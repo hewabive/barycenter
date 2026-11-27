@@ -93,6 +93,8 @@ export interface Surface {
 
 export interface Vent {
   carbon: number;
+  water: number;
+  redox: number;
   past: Surface[];
 }
 

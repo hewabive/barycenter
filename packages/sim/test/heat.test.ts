@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decayOf, forcedBy, warmthOf } from "../src/heat.ts";
+import { decayOf, forcedBy, givenOf, warmthOf } from "../src/heat.ts";
 import { radiusOf, turningOf, wrapped } from "../src/interior.ts";
 import {
   DAY,
@@ -280,6 +280,8 @@ test("the interior takes the ground and the sea of each time it has passed", () 
     ...wet,
     vent: {
       carbon: 0,
+      water: 0,
+      redox: 0,
       past: [
         { since: 1e5 * YEAR, heat: 250, sea: false, air: 1e5 },
         { since, heat: 288, sea: true, air: 1e5 },
@@ -323,4 +325,60 @@ test("a body that kept the gas of its rock keeps the surface of its past and end
     }
   }
   assert.ok(kept > 20, `kept ${kept}`);
+});
+
+test("the gas of a mantle splits by its redox as the buffers give, and thick air keeps its water", () => {
+  const carbonOnly = (redox: number) => givenOf({ carbon: 1, water: 0, redox, past: [] }, 1, 0);
+  const waterOnly = (redox: number, air = 0) =>
+    givenOf({ carbon: 0, water: 1, redox, past: [] }, 1, air);
+  const hydrogen = (redox: number) => {
+    const given = waterOnly(redox);
+    return given.reducing / (given.water / 0.018015);
+  };
+  const monoxide = (redox: number) => {
+    const given = carbonOnly(redox);
+    return given.reducing / (given.carbon / 0.04401);
+  };
+  assert.ok(between(hydrogen(3.5), 0.015, 0.03), `hydrogen at the Earth's ${hydrogen(3.5)}`);
+  assert.ok(between(hydrogen(0), 0.7, 1.5), `hydrogen at the buffer ${hydrogen(0)}`);
+  assert.ok(between(monoxide(1), 0.7, 1.5), `monoxide a decade above ${monoxide(1)}`);
+  assert.ok(monoxide(-2) > 10 && monoxide(4) < 0.05);
+  assert.equal(waterOnly(3.5, 2e6).water, 0);
+  assert.equal(waterOnly(3.5, 2e6).reducing, 0);
+  assert.ok(between(waterOnly(3.5, 1e5).water / waterOnly(3.5).water, 0.4, 0.6));
+});
+
+test("every body formed inside the frost line has a mantle whose gas can be reckoned", () => {
+  let giving = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const { bodies, home } = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    for (const body of bodies) {
+      const { vent } = body.physics;
+      if (vent === undefined) {
+        continue;
+      }
+      const label = `${seed} ${body.name}`;
+      assert.ok(
+        body.id === home ? vent.redox === 3.5 : between(vent.redox, -2, 4),
+        `${label} ${vent.redox}`,
+      );
+      assert.ok(vent.carbon >= 0 && vent.water >= 0, label);
+      const host = body.parent === null ? null : bodies[body.parent].physics;
+      const warmth = warmthOf(body.physics, host);
+      if (warmth === null || warmth.given === null) {
+        continue;
+      }
+      const { carbon, water, reducing } = warmth.given;
+      assert.ok(
+        [carbon, water, reducing].every((value) => value >= 0),
+        label,
+      );
+      assert.ok(
+        warmth.past.every((era) => era.given !== null),
+        label,
+      );
+      giving += warmth.rate > 0 ? 1 : 0;
+    }
+  }
+  assert.ok(giving > 20, `giving ${giving}`);
 });

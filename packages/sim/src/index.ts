@@ -82,7 +82,16 @@ export {
   type Turn,
   turnOf,
 } from "./ground.ts";
-export { type Core, decayOf, type Sea, type Warmth, warmthOf } from "./heat.ts";
+export {
+  type Core,
+  decayOf,
+  type Era,
+  type Given,
+  givenOf,
+  type Sea,
+  type Warmth,
+  warmthOf,
+} from "./heat.ts";
 export {
   bulgeOf,
   type Form,

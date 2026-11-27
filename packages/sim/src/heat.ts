@@ -1,7 +1,7 @@
 import { denseAt, interiorOf, type Layer, ROCK_DEEP_FROM, wrapped } from "./interior.ts";
 import { GIGAYEAR, GRAVITY, seaCover, smooth, starborn } from "./physics.ts";
 import { type Circling, roundingOf, workOf, yieldOf } from "./tides.ts";
-import type { Physics, Surface } from "./types.ts";
+import type { Physics, Surface, Vent } from "./types.ts";
 import { nodesTo } from "./water.ts";
 
 export interface Sea {
@@ -18,12 +18,20 @@ export interface Core {
   stirring: number;
 }
 
+export interface Given {
+  carbon: number;
+  water: number;
+  reducing: number;
+}
+
 export interface Era {
   time: number;
   degassed: number;
   rate: number;
   flow: number;
   plates: boolean;
+  air: number;
+  given: Given | null;
 }
 
 export type Reckoning = (time: number, degassed: number) => Surface;
@@ -41,6 +49,7 @@ export interface Warmth {
   lid: number;
   core: Core | null;
   sea: Sea | null;
+  given: Given | null;
   past: Era[];
 }
 
@@ -97,6 +106,47 @@ const MELT_SPAN = 500;
 const UPWELLING = 1.16;
 const ERUPTED = 0.2;
 const ROUNDED = 1e-4;
+const DEGASSING = 1473;
+const STEAM_GIBBS = [-483095, 25.3687, 21.9563];
+const DIOXIDE_GIBBS = [-392647, 4.5855, -16.9762];
+const MONOXIDE_GIBBS = [-214104, 25.2183, -262.1545];
+const IRON_WUSTITE = [6.844864, 5.791364e-4, -7.971469e-5, -27690.02];
+const WATER_HELD = [1e4, 1e6];
+const STEAM_WEIGHT = 0.018015;
+const DIOXIDE_WEIGHT = 0.04401;
+
+function gibbsOf([steady, warming, rising]: number[], heat: number): number {
+  return steady + warming * heat * Math.log10(heat) + rising * heat;
+}
+
+function decadesOf(gibbs: number): number {
+  return -gibbs / (GAS_CONSTANT * DEGASSING * Math.LN10);
+}
+
+const BUFFER = (() => {
+  const [steady, warming, rising, falling] = IRON_WUSTITE;
+  return (
+    steady + warming * DEGASSING + rising * DEGASSING * Math.log(DEGASSING) + falling / DEGASSING
+  );
+})();
+const STEAM_OVER_HYDROGEN = 0.5 * (decadesOf(gibbsOf(STEAM_GIBBS, DEGASSING)) + BUFFER);
+const DIOXIDE_OVER_MONOXIDE =
+  decadesOf(gibbsOf(DIOXIDE_GIBBS, DEGASSING) - gibbsOf(MONOXIDE_GIBBS, DEGASSING) / 2) +
+  0.5 * BUFFER;
+
+export function givenOf(vent: Vent, rate: number, air: number): Given {
+  const [free, held] = WATER_HELD.map(Math.log10);
+  const kept = smooth(free, held, Math.log10(air));
+  const carbon = (vent.carbon * rate) / DIOXIDE_WEIGHT;
+  const water = (vent.water * rate * (1 - kept)) / STEAM_WEIGHT;
+  const monoxide = carbon / (1 + 10 ** (DIOXIDE_OVER_MONOXIDE + 0.5 * vent.redox));
+  const hydrogen = water / (1 + 10 ** (STEAM_OVER_HYDROGEN + 0.5 * vent.redox));
+  return {
+    carbon: (carbon - monoxide) * DIOXIDE_WEIGHT,
+    water: (water - hydrogen) * STEAM_WEIGHT,
+    reducing: hydrogen + monoxide,
+  };
+}
 
 export function decayOf(age: number): number {
   return DECAYS.reduce(
@@ -167,7 +217,7 @@ interface Stone {
 interface Cooked {
   degassed: number;
   rate: number;
-  past: Era[];
+  past: Omit<Era, "given">[];
   mantle: number;
   lid: number;
   lost: number;
@@ -249,9 +299,10 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
   let processed = 0;
   let rate = 0;
   let moving = false;
+  let air = 0;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age);
-  const past: Era[] = [];
+  const past: Omit<Era, "given">[] = [];
   const record = (upTo: number) => {
     while (past.length < nodes.length && nodes[past.length] <= upTo) {
       past.push({
@@ -260,12 +311,14 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
         rate,
         flow: (lost + melt) / face,
         plates: moving,
+        air,
       });
     }
   };
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
     const surface = reckon(time, 1 - Math.exp(-processed / mantle));
     moving = surface.sea;
+    air = surface.air;
     drop = Math.max(rock - Math.max(surface.heat, floor), 1e-3);
     const stir = ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(rock))) ** (1 / 3);
     const still = (ROCK_CONDUCT * drop) / deep;
@@ -402,6 +455,7 @@ export function warmthOf(
           reckon ?? (past.length === 0 ? () => steady : readOf(past)),
         );
   const flow = (stone?.lost ?? decay + tide) / face;
+  const { vent } = physics;
   const sea = at < 0 ? null : seaOf(physics, layers[at], layers[at - 1]?.radius ?? 0, flow);
   return {
     degassed: stone?.degassed ?? 1,
@@ -416,6 +470,10 @@ export function warmthOf(
     lid: stone?.lid ?? 0,
     core: stone?.core ?? null,
     sea,
-    past: stone?.past ?? [],
+    given: vent === undefined || stone === null ? null : givenOf(vent, stone.rate, physics.air),
+    past: (stone?.past ?? []).map((era) => ({
+      ...era,
+      given: vent === undefined ? null : givenOf(vent, era.rate, era.air),
+    })),
   };
 }

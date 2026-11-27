@@ -522,6 +522,9 @@ const HELIUM_SHARE = 0.14;
 const steamAt = GASES.indexOf("water");
 const WIDTH_LOST = 1e-3;
 const EARTH_DEGASSED = 0.25;
+const REDOX = [-2, 4];
+const EARTH_REDOX = 3.5;
+const REDOX_SALT = 0x9e3779b9;
 const RING_SHARE_FLUID = 0.45;
 const RING_SHARE_SOLID = 0.05;
 const RING_HEAT = 1200;
@@ -1127,6 +1130,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       (ventedOf(1 / EARTH_DEGASSED, made.mass) * (lot.blend["carbon dioxide"] ?? 0)) / parts;
     return {
       carbon: trim(heldOf(made.mass, made.radius, carbon)),
+      water: trim(framing.ice * made.rock * made.mass),
+      redox: trim(redoxOf(lot.vigor)),
       past: marched === null ? [] : [...surfaces, now],
     };
   };
@@ -1163,6 +1168,11 @@ export function formed(mass: number, site: Site, random: Random, locked = false)
   return { ...physics, disks };
 }
 
+function redoxOf(vigor: number): number {
+  const [least, most] = REDOX;
+  return least + (most - least) * createRandom(Math.floor(vigor * 0x7fffffff) ^ REDOX_SALT).next();
+}
+
 function heldOf(mass: number, radius: number, pressure: number): number {
   return (pressure * 4 * Math.PI * radius ** 2) / gravityOf(mass, radius);
 }
@@ -1191,6 +1201,8 @@ function settled(star: Physics, orbit: number, stretch: number, random: Random):
   return {
     vent: {
       carbon: trim(heldOf(mass, radius, (EARTH_AIR * mass) / (EARTH_MASS * EARTH_DEGASSED))),
+      water: trim(ice * shares.rock * mass),
+      redox: EARTH_REDOX,
       past: [],
     },
     mass,
