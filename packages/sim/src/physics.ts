@@ -803,8 +803,11 @@ export function innerHeat(mass: number, age: number, vigor: number): number {
   return Math.min(limit, (cooling ** 4 + burning ** 4) ** 0.25);
 }
 
+let hayashi = 0;
+
 function hayashiHeat(): number {
-  return starHeat(starGlow(STAR_LEAST), starRadius(STAR_LEAST));
+  hayashi ||= starHeat(starGlow(STAR_LEAST), starRadius(STAR_LEAST));
+  return hayashi;
 }
 
 export function youngRadius(mass: number, age: number): number {

@@ -833,18 +833,24 @@ function sharesOf(gas: number, damp: number, metal: number) {
 
 type Aging = Pick<Physics, "mass" | "vigor" | "iron" | "rock" | "ice" | "gas">;
 
+const FORMED_KEPT = 4096;
+const formedAges = new Map<string, number>();
+
 function agingOf(body: Aging, whole: number): (age: number) => number {
-  let formed: number | null = null;
   return (age) => {
     if (age < whole) {
       return age;
     }
-    formed ??= formedAge(
-      body.mass,
-      radiusOf(body.mass, body, innerHeat(body.mass, COOLING_AGE, body.vigor)),
-      body.vigor,
-      whole,
-    );
+    const key = `${body.mass} ${body.vigor} ${whole}`;
+    let formed = formedAges.get(key);
+    if (formed === undefined) {
+      const width = radiusOf(body.mass, body, innerHeat(body.mass, COOLING_AGE, body.vigor));
+      formed = formedAge(body.mass, width, body.vigor, whole);
+      if (formedAges.size >= FORMED_KEPT) {
+        formedAges.clear();
+      }
+      formedAges.set(key, formed);
+    }
     return age - whole + formed;
   };
 }
