@@ -3462,7 +3462,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         drafts.push(sprig);
       }
       if (lot !== null) {
-        draft.physics = worn(planet, lot, 1, prime, turned.torn(prime));
+        draft.physics = worn(made, lot, 1, prime, turned.torn(prime));
       }
       const { lead } = sway;
       if (lead !== null) {
