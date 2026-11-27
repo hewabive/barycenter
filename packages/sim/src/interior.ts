@@ -799,6 +799,7 @@ export function interiorOf(physics: Made): Interior | null {
     : groundedShares(physics);
   const found = bodyOf(mass, shares, inner, lit);
   const scale = radius / found.radius;
+  const scaled = (at: number) => (at === found.radius ? radius : at * scale);
   return {
     radius,
     centre: found.centre / scale ** 4,
@@ -806,12 +807,12 @@ export function interiorOf(physics: Made): Interior | null {
     skin: found.skin,
     layers: found.layers.map((layer) => ({
       ...layer,
-      radius: layer.radius * scale,
+      radius: scaled(layer.radius),
       pressure: layer.pressure / scale ** 4,
     })),
     strata: found.strata.map((stratum) => ({
       ...stratum,
-      radius: stratum.radius * scale,
+      radius: scaled(stratum.radius),
       pressure: stratum.pressure / scale ** 4,
     })),
   };

@@ -206,16 +206,22 @@ const VAPORS: Record<Gas, [boiling: number, latent: number] | null> = {
   "carbon dioxide": [194.7, 3180],
 };
 
-const WARMING: Record<Gas, [gain: number, power: number]> = {
+const WARMING: Record<Exclude<Gas, "carbon dioxide">, [gain: number, power: number]> = {
   hydrogen: [8, 1.16],
   helium: [0, 1],
   methane: [1.9, 0.3],
   ammonia: [3, 0.3],
-  water: [3, 0.3],
+  water: [2.31, 0.3],
   nitrogen: [0, 1],
   oxygen: [0, 1],
-  "carbon dioxide": [5.65, 0.72],
 };
+
+const CARBON = GASES.indexOf("carbon dioxide");
+const WATER = GASES.indexOf("water");
+const CARBON_ONSET = 8.6e-6;
+const CARBON_LOG = 0.0536;
+const CARBON_THICK: [gain: number, power: number] = [1.25, 0.5255];
+const CARBON_COLD: [none: number, whole: number] = [175, 280];
 
 const SUN_TRACES: Partial<Record<Gas, number>> = {
   methane: 5e-4,
@@ -859,11 +865,26 @@ export function vaporOf(gas: Gas, heat: number): number {
     : EARTH_AIR * Math.exp(-curve[1] * (1 / heat - 1 / curve[0]));
 }
 
-function warmed(partials: number[]): number {
-  const depth = GASES.reduce((sum, gas, index) => {
-    const [gain, power] = WARMING[gas];
-    return sum + gain * (partials[index] / EARTH_AIR) ** power;
-  }, 0);
+function carbonDepth(partials: number[], heat: number): number {
+  const dry = partials.reduce((sum, part, index) => (index === WATER ? sum : sum + part), 0);
+  const broadened = (partials[CARBON] / EARTH_AIR) * (dry / EARTH_AIR);
+  const [gain, power] = CARBON_THICK;
+  const [none, whole] = CARBON_COLD;
+  const awake = Math.max(0, Math.min(1, (heat - none) / (whole - none)));
+  return awake * (CARBON_LOG * Math.log1p(broadened / CARBON_ONSET) + gain * broadened ** power);
+}
+
+function warmed(partials: number[], heat: number): number {
+  const depth = GASES.reduce(
+    (sum, gas, index) => {
+      if (gas === "carbon dioxide") {
+        return sum;
+      }
+      const [gain, power] = WARMING[gas];
+      return sum + gain * (partials[index] / EARTH_AIR) ** power;
+    },
+    carbonDepth(partials, heat),
+  );
   return (1 + 0.75 * depth) ** 0.25;
 }
 
@@ -898,7 +919,10 @@ export function climateOf(given: Volatiles): Climate {
             : BRIGHT_DUST;
       const bare = balanceHeat(given.glow, given.distance, albedo);
       const kept = 1 - STUFFY_MOST * smooth(STUFFY_HEAT[0], STUFFY_HEAT[1], bare);
-      const next = Math.min(given.ceiling ?? bare * 10, bare * (1 + (warmed(partials) - 1) * kept));
+      const next = Math.min(
+        given.ceiling ?? bare * 10,
+        bare * (1 + (warmed(partials, heat) - 1) * kept),
+      );
       return { air, partials, next };
     };
     let heat = given.hint ?? balanceHeat(given.glow, given.distance, BRIGHT_AIR);

@@ -522,6 +522,31 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
   assert.ok(Math.abs(earth.air / bar - 1) < 0.05);
   assert.ok(share(earth, "carbon dioxide") < 0.001 && share(earth, "water") < 0.03);
 
+  const kept = (
+    carbon: number,
+    light = 1,
+    air = { nitrogen: 0.78, oxygen: 0.21 },
+    trace = carbon,
+  ) =>
+    climateOf({
+      ...sun,
+      weathered: trace * bar,
+      distance: ASTRONOMICAL_UNIT / Math.sqrt(light),
+      stock: stocked({
+        nitrogen: air.nitrogen * bar,
+        oxygen: air.oxygen * bar,
+        "carbon dioxide": carbon * bar,
+        water: 260 * bar,
+      }),
+    });
+  const before = kept(4.2e-4).heat;
+  const doubled = kept(8.4e-4).heat - before;
+  assert.ok(Math.abs(before - 288) < 1, `the Earth before industry ${before}`);
+  assert.ok(doubled > 2 && doubled < 2.4, `a doubling of carbon dioxide warms ${doubled}`);
+  const edge = (light: number) => kept(10, light, { nitrogen: 1, oxygen: 0 }, 4e-4).heat;
+  assert.ok(edge(0.3) >= 273, `carbon dioxide keeps a sea at 0.3 of the light, ${edge(0.3)}`);
+  assert.ok(edge(0.2) < 273, `no carbon dioxide keeps a sea at 0.2 of the light, ${edge(0.2)}`);
+
   const venus = climateOf({
     ...sun,
     distance: 0.723 * ASTRONOMICAL_UNIT,
