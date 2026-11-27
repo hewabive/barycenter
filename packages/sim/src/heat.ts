@@ -340,6 +340,8 @@ interface Cooked {
   degassed: number;
   rate: number;
   magma: number;
+  plates: boolean;
+  turned: number | null;
   past: Omit<Era, "given">[];
   mantle: number;
   lid: number;
@@ -423,6 +425,7 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
   let rate = 0;
   let magma = 0;
   let moving = false;
+  let turned: number | null = null;
   let air = 0;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age);
@@ -442,8 +445,11 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
   };
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
     const surface = reckon(time, 1 - Math.exp(-processed / mantle));
-    moving = surface.sea;
-    air = surface.air;
+    if (step === 0 || surface.since < age) {
+      turned = step > 0 && surface.sea !== moving ? surface.since : turned;
+      moving = surface.sea;
+      air = surface.air;
+    }
     drop = Math.max(rock - Math.max(surface.heat, floor), 1e-3);
     const stir = ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(rock))) ** (1 / 3);
     const still = (ROCK_CONDUCT * drop) / deep;
@@ -500,6 +506,8 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
     degassed: 1 - Math.exp(-processed / mantle),
     rate,
     magma,
+    plates: moving,
+    turned,
     past,
     mantle: rock,
     lid: lost > 0 ? Math.min(deep, (ROCK_CONDUCT * drop * face) / lost) : deep,
@@ -533,11 +541,6 @@ function readOf(past: Surface[]): Reckoning {
     }
     return past[at];
   };
-}
-
-function turnedOf(past: Surface[], plates: boolean, age: number): number | null {
-  const other = past.findLastIndex(({ sea }) => sea !== plates);
-  return other < 0 ? null : (past[other + 1]?.since ?? age);
 }
 
 export function warmthOf(
@@ -588,8 +591,8 @@ export function warmthOf(
     flow,
     melt: stone?.melt ?? 0,
     magma: stone?.magma ?? 0,
-    plates: plates && stone !== null,
-    turned: stone === null ? null : turnedOf(past, plates, physics.age),
+    plates: stone?.plates ?? false,
+    turned: stone?.turned ?? null,
     mantle: stone?.mantle ?? null,
     lid: stone?.lid ?? 0,
     core: stone?.core ?? null,

@@ -323,7 +323,7 @@ test("the interior takes the ground and the sea of each time it has passed", () 
   assert.ok(always && late && never);
   assert.ok(never.degassed < late.degassed && late.degassed < always.degassed, `${late.degassed}`);
   assert.ok(late.plates && late.turned === 2 * GIGAYEAR);
-  assert.ok(never.plates && never.turned === AGE);
+  assert.ok(!never.plates && never.turned === null);
   assert.equal(always.turned, null);
   for (const era of late.past) {
     assert.equal(era.plates, era.time > 2 * GIGAYEAR, `${era.time / GIGAYEAR}`);
@@ -350,7 +350,9 @@ test("a body that kept the gas of its rock keeps the surface of its past and end
       assert.equal(last.sea, seaCover(body.physics) > 0, label);
       const warmth = warmthOf(body.physics, host);
       assert.ok(warmth !== null && warmth.past.length > 0, label);
-      assert.equal(warmth.plates, last.sea && warmth.mantle !== null, label);
+      const lived = past.filter(({ since }) => since < body.physics.age);
+      assert.equal(warmth.plates, (lived.at(-1) ?? last).sea && warmth.mantle !== null, label);
+      assert.ok(warmth.turned === null || warmth.turned < body.physics.age, label);
     }
   }
   assert.ok(kept > 20, `kept ${kept}`);
