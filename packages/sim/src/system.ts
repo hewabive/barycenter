@@ -12,7 +12,7 @@ import {
   stirredHeight,
   wearOf,
 } from "./disks.ts";
-import { fallOf } from "./field.ts";
+import { fallOf, fieldOf, VACUUM } from "./field.ts";
 import { forcedBy, sulfurOf, warmthOf } from "./heat.ts";
 import {
   type Drift,
@@ -346,6 +346,7 @@ interface Lot {
   wear: number;
   breaks: number[];
   shed: number;
+  inflow: number;
 }
 
 interface Kin {
@@ -554,6 +555,7 @@ const BREAK_YEARS = 1e9;
 const BREAK_SPAN = 14 * GIGAYEAR;
 const SHED_SHARE = 0.5;
 const SHED_MASS = [Math.log10(5e-6), Math.log10(5e-5)];
+const INFLOW = [Math.log10(0.02 / (1e6 * YEAR)), Math.log10(0.2 / (1e6 * YEAR))];
 const CRADLE_NEAR = 2;
 const CRADLE_REACH = 0.4;
 const CRADLE_HIGH = 0.1;
@@ -962,7 +964,22 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
     breaks.push(at);
   }
   const shed = chance.next() < SHED_SHARE ? decades(chance, SHED_MASS[0], SHED_MASS[1]) : 0;
-  return { ...core, luck, vent, blend, weathered, free, ring, rim, wear, breaks, shed };
+  const inflow = decades(chance, INFLOW[0], INFLOW[1]);
+  return { ...core, luck, vent, blend, weathered, free, ring, rim, wear, breaks, shed, inflow };
+}
+
+function walledOf(planet: Physics, lot: Lot, site: Site, done: number, moon: Physics): boolean {
+  const young = framed(lot, { ...site, star: { ...site.star, age: done } });
+  const width = young.radius;
+  const whole = { ...planet, radius: width, heat: young.inner, glow: glowOf(width, young.inner) };
+  const field = fieldOf(whole, site.star)?.surface ?? 0;
+  const fed = lot.inflow * planet.mass;
+  const edge =
+    ((4 * Math.PI ** 2 * field ** 4 * width ** 12) /
+      (VACUUM ** 2 * GRAVITY * planet.mass * fed ** 2)) **
+    (1 / 7);
+  const dense = densityOf(planet.mass, width);
+  return edge > tornAt(width, dense, densityOf(moon.mass, moon.radius), true);
 }
 
 const hottest = new WeakMap<Physics, number>();
@@ -3567,13 +3584,23 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         fluid: wrapped(planet),
         turning: turningOf(planet),
       };
-      const large = moons.some(
-        (moon) =>
-          moon.shared === null &&
-          moon.tip === null &&
-          moon.site.orbit >= MOON_LARGE * planet.radius,
-      );
-      const shed = lot !== null && airborne && large ? lot.shed * planet.mass : 0;
+      const large = moons
+        .filter(
+          (moon) =>
+            moon.shared === null &&
+            moon.tip === null &&
+            moon.site.orbit >= MOON_LARGE * planet.radius,
+        )
+        .sort((left, right) => left.site.orbit - right.site.orbit);
+      const [innermost] = large;
+      const shed =
+        lot !== null &&
+        airborne &&
+        innermost !== undefined &&
+        lot.shed > 0 &&
+        !walledOf(planet, lot, { ...site, course }, done, innermost.physics)
+          ? lot.shed * planet.mass
+          : 0;
       const fedBy =
         (by: Sway) =>
         (age: number): Feed[] => [
