@@ -121,7 +121,7 @@ export function pastOf(
     };
   };
   let hottest = at(course.dawn).starlit;
-  for (const time of nodesTo(body.age, course.marks)) {
+  for (const time of nodesTo(body.age, [...course.marks, course.done])) {
     if (time <= before) {
       continue;
     }

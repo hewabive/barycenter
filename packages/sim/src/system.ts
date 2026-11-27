@@ -30,6 +30,7 @@ import {
   BROWN_LEAST,
   balanceHeat,
   type Climate,
+  COOLING_AGE,
   clearOf,
   climateOf,
   columnOf,
@@ -40,6 +41,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   envelopeOf,
+  formedAge,
   frostOf,
   type Gain,
   GIGAYEAR,
@@ -829,6 +831,24 @@ function sharesOf(gas: number, damp: number, metal: number) {
   return { iron, rock: 1 - gas - ice - iron, ice, gas };
 }
 
+type Aging = Pick<Physics, "mass" | "vigor" | "iron" | "rock" | "ice" | "gas">;
+
+function agingOf(body: Aging, whole: number): (age: number) => number {
+  let formed: number | null = null;
+  return (age) => {
+    if (age < whole) {
+      return age;
+    }
+    formed ??= formedAge(
+      body.mass,
+      radiusOf(body.mass, body, innerHeat(body.mass, COOLING_AGE, body.vigor)),
+      body.vigor,
+      whole,
+    );
+    return age - whole + formed;
+  };
+}
+
 function framed(
   lot: Pick<Lot, "mass" | "vigor" | "gas" | "damp" | "metal" | "beyond">,
   site: Site,
@@ -852,12 +872,17 @@ function framed(
   const cold = fed > 0 ? radiusOf(mass, soaked) : 1;
   const falling = fed > 0 ? (gravityOf(mass, cold) * fed) / (Math.PI * cold) : 0;
   const glow = fed > 0 ? 4 * Math.PI * site.distance ** 2 * (light + falling) : lit;
-  const inner = innerHeat(mass, site.star.age, lot.vigor);
-  const shone = balanceHeat(lit, site.distance, gasAlbedo(mass));
   const { iron, rock, ice } = soaked;
-  const sized = radiusOf(mass, { iron, rock, ice, gas }, inner, shone);
   const fluid = wrapped({ mass, iron, rock, ice, gas });
-  const radius = fluid ? Math.max(sized, youngRadius(mass, site.star.age)) : sized;
+  const whole = site.course?.done;
+  const aged =
+    fluid && whole !== undefined
+      ? agingOf({ mass, vigor: lot.vigor, ...soaked }, whole)(site.star.age)
+      : site.star.age;
+  const inner = innerHeat(mass, aged, lot.vigor);
+  const shone = balanceHeat(lit, site.distance, gasAlbedo(mass));
+  const sized = radiusOf(mass, { iron, rock, ice, gas }, inner, shone);
+  const radius = fluid ? Math.max(sized, youngRadius(mass, aged)) : sized;
   const grip = (kind: Gas) => gripOf(mass, radius, worst, kind);
   return { light, glow, bare, worst, inner, iron, rock, ice, radius, fluid, grip };
 }
@@ -1338,10 +1363,12 @@ function massAt(distance: number, star: Physics, random: Random): number {
 
 export function glowingOf(host: Physics, done: number): (time: number) => number {
   const fluid = wrapped(host);
-  const own = innerHeat(host.mass, host.age, host.vigor);
+  const aging = agingOf(host, done);
+  const agedAt = (time: number) => (fluid ? aging(time) : time);
+  const own = innerHeat(host.mass, agedAt(host.age), host.vigor);
   const lit = fluid ? Math.max(0, host.heat ** 4 - own ** 4) : host.heat ** 4;
   return (time) => {
-    const since = Math.max(time, done);
+    const since = agedAt(Math.max(time, done));
     const width = Math.max(host.radius, youngRadius(host.mass, since));
     const kept = fluid ? glowOf(width, innerHeat(host.mass, since, host.vigor)) : 0;
     return glowOf(host.radius, lit ** 0.25) + kept;

@@ -138,31 +138,48 @@ test("a young brown dwarf is as wide and bright as one contracting at the cooles
   assert.ok(Math.abs(glowing(AGE) / glowOf(dwarf.radius, dwarf.heat) - 1) < 0.05);
 });
 
-test("Io is dry, Ganymede and Callisto keep their water, and Europa keeps all of it or none", () => {
+test("a giant cools from when it is whole with the light published for a planet just formed", () => {
+  const light = (giant: Physics, done: number, after: number) =>
+    glowingOf(giant, done * MILLION)((done + after) * MILLION) / SUN_GLOW;
   for (const done of DONE) {
-    const io = moonOf(jupiter, ...IO, done, 1);
-    if (done <= 3) {
-      assert.equal(io.share, 0, `Io whole at ${done}`);
+    for (const [after, published] of [
+      [0, 1.2e-5],
+      [1, 6.2e-6],
+      [10, 1.19e-6],
+      [100, 1.2e-7],
+    ]) {
+      const found = light(jupiter, done, after);
+      assert.ok(Math.abs(Math.log10(found / published)) < 0.1, `Jupiter +${after} ${found}`);
     }
-    const ganymede = moonOf(jupiter, ...GANYMEDE, done, 14);
-    const callisto = moonOf(jupiter, ...CALLISTO, done, 25);
-    assert.ok(ganymede.kept > 0.99, `Ganymede whole at ${done}`);
-    assert.ok(callisto.kept > 0.99, `Callisto whole at ${done}`);
-    assert.ok(ganymede.share >= 0.46 && ganymede.share <= 0.48, `Ganymede ${ganymede.share}`);
-    assert.ok(callisto.share >= 0.49 && callisto.share <= 0.55, `Callisto ${callisto.share}`);
-    const europa = moonOf(jupiter, ...EUROPA, done, 1);
-    assert.ok(europa.kept < 0.01 || europa.kept > 0.99, `Europa whole at ${done}`);
+    for (const [after, published] of [
+      [0, 2.7e-6],
+      [1, 1.04e-6],
+      [100, 1.4e-8],
+    ]) {
+      const found = light(saturn, done, after);
+      assert.ok(Math.abs(Math.log10(found / published)) < 0.1, `Saturn +${after} ${found}`);
+    }
+    assert.equal(light(jupiter, done, -0.5), light(jupiter, done, 0));
   }
-  assert.ok(glowingOf(jupiter, MILLION)(MILLION) / SUN_GLOW > 2e-5);
-  assert.equal(moonOf(jupiter, ...EUROPA, 1, 1).share, 0);
-  assert.ok(glowingOf(jupiter, 3 * MILLION)(3 * MILLION) / SUN_GLOW < 2e-5);
-  assert.ok(moonOf(jupiter, ...EUROPA, 3, 1).kept > 0.99);
 });
 
-test("the moons of Saturn keep their ice, and Mimas unless Saturn is whole by a million years", () => {
+test("Io is dry whenever Jupiter is whole, and Europa, Ganymede and Callisto keep their water", () => {
+  for (const done of DONE) {
+    assert.equal(moonOf(jupiter, ...IO, done, 1).share, 0, `Io whole at ${done}`);
+    const ganymede = moonOf(jupiter, ...GANYMEDE, done, 14);
+    const callisto = moonOf(jupiter, ...CALLISTO, done, 25);
+    const europa = moonOf(jupiter, ...EUROPA, done, 1);
+    assert.ok(ganymede.kept > 0.99, `Ganymede whole at ${done}`);
+    assert.ok(callisto.kept > 0.99, `Callisto whole at ${done}`);
+    assert.ok(europa.kept > 0.98, `Europa whole at ${done}`);
+    assert.ok(ganymede.share >= 0.46 && ganymede.share <= 0.48, `Ganymede ${ganymede.share}`);
+    assert.ok(callisto.share >= 0.49 && callisto.share <= 0.55, `Callisto ${callisto.share}`);
+  }
+});
+
+test("the moons of Saturn from Tethys out keep their ice, and Mimas and Enceladus lose it", () => {
   for (const done of DONE) {
     for (const [mass, orbit] of [
-      [1.08e20, 2.38e8],
       [6.17e20, 2.947e8],
       [1.095e21, 3.774e8],
       [2.31e21, 5.27e8],
@@ -170,10 +187,13 @@ test("the moons of Saturn keep their ice, and Mimas unless Saturn is whole by a 
     ]) {
       assert.ok(moonOf(saturn, mass, orbit, done, 1).kept > 0.99, `${mass} whole at ${done}`);
     }
-    const mimas = moonOf(saturn, 3.75e19, 1.855e8, done, 1).kept;
-    assert.ok(done === 1 ? mimas < 0.01 : mimas > 0.99, `Mimas whole at ${done}`);
+    for (const [mass, orbit] of [
+      [3.75e19, 1.855e8],
+      [1.08e20, 2.38e8],
+    ]) {
+      assert.equal(moonOf(saturn, mass, orbit, done, 1).share, 0, `${mass} whole at ${done}`);
+    }
   }
-  assert.ok(moonOf(saturn, 3.75e19, 1.855e8, 1.5, 1).kept > 0.99);
   const titan = moonOf(saturn, 1.345e23, 1.2219e9, 3, 30).share;
   assert.ok(titan >= 0.45 && titan <= 0.51, `Titan ${titan}`);
 });

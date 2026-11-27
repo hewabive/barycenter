@@ -120,11 +120,14 @@ const SPIN_STALL = 0.36;
 const SPIN_COOL = 2.85;
 const STAR_TURNING = 0.07;
 const COOLING_HEAT = 107;
-const COOLING_AGE = 4.5 * GIGAYEAR;
+export const COOLING_AGE = 4.5 * GIGAYEAR;
 const COOLING_PACE = 0.3;
 const RAINY_PACE = 0.267;
 const RAINY_MASS = [0.1, 0.3, 1];
 const CONVECTIVE_BINDING = 3 / 7;
+const FORMED_LIGHT = [1.2e-5 * SUN_GLOW, 1.3];
+const FORMED_SMALL = [42 * 3.35e17, 10 * EARTH_MASS, 2.1];
+const DEUTERIUM_MASS = [11.4, 20];
 const COOLING_LIGHT = 0.25;
 const COOLING_HEAVY = [0.468, 20, 0.83];
 const BURNING_POWER = 8;
@@ -759,7 +762,7 @@ export function dustLight(seen: number): number {
   return Math.min(DUST_MOST, (seen / EARTH_SEEN) ** DUST_POWER);
 }
 
-export function innerHeat(mass: number, age: number, vigor: number): number {
+function coolingOf(mass: number, vigor: number): { heat: number; pace: number } {
   const jupiters = mass / JUPITER_MASS;
   const steady = smooth(-1, 0.5, Math.log10(jupiters));
   const mood = 1 + (0.75 * vigor - 0.45) * (1 - steady);
@@ -771,8 +774,30 @@ export function innerHeat(mass: number, age: number, vigor: number): number {
   const [dry, rainiest, wet] = RAINY_MASS.map(Math.log10);
   const scale = Math.log10(jupiters);
   const rain = smooth(dry, rainiest, scale) * (1 - smooth(rainiest, wet, scale));
-  const pace = COOLING_PACE - (COOLING_PACE - RAINY_PACE) * rain;
-  const cooling = COOLING_HEAT * grown * (COOLING_AGE / age) ** pace * mood;
+  return {
+    heat: COOLING_HEAT * grown * mood,
+    pace: COOLING_PACE - (COOLING_PACE - RAINY_PACE) * rain,
+  };
+}
+
+export function formedLight(mass: number): number {
+  const [light, power] = FORMED_LIGHT;
+  const [small, earths, steep] = FORMED_SMALL;
+  return Math.min(light * (mass / JUPITER_MASS) ** power, small * (mass / earths) ** steep);
+}
+
+export function formedAge(mass: number, radius: number, vigor: number, whole: number): number {
+  const { heat, pace } = coolingOf(mass, vigor);
+  const shone = (formedLight(mass) / (4 * Math.PI * radius ** 2 * RADIATION)) ** 0.25;
+  const formed = COOLING_AGE * (heat / Math.min(shone, hayashiHeat())) ** (1 / pace);
+  const [from, to] = DEUTERIUM_MASS.map(Math.log10);
+  const burning = smooth(from, to, Math.log10(mass / JUPITER_MASS));
+  return formed ** (1 - burning) * whole ** burning;
+}
+
+export function innerHeat(mass: number, age: number, vigor: number): number {
+  const { heat, pace } = coolingOf(mass, vigor);
+  const cooling = heat * (COOLING_AGE / age) ** pace;
   const limit = hayashiHeat();
   const burning = limit * (mass / STAR_LEAST) ** BURNING_POWER;
   return Math.min(limit, (cooling ** 4 + burning ** 4) ** 0.25);
