@@ -69,8 +69,8 @@ Messages are JSON over one WebSocket. A client first joins a room. A room that d
 - For every pressure a view gives the force committed and its breaches: the contacts that carry force into a cell whose siege has begun, each with the progress of that siege. The force is worked out for the coming tick with the function the tick uses, so the map and the force report agree. Breaches that start in a region the seat cannot see are left out.
 - The first join of a seat returns a secret token. Rejoining that seat requires the token, and the newer connection replaces the older one.
 - Everything a client sends is parsed field by field, and unknown fields are dropped. The core then checks ownership and ranges.
-- Messages are compressed by the WebSocket extension. A view of the first planet is 11 to 23 KB of JSON and 1 to 6 KB on the wire. The message sent on joining is about 66 to 76 KB and about 12 KB on the wire, of which a star system of 10 to 27 bodies is 6 to 14 KB and 2 to 4 KB. No image of a body is ever sent.
-- Numbers go out with four decimals. The physics of a body is the exception and is sent as it was made, with five significant digits, because its values run from shares of a hundred-thousandth to masses of 10^30.
+- Messages are compressed by the WebSocket extension. A view of the first planet is 11 to 23 KB of JSON and 1 to 6 KB on the wire. The message sent on joining is about 67 to 82 KB and 11 to 14 KB on the wire, of which a star system of 9 to 24 bodies is 9 to 24 KB and 2 to 5 KB. No image of a body is ever sent.
+- Numbers go out with four decimals. The physics of a body, with the past of its surface that its heat follows, is the exception and is sent as it was made, with five significant digits, because its values run from shares of a hundred-thousandth to masses of 10^30.
 
 ## Server
 

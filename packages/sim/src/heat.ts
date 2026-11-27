@@ -1,7 +1,8 @@
 import { denseAt, interiorOf, type Layer, ROCK_DEEP_FROM, wrapped } from "./interior.ts";
 import { GIGAYEAR, GRAVITY, seaCover, smooth, starborn } from "./physics.ts";
 import { type Circling, roundingOf, workOf, yieldOf } from "./tides.ts";
-import type { Physics } from "./types.ts";
+import type { Physics, Surface } from "./types.ts";
+import { nodesTo } from "./water.ts";
 
 export interface Sea {
   roof: number;
@@ -17,17 +18,30 @@ export interface Core {
   stirring: number;
 }
 
+export interface Era {
+  time: number;
+  degassed: number;
+  rate: number;
+  flow: number;
+  plates: boolean;
+}
+
+export type Reckoning = (time: number, degassed: number) => Surface;
+
 export interface Warmth {
   degassed: number;
+  rate: number;
   decay: number;
   tide: number;
   flow: number;
   melt: number;
   plates: boolean;
+  turned: number | null;
   mantle: number | null;
   lid: number;
   core: Core | null;
   sea: Sea | null;
+  past: Era[];
 }
 
 const BIRTH = 4.567 * GIGAYEAR;
@@ -82,6 +96,7 @@ const SOLIDUS_MOST = 10e9;
 const MELT_SPAN = 500;
 const UPWELLING = 1.16;
 const ERUPTED = 0.2;
+const ROUNDED = 1e-4;
 
 export function decayOf(age: number): number {
   return DECAYS.reduce(
@@ -151,6 +166,8 @@ interface Stone {
 
 interface Cooked {
   degassed: number;
+  rate: number;
+  past: Era[];
   mantle: number;
   lid: number;
   lost: number;
@@ -158,7 +175,7 @@ interface Cooked {
   core: Core | null;
 }
 
-function cooked(stone: Stone, cold: number, age: number, moving: boolean, tide: number): Cooked {
+function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: Reckoning): Cooked {
   const { radius, heart, mantle, core, joint, centre } = stone;
   const cored = heart > 0;
   const deep = radius - heart;
@@ -230,9 +247,26 @@ function cooked(stone: Stone, cold: number, age: number, moving: boolean, tide: 
   let passed = 0;
   let drop = 0;
   let processed = 0;
+  let rate = 0;
+  let moving = false;
   const top = denseAt("rock", 0);
+  const nodes = nodesTo(age);
+  const past: Era[] = [];
+  const record = (upTo: number) => {
+    while (past.length < nodes.length && nodes[past.length] <= upTo) {
+      past.push({
+        time: nodes[past.length],
+        degassed: 1 - Math.exp(-processed / mantle),
+        rate,
+        flow: (lost + melt) / face,
+        plates: moving,
+      });
+    }
+  };
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
-    drop = Math.max(rock - cold, 1e-3);
+    const surface = reckon(time, 1 - Math.exp(-processed / mantle));
+    moving = surface.sea;
+    drop = Math.max(rock - Math.max(surface.heat, floor), 1e-3);
     const stir = ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(rock))) ** (1 / 3);
     const still = (ROCK_CONDUCT * drop) / deep;
     const free = Math.max(still, (ROCK_CONDUCT * stir * drop ** (4 / 3)) / ROCK_CRIT ** (1 / 3));
@@ -252,8 +286,9 @@ function cooked(stone: Stone, cold: number, age: number, moving: boolean, tide: 
     passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
     const gained = mantle * decayOf(time) + tide + passed;
     const warming = (gained - lost) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
+    const until = nodes[past.length] ?? age;
     const span = Math.min(
-      age - time,
+      until - time,
       age / STEPS,
       PACE * Math.abs(rock / (warming || 1e-30)),
       cored ? PACE * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
@@ -261,13 +296,17 @@ function cooked(stone: Stone, cold: number, age: number, moving: boolean, tide: 
     const lid = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
     const under = Math.min(SOLIDUS_MOST, top * pull * lid);
     const solidus = SOLIDUS[0] + SOLIDUS[1] * under + SOLIDUS[2] * under * under;
-    if (rockHeatAt(rock, under) > solidus) {
-      processed += (ERUPTED * UPWELLING * ROCK_SPREAD * face * top * span) / lid;
-    }
+    const rising =
+      rockHeatAt(rock, under) > solidus
+        ? (ERUPTED * UPWELLING * ROCK_SPREAD * face * top) / lid
+        : 0;
+    rate = (Math.exp(-processed / mantle) * rising) / mantle;
+    processed += rising * span;
     const next = rock + warming * span;
     melt = next > ROCK_MOLTEN ? gained - lost : 0;
     rock = Math.min(ROCK_MOLTEN, next);
-    time += span;
+    time = span === until - time ? until : time + span;
+    record(time);
     if (cored) {
       stored -= (passed * span) / core;
       state = coreAt(stored);
@@ -281,8 +320,11 @@ function cooked(stone: Stone, cold: number, age: number, moving: boolean, tide: 
       ? 0
       : (IRON_SWELL * sunk * (flux - steep)) / (dense * IRON_HEAT) +
         sunk * IRON_LIGHTER * state.frozen ** 3 * growth;
+  record(Number.POSITIVE_INFINITY);
   return {
     degassed: 1 - Math.exp(-processed / mantle),
+    rate,
+    past,
     mantle: rock,
     lid: lost > 0 ? Math.min(deep, (ROCK_CONDUCT * drop * face) / lost) : deep,
     lost: lost + melt,
@@ -307,7 +349,26 @@ export function ironHeatAt(top: number, joint: number, pressure: number): number
   return top * (denseAt("iron", pressure) / denseAt("iron", joint)) ** IRON_GRIP;
 }
 
-export function warmthOf(physics: Physics, host: Physics | null): Warmth | null {
+function readOf(past: Surface[]): Reckoning {
+  let at = 0;
+  return (time) => {
+    while (at + 1 < past.length && past[at + 1].since <= time * (1 + ROUNDED)) {
+      at += 1;
+    }
+    return past[at];
+  };
+}
+
+function turnedOf(past: Surface[], plates: boolean, age: number): number | null {
+  const other = past.findLastIndex(({ sea }) => sea !== plates);
+  return other < 0 ? null : (past[other + 1]?.since ?? age);
+}
+
+export function warmthOf(
+  physics: Physics,
+  host: Physics | null,
+  reckon?: Reckoning,
+): Warmth | null {
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   if (inside === null) {
     return null;
@@ -317,6 +378,8 @@ export function warmthOf(physics: Physics, host: Physics | null): Warmth | null 
   const face = 4 * Math.PI * physics.radius ** 2;
   const { layers } = inside;
   const plates = seaCover(physics) > 0;
+  const past = physics.vent?.past ?? [];
+  const steady: Surface = { since: 0, heat: physics.heat, sea: plates, air: physics.air };
   const iron = layers.find(({ matter }) => matter === "iron");
   const rock = layers.find(({ matter }) => matter === "rock");
   const at = layers.findIndex(({ matter }) => matter === "ice");
@@ -333,23 +396,26 @@ export function warmthOf(physics: Physics, host: Physics | null): Warmth | null 
             joint: rock.pressure,
             centre: inside.centre,
           },
-          at < 0 ? physics.heat : Math.max(physics.heat, UNDER_ICE),
           physics.age,
-          plates,
           tide,
+          at < 0 ? 0 : UNDER_ICE,
+          reckon ?? (past.length === 0 ? () => steady : readOf(past)),
         );
   const flow = (stone?.lost ?? decay + tide) / face;
   const sea = at < 0 ? null : seaOf(physics, layers[at], layers[at - 1]?.radius ?? 0, flow);
   return {
     degassed: stone?.degassed ?? 1,
+    rate: stone?.rate ?? 0,
     decay,
     tide,
     flow,
     melt: stone?.melt ?? 0,
     plates: plates && stone !== null,
+    turned: stone === null ? null : turnedOf(past, plates, physics.age),
     mantle: stone?.mantle ?? null,
     lid: stone?.lid ?? 0,
     core: stone?.core ?? null,
     sea,
+    past: stone?.past ?? [],
   };
 }

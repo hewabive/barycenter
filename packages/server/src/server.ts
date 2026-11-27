@@ -52,7 +52,13 @@ function encode(message: ServerMessage): string {
   let exact: unknown[] = [];
   return JSON.stringify(message, function (this: unknown, key, value) {
     if (key === "physics") {
-      exact = [value, value?.gases, ...(value?.disks ?? [])];
+      exact = [
+        value,
+        value?.gases,
+        ...(value?.disks ?? []),
+        value?.vent,
+        ...(value?.vent?.past ?? []),
+      ];
     }
     if (key === "shared") {
       exact = [value];

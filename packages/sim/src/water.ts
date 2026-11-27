@@ -34,8 +34,18 @@ export interface Grown {
   lent: number;
 }
 
+export interface Then {
+  time: number;
+  light: number;
+  distance: number;
+  mass: number;
+  radius: number;
+  water: number;
+}
+
 export interface Past {
   lost: number;
+  nodes: Then[];
 }
 
 const FIRST = 1e5 * YEAR;
@@ -88,6 +98,7 @@ export function pastOf(
   const brighter = now.glow > 0 ? body.glow / now.glow : 1;
   let lost = 0;
   let before = Math.min(FIRST, body.age);
+  const nodes: Then[] = [];
   const at = (time: number) => {
     const shine = course.shine(time);
     const distance = (body.distance * now.mass) / shine.mass;
@@ -112,8 +123,10 @@ export function pastOf(
       continue;
     }
     const { shine, distance, mass, radius, light, bared } = at(Math.sqrt(before * time));
-    const held = body.ice * body.whole * grownShare(course, time) - lost;
-    if (bared || at(time).bared) {
+    const gathered = body.ice * body.whole * grownShare(course, time);
+    const held = gathered - lost;
+    const then = at(time);
+    if (bared || then.bared) {
       lost += Math.max(0, held);
     } else if (light >= RUNAWAY) {
       const hard = (XUV_GLOW * SUN_GLOW * shine.mass) / SUN_MASS;
@@ -122,9 +135,17 @@ export function pastOf(
         (WATER_PER_HYDROGEN * XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
       lost += Math.max(0, Math.min(held, taken));
     }
+    nodes.push({
+      time,
+      light: then.light,
+      distance: then.distance,
+      mass: then.mass - lost,
+      radius: then.radius,
+      water: Math.max(0, gathered - lost),
+    });
     before = time;
   }
-  return { lost };
+  return { lost, nodes };
 }
 
 export function steadyCourse(glow: number, mass: number, done = 0): Course {

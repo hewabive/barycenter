@@ -312,10 +312,12 @@ export {
   type StarSystem,
   type State,
   type StepResult,
+  type Surface,
   type Survey,
   type Swallowed,
   type Terrain,
   type Vector,
+  type Vent,
   type WorldMap,
   type Wreck,
 } from "./types.ts";

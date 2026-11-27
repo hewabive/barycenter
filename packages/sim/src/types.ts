@@ -81,6 +81,19 @@ export interface Physics {
   year: number;
   day: number;
   disks: Disk[];
+  vent?: Vent;
+}
+
+export interface Surface {
+  since: number;
+  heat: number;
+  sea: boolean;
+  air: number;
+}
+
+export interface Vent {
+  carbon: number;
+  past: Surface[];
 }
 
 export interface Shared {

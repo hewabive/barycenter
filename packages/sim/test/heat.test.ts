@@ -2,7 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decayOf, forcedBy, warmthOf } from "../src/heat.ts";
 import { radiusOf, turningOf, wrapped } from "../src/interior.ts";
-import { DAY, EARTH_MASS, GIGAYEAR, JUPITER_MASS, SUN_MASS, starborn } from "../src/physics.ts";
+import {
+  DAY,
+  EARTH_MASS,
+  GIGAYEAR,
+  JUPITER_MASS,
+  SUN_MASS,
+  seaCover,
+  starborn,
+  YEAR,
+} from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
 import { pairedHeat, roundingOf, yieldOf } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
@@ -257,4 +266,61 @@ test("rock gives off its gas while its melt reaches the ground, and a heavy lid 
   assert.ok(mars > 0.3 * earth && mars < earth, `Mars gives off ${mars}`);
   const heavy = warmthOf(made(5 * EARTH_MASS, 0.325, 0, 300), null)?.degassed ?? 1;
   assert.equal(heavy, 0);
+});
+
+test("the interior takes the ground and the sea of each time it has passed", () => {
+  const wet: Physics = {
+    ...made(EARTH_MASS, 0.325, 0, 288),
+    air: 1e5,
+    gases: [0, 0, 0, 0, 0.01, 0.79, 0.2, 0],
+    ice: 2.3e-4,
+    rock: 1 - 0.325 - 2.3e-4,
+  };
+  const seaFrom = (since: number): Physics => ({
+    ...wet,
+    vent: {
+      carbon: 0,
+      past: [
+        { since: 1e5 * YEAR, heat: 250, sea: false, air: 1e5 },
+        { since, heat: 288, sea: true, air: 1e5 },
+      ],
+    },
+  });
+  const always = warmthOf(wet, null);
+  const late = warmthOf(seaFrom(2 * GIGAYEAR), null);
+  const never = warmthOf(seaFrom(AGE), null);
+  assert.ok(always && late && never);
+  assert.ok(never.degassed < late.degassed && late.degassed < always.degassed, `${late.degassed}`);
+  assert.ok(late.plates && late.turned === 2 * GIGAYEAR);
+  assert.ok(never.plates && never.turned === AGE);
+  assert.equal(always.turned, null);
+  for (const era of late.past) {
+    assert.equal(era.plates, era.time > 2 * GIGAYEAR, `${era.time / GIGAYEAR}`);
+  }
+  assert.ok(late.past.every((era, index) => era.degassed >= (late.past[index - 1]?.degassed ?? 0)));
+  assert.equal(late.past[late.past.length - 1].time, AGE);
+});
+
+test("a body that kept the gas of its rock keeps the surface of its past and ends at today's", () => {
+  let kept = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const { bodies } = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    for (const body of bodies) {
+      const past = body.physics.vent?.past ?? [];
+      if (past.length === 0) {
+        continue;
+      }
+      kept += 1;
+      const label = `${seed} ${body.name}`;
+      const host = body.parent === null ? null : bodies[body.parent].physics;
+      const last = past[past.length - 1];
+      assert.ok(past.every((surface, index) => surface.since > (past[index - 1]?.since ?? 0)));
+      assert.equal(last.since, body.physics.age, label);
+      assert.equal(last.sea, seaCover(body.physics) > 0, label);
+      const warmth = warmthOf(body.physics, host);
+      assert.ok(warmth !== null && warmth.past.length > 0, label);
+      assert.equal(warmth.plates, last.sea && warmth.mantle !== null, label);
+    }
+  }
+  assert.ok(kept > 20, `kept ${kept}`);
 });
