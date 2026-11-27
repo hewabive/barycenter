@@ -255,7 +255,7 @@ const ventedOf = ({ given, rate, degassed, plates }: Warmth, redox: number) => {
     redox < 0 ? "below" : "above"
   } the iron–wüstite buffer`;
   if (given === null || rate <= 0) {
-    return `none now, no rock melts at the foot of its ${plates ? "plates" : "lid"} · ${mantle}`;
+    return `none now, no rock melts under its ${plates ? "plates" : "lid"} · ${mantle}`;
   }
   return `${figure(given.carbon * YEAR)} kg of carbon dioxide and ${figure(
     given.reducing * YEAR,
@@ -561,7 +561,9 @@ function factsOf(body: Body): Fact[] {
                     `${figure(warmth.mantle)} K where it turns over · ${platesOf(
                       warmth,
                       physics.age,
-                    )}${warmth.melt > 0 ? ` · ${power(warmth.melt)} comes up as molten rock` : ""}`,
+                    )}${warmth.magma > 0 ? ` · ${figure(warmth.magma * YEAR)} kg of it melts a year` : ""}${
+                      warmth.melt > 0 ? ` · ${power(warmth.melt)} comes up as molten rock` : ""
+                    }`,
                   ] satisfies Fact,
                   ...(warmth.given === null || physics.vent === undefined
                     ? []

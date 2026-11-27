@@ -28,6 +28,7 @@ export interface Era {
   time: number;
   degassed: number;
   rate: number;
+  magma: number;
   flow: number;
   plates: boolean;
   air: number;
@@ -43,6 +44,7 @@ export interface Warmth {
   tide: number;
   flow: number;
   melt: number;
+  magma: number;
   plates: boolean;
   turned: number | null;
   mantle: number | null;
@@ -100,11 +102,24 @@ const SHELLS = 32;
 const STEPS = 150;
 const PACE = 0.02;
 const STEPS_MOST = 4000;
-const SOLIDUS = [1120.661 + 273.15, 132.899e-9, -5.104e-18];
+const SOLIDUS = [1085.7 + 273.15, 132.9e-9, -5.1e-18];
+const LHERZOLITE = [1475 + 273.15, 80e-9, -3.2e-18];
+const ROCK_LIQUIDUS = [1780 + 273.15, 45e-9, -2e-18];
+const PYROXENE = 0.17;
+const PYROXENE_SPENT = [0.5, 0.08e-9];
+const MELTING = 1.5;
+const MELT_ENTROPY = 0.3;
+const MELT_HALVINGS = 24;
+const MELT_TURNS = 40;
+const MELT_CLOSE = 1e-7;
 const SOLIDUS_MOST = 10e9;
-const MELT_SPAN = 500;
+const MELT_STEP = 0.2e9;
+const MELT_ROW = 10;
 const UPWELLING = 1.16;
 const ERUPTED = 0.2;
+const DRAINING = 0.2;
+const MELT_DEPTHS = Math.round(SOLIDUS_MOST / MELT_STEP);
+const MELT_ROWS = Math.ceil((ROCK_MOLTEN - SOLIDUS[0]) / MELT_ROW) + 1;
 const ROUNDED = 1e-4;
 const DEGASSING = 1473;
 const STEAM_GIBBS = [-483095, 25.3687, 21.9563];
@@ -204,6 +219,113 @@ function seaOf(physics: Physics, ice: Layer, under: number, flow: number): Sea |
   return { roof, depth, heat };
 }
 
+function curveAt(curve: number[], pressure: number): number {
+  return curve[0] + curve[1] * pressure + curve[2] * pressure * pressure;
+}
+
+function meltOf(heat: number, pressure: number): number {
+  const solidus = curveAt(SOLIDUS, pressure);
+  if (heat <= solidus) {
+    return 0;
+  }
+  const lherzolite = curveAt(LHERZOLITE, pressure);
+  const spent = Math.min(1, PYROXENE / (PYROXENE_SPENT[0] + PYROXENE_SPENT[1] * pressure));
+  const gone = solidus + spent ** (1 / MELTING) * (lherzolite - solidus);
+  if (heat < gone) {
+    return ((heat - solidus) / (lherzolite - solidus)) ** MELTING;
+  }
+  const liquidus = curveAt(ROCK_LIQUIDUS, pressure);
+  return heat >= liquidus
+    ? 1
+    : spent + (1 - spent) * ((heat - gone) / (liquidus - gone)) ** MELTING;
+}
+
+function excessOf(heat: number, pressure: number, share: number): number {
+  return meltOf(heat / (1 + MELT_ENTROPY * share), pressure) - share;
+}
+
+function meltedOf(heat: number, pressure: number): number {
+  if (heat <= curveAt(SOLIDUS, pressure)) {
+    return 0;
+  }
+  let low = 0;
+  let high = 1;
+  let over = excessOf(heat, pressure, low);
+  let under = excessOf(heat, pressure, high);
+  let side = 0;
+  for (let turn = 0; turn < MELT_TURNS && high - low > MELT_CLOSE; turn++) {
+    const guess = (low * under - high * over) / (under - over);
+    const off = excessOf(heat, pressure, guess);
+    if (off > 0) {
+      low = guess;
+      over = off;
+      under = side < 0 ? under / 2 : under;
+      side = -1;
+    } else {
+      high = guess;
+      under = off;
+      over = side > 0 ? over / 2 : over;
+      side = 1;
+    }
+  }
+  return low;
+}
+
+const columns: number[][] = [];
+let lifts: number[] | null = null;
+
+function columnOf(row: number): number[] {
+  lifts ??= Array.from({ length: MELT_DEPTHS + 1 }, (_, depth) => rockHeatAt(1, depth * MELT_STEP));
+  const rise = lifts;
+  const rock = SOLIDUS[0] + row * MELT_ROW;
+  const melts = rise.map((lift, depth) => meltedOf(rock * lift, depth * MELT_STEP));
+  const deepest = melts.findLastIndex((melt) => melt > 0);
+  const shares = melts.map(() => 0);
+  if (deepest < 0) {
+    return shares;
+  }
+  let onset = SOLIDUS_MOST;
+  if (deepest < MELT_DEPTHS) {
+    let [low, high] = [0, 1];
+    for (let halving = 0; halving < MELT_HALVINGS; halving++) {
+      const middle = (low + high) / 2;
+      const lift = rise[deepest] + (rise[deepest + 1] - rise[deepest]) * middle;
+      if (rock * lift > curveAt(SOLIDUS, (deepest + middle) * MELT_STEP)) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    onset = (deepest + low) * MELT_STEP;
+  }
+  let below = 0.5 * melts[deepest] * (onset - deepest * MELT_STEP);
+  for (let depth = deepest; depth >= 0; depth--) {
+    if (depth < deepest) {
+      below += 0.5 * (melts[depth] + melts[depth + 1]) * MELT_STEP;
+    }
+    shares[depth] = onset > depth * MELT_STEP ? below / (onset - depth * MELT_STEP) : 0;
+  }
+  return shares;
+}
+
+function shareIn(row: number, depth: number): number {
+  columns[row] ??= columnOf(row);
+  const shares = columns[row];
+  const inner = Math.min(Math.floor(depth), MELT_DEPTHS - 1);
+  return shares[inner] + (shares[inner + 1] - shares[inner]) * (depth - inner);
+}
+
+function meltShareOf(rock: number, from: number): number {
+  const row = (Math.min(rock, ROCK_MOLTEN) - SOLIDUS[0]) / MELT_ROW;
+  if (!(row > 0)) {
+    return 0;
+  }
+  const depth = Math.max(0, Math.min(from, SOLIDUS_MOST)) / MELT_STEP;
+  const upper = Math.min(Math.floor(row), MELT_ROWS - 2);
+  const near = shareIn(upper, depth);
+  return near + (shareIn(upper + 1, depth) - near) * (row - upper);
+}
+
 interface Stone {
   mass: number;
   radius: number;
@@ -217,6 +339,7 @@ interface Stone {
 interface Cooked {
   degassed: number;
   rate: number;
+  magma: number;
   past: Omit<Era, "given">[];
   mantle: number;
   lid: number;
@@ -298,6 +421,7 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
   let drop = 0;
   let processed = 0;
   let rate = 0;
+  let magma = 0;
   let moving = false;
   let air = 0;
   const top = denseAt("rock", 0);
@@ -309,6 +433,7 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
         time: nodes[past.length],
         degassed: 1 - Math.exp(-processed / mantle),
         rate,
+        magma,
         flow: (lost + melt) / face,
         plates: moving,
         air,
@@ -347,12 +472,9 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
       cored ? PACE * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
     );
     const lid = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
-    const under = Math.min(SOLIDUS_MOST, top * pull * lid);
-    const solidus = SOLIDUS[0] + SOLIDUS[1] * under + SOLIDUS[2] * under * under;
-    const rising =
-      rockHeatAt(rock, under) > solidus
-        ? (ERUPTED * UPWELLING * ROCK_SPREAD * face * top) / lid
-        : 0;
+    const upwelling = (UPWELLING * ROCK_SPREAD * face * top) / lid;
+    magma = upwelling * meltShareOf(rock, moving ? 0 : top * pull * lid);
+    const rising = ERUPTED * Math.min(upwelling, magma / DRAINING);
     rate = (Math.exp(-processed / mantle) * rising) / mantle;
     processed += rising * span;
     const next = rock + warming * span;
@@ -377,6 +499,7 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
   return {
     degassed: 1 - Math.exp(-processed / mantle),
     rate,
+    magma,
     past,
     mantle: rock,
     lid: lost > 0 ? Math.min(deep, (ROCK_CONDUCT * drop * face) / lost) : deep,
@@ -464,6 +587,7 @@ export function warmthOf(
     tide,
     flow,
     melt: stone?.melt ?? 0,
+    magma: stone?.magma ?? 0,
     plates: plates && stone !== null,
     turned: stone === null ? null : turnedOf(past, plates, physics.age),
     mantle: stone?.mantle ?? null,
