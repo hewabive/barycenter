@@ -3360,7 +3360,16 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         lot === null ? settled(star, orbit, stretch, random) : shaped(lot, { ...site, course });
       const planet = made;
       const born = bornOf(made);
-      const pulled = { mass: born.mass, radius: born.radius, fluid: wrapped(born) };
+      const fluid = wrapped(made);
+      const aging = agingOf(made, course?.done ?? 0);
+      const pulled = {
+        mass: made.mass,
+        radius: made.radius,
+        fluid,
+        ...(fluid
+          ? { width: (time: number) => Math.max(made.radius, youngRadius(made.mass, aging(time))) }
+          : {}),
+      };
       const sinking =
         lot === null || zone.sun === null
           ? null

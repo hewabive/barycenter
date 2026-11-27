@@ -76,6 +76,7 @@ export interface Pulled {
   mass: number;
   radius: number;
   fluid: boolean;
+  width?: (time: number) => number;
 }
 
 export function trackOf(born: number, course: Course | null = null): Track {
@@ -183,10 +184,11 @@ export function sinkerOf(
   since = track.dawn,
 ): Sinker {
   const born = track.born;
-  const dense = densityOf(body.mass, body.radius);
+  const dense = (time: number) => densityOf(body.mass, body.width?.(time) ?? body.radius);
   const torn = body.fluid ? TORN_WRAPPED : TORN_BARE;
   const tear = (star: Node) =>
-    star.radius * Math.max(PLUNGE, torn * Math.cbrt(densityOf(star.mass, star.radius) / dense));
+    star.radius *
+    Math.max(PLUNGE, torn * Math.cbrt(densityOf(star.mass, star.radius) / dense(star.at)));
   const opened = Math.max(track.dawn, since);
   const begin = { time: opened, orbit, stretch, fell: null as number | null, index: 0 };
   let state = { ...begin };
