@@ -90,6 +90,7 @@ export interface Surface {
   heat: number;
   sea: boolean;
   air: number;
+  water: number;
 }
 
 export interface Vent {

@@ -124,6 +124,7 @@ const rows: Body[][] = masses.map((mass) =>
       around: star,
       orbit,
       lent: 0,
+      lending: () => 0,
       stretch: 0,
       tied: false,
       past: null,

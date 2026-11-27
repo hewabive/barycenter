@@ -1,5 +1,5 @@
 import { denseAt, interiorOf, type Layer, ROCK_DEEP_FROM, wrapped } from "./interior.ts";
-import { GIGAYEAR, GRAVITY, seaCover, smooth, starborn } from "./physics.ts";
+import { GIGAYEAR, GRAVITY, seaCover, smooth, starborn, YEAR } from "./physics.ts";
 import { type Circling, roundingOf, workOf, yieldOf } from "./tides.ts";
 import type { Physics, Surface, Vent } from "./types.ts";
 import { nodesTo } from "./water.ts";
@@ -100,6 +100,8 @@ const LIQUIDUS = [0.88 * 1809, 31e9, 0.512];
 const CORE_FIRST = 1.56;
 const SHELLS = 32;
 const STEPS = 150;
+const SPAN_SHARE = 0.05;
+const SPAN_FROM = 1e5 * YEAR;
 const PACE = 0.02;
 const STEPS_MOST = 4000;
 const SOLIDUS = [1085.7 + 273.15, 132.9e-9, -5.1e-18];
@@ -361,8 +363,8 @@ function cooked(
   stone: Stone,
   age: number,
   tide: (time: number) => number,
-  floor: number,
   reckon: Reckoning,
+  stops: number[],
 ): Cooked {
   const { radius, heart, mantle, core, joint, centre } = stone;
   const cored = heart > 0;
@@ -442,6 +444,10 @@ function cooked(
   let air = 0;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age);
+  const ends = [...new Set([...nodes, ...stops.filter((stop) => stop > 0 && stop < age)])].sort(
+    (left, right) => left - right,
+  );
+  let end = 0;
   const past: Omit<Era, "given">[] = [];
   const record = (upTo: number) => {
     while (past.length < nodes.length && nodes[past.length] <= upTo) {
@@ -463,7 +469,7 @@ function cooked(
       moving = surface.sea;
       air = surface.air;
     }
-    drop = Math.max(rock - Math.max(surface.heat, floor), 1e-3);
+    drop = Math.max(rock - Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0), 1e-3);
     const stir = ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(rock))) ** (1 / 3);
     const still = (ROCK_CONDUCT * drop) / deep;
     const free = Math.max(still, (ROCK_CONDUCT * stir * drop ** (4 / 3)) / ROCK_CRIT ** (1 / 3));
@@ -483,10 +489,14 @@ function cooked(
     passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
     const gained = mantle * decayOf(time) + tide(time) + passed;
     const warming = (gained - lost) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
-    const until = nodes[past.length] ?? age;
+    while (end + 1 < ends.length && ends[end] <= time) {
+      end += 1;
+    }
+    const until = ends[end] ?? age;
     const span = Math.min(
       until - time,
-      age / STEPS,
+      Math.max(time, SPAN_FROM) * SPAN_SHARE,
+      until < age ? age : age / STEPS,
       PACE * Math.abs(rock / (warming || 1e-30)),
       cored ? PACE * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
     );
@@ -560,6 +570,7 @@ export function warmthOf(
   physics: Physics,
   host: Physics | null,
   reckon?: Reckoning,
+  stops?: number[],
 ): Warmth | null {
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   if (inside === null) {
@@ -572,7 +583,13 @@ export function warmthOf(
   const { layers } = inside;
   const plates = seaCover(physics) > 0;
   const past = physics.vent?.past ?? [];
-  const steady: Surface = { since: 0, heat: physics.heat, sea: plates, air: physics.air };
+  const steady: Surface = {
+    since: 0,
+    heat: physics.heat,
+    sea: plates,
+    air: physics.air,
+    water: physics.ice * physics.mass,
+  };
   const iron = layers.find(({ matter }) => matter === "iron");
   const rock = layers.find(({ matter }) => matter === "rock");
   const at = layers.findIndex(({ matter }) => matter === "ice");
@@ -591,8 +608,8 @@ export function warmthOf(
           },
           physics.age,
           tideAt,
-          at < 0 ? 0 : UNDER_ICE,
           reckon ?? (past.length === 0 ? () => steady : readOf(past)),
+          stops ?? past.map(({ since }) => since),
         );
   const flow = (stone?.lost ?? decay + tide) / face;
   const { vent } = physics;

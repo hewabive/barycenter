@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { GIGAYEAR } from "../src/physics.ts";
+import { sketchSystem } from "../src/system.ts";
+import type { Surface } from "../src/types.ts";
+
+const READS: [seed: number, ages: number[], what: string][] = [
+  [72, [2, 4.5], "a companion that sheds its envelope at 2.08 billion years"],
+  [69, [1, 4], "a companion that sheds its envelope at 1.83 billion years"],
+  [446, [6.5, 10], "a pair that passes gas from 6.050 to 6.066 billion years"],
+  [2672, [2.5, 5], "a pair that passes gas from 1.946 to 1.952 billion years"],
+  [10, [3, 9, 12.5], "moons whose paths tides round"],
+  [106, [1, 5], "a moon whose path tides round"],
+];
+
+const close = (one: number, other: number) =>
+  Math.abs(one - other) <= 1e-4 * Math.max(Math.abs(one), Math.abs(other));
+
+test("the past a body keeps is the same at whatever age its system is read", () => {
+  for (const [seed, ages, what] of READS) {
+    const [first, ...later] = ages.map((age) =>
+      sketchSystem(seed, { settled: false, star: null, age: age * GIGAYEAR }),
+    );
+    let kept = 0;
+    for (const body of first.bodies) {
+      const past = (body.physics.vent?.past ?? []).filter(({ since }) => since < body.physics.age);
+      for (const read of later) {
+        const again: Surface[] =
+          read.bodies.find((other) => other.name === body.name)?.physics.vent?.past ?? [];
+        if (again.length === 0) {
+          continue;
+        }
+        for (const surface of past) {
+          const label = `${seed}, ${what}: ${body.name} at ${surface.since / GIGAYEAR}`;
+          const same = again.find(({ since }) => since === surface.since);
+          assert.ok(same !== undefined, `${label} is missing`);
+          assert.equal(same.sea, surface.sea, label);
+          for (const key of ["heat", "air", "water"] as const) {
+            assert.ok(close(same[key], surface[key]), `${label} ${key} ${same[key]}`);
+          }
+          kept += 1;
+        }
+      }
+    }
+    assert.ok(kept > 40, `${seed} kept ${kept}`);
+  }
+});

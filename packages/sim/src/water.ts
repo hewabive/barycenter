@@ -14,6 +14,7 @@ import {
 export interface Shine {
   glow: number;
   mass: number;
+  heat: number;
 }
 
 export interface Course {
@@ -21,17 +22,17 @@ export interface Course {
   marks: number[];
   done: number;
   airborne: boolean;
+  dawn: number;
 }
 
 export interface Grown {
-  glow: number;
   whole: number;
   mass: number;
   radius: number;
   ice: number;
   age: number;
-  distance: number;
-  lent: number;
+  distance: (time: number) => number;
+  lent: (time: number) => number;
 }
 
 export interface Then {
@@ -41,6 +42,8 @@ export interface Then {
   mass: number;
   radius: number;
   water: number;
+  worst: number;
+  ceiling: number;
 }
 
 export interface Past {
@@ -94,20 +97,16 @@ export function pastOf(
   course: Course,
   airy: (mass: number, radius: number, heat: number) => boolean,
 ): Past {
-  const now = course.shine(body.age);
-  const brighter = now.glow > 0 ? body.glow / now.glow : 1;
   let lost = 0;
   let before = Math.min(FIRST, body.age);
   const nodes: Then[] = [];
   const at = (time: number) => {
     const shine = course.shine(time);
-    const distance = (body.distance * now.mass) / shine.mass;
+    const distance = body.distance(time);
     const mass = Math.max(body.whole * grownShare(course, time), 1e-6 * body.whole);
     const radius = body.radius * (mass / body.mass) ** WIDTH_POWER;
-    const light =
-      (brighter * shine.glow) / (4 * Math.PI * distance ** 2) +
-      body.lent +
-      fallingLight(mass, radius, feedOf(course, body.whole, time));
+    const starlit = shine.glow / (4 * Math.PI * distance ** 2) + body.lent(time);
+    const light = starlit + fallingLight(mass, radius, feedOf(course, body.whole, time));
     const heat = (light / (4 * RADIATION)) ** 0.25;
     return {
       shine,
@@ -115,17 +114,25 @@ export function pastOf(
       mass,
       radius,
       light,
+      starlit,
       bared: heat > BARE_ICE && !holdsSteam(mass, radius, heat) && !airy(mass, radius, heat),
     };
   };
+  let hottest = at(course.dawn).starlit;
   for (const time of nodesTo(body.age, course.marks)) {
     if (time <= before) {
       continue;
     }
-    const { shine, distance, mass, radius, light, bared } = at(Math.sqrt(before * time));
+    const middle = Math.sqrt(before * time);
+    const { shine, distance, mass, radius, light, starlit, bared } = at(middle);
     const gathered = body.ice * body.whole * grownShare(course, time);
     const held = gathered - lost;
     const then = at(time);
+    hottest = Math.max(
+      hottest,
+      middle >= course.dawn ? starlit : 0,
+      time >= course.dawn ? then.starlit : 0,
+    );
     if (bared || then.bared) {
       lost += Math.max(0, held);
     } else if (light >= RUNAWAY) {
@@ -142,12 +149,14 @@ export function pastOf(
       mass: then.mass - lost,
       radius: then.radius,
       water: Math.max(0, gathered - lost),
+      worst: (hottest / (4 * RADIATION)) ** 0.25,
+      ceiling: then.shine.heat,
     });
     before = time;
   }
   return { lost, nodes };
 }
 
-export function steadyCourse(glow: number, mass: number, done = 0): Course {
-  return { shine: () => ({ glow, mass }), marks: [], done, airborne: false };
+export function steadyCourse(glow: number, mass: number, heat: number, done = 0): Course {
+  return { shine: () => ({ glow, mass, heat }), marks: [], done, airborne: false, dawn: 0 };
 }

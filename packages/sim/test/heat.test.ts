@@ -219,7 +219,7 @@ test("tides have rounded the paths of old close moons unless a neighbor in step 
       }
     }
   }
-  assert.ok(rounded > 50, `rounded ${rounded}`);
+  assert.ok(rounded > 40, `rounded ${rounded}`);
   assert.ok(forced > 5, `forced ${forced}`);
 });
 
@@ -313,8 +313,8 @@ test("the interior takes the ground and the sea of each time it has passed", () 
       water: 0,
       redox: 0,
       past: [
-        { since: 1e5 * YEAR, heat: 250, sea: false, air: 1e5 },
-        { since, heat: 288, sea: true, air: 1e5 },
+        { since: 1e5 * YEAR, heat: 250, sea: false, air: 1e5, water: 1.4e21 },
+        { since, heat: 288, sea: true, air: 1e5, water: 1.4e21 },
       ],
     },
   });

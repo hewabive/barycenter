@@ -122,15 +122,7 @@ import {
   type Vent,
 } from "./types.ts";
 import { angleBetween, cross, dot, normalize, slerp } from "./vector.ts";
-import {
-  BARE_ICE,
-  type Course,
-  grownShare,
-  pastOf,
-  type Shine,
-  steadyCourse,
-  type Then,
-} from "./water.ts";
+import { BARE_ICE, type Course, pastOf, type Shine, steadyCourse, type Then } from "./water.ts";
 
 export interface Past {
   star: Pick<Physics, "mass" | "glow">;
@@ -146,6 +138,8 @@ export interface Site {
   around: Physics;
   orbit: number;
   lent: number;
+  lending: (time: number) => number;
+  distanceAt?: ((time: number) => number) | undefined;
   stretch: number;
   tied: boolean;
   past: Past | null;
@@ -270,6 +264,8 @@ interface Zone {
   floor: number;
   outer: number;
   lent: number;
+  lending: (time: number) => number;
+  dawn: number;
   plane: "system" | "equator" | number;
   home: boolean;
   last: boolean;
@@ -310,7 +306,9 @@ interface Post {
 interface Setting {
   star: Physics;
   distance: number;
+  distanceAt?: ((time: number) => number) | undefined;
   lent: number;
+  lending: (time: number) => number;
   past: Past | null;
   course?: Course | undefined;
 }
@@ -661,7 +659,12 @@ function starAt(mass: number, age: number, vigor: number, luck: number): Physics
   return shining(life, age, vigor, starTurn(mass, age, life, luck));
 }
 
-function shineOf(stars: Star[]): (time: number) => Shine {
+type Lit = Pick<Life, "glow" | "mass" | "radius">;
+
+function shineOf(
+  stars: Star[],
+  litOf: (star: Star, time: number) => Lit | null = () => null,
+): (time: number) => Shine {
   const kept = new Map<number, Shine>();
   return (time) => {
     const known = kept.get(time);
@@ -674,12 +677,20 @@ function shineOf(stars: Star[]): (time: number) => Shine {
         if (born < STAR_LEAST) {
           const then = innerHeat(born, time, star.vigor);
           const now = innerHeat(born, star.physics.age, star.vigor);
-          return { glow: sum.glow + star.physics.glow * (then / now) ** 4, mass: sum.mass + born };
+          return {
+            glow: sum.glow + star.physics.glow * (then / now) ** 4,
+            mass: sum.mass + born,
+            heat: Math.max(sum.heat, (star.physics.heat * then) / now),
+          };
         }
-        const life = lifeOf(born, time);
-        return { glow: sum.glow + life.glow, mass: sum.mass + life.mass };
+        const life = litOf(star, time) ?? lifeOf(born, time);
+        return {
+          glow: sum.glow + life.glow,
+          mass: sum.mass + life.mass,
+          heat: Math.max(sum.heat, starHeat(life.glow, life.radius)),
+        };
       },
-      { glow: 0, mass: 0 },
+      { glow: 0, mass: 0, heat: 0 },
     );
     kept.set(time, found);
     return found;
@@ -955,19 +966,22 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   const grown = smooth(MOON_FROM, 1, share);
   const keeps = (held: number) => lot.luck !== null && held > 1 && lot.luck < held - 0.6;
   const kept = keeps(grip("nitrogen"));
-  const course = site.course ?? steadyCourse(site.star.glow, site.star.mass);
+  const course = site.course ?? steadyCourse(site.star.glow, site.star.mass, site.star.heat);
+  const whole = sharesOf(lot.gas, lot.damp, lot.metal);
   const past = fluid
     ? null
     : pastOf(
         {
-          glow: site.star.glow,
-          whole: born / Math.max(grownShare(course, site.star.age), 1e-6),
-          mass: born,
-          radius: framing.radius,
-          ice: framing.ice,
+          whole: lot.mass,
+          mass: lot.mass,
+          radius: radiusOf(lot.mass, whole),
+          ice: whole.ice,
           age: site.star.age,
-          distance: site.distance,
-          lent: site.lent,
+          distance:
+            site.distanceAt ??
+            ((time) =>
+              (site.distance * course.shine(site.star.age).mass) / course.shine(time).mass),
+          lent: site.lending,
         },
         course,
         (mass, radius, heat) => keeps(gripOf(mass, radius, heat, "nitrogen")),
@@ -975,7 +989,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   const water = framing.ice * born;
   const parts = Object.values(lot.blend).reduce((sum, part) => sum + part, 0);
   const ceiling = Math.max(site.star.heat, site.around.heat);
-  const stockOf = (column: number, ice: number, gas: number, outgassed: number) => {
+  const stockOf = (
+    column: number,
+    ice: number,
+    gas: number,
+    outgassed: number,
+    gripping = grip,
+    keeping = kept,
+  ) => {
     const stock = stocked({
       ...Object.fromEntries(
         Object.entries(lot.blend).map(([kind, part]) => [kind, (outgassed * part) / parts]),
@@ -983,8 +1004,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       water: column * ice,
       hydrogen: column * gas * (1 - HELIUM_SHARE),
       helium: column * gas * HELIUM_SHARE,
-    }).map((amount, index) => (grip(GASES[index]) < LOOSE_GRIP ? 0 : amount));
-    return kept ? stock : stock.map((amount, index) => (index === steamAt ? amount : 0));
+    }).map((amount, index) => (gripping(GASES[index]) < LOOSE_GRIP ? 0 : amount));
+    return keeping ? stock : stock.map((amount, index) => (index === steamAt ? amount : 0));
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
@@ -1033,28 +1054,43 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const column = columnOf(node.mass, node.radius);
     const ice = node.water / node.mass;
     const lit = 4 * Math.PI * node.distance ** 2 * node.light;
+    const gas = lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(node.mass) / gasShare(lot.mass));
+    const gripping = (kind: Gas) => gripOf(node.mass, node.radius, node.worst, kind);
     const climate = climateOf({
       glow: lit,
       distance: node.distance,
-      stock: stockOf(column, ice, drawn, ventedOf(degassed / EARTH_DEGASSED, node.mass)),
+      stock: stockOf(
+        column,
+        ice,
+        gas,
+        ventedOf(degassed / EARTH_DEGASSED, node.mass),
+        gripping,
+        keeps(gripping("nitrogen")),
+      ),
       weathered: lot.weathered,
       pool: column * DAMP_LEAST,
       frozen: ice > ICY_SHARE && balanceHeat(lit, node.distance, 0) < 1.3 * ICE_HEAT,
-      ceiling,
+      ceiling: node.ceiling,
     });
     const sea =
       seaCover({
         mass: node.mass,
         radius: node.radius,
-        iron: framing.iron,
-        rock: framing.rock,
+        iron: whole.iron,
+        rock: whole.rock,
         ice,
-        gas: drawn,
+        gas,
         heat: climate.heat,
         air: climate.air,
         gases: climate.gases,
       }) > 0;
-    return { since: trim(node.time), heat: trim(climate.heat), sea, air: trim(climate.air) };
+    return {
+      since: trim(node.time),
+      heat: trim(climate.heat),
+      sea,
+      air: trim(climate.air),
+      water: trim(node.water),
+    };
   };
   const first = keptFrom(Math.min(water, past?.lost ?? 0));
   const bared =
@@ -1114,7 +1150,12 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   const marched =
     past === null || lot.beyond || !kept
       ? null
-      : warmthOf(bodyOf(settledOnce, null), site.around, nodes.length === 0 ? undefined : reckon);
+      : warmthOf(
+          bodyOf(settledOnce, null),
+          site.around,
+          nodes.length === 0 ? undefined : reckon,
+          nodes.map(({ time }) => trim(time)),
+        );
   const ventOf = (made: Kept): Vent | null => {
     if (fluid || lot.beyond) {
       return null;
@@ -1125,6 +1166,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       heat: trim(made.climate.heat),
       sea,
       air: trim(made.climate.air),
+      water: trim(made.ice * made.mass),
     };
     const carbon =
       (ventedOf(1 / EARTH_DEGASSED, made.mass) * (lot.blend["carbon dioxide"] ?? 0)) / parts;
@@ -1285,6 +1327,7 @@ function moonsOf(
   star: Physics,
   distance: number,
   lent: number,
+  lending: (time: number) => number,
   depth: number,
   lying: boolean,
   age: number,
@@ -1296,6 +1339,15 @@ function moonsOf(
   const fluid = wrapped(host);
   const earths = host.mass / EARTH_MASS;
   const settledHere = host.life > 0;
+  const own = innerHeat(host.mass, host.age, host.vigor);
+  const lit = fluid ? Math.max(0, host.heat ** 4 - own ** 4) : host.heat ** 4;
+  const glowAt = (time: number) =>
+    glowOf(
+      host.radius,
+      (lit +
+        (fluid ? innerHeat(host.mass, Math.max(time, course?.done ?? 0), host.vigor) ** 4 : 0)) **
+        0.25,
+    );
   const siteAt = (orbit: number, stretch: number): Site => {
     const warmed = lent + lightAt(glowOf(host.radius, host.heat), orbit);
     return {
@@ -1304,6 +1356,7 @@ function moonsOf(
       around: host,
       orbit,
       lent: warmed,
+      lending: (time) => lending(time) + lightAt(glowAt(time), orbit),
       stretch,
       tied: false,
       past: null,
@@ -1341,6 +1394,7 @@ function moonsOf(
       star,
       distance,
       site.lent,
+      site.lending,
       depth + 1,
       false,
       age,
@@ -2548,6 +2602,17 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
   if (!plan.settled) {
     engage(root, null);
   }
+  const litOf = (star: Star, time: number): Lit | null => {
+    const career = careers.get(star);
+    if (career === undefined) {
+      return null;
+    }
+    const mate = career.seat === 1 ? career.mate : null;
+    const bond = mate === null ? null : (pairings.get(mate)?.at(time) ?? null);
+    return bond !== null && (bond.stars[1] === null || bond.apart)
+      ? { glow: 0, mass: 0, radius: star.physics.radius }
+      : career.phase(time);
+  };
   const tracks = new Map<Star, Track>();
   const trackFor = (sun: Star): Track => {
     const known = tracks.get(sun);
@@ -2722,7 +2787,13 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
       held: null,
       upright: 0,
       sprout: null,
-      setting: { star: site.star, distance: site.distance, lent: moved.lent, past: null },
+      setting: {
+        star: site.star,
+        distance: site.distance,
+        lent: moved.lent,
+        lending: site.lending,
+        past: null,
+      },
       aged: null,
       strew: null,
       sinking: null,
@@ -2773,7 +2844,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
       }
       const warmth = lightAt(glowOf(host.physics.radius, host.physics.heat), orbit);
       const past = stand.past === null ? null : { ...stand.past, lent: site.lent };
-      const setting = { ...stand, lent: stand.lent + warmth, past };
+      const setting = { ...stand, lent: stand.lent + warmth, lending: site.lending, past };
       const place = { ...site, ...setting, around: host.physics, orbit };
       const made = worn(shaped(lot, place, share), lot, share, age, []);
       const beside = lead === undefined ? null : drafts[lead].physics.year;
@@ -2892,7 +2963,18 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
           lent: zone.lent,
           young,
         };
-        const setting = { star: ground.centre, distance: reach * spread, lent: ground.lent, past };
+        const setting = {
+          star: ground.centre,
+          distance: reach * spread,
+          distanceAt: (time: number) => {
+            const then = own.at(time);
+            const widened = zone.centre.mass / zone.shine(time).mass;
+            return then.orbit * (1 - then.stretch ** 2) ** 0.25 * widened;
+          },
+          lent: ground.lent,
+          lending: zone.lending,
+          past,
+        };
         const here = {
           ...setting,
           around: ground.centre,
@@ -3144,6 +3226,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         around: star,
         orbit,
         lent: zone.lent,
+        lending: zone.lending,
         stretch,
         tied,
         past: null,
@@ -3170,7 +3253,13 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
       const course: Course | undefined =
         lot === null
           ? undefined
-          : { shine: zone.shine, marks: zone.marks, done: doneFor(lot.mass), airborne };
+          : {
+              shine: zone.shine,
+              marks: zone.marks,
+              done: doneFor(lot.mass),
+              airborne,
+              dawn: zone.dawn,
+            };
       const made =
         lot === null ? settled(star, orbit, stretch, random) : shaped(lot, { ...site, course });
       const planet = bornOf(made);
@@ -3199,7 +3288,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         held: null,
         upright: 0,
         sprout: null,
-        setting: { star, distance, lent: zone.lent, past: null },
+        setting: { star, distance, lent: zone.lent, lending: zone.lending, past: null },
         aged: null,
         strew: null,
         sinking,
@@ -3333,7 +3422,26 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
           const { peak, young } = ground;
           const nearest = Math.min(distance, now * spread);
           const past = same ? null : { star, distance: nearest, peak, lent: zone.lent, young };
-          const setting = { star: ground.centre, distance: far, lent: ground.lent, past, course };
+          const distanceAt = (time: number) => {
+            const then = sinking?.sinker.at(time) ?? drift;
+            const held = !tied && then.orbit < tiedAt(time) * heavy;
+            const oval = !held
+              ? then.stretch
+              : then.stretch < stretch
+                ? Math.min(then.stretch, locked)
+                : locked;
+            const widened = zone.centre.mass / zone.shine(time).mass;
+            return then.orbit * (1 - oval ** 2) ** 0.25 * widened;
+          };
+          const setting = {
+            star: ground.centre,
+            distance: far,
+            distanceAt,
+            lent: ground.lent,
+            lending: zone.lending,
+            past,
+            course,
+          };
           here = { ...setting, around: ground.centre, orbit: reach, stretch: round, tied: bound };
           const made = worn(shaped(lot, here, share, fed), lot, share, age, turned.torn(age));
           const tide = bound || turned.by === null ? undefined : turned.by(age);
@@ -3358,6 +3466,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         star,
         distance,
         zone.lent,
+        zone.lending,
         0,
         lying,
         age,
@@ -3409,6 +3518,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
           around: planet,
           orbit: edge,
           lent: zone.lent + lightAt(glowing, edge),
+          lending: (time) => zone.lending(time) + lightAt(glowing, edge),
           stretch: 0,
           tied: false,
           past: null,
@@ -3498,7 +3608,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
           held: null,
           upright: 0,
           sprout: first,
-          setting: { star, distance, lent: perch.lent, past: null },
+          setting: { star, distance, lent: perch.lent, lending: perch.lending, past: null },
           aged: null,
           strew: null,
           sinking: null,
@@ -3536,7 +3646,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
           }
           const warmth = lightAt(glowOf(host.physics.radius, host.physics.heat), moon.orbit);
           const past = stand.past === null ? null : { ...stand.past, lent: perch.lent };
-          const setting = { ...stand, lent: stand.lent + warmth, past };
+          const setting = { ...stand, lent: stand.lent + warmth, lending: perch.lending, past };
           sprig.physics = grown(moon, { ...perch, ...setting, around: host.physics });
           sprig.sprout = moon;
           sprig.beat = host.beat;
@@ -3567,7 +3677,13 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         const made = worn(shaped(lot, moved), lot, 1, prime, turned.torn(prime));
         draft.physics = { ...made, day: tied ? made.day : draft.physics.day };
         draft.beat = beatOf(draft.physics, star, near);
-        draft.setting = { star, distance: near, lent: zone.lent, past: null };
+        draft.setting = {
+          star,
+          distance: near,
+          lent: zone.lent,
+          lending: zone.lending,
+          past: null,
+        };
       }
       const retinue = moons.reduce((sum, moon) => sum + weightOfKin(moon), planet.mass);
       mine.mass = retinue;
@@ -3635,6 +3751,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
     parent: number | null,
     hold: number,
     lent: number,
+    lending: (time: number) => number,
     bound: number,
   ): number => {
     const id = drafts.length;
@@ -3665,6 +3782,13 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
     posts.set(star, post);
     const beyond = (from: number) =>
       star.kin.slice(from).reduce((sum, far) => sum + lightAt(far.glow, wideOf(far.physics)), lent);
+    const beyondAt = (from: number) => {
+      const fars = star.kin
+        .slice(from)
+        .map((far) => ({ shine: shineOf(starsOf(far)), wide: wideOf(far.physics) }));
+      return (time: number) =>
+        fars.reduce((sum, far) => sum + lightAt(far.shine(time).glow, far.wide), lending(time));
+    };
     let inside: number | null = null;
     for (const [level, span] of spans(star, hold).entries()) {
       const plane =
@@ -3677,12 +3801,19 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         floor: span.before === null ? 0.7 * span.inner : span.inner,
         outer: span.outer,
         lent: beyond(level),
+        lending: beyondAt(level),
+        dawn: Math.max(
+          0,
+          ...[star, ...star.kin.slice(0, level).flatMap(starsOf)]
+            .filter((one) => one.physics.mass >= STAR_LEAST)
+            .map((one) => starDawn(one.physics.mass)),
+        ),
         plane,
         home: plan.settled && parent === null && level === homeLevel,
         last: parent === null && span.next === null,
         sun: span.before === null && star.physics.mass >= STAR_LEAST ? star : null,
         airy: Math.min(bound, gasFor(span.centre.mass), quickOf(span.before), quickOf(span.next)),
-        shine: shineOf([star, ...star.kin.slice(0, level).flatMap(starsOf)]),
+        shine: shineOf([star, ...star.kin.slice(0, level).flatMap(starsOf)], litOf),
         marks: marksOf([star, ...star.kin.slice(0, level).flatMap(starsOf)]),
       };
       const { belts, row } = lay(zone);
@@ -3694,10 +3825,13 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         const { stretch, orbit } = span.next.physics;
         const room = HOLD_ROOM * holdOf(1 - share, stretch) * orbit;
         const given = lightAt(span.centre.glow, wideOf(span.next.physics)) + beyond(level + 1);
+        const wide = wideOf(span.next.physics);
+        const further = beyondAt(level + 1);
+        const giving = (time: number) => lightAt(zone.shine(time).glow, wide) + further(time);
         const lighter =
           span.next.weight < span.centre.mass && span.next.physics.orbit < PAIR_LIGHTER;
         const cut = lighter ? PAIR_LIGHTER_SHARE * zone.airy : Number.POSITIVE_INFINITY;
-        inside = emit(span.next, id, room, given, Math.min(quickOf(span.next), cut));
+        inside = emit(span.next, id, room, given, giving, Math.min(quickOf(span.next), cut));
         const close = level === 0 && span.next.physics.year <= KIN_TIED;
         if (plan.settled && close && star.physics.mass >= STAR_LEAST) {
           drafts[id].held = inside;
@@ -3708,7 +3842,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
     drafts[id].physics = { ...drafts[id].physics, disks: belts };
     return id;
   };
-  emit(root, null, open, 0, Number.POSITIVE_INFINITY);
+  emit(root, null, open, 0, () => 0, Number.POSITIVE_INFINITY);
   const spunBy = (star: Star, phase: Phase, age: number, more: Gain[]): number => {
     const career = careers.get(star);
     const own = (career?.turns ?? []).flatMap((turn): Gain[] => {
