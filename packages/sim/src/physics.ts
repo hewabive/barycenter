@@ -783,7 +783,7 @@ function hayashiHeat(): number {
 }
 
 export function youngRadius(mass: number, age: number): number {
-  const shining = 12 * Math.PI * RADIATION * hayashiHeat() ** 4 * age;
+  const shining = 12 * Math.PI * RADIATION * hayashiHeat() ** 4 * Math.max(age, DAWN_LEAST);
   return Math.cbrt((CONVECTIVE_BINDING * GRAVITY * mass ** 2) / shining);
 }
 
