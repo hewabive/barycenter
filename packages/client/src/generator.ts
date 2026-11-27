@@ -578,7 +578,7 @@ function factsOf(body: Body): Fact[] {
               : [
                   [
                     "Iron core",
-                    `${figure(warmth.core.heat)} K at its top · ${
+                    `${share(warmth.core.sulfur)} sulfur · ${figure(warmth.core.heat)} K at its top · ${
                       warmth.core.frozen >= 1
                         ? `frozen through · giving off ${figure(1000 * warmth.core.flux)} mW/m²`
                         : `${

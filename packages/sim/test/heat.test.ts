@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decayOf, forcedBy, givenOf, warmthOf } from "../src/heat.ts";
+import { decayOf, forcedBy, givenOf, SULFUR_EARTH, sulfurOf, warmthOf } from "../src/heat.ts";
 import { radiusOf, turningOf, wrapped } from "../src/interior.ts";
 import {
+  ASTRONOMICAL_UNIT,
+  balanceHeat,
   DAY,
   EARTH_MASS,
   GIGAYEAR,
   JUPITER_MASS,
+  SUN_GLOW,
   SUN_MASS,
   seaCover,
   starborn,
@@ -44,6 +47,13 @@ function made(mass: number, iron: number, ice: number, heat: number, age = AGE):
     disks: [],
   };
 }
+
+const formedAt = (distance: number) =>
+  sulfurOf(balanceHeat(SUN_GLOW, distance * ASTRONOMICAL_UNIT, 0));
+const mars = (age = AGE, heat = 215): Physics => ({
+  ...made(0.1074 * EARTH_MASS, 0.24, 0, heat, age),
+  sulfur: formedAt(1.524),
+});
 
 const held = (physics: Physics, orbit: number, stretch: number, days: number): Physics => ({
   ...physics,
@@ -115,10 +125,10 @@ test("a dry world of that size keeps one lid, hotter rock and a still core", () 
 });
 
 test("Mars and the Moon lost the stirring of their cores and give off the heat measured", () => {
-  const mars = (age: number) => warmthOf(made(0.1074 * EARTH_MASS, 0.24, 0, 215, age), null);
+  const red = (age: number) => warmthOf(mars(age), null);
   const moon = (age: number) => warmthOf(made(0.0123 * EARTH_MASS, 0.015, 0, 250, age), null);
   for (const [name, body, least, most] of [
-    ["Mars", mars, 0.014, 0.026],
+    ["Mars", red, 0.014, 0.026],
     ["the Moon", moon, 0.012, 0.021],
   ] as const) {
     const young = body(0.25 * GIGAYEAR);
@@ -130,6 +140,20 @@ test("Mars and the Moon lost the stirring of their cores and give off the heat m
     assert.ok(between(old.flow, least, most), `${name} ${old.flow}`);
     assert.ok(young.melt > 0 && old.melt === 0, `${name} erupts young`);
   }
+});
+
+test("a core takes the sulfur of where its body formed, and Mars keeps its core molten", () => {
+  assert.ok(between(formedAt(1), 0.02, 0.034), `the Earth ${formedAt(1)}`);
+  assert.ok(between(formedAt(1.524), 0.13, 0.17), `Mars ${formedAt(1.524)}`);
+  assert.ok(formedAt(0.387) < 0.015, `Mercury ${formedAt(0.387)}`);
+  assert.equal(formedAt(5.2), formedAt(30));
+  for (const age of [1, 3, 4.567]) {
+    const core = warmthOf(mars(age * GIGAYEAR), null)?.core;
+    assert.ok(core && core.frozen === 0 && core.stirring < 0, `Mars at ${age}`);
+  }
+  const home = warmthOf(earth(), null)?.core;
+  const alloyed = warmthOf({ ...earth(), sulfur: SULFUR_EARTH }, null)?.core;
+  assert.deepEqual(alloyed, home);
 });
 
 test("the core of Mercury freezes from its centre and that stirs it", () => {
@@ -266,8 +290,8 @@ test("rock gives off its gas as it melts, and a heavy lid stops it", () => {
   assert.ok(young < 0.1 * earth, `a young Earth gives off ${young}`);
   const dry = warmthOf(made(EARTH_MASS, 0.325, 0, 288), null)?.degassed ?? 1;
   assert.ok(dry < 0.5 * earth, `under one lid the Earth gives off ${dry}`);
-  const mars = warmthOf(made(0.107 * EARTH_MASS, 0.24, 0, 210), null)?.degassed ?? 0;
-  assert.ok(mars > 0.1 * earth && mars < 0.5 * earth, `Mars gives off ${mars}`);
+  const red = warmthOf(mars(AGE, 210), null)?.degassed ?? 0;
+  assert.ok(red > 0.1 * earth && red < 0.5 * earth, `Mars gives off ${red}`);
   const heavy = warmthOf(made(5 * EARTH_MASS, 0.325, 0, 300), null)?.degassed ?? 1;
   assert.equal(heavy, 0);
 });
@@ -289,14 +313,14 @@ test("melt and the gas it carries wane as a mantle cools and its lid thickens", 
   const at = (warmth: NonNullable<typeof earth>, age: number) =>
     warmth.past.find((era) => era.time >= age * GIGAYEAR) ?? warmth.past[warmth.past.length - 1];
   assert.ok(at(earth, 1).magma > 3 * earth.magma, "the young Earth melts more");
-  const mars = warmthOf(made(0.1074 * EARTH_MASS, 0.24, 0, 215), null);
+  const red = warmthOf(mars(), null);
   const mercury = warmthOf(made(0.0553 * EARTH_MASS, 0.74, 0, 440), null);
-  assert.ok(mars && mercury);
-  for (const warmth of [mars, mercury]) {
+  assert.ok(red && mercury);
+  for (const warmth of [red, mercury]) {
     assert.ok(at(warmth, 1).magma > 0 && at(warmth, 1).rate > 0, "melts young");
     assert.ok(warmth.magma === 0 && warmth.rate === 0, `melts ${warmth.magma * YEAR} kg a year`);
   }
-  for (const warmth of [earth, mars, mercury]) {
+  for (const warmth of [earth, red, mercury]) {
     const late = warmth.past.filter((era) => era.time >= 2.5 * GIGAYEAR);
     assert.ok(late.every((era, index) => index === 0 || era.magma <= late[index - 1].magma));
   }
@@ -311,17 +335,17 @@ test("melt leaves a crust that takes the heat sources of the rock, and plates ca
     rock: 1 - 0.325 - 2.3e-4,
   };
   const earth = warmthOf(wet, null);
-  const mars = warmthOf(made(0.1074 * EARTH_MASS, 0.24, 0, 215), null);
+  const red = warmthOf(mars(), null);
   const mercury = warmthOf(made(0.0553 * EARTH_MASS, 0.74, 0, 440), null);
   const moon = warmthOf(made(0.0123 * EARTH_MASS, 0.015, 0, 250, 3.5 * GIGAYEAR), null);
-  assert.ok(earth && mars && mercury && moon);
-  assert.ok(between(mars.crust, 30e3, 75e3), `Mars crust ${mars.crust}`);
-  assert.ok(between(mars.enriched, 0.3, 0.7), `Mars heat sources ${mars.enriched}`);
+  assert.ok(earth && red && mercury && moon);
+  assert.ok(between(red.crust, 30e3, 75e3), `Mars crust ${red.crust}`);
+  assert.ok(between(red.enriched, 0.3, 0.7), `Mars heat sources ${red.enriched}`);
   assert.ok(between(mercury.crust, 17e3, 53e3), `Mercury crust ${mercury.crust}`);
   assert.ok(earth.crust < 12e3 && earth.enriched < 0.05, `the Earth ${earth.crust}`);
   assert.ok(moon.magma * YEAR < 1e9, `the Moon melts ${moon.magma * YEAR} kg a year`);
-  const face = 4 * Math.PI * made(0.1074 * EARTH_MASS, 0.24, 0, 215).radius ** 2;
-  assert.ok(mars.flow * face > mars.enriched * mars.decay, "the crust gives off its own heat");
+  const face = 4 * Math.PI * mars().radius ** 2;
+  assert.ok(red.flow * face > red.enriched * red.decay, "the crust gives off its own heat");
 });
 
 test("the interior takes the ground and the sea of each time it has passed", () => {

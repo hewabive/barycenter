@@ -11,6 +11,7 @@ export interface Sea {
 }
 
 export interface Core {
+  sulfur: number;
   heat: number;
   flux: number;
   steep: number;
@@ -99,6 +100,12 @@ const IRON_LIGHTER = 700 / 11900;
 const IRON_CONDUCT = 70;
 const IRON_FREEZING = 1.05e6;
 const LIQUIDUS = [0.88 * 1809, 31e9, 0.512];
+const SULFUR_MOST = 0.213;
+const SULFUR_KEPT = [0.12, 278.6, 31];
+export const SULFUR_EARTH = SULFUR_MOST * SULFUR_KEPT[0];
+const EUTECTIC = [1263, 21e9, 50.4e9, 0.598];
+const EUTECTIC_SULFUR = [0.29, 10e9, -0.48];
+const SULFIDE_CONDUCT = [40, 0.16];
 const CORE_FIRST = 1.56;
 const SHELLS = 32;
 const STEPS = 150;
@@ -169,6 +176,31 @@ export function givenOf(vent: Vent, rate: number, air: number): Given {
     water: (water - hydrogen) * STEAM_WEIGHT,
     reducing: hydrogen + monoxide,
   };
+}
+
+export function sulfurOf(formed: number): number {
+  const [kept, earth, scale] = SULFUR_KEPT;
+  return SULFUR_MOST * Math.min(1, kept * Math.exp((earth - formed) / scale));
+}
+
+function thawOf(sulfur: number, pressure: number): number {
+  const alloy = LIQUIDUS[0] * (1 + pressure / LIQUIDUS[1]) ** LIQUIDUS[2];
+  if (sulfur <= SULFUR_EARTH) {
+    return alloy;
+  }
+  const [least, flat, scale, power] = EUTECTIC;
+  const eutectic = Math.min(alloy, least * (1 + Math.max(0, pressure - flat) / scale) ** power);
+  const [most, falling, bend] = EUTECTIC_SULFUR;
+  const share = most * (1 + pressure / falling) ** bend;
+  return sulfur >= share
+    ? eutectic
+    : alloy - ((alloy - eutectic) * (sulfur - SULFUR_EARTH)) / (share - SULFUR_EARTH);
+}
+
+function conductOf(sulfur: number): number {
+  const [low, at] = SULFIDE_CONDUCT;
+  const share = Math.min(1, Math.max(0, (sulfur - SULFUR_EARTH) / (at - SULFUR_EARTH)));
+  return IRON_CONDUCT - (IRON_CONDUCT - low) * share;
 }
 
 export function decayOf(age: number): number {
@@ -349,6 +381,7 @@ interface Stone {
   heart: number;
   joint: number;
   centre: number;
+  sulfur: number;
 }
 
 interface Cooked {
@@ -374,7 +407,7 @@ function cooked(
   reckon: Reckoning,
   stops: number[],
 ): Cooked {
-  const { radius, heart, mantle, core, joint, centre } = stone;
+  const { radius, heart, mantle, core, joint, centre, sulfur } = stone;
   const cored = heart > 0;
   const deep = radius - heart;
   const pull = (GRAVITY * stone.mass) / radius ** 2;
@@ -392,9 +425,10 @@ function cooked(
     return {
       share,
       rise,
-      thaw: (LIQUIDUS[0] * (1 + pressure / LIQUIDUS[1]) ** LIQUIDUS[2]) / rise,
+      thaw: thawOf(sulfur, pressure) / rise,
     };
   });
+  const snowing = shells[SHELLS].thaw > shells[0].thaw;
   for (let index = SHELLS - 1; index >= 0; index--) {
     shells[index].thaw = Math.max(shells[index].thaw, shells[index + 1].thaw);
   }
@@ -550,8 +584,8 @@ function cooked(
     }
   }
   const flux = cored ? passed / seam : 0;
-  const steep = IRON_CONDUCT * steepness * state.top;
-  const growth = (heart * state.growing * Math.max(0, passed)) / core;
+  const steep = conductOf(sulfur) * steepness * state.top;
+  const growth = snowing ? 0 : (heart * state.growing * Math.max(0, passed)) / core;
   const stirring =
     state.frozen >= 1
       ? 0
@@ -571,7 +605,7 @@ function cooked(
     melt,
     crust: radius - Math.cbrt(radius ** 3 - (3 * crust) / (4 * Math.PI * CRUST_DENSE)),
     enriched,
-    core: cored ? { heat: state.top, flux, steep, frozen: state.frozen, stirring } : null,
+    core: cored ? { sulfur, heat: state.top, flux, steep, frozen: state.frozen, stirring } : null,
   };
 }
 
@@ -640,6 +674,7 @@ export function warmthOf(
             heart: iron?.radius ?? 0,
             joint: rock.pressure,
             centre: inside.centre,
+            sulfur: physics.sulfur ?? SULFUR_EARTH,
           },
           physics.age,
           tideAt,

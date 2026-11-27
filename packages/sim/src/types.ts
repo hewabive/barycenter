@@ -83,6 +83,7 @@ export interface Physics {
   disks: Disk[];
   vent?: Vent;
   laid?: number;
+  sulfur?: number;
 }
 
 export interface Surface {

@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Field, fallOf, fieldOf, reachOf, shieldOf, VACUUM, windAt } from "../src/field.ts";
+import { sulfurOf } from "../src/heat.ts";
 import { radiusOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
+  balanceHeat,
   DAY,
   EARTH_MASS,
   GIGAYEAR,
@@ -104,11 +106,15 @@ test("the Earth has its field, a slow Earth a weak one of many poles, and a stil
   assert.ok(slow.tilt > field.tilt);
   assert.ok(found(earth(0.7, GIGAYEAR)).surface > 10e-6, "a field before the inner core");
   assert.equal(fieldOf(solid(0.815 * EARTH_MASS, 0.325, 737, 243), null), null);
-  for (const age of [1, 3]) {
-    const mars = solid(0.1074 * EARTH_MASS, 0.24, 215, 1.026, age * GIGAYEAR);
-    assert.equal(fieldOf(mars, null), null, `Mars at ${age}`);
+  const sulfur = sulfurOf(balanceHeat(SUN_GLOW, 1.524 * ASTRONOMICAL_UNIT, 0));
+  const mars = (age: number) => ({
+    ...solid(0.1074 * EARTH_MASS, 0.24, 215, 1.026, age * GIGAYEAR),
+    sulfur,
+  });
+  for (const age of [1, 3, 4.567]) {
+    assert.equal(fieldOf(mars(age), null), null, `Mars at ${age}`);
   }
-  assert.ok(found(solid(0.1074 * EARTH_MASS, 0.24, 215, 1.026, 0.2 * GIGAYEAR)).surface > 1e-7);
+  assert.ok(found(mars(0.2)).surface > 1e-7);
   const mercury = found(solid(0.0553 * EARTH_MASS, 0.74, 440, 58.646));
   assert.ok(mercury.split && between(mercury.moment, 2.8e19, 2.8e20), `Mercury ${mercury.moment}`);
   assert.equal(fieldOf(solid(1e20, 0.3, 200, 1), null), null);

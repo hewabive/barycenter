@@ -13,7 +13,7 @@ import {
   wearOf,
 } from "./disks.ts";
 import { fallOf } from "./field.ts";
-import { forcedBy, warmthOf } from "./heat.ts";
+import { forcedBy, sulfurOf, warmthOf } from "./heat.ts";
 import {
   type Drift,
   type Mark,
@@ -323,6 +323,7 @@ interface Lot {
   damp: number;
   metal: number;
   beyond: boolean;
+  sulfur: number;
   luck: number | null;
   vent: number;
   blend: Partial<Record<Gas, number>>;
@@ -910,7 +911,7 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
   const metal = random.next() < 0.06 ? between(random, 0.45, 0.7) : between(random, 0.15, 0.38);
   const puffed = radiusOf(mass, sharesOf(gathered, damp, metal), inner, young);
   const gas = Math.max(0, gathered - strippedShare(mass, puffed, then.star, then.distance));
-  const core = { mass, vigor, gas, damp, metal, beyond };
+  const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };
   const frame = framed(core, site);
   const drawn = random.next();
   const luck = frame.grip("nitrogen") > 1 ? drawn : null;
@@ -1162,6 +1163,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const year = yearOf(site.orbit, site.around.mass + made.mass);
     return {
       ...(vent === null ? {} : { vent }),
+      sulfur: lot.sulfur,
       mass: made.mass,
       radius: made.radius,
       iron: made.iron,
@@ -2171,6 +2173,7 @@ function measured(bodies: Body[], unit: number): Body[] {
 function trimmed(physics: Physics): Physics {
   return {
     ...(physics.vent === undefined ? {} : { vent: physics.vent }),
+    ...(physics.sulfur === undefined ? {} : { sulfur: trim(physics.sulfur) }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),
     lost: trim(physics.lost),
