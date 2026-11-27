@@ -1458,7 +1458,7 @@ function moonsOf(
     const lot = free ? drawn : { ...drawn, free: null };
     const physics = free ? loose : bornAs({ ...loose, day: loose.year }, loose);
     const moons = moonsOf(
-      bornOf(physics),
+      physics,
       host,
       star,
       distance,
@@ -3341,8 +3341,9 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
             };
       const made =
         lot === null ? settled(star, orbit, stretch, random) : shaped(lot, { ...site, course });
-      const planet = bornOf(made);
-      const pulled = { mass: planet.mass, radius: planet.radius, fluid: wrapped(planet) };
+      const planet = made;
+      const born = bornOf(made);
+      const pulled = { mass: born.mass, radius: born.radius, fluid: wrapped(born) };
       const sinking =
         lot === null || zone.sun === null
           ? null
@@ -3429,7 +3430,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         draft,
         orbit,
         now: orbit,
-        mass: planet.mass,
+        mass: born.mass,
         dwarf: rung === brown?.orbit,
         whole: done,
         rocky: lot !== null && !airborne,
@@ -3541,7 +3542,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
       }
       const lying = !tied && tilt > STEEP_TILT && tilt < Math.PI - STEEP_TILT;
       const moons = moonsOf(
-        bornOf(planet),
+        planet,
         star,
         star,
         distance,
@@ -3695,19 +3696,18 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
           const chain = createRandom(Math.floor(lot.vigor * 0x7fffffff) ^ CHAIN_SALT);
           const links = chainOf(turner, source, band, rim.outer, bound, chain);
           const glowAt = glowingOf(planet, done);
-          const born = bornOf(planet);
           const levels = links.map((link) =>
             laplaceOf(
               kept.reduce(
                 (girth, { physics }) =>
                   physics.orbit < link.orbit
-                    ? girth + (0.5 * physics.mass * physics.orbit ** 2) / born.mass
+                    ? girth + (0.5 * physics.mass * physics.orbit ** 2) / planet.mass
                     : girth,
-                bulgeOf(born),
+                bulgeOf(planet),
               ),
-              born.orbit,
-              born.stretch,
-              born.mass,
+              planet.orbit,
+              planet.stretch,
+              planet.mass,
               star.mass,
             ),
           );
@@ -3941,7 +3941,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
           past: null,
         };
       }
-      const retinue = moons.reduce((sum, moon) => sum + weightOfKin(moon), planet.mass);
+      const retinue = moons.reduce((sum, moon) => sum + weightOfKin(moon), born.mass);
       mine.mass = retinue;
       seats.push({ orbit, far: orbit * (1 + stretch), mass: retinue });
       if (seat.trojan && !settledHere && mass >= TROJAN_HOST && planet.year >= TROJAN_SLOW) {
