@@ -1615,7 +1615,7 @@ function moonsOf(
       const both = rare.next() < TROJAN_BOTH;
       const side = rare.next() < 0.5 ? 1 : -1;
       for (const ahead of both ? [side, -side] : [side]) {
-        const mass = moon.physics.mass * decades(rare, TROJAN_LIGHT[0], TROJAN_LIGHT[1]);
+        const mass = moon.lot.mass * decades(rare, TROJAN_LIGHT[0], TROJAN_LIGHT[1]);
         const sway = between(rare, TROJAN_SWAY[0], TROJAN_SWAY[1]);
         moons.push(sharing(moon, mass, trojan(ahead, sway, part, moon.physics.year)));
       }
