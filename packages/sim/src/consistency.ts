@@ -3,10 +3,11 @@ import { wrapped } from "./interior.ts";
 import { classOf, columnOf, holdsSteam, moltenOf, seaCover, shareOf, starborn } from "./physics.ts";
 import { sectionOf } from "./section.ts";
 import type { Physics, Sketch } from "./types.ts";
+import { BARE_ICE } from "./water.ts";
 
 export const FLAWS = [
   "ice at a ground above melting",
-  "bare ice above 200 K on a body too light to hold steam",
+  "bare ice above 260 K on a body too light to hold steam",
   "a solid lid on molten ground",
   "ice on molten ground",
   "a sea world with no sea in section",
@@ -24,7 +25,6 @@ export interface Found {
 }
 
 const MELTING = 273.16;
-const BARE_ICE = 200;
 const MOLTEN = 0.5;
 const STEAMY = 0.5;
 const ROUNDED = 3e-4;
@@ -52,7 +52,7 @@ export function flawsOfBody(physics: Physics, host: Physics | null): Flaw[] {
   }
   const light = !holdsSteam(physics.mass, physics.radius, physics.heat);
   if (iced && physics.air === 0 && physics.heat > BARE_ICE && light) {
-    flaws.push("bare ice above 200 K on a body too light to hold steam");
+    flaws.push("bare ice above 260 K on a body too light to hold steam");
   }
   if (molten && ground !== undefined && ground === top && ground.solid && !ground.stirred) {
     flaws.push("a solid lid on molten ground");

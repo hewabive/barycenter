@@ -57,7 +57,7 @@ const FIRST = 1e5 * YEAR;
 const NODES = 8;
 const WIDTH_POWER = 1 / 3.7;
 const WATER_PER_HYDROGEN = 9;
-export const BARE_ICE = 200;
+export const BARE_ICE = 260;
 
 export function grownShare(course: Course, time: number): number {
   if (time >= course.done) {
@@ -109,7 +109,7 @@ export function pastOf(
     const radius = body.radius * (mass / body.mass) ** WIDTH_POWER;
     const starlit = shine.glow / (4 * Math.PI * distance ** 2) + body.lent(time);
     const light = starlit + fallingLight(mass, radius, feedOf(course, body.whole, time));
-    const heat = (light / (4 * RADIATION)) ** 0.25;
+    const heat = (starlit / (4 * RADIATION)) ** 0.25;
     return {
       shine,
       distance,

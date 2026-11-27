@@ -8,6 +8,7 @@ import {
   innerHeat,
   JUPITER_MASS,
   lifeOf,
+  lightAt,
   SUN_GLOW,
   SUN_HEAT,
   SUN_MASS,
@@ -65,7 +66,30 @@ const giantOf = (mass: number, distance: number, vigor: number): Physics => {
   }
 };
 
+const jupiter = giantOf(JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 0.6);
 const saturn = giantOf(SATURN_MASS, 9.58 * ASTRONOMICAL_UNIT, 0.56);
+
+const moonOf = (giant: Physics, mass: number, orbit: number, done: number, seed: number) => {
+  const glowing = glowingOf(giant, done * MILLION);
+  const distance = giant === jupiter ? 5.2 * ASTRONOMICAL_UNIT : 9.58 * ASTRONOMICAL_UNIT;
+  const moon = formed(
+    mass,
+    {
+      ...siteOf(giant, distance, orbit, done),
+      lent: lightAt(glowOf(giant.radius, giant.heat), orbit),
+      lending: (time: number) => lightAt(glowing(time), orbit),
+    },
+    createRandom(seed),
+  );
+  const water = moon.ice * moon.mass;
+  return { share: moon.ice, kept: water / (water + moon.lost) };
+};
+
+const DONE = [1, 2, 3, 4.5, 6];
+const IO = [8.93e22, 4.217e8] as const;
+const EUROPA = [4.8e22, 6.709e8] as const;
+const GANYMEDE = [1.482e23, 1.0704e9] as const;
+const CALLISTO = [1.076e23, 1.8827e9] as const;
 
 test("a young Saturn glows as the published tracks of its mass and keeps its present light", () => {
   const light = (age: number) =>
@@ -112,4 +136,44 @@ test("a young brown dwarf is as wide and bright as one contracting at the cooles
   const young = Math.log10(glowing(MILLION) / SUN_GLOW);
   assert.ok(Math.abs(young + 2.174) < 0.3, `a parent of 31 Jupiters at a million years ${young}`);
   assert.ok(Math.abs(glowing(AGE) / glowOf(dwarf.radius, dwarf.heat) - 1) < 0.05);
+});
+
+test("Io is dry, Ganymede and Callisto keep their water, and Europa keeps all of it or none", () => {
+  for (const done of DONE) {
+    const io = moonOf(jupiter, ...IO, done, 1);
+    if (done <= 3) {
+      assert.equal(io.share, 0, `Io whole at ${done}`);
+    }
+    const ganymede = moonOf(jupiter, ...GANYMEDE, done, 14);
+    const callisto = moonOf(jupiter, ...CALLISTO, done, 25);
+    assert.ok(ganymede.kept > 0.99, `Ganymede whole at ${done}`);
+    assert.ok(callisto.kept > 0.99, `Callisto whole at ${done}`);
+    assert.ok(ganymede.share >= 0.46 && ganymede.share <= 0.48, `Ganymede ${ganymede.share}`);
+    assert.ok(callisto.share >= 0.49 && callisto.share <= 0.55, `Callisto ${callisto.share}`);
+    const europa = moonOf(jupiter, ...EUROPA, done, 1);
+    assert.ok(europa.kept < 0.01 || europa.kept > 0.99, `Europa whole at ${done}`);
+  }
+  assert.ok(glowingOf(jupiter, MILLION)(MILLION) / SUN_GLOW > 2e-5);
+  assert.equal(moonOf(jupiter, ...EUROPA, 1, 1).share, 0);
+  assert.ok(glowingOf(jupiter, 3 * MILLION)(3 * MILLION) / SUN_GLOW < 2e-5);
+  assert.ok(moonOf(jupiter, ...EUROPA, 3, 1).kept > 0.99);
+});
+
+test("the moons of Saturn keep their ice, and Mimas unless Saturn is whole by a million years", () => {
+  for (const done of DONE) {
+    for (const [mass, orbit] of [
+      [1.08e20, 2.38e8],
+      [6.17e20, 2.947e8],
+      [1.095e21, 3.774e8],
+      [2.31e21, 5.27e8],
+      [1.345e23, 1.2219e9],
+    ]) {
+      assert.ok(moonOf(saturn, mass, orbit, done, 1).kept > 0.99, `${mass} whole at ${done}`);
+    }
+    const mimas = moonOf(saturn, 3.75e19, 1.855e8, done, 1).kept;
+    assert.ok(done === 1 ? mimas < 0.01 : mimas > 0.99, `Mimas whole at ${done}`);
+  }
+  assert.ok(moonOf(saturn, 3.75e19, 1.855e8, 1.5, 1).kept > 0.99);
+  const titan = moonOf(saturn, 1.345e23, 1.2219e9, 3, 30).share;
+  assert.ok(titan >= 0.45 && titan <= 0.51, `Titan ${titan}`);
 });
