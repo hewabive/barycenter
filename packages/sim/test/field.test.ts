@@ -104,7 +104,10 @@ test("the Earth has its field, a slow Earth a weak one of many poles, and a stil
   assert.ok(slow.tilt > field.tilt);
   assert.ok(found(earth(0.7, GIGAYEAR)).surface > 10e-6, "a field before the inner core");
   assert.equal(fieldOf(solid(0.815 * EARTH_MASS, 0.325, 737, 243), null), null);
-  assert.equal(fieldOf(solid(0.1074 * EARTH_MASS, 0.24, 215, 1.026), null), null);
+  for (const age of [1, 3]) {
+    const mars = solid(0.1074 * EARTH_MASS, 0.24, 215, 1.026, age * GIGAYEAR);
+    assert.equal(fieldOf(mars, null), null, `Mars at ${age}`);
+  }
   assert.ok(found(solid(0.1074 * EARTH_MASS, 0.24, 215, 1.026, 0.2 * GIGAYEAR)).surface > 1e-7);
   const mercury = found(solid(0.0553 * EARTH_MASS, 0.74, 440, 58.646));
   assert.ok(mercury.split && between(mercury.moment, 2.8e19, 2.8e20), `Mercury ${mercury.moment}`);

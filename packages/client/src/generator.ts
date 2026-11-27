@@ -561,7 +561,11 @@ function factsOf(body: Body): Fact[] {
                     `${figure(warmth.mantle)} K where it turns over · ${platesOf(
                       warmth,
                       physics.age,
-                    )}${warmth.magma > 0 ? ` · ${figure(warmth.magma * YEAR)} kg of it melts a year` : ""}${
+                    )}${
+                      warmth.crust >= 1
+                        ? ` · a crust of ${figure(warmth.crust / 1000)} km that holds ${share(warmth.enriched)} of its heat sources`
+                        : ""
+                    }${warmth.magma > 0 ? ` · ${figure(warmth.magma * YEAR)} kg of it melts a year` : ""}${
                       warmth.melt > 0 ? ` · ${power(warmth.melt)} comes up as molten rock` : ""
                     }`,
                   ] satisfies Fact,

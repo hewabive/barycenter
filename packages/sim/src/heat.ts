@@ -49,6 +49,8 @@ export interface Warmth {
   turned: number | null;
   mantle: number | null;
   lid: number;
+  crust: number;
+  enriched: number;
   core: Core | null;
   sea: Sea | null;
   given: Given | null;
@@ -120,6 +122,10 @@ const MELT_ROW = 10;
 const UPWELLING = 1.16;
 const ERUPTED = 0.2;
 const DRAINING = 0.2;
+const PARTITION = 0.002;
+const CRUST_DENSE = 2900;
+const DEPLETED = 150;
+const DEPLETING = 0.2;
 const MELT_DEPTHS = Math.round(SOLIDUS_MOST / MELT_STEP);
 const MELT_ROWS = Math.ceil((ROCK_MOLTEN - SOLIDUS[0]) / MELT_ROW) + 1;
 const ROUNDED = 1e-4;
@@ -356,6 +362,8 @@ interface Cooked {
   lid: number;
   lost: number;
   melt: number;
+  crust: number;
+  enriched: number;
   core: Core | null;
 }
 
@@ -428,12 +436,18 @@ function cooked(
     };
   };
   const steepness = cored ? (IRON_GRIP * sunk * dense) / stiffAt(joint) : 0;
+  const silicate = (4 / 3) * Math.PI * (radius ** 3 - heart ** 3);
+  const shellOf = (depth: number) =>
+    CRUST_DENSE * (4 / 3) * Math.PI * (radius ** 3 - Math.max(0, radius - depth) ** 3);
   let rock = ROCK_MOLTEN;
   let stored = held * Math.max(CORE_FIRST * rock * lift, shells[0].thaw);
   let state = coreAt(stored);
   let time = 0;
   let lost = 0;
   let melt = 0;
+  let crust = 0;
+  let enriched = 0;
+  let kindled = 0;
   let passed = 0;
   let drop = 0;
   let processed = 0;
@@ -456,7 +470,7 @@ function cooked(
         degassed: 1 - Math.exp(-processed / mantle),
         rate,
         magma,
-        flow: (lost + melt) / face,
+        flow: (lost + melt + kindled) / face,
         plates: moving,
         air,
       });
@@ -487,7 +501,9 @@ function cooked(
       Math.max(gap, 0) *
       ((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT)) ** (1 / 3);
     passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
-    const gained = mantle * decayOf(time) + tide(time) + passed;
+    const decay = mantle * decayOf(time);
+    kindled = decay * enriched;
+    const gained = decay - kindled + tide(time) + passed;
     const warming = (gained - lost) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
     while (end + 1 < ends.length && ends[end] <= time) {
       end += 1;
@@ -502,10 +518,27 @@ function cooked(
     );
     const lid = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
     const upwelling = (UPWELLING * ROCK_SPREAD * face * top) / lid;
-    magma = upwelling * meltShareOf(rock, moving ? 0 : top * pull * lid);
+    const depleted = Math.min(DEPLETED, (DEPLETED * crust) / (CRUST_DENSE * DEPLETING * silicate));
+    const share = meltShareOf(rock - depleted, moving ? 0 : top * pull * lid);
+    magma = upwelling * share;
     const rising = ERUPTED * Math.min(upwelling, magma / DRAINING);
     rate = (Math.exp(-processed / mantle) * rising) / mantle;
     processed += rising * span;
+    if (magma > 0) {
+      const taken = -Math.expm1(Math.log1p(-share) / PARTITION) / share;
+      enriched = 1 + (enriched - 1) * Math.exp((-magma * taken * span) / (mantle - crust));
+      crust += magma * span;
+    }
+    if (moving) {
+      const kept = Math.exp((-UPWELLING * ROCK_SPREAD * span) / lid ** 2);
+      crust *= kept;
+      enriched *= kept;
+    }
+    const most = shellOf(lid);
+    if (crust > most) {
+      enriched *= most / crust;
+      crust = most;
+    }
     const next = rock + warming * span;
     melt = next > ROCK_MOLTEN ? gained - lost : 0;
     rock = Math.min(ROCK_MOLTEN, next);
@@ -534,8 +567,10 @@ function cooked(
     past,
     mantle: rock,
     lid: lost > 0 ? Math.min(deep, (ROCK_CONDUCT * drop * face) / lost) : deep,
-    lost: lost + melt,
+    lost: lost + melt + kindled,
     melt,
+    crust: radius - Math.cbrt(radius ** 3 - (3 * crust) / (4 * Math.PI * CRUST_DENSE)),
+    enriched,
     core: cored ? { heat: state.top, flux, steep, frozen: state.frozen, stirring } : null,
   };
 }
@@ -626,6 +661,8 @@ export function warmthOf(
     turned: stone?.turned ?? null,
     mantle: stone?.mantle ?? null,
     lid: stone?.lid ?? 0,
+    crust: stone?.crust ?? 0,
+    enriched: stone?.enriched ?? 0,
     core: stone?.core ?? null,
     sea,
     given: vent === undefined || stone === null ? null : givenOf(vent, stone.rate, physics.air),
