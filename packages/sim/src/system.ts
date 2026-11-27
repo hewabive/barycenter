@@ -2317,7 +2317,7 @@ function rounded(bodies: Body[]): Body[] {
       ? forcedBy(pairedHeat(physics, next.physics, turner), physics, around.mass)
       : 0;
     const stretch = Math.max(left, Math.min(forced, MOON_STRETCH));
-    return { ...body, physics: { ...physics, stretch: trim(stretch) } };
+    return { ...body, physics: { ...physics, stretch: trim(stretch), laid: physics.stretch } };
   });
 }
 

@@ -49,6 +49,7 @@ const held = (physics: Physics, orbit: number, stretch: number, days: number): P
   ...physics,
   orbit,
   stretch,
+  laid: stretch,
   year: days * DAY,
   day: days * DAY,
 });

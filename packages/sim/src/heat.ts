@@ -170,16 +170,23 @@ export function decayOf(age: number): number {
   );
 }
 
-function tideOn(physics: Physics, host: Physics | null, decay: number): number {
-  if (host === null || physics.day !== physics.year || physics.stretch <= 0) {
-    return 0;
+function tideOf(physics: Physics, host: Physics | null): (time: number) => number {
+  const laid = physics.laid ?? physics.stretch;
+  if (host === null || physics.day !== physics.year || !(laid > 0)) {
+    return () => 0;
   }
   const cold = yieldOf({ ...physics, fluid: false });
-  const kept = starborn(host) ? Math.exp(-physics.age / roundingOf(physics, host.mass, cold)) : 1;
-  const worked = TIDE * workOf(physics, host.mass) * (physics.stretch * kept) ** 2;
-  const carried = Math.max(decay, 8 * Math.PI * MELT_CARRIED * physics.radius);
-  const molten = smooth(0, 1, Math.log10((cold * worked) / carried));
-  return worked * (cold + Math.max(0, TIDE_MOLTEN - cold) * molten);
+  const rounding = roundingOf(physics, host.mass, cold);
+  const kept = physics.laid === undefined ? 0 : physics.stretch;
+  const work = TIDE * workOf(physics, host.mass);
+  const reach = 8 * Math.PI * MELT_CARRIED * physics.radius;
+  const rock = physics.mass * physics.rock;
+  return (time) => {
+    const worked = work * Math.max(laid * Math.exp(-time / rounding), kept) ** 2;
+    const carried = Math.max(rock * decayOf(time), reach);
+    const molten = smooth(0, 1, Math.log10((cold * worked) / carried));
+    return worked * (cold + Math.max(0, TIDE_MOLTEN - cold) * molten);
+  };
 }
 
 export function forcedBy(heat: number, body: Circling, host: number): number {
@@ -350,7 +357,13 @@ interface Cooked {
   core: Core | null;
 }
 
-function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: Reckoning): Cooked {
+function cooked(
+  stone: Stone,
+  age: number,
+  tide: (time: number) => number,
+  floor: number,
+  reckon: Reckoning,
+): Cooked {
   const { radius, heart, mantle, core, joint, centre } = stone;
   const cored = heart > 0;
   const deep = radius - heart;
@@ -468,7 +481,7 @@ function cooked(stone: Stone, age: number, tide: number, floor: number, reckon: 
       Math.max(gap, 0) *
       ((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT)) ** (1 / 3);
     passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
-    const gained = mantle * decayOf(time) + tide + passed;
+    const gained = mantle * decayOf(time) + tide(time) + passed;
     const warming = (gained - lost) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
     const until = nodes[past.length] ?? age;
     const span = Math.min(
@@ -553,7 +566,8 @@ export function warmthOf(
     return null;
   }
   const decay = physics.mass * physics.rock * decayOf(physics.age);
-  const tide = tideOn(physics, host, decay);
+  const tideAt = tideOf(physics, host);
+  const tide = tideAt(physics.age);
   const face = 4 * Math.PI * physics.radius ** 2;
   const { layers } = inside;
   const plates = seaCover(physics) > 0;
@@ -576,7 +590,7 @@ export function warmthOf(
             centre: inside.centre,
           },
           physics.age,
-          tide,
+          tideAt,
           at < 0 ? 0 : UNDER_ICE,
           reckon ?? (past.length === 0 ? () => steady : readOf(past)),
         );

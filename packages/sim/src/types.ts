@@ -82,6 +82,7 @@ export interface Physics {
   day: number;
   disks: Disk[];
   vent?: Vent;
+  laid?: number;
 }
 
 export interface Surface {
