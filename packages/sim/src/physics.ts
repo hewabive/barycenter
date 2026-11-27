@@ -122,6 +122,9 @@ const STAR_TURNING = 0.07;
 const COOLING_HEAT = 107;
 const COOLING_AGE = 4.5 * GIGAYEAR;
 const COOLING_PACE = 0.3;
+const RAINY_PACE = 0.267;
+const RAINY_MASS = [0.1, 0.3, 1];
+const CONVECTIVE_BINDING = 3 / 7;
 const COOLING_LIGHT = 0.25;
 const COOLING_HEAVY = [0.468, 20, 0.83];
 const BURNING_POWER = 8;
@@ -765,10 +768,23 @@ export function innerHeat(mass: number, age: number, vigor: number): number {
     jupiters < 1
       ? jupiters ** COOLING_LIGHT
       : Math.min(jupiters, dwarf) ** heavy * Math.max(1, jupiters / dwarf) ** steep;
-  const cooling = COOLING_HEAT * grown * (COOLING_AGE / age) ** COOLING_PACE * mood;
-  const limit = starHeat(starGlow(STAR_LEAST), starRadius(STAR_LEAST));
+  const [dry, rainiest, wet] = RAINY_MASS.map(Math.log10);
+  const scale = Math.log10(jupiters);
+  const rain = smooth(dry, rainiest, scale) * (1 - smooth(rainiest, wet, scale));
+  const pace = COOLING_PACE - (COOLING_PACE - RAINY_PACE) * rain;
+  const cooling = COOLING_HEAT * grown * (COOLING_AGE / age) ** pace * mood;
+  const limit = hayashiHeat();
   const burning = limit * (mass / STAR_LEAST) ** BURNING_POWER;
   return Math.min(limit, (cooling ** 4 + burning ** 4) ** 0.25);
+}
+
+function hayashiHeat(): number {
+  return starHeat(starGlow(STAR_LEAST), starRadius(STAR_LEAST));
+}
+
+export function youngRadius(mass: number, age: number): number {
+  const shining = 12 * Math.PI * RADIATION * hayashiHeat() ** 4 * age;
+  return Math.cbrt((CONVECTIVE_BINDING * GRAVITY * mass ** 2) / shining);
 }
 
 export function frostOf(glow: number): number {

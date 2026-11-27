@@ -80,6 +80,7 @@ import {
   swingOf,
   YEAR,
   yearOf,
+  youngRadius,
 } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import { cratersOf, elevationAt, heightOf } from "./relief.ts";
@@ -638,7 +639,7 @@ function starAt(mass: number, age: number, vigor: number, luck: number): Physics
   const rest = { life: 0, vigor, age, orbit: 0, stretch: 0, year: 0, disks: [] };
   if (mass < STAR_LEAST) {
     const inner = innerHeat(mass, age, vigor);
-    const radius = radiusOf(mass, shares, inner);
+    const radius = Math.max(radiusOf(mass, shares, inner), youngRadius(mass, age));
     const climate = envelopeOf(mass, 0, 1, inner);
     return {
       mass,
@@ -677,7 +678,7 @@ function shineOf(
         if (born < STAR_LEAST) {
           const then = innerHeat(born, time, star.vigor);
           const now = innerHeat(born, star.physics.age, star.vigor);
-          const glow = star.physics.glow * (then / now) ** 4;
+          const glow = glowOf(Math.max(star.physics.radius, youngRadius(born, time)), then);
           const heat = (star.physics.heat * then) / now;
           return {
             glow: sum.glow + glow,
@@ -854,8 +855,9 @@ function framed(
   const inner = innerHeat(mass, site.star.age, lot.vigor);
   const shone = balanceHeat(lit, site.distance, gasAlbedo(mass));
   const { iron, rock, ice } = soaked;
-  const radius = radiusOf(mass, { iron, rock, ice, gas }, inner, shone);
+  const sized = radiusOf(mass, { iron, rock, ice, gas }, inner, shone);
   const fluid = wrapped({ mass, iron, rock, ice, gas });
+  const radius = fluid ? Math.max(sized, youngRadius(mass, site.star.age)) : sized;
   const grip = (kind: Gas) => gripOf(mass, radius, worst, kind);
   return { light, glow, bare, worst, inner, iron, rock, ice, radius, fluid, grip };
 }
@@ -1334,6 +1336,18 @@ function massAt(distance: number, star: Physics, random: Random): number {
   return EARTH_MASS * 10 ** (drawn > most ? most - random.next() : drawn);
 }
 
+export function glowingOf(host: Physics, done: number): (time: number) => number {
+  const fluid = wrapped(host);
+  const own = innerHeat(host.mass, host.age, host.vigor);
+  const lit = fluid ? Math.max(0, host.heat ** 4 - own ** 4) : host.heat ** 4;
+  return (time) => {
+    const since = Math.max(time, done);
+    const width = Math.max(host.radius, youngRadius(host.mass, since));
+    const kept = fluid ? glowOf(width, innerHeat(host.mass, since, host.vigor)) : 0;
+    return glowOf(host.radius, lit ** 0.25) + kept;
+  };
+}
+
 function moonsOf(
   host: Physics,
   around: Physics,
@@ -1352,15 +1366,7 @@ function moonsOf(
   const fluid = wrapped(host);
   const earths = host.mass / EARTH_MASS;
   const settledHere = host.life > 0;
-  const own = innerHeat(host.mass, host.age, host.vigor);
-  const lit = fluid ? Math.max(0, host.heat ** 4 - own ** 4) : host.heat ** 4;
-  const glowAt = (time: number) =>
-    glowOf(
-      host.radius,
-      (lit +
-        (fluid ? innerHeat(host.mass, Math.max(time, course?.done ?? 0), host.vigor) ** 4 : 0)) **
-        0.25,
-    );
+  const glowAt = glowingOf(host, course?.done ?? 0);
   const siteAt = (orbit: number, stretch: number): Site => {
     const warmed = lent + lightAt(glowOf(host.radius, host.heat), orbit);
     return {

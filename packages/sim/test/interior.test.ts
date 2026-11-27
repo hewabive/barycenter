@@ -19,6 +19,7 @@ import {
   SUN_RADIUS,
   starborn,
   starHeat,
+  youngRadius,
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
 
@@ -296,7 +297,8 @@ test("the inside of a body in gas is read back from what the system keeps of it"
       const inner = starHeat(physics.glow, physics.radius);
       const lit = Math.max(0, physics.heat ** 4 - inner ** 4) ** 0.25;
       const found = bodyOf(physics.mass, physics, inner, lit);
-      assert.ok(within(found.radius, physics.radius, 5e-3), `seed ${seed}, ${name}`);
+      const width = Math.max(found.radius, youngRadius(physics.mass, physics.age));
+      assert.ok(within(width, physics.radius, 5e-3), `seed ${seed}, ${name}`);
       const inside = interiorOf(physics);
       assert.ok(inside !== null && inside.skin > 0 && inside.radius === physics.radius);
       assert.equal(inside.layers[inside.layers.length - 1].matter, "gas");
