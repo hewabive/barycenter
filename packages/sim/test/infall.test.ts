@@ -127,15 +127,17 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
     "Riliis keeps the plane of Ollis",
   );
   const kept = last.bodies.filter((body) => body.parent === host.id).map((body) => body.name);
-  assert.deepEqual(kept, ["Ridoon", "Viram"]);
+  const gathered = ["Hasham", "Tarax", "Sulil"];
+  assert.deepEqual(kept, ["Ridoon", "Viram", ...gathered]);
   const after = at(11.32);
   const left = after.bodies.find((body) => body.name === "Riliis");
   assert.equal(left?.parent, 0);
   assert.equal(left?.freed?.from, "Ollis");
   assert.ok(left?.freed?.falls !== null && (left?.freed?.falls ?? 0) > 0);
   const eaten = new Map(after.bodies[0].swallowed.map((entry) => [entry.name, entry]));
-  assert.equal(eaten.get("Ridoon")?.of, "Ollis");
-  assert.equal(eaten.get("Viram")?.of, "Ollis");
+  for (const name of ["Ridoon", "Viram", ...gathered]) {
+    assert.equal(eaten.get(name)?.of, "Ollis", name);
+  }
   const fell = eaten.get("Ollis")?.since ?? 0;
   const dove = (eaten.get("Ridoon")?.since ?? 0) - fell;
   assert.ok(dove > 0 && dove < 1e-5 * GIGAYEAR, `Ridoon went in ${dove / YEAR} years before`);

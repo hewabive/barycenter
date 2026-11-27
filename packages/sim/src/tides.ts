@@ -1,5 +1,6 @@
 import { spreadOf } from "./disks.ts";
 import { BROWN_LEAST, densityOf, GRAVITY } from "./physics.ts";
+import type { Random } from "./random.ts";
 import type { Wreck } from "./types.ts";
 
 const TIDE_FLUID = 1.1e-5;
@@ -21,6 +22,13 @@ export const GATHERED = 0.2;
 const TURNS_MOST = 16;
 const SYNC_SHY = 0.9;
 const HELD_CLEAR = 1.05;
+const CHAIN_MOST = 3e-3;
+const CHAIN_STEP = [2, 6];
+const CHAIN_REACH = 3;
+const CHAIN_LEAST = 1e17;
+const TWO_ONE = IN_STEP - 1;
+const NEAR_POWER = 9 / 5;
+const FAR_POWER = 3.9;
 
 export const MOONS_APART = 5;
 
@@ -79,6 +87,12 @@ export interface Rim {
   far: number;
   turn: number;
   wear: number;
+}
+
+export interface Link {
+  mass: number;
+  orbit: number;
+  born: number;
 }
 
 export function syncOf(mass: number, day: number): number {
@@ -315,4 +329,80 @@ export function cycleOf(
     mass = moon.mass;
   }
   return { feeds, moon: null };
+}
+
+export function chains(
+  host: Turner,
+  first: Feed,
+  rim: Pick<Rim, "edge" | "turn" | "wear">,
+): boolean {
+  return (
+    first.mass < CHAIN_MOST * host.mass &&
+    spreadOf(first.mass, host.mass, rim.turn) < rim.wear &&
+    syncOf(host.mass, host.day) < IN_STEP * rim.edge
+  );
+}
+
+function shapeOf(place: number): number {
+  return place < TWO_ONE ? (place / TWO_ONE) ** NEAR_POWER : ((place + 1) / IN_STEP) ** FAR_POWER;
+}
+
+function placeOf(shape: number): number {
+  return shape < 1 ? TWO_ONE * shape ** (1 / NEAR_POWER) : IN_STEP * shape ** (1 / FAR_POWER) - 1;
+}
+
+export function spentOf(left: number, worn: number): number {
+  const root = 1 / Math.sqrt(worn);
+  return 1 - left + root * (Math.atan(root) - Math.atan(root / left));
+}
+
+function leftAt(spent: number, worn: number, least: number): number {
+  let low = least;
+  let high = 1;
+  for (let halving = 0; halving < HALVINGS; halving++) {
+    const middle = Math.sqrt(low * high);
+    if (spentOf(middle, worn) >= spent) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
+}
+
+export function chainOf(
+  host: Turner,
+  first: Feed,
+  rim: Rim,
+  outer: number,
+  tied: number,
+  random: Random,
+): Link[] {
+  const worn = rim.wear / spreadOf(first.mass, host.mass, rim.turn);
+  const least = 1 / Math.sqrt(worn);
+  const share = GATHERED * first.mass;
+  const total = share * spentOf(least, worn);
+  const edge = Math.max(rim.edge, HELD_CLEAR * rim.torn(share));
+  const [low, high] = CHAIN_STEP;
+  const places: number[] = [];
+  for (let place = edge / outer - 1; place <= CHAIN_REACH; ) {
+    places.push(place);
+    place = placeOf(shapeOf(place) * low * (high / low) ** random.next());
+  }
+  const shapes = places.map(shapeOf);
+  const scale = total / shapes.reduce((sum, shape) => sum + shape, 0);
+  const even = syncOf(host.mass, host.day);
+  const links: Link[] = [];
+  let gathered = 0;
+  for (let at = places.length - 1; at >= 0; at--) {
+    const mass = scale * shapes[at];
+    gathered += mass;
+    const left = leftAt(gathered / share, worn, least);
+    const born = first.at + (rim.wear / 2) * Math.log((left ** -2 + worn) / (1 + worn));
+    const orbit = outer * (1 + places[at]);
+    if (mass >= CHAIN_LEAST && born < tied && orbit > even && orbit <= rim.far) {
+      links.push({ mass, orbit, born });
+    }
+  }
+  return links;
 }

@@ -24,6 +24,7 @@ export interface Course {
   done: number;
   airborne: boolean;
   dawn: number;
+  born?: number;
 }
 
 export interface Grown {
@@ -100,7 +101,7 @@ export function pastOf(
   airy: (mass: number, radius: number, heat: number) => boolean,
 ): Past {
   let lost = 0;
-  let before = Math.min(FIRST, body.age);
+  let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   const nodes: Then[] = [];
   const at = (time: number) => {
     const shine = course.shine(time);
@@ -158,6 +159,10 @@ export function pastOf(
     before = time;
   }
   return { lost, nodes };
+}
+
+export function bornAt(course: Course, born: number): Course {
+  return { ...course, done: born, dawn: Math.max(course.dawn, born), born };
 }
 
 export function steadyCourse(glow: number, mass: number, heat: number, done = 0): Course {

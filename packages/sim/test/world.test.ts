@@ -1987,11 +1987,10 @@ test("a system is the same at every age, less what its star and its tides took",
   const names = (system: ReturnType<typeof at>) => system.bodies.map((body) => body.name);
   const circling = (system: ReturnType<typeof at>, moons: boolean) =>
     system.bodies
-      .filter(({ parent, physics }) => {
+      .filter(({ parent, gathered }) => {
         const host = parent === null ? null : system.bodies[parent].physics;
         const moon = host !== null && !starborn(host);
-        const edge = moon ? rocheOf(host.radius, densityOf(host.mass, host.radius), 2000) : 0;
-        return moons ? moon && physics.orbit > 1.7 * edge : !moon;
+        return moons ? moon && gathered === null : !moon;
       })
       .map((body) => body.name);
   let drawn = 0;

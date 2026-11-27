@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { radiusOf } from "../src/interior.ts";
+import { radiusOf, turningOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
+  densityOf,
   GIGAYEAR,
   glowOf,
+  HOUR,
+  hillOf,
   innerHeat,
   JUPITER_MASS,
   lifeOf,
@@ -15,12 +18,14 @@ import {
   starDawn,
   starHeat,
   YEAR,
+  yearOf,
   youngRadius,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { formed, glowingOf, kindled } from "../src/system.ts";
+import { chainOf, type Link, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
-import type { Course } from "../src/water.ts";
+import { bornAt, type Course } from "../src/water.ts";
 
 const MILLION = 1e6 * YEAR;
 const AGE = 4.57 * GIGAYEAR;
@@ -69,15 +74,24 @@ const giantOf = (mass: number, distance: number, vigor: number): Physics => {
 const jupiter = giantOf(JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 0.6);
 const saturn = giantOf(SATURN_MASS, 9.58 * ASTRONOMICAL_UNIT, 0.56);
 
-const moonOf = (giant: Physics, mass: number, orbit: number, done: number, seed: number) => {
+const moonOf = (
+  giant: Physics,
+  mass: number,
+  orbit: number,
+  done: number,
+  seed: number,
+  born = 0,
+) => {
   const glowing = glowingOf(giant, done * MILLION);
   const distance = giant === jupiter ? 5.2 * ASTRONOMICAL_UNIT : 9.58 * ASTRONOMICAL_UNIT;
+  const site = siteOf(giant, distance, orbit, done);
   const moon = formed(
     mass,
     {
-      ...siteOf(giant, distance, orbit, done),
+      ...site,
       lent: lightAt(glowOf(giant.radius, giant.heat), orbit),
-      lending: (time: number) => lightAt(glowing(time), orbit),
+      lending: (time: number) => lightAt(glowing(Math.max(time, born)), orbit),
+      course: born > 0 ? bornAt(site.course, born) : site.course,
     },
     createRandom(seed),
   );
@@ -196,4 +210,60 @@ test("the moons of Saturn from Tethys out keep their ice, and Mimas and Enceladu
   }
   const titan = moonOf(saturn, 1.345e23, 1.2219e9, 3, 30).share;
   assert.ok(titan >= 0.45 && titan <= 0.51, `Titan ${titan}`);
+});
+
+const SATURN_MOONS = [
+  [3.75e19, 1.855e8],
+  [1.08e20, 2.38e8],
+  [6.17e20, 2.947e8],
+  [1.095e21, 3.774e8],
+  [2.31e21, 5.27e8],
+] as const;
+
+const saturnChain = (done: number, seed: number): Link[] => {
+  const outer = 1.4e8;
+  const host = {
+    mass: saturn.mass,
+    radius: saturn.radius,
+    day: 10.7 * HOUR,
+    ice: saturn.ice,
+    fluid: true,
+    turning: turningOf(saturn),
+  };
+  const dense = densityOf(saturn.mass, saturn.radius);
+  const rim = {
+    edge: 1.05 * outer,
+    torn: () => tornAt(saturn.radius, dense, 1000),
+    far: 0.36 * hillOf(9.58 * ASTRONOMICAL_UNIT, saturn.mass, SUN_MASS),
+    turn: yearOf(outer, saturn.mass),
+    wear: 2.92e8 * YEAR,
+  };
+  const first = { at: done * MILLION, mass: 2.5e22, wreck: "gas" as const };
+  return chainOf(host, first, rim, outer, Number.POSITIVE_INFINITY, createRandom(seed));
+};
+
+test("the ring a young Saturn is left gathers icy moons near the masses and places of its own", () => {
+  const within = (ratio: number, most: number) => Math.abs(Math.log(ratio)) < Math.log(most);
+  let near = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const links = saturnChain(3, seed);
+    const total = links.reduce((sum, link) => sum + link.mass, 0);
+    assert.ok(within(total / 4.17e21, 1.5), `seed ${seed}: ${total}`);
+    const found = SATURN_MOONS.every(([mass, orbit]) =>
+      links.some((link) => within(link.orbit / orbit, 1.3) && within(link.mass / mass, 5)),
+    );
+    near += found ? 1 : 0;
+  }
+  assert.ok(near >= 32, `${near} chains of 40 match the moons of Saturn`);
+  for (const done of DONE) {
+    for (let seed = 1; seed <= 3; seed++) {
+      for (const link of saturnChain(done, seed)) {
+        const label = `whole at ${done}, ${link.mass} kg at ${link.orbit}`;
+        const moon = moonOf(saturn, link.mass, link.orbit, done, seed, link.born);
+        assert.ok(moon.share > 0.2 && moon.kept > 0.99, label);
+        const after = link.born - done * MILLION;
+        assert.ok(link.orbit > SATURN_MOONS[1][1] || after > 5 * MILLION, label);
+      }
+    }
+  }
 });

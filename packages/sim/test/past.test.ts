@@ -11,12 +11,14 @@ const READS: [seed: number, ages: number[], what: string][] = [
   [2672, [2.5, 5], "a pair that passes gas from 1.946 to 1.952 billion years"],
   [10, [3, 9, 12.5], "moons whose paths tides round"],
   [106, [1, 5], "a moon whose path tides round"],
+  [519, [2, 5], "a chain of moons a ring gathered around a brown dwarf"],
 ];
 
 const close = (one: number, other: number) =>
   Math.abs(one - other) <= 1e-4 * Math.max(Math.abs(one), Math.abs(other));
 
 test("the past a body keeps is the same at whatever age its system is read", () => {
+  let gathered = 0;
   for (const [seed, ages, what] of READS) {
     const [first, ...later] = ages.map((age) =>
       sketchSystem(seed, { settled: false, star: null, age: age * GIGAYEAR }),
@@ -24,6 +26,14 @@ test("the past a body keeps is the same at whatever age its system is read", () 
     let kept = 0;
     for (const body of first.bodies) {
       const past = (body.physics.vent?.past ?? []).filter(({ since }) => since < body.physics.age);
+      if (body.gathered !== null && past.length > 0) {
+        const born = body.physics.age - body.gathered.since;
+        assert.ok(
+          past[0].since > (1 - 1e-4) * born,
+          `${seed}: ${body.name} before it was gathered`,
+        );
+        gathered += 1;
+      }
       for (const read of later) {
         const again: Surface[] =
           read.bodies.find((other) => other.name === body.name)?.physics.vent?.past ?? [];
@@ -44,4 +54,5 @@ test("the past a body keeps is the same at whatever age its system is read", () 
     }
     assert.ok(kept > 40, `${seed} kept ${kept}`);
   }
+  assert.ok(gathered > 0, `${gathered} moons gathered from a ring keep a past`);
 });

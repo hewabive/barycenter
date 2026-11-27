@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { leftOf, spreadOf } from "../src/disks.ts";
 import {
   EARTH_MASS,
   EARTH_RADIUS,
@@ -10,10 +11,15 @@ import {
   YEAR,
   yearOf,
 } from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
 import {
+  chainOf,
+  chains,
   cycleOf,
+  GATHERED,
   type Reach,
   type Rider,
+  spentOf,
   syncOf,
   type Turner,
   tideOf,
@@ -250,4 +256,80 @@ test("a heavy ring gathers a moon that comes back as a lighter ring, time after 
   assert.ok(light.feeds.length === 1 && light.moon === null);
   const tight = cycleOf(mars, first, { ...rim, far: 1.2 * edge }, NEVER, 4 * GIGAYEAR);
   assert.ok(tight.feeds.length === 1 && tight.moon === null);
+});
+
+test("a light ring around a quick planet gathers a chain of moons, the far and heavy ones first", () => {
+  const saturn: Turner = {
+    mass: 5.683e26,
+    radius: 5.82e7,
+    day: 10.7 * HOUR,
+    ice: 0,
+    fluid: true,
+    turning: 0.22,
+  };
+  const outer = 1.4e8;
+  const rim = {
+    edge: 1.05 * outer,
+    torn: () => tornAt(saturn.radius, 687, 1000),
+    far: 1e10,
+    turn: yearOf(outer, saturn.mass),
+    wear: 2.92e8 * YEAR,
+  };
+  const first = { at: 3 * MYR, mass: 1e-5 * saturn.mass, wreck: "gas" as const };
+  assert.ok(chains(saturn, first, rim));
+  assert.ok(!chains(saturn, { ...first, mass: 4e-3 * saturn.mass }, rim));
+  assert.ok(!chains({ ...saturn, day: 40 * HOUR }, first, rim));
+  const edge = 3.06 * mars.radius;
+  const red = { edge, turn: yearOf(edge, mars.mass), wear: 3e8 * YEAR };
+  assert.ok(!chains(mars, { at: 0, mass: 1e-5 * mars.mass, wreck: "tide" }, red));
+  const spread = spreadOf(first.mass, saturn.mass, rim.turn);
+  const worn = rim.wear / spread;
+  for (const after of [0.1, 1, 10, 100].map((million) => million * MYR)) {
+    const steps = 20000;
+    let sum = 0;
+    for (let step = 0; step < steps; step++) {
+      const left = leftOf(
+        first.mass,
+        saturn.mass,
+        rim.turn,
+        rim.wear,
+        ((step + 0.5) / steps) * after,
+      );
+      sum += ((left / first.mass) ** 3 / spread) * (after / steps);
+    }
+    const left = leftOf(first.mass, saturn.mass, rim.turn, rim.wear, after) / first.mass;
+    assert.ok(Math.abs(spentOf(left, worn) / sum - 1) < 1e-3, `${after / MYR} million years`);
+  }
+  const gathered = GATHERED * first.mass * spentOf(1 / Math.sqrt(worn), worn);
+  const end = first.at + (rim.wear / 2) * Math.log((2 * worn) / (1 + worn));
+  const twoOne = 2 ** (2 / 3) - 1;
+  const near = (orbit: number) => orbit / outer - 1;
+  const far = (orbit: number) => orbit / outer;
+  for (let seed = 1; seed <= 20; seed++) {
+    const links = chainOf(saturn, first, rim, outer, NEVER, createRandom(seed));
+    const total = links.reduce((sum, link) => sum + link.mass, 0);
+    assert.ok(links.length >= 4 && links.length <= 14, `${links.length} moons`);
+    assert.ok(total <= gathered * (1 + 1e-9) && total > 0.999 * gathered, `${total}`);
+    assert.ok(Math.abs((links.at(-1)?.born ?? 0) / end - 1) < 1e-6);
+    links.forEach((link, at) => {
+      assert.ok(link.orbit > 1.0499 * outer && link.orbit <= 4 * outer, `${link.orbit / outer}`);
+      if (at === 0) {
+        return;
+      }
+      const before = links[at - 1];
+      assert.ok(link.orbit < before.orbit && link.mass < before.mass && link.born > before.born);
+      const inside = near(before.orbit) < twoOne;
+      const beyond = near(link.orbit) > twoOne;
+      const by = inside ? near : far;
+      const power = Math.log(before.mass / link.mass) / Math.log(by(before.orbit) / by(link.orbit));
+      assert.ok(!(inside || beyond) || Math.abs(power - (inside ? 1.8 : 3.9)) < 1e-6, `${power}`);
+    });
+  }
+  const slow = { ...saturn, day: 20 * HOUR };
+  const even = syncOf(slow.mass, slow.day);
+  assert.ok(even > rim.edge && chains(slow, first, rim));
+  const beyond = chainOf(slow, first, rim, outer, NEVER, createRandom(1));
+  assert.ok(beyond.length > 0 && beyond.every((link) => link.orbit > even));
+  const held = chainOf(saturn, first, rim, outer, 50 * MYR, createRandom(1));
+  assert.ok(held.every((link) => link.born < 50 * MYR));
 });
