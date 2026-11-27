@@ -54,6 +54,7 @@ import {
   syncOf,
   tornAt,
   turnover,
+  type Warmth,
   type Wreck,
   warmthOf,
   withinOf,
@@ -245,6 +246,21 @@ const lived = (seconds: number) =>
       : seconds >= 1e3 * YEAR
         ? `${figure(seconds / (1e3 * YEAR))} thousand years`
         : `${figure(seconds / YEAR)} years`;
+const platesOf = ({ plates, turned }: Warmth, age: number) =>
+  plates
+    ? `under plates that move${turned === null ? "" : `, for the last ${lived(age - turned)}`}`
+    : `under one still lid${turned === null ? "" : `, since its plates stopped ${lived(age - turned)} ago`}`;
+const ventedOf = ({ given, rate, degassed, plates }: Warmth, redox: number) => {
+  const mantle = `${share(degassed)} of the gas its rock holds given off · a mantle ${figure(Math.abs(redox))} ${
+    redox < 0 ? "below" : "above"
+  } the iron–wüstite buffer`;
+  if (given === null || rate <= 0) {
+    return `none now, no rock melts at the foot of its ${plates ? "plates" : "lid"} · ${mantle}`;
+  }
+  return `${figure(given.carbon * YEAR)} kg of carbon dioxide and ${figure(
+    given.reducing * YEAR,
+  )} mol of hydrogen and carbon monoxide a year · ${mantle}`;
+};
 const massOf = (mass: number) =>
   mass >= 0.07 * SUN_MASS
     ? `${figure(mass / SUN_MASS)} suns`
@@ -542,10 +558,14 @@ function factsOf(body: Body): Fact[] {
               : [
                   [
                     "Rock within",
-                    `${figure(warmth.mantle)} K where it turns over · ${
-                      warmth.plates ? "under plates that move" : "under one still lid"
-                    }${warmth.melt > 0 ? ` · ${power(warmth.melt)} comes up as molten rock` : ""}`,
+                    `${figure(warmth.mantle)} K where it turns over · ${platesOf(
+                      warmth,
+                      physics.age,
+                    )}${warmth.melt > 0 ? ` · ${power(warmth.melt)} comes up as molten rock` : ""}`,
                   ] satisfies Fact,
+                  ...(warmth.given === null || physics.vent === undefined
+                    ? []
+                    : [["Gas given off", ventedOf(warmth, physics.vent.redox)] satisfies Fact]),
                 ]),
             ...(warmth.core === null
               ? []
