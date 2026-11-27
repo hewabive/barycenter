@@ -15,6 +15,7 @@ export interface Shine {
   glow: number;
   mass: number;
   heat: number;
+  hue: number;
 }
 
 export interface Course {
@@ -44,6 +45,7 @@ export interface Then {
   water: number;
   worst: number;
   ceiling: number;
+  hue: number;
 }
 
 export interface Past {
@@ -151,6 +153,7 @@ export function pastOf(
       water: Math.max(0, gathered - lost),
       worst: (hottest / (4 * RADIATION)) ** 0.25,
       ceiling: then.shine.heat,
+      hue: then.shine.hue,
     });
     before = time;
   }
@@ -158,5 +161,11 @@ export function pastOf(
 }
 
 export function steadyCourse(glow: number, mass: number, heat: number, done = 0): Course {
-  return { shine: () => ({ glow, mass, heat }), marks: [], done, airborne: false, dawn: 0 };
+  return {
+    shine: () => ({ glow, mass, heat, hue: heat }),
+    marks: [],
+    done,
+    airborne: false,
+    dawn: 0,
+  };
 }

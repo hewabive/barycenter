@@ -14,6 +14,7 @@ import {
   createWorld,
   DAY,
   EARTH_AIR,
+  EARTH_GRAVITY,
   EARTH_MASS,
   EARTH_RADIUS,
   EARTH_SEEN,
@@ -42,6 +43,7 @@ import {
   type Sketch,
   STAR_LEAST,
   SUN_GLOW,
+  SUN_HEAT,
   SUN_MASS,
   scaleHeight,
   seaCover,
@@ -504,7 +506,14 @@ test("a survey is the same system on its real scale, with its clock in seconds",
 
 test("the air of a body follows from what it keeps and how warm it is", () => {
   const bar = EARTH_AIR;
-  const sun = { glow: SUN_GLOW, weathered: 4e-4 * bar, pool: bar, frozen: false };
+  const sun = {
+    glow: SUN_GLOW,
+    weathered: 4e-4 * bar,
+    pool: bar,
+    frozen: false,
+    pull: EARTH_GRAVITY,
+    hue: SUN_HEAT,
+  };
   const share = (found: { gases: number[] }, gas: Parameters<typeof shareOf>[1]) =>
     shareOf({ gases: found.gases } as Parameters<typeof shareOf>[0], gas);
 
@@ -527,9 +536,11 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
     light = 1,
     air = { nitrogen: 0.78, oxygen: 0.21 },
     trace = carbon,
+    hue = SUN_HEAT,
   ) =>
     climateOf({
       ...sun,
+      hue,
       weathered: trace * bar,
       distance: ASTRONOMICAL_UNIT / Math.sqrt(light),
       stock: stocked({
@@ -544,11 +555,22 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
   assert.ok(Math.abs(before - 288) < 1, `the Earth before industry ${before}`);
   assert.ok(doubled > 2 && doubled < 2.4, `a doubling of carbon dioxide warms ${doubled}`);
   const edge = (light: number) => kept(10, light, { nitrogen: 1, oxygen: 0 }, 4e-4).heat;
-  assert.ok(edge(0.3) >= 273, `carbon dioxide keeps a sea at 0.3 of the light, ${edge(0.3)}`);
-  assert.ok(edge(0.2) < 273, `no carbon dioxide keeps a sea at 0.2 of the light, ${edge(0.2)}`);
+  assert.ok(edge(0.38) >= 273, `carbon dioxide keeps a sea at 0.38 of the light, ${edge(0.38)}`);
+  assert.ok(edge(0.32) < 273, `no carbon dioxide keeps a sea at 0.32 of the light, ${edge(0.32)}`);
+  const most = (light: number, hue: number) =>
+    Math.max(
+      ...[1, 2, 4, 8, 16, 32].map(
+        (carbon) => kept(carbon, light, { nitrogen: 1, oxygen: 0 }, carbon, hue).heat,
+      ),
+    );
+  assert.ok(most(0.37, SUN_HEAT) >= 273, `the outer edge of a Sun ${most(0.37, SUN_HEAT)}`);
+  assert.ok(most(0.33, SUN_HEAT) < 273, `beyond the outer edge of a Sun ${most(0.33, SUN_HEAT)}`);
+  assert.ok(most(0.27, 3400) >= 273, `the outer edge of a red dwarf ${most(0.27, 3400)}`);
+  assert.ok(most(0.37, 7200) < 273, `beyond the outer edge of a hot star ${most(0.37, 7200)}`);
 
   const venus = climateOf({
     ...sun,
+    pull: 8.87,
     distance: 0.723 * ASTRONOMICAL_UNIT,
     stock: stocked({ nitrogen: 3.2 * bar, "carbon dioxide": 87.6 * bar }),
   });
@@ -558,6 +580,7 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
 
   const mars = climateOf({
     ...sun,
+    pull: 3.71,
     distance: 1.524 * ASTRONOMICAL_UNIT,
     stock: stocked({ nitrogen: 2e-4 * bar, "carbon dioxide": 0.006 * bar, water: 2 * bar }),
   });
@@ -567,6 +590,7 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
   const titan = climateOf({
     ...sun,
     frozen: true,
+    pull: 1.352,
     distance: 9.54 * ASTRONOMICAL_UNIT,
     stock: stocked({
       nitrogen: 1.4 * bar,
@@ -575,7 +599,8 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
       water: 1e4 * bar,
     }),
   });
-  assert.ok(titan.heat > 88 && titan.heat < 100, `titan ${titan.heat}`);
+  assert.ok(Math.abs(titan.heat - 94) < 1.5, `titan ${titan.heat}`);
+  assert.ok(Math.abs(titan.air / bar - 1.47) < 0.1, `titan ${titan.air / bar} bar`);
   assert.ok(share(titan, "methane") > 0.04 && share(titan, "methane") < 0.08);
   assert.equal(share(titan, "carbon dioxide") < 1e-6, true);
 
@@ -587,14 +612,18 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
   assert.ok(cold.heat >= 277 && cold.heat < 285, `thermostat ${cold.heat}`);
   assert.ok(share(cold, "carbon dioxide") > share(earth, "carbon dioxide"));
 
-  const wrapped = (distance: number, hydrogen: number) =>
+  const wrapped = (distance: number, hydrogen: number, star = { glow: SUN_GLOW, hue: 6000 }) =>
     climateOf({
       ...sun,
+      ...star,
+      pull: 17,
       distance: distance * ASTRONOMICAL_UNIT,
       stock: stocked({ hydrogen: hydrogen * bar, water: 260 * bar }),
     });
   const outer = wrapped(10, 40);
   assert.ok(outer.heat > 270 && outer.heat < 290, `hydrogen at 10 AU ${outer.heat}`);
+  const red = wrapped(1.5, 40, { glow: 0.013 * SUN_GLOW, hue: 3500 });
+  assert.ok(red.heat > 265 && red.heat < 290, `hydrogen at 1.5 AU from a red dwarf ${red.heat}`);
   const inner = wrapped(1.4, 300);
   assert.ok(inner.heat > 1000, `hydrogen at 1.4 AU ${inner.heat}`);
   assert.ok(share(inner, "water") > 0.1);

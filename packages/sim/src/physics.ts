@@ -206,22 +206,40 @@ const VAPORS: Record<Gas, [boiling: number, latent: number] | null> = {
   "carbon dioxide": [194.7, 3180],
 };
 
-const WARMING: Record<Exclude<Gas, "carbon dioxide">, [gain: number, power: number]> = {
-  hydrogen: [8, 1.16],
-  helium: [0, 1],
-  methane: [1.9, 0.3],
+const LINES: Partial<Record<Gas, [gain: number, power: number]>> = {
+  methane: [0.96, 0.3],
   ammonia: [3, 0.3],
   water: [2.31, 0.3],
-  nitrogen: [0, 1],
-  oxygen: [0, 1],
 };
+const HYDROGEN_PAIRED: [gain: number, power: number] = [6.56, 1.16];
+
+const SCATTERING: Record<Gas, number> = {
+  hydrogen: 2.8e-5,
+  helium: 9.1e-7,
+  methane: 4.82e-5,
+  ammonia: 2.9e-5,
+  water: 1.02e-5,
+  nitrogen: 9.96e-6,
+  oxygen: 7.6e-6,
+  "carbon dioxide": 1.593e-5,
+};
+const SCATTERED_EARTH = 0.097;
+const SCATTER_CURVE = [1.2434, 0.9323, 9.0752, 0.3871];
+const SCATTER_HUE: [heat: number, power: number] = [5800, 6.41];
+const SCATTER_KEPT = 0.969;
+const SCATTER_SOAKED: [heat: number, power: number] = [3147, 5.91];
+const DECK_AIR = [5.5, 6.5];
+const DECK_HEAT = [450, 550];
 
 const CARBON = GASES.indexOf("carbon dioxide");
 const WATER = GASES.indexOf("water");
+const NITROGEN = GASES.indexOf("nitrogen");
+const HYDROGEN = GASES.indexOf("hydrogen");
 const CARBON_ONSET = 8.6e-6;
 const CARBON_LOG = 0.0536;
-const CARBON_THICK: [gain: number, power: number] = [1.25, 0.5255];
-const CARBON_COLD: [none: number, whole: number] = [175, 280];
+const CARBON_THICK: [gain: number, power: number] = [1.38, 0.5501];
+const CARBON_FROST = 180;
+const NITROGEN_PAIRED = [0.0362, 2.087, 1.438, 5.405, 0.954];
 
 const SUN_TRACES: Partial<Record<Gas, number>> = {
   methane: 5e-4,
@@ -244,6 +262,8 @@ export interface Shown {
 export interface Volatiles {
   glow: number;
   distance: number;
+  pull: number;
+  hue: number;
   stock: number[];
   weathered: number;
   pool: number;
@@ -865,27 +885,78 @@ export function vaporOf(gas: Gas, heat: number): number {
     : EARTH_AIR * Math.exp(-curve[1] * (1 / heat - 1 / curve[0]));
 }
 
-function carbonDepth(partials: number[], heat: number): number {
-  const dry = partials.reduce((sum, part, index) => (index === WATER ? sum : sum + part), 0);
-  const broadened = (partials[CARBON] / EARTH_AIR) * (dry / EARTH_AIR);
-  const [gain, power] = CARBON_THICK;
-  const [none, whole] = CARBON_COLD;
-  const awake = Math.max(0, Math.min(1, (heat - none) / (whole - none)));
-  return awake * (CARBON_LOG * Math.log1p(broadened / CARBON_ONSET) + gain * broadened ** power);
+function dryOf(partials: number[]): number {
+  return partials.reduce((sum, part, index) => (index === WATER ? sum : sum + part), 0);
 }
 
-function warmed(partials: number[], heat: number): number {
+function carbonDepth(partials: number[], heat: number, pull: number): number {
+  const most = ((heat / CARBON_FROST) ** 4 - 1) / 0.75;
+  if (most <= 0) {
+    return 0;
+  }
+  const amount =
+    (partials[CARBON] / EARTH_AIR) * (dryOf(partials) / EARTH_AIR) * (EARTH_GRAVITY / pull);
+  const [gain, power] = CARBON_THICK;
+  const plain = CARBON_LOG * Math.log1p(amount / CARBON_ONSET) + gain * amount ** power;
+  return plain / (1 + plain / most);
+}
+
+function pairedDepth(partials: number[], heat: number, pull: number): number {
+  const [gain, cold, power, bend, ease] = NITROGEN_PAIRED;
+  const nitrogen = (partials[NITROGEN] / EARTH_AIR) * Math.sqrt(EARTH_GRAVITY / pull);
+  const hydrogen = (partials[HYDROGEN] / EARTH_AIR) * Math.sqrt(EARTH_GRAVITY / pull);
+  return (
+    (gain * (200 / heat) ** cold * nitrogen ** power) / (1 + nitrogen / bend) ** ease +
+    HYDROGEN_PAIRED[0] * hydrogen ** HYDROGEN_PAIRED[1]
+  );
+}
+
+function warmed(partials: number[], heat: number, pull: number): number {
+  const steam = partials[WATER] / EARTH_AIR;
+  const widened = Math.max(1, dryOf(partials) / EARTH_AIR + steam) / Math.max(1, steam);
   const depth = GASES.reduce(
     (sum, gas, index) => {
-      if (gas === "carbon dioxide") {
+      const lines = LINES[gas];
+      if (lines === undefined) {
         return sum;
       }
-      const [gain, power] = WARMING[gas];
-      return sum + gain * (partials[index] / EARTH_AIR) ** power;
+      const [gain, power] = lines;
+      const path = (partials[index] / EARTH_AIR) * (EARTH_GRAVITY / pull);
+      return sum + gain * (index === WATER ? path * widened : path) ** power;
     },
-    carbonDepth(partials, heat),
+    carbonDepth(partials, heat, pull) + pairedDepth(partials, heat, pull),
   );
   return (1 + 0.75 * depth) ** 0.25;
+}
+
+function scatteredOf(depth: number): number {
+  const [gain, power, bend, ease] = SCATTER_CURVE;
+  const lift = (gain * depth ** power) / (1 + bend * depth) ** ease;
+  return lift / (1 + lift);
+}
+
+function brightOf(
+  partials: number[],
+  air: number,
+  pull: number,
+  hue: number,
+  heat: number,
+): number {
+  const depths = GASES.map((gas, index) => (partials[index] / pull) * SCATTERING[gas]);
+  const depth = depths.reduce((sum, part) => sum + part, 0);
+  const soaked = Math.min(1, (SCATTER_SOAKED[0] / hue) ** SCATTER_SOAKED[1]);
+  const kept = 1 - (depths[CARBON] * soaked + depths[WATER]) / depth;
+  const tint = (hue / SCATTER_HUE[0]) ** SCATTER_HUE[1];
+  const over = (scattered: number) => {
+    const layer = SCATTER_KEPT * scatteredOf(scattered * tint);
+    return layer + ((1 - layer) ** 2 * BRIGHT_AIR) / (1 - layer * BRIGHT_AIR);
+  };
+  const scattering = BRIGHT_AIR + Math.max(0, over(depth) - over(SCATTERED_EARTH)) * kept;
+  const veiled =
+    (partials[WATER] + smooth(DECK_HEAT[0], DECK_HEAT[1], heat) * partials[CARBON]) /
+    Math.max(air, 1);
+  const deck = smooth(DECK_AIR[0], DECK_AIR[1], Math.log10(Math.max(air, 1))) * veiled;
+  return Math.max(scattering, BRIGHT_AIR + (BRIGHT_DECK - BRIGHT_AIR) * deck);
 }
 
 export function climateOf(given: Volatiles): Climate {
@@ -910,10 +981,9 @@ export function climateOf(given: Volatiles): Climate {
         return Math.min(given.stock[index], most);
       });
       const air = whole(partials);
-      const deck = smooth(5.5, 6.5, Math.log10(Math.max(air, 1)));
       const albedo =
         air > TRIPLE_AIR
-          ? BRIGHT_AIR + (BRIGHT_DECK - BRIGHT_AIR) * deck
+          ? brightOf(partials, air, given.pull, given.hue, heat)
           : given.frozen
             ? BRIGHT_ICE
             : BRIGHT_DUST;
@@ -921,7 +991,7 @@ export function climateOf(given: Volatiles): Climate {
       const kept = 1 - STUFFY_MOST * smooth(STUFFY_HEAT[0], STUFFY_HEAT[1], bare);
       const next = Math.min(
         given.ceiling ?? bare * 10,
-        bare * (1 + (warmed(partials, heat) - 1) * kept),
+        bare * (1 + (warmed(partials, heat, given.pull) - 1) * kept),
       );
       return { air, partials, next };
     };

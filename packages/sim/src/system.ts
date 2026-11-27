@@ -671,27 +671,33 @@ function shineOf(
     if (known !== undefined) {
       return known;
     }
-    const found = stars.reduce(
+    const summed = stars.reduce(
       (sum, star) => {
         const born = star.physics.mass;
         if (born < STAR_LEAST) {
           const then = innerHeat(born, time, star.vigor);
           const now = innerHeat(born, star.physics.age, star.vigor);
+          const glow = star.physics.glow * (then / now) ** 4;
+          const heat = (star.physics.heat * then) / now;
           return {
-            glow: sum.glow + star.physics.glow * (then / now) ** 4,
+            glow: sum.glow + glow,
             mass: sum.mass + born,
-            heat: Math.max(sum.heat, (star.physics.heat * then) / now),
+            heat: Math.max(sum.heat, heat),
+            hue: sum.hue + glow * heat,
           };
         }
         const life = litOf(star, time) ?? lifeOf(born, time);
+        const heat = starHeat(life.glow, life.radius);
         return {
           glow: sum.glow + life.glow,
           mass: sum.mass + life.mass,
-          heat: Math.max(sum.heat, starHeat(life.glow, life.radius)),
+          heat: Math.max(sum.heat, heat),
+          hue: sum.hue + life.glow * heat,
         };
       },
-      { glow: 0, mass: 0, heat: 0 },
+      { glow: 0, mass: 0, heat: 0, hue: 0 },
     );
+    const found = { ...summed, hue: summed.glow > 0 ? summed.hue / summed.glow : summed.heat };
     kept.set(time, found);
     return found;
   };
@@ -989,6 +995,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   const water = framing.ice * born;
   const parts = Object.values(lot.blend).reduce((sum, part) => sum + part, 0);
   const ceiling = Math.max(site.star.heat, site.around.heat);
+  const hue = course.shine(site.star.age).hue;
   const stockOf = (
     column: number,
     ice: number,
@@ -1025,6 +1032,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         : climateOf({
             glow,
             distance: site.distance,
+            pull: gravityOf(mass, radius),
+            hue,
             stock: stockOf(column, ice, gas, outgassed),
             weathered: lot.weathered,
             pool: column * DAMP_LEAST,
@@ -1059,6 +1068,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const climate = climateOf({
       glow: lit,
       distance: node.distance,
+      pull: gravityOf(node.mass, node.radius),
+      hue: node.hue,
       stock: stockOf(
         column,
         ice,
@@ -1230,6 +1241,8 @@ function settled(star: Physics, orbit: number, stretch: number, random: Random):
   const climate = climateOf({
     glow: star.glow,
     distance: orbit,
+    pull: gravityOf(mass, radius),
+    hue: star.heat,
     stock: stocked({
       nitrogen,
       oxygen: nitrogen * between(random, 0.22, 0.33),
