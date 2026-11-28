@@ -21,9 +21,12 @@ import {
   DIOXIDE_WEIGHT,
   type Hoard,
   type Hoarding,
+  laidOf,
+  lastingOf,
   partitionOf,
   shiftedFlows,
   sinksOf,
+  type Weathered,
   weatheredOf,
 } from "./carbon.ts";
 import {
@@ -1454,6 +1457,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     gathered: 0,
     mantle: 0,
     crust: 0,
+    store: 0,
     surface: 0,
     flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 },
   };
@@ -1495,20 +1499,26 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       face,
       !(step.renewed > 0),
     );
-    const weathering = (amount: number) => {
+    let weathered: Weathered = { land: 0, sea: 0 };
+    const lasting = (amount: number) => {
       const climate = climateFor(pressed(aloftOf(amount, partition)));
-      return climate.heat < CRITICAL && climate.air >= TRIPLE_AIR
-        ? weatheredOf(sinks, (climate.gases[DIOXIDE] ?? 0) * climate.air, climate.heat)
-        : 0;
+      weathered =
+        climate.heat < CRITICAL && climate.air >= TRIPLE_AIR
+          ? weatheredOf(sinks, (climate.gases[DIOXIDE] ?? 0) * climate.air, climate.heat)
+          : { land: 0, sea: 0 };
+      return lastingOf(weathered, carried, sinks.lidded);
     };
     const kept = holding
       ? closed || !wettable
         ? hoard.surface + carried.given
-        : balancedOf(hoard.surface, carried.given, carried.span * (1 - carried.back), weathering)
+        : balancedOf(hoard.surface, carried.given, carried.span, lasting)
       : 0;
-    const weathered = holding
-      ? Math.max(0, hoard.surface + carried.given - kept) / (1 - carried.back)
-      : 0;
+    const laid = laidOf(
+      holding ? hoard.surface + carried.given - kept : 0,
+      weathered,
+      carried,
+      sinks.lidded,
+    );
     const aloft = aloftOf(kept, partition);
     const leaving = fleeing(pressed(aloft));
     const left = Math.max(0, kept - leaving * aloft);
@@ -1516,13 +1526,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       hoard: {
         time: at.time,
         gathered: Math.max(hoard.gathered, hoarded * at.grown),
-        mantle: carried.mantle + carried.down * weathered,
-        crust: carried.crust + carried.kept * weathered,
+        mantle: carried.mantle + laid.mantle,
+        crust: carried.crust + laid.crust,
+        store: carried.store + laid.store,
         surface: left,
         flows,
       },
       dioxide: pressed(aloftOf(left, partition)),
-      giving: carried.span > 0 ? (carried.given + carried.back * weathered) / carried.span : 0,
+      giving: carried.span > 0 ? (carried.given + laid.back) / carried.span : 0,
       fled: leaving,
     };
   };

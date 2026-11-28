@@ -12,8 +12,10 @@ import {
   EARTH_SEA,
   EARTH_THAWED,
   type Hoard,
+  laidOf,
   partitionOf,
   sinksOf,
+  type Weathered,
   weatheredOf,
 } from "../src/carbon.ts";
 import { EARTH_RADIUS, YEAR } from "../src/physics.ts";
@@ -22,24 +24,29 @@ const between = (value: number, low: number, high: number) => value >= low && va
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const TERA = 1e12 / YEAR;
 const NO_FLOWS = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 };
+const both = (weathered: Weathered) => weathered.land + weathered.sea;
 
 test("the Earth weathers what its volcanoes give off and its sea floor a fourteenth of it", () => {
   const earth = sinksOf(EARTH_LAND, EARTH_THAWED, EARTH_SEA, EARTH_MELT, FACE, false);
-  const whole = weatheredOf(earth, EARTH_DIOXIDE, EARTH_HEAT) / TERA;
+  const weathered = weatheredOf(earth, EARTH_DIOXIDE, EARTH_HEAT);
+  const whole = both(weathered) / TERA;
   assert.ok(between(whole, 6.5, 6.7), `${whole} Tmol a year`);
-  const floor = weatheredOf({ ...earth, land: 0 }, EARTH_DIOXIDE, EARTH_HEAT) / TERA;
+  const floor = weathered.sea / TERA;
   assert.ok(between(floor, 0.44, 0.46), `${floor} Tmol a year from the sea floor`);
-  const warmer = weatheredOf(earth, EARTH_DIOXIDE, EARTH_HEAT + 34) / TERA;
+  const warmer = both(weatheredOf(earth, EARTH_DIOXIDE, EARTH_HEAT + 34)) / TERA;
   assert.ok(warmer > 2.5 * whole, `34 K warmer ${warmer}`);
-  const doubled = weatheredOf(earth, 2 * EARTH_DIOXIDE, EARTH_HEAT) / TERA;
+  const doubled = both(weatheredOf(earth, 2 * EARTH_DIOXIDE, EARTH_HEAT)) / TERA;
   assert.ok(between(doubled / whole, 1.2, 1.3), `doubled ${doubled}`);
   const frozen = sinksOf(EARTH_LAND, 0, EARTH_SEA, EARTH_MELT, FACE, false);
-  assert.ok(weatheredOf(frozen, EARTH_DIOXIDE, 240) / TERA < floor, "frozen land weathers nothing");
+  assert.ok(
+    both(weatheredOf(frozen, EARTH_DIOXIDE, 240)) / TERA < floor,
+    "frozen land weathers nothing",
+  );
 });
 
 test("weathering runs into the supply of fresh rock", () => {
   const lid = sinksOf(EARTH_LAND, EARTH_THAWED, EARTH_SEA, EARTH_MELT / 10, FACE, true);
-  const hot = weatheredOf(lid, 1e4 * EARTH_DIOXIDE, 500);
+  const hot = both(weatheredOf(lid, 1e4 * EARTH_DIOXIDE, 500));
   assert.ok(hot <= lid.supply && hot > 0.9 * lid.supply, `${hot / lid.supply}`);
   const plates = sinksOf(EARTH_LAND, EARTH_THAWED, EARTH_SEA, EARTH_MELT, FACE, false);
   assert.ok(between(plates.supply / TERA, 9000, 9300), `${plates.supply / TERA} Tmol a year`);
@@ -77,6 +84,7 @@ test("carbon leaves the mantle as it melts and comes back down with the plates",
     gathered: 1e22,
     mantle: 1e22,
     crust: 1e21,
+    store: 0,
     surface: 0,
     flows: NO_FLOWS,
   };
@@ -98,4 +106,43 @@ test("carbon leaves the mantle as it melts and comes back down with the plates",
   const baked = carriedOf(hoard, { ...moment, flows: NO_FLOWS, baked: true });
   assert.equal(baked.crust, 0);
   assert.equal(baked.given, hoard.crust);
+});
+
+test("carbonate laid on land waits on continents and shelves and comes back at the pace of COPSE", () => {
+  const hoard: Hoard = {
+    time: 0,
+    gathered: 1e22,
+    mantle: 1e22,
+    crust: 0,
+    store: 5e21,
+    surface: 0,
+    flows: NO_FLOWS,
+  };
+  const span = 1e6 * YEAR;
+  const moment = {
+    time: span,
+    gathered: 1e22,
+    flows: { ...NO_FLOWS, renewed: 0.01, melted: EARTH_MELT * span },
+    closed: false,
+    baked: false,
+  };
+  const carried = carriedOf(hoard, moment);
+  const returned = (hoard.store - carried.store) / (span / YEAR) / 1e12;
+  assert.ok(between(returned, 6.6, 6.7), `${returned} Tmol a year from a store of 5e21 mol`);
+  const removed = 1e18;
+  const laid = laidOf(removed, { land: 1, sea: 0 }, carried, false);
+  assert.ok(
+    laid.store > 0.5 * removed && laid.crust > 0.3 * removed,
+    `${laid.store} ${laid.crust}`,
+  );
+  const kept = laid.mantle + laid.crust + laid.store;
+  assert.ok(Math.abs(kept - removed) < 1e4 && laid.back > 0, `${kept} ${laid.back}`);
+  const lidded = laidOf(removed, { land: 1, sea: 0 }, carried, true);
+  assert.equal(lidded.store, 0);
+  const baked = carriedOf(hoard, { ...moment, baked: true });
+  assert.equal(baked.store, 0);
+  assert.ok(
+    Math.abs(baked.given - hoard.store - (carried.given - (hoard.store - carried.store))) < 1e9,
+  );
+  assert.equal(carriedOf(hoard, { ...moment, closed: true }).store, hoard.store);
 });

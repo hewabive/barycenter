@@ -6,6 +6,7 @@ export interface Hoard {
   gathered: number;
   mantle: number;
   crust: number;
+  store: number;
   surface: number;
   flows: Flows;
 }
@@ -21,11 +22,13 @@ export interface Moment {
 export interface Carried {
   mantle: number;
   crust: number;
+  store: number;
   given: number;
   span: number;
   kept: number;
   back: number;
   down: number;
+  piled: number;
 }
 
 export interface Sinks {
@@ -42,6 +45,18 @@ export interface Hoarding {
   fled: number;
 }
 
+export interface Weathered {
+  land: number;
+  sea: number;
+}
+
+export interface Laid {
+  mantle: number;
+  crust: number;
+  store: number;
+  back: number;
+}
+
 export interface Partition {
   most: number;
   held: number;
@@ -49,7 +64,7 @@ export interface Partition {
 
 export const CARBON_WEIGHT = 0.012011;
 export const DIOXIDE_WEIGHT = 0.04401;
-export const CARBON_PER_WATER = 0.144;
+export const CARBON_PER_WATER = 0.073;
 export const CARBON_SPREAD = 0.4;
 export const CARBON_KEPT = 1e-4;
 export const CLOSED_FLOOR = 1e9;
@@ -62,6 +77,10 @@ export const EARTH_MELT = 8.9e13 / YEAR;
 export const EARTH_OCEAN = 1.4e21;
 const ARC_SHARE = 0.27;
 const LAND_WEATHERING = 6.15e12 / YEAR;
+const STORE_GIVING = 6.65e12 / YEAR;
+const STORE_EARTH = 5.0e21;
+const STORE_PACE = STORE_GIVING / (STORE_EARTH * EARTH_MELT);
+const SHELF_SHARE = 0.59;
 const SEA_WEATHERING = 0.45e12 / YEAR;
 const CARBON_POWER = 0.33;
 const FOLDING = 34;
@@ -100,9 +119,22 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   const span = Math.max(0, moment.time - hoard.time);
   const mantle = hoard.mantle + Math.max(0, moment.gathered - hoard.gathered);
   if (moment.closed) {
-    return { mantle, crust: hoard.crust, given: 0, span, kept: 1, back: 0, down: 0 };
+    return {
+      mantle,
+      crust: hoard.crust,
+      store: hoard.store,
+      given: 0,
+      span,
+      kept: 1,
+      back: 0,
+      down: 0,
+      piled: 1,
+    };
   }
   const step = shiftedFlows(moment.flows, hoard.flows);
+  const piling = STORE_PACE * Math.max(0, step.melted);
+  const stored = hoard.store * Math.exp(-piling);
+  const unstored = moment.baked ? stored : 0;
   const vented = -mantle * Math.expm1(-Math.max(0, step.swept));
   const [renewed, buried, sunk] = [step.renewed, step.buried, step.sunk].map((share) =>
     Math.max(0, share),
@@ -116,11 +148,43 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   return {
     mantle: mantle - vented + (1 - rising) * gone * hoard.crust,
     crust: left - baked,
-    given: vented + rising * gone * hoard.crust + baked,
+    store: stored - unstored,
+    given: vented + rising * gone * hoard.crust + baked + hoard.store - stored + unstored,
     span,
     kept,
     back: rising * (1 - kept),
     down: (1 - rising) * (1 - kept),
+    piled: piling > 0 ? -Math.expm1(-piling) / piling : 1,
+  };
+}
+
+export function lastingOf(weathered: Weathered, carried: Carried, lidded: boolean): number {
+  const plated = 1 - carried.back;
+  return lidded
+    ? (weathered.land + weathered.sea) * plated
+    : weathered.land * (SHELF_SHARE * carried.piled + (1 - SHELF_SHARE) * plated) +
+        weathered.sea * plated;
+}
+
+export function laidOf(
+  removed: number,
+  weathered: Weathered,
+  carried: Carried,
+  lidded: boolean,
+): Laid {
+  const lasting = lastingOf(weathered, carried, lidded);
+  if (!(removed > 0) || !(lasting > 0)) {
+    return { mantle: 0, crust: 0, store: 0, back: 0 };
+  }
+  const land = (removed * weathered.land) / lasting;
+  const sea = (removed * weathered.sea) / lasting;
+  const piled = lidded ? 0 : SHELF_SHARE * land;
+  const plated = land + sea - piled;
+  return {
+    mantle: carried.down * plated,
+    crust: carried.kept * plated,
+    store: carried.piled * piled,
+    back: carried.back * plated + (1 - carried.piled) * piled,
   };
 }
 
@@ -141,7 +205,7 @@ export function sinksOf(
   };
 }
 
-export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): number {
+export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): Weathered {
   const pressed = Math.max(0, dioxide) / EARTH_DIOXIDE;
   const land = sinks.land * pressed ** CARBON_POWER * Math.exp((heat - EARTH_HEAT) / FOLDING);
   const pore = Math.max(DEEP_LEAST, DEEP_EARTH + DEEP_SLOPE * (heat - EARTH_HEAT)) + PORE_WARMER;
@@ -151,7 +215,14 @@ export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): number
     Math.exp((BASALT_ENERGY / GAS_CONSTANT) * (1 / EARTH_PORE - 1 / pore));
   const capped = (flux: number) =>
     sinks.supply > 0 ? -sinks.supply * Math.expm1(-flux / sinks.supply) : 0;
-  return sinks.lidded ? capped(land + sea) : capped(land) + sea;
+  if (!sinks.lidded) {
+    return { land: capped(land), sea };
+  }
+  const both = land + sea;
+  const whole = capped(both);
+  return both > 0
+    ? { land: (whole * land) / both, sea: (whole * sea) / both }
+    : { land: 0, sea: 0 };
 }
 
 export function partitionOf(liquid: number, frozen: boolean): Partition {
