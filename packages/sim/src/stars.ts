@@ -2,6 +2,7 @@ import {
   DENSE_STAR,
   densityOf,
   holeRadius,
+  mainOf,
   SUN_MASS,
   starDawn,
   starGlow,
@@ -87,6 +88,55 @@ function nearest(
   return placed.map((value, index) => (CENTRAL.includes(index) ? timed[index] : value));
 }
 
+export interface Shape {
+  radius: number;
+  glow: number;
+  widest: number;
+  brightest: number;
+}
+
+function shapeAlong(rows: number[][], key: number): Shape {
+  let [widest, brightest] = [rows[0][1], rows[0][2]];
+  for (let index = 1; index < rows.length; index++) {
+    const [from, to] = [rows[index - 1], rows[index]];
+    if (to[0] >= key) {
+      const share = Math.max(0, Math.min(1, (key - from[0]) / (to[0] - from[0] || 1)));
+      const radius = from[1] + (to[1] - from[1]) * share;
+      const glow = from[2] + (to[2] - from[2]) * share;
+      return {
+        radius,
+        glow,
+        widest: Math.max(widest, radius),
+        brightest: Math.max(brightest, glow),
+      };
+    }
+    widest = Math.max(widest, to[1]);
+    brightest = Math.max(brightest, to[2]);
+  }
+  const [, radius, glow] = rows[rows.length - 1];
+  return { radius, glow, widest, brightest };
+}
+
+export function mainShape(mass: number, share: number): Shape {
+  const suns = mass / SUN_MASS;
+  const found = stars.findIndex((track) => track.suns >= suns);
+  const above = found < 0 ? stars.length - 1 : Math.max(1, found);
+  const [light, heavy] = [stars[above - 1], stars[above]];
+  const part = Math.max(
+    0,
+    Math.min(1, Math.log(suns / light.suns) / Math.log(heavy.suns / light.suns)),
+  );
+  const key = Math.max(0, Math.min(1, share)) / fine;
+  const [low, high] = [shapeAlong(light.main, key), shapeAlong(heavy.main, key)];
+  const mix = (from: number, to: number) => (from + (to - from) * part) * fine;
+  return {
+    radius: mix(low.radius, high.radius),
+    glow: mix(low.glow, high.glow),
+    widest: mix(low.widest, high.widest),
+    brightest: mix(low.brightest, high.brightest),
+  };
+}
+
 function emberOf(suns: number): Within {
   const [turning, love, dense] = along(embers, suns / fine);
   return {
@@ -131,15 +181,18 @@ export function withinOf(star: Star): Within | null {
     return emberOf(suns);
   }
   const dwarf = starRadius(star.mass);
-  const young = star.age < starDawn(star.mass) && star.radius > dwarf;
+  const main = mainOf(star.mass, star.age);
+  const young = star.age < starDawn(star.mass) && star.radius > main.radius;
   const late =
     !young &&
-    (star.radius > SWOLLEN * dwarf ||
-      star.radius < dwarf / SWOLLEN ||
-      star.glow > SWOLLEN * starGlow(star.mass));
+    (star.radius > SWOLLEN * main.radius ||
+      star.radius < main.radius / SWOLLEN ||
+      star.glow > SWOLLEN * main.glow);
   const [, , climbed, relit] = starStages(star.mass);
   const favored = star.age <= climbed ? 0 : star.age <= relit ? HELIUM : 2;
   const passed = (star.age - climbed) / (relit - climbed);
+  const dawn = starDawn(star.mass);
+  const burnt = (star.age - dawn) / (starSpan(star.mass) - dawn);
   const read = ({ young: early, prime, late: after }: (typeof stars)[number]) =>
     young
       ? along(early, Math.log10(star.age / starDawn(star.mass)) / fine)
@@ -151,7 +204,7 @@ export function withinOf(star: Star): Within | null {
             favored,
             passed / fine,
           )
-        : along(prime, Math.min(1, star.age / starSpan(star.mass)) / fine);
+        : along(prime, Math.max(0, Math.min(1, burnt)) / fine);
   const found = stars.findIndex((track) => track.suns >= suns);
   const above = found < 0 ? stars.length - 1 : Math.max((late ? LATE_FROM : 0) + 1, found);
   const [light, heavy] = [stars[above - 1], stars[above]];

@@ -49,6 +49,7 @@ import {
   envelopeOf,
   holeRadius,
   lifeOf,
+  mainOf,
   SUN_RADIUS,
   starGlow,
   starLife,
@@ -546,7 +547,8 @@ test("a star lives by its mass and leaves what that mass allows", () => {
     const whole = starLife(mass);
     assert.ok(whole > 1.1 * main && whole < 1.22 * main, `${suns} suns live ${whole / main}`);
     const just = lifeOf(mass, 1.000001 * main);
-    assert.ok(Math.abs(just.radius / starRadius(mass) - 1) < 1e-3, `${suns} suns leave gently`);
+    const last = mainOf(mass, main).radius;
+    assert.ok(Math.abs(just.radius / last - 1) < 1e-3, `${suns} suns leave gently`);
     let before = lifeOf(mass, 0.5 * main);
     assert.equal(before.spent, 0);
     for (let step = 0; step <= 400; step++) {

@@ -1,6 +1,6 @@
 import { wrapped } from "./interior.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
-import { type Star, withinOf } from "./stars.ts";
+import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
 
 export const SUN_MASS = 1.989e30;
@@ -42,7 +42,7 @@ const SPAN_HOOK = [19.118, 4.9038, 0.047358, 1.3631, 0.8074];
 const SPAN_SHARE = 0.95;
 const DAWN = [4e7 * YEAR, 1.4, 2.5];
 const DAWN_LEAST = 1e5 * YEAR;
-const DAWN_SWELL = 0.33;
+const DAWN_SWELL = 0.55;
 const DAWN_HEAT = [4300, 0.16];
 const DAWN_WARMING = 1.175;
 const DAWN_HEAVY = 1.5;
@@ -432,6 +432,58 @@ export interface Life {
   spent: number;
 }
 
+interface Settled {
+  dawn: number;
+  span: number;
+  radius: number;
+  glow: number;
+  shape: Shape;
+}
+
+const SETTLED_KEPT = 4096;
+const settleds = new Map<number, Settled>();
+let sunShare = Number.NaN;
+
+function settledOf(born: number): Settled {
+  const known = settleds.get(born);
+  if (known !== undefined) {
+    return known;
+  }
+  const dawn = starDawn(born);
+  const span = starSpan(born) - dawn;
+  if (Number.isNaN(sunShare)) {
+    const sunDawn = starDawn(SUN_MASS);
+    sunShare = (SUN_AGE - sunDawn) / (starSpan(SUN_MASS) - sunDawn);
+  }
+  const share = Math.min(sunShare, (SUN_AGE - dawn) / span);
+  const settled = {
+    dawn,
+    span,
+    radius: starRadius(born),
+    glow: starGlow(born),
+    shape: mainShape(born, share),
+  };
+  if (settleds.size >= SETTLED_KEPT) {
+    settleds.clear();
+  }
+  settleds.set(born, settled);
+  return settled;
+}
+
+export function mainOf(
+  born: number,
+  age: number,
+): Pick<Life, "radius" | "glow" | "swell" | "peak"> {
+  const { dawn, span, radius, glow, shape } = settledOf(born);
+  const now = mainShape(born, (age - dawn) / span);
+  return {
+    radius: radius * 10 ** (now.radius - shape.radius),
+    glow: glow * 10 ** (now.glow - shape.glow),
+    swell: radius * 10 ** (now.widest - shape.radius),
+    peak: glow * 10 ** (now.brightest - shape.glow),
+  };
+}
+
 function stagesOf(mass: number): number[] {
   const suns = mass / SUN_MASS;
   const main = starSpan(mass);
@@ -601,10 +653,10 @@ function coreByGlow(suns: number, glow: number): number {
 
 export function lifeOf(born: number, age: number): Life {
   const suns = born / SUN_MASS;
-  const first = { mass: born, radius: starRadius(born), glow: starGlow(born) };
   const [main, turn, climb, core, last] = stagesOf(born);
   const dawn = starDawn(born);
   if (age < dawn) {
+    const first = mainOf(born, dawn);
     const early = Math.max(0, dawn / Math.max(age, DAWN_LEAST) - 1);
     const wide = Math.cbrt(1 + DAWN_SWELL * early);
     const settled = starHeat(first.glow, first.radius);
@@ -621,8 +673,9 @@ export function lifeOf(born: number, age: number): Life {
     };
   }
   if (age <= main) {
-    return { ...first, swell: first.radius, peak: first.glow, spent: 0 };
+    return { mass: born, ...mainOf(born, age), spent: 0 };
   }
+  const first = mainOf(born, main);
   const dwarf = first.radius / SUN_RADIUS;
   const bright = first.glow / SUN_GLOW;
   const blend = (from: number, to: number, share: number) => from * (to / from) ** share;
@@ -680,8 +733,8 @@ export function lifeOf(born: number, age: number): Life {
   ];
   const spans = [turn, climb, core, last];
   let since = age - main;
-  let swell = first.radius;
-  let peak = first.glow;
+  let swell = first.swell;
+  let peak = first.peak;
   for (const [index, stage] of stages.entries()) {
     const from = stage(0);
     const upTo = stage(Math.min(1, since / spans[index]));
@@ -736,9 +789,15 @@ export function starTurn(
     const early = gains.filter((gain) => gain.at <= Math.min(age, main));
     const steady = starDay(born, heat, Math.min(age, main) + sped(born, heat, luck, early), luck);
     const braked = SUN_ROSSBY * turnover(starHeat(life.glow, life.radius));
-    const slowed = (steady * life.radius) / dwarf;
-    const day =
-      age < starDawn(born) ? slowed : life.radius > dwarf ? Math.max(braked, slowed) : steady;
+    const young = age < starDawn(born);
+    const slowed = (steady * life.radius) / (young ? mainOf(born, age).radius : dwarf);
+    const day = young
+      ? slowed
+      : life.radius <= dwarf
+        ? steady
+        : age <= main
+          ? slowed
+          : Math.max(braked, slowed);
     const late = gains
       .filter((gain) => gain.at > main && gain.at <= age)
       .reduce((sum, gain) => sum + gain.spin, 0);
@@ -800,9 +859,9 @@ function youthOf(mass: number, heat: number, day: number, luck: number): number 
 }
 
 function sped(born: number, heat: number, luck: number, gains: Gain[]): number {
-  const dwarf = { mass: born, radius: starRadius(born), glow: starGlow(born) };
   let shift = 0;
   for (const gain of [...gains].sort((left, right) => left.at - right.at)) {
+    const dwarf = { mass: born, ...mainOf(born, gain.at) };
     const turning = turningAt({ ...dwarf, age: gain.at }) * born * dwarf.radius ** 2;
     const day = starDay(born, heat, gain.at + shift, luck);
     const spun = (2 * Math.PI) / ((2 * Math.PI) / day + gain.spin / turning);
@@ -1372,7 +1431,7 @@ export function hardShare(born: number, time: number): number {
 }
 
 export function hardOf(born: number, time: number, glow: number): number {
-  const lit = time > starSpan(born) ? Math.min(glow, starGlow(born)) : glow;
+  const lit = time > starSpan(born) ? Math.min(glow, mainOf(born, time).glow) : glow;
   return hardShare(born, time) * lit;
 }
 
@@ -1542,6 +1601,10 @@ export function swingOf(
   return [at(1 + sweep), at(1 - sweep)];
 }
 
+export function starSize(star: Star): number {
+  return withinOf(star)?.stage === "prime" ? 1 : star.radius / starRadius(star.mass);
+}
+
 export const EARTH_LIGHT = 1361;
 export const EARTH_SEEN = EARTH_LIGHT * seenShare(SUN_HEAT);
 
@@ -1564,12 +1627,13 @@ export function classOf(physics: Physics): string {
       [30000, "blue-white"],
     ];
     const shade = shades.find(([heat]) => physics.heat < heat)?.[1] ?? "blue";
-    const size = physics.radius / starRadius(physics.mass);
+    const size = starSize(physics);
     if (size < STAR_SIZES[0]) {
       return physics.mass < SUBDWARF_MASS * SUN_MASS ? "hot subdwarf" : "Wolf-Rayet star";
     }
     const gassy = physics.disks.some((disk) => disk.gas > 0);
-    if (physics.age < starDawn(physics.mass) && (size >= STAR_SIZES[1] || gassy)) {
+    const swollen = physics.radius >= STAR_SIZES[1] * mainOf(physics.mass, physics.age).radius;
+    if (physics.age < starDawn(physics.mass) && (swollen || gassy)) {
       const suns = physics.mass / SUN_MASS;
       if (suns < DAWN_HEAVY) {
         return "T Tauri star";

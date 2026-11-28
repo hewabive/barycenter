@@ -13,6 +13,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   elevationAt,
+  floodedOf,
   GIGAYEAR,
   hubOf,
   positionOf,
@@ -34,7 +35,16 @@ import {
   weightOf,
   wrapped,
 } from "../src/index.ts";
-import { densityOf, hillOf, rocheOf, starRadius, starSent, YEAR, yearOf } from "../src/physics.ts";
+import {
+  densityOf,
+  hillOf,
+  mainOf,
+  rocheOf,
+  starSent,
+  starSpan,
+  YEAR,
+  yearOf,
+} from "../src/physics.ts";
 import { sidesOf } from "../src/sphere.ts";
 import { lockOf, syncOf, tornAt } from "../src/tides.ts";
 import { SEEDS, sharing, sketches, spent } from "./systems.ts";
@@ -143,7 +153,7 @@ test("land is where the relief of the home body rises above its sea", () => {
     const { map } = createWorld({ seed });
     const home = map.system.bodies[map.system.home];
     assert.equal(home.physics.life, 1);
-    assert.ok(seaCover(home.physics) > 0, `seed ${seed}`);
+    assert.ok(floodedOf(home.physics) > 0, `seed ${seed}`);
     assert.ok(home.physics.heat > 250 && home.physics.heat < 360, `seed ${seed}`);
     assert.ok((home.physics.bands?.open ?? 0) > 0, `seed ${seed}`);
     assert.ok(home.physics.light > 1280 && home.physics.light < 1480, `seed ${seed}`);
@@ -234,7 +244,10 @@ test("the physics of every body holds together", () => {
       const gases = physics.gases.reduce((sum, part) => sum + part, 0);
       assert.ok(airy ? Math.abs(gases - 1) < 1e-3 : physics.gases.length === 0, label);
       const density = densityOf(physics.mass, physics.radius);
-      const swollen = starborn(physics) && physics.radius > 3 * starRadius(physics.mass);
+      const swollen =
+        starborn(physics) &&
+        (physics.age >= starSpan(physics.mass) ||
+          physics.radius > mainOf(physics.mass, physics.age).radius);
       assert.ok(
         spent(physics) ||
           swollen ||

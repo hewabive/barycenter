@@ -25,6 +25,7 @@ const OUTERMOST = [0.99, 0.9, 1.1];
 const THROUGHOUT = 0.999;
 const DEEP = 0.05;
 const TURNING_MOST = 0.4;
+const MAIN_TOLERANCE = 0.003;
 
 const { values } = parseArgs({
   options: {
@@ -116,6 +117,33 @@ function insideOf(track: Point[], at: number, born: number): number[] {
 
 const whole = (cells: number[]) => cells.map((cell) => Math.round(cell / FINE));
 
+function kept(track: Point[], from: number, to: number, share: (point: number) => number) {
+  const picked = new Set([from, to]);
+  const columns = ["log_R", "log_L"];
+  const split = (left: number, right: number) => {
+    let worst = 0;
+    let at = 0;
+    for (let point = left + 1; point < right; point++) {
+      const part = (share(point) - share(left)) / (share(right) - share(left) || 1);
+      for (const column of columns) {
+        const [low, high] = [track[left - 1][column], track[right - 1][column]];
+        const miss = Math.abs(low + (high - low) * part - track[point - 1][column]);
+        if (miss > worst) {
+          worst = miss;
+          at = point;
+        }
+      }
+    }
+    if (worst > MAIN_TOLERANCE) {
+      picked.add(at);
+      split(left, at);
+      split(at, right);
+    }
+  };
+  split(from, to);
+  return [...picked].sort((left, right) => left - right);
+}
+
 function reduced(folder: string, suns: number) {
   const track = trackOf(folder, suns);
   const at = (point: number) => track[point - 1];
@@ -125,9 +153,15 @@ function reduced(folder: string, suns: number) {
     whole([Math.log10(at(point).star_age / settled.star_age), ...insideOf(track, point, suns)]),
   );
   const span = at(SPENT).star_age - settled.star_age;
+  const share = (point: number) => (at(point).star_age - settled.star_age) / span;
   const prime = timed(track, SETTLED, SPENT, STEPS.prime, TIMES.prime).map((point) =>
-    whole([(at(point).star_age - settled.star_age) / span, ...insideOf(track, point, suns)]),
+    whole([share(point), ...insideOf(track, point, suns)]),
   );
+  const main = kept(track, SETTLED, SPENT, share)
+    .map((point) =>
+      whole([share(point), at(point).log_R - settled.log_R, at(point).log_L - settled.log_L]),
+    )
+    .filter((row, index, rows) => index === 0 || row[0] > rows[index - 1][0]);
   const placed = (points: number[]) => {
     const [from, to] = [at(points[0]).star_age, at(points[points.length - 1]).star_age];
     return points.map((point) =>
@@ -152,7 +186,7 @@ function reduced(folder: string, suns: number) {
         ];
   const cold = track.length < COLD ? null : insideOf(track, COLD, suns);
   const ember = cold === null ? null : whole([at(COLD).star_mass, cold[4], cold[5], cold[7]]);
-  return { suns, young, prime, late, ember };
+  return { suns, young, prime, main, late, ember };
 }
 
 const tracks = MASSES.map((suns) => reduced(values.tracks ?? "", suns));
@@ -166,10 +200,11 @@ writeFileSync(
   stars: [
 ${tracks
   .map(
-    ({ suns, young, prime, late }) => `    {
+    ({ suns, young, prime, main, late }) => `    {
       suns: ${suns},
       young: ${listed(young)},
       prime: ${listed(prime)},
+      main: ${listed(main)},
       late: [${late.map(listed).join(", ")}],
     },`,
   )

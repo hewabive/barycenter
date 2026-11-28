@@ -23,7 +23,7 @@ import {
   scaleHeight,
   shareOf,
   shownLight,
-  starRadius,
+  starSize,
   turnover,
   wrapped,
 } from "@barycenter/sim";
@@ -326,7 +326,7 @@ export function flameOf(star: Body): Flame {
   const mix = (from: number, to: number) => from + (to - from) * share;
   const cells = cellsOf(star.physics);
   const dense = denseOf(star.physics);
-  const size = star.physics.radius / starRadius(star.physics.mass);
+  const size = starSize(star.physics);
   const coarse = Math.max(0, Math.min(COARSE_MOST, Math.log10(SUN_CELLS / cells)));
   return {
     kelvin,

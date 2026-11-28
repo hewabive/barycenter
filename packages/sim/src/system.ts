@@ -104,8 +104,10 @@ import {
   seenGlow,
   starborn,
   starDawn,
+  starGlow,
   starHeat,
   starLife,
+  starRadius,
   starSent,
   starSpan,
   starStages,
@@ -169,6 +171,7 @@ import {
   BARE_ICE,
   bornAt,
   type Course,
+  frozenAt,
   type Grown,
   pastOf,
   ROCK_WATER_MOST,
@@ -607,6 +610,7 @@ const ICE_LOST = 200;
 const HELIUM_SHARE = 0.14;
 const steamAt = GASES.indexOf("water");
 const WIDTH_LOST = 1e-3;
+const LYING_HEAT = 273.16;
 const SWITCHING = 1e-4;
 const THAWING = 0.25;
 const BALANCE_CLIMATE = 1e-5;
@@ -899,11 +903,20 @@ export function kindled(mass: number, age: number, random: Random): Physics {
   return starAt(mass, age, random.next(), random.next());
 }
 
-function starOf(mass: number, age: number, random: Random): Star {
+function laidAt(mass: number, age: number, vigor: number, luck: number, real: boolean): Physics {
+  if (real || mass < STAR_LEAST) {
+    return starAt(mass, age, vigor, luck);
+  }
+  const life = lifeOf(mass, age);
+  const laid = { ...life, radius: starRadius(mass), glow: starGlow(mass) };
+  return shining(laid, age, vigor, starTurn(mass, age, life, luck));
+}
+
+function starOf(mass: number, age: number, random: Random, real: boolean): Star {
   const vigor = random.next();
   const luck = random.next();
   const settled = mass < STAR_LEAST ? age : Math.max(age, starDawn(mass));
-  const physics = { ...starAt(mass, settled, vigor, luck), age };
+  const physics = { ...laidAt(mass, settled, vigor, luck, real), age };
   return {
     physics,
     kin: [],
@@ -1628,6 +1641,28 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     !holdsSteam(first.mass, first.radius, first.climate.heat);
   const lostFirst = bared ? water - frozenHeld : Math.min(water, past?.lost ?? 0);
   const settledOnce = bared ? keptFrom(lostFirst, 1, false) : first;
+  const hardened = frozenAt(course);
+  const hardNode = past?.nodes.findLast((node) => node.time <= hardened);
+  const lostHard =
+    hardNode === undefined || site.star.age <= hardened
+      ? lostFirst
+      : Math.min(lostFirst, water - hardNode.water);
+  const innerOf = (): Physics => {
+    const once = bodyOf(settledOnce, null);
+    if (bared) {
+      return once;
+    }
+    const mass = born - lostHard;
+    const after = (share: number) => (share * born) / mass;
+    const shares = {
+      iron: after(framing.iron),
+      rock: after(framing.rock),
+      ice: Math.max(0, water - lostHard) / mass,
+      gas: after(drawn),
+    };
+    const radius = lostHard > WIDTH_LOST * born ? radiusOf(mass, shares) : framing.radius;
+    return { ...once, mass, ...shares, radius, heat: LYING_HEAT, air: 0, gases: [] };
+  };
   const walk = walkOf(grownAs, course, airy);
   const surfaces: Surface[] = [];
   const lived = walk.times[Math.max(0, walk.times.length - 2)];
@@ -1685,7 +1720,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     past === null || lot.beyond || !keptOnce
       ? null
       : warmthOf(
-          bodyOf(settledOnce, null),
+          innerOf(),
           site.around,
           walk.times.length === 0 ? undefined : reckon,
           walk.times.map(trim),
@@ -2819,6 +2854,7 @@ function accompany(
   kin: Random,
   fit: ((orbit: number, least: number, most: number, other: Star) => number | null) | null,
   nested: boolean,
+  real: boolean,
 ): void {
   let chance = odds;
   let within = 0;
@@ -2835,7 +2871,7 @@ function accompany(
     if (!paired || mass < 1.05 * BROWN_LEAST) {
       return;
     }
-    const companion = starOf(mass, star.physics.age, kin);
+    const companion = starOf(mass, star.physics.age, kin, real);
     const other = companion.physics;
     const touching = KIN_NEAR * (star.physics.radius + other.radius);
     const { peak, spread: width } = spacing(star.physics.mass);
@@ -2875,7 +2911,7 @@ function accompany(
     const room = (orbit * (1 - stretch)) / (NEST_ROOM * nestOf(star.weight / mass, stretch));
     companion.physics = { ...other, orbit, stretch };
     const lesser = (KIN_NEXT * likely(mass) * odds) / likely(star.physics.mass);
-    accompany(companion, room, lesser, kin, kin, null, true);
+    accompany(companion, room, lesser, kin, kin, null, true, real);
     const near = orbit * (1 - stretch);
     while (
       companion.kin.length > 0 &&
@@ -3049,7 +3085,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
             : fresh
               ? YEAR * YOUNG_AGES[0] * (YOUNG_AGES[1] / YOUNG_AGES[0]) ** lived
               : prime;
-  const root: Star = { ...starOf(mass, prime, random), tilt: 0 };
+  const root: Star = { ...starOf(mass, prime, random, plan.settled), tilt: 0 };
   const first = root.physics;
   const reachOf = (glow: number) => Math.max(Math.sqrt(glow / SUN_GLOW), DIM_REACH);
   const spans = (star: Star, hold: number): Span[] => {
@@ -3114,7 +3150,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
   const open = Number.POSITIVE_INFINITY;
   const edge = KIN_EDGE * Math.sqrt(first.mass / SUN_MASS);
   const odds = likely(first.mass) * (plan.settled ? KIN_SETTLED : 1);
-  accompany(root, edge, odds, turns, kin, plan.settled ? calm : null, false);
+  accompany(root, edge, odds, turns, kin, plan.settled ? calm : null, false, plan.settled);
   while (plan.settled && !spans(root, open).some(settles)) {
     const gone = root.kin.pop();
     root.weight -= gone?.weight ?? 0;

@@ -85,13 +85,12 @@ export function trackOf(born: number, course: Course | null = null): Track {
   const steady = starStages(born)[0];
   const main = Math.min(steady, ...edges.filter((edge) => edge > 0));
   const dawn = Math.min(starDawn(born), main);
-  const first = { ...nodeOf(life, (dawn + main) / 2), at: dawn };
   return {
     born,
     dawn,
     main,
     end: Math.max(main, ...edges),
-    early: [first, { ...first, at: main }],
+    early: stepped(life, dawn, main),
     late: null,
     life,
     edges,
@@ -104,17 +103,20 @@ function nodeOf(read: Track["life"], at: number): Node {
   return { at, mass, radius, glow, deep: (within?.wrap ?? 0) * mass, floor: within?.floor ?? 1 };
 }
 
-function lateOf(track: Track): Node[] {
-  if (track.late !== null) {
-    return track.late;
-  }
-  const { life } = track;
-  const bounds = [track.main, ...track.edges.filter((edge) => edge > track.main)];
-  const apart = (left: Node, right: Node) =>
+function apart(left: Node, right: Node): boolean {
+  return (
     Math.abs(Math.log(right.radius / left.radius)) > NODE_STEP ||
     Math.abs(Math.log(right.glow / left.glow)) > 2 * NODE_STEP ||
-    Math.abs(right.mass / left.mass - 1) > NODE_STEP / 4;
-  const nodes: Node[] = [...track.early];
+    Math.abs(right.mass / left.mass - 1) > NODE_STEP / 4
+  );
+}
+
+function stepped(life: Track["life"], from: number, to: number): Node[] {
+  const start = nodeOf(life, from);
+  if (to <= from) {
+    return [start, { ...start, at: to }];
+  }
+  const nodes: Node[] = [start];
   const refine = (left: Node, right: Node, depth: number) => {
     if (depth < NODE_DEPTH && apart(left, right)) {
       const middle = nodeOf(life, (left.at + right.at) / 2);
@@ -124,15 +126,24 @@ function lateOf(track: Track): Node[] {
     }
     nodes.push(right);
   };
+  refine(start, nodeOf(life, to - 1e-9 * (to - from)), 0);
+  return nodes;
+}
+
+function lateOf(track: Track): Node[] {
+  if (track.late !== null) {
+    return track.late;
+  }
+  const { life } = track;
+  const bounds = [track.main, ...track.edges.filter((edge) => edge > track.main)];
+  const nodes: Node[] = [...track.early];
   for (let stage = 1; stage < bounds.length; stage++) {
     const from = bounds[stage - 1];
     const to = bounds[stage];
     if (to <= from) {
       continue;
     }
-    const start = nodeOf(life, from);
-    nodes.push(start);
-    refine(start, nodeOf(life, to - 1e-9 * (to - from)), 0);
+    nodes.push(...stepped(life, from, to));
   }
   track.late = nodes;
   return nodes;

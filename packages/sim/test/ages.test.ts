@@ -13,16 +13,7 @@ import {
   surveySystem,
   wrapped,
 } from "../src/index.ts";
-import {
-  frostOf,
-  lifeOf,
-  SUN_RADIUS,
-  starDawn,
-  starGlow,
-  starRadius,
-  starSpan,
-  YEAR,
-} from "../src/physics.ts";
+import { frostOf, lifeOf, mainOf, SUN_RADIUS, starDawn, starSpan, YEAR } from "../src/physics.ts";
 import { kindled } from "../src/system.ts";
 import { SEEDS } from "./systems.ts";
 
@@ -192,28 +183,31 @@ test("a young star is wide and cool and settles on the main sequence", () => {
   assert.ok(Math.abs(sun.radius / SUN_RADIUS - 2.4) < 0.1 && Math.abs(sun.heat - 4300) < 50);
   assert.ok(sun.glow > 1.5 * SUN_GLOW && sun.glow < 2.1 * SUN_GLOW);
   const dim = at(1, 1e7);
-  assert.equal(classOf(dim), "orange star");
-  assert.ok(dim.glow > 0.4 * SUN_GLOW && dim.glow < 0.6 * SUN_GLOW);
+  assert.equal(classOf(dim), "T Tauri star");
+  assert.ok(Math.abs(dim.radius / SUN_RADIUS - 1.19) < 0.05);
+  assert.ok(dim.glow > 0.4 * SUN_GLOW && dim.glow < 0.5 * SUN_GLOW);
+  assert.equal(classOf(at(1, 2e7)), "orange star");
   assert.ok(sun.day < at(1, 1e8).day && at(1, 1e8).day < at(1, 4.5e9).day);
   assert.equal(classOf(at(3, 5e5)), "Herbig star");
   const middle = at(1.9, 2e5);
   assert.equal(classOf(middle), "intermediate-mass T Tauri star");
-  const fed = { ...at(1.9, 2e6), disks: [{ gas: 1 } as never] };
+  const fed = { ...at(1.9, 3e6), disks: [{ gas: 1 } as never] };
   assert.equal(classOf(fed), "Herbig star");
   assert.ok(!/Tauri|Herbig/.test(classOf({ ...fed, disks: [] })));
   assert.equal(classOf(at(0.1, 1e8)), "T Tauri star");
   assert.equal(classOf(at(0.1, 5e8)), "red dwarf");
-  assert.ok(Math.abs(at(0.1, 1e6).radius / SUN_RADIUS - 0.9) < 0.1);
+  assert.ok(Math.abs(at(0.1, 1e6).radius / SUN_RADIUS - 1) < 0.1);
   for (const suns of [0.08, 0.1, 0.3, 0.6, 1, 1.5, 2.5, 5, 9, 20, 60]) {
     const mass = suns * SUN_MASS;
     const dawn = starDawn(mass);
     assert.ok(dawn < 0.5 * starSpan(mass), `${suns} suns settle in ${dawn / YEAR} years`);
     const settled = lifeOf(mass, dawn);
-    assert.equal(settled.radius, starRadius(mass));
-    assert.equal(settled.glow, starGlow(mass));
-    let before = lifeOf(mass, 1e4 * YEAR);
-    assert.equal(before.radius, lifeOf(mass, 1e5 * YEAR).radius);
-    for (let step = 1; step <= 60; step++) {
+    assert.equal(settled.radius, mainOf(mass, dawn).radius);
+    assert.equal(settled.glow, mainOf(mass, dawn).glow);
+    let before = lifeOf(mass, Math.min(1e4 * YEAR, dawn / 2));
+    const youngest = Math.min(1e5 * YEAR, dawn);
+    assert.equal(before.radius, lifeOf(mass, youngest).radius);
+    for (let step = 1; step <= 60 && dawn > youngest; step++) {
       const now = lifeOf(mass, 1e5 * YEAR * (dawn / (1e5 * YEAR)) ** (step / 60));
       const label = `${suns} suns at step ${step}`;
       assert.ok(now.radius <= before.radius * (1 + 1e-12), label);

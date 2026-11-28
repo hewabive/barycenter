@@ -8,6 +8,7 @@ import {
   GIGAYEAR,
   GRAVITY,
   holeRadius,
+  mainOf,
   PULSAR_SLOWING,
   RADIATION,
   STAR_LEAST,
@@ -16,7 +17,6 @@ import {
   SUN_RADIUS,
   starborn,
   starDawn,
-  starRadius,
   turnover,
   YEAR,
 } from "./physics.ts";
@@ -193,7 +193,8 @@ function fossilOf(physics: Physics, draws: number[]): number {
   const [middle, spread, least, most] = FOSSIL;
   const bell = Math.sqrt(-2 * Math.log(Math.max(strong, 1e-12))) * Math.cos(2 * Math.PI * phase);
   const pole = Math.max(least, Math.min(most, GAUSS * 10 ** (middle + spread * bell)));
-  return (pole / 2) * Math.min(1, starRadius(physics.mass) / physics.radius) ** 2;
+  const main = mainOf(physics.mass, physics.age).radius;
+  return (pole / 2) * Math.min(1, main / physics.radius) ** 2;
 }
 
 function starField(physics: Physics): Field | null {
@@ -213,7 +214,9 @@ function starField(physics: Physics): Field | null {
   const swirl = physics.day / turnover(physics.heat);
   const [full, from, fall] = SHELL;
   const stirred = (full * Math.min(1, (swirl / from) ** -fall)) / DIPOLE_MEAN;
-  const young = physics.age < starDawn(physics.mass) && physics.radius > starRadius(physics.mass);
+  const young =
+    physics.age < starDawn(physics.mass) &&
+    physics.radius > mainOf(physics.mass, physics.age).radius;
   const still = Math.max(0, 1 - (withinOf(physics)?.wrap ?? 1));
   const settled = Math.min(1, still / YOUNG[2]);
   const dawn = young ? (YOUNG[0] * (YOUNG[1] / YOUNG[0]) ** settled) / 2 : 0;

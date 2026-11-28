@@ -190,6 +190,7 @@ export {
   starHeat,
   starLife,
   starRadius,
+  starSize,
   starSpan,
   stocked,
   strippedShare,

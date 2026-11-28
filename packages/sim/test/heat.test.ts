@@ -213,7 +213,7 @@ test("seas lie under the ice of the large cold moons about as deep as published"
   }
   const small = held(made(2.3e21, 0, 0.75, 76), 5.27e8, 0.001, 4.52);
   assert.equal(warmthOf(small, saturn)?.sea, null);
-  assert.equal(warmthOf(earth(), null)?.sea, null);
+  assert.equal(warmthOf({ ...earth(), heat: 288 }, null)?.sea, null);
 });
 
 test("two moons in step keep an oval that their planet's tide pays for", () => {
