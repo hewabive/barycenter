@@ -595,6 +595,7 @@ const FLASH_SHARE = 0.01;
 const FLASH_WIDE = 0.1;
 const FLASH_LEAST = 0.1;
 const FLASH_FAINT = 1e-6;
+const STEAM_YEARS = 2e6;
 const CLEARING = [1.9e-4, 2 * Math.sqrt(3)];
 const PAIR_CLOSE = 40 * ASTRONOMICAL_UNIT;
 const PAIR_QUICK = 2 / 3;
@@ -3613,6 +3614,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
               done: doneFor(lot.mass),
               airborne,
               dawn: zone.dawn,
+              steam: airborne || lot.mass < FLASH_LEAST * EARTH_MASS ? 0 : STEAM_YEARS * YEAR,
             };
       const made =
         lot === null
@@ -3757,7 +3759,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
             draft.absent = true;
             return;
           }
-          fed = part < 1 ? ((airborne ? 3 * part ** 2 : 1) * lot.mass) / done : 0;
+          fed = part < 1 && airborne ? (3 * part ** 2 * lot.mass) / done : 0;
           const centre = ground.centre.mass;
           const shifted = (seat: Row) => Math.abs(seat.now / seat.orbit - 1) > DRIFT_LEAST;
           for (

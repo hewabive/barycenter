@@ -26,6 +26,7 @@ export interface Course {
   airborne: boolean;
   dawn: number;
   born?: number;
+  steam?: number;
 }
 
 export interface Grown {
@@ -114,7 +115,7 @@ export function pastOf(
     const radius = body.radius * (mass / body.mass) ** WIDTH_POWER;
     const lent = body.lent(time);
     const starlit = shine.glow / (4 * Math.PI * distance ** 2) + lent;
-    const fall = fallingLight(mass, radius, feedOf(course, body.whole, time));
+    const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
     const light = starlit + fall;
     const heat = (starlit / (4 * RADIATION)) ** 0.25;
     return {
@@ -144,14 +145,21 @@ export function pastOf(
       middle >= course.dawn ? starlit : 0,
       time >= course.dawn ? then.starlit : 0,
     );
+    const liftedBy = (from: number, to: number) => {
+      const hard = (XUV_GLOW * SUN_GLOW * shine.mass) / SUN_MASS;
+      const dose = (hard * (hardBy(to) - hardBy(from))) / (4 * Math.PI * distance ** 2);
+      const taken =
+        (WATER_PER_HYDROGEN * XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
+      return Math.max(0, Math.min(held, taken));
+    };
+    const steamFrom = Math.max(before, course.done);
+    const steamTo = Math.min(time, course.done + (course.steam ?? 0));
     if (bared || then.bared) {
       lost += Math.max(0, held);
     } else if (light >= RUNAWAY) {
-      const hard = (XUV_GLOW * SUN_GLOW * shine.mass) / SUN_MASS;
-      const dose = (hard * (hardBy(time) - hardBy(before))) / (4 * Math.PI * distance ** 2);
-      const taken =
-        (WATER_PER_HYDROGEN * XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
-      lost += Math.max(0, Math.min(held, taken));
+      lost += liftedBy(before, time);
+    } else if (steamTo > steamFrom) {
+      lost += liftedBy(steamFrom, steamTo);
     }
     nodes.push({
       time,
@@ -173,7 +181,7 @@ export function pastOf(
 }
 
 export function bornAt(course: Course, born: number): Course {
-  return { ...course, done: born, dawn: Math.max(course.dawn, born), born };
+  return { ...course, done: born, dawn: Math.max(course.dawn, born), born, steam: 0 };
 }
 
 export function steadyCourse(glow: number, mass: number, heat: number, done = 0): Course {
