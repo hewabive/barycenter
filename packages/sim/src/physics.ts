@@ -164,6 +164,68 @@ export const TRIPLE_AIR = 1000;
 const TRACE_AIR = 1;
 export const DAMP_LEAST = 1e-5;
 export const ICY_SHARE = 0.1;
+const EARTH_OCEAN = 1.4e21;
+const EARTH_BASINS = 1.335e18;
+const HYPSOMETRY = [
+  [-10804, 1],
+  [-7616, 0.99957],
+  [-6346, 0.99794],
+  [-6162, 0.99646],
+  [-6026, 0.99341],
+  [-5898, 0.98776],
+  [-5768, 0.97901],
+  [-5652, 0.96827],
+  [-5526, 0.95285],
+  [-5422, 0.93685],
+  [-5292, 0.91322],
+  [-5178, 0.8903],
+  [-4682, 0.78134],
+  [-4512, 0.74274],
+  [-4222, 0.67331],
+  [-3974, 0.62023],
+  [-3744, 0.57472],
+  [-3566, 0.54266],
+  [-3388, 0.51452],
+  [-3198, 0.48851],
+  [-2996, 0.46643],
+  [-2758, 0.44579],
+  [-2576, 0.43337],
+  [-2336, 0.42028],
+  [-1994, 0.4052],
+  [-1686, 0.39403],
+  [-552, 0.3617],
+  [-344, 0.35278],
+  [-200, 0.34357],
+  [-114, 0.33333],
+  [-54, 0.3188],
+  [-6, 0.29583],
+  [6, 0.28654],
+  [18, 0.28084],
+  [156, 0.22428],
+  [184, 0.21408],
+  [348, 0.16423],
+  [424, 0.14465],
+  [488, 0.13081],
+  [616, 0.11043],
+  [768, 0.094],
+  [1118, 0.06605],
+  [1308, 0.05398],
+  [1646, 0.04044],
+  [2178, 0.02792],
+  [3138, 0.01258],
+  [3768, 0.00629],
+  [5402, 0.00035],
+  [8334, 0],
+];
+const BASINS = (() => {
+  const sums = [0];
+  for (let at = 1; at < HYPSOMETRY.length; at++) {
+    const [low, above] = HYPSOMETRY[at - 1];
+    const [high, below] = HYPSOMETRY[at];
+    sums.push(sums[at - 1] + (high - low) * (1 - (above + below) / 2));
+  }
+  return sums;
+})();
 const WHOLE_ICE = 0.999;
 const MOSTLY_ICE = 0.5;
 const HUMIDITY: Partial<Record<Gas, number>> = { water: 0.6, methane: 0.45 };
@@ -1227,11 +1289,25 @@ export function strippedShare(
   return (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass ** 2);
 }
 
-export function coverOf(liquid: number): number {
-  if (liquid < DAMP_LEAST) {
+export function coverOf(liquid: number, mass: number, radius: number): number {
+  if (!(liquid >= DAMP_LEAST * mass)) {
     return 0;
   }
-  return Math.max(0.1, Math.min(0.97, 0.3 + 0.3 * Math.log10(liquid / DAMP_LEAST)));
+  const layer =
+    ((liquid * EARTH_BASINS) / (EARTH_OCEAN * 4 * Math.PI * radius ** 2)) *
+    (gravityOf(mass, radius) / gravityOf(EARTH_MASS, EARTH_RADIUS));
+  const at = BASINS.findIndex((filled) => filled > layer);
+  if (at < 0) {
+    return 1;
+  }
+  const [low, above] = HYPSOMETRY[at - 1];
+  const [high, below] = HYPSOMETRY[at];
+  const under = 1 - above;
+  const slope = (above - below) / (high - low);
+  const left = layer - BASINS[at - 1];
+  const rise =
+    slope === 0 ? left / under : (Math.sqrt(under * under + 2 * slope * left) - under) / slope;
+  return Math.min(1, under + slope * rise);
 }
 
 export function condensingAt(gas: Gas, pressure: number): number {
@@ -1256,7 +1332,7 @@ export function seaCover(
   if (physics.heat < MELTING || physics.heat >= CRITICAL) {
     return 0;
   }
-  return coverOf(liquid);
+  return coverOf(liquid * physics.mass, physics.mass, physics.radius);
 }
 
 export function openOf(physics: Physics): number {

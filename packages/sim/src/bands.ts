@@ -1032,10 +1032,11 @@ function banded(
   const steam = ((climate.gases[WATER] ?? 0) * air * area) / given.pull;
   const liquid = Math.max(0, place.water - steam);
   const wettable = thick && light < RUNAWAY && mean < CRITICAL;
-  const sea = wettable ? coverOf(liquid / place.mass) : 0;
+  const sea = wettable ? coverOf(liquid, place.mass, place.radius) : 0;
   const land = 1 - sea;
   const capping = !thick && liquid > 0 && place.water < ICY_SHARE * place.mass;
-  const snowy = sea > 0 || (!thick && !capping && coverOf(place.water / place.mass) > 0);
+  const snowy =
+    sea > 0 || (!thick && !capping && coverOf(place.water, place.mass, place.radius) > 0);
   const salt = saltinessOf(place.salt, liquid);
   const melting = freezingOf(salt);
   const year = Math.max(sky.year, 1);
@@ -1137,7 +1138,7 @@ function banded(
         turn,
       )
     : null;
-  const coupled = banding && sea > 0;
+  const coupled = banding && sea > 0 && land > 0;
   const toSea = coupled ? EXCHANGE / land : 0;
   const toLand = coupled ? EXCHANGE / sea : 0;
   if (sea > 0) {
@@ -1308,7 +1309,7 @@ export function zonedClimate(given: Volatiles, place: Place, before: Frost | nul
   const exempt = given.frozen;
   let rise = 0;
   if (!exempt) {
-    const sea = coverOf(place.water / place.mass);
+    const sea = coverOf(place.water, place.mass, place.radius);
     let lit = 0;
     let zenith = 0;
     for (let band = 0; band < BANDS; band++) {
