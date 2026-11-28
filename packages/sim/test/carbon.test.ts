@@ -11,6 +11,7 @@ import {
   EARTH_OCEAN,
   EARTH_SEA,
   EARTH_THAWED,
+  freedOf,
   type Hoard,
   laidOf,
   partitionOf,
@@ -18,7 +19,7 @@ import {
   type Weathered,
   weatheredOf,
 } from "../src/carbon.ts";
-import { EARTH_RADIUS, YEAR } from "../src/physics.ts";
+import { EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
@@ -91,6 +92,7 @@ test("carbon leaves the mantle as it melts and comes back down with the plates",
   const moment = {
     time: 1e9 * YEAR,
     gathered: 1e22,
+    freed: 0,
     flows: { ...NO_FLOWS, swept: 0.2, renewed: 5 },
     closed: false,
     baked: false,
@@ -122,6 +124,7 @@ test("carbonate laid on land waits on continents and shelves and comes back at t
   const moment = {
     time: span,
     gathered: 1e22,
+    freed: 0,
     flows: { ...NO_FLOWS, renewed: 0.01, melted: EARTH_MELT * span },
     closed: false,
     baked: false,
@@ -145,4 +148,37 @@ test("carbonate laid on land waits on continents and shelves and comes back at t
     Math.abs(baked.given - hoard.store - (carried.given - (hoard.store - carried.store))) < 1e9,
   );
   assert.equal(carriedOf(hoard, { ...moment, closed: true }).store, hoard.store);
+});
+
+test("a freezing magma ocean gives most of its carbon to the air and keeps what its trapped melt holds", () => {
+  const share = freedOf(0.675 * EARTH_MASS, FACE, gravityOf(EARTH_MASS, EARTH_RADIUS));
+  assert.ok(between(share, 0.88, 0.92), `${share} of an Earth's carbon to the air`);
+  const heavy = freedOf(
+    5 * 0.675 * EARTH_MASS,
+    2.4 * FACE,
+    2.1 * gravityOf(EARTH_MASS, EARTH_RADIUS),
+  );
+  assert.ok(heavy < share, `${heavy} for a body of five Earths`);
+  const hoard: Hoard = {
+    time: 0,
+    gathered: 0,
+    mantle: 0,
+    crust: 0,
+    store: 0,
+    surface: 0,
+    flows: NO_FLOWS,
+  };
+  const moment = {
+    time: 1e7 * YEAR,
+    gathered: 1e22,
+    freed: share,
+    flows: NO_FLOWS,
+    closed: true,
+    baked: false,
+  };
+  const carried = carriedOf(hoard, moment);
+  assert.ok(
+    Math.abs(carried.given - share * 1e22) < 1e9 &&
+      Math.abs(carried.mantle + carried.given - 1e22) < 1e9,
+  );
 });

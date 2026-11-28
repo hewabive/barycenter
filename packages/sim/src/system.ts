@@ -19,6 +19,7 @@ import {
   CLOSED_FLOOR,
   carriedOf,
   DIOXIDE_WEIGHT,
+  freedOf,
   type Hoard,
   type Hoarding,
   laidOf,
@@ -1424,6 +1425,12 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     gravityOf(lot.mass, grownAs.radius),
     lot.redox,
   );
+  const freedShare = freedOf(
+    whole.rock * lot.mass,
+    4 * Math.PI * grownAs.radius ** 2,
+    gravityOf(lot.mass, grownAs.radius),
+  );
+  const freezing = frozenAt(course);
   const nitrogenOf = (degassed: number, grown: number, column: number, mass: number) =>
     (nitrogenGiven(parted, degassed) * grown * column) / mass;
   const deckFrom = (sky: Sky, light: number, radius: number, hue: number): number => {
@@ -1480,6 +1487,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const carried = carriedOf(hoard, {
       time: at.time,
       gathered: hoarded * at.grown,
+      freed: hoard.time < freezing && at.time >= freezing ? freedShare : 0,
       flows,
       closed,
       baked: boiling || (last?.heat ?? 0) >= CRITICAL,

@@ -1,4 +1,5 @@
 import { ERUPTED, type Flows } from "./heat.ts";
+import { TRAPPED } from "./nitrogen.ts";
 import { EARTH_AIR, YEAR } from "./physics.ts";
 
 export interface Hoard {
@@ -14,6 +15,7 @@ export interface Hoard {
 export interface Moment {
   time: number;
   gathered: number;
+  freed: number;
   flows: Flows;
   closed: boolean;
   baked: boolean;
@@ -81,6 +83,7 @@ const STORE_GIVING = 6.65e12 / YEAR;
 const STORE_EARTH = 5.0e21;
 const STORE_PACE = STORE_GIVING / (STORE_EARTH * EARTH_MELT);
 const SHELF_SHARE = 0.59;
+const MELT_DIOXIDE = 4.57e-12;
 const SEA_WEATHERING = 0.45e12 / YEAR;
 const CARBON_POWER = 0.33;
 const FOLDING = 34;
@@ -117,13 +120,15 @@ export function shiftedFlows(flows: Flows, from: Flows): Flows {
 
 export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   const span = Math.max(0, moment.time - hoard.time);
-  const mantle = hoard.mantle + Math.max(0, moment.gathered - hoard.gathered);
+  const gathered = hoard.mantle + Math.max(0, moment.gathered - hoard.gathered);
+  const freed = gathered * moment.freed;
+  const mantle = gathered - freed;
   if (moment.closed) {
     return {
       mantle,
       crust: hoard.crust,
       store: hoard.store,
-      given: 0,
+      given: freed,
       span,
       kept: 1,
       back: 0,
@@ -149,13 +154,17 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
     mantle: mantle - vented + (1 - rising) * gone * hoard.crust,
     crust: left - baked,
     store: stored - unstored,
-    given: vented + rising * gone * hoard.crust + baked + hoard.store - stored + unstored,
+    given: freed + vented + rising * gone * hoard.crust + baked + hoard.store - stored + unstored,
     span,
     kept,
     back: rising * (1 - kept),
     down: (1 - rising) * (1 - kept),
     piled: piling > 0 ? -Math.expm1(-piling) / piling : 1,
   };
+}
+
+export function freedOf(mantle: number, face: number, pull: number): number {
+  return face / (face + pull * TRAPPED * mantle * MELT_DIOXIDE);
 }
 
 export function lastingOf(weathered: Weathered, carried: Carried, lidded: boolean): number {
