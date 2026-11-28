@@ -6,7 +6,7 @@ import {
   hardOf,
   holdsSteam,
   RADIATION,
-  RUNAWAY,
+  runsAway,
   sentAfter,
   sentBetween,
   XUV_SHARE,
@@ -150,10 +150,13 @@ export function pastOf(
   return { lost: walk.lost, nodes: walk.nodes };
 }
 
+export type Decked = (time: number, light: number, radius: number, hue: number) => number;
+
 export function walkOf(
   body: Grown,
   course: Course,
   airy: (mass: number, radius: number, heat: number) => boolean,
+  decked?: Decked,
 ): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
@@ -199,7 +202,7 @@ export function walkOf(
       while (nodes.length < times.length && times[nodes.length] <= until) {
         const time = times[nodes.length];
         const middle = Math.sqrt(before * time);
-        const { distance, mass, radius, light, starlit, bared } = at(middle);
+        const { shine, distance, mass, radius, light, starlit, bared } = at(middle);
         const gathered = body.ice * body.whole * grownShare(course, time);
         const kept = Math.max(0, gathered - walk.lost);
         const bare = Math.max(0, kept - Math.min(rock, kept));
@@ -220,7 +223,7 @@ export function walkOf(
         const steamTo = Math.min(time, course.done + (course.steam ?? 0));
         if (bared || then.bared) {
           walk.lost += bare;
-        } else if (light >= RUNAWAY) {
+        } else if (runsAway(light, decked?.(middle, light, radius, shine.hue) ?? 0)) {
           walk.lost += liftedBy(before, time);
         } else if (steamTo > steamFrom) {
           walk.lost += liftedBy(steamFrom, steamTo);

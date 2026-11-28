@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   activityOf,
   BANDS,
+  deckOf,
   type Frost,
   freezingOf,
   iceAlbedo,
@@ -17,6 +18,7 @@ import {
   EARTH_GRAVITY,
   EARTH_MASS,
   EARTH_RADIUS,
+  runsAway,
   SUN_GLOW,
   SUN_HEAT,
   stocked,
@@ -33,6 +35,7 @@ interface Earthly {
   lean?: number;
   facing?: boolean;
   hue?: number;
+  deck?: number;
 }
 
 const earth = (asked: Earthly = {}, before: Frost | null = null) => {
@@ -52,6 +55,7 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
       }),
       pool: bar,
       frozen: false,
+      ...(asked.deck === undefined ? {} : { deck: asked.deck }),
     },
     {
       sky: {
@@ -169,6 +173,32 @@ test("a planet held to a red dwarf keeps an open sea under its star and nothing 
   assert.equal(frozen.bands.open, 0);
   const again = earth(asked, frozen.frost);
   assert.ok(Math.abs(again.bands.open - eye.bands.open) < 1e-9);
+});
+
+test("a deck of cloud under the star of a slow body keeps its sea past the runaway of a fast one", () => {
+  const held = (days: number, heat = 3400) => ({
+    sky: { lean: 0, stretch: 0, year: days * DAY, day: days * DAY, facing: true },
+    hue: heat,
+    radius: EARTH_RADIUS,
+    air: bar,
+  });
+  const at = (light: number, days: number, heat = 3400) => deckOf({ ...held(days, heat), light });
+  assert.ok(Math.abs(at(1361, 60) - 0.15) < 1e-6, `${at(1361, 60)}`);
+  assert.ok(!runsAway(1850, at(1850, 60)) && runsAway(1950, at(1950, 60)));
+  assert.ok(runsAway(2211, at(2211, 10.79)) && at(2211, 10.79) < at(2211, 21.2));
+  assert.equal(at(2211, 4), 0);
+  assert.ok(!runsAway(2200, at(2200, 83, 4500)) && runsAway(2350, at(2350, 83, 4500)));
+  const daily = { lean: 23.44 * DEGREE, stretch: 0.0167, year: YEAR, day: DAY, facing: false };
+  assert.equal(deckOf({ ...held(60), sky: daily, hue: SUN_HEAT, light: 1361 }), 0);
+  const venus = { lean: Math.PI, stretch: 0, year: 224.7 * DAY, day: 243 * DAY, facing: false };
+  const slow = deckOf({ ...held(60), sky: venus, hue: SUN_HEAT, light: 2615 });
+  assert.ok(!runsAway(2615, slow) && Math.abs(0.3 + slow - 0.64) < 0.02, `${slow}`);
+  assert.equal(deckOf({ ...held(60), air: 0.005 * bar, light: 1361 }), 0);
+  const red = { light: 1.3, facing: true, lean: 0, hue: 3400 };
+  const plain = earth(red);
+  const decked = earth({ ...red, deck: at(1.3 * 1361, 365.25) });
+  assert.equal(plain.bands.open, 0);
+  assert.ok(decked.bands.open > 0.3 && decked.climate.heat < 300, `${decked.climate.heat}`);
 });
 
 test("Venus and Titan stay even from pole to equator and Mars does not", () => {

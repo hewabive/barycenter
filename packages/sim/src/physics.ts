@@ -372,6 +372,7 @@ export interface Volatiles {
   hint?: number;
   rise?: number;
   exact?: number;
+  deck?: number;
 }
 const ROCHE = 2.44;
 
@@ -1209,6 +1210,7 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.hint);
   putKeyMaybe(given.rise);
   putKeyMaybe(given.exact);
+  putKeyMaybe(given.deck);
 }
 
 export function climateOf(given: Volatiles): Climate {
@@ -1218,8 +1220,12 @@ export function climateOf(given: Volatiles): Climate {
   return climates.find(key) ?? climates.keep(key, reckonedClimate(given));
 }
 
+export function runsAway(light: number, deck = 0): boolean {
+  return light * (1 - deck / (1 - BRIGHT_AIR)) >= RUNAWAY;
+}
+
 function reckonedClimate(given: Volatiles): Climate {
-  const runaway = lightAt(given.glow, given.distance) >= RUNAWAY;
+  const runaway = runsAway(lightAt(given.glow, given.distance), given.deck);
   const hue = tintOf(given.hue);
   const spread = 16 * Math.PI * RADIATION * given.distance ** 2;
   const settle = (steam: number, pooled: boolean, boiled = false) => {
