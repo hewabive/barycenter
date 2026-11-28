@@ -585,7 +585,11 @@ const DAMP_WET = [-4, -2];
 const DAMP_OCEAN = [-2, -0.5];
 const OCEAN_SHARE = 0.2;
 const CORE_TAKEN = 0.6;
-const CORE_HELD = 0.025;
+const CORE_GROWTH = 0.35;
+const CORE_TAKEN_MOST = 0.95;
+const CORE_HELD = 0.036;
+const CORE_BEND = 1.5;
+const CORE_LATE = 0.1;
 const DRY_STARS = [
   [0.4, 0.95],
   [0.6, 0.5],
@@ -1037,7 +1041,11 @@ function dryShare(sun: number): number {
 }
 
 export function coredOf(damp: number, mass: number): number {
-  return Math.min(CORE_TAKEN * damp, (CORE_HELD * mass) / EARTH_MASS);
+  const earths = mass / EARTH_MASS;
+  const taken = Math.min(CORE_TAKEN_MOST, CORE_TAKEN * earths ** CORE_GROWTH) * damp;
+  const held = CORE_HELD * earths;
+  const balanced = (taken ** -CORE_BEND + held ** -CORE_BEND) ** (-1 / CORE_BEND);
+  return damp >= 10 ** DAMP_OCEAN[0] ? balanced : (1 - CORE_LATE) * balanced;
 }
 
 function dampOf(sun: number, around: Physics, spot: number, chance: Random): number {
