@@ -52,6 +52,7 @@ import {
   trackOf,
 } from "./infall.ts";
 import { bulgeOf, radiusOf, turningOf, wrapped } from "./interior.ts";
+import { frozenNitrogen, NITROGEN_PER_CARBON, NITROGEN_SPREAD, nitrogenGiven } from "./nitrogen.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf, type Turn } from "./pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -396,6 +397,7 @@ interface Lot {
   vent: number;
   blend: Partial<Record<Gas, number>>;
   air: Partial<Record<Gas, number>>;
+  nitrogen: number;
   carbon: number;
   redox: number;
   life: number;
@@ -1121,7 +1123,10 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
         "carbon dioxide": decades(random, -1, 0),
         ammonia: decades(random, -3, -2),
       }
-    : { "carbon dioxide": 1, nitrogen: decades(random, -1.7, -1) };
+    : { "carbon dioxide": 1 };
+  const nitrogen = beyond
+    ? 0
+    : NITROGEN_PER_CARBON * decades(random, -NITROGEN_SPREAD, NITROGEN_SPREAD);
   const carbon = CARBON_PER_WATER * decades(random, -CARBON_SPREAD, CARBON_SPREAD);
   const slow = random.next() < 0.12;
   const spun = () =>
@@ -1152,6 +1157,7 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
     vent,
     blend,
     air: {},
+    nitrogen,
     carbon,
     redox: redoxOf(vigor),
     life: 0,
@@ -1343,6 +1349,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     gas: number,
     outgassed: number,
     dioxide: number | null,
+    nitrogen: number,
     gripping = grip,
     keeping = kept,
   ) => {
@@ -1352,6 +1359,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       ),
       ...lot.air,
       ...(dioxide === null ? {} : { "carbon dioxide": dioxide }),
+      ...(nitrogen > 0 ? { nitrogen } : {}),
       water: column * ice,
       hydrogen: column * gas * (1 - HELIUM_SHARE),
       helium: column * gas * HELIUM_SHARE,
@@ -1362,6 +1370,15 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
   const hoarded =
     lot.beyond || fluid ? 0 : Math.min(lot.carbon * water, CARBON_KEPT * born) / CARBON_WEIGHT;
+  const parted = frozenNitrogen(
+    hoarded * CARBON_WEIGHT * lot.nitrogen,
+    whole.rock * lot.mass,
+    4 * Math.PI * grownAs.radius ** 2,
+    gravityOf(lot.mass, grownAs.radius),
+    lot.redox,
+  );
+  const nitrogenOf = (degassed: number, grown: number, column: number, mass: number) =>
+    (nitrogenGiven(parted, degassed) * grown * column) / mass;
   const deckFrom = (sky: Sky, light: number, radius: number, hue: number): number => {
     const before = surfaces[surfaces.length - 1];
     return before === undefined || before.open <= 0
@@ -1503,6 +1520,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const ice = water - lost > WIDTH_LOST * 1e-9 * born ? (water - lost) / mass : 0;
     const open = Math.max(0, ice - held / mass);
     const outgassed = ventedOf(given, mass);
+    const grownNow = zoning ? (walk.nodes[walk.nodes.length - 1]?.grown ?? 1) : 1;
+    const degassedNow = given * EARTH_DEGASSED;
     const frozen = ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
     const airOf = (
       radius: number,
@@ -1523,7 +1542,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         distance: site.distance,
         pull: gravityOf(mass, radius),
         hue,
-        stock: stockOf(column, open, gas, outgassed, dioxide),
+        stock: stockOf(
+          column,
+          open,
+          gas,
+          outgassed,
+          dioxide,
+          nitrogenOf(degassedNow, grownNow, column, mass),
+        ),
         pool: column * DAMP_LEAST,
         frozen,
         ceiling,
@@ -1546,7 +1572,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       const { zoned, given, carbon } = zonedFor(
         {
           time: site.star.age,
-          grown: walk.nodes[walk.nodes.length - 1]?.grown ?? 1,
+          grown: grownNow,
           mass,
           radius,
           light: lightAt(glow, site.distance),
@@ -1605,6 +1631,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         gas,
         ventedOf(degassed / EARTH_DEGASSED, node.mass),
         dioxide,
+        nitrogenOf(degassed, node.grown, column, node.mass),
         gripping,
         keeping,
       ),
@@ -1876,6 +1903,7 @@ function settled(
       vent: 0,
       blend: {},
       air: { nitrogen, oxygen },
+      nitrogen: 0,
       carbon,
       redox: EARTH_REDOX,
       life: 1,
