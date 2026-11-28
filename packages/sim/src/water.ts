@@ -1,13 +1,14 @@
 import { SEA_SALT } from "./bands.ts";
 import {
+  EARTH_MASS,
+  EARTH_RADIUS,
   GRAVITY,
+  hardOf,
   holdsSteam,
   RADIATION,
   RUNAWAY,
-  SUN_GLOW,
-  SUN_MASS,
-  XUV_GLOW,
-  XUV_SATURATED,
+  sentAfter,
+  sentBetween,
   XUV_SHARE,
   YEAR,
 } from "./physics.ts";
@@ -17,6 +18,7 @@ export interface Shine {
   mass: number;
   heat: number;
   hue: number;
+  hard: number;
 }
 
 export interface Course {
@@ -27,6 +29,7 @@ export interface Course {
   dawn: number;
   born?: number;
   steam?: number;
+  clear?: number;
 }
 
 export interface Grown {
@@ -71,6 +74,9 @@ const FIRST = 1e5 * YEAR;
 const NODES = 8;
 const WIDTH_POWER = 1 / 3.7;
 const WATER_PER_HYDROGEN = 9;
+const OXYGEN_PER_HYDROGEN = 8;
+const DRAGGING = [0.18, 0.3];
+const SENTS_KEPT = 4096;
 export const BARE_ICE = 260;
 export const KEPT_FROZEN = 0.2;
 export const ROCK_WATER_MOST = 7e-3;
@@ -99,11 +105,31 @@ export function fallingLight(mass: number, radius: number, feed: number): number
   return feed > 0 ? (GRAVITY * mass * feed) / (Math.PI * radius ** 3) : 0;
 }
 
-function hardBy(time: number): number {
-  if (time <= XUV_SATURATED) {
-    return time;
+const sents = new WeakMap<(time: number) => Shine, Map<number, number>>();
+
+export function sentOf(shine: (time: number) => Shine, from: number): number {
+  const kept = sents.get(shine) ?? new Map<number, number>();
+  sents.set(shine, kept);
+  const known = kept.get(from);
+  if (known !== undefined) {
+    return known;
   }
-  return XUV_SATURATED * (3 - 2 * Math.sqrt(XUV_SATURATED / time));
+  const sent = sentAfter((time) => shine(time).hard, Math.max(from, FIRST));
+  if (kept.size >= SENTS_KEPT) {
+    kept.clear();
+  }
+  kept.set(from, sent);
+  return sent;
+}
+
+export function liftedOf(mass: number, radius: number, dose: number, span: number): number {
+  const [flux, share] = DRAGGING;
+  const critical =
+    flux * (mass / EARTH_MASS) ** 2 * (radius / EARTH_RADIUS) ** -3 * (share / XUV_SHARE);
+  const over = dose / span / critical;
+  const dragged = over < 1 ? 0 : (over - 1) / (over + 8);
+  const lifted = (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
+  return (WATER_PER_HYDROGEN * lifted) / (1 + OXYGEN_PER_HYDROGEN * dragged);
 }
 
 export function nodesTo(age: number, marks: number[] = []): number[] {
@@ -134,9 +160,11 @@ export function walkOf(
   let frozen = false;
   const freezing = frozenAt(course);
   const nodes: Then[] = [];
+  const clear = course.clear ?? 0;
   const times = nodesTo(body.age, [...course.marks, course.done, freezing]).filter(
     (time) => time > before,
   );
+  const hard = (time: number) => course.shine(time).hard;
   const at = (time: number) => {
     const shine = course.shine(time);
     const distance = body.distance(time);
@@ -171,7 +199,7 @@ export function walkOf(
       while (nodes.length < times.length && times[nodes.length] <= until) {
         const time = times[nodes.length];
         const middle = Math.sqrt(before * time);
-        const { shine, distance, mass, radius, light, starlit, bared } = at(middle);
+        const { distance, mass, radius, light, starlit, bared } = at(middle);
         const gathered = body.ice * body.whole * grownShare(course, time);
         const kept = Math.max(0, gathered - walk.lost);
         const bare = Math.max(0, kept - Math.min(rock, kept));
@@ -181,12 +209,12 @@ export function walkOf(
           middle >= course.dawn ? starlit : 0,
           time >= course.dawn ? then.starlit : 0,
         );
-        const liftedBy = (from: number, to: number) => {
-          const hard = (XUV_GLOW * SUN_GLOW * shine.mass) / SUN_MASS;
-          const dose = (hard * (hardBy(to) - hardBy(from))) / (4 * Math.PI * distance ** 2);
-          const taken =
-            (WATER_PER_HYDROGEN * XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
-          return Math.max(0, Math.min(bare, taken));
+        const liftedBy = (start: number, to: number) => {
+          const from = Math.max(start, clear);
+          const dose = sentBetween(hard, from, to) / (4 * Math.PI * distance ** 2);
+          return to > from
+            ? Math.max(0, Math.min(bare, liftedOf(mass, radius, dose, to - from)))
+            : 0;
         };
         const steamFrom = Math.max(before, course.done);
         const steamTo = Math.min(time, course.done + (course.steam ?? 0));
@@ -231,7 +259,7 @@ export function bornAt(course: Course, born: number): Course {
 
 export function steadyCourse(glow: number, mass: number, heat: number, done = 0): Course {
   return {
-    shine: () => ({ glow, mass, heat, hue: heat }),
+    shine: (time) => ({ glow, mass, heat, hue: heat, hard: hardOf(mass, time, glow) }),
     marks: [],
     done,
     airborne: false,

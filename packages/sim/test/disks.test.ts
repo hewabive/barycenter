@@ -293,14 +293,14 @@ test("two close pairs in three lose their disks within a million years, the ligh
 
 test("a body too light to clear its orbit lies in a belt and grows slowly far out", () => {
   const at = (age: number) =>
-    sketchSystem(447178, { settled: false, star: null, age: age * MYR }).bodies;
+    sketchSystem(447235, { settled: false, star: null, age: age * MYR }).bodies;
   const old = at(400);
-  const far = old.find((body) => body.name === "Elshan");
+  const far = old.find((body) => body.name === "Rishaa");
   assert.ok(far !== undefined);
   const { orbit, mass } = far.physics;
   const around = old[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
   assert.ok(around !== undefined && around.ice > 0.4, "a belt of ice around it");
-  const young = at(20).find((body) => body.name === "Elshan");
+  const young = at(20).find((body) => body.name === "Rishaa");
   assert.ok(young !== undefined && young.physics.mass < 0.5 * mass, "still growing at 20 Myr");
   const ring = at(20)[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
   assert.ok(ring !== undefined && ring.mass > 10 * around.mass, "the leftover is still there");
@@ -308,8 +308,8 @@ test("a body too light to clear its orbit lies in a belt and grows slowly far ou
 
 test("a rocky planet is finished by an impact whose ring of rubble fades within a hundred million years", () => {
   const ringAt = (age: number) => {
-    const bodies = sketchSystem(447178, { settled: false, star: null, age: age * MYR }).bodies;
-    const planet = bodies.find((body) => body.name === "Elvea");
+    const bodies = sketchSystem(447235, { settled: false, star: null, age: age * MYR }).bodies;
+    const planet = bodies.find((body) => body.name === "Ritur");
     assert.ok(planet !== undefined && planet.parent !== null);
     const { orbit } = planet.physics;
     return bodies[planet.parent].physics.disks.find(

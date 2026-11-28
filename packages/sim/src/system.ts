@@ -82,6 +82,7 @@ import {
   gravityOf,
   gripOf,
   HOUR,
+  hardOf,
   hillOf,
   holdOf,
   holdsSteam,
@@ -105,6 +106,7 @@ import {
   starDawn,
   starHeat,
   starLife,
+  starSent,
   starSpan,
   starStages,
   starTurn,
@@ -171,6 +173,7 @@ import {
   pastOf,
   ROCK_WATER_MOST,
   type Shine,
+  sentOf,
   steadyCourse,
   type Then,
   walkOf,
@@ -197,6 +200,7 @@ export interface Site {
   past: Past | null;
   course?: Course | undefined;
   sky?: Season | undefined;
+  hard?: number | undefined;
 }
 
 export interface Season {
@@ -204,6 +208,7 @@ export interface Season {
   stretch?: number;
   year?: number;
   month?: number;
+  monthAt?: (time: number) => number;
   facingAt?: (time: number) => boolean;
 }
 
@@ -818,6 +823,7 @@ function shineOf(
             mass: sum.mass + born,
             heat: Math.max(sum.heat, heat),
             hue: sum.hue + glow * heat,
+            hard: sum.hard + hardOf(born, time, glow),
           };
         }
         const life = litOf(star, time) ?? lifeOf(born, time);
@@ -827,9 +833,10 @@ function shineOf(
           mass: sum.mass + life.mass,
           heat: Math.max(sum.heat, heat),
           hue: sum.hue + life.glow * heat,
+          hard: sum.hard + hardOf(born, time, life.glow),
         };
       },
-      { glow: 0, mass: 0, heat: 0, hue: 0 },
+      { glow: 0, mass: 0, heat: 0, hue: 0, hard: 0 },
     );
     const found = { ...summed, hue: summed.glow > 0 ? summed.hue / summed.glow : summed.heat };
     kept.set(time, found);
@@ -1087,7 +1094,8 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
   const damp = delivered - cored;
   const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
   const puffed = radiusOf(mass, sharesOf(gathered, damp, metal), inner, young);
-  const gas = Math.max(0, gathered - strippedShare(mass, puffed, then.star, then.distance));
+  const sent = site.hard ?? starSent(then.star.mass);
+  const gas = Math.max(0, gathered - strippedShare(mass, puffed, sent, then.distance));
   const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };
   const frame = framed(core, site);
   const luck = random.next();
@@ -1283,17 +1291,17 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   const course = site.course ?? steadyCourse(site.star.glow, site.star.mass, site.star.heat);
   const whole = sharesOf(lot.gas, lot.damp, lot.metal);
   const circling = yearOf(site.orbit, site.around.mass + born);
-  const skyAt = (facing: boolean): Sky => {
+  const skyAt = (facing: boolean, time: number): Sky => {
     const year = site.sky?.year ?? circling;
     return {
       lean: facing ? 0 : (site.sky?.lean ?? 0),
       stretch: site.sky?.stretch ?? site.stretch,
       year,
-      day: facing ? year : (lot.free ?? site.sky?.month ?? circling),
+      day: facing ? year : (lot.free ?? site.sky?.monthAt?.(time) ?? site.sky?.month ?? circling),
       facing,
     };
   };
-  const sky = skyAt(site.tied);
+  const sky = skyAt(site.tied, site.star.age);
   let frost: Frost | null = null;
   const grownAs: Grown = {
     whole: lot.mass,
@@ -1579,7 +1587,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       ceiling: node.ceiling,
     });
     const place: Place = {
-      sky: skyAt(site.sky?.facingAt?.(node.time) ?? site.tied),
+      sky: skyAt(site.sky?.facingAt?.(node.time) ?? site.tied, node.time),
       host: Math.max(0, node.light - node.lent - node.fall),
       lent: node.lent,
       fall: node.fall,
@@ -1941,6 +1949,7 @@ function moonsOf(
       tied: false,
       past: null,
       course,
+      hard: course === undefined ? undefined : sentOf(course.shine, course.clear ?? 0),
       sky: {
         lean: beyond(orbit) ? 0 : season.lean,
         stretch: season.stretch ?? 0,
@@ -3829,6 +3838,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         stretch,
         tied,
         past: null,
+        hard: sentOf(zone.shine, zone.airy),
       };
       const lot = settledHere ? null : lotOf(mass, site, random, false);
       let tilt = 0;
@@ -3876,6 +3886,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
               airborne,
               dawn: zone.dawn,
               steam: airborne || lot.mass < FLASH_LEAST * EARTH_MASS ? 0 : STEAM_YEARS * YEAR,
+              clear: zone.airy,
             };
       const made =
         lot === null
@@ -3892,6 +3903,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
                 airborne: false,
                 dawn: zone.dawn,
                 steam: STEAM_YEARS * YEAR,
+                clear: zone.airy,
               }),
               zone.lending,
             )
@@ -4216,6 +4228,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
           tied: false,
           past: null,
           sky: circled,
+          hard: sentOf(zone.shine, zone.airy),
         };
         const seedling = lotOf(GATHERED * heaviest, perch, sprout, true);
         const whole = shaped(seedling, perch);
@@ -4376,6 +4389,8 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
               const past = stand.past === null ? null : { ...stand.past, lent };
               return { ...stand, lent, lending, past, course: fresh };
             };
+            const monthAt = (time: number) =>
+              yearOf(tides[at](Math.max(time, link.born)).orbit, planet.mass + link.mass);
             const laid = (setting: Setting, around: Physics, orbit: number): Physics => ({
               ...shaped(matter, {
                 ...setting,
@@ -4383,7 +4398,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
                 orbit,
                 stretch: 0,
                 tied: false,
-                sky: circled,
+                sky: { ...circled, monthAt },
               }),
               disks: [],
             });

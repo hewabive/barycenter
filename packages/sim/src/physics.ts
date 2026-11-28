@@ -246,9 +246,16 @@ const COLD_TRAP = 0.75;
 const CLIMATE_ROUNDS = 400;
 const CLIMATE_EXACT = 1e-8;
 const CLIMATE_LEAP = 2;
-export const XUV_GLOW = 10 ** -3.5;
-export const XUV_SATURATED = 1e8 * YEAR;
-const XUV_FADING = 0.5;
+const XUV_SHARES = [10 ** -2.9, 10 ** -3.4];
+const XUV_SHARED = [0.6, 1];
+const XUV_HELD = [5.9, 15.4];
+const XUV_HELD_SPAN = [0.5, 4.4];
+const XUV_HELD_LEAST = 0.1;
+const XUV_HELD_FROM = 0.5;
+const XUV_FADES = [3, 1.23];
+const XUV_FADED = [0.3, 0.4];
+const XUV_END = 1e10 * YEAR;
+const XUV_STEPS = 8;
 export const XUV_SHARE = 0.1;
 export const RUNAWAY = 4 * 375;
 export const CRITICAL = 647;
@@ -1336,14 +1343,85 @@ export function aloftOf(
   return steam > 0 ? Math.min(physics.ice, steam / columnOf(physics.mass, physics.radius)) : 0;
 }
 
+export function hardShare(born: number, time: number): number {
+  const suns = born / SUN_MASS;
+  const [low, sun] = XUV_SHARES;
+  const [split, whole] = XUV_SHARED;
+  const saturated =
+    suns <= split
+      ? low
+      : suns <= whole
+        ? low * (sun / low) ** ((suns - split) / (whole - split))
+        : (sun * suns * SUN_GLOW) / starGlow(born);
+  const [base, slope] = XUV_HELD;
+  const [least, most] = XUV_HELD_SPAN;
+  const held =
+    GIGAYEAR *
+    (suns <= XUV_HELD_FROM
+      ? Math.min(most, Math.max(least, base - slope * suns))
+      : suns <= whole
+        ? least * (XUV_HELD_LEAST / least) ** ((suns - XUV_HELD_FROM) / (whole - XUV_HELD_FROM))
+        : XUV_HELD_LEAST);
+  if (time <= held) {
+    return saturated;
+  }
+  const [steep, gentle] = XUV_FADES;
+  const [from, to] = XUV_FADED;
+  const fade = steep + (gentle - steep) * Math.min(1, Math.max(0, (suns - from) / (to - from)));
+  return saturated * (time / held) ** -fade;
+}
+
+export function hardOf(born: number, time: number, glow: number): number {
+  const lit = time > starSpan(born) ? Math.min(glow, starGlow(born)) : glow;
+  return hardShare(born, time) * lit;
+}
+
+export function sentBetween(hard: (time: number) => number, from: number, to: number): number {
+  if (!(to > from) || !(from > 0)) {
+    return 0;
+  }
+  const middle = Math.sqrt(from * to);
+  return (
+    (Math.log(to / from) / 6) * (hard(from) * from + 4 * hard(middle) * middle + hard(to) * to)
+  );
+}
+
+export function sentAfter(hard: (time: number) => number, from: number): number {
+  const steps = Math.max(1, Math.ceil(XUV_STEPS * Math.log10(XUV_END / from)));
+  let sum = 0;
+  for (let step = 0; step < steps; step++) {
+    sum += sentBetween(
+      hard,
+      from * (XUV_END / from) ** (step / steps),
+      from * (XUV_END / from) ** ((step + 1) / steps),
+    );
+  }
+  return sum;
+}
+
+const SENTS_KEPT = 4096;
+const starSents = new Map<number, number>();
+
+export function starSent(born: number): number {
+  const known = starSents.get(born);
+  if (known !== undefined) {
+    return known;
+  }
+  const sent = sentAfter((time) => hardOf(born, time, lifeOf(born, time).glow), 1e5 * YEAR);
+  if (starSents.size >= SENTS_KEPT) {
+    starSents.clear();
+  }
+  starSents.set(born, sent);
+  return sent;
+}
+
 export function strippedShare(
   mass: number,
   radius: number,
-  star: { mass: number },
+  sent: number,
   distance: number,
 ): number {
-  const hard = XUV_GLOW * SUN_GLOW * (star.mass / SUN_MASS);
-  const dose = (hard * XUV_SATURATED * (1 + 1 / XUV_FADING)) / (4 * Math.PI * distance ** 2);
+  const dose = sent / (4 * Math.PI * distance ** 2);
   return (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass ** 2);
 }
 

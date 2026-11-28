@@ -7,6 +7,7 @@ import {
   GIGAYEAR,
   glowOf,
   HOUR,
+  hardOf,
   hillOf,
   innerHeat,
   JUPITER_MASS,
@@ -41,6 +42,7 @@ const courseOf = (done: number): Course => ({
       mass: SUN_MASS,
       heat: starHeat(life.glow, life.radius),
       hue: SUN_HEAT,
+      hard: hardOf(SUN_MASS, time, life.glow),
     };
   },
   marks: [],

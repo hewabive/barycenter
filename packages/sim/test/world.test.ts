@@ -34,7 +34,7 @@ import {
   weightOf,
   wrapped,
 } from "../src/index.ts";
-import { densityOf, hillOf, rocheOf, starRadius, YEAR, yearOf } from "../src/physics.ts";
+import { densityOf, hillOf, rocheOf, starRadius, starSent, YEAR, yearOf } from "../src/physics.ts";
 import { sidesOf } from "../src/sphere.ts";
 import { lockOf, syncOf, tornAt } from "../src/tides.ts";
 import { SEEDS, sharing, sketches, spent } from "./systems.ts";
@@ -570,17 +570,15 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
 });
 
 test("the light of the star takes a thin wrap of gas from a body near it", () => {
-  const sun = { mass: SUN_MASS, glow: SUN_GLOW };
   const mass = 3 * EARTH_MASS;
   const radius = 1.35 * EARTH_RADIUS;
   const wrap = (40 * EARTH_AIR) / columnOf(mass, radius);
-  const lost = (distance: number) => strippedShare(mass, radius, sun, distance * ASTRONOMICAL_UNIT);
-  assert.ok(lost(1) > wrap);
-  assert.ok(lost(4) < wrap);
-  assert.ok(lost(2) / wrap > 0.5 && lost(2) / wrap < 2);
-  const dwarf = { mass: 0.3 * SUN_MASS, glow: 0.01 * SUN_GLOW };
-  assert.ok(strippedShare(mass, radius, dwarf, 0.1 * ASTRONOMICAL_UNIT) > lost(1));
-  assert.ok(Math.abs(strippedShare(mass, radius, dwarf, ASTRONOMICAL_UNIT) / lost(1) - 0.3) < 1e-9);
+  const lost = (suns: number, distance: number) =>
+    strippedShare(mass, radius, starSent(suns * SUN_MASS), distance * ASTRONOMICAL_UNIT) / wrap;
+  assert.ok(lost(1, 1) > 1 && lost(1, 4) < 1);
+  assert.ok(lost(1, 2) > 0.5 && lost(1, 2) < 2, `${lost(1, 2)} of the wrap at 2 AU from a Sun`);
+  assert.ok(lost(0.515, 1.5) > 0.5 && lost(0.515, 1.5) < 2, "1.5 AU from a star of 3500 K");
+  assert.ok(lost(0.3, 0.1) > lost(1, 1));
   for (let seed = 1; seed <= 40; seed++) {
     for (const body of sketchSystem(seed, { settled: false, star: null }).bodies) {
       const hot = seaCover(body.physics) > 0 && body.physics.heat > 647;
