@@ -47,7 +47,15 @@ export interface Era {
   given: Given | null;
 }
 
-export type Reckoning = (time: number, degassed: number, held: number) => Surface;
+export interface Flows {
+  swept: number;
+  renewed: number;
+  buried: number;
+  sunk: number;
+  melted: number;
+}
+
+export type Reckoning = (time: number, degassed: number, held: number, flows: Flows) => Surface;
 
 export interface Warmth {
   degassed: number;
@@ -68,6 +76,8 @@ export interface Warmth {
   core: Core | null;
   sea: Sea | null;
   given: Given | null;
+  flows: Flows;
+  sweeping: number;
   past: Era[];
 }
 
@@ -139,7 +149,7 @@ const SOLIDUS_MOST = 10e9;
 const MELT_STEP = 0.2e9;
 const MELT_ROW = 10;
 const UPWELLING = 1.16;
-const ERUPTED = 0.2;
+export const ERUPTED = 0.2;
 const DRAINING = 0.2;
 const PARTITION = 0.002;
 const CRUST_DENSE = 2900;
@@ -164,6 +174,9 @@ const CRUST_SOAKING = 1250 / (1e6 * YEAR);
 const PLATES_HOTTEST = 550;
 const STEAM_WEIGHT = 0.018015;
 const DIOXIDE_WEIGHT = 0.04401;
+const CARBON_PARTITION = 1e-4;
+const DECARBONATION = [3.125e-3, 835.5];
+const DECARBONATED_LEAST = 1e3;
 
 function gibbsOf([steady, warming, rising]: number[], heat: number): number {
   return steady + warming * heat * Math.log10(heat) + rising * heat;
@@ -193,12 +206,8 @@ export function platesOf(surface: Pick<Surface, "flooded" | "heat">): boolean {
   return surface.flooded > 0 && surface.heat < PLATES_HOTTEST;
 }
 
-export function givenOf(
-  vent: Pick<Vent, "carbon" | "redox">,
-  rate: number,
-  venting: number,
-): Given {
-  const carbon = (vent.carbon * rate) / DIOXIDE_WEIGHT;
+export function givenOf(vent: Pick<Vent, "carbon" | "redox">, venting: number): Given {
+  const carbon = vent.carbon / DIOXIDE_WEIGHT;
   const water = venting / STEAM_WEIGHT;
   const monoxide = carbon / (1 + 10 ** (DIOXIDE_OVER_MONOXIDE + 0.5 * vent.redox));
   const hydrogen = water / (1 + 10 ** (STEAM_OVER_HYDROGEN + 0.5 * vent.redox));
@@ -430,6 +439,8 @@ interface Stone {
 }
 
 interface Cooked {
+  flows: Flows;
+  sweeping: number;
   degassed: number;
   rate: number;
   magma: number;
@@ -544,6 +555,8 @@ function cooked(
   let since = Number.NaN;
   let dampThen = 0;
   let waterThen = 0;
+  let sweeping = 0;
+  const flows: Flows = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 };
   const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age);
@@ -568,7 +581,7 @@ function cooked(
     }
   };
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
-    const surface = reckon(time, 1 - Math.exp(-processed / mantle), damp);
+    const surface = reckon(time, 1 - Math.exp(-processed / mantle), damp, { ...flows });
     if (!walking || surface.since !== since) {
       since = surface.since;
       damp = surface.held;
@@ -638,6 +651,21 @@ function cooked(
         ? CRUST_SOAKING * face * flooded
         : 0;
     venting = draining * damp;
+    const freed = share > 0 ? share / (CARBON_PARTITION + share * (1 - CARBON_PARTITION)) : 0;
+    sweeping = (upwelling * (column / lid) * freed) / mantle;
+    const crustal = radius - Math.cbrt(radius ** 3 - (3 * crust) / (4 * Math.PI * CRUST_DENSE));
+    const decarbonated =
+      moving || crust <= 0
+        ? Number.POSITIVE_INFINITY
+        : decarbonatedAt(surface.heat, (lost + kindled) / face, (kindled * CRUST_DENSE) / crust);
+    const burying = crustal > decarbonated ? magma / shellOf(decarbonated) : 0;
+    const sinking =
+      !moving && burying === 0 && crust >= (1 - ROUNDED) * shellOf(lid) ? magma / crust : 0;
+    flows.swept += sweeping * span;
+    flows.renewed += moving ? ((UPWELLING * ROCK_SPREAD) / lid ** 2) * span : 0;
+    flows.buried += burying * span;
+    flows.sunk += sinking * span;
+    flows.melted += magma * span;
     if (walking && dampThen > 0) {
       const settled = draining > 0 ? soaking / draining : 0;
       const next =
@@ -686,6 +714,8 @@ function cooked(
         sunk * IRON_LIGHTER * state.frozen ** 3 * growth;
   record(Number.POSITIVE_INFINITY);
   return {
+    flows,
+    sweeping,
     degassed: 1 - Math.exp(-processed / mantle),
     rate,
     magma,
@@ -702,6 +732,26 @@ function cooked(
     enriched,
     core: cored ? { sulfur, heat: state.top, flux, steep, frozen: state.frozen, stirring } : null,
   };
+}
+
+function decarbonatedAt(ground: number, flow: number, warming: number): number {
+  const [steep, base] = DECARBONATION;
+  const gap = base - ground;
+  const rise = flow / ROCK_CONDUCT - steep;
+  if (gap <= 0) {
+    return DECARBONATED_LEAST;
+  }
+  if (rise <= 0) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const bend = warming / (2 * ROCK_CONDUCT);
+  if (bend <= 0) {
+    return Math.max(DECARBONATED_LEAST, gap / rise);
+  }
+  const reach = rise * rise - 4 * bend * gap;
+  return reach < 0
+    ? Number.POSITIVE_INFINITY
+    : Math.max(DECARBONATED_LEAST, (rise - Math.sqrt(reach)) / (2 * bend));
 }
 
 function stiffAt(pressure: number): number {
@@ -815,10 +865,12 @@ export function warmthOf(
     enriched: stone?.enriched ?? 0,
     core: stone?.core ?? null,
     sea,
-    given: vent === undefined || stone === null ? null : givenOf(vent, stone.rate, stone.venting),
+    flows: stone?.flows ?? { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 },
+    sweeping: stone?.sweeping ?? 0,
+    given: vent === undefined || stone === null ? null : givenOf(vent, stone.venting),
     past: (stone?.past ?? []).map((era) => ({
       ...era,
-      given: vent === undefined ? null : givenOf(vent, era.rate, era.venting),
+      given: vent === undefined ? null : givenOf(vent, era.venting),
     })),
   };
 }

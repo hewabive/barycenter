@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  aloftOf,
+  balancedOf,
+  carriedOf,
+  EARTH_DIOXIDE,
+  EARTH_HEAT,
+  EARTH_LAND,
+  EARTH_MELT,
+  EARTH_OCEAN,
+  EARTH_SEA,
+  EARTH_THAWED,
+  type Hoard,
+  partitionOf,
+  sinksOf,
+  weatheredOf,
+} from "../src/carbon.ts";
+import { EARTH_RADIUS, YEAR } from "../src/physics.ts";
+
+const between = (value: number, low: number, high: number) => value >= low && value <= high;
+const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
+const TERA = 1e12 / YEAR;
+const NO_FLOWS = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 };
+
+test("the Earth weathers what its volcanoes give off and its sea floor a fourteenth of it", () => {
+  const earth = sinksOf(EARTH_LAND, EARTH_THAWED, EARTH_SEA, EARTH_MELT, FACE, false);
+  const whole = weatheredOf(earth, EARTH_DIOXIDE, EARTH_HEAT) / TERA;
+  assert.ok(between(whole, 6.5, 6.7), `${whole} Tmol a year`);
+  const floor = weatheredOf({ ...earth, land: 0 }, EARTH_DIOXIDE, EARTH_HEAT) / TERA;
+  assert.ok(between(floor, 0.44, 0.46), `${floor} Tmol a year from the sea floor`);
+  const warmer = weatheredOf(earth, EARTH_DIOXIDE, EARTH_HEAT + 34) / TERA;
+  assert.ok(warmer > 2.5 * whole, `34 K warmer ${warmer}`);
+  const doubled = weatheredOf(earth, 2 * EARTH_DIOXIDE, EARTH_HEAT) / TERA;
+  assert.ok(between(doubled / whole, 1.2, 1.3), `doubled ${doubled}`);
+  const frozen = sinksOf(EARTH_LAND, 0, EARTH_SEA, EARTH_MELT, FACE, false);
+  assert.ok(weatheredOf(frozen, EARTH_DIOXIDE, 240) / TERA < floor, "frozen land weathers nothing");
+});
+
+test("weathering runs into the supply of fresh rock", () => {
+  const lid = sinksOf(EARTH_LAND, EARTH_THAWED, EARTH_SEA, EARTH_MELT / 10, FACE, true);
+  const hot = weatheredOf(lid, 1e4 * EARTH_DIOXIDE, 500);
+  assert.ok(hot <= lid.supply && hot > 0.9 * lid.supply, `${hot / lid.supply}`);
+  const plates = sinksOf(EARTH_LAND, EARTH_THAWED, EARTH_SEA, EARTH_MELT, FACE, false);
+  assert.ok(between(plates.supply / TERA, 9000, 9300), `${plates.supply / TERA} Tmol a year`);
+});
+
+test("the sea holds about fifty parts of the carbon at the Earth's air for each the air holds", () => {
+  const sea = partitionOf(EARTH_OCEAN, false);
+  const surface = 2.5e18;
+  const air = aloftOf(surface, sea);
+  assert.ok(between(air, 4.5e16, 5.5e16), `${air} mol aloft`);
+  assert.ok(between((surface - air) / air, 40, 65), `${(surface - air) / air}`);
+  assert.ok(aloftOf(1e23, sea) / 1e23 > 0.75, "most of a thick air stays aloft");
+  assert.ok(aloftOf(1e19, partitionOf(EARTH_OCEAN, true)) < aloftOf(1e19, sea));
+  assert.equal(aloftOf(1e19, partitionOf(0, false)), 1e19);
+});
+
+test("the surface keeps what it is given when nothing weathers and settles where it does", () => {
+  assert.equal(
+    balancedOf(1e18, 1e18, 1e6 * YEAR, () => 0),
+    2e18,
+  );
+  const given = 6.6e12;
+  const settled = balancedOf(
+    0,
+    given * 1e9,
+    1e9 * YEAR,
+    (surface) => (given * TERA * surface) / 3e18 / 1e12,
+  );
+  assert.ok(between(settled, 2.9e18, 3.1e18), `${settled}`);
+});
+
+test("carbon leaves the mantle as it melts and comes back down with the plates", () => {
+  const hoard: Hoard = {
+    time: 0,
+    gathered: 1e22,
+    mantle: 1e22,
+    crust: 1e21,
+    surface: 0,
+    flows: NO_FLOWS,
+  };
+  const moment = {
+    time: 1e9 * YEAR,
+    gathered: 1e22,
+    flows: { ...NO_FLOWS, swept: 0.2, renewed: 5 },
+    closed: false,
+    baked: false,
+  };
+  const carried = carriedOf(hoard, moment);
+  assert.ok(between(carried.given, 2e21, 2.1e21), `${carried.given}`);
+  assert.ok(carried.crust < 1e19 && carried.back > 0 && carried.down > carried.back);
+  const total = carried.mantle + carried.crust + carried.given;
+  assert.ok(Math.abs(total - 1.1e22) < 1e15, `${total}`);
+  const closed = carriedOf(hoard, { ...moment, closed: true });
+  assert.equal(closed.given, 0);
+  assert.equal(closed.crust, hoard.crust);
+  const baked = carriedOf(hoard, { ...moment, flows: NO_FLOWS, baked: true });
+  assert.equal(baked.crust, 0);
+  assert.equal(baked.given, hoard.crust);
+});

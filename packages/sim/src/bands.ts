@@ -1302,29 +1302,47 @@ function banded(
   };
 }
 
+function frostedOf(given: Volatiles, place: Place, frost: Frost, shape: Shape): number {
+  if (given.frozen) {
+    return 0;
+  }
+  const sea = coverOf(place.water, place.mass, place.radius);
+  let lit = 0;
+  let zenith = 0;
+  for (let band = 0; band < BANDS; band++) {
+    lit += shape.mean[band];
+    zenith += shape.mean[band] * shape.zenith[band];
+  }
+  liftsOf(shape, lit > 0 ? zenith / lit : 0, 0, given.hue, 1);
+  let rise = 0;
+  for (let band = 0; band < BANDS; band++) {
+    rise +=
+      shape.mean[band] *
+      (sea * (frost.sea[band] * seaLifts[band] + frost.cover[band] * coverLifts[band]) +
+        (1 - sea) * frost.snow[band] * snowLifts[band]);
+  }
+  return frost.veil * ((lit > 0 ? rise / lit : 0) - EARTH_ICE);
+}
+
+export function frostedRise(given: Volatiles, place: Place, before: Frost | null): number {
+  const frost = before !== null && !place.sky.facing ? before : bare();
+  return frostedOf(given, place, frost, shapeOf(place.sky));
+}
+
+export function thawedOf(before: Frost | null): number {
+  if (before === null) {
+    return 1;
+  }
+  const snow = before.snow.reduce((sum, share) => sum + share, 0);
+  return 1 - snow / before.snow.length;
+}
+
 export function zonedClimate(given: Volatiles, place: Place, before: Frost | null): Zoned {
   const shape = shapeOf(place.sky);
   const facing = place.sky.facing;
   let frost = before !== null && !facing ? before : bare();
   const exempt = given.frozen;
-  let rise = 0;
-  if (!exempt) {
-    const sea = coverOf(place.water, place.mass, place.radius);
-    let lit = 0;
-    let zenith = 0;
-    for (let band = 0; band < BANDS; band++) {
-      lit += shape.mean[band];
-      zenith += shape.mean[band] * shape.zenith[band];
-    }
-    liftsOf(shape, lit > 0 ? zenith / lit : 0, 0, given.hue, 1);
-    for (let band = 0; band < BANDS; band++) {
-      rise +=
-        shape.mean[band] *
-        (sea * (frost.sea[band] * seaLifts[band] + frost.cover[band] * coverLifts[band]) +
-          (1 - sea) * frost.snow[band] * snowLifts[band]);
-    }
-    rise = frost.veil * ((lit > 0 ? rise / lit : 0) - EARTH_ICE);
-  }
+  const rise = frostedOf(given, place, frost, shape);
   const reckon = (at: number, hint?: number) => {
     const climate = climateOf(
       at === 0 && hint === undefined

@@ -42,6 +42,7 @@ export interface Grown {
 
 export interface Then {
   time: number;
+  grown: number;
   light: number;
   distance: number;
   mass: number;
@@ -203,6 +204,7 @@ export function walkOf(
         }
         nodes.push({
           time,
+          grown: grownShare(course, time),
           light: then.light,
           distance: then.distance,
           mass: then.mass - walk.lost,

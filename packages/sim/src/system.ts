@@ -1,4 +1,30 @@
-import { type Frost, type Place, SEA_SALT, type Sky, zonedClimate } from "./bands.ts";
+import {
+  type Frost,
+  frostedRise,
+  type Place,
+  SEA_SALT,
+  type Sky,
+  thawedOf,
+  type Zoned,
+  zonedClimate,
+} from "./bands.ts";
+import {
+  aloftOf,
+  balancedOf,
+  CARBON_KEPT,
+  CARBON_PER_WATER,
+  CARBON_SPREAD,
+  CARBON_WEIGHT,
+  CLOSED_FLOOR,
+  carriedOf,
+  DIOXIDE_WEIGHT,
+  type Hoard,
+  type Hoarding,
+  partitionOf,
+  shiftedFlows,
+  sinksOf,
+  weatheredOf,
+} from "./carbon.ts";
 import {
   diskOf,
   GROWN_MOST,
@@ -14,7 +40,7 @@ import {
   wearOf,
 } from "./disks.ts";
 import { fallOf, fieldOf, VACUUM } from "./field.ts";
-import { forcedBy, sulfurOf, warmthOf } from "./heat.ts";
+import { type Flows, forcedBy, sulfurOf, warmthOf } from "./heat.ts";
 import {
   type Drift,
   type Mark,
@@ -32,9 +58,11 @@ import {
   balanceHeat,
   type Climate,
   COOLING_AGE,
+  CRITICAL,
   clearOf,
   climateOf,
   columnOf,
+  coverOf,
   DAMP_LEAST,
   DAY,
   densityOf,
@@ -66,6 +94,7 @@ import {
   lifeOf,
   lightAt,
   nestOf,
+  RUNAWAY,
   rocheOf,
   SKY_LIGHT,
   STAR_LEAST,
@@ -82,6 +111,7 @@ import {
   stocked,
   strippedShare,
   swingOf,
+  TRIPLE_AIR,
   type Volatiles,
   YEAR,
   yearOf,
@@ -356,7 +386,7 @@ interface Lot {
   luck: number;
   vent: number;
   blend: Partial<Record<Gas, number>>;
-  weathered: number;
+  carbon: number;
   free: number | null;
   ring: Disk[];
   rim: Disk[];
@@ -566,6 +596,10 @@ const HELIUM_SHARE = 0.14;
 const steamAt = GASES.indexOf("water");
 const WIDTH_LOST = 1e-3;
 const SWITCHING = 1e-4;
+const HOME_ROUNDS = 4;
+const HOME_SETTLED = 1e-3;
+const THAWING = 0.25;
+const DIOXIDE = GASES.indexOf("carbon dioxide");
 const EARTH_DEGASSED = 0.25;
 const REDOX = [-2, 4];
 const EARTH_REDOX = 3.5;
@@ -603,8 +637,6 @@ const FLASH_LEAST = 0.1;
 const FLASH_FAINT = 1e-6;
 const STEAM_YEARS = 2e6;
 const HOME_DRAWS = 128;
-const HOME_ROUNDS = 4;
-const HOME_SETTLED = 1e-3;
 const CLEARING = [1.9e-4, 2 * Math.sqrt(3)];
 const PAIR_CLOSE = 40 * ASTRONOMICAL_UNIT;
 const PAIR_QUICK = 2 / 3;
@@ -1058,7 +1090,7 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
         ammonia: decades(random, -3, -2),
       }
     : { "carbon dioxide": 1, nitrogen: decades(random, -1.7, -1) };
-  const weathered = EARTH_AIR * decades(random, -4.2, -2.5);
+  const carbon = CARBON_PER_WATER * decades(random, -CARBON_SPREAD, CARBON_SPREAD);
   const slow = random.next() < 0.12;
   const spun = () =>
     frame.fluid
@@ -1082,7 +1114,20 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
   }
   const shed = chance.next() < SHED_SHARE ? decades(chance, SHED_MASS[0], SHED_MASS[1]) : 0;
   const inflow = decades(chance, INFLOW[0], INFLOW[1]);
-  return { ...core, luck, vent, blend, weathered, free, ring, rim, wear, breaks, shed, inflow };
+  return {
+    ...core,
+    luck,
+    vent,
+    blend,
+    carbon,
+    free,
+    ring,
+    rim,
+    wear,
+    breaks,
+    shed,
+    inflow,
+  };
 }
 
 function walledOf(planet: Physics, lot: Lot, site: Site, done: number, moon: Physics): boolean {
@@ -1262,6 +1307,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     ice: number,
     gas: number,
     outgassed: number,
+    dioxide: number | null,
     gripping = grip,
     keeping = kept,
   ) => {
@@ -1269,6 +1315,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       ...Object.fromEntries(
         Object.entries(lot.blend).map(([kind, part]) => [kind, (outgassed * part) / parts]),
       ),
+      ...(dioxide === null ? {} : { "carbon dioxide": dioxide }),
       water: column * ice,
       hydrogen: column * gas * (1 - HELIUM_SHARE),
       helium: column * gas * HELIUM_SHARE,
@@ -1277,7 +1324,130 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
-  const keptFrom = (lost: number, given = 1, zoning = true, held = frozenHeld) => {
+  const hoarded =
+    lot.beyond || fluid ? 0 : Math.min(lot.carbon * water, CARBON_KEPT * born) / CARBON_WEIGHT;
+  const climateFrom = (
+    volatilesOf: (dioxide: number) => Volatiles,
+    place: Place,
+    before: Frost | null,
+  ) => {
+    let hint: number | undefined;
+    let rise: number | null = null;
+    return (dioxide: number) => {
+      const given = volatilesOf(dioxide);
+      rise ??= frostedRise(given, place, before);
+      const climate = climateOf({ ...given, rise, ...(hint === undefined ? {} : { hint }) });
+      hint = climate.heat;
+      return climate;
+    };
+  };
+  let hoard: Hoard = {
+    time: 0,
+    gathered: 0,
+    mantle: 0,
+    crust: 0,
+    surface: 0,
+    flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 },
+  };
+  const carbonAt = (
+    at: Pick<Then, "time" | "grown" | "mass" | "radius" | "light">,
+    open: number,
+    flows: Flows,
+    holding: boolean,
+    climateFor: (dioxide: number) => Climate,
+    thawed: number,
+  ): Hoarding => {
+    const last = surfaces[surfaces.length - 1];
+    const face = 4 * Math.PI * at.radius ** 2;
+    const column = columnOf(at.mass, at.radius);
+    const sea = coverOf(open, at.mass, at.radius);
+    const floor = sea > 0 ? (gravityOf(at.mass, at.radius) * open) / (sea * face) : 0;
+    const closed = floor > CLOSED_FLOOR;
+    const boiling = at.light >= RUNAWAY;
+    const carried = carriedOf(hoard, {
+      time: at.time,
+      gathered: hoarded * at.grown,
+      flows,
+      closed,
+      baked: boiling || (last?.heat ?? 0) >= CRITICAL,
+    });
+    const wettable = !boiling && !closed && open >= DAMP_LEAST * at.mass;
+    const partition = partitionOf(
+      wettable ? open : 0,
+      last !== undefined && last.flooded > 0 && last.open <= 0,
+    );
+    const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
+    const step = shiftedFlows(flows, hoard.flows);
+    const sinks = sinksOf(
+      1 - sea,
+      thawed,
+      sea,
+      carried.span > 0 ? step.melted / carried.span : 0,
+      face,
+      !(step.renewed > 0),
+    );
+    const weathering = (amount: number) => {
+      const climate = climateFor(pressed(aloftOf(amount, partition)));
+      return climate.heat < CRITICAL && climate.air >= TRIPLE_AIR
+        ? weatheredOf(sinks, (climate.gases[DIOXIDE] ?? 0) * climate.air, climate.heat)
+        : 0;
+    };
+    const kept = holding
+      ? closed || !wettable
+        ? hoard.surface + carried.given
+        : balancedOf(hoard.surface, carried.given, carried.span * (1 - carried.back), weathering)
+      : 0;
+    const weathered = holding
+      ? Math.max(0, hoard.surface + carried.given - kept) / (1 - carried.back)
+      : 0;
+    return {
+      hoard: {
+        time: at.time,
+        gathered: Math.max(hoard.gathered, hoarded * at.grown),
+        mantle: carried.mantle + carried.down * weathered,
+        crust: carried.crust + carried.kept * weathered,
+        surface: kept,
+        flows,
+      },
+      dioxide: pressed(aloftOf(kept, partition)),
+      giving: carried.span > 0 ? (carried.given + carried.back * weathered) / carried.span : 0,
+    };
+  };
+  const zonedFor = (
+    at: Pick<Then, "time" | "grown" | "mass" | "radius" | "light">,
+    open: number,
+    flows: Flows | null,
+    holding: boolean,
+    volatilesOf: (dioxide: number | null) => Volatiles,
+    place: Place,
+  ): { zoned: Zoned; given: Volatiles; carbon: Hoarding | null } => {
+    const roundOf = (before: Frost | null) => {
+      const carbon =
+        flows === null || lot.beyond
+          ? null
+          : carbonAt(
+              at,
+              open,
+              flows,
+              holding,
+              climateFrom(volatilesOf, place, before),
+              thawedOf(before),
+            );
+      const given = volatilesOf(carbon?.dioxide ?? null);
+      return { zoned: zonedClimate(given, place, before), given, carbon };
+    };
+    const found = roundOf(frost);
+    return found.carbon !== null && thawedOf(found.zoned.frost) > thawedOf(frost) + THAWING
+      ? roundOf(found.zoned.frost)
+      : found;
+  };
+  const keptFrom = (
+    lost: number,
+    given = 1,
+    zoning = true,
+    held = frozenHeld,
+    flows: Flows | null = null,
+  ) => {
     const mass = born - lost;
     const after = (share: number) => (share * born) / mass;
     const iron = after(framing.iron);
@@ -1289,24 +1459,29 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const frozen = ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
     const airOf = (
       radius: number,
-    ): { climate: Climate; bands: Bands | null; winter?: Winter; reading?: Reading } => {
+    ): {
+      climate: Climate;
+      bands: Bands | null;
+      winter?: Winter;
+      reading?: Reading;
+      giving: number;
+    } => {
       const column = columnOf(mass, radius);
       if (fluid) {
-        return { climate: envelopeOf(mass, glow, site.distance, inner), bands: null };
+        return { climate: envelopeOf(mass, glow, site.distance, inner), bands: null, giving: 0 };
       }
-      const given = {
+      const volatilesOf = (dioxide: number | null): Volatiles => ({
         glow,
         distance: site.distance,
         pull: gravityOf(mass, radius),
         hue,
-        stock: stockOf(column, open, gas, outgassed),
-        weathered: lot.weathered,
+        stock: stockOf(column, open, gas, outgassed, dioxide),
         pool: column * DAMP_LEAST,
         frozen,
         ceiling,
-      };
+      });
       if (!zoning) {
-        return { climate: climateOf(given), bands: null };
+        return { climate: climateOf(volatilesOf(null)), bands: null, giving: 0 };
       }
       const place: Place = {
         sky,
@@ -1318,17 +1493,31 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         water: open * mass,
         salt: ice > 0 ? (SEA_SALT * water * open) / ice : 0,
       };
-      const zoned = zonedClimate(given, place, frost);
+      const { zoned, given, carbon } = zonedFor(
+        {
+          time: site.star.age,
+          grown: walk.nodes[walk.nodes.length - 1]?.grown ?? 1,
+          mass,
+          radius,
+          light: lightAt(glow, site.distance),
+        },
+        open * mass,
+        flows,
+        kept && grip("carbon dioxide") >= LOOSE_GRIP,
+        volatilesOf,
+        place,
+      );
       return {
         climate: zoned.climate,
         bands: zoned.bands,
         winter: zoned.winter,
         reading: { given, place, frost: zoned.frost },
+        giving: carbon?.giving ?? 0,
       };
     };
     const wide =
       lost > WIDTH_LOST * born ? radiusOf(mass, { iron, rock, ice, gas }) : framing.radius;
-    let { climate, bands, winter, reading } = airOf(wide);
+    let { climate, bands, winter, reading, giving } = airOf(wide);
     const steam = fluid ? 0 : (climate.gases[GASES.indexOf("water")] ?? 0) * climate.air;
     const aloft = steam / columnOf(mass, wide);
     let radius = wide;
@@ -1340,48 +1529,57 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         ice: Math.max(0, ice - aloft) * (mass / below),
         gas: (gas * mass) / below,
       });
-      ({ climate, bands, winter, reading } = airOf(radius));
+      ({ climate, bands, winter, reading, giving } = airOf(radius));
     }
-    return { mass, iron, rock, ice, gas, held, radius, climate, bands, winter, reading };
+    return { mass, iron, rock, ice, gas, held, radius, climate, bands, winter, reading, giving };
   };
-  const surfaceAt = (node: Then, degassed: number): Surface => {
+  const surfaceAt = (node: Then, degassed: number, flows: Flows): Surface => {
     const column = columnOf(node.mass, node.radius);
     const ice = node.water / node.mass;
     const open = Math.max(0, node.water - node.held);
     const lit = 4 * Math.PI * node.distance ** 2 * node.light;
     const gas = lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(node.mass) / gasShare(lot.mass));
     const gripping = (kind: Gas) => gripOf(node.mass, node.radius, node.worst, kind);
-    const zoned = zonedClimate(
-      {
-        glow: lit,
-        distance: node.distance,
-        pull: gravityOf(node.mass, node.radius),
-        hue: node.hue,
-        stock: stockOf(
-          column,
-          open / node.mass,
-          gas,
-          ventedOf(degassed / EARTH_DEGASSED, node.mass),
-          gripping,
-          keeps(gripping("nitrogen")),
-        ),
-        weathered: lot.weathered,
-        pool: column * DAMP_LEAST,
-        frozen: ice > ICY_SHARE && balanceHeat(lit, node.distance, 0) < 1.3 * ICE_HEAT,
-        ceiling: node.ceiling,
-      },
-      {
-        sky: skyAt(site.sky?.facingAt?.(node.time) ?? site.tied),
-        host: Math.max(0, node.light - node.lent - node.fall),
-        lent: node.lent,
-        fall: node.fall,
-        mass: node.mass,
-        radius: node.radius,
-        water: open,
-        salt: node.water > 0 ? (node.salt * open) / node.water : 0,
-      },
-      frost,
+    const keeping = keeps(gripping("nitrogen"));
+    const volatilesOf = (dioxide: number | null): Volatiles => ({
+      glow: lit,
+      distance: node.distance,
+      pull: gravityOf(node.mass, node.radius),
+      hue: node.hue,
+      stock: stockOf(
+        column,
+        open / node.mass,
+        gas,
+        ventedOf(degassed / EARTH_DEGASSED, node.mass),
+        dioxide,
+        gripping,
+        keeping,
+      ),
+      pool: column * DAMP_LEAST,
+      frozen: ice > ICY_SHARE && balanceHeat(lit, node.distance, 0) < 1.3 * ICE_HEAT,
+      ceiling: node.ceiling,
+    });
+    const place: Place = {
+      sky: skyAt(site.sky?.facingAt?.(node.time) ?? site.tied),
+      host: Math.max(0, node.light - node.lent - node.fall),
+      lent: node.lent,
+      fall: node.fall,
+      mass: node.mass,
+      radius: node.radius,
+      water: open,
+      salt: node.water > 0 ? (node.salt * open) / node.water : 0,
+    };
+    const { zoned, carbon } = zonedFor(
+      node,
+      open,
+      flows,
+      keeping && gripping("carbon dioxide") >= LOOSE_GRIP,
+      volatilesOf,
+      place,
     );
+    if (carbon !== null) {
+      hoard = carbon.hoard;
+    }
     frost = zoned.frost;
     const { climate } = zoned;
     return {
@@ -1406,11 +1604,11 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   const walk = walkOf(grownAs, course, airy);
   const surfaces: Surface[] = [];
   const lived = walk.times[Math.max(0, walk.times.length - 2)];
-  const reckon = (time: number, degassed: number, held: number): Surface => {
+  const reckon = (time: number, degassed: number, held: number, flows: Flows): Surface => {
     walk.to(Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]), held);
     const node = walk.nodes[walk.nodes.length - 1];
     if (surfaces[surfaces.length - 1]?.since !== trim(node.time)) {
-      surfaces.push(surfaceAt(node, degassed));
+      surfaces.push(surfaceAt(node, degassed, flows));
     }
     return surfaces[surfaces.length - 1];
   };
@@ -1484,10 +1682,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       held: trimHeld(made.held, made.ice * made.mass),
       ...bands,
     };
-    const carbon =
-      (ventedOf(1 / EARTH_DEGASSED, made.mass) * (lot.blend["carbon dioxide"] ?? 0)) / parts;
     return {
-      carbon: trim(heldOf(made.mass, made.radius, carbon)),
+      carbon: trim(made.giving * DIOXIDE_WEIGHT),
       held: trimHeld(made.held, made.ice * made.mass),
       redox: trim(redoxOf(lot.vigor)),
       past: marched === null ? [] : [...surfaces, now],
@@ -1498,10 +1694,11 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     (marched?.degassed ?? EARTH_DEGASSED) / EARTH_DEGASSED,
     true,
     heldNow,
+    marched?.flows ?? null,
   );
   const again = marched === null ? null : warmthOf(bodyOf(made, ventOf(made)), site.around);
   if (again !== null && marched !== null && again.degassed !== marched.degassed) {
-    made = keptFrom(lostNow, again.degassed / EARTH_DEGASSED, true, heldNow);
+    made = keptFrom(lostNow, again.degassed / EARTH_DEGASSED, true, heldNow, marched.flows);
   }
   const physics = bodyOf(made, ventOf(made));
   const { mass } = made;
@@ -1534,10 +1731,6 @@ export function formed(mass: number, site: Site, random: Random, locked = false)
 function redoxOf(vigor: number): number {
   const [least, most] = REDOX;
   return least + (most - least) * createRandom(Math.floor(vigor * 0x7fffffff) ^ REDOX_SALT).next();
-}
-
-function heldOf(mass: number, radius: number, pressure: number): number {
-  return (pressure * 4 * Math.PI * radius ** 2) / gravityOf(mass, radius);
 }
 
 function settled(
@@ -1579,7 +1772,7 @@ function settled(
     };
     const gathered = damp * born;
     const last = draw === HOME_DRAWS - 1;
-    const madeOf = (lost: number, kept: number): Physics => {
+    const madeOf = (lost: number, kept: number, rate = 0): Physics => {
       const water = Math.max(0, gathered - lost);
       const held = Math.min(kept, water);
       const mass = born - (gathered - water);
@@ -1602,10 +1795,9 @@ function settled(
           stock: stocked({
             nitrogen,
             oxygen,
-            "carbon dioxide": EARTH_AIR,
+            "carbon dioxide": weathered,
             water: (column * open) / mass,
           }),
-          weathered,
           pool: column * DAMP_LEAST,
           frozen: false,
         },
@@ -1623,7 +1815,9 @@ function settled(
       );
       return {
         vent: {
-          carbon: trim(heldOf(mass, radius, (EARTH_AIR * mass) / (EARTH_MASS * EARTH_DEGASSED))),
+          carbon: trim(
+            rate * heldOf(mass, radius, (EARTH_AIR * mass) / (EARTH_MASS * EARTH_DEGASSED)),
+          ),
           held: trimHeld(held, water),
           redox: EARTH_REDOX,
           past: [],
@@ -1681,7 +1875,7 @@ function settled(
       const kept = warmth?.held ?? physics.vent?.held ?? 0;
       walk.to(star.age, kept);
       const before = physics.vent?.held ?? 0;
-      physics = madeOf(walk.lost, kept);
+      physics = madeOf(walk.lost, kept, warmth?.rate ?? 0);
       if (
         Math.abs((physics.vent?.held ?? 0) - before) <=
         HOME_SETTLED * physics.ice * physics.mass
@@ -1708,6 +1902,10 @@ function settled(
       return made;
     }
   }
+}
+
+function heldOf(mass: number, radius: number, pressure: number): number {
+  return (pressure * 4 * Math.PI * radius ** 2) / gravityOf(mass, radius);
 }
 
 const stretchSums = (() => {

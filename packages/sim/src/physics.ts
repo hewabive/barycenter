@@ -254,8 +254,6 @@ export const CRITICAL = 647;
 const STEAMY_AIR = 300;
 const STEAMED_HEAT = 1500;
 const STEAMED_AIR = [3e5, 3e6];
-const THERMOSTAT = 278;
-const THERMOSTAT_STEPS = 14;
 export const BRIGHT_AIR = 0.3;
 const BRIGHT_MOST = 0.95;
 const SLOPE_STEP = 0.5;
@@ -353,7 +351,6 @@ export interface Volatiles {
   pull: number;
   hue: number;
   stock: number[];
-  weathered: number;
   pool: number;
   frozen: boolean;
   ceiling?: number;
@@ -1088,23 +1085,16 @@ function brightOf(
 
 export function climateOf(given: Volatiles): Climate {
   const whole = (parts: number[]) => parts.reduce((sum, part) => sum + part, 0);
-  const carbon = given.stock[GASES.indexOf("carbon dioxide")];
   const water = GASES.indexOf("water");
   const runaway = lightAt(given.glow, given.distance) >= RUNAWAY;
-  const settle = (weathered: number, steam: number, pooled: boolean, boiled = false) => {
+  const settle = (steam: number, pooled: boolean, boiled = false) => {
     const roundAt = (heat: number, before: number) => {
       const trap = COLD_TRAP + (1 - COLD_TRAP) * smooth(3, 5, Math.log10(Math.max(before, 1)));
       const partials = GASES.map((gas, index) => {
         const coldest = gas === "water" && pooled ? heat : trap * heat;
         const vapor = (HUMIDITY[gas] ?? 1) * vaporOf(gas, coldest);
         const most =
-          gas === "water"
-            ? boiled
-              ? Number.POSITIVE_INFINITY
-              : Math.min(steam, vapor)
-            : gas === "carbon dioxide"
-              ? Math.min(weathered, vapor)
-              : vapor;
+          gas === "water" ? (boiled ? Number.POSITIVE_INFINITY : Math.min(steam, vapor)) : vapor;
         return Math.min(given.stock[index], most);
       });
       const air = whole(partials);
@@ -1177,29 +1167,13 @@ export function climateOf(given: Volatiles): Climate {
       gases: partials.map((part) => part / Math.max(air, 1e-12)),
     };
   };
-  const wet = (weathered: number) => settle(weathered, Number.POSITIVE_INFINITY, true);
-  const dry = () => settle(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, false);
-  const boiled = () => settle(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, false, true);
-  const regulated = () => {
-    if (given.stock[water] < given.pool || wet(carbon).heat < THERMOSTAT) {
-      return dry();
-    }
-    let low = Math.log(given.weathered);
-    let high = Math.log(Math.max(carbon, given.weathered));
-    for (let step = 0; step < THERMOSTAT_STEPS; step++) {
-      const middle = (low + high) / 2;
-      if (wet(Math.exp(middle)).heat < THERMOSTAT) {
-        low = middle;
-      } else {
-        high = middle;
-      }
-    }
-    const kept = wet(Math.exp(high));
-    return kept.sea ? kept : dry();
-  };
-  const mild = runaway ? null : wet(given.weathered);
+  const mild = runaway ? null : settle(Number.POSITIVE_INFINITY, true);
   const found =
-    mild === null ? boiled() : mild.sea ? mild : mild.heat < MELTING ? regulated() : dry();
+    mild === null
+      ? settle(Number.POSITIVE_INFINITY, false, true)
+      : mild.sea
+        ? mild
+        : settle(Number.POSITIVE_INFINITY, false);
   if (found.air < TRACE_AIR) {
     const bright = given.frozen ? BRIGHT_ICE : BRIGHT_ROCK;
     const heat = balanceHeat(given.glow, given.distance, bright);

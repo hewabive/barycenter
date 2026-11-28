@@ -442,8 +442,8 @@ test("a body that kept the gas of its rock keeps the surface of its past and end
 });
 
 test("the gas of a mantle splits by its redox as the buffers give, and thick air keeps its water", () => {
-  const carbonOnly = (redox: number) => givenOf({ carbon: 1, redox }, 1, 0);
-  const waterOnly = (redox: number) => givenOf({ carbon: 0, redox }, 0, 1);
+  const carbonOnly = (redox: number) => givenOf({ carbon: 1, redox }, 0);
+  const waterOnly = (redox: number) => givenOf({ carbon: 0, redox }, 1);
   const hydrogen = (redox: number) => {
     const given = waterOnly(redox);
     return given.reducing / (given.water / 0.018015);
