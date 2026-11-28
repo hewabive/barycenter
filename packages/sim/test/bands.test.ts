@@ -6,6 +6,7 @@ import {
   type Frost,
   freezingOf,
   iceAlbedo,
+  iceVaporOf,
   SEA_SALT,
   zonedClimate,
 } from "../src/bands.ts";
@@ -263,6 +264,92 @@ test("Venus and Titan stay even from pole to equator and Mars does not", () => {
     mars.bands.low > 147 && mars.bands.low < 150,
     `the frost of carbon dioxide ${mars.bands.low}`,
   );
+});
+
+interface Dry {
+  layer: number;
+  lean?: number;
+  air?: boolean;
+  distance?: number;
+  mass?: number;
+  radius?: number;
+  day?: number;
+}
+
+const dry = (asked: Dry) => {
+  const mass = asked.mass ?? 6.42e23;
+  const radius = asked.radius ?? 3.39e6;
+  const area = 4 * Math.PI * radius ** 2;
+  const pull = (6.674e-11 * mass) / radius ** 2;
+  const water = asked.layer * area * 1000;
+  const distance = asked.distance ?? 1.524;
+  return zonedClimate(
+    {
+      glow: SUN_GLOW,
+      distance: distance * ASTRONOMICAL_UNIT,
+      pull,
+      hue: SUN_HEAT,
+      stock: stocked({
+        ...(asked.air === false ? {} : { "carbon dioxide": 0.006 * bar, nitrogen: 2e-4 * bar }),
+        water: (water * pull) / area,
+      }),
+      weathered: 4e-4 * bar,
+      pool: bar,
+      frozen: false,
+    },
+    {
+      sky: {
+        lean: (asked.lean ?? 25.19) * DEGREE,
+        stretch: 0.0934,
+        year: distance ** 1.5 * YEAR,
+        day: (asked.day ?? 1.026) * DAY,
+        facing: false,
+      },
+      host: 1361 / distance ** 2,
+      lent: 0,
+      fall: 0,
+      mass,
+      radius,
+      water,
+      salt: SEA_SALT * water,
+    },
+    null,
+  );
+};
+
+test("water on thin air gathers where the year takes least of it, as much as there is", () => {
+  const mars = dry({ layer: 20 });
+  assert.equal(mars.bands.snow.length, 4);
+  assert.ok(mars.bands.snow[0] === -1 && mars.bands.snow[3] === 1);
+  const edge = degrees(mars.bands.snow[2]);
+  assert.ok(edge > 80 && edge < 85, `the caps reach down to ${edge}`);
+  assert.deepEqual(mars.winter.land, []);
+  const wetter = dry({ layer: 300 });
+  assert.ok(wetter.bands.ice > 4 * mars.bands.ice && wetter.bands.ice < 0.2, `${wetter.bands.ice}`);
+  const leaning = dry({ layer: 20, lean: 45 });
+  assert.equal(leaning.bands.snow.length, 2);
+  assert.ok(degrees(leaning.bands.snow[1]) < 10, `${degrees(leaning.bands.snow[1])}`);
+});
+
+test("an airless body keeps no ice where a billion years would take a metre, nor moves what is cold", () => {
+  const moon = dry({
+    layer: 1,
+    air: false,
+    distance: 1,
+    mass: 7.35e22,
+    radius: 1.737e6,
+    day: 29.53,
+  });
+  assert.equal(moon.bands.ice, 0);
+  const far = dry({ layer: 30, air: false, distance: 30, day: 1 });
+  assert.equal(far.bands.ice, 0);
+  const between = dry({ layer: 100, air: false, distance: 5.2, day: 16.69, lean: 3 });
+  assert.ok(between.bands.ice > 0 && between.bands.ice < 0.05, `${between.bands.ice}`);
+});
+
+test("the vapor over ice is that of Murphy and Koop", () => {
+  assert.ok(Math.abs(iceVaporOf(150) / 6.106e-6 - 1) < 1e-3, `${iceVaporOf(150)}`);
+  assert.ok(Math.abs(iceVaporOf(210) / 0.70202 - 1) < 1e-3, `${iceVaporOf(210)}`);
 });
 
 test("salt lowers the freezing point down to the eutectic and the water activity with it", () => {

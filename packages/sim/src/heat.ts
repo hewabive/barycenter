@@ -1,5 +1,5 @@
 import { denseAt, interiorOf, type Layer, ROCK_DEEP_FROM, wrapped } from "./interior.ts";
-import { GIGAYEAR, GRAVITY, seaCover, smooth, starborn, YEAR } from "./physics.ts";
+import { GIGAYEAR, GRAVITY, ICE_DENSE, seaCover, smooth, starborn, YEAR } from "./physics.ts";
 import { type Circling, roundingOf, workOf, yieldOf } from "./tides.ts";
 import type { Physics, Surface, Vent } from "./types.ts";
 import { nodesTo } from "./water.ts";
@@ -69,7 +69,6 @@ const TIDE = 21 / 2;
 const TIDE_MOLTEN = 0.015;
 const MELT_CARRIED = 3000;
 const ICE_CONDUCT = 651;
-const ICE_DENSE = 930;
 const SEA_DENSE = 1100;
 const THAW = [
   [0, 273.16],

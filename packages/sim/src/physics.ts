@@ -159,6 +159,7 @@ const ESCAPE_MARGIN = 6;
 export const LOOSE_GRIP = 0.8;
 const EXOBASE = 1000;
 export const MELTING = 273;
+export const ICE_DENSE = 930;
 export const TRIPLE_AIR = 1000;
 const TRACE_AIR = 1;
 export const DAMP_LEAST = 1e-5;
