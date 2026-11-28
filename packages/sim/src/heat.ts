@@ -1,5 +1,6 @@
 import { denseAt, interiorOf, type Layer, ROCK_DEEP_FROM, wrapped } from "./interior.ts";
 import {
+  EARTH_MASS,
   GIGAYEAR,
   GRAVITY,
   heldOf,
@@ -114,6 +115,7 @@ const ROCK_VISCOUS = 6e7;
 const ROCK_BARRIER = 3e5;
 const ROCK_VISCOUS_DEEP = 5e18;
 const ROCK_MOLTEN = 2000;
+const ROCK_START_GROWTH = 0.086;
 const LID = 0.53;
 const IRON_HEAT = 840;
 const IRON_GRIP = 1.5;
@@ -149,6 +151,9 @@ const SOLIDUS_MOST = 10e9;
 const MELT_STEP = 0.2e9;
 const MELT_ROW = 10;
 const UPWELLING = 1.16;
+const STILL_RISE = 2;
+const STILL_RHEOLOGY = 2.23;
+const MELT_LATENT = 6e5;
 export const ERUPTED = 0.2;
 const DRAINING = 0.2;
 const PARTITION = 0.002;
@@ -532,7 +537,7 @@ function cooked(
   const silicate = (4 / 3) * Math.PI * (radius ** 3 - heart ** 3);
   const shellOf = (depth: number) =>
     CRUST_DENSE * (4 / 3) * Math.PI * (radius ** 3 - Math.max(0, radius - depth) ** 3);
-  let rock = ROCK_MOLTEN;
+  let rock = Math.min(ROCK_MOLTEN, ROCK_MOLTEN * (stone.mass / EARTH_MASS) ** ROCK_START_GROWTH);
   let stored = held * Math.max(CORE_FIRST * rock * lift, shells[0].thaw);
   let state = coreAt(stored);
   let time = 0;
@@ -616,7 +621,16 @@ function cooked(
     const decay = mantle * decayOf(time);
     kindled = decay * enriched;
     const gained = decay - kindled + tide(time) + passed;
-    const warming = (gained - lost) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
+    const lid = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
+    const upwelling = moving
+      ? (UPWELLING * ROCK_SPREAD * face * top) / lid
+      : (STILL_RISE * Math.max(0, lost - still * face) * ROCK_BARRIER) /
+        (ROCK_HEAT * STILL_RHEOLOGY * GAS_CONSTANT * rock * rock);
+    const depleted = Math.min(DEPLETED, (DEPLETED * crust) / (CRUST_DENSE * DEPLETING * silicate));
+    const share = meltShareOf(rock - depleted, moving ? 0 : top * pull * lid);
+    magma = upwelling * share;
+    const piped = moving ? 0 : magma * (ROCK_HEAT * drop + MELT_LATENT);
+    const warming = (gained - lost - piped) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
     while (end + 1 < ends.length && ends[end] <= time) {
       end += 1;
     }
@@ -628,11 +642,6 @@ function cooked(
       PACE * Math.abs(rock / (warming || 1e-30)),
       cored ? PACE * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
     );
-    const lid = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
-    const upwelling = (UPWELLING * ROCK_SPREAD * face * top) / lid;
-    const depleted = Math.min(DEPLETED, (DEPLETED * crust) / (CRUST_DENSE * DEPLETING * silicate));
-    const share = meltShareOf(rock - depleted, moving ? 0 : top * pull * lid);
-    magma = upwelling * share;
     const rising = ERUPTED * Math.min(upwelling, magma / DRAINING);
     const flooded = Math.max(0, surface.flooded);
     const floor = flooded > 0 ? (pull * Math.max(0, surface.water)) / (flooded * face) : 0;
@@ -695,7 +704,7 @@ function cooked(
       crust = most;
     }
     const next = rock + warming * span;
-    melt = next > ROCK_MOLTEN ? gained - lost : 0;
+    melt = piped + (next > ROCK_MOLTEN ? gained - lost - piped : 0);
     rock = Math.min(ROCK_MOLTEN, next);
     time = span === until - time ? until : time + span;
     record(time);
