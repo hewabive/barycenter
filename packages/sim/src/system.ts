@@ -544,7 +544,17 @@ const GIANT_POWERS = [-0.86, 1.59];
 const GIANT_SPAN = [1.7, 1.8, 1.5];
 const GIANT_LEAST = EARTH_MASS * 10 ** GIANT_SPAN[0];
 const PLANET_SHARE = 0.85;
-const PARCH_HEAT = 400;
+const DAMP_DRY = [-5.3, -4.7];
+const DAMP_WET = [-4, -2];
+const DAMP_OCEAN = [-2, -0.5];
+const OCEAN_SHARE = 0.2;
+const DRY_STARS = [
+  [0.4, 0.95],
+  [0.6, 0.5],
+  [0.8, 0.5],
+  [1, 0.3],
+];
+const DAMP_SALT = 0x6c8e9cf5;
 const ICE_HEAT = 160;
 const ICE_LOST = 200;
 const HELIUM_SHARE = 0.14;
@@ -964,6 +974,36 @@ function framed(
   return { light, glow, bare, worst, inner, iron, rock, ice, radius, fluid, grip };
 }
 
+function dryShare(sun: number): number {
+  const suns = sun / SUN_MASS;
+  const [first] = DRY_STARS;
+  const last = DRY_STARS[DRY_STARS.length - 1];
+  if (suns <= first[0]) {
+    return first[1];
+  }
+  if (suns >= last[0]) {
+    return last[1];
+  }
+  const at = DRY_STARS.findIndex(([most]) => most >= suns);
+  const [low, from] = DRY_STARS[at - 1];
+  const [high, to] = DRY_STARS[at];
+  return amid(from, to, (suns - low) / (high - low));
+}
+
+function dampOf(sun: number, around: Physics, spot: number, chance: Random): number {
+  const pick = chance.next();
+  const moon = !starborn(around);
+  const span =
+    moon && wrapped(around)
+      ? DAMP_DRY
+      : !moon && pick < OCEAN_SHARE
+        ? DAMP_OCEAN
+        : chance.next() < dryShare(sun)
+          ? DAMP_DRY
+          : DAMP_WET;
+  return 10 ** amid(span[0], span[1], spot);
+}
+
 function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
   const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
   const lit =
@@ -975,9 +1015,15 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
   const odds = (typical / (1 - typical)) * decades(random, -0.3, 0.3);
   const gathered = odds / (1 + odds);
   const beyond = then.distance > frostOf(lit);
+  const spot = random.next();
   const damp = beyond
-    ? between(random, 0.3, 0.65)
-    : decades(random, -5.5, -3.2) * (young > PARCH_HEAT ? 0.01 : 1);
+    ? amid(0.3, 0.65, spot)
+    : dampOf(
+        then.star.mass,
+        site.around,
+        spot,
+        createRandom(Math.floor(vigor * 0x7fffffff) ^ DAMP_SALT),
+      );
   const metal = random.next() < 0.06 ? between(random, 0.45, 0.7) : between(random, 0.15, 0.38);
   const puffed = radiusOf(mass, sharesOf(gathered, damp, metal), inner, young);
   const gas = Math.max(0, gathered - strippedShare(mass, puffed, then.star, then.distance));

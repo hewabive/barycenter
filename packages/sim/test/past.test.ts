@@ -11,7 +11,7 @@ const READS: [seed: number, ages: number[], what: string][] = [
   [2672, [2.5, 5], "a pair that passes gas from 1.946 to 1.952 billion years"],
   [10, [3, 9, 12.5], "moons whose paths tides round"],
   [106, [1, 5], "a moon whose path tides round"],
-  [266, [5, 7], "a chain of moons a ring gathered around a brown dwarf"],
+  [5759, [5, 7], "a chain of moons a ring gathered around a brown dwarf"],
 ];
 
 const close = (one: number, other: number) =>
