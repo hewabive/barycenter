@@ -392,6 +392,7 @@ test("the interior takes the ground and the sea of each time it has passed", () 
       carbon: 0,
       held: 0,
       redox: 0,
+      ferric: 0.1,
       past: [
         {
           since: 1e5 * YEAR,

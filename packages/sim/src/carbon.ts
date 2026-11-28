@@ -119,6 +119,7 @@ export function shiftedFlows(flows: Flows, from: Flows): Flows {
     buried: flows.buried - from.buried,
     sunk: flows.sunk - from.sunk,
     melted: flows.melted - from.melted,
+    vented: flows.vented - from.vented,
     crust: flows.crust,
   };
 }

@@ -121,6 +121,7 @@ export interface Vent {
   carbon: number;
   held: number;
   redox: number;
+  ferric: number;
   past: Surface[];
 }
 

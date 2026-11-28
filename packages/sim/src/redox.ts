@@ -1,0 +1,250 @@
+import { EARTH_MELT, EARTH_SEA } from "./carbon.ts";
+import { ERUPTED, type Flows, type Warmth } from "./heat.ts";
+import { EARTH_AIR, EARTH_GRAVITY, gravityOf, YEAR } from "./physics.ts";
+import type { Physics } from "./types.ts";
+
+export interface Reductants {
+  volcanic: number;
+  serpentine: number;
+  metamorphic: number;
+  sulfur: number;
+}
+
+export interface Ledger {
+  time: number;
+  molten: number;
+  freed: number;
+  sunk: number;
+  oxygen: number;
+  ferric: number;
+  flows: Flows;
+}
+
+export interface Breathing {
+  time: number;
+  flows: Flows;
+  molten: number;
+  freed: number;
+  volcanic: number;
+  plates: boolean;
+  sea: number;
+  floor: number;
+  air: number;
+  mantle: number;
+}
+
+export interface Breath {
+  ledger: Ledger;
+  given: Reductants;
+  freeing: number;
+  taking: number;
+  spare: number;
+}
+
+const OXYGEN_WEIGHT = 0.016;
+const IRON_WEIGHT = 0.055845;
+const FERROUS_WEIGHT = 0.071844;
+const ESCAPING = 2.5e17 / 6.02214076e23;
+const AIR_WEIGHT = 28.96;
+const SPARE_MOST = 1;
+const SERPENTINE = 1.2e12 / YEAR / (EARTH_MELT * EARTH_SEA);
+const METAMORPHIC = (2 * 0.6e12) / YEAR / EARTH_MELT;
+const METAMORPHIC_RATIO = 0.25;
+const METAMORPHIC_POWER = 1.7;
+export const CRUST_FERRIC = 0.1;
+const CRUST_IRON = 0.07;
+const MANTLE_IRON = 0.0626;
+const MAGMA_FERRIC_MOST = 0.3;
+const DRY_OXIDISED = 10 ** -2.5;
+const MELT_SULFUR = 800e-6 / 0.032065;
+const SULFUR_PRESSURES = [1, 20, 100, 400, 2000].map((bar) => Math.log(bar * EARTH_AIR));
+const SULFUR_LEFT = [0.9, 0.69, 0.38, 0.15, 0];
+const SULFUR_SHARES = [
+  [0.01, 0.07, 0.02],
+  [0.06, 0.03, 0.03],
+  [0.06, 0.02, 0.03],
+  [0.03, 0.02, 0.02],
+  [0.03, 0.02, 0.02],
+];
+const SULFUR_REDUCING = SULFUR_SHARES.map(
+  ([sulfide, dioxide, pair]) => (3 * sulfide + 4 * pair) / (sulfide + dioxide + 2 * pair),
+);
+const NO_FLOWS: Flows = {
+  swept: 0,
+  renewed: 0,
+  buried: 0,
+  sunk: 0,
+  melted: 0,
+  vented: 0,
+  crust: 0,
+};
+
+export const EMPTY_LEDGER: Ledger = {
+  time: 0,
+  molten: 0,
+  freed: 0,
+  sunk: 0,
+  oxygen: 0,
+  ferric: CRUST_FERRIC,
+  flows: NO_FLOWS,
+};
+
+function sulfurAt(pressure: number, list: number[]): number {
+  const at = Math.log(Math.max(pressure, EARTH_AIR));
+  const index = SULFUR_PRESSURES.findLastIndex((step) => at >= step);
+  if (index >= SULFUR_PRESSURES.length - 1) {
+    return list[list.length - 1];
+  }
+  const part =
+    (at - SULFUR_PRESSURES[index]) / (SULFUR_PRESSURES[index + 1] - SULFUR_PRESSURES[index]);
+  return list[index] + (list[index + 1] - list[index]) * part;
+}
+
+export function degassedSulfurOf(pressure: number): number {
+  return MELT_SULFUR * sulfurAt(pressure, SULFUR_LEFT);
+}
+
+export function sulfurOf(pressure: number): number {
+  return degassedSulfurOf(pressure) * sulfurAt(pressure, SULFUR_REDUCING);
+}
+
+export function reductantsOf(
+  volcanic: number,
+  melt: number,
+  plates: boolean,
+  sea: number,
+  ferric: number,
+  floor = 0,
+  air = 0,
+): Reductants {
+  const ratio = ferric / Math.max(1e-9, 1 - ferric);
+  return {
+    volcanic,
+    serpentine: plates ? SERPENTINE * melt * sea : 0,
+    metamorphic: METAMORPHIC * melt * (ratio / METAMORPHIC_RATIO) ** -METAMORPHIC_POWER,
+    sulfur: ERUPTED * melt * (sea * sulfurOf(floor) + (1 - sea) * sulfurOf(air)),
+  };
+}
+
+export function reducingOf(given: Reductants): number {
+  return given.volcanic + given.serpentine + given.metamorphic + given.sulfur;
+}
+
+export function magmaRoomOf(mantle: number): number {
+  return (mantle * MANTLE_IRON * MAGMA_FERRIC_MOST * 0.5 * OXYGEN_WEIGHT) / IRON_WEIGHT;
+}
+
+export function breathOf(ledger: Ledger, step: Breathing): Breath {
+  const span = Math.max(0, step.time - ledger.time);
+  const was = ledger.flows;
+  const now = step.flows;
+  const melted = Math.max(0, now.melted - was.melted);
+  const melt = span > 0 ? melted / span : 0;
+  const lost = -Math.expm1(
+    -Math.max(0, now.renewed - was.renewed + now.buried - was.buried + now.sunk - was.sunk),
+  );
+  const kept = Math.max(0, was.crust) * (1 - lost);
+  const passed = kept + melted;
+  const mixed =
+    passed > 0 ? (ledger.ferric * kept + CRUST_FERRIC * melted) / passed : ledger.ferric;
+  const iron = (passed * CRUST_IRON) / IRON_WEIGHT;
+  const melting = Math.max(0, step.molten - ledger.molten);
+  const sinking = Math.max(0, Math.min(melting, magmaRoomOf(step.mantle) - ledger.sunk));
+  const freeing =
+    (Math.max(0, step.freed - ledger.freed) + melting - sinking) / (2 * OXYGEN_WEIGHT);
+  const held = ledger.oxygen + freeing;
+  const ferrous = (1 - mixed) * CRUST_IRON * (FERROUS_WEIGHT / IRON_WEIGHT);
+  const drying = ((1 - step.sea) * DRY_OXIDISED * ferrous * melt * 0.5) / FERROUS_WEIGHT / 2;
+  const settle = (taking: number) => {
+    const rise = (share: number) =>
+      iron > 0
+        ? (2 * reductantsOf(0, melt, false, 0, share).metamorphic * span + 4 * taking) / iron
+        : 0;
+    if (!(iron > 0)) {
+      return mixed;
+    }
+    if (mixed + rise(1 - 1e-9) >= 1) {
+      return 1 - 1e-9;
+    }
+    let [low, high] = [mixed, 1 - 1e-9];
+    for (let halving = 0; halving < 40; halving++) {
+      const middle = (low + high) / 2;
+      if (mixed + rise(middle) > middle) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    return (low + high) / 2;
+  };
+  const first = settle(0);
+  const given = reductantsOf(
+    step.volcanic,
+    melt,
+    step.plates,
+    step.sea,
+    first,
+    step.floor,
+    step.air,
+  );
+  const wanted = 0.5 * reducingOf(given) * span;
+  const left = Math.max(0, held - wanted);
+  const taking = Math.min(left, drying * span);
+  const ferric = taking > 0 ? settle(taking) : first;
+  const spare = span > 0 && held < wanted ? reducingOf(given) - (2 * held) / span : 0;
+  return {
+    ledger: {
+      time: step.time,
+      molten: Math.max(ledger.molten, step.molten),
+      freed: Math.max(ledger.freed, step.freed),
+      sunk: ledger.sunk + sinking,
+      oxygen: left - taking,
+      ferric,
+      flows: now,
+    },
+    given,
+    freeing: span > 0 ? freeing / span : 0,
+    taking: span > 0 ? taking / span : 0,
+    spare: Math.max(0, spare),
+  };
+}
+
+export function hydrogenOf(
+  spare: number,
+  face: number,
+  pull: number,
+  heavy: number[],
+  weights: number[],
+): number {
+  let moles = 0;
+  let mass = 0;
+  for (let index = 0; index < heavy.length; index++) {
+    moles += heavy[index] / weights[index];
+    mass += heavy[index];
+  }
+  if (!(moles > 0) || !(spare > 0)) {
+    return 0;
+  }
+  const escaping = ESCAPING * face * (pull / EARTH_GRAVITY) * (mass / moles / AIR_WEIGHT);
+  return 2 * Math.min(SPARE_MOST, spare / escaping) * moles;
+}
+
+export function givingOf(physics: Physics, warmth: Warmth): Reductants | null {
+  const { vent } = physics;
+  if (vent === undefined || warmth.given === null || warmth.mantle === null) {
+    return null;
+  }
+  const sea = physics.bands?.flooded ?? 0;
+  const face = 4 * Math.PI * physics.radius ** 2;
+  const water = Math.max(0, physics.ice * physics.mass - vent.held);
+  const floor = sea > 0 ? (gravityOf(physics.mass, physics.radius) * water) / (sea * face) : 0;
+  return reductantsOf(
+    warmth.given.reducing,
+    warmth.magma,
+    warmth.plates,
+    sea,
+    vent.ferric,
+    floor,
+    physics.air,
+  );
+}

@@ -58,6 +58,13 @@ export interface Then {
   lent: number;
   fall: number;
   salt: number;
+  molten: number;
+  freed: number;
+}
+
+export interface Lifted {
+  water: number;
+  left: number;
 }
 
 export interface Past {
@@ -76,6 +83,10 @@ const WIDTH_POWER = 1 / 3.7;
 const WATER_PER_HYDROGEN = 9;
 const OXYGEN_PER_HYDROGEN = 8;
 const DRAGGING = [0.18, 0.3];
+const OXYGEN_IN_WATER = 8 / 9;
+const STEAM_SENT = 294;
+const STEAM_SENT_BACK = 0.3;
+export const MOLTEN_LIGHT = (4 * STEAM_SENT) / (1 - STEAM_SENT_BACK);
 const SENTS_KEPT = 4096;
 export const BARE_ICE = 260;
 export const KEPT_FROZEN = 0.2;
@@ -122,14 +133,17 @@ export function sentOf(shine: (time: number) => Shine, from: number): number {
   return sent;
 }
 
-export function liftedOf(mass: number, radius: number, dose: number, span: number): number {
+export function liftedOf(mass: number, radius: number, dose: number, span: number): Lifted {
   const [flux, share] = DRAGGING;
   const critical =
     flux * (mass / EARTH_MASS) ** 2 * (radius / EARTH_RADIUS) ** -3 * (share / XUV_SHARE);
   const over = dose / span / critical;
   const dragged = over < 1 ? 0 : (over - 1) / (over + 8);
   const lifted = (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
-  return (WATER_PER_HYDROGEN * lifted) / (1 + OXYGEN_PER_HYDROGEN * dragged);
+  return {
+    water: (WATER_PER_HYDROGEN * lifted) / (1 + OXYGEN_PER_HYDROGEN * dragged),
+    left: OXYGEN_IN_WATER * (1 - dragged),
+  };
 }
 
 export function nodesTo(age: number, marks: number[] = []): number[] {
@@ -161,6 +175,8 @@ export function walkOf(
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
   let frozen = false;
+  let molten = 0;
+  let freed = 0;
   const freezing = frozenAt(course);
   const nodes: Then[] = [];
   const clear = course.clear ?? 0;
@@ -212,21 +228,29 @@ export function walkOf(
           middle >= course.dawn ? starlit : 0,
           time >= course.dawn ? then.starlit : 0,
         );
-        const liftedBy = (start: number, to: number) => {
+        const liftedBy = (start: number, to: number, melted: boolean) => {
           const from = Math.max(start, clear);
           const dose = sentBetween(hard, from, to) / (4 * Math.PI * distance ** 2);
-          return to > from
-            ? Math.max(0, Math.min(bare, liftedOf(mass, radius, dose, to - from)))
-            : 0;
+          if (!(to > from)) {
+            return 0;
+          }
+          const lifted = liftedOf(mass, radius, dose, to - from);
+          const water = Math.max(0, Math.min(bare, lifted.water));
+          if (melted) {
+            molten += lifted.left * water;
+          } else {
+            freed += lifted.left * water;
+          }
+          return water;
         };
         const steamFrom = Math.max(before, course.done);
         const steamTo = Math.min(time, course.done + (course.steam ?? 0));
         if (bared || then.bared) {
           walk.lost += bare;
         } else if (runsAway(light, decked?.(middle, light, radius, shine.hue) ?? 0)) {
-          walk.lost += liftedBy(before, time);
+          walk.lost += liftedBy(before, time, time <= freezing || light >= MOLTEN_LIGHT);
         } else if (steamTo > steamFrom) {
-          walk.lost += liftedBy(steamFrom, steamTo);
+          walk.lost += liftedBy(steamFrom, steamTo, true);
         }
         const water = Math.max(0, gathered - walk.lost);
         if (!frozen && time >= freezing) {
@@ -248,6 +272,8 @@ export function walkOf(
           lent: then.lent,
           fall: then.fall,
           salt: SEA_SALT * gathered,
+          molten,
+          freed,
         });
         before = time;
       }

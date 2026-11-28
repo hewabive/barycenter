@@ -25,7 +25,7 @@ import { EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const TERA = 1e12 / YEAR;
-const NO_FLOWS = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, crust: 0 };
+const NO_FLOWS = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 };
 const both = (weathered: Weathered) => weathered.land + weathered.sea;
 
 test("the Earth weathers what its volcanoes give off and its sea floor a fourteenth of it", () => {

@@ -18,6 +18,7 @@ export interface Sea {
   roof: number;
   depth: number;
   heat: number;
+  hydrogen: number;
 }
 
 export interface Core {
@@ -54,6 +55,7 @@ export interface Flows {
   buried: number;
   sunk: number;
   melted: number;
+  vented: number;
   crust: number;
 }
 
@@ -101,6 +103,7 @@ const TIDE_MOLTEN = 0.015;
 const MELT_CARRIED = 3000;
 const ICE_CONDUCT = 651;
 const SEA_DENSE = 1100;
+const SEAFLOOR_HYDROGEN = 4e10 / YEAR / (4 * Math.PI * 1.461e6 ** 2);
 const THAW = [
   [0, 273.16],
   [208.566e6, 251.165],
@@ -328,7 +331,13 @@ function seaOf(physics: Physics, ice: Layer, under: number, flow: number): Sea |
     floor *= 1.02;
   }
   const depth = Math.min(thick - roof, (Math.min(floor, most) - press) / (SEA_DENSE * pull));
-  return { roof, depth, heat };
+  const touching = under > 0 && depth >= (1 - ROUNDED) * (thick - roof);
+  return {
+    roof,
+    depth,
+    heat,
+    hydrogen: touching ? SEAFLOOR_HYDROGEN * 4 * Math.PI * under ** 2 : 0,
+  };
 }
 
 function curveAt(curve: number[], pressure: number): number {
@@ -584,7 +593,7 @@ function cooked(
   let dampThen = 0;
   let waterThen = 0;
   let sweeping = 0;
-  const flows: Flows = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, crust: 0 };
+  const flows: Flows = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 };
   const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age);
@@ -712,6 +721,7 @@ function cooked(
     flows.buried += burying * span;
     flows.sunk += sinking * span;
     flows.melted += magma * span;
+    flows.vented += draining * damp * span;
     if (walking && dampThen > 0) {
       const settled = draining > 0 ? soaking / draining : 0;
       const next =
@@ -911,7 +921,15 @@ export function warmthOf(
     enriched: stone?.enriched ?? 0,
     core: stone?.core ?? null,
     sea,
-    flows: stone?.flows ?? { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, crust: 0 },
+    flows: stone?.flows ?? {
+      swept: 0,
+      renewed: 0,
+      buried: 0,
+      sunk: 0,
+      melted: 0,
+      vented: 0,
+      crust: 0,
+    },
     sweeping: stone?.sweeping ?? 0,
     given: vent === undefined || stone === null ? null : givenOf(vent, stone.venting),
     past: (stone?.past ?? []).map((era) => ({

@@ -334,7 +334,7 @@ const NITROGEN = GASES.indexOf("nitrogen");
 const HYDROGEN = GASES.indexOf("hydrogen");
 const GAS_COUNT = GASES.length;
 export const HEAVY = GASES.map((gas) => gas !== "hydrogen" && gas !== "helium" && gas !== "water");
-const WEIGHT_LIST = GASES.map((gas) => WEIGHTS[gas]);
+export const WEIGHT_LIST = GASES.map((gas) => WEIGHTS[gas]);
 const CLIMATES_KEPT = 4096;
 const climates = recallOf<Climate>(CLIMATES_KEPT);
 const HUMIDITIES = GASES.map((gas) => HUMIDITY[gas] ?? 1);

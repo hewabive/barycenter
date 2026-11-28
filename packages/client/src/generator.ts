@@ -21,6 +21,7 @@ import {
   frostOf,
   GASES,
   GIGAYEAR,
+  givingOf,
   gravityOf,
   HOUR,
   heatAt,
@@ -264,6 +265,22 @@ const ventedOf = ({ given, rate, degassed, plates }: Warmth, redox: number) => {
   return `${figure(given.carbon * YEAR)} kg of carbon dioxide, ${figure(
     given.water * YEAR,
   )} kg of water and ${figure(given.reducing * YEAR)} mol of hydrogen and carbon monoxide a year · ${mantle}`;
+};
+const reducingOf = (physics: Physics, warmth: Warmth) => {
+  const given = givingOf(physics, warmth);
+  if (given === null || physics.vent === undefined) {
+    return null;
+  }
+  const { volcanic, serpentine, metamorphic, sulfur } = given;
+  const total = volcanic + serpentine + metamorphic + sulfur;
+  if (!(total > 0)) {
+    return `none now · ${share(physics.vent.ferric)} of the iron of its crust ferric`;
+  }
+  return `${figure(total * YEAR)} mol a year as hydrogen: ${share(volcanic / total)} from its melt, ${share(
+    serpentine / total,
+  )} from rock its sea turns to serpentine, ${share(metamorphic / total)} from its crust as it is buried and heated, ${share(
+    sulfur / total,
+  )} as sulfur · ${share(physics.vent.ferric)} of the iron of its crust ferric`;
 };
 const massOf = (mass: number) =>
   mass >= 0.07 * SUN_MASS
@@ -712,6 +729,10 @@ function factsOf(body: Body): Fact[] {
                   ...(warmth.given === null || physics.vent === undefined
                     ? []
                     : [["Gas given off", ventedOf(warmth, physics.vent.redox)] satisfies Fact]),
+                  ...((reduced) =>
+                    reduced === null ? [] : [["Gas that reduces", reduced] satisfies Fact])(
+                    reducingOf(physics, warmth),
+                  ),
                 ]),
             ...(warmth.core === null
               ? []
@@ -738,7 +759,11 @@ function factsOf(body: Body): Fact[] {
                     "Sea under ice",
                     `${figure(warmth.sea.depth / 1000)} km deep under ${figure(
                       warmth.sea.roof / 1000,
-                    )} km of ice · ${figure(warmth.sea.heat)} K`,
+                    )} km of ice · ${figure(warmth.sea.heat)} K${
+                      warmth.sea.hydrogen > 0
+                        ? ` · on rock that gives it ${figure(warmth.sea.hydrogen * YEAR)} mol of hydrogen a year`
+                        : ""
+                    }`,
                   ] satisfies Fact,
                 ]),
           ] satisfies Fact[])),

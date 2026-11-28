@@ -46,7 +46,7 @@ import {
   wearOf,
 } from "./disks.ts";
 import { fallOf, fieldOf, VACUUM } from "./field.ts";
-import { type Flows, forcedBy, riseOf, SULFUR_EARTH, sulfurOf, warmthOf } from "./heat.ts";
+import { type Flows, forcedBy, givenOf, riseOf, SULFUR_EARTH, sulfurOf, warmthOf } from "./heat.ts";
 import {
   type Drift,
   type Mark,
@@ -128,11 +128,13 @@ import {
   swingOf,
   TRIPLE_AIR,
   type Volatiles,
+  WEIGHT_LIST,
   YEAR,
   yearOf,
   youngRadius,
 } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
+import { type Breath, breathOf, EMPTY_LEDGER, hydrogenOf, type Ledger } from "./redox.ts";
 import { cratersOf, elevationAt, heightOf } from "./relief.ts";
 import { scatter } from "./sphere.ts";
 import {
@@ -394,6 +396,13 @@ interface Setting {
   course?: Course | undefined;
 }
 
+interface Airing {
+  oxygen: number;
+  spare: number;
+  face: number;
+  pull: number;
+}
+
 interface Lot {
   mass: number;
   vigor: number;
@@ -627,6 +636,10 @@ const THAWING = 0.25;
 const BALANCE_CLIMATE = 1e-5;
 const DIOXIDE = GASES.indexOf("carbon dioxide");
 const STEAM = GASES.indexOf("water");
+const OXYGEN = GASES.indexOf("oxygen");
+const HYDROGEN = GASES.indexOf("hydrogen");
+const OXYGEN_PAIR = 0.031998;
+const HEAVY_WEIGHTS = WEIGHT_LIST.filter((_, index) => HEAVY[index]);
 const EARTH_DEGASSED = 0.25;
 const REDOX = [-2, 4];
 const EARTH_REDOX = 3.5;
@@ -1372,6 +1385,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     gripping = grip,
     taken: number[] | null = null,
     leaving = 0,
+    airing: Airing | null = null,
   ) => {
     const keeping = holds(gripping);
     const stock = stocked({
@@ -1379,13 +1393,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         Object.entries(lot.blend).map(([kind, part]) => [kind, (outgassed * part) / parts]),
       ),
       ...lot.air,
+      ...(airing === null ? {} : { oxygen: (lot.air.oxygen ?? 0) + airing.oxygen }),
       ...(dioxide === null ? {} : { "carbon dioxide": dioxide }),
       ...(nitrogen > 0 ? { nitrogen } : {}),
       water: column * ice,
       hydrogen: column * gas * (1 - HELIUM_SHARE),
       helium: column * gas * HELIUM_SHARE,
     }).map((amount, index) => (gripping(GASES[index]) < LOOSE_GRIP ? 0 : amount));
-    return stock.map((amount, index) =>
+    const kept = stock.map((amount, index) =>
       index === STEAM
         ? amount
         : !keeping
@@ -1394,6 +1409,58 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
             ? Math.max(0, amount - (taken?.[index] ?? 0)) * (1 - leaving)
             : amount,
     );
+    if (airing !== null && airing.spare > 0) {
+      kept[HYDROGEN] += hydrogenOf(
+        airing.spare,
+        airing.face,
+        airing.pull,
+        kept.filter((_, index) => HEAVY[index]),
+        HEAVY_WEIGHTS,
+      );
+    }
+    return kept;
+  };
+  let ledger: Ledger = EMPTY_LEDGER;
+  let closing: Breath | null = null;
+  const breathAt = (
+    time: number,
+    node: Pick<Then, "molten" | "freed">,
+    flows: Flows,
+    mass: number,
+    radius: number,
+    open: number,
+    rise: number,
+  ): Breath => {
+    const step = shiftedFlows(flows, ledger.flows);
+    const span = time - ledger.time;
+    const carbon =
+      span > 0 ? (-hoard.mantle * Math.expm1(-Math.max(0, step.swept)) * DIOXIDE_WEIGHT) / span : 0;
+    const water = span > 0 ? Math.max(0, step.vented) / span : 0;
+    const sea = coverOf(open, mass, radius, rise);
+    return breathOf(ledger, {
+      time,
+      flows,
+      molten: node.molten,
+      freed: node.freed,
+      volcanic: givenOf({ carbon, redox: lot.redox }, water).reducing,
+      plates: step.renewed > 0,
+      sea,
+      floor: sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * radius ** 2) : 0,
+      air: surfaces[surfaces.length - 1]?.air ?? 0,
+      mantle: whole.rock * lot.mass,
+    });
+  };
+  const airingOf = (breath: Breath | null, mass: number, radius: number): Airing | null => {
+    if (breath === null || lot.life > 0) {
+      return null;
+    }
+    const face = 4 * Math.PI * radius ** 2;
+    return {
+      oxygen: (breath.ledger.oxygen * OXYGEN_PAIR * columnOf(mass, radius)) / mass,
+      spare: breath.spare,
+      face,
+      pull: gravityOf(mass, radius),
+    };
   };
   const takenOf = (column: number, mass: number) =>
     fled.map((kilograms) => (kilograms * column) / mass);
@@ -1467,7 +1534,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     crust: 0,
     store: 0,
     surface: 0,
-    flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, crust: 0 },
+    flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 },
   };
   const carbonAt = (
     at: Pick<Then, "time" | "grown" | "mass" | "radius" | "light"> & { deck: number },
@@ -1613,6 +1680,19 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       }
       let deck = 0;
       const taken = walked ? takenOf(column, mass) : null;
+      closing =
+        flows === null || lot.beyond || walk.nodes.length === 0
+          ? null
+          : breathAt(
+              site.star.age,
+              walk.nodes[walk.nodes.length - 1],
+              flows,
+              mass,
+              radius,
+              open * mass,
+              rise,
+            );
+      const airing = airingOf(closing, mass, radius);
       const stockAt = (dioxide: number | null, leaving = 0) =>
         stockOf(
           column,
@@ -1624,6 +1704,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
           grip,
           taken,
           leaving,
+          airing,
         );
       const fleeing = (dioxide: number | null) =>
         walked
@@ -1707,6 +1788,10 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const skyThen = skyAt(site.sky?.facingAt?.(node.time) ?? site.tied, node.time);
     const deck = deckFrom(skyThen, node.light, node.radius, node.hue);
     const taken = takenOf(column, node.mass);
+    const breath = lot.beyond
+      ? null
+      : breathAt(node.time, node, flows, node.mass, node.radius, open, rise);
+    const airing = airingOf(breath, node.mass, node.radius);
     const stockAt = (dioxide: number | null, leaving = 0) =>
       stockOf(
         column,
@@ -1718,6 +1803,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         gripping,
         taken,
         leaving,
+        airing,
       );
     const fleeing = (dioxide: number | null) =>
       fleeOf(stockAt(dioxide), node, column, node.distance, fledAt, node.time);
@@ -1752,8 +1838,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     if (carbon !== null) {
       hoard = carbon.hoard;
     }
+    if (breath !== null) {
+      ledger = {
+        ...breath.ledger,
+        oxygen: holds(gripping) ? breath.ledger.oxygen * (1 - leaving) : 0,
+      };
+    }
     stockAt(null).forEach((amount, index) => {
-      if (HEAVY[index] && !(index === DIOXIDE && carbon !== null)) {
+      if (HEAVY[index] && index !== OXYGEN && !(index === DIOXIDE && carbon !== null)) {
         fled[index] += (leaving * amount * node.mass) / column;
       }
     });
@@ -1896,6 +1988,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       carbon: trim(made.giving * DIOXIDE_WEIGHT),
       held: trimHeld(made.held, made.ice * made.mass),
       redox: trim(lot.redox),
+      ferric: trim((closing ?? { ledger }).ledger.ferric),
       past: marched === null ? [] : [...surfaces, now],
     };
   };

@@ -201,6 +201,7 @@ export {
   YEAR,
 } from "./physics.ts";
 export { createRandom, type Random } from "./random.ts";
+export { givingOf, type Reductants } from "./redox.ts";
 export {
   bowlOf,
   cratersOf,
