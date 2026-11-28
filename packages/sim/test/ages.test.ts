@@ -1,0 +1,359 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  ASTRONOMICAL_UNIT,
+  classOf,
+  GIGAYEAR,
+  JUPITER_MASS,
+  type Physics,
+  SUN_GLOW,
+  SUN_MASS,
+  scaleHeight,
+  starborn,
+  surveySystem,
+  wrapped,
+} from "../src/index.ts";
+import {
+  frostOf,
+  lifeOf,
+  SUN_RADIUS,
+  starDawn,
+  starGlow,
+  starRadius,
+  starSpan,
+  YEAR,
+} from "../src/physics.ts";
+import { kindled } from "../src/system.ts";
+import { SEEDS } from "./systems.ts";
+
+test("a system can be given the age of its star", () => {
+  const plan = { settled: false, star: SUN_MASS, age: 11.39 * GIGAYEAR };
+  let icy = 0;
+  let dried = 0;
+  let lone = 0;
+  for (const seed of SEEDS) {
+    const system = surveySystem(seed, plan);
+    const centre = system.bodies[0].physics;
+    const calm = system.bodies.every((body) => body.passages.length === 0);
+    lone += calm ? 1 : 0;
+    assert.ok(!calm || classOf(centre) === "red giant", `seed ${seed}: ${classOf(centre)}`);
+    assert.ok(system.bodies.every((body) => body.physics.age === centre.age));
+    for (const body of system.bodies.filter((other) => other.parent === 0)) {
+      const near = body.physics.orbit * (1 - body.physics.stretch);
+      assert.ok(near > centre.radius, `seed ${seed}, ${body.name}`);
+      const born = body.physics.orbit > 3.5 * ASTRONOMICAL_UNIT && body.physics.gas < 0.5;
+      if (born && !starborn(body.physics) && body.physics.orbit < frostOf(centre.glow)) {
+        const { ice, heat } = body.physics;
+        icy += ice > 0.25 ? 1 : 0;
+        dried += ice < 1e-3 ? 1 : 0;
+        assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `seed ${seed}, ${body.name}`);
+        const frozen = classOf(body.physics).startsWith("ice ");
+        assert.ok(wrapped(body.physics) || frozen === (ice > 0.25 && heat < 273));
+      }
+    }
+    const home = surveySystem(seed, { ...plan, settled: true }).bodies[0].physics;
+    assert.equal(home.mass, SUN_MASS);
+    assert.equal(classOf(home), "yellow star");
+  }
+  assert.ok(icy > 3 && dried > 1, `${icy} bodies kept the ice they formed of, ${dried} lost it`);
+  assert.ok(lone >= 8, `${lone} of ${SEEDS.length} stars were left alone by their companions`);
+});
+
+test("a system is the same at every age, less what its star and its tides took", () => {
+  const at = (seed: number, age: number) =>
+    surveySystem(seed, { settled: false, star: SUN_MASS, age: age * GIGAYEAR });
+  const names = (system: ReturnType<typeof at>) => system.bodies.map((body) => body.name);
+  const circling = (system: ReturnType<typeof at>, moons: boolean) =>
+    system.bodies
+      .filter(({ parent, gathered }) => {
+        const host = parent === null ? null : system.bodies[parent].physics;
+        const moon = host !== null && !starborn(host);
+        return moons ? moon && gathered === null : !moon;
+      })
+      .map((body) => body.name);
+  let drawn = 0;
+  let swallowed = 0;
+  let crowded = 0;
+  let kept = 0;
+  for (let seed = 153; seed <= 192; seed++) {
+    const prime = at(seed, 4.5);
+    const known = new Map(prime.bodies.map((body) => [body.name, body]));
+    const hostOf = (system: ReturnType<typeof at>, name: string) => {
+      const { parent } = system.bodies.find((body) => body.name === name) ?? { parent: null };
+      return parent === null ? null : system.bodies[parent].name;
+    };
+    const young = at(seed, 0.3);
+    const old = at(seed, 9.9);
+    const fallen = (system: ReturnType<typeof at>) =>
+      new Set(system.bodies[0].swallowed.map((taken) => taken.name));
+    const cycled = (system: ReturnType<typeof at>) =>
+      new Set(
+        system.bodies.filter((body) => body.slanted?.by === "cycles").map(({ name }) => name),
+      );
+    const thrown =
+      (system: ReturnType<typeof at>, later: ReturnType<typeof at>) => (name: string) =>
+        cycled(system).has(name) && !names(later).includes(name);
+    const since = (system: ReturnType<typeof at>, before: ReturnType<typeof at>) =>
+      circling(before, false).filter(
+        (name) => !fallen(system).has(name) && !thrown(before, system)(name),
+      );
+    assert.deepEqual(
+      circling(young, false).filter((name) => !thrown(young, prime)(name)),
+      since(young, prime),
+      `seed ${seed} when young`,
+    );
+    assert.deepEqual(circling(old, false), since(old, prime), `seed ${seed} when old`);
+    const then = circling(prime, true);
+    const last = circling(old, true);
+    assert.ok(
+      then.every((name) => names(young).includes(name)),
+      `seed ${seed}: no moon is new`,
+    );
+    assert.ok(
+      last.every((name) => names(prime).includes(name)),
+      `seed ${seed}: no moon comes back`,
+    );
+    drawn += names(young).filter((name) => !names(old).includes(name)).length;
+    const lone = prime.bodies.filter((body) => starborn(body.physics)).length === 1;
+    for (const age of [10.9, 11.3, 11.42, 11.56, 12.5]) {
+      const late = at(seed, age);
+      const label = `seed ${seed} at ${age}`;
+      const { swell } = lifeOf(SUN_MASS, age * GIGAYEAR);
+      const here = new Set(names(late));
+      for (const body of late.bodies) {
+        const once = known.get(body.name);
+        const moon = body.parent !== null && !starborn(late.bodies[body.parent].physics);
+        assert.ok(once !== undefined || moon, `${label}, ${body.name} was there at first`);
+        if (once === undefined) {
+          continue;
+        }
+        assert.equal(body.seed, once.seed, label);
+        assert.equal(starborn(body.physics), starborn(once.physics), label);
+        if (!starborn(body.physics) && !moon) {
+          const { mass, iron } = body.physics;
+          const lost = once.physics.mass - mass;
+          assert.ok(lost >= -1e-9 * mass, `${label}, ${body.name} grew`);
+          assert.ok(lost <= once.physics.ice * once.physics.mass * (1 + 1e-4) + 1e-4 * mass, label);
+          assert.ok(Math.abs((iron * mass) / (once.physics.iron * once.physics.mass) - 1) < 1e-4);
+        }
+      }
+      if (!lone) {
+        continue;
+      }
+      const sun = late.bodies[0].physics;
+      const eaten = fallen(late);
+      const nudged = late.bodies.some((body) => body.drawn !== null);
+      for (const once of prime.bodies) {
+        const host = hostOf(prime, once.name);
+        if (host === null) {
+          continue;
+        }
+        const near = once.physics.orbit * (1 - once.physics.stretch);
+        const gone = !here.has(once.name);
+        if (host !== prime.bodies[0].name) {
+          const freed = late.bodies.find((body) => body.name === once.name)?.freed ?? null;
+          const loose = freed !== null && freed.from === host;
+          assert.ok(gone || here.has(host) || loose, `${label}, ${once.name} goes with ${host}`);
+          continue;
+        }
+        const taken = eaten.has(once.name);
+        assert.ok(!taken || gone, `${label}, ${once.name} was swallowed and is still there`);
+        assert.ok(gone || near > swell, `${label}, ${once.name} at ${near} was reached`);
+        assert.ok(!taken || near < 8 * swell, `${label}, ${once.name} at ${near} was drawn in`);
+        assert.ok(
+          taken || !gone || sun.mass < SUN_MASS || nudged,
+          `${label}, ${once.name} was let go`,
+        );
+        swallowed += taken ? 1 : 0;
+        crowded += gone && !taken ? 1 : 0;
+        kept += gone ? 0 : 1;
+        const now = late.bodies.find((body) => body.name === once.name);
+        if (now !== undefined) {
+          const wider = (now.physics.orbit * sun.mass) / (once.physics.orbit * SUN_MASS);
+          assert.ok(wider < 1 + 1e-4, `${label}, ${once.name} moved out ${wider}`);
+          assert.ok(wider > 1 - 1e-3 || now.drawn !== null, `${label}, ${once.name} drawn in`);
+        }
+      }
+    }
+  }
+  assert.ok(swallowed > 100 && kept > 100, `${swallowed} swallowed, ${kept} kept`);
+  assert.ok(drawn > 5, `${drawn} moons drawn down between the ages`);
+  assert.ok(
+    crowded > 0 && crowded < 0.2 * kept,
+    `${crowded} crowded out by a lighter star or a drawn planet`,
+  );
+});
+
+test("a young star is wide and cool and settles on the main sequence", () => {
+  const still = { next: () => 0.5 };
+  const at = (suns: number, years: number) => kindled(suns * SUN_MASS, years * YEAR, still);
+  const sun = at(1, 1e6);
+  assert.equal(classOf(sun), "T Tauri star");
+  assert.ok(Math.abs(sun.radius / SUN_RADIUS - 2.4) < 0.1 && Math.abs(sun.heat - 4300) < 50);
+  assert.ok(sun.glow > 1.5 * SUN_GLOW && sun.glow < 2.1 * SUN_GLOW);
+  const dim = at(1, 1e7);
+  assert.equal(classOf(dim), "orange star");
+  assert.ok(dim.glow > 0.4 * SUN_GLOW && dim.glow < 0.6 * SUN_GLOW);
+  assert.ok(sun.day < at(1, 1e8).day && at(1, 1e8).day < at(1, 4.5e9).day);
+  assert.equal(classOf(at(3, 5e5)), "Herbig star");
+  const middle = at(1.9, 2e5);
+  assert.equal(classOf(middle), "intermediate-mass T Tauri star");
+  const fed = { ...at(1.9, 2e6), disks: [{ gas: 1 } as never] };
+  assert.equal(classOf(fed), "Herbig star");
+  assert.ok(!/Tauri|Herbig/.test(classOf({ ...fed, disks: [] })));
+  assert.equal(classOf(at(0.1, 1e8)), "T Tauri star");
+  assert.equal(classOf(at(0.1, 5e8)), "red dwarf");
+  assert.ok(Math.abs(at(0.1, 1e6).radius / SUN_RADIUS - 0.9) < 0.1);
+  for (const suns of [0.08, 0.1, 0.3, 0.6, 1, 1.5, 2.5, 5, 9, 20, 60]) {
+    const mass = suns * SUN_MASS;
+    const dawn = starDawn(mass);
+    assert.ok(dawn < 0.5 * starSpan(mass), `${suns} suns settle in ${dawn / YEAR} years`);
+    const settled = lifeOf(mass, dawn);
+    assert.equal(settled.radius, starRadius(mass));
+    assert.equal(settled.glow, starGlow(mass));
+    let before = lifeOf(mass, 1e4 * YEAR);
+    assert.equal(before.radius, lifeOf(mass, 1e5 * YEAR).radius);
+    for (let step = 1; step <= 60; step++) {
+      const now = lifeOf(mass, 1e5 * YEAR * (dawn / (1e5 * YEAR)) ** (step / 60));
+      const label = `${suns} suns at step ${step}`;
+      assert.ok(now.radius <= before.radius * (1 + 1e-12), label);
+      assert.ok(now.radius >= settled.radius && now.mass === mass && now.spent === 0, label);
+      assert.ok(now.glow > (suns < 3 ? 0.25 : 1 - 1e-12) * settled.glow, label);
+      assert.ok(now.swell === settled.radius && now.peak === settled.glow, label);
+      before = now;
+    }
+  }
+  assert.ok(Math.abs(starDawn(SUN_MASS) / (4e7 * YEAR) - 1) < 1e-9);
+  assert.ok(starDawn(0.1 * SUN_MASS) > 0.9 * GIGAYEAR && starDawn(0.1 * SUN_MASS) < 1.1 * GIGAYEAR);
+});
+
+test("a system grows out of the disk of its young star", () => {
+  const at = (seed: number, years: number) =>
+    surveySystem(seed, { settled: false, star: SUN_MASS, age: years * YEAR });
+  const ages = [1e5, 5e5, 2e6, 5e6, 1e7, 3e7, 6e7, 1e8, 1.5e8];
+  let early = 0;
+  let late = 0;
+  let sheets = 0;
+  let heavy = 0;
+  let molten = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const grown = at(seed, 4.5e9);
+    const whole = new Map(grown.bodies.map((body) => [body.name, body]));
+    let before = new Map<string, Physics>();
+    let tided = new Set<string>();
+    let gas = Number.POSITIVE_INFINITY;
+    for (const years of ages) {
+      const system = at(seed, years);
+      const label = `seed ${seed} at ${years} years`;
+      const masses = new Map(system.bodies.map((body) => [body.name, body.physics]));
+      for (const [name, then] of before) {
+        const now = tided.has(name) ? then : masses.get(name);
+        const dry = (physics: Physics) => physics.mass * (1 - physics.ice);
+        const kept = now !== undefined && (now.mass >= then.mass || dry(now) >= dry(then) * 0.9999);
+        assert.ok(kept, `${label}, ${name} has not shrunk but by its water, nor gone`);
+      }
+      tided = new Set(
+        system.bodies
+          .filter(({ parent }) => parent !== null && !starborn(system.bodies[parent].physics))
+          .map((body) => body.name),
+      );
+      for (const body of system.bodies) {
+        const end = whole.get(body.name);
+        assert.ok(
+          end !== undefined || tided.has(body.name),
+          `${label}, ${body.name} is of the grown system`,
+        );
+        const full = tided.has(body.name) ? body : (end ?? body);
+        assert.ok(
+          body.physics.mass <= full.physics.mass + full.physics.lost,
+          `${label}, ${body.name}`,
+        );
+        assert.equal(body.seed, (end ?? body).seed, label);
+        if (body.parent !== null && !starborn(body.physics)) {
+          const host = system.bodies[body.parent].physics;
+          const near = body.physics.orbit * (1 - body.physics.stretch);
+          assert.ok(near > 1.4 * (host.radius + body.physics.radius), `${label}, ${body.name}`);
+          molten += body.physics.mass < full.physics.mass && body.physics.heat > 1000 ? 1 : 0;
+        }
+      }
+      const disks = system.bodies.flatMap((body) => body.physics.disks);
+      const left = disks.reduce((sum, disk) => sum + disk.gas, 0);
+      assert.ok(left <= gas, `${label}: the gas does not come back`);
+      assert.equal(left, years >= 6e7 ? 0 : left, label);
+      const paired = system.bodies.some(
+        (body) =>
+          body.parent !== null &&
+          starborn(body.physics) &&
+          body.physics.orbit < 40 * ASTRONOMICAL_UNIT,
+      );
+      if (years === 5e5 && !paired) {
+        assert.equal(classOf(system.bodies[0].physics), "T Tauri star", label);
+        const stars = system.bodies
+          .filter((body) => starborn(body.physics))
+          .reduce((sum, body) => sum + body.physics.mass, 0);
+        assert.ok(left > 1e-4 * SUN_MASS && left < 0.0075 * stars, `${label}: ${left} of gas`);
+        heavy += left > 0.0025 * SUN_MASS ? 1 : 0;
+        assert.ok(
+          disks.some((disk) => disk.gas > 0 && disk.depth > 0.1),
+          label,
+        );
+        sheets += disks.filter((disk) => disk.gas > 0).length;
+        early += system.bodies.length;
+      }
+      if (years >= 1e8) {
+        assert.deepEqual(
+          [...masses.keys()].filter((name) => !tided.has(name)),
+          grown.bodies
+            .filter(({ parent }) => parent === null || starborn(grown.bodies[parent].physics))
+            .map((body) => body.name),
+          label,
+        );
+        const dust = (body: (typeof system.bodies)[number]) =>
+          body.physics.disks.map(({ depth, grain, ...kept }) => ({
+            ...kept,
+            dust: body.parent === null || starborn(body.physics) ? 0 : depth * grain,
+          }));
+        for (const body of system.bodies) {
+          const end = whole.get(body.name);
+          if (end === undefined) {
+            continue;
+          }
+          if (tided.has(body.name)) {
+            continue;
+          }
+          const laid = (physics: Physics) => physics.mass + physics.lost;
+          const grownTo = laid(body.physics) / laid(end.physics);
+          assert.ok(Math.abs(grownTo - 1) < 1e-4, `${label}, ${body.name}`);
+          if (body.parent !== null && !starborn(body.physics)) {
+            continue;
+          }
+          assert.deepEqual(dust(body), dust(end), `${label}, ${body.name}`);
+          body.physics.disks.forEach((disk, at) => {
+            const worn = starborn(body.physics);
+            const late = end.physics.disks[at];
+            assert.ok(worn ? late.depth < disk.depth : late.depth === disk.depth, label);
+            assert.ok(worn ? late.grain > disk.grain : late.grain === disk.grain, label);
+          });
+        }
+      }
+      before = masses;
+      gas = left;
+    }
+    late += grown.bodies.length;
+  }
+  assert.ok(early < 0.4 * late, `${early} bodies at half a million years of ${late} in the end`);
+  assert.ok(
+    sheets > 24 && molten > 10,
+    `${sheets} sheets of gas and dust, ${molten} molten bodies`,
+  );
+  assert.ok(heavy > 8, `${heavy} disks of 24 as heavy as a quarter of a hundredth of a Sun`);
+});
+
+test("the air of a cold heavy giant is a thin skin and of a hot light one a deep one", () => {
+  const jupiter = scaleHeight({ mass: JUPITER_MASS, radius: 6.9911e7, heat: 125 });
+  assert.ok(jupiter > 15e3 && jupiter < 20e3, `Jupiter thins by e every ${jupiter} m`);
+  const puffed = { mass: 0.3 * JUPITER_MASS, radius: 8.4e7, heat: 1500 };
+  const share = scaleHeight(puffed) / puffed.radius;
+  assert.ok(share > 0.01 && share < 0.02, `a hot light giant at ${share} of its radius`);
+  assert.ok(scaleHeight({ ...puffed, heat: 750 }) < scaleHeight(puffed));
+});
