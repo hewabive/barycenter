@@ -356,6 +356,7 @@ export interface Volatiles {
   ceiling?: number;
   hint?: number;
   rise?: number;
+  exact?: number;
 }
 const ROCHE = 2.44;
 
@@ -1121,9 +1122,10 @@ export function climateOf(given: Volatiles): Climate {
     for (let round = 0; round < CLIMATE_ROUNDS; round++) {
       const found = roundAt(heat, air);
       const moved = found.next - heat;
+      const exact = given.exact ?? CLIMATE_EXACT;
       const settled =
-        Math.abs(moved) <= CLIMATE_EXACT * heat &&
-        Math.abs(found.air - air) <= CLIMATE_EXACT * Math.max(found.air, 1);
+        Math.abs(moved) <= exact * heat &&
+        Math.abs(found.air - air) <= exact * Math.max(found.air, 1);
       ({ air, partials, bright } = found);
       if (settled) {
         break;

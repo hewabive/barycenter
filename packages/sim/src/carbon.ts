@@ -81,7 +81,7 @@ const OCEAN_HELD = 1e20;
 const ICE_HELD = 5.3;
 const EARTH_PORE = DEEP_EARTH + PORE_WARMER;
 const BALANCE_STEPS = 40;
-const BALANCE_EXACT = 1e-4;
+const BALANCE_EXACT = 1e-3;
 const BALANCE_DEEPEST = 1e-12;
 const BALANCE_SLOPE = 0.6;
 
