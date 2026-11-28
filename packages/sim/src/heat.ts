@@ -57,7 +57,13 @@ export interface Flows {
   crust: number;
 }
 
-export type Reckoning = (time: number, degassed: number, held: number, flows: Flows) => Surface;
+export type Reckoning = (
+  time: number,
+  degassed: number,
+  held: number,
+  flows: Flows,
+  rise: number,
+) => Surface;
 
 export interface Warmth {
   degassed: number;
@@ -174,7 +180,10 @@ const WATER_HELD = [1e4, 1e6];
 const WATER_PARTITION = 0.01;
 const SEAFLOOR = 4e7;
 const RIDGE_VENTING = 0.9;
-const HYDRATED = 0.05 * 3000 * 0.23;
+const HYDRATED = 0.05 * 3000;
+const SUBDUCTED = [0.34, 0.0017];
+const EARTH_MANTLE = 1623;
+const SEA_RISING = 6;
 const HYDRATED_DEPTH = [3e3, 6e3];
 const CRUST_SOAKED = 0.05 * 3000 * 3e3;
 const CRUST_SOAKING = 1250 / (1e6 * YEAR);
@@ -207,6 +216,15 @@ const DIOXIDE_OVER_MONOXIDE =
 export function keptInMelt(air: number): number {
   const [free, held] = WATER_HELD.map(Math.log10);
   return smooth(free, held, Math.log10(air));
+}
+
+export function riseOf(mantle: number, plates: boolean): number {
+  return plates ? SEA_RISING * Math.max(0, mantle - EARTH_MANTLE) : 0;
+}
+
+export function subductedOf(mantle: number): number {
+  const [now, cooling] = SUBDUCTED;
+  return Math.min(1, Math.max(0, now + cooling * (EARTH_MANTLE - mantle)));
 }
 
 export function platesOf(surface: Pick<Surface, "flooded" | "heat">): boolean {
@@ -591,7 +609,13 @@ function cooked(
     }
   };
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
-    const surface = reckon(time, 1 - Math.exp(-processed / mantle), damp, { ...flows, crust });
+    const surface = reckon(
+      time,
+      1 - Math.exp(-processed / mantle),
+      damp,
+      { ...flows, crust },
+      riseOf(rock, moving),
+    );
     if (!walking || surface.since !== since) {
       since = surface.since;
       damp = surface.held;
@@ -667,6 +691,7 @@ function cooked(
     const soaking = moving
       ? ((face * flooded * UPWELLING * ROCK_SPREAD) / lid ** 2) *
         HYDRATED *
+        subductedOf(rock) *
         Math.min(deepest, (hydrated * floor) / SEAFLOOR)
       : flooded > 0 && bound < CRUST_SOAKED * face
         ? CRUST_SOAKING * face * flooded

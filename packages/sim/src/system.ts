@@ -46,7 +46,7 @@ import {
   wearOf,
 } from "./disks.ts";
 import { fallOf, fieldOf, VACUUM } from "./field.ts";
-import { type Flows, forcedBy, SULFUR_EARTH, sulfurOf, warmthOf } from "./heat.ts";
+import { type Flows, forcedBy, riseOf, SULFUR_EARTH, sulfurOf, warmthOf } from "./heat.ts";
 import {
   type Drift,
   type Mark,
@@ -1477,11 +1477,12 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     climateFor: (dioxide: number) => Climate,
     thawed: number,
     fleeing: (dioxide: number) => number,
+    rise: number,
   ): Hoarding => {
     const last = surfaces[surfaces.length - 1];
     const face = 4 * Math.PI * at.radius ** 2;
     const column = columnOf(at.mass, at.radius);
-    const sea = coverOf(open, at.mass, at.radius);
+    const sea = coverOf(open, at.mass, at.radius, rise);
     const floor = sea > 0 ? (gravityOf(at.mass, at.radius) * open) / (sea * face) : 0;
     const closed = floor > CLOSED_FLOOR;
     const boiling = runsAway(at.light, at.deck);
@@ -1567,6 +1568,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
               climateFrom(volatilesOf, place, before),
               thawedOf(before),
               fleeing,
+              place.rise ?? 0,
             );
       const leaving = carbon?.fled ?? fleeing(null);
       const given = volatilesOf(carbon?.dioxide ?? null, leaving);
@@ -1583,6 +1585,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     zoning = true,
     held = frozenHeld,
     flows: Flows | null = null,
+    rise = 0,
   ) => {
     const mass = born - lost;
     const after = (share: number) => (share * born) / mass;
@@ -1649,6 +1652,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         radius,
         water: open * mass,
         salt: ice > 0 ? (SEA_SALT * water * open) / ice : 0,
+        rise,
       };
       deck = deckFrom(sky, place.host + place.lent + place.fall, radius, hue);
       const { zoned, given, carbon } = zonedFor(
@@ -1693,7 +1697,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     }
     return { mass, iron, rock, ice, gas, held, radius, climate, bands, winter, reading, giving };
   };
-  const surfaceAt = (node: Then, degassed: number, flows: Flows): Surface => {
+  const surfaceAt = (node: Then, degassed: number, flows: Flows, rise: number): Surface => {
     const column = columnOf(node.mass, node.radius);
     const ice = node.water / node.mass;
     const open = Math.max(0, node.water - node.held);
@@ -1737,6 +1741,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       radius: node.radius,
       water: open,
       salt: node.water > 0 ? (node.salt * open) / node.water : 0,
+      rise,
     };
     const {
       zoned,
@@ -1802,11 +1807,17 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     deckFrom(skyAt(site.sky?.facingAt?.(time) ?? site.tied, time), light, radius, hue),
   );
   const lived = walk.times[Math.max(0, walk.times.length - 2)];
-  const reckon = (time: number, degassed: number, held: number, flows: Flows): Surface => {
+  const reckon = (
+    time: number,
+    degassed: number,
+    held: number,
+    flows: Flows,
+    rise: number,
+  ): Surface => {
     walk.to(Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]), held);
     const node = walk.nodes[walk.nodes.length - 1];
     if (surfaces[surfaces.length - 1]?.since !== trim(node.time)) {
-      surfaces.push(surfaceAt(node, degassed, flows));
+      surfaces.push(surfaceAt(node, degassed, flows, rise));
     }
     return surfaces[surfaces.length - 1];
   };
@@ -1888,16 +1899,25 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       past: marched === null ? [] : [...surfaces, now],
     };
   };
+  const riseNow = marched?.mantle == null ? 0 : riseOf(marched.mantle, marched.plates);
   let made = keptFrom(
     lostNow,
     (marched?.degassed ?? EARTH_DEGASSED) / EARTH_DEGASSED,
     true,
     heldNow,
     marched?.flows ?? null,
+    riseNow,
   );
   const again = marched === null ? null : warmthOf(bodyOf(made, ventOf(made)), site.around);
   if (again !== null && marched !== null && again.degassed !== marched.degassed) {
-    made = keptFrom(lostNow, again.degassed / EARTH_DEGASSED, true, heldNow, marched.flows);
+    made = keptFrom(
+      lostNow,
+      again.degassed / EARTH_DEGASSED,
+      true,
+      heldNow,
+      marched.flows,
+      riseNow,
+    );
   }
   const physics = bodyOf(made, ventOf(made));
   const { mass } = made;

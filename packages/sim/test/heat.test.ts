@@ -6,6 +6,7 @@ import {
   givenOf,
   keptInMelt,
   platesOf,
+  riseOf,
   SULFUR_EARTH,
   sulfurOf,
   warmthOf,
@@ -14,6 +15,7 @@ import { radiusOf, turningOf, wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   balanceHeat,
+  coverOf,
   DAY,
   EARTH_MASS,
   GIGAYEAR,
@@ -26,7 +28,8 @@ import {
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
 import { pairedHeat, roundingOf, yieldOf } from "../src/tides.ts";
-import type { Physics } from "../src/types.ts";
+import type { Physics, Surface } from "../src/types.ts";
+import { nodesTo } from "../src/water.ts";
 
 const AGE = 4.567 * GIGAYEAR;
 const between = (value: number, least: number, most: number) => value >= least && value <= most;
@@ -416,6 +419,60 @@ test("the interior takes the ground and the sea of each time it has passed", () 
   }
   assert.ok(late.past.every((era, index) => era.degassed >= (late.past[index - 1]?.degassed ?? 0)));
   assert.equal(late.past[late.past.length - 1].time, AGE);
+});
+
+test("a cooling mantle takes back half an ocean and lets the continents out of the sea", () => {
+  const ocean = 1.4e21;
+  const total = 1.81 * ocean;
+  const ice = total / EARTH_MASS;
+  const shares = { iron: 0.325, rock: 0.675 - ice, ice, gas: 0 };
+  const wet: Physics = {
+    ...made(EARTH_MASS, 0.325, ice, 288),
+    air: 1e5,
+    gases: [0, 0, 0, 0, 0.01, 0.79, 0.2, 0],
+    radius: radiusOf(EARTH_MASS, shares),
+  };
+  const nodes = nodesTo(AGE);
+  const surfaces: Surface[] = [];
+  const reckon = (time: number, _degassed: number, held: number, _flows: unknown, rise: number) => {
+    const since = nodes.findLast((node) => node <= time * (1 + 1e-4)) ?? nodes[0];
+    const last = surfaces[surfaces.length - 1];
+    if (last?.since === since) {
+      return last;
+    }
+    const rock = last === undefined ? 0.36 * ocean : held;
+    const sea = coverOf(total - rock, EARTH_MASS, wet.radius, rise);
+    surfaces.push({
+      since,
+      heat: 288,
+      sea: true,
+      air: 1e5,
+      water: total - rock,
+      held: rock,
+      ...even(288, sea),
+    });
+    return surfaces[surfaces.length - 1];
+  };
+  const warmth = warmthOf(wet, null, reckon, nodes);
+  assert.ok(warmth?.plates);
+  const now = total - warmth.held;
+  const at = (ago: number) => {
+    const time = AGE - ago * GIGAYEAR;
+    const after = surfaces.findIndex(({ since }) => since > time);
+    const [early, late] = [surfaces[after - 1], surfaces[after]];
+    const part = (time - early.since) / (late.since - early.since);
+    return {
+      sea: early.water + (late.water - early.water) * part,
+      land: 1 - early.flooded - (late.flooded - early.flooded) * part,
+    };
+  };
+  assert.ok(between(at(2.5).sea / now, 1.35, 1.75), `${at(2.5).sea / now} oceans 2.5 Ga`);
+  assert.ok(between(warmth.held / ocean, 0.56, 1.3), `${warmth.held / ocean} in the rock`);
+  assert.ok(at(3.5).land < 0.07, `land ${at(3.5).land} 3.5 Ga`);
+  assert.ok(between(at(2.5).land, 0.035, 0.3), `land ${at(2.5).land} 2.5 Ga`);
+  assert.ok(between(1 - coverOf(now, EARTH_MASS, wet.radius), 0.25, 0.33), "land now");
+  assert.ok(between(riseOf(1623 + 285, true), 1450, 1850), `${riseOf(1908, true)} m`);
+  assert.equal(riseOf(1908, false), 0);
 });
 
 test("a body that kept the gas of its rock keeps the surface of its past and ends at today's", () => {

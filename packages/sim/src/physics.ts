@@ -1552,14 +1552,35 @@ export function heldOf(
   return held >= (1 - HELD_ROUNDED) * physics.ice ? physics.ice : held;
 }
 
-export function coverOf(liquid: number, mass: number, radius: number): number {
+export function coverOf(liquid: number, mass: number, radius: number, rise = 0): number {
   if (!(liquid >= DAMP_LEAST * mass)) {
     return 0;
   }
   const layer =
     ((liquid * EARTH_BASINS) / (EARTH_OCEAN * 4 * Math.PI * radius ** 2)) *
     (gravityOf(mass, radius) / gravityOf(EARTH_MASS, EARTH_RADIUS));
-  return layer > EARTH_LAYER ? keptAbove(layer) : basinsCover(layer);
+  const sea = layer > EARTH_LAYER ? keptAbove(layer) : basinsCover(layer);
+  return rise > 0 && sea < 1 ? 1 - landAbove(levelOf(1 - sea) + rise) : sea;
+}
+
+function levelOf(land: number): number {
+  const at = HYPSOMETRY.findIndex(([, above]) => above <= land);
+  if (at <= 0) {
+    return HYPSOMETRY[Math.max(0, at)][0];
+  }
+  const [low, above] = HYPSOMETRY[at - 1];
+  const [high, below] = HYPSOMETRY[at];
+  return low + ((high - low) * (above - land)) / (above - below);
+}
+
+function landAbove(height: number): number {
+  const at = HYPSOMETRY.findIndex(([level]) => level > height);
+  if (at <= 0) {
+    return at < 0 ? 0 : 1;
+  }
+  const [low, above] = HYPSOMETRY[at - 1];
+  const [high, below] = HYPSOMETRY[at];
+  return above + ((below - above) * (height - low)) / (high - low);
 }
 
 function keptAbove(layer: number): number {

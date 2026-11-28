@@ -44,6 +44,7 @@ export interface Place {
   radius: number;
   water: number;
   salt: number;
+  rise?: number;
 }
 
 export interface Frost {
@@ -1100,7 +1101,7 @@ function banded(
   const liquid = Math.max(0, place.water - steam);
   const deck = given.deck ?? 0;
   const wettable = thick && !runsAway(light, deck) && mean < CRITICAL;
-  const sea = wettable ? coverOf(liquid, place.mass, place.radius) : 0;
+  const sea = wettable ? coverOf(liquid, place.mass, place.radius, place.rise) : 0;
   const land = 1 - sea;
   const capping = !thick && liquid > 0 && place.water < ICY_SHARE * place.mass;
   const snowy =
@@ -1391,7 +1392,7 @@ function frostedOf(given: Volatiles, place: Place, frost: Frost, shape: Shape): 
   if (given.frozen) {
     return 0;
   }
-  const sea = coverOf(place.water, place.mass, place.radius);
+  const sea = coverOf(place.water, place.mass, place.radius, place.rise);
   let lit = 0;
   let zenith = 0;
   for (let band = 0; band < BANDS; band++) {
@@ -1437,6 +1438,7 @@ function putPlace(place: Place): void {
   putKey(place.radius);
   putKey(place.water);
   putKey(place.salt);
+  putKey(place.rise ?? 0);
 }
 
 function putFrost(frost: Frost | null): void {
