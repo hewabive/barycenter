@@ -227,6 +227,17 @@ const BASINS = (() => {
   }
   return sums;
 })();
+const ISOSTASY = { water: 1000, granite: 2900, basalt: 3000, mantle: 3300 };
+const OCEAN_CRUST = 6e3;
+const THICKEST_CRUST = 70e3;
+const LOADED = (ISOSTASY.mantle - ISOSTASY.water) / (ISOSTASY.mantle - ISOSTASY.granite);
+const CRUST_ROOT =
+  (OCEAN_CRUST * (ISOSTASY.mantle - ISOSTASY.basalt)) / (ISOSTASY.mantle - ISOSTASY.granite);
+const EARTH_LAYER = EARTH_BASINS / (4 * Math.PI * EARTH_RADIUS ** 2);
+const EARTH_SEA = basinsCover(EARTH_LAYER);
+const CONTINENT_VOLUME = (1 - EARTH_SEA) * (LOADED * (EARTH_LAYER / EARTH_SEA) + CRUST_ROOT);
+const KEPT_LAYER =
+  ((THICKEST_CRUST - CRUST_ROOT) / LOADED) * (1 - CONTINENT_VOLUME / THICKEST_CRUST);
 const WHOLE_ICE = 0.999;
 const MOSTLY_ICE = 0.5;
 const HUMIDITY: Partial<Record<Gas, number>> = { water: 0.6, methane: 0.45 };
@@ -1304,6 +1315,20 @@ export function coverOf(liquid: number, mass: number, radius: number): number {
   const layer =
     ((liquid * EARTH_BASINS) / (EARTH_OCEAN * 4 * Math.PI * radius ** 2)) *
     (gravityOf(mass, radius) / gravityOf(EARTH_MASS, EARTH_RADIUS));
+  return layer > EARTH_LAYER ? keptAbove(layer) : basinsCover(layer);
+}
+
+function keptAbove(layer: number): number {
+  if (layer >= KEPT_LAYER) {
+    return 1;
+  }
+  const linear = CRUST_ROOT - CONTINENT_VOLUME - LOADED * layer;
+  const depth =
+    (Math.sqrt(linear * linear + 4 * LOADED * CRUST_ROOT * layer) - linear) / (2 * LOADED);
+  return 1 - CONTINENT_VOLUME / (LOADED * depth + CRUST_ROOT);
+}
+
+function basinsCover(layer: number): number {
   const at = BASINS.findIndex((filled) => filled > layer);
   if (at < 0) {
     return 1;
