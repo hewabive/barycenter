@@ -1885,11 +1885,18 @@ export function glowingOf(host: Physics, done: number): (time: number) => number
   const agedAt = (time: number) => (fluid ? aging(time) : time);
   const own = innerHeat(host.mass, agedAt(host.age), host.vigor);
   const lit = fluid ? Math.max(0, host.heat ** 4 - own ** 4) : host.heat ** 4;
+  const known = new Map<number, number>();
   return (time) => {
+    const found = known.get(time);
+    if (found !== undefined) {
+      return found;
+    }
     const since = agedAt(Math.max(time, done));
     const width = Math.max(host.radius, youngRadius(host.mass, since));
     const kept = fluid ? glowOf(width, innerHeat(host.mass, since, host.vigor)) : 0;
-    return glowOf(host.radius, lit ** 0.25) + kept;
+    const glow = glowOf(host.radius, lit ** 0.25) + kept;
+    known.set(time, glow);
+    return glow;
   };
 }
 

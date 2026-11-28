@@ -1,4 +1,5 @@
 import { wrapped } from "./interior.ts";
+import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { type Star, withinOf } from "./stars.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
 
@@ -319,6 +320,13 @@ const CARBON = GASES.indexOf("carbon dioxide");
 const WATER = GASES.indexOf("water");
 const NITROGEN = GASES.indexOf("nitrogen");
 const HYDROGEN = GASES.indexOf("hydrogen");
+const GAS_COUNT = GASES.length;
+const CLIMATES_KEPT = 4096;
+const climates = recallOf<Climate>(CLIMATES_KEPT);
+const HUMIDITIES = GASES.map((gas) => HUMIDITY[gas] ?? 1);
+const VAPOR_CURVES = GASES.map((gas) => VAPORS[gas]);
+const LINED = GASES.map((gas) => LINES[gas] ?? null);
+const SCATTERS = GASES.map((gas) => SCATTERING[gas]);
 const CARBON_ONSET = 8.6e-6;
 const CARBON_LOG = 0.0536;
 const CARBON_THICK: [gain: number, power: number] = [1.38, 0.5501];
@@ -1011,16 +1019,28 @@ export function vaporOf(gas: Gas, heat: number): number {
 }
 
 function dryOf(partials: number[]): number {
-  return partials.reduce((sum, part, index) => (index === WATER ? sum : sum + part), 0);
+  let sum = 0;
+  for (let index = 0; index < GAS_COUNT; index++) {
+    if (index !== WATER) {
+      sum += partials[index];
+    }
+  }
+  return sum;
 }
 
-function carbonDepth(partials: number[], heat: number, pull: number): number {
+function vaporAt(index: number, heat: number): number {
+  const curve = VAPOR_CURVES[index];
+  return curve === null
+    ? Number.POSITIVE_INFINITY
+    : EARTH_AIR * Math.exp(-curve[1] * (1 / heat - 1 / curve[0]));
+}
+
+function carbonDepth(partials: number[], dry: number, heat: number, pull: number): number {
   const most = ((heat / CARBON_FROST) ** 4 - 1) / 0.75;
   if (most <= 0) {
     return 0;
   }
-  const amount =
-    (partials[CARBON] / EARTH_AIR) * (dryOf(partials) / EARTH_AIR) * (EARTH_GRAVITY / pull);
+  const amount = (partials[CARBON] / EARTH_AIR) * (dry / EARTH_AIR) * (EARTH_GRAVITY / pull);
   const [gain, power] = CARBON_THICK;
   const plain = CARBON_LOG * Math.log1p(amount / CARBON_ONSET) + gain * amount ** power;
   return plain / (1 + plain / most);
@@ -1028,8 +1048,9 @@ function carbonDepth(partials: number[], heat: number, pull: number): number {
 
 function pairedDepth(partials: number[], heat: number, pull: number): number {
   const [gain, cold, power, bend, ease] = NITROGEN_PAIRED;
-  const nitrogen = (partials[NITROGEN] / EARTH_AIR) * Math.sqrt(EARTH_GRAVITY / pull);
-  const hydrogen = (partials[HYDROGEN] / EARTH_AIR) * Math.sqrt(EARTH_GRAVITY / pull);
+  const lifted = Math.sqrt(EARTH_GRAVITY / pull);
+  const nitrogen = (partials[NITROGEN] / EARTH_AIR) * lifted;
+  const hydrogen = (partials[HYDROGEN] / EARTH_AIR) * lifted;
   return (
     (gain * (200 / heat) ** cold * nitrogen ** power) / (1 + nitrogen / bend) ** ease +
     HYDROGEN_PAIRED[0] * hydrogen ** HYDROGEN_PAIRED[1]
@@ -1038,19 +1059,19 @@ function pairedDepth(partials: number[], heat: number, pull: number): number {
 
 function warmed(partials: number[], heat: number, pull: number): number {
   const steam = partials[WATER] / EARTH_AIR;
-  const widened = Math.max(1, dryOf(partials) / EARTH_AIR + steam) / Math.max(1, steam);
-  const depth = GASES.reduce(
-    (sum, gas, index) => {
-      const lines = LINES[gas];
-      if (lines === undefined) {
-        return sum;
-      }
-      const [gain, power] = lines;
-      const path = (partials[index] / EARTH_AIR) * (EARTH_GRAVITY / pull);
-      return sum + gain * (index === WATER ? path * widened : path) ** power;
-    },
-    carbonDepth(partials, heat, pull) + pairedDepth(partials, heat, pull),
-  );
+  const dry = dryOf(partials);
+  const widened = Math.max(1, dry / EARTH_AIR + steam) / Math.max(1, steam);
+  const lifted = EARTH_GRAVITY / pull;
+  let depth = carbonDepth(partials, dry, heat, pull) + pairedDepth(partials, heat, pull);
+  for (let index = 0; index < GAS_COUNT; index++) {
+    const lines = LINED[index];
+    if (lines === null) {
+      continue;
+    }
+    const [gain, power] = lines;
+    const path = (partials[index] / EARTH_AIR) * lifted;
+    depth += gain * (index === WATER ? path * widened : path) ** power;
+  }
   return (1 + 0.75 * depth) ** 0.25;
 }
 
@@ -1060,23 +1081,41 @@ function scatteredOf(depth: number): number {
   return lift / (1 + lift);
 }
 
-function brightOf(
-  partials: number[],
-  air: number,
-  pull: number,
-  hue: number,
-  heat: number,
-): number {
-  const depths = GASES.map((gas, index) => (partials[index] / pull) * SCATTERING[gas]);
-  const depth = depths.reduce((sum, part) => sum + part, 0);
-  const soaked = Math.min(1, (SCATTER_SOAKED[0] / hue) ** SCATTER_SOAKED[1]);
-  const kept = 1 - (depths[CARBON] * soaked + depths[WATER]) / depth;
+interface Tint {
+  soaked: number;
+  tint: number;
+  earth: number;
+}
+
+function overOf(scattered: number, tint: number): number {
+  const layer = SCATTER_KEPT * scatteredOf(scattered * tint);
+  return layer + ((1 - layer) ** 2 * BRIGHT_AIR) / (1 - layer * BRIGHT_AIR);
+}
+
+function tintOf(hue: number): Tint {
   const tint = (hue / SCATTER_HUE[0]) ** SCATTER_HUE[1];
-  const over = (scattered: number) => {
-    const layer = SCATTER_KEPT * scatteredOf(scattered * tint);
-    return layer + ((1 - layer) ** 2 * BRIGHT_AIR) / (1 - layer * BRIGHT_AIR);
+  return {
+    soaked: Math.min(1, (SCATTER_SOAKED[0] / hue) ** SCATTER_SOAKED[1]),
+    tint,
+    earth: overOf(SCATTERED_EARTH, tint),
   };
-  const scattering = BRIGHT_AIR + Math.max(0, over(depth) - over(SCATTERED_EARTH)) * kept;
+}
+
+function brightOf(partials: number[], air: number, pull: number, hue: Tint, heat: number): number {
+  let depth = 0;
+  let carbon = 0;
+  let water = 0;
+  for (let index = 0; index < GAS_COUNT; index++) {
+    const part = (partials[index] / pull) * SCATTERS[index];
+    depth += part;
+    if (index === CARBON) {
+      carbon = part;
+    } else if (index === WATER) {
+      water = part;
+    }
+  }
+  const kept = 1 - (carbon * hue.soaked + water) / depth;
+  const scattering = BRIGHT_AIR + Math.max(0, overOf(depth, hue.tint) - hue.earth) * kept;
   const veiled =
     (partials[WATER] + smooth(DECK_HEAT[0], DECK_HEAT[1], heat) * partials[CARBON]) /
     Math.max(air, 1);
@@ -1084,29 +1123,60 @@ function brightOf(
   return Math.max(scattering, BRIGHT_AIR + (BRIGHT_DECK - BRIGHT_AIR) * deck);
 }
 
+function sumOf(parts: number[]): number {
+  let sum = 0;
+  for (const part of parts) {
+    sum += part;
+  }
+  return sum;
+}
+
+export function putVolatiles(given: Volatiles): void {
+  putKey(given.glow);
+  putKey(given.distance);
+  putKey(given.pull);
+  putKey(given.hue);
+  putKeys(given.stock);
+  putKey(given.pool);
+  putKeyFlag(given.frozen);
+  putKeyMaybe(given.ceiling);
+  putKeyMaybe(given.hint);
+  putKeyMaybe(given.rise);
+  putKeyMaybe(given.exact);
+}
+
 export function climateOf(given: Volatiles): Climate {
-  const whole = (parts: number[]) => parts.reduce((sum, part) => sum + part, 0);
-  const water = GASES.indexOf("water");
+  startKey();
+  putVolatiles(given);
+  const key = sealKey();
+  return climates.find(key) ?? climates.keep(key, reckonedClimate(given));
+}
+
+function reckonedClimate(given: Volatiles): Climate {
   const runaway = lightAt(given.glow, given.distance) >= RUNAWAY;
+  const hue = tintOf(given.hue);
+  const spread = 16 * Math.PI * RADIATION * given.distance ** 2;
   const settle = (steam: number, pooled: boolean, boiled = false) => {
     const roundAt = (heat: number, before: number) => {
       const trap = COLD_TRAP + (1 - COLD_TRAP) * smooth(3, 5, Math.log10(Math.max(before, 1)));
-      const partials = GASES.map((gas, index) => {
-        const coldest = gas === "water" && pooled ? heat : trap * heat;
-        const vapor = (HUMIDITY[gas] ?? 1) * vaporOf(gas, coldest);
+      const cold = trap * heat;
+      const partials: number[] = [];
+      for (let index = 0; index < GAS_COUNT; index++) {
+        const coldest = index === WATER && pooled ? heat : cold;
+        const vapor = HUMIDITIES[index] * vaporAt(index, coldest);
         const most =
-          gas === "water" ? (boiled ? Number.POSITIVE_INFINITY : Math.min(steam, vapor)) : vapor;
-        return Math.min(given.stock[index], most);
-      });
-      const air = whole(partials);
+          index === WATER ? (boiled ? Number.POSITIVE_INFINITY : Math.min(steam, vapor)) : vapor;
+        partials.push(Math.min(given.stock[index], most));
+      }
+      const air = sumOf(partials);
       const bright =
         air > TRIPLE_AIR
-          ? brightOf(partials, air, given.pull, given.hue, heat)
+          ? brightOf(partials, air, given.pull, hue, heat)
           : given.frozen
             ? BRIGHT_ICE
             : BRIGHT_DUST;
       const albedo = air > TRIPLE_AIR ? Math.min(BRIGHT_MOST, bright + (given.rise ?? 0)) : bright;
-      const bare = balanceHeat(given.glow, given.distance, albedo);
+      const bare = ((given.glow * (1 - albedo)) / spread) ** 0.25;
       const kept = 1 - STUFFY_MOST * smooth(STUFFY_HEAT[0], STUFFY_HEAT[1], bare);
       const next = Math.min(
         given.ceiling ?? bare * 10,
@@ -1115,7 +1185,7 @@ export function climateOf(given: Volatiles): Climate {
       return { air, partials, next, bare, bright };
     };
     let heat = given.hint ?? balanceHeat(given.glow, given.distance, BRIGHT_AIR);
-    let air = whole(given.stock);
+    let air = sumOf(given.stock);
     let partials = given.stock;
     let bright = BRIGHT_AIR;
     let trail: number[] = [];
@@ -1142,7 +1212,7 @@ export function climateOf(given: Volatiles): Climate {
     }
     const sea =
       !boiled &&
-      given.stock[water] - partials[water] >= given.pool &&
+      given.stock[WATER] - partials[WATER] >= given.pool &&
       air >= TRIPLE_AIR &&
       heat >= MELTING &&
       heat < CRITICAL;
@@ -1151,7 +1221,7 @@ export function climateOf(given: Volatiles): Climate {
         ? smooth(
             Math.log10(STEAMED_AIR[0]),
             Math.log10(STEAMED_AIR[1]),
-            Math.log10(Math.max(partials[water], 1)),
+            Math.log10(Math.max(partials[WATER], 1)),
           )
         : 0;
     const floor = Math.min(given.ceiling ?? STEAMED_HEAT, Math.max(heat, STEAMED_HEAT));

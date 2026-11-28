@@ -76,6 +76,12 @@ interface Phase {
   from: number;
   unit: number;
   table: Float64Array;
+  fill: ((index: number) => number) | null;
+}
+
+interface Lazy {
+  table: Float64Array;
+  fill: (index: number) => number;
 }
 
 interface Part {
@@ -230,19 +236,48 @@ function traced(nodes: number[][]): Curve {
   };
 }
 
-function tabled(unit: number, most: number, curve: Curve): Float64Array {
-  const count = Math.ceil(RATE * Math.log1p(most / unit)) + 2;
-  return Float64Array.from({ length: count }, (_, index) => curve(unit * Math.expm1(index / RATE)));
+function countOf(unit: number, most: number): number {
+  return Math.ceil(RATE * Math.log1p(most / unit)) + 2;
 }
 
-function read({ table, unit }: Phase, pressure: number): number {
-  const place = RATE * Math.log1p(Math.max(0, pressure) / unit);
-  const index = Math.min(table.length - 2, Math.floor(place));
-  return table[index] + (table[index + 1] - table[index]) * (place - index);
+function tabled(unit: number, most: number, curve: Curve): Float64Array {
+  return Float64Array.from({ length: countOf(unit, most) }, (_, index) =>
+    curve(unit * Math.expm1(index / RATE)),
+  );
+}
+
+function lazily(unit: number, most: number, curve: Curve): Lazy {
+  return {
+    table: new Float64Array(countOf(unit, most)).fill(Number.NaN),
+    fill: (index) => curve(unit * Math.expm1(index / RATE)),
+  };
+}
+
+function entryOf(phase: Phase, index: number): number {
+  const value = phase.table[index];
+  if (!Number.isNaN(value) || phase.fill === null) {
+    return value;
+  }
+  const made = phase.fill(index);
+  phase.table[index] = made;
+  return made;
+}
+
+function read(phase: Phase, pressure: number): number {
+  const place = RATE * Math.log1p(Math.max(0, pressure) / phase.unit);
+  const index = Math.min(phase.table.length - 2, Math.floor(place));
+  const low = entryOf(phase, index);
+  return low + (entryOf(phase, index + 1) - low) * (place - index);
 }
 
 function solid(matter: Matter, form: Form, from: number, curve: Curve): Phase {
-  return { matter, form, from, unit: SOLID_UNIT, table: tabled(SOLID_UNIT, SOLID_MOST, curve) };
+  const table = tabled(SOLID_UNIT, SOLID_MOST, curve);
+  return { matter, form, from, unit: SOLID_UNIT, table, fill: null };
+}
+
+function blended(curve: Curve): Phase {
+  const unit = SOLID_UNIT;
+  return { matter: "blend", form: "blend", from: 0, unit, ...lazily(unit, SOLID_MOST, curve) };
 }
 
 type Hard = "iron" | "rock" | "ice";
@@ -293,7 +328,7 @@ function rowAt(traced: Adiabats, pascals: number, kelvin: number): number {
 
 const gridded = new Map<Adiabats, Float64Array[]>();
 
-function adiabat(traced: Adiabats, unit: number, most: number, place: number): Float64Array {
+function adiabat(traced: Adiabats, unit: number, most: number, place: number): Lazy {
   const { pressure, density, fine } = traced;
   const rows =
     gridded.get(traced) ??
@@ -307,7 +342,10 @@ function adiabat(traced: Adiabats, unit: number, most: number, place: number): F
   gridded.set(traced, rows);
   const row = Math.min(rows.length - 2, Math.floor(place));
   const [low, high] = [rows[row], rows[row + 1]];
-  return low.map((value, index) => Math.exp(value + (high[index] - value) * (place - row)));
+  return {
+    table: new Float64Array(low.length).fill(Number.NaN),
+    fill: (index) => Math.exp(low[index] + (high[index] - low[index]) * (place - row)),
+  };
 }
 
 interface Air {
@@ -332,8 +370,8 @@ function gaseous(own: number, lit: number, gravity: number): Air {
   const place = rowAt(HYDROGEN_ADIABATS, foot, shine(foot));
   const deep = adiabat(HYDROGEN_ADIABATS, GAS_UNIT, GAS_MOST, place);
   const phases: Phase[] = [
-    { matter: "gas", form: "stirred", from: foot > SKY ? foot : 0, unit: GAS_UNIT, table: deep },
-    { matter: "metal", form: "metal", from: METAL_FROM, unit: GAS_UNIT, table: deep },
+    { matter: "gas", form: "stirred", from: foot > SKY ? foot : 0, unit: GAS_UNIT, ...deep },
+    { matter: "metal", form: "metal", from: METAL_FROM, unit: GAS_UNIT, ...deep },
   ];
   const heat = (pascals: number) =>
     pascals < foot ? shine(pascals) : warmAt(HYDROGEN_ADIABATS, place, pascals);
@@ -342,13 +380,13 @@ function gaseous(own: number, lit: number, gravity: number): Air {
   }
   const dense = read(phases[0], foot);
   const footing = shine(foot);
-  const thin = tabled(
+  const thin = lazily(
     GAS_UNIT,
     1.1 * foot,
     (pascals) => (dense * (pascals / foot) * footing) / shine(Math.min(pascals, foot)),
   );
   return {
-    phases: [{ matter: "gas", form: "still", from: 0, unit: GAS_UNIT, table: thin }, ...phases],
+    phases: [{ matter: "gas", form: "still", from: 0, unit: GAS_UNIT, ...thin }, ...phases],
     skin: shine(SKY),
     heat,
   };
@@ -361,9 +399,9 @@ interface Steam {
 
 function steamed(joint: number, kelvin: number): Steam {
   const place = rowAt(WATER_ADIABATS, joint, kelvin);
-  const table = adiabat(WATER_ADIABATS, SOLID_UNIT, SOLID_MOST, place);
+  const water = adiabat(WATER_ADIABATS, SOLID_UNIT, SOLID_MOST, place);
   return {
-    phases: [{ matter: "ice", form: "water", from: 0, unit: SOLID_UNIT, table }],
+    phases: [{ matter: "ice", form: "water", from: 0, unit: SOLID_UNIT, ...water }],
     heat: (pascals) => warmAt(WATER_ADIABATS, place, pascals),
   };
 }
@@ -580,7 +618,7 @@ export function solidOf(mass: number, shares: Solids): Interior {
     const parts: Part[] =
       loose >= round || order.length === 1
         ? stacked(mass, order, true)
-        : [{ bound: Number.POSITIVE_INFINITY, phases: [solid("blend", "blend", 0, mixed)] }];
+        : [{ bound: Number.POSITIVE_INFINITY, phases: [blended(mixed)] }];
     const tight = Math.cbrt((3 * mass) / (4 * Math.PI * packed));
     const first = (4 * Math.PI * GRAVITY * packed ** 2 * tight ** 2) / 3;
     const found = solved(mass, parts, first, 0, LEAN_SOLID);

@@ -1,0 +1,101 @@
+let scratch = new Float64Array(1024);
+let words = new Uint32Array(scratch.buffer);
+let filled = 0;
+
+export interface Key {
+  values: Float64Array;
+  hash: number;
+}
+
+export interface Recall<T> {
+  find: (key: Key) => T | undefined;
+  keep: (key: Key, value: T) => T;
+}
+
+export function startKey(): void {
+  filled = 0;
+}
+
+export function putKey(value: number): void {
+  if (filled === scratch.length) {
+    const wider = new Float64Array(2 * scratch.length);
+    wider.set(scratch);
+    scratch = wider;
+    words = new Uint32Array(scratch.buffer);
+  }
+  scratch[filled] = value;
+  filled += 1;
+}
+
+export function putKeyFlag(value: boolean): void {
+  putKey(value ? 1 : 0);
+}
+
+export function putKeyMaybe(value: number | undefined): void {
+  if (value === undefined) {
+    putKey(0);
+  } else {
+    putKey(1);
+    putKey(value);
+  }
+}
+
+export function putKeys(values: ArrayLike<number>): void {
+  putKey(values.length);
+  for (let index = 0; index < values.length; index++) {
+    putKey(values[index]);
+  }
+}
+
+export function sealKey(): Key {
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < 2 * filled; index++) {
+    hash = Math.imul(hash ^ words[index], 0x01000193);
+  }
+  return { values: scratch.slice(0, filled), hash };
+}
+
+function same(left: Float64Array, right: Float64Array): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  for (let index = 0; index < left.length; index++) {
+    if (!Object.is(left[index], right[index])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function recallOf<T>(most: number): Recall<T> {
+  const kept = new Map<number, { values: Float64Array; value: T }[]>();
+  let size = 0;
+  return {
+    find: (key) => {
+      const bucket = kept.get(key.hash);
+      if (bucket === undefined) {
+        return undefined;
+      }
+      for (const entry of bucket) {
+        if (same(entry.values, key.values)) {
+          return entry.value;
+        }
+      }
+      return undefined;
+    },
+    keep: (key, value) => {
+      if (size >= most) {
+        kept.clear();
+        size = 0;
+      }
+      const bucket = kept.get(key.hash);
+      if (bucket === undefined) {
+        kept.set(key.hash, [{ values: key.values, value }]);
+      } else {
+        bucket.push({ values: key.values, value });
+      }
+      size += 1;
+      return value;
+    },
+  };
+}

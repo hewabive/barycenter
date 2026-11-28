@@ -12,6 +12,7 @@ import {
   GIGAYEAR,
   ICE_DENSE,
   ICY_SHARE,
+  putVolatiles,
   RADIATION,
   ROCK_CREEP,
   ROCK_STORE,
@@ -22,6 +23,7 @@ import {
   type Volatiles,
   WATER_STORE,
 } from "./physics.ts";
+import { putKey, putKeyFlag, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { type Bands, GASES, type Gas, type Winter } from "./types.ts";
 
 export interface Sky {
@@ -139,10 +141,12 @@ const SETTLED = 2e-4;
 const RISES = [-0.05, 0.7];
 const SAMPLES_MOST = 128;
 const SHAPES_KEPT = 4096;
+const ZONED_KEPT = 4096;
 const WATER = GASES.indexOf("water");
 const CARBON = GASES.indexOf("carbon dioxide");
 
 const shapes = new Map<string, Shape>();
+const zonings = recallOf<Zoned>(ZONED_KEPT);
 const faces = Float64Array.from({ length: BANDS + 1 }, (_, face) => {
   const x = -1 + face * WIDTH;
   return 1 - x * x;
@@ -1337,7 +1341,41 @@ export function thawedOf(before: Frost | null): number {
   return 1 - snow / before.snow.length;
 }
 
+function putPlace(place: Place): void {
+  putKey(place.sky.lean);
+  putKey(place.sky.stretch);
+  putKey(place.sky.year);
+  putKey(place.sky.day);
+  putKeyFlag(place.sky.facing);
+  putKey(place.host);
+  putKey(place.lent);
+  putKey(place.fall);
+  putKey(place.mass);
+  putKey(place.radius);
+  putKey(place.water);
+  putKey(place.salt);
+}
+
+function putFrost(frost: Frost | null): void {
+  putKeyFlag(frost !== null);
+  if (frost !== null) {
+    putKeys(frost.sea);
+    putKeys(frost.cover);
+    putKeys(frost.snow);
+    putKey(frost.veil);
+  }
+}
+
 export function zonedClimate(given: Volatiles, place: Place, before: Frost | null): Zoned {
+  startKey();
+  putVolatiles(given);
+  putPlace(place);
+  putFrost(before);
+  const key = sealKey();
+  return zonings.find(key) ?? zonings.keep(key, zonedOf(given, place, before));
+}
+
+function zonedOf(given: Volatiles, place: Place, before: Frost | null): Zoned {
   const shape = shapeOf(place.sky);
   const facing = place.sky.facing;
   let frost = before !== null && !facing ? before : bare();

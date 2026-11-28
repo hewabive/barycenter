@@ -297,30 +297,38 @@ function compact(actor: Actor | null): actor is Actor & { left: Left } {
 }
 
 function detached(actors: [Actor, Actor | null], base: Base): Reader {
+  let last: { age: number; link: Link } | null = null;
   return (age) => {
-    const first = phaseOf(actors[0], age);
-    if (actors[1] === null) {
-      return { stars: [first, null], orbit: 0, stretch: 0, flow: null };
+    if (last === null || last.age !== age) {
+      last = { age, link: linkOf(actors, base, age) };
     }
-    const second = phaseOf(actors[1], age);
-    const wide = base.weight / (first.mass + second.mass);
-    const shares = [lobeOf(first.mass / second.mass), lobeOf(second.mass / first.mass)];
-    const near = base.orbit * (1 - base.stretch) * wide;
-    const fill = Math.max(first.swell / shares[0], second.swell / shares[1]) / near;
-    const stretch = base.stretch * (1 - smooth(ROUNDING[0], ROUNDING[1], fill));
-    const even = (base.orbit * wide * (1 - base.stretch ** 2)) / (1 - stretch ** 2);
-    const orbit =
-      base.wave > 0 ? Math.max(0, even ** 4 - base.wave * (age - base.from)) ** 0.25 : even;
-    const reach = orbit * (1 - stretch);
-    return {
-      stars: [
-        { ...first, lobe: first.radius / (reach * shares[0]) },
-        { ...second, lobe: second.radius / (reach * shares[1]) },
-      ],
-      orbit,
-      stretch,
-      flow: null,
-    };
+    return last.link;
+  };
+}
+
+function linkOf(actors: [Actor, Actor | null], base: Base, age: number): Link {
+  const first = phaseOf(actors[0], age);
+  if (actors[1] === null) {
+    return { stars: [first, null], orbit: 0, stretch: 0, flow: null };
+  }
+  const second = phaseOf(actors[1], age);
+  const wide = base.weight / (first.mass + second.mass);
+  const shares = [lobeOf(first.mass / second.mass), lobeOf(second.mass / first.mass)];
+  const near = base.orbit * (1 - base.stretch) * wide;
+  const fill = Math.max(first.swell / shares[0], second.swell / shares[1]) / near;
+  const stretch = base.stretch * (1 - smooth(ROUNDING[0], ROUNDING[1], fill));
+  const even = (base.orbit * wide * (1 - base.stretch ** 2)) / (1 - stretch ** 2);
+  const orbit =
+    base.wave > 0 ? Math.max(0, even ** 4 - base.wave * (age - base.from)) ** 0.25 : even;
+  const reach = orbit * (1 - stretch);
+  return {
+    stars: [
+      { ...first, lobe: first.radius / (reach * shares[0]) },
+      { ...second, lobe: second.radius / (reach * shares[1]) },
+    ],
+    orbit,
+    stretch,
+    flow: null,
   };
 }
 
