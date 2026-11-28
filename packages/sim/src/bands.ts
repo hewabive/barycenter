@@ -131,6 +131,7 @@ const ACROSS = [
 ];
 const SPREAD_STEPS = 32;
 const SPAN_LEAST = 1e-5;
+const EXCHANGE = 0.8;
 const NEAR_POLE = [1, 0.995, 0.98];
 const ROUNDS = 8;
 const EVEN = 1e12;
@@ -830,6 +831,8 @@ const lasting = new Array<number>(BANDS).fill(0);
 const bared = new Float64Array(BANDS);
 const opened = new Float64Array(BANDS);
 const annualLight = new Float64Array(BANDS);
+const landStores = new Float64Array(BANDS);
+const seaStores = new Float64Array(BANDS);
 
 function seriesOf(
   shape: Shape,
@@ -879,6 +882,116 @@ function seriesOf(
     for (let band = 0; band < BANDS; band++) {
       series[at + band] = Math.max(floor, Math.min(ceiling[band], series[at + band]));
     }
+  }
+}
+
+const pairs = new Float64Array(BANDS * 8);
+const pairCarried = new Float64Array(BANDS * 4);
+const pairSwing = new Float64Array(BANDS * 4);
+const pairPush = new Float64Array(BANDS * 4);
+const landKept = new Float64Array(BANDS);
+const seaKept = new Float64Array(BANDS);
+
+const block = new Float64Array(8);
+const vector = new Float64Array(4);
+
+function times(at: number, into: Float64Array, offset: number): void {
+  const [re, im, otherRe, otherIm] = vector;
+  into[offset] =
+    pairs[at] * re - pairs[at + 1] * im + pairs[at + 2] * otherRe - pairs[at + 3] * otherIm;
+  into[offset + 1] =
+    pairs[at] * im + pairs[at + 1] * re + pairs[at + 2] * otherIm + pairs[at + 3] * otherRe;
+  into[offset + 2] =
+    pairs[at + 4] * re - pairs[at + 5] * im + pairs[at + 6] * otherRe - pairs[at + 7] * otherIm;
+  into[offset + 3] =
+    pairs[at + 4] * im + pairs[at + 5] * re + pairs[at + 6] * otherIm + pairs[at + 7] * otherRe;
+}
+
+function solvePaired(toSea: number, toLand: number): void {
+  for (let band = 0; band < BANDS; band++) {
+    const below = links[band];
+    const held = base[band] + below + links[band + 1];
+    block.set([held + toSea, landKept[band], -toSea, 0, -toLand, 0, held + toLand, seaKept[band]]);
+    pairCarried.set(pairPush.subarray(band * 4, band * 4 + 4), band * 4);
+    if (band > 0) {
+      const at = (band - 1) * 8;
+      for (let part = 0; part < 8; part++) {
+        block[part] -= below * below * pairs[at + part];
+      }
+      vector.set(pairCarried.subarray((band - 1) * 4, band * 4));
+      times(at, pairSwing, 0);
+      for (let part = 0; part < 4; part++) {
+        pairCarried[band * 4 + part] += below * pairSwing[part];
+      }
+    }
+    const [aRe, aIm, bRe, bIm, cRe, cIm, dRe, dIm] = block;
+    const detRe = aRe * dRe - aIm * dIm - (bRe * cRe - bIm * cIm);
+    const detIm = aRe * dIm + aIm * dRe - (bRe * cIm + bIm * cRe);
+    const size = detRe * detRe + detIm * detIm;
+    const overRe = detRe / size;
+    const overIm = -detIm / size;
+    const at = band * 8;
+    block.set([dRe, dIm, -bRe, -bIm, -cRe, -cIm, aRe, aIm]);
+    for (let part = 0; part < 8; part += 2) {
+      pairs[at + part] = block[part] * overRe - block[part + 1] * overIm;
+      pairs[at + part + 1] = block[part] * overIm + block[part + 1] * overRe;
+    }
+  }
+  for (let band = BANDS - 1; band >= 0; band--) {
+    const above = band === BANDS - 1 ? 0 : links[band + 1];
+    for (let part = 0; part < 4; part++) {
+      vector[part] =
+        pairCarried[band * 4 + part] +
+        above * (band === BANDS - 1 ? 0 : pairSwing[(band + 1) * 4 + part]);
+    }
+    times(band * 8, pairSwing, band * 4);
+  }
+}
+
+function pairedOf(
+  shape: Shape,
+  host: number,
+  turn: number,
+  floor: number,
+  stores: [land: Float64Array, sea: Float64Array],
+  middles: [land: Float64Array, sea: Float64Array],
+  taken: [land: Float64Array, sea: Float64Array],
+  exchange: [toSea: number, toLand: number],
+  out: [land: Float64Array, sea: Float64Array],
+): void {
+  const { count, rounds } = shape;
+  for (let sample = 0; sample < count; sample++) {
+    out[0].set(middles[0], sample * BANDS);
+    out[1].set(middles[1], sample * BANDS);
+  }
+  for (let round = 1; round <= rounds; round++) {
+    const row = (round - 1) * BANDS;
+    for (let band = 0; band < BANDS; band++) {
+      const re = host * shape.real[row + band];
+      const im = host * shape.imaginary[row + band];
+      pairPush.set(
+        [taken[0][band] * re, taken[0][band] * im, taken[1][band] * re, taken[1][band] * im],
+        band * 4,
+      );
+      landKept[band] = round * turn * stores[0][band];
+      seaKept[band] = round * turn * stores[1][band];
+    }
+    solvePaired(exchange[0], exchange[1]);
+    const wave = (round - 1) * count;
+    for (let sample = 0; sample < count; sample++) {
+      const cos = shape.cos[wave + sample];
+      const sin = shape.sin[wave + sample];
+      const at = sample * BANDS;
+      for (let band = 0; band < BANDS; band++) {
+        out[0][at + band] += pairSwing[band * 4] * cos - pairSwing[band * 4 + 1] * sin;
+        out[1][at + band] += pairSwing[band * 4 + 2] * cos - pairSwing[band * 4 + 3] * sin;
+      }
+    }
+  }
+  for (let at = 0; at < count * BANDS; at++) {
+    const top = ceiling[at % BANDS];
+    out[0][at] = Math.max(floor, Math.min(top, out[0][at]));
+    out[1][at] = Math.max(floor, Math.min(top, out[1][at]));
   }
 }
 
@@ -1011,43 +1124,93 @@ function banded(
         turn,
       )
     : null;
+  const coupled = banding && sea > 0;
+  const toSea = coupled ? EXCHANGE / land : 0;
+  const toLand = coupled ? EXCHANGE / sea : 0;
   if (sea > 0) {
     for (let band = 0; band < BANDS; band++) {
       const albedo = bright - offset + (thick ? ZENITH * (shape.zenith[band] - zenith) : 0);
       bared[band] = 1 - Math.max(0, Math.min(0.95, albedo));
       const held = banding ? slope + links[band] + links[band + 1] : local[band];
-      opened[band] = steady[band] + ((bared[band] - absorbing[band]) * annualLight[band]) / held;
+      const shared = held + (toLand * held) / (held + toSea);
+      opened[band] = steady[band] + ((bared[band] - absorbing[band]) * annualLight[band]) / shared;
     }
-    seriesFor(seaStore, seaStore, null, atSea, opened, bared);
+    if (coupled) {
+      landStores.fill(landStore);
+      seaStores.fill(seaStore);
+      pairedOf(
+        shape,
+        place.host / 4,
+        turn,
+        floor,
+        [landStores, seaStores],
+        [steady, opened],
+        [absorbing, bared],
+        [toSea, toLand],
+        [onLand, atSea],
+      );
+    } else {
+      seriesFor(seaStore, seaStore, null, atSea, opened, bared);
+    }
   }
-  for (let band = 0; band < BANDS; band++) {
+  let frozenAny = false;
+  for (let band = 0; band < BANDS && sea > 0; band++) {
     let weight = 0;
     let warmest = Number.NEGATIVE_INFINITY;
     let coldest = Number.POSITIVE_INFINITY;
     let seaColdBand = 0;
-    let landColdBand = 0;
     let seaFrozen = 0;
+    for (let sample = 0; sample < count; sample++) {
+      const at = sample * BANDS + band;
+      const shine = shape.lit[at] + 1e-9;
+      const heat = atSea[at];
+      weight += shine;
+      warmest = Math.max(warmest, heat);
+      coldest = Math.min(coldest, heat);
+      seaColdBand += heat < melting ? shine : 0;
+      seaFrozen += heat < melting ? 1 : 0;
+    }
+    seaCold[band] = seaColdBand / weight;
+    seaWinter[band] = seaFrozen / count;
+    seaMargins[band] = warmest - melting;
+    openMargins[band] = coldest - melting;
+  }
+  for (let band = 0; band < BANDS && sea > 0; band++) {
+    lasting[band] = shareBelow(seaMargins, band);
+    frozenAny ||= lasting[band] > 0;
+  }
+  if (frozenAny && coupled) {
+    landStores.fill(landStore);
+    for (let band = 0; band < BANDS; band++) {
+      seaStores[band] = lasting[band] * landStore + (1 - lasting[band]) * seaStore;
+    }
+    pairedOf(
+      shape,
+      place.host / 4,
+      turn,
+      floor,
+      [landStores, seaStores],
+      [steady, steady],
+      [absorbing, absorbing],
+      [toSea, toLand],
+      [onLand, atIce],
+    );
+  } else if (frozenAny) {
+    seriesFor(seaStore, landStore, lasting, atIce);
+  }
+  for (let band = 0; band < BANDS; band++) {
+    let weight = 0;
+    let landColdBand = 0;
     let landFrozen = 0;
     for (let sample = 0; sample < count; sample++) {
       const at = sample * BANDS + band;
       const shine = shape.lit[at] + 1e-9;
       weight += shine;
-      if (sea > 0) {
-        const heat = atSea[at];
-        warmest = Math.max(warmest, heat);
-        coldest = Math.min(coldest, heat);
-        seaColdBand += heat < melting ? shine : 0;
-        seaFrozen += heat < melting ? 1 : 0;
-      }
       landColdBand += onLand[at] < FREEZING ? shine : 0;
       landFrozen += onLand[at] < FREEZING ? 1 : 0;
     }
-    seaCold[band] = seaColdBand / weight;
     landCold[band] = landColdBand / weight;
-    seaWinter[band] = seaFrozen / count;
     landWinter[band] = landFrozen / count;
-    seaMargins[band] = warmest - melting;
-    openMargins[band] = coldest - melting;
     landMargins[band] = snowy ? warmestQuarter(onLand, count, band) - FREEZING : 1;
   }
   const seaIce = new Array<number>(BANDS).fill(0);
@@ -1056,27 +1219,21 @@ function banded(
   let open = 0;
   let wet = 0;
   let frozen = 0;
-  let frozenAny = false;
   for (let band = 0; band < BANDS; band++) {
     const permanent =
       capped !== null ? coveredShare(capped, band) : snowy ? shareBelow(landMargins, band) : 0;
     snowIce[band] = snowy ? permanent + (1 - permanent) * landCold[band] : permanent;
     frozen += (land * permanent) / BANDS;
     if (sea > 0) {
-      const perennial = shareBelow(seaMargins, band);
+      const perennial = lasting[band];
       seaCover[band] = Math.min(perennial, permanent);
       seaIce[band] = perennial - seaCover[band] + (1 - perennial) * seaCold[band];
-      lasting[band] = perennial;
-      frozenAny ||= perennial > 0;
       open += (sea * (1 - shareBelow(openMargins, band))) / BANDS;
       wet += (sea * (1 - perennial)) / BANDS;
       frozen += (sea * perennial) / BANDS;
     } else {
       lasting[band] = permanent;
     }
-  }
-  if (frozenAny) {
-    seriesFor(seaStore, landStore, lasting, atIce);
   }
   const lows = new Array<number>(BANDS).fill(Number.POSITIVE_INFINITY);
   const highs = new Array<number>(BANDS).fill(Number.NEGATIVE_INFINITY);

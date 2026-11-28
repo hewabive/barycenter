@@ -115,6 +115,15 @@ test("the Earth comes out in bands as the reanalysis has it, with its ice at 72 
   assert.ok(Math.abs(bands.salt - 0.035) < 1e-4);
 });
 
+test("land trades heat with the sea beside it, so its winters at 30 to 40 degrees stay short", () => {
+  const { winter, profile } = earth();
+  const north = (latitude: number) => Math.floor(((Math.sin(latitude * DEGREE) + 1) * BANDS) / 2);
+  assert.equal(winter.land[north(30)], 0);
+  assert.ok(winter.land[north(38)] <= 0.25, `${winter.land[north(38)]}`);
+  const equator = (profile.high[BANDS / 2] - profile.low[BANDS / 2]) / 2;
+  assert.ok(equator < 2.5, `${equator}`);
+});
+
 test("ice that grows with the warmth it takes away makes a doubling of carbon dioxide warm more", () => {
   const doubled = earth({ carbon: 8.4e-4 }).climate.heat - earth().climate.heat;
   assert.ok(doubled > 2.5 && doubled < 4, `${doubled}`);

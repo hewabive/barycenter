@@ -88,7 +88,7 @@ export function flawsOfBody(body: Pick<Body, "physics" | "relief">, host: Physic
   const flooded = floodedOf(physics);
   const molten = moltenOf(physics) >= MOLTEN;
   const water = shareOf(physics, "water") * physics.air;
-  if (top?.stuff === "ice" && physics.heat > MELTING) {
+  if (top?.stuff === "ice" && physics.heat > MELTING && !(flooded > 0 && open === 0)) {
     flaws.push("ice at a ground above melting");
   }
   const light = !holdsSteam(physics.mass, physics.radius, physics.heat);
