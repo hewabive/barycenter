@@ -137,8 +137,8 @@ test("Mars and the Moon lost the stirring of their cores and give off the heat m
   const red = (age: number) => warmthOf(mars(age), null);
   const moon = (age: number) => warmthOf(made(0.0123 * EARTH_MASS, 0.015, 0, 250, age), null);
   for (const [name, body, least, most, erupting] of [
-    ["Mars", red, 0.014, 0.026, 0.5],
-    ["the Moon", moon, 0.0115, 0.021, 1.5],
+    ["Mars", red, 0.014, 0.026, 0.25],
+    ["the Moon", moon, 0.01, 0.021, 0.567],
   ] as const) {
     const young = body(0.25 * GIGAYEAR);
     const later = body(3 * GIGAYEAR);
@@ -192,6 +192,8 @@ test("Io is heated by its tide as measured and molten rock carries the heat up",
   assert.ok(between(warmth.tide, 0.7 * 9.33e13, 1.3 * 9.33e13), `tide ${warmth.tide}`);
   assert.ok(warmth.melt > 0.9 * warmth.tide);
   assert.ok(between(warmth.flow, 1.5, 3), `flow ${warmth.flow}`);
+  const resurfaced = (warmth.magma * YEAR) / (2900 * face(io));
+  assert.ok(between(resurfaced, 0.001, 0.02), `resurfaced ${resurfaced} m a year`);
   assert.ok(warmth.core.stirring < 0);
   assert.equal(warmthOf({ ...io, stretch: 0 }, jupiter)?.tide, 0);
   assert.equal(warmthOf({ ...io, day: 0.5 * io.year }, jupiter)?.tide, 0);
