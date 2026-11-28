@@ -348,6 +348,19 @@ test("melt leaves a crust that takes the heat sources of the rock, and plates ca
   assert.ok(red.flow * face > red.enriched * red.decay, "the crust gives off its own heat");
 });
 
+const even = (heat: number, open: number) => ({
+  open,
+  wet: open,
+  ice: 0,
+  cold: heat,
+  warm: heat,
+  low: heat,
+  high: heat,
+  edges: [],
+  salt: open > 0 ? 0.035 : 0,
+  facing: false,
+});
+
 test("the interior takes the ground and the sea of each time it has passed", () => {
   const wet: Physics = {
     ...made(EARTH_MASS, 0.325, 0, 288),
@@ -363,8 +376,8 @@ test("the interior takes the ground and the sea of each time it has passed", () 
       water: 0,
       redox: 0,
       past: [
-        { since: 1e5 * YEAR, heat: 250, sea: false, air: 1e5, water: 1.4e21 },
-        { since, heat: 288, sea: true, air: 1e5, water: 1.4e21 },
+        { since: 1e5 * YEAR, heat: 250, sea: false, air: 1e5, water: 1.4e21, ...even(250, 0) },
+        { since, heat: 288, sea: true, air: 1e5, water: 1.4e21, ...even(288, 0.7) },
       ],
     },
   });

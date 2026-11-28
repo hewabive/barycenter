@@ -17,7 +17,7 @@ const READS: [seed: number, ages: number[], what: string][] = [
 const close = (one: number, other: number) =>
   Math.abs(one - other) <= 1e-4 * Math.max(Math.abs(one), Math.abs(other));
 
-test("the past a body keeps is the same at whatever age its system is read", () => {
+test("the past a body keeps, with its bands of climate, is the same at whatever age its system is read", () => {
   let gathered = 0;
   for (const [seed, ages, what] of READS) {
     const [first, ...later] = ages.map((age) =>
@@ -45,9 +45,27 @@ test("the past a body keeps is the same at whatever age its system is read", () 
           const same = again.find(({ since }) => since === surface.since);
           assert.ok(same !== undefined, `${label} is missing`);
           assert.equal(same.sea, surface.sea, label);
-          for (const key of ["heat", "air", "water"] as const) {
+          assert.equal(same.facing, surface.facing, label);
+          const keys = [
+            "heat",
+            "air",
+            "water",
+            "open",
+            "wet",
+            "ice",
+            "cold",
+            "warm",
+            "low",
+            "high",
+            "salt",
+          ] as const;
+          for (const key of keys) {
             assert.ok(close(same[key], surface[key]), `${label} ${key} ${same[key]}`);
           }
+          assert.equal(same.edges.length, surface.edges.length, `${label} edges`);
+          same.edges.forEach((edge, at) => {
+            assert.ok(close(edge, surface.edges[at]), `${label} edge ${edge}`);
+          });
           kept += 1;
         }
       }

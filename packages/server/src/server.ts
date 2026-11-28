@@ -57,7 +57,10 @@ function encode(message: ServerMessage): string {
         value?.gases,
         ...(value?.disks ?? []),
         value?.vent,
+        value?.bands,
+        value?.bands?.edges,
         ...(value?.vent?.past ?? []),
+        ...(value?.vent?.past ?? []).map((surface: { edges?: number[] }) => surface.edges),
       ];
     }
     if (key === "shared") {

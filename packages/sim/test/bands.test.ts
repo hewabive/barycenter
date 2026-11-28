@@ -1,0 +1,275 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  activityOf,
+  BANDS,
+  type Frost,
+  freezingOf,
+  iceAlbedo,
+  SEA_SALT,
+  zonedClimate,
+} from "../src/bands.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  DAY,
+  EARTH_AIR,
+  EARTH_GRAVITY,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  SUN_GLOW,
+  SUN_HEAT,
+  stocked,
+  YEAR,
+} from "../src/physics.ts";
+
+const bar = EARTH_AIR;
+const OCEAN = 1.4e21;
+const DEGREE = Math.PI / 180;
+
+interface Earthly {
+  light?: number;
+  carbon?: number;
+  lean?: number;
+  facing?: boolean;
+  hue?: number;
+}
+
+const earth = (asked: Earthly = {}, before: Frost | null = null) => {
+  const light = asked.light ?? 1;
+  const carbon = asked.carbon ?? 4.2e-4;
+  return zonedClimate(
+    {
+      glow: SUN_GLOW,
+      distance: ASTRONOMICAL_UNIT / Math.sqrt(light),
+      pull: EARTH_GRAVITY,
+      hue: asked.hue ?? SUN_HEAT,
+      stock: stocked({
+        nitrogen: 0.78 * bar,
+        oxygen: 0.21 * bar,
+        "carbon dioxide": carbon * bar,
+        water: (OCEAN * EARTH_GRAVITY) / (4 * Math.PI * EARTH_RADIUS ** 2),
+      }),
+      weathered: carbon * bar,
+      pool: bar,
+      frozen: false,
+    },
+    {
+      sky: {
+        lean: (asked.lean ?? 23.44) * DEGREE,
+        stretch: asked.facing ? 0 : 0.0167,
+        year: YEAR,
+        day: asked.facing ? YEAR / 20 : DAY,
+        facing: asked.facing ?? false,
+      },
+      host: 1361 * light,
+      lent: 0,
+      fall: 0,
+      mass: EARTH_MASS,
+      radius: EARTH_RADIUS,
+      water: OCEAN,
+      salt: SEA_SALT * OCEAN,
+    },
+    before,
+  );
+};
+
+const middle = (band: number) => -1 + ((band + 0.5) * 2) / BANDS;
+const degrees = (sine: number) => Math.asin(sine) / DEGREE;
+
+test("the Earth comes out in bands as the reanalysis has it, with its ice at 72 degrees", () => {
+  const { climate, bands, profile } = earth();
+  assert.ok(Math.abs(climate.heat - 288) < 1, `${climate.heat}`);
+  const second =
+    2.5 *
+    profile.heat.reduce(
+      (sum, heat, band) => sum + (heat * (1.5 * middle(band) ** 2 - 0.5) * 2) / BANDS,
+      0,
+    );
+  assert.ok(second > -31 && second < -25, `the second Legendre part ${second}`);
+  const belt = (from: number, to: number) => {
+    const inside = profile.heat.filter((_, band) => {
+      const at = Math.abs(degrees(middle(band)));
+      return at >= from && at < to;
+    });
+    return inside.reduce((sum, heat) => sum + heat, 0) / inside.length;
+  };
+  assert.ok(Math.abs(belt(0, 10) - 299.5) < 2, `${belt(0, 10)}`);
+  assert.ok(Math.abs(belt(30, 50) - 286) < 2, `${belt(30, 50)}`);
+  assert.ok(Math.abs(belt(50, 70) - 272) < 3, `${belt(50, 70)}`);
+  assert.equal(bands.edges.length, 2);
+  for (const edge of bands.edges) {
+    assert.ok(Math.abs(degrees(edge)) > 66 && Math.abs(degrees(edge)) < 76, `${degrees(edge)}`);
+  }
+  assert.ok(bands.ice > 0.02 && bands.ice < 0.08, `${bands.ice}`);
+  const swing = (band: number) => (profile.high[band] - profile.low[band]) / 2;
+  assert.ok(
+    swing(BANDS / 2) < 3 && swing(BANDS - 1) > 9,
+    `${swing(BANDS / 2)} ${swing(BANDS - 1)}`,
+  );
+  assert.ok(Math.abs(bands.salt - 0.035) < 1e-4);
+});
+
+test("ice that grows with the warmth it takes away makes a doubling of carbon dioxide warm more", () => {
+  const doubled = earth({ carbon: 8.4e-4 }).climate.heat - earth().climate.heat;
+  assert.ok(doubled > 2.5 && doubled < 4, `${doubled}`);
+});
+
+test("a dimmer Sun freezes the Earth over, and it stays frozen when the light comes back", () => {
+  let frost: Frost | null = null;
+  let froze = 0;
+  for (let light = 1; light > 0.85; light -= 0.01) {
+    const zoned = earth({ light }, frost);
+    frost = zoned.frost;
+    if (froze === 0 && zoned.bands.wet === 0) {
+      froze = light;
+    }
+  }
+  assert.ok(froze > 0.88 && froze < 0.94, `freezes over at ${froze}`);
+  for (let light = 0.85; light <= 1.0001; light += 0.01) {
+    frost = earth({ light }, frost).frost;
+  }
+  const back = earth({ light: 1 }, frost);
+  assert.equal(back.bands.wet, 0);
+  assert.ok(back.climate.heat < 260, `${back.climate.heat}`);
+});
+
+test("a planet on its side has warm poles and no ice where the Earth has caps", () => {
+  const side = earth({ lean: 90 });
+  const equator = side.profile.heat[BANDS / 2];
+  assert.ok(side.profile.heat[BANDS - 1] > equator + 5 && side.profile.heat[0] > equator + 5);
+  assert.equal(side.bands.ice, 0);
+  assert.ok(side.bands.high - side.bands.low > 40, `${side.bands.high - side.bands.low}`);
+  assert.ok(earth({ lean: 180 - 90 }).bands.ice === 0);
+  const reversed = earth({ lean: 180 - 23.44 });
+  assert.ok(Math.abs(reversed.climate.heat - earth().climate.heat) < 0.5);
+});
+
+test("a planet held to a red dwarf keeps an open sea under its star and nothing remembers ice", () => {
+  const asked = { light: 0.7, facing: true, lean: 0, hue: 3400 };
+  const eye = earth(asked);
+  assert.ok(eye.bands.open > 0.02 && eye.bands.ice > 0.5, `${eye.bands.open} ${eye.bands.ice}`);
+  assert.equal(eye.bands.edges.length, 1);
+  assert.ok(eye.bands.facing);
+  const frozen = earth({ ...asked, light: 0.4 });
+  assert.equal(frozen.bands.open, 0);
+  const again = earth(asked, frozen.frost);
+  assert.ok(Math.abs(again.bands.open - eye.bands.open) < 1e-9);
+});
+
+test("Venus and Titan stay even from pole to equator and Mars does not", () => {
+  const venus = zonedClimate(
+    {
+      glow: SUN_GLOW,
+      distance: 0.723 * ASTRONOMICAL_UNIT,
+      pull: 8.87,
+      hue: SUN_HEAT,
+      stock: stocked({ nitrogen: 3.2 * bar, "carbon dioxide": 87.6 * bar }),
+      weathered: 4e-4 * bar,
+      pool: bar,
+      frozen: false,
+    },
+    {
+      sky: {
+        lean: 177.4 * DEGREE,
+        stretch: 0.0068,
+        year: 0.615 * YEAR,
+        day: 243 * DAY,
+        facing: false,
+      },
+      host: 1361 / 0.723 ** 2,
+      lent: 0,
+      fall: 0,
+      mass: 4.87e24,
+      radius: 6.052e6,
+      water: 0,
+      salt: 0,
+    },
+    null,
+  );
+  assert.ok(venus.bands.warm - venus.bands.cold < 3, `${venus.bands.warm - venus.bands.cold}`);
+  const titan = zonedClimate(
+    {
+      glow: SUN_GLOW,
+      distance: 9.54 * ASTRONOMICAL_UNIT,
+      pull: 1.352,
+      hue: SUN_HEAT,
+      frozen: true,
+      stock: stocked({
+        nitrogen: 1.4 * bar,
+        methane: 2 * bar,
+        "carbon dioxide": 0.3 * bar,
+        water: 1e4 * bar,
+      }),
+      weathered: 4e-4 * bar,
+      pool: bar,
+    },
+    {
+      sky: {
+        lean: 26.7 * DEGREE,
+        stretch: 0.0565,
+        year: 29.46 * YEAR,
+        day: 15.945 * DAY,
+        facing: false,
+      },
+      host: 1361 / 9.54 ** 2,
+      lent: 0,
+      fall: 0,
+      mass: 1.345e23,
+      radius: 2.575e6,
+      water: 6e22,
+      salt: SEA_SALT * 6e22,
+    },
+    null,
+  );
+  assert.ok(titan.bands.warm - titan.bands.cold < 1);
+  assert.ok(titan.bands.ice > 0.99);
+  const mars = zonedClimate(
+    {
+      glow: SUN_GLOW,
+      distance: 1.524 * ASTRONOMICAL_UNIT,
+      pull: 3.71,
+      hue: SUN_HEAT,
+      stock: stocked({ nitrogen: 2e-4 * bar, "carbon dioxide": 0.006 * bar, water: 2 * bar }),
+      weathered: 4e-4 * bar,
+      pool: bar,
+      frozen: false,
+    },
+    {
+      sky: {
+        lean: 25.19 * DEGREE,
+        stretch: 0.0934,
+        year: 1.881 * YEAR,
+        day: 1.026 * DAY,
+        facing: false,
+      },
+      host: 1361 / 1.524 ** 2,
+      lent: 0,
+      fall: 0,
+      mass: 6.42e23,
+      radius: 3.39e6,
+      water: 1e16,
+      salt: 0,
+    },
+    null,
+  );
+  assert.ok(mars.bands.warm - mars.bands.cold > 25, `${mars.bands.warm - mars.bands.cold}`);
+  assert.ok(
+    mars.bands.low > 147 && mars.bands.low < 150,
+    `the frost of carbon dioxide ${mars.bands.low}`,
+  );
+});
+
+test("salt lowers the freezing point down to the eutectic and the water activity with it", () => {
+  assert.ok(Math.abs(freezingOf(0.035) - 273.15 + 1.98) < 0.02, `${freezingOf(0.035)}`);
+  assert.equal(freezingOf(0), 273.15);
+  assert.equal(freezingOf(0.3), 236.95);
+  assert.ok(Math.abs(activityOf(0.035) - 0.981) < 0.002, `${activityOf(0.035)}`);
+  assert.ok(activityOf(0.25) < 0.7 && activityOf(0.25) > 0.6, `${activityOf(0.25)}`);
+});
+
+test("ice and snow send back less of the light of a red star", () => {
+  const [ice, snow] = iceAlbedo(5772);
+  const [redIce, redSnow] = iceAlbedo(3400);
+  assert.ok(Math.abs(ice - 0.532) < 0.01 && Math.abs(snow - 0.796) < 0.015, `${ice} ${snow}`);
+  assert.ok(Math.abs(redIce - 0.303) < 0.01 && Math.abs(redSnow - 0.519) < 0.015);
+});

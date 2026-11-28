@@ -84,9 +84,23 @@ export interface Physics {
   vent?: Vent;
   laid?: number;
   sulfur?: number;
+  bands?: Bands;
 }
 
-export interface Surface {
+export interface Bands {
+  open: number;
+  wet: number;
+  ice: number;
+  cold: number;
+  warm: number;
+  low: number;
+  high: number;
+  edges: number[];
+  salt: number;
+  facing: boolean;
+}
+
+export interface Surface extends Bands {
   since: number;
   heat: number;
   sea: boolean;

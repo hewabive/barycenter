@@ -1,0 +1,827 @@
+import {
+  BRIGHT_AIR,
+  type Climate,
+  CRITICAL,
+  climateOf,
+  condensingAt,
+  coverOf,
+  DAY,
+  EARTH_AIR,
+  EARTH_GRAVITY,
+  EARTH_RADIUS,
+  RADIATION,
+  ROCK_CREEP,
+  ROCK_STORE,
+  RUNAWAY,
+  SEA_DEPTH,
+  smooth,
+  TRIPLE_AIR,
+  type Volatiles,
+  WATER_STORE,
+} from "./physics.ts";
+import { type Bands, GASES, type Gas } from "./types.ts";
+
+export interface Sky {
+  lean: number;
+  stretch: number;
+  year: number;
+  day: number;
+  facing: boolean;
+}
+
+export interface Place {
+  sky: Sky;
+  host: number;
+  lent: number;
+  fall: number;
+  mass: number;
+  radius: number;
+  water: number;
+  salt: number;
+}
+
+export interface Frost {
+  sea: number[];
+  cover: number[];
+  snow: number[];
+  veil: number;
+}
+
+export interface Zoned {
+  climate: Climate;
+  bands: Bands;
+  frost: Frost;
+  profile: Profile;
+}
+
+interface Shape {
+  count: number;
+  rounds: number;
+  lit: Float64Array;
+  mean: Float64Array;
+  real: Float64Array;
+  imaginary: Float64Array;
+  peak: Float64Array;
+  side: Float64Array;
+  zenith: Float64Array;
+  cos: Float64Array;
+  sin: Float64Array;
+}
+
+export const BANDS = 18;
+const WIDTH = 2 / BANDS;
+const PARTS = 4;
+const PERIHELION = Math.PI / 2;
+const ZENITH = 0.08;
+const LAYER = [0.295, 0.338];
+const OPEN_SEA = 0.07;
+const OPEN_LAND = 0.335;
+const ICE_FIT = [0.069, 0.648];
+const SNOW_FIT = [0.248, 0.76];
+const FIT_HEATS = [3400, 6600];
+const SPLIT = 14388;
+const MASKING = [3e5, 1e6];
+export const CARRIED = 0.62;
+export const EARTH_ICE = 0.016;
+const CARRY_POWERS = [0.4, -0.8, -1.2];
+const SLOWEST = 0.1;
+const FREEZING = 273.15;
+const LIQUIDUS = [-18.7, -0.519, -0.00535];
+const EUTECTIC = [236.95, 0.2506];
+const FUSION = 722.7;
+export const SEA_SALT = 35 / 965;
+const GAS_CONSTANT = 8.314;
+const MOLAR: Record<Gas, [heat: number, weight: number]> = {
+  hydrogen: [3.5, 2.016],
+  helium: [2.5, 4.003],
+  methane: [4, 16.04],
+  ammonia: [4, 17.03],
+  water: [4.04, 18.02],
+  nitrogen: [3.5, 28.01],
+  oxygen: [3.5, 32],
+  "carbon dioxide": [4.47, 44.01],
+};
+const ROUNDS = 8;
+const EVEN = 1e12;
+const SETTLED = 2e-4;
+const RISES = [-0.05, 0.7];
+const SAMPLES_MOST = 128;
+const SHAPES_KEPT = 4096;
+const WATER = GASES.indexOf("water");
+const CARBON = GASES.indexOf("carbon dioxide");
+
+const shapes = new Map<string, Shape>();
+const faces = Float64Array.from({ length: BANDS + 1 }, (_, face) => {
+  const x = -1 + face * WIDTH;
+  return 1 - x * x;
+});
+const middles = Float64Array.from({ length: BANDS }, (_, band) => -1 + (band + 0.5) * WIDTH);
+
+function daily(x: number, rise: number): number {
+  const across = Math.sqrt(Math.max(0, 1 - x * x));
+  const tilted = Math.sqrt(Math.max(0, 1 - rise * rise));
+  const both = across * tilted;
+  const cut = both === 0 ? (x * rise > 0 ? -2 : 2) : -(x * rise) / both;
+  const hour = cut <= -1 ? Math.PI : cut >= 1 ? 0 : Math.acos(cut);
+  return (4 / Math.PI) * (hour * x * rise + both * Math.sin(hour));
+}
+
+function eccentricOf(mean: number, stretch: number): number {
+  let anomaly = stretch < 0.8 ? mean : Math.PI;
+  for (let step = 0; step < 50; step++) {
+    const change =
+      (anomaly - stretch * Math.sin(anomaly) - mean) / (1 - stretch * Math.cos(anomaly));
+    anomaly -= change;
+    if (Math.abs(change) < 1e-12) {
+      break;
+    }
+  }
+  return anomaly;
+}
+
+function shapeOf(sky: Sky): Shape {
+  const stretch = Math.min(0.95, Math.max(0, sky.stretch));
+  const lean = sky.facing ? 0 : sky.lean;
+  const key = `${sky.facing ? 1 : 0} ${lean.toPrecision(6)} ${stretch.toPrecision(6)}`;
+  const known = shapes.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const rounds = stretch < 0.1 ? 2 : stretch < 0.3 ? 8 : stretch < 0.6 ? 16 : 32;
+  const count = 4 * rounds;
+  const lit = new Float64Array(count * BANDS);
+  const kept = Math.sqrt(1 - stretch * stretch);
+  const tilt = Math.sin(lean);
+  for (let sample = 0; sample < count; sample++) {
+    const anomaly = eccentricOf((2 * Math.PI * sample) / count, stretch);
+    const near = 1 - stretch * Math.cos(anomaly);
+    const truly =
+      2 *
+      Math.atan2(
+        Math.sqrt(1 + stretch) * Math.sin(anomaly / 2),
+        Math.sqrt(1 - stretch) * Math.cos(anomaly / 2),
+      );
+    const reach = kept / (near * near);
+    const rise = tilt * Math.sin(truly + PERIHELION);
+    for (let band = 0; band < BANDS; band++) {
+      let sum = 0;
+      for (let part = 0; part < PARTS; part++) {
+        const x = -1 + (band + (part + 0.5) / PARTS) * WIDTH;
+        sum += sky.facing ? 4 * Math.max(0, x) : daily(x, rise);
+      }
+      lit[sample * BANDS + band] = (reach * sum) / PARTS;
+    }
+  }
+  const mean = new Float64Array(BANDS);
+  const peak = new Float64Array(BANDS);
+  const real = new Float64Array(rounds * BANDS);
+  const imaginary = new Float64Array(rounds * BANDS);
+  for (let sample = 0; sample < count; sample++) {
+    for (let band = 0; band < BANDS; band++) {
+      const value = lit[sample * BANDS + band];
+      mean[band] += value / count;
+      peak[band] = Math.max(peak[band], value);
+      for (let round = 1; round <= rounds; round++) {
+        const angle = (2 * Math.PI * round * sample) / count;
+        real[(round - 1) * BANDS + band] += (value * Math.cos(angle)) / count;
+        imaginary[(round - 1) * BANDS + band] -= (value * Math.sin(angle)) / count;
+      }
+    }
+  }
+  const side = new Float64Array(BANDS);
+  const zenith = new Float64Array(BANDS);
+  for (let band = 0; band < BANDS; band++) {
+    let sum = 0;
+    for (let part = 0; part < PARTS; part++) {
+      const x = -1 + (band + (part + 0.5) / PARTS) * WIDTH;
+      sum += sky.facing ? 1 : daily(x, tilt);
+    }
+    side[band] = sum / PARTS;
+    const x = middles[band];
+    zenith[band] = sky.facing ? 1 - 1.5 * x * x : 1.5 * x * x - 0.5;
+  }
+  const cos = new Float64Array(rounds * count);
+  const sin = new Float64Array(rounds * count);
+  for (let round = 1; round <= rounds; round++) {
+    for (let sample = 0; sample < count; sample++) {
+      const angle = (2 * Math.PI * round * sample) / count;
+      cos[(round - 1) * count + sample] = 2 * Math.cos(angle);
+      sin[(round - 1) * count + sample] = 2 * Math.sin(angle);
+    }
+  }
+  const shape = { count, rounds, lit, mean, real, imaginary, peak, side, zenith, cos, sin };
+  if (shapes.size >= SHAPES_KEPT) {
+    shapes.clear();
+  }
+  shapes.set(key, shape);
+  return shape;
+}
+
+const upper = new Float64Array(BANDS * 2);
+const carried = new Float64Array(BANDS * 2);
+
+function solve(
+  links: Float64Array,
+  real: Float64Array,
+  imaginary: Float64Array | null,
+  right: Float64Array,
+  rightImaginary: Float64Array | null,
+  out: Float64Array,
+  outImaginary: Float64Array | null,
+): void {
+  let upRe = 0;
+  let upIm = 0;
+  let carryRe = 0;
+  let carryIm = 0;
+  for (let band = 0; band < BANDS; band++) {
+    const below = links[band];
+    const above = links[band + 1];
+    const pivotRe = real[band] + below + above + below * upRe;
+    const pivotIm = (imaginary?.[band] ?? 0) + below * upIm;
+    const size = pivotRe * pivotRe + pivotIm * pivotIm;
+    const inverseRe = pivotRe / size;
+    const inverseIm = -pivotIm / size;
+    const valueRe = right[band] + below * carryRe;
+    const valueIm = (rightImaginary?.[band] ?? 0) + below * carryIm;
+    carryRe = valueRe * inverseRe - valueIm * inverseIm;
+    carryIm = valueRe * inverseIm + valueIm * inverseRe;
+    upRe = -above * inverseRe;
+    upIm = -above * inverseIm;
+    upper[2 * band] = upRe;
+    upper[2 * band + 1] = upIm;
+    carried[2 * band] = carryRe;
+    carried[2 * band + 1] = carryIm;
+  }
+  let nextRe = 0;
+  let nextIm = 0;
+  for (let band = BANDS - 1; band >= 0; band--) {
+    const re = upper[2 * band];
+    const im = upper[2 * band + 1];
+    const thenRe = carried[2 * band] - (re * nextRe - im * nextIm);
+    const thenIm = carried[2 * band + 1] - (re * nextIm + im * nextRe);
+    nextRe = thenRe;
+    nextIm = thenIm;
+    out[band] = nextRe;
+    if (outImaginary !== null) {
+      outImaginary[band] = nextIm;
+    }
+  }
+}
+
+function planck(heat: number): number {
+  const x = SPLIT / heat;
+  let sum = 0;
+  for (let term = 1; term <= 20; term++) {
+    sum +=
+      (Math.exp(-term * x) / term) *
+      (x ** 3 + (3 * x * x) / term + (6 * x) / term ** 2 + 6 / term ** 3);
+  }
+  return (15 / Math.PI ** 4) * sum;
+}
+
+export function iceAlbedo(heat: number): [ice: number, snow: number] {
+  const share = planck(Math.min(FIT_HEATS[1], Math.max(FIT_HEATS[0], heat)));
+  return [ICE_FIT[0] + ICE_FIT[1] * share, SNOW_FIT[0] + SNOW_FIT[1] * share];
+}
+
+function stacked(ground: number): number {
+  const [layer, through] = LAYER;
+  return layer + (through * ground) / (1 - layer * ground);
+}
+
+export function freezingOf(salt: number): number {
+  const grams = 1000 * salt;
+  if (grams <= 0) {
+    return FREEZING;
+  }
+  if (salt >= EUTECTIC[1]) {
+    return EUTECTIC[0];
+  }
+  const [first, second, third] = LIQUIDUS;
+  let below = grams / first;
+  for (let step = 0; step < 30; step++) {
+    const value = first * below + second * below ** 2 + third * below ** 3 - grams;
+    const slope = first + 2 * second * below + 3 * third * below ** 2;
+    const change = value / slope;
+    below -= change;
+    if (Math.abs(change) < 1e-9) {
+      break;
+    }
+  }
+  return Math.max(EUTECTIC[0], FREEZING + below);
+}
+
+export function activityOf(salt: number): number {
+  return Math.exp(-FUSION * (1 / freezingOf(salt) - 1 / FREEZING));
+}
+
+export function saltinessOf(salt: number, liquid: number): number {
+  return liquid > 0 && salt > 0 ? Math.min(EUTECTIC[1], salt / (salt + liquid)) : 0;
+}
+
+function airHeatOf(gases: number[]): number {
+  let heat = 0;
+  let weight = 0;
+  for (const [index, gas] of GASES.entries()) {
+    const share = gases[index] ?? 0;
+    const [molar, grams] = MOLAR[gas];
+    heat += share * molar * GAS_CONSTANT;
+    weight += (share * grams) / 1000;
+  }
+  return weight > 0 ? heat / weight : 0;
+}
+
+let earthHeat = 0;
+
+export function carriedOf(
+  gases: number[],
+  air: number,
+  pull: number,
+  radius: number,
+  day: number,
+): number {
+  earthHeat ||= airHeatOf(
+    GASES.map((gas) => (gas === "nitrogen" ? 0.79 : gas === "oxygen" ? 0.21 : 0)),
+  );
+  const [column, turn, width] = CARRY_POWERS;
+  const turning = Math.max(SLOWEST, DAY / day);
+  return (
+    CARRIED *
+    (airHeatOf(gases) / earthHeat) *
+    (air / pull / (EARTH_AIR / EARTH_GRAVITY)) ** column *
+    turning ** turn *
+    (radius / EARTH_RADIUS) ** width
+  );
+}
+
+function floorOf(gases: number[], air: number): number {
+  let floor = 0;
+  for (const [index, gas] of GASES.entries()) {
+    if (index !== WATER && (gases[index] ?? 0) > 0) {
+      floor = Math.max(floor, condensingAt(gas, (gases[index] ?? 0) * air));
+    }
+  }
+  return floor;
+}
+
+function warmestQuarter(series: Float64Array, count: number, band: number): number {
+  const span = Math.max(1, Math.round(count / 4));
+  let sum = 0;
+  for (let sample = 0; sample < span; sample++) {
+    sum += series[sample * BANDS + band];
+  }
+  let most = sum;
+  for (let sample = 0; sample < count; sample++) {
+    sum += series[((sample + span) % count) * BANDS + band] - series[sample * BANDS + band];
+    most = Math.max(most, sum);
+  }
+  return most / span;
+}
+
+function ends(values: number[], band: number): [low: number, middle: number, high: number] {
+  const middle = values[band];
+  const below = values[band - 1] ?? 2 * middle - (values[band + 1] ?? middle);
+  const above = values[band + 1] ?? 2 * middle - (values[band - 1] ?? middle);
+  return [(below + middle) / 2, middle, (middle + above) / 2];
+}
+
+function partBelow(from: number, to: number): number {
+  if (from < 0 && to < 0) {
+    return 1;
+  }
+  if (from >= 0 && to >= 0) {
+    return 0;
+  }
+  const cut = from / (from - to);
+  return from < 0 ? cut : 1 - cut;
+}
+
+function shareBelow(values: number[], band: number): number {
+  const [low, middle, high] = ends(values, band);
+  return (partBelow(low, middle) + partBelow(middle, high)) / 2;
+}
+
+function crossings(values: number[]): number[] {
+  const found: number[] = [];
+  for (let band = 0; band < values.length; band++) {
+    const [low, middle, high] = ends(values, band);
+    const halves: [number, number, number][] = [
+      [low, middle, middles[band] - WIDTH / 2],
+      [middle, high, middles[band]],
+    ];
+    for (const [from, to, start] of halves) {
+      if (from < 0 !== to < 0) {
+        found.push(start + (WIDTH / 2) * (from / (from - to)));
+      }
+    }
+  }
+  return found;
+}
+
+function bare(): Frost {
+  return {
+    sea: new Array(BANDS).fill(0),
+    cover: new Array(BANDS).fill(0),
+    snow: new Array(BANDS).fill(0),
+    veil: 1,
+  };
+}
+
+export interface Profile {
+  heat: number[];
+  low: number[];
+  high: number[];
+  albedo: number[];
+}
+
+interface Read {
+  bands: Bands;
+  frost: Frost;
+  rise: number;
+  profile: Profile;
+}
+
+const annual = new Float64Array(BANDS);
+const forced = new Float64Array(BANDS);
+const absorbing = new Float64Array(BANDS);
+const albedos = new Float64Array(BANDS);
+const ceiling = new Float64Array(BANDS);
+const links = new Float64Array(BANDS + 1);
+const steady = new Float64Array(BANDS);
+const base = new Float64Array(BANDS);
+const local = new Float64Array(BANDS);
+const heats = new Float64Array(BANDS);
+const store = new Float64Array(BANDS);
+const swingRe = new Float64Array(BANDS);
+const swingIm = new Float64Array(BANDS);
+const pushRe = new Float64Array(BANDS);
+const pushIm = new Float64Array(BANDS);
+const onLand = new Float64Array(SAMPLES_MOST * BANDS);
+const atSea = new Float64Array(SAMPLES_MOST * BANDS);
+const atIce = new Float64Array(SAMPLES_MOST * BANDS);
+const seaMargins = new Array<number>(BANDS).fill(0);
+const openMargins = new Array<number>(BANDS).fill(0);
+const landMargins = new Array<number>(BANDS).fill(0);
+const seaCold = new Float64Array(BANDS);
+const landCold = new Float64Array(BANDS);
+const lasting = new Array<number>(BANDS).fill(0);
+const bared = new Float64Array(BANDS);
+const opened = new Float64Array(BANDS);
+const annualLight = new Float64Array(BANDS);
+
+function seriesOf(
+  shape: Shape,
+  host: number,
+  turn: number,
+  banding: boolean,
+  floor: number,
+  middle: Float64Array,
+  taken: Float64Array,
+  series: Float64Array,
+): void {
+  const { count, rounds } = shape;
+  for (let sample = 0; sample < count; sample++) {
+    series.set(middle, sample * BANDS);
+  }
+  for (let round = 1; round <= rounds; round++) {
+    const row = (round - 1) * BANDS;
+    for (let band = 0; band < BANDS; band++) {
+      const scale = taken[band] * host;
+      pushRe[band] = scale * shape.real[row + band];
+      pushIm[band] = scale * shape.imaginary[row + band];
+      store[band] = round * turn * heats[band];
+    }
+    if (banding) {
+      solve(links, base, store, pushRe, pushIm, swingRe, swingIm);
+    } else {
+      for (let band = 0; band < BANDS; band++) {
+        const re = local[band];
+        const im = store[band];
+        const size = re * re + im * im;
+        swingRe[band] = (pushRe[band] * re + pushIm[band] * im) / size;
+        swingIm[band] = (pushIm[band] * re - pushRe[band] * im) / size;
+      }
+    }
+    const wave = (round - 1) * count;
+    for (let sample = 0; sample < count; sample++) {
+      const cos = shape.cos[wave + sample];
+      const sin = shape.sin[wave + sample];
+      const at = sample * BANDS;
+      for (let band = 0; band < BANDS; band++) {
+        series[at + band] += swingRe[band] * cos - swingIm[band] * sin;
+      }
+    }
+  }
+  for (let sample = 0; sample < count; sample++) {
+    const at = sample * BANDS;
+    for (let band = 0; band < BANDS; band++) {
+      series[at + band] = Math.max(floor, Math.min(ceiling[band], series[at + band]));
+    }
+  }
+}
+
+function banded(
+  climate: Climate,
+  given: Volatiles,
+  place: Place,
+  frost: Frost,
+  shape: Shape,
+  exempt: boolean,
+): Read {
+  const { sky } = place;
+  const { count } = shape;
+  const air = climate.air;
+  const thick = air >= TRIPLE_AIR;
+  const mean = climate.heat;
+  const light = place.host + place.lent + place.fall;
+  const bright = climate.bright ?? BRIGHT_AIR;
+  const area = 4 * Math.PI * place.radius ** 2;
+  const steam = ((climate.gases[WATER] ?? 0) * air * area) / given.pull;
+  const liquid = Math.max(0, place.water - steam);
+  const wettable = thick && light < RUNAWAY && mean < CRITICAL;
+  const sea = wettable ? coverOf(liquid / place.mass) : 0;
+  const land = 1 - sea;
+  const snowy = sea > 0 || (!thick && coverOf(place.water / place.mass) > 0);
+  const salt = saltinessOf(place.salt, liquid);
+  const melting = freezingOf(salt);
+  const year = Math.max(sky.year, 1);
+  const turn = (2 * Math.PI) / year;
+  const ground = ROCK_STORE * Math.sqrt((ROCK_CREEP * year) / Math.PI);
+  const airStore = thick ? (airHeatOf(climate.gases) * air) / given.pull : 0;
+  const landStore = airStore + ground;
+  const depth = sea > 0 ? liquid / (1000 * sea * area) : 0;
+  const seaStore = airStore + WATER_STORE * Math.min(SEA_DEPTH, depth);
+  const [ice, snow] = iceAlbedo(given.hue);
+  const carbon = (climate.gases[CARBON] ?? 0) * air;
+  const veil =
+    thick && !exempt
+      ? ((1 - Math.max(bright, BRIGHT_AIR)) / (1 - BRIGHT_AIR)) ** 2 *
+        (1 - smooth(MASKING[0], MASKING[1], carbon))
+      : 0;
+  const offset = veil * EARTH_ICE;
+  const seaRise = veil * (stacked(ice) - stacked(OPEN_SEA));
+  const coverRise = veil * (stacked(snow) - stacked(OPEN_SEA));
+  const snowRise = veil * (stacked(snow) - stacked(OPEN_LAND));
+  let lit = 0;
+  let zenith = 0;
+  for (let band = 0; band < BANDS; band++) {
+    annual[band] = (place.host * shape.mean[band] + place.lent * shape.side[band] + place.fall) / 4;
+    annualLight[band] = annual[band];
+    lit += annual[band];
+    zenith += annual[band] * shape.zenith[band];
+  }
+  zenith = lit > 0 ? zenith / lit : 0;
+  let absorbed = 0;
+  for (let band = 0; band < BANDS; band++) {
+    const albedo =
+      bright -
+      offset +
+      (thick ? ZENITH * (shape.zenith[band] - zenith) : 0) +
+      sea * (frost.sea[band] * seaRise + frost.cover[band] * coverRise) +
+      land * frost.snow[band] * snowRise;
+    albedos[band] = Math.max(0, Math.min(0.95, albedo));
+    absorbing[band] = 1 - albedos[band];
+    forced[band] = absorbing[band] * annual[band];
+    absorbed += forced[band] / BANDS;
+  }
+  const floorAir = air > 0 ? floorOf(climate.gases, air) : 0;
+  const warmth = absorbed > 0 ? mean / (absorbed / RADIATION) ** 0.25 : 1;
+  for (let band = 0; band < BANDS; band++) {
+    const peak = (place.host * shape.peak[band] + place.lent * shape.side[band] + place.fall) / 4;
+    ceiling[band] = warmth * ((absorbing[band] * peak) / RADIATION) ** 0.25;
+  }
+  const slope = climate.slope ?? 4 * RADIATION * mean ** 3;
+  const banding = thick && slope > 0 && Number.isFinite(slope);
+  let floor = floorAir;
+  if (banding) {
+    const transport = carriedOf(climate.gases, air, given.pull, place.radius, sky.day);
+    links[0] = 0;
+    links[BANDS] = 0;
+    for (let face = 1; face < BANDS; face++) {
+      links[face] = (transport * faces[face]) / (WIDTH * WIDTH);
+    }
+    const emitted = absorbed - slope * mean;
+    for (let band = 0; band < BANDS; band++) {
+      base[band] = slope;
+      annual[band] = forced[band] - emitted;
+    }
+    solve(links, base, null, annual, null, steady, null);
+    floor = Math.max(floor, mean - absorbed / slope);
+  } else {
+    for (let band = 0; band < BANDS; band++) {
+      const heat = thick ? mean : Math.max(floorAir, warmth * (forced[band] / RADIATION) ** 0.25);
+      steady[band] = heat;
+      local[band] = thick ? EVEN : (4 * RADIATION * heat ** 3) / warmth ** 4;
+    }
+  }
+  for (let band = 0; band < BANDS; band++) {
+    steady[band] = Math.max(floor, steady[band]);
+    ceiling[band] = Math.max(ceiling[band], steady[band]);
+  }
+  const seriesFor = (
+    stored: number,
+    frozen: number,
+    shares: number[] | null,
+    out: Float64Array,
+    middle = steady,
+    taken = absorbing,
+  ) => {
+    for (let band = 0; band < BANDS; band++) {
+      const share = shares === null ? 0 : shares[band];
+      heats[band] = share * frozen + (1 - share) * stored;
+    }
+    seriesOf(shape, place.host / 4, turn, banding, floor, middle, taken, out);
+  };
+  seriesFor(landStore, landStore, null, onLand);
+  if (sea > 0) {
+    for (let band = 0; band < BANDS; band++) {
+      const albedo = bright - offset + (thick ? ZENITH * (shape.zenith[band] - zenith) : 0);
+      bared[band] = 1 - Math.max(0, Math.min(0.95, albedo));
+      const held = banding ? slope + links[band] + links[band + 1] : local[band];
+      opened[band] = steady[band] + ((bared[band] - absorbing[band]) * annualLight[band]) / held;
+    }
+    seriesFor(seaStore, seaStore, null, atSea, opened, bared);
+  }
+  for (let band = 0; band < BANDS; band++) {
+    let weight = 0;
+    let warmest = Number.NEGATIVE_INFINITY;
+    let coldest = Number.POSITIVE_INFINITY;
+    let seaColdBand = 0;
+    let landColdBand = 0;
+    for (let sample = 0; sample < count; sample++) {
+      const at = sample * BANDS + band;
+      const shine = shape.lit[at] + 1e-9;
+      weight += shine;
+      if (sea > 0) {
+        const heat = atSea[at];
+        warmest = Math.max(warmest, heat);
+        coldest = Math.min(coldest, heat);
+        seaColdBand += heat < melting ? shine : 0;
+      }
+      landColdBand += onLand[at] < FREEZING ? shine : 0;
+    }
+    seaCold[band] = seaColdBand / weight;
+    landCold[band] = landColdBand / weight;
+    seaMargins[band] = warmest - melting;
+    openMargins[band] = coldest - melting;
+    landMargins[band] = snowy ? warmestQuarter(onLand, count, band) - FREEZING : 1;
+  }
+  const seaIce = new Array<number>(BANDS).fill(0);
+  const seaCover = new Array<number>(BANDS).fill(0);
+  const snowIce = new Array<number>(BANDS).fill(0);
+  let open = 0;
+  let wet = 0;
+  let frozen = 0;
+  let frozenAny = false;
+  for (let band = 0; band < BANDS; band++) {
+    const permanent = snowy ? shareBelow(landMargins, band) : 0;
+    snowIce[band] = snowy ? permanent + (1 - permanent) * landCold[band] : 0;
+    frozen += (land * permanent) / BANDS;
+    if (sea > 0) {
+      const perennial = shareBelow(seaMargins, band);
+      seaCover[band] = Math.min(perennial, permanent);
+      seaIce[band] = perennial - seaCover[band] + (1 - perennial) * seaCold[band];
+      lasting[band] = perennial;
+      frozenAny ||= perennial > 0;
+      open += (sea * (1 - shareBelow(openMargins, band))) / BANDS;
+      wet += (sea * (1 - perennial)) / BANDS;
+      frozen += (sea * perennial) / BANDS;
+    } else {
+      lasting[band] = permanent;
+    }
+  }
+  if (frozenAny) {
+    seriesFor(seaStore, landStore, lasting, atIce);
+  }
+  const lows = new Array<number>(BANDS).fill(Number.POSITIVE_INFINITY);
+  const highs = new Array<number>(BANDS).fill(Number.NEGATIVE_INFINITY);
+  const water = frozenAny ? atIce : atSea;
+  for (let sample = 0; sample < count; sample++) {
+    for (let band = 0; band < BANDS; band++) {
+      const at = sample * BANDS + band;
+      const heat = sea > 0 ? land * onLand[at] + sea * water[at] : onLand[at];
+      lows[band] = Math.min(lows[band], heat);
+      highs[band] = Math.max(highs[band], heat);
+    }
+  }
+  let low = Number.POSITIVE_INFINITY;
+  let high = Number.NEGATIVE_INFINITY;
+  let cold = Number.POSITIVE_INFINITY;
+  let warm = Number.NEGATIVE_INFINITY;
+  let rise = 0;
+  for (let band = 0; band < BANDS; band++) {
+    low = Math.min(low, lows[band]);
+    high = Math.max(high, highs[band]);
+    cold = Math.min(cold, steady[band]);
+    warm = Math.max(warm, steady[band]);
+    const shine = (place.host * shape.mean[band] + place.lent * shape.side[band] + place.fall) / 4;
+    rise +=
+      shine *
+      (sea * (seaIce[band] * seaRise + seaCover[band] * coverRise) +
+        land * snowIce[band] * snowRise);
+  }
+  rise = lit > 0 ? rise / lit : 0;
+  return {
+    bands: {
+      open,
+      wet,
+      ice: Math.min(1, frozen),
+      cold,
+      warm,
+      low,
+      high,
+      edges: crossings(sea > 0 ? seaMargins : snowy ? landMargins : []),
+      salt,
+      facing: sky.facing,
+    },
+    frost: { sea: seaIce, cover: seaCover, snow: snowIce, veil },
+    rise: rise - offset,
+    profile: { heat: Array.from(steady), low: lows, high: highs, albedo: Array.from(albedos) },
+  };
+}
+
+export function zonedClimate(given: Volatiles, place: Place, before: Frost | null): Zoned {
+  const shape = shapeOf(place.sky);
+  const facing = place.sky.facing;
+  let frost = before !== null && !facing ? before : bare();
+  const exempt = given.frozen;
+  let rise = 0;
+  if (!exempt) {
+    const [ice, snow] = iceAlbedo(given.hue);
+    const sea = coverOf(place.water / place.mass);
+    let lit = 0;
+    for (let band = 0; band < BANDS; band++) {
+      const shine = shape.mean[band];
+      lit += shine;
+      rise +=
+        shine *
+        (sea *
+          (frost.sea[band] * (stacked(ice) - stacked(OPEN_SEA)) +
+            frost.cover[band] * (stacked(snow) - stacked(OPEN_SEA))) +
+          (1 - sea) * frost.snow[band] * (stacked(snow) - stacked(OPEN_LAND)));
+    }
+    rise = frost.veil * ((lit > 0 ? rise / lit : 0) - EARTH_ICE);
+  }
+  const reckon = (at: number, hint?: number) => {
+    const climate = climateOf(
+      at === 0 && hint === undefined
+        ? given
+        : { ...given, rise: at, ...(hint === undefined ? {} : { hint }) },
+    );
+    const read = banded(climate, given, place, frost, shape, exempt);
+    const miss = exempt || climate.air < TRIPLE_AIR ? 0 : read.rise - at;
+    return { at, climate, read, miss };
+  };
+  const done = (found: ReturnType<typeof reckon>): Zoned => ({
+    climate: found.climate,
+    bands: found.read.bands,
+    frost: found.read.frost,
+    profile: found.read.profile,
+  });
+  let last = reckon(rise);
+  if (Math.abs(last.miss) <= SETTLED) {
+    return done(last);
+  }
+  const ahead = Math.sign(last.miss);
+  let reach = 1;
+  let other: ReturnType<typeof reckon> | null = null;
+  for (let round = 0; round < ROUNDS && other === null; round++) {
+    frost = last.read.frost;
+    const next = reckon(
+      Math.max(RISES[0], Math.min(RISES[1], last.at + reach * last.miss)),
+      last.climate.heat,
+    );
+    if (Math.abs(next.miss) <= SETTLED) {
+      return done(next);
+    }
+    if (Math.sign(next.miss) !== ahead) {
+      other = next;
+    } else {
+      reach = Math.abs(next.miss) > 0.5 * Math.abs(last.miss) ? 2 * reach : reach;
+      if (next.at === last.at) {
+        return done(next);
+      }
+      last = next;
+    }
+  }
+  if (other === null) {
+    return done(last);
+  }
+  let near = last;
+  let far = other;
+  for (let round = 0; round < ROUNDS; round++) {
+    const weight = near.miss / (near.miss - far.miss);
+    const middle = near.at + Math.max(0.1, Math.min(0.9, weight)) * (far.at - near.at);
+    frost = near.read.frost;
+    const tried = reckon(middle, near.climate.heat);
+    if (Math.abs(tried.miss) <= SETTLED || Math.abs(far.at - near.at) <= SETTLED) {
+      return done(Math.abs(tried.miss) <= Math.abs(near.miss) ? tried : near);
+    }
+    if (Math.sign(tried.miss) === ahead) {
+      near = tried;
+    } else {
+      far = tried;
+    }
+  }
+  return done(near);
+}

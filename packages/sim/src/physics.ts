@@ -149,17 +149,17 @@ const GLOW_FROM = [650, 900];
 export const SKY_LIGHT = 3e-7;
 const GAS_STORE = 14300;
 const AIR_STORE = 1000;
-const WATER_STORE = 4.2e6;
-const SEA_DEPTH = 50;
-const ROCK_STORE = 2e6;
-const ROCK_CREEP = 1e-6;
+export const WATER_STORE = 4.2e6;
+export const SEA_DEPTH = 50;
+export const ROCK_STORE = 2e6;
+export const ROCK_CREEP = 1e-6;
 const STUFFY_HEAT = [600, 2000];
 const STUFFY_MOST = 0.8;
 const ESCAPE_MARGIN = 6;
 export const LOOSE_GRIP = 0.8;
 const EXOBASE = 1000;
-const MELTING = 273;
-const TRIPLE_AIR = 1000;
+export const MELTING = 273;
+export const TRIPLE_AIR = 1000;
 const TRACE_AIR = 1;
 export const DAMP_LEAST = 1e-5;
 const HUMIDITY: Partial<Record<Gas, number>> = { water: 0.6, methane: 0.45 };
@@ -172,13 +172,15 @@ export const XUV_SATURATED = 1e8 * YEAR;
 const XUV_FADING = 0.5;
 export const XUV_SHARE = 0.1;
 export const RUNAWAY = 4 * 375;
-const CRITICAL = 647;
+export const CRITICAL = 647;
 const STEAMY_AIR = 300;
 const STEAMED_HEAT = 1500;
 const STEAMED_AIR = [3e5, 3e6];
 const THERMOSTAT = 278;
 const THERMOSTAT_STEPS = 14;
-const BRIGHT_AIR = 0.3;
+export const BRIGHT_AIR = 0.3;
+const BRIGHT_MOST = 0.95;
+const SLOPE_STEP = 0.5;
 const BRIGHT_DECK = 0.76;
 const BRIGHT_ICE = 0.55;
 const BRIGHT_ROCK = 0.12;
@@ -257,6 +259,8 @@ export interface Climate {
   air: number;
   gases: number[];
   heat: number;
+  bright?: number;
+  slope?: number;
 }
 
 export interface Shown {
@@ -276,6 +280,7 @@ export interface Volatiles {
   frozen: boolean;
   ceiling?: number;
   hint?: number;
+  rise?: number;
 }
 const ROCHE = 2.44;
 
@@ -1025,23 +1030,25 @@ export function climateOf(given: Volatiles): Climate {
         return Math.min(given.stock[index], most);
       });
       const air = whole(partials);
-      const albedo =
+      const bright =
         air > TRIPLE_AIR
           ? brightOf(partials, air, given.pull, given.hue, heat)
           : given.frozen
             ? BRIGHT_ICE
             : BRIGHT_DUST;
+      const albedo = air > TRIPLE_AIR ? Math.min(BRIGHT_MOST, bright + (given.rise ?? 0)) : bright;
       const bare = balanceHeat(given.glow, given.distance, albedo);
       const kept = 1 - STUFFY_MOST * smooth(STUFFY_HEAT[0], STUFFY_HEAT[1], bare);
       const next = Math.min(
         given.ceiling ?? bare * 10,
         bare * (1 + (warmed(partials, heat, given.pull) - 1) * kept),
       );
-      return { air, partials, next };
+      return { air, partials, next, bare, bright };
     };
     let heat = given.hint ?? balanceHeat(given.glow, given.distance, BRIGHT_AIR);
     let air = whole(given.stock);
     let partials = given.stock;
+    let bright = BRIGHT_AIR;
     let trail: number[] = [];
     for (let round = 0; round < CLIMATE_ROUNDS; round++) {
       const found = roundAt(heat, air);
@@ -1049,7 +1056,7 @@ export function climateOf(given: Volatiles): Climate {
       const settled =
         Math.abs(moved) <= CLIMATE_EXACT * heat &&
         Math.abs(found.air - air) <= CLIMATE_EXACT * Math.max(found.air, 1);
-      ({ air, partials } = found);
+      ({ air, partials, bright } = found);
       if (settled) {
         break;
       }
@@ -1079,10 +1086,16 @@ export function climateOf(given: Volatiles): Climate {
         : 0;
     const floor = Math.min(given.ceiling ?? STEAMED_HEAT, Math.max(heat, STEAMED_HEAT));
     const ground = heat + (floor - heat) * smothered;
+    const sent = (at: number) => {
+      const found = roundAt(at, air);
+      return RADIATION * ((at * found.bare) / found.next) ** 4;
+    };
     return {
       air,
       heat: ground,
       sea,
+      bright,
+      slope: () => (sent(heat + SLOPE_STEP) - sent(heat - SLOPE_STEP)) / (2 * SLOPE_STEP),
       gases: partials.map((part) => part / Math.max(air, 1e-12)),
     };
   };
@@ -1109,13 +1122,18 @@ export function climateOf(given: Volatiles): Climate {
   const mild = runaway ? null : wet(given.weathered);
   const found =
     mild === null ? boiled() : mild.sea ? mild : mild.heat < MELTING ? regulated() : dry();
-  return found.air < TRACE_AIR
-    ? {
-        air: 0,
-        gases: [],
-        heat: balanceHeat(given.glow, given.distance, given.frozen ? BRIGHT_ICE : BRIGHT_ROCK),
-      }
-    : { air: found.air, gases: found.gases, heat: found.heat };
+  if (found.air < TRACE_AIR) {
+    const bright = given.frozen ? BRIGHT_ICE : BRIGHT_ROCK;
+    const heat = balanceHeat(given.glow, given.distance, bright);
+    return { air: 0, gases: [], heat, bright, slope: 4 * RADIATION * heat ** 3 };
+  }
+  return {
+    air: found.air,
+    gases: found.gases,
+    heat: found.heat,
+    bright: found.bright,
+    slope: found.slope(),
+  };
 }
 
 function tracesOf(mass: number): Partial<Record<Gas, number>> {
@@ -1205,6 +1223,21 @@ export function strippedShare(
   return (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass ** 2);
 }
 
+export function coverOf(liquid: number): number {
+  if (liquid < DAMP_LEAST) {
+    return 0;
+  }
+  return Math.max(0.1, Math.min(0.97, 0.3 + 0.3 * Math.log10(liquid / DAMP_LEAST)));
+}
+
+export function condensingAt(gas: Gas, pressure: number): number {
+  const curve = VAPORS[gas];
+  if (curve === null || pressure <= 0) {
+    return 0;
+  }
+  return 1 / (1 / curve[0] - Math.log(pressure / EARTH_AIR) / curve[1]);
+}
+
 export function seaCover(
   physics: Pick<
     Physics,
@@ -1216,13 +1249,10 @@ export function seaCover(
   }
   const vapor = (shareOf(physics, "water") * physics.air) / columnOf(physics.mass, physics.radius);
   const liquid = physics.ice - vapor;
-  if (liquid < DAMP_LEAST) {
-    return 0;
-  }
   if (physics.heat < MELTING || physics.heat >= CRITICAL) {
     return 0;
   }
-  return Math.max(0.1, Math.min(0.97, 0.3 + 0.3 * Math.log10(liquid / DAMP_LEAST)));
+  return coverOf(liquid);
 }
 
 export function heatStore(physics: Physics, season: number): number {

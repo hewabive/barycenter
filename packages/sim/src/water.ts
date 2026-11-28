@@ -1,3 +1,4 @@
+import { SEA_SALT } from "./bands.ts";
 import {
   GRAVITY,
   holdsSteam,
@@ -47,6 +48,9 @@ export interface Then {
   worst: number;
   ceiling: number;
   hue: number;
+  lent: number;
+  fall: number;
+  salt: number;
 }
 
 export interface Past {
@@ -108,8 +112,10 @@ export function pastOf(
     const distance = body.distance(time);
     const mass = Math.max(body.whole * grownShare(course, time), 1e-6 * body.whole);
     const radius = body.radius * (mass / body.mass) ** WIDTH_POWER;
-    const starlit = shine.glow / (4 * Math.PI * distance ** 2) + body.lent(time);
-    const light = starlit + fallingLight(mass, radius, feedOf(course, body.whole, time));
+    const lent = body.lent(time);
+    const starlit = shine.glow / (4 * Math.PI * distance ** 2) + lent;
+    const fall = fallingLight(mass, radius, feedOf(course, body.whole, time));
+    const light = starlit + fall;
     const heat = (starlit / (4 * RADIATION)) ** 0.25;
     return {
       shine,
@@ -118,6 +124,8 @@ export function pastOf(
       radius,
       light,
       starlit,
+      lent,
+      fall,
       bared: heat > BARE_ICE && !holdsSteam(mass, radius, heat) && !airy(mass, radius, heat),
     };
   };
@@ -155,6 +163,9 @@ export function pastOf(
       worst: (hottest / (4 * RADIATION)) ** 0.25,
       ceiling: then.shine.heat,
       hue: then.shine.hue,
+      lent: then.lent,
+      fall: then.fall,
+      salt: SEA_SALT * gathered,
     });
     before = time;
   }

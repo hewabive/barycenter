@@ -1,3 +1,4 @@
+export { activityOf, freezingOf } from "./bands.ts";
 export type { Battle, Siege } from "./battle.ts";
 export {
   FLAWS,

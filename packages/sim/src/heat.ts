@@ -650,7 +650,8 @@ export function warmthOf(
   const tide = tideAt(physics.age);
   const face = 4 * Math.PI * physics.radius ** 2;
   const { layers } = inside;
-  const plates = seaCover(physics) > 0;
+  const bands = physics.bands ?? null;
+  const plates = bands === null ? seaCover(physics) > 0 : bands.open > 0;
   const past = physics.vent?.past ?? [];
   const steady: Surface = {
     since: 0,
@@ -658,6 +659,18 @@ export function warmthOf(
     sea: plates,
     air: physics.air,
     water: physics.ice * physics.mass,
+    ...(bands ?? {
+      open: 0,
+      wet: 0,
+      ice: 0,
+      cold: physics.heat,
+      warm: physics.heat,
+      low: physics.heat,
+      high: physics.heat,
+      edges: [],
+      salt: 0,
+      facing: false,
+    }),
   };
   const iron = layers.find(({ matter }) => matter === "iron");
   const rock = layers.find(({ matter }) => matter === "rock");

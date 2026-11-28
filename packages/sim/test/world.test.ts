@@ -211,7 +211,8 @@ test("land is where the relief of the home body rises above its sea", () => {
     const home = map.system.bodies[map.system.home];
     assert.equal(home.physics.life, 1);
     assert.ok(seaCover(home.physics) > 0, `seed ${seed}`);
-    assert.ok(home.physics.heat > 278 && home.physics.heat < 300, `seed ${seed}`);
+    assert.ok(home.physics.heat > 272 && home.physics.heat < 305, `seed ${seed}`);
+    assert.ok((home.physics.bands?.open ?? 0) > 0, `seed ${seed}`);
     assert.ok(home.physics.light > 1280 && home.physics.light < 1480, `seed ${seed}`);
     assert.ok(shareOf(home.physics, "nitrogen") > 0.6, `seed ${seed}`);
     assert.ok(shareOf(home.physics, "oxygen") > 0.15, `seed ${seed}`);
