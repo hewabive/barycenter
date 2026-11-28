@@ -86,6 +86,7 @@ export interface Physics {
   sulfur?: number;
   bands?: Bands;
   winter?: Winter;
+  rain?: Rain;
 }
 
 export interface Bands {
@@ -106,6 +107,16 @@ export interface Bands {
 export interface Winter {
   sea: number[];
   land: number[];
+}
+
+export interface Rain {
+  fall: number[];
+  runoff: number[];
+  aridity: number[];
+  heat: number[];
+  hottest: number[];
+  coldest: number[];
+  iced: number[];
 }
 
 export interface Surface extends Bands {

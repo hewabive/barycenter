@@ -66,7 +66,7 @@ interface Seat {
   triggers: Triggers;
 }
 
-const SAVE_VERSION = 33;
+const SAVE_VERSION = 34;
 const THINK_EVERY = 5;
 const MAX_BURST = 32;
 

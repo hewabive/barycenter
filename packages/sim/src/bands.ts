@@ -24,8 +24,9 @@ import {
   type Volatiles,
   WATER_STORE,
 } from "./physics.ts";
+import { type Moist, rainOf } from "./rain.ts";
 import { putKey, putKeyFlag, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
-import { type Bands, GASES, type Gas, type Winter } from "./types.ts";
+import { type Bands, GASES, type Gas, type Rain, type Winter } from "./types.ts";
 
 export interface Sky {
   lean: number;
@@ -68,6 +69,7 @@ export interface Zoned {
   winter: Winter;
   frost: Frost;
   profile: Profile;
+  rain: Rain | null;
 }
 
 interface Shape {
@@ -151,6 +153,10 @@ const ACROSS = [
   [0.9324695142, 0.1713244924],
 ];
 const SPREAD_STEPS = 32;
+const MONTH = 1 / 12;
+const MONTH_STEPS = 36;
+const MONTH_ROUNDS = 6;
+const SEASONS_KEPT = 8;
 const SPAN_LEAST = 1e-5;
 const EXCHANGE = 0.8;
 const NEAR_POLE = [1, 0.995, 0.98];
@@ -456,6 +462,14 @@ export function activityOf(salt: number): number {
 
 export function saltinessOf(salt: number, liquid: number): number {
   return liquid > 0 && salt > 0 ? Math.min(EUTECTIC[1], salt / (salt + liquid)) : 0;
+}
+
+function airWeightOf(gases: number[]): number {
+  let weight = 0;
+  for (const [index, gas] of GASES.entries()) {
+    weight += ((gases[index] ?? 0) * MOLAR[gas][1]) / 1000;
+  }
+  return weight;
 }
 
 function airHeatOf(gases: number[]): number {
@@ -886,6 +900,7 @@ interface Read {
   frost: Frost;
   rise: number;
   profile: Profile;
+  moist: Moist | null;
 }
 
 const annual = new Float64Array(BANDS);
@@ -919,6 +934,60 @@ const opened = new Float64Array(BANDS);
 const annualLight = new Float64Array(BANDS);
 const landStores = new Float64Array(BANDS);
 const seaStores = new Float64Array(BANDS);
+
+const monthCos = Float64Array.from({ length: MONTH_ROUNDS * MONTH_STEPS }, (_, at) =>
+  Math.cos((2 * Math.PI * (Math.floor(at / MONTH_STEPS) + 1) * (at % MONTH_STEPS)) / MONTH_STEPS),
+);
+const monthSin = Float64Array.from({ length: MONTH_ROUNDS * MONTH_STEPS }, (_, at) =>
+  Math.sin((2 * Math.PI * (Math.floor(at / MONTH_STEPS) + 1) * (at % MONTH_STEPS)) / MONTH_STEPS),
+);
+
+function monthsOf(
+  shape: Shape,
+  series: Float64Array,
+): [mean: number[], hottest: number[], coldest: number[]] {
+  const { count } = shape;
+  const rounds = Math.min(shape.rounds, MONTH_ROUNDS);
+  const mean: number[] = [];
+  const hottest: number[] = [];
+  const coldest: number[] = [];
+  const re = new Float64Array(rounds);
+  const im = new Float64Array(rounds);
+  for (let band = 0; band < BANDS; band++) {
+    let middle = 0;
+    for (let sample = 0; sample < count; sample++) {
+      middle += series[sample * BANDS + band] / count;
+    }
+    for (let round = 1; round <= rounds; round++) {
+      const wave = (round - 1) * count;
+      let cos = 0;
+      let sin = 0;
+      for (let sample = 0; sample < count; sample++) {
+        const heat = series[sample * BANDS + band];
+        cos += (heat * shape.cos[wave + sample]) / count;
+        sin += (heat * shape.sin[wave + sample]) / count;
+      }
+      const spread = Math.sin(Math.PI * round * MONTH) / (Math.PI * round * MONTH);
+      re[round - 1] = cos * spread;
+      im[round - 1] = sin * spread;
+    }
+    let high = Number.NEGATIVE_INFINITY;
+    let low = Number.POSITIVE_INFINITY;
+    for (let step = 0; step < MONTH_STEPS; step++) {
+      let heat = middle;
+      for (let round = 1; round <= rounds; round++) {
+        const at = (round - 1) * MONTH_STEPS + step;
+        heat += re[round - 1] * monthCos[at] + im[round - 1] * monthSin[at];
+      }
+      high = Math.max(high, heat);
+      low = Math.min(low, heat);
+    }
+    mean.push(middle);
+    hottest.push(high);
+    coldest.push(low);
+  }
+  return [mean, hottest, coldest];
+}
 
 function seriesOf(
   shape: Shape,
@@ -1088,6 +1157,7 @@ function banded(
   frost: Frost,
   shape: Shape,
   exempt: boolean,
+  rained: boolean,
 ): Read {
   const { sky } = place;
   const { count } = shape;
@@ -1312,6 +1382,7 @@ function banded(
   const seaIce = new Array<number>(BANDS).fill(0);
   const seaCover = new Array<number>(BANDS).fill(0);
   const snowIce = new Array<number>(BANDS).fill(0);
+  const iced = new Array<number>(BANDS).fill(0);
   let open = 0;
   let wet = 0;
   let frozen = 0;
@@ -1319,6 +1390,7 @@ function banded(
     const permanent =
       capped !== null ? coveredShare(capped, band) : snowy ? shareBelow(landMargins, band) : 0;
     snowIce[band] = snowy ? permanent + (1 - permanent) * landCold[band] : permanent;
+    iced[band] = permanent;
     frozen += (land * permanent) / BANDS;
     if (sea > 0) {
       const perennial = lasting[band];
@@ -1359,6 +1431,40 @@ function banded(
         land * snowIce[band] * snowLifts[band]);
   }
   rise = lit > 0 ? rise / lit : 0;
+  let moist: Moist | null = null;
+  if (rained && banding) {
+    const [ground, hottest, coldest] = monthsOf(shape, onLand);
+    const every = Math.max(1, Math.round(count / SEASONS_KEPT));
+    const seasons: number[][] = [];
+    for (let sample = 0; sample < count; sample += every) {
+      const at = sample * BANDS;
+      seasons.push(
+        Array.from({ length: BANDS }, (_, band) =>
+          sea > 0 ? land * onLand[at + band] + sea * water[at + band] : onLand[at + band],
+        ),
+      );
+    }
+    moist = {
+      heat: Array.from(steady),
+      seasons,
+      links: Array.from(links),
+      taken: Array.from(forced),
+      open: seaIce.map((iced, band) => Math.max(0, 1 - iced - seaCover[band])),
+      bare: snowIce.map((snowed) => Math.max(0, 1 - snowed)),
+      iced,
+      land,
+      sea,
+      air,
+      weight: airWeightOf(climate.gases),
+      warmth: airHeatOf(climate.gases),
+      mean,
+      spin: Math.max(sky.day, 1),
+      facing: sky.facing,
+      ground,
+      hottest,
+      coldest,
+    };
+  }
   const decked =
     thick && sea > 0
       ? Math.max(0, BRIGHT_AIR + deck - bright) * openOf(seaIce, seaCover, annualLight)
@@ -1385,6 +1491,7 @@ function banded(
     frost: { sea: seaIce, cover: seaCover, snow: snowIce, veil },
     rise: rise - offset + decked,
     profile: { heat: Array.from(steady), low: lows, high: highs, albedo: Array.from(albedos) },
+    moist,
   };
 }
 
@@ -1451,16 +1558,22 @@ function putFrost(frost: Frost | null): void {
   }
 }
 
-export function zonedClimate(given: Volatiles, place: Place, before: Frost | null): Zoned {
+export function zonedClimate(
+  given: Volatiles,
+  place: Place,
+  before: Frost | null,
+  rained = false,
+): Zoned {
   startKey();
   putVolatiles(given);
   putPlace(place);
   putFrost(before);
+  putKeyFlag(rained);
   const key = sealKey();
-  return zonings.find(key) ?? zonings.keep(key, zonedOf(given, place, before));
+  return zonings.find(key) ?? zonings.keep(key, zonedOf(given, place, before, rained));
 }
 
-function zonedOf(given: Volatiles, place: Place, before: Frost | null): Zoned {
+function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: boolean): Zoned {
   const shape = shapeOf(place.sky);
   const facing = place.sky.facing;
   let frost = before !== null && !facing ? before : bare();
@@ -1472,7 +1585,7 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null): Zoned {
         ? given
         : { ...given, rise: at, ...(hint === undefined ? {} : { hint }) },
     );
-    const read = banded(climate, given, place, frost, shape, exempt);
+    const read = banded(climate, given, place, frost, shape, exempt, rained);
     const miss = exempt || climate.air < TRIPLE_AIR ? 0 : read.rise - at;
     return { at, climate, read, miss };
   };
@@ -1482,6 +1595,7 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null): Zoned {
     winter: found.read.winter,
     frost: found.read.frost,
     profile: found.read.profile,
+    rain: found.read.moist === null ? null : rainOf(found.read.moist),
   });
   let last = reckon(rise);
   if (Math.abs(last.miss) <= SETTLED) {

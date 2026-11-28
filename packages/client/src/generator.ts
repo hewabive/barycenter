@@ -5,6 +5,7 @@ import {
   type Body,
   balanceHeat,
   classOf,
+  climateSharesOf,
   cloudsOf,
   DAY,
   densityOf,
@@ -28,6 +29,8 @@ import {
   hillOf,
   interiorOf,
   JUPITER_MASS,
+  KOPPEN,
+  type Koppen,
   type Lamp,
   LUMENS,
   lampsAt,
@@ -380,6 +383,45 @@ const waterPast = (past: Surface[]): string | null => {
   });
   return `${runs.length > PAST_RUNS ? "… · " : ""}${said.join(" · ")}`;
 };
+const CLIMATES: Record<Koppen, string> = {
+  A: "tropical",
+  BWh: "hot desert",
+  BWk: "cold desert",
+  BSh: "hot steppe",
+  BSk: "cold steppe",
+  C: "temperate",
+  D: "cold",
+  ET: "tundra",
+  EF: "ice cap",
+};
+const rainFacts = (physics: Physics): Fact[] => {
+  const { rain, bands } = physics;
+  if (rain === undefined || bands === undefined) {
+    return [];
+  }
+  const yearly = (values: number[]) =>
+    (values.reduce((sum, value) => sum + value, 0) * YEAR) / 1000 / values.length;
+  const fall = yearly(rain.fall);
+  if (!(fall > 0)) {
+    return [["Rain", "none"]];
+  }
+  const land = 1 - bands.flooded;
+  const least = (Math.min(...rain.fall) * YEAR) / 1000;
+  const most = (Math.max(...rain.fall) * YEAR) / 1000;
+  const shares = climateSharesOf(rain);
+  const climates = KOPPEN.filter((kind) => shares[kind] >= 0.005)
+    .sort((one, other) => shares[other] - shares[one])
+    .map((kind) => `${CLIMATES[kind]} (${kind}) ${share(shares[kind])}`);
+  return [
+    [
+      "Rain",
+      `${figure(fall)} m a year on average, ${figure(least)} to ${figure(most)} m between its bands${
+        land > 0 ? ` · ${figure(yearly(rain.runoff))} m a year runs off its land` : ""
+      }`,
+    ],
+    ...(land > 0 ? [["Climates of its land", climates.join(" · ")] satisfies Fact] : []),
+  ];
+};
 const climateFacts = (physics: Physics): Fact[] => {
   const { bands } = physics;
   if (bands === undefined) {
@@ -422,6 +464,7 @@ const climateFacts = (physics: Physics): Fact[] => {
       facing ? "From under its star" : "From pole to pole",
       `${figure(bands.cold)} to ${figure(bands.warm)} K a year${seasons}`,
     ],
+    ...rainFacts(physics),
     ...(flooded > 0
       ? [
           [

@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { BANDS, SEA_SALT, zonedClimate } from "../src/bands.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  DAY,
+  EARTH_AIR,
+  EARTH_GRAVITY,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  SUN_GLOW,
+  SUN_HEAT,
+  stocked,
+  YEAR,
+} from "../src/physics.ts";
+import { cellWidthOf, climateSharesOf, koppenOf, latentOf, rainfallOf } from "../src/rain.ts";
+
+const bar = EARTH_AIR;
+const OCEAN = 1.4e21;
+const DEGREE = Math.PI / 180;
+
+interface Asked {
+  light?: number;
+  facing?: boolean;
+  hue?: number;
+  day?: number;
+  water?: number;
+}
+
+const planet = (asked: Asked = {}) => {
+  const light = asked.light ?? 1;
+  const water = asked.water ?? OCEAN;
+  const day = (asked.day ?? 1) * DAY;
+  return zonedClimate(
+    {
+      glow: SUN_GLOW,
+      distance: ASTRONOMICAL_UNIT / Math.sqrt(light),
+      pull: EARTH_GRAVITY,
+      hue: asked.hue ?? SUN_HEAT,
+      stock: stocked({
+        nitrogen: 0.78 * bar,
+        oxygen: 0.21 * bar,
+        "carbon dioxide": 4.2e-4 * bar,
+        water: (water * EARTH_GRAVITY) / (4 * Math.PI * EARTH_RADIUS ** 2),
+      }),
+      pool: bar,
+      frozen: false,
+    },
+    {
+      sky: {
+        lean: asked.facing ? 0 : 23.44 * DEGREE,
+        stretch: asked.facing ? 0 : 0.0167,
+        year: asked.facing ? day : YEAR,
+        day,
+        facing: asked.facing ?? false,
+      },
+      host: 1361 * light,
+      lent: 0,
+      fall: 0,
+      mass: EARTH_MASS,
+      radius: EARTH_RADIUS,
+      water,
+      salt: SEA_SALT * water,
+    },
+    null,
+    true,
+  );
+};
+
+const latitude = (band: number) => Math.asin(-1 + ((band + 0.5) * 2) / BANDS) / DEGREE;
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const metres = (rain: number) => (rain * YEAR) / 1000;
+
+test("the Earth rains about a metre a year, most at its equator and least in its dry belts", () => {
+  const { rain, bands } = planet();
+  assert.ok(rain !== null);
+  const whole = metres(mean(rain.fall));
+  assert.ok(whole > 0.9 && whole < 1.1, `${whole} m a year`);
+  const equator = metres(rain.fall[BANDS / 2]);
+  assert.ok(equator > 1.5 * whole, `${equator} m a year at the equator`);
+  const low = rain.fall
+    .map((fall, band) => ({ fall, at: Math.abs(latitude(band)) }))
+    .filter(({ at }) => at < 45)
+    .reduce((driest, each) => (each.fall < driest.fall ? each : driest));
+  assert.ok(low.at > 10 && low.at < 30, `the driest belt at ${low.at} degrees`);
+  const storms = rain.fall.filter((_, band) => Math.abs(latitude(band) - 50) < 6);
+  assert.ok(Math.min(...storms) > 1.5 * low.fall, "the belts of storms are wetter");
+  const land = 1 - bands.flooded;
+  const runoff = (land * mean(rain.runoff)) / (land * mean(rain.fall));
+  assert.ok(runoff > 0.25 && runoff < 0.45, `${runoff} of the rain on land runs off`);
+});
+
+test("rain grows by two percent a kelvin and never past what the light can evaporate", () => {
+  const earth = rainfallOf(288, 240);
+  assert.ok(Math.abs(metres(earth) - 0.98) < 0.01, `${metres(earth)}`);
+  assert.ok(Math.abs(rainfallOf(298, 240) / earth - 1.2) < 1e-9);
+  assert.equal(rainfallOf(230, 240), 0);
+  assert.ok(Math.abs(rainfallOf(450, 240) - 240 / latentOf(450)) < 1e-15);
+});
+
+test("the cell carries more of the heat the slower a body turns", () => {
+  assert.ok(Math.abs(cellWidthOf(DAY) - 0.3) < 1e-12);
+  const eighth = cellWidthOf(8 * DAY);
+  assert.ok(eighth > 0.75 && eighth < 0.9, `${eighth}`);
+  assert.ok(cellWidthOf(DAY / 12) < 0.1);
+});
+
+test("a body held to its star rains under its star and hardly on its night side", () => {
+  const { rain } = planet({ facing: true, hue: 3400, light: 0.9, day: 30 });
+  assert.ok(rain !== null);
+  const under = rain.fall[BANDS - 1];
+  assert.equal(Math.max(...rain.fall), under);
+  for (let band = 0; band < BANDS / 2; band++) {
+    assert.ok(rain.fall[band] < 0.1 * under, `${band}`);
+  }
+});
+
+test("a body with no water has no rain and its months hold its seasons", () => {
+  const { rain } = planet({ water: 0 });
+  assert.ok(rain !== null);
+  assert.equal(Math.max(...rain.fall), 0);
+  for (let band = 0; band < BANDS; band++) {
+    assert.ok(rain.hottest[band] >= rain.heat[band] && rain.heat[band] >= rain.coldest[band]);
+  }
+  const swing = (band: number) => rain.hottest[band] - rain.coldest[band];
+  assert.ok(swing(0) > 3 * swing(BANDS / 2), `${swing(0)} ${swing(BANDS / 2)}`);
+  assert.ok(climateSharesOf(rain).BWh + climateSharesOf(rain).BWk > 0.5);
+});
+
+test("climates follow table 1 of Peel and others, the arid ones first", () => {
+  const at = (rain: number, heat: number, hottest: number, coldest: number) =>
+    koppenOf(rain / YEAR, heat + 273.15, hottest + 273.15, coldest + 273.15);
+  assert.equal(at(2000, 26, 27, 25), "A");
+  assert.equal(at(100, 25, 33, 15), "BWh");
+  assert.equal(at(250, 8, 20, -5), "BSk");
+  assert.equal(at(140, 8, 20, -5), "BWk");
+  assert.equal(at(500, 24, 30, 18), "BSh");
+  assert.equal(at(800, 15, 22, 5), "C");
+  assert.equal(at(600, 5, 18, -10), "D");
+  assert.equal(at(400, -10, 5, -30), "ET");
+  assert.equal(at(100, -30, -5, -50), "EF");
+});

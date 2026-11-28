@@ -169,6 +169,7 @@ import {
   type Passage,
   type Physics,
   type Plane,
+  type Rain,
   type Relief,
   type Sketch,
   type Skewed,
@@ -760,6 +761,19 @@ function trimmedBands(bands: Bands): Bands {
     snow: bands.snow.map(trim),
     salt: trim(bands.salt),
     facing: bands.facing,
+  };
+}
+
+function trimmedRain(rain: Rain): Rain {
+  const kept = (values: number[]) => values.map(trim);
+  return {
+    fall: kept(rain.fall),
+    runoff: kept(rain.runoff),
+    aridity: kept(rain.aridity),
+    heat: kept(rain.heat),
+    hottest: kept(rain.hottest),
+    coldest: kept(rain.coldest),
+    iced: kept(rain.iced),
   };
 }
 
@@ -1622,6 +1636,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     volatilesOf: (dioxide: number | null, leaving?: number) => Volatiles,
     place: Place,
     fleeing: (dioxide: number | null) => number,
+    rained = false,
   ): { zoned: Zoned; given: Volatiles; carbon: Hoarding | null; fled: number } => {
     const roundOf = (before: Frost | null) => {
       const carbon =
@@ -1639,7 +1654,12 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
             );
       const leaving = carbon?.fled ?? fleeing(null);
       const given = volatilesOf(carbon?.dioxide ?? null, leaving);
-      return { zoned: zonedClimate(given, place, before), given, carbon, fled: leaving };
+      return {
+        zoned: zonedClimate(given, place, before, rained),
+        given,
+        carbon,
+        fled: leaving,
+      };
     };
     const found = roundOf(frost);
     return found.carbon !== null && thawedOf(found.zoned.frost) > thawedOf(frost) + THAWING
@@ -1671,6 +1691,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       climate: Climate;
       bands: Bands | null;
       winter?: Winter;
+      rain?: Rain;
       reading?: Reading;
       giving: number;
     } => {
@@ -1751,18 +1772,20 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         volatilesOf,
         place,
         fleeing,
+        true,
       );
       return {
         climate: zoned.climate,
         bands: zoned.bands,
         winter: zoned.winter,
+        ...(zoned.rain === null ? {} : { rain: zoned.rain }),
         reading: { given, place, frost: zoned.frost },
         giving: carbon?.giving ?? 0,
       };
     };
     const wide =
       lost > WIDTH_LOST * born ? radiusOf(mass, { iron, rock, ice, gas }) : framing.radius;
-    let { climate, bands, winter, reading, giving } = airOf(wide);
+    let { climate, bands, winter, rain, reading, giving } = airOf(wide);
     const steam = fluid ? 0 : (climate.gases[GASES.indexOf("water")] ?? 0) * climate.air;
     const aloft = steam / columnOf(mass, wide);
     let radius = wide;
@@ -1774,9 +1797,23 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         ice: Math.max(0, ice - aloft) * (mass / below),
         gas: (gas * mass) / below,
       });
-      ({ climate, bands, winter, reading, giving } = airOf(radius));
+      ({ climate, bands, winter, rain, reading, giving } = airOf(radius));
     }
-    return { mass, iron, rock, ice, gas, held, radius, climate, bands, winter, reading, giving };
+    return {
+      mass,
+      iron,
+      rock,
+      ice,
+      gas,
+      held,
+      radius,
+      climate,
+      bands,
+      winter,
+      rain,
+      reading,
+      giving,
+    };
   };
   const surfaceAt = (node: Then, degassed: number, flows: Flows, rise: number): Surface => {
     const column = columnOf(node.mass, node.radius);
@@ -1920,6 +1957,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       ...(vent === null ? {} : { vent }),
       ...(made.bands === null ? {} : { bands: readOf(made.bands, made.reading) }),
       ...(made.winter === undefined ? {} : { winter: trimmedWinter(made.winter) }),
+      ...(made.rain === undefined ? {} : { rain: trimmedRain(made.rain) }),
       sulfur: lot.sulfur,
       mass: made.mass,
       radius: made.radius,
@@ -3007,6 +3045,7 @@ function trimmed(physics: Physics): Physics {
     ...(physics.sulfur === undefined ? {} : { sulfur: trim(physics.sulfur) }),
     ...(physics.bands === undefined ? {} : { bands: trimmedBands(physics.bands) }),
     ...(physics.winter === undefined ? {} : { winter: trimmedWinter(physics.winter) }),
+    ...(physics.rain === undefined ? {} : { rain: trimmedRain(physics.rain) }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),
     lost: trim(physics.lost),
