@@ -1,14 +1,17 @@
 import {
+  BANDS,
   type Body,
   createRandom,
   densityOf,
   EARTH_MASS,
   flatOf,
+  floodedOf,
   type Gas,
   groundFlat,
   HOUR,
   holeRadius,
   moltenOf,
+  openOf,
   type Physics,
   ROCK_MELT,
   roughOf,
@@ -18,7 +21,6 @@ import {
   SUN_MASS,
   SUN_RADIUS,
   scaleHeight,
-  seaCover,
   shareOf,
   shownLight,
   starRadius,
@@ -68,7 +70,6 @@ export interface Hoop {
 export type Ember = [red: number, green: number, blue: number, bright: number];
 
 export interface Season {
-  frost: number;
   melt: [night: number, noon: number];
   ember: Ember;
   shown: Shown;
@@ -103,9 +104,9 @@ export interface Skin {
   palette: number[];
   low: number;
   span: number;
-  frost: number;
   lift: number;
   snowy: number;
+  frosted: number;
   patch: number;
   belted: number;
   cracks: number;
@@ -123,7 +124,6 @@ export interface Skin {
 
 export const WIEN = 14388;
 export const WAVES = [0.61, 0.55, 0.465];
-const NO_FROST = 2;
 const DARK: Ember = [0, 0, 0, 0];
 const UNLIT: Shown = { lamps: [], sky: 0, glow: 0 };
 const EMBER_HUE = [500, 0.8, 1400];
@@ -184,25 +184,17 @@ export function seasonOf(body: Body, seen: number[], heat: number, spare = 0): S
   const shown = shownOf(physics, seen, heat, spare);
   if (familyOf(physics) === "fluid") {
     const tinge = 0.8 * (1 - smooth(ALKALI[0], ALKALI[1], heat));
-    return { frost: NO_FROST, melt: [0, 0], ember: [...emberOf(heat, tinge), shown.glow], shown };
+    return { melt: [0, 0], ember: [...emberOf(heat, tinge), shown.glow], shown };
   }
-  const { pressure, airy, wet, icy } = skinShares(physics);
-  const damp = Math.max(0, Math.min(1, Math.log10(Math.max(physics.ice, 1e-6) / 1e-6) / 2.5));
-  const frost = wet
-    ? Math.max(0.2, Math.min(1.3, 0.925 + 0.014 * (heat - 288)))
-    : icy >= 0.5 || airy === 0
-      ? NO_FROST
-      : 1.05 - 0.17 * damp * (1 - smooth(250, 320, heat));
   const lava = lavaHeat(physics, heat);
   if (lava <= 0) {
-    return { frost, melt: [0, 0], ember: DARK, shown };
+    return { melt: [0, 0], ember: DARK, shown };
   }
-  const even = smooth(4, 6, pressure);
+  const even = smooth(4, 6, skinShares(physics).pressure);
   const noon = heat * (Math.SQRT2 + (1 - Math.SQRT2) * even);
   const night = heat * (NIGHT_SHARE + (1 - NIGHT_SHARE) * even);
   const melted = (warmth: number) => (warmth - MELT_SPAN[0]) / (MELT_SPAN[1] - MELT_SPAN[0]);
   return {
-    frost,
     melt: [melted(night), melted(noon)],
     ember: [...emberOf(lava), LAVA_GAIN * shown.glow],
     shown,
@@ -743,9 +735,9 @@ const BARREN: Skin = {
   palette: [0, 0, 0x3c3a39, 0x565351, 0x77736e, 0xa9a49c, 0xe6e2da, 0x4a4846, 0],
   low: -0.5,
   span: 1,
-  frost: NO_FROST,
   lift: 0,
   snowy: 0,
+  frosted: 1,
   patch: 0.45,
   belted: 0,
   cracks: 0,
@@ -770,9 +762,9 @@ const DESERT: Skin = {
   palette: [0, 0, 0x4a2f24, 0x9a5230, 0xc48a55, 0xdcb98a, 0xe6e2da, 0x6a3f2c, 0],
   low: -0.417,
   span: 0.83,
-  frost: 0.905,
   lift: 0,
   snowy: 0,
+  frosted: 1,
   patch: 0.3,
   belted: 0,
   cracks: 0,
@@ -792,9 +784,9 @@ const SEA: Skin = {
   palette: [0x081a2c, 0x173d58, 0x6b5a48, 0x8a7458, 0x9a8468, 0x7d6a5a, 0xdfe3e6, 0xb09a70, 0],
   low: 0,
   span: 0.5,
-  frost: 0.925,
   lift: 0.06,
   snowy: 1,
+  frosted: 1,
   patch: 0.5,
   belted: 1,
   cracks: 0,
@@ -820,9 +812,9 @@ const ICE: Skin = {
   palette: [0, 0, 0xa4bdcd, 0xccdce5, 0xe8f1f5, 0xe8f1f5, 0xf4f8fa, 0x8a5a44, 0x3f6a8c],
   low: -0.5,
   span: 1,
-  frost: NO_FROST,
   lift: 0,
   snowy: 0,
+  frosted: 0,
   patch: 0,
   belted: 0,
   cracks: 0.45,
@@ -872,9 +864,9 @@ function merged(from: Skin, to: Skin, share: number): Skin {
     palette: from.palette.map((shade, index) => tone(shade, to.palette[index], share)),
     low: mix(from.low, to.low),
     span: mix(from.span, to.span),
-    frost: mix(from.frost, to.frost),
     lift: mix(from.lift, to.lift),
     snowy: mix(from.snowy, to.snowy),
+    frosted: mix(from.frosted, to.frosted),
     patch: mix(from.patch, to.patch),
     belted: mix(from.belted, to.belted),
     cracks: mix(from.cracks, to.cracks),
@@ -900,13 +892,87 @@ function ground(skin: Skin, change: (shade: number) => number): Skin {
   };
 }
 
+const NO_SPAN = 3;
+const POLE_SPAN = 9;
+
+export type Spans = [from: number, to: number, from: number, to: number];
+
+export interface Rime {
+  sea: Spans;
+  land: Spans;
+  winter: [sea: number, land: number][];
+  thaw: [from: number, to: number];
+  facing: boolean;
+  share: number;
+}
+
+function thawOf(winter: [number, number][]): [from: number, to: number] {
+  const middle = (band: number) => -1 + ((band + 0.5) * 2) / BANDS;
+  let best: [number, number] = [0, -1];
+  let start = -1;
+  winter.forEach(([sea, land], band) => {
+    if (sea > 0 || land > 0) {
+      start = -1;
+      return;
+    }
+    start = start < 0 ? band : start;
+    if (band - start > best[1] - best[0]) {
+      best = [start, band];
+    }
+  });
+  if (best[1] < best[0]) {
+    return [0, 0];
+  }
+  return [best[0] === 0 ? -2 : middle(best[0]), best[1] === BANDS - 1 ? 2 : middle(best[1])];
+}
+
+export function spansOf(edges: number[]): Spans {
+  const pairs: [number, number][] = [];
+  for (let at = 0; at + 1 < edges.length; at += 2) {
+    pairs.push([edges[at], edges[at + 1]]);
+  }
+  const ended = (edge: number) => (edge <= -1 ? -POLE_SPAN : edge >= 1 ? POLE_SPAN : edge);
+  const kept = pairs.length > 2 ? [pairs[0], pairs[pairs.length - 1]] : pairs;
+  const [first, second] = [kept[0], kept[1]].map((pair): [number, number] =>
+    pair === undefined ? [NO_SPAN, NO_SPAN] : [ended(pair[0]), ended(pair[1])],
+  );
+  return [...first, ...second];
+}
+
+export function rimeOf(physics: Physics): Rime {
+  const { bands, winter } = physics;
+  const flooded = floodedOf(physics);
+  const sea = bands === undefined || flooded === 0 ? [] : bands.edges;
+  const land = bands?.snow ?? [];
+  const seaWinter = flooded === 0 ? [] : (winter?.sea ?? []);
+  const landWinter = winter?.land ?? [];
+  const spanned = (spans: number[]) =>
+    spans.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0) / 2;
+  const mean = (shares: number[]) =>
+    shares.length === 0 ? 0 : shares.reduce((sum, share) => sum + share, 0) / shares.length;
+  const covered = (spans: number[], shares: number[]) =>
+    spanned(spans) + (1 - spanned(spans)) * mean(shares);
+  const shares = Array.from({ length: BANDS }, (_, band): [number, number] => [
+    seaWinter[band] ?? 0,
+    landWinter[band] ?? 0,
+  ]);
+  return {
+    sea: spansOf(sea),
+    land: spansOf(land),
+    winter: shares,
+    thaw: thawOf(shares),
+    facing: bands?.facing ?? false,
+    share: flooded * covered(sea, seaWinter) + (1 - flooded) * covered(land, landWinter),
+  };
+}
+
 function skinShares(physics: Physics) {
   const pressure = physics.air > 0 ? Math.log10(physics.air) : 0;
   return {
     pressure,
     airy: smooth(2.5, 4.5, pressure),
     hot: smooth(700, 1200, physics.heat),
-    wet: seaCover(physics) > 0,
+    wet: floodedOf(physics) > 0,
     icy: smooth(0.03, 0.25, physics.ice) * (1 - smooth(265, 275, physics.heat)),
     thick: Math.max(
       smooth(5.7, 6.7, pressure),
@@ -946,6 +1012,7 @@ export function recipeOf(body: Body): [name: string, share: number][] {
     ["sea", seas * (1 - physics.life)],
     ["living", seas * physics.life],
     ["ice", icy],
+    ["under ice and snow", (1 - icy) * rimeOf(physics).share],
     ["under fog", thick],
     ["lava", moltenOf(physics)],
     ["lumpy", roughOf(physics)],
@@ -961,6 +1028,7 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const bright = 0.8 + 0.4 * random.next();
   const soot = random.next();
   const { pressure, airy, hot, wet, icy, thick } = skinShares(physics);
+  const open = openOf(physics) > 0;
 
   const rock = ground(BARREN, (shade) => varied(shade, turn, 0.5 + 3 * vivid, bright));
   const sand = ground(DESERT, (shade) => varied(shade, turn, 0.8 + 0.4 * vivid, bright));
@@ -975,11 +1043,11 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const up = across * (1 - 0.3 * rough * random.next());
   return {
     ...skin,
-    frost: season.frost,
     shroud: thick,
     fog: thick > 0 ? fogOf(physics) : skin.fog,
     haze: thick > 0 ? tone(skin.haze, fogOf(physics), thick) : skin.haze,
-    air: wet ? 1 : Math.max(0, Math.min(1.1, 0.35 * (pressure - 2) * Math.sign(physics.air))),
+    clouds: open ? skin.clouds : 0,
+    air: open ? 1 : Math.max(0, Math.min(1.1, 0.35 * (pressure - 2) * Math.sign(physics.air))),
     ember: season.ember,
     shown: season.shown,
     melt: season.melt,

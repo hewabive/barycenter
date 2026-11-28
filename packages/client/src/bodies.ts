@@ -1,12 +1,12 @@
 import {
   type Body,
   createRandom,
+  floodedOf,
   type Lamp,
   lampsOf,
   pitsOf,
   type Section,
   type Sketch,
-  seaCover,
   seenGlow,
   shownLight,
 } from "@barycenter/sim";
@@ -62,6 +62,8 @@ import {
   type Hoop,
   holeOf,
   hoopOf,
+  type Rime,
+  rimeOf,
   SHADOW,
   SUN_CELLS,
   seasonOf,
@@ -397,6 +399,18 @@ function gritOf(body: Body, hoop: Hoop): DataTexture {
   grit.magFilter = LinearFilter;
   grit.needsUpdate = true;
   return grit;
+}
+
+function wintersOf(rime: Rime): DataTexture {
+  const data = new Uint8Array(rime.winter.length * 4);
+  rime.winter.forEach(([sea, land], band) => {
+    data.set([255 * sea, 255 * land, 0, 255], band * 4);
+  });
+  const winters = new DataTexture(data, rime.winter.length, 1);
+  winters.minFilter = LinearFilter;
+  winters.magFilter = LinearFilter;
+  winters.needsUpdate = true;
+  return winters;
 }
 
 function stormsOf(body: Body, giant: Giant, bands: Band[]): Storm[] {
@@ -950,7 +964,15 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const upright = new Quaternion();
     const embers = new Vector4();
     const melt = new Vector2();
-    const clime = new Vector4(0, skin?.lift ?? 0, skin?.snowy ?? 0, wet ? 1 : 0);
+    const rime = rimeOf(body.physics);
+    const clime = new Vector4(
+      rime.share > 0 ? (skin?.frosted ?? 0) : 0,
+      skin?.lift ?? 0,
+      skin?.snowy ?? 0,
+      wet ? 1 : 0,
+    );
+    const winters = skin === null ? null : wintersOf(rime);
+    const toward = new Vector3(0, 1, 0);
     const beam = new Color(0, 0, 0);
     const gleam = new Color(0, 0, 0);
     const ember = new Color(0, 0, 0);
@@ -961,7 +983,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       const [red, green, blue, strength] = season.ember;
       embers.set(red, green, blue, strength);
       melt.set(...season.melt);
-      clime.x = season.frost;
       lamps.forEach((lamp, at) => {
         shines[at].copy(lamp.tint).multiplyScalar(season.shown.lamps[at]);
       });
@@ -1010,6 +1031,11 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 : new Vector2(skin.low, skin.span),
             },
             clime: { value: clime },
+            held: { value: new Vector4(...rime.sea) },
+            snowed: { value: new Vector4(...rime.land) },
+            winters: { value: winters },
+            thaw: { value: new Vector2(...rime.thaw) },
+            toward: { value: toward },
             marks: {
               value: new Vector4(
                 skin.patch,
@@ -1167,7 +1193,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       }
     } else if (skin !== null) {
       tone.copy(palette[3]).lerp(palette[4], 0.5);
-      tone.lerp(palette[1], 0.8 * seaCover(body.physics));
+      tone.lerp(palette[1], 0.8 * floodedOf(body.physics));
+      tone.lerp(palette[6], skin.frosted * rime.share);
       tone.lerp(new Color(skin.fog), Math.max(skin.shroud, 0.3 * skin.clouds));
     }
 
@@ -1211,8 +1238,11 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         });
         uniforms.chart.value = chart;
         uniforms.drift.value = (2 * Math.PI * (tick % CLOUD_TURN)) / CLOUD_TURN;
-        if (grit !== null) {
+        if (grit !== null || rime.facing) {
           sunny.copy(suns[0]).applyQuaternion(frame.getWorldQuaternion(upright).invert());
+        }
+        if (rime.facing && sunny.lengthSq() > 0.25) {
+          toward.copy(sunny).normalize();
         }
         if (giant === null) {
           return;
@@ -1267,6 +1297,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         release();
         grit?.dispose();
         bands?.dispose();
+        winters?.dispose();
         for (const part of parts) {
           part.material.dispose();
           if (part.geometry !== ball) {

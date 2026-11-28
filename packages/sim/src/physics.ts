@@ -1174,7 +1174,7 @@ export function envelopeOf(mass: number, glow: number, distance: number, inner: 
 
 export function cloudsOf(physics: Physics): string {
   if (!wrapped(physics) || physics.mass >= STAR_LEAST) {
-    return floodedOf(physics) > 0 ? "water" : "none";
+    return openOf(physics) > 0 ? "water" : "none";
   }
   const traces = tracesOf(physics.mass);
   const decks: Gas[] = ["methane", "ammonia", "water"];

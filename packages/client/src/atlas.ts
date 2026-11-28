@@ -74,6 +74,8 @@ const tick = number("tick", 0);
 const view = number("view", VIEW);
 const turn = number("turn", 0);
 const age = GIGAYEAR * number("age", 4.5);
+const tied = number("tied", 0) > 0;
+const lean = (number("lean", 0) * Math.PI) / 180;
 
 const random = createRandom(seed);
 const draw = () => Math.floor(random.next() * 0x7fffffff);
@@ -126,10 +128,11 @@ const rows: Body[][] = masses.map((mass) =>
       lent: 0,
       lending: () => 0,
       stretch: 0,
-      tied: false,
+      tied,
       past: null,
+      sky: { lean },
     };
-    return bodyOf(formed(mass * EARTH_MASS, site, random), draw());
+    return bodyOf(formed(mass * EARTH_MASS, site, random, tied), draw());
   }),
 );
 if (stars.length > 0) {

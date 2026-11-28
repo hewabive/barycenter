@@ -720,6 +720,13 @@ ${GRIT_SCALES.map(
 #endif
 `;
 
+const ICE_EDGE = 0.045;
+const ICE_JITTER = 0.05;
+const SEA_DAPPLE = [0.3, 0.6];
+const LAND_DAPPLE = [0.8, 0.5];
+const DAPPLE_JITTER = 0.2;
+const WINTER_EDGE = 0.06;
+
 const SOLID_UNIFORMS = `
 uniform vec2 melt;
 uniform vec2 ramp;
@@ -727,6 +734,15 @@ uniform vec4 clime;
 uniform vec4 marks;
 uniform vec2 deck;
 uniform float relish;
+uniform vec4 held;
+uniform vec4 snowed;
+uniform sampler2D winters;
+uniform vec2 thaw;
+uniform vec3 toward;
+
+float spanned(vec4 spans, float line) {
+  return max(min(line - spans.x, spans.y - line), min(line - spans.z, spans.w - line));
+}
 `;
 
 const SOLID = `
@@ -737,7 +753,27 @@ const SOLID = `
   float edge = fwidth(height) + 1e-4;
   slope = ground.rgb - at * sunk;
   float rise = (height - ramp.x) / ramp.y;
-  float cold = smoothstep(clime.x - 0.045, clime.x + 0.045, abs(at.y) + clime.y * rise + 0.05 * other);
+  float iced = 0.0;
+  float cold = 0.0;
+  if (clime.x > 0.0) {
+    float line = dot(at, toward);
+    float chill = clime.y * rise + ${real(ICE_JITTER)} * other;
+    vec2 seasonal = vec2(0.0);
+    if (line <= thaw.x || line >= thaw.y) {
+      vec2 winter = texture2D(winters, vec2(0.5 * line + 0.5, 0.5)).rg;
+      vec2 dapple = clamp(
+        vec2(
+          ${real(SEA_DAPPLE[0])} + ${real(SEA_DAPPLE[1])} * smoothstep(0.0, 0.22, -height),
+          ${real(LAND_DAPPLE[0])} - ${real(LAND_DAPPLE[1])} * rise
+        ) + ${real(DAPPLE_JITTER)} * other,
+        ${real(WINTER_EDGE)},
+        ${real(1 - WINTER_EDGE)}
+      );
+      seasonal = smoothstep(dapple - ${real(WINTER_EDGE)}, dapple + ${real(WINTER_EDGE)}, winter);
+    }
+    iced = clime.x * max(smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(held, line) + chill), seasonal.x);
+    cold = clime.x * max(smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(snowed, line) + chill), seasonal.y);
+  }
   vec3 land = mix(palette[2], palette[3], smoothstep(0.0, 0.45, rise));
   float patchy = smoothstep(0.0, 0.5, other) * mix(1.0, 1.0 - smoothstep(0.5, 0.75, abs(at.y)), marks.y);
   land = mix(land, palette[7], marks.x * patchy * (1.0 - smoothstep(0.5, 1.0, rise)));
@@ -746,7 +782,7 @@ const SOLID = `
   land = mix(land, palette[8], marks.z * smoothstep(5.0, 11.0, length(slope)));
   land = mix(land, palette[6], max(cold, clime.z * smoothstep(1.5, 2.2, rise)));
   vec3 water = mix(palette[1], palette[0], smoothstep(0.0, 0.22, -height));
-  water = mix(water, palette[6] * 0.9, cold * 0.9);
+  water = mix(water, palette[6] * 0.9, iced * 0.9);
   wet = clime.w * (1.0 - smoothstep(-edge, edge, height));
   albedo = mix(land, water, wet);
   bump = relish;

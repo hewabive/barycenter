@@ -16,6 +16,8 @@ import {
   EARTH_SEEN,
   escapeOf,
   fallOf,
+  floodedOf,
+  freezingOf,
   frostOf,
   GASES,
   GIGAYEAR,
@@ -42,6 +44,7 @@ import {
   SUN_GLOW,
   SUN_MASS,
   SUN_RADIUS,
+  type Surface,
   scaleHeight,
   seaCover,
   seenGlow,
@@ -85,6 +88,7 @@ interface Moment {
 type Fact = [name: string, value: string | ((now: Moment) => string)] | string;
 
 const PACES = [0, 2, 16, 128, 1024];
+const PAST_RUNS = 5;
 const RATES: [rate: number, label: string][] = [
   [0, "Pause"],
   [1, "1×"],
@@ -293,6 +297,135 @@ const skewedOf = ({ by, of, lean, born, period }: Skewed) => {
     ? `${leaning} · so it was born`
     : `${leaning} · ${degrees(born)} at birth, since its planets turn about the orbit of ${of} once every ${span(period ?? 0)}`;
 };
+const latitude = (sine: number) => {
+  const angle = Math.round((Math.asin(sine) * 180) / Math.PI);
+  return `${Math.abs(angle)}°${angle < 0 ? "S" : angle > 0 ? "N" : ""}`;
+};
+const fromStar = (cosine: number) => `${Math.round((Math.acos(cosine) * 180) / Math.PI)}°`;
+const spannedOf = (edges: number[], facing: boolean) => {
+  const parts: string[] = [];
+  for (let at = 0; at + 1 < edges.length; at += 2) {
+    const [from, to] = [edges[at], edges[at + 1]];
+    if (from <= -1 && to >= 1) {
+      parts.push("all of it");
+    } else if (facing) {
+      parts.push(
+        from <= -1
+          ? `beyond ${fromStar(to)}`
+          : to >= 1
+            ? `within ${fromStar(from)}`
+            : `${fromStar(to)} to ${fromStar(from)}`,
+      );
+    } else {
+      parts.push(
+        from <= -1
+          ? `south of ${latitude(to)}`
+          : to >= 1
+            ? `north of ${latitude(from)}`
+            : `from ${latitude(from)} to ${latitude(to)}`,
+      );
+    }
+  }
+  return parts.join(" and ");
+};
+const percent = (part: number) =>
+  part > 0 && part < 0.005 ? "<1" : String(Math.round(100 * part));
+const stretchOf = (low: number, high: number) =>
+  percent(low) === percent(high) ? `${percent(high)}%` : `${percent(low)}–${percent(high)}%`;
+const waterPast = (past: Surface[]): string | null => {
+  const kindOf = (surface: Surface) =>
+    surface.open > 0 ? "open" : surface.flooded > 0 ? "frozen" : surface.ice > 0 ? "ice" : "dry";
+  const runs: { kind: string; from: number; open: number[]; ice: number[] }[] = [];
+  for (const surface of past) {
+    const kind = kindOf(surface);
+    const last = runs[runs.length - 1];
+    if (last?.kind === kind) {
+      last.open.push(surface.open);
+      last.ice.push(surface.ice);
+    } else {
+      runs.push({ kind, from: surface.since, open: [surface.open], ice: [surface.ice] });
+    }
+  }
+  if (runs.length === 0 || (runs.length === 1 && runs[0].kind === "dry")) {
+    return null;
+  }
+  const said = runs.slice(-PAST_RUNS).map(({ kind, from, open, ice }) => {
+    const iced = stretchOf(Math.min(...ice), Math.max(...ice));
+    const what =
+      kind === "open"
+        ? `open sea ${stretchOf(Math.min(...open), Math.max(...open))}${Math.max(...ice) > 0 ? `, ice ${iced}` : ""}`
+        : kind === "frozen"
+          ? "sea frozen over"
+          : kind === "ice"
+            ? `ice ${iced}`
+            : "dry";
+    return `${lived(from)}: ${what}`;
+  });
+  return `${runs.length > PAST_RUNS ? "… · " : ""}${said.join(" · ")}`;
+};
+const climateFacts = (physics: Physics): Fact[] => {
+  const { bands } = physics;
+  if (bands === undefined) {
+    const cover = seaCover(physics);
+    return [["Sea", cover > 0 ? `covers ${share(cover)}` : "none"]];
+  }
+  const flooded = floodedOf(physics);
+  const { open, wet, ice, facing } = bands;
+  const eyeball = facing && open > 0 && ice > 0;
+  const seaIce = spannedOf(bands.edges, facing);
+  const landSnow = spannedOf(bands.snow, facing);
+  const under = facing && ice < 0.999 ? " from the point under its star" : "";
+  const seasons =
+    Math.abs(bands.low - bands.cold) < 0.5 && Math.abs(bands.high - bands.warm) < 0.5
+      ? ""
+      : ` · ${figure(bands.low)} to ${figure(bands.high)} K over the seasons`;
+  const past = waterPast(physics.vent?.past ?? []);
+  return [
+    [
+      "Sea",
+      flooded === 0
+        ? "none"
+        : open > 0
+          ? `covers ${share(flooded)} · open all year on ${share(open)} of the surface${wet > open ? `, part of the year on ${share(wet - open)} more` : ""}`
+          : `covers ${share(flooded)}, frozen over${wet > 0 ? ` · open part of the year on ${share(wet)} of the surface` : ""}`,
+    ],
+    [
+      "Ice the year round",
+      ice <= 0
+        ? "none"
+        : ice >= 0.999
+          ? "all of the surface"
+          : `${share(ice)} of the surface${
+              flooded > 0 && seaIce !== landSnow
+                ? `${seaIce === "" ? "" : ` · on the sea ${seaIce}`}${landSnow === "" ? "" : ` · on land ${landSnow}`}`
+                : ` · ${seaIce || landSnow}`
+            }${under}`,
+    ],
+    [
+      facing ? "From under its star" : "From pole to pole",
+      `${figure(bands.cold)} to ${figure(bands.warm)} K a year${seasons}`,
+    ],
+    ...(flooded > 0
+      ? [
+          [
+            "Salt",
+            `${figure(1000 * bands.salt)} g/kg · freezes at ${figure(freezingOf(bands.salt) - 273.15)} °C`,
+          ] satisfies Fact,
+        ]
+      : []),
+    ...(facing
+      ? [
+          [
+            "Faces its star",
+            eyeball
+              ? "always the same side · open sea under the star, ice around it"
+              : "always the same side",
+          ] satisfies Fact,
+        ]
+      : []),
+    ...(past === null ? [] : [["Water in its past", past] satisfies Fact]),
+  ];
+};
 const lengthOf = (meters: number) =>
   meters >= 0.01 * ASTRONOMICAL_UNIT
     ? `${figure(meters / ASTRONOMICAL_UNIT)} AU`
@@ -469,7 +602,6 @@ function factsOf(body: Body): Fact[] {
       );
     }
   } else {
-    const cover = seaCover(physics);
     facts.push(
       [
         "Made of",
@@ -622,7 +754,7 @@ function factsOf(body: Body): Fact[] {
               .join(" · "),
       ],
       ["Clouds of", cloudsOf(physics)],
-      ["Sea", cover > 0 ? `covers ${share(cover)}` : "none"],
+      ...climateFacts(physics),
       ["Life", physics.life > 0 ? "yes" : "no"],
     );
   }
