@@ -141,6 +141,7 @@ const DIOXIDE_GIBBS = [-392647, 4.5855, -16.9762];
 const MONOXIDE_GIBBS = [-214104, 25.2183, -262.1545];
 const IRON_WUSTITE = [6.844864, 5.791364e-4, -7.971469e-5, -27690.02];
 const WATER_HELD = [1e4, 1e6];
+const PLATES_HOTTEST = 550;
 const STEAM_WEIGHT = 0.018015;
 const DIOXIDE_WEIGHT = 0.04401;
 
@@ -162,6 +163,10 @@ const STEAM_OVER_HYDROGEN = 0.5 * (decadesOf(gibbsOf(STEAM_GIBBS, DEGASSING)) + 
 const DIOXIDE_OVER_MONOXIDE =
   decadesOf(gibbsOf(DIOXIDE_GIBBS, DEGASSING) - gibbsOf(MONOXIDE_GIBBS, DEGASSING) / 2) +
   0.5 * BUFFER;
+
+export function platesOf(surface: Pick<Surface, "flooded" | "heat">): boolean {
+  return surface.flooded > 0 && surface.heat < PLATES_HOTTEST;
+}
 
 export function givenOf(vent: Vent, rate: number, air: number): Given {
   const [free, held] = WATER_HELD.map(Math.log10);
@@ -512,8 +517,9 @@ function cooked(
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
     const surface = reckon(time, 1 - Math.exp(-processed / mantle));
     if (step === 0 || surface.since < age) {
-      turned = step > 0 && surface.sea !== moving ? surface.since : turned;
-      moving = surface.sea;
+      const plated = platesOf(surface);
+      turned = step > 0 && plated !== moving ? surface.since : turned;
+      moving = plated;
       air = surface.air;
     }
     drop = Math.max(rock - Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0), 1e-3);
@@ -650,18 +656,18 @@ export function warmthOf(
   const face = 4 * Math.PI * physics.radius ** 2;
   const { layers } = inside;
   const bands = physics.bands ?? null;
-  const plates = bands === null ? seaCover(physics) > 0 : bands.open > 0;
   const past = physics.vent?.past ?? [];
+  const cover = bands === null ? seaCover(physics) : 0;
   const steady: Surface = {
     since: 0,
     heat: physics.heat,
-    sea: plates,
+    sea: bands === null ? cover > 0 : bands.open > 0,
     air: physics.air,
     water: physics.ice * physics.mass,
     ...(bands ?? {
-      open: 0,
-      wet: 0,
-      flooded: 0,
+      open: cover,
+      wet: cover,
+      flooded: cover,
       ice: 0,
       cold: physics.heat,
       warm: physics.heat,

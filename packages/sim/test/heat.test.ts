@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decayOf, forcedBy, givenOf, SULFUR_EARTH, sulfurOf, warmthOf } from "../src/heat.ts";
+import {
+  decayOf,
+  forcedBy,
+  givenOf,
+  platesOf,
+  SULFUR_EARTH,
+  sulfurOf,
+  warmthOf,
+} from "../src/heat.ts";
 import { radiusOf, turningOf, wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -417,7 +425,7 @@ test("a body that kept the gas of its rock keeps the surface of its past and end
       const warmth = warmthOf(body.physics, host);
       assert.ok(warmth !== null && warmth.past.length > 0, label);
       const lived = past.filter(({ since }) => since < body.physics.age);
-      assert.equal(warmth.plates, (lived.at(-1) ?? last).sea && warmth.mantle !== null, label);
+      assert.equal(warmth.plates, platesOf(lived.at(-1) ?? last) && warmth.mantle !== null, label);
       assert.ok(warmth.turned === null || warmth.turned < body.physics.age, label);
     }
   }
