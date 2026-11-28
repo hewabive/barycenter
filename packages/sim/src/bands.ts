@@ -19,7 +19,7 @@ import {
   type Volatiles,
   WATER_STORE,
 } from "./physics.ts";
-import { type Bands, GASES, type Gas } from "./types.ts";
+import { type Bands, GASES, type Gas, type Winter } from "./types.ts";
 
 export interface Sky {
   lean: number;
@@ -50,6 +50,7 @@ export interface Frost {
 export interface Zoned {
   climate: Climate;
   bands: Bands;
+  winter: Winter;
   frost: Frost;
   profile: Profile;
 }
@@ -401,8 +402,12 @@ function shareBelow(values: number[], band: number): number {
   return (partBelow(low, middle) + partBelow(middle, high)) / 2;
 }
 
-function crossings(values: number[]): number[] {
-  const found: number[] = [];
+function spansBelow(values: number[]): number[] {
+  if (values.length === 0) {
+    return [];
+  }
+  let inside = ends(values, 0)[0] < 0;
+  const found: number[] = inside ? [-1] : [];
   for (let band = 0; band < values.length; band++) {
     const [low, middle, high] = ends(values, band);
     const halves: [number, number, number][] = [
@@ -412,10 +417,22 @@ function crossings(values: number[]): number[] {
     for (const [from, to, start] of halves) {
       if (from < 0 !== to < 0) {
         found.push(start + (WIDTH / 2) * (from / (from - to)));
+        inside = to < 0;
       }
     }
   }
+  if (inside) {
+    found.push(1);
+  }
   return found;
+}
+
+export function spannedShare(spans: number[]): number {
+  let share = 0;
+  for (let at = 0; at + 1 < spans.length; at += 2) {
+    share += (spans[at + 1] - spans[at]) / 2;
+  }
+  return share;
 }
 
 function bare(): Frost {
@@ -436,6 +453,7 @@ export interface Profile {
 
 interface Read {
   bands: Bands;
+  winter: Winter;
   frost: Frost;
   rise: number;
   profile: Profile;
@@ -464,6 +482,8 @@ const openMargins = new Array<number>(BANDS).fill(0);
 const landMargins = new Array<number>(BANDS).fill(0);
 const seaCold = new Float64Array(BANDS);
 const landCold = new Float64Array(BANDS);
+const seaWinter = new Float64Array(BANDS);
+const landWinter = new Float64Array(BANDS);
 const lasting = new Array<number>(BANDS).fill(0);
 const bared = new Float64Array(BANDS);
 const opened = new Float64Array(BANDS);
@@ -648,6 +668,8 @@ function banded(
     let coldest = Number.POSITIVE_INFINITY;
     let seaColdBand = 0;
     let landColdBand = 0;
+    let seaFrozen = 0;
+    let landFrozen = 0;
     for (let sample = 0; sample < count; sample++) {
       const at = sample * BANDS + band;
       const shine = shape.lit[at] + 1e-9;
@@ -657,11 +679,15 @@ function banded(
         warmest = Math.max(warmest, heat);
         coldest = Math.min(coldest, heat);
         seaColdBand += heat < melting ? shine : 0;
+        seaFrozen += heat < melting ? 1 : 0;
       }
       landColdBand += onLand[at] < FREEZING ? shine : 0;
+      landFrozen += onLand[at] < FREEZING ? 1 : 0;
     }
     seaCold[band] = seaColdBand / weight;
     landCold[band] = landColdBand / weight;
+    seaWinter[band] = seaFrozen / count;
+    landWinter[band] = landFrozen / count;
     seaMargins[band] = warmest - melting;
     openMargins[band] = coldest - melting;
     landMargins[band] = snowy ? warmestQuarter(onLand, count, band) - FREEZING : 1;
@@ -725,14 +751,20 @@ function banded(
     bands: {
       open,
       wet,
+      flooded: sea,
       ice: Math.min(1, frozen),
       cold,
       warm,
       low,
       high,
-      edges: crossings(sea > 0 ? seaMargins : snowy ? landMargins : []),
+      edges: spansBelow(sea > 0 ? seaMargins : snowy ? landMargins : []),
+      snow: snowy ? spansBelow(landMargins) : [],
       salt,
       facing: sky.facing,
+    },
+    winter: {
+      sea: sea > 0 ? Array.from(seaWinter) : [],
+      land: snowy ? Array.from(landWinter) : [],
     },
     frost: { sea: seaIce, cover: seaCover, snow: snowIce, veil },
     rise: rise - offset,
@@ -775,6 +807,7 @@ export function zonedClimate(given: Volatiles, place: Place, before: Frost | nul
   const done = (found: ReturnType<typeof reckon>): Zoned => ({
     climate: found.climate,
     bands: found.read.bands,
+    winter: found.read.winter,
     frost: found.read.frost,
     profile: found.read.profile,
   });

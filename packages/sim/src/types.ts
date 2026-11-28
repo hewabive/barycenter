@@ -85,19 +85,27 @@ export interface Physics {
   laid?: number;
   sulfur?: number;
   bands?: Bands;
+  winter?: Winter;
 }
 
 export interface Bands {
   open: number;
   wet: number;
+  flooded: number;
   ice: number;
   cold: number;
   warm: number;
   low: number;
   high: number;
   edges: number[];
+  snow: number[];
   salt: number;
   facing: boolean;
+}
+
+export interface Winter {
+  sea: number[];
+  land: number[];
 }
 
 export interface Surface extends Bands {

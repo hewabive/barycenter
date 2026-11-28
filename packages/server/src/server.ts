@@ -59,8 +59,12 @@ function encode(message: ServerMessage): string {
         value?.vent,
         value?.bands,
         value?.bands?.edges,
+        value?.bands?.snow,
         ...(value?.vent?.past ?? []),
-        ...(value?.vent?.past ?? []).map((surface: { edges?: number[] }) => surface.edges),
+        ...(value?.vent?.past ?? []).flatMap((surface: { edges?: number[]; snow?: number[] }) => [
+          surface.edges,
+          surface.snow,
+        ]),
       ];
     }
     if (key === "shared") {

@@ -52,6 +52,7 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
             "water",
             "open",
             "wet",
+            "flooded",
             "ice",
             "cold",
             "warm",
@@ -62,10 +63,12 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
           for (const key of keys) {
             assert.ok(close(same[key], surface[key]), `${label} ${key} ${same[key]}`);
           }
-          assert.equal(same.edges.length, surface.edges.length, `${label} edges`);
-          same.edges.forEach((edge, at) => {
-            assert.ok(close(edge, surface.edges[at]), `${label} edge ${edge}`);
-          });
+          for (const spans of ["edges", "snow"] as const) {
+            assert.equal(same[spans].length, surface[spans].length, `${label} ${spans}`);
+            same[spans].forEach((edge, at) => {
+              assert.ok(close(edge, surface[spans][at]), `${label} ${spans} ${edge}`);
+            });
+          }
           kept += 1;
         }
       }

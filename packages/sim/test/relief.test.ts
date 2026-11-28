@@ -99,7 +99,8 @@ test("ground without craters follows the relief within its fine detail", () => {
   const home = system.bodies[system.home ?? 0];
   assert.equal(home.relief.craters, 0);
   for (const at of scatter(300, createRandom(4))) {
-    const coarse = home.relief.height * elevationAt(home.seed, home.relief, at);
+    const coarse =
+      home.relief.height * (elevationAt(home.seed, home.relief, at) - (home.relief.sea ?? 0));
     assert.ok(Math.abs(groundAt(home, at) - coarse) < 0.08 * home.relief.height);
     assert.equal(groundAt(home, at, 0.1), coarse);
   }

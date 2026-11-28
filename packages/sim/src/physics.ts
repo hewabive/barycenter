@@ -162,6 +162,9 @@ export const MELTING = 273;
 export const TRIPLE_AIR = 1000;
 const TRACE_AIR = 1;
 export const DAMP_LEAST = 1e-5;
+export const ICY_SHARE = 0.1;
+const WHOLE_ICE = 0.999;
+const MOSTLY_ICE = 0.5;
 const HUMIDITY: Partial<Record<Gas, number>> = { water: 0.6, methane: 0.45 };
 const COLD_TRAP = 0.75;
 const CLIMATE_ROUNDS = 400;
@@ -1171,7 +1174,7 @@ export function envelopeOf(mass: number, glow: number, distance: number, inner: 
 
 export function cloudsOf(physics: Physics): string {
   if (!wrapped(physics) || physics.mass >= STAR_LEAST) {
-    return seaCover(physics) > 0 ? "water" : "none";
+    return floodedOf(physics) > 0 ? "water" : "none";
   }
   const traces = tracesOf(physics.mass);
   const decks: Gas[] = ["methane", "ammonia", "water"];
@@ -1253,6 +1256,22 @@ export function seaCover(
     return 0;
   }
   return coverOf(liquid);
+}
+
+export function openOf(physics: Physics): number {
+  return physics.bands === undefined || wrapped(physics) ? seaCover(physics) : physics.bands.open;
+}
+
+export function floodedOf(physics: Physics): number {
+  const { bands } = physics;
+  if (bands === undefined || wrapped(physics)) {
+    return seaCover(physics);
+  }
+  return bands.open > 0 || physics.ice < ICY_SHARE ? bands.flooded : 0;
+}
+
+export function iceOf(physics: Physics): number {
+  return physics.bands === undefined || wrapped(physics) ? 0 : physics.bands.ice;
 }
 
 export function heatStore(physics: Physics, season: number): number {
@@ -1347,9 +1366,19 @@ export function classOf(physics: Physics): string {
     return physics.heat > 800 ? `hot ${giant}` : giant;
   }
   const size = roughOf(physics) > 0.5 ? "lump" : earths < 1e-3 ? "body" : "world";
-  const cover = seaCover(physics);
+  const cover = floodedOf(physics);
+  const ice = iceOf(physics);
+  if (openOf(physics) > 0) {
+    if (physics.life > 0) {
+      return "living world";
+    }
+    if (physics.bands?.facing === true && ice > 0) {
+      return "eyeball world";
+    }
+    return cover > 0.9 ? "ocean world" : "sea world";
+  }
   if (cover > 0) {
-    return physics.life > 0 ? "living world" : cover > 0.9 ? "ocean world" : "sea world";
+    return ice >= WHOLE_ICE ? "snowball world" : "frozen sea world";
   }
   if (physics.air > STEAMY_AIR && shareOf(physics, "water") >= 0.5 && physics.heat >= MELTING) {
     return `steam ${size}`;
@@ -1360,7 +1389,7 @@ export function classOf(physics: Physics): string {
   if (physics.heat > 1000) {
     return `lava ${size}`;
   }
-  if (physics.ice >= 0.1 && physics.heat < MELTING) {
+  if ((physics.ice >= ICY_SHARE && physics.heat < MELTING) || ice >= MOSTLY_ICE) {
     return `ice ${size}`;
   }
   if (physics.air > 300) {

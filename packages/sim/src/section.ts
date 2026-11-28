@@ -7,9 +7,9 @@ import {
   GRAVITY,
   LIGHT_SPEED,
   moltenOf,
+  openOf,
   STAR_LEAST,
   SUN_MASS,
-  seaCover,
   starborn,
 } from "./physics.ts";
 import { type Within, withinOf } from "./stars.ts";
@@ -342,7 +342,7 @@ function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null)
     zones[zones.length - 1] = { ...outermost, top: physics.heat };
   }
   const surface = zones[zones.length - 1];
-  if (surface?.stuff === "ice" && seaCover(physics) > 0) {
+  if (surface?.stuff === "ice" && openOf(physics) > 0) {
     zones[zones.length - 1] = {
       ...surface,
       stuff: "sea",

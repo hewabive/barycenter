@@ -1,4 +1,4 @@
-export { activityOf, freezingOf } from "./bands.ts";
+export { activityOf, BANDS, freezingOf } from "./bands.ts";
 export type { Battle, Siege } from "./battle.ts";
 export {
   FLAWS,
@@ -144,6 +144,7 @@ export {
   EARTH_RADIUS,
   EARTH_SEEN,
   escapeOf,
+  floodedOf,
   frostOf,
   GIGAYEAR,
   GRAVITY,
@@ -154,6 +155,8 @@ export {
   hillOf,
   holdOf,
   holeRadius,
+  ICY_SHARE,
+  iceOf,
   innerHeat,
   JUPITER_MASS,
   type Life,
@@ -163,6 +166,7 @@ export {
   lightAt,
   moltenOf,
   nestOf,
+  openOf,
   ROCK_MELT,
   rocheOf,
   roughOf,
@@ -282,6 +286,7 @@ export {
 } from "./transfer.ts";
 export { retune } from "./tune.ts";
 export {
+  type Bands,
   type Bend,
   type Body,
   BRANCHES,
@@ -328,6 +333,7 @@ export {
   type Terrain,
   type Vector,
   type Vent,
+  type Winter,
   type WorldMap,
   type Wreck,
 } from "./types.ts";

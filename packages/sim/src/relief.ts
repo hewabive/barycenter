@@ -1,4 +1,4 @@
-import { gravityOf, moltenOf, seaCover } from "./physics.ts";
+import { floodedOf, gravityOf, moltenOf } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import type { Body, Physics, Relief, Vector } from "./types.ts";
 
@@ -333,7 +333,7 @@ export function heightOf(physics: Solid, lively: number): number {
 }
 
 export function cratersOf(physics: Physics, lively: number, seed: number): number {
-  if (physics.life > 0 || seaCover(physics) > 0) {
+  if (physics.life > 0 || floodedOf(physics) > 0) {
     return 0;
   }
   const bare = 1 - smooth(PIT_AIR[0], PIT_AIR[1], Math.log10(Math.max(physics.air, 1)));

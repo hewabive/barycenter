@@ -42,6 +42,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   envelopeOf,
+  floodedOf,
   formedAge,
   frostOf,
   type Gain,
@@ -56,6 +57,7 @@ import {
   hillOf,
   holdOf,
   holdsSteam,
+  ICY_SHARE,
   innerHeat,
   LIGHT_SPEED,
   type Life,
@@ -69,7 +71,6 @@ import {
   STAR_LEAST,
   SUN_GLOW,
   SUN_MASS,
-  seaCover,
   seenGlow,
   starborn,
   starDawn,
@@ -129,6 +130,7 @@ import {
   type Survey,
   type Vector,
   type Vent,
+  type Winter,
 } from "./types.ts";
 import { angleBetween, cross, dot, normalize, slerp } from "./vector.ts";
 import {
@@ -544,7 +546,6 @@ const GIANT_LEAST = EARTH_MASS * 10 ** GIANT_SPAN[0];
 const PLANET_SHARE = 0.85;
 const PARCH_HEAT = 400;
 const ICE_HEAT = 160;
-const ICY_SHARE = 0.1;
 const ICE_LOST = 200;
 const HELIUM_SHARE = 0.14;
 const steamAt = GASES.indexOf("water");
@@ -655,27 +656,37 @@ function trimmedBands(bands: Bands): Bands {
   return {
     open: trim(bands.open),
     wet: trim(bands.wet),
+    flooded: trim(bands.flooded),
     ice: trim(bands.ice),
     cold: trim(bands.cold),
     warm: trim(bands.warm),
     low: trim(bands.low),
     high: trim(bands.high),
     edges: bands.edges.map(trim),
+    snow: bands.snow.map(trim),
     salt: trim(bands.salt),
     facing: bands.facing,
   };
+}
+
+function trimmedWinter(winter: Winter): Winter {
+  const kept = (shares: number[]) =>
+    shares.some((share) => share > 0) ? shares.map((share) => Math.round(100 * share) / 100) : [];
+  return { sea: kept(winter.sea), land: kept(winter.land) };
 }
 
 function calmBands(heat: number): Bands {
   return {
     open: 0,
     wet: 0,
+    flooded: 0,
     ice: 0,
     cold: heat,
     warm: heat,
     low: heat,
     high: heat,
     edges: [],
+    snow: [],
     salt: 0,
     facing: false,
   };
@@ -1051,7 +1062,7 @@ function swungBands(physics: Physics, least: number, most: number): Physics {
   }
   const { given, place, frost } = reading;
   const gain = Math.sqrt((1 - least ** 2) / (1 - most ** 2));
-  const strong = zonedClimate(
+  const swung = zonedClimate(
     { ...given, glow: given.glow * gain },
     {
       ...place,
@@ -1061,21 +1072,35 @@ function swungBands(physics: Physics, least: number, most: number): Physics {
       sky: { ...place.sky, stretch: most },
     },
     frost,
-  ).bands;
+  );
+  const strong = swung.bands;
   const melted = strong.ice <= weak.ice;
+  const either = (one: number[], other: number[]) =>
+    one.length === 0
+      ? other
+      : other.length === 0
+        ? one
+        : one.map((share, at) => Math.max(share, other[at]));
+  const winter = physics.winter ?? { sea: [], land: [] };
   return {
     ...physics,
     bands: trimmedBands({
       open: Math.min(weak.open, strong.open),
       wet: Math.max(weak.wet, strong.wet),
+      flooded: melted ? strong.flooded : weak.flooded,
       ice: Math.min(weak.ice, strong.ice),
       cold: Math.min(weak.cold, strong.cold),
       warm: Math.max(weak.warm, strong.warm),
       low: Math.min(weak.low, strong.low),
       high: Math.max(weak.high, strong.high),
       edges: melted ? strong.edges : weak.edges,
+      snow: melted ? strong.snow : weak.snow,
       salt: weak.salt,
       facing: weak.facing,
+    }),
+    winter: trimmedWinter({
+      sea: either(winter.sea, swung.winter.sea),
+      land: either(winter.land, swung.winter.land),
     }),
   };
 }
@@ -1201,7 +1226,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const frozen = ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
     const airOf = (
       radius: number,
-    ): { climate: Climate; bands: Bands | null; reading?: Reading } => {
+    ): { climate: Climate; bands: Bands | null; winter?: Winter; reading?: Reading } => {
       const column = columnOf(mass, radius);
       if (fluid) {
         return { climate: envelopeOf(mass, glow, site.distance, inner), bands: null };
@@ -1234,12 +1259,13 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       return {
         climate: zoned.climate,
         bands: zoned.bands,
+        winter: zoned.winter,
         reading: { given, place, frost: zoned.frost },
       };
     };
     const wide =
       lost > WIDTH_LOST * born ? radiusOf(mass, { iron, rock, ice, gas }) : framing.radius;
-    let { climate, bands, reading } = airOf(wide);
+    let { climate, bands, winter, reading } = airOf(wide);
     const steam = fluid ? 0 : (climate.gases[GASES.indexOf("water")] ?? 0) * climate.air;
     const aloft = steam / columnOf(mass, wide);
     let radius = wide;
@@ -1251,9 +1277,9 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         ice: Math.max(0, ice - aloft) * (mass / below),
         gas: (gas * mass) / below,
       });
-      ({ climate, bands, reading } = airOf(radius));
+      ({ climate, bands, winter, reading } = airOf(radius));
     }
-    return { mass, iron, rock, ice, gas, radius, climate, bands, reading };
+    return { mass, iron, rock, ice, gas, radius, climate, bands, winter, reading };
   };
   const surfaceAt = (node: Then, degassed: number): Surface => {
     const column = columnOf(node.mass, node.radius);
@@ -1330,6 +1356,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     return {
       ...(vent === null ? {} : { vent }),
       ...(made.bands === null ? {} : { bands: readOf(made.bands, made.reading) }),
+      ...(made.winter === undefined ? {} : { winter: trimmedWinter(made.winter) }),
       sulfur: lot.sulfur,
       mass: made.mass,
       radius: made.radius,
@@ -1453,7 +1480,7 @@ function settled(
   const day = HOUR * between(random, 18, 30);
   const year = yearOf(orbit, star.mass);
   const water = ice * mass;
-  const { climate, bands } = zonedClimate(
+  const { climate, bands, winter } = zonedClimate(
     {
       glow: star.glow,
       distance: orbit,
@@ -1484,6 +1511,7 @@ function settled(
       past: [],
     },
     bands: trimmedBands(bands),
+    winter: trimmedWinter(winter),
     mass,
     radius,
     ...shares,
@@ -2116,7 +2144,7 @@ export function reliefOf(physics: Physics, seed: number): Relief {
       : physics.ice >= ICY_SHARE
         ? { frequency: 1.6 + 0.4 * random.next(), warp: 0.55, ridge: 0.7 }
         : { frequency: 1.3 + 1.1 * small, warp: 0.25 + 0.3 * lively, ridge: 0.2 + 0.45 * lively };
-  const cover = seaCover(physics);
+  const cover = floodedOf(physics);
   const dry = {
     ...shape,
     sea: null,
@@ -2375,6 +2403,7 @@ function trimmed(physics: Physics): Physics {
     ...(physics.vent === undefined ? {} : { vent: physics.vent }),
     ...(physics.sulfur === undefined ? {} : { sulfur: trim(physics.sulfur) }),
     ...(physics.bands === undefined ? {} : { bands: trimmedBands(physics.bands) }),
+    ...(physics.winter === undefined ? {} : { winter: trimmedWinter(physics.winter) }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),
     lost: trim(physics.lost),
@@ -5194,16 +5223,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
       ...lie,
       day: 0,
       disks: [],
-      relief:
-        at === seat.home
-          ? {
-              ...HOME_SHAPE,
-              sea: null,
-              peak: 0.5,
-              height: heightOf(physics, stirOf(physics)[1]),
-              craters: 0,
-            }
-          : reliefOf(physics, own),
+      relief: reliefOf(physics, own),
       shared:
         shared === null || beside === null
           ? null

@@ -1,8 +1,18 @@
+import { BANDS, spannedShare } from "./bands.ts";
 import { warmthOf } from "./heat.ts";
 import { wrapped } from "./interior.ts";
-import { classOf, columnOf, holdsSteam, moltenOf, seaCover, shareOf, starborn } from "./physics.ts";
+import {
+  classOf,
+  columnOf,
+  floodedOf,
+  holdsSteam,
+  moltenOf,
+  openOf,
+  shareOf,
+  starborn,
+} from "./physics.ts";
 import { sectionOf } from "./section.ts";
-import type { Physics, Sketch } from "./types.ts";
+import type { Body, Physics, Sketch } from "./types.ts";
 import { BARE_ICE } from "./water.ts";
 
 export const FLAWS = [
@@ -11,10 +21,14 @@ export const FLAWS = [
   "a solid lid on molten ground",
   "ice on molten ground",
   "a sea world with no sea in section",
-  "a sea in section with no sea in the air",
+  "a sea in section with no open water in its bands",
+  "a frozen sea with no ice on top of its section",
   "a sea under ice below a ground above melting",
   "a steam world with little steam",
   "more water in the air than in the body",
+  "a sea level with no sea in its bands",
+  "a sea in its bands with no sea level",
+  "ice edges that do not hold its ice",
 ] as const;
 
 export type Flaw = (typeof FLAWS)[number];
@@ -28,12 +42,38 @@ const MELTING = 273.16;
 const MOLTEN = 0.5;
 const STEAMY = 0.5;
 const ROUNDED = 3e-4;
+const SPANNED = 2e-3;
+const OPEN_NAMES = ["sea world", "ocean world", "living world", "eyeball world"];
 
 export function groundedOf(physics: Physics): boolean {
   return !starborn(physics) && !wrapped(physics);
 }
 
-export function flawsOfBody(physics: Physics, host: Physics | null): Flaw[] {
+function spansHold(physics: Physics): boolean {
+  const { bands, winter } = physics;
+  if (bands === undefined) {
+    return true;
+  }
+  const formed = (spans: number[]) =>
+    spans.length % 2 === 0 &&
+    spans.every((edge, at) => edge >= -1 && edge <= 1 && (at === 0 || edge >= spans[at - 1]));
+  const shares = (each: number[]) =>
+    (each.length === 0 || each.length === BANDS) && each.every((share) => share >= 0 && share <= 1);
+  if (!formed(bands.edges) || !formed(bands.snow)) {
+    return false;
+  }
+  if (winter !== undefined && (!shares(winter.sea) || !shares(winter.land))) {
+    return false;
+  }
+  const drawn =
+    bands.flooded > 0
+      ? bands.flooded * spannedShare(bands.edges) + (1 - bands.flooded) * spannedShare(bands.snow)
+      : spannedShare(bands.edges);
+  return Math.abs(drawn - bands.ice) <= SPANNED;
+}
+
+export function flawsOfBody(body: Pick<Body, "physics" | "relief">, host: Physics | null): Flaw[] {
+  const { physics, relief } = body;
   if (!groundedOf(physics)) {
     return [];
   }
@@ -44,7 +84,8 @@ export function flawsOfBody(physics: Physics, host: Physics | null): Flaw[] {
   const ground = rock[rock.length - 1];
   const iced = zones.some((zone) => zone.stuff === "ice");
   const kind = classOf(physics);
-  const cover = seaCover(physics);
+  const open = openOf(physics);
+  const flooded = floodedOf(physics);
   const molten = moltenOf(physics) >= MOLTEN;
   const water = shareOf(physics, "water") * physics.air;
   if (top?.stuff === "ice" && physics.heat > MELTING) {
@@ -60,11 +101,14 @@ export function flawsOfBody(physics: Physics, host: Physics | null): Flaw[] {
   if (molten && iced) {
     flaws.push("ice on molten ground");
   }
-  if (/sea|ocean|living/.test(kind) && top?.stuff !== "sea") {
+  if (OPEN_NAMES.includes(kind) && top?.stuff !== "sea") {
     flaws.push("a sea world with no sea in section");
   }
-  if (top?.stuff === "sea" && cover === 0) {
-    flaws.push("a sea in section with no sea in the air");
+  if (top?.stuff === "sea" && open === 0) {
+    flaws.push("a sea in section with no open water in its bands");
+  }
+  if (flooded > 0 && open === 0 && top?.stuff !== "ice") {
+    flaws.push("a frozen sea with no ice on top of its section");
   }
   if (physics.heat > MELTING && warmthOf(physics, host)?.sea) {
     flaws.push("a sea under ice below a ground above melting");
@@ -75,12 +119,21 @@ export function flawsOfBody(physics: Physics, host: Physics | null): Flaw[] {
   if (water > physics.ice * columnOf(physics.mass, physics.radius) * (1 + ROUNDED)) {
     flaws.push("more water in the air than in the body");
   }
+  if (relief.sea !== null && flooded === 0) {
+    flaws.push("a sea level with no sea in its bands");
+  }
+  if (relief.sea === null && open > 0) {
+    flaws.push("a sea in its bands with no sea level");
+  }
+  if (!spansHold(physics)) {
+    flaws.push("ice edges that do not hold its ice");
+  }
   return flaws;
 }
 
 export function flawsOf(system: Sketch): Found[] {
   return system.bodies.flatMap((body) =>
-    flawsOfBody(body.physics, body.parent === null ? null : system.bodies[body.parent].physics).map(
+    flawsOfBody(body, body.parent === null ? null : system.bodies[body.parent].physics).map(
       (flaw) => ({ body: body.id, flaw }),
     ),
   );

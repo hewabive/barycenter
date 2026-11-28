@@ -351,12 +351,14 @@ test("melt leaves a crust that takes the heat sources of the rock, and plates ca
 const even = (heat: number, open: number) => ({
   open,
   wet: open,
+  flooded: open,
   ice: 0,
   cold: heat,
   warm: heat,
   low: heat,
   high: heat,
   edges: [],
+  snow: [],
   salt: open > 0 ? 0.035 : 0,
   facing: false,
 });

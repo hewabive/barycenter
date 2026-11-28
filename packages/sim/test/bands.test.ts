@@ -96,10 +96,15 @@ test("the Earth comes out in bands as the reanalysis has it, with its ice at 72 
   assert.ok(Math.abs(belt(0, 10) - 299.5) < 2, `${belt(0, 10)}`);
   assert.ok(Math.abs(belt(30, 50) - 286) < 2, `${belt(30, 50)}`);
   assert.ok(Math.abs(belt(50, 70) - 272) < 3, `${belt(50, 70)}`);
-  assert.equal(bands.edges.length, 2);
-  for (const edge of bands.edges) {
+  assert.equal(bands.edges.length, 4);
+  assert.ok(bands.edges[0] === -1 && bands.edges[3] === 1);
+  for (const edge of bands.edges.slice(1, 3)) {
     assert.ok(Math.abs(degrees(edge)) > 66 && Math.abs(degrees(edge)) < 76, `${degrees(edge)}`);
   }
+  const spanned = (spans: number[]) =>
+    spans.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0) / 2;
+  const drawn = bands.flooded * spanned(bands.edges) + (1 - bands.flooded) * spanned(bands.snow);
+  assert.ok(Math.abs(drawn - bands.ice) < 1e-9, `${drawn} ${bands.ice}`);
   assert.ok(bands.ice > 0.02 && bands.ice < 0.08, `${bands.ice}`);
   const swing = (band: number) => (profile.high[band] - profile.low[band]) / 2;
   assert.ok(
@@ -148,7 +153,8 @@ test("a planet held to a red dwarf keeps an open sea under its star and nothing 
   const asked = { light: 0.7, facing: true, lean: 0, hue: 3400 };
   const eye = earth(asked);
   assert.ok(eye.bands.open > 0.02 && eye.bands.ice > 0.5, `${eye.bands.open} ${eye.bands.ice}`);
-  assert.equal(eye.bands.edges.length, 1);
+  assert.equal(eye.bands.edges.length, 2);
+  assert.equal(eye.bands.edges[0], -1);
   assert.ok(eye.bands.facing);
   const frozen = earth({ ...asked, light: 0.4 });
   assert.equal(frozen.bands.open, 0);
