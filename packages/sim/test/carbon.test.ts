@@ -4,6 +4,7 @@ import {
   aloftOf,
   balancedOf,
   carriedOf,
+  closedPartitionOf,
   EARTH_DIOXIDE,
   EARTH_HEAT,
   EARTH_LAND,
@@ -24,7 +25,7 @@ import { EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const TERA = 1e12 / YEAR;
-const NO_FLOWS = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 };
+const NO_FLOWS = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, crust: 0 };
 const both = (weathered: Weathered) => weathered.land + weathered.sea;
 
 test("the Earth weathers what its volcanoes give off and its sea floor a fourteenth of it", () => {
@@ -181,4 +182,21 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
     Math.abs(carried.given - share * 1e22) < 1e9 &&
       Math.abs(carried.mantle + carried.given - 1e22) < 1e9,
   );
+});
+
+test("a sea too deep to trade with its rock holds carbon by the charge its crust gave up", () => {
+  const face = FACE;
+  const ocean = 1.3e8 * face;
+  const crust = 50e3 * 3000 * face;
+  const sea = closedPartitionOf(ocean, crust);
+  const charge = sea.held / ocean;
+  assert.ok(between(charge, 1.0, 1.2), `${charge} Eq/kg over 50 km of crust under 100 km of sea`);
+  const perKilometre = ((sea.held / face / (50 / 5)) * 0.04401 * 9.81) / 1e5;
+  assert.ok(perKilometre < 70, `${perKilometre} bar for each km of leached crust`);
+  assert.ok(aloftOf(0.1 * sea.held, sea) < 0.01 * aloftOf(5 * sea.held, sea));
+  assert.ok(
+    aloftOf(5 * sea.held, sea) < 0.1 * 5 * sea.held,
+    "the sea keeps most of what it cannot charge",
+  );
+  assert.equal(closedPartitionOf(0, crust).held, 0);
 });

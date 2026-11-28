@@ -102,6 +102,10 @@ const BASALT_DEMAND = 5.8;
 const AIR_MOST = 0.78;
 const OCEAN_HELD = 1e20;
 const ICE_HELD = 5.3;
+const EXTRUDED = 1 / 5;
+const CRUST_SODIUM = 0.028 / 0.02299;
+const CRUST_CALCIUM = 0.1 / 0.05608;
+const CRUST_CHARGE = CRUST_SODIUM + 2 * CRUST_CALCIUM;
 const EARTH_PORE = DEEP_EARTH + PORE_WARMER;
 const BALANCE_STEPS = 40;
 const BALANCE_EXACT = 1e-3;
@@ -115,6 +119,7 @@ export function shiftedFlows(flows: Flows, from: Flows): Flows {
     buried: flows.buried - from.buried,
     sunk: flows.sunk - from.sunk,
     melted: flows.melted - from.melted,
+    crust: flows.crust,
   };
 }
 
@@ -234,15 +239,25 @@ export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): Weathe
     : { land: 0, sea: 0 };
 }
 
+function mostOf(liquid: number): number {
+  return 1 / (1 + ((1 / AIR_MOST - 1) * liquid) / EARTH_OCEAN);
+}
+
 export function partitionOf(liquid: number, frozen: boolean): Partition {
   if (!(liquid > 0)) {
     return { most: 1, held: 0 };
   }
-  const oceans = liquid / EARTH_OCEAN;
   return {
-    most: 1 / (1 + (1 / AIR_MOST - 1) * oceans),
-    held: OCEAN_HELD * oceans * (frozen ? ICE_HELD : 1),
+    most: mostOf(liquid),
+    held: ((OCEAN_HELD * liquid) / EARTH_OCEAN) * (frozen ? ICE_HELD : 1),
   };
+}
+
+export function closedPartitionOf(liquid: number, crust: number): Partition {
+  if (!(liquid > 0)) {
+    return { most: 1, held: 0 };
+  }
+  return { most: mostOf(liquid), held: CRUST_CHARGE * EXTRUDED * Math.max(0, crust) };
 }
 
 export function aloftOf(surface: number, partition: Partition): number {

@@ -54,6 +54,7 @@ export interface Flows {
   buried: number;
   sunk: number;
   melted: number;
+  crust: number;
 }
 
 export type Reckoning = (time: number, degassed: number, held: number, flows: Flows) => Surface;
@@ -565,7 +566,7 @@ function cooked(
   let dampThen = 0;
   let waterThen = 0;
   let sweeping = 0;
-  const flows: Flows = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 };
+  const flows: Flows = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, crust: 0 };
   const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age);
@@ -590,7 +591,7 @@ function cooked(
     }
   };
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
-    const surface = reckon(time, 1 - Math.exp(-processed / mantle), damp, { ...flows });
+    const surface = reckon(time, 1 - Math.exp(-processed / mantle), damp, { ...flows, crust });
     if (!walking || surface.since !== since) {
       since = surface.since;
       damp = surface.held;
@@ -734,7 +735,7 @@ function cooked(
         sunk * IRON_LIGHTER * state.frozen ** 3 * growth;
   record(Number.POSITIVE_INFINITY);
   return {
-    flows,
+    flows: { ...flows, crust },
     sweeping,
     degassed: 1 - Math.exp(-processed / mantle),
     rate,
@@ -885,7 +886,7 @@ export function warmthOf(
     enriched: stone?.enriched ?? 0,
     core: stone?.core ?? null,
     sea,
-    flows: stone?.flows ?? { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 },
+    flows: stone?.flows ?? { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, crust: 0 },
     sweeping: stone?.sweeping ?? 0,
     given: vent === undefined || stone === null ? null : givenOf(vent, stone.venting),
     past: (stone?.past ?? []).map((era) => ({

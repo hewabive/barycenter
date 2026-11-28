@@ -18,6 +18,7 @@ import {
   CARBON_WEIGHT,
   CLOSED_FLOOR,
   carriedOf,
+  closedPartitionOf,
   DIOXIDE_WEIGHT,
   freedOf,
   type Hoard,
@@ -1466,7 +1467,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     crust: 0,
     store: 0,
     surface: 0,
-    flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0 },
+    flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, crust: 0 },
   };
   const carbonAt = (
     at: Pick<Then, "time" | "grown" | "mass" | "radius" | "light"> & { deck: number },
@@ -1492,11 +1493,11 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       closed,
       baked: boiling || (last?.heat ?? 0) >= CRITICAL,
     });
-    const wettable = !boiling && !closed && open >= DAMP_LEAST * at.mass;
-    const partition = partitionOf(
-      wettable ? open : 0,
-      last !== undefined && last.flooded > 0 && last.open <= 0,
-    );
+    const liquid = !boiling && open >= DAMP_LEAST * at.mass ? open : 0;
+    const wettable = !closed && liquid > 0;
+    const partition = closed
+      ? closedPartitionOf(liquid, flows.crust)
+      : partitionOf(liquid, last !== undefined && last.flooded > 0 && last.open <= 0);
     const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
     const step = shiftedFlows(flows, hoard.flows);
     const sinks = sinksOf(
