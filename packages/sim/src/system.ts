@@ -551,6 +551,8 @@ const DAMP_DRY = [-5.3, -4.7];
 const DAMP_WET = [-4, -2];
 const DAMP_OCEAN = [-2, -0.5];
 const OCEAN_SHARE = 0.2;
+const CORE_TAKEN = 0.6;
+const CORE_HELD = 0.025;
 const DRY_STARS = [
   [0.4, 0.95],
   [0.6, 0.5],
@@ -1000,6 +1002,10 @@ function dryShare(sun: number): number {
   return amid(from, to, (suns - low) / (high - low));
 }
 
+export function coredOf(damp: number, mass: number): number {
+  return Math.min(CORE_TAKEN * damp, (CORE_HELD * mass) / EARTH_MASS);
+}
+
 function dampOf(sun: number, around: Physics, spot: number, chance: Random): number {
   const pick = chance.next();
   const moon = !starborn(around);
@@ -1026,7 +1032,7 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
   const gathered = odds / (1 + odds);
   const beyond = then.distance > frostOf(lit);
   const spot = random.next();
-  const damp = beyond
+  const delivered = beyond
     ? amid(0.3, 0.65, spot)
     : dampOf(
         then.star.mass,
@@ -1034,7 +1040,10 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
         spot,
         createRandom(Math.floor(vigor * 0x7fffffff) ^ DAMP_SALT),
       );
-  const metal = random.next() < 0.06 ? between(random, 0.45, 0.7) : between(random, 0.15, 0.38);
+  const alloy = random.next() < 0.06 ? between(random, 0.45, 0.7) : between(random, 0.15, 0.38);
+  const cored = beyond ? 0 : coredOf(delivered, mass);
+  const damp = delivered - cored;
+  const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
   const puffed = radiusOf(mass, sharesOf(gathered, damp, metal), inner, young);
   const gas = Math.max(0, gathered - strippedShare(mass, puffed, then.star, then.distance));
   const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };
@@ -1554,8 +1563,10 @@ function settled(
   const distance = orbit * (1 - stretch ** 2) ** 0.25;
   const chance = createRandom(Math.floor(spot * 0x7fffffff) ^ DAMP_SALT);
   const drawn = (draw: number): Physics | null => {
-    const damp = dampOf(star.mass, star, draw === 0 ? spot : chance.next(), chance);
-    const whole = { iron, rock: 1 - iron - damp, ice: damp, gas: 0 };
+    const delivered = dampOf(star.mass, star, draw === 0 ? spot : chance.next(), chance);
+    const cored = coredOf(delivered, born);
+    const damp = delivered - cored;
+    const whole = { iron: iron + cored, rock: 1 - iron - delivered, ice: damp, gas: 0 };
     const grownAs: Grown = {
       whole: born,
       mass: born,
@@ -1574,7 +1585,12 @@ function settled(
       const mass = born - (gathered - water);
       const ice = water / mass;
       const open = water - held;
-      const shares = { iron: (iron * born) / mass, rock: (whole.rock * born) / mass, ice, gas: 0 };
+      const shares = {
+        iron: (whole.iron * born) / mass,
+        rock: (whole.rock * born) / mass,
+        ice,
+        gas: 0,
+      };
       const radius = radiusOf(mass, shares);
       const column = columnOf(mass, radius);
       const { climate, bands, winter } = zonedClimate(
