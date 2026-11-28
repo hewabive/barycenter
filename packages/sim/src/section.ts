@@ -152,13 +152,14 @@ function polytropeOf(packed: number): Polytrope {
   if (known) {
     return known;
   }
+  const sought = Math.exp(key / 1000);
   let [low, high] = [0, POLY_MOST];
   let found = laneEmden(high);
-  if (found.packed > packed) {
+  if (found.packed > sought) {
     for (let halving = 0; halving < POLY_HALVINGS && high - low > 1e-4; halving++) {
       const middle = (low + high) / 2;
       const tried = laneEmden(middle);
-      if (tried.packed > packed) {
+      if (tried.packed > sought) {
         high = middle;
         found = tried;
       } else {

@@ -176,9 +176,9 @@ function eccentricOf(mean: number, stretch: number): number {
 }
 
 function shapeOf(sky: Sky): Shape {
-  const stretch = Math.min(0.95, Math.max(0, sky.stretch));
-  const lean = sky.facing ? 0 : sky.lean;
-  const key = `${sky.facing ? 1 : 0} ${lean.toPrecision(6)} ${stretch.toPrecision(6)}`;
+  const stretch = Number(Math.min(0.95, Math.max(0, sky.stretch)).toPrecision(6));
+  const lean = sky.facing ? 0 : Number(sky.lean.toPrecision(6));
+  const key = `${sky.facing ? 1 : 0} ${lean} ${stretch}`;
   const known = shapes.get(key);
   if (known !== undefined) {
     return known;
