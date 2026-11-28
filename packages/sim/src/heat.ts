@@ -1,8 +1,17 @@
 import { denseAt, interiorOf, type Layer, ROCK_DEEP_FROM, wrapped } from "./interior.ts";
-import { GIGAYEAR, GRAVITY, ICE_DENSE, seaCover, smooth, starborn, YEAR } from "./physics.ts";
+import {
+  GIGAYEAR,
+  GRAVITY,
+  heldOf,
+  ICE_DENSE,
+  seaCover,
+  smooth,
+  starborn,
+  YEAR,
+} from "./physics.ts";
 import { type Circling, roundingOf, workOf, yieldOf } from "./tides.ts";
 import type { Physics, Surface, Vent } from "./types.ts";
-import { nodesTo } from "./water.ts";
+import { nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
 export interface Sea {
   roof: number;
@@ -33,10 +42,12 @@ export interface Era {
   flow: number;
   plates: boolean;
   air: number;
+  held: number;
+  venting: number;
   given: Given | null;
 }
 
-export type Reckoning = (time: number, degassed: number) => Surface;
+export type Reckoning = (time: number, degassed: number, held: number) => Surface;
 
 export interface Warmth {
   degassed: number;
@@ -49,6 +60,8 @@ export interface Warmth {
   plates: boolean;
   turned: number | null;
   mantle: number | null;
+  held: number;
+  venting: number;
   lid: number;
   crust: number;
   enriched: number;
@@ -141,6 +154,13 @@ const DIOXIDE_GIBBS = [-392647, 4.5855, -16.9762];
 const MONOXIDE_GIBBS = [-214104, 25.2183, -262.1545];
 const IRON_WUSTITE = [6.844864, 5.791364e-4, -7.971469e-5, -27690.02];
 const WATER_HELD = [1e4, 1e6];
+const WATER_PARTITION = 0.01;
+const SEAFLOOR = 4e7;
+const RIDGE_VENTING = 0.9;
+const HYDRATED = 0.05 * 3000 * 0.23;
+const HYDRATED_DEPTH = [3e3, 6e3];
+const CRUST_SOAKED = 0.05 * 3000 * 3e3;
+const CRUST_SOAKING = 1250 / (1e6 * YEAR);
 const PLATES_HOTTEST = 550;
 const STEAM_WEIGHT = 0.018015;
 const DIOXIDE_WEIGHT = 0.04401;
@@ -164,15 +184,22 @@ const DIOXIDE_OVER_MONOXIDE =
   decadesOf(gibbsOf(DIOXIDE_GIBBS, DEGASSING) - gibbsOf(MONOXIDE_GIBBS, DEGASSING) / 2) +
   0.5 * BUFFER;
 
+export function keptInMelt(air: number): number {
+  const [free, held] = WATER_HELD.map(Math.log10);
+  return smooth(free, held, Math.log10(air));
+}
+
 export function platesOf(surface: Pick<Surface, "flooded" | "heat">): boolean {
   return surface.flooded > 0 && surface.heat < PLATES_HOTTEST;
 }
 
-export function givenOf(vent: Vent, rate: number, air: number): Given {
-  const [free, held] = WATER_HELD.map(Math.log10);
-  const kept = smooth(free, held, Math.log10(air));
+export function givenOf(
+  vent: Pick<Vent, "carbon" | "redox">,
+  rate: number,
+  venting: number,
+): Given {
   const carbon = (vent.carbon * rate) / DIOXIDE_WEIGHT;
-  const water = (vent.water * rate * (1 - kept)) / STEAM_WEIGHT;
+  const water = venting / STEAM_WEIGHT;
   const monoxide = carbon / (1 + 10 ** (DIOXIDE_OVER_MONOXIDE + 0.5 * vent.redox));
   const hydrogen = water / (1 + 10 ** (STEAM_OVER_HYDROGEN + 0.5 * vent.redox));
   return {
@@ -323,6 +350,7 @@ function meltedOf(heat: number, pressure: number): number {
 }
 
 const columns: number[][] = [];
+const onsets: number[] = [];
 let lifts: number[] | null = null;
 
 function columnOf(row: number): number[] {
@@ -332,6 +360,7 @@ function columnOf(row: number): number[] {
   const melts = rise.map((lift, depth) => meltedOf(rock * lift, depth * MELT_STEP));
   const deepest = melts.findLastIndex((melt) => melt > 0);
   const shares = melts.map(() => 0);
+  onsets[row] = 0;
   if (deepest < 0) {
     return shares;
   }
@@ -349,6 +378,7 @@ function columnOf(row: number): number[] {
     }
     onset = (deepest + low) * MELT_STEP;
   }
+  onsets[row] = onset;
   let below = 0.5 * melts[deepest] * (onset - deepest * MELT_STEP);
   for (let depth = deepest; depth >= 0; depth--) {
     if (depth < deepest) {
@@ -364,6 +394,17 @@ function shareIn(row: number, depth: number): number {
   const shares = columns[row];
   const inner = Math.min(Math.floor(depth), MELT_DEPTHS - 1);
   return shares[inner] + (shares[inner + 1] - shares[inner]) * (depth - inner);
+}
+
+function onsetOf(rock: number): number {
+  const row = (Math.min(rock, ROCK_MOLTEN) - SOLIDUS[0]) / MELT_ROW;
+  if (!(row > 0)) {
+    return 0;
+  }
+  const upper = Math.min(Math.floor(row), MELT_ROWS - 2);
+  columns[upper] ??= columnOf(upper);
+  columns[upper + 1] ??= columnOf(upper + 1);
+  return onsets[upper] + (onsets[upper + 1] - onsets[upper]) * (row - upper);
 }
 
 function meltShareOf(rock: number, from: number): number {
@@ -396,6 +437,8 @@ interface Cooked {
   turned: number | null;
   past: Omit<Era, "given">[];
   mantle: number;
+  held: number;
+  venting: number;
   lid: number;
   lost: number;
   melt: number;
@@ -410,6 +453,7 @@ function cooked(
   tide: (time: number) => number,
   reckon: Reckoning,
   stops: number[],
+  walking: boolean,
 ): Cooked {
   const { radius, heart, mantle, core, joint, centre, sulfur } = stone;
   const cored = heart > 0;
@@ -494,6 +538,13 @@ function cooked(
   let moving = false;
   let turned: number | null = null;
   let air = 0;
+  let damp = 0;
+  let venting = 0;
+  let bound = 0;
+  let since = Number.NaN;
+  let dampThen = 0;
+  let waterThen = 0;
+  const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age);
   const ends = [...new Set([...nodes, ...stops.filter((stop) => stop > 0 && stop < age)])].sort(
@@ -511,14 +562,23 @@ function cooked(
         flow: (lost + melt + kindled) / face,
         plates: moving,
         air,
+        held: damp,
+        venting,
       });
     }
   };
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
-    const surface = reckon(time, 1 - Math.exp(-processed / mantle));
+    const surface = reckon(time, 1 - Math.exp(-processed / mantle), damp);
+    if (!walking || surface.since !== since) {
+      since = surface.since;
+      damp = surface.held;
+      dampThen = damp;
+      waterThen = surface.water;
+    }
     if (step === 0 || surface.since < age) {
       const plated = platesOf(surface);
       turned = step > 0 && plated !== moving ? surface.since : turned;
+      bound = plated ? 0 : bound;
       moving = plated;
       air = surface.air;
     }
@@ -561,6 +621,34 @@ function cooked(
     const share = meltShareOf(rock - depleted, moving ? 0 : top * pull * lid);
     magma = upwelling * share;
     const rising = ERUPTED * Math.min(upwelling, magma / DRAINING);
+    const flooded = Math.max(0, surface.flooded);
+    const floor = flooded > 0 ? (pull * Math.max(0, surface.water)) / (flooded * face) : 0;
+    const drawn = share > 0 ? share / (WATER_PARTITION + share * (1 - WATER_PARTITION)) : 0;
+    const column = Math.max(0, onsetOf(rock - depleted) / (top * pull) - (moving ? 0 : lid));
+    const vented = moving
+      ? Math.min(1, (RIDGE_VENTING * SEAFLOOR) / Math.max(floor, 1))
+      : ERUPTED * (1 - keptInMelt(air));
+    const draining = (upwelling * (column / lid) * drawn * vented) / mantle;
+    const [hydrated, deepest] = HYDRATED_DEPTH;
+    const soaking = moving
+      ? ((face * flooded * UPWELLING * ROCK_SPREAD) / lid ** 2) *
+        HYDRATED *
+        Math.min(deepest, (hydrated * floor) / SEAFLOOR)
+      : flooded > 0 && bound < CRUST_SOAKED * face
+        ? CRUST_SOAKING * face * flooded
+        : 0;
+    venting = draining * damp;
+    if (walking && dampThen > 0) {
+      const settled = draining > 0 ? soaking / draining : 0;
+      const next =
+        draining > 0
+          ? settled + (damp - settled) * Math.exp(-draining * span)
+          : damp + soaking * span;
+      const most = Math.min(room, Math.max(damp, dampThen + Math.max(0, waterThen)));
+      const gained = Math.min(most, Math.max(0, next)) - damp;
+      bound = moving ? 0 : Math.min(CRUST_SOAKED * face, bound + Math.max(0, gained));
+      damp += gained;
+    }
     rate = (Math.exp(-processed / mantle) * rising) / mantle;
     processed += rising * span;
     if (magma > 0) {
@@ -605,6 +693,8 @@ function cooked(
     turned,
     past,
     mantle: rock,
+    held: damp,
+    venting,
     lid: lost > 0 ? Math.min(deep, (ROCK_CONDUCT * drop * face) / lost) : deep,
     lost: lost + melt + kindled,
     melt,
@@ -657,13 +747,15 @@ export function warmthOf(
   const { layers } = inside;
   const bands = physics.bands ?? null;
   const past = physics.vent?.past ?? [];
+  const held = heldOf(physics) * physics.mass;
   const cover = bands === null ? seaCover(physics) : 0;
   const steady: Surface = {
     since: 0,
     heat: physics.heat,
     sea: bands === null ? cover > 0 : bands.open > 0,
     air: physics.air,
-    water: physics.ice * physics.mass,
+    water: physics.ice * physics.mass - held,
+    held,
     ...(bands ?? {
       open: cover,
       wet: cover,
@@ -700,6 +792,7 @@ export function warmthOf(
           tideAt,
           reckon ?? (past.length === 0 ? () => steady : readOf(past)),
           stops ?? past.map(({ since }) => since),
+          reckon !== undefined,
         );
   const flow = (stone?.lost ?? decay + tide) / face;
   const { vent } = physics;
@@ -715,15 +808,17 @@ export function warmthOf(
     plates: stone?.plates ?? false,
     turned: stone?.turned ?? null,
     mantle: stone?.mantle ?? null,
+    held: stone?.held ?? held,
+    venting: stone?.venting ?? 0,
     lid: stone?.lid ?? 0,
     crust: stone?.crust ?? 0,
     enriched: stone?.enriched ?? 0,
     core: stone?.core ?? null,
     sea,
-    given: vent === undefined || stone === null ? null : givenOf(vent, stone.rate, physics.air),
+    given: vent === undefined || stone === null ? null : givenOf(vent, stone.rate, stone.venting),
     past: (stone?.past ?? []).map((era) => ({
       ...era,
-      given: vent === undefined ? null : givenOf(vent, era.rate, era.air),
+      given: vent === undefined ? null : givenOf(vent, era.rate, era.venting),
     })),
   };
 }

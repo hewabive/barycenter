@@ -261,9 +261,9 @@ const ventedOf = ({ given, rate, degassed, plates }: Warmth, redox: number) => {
   if (given === null || rate <= 0) {
     return `none now, no rock melts under its ${plates ? "plates" : "lid"} · ${mantle}`;
   }
-  return `${figure(given.carbon * YEAR)} kg of carbon dioxide and ${figure(
-    given.reducing * YEAR,
-  )} mol of hydrogen and carbon monoxide a year · ${mantle}`;
+  return `${figure(given.carbon * YEAR)} kg of carbon dioxide, ${figure(
+    given.water * YEAR,
+  )} kg of water and ${figure(given.reducing * YEAR)} mol of hydrogen and carbon monoxide a year · ${mantle}`;
 };
 const massOf = (mass: number) =>
   mass >= 0.07 * SUN_MASS
@@ -607,6 +607,14 @@ function factsOf(body: Body): Fact[] {
         "Made of",
         `iron ${share(physics.iron)} · rock ${share(physics.rock)} · water ${share(physics.ice)} · gas ${share(physics.gas)}`,
       ],
+      ...((physics.vent?.held ?? 0) > 0
+        ? ([
+            [
+              "Water in its rock",
+              `${figure(physics.vent?.held ?? 0)} kg · ${share((physics.vent?.held ?? 0) / (physics.ice * physics.mass))} of its water`,
+            ],
+          ] as [string, string][])
+        : []),
       ...(physics.lost > 0
         ? ([
             [

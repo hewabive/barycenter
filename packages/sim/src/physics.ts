@@ -165,6 +165,7 @@ const TRACE_AIR = 1;
 export const DAMP_LEAST = 1e-5;
 export const ICY_SHARE = 0.1;
 const EARTH_OCEAN = 1.4e21;
+const HELD_ROUNDED = 1e-3;
 const EARTH_BASINS = 1.335e18;
 const HYPSOMETRY = [
   [-10804, 1],
@@ -1289,6 +1290,13 @@ export function strippedShare(
   return (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass ** 2);
 }
 
+export function heldOf(
+  physics: Pick<Physics, "mass" | "ice"> & Partial<Pick<Physics, "vent">>,
+): number {
+  const held = (physics.vent?.held ?? 0) / physics.mass;
+  return held >= (1 - HELD_ROUNDED) * physics.ice ? physics.ice : held;
+}
+
 export function coverOf(liquid: number, mass: number, radius: number): number {
   if (!(liquid >= DAMP_LEAST * mass)) {
     return 0;
@@ -1322,13 +1330,14 @@ export function seaCover(
   physics: Pick<
     Physics,
     "mass" | "radius" | "iron" | "rock" | "ice" | "gas" | "heat" | "air" | "gases"
-  >,
+  > &
+    Partial<Pick<Physics, "vent">>,
 ): number {
   if (physics.air < TRIPLE_AIR || wrapped(physics)) {
     return 0;
   }
   const vapor = (shareOf(physics, "water") * physics.air) / columnOf(physics.mass, physics.radius);
-  const liquid = physics.ice - vapor;
+  const liquid = physics.ice - vapor - heldOf(physics);
   if (physics.heat < MELTING || physics.heat >= CRITICAL) {
     return 0;
   }

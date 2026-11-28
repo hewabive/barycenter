@@ -34,6 +34,7 @@ export interface Grown {
   mass: number;
   radius: number;
   ice: number;
+  room: number;
   age: number;
   distance: (time: number) => number;
   lent: (time: number) => number;
@@ -46,6 +47,7 @@ export interface Then {
   mass: number;
   radius: number;
   water: number;
+  held: number;
   worst: number;
   ceiling: number;
   hue: number;
@@ -59,11 +61,22 @@ export interface Past {
   nodes: Then[];
 }
 
+export interface Walk extends Past {
+  times: number[];
+  to: (time: number, held?: number) => void;
+}
+
 const FIRST = 1e5 * YEAR;
 const NODES = 8;
 const WIDTH_POWER = 1 / 3.7;
 const WATER_PER_HYDROGEN = 9;
 export const BARE_ICE = 260;
+export const KEPT_FROZEN = 0.2;
+export const ROCK_WATER_MOST = 7e-3;
+
+export function frozenAt(course: Course): number {
+  return course.done + (course.steam ?? 0);
+}
 
 export function grownShare(course: Course, time: number): number {
   if (time >= course.done) {
@@ -105,9 +118,24 @@ export function pastOf(
   course: Course,
   airy: (mass: number, radius: number, heat: number) => boolean,
 ): Past {
-  let lost = 0;
+  const walk = walkOf(body, course, airy);
+  walk.to(body.age);
+  return { lost: walk.lost, nodes: walk.nodes };
+}
+
+export function walkOf(
+  body: Grown,
+  course: Course,
+  airy: (mass: number, radius: number, heat: number) => boolean,
+): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
+  let rock = 0;
+  let frozen = false;
+  const freezing = frozenAt(course);
   const nodes: Then[] = [];
+  const times = nodesTo(body.age, [...course.marks, course.done, freezing]).filter(
+    (time) => time > before,
+  );
   const at = (time: number) => {
     const shine = course.shine(time);
     const distance = body.distance(time);
@@ -131,53 +159,68 @@ export function pastOf(
     };
   };
   let hottest = at(course.dawn).starlit;
-  for (const time of nodesTo(body.age, [...course.marks, course.done])) {
-    if (time <= before) {
-      continue;
-    }
-    const middle = Math.sqrt(before * time);
-    const { shine, distance, mass, radius, light, starlit, bared } = at(middle);
-    const gathered = body.ice * body.whole * grownShare(course, time);
-    const held = gathered - lost;
-    const then = at(time);
-    hottest = Math.max(
-      hottest,
-      middle >= course.dawn ? starlit : 0,
-      time >= course.dawn ? then.starlit : 0,
-    );
-    const liftedBy = (from: number, to: number) => {
-      const hard = (XUV_GLOW * SUN_GLOW * shine.mass) / SUN_MASS;
-      const dose = (hard * (hardBy(to) - hardBy(from))) / (4 * Math.PI * distance ** 2);
-      const taken =
-        (WATER_PER_HYDROGEN * XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
-      return Math.max(0, Math.min(held, taken));
-    };
-    const steamFrom = Math.max(before, course.done);
-    const steamTo = Math.min(time, course.done + (course.steam ?? 0));
-    if (bared || then.bared) {
-      lost += Math.max(0, held);
-    } else if (light >= RUNAWAY) {
-      lost += liftedBy(before, time);
-    } else if (steamTo > steamFrom) {
-      lost += liftedBy(steamFrom, steamTo);
-    }
-    nodes.push({
-      time,
-      light: then.light,
-      distance: then.distance,
-      mass: then.mass - lost,
-      radius: then.radius,
-      water: Math.max(0, gathered - lost),
-      worst: (hottest / (4 * RADIATION)) ** 0.25,
-      ceiling: then.shine.heat,
-      hue: then.shine.hue,
-      lent: then.lent,
-      fall: then.fall,
-      salt: SEA_SALT * gathered,
-    });
-    before = time;
-  }
-  return { lost, nodes };
+  const walk: Walk = {
+    lost: 0,
+    nodes,
+    times,
+    to: (until, held) => {
+      if (frozen && held !== undefined) {
+        rock = held;
+      }
+      while (nodes.length < times.length && times[nodes.length] <= until) {
+        const time = times[nodes.length];
+        const middle = Math.sqrt(before * time);
+        const { shine, distance, mass, radius, light, starlit, bared } = at(middle);
+        const gathered = body.ice * body.whole * grownShare(course, time);
+        const kept = Math.max(0, gathered - walk.lost);
+        const bare = Math.max(0, kept - Math.min(rock, kept));
+        const then = at(time);
+        hottest = Math.max(
+          hottest,
+          middle >= course.dawn ? starlit : 0,
+          time >= course.dawn ? then.starlit : 0,
+        );
+        const liftedBy = (from: number, to: number) => {
+          const hard = (XUV_GLOW * SUN_GLOW * shine.mass) / SUN_MASS;
+          const dose = (hard * (hardBy(to) - hardBy(from))) / (4 * Math.PI * distance ** 2);
+          const taken =
+            (WATER_PER_HYDROGEN * XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
+          return Math.max(0, Math.min(bare, taken));
+        };
+        const steamFrom = Math.max(before, course.done);
+        const steamTo = Math.min(time, course.done + (course.steam ?? 0));
+        if (bared || then.bared) {
+          walk.lost += bare;
+        } else if (light >= RUNAWAY) {
+          walk.lost += liftedBy(before, time);
+        } else if (steamTo > steamFrom) {
+          walk.lost += liftedBy(steamFrom, steamTo);
+        }
+        const water = Math.max(0, gathered - walk.lost);
+        if (!frozen && time >= freezing) {
+          frozen = true;
+          rock = Math.min(KEPT_FROZEN * water, body.room);
+        }
+        nodes.push({
+          time,
+          light: then.light,
+          distance: then.distance,
+          mass: then.mass - walk.lost,
+          radius: then.radius,
+          water,
+          held: frozen ? Math.min(rock, water) : 0,
+          worst: (hottest / (4 * RADIATION)) ** 0.25,
+          ceiling: then.shine.heat,
+          hue: then.shine.hue,
+          lent: then.lent,
+          fall: then.fall,
+          salt: SEA_SALT * gathered,
+        });
+        before = time;
+      }
+    },
+  };
+  return walk;
 }
 
 export function bornAt(course: Course, born: number): Course {

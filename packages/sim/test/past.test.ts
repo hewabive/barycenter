@@ -50,6 +50,7 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
             "heat",
             "air",
             "water",
+            "held",
             "open",
             "wet",
             "flooded",

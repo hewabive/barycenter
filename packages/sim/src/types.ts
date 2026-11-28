@@ -114,11 +114,12 @@ export interface Surface extends Bands {
   sea: boolean;
   air: number;
   water: number;
+  held: number;
 }
 
 export interface Vent {
   carbon: number;
-  water: number;
+  held: number;
   redox: number;
   past: Surface[];
 }

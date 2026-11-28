@@ -3,6 +3,7 @@ import {
   aloftOf,
   GRAVITY,
   gasAlbedo,
+  heldOf,
   JUPITER_MASS,
   RADIATION,
   ROUND_ICE,
@@ -758,28 +759,30 @@ export function radiusOf(mass: number, shares: Shares, inner = 0, lit = 0): numb
 }
 
 type Made = Pick<Physics, "mass" | "radius" | "heat" | "glow"> &
-  Partial<Pick<Physics, "air" | "gases">> &
+  Partial<Pick<Physics, "air" | "gases" | "vent">> &
   Shares;
 
 function groundedShares(physics: Made): { mass: number; shares: Shares } {
-  const found = aloftOf(physics);
-  const aloft = physics.ice - found < ROUNDED * physics.ice ? physics.ice : found;
+  const held = heldOf(physics);
+  const open = physics.ice - held;
+  const found = Math.min(open, aloftOf(physics));
+  const aloft = open - found < ROUNDED * open ? open : found;
   const { air, gases } = physics;
   const soaked =
     air !== undefined &&
     gases !== undefined &&
     physics.heat > THAWED &&
     !(seaCover({ ...physics, air, gases }) > 0);
-  if (!(aloft > 0) && !soaked) {
+  if (!(aloft > 0) && !soaked && !(held > 0)) {
     return { mass: physics.mass, shares: physics };
   }
   const left = 1 - aloft;
-  const lying = (physics.ice - aloft) / left;
+  const lying = (open - aloft) / left;
   return {
     mass: physics.mass * left,
     shares: {
       iron: physics.iron / left,
-      rock: physics.rock / left + (soaked ? lying : 0),
+      rock: (physics.rock + held) / left + (soaked ? lying : 0),
       ice: soaked ? 0 : lying,
       gas: physics.gas / left,
     },
