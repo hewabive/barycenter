@@ -82,7 +82,7 @@ const WIDTH = 2 / BANDS;
 const PARTS = 4;
 const PERIHELION = Math.PI / 2;
 const ZENITH = 0.08;
-const LAYER = [0.295, 0.338];
+const LAYER = [0.277, 0.2977];
 const OPEN_SEA = 0.07;
 const OPEN_LAND = 0.335;
 const ICE_FIT = [0.069, 0.648];
@@ -91,7 +91,7 @@ const FIT_HEATS = [3400, 6600];
 const SPLIT = 14388;
 const MASKING = [3e5, 1e6];
 export const CARRIED = 0.62;
-export const EARTH_ICE = 0.016;
+export const EARTH_ICE = 0.0095;
 const CARRY_POWERS = [0.4, -0.8, -1.2];
 const SLOWEST = 0.1;
 const FREEZING = 273.15;
@@ -337,9 +337,27 @@ export function iceAlbedo(heat: number): [ice: number, snow: number] {
   return [ICE_FIT[0] + ICE_FIT[1] * share, SNOW_FIT[0] + SNOW_FIT[1] * share];
 }
 
-function stacked(ground: number): number {
-  const [layer, through] = LAYER;
-  return layer + (through * ground) / (1 - layer * ground);
+const seaLifts = new Float64Array(BANDS);
+const coverLifts = new Float64Array(BANDS);
+const snowLifts = new Float64Array(BANDS);
+
+function liftsOf(shape: Shape, zenith: number, brighter: number, hue: number, kept: number): void {
+  const [ice, snow] = iceAlbedo(hue);
+  const clear = Math.sqrt(LAYER[1]);
+  for (let band = 0; band < BANDS; band++) {
+    const slant = ZENITH * (shape.zenith[band] - zenith);
+    const layer = LAYER[0] + brighter + slant;
+    const through = kept * Math.max(0, clear - brighter - slant) ** 2;
+    const seen = (ground: number) => ground / (1 - layer * ground);
+    seaLifts[band] = through * (seen(ice) - seen(OPEN_SEA));
+    coverLifts[band] = through * (seen(snow) - seen(OPEN_SEA));
+    snowLifts[band] = through * (seen(snow) - seen(OPEN_LAND));
+  }
+}
+
+function veilOf(brighter: number): number {
+  const clear = Math.sqrt(LAYER[1]);
+  return (Math.max(0, clear - brighter) / clear) ** 2;
 }
 
 export function freezingOf(salt: number): number {
@@ -1027,17 +1045,11 @@ function banded(
   const landStore = airStore + ground;
   const depth = sea > 0 ? liquid / (1000 * sea * area) : 0;
   const seaStore = airStore + WATER_STORE * Math.min(SEA_DEPTH, depth);
-  const [ice, snow] = iceAlbedo(given.hue);
   const carbon = (climate.gases[CARBON] ?? 0) * air;
-  const veil =
-    thick && !exempt
-      ? ((1 - Math.max(bright, BRIGHT_AIR)) / (1 - BRIGHT_AIR)) ** 2 *
-        (1 - smooth(MASKING[0], MASKING[1], carbon))
-      : 0;
+  const brighter = Math.max(bright, BRIGHT_AIR) - BRIGHT_AIR;
+  const kept = thick && !exempt ? 1 - smooth(MASKING[0], MASKING[1], carbon) : 0;
+  const veil = kept * veilOf(brighter);
   const offset = veil * EARTH_ICE;
-  const seaRise = veil * (stacked(ice) - stacked(OPEN_SEA));
-  const coverRise = veil * (stacked(snow) - stacked(OPEN_SEA));
-  const snowRise = veil * (stacked(snow) - stacked(OPEN_LAND));
   let lit = 0;
   let zenith = 0;
   for (let band = 0; band < BANDS; band++) {
@@ -1047,14 +1059,15 @@ function banded(
     zenith += annual[band] * shape.zenith[band];
   }
   zenith = lit > 0 ? zenith / lit : 0;
+  liftsOf(shape, zenith, brighter, given.hue, kept);
   let absorbed = 0;
   for (let band = 0; band < BANDS; band++) {
     const albedo =
       bright -
       offset +
       (thick ? ZENITH * (shape.zenith[band] - zenith) : 0) +
-      sea * (frost.sea[band] * seaRise + frost.cover[band] * coverRise) +
-      land * frost.snow[band] * snowRise;
+      sea * (frost.sea[band] * seaLifts[band] + frost.cover[band] * coverLifts[band]) +
+      land * frost.snow[band] * snowLifts[band];
     albedos[band] = Math.max(0, Math.min(0.95, albedo));
     absorbing[band] = 1 - albedos[band];
     forced[band] = absorbing[band] * annual[band];
@@ -1259,8 +1272,8 @@ function banded(
     const shine = (place.host * shape.mean[band] + place.lent * shape.side[band] + place.fall) / 4;
     rise +=
       shine *
-      (sea * (seaIce[band] * seaRise + seaCover[band] * coverRise) +
-        land * snowIce[band] * snowRise);
+      (sea * (seaIce[band] * seaLifts[band] + seaCover[band] * coverLifts[band]) +
+        land * snowIce[band] * snowLifts[band]);
   }
   rise = lit > 0 ? rise / lit : 0;
   return {
@@ -1295,18 +1308,19 @@ export function zonedClimate(given: Volatiles, place: Place, before: Frost | nul
   const exempt = given.frozen;
   let rise = 0;
   if (!exempt) {
-    const [ice, snow] = iceAlbedo(given.hue);
     const sea = coverOf(place.water / place.mass);
     let lit = 0;
+    let zenith = 0;
     for (let band = 0; band < BANDS; band++) {
-      const shine = shape.mean[band];
-      lit += shine;
+      lit += shape.mean[band];
+      zenith += shape.mean[band] * shape.zenith[band];
+    }
+    liftsOf(shape, lit > 0 ? zenith / lit : 0, 0, given.hue, 1);
+    for (let band = 0; band < BANDS; band++) {
       rise +=
-        shine *
-        (sea *
-          (frost.sea[band] * (stacked(ice) - stacked(OPEN_SEA)) +
-            frost.cover[band] * (stacked(snow) - stacked(OPEN_SEA))) +
-          (1 - sea) * frost.snow[band] * (stacked(snow) - stacked(OPEN_LAND)));
+        shape.mean[band] *
+        (sea * (frost.sea[band] * seaLifts[band] + frost.cover[band] * coverLifts[band]) +
+          (1 - sea) * frost.snow[band] * snowLifts[band]);
     }
     rise = frost.veil * ((lit > 0 ? rise / lit : 0) - EARTH_ICE);
   }
