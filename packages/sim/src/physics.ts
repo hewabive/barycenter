@@ -257,6 +257,11 @@ const XUV_FADED = [0.3, 0.4];
 const XUV_END = 1e10 * YEAR;
 const XUV_STEPS = 8;
 export const XUV_SHARE = 0.1;
+const SHORE = 1;
+const SHORE_POWER = 4;
+const SHORE_STEEP = 4;
+const SHORE_COOLED = 6.5;
+const SHORE_COOLING = [1e-3, 1];
 export const RUNAWAY = 4 * 375;
 export const CRITICAL = 647;
 const STEAMY_AIR = 300;
@@ -328,6 +333,8 @@ const WATER = GASES.indexOf("water");
 const NITROGEN = GASES.indexOf("nitrogen");
 const HYDROGEN = GASES.indexOf("hydrogen");
 const GAS_COUNT = GASES.length;
+export const HEAVY = GASES.map((gas) => gas !== "hydrogen" && gas !== "helium" && gas !== "water");
+const WEIGHT_LIST = GASES.map((gas) => WEIGHTS[gas]);
 const CLIMATES_KEPT = 4096;
 const climates = recallOf<Climate>(CLIMATES_KEPT);
 const HUMIDITIES = GASES.map((gas) => HUMIDITY[gas] ?? 1);
@@ -1063,6 +1070,51 @@ function exobaseOf(heat: number): number {
 export function gripOf(mass: number, radius: number, heat: number, gas: Gas): number {
   const thermal = Math.sqrt((3 * BOLTZMANN * exobaseOf(heat)) / (WEIGHTS[gas] * DALTON));
   return escapeOf(mass, radius) / (ESCAPE_MARGIN * thermal);
+}
+
+export function shoreOf(mass: number, radius: number, cooled: number): number {
+  const [least, most] = SHORE_COOLING;
+  const reach = Math.min(1, Math.max(0, Math.log(cooled / least) / Math.log(most / least)));
+  const fast = escapeOf(mass, radius) / escapeOf(EARTH_MASS, EARTH_RADIUS);
+  return SHORE * fast ** SHORE_POWER * SHORE_COOLED ** reach;
+}
+
+export function fledBetween(
+  hard: (time: number) => number,
+  from: number,
+  to: number,
+  distance: number,
+  body: { mass: number; radius: number; cooled: number },
+): number {
+  if (!(to > from) || !(from > 0)) {
+    return 0;
+  }
+  const shore = shoreOf(body.mass, body.radius, body.cooled);
+  const face = 4 * Math.PI * distance ** 2;
+  const driven = (time: number) => {
+    const flux = hard(time) / face;
+    const over = (flux / shore) ** SHORE_STEEP;
+    return over > 0 ? (over / (1 + over)) * flux * time : 0;
+  };
+  const middle = Math.sqrt(from * to);
+  const dose = (Math.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
+  return (XUV_SHARE * Math.PI * body.radius ** 3 * dose) / (GRAVITY * body.mass);
+}
+
+export function cooledOf(stock: number[]): number {
+  let moles = 0;
+  for (let index = 0; index < GAS_COUNT; index++) {
+    moles += HEAVY[index] ? stock[index] / WEIGHT_LIST[index] : 0;
+  }
+  return moles > 0 ? stock[CARBON] / WEIGHTS["carbon dioxide"] / moles : 0;
+}
+
+export function heavyOf(stock: number[]): number {
+  let sum = 0;
+  for (let index = 0; index < GAS_COUNT; index++) {
+    sum += HEAVY[index] ? stock[index] : 0;
+  }
+  return sum;
 }
 
 export function holdsSteam(mass: number, radius: number, heat: number): boolean {

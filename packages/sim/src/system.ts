@@ -64,6 +64,7 @@ import {
   clearOf,
   climateOf,
   columnOf,
+  cooledOf,
   coverOf,
   DAMP_LEAST,
   DAY,
@@ -72,6 +73,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   envelopeOf,
+  fledBetween,
   floodedOf,
   formedAge,
   frostOf,
@@ -83,8 +85,10 @@ import {
   glowOf,
   gravityOf,
   gripOf,
+  HEAVY,
   HOUR,
   hardOf,
+  heavyOf,
   hillOf,
   holdOf,
   holdsSteam,
@@ -611,13 +615,13 @@ const DAMP_SALT = 0x6c8e9cf5;
 const ICE_HEAT = 160;
 const ICE_LOST = 200;
 const HELIUM_SHARE = 0.14;
-const steamAt = GASES.indexOf("water");
 const WIDTH_LOST = 1e-3;
 const LYING_HEAT = 273.16;
 const SWITCHING = 1e-4;
 const THAWING = 0.25;
 const BALANCE_CLIMATE = 1e-5;
 const DIOXIDE = GASES.indexOf("carbon dioxide");
+const STEAM = GASES.indexOf("water");
 const EARTH_DEGASSED = 0.25;
 const REDOX = [-2, 4];
 const EARTH_REDOX = 3.5;
@@ -1306,8 +1310,12 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   const framing = framed({ ...lot, mass: born, gas: drawn }, site, fed);
   const { light, glow, bare, worst, inner, fluid, grip } = framing;
   const grown = smooth(MOON_FROM, 1, share);
-  const keeps = (held: number) => held > 1 && lot.luck < held - 0.6;
-  const kept = keeps(grip("nitrogen"));
+  const exposed = lot.life === 0 && !lot.beyond;
+  const holds = (gripping: (kind: Gas) => number) => {
+    const held = gripping("nitrogen");
+    return held > 1 && (!lot.beyond || lot.luck < held - 0.6);
+  };
+  const kept = holds(grip);
   const course = site.course ?? steadyCourse(site.star.glow, site.star.mass, site.star.heat);
   const whole = sharesOf(lot.gas, lot.damp, lot.metal);
   const circling = yearOf(site.orbit, site.around.mass + born);
@@ -1335,8 +1343,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       ((time) => (site.distance * course.shine(site.star.age).mass) / course.shine(time).mass),
     lent: site.lending,
   };
+  const fled = GASES.map(() => 0);
+  let fledAt = 0;
+  let aired = true;
+  let walked = false;
+  const clearing = Math.max(course.clear ?? 0, frozenAt(course));
+  const hard = (time: number) => course.shine(time).hard;
   const airy = (mass: number, radius: number, heat: number) =>
-    keeps(gripOf(mass, radius, heat, "nitrogen"));
+    aired && holds((kind) => gripOf(mass, radius, heat, kind));
   const past = fluid ? null : pastOf(grownAs, course, airy);
   const water = framing.ice * born;
   const frozenHeld = Math.min(water, past?.nodes.at(-1)?.held ?? 0);
@@ -1351,8 +1365,10 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     dioxide: number | null,
     nitrogen: number,
     gripping = grip,
-    keeping = kept,
+    taken: number[] | null = null,
+    leaving = 0,
   ) => {
+    const keeping = holds(gripping);
     const stock = stocked({
       ...Object.fromEntries(
         Object.entries(lot.blend).map(([kind, part]) => [kind, (outgassed * part) / parts]),
@@ -1364,7 +1380,35 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       hydrogen: column * gas * (1 - HELIUM_SHARE),
       helium: column * gas * HELIUM_SHARE,
     }).map((amount, index) => (gripping(GASES[index]) < LOOSE_GRIP ? 0 : amount));
-    return keeping ? stock : stock.map((amount, index) => (index === steamAt ? amount : 0));
+    return stock.map((amount, index) =>
+      index === STEAM
+        ? amount
+        : !keeping
+          ? 0
+          : HEAVY[index] && !(index === DIOXIDE && dioxide !== null)
+            ? Math.max(0, amount - (taken?.[index] ?? 0)) * (1 - leaving)
+            : amount,
+    );
+  };
+  const takenOf = (column: number, mass: number) =>
+    fled.map((kilograms) => (kilograms * column) / mass);
+  const fleeOf = (
+    stock: number[],
+    body: { mass: number; radius: number },
+    column: number,
+    distance: number,
+    from: number,
+    to: number,
+  ) => {
+    const heavy = heavyOf(stock);
+    if (!exposed || !(heavy > 0)) {
+      return 0;
+    }
+    const lost = fledBetween(hard, Math.max(from, clearing), to, distance, {
+      ...body,
+      cooled: cooledOf(stock),
+    });
+    return Math.min(1, (lost * column) / body.mass / heavy);
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
@@ -1420,6 +1464,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     holding: boolean,
     climateFor: (dioxide: number) => Climate,
     thawed: number,
+    fleeing: (dioxide: number) => number,
   ): Hoarding => {
     const last = surfaces[surfaces.length - 1];
     const face = 4 * Math.PI * at.radius ** 2;
@@ -1464,17 +1509,21 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const weathered = holding
       ? Math.max(0, hoard.surface + carried.given - kept) / (1 - carried.back)
       : 0;
+    const aloft = aloftOf(kept, partition);
+    const leaving = fleeing(pressed(aloft));
+    const left = Math.max(0, kept - leaving * aloft);
     return {
       hoard: {
         time: at.time,
         gathered: Math.max(hoard.gathered, hoarded * at.grown),
         mantle: carried.mantle + carried.down * weathered,
         crust: carried.crust + carried.kept * weathered,
-        surface: kept,
+        surface: left,
         flows,
       },
-      dioxide: pressed(aloftOf(kept, partition)),
+      dioxide: pressed(aloftOf(left, partition)),
       giving: carried.span > 0 ? (carried.given + carried.back * weathered) / carried.span : 0,
+      fled: leaving,
     };
   };
   const zonedFor = (
@@ -1482,9 +1531,10 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     open: number,
     flows: Flows | null,
     holding: boolean,
-    volatilesOf: (dioxide: number | null) => Volatiles,
+    volatilesOf: (dioxide: number | null, leaving?: number) => Volatiles,
     place: Place,
-  ): { zoned: Zoned; given: Volatiles; carbon: Hoarding | null } => {
+    fleeing: (dioxide: number | null) => number,
+  ): { zoned: Zoned; given: Volatiles; carbon: Hoarding | null; fled: number } => {
     const roundOf = (before: Frost | null) => {
       const carbon =
         flows === null || lot.beyond
@@ -1496,9 +1546,11 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
               holding,
               climateFrom(volatilesOf, place, before),
               thawedOf(before),
+              fleeing,
             );
-      const given = volatilesOf(carbon?.dioxide ?? null);
-      return { zoned: zonedClimate(given, place, before), given, carbon };
+      const leaving = carbon?.fled ?? fleeing(null);
+      const given = volatilesOf(carbon?.dioxide ?? null, leaving);
+      return { zoned: zonedClimate(given, place, before), given, carbon, fled: leaving };
     };
     const found = roundOf(frost);
     return found.carbon !== null && thawedOf(found.zoned.frost) > thawedOf(frost) + THAWING
@@ -1537,26 +1589,36 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         return { climate: envelopeOf(mass, glow, site.distance, inner), bands: null, giving: 0 };
       }
       let deck = 0;
-      const volatilesOf = (dioxide: number | null): Volatiles => ({
-        glow,
-        distance: site.distance,
-        pull: gravityOf(mass, radius),
-        hue,
-        stock: stockOf(
+      const taken = walked ? takenOf(column, mass) : null;
+      const stockAt = (dioxide: number | null, leaving = 0) =>
+        stockOf(
           column,
           open,
           gas,
           outgassed,
           dioxide,
           nitrogenOf(degassedNow, grownNow, column, mass),
-        ),
+          grip,
+          taken,
+          leaving,
+        );
+      const fleeing = (dioxide: number | null) =>
+        walked
+          ? fleeOf(stockAt(dioxide), { mass, radius }, column, site.distance, fledAt, site.star.age)
+          : 0;
+      const volatilesOf = (dioxide: number | null, leaving = 0): Volatiles => ({
+        glow,
+        distance: site.distance,
+        pull: gravityOf(mass, radius),
+        hue,
+        stock: stockAt(dioxide, leaving),
         pool: column * DAMP_LEAST,
         frozen,
         ceiling,
         ...(deck > 0 ? { deck } : {}),
       });
       if (!zoning) {
-        return { climate: climateOf(volatilesOf(null)), bands: null, giving: 0 };
+        return { climate: climateOf(volatilesOf(null, fleeing(null))), bands: null, giving: 0 };
       }
       const place: Place = {
         sky,
@@ -1580,9 +1642,10 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         },
         open * mass,
         flows,
-        kept && grip("carbon dioxide") >= LOOSE_GRIP,
+        kept,
         volatilesOf,
         place,
+        fleeing,
       );
       return {
         climate: zoned.climate,
@@ -1617,15 +1680,11 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const lit = 4 * Math.PI * node.distance ** 2 * node.light;
     const gas = lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(node.mass) / gasShare(lot.mass));
     const gripping = (kind: Gas) => gripOf(node.mass, node.radius, node.worst, kind);
-    const keeping = keeps(gripping("nitrogen"));
     const skyThen = skyAt(site.sky?.facingAt?.(node.time) ?? site.tied, node.time);
     const deck = deckFrom(skyThen, node.light, node.radius, node.hue);
-    const volatilesOf = (dioxide: number | null): Volatiles => ({
-      glow: lit,
-      distance: node.distance,
-      pull: gravityOf(node.mass, node.radius),
-      hue: node.hue,
-      stock: stockOf(
+    const taken = takenOf(column, node.mass);
+    const stockAt = (dioxide: number | null, leaving = 0) =>
+      stockOf(
         column,
         open / node.mass,
         gas,
@@ -1633,8 +1692,17 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         dioxide,
         nitrogenOf(degassed, node.grown, column, node.mass),
         gripping,
-        keeping,
-      ),
+        taken,
+        leaving,
+      );
+    const fleeing = (dioxide: number | null) =>
+      fleeOf(stockAt(dioxide), node, column, node.distance, fledAt, node.time);
+    const volatilesOf = (dioxide: number | null, leaving = 0): Volatiles => ({
+      glow: lit,
+      distance: node.distance,
+      pull: gravityOf(node.mass, node.radius),
+      hue: node.hue,
+      stock: stockAt(dioxide, leaving),
       pool: column * DAMP_LEAST,
       frozen: ice > ICY_SHARE && balanceHeat(lit, node.distance, 0) < 1.3 * ICE_HEAT,
       ceiling: node.ceiling,
@@ -1650,17 +1718,22 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       water: open,
       salt: node.water > 0 ? (node.salt * open) / node.water : 0,
     };
-    const { zoned, carbon } = zonedFor(
-      { ...node, deck },
-      open,
-      flows,
-      keeping && gripping("carbon dioxide") >= LOOSE_GRIP,
-      volatilesOf,
-      place,
-    );
+    const {
+      zoned,
+      given,
+      carbon,
+      fled: leaving,
+    } = zonedFor({ ...node, deck }, open, flows, holds(gripping), volatilesOf, place, fleeing);
     if (carbon !== null) {
       hoard = carbon.hoard;
     }
+    stockAt(null).forEach((amount, index) => {
+      if (HEAVY[index] && !(index === DIOXIDE && carbon !== null)) {
+        fled[index] += (leaving * amount * node.mass) / column;
+      }
+    });
+    fledAt = node.time;
+    aired = heavyOf(given.stock) >= TRIPLE_AIR;
     frost = zoned.frost;
     const { climate } = zoned;
     return {
@@ -1757,7 +1830,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   const keptOnce =
     kept ||
     (past?.nodes ?? []).some((node) =>
-      keeps(gripOf(node.mass, node.radius, node.worst, "nitrogen")),
+      holds((kind) => gripOf(node.mass, node.radius, node.worst, kind)),
     );
   const marched =
     past === null || lot.beyond || !keptOnce
@@ -1770,6 +1843,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         );
   if (marched !== null) {
     walk.to(site.star.age, marched.held);
+    walked = true;
   }
   const lostNow = marched === null ? lostFirst : Math.min(water, walk.lost);
   const heldNow = Math.min(water - lostNow, marched === null ? frozenHeld : marched.held);

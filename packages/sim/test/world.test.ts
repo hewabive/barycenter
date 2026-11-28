@@ -37,7 +37,10 @@ import {
 } from "../src/index.ts";
 import {
   densityOf,
+  fledBetween,
+  hardOf,
   hillOf,
+  lifeOf,
   mainOf,
   rocheOf,
   starSent,
@@ -598,6 +601,49 @@ test("the light of the star takes a thin wrap of gas from a body near it", () =>
       assert.equal(hot, false, `seed ${seed}, ${body.name}`);
     }
   }
+});
+
+test("the hard light takes the heavy air of the rocky planets of red dwarfs and leaves the Earth its own", () => {
+  const lost = (
+    planet: { suns: number; light: number; age: number; earths: number; radii: number },
+    cooled: number,
+    from: number,
+  ) => {
+    const born = planet.suns * SUN_MASS;
+    const end = planet.age * GIGAYEAR;
+    const glow = lifeOf(born, end).glow;
+    const distance = Math.sqrt(glow / (4 * Math.PI * planet.light * 1361));
+    const hard = (time: number) => hardOf(born, time, lifeOf(born, time).glow);
+    const body = { mass: planet.earths * EARTH_MASS, radius: planet.radii * EARTH_RADIUS, cooled };
+    const steps = 64;
+    let sum = 0;
+    for (let step = 0; step < steps; step++) {
+      const at = (part: number) => from * YEAR * (end / (from * YEAR)) ** part;
+      sum += fledBetween(hard, at(step / steps), at((step + 1) / steps), distance, body);
+    }
+    return (sum * columnOf(body.mass, body.radius)) / body.mass / EARTH_AIR;
+  };
+  const earth = { suns: 1, light: 1, age: 4.567, earths: 1, radii: 1 };
+  const venus = { suns: 1, light: 1.91, age: 4.567, earths: 0.815, radii: 0.949 };
+  const trappist = { suns: 0.0898, light: 2.214, age: 7.6, earths: 1.308, radii: 1.097 };
+  const ltt = { suns: 0.257, light: 5.43, age: 4, earths: 2.38, radii: 1.296 };
+  const lhs = { suns: 0.18, light: 0.43, age: 5, earths: 5.6, radii: 1.73 };
+  assert.ok(lost(earth, 0.3, 3.2e7) < 0.01, `the Earth loses ${lost(earth, 0.3, 3.2e7)} bar`);
+  assert.ok(lost(venus, 0.2, 2.1e7) < 1, `Venus loses ${lost(venus, 0.2, 2.1e7)} bar`);
+  assert.ok(lost(trappist, 1, 1e7) > 100, `TRAPPIST-1 c loses ${lost(trappist, 1, 1e7)} bar`);
+  assert.ok(lost(ltt, 1, 1e9) > 100, `LTT 1445 A b loses ${lost(ltt, 1, 1e9)} bar`);
+  assert.ok(lost(lhs, 0, 1e7) < 5, `LHS 1140 b loses ${lost(lhs, 0, 1e7)} bar`);
+  const now = 4.567 * GIGAYEAR;
+  const rate = (times: number) => {
+    const sent = times * hardOf(SUN_MASS, now, lifeOf(SUN_MASS, now).glow);
+    const span = 1e6 * YEAR;
+    const body = { mass: EARTH_MASS, radius: EARTH_RADIUS, cooled: 0 };
+    return fledBetween(() => sent, GIGAYEAR, GIGAYEAR + span, ASTRONOMICAL_UNIT, body) / span;
+  };
+  assert.ok(
+    rate(60) > 48 && rate(60) < 1.8e6,
+    `${rate(60)} kg/s at 60 times the hard light of now`,
+  );
 });
 
 test("tides have taken the moons they could reach and left a planet turning with a heavy one", () => {

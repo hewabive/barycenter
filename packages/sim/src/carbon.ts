@@ -39,6 +39,7 @@ export interface Hoarding {
   hoard: Hoard;
   dioxide: number;
   giving: number;
+  fled: number;
 }
 
 export interface Partition {
