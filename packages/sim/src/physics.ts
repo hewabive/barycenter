@@ -345,6 +345,7 @@ const CARBON_ONSET = 8.6e-6;
 const CARBON_LOG = 0.0536;
 const CARBON_THICK: [gain: number, power: number] = [1.38, 0.5501];
 const CARBON_FROST = 180;
+const CARBON_WET: [gain: number, power: number, highest: number] = [80, 0.7, 265];
 const NITROGEN_PAIRED = [0.0362, 2.087, 1.438, 5.405, 0.954];
 
 const SUN_TRACES: Partial<Record<Gas, number>> = {
@@ -1155,7 +1156,9 @@ function vaporAt(index: number, heat: number): number {
 }
 
 function carbonDepth(partials: number[], dry: number, heat: number, pull: number): number {
-  const most = ((heat / CARBON_FROST) ** 4 - 1) / 0.75;
+  const [wet, steep, highest] = CARBON_WET;
+  const floor = Math.min(highest, CARBON_FROST + wet * (partials[WATER] / EARTH_AIR) ** steep);
+  const most = ((heat / floor) ** 4 - 1) / 0.75;
   if (most <= 0) {
     return 0;
   }

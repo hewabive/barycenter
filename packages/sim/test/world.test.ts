@@ -551,8 +551,14 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
     distance: 1.25 * ASTRONOMICAL_UNIT,
     stock: stocked({ nitrogen: 0.5 * bar, "carbon dioxide": 20 * bar, water: 260 * bar }),
   });
-  assert.ok(cold.heat > 400, `twenty bar of carbon dioxide ${cold.heat}`);
+  assert.ok(cold.heat > 340 && cold.heat < 400, `twenty bar of carbon dioxide ${cold.heat}`);
   assert.ok(share(cold, "carbon dioxide") > share(earth, "carbon dioxide"));
+  const thick = (light: number) => kept(10, light, { nitrogen: 0.8, oxygen: 0 }).heat;
+  assert.ok(
+    thick(1) > 380 && thick(1) < 420,
+    `ten bar of carbon dioxide under the Sun ${thick(1)}`,
+  );
+  assert.ok(thick(0.7) > 345 && thick(0.7) < 385, `ten bar under the young Sun ${thick(0.7)}`);
 
   const wrapped = (distance: number, hydrogen: number, star = { glow: SUN_GLOW, hue: 6000 }) =>
     climateOf({
