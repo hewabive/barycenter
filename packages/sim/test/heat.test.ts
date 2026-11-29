@@ -21,9 +21,9 @@ import {
   EARTH_MASS,
   GIGAYEAR,
   JUPITER_MASS,
+  openOf,
   SUN_GLOW,
   SUN_MASS,
-  seaCover,
   starborn,
   YEAR,
 } from "../src/physics.ts";
@@ -548,7 +548,7 @@ test("a body that kept the gas of its rock keeps the surface of its past and end
       const last = past[past.length - 1];
       assert.ok(past.every((surface, index) => surface.since > (past[index - 1]?.since ?? 0)));
       assert.equal(last.since, body.physics.age, label);
-      assert.equal(last.sea, seaCover(body.physics) > 0, label);
+      assert.equal(last.sea, openOf(body.physics) > 0, label);
       const warmth = warmthOf(body.physics, host);
       assert.ok(warmth !== null && warmth.past.length > 0, label);
       const lived = past.filter(({ since }) => since < body.physics.age);

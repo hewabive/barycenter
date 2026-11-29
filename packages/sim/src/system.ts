@@ -82,6 +82,7 @@ import {
   balanceHeat,
   boilsAt,
   type Climate,
+  CONDENSING,
   COOLING_AGE,
   CRITICAL,
   clearOf,
@@ -4476,7 +4477,8 @@ function laid(world: number, plan: Plan): Laid {
     };
     let homeOrbit: number | null = null;
     if (zone.home) {
-      const lifted = runawayHue(star.heat);
+      const brightened = star.glow / zone.shine(zone.dawn).glow;
+      const lifted = runawayHue(star.heat) * Math.min(1, CONDENSING * brightened);
       const settledAt = (ASTRONOMICAL_UNIT * lit) / Math.sqrt(between(random, 0.95, 1.08) * lifted);
       homeOrbit = settledAt;
       orbits.push(settledAt);

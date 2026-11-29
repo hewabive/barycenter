@@ -272,6 +272,7 @@ const RUNAWAY_HUE: [from: number, ...factors: number[]] = [
   5780, 1.1105, 1.1921e-4, 9.5932e-9, -2.6189e-12, 1.371e-16,
 ];
 const RUNAWAY_PULL: [power: number, least: number, most: number] = [0.124, 0.413, 1.79];
+export const CONDENSING = 0.88;
 export const CRITICAL = 647;
 const STEAMY_AIR = 300;
 const STEAMED_HEAT = 1500;
@@ -1433,6 +1434,10 @@ export function runawayLight(tipping: Tipping): number {
     (pulled * ((1 - slow) * humid + slow * RUNAWAY_EARTH[0])) /
     ((1 - slow) * fast + slow - deck / (1 - BRIGHT_AIR))
   );
+}
+
+export function condensesAt(tipping: Tipping): number {
+  return CONDENSING * runawayLight(tipping);
 }
 
 export function boilsAt(given: Volatiles): number {

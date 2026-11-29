@@ -37,6 +37,7 @@ import {
   wrapped,
 } from "../src/index.ts";
 import {
+  CONDENSING,
   CRITICAL,
   densityOf,
   fledBetween,
@@ -45,6 +46,7 @@ import {
   mainOf,
   rocheOf,
   runawayHue,
+  starDawn,
   starSpan,
   YEAR,
   yearOf,
@@ -162,8 +164,11 @@ test("land is where the relief of the home body rises above its sea", () => {
     assert.ok(floodedOf(home.physics) > 0, `seed ${seed}`);
     assert.ok(home.physics.heat > 250 && home.physics.heat < CRITICAL, `seed ${seed}`);
     assert.ok((home.physics.bands?.open ?? 0) > 0, `seed ${seed}`);
-    const lit = map.system.bodies.find((body) => body.parent === null)?.physics.heat ?? SUN_HEAT;
-    const lifted = home.physics.light / runawayHue(lit);
+    const star = map.system.bodies.find((body) => body.parent === null)?.physics;
+    assert.ok(star !== undefined);
+    const settled = lifeOf(star.mass, starDawn(star.mass)).glow;
+    const kept = runawayHue(star.heat) * Math.min(1, (CONDENSING * star.glow) / settled);
+    const lifted = home.physics.light / kept;
     assert.ok(lifted > 1280 && lifted < 1480, `seed ${seed} ${lifted}`);
     const nitrogen = shareOf(home.physics, "nitrogen") * home.physics.air;
     const oxygen = shareOf(home.physics, "oxygen") * home.physics.air;

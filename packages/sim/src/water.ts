@@ -1,6 +1,7 @@
 import { SEA_SALT } from "./bands.ts";
 import { hardOf, shiningGlare, type Ultraviolet } from "./glare.ts";
 import {
+  condensesAt,
   EARTH_MASS,
   EARTH_RADIUS,
   earthTipping,
@@ -238,6 +239,15 @@ export function walkOf(
     };
   };
   let hottest = at(course.dawn).starlit;
+  let boiled: Tipping | null = null;
+  const boilOf = (seen: Tipping, light: number) => {
+    const boil =
+      boiled === null
+        ? runawayLight(seen)
+        : condensesAt({ ...seen, air: boiled.air, carbon: boiled.carbon });
+    boiled = light < boil ? null : (boiled ?? seen);
+    return boil;
+  };
   const walk: Walk = {
     lost: 0,
     nodes,
@@ -276,7 +286,7 @@ export function walkOf(
         };
         const steamFrom = Math.max(before, course.done);
         const steamTo = Math.min(time, course.done + (course.steam ?? 0));
-        const boiling = light >= runawayLight(tipped(middle, light, mass, radius, shine.hue));
+        const boiling = light >= boilOf(tipped(middle, light, mass, radius, shine.hue), light);
         if (bared || then.bared) {
           walk.lost += bare;
         } else if (boiling) {
@@ -306,7 +316,10 @@ export function walkOf(
           salt: SEA_SALT * gathered,
           molten,
           freed,
-          boil: runawayLight(tipped(time, then.light, then.mass, then.radius, then.shine.hue)),
+          boil: boilOf(
+            tipped(time, then.light, then.mass, then.radius, then.shine.hue),
+            then.light,
+          ),
         });
         before = time;
       }

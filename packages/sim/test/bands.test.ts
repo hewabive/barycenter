@@ -15,6 +15,7 @@ import {
 } from "../src/bands.ts";
 import {
   ASTRONOMICAL_UNIT,
+  CONDENSING,
   DAY,
   EARTH_AIR,
   EARTH_GRAVITY,
@@ -24,9 +25,11 @@ import {
   runawayLight,
   SUN_GLOW,
   SUN_HEAT,
+  SUN_MASS,
   stocked,
   YEAR,
 } from "../src/physics.ts";
+import { type Course, type Grown, walkOf } from "../src/water.ts";
 
 const bar = EARTH_AIR;
 const OCEAN = 1.4e21;
@@ -43,6 +46,7 @@ interface Earthly {
   hue?: number;
   deck?: number;
   slow?: number;
+  boil?: number;
 }
 
 const earth = (asked: Earthly = {}, before: Frost | null = null) => {
@@ -64,6 +68,7 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
       frozen: false,
       ...(asked.deck === undefined ? {} : { deck: asked.deck }),
       ...(asked.slow === undefined ? {} : { slow: asked.slow }),
+      ...(asked.boil === undefined ? {} : { boil: asked.boil }),
     },
     {
       sky: {
@@ -258,7 +263,66 @@ test("the runaway moves with the air, its carbon dioxide, its star and its pull 
       hue: 2600,
       ...deckingOf({ ...held(4.1), light }),
     });
-  assert.ok(!trappist(1300) && trappist(1376), "Kopparapu and others 2017 at 2600 K");
+  assert.ok(!trappist(1325) && trappist(1350), "2 percent before Kopparapu and others 2017");
+});
+
+test("a body that ran away keeps its steam until its light falls under 0.88 of where it ran away", () => {
+  const distance = ASTRONOMICAL_UNIT;
+  const lights: [from: number, light: number][] = [
+    [0, 1200],
+    [1e8 * YEAR, 1600],
+    [3e8 * YEAR, 1400],
+    [1e9 * YEAR, 1250],
+    [3e9 * YEAR, 1400],
+  ];
+  const glowAt = (time: number) =>
+    4 * Math.PI * distance ** 2 * (lights.findLast(([from]) => from <= time)?.[1] ?? 0);
+  const course: Course = {
+    shine: (time) => ({
+      glow: glowAt(time),
+      mass: SUN_MASS,
+      heat: SUN_HEAT,
+      hue: SUN_HEAT,
+      hard: 0,
+      ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
+    }),
+    marks: lights.slice(1).map(([from]) => from),
+    done: 1e6 * YEAR,
+    airborne: false,
+    dawn: 0,
+  };
+  const body: Grown = {
+    whole: EARTH_MASS,
+    mass: EARTH_MASS,
+    radius: EARTH_RADIUS,
+    ice: 1e-3,
+    room: 0,
+    age: 6e9 * YEAR,
+    distance: () => distance,
+    lent: () => 0,
+  };
+  const walk = walkOf(body, course, () => true);
+  walk.to(body.age);
+  const boiling = (time: number) => {
+    const node = walk.nodes.findLast((each) => each.time <= time);
+    assert.ok(node !== undefined, `${time}`);
+    return node.light >= node.boil;
+  };
+  const edge = runawayLight(earthTipping(EARTH_GRAVITY, SUN_HEAT));
+  assert.ok(Math.abs(edge - 1500) < 1, `${edge}`);
+  assert.equal(boiling(0.9e8 * YEAR), false);
+  assert.equal(boiling(2.5e8 * YEAR), true);
+  assert.equal(boiling(0.9e9 * YEAR), true, "1400 is above 0.88 of 1500");
+  const fresh = walk.nodes.findLast((node) => node.time < 1e8 * YEAR)?.boil ?? 0;
+  assert.ok(Math.abs(fresh - edge) < 1, `${fresh}`);
+  const held = walk.nodes.find((node) => node.time === 1e9 * YEAR);
+  assert.ok(held !== undefined && Math.abs(held.boil / fresh - CONDENSING) < 1e-9);
+  assert.equal(boiling(2.9e9 * YEAR), false, "1250 is under 0.88 of 1500");
+  assert.equal(boiling(5.9e9 * YEAR), false, "1400 is under 1500 again");
+  const steamy = earth({ light: 1400 / 1361, boil: CONDENSING * edge });
+  assert.equal(steamy.bands.open, 0);
+  assert.ok(steamy.climate.heat > 600, `${steamy.climate.heat}`);
+  assert.ok(earth({ light: 1400 / 1361 }).bands.open > 0.5);
 });
 
 test("Venus and Titan stay even from pole to equator and Mars does not", () => {
