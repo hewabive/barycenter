@@ -31,6 +31,7 @@ export interface Breathing {
   floor: number;
   air: number;
   mantle: number;
+  oxygen: number;
 }
 
 export interface Breath {
@@ -152,7 +153,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const sinking = Math.max(0, Math.min(melting, magmaRoomOf(step.mantle) - ledger.sunk));
   const freeing =
     (Math.max(0, step.freed - ledger.freed) + melting - sinking) / (2 * OXYGEN_WEIGHT);
-  const held = ledger.oxygen + freeing;
+  const held = ledger.oxygen + freeing + step.oxygen * span;
   const ferrous = (1 - mixed) * CRUST_IRON * (FERROUS_WEIGHT / IRON_WEIGHT);
   const drying = ((1 - step.sea) * DRY_OXIDISED * ferrous * melt * 0.5) / FERROUS_WEIGHT / 2;
   const settle = (taking: number) => {

@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { SOLID_YEARS } from "../src/disks.ts";
+import { hardOf, shiningGlare } from "../src/glare.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  EARTH_MASS,
+  GIGAYEAR,
+  lifeOf,
+  SUN_MASS,
+  starDawn,
+  starHeat,
+  YEAR,
+} from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
+import { formed, kindled, type Site } from "../src/system.ts";
+import { type Biota, GASES, type Living, type Physics, type Surface } from "../src/types.ts";
+
+const AGE = 4.5 * GIGAYEAR;
+const FROM = GIGAYEAR;
+const WEIGHTS = [2, 4, 16, 17, 18, 28, 32, 44];
+const METHANE = GASES.indexOf("methane");
+const OXYGEN = GASES.indexOf("oxygen");
+const HYDROGEN = GASES.indexOf("hydrogen");
+const DIOXIDE = GASES.indexOf("carbon dioxide");
+
+const sun = kindled(SUN_MASS, AGE, createRandom(7));
+const shine = (time: number) => {
+  const life = lifeOf(SUN_MASS, time);
+  const heat = starHeat(life.glow, life.radius);
+  return {
+    glow: life.glow,
+    mass: life.mass,
+    heat,
+    hue: heat,
+    hard: hardOf(SUN_MASS, time, life.glow),
+    ultraviolet: () => shiningGlare(SUN_MASS, time, life.glow),
+  };
+};
+const site: Site = {
+  star: { ...sun, glow: shine(AGE).glow },
+  distance: ASTRONOMICAL_UNIT,
+  around: sun,
+  orbit: ASTRONOMICAL_UNIT,
+  lent: 0,
+  lending: () => 0,
+  stretch: 0.0167,
+  tied: false,
+  past: null,
+  course: {
+    shine,
+    marks: [starDawn(SUN_MASS)],
+    done: SOLID_YEARS * YEAR,
+    airborne: false,
+    dawn: starDawn(SUN_MASS),
+    steam: 2e6 * YEAR,
+    clear: 4e6 * YEAR,
+  },
+  sky: { lean: 0.41, stretch: 0.0167, year: YEAR },
+};
+
+const made = (living: Living | null): Physics =>
+  formed(EARTH_MASS, site, createRandom(1), false, living);
+const late =
+  (biota: Partial<Biota>): Living =>
+  (time) =>
+    time < FROM ? null : { methane: 0, oxygen: 0, weathering: 1, ground: null, ...biota };
+const shareOf = (gases: number[], gas: number) => {
+  const moles = WEIGHTS.reduce((sum, weight, at) => sum + (gases[at] ?? 0) / weight, 0);
+  return moles > 0 ? (gases[gas] ?? 0) / WEIGHTS[gas] / moles : 0;
+};
+const before = (physics: Physics): Surface[] =>
+  (physics.vent?.past ?? []).filter(({ since }) => since < FROM);
+
+const bare = made(null);
+
+test("a body with no life, or with life that gives nothing, is made the same", () => {
+  const seen: (Surface | null)[] = [];
+  const idle = made((_, last) => {
+    seen.push(last);
+    return null;
+  });
+  assert.deepEqual(idle, bare);
+  const past = bare.vent?.past ?? [];
+  assert.ok((bare.bands?.open ?? 0) > 0 && past.length > 30, "a body with a sea and a past");
+  const steps = past.length - 1;
+  assert.equal(seen[0], null);
+  assert.ok(seen.length > steps, `${seen.length} readings`);
+  seen.forEach((last, at) => {
+    if (at > 0) {
+      assert.deepEqual(last, past[Math.min(at, steps) - 1]);
+    }
+  });
+});
+
+test("each step keeps the gases, light, weathering, reducing gas, heat and melt life will read", () => {
+  const past = (bare.vent?.past ?? []).filter(({ since }) => since > FROM);
+  assert.ok(past.length > 3);
+  for (const step of past) {
+    assert.ok((step.gases?.[DIOXIDE] ?? 0) > 0, "carbon dioxide");
+    assert.ok((step.light ?? 0) > 900 && (step.light ?? 0) < 1500, `light ${step.light}`);
+    assert.ok((step.hue ?? 0) > 5500 && (step.hue ?? 0) < 6000, `hue ${step.hue}`);
+    assert.ok((step.weathered ?? 0) > 0 && (step.altered ?? 0) > 0, "weathering");
+    assert.ok((step.reducing ?? 0) > 0, "reducing gas");
+    assert.ok((step.flow ?? 0) > 0.02 && (step.flow ?? 0) < 0.5, `flow ${step.flow}`);
+    assert.ok((step.melt ?? 0) > 0, "melt");
+    assert.equal(typeof step.cycling, "boolean");
+  }
+});
+
+test("methane life keeps warms the air, and weathering then draws down carbon dioxide", () => {
+  const warmed = made(late({ methane: 100 }));
+  assert.deepEqual(before(warmed), before(bare));
+  assert.ok(warmed.heat > bare.heat, `${warmed.heat} ${bare.heat}`);
+  assert.ok(shareOf(warmed.gases, METHANE) > 1e-3);
+  assert.ok(shareOf(warmed.gases, DIOXIDE) < shareOf(bare.gases, DIOXIDE));
+});
+
+test("life that quickens the weathering of land draws down carbon dioxide", () => {
+  const quick = made(late({ weathering: 10 }));
+  assert.deepEqual(before(quick), before(bare));
+  assert.ok(shareOf(quick.gases, DIOXIDE) < 0.1 * shareOf(bare.gases, DIOXIDE));
+  assert.ok(quick.heat < bare.heat);
+});
+
+test("oxygen life frees stays in the air only past the gas that reduces", () => {
+  const meagre = made((time, last) =>
+    time < FROM
+      ? null
+      : { methane: 0, oxygen: 0.25 * (last?.reducing ?? 0), weathering: 1, ground: null },
+  );
+  assert.equal(shareOf(meagre.gases, OXYGEN), 0);
+  assert.ok(shareOf(meagre.gases, HYDROGEN) < shareOf(bare.gases, HYDROGEN));
+  const rich = made(late({ oxygen: 3e5 }));
+  assert.deepEqual(before(rich), before(bare));
+  assert.ok(shareOf(rich.gases, OXYGEN) > 1e-3);
+  assert.equal(shareOf(rich.gases, HYDROGEN), 0);
+});
+
+test("darker land warms a body and brighter land cools it", () => {
+  const dark = made(late({ ground: 0.15 }));
+  const bright = made(late({ ground: 0.6 }));
+  assert.ok(dark.heat > bare.heat && bare.heat > bright.heat, `${dark.heat} ${bright.heat}`);
+  assert.ok(shareOf(dark.gases, DIOXIDE) < shareOf(bright.gases, DIOXIDE));
+});

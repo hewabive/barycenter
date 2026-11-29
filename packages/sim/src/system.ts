@@ -138,7 +138,14 @@ import {
   youngRadius,
 } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
-import { type Breath, breathOf, EMPTY_LEDGER, hydrogenOf, type Ledger } from "./redox.ts";
+import {
+  type Breath,
+  breathOf,
+  EMPTY_LEDGER,
+  hydrogenOf,
+  type Ledger,
+  reducingOf,
+} from "./redox.ts";
 import { cratersOf, elevationAt, heightOf } from "./relief.ts";
 import { scatter } from "./sphere.ts";
 import {
@@ -165,12 +172,14 @@ import {
 import {
   type Bands,
   type Bend,
+  type Biota,
   type Body,
   type Disk,
   GASES,
   type Gas,
   type Impacts,
   type Lane,
+  type Living,
   type Passage,
   type Physics,
   type Plane,
@@ -647,6 +656,7 @@ const DIOXIDE = GASES.indexOf("carbon dioxide");
 const STEAM = GASES.indexOf("water");
 const OXYGEN = GASES.indexOf("oxygen");
 const HYDROGEN = GASES.indexOf("hydrogen");
+const METHANE = GASES.indexOf("methane");
 const OXYGEN_PAIR = 0.031998;
 const HEAVY_WEIGHTS = WEIGHT_LIST.filter((_, index) => HEAVY[index]);
 const EARTH_DEGASSED = 0.25;
@@ -776,6 +786,32 @@ function trimmedBands(bands: Bands): Bands {
     snow: bands.snow.map(trim),
     salt: trim(bands.salt),
     facing: bands.facing,
+  };
+}
+
+interface Tally {
+  gases: number[];
+  light: number;
+  hue: number;
+  weathered: Weathered | null;
+  breath: Breath | null;
+  flow: number;
+  melt: number;
+  cycling: boolean;
+}
+
+function talliedOf(record: Tally): Partial<Surface> {
+  return {
+    gases: record.gases.map(trim),
+    light: trim(record.light),
+    hue: trim(record.hue),
+    weathered: trim(record.weathered?.land ?? 0),
+    altered: trim(record.weathered?.sea ?? 0),
+    reducing: trim(record.breath === null ? 0 : reducingOf(record.breath.given)),
+    freeing: trim(record.breath?.freeing ?? 0),
+    flow: trim(record.flow),
+    melt: trim(record.melt),
+    cycling: record.cycling,
   };
 }
 
@@ -1396,7 +1432,7 @@ function worn(physics: Physics, lot: Lot, share: number, age: number, torn: Feed
   return { ...physics, disks: disk.depth >= RING_LEAST ? [disk] : [] };
 }
 
-function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
+function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null = null): Physics {
   const born = lot.mass * share;
   const part = share === 1 || lot.gas === 0 ? 1 : Math.min(1, gasShare(born) / gasShare(lot.mass));
   const drawn = lot.gas * part;
@@ -1470,6 +1506,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     taken: number[] | null = null,
     leaving = 0,
     airing: Airing | null = null,
+    biota: Biota | null = null,
   ) => {
     const keeping = holds(gripping);
     const stock = stocked({
@@ -1502,8 +1539,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         HEAVY_WEIGHTS,
       );
     }
+    if (biota !== null && keeping && gripping("methane") >= LOOSE_GRIP) {
+      kept[METHANE] += biota.methane;
+    }
     return kept;
   };
+  const surfaces: Surface[] = [];
+  const biotaAt = (time: number): Biota | null =>
+    living === null ? null : living(time, surfaces[surfaces.length - 1] ?? null);
   let ledger: Ledger = EMPTY_LEDGER;
   let closing: Breath | null = null;
   const breathAt = (
@@ -1514,6 +1557,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     radius: number,
     open: number,
     rise: number,
+    oxygen = 0,
   ): Breath => {
     const step = shiftedFlows(flows, ledger.flows);
     const span = time - ledger.time;
@@ -1532,6 +1576,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       floor: sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * radius ** 2) : 0,
       air: surfaces[surfaces.length - 1]?.air ?? 0,
       mantle: whole.rock * lot.mass,
+      oxygen,
     });
   };
   const airingOf = (breath: Breath | null, mass: number, radius: number): Airing | null => {
@@ -1629,6 +1674,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     washFor: (land: number) => Wash,
     fleeing: (dioxide: number) => number,
     rise: number,
+    biotic: number,
   ): Hoarding => {
     const last = surfaces[surfaces.length - 1];
     const face = 4 * Math.PI * at.radius ** 2;
@@ -1652,13 +1698,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       : partitionOf(liquid, last !== undefined && last.flooded > 0 && last.open <= 0);
     const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
     const step = shiftedFlows(flows, hoard.flows);
-    const sinks = sinksOf(
+    const abiotic = sinksOf(
       washFor(1 - sea),
       sea,
       carried.span > 0 ? step.melted / carried.span : 0,
       face,
       !(step.renewed > 0),
     );
+    const sinks = biotic === 1 ? abiotic : { ...abiotic, land: abiotic.land * biotic };
     let weathered: Weathered = { land: 0, sea: 0 };
     const lasting = (amount: number) => {
       const climate = climateFor(pressed(aloftOf(amount, partition)));
@@ -1695,6 +1742,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       dioxide: pressed(aloftOf(left, partition)),
       giving: carried.span > 0 ? (carried.given + laid.back) / carried.span : 0,
       fled: leaving,
+      weathered,
     };
   };
   const zonedFor = (
@@ -1706,7 +1754,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     place: Place,
     fleeing: (dioxide: number | null) => number,
     rained = false,
-  ): { zoned: Zoned; given: Volatiles; carbon: Hoarding | null; fled: number } => {
+    biotic = 1,
+  ): {
+    zoned: Zoned;
+    given: Volatiles;
+    carbon: Hoarding | null;
+    fled: number;
+    cycling: boolean;
+  } => {
     const weathering = flows !== null && !lot.beyond;
     const washFrom =
       (before: Frost | null, wash: Wash | null) =>
@@ -1725,6 +1780,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
               washFrom(before, wash),
               fleeing,
               place.rise ?? 0,
+              biotic,
             );
       const leaving = carbon?.fled ?? fleeing(null);
       const given = volatilesOf(carbon?.dioxide ?? null, leaving);
@@ -1733,7 +1789,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     };
     const found = roundOf(frost, washing);
     if (found.carbon === null) {
-      return found;
+      return { ...found, cycling: false };
     }
     const heat = found.zoned.climate.heat;
     const land = 1 - found.zoned.bands.flooded;
@@ -1741,7 +1797,11 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const now = found.wash === null ? 0 : washedOf({ ...found.wash, land }, heat);
     const thawing = thawedOf(found.zoned.frost) > thawedOf(frost) + THAWING;
     const washed = found.wash !== null && Math.abs(now - used) > WASHING * Math.max(now, used);
-    return thawing || washed ? roundOf(found.zoned.frost, found.wash) : found;
+    const again = thawing || washed;
+    const settled = again ? roundOf(found.zoned.frost, found.wash) : found;
+    const { open: unfrozen, flooded } = settled.zoned.bands;
+    const assumed = thawedOf(again ? found.zoned.frost : frost);
+    return { ...settled, cycling: unfrozen <= 0 && flooded > 0 && assumed > THAWING };
   };
   const keptFrom = (
     lost: number,
@@ -1762,6 +1822,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const grownNow = zoning ? (walk.nodes[walk.nodes.length - 1]?.grown ?? 1) : 1;
     const degassedNow = given * EARTH_DEGASSED;
     const frozen = ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
+    const biota = zoning ? biotaAt(site.star.age) : null;
     const airOf = (
       radius: number,
     ): {
@@ -1771,6 +1832,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       rain?: Rain;
       reading?: Reading;
       giving: number;
+      weathered?: Weathered;
+      cycling?: boolean;
     } => {
       const column = columnOf(mass, radius);
       if (fluid) {
@@ -1789,6 +1852,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
               radius,
               open * mass,
               rise,
+              biota?.oxygen ?? 0,
             );
       const airing = airingOf(closing, mass, radius);
       const stockAt = (dioxide: number | null, leaving = 0) =>
@@ -1803,6 +1867,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
           taken,
           leaving,
           airing,
+          biota,
         );
       const fleeing = (dioxide: number | null) =>
         walked
@@ -1832,9 +1897,10 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         water: open * mass,
         salt: ice > 0 ? (SEA_SALT * water * open) / ice : 0,
         rise,
+        ...(biota === null || biota.ground === null ? {} : { ground: biota.ground }),
       };
       deck = deckFrom(sky, place.host + place.lent + place.fall, radius, hue);
-      const { zoned, given, carbon } = zonedFor(
+      const { zoned, given, carbon, cycling } = zonedFor(
         {
           time: site.star.age,
           grown: grownNow,
@@ -1850,6 +1916,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         place,
         fleeing,
         true,
+        biota?.weathering ?? 1,
       );
       return {
         climate: zoned.climate,
@@ -1858,11 +1925,13 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         ...(zoned.rain === null ? {} : { rain: zoned.rain }),
         reading: { given, place, frost: zoned.frost },
         giving: carbon?.giving ?? 0,
+        ...(carbon === null ? {} : { weathered: carbon.weathered }),
+        cycling,
       };
     };
     const wide =
       lost > WIDTH_LOST * born ? radiusOf(mass, { iron, rock, ice, gas }) : framing.radius;
-    let { climate, bands, winter, rain, reading, giving } = airOf(wide);
+    let { climate, bands, winter, rain, reading, giving, weathered, cycling } = airOf(wide);
     const steam = fluid ? 0 : (climate.gases[GASES.indexOf("water")] ?? 0) * climate.air;
     const aloft = steam / columnOf(mass, wide);
     let radius = wide;
@@ -1874,7 +1943,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         ice: Math.max(0, ice - aloft) * (mass / below),
         gas: (gas * mass) / below,
       });
-      ({ climate, bands, winter, rain, reading, giving } = airOf(radius));
+      ({ climate, bands, winter, rain, reading, giving, weathered, cycling } = airOf(radius));
     }
     return {
       mass,
@@ -1890,9 +1959,18 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       rain,
       reading,
       giving,
+      weathered: weathered ?? null,
+      cycling: cycling ?? false,
     };
   };
-  const surfaceAt = (node: Then, degassed: number, flows: Flows, rise: number): Surface => {
+  const surfaceAt = (
+    node: Then,
+    degassed: number,
+    flows: Flows,
+    rise: number,
+    flow: number,
+  ): Surface => {
+    const biota = biotaAt(node.time);
     const column = columnOf(node.mass, node.radius);
     const ice = node.water / node.mass;
     const open = Math.max(0, node.water - node.held);
@@ -1902,9 +1980,11 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const skyThen = skyAt(site.sky?.facingAt?.(node.time) ?? site.tied, node.time);
     const deck = deckFrom(skyThen, node.light, node.radius, node.hue);
     const taken = takenOf(column, node.mass);
+    const span = node.time - ledger.time;
+    const melted = shiftedFlows(flows, ledger.flows).melted;
     const breath = lot.beyond
       ? null
-      : breathAt(node.time, node, flows, node.mass, node.radius, open, rise);
+      : breathAt(node.time, node, flows, node.mass, node.radius, open, rise, biota?.oxygen ?? 0);
     const airing = airingOf(breath, node.mass, node.radius);
     const stockAt = (dioxide: number | null, leaving = 0) =>
       stockOf(
@@ -1918,6 +1998,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
         taken,
         leaving,
         airing,
+        biota,
       );
     const fleeing = (dioxide: number | null) =>
       fleeOf(stockAt(dioxide), node, column, node.distance, fledAt, node.time);
@@ -1942,13 +2023,25 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       water: open,
       salt: node.water > 0 ? (node.salt * open) / node.water : 0,
       rise,
+      ...(biota === null || biota.ground === null ? {} : { ground: biota.ground }),
     };
     const {
       zoned,
       given,
       carbon,
       fled: leaving,
-    } = zonedFor({ ...node, deck }, open, flows, holds(gripping), volatilesOf, place, fleeing);
+      cycling,
+    } = zonedFor(
+      { ...node, deck },
+      open,
+      flows,
+      holds(gripping),
+      volatilesOf,
+      place,
+      fleeing,
+      false,
+      biota?.weathering ?? 1,
+    );
     if (carbon !== null) {
       hoard = carbon.hoard;
     }
@@ -1959,7 +2052,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       };
     }
     stockAt(null).forEach((amount, index) => {
-      if (HEAVY[index] && index !== OXYGEN && !(index === DIOXIDE && carbon !== null)) {
+      const own = index === OXYGEN || index === METHANE || (index === DIOXIDE && carbon !== null);
+      if (HEAVY[index] && !own) {
         fled[index] += (leaving * amount * node.mass) / column;
       }
     });
@@ -1975,6 +2069,16 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       air: trim(climate.air),
       water: trim(open),
       held: trim(node.held),
+      ...talliedOf({
+        gases: climate.gases,
+        light: place.host,
+        hue: node.hue,
+        weathered: carbon?.weathered ?? null,
+        breath,
+        flow,
+        melt: span > 0 ? Math.max(0, melted) / span : 0,
+        cycling,
+      }),
       ultraviolet: litAt(node.time, node.distance),
       ...trimmedBands(zoned.bands),
     };
@@ -2010,7 +2114,6 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     const radius = lostHard > WIDTH_LOST * born ? radiusOf(mass, shares) : framing.radius;
     return { ...once, mass, ...shares, radius, heat: LYING_HEAT, air: 0, gases: [] };
   };
-  const surfaces: Surface[] = [];
   const walk = walkOf(grownAs, course, airy, (time, light, radius, hue) =>
     deckFrom(skyAt(site.sky?.facingAt?.(time) ?? site.tied, time), light, radius, hue),
   );
@@ -2021,11 +2124,12 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
     held: number,
     flows: Flows,
     rise: number,
+    flow: number,
   ): Surface => {
     walk.to(Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]), held);
     const node = walk.nodes[walk.nodes.length - 1];
     if (surfaces[surfaces.length - 1]?.since !== trim(node.time)) {
-      surfaces.push(surfaceAt(node, degassed, flows, rise));
+      surfaces.push(surfaceAt(node, degassed, flows, rise, flow));
     }
     return surfaces[surfaces.length - 1];
   };
@@ -2092,6 +2196,9 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       return null;
     }
     const bands = trimmedBands(made.bands ?? calmBands(made.climate.heat));
+    const span = site.star.age - ledger.time;
+    const melted =
+      marched === null ? 0 : Math.max(0, shiftedFlows(marched.flows, ledger.flows).melted);
     const now: Surface = {
       since: trim(site.star.age),
       heat: trim(made.climate.heat),
@@ -2099,6 +2206,16 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       air: trim(made.climate.air),
       water: trim(Math.max(0, made.ice * made.mass - made.held)),
       held: trimHeld(made.held, made.ice * made.mass),
+      ...talliedOf({
+        gases: made.climate.gases,
+        light: framing.light - site.lent,
+        hue,
+        weathered: made.weathered,
+        breath: closing,
+        flow: marched?.flow ?? 0,
+        melt: span > 0 ? melted / span : 0,
+        cycling: made.cycling,
+      }),
       ultraviolet: litAt(site.star.age, site.distance),
       ...bands,
     };
@@ -2147,9 +2264,15 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   return physics;
 }
 
-export function formed(mass: number, site: Site, random: Random, locked = false): Physics {
+export function formed(
+  mass: number,
+  site: Site,
+  random: Random,
+  locked = false,
+  living: Living | null = null,
+): Physics {
   const lot = lotOf(mass, site, random, locked);
-  const physics = shaped(lot, site);
+  const physics = shaped(lot, site, 1, 0, living);
   const disks = physics.disks.map((disk) => ({
     ...disk,
     lasts: lot.wear,

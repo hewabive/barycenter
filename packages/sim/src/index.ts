@@ -298,6 +298,7 @@ export { retune } from "./tune.ts";
 export {
   type Bands,
   type Bend,
+  type Biota,
   type Body,
   BRANCHES,
   type Branch,
@@ -318,6 +319,7 @@ export {
   KINDS,
   type Lane,
   type Link,
+  type Living,
   type MapCell,
   type MapEdge,
   type MapJoint,

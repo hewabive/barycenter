@@ -137,10 +137,29 @@ export interface Surface extends Bands {
   air: number;
   water: number;
   held: number;
+  gases?: number[];
+  light?: number;
+  hue?: number;
+  weathered?: number;
+  altered?: number;
+  reducing?: number;
+  freeing?: number;
+  flow?: number;
+  melt?: number;
+  cycling?: boolean;
   ultraviolet?: Ultraviolet;
   thrown?: number;
   struck?: number;
 }
+
+export interface Biota {
+  methane: number;
+  oxygen: number;
+  weathering: number;
+  ground: number | null;
+}
+
+export type Living = (time: number, before: Surface | null) => Biota | null;
 
 export interface Ultraviolet {
   hard: number;

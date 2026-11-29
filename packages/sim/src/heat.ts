@@ -75,6 +75,7 @@ export type Reckoning = (
   held: number,
   flows: Flows,
   rise: number,
+  flow: number,
 ) => Surface;
 
 export interface Warmth {
@@ -760,6 +761,7 @@ function cooked(
       damp,
       { ...flows, crust },
       riseOf(rock, moving),
+      (lost + melt + kindled) / face,
     );
     if (!walking || surface.since !== since) {
       since = surface.since;

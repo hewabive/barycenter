@@ -46,6 +46,7 @@ export interface Place {
   water: number;
   salt: number;
   rise?: number;
+  ground?: number;
 }
 
 export interface Frost {
@@ -414,9 +415,17 @@ function openOf(
 const seaLifts = new Float64Array(BANDS);
 const coverLifts = new Float64Array(BANDS);
 const snowLifts = new Float64Array(BANDS);
+const groundLifts = new Float64Array(BANDS);
 const decks = new Float64Array(BANDS);
 
-function liftsOf(shape: Shape, zenith: number, brighter: number, hue: number, kept: number): void {
+function liftsOf(
+  shape: Shape,
+  zenith: number,
+  brighter: number,
+  hue: number,
+  kept: number,
+  ground = OPEN_LAND,
+): void {
   const [ice, snow] = iceAlbedo(hue);
   const clear = Math.sqrt(LAYER[1]);
   for (let band = 0; band < BANDS; band++) {
@@ -427,6 +436,7 @@ function liftsOf(shape: Shape, zenith: number, brighter: number, hue: number, ke
     seaLifts[band] = through * (seen(ice) - seen(OPEN_SEA));
     coverLifts[band] = through * (seen(snow) - seen(OPEN_SEA));
     snowLifts[band] = through * (seen(snow) - seen(OPEN_LAND));
+    groundLifts[band] = through * (seen(ground) - seen(OPEN_LAND));
   }
 }
 
@@ -1212,7 +1222,8 @@ function banded(
   for (let band = 0; band < BANDS; band++) {
     decks[band] = under > 0 ? (over * shape.mean[band] * lit) / under : 0;
   }
-  liftsOf(shape, zenith, brighter, given.hue, kept);
+  const grounded = place.ground !== undefined;
+  liftsOf(shape, zenith, brighter, given.hue, kept, place.ground);
   let absorbed = 0;
   for (let band = 0; band < BANDS; band++) {
     const albedo =
@@ -1221,7 +1232,8 @@ function banded(
       decks[band] +
       (thick ? ZENITH * (shape.zenith[band] - zenith) : 0) +
       sea * (frost.sea[band] * seaLifts[band] + frost.cover[band] * coverLifts[band]) +
-      land * frost.snow[band] * snowLifts[band];
+      land * frost.snow[band] * snowLifts[band] +
+      (grounded ? land * (1 - frost.snow[band]) * groundLifts[band] : 0);
     albedos[band] = Math.max(0, Math.min(0.95, albedo));
     absorbing[band] = 1 - albedos[band];
     forced[band] = absorbing[band] * annual[band];
@@ -1430,7 +1442,8 @@ function banded(
     rise +=
       shine *
       (sea * (seaIce[band] * seaLifts[band] + seaCover[band] * coverLifts[band]) +
-        land * snowIce[band] * snowLifts[band]);
+        land * snowIce[band] * snowLifts[band] +
+        (grounded ? land * (1 - snowIce[band]) * groundLifts[band] : 0));
   }
   rise = lit > 0 ? rise / lit : 0;
   let moist: Moist | null = null;
@@ -1510,13 +1523,15 @@ function frostedOf(given: Volatiles, place: Place, frost: Frost, shape: Shape): 
     zenith += shape.mean[band] * shape.zenith[band];
   }
   decks.fill(0);
-  liftsOf(shape, lit > 0 ? zenith / lit : 0, 0, given.hue, 1);
+  const grounded = place.ground !== undefined;
+  liftsOf(shape, lit > 0 ? zenith / lit : 0, 0, given.hue, 1, place.ground);
   let rise = 0;
   for (let band = 0; band < BANDS; band++) {
     rise +=
       shape.mean[band] *
       (sea * (frost.sea[band] * seaLifts[band] + frost.cover[band] * coverLifts[band]) +
-        (1 - sea) * frost.snow[band] * snowLifts[band]);
+        (1 - sea) * frost.snow[band] * snowLifts[band] +
+        (grounded ? (1 - sea) * (1 - frost.snow[band]) * groundLifts[band] : 0));
   }
   const decked = sea > 0 ? (given.deck ?? 0) * openOf(frost.sea, frost.cover, shape.mean) : 0;
   return frost.veil * ((lit > 0 ? rise / lit : 0) - EARTH_ICE) + decked;
@@ -1549,6 +1564,8 @@ function putPlace(place: Place): void {
   putKey(place.water);
   putKey(place.salt);
   putKey(place.rise ?? 0);
+  putKeyFlag(place.ground !== undefined);
+  putKey(place.ground ?? 0);
 }
 
 function putFrost(frost: Frost | null): void {

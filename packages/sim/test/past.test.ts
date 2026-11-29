@@ -69,6 +69,7 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
           assert.ok(same !== undefined, `${label} is missing`);
           assert.equal(same.sea, surface.sea, label);
           assert.equal(same.facing, surface.facing, label);
+          assert.equal(same.cycling, surface.cycling, `${label} cycling`);
           const keys = [
             "heat",
             "air",
@@ -87,6 +88,31 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
           for (const key of keys) {
             assert.ok(close(same[key], surface[key]), `${label} ${key} ${same[key]}`);
           }
+          const read = [
+            "light",
+            "hue",
+            "weathered",
+            "altered",
+            "reducing",
+            "freeing",
+            "flow",
+            "melt",
+          ] as const;
+          for (const key of read) {
+            const one = surface[key];
+            const other = same[key];
+            assert.ok(one !== undefined && other !== undefined, `${label} ${key}`);
+            assert.ok(one === other || close(one, other), `${label} ${key} ${other} ${one}`);
+          }
+          const gases = surface.gases ?? [];
+          assert.equal(same.gases?.length, gases.length, `${label} gases`);
+          gases.forEach((share, at) => {
+            const other = same.gases?.[at] ?? Number.NaN;
+            assert.ok(
+              share === other || close(share, other),
+              `${label} gas ${at} ${other} ${share}`,
+            );
+          });
           const lit = surface.ultraviolet;
           const seen = same.ultraviolet;
           assert.ok(lit !== undefined && seen !== undefined, `${label} ultraviolet`);

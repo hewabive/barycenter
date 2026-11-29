@@ -55,6 +55,7 @@ export interface Hoarding {
   dioxide: number;
   giving: number;
   fled: number;
+  weathered: Weathered;
 }
 
 export interface Weathered {
