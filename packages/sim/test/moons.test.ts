@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { hardOf, shiningGlare } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -7,7 +8,6 @@ import {
   GIGAYEAR,
   glowOf,
   HOUR,
-  hardOf,
   hillOf,
   innerHeat,
   JUPITER_MASS,
@@ -43,6 +43,7 @@ const courseOf = (done: number): Course => ({
       heat: starHeat(life.glow, life.radius),
       hue: SUN_HEAT,
       hard: hardOf(SUN_MASS, time, life.glow),
+      ultraviolet: () => shiningGlare(SUN_MASS, time, life.glow),
     };
   },
   marks: [],

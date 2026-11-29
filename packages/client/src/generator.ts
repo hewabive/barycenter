@@ -16,6 +16,7 @@ import {
   EARTH_RADIUS,
   EARTH_SEEN,
   escapeOf,
+  FLARE_ENERGIES,
   fallOf,
   floodedOf,
   freezingOf,
@@ -23,6 +24,7 @@ import {
   GASES,
   GIGAYEAR,
   givingOf,
+  glareOf,
   gravityOf,
   HOUR,
   heatAt,
@@ -61,6 +63,7 @@ import {
   syncOf,
   tornAt,
   turnover,
+  type Ultraviolet,
   type Warmth,
   type Wreck,
   warmthOf,
@@ -531,6 +534,49 @@ const sunOf = (body: Body): { sun: Body; reach: number } => {
   return sunny(above) ? { sun: above, reach } : sunOf(above);
 };
 
+function glareFacts(physics: Physics): Fact[] {
+  const glare = glareOf(physics, physics.day);
+  if (!(glare.xray > 0)) {
+    return [["Hard light", "none"]];
+  }
+  const [often, rare] = glare.flares.map((rate) => rate * YEAR);
+  return [
+    [
+      "Hard light",
+      `${share(glare.hard / physics.glow)} of its light · ${share(glare.xray / physics.glow)} in X-rays · Rossby number ${figure(glare.rossby)} by its X-rays`,
+    ],
+    [
+      "Ultraviolet",
+      `${share(glare.far / physics.glow)} below 200 nm · ${share(glare.c / physics.glow)} at 200–280 nm · ${share(glare.b / physics.glow)} at 280–315 nm · ${share(glare.a / physics.glow)} at 315–400 nm`,
+    ],
+    ["Flares", `${figure(often)} a year above 10³² erg · ${figure(rare)} above 10³⁴ erg`],
+  ];
+}
+
+function ultravioletFacts(body: Body, sun: Body, reach: number): Fact[] {
+  const kept = body.physics.vent?.past.at(-1)?.ultraviolet;
+  const glare = glareOf(sun.physics, sun.physics.day);
+  const lit = sun.physics.glow > 0 ? body.physics.light / sun.physics.glow : 0;
+  const light: Ultraviolet = kept ?? {
+    hard: glare.hard * lit,
+    far: glare.far * lit,
+    c: glare.c * lit,
+    b: glare.b * lit,
+    a: glare.a * lit,
+    flares: glare.flares,
+  };
+  return [
+    [
+      "Ultraviolet at the top of its air",
+      `${figure(light.c)} W/m² at 200–280 nm · ${figure(light.b)} at 280–315 nm · ${figure(light.far)} below 200 nm · ${figure(light.hard)} W/m² of hard light`,
+    ],
+    [
+      "Flares reaching it",
+      `${figure(light.flares[1] * YEAR)} a year above 10³⁴ erg, each ${figure(FLARE_ENERGIES[1] / (4 * Math.PI * reach ** 2))} J/m² here`,
+    ],
+  ];
+}
+
 function factsOf(body: Body): Fact[] {
   const { physics } = body;
   const parent = body.parent === null ? null : system.bodies[body.parent];
@@ -626,6 +672,7 @@ function factsOf(body: Body): Fact[] {
       ["Light", `${figure(physics.glow / SUN_GLOW)} suns`],
       ["Frost line", lengthOf(frostOf(physics.glow))],
       ["Light of the Earth at", lengthOf(ASTRONOMICAL_UNIT * Math.sqrt(physics.glow / SUN_GLOW))],
+      ...glareFacts(physics),
     );
     if (depths !== null) {
       const zones =
@@ -743,6 +790,7 @@ function factsOf(body: Body): Fact[] {
               warmer > 0.01 ? ` · ${share(warmer)} of it not from ${sun.name}` : ""
             }`,
       ],
+      ...(parent === null ? [] : ultravioletFacts(body, sun, reach)),
       ["Glow an eye sees", glow >= 1e-6 ? `${figure(glow)} candela on a square meter` : "none"],
       ...(warmth === null
         ? []

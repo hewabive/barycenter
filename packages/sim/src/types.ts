@@ -126,6 +126,16 @@ export interface Surface extends Bands {
   air: number;
   water: number;
   held: number;
+  ultraviolet?: Ultraviolet;
+}
+
+export interface Ultraviolet {
+  hard: number;
+  far: number;
+  c: number;
+  b: number;
+  a: number;
+  flares: number[];
 }
 
 export interface Vent {

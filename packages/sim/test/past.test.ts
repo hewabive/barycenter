@@ -16,6 +16,8 @@ const READS: [seed: number, ages: number[], what: string][] = [
 
 const close = (one: number, other: number) =>
   Math.abs(one - other) <= 1e-4 * Math.max(Math.abs(one), Math.abs(other));
+const near = (one: number, other: number) =>
+  Math.abs(one - other) <= 1e-2 * Math.max(Math.abs(one), Math.abs(other));
 
 test("the past a body keeps, with its bands of climate, is the same at whatever age its system is read", () => {
   let gathered = 0;
@@ -64,6 +66,15 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
           for (const key of keys) {
             assert.ok(close(same[key], surface[key]), `${label} ${key} ${same[key]}`);
           }
+          const lit = surface.ultraviolet;
+          const seen = same.ultraviolet;
+          assert.ok(lit !== undefined && seen !== undefined, `${label} ultraviolet`);
+          for (const band of ["hard", "far", "c", "b", "a"] as const) {
+            assert.ok(near(seen[band], lit[band]), `${label} ${band}`);
+          }
+          lit.flares.forEach((rate, at) => {
+            assert.ok(near(seen.flares[at], rate), `${label} flares ${rate}`);
+          });
           for (const spans of ["edges", "snow"] as const) {
             assert.equal(same[spans].length, surface[spans].length, `${label} ${spans}`);
             same[spans].forEach((edge, at) => {

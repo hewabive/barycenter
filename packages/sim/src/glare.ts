@@ -1,0 +1,230 @@
+import {
+  DAY,
+  DENSE_STAR,
+  densityOf,
+  type Life,
+  lifeOf,
+  mainOf,
+  SECOND_RADIATION,
+  STAR_LEAST,
+  SUN_GLOW,
+  SUN_MASS,
+  sentAfter,
+  starHeat,
+  starSpan,
+  starTurn,
+  turnover,
+  YEAR,
+} from "./physics.ts";
+import type { Ultraviolet } from "./types.ts";
+
+export type { Ultraviolet };
+
+const XRAY = [10 ** -3.13, 0.16, 2.7];
+const STIRRED_TURNS = [2.33, 1.5, 0.31, 0.5];
+const STIRRED_LEAST = 0.08;
+const EUV_NEAR = [2.04, 0.681];
+const EUV_FAR = [-0.341, 0.92];
+const FLUX_UNIT = 1e-3;
+const SENTS_KEPT = 4096;
+const LYMAN = [3.97, 0.375];
+const LYMAN_SHARE = 0.83;
+const MAGNESIUM = [10 ** -3.99, 0.2, 1.86];
+const BANDS = [
+  [100e-9, 200e-9, 0.833, 0.833],
+  [200e-9, 280e-9, 0.885, 0.844],
+  [280e-9, 315e-9, 0.943, 0.849],
+  [315e-9, 400e-9, 0.967, 0.927],
+];
+const DIMMED_HEAT = [7200, 5772, 3400];
+const PLANCK_TERMS = 3;
+export const FLARE_ENERGIES = [1e25, 1e27];
+const FLARES = [4.5 / YEAR, 1e27, 0.2, 2, 0.95];
+
+export interface Glare extends Ultraviolet {
+  rossby: number;
+  xray: number;
+}
+
+export const DARK: Ultraviolet = {
+  hard: 0,
+  far: 0,
+  c: 0,
+  b: 0,
+  a: 0,
+  flares: FLARE_ENERGIES.map(() => 0),
+};
+
+export function xrayShare(rossby: number): number {
+  const [full, from, fall] = XRAY;
+  return full * Math.min(1, (rossby / from) ** -fall);
+}
+
+export function stirredTurn(mass: number): number {
+  const [base, slope, bend, most] = STIRRED_TURNS;
+  const suns = Math.max(STIRRED_LEAST, mass / SUN_MASS);
+  return suns > most ? 0 : DAY * 10 ** (base - slope * suns + bend * suns ** 2);
+}
+
+export function activeRossby(mass: number, heat: number, day: number): number {
+  return day / Math.max(turnover(heat), stirredTurn(mass));
+}
+
+export function hardFrom(xray: number, radius: number): number {
+  const surface = 4 * Math.PI * radius ** 2;
+  const flux = xray / surface / FLUX_UNIT;
+  if (!(flux > 0)) {
+    return 0;
+  }
+  const near = 10 ** (EUV_NEAR[0] + EUV_NEAR[1] * Math.log10(flux));
+  const far = 10 ** (EUV_FAR[0] + EUV_FAR[1] * Math.log10(near));
+  return xray + (near + far) * FLUX_UNIT * surface;
+}
+
+export function planckShare(heat: number, from: number, to: number): number {
+  const primitive = (wave: number) => {
+    const x = SECOND_RADIATION / (wave * heat);
+    let sum = 0;
+    for (let n = 1; n <= PLANCK_TERMS; n++) {
+      sum +=
+        Math.exp(-n * x) * (x ** 3 / n + (3 * x ** 2) / n ** 2 + (6 * x) / n ** 3 + 6 / n ** 4);
+    }
+    return sum;
+  };
+  return (15 / Math.PI ** 4) * (primitive(to) - primitive(from));
+}
+
+export function lymanFrom(xray: number, radius: number): number {
+  const surface = 4 * Math.PI * radius ** 2;
+  const flux = xray / surface / FLUX_UNIT;
+  return flux > 0 ? 10 ** (LYMAN[0] + LYMAN[1] * Math.log10(flux)) * FLUX_UNIT * surface : 0;
+}
+
+export function flaresOf(glow: number, xray: number): number[] {
+  const [rate, energy, lit, slope, power] = FLARES;
+  const stirred = (xray / glow / XRAY[0]) ** power;
+  return FLARE_ENERGIES.map(
+    (above) => rate * (glow / SUN_GLOW) ** lit * (above / energy) ** (1 - slope) * stirred,
+  );
+}
+
+const QUIET: Glare = { rossby: Number.POSITIVE_INFINITY, xray: 0, ...DARK };
+
+function burning(life: Pick<Life, "mass" | "radius" | "glow">): boolean {
+  return densityOf(life.mass, life.radius) <= DENSE_STAR[0] && life.glow > 0;
+}
+
+export function glareOf(life: Pick<Life, "mass" | "radius" | "glow">, day: number): Glare {
+  if (!burning(life)) {
+    return QUIET;
+  }
+  const heat = starHeat(life.glow, life.radius);
+  const rossby = activeRossby(life.mass, heat, day);
+  const xray = xrayShare(rossby) * life.glow;
+  const [full, from, fall] = MAGNESIUM;
+  const magnesium = full * Math.min(1, (rossby / from) ** -fall) * life.glow;
+  const [hot, warm, cool] = DIMMED_HEAT;
+  const cooled = Math.max(0, Math.min(1, (warm - heat) / (warm - cool)));
+  const heated = Math.max(0, Math.min(1, (heat - warm) / (hot - warm)));
+  const [far, c, b, a] = BANDS.map(([shortest, longest, sunny, dim]) => {
+    const dimmed = sunny + (dim - sunny) * cooled + (1 - sunny) * heated;
+    return planckShare(dimmed * heat, shortest, longest) * life.glow * dimmed ** 4;
+  });
+  return {
+    rossby,
+    xray,
+    hard: hardFrom(xray, life.radius),
+    far: far + lymanFrom(xray, life.radius) / LYMAN_SHARE,
+    c: c + magnesium / 2,
+    b: b + magnesium / 2,
+    a,
+    flares: flaresOf(life.glow, xray),
+  };
+}
+
+export function glareAt(
+  born: number,
+  time: number,
+  luck: number,
+  tied: number | null,
+  own = lifeOf(Math.max(born, STAR_LEAST), time),
+): Glare {
+  if (own.spent > 0) {
+    return QUIET;
+  }
+  return glareOf(own, tied ?? starTurn(Math.max(born, STAR_LEAST), time, own, luck));
+}
+
+function litOf(born: number, time: number, glow: number): number {
+  return time > starSpan(born) ? Math.min(glow, mainOf(born, time).glow) : glow;
+}
+
+export function hardOf(
+  born: number,
+  time: number,
+  glow: number,
+  luck = 0.5,
+  tied: number | null = null,
+  own = lifeOf(Math.max(born, STAR_LEAST), time),
+): number {
+  if (own.spent > 0 || !burning(own)) {
+    return 0;
+  }
+  const day = tied ?? starTurn(Math.max(born, STAR_LEAST), time, own, luck);
+  const rossby = activeRossby(own.mass, starHeat(own.glow, own.radius), day);
+  const xray = xrayShare(rossby) * own.glow;
+  return (hardFrom(xray, own.radius) * litOf(born, time, glow)) / own.glow;
+}
+
+export function shiningGlare(
+  born: number,
+  time: number,
+  glow: number,
+  luck = 0.5,
+  tied: number | null = null,
+  own = lifeOf(Math.max(born, STAR_LEAST), time),
+): Glare {
+  const lit = litOf(born, time, glow);
+  const glare = glareAt(born, time, luck, tied, own);
+  if (!(own.glow > 0) || !(lit > 0) || glare.xray <= 0) {
+    return { ...QUIET, rossby: glare.rossby };
+  }
+  const share = lit / own.glow;
+  return {
+    rossby: glare.rossby,
+    xray: glare.xray * share,
+    hard: glare.hard * share,
+    far: glare.far * share,
+    c: glare.c * share,
+    b: glare.b * share,
+    a: glare.a * share,
+    flares: flaresOf(lit, glare.xray * share),
+  };
+}
+
+export function joined(left: Ultraviolet, right: Ultraviolet): Ultraviolet {
+  return {
+    hard: left.hard + right.hard,
+    far: left.far + right.far,
+    c: left.c + right.c,
+    b: left.b + right.b,
+    a: left.a + right.a,
+    flares: left.flares.map((rate, index) => rate + right.flares[index]),
+  };
+}
+
+const starSents = new Map<string, number>();
+
+export function starSent(born: number, luck = 0.5): number {
+  const key = `${born}:${luck}`;
+  const known = starSents.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const sent = sentAfter((time) => hardOf(born, time, lifeOf(born, time).glow, luck), 1e5 * YEAR);
+  if (starSents.size >= SENTS_KEPT) {
+    starSents.clear();
+  }
+  starSents.set(key, sent);
+  return sent;
+}

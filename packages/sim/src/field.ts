@@ -1,4 +1,5 @@
 import { feedOf } from "./disks.ts";
+import { activeRossby, xrayShare } from "./glare.ts";
 import { warmthOf } from "./heat.ts";
 import { denseAt, interiorOf, wrapped } from "./interior.ts";
 import {
@@ -62,7 +63,6 @@ const FLOW_LEAST = 40;
 const WATER_LOSS = Math.sqrt(0.23 / 0.63);
 const STANDOFF = 1.16;
 const WIND = [(2e-14 * SUN_MASS) / YEAR, 4e5, 0.77];
-const HARD = [10 ** -3.13, 0.13, 2.18];
 const SUN_SWIRL = 2;
 const FLUX_FIELD = 0.48;
 const FLUX_DIPOLE = 1 / (2 * Math.SQRT2);
@@ -251,10 +251,10 @@ export function windAt(star: Physics, distance: number): number {
   if (!burning(star) || densityOf(star.mass, star.radius) > DENSE_STAR[0]) {
     return 0;
   }
-  const hard = (swirl: number) => HARD[0] * Math.min(1, (swirl / HARD[1]) ** -HARD[2]);
   const wide = (star.radius / SUN_RADIUS) ** 2;
   const lit =
-    (hard(star.day / turnover(star.heat)) / hard(SUN_SWIRL)) * (star.glow / SUN_GLOW / wide);
+    (xrayShare(activeRossby(star.mass, star.heat, star.day)) / xrayShare(SUN_SWIRL)) *
+    (star.glow / SUN_GLOW / wide);
   const [loss, speed, power] = WIND;
   return (loss * wide * lit ** power * speed) / (4 * Math.PI * distance ** 2);
 }

@@ -119,6 +119,12 @@ const SPIN_TURN = 0.67 * GIGAYEAR;
 const SPIN_LATE = 0.8;
 const SPIN_STALL = 0.36;
 const SPIN_COOL = 2.85;
+const SPIN_DOWN = [5.9, 15.4, 0.1, 4.4];
+const SPIN_FAST = [0.12, 1.5, 0.1];
+const SPIN_SLOW = [1, 0.25, 0.383];
+const SPIN_YOUNGEST = 1e4 * YEAR;
+const SPIN_OLDEST = 1e11 * YEAR;
+const SPIN_ROUNDS = 48;
 const STAR_TURNING = 0.07;
 const COOLING_HEAT = 107;
 export const COOLING_AGE = 4.5 * GIGAYEAR;
@@ -139,7 +145,7 @@ const SEEN_PEAK = [1.019, 0.559e-6, 285.4e12];
 const FIRST_RADIATION = 3.7418e-16;
 export const LUMENS = 683;
 const SEEN_ALBEDO = 0.3;
-const SECOND_RADIATION = 0.014388;
+export const SECOND_RADIATION = 0.014388;
 const LIGHT_POWER = 0.1;
 const GLARE_POWER = 0.3;
 const LIGHT_MOST = 1.35;
@@ -246,14 +252,6 @@ const COLD_TRAP = 0.75;
 const CLIMATE_ROUNDS = 400;
 const CLIMATE_EXACT = 1e-8;
 const CLIMATE_LEAP = 2;
-const XUV_SHARES = [10 ** -2.9, 10 ** -3.4];
-const XUV_SHARED = [0.6, 1];
-const XUV_HELD = [5.9, 15.4];
-const XUV_HELD_SPAN = [0.5, 4.4];
-const XUV_HELD_LEAST = 0.1;
-const XUV_HELD_FROM = 0.5;
-const XUV_FADES = [3, 1.23];
-const XUV_FADED = [0.3, 0.4];
 const XUV_END = 1e10 * YEAR;
 const XUV_STEPS = 8;
 export const XUV_SHARE = 0.1;
@@ -444,8 +442,10 @@ export interface Life {
 interface Settled {
   dawn: number;
   span: number;
+  main: number;
   radius: number;
   glow: number;
+  heat: number;
   shape: Shape;
 }
 
@@ -465,11 +465,15 @@ function settledOf(born: number): Settled {
     sunShare = (SUN_AGE - sunDawn) / (starSpan(SUN_MASS) - sunDawn);
   }
   const share = Math.min(sunShare, (SUN_AGE - dawn) / span);
+  const radius = starRadius(born);
+  const glow = starGlow(born);
   const settled = {
     dawn,
     span,
-    radius: starRadius(born),
-    glow: starGlow(born),
+    main: starSpan(born),
+    radius,
+    glow,
+    heat: starHeat(glow, radius),
     shape: mainShape(born, share),
   };
   if (settleds.size >= SETTLED_KEPT) {
@@ -792,20 +796,21 @@ export function starTurn(
   ending: Ending = endingOf(born),
 ): number {
   if (life.spent <= 0) {
-    const dwarf = starRadius(born);
-    const heat = starHeat(starGlow(born), dwarf);
-    const main = starSpan(born);
+    const { radius: dwarf, heat, main, dawn } = settledOf(born);
     const early = gains.filter((gain) => gain.at <= Math.min(age, main));
-    const steady = starDay(born, heat, Math.min(age, main) + sped(born, heat, luck, early), luck);
-    const braked = SUN_ROSSBY * turnover(starHeat(life.glow, life.radius));
-    const young = age < starDawn(born);
+    const aged = Math.min(age, main) + sped(born, heat, luck, early);
+    const steady = starDay(born, heat, aged, luck);
+    const now = starHeat(life.glow, life.radius);
+    const braked = SUN_ROSSBY * turnover(now);
+    const young = age < dawn;
     const slowed = (steady * life.radius) / (young ? mainOf(born, age).radius : dwarf);
+    const cooled = now < heat ? starDay(born, now, aged, luck) : 0;
     const day = young
       ? slowed
       : life.radius <= dwarf
-        ? steady
+        ? Math.max(steady, cooled)
         : age <= main
-          ? slowed
+          ? Math.max(slowed, cooled)
           : Math.max(braked, slowed);
     const late = gains
       .filter((gain) => gain.at > main && gain.at <= age)
@@ -841,7 +846,7 @@ function coolOf(mass: number, heat: number): number {
   return (heat / SUN_HEAT) ** (SPIN_COOL * smooth(0.2, 0.6, mass / SUN_MASS));
 }
 
-export function starDay(mass: number, heat: number, age: number, luck: number): number {
+function steadyRossby(mass: number, heat: number, age: number): number {
   const late = SPIN_LATE * (1 - smooth(0.2, 0.6, mass / SUN_MASS));
   const [young, old] = SPIN_PACE;
   const since = Math.max(0, age);
@@ -851,7 +856,38 @@ export function starDay(mass: number, heat: number, age: number, luck: number): 
       : (since / SUN_AGE) ** (old + late);
   const steady = SUN_ROSSBY * pace;
   const stalled = Math.max(Math.min(steady, SPIN_STALL), steady * coolOf(mass, heat));
-  const rossby = Math.min(SUN_ROSSBY, stalled);
+  return Math.min(SUN_ROSSBY, stalled);
+}
+
+export function spunDown(mass: number): number {
+  const [base, slope, least, most] = SPIN_DOWN;
+  const suns = Math.max(least, mass / SUN_MASS);
+  return Math.min(most, base - slope * suns) * GIGAYEAR;
+}
+
+export function rossbyOf(mass: number, heat: number, age: number): number {
+  const down = spunDown(mass);
+  const [floor, from, to] = SPIN_SLOW;
+  const steady = steadyRossby(mass, heat, age);
+  const partly = smooth(from, to, mass / SUN_MASS);
+  const slow =
+    down > 0 && age > down
+      ? Math.min(SUN_ROSSBY, floor * Math.sqrt(age / down)) ** (1 - partly) * steady ** partly
+      : steady;
+  const [top, pace, span] = SPIN_FAST;
+  if (down <= 0 || age >= down * (1 + span)) {
+    return slow;
+  }
+  const fast = (at: number) => Math.min(steadyRossby(mass, heat, at), top * (at / down) ** pace);
+  if (age <= down) {
+    return fast(age);
+  }
+  const left = fast(down);
+  return left * (slow / left) ** smooth(0, 1, (age / down - 1) / span);
+}
+
+export function starDay(mass: number, heat: number, age: number, luck: number): number {
+  const rossby = rossbyOf(mass, heat, age);
   return Math.max(rossby * turnover(heat) * (0.75 + 0.5 * luck), DAY * (0.4 + 1.1 * luck));
 }
 
@@ -859,6 +895,15 @@ function youthOf(mass: number, heat: number, day: number, luck: number): number 
   const late = SPIN_LATE * (1 - smooth(0.2, 0.6, mass / SUN_MASS));
   const [young, old] = SPIN_PACE;
   const rossby = Math.min(day / (turnover(heat) * (0.75 + 0.5 * luck)), SUN_ROSSBY);
+  if (spunDown(mass) > 0) {
+    let [low, high] = [Math.log(SPIN_YOUNGEST), Math.log(SPIN_OLDEST)];
+    for (let round = 0; round < SPIN_ROUNDS; round++) {
+      const middle = (low + high) / 2;
+      [low, high] =
+        rossbyOf(mass, heat, Math.exp(middle)) < rossby ? [middle, high] : [low, middle];
+    }
+    return Math.exp(high);
+  }
   const cool = coolOf(mass, heat);
   const pace = (cool < 1 && rossby < SPIN_STALL ? rossby : rossby / cool) / SUN_ROSSBY;
   const turned = (SPIN_TURN / SUN_AGE) ** (old + late);
@@ -1463,39 +1508,6 @@ export function aloftOf(
   return steam > 0 ? Math.min(physics.ice, steam / columnOf(physics.mass, physics.radius)) : 0;
 }
 
-export function hardShare(born: number, time: number): number {
-  const suns = born / SUN_MASS;
-  const [low, sun] = XUV_SHARES;
-  const [split, whole] = XUV_SHARED;
-  const saturated =
-    suns <= split
-      ? low
-      : suns <= whole
-        ? low * (sun / low) ** ((suns - split) / (whole - split))
-        : (sun * suns * SUN_GLOW) / starGlow(born);
-  const [base, slope] = XUV_HELD;
-  const [least, most] = XUV_HELD_SPAN;
-  const held =
-    GIGAYEAR *
-    (suns <= XUV_HELD_FROM
-      ? Math.min(most, Math.max(least, base - slope * suns))
-      : suns <= whole
-        ? least * (XUV_HELD_LEAST / least) ** ((suns - XUV_HELD_FROM) / (whole - XUV_HELD_FROM))
-        : XUV_HELD_LEAST);
-  if (time <= held) {
-    return saturated;
-  }
-  const [steep, gentle] = XUV_FADES;
-  const [from, to] = XUV_FADED;
-  const fade = steep + (gentle - steep) * Math.min(1, Math.max(0, (suns - from) / (to - from)));
-  return saturated * (time / held) ** -fade;
-}
-
-export function hardOf(born: number, time: number, glow: number): number {
-  const lit = time > starSpan(born) ? Math.min(glow, mainOf(born, time).glow) : glow;
-  return hardShare(born, time) * lit;
-}
-
 export function sentBetween(hard: (time: number) => number, from: number, to: number): number {
   if (!(to > from) || !(from > 0)) {
     return 0;
@@ -1517,22 +1529,6 @@ export function sentAfter(hard: (time: number) => number, from: number): number 
     );
   }
   return sum;
-}
-
-const SENTS_KEPT = 4096;
-const starSents = new Map<number, number>();
-
-export function starSent(born: number): number {
-  const known = starSents.get(born);
-  if (known !== undefined) {
-    return known;
-  }
-  const sent = sentAfter((time) => hardOf(born, time, lifeOf(born, time).glow), 1e5 * YEAR);
-  if (starSents.size >= SENTS_KEPT) {
-    starSents.clear();
-  }
-  starSents.set(born, sent);
-  return sent;
 }
 
 export function strippedShare(

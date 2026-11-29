@@ -1,9 +1,9 @@
 import { SEA_SALT } from "./bands.ts";
+import { hardOf, shiningGlare, type Ultraviolet } from "./glare.ts";
 import {
   EARTH_MASS,
   EARTH_RADIUS,
   GRAVITY,
-  hardOf,
   holdsSteam,
   RADIATION,
   runsAway,
@@ -19,6 +19,7 @@ export interface Shine {
   heat: number;
   hue: number;
   hard: number;
+  ultraviolet: () => Ultraviolet;
 }
 
 export interface Course {
@@ -288,7 +289,14 @@ export function bornAt(course: Course, born: number): Course {
 
 export function steadyCourse(glow: number, mass: number, heat: number, done = 0): Course {
   return {
-    shine: (time) => ({ glow, mass, heat, hue: heat, hard: hardOf(mass, time, glow) }),
+    shine: (time) => ({
+      glow,
+      mass,
+      heat,
+      hue: heat,
+      hard: hardOf(mass, time, glow),
+      ultraviolet: () => shiningGlare(mass, time, glow),
+    }),
     marks: [],
     done,
     airborne: false,

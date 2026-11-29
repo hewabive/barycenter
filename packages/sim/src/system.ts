@@ -50,6 +50,7 @@ import {
   wearOf,
 } from "./disks.ts";
 import { fallOf, fieldOf, VACUUM } from "./field.ts";
+import { DARK, hardOf, joined, shiningGlare, starSent } from "./glare.ts";
 import { type Flows, forcedBy, givenOf, riseOf, SULFUR_EARTH, sulfurOf, warmthOf } from "./heat.ts";
 import {
   type Drift,
@@ -96,7 +97,6 @@ import {
   gripOf,
   HEAVY,
   HOUR,
-  hardOf,
   heavyOf,
   hillOf,
   holdOf,
@@ -123,7 +123,6 @@ import {
   starHeat,
   starLife,
   starRadius,
-  starSent,
   starSpan,
   starStages,
   starTurn,
@@ -180,6 +179,7 @@ import {
   type StarSystem,
   type Surface,
   type Survey,
+  type Ultraviolet,
   type Vector,
   type Vent,
   type Winter,
@@ -749,6 +749,7 @@ const MIDDLES = ["ra", "li", "no", "ve", "tu", "sha", "mi", "do", ""];
 const ENDINGS = ["n", "s", "r", "th", "x", "l", "m", "a", "is", "on"];
 
 const trim = (value: number) => Number(value.toPrecision(5));
+const LIGHT_DIGITS = 3;
 const trimHeld = (held: number, water: number) =>
   held >= (1 - SWITCHING) * water ? water : trim(held);
 
@@ -779,6 +780,19 @@ function trimmedRain(rain: Rain): Rain {
     hottest: kept(rain.hottest),
     coldest: kept(rain.coldest),
     iced: kept(rain.iced),
+  };
+}
+
+function trimmedLight(sent: Ultraviolet, distance: number): Ultraviolet {
+  const spread = 4 * Math.PI * distance ** 2;
+  const kept = (power: number) => Number((power / spread).toPrecision(LIGHT_DIGITS));
+  return {
+    hard: kept(sent.hard),
+    far: kept(sent.far),
+    c: kept(sent.c),
+    b: kept(sent.b),
+    a: kept(sent.a),
+    flares: sent.flares.map((rate) => Number(rate.toPrecision(LIGHT_DIGITS))),
   };
 }
 
@@ -858,35 +872,41 @@ function shineOf(
     if (known !== undefined) {
       return known;
     }
-    const summed = stars.reduce(
-      (sum, star) => {
-        const born = star.physics.mass;
-        if (born < STAR_LEAST) {
-          const then = innerHeat(born, time, star.vigor);
-          const now = innerHeat(born, star.physics.age, star.vigor);
-          const glow = glowOf(Math.max(star.physics.radius, youngRadius(born, time)), then);
-          const heat = (star.physics.heat * then) / now;
-          return {
-            glow: sum.glow + glow,
-            mass: sum.mass + born,
-            heat: Math.max(sum.heat, heat),
-            hue: sum.hue + glow * heat,
-            hard: sum.hard + hardOf(born, time, glow),
-          };
-        }
-        const life = litOf(star, time) ?? lifeOf(born, time);
-        const heat = starHeat(life.glow, life.radius);
-        return {
-          glow: sum.glow + life.glow,
-          mass: sum.mass + life.mass,
-          heat: Math.max(sum.heat, heat),
-          hue: sum.hue + life.glow * heat,
-          hard: sum.hard + hardOf(born, time, life.glow),
-        };
-      },
-      { glow: 0, mass: 0, heat: 0, hue: 0, hard: 0 },
-    );
-    const found = { ...summed, hue: summed.glow > 0 ? summed.hue / summed.glow : summed.heat };
+    const sum = { glow: 0, mass: 0, heat: 0, hue: 0, hard: 0 };
+    const parts: (() => Ultraviolet)[] = [];
+    for (const star of stars) {
+      const born = star.physics.mass;
+      if (born < STAR_LEAST) {
+        const then = innerHeat(born, time, star.vigor);
+        const now = innerHeat(born, star.physics.age, star.vigor);
+        const glow = glowOf(Math.max(star.physics.radius, youngRadius(born, time)), then);
+        const heat = (star.physics.heat * then) / now;
+        sum.glow += glow;
+        sum.mass += born;
+        sum.heat = Math.max(sum.heat, heat);
+        sum.hue += glow * heat;
+        sum.hard += hardOf(born, time, glow, star.luck);
+        parts.push(() => shiningGlare(born, time, glow, star.luck));
+        continue;
+      }
+      const own = lifeOf(born, time);
+      const life = litOf(star, time) ?? own;
+      const heat = starHeat(life.glow, life.radius);
+      const { day, year } = star.physics;
+      const tied = year > 0 && day === year ? year : null;
+      sum.glow += life.glow;
+      sum.mass += life.mass;
+      sum.heat = Math.max(sum.heat, heat);
+      sum.hue += life.glow * heat;
+      sum.hard += hardOf(born, time, life.glow, star.luck, tied, own);
+      parts.push(() => shiningGlare(born, time, life.glow, star.luck, tied, own));
+    }
+    let light: Ultraviolet | null = null;
+    const ultraviolet = () => {
+      light ??= parts.reduce((total, part) => joined(total, part()), DARK);
+      return light;
+    };
+    const found = { ...sum, hue: sum.glow > 0 ? sum.hue / sum.glow : sum.heat, ultraviolet };
     kept.set(time, found);
     return found;
   };
@@ -1400,6 +1420,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   let walked = false;
   const clearing = Math.max(course.clear ?? 0, frozenAt(course));
   const hard = (time: number) => course.shine(time).hard;
+  const litAt = (time: number, distance: number): Ultraviolet =>
+    trimmedLight(course.shine(time).ultraviolet(), distance);
   const airy = (mass: number, radius: number, heat: number) =>
     aired && holds((kind) => gripOf(mass, radius, heat, kind));
   const past = fluid ? null : pastOf(grownAs, course, airy);
@@ -1924,6 +1946,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       air: trim(climate.air),
       water: trim(open),
       held: trim(node.held),
+      ultraviolet: litAt(node.time, node.distance),
       ...trimmedBands(zoned.bands),
     };
   };
@@ -2047,6 +2070,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
       air: trim(made.climate.air),
       water: trim(Math.max(0, made.ice * made.mass - made.held)),
       held: trimHeld(made.held, made.ice * made.mass),
+      ultraviolet: litAt(site.star.age, site.distance),
       ...bands,
     };
     return {

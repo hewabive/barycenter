@@ -71,6 +71,13 @@ export {
   STANDARD_GRAVITY,
 } from "./flight.ts";
 export {
+  activeRossby,
+  FLARE_ENERGIES,
+  type Glare,
+  glareOf,
+  xrayShare,
+} from "./glare.ts";
+export {
   type Berth,
   type Crust,
   ceilingOf,
@@ -334,6 +341,7 @@ export {
   type Survey,
   type Swallowed,
   type Terrain,
+  type Ultraviolet,
   type Vector,
   type Vent,
   type Winter,
