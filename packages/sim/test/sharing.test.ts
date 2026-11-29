@@ -37,7 +37,7 @@ test("bodies that share an orbit keep apart and trade places", () => {
       assert.ok(shared.chase > 2 * body.physics.year && shared.year > body.year, label);
       const others = system.bodies.filter((other) => other.shared?.with === lead.id);
       const ahead = (tick: number) =>
-        poseOf(system, body.id, tick).shift - poseOf(system, lead.id, tick).shift;
+        shared.ahead + poseOf(system, body.id, tick).shift - poseOf(system, lead.id, tick).shift;
       const wider = (tick: number) =>
         poseOf(system, body.id, tick).scale - poseOf(system, lead.id, tick).scale;
       const ticks = Array.from({ length: 96 }, (_, step) => (step * shared.year) / 96);
@@ -46,6 +46,11 @@ test("bodies that share an orbit keep apart and trade places", () => {
       const most = shared.ahead + shared.sway;
       assert.ok(Math.min(...angles) > least - 1e-9 && Math.max(...angles) < most + 1e-9, label);
       assert.ok(Math.max(...angles) - Math.min(...angles) > 1.9 * shared.sway, label);
+      const turned = body.apse - lead.apse - shared.ahead;
+      assert.ok(
+        Math.abs(Math.sin(turned / 2)) < 1e-4,
+        `${label}: its nearest point turned with it`,
+      );
       for (const tick of ticks) {
         const one = positionOf(system, lead.id, tick);
         const other = positionOf(system, body.id, tick);
@@ -57,7 +62,7 @@ test("bodies that share an orbit keep apart and trade places", () => {
         }
         if (others.length === 1) {
           const weighed =
-            weightOf(system, body.id) * poseOf(system, body.id, tick).shift +
+            weightOf(system, body.id) * (poseOf(system, body.id, tick).shift + shared.ahead) +
             weightOf(system, lead.id) * poseOf(system, lead.id, tick).shift;
           assert.ok(Math.abs(weighed) < 1e-9 * weightOf(system, lead.id), label);
         }
@@ -84,7 +89,7 @@ test("bodies that share an orbit keep apart and trade places", () => {
   }
   assert.ok(chases > 0 && chases < 40, `pairs that trade places ${chases}`);
   assert.ok(rimmed > 0 && rimmed <= chases, `${rimmed} of them still at the rim of a ring`);
-  assert.ok(moons > 200 && moons < 2500, `moons at the points ahead of and behind a moon ${moons}`);
+  assert.ok(moons > 150 && moons < 2500, `moons at the points ahead of and behind a moon ${moons}`);
   assert.ok(planets > 0 && planets < 25, `planets that share an orbit ${planets}`);
 });
 

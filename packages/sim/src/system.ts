@@ -113,6 +113,7 @@ import {
   holdsSteam,
   ICY_SHARE,
   innerHeat,
+  JUPITER_MASS,
   LIGHT_SPEED,
   type Life,
   LOOSE_GRIP,
@@ -664,6 +665,10 @@ const PLANET_SHARE = 0.85;
 const DAMP_DRY = [-5.3, -4.7];
 const DAMP_WET = [-4, -2];
 const DAMP_OCEAN = [-2, -0.5];
+const DISK_ICE = [
+  [JUPITER_MASS, 4.5 * ASTRONOMICAL_UNIT],
+  [12 * JUPITER_MASS, 3.1 * ASTRONOMICAL_UNIT],
+];
 const OCEAN_SHARE = 0.2;
 const CORE_TAKEN = 0.6;
 const CORE_GROWTH = 0.35;
@@ -1251,7 +1256,16 @@ function dampOf(sun: number, around: Physics, spot: number, chance: Random): num
   return 10 ** amid(span[0], span[1], spot);
 }
 
-function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
+function iceReachOf(around: Physics): number {
+  if (starborn(around) || !wrapped(around)) {
+    return 1;
+  }
+  const [[light, near], [heavy, far]] = DISK_ICE;
+  const share = Math.min(1, Math.max(0, Math.log(around.mass / light) / Math.log(heavy / light)));
+  return (near + (far - near) * share) / frostOf(SUN_GLOW);
+}
+
+function lotOf(mass: number, site: Site, random: Random, locked: boolean, caught = false): Lot {
   const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
   const lit =
     4 * Math.PI * then.distance ** 2 * (lightAt(then.star.glow, then.distance) + then.lent);
@@ -1261,7 +1275,7 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean): Lot {
   const typical = gasShare(mass);
   const odds = (typical / (1 - typical)) * decades(random, -0.3, 0.3);
   const gathered = odds / (1 + odds);
-  const beyond = then.distance > frostOf(lit);
+  const beyond = then.distance > frostOf(lit) * (caught ? 1 : iceReachOf(site.around));
   const spot = random.next();
   const delivered = beyond
     ? amid(0.3, 0.65, spot)
@@ -2619,7 +2633,7 @@ function moonsOf(
     const level = levelOf();
     const far = orbit > level;
     const site = siteAt(orbit, stretch);
-    const drawn = lotOf(mass, site, random, false);
+    const drawn = lotOf(mass, site, random, false, caught);
     const loose = shaped(drawn, site);
     const spun = { ...loose, tide: tideFor(loose), turning: turningOf(loose) };
     const locking = lockOf(spun, host.mass, orbit);
@@ -2926,6 +2940,10 @@ function poleAt(slant: number, node: number): Vector {
     y: Math.cos(slant),
     z: Math.sin(slant) * Math.cos(node),
   };
+}
+
+function fullTurn(angle: number): number {
+  return ((angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
 }
 
 function turnedBy(vector: Vector, from: Vector, to: Vector): Vector {
@@ -3706,6 +3724,7 @@ export interface Stepped {
   outer: string;
   fast: number;
   slow: number;
+  slant: boolean;
   heat: number;
   forced: number;
 }
@@ -4063,6 +4082,12 @@ function laid(world: number, plan: Plan): Laid {
         : fate.orbit;
     const left = (fate: Fate | undefined) => fate !== undefined && (fate.fell || fate.lost);
     const way = sway.paths[sway.riders.indexOf(moon.shared?.lead ?? moon)];
+    const leader = moon.shared === null ? undefined : sway.seats.get(moon.shared.lead);
+    const stirred = sway.locks.reduce(
+      (first, lock) =>
+        lock.inner === leader || lock.outer === leader ? Math.min(first, lock.stirs) : first,
+      Number.POSITIVE_INFINITY,
+    );
     const pullAt = (time: number) => {
       const fate = way === undefined ? undefined : fateOf(sway.bearer, way, time);
       if (replaced || left(fate)) {
@@ -4152,7 +4177,7 @@ function laid(world: number, plan: Plan): Laid {
       apart,
       sprung: false,
       stream: null,
-      gone: false,
+      gone: prime >= stirred,
       absent:
         replaced ||
         left(first) ||
@@ -4205,7 +4230,7 @@ function laid(world: number, plan: Plan): Laid {
       const fate = course(age);
       const orbit = settledAt(fate);
       const near = orbit * (1 - site.stretch);
-      if (lead !== undefined && drafts[lead].freed !== null) {
+      if ((lead !== undefined && drafts[lead].freed !== null) || age >= stirred) {
         draft.gone = true;
         return;
       }
@@ -4790,7 +4815,10 @@ function laid(world: number, plan: Plan): Laid {
             .filter((disk) => disk.gas > 0)
             .map((disk) => ({
               ...disk,
-              ice: lot.beyond ? disk.ice : Math.min(disk.ice, ICE_WARM),
+              ice:
+                lot.beyond && distance > frostOf(star.glow) * iceReachOf(draft.physics)
+                  ? disk.ice
+                  : Math.min(disk.ice, ICE_WARM),
               height: Math.min(disk.height, CRADLE_HIGH),
               flare: 0,
             }));
@@ -4965,6 +4993,7 @@ function laid(world: number, plan: Plan): Laid {
         hold,
         rest: MOON_REST,
         edge: MOON_HOLD,
+        bulge: bulgeOf(natal),
       };
       const large = moons
         .filter(
@@ -6537,7 +6566,9 @@ function laid(world: number, plan: Plan): Laid {
       apse:
         cycle !== undefined
           ? trim(apseAt(plane, cycle.e))
-          : ((lead ?? kin)?.apse ?? (around === null ? 0 : trim(apse))),
+          : lead !== null && draft.shared !== null
+            ? trim(fullTurn(lead.apse + draft.shared.ahead))
+            : (kin?.apse ?? (around === null ? 0 : trim(apse))),
       tilt: trim(free ? leaning : (draft.tilt ?? slant)),
       swing:
         around === null && spin === undefined
@@ -6622,16 +6653,17 @@ function laid(world: number, plan: Plan): Laid {
         ? []
         : [{ ...bond, near: seats[inner], far: seats[outer] }];
     });
-  for (const { near, far, step } of [...bonds].sort(
+  for (const { near, far, step, slant } of [...bonds].sort(
     (left, right) => bodies[left.near].physics.orbit - bodies[right.near].physics.orbit,
   )) {
-    if (step.fast - step.slow !== 1) {
+    if (step.fast - step.slow !== 1 || slant) {
       continue;
     }
     const { phase, apse } = centredOf(bodies[near], bodies[far], step);
     for (const body of bodies) {
       if (body.id === far || body.shared?.with === far) {
-        bodies[body.id] = { ...body, phase: trim(phase), apse: trim(apse) };
+        const ahead = body.shared?.ahead ?? 0;
+        bodies[body.id] = { ...body, phase: trim(phase), apse: trim(fullTurn(apse + ahead)) };
       }
     }
   }
@@ -6807,11 +6839,12 @@ function laid(world: number, plan: Plan): Laid {
     }),
   );
   const finished = rounded(bodies, pulling);
-  const steps = bonds.map(({ near, far, step, heat }) => ({
+  const steps = bonds.map(({ near, far, step, slant, heat }) => ({
     inner: finished[near].name,
     outer: finished[far].name,
     fast: step.fast,
     slow: step.slow,
+    slant,
     heat: trim(heat),
     forced: finished[near].physics.stretch,
   }));
@@ -6960,6 +6993,7 @@ export function posesOf(system: Sketch, lead: number, tick: number): Pose[] {
     const surge = sharp > 0 ? (sharp * cosine) / (blunt * Math.asin(sharp)) : cosine;
     const share = weights[id] / whole;
     return {
+      ahead,
       angle: ahead + sway * wave,
       gap: (-lane * cosine) / blunt,
       turning: sway * surge * pace,
@@ -6974,7 +7008,7 @@ export function posesOf(system: Sketch, lead: number, tick: number): Pose[] {
   return [
     { shift: -back, scale: 1 - down, drift: -round, swell: -sink },
     ...steps.map((step) => ({
-      shift: step.angle - back,
+      shift: step.angle - step.ahead - back,
       scale: 1 + step.gap - down,
       drift: step.turning - round,
       swell: step.parting - sink,

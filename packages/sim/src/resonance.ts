@@ -101,7 +101,7 @@ function areaOf(spread: number): number {
   );
 }
 
-function firstOf(step: Step, inner: Partner, outer: Partner, host: number): number {
+function firstOf(step: Step, inner: Partner, outer: Partner, host: number, apart: number): number {
   const k = step.fast;
   const [one, two] = coefficientsOf(k);
   const zeta = Math.cbrt((k - 1) / k);
@@ -109,7 +109,12 @@ function firstOf(step: Step, inner: Partner, outer: Partner, host: number): numb
     ((3 * zeta * host * (2 * (k - 1) ** 2 * outer.mass + k ** 2 * inner.mass * zeta)) /
       (one ** 2 * outer.mass + zeta * two ** 2 * inner.mass) ** 2) **
     (2 / 3);
-  const action = 0.5 * weight * (one ** 2 * inner.stretch ** 2 + two ** 2 * outer.stretch ** 2);
+  const action =
+    0.5 *
+    weight *
+    (one ** 2 * inner.stretch ** 2 +
+      two ** 2 * outer.stretch ** 2 +
+      2 * one * two * inner.stretch * outer.stretch * Math.cos(apart));
   if (action <= SURE_ACTION) {
     return 1;
   }
@@ -148,15 +153,31 @@ function secondOf(step: Step, inner: Partner, outer: Partner, host: number): num
   return action < SECOND_SURE ? 1 : Math.min(1, SECOND_FIT[0] * action ** SECOND_FIT[1]);
 }
 
-export function chanceOf(step: Step, inner: Partner, outer: Partner, host: number): number {
+export function chanceOf(
+  step: Step,
+  inner: Partner,
+  outer: Partner,
+  host: number,
+  apart: number,
+): number {
   return orderOf(step) === 1
-    ? firstOf(step, inner, outer, host)
+    ? firstOf(step, inner, outer, host, apart)
     : secondOf(step, inner, outer, host);
 }
 
-export function drawOf(inner: number, outer: number, step: Step): number {
+function streamOf(inner: number, outer: number, step: Step) {
   const salt = Math.imul(inner ^ STEP_SALT, 0x9e3779b1) ^ Math.imul(outer, 0x85ebca6b);
-  return createRandom(salt ^ (step.fast * 16 + step.slow)).next();
+  return createRandom(salt ^ (step.fast * 16 + step.slow));
+}
+
+export function drawOf(inner: number, outer: number, step: Step): number {
+  return streamOf(inner, outer, step).next();
+}
+
+export function apsesOf(inner: number, outer: number, step: Step): number {
+  const stream = streamOf(inner, outer, step);
+  stream.next();
+  return 2 * Math.PI * stream.next();
 }
 
 export function offsetOf(step: Step, stretch: number, outer: number): number {
@@ -166,12 +187,35 @@ export function offsetOf(step: Step, stretch: number, outer: number): number {
   return (strengthOf(step) * outer) / ((step.fast - 1) * stretch);
 }
 
-export function looseOf(step: Step, inner: number, outer: number): number {
+function armsOf(step: Step): [[number, number], [number, number]] {
+  return [
+    [strengthOf(step), step.slow],
+    [Math.abs(coefficientsOf(step.fast)[1]), step.fast],
+  ];
+}
+
+export function looseOf(step: Step, inner: number, outer: number): [number, number] {
   if (orderOf(step) !== 1) {
-    return Number.POSITIVE_INFINITY;
+    return [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
   }
-  const j = step.fast - 1;
-  return ESCAPE * Math.cbrt((strengthOf(step) * Math.max(inner, outer)) / (3 * j ** 2));
+  const heavier = Math.max(inner, outer);
+  const [[near, slow], [far, fast]] = armsOf(step);
+  return [
+    ESCAPE * Math.cbrt((near * heavier) / (3 * slow ** 2)),
+    ESCAPE * Math.cbrt((far * heavier) / (3 * fast ** 2)),
+  ];
+}
+
+export function growthOf(
+  step: Step,
+  inner: number,
+  outer: number,
+  side: number,
+  stretch: number,
+): number {
+  const [strength, order] = armsOf(step)[side];
+  const held = stretch ** 3 / (strength * Math.max(inner, outer));
+  return (3 * order * held - 1) / (3 * order ** 2 * held + 1);
 }
 
 export function heftOf(members: Member[]): number {

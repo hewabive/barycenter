@@ -436,3 +436,36 @@ test("a light ring around a quick planet gathers a chain of moons, the far and h
   const held = chainOf(saturn, first, rim, outer, 50 * MYR, createRandom(1));
   assert.ok(held.every((link) => link.born < 50 * MYR));
 });
+
+test("Mimas and Tethys meeting on oval paths are caught by their slant, round ones and Io by their stretch", () => {
+  const saturn: Turner = {
+    mass: 5.683e26,
+    radius: 6.0268e7,
+    day: 10.7 * HOUR,
+    ice: 0,
+    tide: 1.6e-4,
+    turning: 0.22,
+  };
+  const bearer = { ...bearerOf(saturn, NEVER, 6e10), bulge: 0.016298 * saturn.radius ** 2 };
+  const pairOf = (stretch: number, beyond: number) => [
+    { ...moonOf(3.75e19, 1.98e5, 0.97 * 1.855e8, 1e-8, 1), stretch },
+    { ...moonOf(6.17e20, 5.31e5, 2.947e8, 1e-8, 2), stretch: beyond },
+  ];
+  const now = 4.5 * GIGAYEAR;
+  const oval = trainOf(bearer, pairOf(0.02, 1e-4));
+  assert.equal(oval.locks.length, 1);
+  const [slanted] = oval.locks;
+  assert.ok(slanted.slant && slanted.step.fast === 2 && slanted.step.slow === 1);
+  assert.equal(oval.paths[0].heat(now), 0);
+  const ratio = ratioAt(bearer, oval.paths, 0, 1, now);
+  assert.ok(ratio > 2.002 && ratio < 2.01, `Mimas and Tethys at ${ratio}`);
+  const round = trainOf(bearer, pairOf(0, 0));
+  assert.equal(round.locks.length, 1);
+  assert.ok(!round.locks[0].slant && round.paths[0].heat(now) > 0);
+  const jovian = { ...bearerOf(jupiter, NEVER, 5e10), bulge: 0.014736 * jupiter.radius ** 2 };
+  const io = trainOf(jovian, [
+    { ...moonOf(8.93e22, 1.8216e6, 0.8 * 4.217e8, 0.015, 1), stretch: 0.01 },
+    moonOf(4.8e22, 1.5608e6, 0.94 * 6.709e8, 0.01, 2),
+  ]);
+  assert.ok(io.locks.length > 0 && !io.locks[0].slant, "Io and Europa by their stretch");
+});
