@@ -411,8 +411,7 @@ function tidalOf(
   const loose = coreOf(stone, under);
   const fluid = 1 + loveOf(physics);
   const hard = (2 * ICE_STIFF) / (pull * radius ** 2 * ICE_DENSE);
-  let squared = laid ** 2;
-  let last = Number.NaN;
+  const prior = new Float64Array([laid ** 2, Number.NaN]);
   let state: Kneaded = { ...UNKNEADED, stretch: laid };
   return {
     now: () => state,
@@ -421,8 +420,9 @@ function tidalOf(
       if (then === null) {
         return 0;
       }
-      const span = Math.max(0, time - (Number.isNaN(last) ? pulls[0].since : last));
-      last = time;
+      const span = Math.max(0, time - (Number.isNaN(prior[1]) ? pulls[0].since : prior[1]));
+      prior[1] = time;
+      const squared = prior[0];
       const surface = steady && time < physics.age ? (then.ground ?? ground) : ground;
       const turn = Math.sqrt((GRAVITY * (then.around + mass)) / then.orbit ** 3);
       const work = (TIDE * GRAVITY * then.around ** 2 * radius ** 5 * turn) / then.orbit ** 6;
@@ -493,7 +493,7 @@ function tidalOf(
         const { yielding, stretch } = balance(0);
         kneaded = { ...UNKNEADED, rock: yielding * stretch ** 2, stretch };
       }
-      squared = kneaded.stretch ** 2;
+      prior[0] = kneaded.stretch ** 2;
       state = kneaded;
       return kneaded.rock;
     },

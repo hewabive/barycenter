@@ -35,6 +35,7 @@ import {
   washedOf,
   weatheredOf,
 } from "./carbon.ts";
+import { toDigits } from "./digits.ts";
 import {
   diskOf,
   GROWN_MOST,
@@ -138,7 +139,6 @@ import {
   starSpan,
   starStages,
   starTurn,
-  stocked,
   strippedShare,
   swingOf,
   TRIPLE_AIR,
@@ -697,6 +697,9 @@ const STEAM = GASES.indexOf("water");
 const OXYGEN = GASES.indexOf("oxygen");
 const HYDROGEN = GASES.indexOf("hydrogen");
 const METHANE = GASES.indexOf("methane");
+const NITROGEN = GASES.indexOf("nitrogen");
+const HELIUM = GASES.indexOf("helium");
+const GAS_COUNT = GASES.length;
 const OXYGEN_PAIR = 0.031998;
 const HEAVY_WEIGHTS = WEIGHT_LIST.filter((_, index) => HEAVY[index]);
 const EARTH_DEGASSED = 0.25;
@@ -809,7 +812,7 @@ const OPENINGS = ["Ta", "Ke", "Mo", "Vi", "Su", "Ar", "El", "No", "Ri", "Ze", "H
 const MIDDLES = ["ra", "li", "no", "ve", "tu", "sha", "mi", "do", ""];
 const ENDINGS = ["n", "s", "r", "th", "x", "l", "m", "a", "is", "on"];
 
-const trim = (value: number) => Number(value.toPrecision(5));
+const trim = (value: number) => toDigits(value, 5);
 const LIGHT_DIGITS = 3;
 const trimHeld = (held: number, water: number) =>
   held >= (1 - SWITCHING) * water ? water : trim(held);
@@ -882,14 +885,14 @@ function trimmedRain(rain: Rain): Rain {
 
 function trimmedLight(sent: Ultraviolet, distance: number): Ultraviolet {
   const spread = 4 * Math.PI * distance ** 2;
-  const kept = (power: number) => Number((power / spread).toPrecision(LIGHT_DIGITS));
+  const kept = (power: number) => toDigits(power / spread, LIGHT_DIGITS);
   return {
     hard: kept(sent.hard),
     far: kept(sent.far),
     c: kept(sent.c),
     b: kept(sent.b),
     a: kept(sent.a),
-    flares: sent.flares.map((rate) => Number(rate.toPrecision(LIGHT_DIGITS))),
+    flares: sent.flares.map((rate) => toDigits(rate, LIGHT_DIGITS)),
   };
 }
 
@@ -1590,6 +1593,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const water = framing.ice * born;
   const frozenHeld = Math.min(water, past?.nodes.at(-1)?.held ?? 0);
   const parts = Object.values(lot.blend).reduce((sum, part) => sum + part, 0);
+  const fromBlend = GASES.map((kind) => Object.hasOwn(lot.blend, kind));
+  const fromAir = GASES.map((kind) => Object.hasOwn(lot.air, kind));
   const ceiling = Math.max(site.star.heat, site.around.heat);
   const hue = course.shine(site.star.age).hue;
   const stockOf = (
@@ -1606,18 +1611,19 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     biota: Biota | null = null,
   ) => {
     const keeping = holds(gripping);
-    const stock = stocked({
-      ...Object.fromEntries(
-        Object.entries(lot.blend).map(([kind, part]) => [kind, (outgassed * part) / parts]),
-      ),
-      ...lot.air,
-      ...(airing === null ? {} : { oxygen: (lot.air.oxygen ?? 0) + airing.oxygen }),
-      ...(dioxide === null ? {} : { "carbon dioxide": dioxide }),
-      ...(nitrogen > 0 ? { nitrogen } : {}),
-      water: column * ice,
-      hydrogen: column * gas * (1 - HELIUM_SHARE),
-      helium: column * gas * HELIUM_SHARE,
-    }).map((amount, index) => (gripping(GASES[index]) < LOOSE_GRIP ? 0 : amount));
+    const stock: number[] = [];
+    for (let index = 0; index < GAS_COUNT; index++) {
+      const kind = GASES[index];
+      let amount = fromBlend[index] ? (outgassed * (lot.blend[kind] as number)) / parts : undefined;
+      amount = fromAir[index] ? lot.air[kind] : amount;
+      amount = index === OXYGEN && airing !== null ? (lot.air.oxygen ?? 0) + airing.oxygen : amount;
+      amount = index === DIOXIDE && dioxide !== null ? dioxide : amount;
+      amount = index === NITROGEN && nitrogen > 0 ? nitrogen : amount;
+      amount = index === STEAM ? column * ice : amount;
+      amount = index === HYDROGEN ? column * gas * (1 - HELIUM_SHARE) : amount;
+      amount = index === HELIUM ? column * gas * HELIUM_SHARE : amount;
+      stock.push(gripping(kind) < LOOSE_GRIP ? 0 : (amount ?? 0));
+    }
     const kept = stock.map((amount, index) =>
       index === STEAM
         ? amount

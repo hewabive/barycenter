@@ -419,7 +419,26 @@ export function starHeat(glow: number, radius: number): number {
   return (SUN_HEAT * (glow / SUN_GLOW) ** 0.25) / Math.sqrt(radius / SUN_RADIUS);
 }
 
+const SPANS_KEPT = 4096;
+const spans = new Map<number, number>();
+
 export function starSpan(mass: number): number {
+  if (!(mass > 0)) {
+    return spanOf(mass);
+  }
+  const known = spans.get(mass);
+  if (known !== undefined) {
+    return known;
+  }
+  const span = spanOf(mass);
+  if (spans.size >= SPANS_KEPT) {
+    spans.clear();
+  }
+  spans.set(mass, span);
+  return span;
+}
+
+function spanOf(mass: number): number {
   const suns = mass / SUN_MASS;
   const [base, quartic, steep, low, high] = SPAN_FIT;
   const giant =
@@ -502,7 +521,26 @@ export function mainOf(
   };
 }
 
+const STAGES_KEPT = 4096;
+const stagings = new Map<number, number[]>();
+
 function stagesOf(mass: number): number[] {
+  if (!(mass > 0)) {
+    return stagingOf(mass);
+  }
+  const known = stagings.get(mass);
+  if (known !== undefined) {
+    return known;
+  }
+  const stages = stagingOf(mass);
+  if (stagings.size >= STAGES_KEPT) {
+    stagings.clear();
+  }
+  stagings.set(mass, stages);
+  return stages;
+}
+
+function stagingOf(mass: number): number[] {
   const suns = mass / SUN_MASS;
   const main = starSpan(mass);
   const turn = main * Math.max(TURN_SHARE[2], Math.min(1, suns ** -TURN_SHARE[1]) * TURN_SHARE[0]);

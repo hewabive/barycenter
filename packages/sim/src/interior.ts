@@ -425,17 +425,14 @@ interface Shot {
 }
 
 const reached = new Float64Array(4);
+const standing = new Float64Array(5);
 
-function advance(
-  now: Phase,
-  centre: number,
-  depth: number,
-  radius: number,
-  mass: number,
-  turning: number,
-  dense: number,
-  span: number,
-): void {
+function advance(now: Phase, centre: number, span: number): void {
+  const depth = standing[0];
+  const radius = standing[1];
+  const mass = standing[2];
+  const turning = standing[3];
+  const dense = standing[4];
   const half = depth + span / 2;
   const far = depth + span;
   const middle = read(now, centre - half * half);
@@ -498,7 +495,12 @@ function shot(centre: number, parts: Part[], top: number): Shot {
     const stride = (STRIDE * (pressure + now.unit)) / (2 * depth);
     let span = Math.min(pace, stride, edge - depth);
     const turned = span === edge - depth;
-    advance(now, centre, depth, radius, mass, turning, dense, span);
+    standing[0] = depth;
+    standing[1] = radius;
+    standing[2] = mass;
+    standing[3] = turning;
+    standing[4] = dense;
+    advance(now, centre, span);
     const high = centre - (depth + span) ** 2;
     const held = (GRAVITY * reached[1] * reached[3]) / (high * reached[0]);
     if (now.matter === "gas" && high < LOOSE_UNDER && !(held >= LOOSE)) {
@@ -516,7 +518,7 @@ function shot(centre: number, parts: Part[], top: number): Shot {
         cut++
       ) {
         span = short - (under * (long - short)) / (over - under);
-        advance(now, centre, depth, radius, mass, turning, dense, span);
+        advance(now, centre, span);
         if (reached[1] > part.bound) {
           long = span;
           over = reached[1] - part.bound;

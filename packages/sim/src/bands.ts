@@ -1,3 +1,4 @@
+import { toDigits } from "./digits.ts";
 import {
   BRIGHT_AIR,
   type Climate,
@@ -203,28 +204,33 @@ function eccentricOf(mean: number, stretch: number): number {
   return anomaly;
 }
 
-let lastSky: Sky | null = null;
-let lastShape: Shape | null = null;
+const skies = new Map<number, { facing: boolean; lean: number; shape: Shape }[]>();
 
 function shapeOf(sky: Sky): Shape {
-  if (
-    lastShape !== null &&
-    lastSky !== null &&
-    lastSky.facing === sky.facing &&
-    lastSky.lean === sky.lean &&
-    lastSky.stretch === sky.stretch
-  ) {
-    return lastShape;
+  const kept = skies.get(sky.stretch);
+  if (kept !== undefined) {
+    for (const entry of kept) {
+      if (entry.facing === sky.facing && entry.lean === sky.lean) {
+        return entry.shape;
+      }
+    }
   }
-  const found = shapeFor(sky);
-  lastSky = { ...sky };
-  lastShape = found;
-  return found;
+  const shape = shapeFor(sky);
+  const entry = { facing: sky.facing, lean: sky.lean, shape };
+  if (kept !== undefined) {
+    kept.push(entry);
+  } else {
+    if (skies.size >= SHAPES_KEPT) {
+      skies.clear();
+    }
+    skies.set(sky.stretch, [entry]);
+  }
+  return shape;
 }
 
 function shapeFor(sky: Sky): Shape {
-  const stretch = Number(Math.min(0.95, Math.max(0, sky.stretch)).toPrecision(6));
-  const lean = sky.facing ? 0 : Number(sky.lean.toPrecision(6));
+  const stretch = toDigits(Math.min(0.95, Math.max(0, sky.stretch)), 6);
+  const lean = sky.facing ? 0 : toDigits(sky.lean, 6);
   const key = `${sky.facing ? 1 : 0} ${lean} ${stretch}`;
   const known = shapes.get(key);
   if (known !== undefined) {
