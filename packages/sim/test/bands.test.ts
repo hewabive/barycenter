@@ -3,6 +3,8 @@ import { test } from "node:test";
 import {
   activityOf,
   BANDS,
+  type Decking,
+  deckingOf,
   deckOf,
   type Frost,
   freezingOf,
@@ -18,7 +20,8 @@ import {
   EARTH_GRAVITY,
   EARTH_MASS,
   EARTH_RADIUS,
-  runsAway,
+  earthTipping,
+  runawayLight,
   SUN_GLOW,
   SUN_HEAT,
   stocked,
@@ -27,6 +30,9 @@ import {
 
 const bar = EARTH_AIR;
 const OCEAN = 1.4e21;
+const runsAway = (decking: Decking) =>
+  decking.light >=
+  runawayLight({ ...earthTipping(EARTH_GRAVITY, decking.hue), ...deckingOf(decking) });
 const DEGREE = Math.PI / 180;
 
 interface Earthly {
@@ -36,6 +42,7 @@ interface Earthly {
   facing?: boolean;
   hue?: number;
   deck?: number;
+  slow?: number;
 }
 
 const earth = (asked: Earthly = {}, before: Frost | null = null) => {
@@ -56,6 +63,7 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
       pool: bar,
       frozen: false,
       ...(asked.deck === undefined ? {} : { deck: asked.deck }),
+      ...(asked.slow === undefined ? {} : { slow: asked.slow }),
     },
     {
       sky: {
@@ -183,22 +191,74 @@ test("a deck of cloud under the star of a slow body keeps its sea past the runaw
     air: bar,
   });
   const at = (light: number, days: number, heat = 3400) => deckOf({ ...held(days, heat), light });
+  const runs = (light: number, days: number, heat = 3400) =>
+    runsAway({ ...held(days, heat), light });
   assert.ok(Math.abs(at(1361, 60) - 0.15) < 1e-6, `${at(1361, 60)}`);
-  assert.ok(!runsAway(1850, at(1850, 60)) && runsAway(1950, at(1950, 60)));
-  assert.ok(runsAway(2211, at(2211, 10.79)) && at(2211, 10.79) < at(2211, 21.2));
+  assert.ok(!runs(1850, 60) && runs(1950, 60));
+  assert.ok(runs(2211, 10.79) && at(2211, 10.79) < at(2211, 21.2));
   assert.equal(at(2211, 4), 0);
-  assert.ok(!runsAway(2200, at(2200, 83, 4500)) && runsAway(2350, at(2350, 83, 4500)));
+  assert.ok(!runs(2200, 83, 4500) && runs(2350, 83, 4500));
   const daily = { lean: 23.44 * DEGREE, stretch: 0.0167, year: YEAR, day: DAY, facing: false };
   assert.equal(deckOf({ ...held(60), sky: daily, hue: SUN_HEAT, light: 1361 }), 0);
   const venus = { lean: Math.PI, stretch: 0, year: 224.7 * DAY, day: 243 * DAY, facing: false };
   const slow = deckOf({ ...held(60), sky: venus, hue: SUN_HEAT, light: 2615 });
-  assert.ok(!runsAway(2615, slow) && Math.abs(0.3 + slow - 0.64) < 0.02, `${slow}`);
+  const kept = !runsAway({ ...held(60), sky: venus, hue: SUN_HEAT, light: 2615 });
+  assert.ok(kept && Math.abs(0.3 + slow - 0.64) < 0.02, `${slow}`);
   assert.equal(deckOf({ ...held(60), air: 0.005 * bar, light: 1361 }), 0);
   const red = { light: 1.3, facing: true, lean: 0, hue: 3400 };
   const plain = earth(red);
-  const decked = earth({ ...red, deck: at(1.3 * 1361, 365.25) });
+  const decked = earth({ ...red, ...deckingOf({ ...held(365.25), light: 1.3 * 1361 }) });
   assert.equal(plain.bands.open, 0);
   assert.ok(decked.bands.open > 0.3 && decked.climate.heat < 300, `${decked.climate.heat}`);
+});
+
+test("the runaway moves with the air, its carbon dioxide, its star and its pull as published", () => {
+  const fast = (air: number, carbon: number, hue = SUN_HEAT, pull = EARTH_GRAVITY) =>
+    runawayLight({ air: air * 1e5, carbon: carbon * 1e5, pull, hue, deck: 0, slow: 0 }) / 4;
+  const near = (found: number, wanted: number, within: number, label: string) =>
+    assert.ok(Math.abs(found - wanted) <= within, `${label} ${found}`);
+  near(fast(0.1, 0), 350, 1e-9, "Chaverot 0.1 bar");
+  near(fast(1, 0), 400, 1e-9, "Chaverot 1 bar");
+  near(fast(10, 0), 450, 1e-9, "Chaverot 10 bar");
+  near(fast(1, 376e-6), 375, 1e-9, "Leconte and Chaverot with carbon dioxide");
+  near(fast(0, 0), fast(0.01, 0), 1e-9, "thin air");
+  near(fast(0, 0), 335, 0.5, "pure steam");
+  assert.ok(fast(1, 287e-6) > 375 && fast(1, 0.003) < 375, "the hump goes with carbon dioxide");
+  near(fast(1.03, 0.03), fast(1.03, 0.02), 1e-9, "no hump left");
+  near(fast(1, 0.017), 355.6, 0.5, "no hump");
+  for (const carbon of [0.01, 0.1, 1, 10, 100]) {
+    assert.ok(fast(1 + carbon, carbon) > 1361 / 4, `Ramirez: no runaway under ${carbon} bar`);
+  }
+  near(fast(1, 376e-6, 2600) / 375, 0.8352, 5e-4, "2600 K");
+  near(fast(1, 376e-6, 3400) / 375, 0.8299, 5e-4, "3400 K");
+  near(fast(1, 376e-6, 6844) / 375, 1.1223, 5e-4, "6844 K");
+  near(fast(1, 376e-6, 10000) / 375, 1.47, 5e-4, "10000 K");
+  near(fast(1, 376e-6, 2000), fast(1, 376e-6, 2600), 1e-9, "held below 2600 K");
+  near(fast(1, 376e-6, 20000), fast(1, 376e-6, 10000), 1e-9, "held above 10000 K");
+  near(fast(1, 376e-6, SUN_HEAT, 0.413 * EARTH_GRAVITY) / 375, 0.99 / 1.107, 0.005, "0.1 Earths");
+  near(fast(1, 376e-6, SUN_HEAT, 1.79 * EARTH_GRAVITY) / 375, 1.188 / 1.107, 0.005, "5 Earths");
+  near(
+    fast(1, 376e-6, SUN_HEAT, 0.1 * EARTH_GRAVITY),
+    fast(1, 376e-6, SUN_HEAT, 0.413 * EARTH_GRAVITY),
+    1e-9,
+    "held under 0.1 Earths",
+  );
+  const held = (days: number) => ({
+    sky: { lean: 0, stretch: 0, year: days * DAY, day: days * DAY, facing: true },
+    hue: 2600,
+    radius: EARTH_RADIUS,
+    air: bar,
+  });
+  const trappist = (light: number) =>
+    light >=
+    runawayLight({
+      air: bar,
+      carbon: 0,
+      pull: EARTH_GRAVITY,
+      hue: 2600,
+      ...deckingOf({ ...held(4.1), light }),
+    });
+  assert.ok(!trappist(1300) && trappist(1376), "Kopparapu and others 2017 at 2600 K");
 });
 
 test("Venus and Titan stay even from pole to equator and Mars does not", () => {

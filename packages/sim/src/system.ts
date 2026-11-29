@@ -1,8 +1,10 @@
 import {
   BANDS,
-  deckOf,
+  type Deck,
+  deckingOf,
   type Frost,
   frostedRise,
+  NO_DECK,
   type Place,
   SEA_SALT,
   type Sky,
@@ -78,6 +80,7 @@ import {
   ASTRONOMICAL_UNIT,
   BROWN_LEAST,
   balanceHeat,
+  boilsAt,
   type Climate,
   COOLING_AGE,
   CRITICAL,
@@ -92,6 +95,7 @@ import {
   EARTH_AIR,
   EARTH_MASS,
   EARTH_RADIUS,
+  earthTipping,
   envelopeOf,
   fledBetween,
   floodedOf,
@@ -124,7 +128,7 @@ import {
   nestOf,
   READ_MOST,
   rocheOf,
-  runsAway,
+  runawayHue,
   SKY_LIGHT,
   STAR_LEAST,
   SUN_GLOW,
@@ -231,6 +235,7 @@ import {
   sentOf,
   steadyCourse,
   type Then,
+  type Tipped,
   WIDTH_POWER,
   walkOf,
 } from "./water.ts";
@@ -1733,11 +1738,26 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const freezing = frozenAt(course);
   const nitrogenOf = (degassed: number, grown: number, column: number, mass: number) =>
     (nitrogenGiven(parted, degassed) * grown * column) / mass;
-  const deckFrom = (sky: Sky, light: number, radius: number, hue: number): number => {
+  const deckFrom = (sky: Sky, light: number, radius: number, hue: number): Deck => {
     const before = surfaces[surfaces.length - 1];
     return before === undefined || before.open <= 0
-      ? 0
-      : deckOf({ sky, light, hue, radius, air: before.air });
+      ? NO_DECK
+      : deckingOf({ sky, light, hue, radius, air: before.air });
+  };
+  const tippingAt: Tipped = (time, light, mass, radius, hue) => {
+    const before = surfaces[surfaces.length - 1];
+    const pull = gravityOf(mass, radius);
+    if (before === undefined) {
+      return earthTipping(pull, hue);
+    }
+    const gases = before.gases ?? [];
+    return {
+      air: before.air * (1 - (gases[STEAM] ?? 0)),
+      carbon: before.air * (gases[DIOXIDE] ?? 0),
+      pull,
+      hue,
+      ...deckFrom(skyAt(site.sky?.facingAt?.(time) ?? site.tied, time), light, radius, hue),
+    };
   };
   const climateFrom = (
     volatilesOf: (dioxide: number) => Volatiles,
@@ -1769,7 +1789,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 },
   };
   const carbonAt = (
-    at: Pick<Then, "time" | "grown" | "mass" | "radius" | "light"> & { deck: number },
+    at: Pick<Then, "time" | "grown" | "mass" | "radius" | "light" | "boil">,
     open: number,
     flows: Flows,
     holding: boolean,
@@ -1785,7 +1805,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const sea = coverOf(open, at.mass, at.radius, rise);
     const floor = sea > 0 ? (gravityOf(at.mass, at.radius) * open) / (sea * face) : 0;
     const closed = floor > CLOSED_FLOOR;
-    const boiling = runsAway(at.light, at.deck);
+    const boiling = at.light >= at.boil;
     const carried = carriedOf(hoard, {
       time: at.time,
       gathered: hoarded * at.grown,
@@ -1849,7 +1869,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     };
   };
   const zonedFor = (
-    at: Pick<Then, "time" | "grown" | "mass" | "radius" | "light"> & { deck: number },
+    at: Pick<Then, "time" | "grown" | "mass" | "radius" | "light" | "boil">,
     open: number,
     flows: Flows | null,
     holding: boolean,
@@ -1923,6 +1943,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const open = Math.max(0, ice - held / mass);
     const outgassed = ventedOf(given, mass);
     const grownNow = zoning ? (walk.nodes[walk.nodes.length - 1]?.grown ?? 1) : 1;
+    const boilNow = zoning ? (walk.nodes.at(-1) ?? past?.nodes.at(-1))?.boil : undefined;
     const degassedNow = given * EARTH_DEGASSED;
     const frozen = ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
     const biota = zoning ? biotaAt(site.star.age) : null;
@@ -1942,7 +1963,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       if (fluid) {
         return { climate: envelopeOf(mass, glow, site.distance, inner), bands: null, giving: 0 };
       }
-      let deck = 0;
+      let deck = NO_DECK;
       const taken = walked ? takenOf(column, mass) : null;
       closing =
         flows === null || lot.beyond || walk.nodes.length === 0
@@ -1985,7 +2006,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         pool: column * DAMP_LEAST,
         frozen,
         ceiling,
-        ...(deck > 0 ? { deck } : {}),
+        ...(deck.deck > 0 ? deck : {}),
+        ...(boilNow === undefined ? {} : { boil: boilNow }),
       });
       if (!zoning) {
         return { climate: climateOf(volatilesOf(null, fleeing(null))), bands: null, giving: 0 };
@@ -2010,7 +2032,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
           mass,
           radius,
           light: lightAt(glow, site.distance),
-          deck,
+          boil: boilNow ?? boilsAt(volatilesOf(null)),
         },
         open * mass,
         flows,
@@ -2114,7 +2136,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       pool: column * DAMP_LEAST,
       frozen: ice > ICY_SHARE && balanceHeat(lit, node.distance, 0) < 1.3 * ICE_HEAT,
       ceiling: node.ceiling,
-      ...(deck > 0 ? { deck } : {}),
+      ...(deck.deck > 0 ? deck : {}),
+      boil: node.boil,
     });
     const place: Place = {
       sky: skyThen,
@@ -2135,7 +2158,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       fled: leaving,
       cycling,
     } = zonedFor(
-      { ...node, deck },
+      node,
       open,
       flows,
       holds(gripping),
@@ -2220,9 +2243,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const radius = lostHard > WIDTH_LOST * born ? radiusOf(mass, shares) : framing.radius;
     return { ...once, mass, ...shares, radius, heat: LYING_HEAT, air: 0, gases: [] };
   };
-  const walk = walkOf(grownAs, course, airy, (time, light, radius, hue) =>
-    deckFrom(skyAt(site.sky?.facingAt?.(time) ?? site.tied, time), light, radius, hue),
-  );
+  const walk = walkOf(grownAs, course, airy, tippingAt);
   const reckon = (
     time: number,
     degassed: number,
@@ -4455,7 +4476,8 @@ function laid(world: number, plan: Plan): Laid {
     };
     let homeOrbit: number | null = null;
     if (zone.home) {
-      const settledAt = (ASTRONOMICAL_UNIT * lit) / Math.sqrt(between(random, 0.95, 1.08));
+      const lifted = runawayHue(star.heat);
+      const settledAt = (ASTRONOMICAL_UNIT * lit) / Math.sqrt(between(random, 0.95, 1.08) * lifted);
       homeOrbit = settledAt;
       orbits.push(settledAt);
       let inward = settledAt;

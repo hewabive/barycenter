@@ -44,6 +44,7 @@ import {
   lifeOf,
   mainOf,
   rocheOf,
+  runawayHue,
   starSpan,
   YEAR,
   yearOf,
@@ -161,7 +162,9 @@ test("land is where the relief of the home body rises above its sea", () => {
     assert.ok(floodedOf(home.physics) > 0, `seed ${seed}`);
     assert.ok(home.physics.heat > 250 && home.physics.heat < CRITICAL, `seed ${seed}`);
     assert.ok((home.physics.bands?.open ?? 0) > 0, `seed ${seed}`);
-    assert.ok(home.physics.light > 1280 && home.physics.light < 1480, `seed ${seed}`);
+    const lit = map.system.bodies.find((body) => body.parent === null)?.physics.heat ?? SUN_HEAT;
+    const lifted = home.physics.light / runawayHue(lit);
+    assert.ok(lifted > 1280 && lifted < 1480, `seed ${seed} ${lifted}`);
     const nitrogen = shareOf(home.physics, "nitrogen") * home.physics.air;
     const oxygen = shareOf(home.physics, "oxygen") * home.physics.air;
     assert.ok(nitrogen > 0.599 * EARTH_AIR && nitrogen < 1.001 * EARTH_AIR, `seed ${seed}`);

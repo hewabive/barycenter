@@ -261,7 +261,17 @@ const SHORE_POWER = 4;
 const SHORE_STEEP = 4;
 const SHORE_COOLED = 6.5;
 const SHORE_COOLING = [1e-3, 1];
-export const RUNAWAY = 4 * 375;
+const RUNAWAY_AIR = 1e5;
+const RUNAWAY_LIGHT = 4 * 400;
+const RUNAWAY_DECADE = 4 * 50;
+const RUNAWAY_STEAM = 4 * 350 * (275.5 / 287.8);
+const RUNAWAY_EARTH: [light: number, carbon: number] = [4 * 375, 37.6];
+const RUNAWAY_HUMP: [scale: number, fall: number] = [0.27, 0.114];
+const RUNAWAY_HEATS = [2600, 10000];
+const RUNAWAY_HUE: [from: number, ...factors: number[]] = [
+  5780, 1.1105, 1.1921e-4, 9.5932e-9, -2.6189e-12, 1.371e-16,
+];
+const RUNAWAY_PULL: [power: number, least: number, most: number] = [0.124, 0.413, 1.79];
 export const CRITICAL = 647;
 const STEAMY_AIR = 300;
 const STEAMED_HEAT = 1500;
@@ -384,6 +394,17 @@ export interface Volatiles {
   rise?: number;
   exact?: number;
   deck?: number;
+  slow?: number;
+  boil?: number;
+}
+
+export interface Tipping {
+  air: number;
+  carbon: number;
+  pull: number;
+  hue: number;
+  deck: number;
+  slow: number;
 }
 const ROCHE = 2.44;
 
@@ -1364,6 +1385,8 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.rise);
   putKeyMaybe(given.exact);
   putKeyMaybe(given.deck);
+  putKeyMaybe(given.slow);
+  putKeyMaybe(given.boil);
 }
 
 export function climateOf(given: Volatiles): Climate {
@@ -1373,12 +1396,65 @@ export function climateOf(given: Volatiles): Climate {
   return climates.find(key) ?? climates.keep(key, reckonedClimate(given));
 }
 
-export function runsAway(light: number, deck = 0): boolean {
-  return light * (1 - deck / (1 - BRIGHT_AIR)) >= RUNAWAY;
+function humpOf(carbon: number): number {
+  return Math.max(0, 1 - RUNAWAY_HUMP[1] * Math.log1p(carbon / RUNAWAY_HUMP[0]));
+}
+
+const HUMP_KEPT = 1 - (1 - RUNAWAY_EARTH[0] / RUNAWAY_LIGHT) / (1 - humpOf(RUNAWAY_EARTH[1]));
+
+function hueRunaway(hue: number): number {
+  const [from, ...factors] = RUNAWAY_HUE;
+  const shift = Math.min(RUNAWAY_HEATS[1], Math.max(RUNAWAY_HEATS[0], hue)) - from;
+  let sum = 0;
+  for (let power = factors.length - 1; power >= 0; power--) {
+    sum = sum * shift + factors[power];
+  }
+  return sum;
+}
+
+const SUN_RUNAWAY = hueRunaway(SUN_HEAT);
+
+export function runawayHue(hue: number): number {
+  return hueRunaway(hue) / SUN_RUNAWAY;
+}
+
+export function earthTipping(pull: number, hue: number): Tipping {
+  return { air: RUNAWAY_AIR, carbon: RUNAWAY_EARTH[1], pull, hue, deck: 0, slow: 0 };
+}
+
+export function runawayLight(tipping: Tipping): number {
+  const { air, carbon, pull, hue, deck, slow } = tipping;
+  const thick = RUNAWAY_LIGHT + RUNAWAY_DECADE * Math.log10(Math.max(air, 1) / RUNAWAY_AIR);
+  const humid = Math.max(RUNAWAY_STEAM, thick * (HUMP_KEPT + (1 - HUMP_KEPT) * humpOf(carbon)));
+  const fast = 1 / runawayHue(hue);
+  const [power, least, most] = RUNAWAY_PULL;
+  const pulled = Math.min(most, Math.max(least, pull / EARTH_GRAVITY)) ** power;
+  return (
+    (pulled * ((1 - slow) * humid + slow * RUNAWAY_EARTH[0])) /
+    ((1 - slow) * fast + slow - deck / (1 - BRIGHT_AIR))
+  );
+}
+
+export function boilsAt(given: Volatiles): number {
+  if (given.boil !== undefined) {
+    return given.boil;
+  }
+  let air = 0;
+  for (let index = 0; index < GAS_COUNT; index++) {
+    air += index === WATER ? 0 : given.stock[index];
+  }
+  return runawayLight({
+    air,
+    carbon: given.stock[CARBON],
+    pull: given.pull,
+    hue: given.hue,
+    deck: given.deck ?? 0,
+    slow: given.slow ?? 0,
+  });
 }
 
 function reckonedClimate(given: Volatiles): Climate {
-  const runaway = runsAway(lightAt(given.glow, given.distance), given.deck);
+  const runaway = lightAt(given.glow, given.distance) >= boilsAt(given);
   const hue = tintOf(given.hue);
   const spread = 16 * Math.PI * RADIATION * given.distance ** 2;
   const settle = (steam: number, pooled: boolean, boiled = false) => {

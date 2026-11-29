@@ -862,8 +862,17 @@ function cooked(
   };
   const steepness = cored ? (IRON_GRIP * sunk * dense) / stiffAt(joint) : 0;
   const silicate = (4 / 3) * Math.PI * (radius ** 3 - heart ** 3);
-  const shellOf = (depth: number) =>
-    CRUST_DENSE * (4 / 3) * Math.PI * (radius ** 3 - Math.max(0, radius - depth) ** 3);
+  const shellOf = (depth: number) => {
+    const layer = Math.min(depth, radius);
+    return (
+      CRUST_DENSE * (4 / 3) * Math.PI * layer * (3 * radius * (radius - layer) + layer * layer)
+    );
+  };
+  const depthOf = (mass: number) => {
+    const volume = (3 * mass) / (4 * Math.PI * CRUST_DENSE);
+    const inner = Math.cbrt(radius ** 3 - volume);
+    return volume / (radius * radius + radius * inner + inner * inner);
+  };
   const sinks = CRUST_THICKEST / (CRUST_DENSE * pull);
   let rock = Math.max(
     curveAt(SOLIDUS, ROCK_START_SOLID) / rockHeatAt(1, ROCK_START_SOLID),
@@ -998,7 +1007,7 @@ function cooked(
     venting = draining * damp;
     const freed = share > 0 ? share / (CARBON_PARTITION + share * (1 - CARBON_PARTITION)) : 0;
     sweeping = (reached * freed) / mantle;
-    const crustal = radius - Math.cbrt(radius ** 3 - (3 * crust) / (4 * Math.PI * CRUST_DENSE));
+    const crustal = depthOf(crust);
     const decarbonated =
       moving || crust <= 0
         ? Number.POSITIVE_INFINITY
@@ -1126,7 +1135,7 @@ function cooked(
       : Math.min(deep, shell),
     lost: lost + melt + kindled,
     melt,
-    crust: radius - Math.cbrt(radius ** 3 - (3 * crust) / (4 * Math.PI * CRUST_DENSE)),
+    crust: depthOf(crust),
     enriched,
     core: cored ? { sulfur, heat: state.top, flux, steep, frozen: state.frozen, stirring } : null,
   };

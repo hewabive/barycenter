@@ -1,6 +1,7 @@
 import { toDigits } from "./digits.ts";
 import {
   BRIGHT_AIR,
+  boilsAt,
   type Climate,
   CRITICAL,
   climateOf,
@@ -18,7 +19,6 @@ import {
   RADIATION,
   ROCK_CREEP,
   ROCK_STORE,
-  runsAway,
   SEA_DEPTH,
   smooth,
   TRIPLE_AIR,
@@ -396,10 +396,21 @@ export function iceAlbedo(heat: number): [ice: number, snow: number] {
 
 const DECK_SHARES = DECK_HEATS.map((heat) => planck(heat));
 
+export interface Deck {
+  deck: number;
+  slow: number;
+}
+
+export const NO_DECK: Deck = { deck: 0, slow: 0 };
+
 export function deckOf(decking: Decking): number {
+  return deckingOf(decking).deck;
+}
+
+export function deckingOf(decking: Decking): Deck {
   const { sky, light, radius, air } = decking;
   if (air <= DECK_AIR[0] || light <= 0) {
-    return 0;
+    return NO_DECK;
   }
   const spin = sky.facing ? sky.year : sky.day;
   const turning = Math.log(spin / ((DECK_TURN * radius) / EARTH_RADIUS)) / Math.log(DECK_TURNS);
@@ -410,7 +421,7 @@ export function deckOf(decking: Decking): number {
     smooth(Math.log(DECK_DAYS[0]), Math.log(DECK_DAYS[1]), sunned),
   );
   if (slow <= 0) {
-    return 0;
+    return NO_DECK;
   }
   const share = planck(Math.min(FIT_HEATS[1], Math.max(FIT_HEATS[0], decking.hue)));
   const rise =
@@ -421,7 +432,7 @@ export function deckOf(decking: Decking): number {
     DECK_LEVEL + (above >= 0 ? rise : Math.max(rise, DECK_FALL)) * above,
   );
   const aired = smooth(Math.log(DECK_AIR[0]), Math.log(DECK_AIR[1]), Math.log(air));
-  return slow * aired * Math.max(0, full - BRIGHT_AIR);
+  return { deck: slow * aired * Math.max(0, full - BRIGHT_AIR), slow: slow * aired };
 }
 
 function openOf(
@@ -1259,7 +1270,7 @@ function banded(
   const steam = ((climate.gases[WATER] ?? 0) * air * area) / given.pull;
   const liquid = Math.max(0, place.water - steam);
   const deck = given.deck ?? 0;
-  const wettable = thick && !runsAway(light, deck) && mean < CRITICAL;
+  const wettable = thick && light < boilsAt(given) && mean < CRITICAL;
   const sea = wettable ? coverOf(liquid, place.mass, place.radius, place.rise) : 0;
   const land = 1 - sea;
   const capping = !thick && liquid > 0 && place.water < ICY_SHARE * place.mass;

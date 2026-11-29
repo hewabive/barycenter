@@ -3,12 +3,15 @@ import { hardOf, shiningGlare, type Ultraviolet } from "./glare.ts";
 import {
   EARTH_MASS,
   EARTH_RADIUS,
+  earthTipping,
   GRAVITY,
+  gravityOf,
   holdsSteam,
   RADIATION,
-  runsAway,
+  runawayLight,
   sentAfter,
   sentBetween,
+  type Tipping,
   XUV_SHARE,
   YEAR,
 } from "./physics.ts";
@@ -61,6 +64,7 @@ export interface Then {
   salt: number;
   molten: number;
   freed: number;
+  boil: number;
 }
 
 export interface Lifted {
@@ -182,13 +186,22 @@ export function pastOf(
   return { lost: walk.lost, nodes: walk.nodes };
 }
 
-export type Decked = (time: number, light: number, radius: number, hue: number) => number;
+export type Tipped = (
+  time: number,
+  light: number,
+  mass: number,
+  radius: number,
+  hue: number,
+) => Tipping;
+
+const unseen: Tipped = (_time, _light, mass, radius, hue) =>
+  earthTipping(gravityOf(mass, radius), hue);
 
 export function walkOf(
   body: Grown,
   course: Course,
   airy: (mass: number, radius: number, heat: number) => boolean,
-  decked?: Decked,
+  tipped: Tipped = unseen,
 ): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
@@ -263,9 +276,10 @@ export function walkOf(
         };
         const steamFrom = Math.max(before, course.done);
         const steamTo = Math.min(time, course.done + (course.steam ?? 0));
+        const boiling = light >= runawayLight(tipped(middle, light, mass, radius, shine.hue));
         if (bared || then.bared) {
           walk.lost += bare;
-        } else if (runsAway(light, decked?.(middle, light, radius, shine.hue) ?? 0)) {
+        } else if (boiling) {
           walk.lost += liftedBy(before, time, time <= freezing || light >= MOLTEN_LIGHT);
         } else if (steamTo > steamFrom) {
           walk.lost += liftedBy(steamFrom, steamTo, true);
@@ -292,6 +306,7 @@ export function walkOf(
           salt: SEA_SALT * gathered,
           molten,
           freed,
+          boil: runawayLight(tipped(time, then.light, then.mass, then.radius, then.shine.hue)),
         });
         before = time;
       }

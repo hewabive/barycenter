@@ -131,7 +131,7 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     assert.ok(body?.physics.bands !== undefined, name);
     return body.physics;
   };
-  const home = named(14, true, "Elis");
+  const home = named(4, true, "Tanon");
   const capped = rimeOf(home);
   assert.equal(capped.facing, false);
   assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9);
