@@ -13,18 +13,22 @@ import {
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import {
+  type Bearer,
   chainOf,
   chains,
   cycleOf,
+  fateOf,
   GATHERED,
-  type Reach,
+  orbitAt,
+  orderOf,
+  type Path,
+  pathOf,
+  pullOf,
   type Rider,
   spentOf,
   syncOf,
   type Turner,
-  tideOf,
   tornAt,
-  trainOf,
   yieldOf,
 } from "../src/tides.ts";
 
@@ -56,52 +60,77 @@ const jupiter: Turner = {
   turning: 0.25,
 };
 
-const reachOf = (host: Turner, grain: number): Reach => ({
-  torn: tornAt(host.radius, host.mass / ((4 / 3) * Math.PI * host.radius ** 3), grain),
-  born: 3 * host.radius,
-  far: 300 * host.radius,
+const bearerOf = (host: Turner, tied = NEVER, far = 300 * host.radius): Bearer => ({
+  stages: [{ from: 0, mass: host.mass, radius: host.radius, ice: host.ice }],
+  day: host.day,
+  fluid: host.fluid,
+  turning: host.turning,
+  tied,
+  hold: far,
+  rest: 1,
+  edge: 1.1,
 });
 
+const riderOf = (mass: number, orbit: number, grain: number, led = false, set = 0): Rider => ({
+  mass,
+  orbit,
+  born: 0,
+  stretch: 0,
+  grain,
+  far: NEVER,
+  led,
+  set,
+  late: false,
+});
+
+const tornOf = (host: Turner, grain: number) =>
+  tornAt(host.radius, host.mass / ((4 / 3) * Math.PI * host.radius ** 3), grain);
+
 test("a moon that circles faster than its planet turns is drawn down and torn", () => {
-  const phobos = { mass: 1.07e16, orbit: 9.376e6 };
-  const reach = reachOf(mars, 1860);
+  const phobos = riderOf(1.07e16, 9.376e6, 1860);
+  const bearer = bearerOf(mars);
+  const path = pathOf(bearer, phobos);
+  const torn = tornOf(mars, 1860);
   assert.ok(phobos.orbit < syncOf(mars.mass, mars.day));
-  assert.ok(reach.torn > 1.5 * mars.radius && reach.torn < 2 * mars.radius);
-  const soon = tideOf(mars, phobos, reach, 0, NEVER, 10 * MYR, false);
+  assert.ok(torn > 1.5 * mars.radius && torn < 2 * mars.radius);
+  const soon = fateOf(bearer, path, 10 * MYR);
   assert.ok(!soon.fell && soon.orbit < phobos.orbit && soon.orbit > 0.9 * phobos.orbit);
-  assert.ok(!tideOf(mars, phobos, reach, 0, NEVER, 20 * MYR, false).fell);
-  assert.ok(tideOf(mars, phobos, reach, 0, NEVER, 50 * MYR, false).fell);
-  const steps = [0, 5, 10, 15, 20].map(
-    (age) => tideOf(mars, phobos, reach, 0, NEVER, age * MYR, false).orbit,
-  );
+  assert.ok(!fateOf(bearer, path, 20 * MYR).fell);
+  assert.ok(fateOf(bearer, path, 50 * MYR).fell);
+  const steps = [0, 5, 10, 15, 20].map((age) => fateOf(bearer, path, age * MYR).orbit);
   assert.ok(steps.every((orbit, at) => at === 0 || orbit < steps[at - 1]));
   assert.ok(steps[3] - steps[4] > steps[0] - steps[1]);
 });
 
 test("a small moon beyond that orbit hardly moves", () => {
-  const deimos = { mass: 1.5e15, orbit: 2.346e7 };
+  const deimos = riderOf(1.5e15, 2.346e7, 1500);
   assert.ok(deimos.orbit > syncOf(mars.mass, mars.day));
-  const late = tideOf(mars, deimos, reachOf(mars, 1500), 0, NEVER, 4.5 * GIGAYEAR, false);
+  const bearer = bearerOf(mars);
+  const late = fateOf(bearer, pathOf(bearer, deimos), 4.5 * GIGAYEAR);
   assert.ok(!late.fell && late.orbit >= deimos.orbit && late.orbit < 1.01 * deimos.orbit);
 });
 
 test("a heavy moon was nearer once, and its planet turned faster", () => {
-  const moon = { mass: 7.35e22, orbit: 3.844e8 };
-  const reach = reachOf(earth, 3340);
+  const today = 3.844e8;
+  const mass = 7.35e22;
   const now = 4.5 * GIGAYEAR;
-  const today = tideOf(earth, moon, reach, now, NEVER, now, true);
-  assert.equal(today.orbit, moon.orbit);
-  assert.equal(today.day, earth.day);
-  const once = tideOf(earth, moon, reach, now, NEVER, 0.5 * GIGAYEAR, true);
-  assert.ok(once.orbit < moon.orbit && once.orbit > 40 * earth.radius, `${once.orbit}`);
+  const born = (today ** 6.5 - pullOf(earth, mass) * now) ** (1 / 6.5);
+  assert.ok(born > 10 * earth.radius, `${born / earth.radius}`);
+  const bearer = bearerOf(earth);
+  const path = pathOf(bearer, riderOf(mass, born, 3340, true, now));
+  const then = fateOf(bearer, path, now);
+  assert.ok(Math.abs(then.orbit / today - 1) < 1e-9, `${then.orbit}`);
+  assert.ok(Math.abs(then.day / earth.day - 1) < 1e-9, `${then.day}`);
+  const once = fateOf(bearer, path, 0.5 * GIGAYEAR);
+  assert.ok(once.orbit < today && once.orbit > 40 * earth.radius, `${once.orbit}`);
   assert.ok(once.day < earth.day && once.day > 10 * HOUR, `${once.day / HOUR}`);
   const turning = (tide: { orbit: number; day: number }) =>
     (earth.turning * earth.mass * earth.radius ** 2 * 2 * Math.PI) / tide.day +
-    ((moon.mass * earth.mass) / (earth.mass + moon.mass)) *
-      Math.sqrt(GRAVITY * (earth.mass + moon.mass) * tide.orbit);
-  assert.ok(Math.abs(turning(once) / turning(today) - 1) < 1e-9);
-  const later = tideOf(earth, moon, reach, now, NEVER, 9 * GIGAYEAR, true);
-  assert.ok(later.orbit > moon.orbit && later.day > earth.day);
+    ((mass * earth.mass) / (earth.mass + mass)) *
+      Math.sqrt(GRAVITY * (earth.mass + mass) * tide.orbit);
+  assert.ok(Math.abs(turning(once) / turning(then) - 1) < 1e-9);
+  const later = fateOf(bearer, path, 9 * GIGAYEAR);
+  assert.ok(later.orbit > today && later.day > earth.day);
 });
 
 test("a moon as heavy as its planet can carry comes to hold the planet's face", () => {
@@ -113,39 +142,42 @@ test("a moon as heavy as its planet can carry comes to hold the planet's face", 
     fluid: false,
     turning: 0.3,
   };
-  const charon = { mass: 1.586e21, orbit: 8 * pluto.radius };
-  const reach = reachOf(pluto, 1700);
-  const late = tideOf(pluto, charon, reach, 0, NEVER, 4 * GIGAYEAR, true);
+  const charon = riderOf(1.586e21, 8 * pluto.radius, 1700, true);
+  const bearer = bearerOf(pluto);
+  const path = pathOf(bearer, charon);
+  const late = fateOf(bearer, path, 4 * GIGAYEAR);
   assert.ok(late.held && !late.fell);
   assert.ok(late.orbit > charon.orbit && late.orbit < 30 * pluto.radius, `${late.orbit}`);
   const month = yearOf(late.orbit, pluto.mass + charon.mass);
   assert.ok(Math.abs(late.day / month - 1) < 1e-6, `${late.day / month}`);
-  const early = tideOf(pluto, charon, reach, 0, NEVER, 1e3 * YEAR, true);
+  const early = fateOf(bearer, path, 1e3 * YEAR);
   assert.ok(!early.held && early.orbit < late.orbit && early.day < late.day);
 });
 
 test("a planet held by its star loses the moons that are heavy or near", () => {
-  const reach = reachOf(earth, 3000);
-  const heavy = { mass: 0.012 * EARTH_MASS, orbit: 30 * EARTH_RADIUS };
-  const light = { mass: 1e-5 * EARTH_MASS, orbit: 60 * EARTH_RADIUS };
-  assert.ok(tideOf(earth, heavy, reach, 0, 0, GIGAYEAR, false).fell);
-  assert.ok(!tideOf(earth, light, reach, 0, 0, 10 * GIGAYEAR, false).fell);
-  const free = tideOf(earth, heavy, reach, 0, GIGAYEAR, GIGAYEAR, true);
+  const heavy = riderOf(0.012 * EARTH_MASS, 30 * EARTH_RADIUS, 3000);
+  const light = riderOf(1e-5 * EARTH_MASS, 60 * EARTH_RADIUS, 3000);
+  const held = bearerOf(earth, 0);
+  assert.ok(fateOf(held, pathOf(held, heavy), GIGAYEAR).fell);
+  assert.ok(!fateOf(held, pathOf(held, light), 10 * GIGAYEAR).fell);
+  const later = bearerOf(earth, GIGAYEAR);
+  const path = pathOf(later, { ...heavy, led: true });
+  const free = fateOf(later, path, GIGAYEAR);
   assert.ok(!free.fell && free.orbit > heavy.orbit);
-  const bound = tideOf(earth, heavy, reach, 0, GIGAYEAR, 1.2 * GIGAYEAR, true);
+  const bound = fateOf(later, path, 1.2 * GIGAYEAR);
   assert.ok(!bound.fell && bound.orbit < free.orbit);
-  assert.ok(tideOf(earth, heavy, reach, 0, GIGAYEAR, 9 * GIGAYEAR, true).fell);
+  assert.ok(fateOf(later, path, 9 * GIGAYEAR).fell);
 });
 
 test("a giant keeps its small inner moons and in time drops a large one", () => {
-  const reach = reachOf(jupiter, 1000);
-  const metis = { mass: 3.6e16, orbit: 1.28e8 };
-  const kept = tideOf(jupiter, metis, reach, 0, NEVER, 10 * GIGAYEAR, false);
+  const bearer = bearerOf(jupiter);
+  const metis = riderOf(3.6e16, 1.28e8, 1000);
+  const kept = fateOf(bearer, pathOf(bearer, metis), 10 * GIGAYEAR);
   assert.ok(metis.orbit < syncOf(jupiter.mass, jupiter.day));
   assert.ok(!kept.fell && kept.orbit > 0.99 * metis.orbit);
-  const large = { mass: 1e20, orbit: 2 * jupiter.radius };
-  assert.ok(!tideOf(jupiter, large, reach, 0, NEVER, 0.2 * GIGAYEAR, false).fell);
-  assert.ok(tideOf(jupiter, large, reach, 0, NEVER, 0.5 * GIGAYEAR, false).fell);
+  const large = pathOf(bearer, riderOf(1e20, 2 * jupiter.radius, 1000));
+  assert.ok(!fateOf(bearer, large, 0.2 * GIGAYEAR).fell);
+  assert.ok(fateOf(bearer, large, 0.5 * GIGAYEAR).fell);
 });
 
 test("a dense moon reaches a light planet whole", () => {
@@ -170,91 +202,135 @@ test("a large rocky body gives way to a tide more than a small one or a giant", 
   assert.ok(yieldOf(jupiter) < 0.1 * yieldOf(moon) && yieldOf(jupiter) > 1e-5);
 });
 
+const around = (mass: number, far = 100): Bearer => ({
+  stages: [{ from: 0, mass, radius: 1, ice: 0 }],
+  day: 1,
+  fluid: false,
+  turning: 0.3,
+  tied: NEVER,
+  hold: far,
+  rest: 1,
+  edge: 1.1,
+});
+
+const grainFor = (bearer: Bearer) => {
+  const { mass, radius } = bearer.stages[0];
+  return mass / ((4 / 3) * Math.PI * radius ** 3) / (1.5 / 1.44) ** 3;
+};
+
+const still = (bearer: Bearer, mass: number, born: number, orbit: number, end = NEVER): Path => ({
+  rider: { ...riderOf(mass, born, grainFor(bearer)), far: NEVER },
+  pieces: [{ from: 0, value: orbit ** 6.5, slope: 0 }],
+  end,
+  ending: end < NEVER ? "fell" : null,
+  day: () => 1,
+  held: () => false,
+});
+
 test("a moon driven outward drives the lighter ones beyond it and keeps their order", () => {
-  const still = (orbit: number) => ({ orbit, day: 1, fell: false, fall: NEVER, held: false });
-  const riders: Rider[] = [
-    { mass: 8, born: 4, stretch: 0, torn: 1.5, far: 100, tide: still(7) },
-    { mass: 1, born: 6, stretch: 0, torn: 1.5, far: 100, tide: still(6.1) },
-    { mass: 3, born: 11, stretch: 0, torn: 1.5, far: 100, tide: still(11) },
-    { mass: 1, born: 30, stretch: 0, torn: 1.5, far: 100, tide: still(30) },
+  const spaced = (bearer: Bearer) => [
+    still(bearer, 8, 4, 7),
+    still(bearer, 1, 6, 6.1),
+    still(bearer, 3, 11, 11),
+    still(bearer, 1, 30, 30),
   ];
-  const [first, second, third, fourth] = trainOf(riders, 1e6);
-  assert.equal(first.orbit, 7);
+  const wide = around(1e6);
+  const fates = orderOf(wide, spaced(wide)).map((path) => fateOf(wide, path, 1));
+  const [first, second, third, fourth] = fates;
+  assert.ok(Math.abs(first.orbit / 7 - 1) < 1e-9);
   assert.ok(Math.abs(second.orbit / 7 - 1.5) < 1e-9, `${second.orbit}`);
   assert.ok(Math.abs(third.orbit / second.orbit - 2 ** (2 / 3)) < 1e-9, `${third.orbit}`);
-  assert.equal(fourth.orbit, 30);
-  assert.ok([first, second, third, fourth].every((fate) => !fate.fell && !fate.lost));
-  const crowded = trainOf(
-    riders.map((rider) => ({ ...rider, far: 15 })),
-    1e6,
-  );
+  assert.ok(Math.abs(fourth.orbit / 30 - 1) < 1e-9);
+  assert.ok(fates.every((fate) => !fate.fell && !fate.lost));
+  const tight = around(1e6, 15);
+  const crowded = orderOf(tight, spaced(tight)).map((path) => fateOf(tight, path, 1));
   assert.ok(crowded[2].lost && !crowded[1].lost && !crowded[0].lost);
-  const heavy = trainOf(riders, 300);
+  const small = around(300);
+  const heavy = orderOf(small, spaced(small)).map((path) => fateOf(small, path, 1));
   assert.ok(heavy[1].orbit / heavy[0].orbit > 1.5 - 1e-9 && heavy[2].orbit / heavy[1].orbit > 1.7);
 });
 
 test("a heavy moon drawn down sends the lighter ones inside it down first", () => {
-  const still = (orbit: number) => ({ orbit, day: 1, fell: false, fall: NEVER, held: false });
-  const fallen = { orbit: 1.5, day: 1, fell: true, fall: 7, held: false };
-  const riders: Rider[] = [
-    { mass: 1, born: 3, stretch: 0, torn: 1.5, far: 100, tide: still(2.9) },
-    { mass: 5, born: 4, stretch: 0, torn: 1.5, far: 100, tide: still(2.5) },
-  ];
-  const [inner, outer] = trainOf(riders, 1e6);
-  assert.equal(outer.orbit, 2.5);
-  assert.ok(Math.abs(inner.orbit - 2.5 / (4 / 3)) < 1e-9 && !inner.fell);
-  const later = trainOf([riders[0], { ...riders[1], tide: fallen }], 1e6);
+  const bearer = around(1e6);
+  const inner = still(bearer, 1, 3, 2.9);
+  const outer = still(bearer, 5, 4, 2.5);
+  const fallen = still(bearer, 5, 4, 2.5, 7);
+  const [first, second] = orderOf(bearer, [inner, outer]).map((path) => fateOf(bearer, path, 1));
+  assert.ok(Math.abs(second.orbit / 2.5 - 1) < 1e-9);
+  assert.ok(Math.abs(first.orbit / (2.5 / (4 / 3)) - 1) < 1e-9 && !first.fell);
+  const later = orderOf(bearer, [inner, fallen]).map((path) => fateOf(bearer, path, 8));
   assert.ok(later[0].fell && later[1].fell);
   assert.equal(later[0].fall, 7);
   assert.equal(later[1].fall, 7);
-  const light = trainOf(
-    [
-      { ...riders[0], mass: 9 },
-      { ...riders[1], tide: fallen },
-    ],
-    1e6,
+  const light = orderOf(bearer, [still(bearer, 9, 3, 2.9), fallen]).map((path) =>
+    fateOf(bearer, path, 8),
   );
-  assert.ok(!light[0].fell && light[0].orbit === 2.9 && !light[1].fell);
-  assert.ok(Math.abs(light[1].orbit - 2.9 * (4 / 3)) < 1e-9);
+  assert.ok(!light[0].fell && Math.abs(light[0].orbit / 2.9 - 1) < 1e-9 && !light[1].fell);
+  assert.ok(Math.abs(light[1].orbit / (2.9 * (4 / 3)) - 1) < 1e-9);
+});
+
+test("a moon follows its planet as it loses mass and leaves where its hold no longer keeps it", () => {
+  const host = { mass: 0.02 * EARTH_MASS, radius: 1.6e6, ice: 0.6 };
+  const lighter = { from: GIGAYEAR, mass: 0.4 * host.mass, radius: 1.2e6, ice: 0 };
+  const bearer: Bearer = {
+    stages: [{ from: 0, ...host }, lighter],
+    day: 10 * HOUR,
+    fluid: false,
+    turning: 0.33,
+    tied: NEVER,
+    hold: 1e8,
+    rest: 0.36,
+    edge: 0.4,
+  };
+  const near = pathOf(bearer, { ...riderOf(1e15, 0.1 * bearer.hold, 1500), born: 0 });
+  const far = pathOf(bearer, { ...riderOf(1e15, 0.3 * bearer.hold, 1500), born: 0 });
+  const before = fateOf(bearer, near, GIGAYEAR * (1 - 1e-9));
+  const after = fateOf(bearer, near, GIGAYEAR);
+  const widened = (host.mass + 1e15) / (lighter.mass + 1e15);
+  assert.ok(Math.abs(after.orbit / before.orbit / widened - 1) < 1e-6, `${after.orbit}`);
+  assert.ok(!after.lost && near.ending === null);
+  assert.ok(!fateOf(bearer, far, 0.99 * GIGAYEAR).lost);
+  const [kept, freed] = orderOf(bearer, [near, far]);
+  assert.ok(kept.ending === null && freed.ending === "freed" && freed.end === GIGAYEAR);
+  assert.ok(fateOf(bearer, freed, 2 * GIGAYEAR).lost);
+  assert.ok(
+    Math.abs(orbitAt(bearer, kept, 2 * GIGAYEAR) / fateOf(bearer, near, 2 * GIGAYEAR).orbit - 1) <
+      1e-9,
+  );
 });
 
 test("a heavy ring gathers a moon that comes back as a lighter ring, time after time", () => {
   const edge = 3.06 * mars.radius;
-  const rim = {
-    edge,
-    torn: () => tornAt(mars.radius, 3934, 2000),
-    far: 100 * mars.radius,
-    turn: yearOf(edge, mars.mass),
-    wear: 3e8 * YEAR,
-  };
+  const rim = { edge, grain: () => 2000, turn: yearOf(edge, mars.mass), wear: 3e8 * YEAR };
+  const red = bearerOf(mars, NEVER, 100 * mars.radius);
   const first = { at: 0, mass: 1e-5 * mars.mass, wreck: "tide" as const };
-  const early = cycleOf(mars, first, rim, NEVER, 1e4 * YEAR);
+  const early = cycleOf(red, first, rim, 1e4 * YEAR);
   assert.deepEqual(early.feeds, [first]);
   assert.equal(early.moon, null);
-  const soon = cycleOf(mars, first, rim, NEVER, 2 * MYR);
+  const soon = cycleOf(red, first, rim, 2 * MYR);
   assert.ok(soon.moon !== null && soon.feeds.length === 1);
   assert.ok(Math.abs(soon.moon.mass / first.mass - 0.2) < 1e-9);
   assert.ok(soon.moon.orbit > edge && soon.moon.orbit < 1.59 * edge, `${soon.moon.orbit / edge}`);
   assert.ok(soon.moon.turn === 1 && soon.moon.born > 0 && soon.moon.born < 2 * MYR);
-  const later = cycleOf(mars, first, rim, NEVER, 10 * MYR);
+  const later = cycleOf(red, first, rim, 10 * MYR);
   assert.ok(later.moon !== null && later.moon.orbit < soon.moon.orbit);
-  const late = cycleOf(mars, first, rim, NEVER, 4 * GIGAYEAR);
+  const late = cycleOf(red, first, rim, 4 * GIGAYEAR);
   assert.ok(late.feeds.length >= 3 && late.feeds.length <= 6, `${late.feeds.length} rings`);
   late.feeds.forEach((feed, at) => {
     assert.ok(at === 0 || feed.at > late.feeds[at - 1].at);
     assert.ok(Math.abs(feed.mass / first.mass - 0.2 ** at) < 1e-9);
     assert.equal(feed.wreck, at === 0 ? "tide" : "return");
   });
-  const second = cycleOf(mars, first, rim, NEVER, 30 * MYR);
+  const second = cycleOf(red, first, rim, 30 * MYR);
   assert.ok(second.moon !== null && second.moon.turn === 2 && second.feeds.length === 2);
   assert.ok(second.moon.born > second.feeds[1].at && second.moon.born < 30 * MYR);
   const quick: Turner = { ...mars, day: 5 * HOUR };
   assert.ok(syncOf(quick.mass, quick.day) < edge);
-  const kept = cycleOf(quick, first, rim, NEVER, 4 * GIGAYEAR);
+  const kept = cycleOf(bearerOf(quick, NEVER, 100 * mars.radius), first, rim, 4 * GIGAYEAR);
   assert.ok(kept.feeds.length === 1 && kept.moon !== null && kept.moon.orbit >= edge);
-  const light = cycleOf(mars, { ...first, mass: 1e-9 * mars.mass }, rim, NEVER, 4 * GIGAYEAR);
+  const light = cycleOf(red, { ...first, mass: 1e-9 * mars.mass }, rim, 4 * GIGAYEAR);
   assert.ok(light.feeds.length === 1 && light.moon === null);
-  const tight = cycleOf(mars, first, { ...rim, far: 1.2 * edge }, NEVER, 4 * GIGAYEAR);
+  const tight = cycleOf(bearerOf(mars, NEVER, 1.2 * edge), first, rim, 4 * GIGAYEAR);
   assert.ok(tight.feeds.length === 1 && tight.moon === null);
 });
 

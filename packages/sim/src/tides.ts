@@ -29,6 +29,7 @@ const CHAIN_LEAST = 1e17;
 const TWO_ONE = IN_STEP - 1;
 const NEAR_POWER = 9 / 5;
 const FAR_POWER = 3.9;
+const NEVER = Number.POSITIVE_INFINITY;
 
 export const MOONS_APART = 5;
 
@@ -41,30 +42,59 @@ export interface Turner {
   turning: number;
 }
 
-export interface Reach {
-  torn: number;
-  born: number;
-  far: number;
+export interface Stage {
+  from: number;
+  mass: number;
+  radius: number;
+  ice: number;
 }
 
-export interface Tide {
+export interface Bearer {
+  stages: Stage[];
+  day: number;
+  fluid: boolean;
+  turning: number;
+  tied: number;
+  hold: number;
+  rest: number;
+  edge: number;
+}
+
+export interface Rider {
+  mass: number;
+  orbit: number;
+  born: number;
+  stretch: number;
+  grain: number;
+  far: number;
+  led: boolean;
+  set: number;
+  late: boolean;
+}
+
+export type Ending = "fell" | "lost" | "freed";
+
+export interface Piece {
+  from: number;
+  value: number;
+  slope: number;
+}
+
+export interface Path {
+  rider: Rider;
+  pieces: Piece[];
+  end: number;
+  ending: Ending | null;
+  day: (time: number) => number;
+  held: (time: number) => boolean;
+}
+
+export interface Fate {
   orbit: number;
   day: number;
   fell: boolean;
   fall: number;
   held: boolean;
-}
-
-export interface Rider {
-  mass: number;
-  born: number;
-  stretch: number;
-  torn: number;
-  far: number;
-  tide: Tide;
-}
-
-export interface Fate extends Tide {
   lost: boolean;
 }
 
@@ -85,6 +115,13 @@ export interface Rim {
   edge: number;
   torn: (mass: number) => number;
   far: number;
+  turn: number;
+  wear: number;
+}
+
+export interface Gathering {
+  edge: number;
+  grain: (mass: number) => number;
   turn: number;
   wear: number;
 }
@@ -161,172 +198,489 @@ export function pullOf(
   return ((39 / 2) * yieldOf(host) * moon * drawn) / host.mass;
 }
 
-export function tideOf(
-  host: Turner,
-  moon: { mass: number; orbit: number },
-  reach: Reach,
-  set: number,
-  tied: number,
-  age: number,
-  turning: boolean,
-): Tide {
-  const whole = host.mass + moon.mass;
-  const pull = pullOf(host, moon.mass);
-  const inertia = host.turning * host.mass * host.radius ** 2;
-  const swing = (orbit: number) =>
-    ((moon.mass * host.mass) / whole) * Math.sqrt(GRAVITY * whole * orbit);
-  const fastest = SPIN_MOST * Math.sqrt((GRAVITY * host.mass) / host.radius ** 3);
-  const steady = (2 * Math.PI) / host.day;
-  const store = inertia * steady + swing(moon.orbit);
-  const spin = (orbit: number) =>
-    turning ? Math.min(fastest, (store - swing(orbit)) / inertia) : steady;
-  const lag = (orbit: number) => Math.sqrt((GRAVITY * whole) / orbit ** 3) - spin(orbit);
-  let orbit = moon.orbit;
-  let day = host.day;
-  let held = false;
-  const never = Number.POSITIVE_INFINITY;
-  if (orbit <= reach.torn) {
-    return { orbit: reach.torn, day, fell: true, fall: Math.min(set, tied), held };
+export function stageAt(bearer: Bearer, time: number): number {
+  const { stages } = bearer;
+  let at = 0;
+  while (at + 1 < stages.length && stages[at + 1].from <= time) {
+    at += 1;
   }
-  const until = Math.min(age, tied);
-  if (set < tied && until !== set) {
-    const outward = lag(orbit) < 0;
-    const span = until - set;
-    const rising = outward === span > 0;
-    const bound = rising ? reach.far : span > 0 ? reach.torn : Math.min(orbit, reach.born);
-    let stop = bound;
-    let met = false;
-    let last = orbit;
-    const even = syncOf(whole, host.day);
-    if (!turning && rising !== outward && (rising ? even < bound : even > bound)) {
-      stop = even;
-      met = true;
-    }
-    for (let step = 1; turning && step <= SCAN && !met && bound !== orbit; step++) {
-      const next = orbit * (bound / orbit) ** (step / SCAN);
-      if (lag(next) < 0 !== outward) {
-        let low = last;
-        let high = next;
-        for (let halving = 0; halving < HALVINGS; halving++) {
-          const middle = Math.sqrt(low * high);
-          if (lag(middle) < 0 === outward) {
-            low = middle;
-          } else {
-            high = middle;
-          }
-        }
-        stop = low;
-        met = true;
-      }
-      last = next;
-    }
-    const moved = orbit ** POWER + (outward ? 1 : -1) * pull * span;
-    const end = stop ** POWER;
-    const arrived = rising ? moved >= end : moved <= end;
-    orbit = arrived ? stop : moved ** (1 / POWER);
-    held = arrived && met;
-    if (arrived && !met && !rising && span > 0) {
-      const spun = turning ? Math.min(fastest, store / inertia) : steady;
-      const fall = set + (moon.orbit ** POWER - end) / pull;
-      return { orbit: reach.torn, day: (2 * Math.PI) / spun, fell: true, fall, held: false };
-    }
-    day = turning ? (2 * Math.PI) / Math.max(spin(orbit), 1e-30) : host.day;
-  }
-  const bound = Math.max(set, tied);
-  if (age > bound) {
-    const moved = orbit ** POWER - pull * (age - bound);
-    if (moved <= reach.torn ** POWER) {
-      const fall = bound + (orbit ** POWER - reach.torn ** POWER) / pull;
-      return { orbit: reach.torn, day, fell: true, fall, held: false };
-    }
-    return { orbit: moved ** (1 / POWER), day, fell: false, fall: never, held: false };
-  }
-  return { orbit, day, fell: false, fall: never, held };
+  return at;
 }
 
-export function trainOf(riders: Rider[], around: number): Fate[] {
-  const steps = riders.map((rider, at) => {
-    if (at === 0) {
-      return 1;
+function widthAt(bearer: Bearer, at: number): number {
+  return bearer.stages[at].mass / bearer.stages[0].mass;
+}
+
+function tearOf(bearer: Bearer, at: number, grain: number): number {
+  const { mass, radius } = bearer.stages[at];
+  return tornAt(radius, densityOf(mass, radius), grain);
+}
+
+function reachOf(
+  bearer: Bearer,
+  at: number,
+  rider: Pick<Rider, "stretch" | "far">,
+  share: number,
+): number {
+  const hold = share * bearer.hold * Math.cbrt(widthAt(bearer, at));
+  return Math.min(hold / (1 + rider.stretch), rider.far);
+}
+
+function pieceAt(pieces: Piece[], time: number): Piece {
+  let low = 0;
+  let high = pieces.length - 1;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (pieces[middle].from <= time) {
+      low = middle;
+    } else {
+      high = middle - 1;
     }
-    const inner = riders[at - 1];
-    const wedge = (MOONS_APART / 2) * Math.cbrt((inner.mass + rider.mass) / (3 * around));
-    const clear = (1 + inner.stretch + wedge) / Math.max(1 - rider.stretch - wedge, 1 - WEDGE_MOST);
-    return Math.min(rider.born / inner.born, Math.max(IN_STEP, clear));
-  });
-  const apart = (from: number, to: number) =>
-    steps.slice(from + 1, to + 1).reduce((product, step) => product * step, 1);
-  const ranks = riders
-    .map((_, at) => at)
-    .sort((left, right) => riders[right].mass - riders[left].mass || left - right);
-  const fates: (Fate | null)[] = riders.map(() => null);
-  for (const at of ranks) {
-    const { tide, torn, far } = riders[at];
-    let low = 0;
-    let high = Number.POSITIVE_INFINITY;
-    let sent = Number.POSITIVE_INFINITY;
-    let stayed = 0;
-    fates.forEach((fate, other) => {
-      if (fate === null || fate.lost) {
-        return;
-      }
-      if (other < at && !fate.fell) {
-        low = Math.max(low, fate.orbit * apart(other, at));
-      } else if (other < at) {
-        stayed = Math.max(stayed, fate.fall);
-      } else if (other > at) {
-        const edge = (fate.fell ? riders[other].torn : fate.orbit) / apart(at, other);
-        sent = fate.fell && edge < high ? fate.fall : sent;
-        high = Math.min(high, edge);
-      }
-    });
-    const pushed = low > 0 && (tide.fell || tide.orbit < low);
-    const orbit = Math.min(high, pushed ? low : tide.orbit);
-    const fell = orbit <= torn || (tide.fell && !pushed);
-    const lost = !fell && orbit > far && orbit > tide.orbit;
-    const held = tide.held && orbit === tide.orbit;
-    const fall = !fell
-      ? Number.POSITIVE_INFINITY
-      : tide.fell
-        ? Math.max(tide.fall, stayed)
-        : Math.min(sent, Number.MAX_VALUE);
-    fates[at] = { orbit: fell ? torn : orbit, day: tide.day, fell, fall, held, lost };
   }
-  return fates.map((fate, at) => fate ?? { ...riders[at].tide, lost: false });
+  return pieces[low];
+}
+
+function levelAt(pieces: Piece[], time: number): number {
+  const piece = pieceAt(pieces, time);
+  return piece.value + piece.slope * (time - piece.from);
+}
+
+export function orbitAt(bearer: Bearer, path: Path, time: number): number {
+  const when = Math.max(time, path.rider.born);
+  const width = widthAt(bearer, stageAt(bearer, when));
+  return levelAt(path.pieces, when) ** (1 / POWER) / width;
+}
+
+export function pathOf(bearer: Bearer, rider: Rider): Path {
+  const { stages, tied } = bearer;
+  const moon = rider.mass;
+  const steady = (2 * Math.PI) / bearer.day;
+  const movers = stages.map((stage, at) => {
+    const whole = stage.mass + moon;
+    return {
+      whole,
+      pull: pullOf({ ...stage, fluid: bearer.fluid }, moon),
+      torn: tearOf(bearer, at, rider.grain),
+      far: reachOf(bearer, at, rider, bearer.rest),
+      inertia: bearer.turning * stage.mass * stage.radius ** 2,
+      fastest: SPIN_MOST * Math.sqrt((GRAVITY * stage.mass) / stage.radius ** 3),
+      swing: (orbit: number) => ((moon * stage.mass) / whole) * Math.sqrt(GRAVITY * whole * orbit),
+    };
+  });
+  const stores = stages.map(() => Number.NaN);
+  const freeSpin = (at: number, orbit: number) =>
+    (stores[at] - movers[at].swing(orbit)) / movers[at].inertia;
+  const spinAt = (at: number, orbit: number) => Math.min(movers[at].fastest, freeSpin(at, orbit));
+  let anchored = !rider.led || rider.set <= rider.born;
+  const lagAt = (at: number, orbit: number) =>
+    Math.sqrt((GRAVITY * movers[at].whole) / orbit ** 3) -
+    (rider.led && anchored ? spinAt(at, orbit) : steady);
+  const pieces: Piece[] = [];
+  const holds: [number, number][] = [];
+  const steps: { at: number; before: number; after: number }[] = [];
+  let at = stageAt(bearer, rider.born);
+  let time = rider.born;
+  let orbit = rider.orbit;
+  let resting = false;
+  let holding = Number.NaN;
+  let end = NEVER;
+  let ending: Ending | null = null;
+  const anchor = () => {
+    stores[at] = movers[at].inertia * steady + movers[at].swing(orbit);
+    for (let back = steps.length - 1; back >= 0; back--) {
+      const step = steps[back];
+      const inner = step.at - 1;
+      stores[inner] =
+        movers[inner].inertia * freeSpin(step.at, step.after) + movers[inner].swing(step.before);
+    }
+  };
+  const push = (slope: number) => {
+    const width = widthAt(bearer, at) ** POWER;
+    pieces.push({ from: time, value: width * orbit ** POWER, slope: width * slope });
+  };
+  if (anchored && rider.led) {
+    anchor();
+  }
+  push(0);
+  if (orbit <= movers[at].torn) {
+    end = time;
+    ending = "fell";
+  }
+  while (ending === null) {
+    const next = stages[at + 1]?.from ?? NEVER;
+    const until = Math.min(next, time < tied ? tied : NEVER, anchored ? NEVER : rider.set);
+    const { pull, torn, far } = movers[at];
+    if (time >= tied) {
+      const fall = time + (orbit ** POWER - torn ** POWER) / pull;
+      push(-pull);
+      if (fall <= until && fall < NEVER) {
+        end = fall;
+        ending = "fell";
+        break;
+      }
+      orbit = (orbit ** POWER - pull * (until - time)) ** (1 / POWER);
+    } else if (resting) {
+      push(0);
+    } else {
+      const outward = lagAt(at, orbit) < 0;
+      if (outward && orbit >= far) {
+        resting = true;
+        continue;
+      }
+      const bound = outward ? far : torn;
+      let stop = bound;
+      let met = false;
+      let last = orbit;
+      for (let step = 1; rider.led && anchored && step <= SCAN && !met && bound !== orbit; step++) {
+        const ahead = orbit * (bound / orbit) ** (step / SCAN);
+        if (lagAt(at, ahead) < 0 !== outward) {
+          let low = last;
+          let high = ahead;
+          for (let halving = 0; halving < HALVINGS; halving++) {
+            const middle = Math.sqrt(low * high);
+            if (lagAt(at, middle) < 0 === outward) {
+              low = middle;
+            } else {
+              high = middle;
+            }
+          }
+          stop = low;
+          met = true;
+        }
+        last = ahead;
+      }
+      const sign = outward ? 1 : -1;
+      const arrive = time + Math.abs(stop ** POWER - orbit ** POWER) / pull;
+      push(sign * pull);
+      if (arrive <= until && arrive < NEVER) {
+        time = arrive;
+        orbit = stop;
+        if (!outward && !met) {
+          end = time;
+          ending = "fell";
+          break;
+        }
+        resting = true;
+        holding = met ? time : holding;
+        continue;
+      }
+      orbit = (orbit ** POWER + sign * pull * (until - time)) ** (1 / POWER);
+    }
+    time = until;
+    if (time === NEVER) {
+      break;
+    }
+    if (!anchored && time >= rider.set) {
+      anchored = true;
+      anchor();
+    }
+    if (time === next) {
+      const spin = rider.led && anchored ? freeSpin(at, orbit) : Number.NaN;
+      const before = orbit;
+      orbit = (orbit * movers[at].whole) / movers[at + 1].whole;
+      at += 1;
+      steps.push({ at, before, after: orbit });
+      if (rider.led && anchored) {
+        stores[at] = movers[at].inertia * spin + movers[at].swing(orbit);
+      }
+      push(0);
+      if (orbit <= movers[at].torn) {
+        end = time;
+        ending = "fell";
+      }
+    }
+    if (time === next || time >= tied) {
+      if (!Number.isNaN(holding)) {
+        holds.push([holding, time]);
+        holding = Number.NaN;
+      }
+      resting = false;
+    }
+  }
+  if (!Number.isNaN(holding)) {
+    holds.push([holding, end]);
+  }
+  const final = ending;
+  const day = (when: number): number => {
+    if (!rider.led) {
+      return bearer.day;
+    }
+    if (final === "fell" && when >= end && end < tied) {
+      const at = stageAt(bearer, end);
+      return (2 * Math.PI) / Math.min(movers[at].fastest, stores[at] / movers[at].inertia);
+    }
+    const time = Math.min(Math.max(when, rider.born), tied, end);
+    const at = stageAt(bearer, time);
+    if (Number.isNaN(stores[at])) {
+      return bearer.day;
+    }
+    const orbit = levelAt(pieces, time) ** (1 / POWER) / widthAt(bearer, at);
+    return (2 * Math.PI) / Math.max(spinAt(at, orbit), 1e-30);
+  };
+  const held = (when: number) => holds.some(([from, to]) => when >= from && when < to);
+  return { rider, pieces, end, ending, day, held };
+}
+
+interface Line {
+  value: number;
+  slope: number;
+}
+
+interface Bound {
+  path: Path;
+  below: boolean;
+  factor: number;
+}
+
+function lineOf(pieces: Piece[], time: number, factor = 1): Line {
+  const piece = pieceAt(pieces, time);
+  return {
+    value: factor * (piece.value + piece.slope * (time - piece.from)),
+    slope: factor * piece.slope,
+  };
+}
+
+function clampOf(bearer: Bearer, self: Path, bounds: Bound[]): Path {
+  const { rider } = self;
+  const { born } = rider;
+  const times = new Set<number>([born]);
+  const add = (time: number) => {
+    if (time > born && time < NEVER) {
+      times.add(time);
+    }
+  };
+  for (const piece of self.pieces) {
+    add(piece.from);
+  }
+  add(self.end);
+  for (const stage of bearer.stages) {
+    add(stage.from);
+  }
+  for (const { path } of bounds) {
+    add(path.rider.born);
+    add(path.end);
+    for (const piece of path.pieces) {
+      add(piece.from);
+    }
+  }
+  const marks = [...times].sort((left, right) => left - right);
+  const pieces: Piece[] = [];
+  let end = NEVER;
+  let ending: Ending | null = null;
+  for (let mark = 0; mark < marks.length && ending === null; mark++) {
+    const from = marks[mark];
+    const to = marks[mark + 1] ?? NEVER;
+    const at = stageAt(bearer, from);
+    const width = widthAt(bearer, at) ** POWER;
+    const torn = width * tearOf(bearer, at, rider.grain) ** POWER;
+    const far = width * reachOf(bearer, at, rider, bearer.rest) ** POWER;
+    const edge = width * reachOf(bearer, at, { ...rider, far: NEVER }, bearer.edge) ** POWER;
+    const own = from < self.end ? lineOf(self.pieces, from) : null;
+    const lows: Line[] = [];
+    const highs: Line[] = [];
+    for (const { path, below, factor } of bounds) {
+      if (path.rider.born > from) {
+        continue;
+      }
+      if (from < path.end) {
+        (below ? lows : highs).push(lineOf(path.pieces, from, below ? factor : 1 / factor));
+      } else if (!below && path.ending === "fell") {
+        const tear = width * tearOf(bearer, at, path.rider.grain) ** POWER;
+        highs.push({ value: tear / factor, slope: 0 });
+      }
+    }
+    const lines = [
+      ...(own === null ? [] : [own]),
+      ...lows,
+      ...highs,
+      { value: torn, slope: 0 },
+      { value: far, slope: 0 },
+      { value: edge, slope: 0 },
+    ];
+    const cuts = new Set<number>([from]);
+    for (let one = 0; one < lines.length; one++) {
+      for (let other = one + 1; other < lines.length; other++) {
+        const gain = lines[one].slope - lines[other].slope;
+        const span = gain === 0 ? 0 : (lines[other].value - lines[one].value) / gain;
+        if (span > 0 && from + span < to) {
+          cuts.add(from + span);
+        }
+      }
+    }
+    const starts = [...cuts].sort((left, right) => left - right);
+    for (let cut = 0; cut < starts.length; cut++) {
+      const start = starts[cut];
+      const stop = starts[cut + 1] ?? to;
+      const probe = stop < NEVER ? (start + stop) / 2 : start + Math.max(1, Math.abs(start));
+      const there = (line: Line) => line.value + line.slope * (probe - from);
+      const low = lows.reduce<Line | null>(
+        (best, line) => (best === null || there(line) > there(best) ? line : best),
+        null,
+      );
+      const high = highs.reduce<Line | null>(
+        (best, line) => (best === null || there(line) < there(best) ? line : best),
+        null,
+      );
+      const pushed = low !== null && (own === null || there(own) < there(low));
+      const base = pushed ? low : own;
+      const chosen = base !== null && high !== null && there(high) < there(base) ? high : base;
+      const value = chosen === null ? 0 : there(chosen);
+      const passed = own === null || value > there(own);
+      ending =
+        chosen === null || value <= torn
+          ? "fell"
+          : value > edge
+            ? "freed"
+            : value > far && passed
+              ? "lost"
+              : null;
+      if (ending !== null) {
+        end = start;
+        break;
+      }
+      if (chosen !== null) {
+        pieces.push({
+          from: start,
+          value: chosen.value + chosen.slope * (start - from),
+          slope: chosen.slope,
+        });
+      }
+    }
+  }
+  if (pieces.length === 0) {
+    pieces.push(self.pieces[0]);
+  }
+  const stopped = ending !== null && ending !== "fell";
+  return {
+    rider,
+    pieces,
+    end,
+    ending,
+    day: (time) => self.day(stopped ? Math.min(time, end) : time),
+    held: (time) => time < end && self.held(time),
+  };
+}
+
+export function orderOf(bearer: Bearer, own: Path[], fixed: Path[] = []): Path[] {
+  const around = bearer.stages[0].mass;
+  const placeOf = (rider: Rider) => rider.orbit * widthAt(bearer, stageAt(bearer, rider.born));
+  const entries = [...fixed, ...own];
+  const order = entries
+    .map((_, at) => at)
+    .sort(
+      (left, right) => placeOf(entries[left].rider) - placeOf(entries[right].rider) || left - right,
+    );
+  const places = entries.map(() => 0);
+  order.forEach((entry, place) => {
+    places[entry] = place;
+  });
+  const lateness = (at: number) => (entries[at].rider.late ? 1 : 0);
+  const stepOf = (inner: Rider, outer: Rider) => {
+    const wedge = (MOONS_APART / 2) * Math.cbrt((inner.mass + outer.mass) / (3 * around));
+    const clear = (1 + inner.stretch + wedge) / Math.max(1 - outer.stretch - wedge, 1 - WEDGE_MOST);
+    return Math.min(placeOf(outer) / placeOf(inner), Math.max(IN_STEP, clear));
+  };
+  const apartOf = (one: number, other: number) => {
+    const most = Math.max(lateness(one), lateness(other));
+    const low = Math.min(places[one], places[other]);
+    const high = Math.max(places[one], places[other]);
+    const members = order
+      .slice(low, high + 1)
+      .filter((entry) => entry === one || entry === other || lateness(entry) <= most);
+    return members.reduce(
+      (product, entry, at) =>
+        at === 0 ? product : product * stepOf(entries[members[at - 1]].rider, entries[entry].rider),
+      1,
+    );
+  };
+  const done: (Path | null)[] = entries.map((path, at) => (at < fixed.length ? path : null));
+  const queue = own
+    .map((_, at) => fixed.length + at)
+    .sort(
+      (left, right) =>
+        lateness(left) - lateness(right) ||
+        entries[right].rider.mass - entries[left].rider.mass ||
+        places[left] - places[right],
+    );
+  for (const at of queue) {
+    const bounds = done.flatMap((path, other) =>
+      path === null
+        ? []
+        : [{ path, below: places[other] < places[at], factor: apartOf(at, other) ** POWER }],
+    );
+    done[at] = clampOf(bearer, entries[at], bounds);
+  }
+  return own.map((_, at) => done[fixed.length + at] ?? own[at]);
+}
+
+export function pathsOf(bearer: Bearer, riders: Rider[], fixed: Path[] = []): Path[] {
+  return orderOf(
+    bearer,
+    riders.map((rider) => pathOf(bearer, rider)),
+    fixed,
+  );
+}
+
+export function fateOf(bearer: Bearer, path: Path, time: number): Fate {
+  const { rider, end, ending } = path;
+  const day = path.day(time);
+  if (time < rider.born) {
+    return { orbit: rider.orbit, day, fell: false, fall: NEVER, held: false, lost: false };
+  }
+  if (ending !== null && time >= end) {
+    const fell = ending === "fell";
+    const orbit = tearOf(bearer, stageAt(bearer, end), rider.grain);
+    return { orbit, day, fell, fall: fell ? end : NEVER, held: false, lost: !fell };
+  }
+  const orbit = orbitAt(bearer, path, time);
+  return { orbit, day, fell: false, fall: NEVER, held: path.held(time), lost: false };
 }
 
 export function cycleOf(
-  host: Turner,
+  bearer: Bearer,
   first: Feed,
-  rim: Rim,
-  tied: number,
+  rim: Gathering,
   age: number,
 ): { feeds: Feed[]; moon: Sprung | null } {
   const feeds: Feed[] = [];
-  const never = Number.POSITIVE_INFINITY;
   let { at, mass } = first;
   for (let turn = 0; turn < TURNS_MOST && at <= age; turn++) {
     feeds.push({ at, mass, wreck: turn === 0 ? first.wreck : "return" });
+    const fed = stageAt(bearer, at);
+    const host = bearer.stages[fed];
     const spread = spreadOf(mass, host.mass, rim.turn);
-    const reach = { torn: rim.torn(GATHERED * mass), born: rim.edge, far: rim.far };
-    if (spread > rim.wear || reach.torn <= PLUNGE * host.radius) {
+    const gathered = GATHERED * mass;
+    const grain = rim.grain(gathered);
+    if (spread > rim.wear || tearOf(bearer, fed, grain) <= PLUNGE * host.radius) {
       break;
     }
     const born = at + spread;
-    const edge = Math.max(rim.edge, HELD_CLEAR * reach.torn);
-    const even = born >= tied ? never : syncOf(host.mass, host.day);
-    const orbit = even > edge ? Math.min(IN_STEP * edge, SYNC_SHY * even) : edge;
-    const moon = { mass: GATHERED * mass, orbit: Math.max(orbit, edge) };
-    if (born > age || moon.orbit > rim.far) {
+    const birth = stageAt(bearer, born);
+    const edge = Math.max(rim.edge, HELD_CLEAR * tearOf(bearer, birth, grain));
+    const even = born >= bearer.tied ? NEVER : syncOf(bearer.stages[birth].mass, bearer.day);
+    const orbit = Math.max(even > edge ? Math.min(IN_STEP * edge, SYNC_SHY * even) : edge, edge);
+    const far = reachOf(bearer, birth, { stretch: 0, far: NEVER }, bearer.rest);
+    if (born > age || orbit > far) {
       break;
     }
-    const last = tideOf(host, moon, reach, born, tied, never, false);
-    if (!last.fell || last.fall > age) {
-      const now = tideOf(host, moon, reach, born, tied, age, false);
-      return { feeds, moon: { mass: moon.mass, orbit: now.orbit, born, turn: turn + 1 } };
+    const rider = {
+      mass: gathered,
+      orbit,
+      born,
+      stretch: 0,
+      grain,
+      far: NEVER,
+      led: false,
+      set: born,
+      late: true,
+    };
+    const path = pathOf(bearer, rider);
+    if (path.ending !== "fell" || path.end > age) {
+      const now = orbitAt(bearer, path, age);
+      return { feeds, moon: { mass: gathered, orbit: now, born, turn: turn + 1 } };
     }
-    at = last.fall;
-    mass = moon.mass;
+    at = path.end;
+    mass = gathered;
   }
   return { feeds, moon: null };
 }

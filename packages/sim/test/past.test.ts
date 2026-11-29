@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GIGAYEAR } from "../src/physics.ts";
-import { sketchSystem } from "../src/system.ts";
+import { GIGAYEAR, starborn } from "../src/physics.ts";
+import { orbitThen, sketchSystem } from "../src/system.ts";
 import type { Surface } from "../src/types.ts";
 
 const READS: [seed: number, ages: number[], what: string][] = [
@@ -142,4 +142,38 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
   }
   assert.ok(gathered > 0, `${gathered} moons gathered from a ring keep a past`);
   assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);
+});
+
+const MOONS: [seed: number, what: string][] = [
+  [10, "moons whose paths tides round, met young"],
+  [126, "a moon a ring gathers beside moons born with their planet"],
+  [540, "a moon a ring gathers beside moons born with their planet"],
+  [880, "a moon a ring gathers beside moons born with their planet"],
+  [980, "a moon a ring gathers beside moons born with their planet"],
+  [5759, "a chain of moons a ring gathered around a brown dwarf"],
+];
+
+test("every moon stands where it stood at a time, whatever age its system is read at", () => {
+  let moons = 0;
+  for (const [seed, what] of MOONS) {
+    const own = sketchSystem(seed, { settled: false, star: null }).bodies[0].physics.age;
+    for (const time of [own, 0.5 * GIGAYEAR]) {
+      const read = (age: number) => sketchSystem(seed, { settled: false, star: null, age });
+      const now = read(time);
+      const later = [2 * time, 10 * GIGAYEAR].filter((age) => age > time).map(read);
+      for (const body of now.bodies) {
+        const host = body.parent === null ? null : now.bodies[body.parent];
+        if (host === null || starborn(host.physics)) {
+          continue;
+        }
+        for (const system of [now, ...later]) {
+          const then = orbitThen(system, body.name, time);
+          const label = `${seed}, ${what}: ${body.name} at ${time / GIGAYEAR}`;
+          assert.ok(then !== null && close(then, body.physics.orbit), `${label}: ${then}`);
+        }
+        moons += 1;
+      }
+    }
+  }
+  assert.ok(moons > 60, `${moons} moons`);
 });

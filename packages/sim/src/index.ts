@@ -282,7 +282,7 @@ export {
   TIME_POWER,
   weightOf,
 } from "./system.ts";
-export { pullOf, syncOf, tideOf, tornAt, yieldOf } from "./tides.ts";
+export { pullOf, syncOf, tornAt, yieldOf } from "./tides.ts";
 export {
   type Approach,
   approachOf,
