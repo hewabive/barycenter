@@ -172,6 +172,7 @@ import {
   type Stage,
   stageAt,
   syncOf,
+  tideOf,
   tornAt,
   yieldOf,
 } from "./tides.ts";
@@ -278,6 +279,7 @@ interface Share {
 
 interface Draft {
   physics: Physics;
+  tide: number | null;
   parent: number | null;
   tilt: number | null;
   slant: number | null;
@@ -705,6 +707,7 @@ const PAIR_SALT = 0x1f83d9ab;
 const DWARF_SALT = 0x5be0cd19;
 const SPIKE_SALT = 0x6b43a9b5;
 const STRIKE_SALT = 0x4f1bbcdd;
+const TIDE_SALT = 0x1b873593;
 const SPIKE_SHARE = 0.5;
 const SPIKE_FROM = [0.3, 0.8];
 const BELT_ICY = 0.25;
@@ -2351,6 +2354,13 @@ export function formed(
   return { ...physics, disks };
 }
 
+function tideFor(physics: Physics): number | null {
+  if (starborn(physics) || !wrapped(physics)) {
+    return null;
+  }
+  return tideOf(physics, createRandom(Math.floor(physics.vigor * 0x7fffffff) ^ TIDE_SALT).next());
+}
+
 function redoxOf(vigor: number): number {
   const [least, most] = REDOX;
   return least + (most - least) * createRandom(Math.floor(vigor * 0x7fffffff) ^ REDOX_SALT).next();
@@ -2576,7 +2586,7 @@ function moonsOf(
     const site = siteAt(orbit, stretch);
     const drawn = lotOf(mass, site, random, false);
     const loose = shaped(drawn, site);
-    const spun = { ...loose, fluid: wrapped(loose), turning: turningOf(loose) };
+    const spun = { ...loose, tide: tideFor(loose), turning: turningOf(loose) };
     const free = lockOf(spun, host.mass, orbit) > age;
     const lot = free ? drawn : { ...drawn, free: null };
     const physics = free ? loose : bornAs({ ...loose, day: loose.year }, loose);
@@ -3315,6 +3325,7 @@ function measured(bodies: Body[], unit: number): Body[] {
 function trimmed(physics: Physics): Physics {
   return {
     ...(physics.vent === undefined ? {} : { vent: physics.vent }),
+    ...(physics.tide === undefined ? {} : { tide: trim(physics.tide) }),
     ...(physics.sulfur === undefined ? {} : { sulfur: trim(physics.sulfur) }),
     ...(physics.bands === undefined ? {} : { bands: trimmedBands(physics.bands) }),
     ...(physics.winter === undefined ? {} : { winter: trimmedWinter(physics.winter) }),
@@ -3558,7 +3569,7 @@ function rounded(bodies: Body[]): Body[] {
       return body;
     }
     const around = host.physics;
-    const loss = yieldOf({ ...physics, fluid: wrapped(physics) });
+    const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
     const left = physics.stretch * Math.exp(-physics.age / roundingOf(physics, around.mass, loss));
     const next = bodies
       .filter((other) => other.parent === body.parent && other.physics.orbit > physics.orbit)
@@ -3568,7 +3579,7 @@ function rounded(bodies: Body[]): Body[] {
       );
     const paired =
       next !== null && Math.abs(next.physics.orbit / physics.orbit / PAIRED_STEP - 1) < PAIRED_NEAR;
-    const turner = { ...around, fluid: wrapped(around), turning: turningOf(around) };
+    const turner = { ...around, tide: around.tide ?? null, turning: turningOf(around) };
     const forced = paired
       ? forcedBy(pairedHeat(physics, next.physics, turner), physics, around.mass)
       : 0;
@@ -3976,6 +3987,7 @@ function laid(world: number, plan: Plan): Laid {
     adopted.set(moon, own);
     const draft: Draft = {
       physics,
+      tide: tideFor({ ...physics, day: lot.free ?? physics.day }),
       parent,
       tilt: null,
       ...lieAt(stood),
@@ -4080,7 +4092,7 @@ function laid(world: number, plan: Plan): Laid {
     const carrier: Bearer = {
       stages: [self],
       day: physics.day,
-      fluid: wrapped(physics),
+      tide: draft.tide,
       turning: turningOf(physics),
       tied: 0,
       hold,
@@ -4548,6 +4560,7 @@ function laid(world: number, plan: Plan): Laid {
       const id = drafts.length;
       const draft: Draft = {
         physics: made,
+        tide: tideFor({ ...made, day: lot?.free ?? made.day }),
         parent: zone.around,
         tilt: tied ? null : tilt,
         slant: zone.plane === "equator" ? null : 0,
@@ -4777,13 +4790,13 @@ function laid(world: number, plan: Plan): Laid {
         radius: birth.radius,
         day: spin,
         ice: birth.ice,
-        fluid: wrapped(planet),
+        tide: draft.tide,
         turning: turningOf(planet),
       };
       const bearer: Bearer = {
         stages,
         day: spin,
-        fluid: turner.fluid,
+        tide: turner.tide,
         turning: turner.turning,
         tied: bound,
         hold,
@@ -4900,6 +4913,7 @@ function laid(world: number, plan: Plan): Laid {
         };
         const sprigOf = (physics: Physics, stream: Random | null): Draft => ({
           physics,
+          tide: tideFor(physics),
           parent: id,
           tilt: null,
           slant: null,
@@ -5232,6 +5246,7 @@ function laid(world: number, plan: Plan): Laid {
         const sharer: Draft = {
           ...draft,
           physics: other,
+          tide: tideFor({ ...other, day: twin.free ?? other.day }),
           tilt: MAX_TILT * rare.next(),
           beat: beatOf(other, star, distance),
           shared: { ...trojan(side, sway, part, planet.year), with: id },
@@ -5310,7 +5325,17 @@ function laid(world: number, plan: Plan): Laid {
       aboard: null,
       pitch: null,
     };
-    drafts.push({ physics, parent, tilt, slant, ...alone, ...there, ...stood, ...made });
+    drafts.push({
+      physics,
+      tide: null,
+      parent,
+      tilt,
+      slant,
+      ...alone,
+      ...there,
+      ...stood,
+      ...made,
+    });
     const post: Post = { id, zones: [], belts: [], rows: [] };
     posts.set(star, post);
     const beyond = (from: number) =>
@@ -6311,7 +6336,12 @@ function laid(world: number, plan: Plan): Laid {
       beat === null
         ? [live.physics.heat, live.physics.heat]
         : swingOf(live.physics, beat.sun, beat.sweep, beat.season);
-    const physics = trimmed({ ...live.physics, coldest, hottest });
+    const physics = trimmed({
+      ...live.physics,
+      coldest,
+      hottest,
+      ...(live.tide === null ? {} : { tide: live.tide }),
+    });
     bodies.push({
       id: seats[at],
       name: named,

@@ -308,7 +308,7 @@ function tideOf(physics: Physics, host: Physics | null): (time: number) => numbe
   if (host === null || physics.day !== physics.year || !(laid > 0)) {
     return () => 0;
   }
-  const cold = yieldOf({ ...physics, fluid: false });
+  const cold = yieldOf({ ...physics, tide: null });
   const rounding = roundingOf(physics, host.mass, cold);
   const kept = physics.laid === undefined ? 0 : physics.stretch;
   const work = TIDE * workOf(physics, host.mass);
@@ -377,7 +377,7 @@ function kneadingOf(
 
 function keptOf(physics: Physics, host: Physics, extra: number): number {
   const laid = physics.laid ?? physics.stretch;
-  const cold = yieldOf({ ...physics, fluid: false });
+  const cold = yieldOf({ ...physics, tide: null });
   const left = laid * Math.exp(-physics.age / roundingOf(physics, host.mass, cold));
   if (physics.laid !== undefined && physics.stretch > left * (1 + ROUNDED)) {
     return physics.stretch;

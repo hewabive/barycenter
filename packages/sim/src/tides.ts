@@ -1,10 +1,13 @@
 import { spreadOf } from "./disks.ts";
+import { interiorOf } from "./interior.ts";
 import { BROWN_LEAST, densityOf, GRAVITY } from "./physics.ts";
 import type { Random } from "./random.ts";
-import type { Wreck } from "./types.ts";
+import type { Physics, Wreck } from "./types.ts";
 
-const TIDE_FLUID = 1.1e-5;
 const TIDE_BROWN = 1e-6;
+const WAVES_FIT = 0.33;
+const WAVES_SPREAD = 0.7;
+const HARD = new Set(["iron", "rock", "ice"]);
 const SOLID_LOSS = 100;
 const LOVE_MOST = 0.4;
 const ROCK_STIFF = 5e10;
@@ -38,7 +41,7 @@ export interface Turner {
   radius: number;
   day: number;
   ice: number;
-  fluid: boolean;
+  tide: number | null;
   turning: number;
 }
 
@@ -52,7 +55,7 @@ export interface Stage {
 export interface Bearer {
   stages: Stage[];
   day: number;
-  fluid: boolean;
+  tide: number | null;
   turning: number;
   tied: number;
   hold: number;
@@ -140,9 +143,38 @@ export function tornAt(radius: number, density: number, grain: number, fluid = f
   return radius * Math.max(PLUNGE, (fluid ? FLUID : RIGID) * Math.cbrt(density / grain));
 }
 
-export function yieldOf(host: Pick<Turner, "mass" | "radius" | "ice" | "fluid">): number {
-  if (host.fluid) {
-    return host.mass >= BROWN_LEAST ? TIDE_BROWN : TIDE_FLUID;
+type Wrapped = Pick<
+  Physics,
+  "mass" | "radius" | "day" | "heat" | "glow" | "iron" | "rock" | "ice" | "gas"
+>;
+
+export function wavesOf(body: Wrapped): number {
+  const inside = interiorOf(body);
+  const core = (inside?.layers ?? []).filter((layer) => HARD.has(layer.matter));
+  const reach = core.reduce((most, layer) => Math.max(most, layer.radius), 0);
+  const heft = core.reduce((sum, layer) => sum + layer.mass, 0);
+  if (!(reach > 0 && heft > 0 && heft < body.mass)) {
+    return 0;
+  }
+  const share = reach / body.radius;
+  const contrast = (body.mass - heft) / (body.radius ** 3 - reach ** 3) / (heft / reach ** 3);
+  const step = ((1 - contrast) / contrast) * share ** 3;
+  const turn = (2 * Math.PI) / body.day;
+  const spin = Math.min(SPIN_MOST ** 2, (turn ** 2 * body.radius ** 3) / (GRAVITY * body.mass));
+  const shell = share ** 5 / (1 - share ** 5);
+  return ((100 * Math.PI) / 63) * spin * shell * (1 + step) * (1 + 2.5 * step) ** -2;
+}
+
+export function tideOf(body: Wrapped, draw: number): number {
+  if (body.mass >= BROWN_LEAST) {
+    return TIDE_BROWN;
+  }
+  return WAVES_FIT * wavesOf(body) * 10 ** (WAVES_SPREAD * (2 * draw - 1));
+}
+
+export function yieldOf(host: Pick<Turner, "mass" | "radius" | "ice" | "tide">): number {
+  if (host.tide !== null) {
+    return host.tide;
   }
   const stiff = ROCK_STIFF * (ICE_STIFF / ROCK_STIFF) ** host.ice;
   const weight = (densityOf(host.mass, host.radius) * GRAVITY * host.mass) / host.radius;
@@ -191,7 +223,7 @@ export function lockOf(moon: Turner, host: number, orbit: number): number {
 }
 
 export function pullOf(
-  host: Pick<Turner, "mass" | "radius" | "ice" | "fluid">,
+  host: Pick<Turner, "mass" | "radius" | "ice" | "tide">,
   moon: number,
 ): number {
   const drawn = host.radius ** 5 * Math.sqrt(GRAVITY * (host.mass + moon));
@@ -259,7 +291,7 @@ export function pathOf(bearer: Bearer, rider: Rider): Path {
     const whole = stage.mass + moon;
     return {
       whole,
-      pull: pullOf({ ...stage, fluid: bearer.fluid }, moon),
+      pull: pullOf({ ...stage, tide: bearer.tide }, moon),
       torn: tearOf(bearer, at, rider.grain),
       far: reachOf(bearer, at, rider, bearer.rest),
       inertia: bearer.turning * stage.mass * stage.radius ** 2,
@@ -564,21 +596,33 @@ function clampOf(bearer: Bearer, self: Path, bounds: Bound[]): Path {
 export function orderOf(bearer: Bearer, own: Path[], fixed: Path[] = []): Path[] {
   const around = bearer.stages[0].mass;
   const placeOf = (rider: Rider) => rider.orbit * widthAt(bearer, stageAt(bearer, rider.born));
+  const placeAt = (path: Path, time: number) =>
+    path.rider.born >= time
+      ? placeOf(path.rider)
+      : levelAt(path.pieces, Math.min(time, path.end)) ** (1 / POWER);
   const entries = [...fixed, ...own];
+  const meetOf = (one: number, other: number) =>
+    Math.max(entries[one].rider.born, entries[other].rider.born);
   const order = entries
     .map((_, at) => at)
     .sort(
-      (left, right) => placeOf(entries[left].rider) - placeOf(entries[right].rider) || left - right,
+      (left, right) =>
+        placeAt(entries[left], meetOf(left, right)) -
+          placeAt(entries[right], meetOf(left, right)) || left - right,
     );
   const places = entries.map(() => 0);
   order.forEach((entry, place) => {
     places[entry] = place;
   });
   const lateness = (at: number) => (entries[at].rider.late ? 1 : 0);
-  const stepOf = (inner: Rider, outer: Rider) => {
+  const stepOf = (low: number, high: number) => {
+    const inner = entries[low].rider;
+    const outer = entries[high].rider;
     const wedge = (MOONS_APART / 2) * Math.cbrt((inner.mass + outer.mass) / (3 * around));
     const clear = (1 + inner.stretch + wedge) / Math.max(1 - outer.stretch - wedge, 1 - WEDGE_MOST);
-    return Math.min(placeOf(outer) / placeOf(inner), Math.max(IN_STEP, clear));
+    const time = meetOf(low, high);
+    const born = placeAt(entries[high], time) / placeAt(entries[low], time);
+    return Math.min(born, Math.max(IN_STEP, clear));
   };
   const apartOf = (one: number, other: number) => {
     const most = Math.max(lateness(one), lateness(other));
@@ -588,8 +632,7 @@ export function orderOf(bearer: Bearer, own: Path[], fixed: Path[] = []): Path[]
       .slice(low, high + 1)
       .filter((entry) => entry === one || entry === other || lateness(entry) <= most);
     return members.reduce(
-      (product, entry, at) =>
-        at === 0 ? product : product * stepOf(entries[members[at - 1]].rider, entries[entry].rider),
+      (product, entry, at) => (at === 0 ? product : product * stepOf(members[at - 1], entry)),
       1,
     );
   };

@@ -241,7 +241,7 @@ test("a porous core and warm ice keep the sea of Enceladus and thin the ice of E
   assert.ok(between(icy.flow, 0.0137, 0.0284), `Europa gives off ${icy.flow}`);
   const mimas = held(made(3.75e19, 0, 0.6, 64), 1.8554e8, 0.0196, 0.9424);
   assert.equal(warmthOf(mimas, saturn)?.sea, null);
-  const cold = yieldOf({ ...enceladus, fluid: false });
+  const cold = yieldOf({ ...enceladus, tide: null });
   const left = 0.0047 * Math.exp(-AGE / roundingOf(enceladus, saturn.mass, cold));
   const loose = { ...enceladus, laid: 0.0047, stretch: left };
   assert.equal(warmthOf(loose, saturn)?.sea, null, "no neighbor holds the oval of Enceladus");
@@ -250,7 +250,7 @@ test("a porous core and warm ice keep the sea of Enceladus and thin the ice of E
 });
 
 test("two moons in step keep an oval that their planet's tide pays for", () => {
-  const turner = { ...jupiter, fluid: wrapped(jupiter), turning: turningOf(jupiter) };
+  const turner = { ...jupiter, tide: 1.1e-5, turning: turningOf(jupiter) };
   const paid = pairedHeat(io, europa, turner);
   assert.ok(between(paid, 1e13, 1e14), `paid ${paid}`);
   assert.ok(between(forcedBy(paid, io, jupiter.mass), 0.0041 / 2.5, 0.0041), "oval of Io");
@@ -260,7 +260,7 @@ test("two moons in step keep an oval that their planet's tide pays for", () => {
 test("tides have rounded the paths of old close moons unless a neighbor in step holds them", () => {
   let rounded = 0;
   let forced = 0;
-  for (let seed = 1; seed <= 60; seed++) {
+  for (let seed = 1; seed <= 160; seed++) {
     const { bodies } = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
     for (const body of bodies) {
       const host = body.parent === null ? null : bodies[body.parent].physics;
@@ -268,7 +268,7 @@ test("tides have rounded the paths of old close moons unless a neighbor in step 
       if (host === null || starborn(host) || physics.day !== physics.year || body.shared !== null) {
         continue;
       }
-      const loss = yieldOf({ ...physics, fluid: wrapped(physics) });
+      const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
       const spans = physics.age / roundingOf(physics, host.mass, loss);
       if (spans < 30) {
         continue;

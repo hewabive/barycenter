@@ -40,7 +40,7 @@ const mars: Turner = {
   radius: 3.39e6,
   day: 88643,
   ice: 0,
-  fluid: false,
+  tide: null,
   turning: 0.364,
 };
 const earth: Turner = {
@@ -48,22 +48,23 @@ const earth: Turner = {
   radius: EARTH_RADIUS,
   day: 86164,
   ice: 0,
-  fluid: false,
+  tide: null,
   turning: 0.331,
 };
+const JUPITER_YIELD = 1.1e-5;
 const jupiter: Turner = {
   mass: JUPITER_MASS,
   radius: 6.99e7,
   day: 9.93 * HOUR,
   ice: 0,
-  fluid: true,
+  tide: JUPITER_YIELD,
   turning: 0.25,
 };
 
 const bearerOf = (host: Turner, tied = NEVER, far = 300 * host.radius): Bearer => ({
   stages: [{ from: 0, mass: host.mass, radius: host.radius, ice: host.ice }],
   day: host.day,
-  fluid: host.fluid,
+  tide: host.tide,
   turning: host.turning,
   tied,
   hold: far,
@@ -139,7 +140,7 @@ test("a moon as heavy as its planet can carry comes to hold the planet's face", 
     radius: 1.188e6,
     day: 6 * HOUR,
     ice: 0.3,
-    fluid: false,
+    tide: null,
     turning: 0.3,
   };
   const charon = riderOf(1.586e21, 8 * pluto.radius, 1700, true);
@@ -191,7 +192,7 @@ test("a large rocky body gives way to a tide more than a small one or a giant", 
     radius: 1.737e6,
     day: 2.36e6,
     ice: 0,
-    fluid: false,
+    tide: null,
     turning: 0.393,
   };
   const icy: Turner = { ...moon, ice: 1 };
@@ -205,7 +206,7 @@ test("a large rocky body gives way to a tide more than a small one or a giant", 
 const around = (mass: number, far = 100): Bearer => ({
   stages: [{ from: 0, mass, radius: 1, ice: 0 }],
   day: 1,
-  fluid: false,
+  tide: null,
   turning: 0.3,
   tied: NEVER,
   hold: far,
@@ -275,7 +276,7 @@ test("a moon follows its planet as it loses mass and leaves where its hold no lo
   const bearer: Bearer = {
     stages: [{ from: 0, ...host }, lighter],
     day: 10 * HOUR,
-    fluid: false,
+    tide: null,
     turning: 0.33,
     tied: NEVER,
     hold: 1e8,
@@ -340,7 +341,7 @@ test("a light ring around a quick planet gathers a chain of moons, the far and h
     radius: 5.82e7,
     day: 10.7 * HOUR,
     ice: 0,
-    fluid: true,
+    tide: 1.59e-4,
     turning: 0.22,
   };
   const outer = 1.4e8;

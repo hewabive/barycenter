@@ -68,7 +68,6 @@ import {
   type Wreck,
   warmthOf,
   withinOf,
-  wrapped,
   YEAR,
 } from "@barycenter/sim";
 import { Vector3 } from "three";
@@ -238,7 +237,7 @@ const nth = (count: number) =>
 const tideFact = (moon: Physics, host: Physics): string => {
   const dense = densityOf(host.mass, host.radius);
   const torn = tornAt(host.radius, dense, densityOf(moon.mass, moon.radius));
-  const pace = moon.orbit ** 6.5 / pullOf({ ...host, fluid: wrapped(host) }, moon.mass);
+  const pace = moon.orbit ** 6.5 / pullOf({ ...host, tide: host.tide ?? null }, moon.mass);
   if (moon.year === host.day) {
     return "none, it circles as its planet turns";
   }

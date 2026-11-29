@@ -258,6 +258,11 @@ test("the physics of every body holds together", () => {
         `${label}: ${density}`,
       );
       assert.equal(physics.glow > 0, wrapped(physics), label);
+      assert.equal(
+        (physics.tide ?? 0) > 0,
+        wrapped(physics) && !starborn(physics),
+        `${label} yield`,
+      );
       assert.equal(physics.light > 0, body.parent !== null, label);
       assert.equal(physics.age, system.bodies[0].physics.age, label);
       assert.equal(body.disks.length, physics.disks.length, label);
@@ -308,7 +313,7 @@ test("the physics of every body holds together", () => {
       assert.ok(physics.mass < around.mass, label);
       const host = system.bodies[body.parent].parent;
       if (host !== null) {
-        const spun = { ...physics, fluid: wrapped(physics), turning: turningOf(physics) };
+        const spun = { ...physics, tide: physics.tide ?? null, turning: turningOf(physics) };
         const free = lockOf(spun, around.mass, physics.orbit) > 0.5 * physics.age;
         assert.ok(physics.day === physics.year || around.mass >= STAR_LEAST || free, label);
         if (body.parent !== system.home) {

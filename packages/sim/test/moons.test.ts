@@ -4,6 +4,7 @@ import { hardOf, shiningGlare } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
+  DAY,
   densityOf,
   GIGAYEAR,
   glowOf,
@@ -24,7 +25,15 @@ import {
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { formed, glowingOf, kindled } from "../src/system.ts";
-import { chainOf, type Link, tornAt } from "../src/tides.ts";
+import {
+  chainOf,
+  type Link,
+  pairedHeat,
+  pullOf,
+  type Turner,
+  tideOf,
+  tornAt,
+} from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
 import { bornAt, type Course } from "../src/water.ts";
 
@@ -230,7 +239,7 @@ const saturnChain = (done: number, seed: number): Link[] => {
     radius: saturn.radius,
     day: 10.7 * HOUR,
     ice: saturn.ice,
-    fluid: true,
+    tide: tideOf(saturn, 0.5),
     turning: turningOf(saturn),
   };
   const dense = densityOf(saturn.mass, saturn.radius);
@@ -268,5 +277,82 @@ test("the ring a young Saturn is left gathers icy moons near the masses and plac
         assert.ok(link.orbit > SATURN_MOONS[1][1] || after > 5 * MILLION, label);
       }
     }
+  }
+});
+
+const yieldsOf = (mass: number, distance: number, hours: number, draws = 40) => {
+  const drawn = Array.from({ length: draws }, (_, at) => ({
+    ...formed(mass, siteOf(sun, distance, distance, 2), createRandom(at + 1)),
+    day: hours * HOUR,
+  }));
+  const mean = (draw: number) =>
+    Math.exp(drawn.reduce((sum, giant) => sum + Math.log(tideOf(giant, draw)), 0) / drawn.length);
+  return { least: mean(0), middle: mean(0.5), most: mean(1) };
+};
+
+const JUPITER_YIELDS = yieldsOf(JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 9.925);
+const SATURN_YIELDS = yieldsOf(SATURN_MASS, 9.58 * ASTRONOMICAL_UNIT, 10.656);
+
+test("a giant yields to the tides of its moons as inertial waves over its core, as the giants of the Sun do", () => {
+  const { middle: jupiterYield } = JUPITER_YIELDS;
+  assert.ok(jupiterYield > 1.102e-5 - 2 * 0.203e-5, `Jupiter ${jupiterYield}`);
+  assert.ok(jupiterYield < 1.102e-5 + 2 * 0.203e-5, `Jupiter ${jupiterYield}`);
+  const { middle: saturnYield } = SATURN_YIELDS;
+  assert.ok(Math.abs(saturnYield - 1.59e-4) < 0.74e-4, `Saturn ${saturnYield}`);
+  assert.ok(saturnYield > 5 * jupiterYield, `Saturn over Jupiter ${saturnYield / jupiterYield}`);
+  const uranus = yieldsOf(8.681e25, 19.2 * ASTRONOMICAL_UNIT, 17.24);
+  assert.ok(uranus.most > 0.3 / (678 + 231), `Uranus at most ${uranus.most}`);
+  const neptune = yieldsOf(1.024e26, 30.07 * ASTRONOMICAL_UNIT, 16.11);
+  assert.ok(neptune.least < 0.41 / 9000, `Neptune at least ${neptune.least}`);
+  const close = 0.04 * ASTRONOMICAL_UNIT;
+  const hot = formed(JUPITER_MASS, siteOf(sun, close, close, 2), createRandom(1));
+  assert.ok(hot.radius > 1.1 * jupiter.radius, `hot Jupiter ${hot.radius}`);
+  const held = { ...hot, day: yearOf(close, SUN_MASS) };
+  for (const [draw, least, most] of [
+    [0.5, 6, 8],
+    [0, 5, 9],
+    [1, 5, 9],
+  ]) {
+    const modified = Math.log10(1.5 / tideOf(held, draw));
+    assert.ok(modified > least && modified < most, `held hot Jupiter Q' 10^${modified}`);
+  }
+});
+
+test("with the yield of its make, Saturn moves Mimas to Dione as fast as measured and heats Enceladus", () => {
+  const { middle, most } = SATURN_YIELDS;
+  const host: Turner = {
+    mass: SATURN_MASS,
+    radius: 5.82e7,
+    day: 10.7 * HOUR,
+    ice: 0,
+    tide: middle,
+    turning: 0.22,
+  };
+  for (const [name, mass, orbit] of [
+    ["Mimas", 3.75e19, 1.855e8],
+    ["Enceladus", 1.08e20, 2.38e8],
+    ["Tethys", 6.17e20, 2.947e8],
+    ["Dione", 1.095e21, 3.774e8],
+  ] as const) {
+    const pace = (6.5 * orbit ** 6.5) / pullOf(host, mass) / GIGAYEAR;
+    assert.ok(pace > 5 && pace < 20, `${name} moves out on ${pace} billion years`);
+    const rise = (orbit ** 6.5 - 1.4e8 ** 6.5) / pullOf(host, mass) / GIGAYEAR;
+    assert.ok(rise < 4.57, `${name} comes from the edge of the rings in ${rise}`);
+  }
+  const enceladus = { mass: 1.08e20, radius: 2.52e5, orbit: 2.38e8, year: 1.3702 * DAY };
+  const dione = { mass: 1.095e21, radius: 5.61e5, orbit: 3.774e8, year: 2.7369 * DAY };
+  const heat = pairedHeat(enceladus, dione, host);
+  assert.ok(heat > 3e9 && heat < 15.8e9, `Enceladus and Dione ${heat}`);
+  assert.ok(pairedHeat(enceladus, dione, { ...host, tide: most }) > 15.8e9 + 3.1e9);
+});
+
+test("a Uranus as yielding as measured moves Miranda and Ariel as fast as published", () => {
+  const uranus = { mass: 8.681e25, radius: 2.5559e7, ice: 0, tide: 0.3 / 1000 };
+  for (const [mass, orbit, published] of [
+    [6.4e19, 1.299e8, 5],
+    [1.251e21, 1.909e8, 11],
+  ]) {
+    const speed = (pullOf(uranus, mass) / (6.5 * orbit ** 5.5)) * 100 * YEAR;
+    assert.ok(Math.abs(speed / published - 1) < 0.25, `${mass} kg moves ${speed} cm a year`);
   }
 });
