@@ -893,21 +893,24 @@ function cooked(
       crust *= kept;
       enriched *= kept;
     }
-    const most = shellOf(Math.min(lid, sinks));
-    if (crust > most) {
-      enriched *= most / crust;
-      crust = most;
-    }
     if (moving) {
       shell = balanced;
     } else {
       const sensible = top * ROCK_HEAT * stiffening;
-      const reach = sensible * shell - (lost / face) * span;
+      const piping =
+        (magma * (ERUPTED * (MELT_LATENT + ROCK_HEAT * stiffening) - (1 - ERUPTED) * MELT_LATENT)) /
+        face;
+      const reach = sensible * shell - (lost / face - piping) * span;
       shell = Math.min(
         deep,
         (reach + Math.sqrt(reach * reach + 4 * sensible * ROCK_CONDUCT * drop * span)) /
           (2 * sensible),
       );
+    }
+    const most = shellOf(Math.min(deep, shell, sinks));
+    if (crust > most) {
+      enriched *= most / crust;
+      crust = most;
     }
     const next = rock + warming * span;
     melt = piped + (next > ROCK_MOLTEN ? gained - lost - piped : 0);
