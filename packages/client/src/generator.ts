@@ -577,6 +577,37 @@ function ultravioletFacts(body: Body, sun: Body, reach: number): Fact[] {
   ];
 }
 
+function impactFacts(physics: Physics): Fact[] {
+  const struck = physics.impacts;
+  if (struck === undefined) {
+    return [];
+  }
+  const ago = (time: number) => `${lived(physics.age - time)} ago`;
+  if (!(physics.age > struck.since)) {
+    return [["Impacts", "none yet, it is still growing or molten"]];
+  }
+  return [
+    [
+      "Impacts",
+      `${figure(struck.craters)} craters of 1 km or wider on a km² · struck at ${figure(struck.speed / 1000)} km/s · ${figure(struck.thrown)} kg thrown off faster than its escape in ${lived(physics.age - struck.since)}`,
+    ],
+    [
+      "Sterilising impacts",
+      [
+        struck.boiled === null
+          ? "never boiled off its water"
+          : `boiled off its water last ${ago(struck.boiled)}`,
+        struck.scorched === null
+          ? "never sterilised its surface"
+          : `sterilised its surface last ${ago(struck.scorched)}`,
+        struck.sterile === null
+          ? "never melted its crust through"
+          : `melted its crust through last ${ago(struck.sterile)}`,
+      ].join(" · "),
+    ],
+  ];
+}
+
 function factsOf(body: Body): Fact[] {
   const { physics } = body;
   const parent = body.parent === null ? null : system.bodies[body.parent];
@@ -791,6 +822,7 @@ function factsOf(body: Body): Fact[] {
             }`,
       ],
       ...(parent === null ? [] : ultravioletFacts(body, sun, reach)),
+      ...impactFacts(physics),
       ["Glow an eye sees", glow >= 1e-6 ? `${figure(glow)} candela on a square meter` : "none"],
       ...(warmth === null
         ? []

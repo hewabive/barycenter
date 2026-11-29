@@ -87,6 +87,17 @@ export interface Physics {
   bands?: Bands;
   winter?: Winter;
   rain?: Rain;
+  impacts?: Impacts;
+}
+
+export interface Impacts {
+  since: number;
+  speed: number;
+  boiled: number | null;
+  scorched: number | null;
+  sterile: number | null;
+  craters: number;
+  thrown: number;
 }
 
 export interface Bands {
@@ -127,6 +138,8 @@ export interface Surface extends Bands {
   water: number;
   held: number;
   ultraviolet?: Ultraviolet;
+  thrown?: number;
+  struck?: number;
 }
 
 export interface Ultraviolet {

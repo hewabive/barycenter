@@ -52,6 +52,7 @@ import {
 import { fallOf, fieldOf, VACUUM } from "./field.ts";
 import { DARK, hardOf, joined, shiningGlare, starSent } from "./glare.ts";
 import { type Flows, forcedBy, givenOf, riseOf, SULFUR_EARTH, sulfurOf, warmthOf } from "./heat.ts";
+import { approachOf, aroundOf, type Flux, fluxOf, spikeOf, struckOf } from "./impacts.ts";
 import {
   type Drift,
   type Mark,
@@ -168,6 +169,7 @@ import {
   type Disk,
   GASES,
   type Gas,
+  type Impacts,
   type Lane,
   type Passage,
   type Physics,
@@ -285,6 +287,7 @@ interface Draft {
   freed: { from: number; at: number } | null;
   aboard: ((time: number) => boolean) | null;
   pitch: number | null;
+  berth?: number;
 }
 
 interface Bent {
@@ -677,6 +680,12 @@ const BORN_SHARE = 0.05;
 const YOUTH_SALT = 0x3c6ef35f;
 const PAIR_SALT = 0x1f83d9ab;
 const DWARF_SALT = 0x5be0cd19;
+const SPIKE_SALT = 0x6b43a9b5;
+const STRIKE_SALT = 0x4f1bbcdd;
+const SPIKE_SHARE = 0.5;
+const SPIKE_FROM = [0.3, 0.8];
+const BELT_ICY = 0.25;
+const WIDTHS_KEPT = 1e5;
 const FLASH_SHARE = 0.01;
 const FLASH_WIDE = 0.1;
 const FLASH_LEAST = 0.1;
@@ -793,6 +802,19 @@ function trimmedLight(sent: Ultraviolet, distance: number): Ultraviolet {
     b: kept(sent.b),
     a: kept(sent.a),
     flares: sent.flares.map((rate) => Number(rate.toPrecision(LIGHT_DIGITS))),
+  };
+}
+
+function trimmedImpacts(impacts: Impacts): Impacts {
+  const kept = (time: number | null) => (time === null ? null : trim(time));
+  return {
+    since: trim(impacts.since),
+    speed: trim(impacts.speed),
+    boiled: kept(impacts.boiled),
+    scorched: kept(impacts.scorched),
+    sterile: kept(impacts.sterile),
+    craters: trim(impacts.craters),
+    thrown: trim(impacts.thrown),
   };
 }
 
@@ -1260,6 +1282,7 @@ function walledOf(planet: Physics, lot: Lot, site: Site, done: number, moon: Phy
 }
 
 const hottest = new WeakMap<Physics, number>();
+const widths = new Map<number, number>();
 const unspent = new WeakMap<Physics, Physics>();
 
 interface Reading {
@@ -1378,6 +1401,12 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0): Physics {
   const part = share === 1 || lot.gas === 0 ? 1 : Math.min(1, gasShare(born) / gasShare(lot.mass));
   const drawn = lot.gas * part;
   const framing = framed({ ...lot, mass: born, gas: drawn }, site, fed);
+  if (share === 1 && fed === 0) {
+    if (widths.size >= WIDTHS_KEPT) {
+      widths.clear();
+    }
+    widths.set(lot.vigor, framing.radius);
+  }
   const { light, glow, bare, worst, inner, fluid, grip } = framing;
   const grown = smooth(MOON_FROM, 1, share);
   const exposed = lot.life === 0 && !lot.beyond;
@@ -3097,6 +3126,7 @@ function trimmed(physics: Physics): Physics {
     ...(physics.bands === undefined ? {} : { bands: trimmedBands(physics.bands) }),
     ...(physics.winter === undefined ? {} : { winter: trimmedWinter(physics.winter) }),
     ...(physics.rain === undefined ? {} : { rain: trimmedRain(physics.rain) }),
+    ...(physics.impacts === undefined ? {} : { impacts: trimmedImpacts(physics.impacts) }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),
     lost: trim(physics.lost),
@@ -3373,6 +3403,7 @@ function fed(bodies: Body[]): Body[] {
 }
 
 function laid(world: number, plan: Plan): { home: number | null; bodies: Body[]; anchor: Anchor } {
+  widths.clear();
   const random = createRandom(world ^ SYSTEM_SALT);
   const taken = new Set<string>();
   const marks = createRandom(world ^ MARK_SALT);
@@ -3786,6 +3817,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         return time >= sprung && (freed === null || freed.at > time) && !left(course(time));
       },
       pitch: null,
+      berth: site.orbit,
     };
     draft.aged = (age) => {
       if (replaced) {
@@ -4790,6 +4822,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
               at === 0 ? null : chain,
             );
             member.absent = opening === null;
+            member.berth = link.orbit;
             member.sprout = opening === null ? null : { ...link, orbit: opening, turn: 1 };
             member.setting = start;
             Object.assign(member, lieOf(opening ?? link.orbit, levels[at]));
@@ -4868,6 +4901,7 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
             null,
           );
           sprig.absent = first === null;
+          sprig.berth = edge;
           sprig.sprout = first;
           sprig.aboard = (time) => parked(cycles(time).moon) !== null;
           loosed(sprig, (time) => parked(cycles(time).moon)?.orbit ?? null);
@@ -5438,6 +5472,97 @@ function laid(world: number, plan: Plan): { home: number | null; bodies: Body[];
         draft.strew?.(moment);
       }
     }
+  }
+  const spikes = createRandom(world ^ SPIKE_SALT);
+  const spiked = spikes.next() < SPIKE_SHARE;
+  const spikeAt = between(spikes, SPIKE_FROM[0], SPIKE_FROM[1]) * GIGAYEAR;
+  const homes = new Map<Draft, { row: Row; zone: Zone; flux: Flux }>();
+  for (const post of posts.values()) {
+    post.zones.forEach((zone, level) => {
+      const rows = post.rows[level];
+      const belts = post.belts[level];
+      const rubble = rows.reduce(
+        (sum, { draft, mass, rocky }) =>
+          rocky && !belted.has(draft) && mass >= FLASH_LEAST * EARTH_MASS
+            ? sum + FLASH_SHARE * mass
+            : sum,
+        0,
+      );
+      const inner = belts.filter((belt) => belt.ice < BELT_ICY);
+      const giant = Math.max(0, ...rows.filter(({ dwarf }) => !dwarf).map(({ mass }) => mass));
+      const left = {
+        rubble,
+        inner: inner.reduce((sum, belt) => sum + belt.mass, 0),
+        outer:
+          belts.reduce((sum, belt) => sum + belt.mass, 0) -
+          inner.reduce((sum, belt) => sum + belt.mass, 0),
+        giant,
+      };
+      const calm = fluxOf(left, null);
+      const flux =
+        spiked && giant >= GIANT_LEAST ? fluxOf(left, spikeOf(calm.tail, spikeAt)) : calm;
+      for (const row of rows) {
+        homes.set(row.draft, { row, zone, flux });
+      }
+    });
+  }
+  for (const draft of drafts) {
+    const { physics } = draft;
+    if (draft.gone || draft.absent || starborn(physics) || wrapped(physics)) {
+      continue;
+    }
+    let body = draft;
+    let moon: Draft | null = null;
+    let home = homes.get(body);
+    while (home === undefined) {
+      const aside = body.shared?.with ?? body.freed?.from ?? null;
+      const next = aside ?? body.parent;
+      if (next === null || starborn(drafts[next].physics)) {
+        break;
+      }
+      if (aside === null) {
+        moon = body;
+      }
+      body = drafts[next];
+      home = homes.get(body);
+    }
+    if (home === undefined) {
+      continue;
+    }
+    const mass = physics.mass + physics.lost;
+    const approach = approachOf(home.zone.centre.mass, home.row.orbit);
+    const around =
+      moon === null
+        ? { approach, crowd: 1 }
+        : aroundOf(approach, home.row.mass, moon.berth ?? moon.physics.orbit);
+    const steam = mass >= FLASH_LEAST * EARTH_MASS ? STEAM_YEARS * YEAR : 0;
+    const target = {
+      mass,
+      radius: widths.get(physics.vigor) ?? physics.radius,
+      icy: physics.vent === undefined,
+      ...around,
+      from: Math.max(home.row.whole + steam, draft.sprout?.born ?? 0),
+    };
+    const { vent } = physics;
+    const past = vent?.past ?? [];
+    const chance = createRandom(Math.floor(physics.vigor * 0x7fffffff) ^ STRIKE_SALT);
+    const { impacts, thrown, struck } = struckOf(home.flux, target, past, age, chance);
+    draft.physics = {
+      ...physics,
+      impacts,
+      ...(vent === undefined
+        ? {}
+        : {
+            vent: {
+              ...vent,
+              past: past.map((step, at) => ({
+                ...step,
+                thrown: trim(thrown[at]),
+                struck: trim(struck[at]),
+              })),
+            },
+          }),
+    };
   }
   const draws = drafts.map((draft, at) => {
     const marked = draft.stream ?? (draft.sprung ? sprout : draft.apart ? rare : marks);

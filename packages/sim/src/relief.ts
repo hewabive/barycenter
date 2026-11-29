@@ -60,6 +60,7 @@ const STAND_ICE = 0.4;
 const PIT_AIR = [3, 5];
 const PIT_STIR = 0.85;
 const PIT_SEED = 83;
+const PIT_STRUCK = 1e-3;
 const PIT_KEPT_ROCK = 0.6;
 const PIT_KEPT_ICE = 0.15;
 
@@ -339,7 +340,9 @@ export function cratersOf(physics: Physics, lively: number, seed: number): numbe
   const bare = 1 - smooth(PIT_AIR[0], PIT_AIR[1], Math.log10(Math.max(physics.air, 1)));
   const least = mix(PIT_KEPT_ROCK, PIT_KEPT_ICE, icyOf(physics));
   const kept = mix(least, 1, createRandom(seed + PIT_SEED).next());
-  const share = bare * (1 - PIT_STIR * lively) * (1 - moltenOf(physics)) * kept;
+  const struck =
+    physics.impacts === undefined ? 1 : 1 - Math.exp(-physics.impacts.craters / PIT_STRUCK);
+  const share = bare * (1 - PIT_STIR * lively) * (1 - moltenOf(physics)) * kept * struck;
   return Math.round(1000 * share) / 1000;
 }
 

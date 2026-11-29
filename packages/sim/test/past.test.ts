@@ -21,12 +21,33 @@ const near = (one: number, other: number) =>
 
 test("the past a body keeps, with its bands of climate, is the same at whatever age its system is read", () => {
   let gathered = 0;
+  let struckBodies = 0;
   for (const [seed, ages, what] of READS) {
     const [first, ...later] = ages.map((age) =>
       sketchSystem(seed, { settled: false, star: null, age: age * GIGAYEAR }),
     );
     let kept = 0;
     for (const body of first.bodies) {
+      const struck = body.physics.impacts;
+      for (const read of later) {
+        const again = read.bodies.find((other) => other.name === body.name)?.physics.impacts;
+        if (struck === undefined || again === undefined) {
+          continue;
+        }
+        const label = `${seed}, ${what}: ${body.name}`;
+        assert.equal(again.since, struck.since, `${label} since`);
+        assert.ok(close(again.speed, struck.speed), `${label} speed`);
+        for (const key of ["boiled", "scorched", "sterile"] as const) {
+          const then = again[key];
+          const now = struck[key];
+          assert.ok(
+            (then !== null && then > body.physics.age) || then === now,
+            `${label} ${key} ${then} ${now}`,
+          );
+        }
+        assert.ok(again.craters >= struck.craters && again.thrown >= struck.thrown, label);
+        struckBodies += 1;
+      }
       const past = (body.physics.vent?.past ?? []).filter(({ since }) => since < body.physics.age);
       if (body.gathered !== null && past.length > 0) {
         const born = body.physics.age - body.gathered.since;
@@ -75,6 +96,12 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
           lit.flares.forEach((rate, at) => {
             assert.ok(near(seen.flares[at], rate), `${label} flares ${rate}`);
           });
+          for (const key of ["thrown", "struck"] as const) {
+            const one = surface[key];
+            const other = same[key];
+            assert.ok(one !== undefined && other !== undefined, `${label} ${key}`);
+            assert.ok(one === other || close(one, other), `${label} ${key} ${other} ${one}`);
+          }
           for (const spans of ["edges", "snow"] as const) {
             assert.equal(same[spans].length, surface[spans].length, `${label} ${spans}`);
             same[spans].forEach((edge, at) => {
@@ -88,4 +115,5 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
     assert.ok(kept > 40, `${seed} kept ${kept}`);
   }
   assert.ok(gathered > 0, `${gathered} moons gathered from a ring keep a past`);
+  assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);
 });

@@ -312,6 +312,7 @@ export {
   type Gas,
   type Gathered,
   type HoldingOrders,
+  type Impacts,
   type JointKind,
   type JointState,
   KINDS,
