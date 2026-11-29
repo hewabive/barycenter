@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { warmthOf } from "../src/heat.ts";
 import { GIGAYEAR, starborn } from "../src/physics.ts";
 import { orbitThen, sketchSystem } from "../src/system.ts";
 import type { Surface } from "../src/types.ts";
@@ -176,4 +177,69 @@ test("every moon stands where it stood at a time, whatever age its system is rea
     }
   }
   assert.ok(moons > 60, `${moons} moons`);
+});
+
+const HEATED: [seed: number, what: string][] = [
+  [35, "moons caught around giants, most kneaded over seas under their ice"],
+  [18, "a caught moon kneaded over a sea"],
+  [62, "caught moons around a giant"],
+];
+
+test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", () => {
+  let moons = 0;
+  let steps = 0;
+  for (const [seed, what] of HEATED) {
+    const own = sketchSystem(seed, { settled: false, star: null }).bodies[0].physics.age;
+    for (const time of [own, 0.5 * GIGAYEAR]) {
+      const read = (age: number) => sketchSystem(seed, { settled: false, star: null, age });
+      const now = read(time);
+      const later = [2 * time, 10 * GIGAYEAR].filter((age) => age > time).map(read);
+      for (const body of now.bodies) {
+        const { pulls } = body.physics;
+        if (pulls === undefined || body.parent === null) {
+          continue;
+        }
+        const label = `${seed}, ${what}: ${body.name} read at ${time / GIGAYEAR}`;
+        const past = warmthOf(body.physics, now.bodies[body.parent].physics)?.past ?? [];
+        for (const system of later) {
+          const again = system.bodies.find((other) => other.name === body.name);
+          if (
+            again === undefined ||
+            again.parent === null ||
+            again.physics.mass !== body.physics.mass ||
+            again.physics.ice !== body.physics.ice
+          ) {
+            continue;
+          }
+          const kept = again.physics.pulls ?? [];
+          assert.deepEqual(
+            kept.slice(0, pulls.length).map(({ ground, ...pull }) => pull),
+            pulls.map(({ ground, ...pull }) => pull),
+            `${label}: its tidal past`,
+          );
+          pulls.forEach((pull, at) => {
+            const ground = kept[at]?.ground;
+            assert.ok(
+              pull.ground === ground || (pull.ground !== undefined && ground !== undefined),
+              `${label}: ground`,
+            );
+          });
+          const then = warmthOf(again.physics, system.bodies[again.parent].physics)?.past ?? [];
+          for (const era of past.filter((era) => era.time < time * (1 - 1e-9))) {
+            const same = then.find((other) => other.time === era.time);
+            assert.ok(same !== undefined, `${label}: ${era.time / GIGAYEAR} missing`);
+            assert.ok(close(same.tide, era.tide), `${label}: heat ${same.tide} ${era.tide}`);
+            assert.ok(
+              close(same.stretch, era.stretch),
+              `${label}: stretch ${same.stretch} ${era.stretch}`,
+            );
+            steps += 1;
+          }
+        }
+        moons += 1;
+      }
+    }
+  }
+  assert.ok(moons > 30, `${moons} moons`);
+  assert.ok(steps > 1000, `${steps} steps`);
 });

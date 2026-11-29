@@ -230,7 +230,7 @@ const moonOf = (
 const ratioAt = (bearer: Bearer, paths: Path[], inner: number, outer: number, time: number) =>
   (fateOf(bearer, paths[outer], time).orbit / fateOf(bearer, paths[inner], time).orbit) ** 1.5;
 
-test("moons that close in on each other are caught as Io, Europa and Ganymede were, two to one twice", () => {
+test("moons that close in on each other are caught as Io, Europa and Ganymede were, two to one twice, each held oval", () => {
   const bearer = bearerOf(jupiter, NEVER, 5e10);
   const riders = [
     moonOf(8.93e22, 1.8216e6, 0.8 * 4.217e8, 0.015, 1),
@@ -259,8 +259,13 @@ test("moons that close in on each other are caught as Io, Europa and Ganymede we
   const bonds = at(now);
   assert.equal(bonds.length, 2);
   assert.ok(bonds.every((bond) => bond.heat > 1e12 && bond.forced > 0));
-  assert.ok(paths[0].forced(now) > 0.001 && paths[0].forced(now) < 0.01, `${paths[0].forced(now)}`);
-  assert.equal(paths[2].forced(now), 0);
+  const [io, europa, ganymede] = paths.map((path) => path.forced(now));
+  assert.ok(io > 0.001 && io < 0.01, `Io ${io}`);
+  assert.ok(europa > io && ganymede > 0 && ganymede < io, `Europa ${europa}, Ganymede ${ganymede}`);
+  const group = bonds.reduce((sum, bond) => sum + bond.heat, 0);
+  assert.ok(paths.every((path) => Math.abs(path.heat(now) / group - 1) < 1e-9));
+  const rests = paths.map((path) => path.rest(now));
+  assert.ok(rests[1] > rests[0] && rests[2] > rests[1], `Io sheds the most: ${rests}`);
 });
 
 test("moons that draw apart are never caught, and moons that cannot be caught keep five and a quarter Hill radii", () => {

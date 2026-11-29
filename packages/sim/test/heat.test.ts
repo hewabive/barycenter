@@ -275,7 +275,7 @@ test("moons in step keep an oval that their planet's tide pays for, Io more with
   assert.ok(Math.abs(closing / paid - 2) < 1e-9);
 });
 
-test("tides have rounded the paths of old close moons unless a neighbor in step holds them", () => {
+test("tides have rounded the paths of old close moons unless a catch holds them or held them lately", () => {
   let rounded = 0;
   let forced = 0;
   for (let seed = 1; seed <= 160; seed++) {
@@ -288,11 +288,16 @@ test("tides have rounded the paths of old close moons unless a neighbor in step 
         continue;
       }
       const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
-      const spans = physics.age / roundingOf(physics, host.mass, loss);
+      const stepped = stepsOf(system).some(
+        (step) => step.inner === body.name || step.outer === body.name,
+      );
+      const caught = stepped
+        ? 0
+        : ((physics.pulls ?? []).findLast(({ heat }) => heat > 0)?.since ?? 0);
+      const spans = (physics.age - caught) / roundingOf(physics, host.mass, loss);
       if (spans < 30) {
         continue;
       }
-      const stepped = stepsOf(system).some((step) => step.inner === body.name);
       if (stepped) {
         forced += physics.stretch > 1e-6 ? 1 : 0;
       } else {

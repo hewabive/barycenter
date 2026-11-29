@@ -1,20 +1,25 @@
 import { spreadOf } from "./disks.ts";
 import { interiorOf } from "./interior.ts";
-import { BROWN_LEAST, densityOf, GRAVITY, READ_MOST } from "./physics.ts";
+import { BROWN_LEAST, densityOf, GRAVITY, READ_MOST, YEAR } from "./physics.ts";
 import type { Random } from "./random.ts";
 import {
   chanceOf,
+  type Drive,
   drawOf,
+  drivesOf,
   type Host,
   heatsOf,
   heftOf,
   looseOf,
+  type Member,
   offsetOf,
+  orderOf,
+  ratioOf,
   STEPS,
   type Step,
   reachOf as spanOf,
 } from "./resonance.ts";
-import type { Physics, Wreck } from "./types.ts";
+import type { Physics, Pull, Wreck } from "./types.ts";
 
 const TIDE_BROWN = 1e-6;
 const WAVES_FIT = 0.33;
@@ -50,6 +55,9 @@ const OFFSET_MOST = 0.02;
 const FLOOR_APART = 5.25;
 const KICKED = 1.01 ** POWER;
 const ROUNDS_MOST = 4000;
+const PULL_FIRST = 1e5 * YEAR;
+const PULL_NODES = 8;
+const PULL_BEFORE = 1e-9;
 
 export const MOONS_APART = 5;
 export const MOON_STRETCH = 0.02;
@@ -113,6 +121,8 @@ export interface Path {
   day: (time: number) => number;
   held: (time: number) => boolean;
   forced: (time: number) => number;
+  heat: (time: number) => number;
+  rest: (time: number) => number;
 }
 
 export interface Fate {
@@ -461,7 +471,7 @@ export function pathOf(bearer: Bearer, rider: Rider): Path {
     return (2 * Math.PI) / Math.max(spinAt(at, orbit), 1e-30);
   };
   const held = (when: number) => holds.some(([from, to]) => when >= from && when < to);
-  return { rider, pieces, end, ending, day, held, forced: () => 0 };
+  return { rider, pieces, end, ending, day, held, forced: () => 0, heat: () => 0, rest: () => 0 };
 }
 
 interface Tie {
@@ -514,6 +524,23 @@ interface Standing {
   orbits: number[];
   forced: number[];
   heats: number[];
+  drives: Drive[];
+}
+
+const DRIVE_PASSES = 2;
+
+function heldTo(drive: Drive, damping: (heat: number) => number): number {
+  if (!(drive.heat > 0)) {
+    return 0;
+  }
+  let stretch = 0;
+  for (let pass = 0; pass < DRIVE_PASSES; pass++) {
+    const own = damping(
+      drive.heat * (stretch > 0 ? 1 - (drive.rest * stretch ** 2) / drive.heat : 0),
+    );
+    stretch = own + drive.rest > 0 ? Math.sqrt(drive.heat / (own + drive.rest)) : 0;
+  }
+  return stretch;
 }
 
 export interface Lock {
@@ -764,32 +791,59 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = []): Tr
     const rounding = (rider.mass * turn ** 2 * orbit ** 2) / rider.damping(orbit, host, 0, time);
     return rider.stretch * Math.exp(-Math.max(0, time - rider.born) / rounding);
   };
+  const precessionOf = (entry: number, time: number): number | null => {
+    const unit = units.get(entry);
+    const tie = unit?.ties.find(
+      (tie) =>
+        tie.step !== null &&
+        orderOf(tie.step) === 1 &&
+        (tie.inner === entry || tie.outer === entry),
+    );
+    if (unit === undefined || tie === undefined || tie.step === null) {
+      return null;
+    }
+    const near = orbitOf(lineOf(unit, tie.inner, time).value, time);
+    const far = orbitOf(lineOf(unit, tie.outer, time).value, time);
+    const turn = Math.sqrt((GRAVITY * (hostAt(time).mass + entries[tie.outer].mass)) / far ** 3);
+    const offset = (far / near) ** 1.5 / ratioOf(tie.step) - 1;
+    return offset > 0 ? tie.step.fast * turn * offset : null;
+  };
   const offsetFor = (inner: number, outer: number, step: Step, time: number) => {
     const one = entries[inner];
     const other = entries[outer];
-    if (one.damping === null) {
+    if (one.damping === null || orderOf(step) !== 1) {
       return 0;
     }
     const host = hostAt(time);
     const orbit = orbitOf(levelOf(inner, time), time);
     const orbits = [orbit, orbit * spanOf(step)];
+    const shared = precessionOf(inner, time) ?? precessionOf(outer, time);
+    if (shared !== null) {
+      const turn = Math.sqrt((GRAVITY * (host.mass + other.mass)) / orbits[1] ** 3);
+      return Math.min(OFFSET_MOST, shared / (step.fast * turn));
+    }
     const signs = signsOf(bearer, [one, other], orbits, time);
-    const [heat] = heatsOf(
-      [
-        { mass: one.mass, orbit: orbits[0], sign: signs[0] },
-        { mass: other.mass, orbit: orbits[1], sign: signs[1] },
-      ],
-      [[0, 1]],
-      host,
-    );
-    if (!(heat > 0)) {
+    const pair: Member[] = [
+      { mass: one.mass, orbit: orbits[0], sign: signs[0] },
+      { mass: other.mass, orbit: orbits[1], sign: signs[1] },
+    ];
+    const heats = heatsOf(pair, [[0, 1]], host);
+    if (!(heats[0] > 0)) {
       return 0;
     }
-    const forced = Math.sqrt(heat / one.damping(orbit, host.mass, heat, time));
-    return Math.min(
-      OFFSET_MOST,
-      offsetOf(step, Math.min(forced, MOON_STRETCH), other.mass / host.mass),
+    const riders = [one, other];
+    const [drive] = drivesOf(
+      pair,
+      [{ inner: 0, outer: 1, step }],
+      heats,
+      host,
+      (at, heat) => riders[at].damping?.(orbits[at], host.mass, heat, time) ?? 0,
     );
+    const forced = heldTo(drive, (heat) => one.damping?.(orbit, host.mass, heat, time) ?? 0);
+    if (!(forced > 0)) {
+      return 0;
+    }
+    return Math.min(OFFSET_MOST, offsetOf(step, forced, other.mass / host.mass));
   };
   const levelsOf = (inner: number, outer: number, time: number): Level[] => {
     const one = entries[inner];
@@ -897,24 +951,23 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = []): Tr
       unit.members.indexOf(tie.inner),
       unit.members.indexOf(tie.outer),
     ]);
-    const heats = heatsOf(
-      members.map((rider, at) => ({ mass: rider.mass, orbit: orbits[at], sign: signs[at] })),
-      links,
+    const placed = members.map((rider, at) => ({
+      mass: rider.mass,
+      orbit: orbits[at],
+      sign: signs[at],
+    }));
+    const heats = heatsOf(placed, links, host);
+    const drives = drivesOf(
+      placed,
+      unit.ties.map((tie, at) => ({ inner: links[at][0], outer: links[at][1], step: tie.step })),
+      heats,
       host,
+      (at, heat) => members[at].damping?.(orbits[at], host.mass, heat, time) ?? 0,
     );
-    const taken = members.map(() => 0);
-    unit.ties.forEach((tie, at) => {
-      if (tie.step !== null && heats[at] > 0) {
-        taken[links[at][0]] += heats[at];
-      }
-    });
-    const forced = members.map((rider, at) => {
-      if (rider.damping === null || !(taken[at] > 0)) {
-        return 0;
-      }
-      return Math.sqrt(taken[at] / rider.damping(orbits[at], host.mass, taken[at], time));
-    });
-    return { orbits, forced, heats };
+    const forced = members.map((rider, at) =>
+      heldTo(drives[at], (heat) => rider.damping?.(orbits[at], host.mass, heat, time) ?? 0),
+    );
+    return { orbits, forced, heats, drives };
   };
   const rateOf = (side: number[], time: number, values: Map<number, number>): number => {
     const anchor = side.find((entry) => !own(entry));
@@ -1386,6 +1439,8 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = []): Tr
       day: (when) => own.day(stopped ? Math.min(when, end) : when),
       held: (when) => when < end && when < tied[entry] && own.held(when),
       forced: (when) => read(when, (standing, member) => standing.forced[member], 0),
+      heat: (when) => read(when, (standing, member) => standing.drives[member].heat, 0),
+      rest: (when) => read(when, (standing, member) => standing.drives[member].rest, 0),
     };
   });
   const forcedOf = (rider: Rider, when: number) => {
@@ -1429,6 +1484,80 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = []): Tr
     return bonds;
   };
   return { paths, locks, at, forcedOf };
+}
+
+export function pullsOf(
+  from: number,
+  age: number,
+  marks: number[],
+  at: (time: number) => Omit<Pull, "since"> | null,
+  trim: (value: number) => number,
+): Pull[] {
+  const times: [number, number][] = [[from, from]];
+  let end = PULL_FIRST;
+  for (let step = 1; end < age && end < READ_MOST; step++) {
+    end = Math.min(READ_MOST, PULL_FIRST * 10 ** (step / PULL_NODES));
+    if (end > from) {
+      times.push([end, end]);
+    }
+  }
+  if (PULL_FIRST > from) {
+    times.push([PULL_FIRST, PULL_FIRST]);
+  }
+  for (const mark of new Set(marks)) {
+    if (mark > from && mark < end) {
+      times.push([mark, mark * (1 - PULL_BEFORE)], [mark, mark]);
+    }
+  }
+  times.sort((left, right) => left[0] - right[0] || left[1] - right[1]);
+  const pulls: Pull[] = [];
+  for (const [since, when] of times) {
+    const here = at(when);
+    if (here === null || !Number.isFinite(here.orbit) || !Number.isFinite(here.heat)) {
+      break;
+    }
+    const pull: Pull = {
+      since: trim(since),
+      orbit: trim(here.orbit),
+      around: trim(here.around),
+      heat: trim(here.heat),
+      ...(here.rest === undefined || !(here.heat > 0) ? {} : { rest: trim(here.rest) }),
+      ...(here.most === undefined ? {} : { most: trim(here.most) }),
+    };
+    const last = pulls.at(-1);
+    if (
+      last === undefined ||
+      last.since !== pull.since ||
+      last.orbit !== pull.orbit ||
+      last.around !== pull.around ||
+      last.heat !== pull.heat ||
+      last.rest !== pull.rest ||
+      last.most !== pull.most
+    ) {
+      pulls.push(pull);
+    }
+  }
+  return pulls;
+}
+
+export function spaceOf(bearer: Bearer, path: Path, others: Path[], time: number): number {
+  const { orbit } = fateOf(bearer, path, time);
+  const at = stageAt(bearer, time);
+  const { mass } = bearer.stages[at];
+  const rest = bearer.rest * bearer.hold * Math.cbrt(widthAt(bearer, at));
+  let most = Math.min(1 - tearOf(bearer, at, path.rider.grain) / orbit, rest / orbit - 1);
+  for (const other of others) {
+    if (other === path || other.rider.born > time) {
+      continue;
+    }
+    const near = fateOf(bearer, other, time);
+    if (!near.fell && !near.lost) {
+      const hill = Math.cbrt((path.rider.mass + other.rider.mass) / (3 * mass));
+      const room = Math.abs(near.orbit - orbit) - (MOONS_APART * hill * (near.orbit + orbit)) / 2;
+      most = Math.min(most, room / (2 * orbit));
+    }
+  }
+  return Math.max(0, most);
 }
 
 export function fateOf(bearer: Bearer, path: Path, time: number): Fate {

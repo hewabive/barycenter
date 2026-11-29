@@ -1106,6 +1106,10 @@ export function rocheOf(radius: number, density: number, grain: number): number 
   return ROCHE * radius * Math.cbrt(density / grain);
 }
 
+export function frozenHeat(light: number): number {
+  return ((light * (1 - BRIGHT_ICE)) / (4 * RADIATION)) ** 0.25;
+}
+
 export function balanceHeat(glow: number, distance: number, albedo: number): number {
   return ((glow * (1 - albedo)) / (16 * Math.PI * RADIATION * distance ** 2)) ** 0.25;
 }

@@ -84,11 +84,22 @@ export interface Physics {
   vent?: Vent;
   tide?: number;
   laid?: number;
+  pulls?: Pull[];
   sulfur?: number;
   bands?: Bands;
   winter?: Winter;
   rain?: Rain;
   impacts?: Impacts;
+}
+
+export interface Pull {
+  since: number;
+  orbit: number;
+  around: number;
+  heat: number;
+  rest?: number;
+  most?: number;
+  ground?: number;
 }
 
 export interface Impacts {

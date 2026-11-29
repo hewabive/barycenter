@@ -25,6 +25,12 @@ export interface Host {
   tide: number;
 }
 
+export interface Link {
+  inner: number;
+  outer: number;
+  step: Step | null;
+}
+
 const FIRST_STEPS = [2, 3, 4, 5, 6, 7, 8];
 const SECOND_STEPS = [3, 5, 7];
 const FIRST_COEFFICIENTS: Record<number, [number, number]> = {
@@ -45,6 +51,7 @@ const SECOND_SURE = 0.8;
 const SECOND_FIT = [0.867, -0.48];
 const SECOND_PACE = 0.3;
 const ESCAPE = 2;
+const SHARE_PASSES = 2;
 const HALVINGS = 60;
 const EARTH_SHARE = EARTH_MASS / SUN_MASS;
 const MILLION = 1e6 * YEAR;
@@ -67,7 +74,7 @@ export function orderOf(step: Step): number {
   return step.fast - step.slow;
 }
 
-function coefficientsOf(fast: number): [number, number] {
+export function coefficientsOf(fast: number): [number, number] {
   const known = FIRST_COEFFICIENTS[fast];
   if (known !== undefined) {
     return known;
@@ -210,4 +217,72 @@ export function heatsOf(members: Member[], links: [number, number][], host: Host
     const flux = [...side].reduce((sum, member) => sum + drifts[member], 0);
     return flux * (turns[inner] - turns[outer]);
   });
+}
+
+export interface Drive {
+  heat: number;
+  rest: number;
+}
+
+export function drivesOf(
+  members: Member[],
+  links: Link[],
+  heats: number[],
+  host: Host,
+  damping: (member: number, heat: number) => number,
+): Drive[] {
+  const drives = members.map(() => ({ heat: 0, rest: 0 }));
+  const levers = members.map(() => 0);
+  const roots = members.map((_, at) => at);
+  const rootOf = (at: number): number => {
+    let root = at;
+    while (roots[root] !== root) {
+      root = roots[root];
+    }
+    roots[at] = root;
+    return root;
+  };
+  const turns = members.map(({ mass, orbit }) =>
+    Math.sqrt((GRAVITY * (host.mass + mass)) / orbit ** 3),
+  );
+  const firsts = links.flatMap((link, at) => {
+    if (link.step === null || !(heats[at] > 0)) {
+      return [];
+    }
+    if (orderOf(link.step) !== 1) {
+      drives[link.inner].heat += heats[at];
+      return [];
+    }
+    roots[rootOf(link.inner)] = rootOf(link.outer);
+    return [{ ...link, step: link.step, heat: heats[at] }];
+  });
+  const totals = new Map<number, number>();
+  for (const { inner, outer, step, heat } of firsts) {
+    const [one, two] = coefficientsOf(step.fast);
+    const inside = members[inner];
+    const beyond = members[outer];
+    levers[inner] +=
+      (beyond.mass / host.mass) *
+      Math.abs(one) *
+      Math.sqrt(beyond.orbit / inside.orbit) *
+      turns[outer];
+    levers[outer] += (inside.mass / host.mass) * Math.abs(two) * turns[outer];
+    totals.set(rootOf(inner), (totals.get(rootOf(inner)) ?? 0) + heat);
+  }
+  for (const [root, total] of totals) {
+    const group = members.flatMap((_, at) => (rootOf(at) === root && levers[at] > 0 ? [at] : []));
+    let parts = group.map(() => 0);
+    let weights = parts;
+    for (let pass = 0; pass < SHARE_PASSES; pass++) {
+      weights = group.map((at, part) => damping(at, parts[part]) * levers[at] ** 2);
+      const sum = weights.reduce((all, weight) => all + weight, 0);
+      parts = weights.map((weight) => (sum > 0 ? (total * weight) / sum : 0));
+    }
+    const sum = weights.reduce((all, weight) => all + weight, 0);
+    group.forEach((at, part) => {
+      drives[at].heat += total;
+      drives[at].rest += (sum - weights[part]) / levers[at] ** 2;
+    });
+  }
+  return drives;
 }
