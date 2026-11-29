@@ -184,6 +184,7 @@ const ROUNDED = 1e-3;
 const THAWED = 273.16;
 const POROUS_MOST = 0.4;
 const POROUS_SPAN = [18.5, 20.5];
+export const POROUS_UNDER = 10 ** POROUS_SPAN[1];
 const TURNING_FLUID = 0.25;
 const TURNING_EVEN = 0.4;
 const LOVE_FLUID = 0.4;

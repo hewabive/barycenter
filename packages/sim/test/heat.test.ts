@@ -206,7 +206,7 @@ test("seas lie under the ice of the large cold moons about as deep as published"
   const titan = held(made(1.3452e23, 0, 0.48, 94), 1.22187e9, 0.0288, 15.945);
   const saturn = { ...jupiter, mass: 5.683e26, radius: 5.82e7 };
   const roofs: [name: string, moon: Physics, host: Physics, least: number, most: number][] = [
-    ["Europa", europa, jupiter, 19e3, 60e3],
+    ["Europa", europa, jupiter, 19e3, 39e3],
     ["Ganymede", ganymede, jupiter, 70e3, 134e3],
     ["Callisto", callisto, jupiter, 90e3, 132e3],
     ["Titan", titan, saturn, 50e3, 141e3],
@@ -220,6 +220,32 @@ test("seas lie under the ice of the large cold moons about as deep as published"
   const small = held(made(2.3e21, 0, 0.75, 76), 5.27e8, 0.001, 4.52);
   assert.equal(warmthOf(small, saturn)?.sea, null);
   assert.equal(warmthOf({ ...earth(), heat: 288 }, null)?.sea, null);
+});
+
+test("a porous core and warm ice keep the sea of Enceladus and thin the ice of Europa", () => {
+  const saturn = { ...jupiter, mass: 5.683e26, radius: 5.82e7 };
+  const enceladus = held(made(1.08e20, 0, 0.44, 75), 2.3802e8, 0.0047, 1.3702);
+  const warmth = warmthOf(enceladus, saturn);
+  assert.ok(warmth?.sea, "Enceladus");
+  const { sea } = warmth;
+  assert.ok(between(sea.roof, 20e3, 30e3), `Enceladus roof ${sea.roof}`);
+  assert.ok(sea.hydrogen > 0, "the sea of Enceladus reaches its rock");
+  const given = warmth.flow * face(enceladus);
+  assert.ok(between(given, 25e9, 40e9), `Enceladus gives off ${given}`);
+  assert.ok(between(sea.core, 10e9, 30e9), `Enceladus core ${sea.core}`);
+  assert.ok(sea.shell < 2e9, `Enceladus ice ${sea.shell}`);
+  const icy = warmthOf(europa, jupiter);
+  assert.ok(icy?.sea, "Europa");
+  assert.ok(icy.sea.shell > icy.decay, `Europa ice ${icy.sea.shell}`);
+  assert.ok(between(icy.flow, 0.0137, 0.0284), `Europa gives off ${icy.flow}`);
+  const mimas = held(made(3.75e19, 0, 0.6, 64), 1.8554e8, 0.0196, 0.9424);
+  assert.equal(warmthOf(mimas, saturn)?.sea, null);
+  const cold = yieldOf({ ...enceladus, fluid: false });
+  const left = 0.0047 * Math.exp(-AGE / roundingOf(enceladus, saturn.mass, cold));
+  const loose = { ...enceladus, laid: 0.0047, stretch: left };
+  assert.equal(warmthOf(loose, saturn)?.sea, null, "no neighbor holds the oval of Enceladus");
+  const dense = held(made(1.095e21, 0, 0.5, 87), 3.774e8, 0.0022, 2.7369);
+  assert.equal(warmthOf(dense, saturn)?.sea?.core ?? 0, 0);
 });
 
 test("two moons in step keep an oval that their planet's tide pays for", () => {
