@@ -6857,8 +6857,35 @@ function laid(world: number, plan: Plan): Laid {
   return { ...ranked(fed(finished), home), anchor, traces, steps };
 }
 
+interface LaidOnce {
+  world: number;
+  plan: Plan;
+  survey: boolean;
+  made: Laid;
+}
+
+let lastLaid: LaidOnce | null = null;
+
+function laidFor(world: number, plan: Plan, survey: boolean): Laid {
+  const kept = lastLaid;
+  lastLaid = null;
+  if (
+    kept !== null &&
+    kept.survey !== survey &&
+    kept.world === world &&
+    kept.plan.settled === plan.settled &&
+    Object.is(kept.plan.star, plan.star) &&
+    Object.is(kept.plan.age, plan.age)
+  ) {
+    return kept.made;
+  }
+  const made = laid(world, plan);
+  lastLaid = { world, plan: { ...plan }, survey, made };
+  return made;
+}
+
 export function sketchSystem(world: number, plan: Plan): Sketch {
-  const { home, bodies, anchor, traces, steps } = laid(world, plan);
+  const { home, bodies, anchor, traces, steps } = laidFor(world, plan, false);
   const sketch = { home, bodies: arranged(bodies, anchor) };
   traced.set(sketch.bodies, traces);
   locked.set(sketch.bodies, steps);
@@ -6866,7 +6893,7 @@ export function sketchSystem(world: number, plan: Plan): Sketch {
 }
 
 export function surveySystem(world: number, plan: Plan): Survey {
-  const { home, bodies, anchor, traces, steps } = laid(world, plan);
+  const { home, bodies, anchor, traces, steps } = laidFor(world, plan, true);
   const survey = { home, bodies: measured(bodies, anchor.radius), unit: anchor.radius };
   traced.set(survey.bodies, traces);
   locked.set(survey.bodies, steps);

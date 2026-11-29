@@ -1413,7 +1413,9 @@ function reckonedClimate(given: Volatiles): Climate {
     let air = sumOf(given.stock);
     let partials = given.stock;
     let bright = BRIGHT_AIR;
-    let trail: number[] = [];
+    let trailed = 0;
+    let first = 0;
+    let second = 0;
     for (let round = 0; round < CLIMATE_ROUNDS; round++) {
       const found = roundAt(heat, air);
       const moved = found.next - heat;
@@ -1426,15 +1428,18 @@ function reckonedClimate(given: Volatiles): Climate {
         break;
       }
       heat += 0.5 * moved;
-      trail.push(heat);
-      if (trail.length === 3) {
-        const first = trail[0];
-        const second = trail[1];
-        const third = trail[2];
+      if (trailed === 0) {
+        first = heat;
+        trailed = 1;
+      } else if (trailed === 1) {
+        second = heat;
+        trailed = 2;
+      } else {
+        const third = heat;
         const bend = third - 2 * second + first;
         const leap = bend === 0 ? 0 : -((third - second) ** 2) / bend;
         heat = Math.abs(leap) <= CLIMATE_LEAP * Math.abs(third - second) ? third + leap : third;
-        trail = [];
+        trailed = 0;
       }
     }
     const sea =
@@ -1453,17 +1458,20 @@ function reckonedClimate(given: Volatiles): Climate {
         : 0;
     const floor = Math.min(given.ceiling ?? STEAMED_HEAT, Math.max(heat, STEAMED_HEAT));
     const ground = heat + (floor - heat) * smothered;
+    const settledAir = air;
+    const settledHeat = heat;
     const sent = (at: number) => {
-      const found = roundAt(at, air);
+      const found = roundAt(at, settledAir);
       return RADIATION * ((at * found.bare) / found.next) ** 4;
     };
     return {
-      air,
+      air: settledAir,
       heat: ground,
       sea,
       bright,
-      slope: () => (sent(heat + SLOPE_STEP) - sent(heat - SLOPE_STEP)) / (2 * SLOPE_STEP),
-      gases: partials.map((part) => part / Math.max(air, 1e-12)),
+      slope: () =>
+        (sent(settledHeat + SLOPE_STEP) - sent(settledHeat - SLOPE_STEP)) / (2 * SLOPE_STEP),
+      gases: partials.map((part) => part / Math.max(settledAir, 1e-12)),
     };
   };
   const mild = runaway ? null : settle(Number.POSITIVE_INFINITY, true);
