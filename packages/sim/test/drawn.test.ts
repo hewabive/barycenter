@@ -71,7 +71,7 @@ test("a system sketched without a home has no life and can be given its star", (
   }
   const sizes = Array.from(
     { length: 60 },
-    (_, seed) => sketchSystem(seed + 1, { settled: false, star: null }).bodies.length,
+    (_, seed) => sketched(seed + 1, { settled: false, star: null }).bodies.length,
   );
   assert.ok(Math.min(...sizes) >= 1 && Math.max(...sizes) > 12 && Math.max(...sizes) < 120);
 });

@@ -17,6 +17,7 @@ import {
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { surveySystem } from "../src/system.ts";
+import { spread } from "./spread.ts";
 
 const pair = (first: number, second: number, orbit: number, stretch = 0) =>
   pairOf(
@@ -220,37 +221,15 @@ test("a star that swells beside a group is bared where its lobe ends", () => {
   assert.ok(Math.abs(after.mass + shed.mass - SUN_MASS) < 1e-9 * SUN_MASS);
 });
 
-test("the stars of a system never gain mass together and none comes back", () => {
-  const ages = [0.3, 1, 2, 4, 6, 8, 9, 10, 11, 12, 13];
-  let passed = 0;
-  for (let seed = 1; seed <= 80; seed++) {
-    let before: { names: Set<string>; mass: number } | null = null;
-    for (const age of ages) {
-      const system = surveySystem(seed, { settled: false, star: null, age: age * GIGAYEAR });
-      const stars = system.bodies.filter((body) => starborn(body.physics));
-      const mass = stars.reduce((sum, body) => sum + body.physics.mass, 0);
-      const names = new Set(stars.map((body) => body.name));
-      const label = `seed ${seed} at ${age}`;
-      for (const body of stars) {
-        const host = body.parent === null ? null : system.bodies[body.parent].physics;
-        const near = body.physics.orbit * (1 - body.physics.stretch);
-        assert.ok(body.lobe <= 1 && body.lobe >= 0, `${label}, ${body.name}: ${body.lobe}`);
-        assert.ok(
-          host === null || !starborn(host) || near > body.physics.radius + host.radius,
-          label,
-        );
-        passed += body.passages.length;
-      }
-      if (before !== null) {
-        assert.ok(mass <= before.mass * (1 + 1e-4), `${label}: ${before.mass} to ${mass}`);
-        assert.ok(
-          [...names].every((name) => before?.names.has(name)),
-          label,
-        );
-      }
-      before = { names, mass };
-    }
-  }
+test("the stars of a system never gain mass together and none comes back", async () => {
+  const seeds = Array.from({ length: 80 }, (_, at) => at + 1);
+  const parts = await spread<number>(
+    new URL("./pairs.ts", import.meta.url),
+    "passagesOf",
+    seeds,
+    3,
+  );
+  const passed = parts.reduce((sum, part) => sum + part, 0);
   assert.ok(passed > 20, `${passed} passages met`);
 });
 

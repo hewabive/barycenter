@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { GIGAYEAR, sketchSystem, starborn, surveySystem } from "../src/index.ts";
+import { densityOf } from "../src/physics.ts";
+import { syncOf, tornAt } from "../src/tides.ts";
+
+export interface Taken {
+  held: number;
+  near: number;
+  free: number;
+  tied: number;
+  nearer: number;
+}
+
+export function takenOf(seeds: number[]): Taken {
+  let held = 0;
+  let near = 0;
+  let free = 0;
+  let tied = 0;
+  let nearer = 0;
+  for (const seed of seeds) {
+    const settled = seed % 2 === 0;
+    const drawn = sketchSystem(seed, { settled, star: null });
+    const { bodies } = surveySystem(seed, { settled, star: null });
+    const once = settled
+      ? []
+      : surveySystem(seed, { settled, star: null, age: 0.2 * GIGAYEAR }).bodies;
+    for (const body of bodies) {
+      const star = body.parent === null ? null : bodies[body.parent];
+      if (star === null || !starborn(star.physics) || starborn(body.physics)) {
+        continue;
+      }
+      const label = `seed ${seed}, ${body.name}`;
+      const { mass, radius, day, year } = body.physics;
+      const moons = bodies.filter((moon) => moon.parent === body.id);
+      const bound = day === year;
+      tied += bound ? moons.length : 0;
+      free += bound ? 0 : moons.length;
+      const dense = densityOf(mass, radius);
+      for (const moon of moons) {
+        const grain = densityOf(moon.physics.mass, moon.physics.radius);
+        assert.ok(moon.physics.orbit > tornAt(radius, dense, grain), `${label}, ${moon.name}`);
+        near += moon.shared === null && moon.physics.orbit < syncOf(mass, day) ? 1 : 0;
+        const before = once.find((each) => each.name === moon.name);
+        const earlier = before !== undefined && body.physics.age > 0.5 * GIGAYEAR;
+        nearer += earlier && before.physics.orbit < 0.98 * moon.physics.orbit ? 1 : 0;
+      }
+      const holder = moons.find((moon) => moon.physics.year === day);
+      if (holder !== undefined) {
+        held += 1;
+        assert.ok(!bound, label);
+        assert.equal(body.id === drawn.home, false, label);
+        assert.equal(drawn.bodies[body.id].day, drawn.bodies[holder.id].year, label);
+        assert.ok(holder.physics.mass > 1e-4 * mass, `${label}: a heavy moon`);
+      }
+    }
+  }
+  return { held, near, free, tied, nearer };
+}

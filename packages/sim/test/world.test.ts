@@ -49,8 +49,10 @@ import {
   yearOf,
 } from "../src/physics.ts";
 import { sidesOf } from "../src/sphere.ts";
-import { lockOf, syncOf, tornAt } from "../src/tides.ts";
-import { SEEDS, sharing, sketches, spent } from "./systems.ts";
+import { lockOf } from "../src/tides.ts";
+import { spread } from "./spread.ts";
+import { SEEDS, sharing, sketches, spent, worldOf } from "./systems.ts";
+import type { Taken } from "./world.ts";
 
 test("the same seed produces the same world", () => {
   assert.deepEqual(createWorld({ seed: 7 }), createWorld({ seed: 7 }));
@@ -62,7 +64,7 @@ test("different seeds produce different worlds", () => {
 
 test("every cell can be reached from every other cell", () => {
   for (const seed of SEEDS) {
-    const { map } = createWorld({ seed });
+    const { map } = worldOf(seed);
     const reached = new Set([0]);
     const queue = [0];
     for (let head = 0; head < queue.length; head++) {
@@ -79,7 +81,7 @@ test("every cell can be reached from every other cell", () => {
 
 test("a world has about twenty regions of uneven size", () => {
   for (const seed of SEEDS) {
-    const { map } = createWorld({ seed });
+    const { map } = worldOf(seed);
     const sizes = map.regions.map((region) => region.cells.length);
     assert.ok(sizes.length >= 18 && sizes.length <= 30, `seed ${seed}`);
     assert.ok(Math.min(...sizes) <= 5, `seed ${seed}`);
@@ -93,7 +95,7 @@ test("a world has about twenty regions of uneven size", () => {
 
 test("every region is one piece of land", () => {
   for (const seed of SEEDS) {
-    const { map } = createWorld({ seed });
+    const { map } = worldOf(seed);
     for (const region of map.regions) {
       const reached = new Set([region.cells[0]]);
       const queue = [region.cells[0]];
@@ -113,7 +115,7 @@ test("every region is one piece of land", () => {
 
 test("an edge gathers the joints between two regions, wide and narrow", () => {
   for (const seed of SEEDS) {
-    const { map } = createWorld({ seed });
+    const { map } = worldOf(seed);
     for (const joint of map.joints) {
       const from = map.cells[joint.a].region;
       const to = map.cells[joint.b].region;
@@ -153,7 +155,7 @@ test("each power starts with the same few cells around its capital and sees its 
 
 test("land is where the relief of the home body rises above its sea", () => {
   for (const seed of SEEDS) {
-    const { map } = createWorld({ seed });
+    const { map } = worldOf(seed);
     const home = map.system.bodies[map.system.home];
     assert.equal(home.physics.life, 1);
     assert.ok(floodedOf(home.physics) > 0, `seed ${seed}`);
@@ -178,7 +180,7 @@ test("land is where the relief of the home body rises above its sea", () => {
 
 test("cells joined by land meet on dry ground and a strait crosses water", () => {
   for (const seed of SEEDS) {
-    const { map } = createWorld({ seed });
+    const { map } = worldOf(seed);
     const home = map.system.bodies[map.system.home];
     const dry = (at: Vector) => elevationAt(home.seed, home.relief, at) > (home.relief.sea ?? 0);
     const sides = new Map(
@@ -197,7 +199,7 @@ test("cells joined by land meet on dry ground and a strait crosses water", () =>
 
 test("a system has one star, a home body and others around them", () => {
   for (const seed of SEEDS) {
-    const { system } = createWorld({ seed }).map;
+    const { system } = worldOf(seed).map;
     assert.deepEqual(
       system.bodies.map((body) => body.id),
       system.bodies.map((_, index) => index),
@@ -657,49 +659,15 @@ test("the hard light takes the heavy air of the rocky planets of red dwarfs and 
   );
 });
 
-test("tides have taken the moons they could reach and left a planet turning with a heavy one", () => {
-  let held = 0;
-  let near = 0;
-  let free = 0;
-  let tied = 0;
-  let nearer = 0;
-  for (let seed = 1; seed <= 200; seed++) {
-    const settled = seed % 2 === 0;
-    const drawn = sketchSystem(seed, { settled, star: null });
-    const { bodies } = surveySystem(seed, { settled, star: null });
-    const once = settled
-      ? []
-      : surveySystem(seed, { settled, star: null, age: 0.2 * GIGAYEAR }).bodies;
-    for (const body of bodies) {
-      const star = body.parent === null ? null : bodies[body.parent];
-      if (star === null || !starborn(star.physics) || starborn(body.physics)) {
-        continue;
-      }
-      const label = `seed ${seed}, ${body.name}`;
-      const { mass, radius, day, year } = body.physics;
-      const moons = bodies.filter((moon) => moon.parent === body.id);
-      const bound = day === year;
-      tied += bound ? moons.length : 0;
-      free += bound ? 0 : moons.length;
-      const dense = densityOf(mass, radius);
-      for (const moon of moons) {
-        const grain = densityOf(moon.physics.mass, moon.physics.radius);
-        assert.ok(moon.physics.orbit > tornAt(radius, dense, grain), `${label}, ${moon.name}`);
-        near += moon.shared === null && moon.physics.orbit < syncOf(mass, day) ? 1 : 0;
-        const before = once.find((each) => each.name === moon.name);
-        const earlier = before !== undefined && body.physics.age > 0.5 * GIGAYEAR;
-        nearer += earlier && before.physics.orbit < 0.98 * moon.physics.orbit ? 1 : 0;
-      }
-      const holder = moons.find((moon) => moon.physics.year === day);
-      if (holder !== undefined) {
-        held += 1;
-        assert.ok(!bound, label);
-        assert.equal(body.id === drawn.home, false, label);
-        assert.equal(drawn.bodies[body.id].day, drawn.bodies[holder.id].year, label);
-        assert.ok(holder.physics.mass > 1e-4 * mass, `${label}: a heavy moon`);
-      }
-    }
-  }
+test("tides have taken the moons they could reach and left a planet turning with a heavy one", async () => {
+  const seeds = Array.from({ length: 200 }, (_, at) => at + 1);
+  const parts = await spread<Taken>(new URL("./world.ts", import.meta.url), "takenOf", seeds, 3);
+  const sum = (key: keyof Taken) => parts.reduce((total, part) => total + part[key], 0);
+  const held = sum("held");
+  const near = sum("near");
+  const free = sum("free");
+  const tied = sum("tied");
+  const nearer = sum("nearer");
   assert.ok(held > 0 && held < 30, `${held} planets turn with a moon`);
   assert.ok(near > 50 && near < 0.2 * free, `${near} of ${free} moons circle faster than the turn`);
   assert.ok(tied < 0.05 * free, `${tied} moons of planets held by their star, ${free} of others`);

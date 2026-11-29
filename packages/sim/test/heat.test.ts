@@ -32,6 +32,7 @@ import { sketchSystem, stepsOf } from "../src/system.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
 import type { Physics, Surface } from "../src/types.ts";
 import { nodesTo } from "../src/water.ts";
+import { sketched } from "./systems.ts";
 
 const AGE = 4.567 * GIGAYEAR;
 const between = (value: number, least: number, most: number) => value >= least && value <= most;
@@ -279,7 +280,7 @@ test("tides have rounded the paths of old close moons unless a catch holds them 
   let rounded = 0;
   let forced = 0;
   for (let seed = 1; seed <= 160; seed++) {
-    const system = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    const system = sketched(seed, { settled: seed % 2 === 0, star: null });
     const { bodies } = system;
     for (const body of bodies) {
       const host = body.parent === null ? null : bodies[body.parent].physics;
@@ -312,7 +313,7 @@ test("tides have rounded the paths of old close moons unless a catch holds them 
 
 test("every solid body of a made system has a heat that can be reckoned", () => {
   for (let seed = 1; seed <= 40; seed++) {
-    const { bodies } = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    const { bodies } = sketched(seed, { settled: seed % 2 === 0, star: null });
     for (const body of bodies) {
       const host = body.parent === null ? null : bodies[body.parent].physics;
       const warmth = warmthOf(body.physics, host);
@@ -535,7 +536,7 @@ test("a cooling mantle takes back half an ocean and lets the continents out of t
 test("a body that kept the gas of its rock keeps the surface of its past and ends at today's", () => {
   let kept = 0;
   for (let seed = 1; seed <= 30; seed++) {
-    const { bodies } = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    const { bodies } = sketched(seed, { settled: seed % 2 === 0, star: null });
     for (const body of bodies) {
       const past = body.physics.vent?.past ?? [];
       if (past.length === 0) {
@@ -581,7 +582,7 @@ test("the gas of a mantle splits by its redox as the buffers give, and thick air
 test("every body formed inside the frost line has a mantle whose gas can be reckoned", () => {
   let giving = 0;
   for (let seed = 1; seed <= 20; seed++) {
-    const { bodies, home } = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    const { bodies, home } = sketched(seed, { settled: seed % 2 === 0, star: null });
     for (const body of bodies) {
       const { vent } = body.physics;
       if (vent === undefined) {
