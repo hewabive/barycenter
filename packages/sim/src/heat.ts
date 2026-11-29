@@ -146,8 +146,10 @@ const ROCK_VISCOUS = 6e7;
 const ROCK_BARRIER = 3e5;
 const ROCK_VISCOUS_DEEP = 5e18;
 const ROCK_MOLTEN = 2000;
-const ROCK_START_GROWTH = 0.086;
+const ROCK_START_GROWTH = 0.05;
 const ROCK_START_SOLID = 1.5e9;
+const LID_FIRST = 50e3;
+const CRUST_THICKEST = 1.73e9;
 const LID = 0.53;
 const IRON_HEAT = 840;
 const IRON_GRIP = 1.5;
@@ -162,7 +164,9 @@ export const SULFUR_EARTH = SULFUR_MOST * SULFUR_KEPT[0];
 const EUTECTIC = [1263, 21e9, 50.4e9, 0.598];
 const EUTECTIC_SULFUR = [0.29, 10e9, -0.48];
 const SULFIDE_CONDUCT = [40, 0.16];
-const CORE_FIRST = 1.56;
+const CORE_STEP = 1844;
+const CORE_STEP_GROWTH = 3 / 4;
+const CORE_STEP_LEAST = 400;
 const SHELLS = 32;
 const STEPS = 150;
 const SPAN_SHARE = 0.05;
@@ -703,11 +707,16 @@ function cooked(
   const silicate = (4 / 3) * Math.PI * (radius ** 3 - heart ** 3);
   const shellOf = (depth: number) =>
     CRUST_DENSE * (4 / 3) * Math.PI * (radius ** 3 - Math.max(0, radius - depth) ** 3);
+  const sinks = CRUST_THICKEST / (CRUST_DENSE * pull);
   let rock = Math.max(
     curveAt(SOLIDUS, ROCK_START_SOLID) / rockHeatAt(1, ROCK_START_SOLID),
     Math.min(ROCK_MOLTEN, ROCK_MOLTEN * (stone.mass / EARTH_MASS) ** ROCK_START_GROWTH),
   );
-  let stored = held * Math.max(CORE_FIRST * rock * lift, shells[0].thaw);
+  const step = Math.max(
+    CORE_STEP_LEAST,
+    CORE_STEP * Math.min(1, stone.mass / EARTH_MASS) ** CORE_STEP_GROWTH,
+  );
+  let stored = held * Math.max(rock * lift + step, shells[0].thaw);
   let state = coreAt(stored);
   let time = 0;
   let lost = 0;
@@ -730,6 +739,7 @@ function cooked(
   let dampThen = 0;
   let waterThen = 0;
   let sweeping = 0;
+  let shell = Math.min(deep, LID_FIRST);
   const flows: Flows = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 };
   const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
@@ -794,7 +804,8 @@ function cooked(
     const decay = mantle * decayOf(time);
     kindled = decay * enriched;
     const gained = decay - kindled + tide(time) + passed;
-    const lid = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
+    const balanced = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
+    const lid = moving ? balanced : Math.min(deep, shell);
     const stiffening = (STILL_RHEOLOGY * GAS_CONSTANT * rock * rock) / ROCK_BARRIER;
     const upwelling = moving
       ? (UPWELLING * ROCK_SPREAD * face * top) / lid
@@ -850,7 +861,9 @@ function cooked(
         : decarbonatedAt(surface.heat, (lost + kindled) / face, (kindled * CRUST_DENSE) / crust);
     const burying = crustal > decarbonated ? magma / shellOf(decarbonated) : 0;
     const sinking =
-      !moving && burying === 0 && crust >= (1 - ROUNDED) * shellOf(lid) ? magma / crust : 0;
+      !moving && burying === 0 && crust >= (1 - ROUNDED) * shellOf(Math.min(lid, sinks))
+        ? magma / crust
+        : 0;
     flows.swept += sweeping * span;
     flows.renewed += moving ? ((UPWELLING * ROCK_SPREAD) / lid ** 2) * span : 0;
     flows.buried += burying * span;
@@ -880,10 +893,21 @@ function cooked(
       crust *= kept;
       enriched *= kept;
     }
-    const most = shellOf(lid);
+    const most = shellOf(Math.min(lid, sinks));
     if (crust > most) {
       enriched *= most / crust;
       crust = most;
+    }
+    if (moving) {
+      shell = balanced;
+    } else {
+      const sensible = top * ROCK_HEAT * stiffening;
+      const reach = sensible * shell - (lost / face) * span;
+      shell = Math.min(
+        deep,
+        (reach + Math.sqrt(reach * reach + 4 * sensible * ROCK_CONDUCT * drop * span)) /
+          (2 * sensible),
+      );
     }
     const next = rock + warming * span;
     melt = piped + (next > ROCK_MOLTEN ? gained - lost - piped : 0);
@@ -916,7 +940,11 @@ function cooked(
     mantle: rock,
     held: damp,
     venting,
-    lid: lost > 0 ? Math.min(deep, (ROCK_CONDUCT * drop * face) / lost) : deep,
+    lid: moving
+      ? lost > 0
+        ? Math.min(deep, (ROCK_CONDUCT * drop * face) / lost)
+        : deep
+      : Math.min(deep, shell),
     lost: lost + melt + kindled,
     melt,
     crust: radius - Math.cbrt(radius ** 3 - (3 * crust) / (4 * Math.PI * CRUST_DENSE)),

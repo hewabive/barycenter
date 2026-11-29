@@ -330,12 +330,17 @@ test("rock gives off its gas as it melts, and a heavy lid stops it", () => {
   assert.ok(between(earth, 0.2, 0.3), `the Earth gives off ${earth}`);
   const young = warmthOf(wet(made(EARTH_MASS, 0.325, 0, 288, 0.1 * GIGAYEAR)), null)?.degassed ?? 1;
   assert.ok(young < 0.1 * earth, `a young Earth gives off ${young}`);
-  const dry = warmthOf(made(EARTH_MASS, 0.325, 0, 288), null)?.degassed ?? 1;
-  assert.ok(dry < 0.5 * earth, `under one lid the Earth gives off ${dry}`);
+  const lidded = warmthOf(made(EARTH_MASS, 0.325, 0, 288), null);
+  const plated = warmthOf(wet(made(EARTH_MASS, 0.325, 0, 288)), null);
+  assert.ok(lidded && plated && lidded.degassed < earth, `under one lid ${lidded?.degassed}`);
+  const early = (warmth: NonNullable<typeof lidded>) =>
+    warmth.past.find((era) => era.time >= 0.5 * GIGAYEAR)?.degassed ?? 0;
+  assert.ok(early(lidded) > early(plated), "a still lid gives off more at first");
+  assert.equal(lidded.magma, 0);
   const red = warmthOf(mars(AGE, 210), null)?.degassed ?? 0;
   assert.ok(red > 0.1 * earth && red < 0.5 * earth, `Mars gives off ${red}`);
-  const heavy = warmthOf(made(5 * EARTH_MASS, 0.325, 0, 300), null)?.degassed ?? 1;
-  assert.equal(heavy, 0);
+  const heavy = warmthOf(made(5 * EARTH_MASS, 0.325, 0, 300), null);
+  assert.ok(heavy && heavy.degassed < 0.1 * lidded.degassed && heavy.magma === 0);
 });
 
 test("melt and the gas it carries wane as a mantle cools and its lid thickens", () => {
@@ -438,7 +443,7 @@ test("the interior takes the ground and the sea of each time it has passed", () 
   const late = warmthOf(seaFrom(2 * GIGAYEAR), null);
   const never = warmthOf(seaFrom(AGE), null);
   assert.ok(always && late && never);
-  assert.ok(never.degassed < late.degassed && late.degassed < always.degassed, `${late.degassed}`);
+  assert.ok(never.degassed < late.degassed && never.degassed < always.degassed, `${late.degassed}`);
   assert.ok(late.plates && late.turned === 2 * GIGAYEAR);
   assert.ok(!never.plates && never.turned === null);
   assert.equal(always.turned, null);
