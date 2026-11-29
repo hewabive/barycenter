@@ -4,14 +4,13 @@ import {
   condensesAt,
   EARTH_MASS,
   EARTH_RADIUS,
-  earthTipping,
   GRAVITY,
-  gravityOf,
   holdsSteam,
   RADIATION,
   runawayLight,
   sentAfter,
   sentBetween,
+  steamTipping,
   type Tipping,
   XUV_SHARE,
   YEAR,
@@ -187,16 +186,25 @@ export function pastOf(
   return { lost: walk.lost, nodes: walk.nodes };
 }
 
-export type Tipped = (
-  time: number,
-  light: number,
-  mass: number,
-  radius: number,
-  hue: number,
-) => Tipping;
+export interface Moment {
+  time: number;
+  light: number;
+  mass: number;
+  radius: number;
+  hue: number;
+  worst: number;
+}
 
-const unseen: Tipped = (_time, _light, mass, radius, hue) =>
-  earthTipping(gravityOf(mass, radius), hue);
+export interface Sight extends Tipping {
+  born: boolean;
+}
+
+export type Tipped = (moment: Moment) => Sight;
+
+const unseen: Tipped = ({ mass, radius, hue }) => ({
+  ...steamTipping(mass, radius, hue),
+  born: true,
+});
 
 export function walkOf(
   body: Grown,
@@ -239,13 +247,16 @@ export function walkOf(
     };
   };
   let hottest = at(course.dawn).starlit;
-  let boiled: Tipping | null = null;
-  const boilOf = (seen: Tipping, light: number) => {
+  let boiled: Sight | null = null;
+  const boilOf = (time: number, state: ReturnType<typeof at>) => {
+    const { light, mass, radius, shine, bared } = state;
+    const worst = (hottest / (4 * RADIATION)) ** 0.25;
+    const seen = tipped({ time, light, mass, radius, hue: shine.hue, worst });
     const boil =
       boiled === null
         ? runawayLight(seen)
-        : condensesAt({ ...seen, air: boiled.air, carbon: boiled.carbon });
-    boiled = light < boil ? null : (boiled ?? seen);
+        : condensesAt(boiled.born ? seen : { ...seen, air: boiled.air, carbon: boiled.carbon });
+    boiled = bared || light < boil ? null : (boiled ?? seen);
     return boil;
   };
   const walk: Walk = {
@@ -259,7 +270,8 @@ export function walkOf(
       while (nodes.length < times.length && times[nodes.length] <= until) {
         const time = times[nodes.length];
         const middle = Math.sqrt(before * time);
-        const { shine, distance, mass, radius, light, starlit, bared } = at(middle);
+        const now = at(middle);
+        const { distance, mass, radius, light, starlit, bared } = now;
         const gathered = body.ice * body.whole * grownShare(course, time);
         const kept = Math.max(0, gathered - walk.lost);
         const bare = Math.max(0, kept - Math.min(rock, kept));
@@ -286,7 +298,7 @@ export function walkOf(
         };
         const steamFrom = Math.max(before, course.done);
         const steamTo = Math.min(time, course.done + (course.steam ?? 0));
-        const boiling = light >= boilOf(tipped(middle, light, mass, radius, shine.hue), light);
+        const boiling = light >= boilOf(middle, now);
         if (bared || then.bared) {
           walk.lost += bare;
         } else if (boiling) {
@@ -316,10 +328,7 @@ export function walkOf(
           salt: SEA_SALT * gathered,
           molten,
           freed,
-          boil: boilOf(
-            tipped(time, then.light, then.mass, then.radius, then.shine.hue),
-            then.light,
-          ),
+          boil: boilOf(time, then),
         });
         before = time;
       }

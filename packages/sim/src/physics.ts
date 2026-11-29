@@ -271,7 +271,9 @@ const RUNAWAY_HEATS = [2600, 10000];
 const RUNAWAY_HUE: [from: number, ...factors: number[]] = [
   5780, 1.1105, 1.1921e-4, 9.5932e-9, -2.6189e-12, 1.371e-16,
 ];
-const RUNAWAY_PULL: [power: number, least: number, most: number] = [0.124, 0.413, 1.79];
+const RUNAWAY_PULL = 0.0894;
+const RUNAWAY_SWELL: [sent: number, taken: number] = [1.876e6, 1.195e6];
+const ROCKY_PULL = 0.7;
 export const CONDENSING = 0.88;
 export const CRITICAL = 647;
 const STEAMY_AIR = 300;
@@ -397,12 +399,14 @@ export interface Volatiles {
   deck?: number;
   slow?: number;
   boil?: number;
+  well?: number;
 }
 
 export interface Tipping {
   air: number;
   carbon: number;
   pull: number;
+  well: number;
   hue: number;
   deck: number;
   slow: number;
@@ -1365,7 +1369,7 @@ function brightOf(partials: number[], air: number, pull: number, hue: Tint, heat
   return Math.max(scattering, BRIGHT_AIR + (BRIGHT_DECK - BRIGHT_AIR) * deck);
 }
 
-function sumOf(parts: number[]): number {
+export function sumOf(parts: number[]): number {
   let sum = 0;
   for (let index = 0; index < parts.length; index++) {
     sum += parts[index];
@@ -1388,6 +1392,7 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.deck);
   putKeyMaybe(given.slow);
   putKeyMaybe(given.boil);
+  putKeyMaybe(given.well);
 }
 
 export function climateOf(given: Volatiles): Climate {
@@ -1419,17 +1424,32 @@ export function runawayHue(hue: number): number {
   return hueRunaway(hue) / SUN_RUNAWAY;
 }
 
-export function earthTipping(pull: number, hue: number): Tipping {
-  return { air: RUNAWAY_AIR, carbon: RUNAWAY_EARTH[1], pull, hue, deck: 0, slow: 0 };
+export function steamTipping(mass: number, radius: number, hue: number): Tipping {
+  const pull = gravityOf(mass, radius);
+  return { air: 0, carbon: 0, pull, well: pull * radius, hue, deck: 0, slow: 0 };
+}
+
+function swellOf(well: number): number {
+  const [sent, taken] = RUNAWAY_SWELL;
+  return well <= sent ? Number.POSITIVE_INFINITY : ((1 - taken / well) / (1 - sent / well)) ** 2;
+}
+
+const EARTH_SWELL = swellOf(EARTH_GRAVITY * EARTH_RADIUS);
+
+function rockyWell(pull: number): number {
+  return pull * EARTH_RADIUS * (pull / EARTH_GRAVITY) ** (1 / ROCKY_PULL);
+}
+
+export function pullRunaway(pull: number, well: number): number {
+  return ((pull / EARTH_GRAVITY) ** RUNAWAY_PULL * swellOf(well)) / EARTH_SWELL;
 }
 
 export function runawayLight(tipping: Tipping): number {
-  const { air, carbon, pull, hue, deck, slow } = tipping;
+  const { air, carbon, pull, well, hue, deck, slow } = tipping;
   const thick = RUNAWAY_LIGHT + RUNAWAY_DECADE * Math.log10(Math.max(air, 1) / RUNAWAY_AIR);
   const humid = Math.max(RUNAWAY_STEAM, thick * (HUMP_KEPT + (1 - HUMP_KEPT) * humpOf(carbon)));
   const fast = 1 / runawayHue(hue);
-  const [power, least, most] = RUNAWAY_PULL;
-  const pulled = Math.min(most, Math.max(least, pull / EARTH_GRAVITY)) ** power;
+  const pulled = pullRunaway(pull, well);
   return (
     (pulled * ((1 - slow) * humid + slow * RUNAWAY_EARTH[0])) /
     ((1 - slow) * fast + slow - deck / (1 - BRIGHT_AIR))
@@ -1452,6 +1472,7 @@ export function boilsAt(given: Volatiles): number {
     air,
     carbon: given.stock[CARBON],
     pull: given.pull,
+    well: given.well ?? rockyWell(given.pull),
     hue: given.hue,
     deck: given.deck ?? 0,
     slow: given.slow ?? 0,

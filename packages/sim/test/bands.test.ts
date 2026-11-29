@@ -21,7 +21,6 @@ import {
   EARTH_GRAVITY,
   EARTH_MASS,
   EARTH_RADIUS,
-  earthTipping,
   runawayLight,
   SUN_GLOW,
   SUN_HEAT,
@@ -33,9 +32,16 @@ import { type Course, type Grown, walkOf } from "../src/water.ts";
 
 const bar = EARTH_AIR;
 const OCEAN = 1.4e21;
+const earthly = {
+  air: 1e5,
+  carbon: 37.6,
+  pull: EARTH_GRAVITY,
+  well: EARTH_GRAVITY * EARTH_RADIUS,
+  deck: 0,
+  slow: 0,
+};
 const runsAway = (decking: Decking) =>
-  decking.light >=
-  runawayLight({ ...earthTipping(EARTH_GRAVITY, decking.hue), ...deckingOf(decking) });
+  decking.light >= runawayLight({ ...earthly, hue: decking.hue, ...deckingOf(decking) });
 const DEGREE = Math.PI / 180;
 
 interface Earthly {
@@ -218,8 +224,13 @@ test("a deck of cloud under the star of a slow body keeps its sea past the runaw
 });
 
 test("the runaway moves with the air, its carbon dioxide, its star and its pull as published", () => {
-  const fast = (air: number, carbon: number, hue = SUN_HEAT, pull = EARTH_GRAVITY) =>
-    runawayLight({ air: air * 1e5, carbon: carbon * 1e5, pull, hue, deck: 0, slow: 0 }) / 4;
+  const fast = (
+    air: number,
+    carbon: number,
+    hue = SUN_HEAT,
+    pull = EARTH_GRAVITY,
+    well = EARTH_GRAVITY * EARTH_RADIUS,
+  ) => runawayLight({ ...earthly, air: air * 1e5, carbon: carbon * 1e5, pull, well, hue }) / 4;
   const near = (found: number, wanted: number, within: number, label: string) =>
     assert.ok(Math.abs(found - wanted) <= within, `${label} ${found}`);
   near(fast(0.1, 0), 350, 1e-9, "Chaverot 0.1 bar");
@@ -240,14 +251,26 @@ test("the runaway moves with the air, its carbon dioxide, its star and its pull 
   near(fast(1, 376e-6, 10000) / 375, 1.47, 5e-4, "10000 K");
   near(fast(1, 376e-6, 2000), fast(1, 376e-6, 2600), 1e-9, "held below 2600 K");
   near(fast(1, 376e-6, 20000), fast(1, 376e-6, 10000), 1e-9, "held above 10000 K");
-  near(fast(1, 376e-6, SUN_HEAT, 0.413 * EARTH_GRAVITY) / 375, 0.99 / 1.107, 0.005, "0.1 Earths");
-  near(fast(1, 376e-6, SUN_HEAT, 1.79 * EARTH_GRAVITY) / 375, 1.188 / 1.107, 0.005, "5 Earths");
-  near(
-    fast(1, 376e-6, SUN_HEAT, 0.1 * EARTH_GRAVITY),
-    fast(1, 376e-6, SUN_HEAT, 0.413 * EARTH_GRAVITY),
-    1e-9,
-    "held under 0.1 Earths",
-  );
+  const sized = (earths: number, radii: number) =>
+    fast(
+      1,
+      376e-6,
+      SUN_HEAT,
+      (earths / radii ** 2) * EARTH_GRAVITY,
+      (earths / radii) * EARTH_GRAVITY * EARTH_RADIUS,
+    ) / 375;
+  for (const [earths, radii, wanted] of [
+    [0.107, 0.532, 1.015],
+    [0.3, 0.3 ** (1 / 2.7), 0.999],
+    [0.815, 0.95, 0.995],
+    [1, 1, 1],
+    [3, 3 ** (1 / 2.7), 1.015],
+    [10, 10 ** (1 / 2.7), 1.04],
+  ]) {
+    near(sized(earths, radii), wanted, 0.004, `Goldblatt 2015 at ${earths} Earths`);
+  }
+  assert.ok(sized(0.03, 1.258 * 0.03 ** 0.302) > 1.3, "the air of a light world swells");
+  assert.equal(sized(6.17e20 / EARTH_MASS, 5.31e5 / EARTH_RADIUS), Number.POSITIVE_INFINITY);
   const held = (days: number) => ({
     sky: { lean: 0, stretch: 0, year: days * DAY, day: days * DAY, facing: true },
     hue: 2600,
@@ -257,9 +280,9 @@ test("the runaway moves with the air, its carbon dioxide, its star and its pull 
   const trappist = (light: number) =>
     light >=
     runawayLight({
+      ...earthly,
       air: bar,
       carbon: 0,
-      pull: EARTH_GRAVITY,
       hue: 2600,
       ...deckingOf({ ...held(4.1), light }),
     });
@@ -301,14 +324,19 @@ test("a body that ran away keeps its steam until its light falls under 0.88 of w
     distance: () => distance,
     lent: () => 0,
   };
-  const walk = walkOf(body, course, () => true);
+  const walk = walkOf(
+    body,
+    course,
+    () => true,
+    ({ hue }) => ({ ...earthly, hue, born: false }),
+  );
   walk.to(body.age);
   const boiling = (time: number) => {
     const node = walk.nodes.findLast((each) => each.time <= time);
     assert.ok(node !== undefined, `${time}`);
     return node.light >= node.boil;
   };
-  const edge = runawayLight(earthTipping(EARTH_GRAVITY, SUN_HEAT));
+  const edge = runawayLight({ ...earthly, hue: SUN_HEAT });
   assert.ok(Math.abs(edge - 1500) < 1, `${edge}`);
   assert.equal(boiling(0.9e8 * YEAR), false);
   assert.equal(boiling(2.5e8 * YEAR), true);
@@ -319,6 +347,24 @@ test("a body that ran away keeps its steam until its light falls under 0.88 of w
   assert.ok(held !== undefined && Math.abs(held.boil / fresh - CONDENSING) < 1e-9);
   assert.equal(boiling(2.9e9 * YEAR), false, "1250 is under 0.88 of 1500");
   assert.equal(boiling(5.9e9 * YEAR), false, "1400 is under 1500 again");
+  const gathering = walkOf(
+    body,
+    course,
+    () => true,
+    ({ time, hue }) => ({
+      ...earthly,
+      air: time < 5e8 * YEAR ? 0 : 1e5,
+      carbon: 0,
+      hue,
+      born: true,
+    }),
+  );
+  gathering.to(body.age);
+  const seen = (time: number) => gathering.nodes.findLast((node) => node.time <= time);
+  const bare = (seen(4.5e8 * YEAR)?.boil ?? 0) / CONDENSING / 4;
+  assert.ok(Math.abs(bare - 335) < 1, `steam from birth with no other gas ${bare}`);
+  const airy = seen(8e8 * YEAR);
+  assert.ok(airy !== undefined && Math.abs(airy.boil / 4 - 400) < 1 && airy.light < airy.boil);
   const steamy = earth({ light: 1400 / 1361, boil: CONDENSING * edge });
   assert.equal(steamy.bands.open, 0);
   assert.ok(steamy.climate.heat > 600, `${steamy.climate.heat}`);

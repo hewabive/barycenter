@@ -96,7 +96,6 @@ import {
   EARTH_AIR,
   EARTH_MASS,
   EARTH_RADIUS,
-  earthTipping,
   envelopeOf,
   fledBetween,
   floodedOf,
@@ -144,8 +143,11 @@ import {
   starSpan,
   starStages,
   starTurn,
+  steamTipping,
   strippedShare,
+  sumOf,
   swingOf,
+  type Tipping,
   TRIPLE_AIR,
   type Volatiles,
   WEIGHT_LIST,
@@ -230,6 +232,8 @@ import {
   type Course,
   frozenAt,
   type Grown,
+  grownShare,
+  type Moment,
   pastOf,
   ROCK_WATER_MOST,
   type Shine,
@@ -1745,18 +1749,37 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       ? NO_DECK
       : deckingOf({ sky, light, hue, radius, air: before.air });
   };
-  const tippingAt: Tipped = (time, light, mass, radius, hue) => {
+  let degassing = EARTH_DEGASSED;
+  const bornAir = ({ time, mass, radius, worst }: Moment): Pick<Tipping, "air" | "carbon"> => {
+    const column = columnOf(mass, radius);
+    const grown = grownShare(course, time);
+    const stock = stockOf(
+      column,
+      0,
+      lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(mass) / gasShare(lot.mass)),
+      ventedOf(degassing / EARTH_DEGASSED, mass),
+      lot.beyond ? null : (hoard.surface * DIOXIDE_WEIGHT * column) / mass,
+      nitrogenOf(degassing, grown, column, mass),
+      (kind) => gripOf(mass, radius, worst, kind),
+      takenOf(column, mass),
+    );
+    return { air: sumOf(stock), carbon: stock[DIOXIDE] };
+  };
+  const tippingAt: Tipped = (moment) => {
+    const { time, light, mass, radius, hue } = moment;
     const before = surfaces[surfaces.length - 1];
-    const pull = gravityOf(mass, radius);
-    if (before === undefined) {
-      return earthTipping(pull, hue);
-    }
-    const gases = before.gases ?? [];
+    const gases = before?.gases ?? [];
+    const born = before === undefined || before.air < TRIPLE_AIR;
+    const aired = born
+      ? bornAir(moment)
+      : {
+          air: before.air * (1 - (gases[STEAM] ?? 0)),
+          carbon: before.air * (gases[DIOXIDE] ?? 0),
+        };
     return {
-      air: before.air * (1 - (gases[STEAM] ?? 0)),
-      carbon: before.air * (gases[DIOXIDE] ?? 0),
-      pull,
-      hue,
+      ...steamTipping(mass, radius, hue),
+      ...aired,
+      born,
       ...deckFrom(skyAt(site.sky?.facingAt?.(time) ?? site.tied, time), light, radius, hue),
     };
   };
@@ -2009,6 +2032,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         ceiling,
         ...(deck.deck > 0 ? deck : {}),
         ...(boilNow === undefined ? {} : { boil: boilNow }),
+        well: gravityOf(mass, radius) * radius,
       });
       if (!zoning) {
         return { climate: climateOf(volatilesOf(null, fleeing(null))), bands: null, giving: 0 };
@@ -2139,6 +2163,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       ceiling: node.ceiling,
       ...(deck.deck > 0 ? deck : {}),
       boil: node.boil,
+      well: gravityOf(node.mass, node.radius) * node.radius,
     });
     const place: Place = {
       sky: skyThen,
@@ -2254,6 +2279,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     flow: number,
   ): Surface => {
     const lived = walk.times[Math.max(0, walk.times.length - 2)];
+    degassing = degassed;
     walk.to(Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]), held);
     const node = walk.nodes[walk.nodes.length - 1];
     if (surfaces[surfaces.length - 1]?.since !== trim(node.time)) {

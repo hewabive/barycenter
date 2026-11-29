@@ -37,16 +37,16 @@ import {
   wrapped,
 } from "../src/index.ts";
 import {
-  CONDENSING,
   CRITICAL,
   densityOf,
+  EARTH_LIGHT,
   fledBetween,
+  GRAVITY,
   hillOf,
   lifeOf,
   mainOf,
   rocheOf,
-  runawayHue,
-  starDawn,
+  runawayLight,
   starSpan,
   YEAR,
   yearOf,
@@ -164,12 +164,28 @@ test("land is where the relief of the home body rises above its sea", () => {
     assert.ok(floodedOf(home.physics) > 0, `seed ${seed}`);
     assert.ok(home.physics.heat > 250 && home.physics.heat < CRITICAL, `seed ${seed}`);
     assert.ok((home.physics.bands?.open ?? 0) > 0, `seed ${seed}`);
-    const star = map.system.bodies.find((body) => body.parent === null)?.physics;
-    assert.ok(star !== undefined);
-    const settled = lifeOf(star.mass, starDawn(star.mass)).glow;
-    const kept = runawayHue(star.heat) * Math.min(1, (CONDENSING * star.glow) / settled);
-    const lifted = home.physics.light / kept;
-    assert.ok(lifted > 1280 && lifted < 1480, `seed ${seed} ${lifted}`);
+    const { light, air, mass, radius } = home.physics;
+    const hue = home.physics.vent?.past.at(-1)?.hue ?? 0;
+    const warm = hue - 5780;
+    const faintest =
+      0.356 +
+      6.171e-5 * warm +
+      1.698e-9 * warm ** 2 -
+      3.198e-12 * warm ** 3 -
+      5.575e-16 * warm ** 4;
+    assert.ok(hue > 2600 && hue < 7200 && light > faintest * EARTH_LIGHT, `seed ${seed} ${light}`);
+    const steam = shareOf(home.physics, "water");
+    const pull = (GRAVITY * mass) / radius ** 2;
+    const edge = runawayLight({
+      air: air * (1 - steam),
+      carbon: air * shareOf(home.physics, "carbon dioxide"),
+      pull,
+      well: pull * radius,
+      hue,
+      deck: 0,
+      slow: 0,
+    });
+    assert.ok(light < edge && steam < 0.5, `seed ${seed} ${light} ${edge} ${steam}`);
     const nitrogen = shareOf(home.physics, "nitrogen") * home.physics.air;
     const oxygen = shareOf(home.physics, "oxygen") * home.physics.air;
     assert.ok(nitrogen > 0.599 * EARTH_AIR && nitrogen < 1.001 * EARTH_AIR, `seed ${seed}`);
