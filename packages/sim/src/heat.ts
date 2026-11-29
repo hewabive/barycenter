@@ -246,9 +246,10 @@ const DIOXIDE_OVER_MONOXIDE =
   decadesOf(gibbsOf(DIOXIDE_GIBBS, DEGASSING) - gibbsOf(MONOXIDE_GIBBS, DEGASSING) / 2) +
   0.5 * BUFFER;
 
+const [WATER_FREE_LOG, WATER_HELD_LOG] = WATER_HELD.map(Math.log10);
+
 export function keptInMelt(air: number): number {
-  const [free, held] = WATER_HELD.map(Math.log10);
-  return smooth(free, held, Math.log10(air));
+  return smooth(WATER_FREE_LOG, WATER_HELD_LOG, Math.log10(air));
 }
 
 export function riseOf(mantle: number, plates: boolean): number {
@@ -256,8 +257,7 @@ export function riseOf(mantle: number, plates: boolean): number {
 }
 
 export function subductedOf(mantle: number): number {
-  const [now, cooling] = SUBDUCTED;
-  return Math.min(1, Math.max(0, now + cooling * (EARTH_MANTLE - mantle)));
+  return Math.min(1, Math.max(0, SUBDUCTED[0] + SUBDUCTED[1] * (EARTH_MANTLE - mantle)));
 }
 
 export function platesOf(surface: Pick<Surface, "flooded" | "heat">): boolean {
@@ -301,11 +301,22 @@ function conductOf(sulfur: number): number {
   return IRON_CONDUCT - (IRON_CONDUCT - low) * share;
 }
 
+const DECAY_NOW = DECAYS.map(([now]) => now);
+const DECAY_HALF = DECAYS.map(([, half]) => half * GIGAYEAR);
+let decayAge = Number.NaN;
+let decayFound = 0;
+
 export function decayOf(age: number): number {
-  return DECAYS.reduce(
-    (sum, [now, half]) => sum + now * 2 ** ((BIRTH - age) / (half * GIGAYEAR)),
-    0,
-  );
+  if (age === decayAge) {
+    return decayFound;
+  }
+  let sum = 0;
+  for (let index = 0; index < DECAY_NOW.length; index++) {
+    sum = sum + DECAY_NOW[index] * 2 ** ((BIRTH - age) / DECAY_HALF[index]);
+  }
+  decayAge = age;
+  decayFound = sum;
+  return sum;
 }
 
 interface Kneaded {
@@ -542,11 +553,16 @@ function coreOf(stone: number, under: number): number {
 }
 
 function thawAt(pressure: number, from: number): number {
-  const above = THAW.findLastIndex(([at]) => pressure >= at);
+  let above = THAW.length - 1;
+  while (above >= 0 && !(pressure >= THAW[above][0])) {
+    above -= 1;
+  }
   const first = Math.max(from, Math.min(THAW.length - 2, above));
-  const [low, cold] = THAW[first];
-  const [high, warm] = THAW[first + 1];
-  return cold + ((warm - cold) * (pressure - low)) / (high - low);
+  const lower = THAW[first];
+  const upper = THAW[first + 1];
+  const low = lower[0];
+  const cold = lower[1];
+  return cold + ((upper[1] - cold) * (pressure - low)) / (upper[0] - low);
 }
 
 function conducted(
@@ -685,7 +701,8 @@ function columnOf(row: number): number[] {
   }
   let onset = SOLIDUS_MOST;
   if (deepest < MELT_DEPTHS) {
-    let [low, high] = [0, 1];
+    let low = 0;
+    let high = 1;
     for (let halving = 0; halving < MELT_HALVINGS; halving++) {
       const middle = (low + high) / 2;
       const lift = rise[deepest] + (rise[deepest + 1] - rise[deepest]) * middle;
@@ -814,14 +831,19 @@ function cooked(
     if (stored <= storedAt(SHELLS)) {
       return { top: (stored + IRON_FREEZING) / held, frozen: 1, growing: 0 };
     }
-    const outer = shells.findIndex((_, index) => storedAt(index) <= stored);
-    const [inner, wide] = [shells[outer - 1], shells[outer].share - shells[outer - 1].share];
+    let outer = 0;
+    while (outer < shells.length && !(storedAt(outer) <= stored)) {
+      outer += 1;
+    }
+    const inner = shells[outer - 1];
+    const wide = shells[outer].share - shells[outer - 1].share;
     const cooled = shells[outer].thaw - inner.thaw;
     const spare = (part: number) =>
       held * (inner.thaw + cooled * part) -
       IRON_FREEZING * (inner.share + wide * part) ** 3 -
       stored;
-    let [low, high] = [0, 1];
+    let low = 0;
+    let high = 1;
     for (let halving = 0; halving < 30; halving++) {
       const middle = (low + high) / 2;
       if (spare(middle) > 0) {
@@ -881,23 +903,6 @@ function cooked(
   const nodes = nodesTo(age);
   let end = 0;
   const past: Omit<Era, "given">[] = [];
-  const record = (upTo: number) => {
-    while (past.length < nodes.length && nodes[past.length] <= upTo) {
-      past.push({
-        time: nodes[past.length],
-        degassed: 1 - Math.exp(-processed / mantle),
-        rate,
-        magma,
-        flow: (lost + melt + kindled + kneadedOf(tide)) / face,
-        plates: moving,
-        air,
-        held: damp,
-        venting,
-        tide: wholeOf(tide),
-        stretch: tide?.now().stretch ?? 0,
-      });
-    }
-  };
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
     const surface = reckon(
       time,
@@ -980,7 +985,8 @@ function cooked(
       ? Math.min(1, (RIDGE_VENTING * SEAFLOOR) / Math.max(floor, 1))
       : ERUPTED * (1 - keptInMelt(air));
     const draining = (reached * drawn * vented) / mantle;
-    const [hydrated, deepest] = HYDRATED_DEPTH;
+    const hydrated = HYDRATED_DEPTH[0];
+    const deepest = HYDRATED_DEPTH[1];
     const soaking = moving
       ? ((face * flooded * UPWELLING * ROCK_SPREAD) / lid ** 2) *
         HYDRATED *
@@ -1054,7 +1060,24 @@ function cooked(
     melt = piped + (next > ROCK_MOLTEN ? gained - lost - piped : 0);
     rock = Math.min(ROCK_MOLTEN, next);
     time = span === until - time ? until : time + span;
-    record(time);
+    if (past.length < nodes.length && nodes[past.length] <= time) {
+      recorded(
+        past,
+        nodes,
+        time,
+        processed,
+        mantle,
+        rate,
+        magma,
+        lost + melt + kindled,
+        face,
+        moving,
+        air,
+        damp,
+        venting,
+        tide,
+      );
+    }
     if (cored) {
       stored -= (passed * span) / core;
       state = coreAt(stored);
@@ -1068,7 +1091,22 @@ function cooked(
       ? 0
       : (IRON_SWELL * sunk * (flux - steep)) / (dense * IRON_HEAT) +
         sunk * IRON_LIGHTER * state.frozen ** 3 * growth;
-  record(Number.POSITIVE_INFINITY);
+  recorded(
+    past,
+    nodes,
+    Number.POSITIVE_INFINITY,
+    processed,
+    mantle,
+    rate,
+    magma,
+    lost + melt + kindled,
+    face,
+    moving,
+    air,
+    damp,
+    venting,
+    tide,
+  );
   return {
     flows: { ...flows, crust },
     sweeping,
@@ -1094,8 +1132,42 @@ function cooked(
   };
 }
 
+function recorded(
+  past: Omit<Era, "given">[],
+  nodes: number[],
+  upTo: number,
+  processed: number,
+  mantle: number,
+  rate: number,
+  magma: number,
+  given: number,
+  face: number,
+  moving: boolean,
+  air: number,
+  damp: number,
+  venting: number,
+  tide: Tidal | null,
+): void {
+  while (past.length < nodes.length && nodes[past.length] <= upTo) {
+    past.push({
+      time: nodes[past.length],
+      degassed: 1 - Math.exp(-processed / mantle),
+      rate,
+      magma,
+      flow: (given + kneadedOf(tide)) / face,
+      plates: moving,
+      air,
+      held: damp,
+      venting,
+      tide: wholeOf(tide),
+      stretch: tide?.now().stretch ?? 0,
+    });
+  }
+}
+
 function decarbonatedAt(ground: number, flow: number, warming: number): number {
-  const [steep, base] = DECARBONATION;
+  const steep = DECARBONATION[0];
+  const base = DECARBONATION[1];
   const gap = base - ground;
   const rise = flow / ROCK_CONDUCT - steep;
   if (gap <= 0) {

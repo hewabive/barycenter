@@ -118,6 +118,7 @@ const MASKING = [3e5, 1e6];
 export const CARRIED = 0.62;
 export const EARTH_ICE = 0.0095;
 const CARRY_POWERS = [0.4, -0.8, -1.2];
+const [CARRY_COLUMN, CARRY_TURN, CARRY_WIDTH] = CARRY_POWERS;
 const SLOWEST = 0.1;
 const FREEZING = 273.15;
 const LIQUIDUS = [-18.7, -0.519, -0.00535];
@@ -202,7 +203,26 @@ function eccentricOf(mean: number, stretch: number): number {
   return anomaly;
 }
 
+let lastSky: Sky | null = null;
+let lastShape: Shape | null = null;
+
 function shapeOf(sky: Sky): Shape {
+  if (
+    lastShape !== null &&
+    lastSky !== null &&
+    lastSky.facing === sky.facing &&
+    lastSky.lean === sky.lean &&
+    lastSky.stretch === sky.stretch
+  ) {
+    return lastShape;
+  }
+  const found = shapeFor(sky);
+  lastSky = { ...sky };
+  lastShape = found;
+  return found;
+}
+
+function shapeFor(sky: Sky): Shape {
   const stretch = Number(Math.min(0.95, Math.max(0, sky.stretch)).toPrecision(6));
   const lean = sky.facing ? 0 : Number(sky.lean.toPrecision(6));
   const key = `${sky.facing ? 1 : 0} ${lean} ${stretch}`;
@@ -426,18 +446,23 @@ function liftsOf(
   kept: number,
   ground = OPEN_LAND,
 ): void {
-  const [ice, snow] = iceAlbedo(hue);
+  const albedo = iceAlbedo(hue);
+  const ice = albedo[0];
+  const snow = albedo[1];
   const clear = Math.sqrt(LAYER[1]);
   for (let band = 0; band < BANDS; band++) {
     const slant = ZENITH * (shape.zenith[band] - zenith) + decks[band];
     const layer = LAYER[0] + brighter + slant;
     const through = kept * Math.max(0, clear - brighter - slant) ** 2;
-    const seen = (ground: number) => ground / (1 - layer * ground);
-    seaLifts[band] = through * (seen(ice) - seen(OPEN_SEA));
-    coverLifts[band] = through * (seen(snow) - seen(OPEN_SEA));
-    snowLifts[band] = through * (seen(snow) - seen(OPEN_LAND));
-    groundLifts[band] = through * (seen(ground) - seen(OPEN_LAND));
+    seaLifts[band] = through * (seenOf(layer, ice) - seenOf(layer, OPEN_SEA));
+    coverLifts[band] = through * (seenOf(layer, snow) - seenOf(layer, OPEN_SEA));
+    snowLifts[band] = through * (seenOf(layer, snow) - seenOf(layer, OPEN_LAND));
+    groundLifts[band] = through * (seenOf(layer, ground) - seenOf(layer, OPEN_LAND));
   }
+}
+
+function seenOf(layer: number, ground: number): number {
+  return ground / (1 - layer * ground);
 }
 
 function veilOf(brighter: number): number {
@@ -453,7 +478,9 @@ export function freezingOf(salt: number): number {
   if (salt >= EUTECTIC[1]) {
     return EUTECTIC[0];
   }
-  const [first, second, third] = LIQUIDUS;
+  const first = LIQUIDUS[0];
+  const second = LIQUIDUS[1];
+  const third = LIQUIDUS[2];
   let below = grams / first;
   for (let step = 0; step < 30; step++) {
     const value = first * below + second * below ** 2 + third * below ** 3 - grams;
@@ -475,10 +502,13 @@ export function saltinessOf(salt: number, liquid: number): number {
   return liquid > 0 && salt > 0 ? Math.min(EUTECTIC[1], salt / (salt + liquid)) : 0;
 }
 
+const MOLAR_HEAT = GASES.map((gas) => MOLAR[gas][0]);
+const MOLAR_GRAMS = GASES.map((gas) => MOLAR[gas][1]);
+
 function airWeightOf(gases: number[]): number {
   let weight = 0;
-  for (const [index, gas] of GASES.entries()) {
-    weight += ((gases[index] ?? 0) * MOLAR[gas][1]) / 1000;
+  for (let index = 0; index < GASES.length; index++) {
+    weight += ((gases[index] ?? 0) * MOLAR_GRAMS[index]) / 1000;
   }
   return weight;
 }
@@ -486,11 +516,10 @@ function airWeightOf(gases: number[]): number {
 function airHeatOf(gases: number[]): number {
   let heat = 0;
   let weight = 0;
-  for (const [index, gas] of GASES.entries()) {
+  for (let index = 0; index < GASES.length; index++) {
     const share = gases[index] ?? 0;
-    const [molar, grams] = MOLAR[gas];
-    heat += share * molar * GAS_CONSTANT;
-    weight += (share * grams) / 1000;
+    heat += share * MOLAR_HEAT[index] * GAS_CONSTANT;
+    weight += (share * MOLAR_GRAMS[index]) / 1000;
   }
   return weight > 0 ? heat / weight : 0;
 }
@@ -507,14 +536,13 @@ export function carriedOf(
   earthHeat ||= airHeatOf(
     GASES.map((gas) => (gas === "nitrogen" ? 0.79 : gas === "oxygen" ? 0.21 : 0)),
   );
-  const [column, turn, width] = CARRY_POWERS;
   const turning = Math.max(SLOWEST, DAY / day);
   return (
     CARRIED *
     (airHeatOf(gases) / earthHeat) *
-    (air / pull / (EARTH_AIR / EARTH_GRAVITY)) ** column *
-    turning ** turn *
-    (radius / EARTH_RADIUS) ** width
+    (air / pull / (EARTH_AIR / EARTH_GRAVITY)) ** CARRY_COLUMN *
+    turning ** CARRY_TURN *
+    (radius / EARTH_RADIUS) ** CARRY_WIDTH
   );
 }
 
@@ -542,18 +570,18 @@ function warmestQuarter(series: Float64Array, count: number, band: number, strid
   return most / span;
 }
 
+const [ICE_BASE, ICE_COLD, ICE_LOG, ICE_LINEAR] = ICE_VAPOR;
+
 export function iceVaporOf(heat: number): number {
-  const [base, cold, log, linear] = ICE_VAPOR;
   const at = Math.max(heat, 1);
-  return Math.exp(base - cold / at + log * Math.log(at) - linear * at);
+  return Math.exp(ICE_BASE - ICE_COLD / at + ICE_LOG * Math.log(at) - ICE_LINEAR * at);
 }
 
 const SUBLIMATION = ICE_VAPOR[0] + 0.5 * Math.log(STEAM_WEIGHT / (2 * Math.PI * GAS_CONSTANT));
 
 function sublimatedOf(heat: number): number {
-  const [, cold, log, linear] = ICE_VAPOR;
   const at = Math.max(heat, 1);
-  return Math.exp(SUBLIMATION - cold / at + (log - 0.5) * Math.log(at) - linear * at);
+  return Math.exp(SUBLIMATION - ICE_COLD / at + (ICE_LOG - 0.5) * Math.log(at) - ICE_LINEAR * at);
 }
 
 function dayOf(shape: Shape, line: number): Float64Array {
@@ -732,7 +760,9 @@ function lossHeat(lost: number): number {
   if (lost <= 0) {
     return 0;
   }
-  const [, cold, log, linear] = ICE_VAPOR;
+  const cold = ICE_COLD;
+  const log = ICE_LOG;
+  const linear = ICE_LINEAR;
   const start = SUBLIMATION;
   const goal = Math.log(lost);
   let heat = cold / Math.max(1, start + (log - 0.5) * Math.log(150) - linear * 150 - goal);
@@ -824,11 +854,16 @@ function capsOf(
   );
 }
 
-function ends(values: number[], band: number): [low: number, middle: number, high: number] {
+function lowOf(values: number[], band: number): number {
   const middle = values[band];
   const below = values[band - 1] ?? 2 * middle - (values[band + 1] ?? middle);
+  return (below + middle) / 2;
+}
+
+function highOf(values: number[], band: number): number {
+  const middle = values[band];
   const above = values[band + 1] ?? 2 * middle - (values[band - 1] ?? middle);
-  return [(below + middle) / 2, middle, (middle + above) / 2];
+  return (middle + above) / 2;
 }
 
 function partBelow(from: number, to: number): number {
@@ -842,28 +877,36 @@ function partBelow(from: number, to: number): number {
   return from < 0 ? cut : 1 - cut;
 }
 
+function listOf(values: Float64Array): number[] {
+  const list: number[] = [];
+  for (let index = 0; index < values.length; index++) {
+    list.push(values[index]);
+  }
+  return list;
+}
+
 function shareBelow(values: number[], band: number): number {
-  const [low, middle, high] = ends(values, band);
-  return (partBelow(low, middle) + partBelow(middle, high)) / 2;
+  const middle = values[band];
+  return (partBelow(lowOf(values, band), middle) + partBelow(middle, highOf(values, band))) / 2;
 }
 
 function spansBelow(values: number[]): number[] {
   if (values.length === 0) {
     return [];
   }
-  let inside = ends(values, 0)[0] < 0;
+  let inside = lowOf(values, 0) < 0;
   const found: number[] = inside ? [-1] : [];
   for (let band = 0; band < values.length; band++) {
-    const [low, middle, high] = ends(values, band);
-    const halves: [number, number, number][] = [
-      [low, middle, middles[band] - WIDTH / 2],
-      [middle, high, middles[band]],
-    ];
-    for (const [from, to, start] of halves) {
-      if (from < 0 !== to < 0) {
-        found.push(start + (WIDTH / 2) * (from / (from - to)));
-        inside = to < 0;
-      }
+    const low = lowOf(values, band);
+    const middle = values[band];
+    const high = highOf(values, band);
+    if (low < 0 !== middle < 0) {
+      found.push(middles[band] - WIDTH / 2 + (WIDTH / 2) * (low / (low - middle)));
+      inside = middle < 0;
+    }
+    if (middle < 0 !== high < 0) {
+      found.push(middles[band] + (WIDTH / 2) * (middle / (middle - high)));
+      inside = high < 0;
     }
   }
   if (inside) {
@@ -1063,7 +1106,10 @@ const block = new Float64Array(8);
 const vector = new Float64Array(4);
 
 function times(at: number, into: Float64Array, offset: number): void {
-  const [re, im, otherRe, otherIm] = vector;
+  const re = vector[0];
+  const im = vector[1];
+  const otherRe = vector[2];
+  const otherIm = vector[3];
   into[offset] =
     pairs[at] * re - pairs[at + 1] * im + pairs[at + 2] * otherRe - pairs[at + 3] * otherIm;
   into[offset + 1] =
@@ -1078,27 +1124,52 @@ function solvePaired(toSea: number, toLand: number): void {
   for (let band = 0; band < BANDS; band++) {
     const below = links[band];
     const held = base[band] + below + links[band + 1];
-    block.set([held + toSea, landKept[band], -toSea, 0, -toLand, 0, held + toLand, seaKept[band]]);
-    pairCarried.set(pairPush.subarray(band * 4, band * 4 + 4), band * 4);
+    block[0] = held + toSea;
+    block[1] = landKept[band];
+    block[2] = -toSea;
+    block[3] = 0;
+    block[4] = -toLand;
+    block[5] = 0;
+    block[6] = held + toLand;
+    block[7] = seaKept[band];
+    for (let part = 0; part < 4; part++) {
+      pairCarried[band * 4 + part] = pairPush[band * 4 + part];
+    }
     if (band > 0) {
       const at = (band - 1) * 8;
       for (let part = 0; part < 8; part++) {
         block[part] -= below * below * pairs[at + part];
       }
-      vector.set(pairCarried.subarray((band - 1) * 4, band * 4));
+      for (let part = 0; part < 4; part++) {
+        vector[part] = pairCarried[(band - 1) * 4 + part];
+      }
       times(at, pairSwing, 0);
       for (let part = 0; part < 4; part++) {
         pairCarried[band * 4 + part] += below * pairSwing[part];
       }
     }
-    const [aRe, aIm, bRe, bIm, cRe, cIm, dRe, dIm] = block;
+    const aRe = block[0];
+    const aIm = block[1];
+    const bRe = block[2];
+    const bIm = block[3];
+    const cRe = block[4];
+    const cIm = block[5];
+    const dRe = block[6];
+    const dIm = block[7];
     const detRe = aRe * dRe - aIm * dIm - (bRe * cRe - bIm * cIm);
     const detIm = aRe * dIm + aIm * dRe - (bRe * cIm + bIm * cRe);
     const size = detRe * detRe + detIm * detIm;
     const overRe = detRe / size;
     const overIm = -detIm / size;
     const at = band * 8;
-    block.set([dRe, dIm, -bRe, -bIm, -cRe, -cIm, aRe, aIm]);
+    block[0] = dRe;
+    block[1] = dIm;
+    block[2] = -bRe;
+    block[3] = -bIm;
+    block[4] = -cRe;
+    block[5] = -cIm;
+    block[6] = aRe;
+    block[7] = aIm;
     for (let part = 0; part < 8; part += 2) {
       pairs[at + part] = block[part] * overRe - block[part + 1] * overIm;
       pairs[at + part + 1] = block[part] * overIm + block[part + 1] * overRe;
@@ -1453,17 +1524,19 @@ function banded(
     const seasons: number[][] = [];
     for (let sample = 0; sample < count; sample += every) {
       const at = sample * BANDS;
-      seasons.push(
-        Array.from({ length: BANDS }, (_, band) =>
+      const season: number[] = [];
+      for (let band = 0; band < BANDS; band++) {
+        season.push(
           sea > 0 ? land * onLand[at + band] + sea * water[at + band] : onLand[at + band],
-        ),
-      );
+        );
+      }
+      seasons.push(season);
     }
     moist = {
-      heat: Array.from(steady),
+      heat: listOf(steady),
       seasons,
-      links: Array.from(links),
-      taken: Array.from(forced),
+      links: listOf(links),
+      taken: listOf(forced),
       open: seaIce.map((iced, band) => Math.max(0, 1 - iced - seaCover[band])),
       bare: snowIce.map((snowed) => Math.max(0, 1 - snowed)),
       iced,
@@ -1500,12 +1573,12 @@ function banded(
       facing: sky.facing,
     },
     winter: {
-      sea: sea > 0 ? Array.from(seaWinter) : [],
-      land: snowy ? Array.from(landWinter) : [],
+      sea: sea > 0 ? listOf(seaWinter) : [],
+      land: snowy ? listOf(landWinter) : [],
     },
     frost: { sea: seaIce, cover: seaCover, snow: snowIce, veil },
     rise: rise - offset + decked,
-    profile: { heat: Array.from(steady), low: lows, high: highs, albedo: Array.from(albedos) },
+    profile: { heat: listOf(steady), low: lows, high: highs, albedo: listOf(albedos) },
     moist,
     taken: absorbed,
   };

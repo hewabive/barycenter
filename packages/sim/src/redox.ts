@@ -90,9 +90,15 @@ export const EMPTY_LEDGER: Ledger = {
   flows: NO_FLOWS,
 };
 
-function sulfurAt(pressure: number, list: number[]): number {
-  const at = Math.log(Math.max(pressure, EARTH_AIR));
-  const index = SULFUR_PRESSURES.findLastIndex((step) => at >= step);
+function sulfurIndex(at: number): number {
+  let index = SULFUR_PRESSURES.length - 1;
+  while (index >= 0 && !(at >= SULFUR_PRESSURES[index])) {
+    index -= 1;
+  }
+  return index;
+}
+
+function sulfurAlong(at: number, index: number, list: number[]): number {
   if (index >= SULFUR_PRESSURES.length - 1) {
     return list[list.length - 1];
   }
@@ -102,11 +108,16 @@ function sulfurAt(pressure: number, list: number[]): number {
 }
 
 export function degassedSulfurOf(pressure: number): number {
-  return MELT_SULFUR * sulfurAt(pressure, SULFUR_LEFT);
+  const at = Math.log(Math.max(pressure, EARTH_AIR));
+  return MELT_SULFUR * sulfurAlong(at, sulfurIndex(at), SULFUR_LEFT);
 }
 
 export function sulfurOf(pressure: number): number {
-  return degassedSulfurOf(pressure) * sulfurAt(pressure, SULFUR_REDUCING);
+  const at = Math.log(Math.max(pressure, EARTH_AIR));
+  const index = sulfurIndex(at);
+  return (
+    MELT_SULFUR * sulfurAlong(at, index, SULFUR_LEFT) * sulfurAlong(at, index, SULFUR_REDUCING)
+  );
 }
 
 export function reductantsOf(

@@ -320,15 +320,24 @@ export function bornAt(course: Course, born: number): Course {
 }
 
 export function steadyCourse(glow: number, mass: number, heat: number, done = 0): Course {
+  const kept = new Map<number, Shine>();
   return {
-    shine: (time) => ({
-      glow,
-      mass,
-      heat,
-      hue: heat,
-      hard: hardOf(mass, time, glow),
-      ultraviolet: () => shiningGlare(mass, time, glow),
-    }),
+    shine: (time) => {
+      const known = kept.get(time);
+      if (known !== undefined) {
+        return known;
+      }
+      const made = {
+        glow,
+        mass,
+        heat,
+        hue: heat,
+        hard: hardOf(mass, time, glow),
+        ultraviolet: () => shiningGlare(mass, time, glow),
+      };
+      kept.set(time, made);
+      return made;
+    },
     marks: [],
     done,
     airborne: false,

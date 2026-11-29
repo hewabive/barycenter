@@ -338,7 +338,11 @@ const CLIMATES_KEPT = 4096;
 const climates = recallOf<Climate>(CLIMATES_KEPT);
 const HUMIDITIES = GASES.map((gas) => HUMIDITY[gas] ?? 1);
 const VAPOR_CURVES = GASES.map((gas) => VAPORS[gas]);
+const VAPOR_LATENT = VAPOR_CURVES.map((curve) => (curve === null ? 0 : -curve[1]));
+const VAPOR_BOILING = VAPOR_CURVES.map((curve) => (curve === null ? 0 : 1 / curve[0]));
 const LINED = GASES.map((gas) => LINES[gas] ?? null);
+const LINED_GAIN = LINED.map((lines) => (lines === null ? 0 : lines[0]));
+const LINED_POWER = LINED.map((lines) => (lines === null ? 0 : lines[1]));
 const SCATTERS = GASES.map((gas) => SCATTERING[gas]);
 const CARBON_ONSET = 8.6e-6;
 const CARBON_LOG = 0.0536;
@@ -1199,33 +1203,40 @@ function dryOf(partials: number[]): number {
 }
 
 function vaporAt(index: number, heat: number): number {
-  const curve = VAPOR_CURVES[index];
-  return curve === null
+  return VAPOR_CURVES[index] === null
     ? Number.POSITIVE_INFINITY
-    : EARTH_AIR * Math.exp(-curve[1] * (1 / heat - 1 / curve[0]));
+    : EARTH_AIR * Math.exp(VAPOR_LATENT[index] * (1 / heat - VAPOR_BOILING[index]));
 }
 
+const [CARBON_WET_GAIN, CARBON_WET_POWER, CARBON_WET_MOST] = CARBON_WET;
+const [CARBON_THICK_GAIN, CARBON_THICK_POWER] = CARBON_THICK;
+const [PAIRED_GAIN, PAIRED_COLD, PAIRED_POWER, PAIRED_BEND, PAIRED_EASE] = NITROGEN_PAIRED;
+const [HYDROGEN_PAIRED_GAIN, HYDROGEN_PAIRED_POWER] = HYDROGEN_PAIRED;
+
 function carbonDepth(partials: number[], dry: number, heat: number, pull: number): number {
-  const [wet, steep, highest] = CARBON_WET;
-  const floor = Math.min(highest, CARBON_FROST + wet * (partials[WATER] / EARTH_AIR) ** steep);
+  const floor = Math.min(
+    CARBON_WET_MOST,
+    CARBON_FROST + CARBON_WET_GAIN * (partials[WATER] / EARTH_AIR) ** CARBON_WET_POWER,
+  );
   const most = ((heat / floor) ** 4 - 1) / 0.75;
   if (most <= 0) {
     return 0;
   }
   const amount = (partials[CARBON] / EARTH_AIR) * (dry / EARTH_AIR) * (EARTH_GRAVITY / pull);
-  const [gain, power] = CARBON_THICK;
-  const plain = CARBON_LOG * Math.log1p(amount / CARBON_ONSET) + gain * amount ** power;
+  const plain =
+    CARBON_LOG * Math.log1p(amount / CARBON_ONSET) +
+    CARBON_THICK_GAIN * amount ** CARBON_THICK_POWER;
   return plain / (1 + plain / most);
 }
 
 function pairedDepth(partials: number[], heat: number, pull: number): number {
-  const [gain, cold, power, bend, ease] = NITROGEN_PAIRED;
   const lifted = Math.sqrt(EARTH_GRAVITY / pull);
   const nitrogen = (partials[NITROGEN] / EARTH_AIR) * lifted;
   const hydrogen = (partials[HYDROGEN] / EARTH_AIR) * lifted;
   return (
-    (gain * (200 / heat) ** cold * nitrogen ** power) / (1 + nitrogen / bend) ** ease +
-    HYDROGEN_PAIRED[0] * hydrogen ** HYDROGEN_PAIRED[1]
+    (PAIRED_GAIN * (200 / heat) ** PAIRED_COLD * nitrogen ** PAIRED_POWER) /
+      (1 + nitrogen / PAIRED_BEND) ** PAIRED_EASE +
+    HYDROGEN_PAIRED_GAIN * hydrogen ** HYDROGEN_PAIRED_POWER
   );
 }
 
@@ -1236,20 +1247,19 @@ function warmed(partials: number[], heat: number, pull: number): number {
   const lifted = EARTH_GRAVITY / pull;
   let depth = carbonDepth(partials, dry, heat, pull) + pairedDepth(partials, heat, pull);
   for (let index = 0; index < GAS_COUNT; index++) {
-    const lines = LINED[index];
-    if (lines === null) {
+    if (LINED[index] === null) {
       continue;
     }
-    const [gain, power] = lines;
     const path = (partials[index] / EARTH_AIR) * lifted;
-    depth += gain * (index === WATER ? path * widened : path) ** power;
+    depth += LINED_GAIN[index] * (index === WATER ? path * widened : path) ** LINED_POWER[index];
   }
   return (1 + 0.75 * depth) ** 0.25;
 }
 
+const [SCATTER_GAIN, SCATTER_POWER, SCATTER_BEND, SCATTER_EASE] = SCATTER_CURVE;
+
 function scatteredOf(depth: number): number {
-  const [gain, power, bend, ease] = SCATTER_CURVE;
-  const lift = (gain * depth ** power) / (1 + bend * depth) ** ease;
+  const lift = (SCATTER_GAIN * depth ** SCATTER_POWER) / (1 + SCATTER_BEND * depth) ** SCATTER_EASE;
   return lift / (1 + lift);
 }
 
@@ -1297,8 +1307,8 @@ function brightOf(partials: number[], air: number, pull: number, hue: Tint, heat
 
 function sumOf(parts: number[]): number {
   let sum = 0;
-  for (const part of parts) {
-    sum += part;
+  for (let index = 0; index < parts.length; index++) {
+    sum += parts[index];
   }
   return sum;
 }
@@ -1380,7 +1390,9 @@ function reckonedClimate(given: Volatiles): Climate {
       heat += 0.5 * moved;
       trail.push(heat);
       if (trail.length === 3) {
-        const [first, second, third] = trail;
+        const first = trail[0];
+        const second = trail[1];
+        const third = trail[2];
         const bend = third - 2 * second + first;
         const leap = bend === 0 ? 0 : -((third - second) ** 2) / bend;
         heat = Math.abs(leap) <= CLIMATE_LEAP * Math.abs(third - second) ? third + leap : third;

@@ -409,15 +409,11 @@ function steamed(joint: number, kelvin: number): Steam {
 
 export function denseAt(matter: Hard, pressure: number): number {
   const phases = matters()[matter];
-  return read(
-    phases[
-      Math.max(
-        0,
-        phases.findLastIndex(({ from }) => pressure >= from),
-      )
-    ],
-    pressure,
-  );
+  let index = phases.length - 1;
+  while (index >= 0 && !(pressure >= phases[index].from)) {
+    index -= 1;
+  }
+  return read(phases[Math.max(0, index)], pressure);
 }
 
 interface Shot {
@@ -428,13 +424,59 @@ interface Shot {
   strata: Stratum[];
 }
 
+const reached = new Float64Array(4);
+
+function advance(
+  now: Phase,
+  centre: number,
+  depth: number,
+  radius: number,
+  mass: number,
+  turning: number,
+  dense: number,
+  span: number,
+): void {
+  const half = depth + span / 2;
+  const far = depth + span;
+  const middle = read(now, centre - half * half);
+  const farDense = read(now, centre - far * far);
+  const swell1 = (2 * depth * radius ** 2) / (GRAVITY * mass * dense);
+  const gain1 = (8 * Math.PI * depth * radius ** 4) / (GRAVITY * mass);
+  const radius2 = radius + (span / 2) * swell1;
+  const mass2 = mass + (span / 2) * gain1;
+  const swell2 = (2 * half * radius2 ** 2) / (GRAVITY * mass2 * middle);
+  const gain2 = (8 * Math.PI * half * radius2 ** 4) / (GRAVITY * mass2);
+  const radius3 = radius + (span / 2) * swell2;
+  const mass3 = mass + (span / 2) * gain2;
+  const swell3 = (2 * half * radius3 ** 2) / (GRAVITY * mass3 * middle);
+  const gain3 = (8 * Math.PI * half * radius3 ** 4) / (GRAVITY * mass3);
+  const radius4 = radius + span * swell3;
+  const mass4 = mass + span * gain3;
+  const swell4 = (2 * far * radius4 ** 2) / (GRAVITY * mass4 * farDense);
+  const gain4 = (8 * Math.PI * far * radius4 ** 4) / (GRAVITY * mass4);
+  reached[0] = radius + (span / 6) * (swell1 + 2 * swell2 + 2 * swell3 + swell4);
+  reached[1] = mass + (span / 6) * (gain1 + 2 * gain2 + 2 * gain3 + gain4);
+  reached[2] =
+    turning +
+    (span / 9) *
+      (gain1 * radius ** 2 +
+        2 * gain2 * radius2 ** 2 +
+        2 * gain3 * radius3 ** 2 +
+        gain4 * radius4 ** 2);
+  reached[3] = farDense;
+}
+
+function phaseAt(part: Part, pressure: number): number {
+  const { phases } = part;
+  let index = phases.length - 1;
+  while (index >= 0 && !(pressure >= phases[index].from)) {
+    index -= 1;
+  }
+  return Math.max(0, index);
+}
+
 function shot(centre: number, parts: Part[], top: number): Shot {
   const reach = Math.sqrt(centre - top);
-  const phaseAt = (part: Part, pressure: number) =>
-    Math.max(
-      0,
-      part.phases.findLastIndex(({ from }) => pressure >= from),
-    );
   let part = parts[0];
   let seat = 0;
   let phase = phaseAt(part, centre);
@@ -446,80 +488,55 @@ function shot(centre: number, parts: Part[], top: number): Shot {
   let turning = 0.4 * mass * radius ** 2;
   let floor = centre;
   let below = 0;
-  let [farRadius, farMass, farTurning, farDense] = [0, 0, 0, 0];
   const layers: Layer[] = [];
   const strata: Stratum[] = [];
   let bottom = centre;
   const pace = (reach - depth) / STEPS;
-  const advance = (span: number) => {
-    const half = depth + span / 2;
-    const far = depth + span;
-    const middle = read(now, centre - half * half);
-    farDense = read(now, centre - far * far);
-    const swell1 = (2 * depth * radius ** 2) / (GRAVITY * mass * dense);
-    const gain1 = (8 * Math.PI * depth * radius ** 4) / (GRAVITY * mass);
-    const radius2 = radius + (span / 2) * swell1;
-    const mass2 = mass + (span / 2) * gain1;
-    const swell2 = (2 * half * radius2 ** 2) / (GRAVITY * mass2 * middle);
-    const gain2 = (8 * Math.PI * half * radius2 ** 4) / (GRAVITY * mass2);
-    const radius3 = radius + (span / 2) * swell2;
-    const mass3 = mass + (span / 2) * gain2;
-    const swell3 = (2 * half * radius3 ** 2) / (GRAVITY * mass3 * middle);
-    const gain3 = (8 * Math.PI * half * radius3 ** 4) / (GRAVITY * mass3);
-    const radius4 = radius + span * swell3;
-    const mass4 = mass + span * gain3;
-    const swell4 = (2 * far * radius4 ** 2) / (GRAVITY * mass4 * farDense);
-    const gain4 = (8 * Math.PI * far * radius4 ** 4) / (GRAVITY * mass4);
-    farRadius = radius + (span / 6) * (swell1 + 2 * swell2 + 2 * swell3 + swell4);
-    farMass = mass + (span / 6) * (gain1 + 2 * gain2 + 2 * gain3 + gain4);
-    farTurning =
-      turning +
-      (span / 9) *
-        (gain1 * radius ** 2 +
-          2 * gain2 * radius2 ** 2 +
-          2 * gain3 * radius3 ** 2 +
-          gain4 * radius4 ** 2);
-  };
-  const laid = () => {
-    layers.push({ matter: now.matter, radius, mass: mass - below, pressure: floor });
-    floor = centre - depth * depth;
-    below = mass;
-  };
-  const formed = () => {
-    strata.push({ matter: now.matter, form: now.form, radius, pressure: bottom, heat: null });
-    bottom = centre - depth * depth;
-  };
   while (depth < reach * (1 - 1e-12)) {
     const pressure = centre - depth * depth;
     const edge = now.from > top ? Math.sqrt(centre - now.from) : reach;
     const stride = (STRIDE * (pressure + now.unit)) / (2 * depth);
     let span = Math.min(pace, stride, edge - depth);
     const turned = span === edge - depth;
-    advance(span);
+    advance(now, centre, depth, radius, mass, turning, dense, span);
     const high = centre - (depth + span) ** 2;
-    const held = (GRAVITY * farMass * farDense) / (high * farRadius);
+    const held = (GRAVITY * reached[1] * reached[3]) / (high * reached[0]);
     if (now.matter === "gas" && high < LOOSE_UNDER && !(held >= LOOSE)) {
       break;
     }
-    const crossed = farMass > part.bound;
+    const crossed = reached[1] > part.bound;
     if (crossed) {
-      let [short, long] = [0, span];
-      let [under, over] = [mass - part.bound, farMass - part.bound];
-      for (let cut = 0; cut < CUTS && Math.abs(farMass - part.bound) > 1e-12 * part.bound; cut++) {
+      let short = 0;
+      let long = span;
+      let under = mass - part.bound;
+      let over = reached[1] - part.bound;
+      for (
+        let cut = 0;
+        cut < CUTS && Math.abs(reached[1] - part.bound) > 1e-12 * part.bound;
+        cut++
+      ) {
         span = short - (under * (long - short)) / (over - under);
-        advance(span);
-        if (farMass > part.bound) {
-          [long, over] = [span, farMass - part.bound];
+        advance(now, centre, depth, radius, mass, turning, dense, span);
+        if (reached[1] > part.bound) {
+          long = span;
+          over = reached[1] - part.bound;
         } else {
-          [short, under] = [span, farMass - part.bound];
+          short = span;
+          under = reached[1] - part.bound;
         }
       }
     }
     depth = crossed || !turned ? depth + span : edge;
-    [radius, mass, turning, dense] = [farRadius, farMass, farTurning, farDense];
+    radius = reached[0];
+    mass = reached[1];
+    turning = reached[2];
+    dense = reached[3];
     if (crossed) {
-      laid();
-      formed();
+      layers.push({ matter: now.matter, radius, mass: mass - below, pressure: floor });
+      floor = centre - depth * depth;
+      below = mass;
+      strata.push({ matter: now.matter, form: now.form, radius, pressure: bottom, heat: null });
+      bottom = centre - depth * depth;
       seat += 1;
       part = parts[seat];
       phase = phaseAt(part, floor);
@@ -528,10 +545,13 @@ function shot(centre: number, parts: Part[], top: number): Shot {
     } else if (turned && now.from > top) {
       const next = part.phases[phase - 1];
       if (next.matter !== now.matter) {
-        laid();
+        layers.push({ matter: now.matter, radius, mass: mass - below, pressure: floor });
+        floor = centre - depth * depth;
+        below = mass;
       }
       if (next.matter !== now.matter || next.form !== now.form) {
-        formed();
+        strata.push({ matter: now.matter, form: now.form, radius, pressure: bottom, heat: null });
+        bottom = centre - depth * depth;
       }
       phase -= 1;
       now = next;
