@@ -815,6 +815,16 @@ function talliedOf(record: Tally): Partial<Surface> {
   };
 }
 
+function stopsOf(times: number[]): (time: number) => number {
+  let at = 0;
+  return (time) => {
+    while (at < times.length && trim(times[at]) <= time) {
+      at += 1;
+    }
+    return at < times.length ? trim(times[at]) : Number.POSITIVE_INFINITY;
+  };
+}
+
 function trimmedRain(rain: Rain): Rain {
   const kept = (values: number[]) => values.map(trim);
   return {
@@ -2061,6 +2071,9 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     aired = heavyOf(given.stock) >= TRIPLE_AIR;
     frost = zoned.frost;
     washing = washOf(zoned);
+    if (zoned.bands.flooded > 0) {
+      walk.wet();
+    }
     const { climate } = zoned;
     return {
       since: trim(node.time),
@@ -2117,7 +2130,6 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const walk = walkOf(grownAs, course, airy, (time, light, radius, hue) =>
     deckFrom(skyAt(site.sky?.facingAt?.(time) ?? site.tied, time), light, radius, hue),
   );
-  const lived = walk.times[Math.max(0, walk.times.length - 2)];
   const reckon = (
     time: number,
     degassed: number,
@@ -2126,6 +2138,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     rise: number,
     flow: number,
   ): Surface => {
+    const lived = walk.times[Math.max(0, walk.times.length - 2)];
     walk.to(Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]), held);
     const node = walk.nodes[walk.nodes.length - 1];
     if (surfaces[surfaces.length - 1]?.since !== trim(node.time)) {
@@ -2183,7 +2196,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
           innerOf(),
           site.around,
           walk.times.length === 0 ? undefined : reckon,
-          walk.times.map(trim),
+          stopsOf(walk.times),
         );
   if (marched !== null) {
     walk.to(site.star.age, marched.held);

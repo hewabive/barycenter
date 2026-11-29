@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  aheadOf,
   decayOf,
   forcedBy,
   givenOf,
@@ -480,7 +481,7 @@ test("a cooling mantle takes back half an ocean and lets the continents out of t
     });
     return surfaces[surfaces.length - 1];
   };
-  const warmth = warmthOf(wet, null, reckon, nodes);
+  const warmth = warmthOf(wet, null, reckon, aheadOf(nodes));
   assert.ok(warmth?.plates);
   const now = total - warmth.held;
   const at = (ago: number) => {

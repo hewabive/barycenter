@@ -76,10 +76,13 @@ export interface Past {
 export interface Walk extends Past {
   times: number[];
   to: (time: number, held?: number) => void;
+  wet: () => void;
 }
 
 const FIRST = 1e5 * YEAR;
 const NODES = 8;
+const WET_STEP = 2.5e8 * YEAR;
+const NODE_SLACK = 1e-9;
 const WIDTH_POWER = 1 / 3.7;
 const WATER_PER_HYDROGEN = 9;
 const OXYGEN_PER_HYDROGEN = 8;
@@ -155,6 +158,20 @@ export function nodesTo(age: number, marks: number[] = []): number[] {
   return nodes.sort((left, right) => left - right);
 }
 
+function nodeAround(time: number, marks: number[]): [from: number, to: number] {
+  const step = Math.floor(NODES * Math.log10(time / FIRST) + NODE_SLACK);
+  let from = FIRST * 10 ** (step / NODES);
+  let to = FIRST * 10 ** ((step + 1) / NODES);
+  for (const mark of marks) {
+    if (mark <= time) {
+      from = Math.max(from, mark);
+    } else {
+      to = Math.min(to, mark);
+    }
+  }
+  return [from, to];
+}
+
 export function pastOf(
   body: Grown,
   course: Course,
@@ -181,9 +198,9 @@ export function walkOf(
   const freezing = frozenAt(course);
   const nodes: Then[] = [];
   const clear = course.clear ?? 0;
-  const times = nodesTo(body.age, [...course.marks, course.done, freezing]).filter(
-    (time) => time > before,
-  );
+  const marks = [...course.marks, course.done, freezing];
+  const times = nodesTo(body.age, marks).filter((time) => time > before);
+  const marked = marks.filter((mark) => mark > FIRST);
   const hard = (time: number) => course.shine(time).hard;
   const at = (time: number) => {
     const shine = course.shine(time);
@@ -277,6 +294,21 @@ export function walkOf(
           freed,
         });
         before = time;
+      }
+    },
+    wet: () => {
+      const last = nodes[nodes.length - 1]?.time;
+      const next = times[nodes.length];
+      if (last === undefined || next === undefined) {
+        return;
+      }
+      const [from, to] = nodeAround(last, marked);
+      const parts = Math.ceil((to - from) / WET_STEP);
+      const width = (to - from) / parts;
+      const part = Math.round((last - from) / width) + 1;
+      const fine = from + width * part;
+      if (part < parts && fine < next) {
+        times.splice(nodes.length, 0, fine);
       }
     },
   };

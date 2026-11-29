@@ -634,7 +634,7 @@ function cooked(
   age: number,
   tide: (time: number) => number,
   reckon: Reckoning,
-  stops: number[],
+  stops: (time: number) => number,
   walking: boolean,
 ): Cooked {
   const { radius, heart, mantle, core, joint, centre, sulfur } = stone;
@@ -734,9 +734,6 @@ function cooked(
   const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age);
-  const ends = [...new Set([...nodes, ...stops.filter((stop) => stop > 0 && stop < age)])].sort(
-    (left, right) => left - right,
-  );
   let end = 0;
   const past: Omit<Era, "given">[] = [];
   const record = (upTo: number) => {
@@ -808,10 +805,10 @@ function cooked(
     const carried = ROCK_HEAT * drop + MELT_LATENT;
     const piped = moving ? 0 : magma * carried;
     const warming = (gained - lost - piped) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
-    while (end + 1 < ends.length && ends[end] <= time) {
+    while (end + 1 < nodes.length && nodes[end] <= time) {
       end += 1;
     }
-    const until = ends[end] ?? age;
+    const until = Math.min(nodes[end] ?? age, stops(time), age);
     const span = Math.min(
       until - time,
       Math.max(time, SPAN_FROM) * SPAN_SHARE,
@@ -964,6 +961,16 @@ export function ironHeatAt(top: number, joint: number, pressure: number): number
   return top * (denseAt("iron", pressure) / denseAt("iron", joint)) ** IRON_GRIP;
 }
 
+export function aheadOf(stops: number[]): (time: number) => number {
+  let at = 0;
+  return (time) => {
+    while (at < stops.length && stops[at] <= time) {
+      at += 1;
+    }
+    return stops[at] ?? Number.POSITIVE_INFINITY;
+  };
+}
+
 function readOf(past: Surface[]): Reckoning {
   let at = 0;
   return (time) => {
@@ -978,7 +985,7 @@ export function warmthOf(
   physics: Physics,
   host: Physics | null,
   reckon?: Reckoning,
-  stops?: number[],
+  stops?: (time: number) => number,
 ): Warmth | null {
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   if (inside === null) {
@@ -1035,7 +1042,7 @@ export function warmthOf(
           physics.age,
           tideAt,
           reckon ?? (past.length === 0 ? () => steady : readOf(past)),
-          stops ?? past.map(({ since }) => since),
+          stops ?? aheadOf(past.map(({ since }) => since)),
           reckon !== undefined,
         );
   const lost = (stone?.lost ?? decay + tide) / face;

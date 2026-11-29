@@ -143,3 +143,21 @@ test("darker land warms a body and brighter land cools it", () => {
   assert.ok(dark.heat > bare.heat && bare.heat > bright.heat, `${dark.heat} ${bright.heat}`);
   assert.ok(shareOf(dark.gases, DIOXIDE) < shareOf(bright.gases, DIOXIDE));
 });
+
+test("from a step that holds a sea a body is followed at most a quarter of a billion years apart", () => {
+  const past = (bare.vent?.past ?? []).slice(0, -1);
+  past.slice(1).forEach((step, at) => {
+    if (past[at].flooded > 0) {
+      const gap = (step.since - past[at].since) / GIGAYEAR;
+      assert.ok(gap <= 0.25 * (1 + 1e-4), `${past[at].since / GIGAYEAR}: ${gap}`);
+    }
+  });
+  assert.ok(past.filter(({ since }) => since >= FROM).length >= 15);
+  const dry = formed(EARTH_MASS, site, createRandom(2)).vent?.past.slice(0, -1) ?? [];
+  const late = dry.filter(({ since }) => since >= 0.99 * FROM);
+  assert.ok(dry.every(({ flooded }) => flooded === 0) && late.length > 3);
+  late.slice(1).forEach((step, at) => {
+    const ratio = Math.log10(step.since / late[at].since);
+    assert.ok(Math.abs(ratio - 1 / 8) < 1e-3, `${step.since / GIGAYEAR}`);
+  });
+});
