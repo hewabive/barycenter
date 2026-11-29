@@ -70,6 +70,7 @@ export interface Zoned {
   frost: Frost;
   profile: Profile;
   rain: Rain | null;
+  taken: number;
 }
 
 interface Shape {
@@ -901,6 +902,7 @@ interface Read {
   rise: number;
   profile: Profile;
   moist: Moist | null;
+  taken: number;
 }
 
 const annual = new Float64Array(BANDS);
@@ -1492,6 +1494,7 @@ function banded(
     rise: rise - offset + decked,
     profile: { heat: Array.from(steady), low: lows, high: highs, albedo: Array.from(albedos) },
     moist,
+    taken: absorbed,
   };
 }
 
@@ -1596,6 +1599,7 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: b
     frost: found.read.frost,
     profile: found.read.profile,
     rain: found.read.moist === null ? null : rainOf(found.read.moist),
+    taken: found.read.taken,
   });
   let last = reckon(rise);
   if (Math.abs(last.miss) <= SETTLED) {

@@ -1,6 +1,7 @@
 import { ERUPTED, type Flows } from "./heat.ts";
 import { TRAPPED } from "./nitrogen.ts";
 import { EARTH_AIR, YEAR } from "./physics.ts";
+import { rainfallOf } from "./rain.ts";
 
 export interface Hoard {
   time: number;
@@ -33,8 +34,17 @@ export interface Carried {
   piled: number;
 }
 
+export interface Wash {
+  land: number;
+  runoff: number[];
+  bare: number[];
+  heat: number;
+  taken: number;
+}
+
 export interface Sinks {
   land: number;
+  wash: Wash;
   sea: number;
   supply: number;
   lidded: boolean;
@@ -86,7 +96,12 @@ const SHELF_SHARE = 0.59;
 const MELT_DIOXIDE = 4.57e-12;
 const SEA_WEATHERING = 0.45e12 / YEAR;
 const CARBON_POWER = 0.33;
-const FOLDING = 34;
+const FOLDING = 58;
+const WASH_LIMIT = (Math.E ** 2 * 0.03 * 1000) / YEAR;
+export const EARTH_WASH = 8.9194e-7;
+const EARTH_TAKEN = 237.91;
+const EARTH_WASHED = EARTH_WASH / (EARTH_LAND * EARTH_THAWED);
+const EARTH_RUNOFF = (WASH_LIMIT * EARTH_WASHED) / (WASH_LIMIT - EARTH_WASHED);
 const BASALT_ENERGY = 75e3;
 const GAS_CONSTANT = 8.314;
 const SPREAD_POWER = 0.47;
@@ -203,17 +218,39 @@ export function laidOf(
   };
 }
 
+export function washedOf(wash: Wash, heat: number): number {
+  const before = rainfallOf(wash.heat, wash.taken);
+  const scale = before > 0 ? rainfallOf(heat, wash.taken) / before : 0;
+  let sum = 0;
+  for (let band = 0; band < wash.runoff.length; band++) {
+    const runoff = scale * wash.runoff[band];
+    sum += (wash.bare[band] * runoff * WASH_LIMIT) / (runoff + WASH_LIMIT);
+  }
+  return wash.runoff.length > 0 ? (wash.land * sum) / wash.runoff.length : 0;
+}
+
+export function earthlyWash(land: number, thawed: number, count: number): Wash {
+  return {
+    land,
+    runoff: new Array<number>(count).fill(EARTH_RUNOFF),
+    bare: new Array<number>(count).fill(thawed),
+    heat: EARTH_HEAT,
+    taken: EARTH_TAKEN,
+  };
+}
+
 export function sinksOf(
-  land: number,
-  thawed: number,
+  wash: Wash,
   sea: number,
   melt: number,
   face: number,
   lidded: boolean,
 ): Sinks {
   const spread = (melt / EARTH_MELT) ** SPREAD_POWER;
+  const land = wash.land;
   return {
-    land: (LAND_WEATHERING * land * thawed) / (EARTH_LAND * EARTH_THAWED),
+    land: LAND_WEATHERING / EARTH_WASH,
+    wash,
     sea: (SEA_WEATHERING * spread * sea) / EARTH_SEA,
     supply: lidded ? ERUPTED * BASALT_DEMAND * melt : land * face * EROSION * REGOLITH * CATIONS,
     lidded,
@@ -222,7 +259,11 @@ export function sinksOf(
 
 export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): Weathered {
   const pressed = Math.max(0, dioxide) / EARTH_DIOXIDE;
-  const land = sinks.land * pressed ** CARBON_POWER * Math.exp((heat - EARTH_HEAT) / FOLDING);
+  const land =
+    sinks.land *
+    washedOf(sinks.wash, heat) *
+    pressed ** CARBON_POWER *
+    Math.exp((heat - EARTH_HEAT) / FOLDING);
   const pore = Math.max(DEEP_LEAST, DEEP_EARTH + DEEP_SLOPE * (heat - EARTH_HEAT)) + PORE_WARMER;
   const sea =
     sinks.sea *

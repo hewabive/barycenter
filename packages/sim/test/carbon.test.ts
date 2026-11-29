@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { BANDS } from "../src/bands.ts";
 import {
   aloftOf,
   balancedOf,
@@ -12,6 +13,7 @@ import {
   EARTH_OCEAN,
   EARTH_SEA,
   EARTH_THAWED,
+  earthlyWash,
   freedOf,
   type Hoard,
   laidOf,
@@ -27,9 +29,10 @@ const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const TERA = 1e12 / YEAR;
 const NO_FLOWS = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 };
 const both = (weathered: Weathered) => weathered.land + weathered.sea;
+const earthly = (thawed = EARTH_THAWED) => earthlyWash(EARTH_LAND, thawed, BANDS);
 
 test("the Earth weathers what its volcanoes give off and its sea floor a fourteenth of it", () => {
-  const earth = sinksOf(EARTH_LAND, EARTH_THAWED, EARTH_SEA, EARTH_MELT, FACE, false);
+  const earth = sinksOf(earthly(), EARTH_SEA, EARTH_MELT, FACE, false);
   const weathered = weatheredOf(earth, EARTH_DIOXIDE, EARTH_HEAT);
   const whole = both(weathered) / TERA;
   assert.ok(between(whole, 6.5, 6.7), `${whole} Tmol a year`);
@@ -39,7 +42,7 @@ test("the Earth weathers what its volcanoes give off and its sea floor a fourtee
   assert.ok(warmer > 2.5 * whole, `34 K warmer ${warmer}`);
   const doubled = both(weatheredOf(earth, 2 * EARTH_DIOXIDE, EARTH_HEAT)) / TERA;
   assert.ok(between(doubled / whole, 1.2, 1.3), `doubled ${doubled}`);
-  const frozen = sinksOf(EARTH_LAND, 0, EARTH_SEA, EARTH_MELT, FACE, false);
+  const frozen = sinksOf(earthly(0), EARTH_SEA, EARTH_MELT, FACE, false);
   assert.ok(
     both(weatheredOf(frozen, EARTH_DIOXIDE, 240)) / TERA < floor,
     "frozen land weathers nothing",
@@ -47,10 +50,10 @@ test("the Earth weathers what its volcanoes give off and its sea floor a fourtee
 });
 
 test("weathering runs into the supply of fresh rock", () => {
-  const lid = sinksOf(EARTH_LAND, EARTH_THAWED, EARTH_SEA, EARTH_MELT / 10, FACE, true);
+  const lid = sinksOf(earthly(), EARTH_SEA, EARTH_MELT / 10, FACE, true);
   const hot = both(weatheredOf(lid, 1e4 * EARTH_DIOXIDE, 500));
   assert.ok(hot <= lid.supply && hot > 0.9 * lid.supply, `${hot / lid.supply}`);
-  const plates = sinksOf(EARTH_LAND, EARTH_THAWED, EARTH_SEA, EARTH_MELT, FACE, false);
+  const plates = sinksOf(earthly(), EARTH_SEA, EARTH_MELT, FACE, false);
   assert.ok(between(plates.supply / TERA, 9000, 9300), `${plates.supply / TERA} Tmol a year`);
 });
 

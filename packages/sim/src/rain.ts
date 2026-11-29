@@ -41,7 +41,7 @@ const VAPOR = [
 ];
 const VAPOR_RANGE = [123, 332];
 const ROUNDS = 40;
-const EXACT = 1e-6;
+const EXACT = 1e-4;
 const SCALE_MOST = 1e3;
 const SLOPE_STEP = 0.05;
 const FREEZING = 273.15;
@@ -53,22 +53,35 @@ export function latentOf(heat: number): number {
   return LATENT[0] * (heat / (heat - LATENT[1])) ** 2;
 }
 
-function vaporOf(heat: number): number {
+function fittedVaporOf(heat: number): number {
   const [base, cold, log, linear, steep, middle, splice, spliceCold, spliceLog, spliceLinear] =
     VAPOR;
-  const [least, most] = VAPOR_RANGE;
-  const at = Math.min(most, Math.max(least, heat));
-  const fitted = Math.exp(
+  return (
     base -
-      cold / at -
-      log * Math.log(at) +
-      linear * at +
-      Math.tanh(steep * (at - middle)) *
-        (splice - spliceCold / at - spliceLog * Math.log(at) + spliceLinear * at),
+    cold / heat -
+    log * Math.log(heat) +
+    linear * heat +
+    Math.tanh(steep * (heat - middle)) *
+      (splice - spliceCold / heat - spliceLog * Math.log(heat) + spliceLinear * heat)
   );
-  return heat <= most
-    ? fitted
-    : fitted * Math.exp(((latentOf(heat) * STEAM_WEIGHT) / GAS_CONSTANT) * (1 / most - 1 / heat));
+}
+
+const vapors = Float64Array.from({ length: VAPOR_RANGE[1] - VAPOR_RANGE[0] + 1 }, (_, step) =>
+  fittedVaporOf(VAPOR_RANGE[0] + step),
+);
+
+function vaporOf(heat: number): number {
+  const [least, most] = VAPOR_RANGE;
+  if (heat > most) {
+    return Math.exp(
+      vapors[most - least] +
+        ((latentOf(heat) * STEAM_WEIGHT) / GAS_CONSTANT) * (1 / most - 1 / heat),
+    );
+  }
+  const at = Math.max(0, heat - least);
+  const step = Math.min(most - least - 1, Math.floor(at));
+  const part = at - step;
+  return Math.exp(vapors[step] + part * (vapors[step + 1] - vapors[step]));
 }
 
 export function rainfallOf(heat: number, taken: number): number {
@@ -76,15 +89,19 @@ export function rainfallOf(heat: number, taken: number): number {
   return Math.min(linear, taken / latentOf(heat));
 }
 
-function evaporatedOf(dryness: number): number {
+function evaporatedOf(dryness: number): [share: number, slope: number] {
   if (!(dryness > 0)) {
-    return 0;
+    return [0, 0];
   }
-  return Math.sqrt(dryness * Math.tanh(1 / dryness) * -Math.expm1(-dryness));
+  const tanh = Math.tanh(1 / dryness);
+  const kept = -Math.expm1(-dryness);
+  const share = Math.sqrt(dryness * tanh * kept);
+  const growth = 1 / dryness - (1 - tanh * tanh) / (tanh * dryness * dryness) + (1 - kept) / kept;
+  return [share, (share * growth) / 2];
 }
 
 function landEvaporationOf(fall: number, potential: number): number {
-  return fall > 0 ? fall * evaporatedOf(potential / fall) : 0;
+  return fall > 0 ? fall * evaporatedOf(potential / fall)[0] : 0;
 }
 
 function fallIn(given: number, land: number, potential: number): number {
@@ -98,8 +115,9 @@ function fallIn(given: number, land: number, potential: number): number {
   let high = given + land * potential;
   let fall = given + 0.5 * land * Math.min(given, potential);
   for (let round = 0; round < ROUNDS; round++) {
-    const step = EXACT * fall;
-    const miss = fall - land * landEvaporationOf(fall, potential) - given;
+    const dryness = potential / fall;
+    const [share, slope] = evaporatedOf(dryness);
+    const miss = fall - land * fall * share - given;
     if (Math.abs(miss) <= EXACT * given) {
       return fall;
     }
@@ -108,46 +126,10 @@ function fallIn(given: number, land: number, potential: number): number {
     } else {
       low = fall;
     }
-    const slope =
-      1 -
-      (land *
-        (landEvaporationOf(fall + step, potential) - landEvaporationOf(fall - step, potential))) /
-        (2 * step);
-    const next = fall - miss / slope;
+    const next = fall - miss / (1 - land * (share - dryness * slope));
     fall = next > low && next < high ? next : (low + high) / 2;
   }
   return fall;
-}
-
-function rootOf(miss: (at: number) => number, low: number, high: number): number {
-  let lowMiss = miss(low);
-  let highMiss = miss(high);
-  if (lowMiss >= 0) {
-    return low;
-  }
-  if (highMiss <= 0) {
-    return high;
-  }
-  let side = 0;
-  for (let round = 0; round < ROUNDS; round++) {
-    const at = (low * highMiss - high * lowMiss) / (highMiss - lowMiss);
-    const missed = miss(at);
-    if (Math.abs(missed) <= EXACT || high - low <= EXACT * high) {
-      return at;
-    }
-    if (missed < 0) {
-      low = at;
-      lowMiss = missed;
-      highMiss = side < 0 ? highMiss / 2 : highMiss;
-      side = -1;
-    } else {
-      high = at;
-      highMiss = missed;
-      lowMiss = side > 0 ? lowMiss / 2 : lowMiss;
-      side = 1;
-    }
-  }
-  return (low + high) / 2;
 }
 
 export function cellWidthOf(spin: number): number {
@@ -252,12 +234,31 @@ export function rainOf(moist: Moist): Rain {
     );
   };
   const meanOf = (falls: number[]) => falls.reduce((sum, fall) => sum + fall, 0) / count;
-  let widest = 1;
-  while (meanOf(fallsAt(widest)) < goal && widest < SCALE_MOST) {
-    widest *= 4;
+  const reach = moist.heat.reduce(
+    (sum, _, band) => sum + wet[band] * (sea * moist.open[band] + land * moist.bare[band]),
+    0,
+  );
+  let before = 0;
+  let beforeMean = 0;
+  let scale = Math.min(SCALE_MOST, (goal * count) / reach);
+  let fall = fallsAt(scale);
+  for (let round = 0; round < ROUNDS; round++) {
+    const mean = meanOf(fall);
+    if (!(mean > 0) || Math.abs(mean / goal - 1) <= EXACT || mean === beforeMean) {
+      break;
+    }
+    const next = Math.min(
+      SCALE_MOST,
+      Math.max(0, scale + ((goal - mean) * (scale - before)) / (mean - beforeMean)),
+    );
+    if (next === scale) {
+      break;
+    }
+    before = scale;
+    beforeMean = mean;
+    scale = next;
+    fall = fallsAt(scale);
   }
-  const scale = rootOf((at) => meanOf(fallsAt(at)) / goal - 1, 0, widest);
-  const fall = fallsAt(scale);
   const runoff: number[] = [];
   const aridity: number[] = [];
   for (let band = 0; band < count; band++) {

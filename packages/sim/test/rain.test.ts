@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BANDS, SEA_SALT, zonedClimate } from "../src/bands.ts";
+import { BANDS, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
+import {
+  EARTH_DIOXIDE,
+  EARTH_MELT,
+  EARTH_SEA,
+  sinksOf,
+  type Wash,
+  weatheredOf,
+} from "../src/carbon.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -21,6 +29,7 @@ const DEGREE = Math.PI / 180;
 
 interface Asked {
   light?: number;
+  carbon?: number;
   facing?: boolean;
   hue?: number;
   day?: number;
@@ -40,7 +49,7 @@ const planet = (asked: Asked = {}) => {
       stock: stocked({
         nitrogen: 0.78 * bar,
         oxygen: 0.21 * bar,
-        "carbon dioxide": 4.2e-4 * bar,
+        "carbon dioxide": (asked.carbon ?? 4.2e-4) * bar,
         water: (water * EARTH_GRAVITY) / (4 * Math.PI * EARTH_RADIUS ** 2),
       }),
       pool: bar,
@@ -139,4 +148,27 @@ test("climates follow table 1 of Peel and others, the arid ones first", () => {
   assert.equal(at(600, 5, 18, -10), "D");
   assert.equal(at(400, -10, 5, -30), "ET");
   assert.equal(at(100, -30, -5, -50), "EF");
+});
+
+test("land weathers by its runoff, and about the Earth by e for each 34 K, as Krissansen-Totton and Catling fit it", () => {
+  const face = 4 * Math.PI * EARTH_RADIUS ** 2;
+  const land = (zoned: Zoned) => {
+    assert.ok(zoned.rain !== null);
+    const wash: Wash = {
+      land: 1 - zoned.bands.flooded,
+      runoff: zoned.rain.runoff,
+      bare: zoned.frost.snow.map((snow) => 1 - snow),
+      heat: zoned.climate.heat,
+      taken: zoned.taken,
+    };
+    const sinks = sinksOf(wash, EARTH_SEA, EARTH_MELT, face, false);
+    return weatheredOf(sinks, EARTH_DIOXIDE, zoned.climate.heat).land;
+  };
+  const earth = planet();
+  const now = (land(earth) * YEAR) / 1e12;
+  assert.ok(now > 6 && now < 6.3, `${now} Tmol a year`);
+  const cold = planet({ carbon: 2.1e-4 });
+  const warm = planet({ carbon: 8.4e-4 });
+  const folding = (warm.climate.heat - cold.climate.heat) / Math.log(land(warm) / land(cold));
+  assert.ok(folding > 22 && folding < 45, `e-folding over ${folding} K`);
 });
