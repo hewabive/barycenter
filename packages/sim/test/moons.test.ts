@@ -4,7 +4,6 @@ import { hardOf, shiningGlare } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
-  DAY,
   densityOf,
   GIGAYEAR,
   glowOf,
@@ -24,16 +23,9 @@ import {
   youngRadius,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import { heatsOf } from "../src/resonance.ts";
 import { formed, glowingOf, kindled } from "../src/system.ts";
-import {
-  chainOf,
-  type Link,
-  pairedHeat,
-  pullOf,
-  type Turner,
-  tideOf,
-  tornAt,
-} from "../src/tides.ts";
+import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
 import { bornAt, type Course } from "../src/water.ts";
 
@@ -339,11 +331,14 @@ test("with the yield of its make, Saturn moves Mimas to Dione as fast as measure
     const rise = (orbit ** 6.5 - 1.4e8 ** 6.5) / pullOf(host, mass) / GIGAYEAR;
     assert.ok(rise < 4.57, `${name} comes from the edge of the rings in ${rise}`);
   }
-  const enceladus = { mass: 1.08e20, radius: 2.52e5, orbit: 2.38e8, year: 1.3702 * DAY };
-  const dione = { mass: 1.095e21, radius: 5.61e5, orbit: 3.774e8, year: 2.7369 * DAY };
-  const heat = pairedHeat(enceladus, dione, host);
+  const pair = [
+    { mass: 1.08e20, orbit: 2.38e8, sign: 1 },
+    { mass: 1.095e21, orbit: 3.774e8, sign: 1 },
+  ];
+  const [heat] = heatsOf(pair, [[0, 1]], { ...host, tide: middle });
   assert.ok(heat > 3e9 && heat < 15.8e9, `Enceladus and Dione ${heat}`);
-  assert.ok(pairedHeat(enceladus, dione, { ...host, tide: most }) > 15.8e9 + 3.1e9);
+  const [high] = heatsOf(pair, [[0, 1]], { ...host, tide: most });
+  assert.ok(high > 15.8e9 + 3.1e9);
 });
 
 test("a Uranus as yielding as measured moves Miranda and Ariel as fast as published", () => {

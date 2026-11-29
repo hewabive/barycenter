@@ -51,7 +51,15 @@ import {
 } from "./disks.ts";
 import { fallOf, fieldOf, VACUUM } from "./field.ts";
 import { DARK, hardOf, joined, shiningGlare, starSent } from "./glare.ts";
-import { type Flows, forcedBy, givenOf, riseOf, SULFUR_EARTH, sulfurOf, warmthOf } from "./heat.ts";
+import {
+  dampingOf,
+  type Flows,
+  givenOf,
+  riseOf,
+  SULFUR_EARTH,
+  sulfurOf,
+  warmthOf,
+} from "./heat.ts";
 import { approachOf, aroundOf, type Flux, fluxOf, spikeOf, struckOf } from "./impacts.ts";
 import {
   type Drift,
@@ -111,6 +119,7 @@ import {
   lifeOf,
   lightAt,
   nestOf,
+  READ_MOST,
   rocheOf,
   runsAway,
   SKY_LIGHT,
@@ -147,6 +156,7 @@ import {
   reducingOf,
 } from "./redox.ts";
 import { cratersOf, elevationAt, heightOf } from "./relief.ts";
+import type { Step } from "./resonance.ts";
 import { scatter } from "./sphere.ts";
 import {
   type Bearer,
@@ -159,21 +169,21 @@ import {
   GATHERED,
   type Link,
   lockOf,
+  MOON_STRETCH,
   MOONS_APART,
-  orderOf,
   type Path,
   PLUNGE,
-  pairedHeat,
   pathOf,
-  pathsOf,
   type Rider,
   roundingOf,
   type Sprung,
   type Stage,
   stageAt,
   syncOf,
+  type Train,
   tideOf,
   tornAt,
+  trainOf,
   yieldOf,
 } from "./tides.ts";
 import {
@@ -307,6 +317,7 @@ interface Draft {
   pitch: number | null;
   berth?: number;
   trace?: (time: number) => number | null;
+  rider?: Rider;
 }
 
 interface Bent {
@@ -482,6 +493,7 @@ interface Sway {
   bearer: Bearer;
   riders: Kin[];
   paths: Path[];
+  seats: Map<Kin, Rider>;
   at(age: number): Map<Kin, Fate>;
   torn(age: number): Feed[];
   freed(moon: Kin): number | null;
@@ -537,9 +549,6 @@ const CYCLE_LEAST = 1e-3;
 const CYCLE_MOST = 1000;
 const CYCLE_PEAK = 0.95;
 const RIGID_GAP = 1.5;
-const MOON_STRETCH = 0.02;
-const PAIRED_STEP = 2 ** (2 / 3);
-const PAIRED_NEAR = 0.02;
 const FED_ROUNDS = 4;
 const CAUGHT_SHARE = 0.3;
 const CAUGHT_STRETCH = 0.2;
@@ -734,7 +743,6 @@ const MOON_GRAIN = 2000;
 const DRIFT_LEAST = 1e-3;
 const BELT_SHARE = 0.6;
 const MOON_REST = 0.36;
-const READ_MOST = 13 * GIGAYEAR;
 const STAGE_LEAST = 1e-6;
 const SUBMOON_REST = 0.33;
 const SHARE_REST = 0.05;
@@ -3560,29 +3568,19 @@ function paced(drafts: Draft[]): void {
   }
 }
 
-function rounded(bodies: Body[]): Body[] {
-  return bodies.map((body) => {
+function rounded(bodies: Body[], forcing: (((time: number) => number) | undefined)[]): Body[] {
+  return bodies.map((body, at) => {
     const host = body.parent === null ? null : bodies[body.parent];
     const { physics } = body;
-    const held = physics.day === physics.year && physics.stretch > 0 && body.shared === null;
+    const forced = forcing[at]?.(physics.age) ?? 0;
+    const held =
+      physics.day === physics.year && (physics.stretch > 0 || forced > 0) && body.shared === null;
     if (host === null || starborn(host.physics) || starborn(physics) || !held) {
       return body;
     }
     const around = host.physics;
     const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
     const left = physics.stretch * Math.exp(-physics.age / roundingOf(physics, around.mass, loss));
-    const next = bodies
-      .filter((other) => other.parent === body.parent && other.physics.orbit > physics.orbit)
-      .reduce<Body | null>(
-        (near, other) => (near === null || other.physics.orbit < near.physics.orbit ? other : near),
-        null,
-      );
-    const paired =
-      next !== null && Math.abs(next.physics.orbit / physics.orbit / PAIRED_STEP - 1) < PAIRED_NEAR;
-    const turner = { ...around, tide: around.tide ?? null, turning: turningOf(around) };
-    const forced = paired
-      ? forcedBy(pairedHeat(physics, next.physics, turner), physics, around.mass)
-      : 0;
     const stretch = Math.max(left, Math.min(forced, MOON_STRETCH));
     return { ...body, physics: { ...physics, stretch: trim(stretch), laid: physics.stretch } };
   });
@@ -3611,9 +3609,20 @@ interface Laid {
   bodies: Body[];
   anchor: Anchor;
   traces: Map<string, (time: number) => number | null>;
+  steps: Stepped[];
+}
+
+export interface Stepped {
+  inner: string;
+  outer: string;
+  fast: number;
+  slow: number;
+  heat: number;
+  forced: number;
 }
 
 const traced = new WeakMap<Body[], Map<string, (time: number) => number | null>>();
+const locked = new WeakMap<Body[], Stepped[]>();
 
 function laid(world: number, plan: Plan): Laid {
   widths.clear();
@@ -3855,6 +3864,7 @@ function laid(world: number, plan: Plan): Laid {
     season: planet.year,
   });
   const adopted = new Map<Kin, number>();
+  const trains: Train[] = [];
   const captured = new Set<Draft>();
   const swayed = (
     bearer: Bearer,
@@ -3887,10 +3897,14 @@ function laid(world: number, plan: Plan): Laid {
         far: lying && orbit < moon.level ? STEEP_BAND[0] * moon.level : Number.POSITIVE_INFINITY,
         led,
         set: led && outward && prime > born ? prime : born,
-        late: false,
+        seed: Math.floor(moon.lot.vigor * 0x7fffffff),
+        regular: moon.tip === null,
+        damping: dampingOf(moon.physics),
       };
     });
-    const paths = pathsOf(bearer, seats);
+    const train = trainOf(bearer, seats);
+    trains.push(train);
+    const { paths } = train;
     const ways = new Map(riders.map((moon, at) => [moon, paths[at]]));
     let last: { age: number; fates: Map<Kin, Fate> } | null = null;
     return {
@@ -3900,6 +3914,7 @@ function laid(world: number, plan: Plan): Laid {
       bearer,
       riders,
       paths,
+      seats: new Map(riders.map((moon, at) => [moon, seats[at]])),
       freed(moon) {
         const path = ways.get(moon);
         return path?.ending === "freed" ? path.end : null;
@@ -4031,6 +4046,10 @@ function laid(world: number, plan: Plan): Laid {
       const fate = course(time);
       return replaced || left(fate) ? null : settledAt(fate);
     };
+    const rider = sway.seats.get(moon);
+    if (rider !== undefined) {
+      draft.rider = rider;
+    }
     draft.aged = (age) => {
       if (replaced) {
         draft.absent = true;
@@ -4999,8 +5018,15 @@ function laid(world: number, plan: Plan): Laid {
               return other.mass >= link.mass ? orbit <= below : orbit <= below || orbit >= beyond;
             });
           const gathered: Path[] = [];
+          const shares = sharesOf(0, rim.ice, seedling.metal);
           const made = links.map((link, at) => {
             const inside = lying && link.orbit < levels[at];
+            const stuff = {
+              ...whole,
+              ...shares,
+              mass: link.mass,
+              radius: radiusOf(link.mass, shares),
+            };
             const rider: Rider = {
               mass: link.mass,
               orbit: link.orbit,
@@ -5010,7 +5036,9 @@ function laid(world: number, plan: Plan): Laid {
               far: inside ? STEEP_BAND[0] * levels[at] : Number.POSITIVE_INFINITY,
               led: false,
               set: link.born,
-              late: true,
+              seed: Math.floor(lot.vigor * 0x7fffffff) ^ Math.imul(at + 1, 0x9e3779b1),
+              regular: true,
+              damping: dampingOf(stuff),
             };
             const before = gathered.flatMap((path) => {
               const fate = fateOf(bearer, path, link.born);
@@ -5026,9 +5054,14 @@ function laid(world: number, plan: Plan): Laid {
             gathered.push(path);
             return path;
           });
-          const settled = orderOf(bearer, gathered, sway.paths);
+          const train = trainOf(
+            bearer,
+            gathered.map((path) => path.rider),
+            sway.paths,
+          );
+          trains.push(train);
           const trails = made.map((path) =>
-            path === null ? null : settled[gathered.indexOf(path)],
+            path === null ? null : train.paths[gathered.indexOf(path)],
           );
           const spotOf = (at: number, time: number): number | null => {
             const path = trails[at];
@@ -5104,6 +5137,10 @@ function laid(world: number, plan: Plan): Laid {
             Object.assign(member, lieOf(opening ?? link.orbit, levels[at]));
             member.aboard = (time) => spotOf(at, time) !== null;
             member.trace = (time) => spotOf(at, time);
+            const rider = trails[at]?.rider;
+            if (rider !== undefined) {
+              member.rider = rider;
+            }
             loosed(member, (time) => spotOf(at, time));
             member.aged = (age) => {
               const host = drafts[id];
@@ -6383,6 +6420,41 @@ function laid(world: number, plan: Plan): Laid {
     });
   }
 
+  const riding = new Map<Rider, number>();
+  drafts.forEach((draft, at) => {
+    if (draft.rider !== undefined) {
+      riding.set(draft.rider, at);
+    }
+  });
+  const forcing = bodies.map((): ((time: number) => number) | undefined => undefined);
+  drafts.forEach(({ rider }, at) => {
+    if (rider !== undefined && seats[at] >= 0) {
+      forcing[seats[at]] = (time) =>
+        Math.hypot(...trains.map((train) => train.forcedOf(rider, time)));
+    }
+  });
+  const bonds = trains
+    .flatMap((train) => train.at(age))
+    .flatMap((bond) => {
+      const inner = riding.get(bond.inner);
+      const outer = riding.get(bond.outer);
+      return inner === undefined || outer === undefined || seats[inner] < 0 || seats[outer] < 0
+        ? []
+        : [{ ...bond, near: seats[inner], far: seats[outer] }];
+    });
+  for (const { near, far, step } of [...bonds].sort(
+    (left, right) => bodies[left.near].physics.orbit - bodies[right.near].physics.orbit,
+  )) {
+    if (step.fast - step.slow !== 1) {
+      continue;
+    }
+    const { phase, apse } = centredOf(bodies[near], bodies[far], step);
+    for (const body of bodies) {
+      if (body.id === far || body.shared?.with === far) {
+        bodies[body.id] = { ...body, phase: trim(phase), apse: trim(apse) };
+      }
+    }
+  }
   const settledOn = home === null ? null : bodies[home].physics;
   const born = spans(root, open)[homeLevel].centre;
   const rooted = posts.get(root);
@@ -6554,25 +6626,51 @@ function laid(world: number, plan: Plan): Laid {
       return [[names[at], kept] as const];
     }),
   );
-  return { ...ranked(fed(rounded(bodies)), home), anchor, traces };
+  const steps = bonds.map(({ near, far, step, heat, forced }) => ({
+    inner: bodies[near].name,
+    outer: bodies[far].name,
+    fast: step.fast,
+    slow: step.slow,
+    heat: trim(heat),
+    forced: trim(Math.min(forced, MOON_STRETCH)),
+  }));
+  return { ...ranked(fed(rounded(bodies, forcing)), home), anchor, traces, steps };
 }
 
 export function sketchSystem(world: number, plan: Plan): Sketch {
-  const { home, bodies, anchor, traces } = laid(world, plan);
+  const { home, bodies, anchor, traces, steps } = laid(world, plan);
   const sketch = { home, bodies: arranged(bodies, anchor) };
   traced.set(sketch.bodies, traces);
+  locked.set(sketch.bodies, steps);
   return sketch;
 }
 
 export function surveySystem(world: number, plan: Plan): Survey {
-  const { home, bodies, anchor, traces } = laid(world, plan);
+  const { home, bodies, anchor, traces, steps } = laid(world, plan);
   const survey = { home, bodies: measured(bodies, anchor.radius), unit: anchor.radius };
   traced.set(survey.bodies, traces);
+  locked.set(survey.bodies, steps);
   return survey;
 }
 
 export function orbitThen(system: Sketch, name: string, time: number): number | null {
   return traced.get(system.bodies)?.get(name)?.(time) ?? null;
+}
+
+export function centredOf(
+  inner: Pick<Body, "node" | "apse" | "phase">,
+  outer: Pick<Body, "node">,
+  step: Step,
+): { phase: number; apse: number } {
+  const turned = (angle: number) => ((angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const nearest = inner.node + inner.apse;
+  const along = nearest + inner.phase;
+  const apse = turned(nearest + Math.PI - outer.node);
+  return { phase: turned((step.slow * along + nearest) / step.fast - outer.node - apse), apse };
+}
+
+export function stepsOf(system: Sketch): Stepped[] {
+  return locked.get(system.bodies) ?? [];
 }
 
 interface Family {

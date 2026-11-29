@@ -1,0 +1,213 @@
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
+import { createRandom } from "./random.ts";
+
+export interface Step {
+  fast: number;
+  slow: number;
+}
+
+export interface Partner {
+  mass: number;
+  stretch: number;
+  orbit: number;
+  pace: number;
+}
+
+export interface Member {
+  mass: number;
+  orbit: number;
+  sign: number;
+}
+
+export interface Host {
+  mass: number;
+  radius: number;
+  tide: number;
+}
+
+const FIRST_STEPS = [2, 3, 4, 5, 6, 7, 8];
+const SECOND_STEPS = [3, 5, 7];
+const FIRST_COEFFICIENTS: Record<number, [number, number]> = {
+  2: [-1.19, 0.428],
+  3: [-2.025, 2.484],
+};
+const FIRST_SLOPE = [-0.8, 0.34];
+const SECOND_TABLE: Record<
+  number,
+  [inside: number, outside: number, paceIn: number, paceOut: number]
+> = {
+  3: [108449, 557561, 27687.7, 225528],
+  5: [120638, 81348.5, 1543.58, 852.466],
+  7: [124094, 75601.1, 373.904, 253.169],
+};
+const SURE_ACTION = 3;
+const SECOND_SURE = 0.8;
+const SECOND_FIT = [0.867, -0.48];
+const SECOND_PACE = 0.3;
+const ESCAPE = 2;
+const HALVINGS = 60;
+const EARTH_SHARE = EARTH_MASS / SUN_MASS;
+const MILLION = 1e6 * YEAR;
+const STEP_SALT = 0x3c6ef372;
+
+export const STEPS: Step[] = [
+  ...FIRST_STEPS.map((fast) => ({ fast, slow: fast - 1 })),
+  ...SECOND_STEPS.map((fast) => ({ fast, slow: fast - 2 })),
+].sort((left, right) => right.fast / right.slow - left.fast / left.slow);
+
+export function ratioOf(step: Step): number {
+  return step.fast / step.slow;
+}
+
+export function reachOf(step: Step): number {
+  return ratioOf(step) ** (2 / 3);
+}
+
+export function orderOf(step: Step): number {
+  return step.fast - step.slow;
+}
+
+function coefficientsOf(fast: number): [number, number] {
+  const known = FIRST_COEFFICIENTS[fast];
+  if (known !== undefined) {
+    return known;
+  }
+  const inner = FIRST_SLOPE[0] * fast + FIRST_SLOPE[1];
+  return [inner, -inner];
+}
+
+function strengthOf(step: Step): number {
+  return (step.slow / step.fast) ** (2 / 3) * Math.abs(coefficientsOf(step.fast)[0]);
+}
+
+function unstableOf(spread: number): number {
+  const root = (spread + 1) ** -1.5;
+  return 2 * Math.sqrt(spread + 1) * Math.cos(Math.acos(-root) / 3);
+}
+
+function areaOf(spread: number): number {
+  const point = unstableOf(spread);
+  const side = Math.asin(Math.min(1, point ** -1.5));
+  return (
+    (3 / Math.PI) *
+    ((spread + 1) * (side + Math.PI / 2) + Math.sqrt(Math.max(0, point ** 3 - 1)) / point)
+  );
+}
+
+function firstOf(step: Step, inner: Partner, outer: Partner, host: number): number {
+  const k = step.fast;
+  const [one, two] = coefficientsOf(k);
+  const zeta = Math.cbrt((k - 1) / k);
+  const weight =
+    ((3 * zeta * host * (2 * (k - 1) ** 2 * outer.mass + k ** 2 * inner.mass * zeta)) /
+      (one ** 2 * outer.mass + zeta * two ** 2 * inner.mass) ** 2) **
+    (2 / 3);
+  const action = 0.5 * weight * (one ** 2 * inner.stretch ** 2 + two ** 2 * outer.stretch ** 2);
+  if (action <= SURE_ACTION) {
+    return 1;
+  }
+  let low = 0;
+  let high = 2 * action;
+  for (let halving = 0; halving < HALVINGS; halving++) {
+    const middle = (low + high) / 2;
+    if (areaOf(middle) < action) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  const side = Math.asin(Math.min(1, unstableOf(low) ** -1.5));
+  return 2 / (1 + Math.PI / (2 * side));
+}
+
+function secondOf(step: Step, inner: Partner, outer: Partner, host: number): number {
+  const [inside, outside, paceIn, paceOut] = SECOND_TABLE[step.fast];
+  const innerLight = inner.mass <= outer.mass;
+  const particle = innerLight ? inner : outer;
+  const perturber = innerLight ? outer : inner;
+  const share = perturber.mass / host;
+  const ratio = inner.orbit / outer.orbit;
+  const closing = Math.abs(ratio * outer.pace - inner.pace) / (ASTRONOMICAL_UNIT / MILLION);
+  const pace =
+    (innerLight ? paceIn : paceOut) *
+    (EARTH_SHARE / share) ** 2 *
+    (host / SUN_MASS) ** -0.5 *
+    Math.sqrt(perturber.orbit / ASTRONOMICAL_UNIT) *
+    closing;
+  if (pace > SECOND_PACE) {
+    return 0;
+  }
+  const action = (innerLight ? inside : outside) * (EARTH_SHARE / share) * particle.stretch ** 2;
+  return action < SECOND_SURE ? 1 : Math.min(1, SECOND_FIT[0] * action ** SECOND_FIT[1]);
+}
+
+export function chanceOf(step: Step, inner: Partner, outer: Partner, host: number): number {
+  return orderOf(step) === 1
+    ? firstOf(step, inner, outer, host)
+    : secondOf(step, inner, outer, host);
+}
+
+export function drawOf(inner: number, outer: number, step: Step): number {
+  const salt = Math.imul(inner ^ STEP_SALT, 0x9e3779b1) ^ Math.imul(outer, 0x85ebca6b);
+  return createRandom(salt ^ (step.fast * 16 + step.slow)).next();
+}
+
+export function offsetOf(step: Step, stretch: number, outer: number): number {
+  if (orderOf(step) !== 1 || !(stretch > 0)) {
+    return 0;
+  }
+  return (strengthOf(step) * outer) / ((step.fast - 1) * stretch);
+}
+
+export function looseOf(step: Step, inner: number, outer: number): number {
+  if (orderOf(step) !== 1) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const j = step.fast - 1;
+  return ESCAPE * Math.cbrt((strengthOf(step) * Math.max(inner, outer)) / (3 * j ** 2));
+}
+
+export function heftOf(members: Member[]): number {
+  const [first] = members;
+  let pushed = 0;
+  let held = 0;
+  for (const { mass, orbit, sign } of members) {
+    const reach = orbit / first.orbit;
+    pushed += sign * mass ** 2 * reach ** -6;
+    held += mass * Math.sqrt(reach);
+  }
+  return pushed / held;
+}
+
+export function heatsOf(members: Member[], links: [number, number][], host: Host): number[] {
+  const torques = members.map(
+    ({ mass, orbit, sign }) =>
+      (sign * 1.5 * host.tide * GRAVITY * mass ** 2 * host.radius ** 5) / orbit ** 6,
+  );
+  const swings = members.map(({ mass, orbit }) => mass * Math.sqrt(GRAVITY * host.mass * orbit));
+  const turns = members.map(({ mass, orbit }) =>
+    Math.sqrt((GRAVITY * (host.mass + mass)) / orbit ** 3),
+  );
+  const pushed = torques.reduce((sum, torque) => sum + torque, 0);
+  const held = swings.reduce((sum, swing) => sum + swing, 0);
+  const drifts = members.map((_, at) => (swings[at] * pushed) / held - torques[at]);
+  return links.map(([inner, outer], at) => {
+    const side = new Set<number>([outer]);
+    const queue = [outer];
+    while (queue.length > 0) {
+      const from = queue.pop() ?? outer;
+      links.forEach(([one, other], link) => {
+        if (link === at) {
+          return;
+        }
+        const next = one === from ? other : other === from ? one : -1;
+        if (next >= 0 && !side.has(next)) {
+          side.add(next);
+          queue.push(next);
+        }
+      });
+    }
+    const flux = [...side].reduce((sum, member) => sum + drifts[member], 0);
+    return flux * (turns[inner] - turns[outer]);
+  });
+}

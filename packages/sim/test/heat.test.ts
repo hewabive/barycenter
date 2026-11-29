@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   aheadOf,
+  dampingOf,
   decayOf,
-  forcedBy,
   givenOf,
   keptInMelt,
   platesOf,
@@ -12,7 +12,7 @@ import {
   sulfurOf,
   warmthOf,
 } from "../src/heat.ts";
-import { radiusOf, turningOf, wrapped } from "../src/interior.ts";
+import { radiusOf, wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   balanceHeat,
@@ -27,8 +27,9 @@ import {
   starborn,
   YEAR,
 } from "../src/physics.ts";
-import { sketchSystem } from "../src/system.ts";
-import { pairedHeat, roundingOf, yieldOf } from "../src/tides.ts";
+import { heatsOf } from "../src/resonance.ts";
+import { sketchSystem, stepsOf } from "../src/system.ts";
+import { roundingOf, yieldOf } from "../src/tides.ts";
 import type { Physics, Surface } from "../src/types.ts";
 import { nodesTo } from "../src/water.ts";
 
@@ -249,19 +250,37 @@ test("a porous core and warm ice keep the sea of Enceladus and thin the ice of E
   assert.equal(warmthOf(dense, saturn)?.sea?.core ?? 0, 0);
 });
 
-test("two moons in step keep an oval that their planet's tide pays for", () => {
-  const turner = { ...jupiter, tide: 1.1e-5, turning: turningOf(jupiter) };
-  const paid = pairedHeat(io, europa, turner);
+test("moons in step keep an oval that their planet's tide pays for, Io more with Ganymede", () => {
+  const host = { mass: jupiter.mass, radius: jupiter.radius, tide: 1.1e-5 };
+  const member = (moon: Physics) => ({ mass: moon.mass, orbit: moon.orbit, sign: 1 });
+  const [paid] = heatsOf([member(io), member(europa)], [[0, 1]], host);
   assert.ok(between(paid, 1e13, 1e14), `paid ${paid}`);
-  assert.ok(between(forcedBy(paid, io, jupiter.mass), 0.0041 / 2.5, 0.0041), "oval of Io");
-  assert.ok(pairedHeat(io, europa, { ...turner, day: 100 * DAY }) >= 0);
+  const [laplace, beyond] = heatsOf(
+    [member(io), member(europa), member(ganymede)],
+    [
+      [0, 1],
+      [1, 2],
+    ],
+    host,
+  );
+  const factor = Math.sqrt((laplace + beyond) / paid);
+  assert.ok(between(factor, 1.55, 1.75), `the third moon raises the heat by ${factor ** 2}`);
+  assert.ok(beyond > 0 && laplace > 2 * beyond, `Io takes ${laplace}, Europa ${beyond}`);
+  const damping = dampingOf(io);
+  const oval = Math.sqrt(laplace / damping(io.orbit, jupiter.mass, laplace, AGE));
+  assert.ok(between(oval, 0.0041 / 2, 0.0041 * 1.5), `oval of Io ${oval}`);
+  const [apart] = heatsOf([member(io), { ...member(europa), mass: 100 * io.mass }], [[0, 1]], host);
+  assert.ok(apart < 0, "a much heavier outer moon draws away and holds no heat");
+  const [closing] = heatsOf([member(io), member(europa)], [[0, 1]], { ...host, tide: 2.2e-5 });
+  assert.ok(Math.abs(closing / paid - 2) < 1e-9);
 });
 
 test("tides have rounded the paths of old close moons unless a neighbor in step holds them", () => {
   let rounded = 0;
   let forced = 0;
   for (let seed = 1; seed <= 160; seed++) {
-    const { bodies } = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    const system = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    const { bodies } = system;
     for (const body of bodies) {
       const host = body.parent === null ? null : bodies[body.parent].physics;
       const { physics } = body;
@@ -273,11 +292,7 @@ test("tides have rounded the paths of old close moons unless a neighbor in step 
       if (spans < 30) {
         continue;
       }
-      const stepped = bodies.some(
-        (other) =>
-          other.parent === body.parent &&
-          Math.abs(other.physics.orbit / physics.orbit / 2 ** (2 / 3) - 1) < 0.02,
-      );
+      const stepped = stepsOf(system).some((step) => step.inner === body.name);
       if (stepped) {
         forced += physics.stretch > 1e-6 ? 1 : 0;
       } else {

@@ -18,7 +18,7 @@ import {
   starborn,
   YEAR,
 } from "./physics.ts";
-import { type Circling, ICE_STIFF, roundingOf, workOf, yieldOf } from "./tides.ts";
+import { type Damping, ICE_STIFF, roundingOf, workOf, yieldOf } from "./tides.ts";
 import type { Physics, Surface, Vent } from "./types.ts";
 import { nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
@@ -305,12 +305,12 @@ export function decayOf(age: number): number {
 
 function tideOf(physics: Physics, host: Physics | null): (time: number) => number {
   const laid = physics.laid ?? physics.stretch;
-  if (host === null || physics.day !== physics.year || !(laid > 0)) {
+  const kept = physics.laid === undefined ? 0 : physics.stretch;
+  if (host === null || physics.day !== physics.year || !(laid > 0 || kept > 0)) {
     return () => 0;
   }
   const cold = yieldOf({ ...physics, tide: null });
   const rounding = roundingOf(physics, host.mass, cold);
-  const kept = physics.laid === undefined ? 0 : physics.stretch;
   const work = TIDE * workOf(physics, host.mass);
   const reach = 8 * Math.PI * MELT_CARRIED * physics.radius;
   const rock = physics.mass * physics.rock;
@@ -322,8 +322,41 @@ function tideOf(physics: Physics, host: Physics | null): (time: number) => numbe
   };
 }
 
-export function forcedBy(heat: number, body: Circling, host: number): number {
-  return Math.sqrt(heat / (TIDE * TIDE_MOLTEN * workOf(body, host)));
+export function dampingOf(physics: Physics): Damping {
+  const cold = yieldOf({ ...physics, tide: null });
+  const rock = physics.mass * physics.rock;
+  const reach = 8 * Math.PI * MELT_CARRIED * physics.radius;
+  const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
+  const layers = inside?.layers ?? [];
+  const at = layers.findIndex(({ matter }) => matter === "ice");
+  const under = at > 0 ? layers[at - 1].radius : 0;
+  const stone = layers
+    .filter(({ matter }) => matter === "iron" || matter === "rock")
+    .reduce((sum, layer) => sum + layer.mass, 0);
+  const knead = at > 0 ? coreOf(stone, under) : 0;
+  return (orbit, host, heat, time) => {
+    const turn = Math.sqrt((GRAVITY * (host + physics.mass)) / orbit ** 3);
+    const work = (TIDE * GRAVITY * host ** 2 * physics.radius ** 5 * turn) / orbit ** 6;
+    const core = knead * turn ** 5;
+    const carried = Math.max(rock * decayOf(time), reach);
+    const warmed = heat > 0 ? (cold * work * heat) / (cold * work + core) : 0;
+    const molten = warmed > 0 ? smooth(0, 1, Math.log10(warmed / carried)) : 0;
+    return work * (cold + Math.max(0, TIDE_MOLTEN - cold) * molten) + core;
+  };
+}
+
+function coreOf(stone: number, under: number): number {
+  if (!(stone > 0 && stone < POROUS_UNDER && under > 0)) {
+    return 0;
+  }
+  const wide = under / Math.cbrt(1 - PORES);
+  const bulk = (4 / 3) * Math.PI * wide ** 3;
+  const mass = stone + PORES * PORE_WATER * bulk;
+  const ratio = (19 * CORE_STIFF * wide) / (2 * (mass / bulk) * GRAVITY * mass);
+  const real = ratio * Math.sqrt(1 - CORE_LOSS ** 2);
+  const lost = ratio * CORE_LOSS;
+  const love = (1.5 * lost) / ((1 + real) ** 2 + lost ** 2);
+  return (CORE_FIT * TIDE * love * wide ** 5) / GRAVITY;
 }
 
 function thawAt(pressure: number, from: number): number {
@@ -348,7 +381,7 @@ function kneadingOf(
   under: number,
 ): Kneading | null {
   const laid = physics.laid ?? physics.stretch;
-  if (host === null || physics.day !== physics.year || !(laid > 0)) {
+  if (host === null || physics.day !== physics.year || !(laid > 0 || physics.stretch > 0)) {
     return null;
   }
   const turn = (2 * Math.PI) / physics.year;
@@ -356,19 +389,8 @@ function kneadingOf(
   const fluid = 1 + loveOf(physics);
   const reach = (turn ** 2 * physics.radius) / pull;
   const hard = (2 * ICE_STIFF) / (pull * physics.radius ** 2 * ICE_DENSE);
-  let core = 0;
-  if (stone > 0 && stone < POROUS_UNDER && under > 0) {
-    const wide = under / Math.cbrt(1 - PORES);
-    const bulk = (4 / 3) * Math.PI * wide ** 3;
-    const mass = stone + PORES * PORE_WATER * bulk;
-    const ratio = (19 * CORE_STIFF * wide) / (2 * (mass / bulk) * GRAVITY * mass);
-    const real = ratio * Math.sqrt(1 - CORE_LOSS ** 2);
-    const lost = ratio * CORE_LOSS;
-    const love = (1.5 * lost) / ((1 + real) ** 2 + lost ** 2);
-    core = (CORE_FIT * TIDE * love * turn ** 5 * wide ** 5) / GRAVITY;
-  }
   return {
-    core,
+    core: coreOf(stone, under) * turn ** 5,
     turn,
     work: TIDE * workOf(physics, host.mass),
     strain: (roof: number) => (SHELL_STRAIN * fluid * reach) / (1 + fluid * hard * roof),

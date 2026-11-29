@@ -55,6 +55,7 @@ export interface Watch {
   span: number;
   absent?: ReadonlySet<number>;
   paces?: number;
+  sample?: (time: number, offsets: Float64Array, rates: Float64Array, ids: number[]) => void;
 }
 
 export interface Run {
@@ -670,6 +671,7 @@ export function evolve(jacobi: Jacobi, watch: Watch): Run {
     if (taken % STRIDE !== 0) {
       continue;
     }
+    watch.sample?.(now, offsets, rates, ids);
     if (!survey(stride)) {
       if (refined >= REFINES) {
         const worst = tracks.reduce((most, track) => (track.stretch > most.stretch ? track : most));

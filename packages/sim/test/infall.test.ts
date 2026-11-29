@@ -142,8 +142,8 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
   assert.ok(dove > 0 && dove < 1e-5 * GIGAYEAR, `Ridoon went in ${dove / YEAR} years before`);
   assert.ok((eaten.get("Viram")?.since ?? fell) < fell, "Viram was torn away and fell later");
   const late = at(11.36).bodies[0].swallowed.map((entry) => entry.name);
-  assert.ok(["Ollis", "Ridoon", "Viram", "Riliis"].every((name) => late.includes(name)));
-  assert.ok(!late.includes("Tavex") && !late.includes("Hadois"), "moons lost long before");
+  assert.ok(["Ollis", "Ridoon", "Viram", "Riliis", "Tavex"].every((name) => late.includes(name)));
+  assert.ok(!late.includes("Hadois"), "a moon lost long before");
   const chained = (age: number) =>
     sketchSystem(600, { settled: false, star: SUN_MASS, age: age * GIGAYEAR });
   const before = chained(11.3048);

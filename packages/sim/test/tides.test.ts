@@ -17,10 +17,10 @@ import {
   chainOf,
   chains,
   cycleOf,
+  type Damping,
   fateOf,
   GATHERED,
   orbitAt,
-  orderOf,
   type Path,
   pathOf,
   pullOf,
@@ -29,6 +29,7 @@ import {
   syncOf,
   type Turner,
   tornAt,
+  trainOf,
   yieldOf,
 } from "../src/tides.ts";
 
@@ -81,7 +82,9 @@ const riderOf = (mass: number, orbit: number, grain: number, led = false, set = 
   far: NEVER,
   led,
   set,
-  late: false,
+  seed: 0,
+  regular: false,
+  damping: null,
 });
 
 const tornOf = (host: Turner, grain: number) =>
@@ -203,71 +206,87 @@ test("a large rocky body gives way to a tide more than a small one or a giant", 
   assert.ok(yieldOf(jupiter) < 0.1 * yieldOf(moon) && yieldOf(jupiter) > 1e-5);
 });
 
-const around = (mass: number, far = 100): Bearer => ({
-  stages: [{ from: 0, mass, radius: 1, ice: 0 }],
-  day: 1,
-  tide: null,
-  turning: 0.3,
-  tied: NEVER,
-  hold: far,
-  rest: 1,
-  edge: 1.1,
+const yielding =
+  (radius: number, loss: number): Damping =>
+  (orbit, host) =>
+    (10.5 * loss * GRAVITY * host ** 2 * radius ** 5 * Math.sqrt((GRAVITY * host) / orbit ** 3)) /
+    orbit ** 6;
+
+const moonOf = (
+  mass: number,
+  radius: number,
+  orbit: number,
+  loss: number,
+  seed: number,
+  regular = true,
+): Rider => ({
+  ...riderOf(mass, orbit, mass / ((4 / 3) * Math.PI * radius ** 3)),
+  stretch: 0.005,
+  seed,
+  regular,
+  damping: yielding(radius, loss),
 });
 
-const grainFor = (bearer: Bearer) => {
-  const { mass, radius } = bearer.stages[0];
-  return mass / ((4 / 3) * Math.PI * radius ** 3) / (1.5 / 1.44) ** 3;
-};
+const ratioAt = (bearer: Bearer, paths: Path[], inner: number, outer: number, time: number) =>
+  (fateOf(bearer, paths[outer], time).orbit / fateOf(bearer, paths[inner], time).orbit) ** 1.5;
 
-const still = (bearer: Bearer, mass: number, born: number, orbit: number, end = NEVER): Path => ({
-  rider: { ...riderOf(mass, born, grainFor(bearer)), far: NEVER },
-  pieces: [{ from: 0, value: orbit ** 6.5, slope: 0 }],
-  end,
-  ending: end < NEVER ? "fell" : null,
-  day: () => 1,
-  held: () => false,
-});
-
-test("a moon driven outward drives the lighter ones beyond it and keeps their order", () => {
-  const spaced = (bearer: Bearer) => [
-    still(bearer, 8, 4, 7),
-    still(bearer, 1, 6, 6.1),
-    still(bearer, 3, 11, 11),
-    still(bearer, 1, 30, 30),
+test("moons that close in on each other are caught as Io, Europa and Ganymede were, two to one twice", () => {
+  const bearer = bearerOf(jupiter, NEVER, 5e10);
+  const riders = [
+    moonOf(8.93e22, 1.8216e6, 0.8 * 4.217e8, 0.015, 1),
+    moonOf(4.8e22, 1.5608e6, 0.94 * 6.709e8, 0.01, 2),
+    moonOf(1.4819e23, 2.6312e6, 1.0704e9, 0.004, 3),
   ];
-  const wide = around(1e6);
-  const fates = orderOf(wide, spaced(wide)).map((path) => fateOf(wide, path, 1));
-  const [first, second, third, fourth] = fates;
-  assert.ok(Math.abs(first.orbit / 7 - 1) < 1e-9);
-  assert.ok(Math.abs(second.orbit / 7 - 1.5) < 1e-9, `${second.orbit}`);
-  assert.ok(Math.abs(third.orbit / second.orbit - 2 ** (2 / 3)) < 1e-9, `${third.orbit}`);
-  assert.ok(Math.abs(fourth.orbit / 30 - 1) < 1e-9);
-  assert.ok(fates.every((fate) => !fate.fell && !fate.lost));
-  const tight = around(1e6, 15);
-  const crowded = orderOf(tight, spaced(tight)).map((path) => fateOf(tight, path, 1));
-  assert.ok(crowded[2].lost && !crowded[1].lost && !crowded[0].lost);
-  const small = around(300);
-  const heavy = orderOf(small, spaced(small)).map((path) => fateOf(small, path, 1));
-  assert.ok(heavy[1].orbit / heavy[0].orbit > 1.5 - 1e-9 && heavy[2].orbit / heavy[1].orbit > 1.7);
+  const { paths, locks, at } = trainOf(bearer, riders);
+  assert.equal(locks.length, 2);
+  const [first, second] = locks;
+  assert.ok(first.inner === riders[0] && first.outer === riders[1], "Io catches Europa");
+  assert.ok(second.inner === riders[1] && second.outer === riders[2], "then Ganymede");
+  assert.ok(first.from < second.from && second.from < 4.5 * GIGAYEAR);
+  for (const lock of locks) {
+    assert.deepEqual([lock.step.fast, lock.step.slow, lock.to], [2, 1, NEVER]);
+  }
+  const now = 4.5 * GIGAYEAR;
+  for (const [inner, outer] of [
+    [0, 1],
+    [1, 2],
+  ]) {
+    const ratio = ratioAt(bearer, paths, inner, outer, now);
+    assert.ok(ratio > 2 && ratio < 2.05, `${inner} and ${outer} at ${ratio}`);
+    assert.ok(Math.abs(ratioAt(bearer, paths, inner, outer, 2 * GIGAYEAR) / ratio - 1) < 1e-9);
+  }
+  assert.ok(fateOf(bearer, paths[2], now).orbit > fateOf(bearer, paths[2], 2 * GIGAYEAR).orbit);
+  const bonds = at(now);
+  assert.equal(bonds.length, 2);
+  assert.ok(bonds.every((bond) => bond.heat > 1e12 && bond.forced > 0));
+  assert.ok(paths[0].forced(now) > 0.001 && paths[0].forced(now) < 0.01, `${paths[0].forced(now)}`);
+  assert.equal(paths[2].forced(now), 0);
 });
 
-test("a heavy moon drawn down sends the lighter ones inside it down first", () => {
-  const bearer = around(1e6);
-  const inner = still(bearer, 1, 3, 2.9);
-  const outer = still(bearer, 5, 4, 2.5);
-  const fallen = still(bearer, 5, 4, 2.5, 7);
-  const [first, second] = orderOf(bearer, [inner, outer]).map((path) => fateOf(bearer, path, 1));
-  assert.ok(Math.abs(second.orbit / 2.5 - 1) < 1e-9);
-  assert.ok(Math.abs(first.orbit / (2.5 / (4 / 3)) - 1) < 1e-9 && !first.fell);
-  const later = orderOf(bearer, [inner, fallen]).map((path) => fateOf(bearer, path, 8));
-  assert.ok(later[0].fell && later[1].fell);
-  assert.equal(later[0].fall, 7);
-  assert.equal(later[1].fall, 7);
-  const light = orderOf(bearer, [still(bearer, 9, 3, 2.9), fallen]).map((path) =>
-    fateOf(bearer, path, 8),
+test("moons that draw apart are never caught, and moons that cannot be caught keep five and a quarter Hill radii", () => {
+  const bearer = bearerOf(jupiter, NEVER, 5e10);
+  const parting = [
+    moonOf(1e20, 3e5, 4e8, 0.01, 1),
+    moonOf(1.5e23, 2.6e6, 4e8 * 2.4 ** (2 / 3), 0.01, 2),
+  ];
+  const apart = trainOf(bearer, parting);
+  assert.equal(apart.locks.length, 0);
+  assert.ok(
+    ratioAt(bearer, apart.paths, 0, 1, 4 * GIGAYEAR) > ratioAt(bearer, apart.paths, 0, 1, 0),
   );
-  assert.ok(!light[0].fell && Math.abs(light[0].orbit / 2.9 - 1) < 1e-9 && !light[1].fell);
-  assert.ok(Math.abs(light[1].orbit / (2.9 * (4 / 3)) - 1) < 1e-9);
+  const strays = [
+    moonOf(8.9e22, 1.8e6, 0.8 * 4.2e8, 0.015, 1, false),
+    moonOf(1e20, 3e5, 4.2e8, 0.01, 2, false),
+  ];
+  const { paths, locks } = trainOf(bearer, strays);
+  assert.equal(locks.length, 0);
+  const late = 4 * GIGAYEAR;
+  const [inner, outer] = paths.map((path) => fateOf(bearer, path, late).orbit);
+  const wedge = 2.625 * Math.cbrt((strays[0].mass + strays[1].mass) / (3 * jupiter.mass));
+  const clear = (1 + 0.005 + wedge) / (1 - 0.005 - wedge);
+  assert.ok(Math.abs(outer / inner / clear - 1) < 1e-6, `${outer / inner} against ${clear}`);
+  const alone = fateOf(bearer, pathOf(bearer, strays[0]), late).orbit;
+  assert.ok(Math.abs(inner / alone - 1) < 1e-6, "the heavier holds its course");
 });
 
 test("a moon follows its planet as it loses mass and leaves where its hold no longer keeps it", () => {
@@ -283,15 +302,17 @@ test("a moon follows its planet as it loses mass and leaves where its hold no lo
     rest: 0.36,
     edge: 0.4,
   };
-  const near = pathOf(bearer, { ...riderOf(1e15, 0.1 * bearer.hold, 1500), born: 0 });
-  const far = pathOf(bearer, { ...riderOf(1e15, 0.3 * bearer.hold, 1500), born: 0 });
+  const nearRider = { ...riderOf(1e15, 0.1 * bearer.hold, 1500), born: 0 };
+  const farRider = { ...riderOf(1e15, 0.3 * bearer.hold, 1500), born: 0, seed: 1 };
+  const near = pathOf(bearer, nearRider);
+  const far = pathOf(bearer, farRider);
   const before = fateOf(bearer, near, GIGAYEAR * (1 - 1e-9));
   const after = fateOf(bearer, near, GIGAYEAR);
   const widened = (host.mass + 1e15) / (lighter.mass + 1e15);
   assert.ok(Math.abs(after.orbit / before.orbit / widened - 1) < 1e-6, `${after.orbit}`);
   assert.ok(!after.lost && near.ending === null);
   assert.ok(!fateOf(bearer, far, 0.99 * GIGAYEAR).lost);
-  const [kept, freed] = orderOf(bearer, [near, far]);
+  const [kept, freed] = trainOf(bearer, [nearRider, farRider]).paths;
   assert.ok(kept.ending === null && freed.ending === "freed" && freed.end === GIGAYEAR);
   assert.ok(fateOf(bearer, freed, 2 * GIGAYEAR).lost);
   assert.ok(

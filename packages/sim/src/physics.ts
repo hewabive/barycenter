@@ -17,6 +17,7 @@ export const HOUR = 3600;
 export const DAY = 86400;
 export const YEAR = 3.156e7;
 export const GIGAYEAR = 1e9 * YEAR;
+export const READ_MOST = 13 * GIGAYEAR;
 export const STAR_LEAST = 0.075 * SUN_MASS;
 export const BROWN_LEAST = 13 * JUPITER_MASS;
 export const BURST_LEAST = 8 * SUN_MASS;
