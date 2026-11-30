@@ -56,6 +56,7 @@ const site: Site = {
     facing: false,
     kept: false,
     beacons: [],
+    swing: null,
   }),
   course: {
     done: SOLID_YEARS * YEAR,

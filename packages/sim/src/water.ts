@@ -17,7 +17,7 @@ import {
   XUV_SHARE,
   YEAR,
 } from "./physics.ts";
-import { type Chronicle, distanceAt, lentAt, type Shine } from "./record.ts";
+import { type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
 import type { Beneath } from "./steam.ts";
 import { type Seep, seepedOf } from "./trap.ts";
 
@@ -227,20 +227,22 @@ export function walkOf(
     const starlit = shine.glow / (4 * Math.PI * distance ** 2) + lent;
     const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
     const light = starlit + fall;
-    const heat = (starlit / (4 * RADIATION)) ** 0.25;
+    const peak = peakAt(record, time);
+    const peaked = peak === 1 ? starlit : peak * (starlit - lent) + lent;
+    const heat = (peaked / (4 * RADIATION)) ** 0.25;
     return {
       shine,
       distance,
       mass,
       radius,
       light,
-      starlit,
+      peaked,
       lent,
       fall,
       bared: heat > BARE_ICE && !holdsSteam(mass, radius, heat) && !airy(mass, radius, heat),
     };
   };
-  let hottest = at(course.dawn).starlit;
+  let hottest = at(course.dawn).peaked;
   let boiled: Sight | null = null;
   let sight: Sight | null = null;
   const boilOf = (time: number, state: ReturnType<typeof at>) => {
@@ -267,15 +269,15 @@ export function walkOf(
         const time = times[nodes.length];
         const middle = Math.sqrt(before * time);
         const now = at(middle);
-        const { distance, mass, radius, light, starlit, bared } = now;
+        const { distance, mass, radius, light, peaked, bared } = now;
         const gathered = body.ice * body.whole * grownShare(course, time);
         const kept = Math.max(0, gathered - walk.lost);
         const bare = Math.max(0, kept - Math.min(rock, kept));
         const then = at(time);
         hottest = Math.max(
           hottest,
-          middle >= course.dawn ? starlit : 0,
-          time >= course.dawn ? then.starlit : 0,
+          middle >= course.dawn ? peaked : 0,
+          time >= course.dawn ? then.peaked : 0,
         );
         const liftedBy = (start: number, to: number, melted: boolean, seep: Seep | null = null) => {
           const from = Math.max(start, clear);

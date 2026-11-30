@@ -16,7 +16,17 @@ export interface Beacon {
   far: (time: number) => number;
 }
 
-export type Happening = "laid" | "held" | "kept" | "freed";
+export type Happening = "laid" | "held" | "kept" | "freed" | "swings";
+
+export interface Ends {
+  least: number;
+  most: number;
+}
+
+export interface Swinging {
+  oval: (time: number) => number;
+  ends: (time: number) => Ends;
+}
 
 export interface Path {
   distance: (time: number) => number;
@@ -27,6 +37,7 @@ export interface Path {
   facing: boolean;
   kept: boolean;
   beacons: Beacon[];
+  swing: Swinging | null;
 }
 
 export interface Leg extends Path {
@@ -60,6 +71,7 @@ export function standing(distance: number, year: number): Path {
     facing: false,
     kept: false,
     beacons: [],
+    swing: null,
   };
 }
 
@@ -100,6 +112,15 @@ export function lentAt(record: Chronicle, time: number): number {
 
 export function starlightAt(record: Chronicle, time: number): number {
   return lightAt(record.shine(time).glow, distanceAt(record, time)) + lentAt(record, time);
+}
+
+export function gainOf(from: number, to: number): number {
+  return Math.sqrt((1 - from ** 2) / (1 - to ** 2));
+}
+
+export function peakAt(record: Chronicle, time: number): number {
+  const { stretch, swing } = legAt(record, time);
+  return swing === null ? 1 : gainOf(stretch(time), swing.ends(time).most);
 }
 
 export function skyAt(record: Chronicle, time: number, spin: number | null, alone: number): Sky {

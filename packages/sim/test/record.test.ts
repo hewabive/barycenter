@@ -17,6 +17,7 @@ import {
   YEAR,
   yearOf,
 } from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
 import {
   changedAt,
   distanceAt,
@@ -28,7 +29,7 @@ import {
   starlightAt,
   widening,
 } from "../src/record.ts";
-import { recordFor } from "../src/system.ts";
+import { formed, kindled, recordFor, sweptOf, swung } from "../src/system.ts";
 import type { Body } from "../src/types.ts";
 import { walkOf } from "../src/water.ts";
 
@@ -54,6 +55,7 @@ const path = (more: Partial<Path> = {}): Path => ({
   facing: false,
   kept: false,
   beacons: [],
+  swing: null,
   ...more,
 });
 
@@ -200,7 +202,10 @@ test("the record of a body at its age is the body as it is made", () => {
         }
         assert.equal(leg.facing, physics.day === physics.year, label);
         held += leg.facing ? 1 : 0;
-        if (slanted?.by !== "cycles") {
+        if (slanted?.by === "cycles") {
+          const now = leg.swing?.oval(physics.age) ?? Number.NaN;
+          assert.ok(Math.abs(now - physics.stretch) < 0.05, `${label}: ${now}`);
+        } else {
           const mean = starlightAt(record, physics.age);
           assert.ok(close(mean, physics.light, 1e-3), `${label}: ${mean} ${physics.light}`);
           assert.ok(Math.abs(stretch(physics.age) - physics.stretch) < 1e-4, label);
@@ -309,4 +314,115 @@ test("a record gives the same at a time whatever age its system is read at", () 
     }
   }
   assert.ok(read > 400, `${read}`);
+});
+
+test("a swinging orbit is swept over its cycle as it goes, and over as many as a step holds", () => {
+  const axis = { x: 0, y: 0, z: 1 };
+  const lean = Math.PI / 3;
+  const still = Math.sqrt(1 - 1e-6);
+  const start = {
+    j: { x: 0, y: -Math.sin(lean) * still, z: Math.cos(lean) * still },
+    e: { x: 1e-3, y: 0, z: 0 },
+  };
+  const swept = sweptOf(start, axis, 0, 2000);
+  const size = ({ x, y, z }: { x: number; y: number; z: number }) => Math.hypot(x, y, z);
+  const { period, widest } = swung(start, axis, 0, 300, 0.999);
+  assert.ok(period !== null);
+  for (const time of [1, 5, 12, 20, 60, 150]) {
+    const { e } = swung(start, axis, 0, time, 0.999);
+    assert.ok(Math.abs(swept.oval(time) - size(e)) < 0.02, `${time}: ${swept.oval(time)}`);
+  }
+  let sum = 0;
+  const parts = 20000;
+  for (let part = 0; part < parts; part++) {
+    const oval = swept.oval(20 + (period * (part + 0.5)) / parts);
+    sum += 1 / Math.sqrt(1 - oval ** 2) / parts;
+  }
+  assert.ok(close(swept.mean(20, 20 + period), sum, 1e-3));
+  assert.ok(close(swept.mean(50, 50 + 40 * period), sum, 5e-3));
+  assert.ok(sum > 1.02 && sum < 1 / Math.sqrt(1 - widest ** 2), `${sum}`);
+  const whole = swept.ends(100, 100 + 1.5 * period);
+  assert.ok(close(whole.most, widest, 1e-3) && whole.least < 0.02, `${whole.least}`);
+  const part = swept.ends(100, 100 + 0.05 * period);
+  assert.ok(part.most - part.least < 0.5 * widest, `${part.least} ${part.most}`);
+});
+
+const AGE = 4.5 * GIGAYEAR;
+
+const swinging = (orbit: number, most: number) => {
+  const sun = kindled(SUN_MASS, AGE, createRandom(7));
+  const shine = shining(SUN_MASS);
+  const mean = 0.5 * most;
+  const record = recordOf(
+    shine,
+    [],
+    path({
+      distance: () => orbit * (1 - mean ** 2) ** 0.25,
+      stretch: () => mean,
+      year: () => yearOf(orbit, SUN_MASS),
+      swing: most === 0 ? null : { oval: () => 0, ends: () => ({ least: 0, most }) },
+    }),
+  );
+  const site = {
+    star: { ...sun, glow: shine(AGE).glow },
+    distance: orbit,
+    around: sun,
+    orbit,
+    lent: 0,
+    stretch: 0,
+    tied: false,
+    past: null,
+    record,
+    course: { done: 3e7 * YEAR, airborne: false, dawn: 3e7 * YEAR, steam: 2e6 * YEAR },
+  };
+  return formed(EARTH_MASS, site, createRandom(1));
+};
+
+test("a stretch that swings far enough thaws a frozen world, as Spiegel and others find", () => {
+  const orbit = 1.3 * ASTRONOMICAL_UNIT;
+  const [calm, some, far] = [0, 0.65, 0.8].map((most) => swinging(orbit, most));
+  const thawed = ({ vent }: typeof calm) => (vent?.past ?? []).filter(({ wet }) => wet > 0).length;
+  assert.ok(calm.bands !== undefined && calm.bands.wet === 0 && calm.bands.ice > 0.99);
+  assert.equal(thawed(calm), 0);
+  assert.ok(thawed(some) > 5 && thawed(far) > thawed(some), `${thawed(some)} ${thawed(far)}`);
+  assert.ok((far.bands?.wet ?? 0) > 0.5 && far.bands?.open === 0, "open at its stretched end only");
+  assert.ok((far.bands?.warm ?? 0) > (calm.bands?.warm ?? 0) + 40);
+  assert.ok(far.heat < 250, `frozen at its round end now ${far.heat}`);
+});
+
+test("the cycles of a planet reach its moons along their past", () => {
+  const system = sketchSystem(69, { settled: false, star: null });
+  const ritul = system.bodies.find(({ name }) => name === "Ritul");
+  assert.ok(ritul !== undefined && ritul.slanted?.by === "cycles");
+  const { age, stretch, light } = ritul.physics;
+  const record = recordFor(system, "Ritul");
+  const leg = record === null ? null : legAt(record, age);
+  assert.ok(record !== null && leg !== null && leg.what === "swings" && leg.swing !== null);
+  assert.ok(Math.abs(leg.swing.oval(age) - stretch) < 0.02, `${leg.swing.oval(age)} ${stretch}`);
+  const { least, most } = leg.swing.ends(age);
+  assert.ok(close(most, ritul.slanted.widest ?? 0, 1e-3) && least < 0.2, `${least} ${most}`);
+  const mean = starlightAt(record, age) / light;
+  assert.ok(mean > 1.2 && mean < 2, `its mean light is ${mean} of that of its orbit now`);
+  const moons = system.bodies.filter(({ parent }) => parent === ritul.id);
+  for (const { name, physics } of moons) {
+    const own = recordFor(system, name);
+    assert.ok(own !== null && legAt(own, age).swing !== null, name);
+    assert.ok(starlightAt(own, age) > 1.1 * physics.light, name);
+  }
+  assert.ok(moons.length > 2);
+  const calm = legAt(record, 1e6 * YEAR);
+  assert.ok(calm.what === "laid" && calm.stretch(1e6 * YEAR) < 0.2);
+  const far = sketchSystem(218, { settled: false, star: null });
+  let slow = 0;
+  for (const { name, physics, slanted } of far.bodies) {
+    const told = recordFor(far, name);
+    const swing = told === null ? null : legAt(told, physics.age).swing;
+    if (slanted?.by !== "cycles" || slanted.period !== null) {
+      continue;
+    }
+    assert.ok(swing !== null && swing !== undefined, name);
+    assert.ok(Math.abs(swing.oval(physics.age) - physics.stretch) < 0.01, name);
+    slow += 1;
+  }
+  assert.equal(slow, 4, "planets of a young pair early in a cycle longer than its age");
 });
