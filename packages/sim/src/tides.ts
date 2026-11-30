@@ -1262,6 +1262,13 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     const stage = givingAt(bearer, at);
     const members = sorted.map((entry) => entries[entry]);
     const orbits = sorted.map((entry) => orbitOf(values.get(entry) ?? 0, time));
+    const led = members.findIndex((rider) => rider.led);
+    if (led >= 0 && time < bearer.tied && spinAt(time).held(time)) {
+      const rider = { ...members[led], orbit: orbits[led], born: time };
+      const { pieces } = ledFrom(bearer, rider, time, spinAt(time).store(time));
+      const { value, slope } = pieceAt(pieces, time);
+      return slope / value;
+    }
     const signs = signsOf(bearer, members, orbits, time, spinAt(time));
     const heft = heftOf(
       members.map((rider, member) => ({

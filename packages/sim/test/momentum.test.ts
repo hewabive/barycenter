@@ -295,6 +295,53 @@ test("a light moon is moved against the spin its planet has then", () => {
   assert.ok((led.pieces.at(-1)?.slope ?? 0) < 0, "drawn in once the planet turns slower than it");
 });
 
+test("a moon its planet holds and its star draws in takes the moons inside it down with it", () => {
+  const planet = {
+    mass: 1.2920857547918637e25,
+    radius: 8193503.922506036,
+    turning: 0.3448010032377058,
+    ice: 4.934442506991842e-5,
+    day: 13614.910595622467,
+    hold: 110,
+  };
+  const bearer = { ...bearerOf(planet, 2.57187e17, 1.06e7), born: 2.2989e15 };
+  const small = { born: bearer.born, led: false, far: NEVER, damping: null };
+  const inner = {
+    ...small,
+    mass: 53128271724773890,
+    orbit: 18303106.352299243,
+    stretch: 0.008224957827478648,
+    grain: 2425.2752654952556,
+    seed: 1004035260,
+    regular: true,
+  };
+  const caught = {
+    ...small,
+    mass: 39487896703481080,
+    orbit: 23686416.581107743,
+    stretch: 0.045632995478808884,
+    grain: 2473.3314386441866,
+    seed: 1658587891,
+    regular: false,
+  };
+  const lead = {
+    ...small,
+    mass: 8.156093335391091e22,
+    orbit: 51629666.46276071,
+    stretch: 0.013306294106878341,
+    grain: 3911.7674621762644,
+    seed: 505351639,
+    led: true,
+  };
+  const train = trainOf(bearer, [inner, caught, { ...lead, regular: true }]);
+  const ends = train.paths.map(({ end }) => end);
+  assert.ok(Math.max(...ends) < bearer.tied && Math.min(...ends) > 7 * GIGAYEAR, `${ends}`);
+  for (let time = bearer.born; time < 13 * GIGAYEAR; time += 0.05 * GIGAYEAR) {
+    const rate = train.spin.rate(time);
+    assert.ok(rate > 0 && Number.isFinite(rate), `${time / GIGAYEAR}: ${rate}`);
+  }
+});
+
 test("the planets and heavy moons of made systems hold between them what they held when young", () => {
   let read = 0;
   for (const [seed, name] of [
