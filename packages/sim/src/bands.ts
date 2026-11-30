@@ -21,6 +21,7 @@ import {
   ROCK_CREEP,
   ROCK_STORE,
   SEA_DEPTH,
+  type Sent,
   smooth,
   TRIPLE_AIR,
   type Volatiles,
@@ -123,14 +124,20 @@ export const CARRIED = 0.32;
 export const EARTH_ICE = 0.0095;
 const HUMID = 0.6;
 const STEAMED = 0.97;
-const MOIST_ROUNDS = 30;
-const MOIST_CLOSE = 1e-2;
+const SPREAD_ROUNDS = 30;
+const SPREAD_CLOSE = 1e-2;
+const SENT_LEAST = 0.02;
 const INVERSE_CLOSE = 1e-4;
 const INVERSE_ROUNDS = 20;
 const MOST = 0.5;
 const CARRY_POWERS = [0.4, -0.8, -1.2];
 const [CARRY_COLUMN, CARRY_TURN, CARRY_WIDTH] = CARRY_POWERS;
 const SLOWEST = 0.1;
+const ENGINE_LINES = [0.4694716, 0.9271839];
+const ENGINE_POWER = 0.6;
+const ENGINE_PACE = 0.7;
+const EARTH_ENGINE = 19.75;
+const EARTH_ENGINE_LIGHT = 203;
 const FREEZING = 273.15;
 const LIQUIDUS = [-18.7, -0.519, -0.00535];
 const EUTECTIC = [236.95, 0.2506];
@@ -583,12 +590,17 @@ interface Damp {
   held: number;
 }
 
-const moistHeats = new Float64Array(BANDS);
-const moistEnergy = new Float64Array(BANDS);
-const moistSteep = new Float64Array(BANDS);
-const moistHeld = new Float64Array(BANDS);
-const moistPush = new Float64Array(BANDS);
-const moistGoal = new Float64Array(BANDS);
+const spreadHeats = new Float64Array(BANDS);
+const spreadEnergy = new Float64Array(BANDS);
+const spreadSteep = new Float64Array(BANDS);
+const spreadSlopes = new Float64Array(BANDS);
+const spreadSent = new Float64Array(BANDS);
+const spreadKept = new Float64Array(BANDS);
+const spreadPush = new Float64Array(BANDS);
+const spreadGoal = new Float64Array(BANDS);
+const spreadEased = new Float64Array(BANDS);
+const evenPush = new Float64Array(BANDS).fill(1);
+const dryLinks = new Float64Array(BANDS + 1);
 let energyAt = 0;
 let steepAt = 1;
 
@@ -617,46 +629,126 @@ function moistened(damp: Damp, heat: number): void {
   }
 }
 
-function moistLinks(damp: Damp, mean: number, slope: number): void {
-  moistened(damp, mean);
-  moistHeats.fill(mean);
-  moistEnergy.fill(energyAt);
-  moistSteep.fill(steepAt);
-  for (let round = 0; round < MOIST_ROUNDS; round++) {
-    for (let band = 0; band < BANDS; band++) {
-      const steep = moistSteep[band];
-      moistHeld[band] = slope / steep;
-      moistPush[band] = annual[band] - slope * (moistHeats[band] - moistEnergy[band] / steep);
+interface Spreading {
+  mean: number;
+  slope: number;
+  absorbed: number;
+  sent: Sent | undefined;
+  damp: Damp | null;
+  engine: boolean;
+}
+
+function lineAt(values: Float64Array, line: number): number {
+  const at = (line + 1) / WIDTH - 0.5;
+  const band = Math.max(0, Math.min(BANDS - 2, Math.floor(at)));
+  return values[band] + (at - band) * (values[band + 1] - values[band]);
+}
+
+function mirroredAt(values: Float64Array, line: number): number {
+  return (lineAt(values, line) + lineAt(values, -line)) / 2;
+}
+
+function takenBetween(from: number, to: number): number {
+  let sum = 0;
+  for (let band = 0; band < BANDS; band++) {
+    const line = Math.abs(middles[band]);
+    const within = Math.min(line + WIDTH / 2, to) - Math.max(line - WIDTH / 2, from);
+    sum += Math.max(0, within) * forced[band];
+  }
+  return sum / (2 * (to - from));
+}
+
+function engineOf(light: number): number {
+  const [inner, outer] = ENGINE_LINES;
+  const warm = mirroredAt(spreadHeats, inner);
+  const apart = Math.abs(warm - mirroredAt(spreadHeats, outer));
+  return (apart / warm) * light;
+}
+
+function emit({ mean, slope, absorbed, sent }: Spreading, band: number): void {
+  const heat = spreadHeats[band];
+  if (sent === undefined) {
+    spreadSent[band] = absorbed + slope * (heat - mean);
+    return;
+  }
+  spreadSent[band] = sent.light(heat);
+  spreadSlopes[band] = Math.max(SENT_LEAST * slope, sent.slope(heat));
+}
+
+function spreadHeat(given: Spreading): void {
+  const { mean, slope, absorbed, damp } = given;
+  energyAt = mean;
+  steepAt = 1;
+  if (damp !== null) {
+    moistened(damp, mean);
+  }
+  spreadHeats.fill(mean);
+  spreadEnergy.fill(energyAt);
+  spreadSteep.fill(steepAt);
+  spreadSlopes.fill(slope);
+  spreadSent.fill(absorbed);
+  dryLinks.set(links);
+  const light = given.engine ? takenBetween(ENGINE_LINES[0], ENGINE_LINES[1]) : 0;
+  let stirred = given.engine && light > 0 ? (light / EARTH_ENGINE_LIGHT) ** ENGINE_POWER : 1;
+  for (let round = 0; round < SPREAD_ROUNDS; round++) {
+    if (round > 0 && given.engine && light > 0) {
+      const goal = (engineOf(light) / EARTH_ENGINE) ** ENGINE_POWER;
+      stirred = stirred ** (1 - ENGINE_PACE) * goal ** ENGINE_PACE;
     }
-    solve(links, moistHeld, null, moistPush, null, moistGoal, null);
+    for (let face = 1; face < BANDS; face++) {
+      links[face] = dryLinks[face] * stirred;
+    }
+    for (let band = 0; band < BANDS; band++) {
+      const held = spreadSlopes[band] / spreadSteep[band];
+      spreadKept[band] = held;
+      spreadPush[band] = forced[band] - spreadSent[band] + held * spreadEnergy[band];
+    }
+    solve(links, spreadKept, null, spreadPush, null, spreadGoal, null);
+    solve(links, spreadKept, null, evenPush, null, spreadEased, null);
+    let over = 0;
+    let eased = 0;
+    for (let band = 0; band < BANDS; band++) {
+      const steep = spreadSteep[band];
+      over += spreadHeats[band] - mean + (spreadGoal[band] - spreadEnergy[band]) / steep;
+      eased += spreadEased[band] / steep;
+    }
+    const offset = over / eased;
     let moved = 0;
     for (let band = 0; band < BANDS; band++) {
-      const goal = moistGoal[band];
-      const before = moistHeats[band];
+      const goal = spreadGoal[band] - offset * spreadEased[band];
+      const before = spreadHeats[band];
       let heat = before;
-      let miss = moistEnergy[band] - goal;
-      let steep = moistSteep[band];
+      let steep = spreadSteep[band];
+      let miss = spreadEnergy[band] - goal;
       for (let turn = 0; turn < INVERSE_ROUNDS && Math.abs(miss) > INVERSE_CLOSE * steep; turn++) {
         heat = Math.max(heat / 2, heat - miss / steep);
-        moistened(damp, heat);
+        if (damp === null) {
+          energyAt = heat;
+        } else {
+          moistened(damp, heat);
+        }
         miss = energyAt - goal;
         steep = steepAt;
-        moistEnergy[band] = energyAt;
-        moistSteep[band] = steepAt;
+        spreadEnergy[band] = energyAt;
+        spreadSteep[band] = steepAt;
       }
-      moistHeats[band] = heat;
+      spreadHeats[band] = heat;
+      emit(given, band);
       moved = Math.max(moved, Math.abs(heat - before));
     }
-    if (moved <= MOIST_CLOSE) {
+    if (moved <= SPREAD_CLOSE) {
       break;
     }
   }
+  if (damp === null) {
+    return;
+  }
   for (let face = 1; face < BANDS; face++) {
-    const apart = moistHeats[face] - moistHeats[face - 1];
+    const apart = spreadHeats[face] - spreadHeats[face - 1];
     links[face] *=
-      Math.abs(apart) > MOIST_CLOSE
-        ? (moistEnergy[face] - moistEnergy[face - 1]) / apart
-        : (moistSteep[face] + moistSteep[face - 1]) / 2;
+      Math.abs(apart) > SPREAD_CLOSE
+        ? (spreadEnergy[face] - spreadEnergy[face - 1]) / apart
+        : (spreadSteep[face] + spreadSteep[face - 1]) / 2;
   }
 }
 
@@ -667,12 +759,11 @@ export function carriedOf(
   air: number,
   pull: number,
   radius: number,
-  day: number,
+  turning: number,
 ): number {
   earthHeat ||= airHeatOf(
     GASES.map((gas) => (gas === "nitrogen" ? 0.79 : gas === "oxygen" ? 0.21 : 0)),
   );
-  const turning = Math.max(SLOWEST, DAY / day);
   return (
     CARRIED *
     (airHeatOf(gases) / earthHeat) *
@@ -1453,30 +1544,40 @@ function banded(
   const slope = climate.slope ?? 4 * RADIATION * mean ** 3;
   const sloped = slope > 0 && Number.isFinite(slope);
   const banding = thick && sloped;
-  const dark = sloped ? mean - absorbed / slope : mean;
   let floor = floorAir;
   let cold = Number.POSITIVE_INFINITY;
   if (banding) {
-    const transport = carriedOf(climate.gases, air, given.pull, place.radius, sky.day);
+    const turning = DAY / Math.max(1, sky.day);
+    const transport = carriedOf(
+      climate.gases,
+      air,
+      given.pull,
+      place.radius,
+      sky.facing ? Math.max(SLOWEST, turning) : turning,
+    );
     links[0] = 0;
     links[BANDS] = 0;
     for (let face = 1; face < BANDS; face++) {
       links[face] = (transport * faces[face]) / (WIDTH * WIDTH);
     }
-    const emitted = absorbed - slope * mean;
+    spreadHeat({
+      mean,
+      slope,
+      absorbed,
+      sent: climate.sent,
+      damp: sea > 0 ? dampOf(climate.gases, air, mean) : null,
+      engine: !sky.facing,
+    });
+    let dark = Number.POSITIVE_INFINITY;
     for (let band = 0; band < BANDS; band++) {
-      base[band] = slope;
-      annual[band] = forced[band] - emitted;
-    }
-    if (sea > 0) {
-      moistLinks(dampOf(climate.gases, air, mean), mean, slope);
-    }
-    solve(links, base, null, annual, null, steady, null);
-    floor = Math.max(floor, dark);
-    for (let band = 0; band < BANDS; band++) {
+      steady[band] = spreadHeats[band];
+      base[band] = spreadSlopes[band];
       cold = Math.min(cold, steady[band]);
+      dark = Math.min(dark, steady[band] - spreadSent[band] / spreadSlopes[band]);
     }
+    floor = Math.max(floor, dark);
   } else {
+    const dark = sloped ? mean - absorbed / slope : mean;
     for (let band = 0; band < BANDS; band++) {
       const lone = thick ? mean : warmth * (forced[band] / RADIATION) ** 0.25;
       const heat = Math.max(floorAir, lone);
@@ -1484,8 +1585,9 @@ function banded(
       steady[band] = heat;
       local[band] = thick ? EVEN : (4 * RADIATION * heat ** 3) / warmth ** 4;
     }
+    cold = Math.max(dark, cold);
   }
-  if (again(Math.max(dark, cold))) {
+  if (again(cold)) {
     return null;
   }
   for (let band = 0; band < BANDS; band++) {
@@ -1530,7 +1632,7 @@ function banded(
       const albedo =
         bright - offset + decks[band] + (thick ? ZENITH * (shape.zenith[band] - zenith) : 0);
       bared[band] = 1 - Math.max(0, Math.min(0.95, albedo));
-      const held = banding ? slope + links[band] + links[band + 1] : local[band];
+      const held = banding ? base[band] + links[band] + links[band + 1] : local[band];
       const shared = held + (toLand * held) / (held + toSea);
       opened[band] = steady[band] + ((bared[band] - absorbing[band]) * annualLight[band]) / shared;
     }

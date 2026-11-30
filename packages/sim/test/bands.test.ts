@@ -170,6 +170,45 @@ test("a dimmer Sun freezes the Earth over, and it stays frozen when the light co
   assert.ok(back.climate.heat < 260, `${back.climate.heat}`);
 });
 
+test("a frozen Earth thaws under the carbon dioxide Turbet and others find, its poles far colder", () => {
+  const frozen = (light: number, carbon: number, before: Frost | null) =>
+    zonedClimate(
+      {
+        glow: 4 * Math.PI * light * ASTRONOMICAL_UNIT ** 2,
+        distance: ASTRONOMICAL_UNIT,
+        pull: EARTH_GRAVITY,
+        hue: SUN_HEAT,
+        stock: stocked({ nitrogen: 1e5, "carbon dioxide": carbon * 1e5, water: 2.6e7 }),
+        pool: bar,
+        frozen: false,
+      },
+      {
+        sky: { lean: 23.5 * DEGREE, stretch: 0, year: YEAR, day: DAY, facing: false },
+        host: light,
+        lent: 0,
+        fall: 0,
+        mass: EARTH_MASS,
+        radius: EARTH_RADIUS,
+        water: OCEAN,
+        salt: SEA_SALT * OCEAN,
+      },
+      before,
+    );
+  const { frost } = frozen(150, 1e-4, null);
+  const thaws = (light: number, carbon: number) => frozen(light, carbon, frost).bands.wet > 0;
+  for (const [light, under, over] of [
+    [949, 0.4, 1.5],
+    [874, 1, 2],
+    [808, 1, 3],
+  ]) {
+    assert.equal(thaws(light, under), false, `${light} W/m², ${under} bar`);
+    assert.equal(thaws(light, over), true, `${light} W/m², ${over} bar`);
+  }
+  const { profile } = frozen(808, 1, frost);
+  const apart = profile.heat[BANDS / 2] - profile.heat[BANDS - 1];
+  assert.ok(apart > 25 && apart < 60, `${apart}`);
+});
+
 test("a planet on its side has warm poles and no ice where the Earth has caps", () => {
   const side = earth({ lean: 90 });
   const equator = side.profile.heat[BANDS / 2];
@@ -436,7 +475,7 @@ test("no sea is warmer than water boils under its air, in any season", () => {
   assert.ok(near > 1, `${near}`);
 });
 
-test("Venus and Titan stay even from pole to equator and Mars does not", () => {
+test("Venus stays even from pole to equator, Titan nearly and Mars does not", () => {
   const venus = zonedClimate(
     {
       glow: SUN_GLOW,
@@ -499,7 +538,8 @@ test("Venus and Titan stay even from pole to equator and Mars does not", () => {
     },
     null,
   );
-  assert.ok(titan.bands.warm - titan.bands.cold < 1);
+  const apart = titan.bands.warm - titan.bands.cold;
+  assert.ok(apart > 0.5 && apart < 4, `${apart}`);
   assert.ok(titan.bands.ice > 0.99);
   const mars = zonedClimate(
     {

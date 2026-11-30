@@ -251,7 +251,7 @@ const KEPT_LAYER =
   ((THICKEST_CRUST - CRUST_ROOT) / LOADED) * (1 - CONTINENT_VOLUME / THICKEST_CRUST);
 const WHOLE_ICE = 0.999;
 const MOSTLY_ICE = 0.5;
-const HUMIDITY: Partial<Record<Gas, number>> = { water: 0.6, methane: 0.48 };
+const HUMIDITY: Partial<Record<Gas, number>> = { water: 0.6, methane: 0.515 };
 const SEA_VAPOR: [boiling: number, latent: number] = [373.15, 4890];
 const CLIMATE_ROUNDS = 400;
 const CLIMATE_EXACT = 1e-8;
@@ -284,6 +284,7 @@ export const BRIGHT_AIR = 0.3;
 const BRIGHT_MOST = 0.95;
 const SLOPE_STEP = 0.5;
 const LIGHT_STEP = 0.01;
+const SENT_AT = [0.2, 0.35, 0.5, 0.6, 0.68, 0.76, 0.83, 0.89, 0.95, 1, 1.05, 1.11, 1.18, 1.27, 1.4];
 const BRIGHT_DECK = 0.76;
 const BRIGHT_ICE = 0.55;
 const BRIGHT_ROCK = 0.12;
@@ -371,6 +372,12 @@ export interface Climate {
   heat: number;
   bright?: number;
   slope?: number;
+  sent?: Sent;
+}
+
+export interface Sent {
+  light: (heat: number) => number;
+  slope: (heat: number) => number;
 }
 
 export interface Shown {
@@ -1550,6 +1557,53 @@ export function holdsAny(given: Volatiles, climate: Climate, from: number, to: n
   return false;
 }
 
+function sentAround(mean: number, sent: (heat: number) => number): Sent {
+  const last = SENT_AT.length - 1;
+  const heats = new Float64Array(SENT_AT.length);
+  const lights = new Float64Array(SENT_AT.length);
+  const slopes = new Float64Array(SENT_AT.length);
+  let filled = false;
+  const fill = () => {
+    filled = true;
+    for (let at = 0; at <= last; at++) {
+      heats[at] = SENT_AT[at] * mean;
+      lights[at] = sent(heats[at]);
+    }
+    const steep = (at: number) => (lights[at + 1] - lights[at]) / (heats[at + 1] - heats[at]);
+    for (let at = 1; at < last; at++) {
+      const below = heats[at] - heats[at - 1];
+      const above = heats[at + 1] - heats[at];
+      slopes[at] = (above * steep(at - 1) + below * steep(at)) / (below + above);
+    }
+    slopes[0] = steep(0);
+    slopes[last] = steep(last - 1);
+  };
+  const read = (heat: number, along: boolean) => {
+    if (!filled) {
+      fill();
+    }
+    let low = 0;
+    while (low < last - 1 && heats[low + 1] <= heat) {
+      low += 1;
+    }
+    const width = heats[low + 1] - heats[low];
+    const part = (heat - heats[low]) / width;
+    if (part < 0 || part > 1) {
+      const end = part < 0 ? 0 : last;
+      return along ? slopes[end] : lights[end] + slopes[end] * (heat - heats[end]);
+    }
+    const bend = slopes[low] * width;
+    const turn = slopes[low + 1] * width;
+    const rise = lights[low + 1] - lights[low];
+    const third = bend + turn - 2 * rise;
+    const second = 3 * rise - 2 * bend - turn;
+    return along
+      ? (3 * third * part * part + 2 * second * part + bend) / width
+      : lights[low] + part * (bend + part * (second + part * third));
+  };
+  return { light: (heat) => read(heat, false), slope: (heat) => read(heat, true) };
+}
+
 function reckonedClimate(given: Volatiles): Climate {
   const runaway = lightAt(given.glow, given.distance) >= boilsAt(given);
   const hue = tintOf(given.hue);
@@ -1568,7 +1622,7 @@ function reckonedClimate(given: Volatiles): Climate {
       const lit = litGround(RADIATION * bare ** 4, water, given.pull, given.hue);
       return Math.min(most, (lit ** 4 + grown ** 4 - bare ** 4) ** 0.25);
     };
-    const roundAt = (heat: number, held?: number[]) => {
+    const partialsAt = (heat: number, held?: number[]) => {
       const partials = (held ?? mixed)?.slice() ?? mixedOf(given, heat);
       const dry = dryOf(partials);
       const wet = given.stock[WATER];
@@ -1582,6 +1636,10 @@ function reckonedClimate(given: Volatiles): Climate {
       if (pooled && partials[WATER] > dry) {
         partials[WATER] = Math.max(partials[WATER], Math.min(wet, waterVapor(heat) - dry));
       }
+      return partials;
+    };
+    const roundAt = (heat: number) => {
+      const partials = partialsAt(heat);
       const air = sumOf(partials);
       const bright =
         air > TRIPLE_AIR
@@ -1638,9 +1696,11 @@ function reckonedClimate(given: Volatiles): Climate {
       boiled && given.beneath !== undefined
         ? deepGround(ground, given.beneath, partials[WATER], given.pull)
         : ground;
+    let settledBare = 0;
     const sent = (at: number) => {
-      const found = roundAt(at, partials);
-      return RADIATION * ((at * found.bare) / found.next) ** 4;
+      settledBare ||= roundAt(settledHeat).bare;
+      const ground = groundOver(settledBare, partialsAt(at, partials), at);
+      return RADIATION * ((at * settledBare) / ground) ** 4;
     };
     const steepness = () => {
       const { bare, partials: held } = roundAt(settledHeat);
@@ -1661,6 +1721,7 @@ function reckonedClimate(given: Volatiles): Climate {
         boiled
           ? steepness()
           : (sent(settledHeat + SLOPE_STEP) - sent(settledHeat - SLOPE_STEP)) / (2 * SLOPE_STEP),
+      sent: boiled ? undefined : sentAround(settledHeat, sent),
       gases: partials.map((part) => part / Math.max(settledAir, 1e-12)),
     };
   };
@@ -1677,6 +1738,7 @@ function reckonedClimate(given: Volatiles): Climate {
     heat: found.heat,
     bright: found.bright,
     slope: found.slope(),
+    ...(found.sent === undefined ? {} : { sent: found.sent }),
   };
 }
 
