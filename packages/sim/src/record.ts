@@ -16,7 +16,7 @@ export interface Beacon {
   far: (time: number) => number;
 }
 
-export type Happening = "laid" | "held";
+export type Happening = "laid" | "held" | "kept" | "freed";
 
 export interface Path {
   distance: (time: number) => number;
@@ -24,7 +24,8 @@ export interface Path {
   year: (time: number) => number;
   month: ((time: number) => number) | null;
   lean: (time: number) => number;
-  facing: (time: number) => boolean;
+  facing: boolean;
+  kept: boolean;
   beacons: Beacon[];
 }
 
@@ -39,13 +40,14 @@ export interface Chronicle {
   legs: Leg[];
 }
 
-export function recordOf(
-  shine: (time: number) => Shine,
-  marks: number[],
-  path: Path,
-  what: Happening = "laid",
-): Chronicle {
-  return { shine, marks, legs: [{ ...path, from: 0, what }] };
+const EVE = 1e-3;
+
+export function eventful(at: number): number[] {
+  return at > 0 && at < Number.POSITIVE_INFINITY ? [at * (1 - EVE), at] : [];
+}
+
+export function recordOf(shine: (time: number) => Shine, marks: number[], path: Path): Chronicle {
+  return { shine, marks, legs: [{ ...path, from: 0, what: "laid" }] };
 }
 
 export function standing(distance: number, year: number): Path {
@@ -55,7 +57,8 @@ export function standing(distance: number, year: number): Path {
     year: () => year,
     month: null,
     lean: () => 0,
-    facing: () => false,
+    facing: false,
+    kept: false,
     beacons: [],
   };
 }
@@ -74,8 +77,14 @@ export function changedAt(
   what: Happening,
   change: Partial<Path>,
 ): Chronicle {
-  const kept = record.legs.filter((leg) => leg.from < from);
-  return { ...record, legs: [...kept, { ...legAt(record, from), ...change, from, what }] };
+  const before = record.legs.filter((leg) => leg.from < from);
+  const after = record.legs.filter((leg) => leg.from > from);
+  const opened = { ...legAt(record, from), ...change, from, what };
+  return {
+    ...record,
+    marks: [...record.marks, ...eventful(from)],
+    legs: [...before, opened, ...after.map((leg) => ({ ...leg, ...change }))],
+  };
 }
 
 export function distanceAt(record: Chronicle, time: number): number {
@@ -93,20 +102,14 @@ export function starlightAt(record: Chronicle, time: number): number {
   return lightAt(record.shine(time).glow, distanceAt(record, time)) + lentAt(record, time);
 }
 
-export function skyAt(
-  record: Chronicle,
-  time: number,
-  spin: number | null,
-  alone: number,
-  facing = legAt(record, time).facing(time),
-): Sky {
-  const leg = legAt(record, time);
-  const year = leg.year(time);
+export function skyAt(record: Chronicle, time: number, spin: number | null, alone: number): Sky {
+  const { facing, kept, stretch, lean, year: yearAt, month } = legAt(record, time);
+  const year = yearAt(time);
   return {
-    lean: facing ? 0 : leg.lean(time),
-    stretch: leg.stretch(time),
+    lean: facing ? 0 : lean(time),
+    stretch: stretch(time),
     year,
-    day: facing ? year : (spin ?? leg.month?.(time) ?? alone),
+    day: facing ? year : ((kept ? null : spin) ?? month?.(time) ?? alone),
     facing,
   };
 }

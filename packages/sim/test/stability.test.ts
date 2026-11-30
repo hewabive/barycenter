@@ -29,7 +29,9 @@ test("neighbors keep six Hill radii apart and moons stay well inside the hold of
       const standings = standingsOf(system, jacobi);
       for (const body of system.bodies) {
         const { id, parent, physics } = body;
-        if (parent === null || starborn(physics) || body.shared !== null) {
+        const parted =
+          body.freed !== null || system.bodies.some(({ freed }) => freed?.from === body.name);
+        if (parent === null || starborn(physics) || body.shared !== null || parted) {
           continue;
         }
         const label = `seed ${seed} ${settled ? "with a home" : "with no home"}, ${body.name}`;

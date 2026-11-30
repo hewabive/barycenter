@@ -53,7 +53,8 @@ const site: Site = {
     year: () => YEAR,
     month: null,
     lean: () => 0.41,
-    facing: () => false,
+    facing: false,
+    kept: false,
     beacons: [],
   }),
   course: {

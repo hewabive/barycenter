@@ -72,6 +72,11 @@ export interface Mark {
   stretch: number;
 }
 
+interface Point extends Mark {
+  spin: number;
+  index: number;
+}
+
 export interface Pulled {
   mass: number;
   radius: number;
@@ -201,73 +206,117 @@ export function sinkerOf(
     star.radius *
     Math.max(PLUNGE, torn * Math.cbrt(densityOf(star.mass, star.radius) / dense(star.at)));
   const opened = Math.max(track.dawn, since);
-  const begin = { time: opened, orbit, stretch, fell: null as number | null, index: 0 };
-  let state = { ...begin };
   const swing = (at: number, oval: number) =>
     body.mass * Math.sqrt(GRAVITY * born * at * (1 - oval ** 2));
   const whole = swing(orbit, stretch);
-  const start = { time: opened, spin: 0, orbit, stretch, index: 0 };
-  let trail: (Mark & { spin: number; index: number })[] = [start];
+  const trail: Point[] = [{ time: opened, spin: 0, orbit, stretch, index: 0 }];
+  let fell: number | null = null;
   const nodesTo = (until: number) => (until <= track.main ? track.early : lateOf(track));
-  const quiet = (until: number) =>
-    orbit * (1 - stretch) > FAR * track.life(Math.min(until, track.end)).swell;
-  const run = (from: typeof state, until: number, kept: typeof trail | null) => {
-    const now = { ...from };
+  let calm = 0;
+  let rough = Number.POSITIVE_INFINITY;
+  const quiet = (until: number) => {
+    if (until > calm && until < rough) {
+      const far = orbit * (1 - stretch) > FAR * track.life(Math.min(until, track.end)).swell;
+      calm = far ? until : calm;
+      rough = far ? rough : until;
+    }
+    return until <= calm;
+  };
+  const placed = (point: Point, nodes: Node[]): number => {
+    let { index } = point;
+    while (index < nodes.length - 1 && nodes[index + 1].at <= point.time) {
+      index++;
+    }
+    return index;
+  };
+  const stepped = (point: Point, nodes: Node[], index: number, until: number): Point => {
+    const star = starAt(nodes, index, point.time);
+    const actual = (point.orbit * born) / star.mass;
+    const [shrink, round] = ratesOf(body, star, actual, point.stretch);
+    const fastest = Math.max(shrink, point.stretch > 0 ? round : 0, 1e-300);
+    let step = Math.min(until - point.time, STEP / fastest);
+    const middle = starAt(nodes, index, point.time + step / 2);
+    const halfway = actual * Math.exp((-shrink * step) / 2);
+    const oval = point.stretch * Math.exp((-round * step) / 2);
+    const [shrunk, rounded] = ratesOf(body, middle, (halfway * star.mass) / middle.mass, oval);
+    const quickest = Math.max(shrunk, point.stretch > 0 ? rounded : 0);
+    if (quickest * step > 2 * STEP) {
+      step = STEP / quickest;
+    }
+    const drawn = point.orbit * Math.exp(-shrunk * step);
+    const left = point.stretch * Math.exp(-rounded * step);
+    const even = left < ROUND_LEAST ? 0 : left;
+    return {
+      time: point.time + step,
+      spin: whole - swing(drawn, even),
+      orbit: drawn,
+      stretch: even,
+      index,
+    };
+  };
+  const walked = (until: number) => {
     const nodes = nodesTo(until);
     const stop = Math.min(until, track.end);
-    while (now.fell === null && now.time < stop) {
-      while (now.index < nodes.length - 1 && nodes[now.index + 1].at <= now.time) {
-        now.index++;
+    for (;;) {
+      const last = trail[trail.length - 1];
+      if (fell !== null || last.time >= stop) {
+        return;
       }
-      const star = starAt(nodes, now.index, now.time);
-      const actual = (now.orbit * born) / star.mass;
-      if (actual * (1 - now.stretch) <= tear(star)) {
-        now.fell = now.time;
-        break;
+      const index = placed(last, nodes);
+      const star = starAt(nodes, index, last.time);
+      if (((last.orbit * born) / star.mass) * (1 - last.stretch) <= tear(star)) {
+        fell = last.time;
+        return;
       }
-      if (now.index >= nodes.length - 1) {
-        break;
+      if (index >= nodes.length - 1) {
+        return;
       }
-      const edge = Math.min(stop, nodes[now.index + 1].at);
-      const [shrink, round] = ratesOf(body, star, actual, now.stretch);
-      const fastest = Math.max(shrink, now.stretch > 0 ? round : 0, 1e-300);
-      let step = Math.min(edge - now.time, STEP / fastest);
-      const middle = starAt(nodes, now.index, now.time + step / 2);
-      const halfway = actual * Math.exp((-shrink * step) / 2);
-      const oval = now.stretch * Math.exp((-round * step) / 2);
-      const [shrunk, rounded] = ratesOf(body, middle, (halfway * star.mass) / middle.mass, oval);
-      const quickest = Math.max(shrunk, now.stretch > 0 ? rounded : 0);
-      if (quickest * step > 2 * STEP) {
-        step = STEP / quickest;
-      }
-      now.orbit *= Math.exp(-shrunk * step);
-      now.stretch *= Math.exp(-rounded * step);
-      if (now.stretch < ROUND_LEAST) {
-        now.stretch = 0;
-      }
-      now.time += step;
-      const spin = whole - swing(now.orbit, now.stretch);
-      kept?.push({
-        time: now.time,
-        spin,
-        orbit: now.orbit,
-        stretch: now.stretch,
-        index: now.index,
-      });
+      trail.push(stepped(last, nodes, index, Math.min(track.end, nodes[index + 1].at)));
     }
-    return now;
+  };
+  const lastBy = (age: number): number => {
+    let low = 0;
+    let high = trail.length - 1;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (trail[middle].time <= age) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return low;
+  };
+  const fellBy = (age: number) => (fell !== null && fell <= age ? fell : null);
+  const pointAt = (age: number): Point => {
+    walked(age);
+    const until = Math.min(age, fell ?? age, track.end);
+    const nodes = nodesTo(age);
+    let last = trail[lastBy(until)];
+    while (last.time < until) {
+      const index = placed(last, nodes);
+      if (index >= nodes.length - 1) {
+        break;
+      }
+      last = stepped(last, nodes, index, Math.min(until, nodes[index + 1].at));
+    }
+    return last;
+  };
+  const trailTo = (age: number): Point[] => {
+    if (age <= opened || quiet(age)) {
+      return trail.slice(0, 1);
+    }
+    const last = pointAt(age);
+    const seen = trail.slice(0, lastBy(last.time) + 1);
+    return seen[seen.length - 1] === last ? seen : [...seen, last];
   };
   return {
     at(age) {
       if (age <= opened || quiet(age)) {
         return { orbit, stretch, fell: null };
       }
-      if (age < state.time) {
-        state = { ...begin };
-        trail = [start];
-      }
-      state = run(state, age, trail);
-      return { orbit: state.orbit, stretch: state.stretch, fell: state.fell };
+      const last = pointAt(age);
+      return { orbit: last.orbit, stretch: last.stretch, fell: fellBy(age) };
     },
     fall(age) {
       const drift = this.at(age);
@@ -277,7 +326,8 @@ export function sinkerOf(
       if (quiet(track.end)) {
         return null;
       }
-      return run(age <= opened ? begin : state, track.end, null).fell;
+      walked(track.end);
+      return fell;
     },
     given(age) {
       const drift = this.at(age);
@@ -287,14 +337,15 @@ export function sinkerOf(
       if (moved <= 0) {
         return [];
       }
+      const seen = trailTo(age);
       const gains: Gain[] = [];
       let laid = 0;
       for (const share of SPREAD) {
-        const past = trail.findIndex((point) => point.spin >= share * moved);
+        const past = seen.findIndex((point) => point.spin >= share * moved);
         if (past < 1) {
           continue;
         }
-        const [before, after] = [trail[past - 1], trail[past]];
+        const [before, after] = [seen[past - 1], seen[past]];
         const part = (share * moved - before.spin) / (after.spin - before.spin);
         const at = before.time + part * (after.time - before.time);
         if (at < last) {
@@ -306,15 +357,15 @@ export function sinkerOf(
       return gains;
     },
     first(age, test) {
-      this.at(age);
+      const seen = trailTo(age);
       const holds = (point: Mark, index: number) =>
         test(point, () => starAt(nodesTo(point.time), index, point.time));
-      const found = trail.findIndex((point) => point.time <= age && holds(point, point.index));
+      const found = seen.findIndex((point) => holds(point, point.index));
       if (found < 0) {
         return null;
       }
-      const after = trail[found];
-      const before = trail[found - 1] ?? after;
+      const after = seen[found];
+      const before = seen[found - 1] ?? after;
       const between = (share: number): Mark => ({
         time: before.time + share * (after.time - before.time),
         orbit: before.orbit * (after.orbit / before.orbit) ** share,
