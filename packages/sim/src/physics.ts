@@ -888,7 +888,7 @@ export function starTurn(
   if (life.spent <= 0) {
     const { radius: dwarf, heat, main, dawn } = settledOf(born);
     const early = gains.filter((gain) => gain.at <= Math.min(age, main));
-    const aged = Math.min(age, main) + sped(born, heat, luck, early);
+    const aged = brakedFor(born, heat, luck, early, Math.min(age, main));
     const steady = starDay(born, heat, aged, luck);
     const now = starHeat(life.glow, life.radius);
     const braked = SUN_ROSSBY * turnover(now);
@@ -981,9 +981,16 @@ export function starDay(mass: number, heat: number, age: number, luck: number): 
   return Math.max(rossby * turnover(heat) * (0.75 + 0.5 * luck), DAY * (0.4 + 1.1 * luck));
 }
 
-function youthOf(mass: number, heat: number, day: number, luck: number): number {
+function slowedBy(mass: number, pace: number): number {
   const late = SPIN_LATE * (1 - smooth(0.2, 0.6, mass / SUN_MASS));
   const [young, old] = SPIN_PACE;
+  const turned = (SPIN_TURN / SUN_AGE) ** (old + late);
+  return pace >= turned
+    ? SUN_AGE * pace ** (1 / (old + late))
+    : SPIN_TURN * (pace / turned) ** (1 / (young + late));
+}
+
+function youthOf(mass: number, heat: number, day: number, luck: number): number {
   const rossby = Math.min(day / (turnover(heat) * (0.75 + 0.5 * luck)), SUN_ROSSBY);
   if (spunDown(mass) > 0) {
     let [low, high] = [Math.log(SPIN_YOUNGEST), Math.log(SPIN_OLDEST)];
@@ -995,23 +1002,60 @@ function youthOf(mass: number, heat: number, day: number, luck: number): number 
     return Math.exp(high);
   }
   const cool = coolOf(mass, heat);
-  const pace = (cool < 1 && rossby < SPIN_STALL ? rossby : rossby / cool) / SUN_ROSSBY;
-  const turned = (SPIN_TURN / SUN_AGE) ** (old + late);
-  return pace >= turned
-    ? SUN_AGE * pace ** (1 / (old + late))
-    : SPIN_TURN * (pace / turned) ** (1 / (young + late));
+  const steady = cool < 1 && rossby < SPIN_STALL ? rossby : rossby / cool;
+  return slowedBy(mass, steady / SUN_ROSSBY);
 }
 
-function sped(born: number, heat: number, luck: number, gains: Gain[]): number {
-  let shift = 0;
+interface Lull {
+  from: number;
+  until: number;
+}
+
+function lullsOf(mass: number, heat: number): Lull[] {
+  const last = {
+    from: youthOf(mass, heat, Number.POSITIVE_INFINITY, 0),
+    until: Number.POSITIVE_INFINITY,
+  };
+  const cool = coolOf(mass, heat);
+  if (spunDown(mass) > 0 || cool >= 1) {
+    return [last];
+  }
+  const stalled = SPIN_STALL / SUN_ROSSBY;
+  return [{ from: slowedBy(mass, stalled), until: slowedBy(mass, stalled / cool) }, last];
+}
+
+function brakedFor(born: number, heat: number, luck: number, gains: Gain[], until: number): number {
+  const lulls = lullsOf(born, heat).map((lull) => ({ ...lull, passed: 0 }));
+  let clock = 0;
+  let since = 0;
+  const brake = (to: number) => {
+    clock += to - since;
+    since = to;
+    for (const lull of lulls) {
+      if (clock >= lull.from) {
+        clock += lull.passed;
+        lull.passed = 0;
+      }
+    }
+  };
   for (const gain of [...gains].sort((left, right) => left.at - right.at)) {
+    brake(gain.at);
     const dwarf = { mass: born, ...mainOf(born, gain.at) };
     const turning = turningAt({ ...dwarf, age: gain.at }) * born * dwarf.radius ** 2;
-    const day = starDay(born, heat, gain.at + shift, luck);
+    const day = starDay(born, heat, clock, luck);
     const spun = (2 * Math.PI) / ((2 * Math.PI) / day + gain.spin / turning);
-    shift = Math.min(shift, youthOf(born, heat, spun, luck) - gain.at);
+    const youth = youthOf(born, heat, spun, luck);
+    if (youth >= clock) {
+      continue;
+    }
+    for (const lull of lulls.filter(({ from }) => youth <= from)) {
+      const passed = Math.max(0, Math.min(clock, lull.until) - lull.from) + lull.passed;
+      lull.passed = passed * (youth / Math.min(clock, lull.from));
+    }
+    clock = youth;
   }
-  return shift;
+  brake(until);
+  return clock;
 }
 
 export function glowOf(radius: number, heat: number): number {

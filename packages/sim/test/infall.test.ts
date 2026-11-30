@@ -94,6 +94,52 @@ test("a star turns faster for what it swallowed and brakes again on the main seq
   assert.ok(swift < slow, `a giant turns in ${swift / DAY} days, ${slow / DAY} without`);
 });
 
+const traced = [
+  [0.5, 3, 6],
+  [0.7, 0.6, 0.8],
+  [0.7, 0.6, 6],
+  [0.7, 5, 6],
+  [0.25, 3, 6],
+  [1, 4.6, 4.6],
+  [1, 9, 9],
+  [1.3, 3, 3.2],
+].map(([suns, at, age]) => ({ born: suns * SUN_MASS, at: at * GIGAYEAR, age: age * GIGAYEAR }));
+
+const spunTo = (spin: number, { born, at, age }: (typeof traced)[number], parts = 1) =>
+  starTurn(
+    born,
+    age,
+    lifeOf(born, age),
+    0.5,
+    Array.from({ length: parts }, () => ({ at, spin: spin / parts })),
+  );
+
+test("a trace of spin leaves the day of a star as it was, at any part of its braking", () => {
+  const trace = 3.5e30;
+  for (const star of traced) {
+    const calm = starTurn(star.born, star.age, lifeOf(star.born, star.age), 0.5);
+    for (const parts of [1, 4]) {
+      const day = spunTo(trace, star, parts);
+      assert.ok(Math.abs(day / calm - 1) < 1e-6, `${star.born / SUN_MASS}: ${day} of ${calm}`);
+    }
+  }
+});
+
+test("a star turns the faster the more spin it takes, and swift for a great gain", () => {
+  for (const star of traced) {
+    let last = Number.POSITIVE_INFINITY;
+    for (let power = 34; power <= 42; power += 0.25) {
+      const day = spunTo(10 ** power, star);
+      assert.ok(day <= last * (1 + 1e-9), `${star.born / SUN_MASS}: ${day / DAY} at 10^${power}`);
+      last = day;
+    }
+  }
+  for (const suns of [0.5, 0.7, 1]) {
+    const star = { born: suns * SUN_MASS, at: 6 * GIGAYEAR, age: 6 * GIGAYEAR };
+    assert.ok(spunTo(6e41, star) < 0.3 * spunTo(0, star), `${spunTo(6e41, star) / DAY} days`);
+  }
+});
+
 test("Ollis is drawn into its giant star and left in its list", () => {
   const at = (age: number) =>
     sketchSystem(587, { settled: false, star: SUN_MASS, age: age * GIGAYEAR });
