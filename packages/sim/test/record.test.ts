@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sketchSystem } from "../src/index.ts";
+import { quickestOf } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -27,12 +28,15 @@ import {
   type Path,
   recordOf,
   skyAt,
+  spunAs,
   starlightAt,
   widening,
 } from "../src/record.ts";
 import { formed, kindled, recordFor, sweptOf, swung } from "../src/system.ts";
 import type { Body } from "../src/types.ts";
 import { walkOf } from "../src/water.ts";
+
+const AGE = 4.5 * GIGAYEAR;
 
 const shining = (mass: number) => (time: number) => {
   const life = lifeOf(mass, time);
@@ -52,6 +56,7 @@ const path = (more: Partial<Path> = {}): Path => ({
   stretch: () => 0.2,
   year: () => YEAR,
   month: null,
+  spin: () => DAY,
   lean: () => 0.4,
   lock: null,
   kept: false,
@@ -100,7 +105,7 @@ test("a record gives the sky every lamp by its share and by its lean to the path
   ];
   const free = recordOf(shining(SUN_MASS), [], path({ beacons }));
   const shares = [1e-4, 4e-4].map((light) => light / 5e-4);
-  const seenBy = (record: typeof free) => skyAt(record, GIGAYEAR, DAY, YEAR).lanterns ?? [];
+  const seenBy = (record: typeof free) => skyAt(record, GIGAYEAR, YEAR).lanterns ?? [];
   const close = (found: { share: number; lean: number }[], leans: number[]) => {
     assert.equal(found.length, leans.length);
     found.forEach(({ share, lean }, at) => {
@@ -113,7 +118,7 @@ test("a record gives the sky every lamp by its share and by its lean to the path
   close(seenBy(held), [leaned(Math.PI / 2, 0.3), 0]);
   const turning = changedAt(free, 0, "held", { lock: () => 1.5 });
   close(seenBy(turning), [leaned(0, 0.3), 0]);
-  assert.equal(skyAt(recordOf(shining(SUN_MASS), [], path()), 0, DAY, YEAR).lanterns, undefined);
+  assert.equal(skyAt(recordOf(shining(SUN_MASS), [], path()), 0, YEAR).lanterns, undefined);
 });
 
 test("a made moon has its planet over its equator and a made planet a companion on its orbit", () => {
@@ -122,7 +127,7 @@ test("a made moon has its planet over its equator and a made planet a companion 
     const body = system.bodies.find((each) => each.name === name);
     const record = recordFor(system, name);
     assert.ok(body !== undefined && record !== null);
-    const { lanterns, lean } = skyAt(record, body.physics.age, DAY, YEAR);
+    const { lanterns, lean } = skyAt(record, body.physics.age, YEAR);
     const lent = lentAt(record, body.physics.age);
     return { lanterns: lanterns ?? [], lean, lent, light: body.physics.light };
   };
@@ -150,12 +155,12 @@ test("an event opens a leg of a record and what it leaves alone goes on", () => 
   assert.equal(legAt(held, before).what, "laid");
   assert.equal(legAt(held, GIGAYEAR).what, "held");
   assert.equal(distanceAt(held, 2 * GIGAYEAR), 2 * GIGAYEAR);
-  const free = skyAt(held, before, DAY, YEAR);
+  const free = skyAt(held, before, YEAR);
   assert.deepEqual(free, { lean: 0.4, stretch: 0.2, year: YEAR, day: DAY, facing: false });
-  const facing = skyAt(held, GIGAYEAR, DAY, YEAR);
+  const facing = skyAt(held, GIGAYEAR, YEAR);
   assert.deepEqual(facing, { lean: 0, stretch: 0.02, year: YEAR, day: YEAR, facing: true });
   const sped = changedAt(laid, GIGAYEAR, "held", { lock: () => 1.5 });
-  const turning = skyAt(sped, GIGAYEAR, DAY, YEAR);
+  const turning = skyAt(sped, GIGAYEAR, YEAR);
   assert.deepEqual(turning, {
     lean: 0,
     stretch: 0.2,
@@ -168,14 +173,21 @@ test("an event opens a leg of a record and what it leaves alone goes on", () => 
     again.legs.map(({ what }) => what),
     ["held", "held"],
   );
-  assert.equal(skyAt(again, before, DAY, YEAR).facing, true);
+  assert.equal(skyAt(again, before, YEAR).facing, true);
 });
 
 test("a body with no spin of its own turns with its month, or else with its orbit", () => {
-  const moon = recordOf(shining(SUN_MASS), [], path({ month: () => 9 * DAY }));
-  assert.equal(skyAt(moon, 0, null, 5 * DAY).day, 9 * DAY);
-  assert.equal(skyAt(moon, 0, DAY, 5 * DAY).day, DAY);
-  assert.equal(skyAt(recordOf(shining(SUN_MASS), [], path()), 0, null, 5 * DAY).day, 5 * DAY);
+  const moon = recordOf(shining(SUN_MASS), [], path({ spin: null, month: () => 9 * DAY }));
+  assert.equal(skyAt(moon, 0, 5 * DAY).day, 9 * DAY);
+  const spun = spunAs(moon, (time) => (time < GIGAYEAR ? DAY : 2 * DAY), [GIGAYEAR]);
+  assert.equal(skyAt(spun, 0, 5 * DAY).day, DAY);
+  assert.equal(skyAt(spun, GIGAYEAR, 5 * DAY).day, 2 * DAY);
+  assert.deepEqual(spun.marks, [GIGAYEAR]);
+  assert.deepEqual(spunAs(spun, null, [GIGAYEAR * (1 + 1e-9)]).marks, [GIGAYEAR]);
+  const kept = changedAt(spun, 3 * GIGAYEAR, "kept", { kept: true });
+  assert.equal(skyAt(kept, 4 * GIGAYEAR, 5 * DAY).day, 9 * DAY);
+  const alone = recordOf(shining(SUN_MASS), [], path({ spin: null }));
+  assert.equal(skyAt(alone, 0, 5 * DAY).day, 5 * DAY);
 });
 
 test("a record gives the light each step of the past of a made planet kept", () => {
@@ -293,6 +305,117 @@ test("the record of a body at its age is the body as it is made", () => {
   assert.ok(worlds > 250 && moons > 180 && held > 60, `${worlds} ${moons} ${held}`);
 });
 
+test("a body is shown with the day its record gives at its age, the day its climate reads", () => {
+  const apart = { spun: 0, held: 0, paired: 0 };
+  let moved = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    for (const years of [null, 5e7, 2e9, 9e9]) {
+      const plan = { settled: years === null, star: null, ...(years && { age: years * YEAR }) };
+      const system = sketchSystem(seed, plan);
+      const { bodies } = system;
+      for (const body of bodies) {
+        const { name, parent, physics, shared } = body;
+        const host = parent === null ? null : bodies[parent].physics;
+        const record = recordFor(system, name);
+        if (record === null || host === null || starborn(physics)) {
+          continue;
+        }
+        const label = `seed ${seed} at ${years}, ${name}`;
+        const age = years === null ? physics.age : years * YEAR;
+        const { day } = skyAt(record, age, physics.year);
+        const lead = bodies.find(
+          (moon) => moon.parent === body.id && moon.physics.year === physics.day,
+        );
+        const loss = lead === undefined ? 0 : lead.physics.lost / lead.physics.mass;
+        if (physics.lock === undefined && lead === undefined) {
+          const least = skyAt(record, age * (1 - 6e-5), physics.year).day;
+          const most = skyAt(record, age * (1 + 6e-5), physics.year).day;
+          const [low, high] = [Math.min(least, day, most), Math.max(least, day, most)];
+          const off = physics.day < low || physics.day > high;
+          assert.ok(!off || quickestOf(physics) >= physics.day * (1 - 1e-4), `${label}: ${day}`);
+          const first = legAt(record, 0).spin?.(0) ?? day;
+          moved += Math.abs(first / physics.day - 1) > 0.05 ? 1 : 0;
+          apart.spun += 1;
+        } else if (starborn(host) && shared === null && loss < 1e-4) {
+          assert.ok(close(day, physics.day, 2e-3), `${label}: ${day} ${physics.day}`);
+          apart[lead === undefined ? "held" : "paired"] += 1;
+        }
+      }
+    }
+  }
+  assert.ok(apart.spun > 350 && apart.held > 150 && apart.paired > 5, JSON.stringify(apart));
+  assert.ok(moved > 40, `${moved} turn otherwise than at birth`);
+});
+
+test("the day of a planet runs into the day its star holds it at, but for a heavy moon", () => {
+  let joined = 0;
+  let heavy = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const system = sketchSystem(seed, { settled: false, star: null, age: 5e7 * YEAR });
+    for (const body of planets(system.bodies)) {
+      const record = recordFor(system, body.name);
+      const held = record?.legs.find(({ what }) => what === "held")?.from ?? 0;
+      if (record === null || held < 6e7 * YEAR || held > 12.5 * GIGAYEAR) {
+        continue;
+      }
+      const [eve, then] = [held * (1 - 1e-9), held].map((time) => skyAt(record, time, YEAR).day);
+      const moons = system.bodies.filter(({ parent }) => parent === body.id);
+      if (moons.some((moon) => moon.physics.mass > 0.1 * body.physics.mass)) {
+        heavy += 1;
+        continue;
+      }
+      assert.ok(close(eve, then, 0.1), `seed ${seed}, ${body.name}: ${eve / DAY} ${then / DAY}`);
+      joined += 1;
+    }
+  }
+  assert.ok(joined > 25 && heavy < 0.2 * joined, `${joined} ${heavy}`);
+});
+
+test("each step of a climate reads the day of its time", () => {
+  const sun = kindled(SUN_MASS, AGE, createRandom(7));
+  const shine = shining(SUN_MASS);
+  const changes = 1.5 * GIGAYEAR;
+  const turned = (early: number, late: number) =>
+    formed(
+      EARTH_MASS,
+      {
+        star: { ...sun, glow: shine(AGE).glow },
+        distance: 1.1 * ASTRONOMICAL_UNIT,
+        around: sun,
+        orbit: 1.1 * ASTRONOMICAL_UNIT,
+        lent: 0,
+        stretch: 0,
+        tied: false,
+        past: null,
+        record: recordOf(
+          shine,
+          [changes],
+          path({
+            distance: () => 1.1 * ASTRONOMICAL_UNIT,
+            stretch: () => 0,
+            spin: (time) => (time < changes ? early : late),
+          }),
+        ),
+        course: { done: 3e7 * YEAR, airborne: false, dawn: 3e7 * YEAR, steam: 2e6 * YEAR },
+      },
+      createRandom(1),
+    );
+  const spans = ({ vent }: ReturnType<typeof turned>, from: number, to: number) =>
+    (vent?.past ?? [])
+      .filter(({ since }) => since >= from && since < to)
+      .map(({ warm, cold }) => warm - cold);
+  const steady = turned(DAY, DAY);
+  const slowing = turned(DAY / 4, DAY);
+  const early = [1e8 * YEAR, changes] as const;
+  assert.deepEqual(slowing.day, steady.day);
+  const quick = spans(slowing, ...early);
+  const calm = spans(steady, ...early);
+  assert.ok(quick.length === calm.length && quick.length > 5);
+  quick.forEach((span, at) => {
+    assert.ok(span > 1.5 * calm[at], `${span} ${calm[at]}`);
+  });
+});
+
 test("a planet turns freely until the time that holds it to its star", () => {
   let events = 0;
   for (let seed = 1; seed <= 60; seed++) {
@@ -388,7 +511,7 @@ test("a record gives the same at a time whatever age its system is read at", () 
       for (let time = 1e6 * YEAR; time < body.physics.age; time *= 2) {
         const label = `${seed}, ${body.name} at ${time / GIGAYEAR}`;
         assert.equal(starlightAt(one, time), starlightAt(other, time), label);
-        assert.deepEqual(skyAt(one, time, DAY, YEAR), skyAt(other, time, DAY, YEAR), label);
+        assert.deepEqual(skyAt(one, time, YEAR), skyAt(other, time, YEAR), label);
         read += 1;
       }
     }
@@ -427,8 +550,6 @@ test("a swinging orbit is swept over its cycle as it goes, and over as many as a
   assert.ok(part.most - part.least < 0.5 * widest, `${part.least} ${part.most}`);
 });
 
-const AGE = 4.5 * GIGAYEAR;
-
 const swinging = (orbit: number, most: number) => {
   const sun = kindled(SUN_MASS, AGE, createRandom(7));
   const shine = shining(SUN_MASS);
@@ -440,6 +561,7 @@ const swinging = (orbit: number, most: number) => {
       distance: () => orbit * (1 - mean ** 2) ** 0.25,
       stretch: () => mean,
       year: () => yearOf(orbit, SUN_MASS),
+      spin: null,
       swing: most === 0 ? null : { oval: () => 0, ends: () => ({ least: 0, most }) },
     }),
   );

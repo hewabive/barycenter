@@ -52,6 +52,7 @@ const site: Site = {
     stretch: () => 0.0167,
     year: () => YEAR,
     month: null,
+    spin: null,
     lean: () => 0.41,
     lock: null,
     kept: false,

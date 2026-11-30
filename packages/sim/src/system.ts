@@ -79,7 +79,7 @@ import {
   trackOf,
 } from "./infall.ts";
 import { bulgeOf, quickestOf, radiusOf, turningOf, wrapped } from "./interior.ts";
-import { type Spin, stageAt } from "./momentum.ts";
+import { breaksOf, type Spin, stageAt } from "./momentum.ts";
 import { frozenNitrogen, NITROGEN_PER_CARBON, NITROGEN_SPREAD, nitrogenGiven } from "./nitrogen.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf, type Turn } from "./pairs.ts";
 import { HYDRATE_HELD } from "./phases.ts";
@@ -183,6 +183,7 @@ import {
   recordOf,
   type Shine,
   skyAt,
+  spunAs,
   starlightAt,
   steadyShine,
   widening,
@@ -202,6 +203,7 @@ import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin
 import type { Beneath } from "./steam.ts";
 import { sealedUnder } from "./stores.ts";
 import {
+  aloneOf,
   type Bearer,
   chainOf,
   chains,
@@ -552,6 +554,17 @@ interface Braced {
   ease: (room: Room) => void;
 }
 
+interface Mooned {
+  birth: Stage;
+  natal: Physics;
+  moons: Kin[];
+}
+
+interface Making {
+  physics: Physics;
+  again: (told: (rough: Physics) => Chronicle) => Physics;
+}
+
 interface Sway {
   lead: Kin | null;
   since: number;
@@ -564,6 +577,8 @@ interface Sway {
   locks: Lock[];
   seats: Map<Kin, Rider>;
   at(age: number): Map<Kin, Fate>;
+  orbit(moon: Kin, time: number): number;
+  month(moon: Kin, time: number): number;
   torn(age: number): Feed[];
   freed(moon: Kin): number | null;
 }
@@ -1576,10 +1591,18 @@ function stagesOf(made: Physics, from: number, laid: number, lasting: boolean): 
   return stages;
 }
 
+function driftedTo(laid: number, fate: Fate | undefined): number {
+  return fate === undefined || Math.abs(fate.orbit / laid - 1) < DRIFT_LEAST ? laid : fate.orbit;
+}
+
 function bornAs(next: Physics, from: Physics): Physics {
   const whole = unspent.get(from);
   if (whole !== undefined) {
     unspent.set(next, { ...whole, day: next.day, year: next.year });
+  }
+  const known = pasts.get(from);
+  if (known !== undefined) {
+    pasts.set(next, known);
   }
   return next;
 }
@@ -1616,9 +1639,15 @@ function worn(physics: Physics, lot: Lot, share: number, age: number, torn: Feed
   return { ...physics, disks: disk.depth >= RING_LEAST ? [disk] : [] };
 }
 
+function turningAs(free: number | null): Leg["spin"] {
+  const day = free === null ? null : trim(free);
+  return day === null ? null : () => day;
+}
+
 function stillOf(
   { star, distance, lent, stretch, tied, lean }: Omit<Site, "record">,
   year: number,
+  free: number | null = null,
   beacons: Beacon[] = [{ glow: () => 4 * Math.PI * lent, far: () => 1, slant: 0 }],
 ): Chronicle {
   const shine = steadyShine(star.glow, star.mass, star.heat);
@@ -1627,6 +1656,7 @@ function stillOf(
     stretch: () => stretch,
     year: () => year,
     month: null,
+    spin: turningAs(free),
     lean: () => lean ?? 0,
     lock: tied ? () => 1 : null,
     kept: false,
@@ -1635,7 +1665,14 @@ function stillOf(
   });
 }
 
-function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null = null): Physics {
+function shaped(
+  lot: Lot,
+  site: Site,
+  share = 1,
+  fed = 0,
+  living: Living | null = null,
+  rough = false,
+): Physics {
   const born = lot.mass * share;
   const part = share === 1 || lot.gas === 0 ? 1 : Math.min(1, gasShare(born) / gasShare(lot.mass));
   const drawn = lot.gas * part;
@@ -1657,8 +1694,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const course = site.course ?? WHOLE;
   const whole = sharesOf(lot.gas, lot.damp, lot.metal);
   const circling = yearOf(site.orbit, site.around.mass + born);
-  const record = site.record ?? stillOf(site, circling);
-  const skyThen = (time: number) => skyAt(record, time, lot.free, circling);
+  const record = site.record ?? stillOf(site, circling, lot.free);
+  const skyThen = (time: number) => skyAt(record, time, circling);
   const swingThen = (time: number) => legAt(record, time).swing;
   const swinging = swingThen(site.star.age);
   const sky =
@@ -2566,8 +2603,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       orbit: site.orbit,
       stretch: site.stretch,
       year,
-      day:
-        lock === undefined ? Math.max(lot.free ?? year, fluid ? quickestOf(made) : 0) : year / lock,
+      day: lock === undefined ? Math.max(sky.day, fluid ? quickestOf(made) : 0) : year / lock,
       disks: lot.ring
         .filter((disk) => worst <= (disk.ice > RING_ICY ? ICE_LOST : RING_HEAT))
         .filter((disk) => grown > 0 && disk.inner >= RING_CLEAR * made.radius)
@@ -2576,6 +2612,40 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         ),
     };
   };
+  const known = (physics: Physics): Physics => {
+    hottest.set(physics, worst);
+    if (past !== null && share === 1 && fed === 0) {
+      const lasting = { ...grownAs, age: Math.max(READ_MOST, grownAs.age) };
+      const dry = (mass: number, radius: number, heat: number) =>
+        holds((kind) => gripOf(mass, radius, heat, kind));
+      pasts.set(physics, {
+        nodes: past.nodes,
+        later: () => pastOf(lasting, course, record, dry).nodes,
+      });
+    }
+    if (physics.mass < born) {
+      unspent.set(physics, {
+        ...physics,
+        mass: born,
+        radius: framing.radius,
+        iron: framing.iron,
+        rock: framing.rock,
+        ice: framing.ice,
+        gas: drawn,
+      });
+    }
+    return physics;
+  };
+  if (rough) {
+    const bare = walkOf(grownAs, course, record, airy, (moment) => ({
+      ...steamTipping(moment.mass, moment.radius, moment.hue),
+      ...bornAir(moment),
+      ...NO_DECK,
+      born: true,
+    }));
+    bare.to(site.star.age);
+    return known(bodyOf(keptFrom(Math.min(water, bare.lost), 1, false), null));
+  }
   const keptOnce =
     kept ||
     (past?.nodes ?? []).some((node) =>
@@ -2691,29 +2761,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
             ground: trim(frozenHeat(starlightAt(record, pull.since))),
           })),
         };
-  const { mass } = made;
-  hottest.set(physics, worst);
-  if (past !== null && share === 1 && fed === 0) {
-    const lasting = { ...grownAs, age: Math.max(READ_MOST, grownAs.age) };
-    const dry = (mass: number, radius: number, heat: number) =>
-      holds((kind) => gripOf(mass, radius, heat, kind));
-    pasts.set(physics, {
-      nodes: past.nodes,
-      later: () => pastOf(lasting, course, record, dry).nodes,
-    });
-  }
-  if (mass < born) {
-    unspent.set(physics, {
-      ...physics,
-      mass: born,
-      radius: framing.radius,
-      iron: framing.iron,
-      rock: framing.rock,
-      ice: framing.ice,
-      gas: drawn,
-    });
-  }
-  return physics;
+  return known(physics);
 }
 
 export function formed(
@@ -2724,7 +2772,10 @@ export function formed(
   living: Living | null = null,
 ): Physics {
   const lot = lotOf(mass, site, random, locked);
-  const { physics } = warmedOf(shaped(lot, site, 1, 0, living), site.around, undefined, false);
+  const told = site.record?.legs.some(({ spin }) => spin !== null);
+  const record = told ? site.record : site.record && spunAs(site.record, turningAs(lot.free));
+  const made = shaped(lot, { ...site, record }, 1, 0, living);
+  const { physics } = warmedOf(made, site.around, undefined, false);
   const disks = physics.disks.map((disk) => ({
     ...disk,
     lasts: lot.wear,
@@ -2752,8 +2803,8 @@ function settled(
   random: Random,
   lean: () => void,
   courseOf: (mass: number) => Course,
-  record: Chronicle,
-): Physics {
+  laid: Chronicle,
+): Making {
   const born = EARTH_MASS * between(random, 0.8, 1.25);
   const iron = between(random, 0.28, 0.36);
   const spot = random.next();
@@ -2770,61 +2821,80 @@ function settled(
     distance,
     around: star,
     orbit,
-    lent: lentAt(record, star.age),
+    lent: lentAt(laid, star.age),
     stretch,
     tied: false,
     past: null,
     course,
-    record,
+    record: spunAs(laid, turningAs(day)),
   };
   const chance = createRandom(Math.floor(spot * 0x7fffffff) ^ DAMP_SALT);
-  for (let draw = 0; ; draw++) {
-    const last = draw === HOME_DRAWS - 1;
-    const delivered = dampOf(star.mass, star, draw === 0 ? spot : chance.next(), chance);
-    const cored = coredOf(delivered, born);
-    const damp = delivered - cored;
-    const whole = { iron: iron + cored, rock: 1 - iron - delivered, ice: damp, gas: 0 };
-    const grownAs: Grown = {
-      whole: born,
-      mass: born,
-      radius: radiusOf(born, whole),
-      ice: damp,
-      room: ROCK_WATER_MOST * whole.rock * born,
-      age: star.age,
-    };
-    const { lost } = pastOf(grownAs, course, record, () => true);
-    if (!last && damp * born - lost < DAMP_LEAST * born) {
-      continue;
+  let draw = 0;
+  const drawn = (): { lot: Lot; last: boolean } => {
+    for (; ; draw++) {
+      const last = draw === HOME_DRAWS - 1;
+      const delivered = dampOf(star.mass, star, draw === 0 ? spot : chance.next(), chance);
+      const cored = coredOf(delivered, born);
+      const damp = delivered - cored;
+      const whole = { iron: iron + cored, rock: 1 - iron - delivered, ice: damp, gas: 0 };
+      const grownAs: Grown = {
+        whole: born,
+        mass: born,
+        radius: radiusOf(born, whole),
+        ice: damp,
+        room: ROCK_WATER_MOST * whole.rock * born,
+        age: star.age,
+      };
+      const { lost } = pastOf(grownAs, course, laid, () => true);
+      if (!last && damp * born - lost < DAMP_LEAST * born) {
+        continue;
+      }
+      draw++;
+      const lot: Lot = {
+        mass: born,
+        vigor,
+        gas: 0,
+        damp,
+        metal: whole.iron / (1 - damp),
+        beyond: false,
+        sulfur: SULFUR_EARTH,
+        luck: 0,
+        vent: 0,
+        blend: {},
+        air: { nitrogen, oxygen },
+        nitrogen: 0,
+        carbon,
+        redox: EARTH_REDOX,
+        life: 1,
+        free: day,
+        ring: [],
+        rim: [],
+        wear: 0,
+        breaks: [],
+        shed: 0,
+        inflow: 0,
+      };
+      return { lot, last };
     }
-    const lot: Lot = {
-      mass: born,
-      vigor,
-      gas: 0,
-      damp,
-      metal: whole.iron / (1 - damp),
-      beyond: false,
-      sulfur: SULFUR_EARTH,
-      luck: 0,
-      vent: 0,
-      blend: {},
-      air: { nitrogen, oxygen },
-      nitrogen: 0,
-      carbon,
-      redox: EARTH_REDOX,
-      life: 1,
-      free: day,
-      ring: [],
-      rim: [],
-      wear: 0,
-      breaks: [],
-      shed: 0,
-      inflow: 0,
-    };
-    const physics = shaped(lot, site);
-    if (last || (physics.bands?.open ?? 0) > 0) {
-      return physics;
-    }
-  }
+  };
+  const first = drawn();
+  const roughly = (lot: Lot) => shaped(lot, site, 1, 0, null, true);
+  const physics = roughly(first.lot);
+  return {
+    physics,
+    again(told) {
+      let now = first;
+      let rough = physics;
+      for (;;) {
+        const whole = shaped(now.lot, { ...site, record: told(rough) });
+        if (now.last || (whole.bands?.open ?? 0) > 0) {
+          return whole;
+        }
+        now = drawn();
+        rough = roughly(now.lot);
+      }
+    },
+  };
 }
 
 const stretchSums = (() => {
@@ -2966,8 +3036,9 @@ function moonsOf(
     const tip = caught ? Math.PI * turns.next() : null;
     const level = levelOf();
     const far = orbit > level;
-    const site = siteAt(mass, orbit, stretch);
-    const drawn = lotOf(mass, site, random, false, caught);
+    const laid = siteAt(mass, orbit, stretch);
+    const drawn = lotOf(mass, laid, random, false, caught);
+    const site = { ...laid, record: spunAs(laid.record, turningAs(drawn.free)) };
     const loose = shaped(drawn, site);
     const spun = { ...loose, tide: tideFor(loose), turning: turningOf(loose) };
     const locking = lockOf(spun, host.mass, orbit);
@@ -4080,6 +4151,7 @@ function ridden(host: Chronicle, { month, flat, beacon }: Ride): Chronicle {
     legs: host.legs.map((leg) => ({
       ...leg,
       month,
+      spin: null,
       lean: (time) => (leg.lock !== null || flat(time) ? 0 : leg.lean(time)),
       lock: null,
       kept: false,
@@ -4669,6 +4741,7 @@ function laid(world: number, plan: Plan): Laid {
     lying: boolean,
     since: number,
     born: number,
+    alone: Spin | null = null,
     dated = false,
   ): Sway => {
     const riders = moons
@@ -4702,10 +4775,22 @@ function laid(world: number, plan: Plan): Laid {
       dated && lead !== null && prime > born
         ? dayedAt(dayed, prime, (made) => trainOf(made, seats).spin)
         : dayed;
-    const train = trainOf(bearer, seats);
+    const train = trainOf(bearer, seats, [], alone ?? undefined);
     trains.push(train);
     const { paths, spin } = train;
     const ways = new Map(riders.map((moon, at) => [moon, paths[at]]));
+    const bodies = new Map<Kin, Stage[]>();
+    const bodyThen = (moon: Kin, time: number) => {
+      const stages = bodies.get(moon) ?? stagesOf(moon.physics, born, prime, true);
+      bodies.set(moon, stages);
+      return stages[stageAt({ stages }, time)].mass;
+    };
+    const orbitThen = (moon: Kin, time: number) => {
+      const path = ways.get(moon.shared?.lead ?? moon);
+      return path === undefined
+        ? moon.site.orbit
+        : driftedTo(moon.site.orbit, fateOf(bearer, path, time));
+    };
     let last: { age: number; fates: Map<Kin, Fate> } | null = null;
     return {
       lead,
@@ -4745,6 +4830,13 @@ function laid(world: number, plan: Plan): Laid {
         }
         return last.fates;
       },
+      orbit: orbitThen,
+      month(moon, time) {
+        const { mass } = bearer.stages[stageAt(bearer, time)];
+        const grown = grownShare(moon.site.course ?? WHOLE, time);
+        const own = bodyThen(moon.shared?.lead ?? moon, time);
+        return yearOf(orbitThen(moon, time), mass * grown + own);
+      },
     };
   };
   const plunging =
@@ -4776,10 +4868,7 @@ function laid(world: number, plan: Plan): Laid {
         : { slant: moon.tip, plane: null, lean: null };
     const around = drafts[parent].physics;
     const course = (age: number) => sway.at(age).get(moon.shared?.lead ?? moon);
-    const settledAt = (fate: Fate | undefined) =>
-      fate === undefined || Math.abs(fate.orbit / site.orbit - 1) < DRIFT_LEAST
-        ? site.orbit
-        : fate.orbit;
+    const settledAt = (fate: Fate | undefined) => driftedTo(site.orbit, fate);
     const left = (fate: Fate | undefined) => fate !== undefined && (fate.fell || fate.lost);
     const way = sway.paths[sway.riders.indexOf(moon.shared?.lead ?? moon)];
     const leader = moon.shared === null ? undefined : sway.seats.get(moon.shared.lead);
@@ -4819,18 +4908,17 @@ function laid(world: number, plan: Plan): Laid {
     const first = course(prime);
     const stood = settledAt(first);
     const glow = glowOf(around.radius, around.heat);
-    const orbitThen = (time: number) =>
-      way === undefined ? site.orbit : settledAt(fateOf(sway.bearer, way, time));
+    const born = glowOf(site.around.radius, site.around.heat);
+    const orbitThen = (time: number) => sway.orbit(moon, time);
     const told = (host: Chronicle) => {
       const ride = ridden(host, {
-        month: (time) => {
-          const { mass } = sway.bearer.stages[stageAt(sway.bearer, time)];
-          return yearOf(orbitThen(time), mass + moon.physics.mass);
-        },
+        month: (time) => sway.month(moon, time),
         flat: (time) => orbitThen(time) > moon.level,
         beacon: { glow: glowing(host), far: orbitThen, slant: null },
       });
-      return lot.free === null ? ride : changedAt(ride, moon.locking, "kept", { kept: true });
+      return lot.free === null
+        ? ride
+        : changedAt(spunAs(ride, turningAs(lot.free)), moon.locking, "kept", { kept: true });
     };
     const record = told(hosting);
     const distance = drafts[parent].setting?.distance ?? site.distance;
@@ -4839,7 +4927,7 @@ function laid(world: number, plan: Plan): Laid {
       distance,
       orbit: stood,
       record,
-      lent: site.lent - lightAt(glow, site.orbit) + lightAt(glow, stood),
+      lent: site.lent - lightAt(born, site.orbit) + lightAt(glow, stood),
       pulls: pullsAt?.(prime),
     };
     const beside = lead === undefined ? null : drafts[lead].physics.year;
@@ -4993,7 +5081,7 @@ function laid(world: number, plan: Plan): Laid {
       stages: [self],
       born: 0,
       day: physics.day,
-      year: Number.POSITIVE_INFINITY,
+      bid: Number.POSITIVE_INFINITY,
       tide: draft.tide,
       turning: turningOf(physics),
       tied: 0,
@@ -5458,10 +5546,9 @@ function laid(world: number, plan: Plan): Laid {
         tipping();
       }
       const sunk: { by: Sinking | null } = { by: null };
+      const still = tiedFrom(orbit, heavy);
       const shares =
-        lot === null || tiedFrom(orbit, heavy) > READ_MOST
-          ? null
-          : sharesOf(lot.gas, lot.damp, lot.metal);
+        lot === null || still > READ_MOST ? null : sharesOf(lot.gas, lot.damp, lot.metal);
       const bodied = shares === null ? null : { mass, radius: radiusOf(mass, shares), ...shares };
       const flowing = bodied !== null && wrapped(bodied);
       const brakedFrom = (
@@ -5489,7 +5576,7 @@ function laid(world: number, plan: Plan): Laid {
         });
       };
       const stiff = bodied === null || flowing ? null : yieldOf({ ...bodied, tide: null });
-      let braking = brakedFrom(tiedFrom(orbit, heavy), { orbit, stretch }, stiff);
+      let braking = brakedFrom(still, { orbit, stretch }, stiff);
       let most = 1;
       let seenAt = Number.NaN;
       let seenBy: Sinking | null = null;
@@ -5516,7 +5603,6 @@ function laid(world: number, plan: Plan): Laid {
         yearOf(wideAt(time, driftAt(time).orbit), zone.shine(time).mass);
       const boundAt = (time: number, drawn: number) => drawn < tiedAt(time) * heavy;
       const heldFrom = (sinker: Sinker | null) => {
-        const still = tiedFrom(orbit, heavy);
         if (sinker === null || zone.sun === null || still <= zone.dawn) {
           return still;
         }
@@ -5525,7 +5611,42 @@ function laid(world: number, plan: Plan): Laid {
         const until = Math.min(still, reach > main ? NODE_REACH * READ_MOST : main);
         return sinker.first(until, (at) => boundAt(at.time, at.orbit))?.time ?? still;
       };
-      const recordNow = (from: number) => {
+      const gaseous =
+        lot !== null && wrapped({ mass, ...sharesOf(lot.gas, lot.damp, lot.metal) }) ? lot : null;
+      const leastAt = (time: number): number => {
+        if (gaseous === null) {
+          return 0;
+        }
+        const heft = mass * grownShare(course ?? WHOLE, time);
+        const part = heft === mass ? 1 : Math.min(1, gasShare(heft) / gasShare(mass));
+        const gas = gaseous.gas * part;
+        const drift = driftAt(time);
+        const frame = framed(
+          { ...gaseous, mass: heft, gas },
+          {
+            ...site,
+            star: { ...star, glow: zone.shine(time).glow, age: time },
+            distance: wideAt(time, drift.orbit) * (1 - drift.stretch ** 2) ** 0.25,
+            lent: zone.beacons.reduce(
+              (sum, { glow, far }) => sum + lightAt(glow(time), far(time)),
+              0,
+            ),
+            course,
+          },
+        );
+        const shares = { iron: frame.iron, rock: frame.rock, ice: frame.ice, gas };
+        return frame.fluid ? quickestOf({ mass: heft, radius: frame.radius, ...shares }) : 0;
+      };
+      const turning = (told: Chronicle, spin: Spin, month = (time: number) => dayOf(spin, time)) =>
+        spunAs(
+          told,
+          (time) =>
+            trim(spin.held(time) ? month(time) : Math.max(dayOf(spin, time), leastAt(time))),
+          breaksOf(spin),
+        );
+      const bidAt = (lock: number) =>
+        (still > READ_MOST ? yearOf(orbit, star.mass + mass) : year(still)) / lock;
+      const recordNow = (from: number, spin: Spin | null, month?: (time: number) => number) => {
         const free = recordOf(zone.shine, zone.marks, {
           distance: (time) => {
             const then = driftAt(time);
@@ -5534,18 +5655,20 @@ function laid(world: number, plan: Plan): Laid {
           stretch: (time) => driftAt(time).stretch,
           year,
           month: null,
+          spin: null,
           lean: () => tilt,
           lock: null,
           kept: false,
           beacons: zone.beacons,
           swing: null,
         });
-        return settledHere
+        const told = settledHere
           ? free
           : (braking?.slips ?? []).reduce(
               (record, slip) => changedAt(record, slip.from, "slips", {}),
               changedAt(free, from, "held", { lock: lockAt }),
             );
+        return spin === null ? told : turning(told, spin, month);
       };
       const kneadsAt = (time: number) =>
         braking === null || flowing || lot === null
@@ -5577,7 +5700,6 @@ function laid(world: number, plan: Plan): Laid {
         };
       };
       let stood = standing();
-      const laidRecord = recordNow(tiedFrom(orbit, heavy));
       const haste = youth.next();
       const airborne = lot !== null && lot.gas >= GAS_BEARING;
       const doneFor = (heft: number) =>
@@ -5613,10 +5735,34 @@ function laid(world: number, plan: Plan): Laid {
         steam: STEAM_YEARS * YEAR,
         clear: zone.airy,
       });
-      const made =
+      const turnedAlone = (own: Lot, bid: number): Spin => {
+        const whole = sharesOf(own.gas, own.damp, own.metal);
+        const radius = radiusOf(own.mass, whole);
+        const done = course?.done ?? 0;
+        return aloneOf({
+          stages: [{ from: done, mass: own.mass, radius, ice: whole.ice }],
+          born: done,
+          day: own.free ?? bid,
+          bid,
+          tide: null,
+          turning: turningOf({ mass: own.mass, ...whole }),
+          tied: still,
+          hold: Number.POSITIVE_INFINITY,
+          rest: MOON_REST,
+          edge: MOON_HOLD,
+        });
+      };
+      const bid = bidAt(still > READ_MOST ? 1 : lockAt(still));
+      const alone = lot === null ? null : turnedAlone(lot, bid);
+      const laidRecord = recordNow(still, alone);
+      const making: Making =
         lot === null
           ? settled(star, orbit, laid, random, tipping, homely, laidRecord)
-          : shaped(lot, { ...stood, course, record: laidRecord });
+          : {
+              physics: shaped(lot, { ...stood, course, record: laidRecord }),
+              again: (told) => shaped(lot, { ...stood, course, record: told(planet) }),
+            };
+      const made = making.physics;
       const planet = made;
       const born = bornOf(made);
       const fluid = wrapped(made);
@@ -5630,26 +5776,28 @@ function laid(world: number, plan: Plan): Laid {
           : {}),
       };
       const track = lot === null || zone.sun === null ? null : trackFor(zone.sun);
-      const alone = track === null ? null : sinkerOf(track, pulled, orbit, stretch);
-      const held = heldFrom(alone);
+      const drawnIn = track === null ? null : sinkerOf(track, pulled, orbit, stretch);
+      const held = heldFrom(drawnIn);
       const tide = tideFor({ ...made, day: lot?.free ?? made.day });
-      const steady = alone === null || track === null || held > track.main;
-      const then = steady ? { orbit, stretch } : alone.at(held);
+      const steady = drawnIn === null || track === null || held > track.main;
+      const then = steady ? { orbit, stretch } : drawnIn.at(held);
       if (flowing || braking?.from !== held || then.orbit !== orbit || then.stretch !== stretch) {
         braking = brakedFrom(held, then, flowing ? tide : stiff);
       }
       const rounds = braking !== null && !braking.still(READ_MOST);
       const sinking =
-        track === null || alone === null
+        track === null || drawnIn === null
           ? null
           : {
-              sinker: rounds ? sinkerOf(track, pulled, orbit, stretch, track.dawn, braking) : alone,
+              sinker: rounds
+                ? sinkerOf(track, pulled, orbit, stretch, track.dawn, braking)
+                : drawnIn,
               orbit,
               stretch,
               own: braking,
             };
       sunk.by = sinking;
-      const record = sinking === null && !flowing ? laidRecord : recordNow(held);
+      let record = sinking === null && !flowing ? laidRecord : recordNow(held, alone);
       const id = drafts.length;
       const draft: Draft = {
         physics: made,
@@ -5682,10 +5830,10 @@ function laid(world: number, plan: Plan): Laid {
         pitch,
       };
       const turned: {
-        by: ((age: number) => { day: number; held: boolean }) | null;
+        held: (age: number) => boolean;
         lead: number;
         torn: (age: number) => Feed[];
-      } = { by: null, lead: 0, torn: () => [] };
+      } = { held: () => false, lead: 0, torn: () => [] };
       const done = course?.done ?? doneFor(planet.mass);
       const grown = course ?? { ...homely(planet.mass), done };
       let here: Posted = { ...stood, course, record };
@@ -5820,11 +5968,8 @@ function laid(world: number, plan: Plan): Laid {
             tied: bound,
             ...(bound ? { pulls: kneadsAt(age) } : {}),
           };
-          const made = worn(shaped(lot, here, share, fed), lot, share, age, turned.torn(age));
-          const tide = bound || turned.by === null ? undefined : turned.by(age);
-          draft.physics =
-            tide === undefined ? made : { ...made, day: Math.max(tide.day, quickestOf(made)) };
-          draft.held = tide?.held ? turned.lead : null;
+          draft.physics = worn(shaped(lot, here, share, fed), lot, share, age, turned.torn(age));
+          draft.held = !bound && turned.held(age) ? turned.lead : null;
           const stirred = smooth(zone.airy, GROWN_MOST, age);
           draft.share = share;
           draft.tilt = bound ? null : tilt;
@@ -5881,14 +6026,13 @@ function laid(world: number, plan: Plan): Laid {
               young: past?.young ?? false,
             },
           };
-          const made = worn(
+          draft.physics = worn(
             shaped(lot, here, draft.share, fed),
             lot,
             draft.share,
             age,
             turned.torn(age),
           );
-          draft.physics = here.tied ? made : { ...made, day: draft.physics.day };
           draft.beat = beatOf(draft.physics, here.star, here.distance);
           draft.setting = {
             ...setting,
@@ -5903,34 +6047,41 @@ function laid(world: number, plan: Plan): Laid {
         seat.home = id;
       }
       const lying = !tied && tilt > STEEP_TILT && tilt < Math.PI - STEEP_TILT;
-      const early = stagesOf(planet, done, prime, false);
-      const [birth] = early;
-      const natal =
-        birth.mass === planet.mass && stretch === laid
-          ? planet
-          : {
-              ...planet,
-              mass: birth.mass,
-              radius: birth.radius,
-              ice: birth.ice,
-              orbit,
-              stretch: laid,
-            };
-      const moons = moonsOf(
-        natal,
-        star,
-        star,
-        distance,
-        zone.lent,
-        record,
-        0,
-        lying,
-        age,
-        random,
-        turns,
-        rare,
-        grown,
-      );
+      const spin = lot?.free ?? planet.day;
+      const mooned = (planet: Physics): Mooned => {
+        const [birth] = stagesOf(planet, done, prime, false);
+        const natal =
+          birth.mass === planet.mass && stretch === laid
+            ? { ...planet, day: spin }
+            : {
+                ...planet,
+                mass: birth.mass,
+                radius: birth.radius,
+                ice: birth.ice,
+                orbit,
+                stretch: laid,
+                day: spin,
+              };
+        const moons = moonsOf(
+          natal,
+          star,
+          star,
+          distance,
+          zone.lent,
+          record,
+          0,
+          lying,
+          age,
+          random,
+          turns,
+          rare,
+          grown,
+        );
+        return { birth, natal, moons };
+      };
+      const back = [random, turns, rare].map((stream) => stream.mark());
+      let family = mooned(planet);
+      const { birth, natal, moons } = family;
       const hold = hillOf(orbit * (1 - laid), birth.mass, star.mass);
       const fits = ({ shared, site }: Kin) => {
         const { orbit: far, stretch: oval } = shared?.lead.site ?? site;
@@ -5938,10 +6089,8 @@ function laid(world: number, plan: Plan): Laid {
         return stretch === laid || far * (1 + oval) <= room;
       };
       const rimmed = (lot?.rim.length ?? 0) > 0;
-      const stages = moons.length > 0 || rimmed ? stagesOf(planet, done, prime, true) : early;
       const reach = MOON_REST * hold;
-      const bound = settledHere ? Number.POSITIVE_INFINITY : tiedFrom(orbit, heavy);
-      const spin = lot?.free ?? planet.day;
+      const bound = settledHere ? Number.POSITIVE_INFINITY : still;
       const turner = {
         mass: birth.mass,
         radius: birth.radius,
@@ -5950,19 +6099,22 @@ function laid(world: number, plan: Plan): Laid {
         tide: draft.tide,
         turning: turningOf(planet),
       };
-      const bearer: Bearer = {
-        stages,
+      const bearerOf = (planet: Physics, { natal, moons }: Mooned): Bearer => ({
+        stages: stagesOf(planet, done, prime, moons.length > 0 || rimmed),
         born: done,
         day: spin,
-        year: yearOf(orbit, star.mass + planet.mass),
+        bid,
         tide: turner.tide,
-        turning: turner.turning,
+        turning: turningOf(planet),
         tied: bound,
-        hold,
+        hold: hillOf(orbit * (1 - laid), natal.mass, star.mass),
         rest: MOON_REST,
         edge: MOON_HOLD,
         bulge: bulgeOf(natal),
-      };
+      });
+      const bearer = bearerOf(planet, family);
+      const swayOf = (bearer: Bearer, moons: Kin[]) =>
+        swayed(bearer, moons.filter(fits), true, lying, since, done, alone, settledHere);
       const large = moons
         .filter(
           (moon) =>
@@ -5995,7 +6147,7 @@ function laid(world: number, plan: Plan): Laid {
       const turn = rim === undefined ? 0 : yearOf(rim.outer, planet.mass);
       const kept = moons.filter((moon) => !moon.stray);
       const since = lot?.breaks[0] ?? 0;
-      const bare = swayed(bearer, kept, true, lying, since, done, settledHere);
+      const bare = swayOf(bearer, kept);
       const source = heaviestOf(
         fedBy(bare)(Number.POSITIVE_INFINITY).filter((feed) => feed.at < bound),
       );
@@ -6008,12 +6160,30 @@ function laid(world: number, plan: Plan): Laid {
           turn,
           wear: lot.wear,
         });
-      const sway =
-        chained || kept.length === moons.length
-          ? bare
-          : swayed(bearer, moons, true, lying, since, done, settledHere);
-      const shimmer = glimmering(natal, done, record);
-      for (const moon of moons) {
+      let sway = chained || kept.length === moons.length ? bare : swayOf(bearer, moons);
+      const told = (rough: Physics): Chronicle => {
+        if (rough !== planet) {
+          for (const restore of back) {
+            restore();
+          }
+          family = mooned(rough);
+          sway = swayOf(bearerOf(rough, family), family.moons);
+        }
+        const { lead, spin, month } = sway;
+        record = recordNow(held, spin, lead === null ? undefined : (time) => month(lead, time));
+        here = { ...here, record };
+        draft.setting = draft.setting && { ...draft.setting, record };
+        return record;
+      };
+      if (sway.lead !== null || lot === null) {
+        if (plan.settled) {
+          draft.physics = making.again(told);
+        } else {
+          told(planet);
+        }
+      }
+      const shimmer = glimmering({ ...family.natal, heat: draft.physics.heat }, done, record);
+      for (const moon of family.moons) {
         const replaced = (chained && moon.stray) || !fits(moon);
         adopt(moon, id, sway, shimmer, record, replaced);
         const at = adopted.get(moon);
@@ -6055,14 +6225,15 @@ function laid(world: number, plan: Plan): Laid {
             },
           });
         };
-        const steadily = (hosting: Chronicle) =>
+        const steadily = (hosting: Chronicle, mass = 0, far = edge) =>
           perchedOn(
             hosting,
             0,
-            0,
+            mass,
             () => glowing,
-            () => edge,
+            () => far,
           );
+        const bared = stillOf(site, yearOf(orbit, star.mass), null, zone.beacons);
         const perch: Posted = {
           star,
           distance,
@@ -6072,7 +6243,7 @@ function laid(world: number, plan: Plan): Laid {
           stretch: 0,
           tied: false,
           past: null,
-          record: steadily(stillOf(site, yearOf(orbit, star.mass), zone.beacons)),
+          record: steadily(bared),
           hard: sentOf(zone.shine, zone.airy),
         };
         const seedling = lotOf(GATHERED * heaviest, perch, sprout, true);
@@ -6412,12 +6583,18 @@ function laid(world: number, plan: Plan): Laid {
           };
           const ringed = (time: number) => parked(cycles(time).moon, time);
           const first = ringed(prime);
+          const told = first === null ? perch.record : steadily(bared, first.mass, first.orbit);
           const sprig = sprigOf(
             first === null
               ? whole
-              : grown(first, { ...perch, lent: zone.lent + lightAt(glowing, first.orbit) }),
+              : grown(first, {
+                  ...perch,
+                  lent: zone.lent + lightAt(glowing, first.orbit),
+                  record: told,
+                }),
             null,
           );
+          sprig.setting = sprig.setting && { ...sprig.setting, record: told };
           sprig.absent = first === null;
           sprig.berth = edge;
           sprig.sprout = first;
@@ -6455,22 +6632,14 @@ function laid(world: number, plan: Plan): Laid {
           drafts.push(sprig);
         }
       }
-      if (lot !== null) {
-        draft.physics = worn(made, lot, 1, prime, turned.torn(prime));
-      }
       const { lead } = sway;
-      if (sway.riders.length > 0) {
-        turned.by = (age) => ({
-          day: dayOf(sway.spin, age),
-          held: lead !== null && sway.at(age).get(lead)?.held === true,
-        });
-        turned.lead = (lead === null ? undefined : adopted.get(lead)) ?? 0;
-        const tide = tied ? undefined : turned.by(prime);
-        if (tide !== undefined) {
-          const day = Math.max(tide.day, quickestOf(draft.physics));
-          draft.physics = { ...draft.physics, day };
-          draft.held = tide.held ? turned.lead : null;
-        }
+      if (lot !== null) {
+        draft.physics = worn(draft.physics, lot, 1, prime, turned.torn(prime));
+      }
+      if (lead !== null) {
+        turned.held = (age) => sway.at(age).get(lead)?.held === true;
+        turned.lead = adopted.get(lead) ?? 0;
+        draft.held = !tied && turned.held(prime) ? turned.lead : null;
       }
       const settle = () => {
         if (lot === null || !plan.settled) {
@@ -6489,13 +6658,12 @@ function laid(world: number, plan: Plan): Laid {
         stood = standing();
         const { distance: near } = stood;
         here = { ...stood, course, record };
-        const made = worn(shaped(lot, here), lot, 1, prime, turned.torn(prime));
-        draft.physics = { ...made, day: tied ? made.day : draft.physics.day };
+        draft.physics = worn(shaped(lot, here), lot, 1, prime, turned.torn(prime));
         draft.beat = beatOf(draft.physics, star, near);
         draft.setting = { star, distance: near, lent: zone.lent, record, past: null };
       };
       settle();
-      const retinue = moons.reduce((sum, moon) => sum + weightOfKin(moon), born.mass);
+      const retinue = family.moons.reduce((sum, moon) => sum + weightOfKin(moon), born.mass);
       mine.mass = retinue;
       seats.push({ orbit, far: orbit * (1 + laid), mass: retinue });
       const circling = yearOf(orbit, star.mass + planet.mass);
@@ -6503,8 +6671,11 @@ function laid(world: number, plan: Plan): Laid {
         seat.trojan = false;
         const light = planet.mass * decades(rare, TROJAN_MASS[0], TROJAN_MASS[1]);
         const twin = lotOf(Math.max(TROJAN_LEAST, light), site, rare, false);
-        const faced = (site: Posted): Posted =>
-          flowing ? { ...site, record: facingOf(site.record) } : site;
+        const slowed = turnedAlone(twin, flowing ? bidAt(1) : bid);
+        const faced = (site: Posted): Posted => ({
+          ...site,
+          record: turning(flowing ? facingOf(site.record) : site.record, slowed),
+        });
         const own = faced({ ...stood, course, record });
         const made = worn(shaped(twin, own), twin, 1, prime, []);
         const other = {
@@ -6525,15 +6696,17 @@ function laid(world: number, plan: Plan): Laid {
           apart: true,
           sinking: null,
           fell: null,
+          setting: draft.setting === null ? null : { ...draft.setting, record: own.record },
         };
         sharer.aged = (age) => {
           sharer.absent = age < GROWN_MOST;
-          const fresh = worn(shaped(twin, faced(here)), twin, 1, age, []);
+          const own = faced(here);
+          const fresh = worn(shaped(twin, own), twin, 1, age, []);
           const { year } = draft.physics;
           const day = here.tied ? year / (fresh.lock ?? 1) : fresh.day;
           sharer.physics = { ...fresh, year, day };
           sharer.beat = beatOf(sharer.physics, here.star, here.distance);
-          sharer.setting = draft.setting;
+          sharer.setting = draft.setting === null ? null : { ...draft.setting, record: own.record };
         };
         drafts.push(sharer);
         mine.mass = retinue + other.mass;

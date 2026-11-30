@@ -34,6 +34,7 @@ export interface Path {
   stretch: (time: number) => number;
   year: (time: number) => number;
   month: ((time: number) => number) | null;
+  spin: ((time: number) => number) | null;
   lean: (time: number) => number;
   lock: ((time: number) => number) | null;
   kept: boolean;
@@ -53,6 +54,7 @@ export interface Chronicle {
 }
 
 const EVE = 1e-3;
+const APART = 0.5 * EVE;
 const OVAL_STEP = 0.005;
 
 export function eventful(at: number): number[] {
@@ -69,6 +71,7 @@ export function standing(distance: number, year: number): Path {
     stretch: () => 0,
     year: () => year,
     month: null,
+    spin: null,
     lean: () => 0,
     lock: null,
     kept: false,
@@ -98,6 +101,17 @@ export function changedAt(
     ...record,
     marks: [...record.marks, ...eventful(from)],
     legs: [...before, opened, ...after.map((leg) => ({ ...leg, ...change }))],
+  };
+}
+
+export function spunAs(record: Chronicle, spin: Path["spin"], marks: number[] = []): Chronicle {
+  const fresh = marks.filter((mark) =>
+    record.marks.every((known) => Math.abs(known - mark) > APART * mark),
+  );
+  return {
+    ...record,
+    marks: fresh.length === 0 ? record.marks : [...record.marks, ...fresh],
+    legs: record.legs.map((leg) => ({ ...leg, spin })),
   };
 }
 
@@ -141,7 +155,7 @@ function lanternsAt(beacons: Beacon[], time: number, lean: number): Lantern[] {
     : [];
 }
 
-export function skyAt(record: Chronicle, time: number, spin: number | null, alone: number): Sky {
+export function skyAt(record: Chronicle, time: number, alone: number): Sky {
   const {
     lock: lockAt,
     kept,
@@ -149,6 +163,7 @@ export function skyAt(record: Chronicle, time: number, spin: number | null, alon
     lean: leanAt,
     year: yearAt,
     month,
+    spin,
     beacons,
   } = legAt(record, time);
   const year = yearAt(time);
@@ -159,7 +174,7 @@ export function skyAt(record: Chronicle, time: number, spin: number | null, alon
     lean,
     stretch: lock === null ? stretch(time) : Math.round(stretch(time) / OVAL_STEP) * OVAL_STEP,
     year,
-    day: lock === null ? ((kept ? null : spin) ?? month?.(time) ?? alone) : year / lock,
+    day: lock === null ? ((kept ? null : spin)?.(time) ?? month?.(time) ?? alone) : year / lock,
     facing: lock === 1,
     ...(lanterns.length > 0 ? { lanterns } : {}),
   };

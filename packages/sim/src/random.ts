@@ -2,7 +2,11 @@ export interface Random {
   next(): number;
 }
 
-export function createRandom(seed: number): Random {
+export interface Stream extends Random {
+  mark(): () => void;
+}
+
+export function createRandom(seed: number): Stream {
   let state = seed >>> 0;
   return {
     next() {
@@ -11,6 +15,12 @@ export function createRandom(seed: number): Random {
       mixed = Math.imul(mixed ^ (mixed >>> 15), mixed | 1);
       mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
       return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    },
+    mark() {
+      const then = state;
+      return () => {
+        state = then;
+      };
     },
   };
 }

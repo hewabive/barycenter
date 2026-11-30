@@ -21,6 +21,7 @@ import {
 
 const NEVER = Number.POSITIVE_INFINITY;
 const BORN = 1e7 * YEAR;
+const PARTS = 16;
 const TIMES = Array.from({ length: 66 }, (_, at) => BORN + 13 * GIGAYEAR * (at / 65) ** 3);
 
 interface Planet {
@@ -41,11 +42,11 @@ const earth: Planet = {
   hold: 235,
 };
 
-const bearerOf = (planet: Planet, tied = NEVER, year = NEVER): Bearer => ({
+const bearerOf = (planet: Planet, tied = NEVER, bid = NEVER): Bearer => ({
   stages: [{ from: 0, mass: planet.mass, radius: planet.radius, ice: planet.ice }],
   born: BORN,
   day: planet.day,
-  year,
+  bid,
   tide: null,
   turning: planet.turning,
   tied,
@@ -88,17 +89,25 @@ const missed = (bearer: Bearer, spin: Spin, paths: Path[], apart: number): numbe
   for (let at = 1; at < TIMES.length; at++) {
     const [before, time] = [TIMES[at - 1], TIMES[at]];
     const stage = stageAt(bearer, time);
-    const { loss, least } = framesOf(bearer)[stage];
-    const ended = paths.some(({ end }) => end > before && end <= time);
-    const bid = loss > 0 && spin.store(time) <= least * (1 + 1e-9);
+    const ends = paths.map(({ end }) => end).filter((end) => end > before && end <= time);
     assert.ok(paceOf(bearer, spin, time) <= limitOf(bearer.turning) * (1 + 1e-9));
-    const full = paceOf(bearer, spin, time) > limitOf(bearer.turning) * (1 - 1e-6);
-    const left = ended && (full || apart > 0);
-    if (time >= bearer.tied || bid || stageAt(bearer, before) !== stage || left) {
+    const full = [time, ...ends].some(
+      (end) => paceOf(bearer, spin, end) > limitOf(bearer.turning) * (1 - 1e-6),
+    );
+    const left = ends.length > 0 && apart > 0;
+    if (time >= bearer.tied || stageAt(bearer, before) !== stage || left) {
       continue;
     }
-    const drained = loss * (time - before);
-    most = Math.max(most, Math.abs((total(time) + drained) / total(before) - 1));
+    const marks = [before, ...spin.marks.filter((mark) => mark > before && mark < time), time];
+    const drained = marks.slice(1).reduce((sum, mark, piece) => {
+      const part = (mark - marks[piece]) / PARTS;
+      return Array.from({ length: PARTS }).reduce<number>(
+        (inner, _, at) => inner + part * spin.drain(marks[piece] + (at + 0.5) * part),
+        sum,
+      );
+    }, 0);
+    const gained = (total(time) + drained) / total(before) - 1;
+    most = Math.max(most, full ? gained : Math.abs(gained));
   }
   return most;
 };
@@ -248,6 +257,28 @@ test("a planet with no moon is braked to its year just as its star holds it, and
   assert.equal(dayOf(path.spin, 2 * GIGAYEAR), 30 * DAY);
   const free = pathOf(bearerOf(earth), riderOf(bearerOf(earth), 0.01, 6));
   assert.equal(free.ending, null);
+});
+
+test("a star brings a planet to the day it bids, from above or below, whatever its moon left it", () => {
+  const bid = 30 * DAY;
+  const tied = 2 * GIGAYEAR;
+  const near = (spin: Spin) => dayOf(spin, tied * (1 - 1e-9)) / bid;
+  const slow = aloneOf(bearerOf({ ...earth, day: 90 * DAY }, tied, bid));
+  const days = [0.1, 0.7, 1.3, 1.9].map((age) => dayOf(slow, age * GIGAYEAR) / DAY);
+  assert.ok(days[0] < 90 && days.every((day, at) => at === 0 || day < days[at - 1]));
+  assert.ok(Math.abs(near(slow) - 1) < 1e-6 && days[3] > 30);
+  const bearer = bearerOf(earth, tied, bid);
+  const inner = pathOf(bearer, riderOf(bearer, 3e-3, 1.8));
+  assert.ok(inner.ending === "fell" && inner.end < 0.5 * GIGAYEAR);
+  assert.ok(Math.abs(near(inner.spin) - 1) < 1e-6);
+  for (const share of [1e-4, 2e-3, 0.01, 0.03]) {
+    for (const orbit of [6, 15, 40]) {
+      const path = pathOf(bearer, riderOf(bearer, share, orbit));
+      assert.ok(Math.abs(near(path.spin) - 1) < 0.1, `${share} ${orbit} ${near(path.spin)}`);
+      assert.ok(missed(bearer, path.spin, [path], 0) < 0.01, `${share} ${orbit}`);
+      assert.equal(dayOf(path.spin, tied), bid);
+    }
+  }
 });
 
 test("a light moon is moved against the spin its planet has then", () => {

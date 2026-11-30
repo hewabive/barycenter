@@ -107,7 +107,7 @@ export interface Bearer {
   stages: Stage[];
   born: number;
   day: number;
-  year: number;
+  bid: number;
   tide: number | null;
   turning: number;
   tied: number;
@@ -1703,6 +1703,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     }),
     store: (time) => spinAt(time).store(time),
     rate: (time) => spinAt(time).rate(time),
+    drain: (time) => spinAt(time).drain(time),
     held: (time) => spinAt(time).held(time),
   };
   const paths = riders.map((rider, at): Path => {

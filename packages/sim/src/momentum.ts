@@ -1,5 +1,6 @@
 import { breakOf, fullOf, quickenedOf, rateOf, storeOf } from "./figure.ts";
 import { READ_MOST } from "./physics.ts";
+import { eventful } from "./record.ts";
 import type { Bearer, Piece } from "./tides.ts";
 
 export const POWER = 6.5;
@@ -8,6 +9,9 @@ const HALVINGS = 48;
 const HELD_STEP = 0.97;
 const LATE_STEP = 0.7;
 const CLOSE = 1e-9;
+const LEAP = 1e-3;
+const CUT = 0.5;
+const LATE = 1e-4;
 const NEVER = Number.POSITIVE_INFINITY;
 const ROUNDS_MOST = 2000;
 
@@ -20,6 +24,7 @@ export interface Frame {
   bid: number;
   least: number;
   loss: number;
+  tied: number;
 }
 
 export interface Load {
@@ -52,6 +57,7 @@ export interface Spin {
   marks: number[];
   store: (time: number) => number;
   rate: (time: number) => number;
+  drain: (time: number) => number;
   held: (time: number) => boolean;
 }
 
@@ -67,6 +73,19 @@ function kept(frame: Frame, store: number): number {
   return Math.min(store, frame.unit * fullOf(frame.turning));
 }
 
+function drainOf({ loss, least, tied }: Frame, store: number, time: number): number {
+  if (loss === 0) {
+    return 0;
+  }
+  const asked = (store - least) / (tied - time);
+  return store < least ? Math.min(-loss, asked) : Math.max(loss, asked);
+}
+
+function cutAt(tied: number, time: number): number {
+  const left = tied - time;
+  return time < READ_MOST && left > LATE * tied ? time + CUT * left : NEVER;
+}
+
 function quickened(frame: Frame, store: number): number {
   return (frame.pace / frame.unit) * quickenedOf(store / frame.unit, frame.turning);
 }
@@ -79,7 +98,7 @@ export function framesOf(bearer: Bearer): Frame[] {
     return known;
   }
   const [first] = bearer.stages;
-  const bid = (2 * Math.PI) / bearer.year;
+  const bid = (2 * Math.PI) / bearer.bid;
   const bare = bearer.stages.map((stage): Frame => {
     const pace = breakOf(stage.mass, stage.radius);
     const frame = {
@@ -91,6 +110,7 @@ export function framesOf(bearer: Bearer): Frame[] {
       bid,
       least: 0,
       loss: 0,
+      tied: bearer.tied,
     };
     return { ...frame, least: wound(frame, bid) };
   });
@@ -101,11 +121,21 @@ export function framesOf(bearer: Bearer): Frame[] {
   const made = bare.map((frame) => ({
     ...frame,
     loss: braked
-      ? (Math.max(0, excess) / span) * (frame.unit / frame.pace / (born.unit / born.pace))
+      ? (Math.abs(excess) / span) * (frame.unit / frame.pace / (born.unit / born.pace))
       : 0,
   }));
   frames.set(bearer, made);
   return made;
+}
+
+export function breaksOf(spin: Spin): number[] {
+  return spin.marks
+    .filter((mark) => mark > 0 && mark < NEVER)
+    .flatMap((mark) => {
+      const eve = mark * (1 - CLOSE);
+      const leaps = Math.abs(spin.rate(mark) / spin.rate(eve) - 1) > LEAP;
+      return leaps ? eventful(mark) : spin.held(mark) === spin.held(eve) ? [] : [mark];
+    });
 }
 
 function strandAt(strands: Strand[], time: number): Strand {
@@ -127,7 +157,7 @@ export function spinOf(bearer: Bearer, strands: Strand[], until = NEVER): Spin {
   const orbitOf = (strand: Strand, since: number) =>
     (strand.value + strand.slope * since) ** (1 / POWER) / frames[strand.at].width;
   const freely = (strand: Strand, since: number) => {
-    const spent = strand.loss > 0 ? strand.loss * since : 0;
+    const spent = strand.loss * since;
     const swung = strand.swing > 0 ? strand.swing * Math.sqrt(orbitOf(strand, since)) : 0;
     return kept(frames[strand.at], strand.store - spent - swung);
   };
@@ -158,6 +188,14 @@ export function spinOf(bearer: Bearer, strands: Strand[], until = NEVER): Spin {
         : strand.hold === "held"
           ? monthOf(strand, since)
           : frame.bid;
+    },
+    drain(time) {
+      const strand = strandAt(strands, time);
+      const since = sinceOf(strand, time);
+      const given =
+        (strand.swing * strand.slope * Math.sqrt(orbitOf(strand, since))) /
+        (2 * POWER * (strand.value + strand.slope * since));
+      return strand.hold === "bid" && strand.slope < 0 ? -given : strand.loss;
     },
     held: (time) => strandAt(strands, time).hold === "held",
   };
@@ -196,14 +234,15 @@ export function aloneFrom(bearer: Bearer, strands: Strand[], start: number, spin
       strands.push({ from, value: 0, slope: 0, at, store, loss, swing: 0, whole: 0, hold });
     if (time >= bearer.tied) {
       lay(time, 0, "bid");
-    } else if (frame.loss > 0 && store > frame.least) {
-      const ebb = time + (store - frame.least) / frame.loss;
-      lay(time, frame.loss, "free");
-      if (ebb < until) {
+    } else if (frame.loss > 0 && store !== frame.least) {
+      const drain = drainOf(frame, store, time);
+      const even = time + (store - frame.least) / drain;
+      lay(time, drain, "free");
+      if (even < until) {
         store = frame.least;
-        lay(ebb, 0, "bid");
+        lay(even, 0, "bid");
       } else {
-        store = Math.max(frame.least, store - frame.loss * (until - time));
+        store -= drain * (until - time);
       }
     } else {
       lay(time, 0, "free");
@@ -222,11 +261,12 @@ export function marched(
   at: number,
   load: Load,
   stand: Stand,
-  until: number,
+  last: number,
   strands: Strand[],
 ): boolean {
   const frame = framesOf(bearer)[at];
   const { swing, whole, torn, far } = load;
+  let until = last;
   const lift = frame.width ** POWER;
   const monthOf = (orbit: number) => Math.sqrt(whole / orbit ** 3);
   const fullAt = (orbit: number) => wound(frame, monthOf(orbit)) + swing * Math.sqrt(orbit);
@@ -248,7 +288,8 @@ export function marched(
     });
   const follow = () => {
     const { orbit, time } = stand;
-    if (frame.loss === 0) {
+    const drain = drainOf(frame, stand.spin, time);
+    if (drain === 0) {
       lay(0, 0, "held");
       stand.time = until;
       return;
@@ -272,7 +313,7 @@ export function marched(
       }
       next = high;
     }
-    const lasts = (fullAt(orbit) - fullAt(next)) / frame.loss;
+    const lasts = (fullAt(orbit) - fullAt(next)) / drain;
     const slope = (next ** POWER - orbit ** POWER) / lasts;
     if (!(lasts > 0)) {
       stand.held = false;
@@ -283,7 +324,7 @@ export function marched(
       stand.held = false;
       return;
     }
-    lay(slope, frame.loss, "held");
+    lay(slope, drain, "held");
     const stop = Math.min(until, time + lasts);
     stand.orbit = stop < until ? next : (orbit ** POWER + slope * (stop - time)) ** (1 / POWER);
     stand.spin = wound(frame, monthOf(stand.orbit));
@@ -293,10 +334,11 @@ export function marched(
     const { time, spin } = stand;
     const month = wound(frame, monthOf(stand.orbit));
     const low = Math.max(month, frame.least);
-    lay(0, frame.loss, "free");
-    const stop = frame.loss > 0 ? time + (spin - low) / frame.loss : NEVER;
+    const drain = drainOf(frame, spin, time);
+    lay(0, drain, "free");
+    const stop = drain > 0 ? time + (spin - low) / drain : NEVER;
     if (stop >= until) {
-      stand.spin = frame.loss > 0 ? spin - frame.loss * (until - time) : spin;
+      stand.spin = frame.loss > 0 ? spin - drain * (until - time) : spin;
       stand.time = until;
       return;
     }
@@ -316,7 +358,8 @@ export function marched(
     stand.spin = frame.least;
     return arrive <= until && level === torn;
   };
-  for (let round = 0; stand.time < until && round < ROUNDS_MOST; round++) {
+  for (let round = 0; stand.time < last && round < ROUNDS_MOST; round++) {
+    until = Math.min(last, frame.loss > 0 ? cutAt(frame.tied, stand.time) : NEVER);
     if (stand.held) {
       if (stand.orbit <= torn) {
         return true;
@@ -333,7 +376,7 @@ export function marched(
     if (!outward && orbit <= torn) {
       return true;
     }
-    if (!outward && frame.loss > 0 && spin <= frame.least * (1 + CLOSE)) {
+    if (!outward && frame.loss > 0 && Math.abs(spin - frame.least) <= CLOSE * frame.least) {
       const given = (swing * load.in) / (2 * POWER * orbit ** 6);
       if (given < frame.loss * (1 - CLOSE)) {
         if (sink()) {
@@ -345,23 +388,28 @@ export function marched(
     const pull = outward ? load.out : -load.in;
     const bound = outward ? far : torn;
     const total = spin + swing * Math.sqrt(orbit);
+    const drain = drainOf(frame, spin, time);
+    const slow = drain < 0;
     const when = (place: number) => time + (place ** POWER - orbit ** POWER) / pull;
     const left = (place: number) => {
-      const spent = frame.loss > 0 ? frame.loss * (when(place) - time) : 0;
+      const spent = frame.loss > 0 ? drain * (when(place) - time) : 0;
       return total - spent - swing * Math.sqrt(place);
     };
     const arrive = when(bound);
-    const last = arrive <= until ? bound : (orbit ** POWER + pull * (until - time)) ** (1 / POWER);
+    const end = arrive <= until ? bound : (orbit ** POWER + pull * (until - time)) ** (1 / POWER);
     const meets = (place: number) =>
       !stand.falling && turned(frame, left(place)) > monthOf(place) !== outward;
-    const ebbs = (place: number) => frame.loss > 0 && !outward && left(place) < frame.least;
-    const steps = Math.max(2, Math.ceil((SCAN * Math.log(last / orbit)) / Math.log(bound / orbit)));
-    let stop = last;
+    const ebbs = (place: number) => {
+      const under = left(place) < frame.least;
+      return frame.loss > 0 && !outward && under !== slow;
+    };
+    const steps = Math.max(2, Math.ceil((SCAN * Math.log(end / orbit)) / Math.log(bound / orbit)));
+    let stop = end;
     let met = false;
     let ebbed = false;
     let before = orbit;
     for (let step = 1; step <= steps && !met && !ebbed; step++) {
-      const ahead = step === steps ? last : orbit * (last / orbit) ** (step / steps);
+      const ahead = step === steps ? end : orbit * (end / orbit) ** (step / steps);
       ebbed = ebbs(ahead);
       met = !ebbed && meets(ahead);
       if (met || ebbed) {
@@ -380,7 +428,7 @@ export function marched(
       }
       before = ahead;
     }
-    lay(pull, frame.loss, "free");
+    lay(pull, drain, "free");
     const reached = met || ebbed || arrive <= until;
     stand.time = reached ? Math.max(time, when(stop)) : until;
     stand.orbit = stop;
@@ -390,9 +438,9 @@ export function marched(
       return true;
     }
   }
-  if (stand.time < until) {
+  if (stand.time < last) {
     lay(0, 0, "free");
-    stand.time = until;
+    stand.time = last;
   }
   return false;
 }
