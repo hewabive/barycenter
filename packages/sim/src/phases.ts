@@ -78,7 +78,9 @@ const COATS: Partial<Record<Gas, Coat>> = {
   "carbon dioxide": { bright: 0.6, shine: 0.9 },
 };
 const MELTS: Partial<Record<Gas, Melt>> = {
+  methane: { dense: 500, conduct: 0.4, rise: 2.568e-7 },
   nitrogen: { dense: 995, conduct: 0.21, rise: 2.135e-7 },
+  oxygen: { dense: 1300, conduct: 0.42, rise: 1.15e-7 },
   "carbon dioxide": { dense: 1500, conduct: 0.5, rise: 2.138e-7 },
 };
 const LIQUID_DENSE: Partial<Record<Gas, number>> = {

@@ -229,8 +229,7 @@ test("a planet held to a red dwarf keeps an open sea under its star and nothing 
   assert.ok(eye.bands.facing);
   const frozen = earth({ ...asked, light: 0.4 });
   assert.equal(frozen.bands.open, 0);
-  assert.ok(earth({ ...asked, light: 0.6 }).bands.open > 0);
-  assert.equal(earth({ ...asked, light: 0.53 }).bands.open, 0);
+  assert.ok(earth({ ...asked, light: 0.5 }).bands.open > 0);
   const again = earth(asked, frozen.frost);
   assert.ok(Math.abs(again.bands.open - eye.bands.open) < 1e-9);
 });

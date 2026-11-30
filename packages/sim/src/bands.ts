@@ -145,6 +145,7 @@ export const CARRIED = 0.32;
 export const EARTH_ICE = 0.0095;
 const HUMID = 0.6;
 const STEAMED = 0.97;
+const STEAMED_NIGHT = 0.99;
 const SPREAD_ROUNDS = 30;
 const SPREAD_CLOSE = 1e-2;
 const SENT_LEAST = 0.02;
@@ -153,7 +154,15 @@ const INVERSE_ROUNDS = 20;
 const MOST = 0.5;
 const CARRY_POWERS = [0.4, -0.8, -1.2];
 const [CARRY_COLUMN, CARRY_TURN, CARRY_WIDTH] = CARRY_POWERS;
-const SLOWEST = 0.1;
+const NIGHT_CARRY = 0.2;
+const NIGHT_DRAG = 1.9e-3;
+const WIDENING = 2;
+const SHARE_ROUNDS = 60;
+const SHARE_CLOSE = 1e-3;
+const SHARE_PACE = 0.5;
+const SHARE_LEAST = 0.2;
+const SHARE_MOST = 2;
+const SHARE_EVEN = 20;
 const ENGINE_LINES = [0.4694716, 0.9271839];
 const ENGINE_POWER = 0.6;
 const ENGINE_PACE = 0.7;
@@ -215,7 +224,8 @@ const COATED = 1e-3;
 const WET_BRIGHT: Partial<Record<Gas, number>> = { methane: OPEN_SEA };
 const COLD_TURNS = 16;
 const COLD_CLOSE = 5e-5;
-const COLD_LEAP = 4;
+const QUICK: Steps = { most: 4, plain: 2 };
+const CAREFUL: Steps = { most: 1.5, plain: 1 };
 const EVEN = 1e12;
 const SETTLED = 2e-4;
 const RISES = [-0.05, 0.7];
@@ -696,12 +706,13 @@ const spreadGoal = new Float64Array(BANDS);
 const spreadEased = new Float64Array(BANDS);
 const evenPush = new Float64Array(BANDS).fill(1);
 const dryLinks = new Float64Array(BANDS + 1);
+const shared = new Float64Array(BANDS);
 let energyAt = 0;
 let steepAt = 1;
 
-function dampOf(gases: number[], air: number, mean: number): Damp {
+function dampOf(gases: number[], air: number, mean: number, steamed: number): Damp {
   const { weight, warmth } = dryOf(gases);
-  const bound = STEAMED * air;
+  const bound = steamed * air;
   return {
     gain: (HUMID * latentOf(mean) * STEAM_WEIGHT) / (weight * warmth),
     air,
@@ -770,8 +781,7 @@ function emit({ mean, slope, absorbed, sent }: Spreading, band: number): void {
   spreadSlopes[band] = Math.max(SENT_LEAST * slope, sent.slope(heat));
 }
 
-function spreadHeat(given: Spreading): void {
-  const { mean, slope, absorbed, damp } = given;
+function spreadFrom({ mean, slope, absorbed, damp }: Spreading): void {
   energyAt = mean;
   steepAt = 1;
   if (damp !== null) {
@@ -782,6 +792,31 @@ function spreadHeat(given: Spreading): void {
   spreadSteep.fill(steepAt);
   spreadSlopes.fill(slope);
   spreadSent.fill(absorbed);
+}
+
+function settle(given: Spreading, band: number, goal: number): void {
+  let heat = spreadHeats[band];
+  let steep = spreadSteep[band];
+  let miss = spreadEnergy[band] - goal;
+  for (let turn = 0; turn < INVERSE_ROUNDS && Math.abs(miss) > INVERSE_CLOSE * steep; turn++) {
+    heat = Math.max(heat / 2, heat - miss / steep);
+    if (given.damp === null) {
+      energyAt = heat;
+    } else {
+      moistened(given.damp, heat);
+    }
+    miss = energyAt - goal;
+    steep = steepAt;
+    spreadEnergy[band] = energyAt;
+    spreadSteep[band] = steepAt;
+  }
+  spreadHeats[band] = heat;
+  emit(given, band);
+}
+
+function spreadHeat(given: Spreading): void {
+  const { mean, damp } = given;
+  spreadFrom(given);
   dryLinks.set(links);
   const light = given.engine ? takenBetween(ENGINE_LINES[0], ENGINE_LINES[1]) : 0;
   let stirred = given.engine && light > 0 ? (light / EARTH_ENGINE_LIGHT) ** ENGINE_POWER : 1;
@@ -810,26 +845,9 @@ function spreadHeat(given: Spreading): void {
     const offset = over / eased;
     let moved = 0;
     for (let band = 0; band < BANDS; band++) {
-      const goal = spreadGoal[band] - offset * spreadEased[band];
       const before = spreadHeats[band];
-      let heat = before;
-      let steep = spreadSteep[band];
-      let miss = spreadEnergy[band] - goal;
-      for (let turn = 0; turn < INVERSE_ROUNDS && Math.abs(miss) > INVERSE_CLOSE * steep; turn++) {
-        heat = Math.max(heat / 2, heat - miss / steep);
-        if (damp === null) {
-          energyAt = heat;
-        } else {
-          moistened(damp, heat);
-        }
-        miss = energyAt - goal;
-        steep = steepAt;
-        spreadEnergy[band] = energyAt;
-        spreadSteep[band] = steepAt;
-      }
-      spreadHeats[band] = heat;
-      emit(given, band);
-      moved = Math.max(moved, Math.abs(heat - before));
+      settle(given, band, spreadGoal[band] - offset * spreadEased[band]);
+      moved = Math.max(moved, Math.abs(spreadHeats[band] - before));
     }
     if (moved <= SPREAD_CLOSE) {
       break;
@@ -844,6 +862,99 @@ function spreadHeat(given: Spreading): void {
       Math.abs(apart) > SPREAD_CLOSE
         ? (spreadEnergy[face] - spreadEnergy[face - 1]) / apart
         : (spreadSteep[face] + spreadSteep[face - 1]) / 2;
+  }
+}
+
+interface Shared extends Spreading {
+  plain: number;
+  reach: number;
+}
+
+export interface Nightward {
+  plain: number;
+  reach: number;
+  sent: Sent;
+}
+
+export function nightwardOf(
+  climate: Climate,
+  pull: number,
+  radius: number,
+  absorbed: number,
+): Nightward | null {
+  const { air, gases, passed } = climate;
+  if (passed === undefined || !(air > 0 && passed > 0 && absorbed > 0)) {
+    return null;
+  }
+  const depth = 2 * (1 / passed - 1);
+  const constant = GAS_CONSTANT / dryOf(gases).weight;
+  const stirred = Math.cbrt((constant * air * air * depth) / (NIGHT_DRAG * RADIATION * absorbed));
+  return {
+    plain: ((NIGHT_CARRY * constant) / (WIDENING * pull * radius)) * stirred,
+    reach: 1 / (1 + Math.exp(-depth)),
+    sent: climate.sent ?? {
+      light: (heat) => passed * RADIATION * heat ** 4,
+      slope: (heat) => 4 * passed * RADIATION * heat ** 3,
+    },
+  };
+}
+
+function shareHeat(given: Shared): void {
+  const { slope, absorbed, damp, plain, reach } = given;
+  spreadFrom(given);
+  let common = spreadEnergy[0];
+  let pace = plain * slope;
+  let grounded = reach;
+  for (let round = 0; round < SHARE_ROUNDS; round++) {
+    let own = 0;
+    let tied = 0;
+    for (let band = 0; band < BANDS; band++) {
+      const held = spreadSlopes[band] / spreadSteep[band];
+      const lever = pace * (spreadEnergy[band] < common ? grounded : 1);
+      spreadKept[band] = held + lever;
+      spreadEased[band] = lever;
+      spreadPush[band] = shared[band] - spreadSent[band] + held * spreadEnergy[band];
+      own += spreadPush[band] / spreadKept[band];
+      tied += lever / spreadKept[band];
+    }
+    common = own / (BANDS - tied);
+    let moved = 0;
+    let middle = 0;
+    for (let band = 0; band < BANDS; band++) {
+      const before = spreadHeats[band];
+      const goal = (spreadPush[band] + spreadEased[band] * common) / spreadKept[band];
+      settle(given, band, goal);
+      middle += spreadHeats[band] / BANDS;
+      moved = Math.max(moved, Math.abs(spreadHeats[band] - before));
+    }
+    const apart = common - spreadEnergy[0];
+    const warmer = middle - spreadHeats[0];
+    const moist = damp === null || !(warmer > 0 && apart > warmer) ? 1 : apart / warmer;
+    grounded = 1 - (1 - reach) / moist;
+    const held = plain * slope;
+    const ratio = plain * moist;
+    const brought = Math.min(1, (pace * apart) / absorbed);
+    const turn = brought > 0 ? (ratio * (1 - brought)) / brought : 1;
+    const eased = pace * Math.max(0.2, Math.min(5, turn)) ** SHARE_PACE;
+    const next =
+      ratio > SHARE_EVEN ? held : Math.max(SHARE_LEAST * held, Math.min(SHARE_MOST * held, eased));
+    const settled = Math.abs(next - pace) <= SHARE_CLOSE * pace;
+    pace = next;
+    if (moved <= SPREAD_CLOSE && settled) {
+      break;
+    }
+  }
+  sharedLinks();
+}
+
+function sharedLinks(): void {
+  let carried = 0;
+  let last = 0;
+  for (let face = BANDS - 1; face > 0; face--) {
+    carried += shared[face] - spreadSent[face];
+    const apart = spreadHeats[face] - spreadHeats[face - 1];
+    last = apart > SPREAD_CLOSE ? Math.max(0, carried / apart) : last;
+    links[face] = last;
   }
 }
 
@@ -1586,6 +1697,23 @@ function pinThick(inside: number[], stirred: number, out: Float64Array): number 
   return heat;
 }
 
+function lendDark(heats: Float64Array, brought: number, reach = 1): void {
+  let dark = 0;
+  let lit = 0;
+  for (let band = 0; band < BANDS; band++) {
+    dark += annualLight[band] > 0 ? 0 : 1;
+    lit += annualLight[band] > 0 ? heats[band] : 0;
+  }
+  const left = lit > 0 ? 1 - Math.min(1, (brought * dark) / lit) : 1;
+  for (let band = 0; band < BANDS; band++) {
+    if (annualLight[band] > 0) {
+      heats[band] *= left;
+    } else {
+      heats[band] += reach * brought;
+    }
+  }
+}
+
 function pinThin(inside: number[], out: Float64Array): number {
   let given = 0;
   let sent = 0;
@@ -1687,6 +1815,26 @@ function loftiest(lying: Lying[], before: Rime | null): Lying | null {
     }
   }
   return found;
+}
+
+function brimOf(lying: Lying[], upper: Lying | null, groups: number[][]): number {
+  let warmest = 0;
+  for (const each of lying) {
+    if (each === upper || each.phase !== "ice" || !Number.isFinite(each.most)) {
+      continue;
+    }
+    const { full, part } = filledOf(groups, each);
+    const reached = Math.min(groups.length, part > 0 ? full + 1 : full);
+    if (reached === 1) {
+      continue;
+    }
+    const edge = groups[reached - 1];
+    const heat = edge.reduce((sum, band) => sum + steady[band], 0) / edge.length;
+    if (vaporOf(each.gas, heat) >= TRIPLE_AIR) {
+      warmest = Math.max(warmest, heat);
+    }
+  }
+  return warmest;
 }
 
 function rimeOf(
@@ -1837,29 +1985,32 @@ function banded(
   const slope = climate.slope ?? 4 * RADIATION * mean ** 3;
   const sloped = slope > 0 && Number.isFinite(slope);
   const banding = thick && sloped;
+  const flow = place.flow ?? 0;
+  const nightward = sky.facing ? nightwardOf(climate, given.pull, place.radius, absorbed) : null;
   let floor = floorAir;
   if (banding) {
     const turning = DAY / Math.max(1, sky.day);
-    const transport = carriedOf(
-      climate.gases,
-      air,
-      given.pull,
-      place.radius,
-      sky.facing ? Math.max(SLOWEST, turning) : turning,
-    );
+    const transport = carriedOf(climate.gases, air, given.pull, place.radius, turning);
     links[0] = 0;
     links[BANDS] = 0;
     for (let face = 1; face < BANDS; face++) {
       links[face] = (transport * faces[face]) / (WIDTH * WIDTH);
     }
-    spreadHeat({
+    const spreading: Spreading = {
       mean,
       slope,
       absorbed,
       sent: climate.sent,
-      damp: sea > 0 ? dampOf(climate.gases, air, mean) : null,
+      damp: sea > 0 ? dampOf(climate.gases, air, mean, sky.facing ? STEAMED_NIGHT : STEAMED) : null,
       engine: !sky.facing,
-    });
+    };
+    if (nightward === null) {
+      spreadHeat(spreading);
+    } else {
+      shared.set(forced);
+      lendDark(shared, Math.min(flow, absorbed));
+      shareHeat({ ...spreading, ...nightward });
+    }
     let dark = Number.POSITIVE_INFINITY;
     for (let band = 0; band < BANDS; band++) {
       steady[band] = spreadHeats[band];
@@ -1868,15 +2019,20 @@ function banded(
     }
     floor = Math.max(floor, dark);
   } else {
-    const flow = place.flow ?? 0;
     for (let band = 0; band < BANDS; band++) {
       gained[band] = warmth ** 4 * forced[band] + flow;
       shining[band] = rime === null ? 1 : 1 - rime.shares[band] * (1 - rime.shine);
+    }
+    if (!thick && nightward !== null) {
+      const { plain, reach } = nightward;
+      lendDark(gained, (plain / (1 + plain)) * absorbed, reach);
+    }
+    for (let band = 0; band < BANDS; band++) {
       steady[band] = thick ? mean : (gained[band] / (RADIATION * shining[band])) ** 0.25;
     }
   }
   const shell = liquid / (ICE_DENSE * area);
-  const lying = lyingOf(given, climate, trap, place.flow ?? 0, shell);
+  const lying = lyingOf(given, climate, trap, flow, shell);
   const upper = loftiest(lying, rime);
   const groups = lying.length > 0 ? groupedBands(steady, sky.facing) : [];
   const coldestGroup = groups[0] ?? coldestBands(steady, sky.facing);
@@ -1893,6 +2049,9 @@ function banded(
     const lone = upper === null || upper.partial > MOST * air;
     const stirred = lone ? Number.POSITIVE_INFINITY : carriedBy(upper.gas, upper.vapor, trap);
     cold = pinned(groups, filled.full, filled.part, banding, stirred);
+  }
+  if (banding || !thick) {
+    cold = Math.max(cold, brimOf(lying, upper, groups));
   }
   if (again(cold)) {
     return null;
@@ -2293,13 +2452,18 @@ interface Tried {
   miss: number;
 }
 
+interface Steps {
+  most: number;
+  plain: number;
+}
+
 interface Between {
   under: Tried | null;
   over: Tried | null;
   last: Tried | null;
 }
 
-function nextCold(tried: Tried, between: Between): number {
+function nextCold(tried: Tried, between: Between, steps: Steps): number {
   const { cold, miss } = tried;
   const { last } = between;
   if (miss > 0) {
@@ -2317,8 +2481,8 @@ function nextCold(tried: Tried, between: Between): number {
     return Math.max(1, cold + miss);
   }
   const bend = (miss - last.miss) / (cold - last.cold);
-  const most = COLD_LEAP * Math.abs(miss);
-  const step = bend < 0 ? -miss / bend : 2 * miss;
+  const most = steps.most * Math.abs(miss);
+  const step = bend < 0 ? -miss / bend : steps.plain * miss;
   return Math.max(1, cold + Math.max(-most, Math.min(most, step)));
 }
 
@@ -2379,7 +2543,9 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: b
         const miss = (exempt || thin ? read.rimed : read.rise) - used;
         return { at: used, climate, read, miss, cold };
       }
-      cold = Number.isFinite(cold) ? nextCold({ cold, miss: found - cold }, between) : found;
+      cold = Number.isFinite(cold)
+        ? nextCold({ cold, miss: found - cold }, between, facing ? CAREFUL : QUICK)
+        : found;
       near = climate.heat;
     }
   };

@@ -286,7 +286,9 @@ const BRIGHT_MOST = 0.95;
 const SLOPE_STEP = 0.5;
 const LIGHT_STEP = 0.01;
 const NONE = new Float64Array(0);
-const SENT_AT = [0.2, 0.35, 0.5, 0.6, 0.68, 0.76, 0.83, 0.89, 0.95, 1, 1.05, 1.11, 1.18, 1.27, 1.4];
+const SENT_AT = [
+  0.05, 0.1, 0.2, 0.35, 0.5, 0.6, 0.68, 0.76, 0.83, 0.89, 0.95, 1, 1.05, 1.11, 1.18, 1.27, 1.4,
+];
 const BRIGHT_DECK = 0.76;
 const BRIGHT_ICE = 0.55;
 const BRIGHT_ROCK = 0.12;
@@ -375,6 +377,7 @@ export interface Climate {
   bright?: number;
   slope?: number;
   sent?: Sent;
+  passed?: number;
 }
 
 export interface Sent {
@@ -1699,6 +1702,7 @@ function reckonedClimate(given: Volatiles): Climate {
     let air = sumOf(given.stock);
     let partials = given.stock;
     let bright = BRIGHT_AIR;
+    let passed = 1;
     let trailed = 0;
     let first = 0;
     let second = 0;
@@ -1710,6 +1714,7 @@ function reckonedClimate(given: Volatiles): Climate {
         Math.abs(moved) <= exact * heat &&
         Math.abs(found.air - air) <= exact * Math.max(found.air, 1);
       ({ air, partials, bright } = found);
+      passed = Math.min(1, (found.bare / found.next) ** 4);
       if (settled) {
         break;
       }
@@ -1766,6 +1771,7 @@ function reckonedClimate(given: Volatiles): Climate {
           ? steepness()
           : (sent(settledHeat + SLOPE_STEP) - sent(settledHeat - SLOPE_STEP)) / (2 * SLOPE_STEP),
       sent: boiled ? undefined : sentAround(settledHeat, sent),
+      passed,
       gases: partials.map((part) => part / Math.max(settledAir, 1e-12)),
     };
   };
@@ -1784,6 +1790,7 @@ function reckonedClimate(given: Volatiles): Climate {
     heat: found.heat,
     bright: found.bright,
     slope: found.slope(),
+    passed: found.passed,
     ...(found.sent === undefined ? {} : { sent: found.sent }),
   };
 }

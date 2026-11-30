@@ -115,7 +115,7 @@ test("caps melt at their base as deep as Turbet and others and Stern and others 
     const found = thickestCap("nitrogen", 37, 1, 0.617, flow);
     assert.ok(Math.abs(found / metres - 1) < 0.05, `${flow}: ${found}`);
   }
-  assert.equal(thickestCap("methane", 50, 1, 1, 0.01), Number.POSITIVE_INFINITY);
+  assert.equal(thickestCap("ammonia", 50, 1, 1, 0.01), Number.POSITIVE_INFINITY);
 });
 
 test("caps of carbon dioxide fill to what Turbet and others find and then boil off at once", () => {
