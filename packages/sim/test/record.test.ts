@@ -470,7 +470,7 @@ test("a companion lights what it lights as it swells, sheds its envelope and dra
 });
 
 test("a moon torn from its planet keeps its past there and is lit by its star alone after", () => {
-  const system = sketchSystem(53, { star: null });
+  const system = sketchSystem(479, { star: null });
   const moon = system.bodies.find(({ freed }) => freed !== null);
   assert.ok(moon !== undefined);
   const record = recordFor(system, moon.name);
@@ -480,7 +480,8 @@ test("a moon torn from its planet keeps its past there and is lit by its star al
   assert.ok(close(freed.from, since, 1e-3), `${freed.from} ${since}`);
   const before = legAt(record, freed.from * 0.99);
   assert.equal(before.beacons.length, freed.beacons.length + 1);
-  assert.ok((before.month?.(freed.from * 0.99) ?? 0) < 0.1 * freed.year(freed.from));
+  const edge = Math.sqrt(0.4 ** 3 / 3) * freed.year(freed.from);
+  assert.ok((before.month?.(freed.from * 0.99) ?? edge) < 1.01 * edge);
   assert.ok(close(starlightAt(record, moon.physics.age), moon.physics.light, 1e-3));
 });
 

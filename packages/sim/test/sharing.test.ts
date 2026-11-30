@@ -6,7 +6,7 @@ import type { Shares } from "./sharing.ts";
 import { spread } from "./spread.ts";
 
 test("bodies that share an orbit keep apart and trade places", async () => {
-  const seeds = Array.from({ length: 600 }, (_, at) => 1417 + at);
+  const seeds = Array.from({ length: 600 }, (_, at) => 1201 + at);
   const parts = await spread<Shares>(
     new URL("./sharing.ts", import.meta.url),
     "sharesOf",

@@ -1904,8 +1904,11 @@ export function spaceOf(bearer: Bearer, path: Path, others: Path[], time: number
     const near = fateOf(bearer, other, time);
     if (!near.fell && !near.lost) {
       const hill = Math.cbrt((path.rider.mass + other.rider.mass) / (3 * mass));
-      const room = Math.abs(near.orbit - orbit) - (MOONS_APART * hill * (near.orbit + orbit)) / 2;
-      most = Math.min(most, room / (2 * orbit));
+      const { regular, stretch } = other.rider;
+      const apart = regular ? MOONS_APART : FLOOR_APART;
+      const room = Math.abs(near.orbit - orbit) - (apart * hill * (near.orbit + orbit)) / 2;
+      const left = regular ? room / 2 : room - stretch * near.orbit;
+      most = Math.min(most, left / orbit);
     }
   }
   return Math.max(0, most);

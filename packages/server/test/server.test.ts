@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { type ClientMessage, PROTOCOL, type ServerMessage } from "@barycenter/protocol";
+import { sketchSystem } from "@barycenter/sim";
 import { type RunningServer, type ServerOptions, startServer } from "../src/index.ts";
+import { encode } from "../src/server.ts";
 
 type Typed<Type extends ServerMessage["type"]> = Extract<ServerMessage, { type: Type }>;
 
@@ -104,6 +106,32 @@ test("a client joins, runs time and receives one view per tick", async () => {
     const first = await client.next("view");
     const second = await client.next("view");
     assert.equal(second.view.tick, first.view.tick + 1);
+    client.close();
+  } finally {
+    await server.close();
+  }
+});
+
+test("what nature says of a body keeps its digits on the wire", async () => {
+  const server = await startServer(base);
+  try {
+    const client = await connect(server);
+    client.send(joining("nature"));
+    const welcome = await client.next("welcome");
+    const { outline } = welcome;
+    let rained = 0;
+    for (const seed of [1, 2, 3, 28, 31, 36]) {
+      const { bodies } = sketchSystem(seed, { star: null });
+      const system = { ...outline.system, bodies };
+      const sent = encode({ ...welcome, outline: { ...outline, system } });
+      const received = (JSON.parse(sent) as typeof welcome).outline.system.bodies;
+      for (const [at, { physics }] of bodies.entries()) {
+        assert.equal(JSON.stringify(received[at].physics), JSON.stringify(physics));
+        const { fall = [] } = physics.rain ?? {};
+        rained += fall.some((depth) => depth > 0 && depth < 1e-4) ? 1 : 0;
+      }
+    }
+    assert.ok(rained > 0, "a rain under a ten-thousandth is among them");
     client.close();
   } finally {
     await server.close();

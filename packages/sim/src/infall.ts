@@ -386,7 +386,9 @@ export function sinkerOf(
       return gains;
     },
     first(age, test) {
-      const seen = trailTo(age);
+      const open = age > opened ? trailTo(age) : [];
+      const still = open.length > 1 ? [] : [{ ...trail[0], time: age }];
+      const seen = [{ ...trail[0], time: 0 }, ...open, ...still];
       const holds = (point: Mark, index: number) =>
         test(point, () => starAt(nodesTo(point.time), index, point.time));
       const found = seen.findIndex((point) => holds(point, point.index));

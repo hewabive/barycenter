@@ -87,6 +87,8 @@ export function sharesOf(seeds: number[]): Shares {
       } else {
         assert.ok(Math.abs(Math.abs(shared.ahead) - Math.PI / 3) < 1e-4, label);
         assert.ok(shared.sway < 0.36, label);
+        const round = body.physics.year / Math.sqrt((27 * part) / 4);
+        assert.ok(Math.abs(shared.chase / round - 1) < 1e-3, `${label}: swings by its masses`);
         planets += starborn(host.physics) ? 1 : 0;
         moons += starborn(host.physics) ? 0 : 1;
       }

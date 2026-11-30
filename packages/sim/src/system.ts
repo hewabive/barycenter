@@ -4860,16 +4860,16 @@ function laid(world: number, plan: Plan): Laid {
       !chasing &&
       orbit * (1 + site.stretch) >
         SHARE_REST * hillOf(host.orbit * (1 - host.stretch), host.mass, sun);
-    const shared =
-      moon.shared === null || lead === undefined
-        ? null
-        : {
-            ahead: moon.shared.ahead,
-            sway: moon.shared.sway,
-            lane: moon.shared.lane,
-            chase: (moon.shared.chase * drafts[lead].physics.year) / moon.shared.lead.physics.year,
-            with: lead,
-          };
+    const sharedNow = (): Draft["shared"] => {
+      if (moon.shared === null || lead === undefined) {
+        return null;
+      }
+      const { lead: laid, ahead, sway, lane, chase } = moon.shared;
+      const { mass, year } = drafts[lead].physics;
+      const part = mass / laid.physics.mass / (drafts[parent].physics.mass / site.around.mass);
+      const paced = year / laid.physics.year / Math.sqrt(part);
+      return { ahead, sway, lane: lane * Math.sqrt(part), chase: chase * paced, with: lead };
+    };
     adopted.set(moon, own);
     const draft: Draft = {
       physics,
@@ -4878,7 +4878,7 @@ function laid(world: number, plan: Plan): Laid {
       tilt: null,
       ...lieAt(stood, prime),
       beat: drafts[parent].beat,
-      shared,
+      shared: sharedNow(),
       apart,
       sprung: false,
       stream: null,
@@ -4972,6 +4972,7 @@ function laid(world: number, plan: Plan): Laid {
       const made = worn(shaped(lot, place, share), lot, share, age, []);
       const beside = lead === undefined ? null : drafts[lead].physics.year;
       draft.physics = beside === null ? made : { ...made, year: beside, day: beside, lock: 1 };
+      draft.shared = sharedNow();
       Object.assign(draft, lieAt(orbit, age));
       draft.beat = host.beat;
       draft.share = share;
@@ -5912,7 +5913,7 @@ function laid(world: number, plan: Plan): Laid {
         course,
         lot.moon,
       );
-      const hold = hillOf(orbit * (1 - laid), birth.mass, star.mass);
+      const hold = hillOf(orbit * (1 - stretch), birth.mass, star.mass);
       const fits = ({ shared, site }: Kin) => {
         const { orbit: far, stretch: oval } = shared?.lead.site ?? site;
         const room = MOON_REST * hillOf(orbit * (1 - stretch), birth.mass, star.mass);
@@ -6493,6 +6494,8 @@ function laid(world: number, plan: Plan): Laid {
           const { year } = draft.physics;
           const day = here.tied ? year / (fresh.lock ?? 1) : fresh.day;
           sharer.physics = { ...fresh, year, day };
+          const part = (draft.physics.mass + fresh.mass) / here.around.mass;
+          sharer.shared = { ...trojan(side, sway, part, year), with: id };
           sharer.tide = tideFor(sharer.physics);
           sharer.beat = beatOf(sharer.physics, here.star, here.distance);
           sharer.setting = draft.setting === null ? null : { ...draft.setting, record: own.record };

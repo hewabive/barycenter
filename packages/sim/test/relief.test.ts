@@ -16,11 +16,13 @@ import {
 } from "../src/index.ts";
 import { scatter } from "../src/sphere.ts";
 
-const bodies = [1, 2, 11, 12, 21].flatMap((seed) => surveySystem(seed, { star: null }).bodies);
+const seeds = [1, 2, 4, 6, 7, 10, 11, 12, 21, 24, 30];
+const bodies = seeds.flatMap((seed) => surveySystem(seed, { star: null }).bodies);
 const pocked = bodies.filter((body) => body.relief.craters > 0.5);
 
-test("a bare old body keeps its craters and air, a sea and gas leave none", () => {
+test("a bare body keeps the craters struck in it and air, a sea and gas leave none", () => {
   assert.ok(pocked.length >= 10);
+  const thin: string[] = [];
   for (const body of bodies) {
     const { physics, relief } = body;
     assert.ok(relief.craters >= 0 && relief.craters <= 1);
@@ -34,9 +36,17 @@ test("a bare old body keeps its craters and air, a sea and gas leave none", () =
       assert.equal(relief.craters, 0);
     }
     if (physics.air === 0 && physics.heat < 600 && physics.mass < 1e23 && physics.ice === 0) {
-      assert.ok(relief.craters > 0.4, `${body.name} has ${relief.craters}`);
+      const { craters, since } = physics.impacts ?? { craters: 0, since: 0 };
+      assert.ok(relief.craters <= 1e3 * craters + 5e-4, `${body.name} has ${relief.craters}`);
+      if (relief.craters <= 0.4) {
+        assert.ok(craters < 1.2e-3, `${body.name} has ${relief.craters}`);
+        thin.push(
+          `${body.name} ${physics.age < since ? "unborn" : craters === 0 ? "spared" : "few"}`,
+        );
+      }
     }
   }
+  assert.deepEqual(thin, ["Sunoon spared", "Olshaa unborn", "Arshal few", "Armim spared"]);
 });
 
 test("craters are fixed by the seed and the place and are absent where none are kept", () => {

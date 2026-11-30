@@ -152,6 +152,37 @@ test("Ollis is drawn into its giant star and left in its list", () => {
   assert.ok(Math.abs(taken.since - (0.035 * GIGAYEAR - drawn.drawn.falls)) < 1e-3 * GIGAYEAR);
 });
 
+test("a mark is no later than the age asked, before the star stands and after", () => {
+  const dwarf = trackOf(0.1 * SUN_MASS);
+  const since = 0.1 * dwarf.dawn;
+  const near = sinkerOf(dwarf, earths(1), 0.03 * ASTRONOMICAL_UNIT, 0.2);
+  const passed = ({ time }: { time: number }) => time >= since;
+  for (const age of [0.2 * since, 0.9 * since]) {
+    assert.equal(near.first(age, passed), null);
+  }
+  for (const age of [1.1 * since, 0.9 * dwarf.dawn, 1.5 * dwarf.dawn, 50 * dwarf.dawn]) {
+    const mark = near.first(age, passed);
+    assert.ok(mark !== null && mark.time <= age, `asked at ${age / dwarf.dawn}`);
+    assert.ok(Math.abs(mark.time / since - 1) < 1e-3, `${mark.time / since} at ${age}`);
+    assert.deepEqual([mark.orbit, mark.stretch], [0.03 * ASTRONOMICAL_UNIT, 0.2]);
+  }
+});
+
+test("a moon its planet's oval orbit leaves less room for rests within it and is not freed", () => {
+  for (const age of [0.01, 0.02, 0.04, 0.06, 0.2]) {
+    const { bodies } = sketchSystem(116, { star: null, age: age * GIGAYEAR });
+    const moon = bodies.find((body) => body.name === "Vinoon");
+    assert.equal(moon?.freed, null, `at ${age}`);
+    const host = bodies[moon?.parent ?? 0];
+    assert.equal(host.name, "Hamion");
+    const { orbit, stretch, mass, lost } = host.physics;
+    const sun = bodies[host.parent ?? 0].physics;
+    const hold = orbit * (1 - stretch) * Math.cbrt((mass + lost) / (3 * sun.mass));
+    const far = (moon?.physics.orbit ?? hold) * (1 + (moon?.physics.stretch ?? 0));
+    assert.ok(far < 0.361 * hold, `at ${age}: ${far / hold} of the hold`);
+  }
+});
+
 test("the moons of a planet drawn into its star are torn away or go in with it", () => {
   const at = (age: number) => sketchSystem(587, { star: SUN_MASS, age: age * GIGAYEAR });
   const last = at(11.3048);

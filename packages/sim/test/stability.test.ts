@@ -22,7 +22,7 @@ test("neighbors keep six Hill radii apart and moons stay well inside the hold of
   let planets = 0;
   let moons = 0;
   let level = 0;
-  for (let seed = 1; seed <= 110; seed++) {
+  for (const seed of [...Array.from({ length: 140 }, (_, at) => at + 1), 181, 244, 324]) {
     const system = surveySystem(seed, { star: null });
     const jacobi = jacobiOf(system);
     const standings = standingsOf(system, jacobi);

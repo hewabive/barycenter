@@ -48,38 +48,17 @@ const WIRE_PRECISION = 10_000;
 const REPLACED = 4000;
 const FLOODING = 4001;
 
-interface Recorded {
-  edges?: number[];
-  snow?: number[];
-  gases?: number[];
-  stores?: { spans: number[] }[];
+function heldIn(value: unknown): unknown[] {
+  return typeof value === "object" && value !== null
+    ? [value, ...Object.values(value).flatMap(heldIn)]
+    : [];
 }
 
-function storesIn(record: Recorded | undefined): unknown[] {
-  return (record?.stores ?? []).flatMap((store) => [store, store.spans]);
-}
-
-function encode(message: ServerMessage): string {
+export function encode(message: ServerMessage): string {
   let exact = new Set<unknown>();
   return JSON.stringify(message, function (this: unknown, key, value) {
     if (key === "physics") {
-      exact = new Set<unknown>([
-        value,
-        value?.gases,
-        ...(value?.disks ?? []),
-        value?.vent,
-        value?.bands,
-        value?.bands?.edges,
-        value?.bands?.snow,
-        ...storesIn(value?.bands),
-        ...(value?.vent?.past ?? []),
-        ...(value?.vent?.past ?? []).flatMap((surface: Recorded) => [
-          surface.edges,
-          surface.snow,
-          surface.gases,
-          ...storesIn(surface),
-        ]),
-      ]);
+      exact = new Set(heldIn(value));
     }
     if (key === "shared") {
       exact = new Set([value]);
