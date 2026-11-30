@@ -55,7 +55,7 @@ export interface Struck {
   mass: number;
   disk: number;
   escaped: { mass: number; spin: Vector };
-  moon: { mass: number; orbit: number; spin: Vector } | null;
+  moon: { mass: number; orbit: number; spin: Vector; whole: boolean } | null;
   spin: Vector;
 }
 
@@ -168,16 +168,16 @@ export function strikeOf(strike: Strike): Struck {
   const born = () => {
     if (icy && whole < INTACT_MOST && graze > INTACT_GRAZE[0]) {
       const [part, reach] = intactOf(share, graze, shy, luck);
-      return { disk: part, part, orbit: reach * radius, thrown: 0 };
+      return { disk: part, part, orbit: reach * radius, thrown: 0, whole: true };
     }
     const disk = diskOf(share, graze, target.radius, impactor.radius);
     const vapor = vaporOf(whole, share, icy);
     const kept = LAID.share * (1 - vapor + vapor * VAPOR_KEPT[matter]);
     const part = whole < LARGE_MOST[matter] && kept * disk >= MOON_LEAST ? kept * disk : 0;
     const orbit = layingOrbit(whole, radius, icy);
-    return { disk, part, orbit, thrown: part > 0 ? THROWN * disk : 0 };
+    return { disk, part, orbit, thrown: part > 0 ? THROWN * disk : 0, whole: false };
   };
-  const { disk, part, orbit, thrown } = born();
+  const { disk, part, orbit, thrown, whole: intact } = born();
   const flat = flattenedOf(limitOf(turning), turning, softOf(turning));
   const wide = radius * (1 - flat) ** (-1 / 3);
   const leftBy = (kept: boolean, shed: number) => {
@@ -212,7 +212,7 @@ export function strikeOf(strike: Strike): Struck {
     mass: left.mass,
     disk: whole * disk,
     escaped: { mass: left.escaped, spin: scale(along, left.taken) },
-    moon: kept ? { mass: left.moon, orbit, spin: scale(along, left.swung) } : null,
+    moon: kept ? { mass: left.moon, orbit, spin: scale(along, left.swung), whole: intact } : null,
     spin: scale(along, left.spin),
   };
 }

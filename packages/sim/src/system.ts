@@ -79,6 +79,7 @@ import {
   trackOf,
 } from "./infall.ts";
 import { bulgeOf, bulgingOf, quickestOf, radiusOf, turningOf, wrapped } from "./interior.ts";
+import { type Birth, birthOf, debrisOf, moonMix, planetMix } from "./mix.ts";
 import { breaksOf, type Spin, stageAt } from "./momentum.ts";
 import { frozenNitrogen, NITROGEN_PER_CARBON, NITROGEN_SPREAD, nitrogenGiven } from "./nitrogen.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf, type Turn } from "./pairs.ts";
@@ -522,6 +523,7 @@ interface Lot {
 interface Laying {
   share: number;
   reach: number;
+  whole: boolean;
 }
 
 interface Finish {
@@ -790,6 +792,7 @@ const REDOX = [-2, 4];
 const REDOX_SALT = 0x9e3779b9;
 const RING_SHARE_FLUID = 0.45;
 const RING_SHARE_SOLID = 0.05;
+const RING_NEAR = 1.15;
 const RING_HEAT = 1200;
 const RING_ICY = 0.5;
 const RING_CLEAR = 1.05;
@@ -1224,10 +1227,10 @@ function ringOf(
   const density = densityOf(mass, radius);
   const limit = Math.min(0.95 * rocheOf(radius, density, grain), hold);
   const dense = fluid && random.next() < 0.4;
-  const inner = radius * between(random, 1.15, 1.5);
+  const inner = radius * between(random, RING_NEAR, 1.5);
   const gathers = tornAt(radius, density, grain);
   const outer = Math.min(limit, Math.max(gathers, radius * between(random, 1.8, 2.4)));
-  if (outer < inner * 1.15) {
+  if (outer < inner * RING_NEAR) {
     return [];
   }
   const depth = dense ? between(random, 0.55, 0.95) : between(random, 0.2, 0.5);
@@ -1406,6 +1409,7 @@ function finishOf(
     moon: struck.moon && {
       share: struck.moon.mass / struck.mass,
       reach: struck.moon.orbit / radius,
+      whole: struck.moon.whole,
     },
   };
 }
@@ -1499,6 +1503,32 @@ function lotOf(mass: number, site: Site, random: Random, locked: boolean, caught
     shed,
     inflow,
   };
+}
+
+function leftBy(lot: Lot): Lot {
+  const { moon, gas, beyond } = lot;
+  if (moon === null) {
+    return lot;
+  }
+  const birth = birthOf(beyond, moon.whole, moon.share);
+  return { ...lot, ...planetMix(lot, moon.share / (1 - gas), birth) };
+}
+
+function remains({ mass, radius }: Physics): boolean {
+  return mass > 0 && radius > 0;
+}
+
+function brokenOff(drawn: Lot, host: Lot, birth: Birth, site: Site): Lot {
+  const { beyond, sulfur, vent, blend, redox } = host;
+  const lot = { ...drawn, ...moonMix(host, birth), beyond, sulfur, vent, blend, redox };
+  if (lot.ring.length === 0) {
+    return lot;
+  }
+  const { radius } = framed(lot, site);
+  const ring = lot.ring
+    .map((disk) => ({ ...disk, inner: Math.max(disk.inner, RING_NEAR * radius) }))
+    .filter(({ inner, outer }) => outer >= inner * RING_NEAR);
+  return { ...lot, ring };
 }
 
 function bareOf({ mass, gas, damp, metal }: Lot) {
@@ -2922,7 +2952,7 @@ function moonsOf(
   age: number,
   dice: Dice,
   course: Course,
-  laying: Laying | null = null,
+  bearing: Lot | null = null,
 ): Kin[] {
   const { random, turns, rare } = dice;
   const fluid = wrapped(host);
@@ -2970,15 +3000,22 @@ function moonsOf(
   };
   const wedgeOf = (seat: Seat, mass: number) =>
     (MOONS_APART / 2) * Math.cbrt((seat.mass + mass) / (3 * host.mass));
-  const kin = (mass: number, orbit: number, caught: boolean, by = dice): Kin => {
+  const kin = (
+    mass: number,
+    orbit: number,
+    caught: boolean,
+    birth: Birth | null,
+    by = dice,
+  ): Kin => {
     const stretch = (caught ? CAUGHT_STRETCH : MOON_STRETCH) * by.turns.next();
     const tip = caught ? Math.PI * by.turns.next() : null;
     const level = levelWithin(girth);
     const far = orbit > level(natal());
     const laid = siteAt(mass, orbit, stretch);
     const drawn = lotOf(mass, laid, by.random, false, caught);
-    const site = { ...laid, record: spunAs(laid.record, turningAs(drawn.free)) };
-    const loose = shaped(drawn, site);
+    const lot = bearing === null || birth === null ? drawn : brokenOff(drawn, bearing, birth, laid);
+    const site = { ...laid, record: spunAs(laid.record, turningAs(lot.free)) };
+    const loose = shaped(lot, site);
     const spun = { ...loose, tide: tideFor(loose), turning: turningOf(loose) };
     const locking = lockOf(spun, host.mass, orbit);
     const physics = locking > age ? loose : bornAs({ ...loose, day: loose.year, lock: 1 }, loose);
@@ -2994,11 +3031,12 @@ function moonsOf(
       age,
       by,
       course,
+      lot,
     );
     return {
       locking,
       physics,
-      lot: drawn,
+      lot,
       site,
       slant: far ? null : tip,
       lean: far ? gentle(tip ?? 0) : null,
@@ -3037,13 +3075,14 @@ function moonsOf(
   );
   const hold = hillOf(host.orbit * (1 - host.stretch), host.mass, around.mass);
   const high = depth === 0 ? (MOON_REST * hold) / (1 + MOON_STRETCH) : SUBMOON_REST * hold;
-  if (depth >= MOON_DEPTH) {
+  if (depth >= MOON_DEPTH || !remains(host)) {
     return [];
   }
   const moons: Kin[] = [];
   const clearOf = (inner: Seat, outer: Pick<Seat, "mass" | "orbit">, stretch: number) =>
     outer.orbit * (1 - stretch) - inner.far >=
     wedgeOf(inner, outer.mass) * (inner.orbit + outer.orbit);
+  const laying = bearing?.moon ?? null;
   const made =
     laying === null ? null : { mass: laying.share * host.mass, orbit: laying.reach * host.radius };
   const lead = made === null || made.orbit > high || unsteady(made.orbit) ? null : made;
@@ -3069,7 +3108,8 @@ function moonsOf(
     if (unsteady(place)) {
       continue;
     }
-    const moon = { ...kin(mass, place, caught), stray: true };
+    const birth = fluid || caught || bearing === null ? null : debrisOf(bearing.beyond);
+    const moon = { ...kin(mass, place, caught, birth), stray: true };
     const { orbit, stretch } = moon.physics;
     const seat = seats.at(-1);
     const own = { mass, orbit, far: orbit * (1 + stretch) };
@@ -3160,11 +3200,13 @@ function moonsOf(
     if (high > low) {
       passOver();
     }
-    if (lead === null) {
+    if (lead === null || laying === null || bearing === null) {
       return moons;
     }
     const own = createRandom(Math.floor(host.vigor * 0x7fffffff) ^ LAYING_SALT);
-    return [...moons, kin(lead.mass, lead.orbit, false, { random: own, turns: own, rare: own })];
+    const birth = birthOf(bearing.beyond, laying.whole, laying.share);
+    const by = { random: own, turns: own, rare: own };
+    return [...moons, kin(lead.mass, lead.orbit, false, birth, by)];
   }
   if (high <= low) {
     return moons;
@@ -3194,7 +3236,7 @@ function moonsOf(
       orbit *= between(random, 1.5, 2.3);
       continue;
     }
-    const moon = kin(mass, orbit, false);
+    const moon = kin(mass, orbit, false, depth > 0 ? "whole" : null);
     moons.push(moon);
     settle(moon);
     const near = orbit * (1 + moon.physics.stretch) <= SHARE_REST * hold;
@@ -3221,7 +3263,7 @@ function moonsOf(
     if (unsteady(place)) {
       continue;
     }
-    const moon = kin(mass, place, true);
+    const moon = kin(mass, place, true, null);
     const { orbit } = moon.physics;
     const swung = Math.max(moon.physics.stretch, stirredOf(moon.lean ?? 0));
     const seat = seats.at(-1);
@@ -4970,6 +5012,10 @@ function laid(world: number, plan: Plan): Laid {
       const setting = { ...stand, lent: stand.lent + warmth, record: told(stand.record), past };
       const place = { ...site, ...setting, around: host.physics, orbit, pulls: pullsAt?.(age) };
       const made = worn(shaped(lot, place, share), lot, share, age, []);
+      if (!remains(made)) {
+        draft.absent = true;
+        return;
+      }
       const beside = lead === undefined ? null : drafts[lead].physics.year;
       draft.physics = beside === null ? made : { ...made, year: beside, day: beside, lock: 1 };
       draft.shared = sharedNow();
@@ -4982,6 +5028,9 @@ function laid(world: number, plan: Plan): Laid {
       captured.add(draft);
     }
     drafts.push(draft);
+    if (!remains(moon.physics)) {
+      return;
+    }
     const hold = hillOf(stood * (1 - site.stretch), physics.mass, around.mass);
     const self: Stage = { from: 0, mass: physics.mass, radius: physics.radius, ice: physics.ice };
     const carrier: Bearer = {
@@ -4997,10 +5046,11 @@ function laid(world: number, plan: Plan): Laid {
       edge: MOON_HOLD,
       bulge: () => bulgeOf(moon.physics),
     };
-    const lesser = swayed(carrier, moon.moons, false, false, 0, sway.born);
+    const standing = moon.moons.filter((small) => remains(small.physics));
+    const lesser = swayed(carrier, standing, false, false, 0, sway.born);
     const glimmer = glimmering(moon.physics, site.course?.done ?? 0, record);
     for (const small of moon.moons) {
-      adopt(small, own, lesser, glimmer, record);
+      adopt(small, own, lesser, glimmer, record, !remains(small.physics));
     }
   };
   const loosen = (
@@ -5131,6 +5181,7 @@ function laid(world: number, plan: Plan): Laid {
           tied: false,
         };
         draft.physics = worn(shaped(moon.lot, here), moon.lot, 1, moment, []);
+        draft.absent = !remains(draft.physics);
         draft.beat = beatOf(draft.physics, ground.centre, setting.distance);
         draft.setting = setting;
         draft.share = 1;
@@ -5389,7 +5440,7 @@ function laid(world: number, plan: Plan): Laid {
       const stretch = tied
         ? Math.max(laid, easedIn(roomBeyond(farthest, rung, orbit, mass, dwarf, roomy), wished))
         : laid;
-      const lot = lotOf(mass, site, random, false);
+      const lot = leftBy(lotOf(mass, site, random, false));
       const steep = random.next() < 0.1;
       const tilt = steep ? between(random, 0.5, 1.75) : MAX_TILT * random.next();
       const sunk: { by: Sinking | null } = { by: null };
@@ -5911,10 +5962,13 @@ function laid(world: number, plan: Plan): Laid {
         age,
         { random, turns, rare },
         course,
-        lot.moon,
+        lot,
       );
       const hold = hillOf(orbit * (1 - stretch), birth.mass, star.mass);
-      const fits = ({ shared, site }: Kin) => {
+      const fits = ({ shared, site, physics }: Kin) => {
+        if (!remains(physics)) {
+          return false;
+        }
         const { orbit: far, stretch: oval } = shared?.lead.site ?? site;
         const room = MOON_REST * hillOf(orbit * (1 - stretch), birth.mass, star.mass);
         return stretch === laid || far * (1 + oval) <= room;

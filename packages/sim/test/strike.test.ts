@@ -218,7 +218,7 @@ test("the impact that made the Moon leaves a moon of a third to a half of it, as
 test("small icy bodies keep a whole moon of a grazing impact, as Pluto and Charon", () => {
   const shareOf = (graze: number, share: number, pace: number, luck: number) => {
     const struck = strikeOf(hit({ ...pluto, share, graze, pace, luck }));
-    assert.ok(struck.merged && struck.moon !== null);
+    assert.ok(struck.merged && struck.moon?.whole);
     return { share: struck.moon.mass / struck.mass, reach: struck.moon.orbit / pluto.radius };
   };
   for (const luck of [0, 0.5, 1]) {
@@ -230,7 +230,7 @@ test("small icy bodies keep a whole moon of a grazing impact, as Pluto and Charo
   const caught = shareOf(0.91, 0.3, 1.06, 0.5);
   assert.ok(Math.abs(caught.share - 0.3 / 0.7) < 1e-9 && caught.reach === 2.7);
   const disk = strikeOf(hit({ ...pluto, share: 0.3, graze: 0.6, pace: 1 }));
-  assert.ok(disk.moon !== null && disk.moon.mass < 0.02 * disk.mass);
+  assert.ok(disk.moon !== null && disk.moon.mass < 0.02 * disk.mass && !disk.moon.whole);
   assert.ok(Math.abs(INTACT_MOST / 6e22 - 1) < 0.01, "the heaviest body that was simulated");
   const wide = hit({
     ...pluto,
@@ -241,7 +241,7 @@ test("small icy bodies keep a whole moon of a grazing impact, as Pluto and Charo
     pace: 1,
   });
   const left = strikeOf(wide);
-  assert.ok(left.moon !== null && left.moon.mass < 0.04 * left.mass);
+  assert.ok(left.moon !== null && left.moon.mass < 0.04 * left.mass && !left.moon.whole);
   assert.equal(left.moon.orbit, layingOrbit(1.2 * INTACT_MOST, 2.1e6, true));
   const charon = hit({ ...pluto, share: 0.45, graze: 0.95, pace: 1, luck: 0.78 });
   const { moon, spin, mass } = strikeOf(charon);
