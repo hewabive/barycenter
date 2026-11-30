@@ -1,10 +1,15 @@
 import {
+  curveAt,
   denseAt,
   interiorOf,
   type Layer,
   loveOf,
   POROUS_UNDER,
   ROCK_DEEP_FROM,
+  ROCK_GRIP,
+  rockHeatAt,
+  SOLIDUS,
+  SOLIDUS_MOST,
   wrapped,
 } from "./interior.ts";
 import {
@@ -18,6 +23,7 @@ import {
   starborn,
   YEAR,
 } from "./physics.ts";
+import type { Beneath } from "./steam.ts";
 import { type Damping, ICE_STIFF, yieldOf } from "./tides.ts";
 import type { Physics, Pull, Surface, Vent } from "./types.ts";
 import { nodesTo, ROCK_WATER_MOST } from "./water.ts";
@@ -78,6 +84,7 @@ export type Reckoning = (
   flows: Flows,
   rise: number,
   flow: number,
+  beneath: Beneath,
 ) => Surface;
 
 export interface Warmth {
@@ -102,6 +109,7 @@ export interface Warmth {
   given: Given | null;
   flows: Flows;
   sweeping: number;
+  beneath: Beneath | null;
   past: Era[];
 }
 
@@ -144,13 +152,12 @@ const ROCK_CONDUCT = 4.2;
 const ROCK_CONDUCT_DEEP = 10;
 const ROCK_SPREAD = 1e-6;
 const ROCK_SWELL = 3e-5;
-const ROCK_GRIP = 1;
 const ROCK_HEAT = 1265;
 const ROCK_CRIT = 660;
 const ROCK_VISCOUS = 6e7;
 const ROCK_BARRIER = 3e5;
 const ROCK_VISCOUS_DEEP = 5e18;
-const ROCK_MOLTEN = 2000;
+export const ROCK_MOLTEN = 2000;
 const ROCK_START_GROWTH = 0.05;
 const ROCK_START_SOLID = 1.5e9;
 const LID_FIRST = 50e3;
@@ -178,7 +185,6 @@ const SPAN_SHARE = 0.05;
 const SPAN_FROM = 1e5 * YEAR;
 const PACE = 0.02;
 const STEPS_MOST = 4000;
-const SOLIDUS = [1085.7 + 273.15, 132.9e-9, -5.1e-18];
 const LHERZOLITE = [1475 + 273.15, 80e-9, -3.2e-18];
 const ROCK_LIQUIDUS = [1780 + 273.15, 45e-9, -2e-18];
 const PYROXENE = 0.17;
@@ -188,7 +194,6 @@ const MELT_ENTROPY = 0.3;
 const MELT_HALVINGS = 24;
 const MELT_TURNS = 40;
 const MELT_CLOSE = 1e-7;
-const SOLIDUS_MOST = 10e9;
 const MELT_STEP = 0.2e9;
 const MELT_ROW = 10;
 const UPWELLING = 1.16;
@@ -632,10 +637,6 @@ function seaOf(
   };
 }
 
-function curveAt(curve: number[], pressure: number): number {
-  return curve[0] + curve[1] * pressure + curve[2] * pressure * pressure;
-}
-
 function meltOf(heat: number, pressure: number): number {
   const solidus = curveAt(SOLIDUS, pressure);
   if (heat <= solidus) {
@@ -783,6 +784,17 @@ interface Cooked {
   crust: number;
   enriched: number;
   core: Core | null;
+  beneath: Beneath;
+}
+
+function beneathOf(rock: number, deep: number, stir: number, own: number): Beneath {
+  return {
+    rock,
+    own,
+    still: ROCK_CONDUCT / deep,
+    stir: (ROCK_CONDUCT * stir) / ROCK_CRIT ** (1 / 3),
+    lid: LID * ROCK_CONDUCT * stir * ((GAS_CONSTANT * rock * rock) / ROCK_BARRIER) ** (4 / 3),
+  };
 }
 
 function cooked(
@@ -913,6 +925,7 @@ function cooked(
   let end = 0;
   const past: Omit<Era, "given">[] = [];
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
+    const stir = ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(rock))) ** (1 / 3);
     const surface = reckon(
       time,
       1 - Math.exp(-processed / mantle),
@@ -920,6 +933,7 @@ function cooked(
       { ...flows, crust },
       riseOf(rock, moving),
       (lost + melt + kindled + kneadedOf(tide)) / face,
+      beneathOf(rock, deep, stir, (melt + kindled + kneadedOf(tide)) / face),
     );
     if (!walking || surface.since !== since) {
       since = surface.since;
@@ -935,7 +949,6 @@ function cooked(
       air = surface.air;
     }
     drop = Math.max(rock - Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0), 1e-3);
-    const stir = ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(rock))) ** (1 / 3);
     const still = (ROCK_CONDUCT * drop) / deep;
     const free = Math.max(still, (ROCK_CONDUCT * stir * drop ** (4 / 3)) / ROCK_CRIT ** (1 / 3));
     const lidded = Math.max(
@@ -1118,6 +1131,12 @@ function cooked(
   );
   return {
     flows: { ...flows, crust },
+    beneath: beneathOf(
+      rock,
+      deep,
+      ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(rock))) ** (1 / 3),
+      (melt + kindled + kneadedOf(tide)) / face,
+    ),
     sweeping,
     degassed: 1 - Math.exp(-processed / mantle),
     rate,
@@ -1201,10 +1220,6 @@ function stiffAt(pressure: number): number {
     (denseAt("iron", pressure) * 2 * nudge) /
     (denseAt("iron", pressure + nudge) - denseAt("iron", pressure - nudge))
   );
-}
-
-export function rockHeatAt(mantle: number, pressure: number): number {
-  return mantle * (denseAt("rock", pressure) / denseAt("rock", 0)) ** ROCK_GRIP;
 }
 
 export function ironHeatAt(top: number, joint: number, pressure: number): number {
@@ -1329,6 +1344,7 @@ export function warmthOf(
       crust: 0,
     },
     sweeping: stone?.sweeping ?? 0,
+    beneath: stone?.beneath ?? null,
     given: vent === undefined || stone === null ? null : givenOf(vent, stone.venting),
     past: (stone?.past ?? []).map((era) => ({
       ...era,

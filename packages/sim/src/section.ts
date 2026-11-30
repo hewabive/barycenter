@@ -1,5 +1,12 @@
-import { ironHeatAt, rockHeatAt, type Warmth, warmthOf } from "./heat.ts";
-import { type Form, type Interior, interiorOf, type Matter, wrapped } from "./interior.ts";
+import { ironHeatAt, type Warmth, warmthOf } from "./heat.ts";
+import {
+  type Form,
+  type Interior,
+  interiorOf,
+  type Matter,
+  rockHeatAt,
+  wrapped,
+} from "./interior.ts";
 import {
   DENSE_STAR,
   densityOf,

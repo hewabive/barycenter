@@ -56,8 +56,10 @@ import { fallOf, fieldOf, VACUUM } from "./field.ts";
 import { DARK, hardOf, joined, shiningGlare, starSent } from "./glare.ts";
 import {
   dampingOf,
+  decayOf,
   type Flows,
   givenOf,
+  ROCK_MOLTEN,
   riseOf,
   SULFUR_EARTH,
   sulfurOf,
@@ -167,6 +169,7 @@ import {
 import { cratersOf, elevationAt, heightOf } from "./relief.ts";
 import type { Step } from "./resonance.ts";
 import { scatter } from "./sphere.ts";
+import type { Beneath } from "./steam.ts";
 import {
   type Bearer,
   chainOf,
@@ -1606,6 +1609,13 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const fromBlend = GASES.map((kind) => Object.hasOwn(lot.blend, kind));
   const fromAir = GASES.map((kind) => Object.hasOwn(lot.air, kind));
   const ceiling = Math.max(site.star.heat, site.around.heat);
+  const decaying: Beneath = {
+    rock: ROCK_MOLTEN,
+    own: (whole.rock * lot.mass * decayOf(site.star.age)) / (4 * Math.PI * grownAs.radius ** 2),
+    still: 0,
+    stir: 0,
+    lid: 0,
+  };
   const hue = course.shine(site.star.age).hue;
   const stockOf = (
     column: number,
@@ -1830,20 +1840,21 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const floor = sea > 0 ? (gravityOf(at.mass, at.radius) * open) / (sea * face) : 0;
     const closed = floor > CLOSED_FLOOR;
     const boiling = at.light >= at.boil;
+    const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
+    const ground = boiling ? climateFor(pressed(hoard.surface)).heat : (last?.heat ?? 0);
     const carried = carriedOf(hoard, {
       time: at.time,
       gathered: hoarded * at.grown,
       freed: hoard.time < freezing && at.time >= freezing ? freedShare : 0,
       flows,
       closed,
-      baked: boiling || (last?.heat ?? 0) >= CRITICAL,
+      baked: ground >= CRITICAL,
     });
     const liquid = !boiling && open >= DAMP_LEAST * at.mass ? open : 0;
     const wettable = !closed && liquid > 0;
     const partition = closed
       ? closedPartitionOf(liquid, flows.crust)
       : partitionOf(liquid, last !== undefined && last.flooded > 0 && last.open <= 0);
-    const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
     const step = shiftedFlows(flows, hoard.flows);
     const abiotic = sinksOf(
       washFor(1 - sea),
@@ -1957,6 +1968,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     held = frozenHeld,
     flows: Flows | null = null,
     rise = 0,
+    beneath = decaying,
   ) => {
     const mass = born - lost;
     const after = (share: number) => (share * born) / mass;
@@ -1968,6 +1980,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const outgassed = ventedOf(given, mass);
     const grownNow = zoning ? (walk.nodes[walk.nodes.length - 1]?.grown ?? 1) : 1;
     const boilNow = zoning ? (walk.nodes.at(-1) ?? past?.nodes.at(-1))?.boil : undefined;
+    const steamy = boilNow !== undefined && lightAt(glow, site.distance) >= boilNow;
     const degassedNow = given * EARTH_DEGASSED;
     const frozen = ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
     const biota = zoning ? biotaAt(site.star.age) : null;
@@ -2033,6 +2046,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         ...(deck.deck > 0 ? deck : {}),
         ...(boilNow === undefined ? {} : { boil: boilNow }),
         well: gravityOf(mass, radius) * radius,
+        ...(steamy ? { beneath } : {}),
       });
       if (!zoning) {
         return { climate: climateOf(volatilesOf(null, fleeing(null))), bands: null, giving: 0 };
@@ -2119,6 +2133,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     flows: Flows,
     rise: number,
     flow: number,
+    beneath: Beneath,
   ): Surface => {
     const biota = biotaAt(node.time);
     const column = columnOf(node.mass, node.radius);
@@ -2164,6 +2179,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       ...(deck.deck > 0 ? deck : {}),
       boil: node.boil,
       well: gravityOf(node.mass, node.radius) * node.radius,
+      ...(node.light >= node.boil ? { beneath } : {}),
     });
     const place: Place = {
       sky: skyThen,
@@ -2277,13 +2293,14 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     flows: Flows,
     rise: number,
     flow: number,
+    beneath: Beneath,
   ): Surface => {
     const lived = walk.times[Math.max(0, walk.times.length - 2)];
     degassing = degassed;
-    walk.to(Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]), held);
+    walk.to(Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]), held, beneath);
     const node = walk.nodes[walk.nodes.length - 1];
     if (surfaces[surfaces.length - 1]?.since !== trim(node.time)) {
-      surfaces.push(surfaceAt(node, degassed, flows, rise, flow));
+      surfaces.push(surfaceAt(node, degassed, flows, rise, flow, beneath));
     }
     return surfaces[surfaces.length - 1];
   };
@@ -2341,7 +2358,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
           stopsOf(walk.times),
         );
   if (marched !== null) {
-    walk.to(site.star.age, marched.held);
+    walk.to(site.star.age, marched.held, marched.beneath ?? undefined);
     walked = true;
   }
   const lostNow = marched === null ? lostFirst : Math.min(water, walk.lost);
@@ -2390,6 +2407,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     heldNow,
     marched?.flows ?? null,
     riseNow,
+    marched?.beneath ?? decaying,
   );
   const again = marched === null ? null : warmthOf(bodyOf(made, ventOf(made)), site.around);
   if (again !== null && marched !== null && again.degassed !== marched.degassed) {
@@ -2400,6 +2418,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       heldNow,
       marched.flows,
       riseNow,
+      marched.beneath ?? decaying,
     );
   }
   const formed = bodyOf(made, ventOf(made));

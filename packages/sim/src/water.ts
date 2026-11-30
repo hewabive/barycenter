@@ -1,20 +1,24 @@
 import { SEA_SALT } from "./bands.ts";
 import { hardOf, shiningGlare, type Ultraviolet } from "./glare.ts";
 import {
+  columnOf,
   condensesAt,
   EARTH_MASS,
   EARTH_RADIUS,
   GRAVITY,
   holdsSteam,
+  meltingAt,
   RADIATION,
   runawayLight,
   sentAfter,
   sentBetween,
+  steamedGround,
   steamTipping,
   type Tipping,
   XUV_SHARE,
   YEAR,
 } from "./physics.ts";
+import type { Beneath } from "./steam.ts";
 
 export interface Shine {
   glow: number;
@@ -79,7 +83,7 @@ export interface Past {
 
 export interface Walk extends Past {
   times: number[];
-  to: (time: number, held?: number) => void;
+  to: (time: number, held?: number, beneath?: Beneath) => void;
   wet: () => void;
 }
 
@@ -92,9 +96,6 @@ const WATER_PER_HYDROGEN = 9;
 const OXYGEN_PER_HYDROGEN = 8;
 const DRAGGING = [0.18, 0.3];
 const OXYGEN_IN_WATER = 8 / 9;
-const STEAM_SENT = 294;
-const STEAM_SENT_BACK = 0.3;
-export const MOLTEN_LIGHT = (4 * STEAM_SENT) / (1 - STEAM_SENT_BACK);
 const SENTS_KEPT = 4096;
 export const BARE_ICE = 260;
 export const KEPT_FROZEN = 0.2;
@@ -248,10 +249,12 @@ export function walkOf(
   };
   let hottest = at(course.dawn).starlit;
   let boiled: Sight | null = null;
+  let sight: Sight | null = null;
   const boilOf = (time: number, state: ReturnType<typeof at>) => {
     const { light, mass, radius, shine, bared } = state;
     const worst = (hottest / (4 * RADIATION)) ** 0.25;
     const seen = tipped({ time, light, mass, radius, hue: shine.hue, worst });
+    sight = seen;
     const boil =
       boiled === null
         ? runawayLight(seen)
@@ -263,7 +266,7 @@ export function walkOf(
     lost: 0,
     nodes,
     times,
-    to: (until, held) => {
+    to: (until, held, beneath) => {
       if (frozen && held !== undefined) {
         rock = held;
       }
@@ -302,7 +305,11 @@ export function walkOf(
         if (bared || then.bared) {
           walk.lost += bare;
         } else if (boiling) {
-          walk.lost += liftedBy(before, time, time <= freezing || light >= MOLTEN_LIGHT);
+          const steam = (columnOf(mass, radius) * bare) / mass;
+          const melted =
+            time <= freezing ||
+            (sight !== null && steamedGround(light, sight, steam, beneath) >= meltingAt(steam));
+          walk.lost += liftedBy(before, time, melted);
         } else if (steamTo > steamFrom) {
           walk.lost += liftedBy(steamFrom, steamTo, true);
         }

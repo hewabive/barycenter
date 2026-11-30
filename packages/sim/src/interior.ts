@@ -190,6 +190,9 @@ const TURNING_EVEN = 0.4;
 const LOVE_FLUID = 0.4;
 const FLAT_MOST = 0.2;
 const GAS_GUESS = 7e7;
+export const ROCK_GRIP = 1;
+export const SOLIDUS = [1085.7 + 273.15, 132.9e-9, -5.1e-18];
+export const SOLIDUS_MOST = 10e9;
 const EMPTY: Interior = {
   radius: 0,
   centre: 0,
@@ -327,6 +330,10 @@ function rowAt(traced: Adiabats, pascals: number, kelvin: number): number {
   return row + Math.max(0, Math.min(1, (wanted - at(row)) / (at(row + 1) - at(row))));
 }
 
+export function waterAdiabat(from: number, kelvin: number, to: number): number {
+  return warmAt(WATER_ADIABATS, rowAt(WATER_ADIABATS, from, kelvin), to);
+}
+
 const gridded = new Map<Adiabats, Float64Array[]>();
 
 function adiabat(traced: Adiabats, unit: number, most: number, place: number): Lazy {
@@ -414,6 +421,18 @@ export function denseAt(matter: Hard, pressure: number): number {
     index -= 1;
   }
   return read(phases[Math.max(0, index)], pressure);
+}
+
+export function rockHeatAt(mantle: number, pressure: number): number {
+  return mantle * (denseAt("rock", pressure) / denseAt("rock", 0)) ** ROCK_GRIP;
+}
+
+export function curveAt(curve: number[], pressure: number): number {
+  return curve[0] + curve[1] * pressure + curve[2] * pressure * pressure;
+}
+
+export function solidusRise(pressure: number): number {
+  return curveAt(SOLIDUS, Math.min(pressure, SOLIDUS_MOST)) - SOLIDUS[0];
 }
 
 interface Shot {
