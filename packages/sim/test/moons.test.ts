@@ -99,7 +99,7 @@ const moonOf = (
       ...site,
       lent: lightAt(glowOf(giant.radius, giant.heat), orbit),
       record: recordFor(distance, [
-        { glow: (time) => glowing(Math.max(time, born)), far: () => orbit },
+        { glow: (time) => glowing(Math.max(time, born)), far: () => orbit, slant: null },
       ]),
       course: born > 0 ? bornAt(site.course, born) : site.course,
     },

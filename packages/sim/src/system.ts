@@ -174,6 +174,7 @@ import {
   eventful,
   gainOf,
   type Leg,
+  leaned,
   legAt,
   lentAt,
   recordOf,
@@ -1604,7 +1605,7 @@ function worn(physics: Physics, lot: Lot, share: number, age: number, torn: Feed
 function stillOf(
   { star, distance, lent, stretch, tied, lean }: Omit<Site, "record">,
   year: number,
-  beacons: Beacon[] = [{ glow: () => 4 * Math.PI * lent, far: () => 1 }],
+  beacons: Beacon[] = [{ glow: () => 4 * Math.PI * lent, far: () => 1, slant: 0 }],
 ): Chronicle {
   const shine = steadyShine(star.glow, star.mass, star.heat);
   return recordOf(shine, [], {
@@ -2911,7 +2912,7 @@ function moonsOf(
       record: ridden(record, {
         month: () => month,
         flat: () => far,
-        beacon: { glow: glowAt, far: () => orbit },
+        beacon: { glow: glowAt, far: () => orbit, slant: null },
       }),
       hard: settledHere ? undefined : sentOf(record.shine, course.clear ?? 0),
     };
@@ -4733,7 +4734,7 @@ function laid(world: number, plan: Plan): Laid {
           return yearOf(orbitThen(time), mass + moon.physics.mass);
         },
         flat: (time) => orbitThen(time) > moon.level,
-        beacon: { glow: glowing(host), far: orbitThen },
+        beacon: { glow: glowing(host), far: orbitThen, slant: null },
       });
       return lot.free === null ? ride : changedAt(ride, moon.locking, "kept", { kept: true });
     };
@@ -5944,7 +5945,11 @@ function laid(world: number, plan: Plan): Laid {
             month: (time) =>
               yearOf(far(then(time)), bearer.stages[stageAt(bearer, then(time))].mass + mass),
             flat: () => false,
-            beacon: { glow: (time) => glow(then(time)), far: (time) => far(then(time)) },
+            beacon: {
+              glow: (time) => glow(then(time)),
+              far: (time) => far(then(time)),
+              slant: null,
+            },
           });
         };
         const steadily = (hosting: Chronicle) =>
@@ -6518,7 +6523,20 @@ function laid(world: number, plan: Plan): Laid {
       const reach = apartOf(star, level, centres[level], shine);
       return { glow: (time: number) => shine(time).glow, far: reach };
     });
-    const beaconsFrom = (from: number): Beacon[] => [...lamps, ...fars.slice(from)];
+    const slantOf = (from: number, to: number) =>
+      leaned(...star.kin.slice(from, to).map((far) => far.slant));
+    const beaconsFrom = (from: number): Beacon[] => {
+      const tip = from === 0 && parent !== null ? (tilt ?? 0) : 0;
+      return [
+        ...lamps.map((lamp) => ({
+          ...lamp,
+          slant: leaned(lamp.slant ?? 0, slantOf(0, from), tip),
+        })),
+        ...fars
+          .slice(from)
+          .map((far, at) => ({ ...far, slant: leaned(slantOf(from, from + at + 1), tip) })),
+      ];
+    };
     let inside: number | null = null;
     for (const [level, span] of spans(star, hold).entries()) {
       const plane =
@@ -6559,7 +6577,11 @@ function laid(world: number, plan: Plan): Laid {
         const { stretch, orbit } = span.next.physics;
         const room = HOLD_ROOM * holdOf(1 - share, stretch) * orbit;
         const given = lightAt(span.centre.glow, wideOf(span.next.physics)) + beyond(level + 1);
-        const centre = { glow: (time: number) => zone.shine(time).glow, far: fars[level].far };
+        const centre = {
+          glow: (time: number) => zone.shine(time).glow,
+          far: fars[level].far,
+          slant: 0,
+        };
         const giving = [...beaconsFrom(level + 1), centre];
         const lighter =
           span.next.weight < span.centre.mass && span.next.physics.orbit < PAIR_LIGHTER;

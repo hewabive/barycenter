@@ -21,6 +21,7 @@ import { createRandom } from "../src/random.ts";
 import {
   changedAt,
   distanceAt,
+  leaned,
   legAt,
   lentAt,
   type Path,
@@ -63,8 +64,8 @@ test("a record gives the light of every lamp at a time", () => {
   const shine = shining(SUN_MASS);
   const far = (time: number) => ASTRONOMICAL_UNIT * (time < GIGAYEAR ? 100 : 50);
   const beacons = [
-    { glow: () => SUN_GLOW, far },
-    { glow: () => 1e-9 * SUN_GLOW, far: () => 1e-3 * ASTRONOMICAL_UNIT },
+    { glow: () => SUN_GLOW, far, slant: 0 },
+    { glow: () => 1e-9 * SUN_GLOW, far: () => 1e-3 * ASTRONOMICAL_UNIT, slant: null },
   ];
   const record = recordOf(shine, [], path({ beacons }));
   const dim = lightAt(1e-9 * SUN_GLOW, 1e-3 * ASTRONOMICAL_UNIT);
@@ -75,6 +76,64 @@ test("a record gives the light of every lamp at a time", () => {
     const own = lightAt(shine(time).glow, ASTRONOMICAL_UNIT);
     assert.equal(starlightAt(record, time), own + lentAt(record, time));
   }
+});
+
+test("a lean to an orbit that leans itself keeps the second harmonic of its light", () => {
+  const second = (lean: number) => 1.5 * Math.cos(lean) ** 2 - 0.5;
+  for (const lean of [0, 0.3, 0.95, 1.2, Math.PI / 2]) {
+    assert.ok(Math.abs(leaned(lean) - lean) < 1e-7, `${leaned(lean)} of ${lean}`);
+    assert.ok(Math.abs(leaned(Math.PI - lean) - lean) < 1e-7);
+    assert.equal(leaned(lean, 0), leaned(lean));
+    for (const slant of [0.2, 1, Math.PI / 2, 2.5]) {
+      const both = second(leaned(lean, slant));
+      assert.ok(Math.abs(both - second(lean) * second(slant)) < 1e-12, `${lean} ${slant}`);
+    }
+  }
+});
+
+test("a record gives the sky every lamp by its share and by its lean to the path of the lamp", () => {
+  const far = () => 100 * ASTRONOMICAL_UNIT;
+  const near = () => 1e-3 * ASTRONOMICAL_UNIT;
+  const beacons = [
+    { glow: () => SUN_GLOW, far, slant: 0.3 },
+    { glow: () => 4e-10 * SUN_GLOW, far: near, slant: null },
+  ];
+  const free = recordOf(shining(SUN_MASS), [], path({ beacons }));
+  const shares = [1e-4, 4e-4].map((light) => light / 5e-4);
+  const seenBy = (record: typeof free) => skyAt(record, GIGAYEAR, DAY, YEAR).lanterns ?? [];
+  const close = (found: { share: number; lean: number }[], leans: number[]) => {
+    assert.equal(found.length, leans.length);
+    found.forEach(({ share, lean }, at) => {
+      assert.ok(Math.abs(share - shares[at]) < 1e-12, `${share}`);
+      assert.equal(lean, leans[at]);
+    });
+  };
+  close(seenBy(free), [leaned(0.4, 0.3), 0]);
+  const held = changedAt(free, 0, "held", { lock: () => 1 });
+  close(seenBy(held), [leaned(Math.PI / 2, 0.3), 0]);
+  const turning = changedAt(free, 0, "held", { lock: () => 1.5 });
+  close(seenBy(turning), [leaned(0, 0.3), 0]);
+  assert.equal(skyAt(recordOf(shining(SUN_MASS), [], path()), 0, DAY, YEAR).lanterns, undefined);
+});
+
+test("a made moon has its planet over its equator and a made planet a companion on its orbit", () => {
+  const lanternsOf = (seed: number, name: string) => {
+    const system = sketchSystem(seed, { settled: false, star: null });
+    const body = system.bodies.find((each) => each.name === name);
+    const record = recordFor(system, name);
+    assert.ok(body !== undefined && record !== null);
+    const { lanterns, lean } = skyAt(record, body.physics.age, DAY, YEAR);
+    const lent = lentAt(record, body.physics.age);
+    return { lanterns: lanterns ?? [], lean, lent, light: body.physics.light };
+  };
+  const moon = lanternsOf(463, "Moshais");
+  const last = moon.lanterns.at(-1);
+  assert.ok(moon.lent > 0.5 * moon.light && moon.lean > 0.2);
+  assert.ok(last !== undefined && last.share > 0.99 && last.lean === 0);
+  const planet = lanternsOf(191, "Vivex");
+  assert.equal(planet.lanterns.length, 1);
+  assert.ok(planet.lent > 0.2 * planet.light && planet.lent < 0.25 * planet.light);
+  assert.ok(planet.lanterns[0].lean > 1.2 && planet.lanterns[0].lean < planet.lean);
 });
 
 test("a body stands wider as what it circles sheds mass", () => {

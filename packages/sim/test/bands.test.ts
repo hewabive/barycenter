@@ -9,6 +9,8 @@ import {
   type Frost,
   freezingOf,
   iceAlbedo,
+  type Lantern,
+  lentBands,
   SEA_SALT,
   zonedClimate,
 } from "../src/bands.ts";
@@ -54,6 +56,8 @@ interface Earthly {
   deck?: number;
   slow?: number;
   boil?: number;
+  lent?: number;
+  lanterns?: Lantern[];
 }
 
 const earth = (asked: Earthly = {}, before: Frost | null = null) => {
@@ -84,9 +88,10 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
         year: YEAR,
         day: asked.facing ? YEAR / 20 : DAY,
         facing: asked.facing ?? false,
+        ...(asked.lanterns === undefined ? {} : { lanterns: asked.lanterns }),
       },
-      host: 1361 * light,
-      lent: 0,
+      host: 1361 * light * (1 - (asked.lent ?? 0)),
+      lent: 1361 * light * (asked.lent ?? 0),
       fall: 0,
       mass: EARTH_MASS,
       radius: EARTH_RADIUS,
@@ -671,4 +676,78 @@ test("ice and snow send back less of the light of a red star", () => {
   const [redIce, redSnow] = iceAlbedo(3400);
   assert.ok(Math.abs(ice - 0.532) < 0.01 && Math.abs(snow - 0.796) < 0.015, `${ice} ${snow}`);
   assert.ok(Math.abs(redIce - 0.303) < 0.01 && Math.abs(redSnow - 0.519) < 0.015);
+});
+
+const lampSky = { lean: 0.4, stretch: 0, year: YEAR, day: DAY, facing: false };
+
+test("the light a lamp lends falls alike on both halves, as its mean over a year, and all of it", () => {
+  const legendre = (x: number) => [
+    (3 * x ** 2 - 1) / 2,
+    (35 * x ** 4 - 30 * x ** 2 + 3) / 8,
+    (231 * x ** 6 - 315 * x ** 4 + 105 * x ** 2 - 5) / 16,
+  ];
+  const weights = [5 / 8, 9 / 64, 65 / 1024];
+  for (const tilt of [0, 5, 23.44, 45, 54.7, 70, 83, 90, 97, 140]) {
+    const lean = tilt * DEGREE;
+    const lit = lentBands({ ...lampSky, lanterns: [{ share: 1, lean }] });
+    const whole = lit.reduce((sum, light) => sum + light, 0) / BANDS;
+    assert.ok(Math.abs(whole - 1) < 1e-12, `${whole} at ${tilt}`);
+    const turned = legendre(Math.cos(lean));
+    lit.forEach((light, band) => {
+      assert.ok(Math.abs(light - lit[BANDS - 1 - band]) < 1e-12, `${tilt} ${band}`);
+      const series = legendre(middle(band)).reduce(
+        (sum, part, at) => sum - weights[at] * turned[at] * part,
+        1,
+      );
+      assert.ok(Math.abs(light - series) < 0.06, `${light} ${series} at ${tilt}, ${band}`);
+    });
+  }
+  const over = lentBands({ ...lampSky, lanterns: [{ share: 1, lean: 0 }] });
+  for (let band = 1; band < BANDS / 2; band++) {
+    assert.ok(over[band] > over[band - 1]);
+  }
+  const mixed = lentBands({
+    ...lampSky,
+    lanterns: [
+      { share: 0.3, lean: 0 },
+      { share: 0.7, lean: 1.4 },
+    ],
+  });
+  const aside = lentBands({ ...lampSky, lanterns: [{ share: 1, lean: 1.4 }] });
+  mixed.forEach((light, band) => {
+    assert.ok(Math.abs(light - 0.3 * over[band] - 0.7 * aside[band]) < 1e-12);
+  });
+  const face = lentBands({ ...lampSky, lean: 0, facing: true });
+  assert.ok(face[0] > 1.2 && face[BANDS - 1] > 1.2 && face[BANDS / 2] < 0.9);
+});
+
+test("a world lit by the planet it circles is warmest at its equator, its halves alike", () => {
+  const { profile, climate } = earth({
+    lean: 20,
+    lent: 0.98,
+    lanterns: [{ share: 1, lean: 0 }],
+  });
+  const { heat } = profile;
+  const [south, north] = [heat[0], heat[BANDS - 1]];
+  assert.ok(Math.abs(south - north) < 1, `${south} ${north}`);
+  assert.ok(Math.max(...heat) === Math.max(heat[BANDS / 2 - 1], heat[BANDS / 2]));
+  assert.ok(heat[BANDS / 2] > north + 20 && climate.heat > 260, `${heat[BANDS / 2]} ${north}`);
+});
+
+test("a planet with a far companion over a steep orbit keeps both its halves alike", () => {
+  for (const lean of [10, 60, 83]) {
+    const { profile, bands } = earth({
+      light: 0.9,
+      lean,
+      lent: 0.25,
+      lanterns: [{ share: 1, lean: lean * DEGREE }],
+    });
+    const alone = earth({ light: 0.9, lean });
+    const apart = ({ heat }: { heat: number[] }) => Math.abs(heat[0] - heat[BANDS - 1]);
+    assert.ok(apart(profile) <= apart(alone.profile) + 0.5, `${apart(profile)} at ${lean}`);
+    const spans = bands.edges.map((edge) => Math.abs(edge)).sort((left, right) => left - right);
+    spans.forEach((edge, at) => {
+      assert.ok(at % 2 === 1 || Math.abs(edge - spans[at + 1]) < 0.1, `${spans} at ${lean}`);
+    });
+  }
 });

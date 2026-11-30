@@ -1,4 +1,4 @@
-import type { Sky } from "./bands.ts";
+import type { Lantern, Sky } from "./bands.ts";
 import { hardOf, shiningGlare, type Ultraviolet } from "./glare.ts";
 import { lightAt } from "./physics.ts";
 
@@ -14,6 +14,7 @@ export interface Shine {
 export interface Beacon {
   glow: (time: number) => number;
   far: (time: number) => number;
+  slant: number | null;
 }
 
 export type Happening = "laid" | "held" | "slips" | "kept" | "freed" | "swings";
@@ -124,16 +125,43 @@ export function peakAt(record: Chronicle, time: number): number {
   return swing === null ? 1 : gainOf(stretch(time), swing.ends(time).most);
 }
 
+export function leaned(...leans: number[]): number {
+  const turned = leans.reduce((part, lean) => part * (1.5 * Math.cos(lean) ** 2 - 0.5), 1);
+  return Math.acos(Math.sqrt(Math.max(0, Math.min(1, (2 * turned + 1) / 3))));
+}
+
+function lanternsAt(beacons: Beacon[], time: number, lean: number): Lantern[] {
+  const lights = beacons.map(({ glow, far }) => lightAt(glow(time), far(time)));
+  const whole = lights.reduce((sum, light) => sum + light, 0);
+  return whole > 0
+    ? beacons.map(({ slant }, at) => ({
+        share: lights[at] / whole,
+        lean: slant === null ? 0 : leaned(lean, slant),
+      }))
+    : [];
+}
+
 export function skyAt(record: Chronicle, time: number, spin: number | null, alone: number): Sky {
-  const { lock: lockAt, kept, stretch, lean, year: yearAt, month } = legAt(record, time);
+  const {
+    lock: lockAt,
+    kept,
+    stretch,
+    lean: leanAt,
+    year: yearAt,
+    month,
+    beacons,
+  } = legAt(record, time);
   const year = yearAt(time);
   const lock = lockAt?.(time) ?? null;
+  const lean = lock === null ? leanAt(time) : 0;
+  const lanterns = lanternsAt(beacons, time, lock === 1 ? Math.PI / 2 : lean);
   return {
-    lean: lock === null ? lean(time) : 0,
+    lean,
     stretch: lock === null ? stretch(time) : Math.round(stretch(time) / OVAL_STEP) * OVAL_STEP,
     year,
     day: lock === null ? ((kept ? null : spin) ?? month?.(time) ?? alone) : year / lock,
     facing: lock === 1,
+    ...(lanterns.length > 0 ? { lanterns } : {}),
   };
 }
 

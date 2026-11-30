@@ -44,12 +44,18 @@ import {
 import { type Bands, GASES, type Gas, type Rain, type Store, type Winter } from "./types.ts";
 import { ICE_VAPOR, latentOf, waterBoiling, waterVapor } from "./vapor.ts";
 
+export interface Lantern {
+  share: number;
+  lean: number;
+}
+
 export interface Sky {
   lean: number;
   stretch: number;
   year: number;
   day: number;
   facing: boolean;
+  lanterns?: Lantern[];
 }
 
 export interface Place {
@@ -111,13 +117,11 @@ interface Shape {
   real: Float64Array;
   imaginary: Float64Array;
   peak: Float64Array;
-  side: Float64Array;
   zenith: Float64Array;
   cos: Float64Array;
   sin: Float64Array;
   rises: Float64Array;
   reaches: Float64Array;
-  tilt: number;
   facing: boolean;
   days: Map<number, Float64Array>;
 }
@@ -125,6 +129,7 @@ interface Shape {
 export const BANDS = 18;
 const WIDTH = 2 / BANDS;
 const PARTS = 4;
+const RING_PARTS = 24;
 const PERIHELION = Math.PI / 2;
 const ZENITH = 0.08;
 const LAYER = [0.277, 0.2977];
@@ -346,15 +351,8 @@ function shapeFor(sky: Sky): Shape {
       }
     }
   }
-  const side = new Float64Array(BANDS);
   const zenith = new Float64Array(BANDS);
   for (let band = 0; band < BANDS; band++) {
-    let sum = 0;
-    for (let part = 0; part < PARTS; part++) {
-      const x = -1 + (band + (part + 0.5) / PARTS) * WIDTH;
-      sum += sky.facing ? 1 : daily(x, tilt);
-    }
-    side[band] = sum / PARTS;
     const x = middles[band];
     zenith[band] = sky.facing ? 1 - 1.5 * x * x : 1.5 * x * x - 0.5;
   }
@@ -375,13 +373,11 @@ function shapeFor(sky: Sky): Shape {
     real,
     imaginary,
     peak,
-    side,
     zenith,
     cos,
     sin,
     rises,
     reaches,
-    tilt,
     facing: sky.facing,
     days: new Map<number, Float64Array>(),
   };
@@ -390,6 +386,76 @@ function shapeFor(sky: Sky): Shape {
   }
   shapes.set(key, shape);
   return shape;
+}
+
+interface Ring {
+  scale: number;
+  lit: Float64Array;
+}
+
+const rings = new Map<number, Ring>();
+const UNLENT = new Float64Array(BANDS);
+const turns = Float64Array.from({ length: RING_PARTS }, (_, part) =>
+  Math.cos(((part + 0.5) * Math.PI) / RING_PARTS),
+);
+
+function ringLight(x: number, lean: number): number {
+  const breadth = Math.sqrt(Math.max(0, 1 - x * x));
+  if (lean === 0) {
+    return (4 / Math.PI) * breadth;
+  }
+  const along = Math.abs(x * Math.cos(lean));
+  const across = breadth * Math.sin(lean);
+  let sum = 0;
+  for (let part = 0; part < RING_PARTS; part++) {
+    const off = across * turns[part] - along;
+    sum += Math.sqrt(Math.max(0, 1 - off * off));
+  }
+  return (4 / Math.PI) * (sum / RING_PARTS);
+}
+
+function ringOf(lean: number): Ring {
+  const key = toDigits(lean, 6);
+  const known = rings.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const lit = new Float64Array(BANDS);
+  let whole = 0;
+  for (let band = 0; band < BANDS; band++) {
+    for (let part = 0; part < PARTS; part++) {
+      lit[band] += ringLight(-1 + (band + (part + 0.5) / PARTS) * WIDTH, key) / PARTS;
+    }
+    whole += lit[band] / BANDS;
+  }
+  const ring = { scale: 1 / whole, lit: lit.map((light) => light / whole) };
+  if (rings.size >= SHAPES_KEPT) {
+    rings.clear();
+  }
+  rings.set(key, ring);
+  return ring;
+}
+
+function lanternsOf(sky: Sky): Lantern[] {
+  return sky.lanterns ?? [{ share: 1, lean: sky.facing ? Math.PI / 2 : sky.lean }];
+}
+
+function lanternLight(sky: Sky, x: number): number {
+  return lanternsOf(sky).reduce(
+    (sum, { share, lean }) => sum + share * ringOf(lean).scale * ringLight(x, lean),
+    0,
+  );
+}
+
+export function lentBands(sky: Sky): Float64Array {
+  const lit = new Float64Array(BANDS);
+  for (const { share, lean } of lanternsOf(sky)) {
+    const ring = ringOf(lean);
+    for (let band = 0; band < BANDS; band++) {
+      lit[band] += share * ring.lit[band];
+    }
+  }
+  return lit;
 }
 
 const upper = new Float64Array(BANDS * 2);
@@ -1078,7 +1144,7 @@ function columnSeries(
     mean += light / count;
     peak = Math.max(peak, light);
   }
-  const side = shape.facing ? 1 : daily(line, shape.tilt);
+  const side = place.lent > 0 ? lanternLight(place.sky, line) : 0;
   const shine = (light: number) => (place.host * light + place.lent * side + place.fall) / 4;
   const middle = Math.max(floor, warmth * ((taken * shine(mean)) / RADIATION) ** 0.25);
   const top = Math.max(middle, warmth * ((taken * shine(peak)) / RADIATION) ** 0.25);
@@ -1751,11 +1817,20 @@ function outerLight(shape: Shape, share: number): number {
   return sum / (PARTS * count);
 }
 
+function outerLent(sky: Sky, share: number): number {
+  let sum = 0;
+  for (let part = 0; part < PARTS; part++) {
+    sum += lanternLight(sky, 1 - (WIDTH * share * (part + 0.5)) / PARTS);
+  }
+  return sum / PARTS;
+}
+
 function pinnedOuter(
   group: number[],
   share: number,
   shape: Shape,
-  host: number,
+  place: Place,
+  side: Float64Array,
   warmth: number,
   thick: boolean,
 ): number {
@@ -1775,7 +1850,10 @@ function pinnedOuter(
   if (shape.facing) {
     return heat;
   }
-  const lost = ((shape.mean[end] - outerLight(shape, share)) * host) / 4;
+  const lost =
+    ((shape.mean[end] - outerLight(shape, share)) * place.host +
+      (place.lent > 0 ? (side[end] - outerLent(place.sky, share)) * place.lent : 0)) /
+    4;
   const gain = gained[end] - warmth ** 4 * absorbing[end] * lost;
   return Math.max(1, (Math.max(0, gain) / (RADIATION * shining[end])) ** 0.25);
 }
@@ -1923,6 +2001,7 @@ function banded(
   place: Place,
   frost: Frost,
   shape: Shape,
+  side: Float64Array,
   exempt: boolean,
   rained: boolean,
   trap: number,
@@ -1964,7 +2043,7 @@ function banded(
   let lit = 0;
   let zenith = 0;
   for (let band = 0; band < BANDS; band++) {
-    annual[band] = (place.host * shape.mean[band] + place.lent * shape.side[band] + place.fall) / 4;
+    annual[band] = (place.host * shape.mean[band] + place.lent * side[band] + place.fall) / 4;
     annualLight[band] = annual[band];
     lit += annual[band];
     zenith += annual[band] * shape.zenith[band];
@@ -2011,7 +2090,7 @@ function banded(
   const shine = thick ? 1 : shineOf(rime);
   const warmth = absorbed > 0 ? mean / (absorbed / (RADIATION * shine)) ** 0.25 : 1;
   for (let band = 0; band < BANDS; band++) {
-    const peak = (place.host * shape.peak[band] + place.lent * shape.side[band] + place.fall) / 4;
+    const peak = (place.host * shape.peak[band] + place.lent * side[band] + place.fall) / 4;
     ceiling[band] = warmth * ((absorbing[band] * peak) / RADIATION) ** 0.25;
   }
   const slope = climate.slope ?? 4 * RADIATION * mean ** 3;
@@ -2074,7 +2153,9 @@ function banded(
   const laid = filled?.shares ?? [];
   const small = filled === null ? LEAST_COVER : filled.inner;
   let cold =
-    thick && !banding ? mean : pinnedOuter(coldestGroup, small, shape, place.host, warmth, banding);
+    thick && !banding
+      ? mean
+      : pinnedOuter(coldestGroup, small, shape, place, side, warmth, banding);
   if (filled !== null && small < 1) {
     for (const band of coldestGroup) {
       steady[band] += small * (cold - steady[band]);
@@ -2281,7 +2362,7 @@ function banded(
     high = Math.max(high, highs[band]);
     coldest = Math.min(coldest, steady[band]);
     warm = Math.max(warm, steady[band]);
-    const shine = (place.host * shape.mean[band] + place.lent * shape.side[band] + place.fall) / 4;
+    const shine = (place.host * shape.mean[band] + place.lent * side[band] + place.fall) / 4;
     const ice = seaIce[band];
     const cover = seaCover[band];
     const snow = snowIce[band];
@@ -2435,6 +2516,14 @@ function putPlace(place: Place): void {
   putKey(place.sky.year);
   putKey(place.sky.day);
   putKeyFlag(place.sky.facing);
+  if (place.lent > 0) {
+    const lanterns = lanternsOf(place.sky);
+    putKey(lanterns.length);
+    for (const { share, lean } of lanterns) {
+      putKey(share);
+      putKey(lean);
+    }
+  }
   putKey(place.host);
   putKey(place.lent);
   putKey(place.fall);
@@ -2543,6 +2632,7 @@ export function loneCold(sky: Sky): number {
 
 function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: boolean): Zoned {
   const shape = shapeOf(place.sky);
+  const side = place.lent > 0 ? lentBands(place.sky) : UNLENT;
   const facing = place.sky.facing;
   let frost = before !== null && !facing ? before : bare();
   const exempt = given.frozen;
@@ -2570,7 +2660,7 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: b
           holdsAny(given, climate, cold, found)
         );
       };
-      const read = banded(climate, given, place, frost, shape, exempt, rained, cold, again);
+      const read = banded(climate, given, place, frost, shape, side, exempt, rained, cold, again);
       if (read !== null) {
         cold = turn >= COLD_TURNS || boxed(between) ? cold : found;
         const thin = climate.air < TRIPLE_AIR;
