@@ -403,7 +403,7 @@ test("the planets and heavy moons of made systems hold between them what they he
     [198929, "Havex"],
   ] as const) {
     const totals = [0.05, 0.4, 2].map((age) => {
-      const system = sketchSystem(seed, { settled: false, star: null, age: age * GIGAYEAR });
+      const system = sketchSystem(seed, { star: null, age: age * GIGAYEAR });
       const body = system.bodies.find((each) => each.name === name);
       assert.ok(body !== undefined, `${seed} ${name} at ${age}`);
       const { physics } = body;

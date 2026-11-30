@@ -151,7 +151,7 @@ test("the table of tracks is in order and every star of a made system can be rea
   }
   let read = 0;
   for (let seed = 1; seed <= 80; seed++) {
-    const { bodies } = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    const { bodies } = sketchSystem(seed, { star: null });
     for (const { name, physics } of bodies.filter((body) => starborn(body.physics))) {
       const within = withinOf(physics);
       if (within === null) {

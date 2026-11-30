@@ -183,7 +183,7 @@ test("steam passes the heat of a body once", () => {
 });
 
 test("only what light gives a body swings along its path", () => {
-  const { bodies } = sketched(1, { settled: true, star: null });
+  const { bodies } = sketched(1, { star: null });
   const physics = { ...bodies[1].physics, light: 100, heat: 200, air: 0, gases: [], glow: 0 };
   const swing = (dark: number) => {
     const [coldest, hottest] = swingOf(physics, 100, 0.3, 1e9, dark);
@@ -201,7 +201,7 @@ test("no solid body is colder than the sky, and one far from a white dwarf shows
     ["Rimith", 16.93],
     ["Artuth", 13.54],
   ];
-  const { bodies } = sketched(665209, { settled: false, star: null });
+  const { bodies } = sketched(665209, { star: null });
   for (const { name, parent, physics } of bodies) {
     if (parent === null || starborn(physics) || wrapped(physics)) {
       continue;

@@ -28,9 +28,7 @@ export function wrecksOf(seeds: number[]): Wrecks {
   let ringed = 0;
   let dense = 0;
   for (const seed of seeds) {
-    const looks = ages.map((age) =>
-      surveySystem(seed, { settled: false, star: SUN_MASS, age: age * GIGAYEAR }),
-    );
+    const looks = ages.map((age) => surveySystem(seed, { star: SUN_MASS, age: age * GIGAYEAR }));
     const ringOf = (at: number, name: string) =>
       looks[at].bodies.find((body) => body.name === name)?.physics.disks[0];
     for (const body of looks[0].bodies) {
@@ -114,11 +112,11 @@ export function cradlesOf(seeds: number[]): Cradles {
   let mooned = 0;
   let tipped = 0;
   for (const seed of seeds) {
-    const late = { settled: false, star: SUN_MASS, age: 4.5 * GIGAYEAR };
+    const late = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
     const grown = surveySystem(seed, late);
     const settledPoses = sketchSystem(seed, late).bodies;
     for (const years of [2e6, 3.5e6, 5e6, 2e8]) {
-      const plan = { settled: false, star: SUN_MASS, age: years * YEAR };
+      const plan = { star: SUN_MASS, age: years * YEAR };
       const system = surveySystem(seed, plan);
       const drawn = sketchSystem(seed, plan);
       for (const body of system.bodies) {
@@ -182,7 +180,7 @@ export function nestedOf(seeds: number[]): number[] {
     let count = 0;
     for (const seed of seeds) {
       const age = years === null ? null : years * YEAR;
-      const { bodies } = sketchSystem(seed, { settled: false, star: null, age });
+      const { bodies } = sketchSystem(seed, { star: null, age });
       for (const body of bodies) {
         const moon = body.parent === null ? null : bodies[body.parent];
         const planet = moon === null || moon.parent === null ? null : bodies[moon.parent];

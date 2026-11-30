@@ -101,7 +101,7 @@ test("flares come as often as measured on the Sun and on saturated red dwarfs", 
 });
 
 test("every body that keeps a past keeps the ultraviolet at the top of its air", () => {
-  const { bodies } = sketchSystem(3, { settled: false, star: null });
+  const { bodies } = sketchSystem(3, { star: null });
   let kept = 0;
   for (const body of bodies) {
     for (const surface of body.physics.vent?.past ?? []) {

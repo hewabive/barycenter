@@ -290,7 +290,7 @@ test("gas that lies deep makes a body one of gas, and thin air leaves it its gro
 test("the inside of a body in gas is read back from what the system keeps of it", () => {
   let seen = 0;
   for (let seed = 1; seed <= 12; seed++) {
-    for (const { physics, name } of sketchSystem(seed, { settled: false, star: null }).bodies) {
+    for (const { physics, name } of sketchSystem(seed, { star: null }).bodies) {
       if (!wrapped(physics) || (starborn(physics) && physics.mass >= 0.075 * SUN_MASS)) {
         continue;
       }

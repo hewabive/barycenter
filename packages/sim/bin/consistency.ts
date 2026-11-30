@@ -19,7 +19,6 @@ interface Seen {
 
 interface Verdict {
   seed: number;
-  settled: boolean;
   solids: number;
   young: number;
   seen: Seen[];
@@ -31,7 +30,6 @@ const { values } = parseArgs({
   options: {
     seed: { type: "string", default: "1" },
     systems: { type: "string", default: "1000" },
-    home: { type: "string", default: "both" },
     age: { type: "string" },
     jobs: { type: "string", default: String(availableParallelism()) },
     list: { type: "boolean", default: false },
@@ -43,11 +41,8 @@ const first = Number(values.seed);
 const systems = Number(values.systems);
 const age = values.age === undefined ? null : Number(values.age) * GIGAYEAR;
 const jobs = Math.max(1, Math.min(Number(values.jobs), systems));
-const plans = { yes: [true], no: [false], both: [true, false] }[values.home];
-if (plans === undefined || ![first, systems, jobs, age ?? 0].every(Number.isFinite)) {
-  throw new Error(
-    "Use --seed N --systems N --home yes|no|both --age <billions of years> --jobs N [--list].",
-  );
+if (![first, systems, jobs, age ?? 0].every(Number.isFinite)) {
+  throw new Error("Use --seed N --systems N --age <billions of years> --jobs N [--list].");
 }
 
 function print(line: string): void {
@@ -62,8 +57,8 @@ function share(part: number, whole: number): string {
   return `${((100 * part) / Math.max(1, whole)).toFixed(1)}%`;
 }
 
-function judge(seed: number, settled: boolean): Verdict {
-  const system = sketchSystem(seed, { settled, star: null, age: settled ? null : age });
+function judge(seed: number): Verdict {
+  const system = sketchSystem(seed, { star: null, age });
   const found = flawsOf(system);
   const solids = system.bodies.filter((body) => groundedOf(body.physics));
   const seen = solids
@@ -74,18 +69,17 @@ function judge(seed: number, settled: boolean): Verdict {
     }))
     .filter((each) => each.flaws.length > 0);
   const young = solids.filter((body) => body.physics.age < YOUNG).length;
-  return { seed, settled, solids: solids.length, young, seen };
+  return { seed, solids: solids.length, young, seen };
 }
 
-function report(verdicts: Verdict[], settled: boolean): void {
-  const mine = verdicts.filter((verdict) => verdict.settled === settled);
-  const solids = mine.reduce((sum, verdict) => sum + verdict.solids, 0);
-  const young = mine.reduce((sum, verdict) => sum + verdict.young, 0);
-  const seen = mine.flatMap((verdict) => verdict.seen);
+function report(verdicts: Verdict[]): void {
+  const solids = verdicts.reduce((sum, verdict) => sum + verdict.solids, 0);
+  const young = verdicts.reduce((sum, verdict) => sum + verdict.young, 0);
+  const seen = verdicts.flatMap((verdict) => verdict.seen);
   print("");
   print(
-    `${mine.length} systems ${settled ? "with a home" : "with no home"}, seeds ${first}..` +
-      `${first + systems - 1}${age === null || settled ? "" : `, read at ${values.age} billion years`}: ` +
+    `${verdicts.length} systems, seeds ${first}..` +
+      `${first + systems - 1}${age === null ? "" : `, read at ${values.age} billion years`}: ` +
       `${solids} solid bodies, ${young} of them younger than 100 million years`,
   );
   print(
@@ -103,11 +97,9 @@ function report(verdicts: Verdict[], settled: boolean): void {
     }
   }
   if (values.list) {
-    for (const verdict of mine) {
+    for (const verdict of verdicts) {
       for (const each of verdict.seen) {
-        print(
-          `seed ${verdict.seed}${settled ? " home" : ""}: ${each.name}, ${each.flaws.join("; ")}`,
-        );
+        print(`seed ${verdict.seed}: ${each.name}, ${each.flaws.join("; ")}`);
       }
     }
   }
@@ -116,9 +108,7 @@ function report(verdicts: Verdict[], settled: boolean): void {
 function work(part: number): Verdict[] {
   const verdicts: Verdict[] = [];
   for (let seed = first + part; seed < first + systems; seed += jobs) {
-    for (const settled of plans ?? []) {
-      verdicts.push(judge(seed, settled));
-    }
+    verdicts.push(judge(seed));
   }
   return verdicts;
 }
@@ -149,7 +139,5 @@ if (values.part !== undefined) {
 } else {
   const parts = await Promise.all(Array.from({ length: jobs }, (_, part) => hire(part)));
   const verdicts = parts.flat().sort((left, right) => left.seed - right.seed);
-  for (const settled of plans) {
-    report(verdicts, settled);
-  }
+  report(verdicts);
 }

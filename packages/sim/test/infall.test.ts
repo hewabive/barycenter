@@ -141,8 +141,7 @@ test("a star turns the faster the more spin it takes, and swift for a great gain
 });
 
 test("Ollis is drawn into its giant star and left in its list", () => {
-  const at = (age: number) =>
-    sketchSystem(587, { settled: false, star: SUN_MASS, age: age * GIGAYEAR });
+  const at = (age: number) => sketchSystem(587, { star: SUN_MASS, age: age * GIGAYEAR });
   const drawn = at(11.301).bodies.find((body) => body.name === "Ollis");
   assert.ok(drawn?.drawn !== null && drawn?.drawn !== undefined, "Ollis is being drawn in");
   assert.ok(drawn.physics.orbit < drawn.drawn.from && drawn.drawn.falls !== null);
@@ -154,8 +153,7 @@ test("Ollis is drawn into its giant star and left in its list", () => {
 });
 
 test("the moons of a planet drawn into its star are torn away or go in with it", () => {
-  const at = (age: number) =>
-    sketchSystem(587, { settled: false, star: SUN_MASS, age: age * GIGAYEAR });
+  const at = (age: number) => sketchSystem(587, { star: SUN_MASS, age: age * GIGAYEAR });
   const last = at(11.3048);
   const star = last.bodies[0];
   const host = last.bodies.find((body) => body.name === "Ollis");
@@ -190,8 +188,7 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
   const late = at(11.36).bodies[0].swallowed.map((entry) => entry.name);
   assert.ok(["Ollis", "Ridoon", "Viram", "Riliis", "Tavex"].every((name) => late.includes(name)));
   assert.ok(!late.includes("Hadois"), "a moon lost long before");
-  const chained = (age: number) =>
-    sketchSystem(600, { settled: false, star: SUN_MASS, age: age * GIGAYEAR });
+  const chained = (age: number) => sketchSystem(600, { star: SUN_MASS, age: age * GIGAYEAR });
   const before = chained(11.3048);
   const vis = before.bodies.find((body) => body.name === "Vis");
   assert.ok(vis !== undefined);

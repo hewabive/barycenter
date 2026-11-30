@@ -10,7 +10,7 @@ test("a shot read back from its query is the shot", () => {
     weather: 88.125,
     cut: true,
   };
-  assert.deepEqual(shotOf(`?seed=10&home=0&${shotQuery(shot)}`), shot);
+  assert.deepEqual(shotOf(`?seed=10&${shotQuery(shot)}`), shot);
 });
 
 test("a shot keeps every digit of its numbers", () => {

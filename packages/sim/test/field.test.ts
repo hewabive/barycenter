@@ -22,6 +22,7 @@ import {
   YEAR,
   yearOf,
 } from "../src/physics.ts";
+import { createSystem } from "../src/stub.ts";
 import { sketchSystem } from "../src/system.ts";
 import type { Body, Physics } from "../src/types.ts";
 
@@ -52,8 +53,8 @@ function solid(mass: number, iron: number, heat: number, days: number, age = AGE
 }
 
 function earth(days = 0.99727, age = AGE): Physics {
-  const system = sketchSystem(1, { settled: true, star: null });
-  const home = system.bodies[system.home ?? 0].physics;
+  const system = createSystem(1);
+  const home = system.bodies[system.home].physics;
   const shares = { iron: 0.325, rock: 0.675 - home.ice, ice: home.ice, gas: 0 };
   const radius = radiusOf(EARTH_MASS, shares);
   return { ...home, ...shares, mass: EARTH_MASS, radius, age, day: days * DAY, vigor: 0.5 };
@@ -227,7 +228,7 @@ test("every body of a made system has a field that can be reckoned, and moons li
   let inside = 0;
   let shielded = 0;
   for (let seed = 1; seed <= 40; seed++) {
-    const system = sketchSystem(seed, { settled: seed % 2 === 0, star: null });
+    const system = sketchSystem(seed, { star: null });
     for (const body of system.bodies) {
       const { field, press, reach, inside: host } = shieldOf(system, body.id);
       const label = `${seed} ${body.name}`;
@@ -244,19 +245,13 @@ test("every body of a made system has a field that can be reckoned, and moons li
       }
       shielded += Number.isFinite(reach) ? 1 : 0;
     }
-    if (system.home !== null) {
-      const home = shieldOf(system, system.home);
-      assert.ok(
-        home.field !== null && home.reach > 1.5 * system.bodies[system.home].physics.radius,
-      );
-    }
   }
   assert.ok(inside > 20 && shielded > 100, `inside ${inside}, shielded ${shielded}`);
 });
 
 test("the field of a young star stops its disk, and the gas falls in from there", () => {
   const young = (suns: number, age: number, seed = 256) =>
-    sketchSystem(seed, { settled: false, star: suns * SUN_MASS, age: age * GIGAYEAR }).bodies;
+    sketchSystem(seed, { star: suns * SUN_MASS, age: age * GIGAYEAR }).bodies;
   const alone = (bodies: Body[]) => fallOf(bodies[0], bodies);
   const system = young(1, 5e-4);
   const star = system[0];
@@ -270,14 +265,14 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   assert.ok(between(fall.light / SUN_GLOW, 0.5, 1.2), `light ${fall.light / SUN_GLOW}`);
   assert.ok(between(fall.speed, 2e5, 4e5) && between(fall.spots, 0.001, 0.1), `${fall.spots}`);
   assert.equal(alone(young(1, 0.05)), null);
-  assert.equal(alone(sketchSystem(1, { settled: true, star: null }).bodies), null);
+  assert.equal(alone(sketchSystem(1, { star: null }).bodies), null);
   const heavy = young(2, 1e-3, 9)[0];
   const landing = alone(young(2, 1e-3, 9));
   assert.ok(landing !== null && landing.edge === heavy.physics.radius && landing.speed === 0);
   assert.ok(heavy.physics.day < 3 * DAY, "a star that cannot hold its disk off keeps its day");
   const days: number[] = [];
   for (let seed = 1; seed <= 120; seed++) {
-    const system = sketchSystem(seed, { settled: false, star: null, age: 2e-3 * GIGAYEAR });
+    const system = sketchSystem(seed, { star: null, age: 2e-3 * GIGAYEAR });
     for (const body of system.bodies) {
       const fed = starborn(body.physics) ? fallOf(body, system.bodies) : null;
       if (fed !== null && fed.edge > body.physics.radius) {
@@ -290,13 +285,13 @@ test("the field of a young star stops its disk, and the gas falls in from there"
 });
 
 test("both stars of a pair take gas from the disk around them, the lighter more", () => {
-  const pair = sketchSystem(447178, { settled: false, star: null, age: 2e-4 * GIGAYEAR }).bodies;
+  const pair = sketchSystem(447178, { star: null, age: 2e-4 * GIGAYEAR }).bodies;
   const [heavy, light] = pair.filter((body) => starborn(body.physics));
   const [one, two] = [fallOf(heavy, pair), fallOf(light, pair)];
   assert.ok(one !== null && two !== null);
   const ratio = light.physics.mass / heavy.physics.mass;
   assert.ok(near(two.rate / one.rate, 1 / (0.1 + 0.9 * ratio), 1e-9), `${two.rate / one.rate}`);
-  const tight = sketchSystem(30, { settled: false, star: null, age: 5e-4 * GIGAYEAR }).bodies;
+  const tight = sketchSystem(30, { star: null, age: 5e-4 * GIGAYEAR }).bodies;
   const stars = tight.filter((body) => starborn(body.physics));
   assert.equal(stars.length, 2);
   for (const star of stars) {

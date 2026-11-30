@@ -173,7 +173,7 @@ test("the heat of a body warms the ground under its steam, but not past its own 
 test("the ground of a world that ran away warms as its star brightens and melts only late", () => {
   const ages = [0.98, 1.05, 1.1, 1.15, 1.17];
   const grounds = ages.map((age) => {
-    const system = sketchSystem(410114, { settled: false, star: null, age: age * GIGAYEAR });
+    const system = sketchSystem(410114, { star: null, age: age * GIGAYEAR });
     const norath = system.bodies.find(({ name }) => name === "Norath");
     assert.ok(norath !== undefined);
     return norath.physics;

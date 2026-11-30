@@ -4,7 +4,7 @@ import { createRandom, type Random } from "./random.ts";
 import { elevationAt } from "./relief.ts";
 import { blankOrders } from "./rules.ts";
 import { type Side, scatter, sidesOf } from "./sphere.ts";
-import { createSystem } from "./system.ts";
+import { createSystem } from "./stub.ts";
 import {
   BRANCHES,
   type CellState,

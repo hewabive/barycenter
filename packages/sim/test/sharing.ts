@@ -22,7 +22,7 @@ export function sharesOf(seeds: number[]): Shares {
   let moons = 0;
   let planets = 0;
   for (const seed of seeds) {
-    const system = sketchSystem(seed, { settled: seed % 3 === 0, star: null });
+    const system = sketchSystem(seed, { star: null });
     for (const body of system.bodies) {
       const { shared } = body;
       if (shared === null || body.parent === null) {

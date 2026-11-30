@@ -15,8 +15,6 @@ import {
   type Strand,
   spinOf,
   stageAt,
-  turned,
-  wound,
 } from "./momentum.ts";
 import { BROWN_LEAST, densityOf, GRAVITY, READ_MOST, YEAR } from "./physics.ts";
 import type { Random } from "./random.ts";
@@ -53,8 +51,6 @@ const ROCK_STIFF = 5e10;
 export const ICE_STIFF = 4e9;
 const HALVINGS = 40;
 const TURNS_SCANNED = 6;
-const DAYED_ROUNDS = 8;
-const DAYED_CLOSE = 1e-10;
 const RIGID = 1.44;
 const FLUID = 2.44;
 export const PLUNGE = 1.02;
@@ -486,21 +482,6 @@ function ledFrom(bearer: Bearer, rider: Rider, start: number, store: number): Pa
 
 function ledPath(bearer: Bearer, rider: Rider): Path {
   return ledFrom(bearer, rider, rider.born, aloneOf(bearer).store(rider.born));
-}
-
-export function dayedAt(bearer: Bearer, time: number, spinFor: (bearer: Bearer) => Spin): Bearer {
-  const frames = framesOf(bearer);
-  const wanted = wound(frames[stageAt(bearer, time)], (2 * Math.PI) / bearer.day);
-  const born = frames[stageAt(bearer, bearer.born)];
-  let made = bearer;
-  for (let round = 0; round < DAYED_ROUNDS; round++) {
-    const missed = wanted - spinFor(made).store(time);
-    if (Math.abs(missed) < DAYED_CLOSE * wanted) {
-      break;
-    }
-    made = { ...made, day: (2 * Math.PI) / turned(born, bornSpin(made) + missed) };
-  }
-  return made;
 }
 
 function flipOf(

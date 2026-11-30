@@ -1527,7 +1527,7 @@ function hueRunaway(hue: number): number {
 
 const SUN_RUNAWAY = hueRunaway(SUN_HEAT);
 
-export function runawayHue(hue: number): number {
+function runawayHue(hue: number): number {
   return hueRunaway(hue) / SUN_RUNAWAY;
 }
 

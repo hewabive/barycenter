@@ -49,12 +49,9 @@ export function takenOf(seeds: number[]): Taken {
   let lunar = 0;
   let heaviest = 0;
   for (const seed of seeds) {
-    const settled = seed % 2 === 0;
-    const drawn = sketchSystem(seed, { settled, star: null });
-    const { bodies } = surveySystem(seed, { settled, star: null });
-    const once = settled
-      ? []
-      : surveySystem(seed, { settled, star: null, age: 0.2 * GIGAYEAR }).bodies;
+    const drawn = sketchSystem(seed, { star: null });
+    const { bodies } = surveySystem(seed, { star: null });
+    const once = surveySystem(seed, { star: null, age: 0.2 * GIGAYEAR }).bodies;
     for (const body of bodies) {
       const star = body.parent === null ? null : bodies[body.parent];
       if (star === null || !starborn(star.physics) || starborn(body.physics)) {
@@ -85,7 +82,7 @@ export function takenOf(seeds: number[]): Taken {
         assert.ok(heldBy(body, bodies) < 1.01 * before, `${label} gained angular momentum`);
         kept += moons.length > 0 ? 1 : 0;
       }
-      if (young !== undefined && !wrapped(young.physics) && body.id !== drawn.home) {
+      if (young !== undefined && !wrapped(young.physics)) {
         const { physics } = young;
         const icy = physics.ice + physics.lost / physics.mass >= ICY_SHARE;
         const own = once.filter((moon) => moon.parent === young.id);
@@ -107,7 +104,6 @@ export function takenOf(seeds: number[]): Taken {
       if (holder !== undefined) {
         held += 1;
         assert.ok(!bound, label);
-        assert.equal(body.id === drawn.home, false, label);
         assert.equal(drawn.bodies[body.id].day, drawn.bodies[holder.id].year, label);
         assert.ok(holder.physics.mass > 1e-4 * mass, `${label}: a heavy moon`);
       }

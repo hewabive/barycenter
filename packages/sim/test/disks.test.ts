@@ -269,7 +269,7 @@ test("two close pairs in three lose their disks within a million years, the ligh
   let bare = 0;
   for (let seed = 0; seed < 240; seed++) {
     for (const age of [0.2, 1]) {
-      const { bodies } = sketchSystem(seed, { settled: false, star: null, age: age * MYR });
+      const { bodies } = sketchSystem(seed, { star: null, age: age * MYR });
       for (const body of bodies) {
         const host = body.parent === null ? null : bodies[body.parent];
         if (host === null || !starborn(body.physics) || !starborn(host.physics)) {
@@ -292,8 +292,7 @@ test("two close pairs in three lose their disks within a million years, the ligh
 });
 
 test("a body too light to clear its orbit lies in a belt and grows slowly far out", () => {
-  const at = (age: number) =>
-    sketchSystem(447235, { settled: false, star: null, age: age * MYR }).bodies;
+  const at = (age: number) => sketchSystem(447235, { star: null, age: age * MYR }).bodies;
   const old = at(400);
   const far = old.find((body) => body.name === "Notuon");
   assert.ok(far !== undefined);
@@ -308,7 +307,7 @@ test("a body too light to clear its orbit lies in a belt and grows slowly far ou
 
 test("a rocky planet is finished by an impact whose ring of rubble fades within a hundred million years", () => {
   const ringAt = (age: number) => {
-    const bodies = sketchSystem(447235, { settled: false, star: null, age: age * MYR }).bodies;
+    const bodies = sketchSystem(447235, { star: null, age: age * MYR }).bodies;
     const planet = bodies.find((body) => body.name === "Arveon");
     assert.ok(planet !== undefined && planet.parent !== null);
     const { orbit } = planet.physics;

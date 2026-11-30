@@ -59,28 +59,23 @@ import {
 import { kindled } from "../src/system.ts";
 import { SEEDS, sketched, spent } from "./systems.ts";
 
-test("a system sketched without a home has no life and can be given its star", () => {
+test("a system has no life and can be given its star", () => {
   for (const seed of SEEDS) {
-    const wild = sketchSystem(seed, { settled: false, star: null });
-    assert.equal(wild.home, null);
+    const wild = sketchSystem(seed, { star: null });
     assert.ok(wild.bodies.every((body) => body.physics.life === 0));
-    assert.deepEqual(wild, sketchSystem(seed, { settled: false, star: null }));
-    const given = sketchSystem(seed, { settled: true, star: 2e30 });
+    assert.deepEqual(wild, sketchSystem(seed, { star: null }));
+    const given = sketchSystem(seed, { star: 2e30 });
     assert.equal(given.bodies[0].physics.mass, 2e30);
-    assert.notEqual(given.home, null);
   }
   const sizes = Array.from(
     { length: 60 },
-    (_, seed) => sketched(seed + 1, { settled: false, star: null }).bodies.length,
+    (_, seed) => sketched(seed + 1, { star: null }).bodies.length,
   );
   assert.ok(Math.min(...sizes) >= 1 && Math.max(...sizes) > 12 && Math.max(...sizes) < 120);
 });
 
 test("systems differ in their stars and in what circles them", () => {
-  const systems = Array.from(
-    { length: 60 },
-    (_, seed) => createWorld({ seed: seed + 1 }).map.system,
-  );
+  const systems = Array.from({ length: 60 }, (_, seed) => sketched(seed + 1, { star: null }));
   const heats = systems.map((system) => system.bodies[0].physics.heat);
   assert.ok(Math.min(...heats) < 4200 && Math.max(...heats) > 6500);
   const fluid = systems.filter((system) =>
@@ -176,7 +171,7 @@ test("light is drawn on a scale that keeps what is brighter brighter", () => {
   let lit = 0;
   let warmed = 0;
   for (let seed = 1; seed <= 120; seed++) {
-    const system = sketched(seed, { settled: false, star: null });
+    const system = sketched(seed, { star: null });
     for (const body of system.bodies) {
       const lamps = lampsOf(system, body.id);
       const label = `seed ${seed}, ${body.name}`;
@@ -266,7 +261,7 @@ test("a world on a long oval is hot at its nearest and cold at its farthest", ()
 
   let swung = 0;
   for (let seed = 1; seed <= 200; seed++) {
-    const system = sketched(seed, { settled: false, star: null });
+    const system = sketched(seed, { star: null });
     for (const body of system.bodies) {
       const { heat, coldest, hottest } = body.physics;
       const label = `seed ${seed}, ${body.name}`;
@@ -298,7 +293,7 @@ test("a lamp is as bright as it is near at the moment, and over a year as bright
   let ovals = 0;
   let lent = 0;
   for (let seed = 1; seed <= 150; seed++) {
-    const system = sketched(seed, { settled: false, star: null });
+    const system = sketched(seed, { star: null });
     const star = system.bodies[0];
     for (const body of system.bodies) {
       const label = `seed ${seed}, ${body.name}`;
@@ -411,7 +406,7 @@ test("small bodies are loose and not round, and rock melts where it is hot", () 
 
 test("a centre too light to be a star is a brown dwarf with small worlds close to it", () => {
   for (const seed of SEEDS) {
-    const system = sketchSystem(seed, { settled: false, star: 0.04 * SUN_MASS });
+    const system = sketchSystem(seed, { star: 0.04 * SUN_MASS });
     const { bodies } = system;
     const centre = bodies[0].physics;
     const whole = weightOf(system, 0);
@@ -429,9 +424,7 @@ test("a centre too light to be a star is a brown dwarf with small worlds close t
 });
 
 test("rare bodies turn up among many systems", () => {
-  const systems = Array.from({ length: 300 }, (_, seed) =>
-    sketched(seed + 1, { settled: false, star: null }),
-  );
+  const systems = Array.from({ length: 300 }, (_, seed) => sketched(seed + 1, { star: null }));
   const having = (test: (physics: Physics, system: Sketch) => boolean) =>
     systems.filter((system) => system.bodies.some((body) => test(body.physics, system))).length;
   const dark = systems.filter((system) => system.bodies[0].physics.mass < STAR_LEAST).length;
@@ -567,7 +560,7 @@ test("a star lives by its mass and leaves what that mass allows", () => {
 test("on the drawn scale a body keeps clear of a wider one it circles", () => {
   let wider = 0;
   for (let seed = 1; seed <= 300; seed++) {
-    const system = sketched(seed, { settled: false, star: null });
+    const system = sketched(seed, { star: null });
     for (const body of system.bodies) {
       if (body.parent === null) {
         continue;

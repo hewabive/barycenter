@@ -27,7 +27,7 @@ test("an orbit is an oval in a plane of its own, swept as the pull of its centre
   let tied = 0;
   let backward = 0;
   for (let seed = 1; seed <= 150; seed++) {
-    const system = sketched(seed, { settled: seed % 3 === 0, star: null });
+    const system = sketched(seed, { star: null });
     const planets = system.bodies
       .filter((body) => body.parent === 0 && body.shared === null && body.freed === null)
       .sort((left, right) => left.physics.orbit - right.physics.orbit);
@@ -90,11 +90,6 @@ test("an orbit is an oval in a plane of its own, swept as the pull of its centre
       tied += around.parent === null && body.physics.lock !== undefined ? 1 : 0;
       backward += body.slant > Math.PI / 2 ? 1 : 0;
     }
-    if (system.home !== null) {
-      const home = system.bodies[system.home];
-      assert.ok(home.physics.stretch <= 0.03, `seed ${seed}`);
-      assert.notEqual(home.physics.day, home.physics.year);
-    }
   }
   assert.ok(stirred > 5 && stirred < 120, `stretched ${stirred}`);
   assert.ok(tilted > 10 && tilted < 150, `tilted ${tilted}`);
@@ -120,7 +115,7 @@ test("bodies balance about shared centres, and stars stand in nested groups that
   let nested = 0;
   let deep = 0;
   for (let seed = 1; seed <= 400; seed++) {
-    const system = sketched(seed, { settled: seed % 4 === 0, star: null });
+    const system = sketched(seed, { star: null });
     const whole = weightOf(system, 0);
     const widest = Math.max(...system.bodies.map((body) => body.orbit));
     for (const tick of [0, 777, 5000]) {
@@ -243,14 +238,6 @@ test("bodies balance about shared centres, and stars stand in nested groups that
         );
       }
     }
-    if (system.home !== null) {
-      const kin = system.bodies.filter((other) => other.parent === system.home);
-      assert.ok(
-        kin.every((other) => swayOf(system, other.id) < 0.03),
-        `seed ${seed}`,
-      );
-      assert.equal(system.bodies[system.home].parent, 0, `seed ${seed}`);
-    }
   }
   const [single, pair, triple, more] = stars;
   assert.ok(single > 220 && single < 330, `systems of one star ${single}`);
@@ -270,7 +257,7 @@ const leaning: Sketch[] = [];
 const leaningSample = () => {
   if (leaning.length === 0) {
     for (let seed = 1; seed <= 160; seed++) {
-      leaning.push(sketched(seed, { settled: seed % 3 === 0, star: null }));
+      leaning.push(sketched(seed, { star: null }));
     }
   }
   return leaning;

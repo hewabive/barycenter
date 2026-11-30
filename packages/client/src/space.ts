@@ -19,6 +19,7 @@ import {
   type Ridge,
   ridgeOf,
   type Sketch,
+  type StarSystem,
   SUN_GLOW,
   SUN_MASS,
   sectionOf,
@@ -263,7 +264,7 @@ function createSky(seed: number, size: number, lenses: Vector4[], echoes: number
   });
 }
 
-export function createSpace(stage: HTMLElement, system: Sketch, real = false): Space {
+export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, real = false): Space {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   stage.append(renderer.domElement);
@@ -330,22 +331,14 @@ export function createSpace(stage: HTMLElement, system: Sketch, real = false): S
 
   const sources = lit.map((list) => list.map((lamp) => lamp.source));
   const glares = lit.map((list) => list.map((lamp) => lamp.seen));
-  const home = system.home === null ? null : looks[system.home];
+  const homeId = "home" in system ? system.home : null;
+  const home = homeId === null ? null : looks[homeId];
   home?.refine(fine);
   const star = looks.find((look) => look.body.parent === null) ?? looks[0];
   star.refine(fine);
   const first = home ?? star;
   if (home === null) {
     camera.position.set(0, 0.35, 1).setLength(PORTRAIT * star.girth);
-  } else if (real) {
-    const here = positionOf(system, home.body.id, 0);
-    const lamp = positionOf(system, sources[home.body.id][0] ?? star.body.id, 0);
-    camera.position
-      .set(lamp.x - here.x, lamp.y - here.y, lamp.z - here.z)
-      .normalize()
-      .applyAxisAngle(new Vector3(0, 1, 0), SUNLIT_TURN);
-    camera.position.y += SUNLIT_LIFT;
-    camera.position.setLength(HOME_VIEW);
   }
   for (const look of looks) {
     world.add(look.frame);
@@ -872,18 +865,14 @@ export function createSpace(stage: HTMLElement, system: Sketch, real = false): S
       }
     }
     const usual =
-      look === null
-        ? PORTRAIT * girthOf(id)
-        : id === system.home
-          ? HOME_VIEW
-          : PORTRAIT * look.girth;
+      look === null ? PORTRAIT * girthOf(id) : id === homeId ? HOME_VIEW : PORTRAIT * look.girth;
     const wanted =
       reach === undefined
         ? cutting
           ? Math.max(usual, framed(id))
           : usual
         : Math.min(outmost, Math.max(APPROACH * girthOf(id), reach));
-    const turned = look !== null && id !== system.home && look.body.parent !== null;
+    const turned = look !== null && id !== homeId && look.body.parent !== null;
     glide = {
       from: camera.position.length(),
       to: wanted,
@@ -1010,7 +999,7 @@ export function createSpace(stage: HTMLElement, system: Sketch, real = false): S
       .multiplyScalar(adrift - 1)
       .applyQuaternion(rig);
 
-    const homeward = shift.to === system.home ? share : shift.from === system.home ? 1 - share : 0;
+    const homeward = shift.to === homeId ? share : shift.from === homeId ? 1 - share : 0;
     chart = real ? 0 : homeward * (1 - ramp(distance, CHART_FULL, CHART_GONE));
 
     if (glide?.toward && home !== null) {
@@ -1453,7 +1442,7 @@ export function createSpace(stage: HTMLElement, system: Sketch, real = false): S
       emit(null);
       return;
     }
-    if (home === null || found !== home || shift.to !== system.home || chart < 0.5) {
+    if (home === null || found !== home || shift.to !== homeId || chart < 0.5) {
       attend(found.body.id);
       return;
     }
@@ -1601,11 +1590,11 @@ export function createSpace(stage: HTMLElement, system: Sketch, real = false): S
       plumbed.share = up === null ? 0 : Math.max(0, Math.min(1, share));
     },
     visit(toward) {
-      if (system.home === null) {
+      if (homeId === null) {
         return;
       }
-      if (shift.to !== system.home) {
-        attend(system.home);
+      if (shift.to !== homeId) {
+        attend(homeId);
       }
       const distance = camera.position.length();
       const within = shift.share >= 1 && distance <= CHART_FULL;

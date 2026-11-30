@@ -235,7 +235,7 @@ test("the stars of a system never gain mass together and none comes back", async
 
 test("the twins of seed 325 are both still there when the first has swollen", () => {
   const at = (age: number) =>
-    surveySystem(325, { settled: false, star: null, age: age * GIGAYEAR }).bodies.filter((body) =>
+    surveySystem(325, { star: null, age: age * GIGAYEAR }).bodies.filter((body) =>
       starborn(body.physics),
     );
   const young = at(1);

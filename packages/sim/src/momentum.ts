@@ -61,11 +61,11 @@ export interface Spin {
   held: (time: number) => boolean;
 }
 
-export function wound(frame: Frame, rate: number): number {
+function wound(frame: Frame, rate: number): number {
   return frame.unit * storeOf(rate / frame.pace, frame.turning);
 }
 
-export function turned(frame: Frame, store: number): number {
+function turned(frame: Frame, store: number): number {
   return frame.pace * rateOf(store / frame.unit, frame.turning);
 }
 

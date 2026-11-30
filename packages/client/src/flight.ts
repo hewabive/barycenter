@@ -252,6 +252,7 @@ const MODES: { name: Steering; label: string; glyph: Glyph; tone: string; title:
   },
   { name: "plan", label: "Plan", glyph: "plan", tone: TONES.plan, title: "Along the next push" },
 ];
+const SEED = 142;
 const KEYS: [keys: string, deed: string][] = [
   ["W S", "nose up and down"],
   ["A D", "nose left and right"],
@@ -277,13 +278,12 @@ const KEYS: [keys: string, deed: string][] = [
 
 const query = new URLSearchParams(location.search);
 const asked = Number.parseInt(query.get("seed") ?? "", 10);
-const seed = Number.isFinite(asked) ? asked : 1;
-const settled = query.get("home") !== "0";
+const seed = Number.isFinite(asked) ? asked : SEED;
 const given = Number.parseFloat(query.get("star") ?? "");
 const starMass = Number.isFinite(given) && given > 0 ? Math.min(60, Math.max(0.013, given)) : null;
 const old = Number.parseFloat(query.get("age") ?? "");
 const starAge = Number.isFinite(old) && old > 0 ? Math.min(13, Math.max(1e-4, old)) : null;
-const search = new URLSearchParams({ seed: String(seed), home: settled ? "1" : "0" });
+const search = new URLSearchParams({ seed: String(seed) });
 if (starMass !== null) {
   search.set("star", String(starMass));
 }
@@ -305,7 +305,6 @@ if (grounded) {
 history.replaceState(null, "", `?${search}`);
 
 const system = surveySystem(seed, {
-  settled,
   star: starMass === null ? null : starMass * SUN_MASS,
   age: starAge === null ? null : starAge * GIGAYEAR,
 });
@@ -370,7 +369,6 @@ const say = (text: string) => {
 const lowOver = (id: number) => Math.max(LOW_HEIGHT, LOW_SHARE * rails.radii[id]);
 const first =
   bodies.find((body) => body.name === wished)?.id ??
-  system.home ??
   bodies.find(
     (body) =>
       body.parent !== null && !starborn(body.physics) && starborn(bodies[body.parent].physics),

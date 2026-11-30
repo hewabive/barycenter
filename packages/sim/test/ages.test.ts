@@ -21,7 +21,7 @@ import { SEEDS } from "./systems.ts";
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
 
 test("a system can be given the age of its star", () => {
-  const plan = { settled: false, star: SUN_MASS, age: 11.39 * GIGAYEAR };
+  const plan = { star: SUN_MASS, age: 11.39 * GIGAYEAR };
   let icy = 0;
   let dried = 0;
   let lone = 0;
@@ -45,9 +45,6 @@ test("a system can be given the age of its star", () => {
         assert.ok(wrapped(body.physics) || frozen === (ice > 0.25 && heat < 273));
       }
     }
-    const home = surveySystem(seed, { ...plan, settled: true }).bodies[0].physics;
-    assert.equal(home.mass, SUN_MASS);
-    assert.equal(classOf(home), "yellow star");
   }
   assert.ok(icy > 3 && dried > 1, `${icy} bodies kept the ice they formed of, ${dried} lost it`);
   assert.ok(lone >= 8, `${lone} of ${SEEDS.length} stars were left alone by their companions`);
@@ -55,7 +52,7 @@ test("a system can be given the age of its star", () => {
 
 test("a system is the same at every age, less what its star and its tides took", () => {
   const at = (seed: number, age: number) =>
-    surveySystem(seed, { settled: false, star: SUN_MASS, age: age * GIGAYEAR });
+    surveySystem(seed, { star: SUN_MASS, age: age * GIGAYEAR });
   const names = (system: ReturnType<typeof at>) => system.bodies.map((body) => body.name);
   const circling = (system: ReturnType<typeof at>, moons: boolean) =>
     system.bodies
@@ -226,7 +223,7 @@ test("a young star is wide and cool and settles on the main sequence", () => {
 
 test("a system grows out of the disk of its young star", () => {
   const at = (seed: number, years: number) =>
-    surveySystem(seed, { settled: false, star: SUN_MASS, age: years * YEAR });
+    surveySystem(seed, { star: SUN_MASS, age: years * YEAR });
   const ages = [1e5, 5e5, 2e6, 5e6, 1e7, 3e7, 6e7, 1e8, 1.5e8];
   let early = 0;
   let late = 0;

@@ -507,9 +507,7 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", () 
     [14, "Kemin", 111],
     [146, "Riran", 75],
   ] as const) {
-    const body = sketchSystem(seed, { settled: false, star: null }).bodies.find(
-      (each) => each.name === name,
-    );
+    const body = sketchSystem(seed, { star: null }).bodies.find((each) => each.name === name);
     assert.ok(body !== undefined);
     const { bands, gases, air } = body.physics;
     assert.ok(bands !== undefined && Math.abs(body.physics.heat - heat) < 3, `${name}`);
@@ -536,7 +534,6 @@ test("a body under the light of a Sun at 1 AU keeps no store", () => {
 test("what a frozen world buried stays below, and a cold sea holds its air to the clathrate", () => {
   const named = (seed: number, name: string, age?: number) => {
     const found = sketchSystem(seed, {
-      settled: false,
       star: null,
       ...(age === undefined ? {} : { age: age * GIGAYEAR }),
     }).bodies.find((each) => each.name === name && each.physics.vent !== undefined);

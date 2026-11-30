@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { radiusOf } from "../src/interior.ts";
 import { EARTH_MASS, GIGAYEAR, JUPITER_MASS, lifeOf, SUN_MASS, starHeat } from "../src/physics.ts";
 import { type Section, sectionOf } from "../src/section.ts";
-import { sketchSystem } from "../src/system.ts";
+import { createSystem } from "../src/stub.ts";
 import type { Physics } from "../src/types.ts";
 
 const AGE = 4.567 * GIGAYEAR;
@@ -62,8 +62,8 @@ function cut(physics: Physics, host: Physics | null = null): Section {
 }
 
 test("the Earth is cut into a solid and a molten core, a mantle that turns over and a lid", () => {
-  const system = sketchSystem(1, { settled: true, star: null });
-  const home = system.bodies[system.home ?? 0].physics;
+  const system = createSystem(1);
+  const home = system.bodies[system.home].physics;
   const shares = { iron: 0.325, rock: 0.675 - home.ice, ice: home.ice, gas: 0 };
   const earth = {
     ...home,

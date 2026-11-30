@@ -6,7 +6,7 @@ import type { Shares } from "./sharing.ts";
 import { spread } from "./spread.ts";
 
 test("bodies that share an orbit keep apart and trade places", async () => {
-  const seeds = Array.from({ length: 600 }, (_, at) => 1201 + at);
+  const seeds = Array.from({ length: 600 }, (_, at) => 1417 + at);
   const parts = await spread<Shares>(
     new URL("./sharing.ts", import.meta.url),
     "sharesOf",
@@ -26,7 +26,7 @@ test("bodies that share an orbit keep apart and trade places", async () => {
 
 test("a system comes out the same after others made in the same process", () => {
   const seeds = [1799, 1800];
-  const madeOf = (seed: number) => sketchSystem(seed, { settled: seed % 3 === 0, star: null });
+  const madeOf = (seed: number) => sketchSystem(seed, { star: null });
   const here = JSON.stringify(seeds.map(madeOf));
   const index = new URL("../src/index.ts", import.meta.url).href;
   const alone = execFileSync(
@@ -36,7 +36,7 @@ test("a system comes out the same after others made in the same process", () => 
       "--eval",
       `const { sketchSystem } = await import(${JSON.stringify(index)});
       const made = ${JSON.stringify(seeds)}.map((seed) =>
-        sketchSystem(seed, { settled: seed % 3 === 0, star: null }));
+        sketchSystem(seed, { star: null }));
       process.stdout.write(JSON.stringify(made));`,
     ],
     { encoding: "utf8", maxBuffer: 1 << 28 },

@@ -18,7 +18,7 @@ export function censusOf(seeds: number[]): Census {
   let gassy = 0;
   let bright = 0;
   for (const seed of seeds) {
-    const system = surveySystem(seed, { settled: false, star: null });
+    const system = surveySystem(seed, { star: null });
     const centre = system.bodies[0].physics;
     const kind = classOf(centre);
     gassy += system.bodies.some(({ physics }) => physics.disks.some((disk) => disk.gas > 0))

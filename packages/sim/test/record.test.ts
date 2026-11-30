@@ -123,7 +123,7 @@ test("a record gives the sky every lamp by its share and by its lean to the path
 
 test("a made moon has its planet over its equator and a made planet a companion on its orbit", () => {
   const lanternsOf = (seed: number, name: string) => {
-    const system = sketchSystem(seed, { settled: false, star: null });
+    const system = sketchSystem(seed, { star: null });
     const body = system.bodies.find((each) => each.name === name);
     const record = recordFor(system, name);
     assert.ok(body !== undefined && record !== null);
@@ -193,7 +193,7 @@ test("a body with no spin of its own turns with its month, or else with its orbi
 test("a record gives the light each step of the past of a made planet kept", () => {
   let steps = 0;
   for (let seed = 1; seed <= 24; seed++) {
-    const system = sketchSystem(seed, { settled: false, star: null });
+    const system = sketchSystem(seed, { star: null });
     const { bodies } = system;
     const [star] = bodies;
     const { mass, age } = star.physics;
@@ -261,45 +261,43 @@ test("the record of a body at its age is the body as it is made", () => {
   let worlds = 0;
   let moons = 0;
   let held = 0;
-  for (let seed = 1; seed <= 24; seed++) {
-    for (const settled of [true, false]) {
-      const system = sketchSystem(seed, { settled, star: null });
-      const { bodies } = system;
-      const worldsHere = new Set(planets(bodies));
-      for (const body of bodies) {
-        const { physics, parent, shared, gathered, freed, slanted } = body;
-        const record = recordFor(system, body.name);
-        if (record === null || parent === null || shared !== null || freed !== null) {
-          continue;
-        }
-        const label = `seed ${seed} ${settled}, ${body.name}`;
-        const leg = legAt(record, physics.age);
-        const { stretch } = leg;
-        if (!worldsHere.has(body)) {
-          const led = bodies.some((other) => other.shared?.with === body.id);
-          if (gathered === null && !led) {
-            assert.equal(leg.kept, physics.lock !== undefined, label);
-            moons += 1;
-          }
-          continue;
-        }
-        const lock = leg.lock?.(physics.age);
-        assert.equal(lock === undefined, physics.lock === undefined, label);
-        if (lock !== undefined && physics.lock !== undefined) {
-          assert.ok(close(lock, physics.lock, 1e-4), `${label}: ${lock} ${physics.lock}`);
-          assert.ok(close(physics.year / physics.day, lock, 1e-4), label);
-          held += 1;
-        }
-        if (slanted?.by === "cycles") {
-          const now = leg.swing?.oval(physics.age) ?? Number.NaN;
-          assert.ok(Math.abs(now - physics.stretch) < 0.05, `${label}: ${now}`);
-        } else {
-          const mean = starlightAt(record, physics.age);
-          assert.ok(close(mean, physics.light, 1e-3), `${label}: ${mean} ${physics.light}`);
-          assert.ok(Math.abs(stretch(physics.age) - physics.stretch) < 1e-4, label);
-        }
-        worlds += 1;
+  for (let seed = 1; seed <= 48; seed++) {
+    const system = sketchSystem(seed, { star: null });
+    const { bodies } = system;
+    const worldsHere = new Set(planets(bodies));
+    for (const body of bodies) {
+      const { physics, parent, shared, gathered, freed, slanted } = body;
+      const record = recordFor(system, body.name);
+      if (record === null || parent === null || shared !== null || freed !== null) {
+        continue;
       }
+      const label = `seed ${seed}, ${body.name}`;
+      const leg = legAt(record, physics.age);
+      const { stretch } = leg;
+      if (!worldsHere.has(body)) {
+        const led = bodies.some((other) => other.shared?.with === body.id);
+        if (gathered === null && !led) {
+          assert.equal(leg.kept, physics.lock !== undefined, label);
+          moons += 1;
+        }
+        continue;
+      }
+      const lock = leg.lock?.(physics.age);
+      assert.equal(lock === undefined, physics.lock === undefined, label);
+      if (lock !== undefined && physics.lock !== undefined) {
+        assert.ok(close(lock, physics.lock, 1e-4), `${label}: ${lock} ${physics.lock}`);
+        assert.ok(close(physics.year / physics.day, lock, 1e-4), label);
+        held += 1;
+      }
+      if (slanted?.by === "cycles") {
+        const now = leg.swing?.oval(physics.age) ?? Number.NaN;
+        assert.ok(Math.abs(now - physics.stretch) < 0.05, `${label}: ${now}`);
+      } else {
+        const mean = starlightAt(record, physics.age);
+        assert.ok(close(mean, physics.light, 1e-3), `${label}: ${mean} ${physics.light}`);
+        assert.ok(Math.abs(stretch(physics.age) - physics.stretch) < 1e-4, label);
+      }
+      worlds += 1;
     }
   }
   assert.ok(worlds > 250 && moons > 180 && held > 60, `${worlds} ${moons} ${held}`);
@@ -310,7 +308,7 @@ test("a body is shown with the day its record gives at its age, the day its clim
   let moved = 0;
   for (let seed = 1; seed <= 24; seed++) {
     for (const years of [null, 5e7, 2e9, 9e9]) {
-      const plan = { settled: years === null, star: null, ...(years && { age: years * YEAR }) };
+      const plan = { star: null, ...(years && { age: years * YEAR }) };
       const system = sketchSystem(seed, plan);
       const { bodies } = system;
       for (const body of bodies) {
@@ -351,7 +349,7 @@ test("the day of a planet runs into the day its star holds it at, but for a heav
   let joined = 0;
   let heavy = 0;
   for (let seed = 1; seed <= 60; seed++) {
-    const system = sketchSystem(seed, { settled: false, star: null, age: 5e7 * YEAR });
+    const system = sketchSystem(seed, { star: null, age: 5e7 * YEAR });
     for (const body of planets(system.bodies)) {
       const record = recordFor(system, body.name);
       const held = record?.legs.find(({ what }) => what === "held")?.from ?? 0;
@@ -419,7 +417,7 @@ test("each step of a climate reads the day of its time", () => {
 test("a planet turns freely until the time that holds it to its star", () => {
   let events = 0;
   for (let seed = 1; seed <= 60; seed++) {
-    const system = sketchSystem(seed, { settled: false, star: null });
+    const system = sketchSystem(seed, { star: null });
     for (const body of planets(system.bodies)) {
       const record = recordFor(system, body.name);
       const past = body.physics.vent?.past ?? [];
@@ -446,7 +444,7 @@ test("a planet turns freely until the time that holds it to its star", () => {
 });
 
 test("a companion lights what it lights as it swells, sheds its envelope and draws off", () => {
-  const system = sketchSystem(596, { settled: false, star: null });
+  const system = sketchSystem(596, { star: null });
   const lit = system.bodies.find(({ name }) => name === "Ollil");
   const record = recordFor(system, "Ollil");
   assert.ok(lit !== undefined && record !== null);
@@ -472,7 +470,7 @@ test("a companion lights what it lights as it swells, sheds its envelope and dra
 });
 
 test("a moon torn from its planet keeps its past there and is lit by its star alone after", () => {
-  const system = sketchSystem(53, { settled: false, star: null });
+  const system = sketchSystem(53, { star: null });
   const moon = system.bodies.find(({ freed }) => freed !== null);
   assert.ok(moon !== undefined);
   const record = recordFor(system, moon.name);
@@ -499,9 +497,7 @@ const READS: [seed: number, ages: [number, number]][] = [
 test("a record gives the same at a time whatever age its system is read at", () => {
   let read = 0;
   for (const [seed, ages] of READS) {
-    const [young, old] = ages.map((age) =>
-      sketchSystem(seed, { settled: false, star: null, age: age * GIGAYEAR }),
-    );
+    const [young, old] = ages.map((age) => sketchSystem(seed, { star: null, age: age * GIGAYEAR }));
     for (const body of young.bodies) {
       const one = recordFor(young, body.name);
       const other = recordFor(old, body.name);
@@ -593,7 +589,7 @@ test("a stretch that swings far enough thaws a frozen world, as Spiegel and othe
 });
 
 test("the cycles of a planet reach its moons along their past", () => {
-  const system = sketchSystem(69, { settled: false, star: null });
+  const system = sketchSystem(69, { star: null });
   const ritul = system.bodies.find(({ name }) => name === "Ritul");
   assert.ok(ritul !== undefined && ritul.slanted?.by === "cycles");
   const { age, stretch, light } = ritul.physics;
@@ -614,7 +610,7 @@ test("the cycles of a planet reach its moons along their past", () => {
   assert.ok(moons.length > 2);
   const calm = legAt(record, 1e6 * YEAR);
   assert.ok(calm.what === "laid" && calm.stretch(1e6 * YEAR) < 0.2);
-  const far = sketchSystem(218, { settled: false, star: null });
+  const far = sketchSystem(218, { star: null });
   let slow = 0;
   for (const { name, physics, slanted } of far.bodies) {
     const told = recordFor(far, name);

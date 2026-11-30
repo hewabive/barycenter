@@ -236,7 +236,7 @@ test("a planet in gas rounds by what it yields turning as its star holds it, not
 test("made planets end in the states of their orbits and turn as those say", () => {
   const states = new Map<number, number>();
   for (let seed = 1; seed <= 120; seed++) {
-    const system = sketchSystem(seed, { settled: false, star: null });
+    const system = sketchSystem(seed, { star: null });
     for (const body of system.bodies) {
       const { physics } = body;
       const host = body.parent === null ? null : system.bodies[body.parent];

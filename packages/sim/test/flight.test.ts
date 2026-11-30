@@ -58,49 +58,43 @@ function push(heading: Heading, force: number, dry = 1000): Burn {
 
 test("the rails put every body where the core puts it, and give its speed", () => {
   for (const seed of [1, 2, 26, 191, 396, 522]) {
-    for (const settled of [true, false]) {
-      const system = surveySystem(seed, { settled, star: null });
-      const rails = railsOf(system);
-      const at = new Float64Array(3 * rails.count);
-      const speed = new Float64Array(3 * rails.count);
-      const before = new Float64Array(3 * rails.count);
-      const after = new Float64Array(3 * rails.count);
-      const spare = new Float64Array(3 * rails.count);
-      const quickest = Math.min(
-        ...system.bodies.filter((body) => body.parent !== null).map((body) => body.year),
-      );
-      const blink = 1e-5 * quickest;
-      for (const time of [0, 3.3e7, 1.7e9]) {
-        rails.place(time, at, speed);
-        rails.place(time - blink, before, spare);
-        rails.place(time + blink, after, spare);
-        for (const body of system.bodies) {
-          const label = `seed ${seed} ${body.name} at ${time}`;
-          const base = 3 * body.id;
-          const truly = positionOf(system, body.id, time, true);
-          const far = Math.hypot(truly.x, truly.y, truly.z);
-          const off = Math.hypot(
-            at[base] - truly.x,
-            at[base + 1] - truly.y,
-            at[base + 2] - truly.z,
-          );
-          assert.ok(off <= 1e-10 * far + 1e-3, `${label}: ${off} m off`);
-          const swift = Math.hypot(speed[base], speed[base + 1], speed[base + 2]);
-          const slip = Math.hypot(
-            (after[base] - before[base]) / (2 * blink) - speed[base],
-            (after[base + 1] - before[base + 1]) / (2 * blink) - speed[base + 1],
-            (after[base + 2] - before[base + 2]) / (2 * blink) - speed[base + 2],
-          );
-          const coarse = (4e-15 * far + 4e-16 * time * swift) / blink;
-          assert.ok(slip <= 1e-6 * swift + coarse + 1e-6, `${label}: ${slip} m/s`);
-        }
+    const system = surveySystem(seed, { star: null });
+    const rails = railsOf(system);
+    const at = new Float64Array(3 * rails.count);
+    const speed = new Float64Array(3 * rails.count);
+    const before = new Float64Array(3 * rails.count);
+    const after = new Float64Array(3 * rails.count);
+    const spare = new Float64Array(3 * rails.count);
+    const quickest = Math.min(
+      ...system.bodies.filter((body) => body.parent !== null).map((body) => body.year),
+    );
+    const blink = 1e-5 * quickest;
+    for (const time of [0, 3.3e7, 1.7e9]) {
+      rails.place(time, at, speed);
+      rails.place(time - blink, before, spare);
+      rails.place(time + blink, after, spare);
+      for (const body of system.bodies) {
+        const label = `seed ${seed} ${body.name} at ${time}`;
+        const base = 3 * body.id;
+        const truly = positionOf(system, body.id, time, true);
+        const far = Math.hypot(truly.x, truly.y, truly.z);
+        const off = Math.hypot(at[base] - truly.x, at[base + 1] - truly.y, at[base + 2] - truly.z);
+        assert.ok(off <= 1e-10 * far + 1e-3, `${label}: ${off} m off`);
+        const swift = Math.hypot(speed[base], speed[base + 1], speed[base + 2]);
+        const slip = Math.hypot(
+          (after[base] - before[base]) / (2 * blink) - speed[base],
+          (after[base + 1] - before[base + 1]) / (2 * blink) - speed[base + 1],
+          (after[base + 2] - before[base + 2]) / (2 * blink) - speed[base + 2],
+        );
+        const coarse = (4e-15 * far + 4e-16 * time * swift) / blink;
+        assert.ok(slip <= 1e-6 * swift + coarse + 1e-6, `${label}: ${slip} m/s`);
       }
-      assert.equal(rails.pulls.length, system.bodies.length);
-      assert.equal(rails.domains[0], Number.POSITIVE_INFINITY);
-      for (const body of system.bodies.slice(1)) {
-        assert.ok(rails.domains[body.id] > 0, body.name);
-        assert.ok(rails.domains[body.id] < body.physics.orbit, body.name);
-      }
+    }
+    assert.equal(rails.pulls.length, system.bodies.length);
+    assert.equal(rails.domains[0], Number.POSITIVE_INFINITY);
+    for (const body of system.bodies.slice(1)) {
+      assert.ok(rails.domains[body.id] > 0, body.name);
+      assert.ok(rails.domains[body.id] < body.physics.orbit, body.name);
     }
   }
 });
@@ -249,7 +243,7 @@ test("a flight ends where it meets the ground", () => {
 
 test("a ship set down around a body circles it, and knows what it circles", () => {
   for (const seed of [1, 4, 16]) {
-    const system = surveySystem(seed, { settled: true, star: null });
+    const system = surveySystem(seed, { star: null });
     const rails = railsOf(system);
     const at = new Float64Array(3 * rails.count);
     const speed = new Float64Array(3 * rails.count);
@@ -280,7 +274,7 @@ test("a ship set down around a body circles it, and knows what it circles", () =
 });
 
 test("sixty degrees ahead of a planet a body stays with nothing to hold it", () => {
-  const system = surveySystem(40, { settled: true, star: null });
+  const system = surveySystem(136, { star: null });
   const stars = system.bodies.filter((body) => starborn(body.physics));
   assert.equal(stars.length, 1);
   const planet = system.bodies
@@ -551,12 +545,12 @@ test("a forecast ends at the ground", () => {
 });
 
 test("a forecast follows a ship out of the hold of a moon and round its planet", () => {
-  const system = surveySystem(1, { settled: true, star: null });
+  const system = surveySystem(500, { star: null });
   const rails = railsOf(system);
   const fly = createFlyer(rails);
-  const home = system.home ?? 0;
-  const moon = system.bodies.find((body) => body.parent === home);
-  assert.ok(moon !== undefined);
+  const planet = system.bodies.findIndex((body) => body.name === "Artua");
+  const moon = system.bodies.find((body) => body.parent === planet);
+  assert.ok(planet > 0 && moon !== undefined);
   const state = circling(rails, system, moon.id, 2e5, 0);
   const low = createForecast(rails, fly, createFlight(0, [...state, 1]), [], null, 6000);
   low.extend(1e5);
@@ -573,17 +567,17 @@ test("a forecast follows a ship out of the hold of a moon and round its planet",
   );
   leaving.extend(1e5);
   const holds = Array.from(leaving.holds.subarray(0, leaving.count));
-  assert.ok(holds.includes(home), "the ship comes into the hold of the planet");
+  assert.ok(holds.includes(planet), "the ship comes into the hold of the planet");
   assert.equal(holds[0], moon.id);
-  const out = holds.indexOf(home);
+  const out = holds.indexOf(planet);
   const { nearest } = passesOf(leaving, rails.count, moon.id, leaving.times[out]);
   assert.ok(nearest === null || nearest.gap > rails.radii[moon.id]);
   assert.ok(leaving.times[leaving.count - 1] > 5 * 86400);
 });
 
 test("between a planet and its star a ship hangs where the formula says, and not for long", () => {
-  const system = surveySystem(1, { settled: true, star: null });
-  const id = system.home ?? 0;
+  const system = surveySystem(500, { star: null });
+  const id = system.bodies.findIndex((each) => each.name === "Artua");
   const body = system.bodies[id];
   const rails = railsOf(system);
   const fly = createFlyer(rails);

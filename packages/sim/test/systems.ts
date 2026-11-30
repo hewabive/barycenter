@@ -12,6 +12,8 @@ import type { State } from "../src/types.ts";
 
 export const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
+const MORE_SEEDS = SEEDS.map((seed) => seed + SEEDS.length);
+
 export const LATE_SEEDS = [21, 24, 26, 68, 75, 204, 264];
 
 const worldsKept = new Map<number, State>();
@@ -29,17 +31,10 @@ export function worldOf(seed: number): State {
 let sketchesMade: { label: string; system: Sketch }[] | null = null;
 
 export function sketches(): { label: string; system: Sketch }[] {
-  const wild = (seed: number) => ({
-    label: `wild seed ${seed}`,
-    system: sketched(seed, { settled: false, star: null }),
-  });
-  sketchesMade ??= [
-    ...SEEDS.flatMap((seed) => [
-      { label: `seed ${seed}`, system: worldOf(seed).map.system },
-      wild(seed),
-    ]),
-    ...LATE_SEEDS.map(wild),
-  ];
+  sketchesMade ??= [...SEEDS, ...MORE_SEEDS, ...LATE_SEEDS].map((seed) => ({
+    label: `seed ${seed}`,
+    system: sketched(seed, { star: null }),
+  }));
   return sketchesMade;
 }
 
@@ -54,7 +49,7 @@ export function sharing(system: Sketch, body: Body): boolean {
 const sketchesKept = new Map<string, Sketch>();
 
 export function sketched(seed: number, plan: Plan): Sketch {
-  const key = `${seed} ${plan.settled} ${plan.star} ${plan.age}`;
+  const key = `${seed} ${plan.star} ${plan.age}`;
   const known = sketchesKept.get(key);
   if (known !== undefined) {
     return known;

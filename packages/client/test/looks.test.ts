@@ -73,7 +73,7 @@ test("a star is drawn by what its life has made of it", () => {
 });
 
 test("a ring breaks into narrower and fainter bands as it thins", () => {
-  const ringed = surveySystem(3, { settled: true, star: null }).bodies.find(
+  const ringed = surveySystem(3, { star: null }).bodies.find(
     (body) => body.parent !== null && body.physics.disks.some((disk) => disk.lasts > 0),
   );
   assert.ok(ringed !== undefined);
@@ -121,9 +121,8 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
   assert.deepEqual(spansOf([-0.5, 0.4]), [-0.5, 0.4, 3, 3]);
   assert.deepEqual(spansOf([]), [3, 3, 3, 3]);
   assert.deepEqual(spansOf([-1, -0.9, -0.1, 0.1, 0.9, 1]), [-9, -0.9, 0.9, 9]);
-  const named = (seed: number, settled: boolean, name: string, age: number | null = null) => {
+  const named = (seed: number, name: string, age: number | null = null) => {
     const system = sketchSystem(seed, {
-      settled,
       star: null,
       age: age === null ? null : age * GIGAYEAR,
     });
@@ -131,16 +130,16 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     assert.ok(body?.physics.bands !== undefined, name);
     return body.physics;
   };
-  const home = named(6, true, "Tanoon");
-  const capped = rimeOf(home);
+  const iced = named(500, "Artua");
+  const capped = rimeOf(iced);
   assert.equal(capped.facing, false);
   assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9);
-  assert.ok(capped.share >= (home.bands?.ice ?? 1) && capped.share < 0.2, `${capped.share}`);
+  assert.ok(capped.share >= (iced.bands?.ice ?? 1) && capped.share < 0.2, `${capped.share}`);
   assert.ok(capped.thaw[0] > -0.9 && capped.thaw[1] < 0.9 && capped.thaw[0] < capped.thaw[1]);
-  const eye = rimeOf(named(96, false, "Zeshal", 0.5));
+  const eye = rimeOf(named(96, "Zeshal", 0.5));
   assert.equal(eye.facing, true);
   assert.ok(eye.sea[0] === -9 && eye.sea[1] > 0 && eye.sea[2] === 3, `${eye.sea}`);
-  const bare = rimeOf(named(1, true, "Keras"));
+  const bare = rimeOf(named(28, "Notul"));
   assert.equal(bare.share, 0);
   assert.deepEqual(bare.thaw, [-2, 2]);
 });

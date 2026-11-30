@@ -136,7 +136,6 @@ const AT_REST = "at rest";
 
 interface Choice {
   seed: number;
-  settled: boolean;
   star: number | null;
   age: number | null;
   real: boolean;
@@ -145,26 +144,21 @@ interface Choice {
 const choiceOf = (search: string): Choice => {
   const query = new URLSearchParams(search);
   const asked = Number.parseInt(query.get("seed") ?? "", 10);
-  const settled = query.get("home") === "1";
   const given = Number.parseFloat(query.get("star") ?? "");
   const old = Number.parseFloat(query.get("age") ?? "");
   return {
     seed: Number.isFinite(asked) ? asked : Math.floor(Math.random() * 1e6),
-    settled,
     star: Number.isFinite(given) && given > 0 ? Math.min(60, Math.max(0.013, given)) : null,
-    age:
-      !settled && Number.isFinite(old) && old > 0
-        ? Math.min(AGE_MOST, Math.max(AGE_LEAST, old))
-        : null,
+    age: Number.isFinite(old) && old > 0 ? Math.min(AGE_MOST, Math.max(AGE_LEAST, old)) : null,
     real: query.get("scale") === "real",
   };
 };
 const address = (next: Choice) => {
-  const search = new URLSearchParams({ seed: String(next.seed), home: next.settled ? "1" : "0" });
+  const search = new URLSearchParams({ seed: String(next.seed) });
   if (next.star !== null) {
     search.set("star", String(next.star));
   }
-  if (!next.settled && next.age !== null) {
+  if (next.age !== null) {
     search.set("age", String(next.age));
   }
   if (next.real) {
@@ -174,7 +168,6 @@ const address = (next: Choice) => {
 };
 const make = (next: Choice) => {
   const plan = {
-    settled: next.settled,
     star: next.star === null ? null : next.star * SUN_MASS,
     age: next.age === null ? null : next.age * GIGAYEAR,
   };
@@ -1296,14 +1289,12 @@ const ageSlide = el("input", {
   step: "0.01",
 });
 const ageRead = el("span", { class: "clock" });
-const homeField = el("input", { type: "checkbox" });
 const go = (next: number, scale = choice.real) => {
   const mass = Number.parseFloat(starField.value);
   const age = Number.parseFloat(ageField.value);
   const wanted = choiceOf(
     address({
       seed: next,
-      settled: homeField.checked,
       star: Number.isFinite(mass) && mass > 0 ? mass : null,
       age: Number.isFinite(age) && age > 0 ? age : null,
       real: scale,
@@ -1331,7 +1322,6 @@ for (const field of [seedField, starField, ageField]) {
     }
   });
 }
-homeField.addEventListener("change", () => go(read()));
 ageSlide.addEventListener("input", () => {
   write(ageRead, lived(GIGAYEAR * 10 ** Number(ageSlide.value)));
 });
@@ -1444,19 +1434,12 @@ topbar.append(
       "label",
       {
         class: "age",
-        title:
-          "The age of the system in billions of years, where there is no home; left empty, it is drawn with the seed",
+        title: "The age of the system in billions of years; left empty, it is drawn with the seed",
       },
       "Age",
       ageField,
       ageSlide,
       ageRead,
-    ),
-    el(
-      "label",
-      { title: "Make the system around a living home, as a game does" },
-      homeField,
-      "home",
     ),
     scale,
     cutter,
@@ -1545,9 +1528,7 @@ const settle = (kept: number | null) => {
   starField.value = choice.star === null ? "" : String(choice.star);
   ageField.value = choice.age === null ? "" : String(choice.age);
   ageSlide.value = String(Math.log10(star.physics.age / GIGAYEAR));
-  ageSlide.disabled = choice.settled;
   write(ageRead, lived(star.physics.age));
-  homeField.checked = choice.settled;
   write(scale, choice.real ? "Drawn scale" : "Real scale");
   scale.title = choice.real
     ? "Show the system on the scale of the game, squeezed to fit a screen"
@@ -1575,10 +1556,6 @@ const settle = (kept: number | null) => {
       { class: "hint" },
       `${planets} planets, ${system.bodies.length - suns.length - planets} moons and ${suns.reduce((sum, body) => sum + body.physics.disks.length, 0)} ${
         suns.some((body) => body.physics.disks.some((disk) => disk.gas > 0)) ? "disks" : "belts"
-      } · ${
-        system.home === null
-          ? "no home"
-          : `home ${system.bodies[system.home].name}, the system of world seed ${choice.seed}`
       }`,
     ),
   );
@@ -1595,17 +1572,14 @@ const settle = (kept: number | null) => {
     return row;
   });
   roster.replaceChildren(...rows);
-  show(kept ?? system.home ?? star.id);
+  show(kept ?? star.id);
   if (kept === null) {
     sheet.scrollTop = 0;
   }
   document.body.dataset.done = "true";
 };
 const aged = (next: Choice) =>
-  next.seed === choice.seed &&
-  next.settled === choice.settled &&
-  next.star === choice.star &&
-  next.real === choice.real;
+  next.seed === choice.seed && next.star === choice.star && next.real === choice.real;
 const survivor = (body: Body, from: Body[]): Body | null =>
   system.bodies.find((other) => other.name === body.name) ??
   (body.parent === null ? null : survivor(from[body.parent], from));

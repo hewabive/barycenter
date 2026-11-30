@@ -308,14 +308,12 @@ export interface Freed {
   falls: number | null;
 }
 
-export interface StarSystem {
-  home: number;
+export interface Sketch {
   bodies: Body[];
 }
 
-export interface Sketch {
-  home: number | null;
-  bodies: Body[];
+export interface StarSystem extends Sketch {
+  home: number;
 }
 
 export interface Survey extends Sketch {

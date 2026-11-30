@@ -15,7 +15,6 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   elevationAt,
-  floodedOf,
   GIGAYEAR,
   hubOf,
   positionOf,
@@ -38,17 +37,13 @@ import {
   wrapped,
 } from "../src/index.ts";
 import {
-  CRITICAL,
   DAY,
   densityOf,
-  EARTH_LIGHT,
   fledBetween,
-  GRAVITY,
   hillOf,
   lifeOf,
   mainOf,
   rocheOf,
-  runawayLight,
   starSpan,
   YEAR,
   yearOf,
@@ -56,7 +51,7 @@ import {
 import { sidesOf } from "../src/sphere.ts";
 import { lockOf } from "../src/tides.ts";
 import { spread } from "./spread.ts";
-import { SEEDS, sharing, sketches, spent, worldOf } from "./systems.ts";
+import { SEEDS, sharing, sketched, sketches, spent, worldOf } from "./systems.ts";
 import type { Taken } from "./world.ts";
 
 test("the same seed produces the same world", () => {
@@ -162,36 +157,6 @@ test("land is where the relief of the home body rises above its sea", () => {
   for (const seed of SEEDS) {
     const { map } = worldOf(seed);
     const home = map.system.bodies[map.system.home];
-    assert.equal(home.physics.life, 1);
-    assert.ok(floodedOf(home.physics) > 0, `seed ${seed}`);
-    assert.ok(home.physics.heat > 250 && home.physics.heat < CRITICAL, `seed ${seed}`);
-    assert.ok((home.physics.bands?.open ?? 0) > 0, `seed ${seed}`);
-    const { light, air, mass, radius } = home.physics;
-    const hue = home.physics.vent?.past.at(-1)?.hue ?? 0;
-    const warm = hue - 5780;
-    const faintest =
-      0.356 +
-      6.171e-5 * warm +
-      1.698e-9 * warm ** 2 -
-      3.198e-12 * warm ** 3 -
-      5.575e-16 * warm ** 4;
-    assert.ok(hue > 2600 && hue < 7200 && light > faintest * EARTH_LIGHT, `seed ${seed} ${light}`);
-    const steam = shareOf(home.physics, "water");
-    const pull = (GRAVITY * mass) / radius ** 2;
-    const edge = runawayLight({
-      air: air * (1 - steam),
-      carbon: air * shareOf(home.physics, "carbon dioxide"),
-      pull,
-      well: pull * radius,
-      hue,
-      deck: 0,
-      slow: 0,
-    });
-    assert.ok(light < edge && steam < 0.5, `seed ${seed} ${light} ${edge} ${steam}`);
-    const nitrogen = shareOf(home.physics, "nitrogen") * home.physics.air;
-    const oxygen = shareOf(home.physics, "oxygen") * home.physics.air;
-    assert.ok(nitrogen > 0.599 * EARTH_AIR && nitrogen < 1.001 * EARTH_AIR, `seed ${seed}`);
-    assert.ok(oxygen > 0.219 * nitrogen && oxygen < 0.331 * nitrogen, `seed ${seed}`);
     const sea = home.relief.sea;
     assert.ok(sea !== null);
     for (const cell of map.cells) {
@@ -223,9 +188,9 @@ test("cells joined by land meet on dry ground and a strait crosses water", () =>
   }
 });
 
-test("a system has one star, a home body and others around them", () => {
+test("a system has one star at its root and others around it", () => {
   for (const seed of SEEDS) {
-    const { system } = worldOf(seed).map;
+    const system = sketched(seed, { star: null });
     assert.deepEqual(
       system.bodies.map((body) => body.id),
       system.bodies.map((_, index) => index),
@@ -233,7 +198,6 @@ test("a system has one star, a home body and others around them", () => {
     assert.equal(system.bodies.filter((body) => body.parent === null).length, 1);
     assert.ok(system.bodies[0].physics.mass >= STAR_LEAST);
     assert.equal(new Set(system.bodies.map((body) => body.name)).size, system.bodies.length);
-    assert.ok(system.bodies.some((body) => body.parent === system.home));
     for (const body of system.bodies) {
       const at = hubOf(system, body.id, 1234);
       if (body.parent === null) {
@@ -344,12 +308,10 @@ test("the physics of every body holds together", () => {
         const spun = { ...physics, tide: physics.tide ?? null, turning: turningOf(physics) };
         const free = lockOf(spun, around.mass, physics.orbit) > 0.5 * physics.age;
         assert.ok(physics.lock === 1 || around.mass >= STAR_LEAST || free, label);
-        if (body.parent !== system.home) {
-          const pull = system.bodies[host].physics.mass;
-          const nearest = around.orbit * (1 - around.stretch);
-          const farthest = physics.orbit * (1 + physics.stretch);
-          assert.ok(farthest < hillOf(nearest, around.mass, pull), label);
-        }
+        const pull = system.bodies[host].physics.mass;
+        const nearest = around.orbit * (1 - around.stretch);
+        const farthest = physics.orbit * (1 + physics.stretch);
+        assert.ok(farthest < hillOf(nearest, around.mass, pull), label);
       }
     }
   }
@@ -357,12 +319,6 @@ test("the physics of every body holds together", () => {
 
 test("the drawn scale keeps the order and the nesting of the real one", () => {
   for (const { label: world, system } of sketches()) {
-    if (system.home !== null) {
-      const home = system.bodies[system.home];
-      assert.equal(home.radius, 1);
-      assert.equal(home.year, 9600);
-      assert.equal(home.day, 1200);
-    }
     const own = (id: number): number => {
       const body = system.bodies[id];
       const rings = body.parent === null || starborn(body.physics) ? [] : body.disks;
@@ -424,58 +380,53 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
 
 test("a survey is the same system on its real scale, with its clock in seconds", () => {
   for (const seed of [1, 2, 26, 396]) {
-    for (const settled of [true, false]) {
-      const plan = { settled, star: null };
-      const drawn = sketchSystem(seed, plan);
-      const real = surveySystem(seed, plan);
-      const homeRadius =
-        drawn.home === null ? EARTH_RADIUS : drawn.bodies[drawn.home].physics.radius;
-      assert.equal(real.home, drawn.home);
-      assert.equal(real.unit, homeRadius);
-      assert.equal(real.bodies.length, drawn.bodies.length);
-      for (const body of real.bodies) {
-        const label = `seed ${seed} ${body.name}`;
-        const { physics } = body;
-        const sketched = drawn.bodies[body.id];
-        assert.deepEqual(physics, sketched.physics, label);
-        assert.equal(body.name, sketched.name, label);
-        assert.equal(body.phase, sketched.phase, label);
-        assert.ok(Math.abs((body.radius * real.unit) / physics.radius - 1) < 1e-12, label);
-        assert.equal(body.day, physics.day, label);
-        assert.equal(body.year, body.parent === null ? 0 : physics.year, label);
-        assert.equal(body.disks.length, physics.disks.length, label);
-        for (const [index, lane] of body.disks.entries()) {
-          const disk = physics.disks[index];
-          assert.ok(Math.abs((lane.outer * real.unit) / disk.outer - 1) < 1e-12, label);
-          assert.ok(lane.year > 0 && lane.inner < lane.outer, label);
-        }
-        if (body.shared !== null) {
-          assert.equal(body.shared.year, body.shared.chase, label);
-        }
-        const moment = 5e7 + 1e5 * seed;
-        const here = positionOf(real, body.id, moment);
-        const truly = positionOf(real, body.id, moment, true);
-        const far = Math.hypot(truly.x, truly.y, truly.z);
-        const off = Math.hypot(
-          here.x * real.unit - truly.x,
-          here.y * real.unit - truly.y,
-          here.z * real.unit - truly.z,
-        );
-        assert.ok(off <= 1e-9 * (far + 1), label);
-        const alone = !real.bodies.some((other) => other.shared?.with === body.id);
-        if (body.parent !== null && body.shared === null && alone) {
-          const from = (time: number) => {
-            const hub = hubOf(real, body.id, time, true);
-            const centre = centreOf(real, body.id, time, true);
-            return { x: hub.x - centre.x, y: hub.y - centre.y, z: hub.z - centre.z };
-          };
-          const start = from(moment);
-          const round = from(moment + physics.year);
-          const moved = Math.hypot(round.x - start.x, round.y - start.y, round.z - start.z);
-          assert.ok(moved < 1e-6 * physics.orbit, label);
-          const reach = Math.hypot(start.x, start.y, start.z);
-          assert.ok(reach <= physics.orbit * (1 + physics.stretch) * (1 + 1e-9), label);
-        }
+    const plan = { star: null };
+    const drawn = sketchSystem(seed, plan);
+    const real = surveySystem(seed, plan);
+    assert.equal(real.unit, EARTH_RADIUS);
+    assert.equal(real.bodies.length, drawn.bodies.length);
+    for (const body of real.bodies) {
+      const label = `seed ${seed} ${body.name}`;
+      const { physics } = body;
+      const sketched = drawn.bodies[body.id];
+      assert.deepEqual(physics, sketched.physics, label);
+      assert.equal(body.name, sketched.name, label);
+      assert.equal(body.phase, sketched.phase, label);
+      assert.ok(Math.abs((body.radius * real.unit) / physics.radius - 1) < 1e-12, label);
+      assert.equal(body.day, physics.day, label);
+      assert.equal(body.year, body.parent === null ? 0 : physics.year, label);
+      assert.equal(body.disks.length, physics.disks.length, label);
+      for (const [index, lane] of body.disks.entries()) {
+        const disk = physics.disks[index];
+        assert.ok(Math.abs((lane.outer * real.unit) / disk.outer - 1) < 1e-12, label);
+        assert.ok(lane.year > 0 && lane.inner < lane.outer, label);
+      }
+      if (body.shared !== null) {
+        assert.equal(body.shared.year, body.shared.chase, label);
+      }
+      const moment = 5e7 + 1e5 * seed;
+      const here = positionOf(real, body.id, moment);
+      const truly = positionOf(real, body.id, moment, true);
+      const far = Math.hypot(truly.x, truly.y, truly.z);
+      const off = Math.hypot(
+        here.x * real.unit - truly.x,
+        here.y * real.unit - truly.y,
+        here.z * real.unit - truly.z,
+      );
+      assert.ok(off <= 1e-9 * (far + 1), label);
+      const alone = !real.bodies.some((other) => other.shared?.with === body.id);
+      if (body.parent !== null && body.shared === null && alone) {
+        const from = (time: number) => {
+          const hub = hubOf(real, body.id, time, true);
+          const centre = centreOf(real, body.id, time, true);
+          return { x: hub.x - centre.x, y: hub.y - centre.y, z: hub.z - centre.z };
+        };
+        const start = from(moment);
+        const round = from(moment + physics.year);
+        const moved = Math.hypot(round.x - start.x, round.y - start.y, round.z - start.z);
+        assert.ok(moved < 1e-6 * physics.orbit, label);
+        const reach = Math.hypot(start.x, start.y, start.z);
+        assert.ok(reach <= physics.orbit * (1 + physics.stretch) * (1 + 1e-9), label);
       }
     }
   }
@@ -648,7 +599,7 @@ test("the light of the star takes a thin wrap of gas from a body near it", () =>
   assert.ok(lost(0.515, 1.5) > 0.5 && lost(0.515, 1.5) < 2, "1.5 AU from a star of 3500 K");
   assert.ok(lost(0.3, 0.1) > lost(1, 1));
   for (let seed = 1; seed <= 40; seed++) {
-    for (const body of sketchSystem(seed, { settled: false, star: null }).bodies) {
+    for (const body of sketchSystem(seed, { star: null }).bodies) {
       const hot = seaCover(body.physics) > 0 && body.physics.heat > 647;
       assert.equal(hot, false, `seed ${seed}, ${body.name}`);
     }

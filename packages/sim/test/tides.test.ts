@@ -23,7 +23,6 @@ import {
   chains,
   cycleOf,
   type Damping,
-  dayedAt,
   dayOf,
   fateOf,
   GATHERED,
@@ -141,7 +140,13 @@ test("a heavy moon was nearer once, and its planet turned faster", () => {
   assert.ok(born > 10 * earth.radius, `${born / earth.radius}`);
   const late = bearerOf(earth);
   const moon = riderOf(mass, born, 3340, true);
-  const bearer = dayedAt(late, now, (made) => pathOf(made, moon).spin);
+  let [short, long] = [HOUR, earth.day];
+  for (let step = 0; step < 60; step++) {
+    const middle = (short + long) / 2;
+    const { spin } = pathOf({ ...late, day: middle }, moon);
+    [short, long] = dayOf(spin, now) < earth.day ? [middle, long] : [short, middle];
+  }
+  const bearer = { ...late, day: long };
   const path = pathOf(bearer, moon);
   const then = fateOf(bearer, path, now);
   assert.ok(Math.abs(then.orbit / today - 1) < 1e-9, `${then.orbit}`);

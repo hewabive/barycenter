@@ -66,19 +66,17 @@ function arrange(circles: Circle[]) {
 }
 
 test("the tree of a made system holds the orbits the generator gave its bodies", () => {
-  for (let seed = 1; seed <= 12; seed++) {
-    for (const settled of [true, false]) {
-      const system = surveySystem(seed, { settled, star: null });
-      const jacobi = jacobiOf(system);
-      for (const body of system.bodies) {
-        if (body.parent === null || body.shared !== null) {
-          continue;
-        }
-        const label = `seed ${seed} ${body.name}`;
-        assert.ok(Math.abs(jacobi.orbits[body.id] / body.physics.orbit - 1) < 1e-3, label);
-        assert.ok(Math.abs(jacobi.stretches[body.id] - body.physics.stretch) < 1e-3, label);
-        assert.ok(Math.abs(jacobi.years[body.id] / body.physics.year - 1) < 1e-3, label);
+  for (let seed = 1; seed <= 24; seed++) {
+    const system = surveySystem(seed, { star: null });
+    const jacobi = jacobiOf(system);
+    for (const body of system.bodies) {
+      if (body.parent === null || body.shared !== null) {
+        continue;
       }
+      const label = `seed ${seed} ${body.name}`;
+      assert.ok(Math.abs(jacobi.orbits[body.id] / body.physics.orbit - 1) < 1e-3, label);
+      assert.ok(Math.abs(jacobi.stretches[body.id] - body.physics.stretch) < 1e-3, label);
+      assert.ok(Math.abs(jacobi.years[body.id] / body.physics.year - 1) < 1e-3, label);
     }
   }
 });
@@ -138,7 +136,7 @@ test("the bulge of a planet on its side keeps a near moon in its equator and not
 });
 
 test("a run leaves out the bodies quicker than its cut and those named absent", () => {
-  const system = surveySystem(1, { settled: true, star: null });
+  const system = surveySystem(500, { star: null });
   const jacobi = jacobiOf(system);
   const ladder = ladderOf(jacobi, 8);
   assert.ok(ladder.length > 2);

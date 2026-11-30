@@ -334,7 +334,7 @@ export function heightOf(physics: Solid, lively: number): number {
 }
 
 export function cratersOf(physics: Physics, lively: number, seed: number): number {
-  if (physics.life > 0 || floodedOf(physics) > 0) {
+  if (floodedOf(physics) > 0) {
     return 0;
   }
   const bare = 1 - smooth(PIT_AIR[0], PIT_AIR[1], Math.log10(Math.max(physics.air, 1)));

@@ -9,12 +9,10 @@ interface Fall {
   kind: MishapKind;
   turns: number;
   cause: Cause;
-  home: boolean;
 }
 
 interface Verdict {
   seed: number;
-  settled: boolean;
   bodies: number;
   falls: Fall[];
 }
@@ -24,7 +22,6 @@ const { values } = parseArgs({
     seed: { type: "string", default: "1" },
     systems: { type: "string", default: "100" },
     turns: { type: "string", default: "10000" },
-    home: { type: "string", default: "both" },
     jobs: { type: "string", default: String(availableParallelism()) },
     list: { type: "boolean", default: false },
     part: { type: "string" },
@@ -35,9 +32,8 @@ const first = Number(values.seed);
 const systems = Number(values.systems);
 const turns = Number(values.turns);
 const jobs = Math.max(1, Math.min(Number(values.jobs), systems));
-const plans = { yes: [true], no: [false], both: [true, false] }[values.home];
-if (plans === undefined || ![first, systems, turns, jobs].every(Number.isFinite)) {
-  throw new Error("Use --seed N --systems N --turns N --home yes|no|both --jobs N [--list].");
+if (![first, systems, turns, jobs].every(Number.isFinite)) {
+  throw new Error("Use --seed N --systems N --turns N --jobs N [--list].");
 }
 
 function print(line: string): void {
@@ -48,39 +44,35 @@ function cell(value: string | number, width: number): string {
   return String(value).padStart(width);
 }
 
-function judge(seed: number, settled: boolean): Verdict {
-  const system = surveySystem(seed, { settled, star: null });
-  const { bodies, home } = system;
+function judge(seed: number): Verdict {
+  const system = surveySystem(seed, { star: null });
+  const { bodies } = system;
   const falls = trial(system, turns).losses.map((loss) => ({
     name: bodies[loss.body].name,
     against: bodies[loss.other].name,
     kind: loss.kind,
     turns: loss.turns,
     cause: loss.cause,
-    home: loss.body === home,
   }));
-  return { seed, settled, bodies: bodies.length - 1, falls };
+  return { seed, bodies: bodies.length - 1, falls };
 }
 
 function share(part: number, whole: number): string {
   return `${((100 * part) / Math.max(1, whole)).toFixed(1)}%`;
 }
 
-function report(verdicts: Verdict[], settled: boolean): void {
-  const mine = verdicts.filter((verdict) => verdict.settled === settled);
-  const broken = mine.filter((verdict) => verdict.falls.length > 0);
-  const bodies = mine.reduce((sum, verdict) => sum + verdict.bodies, 0);
-  const falls = mine.flatMap((verdict) => verdict.falls);
-  const homes = falls.filter((fall) => fall.home).length;
+function report(verdicts: Verdict[]): void {
+  const broken = verdicts.filter((verdict) => verdict.falls.length > 0);
+  const bodies = verdicts.reduce((sum, verdict) => sum + verdict.bodies, 0);
+  const falls = verdicts.flatMap((verdict) => verdict.falls);
   print("");
   print(
-    `${mine.length} systems ${settled ? "with a home" : "with no home"}, seeds ${first}..` +
+    `${verdicts.length} systems, seeds ${first}..` +
       `${first + systems - 1}, every body followed for ${turns / 8} to ${turns} of its turns`,
   );
   print(
-    `a body is lost in ${broken.length} systems (${share(broken.length, mine.length)}), ` +
-      `${falls.length} of ${bodies} bodies (${share(falls.length, bodies)})` +
-      `${settled ? `, the home in ${homes}` : ""}`,
+    `a body is lost in ${broken.length} systems (${share(broken.length, verdicts.length)}), ` +
+      `${falls.length} of ${bodies} bodies (${share(falls.length, bodies)})`,
   );
   print(
     `${"cause".padEnd(30)}${cell("systems", 9)}${cell("bodies", 8)}${cell("half by turn", 14)}`,
@@ -90,10 +82,10 @@ function report(verdicts: Verdict[], settled: boolean): void {
     if (lost.length === 0) {
       continue;
     }
-    const hit = mine.filter((verdict) => verdict.falls.some((fall) => fall.cause === cause));
+    const hit = verdicts.filter((verdict) => verdict.falls.some((fall) => fall.cause === cause));
     const sorted = lost.map((fall) => fall.turns).sort((left, right) => left - right);
     print(
-      `${cause.padEnd(30)}${cell(share(hit.length, mine.length), 9)}${cell(lost.length, 8)}` +
+      `${cause.padEnd(30)}${cell(share(hit.length, verdicts.length), 9)}${cell(lost.length, 8)}` +
         `${cell(sorted[sorted.length >> 1].toFixed(0), 14)}`,
     );
   }
@@ -112,9 +104,7 @@ function report(verdicts: Verdict[], settled: boolean): void {
 function work(part: number): Verdict[] {
   const verdicts: Verdict[] = [];
   for (let seed = first + part; seed < first + systems; seed += jobs) {
-    for (const settled of plans ?? []) {
-      verdicts.push(judge(seed, settled));
-    }
+    verdicts.push(judge(seed));
   }
   return verdicts;
 }
@@ -145,7 +135,5 @@ if (values.part !== undefined) {
 } else {
   const parts = await Promise.all(Array.from({ length: jobs }, (_, part) => hire(part)));
   const verdicts = parts.flat().sort((left, right) => left.seed - right.seed);
-  for (const settled of plans) {
-    report(verdicts, settled);
-  }
+  report(verdicts);
 }

@@ -71,7 +71,7 @@ test("a way between two places in a given time is the one a ship then flies", ()
   assert.equal(lambert(EARTH_PULL, [7e6, 0, 0], [-1.4e7, 0, 0], 9000, [0, 0, 1]), null);
 });
 
-const system = surveySystem(1, { settled: true, star: null });
+const system = surveySystem(500, { star: null });
 const rails = railsOf(system);
 const named = (name: string): number => {
   const body = system.bodies.find((each) => each.name === name);
@@ -87,9 +87,9 @@ const blank: Kick = { time: 600, along: 0, north: 0, out: 0, about: null, drive 
 
 test("a way to a moon is found, and the engine flies the ship past it at the height asked", () => {
   const fly = createFlyer(rails);
-  const home = named("Riran");
-  const moon = named("Surais");
-  const flight = parked(home);
+  const planet = named("Artua");
+  const moon = named("Norax");
+  const flight = parked(planet);
   const { way, trouble } = found(
     seek({ rails, fly, flight, plan: [], kick: blank, target: moon, height: 1e5 }),
   );
@@ -105,11 +105,11 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
   }
   const size = Math.hypot(...forecast.pushes);
   const span = burnFor(drive, 2e4, size);
-  assert.ok(span > 425 && span < 470);
+  assert.ok(span > 455 && span < 500);
   const burn: Burn = {
     ...drive,
     heading: "hold",
-    about: home,
+    about: planet,
     held: {
       x: forecast.pushes[0] / size,
       y: forecast.pushes[1] / size,
@@ -141,12 +141,12 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
 
 test("a way to another planet leaves the hold of the first and passes the second as asked", () => {
   const fly = createFlyer(rails);
-  const planet = named("Elrath");
+  const planet = named("Zeshax");
   const { way } = found(
     seek({
       rails,
       fly,
-      flight: parked(named("Riran")),
+      flight: parked(named("Artua")),
       plan: [],
       kick: blank,
       target: planet,
@@ -155,34 +155,42 @@ test("a way to another planet leaves the hold of the first and passes the second
   );
   assert.ok(way?.settled);
   assert.ok(Math.abs(way.approach.gap - rails.radii[planet] - 1e6) < 5e3);
-  assert.ok(way.cost > 5200 && way.cost < 5900);
+  assert.ok(way.cost > 6250 && way.cost < 7050);
   assert.ok(way.approach.time - way.kick.time > 100 * 86400);
 });
 
 test("a way down to the body a moon circles is found from the moon", () => {
   const fly = createFlyer(rails);
-  const home = named("Riran");
+  const planet = named("Artua");
   const { way } = found(
     seek({
       rails,
       fly,
-      flight: parked(named("Surais")),
+      flight: parked(named("Norax")),
       plan: [],
       kick: { ...blank, time: 15000 },
-      target: home,
+      target: planet,
       height: 3e5,
     }),
   );
   assert.ok(way?.settled);
-  assert.ok(Math.abs(way.approach.gap - rails.radii[home] - 3e5) < 1500);
+  assert.ok(Math.abs(way.approach.gap - rails.radii[planet] - 3e5) < 1500);
   assert.ok(way.cost < 1200);
 });
 
 test("no way is sought to the body the ship circles, nor from a moon to another planet", () => {
   const fly = createFlyer(rails);
-  const home = named("Riran");
+  const planet = named("Artua");
   const same = found(
-    seek({ rails, fly, flight: parked(home), plan: [], kick: blank, target: home, height: 1e5 }),
+    seek({
+      rails,
+      fly,
+      flight: parked(planet),
+      plan: [],
+      kick: blank,
+      target: planet,
+      height: 1e5,
+    }),
   );
   assert.equal(same.trouble, "same");
   assert.equal(same.way, null);
@@ -190,10 +198,10 @@ test("no way is sought to the body the ship circles, nor from a moon to another 
     seek({
       rails,
       fly,
-      flight: parked(named("Surais")),
+      flight: parked(named("Norax")),
       plan: [],
       kick: blank,
-      target: named("Haran"),
+      target: named("Zeshax"),
       height: 1e6,
     }),
   );

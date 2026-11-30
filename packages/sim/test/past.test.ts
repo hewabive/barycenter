@@ -31,7 +31,7 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
   let struckBodies = 0;
   for (const [seed, ages, what] of READS) {
     const [first, ...later] = ages.map((age) =>
-      sketchSystem(seed, { settled: false, star: null, age: age * GIGAYEAR }),
+      sketchSystem(seed, { star: null, age: age * GIGAYEAR }),
     );
     let kept = 0;
     for (const body of first.bodies) {
@@ -170,9 +170,9 @@ const MOONS: [seed: number, what: string][] = [
 test("every moon stands where it stood at a time, whatever age its system is read at", () => {
   let moons = 0;
   for (const [seed, what] of MOONS) {
-    const own = sketchSystem(seed, { settled: false, star: null }).bodies[0].physics.age;
+    const own = sketchSystem(seed, { star: null }).bodies[0].physics.age;
     for (const time of [own, 0.5 * GIGAYEAR]) {
-      const read = (age: number) => sketchSystem(seed, { settled: false, star: null, age });
+      const read = (age: number) => sketchSystem(seed, { star: null, age });
       const now = read(time);
       const later = [2 * time, 10 * GIGAYEAR].filter((age) => age > time).map(read);
       for (const body of now.bodies) {
@@ -202,9 +202,9 @@ test("the heat and the stretch of every held moon at a time are the same whateve
   let moons = 0;
   let steps = 0;
   for (const [seed, what] of HEATED) {
-    const own = sketchSystem(seed, { settled: false, star: null }).bodies[0].physics.age;
+    const own = sketchSystem(seed, { star: null }).bodies[0].physics.age;
     for (const time of [own, 0.5 * GIGAYEAR]) {
-      const read = (age: number) => sketchSystem(seed, { settled: false, star: null, age });
+      const read = (age: number) => sketchSystem(seed, { star: null, age });
       const now = read(time);
       const later = [2 * time, 10 * GIGAYEAR].filter((age) => age > time).map(read);
       for (const body of now.bodies) {

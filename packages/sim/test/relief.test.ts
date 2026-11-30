@@ -16,9 +16,7 @@ import {
 } from "../src/index.ts";
 import { scatter } from "../src/sphere.ts";
 
-const bodies = [1, 2, 4, 6, 7].flatMap(
-  (seed) => surveySystem(seed, { settled: true, star: null }).bodies,
-);
+const bodies = [1, 2, 11, 12, 21].flatMap((seed) => surveySystem(seed, { star: null }).bodies);
 const pocked = bodies.filter((body) => body.relief.craters > 0.5);
 
 test("a bare old body keeps its craters and air, a sea and gas leave none", () => {
@@ -32,7 +30,7 @@ test("a bare old body keeps its craters and air, a sea and gas leave none", () =
       continue;
     }
     assert.ok(relief.height > 0 && relief.height <= 0.05 * physics.radius + 1);
-    if (physics.life > 0 || seaCover(physics) > 0 || physics.air > 1e5) {
+    if (seaCover(physics) > 0 || physics.air > 1e5) {
       assert.equal(relief.craters, 0);
     }
     if (physics.air === 0 && physics.heat < 600 && physics.mass < 1e23 && physics.ice === 0) {
@@ -95,14 +93,13 @@ test("a coarser grain drops small craters and keeps large ones", () => {
 });
 
 test("ground without craters follows the relief within its fine detail", () => {
-  const system = surveySystem(3, { settled: true, star: null });
-  const home = system.bodies[system.home ?? 0];
-  assert.equal(home.relief.craters, 0);
+  const smooth = bodies.find(({ physics, relief }) => !wrapped(physics) && relief.craters === 0);
+  assert.ok(smooth !== undefined);
+  const { height, sea } = smooth.relief;
   for (const at of scatter(300, createRandom(4))) {
-    const coarse =
-      home.relief.height * (elevationAt(home.seed, home.relief, at) - (home.relief.sea ?? 0));
-    assert.ok(Math.abs(groundAt(home, at) - coarse) < 0.08 * home.relief.height);
-    assert.equal(groundAt(home, at, 0.1), coarse);
+    const coarse: number = height * (elevationAt(smooth.seed, smooth.relief, at) - (sea ?? 0));
+    assert.ok(Math.abs(groundAt(smooth, at) - coarse) < 0.08 * height);
+    assert.equal(groundAt(smooth, at, 0.1), coarse);
   }
 });
 

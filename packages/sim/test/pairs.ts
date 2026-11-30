@@ -8,7 +8,7 @@ export function passagesOf(seeds: number[]): number {
   for (const seed of seeds) {
     let before: { names: Set<string>; mass: number } | null = null;
     for (const age of ages) {
-      const system = surveySystem(seed, { settled: false, star: null, age: age * GIGAYEAR });
+      const system = surveySystem(seed, { star: null, age: age * GIGAYEAR });
       const stars = system.bodies.filter((body) => starborn(body.physics));
       const mass = stars.reduce((sum, body) => sum + body.physics.mass, 0);
       const names = new Set(stars.map((body) => body.name));
