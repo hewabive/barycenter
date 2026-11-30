@@ -1927,9 +1927,10 @@ export function heldOf(
 }
 
 export function coverOf(liquid: number, mass: number, radius: number, rise = 0): number {
-  if (!(liquid >= DAMP_LEAST * mass)) {
-    return 0;
-  }
+  return liquid >= DAMP_LEAST * mass ? pooledOver(liquid, mass, radius, rise) : 0;
+}
+
+export function pooledOver(liquid: number, mass: number, radius: number, rise = 0): number {
   const layer =
     ((liquid * EARTH_BASINS) / (EARTH_OCEAN * 4 * Math.PI * radius ** 2)) *
     (gravityOf(mass, radius) / gravityOf(EARTH_MASS, EARTH_RADIUS));

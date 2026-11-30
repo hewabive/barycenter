@@ -103,6 +103,9 @@ const aloftIn = ({ climate }: Zoned, gas: Gas) =>
 const storeIn = ({ bands }: Zoned, gas: Gas): Store | undefined =>
   bands.stores.find((store) => store.gas === gas);
 
+const spannedIn = ({ spans }: Store): number =>
+  spans.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0) / 2;
+
 const cagedIn = ({ bands }: Zoned): number =>
   bands.stores.find((store) => store.phase === "clathrate")?.column ?? 0;
 
@@ -343,6 +346,7 @@ test("Titan keeps its air, with seas of methane at its poles", () => {
   assert.ok(sea.cover > 0.005 && sea.cover < 0.1, `${sea.cover}`);
   assert.ok(sea.spans[0] === -1 && sea.spans[sea.spans.length - 1] === 1, `${sea.spans}`);
   assert.ok(sea.spans.every((edge) => Math.abs(edge) > 0.8));
+  assert.ok(Math.abs(spannedIn(sea) - sea.cover) < 1e-9, `${sea.spans} ${sea.cover}`);
   assert.equal(storeIn(titan, "nitrogen"), undefined);
   assert.equal(storeIn(titan, "carbon dioxide")?.phase, "ice");
 });
@@ -508,6 +512,9 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", () 
     assert.ok(body !== undefined);
     const { bands, gases, air } = body.physics;
     assert.ok(bands !== undefined && Math.abs(body.physics.heat - heat) < 3, `${name}`);
+    for (const store of bands.stores) {
+      assert.ok(Math.abs(spannedIn(store) - store.cover) < 1e-5, `${name} ${store.gas}`);
+    }
     const sea = bands.stores.find((store) => store.gas === "nitrogen");
     assert.ok(sea?.phase === "liquid" && sea.cover > 0.02, `${name} ${sea?.cover}`);
     assert.ok((gases[GASES.indexOf("nitrogen")] ?? 0) * air < sea.column * 20);

@@ -16,6 +16,7 @@ import {
   holdsAny,
   ICE_DENSE,
   ICY_SHARE,
+  pooledOver,
   putVolatiles,
   RADIATION,
   ROCK_CREEP,
@@ -1857,7 +1858,7 @@ function rimeOf(
     if (bright === undefined) {
       return null;
     }
-    const flooded = wettedOf(lying, cover, mass, radius);
+    const flooded = wettedOf(gas, lying.column, cover, mass, radius);
     return { gas, shares: shares.map((share) => share * flooded), bright, shine: 1, wet: true };
   }
   const coat = coatOf(gas);
@@ -1869,9 +1870,9 @@ function rimeOf(
   return { gas, shares: shares.map((share) => share * coated), ...coat, wet: false };
 }
 
-function wettedOf(lying: Lying, cover: number, mass: number, radius: number): number {
-  const layer = (4 * Math.PI * radius ** 2 * lying.column) / cover;
-  return coverOf((layer * 1000) / liquidDense(lying.gas), mass, radius);
+function wettedOf(gas: Gas, column: number, cover: number, mass: number, radius: number): number {
+  const layer = (4 * Math.PI * radius ** 2 * column) / cover;
+  return pooledOver((layer * 1000) / liquidDense(gas), mass, radius);
 }
 
 function storesOf(
@@ -1889,17 +1890,19 @@ function storesOf(
       continue;
     }
     const { shares, under } = filledOf(groups, each);
-    const cover = shares.reduce((sum, share) => sum + share, 0) / BANDS;
+    const reached = shares.reduce((sum, share) => sum + share, 0) / BANDS;
     caged += under;
     if (!(each.column - under > SCANT * each.column)) {
       continue;
     }
+    const wetted =
+      each.phase === "liquid" ? wettedOf(each.gas, each.column - under, reached, mass, radius) : 1;
     stores.push({
       gas: each.gas,
       phase: each.phase,
       column: each.column - under,
-      cover: each.phase === "liquid" ? cover * wettedOf(each, cover, mass, radius) : cover,
-      spans: spansOf(shares),
+      cover: reached * wetted,
+      spans: spansOf(shares.map((share) => share * wetted)),
     });
   }
   if (caged > 0) {
