@@ -707,8 +707,10 @@ test("tides have taken the moons they could reach and left a planet turning with
   const free = sum("free");
   const tied = sum("tied");
   const nearer = sum("nearer");
-  assert.ok(held > 0 && held < 30, `${held} planets turn with a moon`);
+  assert.ok(held > 0 && held < 60, `${held} planets turn with a moon`);
   assert.ok(near > 50 && near < 0.2 * free, `${near} of ${free} moons circle faster than the turn`);
   assert.ok(tied < 0.05 * free, `${tied} moons of planets held by their star, ${free} of others`);
   assert.ok(nearer > 20, `${nearer} moons were nearer when their system was young`);
+  const kept = sum("kept");
+  assert.ok(kept > 80, `${kept} planets with moons gained no angular momentum`);
 });

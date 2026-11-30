@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { breakOf, limitOf, paceOf, storeOf } from "../src/figure.ts";
 import { GIGAYEAR, sketchSystem, starborn, surveySystem } from "../src/index.ts";
-import { densityOf } from "../src/physics.ts";
+import { turningOf } from "../src/interior.ts";
+import { densityOf, GRAVITY } from "../src/physics.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
+import type { Body } from "../src/types.ts";
 
 export interface Taken {
   held: number;
@@ -9,6 +12,21 @@ export interface Taken {
   free: number;
   tied: number;
   nearer: number;
+  kept: number;
+}
+
+function heldBy(body: Body, bodies: Body[]): number {
+  const { mass, radius, day } = body.physics;
+  const unit = mass * radius ** 2 * breakOf(mass, radius);
+  const pace = paceOf({ mass, radius, day });
+  assert.ok(pace < limitOf(turningOf(body.physics)) * (1 + 1e-3), body.name);
+  return bodies
+    .filter((moon) => moon.parent === body.id && moon.shared === null && moon.gathered === null)
+    .reduce(
+      (sum, { physics: { mass: moon, orbit } }) =>
+        sum + ((moon * mass) / (moon + mass)) * Math.sqrt(GRAVITY * (moon + mass) * orbit),
+      unit * storeOf(pace, turningOf(body.physics)),
+    );
 }
 
 export function takenOf(seeds: number[]): Taken {
@@ -17,6 +35,7 @@ export function takenOf(seeds: number[]): Taken {
   let free = 0;
   let tied = 0;
   let nearer = 0;
+  let kept = 0;
   for (const seed of seeds) {
     const settled = seed % 2 === 0;
     const drawn = sketchSystem(seed, { settled, star: null });
@@ -44,6 +63,16 @@ export function takenOf(seeds: number[]): Taken {
         const earlier = before !== undefined && body.physics.age > 0.5 * GIGAYEAR;
         nearer += earlier && before.physics.orbit < 0.98 * moon.physics.orbit ? 1 : 0;
       }
+      const young = once.find((each) => each.name === body.name);
+      const alike =
+        young !== undefined &&
+        Math.abs(young.physics.mass / mass - 1) < 1e-4 &&
+        Math.abs(young.physics.radius / radius - 1) < 1e-3;
+      if (alike && !bound && young.physics.age < body.physics.age) {
+        const before = heldBy(young, once);
+        assert.ok(heldBy(body, bodies) < 1.01 * before, `${label} gained angular momentum`);
+        kept += moons.length > 0 ? 1 : 0;
+      }
       const holder = moons.find((moon) => moon.physics.year === day);
       if (holder !== undefined) {
         held += 1;
@@ -54,5 +83,5 @@ export function takenOf(seeds: number[]): Taken {
       }
     }
   }
-  return { held, near, free, tied, nearer };
+  return { held, near, free, tied, nearer, kept };
 }

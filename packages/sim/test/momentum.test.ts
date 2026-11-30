@@ -1,0 +1,300 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { limitOf, rateOf, storeOf } from "../src/figure.ts";
+import { sketchSystem } from "../src/index.ts";
+import { turningOf } from "../src/interior.ts";
+import { framesOf, type Spin, stageAt } from "../src/momentum.ts";
+import { DAY, EARTH_MASS, EARTH_RADIUS, GIGAYEAR, GRAVITY, HOUR, YEAR } from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
+import {
+  aloneOf,
+  type Bearer,
+  dayOf,
+  fateOf,
+  orbitAt,
+  type Path,
+  pathOf,
+  pullOf,
+  type Rider,
+  trainOf,
+} from "../src/tides.ts";
+
+const NEVER = Number.POSITIVE_INFINITY;
+const BORN = 1e7 * YEAR;
+const TIMES = Array.from({ length: 66 }, (_, at) => BORN + 13 * GIGAYEAR * (at / 65) ** 3);
+
+interface Planet {
+  mass: number;
+  radius: number;
+  turning: number;
+  ice: number;
+  day: number;
+  hold: number;
+}
+
+const earth: Planet = {
+  mass: EARTH_MASS,
+  radius: EARTH_RADIUS,
+  turning: 0.3307,
+  ice: 0,
+  day: 5 * HOUR,
+  hold: 235,
+};
+
+const bearerOf = (planet: Planet, tied = NEVER, year = NEVER): Bearer => ({
+  stages: [{ from: 0, mass: planet.mass, radius: planet.radius, ice: planet.ice }],
+  born: BORN,
+  day: planet.day,
+  year,
+  tide: null,
+  turning: planet.turning,
+  tied,
+  hold: planet.hold * planet.radius,
+  rest: 0.36,
+  edge: 0.4,
+});
+
+const riderOf = (bearer: Bearer, share: number, orbit: number, led = true): Rider => ({
+  mass: share * bearer.stages[0].mass,
+  orbit: orbit * bearer.stages[0].radius,
+  born: BORN,
+  stretch: 0,
+  grain: 3000,
+  far: NEVER,
+  led,
+  seed: 1,
+  regular: true,
+  damping: null,
+});
+
+const swingAt = (bearer: Bearer, path: Path, time: number): number => {
+  if (path.ending === "fell" && time >= path.end) {
+    return 0;
+  }
+  const when = path.ending === null ? time : Math.min(time, path.end * (1 - 1e-12));
+  const { mass } = bearer.stages[stageAt(bearer, when)];
+  const moon = path.rider.mass;
+  const orbit = orbitAt(bearer, path, when);
+  return ((moon * mass) / (mass + moon)) * Math.sqrt(GRAVITY * (mass + moon) * orbit);
+};
+
+const paceOf = (bearer: Bearer, spin: Spin, time: number) =>
+  spin.rate(time) / framesOf(bearer)[stageAt(bearer, time)].pace;
+
+const missed = (bearer: Bearer, spin: Spin, paths: Path[], apart: number): number => {
+  const total = (time: number) =>
+    spin.store(time) + paths.reduce((sum, path) => sum + swingAt(bearer, path, time), 0);
+  let most = 0;
+  for (let at = 1; at < TIMES.length; at++) {
+    const [before, time] = [TIMES[at - 1], TIMES[at]];
+    const stage = stageAt(bearer, time);
+    const { loss, least } = framesOf(bearer)[stage];
+    const ended = paths.some(({ end }) => end > before && end <= time);
+    const bid = loss > 0 && spin.store(time) <= least * (1 + 1e-9);
+    assert.ok(paceOf(bearer, spin, time) <= limitOf(bearer.turning) * (1 + 1e-9));
+    const full = paceOf(bearer, spin, time) > limitOf(bearer.turning) * (1 - 1e-6);
+    const left = ended && (full || apart > 0);
+    if (time >= bearer.tied || bid || stageAt(bearer, before) !== stage || left) {
+      continue;
+    }
+    const drained = loss * (time - before);
+    most = Math.max(most, Math.abs((total(time) + drained) / total(before) - 1));
+  }
+  return most;
+};
+
+const reckoned = (bearer: Bearer, rider: Rider, times: number[]) => {
+  const [stage] = bearer.stages;
+  const [{ unit, pace, least, loss }] = framesOf(bearer);
+  const share = rider.mass / stage.mass;
+  const swing = share / Math.sqrt(1 + share);
+  const pull = pullOf({ ...stage, tide: bearer.tide }, rider.mass) / stage.radius ** 6.5;
+  const drain = loss / unit;
+  let orbit = rider.orbit / stage.radius;
+  let store = storeOf((2 * Math.PI) / bearer.day / pace, bearer.turning);
+  let time = BORN;
+  return times.map((until) => {
+    while (time < until) {
+      const month = Math.sqrt(1 + share) / orbit ** 1.5;
+      const lag = rateOf(store, bearer.turning) / month - 1;
+      const sign = Math.max(-1, Math.min(1, lag / 0.02));
+      const near = Math.abs(sign) < 1 ? 1e-3 : 4e-3;
+      const span = Math.min(until - time, (near * orbit ** 6.5) / pull, 0.005 * time);
+      const next = (orbit ** 6.5 + sign * pull * span) ** (1 / 6.5);
+      store -= swing * (Math.sqrt(next) - Math.sqrt(orbit)) + drain * span;
+      store = Math.max(store, least / unit);
+      orbit = next;
+      time += span;
+    }
+    return { orbit: orbit * stage.radius, store: store * unit };
+  });
+};
+
+test("a moon and its planet move as a fine reckoning of their tide and their momentum has them", () => {
+  const times = [0.05, 0.2, 0.8, 2, 4].map((age) => age * GIGAYEAR);
+  const cases: [what: string, bearer: Bearer, share: number, orbit: number, close: number][] = [
+    ["a Moon", bearerOf(earth), 0.0123, 6.2, 1e-3],
+    ["a heavy moon that comes to be held", bearerOf({ ...earth, day: 3 * HOUR }), 0.1, 6, 1e-3],
+    ["a moon of a planet its star slows", bearerOf(earth, 9 * GIGAYEAR, 80 * DAY), 2e-3, 8, 1e-3],
+    ["a light moon, drawn back", bearerOf(earth, 5 * GIGAYEAR, 20 * DAY), 3e-4, 15, 5e-3],
+  ];
+  for (const [what, bearer, share, orbit, close] of cases) {
+    const rider = riderOf(bearer, share, orbit);
+    const path = pathOf(bearer, rider);
+    for (const [at, known] of reckoned(bearer, rider, times).entries()) {
+      const found = fateOf(bearer, path, times[at]);
+      const label = `${what} at ${times[at] / GIGAYEAR}: ${found.orbit / known.orbit}`;
+      assert.ok(!found.fell && Math.abs(found.orbit / known.orbit - 1) < close, label);
+      const store = path.spin.store(times[at]);
+      assert.ok(Math.abs(store - known.store) < 0.01 * known.store, `${label} ${store}`);
+    }
+  }
+});
+
+test("a Moon laid six radii from an Earth of 5.4 hours is where its yield takes it, and slows it", () => {
+  const bearer = bearerOf({ ...earth, day: 5.4 * HOUR });
+  const now = 4.567 * GIGAYEAR;
+  const path = pathOf(bearer, riderOf(bearer, 0.0123, 6.2));
+  const solid = fateOf(bearer, path, now).orbit / EARTH_RADIUS;
+  assert.ok(Math.abs(solid / 53.5 - 1) < 0.01, `${solid}`);
+  const seas = { ...bearer, tide: 0.0087 };
+  const wet = pathOf(seas, riderOf(seas, 0.0123, 6.2));
+  const orbit = fateOf(seas, wet, now).orbit / EARTH_RADIUS;
+  assert.ok(Math.abs(orbit / 60.3 - 1) < 0.01, `${orbit}`);
+  const day = dayOf(wet.spin, now) / HOUR;
+  assert.ok(day > 15 && day < 24, `${day}`);
+  for (const [planet, laid] of [
+    [bearer, path],
+    [seas, wet],
+  ] as const) {
+    assert.ok(missed(planet, laid.spin, [laid], 0) < 1e-9);
+  }
+});
+
+test("Pluto and Charon, with the momentum they have, end held to each other as they are", () => {
+  const pluto = { mass: 1.303e22, radius: 1.188e6, turning: 0.31, ice: 0.35, day: 1, hold: 6000 };
+  const share = 0.1217;
+  const whole = pluto.mass * (1 + share);
+  const wide = Math.cbrt(pluto.radius ** 3 + 0.606e6 ** 3);
+  const unit = pluto.mass * Math.sqrt(GRAVITY * pluto.mass * pluto.radius);
+  const pace = Math.sqrt((GRAVITY * pluto.mass) / pluto.radius ** 3);
+  const total = (0.38 * Math.sqrt(GRAVITY * whole ** 3 * wide)) / unit;
+  const spin = total - (share / Math.sqrt(1 + share)) * Math.sqrt(5);
+  const rate = rateOf(spin, pluto.turning);
+  assert.ok(rate < limitOf(pluto.turning), `${rate}`);
+  const bearer = bearerOf({ ...pluto, day: (2 * Math.PI) / (rate * pace) });
+  const path = pathOf(bearer, riderOf(bearer, share, 5));
+  const fate = fateOf(bearer, path, 4.5 * GIGAYEAR);
+  const orbit = fate.orbit / pluto.radius;
+  const day = dayOf(path.spin, 4.5 * GIGAYEAR) / DAY;
+  assert.ok(fate.held && orbit > 15 && orbit < 17, `${orbit}`);
+  assert.ok(day > 5.8 && day < 6.4, `${day}`);
+  assert.ok(missed(bearer, path.spin, [path], 0) < 1e-9);
+});
+
+test("what a moon takes its planet loses, and only a star, a fallen or a lost moon changes the whole", () => {
+  const random = createRandom(36);
+  const between = (low: number, high: number) => low + (high - low) * random.next();
+  let held = 0;
+  let fell = 0;
+  let most = 0;
+  let pressed = 0;
+  for (let draw = 0; draw < 400; draw++) {
+    const planet: Planet = {
+      mass: EARTH_MASS * 10 ** between(-3, 0.7),
+      radius: EARTH_RADIUS * 10 ** between(-0.8, 0.2),
+      turning: between(0.28, 0.38),
+      ice: random.next() < 0.5 ? 0 : between(0.1, 0.6),
+      day: HOUR * 10 ** between(0.75, 2.2),
+      hold: 10 ** between(1.8, 3.5),
+    };
+    planet.radius = EARTH_RADIUS * Math.cbrt(planet.mass / EARTH_MASS) * between(0.95, 1.2);
+    const tied = random.next() < 0.4 ? NEVER : GIGAYEAR * 10 ** between(-0.5, 2.5);
+    const bearer = bearerOf(planet, tied, DAY * 10 ** between(0.7, 3));
+    const { hold } = planet;
+    const orbit = Math.min(0.3 * hold, 10 ** between(0.5, 1.8));
+    const lead = riderOf(bearer, 10 ** between(-4, -0.3), orbit);
+    const alone = pathOf(bearer, lead);
+    held += alone.held(4 * GIGAYEAR) ? 1 : 0;
+    fell += alone.ending === "fell" ? 1 : 0;
+    const off = missed(bearer, alone.spin, [alone], 0);
+    const label = `${draw}: ${JSON.stringify({ planet, tied, lead, off })}`;
+    assert.ok(off < 0.01, label);
+    most = Math.max(most, off);
+    if (orbit * 1.5 < 0.36 * hold) {
+      const other = riderOf(bearer, (lead.mass / bearer.stages[0].mass) * 1e-3, orbit * 1.5, false);
+      const train = trainOf(bearer, [lead, { ...other, seed: 2 }]);
+      pressed += train.locks.length;
+      assert.ok(missed(bearer, train.spin, train.paths, 1) < 0.01, label);
+    }
+  }
+  assert.ok(
+    held > 20 && fell > 100 && pressed > 10,
+    `${held} held, ${fell} fell, ${pressed} caught`,
+  );
+  assert.ok(most > 0);
+});
+
+test("a planet with no moon is braked to its year just as its star holds it, and one with a moon loses it", () => {
+  const bearer = bearerOf(earth, 2 * GIGAYEAR, 30 * DAY);
+  const alone = aloneOf(bearer);
+  const days = [0, 0.5, 1, 1.5, 1.99].map((age) => dayOf(alone, age * GIGAYEAR) / HOUR);
+  assert.ok(days.every((day, at) => at === 0 || day > days[at - 1]));
+  assert.ok(Math.abs(days[0] / 5 - 1) < 1e-9 && days[4] < 720);
+  assert.ok(Math.abs(dayOf(alone, 2 * GIGAYEAR) / (30 * DAY) - 1) < 1e-9);
+  const half = bearerOf(earth, 0.5 * GIGAYEAR, 30 * DAY);
+  const path = pathOf(half, riderOf(half, 0.01, 6));
+  assert.ok(path.ending === "fell" && path.end > 0.3 * GIGAYEAR && path.end < GIGAYEAR);
+  assert.equal(dayOf(path.spin, 2 * GIGAYEAR), 30 * DAY);
+  const free = pathOf(bearerOf(earth), riderOf(bearerOf(earth), 0.01, 6));
+  assert.equal(free.ending, null);
+});
+
+test("a light moon is moved against the spin its planet has then", () => {
+  const bearer = bearerOf({ ...earth, day: 4 * HOUR });
+  const lead = pathOf(bearer, riderOf(bearer, 0.03, 8));
+  const small = riderOf(bearer, 1e-9, 4, false);
+  const led = pathOf(bearer, small, lead.spin);
+  const free = pathOf(bearer, small);
+  const early = 0.01 * GIGAYEAR;
+  const late = 12 * GIGAYEAR;
+  assert.ok(dayOf(lead.spin, BORN) < 4.1 * HOUR && dayOf(lead.spin, late) > 12 * HOUR);
+  assert.ok(fateOf(bearer, free, late).orbit > fateOf(bearer, free, early).orbit);
+  assert.ok(led.pieces.some(({ slope }) => slope > 0) && led.pieces.at(-1)?.slope !== undefined);
+  assert.ok((led.pieces.at(-1)?.slope ?? 0) < 0, "drawn in once the planet turns slower than it");
+});
+
+test("the planets and heavy moons of made systems hold between them what they held when young", () => {
+  let read = 0;
+  for (const [seed, name] of [
+    [88, "Rivel"],
+    [99, "Zea"],
+    [198929, "Tatua"],
+  ] as const) {
+    const totals = [0.05, 0.4, 2].map((age) => {
+      const system = sketchSystem(seed, { settled: false, star: null, age: age * GIGAYEAR });
+      const body = system.bodies.find((each) => each.name === name);
+      assert.ok(body !== undefined, `${seed} ${name} at ${age}`);
+      const { physics } = body;
+      const { mass, radius } = physics;
+      const turning = turningOf(physics);
+      const pace = Math.sqrt((GRAVITY * mass) / radius ** 3);
+      const rate = (2 * Math.PI) / physics.day / pace;
+      assert.ok(rate <= limitOf(turning) * (1 + 1e-3));
+      const moons = system.bodies.filter(({ parent }) => parent === body.id);
+      assert.ok(moons.some((moon) => moon.physics.mass > 0.2 * mass));
+      return moons.reduce(
+        (sum, { physics: moon }) =>
+          sum +
+          ((moon.mass * mass) / (moon.mass + mass)) *
+            Math.sqrt(GRAVITY * (moon.mass + mass) * moon.orbit),
+        mass * radius ** 2 * pace * storeOf(rate, turning),
+      );
+    });
+    for (const total of totals) {
+      assert.ok(Math.abs(total / totals[0] - 1) < 0.01, `${seed}: ${totals}`);
+      read += 1;
+    }
+  }
+  assert.equal(read, 9);
+});

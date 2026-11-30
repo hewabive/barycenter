@@ -79,6 +79,7 @@ import {
   trackOf,
 } from "./infall.ts";
 import { bulgeOf, quickestOf, radiusOf, turningOf, wrapped } from "./interior.ts";
+import { type Spin, stageAt } from "./momentum.ts";
 import { frozenNitrogen, NITROGEN_PER_CARBON, NITROGEN_SPREAD, nitrogenGiven } from "./nitrogen.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf, type Turn } from "./pairs.ts";
 import { HYDRATE_HELD } from "./phases.ts";
@@ -205,6 +206,8 @@ import {
   chainOf,
   chains,
   cycleOf,
+  dayedAt,
+  dayOf,
   type Fate,
   type Feed,
   fateOf,
@@ -223,8 +226,6 @@ import {
   type Sprung,
   type Stage,
   spaceOf,
-  stageAt,
-  syncOf,
   type Train,
   tideOf,
   tornAt,
@@ -558,6 +559,7 @@ interface Sway {
   bearer: Bearer;
   riders: Kin[];
   paths: Path[];
+  spin: Spin;
   crowd: Path[];
   locks: Lock[];
   seats: Map<Kin, Rider>;
@@ -4661,27 +4663,28 @@ function laid(world: number, plan: Plan): Laid {
   const trains: Train[] = [];
   const captured = new Set<Draft>();
   const swayed = (
-    bearer: Bearer,
+    dayed: Bearer,
     moons: Kin[],
     turning: boolean,
     lying: boolean,
     since: number,
     born: number,
+    dated = false,
   ): Sway => {
     const riders = moons
       .filter((moon) => moon.shared === null && !moon.apart)
       .sort((left, right) => left.physics.orbit - right.physics.orbit);
     const lead = turning
       ? riders.reduce<Kin | null>(
-          (most, moon) => (most === null || moon.physics.mass > most.physics.mass ? moon : most),
+          (most, moon) =>
+            moon.tip === null && (most === null || moon.physics.mass > most.physics.mass)
+              ? moon
+              : most,
           null,
         )
       : null;
-    const first = bearer.stages[stageAt(bearer, born)];
     const seats = riders.map((moon): Rider => {
       const { mass, radius, orbit, stretch } = moon.physics;
-      const led = moon === lead;
-      const outward = orbit > syncOf(first.mass + mass, bearer.day) && bearer.tied > prime;
       return {
         mass,
         orbit,
@@ -4689,16 +4692,19 @@ function laid(world: number, plan: Plan): Laid {
         stretch,
         grain: densityOf(mass, radius),
         far: lying && orbit < moon.level ? STEEP_BAND[0] * moon.level : Number.POSITIVE_INFINITY,
-        led,
-        set: led && outward && prime > born ? prime : born,
+        led: moon === lead,
         seed: Math.floor(moon.lot.vigor * 0x7fffffff),
         regular: moon.tip === null,
         damping: dampingOf(moon.physics, groundOf(moon.site.record)),
       };
     });
+    const bearer =
+      dated && lead !== null && prime > born
+        ? dayedAt(dayed, prime, (made) => trainOf(made, seats).spin)
+        : dayed;
     const train = trainOf(bearer, seats);
     trains.push(train);
-    const { paths } = train;
+    const { paths, spin } = train;
     const ways = new Map(riders.map((moon, at) => [moon, paths[at]]));
     let last: { age: number; fates: Map<Kin, Fate> } | null = null;
     return {
@@ -4708,6 +4714,7 @@ function laid(world: number, plan: Plan): Laid {
       bearer,
       riders,
       paths,
+      spin,
       crowd: [...paths],
       locks: train.locks,
       seats: new Map(riders.map((moon, at) => [moon, seats[at]])),
@@ -4984,7 +4991,9 @@ function laid(world: number, plan: Plan): Laid {
     const self: Stage = { from: 0, mass: physics.mass, radius: physics.radius, ice: physics.ice };
     const carrier: Bearer = {
       stages: [self],
+      born: 0,
       day: physics.day,
+      year: Number.POSITIVE_INFINITY,
       tide: draft.tide,
       turning: turningOf(physics),
       tied: 0,
@@ -5673,7 +5682,7 @@ function laid(world: number, plan: Plan): Laid {
         pitch,
       };
       const turned: {
-        by: ((age: number) => Fate | undefined) | null;
+        by: ((age: number) => { day: number; held: boolean }) | null;
         lead: number;
         torn: (age: number) => Feed[];
       } = { by: null, lead: 0, torn: () => [] };
@@ -5943,7 +5952,9 @@ function laid(world: number, plan: Plan): Laid {
       };
       const bearer: Bearer = {
         stages,
+        born: done,
         day: spin,
+        year: yearOf(orbit, star.mass + planet.mass),
         tide: turner.tide,
         turning: turner.turning,
         tied: bound,
@@ -5984,7 +5995,7 @@ function laid(world: number, plan: Plan): Laid {
       const turn = rim === undefined ? 0 : yearOf(rim.outer, planet.mass);
       const kept = moons.filter((moon) => !moon.stray);
       const since = lot?.breaks[0] ?? 0;
-      const bare = swayed(bearer, kept, true, lying, since, done);
+      const bare = swayed(bearer, kept, true, lying, since, done, settledHere);
       const source = heaviestOf(
         fedBy(bare)(Number.POSITIVE_INFINITY).filter((feed) => feed.at < bound),
       );
@@ -5992,11 +6003,15 @@ function laid(world: number, plan: Plan): Laid {
         lot !== null &&
         rim !== undefined &&
         source !== null &&
-        chains(turner, source, { edge: RIM_CLEAR * rim.outer, turn, wear: lot.wear });
+        chains({ ...turner, day: dayOf(bare.spin, source.at) }, source, {
+          edge: RIM_CLEAR * rim.outer,
+          turn,
+          wear: lot.wear,
+        });
       const sway =
         chained || kept.length === moons.length
           ? bare
-          : swayed(bearer, moons, true, lying, since, done);
+          : swayed(bearer, moons, true, lying, since, done, settledHere);
       const shimmer = glimmering(natal, done, record);
       for (const moon of moons) {
         const replaced = (chained && moon.stray) || !fits(moon);
@@ -6139,7 +6154,9 @@ function laid(world: number, plan: Plan): Laid {
         };
         if (chained && source !== null) {
           const chain = createRandom(Math.floor(lot.vigor * 0x7fffffff) ^ CHAIN_SALT);
-          const links = chainOf(turner, source, band, rim.outer, bound, chain);
+          const links = chainOf(turner, source, band, rim.outer, bound, chain, (time) =>
+            dayOf(sway.spin, time),
+          );
           const levels = links.map((link) =>
             laplaceOf(
               kept.reduce(
@@ -6193,7 +6210,6 @@ function laid(world: number, plan: Plan): Laid {
               grain: grainOf(link.mass),
               far: inside ? STEEP_BAND[0] * levels[at] : Number.POSITIVE_INFINITY,
               led: false,
-              set: link.born,
               seed: Math.floor(lot.vigor * 0x7fffffff) ^ Math.imul(at + 1, 0x9e3779b1),
               regular: true,
               damping: dampingOf(stuff, groundOf(steadily(record))),
@@ -6208,7 +6224,7 @@ function laid(world: number, plan: Plan): Laid {
             if (!steady(link.orbit, levels[at]) || !fits(link, link.orbit, crowd)) {
               return null;
             }
-            const path = pathOf(bearer, rider);
+            const path = pathOf(bearer, rider, sway.spin);
             gathered.push(path);
             return path;
           });
@@ -6216,6 +6232,7 @@ function laid(world: number, plan: Plan): Laid {
             bearer,
             gathered.map((path) => path.rider),
             sway.paths,
+            sway.spin,
           );
           trains.push(train);
           sway.crowd.push(...train.paths);
@@ -6355,7 +6372,9 @@ function laid(world: number, plan: Plan): Laid {
           let last: { age: number; feeds: Feed[]; moon: Sprung | null } | null = null;
           const cycles = (age: number) => {
             if (last?.age !== age) {
-              const turns = feeds(age).map((first) => cycleOf(bearer, first, gathering, age));
+              const turns = feeds(age).map((first) =>
+                cycleOf(bearer, first, gathering, age, sway.spin),
+              );
               const moon = turns.reduce<Sprung | null>(
                 (most, each) =>
                   each.moon !== null && (most === null || each.moon.mass > most.mass)
@@ -6440,9 +6459,12 @@ function laid(world: number, plan: Plan): Laid {
         draft.physics = worn(made, lot, 1, prime, turned.torn(prime));
       }
       const { lead } = sway;
-      if (lead !== null) {
-        turned.by = (age) => sway.at(age).get(lead);
-        turned.lead = adopted.get(lead) ?? 0;
+      if (sway.riders.length > 0) {
+        turned.by = (age) => ({
+          day: dayOf(sway.spin, age),
+          held: lead !== null && sway.at(age).get(lead)?.held === true,
+        });
+        turned.lead = (lead === null ? undefined : adopted.get(lead)) ?? 0;
         const tide = tied ? undefined : turned.by(prime);
         if (tide !== undefined) {
           const day = Math.max(tide.day, quickestOf(draft.physics));

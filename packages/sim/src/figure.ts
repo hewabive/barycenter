@@ -7,7 +7,8 @@ const SHED_LIMIT = 0.69;
 const SLOWED = [0.306, 1.6];
 const FLATTER = 0.19;
 const BULGIER = 0.37;
-const HALVINGS = 48;
+const ROUNDS = 40;
+const CLOSE = 1e-14;
 
 type Turned = { mass: number; radius: number; day: number };
 
@@ -34,21 +35,26 @@ export function rateOf(store: number, turning: number): number {
   return (held / turning) * (1 - most * (held / fullOf(turning)) ** power);
 }
 
+export function quickenedOf(store: number, turning: number): number {
+  const held = Math.min(Math.max(0, store), fullOf(turning));
+  const [most, power] = SLOWED;
+  return (1 - (1 + power) * most * (held / fullOf(turning)) ** power) / turning;
+}
+
 export function storeOf(rate: number, turning: number): number {
-  let low = 0;
-  let high = fullOf(turning);
-  if (rate >= rateOf(high, turning)) {
-    return high;
+  const most = fullOf(turning);
+  if (rate >= rateOf(most, turning)) {
+    return most;
   }
-  for (let halving = 0; halving < HALVINGS; halving++) {
-    const middle = (low + high) / 2;
-    if (rateOf(middle, turning) < rate) {
-      low = middle;
-    } else {
-      high = middle;
+  let store = Math.max(0, rate) * turning;
+  for (let round = 0; round < ROUNDS; round++) {
+    const more = (rate - rateOf(store, turning)) / quickenedOf(store, turning);
+    store += more;
+    if (!(more > CLOSE * store)) {
+      break;
     }
   }
-  return (low + high) / 2;
+  return Math.min(store, most);
 }
 
 function pressedOf(rate: number, turning: number): number {
