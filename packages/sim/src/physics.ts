@@ -1025,6 +1025,9 @@ function lullsOf(mass: number, heat: number): Lull[] {
 }
 
 function brakedFor(born: number, heat: number, luck: number, gains: Gain[], until: number): number {
+  if (gains.length === 0) {
+    return until;
+  }
   const lulls = lullsOf(born, heat).map((lull) => ({ ...lull, passed: 0 }));
   let clock = 0;
   let since = 0;
