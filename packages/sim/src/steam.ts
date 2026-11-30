@@ -151,8 +151,9 @@ function heldIn(lit: number, flow: number, column: number): number {
   const bent = Math.max(log, (1 - slope) / (2 * bend));
   const depth = Math.exp(base + slope * bent + bend * bent * bent + log - bent);
   const most = (0.75 * flow * depth) / RADIATION;
-  const cold = lit ** 4;
-  let heat = Math.min((cold + most) ** 0.25, lit + (most * middle ** steep) ** (1 / (4 + steep)));
+  const cold = lit ** 4 + (-Math.expm1(log - bent) * flow) / RADIATION;
+  const least = cold ** 0.25;
+  let heat = Math.min((cold + most) ** 0.25, least + (most * middle ** steep) ** (1 / (4 + steep)));
   for (let turn = 0; turn < TURNS; turn++) {
     const thin = (heat / middle) ** steep;
     const over = heat ** 4 - cold;
@@ -163,11 +164,11 @@ function heldIn(lit: number, flow: number, column: number): number {
       break;
     }
   }
-  return Math.max(lit, heat);
+  return Math.max(least, heat);
 }
 
 function heatedGround(lit: number, flow: number, steam: number, pull: number): number {
-  if (!(flow > 0) || !(steam > 0)) {
+  if (!(flow > 0)) {
     return lit;
   }
   const column = (steam * EARTH_GRAVITY) / pull;
@@ -179,7 +180,7 @@ function heatedGround(lit: number, flow: number, steam: number, pull: number): n
   return Math.min(held, waterAdiabat((DEEPEST * pull) / EARTH_GRAVITY, top, steam));
 }
 
-function passedAt({ own, still, stir, lid }: Beneath, rock: number, ground: number): number {
+export function passedAt({ own, still, stir, lid }: Beneath, rock: number, ground: number): number {
   const drop = Math.max(0, rock - ground);
   const led = still * drop;
   return own + Math.max(led, Math.min(stir * drop ** (4 / 3), lid));

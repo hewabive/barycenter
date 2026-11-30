@@ -182,7 +182,7 @@ export function spansOf(shares: ArrayLike<number>): number[] {
     const low = -1 + band * width;
     const spare = (1 - share) * width;
     const from = below ? low : above ? low + spare : low + spare / 2;
-    const to = from + share * width;
+    const to = above && !below ? -1 + (band + 1) * width : from + share * width;
     if (spans.length > 0 && Math.abs(spans[spans.length - 1] - from) < 1e-9) {
       spans[spans.length - 1] = to;
     } else {

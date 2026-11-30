@@ -13,6 +13,8 @@ import {
   EARTH_LIGHT,
   EARTH_RADIUS,
   GIGAYEAR,
+  givenOff,
+  heldHeat,
   holdsAny,
   ICE_DENSE,
   ICY_SHARE,
@@ -117,6 +119,7 @@ interface Shape {
   real: Float64Array;
   imaginary: Float64Array;
   peak: Float64Array;
+  dim: Float64Array;
   zenith: Float64Array;
   cos: Float64Array;
   sin: Float64Array;
@@ -337,6 +340,7 @@ function shapeFor(sky: Sky): Shape {
   }
   const mean = new Float64Array(BANDS);
   const peak = new Float64Array(BANDS);
+  const dim = new Float64Array(BANDS).fill(Number.POSITIVE_INFINITY);
   const real = new Float64Array(rounds * BANDS);
   const imaginary = new Float64Array(rounds * BANDS);
   for (let sample = 0; sample < count; sample++) {
@@ -344,6 +348,7 @@ function shapeFor(sky: Sky): Shape {
       const value = lit[sample * BANDS + band];
       mean[band] += value / count;
       peak[band] = Math.max(peak[band], value);
+      dim[band] = Math.min(dim[band], value);
       for (let round = 1; round <= rounds; round++) {
         const angle = (2 * Math.PI * round * sample) / count;
         real[(round - 1) * BANDS + band] += (value * Math.cos(angle)) / count;
@@ -373,6 +378,7 @@ function shapeFor(sky: Sky): Shape {
     real,
     imaginary,
     peak,
+    dim,
     zenith,
     cos,
     sin,
@@ -963,7 +969,7 @@ function nightwardOf(
     plain: ((NIGHT_CARRY * constant) / (WIDENING * pull * radius)) * stirred,
     reach: 1 / (1 + Math.exp(-depth)),
     sent: climate.sent ?? {
-      light: (heat) => passed * RADIATION * heat ** 4,
+      light: (heat) => passed * givenOff(heat),
       slope: (heat) => 4 * passed * RADIATION * heat ** 3,
     },
   };
@@ -1102,22 +1108,30 @@ function dayOf(shape: Shape, line: number): Float64Array {
   return day;
 }
 
-function dailyLoss(day: Float64Array, sample: number, heat: number, pace: number): number {
+function dailyLoss(
+  day: Float64Array,
+  sample: number,
+  heat: number,
+  dark: number,
+  pace: number,
+): number {
   const width = HOURS.length + 1;
-  const lit = day[sample * width];
-  if (lit === 0) {
+  const shone = day[sample * width];
+  if (shone === 0) {
     return sublimatedOf(heat);
   }
   const lag = (INERTIA * Math.sqrt(pace)) / (4 * RADIATION * heat ** 3);
   const swing = 1 / Math.sqrt(1 + Math.SQRT2 * lag + lag * lag);
-  const fourth = heat ** 4;
+  const least = Math.min(dark, heat) ** 4;
+  const lit = heat ** 4 - least;
   let sum = 0;
   for (let at = 0; at < HOURS.length; at++) {
     const shine = day[sample * width + 1 + at];
-    sum += HOURS[at][1] * sublimatedOf(Math.sqrt(Math.sqrt(fourth * (1 - swing + swing * shine))));
+    const fourth = least + lit * (1 - swing + swing * shine);
+    sum += HOURS[at][1] * sublimatedOf(Math.sqrt(Math.sqrt(fourth)));
   }
-  const night = sublimatedOf(heat * Math.sqrt(Math.sqrt(1 - swing)));
-  return (1 - lit) * night + (lit / 2) * sum;
+  const night = sublimatedOf(Math.sqrt(Math.sqrt(least + lit * (1 - swing))));
+  return (1 - shone) * night + (shone / 2) * sum;
 }
 
 const columnLight = new Float64Array(SAMPLES_MOST);
@@ -1127,7 +1141,8 @@ function columnSeries(
   line: number,
   place: Place,
   taken: number,
-  warmth: number,
+  warming: number,
+  own: number,
   floor: number,
   store: number,
   turn: number,
@@ -1136,6 +1151,7 @@ function columnSeries(
   const { count, rounds } = shape;
   let mean = 0;
   let peak = 0;
+  let dim = Number.POSITIVE_INFINITY;
   for (let sample = 0; sample < count; sample++) {
     const light =
       shape.reaches[sample] *
@@ -1143,12 +1159,15 @@ function columnSeries(
     columnLight[sample] = light;
     mean += light / count;
     peak = Math.max(peak, light);
+    dim = Math.min(dim, light);
   }
   const side = place.lent > 0 ? lanternLight(place.sky, line) : 0;
   const shine = (light: number) => (place.host * light + place.lent * side + place.fall) / 4;
-  const middle = Math.max(floor, warmth * ((taken * shine(mean)) / RADIATION) ** 0.25);
-  const top = Math.max(middle, warmth * ((taken * shine(peak)) / RADIATION) ** 0.25);
-  const held = (4 * RADIATION * middle ** 3) / warmth ** 4;
+  const heldAt = (light: number) => heldHeat(warming * taken * shine(light) + own);
+  const middle = Math.max(floor, heldAt(mean));
+  const top = Math.max(middle, heldAt(peak));
+  const bottom = Math.max(floor, heldAt(dim));
+  const held = (4 * RADIATION * middle ** 3) / warming;
   const push = (taken * place.host) / 4 / count;
   out.fill(middle, 0, count);
   for (let round = 1; round <= rounds; round++) {
@@ -1168,7 +1187,7 @@ function columnSeries(
     }
   }
   for (let sample = 0; sample < count; sample++) {
-    out[sample] = Math.max(floor, Math.min(top, out[sample]));
+    out[sample] = Math.max(bottom, Math.min(top, out[sample]));
   }
 }
 
@@ -1276,7 +1295,8 @@ function capsOf(
   pull: number,
   series: Float64Array,
   taken: Float64Array,
-  warmth: number,
+  warming: number,
+  own: number,
   floor: number,
   store: number,
   turn: number,
@@ -1285,6 +1305,7 @@ function capsOf(
   const { count } = shape;
   const pace = 2 * Math.PI * Math.abs(1 / Math.max(sky.day, 1) - 1 / Math.max(sky.year, 1));
   const lasting = lossHeat((ICE_DENSE * LASTING) / GIGAYEAR);
+  const dark = heldHeat(own);
   const polar = sky.facing ? [1] : NEAR_POLE;
   const lines = [...polar.map((line) => -line), ...middles, ...[...polar].reverse()];
   const losses: number[] = [];
@@ -1299,7 +1320,8 @@ function capsOf(
         line,
         place,
         taken[line < 0 ? 0 : BANDS - 1],
-        warmth,
+        warming,
+        own,
         floor,
         store,
         turn,
@@ -1307,13 +1329,15 @@ function capsOf(
       );
       for (let sample = 0; sample < count; sample++) {
         const heat = columnHeats[sample];
-        lost += (day === null ? sublimatedOf(heat) : dailyLoss(day, sample, heat, pace)) / count;
+        lost +=
+          (day === null ? sublimatedOf(heat) : dailyLoss(day, sample, heat, dark, pace)) / count;
       }
       warmest.push(warmestQuarter(columnHeats, count, 0, 1));
     } else {
       for (let sample = 0; sample < count; sample++) {
         const heat = series[sample * BANDS + band];
-        lost += (day === null ? sublimatedOf(heat) : dailyLoss(day, sample, heat, pace)) / count;
+        lost +=
+          (day === null ? sublimatedOf(heat) : dailyLoss(day, sample, heat, dark, pace)) / count;
       }
       warmest.push(warmestQuarter(series, count, band));
     }
@@ -1459,6 +1483,7 @@ const forced = new Float64Array(BANDS);
 const absorbing = new Float64Array(BANDS);
 const albedos = new Float64Array(BANDS);
 const ceiling = new Float64Array(BANDS);
+const basement = new Float64Array(BANDS);
 const links = new Float64Array(BANDS + 1);
 const steady = new Float64Array(BANDS);
 const base = new Float64Array(BANDS);
@@ -1545,7 +1570,6 @@ function seriesOf(
   host: number,
   turn: number,
   banding: boolean,
-  floor: number,
   middle: Float64Array,
   taken: Float64Array,
   series: Float64Array,
@@ -1586,7 +1610,7 @@ function seriesOf(
   for (let sample = 0; sample < count; sample++) {
     const at = sample * BANDS;
     for (let band = 0; band < BANDS; band++) {
-      series[at + band] = Math.max(floor, Math.min(ceiling[band], series[at + band]));
+      series[at + band] = Math.max(basement[band], Math.min(ceiling[band], series[at + band]));
     }
   }
 }
@@ -1792,7 +1816,7 @@ function pinThin(inside: number[], out: Float64Array): number {
     given += gained[band];
     sent += shining[band];
   }
-  const heat = (given / (RADIATION * sent)) ** 0.25;
+  const heat = heldHeat(given / sent);
   out.set(steady);
   for (const band of inside) {
     out[band] = heat;
@@ -1831,7 +1855,7 @@ function pinnedOuter(
   shape: Shape,
   place: Place,
   side: Float64Array,
-  warmth: number,
+  warming: number,
   thick: boolean,
 ): number {
   const last = group[group.length - 1];
@@ -1854,8 +1878,8 @@ function pinnedOuter(
     ((shape.mean[end] - outerLight(shape, share)) * place.host +
       (place.lent > 0 ? (side[end] - outerLent(place.sky, share)) * place.lent : 0)) /
     4;
-  const gain = gained[end] - warmth ** 4 * absorbing[end] * lost;
-  return Math.max(1, (Math.max(0, gain) / (RADIATION * shining[end])) ** 0.25);
+  const gain = gained[end] - warming * absorbing[end] * lost;
+  return heldHeat(Math.max(0, gain) / shining[end]);
 }
 
 function pinned(
@@ -2088,15 +2112,17 @@ function banded(
   }
   const floorAir = air > 0 ? floorOf(climate.gases, air) : 0;
   const shine = thick ? 1 : shineOf(rime);
-  const warmth = absorbed > 0 ? mean / (absorbed / (RADIATION * shine)) ** 0.25 : 1;
+  const flow = place.flow ?? 0;
+  const own = shine * givenOff(climate.dark);
+  const shown = shine * givenOff(mean) - own;
+  const warming = absorbed > 0 && shown > 0 ? shown / absorbed : 1;
   for (let band = 0; band < BANDS; band++) {
     const peak = (place.host * shape.peak[band] + place.lent * side[band] + place.fall) / 4;
-    ceiling[band] = warmth * ((absorbing[band] * peak) / RADIATION) ** 0.25;
+    ceiling[band] = heldHeat(warming * absorbing[band] * peak + own);
   }
   const slope = climate.slope ?? 4 * RADIATION * mean ** 3;
   const sloped = slope > 0 && Number.isFinite(slope);
   const banding = thick && sloped;
-  const flow = place.flow ?? 0;
   const nightward = sky.facing ? nightwardOf(climate, given.pull, place.radius, absorbed) : null;
   let floor = floorAir;
   if (banding) {
@@ -2118,8 +2144,9 @@ function banded(
     if (nightward === null) {
       spreadHeat(spreading);
     } else {
-      shared.set(forced);
-      lendDark(shared, Math.min(flow, absorbed));
+      for (let band = 0; band < BANDS; band++) {
+        shared[band] = forced[band] + flow;
+      }
       shareHeat({ ...spreading, ...nightward });
     }
     let dark = Number.POSITIVE_INFINITY;
@@ -2131,7 +2158,7 @@ function banded(
     floor = Math.max(floor, dark);
   } else {
     for (let band = 0; band < BANDS; band++) {
-      gained[band] = warmth ** 4 * forced[band] + flow;
+      gained[band] = warming * forced[band] + own;
       shining[band] = rime === null ? 1 : 1 - rime.shares[band] * (1 - rime.shine);
     }
     if (!thick && nightward !== null) {
@@ -2139,7 +2166,7 @@ function banded(
       lendDark(gained, (plain / (1 + plain)) * absorbed, reach);
     }
     for (let band = 0; band < BANDS; band++) {
-      steady[band] = thick ? mean : (gained[band] / (RADIATION * shining[band])) ** 0.25;
+      steady[band] = thick ? mean : heldHeat(gained[band] / shining[band]);
     }
   }
   const shell = liquid / (ICE_DENSE * area);
@@ -2155,7 +2182,7 @@ function banded(
   let cold =
     thick && !banding
       ? mean
-      : pinnedOuter(coldestGroup, small, shape, place, side, warmth, banding);
+      : pinnedOuter(coldestGroup, small, shape, place, side, warming, banding);
   if (filled !== null && small < 1) {
     for (const band of coldestGroup) {
       steady[band] += small * (cold - steady[band]);
@@ -2174,14 +2201,15 @@ function banded(
   if (!banding) {
     for (let band = 0; band < BANDS; band++) {
       steady[band] = Math.max(floorAir, steady[band]);
-      local[band] = thick
-        ? EVEN
-        : (4 * RADIATION * shining[band] * steady[band] ** 3) / warmth ** 4;
+      local[band] = thick ? EVEN : (4 * RADIATION * shining[band] * steady[band] ** 3) / warming;
     }
   }
   for (let band = 0; band < BANDS; band++) {
     steady[band] = Math.max(floor, steady[band]);
     ceiling[band] = Math.max(ceiling[band], steady[band]);
+    const dim = (place.host * shape.dim[band] + place.lent * side[band] + place.fall) / 4;
+    const least = thick ? floor : heldHeat(warming * absorbing[band] * dim + own);
+    basement[band] = Math.max(floor, Math.min(steady[band], least));
   }
   if (upper !== null && upper.partial > MOST * air) {
     for (let band = 0; band < BANDS; band++) {
@@ -2200,7 +2228,7 @@ function banded(
       const share = shares === null ? 0 : shares[band];
       heats[band] = share * frozen + (1 - share) * stored;
     }
-    seriesOf(shape, place.host / 4, turn, banding, floor, middle, taken, out);
+    seriesOf(shape, place.host / 4, turn, banding, middle, taken, out);
   };
   seriesFor(landStore, landStore, null, onLand);
   const capped = capping
@@ -2212,7 +2240,8 @@ function banded(
         given.pull,
         onLand,
         absorbing,
-        warmth,
+        warming,
+        own,
         floor,
         landStore,
         turn,
@@ -2644,6 +2673,7 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: b
     for (let turn = 0; ; turn++) {
       const climate = climateOf({
         ...given,
+        ...(place.flow === undefined ? {} : { flow: place.flow }),
         rise: at,
         rimed,
         shine: shineOf(frost.rime),

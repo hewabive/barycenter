@@ -19,12 +19,13 @@ import {
   heldOf,
   ICE_CONDUCT,
   ICE_DENSE,
+  RADIATION,
   seaCover,
   smooth,
   starborn,
   YEAR,
 } from "./physics.ts";
-import type { Beneath } from "./steam.ts";
+import { type Beneath, passedAt } from "./steam.ts";
 import { type Damping, ICE_STIFF, yieldOf } from "./tides.ts";
 import type { Physics, Pull, Surface, Vent } from "./types.ts";
 import { nodesTo, ROCK_WATER_MOST } from "./water.ts";
@@ -436,7 +437,8 @@ function tidalOf(
       const span = Math.max(0, time - (Number.isNaN(prior[1]) ? pulls[0].since : prior[1]));
       prior[1] = time;
       const squared = prior[0];
-      const surface = steady && time < physics.age ? (then.ground ?? ground) : ground;
+      const lit = steady && time < physics.age ? then.ground : undefined;
+      const surfaceOver = (risen: number) => (lit === undefined ? ground : warmedBy(lit, risen));
       const turn = Math.sqrt((GRAVITY * (then.around + mass)) / then.orbit ** 3);
       const work = (TIDE * GRAVITY * then.around ** 2 * radius ** 5 * turn) / then.orbit ** 6;
       const carried = Math.max(rock * decayOf(time), reach);
@@ -468,14 +470,16 @@ function tidalOf(
       let kneaded: Kneaded | null = null;
       const thick = ice === null ? 0 : ice.radius - under;
       const rising = flow / face;
-      if (ice !== null && rising > 0 && surface < THAW[0][1]) {
+      if (ice !== null && rising > 0 && surfaceOver(rising) < THAW[0][1]) {
+        let top = rising;
         let roof = state.roof ?? 0;
         let shell =
           state.roof === null ? 0 : state.shell / Math.max(state.stretch, KNEADED_LEAST) ** 2;
         for (let round = 0; round < SHELL_TURNS; round++) {
           const heat = thawAt(ICE_DENSE * pull * roof, 0);
           const { yielding, stretch } = balance(core + shell);
-          if (!(stretch > KNEADED_LEAST)) {
+          const surface = surfaceOver(top);
+          if (!(stretch > KNEADED_LEAST) || (lit !== undefined && surface >= heat)) {
             break;
           }
           const below = rising + (core * stretch ** 2) / face;
@@ -486,7 +490,8 @@ function tidalOf(
             (strain / (1 + fluid * hard * roof)) * stretch,
             turn,
           );
-          shell = ((layer.top - below) * face) / stretch ** 2;
+          top = layer.top;
+          shell = ((top - below) * face) / stretch ** 2;
           const settled = Math.abs(layer.roof - roof) <= SHELL_CLOSE * layer.roof;
           roof = layer.roof;
           if (roof >= thick || ICE_DENSE * pull * roof >= THAW[1][0]) {
@@ -545,12 +550,16 @@ export function dampingOf(physics: Physics, ground?: (time: number) => number): 
     const turn = Math.sqrt((GRAVITY * (host + physics.mass)) / orbit ** 3);
     const work = (TIDE * GRAVITY * host ** 2 * physics.radius ** 5 * turn) / orbit ** 6;
     const rising = (rock * decayOf(time) + heat) / face;
-    const loose = ground === undefined || seaUnder(rising, ground(time));
+    const loose = ground === undefined || seaUnder(rising, warmedBy(ground(time), rising));
     const core = loose ? knead * turn ** 5 : 0;
     const carried = Math.max(rock * decayOf(time), reach);
     const warmed = heat > 0 ? (cold * work * heat) / (cold * work + core) : 0;
     return work * softenedOf(cold, warmed, carried) + core;
   };
+}
+
+function warmedBy(ground: number, risen: number): number {
+  return (ground ** 4 + risen / RADIATION) ** 0.25;
 }
 
 function coreOf(stone: number, under: number): number {
@@ -907,7 +916,8 @@ function cooked(
   let stored = held * Math.max(rock * lift + step, shells[0].thaw);
   let state = coreAt(stored);
   let time = 0;
-  let lost = 0;
+  const stirAt = (heat: number) => ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(heat))) ** (1 / 3);
+  let lost = passedAt(beneathOf(rock, deep, stirAt(rock), 0), rock, 0) * face;
   let melt = 0;
   let crust = 0;
   let enriched = 0;
@@ -935,7 +945,7 @@ function cooked(
   let end = 0;
   const past: Omit<Era, "given">[] = [];
   for (let step = 0; step < STEPS_MOST && time < age; step++) {
-    const stir = ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(rock))) ** (1 / 3);
+    const stir = stirAt(rock);
     const surface = reckon(
       time,
       1 - Math.exp(-processed / mantle),
@@ -1141,12 +1151,7 @@ function cooked(
   );
   return {
     flows: { ...flows, crust },
-    beneath: beneathOf(
-      rock,
-      deep,
-      ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(rock))) ** (1 / 3),
-      (melt + kindled + kneadedOf(tide)) / face,
-    ),
+    beneath: beneathOf(rock, deep, stirAt(rock), (melt + kindled + kneadedOf(tide)) / face),
     sweeping,
     degassed: 1 - Math.exp(-processed / mantle),
     rate,

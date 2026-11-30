@@ -31,6 +31,8 @@ export const GRAVITY = 6.674e-11;
 export const LIGHT_SPEED = 2.998e8;
 const FROST_LINE = 2.7 * ASTRONOMICAL_UNIT;
 export const RADIATION = 5.67e-8;
+export const SKY_HEAT = 2.72548;
+const SKY_FOURTH = SKY_HEAT ** 4;
 const HOLD_LEAST = 0.02;
 export const SPIN_MOST = 0.3;
 export const BOLTZMANN = 1.381e-23;
@@ -375,6 +377,7 @@ export interface Climate {
   air: number;
   gases: number[];
   heat: number;
+  dark: number;
   bright?: number;
   slope?: number;
   sent?: Sent;
@@ -400,6 +403,7 @@ export interface Volatiles {
   stock: number[];
   pool: number;
   frozen: boolean;
+  flow?: number;
   ceiling?: number;
   hint?: number;
   cold?: number;
@@ -1242,8 +1246,16 @@ export function rocheOf(radius: number, density: number, grain: number): number 
   return ROCHE * radius * Math.cbrt(density / grain);
 }
 
+export function heldHeat(sent: number): number {
+  return (sent / RADIATION + SKY_FOURTH) ** 0.25;
+}
+
+export function givenOff(heat: number): number {
+  return RADIATION * (heat ** 4 - SKY_FOURTH);
+}
+
 export function frozenHeat(light: number): number {
-  return ((light * (1 - BRIGHT_ICE)) / (4 * RADIATION)) ** 0.25;
+  return heldHeat((light * (1 - BRIGHT_ICE)) / 4);
 }
 
 export function balanceHeat(glow: number, distance: number, albedo: number): number {
@@ -1465,6 +1477,7 @@ export function putVolatiles(given: Volatiles): void {
   putKeys(given.stock);
   putKey(given.pool);
   putKeyFlag(given.frozen);
+  putKeyMaybe(given.flow);
   putKeyMaybe(given.ceiling);
   putKeyMaybe(given.hint);
   putKeyMaybe(given.cold);
@@ -1710,10 +1723,12 @@ function reckonedClimate(given: Volatiles): Climate {
   const runaway = lightAt(given.glow, given.distance) >= boilsAt(given);
   const hue = tintOf(given.hue);
   const spread = 16 * Math.PI * RADIATION * given.distance ** 2;
+  const flow = given.flow ?? 0;
+  const own = flow / RADIATION;
   const cold = given.cold ?? Number.POSITIVE_INFINITY;
   const mixed = given.cold === undefined ? null : mixedOf(given, cold);
   const settle = (pooled: boolean, boiled = false) => {
-    const groundOver = (bare: number, partials: number[], heat: number) => {
+    const groundOver = (bare: number, inner: number, partials: number[], heat: number) => {
       const kept = 1 - STUFFY_MOST * smooth(STUFFY_HEAT[0], STUFFY_HEAT[1], bare);
       const most = given.ceiling ?? bare * 10;
       const grown = bare * (1 + (warmed(partials, heat, given.pull, !boiled) - 1) * kept);
@@ -1721,9 +1736,10 @@ function reckonedClimate(given: Volatiles): Climate {
         return Math.min(most, grown);
       }
       const water = partials[WATER];
-      const lit = litGround(RADIATION * bare ** 4, water, given.pull, given.hue);
+      const lit = litGround(RADIATION * (bare ** 4 - inner), water, given.pull, given.hue);
       return Math.min(most, (lit ** 4 + grown ** 4 - bare ** 4) ** 0.25);
     };
+    const skied = (ground: number) => (ground ** 4 + SKY_FOURTH) ** 0.25;
     const partialsAt = (heat: number, held?: number[]) => {
       const partials = (held ?? mixed)?.slice() ?? mixedOf(given, heat);
       const dry = dryOf(partials);
@@ -1752,14 +1768,19 @@ function reckonedClimate(given: Volatiles): Climate {
       const lifted = (air > TRIPLE_AIR ? given.rise : given.rimed) ?? 0;
       const albedo = Math.min(BRIGHT_MOST, bright + lifted);
       const shine = air > TRIPLE_AIR ? 1 : (given.shine ?? 1);
-      const bare = ((given.glow * (1 - albedo)) / (spread * shine)) ** 0.25;
-      return { air, partials, next: groundOver(bare, partials, heat), bare, bright };
+      const inner = own / shine;
+      const lit = (given.glow * (1 - albedo)) / (spread * shine);
+      const bare = (lit + inner) ** 0.25;
+      const next = skied(groundOver(bare, inner, partials, heat));
+      return { air, partials, next, bare, inner, lit, bright };
     };
-    let heat = given.hint ?? balanceHeat(given.glow, given.distance, BRIGHT_AIR);
+    const start = (lightAt(given.glow, given.distance) * (1 - BRIGHT_AIR)) / 4;
+    let heat = given.hint ?? heldHeat(start + flow);
     let air = sumOf(given.stock);
     let partials = given.stock;
     let bright = BRIGHT_AIR;
-    let passed = 1;
+    let lit = 0;
+    let inner = own;
     let trailed = 0;
     let first = 0;
     let second = 0;
@@ -1770,8 +1791,7 @@ function reckonedClimate(given: Volatiles): Climate {
       const settled =
         Math.abs(moved) <= exact * heat &&
         Math.abs(found.air - air) <= exact * Math.max(found.air, 1);
-      ({ air, partials, bright } = found);
-      passed = Math.min(1, (found.bare / found.next) ** 4);
+      ({ air, partials, bright, lit, inner } = found);
       if (settled) {
         break;
       }
@@ -1799,28 +1819,34 @@ function reckonedClimate(given: Volatiles): Climate {
     const settledAir = air;
     const settledHeat = heat;
     const warmedFrom = (ground: number) =>
-      boiled && given.beneath !== undefined
-        ? deepGround(ground, given.beneath, partials[WATER], given.pull)
-        : ground;
+      !boiled
+        ? ground
+        : given.beneath === undefined
+          ? (ground ** 4 + own) ** 0.25
+          : deepGround(ground, given.beneath, partials[WATER], given.pull);
     let settledBare = 0;
     const sent = (at: number) => {
       settledBare ||= roundAt(settledHeat).bare;
-      const ground = groundOver(settledBare, partialsAt(at, partials), at);
-      return RADIATION * ((at * settledBare) / ground) ** 4;
+      const ground = groundOver(settledBare, own, partialsAt(at, partials), at);
+      return givenOff(at) * (settledBare / ground) ** 4;
     };
     const steepness = () => {
-      const { bare, partials: held } = roundAt(settledHeat);
+      const { bare, inner, partials: held } = roundAt(settledHeat);
       const near = bare * (1 - LIGHT_STEP);
       const far = bare * (1 + LIGHT_STEP);
-      return (
-        (RADIATION * (far ** 4 - near ** 4)) /
-        (warmedFrom(groundOver(far, held, settledHeat)) -
-          warmedFrom(groundOver(near, held, settledHeat)))
-      );
+      const groundAt = (heat: number) =>
+        warmedFrom(skied(groundOver(heat, inner, held, settledHeat)));
+      return (RADIATION * (far ** 4 - near ** 4)) / (groundAt(far) - groundAt(near));
     };
+    const ground = warmedFrom(settledHeat);
+    const unlit = boiled
+      ? ground ** 4 - groundOver(lit ** 0.25, 0, partials, settledHeat) ** 4 - SKY_FOURTH
+      : inner > 0
+        ? (ground ** 4 - SKY_FOURTH) * (inner / (lit + inner))
+        : 0;
     return {
       air: settledAir,
-      heat: warmedFrom(settledHeat),
+      heat: ground,
       sea,
       bright,
       slope: () =>
@@ -1828,7 +1854,8 @@ function reckonedClimate(given: Volatiles): Climate {
           ? steepness()
           : (sent(settledHeat + SLOPE_STEP) - sent(settledHeat - SLOPE_STEP)) / (2 * SLOPE_STEP),
       sent: boiled ? undefined : sentAround(settledHeat, sent),
-      passed,
+      dark: (Math.max(0, unlit) + SKY_FOURTH) ** 0.25,
+      passed: Math.min(1, (lit + inner) / (ground ** 4 - SKY_FOURTH)),
       gases: partials.map((part) => part / Math.max(settledAir, 1e-12)),
     };
   };
@@ -1836,15 +1863,18 @@ function reckonedClimate(given: Volatiles): Climate {
   const found = mild === null ? settle(false, true) : mild.sea ? mild : settle(false);
   if (found.air < TRACE_AIR) {
     const bright = given.frozen ? BRIGHT_ICE : BRIGHT_ROCK;
-    const heat =
-      balanceHeat(given.glow, given.distance, bright + (given.rimed ?? 0)) /
-      (given.shine ?? 1) ** 0.25;
-    return { air: 0, gases: [], heat, bright, slope: 4 * RADIATION * heat ** 3 };
+    const shine = given.shine ?? 1;
+    const lit =
+      (lightAt(given.glow, given.distance) * (1 - bright - (given.rimed ?? 0))) / (4 * shine);
+    const heat = heldHeat(lit + flow / shine);
+    const dark = heldHeat(flow / shine);
+    return { air: 0, gases: [], heat, dark, bright, slope: 4 * RADIATION * heat ** 3 };
   }
   return {
     air: found.air,
     gases: found.gases,
     heat: found.heat,
+    dark: found.dark,
     bright: found.bright,
     slope: found.slope(),
     passed: found.passed,
@@ -1882,7 +1912,7 @@ export function envelopeOf(mass: number, glow: number, distance: number, inner: 
         ? (1 - SUN_HYDROGEN) * light
         : kept[index],
   );
-  return { air: 0, gases, heat };
+  return { air: 0, gases, heat, dark: inner };
 }
 
 export function cloudsOf(physics: Physics): string {
@@ -2080,12 +2110,13 @@ export function swingOf(
   sun: number,
   sweep: number,
   season: number,
+  dark = starHeat(physics.glow, physics.radius),
 ): [coldest: number, hottest: number] {
   if (sweep <= 0 || season <= 0 || physics.light <= 0) {
     return [physics.heat, physics.heat];
   }
   const part = Math.min(1, sun / physics.light);
-  const own = wrapped(physics) ? (starHeat(physics.glow, physics.radius) / physics.heat) ** 4 : 0;
+  const own = (dark / physics.heat) ** 4;
   const slack = heatStore(physics, season) / (4 * RADIATION * physics.heat ** 3);
   const follow = 1 / Math.hypot(1, (2 * Math.PI * slack) / season);
   const even = (1 - sweep ** 2) ** 0.25;

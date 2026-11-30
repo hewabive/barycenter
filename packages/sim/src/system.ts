@@ -65,6 +65,7 @@ import {
   riseOf,
   SULFUR_EARTH,
   sulfurOf,
+  type Warmth,
   warmthOf,
 } from "./heat.ts";
 import { approachOf, aroundOf, type Flux, fluxOf, spikeOf, struckOf } from "./impacts.ts";
@@ -114,6 +115,7 @@ import {
   GRAVITY,
   gasAlbedo,
   gasShare,
+  givenOff,
   glowOf,
   gravityOf,
   gripOf,
@@ -746,6 +748,8 @@ const ICE_LOST = 200;
 const HELIUM_SHARE = 0.14;
 const WIDTH_LOST = 1e-3;
 const LYING_HEAT = 273.16;
+const WARM_ROUNDS = 8;
+const WARM_CLOSE = 1e-3;
 const SWITCHING = 1e-4;
 const THAWING = 0.25;
 const WASHING = 0.25;
@@ -1460,8 +1464,16 @@ function walledOf(planet: Physics, lot: Lot, site: Site, done: number, moon: Phy
 
 const hottest = new WeakMap<Physics, number>();
 const widths = new Map<number, number>();
+const warmings = new WeakMap<Bands, Warming>();
 const unspent = new WeakMap<Physics, Physics>();
 const pasts = new WeakMap<Physics, { nodes: Then[]; later: () => Then[] }>();
+
+type Warmed = Pick<Physics, "radius" | "heat" | "air" | "gases" | "bands" | "winter" | "rain">;
+
+interface Warming {
+  dark: number;
+  again: ((flow: number, beneath: Beneath | null) => Warmed) | null;
+}
 
 interface Reading {
   given: Volatiles;
@@ -1682,13 +1694,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const fromBlend = GASES.map((kind) => Object.hasOwn(lot.blend, kind));
   const fromAir = GASES.map((kind) => Object.hasOwn(lot.air, kind));
   const ceiling = Math.max(site.star.heat, site.around.heat);
-  const decaying: Beneath = {
-    rock: ROCK_MOLTEN,
-    own: (whole.rock * lot.mass * decayOf(site.star.age)) / (4 * Math.PI * grownAs.radius ** 2),
-    still: 0,
-    stir: 0,
-    lid: 0,
-  };
+  const decay = whole.rock * lot.mass * decayOf(site.star.age);
+  const passing = (own: number): Beneath => ({ rock: ROCK_MOLTEN, own, still: 0, stir: 0, lid: 0 });
   const hue = record.shine(site.star.age).hue;
   const stockOf = (
     column: number,
@@ -1912,6 +1919,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       lifted ??= frostedRise(given, place, before);
       const climate = climateOf({
         ...given,
+        ...(place.flow === undefined ? {} : { flow: place.flow }),
         ...(coldest === undefined ? {} : { cold: coldest }),
         wet: wettest,
         ...lifted,
@@ -2134,8 +2142,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     held = frozenHeld,
     flows: Flows | null = null,
     rise = 0,
-    beneath = decaying,
-    flow = decaying.own,
+    sent: number | null = null,
+    under: Beneath | null = null,
   ) => {
     const mass = born - lost;
     const after = (share: number) => (share * born) / mass;
@@ -2166,6 +2174,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       if (fluid) {
         return { climate: envelopeOf(mass, glow, site.distance, inner), bands: null, giving: 0 };
       }
+      const flow = sent ?? decay / (4 * Math.PI * radius ** 2);
+      const beneath = under ?? passing(flow);
       let deck = NO_DECK;
       if (zoning) {
         releaseBy(site.star.age);
@@ -2218,7 +2228,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         ...(steamy ? { beneath } : {}),
       });
       if (!zoning) {
-        const given = volatilesOf(null, fleeing(null));
+        const given = { ...volatilesOf(null, fleeing(null)), flow };
         const trap = loneCold(sky) * climateOf(given).heat;
         return { climate: climateOf({ ...given, cold: trap }), bands: null, giving: 0 };
       }
@@ -2626,30 +2636,48 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     };
   };
   const riseNow = marched?.mantle == null ? 0 : riseOf(marched.mantle, marched.plates);
-  let made = keptFrom(
-    lostNow,
-    (marched?.degassed ?? EARTH_DEGASSED) / EARTH_DEGASSED,
-    true,
-    heldNow,
-    marched?.flows ?? null,
-    riseNow,
-    marched?.beneath ?? decaying,
-    marched?.flow ?? decaying.own,
-  );
-  const again = marched === null ? null : warmthOf(bodyOf(made, ventOf(made)), site.around);
-  if (again !== null && marched !== null && again.degassed !== marched.degassed) {
-    made = keptFrom(
+  const settling = (degassed: number, flow: number | null, beneath: Beneath | null) =>
+    keptFrom(
       lostNow,
-      again.degassed / EARTH_DEGASSED,
+      degassed / EARTH_DEGASSED,
       true,
       heldNow,
-      marched.flows,
+      marched?.flows ?? null,
       riseNow,
-      marched.beneath ?? decaying,
-      marched.flow,
+      flow,
+      beneath,
     );
+  const under = marched?.beneath ?? null;
+  const airless = marched === null && !fluid && settledOnce.climate.air === 0;
+  let made = airless
+    ? { ...settledOnce, held: heldNow }
+    : settling(marched?.degassed ?? EARTH_DEGASSED, marched?.flow ?? null, under);
+  const again = marched === null ? null : warmthOf(bodyOf(made, ventOf(made)), site.around);
+  if (
+    again !== null &&
+    marched !== null &&
+    (again.degassed !== marched.degassed ||
+      Math.abs(again.flow - marched.flow) > 4 * WARM_CLOSE * givenOff(made.climate.heat))
+  ) {
+    made = settling(again.degassed, again.flow, under);
   }
-  const formed = bodyOf(made, ventOf(made));
+  const formed = {
+    ...bodyOf(made, ventOf(made)),
+    ...(airless ? { bands: calmBands(made.climate.heat) } : {}),
+  };
+  const warmable = (from: Kept, { bands }: Physics) => {
+    if (bands !== undefined) {
+      const again = (flow: number, beneath: Beneath | null): Warmed => {
+        frost = null;
+        const next = settling(EARTH_DEGASSED, flow, beneath);
+        const body = bodyOf(next, null);
+        warmable(next, body);
+        return body;
+      };
+      warmings.set(bands, { dark: from.climate.dark, again: marched === null ? again : null });
+    }
+  };
+  warmable(made, formed);
   const physics =
     site.pulls === undefined || marched !== null
       ? formed
@@ -2693,7 +2721,7 @@ export function formed(
   living: Living | null = null,
 ): Physics {
   const lot = lotOf(mass, site, random, locked);
-  const physics = shaped(lot, site, 1, 0, living);
+  const { physics } = warmedOf(shaped(lot, site, 1, 0, living), site.around, undefined, false);
   const disks = physics.disks.map((disk) => ({
     ...disk,
     lasts: lot.wear,
@@ -4066,8 +4094,12 @@ function groundOf(record: Chronicle): (time: number) => number {
   return (time) => frozenHeat(starlightAt(record, time));
 }
 
-function rounded(bodies: Body[], pulling: (Pull[] | undefined)[]): Body[] {
-  const own = heldOf(bodies, pulling);
+function rounded(
+  bodies: Body[],
+  pulling: (Pull[] | undefined)[],
+  rounding: (number | null)[],
+): Body[] {
+  const own = heldOf(bodies, pulling, rounding);
   return own.map((body) => {
     const lead = body.shared === null ? null : own[body.shared.with];
     return lead === null || lead === undefined || body.physics.lock === undefined
@@ -4076,48 +4108,102 @@ function rounded(bodies: Body[], pulling: (Pull[] | undefined)[]): Body[] {
   });
 }
 
-function heldOf(bodies: Body[], pulling: (Pull[] | undefined)[]): Body[] {
-  return bodies.map((body, at) => {
-    const host = body.parent === null ? null : bodies[body.parent];
-    const { physics } = body;
-    if (
-      host === null ||
-      starborn(host.physics) ||
-      starborn(physics) ||
-      physics.lock === undefined
-    ) {
-      return body;
-    }
-    const fresh = pulling[at];
-    const pulls =
-      fresh !== undefined &&
-      physics.pulls?.length === fresh.length &&
-      physics.pulls.every(
-        (pull, at) =>
-          pull.since === fresh[at].since &&
-          pull.most === fresh[at].most &&
-          pull.heat === fresh[at].heat,
-      )
-        ? physics.pulls
-        : fresh;
-    const laid = physics.laid ?? physics.stretch;
-    if (pulls !== undefined && !wrapped(physics)) {
-      const tidal = { ...physics, laid: trim(laid), pulls };
-      const forced = pulls.some(({ heat }) => heat > 0);
-      const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
-      const coldly = laid * Math.exp(-physics.age / roundingOf(physics, host.physics.mass, loss));
-      const pulled = forced || coldly > ROUNDED_LEAST;
-      const stretch = pulled ? (warmthOf(tidal, host.physics)?.stretch ?? 0) : 0;
-      return { ...body, physics: { ...tidal, stretch: trim(stretch) } };
-    }
-    if (!(physics.stretch > 0) || body.shared !== null) {
-      return body;
-    }
+function heldAs(
+  physics: Physics,
+  host: Physics | null,
+  fresh: Pull[] | undefined,
+  shares: boolean,
+  roundedTo: (tidal: Physics, host: Physics) => number,
+): Physics {
+  if (host === null || starborn(host) || starborn(physics) || physics.lock === undefined) {
+    return physics;
+  }
+  const pulls =
+    fresh !== undefined &&
+    physics.pulls?.length === fresh.length &&
+    physics.pulls.every(
+      (pull, at) =>
+        pull.since === fresh[at].since &&
+        pull.most === fresh[at].most &&
+        pull.heat === fresh[at].heat,
+    )
+      ? physics.pulls
+      : fresh;
+  const laid = physics.laid ?? physics.stretch;
+  if (pulls !== undefined && !wrapped(physics)) {
+    const tidal = { ...physics, laid: trim(laid), pulls };
+    const forced = pulls.some(({ heat }) => heat > 0);
     const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
-    const left =
-      physics.stretch * Math.exp(-physics.age / roundingOf(physics, host.physics.mass, loss));
-    return { ...body, physics: { ...physics, stretch: trim(left), laid: physics.stretch } };
+    const coldly = laid * Math.exp(-physics.age / roundingOf(physics, host.mass, loss));
+    const pulled = forced || coldly > ROUNDED_LEAST;
+    return { ...tidal, stretch: trim(pulled ? roundedTo(tidal, host) : 0) };
+  }
+  if (!(physics.stretch > 0) || shares) {
+    return physics;
+  }
+  const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
+  const left = physics.stretch * Math.exp(-physics.age / roundingOf(physics, host.mass, loss));
+  return { ...physics, stretch: trim(left), laid: physics.stretch };
+}
+
+function heldOf(
+  bodies: Body[],
+  pulling: (Pull[] | undefined)[],
+  rounding: (number | null)[],
+): Body[] {
+  return bodies.map((body, at) => {
+    const host = body.parent === null ? null : bodies[body.parent].physics;
+    const physics = heldAs(
+      body.physics,
+      host,
+      pulling[at],
+      body.shared !== null,
+      (tidal, host) => rounding[at] ?? warmthOf(tidal, host)?.stretch ?? 0,
+    );
+    return physics === body.physics ? body : { ...body, physics };
   });
+}
+
+function warmedOf(
+  physics: Physics,
+  host: Physics,
+  pulls: Pull[] | undefined,
+  shares: boolean,
+): { physics: Physics; dark: number | undefined; stretch: number | null } {
+  const warmingOf = ({ bands }: Physics) => (bands === undefined ? undefined : warmings.get(bands));
+  let now = physics;
+  let stretch: number | null = null;
+  for (let round = 0; round < WARM_ROUNDS; round++) {
+    const again = warmingOf(now)?.again;
+    if (again == null) {
+      break;
+    }
+    const found: (Warmth | null)[] = [];
+    const held = heldAs(now, host, pulls, shares, (tidal) => {
+      found.push(warmthOf(trimmed(tidal), host));
+      return found[0]?.stretch ?? 0;
+    });
+    stretch = found.length > 0 ? held.stretch : stretch;
+    const warmth = found.length > 0 ? found[0] : warmthOf(held, host);
+    const next = again(warmth?.flow ?? 0, warmth?.beneath ?? null);
+    const { winter: _, rain: __, ...rest } = now;
+    const { radius, heat, air, gases, bands, winter, rain } = next;
+    const moved = (heat - now.heat) / (found.length > 0 ? now.heat : LYING_HEAT);
+    now = {
+      ...rest,
+      ...(bands === undefined ? {} : { bands }),
+      ...(winter === undefined ? {} : { winter }),
+      ...(rain === undefined ? {} : { rain }),
+      radius,
+      heat,
+      air,
+      gases,
+    };
+    if (Math.abs(moved) <= WARM_CLOSE) {
+      break;
+    }
+  }
+  return { physics: now, dark: warmingOf(now)?.dark, stretch };
 }
 
 function fed(bodies: Body[]): Body[] {
@@ -7218,6 +7304,19 @@ function laid(world: number, plan: Plan): Laid {
       shared: draft.shared === null ? null : { ...draft.shared, with: seats[draft.shared.with] },
     }));
   paced(present);
+  const warm = present.map((live) =>
+    live.parent === null
+      ? { physics: live.physics, dark: undefined, stretch: null }
+      : warmedOf(
+          live.physics,
+          trimmed(present[live.parent].physics),
+          live.pulls?.(age),
+          live.shared !== null,
+        ),
+  );
+  for (const [at, { physics }] of warm.entries()) {
+    present[at].physics = physics;
+  }
   const home = moved(seat.home);
   const tilts = createRandom(world ^ PLANE_SALT);
   const bents = new Map<number, Bent>();
@@ -7482,7 +7581,7 @@ function laid(world: number, plan: Plan): Laid {
     const [coldest, hottest] =
       beat === null
         ? [live.physics.heat, live.physics.heat]
-        : swingOf(live.physics, beat.sun, beat.sweep, beat.season);
+        : swingOf(live.physics, beat.sun, beat.sweep, beat.season, warm[seats[at]].dark);
     const physics = trimmed({
       ...live.physics,
       coldest,
@@ -7741,7 +7840,11 @@ function laid(world: number, plan: Plan): Laid {
       setting === null ? [] : [[names[at], setting.record] as const],
     ),
   );
-  const finished = rounded(bodies, pulling);
+  const finished = rounded(
+    bodies,
+    pulling,
+    warm.map(({ stretch }) => stretch),
+  );
   const steps = bonds.map(({ near, far, step, slant, heat }) => ({
     inner: finished[near].name,
     outer: finished[far].name,
