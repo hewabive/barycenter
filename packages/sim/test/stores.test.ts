@@ -505,7 +505,7 @@ test("hard light takes what is in the air and leaves what lies on the ground", (
 test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
   for (const [seed, name, heat] of [
     [14, "Kemin", 111],
-    [146, "Sur", 75],
+    [146, "Riran", 75],
   ] as const) {
     const body = sketchSystem(seed, { settled: false, star: null }).bodies.find(
       (each) => each.name === name,
@@ -545,12 +545,12 @@ test("what a frozen world buried stays below, and a cold sea holds its air to th
   };
   const buriedIn = (stores: Store[]) =>
     stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
-  const frozen = named(537, "Rirath");
+  const frozen = named(537, "Eltun");
   const closed = frozen.past.filter((step) => step.flooded > 0 && step.open === 0);
   const buried = closed.map((step) => buriedIn(step.stores)).filter((column) => column > 0);
   assert.ok(buried.length > 10 && Math.min(...buried) > 1e6, `${buried.length}`);
   assert.equal(frozen.bands.open, 0);
-  const caged = named(1292, "Sushaa", 8);
+  const caged = named(1292, "Ridoa", 8);
   const carbon = caged.physics.gases[GASES.indexOf("carbon dioxide")] * caged.physics.air;
   assert.ok(caged.bands.open > 0.1 && buriedIn(caged.bands.stores) > 1e4, `${caged.bands.open}`);
   assert.ok(Math.abs(carbon / 1.02e6 - 1) < 0.1, `${carbon}`);

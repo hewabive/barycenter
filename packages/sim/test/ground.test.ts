@@ -24,6 +24,7 @@ import {
   turnOf,
   wrapped,
 } from "../src/index.ts";
+import { flatOf } from "../src/interior.ts";
 import { scatter } from "../src/sphere.ts";
 
 const system = surveySystem(1, { settled: true, star: null });
@@ -115,7 +116,7 @@ test("the surface of a round solid body stays under its ceiling and a gas body h
       lowest = Math.min(lowest, surface);
     }
     assert.ok(highest < ceilingOf(body), `${body.name} rises to ${highest - radius}`);
-    assert.ok(lowest > 0.75 * radius);
+    assert.ok(lowest > 0.75 * (1 - flatOf(body.physics)) * radius);
     assert.ok(highest - lowest > 0.2 * body.relief.height);
   }
 });

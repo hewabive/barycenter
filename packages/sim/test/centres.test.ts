@@ -29,7 +29,7 @@ test("an orbit is an oval in a plane of its own, swept as the pull of its centre
   for (let seed = 1; seed <= 150; seed++) {
     const system = sketched(seed, { settled: seed % 3 === 0, star: null });
     const planets = system.bodies
-      .filter((body) => body.parent === 0 && body.shared === null)
+      .filter((body) => body.parent === 0 && body.shared === null && body.freed === null)
       .sort((left, right) => left.physics.orbit - right.physics.orbit);
     planets.forEach((planet, index) => {
       const next = planets[index + 1];

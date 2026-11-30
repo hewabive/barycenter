@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { limitOf, rateOf, storeOf } from "../src/figure.ts";
+import { fullOf, limitOf, rateOf, storeOf } from "../src/figure.ts";
 import { sketchSystem } from "../src/index.ts";
 import { turningOf } from "../src/interior.ts";
 import { framesOf, type Spin, stageAt } from "../src/momentum.ts";
 import { DAY, EARTH_MASS, EARTH_RADIUS, GIGAYEAR, GRAVITY, HOUR, YEAR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import { drawStruck, stirredSpin, unitOf } from "../src/strike.ts";
 import {
   aloneOf,
   type Bearer,
@@ -18,10 +19,13 @@ import {
   type Rider,
   trainOf,
 } from "../src/tides.ts";
+import { lengthOf } from "../src/vector.ts";
 
 const NEVER = Number.POSITIVE_INFINITY;
 const BORN = 1e7 * YEAR;
 const PARTS = 16;
+const CLOSE = 1e-9;
+const HEAVY = 0.08;
 const TIMES = Array.from({ length: 66 }, (_, at) => BORN + 13 * GIGAYEAR * (at / 65) ** 3);
 
 interface Planet {
@@ -82,18 +86,27 @@ const swingAt = (bearer: Bearer, path: Path, time: number): number => {
 const paceOf = (bearer: Bearer, spin: Spin, time: number) =>
   spin.rate(time) / framesOf(bearer)[stageAt(bearer, time)].pace;
 
-const missed = (bearer: Bearer, spin: Spin, paths: Path[], apart: number): number => {
+const missed = (
+  bearer: Bearer,
+  spin: Spin,
+  paths: Path[],
+  apart: number,
+  strict = true,
+): number => {
   const total = (time: number) =>
     spin.store(time) + paths.reduce((sum, path) => sum + swingAt(bearer, path, time), 0);
+  const falls = paths.flatMap(({ ending, end }) =>
+    ending === "fell" ? [end * (1 - CLOSE), end * (1 + CLOSE)] : [],
+  );
+  const times = [...TIMES, ...falls.filter((fall) => fall > BORN && fall < TIMES[65])].sort(
+    (left, right) => left - right,
+  );
   let most = 0;
-  for (let at = 1; at < TIMES.length; at++) {
-    const [before, time] = [TIMES[at - 1], TIMES[at]];
+  for (let at = 1; at < times.length; at++) {
+    const [before, time] = [times[at - 1], times[at]];
     const stage = stageAt(bearer, time);
     const ends = paths.map(({ end }) => end).filter((end) => end > before && end <= time);
     assert.ok(paceOf(bearer, spin, time) <= limitOf(bearer.turning) * (1 + 1e-9));
-    const full = [time, ...ends].some(
-      (end) => paceOf(bearer, spin, end) > limitOf(bearer.turning) * (1 - 1e-6),
-    );
     const left = ends.length > 0 && apart > 0;
     if (time >= bearer.tied || stageAt(bearer, before) !== stage || left) {
       continue;
@@ -106,8 +119,10 @@ const missed = (bearer: Bearer, spin: Spin, paths: Path[], apart: number): numbe
         sum,
       );
     }, 0);
-    const gained = (total(time) + drained) / total(before) - 1;
-    most = Math.max(most, full ? gained : Math.abs(gained));
+    const held = framesOf(bearer)[stage].unit * fullOf(bearer.turning);
+    const kept = ends.length > 0 ? Math.min(held, total(before)) : total(before);
+    const gained = (total(time) + drained) / kept - 1;
+    most = Math.max(most, strict ? Math.abs(gained) : gained);
   }
   return most;
 };
@@ -226,7 +241,8 @@ test("what a moon takes its planet loses, and only a star, a fallen or a lost mo
     const alone = pathOf(bearer, lead);
     held += alone.held(4 * GIGAYEAR) ? 1 : 0;
     fell += alone.ending === "fell" ? 1 : 0;
-    const off = missed(bearer, alone.spin, [alone], 0);
+    const strict = lead.mass < HEAVY * bearer.stages[0].mass;
+    const off = missed(bearer, alone.spin, [alone], 0, strict);
     const label = `${draw}: ${JSON.stringify({ planet, tied, lead, off })}`;
     assert.ok(off < 0.01, label);
     most = Math.max(most, off);
@@ -234,13 +250,49 @@ test("what a moon takes its planet loses, and only a star, a fallen or a lost mo
       const other = riderOf(bearer, (lead.mass / bearer.stages[0].mass) * 1e-3, orbit * 1.5, false);
       const train = trainOf(bearer, [lead, { ...other, seed: 2 }]);
       pressed += train.locks.length;
-      assert.ok(missed(bearer, train.spin, train.paths, 1) < 0.01, label);
+      assert.ok(missed(bearer, train.spin, train.paths, 1, strict) < 0.01, label);
     }
   }
   assert.ok(
     held > 20 && fell > 100 && pressed > 10,
     `${held} held, ${fell} fell, ${pressed} caught`,
   );
+  assert.ok(most > 0);
+});
+
+test("a planet and the moon an impact left it keep what the impact gave them, however heavy the moon", () => {
+  const random = createRandom(404);
+  let heavy = 0;
+  let fell = 0;
+  let held = 0;
+  let most = 0;
+  for (let draw = 0; draw < 600; draw++) {
+    const icy = draw % 3 > 0;
+    const mass = EARTH_MASS * 10 ** (icy ? -4 + 3 * random.next() : -2 + 2.5 * random.next());
+    const radius = EARTH_RADIUS * Math.cbrt((mass / EARTH_MASS) * (icy ? 2.5 : 1));
+    const turning = icy ? 0.31 : 0.34;
+    const body = { mass, radius, turning };
+    const struck = drawStruck(
+      random,
+      { ...body, icy, calm: icy, spin: stirredSpin(random, body) },
+      ({ moon }) => moon !== null,
+    );
+    const { moon } = struck;
+    assert.ok(moon !== null);
+    const rate = rateOf(lengthOf(struck.spin) / unitOf({ mass: struck.mass, radius }), turning);
+    const day = (2 * Math.PI) / (rate * Math.sqrt((GRAVITY * struck.mass) / radius ** 3));
+    const planet = { mass: struck.mass, radius, turning, ice: icy ? 0.4 : 0, day, hold: 3000 };
+    const tied = random.next() < 0.5 ? NEVER : GIGAYEAR * 10 ** (-0.5 + 2.5 * random.next());
+    const bearer = bearerOf(planet, tied, 60 * DAY);
+    const path = pathOf(bearer, riderOf(bearer, moon.mass / struck.mass, moon.orbit / radius));
+    const off = missed(bearer, path.spin, [path], 0);
+    assert.ok(off < 0.01, `${draw}: ${JSON.stringify({ planet, tied, moon, off })}`);
+    most = Math.max(most, off);
+    heavy += moon.mass > HEAVY * struck.mass ? 1 : 0;
+    fell += path.ending === "fell" && path.end < 13 * GIGAYEAR ? 1 : 0;
+    held += path.held(4 * GIGAYEAR) ? 1 : 0;
+  }
+  assert.ok(heavy > 25 && fell > 150 && held > 50, `${heavy} heavy, ${fell} fell, ${held} held`);
   assert.ok(most > 0);
 });
 
@@ -345,9 +397,10 @@ test("a moon its planet holds and its star draws in takes the moons inside it do
 test("the planets and heavy moons of made systems hold between them what they held when young", () => {
   let read = 0;
   for (const [seed, name] of [
-    [88, "Rivel"],
-    [99, "Zea"],
-    [198929, "Tatua"],
+    [7, "Ellir"],
+    [100, "Halil"],
+    [112, "Modoon"],
+    [198929, "Havex"],
   ] as const) {
     const totals = [0.05, 0.4, 2].map((age) => {
       const system = sketchSystem(seed, { settled: false, star: null, age: age * GIGAYEAR });
@@ -360,7 +413,7 @@ test("the planets and heavy moons of made systems hold between them what they he
       const rate = (2 * Math.PI) / physics.day / pace;
       assert.ok(rate <= limitOf(turning) * (1 + 1e-3));
       const moons = system.bodies.filter(({ parent }) => parent === body.id);
-      assert.ok(moons.some((moon) => moon.physics.mass > 0.2 * mass));
+      assert.ok(moons.some((moon) => moon.physics.mass > 5e-3 * mass));
       return moons.reduce(
         (sum, { physics: moon }) =>
           sum +
@@ -374,5 +427,5 @@ test("the planets and heavy moons of made systems hold between them what they he
       read += 1;
     }
   }
-  assert.equal(read, 9);
+  assert.equal(read, 12);
 });

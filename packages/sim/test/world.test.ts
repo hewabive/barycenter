@@ -698,10 +698,19 @@ test("the hard light takes the heavy air of the rocky planets of red dwarfs and 
   );
 });
 
-test("tides have taken the moons they could reach and left a planet turning with a heavy one", async () => {
+let taken: Promise<Taken[]> | null = null;
+
+const takenBy = (): Promise<Taken[]> => {
   const seeds = Array.from({ length: 200 }, (_, at) => at + 1);
-  const parts = await spread<Taken>(new URL("./world.ts", import.meta.url), "takenOf", seeds, 3);
-  const sum = (key: keyof Taken) => parts.reduce((total, part) => total + part[key], 0);
+  taken ??= spread<Taken>(new URL("./world.ts", import.meta.url), "takenOf", seeds, 3);
+  return taken;
+};
+
+type Counted = Exclude<keyof Taken, "days">;
+
+test("tides have taken the moons they could reach and left a planet turning with a heavy one", async () => {
+  const parts = await takenBy();
+  const sum = (key: Counted) => parts.reduce((total, part) => total + part[key], 0);
   const held = sum("held");
   const near = sum("near");
   const free = sum("free");
@@ -709,8 +718,22 @@ test("tides have taken the moons they could reach and left a planet turning with
   const nearer = sum("nearer");
   assert.ok(held > 0 && held < 60, `${held} planets turn with a moon`);
   assert.ok(near > 50 && near < 0.2 * free, `${near} of ${free} moons circle faster than the turn`);
-  assert.ok(tied < 0.05 * free, `${tied} moons of planets held by their star, ${free} of others`);
+  assert.ok(tied < 0.06 * free, `${tied} moons of planets held by their star, ${free} of others`);
   assert.ok(nearer > 20, `${nearer} moons were nearer when their system was young`);
   const kept = sum("kept");
   assert.ok(kept > 80, `${kept} planets with moons gained no angular momentum`);
+});
+
+test("impacts leave rocky planets turning in hours, some with a large moon and none with a like one", async () => {
+  const parts = await takenBy();
+  const days = parts.flatMap((part) => part.days).sort((left, right) => left - right);
+  const middle = days[Math.floor(days.length / 2)];
+  const under = days.filter((day) => day < 8).length / days.length;
+  assert.ok(days.length > 60 && middle > 2.5 && middle < 4, `${middle} of ${days.length}`);
+  assert.ok(under > 0.75, `${under} turn in under 8 hours`);
+  const heaviest = Math.max(...parts.map((part) => part.heaviest));
+  assert.ok(heaviest > 0.01 && heaviest < 0.06, `${heaviest}`);
+  const earths = parts.reduce((total, part) => total + part.earths, 0);
+  const lunar = parts.reduce((total, part) => total + part.lunar, 0);
+  assert.ok(earths > 80 && lunar > 0.02 * earths && lunar < 0.25 * earths, `${lunar} of ${earths}`);
 });

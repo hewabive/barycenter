@@ -131,11 +131,11 @@ test("a made moon has its planet over its equator and a made planet a companion 
     const lent = lentAt(record, body.physics.age);
     return { lanterns: lanterns ?? [], lean, lent, light: body.physics.light };
   };
-  const moon = lanternsOf(463, "Moshais");
+  const moon = lanternsOf(463, "Tavea");
   const last = moon.lanterns.at(-1);
   assert.ok(moon.lent > 0.5 * moon.light && moon.lean > 0.2);
   assert.ok(last !== undefined && last.share > 0.99 && last.lean === 0);
-  const planet = lanternsOf(191, "Vivex");
+  const planet = lanternsOf(191, "Elnom");
   assert.equal(planet.lanterns.length, 1);
   assert.ok(planet.lent > 0.2 * planet.light && planet.lent < 0.25 * planet.light);
   assert.ok(planet.lanterns[0].lean > 1.2 && planet.lanterns[0].lean < planet.lean);
@@ -447,9 +447,9 @@ test("a planet turns freely until the time that holds it to its star", () => {
 
 test("a companion lights what it lights as it swells, sheds its envelope and draws off", () => {
   const system = sketchSystem(596, { settled: false, star: null });
-  const nosham = system.bodies.find(({ name }) => name === "Nosham");
-  const record = recordFor(system, "Nosham");
-  assert.ok(nosham !== undefined && record !== null);
+  const lit = system.bodies.find(({ name }) => name === "Ollil");
+  const record = recordFor(system, "Ollil");
+  assert.ok(lit !== undefined && record !== null);
   const shed = system.bodies
     .flatMap(({ passages }) => passages)
     .filter(({ kind }) => kind === "shed")
@@ -465,14 +465,14 @@ test("a companion lights what it lights as it swells, sheds its envelope and dra
     ({ parent, physics }) => parent !== null && starborn(physics),
   );
   const reach = legAt(record, at).beacons[0].far;
-  const wide = reach(nosham.physics.age);
+  const wide = reach(lit.physics.age);
   assert.ok(reach(GIGAYEAR) < 0.95 * wide, `${reach(GIGAYEAR) / wide}`);
   const now = giant.physics.orbit * (1 - giant.physics.stretch ** 2) ** 0.25;
   assert.ok(close(wide, now, 1e-3), `${wide / now}`);
 });
 
 test("a moon torn from its planet keeps its past there and is lit by its star alone after", () => {
-  const system = sketchSystem(21, { settled: false, star: null });
+  const system = sketchSystem(53, { settled: false, star: null });
   const moon = system.bodies.find(({ freed }) => freed !== null);
   assert.ok(moon !== undefined);
   const record = recordFor(system, moon.name);

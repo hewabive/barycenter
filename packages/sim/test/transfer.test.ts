@@ -97,7 +97,7 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
   assert.ok(way?.settled);
   const wanted = rails.radii[moon] + 1e5;
   assert.ok(Math.abs(way.approach.gap - wanted) < 1e3);
-  assert.ok(way.cost > 2950 && way.cost < 3250);
+  assert.ok(way.cost > 3150 && way.cost < 3450);
 
   const forecast = createForecast(rails, fly, flight, [way.kick], null, 4000);
   while (!forecast.done) {
@@ -141,7 +141,7 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
 
 test("a way to another planet leaves the hold of the first and passes the second as asked", () => {
   const fly = createFlyer(rails);
-  const planet = named("Haran");
+  const planet = named("Elrath");
   const { way } = found(
     seek({
       rails,
@@ -155,7 +155,7 @@ test("a way to another planet leaves the hold of the first and passes the second
   );
   assert.ok(way?.settled);
   assert.ok(Math.abs(way.approach.gap - rails.radii[planet] - 1e6) < 5e3);
-  assert.ok(way.cost > 4000 && way.cost < 5500);
+  assert.ok(way.cost > 5200 && way.cost < 5900);
   assert.ok(way.approach.time - way.kick.time > 100 * 86400);
 });
 

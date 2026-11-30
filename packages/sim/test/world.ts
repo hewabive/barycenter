@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { breakOf, limitOf, paceOf, storeOf } from "../src/figure.ts";
-import { GIGAYEAR, sketchSystem, starborn, surveySystem } from "../src/index.ts";
+import { GIGAYEAR, sketchSystem, starborn, surveySystem, wrapped } from "../src/index.ts";
 import { turningOf } from "../src/interior.ts";
-import { densityOf, GRAVITY } from "../src/physics.ts";
+import { densityOf, EARTH_MASS, GRAVITY, HOUR, ICY_SHARE } from "../src/physics.ts";
+import { LARGE_MOST } from "../src/strike.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
 import type { Body } from "../src/types.ts";
 
@@ -13,7 +14,14 @@ export interface Taken {
   tied: number;
   nearer: number;
   kept: number;
+  days: number[];
+  earths: number;
+  lunar: number;
+  heaviest: number;
 }
+
+const HALF_MOON = 0.5 * 7.342e22;
+const LUMP = 1e-4;
 
 function heldBy(body: Body, bodies: Body[]): number {
   const { mass, radius, day } = body.physics;
@@ -36,6 +44,10 @@ export function takenOf(seeds: number[]): Taken {
   let tied = 0;
   let nearer = 0;
   let kept = 0;
+  const days: number[] = [];
+  let earths = 0;
+  let lunar = 0;
+  let heaviest = 0;
   for (const seed of seeds) {
     const settled = seed % 2 === 0;
     const drawn = sketchSystem(seed, { settled, star: null });
@@ -73,6 +85,24 @@ export function takenOf(seeds: number[]): Taken {
         assert.ok(heldBy(body, bodies) < 1.01 * before, `${label} gained angular momentum`);
         kept += moons.length > 0 ? 1 : 0;
       }
+      if (young !== undefined && !wrapped(young.physics) && body.id !== drawn.home) {
+        const { physics } = young;
+        const icy = physics.ice + physics.lost / physics.mass >= ICY_SHARE;
+        const own = once.filter((moon) => moon.parent === young.id);
+        const most = Math.max(0, ...own.map((moon) => moon.physics.mass));
+        const past = physics.mass > LARGE_MOST[icy ? "ice" : "rock"];
+        assert.ok(!past || most <= LUMP * physics.mass, `${label} has too large a moon`);
+        if (!icy) {
+          heaviest = Math.max(heaviest, most / physics.mass);
+          if (physics.mass > 0.2 * EARTH_MASS && physics.lock === undefined) {
+            days.push(physics.day / HOUR);
+          }
+          if (physics.mass > 0.5 * EARTH_MASS) {
+            earths += 1;
+            lunar += most > HALF_MOON ? 1 : 0;
+          }
+        }
+      }
       const holder = moons.find((moon) => moon.physics.year === day);
       if (holder !== undefined) {
         held += 1;
@@ -83,5 +113,5 @@ export function takenOf(seeds: number[]): Taken {
       }
     }
   }
-  return { held, near, free, tied, nearer, kept };
+  return { held, near, free, tied, nearer, kept, days, earths, lunar, heaviest };
 }
