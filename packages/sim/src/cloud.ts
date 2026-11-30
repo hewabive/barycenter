@@ -37,7 +37,7 @@ export interface Cloud {
 
 type Kin = "carbon" | "alpha" | "iron";
 
-type Mixture = Pick<Cloud, "iron" | "alpha" | "carbon">;
+export type Mixture = Pick<Cloud, "iron" | "alpha" | "carbon">;
 
 const CLOUD_SALT = 0x510e527f;
 const MEGAYEAR = 1e6 * YEAR;
