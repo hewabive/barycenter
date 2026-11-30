@@ -207,6 +207,24 @@ test("Io is heated by its tide as measured and molten rock carries the heat up",
   assert.equal(warmthOf({ ...loose, day: 0.5 * io.year }, jupiter)?.tide, 0);
 });
 
+test("a planet its star kneaded hard while young has its own heat of now and not of then", () => {
+  const dwarf = { ...sun, mass: 1.75e29 };
+  const pull = { orbit: 1.14e9, around: dwarf.mass, heat: 0 };
+  const braked: Physics = {
+    ...made(3.4 * EARTH_MASS, 0.3, 0, 487, 9.6 * GIGAYEAR),
+    orbit: pull.orbit,
+    lock: 1,
+    laid: 0.19,
+    pulls: [
+      { ...pull, since: 1e9, tide: 0.047 },
+      { ...pull, since: 1e13, tide: 0 },
+    ],
+  };
+  const warmth = warmthOf(braked, dwarf);
+  assert.ok(warmth && Math.max(...warmth.past.map(({ flow }) => flow)) > 1e5, "then");
+  assert.ok(between(warmth.flow * face(braked), warmth.decay, 5 * warmth.decay), `${warmth.flow}`);
+});
+
 test("seas lie under the ice of the large cold moons about as deep as published", () => {
   const titan = held(made(1.3452e23, 0, 0.48, 94), 1.22187e9, 0.0288, 15.945);
   const saturn = { ...jupiter, mass: 5.683e26, radius: 5.82e7 };

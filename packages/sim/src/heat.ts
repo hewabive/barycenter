@@ -999,7 +999,7 @@ function cooked(
       until - time,
       Math.max(time, SPAN_FROM) * SPAN_SHARE,
       until < age ? age : age / STEPS,
-      PACE * Math.abs(rock / (warming || 1e-30)),
+      warming > 0 && rock >= ROCK_MOLTEN ? age : PACE * Math.abs(rock / (warming || 1e-30)),
       cored ? PACE * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
     );
     const capping = ((ROCK_MOLTEN - rock) / span) * (mantle * ROCK_HEAT * 0.5 * (1 + lift));
