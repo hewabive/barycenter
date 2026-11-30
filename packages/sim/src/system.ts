@@ -3358,6 +3358,11 @@ function moonsOf(
       orbit *= between(random, 1.5, 2.3);
       continue;
     }
+    if (settledHere && index > 0) {
+      passed(mass, orbit);
+      random.next();
+      break;
+    }
     const moon = kin(mass, orbit, false);
     moons.push(moon);
     settle(moon);
