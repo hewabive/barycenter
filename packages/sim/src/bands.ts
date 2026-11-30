@@ -28,6 +28,7 @@ import {
 import { type Moist, rainOf } from "./rain.ts";
 import { putKey, putKeyFlag, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { type Bands, GASES, type Gas, type Rain, type Winter } from "./types.ts";
+import { latentOf, waterBoiling, waterVapor } from "./vapor.ts";
 
 export interface Sky {
   lean: number;
@@ -116,8 +117,13 @@ const DECK_DAYS = [3 * DAY, 64 * DAY];
 const DECK_AIR = [1e3, 2.5e4];
 const SPLIT = 14388;
 const MASKING = [3e5, 1e6];
-export const CARRIED = 0.62;
+export const CARRIED = 0.32;
 export const EARTH_ICE = 0.0095;
+const HUMID = 0.6;
+const STEAMED = 0.97;
+const MOIST_ROUNDS = 30;
+const MOIST_CLOSE = 1e-4;
+const INVERSE_ROUNDS = 20;
 const CARRY_POWERS = [0.4, -0.8, -1.2];
 const [CARRY_COLUMN, CARRY_TURN, CARRY_WIDTH] = CARRY_POWERS;
 const SLOWEST = 0.1;
@@ -539,6 +545,112 @@ function airHeatOf(gases: number[]): number {
     weight += (share * MOLAR_GRAMS[index]) / 1000;
   }
   return weight > 0 ? heat / weight : 0;
+}
+
+export interface Dry {
+  weight: number;
+  warmth: number;
+}
+
+export function dryOf(gases: number[]): Dry {
+  let mass = 0;
+  let moles = 0;
+  let heat = 0;
+  for (let index = 0; index < GASES.length; index++) {
+    const share = index === WATER ? 0 : (gases[index] ?? 0);
+    const molar = share / MOLAR_GRAMS[index];
+    mass += share;
+    moles += molar;
+    heat += molar * MOLAR_HEAT[index];
+  }
+  return moles > 0
+    ? { weight: mass / moles / 1000, warmth: (heat * GAS_CONSTANT * 1000) / mass }
+    : { weight: STEAM_WEIGHT, warmth: (MOLAR.water[0] * GAS_CONSTANT) / STEAM_WEIGHT };
+}
+
+interface Damp {
+  gain: number;
+  air: number;
+  bound: number;
+  slope: number;
+  held: number;
+}
+
+const moistHeats = new Float64Array(BANDS);
+const moistEnergy = new Float64Array(BANDS);
+const moistSteep = new Float64Array(BANDS);
+const moistHeld = new Float64Array(BANDS);
+const moistPush = new Float64Array(BANDS);
+let energyAt = 0;
+let steepAt = 1;
+
+function dampOf(gases: number[], air: number, mean: number): Damp {
+  const { weight, warmth } = dryOf(gases);
+  const bound = STEAMED * air;
+  return {
+    gain: (HUMID * latentOf(mean) * STEAM_WEIGHT) / (weight * warmth),
+    air,
+    bound,
+    slope: air / (air - bound) ** 2,
+    held: bound / (air - bound),
+  };
+}
+
+function moistened(damp: Damp, heat: number): void {
+  const vapor = waterVapor(heat);
+  const rise = (vapor * latentOf(heat) * STEAM_WEIGHT) / (GAS_CONSTANT * heat * heat);
+  const { gain, air, bound } = damp;
+  if (vapor < bound) {
+    energyAt = heat + (gain * vapor) / (air - vapor);
+    steepAt = 1 + (gain * air * rise) / (air - vapor) ** 2;
+  } else {
+    energyAt = heat + gain * (damp.held + damp.slope * (vapor - bound));
+    steepAt = 1 + gain * damp.slope * rise;
+  }
+}
+
+function moistLinks(damp: Damp, mean: number, slope: number): void {
+  moistened(damp, mean);
+  moistHeats.fill(mean);
+  moistEnergy.fill(energyAt);
+  moistSteep.fill(steepAt);
+  for (let round = 0; round < MOIST_ROUNDS; round++) {
+    for (let band = 0; band < BANDS; band++) {
+      const steep = moistSteep[band];
+      moistHeld[band] = slope / steep;
+      moistPush[band] = annual[band] - slope * (moistHeats[band] - moistEnergy[band] / steep);
+    }
+    solve(links, moistHeld, null, moistPush, null, moistEnergy, null);
+    let moved = 0;
+    for (let band = 0; band < BANDS; band++) {
+      const goal = moistEnergy[band];
+      const before = moistHeats[band];
+      let heat = before;
+      for (let turn = 0; turn < INVERSE_ROUNDS; turn++) {
+        moistened(damp, heat);
+        const miss = energyAt - goal;
+        if (Math.abs(miss) <= MOIST_CLOSE * steepAt) {
+          break;
+        }
+        heat = Math.max(heat / 2, heat - miss / steepAt);
+      }
+      moistened(damp, heat);
+      moistHeats[band] = heat;
+      moistEnergy[band] = energyAt;
+      moistSteep[band] = steepAt;
+      moved = Math.max(moved, Math.abs(heat - before));
+    }
+    if (moved <= MOIST_CLOSE * 10) {
+      break;
+    }
+  }
+  for (let face = 1; face < BANDS; face++) {
+    const apart = moistHeats[face] - moistHeats[face - 1];
+    links[face] *=
+      Math.abs(apart) > MOIST_CLOSE * 100
+        ? (moistEnergy[face] - moistEnergy[face - 1]) / apart
+        : (moistSteep[face] + moistSteep[face - 1]) / 2;
+  }
 }
 
 let earthHeat = 0;
@@ -1203,6 +1315,12 @@ function solvePaired(toSea: number, toLand: number): void {
   }
 }
 
+function boiledDown(series: Float64Array, count: number, most: number): void {
+  for (let at = 0; at < count * BANDS; at++) {
+    series[at] = Math.min(most, series[at]);
+  }
+}
+
 function pairedOf(
   shape: Shape,
   host: number,
@@ -1273,6 +1391,7 @@ function banded(
   const wettable = thick && light < boilsAt(given) && mean < CRITICAL;
   const sea = wettable ? coverOf(liquid, place.mass, place.radius, place.rise) : 0;
   const land = 1 - sea;
+  const boiling = sea > 0 ? waterBoiling(air) : Number.POSITIVE_INFINITY;
   const capping = !thick && liquid > 0 && place.water < ICY_SHARE * place.mass;
   const snowy =
     sea > 0 || (!thick && !capping && coverOf(place.water, place.mass, place.radius) > 0);
@@ -1348,6 +1467,9 @@ function banded(
       base[band] = slope;
       annual[band] = forced[band] - emitted;
     }
+    if (sea > 0) {
+      moistLinks(dampOf(climate.gases, air, mean), mean, slope);
+    }
     solve(links, base, null, annual, null, steady, null);
     floor = Math.max(floor, mean - absorbed / slope);
   } else {
@@ -1420,6 +1542,7 @@ function banded(
     } else {
       seriesFor(seaStore, seaStore, null, atSea, opened, bared);
     }
+    boiledDown(atSea, count, boiling);
   }
   let frozenAny = false;
   for (let band = 0; band < BANDS && sea > 0; band++) {
@@ -1465,6 +1588,9 @@ function banded(
     );
   } else if (frozenAny) {
     seriesFor(seaStore, landStore, lasting, atIce);
+  }
+  if (frozenAny) {
+    boiledDown(atIce, count, boiling);
   }
   for (let band = 0; band < BANDS; band++) {
     let weight = 0;

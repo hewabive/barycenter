@@ -28,6 +28,7 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
+import { waterBoiling, waterVapor } from "../src/vapor.ts";
 import { type Course, type Grown, walkOf } from "../src/water.ts";
 
 const bar = EARTH_AIR;
@@ -99,7 +100,7 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
 const middle = (band: number) => -1 + ((band + 0.5) * 2) / BANDS;
 const degrees = (sine: number) => Math.asin(sine) / DEGREE;
 
-test("the Earth comes out in bands as the reanalysis has it, with its ice at 72 degrees", () => {
+test("the Earth comes out in bands as the reanalysis has it, with its ice within 6 of 72 degrees", () => {
   const { climate, bands, profile } = earth();
   assert.ok(Math.abs(climate.heat - 288) < 1, `${climate.heat}`);
   const second =
@@ -190,6 +191,8 @@ test("a planet held to a red dwarf keeps an open sea under its star and nothing 
   assert.ok(eye.bands.facing);
   const frozen = earth({ ...asked, light: 0.4 });
   assert.equal(frozen.bands.open, 0);
+  assert.ok(earth({ ...asked, light: 0.6 }).bands.open > 0);
+  assert.equal(earth({ ...asked, light: 0.53 }).bands.open, 0);
   const again = earth(asked, frozen.frost);
   assert.ok(Math.abs(again.bands.open - eye.bands.open) < 1e-9);
 });
@@ -369,6 +372,69 @@ test("a body that ran away keeps its steam until its light falls under 0.88 of w
   assert.equal(steamy.bands.open, 0);
   assert.ok(steamy.climate.heat > 600, `${steamy.climate.heat}`);
   assert.ok(earth({ light: 1400 / 1361 }).bands.open > 0.5);
+});
+
+const eyed = (nitrogen: number, carbon: number, light = 1200) =>
+  zonedClimate(
+    {
+      glow: 4 * Math.PI * light * ASTRONOMICAL_UNIT ** 2,
+      distance: ASTRONOMICAL_UNIT,
+      pull: EARTH_GRAVITY,
+      hue: 3400,
+      stock: stocked({
+        nitrogen: nitrogen * 1e5,
+        "carbon dioxide": carbon * 1e5,
+        water: 2.7e7,
+      }),
+      pool: 1e5,
+      frozen: false,
+      boil: 1e9,
+    },
+    {
+      sky: { lean: 0, stretch: 0, year: 40 * DAY, day: 40 * DAY, facing: true },
+      host: light,
+      lent: 0,
+      fall: 0,
+      mass: EARTH_MASS,
+      radius: EARTH_RADIUS,
+      water: 10 * OCEAN,
+      salt: 0,
+    },
+    null,
+  );
+
+test("thin wet air evens a sea held to its star as Ding and Pierrehumbert find", () => {
+  const { climate, bands } = eyed(0.03, 0.01);
+  assert.ok(Math.abs(climate.heat - 276) < 3, `${climate.heat}`);
+  assert.ok(Math.abs(bands.warm - bands.cold - 34) < 10, `${bands.cold} ${bands.warm}`);
+  const thick = eyed(1, 3e-4);
+  assert.ok(Math.abs(thick.climate.heat - 276) < 3, `${thick.climate.heat}`);
+  assert.ok(thick.bands.warm - thick.bands.cold > 1.5 * (bands.warm - bands.cold));
+});
+
+test("a world under little but steam is even to a tenth of a kelvin and its sea does not boil", () => {
+  const { climate, bands } = eyed(1e-4, 2e-3, 1400);
+  assert.ok(climate.heat > 273 && bands.open > 0.9, `${climate.heat} ${bands.open}`);
+  assert.ok(bands.warm - bands.cold < 0.1, `${bands.warm - bands.cold}`);
+  assert.ok(climate.air >= 0.999 * waterVapor(climate.heat), `${climate.air}`);
+});
+
+test("no sea is warmer than water boils under its air, in any season", () => {
+  let near = 0;
+  for (const [nitrogen, carbon, light] of [
+    [0.03, 0.01, 1200],
+    [0.03, 0.01, 1500],
+    [0.005, 0.005, 1300],
+    [0.1, 0.05, 1500],
+    [1, 0.3, 1500],
+  ]) {
+    const { climate, bands } = eyed(nitrogen, carbon, light);
+    const boils = waterBoiling(climate.air);
+    assert.ok(bands.high <= boils + 0.02, `${nitrogen} bar: ${bands.high} ${boils}`);
+    assert.ok(climate.heat <= boils + 0.02, `${nitrogen} bar: ${climate.heat} ${boils}`);
+    near += bands.high > boils - 25 ? 1 : 0;
+  }
+  assert.ok(near > 1, `${near}`);
 });
 
 test("Venus and Titan stay even from pole to equator and Mars does not", () => {

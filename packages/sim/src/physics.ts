@@ -3,6 +3,7 @@ import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey }
 import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
 import { type Beneath, deepGround, litGround } from "./steam.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
+import { waterVapor } from "./vapor.ts";
 
 export const SUN_MASS = 1.989e30;
 export const SUN_RADIUS = 6.957e8;
@@ -1556,6 +1557,13 @@ function reckonedClimate(given: Volatiles): Climate {
         const most =
           index === WATER ? (boiled ? Number.POSITIVE_INFINITY : Math.min(steam, vapor)) : vapor;
         partials.push(Math.min(given.stock[index], most));
+      }
+      if (pooled) {
+        const dry = dryOf(partials);
+        if (partials[WATER] > dry) {
+          const held = Math.min(given.stock[WATER], waterVapor(heat) - dry);
+          partials[WATER] = Math.max(partials[WATER], held);
+        }
       }
       const air = sumOf(partials);
       const bright =
