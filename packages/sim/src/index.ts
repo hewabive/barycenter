@@ -204,7 +204,6 @@ export {
   swingOf,
   turnover,
   type Volatiles,
-  vaporOf,
   YEAR,
 } from "./physics.ts";
 export { climateSharesOf, KOPPEN, type Koppen } from "./rain.ts";

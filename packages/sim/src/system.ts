@@ -4,6 +4,7 @@ import {
   deckingOf,
   type Frost,
   frostedRise,
+  loneCold,
   NO_DECK,
   type Place,
   SEA_SALT,
@@ -1582,6 +1583,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   };
   const sky = skyAt(site.tied, site.star.age);
   let frost: Frost | null = null;
+  let cold: number | undefined;
+  let coldAt = 0;
   let washing: Wash | null = null;
   const grownAs: Grown = {
     whole: lot.mass,
@@ -1824,6 +1827,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     volatilesOf: (dioxide: number) => Volatiles,
     place: Place,
     before: Frost | null,
+    coldest: number | undefined,
   ) => {
     let hint = surfaces[surfaces.length - 1]?.heat;
     let rise: number | null = null;
@@ -1832,6 +1836,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       rise ??= frostedRise(given, place, before);
       const climate = climateOf({
         ...given,
+        ...(coldest === undefined ? {} : { cold: coldest }),
         rise,
         exact: BALANCE_CLIMATE,
         ...(hint === undefined ? {} : { hint }),
@@ -1952,7 +1957,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       (before: Frost | null, wash: Wash | null) =>
       (land: number): Wash =>
         wash === null ? earthlyWash(land, thawedOf(before), BANDS) : { ...wash, land };
-    const roundOf = (before: Frost | null, wash: Wash | null) => {
+    const roundOf = (before: Frost | null, wash: Wash | null, coldest: number | undefined) => {
       const carbon =
         flows === null || lot.beyond
           ? null
@@ -1961,18 +1966,22 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
               open,
               flows,
               holding,
-              climateFrom(volatilesOf, place, before),
+              climateFrom(volatilesOf, place, before, coldest),
               washFrom(before, wash),
               fleeing,
               place.rise ?? 0,
               biotic,
             );
       const leaving = carbon?.fled ?? fleeing(null);
-      const given = volatilesOf(carbon?.dioxide ?? null, leaving);
+      const given = {
+        ...volatilesOf(carbon?.dioxide ?? null, leaving),
+        ...(coldest === undefined ? {} : { cold: coldest }),
+      };
       const zoned = zonedClimate(given, place, before, rained || weathering);
       return { zoned, given, carbon, fled: leaving, wash: washOf(zoned) };
     };
-    const found = roundOf(frost, washing);
+    const hot = coldAt < freezing && at.time >= freezing;
+    const found = roundOf(frost, washing, hot ? undefined : cold);
     if (found.carbon === null) {
       return { ...found, cycling: false };
     }
@@ -1983,7 +1992,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const thawing = thawedOf(found.zoned.frost) > thawedOf(frost) + THAWING;
     const washed = found.wash !== null && Math.abs(now - used) > WASHING * Math.max(now, used);
     const again = thawing || washed;
-    const settled = again ? roundOf(found.zoned.frost, found.wash) : found;
+    const settled = again ? roundOf(found.zoned.frost, found.wash, found.zoned.cold) : found;
     const { open: unfrozen, flooded } = settled.zoned.bands;
     const assumed = thawedOf(again ? found.zoned.frost : frost);
     return { ...settled, cycling: unfrozen <= 0 && flooded > 0 && assumed > THAWING };
@@ -2076,7 +2085,9 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         ...(steamy ? { beneath } : {}),
       });
       if (!zoning) {
-        return { climate: climateOf(volatilesOf(null, fleeing(null))), bands: null, giving: 0 };
+        const given = volatilesOf(null, fleeing(null));
+        const cold = loneCold(sky) * climateOf(given).heat;
+        return { climate: climateOf({ ...given, cold }), bands: null, giving: 0 };
       }
       const place: Place = {
         sky,
@@ -2255,6 +2266,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     fledAt = node.time;
     aired = heavyOf(given.stock) >= TRIPLE_AIR;
     frost = zoned.frost;
+    cold = zoned.cold;
+    coldAt = node.time;
     washing = washOf(zoned);
     if (zoned.bands.flooded > 0) {
       walk.wet();

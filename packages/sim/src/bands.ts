@@ -1,11 +1,11 @@
 import { toDigits } from "./digits.ts";
+import { condensingAt } from "./phases.ts";
 import {
   BRIGHT_AIR,
   boilsAt,
   type Climate,
   CRITICAL,
   climateOf,
-  condensingAt,
   coverOf,
   DAY,
   EARTH_AIR,
@@ -13,6 +13,7 @@ import {
   EARTH_LIGHT,
   EARTH_RADIUS,
   GIGAYEAR,
+  holdsAny,
   ICE_DENSE,
   ICY_SHARE,
   putVolatiles,
@@ -28,7 +29,7 @@ import {
 import { type Moist, rainOf } from "./rain.ts";
 import { putKey, putKeyFlag, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { type Bands, GASES, type Gas, type Rain, type Winter } from "./types.ts";
-import { latentOf, waterBoiling, waterVapor } from "./vapor.ts";
+import { ICE_VAPOR, latentOf, waterBoiling, waterVapor } from "./vapor.ts";
 
 export interface Sky {
   lean: number;
@@ -74,6 +75,7 @@ export interface Zoned {
   profile: Profile;
   rain: Rain | null;
   taken: number;
+  cold: number;
 }
 
 interface Shape {
@@ -125,6 +127,7 @@ const MOIST_ROUNDS = 30;
 const MOIST_CLOSE = 1e-2;
 const INVERSE_CLOSE = 1e-4;
 const INVERSE_ROUNDS = 20;
+const MOST = 0.5;
 const CARRY_POWERS = [0.4, -0.8, -1.2];
 const [CARRY_COLUMN, CARRY_TURN, CARRY_WIDTH] = CARRY_POWERS;
 const SLOWEST = 0.1;
@@ -145,7 +148,6 @@ const MOLAR: Record<Gas, [heat: number, weight: number]> = {
   "carbon dioxide": [4.47, 44.01],
 };
 const STEAM_WEIGHT = 0.018015;
-const ICE_VAPOR = [9.550426, 5723.265, 3.53068, 0.00728332];
 const YIELD = 1e5;
 const LASTING = 1;
 const INERTIA = 200;
@@ -172,6 +174,10 @@ const SPAN_LEAST = 1e-5;
 const EXCHANGE = 0.8;
 const NEAR_POLE = [1, 0.995, 0.98];
 const ROUNDS = 8;
+const DARK = 0.75;
+const COLD_TURNS = 16;
+const COLD_CLOSE = 5e-5;
+const COLD_LEAP = 4;
 const EVEN = 1e12;
 const SETTLED = 2e-4;
 const RISES = [-0.05, 0.7];
@@ -677,13 +683,8 @@ export function carriedOf(
 }
 
 function floorOf(gases: number[], air: number): number {
-  let floor = 0;
-  for (const [index, gas] of GASES.entries()) {
-    if (index !== WATER && (gases[index] ?? 0) > 0) {
-      floor = Math.max(floor, condensingAt(gas, (gases[index] ?? 0) * air));
-    }
-  }
-  return floor;
+  const most = gases.findIndex((share, index) => index !== WATER && share > MOST);
+  return most < 0 ? 0 : condensingAt(GASES[most], gases[most] * air);
 }
 
 function warmestQuarter(series: Float64Array, count: number, band: number, stride = BANDS): number {
@@ -700,12 +701,7 @@ function warmestQuarter(series: Float64Array, count: number, band: number, strid
   return most / span;
 }
 
-const [ICE_BASE, ICE_COLD, ICE_LOG, ICE_LINEAR] = ICE_VAPOR;
-
-export function iceVaporOf(heat: number): number {
-  const at = Math.max(heat, 1);
-  return Math.exp(ICE_BASE - ICE_COLD / at + ICE_LOG * Math.log(at) - ICE_LINEAR * at);
-}
+const [, ICE_COLD, ICE_LOG, ICE_LINEAR] = ICE_VAPOR;
 
 const SUBLIMATION = ICE_VAPOR[0] + 0.5 * Math.log(STEAM_WEIGHT / (2 * Math.PI * GAS_CONSTANT));
 
@@ -1377,7 +1373,8 @@ function banded(
   shape: Shape,
   exempt: boolean,
   rained: boolean,
-): Read {
+  again: (cold: number) => boolean,
+): Read | null {
   const { sky } = place;
   const { count } = shape;
   const air = climate.air;
@@ -1454,8 +1451,11 @@ function banded(
     ceiling[band] = warmth * ((absorbing[band] * peak) / RADIATION) ** 0.25;
   }
   const slope = climate.slope ?? 4 * RADIATION * mean ** 3;
-  const banding = thick && slope > 0 && Number.isFinite(slope);
+  const sloped = slope > 0 && Number.isFinite(slope);
+  const banding = thick && sloped;
+  const dark = sloped ? mean - absorbed / slope : mean;
   let floor = floorAir;
+  let cold = Number.POSITIVE_INFINITY;
   if (banding) {
     const transport = carriedOf(climate.gases, air, given.pull, place.radius, sky.day);
     links[0] = 0;
@@ -1472,13 +1472,21 @@ function banded(
       moistLinks(dampOf(climate.gases, air, mean), mean, slope);
     }
     solve(links, base, null, annual, null, steady, null);
-    floor = Math.max(floor, mean - absorbed / slope);
+    floor = Math.max(floor, dark);
+    for (let band = 0; band < BANDS; band++) {
+      cold = Math.min(cold, steady[band]);
+    }
   } else {
     for (let band = 0; band < BANDS; band++) {
-      const heat = thick ? mean : Math.max(floorAir, warmth * (forced[band] / RADIATION) ** 0.25);
+      const lone = thick ? mean : warmth * (forced[band] / RADIATION) ** 0.25;
+      const heat = Math.max(floorAir, lone);
+      cold = Math.min(cold, lone);
       steady[band] = heat;
       local[band] = thick ? EVEN : (4 * RADIATION * heat ** 3) / warmth ** 4;
     }
+  }
+  if (again(Math.max(dark, cold))) {
+    return null;
   }
   for (let band = 0; band < BANDS; band++) {
     steady[band] = Math.max(floor, steady[band]);
@@ -1645,13 +1653,13 @@ function banded(
   }
   let low = Number.POSITIVE_INFINITY;
   let high = Number.NEGATIVE_INFINITY;
-  let cold = Number.POSITIVE_INFINITY;
+  let coldest = Number.POSITIVE_INFINITY;
   let warm = Number.NEGATIVE_INFINITY;
   let rise = 0;
   for (let band = 0; band < BANDS; band++) {
     low = Math.min(low, lows[band]);
     high = Math.max(high, highs[band]);
-    cold = Math.min(cold, steady[band]);
+    coldest = Math.min(coldest, steady[band]);
     warm = Math.max(warm, steady[band]);
     const shine = (place.host * shape.mean[band] + place.lent * shape.side[band] + place.fall) / 4;
     rise +=
@@ -1707,7 +1715,7 @@ function banded(
       wet,
       flooded: sea,
       ice: Math.min(1, frozen),
-      cold,
+      cold: coldest,
       warm,
       low,
       high,
@@ -1810,21 +1818,69 @@ export function zonedClimate(
   return zonings.find(key) ?? zonings.keep(key, zonedOf(given, place, before, rained));
 }
 
+interface Tried {
+  cold: number;
+  miss: number;
+}
+
+function nextCold({ cold, miss }: Tried, last: Tried | null): number {
+  if (last === null) {
+    return cold + miss;
+  }
+  const bend = (miss - last.miss) / (cold - last.cold);
+  const most = COLD_LEAP * Math.abs(miss);
+  const step = bend < 0 ? -miss / bend : 2 * miss;
+  return Math.max(1, cold + Math.max(-most, Math.min(most, step)));
+}
+
+export function loneCold(sky: Sky): number {
+  const { mean } = shapeOf(sky);
+  let least = Number.POSITIVE_INFINITY;
+  let sum = 0;
+  for (let band = 0; band < BANDS; band++) {
+    least = Math.min(least, mean[band]);
+    sum += mean[band] / BANDS;
+  }
+  return Math.max(DARK, (least / sum) ** 0.25);
+}
+
 function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: boolean): Zoned {
   const shape = shapeOf(place.sky);
   const facing = place.sky.facing;
   let frost = before !== null && !facing ? before : bare();
   const exempt = given.frozen;
   const rise = frostedOf(given, place, frost, shape);
+  let cold = given.cold ?? Number.POSITIVE_INFINITY;
   const reckon = (at: number, hint?: number) => {
-    const climate = climateOf(
-      at === 0 && hint === undefined
-        ? given
-        : { ...given, rise: at, ...(hint === undefined ? {} : { hint }) },
-    );
-    const read = banded(climate, given, place, frost, shape, exempt, rained);
-    const miss = exempt || climate.air < TRIPLE_AIR ? 0 : read.rise - at;
-    return { at, climate, read, miss };
+    let near = hint;
+    let last: Tried | null = null;
+    for (let turn = 0; ; turn++) {
+      const climate = climateOf({
+        ...given,
+        rise: at,
+        cold,
+        ...(near === undefined ? {} : { hint: near }),
+      });
+      let found = cold;
+      const again = (coldest: number) => {
+        found = coldest;
+        return (
+          turn < COLD_TURNS &&
+          Math.abs(found - cold) > COLD_CLOSE * found &&
+          holdsAny(given, climate, cold, found)
+        );
+      };
+      const read = banded(climate, given, place, frost, shape, exempt, rained, again);
+      if (read !== null) {
+        cold = found;
+        const miss = exempt || climate.air < TRIPLE_AIR ? 0 : read.rise - at;
+        return { at, climate, read, miss, cold };
+      }
+      const tried = Number.isFinite(cold) ? { cold, miss: found - cold } : null;
+      cold = tried === null ? found : nextCold(tried, last);
+      last = tried;
+      near = climate.heat;
+    }
   };
   const done = (found: ReturnType<typeof reckon>): Zoned => ({
     climate: found.climate,
@@ -1834,6 +1890,7 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: b
     profile: found.read.profile,
     rain: found.read.moist === null ? null : rainOf(found.read.moist),
     taken: found.read.taken,
+    cold: found.cold,
   });
   let last = reckon(rise);
   if (Math.abs(last.miss) <= SETTLED) {

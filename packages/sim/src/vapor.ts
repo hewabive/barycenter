@@ -5,6 +5,8 @@ const COLD_LEAST = 123;
 const COLD_MOST = 332;
 const LATENT = 1.91846e6;
 const LATENT_HEAT = 33.91;
+export const ICE_VAPOR = [9.550426, 5723.265, 3.53068, 0.00728332];
+export const WATER_TRIPLE: [heat: number, pressure: number] = [273.16, 611.657];
 export const WATER_CRITICAL: [heat: number, pressure: number] = [647.096, 22.064e6];
 const WARM_VAPOR = [
   [-7.85951783, 1],
@@ -16,6 +18,13 @@ const WARM_VAPOR = [
 ];
 const BOILING_TURNS = 30;
 const BOILING_CLOSE = 1e-9;
+
+const [ICE_BASE, ICE_COLD, ICE_LOG, ICE_LINEAR] = ICE_VAPOR;
+
+export function iceVaporOf(heat: number): number {
+  const at = Math.max(heat, 1);
+  return Math.exp(ICE_BASE - ICE_COLD / at + ICE_LOG * Math.log(at) - ICE_LINEAR * at);
+}
 
 export function latentOf(heat: number): number {
   const part = heat / (heat - LATENT_HEAT);

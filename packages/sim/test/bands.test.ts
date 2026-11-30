@@ -9,7 +9,6 @@ import {
   type Frost,
   freezingOf,
   iceAlbedo,
-  iceVaporOf,
   SEA_SALT,
   zonedClimate,
 } from "../src/bands.ts";
@@ -28,7 +27,7 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
-import { waterBoiling, waterVapor } from "../src/vapor.ts";
+import { iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
 import { type Course, type Grown, walkOf } from "../src/water.ts";
 
 const bar = EARTH_AIR;

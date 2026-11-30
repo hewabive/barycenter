@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { zonedClimate } from "../src/bands.ts";
 import { GROWN_MOST } from "../src/disks.ts";
 import { hardOf, starSent } from "../src/glare.ts";
 import {
@@ -38,6 +39,7 @@ import {
 } from "../src/index.ts";
 import {
   CRITICAL,
+  DAY,
   densityOf,
   EARTH_LIGHT,
   fledBetween,
@@ -550,12 +552,25 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
   assert.ok(Math.abs(venus.air / 92e5 - 1) < 0.05, `venus ${venus.air}`);
   assert.ok(share(venus, "carbon dioxide") > 0.9);
 
-  const mars = climateOf({
-    ...sun,
-    pull: 3.71,
-    distance: 1.524 * ASTRONOMICAL_UNIT,
-    stock: stocked({ nitrogen: 2e-4 * bar, "carbon dioxide": 0.006 * bar, water: 2 * bar }),
-  });
+  const mars = zonedClimate(
+    {
+      ...sun,
+      pull: 3.71,
+      distance: 1.524 * ASTRONOMICAL_UNIT,
+      stock: stocked({ nitrogen: 2e-4 * bar, "carbon dioxide": 0.006 * bar, water: 2 * bar }),
+    },
+    {
+      sky: { lean: 0.44, stretch: 0.0934, year: 1.881 * YEAR, day: 1.026 * DAY, facing: false },
+      host: 586,
+      lent: 0,
+      fall: 0,
+      mass: 6.42e23,
+      radius: 3.39e6,
+      water: 1e16,
+      salt: 0,
+    },
+    null,
+  ).climate;
   assert.ok(mars.heat > 200 && mars.heat < 225, `mars ${mars.heat}`);
   assert.ok(share(mars, "water") < 1e-4);
 

@@ -1,18 +1,137 @@
-import type { Gas } from "./types.ts";
-import { WATER_CRITICAL } from "./vapor.ts";
+import { GASES, type Gas } from "./types.ts";
+import { iceVaporOf, WATER_CRITICAL, WATER_TRIPLE, waterBoiling, waterVapor } from "./vapor.ts";
+
+export type Phase = "gas" | "liquid" | "ice";
 
 export interface Points {
   triple: [heat: number, pressure: number];
   critical: [heat: number, pressure: number];
 }
 
+interface Curve extends Points {
+  ice: [fall: number, bend: number];
+  liquid: [first: number, half: number, third: number, sixth: number];
+}
+
+const CURVES: Partial<Record<Gas, Curve>> = {
+  methane: {
+    triple: [90.6941, 11696],
+    critical: [190.564, 4.5992e6],
+    ice: [13.4132, -0.56775],
+    liquid: [-6.01309, 1.20206, -0.846371, -1.26818],
+  },
+  ammonia: {
+    triple: [195.492, 6054.38],
+    critical: [405.56, 1.13634e7],
+    ice: [20.044, -0.951289],
+    liquid: [-7.21548, 1.25996, -2.41161, -1.57367],
+  },
+  nitrogen: {
+    triple: [63.151, 12519.8],
+    critical: [126.192, 3.3958e6],
+    ice: [14.3942, -1.48145],
+    liquid: [-6.10732, 1.16611, -1.11041, -1.6881],
+  },
+  oxygen: {
+    triple: [54.3611, 146.28],
+    critical: [154.581, 5.043e6],
+    ice: [26.8659, -9.25192],
+    liquid: [-6.0572, 1.21186, -1.05107, -1.25674],
+  },
+  "carbon dioxide": {
+    triple: [216.592, 517950],
+    critical: [304.1282, 7.3773e6],
+    ice: [15.5048, -1.24293],
+    liquid: [-6.9853, 1.27377, -3.34266, 3.2785],
+  },
+};
+const COLDEST = 1;
+const CONDENSING_TURNS = 40;
+const CONDENSING_CLOSE = 1e-9;
+
 export const POINTS: Record<Gas, Points | null> = {
   hydrogen: null,
   helium: null,
-  methane: { triple: [90.6941, 11696], critical: [190.564, 4.5992e6] },
-  ammonia: { triple: [195.492, 6054.38], critical: [405.56, 1.13634e7] },
-  water: { triple: [273.16, 611.657], critical: WATER_CRITICAL },
-  nitrogen: { triple: [63.151, 12519.8], critical: [126.192, 3.3958e6] },
-  oxygen: { triple: [54.3611, 146.28], critical: [154.581, 5.043e6] },
-  "carbon dioxide": { triple: [216.592, 517950], critical: [304.1282, 7.3773e6] },
+  methane: null,
+  ammonia: null,
+  water: { triple: WATER_TRIPLE, critical: WATER_CRITICAL },
+  nitrogen: null,
+  oxygen: null,
+  "carbon dioxide": null,
+  ...CURVES,
 };
+
+const WATER = GASES.indexOf("water");
+const LISTED = GASES.map((gas) => CURVES[gas] ?? null);
+
+function liquidLog({ critical: [most, pressure], liquid }: Curve, heat: number): number {
+  const below = 1 - heat / most;
+  const cubed = below * below * below;
+  return (
+    Math.log(pressure) +
+    ((liquid[0] + liquid[1] * Math.sqrt(below)) * below + (liquid[2] + liquid[3] * cubed) * cubed) /
+      (1 - below)
+  );
+}
+
+const STARTS = LISTED.map((curve) => (curve === null ? 0 : liquidLog(curve, curve.triple[0])));
+
+function logAt(index: number, curve: Curve, heat: number): number {
+  const melts = curve.triple[0];
+  if (heat >= melts) {
+    return liquidLog(curve, heat);
+  }
+  const part = melts / Math.max(heat, COLDEST);
+  return STARTS[index] + curve.ice[0] * (1 - part) - curve.ice[1] * Math.log(part);
+}
+
+export function vaporAt(index: number, heat: number): number {
+  const curve = LISTED[index];
+  if (curve !== null) {
+    return heat < curve.critical[0]
+      ? Math.exp(logAt(index, curve, heat))
+      : Number.POSITIVE_INFINITY;
+  }
+  if (index !== WATER || heat >= WATER_CRITICAL[0]) {
+    return Number.POSITIVE_INFINITY;
+  }
+  return heat < WATER_TRIPLE[0] ? iceVaporOf(heat) : waterVapor(heat);
+}
+
+export function vaporOf(gas: Gas, heat: number): number {
+  return vaporAt(GASES.indexOf(gas), heat);
+}
+
+export function condensingAt(gas: Gas, pressure: number): number {
+  const index = GASES.indexOf(gas);
+  const points = POINTS[gas];
+  if (points === null || !(pressure > 0)) {
+    return 0;
+  }
+  const [most, highest] = points.critical;
+  if (pressure >= highest) {
+    return most;
+  }
+  if (index === WATER && pressure >= points.triple[1]) {
+    return waterBoiling(pressure);
+  }
+  let low = COLDEST;
+  let high = most;
+  for (let turn = 0; turn < CONDENSING_TURNS && high - low > CONDENSING_CLOSE * high; turn++) {
+    const middle = 2 / (1 / low + 1 / high);
+    if (vaporAt(index, middle) < pressure) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return (low + high) / 2;
+}
+
+export function phaseAt(gas: Gas, heat: number, pressure: number): Phase {
+  const points = POINTS[gas];
+  if (points === null || pressure < vaporOf(gas, heat)) {
+    return "gas";
+  }
+  return heat < points.triple[0] ? "ice" : "liquid";
+}

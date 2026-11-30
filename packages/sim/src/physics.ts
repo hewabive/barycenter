@@ -1,10 +1,10 @@
 import { solidusRise, wrapped } from "./interior.ts";
-import { POINTS } from "./phases.ts";
+import { vaporAt, vaporOf } from "./phases.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
 import { type Beneath, deepGround, litGround } from "./steam.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
-import { waterVapor } from "./vapor.ts";
+import { WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
 export const SUN_MASS = 1.989e30;
 export const SUN_RADIUS = 6.957e8;
@@ -251,8 +251,8 @@ const KEPT_LAYER =
   ((THICKEST_CRUST - CRUST_ROOT) / LOADED) * (1 - CONTINENT_VOLUME / THICKEST_CRUST);
 const WHOLE_ICE = 0.999;
 const MOSTLY_ICE = 0.5;
-const HUMIDITY: Partial<Record<Gas, number>> = { water: 0.6, methane: 0.45 };
-const COLD_TRAP = 0.75;
+const HUMIDITY: Partial<Record<Gas, number>> = { water: 0.6, methane: 0.48 };
+const SEA_VAPOR: [boiling: number, latent: number] = [373.15, 4890];
 const CLIMATE_ROUNDS = 400;
 const CLIMATE_EXACT = 1e-8;
 const CLIMATE_LEAP = 2;
@@ -306,17 +306,6 @@ const WEIGHTS: Record<Gas, number> = {
   "carbon dioxide": 44,
 };
 
-const VAPORS: Record<Gas, [boiling: number, latent: number] | null> = {
-  hydrogen: null,
-  helium: null,
-  methane: [111.7, 985],
-  ammonia: [239.8, 2810],
-  water: [373.15, 4890],
-  nitrogen: [77.4, 671],
-  oxygen: [90.2, 820],
-  "carbon dioxide": [194.7, 3180],
-};
-
 const LINES: Partial<Record<Gas, [gain: number, power: number]>> = {
   methane: [0.96, 0.3],
   ammonia: [3, 0.3],
@@ -359,10 +348,6 @@ export const WEIGHT_LIST = GASES.map((gas) => WEIGHTS[gas]);
 const CLIMATES_KEPT = 4096;
 const climates = recallOf<Climate>(CLIMATES_KEPT);
 const HUMIDITIES = GASES.map((gas) => HUMIDITY[gas] ?? 1);
-const VAPOR_CURVES = GASES.map((gas) => VAPORS[gas]);
-const VAPOR_LATENT = VAPOR_CURVES.map((curve) => (curve === null ? 0 : -curve[1]));
-const VAPOR_BOILING = VAPOR_CURVES.map((curve) => (curve === null ? 0 : 1 / curve[0]));
-const VAPOR_CRITICAL = GASES.map((gas) => POINTS[gas]?.critical[0] ?? 0);
 const LINED = GASES.map((gas) => LINES[gas] ?? null);
 const LINED_GAIN = LINED.map((lines) => (lines === null ? 0 : lines[0]));
 const LINED_POWER = LINED.map((lines) => (lines === null ? 0 : lines[1]));
@@ -404,6 +389,7 @@ export interface Volatiles {
   frozen: boolean;
   ceiling?: number;
   hint?: number;
+  cold?: number;
   rise?: number;
   exact?: number;
   deck?: number;
@@ -1260,10 +1246,6 @@ export function shareOf(physics: Pick<Physics, "gases">, gas: Gas): number {
   return physics.gases[GASES.indexOf(gas)] ?? 0;
 }
 
-export function vaporOf(gas: Gas, heat: number): number {
-  return vaporAt(GASES.indexOf(gas), heat);
-}
-
 function dryOf(partials: number[]): number {
   let sum = 0;
   for (let index = 0; index < GAS_COUNT; index++) {
@@ -1274,10 +1256,12 @@ function dryOf(partials: number[]): number {
   return sum;
 }
 
-function vaporAt(index: number, heat: number): number {
-  return heat >= VAPOR_CRITICAL[index]
+const [SEA_BOILING, SEA_LATENT] = SEA_VAPOR;
+
+function seaVapor(heat: number): number {
+  return heat >= WATER_CRITICAL[0]
     ? Number.POSITIVE_INFINITY
-    : EARTH_AIR * Math.exp(VAPOR_LATENT[index] * (1 / heat - VAPOR_BOILING[index]));
+    : EARTH_AIR * Math.exp(-SEA_LATENT * (1 / heat - 1 / SEA_BOILING));
 }
 
 const [CARBON_WET_GAIN, CARBON_WET_POWER, CARBON_WET_MOST] = CARBON_WET;
@@ -1412,6 +1396,7 @@ export function putVolatiles(given: Volatiles): void {
   putKeyFlag(given.frozen);
   putKeyMaybe(given.ceiling);
   putKeyMaybe(given.hint);
+  putKeyMaybe(given.cold);
   putKeyMaybe(given.rise);
   putKeyMaybe(given.exact);
   putKeyMaybe(given.deck);
@@ -1530,11 +1515,48 @@ export function steamedGround(
   }).heat;
 }
 
+function evenly(given: Volatiles, dry: number): boolean {
+  return dry >= TRIPLE_AIR && given.stock[WATER] >= given.pool;
+}
+
+function mixedOf(given: Volatiles, cold: number): number[] {
+  const partials = new Array<number>(GAS_COUNT).fill(0);
+  for (let index = 0; index < GAS_COUNT; index++) {
+    const stock = given.stock[index];
+    if (stock > 0) {
+      partials[index] = Math.min(stock, HUMIDITIES[index] * vaporAt(index, cold));
+    }
+  }
+  return partials;
+}
+
+export function holdsAny(given: Volatiles, climate: Climate, from: number, to: number): boolean {
+  if (climate.air === 0) {
+    return sumOf(mixedOf(given, Math.max(from, to))) >= TRACE_AIR;
+  }
+  const dry = climate.air * (1 - (climate.gases[WATER] ?? 0));
+  const even = evenly(given, dry);
+  const cold = Math.min(from, to);
+  for (let index = 0; index < GAS_COUNT; index++) {
+    const stock = given.stock[index];
+    if (
+      stock > 0 &&
+      !(even && index === WATER) &&
+      stock > HUMIDITIES[index] * vaporAt(index, cold)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function reckonedClimate(given: Volatiles): Climate {
   const runaway = lightAt(given.glow, given.distance) >= boilsAt(given);
   const hue = tintOf(given.hue);
   const spread = 16 * Math.PI * RADIATION * given.distance ** 2;
-  const settle = (steam: number, pooled: boolean, boiled = false) => {
+  const cold = given.cold ?? Number.POSITIVE_INFINITY;
+  const mixed = given.cold === undefined ? null : mixedOf(given, cold);
+  const settle = (pooled: boolean, boiled = false) => {
     const groundOver = (bare: number, partials: number[], heat: number) => {
       const kept = 1 - STUFFY_MOST * smooth(STUFFY_HEAT[0], STUFFY_HEAT[1], bare);
       const most = given.ceiling ?? bare * 10;
@@ -1546,23 +1568,19 @@ function reckonedClimate(given: Volatiles): Climate {
       const lit = litGround(RADIATION * bare ** 4, water, given.pull, given.hue);
       return Math.min(most, (lit ** 4 + grown ** 4 - bare ** 4) ** 0.25);
     };
-    const roundAt = (heat: number, before: number) => {
-      const trap = COLD_TRAP + (1 - COLD_TRAP) * smooth(3, 5, Math.log10(Math.max(before, 1)));
-      const cold = trap * heat;
-      const partials: number[] = [];
-      for (let index = 0; index < GAS_COUNT; index++) {
-        const coldest = index === WATER && pooled ? heat : cold;
-        const vapor = HUMIDITIES[index] * vaporAt(index, coldest);
-        const most =
-          index === WATER ? (boiled ? Number.POSITIVE_INFINITY : Math.min(steam, vapor)) : vapor;
-        partials.push(Math.min(given.stock[index], most));
+    const roundAt = (heat: number, held?: number[]) => {
+      const partials = (held ?? mixed)?.slice() ?? mixedOf(given, heat);
+      const dry = dryOf(partials);
+      const wet = given.stock[WATER];
+      if (boiled) {
+        partials[WATER] = wet;
+      } else if (pooled || evenly(given, dry)) {
+        partials[WATER] = Math.min(wet, HUMIDITIES[WATER] * seaVapor(heat));
+      } else if (held === undefined && cold > heat && wet > 0) {
+        partials[WATER] = Math.min(wet, HUMIDITIES[WATER] * vaporAt(WATER, heat));
       }
-      if (pooled) {
-        const dry = dryOf(partials);
-        if (partials[WATER] > dry) {
-          const held = Math.min(given.stock[WATER], waterVapor(heat) - dry);
-          partials[WATER] = Math.max(partials[WATER], held);
-        }
+      if (pooled && partials[WATER] > dry) {
+        partials[WATER] = Math.max(partials[WATER], Math.min(wet, waterVapor(heat) - dry));
       }
       const air = sumOf(partials);
       const bright =
@@ -1583,7 +1601,7 @@ function reckonedClimate(given: Volatiles): Climate {
     let first = 0;
     let second = 0;
     for (let round = 0; round < CLIMATE_ROUNDS; round++) {
-      const found = roundAt(heat, air);
+      const found = roundAt(heat);
       const moved = found.next - heat;
       const exact = given.exact ?? CLIMATE_EXACT;
       const settled =
@@ -1621,11 +1639,11 @@ function reckonedClimate(given: Volatiles): Climate {
         ? deepGround(ground, given.beneath, partials[WATER], given.pull)
         : ground;
     const sent = (at: number) => {
-      const found = roundAt(at, settledAir);
+      const found = roundAt(at, partials);
       return RADIATION * ((at * found.bare) / found.next) ** 4;
     };
     const steepness = () => {
-      const { bare, partials: held } = roundAt(settledHeat, settledAir);
+      const { bare, partials: held } = roundAt(settledHeat);
       const near = bare * (1 - LIGHT_STEP);
       const far = bare * (1 + LIGHT_STEP);
       return (
@@ -1646,13 +1664,8 @@ function reckonedClimate(given: Volatiles): Climate {
       gases: partials.map((part) => part / Math.max(settledAir, 1e-12)),
     };
   };
-  const mild = runaway ? null : settle(Number.POSITIVE_INFINITY, true);
-  const found =
-    mild === null
-      ? settle(Number.POSITIVE_INFINITY, false, true)
-      : mild.sea
-        ? mild
-        : settle(Number.POSITIVE_INFINITY, false);
+  const mild = runaway ? null : settle(true);
+  const found = mild === null ? settle(false, true) : mild.sea ? mild : settle(false);
   if (found.air < TRACE_AIR) {
     const bright = given.frozen ? BRIGHT_ICE : BRIGHT_ROCK;
     const heat = balanceHeat(given.glow, given.distance, bright);
@@ -1842,18 +1855,6 @@ function basinsCover(layer: number): number {
   const rise =
     slope === 0 ? left / under : (Math.sqrt(under * under + 2 * slope * left) - under) / slope;
   return Math.min(1, under + slope * rise);
-}
-
-export function condensingAt(gas: Gas, pressure: number): number {
-  const curve = VAPORS[gas];
-  const points = POINTS[gas];
-  if (curve === null || points === null || pressure <= 0) {
-    return 0;
-  }
-  const [critical, most] = points.critical;
-  return pressure >= most
-    ? critical
-    : Math.min(critical, 1 / (1 / curve[0] - Math.log(pressure / EARTH_AIR) / curve[1]));
 }
 
 export function seaCover(
