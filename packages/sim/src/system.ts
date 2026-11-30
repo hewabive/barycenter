@@ -127,6 +127,7 @@ import {
   laplaceOf,
   lifeOf,
   lightAt,
+  meltingAt,
   nestOf,
   READ_MOST,
   rocheOf,
@@ -201,6 +202,7 @@ import {
   trainOf,
   yieldOf,
 } from "./tides.ts";
+import { diffusedWater } from "./trap.ts";
 import {
   type Bands,
   type Bend,
@@ -239,6 +241,7 @@ import {
   type Moment,
   pastOf,
   ROCK_WATER_MOST,
+  type Seeping,
   type Shine,
   sentOf,
   steadyCourse,
@@ -1671,6 +1674,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const biotaAt = (time: number): Biota | null =>
     living === null ? null : living(time, surfaces[surfaces.length - 1] ?? null);
   let ledger: Ledger = EMPTY_LEDGER;
+  let sinkAhead = () => 0;
   let closing: Breath | null = null;
   const breathAt = (
     time: number,
@@ -1791,6 +1795,29 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       ...aired,
       born,
       ...deckFrom(skyAt(site.sky?.facingAt?.(time) ?? site.tied, time), light, radius, hue),
+    };
+  };
+  const seepAt: Seeping = (mass, radius) => {
+    const before = surfaces[surfaces.length - 1];
+    if (before === undefined || before.gases === undefined || before.air < TRIPLE_AIR) {
+      return null;
+    }
+    const { air, heat } = before;
+    const pull = gravityOf(mass, radius);
+    const face = 4 * Math.PI * radius ** 2;
+    const column = columnOf(mass, radius);
+    const held = lot.life > 0 ? 0 : ledger.oxygen * OXYGEN_PAIR;
+    const gases = before.gases.map((share) => share * air);
+    const rest = Math.max(0, gases[OXYGEN] - (held * column) / mass);
+    return {
+      air: ((air - gases[STEAM]) * mass) / column,
+      held,
+      taken: () => (lot.life > 0 ? Number.POSITIVE_INFINITY : sinkAhead() * OXYGEN_PAIR),
+      molten: heat >= meltingAt(air),
+      lost: (oxygen) => {
+        gases[OXYGEN] = rest + (oxygen * column) / mass;
+        return face * diffusedWater({ ground: heat, gases, wet: before.flooded > 0, pull });
+      },
     };
   };
   const climateFrom = (
@@ -2285,7 +2312,25 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const radius = lostHard > WIDTH_LOST * born ? radiusOf(mass, shares) : framing.radius;
     return { ...once, mass, ...shares, radius, heat: LYING_HEAT, air: 0, gases: [] };
   };
-  const walk = walkOf(grownAs, course, airy, tippingAt);
+  const walk = walkOf(grownAs, course, airy, tippingAt, seepAt);
+  const walkTo = (
+    time: number,
+    held: number,
+    flows: Flows,
+    rise: number,
+    beneath: Beneath | undefined,
+  ) => {
+    const node = walk.nodes[walk.nodes.length - 1];
+    const next = walk.times[walk.nodes.length];
+    sinkAhead =
+      node === undefined || next === undefined
+        ? () => 0
+        : () => {
+            const open = Math.max(0, node.water - held);
+            return breathAt(next, node, flows, node.mass, node.radius, open, rise).sink;
+          };
+    walk.to(time, held, beneath);
+  };
   const reckon = (
     time: number,
     degassed: number,
@@ -2297,7 +2342,13 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   ): Surface => {
     const lived = walk.times[Math.max(0, walk.times.length - 2)];
     degassing = degassed;
-    walk.to(Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]), held, beneath);
+    walkTo(
+      Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]),
+      held,
+      flows,
+      rise,
+      beneath,
+    );
     const node = walk.nodes[walk.nodes.length - 1];
     if (surfaces[surfaces.length - 1]?.since !== trim(node.time)) {
       surfaces.push(surfaceAt(node, degassed, flows, rise, flow, beneath));
@@ -2358,7 +2409,13 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
           stopsOf(walk.times),
         );
   if (marched !== null) {
-    walk.to(site.star.age, marched.held, marched.beneath ?? undefined);
+    walkTo(
+      site.star.age,
+      marched.held,
+      marched.flows,
+      marched.mantle === null ? 0 : riseOf(marched.mantle, marched.plates),
+      marched.beneath ?? undefined,
+    );
     walked = true;
   }
   const lostNow = marched === null ? lostFirst : Math.min(water, walk.lost);

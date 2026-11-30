@@ -19,6 +19,7 @@ import {
   YEAR,
 } from "./physics.ts";
 import type { Beneath } from "./steam.ts";
+import { type Seep, seepedOf } from "./trap.ts";
 
 export interface Shine {
   glow: number;
@@ -202,6 +203,8 @@ export interface Sight extends Tipping {
 
 export type Tipped = (moment: Moment) => Sight;
 
+export type Seeping = (mass: number, radius: number) => Seep | null;
+
 const unseen: Tipped = ({ mass, radius, hue }) => ({
   ...steamTipping(mass, radius, hue),
   born: true,
@@ -212,6 +215,7 @@ export function walkOf(
   course: Course,
   airy: (mass: number, radius: number, heat: number) => boolean,
   tipped: Tipped = unseen,
+  seeping: Seeping = () => null,
 ): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
@@ -284,13 +288,14 @@ export function walkOf(
           middle >= course.dawn ? starlit : 0,
           time >= course.dawn ? then.starlit : 0,
         );
-        const liftedBy = (start: number, to: number, melted: boolean) => {
+        const liftedBy = (start: number, to: number, melted: boolean, seep: Seep | null = null) => {
           const from = Math.max(start, clear);
           const dose = sentBetween(hard, from, to) / (4 * Math.PI * distance ** 2);
           if (!(to > from)) {
             return 0;
           }
-          const lifted = liftedOf(mass, radius, dose, to - from);
+          const most = liftedOf(mass, radius, dose, to - from);
+          const lifted = seep === null ? most : seepedOf(seep, most.water, most.left, to - from);
           const water = Math.max(0, Math.min(bare, lifted.water));
           if (melted) {
             molten += lifted.left * water;
@@ -301,6 +306,7 @@ export function walkOf(
         };
         const steamFrom = Math.max(before, course.done);
         const steamTo = Math.min(time, course.done + (course.steam ?? 0));
+        const steamed = boiled !== null;
         const boiling = light >= boilOf(middle, now);
         if (bared || then.bared) {
           walk.lost += bare;
@@ -312,6 +318,9 @@ export function walkOf(
           walk.lost += liftedBy(before, time, melted);
         } else if (steamTo > steamFrom) {
           walk.lost += liftedBy(steamFrom, steamTo, true);
+        } else {
+          const seep = before >= freezing && !steamed ? seeping(mass, radius) : null;
+          walk.lost += seep === null ? 0 : liftedBy(before, time, seep.molten, seep);
         }
         const water = Math.max(0, gathered - walk.lost);
         if (!frozen && time >= freezing) {

@@ -1,5 +1,6 @@
 import { DAY, YEAR } from "./physics.ts";
 import type { Rain } from "./types.ts";
+import { latentOf, waterVapor } from "./vapor.ts";
 
 export interface Moist {
   heat: number[];
@@ -29,17 +30,11 @@ export const KOPPEN: Koppen[] = ["A", "BWh", "BWk", "BSh", "BSk", "C", "D", "ET"
 const RAIN_EARTH = 2.69 / DAY;
 const RAIN_HEAT = 288;
 const RAIN_GAIN = 0.02;
-const LATENT = [1.91846e6, 33.91];
 const STEAM_WEIGHT = 0.018015;
-const GAS_CONSTANT = 8.314;
 const HUMID = 0.8;
 const CELL_TOP = 1.06;
 const CELL_WIDTH = 0.3;
 const CELL_POWER = 0.5;
-const VAPOR = [
-  54.842763, 6763.22, 4.21, 0.000367, 0.0415, 218.8, 53.878, 1331.22, 9.44523, 0.014025,
-];
-const VAPOR_RANGE = [123, 332];
 const ROUNDS = 40;
 const EXACT = 1e-4;
 const SCALE_MOST = 1e3;
@@ -48,41 +43,6 @@ const FREEZING = 273.15;
 const KOPPEN_WARM = 18;
 const KOPPEN_SUMMER = 10;
 const KOPPEN_DRY = [2, 14, 10, 5];
-
-export function latentOf(heat: number): number {
-  return LATENT[0] * (heat / (heat - LATENT[1])) ** 2;
-}
-
-function fittedVaporOf(heat: number): number {
-  const [base, cold, log, linear, steep, middle, splice, spliceCold, spliceLog, spliceLinear] =
-    VAPOR;
-  return (
-    base -
-    cold / heat -
-    log * Math.log(heat) +
-    linear * heat +
-    Math.tanh(steep * (heat - middle)) *
-      (splice - spliceCold / heat - spliceLog * Math.log(heat) + spliceLinear * heat)
-  );
-}
-
-const vapors = Float64Array.from({ length: VAPOR_RANGE[1] - VAPOR_RANGE[0] + 1 }, (_, step) =>
-  fittedVaporOf(VAPOR_RANGE[0] + step),
-);
-
-function vaporOf(heat: number): number {
-  const [least, most] = VAPOR_RANGE;
-  if (heat > most) {
-    return Math.exp(
-      vapors[most - least] +
-        ((latentOf(heat) * STEAM_WEIGHT) / GAS_CONSTANT) * (1 / most - 1 / heat),
-    );
-  }
-  const at = Math.max(0, heat - least);
-  const step = Math.min(most - least - 1, Math.floor(at));
-  const part = at - step;
-  return Math.exp(vapors[step] + part * (vapors[step + 1] - vapors[step]));
-}
 
 export function rainfallOf(heat: number, taken: number): number {
   const linear = RAIN_EARTH * Math.max(0, 1 + RAIN_GAIN * (heat - RAIN_HEAT));
@@ -140,7 +100,10 @@ function fluxesOf(moist: Moist, heats: number[], sigma: number): number[] {
   const count = heats.length;
   const width = 2 / count;
   const humidity = (heat: number) =>
-    Math.min(1, (STEAM_WEIGHT / moist.weight) * Math.min(1, (HUMID * vaporOf(heat)) / moist.air));
+    Math.min(
+      1,
+      (STEAM_WEIGHT / moist.weight) * Math.min(1, (HUMID * waterVapor(heat)) / moist.air),
+    );
   const latents = heats.map(latentOf);
   const wets = heats.map(humidity);
   const energy = heats.map((heat, band) => moist.warmth * heat + latents[band] * wets[band]);
@@ -182,7 +145,7 @@ export function divergenceOf(moist: Moist, seasonal = true): number[] {
 }
 
 function bowenOf(heat: number, air: number, weight: number, warmth: number): number {
-  const saturated = (at: number) => (STEAM_WEIGHT / weight) * Math.min(1, vaporOf(at) / air);
+  const saturated = (at: number) => (STEAM_WEIGHT / weight) * Math.min(1, waterVapor(at) / air);
   const slope = (saturated(heat + SLOPE_STEP) - saturated(heat - SLOPE_STEP)) / (2 * SLOPE_STEP);
   return slope > 0 ? warmth / (latentOf(heat) * slope) : Number.POSITIVE_INFINITY;
 }

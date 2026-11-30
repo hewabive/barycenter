@@ -39,6 +39,7 @@ export interface Breath {
   given: Reductants;
   freeing: number;
   taking: number;
+  sink: number;
   spare: number;
 }
 
@@ -217,6 +218,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     given,
     freeing: span > 0 ? freeing / span : 0,
     taking: span > 0 ? taking / span : 0,
+    sink: 0.5 * reducingOf(given) + drying - step.oxygen,
     spare: Math.max(0, spare),
   };
 }

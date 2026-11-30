@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  ASTRONOMICAL_UNIT,
+  columnOf,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  GIGAYEAR,
+  gravityOf,
+  SUN_GLOW,
+  SUN_MASS,
+  stocked,
+  YEAR,
+} from "../src/physics.ts";
+import { diffusedWater, type Seep, upperVapor } from "../src/trap.ts";
+import { waterBoiling, waterVapor } from "../src/vapor.ts";
+import { steadyCourse, walkOf } from "../src/water.ts";
+
+const bar = 1e5;
+const PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
+const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
+const MOLECULE = 0.018015 / 6.02214e23;
+const NITROGEN = [0.0280134, 1040];
+const OXYGEN = [0.031998, 918];
+const CARBON = [0.04401, 830];
+
+const within = (value: number, goal: number, share: number) =>
+  value >= goal / (1 + share) && value <= goal * (1 + share);
+const upper = (ground: number, trap: number, air: number, [weight, warmth]: number[]) =>
+  upperVapor(ground, trap, air * bar, weight, warmth);
+const rateOf = (ground: number, gases: Parameters<typeof stocked>[0]) =>
+  diffusedWater({ ground, gases: stocked(gases), wet: true, pull: PULL }) / MOLECULE / 1e4;
+
+test("the vapor of water is that of the steam tables from ice clouds to the critical point", () => {
+  const table = [
+    [273.16, 611.657],
+    [298.15, 3169.9],
+    [323.15, 12352],
+    [373.15, 101420],
+    [423.15, 476160],
+    [473.15, 1554900],
+    [573.15, 8587900],
+  ];
+  for (const [heat, pressure] of table) {
+    assert.ok(within(waterVapor(heat), pressure, 1e-3), `${heat} K ${waterVapor(heat)}`);
+    assert.ok(Math.abs(waterBoiling(pressure) - heat) < 0.05, `${pressure} Pa`);
+  }
+});
+
+test("the upper air is as moist as Wordsworth and Pierrehumbert find at their cold traps", () => {
+  const shut = (ground: number, trap: number) => {
+    let low = 1e-4;
+    let high = 10;
+    while (high > 1.001 * low) {
+      const middle = Math.sqrt(low * high);
+      if (upper(ground, trap, middle, OXYGEN) > 3e-3) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  };
+  assert.ok(within(shut(288, 210), 0.15, 0.25), `${shut(288, 210)}`);
+  assert.ok(shut(288, 140) > 0.025 && shut(288, 140) < 0.075, `${shut(288, 140)}`);
+  assert.ok(within(shut(240, 210), 0.022, 1), `${shut(240, 210)}`);
+  for (const [trap, share] of [
+    [264.1, 0.15],
+    [244.7, 0.11],
+    [226.9, 0.071],
+    [209.5, 0.034],
+    [199.7, 0.017],
+  ]) {
+    assert.ok(within(upper(286.5, trap, 0.0643, CARBON), share, 0.25), `${trap} K`);
+  }
+  assert.ok(upper(286.5, 145, 0.0643, CARBON) > 1e-3);
+  assert.ok(upper(286.1, 152, 0.13, NITROGEN) < 1e-4);
+  assert.ok(upper(286.5, 136, 0.72, NITROGEN) < 1e-8);
+});
+
+test("the upper air is as moist as Kleinböhl and others find as oxygen builds up", () => {
+  assert.ok(within(upper(287, 231, 0.17, NITROGEN), 1e-2, 0.3));
+  assert.ok(within(upper(280, 218, 1.7, OXYGEN), 7e-5, 0.5));
+});
+
+test("the cold trap fails just above the line of Wordsworth and Pierrehumbert and holds below", () => {
+  for (const [air, line, moist] of [
+    [1, 340, 356],
+    [0.1, 295, 298],
+    [0.01, 255, 258],
+  ]) {
+    const above = rateOf(moist, { nitrogen: air * bar });
+    const below = rateOf(line, { nitrogen: air * bar });
+    assert.ok(above > 3e9, `${air} bar of nitrogen over ${moist} K loses ${above}`);
+    assert.ok(below < 2e8, `${air} bar of nitrogen over ${line} K loses ${below}`);
+  }
+  assert.ok(rateOf(315, { nitrogen: bar }) < 1e6);
+});
+
+test("the Earth now lets up about as much water as Krissansen-Totton and others reckon", () => {
+  const now = rateOf(288, { nitrogen: 0.755 * bar, oxygen: 0.231 * bar });
+  const oxygen = (0.5 * now * FACE * 1e4 * YEAR) / 6.02214e23;
+  assert.ok(oxygen > 0.5e10 && oxygen < 4e10, `${oxygen} mol of oxygen a year`);
+});
+
+const OCEAN = 1.4e21;
+
+function drained(seep: (held: number) => Seep, span: number) {
+  const body = {
+    whole: EARTH_MASS,
+    mass: EARTH_MASS,
+    radius: EARTH_RADIUS,
+    ice: (2 * OCEAN) / EARTH_MASS,
+    room: 0,
+    age: span,
+    distance: () => ASTRONOMICAL_UNIT,
+    lent: () => 0,
+  };
+  const now = { ...steadyCourse(SUN_GLOW, SUN_MASS, 5772).shine(4.57 * GIGAYEAR) };
+  const course = { ...steadyCourse(SUN_GLOW, SUN_MASS, 5772), shine: () => now, done: YEAR };
+  const tipped = () => ({
+    air: bar,
+    carbon: 0,
+    pull: PULL,
+    well: PULL * EARTH_RADIUS,
+    hue: 5772,
+    deck: 0,
+    slow: 0,
+    born: false,
+  });
+  let held = 0;
+  let freed = 0;
+  let before = 0;
+  const walk = walkOf(
+    body,
+    course,
+    () => true,
+    tipped,
+    () => seep(held),
+  );
+  for (const time of [...walk.times]) {
+    walk.to(time);
+    const node = walk.nodes[walk.nodes.length - 1];
+    held = Math.max(0, held + node.freed - freed - seep(held).taken() * (time - before));
+    freed = node.freed;
+    before = time;
+  }
+  return { lost: walk.lost, held };
+}
+
+const seepFor =
+  (nitrogen: number, taken: number) =>
+  (held: number): Seep => ({
+    air: (nitrogen * FACE) / PULL,
+    held,
+    taken: () => taken,
+    molten: false,
+    lost: (oxygen) =>
+      FACE *
+      diffusedWater({
+        ground: 288,
+        gases: stocked({
+          nitrogen,
+          oxygen: (oxygen * columnOf(EARTH_MASS, EARTH_RADIUS)) / EARTH_MASS,
+        }),
+        wet: true,
+        pull: PULL,
+      }),
+  });
+
+test("an Earth poor in nitrogen whose rock takes all its oxygen loses a quarter of its ocean and more", () => {
+  const { lost, held } = drained(seepFor(0.007 * bar, Number.POSITIVE_INFINITY), 4 * GIGAYEAR);
+  const moles = lost / 0.018015;
+  assert.ok(moles > 2.1e22 && moles < 1.3e23, `${moles}`);
+  assert.equal(held, 0);
+  const sealed = drained(seepFor(bar, Number.POSITIVE_INFINITY), 4 * GIGAYEAR);
+  assert.ok(sealed.lost < 1e-6 * OCEAN, `${sealed.lost}`);
+});
+
+test("the oxygen lost water leaves shuts the cold trap again at about 0.15 bar", () => {
+  const taken = (5e9 * 1e4 * FACE * 0.031998) / 6.02214e23;
+  const { lost, held } = drained(seepFor(0.007 * bar, taken), 4 * GIGAYEAR);
+  const pressed = (held * columnOf(EARTH_MASS, EARTH_RADIUS)) / EARTH_MASS / bar;
+  assert.ok(pressed > 0.09 && pressed < 0.25, `${pressed} bar of oxygen`);
+  const leaves = (lost * (8 / 9)) / (4 * GIGAYEAR * taken);
+  assert.ok(leaves > 0.95 && leaves < 1.2, `${leaves} of what the rock takes`);
+});

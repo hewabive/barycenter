@@ -21,7 +21,8 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
-import { cellWidthOf, climateSharesOf, koppenOf, latentOf, rainfallOf } from "../src/rain.ts";
+import { cellWidthOf, climateSharesOf, koppenOf, rainfallOf } from "../src/rain.ts";
+import { latentOf } from "../src/vapor.ts";
 
 const bar = EARTH_AIR;
 const OCEAN = 1.4e21;

@@ -519,8 +519,8 @@ export function saltinessOf(salt: number, liquid: number): number {
   return liquid > 0 && salt > 0 ? Math.min(EUTECTIC[1], salt / (salt + liquid)) : 0;
 }
 
-const MOLAR_HEAT = GASES.map((gas) => MOLAR[gas][0]);
-const MOLAR_GRAMS = GASES.map((gas) => MOLAR[gas][1]);
+export const MOLAR_HEAT = GASES.map((gas) => MOLAR[gas][0]);
+export const MOLAR_GRAMS = GASES.map((gas) => MOLAR[gas][1]);
 
 function airWeightOf(gases: number[]): number {
   let weight = 0;
