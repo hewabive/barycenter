@@ -1,8 +1,10 @@
 const COLD_VAPOR = [
   54.842763, 6763.22, 4.21, 0.000367, 0.0415, 218.8, 53.878, 1331.22, 9.44523, 0.014025,
 ];
-const COLD_RANGE = [123, 332];
-const LATENT = [1.91846e6, 33.91];
+const COLD_LEAST = 123;
+const COLD_MOST = 332;
+const LATENT = 1.91846e6;
+const LATENT_HEAT = 33.91;
 export const WATER_CRITICAL: [heat: number, pressure: number] = [647.096, 22.064e6];
 const WARM_VAPOR = [
   [-7.85951783, 1],
@@ -16,7 +18,8 @@ const BOILING_TURNS = 30;
 const BOILING_CLOSE = 1e-9;
 
 export function latentOf(heat: number): number {
-  return LATENT[0] * (heat / (heat - LATENT[1])) ** 2;
+  const part = heat / (heat - LATENT_HEAT);
+  return LATENT * part * part;
 }
 
 function fittedVaporOf(heat: number): number {
@@ -32,25 +35,28 @@ function fittedVaporOf(heat: number): number {
   );
 }
 
-const vapors = Float64Array.from({ length: COLD_RANGE[1] - COLD_RANGE[0] + 1 }, (_, step) =>
-  fittedVaporOf(COLD_RANGE[0] + step),
+const vapors = Float64Array.from({ length: COLD_MOST - COLD_LEAST + 1 }, (_, step) =>
+  fittedVaporOf(COLD_LEAST + step),
 );
 
-export function vaporLog(heat: number): number {
-  const [least, most] = COLD_RANGE;
-  if (heat > most) {
-    const [critical, pressure] = WATER_CRITICAL;
-    const below = 1 - Math.min(1, heat / critical);
-    let sum = 0;
-    for (const [gain, power] of WARM_VAPOR) {
-      sum += gain * below ** power;
-    }
-    return Math.log(pressure) + (critical / Math.min(heat, critical)) * sum;
+function warmLog(heat: number): number {
+  const [critical, pressure] = WATER_CRITICAL;
+  const below = 1 - Math.min(1, heat / critical);
+  let sum = 0;
+  for (const [gain, power] of WARM_VAPOR) {
+    sum += gain * below ** power;
   }
-  const at = Math.max(0, heat - least);
-  const step = Math.min(most - least - 1, Math.floor(at));
-  const part = at - step;
-  return vapors[step] + part * (vapors[step + 1] - vapors[step]);
+  return Math.log(pressure) + (critical / Math.min(heat, critical)) * sum;
+}
+
+export function vaporLog(heat: number): number {
+  if (heat > COLD_MOST) {
+    return warmLog(heat);
+  }
+  const at = heat > COLD_LEAST ? heat - COLD_LEAST : 0;
+  const step = Math.min(COLD_MOST - COLD_LEAST - 1, Math.floor(at));
+  const low = vapors[step];
+  return low + (at - step) * (vapors[step + 1] - low);
 }
 
 export function waterVapor(heat: number): number {
@@ -63,7 +69,7 @@ export function waterBoiling(pressure: number): number {
     return critical;
   }
   const goal = Math.log(pressure);
-  let low = COLD_RANGE[0];
+  let low = COLD_LEAST;
   let high = critical;
   for (let turn = 0; turn < BOILING_TURNS && high - low > BOILING_CLOSE * high; turn++) {
     const middle = (low + high) / 2;

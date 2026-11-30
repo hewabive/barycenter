@@ -1,5 +1,5 @@
-import { MOLAR_GRAMS, MOLAR_HEAT } from "./bands.ts";
-import { EARTH_AIR } from "./physics.ts";
+import { dryOf, MOLAR_GRAMS, MOLAR_HEAT } from "./bands.ts";
+import { EARTH_AIR, sumOf } from "./physics.ts";
 import { GASES } from "./types.ts";
 import { latentOf, vaporLog, WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
@@ -117,28 +117,18 @@ function condensedAt(ground: number, trap: number, vapor: number, power: number)
 }
 
 export function diffusedWater({ ground, gases, wet, pull }: Drier): number {
-  let air = 0;
-  let moles = 0;
-  let heat = 0;
-  for (let index = 0; index < gases.length; index++) {
-    if (index !== WATER && gases[index] > 0) {
-      const molar = gases[index] / MOLAR_GRAMS[index];
-      air += gases[index];
-      moles += molar;
-      heat += molar * MOLAR_HEAT[index];
-    }
-  }
+  const air = sumOf(gases) - gases[WATER];
   if (!(air > 0)) {
     return Number.POSITIVE_INFINITY;
   }
-  const weight = air / moles / 1000;
+  const { weight, warmth } = dryOf(gases);
   const heavier = weight - STEAM_WEIGHT;
   if (heavier <= 0) {
     return 0;
   }
+  const moles = air / weight / 1000;
   const shareOf = (index: number) => gases[index] / MOLAR_GRAMS[index] / moles;
   const trap = shareOf(OXYGEN) >= OZONE_FROM ? OZONE_HEAT : TRAP_HEAT;
-  const warmth = (heat / moles) * (GAS_CONSTANT / weight);
   const carbon = shareOf(CARBON);
   const mixed = carbon * CARBON_MIXED + (1 - carbon) * AIR_MIXED;
   const apart = (heavier * pull) / (GAS_CONSTANT * HOMOPAUSE);
@@ -150,7 +140,7 @@ export function diffusedWater({ ground, gases, wet, pull }: Drier): number {
   if (!(steam > 0)) {
     return 0;
   }
-  const power = (heat / moles + steam * MOLAR_HEAT[WATER]) / (1 + steam);
+  const power = ((warmth * weight) / GAS_CONSTANT + steam * MOLAR_HEAT[WATER]) / (1 + steam);
   const partial = (air + gases[WATER]) / (1 + steam);
   const cloud = condensedAt(ground, trap, Math.log(steam * partial), power);
   return led(

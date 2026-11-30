@@ -122,7 +122,8 @@ export const EARTH_ICE = 0.0095;
 const HUMID = 0.6;
 const STEAMED = 0.97;
 const MOIST_ROUNDS = 30;
-const MOIST_CLOSE = 1e-4;
+const MOIST_CLOSE = 1e-2;
+const INVERSE_CLOSE = 1e-4;
 const INVERSE_ROUNDS = 20;
 const CARRY_POWERS = [0.4, -0.8, -1.2];
 const [CARRY_COLUMN, CARRY_TURN, CARRY_WIDTH] = CARRY_POWERS;
@@ -581,6 +582,7 @@ const moistEnergy = new Float64Array(BANDS);
 const moistSteep = new Float64Array(BANDS);
 const moistHeld = new Float64Array(BANDS);
 const moistPush = new Float64Array(BANDS);
+const moistGoal = new Float64Array(BANDS);
 let energyAt = 0;
 let steepAt = 1;
 
@@ -620,34 +622,33 @@ function moistLinks(damp: Damp, mean: number, slope: number): void {
       moistHeld[band] = slope / steep;
       moistPush[band] = annual[band] - slope * (moistHeats[band] - moistEnergy[band] / steep);
     }
-    solve(links, moistHeld, null, moistPush, null, moistEnergy, null);
+    solve(links, moistHeld, null, moistPush, null, moistGoal, null);
     let moved = 0;
     for (let band = 0; band < BANDS; band++) {
-      const goal = moistEnergy[band];
+      const goal = moistGoal[band];
       const before = moistHeats[band];
       let heat = before;
-      for (let turn = 0; turn < INVERSE_ROUNDS; turn++) {
+      let miss = moistEnergy[band] - goal;
+      let steep = moistSteep[band];
+      for (let turn = 0; turn < INVERSE_ROUNDS && Math.abs(miss) > INVERSE_CLOSE * steep; turn++) {
+        heat = Math.max(heat / 2, heat - miss / steep);
         moistened(damp, heat);
-        const miss = energyAt - goal;
-        if (Math.abs(miss) <= MOIST_CLOSE * steepAt) {
-          break;
-        }
-        heat = Math.max(heat / 2, heat - miss / steepAt);
+        miss = energyAt - goal;
+        steep = steepAt;
+        moistEnergy[band] = energyAt;
+        moistSteep[band] = steepAt;
       }
-      moistened(damp, heat);
       moistHeats[band] = heat;
-      moistEnergy[band] = energyAt;
-      moistSteep[band] = steepAt;
       moved = Math.max(moved, Math.abs(heat - before));
     }
-    if (moved <= MOIST_CLOSE * 10) {
+    if (moved <= MOIST_CLOSE) {
       break;
     }
   }
   for (let face = 1; face < BANDS; face++) {
     const apart = moistHeats[face] - moistHeats[face - 1];
     links[face] *=
-      Math.abs(apart) > MOIST_CLOSE * 100
+      Math.abs(apart) > MOIST_CLOSE
         ? (moistEnergy[face] - moistEnergy[face - 1]) / apart
         : (moistSteep[face] + moistSteep[face - 1]) / 2;
   }
