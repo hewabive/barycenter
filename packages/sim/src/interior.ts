@@ -924,13 +924,19 @@ export function loveOf(physics: Spun): number {
   return 5 / (1 + (2.5 - 3.75 * turningOf(physics)) ** 2) - 1;
 }
 
-export function bulgeOf(physics: Spun): number {
+export function bulgingOf(
+  physics: Spun,
+): (rate: number, body: Pick<Physics, "mass" | "radius">) => number {
   const love = loveOf(physics);
-  const pace = paceOf(physics);
-  const bulge = starborn(physics)
-    ? (love / 3) * Math.min(STAR_SPIN, pace ** 2)
-    : bulgedOf(pace, turningOf(physics), love);
-  return bulge * physics.radius ** 2;
+  const turning = turningOf(physics);
+  return (rate, { mass, radius }) =>
+    bulgedOf(rate / breakOf(mass, radius), turning, love) * radius ** 2;
+}
+
+export function bulgeOf(physics: Spun): number {
+  return starborn(physics)
+    ? (loveOf(physics) / 3) * Math.min(STAR_SPIN, paceOf(physics) ** 2) * physics.radius ** 2
+    : bulgingOf(physics)((2 * Math.PI) / physics.day, physics);
 }
 
 export function flatOf(physics: Spun): number {

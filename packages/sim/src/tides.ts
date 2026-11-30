@@ -80,6 +80,7 @@ const ROUNDS_MOST = 4000;
 export const PULL_FIRST = 1e5 * YEAR;
 export const PULL_NODES = 8;
 const PULL_BEFORE = 1e-9;
+const TIDED_STEP = 0.8;
 const ESCAPE_GROWTHS = 5;
 
 export const MOONS_APART = 5;
@@ -101,6 +102,7 @@ export interface Stage {
   mass: number;
   radius: number;
   ice: number;
+  tide?: number;
 }
 
 export interface Bearer {
@@ -114,7 +116,7 @@ export interface Bearer {
   hold: number;
   rest: number;
   edge: number;
-  bulge?: number;
+  bulge?: (rate: number, stage: Stage) => number;
 }
 
 export interface Rider {
@@ -228,6 +230,17 @@ export function tideOf(body: Wrapped, draw: number): number {
   return WAVES_FIT * wavesOf(body) * 10 ** (WAVES_SPREAD * (2 * draw - 1));
 }
 
+export function tidedBy(
+  tide: number,
+  body: Pick<Turner, "mass" | "radius" | "turning">,
+  from: number,
+): (day: number) => number {
+  const most = limitOf(body.turning);
+  const spun = (day: number) => Math.min(most, paceOf({ ...body, day }));
+  const first = spun(from);
+  return (day) => (body.mass >= BROWN_LEAST ? tide : tide * (spun(day) / first) ** 2);
+}
+
 export function yieldOf(host: Pick<Turner, "mass" | "radius" | "ice" | "tide">): number {
   if (host.tide !== null) {
     return host.tide;
@@ -272,6 +285,50 @@ export function pullOf(
 ): number {
   const drawn = host.radius ** 5 * Math.sqrt(GRAVITY * (host.mass + moon));
   return ((39 / 2) * yieldOf(host) * moon * drawn) / host.mass;
+}
+
+type Giving = Omit<Stage, "tide"> & { tide: number | null };
+
+function givingAt({ stages, tide }: Bearer, at: number): Giving {
+  return { ...stages[at], tide: stages[at].tide ?? tide };
+}
+
+export function bulgeAt({ stages, bulge }: Bearer, spin: Spin, time: number): number {
+  return bulge?.(spin.rate(time), stages[stageAt({ stages }, time)]) ?? 0;
+}
+
+export function tidedStages(
+  stages: Stage[],
+  spin: Spin,
+  until: number,
+  yields: (day: number) => number,
+): Stage[] {
+  return stages.flatMap((stage, at) => {
+    const end = Math.min(until, stages[at + 1]?.from ?? NEVER);
+    const knots = [stage.from];
+    for (let from = stage.from; spin.rate(end) < TIDED_STEP * spin.rate(from); ) {
+      const least = TIDED_STEP * spin.rate(from);
+      let low = from;
+      let high = end;
+      for (let halving = 0; halving < HALVINGS; halving++) {
+        const middle = (low + high) / 2;
+        if (spin.rate(middle) > least) {
+          low = middle;
+        } else {
+          high = middle;
+        }
+      }
+      from = high;
+      knots.push(from);
+    }
+    if (end < NEVER && end > knots[knots.length - 1]) {
+      knots.push(end);
+    }
+    return knots.map((from, knot) => {
+      const ends = [from, knots[knot + 1] ?? from].map((time) => yields(dayOf(spin, time)));
+      return { ...stage, from, tide: (ends[0] + ends[1]) / 2 };
+    });
+  });
 }
 
 function widthAt(bearer: Bearer, at: number): number {
@@ -329,8 +386,8 @@ function swingOf(mass: number, moon: number): number {
 }
 
 function loadOf(bearer: Bearer, at: number, rider: Rider): Load {
-  const stage = bearer.stages[at];
-  const pull = pullOf({ ...stage, tide: bearer.tide }, rider.mass);
+  const stage = givingAt(bearer, at);
+  const pull = pullOf(stage, rider.mass);
   return {
     swing: swingOf(stage.mass, rider.mass),
     whole: GRAVITY * (stage.mass + rider.mass),
@@ -715,7 +772,7 @@ function driveOf(
   spin: Spin,
 ): Leg {
   const at = stageAt(bearer, from);
-  const stage = bearer.stages[at];
+  const stage = givingAt(bearer, at);
   const width = widthAt(bearer, at);
   const bound = boundAt(bearer, from);
   const orbits = scales.map((scale) => (scale * start) ** (1 / POWER) / width);
@@ -728,7 +785,7 @@ function driveOf(
         sign: sign(member),
       })),
     );
-    return Math.sign(heft) * pullOf({ ...stage, tide: bearer.tide }, Math.abs(heft));
+    return Math.sign(heft) * pullOf(stage, Math.abs(heft));
   };
   const slope = width ** POWER * pullBy((member) => signs[member]);
   const limits = riders.map((rider, member) => {
@@ -1045,18 +1102,19 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     }
     return Math.min(OFFSET_MOST, offsetOf(step, forced, other.mass / host.mass));
   };
-  const nodesOf = (orbit: number) => (1.5 * (bearer.bulge ?? 0)) / orbit ** 2;
+  const nodesOf = (orbit: number, time: number) =>
+    (1.5 * bulgeAt(bearer, spinAt(time), time)) / orbit ** 2;
   const keyOf = (inner: number, outer: number, step: Step, slant: boolean) =>
     `${inner}:${outer}:${step.fast}:${step.slow}${slant ? ":slant" : ""}`;
-  const sooner = (step: Step, inner: Partner, outer: Partner, host: number) => {
+  const sooner = (step: Step, inner: Partner, outer: Partner, host: number, time: number) => {
     if (orderOf(step) !== 1) {
       return false;
     }
     const [near, far] = coefficientsOf(step.fast);
     const turnIn = Math.sqrt((GRAVITY * host) / inner.orbit ** 3);
     const turnOut = Math.sqrt((GRAVITY * host) / outer.orbit ** 3);
-    const inward = nodesOf(inner.orbit) * turnIn;
-    const outward = nodesOf(outer.orbit) * turnOut;
+    const inward = nodesOf(inner.orbit, time) * turnIn;
+    const outward = nodesOf(outer.orbit, time) * turnOut;
     return (
       (Math.abs(near) * outer.mass * turnIn) / (spanOf(step) * host) > 2 * inward * inner.stretch ||
       (Math.abs(far) * inner.mass * turnOut) / host > (inward + outward) * outer.stretch
@@ -1071,7 +1129,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     const floor = Math.min(births.get(pairOf(inner, outer)) ?? NEVER, clear ** POWER);
     const levels: Level[] = [{ value: floor, step: null, slant: false }];
     if (one.regular && other.regular) {
-      const regress = nodesOf(orbitOf(levelOf(inner, time), time));
+      const regress = nodesOf(orbitOf(levelOf(inner, time), time), time);
       for (const step of STEPS) {
         const offset = offsetFor(inner, outer, step, time);
         const tilted = (orderOf(step) * regress) / step.slow;
@@ -1160,12 +1218,8 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     return best;
   };
   const hostAt = (time: number): Host => {
-    const stage = bearer.stages[stageAt(bearer, time)];
-    return {
-      mass: stage.mass,
-      radius: stage.radius,
-      tide: yieldOf({ ...stage, tide: bearer.tide }),
-    };
+    const stage = givingAt(bearer, stageAt(bearer, time));
+    return { mass: stage.mass, radius: stage.radius, tide: yieldOf(stage) };
   };
   const standingOf = (unit: Unit, time: number): Standing => {
     const host = hostAt(time);
@@ -1205,7 +1259,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       (left, right) => (values.get(left) ?? 0) - (values.get(right) ?? 0),
     );
     const at = stageAt(bearer, time);
-    const stage = bearer.stages[at];
+    const stage = givingAt(bearer, at);
     const members = sorted.map((entry) => entries[entry]);
     const orbits = sorted.map((entry) => orbitOf(values.get(entry) ?? 0, time));
     const signs = signsOf(bearer, members, orbits, time, spinAt(time));
@@ -1218,10 +1272,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     );
     const first = values.get(sorted[0]) ?? 1;
     const rate =
-      (Math.sign(heft) *
-        widthAt(bearer, at) ** POWER *
-        pullOf({ ...stage, tide: bearer.tide }, Math.abs(heft))) /
-      first;
+      (Math.sign(heft) * widthAt(bearer, at) ** POWER * pullOf(stage, Math.abs(heft))) / first;
     const resting = sorted.some(
       (entry) => (values.get(entry) ?? 0) >= limitsOf(bearer, at, entries[entry]).far * (1 - CLOSE),
     );
@@ -1622,7 +1673,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
               const seeds = [entries[meeting.inner].seed, entries[meeting.outer].seed] as const;
               const inside = partnerOf(meeting.inner, near);
               const beyond = partnerOf(meeting.outer, far);
-              if (slant && sooner(step, inside, beyond, host)) {
+              if (slant && sooner(step, inside, beyond, host, meeting.time)) {
                 return;
               }
               const chance = slant

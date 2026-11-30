@@ -13,6 +13,7 @@ export interface Braked extends Spinner {
   orbit: number;
   rock: number;
   loss: number;
+  yields?: (day: number) => number;
   fluid: boolean;
   from: number;
   stretch: number;
@@ -264,7 +265,7 @@ export function brakingOf(body: Braked): Braking {
     const { year } = shapeAt(oval);
     const work = TIDE * workOf({ mass, radius: body.radius, orbit: wide, year }, around);
     const yielding = fluid
-      ? loss
+      ? (body.yields?.(year / fluidLock(oval)) ?? loss)
       : most
         ? softenedOf(loss, Number.MAX_VALUE, 1)
         : softenedOf(loss, loss * work * tide, carriedAt(time));

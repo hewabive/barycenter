@@ -8,8 +8,11 @@ import {
   EARTH_RADIUS,
   GIGAYEAR,
   GRAVITY,
+  HOUR,
+  JUPITER_MASS,
   SUN_MASS,
   starborn,
+  YEAR,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { legAt } from "../src/record.ts";
@@ -206,6 +209,28 @@ test("the tide of a braked body takes its orbit in as fast as it heats it, and l
   const then = braking.at(round.from + 0.5 * span);
   assert.equal(then.lock, 1);
   assert.ok(near(then.stretch, 0.03 * Math.exp(-0.5), 0.02), `${then.stretch}`);
+});
+
+test("a planet in gas rounds by what it yields turning as its star holds it, not as it was born", () => {
+  const body = { mass: JUPITER_MASS, radius: 8e7, around: SUN_MASS, orbit: 7e9 };
+  const held = {
+    ...body,
+    rock: 0,
+    loss: 1.3e-5,
+    fluid: true,
+    from: 1e-3 * GIGAYEAR,
+    stretch: 0.02,
+    turns: 100,
+    draws: [],
+  };
+  const year = 2 * Math.PI * Math.sqrt(body.orbit ** 3 / (GRAVITY * (body.around + body.mass)));
+  const share = ((10 * HOUR) / (year / fluidLock(0.02))) ** 2;
+  const asBorn = brakingOf(held);
+  const asHeld = brakingOf({ ...held, yields: (day) => 1.3e-5 * ((10 * HOUR) / day) ** 2 });
+  const rounded = (braking: typeof asBorn, time: number) =>
+    Math.log(0.02 / braking.at(held.from + time).stretch) / time;
+  const [quick, slow] = [rounded(asBorn, 1e6 * YEAR), rounded(asHeld, 1e8 * YEAR)];
+  assert.ok(share < 0.02 && near(slow / quick, share, 0.05), `${slow / quick} ${share}`);
 });
 
 test("made planets end in the states of their orbits and turn as those say", () => {

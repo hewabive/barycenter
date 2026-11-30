@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { leftOf, spreadOf } from "../src/disks.ts";
+import { bulgingOf } from "../src/interior.ts";
 import { stageAt } from "../src/momentum.ts";
 import {
+  DAY,
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
@@ -14,7 +16,9 @@ import {
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import {
+  aloneOf,
   type Bearer,
+  bulgeAt,
   chainOf,
   chains,
   cycleOf,
@@ -31,6 +35,8 @@ import {
   spentOf,
   syncOf,
   type Turner,
+  tidedBy,
+  tidedStages,
   tornAt,
   trainOf,
   yieldOf,
@@ -456,6 +462,49 @@ test("a light ring around a quick planet gathers a chain of moons, the far and h
   assert.ok(held.every((link) => link.born < 50 * MYR));
 });
 
+test("a planet in gas yields and bulges as it turns then, and once its star has slowed it its moons hardly move", () => {
+  const saturn: Turner = {
+    mass: 5.683e26,
+    radius: 6.0268e7,
+    day: 10.7 * HOUR,
+    ice: 0,
+    tide: 1.6e-4,
+    turning: 0.25,
+  };
+  const yields = tidedBy(1.6e-4, saturn, saturn.day);
+  assert.equal(yields(saturn.day), 1.6e-4);
+  assert.ok(Math.abs(yields(10 * saturn.day) / 1.6e-6 - 1) < 1e-9);
+  const limit = (2 * Math.PI) / (0.69 * Math.sqrt((GRAVITY * saturn.mass) / saturn.radius ** 3));
+  assert.ok(Math.abs(yields(limit) - yields(0.5 * limit)) < 1e-12, "no more than its figure turns");
+  const brown = { ...saturn, mass: 20 * 1.898e27 };
+  assert.equal(tidedBy(1e-6, brown, saturn.day)(10 * saturn.day), 1e-6);
+  const tied = 2 * GIGAYEAR;
+  const bearer = {
+    ...bearerOf(saturn, tied, 6e10),
+    bid: 100 * DAY,
+    bulge: bulgingOf({ ...saturn, gas: 0.8, iron: 0.06, rock: 0.14, glow: 0, age: 0 }),
+  };
+  const alone = aloneOf(bearer);
+  const stages = tidedStages(bearer.stages, alone, tied, yields);
+  assert.ok(stages.length > 20 && stages[0].from === 0 && stages.at(-1)?.from === tied);
+  stages.forEach((stage, at) => {
+    const next = stages[at + 1];
+    assert.ok(next === undefined || (stage.tide ?? 0) > (next.tide ?? 1), `${at}`);
+    const now = yields(dayOf(alone, stage.from));
+    assert.ok((stage.tide ?? 0) <= now * (1 + 1e-9) && (stage.tide ?? 0) > 0.6 * now, `${at}`);
+  });
+  const moon = moonOf(6e19, 2.5e5, 3e8, 1e-8, 1);
+  const late = [1.9, 6, 13].map((age) => age * GIGAYEAR);
+  const still = fateOf(bearer, pathOf(bearer, moon), late[1]);
+  assert.ok(still.orbit < 2.9e8, `with the yield of its birth it comes down to ${still.orbit}`);
+  const slowed = { ...bearer, stages };
+  const [early, , last] = late.map((time) => fateOf(slowed, pathOf(slowed, moon), time).orbit);
+  assert.ok(Math.abs(last / early - 1) < 1e-3, `${early} ${last}`);
+  const bulges = [0, 1.5 * GIGAYEAR, tied].map((time) => bulgeAt(bearer, alone, time));
+  assert.ok(Math.abs(bulges[0] / saturn.radius ** 2 / 0.0163 - 1) < 0.35, `${bulges[0]}`);
+  assert.ok(bulges[1] < 0.2 * bulges[0] && bulges[2] < 1e-4 * bulges[0]);
+});
+
 test("Mimas and Tethys meeting on oval paths are caught by their slant, round ones and Io by their stretch", () => {
   const saturn: Turner = {
     mass: 5.683e26,
@@ -465,7 +514,7 @@ test("Mimas and Tethys meeting on oval paths are caught by their slant, round on
     tide: 1.6e-4,
     turning: 0.22,
   };
-  const bearer = { ...bearerOf(saturn, NEVER, 6e10), bulge: 0.016298 * saturn.radius ** 2 };
+  const bearer = { ...bearerOf(saturn, NEVER, 6e10), bulge: () => 0.016298 * saturn.radius ** 2 };
   const pairOf = (stretch: number, beyond: number) => [
     { ...moonOf(3.75e19, 1.98e5, 0.97 * 1.855e8, 1e-8, 1), stretch },
     { ...moonOf(6.17e20, 5.31e5, 2.947e8, 1e-8, 2), stretch: beyond },
@@ -481,7 +530,7 @@ test("Mimas and Tethys meeting on oval paths are caught by their slant, round on
   const round = trainOf(bearer, pairOf(0, 0));
   assert.equal(round.locks.length, 1);
   assert.ok(!round.locks[0].slant && round.paths[0].heat(now) > 0);
-  const jovian = { ...bearerOf(jupiter, NEVER, 5e10), bulge: 0.014736 * jupiter.radius ** 2 };
+  const jovian = { ...bearerOf(jupiter, NEVER, 5e10), bulge: () => 0.014736 * jupiter.radius ** 2 };
   const io = trainOf(jovian, [
     { ...moonOf(8.93e22, 1.8216e6, 0.8 * 4.217e8, 0.015, 1), stretch: 0.01 },
     moonOf(4.8e22, 1.5608e6, 0.94 * 6.709e8, 0.01, 2),
