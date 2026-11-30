@@ -173,10 +173,29 @@ export function phaseAt(gas: Gas, heat: number, pressure: number): Phase {
   return heat < points.triple[0] ? "ice" : "liquid";
 }
 
-export function hydrateVapor(heat: number): number {
+function hydrateOf(heat: number): number {
   const fit = heat < HYDRATE_THAWS ? HYDRATE_ICE : HYDRATE_WATER;
   const part = HYDRATE_AT / heat - 1;
   return Math.exp(fit.reduceRight((sum, factor) => sum * part + factor, 0));
+}
+
+const HYDRATE_MOST = (() => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  let low = HYDRATE_THAWS;
+  let high = 290;
+  for (let turn = 0; turn < CONDENSING_TURNS; turn++) {
+    const middle = (low + high) / 2;
+    if (hydrateOf(middle) < vaporAt(carbon, middle)) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
+})();
+
+export function hydrateVapor(heat: number): number {
+  return heat < HYDRATE_MOST ? hydrateOf(heat) : Number.POSITIVE_INFINITY;
 }
 
 export function coatOf(gas: Gas): Coat | null {

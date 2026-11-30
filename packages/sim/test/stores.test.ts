@@ -12,6 +12,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   fledShares,
+  GIGAYEAR,
   gravityOf,
   SUN_HEAT,
   stocked,
@@ -244,7 +245,7 @@ test("clathrate of carbon dioxide stands under the pressures that were measured"
     assert.ok(Math.abs(found / pressure - 1) < 0.1, `${heat}: ${found} for ${pressure}`);
   }
   assert.ok(hydrateVapor(282.5) < vaporOf("carbon dioxide", 282.5));
-  assert.ok(hydrateVapor(283.8) > vaporOf("carbon dioxide", 283.8));
+  assert.equal(hydrateVapor(283.8), Number.POSITIVE_INFINITY);
 });
 
 test("a cold sea cages what carbon dioxide its air holds beyond the clathrate, and a warm one none", () => {
@@ -530,4 +531,27 @@ test("a body under the light of a Sun at 1 AU keeps no store", () => {
   });
   assert.deepEqual(earth.bands.stores, []);
   assert.equal(earth.frost.rime, null);
+});
+
+test("what a frozen world buried stays below, and a cold sea holds its air to the clathrate", () => {
+  const named = (seed: number, name: string, age?: number) => {
+    const found = sketchSystem(seed, {
+      settled: false,
+      star: null,
+      ...(age === undefined ? {} : { age: age * GIGAYEAR }),
+    }).bodies.find((each) => each.name === name && each.physics.vent !== undefined);
+    assert.ok(found?.physics.vent !== undefined && found.physics.bands !== undefined, name);
+    return { physics: found.physics, past: found.physics.vent.past, bands: found.physics.bands };
+  };
+  const buriedIn = (stores: Store[]) =>
+    stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
+  const frozen = named(537, "Rirath");
+  const closed = frozen.past.filter((step) => step.flooded > 0 && step.open === 0);
+  const buried = closed.map((step) => buriedIn(step.stores)).filter((column) => column > 0);
+  assert.ok(buried.length > 10 && Math.min(...buried) > 1e6, `${buried.length}`);
+  assert.equal(frozen.bands.open, 0);
+  const caged = named(1292, "Sushaa", 8);
+  const carbon = caged.physics.gases[GASES.indexOf("carbon dioxide")] * caged.physics.air;
+  assert.ok(caged.bands.open > 0.1 && buriedIn(caged.bands.stores) > 1e4, `${caged.bands.open}`);
+  assert.ok(Math.abs(carbon / 1.02e6 - 1) < 0.1, `${carbon}`);
 });

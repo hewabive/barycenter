@@ -874,13 +874,13 @@ interface Shared extends Spreading {
   reach: number;
 }
 
-export interface Nightward {
+interface Nightward {
   plain: number;
   reach: number;
   sent: Sent;
 }
 
-export function nightwardOf(
+function nightwardOf(
   climate: Climate,
   pull: number,
   radius: number,
