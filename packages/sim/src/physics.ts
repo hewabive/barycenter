@@ -338,6 +338,10 @@ const SCATTER_HUE: [heat: number, power: number, most: number] = [5800, 6.41, 72
 const SCATTER_KEPT = 0.969;
 const SCATTER_SOAKED: [heat: number, power: number] = [3147, 5.91];
 const STEAM_SOAKED = 3.62;
+const CARBON_SOAKED: [gain: number, heat: number, most: number, power: number] = [
+  0.04, 273, 730, 2.8,
+];
+const WIDENED = 8;
 const STEAM_VEIL = [7e3, 0.58];
 const DECK_AIR = [5.5, 6.5];
 const DECK_TOP = 1e5;
@@ -1308,10 +1312,17 @@ function pairedDepth(partials: number[], heat: number, pull: number): number {
   );
 }
 
+function wideOf(air: number): number {
+  return air > 1 ? (air * (Math.sqrt(1 + WIDENED / air) - 1)) / (Math.sqrt(1 + WIDENED) - 1) : 1;
+}
+
 function warmed(partials: number[], heat: number, pull: number, wet: boolean): number {
   const steam = partials[WATER] / EARTH_AIR;
   const dry = dryOf(partials);
-  const widened = Math.max(1, dry / EARTH_AIR + steam) / Math.max(1, steam);
+  const carbon = partials[CARBON] / EARTH_AIR;
+  const lone = Math.max(1, steam);
+  const airy = Math.max(1, dry / EARTH_AIR - carbon + steam) / lone;
+  const widened = Math.max(1, dry / EARTH_AIR + steam) / lone / airy;
   const lifted = EARTH_GRAVITY / pull;
   let depth = carbonDepth(partials, dry, heat, pull) + pairedDepth(partials, heat, pull);
   for (let index = 0; index < GAS_COUNT; index++) {
@@ -1319,7 +1330,9 @@ function warmed(partials: number[], heat: number, pull: number, wet: boolean): n
       continue;
     }
     const path = (partials[index] / EARTH_AIR) * lifted;
-    depth += LINED_GAIN[index] * (index === WATER ? path * widened : path) ** LINED_POWER[index];
+    const held =
+      LINED_GAIN[index] * (index === WATER ? path * widened : path) ** LINED_POWER[index];
+    depth += index === WATER ? held * wideOf(airy) : held;
   }
   return (1 + 0.75 * depth) ** 0.25;
 }
@@ -1351,42 +1364,30 @@ function tintOf(hue: number): Tint {
   };
 }
 
-function brightOf(partials: number[], air: number, pull: number, hue: Tint, heat: number): number {
-  let depth = 0;
-  let carbon = 0;
-  let water = 0;
-  for (let index = 0; index < GAS_COUNT; index++) {
-    const part = (partials[index] / pull) * SCATTERS[index];
-    depth += part;
-    if (index === CARBON) {
-      carbon = part;
-    } else if (index === WATER) {
-      water = part;
-    }
-  }
-  const kept = 1 - (carbon * hue.soaked + water) / depth;
-  const scattering = BRIGHT_AIR + Math.max(0, overOf(depth, hue.tint) - hue.earth) * kept;
-  const veiled =
-    (partials[WATER] + smooth(DECK_HEAT[0], DECK_HEAT[1], heat) * partials[CARBON]) /
-    Math.max(air, 1);
-  const deck = smooth(DECK_AIR[0], DECK_AIR[1], Math.log10(Math.max(air, 1))) * veiled;
-  return Math.max(scattering, BRIGHT_AIR + (BRIGHT_DECK - BRIGHT_AIR) * deck);
-}
-
 function throughSteam(steam: number): number {
   return 1 / (1 + (steam / STEAM_VEIL[0]) ** STEAM_VEIL[1]);
 }
 
-function steamBright(partials: number[], air: number, pull: number, hue: Tint, heat: number) {
+function brightOf(
+  partials: number[],
+  air: number,
+  pull: number,
+  hue: Tint,
+  heat: number,
+  boiled: boolean,
+): number {
   let depth = 0;
   for (let index = 0; index < GAS_COUNT; index++) {
-    const shown = index === CARBON ? 1 - hue.soaked : 1;
-    depth += (partials[index] / pull) * SCATTERS[index] * shown;
+    depth += (partials[index] / pull) * SCATTERS[index];
   }
-  const steam = partials[WATER] / pull;
-  const reached = throughSteam(steam * EARTH_GRAVITY);
-  const taken = depth / (1 + STEAM_SOAKED * steam * SCATTERS[WATER]);
-  const clear = overOf(taken, hue.tint, BRIGHT_AIR * reached) - (hue.earth - BRIGHT_AIR) * reached;
+  const water = (partials[WATER] / pull) * SCATTERS[WATER];
+  const carbon = (partials[CARBON] / pull) * SCATTERS[CARBON];
+  const warm = (Math.min(heat, CARBON_SOAKED[2]) / CARBON_SOAKED[1]) ** CARBON_SOAKED[3];
+  const taken = depth / (1 + STEAM_SOAKED * water + CARBON_SOAKED[0] * warm * carbon);
+  const reached = boiled ? throughSteam((partials[WATER] * EARTH_GRAVITY) / pull) : 1;
+  const under = BRIGHT_AIR * reached;
+  const lifted = overOf(taken, hue.tint, under) - under - (hue.earth - BRIGHT_AIR) * reached;
+  const clear = under + Math.max(0, lifted) * (1 - (carbon * hue.soaked) / depth);
   const veiled = (smooth(DECK_HEAT[0], DECK_HEAT[1], heat) * partials[CARBON]) / Math.max(air, 1);
   const shone = throughSteam((DECK_TOP * partials[WATER]) / Math.max(air, 1));
   const deck = smooth(DECK_AIR[0], DECK_AIR[1], Math.log10(Math.max(air, 1))) * veiled * shone;
@@ -1559,7 +1560,7 @@ function reckonedClimate(given: Volatiles): Climate {
       const air = sumOf(partials);
       const bright =
         air > TRIPLE_AIR
-          ? (boiled ? steamBright : brightOf)(partials, air, given.pull, hue, heat)
+          ? brightOf(partials, air, given.pull, hue, heat, boiled)
           : given.frozen
             ? BRIGHT_ICE
             : BRIGHT_DUST;

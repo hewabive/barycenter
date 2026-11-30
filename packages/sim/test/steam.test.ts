@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR, sketchSystem } from "../src/index.ts";
-import { climateOf, EARTH_LIGHT, moltenOf, stocked } from "../src/physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  climateOf,
+  EARTH_LIGHT,
+  moltenOf,
+  SUN_GLOW,
+  SUN_HEAT,
+  stocked,
+} from "../src/physics.ts";
 import { type Beneath, deepGround } from "../src/steam.ts";
 import type { Gas } from "../src/types.ts";
 
@@ -175,4 +183,78 @@ test("the ground of a world that ran away warms as its star brightens and melts 
     assert.ok(grounds[at].heat > grounds[at - 1].heat + 20, `${ages[at]}: ${grounds[at].heat}`);
   }
   assert.ok(moltenOf(grounds[grounds.length - 1]) > 0.5, `${grounds[grounds.length - 1].heat}`);
+});
+
+function sea(light: number, bars: Partial<Record<Gas, number>>, hue = SUN_HEAT) {
+  const stock = Object.entries({ ...bars, water: 260 }).map(([gas, bar]) => [gas, bar * BAR]);
+  return climateOf({
+    glow: SUN_GLOW,
+    distance: ASTRONOMICAL_UNIT / Math.sqrt(light),
+    pull: EARTH_PULL,
+    hue,
+    stock: stocked(Object.fromEntries(stock)),
+    pool: BAR,
+    frozen: false,
+  });
+}
+
+test("thick carbon dioxide over a sea warms it as the cloudless models find", () => {
+  const thick: [bars: number, kasting: number, ramirez: number][] = [
+    [1, 351, 356],
+    [2, 361, 364],
+    [5, 379, 385],
+    [10, 398, 406],
+    [20, 423, 430],
+    [50, 467, 469],
+  ];
+  for (const [bars, kasting, ramirez] of thick) {
+    const found = sea(1, { nitrogen: 0.8, "carbon dioxide": bars });
+    near(found.heat, (kasting + ramirez) / 2, 0.04, `${bars} bar`);
+  }
+  const bright = (bars: number) => sea(1, { nitrogen: 0.8, "carbon dioxide": bars }).bright ?? 1;
+  assert.ok(bright(50) < 0.5, `${bright(50)} of the light where Kasting sends back 0.37`);
+  assert.ok(bright(50) > bright(10) && bright(10) > bright(1));
+});
+
+test("the most carbon dioxide can do keeps a cold sea where Kopparapu and others find", () => {
+  const edges: [hue: number, light: number, share: number][] = [
+    [SUN_HEAT, 0.356, 0.03],
+    [4600, 0.29, 0.03],
+    [3400, 0.244, 0.05],
+    [7200, 0.436, 0.1],
+  ];
+  for (const [hue, light, share] of edges) {
+    const warmest = (at: number) =>
+      Math.max(
+        ...Array.from(
+          { length: 25 },
+          (_, step) =>
+            sea(at, { nitrogen: 1, "carbon dioxide": 0.5 * 70 ** (step / 24) }, hue).heat,
+        ),
+      );
+    let low = 0.15;
+    let high = 0.7;
+    for (let halving = 0; halving < 16; halving++) {
+      const middle = (low + high) / 2;
+      if (warmest(middle) > 273) {
+        high = middle;
+      } else {
+        low = middle;
+      }
+    }
+    near(high, light, share, `${hue} K`);
+  }
+});
+
+test("more air warms a sea less and less, between the models that disagree on it", () => {
+  const thicker = (times: number) =>
+    sea(1, { nitrogen: 0.78 * times, oxygen: 0.21 * times, "carbon dioxide": 4.2e-4 * times }).heat;
+  const now = thicker(1);
+  near(now, 288, 0.002, "the Earth");
+  const ten = thicker(10) - now;
+  assert.ok(ten > 1 && ten < 30, `Keles +1 and Paradise +25 at ten times: ${ten}`);
+  const thirty = thicker(30) - now;
+  assert.ok(thirty < 1.5 * ten, `thirty times ${thirty} for ${ten} at ten`);
+  const cold = (times: number) => sea(0.8, { nitrogen: 0.78 * times, oxygen: 0.21 }).heat;
+  assert.ok(cold(2) > cold(1) && cold(3) > cold(2));
 });
