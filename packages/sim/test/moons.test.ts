@@ -23,6 +23,7 @@ import {
   youngRadius,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import { type Beacon, recordOf, standing } from "../src/record.ts";
 import { heatsOf } from "../src/resonance.ts";
 import { formed, glowingOf, kindled } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
@@ -35,19 +36,22 @@ const SATURN_MASS = 5.683e26;
 
 const sun = kindled(SUN_MASS, AGE, createRandom(7));
 
+const shine = (time: number) => {
+  const life = lifeOf(SUN_MASS, Math.min(time, AGE));
+  return {
+    glow: life.glow,
+    mass: SUN_MASS,
+    heat: starHeat(life.glow, life.radius),
+    hue: SUN_HEAT,
+    hard: hardOf(SUN_MASS, time, life.glow),
+    ultraviolet: () => shiningGlare(SUN_MASS, time, life.glow),
+  };
+};
+
+const recordFor = (distance: number, beacons: Beacon[] = []) =>
+  recordOf(shine, [], { ...standing(distance, yearOf(distance, SUN_MASS)), beacons });
+
 const courseOf = (done: number): Course => ({
-  shine: (time) => {
-    const life = lifeOf(SUN_MASS, Math.min(time, AGE));
-    return {
-      glow: life.glow,
-      mass: SUN_MASS,
-      heat: starHeat(life.glow, life.radius),
-      hue: SUN_HEAT,
-      hard: hardOf(SUN_MASS, time, life.glow),
-      ultraviolet: () => shiningGlare(SUN_MASS, time, life.glow),
-    };
-  },
-  marks: [],
   done: done * MILLION,
   airborne: true,
   dawn: starDawn(SUN_MASS),
@@ -59,10 +63,10 @@ const siteOf = (around: Physics, distance: number, orbit: number, done: number) 
   around,
   orbit,
   lent: 0,
-  lending: () => 0,
   stretch: 0,
   tied: false,
   past: null,
+  record: recordFor(distance),
   course: courseOf(done),
 });
 
@@ -94,7 +98,9 @@ const moonOf = (
     {
       ...site,
       lent: lightAt(glowOf(giant.radius, giant.heat), orbit),
-      lending: (time: number) => lightAt(glowing(Math.max(time, born)), orbit),
+      record: recordFor(distance, [
+        { glow: (time) => glowing(Math.max(time, born)), far: () => orbit },
+      ]),
       course: born > 0 ? bornAt(site.course, born) : site.course,
     },
     createRandom(seed),

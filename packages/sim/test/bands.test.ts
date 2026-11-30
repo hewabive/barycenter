@@ -27,6 +27,7 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
+import { recordOf, standing } from "../src/record.ts";
 import { iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
 import { type Course, type Grown, walkOf } from "../src/water.ts";
 
@@ -340,20 +341,17 @@ test("a body that ran away keeps its steam until its light falls under 0.88 of w
   ];
   const glowAt = (time: number) =>
     4 * Math.PI * distance ** 2 * (lights.findLast(([from]) => from <= time)?.[1] ?? 0);
-  const course: Course = {
-    shine: (time) => ({
-      glow: glowAt(time),
-      mass: SUN_MASS,
-      heat: SUN_HEAT,
-      hue: SUN_HEAT,
-      hard: 0,
-      ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
-    }),
-    marks: lights.slice(1).map(([from]) => from),
-    done: 1e6 * YEAR,
-    airborne: false,
-    dawn: 0,
-  };
+  const shine = (time: number) => ({
+    glow: glowAt(time),
+    mass: SUN_MASS,
+    heat: SUN_HEAT,
+    hue: SUN_HEAT,
+    hard: 0,
+    ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
+  });
+  const marks = lights.slice(1).map(([from]) => from);
+  const record = recordOf(shine, marks, standing(distance, YEAR));
+  const course: Course = { done: 1e6 * YEAR, airborne: false, dawn: 0 };
   const body: Grown = {
     whole: EARTH_MASS,
     mass: EARTH_MASS,
@@ -361,12 +359,11 @@ test("a body that ran away keeps its steam until its light falls under 0.88 of w
     ice: 1e-3,
     room: 0,
     age: 6e9 * YEAR,
-    distance: () => distance,
-    lent: () => 0,
   };
   const walk = walkOf(
     body,
     course,
+    record,
     () => true,
     ({ hue }) => ({ ...earthly, hue, born: false }),
   );
@@ -390,6 +387,7 @@ test("a body that ran away keeps its steam until its light falls under 0.88 of w
   const gathering = walkOf(
     body,
     course,
+    record,
     () => true,
     ({ time, hue }) => ({
       ...earthly,

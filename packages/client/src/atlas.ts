@@ -126,11 +126,10 @@ const rows: Body[][] = masses.map((mass) =>
       around: star,
       orbit,
       lent: 0,
-      lending: () => 0,
       stretch: 0,
       tied,
+      lean,
       past: null,
-      sky: { lean },
     };
     return bodyOf(formed(mass * EARTH_MASS, site, random, tied), draw());
   }),

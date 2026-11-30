@@ -13,6 +13,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import { recordOf, widening } from "../src/record.ts";
 import { formed, kindled, type Site } from "../src/system.ts";
 import { type Biota, GASES, type Living, type Physics, type Surface } from "../src/types.ts";
 
@@ -43,20 +44,25 @@ const site: Site = {
   around: sun,
   orbit: ASTRONOMICAL_UNIT,
   lent: 0,
-  lending: () => 0,
   stretch: 0.0167,
   tied: false,
   past: null,
+  record: recordOf(shine, [starDawn(SUN_MASS)], {
+    distance: widening(ASTRONOMICAL_UNIT, shine, AGE),
+    stretch: () => 0.0167,
+    year: () => YEAR,
+    month: null,
+    lean: () => 0.41,
+    facing: () => false,
+    beacons: [],
+  }),
   course: {
-    shine,
-    marks: [starDawn(SUN_MASS)],
     done: SOLID_YEARS * YEAR,
     airborne: false,
     dawn: starDawn(SUN_MASS),
     steam: 2e6 * YEAR,
     clear: 4e6 * YEAR,
   },
-  sky: { lean: 0.41, stretch: 0.0167, year: YEAR },
 };
 
 const made = (living: Living | null): Physics =>

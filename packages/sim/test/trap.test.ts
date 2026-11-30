@@ -12,9 +12,10 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
+import { recordOf, standing, steadyShine } from "../src/record.ts";
 import { diffusedWater, type Seep, upperVapor } from "../src/trap.ts";
 import { waterBoiling, waterVapor } from "../src/vapor.ts";
-import { steadyCourse, walkOf } from "../src/water.ts";
+import { walkOf } from "../src/water.ts";
 
 const bar = 1e5;
 const PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
@@ -113,11 +114,10 @@ function drained(seep: (held: number) => Seep, span: number) {
     ice: (2 * OCEAN) / EARTH_MASS,
     room: 0,
     age: span,
-    distance: () => ASTRONOMICAL_UNIT,
-    lent: () => 0,
   };
-  const now = { ...steadyCourse(SUN_GLOW, SUN_MASS, 5772).shine(4.57 * GIGAYEAR) };
-  const course = { ...steadyCourse(SUN_GLOW, SUN_MASS, 5772), shine: () => now, done: YEAR };
+  const now = steadyShine(SUN_GLOW, SUN_MASS, 5772)(4.57 * GIGAYEAR);
+  const record = recordOf(() => now, [], standing(ASTRONOMICAL_UNIT, YEAR));
+  const course = { done: YEAR, airborne: false, dawn: 0 };
   const tipped = () => ({
     air: bar,
     carbon: 0,
@@ -134,6 +134,7 @@ function drained(seep: (held: number) => Seep, span: number) {
   const walk = walkOf(
     body,
     course,
+    record,
     () => true,
     tipped,
     () => seep(held),

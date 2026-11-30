@@ -1,6 +1,15 @@
 import type { Sky } from "./bands.ts";
+import { hardOf, shiningGlare, type Ultraviolet } from "./glare.ts";
 import { lightAt } from "./physics.ts";
-import type { Shine } from "./water.ts";
+
+export interface Shine {
+  glow: number;
+  mass: number;
+  heat: number;
+  hue: number;
+  hard: number;
+  ultraviolet: () => Ultraviolet;
+}
 
 export interface Beacon {
   glow: (time: number) => number;
@@ -37,6 +46,18 @@ export function recordOf(
   what: Happening = "laid",
 ): Chronicle {
   return { shine, marks, legs: [{ ...path, from: 0, what }] };
+}
+
+export function standing(distance: number, year: number): Path {
+  return {
+    distance: () => distance,
+    stretch: () => 0,
+    year: () => year,
+    month: null,
+    lean: () => 0,
+    facing: () => false,
+    beacons: [],
+  };
 }
 
 export function legAt({ legs }: Chronicle, time: number): Leg {
@@ -97,4 +118,24 @@ export function widening(
 ): (time: number) => number {
   const held = distance * shine(age).mass;
   return (time) => held / shine(time).mass;
+}
+
+export function steadyShine(glow: number, mass: number, heat: number): (time: number) => Shine {
+  const kept = new Map<number, Shine>();
+  return (time) => {
+    const known = kept.get(time);
+    if (known !== undefined) {
+      return known;
+    }
+    const made = {
+      glow,
+      mass,
+      heat,
+      hue: heat,
+      hard: hardOf(mass, time, glow),
+      ultraviolet: () => shiningGlare(mass, time, glow),
+    };
+    kept.set(time, made);
+    return made;
+  };
 }

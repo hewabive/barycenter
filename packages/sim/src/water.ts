@@ -1,5 +1,4 @@
 import { SEA_SALT } from "./bands.ts";
-import { hardOf, shiningGlare, type Ultraviolet } from "./glare.ts";
 import {
   columnOf,
   condensesAt,
@@ -18,21 +17,11 @@ import {
   XUV_SHARE,
   YEAR,
 } from "./physics.ts";
+import { type Chronicle, distanceAt, lentAt, type Shine } from "./record.ts";
 import type { Beneath } from "./steam.ts";
 import { type Seep, seepedOf } from "./trap.ts";
 
-export interface Shine {
-  glow: number;
-  mass: number;
-  heat: number;
-  hue: number;
-  hard: number;
-  ultraviolet: () => Ultraviolet;
-}
-
 export interface Course {
-  shine: (time: number) => Shine;
-  marks: number[];
   done: number;
   airborne: boolean;
   dawn: number;
@@ -48,8 +37,6 @@ export interface Grown {
   ice: number;
   room: number;
   age: number;
-  distance: (time: number) => number;
-  lent: (time: number) => number;
 }
 
 export interface Then {
@@ -181,9 +168,10 @@ function nodeAround(time: number, marks: number[]): [from: number, to: number] {
 export function pastOf(
   body: Grown,
   course: Course,
+  record: Chronicle,
   airy: (mass: number, radius: number, heat: number) => boolean,
 ): Past {
-  const walk = walkOf(body, course, airy);
+  const walk = walkOf(body, course, record, airy);
   walk.to(body.age);
   return { lost: walk.lost, nodes: walk.nodes };
 }
@@ -213,6 +201,7 @@ const unseen: Tipped = ({ mass, radius, hue }) => ({
 export function walkOf(
   body: Grown,
   course: Course,
+  record: Chronicle,
   airy: (mass: number, radius: number, heat: number) => boolean,
   tipped: Tipped = unseen,
   seeping: Seeping = () => null,
@@ -225,16 +214,16 @@ export function walkOf(
   const freezing = frozenAt(course);
   const nodes: Then[] = [];
   const clear = course.clear ?? 0;
-  const marks = [...course.marks, course.done, freezing];
+  const marks = [...record.marks, course.done, freezing];
   const times = nodesTo(body.age, marks).filter((time) => time > before);
   const marked = marks.filter((mark) => mark > FIRST);
-  const hard = (time: number) => course.shine(time).hard;
+  const hard = (time: number) => record.shine(time).hard;
   const at = (time: number) => {
-    const shine = course.shine(time);
-    const distance = body.distance(time);
+    const shine = record.shine(time);
+    const distance = distanceAt(record, time);
     const mass = Math.max(body.whole * grownShare(course, time), 1e-6 * body.whole);
     const radius = body.radius * (mass / body.mass) ** WIDTH_POWER;
-    const lent = body.lent(time);
+    const lent = lentAt(record, time);
     const starlit = shine.glow / (4 * Math.PI * distance ** 2) + lent;
     const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
     const light = starlit + fall;
@@ -372,28 +361,4 @@ export function bornAt(course: Course, born: number): Course {
   return { ...course, done: born, dawn: Math.max(course.dawn, born), born, steam: 0 };
 }
 
-export function steadyCourse(glow: number, mass: number, heat: number, done = 0): Course {
-  const kept = new Map<number, Shine>();
-  return {
-    shine: (time) => {
-      const known = kept.get(time);
-      if (known !== undefined) {
-        return known;
-      }
-      const made = {
-        glow,
-        mass,
-        heat,
-        hue: heat,
-        hard: hardOf(mass, time, glow),
-        ultraviolet: () => shiningGlare(mass, time, glow),
-      };
-      kept.set(time, made);
-      return made;
-    },
-    marks: [],
-    done,
-    airborne: false,
-    dawn: 0,
-  };
-}
+export const WHOLE: Course = { done: 0, airborne: false, dawn: 0 };
