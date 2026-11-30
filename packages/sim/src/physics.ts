@@ -1,5 +1,5 @@
 import { solidusRise, wrapped } from "./interior.ts";
-import { vaporAt, vaporOf } from "./phases.ts";
+import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
 import { type Beneath, deepGround, litGround } from "./steam.ts";
@@ -171,6 +171,7 @@ export const LOOSE_GRIP = 0.8;
 const EXOBASE = 1000;
 export const MELTING = 273;
 export const ICE_DENSE = 930;
+export const ICE_CONDUCT = 651;
 export const TRIPLE_AIR = 1000;
 export const TRACE_AIR = 1;
 export const DAMP_LEAST = 1e-5;
@@ -402,6 +403,8 @@ export interface Volatiles {
   ceiling?: number;
   hint?: number;
   cold?: number;
+  wet?: number | null | undefined;
+  sunk?: number;
   rise?: number;
   rimed?: number;
   shine?: number;
@@ -1418,6 +1421,9 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.ceiling);
   putKeyMaybe(given.hint);
   putKeyMaybe(given.cold);
+  putKeyFlag(given.wet === null);
+  putKeyMaybe(given.wet ?? undefined);
+  putKeyMaybe(given.sunk);
   putKeyMaybe(given.rise);
   putKeyMaybe(given.rimed);
   putKeyMaybe(given.shine);
@@ -1545,7 +1551,7 @@ function evenly(given: Volatiles, dry: number): boolean {
   return dry >= TRIPLE_AIR && given.stock[WATER] >= given.pool;
 }
 
-function mixedOf(given: Pick<Volatiles, "stock">, cold: number): number[] {
+function mixedOf(given: Pick<Volatiles, "stock" | "wet">, cold: number): number[] {
   const partials = new Array<number>(GAS_COUNT).fill(0);
   for (let index = 0; index < GAS_COUNT; index++) {
     const stock = given.stock[index];
@@ -1553,11 +1559,15 @@ function mixedOf(given: Pick<Volatiles, "stock">, cold: number): number[] {
       partials[index] = Math.min(stock, HUMIDITIES[index] * vaporAt(index, cold));
     }
   }
+  if (typeof given.wet === "number" && partials[CARBON] > 0) {
+    const caged = given.stock[CARBON] - HYDRATE_HELD * given.stock[WATER];
+    partials[CARBON] = Math.min(partials[CARBON], Math.max(hydrateVapor(given.wet), caged));
+  }
   return partials;
 }
 
-export function aloftIn(stock: number[], cold: number): number[] {
-  return mixedOf({ stock }, cold);
+export function aloftIn(stock: number[], cold: number, wet?: number | null): number[] {
+  return mixedOf({ stock, wet }, cold);
 }
 
 export function fledShares(stock: number[], aloft: number[], lost: number): number[] {

@@ -80,6 +80,7 @@ import {
 import { bulgeOf, radiusOf, turningOf, wrapped } from "./interior.ts";
 import { frozenNitrogen, NITROGEN_PER_CARBON, NITROGEN_SPREAD, nitrogenGiven } from "./nitrogen.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf, type Turn } from "./pairs.ts";
+import { HYDRATE_HELD } from "./phases.ts";
 import {
   ASTRONOMICAL_UNIT,
   aloftIn,
@@ -122,6 +123,7 @@ import {
   hillOf,
   holdOf,
   holdsSteam,
+  ICE_DENSE,
   ICY_SHARE,
   innerHeat,
   JUPITER_MASS,
@@ -175,6 +177,7 @@ import { cratersOf, elevationAt, heightOf } from "./relief.ts";
 import type { Step } from "./resonance.ts";
 import { scatter } from "./sphere.ts";
 import type { Beneath } from "./steam.ts";
+import { sealedUnder } from "./stores.ts";
 import {
   type Bearer,
   chainOf,
@@ -838,6 +841,10 @@ const LIGHT_DIGITS = 3;
 const trimHeld = (held: number, water: number) =>
   held >= (1 - SWITCHING) * water ? water : trim(held);
 
+function cagedIn(bands: Bands): number {
+  return bands.stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
+}
+
 function trimmedBands(bands: Bands): Bands {
   return {
     open: trim(bands.open),
@@ -855,7 +862,6 @@ function trimmedBands(bands: Bands): Bands {
     stores: bands.stores.map((store) => ({
       ...store,
       column: trim(store.column),
-      under: trim(store.under),
       cover: trim(store.cover),
       spans: store.spans.map(trim),
     })),
@@ -1597,6 +1603,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const sky = skyAt(site.tied, site.star.age);
   let frost: Frost | null = null;
   let cold: number | undefined;
+  let wet: number | null | undefined;
+  let sunk = 0;
   let coldAt = 0;
   let washing: Wash | null = null;
   const grownAs: Grown = {
@@ -1673,7 +1681,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
             : amount,
     );
     if (airing !== null && airing.spare > 0) {
-      const aloft = cold === undefined ? kept : aloftIn(kept, cold);
+      const aloft = cold === undefined ? kept : aloftIn(kept, cold, wet);
       kept[HYDROGEN] += hydrogenOf(
         airing.spare,
         airing.face,
@@ -1748,7 +1756,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     if (!exposed || !(heavyOf(stock) > 0)) {
       return STAYING;
     }
-    const aloft = cold === undefined ? stock : aloftIn(stock, cold);
+    const aloft = cold === undefined ? stock : aloftIn(stock, cold, wet);
     const lost = fledBetween(hard, Math.max(from, clearing), to, distance, {
       ...body,
       cooled: cooledOf(aloft),
@@ -1775,6 +1783,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const releaseBy = (time: number) => {
     if (coldAt < freezing && time >= freezing) {
       cold = undefined;
+      wet = undefined;
+      sunk = 0;
     }
   };
   const nitrogenOf = (degassed: number, grown: number, column: number, mass: number) =>
@@ -1847,6 +1857,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     place: Place,
     before: Frost | null,
     coldest: number | undefined,
+    wettest: number | null | undefined,
   ) => {
     let hint = surfaces[surfaces.length - 1]?.heat;
     let lifted: Lifted | null = null;
@@ -1856,6 +1867,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       const climate = climateOf({
         ...given,
         ...(coldest === undefined ? {} : { cold: coldest }),
+        wet: wettest,
         ...lifted,
         exact: BALANCE_CLIMATE,
         ...(hint === undefined ? {} : { hint }),
@@ -1883,6 +1895,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     fleeing: (dioxide: number) => number[],
     rise: number,
     biotic: number,
+    buried: number,
   ): Hoarding => {
     const last = surfaces[surfaces.length - 1];
     const face = 4 * Math.PI * at.radius ** 2;
@@ -1892,6 +1905,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const closed = floor > CLOSED_FLOOR;
     const boiling = at.light >= at.boil;
     const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
+    const free = (amount: number) => Math.max(0, amount - (buried * at.mass) / DIOXIDE_WEIGHT);
     const ground = boiling ? climateFor(pressed(hoard.surface)).heat : (last?.heat ?? 0);
     const carried = carriedOf(hoard, {
       time: at.time,
@@ -1917,7 +1931,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const sinks = biotic === 1 ? abiotic : { ...abiotic, land: abiotic.land * biotic };
     let weathered: Weathered = { land: 0, sea: 0 };
     const lasting = (amount: number) => {
-      const climate = climateFor(pressed(aloftOf(amount, partition)));
+      const climate = climateFor(pressed(aloftOf(free(amount), partition)));
       weathered =
         climate.heat < CRITICAL && climate.air >= TRIPLE_AIR
           ? weatheredOf(sinks, (climate.gases[DIOXIDE] ?? 0) * climate.air, climate.heat)
@@ -1935,7 +1949,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       carried,
       sinks.lidded,
     );
-    const aloft = aloftOf(kept, partition);
+    const aloft = aloftOf(free(kept), partition);
     const leaving = fleeing(pressed(aloft));
     const left = Math.max(0, kept - leaving[DIOXIDE] * aloft);
     return {
@@ -1948,9 +1962,9 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         surface: left,
         flows,
       },
-      dioxide: pressed(aloftOf(left, partition)),
+      dioxide: pressed(aloftOf(free(left), partition)),
       brine: {
-        total: pressed(left),
+        total: pressed(free(left)),
         most: partition.most,
         held: pressed(partition.held),
       },
@@ -1981,7 +1995,22 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       (before: Frost | null, wash: Wash | null) =>
       (land: number): Wash =>
         wash === null ? earthlyWash(land, thawedOf(before), BANDS) : { ...wash, land };
-    const roundOf = (before: Frost | null, wash: Wash | null, coldest: number | undefined) => {
+    const column = columnOf(at.mass, at.radius);
+    const pull = gravityOf(at.mass, at.radius);
+    const layer = open / (ICE_DENSE * 4 * Math.PI * at.radius ** 2);
+    const roundOf = (
+      before: Frost | null,
+      wash: Wash | null,
+      coldest: number | undefined,
+      wettest: number | null | undefined,
+    ) => {
+      const ground = Math.min(surfaces[surfaces.length - 1]?.heat ?? 0, coldest ?? 0);
+      const kept =
+        sunk > 0 &&
+        wettest === null &&
+        at.light < at.boil &&
+        sealedUnder(layer, ground, place.flow ?? 0, pull);
+      const buried = kept ? Math.min(sunk, (HYDRATE_HELD * open) / at.mass) : 0;
       const carbon =
         flows === null || lot.beyond
           ? null
@@ -1990,22 +2019,32 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
               open,
               flows,
               holding,
-              climateFrom(volatilesOf, place, before, coldest),
+              climateFrom(volatilesOf, place, before, coldest, wettest),
               washFrom(before, wash),
               fleeing,
               place.rise ?? 0,
               biotic,
+              buried,
             );
       const leaving = carbon?.fled ?? fleeing(null);
+      const volatiles = volatilesOf(carbon?.dioxide ?? null, leaving);
       const given = {
-        ...volatilesOf(carbon?.dioxide ?? null, leaving),
+        ...volatiles,
+        stock:
+          carbon === null && buried > 0
+            ? volatiles.stock.map((amount, index) =>
+                index === DIOXIDE ? Math.max(0, amount - column * buried) : amount,
+              )
+            : volatiles.stock,
+        wet: wettest,
+        ...(buried > 0 ? { sunk: column * buried } : {}),
         ...(coldest === undefined ? {} : { cold: coldest }),
         ...(carbon === null ? {} : { brine: carbon.brine }),
       };
       const zoned = zonedClimate(given, place, before, rained || weathering);
       return { zoned, given, carbon, fled: leaving, wash: washOf(zoned) };
     };
-    const found = roundOf(frost, washing, cold);
+    const found = roundOf(frost, washing, cold, wet);
     if (found.carbon === null) {
       return { ...found, cycling: false };
     }
@@ -2016,7 +2055,9 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const thawing = thawedOf(found.zoned.frost) > thawedOf(frost) + THAWING;
     const washed = found.wash !== null && Math.abs(now - used) > WASHING * Math.max(now, used);
     const again = thawing || washed;
-    const settled = again ? roundOf(found.zoned.frost, found.wash, found.zoned.cold) : found;
+    const settled = again
+      ? roundOf(found.zoned.frost, found.wash, found.zoned.cold, found.zoned.wet)
+      : found;
     const { open: unfrozen, flooded } = settled.zoned.bands;
     const assumed = thawedOf(again ? found.zoned.frost : frost);
     return { ...settled, cycling: unfrozen <= 0 && flooded > 0 && assumed > THAWING };
@@ -2298,6 +2339,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     aired = heavyOf(given.stock) >= TRIPLE_AIR;
     frost = zoned.frost;
     cold = zoned.cold;
+    wet = zoned.wet;
+    sunk = (cagedIn(zoned.bands) * 4 * Math.PI * node.radius ** 2) / node.mass;
     coldAt = node.time;
     washing = washOf(zoned);
     if (zoned.bands.flooded > 0) {

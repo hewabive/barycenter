@@ -130,9 +130,8 @@ export interface Bands {
 
 export interface Store {
   gas: Gas;
-  phase: "ice" | "liquid";
+  phase: "ice" | "liquid" | "clathrate";
   column: number;
-  under: number;
   cover: number;
   spans: number[];
 }

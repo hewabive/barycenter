@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BANDS, type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
-import { condensingAt, thickestCap } from "../src/phases.ts";
+import { condensingAt, hydrateVapor, thickestCap, vaporOf } from "../src/phases.ts";
 import {
   ASTRONOMICAL_UNIT,
   type Brine,
@@ -17,6 +17,7 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
+import { sealedUnder } from "../src/stores.ts";
 import { sketchSystem } from "../src/system.ts";
 import { GASES, type Gas, type Store } from "../src/types.ts";
 
@@ -37,6 +38,8 @@ interface World {
   frozen?: boolean;
   facing?: boolean;
   cold?: number;
+  wet?: number | null;
+  sunk?: number;
   brine?: Brine;
 }
 
@@ -57,6 +60,8 @@ const worldOf = (asked: World, before: Frost | null = null): Zoned => {
       pool: columnOf(mass, radius) * DAMP_LEAST,
       frozen: asked.frozen ?? false,
       ...(asked.cold === undefined ? {} : { cold: asked.cold }),
+      wet: asked.wet,
+      ...(asked.sunk === undefined ? {} : { sunk: asked.sunk }),
       ...(asked.brine === undefined ? {} : { brine: asked.brine }),
     },
     {
@@ -81,10 +86,10 @@ const worldOf = (asked: World, before: Frost | null = null): Zoned => {
 };
 
 const settled = (asked: World, before: Zoned | null = null): Zoned => {
-  const from = before === null ? {} : { cold: before.cold };
+  const from = before === null ? {} : { cold: before.cold, wet: before.wet };
   let found = worldOf({ ...asked, ...from }, before?.frost ?? null);
   for (let round = 0; round < 2; round++) {
-    found = worldOf({ ...asked, cold: found.cold }, found.frost);
+    found = worldOf({ ...asked, cold: found.cold, wet: found.wet }, found.frost);
   }
   return found;
 };
@@ -97,6 +102,9 @@ const aloftIn = ({ climate }: Zoned, gas: Gas) =>
 
 const storeIn = ({ bands }: Zoned, gas: Gas): Store | undefined =>
   bands.stores.find((store) => store.gas === gas);
+
+const cagedIn = ({ bands }: Zoned): number =>
+  bands.stores.find((store) => store.phase === "clathrate")?.column ?? 0;
 
 test("caps melt at their base as deep as Turbet and others and Stern and others find", () => {
   for (const [flow, metres] of [
@@ -196,9 +204,64 @@ test("under a deep frozen sea what the caps cannot hold sinks and nothing thaws"
   const world = settled(asked, chilled(asked));
   const store = storeIn(world, "carbon dioxide");
   assert.ok(store !== undefined && store.phase === "ice");
-  assert.ok(store.under > 0.5 * store.column && store.under < store.column, `${store.under}`);
+  const caged = cagedIn(world);
+  assert.ok(caged > store.column && caged > (30 * BAR) / EARTH_GRAVITY, `${caged} ${store.column}`);
   assert.ok(store.cover < 0.12, `${store.cover}`);
   assert.ok(world.climate.heat < 200, `${world.climate.heat}`);
+  const shallow = { ...asked, water: 1e20 };
+  assert.equal(cagedIn(settled(shallow, chilled(shallow))), 0);
+  const warmed = { ...asked, light: 1000, sunk: caged * gravityOf(EARTH_MASS, EARTH_RADIUS) };
+  const rest = { ...warmed, stock: { nitrogen: BAR, "carbon dioxide": 0.1 * BAR } };
+  const held = worldOf({ ...rest, cold: 260, wet: null }, world.frost);
+  assert.ok(Math.abs(cagedIn(held) - caged) < 1 && aloftIn(held, "carbon dioxide") < 0.11 * BAR);
+});
+
+test("a buried store is kept under ice as deep as Turbet and others ask", () => {
+  assert.ok(sealedUnder(3000, 210, 0.3, EARTH_GRAVITY));
+  assert.ok(!sealedUnder(3000, 210, 0.5, EARTH_GRAVITY));
+  assert.ok(sealedUnder(400, 210, 0.05, EARTH_GRAVITY));
+  assert.ok(!sealedUnder(360, 210, 0.05, EARTH_GRAVITY));
+  assert.ok(!sealedUnder(3000, 280, 0.05, EARTH_GRAVITY));
+});
+
+test("clathrate of carbon dioxide stands under the pressures that were measured", () => {
+  for (const [heat, pressure] of [
+    [151.52, 530],
+    [167.07, 2810],
+    [192.54, 21880],
+    [218.2, 104260],
+    [256.8, 545e3],
+    [270, 972e3],
+    [273.93, 1.365e6],
+    [278.17, 2.265e6],
+    [281.39, 3.452e6],
+    [283.1, 4.468e6],
+  ]) {
+    const found = hydrateVapor(heat);
+    assert.ok(Math.abs(found / pressure - 1) < 0.1, `${heat}: ${found} for ${pressure}`);
+  }
+  assert.ok(hydrateVapor(282.5) < vaporOf("carbon dioxide", 282.5));
+  assert.ok(hydrateVapor(283.8) > vaporOf("carbon dioxide", 283.8));
+});
+
+test("a cold sea cages what carbon dioxide its air holds beyond the clathrate, and a warm one none", () => {
+  const pull = gravityOf(EARTH_MASS, EARTH_RADIUS);
+  const asked = (light: number, wet: number): World => ({
+    light,
+    lean: 23.5,
+    stock: { nitrogen: BAR, "carbon dioxide": 25 * BAR },
+    water: 1.4e21,
+    wet,
+  });
+  const cold = worldOf(asked(500, 276));
+  const limit = 1.75e6;
+  assert.ok(Math.abs(aloftIn(cold, "carbon dioxide") / limit - 1) < 0.06);
+  assert.ok(Math.abs(cagedIn(cold) * pull + aloftIn(cold, "carbon dioxide") - 25 * BAR) < 1);
+  assert.equal(cold.frost.rime, null);
+  const warm = worldOf(asked(900, 300));
+  assert.ok(Math.abs(aloftIn(warm, "carbon dioxide") - 25 * BAR) < 1 && cagedIn(warm) === 0);
+  const dry = worldOf({ ...asked(500, 276), water: 7e19 });
+  assert.ok(cagedIn(dry) * 4 * Math.PI * EARTH_RADIUS ** 2 < 0.425 * 7e19, `${cagedIn(dry)}`);
 });
 
 const TRITON = { mass: 2.139e22, radius: 1.3534e6, day: 5.877 * DAY, flow: 0.003, frozen: true };

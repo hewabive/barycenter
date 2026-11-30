@@ -36,6 +36,7 @@ import {
   LEAST_COVER,
   type Lying,
   lyingOf,
+  sealedUnder,
   shineOf,
   spansOf,
 } from "./stores.ts";
@@ -98,6 +99,7 @@ export interface Zoned {
   rain: Rain | null;
   taken: number;
   cold: number;
+  wet: number | null;
 }
 
 interface Shape {
@@ -214,6 +216,7 @@ const ROUNDS = 8;
 const DARK = 0.75;
 const PINNED = 1e4;
 const LAID = 0.5;
+const SCANT = 1e-9;
 const EXCHANGED = 5e-3;
 const SENSED = 0.1;
 const VOLATILE = 1e-2;
@@ -1381,6 +1384,7 @@ interface Read {
   moist: Moist | null;
   taken: number;
   rimed: number;
+  wet: number | null;
 }
 
 const annual = new Float64Array(BANDS);
@@ -1870,19 +1874,44 @@ function wettedOf(lying: Lying, cover: number, mass: number, radius: number): nu
   return coverOf((layer * 1000) / liquidDense(lying.gas), mass, radius);
 }
 
-function storesOf(lying: Lying[], groups: number[][], mass: number, radius: number): Store[] {
-  return lying.map((each) => {
+function storesOf(
+  lying: Lying[],
+  groups: number[][],
+  mass: number,
+  radius: number,
+  sunk: number,
+): Store[] {
+  const stores: Store[] = [];
+  let caged = sunk;
+  for (const each of lying) {
+    if (each.phase === "clathrate") {
+      caged += each.column;
+      continue;
+    }
     const { shares, under } = filledOf(groups, each);
     const cover = shares.reduce((sum, share) => sum + share, 0) / BANDS;
-    return {
+    caged += under;
+    if (!(each.column - under > SCANT * each.column)) {
+      continue;
+    }
+    stores.push({
       gas: each.gas,
       phase: each.phase,
-      column: each.column,
-      under,
+      column: each.column - under,
       cover: each.phase === "liquid" ? cover * wettedOf(each, cover, mass, radius) : cover,
       spans: spansOf(shares),
-    };
-  });
+    });
+  }
+  if (caged > 0) {
+    stores.push({
+      gas: "carbon dioxide",
+      phase: "clathrate",
+      column: caged,
+      cover: 0,
+      spans: [],
+    });
+  }
+  return stores;
 }
 
 function banded(
@@ -2032,7 +2061,9 @@ function banded(
     }
   }
   const shell = liquid / (ICE_DENSE * area);
-  const lying = lyingOf(given, climate, trap, flow, shell);
+  const closed = given.wet === null || (given.wet === undefined && given.frozen);
+  const sealed = closed && sealedUnder(shell, Math.min(mean, trap), flow, given.pull);
+  const lying = lyingOf(given, climate, trap, flow, sealed);
   const upper = loftiest(lying, rime);
   const groups = lying.length > 0 ? groupedBands(steady, sky.facing) : [];
   const coldestGroup = groups[0] ?? coldestBands(steady, sky.facing);
@@ -2314,7 +2345,7 @@ function banded(
       snow: capped ?? (snowy ? spansBelow(landMargins) : []),
       salt,
       facing: sky.facing,
-      stores: storesOf(lying, groups, place.mass, place.radius),
+      stores: storesOf(lying, groups, place.mass, place.radius, (given.sunk ?? 0) / given.pull),
     },
     winter: {
       sea: sea > 0 ? listOf(seaWinter) : [],
@@ -2332,6 +2363,7 @@ function banded(
     profile: { heat: listOf(steady), low: lows, high: highs, albedo: listOf(albedos) },
     moist,
     taken: absorbed,
+    wet: wet > 0 ? Math.max(melting, coldest) : null,
   };
 }
 
@@ -2558,6 +2590,7 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: b
     rain: found.read.moist === null ? null : rainOf(found.read.moist),
     taken: found.read.taken,
     cold: found.cold,
+    wet: found.read.wet,
   });
   let last = reckon(rise, frost.rime?.lift ?? 0);
   for (let round = 0; round < RIME_ROUNDS && apartIn(frost.rime, last.read.frost.rime); round++) {

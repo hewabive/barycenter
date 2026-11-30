@@ -91,6 +91,12 @@ const LIQUID_DENSE: Partial<Record<Gas, number>> = {
   "carbon dioxide": 1178.5,
 };
 const CAP_TAPER = 0.85;
+const HYDRATE_AT = 283;
+const HYDRATE_WATER = [15.2893, -39.1802, 112.127];
+const HYDRATE_ICE = [14.2291, -9.07014];
+const HYDRATE_THAWS = 271.8;
+const HYDRATE_CAGE = 5.75;
+export const HYDRATE_HELD = 44.01 / (HYDRATE_CAGE * 18.015);
 
 const WATER = GASES.indexOf("water");
 const LISTED = GASES.map((gas) => CURVES[gas] ?? null);
@@ -165,6 +171,12 @@ export function phaseAt(gas: Gas, heat: number, pressure: number): Phase {
     return "gas";
   }
   return heat < points.triple[0] ? "ice" : "liquid";
+}
+
+export function hydrateVapor(heat: number): number {
+  const fit = heat < HYDRATE_THAWS ? HYDRATE_ICE : HYDRATE_WATER;
+  const part = HYDRATE_AT / heat - 1;
+  return Math.exp(fit.reduceRight((sum, factor) => sum * part + factor, 0));
 }
 
 export function coatOf(gas: Gas): Coat | null {

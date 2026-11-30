@@ -17,6 +17,7 @@ import {
   GIGAYEAR,
   GRAVITY,
   heldOf,
+  ICE_CONDUCT,
   ICE_DENSE,
   seaCover,
   smooth,
@@ -123,7 +124,6 @@ const DECAYS = [
 const TIDE = 21 / 2;
 const TIDE_MOLTEN = 0.015;
 const MELT_CARRIED = 3000;
-const ICE_CONDUCT = 651;
 const SEA_DENSE = 1100;
 const SEAFLOOR_HYDROGEN = 4e10 / YEAR / (4 * Math.PI * 1.461e6 ** 2);
 const THAW = [

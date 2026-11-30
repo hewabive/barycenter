@@ -1,10 +1,20 @@
-import { liquidDense, mostCap, type Phase, POINTS } from "./phases.ts";
+import {
+  HYDRATE_HELD,
+  hydrateVapor,
+  liquidDense,
+  mostCap,
+  type Phase,
+  POINTS,
+  vaporAt,
+} from "./phases.ts";
 import {
   aloftIn,
   type Climate,
   EARTH_GRAVITY,
   groundOf,
   HALF_BASINS,
+  ICE_CONDUCT,
+  ICE_DENSE,
   type Volatiles,
 } from "./physics.ts";
 import { GASES, type Gas } from "./types.ts";
@@ -14,9 +24,9 @@ export interface Lying {
   column: number;
   partial: number;
   vapor: number;
-  phase: Exclude<Phase, "gas">;
+  phase: Exclude<Phase, "gas"> | "clathrate";
   most: number;
-  sinks: boolean;
+  sinks: number;
 }
 
 export interface Filled {
@@ -29,22 +39,36 @@ export interface Filled {
 
 const WATER = GASES.indexOf("water");
 const CARBON = GASES.indexOf("carbon dioxide");
-const SINKING_SHELL = 300;
+const ICE_THAWS = 273.15;
 const LEAST = 1e-9;
 export const LEAST_COVER = 1e-3;
+
+function cageLeft({ stock, sunk, pull }: Volatiles): number {
+  return Math.max(0, HYDRATE_HELD * stock[WATER] - (sunk ?? 0)) / pull;
+}
+
+function cagedIn(wet: number | null | undefined, cold: number): boolean {
+  return typeof wet === "number" && hydrateVapor(wet) < vaporAt(CARBON, cold);
+}
+
+export function sealedUnder(layer: number, ground: number, flow: number, pull: number): boolean {
+  const thawed = (ICE_CONDUCT * Math.log(ICE_THAWS / ground)) / flow;
+  const shell = Math.min(layer, thawed);
+  return ICE_DENSE * pull * shell >= vaporAt(CARBON, ICE_THAWS);
+}
 
 export function lyingOf(
   given: Volatiles,
   climate: Climate,
   cold: number,
   flow: number,
-  shell: number,
+  sealed: boolean,
 ): Lying[] {
   const found: Lying[] = [];
   if (!Number.isFinite(cold)) {
     return found;
   }
-  const aloft = aloftIn(given.stock, cold);
+  const aloft = aloftIn(given.stock, cold, given.wet);
   for (let index = 0; index < GASES.length; index++) {
     const stock = given.stock[index];
     const points = POINTS[GASES[index]];
@@ -56,15 +80,33 @@ export function lyingOf(
       continue;
     }
     const gas = GASES[index];
+    const column = groundOf(given, index, partial) / given.pull;
+    if (index === CARBON && cagedIn(given.wet, cold)) {
+      found.push({
+        gas,
+        column,
+        partial,
+        vapor: 0,
+        phase: "clathrate",
+        most: Number.POSITIVE_INFINITY,
+        sinks: 0,
+      });
+      continue;
+    }
     const phase = cold < points.triple[0] ? "ice" : "liquid";
     const most =
       phase === "ice"
         ? mostCap(gas, cold, climate.air, given.pull, flow)
         : (HALF_BASINS * EARTH_GRAVITY * liquidDense(gas)) / given.pull;
-    const column = groundOf(given, index, partial) / given.pull;
-    const vapor = aloft[index];
-    const sinks = index === CARBON && shell >= SINKING_SHELL;
-    found.push({ gas, column, partial, vapor, phase, most, sinks });
+    found.push({
+      gas,
+      column,
+      partial,
+      vapor: aloft[index],
+      phase,
+      most,
+      sinks: index === CARBON && sealed ? cageLeft(given) : 0,
+    });
   }
   return found;
 }
@@ -106,11 +148,14 @@ export function filledOf(
       shares[band] = share;
     }
   };
-  lay(groups[0], inner);
+  const stays = phase === "liquid" && sinks > 0 ? 0 : most;
+  const under = Math.min(sinks, Math.max(0, left - stays) / groups.length);
+  left -= under * groups.length;
+  lay(groups[0], stays === 0 && left <= 0 ? 0 : inner);
   left -= most;
   let full = 1;
   let part = 0;
-  while (!sinks && full < groups.length && left > 0 && part === 0) {
+  while (full < groups.length && left > 0 && part === 0) {
     const share = Math.min(1, left / most);
     lay(groups[full], share);
     left -= most;
@@ -120,7 +165,7 @@ export function filledOf(
       full += 1;
     }
   }
-  return { full, part, inner, shares, under: sinks ? Math.max(0, left) / groups.length : 0 };
+  return { full, part, inner, shares, under };
 }
 
 export function spansOf(shares: ArrayLike<number>): number[] {
