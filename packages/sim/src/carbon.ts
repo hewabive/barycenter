@@ -1,6 +1,6 @@
 import { ERUPTED, type Flows } from "./heat.ts";
 import { TRAPPED } from "./nitrogen.ts";
-import { EARTH_AIR, YEAR } from "./physics.ts";
+import { type Brine, EARTH_AIR, YEAR } from "./physics.ts";
 import { rainfallOf } from "./rain.ts";
 
 export interface Hoard {
@@ -53,8 +53,9 @@ export interface Sinks {
 export interface Hoarding {
   hoard: Hoard;
   dioxide: number;
+  brine: Brine;
   giving: number;
-  fled: number;
+  fled: number[];
   weathered: Weathered;
 }
 

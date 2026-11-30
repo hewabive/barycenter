@@ -125,6 +125,16 @@ export interface Bands {
   snow: number[];
   salt: number;
   facing: boolean;
+  stores: Store[];
+}
+
+export interface Store {
+  gas: Gas;
+  phase: "ice" | "liquid";
+  column: number;
+  under: number;
+  cover: number;
+  spans: number[];
 }
 
 export interface Winter {

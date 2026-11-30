@@ -201,13 +201,14 @@ const frozen = (
 const carbonOf = ({ climate }: Zoned) =>
   (climate.gases[GASES.indexOf("carbon dioxide")] ?? 0) * climate.air;
 
-test("carbon dioxide freezes out at the coldest band of a thick air and does not even it", () => {
+test("carbon dioxide freezes out at the pole of the coldest band of a thick air and does not even it", () => {
   for (const light of [150, 200, 280, 340]) {
     const world = frozen(light, 1);
     const coldest = Math.min(...world.profile.heat);
     const [, , terms] = SUBLIMED[4];
     const left = carbonOf(world);
-    assert.ok(Math.abs(left / sublimed(terms, coldest) - 1) < 0.05, `${light}: ${left}`);
+    assert.ok(Math.abs(left / sublimed(terms, world.cold) - 1) < 0.05, `${light}: ${left}`);
+    assert.ok(world.cold <= coldest && world.cold > coldest - 6, `${world.cold} ${coldest}`);
     assert.ok(left < 0.2 * BAR, `${left}`);
     assert.ok(world.climate.heat - coldest > 3, `${world.climate.heat} ${coldest}`);
     assert.ok(world.bands.low < condensingAt("carbon dioxide", left) - 1, `${world.bands.low}`);

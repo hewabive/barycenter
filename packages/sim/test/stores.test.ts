@@ -1,0 +1,463 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { BANDS, type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
+import { condensingAt, thickestCap } from "../src/phases.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  type Brine,
+  columnOf,
+  DAMP_LEAST,
+  DAY,
+  EARTH_GRAVITY,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  fledShares,
+  gravityOf,
+  SUN_HEAT,
+  stocked,
+  YEAR,
+} from "../src/physics.ts";
+import { sketchSystem } from "../src/system.ts";
+import { GASES, type Gas, type Store } from "../src/types.ts";
+
+const BAR = 1e5;
+const DEGREE = Math.PI / 180;
+
+interface World {
+  light: number;
+  stock: Partial<Record<Gas, number>>;
+  lean?: number;
+  water?: number;
+  flow?: number;
+  mass?: number;
+  radius?: number;
+  day?: number;
+  year?: number;
+  stretch?: number;
+  frozen?: boolean;
+  facing?: boolean;
+  cold?: number;
+  brine?: Brine;
+}
+
+const worldOf = (asked: World, before: Frost | null = null): Zoned => {
+  const { light, flow = 0.03, mass = EARTH_MASS, radius = EARTH_RADIUS, water = 0 } = asked;
+  const pull = gravityOf(mass, radius);
+  const year = asked.year ?? YEAR;
+  return zonedClimate(
+    {
+      glow: 4 * Math.PI * light * ASTRONOMICAL_UNIT ** 2,
+      distance: ASTRONOMICAL_UNIT,
+      pull,
+      hue: SUN_HEAT,
+      stock: stocked({
+        ...asked.stock,
+        water: (water * pull) / (4 * Math.PI * radius ** 2),
+      }),
+      pool: columnOf(mass, radius) * DAMP_LEAST,
+      frozen: asked.frozen ?? false,
+      ...(asked.cold === undefined ? {} : { cold: asked.cold }),
+      ...(asked.brine === undefined ? {} : { brine: asked.brine }),
+    },
+    {
+      sky: {
+        lean: (asked.lean ?? 0) * DEGREE,
+        stretch: asked.stretch ?? 0,
+        year,
+        day: asked.facing ? year : (asked.day ?? DAY),
+        facing: asked.facing ?? false,
+      },
+      host: light,
+      lent: 0,
+      fall: 0,
+      mass,
+      radius,
+      water,
+      salt: SEA_SALT * water,
+      flow,
+    },
+    before,
+  );
+};
+
+const settled = (asked: World, before: Zoned | null = null): Zoned => {
+  const from = before === null ? {} : { cold: before.cold };
+  let found = worldOf({ ...asked, ...from }, before?.frost ?? null);
+  for (let round = 0; round < 2; round++) {
+    found = worldOf({ ...asked, cold: found.cold }, found.frost);
+  }
+  return found;
+};
+
+const chilled = (asked: World): Zoned =>
+  settled({ ...asked, light: 0.2 * asked.light, stock: { ...asked.stock, "carbon dioxide": 10 } });
+
+const aloftIn = ({ climate }: Zoned, gas: Gas) =>
+  (climate.gases[GASES.indexOf(gas)] ?? 0) * climate.air;
+
+const storeIn = ({ bands }: Zoned, gas: Gas): Store | undefined =>
+  bands.stores.find((store) => store.gas === gas);
+
+test("caps melt at their base as deep as Turbet and others and Stern and others find", () => {
+  for (const [flow, metres] of [
+    [0.1, 120],
+    [0.03, 360],
+    [0.01, 1200],
+  ]) {
+    const top = condensingAt("carbon dioxide", BAR);
+    const found = thickestCap("carbon dioxide", top, 2 * BAR, EARTH_GRAVITY, flow);
+    assert.ok(Math.abs(found / metres - 1) < 0.12, `${flow}: ${found}`);
+  }
+  for (const [flow, metres] of [
+    [0.018, 300],
+    [0.004, 1400],
+  ]) {
+    const found = thickestCap("nitrogen", 37, 1, 0.617, flow);
+    assert.ok(Math.abs(found / metres - 1) < 0.05, `${flow}: ${found}`);
+  }
+  assert.equal(thickestCap("methane", 50, 1, 1, 0.01), Number.POSITIVE_INFINITY);
+});
+
+test("caps of carbon dioxide fill to what Turbet and others find and then boil off at once", () => {
+  for (const [flow, bars] of [
+    [0.03, 4.5],
+    [0.01, 15],
+  ]) {
+    let most = 0;
+    let cover = 0;
+    let after: Zoned | null = null;
+    let frost: Frost | null = null;
+    let cold = 150;
+    for (let total = 0.5; total <= 30 && after === null; total += 0.5) {
+      const world = worldOf(
+        {
+          light: 580,
+          stock: { nitrogen: BAR, "carbon dioxide": total * BAR },
+          water: 7e19,
+          flow,
+          cold,
+        },
+        frost,
+      );
+      const store = storeIn(world, "carbon dioxide");
+      const held = ((store?.column ?? 0) * EARTH_GRAVITY) / BAR;
+      if (most > 0 && held < 0.1 * most) {
+        after = world;
+      } else {
+        cover = held > most ? (store?.cover ?? 0) : cover;
+        most = Math.max(most, held);
+      }
+      frost = world.frost;
+      cold = world.cold;
+    }
+    assert.ok(most > 0.6 * bars && most < 1.6 * bars, `${flow}: ${most} bar`);
+    assert.ok(cover > 0.04 && cover < 0.16, `${flow}: ${cover}`);
+    assert.ok(after !== null && after.bands.open > 0.1, `${flow}: no sea opened`);
+    assert.ok(aloftIn(after, "carbon dioxide") > most * BAR, `${aloftIn(after, "carbon dioxide")}`);
+  }
+});
+
+test("full caps over a strong heat flow shrink as the air thickens, as Turbet and others find", () => {
+  let frost: Frost | null = null;
+  let cold = 150;
+  let held = 0;
+  const airs: number[] = [];
+  for (const total of [1, 2, 3, 4]) {
+    const world: Zoned = worldOf(
+      {
+        light: 580,
+        stock: { nitrogen: BAR, "carbon dioxide": total * BAR },
+        water: 7e19,
+        flow: 0.1,
+        cold,
+      },
+      frost,
+    );
+    held = ((storeIn(world, "carbon dioxide")?.column ?? 0) * EARTH_GRAVITY) / BAR;
+    assert.ok(held > 0.05 && held < 2, `${total}: ${held}`);
+    airs.push(aloftIn(world, "carbon dioxide") / BAR);
+    frost = world.frost;
+    cold = world.cold;
+  }
+  assert.ok(
+    airs.every((air, at) => at === 0 || air > airs[at - 1]),
+    `${airs}`,
+  );
+  assert.ok(held < 0.5 && airs[3] > 3, `${held} ${airs[3]}`);
+});
+
+test("under a deep frozen sea what the caps cannot hold sinks and nothing thaws", () => {
+  const asked: World = {
+    light: 500,
+    lean: 23.5,
+    stock: { nitrogen: BAR, "carbon dioxide": 50 * BAR },
+    water: 1.4e21,
+  };
+  const world = settled(asked, chilled(asked));
+  const store = storeIn(world, "carbon dioxide");
+  assert.ok(store !== undefined && store.phase === "ice");
+  assert.ok(store.under > 0.5 * store.column && store.under < store.column, `${store.under}`);
+  assert.ok(store.cover < 0.12, `${store.cover}`);
+  assert.ok(world.climate.heat < 200, `${world.climate.heat}`);
+});
+
+const TRITON = { mass: 2.139e22, radius: 1.3534e6, day: 5.877 * DAY, flow: 0.003, frozen: true };
+
+test("Triton holds its nitrogen as the polar frost of Voyager and of Marques Oliveira and others", () => {
+  const triton = settled({
+    ...TRITON,
+    light: 1361 / 30.07 ** 2,
+    year: 164.8 * YEAR,
+    lean: 37,
+    stock: { nitrogen: 200 * 1000 * 0.78, methane: 1e3 },
+    water: 5e21,
+  });
+  const store = storeIn(triton, "nitrogen");
+  assert.ok(store !== undefined && store.phase === "ice" && store.cover > 0.05, `${store?.cover}`);
+  assert.ok(Math.abs(triton.cold - 37.8) < 0.7, `${triton.cold}`);
+  const pressed = aloftIn(triton, "nitrogen");
+  assert.ok(pressed > 0.7 && pressed < 2.8, `${pressed} Pa`);
+  assert.ok(triton.profile.low[BANDS - 1] > triton.cold - 0.1, "the frost holds through the year");
+  assert.ok(triton.profile.high[BANDS - 1] < triton.cold + 0.1);
+  const steep = settled({
+    ...TRITON,
+    light: 1361 / 30.07 ** 2,
+    year: 164.8 * YEAR,
+    lean: 45,
+    stock: { nitrogen: 200 * 1000 * 0.78, methane: 1e3 },
+    water: 5e21,
+  });
+  assert.ok(aloftIn(steep, "nitrogen") < 4 * pressed, `${aloftIn(steep, "nitrogen")}`);
+});
+
+test("Pluto holds about a pascal of nitrogen where it was measured and none at its mean light", () => {
+  const plutoAt = (distance: number) =>
+    settled({
+      light: 1361 / distance ** 2,
+      mass: 1.303e22,
+      radius: 1.1883e6,
+      day: 6.387 * DAY,
+      year: 248 * YEAR,
+      lean: 119.6,
+      stretch: 0.2488,
+      frozen: true,
+      flow: 0.003,
+      stock: { nitrogen: 2 * BAR, methane: 1e3 },
+      water: 3e21,
+    });
+  const near = plutoAt(33);
+  assert.ok(Math.abs(near.cold - 37) < 1.5, `${near.cold}`);
+  assert.ok(aloftIn(near, "nitrogen") > 0.5 && aloftIn(near, "nitrogen") < 3);
+  const mean = plutoAt(39.48);
+  assert.equal(mean.climate.air, 0);
+  assert.ok((storeIn(mean, "nitrogen")?.column ?? 0) > 0);
+});
+
+test("Titan keeps its air, with seas of methane at its poles", () => {
+  const titan = settled({
+    light: 1361 / 9.54 ** 2,
+    mass: 1.345e23,
+    radius: 2.575e6,
+    day: 15.945 * DAY,
+    year: 29.46 * YEAR,
+    lean: 26.7,
+    stretch: 0.0565,
+    frozen: true,
+    flow: 0.005,
+    stock: {
+      nitrogen: 1.4 * 101325,
+      methane: 2 * 101325,
+      "carbon dioxide": 0.3 * 101325,
+    },
+    water: 6e22,
+  });
+  assert.ok(Math.abs(titan.climate.heat - 94) < 0.5, `${titan.climate.heat}`);
+  assert.ok(Math.abs(titan.climate.air / 1.467e5 - 1) < 0.04, `${titan.climate.air}`);
+  const share = aloftIn(titan, "methane") / titan.climate.air;
+  assert.ok(Math.abs(share - 0.0565) < 0.0018, `${share}`);
+  const sea = storeIn(titan, "methane");
+  assert.ok(sea !== undefined && sea.phase === "liquid", `${sea?.phase}`);
+  assert.ok(sea.cover > 0.005 && sea.cover < 0.1, `${sea.cover}`);
+  assert.ok(sea.spans[0] === -1 && sea.spans[sea.spans.length - 1] === 1, `${sea.spans}`);
+  assert.ok(sea.spans.every((edge) => Math.abs(edge) > 0.8));
+  assert.equal(storeIn(titan, "nitrogen"), undefined);
+  assert.equal(storeIn(titan, "carbon dioxide")?.phase, "ice");
+});
+
+const MARS: World = {
+  light: 586,
+  mass: 6.42e23,
+  radius: 3.39e6,
+  day: 1.026 * DAY,
+  year: 1.881 * YEAR,
+  lean: 25.19,
+  stretch: 0.0934,
+  flow: 0.02,
+  stock: { nitrogen: 20, "carbon dioxide": 608 },
+  water: 1e16,
+};
+
+test("the frost of Mars comes in winter to its poles and no cap of it lasts the year", () => {
+  const mars = settled(MARS);
+  assert.ok(Math.abs(mars.climate.heat - 216) < 1, `${mars.climate.heat}`);
+  assert.ok(Math.abs(aloftIn(mars, "carbon dioxide") - 608) < 1);
+  assert.equal(storeIn(mars, "carbon dioxide"), undefined);
+  mars.profile.low.forEach((low, band) => {
+    const latitude = Math.asin(Math.abs(-1 + (band + 0.5) / 9)) / DEGREE;
+    const frosts = low < 148.5;
+    assert.ok(latitude > 45 || !frosts, `${latitude}: ${low}`);
+    assert.ok(latitude < 65 || frosts, `${latitude}: ${low}`);
+    assert.ok(low > 147, `${latitude}: ${low}`);
+  });
+});
+
+test("the air of Mars freezes to its poles below the lean Watanabe and others find", () => {
+  const left = (lean: number) => aloftIn(settled({ ...MARS, lean }), "carbon dioxide");
+  assert.ok(left(15) > 600, `${left(15)}`);
+  assert.ok(left(13) > 600, `${left(13)}`);
+  assert.ok(left(7) < 300, `${left(7)}`);
+  assert.ok(left(5) < 60, `${left(5)}`);
+});
+
+test("the bodies without air in the solar system stay without", () => {
+  const bare = (asked: World) => settled(asked).climate.air;
+  const rock: World = { light: 1361, mass: 7.35e22, radius: 1.737e6, day: 29.5 * DAY, stock: {} };
+  assert.equal(bare({ ...rock, lean: 1.5, flow: 0.016 }), 0);
+  assert.equal(
+    bare({ ...rock, light: 9080, mass: 3.3e23, radius: 2.44e6, day: 176 * DAY, flow: 0.02 }),
+    0,
+  );
+  const icy: World = {
+    light: 1361 / 5.2 ** 2,
+    mass: 1.482e23,
+    radius: 2.634e6,
+    day: 7.155 * DAY,
+    year: 11.86 * YEAR,
+    lean: 0.1,
+    frozen: true,
+    flow: 0.004,
+    stock: { "carbon dioxide": 1e4 },
+    water: 7e22,
+  };
+  for (const body of [icy, { ...icy, mass: 1.076e23, radius: 2.41e6, day: 16.69 * DAY }]) {
+    const found = settled(body);
+    assert.equal(found.climate.air, 0);
+    assert.ok(Math.abs(found.climate.heat - 100) < 1, `${found.climate.heat}`);
+    assert.equal(found.frost.rime, null);
+  }
+});
+
+test("a night that only the heat of the ground warms takes thin air whole, and thick air stays", () => {
+  const held = (carbon: number) =>
+    settled({
+      light: 1361,
+      facing: true,
+      year: 16 * DAY,
+      flow: 0.09,
+      stock: { "carbon dioxide": carbon },
+    });
+  const thin = held(500);
+  assert.equal(thin.climate.air, 0);
+  assert.ok(Math.abs(thin.cold - (0.09 / 5.670374e-8) ** 0.25) < 1, `${thin.cold}`);
+  const store = storeIn(thin, "carbon dioxide");
+  assert.ok(store !== undefined && Math.abs(store.column - 500 / EARTH_GRAVITY) < 0.1);
+  assert.equal(store.spans[0], -1);
+  assert.ok(held(BAR).climate.air > 0.99 * BAR);
+});
+
+test("no gas is made or lost as it settles and returns", () => {
+  const worlds: World[] = [
+    { light: 300, lean: 23.5, stock: { nitrogen: BAR, "carbon dioxide": 5 * BAR } },
+    { light: 150, stock: { nitrogen: 0.5 * BAR, "carbon dioxide": 2 * BAR, ammonia: 500 } },
+    { light: 15, stock: { nitrogen: 20 * BAR, methane: 3 * BAR, "carbon dioxide": BAR } },
+    { light: 8, frozen: true, stock: { nitrogen: 4 * BAR, oxygen: BAR, methane: 2e4 } },
+    { ...TRITON, light: 1.5, stock: { nitrogen: 3e5, methane: 2e3, "carbon dioxide": 1e4 } },
+    { ...MARS, lean: 0 },
+  ];
+  for (const asked of worlds) {
+    const pull = gravityOf(asked.mass ?? EARTH_MASS, asked.radius ?? EARTH_RADIUS);
+    const cooled = settled(asked, chilled(asked));
+    const warmed = worldOf({ ...asked, light: 1500, cold: cooled.cold }, cooled.frost);
+    for (const world of [cooled, warmed]) {
+      for (const [gas, stock] of Object.entries(asked.stock) as [Gas, number][]) {
+        const column = storeIn(world, gas)?.column ?? 0;
+        const sum = aloftIn(world, gas) + column * pull;
+        const slack = 1e-9 * stock + (world.climate.air === 0 ? 1 : 0);
+        assert.ok(Math.abs(sum - stock) < slack, `${asked.light} ${gas}: ${sum} of ${stock}`);
+        if (column > 0) {
+          assert.ok(world.cold < 305, `${world.cold}`);
+        }
+      }
+    }
+    assert.ok(cooled.bands.stores.length > 0);
+    for (const { gas } of warmed.bands.stores) {
+      assert.ok(
+        (storeIn(warmed, gas)?.column ?? 0) <= (storeIn(cooled, gas)?.column ?? 0),
+        `${asked.light} ${gas}`,
+      );
+    }
+  }
+});
+
+test("a sea holds the carbon its air is in balance with, and the caps the rest", () => {
+  const total = 8 * BAR;
+  const held = 4 * BAR;
+  const most = 0.78;
+  const aloft = (most * total * total) / (total + held);
+  const asked: World = {
+    light: 500,
+    lean: 23.5,
+    stock: { nitrogen: BAR, "carbon dioxide": aloft },
+    water: 1.4e21,
+  };
+  const world = settled({ ...asked, brine: { total, most, held } }, chilled(asked));
+  const pressed = aloftIn(world, "carbon dioxide");
+  const pull = gravityOf(EARTH_MASS, EARTH_RADIUS);
+  const lying = (storeIn(world, "carbon dioxide")?.column ?? 0) * pull;
+  const both = total - lying;
+  assert.ok(Math.abs((most * both * both) / (both + held) / pressed - 1) < 1e-9, `${both}`);
+  assert.ok(lying > total - aloft, `${lying}`);
+});
+
+test("hard light takes what is in the air and leaves what lies on the ground", () => {
+  const stock = stocked({ nitrogen: 2e4, "carbon dioxide": 5e6 });
+  const aloft = stocked({ nitrogen: 2e4, "carbon dioxide": 1e3 });
+  const nitrogen = GASES.indexOf("nitrogen");
+  const carbon = GASES.indexOf("carbon dioxide");
+  const shares = fledShares(stock, aloft, 1e4);
+  const lost = shares[nitrogen] * stock[nitrogen] + shares[carbon] * stock[carbon];
+  assert.ok(Math.abs(lost - 1e4) < 1e-6, `${lost}`);
+  assert.ok(shares[nitrogen] > 0.45 && shares[carbon] < 1e-3, `${shares}`);
+  const even = fledShares(stock, stock, 1e4);
+  assert.ok(Math.abs(even[nitrogen] / even[carbon] - 1) < 1e-12);
+  const gone = fledShares(stock, stocked({ nitrogen: 0.1 }), 1e4);
+  assert.equal(Math.max(...gone), 0);
+});
+
+test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
+  for (const [seed, name, heat] of [
+    [14, "Kemin", 111],
+    [146, "Sur", 75],
+  ] as const) {
+    const body = sketchSystem(seed, { settled: false, star: null }).bodies.find(
+      (each) => each.name === name,
+    );
+    assert.ok(body !== undefined);
+    const { bands, gases, air } = body.physics;
+    assert.ok(bands !== undefined && Math.abs(body.physics.heat - heat) < 3, `${name}`);
+    const sea = bands.stores.find((store) => store.gas === "nitrogen");
+    assert.ok(sea?.phase === "liquid" && sea.cover > 0.02, `${name} ${sea?.cover}`);
+    assert.ok((gases[GASES.indexOf("nitrogen")] ?? 0) * air < sea.column * 20);
+  }
+});
+
+test("a body under the light of a Sun at 1 AU keeps no store", () => {
+  const earth = settled({
+    light: 1361,
+    lean: 23.4,
+    stock: { nitrogen: 0.79e5, oxygen: 0.21e5, "carbon dioxide": 42 },
+    water: 1.4e21,
+  });
+  assert.deepEqual(earth.bands.stores, []);
+  assert.equal(earth.frost.rime, null);
+});

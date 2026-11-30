@@ -135,6 +135,13 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
               assert.ok(close(edge, surface[spans][at]), `${label} ${spans} ${edge}`);
             });
           }
+          assert.equal(same.stores.length, surface.stores.length, `${label} stores`);
+          surface.stores.forEach((store, at) => {
+            const other = same.stores[at];
+            assert.ok(other.gas === store.gas && other.phase === store.phase, `${label} stores`);
+            assert.ok(close(other.column, store.column), `${label} ${store.gas} ${store.column}`);
+            assert.ok(close(other.cover, store.cover), `${label} ${store.gas} ${store.cover}`);
+          });
           kept += 1;
         }
       }

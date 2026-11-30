@@ -3,6 +3,17 @@ import { iceVaporOf, WATER_CRITICAL, WATER_TRIPLE, waterBoiling, waterVapor } fr
 
 export type Phase = "gas" | "liquid" | "ice";
 
+export interface Coat {
+  bright: number;
+  shine: number;
+}
+
+interface Melt {
+  dense: number;
+  conduct: number;
+  rise: number;
+}
+
 export interface Points {
   triple: [heat: number, pressure: number];
   critical: [heat: number, pressure: number];
@@ -60,6 +71,24 @@ export const POINTS: Record<Gas, Points | null> = {
   "carbon dioxide": null,
   ...CURVES,
 };
+
+const COATS: Partial<Record<Gas, Coat>> = {
+  methane: { bright: 0.6, shine: 0.8 },
+  nitrogen: { bright: 0.7, shine: 0.8 },
+  "carbon dioxide": { bright: 0.6, shine: 0.9 },
+};
+const MELTS: Partial<Record<Gas, Melt>> = {
+  nitrogen: { dense: 995, conduct: 0.21, rise: 2.135e-7 },
+  "carbon dioxide": { dense: 1500, conduct: 0.5, rise: 2.138e-7 },
+};
+const LIQUID_DENSE: Partial<Record<Gas, number>> = {
+  methane: 451.5,
+  ammonia: 733.9,
+  nitrogen: 867.2,
+  oxygen: 1306,
+  "carbon dioxide": 1178.5,
+};
+const CAP_TAPER = 0.85;
 
 const WATER = GASES.indexOf("water");
 const LISTED = GASES.map((gas) => CURVES[gas] ?? null);
@@ -134,4 +163,44 @@ export function phaseAt(gas: Gas, heat: number, pressure: number): Phase {
     return "gas";
   }
   return heat < points.triple[0] ? "ice" : "liquid";
+}
+
+export function coatOf(gas: Gas): Coat | null {
+  return COATS[gas] ?? null;
+}
+
+export function iceDense(gas: Gas): number {
+  return MELTS[gas]?.dense ?? 1000;
+}
+
+export function liquidDense(gas: Gas): number {
+  return LIQUID_DENSE[gas] ?? 1000;
+}
+
+export function thickestCap(
+  gas: Gas,
+  top: number,
+  pressure: number,
+  pull: number,
+  flow: number,
+): number {
+  const melt = MELTS[gas];
+  const points = POINTS[gas];
+  if (melt === undefined || points === null) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const [heat, least] = points.triple;
+  const below = heat + melt.rise * (pressure - least) - top;
+  const outward = flow - melt.conduct * melt.rise * melt.dense * pull;
+  return outward > 0 ? Math.max(0, (melt.conduct * below) / outward) : Number.POSITIVE_INFINITY;
+}
+
+export function mostCap(
+  gas: Gas,
+  top: number,
+  pressure: number,
+  pull: number,
+  flow: number,
+): number {
+  return CAP_TAPER * iceDense(gas) * thickestCap(gas, top, pressure, pull, flow);
 }

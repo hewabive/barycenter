@@ -172,7 +172,7 @@ const EXOBASE = 1000;
 export const MELTING = 273;
 export const ICE_DENSE = 930;
 export const TRIPLE_AIR = 1000;
-const TRACE_AIR = 1;
+export const TRACE_AIR = 1;
 export const DAMP_LEAST = 1e-5;
 export const ICY_SHARE = 0.1;
 const EARTH_OCEAN = 1.4e21;
@@ -245,6 +245,7 @@ const LOADED = (ISOSTASY.mantle - ISOSTASY.water) / (ISOSTASY.mantle - ISOSTASY.
 const CRUST_ROOT =
   (OCEAN_CRUST * (ISOSTASY.mantle - ISOSTASY.basalt)) / (ISOSTASY.mantle - ISOSTASY.granite);
 const EARTH_LAYER = EARTH_BASINS / (4 * Math.PI * EARTH_RADIUS ** 2);
+export const HALF_BASINS = EARTH_LAYER / 2;
 const EARTH_SEA = basinsCover(EARTH_LAYER);
 const CONTINENT_VOLUME = (1 - EARTH_SEA) * (LOADED * (EARTH_LAYER / EARTH_SEA) + CRUST_ROOT);
 const KEPT_LAYER =
@@ -284,6 +285,7 @@ export const BRIGHT_AIR = 0.3;
 const BRIGHT_MOST = 0.95;
 const SLOPE_STEP = 0.5;
 const LIGHT_STEP = 0.01;
+const NONE = new Float64Array(0);
 const SENT_AT = [0.2, 0.35, 0.5, 0.6, 0.68, 0.76, 0.83, 0.89, 0.95, 1, 1.05, 1.11, 1.18, 1.27, 1.4];
 const BRIGHT_DECK = 0.76;
 const BRIGHT_ICE = 0.55;
@@ -398,12 +400,21 @@ export interface Volatiles {
   hint?: number;
   cold?: number;
   rise?: number;
+  rimed?: number;
+  shine?: number;
+  brine?: Brine;
   exact?: number;
   deck?: number;
   slow?: number;
   boil?: number;
   well?: number;
   beneath?: Beneath;
+}
+
+export interface Brine {
+  total: number;
+  most: number;
+  held: number;
 }
 
 export interface Tipping {
@@ -1405,6 +1416,11 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.hint);
   putKeyMaybe(given.cold);
   putKeyMaybe(given.rise);
+  putKeyMaybe(given.rimed);
+  putKeyMaybe(given.shine);
+  putKeyMaybe(given.brine?.total);
+  putKeyMaybe(given.brine?.most);
+  putKeyMaybe(given.brine?.held);
   putKeyMaybe(given.exact);
   putKeyMaybe(given.deck);
   putKeyMaybe(given.slow);
@@ -1526,7 +1542,7 @@ function evenly(given: Volatiles, dry: number): boolean {
   return dry >= TRIPLE_AIR && given.stock[WATER] >= given.pool;
 }
 
-function mixedOf(given: Volatiles, cold: number): number[] {
+function mixedOf(given: Pick<Volatiles, "stock">, cold: number): number[] {
   const partials = new Array<number>(GAS_COUNT).fill(0);
   for (let index = 0; index < GAS_COUNT; index++) {
     const stock = given.stock[index];
@@ -1535,6 +1551,31 @@ function mixedOf(given: Volatiles, cold: number): number[] {
     }
   }
   return partials;
+}
+
+export function aloftIn(stock: number[], cold: number): number[] {
+  return mixedOf({ stock }, cold);
+}
+
+export function fledShares(stock: number[], aloft: number[], lost: number): number[] {
+  const heavy = heavyOf(aloft);
+  return stock.map((amount, index) =>
+    HEAVY[index] && amount > 0 && heavy >= TRACE_AIR
+      ? Math.min(1, (lost * (aloft[index] / heavy)) / amount)
+      : 0,
+  );
+}
+
+export function groundOf({ stock, brine }: Volatiles, index: number, partial: number): number {
+  if (index !== CARBON || brine === undefined) {
+    return stock[index] - partial;
+  }
+  const { total, most, held } = brine;
+  const both =
+    held > 0
+      ? (partial + Math.sqrt(partial * partial + 4 * most * partial * held)) / (2 * most)
+      : partial;
+  return Math.max(0, total - both);
 }
 
 export function holdsAny(given: Volatiles, climate: Climate, from: number, to: number): boolean {
@@ -1559,12 +1600,13 @@ export function holdsAny(given: Volatiles, climate: Climate, from: number, to: n
 
 function sentAround(mean: number, sent: (heat: number) => number): Sent {
   const last = SENT_AT.length - 1;
-  const heats = new Float64Array(SENT_AT.length);
-  const lights = new Float64Array(SENT_AT.length);
-  const slopes = new Float64Array(SENT_AT.length);
-  let filled = false;
+  let heats = NONE;
+  let lights = NONE;
+  let slopes = NONE;
   const fill = () => {
-    filled = true;
+    heats = new Float64Array(SENT_AT.length);
+    lights = new Float64Array(SENT_AT.length);
+    slopes = new Float64Array(SENT_AT.length);
     for (let at = 0; at <= last; at++) {
       heats[at] = SENT_AT[at] * mean;
       lights[at] = sent(heats[at]);
@@ -1579,7 +1621,7 @@ function sentAround(mean: number, sent: (heat: number) => number): Sent {
     slopes[last] = steep(last - 1);
   };
   const read = (heat: number, along: boolean) => {
-    if (!filled) {
+    if (heats === NONE) {
       fill();
     }
     let low = 0;
@@ -1647,8 +1689,10 @@ function reckonedClimate(given: Volatiles): Climate {
           : given.frozen
             ? BRIGHT_ICE
             : BRIGHT_DUST;
-      const albedo = air > TRIPLE_AIR ? Math.min(BRIGHT_MOST, bright + (given.rise ?? 0)) : bright;
-      const bare = ((given.glow * (1 - albedo)) / spread) ** 0.25;
+      const lifted = (air > TRIPLE_AIR ? given.rise : given.rimed) ?? 0;
+      const albedo = Math.min(BRIGHT_MOST, bright + lifted);
+      const shine = air > TRIPLE_AIR ? 1 : (given.shine ?? 1);
+      const bare = ((given.glow * (1 - albedo)) / (spread * shine)) ** 0.25;
       return { air, partials, next: groundOver(bare, partials, heat), bare, bright };
     };
     let heat = given.hint ?? balanceHeat(given.glow, given.distance, BRIGHT_AIR);
@@ -1729,7 +1773,9 @@ function reckonedClimate(given: Volatiles): Climate {
   const found = mild === null ? settle(false, true) : mild.sea ? mild : settle(false);
   if (found.air < TRACE_AIR) {
     const bright = given.frozen ? BRIGHT_ICE : BRIGHT_ROCK;
-    const heat = balanceHeat(given.glow, given.distance, bright);
+    const heat =
+      balanceHeat(given.glow, given.distance, bright + (given.rimed ?? 0)) /
+      (given.shine ?? 1) ** 0.25;
     return { air: 0, gases: [], heat, bright, slope: 4 * RADIATION * heat ** 3 };
   }
   return {

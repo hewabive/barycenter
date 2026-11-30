@@ -48,11 +48,22 @@ const WIRE_PRECISION = 10_000;
 const REPLACED = 4000;
 const FLOODING = 4001;
 
+interface Recorded {
+  edges?: number[];
+  snow?: number[];
+  gases?: number[];
+  stores?: { spans: number[] }[];
+}
+
+function storesIn(record: Recorded | undefined): unknown[] {
+  return (record?.stores ?? []).flatMap((store) => [store, store.spans]);
+}
+
 function encode(message: ServerMessage): string {
-  let exact: unknown[] = [];
+  let exact = new Set<unknown>();
   return JSON.stringify(message, function (this: unknown, key, value) {
     if (key === "physics") {
-      exact = [
+      exact = new Set<unknown>([
         value,
         value?.gases,
         ...(value?.disks ?? []),
@@ -60,20 +71,20 @@ function encode(message: ServerMessage): string {
         value?.bands,
         value?.bands?.edges,
         value?.bands?.snow,
+        ...storesIn(value?.bands),
         ...(value?.vent?.past ?? []),
-        ...(value?.vent?.past ?? []).flatMap(
-          (surface: { edges?: number[]; snow?: number[]; gases?: number[] }) => [
-            surface.edges,
-            surface.snow,
-            surface.gases,
-          ],
-        ),
-      ];
+        ...(value?.vent?.past ?? []).flatMap((surface: Recorded) => [
+          surface.edges,
+          surface.snow,
+          surface.gases,
+          ...storesIn(surface),
+        ]),
+      ]);
     }
     if (key === "shared") {
-      exact = [value];
+      exact = new Set([value]);
     }
-    const rounded = typeof value === "number" && !exact.includes(this);
+    const rounded = typeof value === "number" && !exact.has(this);
     return rounded ? Math.round(value * WIRE_PRECISION) / WIRE_PRECISION : value;
   });
 }

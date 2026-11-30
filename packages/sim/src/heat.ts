@@ -1284,6 +1284,7 @@ export function warmthOf(
       snow: [],
       salt: 0,
       facing: false,
+      stores: [],
     }),
   };
   const iron = layers.find(({ matter }) => matter === "iron");
