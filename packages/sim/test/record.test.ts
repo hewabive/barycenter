@@ -306,7 +306,7 @@ test("the record of a body at its age is the body as it is made", () => {
 test("a body is shown with the day its record gives at its age, the day its climate reads", () => {
   const apart = { spun: 0, held: 0, paired: 0 };
   let moved = 0;
-  for (let seed = 1; seed <= 24; seed++) {
+  for (let seed = 1; seed <= 40; seed++) {
     for (const years of [null, 5e7, 2e9, 9e9]) {
       const plan = { star: null, ...(years && { age: years * YEAR }) };
       const system = sketchSystem(seed, plan);

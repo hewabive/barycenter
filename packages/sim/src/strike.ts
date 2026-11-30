@@ -6,7 +6,7 @@ import { add, cross, dot, lengthOf, normalize, scale } from "./vector.ts";
 
 export const LAID = { share: 0.4, reach: 2.15 };
 export const LARGE_MOST = { rock: 6 * EARTH_MASS, ice: EARTH_MASS };
-export const INTACT_MOST = 0.1 * EARTH_MASS;
+export const INTACT_MOST = 0.01 * EARTH_MASS;
 export const MOON_LEAST = 1e-5;
 const MERGING = [2.43, -0.0408, 1.86, 1.08];
 const DISK = [2.8, 0.1, 1.25];

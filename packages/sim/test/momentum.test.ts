@@ -266,7 +266,7 @@ test("a planet and the moon an impact left it keep what the impact gave them, ho
   let fell = 0;
   let held = 0;
   let most = 0;
-  for (let draw = 0; draw < 600; draw++) {
+  for (let draw = 0; draw < 800; draw++) {
     const icy = draw % 3 > 0;
     const mass = EARTH_MASS * 10 ** (icy ? -4 + 3 * random.next() : -2 + 2.5 * random.next());
     const radius = EARTH_RADIUS * Math.cbrt((mass / EARTH_MASS) * (icy ? 2.5 : 1));

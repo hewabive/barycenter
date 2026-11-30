@@ -231,15 +231,18 @@ test("small icy bodies keep a whole moon of a grazing impact, as Pluto and Charo
   assert.ok(Math.abs(caught.share - 0.3 / 0.7) < 1e-9 && caught.reach === 2.7);
   const disk = strikeOf(hit({ ...pluto, share: 0.3, graze: 0.6, pace: 1 }));
   assert.ok(disk.moon !== null && disk.moon.mass < 0.02 * disk.mass);
+  assert.ok(Math.abs(INTACT_MOST / 6e22 - 1) < 0.01, "the heaviest body that was simulated");
   const wide = hit({
     ...pluto,
     mass: 1.2 * INTACT_MOST,
-    radius: 5e6,
+    radius: 2.1e6,
     share: 0.4,
     graze: 0.95,
     pace: 1,
   });
-  assert.ok((strikeOf(wide).moon?.mass ?? 0) < 0.03 * wide.target.mass);
+  const left = strikeOf(wide);
+  assert.ok(left.moon !== null && left.moon.mass < 0.04 * left.mass);
+  assert.equal(left.moon.orbit, layingOrbit(1.2 * INTACT_MOST, 2.1e6, true));
   const charon = hit({ ...pluto, share: 0.45, graze: 0.95, pace: 1, luck: 0.78 });
   const { moon, spin, mass } = strikeOf(charon);
   assert.ok(moon !== null && Math.abs(moon.mass / mass / 0.122 - 1) < 0.02);

@@ -3,7 +3,7 @@ import { breakOf, limitOf, paceOf, storeOf } from "../src/figure.ts";
 import { GIGAYEAR, sketchSystem, starborn, surveySystem, wrapped } from "../src/index.ts";
 import { turningOf } from "../src/interior.ts";
 import { densityOf, EARTH_MASS, GRAVITY, HOUR, ICY_SHARE } from "../src/physics.ts";
-import { LARGE_MOST } from "../src/strike.ts";
+import { INTACT_MOST, LARGE_MOST } from "../src/strike.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
 import type { Body } from "../src/types.ts";
 
@@ -22,6 +22,7 @@ export interface Taken {
 
 const HALF_MOON = 0.5 * 7.342e22;
 const LUMP = 1e-4;
+const DOUBLE = 0.04;
 
 function heldBy(body: Body, bodies: Body[]): number {
   const { mass, radius, day } = body.physics;
@@ -89,6 +90,9 @@ export function takenOf(seeds: number[]): Taken {
         const most = Math.max(0, ...own.map((moon) => moon.physics.mass));
         const past = physics.mass > LARGE_MOST[icy ? "ice" : "rock"];
         assert.ok(!past || most <= LUMP * physics.mass, `${label} has too large a moon`);
+        const born = physics.mass + physics.lost;
+        const whole = !icy || born < INTACT_MOST;
+        assert.ok(whole || most < DOUBLE * born, `${label} is a pair too heavy`);
         if (!icy) {
           heaviest = Math.max(heaviest, most / physics.mass);
           if (physics.mass > 0.2 * EARTH_MASS && physics.lock === undefined) {
