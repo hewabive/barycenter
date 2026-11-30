@@ -1,5 +1,5 @@
 import { HYDROGEN_ADIABATS, WATER_ADIABATS } from "./adiabats.ts";
-import { breakOf, bulgedOf, flattenedOf, limitOf, paceOf } from "./figure.ts";
+import { breakOf, bulgedOf, flattenedOf, limitOf, paceOf, softOf } from "./figure.ts";
 import {
   aloftOf,
   GRAVITY,
@@ -921,7 +921,7 @@ export function loveOf(physics: Spun): number {
   if (!firm(physics)) {
     return LOVE_FLUID;
   }
-  return 5 / (1 + (2.5 - 3.75 * turningOf(physics)) ** 2) - 1;
+  return softOf(turningOf(physics));
 }
 
 export function bulgingOf(

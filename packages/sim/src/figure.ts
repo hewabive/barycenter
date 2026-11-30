@@ -57,6 +57,10 @@ export function storeOf(rate: number, turning: number): number {
   return Math.min(store, most);
 }
 
+export function softOf(turning: number): number {
+  return 5 / (1 + (2.5 - 3.75 * turning) ** 2) - 1;
+}
+
 function pressedOf(rate: number, turning: number): number {
   return (rate / limitOf(turning)) ** 4;
 }
