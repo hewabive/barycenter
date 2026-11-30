@@ -1,0 +1,241 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { sketchSystem } from "../src/index.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  DAY,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  GIGAYEAR,
+  GRAVITY,
+  SUN_MASS,
+  starborn,
+} from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
+import { legAt } from "../src/record.ts";
+import {
+  type Braked,
+  brakingOf,
+  caughtOf,
+  fluidLock,
+  kaulaOf,
+  keptOf,
+  kneadingOf,
+  LOCK_DRAWS,
+  triaxialOf,
+  tugOf,
+} from "../src/spin.ts";
+import { recordFor } from "../src/system.ts";
+import { roundingOf, yieldOf } from "../src/tides.ts";
+
+const near = (value: number, wanted: number, share: number) =>
+  Math.abs(value / wanted - 1) <= share;
+
+const MERCURY = {
+  mass: 3.3e23,
+  radius: 2.44e6,
+  around: SUN_MASS,
+  orbit: 0.387 * ASTRONOMICAL_UNIT,
+};
+
+const chanceOf = (body: typeof MERCURY & { triaxial?: number }, order: number, stretch: number) =>
+  caughtOf(tugOf(body, order, kaulaOf(stretch)));
+
+const sureFrom = (triaxial: number, order: number) => {
+  let low = 0;
+  let high = 0.5;
+  for (let step = 0; step < 20; step++) {
+    const middle = (low + high) / 2;
+    const { bias, swept } = tugOf({ ...MERCURY, triaxial }, order, kaulaOf(middle));
+    if (2 / (1 - bias / swept()) < 1) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return high;
+};
+
+test("Mercury is caught in its resonances as Makarov finds", () => {
+  const mercury = { ...MERCURY, triaxial: 1.2e-4 };
+  assert.equal(chanceOf(mercury, 1, 0.2056), 1);
+  const second = chanceOf(mercury, 2, 0.205);
+  assert.ok(second > 0.23 && second < 0.32, `${second}`);
+  for (const [triaxial, order, stretch] of [
+    [1.2e-4, 1, 0.2],
+    [1.2e-4, 2, 0.34],
+    [1.2e-7, 1, 0.08],
+    [1.2e-7, 2, 0.2],
+    [1.2e-7, 3, 0.3],
+  ]) {
+    const sure = sureFrom(triaxial, order);
+    assert.ok(Math.abs(sure - stretch) < 0.008, `${triaxial} ${order}: ${sure}`);
+  }
+});
+
+test("GJ 581 d is caught with the chances Makarov, Berghea and Efroimsky give it", () => {
+  const year = 67 * DAY;
+  const around = 0.31 * SUN_MASS;
+  const mass = 7.1 * EARTH_MASS;
+  const orbit = Math.cbrt(GRAVITY * (around + mass) * (year / (2 * Math.PI)) ** 2);
+  const planet = { mass, radius: 1.7 * EARTH_RADIUS, around, orbit, triaxial: 5e-5 };
+  for (const [order, chance] of [
+    [1, 1],
+    [2, 0.568],
+    [3, 0.188],
+    [4, 0.054],
+    [5, 0.014],
+  ]) {
+    const found = chanceOf(planet, order, 0.27);
+    assert.ok(Math.abs(found - chance) < 0.006, `${order}: ${found}`);
+  }
+});
+
+test("bodies are as triaxial as Zanazzi and Lai let them be", () => {
+  for (const [mass, radius, published] of [
+    [3.301e23, 2.4397e6, 1.6e-4],
+    [4.867e24, 6.0518e6, 2.9e-5],
+    [5.972e24, 6.371e6, 2.3e-5],
+    [6.417e23, 3.3895e6, 1.6e-4],
+    [7.342e22, 1.7374e6, 8.7e-4],
+  ]) {
+    assert.ok(near(triaxialOf(mass, radius), published, 0.05), `${triaxialOf(mass, radius)}`);
+  }
+});
+
+test("a low tide kneads a body that keeps one face as before, and a faster one at any stretch", () => {
+  for (const stretch of [0.01, 0.02, 0.04]) {
+    assert.ok(near(kneadingOf(1, kaulaOf(stretch)), stretch ** 2, 0.02), `${stretch}`);
+  }
+  const still = (lock: number) => kneadingOf(lock, kaulaOf(1e-4)) * (21 / 2);
+  assert.ok(near(still(1.5), 0.75, 1e-3) && near(still(2), 1.5, 1e-3));
+  assert.ok(near(fluidLock(0.02), 1 + 6 * 0.02 ** 2, 1e-5));
+  assert.ok(near(fluidLock(0.2056), 1.256, 1e-3));
+});
+
+const solid = (body: typeof MERCURY, stretch: number, draws: number[]): Braked => ({
+  ...body,
+  rock: 0.65 * body.mass,
+  loss: yieldOf({ ...body, ice: 0, tide: null }),
+  fluid: false,
+  from: 1e-3 * GIGAYEAR,
+  stretch,
+  turns: 100,
+  draws,
+});
+
+const drawn = (seed: number) => {
+  const random = createRandom(seed);
+  return Array.from({ length: LOCK_DRAWS }, () => random.next());
+};
+
+const AGE = 4.5 * GIGAYEAR;
+
+test("Mercury ends in 3:2 or, less often, in 2:1, and keeps its stretch", () => {
+  const ends = new Map<number, number>();
+  for (let seed = 1; seed <= 400; seed++) {
+    const mercury = { ...solid(MERCURY, 0.206, drawn(seed)), from: 2 * GIGAYEAR };
+    const braking = brakingOf(mercury);
+    const { lock, stretch, orbit } = braking.at(AGE);
+    ends.set(lock, (ends.get(lock) ?? 0) + 1);
+    assert.equal(braking.slips.length, 0);
+    assert.ok(stretch <= 0.206 && stretch > 0.206 * (1 - 1e-4), `${stretch}`);
+    assert.ok(orbit <= MERCURY.orbit * (1 + 1e-12));
+    assert.equal(braking.at(GIGAYEAR).lock, 0);
+  }
+  const share = (lock: number) => (ends.get(lock) ?? 0) / 400;
+  assert.equal(share(1), 0);
+  assert.ok(share(1.5) > 0.6 && share(1.5) < 0.8, `3:2 ${share(1.5)}`);
+  assert.ok(share(2) > 0.2 && share(2) < 0.35, `2:1 ${share(2)}`);
+});
+
+const earthAt = (orbit: number, around = SUN_MASS) => ({
+  mass: EARTH_MASS,
+  radius: EARTH_RADIUS,
+  around,
+  orbit: orbit * ASTRONOMICAL_UNIT,
+});
+
+test("an Earth near its star on an orbit nearly round turns one face to it", () => {
+  const near = earthAt(0.05);
+  assert.ok(!keptOf(tugOf(near, 1, kaulaOf(0.02))));
+  for (let seed = 1; seed <= 50; seed++) {
+    const braking = brakingOf(solid(near, 0.02, drawn(seed)));
+    assert.equal(braking.at(AGE).lock, 1);
+    const slow = { ...solid(near, 0.15, drawn(seed)), turns: 0 };
+    assert.equal(brakingOf(slow).at(slow.from).lock, 1);
+  }
+});
+
+test("the tide of a braked body takes its orbit in as fast as it heats it, and lets go of its resonance", () => {
+  const close = earthAt(0.06, 0.3 * SUN_MASS);
+  let left = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const body = solid(close, 0.12, drawn(seed));
+    const { spells, slips, at } = brakingOf(body);
+    assert.ok(spells.length > 10 && spells.length < 120, `${spells.length}`);
+    let faster = Number.POSITIVE_INFINITY;
+    for (const { from, lock } of slips) {
+      assert.ok(lock < faster && from > body.from);
+      faster = lock;
+      const before = at(from * (1 - 1e-9));
+      assert.ok(before.lock > lock, `${before.lock} ${lock}`);
+      const order = Math.round(2 * before.lock - 2);
+      assert.ok(
+        !keptOf(tugOf({ ...close, orbit: before.orbit }, order, kaulaOf(before.stretch * 0.995))),
+      );
+      left += 1;
+    }
+    spells.forEach((spell, index) => {
+      const girth = spell.orbit * (1 - spell.stretch ** 2);
+      assert.ok(near(girth, close.orbit * (1 - 0.12 ** 2), 1e-9));
+      const next = spells[index + 1];
+      assert.ok(next === undefined || (next.time >= spell.time && next.stretch <= spell.stretch));
+      if (next !== undefined && next.time > spell.time && next.stretch > 0) {
+        const middle = at((spell.time + next.time) / 2);
+        assert.ok(middle.stretch <= spell.stretch && middle.stretch >= next.stretch);
+      }
+    });
+    assert.equal(at(AGE).lock, 1);
+  }
+  assert.ok(left > 10, `${left}`);
+  const round = solid(close, 0.03, new Array<number>(LOCK_DRAWS).fill(1));
+  const year = 2 * Math.PI * Math.sqrt(close.orbit ** 3 / (GRAVITY * (close.around + close.mass)));
+  const span = roundingOf({ ...close, year }, close.around, round.loss);
+  const braking = brakingOf({ ...round, rock: 1e30 });
+  const then = braking.at(round.from + 0.5 * span);
+  assert.equal(then.lock, 1);
+  assert.ok(near(then.stretch, 0.03 * Math.exp(-0.5), 0.02), `${then.stretch}`);
+});
+
+test("made planets end in the states of their orbits and turn as those say", () => {
+  const states = new Map<number, number>();
+  for (let seed = 1; seed <= 120; seed++) {
+    const system = sketchSystem(seed, { settled: false, star: null });
+    for (const body of system.bodies) {
+      const { physics } = body;
+      const host = body.parent === null ? null : system.bodies[body.parent];
+      const { lock } = physics;
+      if (host === null || !starborn(host.physics) || starborn(physics) || lock === undefined) {
+        continue;
+      }
+      if (body.freed !== null) {
+        continue;
+      }
+      const label = `seed ${seed}, ${body.name}: ${lock}`;
+      assert.ok(near(physics.year / physics.day, lock, 2e-4), label);
+      assert.ok(near(body.year / body.day, lock, 1e-9), label);
+      assert.equal(physics.bands?.facing ?? lock === 1, lock === 1, label);
+      const leg = recordFor(system, body.name);
+      assert.ok(leg === null || legAt(leg, physics.age).lock !== null || body.shared, label);
+      if (physics.gas === 0) {
+        states.set(lock, (states.get(lock) ?? 0) + 1);
+      }
+    }
+  }
+  const count = (lock: number) => states.get(lock) ?? 0;
+  const all = [...states.values()].reduce((sum, value) => sum + value, 0);
+  const share = count(1.5) / all;
+  assert.ok(share > 0.04 && share < 0.13, `3:2 ${share} of ${all}`);
+  assert.ok(count(2) > 0 && count(2) < count(1.5), `2:1 ${count(2)}`);
+});

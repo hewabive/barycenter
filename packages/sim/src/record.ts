@@ -16,7 +16,7 @@ export interface Beacon {
   far: (time: number) => number;
 }
 
-export type Happening = "laid" | "held" | "kept" | "freed" | "swings";
+export type Happening = "laid" | "held" | "slips" | "kept" | "freed" | "swings";
 
 export interface Ends {
   least: number;
@@ -34,7 +34,7 @@ export interface Path {
   year: (time: number) => number;
   month: ((time: number) => number) | null;
   lean: (time: number) => number;
-  facing: boolean;
+  lock: ((time: number) => number) | null;
   kept: boolean;
   beacons: Beacon[];
   swing: Swinging | null;
@@ -52,6 +52,7 @@ export interface Chronicle {
 }
 
 const EVE = 1e-3;
+const OVAL_STEP = 0.005;
 
 export function eventful(at: number): number[] {
   return at > 0 && at < Number.POSITIVE_INFINITY ? [at * (1 - EVE), at] : [];
@@ -68,7 +69,7 @@ export function standing(distance: number, year: number): Path {
     year: () => year,
     month: null,
     lean: () => 0,
-    facing: false,
+    lock: null,
     kept: false,
     beacons: [],
     swing: null,
@@ -124,14 +125,15 @@ export function peakAt(record: Chronicle, time: number): number {
 }
 
 export function skyAt(record: Chronicle, time: number, spin: number | null, alone: number): Sky {
-  const { facing, kept, stretch, lean, year: yearAt, month } = legAt(record, time);
+  const { lock: lockAt, kept, stretch, lean, year: yearAt, month } = legAt(record, time);
   const year = yearAt(time);
+  const lock = lockAt?.(time) ?? null;
   return {
-    lean: facing ? 0 : lean(time),
-    stretch: stretch(time),
+    lean: lock === null ? lean(time) : 0,
+    stretch: lock === null ? stretch(time) : Math.round(stretch(time) / OVAL_STEP) * OVAL_STEP,
     year,
-    day: facing ? year : ((kept ? null : spin) ?? month?.(time) ?? alone),
-    facing,
+    day: lock === null ? ((kept ? null : spin) ?? month?.(time) ?? alone) : year / lock,
+    facing: lock === 1,
   };
 }
 

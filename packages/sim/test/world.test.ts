@@ -343,7 +343,7 @@ test("the physics of every body holds together", () => {
       if (host !== null) {
         const spun = { ...physics, tide: physics.tide ?? null, turning: turningOf(physics) };
         const free = lockOf(spun, around.mass, physics.orbit) > 0.5 * physics.age;
-        assert.ok(physics.day === physics.year || around.mass >= STAR_LEAST || free, label);
+        assert.ok(physics.lock === 1 || around.mass >= STAR_LEAST || free, label);
         if (body.parent !== system.home) {
           const pull = system.bodies[host].physics.mass;
           const nearest = around.orbit * (1 - around.stretch);

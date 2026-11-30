@@ -77,6 +77,7 @@ const held = (physics: Physics, orbit: number, stretch: number, days: number): P
   laid: stretch,
   year: days * DAY,
   day: days * DAY,
+  lock: 1,
 });
 
 function earth(age = AGE): Physics {
@@ -202,7 +203,8 @@ test("Io is heated by its tide as measured and molten rock carries the heat up",
   assert.ok(between(resurfaced, 0.001, 0.02), `resurfaced ${resurfaced} m a year`);
   assert.ok(warmth.core.stirring < 0);
   assert.equal(warmthOf({ ...io, stretch: 0 }, jupiter)?.tide, 0);
-  assert.equal(warmthOf({ ...io, day: 0.5 * io.year }, jupiter)?.tide, 0);
+  const { lock: _, ...loose } = io;
+  assert.equal(warmthOf({ ...loose, day: 0.5 * io.year }, jupiter)?.tide, 0);
 });
 
 test("seas lie under the ice of the large cold moons about as deep as published", () => {
@@ -285,7 +287,7 @@ test("tides have rounded the paths of old close moons unless a catch holds them 
     for (const body of bodies) {
       const host = body.parent === null ? null : bodies[body.parent].physics;
       const { physics } = body;
-      if (host === null || starborn(host) || physics.day !== physics.year || body.shared !== null) {
+      if (host === null || starborn(host) || physics.lock === undefined || body.shared !== null) {
         continue;
       }
       const loss = yieldOf({ ...physics, tide: physics.tide ?? null });

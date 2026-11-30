@@ -81,6 +81,7 @@ export interface Physics {
   year: number;
   day: number;
   disks: Disk[];
+  lock?: number;
   vent?: Vent;
   tide?: number;
   laid?: number;
@@ -100,6 +101,7 @@ export interface Pull {
   rest?: number;
   most?: number;
   ground?: number;
+  tide?: number;
 }
 
 export interface Impacts {

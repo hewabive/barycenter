@@ -30,9 +30,9 @@ export function takenOf(seeds: number[]): Taken {
         continue;
       }
       const label = `seed ${seed}, ${body.name}`;
-      const { mass, radius, day, year } = body.physics;
+      const { mass, radius, day, lock } = body.physics;
       const moons = bodies.filter((moon) => moon.parent === body.id);
-      const bound = day === year;
+      const bound = lock !== undefined;
       tied += bound ? moons.length : 0;
       free += bound ? 0 : moons.length;
       const dense = densityOf(mass, radius);

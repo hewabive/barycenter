@@ -1,0 +1,421 @@
+import { decayOf, MELT_CARRIED, softenedOf, TIDE } from "./heat.ts";
+import { densityOf, GRAVITY, READ_MOST, YEAR } from "./physics.ts";
+import { PULL_FIRST, PULL_NODES, workOf } from "./tides.ts";
+import type { Pull } from "./types.ts";
+
+export interface Spinner {
+  mass: number;
+  radius: number;
+  around: number;
+}
+
+export interface Braked extends Spinner {
+  orbit: number;
+  rock: number;
+  loss: number;
+  fluid: boolean;
+  from: number;
+  stretch: number;
+  turns: number;
+  draws: number[];
+}
+
+export interface Spell {
+  time: number;
+  orbit: number;
+  stretch: number;
+  lock: number;
+  tide: number;
+}
+
+export interface Slip {
+  from: number;
+  lock: number;
+}
+
+export interface Braking {
+  from: number;
+  spells: Spell[];
+  slips: Slip[];
+  at(time: number): Spell;
+  next(time: number): number;
+  still(until: number): boolean;
+  tideAt(lock: number, stretch: number): number;
+}
+
+interface Kaula {
+  from: number;
+  twice: number[];
+  none: number[];
+}
+
+export interface Tug {
+  bias: number;
+  swept: () => number;
+  edge: number;
+  peak: number;
+  hold: number;
+}
+
+const ORDERS = [8, 7, 6, 5, 4, 3, 2, 1];
+const RISING = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+export const LOCK_DRAWS = RISING.length;
+const MAXWELL = 500 * YEAR;
+const ANDRADE = 0.2;
+const ANDRADE_GAMMA = 0.9181687423997607;
+const ANDRADE_SLOW = [100, 0.2 / YEAR];
+const STIFF = 0.8e11;
+const SOFTENED = (4 * Math.PI * 19) / 6;
+const STRAINED = 7.9 * 1e11 * 1e-5;
+const INERTIA = 0.4;
+const KINK_PARTS = 16;
+const TERMS = [5, 8, 130];
+const TERMS_BACK = [0.35, -8, -3];
+const SAMPLES = 4;
+const SAMPLES_LEAST = 32;
+const TUG_LEAST = 1e-8;
+const ROUND_LEAST = 1e-4;
+const STILL = 1e-5;
+const STEP_ROUND = 0.3;
+const STEP_TIME = 3;
+const SPELLS_MOST = 400;
+const SLIP_HALVINGS = 24;
+const ANDRADE_TURN = (ANDRADE * Math.PI) / 2;
+
+export function kaulaOf(stretch: number): Kaula {
+  const reach = Math.ceil(TERMS[0] + TERMS[1] * stretch + TERMS[2] * stretch ** 3);
+  const from = stretch < TERMS_BACK[0] ? TERMS_BACK[2] : TERMS_BACK[1];
+  const samples = Math.max(SAMPLES_LEAST, SAMPLES * reach);
+  const twice = new Array<number>(reach - from + 1).fill(0);
+  const none = new Array<number>(reach + 1).fill(0);
+  const narrow = Math.sqrt(1 - stretch * stretch);
+  for (let sample = 0; sample < samples / 2; sample++) {
+    const anomaly = (2 * Math.PI * (sample + 0.5)) / samples;
+    const along = Math.cos(anomaly);
+    const far = 1 - stretch * along;
+    const x = (along - stretch) / far;
+    const y = (narrow * Math.sin(anomaly)) / far;
+    const weight = 2 / (far * far * samples);
+    const even = weight * (x * x - y * y);
+    const odd = weight * 2 * x * y;
+    const mean = anomaly - stretch * Math.sin(anomaly);
+    const cosine = Math.cos(mean);
+    const sine = Math.sin(mean);
+    let re = Math.cos((2 + from) * mean);
+    let im = Math.sin((2 + from) * mean);
+    for (let at = 0; at < twice.length; at++) {
+      twice[at] += even * re + odd * im;
+      const turned = re * cosine - im * sine;
+      im = re * sine + im * cosine;
+      re = turned;
+    }
+    re = 1;
+    im = 0;
+    for (let at = 0; at <= reach; at++) {
+      none[at] += weight * re;
+      const turned = re * cosine - im * sine;
+      im = re * sine + im * cosine;
+      re = turned;
+    }
+  }
+  return { from, twice, none };
+}
+
+export function kneadingOf(lock: number, { from, twice, none }: Kaula): number {
+  let sum = 0;
+  for (let at = 0; at < twice.length; at++) {
+    sum += 0.75 * twice[at] ** 2 * Math.abs(2 + from + at - 2 * lock);
+  }
+  for (let at = 1; at < none.length; at++) {
+    sum += 0.5 * none[at] ** 2 * at;
+  }
+  return sum / TIDE;
+}
+
+function swayingOf(stretch: number): [pulled: number, turned: number, spun: number] {
+  const square = stretch * stretch;
+  const open = 1 - square;
+  return [
+    (1 + square * (15.5 + square * (31.875 + square * (11.5625 + square * 0.390625)))) /
+      open ** 7.5,
+    (1 + square * (7.5 + square * (5.625 + square * 0.3125))) / open ** 6,
+    (1 + square * (3 + square * 0.375)) / open ** 4.5,
+  ];
+}
+
+export function fluidLock(stretch: number): number {
+  const [, turned, spun] = swayingOf(stretch);
+  return turned / spun;
+}
+
+function fluidTide(stretch: number): number {
+  const [pulled, turned, spun] = swayingOf(stretch);
+  return (3 * (pulled - (turned * turned) / spun)) / TIDE;
+}
+
+export function triaxialOf(mass: number, radius: number): number {
+  return (STRAINED * radius ** 2) / (densityOf(mass, radius) * GRAVITY * mass * radius);
+}
+
+function lagOf({ mass, radius }: Spinner): (pace: number) => number {
+  const soft = (SOFTENED * radius ** 4 * STIFF) / (GRAVITY * mass ** 2);
+  const turned = [Math.cos(ANDRADE_TURN), Math.sin(ANDRADE_TURN)];
+  return (pace) => {
+    const slow = MAXWELL * (1 + ANDRADE_SLOW[0] * Math.exp(-pace / ANDRADE_SLOW[1]));
+    const creep = ANDRADE_GAMMA * pace ** (1 - ANDRADE) * slow ** -ANDRADE;
+    const real = pace + creep * turned[0];
+    const imaginary = 1 / MAXWELL + creep * turned[1];
+    return (1.5 * soft * pace * imaginary) / ((real + soft * pace) ** 2 + imaginary ** 2);
+  };
+}
+
+export function tugOf(
+  body: Spinner & { orbit: number; triaxial?: number },
+  order: number,
+  { from, twice }: Kaula,
+): Tug {
+  const { mass, radius, around, orbit } = body;
+  const turn = Math.sqrt((GRAVITY * (around + mass)) / orbit ** 3);
+  const lag = lagOf(body);
+  const soft = (SOFTENED * radius ** 4 * STIFF) / (GRAVITY * mass ** 2);
+  const pull = twice[order - from];
+  const uneven = body.triaxial ?? triaxialOf(mass, radius);
+  let bias = 0;
+  for (let at = 0; at < twice.length; at++) {
+    const apart = from + at - order;
+    if (apart !== 0) {
+      bias += twice[at] ** 2 * lag(Math.abs(apart) * turn) * Math.sign(apart);
+    }
+  }
+  const widest = 2 * turn * Math.sqrt(3 * uneven * Math.abs(pull));
+  const kink = (pace: number) => (pace > 0 ? pull ** 2 * lag(pace) : 0);
+  const swept = () => {
+    let sum = 0;
+    for (let part = 0; part < KINK_PARTS; part++) {
+      const left = 1 - (part + 0.5) / KINK_PARTS;
+      sum += 3 * left ** 2 * kink(widest * Math.sin((Math.PI / 2) * left ** 3));
+    }
+    return sum / KINK_PARTS;
+  };
+  return {
+    bias,
+    swept,
+    edge: kink(widest),
+    peak: kink(1 / (MAXWELL * (1 + soft))),
+    hold:
+      (uneven * INERTIA * mass * (around + mass) * orbit ** 3 * Math.abs(pull)) /
+      (around ** 2 * radius ** 3),
+  };
+}
+
+export function caughtOf({ bias, swept, edge, peak, hold }: Tug): number {
+  if (bias >= 0 || bias + edge > 0 || bias + peak > hold) {
+    return 1;
+  }
+  if (bias + edge < -hold) {
+    return 0;
+  }
+  return Math.min(1, 2 / (1 - bias / swept()));
+}
+
+export function keptOf({ bias, peak, hold }: Tug): boolean {
+  return bias + Math.max(peak, hold) >= 0;
+}
+
+export function landedOf(
+  body: Spinner & { orbit: number; turns: number; draws: number[] },
+  kaula: Kaula,
+  below: number,
+): number {
+  const rising = body.turns < 1;
+  for (const order of rising ? RISING : ORDERS) {
+    const lock = 1 + order / 2;
+    const pull = kaula.twice[order - kaula.from] ?? 0;
+    if (lock >= below || (!rising && lock > body.turns) || pull ** 2 < TUG_LEAST) {
+      continue;
+    }
+    const tug = tugOf(body, order, kaula);
+    const driven = rising ? { ...tug, bias: -tug.bias } : tug;
+    if (body.draws[order] < caughtOf(driven) && keptOf(driven)) {
+      return lock;
+    }
+  }
+  return 1;
+}
+
+export function brakingOf(body: Braked): Braking {
+  const { mass, around, orbit, stretch, fluid, from, loss } = body;
+  const girth = orbit * (1 - stretch ** 2);
+  const carriedAt = (time: number) =>
+    Math.max(body.rock * decayOf(time), 8 * Math.PI * MELT_CARRIED * body.radius);
+  const shapeAt = (oval: number) => {
+    const wide = girth / (1 - oval ** 2);
+    const year = 2 * Math.PI * Math.sqrt(wide ** 3 / (GRAVITY * (around + mass)));
+    return { wide, year };
+  };
+  const spellAt = (time: number, oval: number, lock: number, kaula: Kaula): Spell => ({
+    time,
+    orbit: shapeAt(oval).wide,
+    stretch: oval,
+    lock: fluid ? fluidLock(oval) : lock,
+    tide: fluid ? fluidTide(oval) : kneadingOf(lock, kaula),
+  });
+  const fadeOf = (time: number, { orbit: wide, stretch: oval, tide }: Spell, most = false) => {
+    const { year } = shapeAt(oval);
+    const work = TIDE * workOf({ mass, radius: body.radius, orbit: wide, year }, around);
+    const yielding = fluid
+      ? loss
+      : most
+        ? softenedOf(loss, Number.MAX_VALUE, 1)
+        : softenedOf(loss, loss * work * tide, carriedAt(time));
+    const turn = (2 * Math.PI) / year;
+    return (
+      (2 * (1 - oval ** 2) * yielding * work * tide) / (mass * turn ** 2 * wide ** 2 * oval ** 2)
+    );
+  };
+  const first = kaulaOf(stretch);
+  const lock = fluid ? fluidLock(stretch) : landedOf(body, first, Number.POSITIVE_INFINITY);
+  const spells = [spellAt(from, stretch, lock, first)];
+  const slips: Slip[] = [];
+  while (spells.length < SPELLS_MOST) {
+    const last = spells[spells.length - 1];
+    const { time, stretch: oval } = last;
+    if (time >= READ_MOST || oval === 0) {
+      break;
+    }
+    const brisk = fadeOf(time, last, true);
+    const left = READ_MOST - time;
+    if (brisk * left < STILL) {
+      break;
+    }
+    const fade = fadeOf(time, last);
+    const span = Math.min(left, STEP_ROUND / fade, Math.max(STEP_TIME * time, 1e-3 * READ_MOST));
+    const middle = oval * Math.exp((-fade * span) / 4);
+    const halfway = spellAt(time + span / 2, middle, last.lock, kaulaOf(middle));
+    const faded = fadeOf(time + span / 2, halfway);
+    const step = Math.min(span, (2 * STEP_ROUND) / faded);
+    const ended = oval * Math.exp((-faded * step) / 2);
+    const rounded = ended < ROUND_LEAST ? 0 : ended;
+    const kaula = kaulaOf(rounded);
+    const holds = (shape: Kaula) =>
+      last.lock === 1 ||
+      keptOf(tugOf({ ...body, orbit: last.orbit }, Math.round(2 * last.lock - 2), shape));
+    if (fluid || holds(kaula)) {
+      spells.push(spellAt(time + step, rounded, last.lock, kaula));
+      continue;
+    }
+    let low = 0;
+    let high = 1;
+    const ovalAt = (share: number) => oval * Math.exp((-faded * step * share) / 2);
+    for (let halving = 0; halving < SLIP_HALVINGS; halving++) {
+      const half = (low + high) / 2;
+      if (holds(kaulaOf(ovalAt(half)))) {
+        low = half;
+      } else {
+        high = half;
+      }
+    }
+    const when = time + step * high;
+    const shape = kaulaOf(ovalAt(high));
+    const landed = landedOf({ ...body, orbit: last.orbit }, shape, last.lock);
+    spells.push(spellAt(when, ovalAt(high), last.lock, shape));
+    spells.push(spellAt(when, ovalAt(high), landed, shape));
+    slips.push({ from: when, lock: landed });
+  }
+  const before: Spell = { time: 0, orbit, stretch, lock: 0, tide: 0 };
+  const seatOf = (time: number) => {
+    let low = 0;
+    let high = spells.length - 1;
+    while (low < high) {
+      const middle = (low + high + 1) >> 1;
+      if (spells[middle].time <= time) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return low;
+  };
+  return {
+    from,
+    spells,
+    slips,
+    at(time) {
+      if (time < from) {
+        return before;
+      }
+      const seat = seatOf(time);
+      const here = spells[seat];
+      const after = spells[seat + 1];
+      if (after === undefined || !(after.time > here.time)) {
+        return here;
+      }
+      const share = (time - here.time) / (after.time - here.time);
+      const oval =
+        after.stretch > 0
+          ? here.stretch * (after.stretch / here.stretch) ** share
+          : here.stretch * (1 - share);
+      return {
+        time,
+        orbit: girth / (1 - oval ** 2),
+        stretch: oval,
+        lock: fluid ? fluidLock(oval) : here.lock,
+        tide: here.tide + (after.tide - here.tide) * share,
+      };
+    },
+    next(time) {
+      if (time < from) {
+        return from;
+      }
+      return spells[seatOf(time) + 1]?.time ?? Number.POSITIVE_INFINITY;
+    },
+    still(until) {
+      return spells.length === 1 || until <= from;
+    },
+    tideAt: (lock, oval) => (fluid ? fluidTide(oval) : kneadingOf(lock, kaulaOf(oval))),
+  };
+}
+
+export function kneadsOf(
+  braking: Braking,
+  from: number,
+  age: number,
+  lies: (time: number) => Pick<Pull, "orbit" | "around"> & { stretch: number },
+  every: boolean,
+  trim: (value: number) => number,
+): Pull[] {
+  if (from > age) {
+    return [];
+  }
+  const times = [from];
+  for (let step = 0, end = 0; end < age && end < READ_MOST; step++) {
+    end = Math.min(READ_MOST, PULL_FIRST * 10 ** (step / PULL_NODES));
+    if (end > from) {
+      times.push(end);
+    }
+  }
+  const last = times[times.length - 1];
+  const spells = braking.spells.filter(({ time }, at) => {
+    const beside = [braking.spells[at - 1]?.time, braking.spells[at + 1]?.time];
+    return time > from && time < last && beside.includes(time);
+  });
+  const table = [...times.map((time) => ({ ...braking.at(time), time })), ...spells]
+    .sort((left, right) => left.time - right.time)
+    .map(({ time, stretch, lock, tide }): Pull => {
+      const { orbit, around, stretch: oval } = lies(time);
+      return {
+        since: trim(time),
+        orbit: trim(orbit),
+        around: trim(around),
+        heat: 0,
+        tide: trim(Math.abs(oval - stretch) < ROUND_LEAST ? tide : braking.tideAt(lock, oval)),
+      };
+    });
+  const same = (left: Pull | undefined, right: Pull | undefined) =>
+    left !== undefined &&
+    (right === undefined ||
+      (left.orbit === right.orbit && left.around === right.around && left.tide === right.tide));
+  return every
+    ? table
+    : table.filter((pull, at) => !(same(table[at - 1], pull) && same(pull, table[at + 1])));
+}

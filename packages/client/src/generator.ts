@@ -234,6 +234,15 @@ const WRECKS: Record<Wreck, string> = {
 };
 const nth = (count: number) =>
   `${count}${count % 10 === 1 && count !== 11 ? "st" : count % 10 === 2 && count !== 12 ? "nd" : count % 10 === 3 && count !== 13 ? "rd" : "th"}`;
+const lockFact = ({ lock = 1, day, year }: Physics): string => {
+  if (lock === 1) {
+    return "locked to its year, one face inward";
+  }
+  const turns = Number.isInteger(2 * lock)
+    ? `held ${Number.isInteger(lock) ? `${lock}:1` : `${2 * lock}:2`}, ${2 * lock} turns in two years`
+    : `held by its tide, ${figure(lock, 5)} turns a year`;
+  return `${span(day)} · ${turns} · from noon to noon ${span(year / (lock - 1))}`;
+};
 const tideFact = (moon: Physics, host: Physics): string => {
   const dense = densityOf(host.mass, host.radius);
   const torn = tornAt(host.radius, dense, densityOf(moon.mass, moon.radius));
@@ -1016,8 +1025,8 @@ function factsOf(body: Body): Fact[] {
       ["Year", span(physics.year)],
       [
         "Day",
-        physics.day === physics.year
-          ? "locked to its year, one face inward"
+        physics.lock !== undefined
+          ? lockFact(physics)
           : holder === undefined
             ? span(physics.day)
             : `${span(physics.day)}, the month of ${holder.name}, one face to it`,

@@ -52,7 +52,7 @@ const path = (more: Partial<Path> = {}): Path => ({
   year: () => YEAR,
   month: null,
   lean: () => 0.4,
-  facing: false,
+  lock: null,
   kept: false,
   beacons: [],
   swing: null,
@@ -86,7 +86,7 @@ test("a body stands wider as what it circles sheds mass", () => {
 
 test("an event opens a leg of a record and what it leaves alone goes on", () => {
   const laid = recordOf(shining(SUN_MASS), [], path({ distance: (time) => time }));
-  const held = changedAt(laid, GIGAYEAR, "held", { facing: true, stretch: () => 0.02 });
+  const held = changedAt(laid, GIGAYEAR, "held", { lock: () => 1, stretch: () => 0.02 });
   const before = GIGAYEAR * (1 - 1e-12);
   assert.equal(legAt(held, before).what, "laid");
   assert.equal(legAt(held, GIGAYEAR).what, "held");
@@ -95,7 +95,16 @@ test("an event opens a leg of a record and what it leaves alone goes on", () => 
   assert.deepEqual(free, { lean: 0.4, stretch: 0.2, year: YEAR, day: DAY, facing: false });
   const facing = skyAt(held, GIGAYEAR, DAY, YEAR);
   assert.deepEqual(facing, { lean: 0, stretch: 0.02, year: YEAR, day: YEAR, facing: true });
-  const again = changedAt(held, 0, "held", { facing: true });
+  const sped = changedAt(laid, GIGAYEAR, "held", { lock: () => 1.5 });
+  const turning = skyAt(sped, GIGAYEAR, DAY, YEAR);
+  assert.deepEqual(turning, {
+    lean: 0,
+    stretch: 0.2,
+    year: YEAR,
+    day: YEAR / 1.5,
+    facing: false,
+  });
+  const again = changedAt(held, 0, "held", { lock: () => 1 });
   assert.deepEqual(
     again.legs.map(({ what }) => what),
     ["held", "held"],
@@ -113,7 +122,8 @@ test("a body with no spin of its own turns with its month, or else with its orbi
 test("a record gives the light each step of the past of a made planet kept", () => {
   let steps = 0;
   for (let seed = 1; seed <= 24; seed++) {
-    const { bodies } = sketchSystem(seed, { settled: false, star: null });
+    const system = sketchSystem(seed, { settled: false, star: null });
+    const { bodies } = system;
     const [star] = bodies;
     const { mass, age } = star.physics;
     const single = bodies.filter(({ physics }) => starborn(physics)).length === 1;
@@ -121,14 +131,16 @@ test("a record gives the light each step of the past of a made planet kept", () 
       continue;
     }
     const shine = shining(mass);
-    for (const { parent, physics, drawn } of bodies) {
+    for (const { parent, physics, drawn, name } of bodies) {
       if (parent !== 0 || drawn !== null) {
         continue;
       }
       const { orbit, stretch } = physics;
       const distance = widening(orbit * (1 - stretch ** 2) ** 0.25, shine, age);
       const year = yearOf(orbit, mass);
-      const record = recordOf(shine, [], path({ distance, year: () => year }));
+      const still = recordOf(shine, [], path({ distance, year: () => year }));
+      const record = physics.lock === undefined ? still : recordFor(system, name);
+      assert.ok(record !== null);
       for (const { since, light = Number.NaN } of physics.vent?.past ?? []) {
         const then = starlightAt(record, since);
         assert.ok(Math.abs(then / light - 1) < 5e-4, `seed ${seed}: ${then} ${light}`);
@@ -195,13 +207,18 @@ test("the record of a body at its age is the body as it is made", () => {
         if (!worldsHere.has(body)) {
           const led = bodies.some((other) => other.shared?.with === body.id);
           if (gathered === null && !led) {
-            assert.equal(leg.kept, physics.day === physics.year, label);
+            assert.equal(leg.kept, physics.lock !== undefined, label);
             moons += 1;
           }
           continue;
         }
-        assert.equal(leg.facing, physics.day === physics.year, label);
-        held += leg.facing ? 1 : 0;
+        const lock = leg.lock?.(physics.age);
+        assert.equal(lock === undefined, physics.lock === undefined, label);
+        if (lock !== undefined && physics.lock !== undefined) {
+          assert.ok(close(lock, physics.lock, 1e-4), `${label}: ${lock} ${physics.lock}`);
+          assert.ok(close(physics.year / physics.day, lock, 1e-4), label);
+          held += 1;
+        }
         if (slanted?.by === "cycles") {
           const now = leg.swing?.oval(physics.age) ?? Number.NaN;
           assert.ok(Math.abs(now - physics.stretch) < 0.05, `${label}: ${now}`);
@@ -230,13 +247,15 @@ test("a planet turns freely until the time that holds it to its star", () => {
       }
       const label = `seed ${seed}, ${body.name}`;
       for (const { since, facing } of past) {
-        assert.equal(facing, since > held * (1 - 1e-4), `${label} ${since} ${held}`);
+        const then: number = since * (1 + 1e-4);
+        const faced: boolean = legAt(record, then).lock?.(then) === 1;
+        assert.equal(facing, since > held * (1 - 1e-4) && faced, `${label} ${since} ${held}`);
       }
       assert.ok(
         past.some(({ since }) => close(since, held, 1e-4)),
         label,
       );
-      const eve = past.findLast(({ facing }) => !facing)?.since ?? 0;
+      const eve = past.findLast(({ since }) => since < held * (1 - 1e-4))?.since ?? 0;
       assert.ok(eve === 0 || eve > 0.998 * held, `${label} ${eve} ${held}`);
       events += 1;
     }
@@ -291,6 +310,8 @@ const READS: [seed: number, ages: [number, number]][] = [
   [10, [3, 12.5]],
   [233, [3, 12]],
   [587, [4, 11]],
+  [116, [2, 4.5]],
+  [552, [1, 3]],
 ];
 
 test("a record gives the same at a time whatever age its system is read at", () => {

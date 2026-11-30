@@ -77,6 +77,12 @@ interface Point extends Mark {
   index: number;
 }
 
+export interface Rounding {
+  from: number;
+  at(time: number): { orbit: number; stretch: number };
+  next(time: number): number;
+}
+
 export interface Pulled {
   mass: number;
   radius: number;
@@ -198,6 +204,7 @@ export function sinkerOf(
   orbit: number,
   stretch: number,
   since = track.dawn,
+  own: Rounding | null = null,
 ): Sinker {
   const born = track.born;
   const dense = (time: number) => densityOf(body.mass, body.width?.(time) ?? body.radius);
@@ -205,7 +212,8 @@ export function sinkerOf(
   const tear = (star: Node) =>
     star.radius *
     Math.max(PLUNGE, torn * Math.cbrt(densityOf(star.mass, star.radius) / dense(star.at)));
-  const opened = Math.max(track.dawn, since);
+  const opened =
+    own === null ? Math.max(track.dawn, since) : Math.min(track.dawn, Math.max(0, own.from));
   const swing = (at: number, oval: number) =>
     body.mass * Math.sqrt(GRAVITY * born * at * (1 - oval ** 2));
   const whole = swing(orbit, stretch);
@@ -229,7 +237,25 @@ export function sinkerOf(
     }
     return index;
   };
-  const stepped = (point: Point, nodes: Node[], index: number, until: number): Point => {
+  const roundedBy = (point: Point, stopped: Point): Point => {
+    if (own === null) {
+      return stopped;
+    }
+    const before = own.at(point.time).stretch;
+    const left = before > 0 ? own.at(stopped.time).stretch / before : 0;
+    const oval = stopped.stretch * left;
+    const even = oval < ROUND_LEAST ? 0 : oval;
+    const drawn = (stopped.orbit * (1 - stopped.stretch ** 2)) / (1 - even ** 2);
+    const spin =
+      point.spin + swing(point.orbit, point.stretch) - swing(stopped.orbit, stopped.stretch);
+    return { ...stopped, orbit: drawn, stretch: even, spin };
+  };
+  const stepped = (point: Point, nodes: Node[], index: number, reach: number): Point => {
+    const free = point.time < track.dawn;
+    const until = Math.min(reach, own?.next(point.time) ?? reach, free ? track.dawn : reach);
+    if (free) {
+      return roundedBy(point, { ...point, time: until, index });
+    }
     const star = starAt(nodes, index, point.time);
     const actual = (point.orbit * born) / star.mass;
     const [shrink, round] = ratesOf(body, star, actual, point.stretch);
@@ -246,13 +272,13 @@ export function sinkerOf(
     const drawn = point.orbit * Math.exp(-shrunk * step);
     const left = point.stretch * Math.exp(-rounded * step);
     const even = left < ROUND_LEAST ? 0 : left;
-    return {
+    return roundedBy(point, {
       time: point.time + step,
       spin: whole - swing(drawn, even),
       orbit: drawn,
       stretch: even,
       index,
-    };
+    });
   };
   const walked = (until: number) => {
     const nodes = nodesTo(until);
@@ -264,7 +290,8 @@ export function sinkerOf(
       }
       const index = placed(last, nodes);
       const star = starAt(nodes, index, last.time);
-      if (((last.orbit * born) / star.mass) * (1 - last.stretch) <= tear(star)) {
+      const near = ((last.orbit * born) / star.mass) * (1 - last.stretch);
+      if (last.time >= track.dawn && near <= tear(star)) {
         fell = last.time;
         return;
       }
@@ -313,7 +340,8 @@ export function sinkerOf(
   return {
     at(age) {
       if (age <= opened || quiet(age)) {
-        return { orbit, stretch, fell: null };
+        const now = own !== null && age >= own.from ? own.at(age) : { orbit, stretch };
+        return { orbit: now.orbit, stretch: now.stretch, fell: null };
       }
       const last = pointAt(age);
       return { orbit: last.orbit, stretch: last.stretch, fell: fellBy(age) };
@@ -332,12 +360,13 @@ export function sinkerOf(
     given(age) {
       const drift = this.at(age);
       const last = drift.fell ?? age;
-      const moved =
-        drift.fell === null ? Math.max(0, whole - swing(drift.orbit, drift.stretch)) : whole;
+      const seen = trailTo(age);
+      const spun =
+        own === null ? whole - swing(drift.orbit, drift.stretch) : seen[seen.length - 1].spin;
+      const moved = drift.fell === null ? Math.max(0, spun) : whole;
       if (moved <= 0) {
         return [];
       }
-      const seen = trailTo(age);
       const gains: Gain[] = [];
       let laid = 0;
       for (const share of SPREAD) {

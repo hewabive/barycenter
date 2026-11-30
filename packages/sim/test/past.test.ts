@@ -10,6 +10,7 @@ const READS: [seed: number, ages: number[], what: string][] = [
   [69, [1, 4], "a companion that sheds its envelope at 1.83 billion years"],
   [446, [6.5, 10], "a pair that passes gas from 6.050 to 6.066 billion years"],
   [2672, [2.5, 5], "a pair that passes gas from 1.946 to 1.952 billion years"],
+  [190, [1.2, 5], "a planet in 3:2 that leaves it at 1.26 billion years"],
   [10, [3, 9, 12.5], "moons whose paths tides round"],
   [106, [1, 5], "a moon whose path tides round"],
   [5759, [5, 7], "a chain of moons a ring gathered around a brown dwarf"],

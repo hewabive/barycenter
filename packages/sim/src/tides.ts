@@ -59,8 +59,8 @@ const OFFSET_MOST = 0.02;
 const FLOOR_APART = 5.25;
 const KICKED = 1.01 ** POWER;
 const ROUNDS_MOST = 4000;
-const PULL_FIRST = 1e5 * YEAR;
-const PULL_NODES = 8;
+export const PULL_FIRST = 1e5 * YEAR;
+export const PULL_NODES = 8;
 const PULL_BEFORE = 1e-9;
 const ESCAPE_GROWTHS = 5;
 

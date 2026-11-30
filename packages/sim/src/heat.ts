@@ -121,9 +121,9 @@ const DECAYS = [
   [26.28e-6 * 79.5e-9, 14.05],
   [28.47e-6 * 1.17e-4 * 240e-6, 1.277],
 ];
-const TIDE = 21 / 2;
+export const TIDE = 21 / 2;
 const TIDE_MOLTEN = 0.015;
-const MELT_CARRIED = 3000;
+export const MELT_CARRIED = 3000;
 const SEA_DENSE = 1100;
 const SEAFLOOR_HYDROGEN = 4e10 / YEAR / (4 * Math.PI * 1.461e6 ** 2);
 const THAW = [
@@ -324,6 +324,11 @@ export function decayOf(age: number): number {
   return sum;
 }
 
+export function softenedOf(cold: number, warmed: number, carried: number): number {
+  const molten = warmed > 0 ? smooth(0, 1, Math.log10(warmed / carried)) : 0;
+  return cold + Math.max(0, TIDE_MOLTEN - cold) * molten;
+}
+
 interface Kneaded {
   rock: number;
   core: number;
@@ -381,6 +386,9 @@ function pullingOf(pulls: Pull[]): (time: number) => Pull | null {
       ...(here.ground === undefined || next.ground === undefined
         ? {}
         : { ground: between(here.ground, next.ground) }),
+      ...(here.tide === undefined || next.tide === undefined
+        ? {}
+        : { tide: between(here.tide, next.tide) }),
     };
   };
 }
@@ -396,8 +404,8 @@ function tidalOf(
   const pulls =
     physics.pulls ??
     (host === null ? [] : [{ since: 0, orbit: physics.orbit, around: host.mass, heat: 0 }]);
-  const forcing = pulls.some(({ heat }) => heat > 0);
-  if (host === null || physics.day !== physics.year || !(laid > 0 || kept > 0 || forcing)) {
+  const forcing = pulls.some(({ heat, tide = 0 }) => heat > 0 || tide > 0);
+  if (host === null || physics.lock === undefined || !(laid > 0 || kept > 0 || forcing)) {
     return null;
   }
   const pullAt = pullingOf(pulls);
@@ -417,7 +425,7 @@ function tidalOf(
   const fluid = 1 + loveOf(physics);
   const hard = (2 * ICE_STIFF) / (pull * radius ** 2 * ICE_DENSE);
   const prior = new Float64Array([laid ** 2, Number.NaN]);
-  let state: Kneaded = { ...UNKNEADED, stretch: laid };
+  let state: Kneaded = { ...UNKNEADED, stretch: pulls[0]?.tide === undefined ? laid : 0 };
   return {
     now: () => state,
     step: (time, flow, ground) => {
@@ -435,8 +443,12 @@ function tidalOf(
       const core = loose * turn ** 5;
       const strain = (SHELL_STRAIN * fluid * turn ** 2 * radius) / pull;
       const inertia = mass * turn ** 2 * then.orbit ** 2;
-      const room = Math.min(then.most ?? 1, 1) ** 2;
+      const laidTide = then.tide;
+      const room = laidTide === undefined ? Math.min(then.most ?? 1, 1) ** 2 : laidTide;
       const relaxed = (own: number) => {
+        if (laidTide !== undefined) {
+          return laidTide;
+        }
         const damping = own + (then.heat > 0 ? (then.rest ?? 0) : 0);
         if (!(damping > 0)) {
           return squared + (2 * then.heat * span) / inertia;
@@ -447,8 +459,7 @@ function tidalOf(
       const balance = (kneading: number) => {
         const sole = cold * work;
         const warmed = sole * Math.max(relaxed(sole + kneading), kept ** 2);
-        const molten = warmed > 0 ? smooth(0, 1, Math.log10(warmed / carried)) : 0;
-        const yielding = work * (cold + Math.max(0, TIDE_MOLTEN - cold) * molten);
+        const yielding = work * softenedOf(cold, warmed, carried);
         const stretch = Math.sqrt(
           Math.max(Math.min(relaxed(yielding + kneading), room), kept ** 2),
         );
@@ -538,8 +549,7 @@ export function dampingOf(physics: Physics, ground?: (time: number) => number): 
     const core = loose ? knead * turn ** 5 : 0;
     const carried = Math.max(rock * decayOf(time), reach);
     const warmed = heat > 0 ? (cold * work * heat) / (cold * work + core) : 0;
-    const molten = warmed > 0 ? smooth(0, 1, Math.log10(warmed / carried)) : 0;
-    return work * (cold + Math.max(0, TIDE_MOLTEN - cold) * molten) + core;
+    return work * softenedOf(cold, warmed, carried) + core;
   };
 }
 

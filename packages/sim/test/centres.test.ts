@@ -78,7 +78,7 @@ test("an orbit is an oval in a plane of its own, swept as the pull of its centre
       assert.ok(Math.abs(along - 1) < 1e-6, `${label}: ${along}`);
       const pole = poleOf(body);
       const level = pole.x * up.x + pole.y * up.y + pole.z * up.z;
-      if (body.physics.day === body.physics.year) {
+      if (body.physics.lock !== undefined) {
         assert.ok(Math.abs(level - 1) < 1e-6, label);
       }
       if (around.parent !== null && body.slant === around.tilt) {
@@ -87,7 +87,7 @@ test("an orbit is an oval in a plane of its own, swept as the pull of its centre
       }
       stirred += around.parent === null && oval > 0.15 ? 1 : 0;
       tilted += around.parent === null && body.slant > 0.15 ? 1 : 0;
-      tied += around.parent === null && body.physics.day === body.physics.year ? 1 : 0;
+      tied += around.parent === null && body.physics.lock !== undefined ? 1 : 0;
       backward += body.slant > Math.PI / 2 ? 1 : 0;
     }
     if (system.home !== null) {

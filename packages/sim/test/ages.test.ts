@@ -15,7 +15,10 @@ import {
 } from "../src/index.ts";
 import { frostOf, lifeOf, mainOf, SUN_RADIUS, starDawn, starSpan, YEAR } from "../src/physics.ts";
 import { kindled } from "../src/system.ts";
+import type { Body } from "../src/types.ts";
 import { SEEDS } from "./systems.ts";
+
+const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
 
 test("a system can be given the age of its star", () => {
   const plan = { settled: false, star: SUN_MASS, age: 11.39 * GIGAYEAR };
@@ -160,7 +163,7 @@ test("a system is the same at every age, less what its star and its tides took",
         kept += gone ? 0 : 1;
         const now = late.bodies.find((body) => body.name === once.name);
         if (now !== undefined) {
-          const wider = (now.physics.orbit * sun.mass) / (once.physics.orbit * SUN_MASS);
+          const wider = (girthOf(now) * sun.mass) / (girthOf(once) * SUN_MASS);
           assert.ok(wider < 1 + 1e-4, `${label}, ${once.name} moved out ${wider}`);
           assert.ok(wider > 1 - 1e-3 || now.drawn !== null, `${label}, ${once.name} drawn in`);
         }
