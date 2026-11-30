@@ -34,7 +34,7 @@ export const RADIATION = 5.67e-8;
 export const SKY_HEAT = 2.72548;
 const SKY_FOURTH = SKY_HEAT ** 4;
 const HOLD_LEAST = 0.02;
-export const SPIN_MOST = 0.3;
+export const STAR_SPIN = 0.3;
 export const BOLTZMANN = 1.381e-23;
 export const DALTON = 1.661e-27;
 export const GAS_WEIGHT = 2.34;
@@ -913,7 +913,7 @@ export function starTurn(
       return day;
     }
     const turning = turningAt({ ...life, age }) * life.mass * life.radius ** 2;
-    const fastest = Math.sqrt((SPIN_MOST * GRAVITY * life.mass) / life.radius ** 3);
+    const fastest = Math.sqrt((STAR_SPIN * GRAVITY * life.mass) / life.radius ** 3);
     return (2 * Math.PI) / Math.min(fastest, (2 * Math.PI) / day + late / turning);
   }
   if (ending === "hole") {

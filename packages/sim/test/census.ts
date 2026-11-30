@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { ASTRONOMICAL_UNIT, classOf, SUN_MASS, starborn, surveySystem } from "../src/index.ts";
-import { BURST_LEAST, frostOf, lifeOf, starGlow } from "../src/physics.ts";
+import { quickestOf } from "../src/interior.ts";
+import { BURST_LEAST, frostOf, lifeOf, roughOf, starGlow } from "../src/physics.ts";
 import { PLUNGE } from "../src/tides.ts";
 import { spent } from "./systems.ts";
 
@@ -34,6 +35,11 @@ export function censusOf(seeds: number[]): Census {
       );
       assert.ok(physics.mass > 0 && physics.radius > 0 && physics.heat > 0, label);
       assert.ok(physics.day > 0 && physics.glow >= 0, label);
+      const firm = !starborn(physics) && roughOf(physics) === 0;
+      assert.ok(
+        !firm || physics.day > quickestOf(physics) * (1 - 1e-3),
+        `${label} turns faster than its figure allows`,
+      );
       if (body.parent === null) {
         continue;
       }

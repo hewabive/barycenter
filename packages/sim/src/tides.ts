@@ -1,5 +1,6 @@
 import { spreadOf } from "./disks.ts";
-import { interiorOf } from "./interior.ts";
+import { breakOf, limitOf, paceOf } from "./figure.ts";
+import { interiorOf, turningOf } from "./interior.ts";
 import { BROWN_LEAST, densityOf, GRAVITY, READ_MOST, YEAR } from "./physics.ts";
 import type { Random } from "./random.ts";
 import {
@@ -36,7 +37,6 @@ export const ICE_STIFF = 4e9;
 const POWER = 6.5;
 const SCAN = 48;
 const HALVINGS = 40;
-const SPIN_MOST = 0.8;
 const RIGID = 1.44;
 const FLUID = 2.44;
 export const PLUNGE = 1.02;
@@ -198,8 +198,7 @@ export function wavesOf(body: Wrapped): number {
   const share = reach / body.radius;
   const contrast = (body.mass - heft) / (body.radius ** 3 - reach ** 3) / (heft / reach ** 3);
   const step = ((1 - contrast) / contrast) * share ** 3;
-  const turn = (2 * Math.PI) / body.day;
-  const spin = Math.min(SPIN_MOST ** 2, (turn ** 2 * body.radius ** 3) / (GRAVITY * body.mass));
+  const spin = Math.min(limitOf(turningOf(body)), paceOf(body)) ** 2;
   const shell = share ** 5 / (1 - share ** 5);
   return ((100 * Math.PI) / 63) * spin * shell * (1 + step) * (1 + 2.5 * step) ** -2;
 }
@@ -322,7 +321,7 @@ export function pathOf(bearer: Bearer, rider: Rider): Path {
       torn: tearOf(bearer, at, rider.grain),
       far: reachOf(bearer, at, rider, bearer.rest),
       inertia: bearer.turning * stage.mass * stage.radius ** 2,
-      fastest: SPIN_MOST * Math.sqrt((GRAVITY * stage.mass) / stage.radius ** 3),
+      fastest: limitOf(bearer.turning) * breakOf(stage.mass, stage.radius),
       swing: (orbit: number) => ((moon * stage.mass) / whole) * Math.sqrt(GRAVITY * whole * orbit),
     };
   });

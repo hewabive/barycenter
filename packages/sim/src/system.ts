@@ -78,7 +78,7 @@ import {
   type Track,
   trackOf,
 } from "./infall.ts";
-import { bulgeOf, radiusOf, turningOf, wrapped } from "./interior.ts";
+import { bulgeOf, quickestOf, radiusOf, turningOf, wrapped } from "./interior.ts";
 import { frozenNitrogen, NITROGEN_PER_CARBON, NITROGEN_SPREAD, nitrogenGiven } from "./nitrogen.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf, type Turn } from "./pairs.ts";
 import { HYDRATE_HELD } from "./phases.ts";
@@ -2564,7 +2564,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       orbit: site.orbit,
       stretch: site.stretch,
       year,
-      day: lock === undefined ? (lot.free ?? year) : year / lock,
+      day:
+        lock === undefined ? Math.max(lot.free ?? year, fluid ? quickestOf(made) : 0) : year / lock,
       disks: lot.ring
         .filter((disk) => worst <= (disk.ice > RING_ICY ? ICE_LOST : RING_HEAT))
         .filter((disk) => grown > 0 && disk.inner >= RING_CLEAR * made.radius)
@@ -5812,7 +5813,8 @@ function laid(world: number, plan: Plan): Laid {
           };
           const made = worn(shaped(lot, here, share, fed), lot, share, age, turned.torn(age));
           const tide = bound || turned.by === null ? undefined : turned.by(age);
-          draft.physics = tide === undefined ? made : { ...made, day: tide.day };
+          draft.physics =
+            tide === undefined ? made : { ...made, day: Math.max(tide.day, quickestOf(made)) };
           draft.held = tide?.held ? turned.lead : null;
           const stirred = smooth(zone.airy, GROWN_MOST, age);
           draft.share = share;
@@ -6443,7 +6445,8 @@ function laid(world: number, plan: Plan): Laid {
         turned.lead = adopted.get(lead) ?? 0;
         const tide = tied ? undefined : turned.by(prime);
         if (tide !== undefined) {
-          draft.physics = { ...draft.physics, day: tide.day };
+          const day = Math.max(tide.day, quickestOf(draft.physics));
+          draft.physics = { ...draft.physics, day };
           draft.held = tide.held ? turned.lead : null;
         }
       }

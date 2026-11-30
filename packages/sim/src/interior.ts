@@ -1,4 +1,5 @@
 import { HYDROGEN_ADIABATS, WATER_ADIABATS } from "./adiabats.ts";
+import { breakOf, bulgedOf, flattenedOf, limitOf, paceOf } from "./figure.ts";
 import {
   aloftOf,
   GRAVITY,
@@ -8,8 +9,8 @@ import {
   RADIATION,
   ROUND_ICE,
   ROUND_ROCK,
-  SPIN_MOST,
   STAR_LEAST,
+  STAR_SPIN,
   seaCover,
   smooth,
   starborn,
@@ -188,7 +189,7 @@ export const POROUS_UNDER = 10 ** POROUS_SPAN[1];
 const TURNING_FLUID = 0.25;
 const TURNING_EVEN = 0.4;
 const LOVE_FLUID = 0.4;
-const FLAT_MOST = 0.2;
+const STAR_FLAT = 0.2;
 const GAS_GUESS = 7e7;
 export const ROCK_GRIP = 1;
 export const SOLIDUS = [1085.7 + 273.15, 132.9e-9, -5.1e-18];
@@ -923,15 +924,24 @@ export function loveOf(physics: Spun): number {
   return 5 / (1 + (2.5 - 3.75 * turningOf(physics)) ** 2) - 1;
 }
 
-function spinOf(physics: Pick<Physics, "mass" | "radius" | "day">): number {
-  return (((2 * Math.PI) / physics.day) ** 2 * physics.radius ** 3) / (GRAVITY * physics.mass);
-}
-
 export function bulgeOf(physics: Spun): number {
-  return (loveOf(physics) / 3) * Math.min(SPIN_MOST, spinOf(physics)) * physics.radius ** 2;
+  const love = loveOf(physics);
+  const pace = paceOf(physics);
+  const bulge = starborn(physics)
+    ? (love / 3) * Math.min(STAR_SPIN, pace ** 2)
+    : bulgedOf(pace, turningOf(physics), love);
+  return bulge * physics.radius ** 2;
 }
 
 export function flatOf(physics: Spun): number {
   const love = loveOf(physics);
-  return Math.min(FLAT_MOST, ((1 + love) / 2) * spinOf(physics));
+  const pace = paceOf(physics);
+  return starborn(physics)
+    ? Math.min(STAR_FLAT, ((1 + love) / 2) * pace ** 2)
+    : flattenedOf(pace, turningOf(physics), love);
+}
+
+export function quickestOf(physics: Solid & Pick<Physics, "radius">): number {
+  const pace = limitOf(turningOf(physics));
+  return (2 * Math.PI) / (pace * breakOf(physics.mass, physics.radius));
 }
