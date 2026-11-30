@@ -1,4 +1,5 @@
 import { solidusRise, wrapped } from "./interior.ts";
+import { POINTS } from "./phases.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
 import { type Beneath, deepGround, litGround } from "./steam.ts";
@@ -361,6 +362,7 @@ const HUMIDITIES = GASES.map((gas) => HUMIDITY[gas] ?? 1);
 const VAPOR_CURVES = GASES.map((gas) => VAPORS[gas]);
 const VAPOR_LATENT = VAPOR_CURVES.map((curve) => (curve === null ? 0 : -curve[1]));
 const VAPOR_BOILING = VAPOR_CURVES.map((curve) => (curve === null ? 0 : 1 / curve[0]));
+const VAPOR_CRITICAL = GASES.map((gas) => POINTS[gas]?.critical[0] ?? 0);
 const LINED = GASES.map((gas) => LINES[gas] ?? null);
 const LINED_GAIN = LINED.map((lines) => (lines === null ? 0 : lines[0]));
 const LINED_POWER = LINED.map((lines) => (lines === null ? 0 : lines[1]));
@@ -1259,10 +1261,7 @@ export function shareOf(physics: Pick<Physics, "gases">, gas: Gas): number {
 }
 
 export function vaporOf(gas: Gas, heat: number): number {
-  const curve = VAPORS[gas];
-  return curve === null
-    ? Number.POSITIVE_INFINITY
-    : EARTH_AIR * Math.exp(-curve[1] * (1 / heat - 1 / curve[0]));
+  return vaporAt(GASES.indexOf(gas), heat);
 }
 
 function dryOf(partials: number[]): number {
@@ -1276,7 +1275,7 @@ function dryOf(partials: number[]): number {
 }
 
 function vaporAt(index: number, heat: number): number {
-  return VAPOR_CURVES[index] === null
+  return heat >= VAPOR_CRITICAL[index]
     ? Number.POSITIVE_INFINITY
     : EARTH_AIR * Math.exp(VAPOR_LATENT[index] * (1 / heat - VAPOR_BOILING[index]));
 }
@@ -1847,10 +1846,14 @@ function basinsCover(layer: number): number {
 
 export function condensingAt(gas: Gas, pressure: number): number {
   const curve = VAPORS[gas];
-  if (curve === null || pressure <= 0) {
+  const points = POINTS[gas];
+  if (curve === null || points === null || pressure <= 0) {
     return 0;
   }
-  return 1 / (1 / curve[0] - Math.log(pressure / EARTH_AIR) / curve[1]);
+  const [critical, most] = points.critical;
+  return pressure >= most
+    ? critical
+    : Math.min(critical, 1 / (1 / curve[0] - Math.log(pressure / EARTH_AIR) / curve[1]));
 }
 
 export function seaCover(
