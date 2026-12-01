@@ -100,6 +100,8 @@ import {
   moltenIn,
   OXYGEN_PAIR,
   oxygenAloft,
+  type Sea,
+  waterFrozen,
 } from "./oxygen.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf, type Turn } from "./pairs.ts";
 import { HYDRATE_HELD } from "./phases.ts";
@@ -1949,6 +1951,15 @@ function shaped(
     const heat = Math.min(node.ceiling, Math.max(ground, meltingAt(dry ? 0 : steam)));
     return { heat, mass: moltenIn(inside, Math.max(beneath.rock, heat / inside.lift)), ferric };
   };
+  const seaHeld = (mass: number, radius: number, open: number): Sea | null => {
+    const before = surfaces[surfaces.length - 1];
+    if (before === undefined || !(before.open > 0)) {
+      return null;
+    }
+    const under = Math.max(0, waterFrozen(before.heat) - before.air);
+    const room = (before.flooded * 4 * Math.PI * radius ** 2 * under) / gravityOf(mass, radius);
+    return { heat: before.heat, mass: Math.min(open, room) };
+  };
   const steamOver = (node: Then, open: number): number | null =>
     node.time <= freezing || node.light >= node.boil ? open : null;
   const breathAt = (
@@ -1963,6 +1974,7 @@ function shaped(
     melt: Melt | null = null,
     steam: number | null = null,
   ): Breath => {
+    const ocean = steam === null ? seaHeld(mass, radius, open) : null;
     const step = shiftedFlows(flows, ledger.flows);
     const span = time - ledger.time;
     const carbon =
@@ -1981,6 +1993,7 @@ function shaped(
       mantle: whole.rock * lot.mass,
       oxygen,
       melt,
+      ocean,
       cover: coverOver(mass, radius, steam),
     });
   };
@@ -2113,13 +2126,14 @@ function shaped(
       ledger.pool > 0 && heat >= meltingAt(air)
         ? { heat, mass: ledger.pool, ferric: laidFerric(lot.redox) }
         : null;
+    const sea = melt === null ? seaHeld(mass, radius, before.water) : null;
     const rest = Math.max(0, gases[OXYGEN] - (ledger.oxygen * OXYGEN_PAIR * column) / mass);
     return {
       air: ((air - gases[STEAM]) * mass) / column,
-      held: (ledger.oxygen + ledger.magma) * OXYGEN_PAIR,
+      held: (ledger.oxygen + ledger.dissolved + ledger.magma) * OXYGEN_PAIR,
       taken: () => sinkAhead() * OXYGEN_PAIR,
       lost: (oxygen) => {
-        const aloft = oxygenAloft(oxygen / OXYGEN_PAIR, cover, melt);
+        const aloft = oxygenAloft(oxygen / OXYGEN_PAIR, cover, melt, sea);
         gases[OXYGEN] = rest + (aloft * OXYGEN_PAIR * column) / mass;
         return face * diffusedWater({ ground: heat, gases, wet: before.flooded > 0, pull });
       },

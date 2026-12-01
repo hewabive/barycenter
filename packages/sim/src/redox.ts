@@ -1,6 +1,6 @@
 import { EARTH_MELT, EARTH_SEA } from "./carbon.ts";
 import { ERUPTED, type Flows, type Warmth } from "./heat.ts";
-import { type Cover, type Melt, oxygenAloft } from "./oxygen.ts";
+import { type Cover, type Melt, oxygenAloft, type Sea } from "./oxygen.ts";
 import { EARTH_AIR, EARTH_GRAVITY, gravityOf, YEAR } from "./physics.ts";
 import type { Physics } from "./types.ts";
 
@@ -15,6 +15,7 @@ export interface Ledger {
   time: number;
   freed: number;
   oxygen: number;
+  dissolved: number;
   magma: number;
   rock: number;
   pool: number;
@@ -34,6 +35,7 @@ export interface Breathing {
   mantle: number;
   oxygen: number;
   melt: Melt | null;
+  ocean: Sea | null;
   cover: Cover;
 }
 
@@ -86,6 +88,7 @@ export const EMPTY_LEDGER: Ledger = {
   time: 0,
   freed: 0,
   oxygen: 0,
+  dissolved: 0,
   magma: 0,
   rock: 0,
   pool: 0,
@@ -174,7 +177,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const bath = step.melt === null ? 0 : Math.min(step.mantle, pool + melted);
   const { magma, rock } = pooledOf(ledger, bath, step.mantle);
   const freeing = Math.max(0, step.freed - ledger.freed) / (2 * OXYGEN_WEIGHT);
-  const held = ledger.oxygen + magma + freeing + step.oxygen * span;
+  const held = ledger.oxygen + ledger.dissolved + magma + freeing + step.oxygen * span;
   const ferrous = (1 - mixed) * CRUST_IRON * (FERROUS_WEIGHT / IRON_WEIGHT);
   const drying =
     step.melt === null
@@ -222,14 +225,17 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     spent,
     step.cover,
     step.melt === null ? null : { ...step.melt, mass: bath },
+    step.melt === null ? step.ocean : null,
   );
-  const taken = spent - oxygen;
+  const below = spent - oxygen;
+  const taken = step.melt === null ? 0 : below;
   const staying = bath > 0 ? pool / bath : 1;
   return {
     ledger: {
       time: step.time,
       freed: Math.max(ledger.freed, step.freed),
       oxygen,
+      dissolved: below - taken,
       magma: staying * taken,
       rock: rock + (1 - staying) * taken,
       pool,

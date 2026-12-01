@@ -71,6 +71,7 @@ test("oxygen left by lost water stays in the air only past the gas that reduces"
     mantle: 0.675 * EARTH_MASS,
     oxygen: 0,
     melt: null,
+    ocean: null,
     cover: { moles: 0, weight: 0, press: PULL / FACE },
   };
   const dry = breathOf(EMPTY_LEDGER, step);

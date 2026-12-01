@@ -1,6 +1,7 @@
 import { DEGASSING, oxygenOver } from "./heat.ts";
 import { denseAt, type Layer, rockHeatAt, solidusAt } from "./interior.ts";
 import { GRAVITY } from "./physics.ts";
+import { WATER_CRITICAL, WATER_TRIPLE, waterVapor } from "./vapor.ts";
 
 export interface Mantle {
   above: number[];
@@ -12,6 +13,11 @@ export interface Melt {
   heat: number;
   mass: number;
   ferric: number;
+}
+
+export interface Sea {
+  heat: number;
+  mass: number;
 }
 
 export interface Cover {
@@ -31,6 +37,13 @@ const FERRIC_WARM = 4158.1 - 116.3;
 const FERRIC_BENT = 33.25 / (8.314 * Math.LN10);
 const FERRIC_AT = 1673.15;
 const BAR = 1e5;
+const HENRY = [-9.44833, 4.43822, 11.42005];
+const HENRY_MOST = 616.52;
+const OXYGEN_SWELL = 31.7e-6;
+const WATER_WEIGHT = 0.018015;
+const GAS_CONSTANT = 8.314;
+const ICE_SIX = [273.31, 632.4e6, 1.07476, 4.6];
+const ICE_SEVEN = [355, 2216e6, 1.73683, 0.0544606, 0.806106e-7];
 const SHARE_HALVINGS = 60;
 const SHARE_LEAST = 1e-15;
 
@@ -97,22 +110,62 @@ export function oxygenIn({ heat, mass, ferric }: Melt, bars: number): number {
   return (mass * MANTLE_IRON * OXYGEN_PER_FERRIC * taken) / IRON_WEIGHT;
 }
 
+export function waterFrozen(heat: number): number {
+  const [middle, cold, steep, power] = ICE_SIX;
+  const [from, start, first, second, third] = ICE_SEVEN;
+  if (heat <= from) {
+    return cold * (1 - steep * (1 - (heat / middle) ** power));
+  }
+  const warm = heat / from;
+  return (
+    start * Math.exp(first * (1 - 1 / warm) - second * (1 - warm ** 5) + third * (1 - warm ** 22))
+  );
+}
+
+export function henryOf(heat: number): number {
+  const [base, bend, rise] = HENRY;
+  const warm = heat / WATER_CRITICAL[0];
+  const cold = 1 - warm;
+  const log = (base + bend * cold ** 0.355) / warm + rise * warm ** -0.41 * Math.exp(cold);
+  return waterVapor(heat) * Math.exp(log);
+}
+
+export function oxygenInSea({ heat, mass }: Sea, bars: number, pressure: number): number {
+  const held = Math.min(HENRY_MOST, Math.max(WATER_TRIPLE[0], heat));
+  const over = Math.max(0, pressure - waterVapor(held));
+  const pressed = Math.exp((-OXYGEN_SWELL * over) / (GAS_CONSTANT * held));
+  return (mass * bars * BAR * pressed) / (henryOf(held) * WATER_WEIGHT);
+}
+
 export function pressedOf(oxygen: number, { moles, weight, press }: Cover): number {
   return oxygen > 0
     ? (press * (oxygen * OXYGEN_PAIR + weight) * oxygen) / (oxygen + moles) / BAR
     : 0;
 }
 
-export function oxygenAloft(oxygen: number, cover: Cover, melt: Melt | null): number {
-  if (melt === null || !(oxygen > 0)) {
+export function oxygenAloft(
+  oxygen: number,
+  cover: Cover,
+  melt: Melt | null,
+  sea: Sea | null,
+): number {
+  if ((melt === null && sea === null) || !(oxygen > 0)) {
     return oxygen;
   }
+  const heldBelow = (aloft: number) => {
+    const bars = pressedOf(aloft, cover);
+    const pressure = cover.press * (aloft * OXYGEN_PAIR + cover.weight);
+    return (
+      (melt === null ? 0 : oxygenIn(melt, bars)) +
+      (sea === null ? 0 : oxygenInSea(sea, bars, pressure))
+    );
+  };
   let low = Math.log(SHARE_LEAST);
   let high = 0;
   for (let halving = 0; halving < SHARE_HALVINGS; halving++) {
     const middle = (low + high) / 2;
     const aloft = oxygen * Math.exp(middle);
-    if (aloft + oxygenIn(melt, pressedOf(aloft, cover)) > oxygen) {
+    if (aloft + heldBelow(aloft) > oxygen) {
       high = middle;
     } else {
       low = middle;

@@ -4,12 +4,15 @@ import { solidOf, solidusAt } from "../src/interior.ts";
 import {
   type Cover,
   ferricOf,
+  henryOf,
   laidFerric,
   mantleOf,
   moltenIn,
   oxygenAloft,
   oxygenIn,
+  oxygenInSea,
   pressedOf,
+  waterFrozen,
 } from "../src/oxygen.ts";
 import { columnOf, EARTH_AIR, EARTH_MASS, EARTH_RADIUS, meltingAt } from "../src/physics.ts";
 import { type Breathing, breathOf, EMPTY_LEDGER, type Ledger } from "../src/redox.ts";
@@ -75,7 +78,7 @@ test("air and melt share oxygen at the pressure both feel", () => {
   let before = 0;
   for (const oceans of [0.1, 1, 5, 20, 50]) {
     const given = (oceans * OCEAN_OXYGEN) / PAIR;
-    const aloft = oxygenAloft(given, BARE, melt);
+    const aloft = oxygenAloft(given, BARE, melt, null);
     const bars = pressedOf(aloft, BARE);
     assert.ok(Math.abs(aloft + oxygenIn(melt, bars) - given) < 1e-6 * given, `${oceans}`);
     assert.ok(bars > before, `${oceans}: ${bars}`);
@@ -83,9 +86,9 @@ test("air and melt share oxygen at the pressure both feel", () => {
   }
   const steam: Cover = { moles: 1.4e21 / 0.018, weight: 1.4e21, press: PRESS };
   const given = OCEAN_OXYGEN / PAIR;
-  assert.ok(oxygenAloft(given, steam, melt) < given);
+  assert.ok(oxygenAloft(given, steam, melt, null) < given);
   assert.ok(pressedOf(given, steam) < (given * PAIR * PRESS) / 1e5);
-  assert.equal(oxygenAloft(given, BARE, null), given);
+  assert.equal(oxygenAloft(given, BARE, null, null), given);
 });
 
 const step = (given: Partial<Breathing>): Breathing => ({
@@ -100,11 +103,12 @@ const step = (given: Partial<Breathing>): Breathing => ({
   mantle: MANTLE,
   oxygen: 0,
   melt: null,
+  ocean: null,
   cover: BARE,
   ...given,
 });
 
-const all = ({ oxygen, magma, rock }: Ledger) => oxygen + magma + rock;
+const all = ({ oxygen, dissolved, magma, rock }: Ledger) => oxygen + dissolved + magma + rock;
 
 test("rock that freezes keeps its oxygen and rock that melts again gives it back", () => {
   const given = (3 * OCEAN_OXYGEN) / PAIR;
@@ -150,4 +154,57 @@ test("melt made through a step takes its oxygen down with it", () => {
   assert.ok(still.oxygen > fed.oxygen && still.rock === 0);
   const solid = breathOf(EMPTY_LEDGER, step({ freed, flows })).ledger;
   assert.ok(solid.oxygen > fed.oxygen && solid.rock === 0);
+});
+
+test("water holds the oxygen the guideline of the steam tables gives", () => {
+  const listed = [
+    [300, 1.5024],
+    [400, 1.8832],
+    [500, 1.163],
+    [600, -0.0276],
+  ];
+  for (const [heat, log] of listed) {
+    assert.ok(Math.abs(Math.log(henryOf(heat) / 1e9) - log) < 1e-3, `${heat}`);
+  }
+  const kilogram = { heat: 298.15, mass: 1 };
+  const held = oxygenInSea(kilogram, 1, 1e5);
+  assert.ok(Math.abs(held - 1.26e-3) < 3e-5, `${held}`);
+  const pressed = oxygenInSea(kilogram, 1, 1.0e7) / oxygenInSea(kilogram, 1, 1e5);
+  assert.ok(Math.abs(1 / pressed - 1.135) < 0.01, `${1 / pressed}`);
+  assert.ok(
+    oxygenInSea({ heat: 250, mass: 1 }, 1, 1e5) === oxygenInSea({ heat: 273.16, mass: 1 }, 1, 1e5),
+  );
+});
+
+test("warm water freezes under the pressure of the steam tables", () => {
+  const listed = [
+    [273.31, 632.4],
+    [355, 2216],
+    [550, 6308.71],
+  ];
+  for (const [heat, pressure] of listed) {
+    assert.ok(Math.abs(waterFrozen(heat) / 1e6 / pressure - 1) < 1e-3, `${heat}`);
+  }
+});
+
+test("a sea as wide as seventy oceans holds as much oxygen as the air of an Earth", () => {
+  const given = (EARTH_AIR / PRESS / PAIR) * 2;
+  const sea = (oceans: number) => ({ heat: 288, mass: oceans * 1.4e21 });
+  const half = oxygenAloft(given, BARE, null, sea(70)) / given;
+  assert.ok(between(half, 0.45, 0.6), `${half}`);
+  const one = 1 - oxygenAloft(given, BARE, null, sea(1)) / given;
+  assert.ok(between(one, 0.01, 0.02), `${one}`);
+});
+
+test("a sea that boils away gives its oxygen back", () => {
+  const freed = OCEAN_OXYGEN / 4;
+  const ocean = { heat: 300, mass: 50 * 1.4e21 };
+  const wet = breathOf(EMPTY_LEDGER, step({ freed, ocean })).ledger;
+  assert.ok(wet.dissolved > 0.2 * wet.oxygen && wet.magma === 0, `${wet.dissolved / wet.oxygen}`);
+  const dry = breathOf(wet, step({ time: 2, freed })).ledger;
+  assert.equal(dry.dissolved, 0);
+  assert.ok(Math.abs(dry.oxygen - wet.oxygen - wet.dissolved) < 1e-9 * dry.oxygen);
+  const molten = { heat: 1800, mass: MANTLE, ferric: 0 };
+  const lost = breathOf(wet, step({ time: 2, freed, melt: molten, ocean })).ledger;
+  assert.ok(lost.dissolved === 0 && lost.magma > 0.9 * all(lost));
 });
