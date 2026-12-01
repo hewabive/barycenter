@@ -338,6 +338,10 @@ export function condensedFoot(steam: number): number {
   return footOf(steam, critical, pressure);
 }
 
+export function owedBy(steam: number, ground: number, pull: number): number {
+  return (waterHeld(steam, ground) - waterHeld(steam, condensedFoot(steam))) / pull;
+}
+
 interface Reached {
   ground: number;
   left: number;

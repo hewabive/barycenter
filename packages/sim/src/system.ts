@@ -109,6 +109,7 @@ import { HYDRATE_HELD } from "./phases.ts";
 import {
   ASTRONOMICAL_UNIT,
   aloftIn,
+  BRIGHT_AIR,
   BROWN_LEAST,
   balanceHeat,
   boilsAt,
@@ -224,7 +225,7 @@ import { cratersOf, elevationAt, heightOf } from "./relief.ts";
 import type { Step } from "./resonance.ts";
 import { scatter } from "./sphere.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
-import { type Beneath, footOf, type Lag, limbOf } from "./steam.ts";
+import { type Beneath, footOf, type Lag, limbOf, owedBy } from "./steam.ts";
 import { sealedUnder } from "./stores.ts";
 import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
 import {
@@ -297,6 +298,7 @@ import {
   frozenAt,
   type Grown,
   grownShare,
+  type Lasting,
   type Moment,
   pastOf,
   ROCK_WATER_MOST,
@@ -1944,7 +1946,7 @@ function shaped(
     return stony;
   };
   const lagOver = (node: Then | undefined, steam: number, open: number): Lag | undefined => {
-    const { arose, time, boil: limit } = node ?? { arose: null, time: 0, boil: 0 };
+    const { arose, time, limit } = node ?? { arose: null, time: 0, limit: 0 };
     if (node === undefined || arose === null || time <= freezing) {
       return undefined;
     }
@@ -1969,6 +1971,12 @@ function shaped(
       limit,
       mass,
     };
+  };
+  const lastingOver: Lasting = (lacked, mass, radius) => {
+    const before = surfaces[surfaces.length - 1];
+    const steam = (before?.gases?.[STEAM] ?? 0) * (before?.air ?? 0);
+    const given = (lacked * (1 - BRIGHT_AIR)) / 4;
+    return steam > 0 && given < owedBy(steam, before.heat, gravityOf(mass, radius));
   };
   const meltUnder = (node: Then, beneath: Beneath, open: number): Melt | null => {
     const ferric = laidFerric(lot.redox);
@@ -2866,7 +2874,7 @@ function shaped(
       carbon: weighed(DIOXIDE),
     };
   };
-  const walk = walkOf(grownAs, course, record, tippingAt, seepAt, mixedNow);
+  const walk = walkOf(grownAs, course, record, tippingAt, seepAt, mixedNow, lastingOver);
   const walkTo = (
     time: number,
     held: number,

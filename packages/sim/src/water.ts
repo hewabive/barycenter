@@ -57,6 +57,7 @@ export interface Then {
   molten: boolean;
   freed: number;
   boil: number;
+  limit: number;
   arose: number | null;
   escape: Escape;
 }
@@ -94,6 +95,7 @@ const NODES = 8;
 const WET_STEP = 2.5e8 * YEAR;
 const NODE_SLACK = 1e-9;
 const HALVINGS = 20;
+const LACKED_PARTS = 8;
 const WARMING_LEAST = 1e-3;
 export const WIDTH_POWER = 1 / 3.7;
 const SENTS_KEPT = 4096;
@@ -184,6 +186,8 @@ export type Tipped = (moment: Moment) => Tipping;
 
 export type Seeping = (mass: number, radius: number) => Seep | null;
 
+export type Lasting = (lacked: number, mass: number, radius: number) => boolean;
+
 const unseen: Tipped = ({ mass, radius, hue }) => steamTipping(mass, radius, hue);
 
 export function walkOf(
@@ -193,6 +197,7 @@ export function walkOf(
   tipped: Tipped = unseen,
   seeping: Seeping = () => null,
   mixing: () => Mixed = () => UNMIXED,
+  lasting: Lasting | null = null,
 ): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
@@ -234,6 +239,7 @@ export function walkOf(
   };
   let hottest = at(course.dawn).peaked;
   let boiled = false;
+  let limit = 0;
   let arose: number | null = null;
   const aroseBy = (until: number, over: number) => {
     let low = before;
@@ -251,6 +257,14 @@ export function walkOf(
     }
     return high;
   };
+  const lackedBy = (until: number, under: number) => {
+    const width = (until - before) / LACKED_PARTS;
+    let sum = 0;
+    for (let part = 0; part < LACKED_PARTS; part++) {
+      sum += width * Math.max(0, under - at(before + (part + 0.5) * width).light);
+    }
+    return sum;
+  };
   const sightOf = (time: number, state: ReturnType<typeof at>): Tipping => {
     const { light, mass, radius, shine, heat } = state;
     const worst = (hottest / (4 * RADIATION)) ** 0.25;
@@ -262,10 +276,14 @@ export function walkOf(
       boiled || time < freezing
         ? condensesAt(mass, radius, shine.hue)
         : runawayLight(sightOf(time, state));
+    const over = light >= boil;
+    const cooling = lasting !== null && boiled && !bared && !over && time > freezing;
+    const lacked = cooling ? lackedBy(time, boil) : 0;
     const steamed = boiled;
-    boiled = !bared && light >= boil;
+    boiled = !bared && (over || (cooling && lasting(lacked, mass, radius)));
+    limit = cooling ? light + lacked / (time - before) : boil;
     arose = !boiled ? null : steamed ? arose : time > freezing ? aroseBy(time, boil) : before;
-    return boil;
+    return boiled ? Math.min(boil, light) : boil;
   };
   const walk: Walk = {
     lost: 0,
@@ -372,6 +390,7 @@ export function walkOf(
           molten,
           freed,
           boil: boilOf(time, then),
+          limit,
           arose,
           escape: fled,
         });

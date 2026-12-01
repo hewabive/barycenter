@@ -31,6 +31,7 @@ import {
   letThrough,
   limbOf,
   litGround,
+  owedBy,
   passedAt,
   warmedGround,
 } from "../src/steam.ts";
@@ -518,6 +519,24 @@ test("an icy world its giant star boils keeps its deep water cold", () => {
     assert.equal(kenox.air, 0);
   }
   assert.ok(kenoxAt(2.346).air < 0.02 * BAR);
+});
+
+test("steam outlasts its light by the time its water takes to give back its heat", () => {
+  for (const bars of [10000, 30000, 100000]) {
+    const steam = bars * BAR;
+    const owed = owedBy(steam, rockHeatAt(2000, steam), EARTH_PULL);
+    const years = owed / 80 / WARM_YEAR;
+    assert.ok(years > 6e4 && years < 1e6, `${bars} bar, ${years} years`);
+  }
+  const kindAt = (age: number) => {
+    const system = sketchSystem(315, { star: null, age: age * GIGAYEAR });
+    const body = system.bodies.find(({ name }) => name === "Elshath");
+    assert.ok(body);
+    return classOf(body.physics);
+  };
+  assert.equal(kindAt(0.7), "steam world");
+  assert.equal(kindAt(0.76), "steam world");
+  assert.equal(kindAt(1.1), "ocean world");
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", () => {
