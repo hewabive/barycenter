@@ -1,0 +1,50 @@
+# Evidence for `../carbon.md`
+
+Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. A lone Earth of 4.12 oceans, 1.9 of them out of its core, is laid by `probeOf` 1 AU from the Sun; the gate row "Earth lifeless" holds its warmth and nitrogen. A test that holds a comparison is named.
+
+## E1 Carbon of an Earth (C1, C3)
+
+- It holds 1.6·10^22 mol of carbon, within the 10^22 to 10^23 Foley and Smye (2018) give, and at 4.567 billion years 1.28·10^22 of it in its mantle, 38 parts in a million of its rock, where the mantle under the ridges holds 37 (Le Voyer and others 2017) and the mantle that feeds them 50 ± 25 (Marty 2012); 2.9·10^21 mol, 24 bar of carbon dioxide, on its continents and shelves, where COPSE starts from 5.0·10^21 and Hayes and Waldbauer (2006) give 2800 to 6500·10^18 of carbonate.
+- 5.1·10^20 mol, 4.3 bar, lie on its sea floor. Its crust holds 29 bar, that of the Earth 8.5·10^21 mol, 72 bar, with its organic carbon (Hayes and Waldbauer 2006).
+- It gives off 2.4·10^12 mol a year from its mantle of 7.5·10^12 in all, where Hayes and Waldbauer (2006) reckon 2.2·10^12 and Plank and Manning (2019) 6.6·10^12 in all; 1.8·10^-10 of its mantle a year passes the depth where it melts.
+- It has 381 parts in a million by volume of its dry air, 0.50 mbar, at 288.2 K (404 at 288.7 K with 4.26 oceans, 411 at 288.8 K with 4.3); the Earth with life of the gate has 0.426 mbar. The 278 that set the middle of C1 is missed by 37 percent; the mantle's 2.4·10^12 is 8 percent over the 2.2 that set 0.59 (C3).
+- The 530 parts in a million of Marty (2012) are over the cap of 10^-4, which would cut them; the middle lies below his range.
+
+## E2 What freezes (C2)
+
+- The shares 0.90, 0.98 and 0.68 are computed here; only the Earth's is held (0.88 to 0.92), and five Earths under it. Early air in balance with a magma ocean is rich in carbon (Bower and others 2022); Kite and Ford (2018, section 3.1) start from the carbon of the surface after it; in the freezing magma oceans that Constantinou and others (2026, section 4.1) follow, carbon goes to the first air and 50 parts in a million of carbon dioxide stay in the rock (Elkins-Tanton 2008, as they report it). Test "a freezing magma ocean".
+
+## E3 Land weathering (C5)
+
+- The e-folding over 35 K lies near the 34 K in the middle of what the inversion of Krissansen-Totton and Catling (2017) leaves, 0.24 to 0.44 for the power of carbon dioxide and 22 to 45 K, as their one exponent holds the warmth of runoff and of the rate of the rock together (equation 2).
+- Maher and Chamberlain (2014, section S5) find the rate of the rock itself to add little, as faster dissolving also leaches the soil sooner.
+- Not taken: 0.3 and 13.7 K of Walker and others (1981), given for illustration, where the inversion fits the record of the last hundred million years.
+
+## E4 The past of an Earth (C9)
+
+- At the end of the step in which its magma ocean freezes, 32 million years, it has 28 bar of carbon dioxide, after weathering has begun (the 0.90 of 1.6·10^22 mol is some 120 bar), and weathering takes it to 2.5 bar by 40 million years and 1.15 by 100 million, at 368, 333 and 313 K, so its sea stays open.
+- Under the fainter young Sun it has 0.70 bar 4.0 billion years ago, 0.58 bar 3.8 and 0.125 bar 2.5 (0.117 at 2.46), at 305, 303 and 291 K; its sea is open on 0.82 of it or more at every step, so the faint young Sun does not freeze it, and it is at 291 to 305 K through the Archean.
+- Catling and Zahnle (2020) give 0.004 to 0.03 bar for carbon dioxide that alone warms the young Earth at 2.5 (here 0.125) and 0.024 to 1 bar at 4 (here 0.70); their table 1 gives 0.05 to 0.15 bar from a soil 2.46 billion years old (here 0.117) and 0.003 to 0.015 bar from one 2.69 billion years old (here 0.16). A whole-air model that Charnay and others (2020, section 3.1) cite needs 0.04 bar at 2.5 and 0.2 bar at 3.8 for 288 K. Krissansen-Totton and others (2018): 271 to 314 K.
+- It falls to 123 parts in a million half a billion years from now and 44 a billion years from now, never below the 10 of plants until it runs away. Graham and others (2024) find weathering that follows warmth weakly keeps plants alive 1.6 to 1.9 billion years; Caldeira and Kasting (1992) find the 10 within 0.9.
+- Between 5.62 and 5.86 billion years, at 1.11 to 1.14 of its light now, it runs away: its sea goes into its air over a ground at 1260 K, its crust and continents give back 28 bar of carbon dioxide, and it stays steam, with 0.17 of the 0.88 oceans outside its rock left at 9 billion years, over 1071 K.
+
+## E5 Air and sea (C8)
+
+- The sea of the Earth holds 50 parts for each its air holds, where Kite and Ford (2018) give 60 (test "the sea holds").
+- Under 100 km of sea over 50 km of crust there is 0.27 mol of sodium for each kilogram of sea, the 0.3 of Kite and Ford (2018), and on an Earth 60 bar of carbon dioxide for each kilometer of rock leached, within the 70 bar that its calcium, magnesium and iron could take as carbonate (test "a sea too deep").
+- Sea floors over 1 GPa: Kite and Ford (2018, section 4.1, figure 9) find such worlds keep habitable water longest at 0.2 to 20 bar of carbon dioxide; in their sweep, which spreads carbon a hundredfold and leached rock five hundredfold, about a quarter never have habitable water for too much carbon dioxide and a quarter so little that it hardly warms them (section 4.3); they end life at 450 K.
+
+## E6 Frozen worlds (C9)
+
+- An Earth frozen whole opens again at 0.55 percent of carbon dioxide by volume under the Sun now and at 2.3 percent under the 0.94 of that light of 700 million years ago (`zonedClimate` on the Earth of `bands.test.ts` with 0.84 bar of nitrogen, computed here), where Hoffman and others (2017) give 1 to 10 percent for the end of the snowball of the Cryogenian; test "a frozen Earth thaws" holds other lights. Menou (2015): cycles of 70 to 517 million years, warm for 0.8 to 28 percent of them.
+
+## E7 Still lid (C4, C7)
+
+- The same Earth under one still lid (plates switched off in a copy of the code) melts 320 km³ a year at first, 200 at 0.5 billion years, 136 at 1 and 30 at 3, and next to none from 3.8, and gives off 2·10^12 mol a year from 40 to 80 million years, 1.0 to 1.8·10^14 from 0.13 to 1 billion years, as the melt that brings up the heat above 2000 K sweeps carbon from more of its mantle, 5.5·10^13 at 2, 1.4·10^13 at 3.2 and none from 4.2.
+- Foley and Smye (2018, figure 4) give off about 10^15 at first, 10^14 within a few hundred million years and 3·10^13 to 2 billion years, more than the Earth for about 2 billion years (section 4.1).
+- At the end of the step in which its magma ocean freezes it has 81 bar of carbon dioxide at 374 K, which weathering takes to 1.3 bar by 56 million years and to a thin 44 mbar by 75, when its sea freezes for a while, and 0.53 bar by 100. Its sea is open on 0.53 to 0.77 of it from 0.1 to 3.6 billion years at 279 to 311 K under 0.0012 to 1.1 bar, and freezes over by 3.8 as its giving off dwindles and the last melt it weathers takes its carbon dioxide down to 0.02 mbar; at 4.567 billion years it is at 251 K under 3.5 mbar.
+- Foley and Smye (2018) keep one temperate for 1 to 2 billion years by its degassing; Tosi and others (2017) find a still-lid Earth 1 AU from the Sun warm enough for water at its surface nearly through its whole life.
+
+## E8 Published points with no comparison here
+
+- Carbon dioxide falls by 3.92 ± 0.24 decades for each unit of light over that of the Earth for planets like it (Lehmer and others 2020); Venus holds about 90 bar of carbon dioxide (gate `venus` "free 2.5 oceans" 70 to 115) and about 3 of nitrogen; Hu and others (2015) find less than a bar for early Mars. Rows of the census: `zone`, `zone-open`, `zone-cycling`, `dioxide-0.1`.
