@@ -376,6 +376,16 @@ test("the heat of a body warms the ground under its steam, but not past its own 
   }
 });
 
+test("the ground lies where what passes its rock is what its steam lets through", () => {
+  const lidded: Beneath = { rock: 1900, own: 0.05, still: 1e-6, stir: 2e-3, lid: 0.5 };
+  const carried: Beneath = { rock: 1e6, own: 0.55, still: 0, stir: 0, lid: 0 };
+  for (const bars of [30, 100, 300, 700]) {
+    const ground = deepGround(1300, lidded, bars * BAR, EARTH_PULL);
+    const steady = deepGround(1300, carried, bars * BAR, EARTH_PULL);
+    assert.ok(Math.abs(ground / steady - 1) < 1e-5, `${bars} bar, ${ground} and ${steady}`);
+  }
+});
+
 test("the ground of a world that ran away warms as its star brightens and melts only late", () => {
   const ages = [0.98, 1.05, 1.1, 1.15, 1.17];
   const grounds = ages.map((age) => {

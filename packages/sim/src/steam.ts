@@ -272,6 +272,9 @@ export function deepGround(lit: number, beneath: Beneath, steam: number, pull: n
   for (let turn = 0; turn < TURNS && high - low > CLOSE * high; turn++) {
     const middle = (low * under - high * over) / (under - over);
     const off = overAt(middle);
+    if (off === 0) {
+      return middle;
+    }
     if (off > 0) {
       low = middle;
       over = off;
