@@ -14,6 +14,8 @@ Status: the second stage is playable, with roads, garrisons and aimed attacks ad
 
 ## Documentation
 
+- [Aims](docs/aims.md)
+- [Verification](docs/verify.md)
 - [Game design](docs/design.md)
 - [Architecture](docs/architecture.md)
 - [Client](docs/client.md)

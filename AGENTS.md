@@ -15,6 +15,11 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 - Write commit messages in English: an imperative subject of at most 72 characters, and a body only when the reason for the change is not obvious.
 - Do not add git hooks. Following these rules is the agent's responsibility.
 
+## Before work
+
+- Read `docs/aims.md` for what is wanted and how close is close enough, and `docs/verify.md` for the commands that check it.
+- Read the pages of your topic in `docs/nature/`, which `docs/nature/index.md` lists, and the pages they name. Do not read the folder whole.
+
 ## Code
 
 - TypeScript in strict mode.
@@ -27,6 +32,8 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 
 - English only, compact, written for agents: the rule first, its reason short, no pseudocode.
 - Each document is the source of truth for its part. Update it in the same commit as the change it describes.
+  - `docs/aims.md`: what the project wants, and how close is close enough.
+  - `docs/verify.md`: the commands that check a change, and what misleads.
   - `docs/design.md`: the rules of the game.
   - `docs/architecture.md`: decisions shared by all packages, the protocol, the server, the flight and the stability runner.
   - `docs/client.md`: the browser client.
@@ -41,7 +48,7 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 - What is wrong and not mended is an issue; the page of its topic names the issue and the size of the gap.
 - How close is close enough stands on the page of its topic with its source, and is wide where the model is young.
 - A step has one aim. What is found beside it goes to the open flaws and is not mended in that step.
-- `pnpm run docs` holds this form: links, sizes, names of code, citations, counts, history and marks. Its limits and the numbers allowed now are in `packages/sim/docs/limits.json`. A number only falls: `pnpm run docs --accept` lowers it, and it is never raised to pass.
+- `pnpm run docs` holds this form: links, sizes, names of code, citations, counts and history. Its limits and the numbers allowed now are in `packages/sim/docs/limits.json`. A number only falls: `pnpm run docs --accept` lowers it, and it is never raised to pass. It only tells how many numbers are "chosen for play" or "unchecked": a new number is marked honestly, not left unmarked to keep them low.
 - Do not add other documents unless the user asks.
 
 ## Verification
