@@ -16,6 +16,7 @@ import {
   type Zoned,
   zonedClimate,
 } from "./bands.ts";
+import type { Trap } from "./books.ts";
 import {
   aloftOf,
   balancedOf,
@@ -311,12 +312,14 @@ export function shaped(
   const { skyThen, swingThen, swinging, sky, grownAs, clearing, hard, litAt } = frame;
   const { opening, past, cooled, bornFrost, airy, holding, water, frozenHeld } = frame;
   const { parts, fromBlend, decay, hue, hoarded, parted, freedShare, freezing } = frame;
-  let frost: Frost | null = bornFrost;
-  let cold: number | undefined;
-  let wet: number | null | undefined;
-  let sunk = 0;
-  let coldAt = 0;
-  let washing: Wash | null = null;
+  const trap: Trap = {
+    frost: bornFrost,
+    cold: undefined,
+    wet: undefined,
+    sunk: 0,
+    coldAt: 0,
+    washing: null,
+  };
   const fled = GASES.map(() => 0);
   let escaped = 0;
   let walked = false;
@@ -352,7 +355,7 @@ export function shaped(
         : amount,
     );
     if (airing !== null && airing.spare > 0) {
-      const aloft = cold === undefined ? kept : aloftIn(kept, cold, wet);
+      const aloft = trap.cold === undefined ? kept : aloftIn(kept, trap.cold, trap.wet);
       kept[HYDROGEN] += hydrogenOf(
         airing.spare,
         airing.face,
@@ -544,7 +547,7 @@ export function shaped(
     if (lot.beyond || steps.length === 0 || !(heavyOf(stock) > 0)) {
       return STAYING;
     }
-    const aloft = cold === undefined ? stock : aloftIn(stock, cold, wet);
+    const aloft = trap.cold === undefined ? stock : aloftIn(stock, trap.cold, trap.wet);
     const cooled = cooledOf(aloft);
     const pressed = column / mass;
     let lost = 0;
@@ -569,10 +572,10 @@ export function shaped(
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
   const releaseBy = (time: number) => {
-    if (coldAt < freezing && time >= freezing) {
-      cold = undefined;
-      wet = undefined;
-      sunk = 0;
+    if (trap.coldAt < freezing && time >= freezing) {
+      trap.cold = undefined;
+      trap.wet = undefined;
+      trap.sunk = 0;
     }
   };
   const nitrogenOf = (degassed: number, grown: number, column: number, mass: number) =>
@@ -628,7 +631,7 @@ export function shaped(
     if (reading === null) {
       return true;
     }
-    return !litBy(reading, light / reading.light, frost).frozen;
+    return !litBy(reading, light / reading.light, trap.frost).frozen;
   };
   const openingAt: Opening = (light, boil) => {
     if (reading === null || openedAt(boil)) {
@@ -833,11 +836,11 @@ export function shaped(
     ) => {
       const ground = Math.min(surfaces[surfaces.length - 1]?.heat ?? 0, coldest ?? 0);
       const kept =
-        sunk > 0 &&
+        trap.sunk > 0 &&
         wettest === null &&
         at.light < at.boil &&
         sealedUnder(layer, ground, place.flow ?? 0, pull);
-      const buried = kept ? Math.min(sunk, (HYDRATE_HELD * open) / at.mass) : 0;
+      const buried = kept ? Math.min(trap.sunk, (HYDRATE_HELD * open) / at.mass) : 0;
       const carbon =
         flows === null || lot.beyond
           ? null
@@ -871,22 +874,22 @@ export function shaped(
       const zoned = zonedClimate(given, place, before, rained || weathering);
       return { zoned, given, carbon, fled: leaving, wash: washOf(zoned) };
     };
-    const found = roundOf(frost, washing, cold, wet);
+    const found = roundOf(trap.frost, trap.washing, trap.cold, trap.wet);
     if (found.carbon === null) {
       return { ...found, cycling: false };
     }
     const heat = found.zoned.climate.heat;
     const land = 1 - found.zoned.bands.flooded;
-    const used = washedOf(washFrom(frost, washing)(land), heat);
+    const used = washedOf(washFrom(trap.frost, trap.washing)(land), heat);
     const now = found.wash === null ? 0 : washedOf({ ...found.wash, land }, heat);
-    const thawing = thawedOf(found.zoned.frost) > thawedOf(frost) + THAWING;
+    const thawing = thawedOf(found.zoned.frost) > thawedOf(trap.frost) + THAWING;
     const washed = found.wash !== null && Math.abs(now - used) > WASHING * Math.max(now, used);
     const again = thawing || washed;
     const settled = again
       ? roundOf(found.zoned.frost, found.wash, found.zoned.cold, found.zoned.wet)
       : found;
     const { open: unfrozen, flooded } = settled.zoned.bands;
-    const assumed = thawedOf(again ? found.zoned.frost : frost);
+    const assumed = thawedOf(again ? found.zoned.frost : trap.frost);
     return { ...settled, cycling: unfrozen <= 0 && flooded > 0 && assumed > THAWING };
   };
   type Balance = ReturnType<typeof zonedFor>;
@@ -901,7 +904,7 @@ export function shaped(
     if (ends === null || thawedOf(swung.frost) <= thawedOf(found.zoned.frost) + THAWING) {
       return { ...found, swung };
     }
-    frost = swung.frost;
+    trap.frost = swung.frost;
     const melted = solve();
     return { ...melted, swung: met(melted) };
   };
@@ -911,10 +914,10 @@ export function shaped(
     solve: (deck: Deck) => Solved,
     standing: boolean,
   ): Solved => {
-    const kept = frost;
+    const kept = trap.frost;
     const held = ({ swung }: Solved) => swung.bands.open > 0;
     const again = (deck: Deck) => {
-      frost = kept;
+      trap.frost = kept;
       return solve(deck);
     };
     const found = solve(before);
@@ -1053,8 +1056,8 @@ export function shaped(
       });
       if (!zoning) {
         const given = { ...volatilesOf(null, fleeing(null)), flow };
-        const trap = loneCold(sky) * climateOf(given).heat;
-        return { climate: climateOf({ ...given, cold: trap }), bands: null, giving: 0 };
+        const coldest = loneCold(sky) * climateOf(given).heat;
+        return { climate: climateOf({ ...given, cold: coldest }), bands: null, giving: 0 };
       }
       const place: Place = {
         sky,
@@ -1072,9 +1075,9 @@ export function shaped(
       };
       const shone = place.host + place.lent + place.fall;
       const lit = lightAt(glow, site.distance);
-      if (cooled !== null && cooled < lit && frost === null) {
+      if (cooled !== null && cooled < lit && trap.frost === null) {
         const dim = litBy({ given: volatilesOf(null), place }, cooled / lit, null);
-        frost = dim.frozen ? FROZEN_OVER : null;
+        trap.frost = dim.frozen ? FROZEN_OVER : null;
       }
       const solve = (over: Deck) => {
         deck = over;
@@ -1272,13 +1275,13 @@ export function shaped(
       );
       return { ...solved, place, column, flow, lag, breath, stockAt };
     };
-    const kept = frost;
+    const kept = trap.frost;
     const steamed = node.light >= node.boil && node.steady ? open : 0;
     const airless = !node.steady && !held.includes(true);
     let read = readOn(airless ? node.radius : widthUnder(node, steamed));
     const aloft = (steamIn(read.zoned.climate) * node.mass) / read.column;
     if (Math.abs(aloft - steamed) > WIDTH_LOST * node.mass) {
-      frost = kept;
+      trap.frost = kept;
       read = readOn(widthUnder(node, aloft));
     }
     const { zoned, given, carbon, fled: leaving, cycling, swung } = read;
@@ -1304,12 +1307,12 @@ export function shaped(
       fled[NITROGEN] = (given * node.mass) / column;
     }
     escaped = walk.nodes.length;
-    frost = swung.frost;
-    cold = zoned.cold;
-    wet = zoned.wet;
-    sunk = (cagedIn(swung.bands) * 4 * Math.PI * radius ** 2) / node.mass;
-    coldAt = node.time;
-    washing = washOf(zoned);
+    trap.frost = swung.frost;
+    trap.cold = zoned.cold;
+    trap.wet = zoned.wet;
+    trap.sunk = (cagedIn(swung.bands) * 4 * Math.PI * radius ** 2) / node.mass;
+    trap.coldAt = node.time;
+    trap.washing = washOf(zoned);
     stood = standingOn(node.mass, radius);
     reading = zoned.frozen ? { given, place, light: node.light } : null;
     if (swung.bands.flooded > 0) {
@@ -1619,7 +1622,7 @@ export function shaped(
   const warmable = (from: Kept, { bands }: Physics) => {
     if (bands !== undefined) {
       const again = (flow: number, beneath: Beneath | null): Warmed => {
-        frost = bornFrost;
+        trap.frost = bornFrost;
         const next = settling(EARTH_DEGASSED, powerOf({ flow }, from.radius), beneath);
         const body = bodyOf(next, null);
         warmable(next, body);
