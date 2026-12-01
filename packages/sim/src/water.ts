@@ -1,11 +1,11 @@
 import { SEA_SALT } from "./bands.ts";
+import { type Mixed, outflowOf, UNMIXED } from "./outflow.ts";
 import {
   columnOf,
   condensesAt,
-  EARTH_MASS,
-  EARTH_RADIUS,
   GRAVITY,
   holdsSteam,
+  liftable,
   meltingAt,
   RADIATION,
   runawayLight,
@@ -14,7 +14,6 @@ import {
   steamedGround,
   steamTipping,
   type Tipping,
-  XUV_SHARE,
   YEAR,
 } from "./physics.ts";
 import { type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
@@ -58,11 +57,23 @@ export interface Then {
   molten: number;
   freed: number;
   boil: number;
+  escape: Escape;
 }
 
-export interface Lifted {
-  water: number;
-  left: number;
+export interface Escape {
+  from: number;
+  to: number;
+  mass: number;
+  radius: number;
+  distance: number;
+  most: number;
+  spent: number;
+  share: number;
+  carried: Mixed;
+}
+
+export function spareOf({ most, spent, share }: Escape, driven: number): number {
+  return Math.min((1 - share) * driven, Math.max(0, most - spent));
 }
 
 export interface Past {
@@ -81,10 +92,6 @@ const NODES = 8;
 const WET_STEP = 2.5e8 * YEAR;
 const NODE_SLACK = 1e-9;
 export const WIDTH_POWER = 1 / 3.7;
-const WATER_PER_HYDROGEN = 9;
-const OXYGEN_PER_HYDROGEN = 8;
-const DRAGGING = [0.18, 0.3];
-const OXYGEN_IN_WATER = 8 / 9;
 const SENTS_KEPT = 4096;
 export const BARE_ICE = 260;
 export const KEPT_FROZEN = 0.2;
@@ -129,19 +136,6 @@ export function sentOf(shine: (time: number) => Shine, from: number): number {
   }
   kept.set(from, sent);
   return sent;
-}
-
-export function liftedOf(mass: number, radius: number, dose: number, span: number): Lifted {
-  const [flux, share] = DRAGGING;
-  const critical =
-    flux * (mass / EARTH_MASS) ** 2 * (radius / EARTH_RADIUS) ** -3 * (share / XUV_SHARE);
-  const over = dose / span / critical;
-  const dragged = over < 1 ? 0 : (over - 1) / (over + 8);
-  const lifted = (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
-  return {
-    water: (WATER_PER_HYDROGEN * lifted) / (1 + OXYGEN_PER_HYDROGEN * dragged),
-    left: OXYGEN_IN_WATER * (1 - dragged),
-  };
 }
 
 export function nodesTo(age: number, marks: number[] = []): number[] {
@@ -200,6 +194,7 @@ export function walkOf(
   record: Chronicle,
   tipped: Tipped = unseen,
   seeping: Seeping = () => null,
+  mixing: () => Mixed = () => UNMIXED,
 ): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
@@ -276,15 +271,42 @@ export function walkOf(
           middle >= course.dawn ? peaked : 0,
           time >= course.dawn ? then.peaked : 0,
         );
+        const from = Math.max(before, clear);
+        const doseBetween = (start: number, to: number) =>
+          sentBetween(hard, start, to) / (4 * Math.PI * distance ** 2);
+        const fled: Escape = {
+          from,
+          to: time,
+          mass,
+          radius,
+          distance,
+          most: liftable(mass, radius, doseBetween(from, time)),
+          spent: 0,
+          share: 0,
+          carried: UNMIXED,
+        };
         const liftedBy = (start: number, to: number, melted: boolean, seep: Seep | null = null) => {
-          const from = Math.max(start, clear);
-          const dose = sentBetween(hard, from, to) / (4 * Math.PI * distance ** 2);
-          if (!(to > from)) {
+          const opened = Math.max(start, clear);
+          const span = to - opened;
+          if (!(span > 0)) {
             return 0;
           }
-          const most = liftedOf(mass, radius, dose, to - from);
-          const lifted = seep === null ? most : seepedOf(seep, most.water, most.left, to - from);
+          const dose = doseBetween(opened, to);
+          const mixed = seep === null && before >= freezing ? mixing() : UNMIXED;
+          const flow = outflowOf(mass, radius, dose, span, bare, mixed);
+          const lifted = seep === null ? flow : seepedOf(seep, flow.water, flow.left, span);
           const water = Math.max(0, Math.min(bare, lifted.water));
+          const part = flow.water > 0 ? Math.min(1, water / flow.water) : 0;
+          fled.spent = part * flow.lifted;
+          if (seep === null && flow.carried !== null) {
+            const { oxygen, nitrogen, carbon } = flow.carried;
+            fled.share = part;
+            fled.carried = {
+              oxygen: part * oxygen,
+              nitrogen: part * nitrogen,
+              carbon: part * carbon,
+            };
+          }
           if (melted) {
             molten += lifted.left * water;
           } else {
@@ -334,6 +356,7 @@ export function walkOf(
           molten,
           freed,
           boil: boilOf(time, then),
+          escape: fled,
         });
         before = time;
       }

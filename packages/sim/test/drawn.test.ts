@@ -434,7 +434,7 @@ test("rare bodies turn up among many systems", () => {
   );
   assert.ok(paired > 3 && paired < 45, `companions ${paired}`);
   const molten = having((physics) => moltenOf(physics) > 0.02);
-  assert.ok(molten > 8 && molten < 90, `lava ${molten}`);
+  assert.ok(molten > 8 && molten < 110, `lava ${molten}`);
   const lumpy = having((physics) => roughOf(physics) > 0.5);
   assert.ok(lumpy > 150, `lumps ${lumpy}`);
   const glowing = having((physics) => physics.orbit > 0 && wrapped(physics) && physics.heat > 800);

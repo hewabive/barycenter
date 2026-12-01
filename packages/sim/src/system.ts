@@ -82,6 +82,7 @@ import { bulgeOf, bulgingOf, quickestOf, radiusOf, turningOf, wrapped } from "./
 import { type Birth, birthOf, debrisOf, moonMix, planetMix } from "./mix.ts";
 import { breaksOf, type Spin, stageAt } from "./momentum.ts";
 import { frozenNitrogen, NITROGEN_PER_CARBON, NITROGEN_SPREAD, nitrogenGiven } from "./nitrogen.ts";
+import { type Mixed, UNMIXED } from "./outflow.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf, type Turn } from "./pairs.ts";
 import { HYDRATE_HELD } from "./phases.ts";
 import {
@@ -275,6 +276,7 @@ import {
   ROCK_WATER_MOST,
   type Seeping,
   sentOf,
+  spareOf,
   type Then,
   type Tipped,
   WHOLE,
@@ -1793,7 +1795,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     age: site.star.age,
   };
   const fled = GASES.map(() => 0);
-  let fledAt = 0;
+  let escaped = 0;
   let walked = false;
   const clearing = Math.max(course.clear ?? 0, frozenAt(course));
   const hard = (time: number) => record.shine(time).hard;
@@ -1908,23 +1910,32 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   };
   const takenOf = (column: number, mass: number) =>
     fled.map((kilograms) => (kilograms * column) / mass);
-  const fleeOf = (
-    stock: number[],
-    body: { mass: number; radius: number },
-    column: number,
-    distance: number,
-    from: number,
-    to: number,
-  ) => {
-    if (lot.beyond || !(heavyOf(stock) > 0)) {
+  const fleeOf = (stock: number[], mass: number, column: number) => {
+    const steps = walk.nodes.slice(escaped);
+    if (lot.beyond || steps.length === 0 || !(heavyOf(stock) > 0)) {
       return STAYING;
     }
     const aloft = cold === undefined ? stock : aloftIn(stock, cold, wet);
-    const lost = fledBetween(hard, Math.max(from, clearing), to, distance, {
-      ...body,
-      cooled: cooledOf(aloft),
+    const cooled = cooledOf(aloft);
+    const pressed = column / mass;
+    let lost = 0;
+    const dragged = [0, 0, 0];
+    for (const { escape: step } of steps) {
+      const { mass: whole, radius, distance, carried } = step;
+      const from = Math.max(step.from, clearing);
+      const body = { mass: whole, radius, cooled };
+      lost += spareOf(step, fledBetween(hard, from, step.to, distance, body));
+      dragged[0] += carried.oxygen;
+      dragged[1] += carried.nitrogen;
+      dragged[2] += carried.carbon;
+    }
+    const shares = fledShares(stock, aloft, lost * pressed);
+    [OXYGEN, NITROGEN, DIOXIDE].forEach((index, at) => {
+      if (dragged[at] > 0 && stock[index] > 0) {
+        shares[index] = Math.min(1, shares[index] + (dragged[at] * pressed) / stock[index]);
+      }
     });
-    return fledShares(stock, aloft, (lost * column) / body.mass);
+    return shares;
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
@@ -2323,9 +2334,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
           biota,
         );
       const fleeing = (dioxide: number | null) =>
-        walked
-          ? fleeOf(stockAt(dioxide), { mass, radius }, column, site.distance, fledAt, site.star.age)
-          : STAYING;
+        walked ? fleeOf(stockAt(dioxide), mass, column) : STAYING;
       const volatilesOf = (dioxide: number | null, leaving?: number[]): Volatiles => ({
         glow,
         distance: site.distance,
@@ -2463,8 +2472,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         airing,
         biota,
       );
-    const fleeing = (dioxide: number | null) =>
-      fleeOf(stockAt(dioxide), node, column, node.distance, fledAt, node.time);
+    const fleeing = (dioxide: number | null) => fleeOf(stockAt(dioxide), node.mass, column);
     const volatilesOf = (dioxide: number | null, leaving?: number[]): Volatiles => ({
       glow: lit,
       distance: node.distance,
@@ -2494,7 +2502,6 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     };
     const {
       zoned,
-      given,
       carbon,
       fled: leaving,
       cycling,
@@ -2530,7 +2537,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         fled[index] += (leaving[index] * amount * node.mass) / column;
       }
     });
-    fledAt = node.time;
+    escaped = walk.nodes.length;
     frost = swung.frost;
     cold = zoned.cold;
     wet = zoned.wet;
@@ -2592,7 +2599,21 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const radius = lostHard > WIDTH_LOST * born ? radiusOf(mass, shares) : framing.radius;
     return { ...once, mass, ...shares, radius, heat: LYING_HEAT, air: 0, gases: [] };
   };
-  const walk = walkOf(grownAs, course, record, tippingAt, seepAt);
+  const mixedNow = (): Mixed => {
+    const before = surfaces[surfaces.length - 1];
+    const node = walk.nodes[walk.nodes.length - 1];
+    if (before?.gases === undefined || node === undefined) {
+      return UNMIXED;
+    }
+    const weight = (before.air * node.mass) / columnOf(node.mass, node.radius);
+    const weighed = (index: number) => (before.gases?.[index] ?? 0) * weight;
+    return {
+      oxygen: weighed(OXYGEN),
+      nitrogen: weighed(NITROGEN),
+      carbon: weighed(DIOXIDE),
+    };
+  };
+  const walk = walkOf(grownAs, course, record, tippingAt, seepAt, mixedNow);
   const walkTo = (
     time: number,
     held: number,

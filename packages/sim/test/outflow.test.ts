@@ -1,0 +1,275 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { hardOf } from "../src/glare.ts";
+import { flowOf, type Mixed, outflowOf, UNMIXED } from "../src/outflow.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  classOf,
+  DALTON,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  fledBetween,
+  GIGAYEAR,
+  gravityOf,
+  lifeOf,
+  liftable,
+  SUN_MASS,
+  YEAR,
+  yearOf,
+} from "../src/physics.ts";
+import { recordOf, standing } from "../src/record.ts";
+import { sketchSystem } from "../src/system.ts";
+import { type Escape, spareOf, walkOf } from "../src/water.ts";
+
+const MEGAYEAR = 1e6 * YEAR;
+const OCEAN = 1.4e21;
+const ALOFT = 400;
+const AIR_NUMBER = 101325 / (BOLTZMANN * ALOFT);
+
+const of = (earths: number, radii: number) => [earths * EARTH_MASS, radii * EARTH_RADIUS] as const;
+const EARTH = of(1, 1);
+const MARS = of(0.107, 0.53);
+const HAL = of(0.355, 0.735);
+const SUPER = of(2.4, 1.28);
+const HEAVY = of(5, 1.5);
+
+const under = (
+  [mass, radius]: readonly [number, number],
+  light: number,
+  water: number,
+  mixed: Mixed = UNMIXED,
+) => outflowOf(mass, radius, light * MEGAYEAR, MEGAYEAR, water, mixed);
+
+const near = (found: number, wanted: number, share: number, label: string) =>
+  assert.ok(Math.abs(found - wanted) <= share * Math.abs(wanted), `${label}: ${found} ${wanted}`);
+
+test("pure steam loses its water and keeps its oxygen as Luger and Barnes find", () => {
+  for (const [earths, radii] of [
+    [1, 1],
+    [0.107, 0.53],
+    [5, 1.5],
+  ]) {
+    const body = of(earths, radii);
+    const critical = (0.18 * earths ** 2 * radii ** -3 * 0.3) / 0.1;
+    for (const light of [0.1, 0.5, 1, 3, 10, 100]) {
+      const label = `${earths} Earths under ${light} W/m²`;
+      const over = light / critical;
+      const dragged = over < 1 ? 0 : (over - 1) / (over + 8);
+      const { water, left } = under(body, light, OCEAN);
+      const lifted = liftable(...body, light * MEGAYEAR);
+      assert.ok(Math.abs((left * 9) / 8 - (1 - dragged)) < 0.01, `${label}: ${left}`);
+      near(water / lifted, 9 / (1 + 8 * dragged), 0.03, label);
+    }
+  }
+  near((under(EARTH, 10, OCEAN).left * 9) / 8, 0.34, 0.03, "an Earth under 10 W/m²");
+});
+
+test("steam drags nitrogen and carbon dioxide once its hydrogen flows fast enough", () => {
+  const trace = { oxygen: 0, nitrogen: 1e-3 * OCEAN, carbon: 1e-3 * OCEAN };
+  const starts: [body: typeof EARTH, oxygen: number, nitrogen: number, carbon: number][] = [
+    [MARS, 0.04, 0.16, 0.26],
+    [HAL, 0.17, 0.65, 1.07],
+    [EARTH, 0.53, 2.04, 3.36],
+    [SUPER, 1.46, 5.6, 9.25],
+    [HEAVY, 3.95, 15.1, 24.9],
+  ];
+  for (const [body, oxygen, nitrogen, carbon] of starts) {
+    const at = (light: number) => under(body, light, OCEAN, trace);
+    const label = `${body[0] / EARTH_MASS} Earths`;
+    const full = 8 / 9 - 1e-9;
+    assert.ok(at(0.85 * oxygen).left > full && at(1.15 * oxygen).left < full, `${label} oxygen`);
+    assert.equal(at(0.96 * nitrogen).carried?.nitrogen, 0, `${label} nitrogen`);
+    assert.ok((at(1.04 * nitrogen).carried?.nitrogen ?? 0) > 0, `${label} nitrogen`);
+    assert.equal(at(0.96 * carbon).carried?.carbon, 0, `${label} carbon dioxide`);
+    assert.ok((at(1.04 * carbon).carried?.carbon ?? 0) > 0, `${label} carbon dioxide`);
+  }
+  const shares: [body: typeof EARTH, shares: [number, number, number]][] = [
+    [MARS, [0.56, 0.94, 0.99]],
+    [HAL, [0, 0.79, 0.98]],
+    [EARTH, [0, 0.46, 0.93]],
+    [SUPER, [0, 0.04, 0.81]],
+    [HEAVY, [0, 0, 0.57]],
+  ];
+  for (const [body, wanted] of shares) {
+    [1, 10, 100].forEach((light, at) => {
+      const { water, carried } = under(body, light, OCEAN, trace);
+      const share = (carried?.carbon ?? 0) / trace.carbon / (water / OCEAN);
+      assert.ok(Math.abs(share - wanted[at]) < 0.01, `${light} W/m²: ${share} ${wanted[at]}`);
+    });
+  }
+});
+
+test("a minor gas is dragged as Odert and others give it, and the flow lifts what its energy can", () => {
+  const through = (gain: number, power: number) => 100 * gain * ALOFT ** power;
+  const spread = (gain: number) => 1e-4 * gain * AIR_NUMBER;
+  const oxygenIn = through(4.8e17, 0.75);
+  const minors: [gas: 1 | 2, weight: number, hydrogen: number, oxygen: number][] = [
+    [
+      1,
+      28,
+      spread(1.111 * (4 / 3) ** 1.801 * Math.exp(36.49 / 400)),
+      spread(1.32e-5 * 400 ** 1.774),
+    ],
+    [2, 44, through(8.4e17, 0.6), through(7.86e16, 0.776)],
+  ];
+  const pull = gravityOf(...EARTH);
+  for (const [gas, weight, hydrogen, oxygen] of minors) {
+    for (const lifted of [5e-9, 2e-8, 1e-7]) {
+      const parts = [0.5, 0, 0];
+      parts[gas] = 1e-9;
+      const { flux, shares } = flowOf(lifted, pull, parts);
+      const need = (grams: number) => (pull * (grams - 1) * DALTON) / (BOLTZMANN * ALOFT * flux);
+      const major = 1 - (need(16) * oxygenIn) / 1.5;
+      near(shares[0], major, 1e-6, "oxygen, their equation 4");
+      const ratio = hydrogen / oxygenIn;
+      const cross = hydrogen / oxygen;
+      const minor =
+        (1 - need(weight) * hydrogen + ratio * 0.5 * (1 - major) + cross * 0.5 * major) /
+        (1 + cross * 0.5);
+      near(shares[gas], minor, 1e-6, `${weight}, their equation 5`);
+    }
+  }
+  for (const parts of [
+    [0.5, 0.01, 0.02],
+    [0.5, 0.2, 0.2],
+    [3, 0, 0.4],
+    [0.5, 0, 0],
+  ]) {
+    for (const lifted of [1e-11, 1e-9, 1e-8, 1e-6]) {
+      const { flux, shares } = flowOf(lifted, pull, parts);
+      const mass = [16, 28, 44].reduce((sum, gas, at) => sum + gas * parts[at] * shares[at], 1);
+      near(flux * DALTON * mass, lifted, 1e-9, `${parts}`);
+      assert.ok(
+        shares.every((share) => share >= 0 && share < 1),
+        `${shares}`,
+      );
+    }
+  }
+});
+
+test("carbon dioxide leaves no faster than the steam over it and holds the hydrogen where it is most of the air", () => {
+  const trace = { oxygen: 0, nitrogen: 0, carbon: 0.01 * OCEAN };
+  for (const light of [1, 10, 100, 1000]) {
+    const { water, carried } = under(HAL, light, OCEAN, trace);
+    const share = (carried?.carbon ?? 0) / trace.carbon;
+    assert.ok(share <= water / OCEAN, `${share} of it and ${water / OCEAN} of the water`);
+  }
+  const thick = { oxygen: 0, nitrogen: 0, carbon: 100 * OCEAN };
+  const { water, lifted, carried, left } = under(EARTH, 100, OCEAN, thick);
+  assert.equal(carried, null);
+  assert.equal(left, 8 / 9);
+  const parts = thick.carbon / 44 / (2 * (OCEAN / 18));
+  const limit =
+    (gravityOf(...EARTH) * 43 * DALTON * 100 * 8.4e17 * ALOFT ** 0.6) /
+    (BOLTZMANN * ALOFT * (1 + parts));
+  const flux = water / 9 / DALTON / (4 * Math.PI * EARTH_RADIUS ** 2 * MEGAYEAR);
+  near(flux, limit, 0.05, "the hydrogen diffuses, their equation 4 with nothing dragged");
+  assert.ok(lifted < 0.01 * liftable(...EARTH, 100 * MEGAYEAR), `${lifted}`);
+});
+
+test("the hard light of a step is spent once, on the hydrogen first and on the heavy air after", () => {
+  const born = 0.3 * SUN_MASS;
+  const orbit = 0.1 * ASTRONOMICAL_UNIT;
+  const shine = (time: number) => {
+    const { glow, mass } = lifeOf(born, time);
+    return {
+      glow,
+      mass,
+      heat: 3400,
+      hue: 3400,
+      hard: hardOf(born, time, glow),
+      ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
+    };
+  };
+  const record = recordOf(shine, [], standing(orbit, yearOf(orbit, born)));
+  const hard = (time: number) => shine(time).hard;
+  let steamy = 0;
+  let dried = 0;
+  for (const [earths, radii, ice, carbon] of [
+    [0.36, 0.735, 0.02, 0.01],
+    [1, 1, 1e-3, 0.3],
+    [1, 1, 1e-4, 2],
+    [0.1, 0.52, 0.01, 0.1],
+  ]) {
+    const [mass, radius] = of(earths, radii);
+    const body = { whole: mass, mass, radius, ice, room: 0, age: 5 * GIGAYEAR };
+    const course = {
+      done: 1e7 * YEAR,
+      airborne: false,
+      dawn: 0,
+      steam: 2e6 * YEAR,
+      clear: 5e6 * YEAR,
+    };
+    const walk = walkOf(body, course, record, undefined, undefined, () => ({
+      oxygen: 0,
+      nitrogen: 0.01 * carbon * ice * mass,
+      carbon: carbon * ice * mass,
+    }));
+    walk.to(body.age);
+    let before = { water: 0, left: 0 };
+    for (const { escape: step, time, grown, water, molten, freed } of walk.nodes) {
+      const label = `${earths} Earths at ${time / MEGAYEAR}`;
+      const left = molten + freed;
+      if (grown === 1 && step.from > course.done) {
+        const gone = before.water - water;
+        const { oxygen, nitrogen, carbon: carried } = step.carried;
+        const lifted = gone - (left - before.left) + oxygen + nitrogen + carried;
+        assert.ok(lifted <= step.spent * (1 + 1e-6) + 1e-9 * mass, `${label}: ${lifted}`);
+        steamy += step.share > 0 ? 1 : 0;
+        dried += step.share > 0 && step.share < 1 ? 1 : 0;
+      }
+      assert.ok(step.spent <= step.most * (1 + 1e-12), `${label}: ${step.spent} ${step.most}`);
+      for (const cooled of [0, 1]) {
+        const around = { mass: step.mass, radius: step.radius, cooled };
+        const driven = fledBetween(hard, step.from, step.to, step.distance, around);
+        assert.ok(driven <= step.most * (1 + 1e-12), `${label}: ${driven}`);
+        const heavy = spareOf(step, driven);
+        assert.ok(step.spent + heavy <= step.most * (1 + 1e-12), `${label}: ${heavy}`);
+        assert.ok(step.share < 1 || heavy === 0, label);
+      }
+      before = { water, left };
+    }
+  }
+  assert.ok(steamy > 20 && dried > 0, `${steamy} ${dried}`);
+  const idle: Escape = {
+    from: 0,
+    to: 1,
+    mass: 1,
+    radius: 1,
+    distance: 1,
+    most: 10,
+    spent: 0,
+    share: 0,
+    carried: UNMIXED,
+  };
+  assert.equal(spareOf(idle, 4), 4);
+  assert.equal(spareOf({ ...idle, spent: 7 }, 4), 3);
+  assert.equal(spareOf({ ...idle, spent: 5, share: 0.5 }, 4), 2);
+});
+
+const ONCE_LOOPING: [seed: number, name: string][] = [
+  [475964, "Hal"],
+  [727656, "Moliis"],
+  [391947, "Kelia"],
+  [345338, "Vivem"],
+  [69474, "Artus"],
+  [798927, "Tamis"],
+];
+
+test("steam that rains out under its own carbon dioxide stays a sea as its star brightens", () => {
+  for (const [seed, name] of ONCE_LOOPING) {
+    const system = sketchSystem(seed, { star: null, age: 12 * GIGAYEAR });
+    const body = system.bodies.find((each) => each.name === name);
+    const past = body?.physics.vent?.past ?? [];
+    const label = `seed ${seed}, ${name}`;
+    const first = past.findIndex(({ sea }) => sea);
+    assert.ok(body !== undefined && first > 0, label);
+    const rained = past.findLastIndex(({ heat, sea }) => !sea && heat > 1000) + 1;
+    assert.ok(past[rained].since < 0.5 * GIGAYEAR, `${label}: ${past[rained].since / GIGAYEAR}`);
+    for (const { sea, air, since } of past.slice(rained)) {
+      assert.ok(sea && air > 1e5, `${label} at ${since / GIGAYEAR}`);
+    }
+    assert.equal(classOf(body.physics), "ocean world", label);
+  }
+});

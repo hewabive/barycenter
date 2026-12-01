@@ -1278,6 +1278,10 @@ export function shoreOf(mass: number, radius: number, cooled: number): number {
   return SHORE * fast ** SHORE_POWER * SHORE_COOLED ** reach;
 }
 
+export function liftable(mass: number, radius: number, dose: number): number {
+  return (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
+}
+
 export function fledBetween(
   hard: (time: number) => number,
   from: number,
@@ -1297,7 +1301,7 @@ export function fledBetween(
   };
   const middle = Math.sqrt(from * to);
   const dose = (Math.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
-  return (XUV_SHARE * Math.PI * body.radius ** 3 * dose) / (GRAVITY * body.mass);
+  return liftable(body.mass, body.radius, dose);
 }
 
 export function cooledOf(stock: number[]): number {
