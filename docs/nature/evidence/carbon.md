@@ -36,7 +36,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E6 Frozen worlds (C9)
 
-- An Earth frozen whole opens again at 0.55 percent of carbon dioxide by volume under the Sun now and at 2.3 percent under the 0.94 of that light of 700 million years ago (`zonedClimate` on the Earth of `bands.test.ts` with 0.84 bar of nitrogen, computed here), where Hoffman and others (2017) give 1 to 10 percent for the end of the snowball of the Cryogenian; test "a frozen Earth thaws" holds other lights. Menou (2015): cycles of 70 to 517 million years, warm for 0.8 to 28 percent of them.
+- An Earth frozen whole opens again at 0.55 percent of carbon dioxide by volume under the Sun now and at 2.3 percent under the 0.94 of that light of 700 million years ago (`zonedClimate` on the Earth of `bands.test.ts` with 0.84 bar of nitrogen, frozen under 0.6 and then 0.8 of that light, not a walked past; with its 0.21 bar of oxygen 0.49 and 2.0; computed here), where Hoffman and others (2017) give 1 to 10 percent for the end of the snowball of the Cryogenian; test "a frozen Earth thaws" holds other lights. Menou (2015): cycles of 70 to 517 million years, warm for 0.8 to 28 percent of them.
 
 ## E7 Still lid (C4, C7)
 
