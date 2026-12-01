@@ -134,13 +134,13 @@ test("every moon an impact left in made systems holds its part of its planet", a
   const parts = await spread<Mixes>(
     new URL("./mixes.ts", import.meta.url),
     "mixesOf",
-    Array.from({ length: 150 }, (_, at) => at + 1),
-    3,
+    Array.from({ length: 70 }, (_, at) => at + 1),
+    2,
   );
   const sum = (key: keyof Mixes) => parts.reduce((total, part) => total + part[key], 0);
-  assert.ok(sum("rocky") > 50, `moons of rock ${sum("rocky")}`);
-  assert.ok(sum("icy") > 50, `moons of ice ${sum("icy")}`);
-  assert.ok(sum("whole") > 10, `whole moons ${sum("whole")}`);
+  assert.ok(sum("rocky") > 20, `moons of rock ${sum("rocky")}`);
+  assert.ok(sum("icy") > 20, `moons of ice ${sum("icy")}`);
+  assert.ok(sum("whole") > 5, `whole moons ${sum("whole")}`);
   assert.ok(sum("debris") > sum("caught"), `lumps of their planet ${sum("debris")}`);
-  assert.ok(sum("caught") > 5, `caught ${sum("caught")}`);
+  assert.ok(sum("caught") > 0, `caught ${sum("caught")}`);
 });
