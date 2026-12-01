@@ -1,0 +1,211 @@
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
+import {
+  acceptedOf,
+  type Break,
+  brokenBy,
+  type Cell,
+  compared,
+  type Golden,
+  MEASURES,
+  type Move,
+  type Row,
+} from "../gate/compare.ts";
+import { BODIES, STRETCHES, type Stretch, textsOf } from "../gate/rows.ts";
+import { sketchSystem } from "../src/index.ts";
+
+type Bodied = keyof typeof BODIES;
+type Group = Bodied | "hash" | "time";
+
+const GOLDEN = new URL("../gate/golden.json", import.meta.url);
+const BODIED: Bodied[] = ["measured", "solar", "venus", "named", "edges"];
+const GROUPS: Group[] = [...BODIED, "hash", "time"];
+const JOBS_MOST = 3;
+const TIMED = 100;
+const NAME_WIDTH = 24;
+const KIND_WIDTH = 18;
+const CELL_WIDTH = 10;
+
+const { values } = parseArgs({
+  options: {
+    group: { type: "string" },
+    accept: { type: "boolean", default: false },
+    list: { type: "boolean", default: false },
+    jobs: { type: "string", default: String(JOBS_MOST) },
+    part: { type: "string" },
+  },
+});
+
+const jobs = Number(values.jobs);
+const chosen = GROUPS.filter((group) => values.group === undefined || values.group === group);
+if (chosen.length === 0 || !(jobs >= 1 && jobs <= JOBS_MOST)) {
+  throw new Error(
+    `Use --group ${GROUPS.join("|")} --jobs 1..${JOBS_MOST} [--list] [--accept], each optional.`,
+  );
+}
+
+function print(line: string): void {
+  process.stdout.write(`${line}\n`);
+}
+
+function hire(part: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [process.argv[1], "--part", part], {
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    const chunks: Buffer[] = [];
+    child.stdout.on("data", (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) {
+        resolve(Buffer.concat(chunks));
+      } else {
+        reject(new Error(`The worker on ${part} stopped with code ${code}.`));
+      }
+    });
+  });
+}
+
+async function hireAll(parts: string[]): Promise<Map<string, Buffer>> {
+  const told = new Map<string, Buffer>();
+  const waiting = [...parts];
+  const work = async () => {
+    for (let part = waiting.shift(); part !== undefined; part = waiting.shift()) {
+      told.set(part, await hire(part));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(jobs, parts.length) }, work));
+  return told;
+}
+
+function write(text: string): Promise<void> {
+  return new Promise((resolve) => {
+    process.stdout.write(text, () => resolve());
+  });
+}
+
+function timed(): number {
+  const start = performance.now();
+  for (let seed = 1; seed <= TIMED; seed++) {
+    sketchSystem(seed, { star: null });
+  }
+  return (performance.now() - start) / 1000;
+}
+
+async function serve(part: string): Promise<void> {
+  const bodied = BODIED.find((group) => group === part);
+  if (bodied !== undefined) {
+    await write(JSON.stringify(BODIES[bodied]()));
+  } else if (part === "time") {
+    await write(String(timed()));
+  } else {
+    const stretch = STRETCHES.find((each) => each === part);
+    if (stretch === undefined) {
+      throw new Error(`There is no part ${part}.`);
+    }
+    for (const text of textsOf(stretch)) {
+      await write(text);
+    }
+  }
+}
+
+function hashed(told: Map<string, Buffer>): Row[] {
+  const hash = createHash("sha256");
+  const take = (parts: Stretch[]) => {
+    for (const part of parts) {
+      hash.update(told.get(part) ?? "");
+    }
+    return hash.copy().digest("hex");
+  };
+  return [
+    { name: "sketches", cells: [take(["sketch 1", "sketch 2"])] },
+    { name: "with ages and stars", cells: [take(["survey"])] },
+  ];
+}
+
+function table(rows: Row[]): void {
+  const heads = MEASURES.map((measure) => measure.padStart(CELL_WIDTH)).join("");
+  print(`  ${"row".padEnd(NAME_WIDTH)}${"kind".padEnd(KIND_WIDTH)}${heads}`);
+  for (const { name, cells, bounds = [] } of rows) {
+    const [kind, ...rest] = cells;
+    const said = rest.map((cell) => String(cell).padStart(CELL_WIDTH)).join("");
+    const issues = [...new Set(bounds.flatMap(({ issue }) => issue ?? []))].join(" ");
+    print(`  ${name.padEnd(NAME_WIDTH)}${String(kind).padEnd(KIND_WIDTH)}${said}  ${issues}`);
+  }
+}
+
+function moveLine({ row, of, old, now }: Move): string {
+  return `  moved: ${row}, ${of}: ${old ?? "none"} -> ${now ?? "none"}`;
+}
+
+function breakLine({ row, bound, now }: Break): string {
+  const { of, least, most, source, issue } = bound;
+  const span = `${least ?? "any"} to ${most ?? "any"}`;
+  return `  out of bounds: ${row}, ${of} ${now ?? "none"} is not ${span} (${source}${issue === undefined ? "" : `, ${issue}`})`;
+}
+
+function readGolden(): Record<string, Golden> {
+  return existsSync(GOLDEN)
+    ? (JSON.parse(readFileSync(GOLDEN, "utf8")) as Record<string, Golden>)
+    : {};
+}
+
+function writeGolden(golden: Record<string, Golden>): void {
+  const cells = (row: Cell[]) => `[${row.map((cell) => JSON.stringify(cell)).join(", ")}]`;
+  const groups = GROUPS.flatMap((group) => {
+    const rows = Object.entries(golden[group] ?? {});
+    const lines = rows.map(([name, row]) => `    ${JSON.stringify(name)}: ${cells(row)}`);
+    return lines.length === 0 ? [] : [`  ${JSON.stringify(group)}: {\n${lines.join(",\n")}\n  }`];
+  });
+  writeFileSync(GOLDEN, `{\n${groups.join(",\n")}\n}\n`);
+}
+
+async function judge(): Promise<void> {
+  const hashParts = chosen.includes("hash") ? STRETCHES : [];
+  const bodyParts = BODIED.filter((group) => chosen.includes(group));
+  const told = await hireAll([...hashParts, ...bodyParts]);
+  const golden = readGolden();
+  const accepted = { ...golden };
+  let moved = 0;
+  let broken = 0;
+  for (const group of chosen.filter((each) => each !== "time")) {
+    const rows = group === "hash" ? hashed(told) : (JSON.parse(String(told.get(group))) as Row[]);
+    const moves = compared(rows, golden[group] ?? {});
+    const breaks = brokenBy(rows);
+    const bounds = rows.reduce((sum, row) => sum + (row.bounds?.length ?? 0), 0);
+    print(
+      `${group}: ${rows.length} rows, ${bounds} bounds, ` +
+        `${moves.length} moves, ${breaks.length} out of bounds`,
+    );
+    if (group !== "hash" && (values.list || values.group !== undefined)) {
+      table(rows);
+    }
+    for (const line of [...breaks.map(breakLine), ...moves.map(moveLine)]) {
+      print(line);
+    }
+    accepted[group] = acceptedOf(rows, golden[group] ?? {});
+    moved += moves.length;
+    broken += breaks.length;
+  }
+  if (chosen.includes("time")) {
+    const seconds = Number(String(await hire("time")));
+    print(`time: ${seconds.toFixed(1)} s for ${TIMED} systems`);
+  }
+  if (values.accept && moved > 0) {
+    writeGolden(accepted);
+    print(`accepted: ${moved} moves`);
+  }
+  if (broken > 0 || (moved > 0 && !values.accept)) {
+    process.exitCode = 1;
+  }
+}
+
+if (values.part === undefined) {
+  await judge();
+} else {
+  await serve(values.part);
+}

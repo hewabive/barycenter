@@ -536,7 +536,7 @@ interface Airing {
   pull: number;
 }
 
-interface Lot {
+export interface Lot {
   mass: number;
   vigor: number;
   gas: number;
@@ -878,7 +878,7 @@ const FLASH_SHARE = 0.01;
 const FLASH_WIDE = 0.1;
 const FLASH_LEAST = 0.1;
 const FLASH_FAINT = 1e-6;
-const STEAM_YEARS = 2e6;
+export const STEAM_YEARS = 2e6;
 const CLEARING = [1.9e-4, 2 * Math.sqrt(3)];
 const PAIR_CLOSE = 40 * ASTRONOMICAL_UNIT;
 const PAIR_QUICK = 2 / 3;
@@ -1462,7 +1462,13 @@ function finishOf(
   };
 }
 
-function lotOf(mass: number, site: Site, random: Random, locked: boolean, caught = false): Lot {
+export function lotOf(
+  mass: number,
+  site: Site,
+  random: Random,
+  locked: boolean,
+  caught = false,
+): Lot {
   const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
   const lit =
     4 * Math.PI * then.distance ** 2 * (lightAt(then.star.glow, then.distance) + then.lent);
@@ -1826,7 +1832,7 @@ function stillOf(
   });
 }
 
-function shaped(
+export function shaped(
   lot: Lot,
   site: Site,
   share = 1,

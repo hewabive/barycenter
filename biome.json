@@ -6,6 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
+    "includes": ["**", "!packages/sim/gate/golden.json"],
     "ignoreUnknown": true
   },
   "formatter": {

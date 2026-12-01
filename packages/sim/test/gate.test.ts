@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import {
+  acceptedOf,
+  brokenBy,
+  type Cell,
+  compared,
+  type Golden,
+  MEASURES,
+  type Row,
+} from "../gate/compare.ts";
+
+const SEA: Cell[] = ["sea world", 288, 1, 0.8, 0.0004, 0.2, 0.01, 0.6, 0.05];
+const GOLDEN: Golden = { sea: SEA };
+
+function rowOf(change: Partial<Record<(typeof MEASURES)[number], number>>, kind = SEA[0]): Row {
+  const cells = MEASURES.map((measure, at) => change[measure] ?? SEA[1 + at]);
+  return { name: "sea", cells: [kind, ...cells] };
+}
+
+test("a row within its tolerance has not moved", () => {
+  assert.deepEqual(compared([rowOf({})], GOLDEN), []);
+  assert.deepEqual(compared([rowOf({ heat: 293, dioxide: 0.00047, air: 0.84 })], GOLDEN), []);
+  assert.deepEqual(compared([rowOf({ ice: 0.059, open: 0.51 })], GOLDEN), []);
+});
+
+test("a row moves by its temperature, a gas, its ice or its kind", () => {
+  const moved = compared([rowOf({ heat: 294, dioxide: 0.00049, ice: 0.061 })], GOLDEN);
+  assert.deepEqual(moved, [
+    { row: "sea", of: "heat", old: 288, now: 294 },
+    { row: "sea", of: "dioxide", old: 0.0004, now: 0.00049 },
+    { row: "sea", of: "ice", old: 0.05, now: 0.061 },
+  ]);
+  const turned = compared([rowOf({}, "ocean world")], GOLDEN);
+  assert.deepEqual(turned, [{ row: "sea", of: "kind", old: "sea world", now: "ocean world" }]);
+});
+
+test("a trace of gas or of ice counts as none", () => {
+  const bare: Golden = { sea: ["barren world", 270, 0, 0, 0, 0, 0, 0, 0] };
+  const held = (dioxide: number, ice: number): Row => ({
+    name: "sea",
+    cells: ["barren world", 270, 0, 0, dioxide, 0, 0, 0, ice],
+  });
+  assert.deepEqual(compared([held(1e-5, 0.02)], bare), []);
+  assert.deepEqual(
+    compared([held(2e-5, 0.03)], bare).map(({ of }) => of),
+    ["dioxide", "ice"],
+  );
+});
+
+test("a row can say its own tolerance", () => {
+  const loose = { ...rowOf({ heat: 300, dioxide: 0.0008 }), tolerance: { heat: 0.1, factor: 3 } };
+  assert.deepEqual(compared([loose], GOLDEN), []);
+});
+
+test("a row that is new, gone or without its body has moved", () => {
+  const other: Row = { ...rowOf({}), name: "other" };
+  assert.deepEqual(compared([other], GOLDEN), [
+    { row: "other", of: "row", old: null, now: "sea world" },
+    { row: "sea", of: "row", old: "sea world", now: null },
+  ]);
+  const lost = compared([{ name: "sea", cells: ["no such body"] }], GOLDEN);
+  assert.equal(lost.length, SEA.length);
+});
+
+test("a hash is compared as it stands", () => {
+  const golden: Golden = { sketches: ["a1"] };
+  assert.deepEqual(compared([{ name: "sketches", cells: ["a1"] }], golden), []);
+  assert.equal(compared([{ name: "sketches", cells: ["a2"] }], golden).length, 1);
+});
+
+test("a bound holds its ends and fails a row without a body", () => {
+  const bounds = [{ of: "heat" as const, least: 285, most: 291, source: "measured" }];
+  assert.deepEqual(brokenBy([{ ...rowOf({ heat: 291 }), bounds }]), []);
+  const broken = brokenBy([
+    { ...rowOf({ heat: 284.9 }), bounds },
+    { name: "lost", cells: ["no such body"], bounds },
+  ]);
+  assert.deepEqual(
+    broken.map(({ row, now }) => [row, now]),
+    [
+      ["sea", 284.9],
+      ["lost", null],
+    ],
+  );
+});
+
+test("what is accepted takes rows that moved and keeps the values of those that did not", () => {
+  const drifted = rowOf({ heat: 289 });
+  const fresh: Row = { ...rowOf({ heat: 300 }), name: "fresh" };
+  const golden = { sea: SEA, gone: SEA };
+  assert.deepEqual(acceptedOf([drifted, fresh], golden), { sea: SEA, fresh: fresh.cells });
+});
+
+test("the golden rows are whole", () => {
+  const url = new URL("../gate/golden.json", import.meta.url);
+  const golden = JSON.parse(readFileSync(url, "utf8")) as Record<string, Golden>;
+  assert.deepEqual(Object.keys(golden), ["measured", "solar", "venus", "named", "edges", "hash"]);
+  for (const rows of Object.values(golden)) {
+    for (const [name, cells] of Object.entries(rows)) {
+      assert.ok(cells.length === 1 || cells.length === 1 + MEASURES.length, name);
+    }
+  }
+});
