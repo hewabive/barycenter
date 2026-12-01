@@ -1986,11 +1986,11 @@ function shaped(
   };
   const nitrogenOf = (degassed: number, grown: number, column: number, mass: number) =>
     (nitrogenGiven(parted, degassed) * grown * column) / mass;
-  const deckFrom = (sky: Sky, light: number, radius: number, hue: number): Deck => {
+  const deckFrom = (sky: () => Sky, light: number, radius: number, hue: number): Deck => {
     const before = surfaces[surfaces.length - 1];
     return before === undefined || before.open <= 0
       ? NO_DECK
-      : deckingOf({ sky, light, hue, radius, air: before.air });
+      : deckingOf({ sky: sky(), light, hue, radius, air: before.air });
   };
   let degassing = EARTH_DEGASSED;
   const bornAir = (moment: Moment): Pick<Tipping, "air" | "carbon"> => {
@@ -2013,18 +2013,17 @@ function shaped(
     const { time, light, mass, radius, hue } = moment;
     const before = surfaces[surfaces.length - 1];
     const gases = before?.gases ?? [];
-    const unaired = before === undefined || before.air < TRIPLE_AIR;
-    const aired = unaired
-      ? bornAir(moment)
-      : {
-          air: before.air * (1 - (gases[STEAM] ?? 0)),
-          carbon: before.air * (gases[DIOXIDE] ?? 0),
-        };
+    const aired =
+      before === undefined || before.air < TRIPLE_AIR
+        ? bornAir(moment)
+        : {
+            air: before.air * (1 - (gases[STEAM] ?? 0)),
+            carbon: before.air * (gases[DIOXIDE] ?? 0),
+          };
     return {
       ...steamTipping(mass, radius, hue),
       ...aired,
-      born: unaired || time < freezing,
-      ...deckFrom(skyThen(time), light, radius, hue),
+      ...deckFrom(() => skyThen(time), light, radius, hue),
     };
   };
   const seepAt: Seeping = (mass, radius) => {
@@ -2391,7 +2390,7 @@ function shaped(
         flow,
         ...(biota === null || biota.ground === null ? {} : { ground: biota.ground }),
       };
-      deck = deckFrom(sky, place.host + place.lent + place.fall, radius, hue);
+      deck = deckFrom(() => sky, place.host + place.lent + place.fall, radius, hue);
       const { zoned, carbon, cycling, swung } = swungFor(
         swinging?.ends(site.star.age) ?? null,
         () =>
@@ -2474,7 +2473,7 @@ function shaped(
     const gas = lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(node.mass) / gasShare(lot.mass));
     const held = holdingAt(node);
     const overhead = skyThen(node.time);
-    const deck = deckFrom(overhead, node.light, node.radius, node.hue);
+    const deck = deckFrom(() => overhead, node.light, node.radius, node.hue);
     const taken = takenOf(column, node.mass);
     const span = node.time - ledger.time;
     const melted = shiftedFlows(flows, ledger.flows).melted;

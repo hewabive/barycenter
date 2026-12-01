@@ -277,13 +277,19 @@ const RUNAWAY_STEAM = 4 * 350 * (275.5 / 287.8);
 const RUNAWAY_EARTH: [light: number, carbon: number] = [4 * 375, 37.6];
 const RUNAWAY_HUMP: [scale: number, fall: number] = [0.27, 0.114];
 const RUNAWAY_HEATS = [2600, 10000];
-const RUNAWAY_HUE: [from: number, ...factors: number[]] = [
-  5780, 1.1105, 1.1921e-4, 9.5932e-9, -2.6189e-12, 1.371e-16,
-];
+const RUNAWAY_FROM = 5780;
+const RUNAWAY_HUE = [1.1105, 1.1921e-4, 9.5932e-9, -2.6189e-12, 1.371e-16];
 const RUNAWAY_PULL = 0.0894;
 const RUNAWAY_SWELL: [sent: number, taken: number] = [1.876e6, 1.195e6];
 const ROCKY_PULL = 0.7;
-export const CONDENSING = 0.88;
+const CONDENSING_FROM = 2300;
+const CONDENSING_STEP = 100;
+const CONDENSING = [
+  0.772, 0.774, 0.777, 0.779, 0.782, 0.784, 0.787, 0.79, 0.793, 0.796, 0.799, 0.803, 0.806, 0.81,
+  0.814, 0.817, 0.82, 0.824, 0.828, 0.832, 0.838, 0.843, 0.849, 0.856, 0.863, 0.871, 0.879, 0.888,
+  0.896, 0.904, 0.911, 0.919, 0.927, 0.935, 0.943, 0.951, 0.959, 0.968, 0.976, 0.984, 0.992, 1,
+  1.008,
+];
 export const CRITICAL = 647;
 const STEAMY_AIR = 300;
 export const BRIGHT_AIR = 0.3;
@@ -1530,11 +1536,10 @@ function humpOf(carbon: number): number {
 const HUMP_KEPT = 1 - (1 - RUNAWAY_EARTH[0] / RUNAWAY_LIGHT) / (1 - humpOf(RUNAWAY_EARTH[1]));
 
 function hueRunaway(hue: number): number {
-  const [from, ...factors] = RUNAWAY_HUE;
-  const shift = Math.min(RUNAWAY_HEATS[1], Math.max(RUNAWAY_HEATS[0], hue)) - from;
+  const shift = Math.min(RUNAWAY_HEATS[1], Math.max(RUNAWAY_HEATS[0], hue)) - RUNAWAY_FROM;
   let sum = 0;
-  for (let power = factors.length - 1; power >= 0; power--) {
-    sum = sum * shift + factors[power];
+  for (let power = RUNAWAY_HUE.length - 1; power >= 0; power--) {
+    sum = sum * shift + RUNAWAY_HUE[power];
   }
   return sum;
 }
@@ -1551,7 +1556,8 @@ export function steamTipping(mass: number, radius: number, hue: number): Tipping
 }
 
 function swellOf(well: number): number {
-  const [sent, taken] = RUNAWAY_SWELL;
+  const sent = RUNAWAY_SWELL[0];
+  const taken = RUNAWAY_SWELL[1];
   return well <= sent ? Number.POSITIVE_INFINITY : ((1 - taken / well) / (1 - sent / well)) ** 2;
 }
 
@@ -1577,8 +1583,13 @@ export function runawayLight(tipping: Tipping): number {
   );
 }
 
-export function condensesAt(tipping: Tipping): number {
-  return CONDENSING * runawayLight(tipping);
+export function condensesAt(mass: number, radius: number, hue: number): number {
+  const last = CONDENSING.length - 1;
+  const along = Math.max(0, Math.min(last, (hue - CONDENSING_FROM) / CONDENSING_STEP));
+  const at = Math.min(last - 1, Math.floor(along));
+  const share = CONDENSING[at] + (CONDENSING[at + 1] - CONDENSING[at]) * (along - at);
+  const pull = gravityOf(mass, radius);
+  return EARTH_LIGHT * share * pullRunaway(pull, pull * radius);
 }
 
 export function boilsAt(given: Volatiles): number {
@@ -1733,7 +1744,21 @@ function sentAround(mean: number, sent: (heat: number) => number): Sent {
   return { light: (heat) => read(heat, false), slope: (heat) => read(heat, true) };
 }
 
+function bareClimate(given: Volatiles): Climate {
+  const flow = given.flow ?? 0;
+  const bright = given.frozen ? BRIGHT_ICE : BRIGHT_ROCK;
+  const shine = given.shine ?? 1;
+  const lit =
+    (lightAt(given.glow, given.distance) * (1 - bright - (given.rimed ?? 0))) / (4 * shine);
+  const heat = heldHeat(lit + flow / shine);
+  const dark = heldHeat(flow / shine);
+  return { air: 0, gases: [], heat, dark, bright, slope: 4 * RADIATION * heat ** 3 };
+}
+
 function reckonedClimate(given: Volatiles): Climate {
+  if (sumOf(given.stock) < TRACE_AIR) {
+    return bareClimate(given);
+  }
   const runaway = lightAt(given.glow, given.distance) >= boilsAt(given);
   const hue = tintOf(given.hue);
   const spread = 16 * Math.PI * RADIATION * given.distance ** 2;
@@ -1876,13 +1901,7 @@ function reckonedClimate(given: Volatiles): Climate {
   const mild = runaway ? null : settle(true);
   const found = mild === null ? settle(false, true) : mild.sea ? mild : settle(false);
   if (found.air < TRACE_AIR) {
-    const bright = given.frozen ? BRIGHT_ICE : BRIGHT_ROCK;
-    const shine = given.shine ?? 1;
-    const lit =
-      (lightAt(given.glow, given.distance) * (1 - bright - (given.rimed ?? 0))) / (4 * shine);
-    const heat = heldHeat(lit + flow / shine);
-    const dark = heldHeat(flow / shine);
-    return { air: 0, gases: [], heat, dark, bright, slope: 4 * RADIATION * heat ** 3 };
+    return bareClimate(given);
   }
   return {
     air: found.air,

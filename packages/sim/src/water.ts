@@ -177,18 +177,11 @@ export interface Moment {
   bare: number;
 }
 
-export interface Sight extends Tipping {
-  born: boolean;
-}
-
-export type Tipped = (moment: Moment) => Sight;
+export type Tipped = (moment: Moment) => Tipping;
 
 export type Seeping = (mass: number, radius: number) => Seep | null;
 
-const unseen: Tipped = ({ mass, radius, hue }) => ({
-  ...steamTipping(mass, radius, hue),
-  born: true,
-});
+const unseen: Tipped = ({ mass, radius, hue }) => steamTipping(mass, radius, hue);
 
 export function walkOf(
   body: Grown,
@@ -238,18 +231,19 @@ export function walkOf(
     };
   };
   let hottest = at(course.dawn).peaked;
-  let boiled: Sight | null = null;
-  let sight: Sight | null = null;
-  const boilOf = (time: number, state: ReturnType<typeof at>) => {
-    const { light, mass, radius, shine, heat, bared } = state;
+  let boiled = false;
+  const sightOf = (time: number, state: ReturnType<typeof at>): Tipping => {
+    const { light, mass, radius, shine, heat } = state;
     const worst = (hottest / (4 * RADIATION)) ** 0.25;
-    const seen = tipped({ time, light, mass, radius, hue: shine.hue, worst, bare: heat });
-    sight = seen;
+    return tipped({ time, light, mass, radius, hue: shine.hue, worst, bare: heat });
+  };
+  const boilOf = (time: number, state: ReturnType<typeof at>) => {
+    const { light, mass, radius, shine, bared } = state;
     const boil =
-      boiled === null
-        ? runawayLight(seen)
-        : condensesAt(boiled.born ? seen : { ...seen, air: boiled.air, carbon: boiled.carbon });
-    boiled = bared || light < boil ? null : (boiled ?? seen);
+      boiled || time < freezing
+        ? condensesAt(mass, radius, shine.hue)
+        : runawayLight(sightOf(time, state));
+    boiled = !bared && light >= boil;
     return boil;
   };
   const walk: Walk = {
@@ -319,7 +313,7 @@ export function walkOf(
         };
         const steamFrom = Math.max(before, course.done);
         const steamTo = Math.min(time, course.done + (course.steam ?? 0));
-        const steamed = boiled !== null;
+        const steamed = boiled;
         const boiling = light >= boilOf(middle, now);
         if (bared || then.bared) {
           walk.lost += bare;
@@ -327,7 +321,7 @@ export function walkOf(
           const steam = (columnOf(mass, radius) * bare) / mass;
           const melted =
             time <= freezing ||
-            (sight !== null && steamedGround(light, sight, steam, beneath) >= meltingAt(steam));
+            steamedGround(light, sightOf(middle, now), steam, beneath) >= meltingAt(steam);
           walk.lost += liftedBy(before, time, melted);
         } else if (steamTo > steamFrom) {
           walk.lost += liftedBy(steamFrom, steamTo, true);

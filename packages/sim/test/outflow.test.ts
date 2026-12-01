@@ -248,26 +248,31 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
   assert.equal(spareOf({ ...idle, spent: 5, share: 0.5 }, 4), 2);
 });
 
-const ONCE_LOOPING: [seed: number, name: string][] = [
-  [475964, "Hal"],
-  [727656, "Moliis"],
-  [391947, "Kelia"],
-  [345338, "Vivem"],
-  [69474, "Artus"],
-  [798927, "Tamis"],
+const ONCE_LOOPING: [seed: number, name: string, rained: boolean][] = [
+  [475964, "Hal", true],
+  [798927, "Tamis", true],
+  [727656, "Moliis", false],
+  [525269, "Nomion", false],
+  [391947, "Kelia", false],
+  [345338, "Vivem", false],
+  [69474, "Artus", false],
+  [77393, "Rishas", false],
 ];
 
-test("steam that rains out under its own carbon dioxide stays a sea as its star brightens", () => {
-  for (const [seed, name] of ONCE_LOOPING) {
+test("steam rains out once and stays a sea, or is never a sea, as its star brightens", () => {
+  for (const [seed, name, rained] of ONCE_LOOPING) {
     const system = sketchSystem(seed, { star: null, age: 12 * GIGAYEAR });
     const body = system.bodies.find((each) => each.name === name);
     const past = body?.physics.vent?.past ?? [];
     const label = `seed ${seed}, ${name}`;
+    assert.ok(body !== undefined && past.some(({ heat }) => heat > 1800), label);
     const first = past.findIndex(({ sea }) => sea);
-    assert.ok(body !== undefined && first > 0, label);
-    const rained = past.findLastIndex(({ heat, sea }) => !sea && heat > 1000) + 1;
-    assert.ok(past[rained].since < 0.5 * GIGAYEAR, `${label}: ${past[rained].since / GIGAYEAR}`);
-    for (const { sea, air, since } of past.slice(rained)) {
+    if (!rained) {
+      assert.equal(first, -1, `${label} holds a sea at ${past[first]?.since}`);
+      continue;
+    }
+    assert.ok(first > 0 && past[first].since < 0.5 * GIGAYEAR, label);
+    for (const { sea, air, since } of past.slice(first)) {
       assert.ok(sea && air > 1e5, `${label} at ${since / GIGAYEAR}`);
     }
     assert.equal(classOf(body.physics), "ocean world", label);

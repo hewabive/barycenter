@@ -126,7 +126,6 @@ function drained(seep: (held: number) => Seep, span: number) {
     hue: 5772,
     deck: 0,
     slow: 0,
-    born: false,
   });
   let held = 0;
   let freed = 0;
