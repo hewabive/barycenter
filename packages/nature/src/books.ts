@@ -1,5 +1,9 @@
-import type { Frost } from "./bands.ts";
-import type { Wash } from "./carbon.ts";
+import type { Frost, Place } from "./bands.ts";
+import type { Hoard, Wash } from "./carbon.ts";
+import type { Mantle } from "./oxygen.ts";
+import type { Volatiles } from "./physics.ts";
+import type { Breath, Ledger } from "./redox.ts";
+import type { Surface } from "./types.ts";
 
 export interface Trap {
   frost: Frost | null;
@@ -8,4 +12,31 @@ export interface Trap {
   sunk: number;
   coldAt: number;
   washing: Wash | null;
+}
+
+interface Standing {
+  mass: number;
+  radius: number;
+  press: number;
+}
+
+interface Lit {
+  given: Volatiles;
+  place: Place;
+  light: number;
+}
+
+export interface Books {
+  hoard: Hoard;
+  ledger: Ledger;
+  fled: number[];
+  escaped: number;
+  surfaces: Surface[];
+  stood: Standing;
+  reading: Lit | null;
+  degassing: number;
+  sinkAhead: () => number;
+  walked: boolean;
+  closing: Breath | null;
+  mantle: Mantle | null | undefined;
 }

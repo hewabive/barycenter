@@ -16,7 +16,7 @@ import {
   type Zoned,
   zonedClimate,
 } from "./bands.ts";
-import type { Trap } from "./books.ts";
+import type { Books, Trap } from "./books.ts";
 import {
   aloftOf,
   balancedOf,
@@ -25,7 +25,6 @@ import {
   closedPartitionOf,
   DIOXIDE_WEIGHT,
   earthlyWash,
-  type Hoard,
   type Hoarding,
   laidOf,
   lastingOf,
@@ -98,7 +97,7 @@ import {
 } from "./physics.ts";
 import type { Random } from "./random.ts";
 import { type Ends, gainOf, legAt, spunAs, starlightAt } from "./record.ts";
-import { type Breath, breathOf, EMPTY_LEDGER, hydrogenOf, type Ledger } from "./redox.ts";
+import { type Breath, breathOf, EMPTY_LEDGER, hydrogenOf } from "./redox.ts";
 import { type Site, turningAs } from "./sites.ts";
 import {
   hottest,
@@ -320,9 +319,6 @@ export function shaped(
     coldAt: 0,
     washing: null,
   };
-  const fled = GASES.map(() => 0);
-  let escaped = 0;
-  let walked = false;
   const passing = (own: number): Beneath => ({ rock: ROCK_MOLTEN, own, still: 0, stir: 0, lid: 0 });
   const stockOf = (
     column: number,
@@ -369,19 +365,35 @@ export function shaped(
     }
     return kept;
   };
-  const surfaces: Surface[] = [];
-  let reading: { given: Volatiles; place: Place; light: number } | null = null;
   const biotaAt = (time: number): Biota | null =>
-    living === null ? null : living(time, surfaces[surfaces.length - 1] ?? null);
-  let ledger: Ledger = EMPTY_LEDGER;
-  let sinkAhead = () => 0;
-  let closing: Breath | null = null;
+    living === null ? null : living(time, books.surfaces[books.surfaces.length - 1] ?? null);
   const standingOn = (mass: number, radius: number) => ({
     mass,
     radius,
     press: columnOf(mass, radius) / mass,
   });
-  let stood = standingOn(born, framing.radius);
+  const books: Books = {
+    hoard: {
+      time: 0,
+      gathered: 0,
+      mantle: 0,
+      crust: 0,
+      store: 0,
+      surface: 0,
+      flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 },
+    },
+    ledger: EMPTY_LEDGER,
+    fled: GASES.map(() => 0),
+    escaped: 0,
+    surfaces: [],
+    stood: standingOn(born, framing.radius),
+    reading: null,
+    degassing: EARTH_DEGASSED,
+    sinkAhead: () => 0,
+    walked: false,
+    closing: null,
+    mantle: undefined,
+  };
   const stony = lot.mass * (whole.iron + whole.rock);
   const widthOf = (grown: number, lying: number) => {
     const { iron, rock } = whole;
@@ -407,12 +419,12 @@ export function shaped(
     return grown === 1 && gone <= WIDTH_LOST * lot.mass ? grownAs.radius : widthOf(grown, lying);
   };
   const coverOver = (mass: number, radius: number, steam: number | null): Cover => {
-    const before = surfaces[surfaces.length - 1];
+    const before = books.surfaces[books.surfaces.length - 1];
     const press = columnOf(mass, radius) / mass;
     let moles = 0;
     let weight = 0;
     for (let index = 0; index < GAS_COUNT; index++) {
-      const laid = ((before?.gases?.[index] ?? 0) * (before?.air ?? 0)) / stood.press;
+      const laid = ((before?.gases?.[index] ?? 0) * (before?.air ?? 0)) / books.stood.press;
       const kilograms = index === STEAM && steam !== null ? steam : laid;
       if (index !== OXYGEN) {
         moles += kilograms / WEIGHT_LIST[index];
@@ -428,7 +440,7 @@ export function shaped(
     }
     const mass = open / (4 * Math.PI * radius ** 2);
     const steam = mass * gravityOf(node.mass, radius);
-    const before = surfaces[surfaces.length - 1];
+    const before = books.surfaces[books.surfaces.length - 1];
     if (before === undefined) {
       return arose > freezing
         ? { ground: footOf(steam, LYING_HEAT), span: time - arose, limit, mass }
@@ -449,7 +461,7 @@ export function shaped(
     };
   };
   const lastingOver: Lasting = (lacked, mass, radius) => {
-    const before = surfaces[surfaces.length - 1];
+    const before = books.surfaces[books.surfaces.length - 1];
     const steam = (before?.gases?.[STEAM] ?? 0) * (before?.air ?? 0);
     const given = (lacked * (1 - BRIGHT_AIR)) / 4;
     return steam > 0 && given < owedBy(steam, before.heat, gravityOf(mass, radius));
@@ -459,7 +471,7 @@ export function shaped(
     if (node.time <= freezing) {
       return { heat: beneath.rock, mass: whole.rock * lot.mass * node.grown, ferric };
     }
-    const before = surfaces[surfaces.length - 1];
+    const before = books.surfaces[books.surfaces.length - 1];
     const dry = node.light < node.boil;
     const { heat: lit, air, gases } = before ?? { heat: 0, air: 0, gases: [] };
     const vapor = (gases?.[STEAM] ?? 0) * air;
@@ -483,7 +495,7 @@ export function shaped(
     return { heat, mass: moltenIn(inside, Math.max(beneath.rock, heat / inside.lift)), ferric };
   };
   const seaHeld = (mass: number, radius: number, open: number): Sea | null => {
-    const before = surfaces[surfaces.length - 1];
+    const before = books.surfaces[books.surfaces.length - 1];
     if (before === undefined || !(before.open > 0)) {
       return null;
     }
@@ -506,13 +518,15 @@ export function shaped(
     steam: number | null = null,
   ): Breath => {
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
-    const step = shiftedFlows(flows, ledger.flows);
-    const span = time - ledger.time;
+    const step = shiftedFlows(flows, books.ledger.flows);
+    const span = time - books.ledger.time;
     const carbon =
-      span > 0 ? (-hoard.mantle * Math.expm1(-Math.max(0, step.swept)) * DIOXIDE_WEIGHT) / span : 0;
+      span > 0
+        ? (-books.hoard.mantle * Math.expm1(-Math.max(0, step.swept)) * DIOXIDE_WEIGHT) / span
+        : 0;
     const water = span > 0 ? Math.max(0, step.vented) / span : 0;
     const sea = coverOf(open, mass, radius, rise);
-    return breathOf(ledger, {
+    return breathOf(books.ledger, {
       time,
       flows,
       freed: node.freed,
@@ -520,7 +534,7 @@ export function shaped(
       plates: step.renewed > 0,
       sea,
       floor: sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * radius ** 2) : 0,
-      air: surfaces[surfaces.length - 1]?.air ?? 0,
+      air: books.surfaces[books.surfaces.length - 1]?.air ?? 0,
       mantle: whole.rock * lot.mass,
       oxygen,
       melt,
@@ -541,9 +555,9 @@ export function shaped(
     };
   };
   const takenOf = (column: number, mass: number) =>
-    fled.map((kilograms) => (kilograms * column) / mass);
+    books.fled.map((kilograms) => (kilograms * column) / mass);
   const fleeOf = (stock: number[], mass: number, column: number) => {
-    const steps = walk.nodes.slice(escaped);
+    const steps = walk.nodes.slice(books.escaped);
     if (lot.beyond || steps.length === 0 || !(heavyOf(stock) > 0)) {
       return STAYING;
     }
@@ -586,14 +600,14 @@ export function shaped(
     radius: number,
     hue: number,
     air: number,
-  ): Deck => (surfaces.length === 0 ? NO_DECK : deckingOf({ sky: sky(), light, hue, radius, air }));
+  ): Deck =>
+    books.surfaces.length === 0 ? NO_DECK : deckingOf({ sky: sky(), light, hue, radius, air });
   const deckFrom = (sky: () => Sky, light: number, radius: number, hue: number): Deck => {
-    const before = surfaces[surfaces.length - 1];
+    const before = books.surfaces[books.surfaces.length - 1];
     return before === undefined || before.open <= 0
       ? NO_DECK
       : deckOver(sky, light, radius, hue, before.air);
   };
-  let degassing = EARTH_DEGASSED;
   const bornAir = (moment: Moment): Pick<Tipping, "air" | "carbon"> => {
     const { time, mass, radius } = moment;
     const column = columnOf(mass, radius);
@@ -602,9 +616,9 @@ export function shaped(
       column,
       0,
       lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(mass) / gasShare(lot.mass)),
-      ventedOf(degassing / EARTH_DEGASSED, mass),
-      lot.beyond ? null : (hoard.surface * DIOXIDE_WEIGHT * column) / mass,
-      nitrogenOf(degassing, grown, column, mass),
+      ventedOf(books.degassing / EARTH_DEGASSED, mass),
+      lot.beyond ? null : (books.hoard.surface * DIOXIDE_WEIGHT * column) / mass,
+      nitrogenOf(books.degassing, grown, column, mass),
       holdingAt(moment),
       takenOf(column, mass),
     );
@@ -612,7 +626,7 @@ export function shaped(
   };
   const tippingAt: Tipped = (moment) => {
     const { time, light, mass, radius, hue } = moment;
-    const before = surfaces[surfaces.length - 1];
+    const before = books.surfaces[books.surfaces.length - 1];
     const gases = before?.gases ?? [];
     const aired =
       before === undefined || before.air < TRIPLE_AIR
@@ -628,13 +642,13 @@ export function shaped(
     };
   };
   const openedAt = (light: number): boolean => {
-    if (reading === null) {
+    if (books.reading === null) {
       return true;
     }
-    return !litBy(reading, light / reading.light, trap.frost).frozen;
+    return !litBy(books.reading, light / books.reading.light, trap.frost).frozen;
   };
   const openingAt: Opening = (light, boil) => {
-    if (reading === null || openedAt(boil)) {
+    if (books.reading === null || openedAt(boil)) {
       return boil;
     }
     if (!openedAt(light)) {
@@ -653,8 +667,8 @@ export function shaped(
     return high;
   };
   const seepAt: Seeping = () => {
-    const before = surfaces[surfaces.length - 1];
-    const { mass, radius } = stood;
+    const before = books.surfaces[books.surfaces.length - 1];
+    const { mass, radius } = books.stood;
     if (before === undefined || before.gases === undefined || before.air < TRIPLE_AIR) {
       return null;
     }
@@ -665,15 +679,15 @@ export function shaped(
     const gases = before.gases.map((share) => share * air);
     const cover = coverOver(mass, radius, null);
     const melt =
-      ledger.pool > 0 && heat >= meltingAt(air, gases[STEAM])
-        ? { heat, mass: ledger.pool, ferric: laidFerric(lot.redox) }
+      books.ledger.pool > 0 && heat >= meltingAt(air, gases[STEAM])
+        ? { heat, mass: books.ledger.pool, ferric: laidFerric(lot.redox) }
         : null;
     const sea = melt === null ? seaHeld(mass, radius, before.water) : null;
-    const rest = Math.max(0, gases[OXYGEN] - (ledger.oxygen * OXYGEN_PAIR * column) / mass);
+    const rest = Math.max(0, gases[OXYGEN] - (books.ledger.oxygen * OXYGEN_PAIR * column) / mass);
     return {
       air: ((air - gases[STEAM]) * mass) / column,
-      held: (ledger.oxygen + ledger.dissolved + ledger.magma) * OXYGEN_PAIR,
-      taken: () => sinkAhead() * OXYGEN_PAIR,
+      held: (books.ledger.oxygen + books.ledger.dissolved + books.ledger.magma) * OXYGEN_PAIR,
+      taken: () => books.sinkAhead() * OXYGEN_PAIR,
       lost: (oxygen) => {
         const { aloft } = oxygenShared(oxygen / OXYGEN_PAIR, cover, melt, sea, 0);
         gases[OXYGEN] = rest + (aloft * OXYGEN_PAIR * column) / mass;
@@ -688,7 +702,7 @@ export function shaped(
     coldest: number | undefined,
     wettest: number | null | undefined,
   ) => {
-    let hint = surfaces[surfaces.length - 1]?.heat;
+    let hint = books.surfaces[books.surfaces.length - 1]?.heat;
     let lifted: Lifted | null = null;
     return (dioxide: number) => {
       const given = volatilesOf(dioxide);
@@ -706,15 +720,6 @@ export function shaped(
       return climate;
     };
   };
-  let hoard: Hoard = {
-    time: 0,
-    gathered: 0,
-    mantle: 0,
-    crust: 0,
-    store: 0,
-    surface: 0,
-    flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 },
-  };
   const carbonAt = (
     at: Pick<Then, "time" | "grown" | "mass" | "radius" | "light" | "boil">,
     open: number,
@@ -727,7 +732,7 @@ export function shaped(
     biotic: number,
     buried: number,
   ): Hoarding => {
-    const last = surfaces[surfaces.length - 1];
+    const last = books.surfaces[books.surfaces.length - 1];
     const face = 4 * Math.PI * at.radius ** 2;
     const column = columnOf(at.mass, at.radius);
     const sea = coverOf(open, at.mass, at.radius, rise);
@@ -736,11 +741,11 @@ export function shaped(
     const boiling = at.light >= at.boil;
     const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
     const free = (amount: number) => Math.max(0, amount - (buried * at.mass) / DIOXIDE_WEIGHT);
-    const ground = boiling ? climateFor(pressed(hoard.surface)).heat : (last?.heat ?? 0);
-    const carried = carriedOf(hoard, {
+    const ground = boiling ? climateFor(pressed(books.hoard.surface)).heat : (last?.heat ?? 0);
+    const carried = carriedOf(books.hoard, {
       time: at.time,
       gathered: hoarded * at.grown,
-      freed: hoard.time < freezing && at.time >= freezing ? freedShare : 0,
+      freed: books.hoard.time < freezing && at.time >= freezing ? freedShare : 0,
       flows,
       closed,
       baked: ground >= CRITICAL,
@@ -750,7 +755,7 @@ export function shaped(
     const partition = closed
       ? closedPartitionOf(liquid, flows.crust)
       : partitionOf(liquid, last !== undefined && last.flooded > 0 && last.open <= 0);
-    const step = shiftedFlows(flows, hoard.flows);
+    const step = shiftedFlows(flows, books.hoard.flows);
     const abiotic = sinksOf(
       washFor(1 - sea),
       sea,
@@ -770,11 +775,11 @@ export function shaped(
     };
     const kept = holding
       ? closed || !wettable
-        ? hoard.surface + carried.given
-        : balancedOf(hoard.surface, carried.given, carried.span, lasting)
+        ? books.hoard.surface + carried.given
+        : balancedOf(books.hoard.surface, carried.given, carried.span, lasting)
       : 0;
     const laid = laidOf(
-      holding ? hoard.surface + carried.given - kept : 0,
+      holding ? books.hoard.surface + carried.given - kept : 0,
       weathered,
       carried,
       sinks.lidded,
@@ -785,7 +790,7 @@ export function shaped(
     return {
       hoard: {
         time: at.time,
-        gathered: Math.max(hoard.gathered, hoarded * at.grown),
+        gathered: Math.max(books.hoard.gathered, hoarded * at.grown),
         mantle: carried.mantle + laid.mantle,
         crust: carried.crust + laid.crust,
         store: carried.store + laid.store,
@@ -834,7 +839,7 @@ export function shaped(
       coldest: number | undefined,
       wettest: number | null | undefined,
     ) => {
-      const ground = Math.min(surfaces[surfaces.length - 1]?.heat ?? 0, coldest ?? 0);
+      const ground = Math.min(books.surfaces[books.surfaces.length - 1]?.heat ?? 0, coldest ?? 0);
       const kept =
         trap.sunk > 0 &&
         wettest === null &&
@@ -1008,8 +1013,8 @@ export function shaped(
       if (zoning) {
         releaseBy(site.star.age);
       }
-      const taken = walked ? takenOf(column, mass) : null;
-      closing =
+      const taken = books.walked ? takenOf(column, mass) : null;
+      books.closing =
         flows === null || lot.beyond || walk.nodes.length === 0
           ? null
           : breathAt(
@@ -1024,7 +1029,7 @@ export function shaped(
               meltUnder(walk.nodes[walk.nodes.length - 1], beneath, radius, open * mass),
               steamOver(walk.nodes[walk.nodes.length - 1], open * mass),
             );
-      const airing = airingOf(closing, mass, radius);
+      const airing = airingOf(books.closing, mass, radius);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
         stockOf(
           column,
@@ -1040,7 +1045,7 @@ export function shaped(
           biota,
         );
       const fleeing = (dioxide: number | null) =>
-        walked ? fleeOf(stockAt(dioxide), mass, column) : STAYING;
+        books.walked ? fleeOf(stockAt(dioxide), mass, column) : STAYING;
       const volatilesOf = (dioxide: number | null, leaving?: number[]): Volatiles => ({
         glow,
         distance: site.distance,
@@ -1182,8 +1187,8 @@ export function shaped(
     const held = holdingAt(node);
     const overhead = skyThen(node.time);
     const host = Math.max(0, node.light - node.lent - node.fall);
-    const span = node.time - ledger.time;
-    const melted = shiftedFlows(flows, ledger.flows).melted;
+    const span = node.time - books.ledger.time;
+    const melted = shiftedFlows(flows, books.ledger.flows).melted;
     const readOn = (radius: number) => {
       const at = { ...node, radius };
       const column = columnOf(node.mass, radius);
@@ -1288,10 +1293,10 @@ export function shaped(
     const { place, column, flow, lag, breath, stockAt } = read;
     const { radius } = place;
     if (carbon !== null) {
-      hoard = carbon.hoard;
+      books.hoard = carbon.hoard;
     }
     if (breath !== null) {
-      ledger = {
+      books.ledger = {
         ...breath.ledger,
         oxygen: held[OXYGEN] ? breath.ledger.oxygen * (1 - leaving[OXYGEN]) : 0,
       };
@@ -1299,22 +1304,22 @@ export function shaped(
     stockAt(null).forEach((amount, index) => {
       const own = index === OXYGEN || index === METHANE || (index === DIOXIDE && carbon !== null);
       if (HEAVY[index] && !own) {
-        fled[index] += (leaving[index] * amount * node.mass) / column;
+        books.fled[index] += (leaving[index] * amount * node.mass) / column;
       }
     });
     if (!held[NITROGEN] && node.time >= freezing) {
       const given = nitrogenOf(degassed, node.grown, column, node.mass);
-      fled[NITROGEN] = (given * node.mass) / column;
+      books.fled[NITROGEN] = (given * node.mass) / column;
     }
-    escaped = walk.nodes.length;
+    books.escaped = walk.nodes.length;
     trap.frost = swung.frost;
     trap.cold = zoned.cold;
     trap.wet = zoned.wet;
     trap.sunk = (cagedIn(swung.bands) * 4 * Math.PI * radius ** 2) / node.mass;
     trap.coldAt = node.time;
     trap.washing = washOf(zoned);
-    stood = standingOn(node.mass, radius);
-    reading = zoned.frozen ? { given, place, light: node.light } : null;
+    books.stood = standingOn(node.mass, radius);
+    books.reading = zoned.frozen ? { given, place, light: node.light } : null;
     if (swung.bands.flooded > 0) {
       walk.wet();
     }
@@ -1378,12 +1383,12 @@ export function shaped(
     return { ...once, mass, ...shares, radius, heat: LYING_HEAT, air: 0, gases: [] };
   };
   const mixedNow = (): Mixed => {
-    const before = surfaces[surfaces.length - 1];
+    const before = books.surfaces[books.surfaces.length - 1];
     const node = walk.nodes[walk.nodes.length - 1];
     if (before?.gases === undefined || node === undefined) {
       return UNMIXED;
     }
-    const weight = before.air / stood.press;
+    const weight = before.air / books.stood.press;
     const weighed = (index: number) => (before.gases?.[index] ?? 0) * weight;
     return {
       oxygen: weighed(OXYGEN),
@@ -1411,12 +1416,12 @@ export function shaped(
   ) => {
     const node = walk.nodes[walk.nodes.length - 1];
     const next = walk.times[walk.nodes.length];
-    sinkAhead =
+    books.sinkAhead =
       node === undefined || next === undefined
         ? () => 0
         : () => {
             const open = Math.max(0, node.water - held);
-            return breathAt(next, node, flows, node.mass, stood.radius, open, rise).sink;
+            return breathAt(next, node, flows, node.mass, books.stood.radius, open, rise).sink;
           };
     walk.to(time, held, beneath);
   };
@@ -1430,7 +1435,7 @@ export function shaped(
     beneath: Beneath,
   ): Surface => {
     const lived = walk.times[Math.max(0, walk.times.length - 2)];
-    degassing = degassed;
+    books.degassing = degassed;
     walkTo(
       Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]),
       held,
@@ -1439,15 +1444,15 @@ export function shaped(
       beneath,
     );
     const node = walk.nodes[walk.nodes.length - 1];
-    if (surfaces[surfaces.length - 1]?.since !== trim(node.time)) {
-      surfaces.push(surfaceAt(node, degassed, flows, rise, power, beneath));
+    if (books.surfaces[books.surfaces.length - 1]?.since !== trim(node.time)) {
+      books.surfaces.push(surfaceAt(node, degassed, flows, rise, power, beneath));
     }
-    return surfaces[surfaces.length - 1];
+    return books.surfaces[books.surfaces.length - 1];
   };
-  let mantle: Mantle | null | undefined;
   const mantleHere = (): Mantle | null => {
-    mantle = mantle === undefined ? mantleOf(interiorOf(innerOf())?.layers ?? []) : mantle;
-    return mantle;
+    books.mantle =
+      books.mantle === undefined ? mantleOf(interiorOf(innerOf())?.layers ?? []) : books.mantle;
+    return books.mantle;
   };
   type Kept = ReturnType<typeof keptFrom>;
   const bodyOf = (made: Kept, vent: Vent | null): Physics => {
@@ -1537,7 +1542,7 @@ export function shaped(
       marched.mantle === null ? 0 : riseOf(marched.mantle, marched.plates),
       marched.beneath ?? undefined,
     );
-    walked = true;
+    books.walked = true;
   }
   const lostNow = marched === null ? lostFirst : Math.min(water, walk.lost);
   const heldNow = Math.min(water - lostNow, marched === null ? frozenHeld : marched.held);
@@ -1549,9 +1554,9 @@ export function shaped(
     const gathered = made.ice * made.mass;
     const open = gathered - made.held;
     const held = trimHeld(made.held, gathered);
-    const span = site.star.age - ledger.time;
+    const span = site.star.age - books.ledger.time;
     const melted =
-      marched === null ? 0 : Math.max(0, shiftedFlows(marched.flows, ledger.flows).melted);
+      marched === null ? 0 : Math.max(0, shiftedFlows(marched.flows, books.ledger.flows).melted);
     const now: Surface = {
       since: trim(site.star.age),
       heat: trim(made.climate.heat),
@@ -1564,7 +1569,7 @@ export function shaped(
         light: framing.light - site.lent,
         hue,
         weathered: made.weathered,
-        breath: closing,
+        breath: books.closing,
         flow: (power ?? 0) / (4 * Math.PI * made.radius ** 2),
         melt: span > 0 ? melted / span : 0,
         cycling: made.cycling,
@@ -1576,8 +1581,8 @@ export function shaped(
       carbon: trim(made.giving * DIOXIDE_WEIGHT),
       held,
       redox: trim(lot.redox),
-      ferric: trim((closing ?? { ledger }).ledger.ferric),
-      past: marched === null ? [] : [...surfaces, now],
+      ferric: trim((books.closing ?? books).ledger.ferric),
+      past: marched === null ? [] : [...books.surfaces, now],
     };
   };
   const riseNow = marched?.mantle == null ? 0 : riseOf(marched.mantle, marched.plates);
