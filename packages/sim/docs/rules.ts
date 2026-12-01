@@ -1,0 +1,397 @@
+import { posix } from "node:path";
+
+export interface Page {
+  path: string;
+  text: string;
+}
+
+export interface Known {
+  files: ReadonlySet<string>;
+  names: ReadonlySet<string>;
+  values: ReadonlyMap<string, readonly number[]>;
+  works: ReadonlySet<string>;
+}
+
+export interface Limits {
+  pageBytes: number;
+  lineCharacters: number;
+}
+
+export interface Find {
+  path: string;
+  line: number;
+  says: string;
+}
+
+export interface Rule {
+  says: string;
+  mend: string;
+}
+
+export const RULES = {
+  link: {
+    says: "a link or a page named in backticks leads to no file",
+    mend: "name the file from the folder of the page, as [name](../name.md)",
+  },
+  index: {
+    says: "a page of docs/nature is not in docs/nature/index.md",
+    mend: "add it to the index with what it holds in a few words",
+  },
+  size: {
+    says: "a page of docs/nature is too long",
+    mend: "shorten it or move a topic to a page of its own, and add that to the index",
+  },
+  line: {
+    says: "a line of docs/nature is too long",
+    mend: "break it into list items, one rule in each",
+  },
+  name: {
+    says: "a name in backticks is in no source or file",
+    mend: "write the name the code has now, or leave the backticks out if it is not code",
+  },
+  value: {
+    says: "the value beside the name of a constant is not that of the source",
+    mend: "write the value of the source, or set the number apart from the name",
+  },
+  citation: {
+    says: "a work cited in docs/nature is not in docs/sources.md",
+    mend: "add the work to docs/sources.md, or cite it as it stands there",
+  },
+  count: {
+    says: "a count over made systems stands in docs/nature",
+    mend: "let pnpm census count it in docs/generated/census.md, and leave it out of the page",
+  },
+  history: {
+    says: "a page of docs/nature tells what was before",
+    mend: "say what is now; git keeps what was",
+  },
+  chosen: {
+    says: 'a number of docs/nature is "chosen for play"',
+    mend: "base a number on a published work or a check, this one or another",
+  },
+  unchecked: {
+    says: 'a number of docs/nature is "unchecked"',
+    mend: "trace the origin of a number, this one or another",
+  },
+} satisfies Record<string, Rule>;
+
+export type RuleName = keyof typeof RULES;
+export type Found = Record<RuleName, Find[]>;
+export type Counts = Record<RuleName, number>;
+
+export const RULE_NAMES = Object.keys(RULES) as RuleName[];
+
+const INDEX = "docs/nature/index.md";
+const AROUND = 40;
+const SAME = 1e-9;
+
+const LINK = /\]\(([^()\s]+)\)/g;
+const TICKED = /`([^`\n]+)`/g;
+const FENCED = /^```[^\n]*\n[\s\S]*?^```/gm;
+const PAGE_NAME = /^[\w./-]+\.md$/;
+const FILE_NAME = /^[\w./-]+\.(?:ts|json|html|css)$/;
+const FOLDER_NAME = /^(?:packages|docs)(?:\/[\w.-]+)+\/?$/;
+const CODE_NAME = /^(?=.*(?:[A-Z]|_))[A-Za-z][A-Za-z0-9_]*$/;
+
+const YEAR = "(?:1[6-9]|20)\\d\\d[a-z]?(?!\\d)";
+const YEARS = `${YEAR}(?:(?:,|;| and) ${YEAR}(?=[,;)]))*`;
+const AUTHOR =
+  "(?:(?:van der|van den|van|von|de la|de|der|den|Le|La|Di|Del|El) )?(?!Pa\\b)\\p{Lu}[\\p{L}'’-]*\\p{L}";
+const AUTHORS = `${AUTHOR}(?:, ${AUTHOR})*(?: and others| and ${AUTHOR})?`;
+const CITED = new RegExp(`(${AUTHORS}) (\\()?(${YEARS})`, "gu");
+const YEAR_ALONE = new RegExp(YEAR, "g");
+
+const NUMBER = "-?(?:10\\^-?\\d+|\\d{1,3}(?: \\d{3})+|\\d+(?:\\.\\d+)?(?:·10\\^-?\\d+)?)";
+const UNIT = "(?: ?[\\p{L}%°][\\p{L}/²³%°^\\d·-]*){0,3}";
+const VALUE_FIRST = new RegExp(`(?<![\\d.^])(${NUMBER})(${UNIT}) \\(\`([A-Z][A-Z0-9_]+)\``, "gu");
+const NAME_FIRST = new RegExp(
+  `\`([A-Z][A-Z0-9_]+)\`(?: \\(| = | is | of )(${NUMBER})( ?[\\p{L}%°])?`,
+  "gu",
+);
+const SPREAD = /\d (?:to|and|or|±) $/;
+
+const COUNTED = new RegExp(
+  [
+    "\\b(?:over|of|in|among|from|first) (?:the |those )?(?:first )?(?:\\d{1,3}(?: \\d{3})+|\\d+) (?:made |wild |drawn )*systems\\b",
+    "\\bof (?:the |such )?(?:\\d{1,3}(?: \\d{3})+|\\d{3,})(?: (?!to\\b|K\\b|km\\b|bar\\b)[a-z-]+){0,2} (?:bodies|worlds|planets|moons|climates|walks|steps|seas|stocks)\\b",
+  ].join("|"),
+  "gi",
+);
+const PAST = "\\b(?:did|held|were|was|had|ran|came|fell|turned)\\b";
+const CLAUSE = "(?:[^.;]|\\.\\d)";
+const HISTORY = new RegExp(
+  [
+    "\\bBefore,",
+    "\\b(?:as|than|of) before\\b(?! that)",
+    `\\bwhere (?:it|they|\\d[\\d ,]*(?: (?:and|of) [\\d ]+)?) ?${PAST}`,
+    `${PAST} ${CLAUSE}{0,60}?(?<!\\b(?:step|past) )\\bbefore\\b(?! that)`,
+    `\\bbefore ${CLAUSE}{0,90}?\\b(?:did|held|were)\\b`,
+    "\\b(?:formerly|previously)\\b",
+  ].join("|"),
+  "gi",
+);
+const CHOSEN = /\bchosen for play\b/gi;
+const UNCHECKED = /\bunchecked\b/gi;
+
+function inNature({ path }: Page): boolean {
+  return path.startsWith("docs/nature/");
+}
+
+function lineAt(text: string, at: number): number {
+  let line = 1;
+  for (
+    let from = text.indexOf("\n");
+    from !== -1 && from < at;
+    from = text.indexOf("\n", from + 1)
+  ) {
+    line++;
+  }
+  return line;
+}
+
+function around(text: string, at: number, length: number): string {
+  const start = text.lastIndexOf("\n", at) + 1;
+  const end = text.indexOf("\n", at + length);
+  const from = Math.max(start, at - AROUND);
+  const to = Math.min(end === -1 ? text.length : end, at + length + AROUND);
+  return `…${text.slice(from, to)}…`;
+}
+
+function findsOf({ path, text }: Page, pattern: RegExp): Find[] {
+  return [...text.matchAll(pattern)].map((match) => ({
+    path,
+    line: lineAt(text, match.index),
+    says: around(text, match.index, match[0].length),
+  }));
+}
+
+function bare({ path, text }: Page): Page {
+  return { path, text: text.replace(FENCED, (fence) => fence.replace(/[^\n]/g, " ")) };
+}
+
+function reaches(from: Page, to: string, files: ReadonlySet<string>): boolean {
+  const path = posix.normalize(to).replace(/\/$/, "");
+  return files.has(posix.join(posix.dirname(from.path), path)) || files.has(path);
+}
+
+function brokenLinks(page: Page, { files }: Known): Find[] {
+  const { path, text } = page;
+  const linked = [...text.matchAll(LINK)].flatMap(({ 1: to, index }) => {
+    const file = decodeURI(to.split("#")[0]);
+    const leads =
+      /^[a-z]+:/.test(to) ||
+      file === "" ||
+      files.has(posix.join(posix.dirname(path), file).replace(/\/$/, ""));
+    return leads ? [] : [{ path, line: lineAt(text, index), says: to }];
+  });
+  const named = [...text.matchAll(TICKED)].flatMap(({ 1: to, index }) =>
+    PAGE_NAME.test(to) && !reaches(page, to, files)
+      ? [{ path, line: lineAt(text, index), says: to }]
+      : [],
+  );
+  return [...linked, ...named];
+}
+
+function isKnown(name: string, page: Page, { files, names }: Known): boolean {
+  if (FILE_NAME.test(name)) {
+    return [...files].some((file) => file === name || file.endsWith(`/${name}`));
+  }
+  if (FOLDER_NAME.test(name)) {
+    return reaches(page, name, files);
+  }
+  return !CODE_NAME.test(name) || names.has(name);
+}
+
+function unknownNames(page: Page, known: Known): Find[] {
+  const { path, text } = page;
+  return [...text.matchAll(TICKED)].flatMap(({ 1: name, index }) =>
+    isKnown(name, page, known) ? [] : [{ path, line: lineAt(text, index), says: name }],
+  );
+}
+
+export interface Stated {
+  name: string;
+  said: string;
+  unit: boolean;
+  at: number;
+}
+
+export function statedIn({ text }: Page): Stated[] {
+  const first = [...text.matchAll(VALUE_FIRST)].flatMap(({ 1: said, 2: unit, 3: name, index }) =>
+    SPREAD.test(text.slice(Math.max(0, index - 6), index))
+      ? []
+      : [{ name, said, unit: unit !== "", at: index }],
+  );
+  const after = [...text.matchAll(NAME_FIRST)].map(({ 1: name, 2: said, 3: unit, index }) => ({
+    name,
+    said,
+    unit: unit !== undefined,
+    at: index,
+  }));
+  return [...first, ...after];
+}
+
+function numberOf(said: string): number {
+  const [mantissa, power] = said.replaceAll(" ", "").split(/·?10\^/);
+  return power === undefined ? Number(mantissa) : Number(`${mantissa || "1"}e${power}`);
+}
+
+function agrees({ said, unit }: Stated, value: number): boolean {
+  const number = numberOf(said);
+  if (Math.abs(number - value) <= SAME * Math.abs(value)) {
+    return true;
+  }
+  const powers = Math.log10(number / value);
+  return unit && Math.abs(powers - Math.round(powers)) <= SAME;
+}
+
+export function comparable(page: Page, { values }: Known): Stated[] {
+  return statedIn(page).filter(({ name }) => values.has(name));
+}
+
+function wrongValues(page: Page, known: Known): Find[] {
+  return comparable(page, known).flatMap((stated) => {
+    const held = known.values.get(stated.name) ?? [];
+    const says = `${stated.said} beside ${stated.name}, which is ${held.join(" or ")}`;
+    return held.some((value) => agrees(stated, value))
+      ? []
+      : [{ path: page.path, line: lineAt(page.text, stated.at), says }];
+  });
+}
+
+function depthAt(text: string, at: number): number {
+  const start = text.lastIndexOf("\n", at) + 1;
+  let depth = 0;
+  for (const letter of text.slice(start, at)) {
+    depth = letter === "(" ? depth + 1 : letter === ")" ? Math.max(0, depth - 1) : depth;
+  }
+  return depth;
+}
+
+function citedIn({ text }: Page): { authors: string; years: string[]; at: number }[] {
+  return [...text.matchAll(CITED)].flatMap(({ 1: authors, 2: opened, 3: years, index }) =>
+    opened === undefined && depthAt(text, index) === 0
+      ? []
+      : [{ authors, years: years.match(YEAR_ALONE) ?? [], at: index }],
+  );
+}
+
+function shortened(work: string): string {
+  return work.replace(/^([^,]+), .+ and (?!others\b).+ (\S+)$/, "$1 and others $2");
+}
+
+function waysToRead(authors: string): string[] {
+  const names = authors.replace(/['’]s$/, "").split(", ");
+  const ways = names.map((_, from) => names.slice(from).join(", "));
+  const last = names[names.length - 1].split(" and ").pop() ?? "";
+  return last === "others" ? ways : [...ways, last];
+}
+
+function unlistedWorks(page: Page, { works }: Known): Find[] {
+  return citedIn(page).flatMap(({ authors, years, at }) =>
+    years
+      .filter((year) => !waysToRead(authors).some((way) => works.has(shortened(`${way} ${year}`))))
+      .map((year) => ({
+        path: page.path,
+        line: lineAt(page.text, at),
+        says: `${authors} ${year}`,
+      })),
+  );
+}
+
+function tooLong({ path, text }: Page, { pageBytes }: Limits): Find[] {
+  const bytes = Buffer.byteLength(text);
+  return bytes > pageBytes ? [{ path, line: 1, says: `${bytes} bytes, over ${pageBytes}` }] : [];
+}
+
+function longLines({ path, text }: Page, { lineCharacters }: Limits): Find[] {
+  return text.split("\n").flatMap((line, at) =>
+    line.length > lineCharacters
+      ? [
+          {
+            path,
+            line: at + 1,
+            says: `${line.length} characters, over ${lineCharacters}: ${line.slice(0, AROUND)}…`,
+          },
+        ]
+      : [],
+  );
+}
+
+function notIndexed(pages: Page[]): Find[] {
+  const index = pages.find(({ path }) => path === INDEX)?.text ?? "";
+  const linked = new Set(
+    [...index.matchAll(LINK)].map(({ 1: to }) => posix.join("docs/nature", to)),
+  );
+  return pages
+    .filter((page) => inNature(page) && page.path !== INDEX && !linked.has(page.path))
+    .map(({ path }) => ({ path, line: 1, says: "not in the index" }));
+}
+
+export function worksIn(sources: string): Set<string> {
+  const works = [...sources.matchAll(/^- \*\*(.+?)\.\*\*/gm)].map(({ 1: work }) => shortened(work));
+  return new Set(
+    works.flatMap((work) => {
+      const words = work.split(" ");
+      return words.slice(0, -1).map((_, from) => words.slice(from).join(" "));
+    }),
+  );
+}
+
+export function namesIn(code: string): string[] {
+  return code.match(/[A-Za-z_$][A-Za-z0-9_$]*/g) ?? [];
+}
+
+export function valuesIn(code: string): [string, number][] {
+  return [
+    ...code.matchAll(
+      /^(?:export )?const ([A-Z][A-Z0-9_]*)(?:: number)? = (-?\d[\d_]*(?:\.\d+)?(?:e[+-]?\d+)?);/gm,
+    ),
+  ].map(({ 1: name, 2: value }) => [name, Number(value.replaceAll("_", ""))]);
+}
+
+export function judged(pages: Page[], known: Known, limits: Limits): Found {
+  const texts = pages.map(bare);
+  const nature = texts.filter(inNature);
+  const marks = nature.filter(({ path }) => path !== INDEX);
+  return {
+    link: texts.flatMap((page) => brokenLinks(page, known)),
+    index: notIndexed(texts),
+    size: nature.flatMap((page) => tooLong(page, limits)),
+    line: nature.flatMap((page) => longLines(page, limits)),
+    name: texts.flatMap((page) => unknownNames(page, known)),
+    value: texts.flatMap((page) => wrongValues(page, known)),
+    citation: nature.flatMap((page) => unlistedWorks(page, known)),
+    count: nature.flatMap((page) => findsOf(page, COUNTED)),
+    history: nature.flatMap((page) => findsOf(page, HISTORY)),
+    chosen: marks.flatMap((page) => findsOf(page, CHOSEN)),
+    unchecked: marks.flatMap((page) => findsOf(page, UNCHECKED)),
+  };
+}
+
+export function countsOf(found: Found): Counts {
+  return Object.fromEntries(RULE_NAMES.map((name) => [name, found[name].length])) as Counts;
+}
+
+export function broken(found: Counts, allowed: Counts): RuleName[] {
+  return RULE_NAMES.filter((name) => found[name] > allowed[name]);
+}
+
+export function lowered(found: Counts, allowed: Counts): Counts {
+  return Object.fromEntries(
+    RULE_NAMES.map((name) => [name, Math.min(found[name], allowed[name])]),
+  ) as Counts;
+}
+
+export function freshOf(now: Find[], then: Find[]): Find[] {
+  const key = ({ path, says }: Find) => `${path}\n${says.replace(/^\d+ /, "")}`;
+  const left = new Map<string, number>();
+  for (const find of then) {
+    left.set(key(find), (left.get(key(find)) ?? 0) + 1);
+  }
+  return now.filter((find) => {
+    const times = left.get(key(find)) ?? 0;
+    left.set(key(find), times - 1);
+    return times <= 0;
+  });
+}

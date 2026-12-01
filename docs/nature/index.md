@@ -1,6 +1,6 @@
 # Nature
 
-The model of nature behind the generator of star systems: what it makes, by which rules and numbers, and what it leaves out. Each number says where it comes from: a published work, cited by authors and year and listed in `sources.md`, a check against known bodies, "chosen for play", or "unchecked" where its origin is not yet traced. A mark at the end of a sentence covers the numbers of that sentence that have no mark of their own. Constants of nature and what follows exactly from a law need no mark.
+The model of nature behind the generator of star systems: what it makes, by which rules and numbers, and what it leaves out. Each number says where it comes from: a published work, cited by authors and year and listed in [sources.md](../sources.md), a check against known bodies, "chosen for play", or "unchecked" where its origin is not yet traced. A mark at the end of a sentence covers the numbers of that sentence that have no mark of their own. Constants of nature and what follows exactly from a law need no mark.
 
 - [system](system.md): how a seed makes a system, the stub, laid once and read at an age
 - [star-life](star-life.md): mass, age, stages, remnants, shares, before the main sequence

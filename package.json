@@ -10,7 +10,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run test",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run docs",
     "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",
@@ -20,6 +20,7 @@
     "consistency": "pnpm --filter @barycenter/sim run consistency",
     "gate": "pnpm --filter @barycenter/sim run gate",
     "census": "pnpm --filter @barycenter/sim run census",
+    "docs": "node packages/sim/bin/docs.ts",
     "serve": "pnpm --filter @barycenter/server run serve",
     "dev": "pnpm --parallel --filter @barycenter/server --filter @barycenter/client run dev",
     "build": "pnpm --filter @barycenter/client run build"

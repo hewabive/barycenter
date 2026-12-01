@@ -1,0 +1,181 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  broken,
+  type Counts,
+  comparable,
+  countsOf,
+  type Found,
+  freshOf,
+  judged,
+  type Known,
+  lowered,
+  type Page,
+  RULE_NAMES,
+  type RuleName,
+  valuesIn,
+  worksIn,
+} from "../docs/rules.ts";
+
+const LIMITS = { pageBytes: 400, lineCharacters: 200 };
+const CODE = "export const THIN = 0.13;\nconst PRESSED = 3e4;\nconst COUNTED: number = 1_500;\n";
+const SOURCES = [
+  "- **Hu and Thomas 2022.** A work.",
+  "- **Kite and others 2009.** A work.",
+  "- **Johnstone and others 2021a.** A work.",
+  "- **Siler, Roe and Armour 2018.** A work.",
+  "- **Barr and Bruck Syal 2017.** A work.",
+].join("\n");
+
+const KNOWN: Known = {
+  files: new Set(["docs", "docs/client.md", "docs/nature/air.md", "packages/sim/src/air.ts"]),
+  names: new Set(["airOf", "THIN", "PRESSED"]),
+  values: new Map(valuesIn(CODE).map(([name, value]) => [name, [value]])),
+  works: worksIn(SOURCES),
+};
+
+function foundIn(text: string, index = "- [air](air.md): the air"): Found {
+  const pages: Page[] = [
+    { path: "docs/nature/index.md", text: index },
+    { path: "docs/nature/air.md", text },
+  ];
+  return judged(pages, KNOWN, LIMITS);
+}
+
+function sayings(rule: RuleName, text: string): string[] {
+  return foundIn(text)[rule].map(({ says }) => says);
+}
+
+function times(rule: RuleName, text: string): number {
+  return sayings(rule, text).length;
+}
+
+const CLEAN =
+  "# Air\n\n- Air is thin (`airOf`, `air.ts`) at 0.13 (`THIN`; Hu and Thomas 2022), as [the client](../client.md) shows.\n";
+
+test("a page in the accepted form breaks no rule", () => {
+  assert.deepEqual(countsOf(foundIn(CLEAN)), countsOf(judged([], KNOWN, LIMITS)));
+});
+
+test("a link and a page in backticks must lead to a file from the folder of the page", () => {
+  assert.deepEqual(sayings("link", "\n[a](../client.md#part) [b](client.md) [c](https://a.b/c)"), [
+    "client.md",
+  ]);
+  assert.deepEqual(sayings("link", "`../client.md`, `docs/client.md` and `client.md`"), [
+    "client.md",
+  ]);
+});
+
+test("the index names every page and no other", () => {
+  const { index, link } = foundIn(CLEAN, "- [gone](gone.md): no page");
+  assert.deepEqual(
+    index.map(({ path }) => path),
+    ["docs/nature/air.md"],
+  );
+  assert.deepEqual(
+    link.map(({ path, says }) => [path, says]),
+    [["docs/nature/index.md", "gone.md"]],
+  );
+});
+
+test("a page and a line have a longest length", () => {
+  const found = foundIn(`short\n${"a".repeat(201)}\n${"b\n".repeat(120)}`);
+  assert.deepEqual(
+    found.line.map(({ path, line }) => [path, line]),
+    [["docs/nature/air.md", 2]],
+  );
+  assert.equal(found.size.length, 1);
+  assert.equal(times("size", "a".repeat(400)), 0);
+});
+
+test("a name of code in backticks must be in a source or be a file", () => {
+  const text =
+    "`airOf`, `soilOf`, `THIN`, `THICK`, `air.ts`, `src/air.ts`, `soil.ts`, `thin`, `--x`";
+  assert.deepEqual(sayings("name", text), ["soilOf", "THICK", "soil.ts"]);
+  assert.equal(times("name", "```\n`soilOf`\n```\n"), 0);
+});
+
+test("the value beside the name of a constant is that of the source", () => {
+  assert.equal(times("value", "0.13 (`THIN`; fit), 1 500 (`COUNTED`) and `THIN` = 0.13"), 0);
+  assert.equal(times("value", "under 0.3 bar (`PRESSED`) and 3·10^4 Pa (`PRESSED`)"), 0);
+  assert.deepEqual(sayings("value", "0.14 (`THIN`; fit), 1.3 (`THIN`) and 0.4 bar (`PRESSED`)"), [
+    "0.14 beside THIN, which is 0.13",
+    "1.3 beside THIN, which is 0.13",
+    "0.4 beside PRESSED, which is 30000",
+  ]);
+  const page = {
+    path: "docs/nature/air.md",
+    text: "0.1 to 0.2 (`THIN`), 0.13 (`THIN`), 7 (`FREE`)",
+  };
+  assert.deepEqual(
+    comparable(page, KNOWN).map(({ said }) => said),
+    ["0.13"],
+  );
+});
+
+test("a cited work must be in the sources", () => {
+  const known = [
+    "As Hu and Thomas (2022, their figure 4) find (Kite and others 2009; Siler and others 2018).",
+    "Barr and Bruck Syal (2017) and, on Mars, Kite and others (2009, 1900 at 0.44).",
+  ];
+  assert.deepEqual(sayings("citation", known.join(" ")), []);
+  assert.deepEqual(
+    sayings("citation", "Hu and Thomas (2023), in the year (Moon and others 2011, read) of 2020"),
+    ["Hu and Thomas 2023", "Moon and others 2011"],
+  );
+  assert.deepEqual(sayings("citation", "(Johnstone and others 2021a, 2021b)"), [
+    "Johnstone and others 2021b",
+  ]);
+});
+
+test("a count over made systems is found and one of a published sample is not", () => {
+  const counts = [
+    "Over 1500 made systems one in ten.",
+    "it is so in 20 000 systems",
+    "1 of the 290 bodies with such a store",
+    "Of 23 648 bodies 165 change",
+  ];
+  for (const text of counts) {
+    assert.equal(times("count", text), 1, text);
+  }
+  assert.equal(times("count", "9 of the 43 planets Raymond and others find in 46 groups"), 0);
+});
+
+test("what was before is found and the order of events is not", () => {
+  const history = [
+    "Before, the light was spent twice.",
+    "of them, where 352 and 239 did before carbon was kept",
+    "to 267 K, where it was 283",
+    "it is 48 and was 5 before the bands were uneven",
+    "they are drawn as before",
+  ];
+  for (const text of history) {
+    assert.equal(times("history", text), 1, text);
+  }
+  const events = ["Before a star settles it shrinks.", "what it had at the step before is kept"];
+  for (const text of events) {
+    assert.equal(times("history", text), 0, text);
+  }
+});
+
+test("the marks of numbers without a published origin are counted", () => {
+  const { chosen, unchecked } = countsOf(
+    foundIn("5 (chosen for play) and 6 (unchecked), 7 (Unchecked)"),
+  );
+  assert.deepEqual([chosen, unchecked], [1, 2]);
+});
+
+test("a ratchet lets a number fall and never rise", () => {
+  const all = (number: number) =>
+    Object.fromEntries(RULE_NAMES.map((name) => [name, number])) as Counts;
+  const found = { ...all(3), size: 2, name: 5 };
+  assert.deepEqual(broken(found, all(3)), ["name"]);
+  assert.deepEqual(lowered(found, all(3)), { ...all(3), size: 2 });
+});
+
+test("what is new among finds is told from what was there", () => {
+  const find = (line: number, says: string) => ({ path: "docs/nature/air.md", line, says });
+  const then = [find(1, "a"), find(2, "700 characters: b")];
+  const now = [find(1, "c"), find(4, "a"), find(5, "a"), find(6, "720 characters: b")];
+  assert.deepEqual(freshOf(now, then), [now[0], now[2]]);
+});

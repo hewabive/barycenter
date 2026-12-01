@@ -1,0 +1,19 @@
+{
+  "limits": {
+    "pageBytes": 12000,
+    "lineCharacters": 600
+  },
+  "allowed": {
+    "link": 0,
+    "index": 0,
+    "size": 17,
+    "line": 255,
+    "name": 0,
+    "value": 0,
+    "citation": 11,
+    "count": 138,
+    "history": 183,
+    "chosen": 405,
+    "unchecked": 79
+  }
+}

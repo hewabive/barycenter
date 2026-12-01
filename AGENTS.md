@@ -25,19 +25,28 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 
 ## Documentation
 
-- English only, and compact.
-- No pseudocode in documents.
+- English only, compact, written for agents: the rule first, its reason short, no pseudocode.
 - Each document is the source of truth for its part. Update it in the same commit as the change it describes.
   - `docs/design.md`: the rules of the game.
   - `docs/architecture.md`: decisions shared by all packages, the protocol, the server, the flight and the stability runner.
   - `docs/client.md`: the browser client.
-  - `docs/nature/`: the model of nature behind the generator of star systems.
+  - `docs/nature/`: the model of nature behind the generator of star systems, a page per topic. `docs/nature/index.md` lists every page with what it holds.
   - `docs/sources.md`: the published works the documents rest on.
+  - `docs/generated/`: what commands write; never edited by hand.
 - When a rule in `docs/nature/` is added or changed, each of its numbers says where it comes from, as the top of `docs/nature/index.md` explains: a published work, a check against named known bodies, or "chosen for play". A number whose origin has not been checked is marked "unchecked" and is never given a likely source.
-- Cite a work in the text by its authors and year, with "and others" for more than two. Add it to `docs/sources.md` in the same commit: authors, year, title, where it was published, what is taken from it and where.
+- A number that is a constant of the code may name it beside the value, as in "0.13 (`DILUTED`; fit to 432 columns)"; the two are then held together.
+- Cite a work in the text by its authors and year, with "and others" for more than two. Add it to `docs/sources.md` in the same commit, in its present form: authors, year, title, where it was published, what is taken from it and where.
+- Counts over made systems are made only by `pnpm census`, in `docs/generated/`. Never write one in a page.
+- No history: a page says what is, never what was before or what changed. Git keeps it.
+- What is wrong and not mended is an issue; the page of its topic names the issue and the size of the gap.
+- How close is close enough stands on the page of its topic with its source, and is wide where the model is young.
+- A step has one aim. What is found beside it goes to the open flaws and is not mended in that step.
+- `pnpm run docs` holds this form: links, sizes, names of code, citations, counts, history and marks. Its limits and the numbers allowed now are in `packages/sim/docs/limits.json`. A number only falls: `pnpm run docs --accept` lowers it, and it is never raised to pass.
 - Do not add other documents unless the user asks.
 
 ## Verification
 
 - `pnpm check` does not open the client in a browser. After changing the client, run it in a real browser, headless if there is no display, and look at a screenshot before committing.
+- `pnpm gate` holds the generator to reference bodies. Run it before committing a change of the generator, and accept a move only when the change means it.
+- `pnpm census` counts what the generator makes. Run it when a change moves the counts and they matter.
 - Stop only the processes you started. Other projects may be running on the same machine.
