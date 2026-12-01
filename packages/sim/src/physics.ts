@@ -2,7 +2,7 @@ import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
-import { type Beneath, deepGround, litGround } from "./steam.ts";
+import { type Beneath, deepGround, litGround, reachedUnder } from "./steam.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
 import { WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
@@ -166,8 +166,10 @@ export const WATER_STORE = 4.2e6;
 export const SEA_DEPTH = 50;
 export const ROCK_STORE = 2e6;
 export const ROCK_CREEP = 1e-6;
-const STUFFY_HEAT = [600, 2000];
-const STUFFY_MOST = 0.8;
+const OPEN_WAVES = [0.7e-6, 1.5e-6];
+const OPEN_CLOSED = [4.5e5, 2];
+const OPEN_TURNS = 40;
+const OPEN_CLOSE = 1e-10;
 const ESCAPE_MARGIN = 6;
 export const LOOSE_GRIP = 0.8;
 const EXOBASE = 1000;
@@ -1414,6 +1416,7 @@ function carbonDepth(partials: number[], dry: number, heat: number, pull: number
 }
 
 const PLANCK_TERMS = 3;
+const PLANCK_GAIN = 15 / Math.PI ** 4;
 
 function planckUnder(heat: number, wave: number): number {
   const x = SECOND_RADIATION / (wave * heat);
@@ -1421,11 +1424,37 @@ function planckUnder(heat: number, wave: number): number {
   for (let n = 1; n <= PLANCK_TERMS; n++) {
     sum += Math.exp(-n * x) * (x ** 3 / n + (3 * x ** 2) / n ** 2 + (6 * x) / n ** 3 + 6 / n ** 4);
   }
-  return (15 / Math.PI ** 4) * sum;
+  return PLANCK_GAIN * sum;
 }
 
 export function planckShare(heat: number, from: number, to: number): number {
   return planckUnder(heat, to) - planckUnder(heat, from);
+}
+
+function shining(heat: number, wave: number): number {
+  const x = SECOND_RADIATION / (wave * heat);
+  return (PLANCK_GAIN * x ** 4) / Math.expm1(x);
+}
+
+function shoneGround(lit: number, held: number, passing: number): number {
+  const [short, long] = OPEN_WAVES;
+  if (!(held ** 4 * planckUnder(held, long) > lit)) {
+    return held;
+  }
+  let heat = held;
+  for (let turn = 0; turn < OPEN_TURNS; turn++) {
+    const share = (1 - passing) * planckUnder(heat, short) + passing * planckUnder(heat, long);
+    const rise = (1 - passing) * shining(heat, short) + passing * shining(heat, long);
+    const moved = Math.log((heat ** 4 * share) / lit) / (4 + rise / share);
+    if (turn === 0 && moved <= 0) {
+      break;
+    }
+    heat *= Math.exp(-moved);
+    if (Math.abs(moved) < OPEN_CLOSE) {
+      break;
+    }
+  }
+  return heat;
 }
 
 const [OXYGEN_FROM, OXYGEN_TO, OXYGEN_HALF] = OXYGEN_HELD;
@@ -1486,11 +1515,19 @@ function scatteredOf(depth: number): number {
   return lift / (1 + lift);
 }
 
+function passingThrough(partials: number[], pull: number, wet: boolean): number {
+  const [half, steep] = OPEN_CLOSED;
+  const hydrogen = partials[HYDROGEN] * Math.sqrt(EARTH_GRAVITY / pull);
+  const left = wet ? reachedUnder(partials[WATER], pull) : 1;
+  return left / (1 + (hydrogen / half) ** steep);
+}
+
 interface Tint {
   soaked: number;
   tint: number;
   earth: number;
   paired: number;
+  open: number[];
 }
 
 function overOf(scattered: number, tint: number, under = BRIGHT_AIR): number {
@@ -1505,6 +1542,7 @@ function tintOf(hue: number): Tint {
     tint,
     earth: overOf(SCATTERED_EARTH, tint),
     paired: OXYGEN_MOST * planckShare(hue, OXYGEN_LEAST, OXYGEN_LONGEST),
+    open: OPEN_WAVES.map((wave) => planckUnder(hue, wave)),
   };
 }
 
@@ -1846,9 +1884,11 @@ function reckonedClimate(given: Volatiles): Climate {
       heat: number,
     ) => {
       const bare = (lit + inner) ** 0.25;
-      const kept = 1 - STUFFY_MOST * smooth(STUFFY_HEAT[0], STUFFY_HEAT[1], bare);
       const most = given.ceiling ?? bare * 10;
-      const grown = bare * (1 + (warmed(partials, heat, given.pull, !boiled) - 1) * kept);
+      const held = bare * warmed(partials, heat, given.pull, !boiled);
+      const passing = passingThrough(partials, given.pull, !boiled);
+      const shone = lit * (hue.open[0] + passing * (hue.open[1] - hue.open[0])) + inner;
+      const grown = Math.max(bare, shoneGround(shone, held, passing));
       const above = aloft * lit;
       const spent = above > 0 ? above * ((grown / bare) ** 4 - 0.5) : 0;
       if (boiled) {

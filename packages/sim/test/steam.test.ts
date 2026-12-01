@@ -11,6 +11,7 @@ import {
   EARTH_RADIUS,
   GRAVITY,
   moltenOf,
+  RADIATION,
   SUN_GLOW,
   SUN_HEAT,
   stocked,
@@ -49,6 +50,16 @@ function under(
 
 function brightOver(light: number, hue: number, bars: Partial<Record<Gas, number>>): number {
   return under(light, hue, bars).bright ?? Number.NaN;
+}
+
+function taking(sent: number, hue: number, bars: Partial<Record<Gas, number>>): number {
+  let light = sent;
+  let found = under(light, hue, bars);
+  for (let turn = 0; turn < 60; turn++) {
+    light *= sent / (light * (1 - (found.bright ?? 0)));
+    found = under(light, hue, bars);
+  }
+  return found.heat;
 }
 
 function near(found: number, wanted: number, share: number, label: string) {
@@ -141,6 +152,31 @@ test("steam in clear sky sends back little of the light of a Sun and less of a r
   ]) {
     const found = brightOver(500, SUN, { water: bars, nitrogen: 1 });
     assert.ok(Math.abs(found - bright) < 0.02, `Turbet ${bars} bar: ${found} for ${bright}`);
+  }
+});
+
+test("hot ground under thick dry air shines out by the light its air lets in, as Cmiel finds", () => {
+  near(taking(1e4, SUN_HEAT, { "carbon dioxide": 260 }), 1272, 0.02, "Cmiel, carbon dioxide");
+  for (const [sent, hue, ground] of [
+    [300, SUN_HEAT, 847],
+    [1e3, SUN_HEAT, 1011],
+    [1e4, SUN_HEAT, 1365],
+    [1e5, SUN_HEAT, 1858],
+    [1e3, 3400, 925],
+    [1e4, 3400, 1261],
+    [1e5, 3400, 1702],
+    [1e4, 7000, 1393],
+  ]) {
+    const found = taking(sent, hue, { "carbon dioxide": 1000 });
+    near(found, ground, 0.1, `a column of ours, ${sent} W/m² around ${hue} K`);
+  }
+  for (const hue of [1000, 2600, SUN_HEAT, 10000]) {
+    for (const near of [1e-4, 1e-3, 0.01, 0.1, 0.25]) {
+      for (const bars of [1, 100, 10000]) {
+        const { heat } = under(RADIATION * hue ** 4 * near, hue, { "carbon dioxide": bars });
+        assert.ok(heat < hue, `${bars} bar at ${near} of a star of ${hue} K: ${heat}`);
+      }
+    }
   }
 });
 

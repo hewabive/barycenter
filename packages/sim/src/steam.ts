@@ -92,6 +92,7 @@ const HIDDEN_AT = 1e7;
 const HIDDEN_HEAT = [1155, 4.753];
 const DEEPEST = 8.13e7;
 const THIN_POWER = 0.3;
+const REACHED = [5e5, 1.1];
 const TURNS = 40;
 const CLOSE = 1e-6;
 const LIMB = 1e4;
@@ -151,6 +152,11 @@ export function litGround(sent: number, steam: number, pull: number, hue: number
       ? Math.log(next / least) / (LOG_PRESSED[1] - LOG_PRESSED[0])
       : THIN_POWER;
   return bare * (1 + least * (column / PRESSED[0]) ** Math.max(THIN_POWER, power)) ** 0.25;
+}
+
+export function reachedUnder(steam: number, pull: number): number {
+  const [half, steep] = REACHED;
+  return 1 / (1 + ((steam * EARTH_GRAVITY) / pull / half) ** steep);
 }
 
 export interface Beneath {
