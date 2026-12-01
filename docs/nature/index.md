@@ -1,0 +1,47 @@
+# Nature
+
+The model of nature behind the generator of star systems: what it makes, by which rules and numbers, and what it leaves out. Each number says where it comes from: a published work, cited by authors and year and listed in `sources.md`, a check against known bodies, "chosen for play", or "unchecked" where its origin is not yet traced. A mark at the end of a sentence covers the numbers of that sentence that have no mark of their own. Constants of nature and what follows exactly from a law need no mark.
+
+- [system](system.md): how a seed makes a system, the stub, laid once and read at an age
+- [star-life](star-life.md): mass, age, stages, remnants, shares, before the main sequence
+- [star-inside](star-inside.md): tracks of cores, shells and inertia
+- [star-spin-field](star-spin-field.md): its day, field, wind, ultraviolet light and flares
+- [star-tides](star-tides.md): planets drawn in, what a star takes and loses
+- [growth](growth.md): when a body is whole, what a young system leaves out
+- [impacts](impacts.md): how often bodies strike and what that does
+- [young-disks](young-disks.md): gas taken in, jets, streams, dust and height
+- [pairs](pairs.md): passing gas, envelopes, mergers, explosions
+- [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
+- [layout](layout.md): places, masses, gaps, stretches, planes, Kozai and Lidov
+- [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
+- [light](light.md): light and heat received, lamps, the swing over an orbit
+- [composition](composition.md): the share of gas and its loss, the water gathered
+- [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
+- [gas-bodies](gas-bodies.md): their heat, inside and upper air
+- [heat](heat.md): decay, the walk from birth, left out, when rock melts
+- [tide-heat](tide-heat.md): kneading and its yield, ice shells, loose cores
+- [core-field](core-field.md): iron cores, the field of a body
+- [section](section.md): what the cut through a body or a star shows
+- [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle
+- [water](water.md): water outside and inside the rock, followed from birth
+- [carbon](carbon.md): carbon gathered, weathering, the cycle
+- [nitrogen](nitrogen.md): nitrogen gathered, kept and given off
+- [air-escape](air-escape.md): loss under hard light
+- [oxygen](oxygen.md): the balance of oxygen in air, melt and rock
+- [vapor](vapor.md): what gas air holds, critical points, vapor of water
+- [steam](steam.md): the runaway, when ice opens, ground under steam, when it ends
+- [moist-leak](moist-leak.md): water lost past the cold trap
+- [warmth](warmth.md): pressure, balance, scattering, what each gas holds
+- [sea](sea.md): when there is sea, the land it leaves, salt
+- [bands](bands.md): light, heat and the year by latitude or angle from the star
+- [frost](frost.md): gas that lies on the ground, caps, glaciers, clathrate
+- [ice](ice.md): frozen sea, snow, ice without air, its colour
+- [cloud-deck](cloud-deck.md): cloud under the star of a slow body
+- [rain](rain.md): rain, runoff and the classes of climate
+- [moons](moons.md): which are born, what they are made of, their first orbits
+- [giant-impacts](giant-impacts.md): what an impact leaves, how planets are finished, their spin
+- [moon-tides](moon-tides.md): paths, yield of gas, momentum of a planet and its moon, losses
+- [moon-resonances](moon-resonances.md): order, capture, heat of caught moons
+- [rings](rings.md): rings, the moons they gather, young disks
+- [spin-lock](spin-lock.md): one day per body, braking, resonances of spin, rounding
+- [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; not yet used

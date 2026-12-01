@@ -178,7 +178,7 @@ interface Lone extends Omit<Probe, "suns" | "age" | "water"> {
   bounds?: Bound[];
 }
 
-const AS_MEASURED = "nature.md, as the Solar System is measured";
+const AS_MEASURED = "docs/nature, as the Solar System is measured";
 const AIRLESS: Bound = { of: "air", most: 1e-6, source: AS_MEASURED };
 const EARTH_WARMTH: Bound = { of: "heat", least: 285, most: 291, source: AS_MEASURED };
 const MARS_WARMTH: Bound = { of: "heat", least: 210, most: 220, source: AS_MEASURED };
