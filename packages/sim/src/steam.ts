@@ -1,5 +1,14 @@
-import { rockHeatAt, waterAdiabat } from "./interior.ts";
-import { EARTH_GRAVITY, RADIATION } from "./physics.ts";
+import { rockHeatAt, WATER_DENSE_FROM, waterAdiabat, waterDense } from "./interior.ts";
+import {
+  BOLTZMANN,
+  columnOf,
+  DALTON,
+  EARTH_GRAVITY,
+  GRAVITY,
+  RADIATION,
+  WEIGHT_LIST,
+} from "./physics.ts";
+import { GASES, type Limb } from "./types.ts";
 
 const HUES = [2600, 3000, 3400, 4400, 5800, 7000];
 const SENT = [274, 400, 600, 1000, 1600, 3000, 6000, 10000, 20000, 80000];
@@ -84,6 +93,10 @@ const HIDDEN_HEAT = [1155, 4.753];
 const DEEPEST = 8.13e7;
 const TURNS = 40;
 const CLOSE = 1e-6;
+const LIMB = 1e4;
+const LIMB_LEVELS = 64;
+const LIMB_TURNS = 24;
+const WATER = GASES.indexOf("water");
 
 const LOG_SENT = SENT.map(Math.log);
 const LOG_PRESSED = PRESSED.map(Math.log);
@@ -215,4 +228,88 @@ export function deepGround(lit: number, beneath: Beneath, steam: number, pull: n
     }
   }
   return low;
+}
+
+export interface Veil {
+  mass: number;
+  radius: number;
+  air: number;
+  gases: number[];
+  heat: number;
+  sent: number;
+  hue: number;
+  beneath: Beneath;
+}
+
+interface Rung {
+  pressure: number;
+  heat: number;
+  swell: number;
+  dense: boolean;
+}
+
+function rungsOf({ mass, radius, air, gases, heat, sent, hue, beneath }: Veil): Rung[] {
+  const wet = gases[WATER] ?? 0;
+  const pull = (GRAVITY * mass) / radius ** 2;
+  const flow = passedAt(beneath, rockHeatAt(beneath.rock, wet * air), heat);
+  const steamAt = (pressure: number) => {
+    const steam = wet * pressure;
+    return heatedGround(litGround(sent, steam, pull, hue), flow, steam, pull);
+  };
+  const spare = heat ** 4 - steamAt(air) ** 4;
+  let dry = 0;
+  for (let index = 0; index < gases.length; index++) {
+    dry += index === WATER ? 0 : (gases[index] * BOLTZMANN) / (WEIGHT_LIST[index] * DALTON);
+  }
+  const vapor = BOLTZMANN / (WEIGHT_LIST[WATER] * DALTON);
+  const step = Math.log(air / LIMB) / LIMB_LEVELS;
+  return Array.from({ length: LIMB_LEVELS }, (_, level) => {
+    const pressure = air * Math.exp(-(level + 0.5) * step);
+    const laid = Math.max(0, steamAt(pressure) ** 4 + (spare * pressure) / air) ** 0.25;
+    const warm = Math.min(heat, laid);
+    const dense = pressure >= WATER_DENSE_FROM;
+    const thick = dense ? pressure / waterDense(pressure, warm) : vapor * warm;
+    return { pressure, heat: warm, swell: wet * thick + dry * warm, dense };
+  });
+}
+
+function climbed(rungs: Rung[], from: number, step: number, below: number, radius: number) {
+  let inverse = 1 / radius;
+  let mass = below;
+  for (let level = Math.floor(from); level < rungs.length; level++) {
+    const { pressure, heat, swell, dense } = rungs[level];
+    const span = step * Math.min(1, level + 1 - from);
+    const held = GRAVITY * mass;
+    const next = inverse - (swell * span) / held;
+    if (next <= 0 || (!dense && next * held <= 2 * swell)) {
+      const edge = dense ? Number.POSITIVE_INFINITY : held / (2 * swell);
+      return { mass: dense ? Number.POSITIVE_INFINITY : mass, radius: edge, heat };
+    }
+    mass += (4 * Math.PI * pressure * span) / (held * ((inverse + next) / 2) ** 4);
+    inverse = next;
+  }
+  return { mass, radius: 1 / inverse, heat: rungs[rungs.length - 1].heat };
+}
+
+export function limbOf(veil: Veil): Limb | null {
+  const { mass, radius, air, gases } = veil;
+  if (!((gases[WATER] ?? 0) * air > LIMB)) {
+    return null;
+  }
+  const rungs = rungsOf(veil);
+  const step = Math.log(air / LIMB) / LIMB_LEVELS;
+  const below = mass * (1 - air / columnOf(mass, radius));
+  let deep = 0;
+  let shallow = LIMB_LEVELS;
+  let found = climbed(rungs, deep, step, below, radius);
+  for (let turn = 0; turn < LIMB_TURNS && found.mass !== mass; turn++) {
+    const middle = (deep + shallow) / 2;
+    found = climbed(rungs, middle, step, below, radius);
+    if (found.mass > mass) {
+      deep = middle;
+    } else {
+      shallow = middle;
+    }
+  }
+  return { radius: found.radius, heat: found.heat };
 }

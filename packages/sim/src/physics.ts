@@ -1320,6 +1320,10 @@ export function cooledOf(stock: number[]): number {
   return moles > 0 ? stock[CARBON] / WEIGHTS["carbon dioxide"] / moles : 0;
 }
 
+export function seenRadius({ radius, limb }: Pick<Physics, "radius" | "limb">): number {
+  return limb?.radius ?? radius;
+}
+
 export function heavyOf(stock: number[]): number {
   let sum = 0;
   for (let index = 0; index < GAS_COUNT; index++) {

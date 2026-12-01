@@ -44,6 +44,7 @@ import {
   lifeOf,
   mainOf,
   rocheOf,
+  seenRadius,
   starSpan,
   YEAR,
   yearOf,
@@ -367,7 +368,7 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
         assert.equal(child.day === child.year, child.physics.day === child.physics.year, label);
       });
       for (const other of system.bodies) {
-        if (other.physics.radius > body.physics.radius) {
+        if (seenRadius(other.physics) > seenRadius(body.physics)) {
           assert.ok(other.radius >= body.radius, label);
         }
         if (other.parent === body.parent && other.physics.year > body.physics.year) {
@@ -392,7 +393,7 @@ test("a survey is the same system on its real scale, with its clock in seconds",
       assert.deepEqual(physics, sketched.physics, label);
       assert.equal(body.name, sketched.name, label);
       assert.equal(body.phase, sketched.phase, label);
-      assert.ok(Math.abs((body.radius * real.unit) / physics.radius - 1) < 1e-12, label);
+      assert.ok(Math.abs((body.radius * real.unit) / seenRadius(physics) - 1) < 1e-12, label);
       assert.equal(body.day, physics.day, label);
       assert.equal(body.year, body.parent === null ? 0 : physics.year, label);
       assert.equal(body.disks.length, physics.disks.length, label);

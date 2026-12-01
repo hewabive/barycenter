@@ -87,10 +87,16 @@ export interface Physics {
   laid?: number;
   pulls?: Pull[];
   sulfur?: number;
+  limb?: Limb;
   bands?: Bands;
   winter?: Winter;
   rain?: Rain;
   impacts?: Impacts;
+}
+
+export interface Limb {
+  radius: number;
+  heat: number;
 }
 
 export interface Pull {

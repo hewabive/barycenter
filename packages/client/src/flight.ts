@@ -304,10 +304,14 @@ if (grounded) {
 }
 history.replaceState(null, "", `?${search}`);
 
-const system = surveySystem(seed, {
+const survey = surveySystem(seed, {
   star: starMass === null ? null : starMass * SUN_MASS,
   age: starAge === null ? null : starAge * GIGAYEAR,
 });
+const system = {
+  ...survey,
+  bodies: survey.bodies.map((body) => ({ ...body, radius: body.physics.radius / survey.unit })),
+};
 const { unit, bodies } = system;
 const rails = railsOf(system);
 const lander = createLander(system);

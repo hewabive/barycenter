@@ -1,16 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GIGAYEAR, sketchSystem } from "../src/index.ts";
+import { GIGAYEAR, sketchSystem, surveySystem } from "../src/index.ts";
 import {
   ASTRONOMICAL_UNIT,
+  BOLTZMANN,
   climateOf,
+  DALTON,
   EARTH_LIGHT,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  GRAVITY,
   moltenOf,
   SUN_GLOW,
   SUN_HEAT,
   stocked,
 } from "../src/physics.ts";
-import { type Beneath, deepGround } from "../src/steam.ts";
+import { sectionOf } from "../src/section.ts";
+import { type Beneath, deepGround, limbOf } from "../src/steam.ts";
 import type { Gas } from "../src/types.ts";
 
 const BAR = 1e5;
@@ -257,4 +263,65 @@ test("more air warms a sea less and less, between the models that disagree on it
   assert.ok(thirty < 1.5 * ten, `thirty times ${thirty} for ${ten} at ten`);
   const cold = (times: number) => sea(0.8, { nitrogen: 0.78 * times, oxygen: 0.21 }).heat;
   assert.ok(cold(2) > cold(1) && cold(3) > cold(2));
+});
+
+const COLD: Beneath = { rock: 1900, own: 0, still: 0, stir: 0, lid: 0 };
+
+function raised(earths: number, radii: number, bar: number, light: number, hue: number) {
+  const radius = radii * EARTH_RADIUS;
+  const mass = earths * EARTH_MASS;
+  const gases = stocked({ water: 1 });
+  const sent = (light * EARTH_LIGHT * 0.75) / 4;
+  const heat = under(4 * sent, hue, { water: bar }).heat;
+  const limb = limbOf({ mass, radius, air: bar * BAR, gases, heat, sent, hue, beneath: COLD });
+  assert.ok(limb !== null);
+  return { limb, radius, mass, heat, height: (limb.radius - radius) / EARTH_RADIUS };
+}
+
+test("steam reaches 0.1 bar as high as its own warmth holds it up, under what stirred air would reach", () => {
+  const turbet: [earths: number, radii: number, bar: number, light: number, wanted: number][] = [
+    [1, 1, 264, 1.2, 0.081],
+    [1, 0.99, 11970, 1.2, 0.167],
+    [0.3, 0.68, 24200, 1.2, 0.437],
+  ];
+  for (const [earths, radii, bar, light, wanted] of turbet) {
+    const { height } = raised(earths, radii, bar, light, 5800);
+    const label = `${earths} Earths under ${bar} bar, ${height} of ${wanted}`;
+    assert.ok(height > 0.4 * wanted && height < wanted, label);
+  }
+  const thin = raised(1, 1, 10, 1.2, 5800);
+  const tall = (heat: number) => {
+    const held = GRAVITY * thin.mass;
+    const span = ((BOLTZMANN * heat) / (18.015 * DALTON)) * Math.log(100);
+    return 1 / (1 / thin.radius - span / held);
+  };
+  assert.ok(thin.limb.radius > tall(thin.limb.heat) && thin.limb.radius < tall(thin.heat));
+  const red = raised(1, 1, 264, 1.2, 2600).height;
+  assert.ok(red < 0.75 * raised(1, 1, 264, 1.2, 5800).height, `around a red dwarf ${red}`);
+  for (const [earths, radii, bar] of [
+    [0.06, 0.35, 1e5],
+    [1.7, 0.83, 4e6],
+  ]) {
+    const { limb, radius } = raised(earths, radii, bar, 4, 5800);
+    assert.ok(limb.radius > radius && limb.radius < 20 * radius, `${earths}: ${limb.radius}`);
+  }
+  const bare = { mass: EARTH_MASS, radius: EARTH_RADIUS, hue: SUN, heat: 900, sent: 300 };
+  const gases = stocked({ water: 1 });
+  assert.equal(limbOf({ ...bare, gases, air: 0.05 * BAR, beneath: COLD }), null);
+});
+
+test("a steam world is drawn to the top of its steam and cut with it", () => {
+  const { bodies, unit } = surveySystem(475964, { star: null, age: 0.01 * GIGAYEAR });
+  const body = bodies.find(({ name }) => name === "Hal");
+  const limb = body?.physics.limb;
+  assert.ok(body !== undefined && limb !== undefined);
+  const ground = body.physics.radius / EARTH_RADIUS;
+  const top = limb.radius / EARTH_RADIUS;
+  assert.ok(Math.abs(ground - 0.736) < 0.005 && top > 0.85 && top < 0.95, `${ground} ${top}`);
+  assert.ok(Math.abs((body.radius * unit) / limb.radius - 1) < 1e-9, `${body.radius}`);
+  const section = sectionOf(body.physics, null);
+  const last = section?.zones[section.zones.length - 1];
+  assert.equal(section?.radius, limb.radius);
+  assert.ok(last?.stuff === "steam" && last.outer === limb.radius);
+  assert.ok(Math.abs(last.inner / body.physics.radius - 1) < 1e-9);
 });

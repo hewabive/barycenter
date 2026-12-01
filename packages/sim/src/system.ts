@@ -147,6 +147,7 @@ import {
   SUN_GLOW,
   SUN_MASS,
   seenGlow,
+  seenRadius,
   starborn,
   starDawn,
   starGlow,
@@ -200,7 +201,7 @@ import { cratersOf, elevationAt, heightOf } from "./relief.ts";
 import type { Step } from "./resonance.ts";
 import { scatter } from "./sphere.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
-import type { Beneath } from "./steam.ts";
+import { type Beneath, limbOf } from "./steam.ts";
 import { sealedUnder } from "./stores.ts";
 import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
 import {
@@ -248,6 +249,7 @@ import {
   type Gas,
   type Impacts,
   type Lane,
+  type Limb,
   type Living,
   type Passage,
   type Physics,
@@ -978,6 +980,10 @@ function stopsOf(times: number[]): (time: number) => number {
   };
 }
 
+function trimmedLimb({ radius, heat }: Limb): Limb {
+  return { radius: trim(radius), heat: trim(heat) };
+}
+
 function trimmedRain(rain: Rain): Rain {
   const kept = (values: number[]) => values.map(trim);
   return {
@@ -1580,7 +1586,10 @@ const warmings = new WeakMap<Bands, Warming>();
 const unspent = new WeakMap<Physics, Physics>();
 const pasts = new WeakMap<Physics, { nodes: Then[]; later: () => Then[] }>();
 
-type Warmed = Pick<Physics, "radius" | "heat" | "air" | "gases" | "bands" | "winter" | "rain">;
+type Warmed = Pick<
+  Physics,
+  "radius" | "heat" | "air" | "gases" | "bands" | "winter" | "rain" | "limb"
+>;
 
 interface Warming {
   dark: number;
@@ -2494,6 +2503,18 @@ function shaped(
       });
       ({ climate, bands, winter, rain, giving, weathered, cycling } = airOf(radius));
     }
+    const { bright } = climate;
+    const limb =
+      steamy && bright !== undefined
+        ? limbOf({
+            ...climate,
+            mass,
+            radius,
+            sent: (lightAt(glow, site.distance) * (1 - bright)) / 4,
+            hue,
+            beneath: under ?? passing(sent ?? decay / (4 * Math.PI * radius ** 2)),
+          })
+        : null;
     return {
       mass,
       iron,
@@ -2506,6 +2527,7 @@ function shaped(
       bands,
       winter,
       rain,
+      limb,
       giving,
       weathered: weathered ?? null,
       cycling: cycling ?? false,
@@ -2763,6 +2785,7 @@ function shaped(
       ...(made.bands === null ? {} : { bands: trimmedBands(made.bands) }),
       ...(made.winter === undefined ? {} : { winter: trimmedWinter(made.winter) }),
       ...(made.rain === undefined ? {} : { rain: trimmedRain(made.rain) }),
+      ...(made.limb === null ? {} : { limb: trimmedLimb(made.limb) }),
       sulfur: lot.sulfur,
       mass: made.mass,
       radius: made.radius,
@@ -3751,7 +3774,7 @@ export function reliefOf(
 }
 
 export function arranged(bodies: Body[], anchor: Anchor): Body[] {
-  const radius = bodies.map((body) => (body.physics.radius / anchor.radius) ** SIZE_POWER);
+  const radius = bodies.map((body) => (seenRadius(body.physics) / anchor.radius) ** SIZE_POWER);
   const orbit = bodies.map(() => 0);
   const lanes: Lane[][] = bodies.map(() => []);
   const pace = (span: number, unit: number, ticks: number) =>
@@ -3769,11 +3792,11 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
     const drawn = (span: number) =>
       sun
         ? ANCHOR_ORBIT * (span / anchor.orbit) ** ORBIT_POWER
-        : MOON_REACH * radius[id] * Math.sqrt(span / physics.radius);
+        : MOON_REACH * radius[id] * Math.sqrt(span / seenRadius(physics));
     const rings = sun ? [] : physics.disks.filter((disk) => disk.lasts > 0);
     lanes[id] = rings.map((disk) => ({
-      inner: (radius[id] * disk.inner) / physics.radius,
-      outer: (radius[id] * disk.outer) / physics.radius,
+      inner: (radius[id] * disk.inner) / seenRadius(physics),
+      outer: (radius[id] * disk.outer) / seenRadius(physics),
       year: turn(disk, physics.mass),
     }));
     const own = Math.max(radius[id], ...lanes[id].map((lane) => lane.outer));
@@ -3969,7 +3992,7 @@ function measured(bodies: Body[], unit: number): Body[] {
     return {
       ...body,
       shared: shared === null ? null : { ...shared, year: shared.chase },
-      radius: physics.radius / unit,
+      radius: seenRadius(physics) / unit,
       orbit: physics.orbit / unit,
       shell: body.shell === null ? null : { ...body.shell, radius: body.shell.reach / unit },
       year: body.parent === null ? 0 : physics.year,
@@ -3994,6 +4017,7 @@ export function trimmed(physics: Physics): Physics {
     ...(physics.bands === undefined ? {} : { bands: trimmedBands(physics.bands) }),
     ...(physics.winter === undefined ? {} : { winter: trimmedWinter(physics.winter) }),
     ...(physics.rain === undefined ? {} : { rain: trimmedRain(physics.rain) }),
+    ...(physics.limb === undefined ? {} : { limb: trimmedLimb(physics.limb) }),
     ...(physics.impacts === undefined ? {} : { impacts: trimmedImpacts(physics.impacts) }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),
@@ -4352,14 +4376,15 @@ function warmedOf(
     stretch = found.length > 0 ? held.stretch : stretch;
     const warmth = found.length > 0 ? found[0] : warmthOf(held, host);
     const next = again(warmth?.flow ?? 0, warmth?.beneath ?? null);
-    const { winter: _, rain: __, ...rest } = now;
-    const { radius, heat, air, gases, bands, winter, rain } = next;
+    const { winter: _, rain: __, limb: ___, ...rest } = now;
+    const { radius, heat, air, gases, bands, winter, rain, limb } = next;
     const moved = (heat - now.heat) / (found.length > 0 ? now.heat : LYING_HEAT);
     now = {
       ...rest,
       ...(bands === undefined ? {} : { bands }),
       ...(winter === undefined ? {} : { winter }),
       ...(rain === undefined ? {} : { rain }),
+      ...(limb === undefined ? {} : { limb }),
       radius,
       heat,
       air,

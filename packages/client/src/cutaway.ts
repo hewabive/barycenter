@@ -51,6 +51,7 @@ const TINTS: Record<string, number> = {
   "ice X": 0x83b1d8,
   sea: 0x2f72b3,
   water: 0x2e8e9c,
+  steam: 0xc9dde6,
   metal: 0x7f94b8,
   gas: 0xd9c49a,
   "gas still": 0xeadcbc,
@@ -292,6 +293,8 @@ function nameOf(zone: Zone, section: Section, wrapped: boolean): string {
       return zone.outer >= radius ? "Sea" : "Sea under ice";
     case "water":
       return "Hot water";
+    case "steam":
+      return "Steam";
     case "metal":
       return "Metallic hydrogen";
     case "gas":
@@ -349,6 +352,8 @@ function matterOf(zone: Zone, wrapped: boolean, dwarf: boolean): string {
       return "liquid water";
     case "water":
       return "hot water under pressure, stirred";
+    case "steam":
+      return "its water as air, up to 0.1 bar";
     case "metal":
       return "hydrogen pressed into a metal, stirred";
     case "gas":

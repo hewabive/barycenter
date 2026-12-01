@@ -20,12 +20,13 @@ import {
   starborn,
 } from "./physics.ts";
 import { type Within, withinOf } from "./stars.ts";
-import type { Physics } from "./types.ts";
+import type { Limb, Physics } from "./types.ts";
 
 export type Stuff =
   | Matter
   | "sea"
   | "water"
+  | "steam"
   | "hydrogen"
   | "helium"
   | "carbon"
@@ -370,6 +371,12 @@ function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null)
   return { radius: physics.radius, zones: joined(zones), fires: [] };
 }
 
+function veiledSection(physics: Physics, limb: Limb, under: Section): Section {
+  const { radius, air, heat } = physics;
+  const steam = zone("steam", radius, limb.radius, { pressure: air, heat, top: limb.heat });
+  return { ...under, radius: limb.radius, zones: [...under.zones, steam] };
+}
+
 function fluidSection(physics: Physics, inside: Interior): Section {
   const { strata } = inside;
   const heats = strata.map(({ heat }) => heat);
@@ -502,7 +509,10 @@ export function sectionOf(physics: Physics, host: Physics | null): Section | nul
   if (inside === null || inside.strata.length === 0) {
     return null;
   }
-  return wrapped(physics)
-    ? fluidSection(physics, inside)
-    : solidSection(physics, inside, warmthOf(physics, host));
+  if (wrapped(physics)) {
+    return fluidSection(physics, inside);
+  }
+  const under = solidSection(physics, inside, warmthOf(physics, host));
+  const { limb } = physics;
+  return limb === undefined ? under : veiledSection(physics, limb, under);
 }

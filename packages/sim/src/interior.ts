@@ -335,6 +335,19 @@ export function waterAdiabat(from: number, kelvin: number, to: number): number {
   return warmAt(WATER_ADIABATS, rowAt(WATER_ADIABATS, from, kelvin), to);
 }
 
+export const WATER_DENSE_FROM = 10 ** WATER_ADIABATS.pressure.from;
+
+export function waterDense(pascals: number, kelvin: number): number {
+  const { pressure, density, fine } = WATER_ADIABATS;
+  const place = rowAt(WATER_ADIABATS, pascals, kelvin);
+  const along = (Math.log10(pascals) - pressure.from) / pressure.step;
+  const index = Math.max(0, Math.min(density[0].length - 2, Math.floor(along)));
+  const at = (row: number) =>
+    density[row][index] + (density[row][index + 1] - density[row][index]) * (along - index);
+  const row = Math.min(density.length - 2, Math.floor(place));
+  return 10 ** (fine * (at(row) + (at(row + 1) - at(row)) * (place - row)));
+}
+
 const gridded = new Map<Adiabats, Float64Array[]>();
 
 function adiabat(traced: Adiabats, unit: number, most: number, place: number): Lazy {
