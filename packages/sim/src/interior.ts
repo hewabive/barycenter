@@ -353,6 +353,59 @@ export function waterDense(pascals: number, kelvin: number): number {
   return 10 ** (fine * (at(row) + (at(row + 1) - at(row)) * (place - row)));
 }
 
+interface Held {
+  here: Float64Array;
+  over: Float64Array;
+}
+
+let helds: Held[] | null = null;
+
+function heldRows(): Held[] {
+  const { entropy, pressure, heat, fine } = WATER_ADIABATS;
+  const heatAt = (row: number, at: number) => 10 ** (fine * heat[row][at]);
+  const pressures = heat[0].map((_, at) => 10 ** (pressure.from + pressure.step * at));
+  const here = heat.map(() => new Float64Array(pressures.length));
+  return heat.map((_, row) => {
+    const over = new Float64Array(pressures.length);
+    for (let at = 0; at < pressures.length; at++) {
+      here[row][at] =
+        row === 0
+          ? 0
+          : here[row - 1][at] +
+            0.5 * (heatAt(row - 1, at) + heatAt(row, at)) * (entropy[row] - entropy[row - 1]);
+      over[at] =
+        at === 0
+          ? here[row][0] * pressures[0]
+          : over[at - 1] +
+            0.5 * (here[row][at - 1] + here[row][at]) * (pressures[at] - pressures[at - 1]);
+    }
+    return { here: here[row], over };
+  });
+}
+
+export function waterHeld(pascals: number, kelvin: number): number {
+  helds ??= heldRows();
+  const { pressure } = WATER_ADIABATS;
+  const row = rowAt(WATER_ADIABATS, Math.max(pascals, WATER_DENSE_FROM), kelvin);
+  const under = Math.min(helds.length - 2, Math.floor(row));
+  const across = (low: number, high: number) => low + (high - low) * (row - under);
+  const [cold, warm] = [helds[under], helds[under + 1]];
+  if (pascals <= WATER_DENSE_FROM) {
+    return across(cold.here[0], warm.here[0]) * pascals;
+  }
+  const along = (Math.log10(pascals) - pressure.from) / pressure.step;
+  const at = Math.min(cold.here.length - 2, Math.floor(along));
+  const from = 10 ** (pressure.from + pressure.step * at);
+  const to = 10 ** (pressure.from + pressure.step * (at + 1));
+  const part = (pascals - from) / (to - from);
+  const first = across(cold.here[at], warm.here[at]);
+  const next = across(cold.here[at + 1], warm.here[at + 1]);
+  return (
+    across(cold.over[at], warm.over[at]) +
+    0.5 * (2 * first + (next - first) * part) * (pascals - from)
+  );
+}
+
 const gridded = new Map<Adiabats, Float64Array[]>();
 
 function adiabat(traced: Adiabats, unit: number, most: number, place: number): Lazy {

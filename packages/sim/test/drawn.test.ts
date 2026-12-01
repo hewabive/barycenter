@@ -279,11 +279,11 @@ test("a world on a long oval is hot at its nearest and cold at its farthest", ()
         assert.ok(Math.abs(heatAt(system, body.id, farthest) - coldest) < 1e-6 * heat, label);
         const moons = system.bodies.filter((moon) => moon.parent === body.id);
         assert.ok(
-          moons.every(
-            ({ physics: moon }) =>
-              moon.hottest > moon.coldest ||
-              moon.heat >= rockHeatAt(2000, shareOf(moon, "water") * moon.air) - 1,
-          ),
+          moons.every(({ physics: moon }) => {
+            const steam = shareOf(moon, "water") * moon.air;
+            const held = moon.heat >= rockHeatAt(2000, steam) - 1 || steam > 1e10;
+            return moon.hottest > moon.coldest || held;
+          }),
           label,
         );
         swung += 1;

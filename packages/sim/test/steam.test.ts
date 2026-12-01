@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR, sketchSystem, surveySystem } from "../src/index.ts";
+import { radiusOf, rockHeatAt, waterHeld } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
+  classOf,
   climateOf,
   DALTON,
   EARTH_LIGHT,
@@ -19,13 +21,32 @@ import {
   swingOf,
 } from "../src/physics.ts";
 import { sectionOf } from "../src/section.ts";
-import { type Beneath, companyOf, deepGround, limbOf, litGround } from "../src/steam.ts";
-import type { Gas } from "../src/types.ts";
+import {
+  type Beneath,
+  companyOf,
+  condensedFoot,
+  deepGround,
+  footOf,
+  type Lag,
+  letThrough,
+  limbOf,
+  litGround,
+  passedAt,
+  warmedGround,
+} from "../src/steam.ts";
+import { GASES, type Gas, type Surface } from "../src/types.ts";
 
 const BAR = 1e5;
 const EARTH_PULL = 9.81;
 const VENUS_PULL = 8.87;
 const SUN = 5800;
+
+const WARM_YEAR = 3.15576e7;
+const DEAD: Beneath = { rock: 300, own: 0, still: 0, stir: 0, lid: 0 };
+
+function lagged(bars: number, ground: number, years: number): Lag {
+  return { ground, span: years * WARM_YEAR, limit: 0, mass: (bars * BAR) / EARTH_PULL };
+}
 
 function under(
   light: number,
@@ -383,6 +404,150 @@ test("the ground lies where what passes its rock is what its steam lets through"
     const ground = deepGround(1300, lidded, bars * BAR, EARTH_PULL);
     const steady = deepGround(1300, carried, bars * BAR, EARTH_PULL);
     assert.ok(Math.abs(ground / steady - 1) < 1e-5, `${bars} bar, ${ground} and ${steady}`);
+  }
+});
+
+test("water on its adiabats holds the heat its entropy gives it", () => {
+  const published: [number, number, number, number][] = [
+    [2.7e7, 289, 614, 1.448e6],
+    [1e9, 398, 1585, 3.706e6],
+    [1e10, 642, 2242, 5.133e6],
+    [1e10, 1141, 2802, 5.07e6],
+  ];
+  for (const [pressure, cold, warm, heat] of published) {
+    const held = (waterHeld(pressure, warm) - waterHeld(pressure, cold)) / pressure;
+    assert.ok(Math.abs(held / heat - 1) < 0.02, `${pressure} Pa, ${held}`);
+  }
+});
+
+test("deep steam cools in the time Kite and Ford give it, by what it sends out over its light", () => {
+  for (const bars of [10000, 30000, 100000]) {
+    const steam = bars * BAR;
+    const [hot, cold] = [rockHeatAt(2000, steam), condensedFoot(steam)];
+    let years = 1e3;
+    while (
+      warmedGround(400, DEAD, steam, EARTH_PULL, lagged(bars, hot, years), -80) >
+      1.001 * cold
+    ) {
+      years *= 1.05;
+    }
+    assert.ok(years > 6e4 && years < 1e6, `${bars} bar, ${years} years`);
+  }
+  const ocean = 1e8 * EARTH_PULL;
+  const warmed = warmedGround(1000, DEAD, ocean, EARTH_PULL, lagged(ocean / BAR, 350, 1e5), 10);
+  assert.ok(warmed < 450, `100 km of ocean under 10 W/m² more than it can send out ${warmed}`);
+});
+
+test("a cold ground takes heat through still steam about as fast as a column lets it down", () => {
+  const columns: [number, number, number, number][] = [
+    [10, 988, 400, 23],
+    [100, 1324, 400, 2.2],
+    [270, 1323, 400, 0.79],
+    [100, 1544, 400, 8.1],
+    [100, 684, 400, 0.083],
+    [270, 1323, 1230, 0.275],
+  ];
+  for (const [bars, lit, ground, down] of columns) {
+    const sunk = -letThrough(lit, ground, bars * BAR, EARTH_PULL);
+    assert.ok(sunk > down / 3 && sunk < 3.1 * down, `${bars} bar, ${sunk} of ${down}`);
+  }
+  const after = (bars: number, years: number) => {
+    const from = footOf(bars * BAR, 350);
+    return warmedGround(1300, DEAD, bars * BAR, EARTH_PULL, lagged(bars, from, years), 1e9);
+  };
+  assert.ok(after(100, 1e6) > 1299 && after(270, 1e7) > 1299);
+  assert.ok(after(3000, 1e6) < 400 && after(10000, 1e9) < 500, `${after(10000, 1e9)}`);
+});
+
+test("water under steam gains the heat that passes into it, however the time is cut", () => {
+  const beneath: Beneath = { rock: 1900, own: 0.05, still: 1e-6, stir: 2e-3, lid: 0.2 };
+  for (const [bars, from] of [
+    [300, 500],
+    [3000, 500],
+    [30000, 800],
+    [30000, 2200],
+    [300000, 700],
+  ]) {
+    const steam = bars * BAR;
+    const end = deepGround(1300, beneath, steam, EARTH_PULL);
+    const warmed = (ground: number, years: number) =>
+      warmedGround(1300, beneath, steam, EARTH_PULL, lagged(bars, ground, years), 1e9);
+    assert.equal(warmed(from, 0), from);
+    assert.ok(Math.abs(warmed(from, 1e15) - end) < 1e-3 * end, `${bars} bar at last`);
+    for (const years of [1e5, 1e7, 3e8]) {
+      const whole = warmed(from, years);
+      const cut = warmed(warmed(from, 0.3 * years), 0.7 * years);
+      assert.ok(Math.abs(whole / cut - 1) < 2e-3, `${bars} bar, ${years}, ${whole} and ${cut}`);
+      assert.ok((whole - from) * (end - from) >= 0 && (end - whole) * (end - from) >= -1e-3);
+    }
+    let ground = from;
+    let given = 0;
+    const span = (bars / 300) * 2e4 * WARM_YEAR;
+    for (let step = 0; step < 400; step++) {
+      const rock = rockHeatAt(beneath.rock, steam);
+      const passed = ground < rock ? passedAt(beneath, rock, ground) : 0;
+      given += ((passed - letThrough(1300, ground, steam, EARTH_PULL)) * span) / 400;
+      const lag = { ...lagged(bars, from, 0), span: ((step + 1) * span) / 400 };
+      ground = warmedGround(1300, beneath, steam, EARTH_PULL, lag, 1e9);
+    }
+    const gained = (waterHeld(steam, ground) - waterHeld(steam, from)) / EARTH_PULL;
+    assert.ok(Math.abs(gained / given - 1) < 0.02, `${bars} bar, ${gained} of ${given}`);
+  }
+});
+
+test("an icy world its giant star boils keeps its deep water cold", () => {
+  const kenoxAt = (age: number) => {
+    const system = sketchSystem(319588, { star: null, age: age * GIGAYEAR });
+    const body = system.bodies.find(({ name }) => name === "Kenox");
+    assert.ok(body);
+    return body.physics;
+  };
+  const heats = [2.347, 2.35, 2.36, 2.37, 2.38, 2.385].map((age) => {
+    const kenox = kenoxAt(age);
+    assert.equal(classOf(kenox), "steam world");
+    assert.ok(kenox.air > 3e10, `${age}, ${kenox.air}`);
+    return kenox.heat;
+  });
+  assert.ok(heats[0] > 800 && heats[0] < 820, `${heats[0]}`);
+  for (let at = 1; at < heats.length; at++) {
+    assert.ok(heats[at] >= heats[at - 1] && heats[at] < heats[0] + 5, `${heats}`);
+  }
+  for (const age of [2.3, 2.34, 2.39, 2.4]) {
+    const kenox = kenoxAt(age);
+    assert.equal(classOf(kenox), "ice world", `${age}`);
+    assert.equal(kenox.air, 0);
+  }
+  assert.ok(kenoxAt(2.346).air < 0.02 * BAR);
+});
+
+test("the water of a world that ran away after it froze warms by what its rock gives", () => {
+  for (const [seed, name] of [
+    [1445, "Tados"],
+    [1248, "Vishas"],
+  ] as const) {
+    const body = sketchSystem(seed, { star: null }).bodies.find((one) => one.name === name);
+    assert.ok(body);
+    const { physics } = body;
+    const past = physics.vent?.past ?? [];
+    const steamOf = ({ air, gases }: Surface) => (gases?.[GASES.indexOf("water")] ?? 0) * air;
+    const dry = 1 - physics.ice;
+    const shares = { iron: physics.iron / dry, rock: physics.rock / dry, ice: 0, gas: 0 };
+    const face = 4 * Math.PI * radiusOf(physics.mass * dry, shares) ** 2;
+    const since = past.findLastIndex(({ sea }) => sea);
+    const steps = past.slice(since + 1, -1);
+    assert.ok(steps.length > 4, `${name} ${steps.length}`);
+    let gained = 0;
+    let given = 0;
+    for (let at = 1; at < steps.length; at++) {
+      const [before, now] = [steps[at - 1], steps[at]];
+      const steam = steamOf(now);
+      const from = footOf(steam, before.heat, steamOf(before));
+      const heat = (waterHeld(steam, now.heat) - waterHeld(steam, from)) / steam;
+      gained += (heat * now.water) / face;
+      given += (now.flow ?? 0) * (now.since - before.since);
+    }
+    assert.ok(gained > 0.85 * given && gained < 1.15 * given, `${name} ${gained} of ${given}`);
+    assert.ok(steps[0].heat < 700, `${name} ${steps[0].heat}`);
   }
 });
 

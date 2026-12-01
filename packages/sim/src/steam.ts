@@ -1,4 +1,4 @@
-import { rockHeatAt, WATER_DENSE_FROM, waterAdiabat, waterDense } from "./interior.ts";
+import { rockHeatAt, WATER_DENSE_FROM, waterAdiabat, waterDense, waterHeld } from "./interior.ts";
 import {
   BOLTZMANN,
   columnOf,
@@ -9,6 +9,7 @@ import {
   WEIGHT_LIST,
 } from "./physics.ts";
 import { GASES, type Limb } from "./types.ts";
+import { WATER_CRITICAL } from "./vapor.ts";
 
 const HUES = [2600, 3000, 3400, 4400, 5800, 7000];
 const SENT = [274, 400, 600, 1000, 1600, 3000, 6000, 10000, 20000, 80000];
@@ -96,6 +97,8 @@ const FOREIGN = 0.19;
 const DILUTED = 0.13;
 const REACHED = [5e5, 1.1];
 const TURNS = 40;
+const REACH_TURNS = 8;
+const STRIDE = 0.2;
 const CLOSE = 1e-6;
 const LIMB = 1e4;
 const LIMB_LEVELS = 64;
@@ -214,14 +217,33 @@ export interface Beneath {
   lid: number;
 }
 
-function heldIn(lit: number, flow: number, column: number): number {
+export interface Lag {
+  ground: number;
+  span: number;
+  limit: number;
+  mass: number;
+}
+
+interface Hiding {
+  depth: number;
+  shown: number;
+}
+
+function hidingOf(column: number): Hiding {
   const [base, slope, bend] = HIDDEN;
-  const [middle, steep] = HIDDEN_HEAT;
   const log = Math.log(column / HIDDEN_AT);
   const bent = Math.max(log, (1 - slope) / (2 * bend));
-  const depth = Math.exp(base + slope * bent + bend * bent * bent + log - bent);
+  return {
+    depth: Math.exp(base + slope * bent + bend * bent * bent + log - bent),
+    shown: -Math.expm1(log - bent),
+  };
+}
+
+function heldIn(lit: number, flow: number, column: number): number {
+  const [middle, steep] = HIDDEN_HEAT;
+  const { depth, shown } = hidingOf(column);
   const most = (0.75 * flow * depth) / RADIATION;
-  const cold = lit ** 4 + (-Math.expm1(log - bent) * flow) / RADIATION;
+  const cold = lit ** 4 + (shown * flow) / RADIATION;
   const least = cold ** 0.25;
   let heat = Math.min((cold + most) ** 0.25, least + (most * middle ** steep) ** (1 / (4 + steep)));
   for (let turn = 0; turn < TURNS; turn++) {
@@ -248,6 +270,23 @@ function heatedGround(lit: number, flow: number, steam: number, pull: number): n
   }
   const top = heldIn(lit, flow, DEEPEST);
   return Math.min(held, waterAdiabat((DEEPEST * pull) / EARTH_GRAVITY, top, steam));
+}
+
+function letOut(lit: number, ground: number, column: number): number {
+  const [middle, steep] = HIDDEN_HEAT;
+  const { depth, shown } = hidingOf(column);
+  const held = (0.75 * depth) / (1 + (ground / middle) ** steep) + shown;
+  return (RADIATION * (ground ** 4 - lit ** 4)) / held;
+}
+
+export function letThrough(lit: number, ground: number, steam: number, pull: number): number {
+  const column = (steam * EARTH_GRAVITY) / pull;
+  const still = letOut(lit, ground, column);
+  if (column <= DEEPEST) {
+    return still;
+  }
+  const above = waterAdiabat(steam, ground, (DEEPEST * pull) / EARTH_GRAVITY);
+  return Math.max(still, letOut(lit, above, DEEPEST));
 }
 
 export function passedAt({ own, still, stir, lid }: Beneath, rock: number, ground: number): number {
@@ -290,6 +329,112 @@ export function deepGround(lit: number, beneath: Beneath, steam: number, pull: n
   return low;
 }
 
+export function footOf(steam: number, kelvin: number, at = 0): number {
+  return waterAdiabat(Math.max(at, WATER_DENSE_FROM), kelvin, Math.max(steam, WATER_DENSE_FROM));
+}
+
+export function condensedFoot(steam: number): number {
+  const [critical, pressure] = WATER_CRITICAL;
+  return footOf(steam, critical, pressure);
+}
+
+interface Reached {
+  ground: number;
+  left: number;
+}
+
+function heldAt(from: number, to: number, part: number, held: (ground: number) => number): number {
+  const least = held(from);
+  const wanted = part * (held(to) - least);
+  let low = from;
+  let high = to;
+  let under = -wanted;
+  let over = held(to) - least - wanted;
+  for (let turn = 0; turn < REACH_TURNS && Math.abs(high - low) > CLOSE * low; turn++) {
+    const middle = low - (under * (high - low)) / (over - under);
+    const off = held(middle) - least - wanted;
+    if (off === 0) {
+      return middle;
+    }
+    if (off < 0 === under < 0) {
+      low = middle;
+      under = off;
+    } else {
+      high = middle;
+      over = off;
+    }
+  }
+  return low - (under * (high - low)) / (over - under);
+}
+
+function approached(
+  from: number,
+  to: number,
+  span: number,
+  held: (ground: number) => number,
+  gain: (ground: number) => number,
+): Reached {
+  const sense = Math.sign(to - from);
+  let ground = from;
+  let goal = to;
+  let left = span;
+  let pace = sense * gain(ground);
+  let stored = held(ground);
+  while (pace > 0 && Math.abs(goal - ground) > CLOSE * goal) {
+    const stride = Math.min(Math.abs(goal - ground) / 2, STRIDE * ground);
+    const next = ground + sense * stride;
+    const then = sense * gain(next);
+    if (!(then > 0)) {
+      goal = next;
+      continue;
+    }
+    const after = held(next);
+    const taken = Math.abs(after - stored);
+    const bend = then / pace - 1;
+    const steady = Math.abs(bend) < CLOSE;
+    const time = (taken / pace) * (steady ? 1 : Math.log1p(bend) / bend);
+    if (time >= left) {
+      const run = (left * pace) / taken;
+      const part = steady ? run : Math.expm1(run * bend) / bend;
+      return { ground: heldAt(ground, next, part, held), left: 0 };
+    }
+    left -= time;
+    ground = next;
+    pace = then;
+    stored = after;
+  }
+  return { ground: pace > 0 ? goal : ground, left };
+}
+
+export function warmedGround(
+  lit: number,
+  beneath: Beneath,
+  steam: number,
+  pull: number,
+  lag: Lag,
+  spare: number,
+): number {
+  const { ground, span, mass } = lag;
+  const end = deepGround(lit, beneath, steam, pull);
+  if (!(steam > 0) || Math.abs(end - ground) <= CLOSE * end) {
+    return end;
+  }
+  const rock = rockHeatAt(beneath.rock, steam);
+  const through = (at: number) => Math.max(letThrough(lit, at, steam, pull), -spare);
+  const over = (at: number) => -through(at);
+  const under = (at: number) => passedAt(beneath, rock, at) - through(at);
+  const held = (at: number) => (waterHeld(steam, at) / steam) * mass;
+  const first = ground < rock || (ground === rock && end < rock) ? under : over;
+  const goal = spare < 0 && first(ground) < 0 ? Math.min(end, condensedFoot(steam)) : end;
+  if ((ground - rock) * (goal - rock) >= 0) {
+    return approached(ground, goal, span, held, first).ground;
+  }
+  const reached = approached(ground, rock, span, held, first);
+  return reached.ground === rock
+    ? approached(rock, goal, reached.left, held, ground < rock ? over : under).ground
+    : reached.ground;
+}
+
 export interface Veil {
   mass: number;
   radius: number;
@@ -299,6 +444,7 @@ export interface Veil {
   sent: number;
   hue: number;
   beneath: Beneath;
+  lag?: Lag;
 }
 
 interface Rung {
@@ -308,17 +454,29 @@ interface Rung {
   dense: boolean;
 }
 
-function rungsOf({ mass, radius, air, gases, heat, sent, hue, beneath }: Veil): Rung[] {
+function rungsOf(veil: Veil): Rung[] {
+  const { mass, radius, air, gases, heat, sent, hue, beneath, lag } = veil;
   const wet = gases[WATER] ?? 0;
   const pull = (GRAVITY * mass) / radius ** 2;
   const company = companyOf(gases);
   const flow = passedAt(beneath, rockHeatAt(beneath.rock, wet * air), heat);
+  const litAt = (pressure: number) => {
+    const beside = { weight: company.weight * pressure, moles: company.moles * pressure };
+    return litGround(sent, wet * pressure, pull, hue, beside);
+  };
   const steamAt = (pressure: number) => {
     const steam = wet * pressure;
-    const beside = { weight: company.weight * pressure, moles: company.moles * pressure };
-    return heatedGround(litGround(sent, steam, pull, hue, beside), flow, steam, pull);
+    const lit = litAt(pressure);
+    const end = heatedGround(lit, flow, steam, pull);
+    if (lag === undefined) {
+      return end;
+    }
+    const held = (at: number) => waterHeld(steam, at) / pull;
+    const gain = (at: number) => flow - letThrough(lit, at, steam, pull);
+    return approached(footOf(steam, lag.ground, wet * air), end, lag.span, held, gain).ground;
   };
   const spare = heat ** 4 - steamAt(air) ** 4;
+  const most = lag !== undefined && heat < litAt(air) ? Number.POSITIVE_INFINITY : heat;
   let dry = 0;
   for (let index = 0; index < gases.length; index++) {
     dry += index === WATER ? 0 : (gases[index] * BOLTZMANN) / (WEIGHT_LIST[index] * DALTON);
@@ -328,7 +486,7 @@ function rungsOf({ mass, radius, air, gases, heat, sent, hue, beneath }: Veil): 
   return Array.from({ length: LIMB_LEVELS }, (_, level) => {
     const pressure = air * Math.exp(-(level + 0.5) * step);
     const laid = Math.max(0, steamAt(pressure) ** 4 + (spare * pressure) / air) ** 0.25;
-    const warm = Math.min(heat, laid);
+    const warm = Math.min(most, laid);
     const dense = pressure >= WATER_DENSE_FROM;
     const thick = dense ? pressure / waterDense(pressure, warm) : vapor * warm;
     return { pressure, heat: warm, swell: wet * thick + dry * warm, dense };

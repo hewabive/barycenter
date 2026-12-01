@@ -57,6 +57,7 @@ export interface Then {
   molten: boolean;
   freed: number;
   boil: number;
+  arose: number | null;
   escape: Escape;
 }
 
@@ -85,12 +86,15 @@ export interface Walk extends Past {
   times: number[];
   to: (time: number, held?: number, beneath?: Beneath) => void;
   wet: () => void;
+  warming: () => void;
 }
 
 const FIRST = 1e5 * YEAR;
 const NODES = 8;
 const WET_STEP = 2.5e8 * YEAR;
 const NODE_SLACK = 1e-9;
+const HALVINGS = 20;
+const WARMING_LEAST = 1e-3;
 export const WIDTH_POWER = 1 / 3.7;
 const SENTS_KEPT = 4096;
 export const BARE_ICE = 260;
@@ -230,6 +234,23 @@ export function walkOf(
   };
   let hottest = at(course.dawn).peaked;
   let boiled = false;
+  let arose: number | null = null;
+  const aroseBy = (until: number, over: number) => {
+    let low = before;
+    let high = until;
+    if (at(low).light >= over) {
+      return low;
+    }
+    for (let halving = 0; halving < HALVINGS; halving++) {
+      const middle = (low + high) / 2;
+      if (at(middle).light >= over) {
+        high = middle;
+      } else {
+        low = middle;
+      }
+    }
+    return high;
+  };
   const sightOf = (time: number, state: ReturnType<typeof at>): Tipping => {
     const { light, mass, radius, shine, heat } = state;
     const worst = (hottest / (4 * RADIATION)) ** 0.25;
@@ -241,7 +262,9 @@ export function walkOf(
       boiled || time < freezing
         ? condensesAt(mass, radius, shine.hue)
         : runawayLight(sightOf(time, state));
+    const steamed = boiled;
     boiled = !bared && light >= boil;
+    arose = !boiled ? null : steamed ? arose : time > freezing ? aroseBy(time, boil) : before;
     return boil;
   };
   const walk: Walk = {
@@ -349,6 +372,7 @@ export function walkOf(
           molten,
           freed,
           boil: boilOf(time, then),
+          arose,
           escape: fled,
         });
         before = time;
@@ -366,6 +390,17 @@ export function walkOf(
       const part = Math.round((last - from) / width) + 1;
       const fine = from + width * part;
       if (part < parts && fine < next) {
+        times.splice(nodes.length, 0, fine);
+      }
+    },
+    warming: () => {
+      const { time, arose } = nodes[nodes.length - 1];
+      const next = times[nodes.length];
+      if (arose === null || next === undefined) {
+        return;
+      }
+      const fine = Math.max(time * (1 + WARMING_LEAST), arose + (time - arose) * 10 ** (1 / NODES));
+      if (fine < next) {
         times.splice(nodes.length, 0, fine);
       }
     },

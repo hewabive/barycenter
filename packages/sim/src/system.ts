@@ -84,6 +84,7 @@ import {
   interiorOf,
   quickestOf,
   radiusOf,
+  rockHeatAt,
   turningOf,
   wrapped,
 } from "./interior.ts";
@@ -223,7 +224,7 @@ import { cratersOf, elevationAt, heightOf } from "./relief.ts";
 import type { Step } from "./resonance.ts";
 import { scatter } from "./sphere.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
-import { type Beneath, limbOf } from "./steam.ts";
+import { type Beneath, footOf, type Lag, limbOf } from "./steam.ts";
 import { sealedUnder } from "./stores.ts";
 import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
 import {
@@ -809,6 +810,7 @@ const WARM_ROUNDS = 8;
 const WARM_CLOSE = 1e-3;
 const SWITCHING = 1e-4;
 const RESIDUE = 1e-12;
+const LAGGING = 0.01;
 const DECK_HALVINGS = 5;
 const THAWING = 0.25;
 const WASHING = 0.25;
@@ -1936,6 +1938,38 @@ function shaped(
     }
     return { moles: 1000 * moles, weight, press };
   };
+  let stony: number | undefined;
+  const stonyFace = () => {
+    stony ??= 4 * Math.PI * radiusOf(lot.mass * (1 - whole.ice), { ...whole, ice: 0, gas: 0 }) ** 2;
+    return stony;
+  };
+  const lagOver = (node: Then | undefined, steam: number, open: number): Lag | undefined => {
+    const { arose, time, boil: limit } = node ?? { arose: null, time: 0, boil: 0 };
+    if (node === undefined || arose === null || time <= freezing) {
+      return undefined;
+    }
+    const mass = open / stonyFace();
+    const before = surfaces[surfaces.length - 1];
+    if (before === undefined) {
+      return arose > freezing
+        ? { ground: footOf(steam, LYING_HEAT), span: time - arose, limit, mass }
+        : undefined;
+    }
+    const { since, heat, air, gases, water } = before;
+    const laid = (columnOf(node.mass, node.radius) * open) / node.mass;
+    const ground =
+      arose <= since
+        ? footOf(laid, heat, (gases?.[STEAM] ?? 0) * air)
+        : water > 0
+          ? footOf(laid, Math.max(heat, LYING_HEAT))
+          : heat;
+    return {
+      ground: ground * (rockHeatAt(1, steam) / rockHeatAt(1, laid)),
+      span: time - Math.max(since, arose),
+      limit,
+      mass,
+    };
+  };
   const meltUnder = (node: Then, beneath: Beneath, open: number): Melt | null => {
     const ferric = laidFerric(lot.redox);
     if (node.time <= freezing) {
@@ -1951,7 +1985,9 @@ function shaped(
     }
     const steam = (columnOf(node.mass, node.radius) * open) / node.mass;
     const still = node.molten ? 0 : lit;
-    const ground = dry ? still : steamedGround(node.light, tippingAt(node), steam, beneath);
+    const ground = dry
+      ? still
+      : steamedGround(node.light, tippingAt(node), steam, beneath, lagOver(node, steam, open));
     const melts = dry ? meltingAt(air, vapor) : meltingAt(steam, steam);
     const heat = Math.max(ground, melts);
     return { heat, mass: moltenIn(inside, Math.max(beneath.rock, heat / inside.lift)), ferric };
@@ -2433,7 +2469,8 @@ function shaped(
     const steaming = holdsSteam(mass, wide, bare) ? open : 0;
     const outgassed = ventedOf(given, mass);
     const grownNow = zoning ? (walk.nodes[walk.nodes.length - 1]?.grown ?? 1) : 1;
-    const boilNow = zoning ? (walk.nodes.at(-1) ?? past?.nodes.at(-1))?.boil : undefined;
+    const nodeNow = zoning ? (walk.nodes.at(-1) ?? past?.nodes.at(-1)) : undefined;
+    const boilNow = nodeNow?.boil;
     const steamy = boilNow !== undefined && lightAt(glow, site.distance) >= boilNow;
     const degassedNow = given * EARTH_DEGASSED;
     const frozen = ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
@@ -2455,6 +2492,8 @@ function shaped(
       }
       const flow = sent ?? decay / (4 * Math.PI * radius ** 2);
       const beneath = under ?? passing(flow);
+      const lag = zoning ? lagOver(nodeNow, column * steaming, steaming * mass) : undefined;
+      const lagged = lag === undefined ? {} : { lag };
       let deck = NO_DECK;
       if (zoning) {
         releaseBy(site.star.age);
@@ -2503,7 +2542,7 @@ function shaped(
         ...(deck.deck > 0 ? deck : {}),
         ...(boilNow === undefined ? {} : { boil: boilNow }),
         well: gravityOf(mass, radius) * radius,
-        ...(steamy ? { beneath } : {}),
+        ...(steamy ? { beneath, ...lagged } : {}),
       });
       if (!zoning) {
         const given = { ...volatilesOf(null, fleeing(null)), flow };
@@ -2583,6 +2622,7 @@ function shaped(
       ({ climate, bands, winter, rain, giving, weathered, cycling } = airOf(radius));
     }
     const { bright } = climate;
+    const lag = lagOver(nodeNow, columnOf(mass, radius) * steaming, steaming * mass);
     const limb =
       steamy && bright !== undefined
         ? limbOf({
@@ -2592,6 +2632,7 @@ function shaped(
             sent: (lightAt(glow, site.distance) * (1 - bright)) / 4,
             hue,
             beneath: under ?? passing(sent ?? decay / (4 * Math.PI * radius ** 2)),
+            ...(lag === undefined ? {} : { lag }),
           })
         : null;
     return {
@@ -2630,6 +2671,8 @@ function shaped(
     const gas = lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(node.mass) / gasShare(lot.mass));
     const held = holdingAt(node);
     const overhead = skyThen(node.time);
+    const lag = lagOver(node, node.steady ? (column * open) / node.mass : 0, open);
+    const lagged = lag === undefined ? {} : { lag };
     let deck = NO_DECK;
     const taken = takenOf(column, node.mass);
     const span = node.time - ledger.time;
@@ -2675,7 +2718,7 @@ function shaped(
       ...(deck.deck > 0 ? deck : {}),
       boil: node.boil,
       well: gravityOf(node.mass, node.radius) * node.radius,
-      ...(node.light >= node.boil ? { beneath } : {}),
+      ...(node.light >= node.boil ? { beneath, ...lagged } : {}),
     });
     const place: Place = {
       sky: overhead,
@@ -2692,6 +2735,7 @@ function shaped(
     };
     const {
       zoned,
+      given,
       carbon,
       fled: leaving,
       cycling,
@@ -2750,6 +2794,13 @@ function shaped(
       walk.wet();
     }
     const { climate } = zoned;
+    if (lag !== undefined && node.arose !== null && node.arose > freezing) {
+      const { lag: _, ...settling } = given;
+      const { heat } = climateOf(settling);
+      if (Math.abs(heat - climate.heat) > LAGGING * heat) {
+        walk.warming();
+      }
+    }
     return {
       since: trim(node.time),
       heat: trim(climate.heat),

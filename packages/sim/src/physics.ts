@@ -2,7 +2,15 @@ import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
-import { type Beneath, companyOf, deepGround, litGround, reachedUnder } from "./steam.ts";
+import {
+  type Beneath,
+  companyOf,
+  deepGround,
+  type Lag,
+  litGround,
+  reachedUnder,
+  warmedGround,
+} from "./steam.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
 import { WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
@@ -435,6 +443,7 @@ export interface Volatiles {
   boil?: number;
   well?: number;
   beneath?: Beneath;
+  lag?: Lag;
 }
 
 export interface Brine {
@@ -1627,6 +1636,10 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.beneath?.still);
   putKeyMaybe(given.beneath?.stir);
   putKeyMaybe(given.beneath?.lid);
+  putKeyMaybe(given.lag?.ground);
+  putKeyMaybe(given.lag?.span);
+  putKeyMaybe(given.lag?.limit);
+  putKeyMaybe(given.lag?.mass);
 }
 
 export function climateOf(given: Volatiles): Climate {
@@ -1723,6 +1736,7 @@ export function steamedGround(
   tipping: Tipping,
   steam: number,
   beneath?: Beneath,
+  lag?: Lag,
 ): number {
   const { air, carbon, pull, well, hue } = tipping;
   return climateOf({
@@ -1736,6 +1750,7 @@ export function steamedGround(
     boil: 0,
     well,
     ...(beneath === undefined ? {} : { beneath }),
+    ...(lag === undefined ? {} : { lag }),
   }).heat;
 }
 
@@ -1983,12 +1998,21 @@ function reckonedClimate(given: Volatiles): Climate {
       heat < CRITICAL;
     const settledAir = air;
     const settledHeat = heat;
-    const warmedFrom = (ground: number) =>
-      !boiled
-        ? ground
-        : given.beneath === undefined
-          ? (ground ** 4 + own) ** 0.25
-          : deepGround(ground, given.beneath, partials[WATER], given.pull);
+    const warmedFrom = (ground: number) => {
+      if (!boiled) {
+        return ground;
+      }
+      const { beneath, lag, pull } = given;
+      if (beneath === undefined) {
+        return (ground ** 4 + own) ** 0.25;
+      }
+      if (lag === undefined) {
+        return deepGround(ground, beneath, partials[WATER], pull);
+      }
+      const limited = lag.limit / lightAt(given.glow, given.distance);
+      const spare = RADIATION * lit * (1 - limited);
+      return warmedGround(ground, beneath, partials[WATER], pull, lag, spare);
+    };
     let settled: ReturnType<typeof roundAt> | null = null;
     const sent = (at: number) => {
       settled ??= roundAt(settledHeat);

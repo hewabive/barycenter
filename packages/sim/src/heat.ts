@@ -27,7 +27,7 @@ import {
 } from "./physics.ts";
 import { type Beneath, passedAt } from "./steam.ts";
 import { type Damping, ICE_STIFF, yieldOf } from "./tides.ts";
-import type { Physics, Pull, Surface, Vent } from "./types.ts";
+import { GASES, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
 import { nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
 export interface Sea {
@@ -115,6 +115,7 @@ export interface Warmth {
   past: Era[];
 }
 
+const STEAM = GASES.indexOf("water");
 const BIRTH = 4.567 * GIGAYEAR;
 const DECAYS = [
   [95.13e-6 * 0.992796 * 20.3e-9, 4.468],
@@ -972,7 +973,9 @@ function cooked(
       moving = plated;
       air = surface.air;
     }
-    drop = Math.max(rock - Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0), 1e-3);
+    const steam = (surface.gases?.[STEAM] ?? 0) * surface.air;
+    const under = Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0);
+    drop = Math.max(rockHeatAt(rock, steam) - under, 1e-3);
     const still = (ROCK_CONDUCT * drop) / deep;
     const free = Math.max(still, (ROCK_CONDUCT * stir * drop ** (4 / 3)) / ROCK_CRIT ** (1 / 3));
     const lidded = Math.max(

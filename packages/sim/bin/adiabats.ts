@@ -128,12 +128,14 @@ function traced(grid: Grid, { at, warmth, pressure }: Plan) {
   };
   const density: number[][] = [];
   const heat: number[][] = [];
+  const entropies: number[] = [];
   for (let row = 0; row < warmth.count; row++) {
     const asked = warmth.from + warmth.step * row;
     const slope = read(grid.slope, 0, column(at));
     const entered = asked >= coldest ? at : at + (coldest - asked) / slope;
     const entropy =
       asked >= coldest ? along(grid.entropy, column(at), asked) : across(grid.entropy, entered);
+    entropies.push(entropy);
     const dense: number[] = [];
     const warm: number[] = [];
     let last = Math.max(asked, coldest);
@@ -152,11 +154,11 @@ function traced(grid: Grid, { at, warmth, pressure }: Plan) {
     density.push(dense);
     heat.push(warm);
   }
-  return { density, heat };
+  return { density, heat, entropies };
 }
 
-function written(name: string, grid: Grid, plan: Plan): string {
-  const { density, heat } = traced(grid, plan);
+function written(name: string, grid: Grid, plan: Plan, held: boolean): string {
+  const { density, heat, entropies } = traced(grid, plan);
   const listed = (rows: number[][]) =>
     rows
       .map((row) => `[${row.map((value) => Math.round(value / FINE)).join(", ")}]`)
@@ -166,7 +168,7 @@ function written(name: string, grid: Grid, plan: Plan): string {
   warmth: { from: ${plan.warmth.from}, step: ${plan.warmth.step} },
   pressure: { from: ${plan.pressure.from}, step: ${plan.pressure.step} },
   fine: ${FINE},
-  density: [
+${held ? `  entropy: [${entropies.map(Math.round).join(", ")}],\n` : ""}  density: [
     ${listed(density)},
   ],
   heat: [
@@ -179,7 +181,7 @@ function written(name: string, grid: Grid, plan: Plan): string {
 writeFileSync(
   values.out,
   [
-    written("HYDROGEN_ADIABATS", hydrogenOf(values.hydrogen), HYDROGEN),
-    written("WATER_ADIABATS", waterOf(values.water), WATER),
+    written("HYDROGEN_ADIABATS", hydrogenOf(values.hydrogen), HYDROGEN, false),
+    written("WATER_ADIABATS", waterOf(values.water), WATER, true),
   ].join("\n"),
 );
