@@ -84,8 +84,8 @@ Elsewhere:
 ## Known wrong
 
 - The gas that reduces of an Earth comes to 5.4·10^11 mol a year (3.3·10^11 from its mantle's carbon alone, G7) where Kasting (2013) reckons 4.8·10^12 for its volcanoes, their sulfur among them. Issue #48.
-- Melt and gas under a still lid depend on the length of steps: with steps a quarter as long an Earth makes 14 km³ a year at 3.16 billion years in place of 24, Venus 2.1 now in place of 3.1, and five Earths pass 0.158 of their mantle in place of 0.200 (E11). No issue yet.
-- The Moon makes 1.3·10^9 km³ of crust, 1.2 km³ a year at its most, where its maria hold 10^7 km³ and came at some 0.01 (E5). No issue yet.
+- Melt and gas under a still lid depend on the length of steps: with steps a quarter as long an Earth makes 14 km³ a year at 3.16 billion years in place of 24, Venus 2.1 now in place of 3.1, and five Earths pass 0.158 of their mantle in place of 0.200 (E11). Issue #61.
+- The Moon makes 1.3·10^9 km³ of crust, 1.2 km³ a year at its most, where its maria hold 10^7 km³ and came at some 0.01 (E5). Issue #62.
 - Beyond the frost line grip stands in for a missing rule: the past of those bodies is not walked and hard light takes nothing from them (E9). No issue yet.
 
 ## Left out

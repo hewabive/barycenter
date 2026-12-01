@@ -36,7 +36,7 @@ Gate `solar` "Earth lifeless": 0.69 to 0.89 bar of nitrogen, where the Earth has
 
 ## Known wrong
 
-- A Venus of 2.5 oceans, which holds the carbon dioxide of Venus, has 2.5·10^18 kg of nitrogen where Venus has 1.1·10^19 (E14). Wordsworth (2016) lays it to oxygen that the loss of its water left in its mantle, which is not followed (issue #50); that this is the cause here was not tested.
+- A Venus of 2.5 oceans, which holds the carbon dioxide of Venus, has 2.5·10^18 kg of nitrogen where Venus has 1.1·10^19 (E14). Wordsworth (2016) lays it to oxygen that the loss of its water left in its mantle, which is not followed; that this is the cause here was not tested. Issue #63.
 
 ## Left out
 
