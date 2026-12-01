@@ -2032,7 +2032,7 @@ function laid(world: number, plan: Plan): Laid {
         record,
         0,
         lying,
-        age,
+        prime,
         { random, turns, rare },
         course,
         detail,
@@ -3145,6 +3145,11 @@ function laid(world: number, plan: Plan): Laid {
     ].sort((left, right) => right.mass / right.reach ** 3 - left.mass / left.reach ** 3)[0];
   };
   const swings = createRandom(world ^ CYCLE_SALT);
+  const swingNodes = new Map(
+    [...posts.values()]
+      .flatMap(({ rows }) => rows[0] ?? [])
+      .map(({ draft }): [Draft, number] => [draft, 2 * Math.PI * swings.next()]),
+  );
   const cycles = new Map<
     number,
     { j: Vector; e: Vector; by: number; period: number | null; widest: number }
@@ -3289,7 +3294,7 @@ function laid(world: number, plan: Plan): Laid {
         planet.fell = limit === fall ? zone.airy + swing.reached * unit : null;
         continue;
       }
-      const node = 2 * Math.PI * swings.next();
+      const node = swingNodes.get(planet) ?? 0;
       cycles.set(id, {
         j: spunAbout(swing.j, axis, node),
         e: spunAbout(swing.e, axis, node),
@@ -3426,6 +3431,21 @@ function laid(world: number, plan: Plan): Laid {
     present[at].physics = physics;
   }
   const tilts = createRandom(world ^ PLANE_SALT);
+  const rayleigh = () => Math.sqrt(-2 * Math.log(1 - tilts.next()));
+  const bearing = () => 2 * Math.PI * tilts.next();
+  const blocks = new Map<Zone, Plane>();
+  const leans = new Map<Draft, { turn: number; scatter: number; close: number }>();
+  const axes = new Map<Star, { regime: number; size: number; turn: number }>();
+  for (const [star, { zones, rows }] of posts) {
+    for (const [level, zone] of zones.entries()) {
+      blocks.set(zone, { slant: BLOCK_SPREAD * rayleigh(), node: bearing() });
+      for (const { draft } of rows[level]) {
+        const turn = bearing();
+        leans.set(draft, { turn, scatter: rayleigh() * Math.cos(bearing()), close: rayleigh() });
+      }
+    }
+    axes.set(star, { regime: tilts.next(), size: tilts.next(), turn: bearing() });
+  }
   const bents = new Map<number, Bent>();
   const bend = (zone: Zone, kept: Draft[]) => {
     const grown = smooth(zone.airy, GROWN_MOST, age);
@@ -3441,34 +3461,29 @@ function laid(world: number, plan: Plan): Laid {
       PLANE_BUDGET *
       Math.min(...kept.slice(1).map((outer, at) => touching(kept[at].physics, outer.physics)));
     const giant = kept.findIndex(({ physics }) => physics.mass >= GIANT_LEAST);
-    const block = zone.scattered || giant < 1 ? null : { slant: 0, node: 0 };
-    if (block !== null) {
-      block.slant = grown * BLOCK_SPREAD * Math.sqrt(-2 * Math.log(1 - tilts.next()));
-      block.node = 2 * Math.PI * tilts.next();
-    }
+    const laidBlock = blocks.get(zone);
+    const block =
+      zone.scattered || giant < 1 || laidBlock === undefined
+        ? null
+        : { ...laidBlock, slant: grown * laidBlock.slant };
     const reach =
       zone.sun === null || zone.scattered
         ? Number.POSITIVE_INFINITY
         : kept[0].physics.orbit / drafts[zone.around].physics.radius;
     const near = reach < NEAR_REACH;
-    const poles = kept.map(({ physics, pitch }, at) => {
-      const turn = 2 * Math.PI * tilts.next();
-      const scatter = zone.scattered
-        ? Math.sqrt(-2 * Math.log(1 - tilts.next())) * Math.cos(2 * Math.PI * tilts.next())
-        : 0;
+    const poles = kept.map((draft, at) => {
+      const { physics, pitch } = draft;
+      const { turn, scatter, close } = leans.get(draft) ?? { turn: 0, scatter: 0, close: 0 };
       const shared = Math.acos(
         Math.max(
           -1,
           1 - ((1 - Math.sqrt(pitch ?? 0)) * budget) / (heft * Math.sqrt(physics.orbit)),
         ),
       );
-      const close =
-        near && at === 0
-          ? NEAR_SPREAD[0] * reach ** NEAR_SPREAD[1] * Math.sqrt(-2 * Math.log(1 - tilts.next()))
-          : 0;
+      const tight = near && at === 0 ? NEAR_SPREAD[0] * reach ** NEAR_SPREAD[1] * close : 0;
       const lean = zone.scattered
         ? SCATTERED_SLANT[0] * Math.exp(SCATTERED_SLANT[1] * scatter)
-        : Math.max(shared, close);
+        : Math.max(shared, tight);
       const inside = block !== null && at < giant ? block : { slant: 0, node: 0 };
       const own = tipped(inside, grown * lean, turn);
       return poleAt(own.slant, own.node);
@@ -3529,17 +3544,7 @@ function laid(world: number, plan: Plan): Laid {
     const draft = drafts[at];
     const midplane = midplanes.get(at) ?? { slant: 0, node: 0 };
     const disk = poleAt(midplane.slant, midplane.node);
-    const regime = tilts.next();
-    const size = tilts.next();
-    const turn = 2 * Math.PI * tilts.next();
-    const mate =
-      draft.held ??
-      (draft.parent !== null && draft.physics.lock !== undefined ? draft.parent : null);
-    if (mate !== null) {
-      spins.set(at, disk);
-      skews.set(at, { by: "locked", of: mate, lean: 0, born: 0, period: null });
-      continue;
-    }
+    const { regime, size, turn } = axes.get(star) ?? { regime: 0, size: 0, turn: 0 };
     const hot = smooth(SPIN_HOT[0], SPIN_HOT[1], star.physics.mass);
     const cool = hot < 1 ? (regime - hot) / (1 - hot) : 0;
     const born =
@@ -3548,6 +3553,14 @@ function laid(world: number, plan: Plan): Laid {
         : cool < SPIN_ALIGNED
           ? SPIN_SPREAD * Math.sqrt(-2 * Math.log(1 - size))
           : SPIN_TAIL[0] + (SPIN_TAIL[1] - SPIN_TAIL[0]) * size ** SPIN_TAIL[2];
+    const mate =
+      draft.held ??
+      (draft.parent !== null && draft.physics.lock !== undefined ? draft.parent : null);
+    if (mate !== null) {
+      spins.set(at, disk);
+      skews.set(at, { by: "locked", of: mate, lean: 0, born, period: null });
+      continue;
+    }
     const natal = tipped(midplane, born, turn);
     const puller = pullerOf(star, at);
     const planets = (post.rows[0] ?? [])

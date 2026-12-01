@@ -256,7 +256,7 @@ const leaning: Sketch[] = [];
 
 const leaningSample = () => {
   if (leaning.length === 0) {
-    for (let seed = 1; seed <= 160; seed++) {
+    for (let seed = 1; seed <= 320; seed++) {
       leaning.push(sketched(seed, { star: null }));
     }
   }

@@ -79,19 +79,22 @@ const named = (name: string): number => {
   return body.id;
 };
 const drive: Drive = { force: 1e5, exhaust: 4500, dry: 4000, endless: false };
-const parked = (body: number): Flight => {
+const parked = (body: number, time = 0): Flight => {
   const height = Math.max(2e5, 0.05 * rails.radii[body]);
-  return createFlight(0, [...circling(rails, system, body, height, 0), 2e4]);
+  return createFlight(time, [...circling(rails, system, body, height, time), 2e4]);
 };
+const MOON_START = 2.2e5;
+const PLANET_START = 3.6e7;
 const blank: Kick = { time: 600, along: 0, north: 0, out: 0, about: null, drive };
 
 test("a way to a moon is found, and the engine flies the ship past it at the height asked", () => {
   const fly = createFlyer(rails);
   const planet = named("Artua");
   const moon = named("Norax");
-  const flight = parked(planet);
+  const flight = parked(planet, MOON_START);
+  const kick = { ...blank, time: MOON_START + 600 };
   const { way, trouble } = found(
-    seek({ rails, fly, flight, plan: [], kick: blank, target: moon, height: 1e5 }),
+    seek({ rails, fly, flight, plan: [], kick, target: moon, height: 1e5 }),
   );
   assert.equal(trouble, null);
   assert.ok(way?.settled);
@@ -116,7 +119,7 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
       z: forecast.pushes[2] / size,
     },
   };
-  const real = createFlight(0, flight.state);
+  const real = createFlight(flight.time, flight.state);
   while (real.time < way.kick.time - span / 2) {
     fly(real, way.kick.time - span / 2, null, 64);
   }
@@ -146,9 +149,9 @@ test("a way to another planet leaves the hold of the first and passes the second
     seek({
       rails,
       fly,
-      flight: parked(named("Artua")),
+      flight: parked(named("Artua"), PLANET_START),
       plan: [],
-      kick: blank,
+      kick: { ...blank, time: PLANET_START + 600 },
       target: planet,
       height: 1e6,
     }),
