@@ -13,21 +13,17 @@ import {
   type Sky,
   thawedOf,
   VAPOR_STILL,
-  vaporOpening,
   type Zoned,
   zonedClimate,
 } from "./bands.ts";
 import {
   aloftOf,
   balancedOf,
-  CARBON_KEPT,
-  CARBON_WEIGHT,
   CLOSED_FLOOR,
   carriedOf,
   closedPartitionOf,
   DIOXIDE_WEIGHT,
   earthlyWash,
-  freedOf,
   type Hoard,
   type Hoarding,
   laidOf,
@@ -40,18 +36,11 @@ import {
   washedOf,
   weatheredOf,
 } from "./carbon.ts";
-import {
-  decayOf,
-  type Flows,
-  givenOf,
-  ROCK_MOLTEN,
-  riseOf,
-  type Warmth,
-  warmthOf,
-} from "./heat.ts";
+import { frameOf } from "./frames.ts";
+import { type Flows, givenOf, ROCK_MOLTEN, riseOf, type Warmth, warmthOf } from "./heat.ts";
 import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
-import { framed, ICE_HEAT, type Lot, lotOf, RING_HEAT, sharesOf } from "./lots.ts";
-import { frozenNitrogen, nitrogenGiven } from "./nitrogen.ts";
+import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
+import { nitrogenGiven } from "./nitrogen.ts";
 import { type Mixed, UNMIXED } from "./outflow.ts";
 import {
   type Cover,
@@ -89,14 +78,11 @@ import {
   givenOff,
   glowOf,
   gravityOf,
-  gripOf,
   HEAVY,
   heavyOf,
-  holdsGas,
   holdsSteam,
   ICE_DENSE,
   ICY_SHARE,
-  LOOSE_GRIP,
   lightAt,
   meltingAt,
   READ_MOST,
@@ -110,14 +96,12 @@ import {
   yearOf,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
-import { type Ends, gainOf, legAt, skyAt, spunAs, starlightAt } from "./record.ts";
+import { type Ends, gainOf, legAt, spunAs, starlightAt } from "./record.ts";
 import { type Breath, breathOf, EMPTY_LEDGER, hydrogenOf, type Ledger } from "./redox.ts";
-import { type Site, stillOf, turningAs } from "./sites.ts";
-import { smooth } from "./spans.ts";
+import { type Site, turningAs } from "./sites.ts";
 import {
   hottest,
   ICE_LOST,
-  MOON_FROM,
   pasts,
   RING_CLEAR,
   RING_ICY,
@@ -136,7 +120,6 @@ import {
   trim,
   trimHeld,
   trimmedBands,
-  trimmedLight,
   trimmedLimb,
   trimmedRain,
   trimmedWinter,
@@ -145,12 +128,10 @@ import {
   type Bands,
   type Biota,
   GASES,
-  type Gas,
   type Living,
   type Physics,
   type Rain,
   type Surface,
-  type Ultraviolet,
   type Vent,
   type Winter,
 } from "./types.ts";
@@ -158,27 +139,17 @@ import { LYING_HEAT, WARM_CLOSE, warmedOf } from "./warmed.ts";
 import {
   BARE_ICE,
   frozenAt,
-  type Grown,
   grownShare,
   type Lasting,
   type Moment,
   type Opening,
   pastOf,
-  ROCK_WATER_MOST,
   type Seeping,
   spareOf,
   type Then,
   type Tipped,
-  WHOLE,
   walkOf,
 } from "./water.ts";
-
-interface Holder {
-  mass: number;
-  radius: number;
-  bare: number;
-  worst: number;
-}
 
 interface Airing {
   oxygen: number;
@@ -279,16 +250,6 @@ function litBy(
   return zonedClimate(closed, { ...place, ...shone }, frost);
 }
 
-function coolingOf(nodes: Then[], freezing: number): number | null {
-  const steamed = nodes.findLastIndex(({ light, boil }) => light >= boil);
-  if (steamed < 0 || nodes[steamed].time <= freezing) {
-    return nodes.length > 0 ? Number.NEGATIVE_INFINITY : null;
-  }
-  return nodes
-    .slice(steamed + 1)
-    .reduce((least, { light }) => Math.min(least, light), Number.POSITIVE_INFINITY);
-}
-
 interface Swung {
   bands: Bands;
   winter: Winter;
@@ -338,10 +299,8 @@ export function shaped(
   living: Living | null = null,
   followed = true,
 ): Physics {
-  const born = lot.mass * share;
-  const part = share === 1 || lot.gas === 0 ? 1 : Math.min(1, gasShare(born) / gasShare(lot.mass));
-  const drawn = lot.gas * part;
-  const framing = framed({ ...lot, mass: born, gas: drawn }, site, fed);
+  const frame = frameOf(lot, site, share, fed);
+  const { born, drawn, framing, grown, holdingAt, course, whole, record } = frame;
   if (share === 1 && fed === 0) {
     if (widths.size >= WIDTHS_KEPT) {
       widths.clear();
@@ -349,69 +308,19 @@ export function shaped(
     widths.set(lot.vigor, framing.radius);
   }
   const { light, glow, bare, worst, inner, fluid } = framing;
-  const grown = smooth(MOON_FROM, 1, share);
-  const holdingAt = ({ mass, radius, bare, worst }: Holder): boolean[] => {
-    const gripping = (kind: Gas) => gripOf(mass, radius, worst, kind);
-    const held = gripping("nitrogen");
-    const keeping = held > 1 && (!lot.beyond || lot.luck < held - 0.6);
-    return GASES.map((kind, index) =>
-      HEAVY[index] && !lot.beyond
-        ? holdsGas(mass, radius, bare, kind)
-        : keeping && gripping(kind) >= LOOSE_GRIP,
-    );
-  };
-  const course = site.course ?? WHOLE;
-  const whole = sharesOf(lot.gas, lot.damp, lot.metal);
-  const circling = yearOf(site.orbit, site.around.mass + born);
-  const record = site.record ?? stillOf(site, circling, lot.free);
-  const skyThen = (time: number) => skyAt(record, time, circling);
-  const swingThen = (time: number) => legAt(record, time).swing;
-  const swinging = swingThen(site.star.age);
-  const sky =
-    swinging === null
-      ? skyThen(site.star.age)
-      : { ...skyThen(site.star.age), stretch: swinging.oval(site.star.age) };
-  let frost: Frost | null = null;
+  const { skyThen, swingThen, swinging, sky, grownAs, clearing, hard, litAt } = frame;
+  const { opening, past, cooled, bornFrost, airy, holding, water, frozenHeld } = frame;
+  const { parts, fromBlend, decay, hue, hoarded, parted, freedShare, freezing } = frame;
+  let frost: Frost | null = bornFrost;
   let cold: number | undefined;
   let wet: number | null | undefined;
   let sunk = 0;
   let coldAt = 0;
   let washing: Wash | null = null;
-  const grownAs: Grown = {
-    whole: lot.mass,
-    mass: lot.mass,
-    radius: radiusOf(lot.mass, whole),
-    ice: whole.ice,
-    room: lot.beyond ? 0 : ROCK_WATER_MOST * whole.rock * lot.mass,
-    age: site.star.age,
-  };
   const fled = GASES.map(() => 0);
   let escaped = 0;
   let walked = false;
-  const clearing = Math.max(course.clear ?? 0, frozenAt(course));
-  const hard = (time: number) => record.shine(time).hard;
-  const litAt = (time: number, distance: number): Ultraviolet =>
-    trimmedLight(record.shine(time).ultraviolet(), distance);
-  const opening = lot.beyond ? vaporOpening : null;
-  const past = fluid ? null : pastOf(grownAs, course, record, opening);
-  const cooled = lot.beyond ? coolingOf(past?.nodes ?? [], frozenAt(course)) : null;
-  const bornFrost = cooled === Number.NEGATIVE_INFINITY ? FROZEN_OVER : null;
-  frost = bornFrost;
-  const airy =
-    !lot.beyond &&
-    (past?.nodes ?? []).some((node) =>
-      holdsGas(node.mass, node.radius, node.worst, "carbon dioxide"),
-    );
-  const holding = holdingAt({ mass: born, radius: framing.radius, bare, worst }).map(
-    (held, index) => held && (lot.beyond || airy || !HEAVY[index]),
-  );
-  const water = framing.ice * born;
-  const frozenHeld = Math.min(water, past?.nodes.at(-1)?.held ?? 0);
-  const parts = Object.values(lot.blend).reduce((sum, part) => sum + part, 0);
-  const fromBlend = GASES.map((kind) => Object.hasOwn(lot.blend, kind));
-  const decay = whole.rock * lot.mass * decayOf(site.star.age);
   const passing = (own: number): Beneath => ({ rock: ROCK_MOLTEN, own, still: 0, stir: 0, lid: 0 });
-  const hue = record.shine(site.star.age).hue;
   const stockOf = (
     column: number,
     ice: number,
@@ -659,21 +568,6 @@ export function shaped(
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
-  const hoarded =
-    lot.beyond || fluid ? 0 : Math.min(lot.carbon * water, CARBON_KEPT * born) / CARBON_WEIGHT;
-  const parted = frozenNitrogen(
-    hoarded * CARBON_WEIGHT * lot.nitrogen,
-    whole.rock * lot.mass,
-    4 * Math.PI * grownAs.radius ** 2,
-    gravityOf(lot.mass, grownAs.radius),
-    lot.redox,
-  );
-  const freedShare = freedOf(
-    whole.rock * lot.mass,
-    4 * Math.PI * grownAs.radius ** 2,
-    gravityOf(lot.mass, grownAs.radius),
-  );
-  const freezing = frozenAt(course);
   const releaseBy = (time: number) => {
     if (coldAt < freezing && time >= freezing) {
       cold = undefined;
