@@ -1,7 +1,7 @@
 # Oxygen and reducing gas
 
 Owns: the balance of the gas that reduces against the oxygen of lost water in the air, melt, rock, sea and crust of a solid body formed inside the frost line; the hydrogen left in its air.
-Not here: mantle redox and gas `gases.md` G6, G7; water lost `water.md`, `moist-leak.md`; heavy air lost `air-escape.md`; warmth `warmth.md`; steam `steam.md`; melting rock `heat.md`; condensing `vapor.md`.
+Not here: mantle redox and gas `gases.md` G6, G7; water lost `water.md`, `moist-leak.md`; heavy air lost `air-escape.md`; what it warms and takes of light `greenhouse.md` H6, H7, `albedo.md` L8; steam `steam.md`; melting rock `heat.md`; condensing `vapor.md`.
 Comparisons, E1 to E8: `evidence/oxygen.md`. Counts: `../generated/census.md`, `oxygen-0.2` to `oxygen-10000`.
 Code: `packages/sim/src/redox.ts` (`breathOf`: the balance of one step), `oxygen.ts` (`oxygenShared`: air, melt and sea), `system.ts` (`breathAt`, `meltUnder`, `seaHeld`, `coverOver`, `seepAt`: what a step hands on).
 Tests: `packages/sim/test/oxygen.test.ts`, `redox.test.ts`, `biota.test.ts` (oxygen of life); gate `venus` and `solar` (`rows.ts`).
@@ -71,7 +71,7 @@ In mol a year of hydrogen and of oxygen.
 
 - What is left of the gas that reduces escapes as fast as hydrogen diffuses up through the air: 2.5·10^13 molecules a second (`ESCAPING`) on a square centimeter of an Earth times its share of the air (Walker 1977, as Claire and others 2006, equation 9, and Catling and others 2001 give it). That share is held in the air whether the body grips hydrogen or not, as Ramirez and Kaltenegger (2017) take it to escape.
 - The rate grows with the pull and the weight of a molecule of the air, the diffusion kept at that of the Earth (chosen for play). The hydrogen is never more than the heavy air it is in (`SPARE_MOST`), as the coldest band of the step before holds that (chosen for play).
-- It warms by its own pairs (`warmth.md`); pairs with nitrogen and carbon dioxide are left out.
+- It warms by its own pairs (`greenhouse.md` H5); pairs with nitrogen and carbon dioxide are left out.
 
 ## How close is close enough
 

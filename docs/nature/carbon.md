@@ -1,7 +1,7 @@
 # Carbon
 
 Owns: the carbon of a solid body formed inside the frost line, in its mantle, crust, continents, air and sea; weathering; the cycle of each step.
-Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; heavy air lost `air-escape.md`; gas dragged with water `water.md` W4; what carbon dioxide warms `warmth.md`; caps and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
+Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; heavy air lost `air-escape.md`; gas dragged with water `water.md` W4; what carbon dioxide warms `greenhouse.md`; caps and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
 Comparisons, E1 to E8: `evidence/carbon.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
 Code: `packages/sim/src/carbon.ts` (`carriedOf`, `weatheredOf`, `balancedOf`), `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `system.ts` (`hoarded`, `carbonAt`).
 Tests: `packages/sim/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; gate `solar`, `venus` (`rows.ts`).

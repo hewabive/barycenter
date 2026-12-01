@@ -31,7 +31,9 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water
 - [steam](steam.md): the runaway, when ice opens, ground under steam, when it ends
 - [moist-leak](moist-leak.md): water lost past the cold trap
-- [warmth](warmth.md): pressure, balance, scattering, what each gas holds
+- [warmth](warmth.md): pressure, balance, heat of the body and the sky, hot ground that shines out; [evidence](evidence/warmth.md)
+- [albedo](albedo.md): light sent back, scattering, cloud of acid, light oxygen takes; [evidence](evidence/albedo.md)
+- [greenhouse](greenhouse.md): what each gas holds, and its checks; [evidence](evidence/greenhouse.md)
 - [sea](sea.md): when there is sea, the land it leaves, salt; [evidence](evidence/sea.md)
 - [bands](bands.md): light, heat and the year by latitude or angle from the star
 - [frost](frost.md): gas that lies on the ground, caps, glaciers, clathrate
