@@ -1948,7 +1948,8 @@ function shaped(
       return null;
     }
     const steam = (columnOf(node.mass, node.radius) * open) / node.mass;
-    const ground = dry ? lit : steamedGround(node.light, tippingAt(node), steam, beneath);
+    const still = node.molten ? 0 : lit;
+    const ground = dry ? still : steamedGround(node.light, tippingAt(node), steam, beneath);
     const melts = dry ? meltingAt(air, vapor) : meltingAt(steam, steam);
     const heat = Math.min(node.ceiling, Math.max(ground, melts));
     return { heat, mass: moltenIn(inside, Math.max(beneath.rock, heat / inside.lift)), ferric };
