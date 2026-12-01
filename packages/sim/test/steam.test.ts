@@ -265,6 +265,37 @@ test("more air warms a sea less and less, between the models that disagree on it
   assert.ok(cold(2) > cold(1) && cold(3) > cold(2));
 });
 
+const dry = (light: number, hue: number, bars: Partial<Record<Gas, number>>, pull = EARTH_PULL) => {
+  const stock = Object.entries(bars).map(([gas, bar]) => [gas, bar * BAR]);
+  return climateOf({
+    glow: 4 * Math.PI * light * EARTH_LIGHT,
+    distance: 1,
+    pull,
+    hue,
+    stock: stocked(Object.fromEntries(stock)),
+    pool: 1,
+    frozen: false,
+  });
+};
+
+test("nitrogen widens the lines of carbon dioxide until they overlap, as Taki and others find", () => {
+  const held = (nitrogen: number, carbon: number) =>
+    dry(0.8, SUN, { nitrogen, "carbon dioxide": carbon }).heat;
+  const one = held(1, 0.214);
+  for (const [nitrogen, carbon] of [
+    [2.15, 0.195],
+    [4.64, 0.198],
+    [9.99, 0.259],
+    [21.5, 0.193],
+    [46.4, 0.281],
+  ]) {
+    const found = held(nitrogen, carbon);
+    assert.ok(Math.abs(found - one) < 8, `${nitrogen} bar: ${found} for ${one}`);
+  }
+  assert.ok(held(100, 0.1) < held(30, 0.1) && held(30, 0.1) < held(10, 0.1));
+  assert.ok(held(10, 0.1) - held(1, 0.1) < 5, `${held(10, 0.1)} for ${held(1, 0.1)}`);
+});
+
 const COLD: Beneath = { rock: 1900, own: 0, still: 0, stir: 0, lid: 0 };
 
 function raised(earths: number, radii: number, bar: number, light: number, hue: number) {

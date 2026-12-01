@@ -373,6 +373,7 @@ const CARBON_LOG = 0.0536;
 const CARBON_THICK: [gain: number, power: number] = [1.38, 0.5501];
 const CARBON_FROST = 180;
 const CARBON_WET: [gain: number, power: number, highest: number] = [80, 0.7, 265];
+const CROWDED = 3;
 const NITROGEN_PAIRED = [0.0362, 2.087, 1.438, 5.405, 0.954];
 
 const SUN_TRACES: Partial<Record<Gas, number>> = {
@@ -1376,7 +1377,21 @@ const [CARBON_THICK_GAIN, CARBON_THICK_POWER] = CARBON_THICK;
 const [PAIRED_GAIN, PAIRED_COLD, PAIRED_POWER, PAIRED_BEND, PAIRED_EASE] = NITROGEN_PAIRED;
 const [HYDROGEN_PAIRED_GAIN, HYDROGEN_PAIRED_POWER] = HYDROGEN_PAIRED;
 
+const CROWDED_LONE = Math.tanh(1 / CROWDED);
+
+function crowded(airs: number): number {
+  return Math.tanh(airs / CROWDED) / CROWDED_LONE;
+}
+
+function carbonAmount(partials: number[], dry: number, pull: number): number {
+  const carbon = partials[CARBON] / EARTH_AIR;
+  return (carbon * (carbon + crowded(dry / EARTH_AIR - carbon)) * EARTH_GRAVITY) / pull;
+}
+
 function carbonDepth(partials: number[], dry: number, heat: number, pull: number): number {
+  if (!(partials[CARBON] > 0)) {
+    return 0;
+  }
   const floor = Math.min(
     CARBON_WET_MOST,
     CARBON_FROST + CARBON_WET_GAIN * (partials[WATER] / EARTH_AIR) ** CARBON_WET_POWER,
@@ -1385,7 +1400,7 @@ function carbonDepth(partials: number[], dry: number, heat: number, pull: number
   if (most <= 0) {
     return 0;
   }
-  const amount = (partials[CARBON] / EARTH_AIR) * (dry / EARTH_AIR) * (EARTH_GRAVITY / pull);
+  const amount = carbonAmount(partials, dry, pull);
   const plain =
     CARBON_LOG * Math.log1p(amount / CARBON_ONSET) +
     CARBON_THICK_GAIN * amount ** CARBON_THICK_POWER;
