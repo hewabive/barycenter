@@ -19,6 +19,7 @@
     "stability": "pnpm --filter @barycenter/sim run stability",
     "consistency": "pnpm --filter @barycenter/sim run consistency",
     "gate": "pnpm --filter @barycenter/sim run gate",
+    "census": "pnpm --filter @barycenter/sim run census",
     "serve": "pnpm --filter @barycenter/server run serve",
     "dev": "pnpm --parallel --filter @barycenter/server --filter @barycenter/client run dev",
     "build": "pnpm --filter @barycenter/client run build"
