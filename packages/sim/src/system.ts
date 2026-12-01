@@ -1888,7 +1888,8 @@ function shaped(
   const hard = (time: number) => record.shine(time).hard;
   const litAt = (time: number, distance: number): Ultraviolet =>
     trimmedLight(record.shine(time).ultraviolet(), distance);
-  const past = fluid ? null : pastOf(grownAs, course, record, lot.beyond ? vaporOpening : null);
+  const opening = lot.beyond ? vaporOpening : null;
+  const past = fluid ? null : pastOf(grownAs, course, record, opening);
   const cooled = lot.beyond ? coolingOf(past?.nodes ?? [], frozenAt(course)) : null;
   const bornFrost = cooled === Number.NEGATIVE_INFINITY ? FROZEN_OVER : null;
   frost = bornFrost;
@@ -3101,7 +3102,7 @@ function shaped(
       const lasting = { ...grownAs, age: Math.max(READ_MOST, grownAs.age) };
       pasts.set(physics, {
         nodes: past.nodes,
-        later: () => pastOf(lasting, course, record).nodes,
+        later: () => pastOf(lasting, course, record, opening).nodes,
       });
     }
     if (physics.mass < born) {
