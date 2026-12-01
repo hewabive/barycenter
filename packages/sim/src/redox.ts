@@ -1,6 +1,6 @@
 import { EARTH_MELT, EARTH_SEA } from "./carbon.ts";
 import { ERUPTED, type Flows, type Warmth } from "./heat.ts";
-import { type Cover, type Melt, oxygenAloft, type Sea } from "./oxygen.ts";
+import { type Cover, type Melt, oxygenShared, type Sea } from "./oxygen.ts";
 import { EARTH_AIR, EARTH_GRAVITY, gravityOf, YEAR } from "./physics.ts";
 import type { Physics } from "./types.ts";
 
@@ -215,26 +215,28 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     step.floor,
     step.air,
   );
-  const wanted = 0.5 * reducingOf(given) * span;
-  const left = Math.max(0, held - wanted);
+  const reducing = reducingOf(given);
+  const wanted = 0.5 * reducing * span;
+  const paid = step.melt === null ? Math.min(held, wanted) : 0;
+  const left = held - paid;
   const taking = Math.min(left, drying * span);
   const ferric = taking > 0 ? settle(taking) : first;
-  const spare = span > 0 && held < wanted ? reducingOf(given) - (2 * held) / span : 0;
-  const spent = left - taking;
-  const oxygen = oxygenAloft(
-    spent,
+  const shared = oxygenShared(
+    left - taking,
     step.cover,
     step.melt === null ? null : { ...step.melt, mass: bath },
     step.melt === null ? step.ocean : null,
+    wanted,
   );
-  const below = spent - oxygen;
+  const unpaid = wanted - paid - shared.paid;
+  const below = Math.max(0, left - taking - shared.paid - shared.aloft);
   const taken = step.melt === null ? 0 : below;
   const staying = bath > 0 ? pool / bath : 1;
   return {
     ledger: {
       time: step.time,
       freed: Math.max(ledger.freed, step.freed),
-      oxygen,
+      oxygen: shared.aloft,
       dissolved: below - taken,
       magma: staying * taken,
       rock: rock + (1 - staying) * taken,
@@ -245,8 +247,8 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     given,
     freeing: span > 0 ? freeing / span : 0,
     taking: span > 0 ? taking / span : 0,
-    sink: 0.5 * reducingOf(given) + drying - step.oxygen,
-    spare: Math.max(0, spare),
+    sink: 0.5 * reducing + drying - step.oxygen,
+    spare: span > 0 ? (2 * Math.max(0, unpaid)) / span : 0,
   };
 }
 

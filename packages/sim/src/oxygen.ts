@@ -87,18 +87,21 @@ export function moltenIn({ above, thaw }: Mantle, heat: number): number {
   return above[at - 1] + part * (above[at] - above[at - 1]);
 }
 
+function ferricWarmth(heat: number): number {
+  const warmth = FERRIC_AT / heat;
+  return FERRIC_STEADY + FERRIC_WARM / heat - FERRIC_BENT * (1 - warmth + Math.log(warmth));
+}
+
 export function ferricOf(bars: number, heat: number): number {
   if (!(bars > 0)) {
     return 0;
   }
-  const warmth = FERRIC_AT / heat;
-  const ratio =
-    10 **
-    (FERRIC_POWER * Math.log10(bars) +
-      FERRIC_STEADY +
-      FERRIC_WARM / heat -
-      FERRIC_BENT * (1 - warmth + Math.log(warmth)));
+  const ratio = 10 ** (FERRIC_POWER * Math.log10(bars) + ferricWarmth(heat));
   return ratio / (1 + ratio);
+}
+
+export function ferricBars(ferric: number, heat: number): number {
+  return 10 ** ((Math.log10(ferric / (1 - ferric)) - ferricWarmth(heat)) / FERRIC_POWER);
 }
 
 export function laidFerric(redox: number): number {
@@ -143,19 +146,29 @@ export function pressedOf(oxygen: number, { moles, weight, press }: Cover): numb
     : 0;
 }
 
-export function oxygenAloft(
+export interface Shared {
+  aloft: number;
+  paid: number;
+}
+
+export function oxygenShared(
   oxygen: number,
   cover: Cover,
   melt: Melt | null,
   sea: Sea | null,
-): number {
+  wanted: number,
+): Shared {
   if ((melt === null && sea === null) || !(oxygen > 0)) {
-    return oxygen;
+    return { aloft: Math.max(0, oxygen), paid: 0 };
   }
+  const own = melt === null ? 0 : ferricBars(melt.ferric, melt.heat);
+  const paidAt = (bars: number) =>
+    melt !== null && bars > own ? wanted * (1 - Math.sqrt(own / bars)) : 0;
   const heldBelow = (aloft: number) => {
     const bars = pressedOf(aloft, cover);
     const pressure = cover.press * (aloft * OXYGEN_PAIR + cover.weight);
     return (
+      paidAt(bars) +
       (melt === null ? 0 : oxygenIn(melt, bars)) +
       (sea === null ? 0 : oxygenInSea(sea, bars, pressure))
     );
@@ -171,5 +184,6 @@ export function oxygenAloft(
       low = middle;
     }
   }
-  return oxygen * Math.exp((low + high) / 2);
+  const aloft = oxygen * Math.exp((low + high) / 2);
+  return { aloft, paid: paidAt(pressedOf(aloft, cover)) };
 }

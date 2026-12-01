@@ -99,7 +99,7 @@ import {
   mantleOf,
   moltenIn,
   OXYGEN_PAIR,
-  oxygenAloft,
+  oxygenShared,
   type Sea,
   waterFrozen,
 } from "./oxygen.ts";
@@ -2136,7 +2136,7 @@ function shaped(
       held: (ledger.oxygen + ledger.dissolved + ledger.magma) * OXYGEN_PAIR,
       taken: () => sinkAhead() * OXYGEN_PAIR,
       lost: (oxygen) => {
-        const aloft = oxygenAloft(oxygen / OXYGEN_PAIR, cover, melt, sea);
+        const { aloft } = oxygenShared(oxygen / OXYGEN_PAIR, cover, melt, sea, 0);
         gases[OXYGEN] = rest + (aloft * OXYGEN_PAIR * column) / mass;
         return face * diffusedWater({ ground: heat, gases, wet: before.flooded > 0, pull });
       },

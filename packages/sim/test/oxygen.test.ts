@@ -3,18 +3,19 @@ import { test } from "node:test";
 import { solidOf, solidusAt, solidusFall } from "../src/interior.ts";
 import {
   type Cover,
+  ferricBars,
   ferricOf,
   henryOf,
   laidFerric,
   mantleOf,
   moltenIn,
-  oxygenAloft,
   oxygenIn,
   oxygenInSea,
+  oxygenShared,
   pressedOf,
   waterFrozen,
 } from "../src/oxygen.ts";
-import { columnOf, EARTH_AIR, EARTH_MASS, EARTH_RADIUS, meltingAt } from "../src/physics.ts";
+import { columnOf, EARTH_AIR, EARTH_MASS, EARTH_RADIUS, meltingAt, YEAR } from "../src/physics.ts";
 import { type Breathing, breathOf, EMPTY_LEDGER, type Ledger } from "../src/redox.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
@@ -92,7 +93,7 @@ test("air and melt share oxygen at the pressure both feel", () => {
   let before = 0;
   for (const oceans of [0.1, 1, 5, 20, 50]) {
     const given = (oceans * OCEAN_OXYGEN) / PAIR;
-    const aloft = oxygenAloft(given, BARE, melt, null);
+    const aloft = oxygenShared(given, BARE, melt, null, 0).aloft;
     const bars = pressedOf(aloft, BARE);
     assert.ok(Math.abs(aloft + oxygenIn(melt, bars) - given) < 1e-6 * given, `${oceans}`);
     assert.ok(bars > before, `${oceans}: ${bars}`);
@@ -100,9 +101,9 @@ test("air and melt share oxygen at the pressure both feel", () => {
   }
   const steam: Cover = { moles: 1.4e21 / 0.018, weight: 1.4e21, press: PRESS };
   const given = OCEAN_OXYGEN / PAIR;
-  assert.ok(oxygenAloft(given, steam, melt, null) < given);
+  assert.ok(oxygenShared(given, steam, melt, null, 0).aloft < given);
   assert.ok(pressedOf(given, steam) < (given * PAIR * PRESS) / 1e5);
-  assert.equal(oxygenAloft(given, BARE, null, null), given);
+  assert.equal(oxygenShared(given, BARE, null, null, 0).aloft, given);
 });
 
 const step = (given: Partial<Breathing>): Breathing => ({
@@ -204,9 +205,9 @@ test("warm water freezes under the pressure of the steam tables", () => {
 test("a sea as wide as seventy oceans holds as much oxygen as the air of an Earth", () => {
   const given = (EARTH_AIR / PRESS / PAIR) * 2;
   const sea = (oceans: number) => ({ heat: 288, mass: oceans * 1.4e21 });
-  const half = oxygenAloft(given, BARE, null, sea(70)) / given;
+  const half = oxygenShared(given, BARE, null, sea(70), 0).aloft / given;
   assert.ok(between(half, 0.45, 0.6), `${half}`);
-  const one = 1 - oxygenAloft(given, BARE, null, sea(1)) / given;
+  const one = 1 - oxygenShared(given, BARE, null, sea(1), 0).aloft / given;
   assert.ok(between(one, 0.01, 0.02), `${one}`);
 });
 
@@ -221,4 +222,33 @@ test("a sea that boils away gives its oxygen back", () => {
   const molten = { heat: 1800, mass: MANTLE, ferric: 0 };
   const lost = breathOf(wet, step({ time: 2, freed, melt: molten, ocean })).ledger;
   assert.ok(lost.dissolved === 0 && lost.magma > 0.9 * all(lost));
+});
+
+test("gas that reduces takes the oxygen of a melt more oxidized than it was laid", () => {
+  for (const heat of [1500, 2000, 3000]) {
+    for (const ferric of [0.02, 0.1, 0.5]) {
+      assert.ok(Math.abs(ferricOf(ferricBars(ferric, heat), heat) - ferric) < 1e-9);
+    }
+  }
+  const melt = { heat: 2000, mass: MANTLE, ferric: 0.1 };
+  const given = OCEAN_OXYGEN / PAIR;
+  const little = oxygenShared(1e-4 * given, BARE, melt, null, given);
+  assert.ok(little.paid < 1e-3 * given, `${little.paid / given}`);
+  const much = oxygenShared(10 * given, BARE, melt, null, given);
+  assert.ok(between(much.paid / given, 0.95, 1), `${much.paid / given}`);
+  const left = much.aloft + oxygenIn(melt, pressedOf(much.aloft, BARE));
+  assert.ok(Math.abs(left + much.paid - 10 * given) < 1e-6 * given);
+  const flows = { ...EMPTY_LEDGER.flows };
+  const span = 1e7 * YEAR;
+  const early = step({
+    time: span,
+    flows,
+    volcanic: 1e13 / YEAR,
+    freed: 1e-3 * OCEAN_OXYGEN,
+    melt,
+  });
+  const reduced = breathOf(EMPTY_LEDGER, early);
+  assert.ok(reduced.spare > 0.5 * (1e13 / YEAR), `${(reduced.spare * YEAR) / 1e13}`);
+  const oxidized = breathOf(EMPTY_LEDGER, { ...early, freed: 10 * OCEAN_OXYGEN });
+  assert.ok(oxidized.spare < 0.05 * (1e13 / YEAR), `${(oxidized.spare * YEAR) / 1e13}`);
 });
