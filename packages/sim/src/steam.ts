@@ -128,11 +128,20 @@ function gridded(star: number[][], sent: number, pressed: number): number {
 }
 
 function thickGround(sent: number, pressed: number, hue: number): number {
-  const held = Math.max(HUES[0], Math.min(HUES[HUES.length - 1], hue));
+  const light = Math.min(sent, LOG_SENT[LOG_SENT.length - 1]);
+  const star = Math.max(HUES[0], hue);
+  const held = Math.min(HUES[HUES.length - 1], star);
   const seat = seatOf(HUES, held);
   const share = (held - HUES[seat]) / (HUES[seat + 1] - HUES[seat]);
-  const near = gridded(LOG_GROUNDS[seat], sent, pressed);
-  return Math.exp(near + (gridded(LOG_GROUNDS[seat + 1], sent, pressed) - near) * share);
+  const near = gridded(LOG_GROUNDS[seat], light, pressed);
+  const found = near + (gridded(LOG_GROUNDS[seat + 1], light, pressed) - near) * share;
+  if (sent <= light && hue >= star) {
+    return Math.exp(found);
+  }
+  const bare = (sent - Math.log(RADIATION)) / 4;
+  const black = (light - Math.log(RADIATION)) / 4;
+  const part = (found - black) / (Math.log(star) - black);
+  return Math.exp(bare + part * Math.max(0, Math.log(hue) - bare));
 }
 
 export interface Company {

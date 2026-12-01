@@ -421,7 +421,6 @@ export interface Volatiles {
   pool: number;
   frozen: boolean;
   flow?: number;
-  ceiling?: number;
   hint?: number;
   cold?: number;
   wet?: number | null | undefined;
@@ -1607,7 +1606,6 @@ export function putVolatiles(given: Volatiles): void {
   putKey(given.pool);
   putKeyFlag(given.frozen);
   putKeyMaybe(given.flow);
-  putKeyMaybe(given.ceiling);
   putKeyMaybe(given.hint);
   putKeyMaybe(given.cold);
   putKeyFlag(given.wet === null);
@@ -1886,7 +1884,6 @@ function reckonedClimate(given: Volatiles): Climate {
       heat: number,
     ) => {
       const bare = (lit + inner) ** 0.25;
-      const most = given.ceiling ?? bare * 10;
       const held = bare * warmed(partials, heat, given.pull, !boiled);
       const passing = passingThrough(partials, given.pull, !boiled);
       const shone = lit * (hue.open[0] + passing * (hue.open[1] - hue.open[0])) + inner;
@@ -1898,9 +1895,9 @@ function reckonedClimate(given: Volatiles): Climate {
         const steamed = litGround(RADIATION * lit, wet, given.pull, given.hue, companyOf(partials));
         const reached = reachedUnder(wet, given.pull) * (lit - above) + inner;
         const spent = (veilOf(partials) * above) / 2;
-        return Math.min(most, (steamed ** 4 + (gain ** 4 - 1) * reached - spent) ** 0.25);
+        return (steamed ** 4 + (gain ** 4 - 1) * reached - spent) ** 0.25;
       }
-      return Math.min(most, above > 0 ? (grown ** 4 - above * (gain ** 4 - 0.5)) ** 0.25 : grown);
+      return above > 0 ? (grown ** 4 - above * (gain ** 4 - 0.5)) ** 0.25 : grown;
     };
     const skied = (ground: number) => (ground ** 4 + SKY_FOURTH) ** 0.25;
     const clouded = pooled ? BRIGHT_AIR : 0;

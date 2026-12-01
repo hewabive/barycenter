@@ -250,6 +250,38 @@ test("deep steam beside a star keeps its ground far under it, whatever gas it ho
   near(taking(sent, 4651, { water: 18800, "carbon dioxide": 717 }, 11), alone, 0.005, "Oltua");
 });
 
+test("light through steam warms no ground past its star, however cold the star", () => {
+  for (const hue of [500, 1000, 2000, 2600, 4400, 10000]) {
+    for (const near of [1e-6, 1e-4, 0.01, 0.1, 0.25]) {
+      const sent = RADIATION * hue ** 4 * near;
+      let before = 0;
+      for (const bars of [1e-4, 0.1, 1, 100, 10000]) {
+        const ground = litGround(sent, bars * BAR, EARTH_PULL, hue);
+        assert.ok(ground < hue, `${bars} bar at ${near} of a star of ${hue} K: ${ground}`);
+        assert.ok(sent < 274 || ground >= before, `${bars} bar at ${near} of ${hue} K: ${ground}`);
+        before = ground;
+        const { heat } = under(sent, hue, { water: bars, "carbon dioxide": 100 });
+        assert.ok(heat < hue, `and 100 bar of carbon dioxide: ${heat}`);
+      }
+    }
+  }
+});
+
+test("past the lights Selsis and others give steam lifts its ground as a column has it", () => {
+  for (const [sent, hue, bars, ground] of [
+    [3e5, 3400, 0.1, 2075],
+    [3e5, 3400, 270, 2312],
+    [1e6, 3400, 270, 2622],
+    [3e5, SUN, 0.1, 2349],
+    [3e5, SUN, 270, 2718],
+    [1e6, SUN, 1, 3003],
+    [1e6, 7000, 0.1, 2897],
+  ]) {
+    const found = litGround(sent, bars * BAR, EARTH_PULL, hue);
+    near(found, ground, 0.1, `${bars} bar under ${sent} W/m² around ${hue} K`);
+  }
+});
+
 test("a trace of steam warms no more than a trace, and more of it warms more, at any light", () => {
   for (const hue of [2600, 3000, 3400, 4400, SUN, 7000]) {
     for (const sent of [300, 6e3, 8e4, 2e5, 1e6]) {

@@ -50,7 +50,6 @@ export interface Then {
   worst: number;
   bare: number;
   steady: boolean;
-  ceiling: number;
   hue: number;
   lent: number;
   fall: number;
@@ -343,7 +342,6 @@ export function walkOf(
           worst: (hottest / (4 * RADIATION)) ** 0.25,
           bare: then.heat,
           steady: then.steady,
-          ceiling: then.shine.heat,
           hue: then.shine.hue,
           lent: then.lent,
           fall: then.fall,

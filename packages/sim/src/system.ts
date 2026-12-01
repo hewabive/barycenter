@@ -1864,7 +1864,6 @@ function shaped(
   const frozenHeld = Math.min(water, past?.nodes.at(-1)?.held ?? 0);
   const parts = Object.values(lot.blend).reduce((sum, part) => sum + part, 0);
   const fromBlend = GASES.map((kind) => Object.hasOwn(lot.blend, kind));
-  const ceiling = Math.max(site.star.heat, site.around.heat);
   const decay = whole.rock * lot.mass * decayOf(site.star.age);
   const passing = (own: number): Beneath => ({ rock: ROCK_MOLTEN, own, still: 0, stir: 0, lid: 0 });
   const hue = record.shine(site.star.age).hue;
@@ -1951,7 +1950,7 @@ function shaped(
     const still = node.molten ? 0 : lit;
     const ground = dry ? still : steamedGround(node.light, tippingAt(node), steam, beneath);
     const melts = dry ? meltingAt(air, vapor) : meltingAt(steam, steam);
-    const heat = Math.min(node.ceiling, Math.max(ground, melts));
+    const heat = Math.max(ground, melts);
     return { heat, mass: moltenIn(inside, Math.max(beneath.rock, heat / inside.lift)), ferric };
   };
   const seaHeld = (mass: number, radius: number, open: number): Sea | null => {
@@ -2498,7 +2497,6 @@ function shaped(
         stock: stockAt(dioxide, leaving),
         pool: column * DAMP_LEAST,
         frozen,
-        ceiling,
         ...(deck.deck > 0 ? deck : {}),
         ...(boilNow === undefined ? {} : { boil: boilNow }),
         well: gravityOf(mass, radius) * radius,
@@ -2671,7 +2669,6 @@ function shaped(
       stock: stockAt(dioxide, leaving),
       pool: column * DAMP_LEAST,
       frozen: ice > ICY_SHARE && balanceHeat(lit, node.distance, 0) < 1.3 * ICE_HEAT,
-      ceiling: node.ceiling,
       ...(deck.deck > 0 ? deck : {}),
       boil: node.boil,
       well: gravityOf(node.mass, node.radius) * node.radius,
