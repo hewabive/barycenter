@@ -48,6 +48,7 @@ export interface Then {
   water: number;
   held: number;
   worst: number;
+  bare: number;
   steady: boolean;
   ceiling: number;
   hue: number;
@@ -173,6 +174,7 @@ export interface Moment {
   radius: number;
   hue: number;
   worst: number;
+  bare: number;
 }
 
 export interface Sight extends Tipping {
@@ -230,6 +232,7 @@ export function walkOf(
       peaked,
       lent,
       fall,
+      heat,
       steady,
       bared: heat > BARE_ICE && !steady,
     };
@@ -238,9 +241,9 @@ export function walkOf(
   let boiled: Sight | null = null;
   let sight: Sight | null = null;
   const boilOf = (time: number, state: ReturnType<typeof at>) => {
-    const { light, mass, radius, shine, bared } = state;
+    const { light, mass, radius, shine, heat, bared } = state;
     const worst = (hottest / (4 * RADIATION)) ** 0.25;
-    const seen = tipped({ time, light, mass, radius, hue: shine.hue, worst });
+    const seen = tipped({ time, light, mass, radius, hue: shine.hue, worst, bare: heat });
     sight = seen;
     const boil =
       boiled === null
@@ -347,6 +350,7 @@ export function walkOf(
           water,
           held: frozen ? Math.min(rock, water) : 0,
           worst: (hottest / (4 * RADIATION)) ** 0.25,
+          bare: then.heat,
           steady: then.steady,
           ceiling: then.shine.heat,
           hue: then.shine.hue,

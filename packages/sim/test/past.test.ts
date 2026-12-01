@@ -27,7 +27,6 @@ const near = (one: number, other: number) =>
   Math.abs(one - other) <= 1e-2 * Math.max(Math.abs(one), Math.abs(other));
 
 test("the past a body keeps, with its bands of climate, is the same at whatever age its system is read", () => {
-  let gathered = 0;
   let struckBodies = 0;
   for (const [seed, ages, what] of READS) {
     const [first, ...later] = ages.map((age) =>
@@ -56,14 +55,6 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
         struckBodies += 1;
       }
       const past = (body.physics.vent?.past ?? []).filter(({ since }) => since < body.physics.age);
-      if (body.gathered !== null && past.length > 0) {
-        const born = body.physics.age - body.gathered.since;
-        assert.ok(
-          past[0].since > (1 - 1e-4) * born,
-          `${seed}: ${body.name} before it was gathered`,
-        );
-        gathered += 1;
-      }
       for (const read of later) {
         const again: Surface[] =
           read.bodies.find((other) => other.name === body.name)?.physics.vent?.past ?? [];
@@ -154,8 +145,24 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
     }
     assert.ok(kept > 40, `${seed} kept ${kept}`);
   }
-  assert.ok(gathered > 0, `${gathered} moons gathered from a ring keep a past`);
   assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);
+});
+
+const GATHERED: [seed: number, name: string, age: number][] = [
+  [4668, "Tanom", 8],
+  [5824, "Vinoa", 2.9],
+  [6720, "Zeraon", 1.45],
+];
+
+test("a moon a ring gathered has no past from before it was gathered", () => {
+  for (const [seed, name, age] of GATHERED) {
+    const { bodies } = sketchSystem(seed, { star: null, age: age * GIGAYEAR });
+    const body = bodies.find((each) => each.name === name);
+    const past = body?.physics.vent?.past ?? [];
+    assert.ok(body !== undefined && body.gathered !== null && past.length > 1, `${seed}, ${name}`);
+    const born = body.physics.age - body.gathered.since;
+    assert.ok(past[0].since > (1 - 1e-4) * born, `${seed}: ${name} before it was gathered`);
+  }
 });
 
 const MOONS: [seed: number, what: string][] = [

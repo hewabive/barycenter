@@ -1047,7 +1047,10 @@ function cooked(
         : decarbonatedAt(surface.heat, (lost + kindled) / face, (kindled * CRUST_DENSE) / crust);
     const burying = crustal > decarbonated ? magma / shellOf(decarbonated) : 0;
     const sinking =
-      !moving && burying === 0 && crust >= (1 - ROUNDED) * shellOf(Math.min(lid, sinks))
+      !moving &&
+      burying === 0 &&
+      crust > 0 &&
+      crust >= (1 - ROUNDED) * shellOf(Math.min(lid, sinks))
         ? magma / crust
         : 0;
     flows.swept += sweeping * span;

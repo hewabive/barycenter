@@ -171,6 +171,8 @@ const STUFFY_MOST = 0.8;
 const ESCAPE_MARGIN = 6;
 export const LOOSE_GRIP = 0.8;
 const EXOBASE = 1000;
+const WIND_SPAN = 1e9 * YEAR;
+const WIND_UNBOUND = 2;
 export const MELTING = 273;
 export const ICE_DENSE = 930;
 export const ICE_CONDUCT = 651;
@@ -1318,6 +1320,14 @@ export function heavyOf(stock: number[]): number {
     sum += HEAVY[index] ? stock[index] : 0;
   }
   return sum;
+}
+
+export function holdsGas(mass: number, radius: number, heat: number, gas: Gas): boolean {
+  const speed = Math.sqrt((BOLTZMANN * heat) / (WEIGHTS[gas] * DALTON));
+  const bound = escapeOf(mass, radius) ** 2 / (2 * speed ** 2);
+  return (
+    bound > WIND_UNBOUND && (4 * radius * Math.exp(bound - 1.5)) / (speed * bound ** 3) >= WIND_SPAN
+  );
 }
 
 export function holdsSteam(mass: number, radius: number, heat: number): boolean {
