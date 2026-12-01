@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  type Allowed,
   broken,
-  type Counts,
   comparable,
   countsOf,
   type Found,
@@ -11,7 +11,7 @@ import {
   type Known,
   lowered,
   type Page,
-  RULE_NAMES,
+  RATCHETS,
   type RuleName,
   valuesIn,
   worksIn,
@@ -167,8 +167,8 @@ test("the marks of numbers without a published origin are counted", () => {
 
 test("a ratchet lets a number fall and never rise", () => {
   const all = (number: number) =>
-    Object.fromEntries(RULE_NAMES.map((name) => [name, number])) as Counts;
-  const found = { ...all(3), size: 2, name: 5 };
+    Object.fromEntries(RATCHETS.map((name) => [name, number])) as Allowed;
+  const found = { ...all(3), size: 2, name: 5, chosen: 9, unchecked: 9 };
   assert.deepEqual(broken(found, all(3)), ["name"]);
   assert.deepEqual(lowered(found, all(3)), { ...all(3), size: 2 });
 });

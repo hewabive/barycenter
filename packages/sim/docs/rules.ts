@@ -81,6 +81,13 @@ export type Counts = Record<RuleName, number>;
 
 export const RULE_NAMES = Object.keys(RULES) as RuleName[];
 
+export type Ratchet = Exclude<RuleName, "chosen" | "unchecked">;
+export type Allowed = Record<Ratchet, number>;
+
+export const RATCHETS = RULE_NAMES.filter(
+  (name): name is Ratchet => name !== "chosen" && name !== "unchecked",
+);
+
 const INDEX = "docs/nature/index.md";
 const AROUND = 40;
 const SAME = 1e-9;
@@ -373,14 +380,14 @@ export function countsOf(found: Found): Counts {
   return Object.fromEntries(RULE_NAMES.map((name) => [name, found[name].length])) as Counts;
 }
 
-export function broken(found: Counts, allowed: Counts): RuleName[] {
-  return RULE_NAMES.filter((name) => found[name] > allowed[name]);
+export function broken(found: Counts, allowed: Allowed): Ratchet[] {
+  return RATCHETS.filter((name) => found[name] > allowed[name]);
 }
 
-export function lowered(found: Counts, allowed: Counts): Counts {
+export function lowered(found: Counts, allowed: Allowed): Allowed {
   return Object.fromEntries(
-    RULE_NAMES.map((name) => [name, Math.min(found[name], allowed[name])]),
-  ) as Counts;
+    RATCHETS.map((name) => [name, Math.min(found[name], allowed[name])]),
+  ) as Allowed;
 }
 
 export function freshOf(now: Find[], then: Find[]): Find[] {

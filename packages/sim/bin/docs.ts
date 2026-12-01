@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { digestOf } from "../census/digest.ts";
 import {
+  type Allowed,
   broken,
-  type Counts,
   comparable,
   countsOf,
   type Find,
@@ -18,6 +18,7 @@ import {
   lowered,
   namesIn,
   type Page,
+  RATCHETS,
   RULE_NAMES,
   RULES,
   type RuleName,
@@ -27,7 +28,7 @@ import {
 
 interface Kept {
   limits: Limits;
-  allowed: Counts;
+  allowed: Allowed;
 }
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -135,7 +136,7 @@ function tell(): void {
     print(`  To mend: ${RULES[rule].mend}.`);
   }
   const next = lowered(counts, allowed);
-  const lower = RULE_NAMES.filter((rule) => next[rule] < allowed[rule]);
+  const lower = RATCHETS.filter((rule) => next[rule] < allowed[rule]);
   if (values.accept) {
     writeFileSync(KEPT, `${JSON.stringify({ limits, allowed: next }, null, 2)}\n`);
   }
@@ -157,7 +158,8 @@ function tell(): void {
   const seconds = ((performance.now() - start) / 1000).toFixed(2);
   print(
     `${pages.length} pages, ${RULE_NAMES.length} rules, ${failed.length} broken; ` +
-      `${pairs} constants beside their value; ${seconds} s`,
+      `${pairs} constants beside their value; ` +
+      `${counts.chosen} numbers chosen for play, ${counts.unchecked} unchecked; ${seconds} s`,
   );
   process.exitCode = failed.length > 0 ? 1 : 0;
 }
