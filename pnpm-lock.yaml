@@ -26,6 +26,9 @@ importers:
 
   packages/client:
     dependencies:
+      '@barycenter/nature':
+        specifier: workspace:*
+        version: link:../nature
       '@barycenter/protocol':
         specifier: workspace:*
         version: link:../protocol
@@ -42,6 +45,8 @@ importers:
       vite:
         specifier: ^8.3.7
         version: 8.3.7(@types/node@24.19.2)
+
+  packages/nature: {}
 
   packages/protocol:
     dependencies:
@@ -64,11 +69,18 @@ importers:
         specifier: ^8.22.2
         version: 8.22.2
     devDependencies:
+      '@barycenter/nature':
+        specifier: workspace:*
+        version: link:../nature
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
 
-  packages/sim: {}
+  packages/sim:
+    dependencies:
+      '@barycenter/nature':
+        specifier: workspace:*
+        version: link:../nature
 
 packages:
 

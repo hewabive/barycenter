@@ -3,8 +3,8 @@
 Owns: the share of the light of its stars a solid body sends back, from its ground, its air and its steam; the light its oxygen takes in.
 Not here: the balance `warmth.md`; ice and snow in the bands `ice.md`, `bands.md`; frost `frost.md`; the deck of cloud over a sea of a slow body `cloud-deck.md`; gas bodies `gas-bodies.md`; the light taken in aloft, what it does to the ground `greenhouse.md` H7.
 Comparisons, E1 to E5: `evidence/albedo.md`.
-Code: `packages/sim/src/physics.ts` (`brightOf`, `scatteredOf`, `overOf`, `tintOf`, `oxygenTaken`, `pairsTaking`, `throughSteam`, `reckonedClimate`).
-Tests: `packages/sim/test/steam.test.ts`, `world.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Code: `packages/nature/src/physics.ts` (`brightOf`, `scatteredOf`, `overOf`, `tintOf`, `oxygenTaken`, `pairsTaking`, `throughSteam`, `reckonedClimate`).
+Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 

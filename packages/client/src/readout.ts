@@ -1,4 +1,4 @@
-import { ASTRONOMICAL_UNIT, DAY, HOUR, YEAR } from "@barycenter/sim";
+import { ASTRONOMICAL_UNIT, DAY, HOUR, YEAR } from "@barycenter/nature";
 
 export function figure(value: number, digits = 4): string {
   if (value === 0) {

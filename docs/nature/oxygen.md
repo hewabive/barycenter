@@ -3,8 +3,8 @@
 Owns: the balance of the gas that reduces against the oxygen of lost water in the air, melt, rock, sea and crust of a solid body formed inside the frost line; the hydrogen left in its air.
 Not here: mantle redox and gas `gases.md` G6, G7; water lost `water.md`, `moist-leak.md`; heavy air lost `air-escape.md`; what it warms and takes of light `greenhouse.md` H6, H7, `albedo.md` L8; steam `steam.md`; melting rock `heat.md`; condensing `vapor.md`.
 Comparisons, E1 to E8: `evidence/oxygen.md`. Counts: `../generated/census.md`, `oxygen-0.2` to `oxygen-10000`.
-Code: `packages/sim/src/redox.ts` (`breathOf`: the balance of one step), `oxygen.ts` (`oxygenShared`: air, melt and sea), `system.ts` (`breathAt`, `meltUnder`, `seaHeld`, `coverOver`, `seepAt`: what a step hands on).
-Tests: `packages/sim/test/oxygen.test.ts`, `redox.test.ts`, `biota.test.ts` (oxygen of life); gate `venus` and `solar` (`rows.ts`).
+Code: `packages/nature/src/redox.ts` (`breathOf`: the balance of one step), `oxygen.ts` (`oxygenShared`: air, melt and sea), `system.ts` (`breathAt`, `meltUnder`, `seaHeld`, `coverOver`, `seepAt`: what a step hands on).
+Tests: `packages/nature/test/oxygen.test.ts`, `redox.test.ts`, `biota.test.ts` (oxygen of life); gate `venus` and `solar` (`rows.ts`).
 In mol a year of hydrogen and of oxygen.
 
 ## Rules

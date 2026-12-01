@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { sketchSystem } from "@barycenter/nature";
 import { type ClientMessage, PROTOCOL, type ServerMessage } from "@barycenter/protocol";
-import { sketchSystem } from "@barycenter/sim";
 import { type RunningServer, type ServerOptions, startServer } from "../src/index.ts";
 import { encode } from "../src/server.ts";
 

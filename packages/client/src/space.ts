@@ -31,7 +31,7 @@ import {
   thinningOf,
   wrapped as wrappedIn,
   YEAR,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import {
   BufferAttribute,
   BufferGeometry,

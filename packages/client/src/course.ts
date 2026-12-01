@@ -1,4 +1,4 @@
-import { courseOf, type Forecast, type Sketch } from "@barycenter/sim";
+import { courseOf, type Forecast, type Sketch } from "@barycenter/nature";
 import {
   BufferAttribute,
   BufferGeometry,

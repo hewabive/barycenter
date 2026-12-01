@@ -1,10 +1,21 @@
+import {
+  angleBetween,
+  createRandom,
+  createSystem,
+  dot,
+  elevationAt,
+  normalize,
+  type Random,
+  type Relief,
+  type Side,
+  scatter,
+  sidesOf,
+  slerp,
+  type Vector,
+} from "@barycenter/nature";
 import { defaultConstants } from "./constants.ts";
 import { explore } from "./explore.ts";
-import { createRandom, type Random } from "./random.ts";
-import { elevationAt } from "./relief.ts";
 import { blankOrders } from "./rules.ts";
-import { type Side, scatter, sidesOf } from "./sphere.ts";
-import { createSystem } from "./stub.ts";
 import {
   BRANCHES,
   type CellState,
@@ -16,11 +27,8 @@ import {
   type MapJoint,
   type MapRegion,
   type Neighbor,
-  type Relief,
   type State,
-  type Vector,
 } from "./types.ts";
-import { angleBetween, dot, normalize, slerp } from "./vector.ts";
 
 export interface WorldOptions {
   seed: number;

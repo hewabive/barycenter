@@ -1,16 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  angleBetween,
-  createWorld,
-  dot,
-  elevationAt,
-  type Outline,
-  outlineOf,
-  SHORE_STEP,
-  subtract,
-  type Vector,
-} from "@barycenter/sim";
+import { angleBetween, dot, elevationAt, subtract, type Vector } from "@barycenter/nature";
+import { createWorld, type Outline, outlineOf, SHORE_STEP } from "@barycenter/sim";
 import {
   arc,
   areaOf,

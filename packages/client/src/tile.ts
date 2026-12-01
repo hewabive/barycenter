@@ -1,4 +1,4 @@
-import { type Body, createGround, grainOf, TILE_CELLS } from "@barycenter/sim";
+import { type Body, createGround, grainOf, TILE_CELLS } from "@barycenter/nature";
 
 export const TILE_BOUND = 0.8;
 export const TILE_SKIRT = 0.12;

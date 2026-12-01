@@ -1,6 +1,6 @@
 # Evidence for `../oxygen.md`
 
-Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. A column is one of air computed line by line here, not in the repository. What a test holds is named, not told again. The state of a body now is that of the gate, `packages/sim/gate/golden.json`.
+Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. A column is one of air computed line by line here, not in the repository. What a test holds is named, not told again. The state of a body now is that of the gate, `packages/nature/gate/golden.json`.
 
 ## E1 Gas that reduces (O1 to O6, O12)
 

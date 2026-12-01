@@ -7,7 +7,7 @@ import {
   landable,
   type Survey,
   TILE_CELLS,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import {
   BufferAttribute,
   BufferGeometry,

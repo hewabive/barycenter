@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Disk } from "@barycenter/sim";
+import type { Disk } from "@barycenter/nature";
 import {
   above,
   between,

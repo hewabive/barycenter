@@ -12,6 +12,7 @@
     "test": "node --test \"test/**/*.test.ts\""
   },
   "dependencies": {
+    "@barycenter/nature": "workspace:*",
     "@barycenter/protocol": "workspace:*",
     "@barycenter/sim": "workspace:*",
     "three": "^0.187.0"

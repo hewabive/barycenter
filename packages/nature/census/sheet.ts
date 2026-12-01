@@ -29,8 +29,8 @@ export function seedsOf(chosen: Chosen, systems: number): number[] {
 
 export function headOf({ code, rows }: Source, chosen: Chosen, systems: number): string {
   return (
-    `Made by \`pnpm census\` from \`packages/sim/src\` ${code}, by the rows of ` +
-    `\`packages/sim/census\` ${rows}: ${systems} systems of the set ${chosen} ` +
+    `Made by \`pnpm census\` from \`packages/nature/src\` ${code}, by the rows of ` +
+    `\`packages/nature/census\` ${rows}: ${systems} systems of the set ${chosen} ` +
     `(${SETS[chosen].says}).`
   );
 }

@@ -1,4 +1,4 @@
-import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/sim";
+import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
 import { GRIT_SPAN } from "./tile.ts";
 

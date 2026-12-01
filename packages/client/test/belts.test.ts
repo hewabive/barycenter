@@ -7,7 +7,7 @@ import {
   EARTH_MASS,
   SUN_MASS,
   TIME_POWER,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import { Color, DataUtils, type ShaderMaterial } from "three";
 import { createBelt, createHaze, createJet, createSwarm } from "../src/belts.ts";
 import { HAZE_COLUMNS } from "../src/haze.ts";

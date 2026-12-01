@@ -4,7 +4,7 @@ import {
   ASTRONOMICAL_UNIT,
   BROWN_LEAST,
   classOf,
-  createWorld,
+  createSystem,
   DAY,
   EARTH_AIR,
   EARTH_MASS,
@@ -458,7 +458,7 @@ test("rare bodies turn up among many systems", () => {
 });
 
 test("relief is the same at the same place and smooth between places", () => {
-  const { system } = createWorld({ seed: 3 }).map;
+  const system = createSystem(3);
   const home = system.bodies[system.home];
   const at = { x: 0.36, y: 0.48, z: 0.8 };
   const height = elevationAt(home.seed, home.relief, at);

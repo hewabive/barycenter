@@ -1,4 +1,4 @@
-import { type Body, createRandom, type Fall, type Field } from "@barycenter/sim";
+import { type Body, createRandom, type Fall, type Field } from "@barycenter/nature";
 import {
   AdditiveBlending,
   BufferAttribute,

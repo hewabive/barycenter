@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createRandom } from "@barycenter/sim";
+import { createRandom } from "@barycenter/nature";
 import type { Flame } from "../src/looks.ts";
 import { MEMBER_ROOM, PLAGE_REACH, REGION_ROOM } from "../src/shaders.ts";
 import { createActivity, createRoll, moodOf, sift, tangentsOf } from "../src/spots.ts";

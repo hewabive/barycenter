@@ -69,7 +69,7 @@ import {
   warmthOf,
   withinOf,
   YEAR,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import { Vector3 } from "three";
 import { button, dismissible, el, required, write } from "./dom.ts";
 import {

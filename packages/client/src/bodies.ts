@@ -9,7 +9,7 @@ import {
   type Sketch,
   seenGlow,
   shownLight,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import {
   AdditiveBlending,
   BackSide,

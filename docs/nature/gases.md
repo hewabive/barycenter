@@ -3,8 +3,8 @@
 Owns: the gases a solid body starts with; rock that rises and melts, its crust; the gas it gives off, how oxidized; which gas a body can hold.
 Not here: heat of the rock, lids, plates and the melt that brings up heat over 2000 K `heat.md`; carbon `carbon.md`; nitrogen `nitrogen.md`; water of the rock and which body holds steam `water.md` W2, W6, W7; sulfur and the balance of the gas that reduces `oxygen.md`; heavy air lost to hard light `air-escape.md`.
 Comparisons, E1 to E11: `evidence/gases.md`. Counts: `../generated/census.md`, `barren`, `desert`, `thin`.
-Code: `packages/sim/src/heat.ts` (`cooked`: one step of the rock; `meltOf`, `columnOf`, `meltShareOf`, `givenOf`, `keptInMelt`), `physics.ts` (`holdsGas`, `gripOf`), `system.ts` (`stockOf`, `ventedOf`, `redoxOf`).
-Tests: `packages/sim/test/heat.test.ts`, `wind.test.ts`; gate `solar` (`rows.ts`).
+Code: `packages/nature/src/heat.ts` (`cooked`: one step of the rock; `meltOf`, `columnOf`, `meltShareOf`, `givenOf`, `keptInMelt`), `physics.ts` (`holdsGas`, `gripOf`), `system.ts` (`stockOf`, `ventedOf`, `redoxOf`).
+Tests: `packages/nature/test/heat.test.ts`, `wind.test.ts`; gate `solar` (`rows.ts`).
 
 ## Rules
 

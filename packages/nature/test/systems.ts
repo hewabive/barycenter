@@ -1,6 +1,5 @@
 import {
   type Body,
-  createWorld,
   type Physics,
   type Plan,
   type Sketch,
@@ -8,25 +7,12 @@ import {
   starborn,
 } from "../src/index.ts";
 import { densityOf } from "../src/physics.ts";
-import type { State } from "../src/types.ts";
 
 export const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const MORE_SEEDS = SEEDS.map((seed) => seed + SEEDS.length);
 
 export const LATE_SEEDS = [21, 24, 26, 68, 75, 204, 264];
-
-const worldsKept = new Map<number, State>();
-
-export function worldOf(seed: number): State {
-  const known = worldsKept.get(seed);
-  if (known !== undefined) {
-    return known;
-  }
-  const made = createWorld({ seed });
-  worldsKept.set(seed, made);
-  return made;
-}
 
 let sketchesMade: { label: string; system: Sketch }[] | null = null;
 

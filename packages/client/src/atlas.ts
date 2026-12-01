@@ -14,7 +14,7 @@ import {
   SUN_MASS,
   seenGlow,
   starSpan,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { createStudio } from "./bodies.ts";
 

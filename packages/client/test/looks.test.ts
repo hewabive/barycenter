@@ -10,7 +10,7 @@ import {
   SUN_MASS,
   sketchSystem,
   surveySystem,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import {
   cellsOf,
   flameOf,

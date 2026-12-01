@@ -1,4 +1,4 @@
-import { type Disk, depthAt, type Lane, leftAt, type Ridge, settledBy } from "@barycenter/sim";
+import { type Disk, depthAt, type Lane, leftAt, type Ridge, settledBy } from "@barycenter/nature";
 
 export const HAZE_COLUMNS = 384;
 export const SHADE_COLUMNS = 192;

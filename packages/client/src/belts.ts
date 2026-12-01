@@ -6,7 +6,7 @@ import {
   type Lane,
   type Ridge,
   TIME_POWER,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import {
   AdditiveBlending,
   BackSide,

@@ -1,4 +1,4 @@
-import { createRandom, type Random } from "@barycenter/sim";
+import { createRandom, type Random } from "@barycenter/nature";
 import type { Flame } from "./looks.ts";
 import { PROMINENCE_ROOM } from "./shaders.ts";
 import { type Mood, moodOf } from "./spots.ts";

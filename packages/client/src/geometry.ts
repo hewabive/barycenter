@@ -8,7 +8,7 @@ import {
   slerp,
   subtract,
   type Vector,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 
 export interface Cell {
   center: Vector;

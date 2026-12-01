@@ -3,8 +3,8 @@
 Owns: the depth each gas of the air adds to the heat it holds; the light taken in aloft and what it does to the ground; the checks of the warmth of known bodies and of published models.
 Not here: the balance, pressure, hot ground that shines out `warmth.md`; light sent back, light oxygen takes `albedo.md`; what stays in the air and the steam over a sea `vapor.md`; ground under runaway steam `steam.md`; what carbon stands in the air `carbon.md`; hydrogen left in it `oxygen.md` O12; the cold trap `moist-leak.md`; nights and frost `bands.md`, `frost.md`.
 Comparisons, E1 to E11: `evidence/greenhouse.md`.
-Code: `packages/sim/src/physics.ts` (`warmed`, `wideOf`, `pairedDepth`, `oxygenDepth`, `carbonDepth`, `carbonAmount`, `crowded`, `reckonedClimate`).
-Tests: `packages/sim/test/world.test.ts`, `steam.test.ts`, `bands.test.ts`, `nights.test.ts`; gate `solar`, `venus`, `named` (`rows.ts`).
+Code: `packages/nature/src/physics.ts` (`warmed`, `wideOf`, `pairedDepth`, `oxygenDepth`, `carbonDepth`, `carbonAmount`, `crowded`, `reckonedClimate`).
+Tests: `packages/nature/test/world.test.ts`, `steam.test.ts`, `bands.test.ts`, `nights.test.ts`; gate `solar`, `venus`, `named` (`rows.ts`).
 
 ## Rules
 

@@ -3,8 +3,8 @@
 Owns: the pressure of air; the balance that sets the mean temperature of a solid body; the heat of the body and of the sky in it; hot ground that shines out; how the balance is found.
 Not here: light sent back, and what oxygen takes of it `albedo.md`; what each gas holds `greenhouse.md`; light received `light.md`; heat that leaves the rock `heat.md`; what stays in the air `vapor.md`; warmth by latitude, year and night `bands.md`; runaway and ground under steam `steam.md`; frost `frost.md`; sea `sea.md`; ice under its own vapor `ice.md`; bodies of gas `gas-bodies.md`.
 Comparisons, E1 to E5: `evidence/warmth.md`. Counts: `../generated/census.md`.
-Code: `packages/sim/src/physics.ts` (`climateOf`, `reckonedClimate`, `bareClimate`, `shoneGround`, `passingThrough`, `heldHeat`), `steam.ts` (`reachedUnder`), `system.ts` (`warmedOf`).
-Tests: `packages/sim/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gate `solar`, `venus`, `named` (`rows.ts`).
+Code: `packages/nature/src/physics.ts` (`climateOf`, `reckonedClimate`, `bareClimate`, `shoneGround`, `passingThrough`, `heldHeat`), `steam.ts` (`reachedUnder`), `system.ts` (`warmedOf`).
+Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gate `solar`, `venus`, `named` (`rows.ts`).
 
 ## Rules
 

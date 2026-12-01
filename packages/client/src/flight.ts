@@ -43,7 +43,7 @@ import {
   surveySystem,
   swayOf,
   YEAR,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import { Vector3 } from "three";
 import { BUGGY_REACH, createBuggy } from "./buggy.ts";
 import { createCourse, type Frame, type Sight } from "./course.ts";

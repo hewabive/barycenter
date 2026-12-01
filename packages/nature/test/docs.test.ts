@@ -28,7 +28,7 @@ const SOURCES = [
 ].join("\n");
 
 const KNOWN: Known = {
-  files: new Set(["docs", "docs/client.md", "docs/nature/air.md", "packages/sim/src/air.ts"]),
+  files: new Set(["docs", "docs/client.md", "docs/nature/air.md", "packages/nature/src/air.ts"]),
   names: new Set(["airOf", "THIN", "PRESSED"]),
   values: new Map(valuesIn(CODE).map(([name, value]) => [name, [value]])),
   works: worksIn(SOURCES),

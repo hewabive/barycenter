@@ -26,7 +26,7 @@ import {
   starSize,
   turnover,
   wrapped,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import { Color } from "three";
 
 export type Family = "star" | "fluid" | "solid";

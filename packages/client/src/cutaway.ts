@@ -1,4 +1,4 @@
-import type { Fire, Section, Zone } from "@barycenter/sim";
+import type { Fire, Section, Zone } from "@barycenter/nature";
 import {
   CircleGeometry,
   Color,

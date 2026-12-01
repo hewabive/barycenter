@@ -7,7 +7,7 @@ import {
   starborn,
   streamOf,
   YEAR,
-} from "@barycenter/sim";
+} from "@barycenter/nature";
 import {
   AdditiveBlending,
   BackSide,

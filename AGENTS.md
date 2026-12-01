@@ -48,7 +48,7 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 - What is wrong and not mended is an issue; the page of its topic names the issue and the size of the gap.
 - How close is close enough stands on the page of its topic with its source, and is wide where the model is young.
 - A step has one aim. What is found beside it goes to the open flaws and is not mended in that step.
-- `pnpm run docs` holds this form: links, sizes, names of code, citations, counts and history. Its limits and the numbers allowed now are in `packages/sim/docs/limits.json`. A number only falls: `pnpm run docs --accept` lowers it, and it is never raised to pass. It only tells how many numbers are "chosen for play" or "unchecked": a new number is marked honestly, not left unmarked to keep them low.
+- `pnpm run docs` holds this form: links, sizes, names of code, citations, counts and history. Its limits and the numbers allowed now are in `packages/nature/docs/limits.json`. A number only falls: `pnpm run docs --accept` lowers it, and it is never raised to pass. It only tells how many numbers are "chosen for play" or "unchecked": a new number is marked honestly, not left unmarked to keep them low.
 - Do not add other documents unless the user asks.
 
 ## Verification

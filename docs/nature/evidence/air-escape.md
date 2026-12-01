@@ -1,6 +1,6 @@
 # Evidence for `../air-escape.md`
 
-Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. Planets are lone, laid by `probeOf`, held to their star (tidally locked), with the seed of the gate ("kept": not run again here). What they hold now is in the gate `measured`, golden file `packages/sim/gate/golden.json`.
+Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. Planets are lone, laid by `probeOf`, held to their star (tidally locked), with the seed of the gate ("kept": not run again here). What they hold now is in the gate `measured`, golden file `packages/nature/gate/golden.json`.
 
 ## E1 How fast the air of an Earth goes (A1, A2)
 

@@ -1,15 +1,5 @@
-import {
-  angleBetween,
-  elevationAt,
-  GROUND,
-  NEUTRAL,
-  type Outline,
-  SHORE_STEP,
-  subtract,
-  UNSEEN,
-  type Vector,
-  type View,
-} from "@barycenter/sim";
+import { angleBetween, elevationAt, subtract, type Vector } from "@barycenter/nature";
+import { GROUND, NEUTRAL, type Outline, SHORE_STEP, UNSEEN, type View } from "@barycenter/sim";
 import {
   BufferGeometry,
   Color,

@@ -1,3 +1,4 @@
+import type { StarSystem, Vector } from "@barycenter/nature";
 import { housingOf, quartersLimitOf, wantedQuartersOf } from "./bases.ts";
 import { commitmentOf } from "./conflict.ts";
 import { visibleRegions } from "./explore.ts";
@@ -13,9 +14,7 @@ import {
   type MapEdge,
   type MapRegion,
   type Neighbor,
-  type StarSystem,
   type State,
-  type Vector,
   type WorldMap,
 } from "./types.ts";
 
