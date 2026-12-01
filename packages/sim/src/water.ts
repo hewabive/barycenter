@@ -49,6 +49,7 @@ export interface Then {
   water: number;
   held: number;
   worst: number;
+  steady: boolean;
   ceiling: number;
   hue: number;
   lent: number;
@@ -165,13 +166,8 @@ function nodeAround(time: number, marks: number[]): [from: number, to: number] {
   return [from, to];
 }
 
-export function pastOf(
-  body: Grown,
-  course: Course,
-  record: Chronicle,
-  airy: (mass: number, radius: number, heat: number) => boolean,
-): Past {
-  const walk = walkOf(body, course, record, airy);
+export function pastOf(body: Grown, course: Course, record: Chronicle): Past {
+  const walk = walkOf(body, course, record);
   walk.to(body.age);
   return { lost: walk.lost, nodes: walk.nodes };
 }
@@ -202,7 +198,6 @@ export function walkOf(
   body: Grown,
   course: Course,
   record: Chronicle,
-  airy: (mass: number, radius: number, heat: number) => boolean,
   tipped: Tipped = unseen,
   seeping: Seeping = () => null,
 ): Walk {
@@ -230,6 +225,7 @@ export function walkOf(
     const peak = peakAt(record, time);
     const peaked = peak === 1 ? starlit : peak * (starlit - lent) + lent;
     const heat = (peaked / (4 * RADIATION)) ** 0.25;
+    const steady = holdsSteam(mass, radius, heat);
     return {
       shine,
       distance,
@@ -239,7 +235,8 @@ export function walkOf(
       peaked,
       lent,
       fall,
-      bared: heat > BARE_ICE && !holdsSteam(mass, radius, heat) && !airy(mass, radius, heat),
+      steady,
+      bared: heat > BARE_ICE && !steady,
     };
   };
   let hottest = at(course.dawn).peaked;
@@ -328,6 +325,7 @@ export function walkOf(
           water,
           held: frozen ? Math.min(rock, water) : 0,
           worst: (hottest / (4 * RADIATION)) ** 0.25,
+          steady: then.steady,
           ceiling: then.shine.heat,
           hue: then.shine.hue,
           lent: then.lent,

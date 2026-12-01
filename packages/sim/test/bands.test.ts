@@ -365,13 +365,7 @@ test("a body that ran away keeps its steam until its light falls under 0.88 of w
     room: 0,
     age: 6e9 * YEAR,
   };
-  const walk = walkOf(
-    body,
-    course,
-    record,
-    () => true,
-    ({ hue }) => ({ ...earthly, hue, born: false }),
-  );
+  const walk = walkOf(body, course, record, ({ hue }) => ({ ...earthly, hue, born: false }));
   walk.to(body.age);
   const boiling = (time: number) => {
     const node = walk.nodes.findLast((each) => each.time <= time);
@@ -389,19 +383,13 @@ test("a body that ran away keeps its steam until its light falls under 0.88 of w
   assert.ok(held !== undefined && Math.abs(held.boil / fresh - CONDENSING) < 1e-9);
   assert.equal(boiling(2.9e9 * YEAR), false, "1250 is under 0.88 of 1500");
   assert.equal(boiling(5.9e9 * YEAR), false, "1400 is under 1500 again");
-  const gathering = walkOf(
-    body,
-    course,
-    record,
-    () => true,
-    ({ time, hue }) => ({
-      ...earthly,
-      air: time < 5e8 * YEAR ? 0 : 1e5,
-      carbon: 0,
-      hue,
-      born: true,
-    }),
-  );
+  const gathering = walkOf(body, course, record, ({ time, hue }) => ({
+    ...earthly,
+    air: time < 5e8 * YEAR ? 0 : 1e5,
+    carbon: 0,
+    hue,
+    born: true,
+  }));
   gathering.to(body.age);
   const seen = (time: number) => gathering.nodes.findLast((node) => node.time <= time);
   const bare = (seen(4.5e8 * YEAR)?.boil ?? 0) / CONDENSING / 4;

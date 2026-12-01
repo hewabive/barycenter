@@ -1794,15 +1794,12 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   };
   const fled = GASES.map(() => 0);
   let fledAt = 0;
-  let aired = true;
   let walked = false;
   const clearing = Math.max(course.clear ?? 0, frozenAt(course));
   const hard = (time: number) => record.shine(time).hard;
   const litAt = (time: number, distance: number): Ultraviolet =>
     trimmedLight(record.shine(time).ultraviolet(), distance);
-  const airy = (mass: number, radius: number, heat: number) =>
-    aired && holds((kind) => gripOf(mass, radius, heat, kind));
-  const past = fluid ? null : pastOf(grownAs, course, record, airy);
+  const past = fluid ? null : pastOf(grownAs, course, record);
   const water = framing.ice * born;
   const frozenHeld = Math.min(water, past?.nodes.at(-1)?.held ?? 0);
   const parts = Object.values(lot.blend).reduce((sum, part) => sum + part, 0);
@@ -1835,7 +1832,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       amount = index === STEAM ? column * ice : amount;
       amount = index === HYDROGEN ? column * gas * (1 - HELIUM_SHARE) : amount;
       amount = index === HELIUM ? column * gas * HELIUM_SHARE : amount;
-      stock.push(gripping(kind) < LOOSE_GRIP ? 0 : (amount ?? 0));
+      stock.push(index !== STEAM && gripping(kind) < LOOSE_GRIP ? 0 : (amount ?? 0));
     }
     const kept = stock.map((amount, index) =>
       index === STEAM
@@ -2265,6 +2262,9 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const gas = after(drawn);
     const ice = water - lost > WIDTH_LOST * 1e-9 * born ? (water - lost) / mass : 0;
     const open = Math.max(0, ice - held / mass);
+    const wide =
+      lost > WIDTH_LOST * born ? radiusOf(mass, { iron, rock, ice, gas }) : framing.radius;
+    const steaming = holdsSteam(mass, wide, bare) ? open : 0;
     const outgassed = ventedOf(given, mass);
     const grownNow = zoning ? (walk.nodes[walk.nodes.length - 1]?.grown ?? 1) : 1;
     const boilNow = zoning ? (walk.nodes.at(-1) ?? past?.nodes.at(-1))?.boil : undefined;
@@ -2311,7 +2311,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
         stockOf(
           column,
-          open,
+          steaming,
           gas,
           outgassed,
           dioxide,
@@ -2393,8 +2393,6 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
         cycling,
       };
     };
-    const wide =
-      lost > WIDTH_LOST * born ? radiusOf(mass, { iron, rock, ice, gas }) : framing.radius;
     let { climate, bands, winter, rain, giving, weathered, cycling } = airOf(wide);
     const steam = fluid ? 0 : (climate.gases[GASES.indexOf("water")] ?? 0) * climate.air;
     const aloft = steam / columnOf(mass, wide);
@@ -2454,7 +2452,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
       stockOf(
         column,
-        open / node.mass,
+        node.steady ? open / node.mass : 0,
         gas,
         ventedOf(degassed / EARTH_DEGASSED, node.mass),
         dioxide,
@@ -2533,7 +2531,6 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       }
     });
     fledAt = node.time;
-    aired = heavyOf(given.stock) >= TRIPLE_AIR;
     frost = swung.frost;
     cold = zoned.cold;
     wet = zoned.wet;
@@ -2569,9 +2566,8 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
   const bared =
     past !== null &&
     first.ice * first.mass > first.held &&
-    first.climate.air === 0 &&
-    first.climate.heat > BARE_ICE &&
-    !holdsSteam(first.mass, first.radius, first.climate.heat);
+    bare > BARE_ICE &&
+    !holdsSteam(first.mass, first.radius, bare);
   const lostFirst = bared ? water - frozenHeld : Math.min(water, past?.lost ?? 0);
   const settledOnce = bared ? keptFrom(lostFirst, 1, false) : first;
   const hardened = frozenAt(course);
@@ -2596,7 +2592,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     const radius = lostHard > WIDTH_LOST * born ? radiusOf(mass, shares) : framing.radius;
     return { ...once, mass, ...shares, radius, heat: LYING_HEAT, air: 0, gases: [] };
   };
-  const walk = walkOf(grownAs, course, record, airy, tippingAt, seepAt);
+  const walk = walkOf(grownAs, course, record, tippingAt, seepAt);
   const walkTo = (
     time: number,
     held: number,
@@ -2690,11 +2686,9 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
     hottest.set(physics, worst);
     if (past !== null && share === 1 && fed === 0) {
       const lasting = { ...grownAs, age: Math.max(READ_MOST, grownAs.age) };
-      const dry = (mass: number, radius: number, heat: number) =>
-        holds((kind) => gripOf(mass, radius, heat, kind));
       pasts.set(physics, {
         nodes: past.nodes,
-        later: () => pastOf(lasting, course, record, dry).nodes,
+        later: () => pastOf(lasting, course, record).nodes,
       });
     }
     if (physics.mass < born) {

@@ -237,7 +237,7 @@ test("an event stands between two steps of the past and is spread over neither",
     room: 0,
     age: 4 * GIGAYEAR,
   };
-  const walk = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, freed, () => true);
+  const walk = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, freed);
   walk.to(body.age);
   const before = walk.nodes.filter(({ time }) => time < at);
   const after = walk.nodes.filter(({ time }) => time >= at);
@@ -246,7 +246,7 @@ test("an event stands between two steps of the past and is spread over neither",
   assert.equal(after[0].time, at);
   const [last] = before.slice(-1);
   assert.ok(last.time > 0.998 * at, `${last.time / at}`);
-  const still = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, laid, () => true);
+  const still = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, laid);
   still.to(body.age);
   assert.equal(walk.nodes.length, still.nodes.length + 2);
 });
@@ -580,7 +580,9 @@ const swinging = (orbit: number, most: number) => {
 test("a stretch that swings far enough thaws a frozen world, as Spiegel and others find", () => {
   const orbit = 1.3 * ASTRONOMICAL_UNIT;
   const [calm, some, far] = [0, 0.65, 0.8].map((most) => swinging(orbit, most));
-  const thawed = ({ vent }: typeof calm) => (vent?.past ?? []).filter(({ wet }) => wet > 0).length;
+  const whole = 3e7 * YEAR;
+  const thawed = ({ vent }: typeof calm) =>
+    (vent?.past ?? []).filter(({ wet, since }) => wet > 0 && since > whole).length;
   assert.ok(calm.bands !== undefined && calm.bands.wet === 0 && calm.bands.ice > 0.99);
   assert.equal(thawed(calm), 0);
   assert.ok(thawed(some) > 5 && thawed(far) > thawed(some), `${thawed(some)} ${thawed(far)}`);
