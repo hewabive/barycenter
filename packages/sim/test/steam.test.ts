@@ -16,7 +16,7 @@ import {
   stocked,
 } from "../src/physics.ts";
 import { sectionOf } from "../src/section.ts";
-import { type Beneath, deepGround, limbOf } from "../src/steam.ts";
+import { type Beneath, deepGround, limbOf, litGround } from "../src/steam.ts";
 import type { Gas } from "../src/types.ts";
 
 const BAR = 1e5;
@@ -141,6 +141,21 @@ test("steam in clear sky sends back little of the light of a Sun and less of a r
   ]) {
     const found = brightOver(500, SUN, { water: bars, nitrogen: 1 });
     assert.ok(Math.abs(found - bright) < 0.02, `Turbet ${bars} bar: ${found} for ${bright}`);
+  }
+});
+
+test("a trace of steam warms no more than a trace, and more of it warms more, at any light", () => {
+  for (const hue of [2600, 3000, 3400, 4400, SUN, 7000]) {
+    for (const sent of [300, 6e3, 8e4, 2e5, 1e6]) {
+      const bare = litGround(sent, 0, EARTH_PULL, hue);
+      const steps = [1e-11, 1e-6, 1e-3, 1, 1e2, 1e4].map((steam) =>
+        litGround(sent, steam, EARTH_PULL, hue),
+      );
+      assert.ok(steps[0] - bare < 1e-3 * bare, `${hue} K, ${sent} W/m²: ${steps[0]} over ${bare}`);
+      steps.forEach((ground, at) => {
+        assert.ok(ground >= (steps[at - 1] ?? bare), `${hue} K, ${sent} W/m²: ${steps}`);
+      });
+    }
   }
 });
 

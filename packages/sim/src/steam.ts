@@ -91,6 +91,7 @@ const HIDDEN = [11.065, 1.743, 0.0537];
 const HIDDEN_AT = 1e7;
 const HIDDEN_HEAT = [1155, 4.753];
 const DEEPEST = 8.13e7;
+const THIN_POWER = 0.3;
 const TURNS = 40;
 const CLOSE = 1e-6;
 const LIMB = 1e4;
@@ -145,8 +146,11 @@ export function litGround(sent: number, steam: number, pull: number, hue: number
     (Math.max(bare, thickGround(light, LOG_PRESSED[node], hue)) / bare) ** 4 - 1;
   const least = heldAt(0);
   const next = heldAt(1);
-  const power = least > 0 ? Math.log(next / least) / (LOG_PRESSED[1] - LOG_PRESSED[0]) : 1;
-  return bare * (1 + least * (column / PRESSED[0]) ** power) ** 0.25;
+  const power =
+    next > least && least > 0
+      ? Math.log(next / least) / (LOG_PRESSED[1] - LOG_PRESSED[0])
+      : THIN_POWER;
+  return bare * (1 + least * (column / PRESSED[0]) ** Math.max(THIN_POWER, power)) ** 0.25;
 }
 
 export interface Beneath {
