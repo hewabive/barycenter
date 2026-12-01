@@ -22,10 +22,10 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [tide-heat](tide-heat.md): kneading and its yield, ice shells, loose cores
 - [core-field](core-field.md): iron cores, the field of a body
 - [section](section.md): what the cut through a body or a star shows
-- [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle
+- [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle, which gas is held; [evidence](evidence/gases.md)
 - [water](water.md): water outside and inside the rock, followed from birth; [evidence](evidence/water.md)
 - [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md)
-- [nitrogen](nitrogen.md): nitrogen gathered, kept and given off
+- [nitrogen](nitrogen.md): nitrogen gathered, kept and given off; evidence with gases
 - [air-escape](air-escape.md): loss under hard light
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water

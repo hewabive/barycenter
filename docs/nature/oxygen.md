@@ -1,7 +1,7 @@
 # Oxygen and reducing gas
 
 Owns: the balance of the gas that reduces against the oxygen of lost water in the air, melt, rock, sea and crust of a solid body formed inside the frost line; the hydrogen left in its air.
-Not here: mantle redox and gas `gases.md`; water lost `water.md`, `moist-leak.md`; heavy air lost `air-escape.md`; warmth `warmth.md`; steam `steam.md`; melting rock `heat.md`; condensing `vapor.md`.
+Not here: mantle redox and gas `gases.md` G6, G7; water lost `water.md`, `moist-leak.md`; heavy air lost `air-escape.md`; warmth `warmth.md`; steam `steam.md`; melting rock `heat.md`; condensing `vapor.md`.
 Comparisons, E1 to E8: `evidence/oxygen.md`. Counts: `../generated/census.md`, `oxygen-0.2` to `oxygen-10000`.
 Code: `packages/sim/src/redox.ts` (`breathOf`: the balance of one step), `oxygen.ts` (`oxygenShared`: air, melt and sea), `system.ts` (`breathAt`, `meltUnder`, `seaHeld`, `coverOver`, `seepAt`: what a step hands on).
 Tests: `packages/sim/test/oxygen.test.ts`, `redox.test.ts`, `biota.test.ts` (oxygen of life); gate `venus` and `solar` (`rows.ts`).
@@ -17,7 +17,7 @@ In mol a year of hydrogen and of oxygen.
 
 ### O2 Gas of the melt (`givenOf`)
 
-- Hydrogen and carbon monoxide as `gases.md` ("The oxygen of the mantle") splits them; the monoxide from the carbon the mantle gives off, not from what plates bring back up (chosen for play).
+- Hydrogen and carbon monoxide as `gases.md` G7 splits them; the monoxide from the carbon the mantle gives off, not from what plates bring back up (chosen for play).
 
 ### O3 Serpentine (`SERPENTINE`)
 
@@ -36,7 +36,7 @@ In mol a year of hydrogen and of oxygen.
 
 ### O6 Sulfur (`sulfurOf`, `degassedSulfurOf`)
 
-- The 0.2 (`ERUPTED`; `gases.md`) of the melt that erupts holds 800 ppm (`MELT_SULFUR`), the middle of the basalt of the ridges before it degasses (Saal and others 2002, as Gaillard and Scaillet 2009 give it).
+- The 0.2 (`ERUPTED`; `gases.md` G5) of the melt that erupts holds 800 ppm (`MELT_SULFUR`), the middle of the basalt of the ridges before it degasses (Saal and others 2002, as Gaillard and Scaillet 2009 give it).
 - It gives off 0.90, 0.69, 0.38 and 0.15 of it (`SULFUR_LEFT`) at 1, 20, 100 and 400 bar (derived here from the supplementary Table S1 of Gaillard, Scaillet and Arndt 2011), none at the 2000 bar from which their melt degasses (chosen for play), straight in the logarithm of the pressure between: under sea at the pressure on its floor, on the rest at that of the air.
 - An atom counts as three molecules of hydrogen as hydrogen sulfide, two as S2, none as sulfur dioxide (Kasting 2013, equation 2), split as the gas of that table (`SULFUR_SHARES`).
 
@@ -44,13 +44,13 @@ In mol a year of hydrogen and of oxygen.
 
 - Air and molten rock share oxygen under its pressure. The rock is as hot as its ground, or as it froze if it did in that step, and as its mantle until the last magma ocean freezes (`meltUnder`). Its ferric share is that Hirschmann (2022, equation 21, table 2) fits to 478 silicate liquids at 1468 to 2197 K and 1 bar, the peridotites of Sossi and others (2020) among them, for rock like the Earth's (McDonough and Sun 1995), whose composition comes to −116 K of his 4158 over the heat (`FERRIC_WARM`; derived here).
 - At 2000 K 0.17 of the iron is ferric under 10^-4 bar, 0.55 under 1, 0.88 under 10^4; more in E3. Beyond his heats and above the pressure of air it extrapolates, and often. Pressure on the liquid and the fugacity of dense oxygen nearly cancel and are left out (chosen for play; E4).
-- The rock starts with the ferric share its redox (`gases.md`) gives it at 1473 K (`DEGASSING`, `laidFerric`), 0.013 to 0.16 (derived here), and never gives off more oxygen than it took. All the iron of the rock of an Earth, 6.26 percent (`MANTLE_IRON`; McDonough and Sun 1995, as Claire and others 2006 give it), holds the oxygen of 29 oceans once ferric.
+- The rock starts with the ferric share its redox (`gases.md` G6) gives it at 1473 K (`DEGASSING`, `laidFerric`), 0.013 to 0.16 (derived here), and never gives off more oxygen than it took. All the iron of the rock of an Earth, 6.26 percent (`MANTLE_IRON`; McDonough and Sun 1995, as Claire and others 2006 give it), holds the oxygen of 29 oceans once ferric.
 
 ### O8 Which rock takes part (`meltUnder`, `moltenIn`, `pooledOf`)
 
 - The ground is molten (chosen for play) before the last magma ocean freezes (`water.md` W6); later, on a body that has run away, while the ground under the steam it starts a step with is as hot as rock starts to melt there (`heat.md`, "When rock melts"); on another, while the ground of the step before is.
 - Before that ocean freezes all the rock takes part, as with its carbon (`carbon.md` C2). Later all that lies over the depth where its adiabat meets its solidus does (Schaefer and others 2016, equation 16; Krissansen-Totton and others 2021, section A.2), with the adiabat of the hotter of mantle and ground, as a mantle is never over 2000 K (`ROCK_MOLTEN`) and one that cooled under its steam is no cooler than its ground (chosen for play), and the dry solidus: shares in E3.
-- The melt made during a step (`gases.md`) takes part and takes its oxygen down with it (chosen for play). Rock that freezes keeps the oxygen it holds; rock that melts again brings the mean of the solid rock (Krissansen-Totton and others 2021, in their code); the solid rock takes no more.
+- The melt made during a step (`gases.md` G3) takes part and takes its oxygen down with it (chosen for play). Rock that freezes keeps the oxygen it holds; rock that melts again brings the mean of the solid rock (Krissansen-Totton and others 2021, in their code); the solid rock takes no more.
 - The oxygen its magma takes does not change the redox of its mantle (chosen for play). What a step takes of the oxygen of the air to space the melt gives back in the next (chosen for play).
 
 ### O9 Gas that reduces over a melt (`oxygenShared`)

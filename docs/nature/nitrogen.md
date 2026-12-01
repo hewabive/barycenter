@@ -1,3 +1,43 @@
 # Nitrogen
 
-- The nitrogen of a solid body formed inside the frost line comes with its carbon, a kilogram for each 42 kg, the 49 ± 9.3 atoms of carbon for each of nitrogen that Bergin and others (2015, read in full) find in the silicate Earth, times a draw spread evenly in the logarithm over 0.1 decades either way, about their spread (chosen for play). An Earth that keeps 1.9 oceans out of its core so gathers 4.6·10^18 kg, 1.15 times the 4.0·10^18 kg of the air of the Earth, where the silicate Earth holds 0.84 ± 0.43 parts in a million of nitrogen beyond its air, 0.84 of an air (Marty 2012, his section 3.3), 0.41 to 2.53 airs in its mantle by Bergin and others (2015) as Kurokawa and others (2022) take them, and 27 ± 16·10^18 kg in all by Johnson and Goldblatt (2015, read in full). When the magma ocean after its last impact freezes, its nitrogen parts between its air and its rock: the rock keeps the 0.3 of melt a fast-freezing magma ocean traps, holding 10^(−0.6934 Δ − 1.7002) over the root of the pressure of nitrogen in atmospheres, plus 0.2, parts in a million for each atmosphere of nitrogen over it, Δ being the decades of oxygen above the iron–wüstite buffer, and the rest is air (Kurokawa and others 2022, read in full, their equations 1 and A1 and section 2.2.1), reckoned for the body as it is whole. The magma ocean freezes 4.5 decades below the oxygen drawn for its mantle (above), so the Earth's at 1 below, the oxidized case they take for the Earth, and never more than 3.5 below, their reduced case (chosen for play), so half the bodies freeze reduced. With 2 airs of nitrogen an Earth so keeps 0.12 of an air in its rock, where they find about 0.1, and with its own 1.15 it gives its air 93 percent, 85 at 2 decades below the buffer and 29 at 3.5. What the rock keeps leaves as its mantle passes through melt (above), and nothing goes back down, as without life a planet with plates keeps its nitrogen in its air and adds to it, from 1 to 1.14 to 1.22 times that of the Earth over 4.5 billion years (Stüeken and others 2016, read in full). An Earth with plates and no life so has 0.83 bar of nitrogen once its magma ocean has frozen and 0.84 bar at 4.567 billion years, at 288 K with 366 parts in a million of carbon dioxide, and one whose magma ocean froze reduced 0.41 bar; under one still lid they have 0.83 and 0.29 bar. They had twice as much before bodies gathered half the carbon (above). The Earth itself has 0.78 bar, its continents and sediments holding another 0.5 of an air (Johnson and Goldblatt 2015, their table 13) and its mantle more, which an oxidized magma ocean cannot leave there unless the Earth gathered more and lost it or life carried it down (Kurokawa and others 2022), as life that buries 4 to 10 hundredths of what the life of the Earth now takes from the air empties the air of a planet without oxygen by 2.9 to 4.1 billion years ago (Stüeken and others 2016, their section 3.2.2). Life burying nitrogen is left out. Venus holds 1.1·10^19 kg of nitrogen in its air, 3.4 times as much as the Earth for its mass (Johnson and Goldblatt 2015; Wordsworth 2016, read in full), where an Earth of its mass with an oxidized magma ocean would hold 0.32 of it, and Wordsworth (2016) lays the rest to oxygen that the loss of its water left in its mantle, which is left out. Nitrogen leaves to space by the wind above, with what the rock has given off by then, and with the rest of the heavy air (below). Beyond the frost line nitrogen comes with the ice (above).
+Owns: the nitrogen of a solid body formed inside the frost line: what it gathers, what its magma ocean leaves in its rock, what the rock gives off.
+Not here: carbon `carbon.md`; the oxygen of its mantle and the share that has passed through melt `gases.md` G5, G6; nitrogen a wind takes `gases.md` G9, steam drags `water.md` W4, hard light takes `air-escape.md`; what lies frozen or in clathrate `frost.md`; beyond the frost line it comes with the ice, `gases.md` G1.
+Comparisons, E12 to E14: `evidence/gases.md`.
+Code: `packages/sim/src/nitrogen.ts` (`frozenNitrogen`, `nitrogenGiven`), `system.ts` (`nitrogenOf`, `parted`).
+Tests: `packages/sim/test/nitrogen.test.ts`; gate `solar`, `venus` (`rows.ts`).
+
+## Rules
+
+### N1 Nitrogen that comes with carbon (`NITROGEN_PER_CARBON`, `NITROGEN_SPREAD`)
+
+- A kilogram for each 42 kg of carbon, the 49 ± 9.3 atoms of carbon for each of nitrogen that Bergin and others (2015) find in the silicate Earth, times a draw spread evenly in the logarithm over 0.1 (`NITROGEN_SPREAD`) decades either way, about their spread (chosen for play).
+
+### N2 Magma ocean (`frozenNitrogen`)
+
+- When the magma ocean after the last impact freezes its nitrogen parts between air and rock, reckoned for the body as it is whole. The rock keeps the 0.3 (`TRAPPED`) of melt a fast-freezing magma ocean traps, holding 10^(−0.6934 Δ − 1.7002) (`SOLUBLE`) over the root of the pressure of nitrogen in atmospheres, plus 0.2 (`DISSOLVED`), parts in a million for each atmosphere of nitrogen over it, Δ being the decades of oxygen above the iron–wüstite buffer; the rest is air (Kurokawa and others 2022, equations 1 and A1, section 2.2.1).
+- Δ is 4.5 decades (`MAGMA_BELOW`) below the oxygen drawn for the mantle (`gases.md` G6), so the Earth's freezes at 1 below, the oxidized case they take for the Earth, and never more than 3.5 decades below the buffer, their reduced case (`MAGMA_LEAST`; chosen for play), so half the bodies freeze reduced.
+
+### N3 What the rock gives off (`nitrogenGiven`)
+
+- What the rock keeps leaves in the share of the mantle that has passed through melt (`gases.md` G5). Nothing goes back down, as without life a planet with plates keeps its nitrogen in its air and adds to it, to 1.14 to 1.22 times that of the Earth from 1 over 4.5 billion years (Stüeken and others 2016).
+
+### N4 What leaves
+
+- To space by the wind of `gases.md` G9, with what the rock has given off by then, by the drag of steam and with the rest of the heavy air (`air-escape.md` A1), never before the magma ocean has frozen.
+
+## How close is close enough
+
+In `nitrogen.test.ts`, by the start of its test's name:
+
+- "nitrogen comes with carbon": 41.5 to 42.5 kg of carbon for each of nitrogen.
+- "a magma ocean as oxidized": with 2 airs of nitrogen 0.08 to 0.15 of an air kept in the rock of an Earth, where Kurokawa and others (2022) find about 0.1; over 0.4 of it in a reduced one; nothing made or lost to 10^-9.
+
+Gate `solar` "Earth lifeless": 0.69 to 0.89 bar of nitrogen, where the Earth has 0.78. Of Venus (E14), of the mantle of the Earth, of bodies that freeze reduced: none.
+
+## Known wrong
+
+- A Venus of 2.5 oceans, which holds the carbon dioxide of Venus, has 2.5·10^18 kg of nitrogen where Venus has 1.1·10^19 (E14). Wordsworth (2016) lays it to oxygen that the loss of its water left in its mantle, which is not followed (issue #50); that this is the cause here was not tested.
+
+## Left out
+
+- Life burying nitrogen (E13).

@@ -18,12 +18,12 @@ Tests: `packages/sim/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; gate
 
 ### C2 Magma ocean (`freedOf`)
 
-- The rock keeps only the carbon dioxide in the 0.3 (`TRAPPED`) of melt it traps, as it keeps nitrogen (`nitrogen.md`): 0.457 parts in a million by weight for each bar over it (4.57·10^-12 a pascal, `MELT_DIOXIDE`), the basalt law of Dixon and others (1995, as Bower and others 2022 give it) that they take for a magma ocean (equations 2 and 3). The rest goes to the surface: 0.90 of the carbon of an Earth, 0.98 of a Mars and 0.68 of a body of five Earths (computed here; E2).
+- The rock keeps only the carbon dioxide in the 0.3 (`TRAPPED`) of melt it traps, as it keeps nitrogen (`nitrogen.md` N2): 0.457 parts in a million by weight for each bar over it (4.57·10^-12 a pascal, `MELT_DIOXIDE`), the basalt law of Dixon and others (1995, as Bower and others 2022 give it) that they take for a magma ocean (equations 2 and 3). The rest goes to the surface: 0.90 of the carbon of an Earth, 0.98 of a Mars and 0.68 of a body of five Earths (computed here; E2).
 - Carbon gathered before the last giant impact goes to the core (Kite and Ford 2018), which the cap of C1 stands for.
 
 ### C3 Mantle, plates and continents (`carriedOf`, `laidOf`)
 
-- The mantle gives off the carbon of all rock that rises through the depth where it melts (`gases.md`), all but the share left by a partition of 10^-4 (`CARBON_PARTITION`) between rock and melt (Foley and Smye 2018, equation 24): 1.8·10^-10 of its mantle a year for an Earth under plates (E1).
+- The mantle gives off the carbon of all rock that rises through the depth where it melts (`gases.md` G3), all but the share left by a partition of 10^-4 (`CARBON_PARTITION`) between rock and melt (Foley and Smye 2018, equation 24): 1.8·10^-10 of its mantle a year for an Earth under plates (E1).
 - Plates go down as fast as they renew the ground; 0.27 (`ARC_SHARE`) of what goes down comes back through arcs (Plank and Manning 2019, box 1), the rest goes into the mantle (Foley 2015). On the plates lies the carbonate the sea floor weathers and 0.41 of what land weathers, which settles on the deep floor.
 - The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt over the Earth's (COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB), so it stays 0.75 billion years at the melt of the Earth.
 - The 0.59 is chosen for play so that an Earth gives off from its mantle the 2.2·10^12 mol a year of ridges, arcs and plumes (Hayes and Waldbauer 2006, section 3): 0.41 of the land's is 2.5·10^12 going down, between 0.9·10^12 of carbonate in sediment (Hayes and Waldbauer 2006, section 5) and 4.0 to 4.75·10^12 (newer reckonings in Plank and Manning 2019, box 1, less the fifth that is organic).
