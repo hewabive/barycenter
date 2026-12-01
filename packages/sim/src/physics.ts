@@ -1,4 +1,4 @@
-import { solidusRise, wrapped } from "./interior.ts";
+import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
@@ -1973,8 +1973,8 @@ export function roughOf(physics: Physics): number {
   return stiff * (1 - smooth(0.5, 1.5, physics.radius / round));
 }
 
-export function meltingAt(pressure: number): number {
-  return ROCK_MELT + solidusRise(pressure);
+export function meltingAt(pressure: number, steam: number): number {
+  return ROCK_MELT + solidusRise(pressure) - solidusFall(steam);
 }
 
 export function moltenOf(physics: Physics): number {
@@ -1983,7 +1983,7 @@ export function moltenOf(physics: Physics): number {
   }
   const even = smooth(4, 6, Math.log10(Math.max(physics.air, 1)));
   const noon = Math.SQRT2 * physics.heat;
-  const melts = meltingAt(physics.air);
+  const melts = meltingAt(physics.air, shareOf(physics, "water") * physics.air);
   const lit = noon <= melts ? 0 : 0.5 * (1 - (melts / noon) ** 4);
   const whole = smooth(melts - 100, melts + 100, physics.heat);
   return lit + (whole - lit) * even;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { solidOf, solidusAt } from "../src/interior.ts";
+import { solidOf, solidusAt, solidusFall } from "../src/interior.ts";
 import {
   type Cover,
   ferricOf,
@@ -50,7 +50,21 @@ test("rock starts to melt deep down where it is found to", () => {
   for (let pressure = 0; pressure < 60e9; pressure += 2e9) {
     assert.ok(solidusAt(pressure + 2e9) > solidusAt(pressure), `${pressure}`);
   }
-  assert.ok(Math.abs(meltingAt(1e9) - 1400 - 127.8) < 1, `${meltingAt(1e9)}`);
+  assert.ok(Math.abs(meltingAt(1e9, 0) - 1400 - 127.8) < 1, `${meltingAt(1e9, 0)}`);
+});
+
+test("rock under steam starts to melt cooler, as its melt holds water", () => {
+  assert.equal(solidusFall(0), 0);
+  assert.ok(Math.abs(solidusFall(1e9) - 43 * 13 ** 0.75) < 1e-6, `${solidusFall(1e9)}`);
+  assert.equal(solidusFall(1e11), solidusFall(1e10));
+  for (const steam of [1e6, 2.26e7, 1e8, 1e9, 3e9]) {
+    assert.ok(solidusFall(steam) < solidusFall(1.1 * steam));
+    assert.ok(meltingAt(steam, steam) < meltingAt(steam, 0));
+  }
+  for (const steam of [1e9, 3e9, 5e9, 11e9]) {
+    const celsius = meltingAt(steam, steam) - 273.15;
+    assert.ok(between(celsius, 900, 1160), `${steam}: ${celsius}`);
+  }
 });
 
 test("a mantle is molten from its ground down to where its adiabat meets its solidus", () => {

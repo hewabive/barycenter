@@ -317,7 +317,7 @@ export function walkOf(
           if (!molten && beneath !== undefined) {
             const steam = (columnOf(mass, radius) * bare) / mass;
             const ground = steamedGround(light, sightOf(middle, now), steam, beneath);
-            molten = ground >= meltingAt(steam);
+            molten = ground >= meltingAt(steam, steam);
           }
           walk.lost += liftedBy(before, time);
         } else if (steamTo > steamFrom) {

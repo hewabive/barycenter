@@ -1941,14 +1941,16 @@ function shaped(
     }
     const before = surfaces[surfaces.length - 1];
     const dry = node.light < node.boil;
-    const lit = before?.heat ?? 0;
-    const inside = node.molten || (dry && lit >= meltingAt(before?.air ?? 0)) ? mantleHere() : null;
+    const { heat: lit, air, gases } = before ?? { heat: 0, air: 0, gases: [] };
+    const vapor = (gases?.[STEAM] ?? 0) * air;
+    const inside = node.molten || (dry && lit >= meltingAt(air, vapor)) ? mantleHere() : null;
     if (inside === null) {
       return null;
     }
     const steam = (columnOf(node.mass, node.radius) * open) / node.mass;
     const ground = dry ? lit : steamedGround(node.light, tippingAt(node), steam, beneath);
-    const heat = Math.min(node.ceiling, Math.max(ground, meltingAt(dry ? 0 : steam)));
+    const melts = dry ? meltingAt(air, vapor) : meltingAt(steam, steam);
+    const heat = Math.min(node.ceiling, Math.max(ground, melts));
     return { heat, mass: moltenIn(inside, Math.max(beneath.rock, heat / inside.lift)), ferric };
   };
   const seaHeld = (mass: number, radius: number, open: number): Sea | null => {
@@ -2123,7 +2125,7 @@ function shaped(
     const gases = before.gases.map((share) => share * air);
     const cover = coverOver(mass, radius, null);
     const melt =
-      ledger.pool > 0 && heat >= meltingAt(air)
+      ledger.pool > 0 && heat >= meltingAt(air, gases[STEAM])
         ? { heat, mass: ledger.pool, ferric: laidFerric(lot.redox) }
         : null;
     const sea = melt === null ? seaHeld(mass, radius, before.water) : null;

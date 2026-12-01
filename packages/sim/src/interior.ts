@@ -197,6 +197,8 @@ export const SOLIDUS_MOST = 10e9;
 const SOLIDUS_MIDDLE = [1661.2, 1.336e9, 7.437];
 const SOLIDUS_DEEP = [2081.8, 101.69e9, 1.226];
 const SOLIDUS_DEEP_FROM = 20e9;
+const WET_FALL = [43, 0.75];
+const WET_HELD = [12, 0.6, 1];
 const EMPTY: Interior = {
   radius: 0,
   centre: 0,
@@ -458,6 +460,13 @@ export function solidusAt(pressure: number): number {
 
 export function solidusRise(pressure: number): number {
   return solidusAt(pressure) - SOLIDUS[0];
+}
+
+export function solidusFall(steam: number): number {
+  const [fall, bend] = WET_FALL;
+  const [gain, power, rise] = WET_HELD;
+  const deep = Math.min(Math.max(0, steam), SOLIDUS_MOST) / GIGAPASCAL;
+  return fall * (gain * deep ** power + rise * deep) ** bend;
 }
 
 interface Shot {
