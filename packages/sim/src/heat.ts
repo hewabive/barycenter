@@ -85,7 +85,7 @@ export type Reckoning = (
   held: number,
   flows: Flows,
   rise: number,
-  flow: number,
+  power: number,
   beneath: Beneath,
 ) => Surface;
 
@@ -957,7 +957,7 @@ function cooked(
       damp,
       { ...flows, crust },
       riseOf(rock, moving),
-      (lost + melt + kindled + kneadedOf(tide)) / face,
+      lost + melt + kindled + kneadedOf(tide),
       beneathOf(rock, deep, stir, (melt + kindled + kneadedOf(tide)) / face),
     );
     if (!walking || surface.since !== since) {

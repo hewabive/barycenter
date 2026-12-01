@@ -570,6 +570,29 @@ test("the water of a world that ran away after it froze warms by what its rock g
   }
 });
 
+test("a step of the past of a steam world is what the world read at that time is", () => {
+  for (const [seed, name, gigayears] of [
+    [243, "Novem", 0.1],
+    [42, "Zedox", 3.162],
+    [126, "Rinox", 0.75],
+    [283, "Arnois", 0.562],
+  ] as const) {
+    const bodyAt = (age?: number) => {
+      const system = sketchSystem(seed, age === undefined ? { star: null } : { star: null, age });
+      const body = system.bodies.find((one) => one.name === name);
+      assert.ok(body);
+      return body.physics;
+    };
+    const apart = ({ since }: Surface) => Math.abs(since - gigayears * GIGAYEAR);
+    const past = bodyAt().vent?.past ?? [];
+    const step = past.reduce((near, one) => (apart(one) < apart(near) ? one : near));
+    const read = bodyAt(step.since);
+    const said = `${name} ${step.heat} ${read.heat}, ${step.air} ${read.air}`;
+    assert.ok(Math.abs(read.heat / step.heat - 1) < 2e-3, said);
+    assert.ok(Math.abs(read.air / step.air - 1) < 5e-3, said);
+  }
+});
+
 test("the ground of a world that ran away warms as its star brightens and melts only late", () => {
   const ages = [0.98, 1.05, 1.1, 1.15, 1.17];
   const grounds = ages.map((age) => {

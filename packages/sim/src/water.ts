@@ -188,6 +188,8 @@ export type Seeping = (mass: number, radius: number) => Seep | null;
 
 export type Lasting = (lacked: number, mass: number, radius: number) => boolean;
 
+export type Width = (grown: number, lying: number) => number;
+
 const unseen: Tipped = ({ mass, radius, hue }) => steamTipping(mass, radius, hue);
 
 export function walkOf(
@@ -198,6 +200,7 @@ export function walkOf(
   seeping: Seeping = () => null,
   mixing: () => Mixed = () => UNMIXED,
   lasting: Lasting | null = null,
+  widthOf: Width | null = null,
 ): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
@@ -355,8 +358,11 @@ export function walkOf(
           walk.lost += bare;
         } else if (boiling) {
           if (!molten && beneath !== undefined) {
-            const steam = (columnOf(mass, radius) * bare) / mass;
-            const ground = steamedGround(light, sightOf(middle, now), steam, beneath);
+            const foot = widthOf?.(grownShare(course, middle), kept - bare) ?? radius;
+            const left = mass - walk.lost;
+            const steam = (columnOf(left, foot) * bare) / left;
+            const under = sightOf(middle, { ...now, mass: left, radius: foot });
+            const ground = steamedGround(light, under, steam, beneath);
             molten = ground >= meltingAt(steam, steam);
           }
           walk.lost += liftedBy(before, time);
