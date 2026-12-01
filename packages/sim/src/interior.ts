@@ -194,6 +194,9 @@ const GAS_GUESS = 7e7;
 export const ROCK_GRIP = 1;
 export const SOLIDUS = [1085.7 + 273.15, 132.9e-9, -5.1e-18];
 export const SOLIDUS_MOST = 10e9;
+const SOLIDUS_MIDDLE = [1661.2, 1.336e9, 7.437];
+const SOLIDUS_DEEP = [2081.8, 101.69e9, 1.226];
+const SOLIDUS_DEEP_FROM = 20e9;
 const EMPTY: Interior = {
   radius: 0,
   centre: 0,
@@ -445,8 +448,16 @@ export function curveAt(curve: number[], pressure: number): number {
   return curve[0] + curve[1] * pressure + curve[2] * pressure * pressure;
 }
 
+export function solidusAt(pressure: number): number {
+  if (pressure <= SOLIDUS_MOST) {
+    return curveAt(SOLIDUS, pressure);
+  }
+  const [base, scale, power] = pressure <= SOLIDUS_DEEP_FROM ? SOLIDUS_MIDDLE : SOLIDUS_DEEP;
+  return base * (pressure / scale + 1) ** (1 / power);
+}
+
 export function solidusRise(pressure: number): number {
-  return curveAt(SOLIDUS, Math.min(pressure, SOLIDUS_MOST)) - SOLIDUS[0];
+  return solidusAt(pressure) - SOLIDUS[0];
 }
 
 interface Shot {

@@ -55,7 +55,7 @@ export interface Then {
   lent: number;
   fall: number;
   salt: number;
-  molten: number;
+  molten: boolean;
   freed: number;
   boil: number;
   escape: Escape;
@@ -194,7 +194,6 @@ export function walkOf(
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
   let frozen = false;
-  let molten = 0;
   let freed = 0;
   const freezing = frozenAt(course);
   const nodes: Then[] = [];
@@ -282,7 +281,7 @@ export function walkOf(
           share: 0,
           carried: UNMIXED,
         };
-        const liftedBy = (start: number, to: number, melted: boolean, seep: Seep | null = null) => {
+        const liftedBy = (start: number, to: number, seep: Seep | null = null) => {
           const opened = Math.max(start, clear);
           const span = to - opened;
           if (!(span > 0)) {
@@ -304,30 +303,28 @@ export function walkOf(
               carbon: part * carbon,
             };
           }
-          if (melted) {
-            molten += lifted.left * water;
-          } else {
-            freed += lifted.left * water;
-          }
+          freed += lifted.left * water;
           return water;
         };
         const steamFrom = Math.max(before, course.done);
         const steamTo = Math.min(time, course.done + (course.steam ?? 0));
         const steamed = boiled;
         const boiling = light >= boilOf(middle, now);
+        let molten = time <= freezing;
         if (bared || then.bared) {
           walk.lost += bare;
         } else if (boiling) {
-          const steam = (columnOf(mass, radius) * bare) / mass;
-          const melted =
-            time <= freezing ||
-            steamedGround(light, sightOf(middle, now), steam, beneath) >= meltingAt(steam);
-          walk.lost += liftedBy(before, time, melted);
+          if (!molten && beneath !== undefined) {
+            const steam = (columnOf(mass, radius) * bare) / mass;
+            const ground = steamedGround(light, sightOf(middle, now), steam, beneath);
+            molten = ground >= meltingAt(steam);
+          }
+          walk.lost += liftedBy(before, time);
         } else if (steamTo > steamFrom) {
-          walk.lost += liftedBy(steamFrom, steamTo, true);
+          walk.lost += liftedBy(steamFrom, steamTo);
         } else {
           const seep = before >= freezing && !steamed ? seeping(mass, radius) : null;
-          walk.lost += seep === null ? 0 : liftedBy(before, time, seep.molten, seep);
+          walk.lost += seep === null ? 0 : liftedBy(before, time, seep);
         }
         const water = Math.max(0, gathered - walk.lost);
         if (!frozen && time >= freezing) {

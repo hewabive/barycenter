@@ -78,11 +78,29 @@ import {
   type Track,
   trackOf,
 } from "./infall.ts";
-import { bulgeOf, bulgingOf, quickestOf, radiusOf, turningOf, wrapped } from "./interior.ts";
+import {
+  bulgeOf,
+  bulgingOf,
+  interiorOf,
+  quickestOf,
+  radiusOf,
+  turningOf,
+  wrapped,
+} from "./interior.ts";
 import { type Birth, birthOf, debrisOf, moonMix, planetMix } from "./mix.ts";
 import { breaksOf, type Spin, stageAt } from "./momentum.ts";
 import { frozenNitrogen, NITROGEN_PER_CARBON, NITROGEN_SPREAD, nitrogenGiven } from "./nitrogen.ts";
 import { type Mixed, UNMIXED } from "./outflow.ts";
+import {
+  type Cover,
+  laidFerric,
+  type Mantle,
+  type Melt,
+  mantleOf,
+  moltenIn,
+  OXYGEN_PAIR,
+  oxygenAloft,
+} from "./oxygen.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf, type Turn } from "./pairs.ts";
 import { HYDRATE_HELD } from "./phases.ts";
 import {
@@ -157,6 +175,7 @@ import {
   starSpan,
   starStages,
   starTurn,
+  steamedGround,
   steamTipping,
   strippedShare,
   sumOf,
@@ -799,7 +818,6 @@ const NITROGEN = GASES.indexOf("nitrogen");
 const HELIUM = GASES.indexOf("helium");
 const GAS_COUNT = GASES.length;
 const STAYING = GASES.map(() => 0);
-const OXYGEN_PAIR = 0.031998;
 const HEAVY_WEIGHTS = WEIGHT_LIST.filter((_, index) => HEAVY[index]);
 const EARTH_DEGASSED = 0.25;
 const REDOX = [-2, 4];
@@ -1899,15 +1917,51 @@ function shaped(
   let ledger: Ledger = EMPTY_LEDGER;
   let sinkAhead = () => 0;
   let closing: Breath | null = null;
+  const coverOver = (mass: number, radius: number, steam: number | null): Cover => {
+    const before = surfaces[surfaces.length - 1];
+    const press = columnOf(mass, radius) / mass;
+    let moles = 0;
+    let weight = 0;
+    for (let index = 0; index < GAS_COUNT; index++) {
+      const laid = ((before?.gases?.[index] ?? 0) * (before?.air ?? 0)) / press;
+      const kilograms = index === STEAM && steam !== null ? steam : laid;
+      if (index !== OXYGEN) {
+        moles += kilograms / WEIGHT_LIST[index];
+        weight += kilograms;
+      }
+    }
+    return { moles: 1000 * moles, weight, press };
+  };
+  const meltUnder = (node: Then, beneath: Beneath, open: number): Melt | null => {
+    const ferric = laidFerric(lot.redox);
+    if (node.time <= freezing) {
+      return { heat: beneath.rock, mass: whole.rock * lot.mass * node.grown, ferric };
+    }
+    const before = surfaces[surfaces.length - 1];
+    const dry = node.light < node.boil;
+    const lit = before?.heat ?? 0;
+    const inside = node.molten || (dry && lit >= meltingAt(before?.air ?? 0)) ? mantleHere() : null;
+    if (inside === null) {
+      return null;
+    }
+    const steam = (columnOf(node.mass, node.radius) * open) / node.mass;
+    const ground = dry ? lit : steamedGround(node.light, tippingAt(node), steam, beneath);
+    const heat = Math.min(node.ceiling, Math.max(ground, meltingAt(dry ? 0 : steam)));
+    return { heat, mass: moltenIn(inside, Math.max(beneath.rock, heat / inside.lift)), ferric };
+  };
+  const steamOver = (node: Then, open: number): number | null =>
+    node.time <= freezing || node.light >= node.boil ? open : null;
   const breathAt = (
     time: number,
-    node: Pick<Then, "molten" | "freed">,
+    node: Pick<Then, "freed">,
     flows: Flows,
     mass: number,
     radius: number,
     open: number,
     rise: number,
     oxygen = 0,
+    melt: Melt | null = null,
+    steam: number | null = null,
   ): Breath => {
     const step = shiftedFlows(flows, ledger.flows);
     const span = time - ledger.time;
@@ -1918,7 +1972,6 @@ function shaped(
     return breathOf(ledger, {
       time,
       flows,
-      molten: node.molten,
       freed: node.freed,
       volcanic: givenOf({ carbon, redox: lot.redox }, water).reducing,
       plates: step.renewed > 0,
@@ -1927,6 +1980,8 @@ function shaped(
       air: surfaces[surfaces.length - 1]?.air ?? 0,
       mantle: whole.rock * lot.mass,
       oxygen,
+      melt,
+      cover: coverOver(mass, radius, steam),
     });
   };
   const airingOf = (breath: Breath | null, mass: number, radius: number): Airing | null => {
@@ -2052,16 +2107,20 @@ function shaped(
     const pull = gravityOf(mass, radius);
     const face = 4 * Math.PI * radius ** 2;
     const column = columnOf(mass, radius);
-    const held = ledger.oxygen * OXYGEN_PAIR;
     const gases = before.gases.map((share) => share * air);
-    const rest = Math.max(0, gases[OXYGEN] - (held * column) / mass);
+    const cover = coverOver(mass, radius, null);
+    const melt =
+      ledger.pool > 0 && heat >= meltingAt(air)
+        ? { heat, mass: ledger.pool, ferric: laidFerric(lot.redox) }
+        : null;
+    const rest = Math.max(0, gases[OXYGEN] - (ledger.oxygen * OXYGEN_PAIR * column) / mass);
     return {
       air: ((air - gases[STEAM]) * mass) / column,
-      held,
+      held: (ledger.oxygen + ledger.magma) * OXYGEN_PAIR,
       taken: () => sinkAhead() * OXYGEN_PAIR,
-      molten: heat >= meltingAt(air),
       lost: (oxygen) => {
-        gases[OXYGEN] = rest + (oxygen * column) / mass;
+        const aloft = oxygenAloft(oxygen / OXYGEN_PAIR, cover, melt);
+        gases[OXYGEN] = rest + (aloft * OXYGEN_PAIR * column) / mass;
         return face * diffusedWater({ ground: heat, gases, wet: before.flooded > 0, pull });
       },
     };
@@ -2394,6 +2453,8 @@ function shaped(
               open * mass,
               rise,
               biota?.oxygen ?? 0,
+              meltUnder(walk.nodes[walk.nodes.length - 1], beneath, open * mass),
+              steamOver(walk.nodes[walk.nodes.length - 1], open * mass),
             );
       const airing = airingOf(closing, mass, radius);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
@@ -2556,7 +2617,18 @@ function shaped(
     const melted = shiftedFlows(flows, ledger.flows).melted;
     const breath = lot.beyond
       ? null
-      : breathAt(node.time, node, flows, node.mass, node.radius, open, rise, biota?.oxygen ?? 0);
+      : breathAt(
+          node.time,
+          node,
+          flows,
+          node.mass,
+          node.radius,
+          open,
+          rise,
+          biota?.oxygen ?? 0,
+          meltUnder(node, beneath, open),
+          steamOver(node, open),
+        );
     const airing = airingOf(breath, node.mass, node.radius);
     const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
       stockOf(
@@ -2767,6 +2839,11 @@ function shaped(
       surfaces.push(surfaceAt(node, degassed, flows, rise, flow, beneath));
     }
     return surfaces[surfaces.length - 1];
+  };
+  let mantle: Mantle | null | undefined;
+  const mantleHere = (): Mantle | null => {
+    mantle = mantle === undefined ? mantleOf(interiorOf(innerOf())?.layers ?? []) : mantle;
+    return mantle;
   };
   type Kept = ReturnType<typeof keptFrom>;
   const bodyOf = (made: Kept, vent: Vent | null): Physics => {

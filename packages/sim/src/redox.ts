@@ -1,5 +1,6 @@
 import { EARTH_MELT, EARTH_SEA } from "./carbon.ts";
 import { ERUPTED, type Flows, type Warmth } from "./heat.ts";
+import { type Cover, type Melt, oxygenAloft } from "./oxygen.ts";
 import { EARTH_AIR, EARTH_GRAVITY, gravityOf, YEAR } from "./physics.ts";
 import type { Physics } from "./types.ts";
 
@@ -12,10 +13,11 @@ export interface Reductants {
 
 export interface Ledger {
   time: number;
-  molten: number;
   freed: number;
-  sunk: number;
   oxygen: number;
+  magma: number;
+  rock: number;
+  pool: number;
   ferric: number;
   flows: Flows;
 }
@@ -23,7 +25,6 @@ export interface Ledger {
 export interface Breathing {
   time: number;
   flows: Flows;
-  molten: number;
   freed: number;
   volcanic: number;
   plates: boolean;
@@ -32,6 +33,8 @@ export interface Breathing {
   air: number;
   mantle: number;
   oxygen: number;
+  melt: Melt | null;
+  cover: Cover;
 }
 
 export interface Breath {
@@ -55,8 +58,6 @@ const METAMORPHIC_RATIO = 0.25;
 const METAMORPHIC_POWER = 1.7;
 export const CRUST_FERRIC = 0.1;
 const CRUST_IRON = 0.07;
-const MANTLE_IRON = 0.0626;
-const MAGMA_FERRIC_MOST = 0.3;
 const DRY_OXIDISED = 10 ** -2.5;
 const MELT_SULFUR = 800e-6 / 0.032065;
 const SULFUR_PRESSURES = [1, 20, 100, 400, 2000].map((bar) => Math.log(bar * EARTH_AIR));
@@ -83,10 +84,11 @@ const NO_FLOWS: Flows = {
 
 export const EMPTY_LEDGER: Ledger = {
   time: 0,
-  molten: 0,
   freed: 0,
-  sunk: 0,
   oxygen: 0,
+  magma: 0,
+  rock: 0,
+  pool: 0,
   ferric: CRUST_FERRIC,
   flows: NO_FLOWS,
 };
@@ -143,8 +145,15 @@ export function reducingOf(given: Reductants): number {
   return given.volcanic + given.serpentine + given.metamorphic + given.sulfur;
 }
 
-export function magmaRoomOf(mantle: number): number {
-  return (mantle * MANTLE_IRON * MAGMA_FERRIC_MOST * 0.5 * OXYGEN_WEIGHT) / IRON_WEIGHT;
+function pooledOf(
+  { magma, rock, pool }: Ledger,
+  mass: number,
+  mantle: number,
+): Pick<Ledger, "magma" | "rock"> {
+  const melting =
+    mass > pool && mantle > pool ? rock * Math.min(1, (mass - pool) / (mantle - pool)) : 0;
+  const freezing = mass < pool ? magma * (1 - mass / pool) : 0;
+  return { magma: magma + melting - freezing, rock: rock - melting + freezing };
 }
 
 export function breathOf(ledger: Ledger, step: Breathing): Breath {
@@ -161,13 +170,16 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const mixed =
     passed > 0 ? (ledger.ferric * kept + CRUST_FERRIC * melted) / passed : ledger.ferric;
   const iron = (passed * CRUST_IRON) / IRON_WEIGHT;
-  const melting = Math.max(0, step.molten - ledger.molten);
-  const sinking = Math.max(0, Math.min(melting, magmaRoomOf(step.mantle) - ledger.sunk));
-  const freeing =
-    (Math.max(0, step.freed - ledger.freed) + melting - sinking) / (2 * OXYGEN_WEIGHT);
-  const held = ledger.oxygen + freeing + step.oxygen * span;
+  const pool = Math.min(step.mantle, step.melt?.mass ?? 0);
+  const bath = step.melt === null ? 0 : Math.min(step.mantle, pool + melted);
+  const { magma, rock } = pooledOf(ledger, bath, step.mantle);
+  const freeing = Math.max(0, step.freed - ledger.freed) / (2 * OXYGEN_WEIGHT);
+  const held = ledger.oxygen + magma + freeing + step.oxygen * span;
   const ferrous = (1 - mixed) * CRUST_IRON * (FERROUS_WEIGHT / IRON_WEIGHT);
-  const drying = ((1 - step.sea) * DRY_OXIDISED * ferrous * melt * 0.5) / FERROUS_WEIGHT / 2;
+  const drying =
+    step.melt === null
+      ? ((1 - step.sea) * DRY_OXIDISED * ferrous * melt * 0.5) / FERROUS_WEIGHT / 2
+      : 0;
   const settle = (taking: number) => {
     const rise = (share: number) =>
       iron > 0
@@ -205,13 +217,22 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const taking = Math.min(left, drying * span);
   const ferric = taking > 0 ? settle(taking) : first;
   const spare = span > 0 && held < wanted ? reducingOf(given) - (2 * held) / span : 0;
+  const spent = left - taking;
+  const oxygen = oxygenAloft(
+    spent,
+    step.cover,
+    step.melt === null ? null : { ...step.melt, mass: bath },
+  );
+  const taken = spent - oxygen;
+  const staying = bath > 0 ? pool / bath : 1;
   return {
     ledger: {
       time: step.time,
-      molten: Math.max(ledger.molten, step.molten),
       freed: Math.max(ledger.freed, step.freed),
-      sunk: ledger.sunk + sinking,
-      oxygen: left - taking,
+      oxygen,
+      magma: staying * taken,
+      rock: rock + (1 - staying) * taken,
+      pool,
       ferric,
       flows: now,
     },

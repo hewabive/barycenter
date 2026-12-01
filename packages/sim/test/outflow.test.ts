@@ -208,9 +208,9 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
     }));
     walk.to(body.age);
     let before = { water: 0, left: 0 };
-    for (const { escape: step, time, grown, water, molten, freed } of walk.nodes) {
+    for (const { escape: step, time, grown, water, freed } of walk.nodes) {
       const label = `${earths} Earths at ${time / MEGAYEAR}`;
-      const left = molten + freed;
+      const left = freed;
       if (grown === 1 && step.from > course.done) {
         const gone = before.water - water;
         const { oxygen, nitrogen, carbon: carried } = step.carried;

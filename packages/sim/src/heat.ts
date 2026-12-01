@@ -210,7 +210,7 @@ const DEPLETING = 0.2;
 const MELT_DEPTHS = Math.round(SOLIDUS_MOST / MELT_STEP);
 const MELT_ROWS = Math.ceil((ROCK_MOLTEN - SOLIDUS[0]) / MELT_ROW) + 1;
 const ROUNDED = 1e-4;
-const DEGASSING = 1473;
+export const DEGASSING = 1473;
 const STEAM_GIBBS = [-483095, 25.3687, 21.9563];
 const DIOXIDE_GIBBS = [-392647, 4.5855, -16.9762];
 const MONOXIDE_GIBBS = [-214104, 25.2183, -262.1545];
@@ -253,6 +253,10 @@ const DIOXIDE_OVER_MONOXIDE =
   0.5 * BUFFER;
 
 const [WATER_FREE_LOG, WATER_HELD_LOG] = WATER_HELD.map(Math.log10);
+
+export function oxygenOver(redox: number): number {
+  return 10 ** (BUFFER + redox);
+}
 
 export function keptInMelt(air: number): number {
   return smooth(WATER_FREE_LOG, WATER_HELD_LOG, Math.log10(air));

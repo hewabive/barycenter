@@ -14,7 +14,6 @@ export interface Seep {
   air: number;
   held: number;
   taken: () => number;
-  molten: boolean;
   lost: (oxygen: number) => number;
 }
 

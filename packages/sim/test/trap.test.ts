@@ -147,7 +147,6 @@ const seepFor =
     air: (nitrogen * FACE) / PULL,
     held,
     taken: () => taken,
-    molten: false,
     lost: (oxygen) =>
       FACE *
       diffusedWater({

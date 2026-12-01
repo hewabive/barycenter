@@ -9,7 +9,6 @@ import {
   degassedSulfurOf,
   EMPTY_LEDGER,
   hydrogenOf,
-  magmaRoomOf,
   reductantsOf,
   sulfurOf,
 } from "../src/redox.ts";
@@ -57,18 +56,12 @@ test("hydrogen given off at 10^12 mol a year holds 1.5·10^-4 of the air of an E
   assert.equal(hydrogenOf(0, FACE, PULL, air, weights), 0);
 });
 
-test("the magma of an Earth takes the oxygen of about nine oceans before a third of its iron is ferric", () => {
-  const oceans = magmaRoomOf(0.675 * EARTH_MASS) / OCEAN_OXYGEN;
-  assert.ok(between(oceans, 8, 10), `${oceans}`);
-});
-
 test("oxygen left by lost water stays in the air only past the gas that reduces", () => {
   const span = 1e8 * YEAR;
   const flows = { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 };
   const step = {
     time: span,
     flows,
-    molten: 0,
     freed: 0,
     volcanic: TERA,
     plates: true,
@@ -77,6 +70,8 @@ test("oxygen left by lost water stays in the air only past the gas that reduces"
     air: EARTH_AIR,
     mantle: 0.675 * EARTH_MASS,
     oxygen: 0,
+    melt: null,
+    cover: { moles: 0, weight: 0, press: PULL / FACE },
   };
   const dry = breathOf(EMPTY_LEDGER, step);
   assert.equal(dry.ledger.oxygen, 0);
@@ -85,8 +80,8 @@ test("oxygen left by lost water stays in the air only past the gas that reduces"
   assert.equal(wet.spare, 0);
   const kept = (wet.ledger.oxygen * 0.032) / OCEAN_OXYGEN;
   assert.ok(between(kept, 0.9, 1), `${kept}`);
-  const molten = breathOf(EMPTY_LEDGER, { ...step, molten: OCEAN_OXYGEN });
-  assert.equal(molten.ledger.oxygen, 0);
-  assert.ok(Math.abs(molten.ledger.sunk - OCEAN_OXYGEN) < 1e-9 * OCEAN_OXYGEN);
+  const melt = { heat: 2000, mass: 0.675 * EARTH_MASS, ferric: 0.05 };
+  const molten = breathOf(EMPTY_LEDGER, { ...step, freed: OCEAN_OXYGEN, melt });
+  assert.ok(molten.ledger.oxygen < 1e-3 * wet.ledger.oxygen, `${molten.ledger.oxygen}`);
   assert.ok(between(dry.ledger.ferric, CRUST_FERRIC, 0.3), `${dry.ledger.ferric}`);
 });
