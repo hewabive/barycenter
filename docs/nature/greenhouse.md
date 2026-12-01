@@ -79,7 +79,7 @@ Gate `solar`: Earth 285 to 291 K, Mars 210 to 220, Titan 65 to 100; `venus` "fre
 
 ## Known wrong
 
-- 0.0068 bar of carbon dioxide keeps an Earth at 273 K under 0.8 of the light of the Sun now, where von Paris and others (2008) need 0.019 bar, more than the factor of two of `../aims.md` (E11). No issue yet.
+- 0.0068 bar of carbon dioxide keeps an Earth at 273 K under 0.8 of the light of the Sun now, where von Paris and others (2008) need 0.019 bar, more than the factor of two of `../aims.md` (E11). Issue #66.
 - Thin water vapor holds too much heat over a frozen world. Issue #58.
 - Carbon dioxide of 1 and 10 bar under steam warms less than Turbet and others (2021) find (`steam.md`). Issue #60.
 
