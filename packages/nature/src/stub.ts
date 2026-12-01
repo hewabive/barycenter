@@ -1,6 +1,9 @@
+import { arranged } from "./arranged.ts";
 import { SEA_SALT, zonedClimate } from "./bands.ts";
 import { EARTH_DIOXIDE, EARTH_OCEAN } from "./carbon.ts";
 import { SULFUR_EARTH } from "./heat.ts";
+import { kindled } from "./kindling.ts";
+import { reliefOf } from "./landform.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -16,7 +19,8 @@ import {
   yearOf,
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
-import { arranged, kindled, reliefOf, SYSTEM_SALT, trimmed } from "./system.ts";
+import { SYSTEM_SALT } from "./system.ts";
+import { trimmed } from "./trims.ts";
 import type { Body, Physics, StarSystem } from "./types.ts";
 
 const AGE = 4.567 * GIGAYEAR;

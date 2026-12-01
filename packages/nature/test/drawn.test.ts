@@ -44,6 +44,7 @@ import {
   wrapped,
 } from "../src/index.ts";
 import { rockHeatAt } from "../src/interior.ts";
+import { kindled } from "../src/kindling.ts";
 import {
   BURST_LEAST,
   densityOf,
@@ -58,7 +59,6 @@ import {
   starRadius,
   starSpan,
 } from "../src/physics.ts";
-import { kindled } from "../src/system.ts";
 import { SEEDS, sketched, spent } from "./systems.ts";
 
 test("a system has no life and can be given its star", () => {

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SOLID_YEARS } from "../src/disks.ts";
 import { hardOf, shiningGlare } from "../src/glare.ts";
+import { kindled } from "../src/kindling.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
@@ -14,7 +15,8 @@ import {
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { recordOf, widening } from "../src/record.ts";
-import { formed, kindled, type Site } from "../src/system.ts";
+import { formed } from "../src/shaped.ts";
+import type { Site } from "../src/sites.ts";
 import { type Biota, GASES, type Living, type Physics, type Surface } from "../src/types.ts";
 
 const AGE = 4.5 * GIGAYEAR;

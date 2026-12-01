@@ -1,5 +1,26 @@
+export { ORBIT_POWER, TIME_POWER } from "./arranged.ts";
 export { activityOf, BANDS, freezingOf } from "./bands.ts";
 export { FLAWS, type Flaw, type Found, flawsOf, flawsOfBody, groundedOf } from "./consistency.ts";
+export {
+  anomalyOf,
+  centreOf,
+  courseOf,
+  heatAt,
+  hubOf,
+  type Lamp,
+  lampsAt,
+  lampsOf,
+  midplaneOf,
+  type Places,
+  placesOf,
+  planeOf,
+  poleOf,
+  poseOf,
+  positionOf,
+  spinOf,
+  swayOf,
+  weightOf,
+} from "./courses.ts";
 export {
   type Cleared,
   clearedBy,
@@ -88,6 +109,8 @@ export {
   turningOf,
   wrapped,
 } from "./interior.ts";
+export { kindled } from "./kindling.ts";
+export { reliefOf } from "./landform.ts";
 export {
   assemble,
   evolve,
@@ -204,6 +227,8 @@ export {
 export { innerPoint, type Lobe, lobeShape, streamOf } from "./roche.ts";
 export { createRover, drive, ROVER, type Rover, type Wheel } from "./rover.ts";
 export { type Fire, type Fuel, type Section, type Stuff, sectionOf, type Zone } from "./section.ts";
+export { formed } from "./shaped.ts";
+export type { Site } from "./sites.ts";
 export { circumcenter, hullFaces, type Side, scatter, sidesOf } from "./sphere.ts";
 export {
   CAUSES,
@@ -217,37 +242,7 @@ export {
 } from "./stability.ts";
 export { type Stage, type Within, withinOf } from "./stars.ts";
 export { createSystem } from "./stub.ts";
-export {
-  anomalyOf,
-  centreOf,
-  courseOf,
-  formed,
-  heatAt,
-  hubOf,
-  kindled,
-  type Lamp,
-  lampsAt,
-  lampsOf,
-  midplaneOf,
-  ORBIT_POWER,
-  type Places,
-  type Plan,
-  placesOf,
-  planeOf,
-  poleOf,
-  poseOf,
-  positionOf,
-  reliefOf,
-  type Site,
-  type Stepped,
-  sketchSystem,
-  spinOf,
-  stepsOf,
-  surveySystem,
-  swayOf,
-  TIME_POWER,
-  weightOf,
-} from "./system.ts";
+export { type Plan, type Stepped, sketchSystem, stepsOf, surveySystem } from "./system.ts";
 export { pullOf, syncOf, tornAt, yieldOf } from "./tides.ts";
 export {
   type Approach,

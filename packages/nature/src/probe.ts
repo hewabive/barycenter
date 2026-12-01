@@ -1,6 +1,8 @@
 import { CARBON_PER_WATER } from "./carbon.ts";
 import { hardOf, shiningGlare } from "./glare.ts";
 import { SULFUR_EARTH } from "./heat.ts";
+import { kindled } from "./kindling.ts";
+import { coredOf, type Lot, lotOf } from "./lots.ts";
 import { NITROGEN_PER_CARBON } from "./nitrogen.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -15,7 +17,8 @@ import {
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import { recordOf, type Shine } from "./record.ts";
-import { coredOf, kindled, type Lot, lotOf, type Site, STEAM_YEARS, shaped } from "./system.ts";
+import { shaped } from "./shaped.ts";
+import { type Site, STEAM_YEARS } from "./sites.ts";
 import type { Physics } from "./types.ts";
 import type { Course } from "./water.ts";
 

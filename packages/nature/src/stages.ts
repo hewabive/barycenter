@@ -1,0 +1,121 @@
+import { diskOf, leftOf } from "./disks.ts";
+import { type Lot, RING_HEAT } from "./lots.ts";
+import { yearOf } from "./physics.ts";
+import { smooth } from "./spans.ts";
+import type { Beneath } from "./steam.ts";
+import type { Feed, Stage } from "./tides.ts";
+import type { Bands, Physics } from "./types.ts";
+import { type Then, WIDTH_POWER } from "./water.ts";
+
+export const ICE_LOST = 200;
+export const RING_ICY = 0.5;
+export const RING_CLEAR = 1.05;
+const RING_LEAST = 2e-3;
+export const MOON_FROM = 0.6;
+const STAGE_LEAST = 1e-6;
+
+export const hottest = new WeakMap<Physics, number>();
+export const widths = new Map<number, number>();
+export const warmings = new WeakMap<Bands, Warming>();
+export const unspent = new WeakMap<Physics, Physics>();
+export const pasts = new WeakMap<Physics, { nodes: Then[]; later: () => Then[] }>();
+
+export type Warmed = Pick<
+  Physics,
+  "radius" | "heat" | "air" | "gases" | "bands" | "winter" | "rain" | "limb"
+>;
+
+interface Warming {
+  dark: number;
+  ease: number;
+  again: ((flow: number, beneath: Beneath | null) => Warmed) | null;
+}
+
+export function bornOf(physics: Physics): Physics {
+  return unspent.get(physics) ?? physics;
+}
+
+export function stagesOf(made: Physics, from: number, laid: number, lasting: boolean): Stage[] {
+  const whole = bornOf(made);
+  const still: Stage = { from, mass: made.mass, radius: made.radius, ice: made.ice };
+  const known = pasts.get(made);
+  if (known === undefined || whole.ice === 0) {
+    return [still];
+  }
+  const after = lasting ? known.later().filter((node) => node.time > laid) : [];
+  const nodes = [...known.nodes, ...after];
+  const opening = nodes.find((node) => node.time >= from)?.time ?? from;
+  const massAt = (time: number) =>
+    nodes.findLast((node) => node.time <= Math.max(time, opening))?.mass ?? whole.mass;
+  const kept = massAt(laid);
+  const dry = whole.mass * (1 - whole.ice);
+  const weightAt = (time: number) =>
+    Math.max(dry, Math.min(whole.mass, made.mass + massAt(time) - kept));
+  const stageOf = (time: number, mass: number): Stage => {
+    if (mass === made.mass) {
+      return { ...still, from: time };
+    }
+    const ice = Math.max(0, whole.ice * whole.mass - (whole.mass - mass)) / mass;
+    const radius = made.radius * (mass / made.mass) ** WIDTH_POWER;
+    return { from: time, mass, radius, ice };
+  };
+  const stages = [stageOf(from, weightAt(from))];
+  for (const node of nodes) {
+    const mass = weightAt(node.time);
+    const last = stages[stages.length - 1].mass;
+    if (node.time > opening && mass < last * (1 - STAGE_LEAST)) {
+      stages.push(stageOf(node.time, mass));
+    }
+  }
+  return stages;
+}
+
+export function bornAs(next: Physics, from: Physics): Physics {
+  const whole = unspent.get(from);
+  if (whole !== undefined) {
+    unspent.set(next, { ...whole, day: next.day, year: next.year });
+  }
+  const known = pasts.get(from);
+  if (known !== undefined) {
+    pasts.set(next, known);
+  }
+  return next;
+}
+
+export function worn(
+  physics: Physics,
+  lot: Lot,
+  share: number,
+  age: number,
+  torn: Feed[],
+): Physics {
+  const [rim] = lot.rim;
+  const whole = smooth(MOON_FROM, 1, share);
+  const worst = hottest.get(physics) ?? physics.heat;
+  const lasting =
+    rim !== undefined &&
+    whole > 0 &&
+    rim.inner >= RING_CLEAR * physics.radius &&
+    worst <= (rim.ice > RING_ICY ? ICE_LOST : RING_HEAT);
+  if (!lasting) {
+    return physics.disks.length === 0 ? physics : { ...physics, disks: [] };
+  }
+  const year = yearOf(rim.outer, physics.mass);
+  const broken = lot.breaks.map((at): Feed => ({ at, mass: rim.mass, wreck: "break" }));
+  const fed = [...broken, ...torn].filter(({ at }) => at <= age);
+  const mass = fed.reduce(
+    (sum, { at, mass }) => sum + leftOf(mass, physics.mass, year, lot.wear, age - at),
+    0,
+  );
+  const last = fed.reduce<Feed | null>(
+    (latest, feed) => (latest === null || feed.at > latest.at ? feed : latest),
+    null,
+  );
+  const disk = diskOf(rim.inner, rim.outer, rim.ice, {
+    mass: mass * whole,
+    since: age - (last?.at ?? 0),
+    lasts: lot.wear,
+    wreck: last?.wreck ?? null,
+  });
+  return { ...physics, disks: disk.depth >= RING_LEAST ? [disk] : [] };
+}

@@ -1,0 +1,238 @@
+import type { Drift, Sinker } from "./infall.ts";
+import type { Star } from "./kindling.ts";
+import type { Phase, Turn } from "./pairs.ts";
+import { yearOf } from "./physics.ts";
+import type { Random } from "./random.ts";
+import type { Beacon, Chronicle, Shine } from "./record.ts";
+import type { Past } from "./sites.ts";
+import type { Braking } from "./spin.ts";
+import type { Swept } from "./swings.ts";
+import type { Fate, Rider, Sprung } from "./tides.ts";
+import type { Bend, Disk, Physics, Pull } from "./types.ts";
+import type { Course } from "./water.ts";
+
+export interface Beat {
+  sun: number;
+  heat: number;
+  sweep: number;
+  season: number;
+}
+
+export interface Share {
+  ahead: number;
+  sway: number;
+  lane: number;
+  chase: number;
+}
+
+export interface Draft {
+  physics: Physics;
+  tide: number | null;
+  parent: number | null;
+  tilt: number | null;
+  slant: number | null;
+  plane: number | null;
+  lean: number | null;
+  beat: Beat | null;
+  shared: (Share & { with: number }) | null;
+  apart: boolean;
+  sprung: boolean;
+  stream: Random | null;
+  gone: boolean;
+  absent: boolean;
+  share: number;
+  held: number | null;
+  upright: number;
+  sprout: Sprung | null;
+  setting: Setting | null;
+  aged: ((age: number) => void) | null;
+  swings: ((age: number, now: number, spells: Spell[]) => void) | null;
+  strew: ((age: number) => void) | null;
+  sinking: Sinking | null;
+  fell: number | null;
+  loose: ((age: number) => void) | null;
+  freed: { from: number; at: number } | null;
+  aboard: ((time: number) => boolean) | null;
+  pitch: number | null;
+  berth?: number;
+  trace?: (time: number) => number | null;
+  rider?: Rider;
+  pulls?: (age: number) => Pull[];
+}
+
+export interface Spell {
+  from: number;
+  swept: Swept | null;
+  unit: number;
+}
+
+export interface Bent {
+  lean: number;
+  turn: number;
+  base: Zone["plane"];
+  by: Bend;
+  of: number | null;
+}
+
+export interface Sinking {
+  sinker: Sinker;
+  orbit: number;
+  stretch: number;
+  own?: Braking | null;
+}
+
+export interface Now {
+  physics: Physics;
+  phase: Phase | null;
+  young: boolean;
+  weight: number;
+  glow: number;
+  swell: number;
+  peak: number;
+  alone: boolean;
+  gone: boolean;
+  fell: { at: number; mass: number } | null;
+  kin: Now[];
+}
+
+export interface Career {
+  mate: Star | null;
+  phase(age: number): Phase;
+  turns: Turn[];
+  marks: number[];
+  edges: number[];
+  seat: 0 | 1;
+  plain: boolean;
+}
+
+export interface Span {
+  centre: Physics;
+  inner: number;
+  outer: number;
+  before: Star | null;
+  next: Star | null;
+}
+
+export interface Zone {
+  scattered: boolean;
+  centre: Physics;
+  around: number;
+  inner: number;
+  floor: number;
+  outer: number;
+  lent: number;
+  beacons: Beacon[];
+  dawn: number;
+  plane: "system" | "equator" | number;
+  last: boolean;
+  sun: Star | null;
+  airy: number;
+  shine: (time: number) => Shine;
+  marks: number[];
+}
+
+export interface Ground {
+  centre: Physics;
+  young: boolean;
+  widened: number;
+  swallowed: number;
+  inner: number;
+  outer: number;
+  lent: number;
+  peak: number;
+}
+
+export interface Row {
+  draft: Draft;
+  orbit: number;
+  now: number;
+  mass: number;
+  dwarf: boolean;
+  whole: number;
+  rocky: boolean;
+}
+
+export interface Post {
+  id: number;
+  zones: Zone[];
+  belts: Disk[][];
+  rows: Row[][];
+}
+
+export interface Setting {
+  star: Physics;
+  distance: number;
+  lent: number;
+  past: Past | null;
+  course?: Course | undefined;
+  record: Chronicle;
+}
+
+export const DRIFT_LEAST = 1e-3;
+
+export function drifted(
+  drift: Pick<Drift, "orbit" | "stretch">,
+  from: Pick<Sinking, "orbit" | "stretch">,
+): boolean {
+  return (
+    Math.abs(drift.orbit / from.orbit - 1) > DRIFT_LEAST ||
+    Math.abs(drift.stretch - from.stretch) > DRIFT_LEAST
+  );
+}
+
+export function driftedTo(laid: number, fate: Fate | undefined): number {
+  return fate === undefined || Math.abs(fate.orbit / laid - 1) < DRIFT_LEAST ? laid : fate.orbit;
+}
+
+export function paced(drafts: Draft[]): void {
+  const kids: number[][] = drafts.map(() => []);
+  for (const [id, draft] of drafts.entries()) {
+    if (draft.parent !== null) {
+      kids[draft.parent].push(id);
+    }
+  }
+  const weights = drafts.map(() => 0);
+  const weigh = (id: number): number => {
+    weights[id] = kids[id].reduce((sum, kid) => sum + weigh(kid), drafts[id].physics.mass);
+    return weights[id];
+  };
+  for (const [id, draft] of drafts.entries()) {
+    if (draft.parent === null) {
+      weigh(id);
+    }
+  }
+  const turn = (id: number, year: number) => {
+    const draft = drafts[id];
+    const { physics, shared } = draft;
+    const rate = year / physics.year;
+    const { lock } = physics;
+    draft.physics = { ...physics, year, day: lock === undefined ? physics.day : year / lock };
+    draft.shared = shared === null ? null : { ...shared, chase: shared.chase * rate };
+  };
+  for (const [id, draft] of drafts.entries()) {
+    let within = draft.physics.mass;
+    const leads = kids[id]
+      .filter((kid) => drafts[kid].shared === null)
+      .sort((left, right) => drafts[left].physics.orbit - drafts[right].physics.orbit);
+    for (const lead of leads) {
+      const group = [lead, ...kids[id].filter((kid) => drafts[kid].shared?.with === lead)];
+      within += group.reduce((sum, member) => sum + weights[member], 0);
+      const year = yearOf(drafts[lead].physics.orbit, within);
+      for (const member of group) {
+        turn(member, year);
+      }
+    }
+  }
+  for (const draft of drafts) {
+    if (draft.held !== null) {
+      draft.physics = { ...draft.physics, day: drafts[draft.held].physics.year };
+    }
+  }
+  const seasons = new Set<Beat>();
+  for (const { beat, physics } of drafts) {
+    if (beat !== null && !seasons.has(beat)) {
+      seasons.add(beat);
+      beat.season = physics.year;
+    }
+  }
+}

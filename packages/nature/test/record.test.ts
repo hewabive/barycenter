@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sketchSystem } from "../src/index.ts";
 import { quickestOf } from "../src/interior.ts";
+import { kindled } from "../src/kindling.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -32,7 +33,9 @@ import {
   starlightAt,
   widening,
 } from "../src/record.ts";
-import { formed, kindled, recordFor, sweptOf, swung } from "../src/system.ts";
+import { formed } from "../src/shaped.ts";
+import { sweptOf, swung } from "../src/swings.ts";
+import { recordFor } from "../src/system.ts";
 import type { Body } from "../src/types.ts";
 import { walkOf } from "../src/water.ts";
 

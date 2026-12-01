@@ -10,7 +10,7 @@ Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`; gate `solar`, `ven
 
 ### L1 Ground and thin air
 
-- Under thick air (over 10 mbar, `TRIPLE_AIR`) 0.3 (`BRIGHT_AIR`), under thin air 0.25 (`BRIGHT_DUST`) from its dust, with none 0.12 (`BRIGHT_ROCK`) from bare rock, as the Earth, Mars and the Moon do (a check against them), the Earth with its ice, which its bands add or take away (`bands.md`, `ice.md`). A frozen body, with over 0.1 (`ICY_SHARE`) of its mass ice and far enough from its star (`frozen` in `system.ts`), sends back 0.55 (`BRIGHT_ICE`; unchecked) under thin air or none.
+- Under thick air (over 10 mbar, `TRIPLE_AIR`) 0.3 (`BRIGHT_AIR`), under thin air 0.25 (`BRIGHT_DUST`) from its dust, with none 0.12 (`BRIGHT_ROCK`) from bare rock, as the Earth, Mars and the Moon do (a check against them), the Earth with its ice, which its bands add or take away (`bands.md`, `ice.md`). A frozen body, with over 0.1 (`ICY_SHARE`) of its mass ice and far enough from its star (`frozen` in `shaped.ts`), sends back 0.55 (`BRIGHT_ICE`; unchecked) under thin air or none.
 - Frost of gases on the ground adds to it (`frost.md`). At most 0.95 (`BRIGHT_MOST`) is sent back, a cap that acts on the sum with frost (unchecked).
 
 ### L2 Depth of an air (`SCATTERING`)

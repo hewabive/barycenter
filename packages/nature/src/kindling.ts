@@ -1,0 +1,195 @@
+import { DARK, hardOf, joined, shiningGlare } from "./glare.ts";
+import { radiusOf } from "./interior.ts";
+import {
+  envelopeOf,
+  glowOf,
+  HOUR,
+  innerHeat,
+  type Life,
+  lifeOf,
+  STAR_LEAST,
+  starDawn,
+  starGlow,
+  starHeat,
+  starRadius,
+  starStages,
+  starTurn,
+  youngRadius,
+} from "./physics.ts";
+import type { Random } from "./random.ts";
+import type { Shine } from "./record.ts";
+import { amid } from "./spans.ts";
+import type { Physics, Ultraviolet } from "./types.ts";
+
+export interface Star {
+  physics: Physics;
+  kin: Star[];
+  slant: number;
+  tilt: number | null;
+  weight: number;
+  glow: number;
+  vigor: number;
+  luck: number;
+}
+
+export function starAt(mass: number, age: number, vigor: number, luck: number): Physics {
+  const shares = { iron: 0, rock: 0, ice: 0, gas: 1, lost: 0 };
+  const rest = { life: 0, vigor, age, orbit: 0, stretch: 0, year: 0, disks: [] };
+  if (mass < STAR_LEAST) {
+    const inner = innerHeat(mass, age, vigor);
+    const radius = Math.max(radiusOf(mass, shares, inner), youngRadius(mass, age));
+    const climate = envelopeOf(mass, 0, 1, inner);
+    return {
+      mass,
+      radius,
+      ...shares,
+      heat: climate.heat,
+      coldest: climate.heat,
+      hottest: climate.heat,
+      glow: glowOf(radius, inner),
+      light: 0,
+      air: 0,
+      gases: climate.gases,
+      ...rest,
+      day: HOUR * amid(2, 10, luck),
+    };
+  }
+  const life = lifeOf(mass, age);
+  return shining(life, age, vigor, starTurn(mass, age, life, luck));
+}
+
+export type Lit = Pick<Life, "glow" | "mass" | "radius">;
+
+export function shineOf(
+  stars: Star[],
+  litOf: (star: Star, time: number) => Lit | null = () => null,
+): (time: number) => Shine {
+  const kept = new Map<number, Shine>();
+  return (time) => {
+    const known = kept.get(time);
+    if (known !== undefined) {
+      return known;
+    }
+    const sum = { glow: 0, mass: 0, heat: 0, hue: 0, hard: 0 };
+    const parts: (() => Ultraviolet)[] = [];
+    for (const star of stars) {
+      const born = star.physics.mass;
+      if (born < STAR_LEAST) {
+        if (litOf(star, time)?.mass === 0) {
+          continue;
+        }
+        const then = innerHeat(born, time, star.vigor);
+        const now = innerHeat(born, star.physics.age, star.vigor);
+        const glow = glowOf(Math.max(star.physics.radius, youngRadius(born, time)), then);
+        const heat = (star.physics.heat * then) / now;
+        sum.glow += glow;
+        sum.mass += born;
+        sum.heat = Math.max(sum.heat, heat);
+        sum.hue += glow * heat;
+        sum.hard += hardOf(born, time, glow, star.luck);
+        parts.push(() => shiningGlare(born, time, glow, star.luck));
+        continue;
+      }
+      const own = lifeOf(born, time);
+      const life = litOf(star, time) ?? own;
+      const heat = starHeat(life.glow, life.radius);
+      const { lock, year } = star.physics;
+      const tied = lock === undefined ? null : year;
+      sum.glow += life.glow;
+      sum.mass += life.mass;
+      sum.heat = Math.max(sum.heat, heat);
+      sum.hue += life.glow * heat;
+      sum.hard += hardOf(born, time, life.glow, star.luck, tied, own);
+      parts.push(() => shiningGlare(born, time, life.glow, star.luck, tied, own));
+    }
+    let light: Ultraviolet | null = null;
+    const ultraviolet = () => {
+      light ??= parts.reduce((total, part) => joined(total, part()), DARK);
+      return light;
+    };
+    const found = { ...sum, hue: sum.glow > 0 ? sum.hue / sum.glow : sum.heat, ultraviolet };
+    kept.set(time, found);
+    return found;
+  };
+}
+
+export function starsOf(star: Star): Star[] {
+  return [star, ...star.kin.flatMap(starsOf)];
+}
+
+const MARKS = [0.5, 0.9, 0.99, 1];
+
+export function marksOf(stars: Star[], first = 0): number[] {
+  return stars.flatMap((star) => {
+    const born = star.physics.mass;
+    if (born < STAR_LEAST) {
+      return [];
+    }
+    const ends = starStages(born);
+    return [
+      ...(first === 0 ? [starDawn(born)] : []),
+      ...ends.slice(first).flatMap((end, index) => {
+        const start = ends[first + index - 1] ?? 0;
+        return MARKS.map((share) => start + (end - start) * share);
+      }),
+    ];
+  });
+}
+
+export function shining(life: Life, age: number, vigor: number, day: number): Physics {
+  const heat = starHeat(life.glow, life.radius);
+  return {
+    mass: life.mass,
+    radius: life.radius,
+    iron: 0,
+    rock: 0,
+    ice: 0,
+    gas: 1,
+    lost: 0,
+    heat,
+    coldest: heat,
+    hottest: heat,
+    glow: life.glow,
+    light: 0,
+    air: 0,
+    gases: [],
+    life: 0,
+    vigor,
+    age,
+    orbit: 0,
+    stretch: 0,
+    year: 0,
+    day,
+    disks: [],
+  };
+}
+
+export function kindled(mass: number, age: number, random: Random): Physics {
+  return starAt(mass, age, random.next(), random.next());
+}
+
+function laidAt(mass: number, age: number, vigor: number, luck: number): Physics {
+  if (mass < STAR_LEAST) {
+    return starAt(mass, age, vigor, luck);
+  }
+  const life = lifeOf(mass, age);
+  const laid = { ...life, radius: starRadius(mass), glow: starGlow(mass) };
+  return shining(laid, age, vigor, starTurn(mass, age, life, luck));
+}
+
+export function starOf(mass: number, age: number, random: Random): Star {
+  const vigor = random.next();
+  const luck = random.next();
+  const settled = mass < STAR_LEAST ? age : Math.max(age, starDawn(mass));
+  const physics = { ...laidAt(mass, settled, vigor, luck), age };
+  return {
+    physics,
+    kin: [],
+    slant: 0,
+    tilt: null,
+    weight: physics.mass,
+    glow: physics.glow,
+    vigor,
+    luck,
+  };
+}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { centredOf } from "../src/courses.ts";
 import { GROWN_MOST } from "../src/disks.ts";
 import {
   assemble,
@@ -14,7 +15,6 @@ import {
   trial,
 } from "../src/index.ts";
 import { offsetOf } from "../src/resonance.ts";
-import { centredOf } from "../src/system.ts";
 
 const LEAN = [0.96, 2.269];
 

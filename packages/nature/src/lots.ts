@@ -1,0 +1,441 @@
+import { CARBON_PER_WATER, CARBON_SPREAD } from "./carbon.ts";
+import { diskOf, ICE_GRAIN, ROCK_GRAIN } from "./disks.ts";
+import { breakOf, paceOf, rateOf, storeOf } from "./figure.ts";
+import { starSent } from "./glare.ts";
+import { sulfurOf } from "./heat.ts";
+import { radiusOf, turningOf, wrapped } from "./interior.ts";
+import { type Birth, birthOf, moonMix, planetMix } from "./mix.ts";
+import { NITROGEN_PER_CARBON, NITROGEN_SPREAD } from "./nitrogen.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BROWN_LEAST,
+  balanceHeat,
+  COOLING_AGE,
+  DAY,
+  densityOf,
+  EARTH_MASS,
+  formedAge,
+  frostOf,
+  GIGAYEAR,
+  gasAlbedo,
+  gasShare,
+  gravityOf,
+  HOUR,
+  hillOf,
+  ICY_SHARE,
+  innerHeat,
+  JUPITER_MASS,
+  lightAt,
+  rocheOf,
+  SUN_GLOW,
+  SUN_MASS,
+  starborn,
+  strippedShare,
+  YEAR,
+  youngRadius,
+} from "./physics.ts";
+import { createRandom, type Random } from "./random.ts";
+import type { Site } from "./sites.ts";
+import { amid, between, decades } from "./spans.ts";
+import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
+import { tornAt } from "./tides.ts";
+import type { Disk, Gas, Physics, Vector } from "./types.ts";
+import { lengthOf } from "./vector.ts";
+
+export interface Lot {
+  mass: number;
+  vigor: number;
+  gas: number;
+  damp: number;
+  metal: number;
+  beyond: boolean;
+  sulfur: number;
+  luck: number;
+  vent: number;
+  blend: Partial<Record<Gas, number>>;
+  nitrogen: number;
+  carbon: number;
+  redox: number;
+  free: number | null;
+  before: number | null;
+  moon: Laying | null;
+  ring: Disk[];
+  rim: Disk[];
+  wear: number;
+  breaks: number[];
+  shed: number;
+  inflow: number;
+}
+
+interface Laying {
+  share: number;
+  reach: number;
+  whole: boolean;
+}
+
+interface Finish {
+  day: number;
+  before: number | null;
+  moon: Laying | null;
+}
+
+const DOUBLE_LEAST = 0.04;
+const DOUBLE_ICE = [-4, 0];
+const DOUBLE_ICE_SHARE = 0.45;
+export const ICY_MOONS = 0.8;
+export const ICY_MOONS_MOST = 0.2;
+const DAMP_DRY = [-5.3, -4.7];
+const DAMP_WET = [-4, -2];
+const DAMP_OCEAN = [-2, -0.5];
+const DISK_ICE = [
+  [JUPITER_MASS, 4.5 * ASTRONOMICAL_UNIT],
+  [12 * JUPITER_MASS, 3.1 * ASTRONOMICAL_UNIT],
+];
+const OCEAN_SHARE = 0.2;
+const CORE_TAKEN = 0.6;
+const CORE_GROWTH = 0.35;
+const CORE_TAKEN_MOST = 0.95;
+const CORE_HELD = 0.036;
+const CORE_BEND = 1.5;
+const CORE_LATE = 0.1;
+const DRY_STARS = [
+  [0.4, 0.95],
+  [0.6, 0.5],
+  [0.8, 0.5],
+  [1, 0.3],
+];
+const DAMP_SALT = 0x6c8e9cf5;
+export const ICE_HEAT = 160;
+const REDOX = [-2, 4];
+const REDOX_SALT = 0x9e3779b9;
+const RING_SHARE_FLUID = 0.45;
+const RING_SHARE_SOLID = 0.05;
+const RING_NEAR = 1.15;
+export const RING_HEAT = 1200;
+const RING_SALT = 0x51ed270b;
+const RING_WEAR = [8, 9];
+const BREAK_YEARS = 1e9;
+const BREAK_SPAN = 14 * GIGAYEAR;
+const SHED_SHARE = 0.5;
+const SHED_MASS = [Math.log10(5e-6), Math.log10(5e-5)];
+const INFLOW = [Math.log10(0.02 / (1e6 * YEAR)), Math.log10(0.2 / (1e6 * YEAR))];
+const FINISH_SALT = 0x428a2f98;
+export const SUBMOON_REST = 0.33;
+
+function ringOf(
+  mass: number,
+  radius: number,
+  fluid: boolean,
+  bare: number,
+  hold: number,
+  random: Random,
+  sure = false,
+): Disk[] {
+  const share = fluid ? RING_SHARE_FLUID : RING_SHARE_SOLID;
+  if ((!sure && random.next() >= share) || bare > RING_HEAT) {
+    return [];
+  }
+  const ice = bare < ICE_HEAT ? between(random, 0.6, 1) : between(random, 0, 0.1);
+  const grain = ROCK_GRAIN - (ROCK_GRAIN - ICE_GRAIN) * ice;
+  const density = densityOf(mass, radius);
+  const limit = Math.min(0.95 * rocheOf(radius, density, grain), hold);
+  const dense = fluid && random.next() < 0.4;
+  const inner = radius * between(random, RING_NEAR, 1.5);
+  const gathers = tornAt(radius, density, grain);
+  const outer = Math.min(limit, Math.max(gathers, radius * between(random, 1.8, 2.4)));
+  if (outer < inner * RING_NEAR) {
+    return [];
+  }
+  const depth = dense ? between(random, 0.55, 0.95) : between(random, 0.2, 0.5);
+  return [diskOf(inner, outer, ice, { depth })];
+}
+
+export function sharesOf(gas: number, damp: number, metal: number) {
+  const ice = (1 - gas) * damp;
+  const iron = (1 - gas) * (1 - damp) * metal;
+  return { iron, rock: 1 - gas - ice - iron, ice, gas };
+}
+
+type Aging = Pick<Physics, "mass" | "vigor" | "iron" | "rock" | "ice" | "gas">;
+
+const FORMED_KEPT = 4096;
+const formedAges = new Map<string, number>();
+
+export function agingOf(body: Aging, whole: number): (age: number) => number {
+  return (age) => {
+    if (age < whole) {
+      return age;
+    }
+    const key = `${body.mass} ${body.vigor} ${whole}`;
+    let formed = formedAges.get(key);
+    if (formed === undefined) {
+      const width = radiusOf(body.mass, body, innerHeat(body.mass, COOLING_AGE, body.vigor));
+      formed = formedAge(body.mass, width, body.vigor, whole);
+      if (formedAges.size >= FORMED_KEPT) {
+        formedAges.clear();
+      }
+      formedAges.set(key, formed);
+    }
+    return age - whole + formed;
+  };
+}
+
+export function framed(
+  lot: Pick<Lot, "mass" | "vigor" | "gas" | "damp" | "metal" | "beyond">,
+  site: Site,
+  fed = 0,
+) {
+  const { mass, gas } = lot;
+  const light = lightAt(site.star.glow, site.distance) + site.lent;
+  const lit = 4 * Math.PI * site.distance ** 2 * light;
+  const bare = balanceHeat(lit, site.distance, 0);
+  const then = site.past ?? {
+    distance: site.distance,
+    peak: site.star.glow,
+    lent: site.lent,
+    young: false,
+  };
+  const brightest =
+    4 * Math.PI * then.distance ** 2 * (lightAt(then.peak, then.distance) + then.lent);
+  const once = balanceHeat(brightest, then.distance, 0);
+  const worst = then.young ? once : Math.max(bare, once);
+  const soaked = sharesOf(gas, lot.damp, lot.metal);
+  const cold = fed > 0 ? radiusOf(mass, soaked) : 1;
+  const falling = fed > 0 ? (gravityOf(mass, cold) * fed) / (Math.PI * cold) : 0;
+  const glow = fed > 0 ? 4 * Math.PI * site.distance ** 2 * (light + falling) : lit;
+  const { iron, rock, ice } = soaked;
+  const fluid = wrapped({ mass, iron, rock, ice, gas });
+  const whole = site.course?.done;
+  const aged =
+    fluid && whole !== undefined
+      ? agingOf({ mass, vigor: lot.vigor, ...soaked }, whole)(site.star.age)
+      : site.star.age;
+  const inner = innerHeat(mass, aged, lot.vigor);
+  const shone = balanceHeat(lit, site.distance, gasAlbedo(mass));
+  const sized = radiusOf(mass, { iron, rock, ice, gas }, inner, shone);
+  const radius = fluid ? Math.max(sized, youngRadius(mass, aged)) : sized;
+  return { light, glow, bare, worst, inner, iron, rock, ice, radius, fluid };
+}
+
+function dryShare(sun: number): number {
+  const suns = sun / SUN_MASS;
+  const [first] = DRY_STARS;
+  const last = DRY_STARS[DRY_STARS.length - 1];
+  if (suns <= first[0]) {
+    return first[1];
+  }
+  if (suns >= last[0]) {
+    return last[1];
+  }
+  const at = DRY_STARS.findIndex(([most]) => most >= suns);
+  const [low, from] = DRY_STARS[at - 1];
+  const [high, to] = DRY_STARS[at];
+  return amid(from, to, (suns - low) / (high - low));
+}
+
+export function coredOf(damp: number, mass: number): number {
+  const earths = mass / EARTH_MASS;
+  const taken = Math.min(CORE_TAKEN_MOST, CORE_TAKEN * earths ** CORE_GROWTH) * damp;
+  const held = CORE_HELD * earths;
+  const balanced = (taken ** -CORE_BEND + held ** -CORE_BEND) ** (-1 / CORE_BEND);
+  return damp >= 10 ** DAMP_OCEAN[0] ? balanced : (1 - CORE_LATE) * balanced;
+}
+
+function dampOf(sun: number, around: Physics, spot: number, chance: Random): number {
+  const pick = chance.next();
+  const moon = !starborn(around);
+  const span =
+    moon && wrapped(around)
+      ? DAMP_DRY
+      : !moon && pick < OCEAN_SHARE
+        ? DAMP_OCEAN
+        : chance.next() < dryShare(sun)
+          ? DAMP_DRY
+          : DAMP_WET;
+  return 10 ** amid(span[0], span[1], spot);
+}
+
+export function iceReachOf(around: Physics): number {
+  if (starborn(around) || !wrapped(around)) {
+    return 1;
+  }
+  const [[light, near], [heavy, far]] = DISK_ICE;
+  const share = Math.min(1, Math.max(0, Math.log(around.mass / light) / Math.log(heavy / light)));
+  return (near + (far - near) * share) / frostOf(SUN_GLOW);
+}
+
+export function doubleOdds(earths: number): number {
+  const [least, most] = DOUBLE_ICE;
+  const left = Math.min(1, Math.max(0, (most - Math.log10(earths)) / (most - least)));
+  return (DOUBLE_ICE_SHARE * left) / ICY_MOONS;
+}
+
+function finishOf(
+  body: Pick<Physics, "mass" | "radius" | "iron" | "rock" | "ice" | "gas">,
+  orbit: number,
+  day: number,
+  vigor: number,
+): Finish {
+  const { mass, radius } = body;
+  const earths = mass / EARTH_MASS;
+  const icy = body.ice >= ICY_SHARE;
+  const calm = mass < isolationOf(orbit);
+  const chance = createRandom(Math.floor(vigor * 0x7fffffff) ^ FINISH_SALT);
+  if (calm && !(icy && earths < ICY_MOONS_MOST && chance.next() < ICY_MOONS)) {
+    return { day, before: null, moon: null };
+  }
+  const turning = turningOf(body);
+  const held = (spin: Vector, left: number) =>
+    rateOf(lengthOf(spin) / unitOf({ mass: left, radius }), turning) * breakOf(mass, radius);
+  const double = calm && mass < INTACT_MOST && chance.next() < doubleOdds(earths);
+  const spin = calm
+    ? anyhow(chance, unitOf(body) * storeOf(paceOf({ mass, radius, day }), turning))
+    : stirredSpin(chance, { mass, radius, turning });
+  const struck = drawStruck(
+    chance,
+    { mass, radius, turning, icy, calm, spin },
+    ({ mass, moon }) => !calm || (moon !== null && moon.mass >= DOUBLE_LEAST * mass === double),
+  );
+  return {
+    day: (2 * Math.PI) / held(struck.spin, struck.mass),
+    before: (2 * Math.PI) / held(spin, mass),
+    moon: struck.moon && {
+      share: struck.moon.mass / struck.mass,
+      reach: struck.moon.orbit / radius,
+      whole: struck.moon.whole,
+    },
+  };
+}
+
+export function lotOf(
+  mass: number,
+  site: Site,
+  random: Random,
+  locked: boolean,
+  caught = false,
+): Lot {
+  const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
+  const lit =
+    4 * Math.PI * then.distance ** 2 * (lightAt(then.star.glow, then.distance) + then.lent);
+  const young = balanceHeat(lit, then.distance, 0);
+  const vigor = random.next();
+  const inner = innerHeat(mass, site.star.age, vigor);
+  const typical = gasShare(mass);
+  const odds = (typical / (1 - typical)) * decades(random, -0.3, 0.3);
+  const gathered = odds / (1 + odds);
+  const beyond = then.distance > frostOf(lit) * (caught ? 1 : iceReachOf(site.around));
+  const spot = random.next();
+  const delivered = beyond
+    ? amid(0.3, 0.65, spot)
+    : dampOf(
+        then.star.mass,
+        site.around,
+        spot,
+        createRandom(Math.floor(vigor * 0x7fffffff) ^ DAMP_SALT),
+      );
+  const alloy = random.next() < 0.06 ? between(random, 0.45, 0.7) : between(random, 0.15, 0.38);
+  const cored = beyond ? 0 : coredOf(delivered, mass);
+  const damp = delivered - cored;
+  const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
+  const puffed = radiusOf(mass, sharesOf(gathered, damp, metal), inner, young);
+  const sent = site.hard ?? starSent(then.star.mass);
+  const gas = Math.max(0, gathered - strippedShare(mass, puffed, sent, then.distance));
+  const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };
+  const frame = framed(core, site);
+  const luck = random.next();
+  const vent = decades(random, -2.5, 2);
+  const blend: Partial<Record<Gas, number>> = beyond
+    ? {
+        nitrogen: 1,
+        methane: decades(random, -2, -0.7),
+        "carbon dioxide": decades(random, -1, 0),
+        ammonia: decades(random, -3, -2),
+      }
+    : { "carbon dioxide": 1 };
+  const nitrogen = beyond
+    ? 0
+    : NITROGEN_PER_CARBON * decades(random, -NITROGEN_SPREAD, NITROGEN_SPREAD);
+  const carbon = CARBON_PER_WATER * decades(random, -CARBON_SPREAD, CARBON_SPREAD);
+  const slow = random.next() < 0.12;
+  const spun = () =>
+    frame.fluid
+      ? HOUR * (mass < BROWN_LEAST ? between(random, 8, 20) : between(random, 2, 10))
+      : slow
+        ? DAY * decades(random, 1.3, 2.4)
+        : HOUR * decades(random, 0.9, 1.8);
+  const turns = locked ? null : spun();
+  const finish =
+    turns === null || frame.fluid || !starborn(site.around)
+      ? { day: turns, before: null, moon: null }
+      : finishOf({ mass, gas, ...frame }, site.orbit, turns, vigor);
+  const { day: free, before, moon } = finish;
+  const hold = SUBMOON_REST * hillOf(site.orbit * (1 - site.stretch), mass, site.around.mass);
+  const ring = ringOf(mass, frame.radius, frame.fluid, frame.bare, hold, random);
+  const chance = createRandom(Math.floor(vigor * 0x7fffffff) ^ RING_SALT);
+  const wear = YEAR * decades(chance, RING_WEAR[0], RING_WEAR[1]);
+  const rim =
+    ring.length > 0
+      ? ring
+      : ringOf(mass, frame.radius, frame.fluid, frame.bare, hold, chance, true);
+  const breaks: number[] = [];
+  for (let at = 0; ring.length > 0 && at < BREAK_SPAN; ) {
+    at -= BREAK_YEARS * YEAR * Math.log(1 - chance.next());
+    breaks.push(at);
+  }
+  const shed = chance.next() < SHED_SHARE ? decades(chance, SHED_MASS[0], SHED_MASS[1]) : 0;
+  const inflow = decades(chance, INFLOW[0], INFLOW[1]);
+  return {
+    ...core,
+    luck,
+    vent,
+    blend,
+    nitrogen,
+    carbon,
+    redox: redoxOf(vigor),
+    free,
+    before,
+    moon,
+    ring,
+    rim,
+    wear,
+    breaks,
+    shed,
+    inflow,
+  };
+}
+
+export function leftBy(lot: Lot): Lot {
+  const { moon, gas, beyond } = lot;
+  if (moon === null) {
+    return lot;
+  }
+  const birth = birthOf(beyond, moon.whole, moon.share);
+  return { ...lot, ...planetMix(lot, moon.share / (1 - gas), birth) };
+}
+
+export function remains({ mass, radius }: Physics): boolean {
+  return mass > 0 && radius > 0;
+}
+
+export function brokenOff(drawn: Lot, host: Lot, birth: Birth, site: Site): Lot {
+  const { beyond, sulfur, vent, blend, redox } = host;
+  const lot = { ...drawn, ...moonMix(host, birth), beyond, sulfur, vent, blend, redox };
+  if (lot.ring.length === 0) {
+    return lot;
+  }
+  const { radius } = framed(lot, site);
+  const ring = lot.ring
+    .map((disk) => ({ ...disk, inner: Math.max(disk.inner, RING_NEAR * radius) }))
+    .filter(({ inner, outer }) => outer >= inner * RING_NEAR);
+  return { ...lot, ring };
+}
+
+export function bareOf({ mass, gas, damp, metal }: Lot) {
+  const shares = sharesOf(gas, damp, metal);
+  return { mass, radius: radiusOf(mass, shares), ...shares };
+}
+
+function redoxOf(vigor: number): number {
+  const [least, most] = REDOX;
+  return least + (most - least) * createRandom(Math.floor(vigor * 0x7fffffff) ^ REDOX_SALT).next();
+}

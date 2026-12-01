@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
+import { kindled } from "../src/kindling.ts";
+import { glowingOf } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
   densityOf,
@@ -25,7 +27,7 @@ import {
 import { createRandom } from "../src/random.ts";
 import { type Beacon, recordOf, standing } from "../src/record.ts";
 import { heatsOf } from "../src/resonance.ts";
-import { formed, glowingOf, kindled } from "../src/system.ts";
+import { formed } from "../src/shaped.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
 import { bornAt, type Course } from "../src/water.ts";

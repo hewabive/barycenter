@@ -18,7 +18,7 @@ import {
   swayOf,
   weightOf,
 } from "../src/index.ts";
-import { swung } from "../src/system.ts";
+import { swung } from "../src/swings.ts";
 import { sharing, sketched } from "./systems.ts";
 
 test("an orbit is an oval in a plane of its own, swept as the pull of its centre bids", () => {

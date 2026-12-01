@@ -1,6 +1,6 @@
+import { anomalyOf, courseOf, type Pose, poleOf, posesOf, treeOf } from "./courses.ts";
 import type { Crust } from "./ground.ts";
 import { GRAVITY } from "./physics.ts";
-import { anomalyOf, courseOf, type Pose, poleOf, posesOf, treeOf } from "./system.ts";
 import type { Sketch, Vector } from "./types.ts";
 
 export const STANDARD_GRAVITY = 9.80665;

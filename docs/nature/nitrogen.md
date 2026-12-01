@@ -3,7 +3,7 @@
 Owns: the nitrogen of a solid body formed inside the frost line: what it gathers, what its magma ocean leaves in its rock, what the rock gives off.
 Not here: carbon `carbon.md`; the oxygen of its mantle and the share that has passed through melt `gases.md` G5, G6; nitrogen a wind takes `gases.md` G9, steam drags `water.md` W4, hard light takes `air-escape.md`; what lies frozen or in clathrate `frost.md`; beyond the frost line it comes with the ice, `gases.md` G1.
 Comparisons, E12 to E14: `evidence/gases.md`.
-Code: `packages/nature/src/nitrogen.ts` (`frozenNitrogen`, `nitrogenGiven`), `system.ts` (`nitrogenOf`, `parted`).
+Code: `packages/nature/src/nitrogen.ts` (`frozenNitrogen`, `nitrogenGiven`), `shaped.ts` (`nitrogenOf`, `parted`).
 Tests: `packages/nature/test/nitrogen.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules

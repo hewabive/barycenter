@@ -13,8 +13,8 @@ import {
   surveySystem,
   wrapped,
 } from "../src/index.ts";
+import { kindled } from "../src/kindling.ts";
 import { frostOf, lifeOf, mainOf, SUN_RADIUS, starDawn, starSpan, YEAR } from "../src/physics.ts";
-import { kindled } from "../src/system.ts";
 import type { Body } from "../src/types.ts";
 import { SEEDS } from "./systems.ts";
 
