@@ -1,0 +1,60 @@
+# Evidence for `../oxygen.md`
+
+Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. A column is one of air computed line by line here, not in the repository. What a test holds is named, not told again. The state of a body now is that of the gate, `packages/sim/gate/golden.json`.
+
+## E1 Gas that reduces (O1 to O6, O12)
+
+- Serpentine: Worman and others (2020) take 10^12 mol a year and list earlier sums from 0.8·10^11 to 4.9·10^12; Kasting (2013) takes 0.4·10^12.
+- Metamorphism: Claire and others (2006) take 1.5·10^12 mol of oxygen, mostly methane from buried life (Kasting 2013). A crust that holds 0.143 ferric gives off twice the 1.2·10^12 (O5).
+- Sulfur: 800 ppm lies within the 642 to 1388 ppm set by sulfide in the melt (Labidi and others 2013), as a mantle of 200 to 250 ppm (Palme and O'Neill 2014; McDonough and Sun 1995) still holds sulfide after the tenth that melts (used up only after 15 percent or less, Reekie and others 2019). The ridges of an Earth give off 0.7·10^11 mol a year, where (1.0 ± 0.8)·10^11 is reckoned (Kagoshima and others 2015; test "lava gives off most of its sulfur").
+- An Earth with no life, 4.12 oceans, 1 AU from the Sun, in 10^12 mol a year, with hydrogen in parts in a million of its air and no oxygen:
+  - 4.4 billion years ago 38: 5.0 melt, 13 serpentine, 19 crust, 1.0 sulfur; hydrogen 4700.
+  - 4.0 ago 25: 2.0, 9.1, 14, 0.69; 3300.
+  - 3.0 to 2.5 ago, one step of its past, 13: 0.71, 4.9, 7.5, 0.43; 1900.
+  - now 4.5: 0.33, 1.3, 2.6, 0.22; 690.
+  - The gate row "Earth lifeless" holds its air, not these.
+- Published: volcanoes now 4.8 ± 3.6·10^12 with sulfur and 0.4·10^12 from serpentine (Kasting 2013, Table 1); 6·10^12 with that of buried life (Claire and others 2006; Catling and others 2001). Air free of oxygen with life asks for some 7 times that in the Archean (Claire and others 2006). Hydrogen: at most 10^-2 bar 3.0 to 2.7 billion years ago, and 10^-4 of the air with the life that eats it (Catling and Zahnle 2020).
+- Hydrogen that warms by pairs with nitrogen and carbon dioxide, left out, lowers the carbon dioxide needed at the outer edge of the zone to 6 bar at a hundredth of hydrogen and to 1 bar at 30 percent (Ramirez and Kaltenegger 2017).
+
+## E2 Power −1.7 of metamorphism (O4)
+
+- Derived here from the oxygen of the crust Claire and others (2006) reckon, 10^-15.8 at a ratio of ferric to ferrous iron of 0.111 and 10^-14.2 at 0.25 (after Sack and others 1980), and the hydrogen of its gas, 0.1296 and 0.054 of its carbon dioxide at the quartz–fayalite–magnetite buffer and a decade above (their Table 1). Test "a crust as oxidized as the Earth's".
+
+## E3 Ferric iron of molten rock (O7, O8)
+
+- The fit at 2000 K: 0.17, 0.41, 0.55, 0.75 and 0.88 of the iron ferric at 10^-4, 0.05, 1, 100 and 10^4 bar; at 1 bar 0.85, 0.55, 0.38 and 0.27 at 1500, 2000, 2500 and 3500 K.
+- Not taken: Kress and Carmichael (1991), as Schaefer and others (2016, equation 23) and Krissansen-Totton and others (2021, equation 19) print and use it. It fits liquids with less magnesium at 1473 to 1900 K, from iron and wüstite to air, and falls far short of those of peridotite (Hirschmann 2022, figure 3): in air at 2173 K 0.28 of the iron is ferric by it, 0.46 in the peridotites (equation 34) and 0.40 here (test "molten rock of the Earth holds").
+- Beyond its range the fit acts on a ground hotter than 2197 K, with more oxygen than air holds and on a ground cooler than 1468 K.
+- The share 1 − (p₀/p)^½ (O9) is derived here: at one heat hydrogen over steam and carbon monoxide over carbon dioxide go as the oxygen to the power −½, so gas from a rock no more oxidized than its mantle is as reduced as its mantle has it.
+- Molten share of the rock at 2000 K: 0.08 for an Earth, 0.42 for Mars, 0.03 for 3 Earths; for an Earth 0.69 at 2200 and 0.98 at 2500 (derived here; tests "a mantle is molten from its ground", "rock starts to melt deep down").
+- Taken up by solid rock: none here; Zahnle and Catling (2017, section 6.4) hold that a mantle that turns over could take thousands of bar.
+
+## E4 Pressure and dense oxygen over the melt (O7, left out)
+
+- The pressure on the liquid takes 4, 30 and 61 percent off the ratio of ferric to ferrous iron at 1000, 10 000 and 30 000 bar and 2000 K (Kress and Carmichael 1991, as Schaefer and others 2016 and Krissansen-Totton and others 2021 print it). The fugacity of dense oxygen adds 1, 34 and 135 percent (derived here from Schmidt and Wagner 1985 in the data of CoolProp, past the 800 bar they hold for). They nearly cancel.
+
+## E5 Oxygen in the sea (O10)
+
+- 0.81·10^-3 mol in a kilogram for each bar at 350 K and 1.13·10^-3 at 450. Enns and others (1965) find oxygen press 14 percent harder under some 100 atmospheres (test "water holds the oxygen").
+- Left out: the fugacity of dense oxygen adds 1.3 times at 1000 bar and 360 K and 5 at 3000 (derived here from Schmidt and Wagner 1985 in the data of CoolProp, past the 800 bar they hold for).
+- The sea of the Earth holds 1.2 percent of the oxygen of its air; some 70 oceans hold as much as its air (Luger and Barnes 2015, as Wordsworth and others 2018 give it; test "a sea as wide as seventy").
+
+## E6 Venus (O7 to O9)
+
+- A lone planet of 0.815 Earths at 1.91 times the light of the Earth, made with 0.97, 1.74, 3.48, 6.95 and 12.2 oceans, carbon as its water has it (`../carbon.md`) and a day of 24 hours through its past, loses 0.42, 0.74, 1.46, 2.87 and 4.99 of them and holds 41, 84, 204, 292 and 420 bar of oxygen for a while. What each is now is in the gate `venus`, rows "free": no oxygen on the first two, as on Venus, and oxygen on the others.
+- Whether the rock melts under the steam is not decided by what is published. The ground here, the heat at which rock melts wet under it, and the column, in K (computed here):
+  - 237 bar of steam with 61 of carbon dioxide, 1737 W/m², 42 million years: 1246 with 67 bar of oxygen besides; 1351; 1263 to 1312.
+  - 380 with 128: 1307; 1340; 1284 to 1301.
+  - 376 with 330: 1264; 1341; 1209 to 1232.
+  - 262 with 33, 2182 W/m²: 1327; 1349; 1367, 3 percent more, all of it in the steam alone, 1351 here and 1387 in the column.
+- A planet held to its star has no day in its past; the gate `venus` has it now in the rows "tied".
+- How much water Venus had is not known. Krissansen-Totton and others (2021, section C) come to its air only from little water and where lava takes more than 10^-3 of the oxygen its iron could.
+
+## E7 Red dwarfs (O7 to O11)
+
+- Earths that keep 1 to 10 oceans out of their core at 0.35 and 0.9 of the light of the Earth around red dwarfs of 0.1, 0.2 and 0.4 Suns lose 0.6 to 8.4 oceans, and up to 450 bar of oxygen stays for a while; at 5 billion years hard light has taken it from all 18 but three. Luger and Barnes (2015), with nothing that takes oxygen but its drag, find hundreds to thousands of bar.
+
+## E8 Air rich in oxygen around a Sun (O1)
+
+- Krissansen-Totton and others (2021) find air as rich in oxygen as the Earth's possible around a Sun for more than about 50 oceans, or less than 0.3: from the hydrogen of the little steam that rises past a cold top of 210 K, about 0.01·10^12 mol of oxygen a year, kept where a deep sea stops the mantle melting and so every sink. Here the cold top is 145 K until the air holds oxygen (`../moist-leak.md`), so it starts no such air by itself.
+- Lava: 10^-4 to 10^-1 drawn by Krissansen-Totton and others (2021).

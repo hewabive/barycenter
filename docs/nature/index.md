@@ -27,7 +27,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [carbon](carbon.md): carbon gathered, weathering, the cycle
 - [nitrogen](nitrogen.md): nitrogen gathered, kept and given off
 - [air-escape](air-escape.md): loss under hard light
-- [oxygen](oxygen.md): the balance of oxygen in air, melt and rock
+- [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water
 - [steam](steam.md): the runaway, when ice opens, ground under steam, when it ends
 - [moist-leak](moist-leak.md): water lost past the cold trap
