@@ -130,6 +130,8 @@ const ROCK_GRAIN = 3000;
 const ICE_GRAIN = 900;
 const AGE_LEAST = 1e-4;
 const AGE_MOST = 13;
+const DETAILED = 8;
+const DETAIL_MOST = 16;
 const FPS_SPAN = 0.5;
 const COPIED_FOR = 1500;
 const AT_REST = "at rest";
@@ -139,6 +141,7 @@ interface Choice {
   star: number | null;
   age: number | null;
   real: boolean;
+  detail: number;
 }
 
 const choiceOf = (search: string): Choice => {
@@ -146,11 +149,13 @@ const choiceOf = (search: string): Choice => {
   const asked = Number.parseInt(query.get("seed") ?? "", 10);
   const given = Number.parseFloat(query.get("star") ?? "");
   const old = Number.parseFloat(query.get("age") ?? "");
+  const finer = Number.parseInt(query.get("detail") ?? "", 10);
   return {
     seed: Number.isFinite(asked) ? asked : Math.floor(Math.random() * 1e6),
     star: Number.isFinite(given) && given > 0 ? Math.min(60, Math.max(0.013, given)) : null,
     age: Number.isFinite(old) && old > 0 ? Math.min(AGE_MOST, Math.max(AGE_LEAST, old)) : null,
     real: query.get("scale") === "real",
+    detail: Number.isFinite(finer) ? Math.min(DETAIL_MOST, Math.max(1, finer)) : 1,
   };
 };
 const address = (next: Choice) => {
@@ -164,12 +169,16 @@ const address = (next: Choice) => {
   if (next.real) {
     search.set("scale", "real");
   }
+  if (next.detail > 1) {
+    search.set("detail", String(next.detail));
+  }
   return `?${search}`;
 };
 const make = (next: Choice) => {
   const plan = {
     star: next.star === null ? null : next.star * SUN_MASS,
     age: next.age === null ? null : next.age * GIGAYEAR,
+    detail: next.detail,
   };
   return next.real ? surveySystem(next.seed, plan) : sketchSystem(next.seed, plan);
 };
@@ -177,7 +186,14 @@ const make = (next: Choice) => {
 let choice = choiceOf(location.search);
 const arrival = shotOf(location.search);
 history.replaceState(null, "", address(choice));
+const stage = required<HTMLElement>("#stage");
+const working = el("div", { class: "working", role: "status" }, "Making the system in detail…");
+if (choice.detail > 1) {
+  stage.append(working);
+  await new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done)));
+}
 let system = make(choice);
+working.remove();
 
 const figure = (value: number, digits = 3): string => {
   if (value === 0) {
@@ -1167,7 +1183,6 @@ function factsOf(body: Body): Fact[] {
   return facts;
 }
 
-const stage = required<HTMLElement>("#stage");
 let space = createSpace(stage, system, choice.real);
 let cutting = arrival.cut;
 space.cut(cutting);
@@ -1292,7 +1307,7 @@ const ageSlide = el("input", {
   step: "0.01",
 });
 const ageRead = el("span", { class: "clock" });
-const go = (next: number, scale = choice.real) => {
+const go = (next: number, scale = choice.real, detail = choice.detail) => {
   const mass = Number.parseFloat(starField.value);
   const age = Number.parseFloat(ageField.value);
   const wanted = choiceOf(
@@ -1301,6 +1316,7 @@ const go = (next: number, scale = choice.real) => {
       star: Number.isFinite(mass) && mass > 0 ? mass : null,
       age: Number.isFinite(age) && age > 0 ? age : null,
       real: scale,
+      detail,
     }),
   );
   if (pending === null) {
@@ -1340,6 +1356,11 @@ const marked = <Item extends HTMLElement>(item: Item, name: string): Item => {
   return item;
 };
 const scale = button("", "", () => go(read(), !choice.real));
+const finer = button(
+  "Detailed",
+  `Make the system with the steps of its past ${DETAILED} times finer, which takes longer`,
+  () => go(read(), choice.real, choice.detail > 1 ? 1 : DETAILED),
+);
 const cutter = button("Cut", "Show the body in focus cut open, with what lies inside it", () => {
   cutting = !cutting;
   space.cut(cutting);
@@ -1445,6 +1466,7 @@ topbar.append(
       ageRead,
     ),
     scale,
+    finer,
     cutter,
     el("a", { class: "away", href: "atlas.html" }, "Atlas"),
     fly,
@@ -1536,7 +1558,8 @@ const settle = (kept: number | null) => {
   scale.title = choice.real
     ? "Show the system on the scale of the game, squeezed to fit a screen"
     : "Show the system in its real sizes and distances, with a clock in seconds";
-  fly.href = `flight.html${address({ ...choice, real: false })}`;
+  finer.classList.toggle("active", choice.detail > 1);
+  fly.href = `flight.html${address({ ...choice, real: false, detail: 1 })}`;
 
   const suns = system.bodies.filter((body) => sunny(body));
   const planets = system.bodies.filter(
@@ -1603,6 +1626,7 @@ const build = () => {
   space.dispose();
   space = createSpace(stage, system, next.real);
   space.cut(cutting);
+  working.remove();
   stage.classList.remove("making");
   const kept = held === null ? null : survivor(before[held.focus], before);
   if (held !== null && kept !== null) {
@@ -1620,6 +1644,11 @@ const open = (next: Choice) => {
   seedField.value = String(next.seed);
   write(fps, "making…");
   stage.classList.add("making");
+  if (next.detail > 1) {
+    stage.append(working);
+  } else {
+    working.remove();
+  }
   delete document.body.dataset.done;
   if (pending === null) {
     requestAnimationFrame(() => setTimeout(build));
