@@ -1,4 +1,5 @@
 import { diskOf, leftOf } from "./disks.ts";
+import { radiusOf } from "./interior.ts";
 import { type Lot, RING_HEAT } from "./lots.ts";
 import { yearOf } from "./physics.ts";
 import { smooth } from "./spans.ts";
@@ -15,7 +16,6 @@ export const MOON_FROM = 0.6;
 const STAGE_LEAST = 1e-6;
 
 export const hottest = new WeakMap<Physics, number>();
-export const widths = new Map<number, number>();
 export const warmings = new WeakMap<Bands, Warming>();
 export const unspent = new WeakMap<Physics, Physics>();
 export const pasts = new WeakMap<Physics, { nodes: Then[]; later: () => Then[] }>();
@@ -33,6 +33,19 @@ interface Warming {
 
 export function bornOf(physics: Physics): Physics {
   return unspent.get(physics) ?? physics;
+}
+
+type Worn = Pick<Physics, "mass" | "lost" | "iron" | "rock" | "ice" | "gas">;
+
+export function bornWidth({ mass, lost, iron, rock, ice, gas }: Worn): number {
+  const whole = mass + lost;
+  const part = mass / whole;
+  return radiusOf(whole, {
+    iron: part * iron,
+    rock: part * rock,
+    ice: part * ice + lost / whole,
+    gas: part * gas,
+  });
 }
 
 export function stagesOf(made: Physics, from: number, laid: number, lasting: boolean): Stage[] {

@@ -161,21 +161,29 @@ type Aging = Pick<Physics, "mass" | "vigor" | "iron" | "rock" | "ice" | "gas">;
 const FORMED_KEPT = 4096;
 const formedAges = new Map<string, number>();
 
+function formedOf(body: Aging, whole: number): number {
+  const { mass, vigor, iron, rock, ice, gas } = body;
+  const key = `${mass} ${vigor} ${whole} ${iron} ${rock} ${ice} ${gas}`;
+  const known = formedAges.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const width = radiusOf(mass, body, innerHeat(mass, COOLING_AGE, vigor));
+  const formed = formedAge(mass, width, vigor, whole);
+  if (formedAges.size >= FORMED_KEPT) {
+    formedAges.clear();
+  }
+  formedAges.set(key, formed);
+  return formed;
+}
+
 export function agingOf(body: Aging, whole: number): (age: number) => number {
+  let formed: number | undefined;
   return (age) => {
     if (age < whole) {
       return age;
     }
-    const key = `${body.mass} ${body.vigor} ${whole}`;
-    let formed = formedAges.get(key);
-    if (formed === undefined) {
-      const width = radiusOf(body.mass, body, innerHeat(body.mass, COOLING_AGE, body.vigor));
-      formed = formedAge(body.mass, width, body.vigor, whole);
-      if (formedAges.size >= FORMED_KEPT) {
-        formedAges.clear();
-      }
-      formedAges.set(key, formed);
-    }
+    formed ??= formedOf(body, whole);
     return age - whole + formed;
   };
 }

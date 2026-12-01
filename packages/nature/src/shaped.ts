@@ -108,7 +108,6 @@ import {
   unspent,
   type Warmed,
   warmings,
-  widths,
 } from "./stages.ts";
 import { type Beneath, footOf, type Lag, limbOf, owedBy } from "./steam.ts";
 import { sealedUnder } from "./stores.ts";
@@ -179,7 +178,6 @@ const GAS_COUNT = GASES.length;
 const STAYING = GASES.map(() => 0);
 const HEAVY_WEIGHTS = WEIGHT_LIST.filter((_, index) => HEAVY[index]);
 const EARTH_DEGASSED = 0.25;
-const WIDTHS_KEPT = 1e5;
 
 function cagedIn(bands: Bands): number {
   return bands.stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
@@ -301,12 +299,6 @@ export function shaped(
 ): Physics {
   const frame = frameOf(lot, site, share, fed);
   const { detail, born, drawn, framing, grown, holdingAt, course, whole, record } = frame;
-  if (share === 1 && fed === 0) {
-    if (widths.size >= WIDTHS_KEPT) {
-      widths.clear();
-    }
-    widths.set(lot.vigor, framing.radius);
-  }
   const { light, glow, bare, worst, inner, fluid } = framing;
   const { skyThen, swingThen, swinging, sky, grownAs, clearing, hard, litAt } = frame;
   const { opening, past, cooled, bornFrost, airy, holding, water, frozenHeld } = frame;

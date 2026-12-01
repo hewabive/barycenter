@@ -158,7 +158,7 @@ import {
 } from "./sites.ts";
 import { amid, between, decades, smooth } from "./spans.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
-import { bornOf, MOON_FROM, stagesOf, widths, worn } from "./stages.ts";
+import { bornOf, bornWidth, MOON_FROM, stagesOf, worn } from "./stages.ts";
 import {
   apseAt,
   fullTurn,
@@ -379,7 +379,6 @@ const recorded = new WeakMap<Body[], Map<string, Chronicle>>();
 const locked = new WeakMap<Body[], Stepped[]>();
 
 function laid(world: number, plan: Plan): Laid {
-  widths.clear();
   const detail = detailOf(plan);
   const random = createRandom(world ^ SYSTEM_SALT);
   const taken = new Set<string>();
@@ -3375,7 +3374,7 @@ function laid(world: number, plan: Plan): Laid {
     const steam = mass >= FLASH_LEAST * EARTH_MASS ? STEAM_YEARS * YEAR : 0;
     const target = {
       mass,
-      radius: widths.get(physics.vigor) ?? physics.radius,
+      radius: bornWidth(physics),
       icy: physics.vent === undefined,
       ...around,
       from: Math.max(place.row.whole + steam, draft.sprout?.born ?? 0),
