@@ -1751,7 +1751,14 @@ function stillOf(
   });
 }
 
-function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null = null): Physics {
+function shaped(
+  lot: Lot,
+  site: Site,
+  share = 1,
+  fed = 0,
+  living: Living | null = null,
+  followed = true,
+): Physics {
   const born = lot.mass * share;
   const part = share === 1 || lot.gas === 0 ? 1 : Math.min(1, gasShare(born) / gasShare(lot.mass));
   const drawn = lot.gas * part;
@@ -2731,7 +2738,7 @@ function shaped(lot: Lot, site: Site, share = 1, fed = 0, living: Living | null 
       holds((kind) => gripOf(node.mass, node.radius, node.worst, kind)),
     );
   const marched =
-    past === null || lot.beyond || !keptOnce
+    past === null || lot.beyond || !keptOnce || !followed
       ? null
       : warmthOf(
           innerOf(),
@@ -5668,7 +5675,7 @@ function laid(world: number, plan: Plan): Laid {
       const bid = bidAt(still > READ_MOST ? 1 : lockAt(still));
       const alone = turnedAlone(lot, bid);
       const laidRecord = recordNow(still, alone);
-      const planet = shaped(lot, { ...stood, course, record: laidRecord });
+      const planet = shaped(lot, { ...stood, course, record: laidRecord }, 1, 0, null, false);
       const born = bornOf(planet);
       const fluid = wrapped(planet);
       const aging = agingOf(planet, done);
