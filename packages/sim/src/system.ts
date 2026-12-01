@@ -2623,7 +2623,8 @@ function shaped(
     const biota = biotaAt(node.time);
     const column = columnOf(node.mass, node.radius);
     const ice = node.water / node.mass;
-    const open = Math.max(0, node.water - node.held);
+    const left = node.water - node.held;
+    const open = left > RESIDUE * node.water ? left : 0;
     const lit = 4 * Math.PI * node.distance ** 2 * node.light;
     const gas = lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(node.mass) / gasShare(lot.mass));
     const held = holdingAt(node);
