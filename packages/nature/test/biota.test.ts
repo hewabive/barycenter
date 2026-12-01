@@ -48,6 +48,7 @@ const site: Site = {
   lent: 0,
   stretch: 0.0167,
   tied: false,
+  detail: 1,
   past: null,
   record: recordOf(shine, [starDawn(SUN_MASS)], {
     distance: widening(ASTRONOMICAL_UNIT, shine, AGE),

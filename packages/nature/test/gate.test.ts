@@ -5,6 +5,7 @@ import {
   acceptedOf,
   brokenBy,
   type Cell,
+  changeOf,
   compared,
   type Golden,
   MEASURES,
@@ -34,6 +35,15 @@ test("a row moves by its temperature, a gas, its ice or its kind", () => {
   ]);
   const turned = compared([rowOf({}, "ocean world")], GOLDEN);
   assert.deepEqual(turned, [{ row: "sea", of: "kind", old: "sea world", now: "ocean world" }]);
+});
+
+test("a change is told in percent of a temperature and as a factor of a gas", () => {
+  assert.equal(changeOf("heat", 200, 203), "+1.5%");
+  assert.equal(changeOf("heat", 200, 200), "=");
+  assert.equal(changeOf("dioxide", 0.0004, 0.0008), "x2");
+  assert.equal(changeOf("dioxide", 0, 5e-6), "=");
+  assert.equal(changeOf("open", 0.5, 0.25), "x0.5");
+  assert.equal(changeOf("heat", "none", 200), "other");
 });
 
 test("a trace of gas or of ice counts as none", () => {

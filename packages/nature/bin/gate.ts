@@ -7,6 +7,7 @@ import {
   type Break,
   brokenBy,
   type Cell,
+  changeOf,
   compared,
   type Golden,
   MEASURES,
@@ -22,11 +23,14 @@ type Group = Bodied | "hash" | "time";
 const GOLDEN = new URL("../gate/golden.json", import.meta.url);
 const BODIED: Bodied[] = ["measured", "solar", "venus", "named", "edges"];
 const GROUPS: Group[] = [...BODIED, "hash", "time"];
+const CONVERGING: Bodied[] = ["edges", "venus", "solar", "named"];
+const DETAILS = [2, 4, 8, 16];
 const JOBS_MOST = 3;
 const TIMED = 100;
 const NAME_WIDTH = 24;
 const KIND_WIDTH = 18;
 const CELL_WIDTH = 10;
+const DETAIL_WIDTH = 8;
 
 const { values } = parseArgs({
   options: {
@@ -35,14 +39,20 @@ const { values } = parseArgs({
     list: { type: "boolean", default: false },
     jobs: { type: "string", default: String(JOBS_MOST) },
     part: { type: "string" },
+    detail: { type: "string" },
   },
 });
 
 const jobs = Number(values.jobs);
-const chosen = GROUPS.filter((group) => values.group === undefined || values.group === group);
-if (chosen.length === 0 || !(jobs >= 1 && jobs <= JOBS_MOST)) {
+const detail = Number(values.detail ?? 1);
+const finer = values.detail !== undefined && values.part === undefined;
+const groups = finer ? CONVERGING : GROUPS;
+const chosen = groups.filter((group) => values.group === undefined || values.group === group);
+const askedWell = chosen.length > 0 && jobs >= 1 && jobs <= JOBS_MOST;
+if (!askedWell || (finer && (values.accept || !DETAILS.includes(detail)))) {
   throw new Error(
-    `Use --group ${GROUPS.join("|")} --jobs 1..${JOBS_MOST} [--list] [--accept], each optional.`,
+    `Use --group ${GROUPS.join("|")} --jobs 1..${JOBS_MOST} [--list] [--accept], each optional, ` +
+      `or --detail ${DETAILS.join("|")} with --group ${CONVERGING.join("|")} and --jobs.`,
   );
 }
 
@@ -50,9 +60,15 @@ function print(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
-function hire(part: string): Promise<Buffer> {
+interface Post {
+  part: string;
+  detail: number;
+}
+
+function hire({ part, detail }: Post): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [process.argv[1], "--part", part], {
+    const words = ["--part", part, "--detail", String(detail)];
+    const child = spawn(process.execPath, [process.argv[1], ...words], {
       stdio: ["ignore", "pipe", "inherit"],
     });
     const chunks: Buffer[] = [];
@@ -70,12 +86,12 @@ function hire(part: string): Promise<Buffer> {
   });
 }
 
-async function hireAll(parts: string[]): Promise<Map<string, Buffer>> {
+async function hireAll(parts: string[], detail = 1): Promise<Map<string, Buffer>> {
   const told = new Map<string, Buffer>();
   const waiting = [...parts];
   const work = async () => {
     for (let part = waiting.shift(); part !== undefined; part = waiting.shift()) {
-      told.set(part, await hire(part));
+      told.set(part, await hire({ part, detail }));
     }
   };
   await Promise.all(Array.from({ length: Math.min(jobs, parts.length) }, work));
@@ -99,7 +115,7 @@ function timed(): number {
 async function serve(part: string): Promise<void> {
   const bodied = BODIED.find((group) => group === part);
   if (bodied !== undefined) {
-    await write(JSON.stringify(BODIES[bodied]()));
+    await write(JSON.stringify(BODIES[bodied](detail)));
   } else if (part === "time") {
     await write(String(timed()));
   } else {
@@ -192,7 +208,7 @@ async function judge(): Promise<void> {
     broken += breaks.length;
   }
   if (chosen.includes("time")) {
-    const seconds = Number(String(await hire("time")));
+    const seconds = Number(String(await hire({ part: "time", detail: 1 })));
     print(`time: ${seconds.toFixed(1)} s for ${TIMED} systems`);
   }
   if (values.accept && moved > 0) {
@@ -204,8 +220,49 @@ async function judge(): Promise<void> {
   }
 }
 
-if (values.part === undefined) {
-  await judge();
-} else {
+function sideBySide(coarse: Row[], fine: Row[]): void {
+  const line = (name: string, level: string, kind: string, cells: string[]) =>
+    print(
+      `  ${name.padEnd(NAME_WIDTH)}${level.padEnd(DETAIL_WIDTH)}${kind.padEnd(KIND_WIDTH)}` +
+        cells.map((cell) => cell.padStart(CELL_WIDTH)).join(""),
+    );
+  line("row", "detail", "kind", [...MEASURES]);
+  for (const [at, { name, cells }] of fine.entries()) {
+    const [kind, ...rest] = cells;
+    const [wasKind, ...was] = coarse[at].cells;
+    const changes = MEASURES.map((of, place) => changeOf(of, was[place], rest[place]));
+    line(name, "1", String(wasKind), was.map(String));
+    line("", String(detail), String(kind), rest.map(String));
+    line("", "", wasKind === kind ? "" : "other", changes);
+  }
+}
+
+async function converge(): Promise<void> {
+  const groups = CONVERGING.filter((group) => chosen.includes(group));
+  const coarse = await hireAll(groups);
+  const start = performance.now();
+  const fine = await hireAll(groups, detail);
+  const seconds = (performance.now() - start) / 1000;
+  const read = (told: Map<string, Buffer>, group: string) =>
+    JSON.parse(String(told.get(group))) as Row[];
+  const counts = groups.map((group) => {
+    const [was, now] = [read(coarse, group), read(fine, group)];
+    const golden = Object.fromEntries(was.map(({ name, cells }) => [name, cells]));
+    const moves = compared(now, golden);
+    print(`${group}:`);
+    sideBySide(was, now);
+    return { group, rows: now.length, moved: new Set(moves.map(({ row }) => row)).size };
+  });
+  for (const { group, rows, moved } of counts) {
+    print(`${group}: ${moved} of ${rows} rows move beyond the tolerances at detail ${detail}`);
+  }
+  print(`time: ${seconds.toFixed(1)} s at detail ${detail}`);
+}
+
+if (values.part !== undefined) {
   await serve(values.part);
+} else if (finer) {
+  await converge();
+} else {
+  await judge();
 }

@@ -130,7 +130,7 @@ function drained(seep: (held: number) => Seep, span: number) {
   let held = 0;
   let freed = 0;
   let before = 0;
-  const walk = walkOf(body, course, record, tipped, () => seep(held));
+  const walk = walkOf(body, course, record, 1, tipped, () => seep(held));
   for (const time of [...walk.times]) {
     walk.to(time);
     const node = walk.nodes[walk.nodes.length - 1];

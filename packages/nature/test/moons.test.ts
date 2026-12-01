@@ -67,6 +67,7 @@ const siteOf = (around: Physics, distance: number, orbit: number, done: number) 
   lent: 0,
   stretch: 0,
   tied: false,
+  detail: 1,
   past: null,
   record: recordFor(distance),
   course: courseOf(done),

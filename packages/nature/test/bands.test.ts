@@ -398,7 +398,7 @@ test("steam rains out under the water condensation limit of Turbet and others, w
   const edge = runawayLight({ ...earthly, hue: SUN_HEAT });
   assert.ok(Math.abs(edge - 1500) < 1, `${edge}`);
   const walked = (air: (time: number) => number) => {
-    const walk = walkOf(body, course, recordFor(lights), ({ time, hue }) => ({
+    const walk = walkOf(body, course, recordFor(lights), 1, ({ time, hue }) => ({
       ...earthly,
       air: air(time),
       carbon: 0,
@@ -426,6 +426,7 @@ test("steam rains out under the water condensation limit of Turbet and others, w
       body,
       { done: 0, airborne: false, dawn: 0, steam: freezing },
       recordFor([[0, light]]),
+      1,
       ({ hue }) => ({ ...earthly, hue }),
     );
     walk.to(body.age);

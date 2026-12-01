@@ -28,7 +28,7 @@ import {
 import { type Beneath, passedAt } from "./steam.ts";
 import { type Damping, ICE_STIFF, yieldOf } from "./tides.ts";
 import { GASES, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
-import { nodesTo, ROCK_WATER_MOST } from "./water.ts";
+import { detailOf, nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
 export interface Sea {
   roof: number;
@@ -828,6 +828,7 @@ function cooked(
   reckon: Reckoning,
   stops: (time: number) => number,
   walking: boolean,
+  detail: number,
 ): Cooked {
   const { radius, heart, mantle, core, joint, centre, sulfur } = stone;
   const cored = heart > 0;
@@ -946,10 +947,14 @@ function cooked(
   const flows: Flows = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 };
   const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
-  const nodes = nodesTo(age);
+  const nodes = nodesTo(age, detail);
   let end = 0;
   const past: Omit<Era, "given">[] = [];
-  for (let step = 0; step < STEPS_MOST && time < age; step++) {
+  const spanShare = SPAN_SHARE / detail;
+  const pace = PACE / detail;
+  const stepsMost = STEPS_MOST * detail;
+  const longest = age / (STEPS * detail);
+  for (let step = 0; step < stepsMost && time < age; step++) {
     const stir = stirAt(rock);
     const surface = reckon(
       time,
@@ -1014,10 +1019,10 @@ function cooked(
     const until = Math.min(nodes[end] ?? age, stops(time), age);
     const span = Math.min(
       until - time,
-      Math.max(time, SPAN_FROM) * SPAN_SHARE,
-      until < age ? age : age / STEPS,
-      warming > 0 && rock >= ROCK_MOLTEN ? age : PACE * Math.abs(rock / (warming || 1e-30)),
-      cored ? PACE * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
+      Math.max(time, SPAN_FROM) * spanShare,
+      until < age ? age : longest,
+      warming > 0 && rock >= ROCK_MOLTEN ? age : pace * Math.abs(rock / (warming || 1e-30)),
+      cored ? pace * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
     );
     const capping = ((ROCK_MOLTEN - rock) / span) * (mantle * ROCK_HEAT * 0.5 * (1 + lift));
     const spare = gained - lost - piped - capping;
@@ -1334,6 +1339,7 @@ export function warmthOf(
           reckon ?? (past.length === 0 ? () => steady : readOf(past)),
           stops ?? aheadOf(past.map(({ since }) => since)),
           reckon !== undefined,
+          detailOf(physics),
         );
   const rocky = tidal?.step(physics.age, stone?.lost ?? decay, physics.heat) ?? 0;
   const now = tidal?.now() ?? null;

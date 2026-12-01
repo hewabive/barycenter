@@ -512,7 +512,7 @@ test("a cooling mantle takes back half an ocean and lets the continents out of t
     gases: [0, 0, 0, 0, 0.01, 0.79, 0.2, 0],
     radius: radiusOf(EARTH_MASS, shares),
   };
-  const nodes = nodesTo(AGE);
+  const nodes = nodesTo(AGE, 1);
   const surfaces: Surface[] = [];
   const reckon = (time: number, _degassed: number, held: number, _flows: unknown, rise: number) => {
     const since = nodes.findLast((node) => node <= time * (1 + 1e-4)) ?? nodes[0];

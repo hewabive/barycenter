@@ -153,7 +153,7 @@ function bareBounds({ bare, held }: Rock, water: number): Bound[] {
     : [{ of: "air", most: bare.most, source: bare.source }];
 }
 
-function measured(): Row[] {
+function measured(detail: number): Row[] {
   return WATERS.flatMap((water) =>
     ROCKS.map((rock) => {
       const { name, suns, age, light, earths } = rock;
@@ -165,6 +165,7 @@ function measured(): Row[] {
         water,
         tied: true,
         seed: SEED,
+        detail,
       });
       return { name: `${name} ${water}`, cells: read(body), bounds: bareBounds(rock, water) };
     }),
@@ -221,7 +222,7 @@ const LONE: Lone[] = [
   },
 ];
 
-function solar(): Row[] {
+function solar(detail: number): Row[] {
   const lone = LONE.map(({ name, oceans, water, bounds, ...rest }) => {
     const gathered = oceans === undefined ? water : oceansOf(oceans, rest.earths);
     const body = probeOf({
@@ -229,6 +230,7 @@ function solar(): Row[] {
       suns: 1,
       age: SOLAR_AGE,
       vigor: 0.7,
+      detail,
       ...(gathered === undefined ? {} : { water: gathered }),
     });
     return { name, cells: read(body), ...(bounds === undefined ? {} : { bounds }) };
@@ -255,11 +257,11 @@ function oceansOf(oceans: number, earths: number): number {
   return (oceans * EARTH_OCEAN) / (earths * EARTH_MASS);
 }
 
-function venus(): Row[] {
+function venus(detail: number): Row[] {
   return [false, true].flatMap((tied) =>
     OCEANS.map((oceans) => {
       const water = oceansOf(oceans, VENUS.earths);
-      const body = probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED });
+      const body = probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED, detail });
       const bounds = !tied && oceans === LIKE_VENUS ? VENUS_BOUNDS : [];
       return { name: `${tied ? "tied" : "free"} ${oceans} oceans`, cells: read(body), bounds };
     }),
@@ -298,10 +300,10 @@ const EDGES: Known[] = [
   { seed: 165, names: ["Tados"], ages: [null] },
 ];
 
-function known(list: Known[]): Row[] {
+function known(list: Known[], detail: number): Row[] {
   return list.flatMap(({ seed, names, ages }) => {
     const sketches = ages.map((age) =>
-      sketchSystem(seed, { star: null, age: age === null ? null : age * GIGAYEAR }),
+      sketchSystem(seed, { star: null, age: age === null ? null : age * GIGAYEAR, detail }),
     );
     return names.flatMap((name) =>
       ages.map((age, at) => {
@@ -319,8 +321,8 @@ export const BODIES = {
   measured,
   solar,
   venus,
-  named: () => known(NAMED),
-  edges: () => known(EDGES),
+  named: (detail: number) => known(NAMED, detail),
+  edges: (detail: number) => known(EDGES, detail),
 };
 
 const SKETCHED = 400;

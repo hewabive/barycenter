@@ -51,6 +51,7 @@ interface Shares {
 }
 
 export interface Frame {
+  detail: number;
   born: number;
   drawn: number;
   framing: Framing;
@@ -96,6 +97,7 @@ function coolingOf(nodes: Then[], freezing: number): number | null {
 }
 
 export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame {
+  const { detail } = site;
   const born = lot.mass * share;
   const part = share === 1 || lot.gas === 0 ? 1 : Math.min(1, gasShare(born) / gasShare(lot.mass));
   const drawn = lot.gas * part;
@@ -136,7 +138,7 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
   const litAt = (time: number, distance: number): Ultraviolet =>
     trimmedLight(record.shine(time).ultraviolet(), distance);
   const opening = lot.beyond ? vaporOpening : null;
-  const past = fluid ? null : pastOf(grownAs, course, record, opening);
+  const past = fluid ? null : pastOf(grownAs, course, record, detail, opening);
   const cooled = lot.beyond ? coolingOf(past?.nodes ?? [], frozenAt(course)) : null;
   const bornFrost = cooled === Number.NEGATIVE_INFINITY ? FROZEN_OVER : null;
   const airy =
@@ -169,6 +171,7 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
   );
   const freezing = frozenAt(course);
   return {
+    detail,
     born,
     drawn,
     framing,

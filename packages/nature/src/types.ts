@@ -85,6 +85,7 @@ export interface Physics {
   winter?: Winter;
   rain?: Rain;
   impacts?: Impacts;
+  detail?: number;
 }
 
 export interface Limb {

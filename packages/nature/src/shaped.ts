@@ -300,7 +300,7 @@ export function shaped(
   followed = true,
 ): Physics {
   const frame = frameOf(lot, site, share, fed);
-  const { born, drawn, framing, grown, holdingAt, course, whole, record } = frame;
+  const { detail, born, drawn, framing, grown, holdingAt, course, whole, record } = frame;
   if (share === 1 && fed === 0) {
     if (widths.size >= WIDTHS_KEPT) {
       widths.clear();
@@ -1400,6 +1400,7 @@ export function shaped(
     grownAs,
     course,
     record,
+    detail,
     tippingAt,
     seepAt,
     mixedNow,
@@ -1464,6 +1465,7 @@ export function shaped(
         ? 1
         : undefined;
     return {
+      ...(detail === 1 ? {} : { detail }),
       ...(vent === null ? {} : { vent }),
       ...(site.pulls === undefined ? {} : { pulls: site.pulls }),
       ...(site.pulls === undefined || site.tied ? {} : { laid: site.stretch }),
@@ -1508,7 +1510,7 @@ export function shaped(
       const lasting = { ...grownAs, age: Math.max(READ_MOST, grownAs.age) };
       pasts.set(physics, {
         nodes: past.nodes,
-        later: () => pastOf(lasting, course, record, opening).nodes,
+        later: () => pastOf(lasting, course, record, detail, opening).nodes,
       });
     }
     if (physics.mass < born) {

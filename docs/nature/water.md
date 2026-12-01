@@ -13,6 +13,7 @@ Tests: `packages/nature/test/water.test.ts`, `outflow.test.ts`, `past.test.ts`; 
 - Every kilogram is in the rock, outside it or listed as lost; only what is outside is lost by W2 to W7.
 - Steps of an eighth of a power of ten in time (`NODES`) from 100 000 years (`FIRST`); besides, when each star it circles settles, at half, 0.9, 0.99 and the end of each later stage, and at the marks of its record (`record.ts`).
 - From a step at which a body whose climate is followed holds a sea, open or under ice, the next comes at most 2.5·10^8 years (`WET_STEP`) later, the span between two of the moments above cut into equal parts (chosen for play; E1).
+- All these steps (`NODES`, `WET_STEP`, `WARMING_LEAST`) and those of the heat (`heat.md`) are finer by the `detail` of the plan, 1 unless told. A body keeps it and is read at it. These pages are of detail 1.
 - Light at a step is that of every lamp then (`light.md`) at the warmth its stars have then; the orbit is wider as its center sheds mass, and the light of what falls on a body that gathers gas is added. A growing body's radius goes with its mass to the power 1/3.7 (`WIDTH_POWER`), the fit of Zeng and others (2016) to rocky planets.
 
 ### W2 Which bodies hold steam (`holdsSteam`)

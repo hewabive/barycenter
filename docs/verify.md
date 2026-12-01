@@ -4,6 +4,7 @@ Commands from the root of the repository. Nothing here changes a file unless the
 
 - `pnpm check`, about 3 minutes: types, biome, every test; must exit 0 before a commit.
 - `pnpm gate`, about 50 s: the reference bodies: measured planets, the Solar System, Venus, named bodies, threshold bodies, the digests; `--accept` keeps a meant shift, a broken bound stays an error.
+- `pnpm gate --detail 8` (2, 4, 8 or 16), about 20 s: how far four of those groups are from a finer past; never fails.
 - `pnpm census`, about 50 s: counts over made systems; writes `docs/generated/census.md`; `--check` says if it is current.
 - `pnpm consistency`, about 30 s: flaws of 1000 made systems; must be 0.
 - `pnpm stability`, about 5 minutes: which systems lose a body over thousands of turns.

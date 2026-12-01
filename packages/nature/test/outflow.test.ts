@@ -201,7 +201,7 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
       steam: 2e6 * YEAR,
       clear: 5e6 * YEAR,
     };
-    const walk = walkOf(body, course, record, undefined, undefined, () => ({
+    const walk = walkOf(body, course, record, 1, undefined, undefined, () => ({
       oxygen: 0,
       nitrogen: 0.01 * carbon * ice * mass,
       carbon: carbon * ice * mass,

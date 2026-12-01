@@ -240,7 +240,7 @@ test("an event stands between two steps of the past and is spread over neither",
     room: 0,
     age: 4 * GIGAYEAR,
   };
-  const walk = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, freed);
+  const walk = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, freed, 1);
   walk.to(body.age);
   const before = walk.nodes.filter(({ time }) => time < at);
   const after = walk.nodes.filter(({ time }) => time >= at);
@@ -249,7 +249,7 @@ test("an event stands between two steps of the past and is spread over neither",
   assert.equal(after[0].time, at);
   const [last] = before.slice(-1);
   assert.ok(last.time > 0.998 * at, `${last.time / at}`);
-  const still = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, laid);
+  const still = walkOf(body, { done: YEAR, airborne: false, dawn: 0 }, laid, 1);
   still.to(body.age);
   assert.equal(walk.nodes.length, still.nodes.length + 2);
 });
@@ -387,6 +387,7 @@ test("each step of a climate reads the day of its time", () => {
         lent: 0,
         stretch: 0,
         tied: false,
+        detail: 1,
         past: null,
         record: recordOf(
           shine,
@@ -573,6 +574,7 @@ const swinging = (orbit: number, most: number) => {
     lent: 0,
     stretch: 0,
     tied: false,
+    detail: 1,
     past: null,
     record,
     course: { done: 3e7 * YEAR, airborne: false, dawn: 3e7 * YEAR, steam: 2e6 * YEAR },

@@ -217,11 +217,12 @@ import type {
 } from "./types.ts";
 import { angleBetween, cross, dot, normalize, slerp } from "./vector.ts";
 import { rounded, warmedOf } from "./warmed.ts";
-import { bornAt, type Course, grownShare, sentOf, WHOLE } from "./water.ts";
+import { bornAt, type Course, detailOf, grownShare, sentOf, WHOLE } from "./water.ts";
 
 export interface Plan {
   star: number | null;
   age?: number | null;
+  detail?: number;
 }
 
 const INNER_EDGE = 0.02 * ASTRONOMICAL_UNIT;
@@ -379,6 +380,7 @@ const locked = new WeakMap<Body[], Stepped[]>();
 
 function laid(world: number, plan: Plan): Laid {
   widths.clear();
+  const detail = detailOf(plan);
   const random = createRandom(world ^ SYSTEM_SALT);
   const taken = new Set<string>();
   const marks = createRandom(world ^ MARK_SALT);
@@ -1248,6 +1250,7 @@ function laid(world: number, plan: Plan): Laid {
           orbit: reach,
           stretch: drift.stretch,
           tied: false,
+          detail,
         };
         draft.physics = worn(shaped(moon.lot, here), moon.lot, 1, moment, []);
         draft.absent = !remains(draft.physics);
@@ -1491,6 +1494,7 @@ function laid(world: number, plan: Plan): Laid {
         lent: zone.lent,
         stretch: laid,
         tied,
+        detail,
         past: null,
         hard: sentOf(zone.shine, zone.airy),
       };
@@ -1929,6 +1933,7 @@ function laid(world: number, plan: Plan): Laid {
           orbit: reach,
           stretch: round,
           tied: bound,
+          detail,
           ...(bound ? { pulls: kneadsAt(age) } : {}),
         };
         draft.physics = worn(shaped(lot, here, share, fed), lot, share, age, turned.torn(age));
@@ -2031,6 +2036,7 @@ function laid(world: number, plan: Plan): Laid {
         age,
         { random, turns, rare },
         course,
+        detail,
         lot,
       );
       const hold = hillOf(orbit * (1 - stretch), birth.mass, star.mass);
@@ -2177,6 +2183,7 @@ function laid(world: number, plan: Plan): Laid {
           lent: zone.lent + lightAt(glowing, edge),
           stretch: 0,
           tied: false,
+          detail,
           past: null,
           record: steadily(bared),
           hard: sentOf(zone.shine, zone.airy),
@@ -2425,6 +2432,7 @@ function laid(world: number, plan: Plan): Laid {
                 orbit,
                 stretch: 0,
                 tied: false,
+                detail,
                 pulls: pullsAt?.(age),
               }),
               disks: [],
@@ -3978,7 +3986,8 @@ function laidFor(world: number, plan: Plan, survey: boolean): Laid {
     kept.survey !== survey &&
     kept.world === world &&
     Object.is(kept.plan.star, plan.star) &&
-    Object.is(kept.plan.age, plan.age)
+    Object.is(kept.plan.age, plan.age) &&
+    detailOf(kept.plan) === detailOf(plan)
   ) {
     return kept.made;
   }

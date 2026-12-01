@@ -144,18 +144,27 @@ export function sentOf(shine: (time: number) => Shine, from: number): number {
   return sent;
 }
 
-export function nodesTo(age: number, marks: number[] = []): number[] {
+export function detailOf({ detail = 1 }: { detail?: number }): number {
+  if (!(detail >= 1)) {
+    throw new RangeError(`A detail of ${detail} is less than 1.`);
+  }
+  return detail;
+}
+
+export function nodesTo(age: number, detail: number, marks: number[] = []): number[] {
   const nodes: number[] = [...marks.filter((mark) => mark > FIRST && mark < age), age];
-  for (let step = 1; FIRST * 10 ** (step / NODES) < age; step++) {
-    nodes.push(FIRST * 10 ** (step / NODES));
+  const decade = NODES * detail;
+  for (let step = 1; FIRST * 10 ** (step / decade) < age; step++) {
+    nodes.push(FIRST * 10 ** (step / decade));
   }
   return nodes.sort((left, right) => left - right);
 }
 
-function nodeAround(time: number, marks: number[]): [from: number, to: number] {
-  const step = Math.floor(NODES * Math.log10(time / FIRST) + NODE_SLACK);
-  let from = FIRST * 10 ** (step / NODES);
-  let to = FIRST * 10 ** ((step + 1) / NODES);
+function nodeAround(time: number, detail: number, marks: number[]): [from: number, to: number] {
+  const decade = NODES * detail;
+  const step = Math.floor(decade * Math.log10(time / FIRST) + NODE_SLACK);
+  let from = FIRST * 10 ** (step / decade);
+  let to = FIRST * 10 ** ((step + 1) / decade);
   for (const mark of marks) {
     if (mark <= time) {
       from = Math.max(from, mark);
@@ -170,9 +179,10 @@ export function pastOf(
   body: Grown,
   course: Course,
   record: Chronicle,
+  detail: number,
   opening: Opening | null = null,
 ): Past {
-  const walk = walkOf(body, course, record, unseen, undefined, undefined, null, opening);
+  const walk = walkOf(body, course, record, detail, unseen, undefined, undefined, null, opening);
   walk.to(body.age);
   return { lost: walk.lost, nodes: walk.nodes };
 }
@@ -203,6 +213,7 @@ export function walkOf(
   body: Grown,
   course: Course,
   record: Chronicle,
+  detail: number,
   tipped: Tipped = unseen,
   seeping: Seeping = () => null,
   mixing: () => Mixed = () => UNMIXED,
@@ -218,7 +229,7 @@ export function walkOf(
   const nodes: Then[] = [];
   const clear = course.clear ?? 0;
   const marks = [...record.marks, course.done, freezing];
-  const times = nodesTo(body.age, marks).filter((time) => time > before);
+  const times = nodesTo(body.age, detail, marks).filter((time) => time > before);
   const marked = marks.filter((mark) => mark > FIRST);
   const hard = (time: number) => record.shine(time).hard;
   const at = (time: number) => {
@@ -417,8 +428,8 @@ export function walkOf(
       if (last === undefined || next === undefined) {
         return;
       }
-      const [from, to] = nodeAround(last, marked);
-      const parts = Math.ceil((to - from) / WET_STEP);
+      const [from, to] = nodeAround(last, detail, marked);
+      const parts = Math.ceil(((to - from) * detail) / WET_STEP);
       const width = (to - from) / parts;
       const part = Math.round((last - from) / width) + 1;
       const fine = from + width * part;
@@ -432,7 +443,8 @@ export function walkOf(
       if (arose === null || next === undefined) {
         return;
       }
-      const fine = Math.max(time * (1 + WARMING_LEAST), arose + (time - arose) * 10 ** (1 / NODES));
+      const least = time * (1 + WARMING_LEAST / detail);
+      const fine = Math.max(least, arose + (time - arose) * 10 ** (1 / (NODES * detail)));
       if (fine < next) {
         times.splice(nodes.length, 0, fine);
       }

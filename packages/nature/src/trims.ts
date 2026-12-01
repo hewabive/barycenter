@@ -131,6 +131,7 @@ export function trimmed(physics: Physics): Physics {
     ...(physics.rain === undefined ? {} : { rain: trimmedRain(physics.rain) }),
     ...(physics.limb === undefined ? {} : { limb: trimmedLimb(physics.limb) }),
     ...(physics.impacts === undefined ? {} : { impacts: trimmedImpacts(physics.impacts) }),
+    ...(physics.detail === undefined ? {} : { detail: physics.detail }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),
     lost: trim(physics.lost),

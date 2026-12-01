@@ -128,6 +128,7 @@ const rows: Body[][] = masses.map((mass) =>
       lent: 0,
       stretch: 0,
       tied,
+      detail: 1,
       lean,
       past: null,
     };

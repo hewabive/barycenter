@@ -28,6 +28,7 @@ export interface Site {
   lent: number;
   stretch: number;
   tied: boolean;
+  detail: number;
   lean?: number;
   past: Past | null;
   course?: Course | undefined;
@@ -48,7 +49,7 @@ export function turningAs(free: number | null): Leg["spin"] {
 }
 
 export function stillOf(
-  { star, distance, lent, stretch, tied, lean }: Omit<Site, "record">,
+  { star, distance, lent, stretch, tied, lean }: Omit<Site, "record" | "detail">,
   year: number,
   free: number | null = null,
   beacons: Beacon[] = [{ glow: () => 4 * Math.PI * lent, far: () => 1, slant: 0 }],

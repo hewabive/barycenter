@@ -20,7 +20,7 @@ import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import { type Site, STEAM_YEARS } from "./sites.ts";
 import type { Physics } from "./types.ts";
-import type { Course } from "./water.ts";
+import { type Course, detailOf } from "./water.ts";
 
 export interface Probe {
   suns: number;
@@ -38,6 +38,7 @@ export interface Probe {
   turn?: number;
   orbit?: number;
   seed?: number;
+  detail?: number;
 }
 
 const EARTH_LIGHT = 1361;
@@ -116,6 +117,7 @@ export function probeOf(probe: Probe): Physics {
     lent: 0,
     stretch: STRETCH,
     tied,
+    detail: detailOf(probe),
     past: null,
     course,
     lean: LEAN,

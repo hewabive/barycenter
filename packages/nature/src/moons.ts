@@ -213,6 +213,7 @@ export function moonsOf(
   age: number,
   dice: Dice,
   course: Course,
+  detail: number,
   bearing: Lot | null = null,
 ): Kin[] {
   const { random, turns, rare } = dice;
@@ -231,6 +232,7 @@ export function moonsOf(
       lent: warmed,
       stretch,
       tied: false,
+      detail,
       past: null,
       course,
       record: ridden(record, {
@@ -292,6 +294,7 @@ export function moonsOf(
       age,
       by,
       course,
+      detail,
       lot,
     );
     return {
@@ -432,7 +435,7 @@ export function moonsOf(
     const disks = lot.ring.filter(({ ice }) => worst <= (ice > RING_ICY ? ICE_LOST : RING_HEAT));
     const own = { mass, radius, iron, rock, ice, gas, vigor, orbit, stretch, disks };
     const moon = { ...host, ...own };
-    moonsOf(moon, host, star, distance, lent, record, depth + 1, false, age, dice, course);
+    moonsOf(moon, host, star, distance, lent, record, depth + 1, false, age, dice, course, detail);
   };
   const passOver = (): void => {
     const icy = host.ice >= ICY_SHARE;

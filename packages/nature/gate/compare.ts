@@ -49,6 +49,7 @@ export interface Break {
 export type Golden = Record<string, Cell[]>;
 
 export const TOLERANCE: Tolerance = { heat: 0.02, factor: 1.2 };
+const TIMES_PLAIN = [1e-3, 1e4];
 const FLOORS: Record<Exclude<Measure, "heat">, number> = {
   air: 1e-5,
   nitrogen: 1e-5,
@@ -80,6 +81,21 @@ function movesOf(row: Row, old: Cell[]): Move[] {
         : was === now;
     return held ? [] : [{ row: row.name, of, old: was, now }];
   }).flat();
+}
+
+export function changeOf(of: Measure, old: Cell, now: Cell): string {
+  if (typeof old !== "number" || typeof now !== "number") {
+    return old === now ? "=" : "other";
+  }
+  if (of === "heat") {
+    const percent = old === 0 ? 0 : 100 * (now / old - 1);
+    return Math.abs(percent) < 0.05 ? "=" : `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
+  }
+  const [was, is] = [old, now].map((value) => Math.max(value, FLOORS[of]));
+  const times = is / was;
+  const plain = times >= TIMES_PLAIN[0] && times < TIMES_PLAIN[1];
+  const said = plain ? Number(times.toPrecision(3)) : times.toExponential(0);
+  return Math.abs(times - 1) < 0.005 ? "=" : `x${said}`;
 }
 
 export function compared(rows: Row[], golden: Golden): Move[] {
