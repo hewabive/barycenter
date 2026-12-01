@@ -17,7 +17,7 @@ import {
   stocked,
 } from "../src/physics.ts";
 import { sectionOf } from "../src/section.ts";
-import { type Beneath, deepGround, limbOf, litGround } from "../src/steam.ts";
+import { type Beneath, companyOf, deepGround, limbOf, litGround } from "../src/steam.ts";
 import type { Gas } from "../src/types.ts";
 
 const BAR = 1e5;
@@ -205,7 +205,26 @@ test("gases beside steam dilute it and hold only the light it lets through, as C
     const found = taking(1e4, SUN_HEAT, mixed(260, water)) / steam;
     near(found, ground, share, `Cmiel, ${water} of steam`);
   }
-  near(taking(66300, SUN_HEAT, mixed(493, 33 / 493), 8.52), 2000, 0.1, "Nicholls, HD 63433 d");
+  near(taking(66300, SUN_HEAT, mixed(493, 33 / 493), 8.52), 2000, 0.06, "Nicholls, HD 63433 d");
+  for (const [sent, hue, half, quarter, share] of [
+    [300, 2600, 0.972, 0.943, 0.03],
+    [1e3, 2600, 0.974, 0.942, 0.03],
+    [1e4, 2600, 0.97, 0.944, 0.03],
+    [1e3, 3000, 0.933, 0.869, 0.1],
+    [5600, 3000, 0.956, 0.918, 0.03],
+    [1e4, 3400, 0.963, 0.93, 0.03],
+    [1e3, SUN_HEAT, 0.925, 0.851, 0.03],
+    [1e5, SUN_HEAT, 0.973, 0.951, 0.03],
+  ]) {
+    const steam = 100 * BAR;
+    const deep = litGround(sent, steam, EARTH_PULL, hue);
+    const beside = (carbon: number) => {
+      const company = companyOf(stocked({ water: steam, "carbon dioxide": carbon * BAR }));
+      return litGround(sent, steam, EARTH_PULL, hue, company) / deep;
+    };
+    near(beside(100), half, share, `a column, half of it steam, ${sent} W/m² around ${hue} K`);
+    near(beside(300), quarter, share, `a column, a quarter, ${sent} W/m² around ${hue} K`);
+  }
   for (const [carbon, ground] of [
     [1, 1082],
     [10, 1075],

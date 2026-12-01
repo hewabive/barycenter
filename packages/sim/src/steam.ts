@@ -93,7 +93,7 @@ const HIDDEN_HEAT = [1155, 4.753];
 const DEEPEST = 8.13e7;
 const THIN_POWER = 0.3;
 const FOREIGN = 0.19;
-const DILUTED = 162;
+const DILUTED = 0.13;
 const REACHED = [5e5, 1.1];
 const TURNS = 40;
 const CLOSE = 1e-6;
@@ -156,7 +156,8 @@ export function companyOf(parts: number[]): Company {
 
 function widenedAs(steam: number, { weight, moles }: Company): number {
   const own = steam / WEIGHT_LIST[WATER];
-  return (steam + weight) * (FOREIGN + ((1 - FOREIGN) * own) / (own + moles));
+  const widening = (steam + weight) * (FOREIGN + ((1 - FOREIGN) * own) / (own + moles));
+  return Math.sqrt(steam * widening);
 }
 
 export function litGround(
@@ -176,7 +177,9 @@ export function litGround(
     (Math.max(bare, thickGround(light, pressed, hue)) / bare) ** 4 - 1;
   const laid = Math.max(steam, (PRESSED[0] * pull) / EARTH_GRAVITY);
   const read = Math.max(PRESSED[0], (widenedAs(laid, company) * EARTH_GRAVITY) / pull);
-  const held = heldAt(Math.log(read)) * (laid / (laid + company.weight)) ** (DILUTED / bare);
+  const over = heldAt(Math.log(read));
+  const lift = (1 + over) ** 0.25 - 1;
+  const held = over * (laid / (laid + company.weight)) ** (DILUTED * lift);
   if (column >= PRESSED[0]) {
     return bare * (1 + held) ** 0.25;
   }
