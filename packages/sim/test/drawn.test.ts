@@ -43,6 +43,7 @@ import {
   weightOf,
   wrapped,
 } from "../src/index.ts";
+import { rockHeatAt } from "../src/interior.ts";
 import {
   BURST_LEAST,
   densityOf,
@@ -51,6 +52,7 @@ import {
   lifeOf,
   mainOf,
   SUN_RADIUS,
+  shareOf,
   starGlow,
   starLife,
   starRadius,
@@ -277,7 +279,11 @@ test("a world on a long oval is hot at its nearest and cold at its farthest", ()
         assert.ok(Math.abs(heatAt(system, body.id, farthest) - coldest) < 1e-6 * heat, label);
         const moons = system.bodies.filter((moon) => moon.parent === body.id);
         assert.ok(
-          moons.every((moon) => moon.physics.hottest > moon.physics.coldest),
+          moons.every(
+            ({ physics: moon }) =>
+              moon.hottest > moon.coldest ||
+              moon.heat >= rockHeatAt(2000, shareOf(moon, "water") * moon.air) - 1,
+          ),
           label,
         );
         swung += 1;

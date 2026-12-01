@@ -2268,24 +2268,42 @@ export function heatStore(physics: Physics, season: number): number {
   return air + sea + ground;
 }
 
+function easeUnder(lit: number, black: number, star: number): number {
+  if (!(lit > black) || !Number.isFinite(star)) {
+    return 1;
+  }
+  return lit < star ? Math.log(star / lit) / Math.log(star / black) : 0;
+}
+
+export function easeOf(climate: Climate, light: number): number {
+  const { air, heat, dark, bright, slope, sent } = climate;
+  if (!(air > 0) || sent !== undefined || bright === undefined || slope === undefined) {
+    return 1;
+  }
+  return (light * (1 - bright)) / (slope * heat * (1 - Math.min(1, (dark / heat) ** 4)));
+}
+
 export function swingOf(
   physics: Physics,
   sun: number,
   sweep: number,
   season: number,
   dark = starHeat(physics.glow, physics.radius),
+  star = Number.POSITIVE_INFINITY,
+  ease = 1,
 ): [coldest: number, hottest: number] {
   if (sweep <= 0 || season <= 0 || physics.light <= 0) {
     return [physics.heat, physics.heat];
   }
   const part = Math.min(1, sun / physics.light);
-  const own = (dark / physics.heat) ** 4;
+  const own = Math.min(1, (dark / physics.heat) ** 4);
   const slack = heatStore(physics, season) / (4 * RADIATION * physics.heat ** 3);
   const follow = 1 / Math.hypot(1, (2 * Math.PI * slack) / season);
   const even = (1 - sweep ** 2) ** 0.25;
+  const most = easeUnder(physics.heat * (1 - own) ** 0.25, heldHeat(physics.light / 4), star);
   const at = (reach: number) => {
     const lit = 1 + part * ((even / reach) ** 2 - 1);
-    const bare = (1 + (1 - Math.min(1, own)) * (lit - 1)) ** 0.25;
+    const bare = (1 + (1 - own) * (lit - 1)) ** ((lit > 1 ? Math.min(ease, most) : ease) / 4);
     return physics.heat * (1 + follow * (bare - 1));
   };
   return [at(1 + sweep), at(1 - sweep)];

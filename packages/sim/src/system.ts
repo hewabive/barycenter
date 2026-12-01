@@ -125,6 +125,7 @@ import {
   EARTH_AIR,
   EARTH_MASS,
   EARTH_RADIUS,
+  easeOf,
   envelopeOf,
   fledBetween,
   fledShares,
@@ -349,6 +350,7 @@ export interface Plan {
 
 interface Beat {
   sun: number;
+  heat: number;
   sweep: number;
   season: number;
 }
@@ -1613,6 +1615,7 @@ type Warmed = Pick<
 
 interface Warming {
   dark: number;
+  ease: number;
   again: ((flow: number, beneath: Beneath | null) => Warmed) | null;
 }
 
@@ -3029,7 +3032,11 @@ function shaped(
         warmable(next, body);
         return body;
       };
-      warmings.set(bands, { dark: from.climate.dark, again: marched === null ? again : null });
+      warmings.set(bands, {
+        dark: from.climate.dark,
+        ease: easeOf(from.climate, light),
+        again: marched === null ? again : null,
+      });
     }
   };
   warmable(made, formed);
@@ -4451,7 +4458,12 @@ function warmedOf(
   host: Physics,
   pulls: Pull[] | undefined,
   shares: boolean,
-): { physics: Physics; dark: number | undefined; stretch: number | null } {
+): {
+  physics: Physics;
+  dark: number | undefined;
+  ease: number | undefined;
+  stretch: number | null;
+} {
   const warmingOf = ({ bands }: Physics) => (bands === undefined ? undefined : warmings.get(bands));
   let now = physics;
   let stretch: number | null = null;
@@ -4486,7 +4498,8 @@ function warmedOf(
       break;
     }
   }
-  return { physics: now, dark: warmingOf(now)?.dark, stretch };
+  const warming = warmingOf(now);
+  return { physics: now, dark: warming?.dark, ease: warming?.ease, stretch };
 }
 
 function fed(bodies: Body[]): Body[] {
@@ -4900,6 +4913,7 @@ function laid(world: number, plan: Plan): Laid {
   };
   const beatOf = (planet: Physics, sun: Physics, distance: number): Beat => ({
     sun: lightAt(sun.glow, distance),
+    heat: sun.heat,
     sweep: planet.stretch,
     season: planet.year,
   });
@@ -7558,7 +7572,7 @@ function laid(world: number, plan: Plan): Laid {
   paced(present);
   const warm = present.map((live) =>
     live.parent === null
-      ? { physics: live.physics, dark: undefined, stretch: null }
+      ? { physics: live.physics, dark: undefined, ease: undefined, stretch: null }
       : warmedOf(
           live.physics,
           trimmed(present[live.parent].physics),
@@ -7832,7 +7846,15 @@ function laid(world: number, plan: Plan): Laid {
     const [coldest, hottest] =
       beat === null
         ? [live.physics.heat, live.physics.heat]
-        : swingOf(live.physics, beat.sun, beat.sweep, beat.season, warm[seats[at]].dark);
+        : swingOf(
+            live.physics,
+            beat.sun,
+            beat.sweep,
+            beat.season,
+            warm[seats[at]].dark,
+            beat.heat,
+            warm[seats[at]].ease,
+          );
     const physics = trimmed({
       ...live.physics,
       coldest,

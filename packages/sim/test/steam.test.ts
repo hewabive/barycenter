@@ -9,12 +9,14 @@ import {
   EARTH_LIGHT,
   EARTH_MASS,
   EARTH_RADIUS,
+  easeOf,
   GRAVITY,
   moltenOf,
   RADIATION,
   SUN_GLOW,
   SUN_HEAT,
   stocked,
+  swingOf,
 } from "../src/physics.ts";
 import { sectionOf } from "../src/section.ts";
 import { type Beneath, companyOf, deepGround, limbOf, litGround } from "../src/steam.ts";
@@ -262,6 +264,51 @@ test("light through steam warms no ground past its star, however cold the star",
         before = ground;
         const { heat } = under(sent, hue, { water: bars, "carbon dioxide": 100 });
         assert.ok(heat < hue, `and 100 bar of carbon dioxide: ${heat}`);
+      }
+    }
+  }
+});
+
+test("along its path a world under steam warms as its climate does, and no further than its star", () => {
+  const over = (heat: number, light: number, sweep: number, star: number, ease: number) => {
+    const season = 1e12;
+    const still = { mass: EARTH_MASS, radius: EARTH_RADIUS, iron: 0.3, rock: 0.7, ice: 0, gas: 0 };
+    const path = { orbit: 1e11, stretch: sweep, year: season, day: 1e5, disks: [] };
+    const state = { heat, coldest: heat, hottest: heat, glow: 0, light, air: 0, gases: [] };
+    const rest = { lost: 0, life: 0, vigor: 0.5, age: GIGAYEAR };
+    return swingOf({ ...still, ...path, ...state, ...rest }, light, sweep, season, 0, star, ease);
+  };
+  const sweep = 0.3;
+  const even = Math.sqrt(1 - sweep ** 2);
+  for (const [hue, share] of [
+    [3400, 0.06],
+    [SUN, 0.03],
+    [7000, 0.03],
+  ]) {
+    for (const light of [1000, 3000, 10000]) {
+      const air = { water: 270 };
+      const climate = under(light, hue, air);
+      const [coldest, hottest] = over(
+        climate.heat,
+        4 * light,
+        sweep,
+        hue,
+        easeOf(climate, 4 * light),
+      );
+      const at = (reach: number) => under((light * even) / reach ** 2, hue, air).heat;
+      near(hottest, at(1 - sweep), share, `nearest, ${light} W/m² around ${hue} K`);
+      near(coldest, at(1 + sweep), share, `farthest, ${light} W/m² around ${hue} K`);
+    }
+  }
+  for (const star of [2000, 4651]) {
+    for (const black of [0.1, 0.3, 0.6]) {
+      for (const heat of [0.5, 0.8, 0.99]) {
+        const light = 4 * RADIATION * (black * star) ** 4;
+        for (const path of [0.1, 0.5, 0.9]) {
+          const [, hottest] = over(heat * star, light, path, star, 1);
+          const nearest = (black * (1 - path ** 2) ** 0.125) / Math.sqrt(1 - path);
+          assert.ok(heat < black || nearest > 1 || hottest <= star * (1 + 1e-9), `${hottest}`);
+        }
       }
     }
   }
