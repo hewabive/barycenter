@@ -91,10 +91,10 @@ Elsewhere:
 
 ## Known wrong
 
-- Venus of 3 oceans and more keeps 22 to 322 bar of oxygen (gate `venus`) where Venus holds none: escape by its ions and by the wind of the Sun is lacking. How it lost its oxygen is not settled (E6). No issue yet.
-- The melt and the sulfur of an Earth with no life give off 0.55·10^12 a year (E1) where its volcanoes give 4.8 ± 3.6·10^12 (Kasting 2013); `gases.md` has the melt's. No issue yet.
-- The air Krissansen-Totton and others (2021) find rich in oxygen around a Sun over about 50 oceans or under 0.3 is not made: it starts from slow escape past a cold top of 210 K, where ours is at 145 K (E8). No issue yet.
-- The oxygen magma takes does not oxidize its gas, where it would once the magma is full (Wordsworth, Schaefer and Fischer 2018). Solid rock takes none, where a mantle that turns over could take thousands of bar (Zahnle and Catling 2017, section 6.4). No issue yet.
+- Venus of 3 oceans and more keeps 22 to 322 bar of oxygen (gate `venus`) where Venus holds none: escape by its ions and by the wind of the Sun is lacking. How it lost its oxygen is not settled (E6). Issue #47.
+- The melt and the sulfur of an Earth with no life give off 0.55·10^12 a year (E1) where its volcanoes give 4.8 ± 3.6·10^12 (Kasting 2013); `gases.md` has the melt's. Issue #48.
+- The air Krissansen-Totton and others (2021) find rich in oxygen around a Sun over about 50 oceans or under 0.3 is not made: it starts from slow escape past a cold top of 210 K, where ours is at 145 K (E8). Issue #49.
+- The oxygen magma takes does not oxidize its gas, where it would once the magma is full (Wordsworth, Schaefer and Fischer 2018). Solid rock takes none, where a mantle that turns over could take thousands of bar (Zahnle and Catling 2017, section 6.4). Issue #50.
 
 ## Left out
 
