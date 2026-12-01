@@ -2,7 +2,7 @@ import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
-import { type Beneath, deepGround, litGround, reachedUnder } from "./steam.ts";
+import { type Beneath, companyOf, deepGround, litGround, reachedUnder } from "./steam.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
 import { WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
@@ -1876,6 +1876,8 @@ function reckonedClimate(given: Volatiles): Climate {
   const cold = given.cold ?? Number.POSITIVE_INFINITY;
   const mixed = given.cold === undefined ? null : mixedOf(given, cold);
   const settle = (pooled: boolean, boiled = false) => {
+    const veilOf = (partials: number[]) =>
+      boiled ? throughSteam((partials[WATER] * EARTH_GRAVITY) / given.pull) : 1;
     const groundOver = (
       lit: number,
       inner: number,
@@ -1889,18 +1891,18 @@ function reckonedClimate(given: Volatiles): Climate {
       const passing = passingThrough(partials, given.pull, !boiled);
       const shone = lit * (hue.open[0] + passing * (hue.open[1] - hue.open[0])) + inner;
       const grown = Math.max(bare, shoneGround(shone, held, passing));
+      const gain = grown / bare;
       const above = aloft * lit;
-      const spent = above > 0 ? above * ((grown / bare) ** 4 - 0.5) : 0;
       if (boiled) {
-        const steamed = litGround(RADIATION * lit, partials[WATER], given.pull, given.hue);
-        return Math.min(most, (steamed ** 4 + grown ** 4 - bare ** 4 - spent) ** 0.25);
+        const wet = partials[WATER];
+        const steamed = litGround(RADIATION * lit, wet, given.pull, given.hue, companyOf(partials));
+        const reached = reachedUnder(wet, given.pull) * (lit - above) + inner;
+        const spent = (veilOf(partials) * above) / 2;
+        return Math.min(most, (steamed ** 4 + (gain ** 4 - 1) * reached - spent) ** 0.25);
       }
-      return Math.min(most, spent > 0 ? (grown ** 4 - spent) ** 0.25 : grown);
+      return Math.min(most, above > 0 ? (grown ** 4 - above * (gain ** 4 - 0.5)) ** 0.25 : grown);
     };
     const skied = (ground: number) => (ground ** 4 + SKY_FOURTH) ** 0.25;
-    const takenBy = (partials: number[]) =>
-      oxygenTaken(partials, given.pull, hue) *
-      (boiled ? throughSteam((partials[WATER] * EARTH_GRAVITY) / given.pull) : 1);
     const clouded = pooled ? BRIGHT_AIR : 0;
     const dimmed = (bright: number, taken: number) =>
       bright - taken * Math.max(0, bright - clouded);
@@ -1924,9 +1926,9 @@ function reckonedClimate(given: Volatiles): Climate {
       const partials = partialsAt(heat);
       const air = sumOf(partials);
       const thick = air > TRIPLE_AIR;
-      const taken = thick ? takenBy(partials) : 0;
+      const taken = thick ? oxygenTaken(partials, given.pull, hue) : 0;
       const bright = thick
-        ? dimmed(brightOf(partials, air, given.pull, hue, heat, boiled), taken)
+        ? dimmed(brightOf(partials, air, given.pull, hue, heat, boiled), taken * veilOf(partials))
         : given.frozen
           ? BRIGHT_ICE
           : BRIGHT_DUST;

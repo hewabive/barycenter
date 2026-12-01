@@ -52,14 +52,25 @@ function brightOver(light: number, hue: number, bars: Partial<Record<Gas, number
   return under(light, hue, bars).bright ?? Number.NaN;
 }
 
-function taking(sent: number, hue: number, bars: Partial<Record<Gas, number>>): number {
+function taking(
+  sent: number,
+  hue: number,
+  bars: Partial<Record<Gas, number>>,
+  pull = EARTH_PULL,
+): number {
   let light = sent;
-  let found = under(light, hue, bars);
+  let found = under(light, hue, bars, pull);
   for (let turn = 0; turn < 60; turn++) {
     light *= sent / (light * (1 - (found.bright ?? 0)));
-    found = under(light, hue, bars);
+    found = under(light, hue, bars, pull);
   }
   return found.heat;
+}
+
+function mixed(bars: number, water: number): Partial<Record<Gas, number>> {
+  const weight = water * 18.015 + (1 - water) * 44.01;
+  const steam = (bars * water * 18.015) / weight;
+  return { water: steam, "carbon dioxide": bars - steam };
 }
 
 function near(found: number, wanted: number, share: number, label: string) {
@@ -178,6 +189,46 @@ test("hot ground under thick dry air shines out by the light its air lets in, as
       }
     }
   }
+});
+
+test("gases beside steam dilute it and hold only the light it lets through, as Cmiel finds", () => {
+  const steam = taking(1e4, SUN_HEAT, { water: 260 });
+  for (const [water, ground, share] of [
+    [0.8, 2231 / 2310, 0.02],
+    [0.6, 2179 / 2310, 0.02],
+    [0.4, 2095 / 2310, 0.02],
+    [0.2, 1983 / 2310, 0.02],
+    [0.1, 1911 / 2273, 0.02],
+    [0.06, 1863 / 2273, 0.02],
+    [0.02, 1769 / 2273, 0.04],
+  ]) {
+    const found = taking(1e4, SUN_HEAT, mixed(260, water)) / steam;
+    near(found, ground, share, `Cmiel, ${water} of steam`);
+  }
+  near(taking(66300, SUN_HEAT, mixed(493, 33 / 493), 8.52), 2000, 0.1, "Nicholls, HD 63433 d");
+  for (const [carbon, ground] of [
+    [1, 1082],
+    [10, 1075],
+  ]) {
+    const air = { water: 10, "carbon dioxide": carbon };
+    near(under(500, SUN_HEAT, air, VENUS_PULL).heat, ground, 0.07, `a column, ${carbon} bar`);
+  }
+  for (const water of [100, 1000, 10000]) {
+    for (const light of [300, 1000, 10000, 100000]) {
+      const alone = under(light, SUN, { water }).heat;
+      for (const other of ["carbon dioxide", "nitrogen", "oxygen"] as const) {
+        const { heat } = under(light, SUN, { water, [other]: 100 });
+        assert.ok(heat <= alone, `${water} bar, ${light} W/m², ${other}: ${heat} over ${alone}`);
+      }
+    }
+  }
+});
+
+test("deep steam beside a star keeps its ground far under it, whatever gas it holds", () => {
+  const sent = RADIATION * 831 ** 4;
+  const alone = taking(sent, 4651, { water: 18800 }, 11);
+  near(alone, 2028, 0.04, "a column of ours");
+  near(taking(sent, 4651, { water: 18800, "carbon dioxide": 717 }, 11), alone, 0.005, "Oltua");
 });
 
 test("a trace of steam warms no more than a trace, and more of it warms more, at any light", () => {

@@ -92,6 +92,8 @@ const HIDDEN_AT = 1e7;
 const HIDDEN_HEAT = [1155, 4.753];
 const DEEPEST = 8.13e7;
 const THIN_POWER = 0.3;
+const FOREIGN = 0.19;
+const DILUTED = 162;
 const REACHED = [5e5, 1.1];
 const TURNS = 40;
 const CLOSE = 1e-6;
@@ -133,25 +135,58 @@ function thickGround(sent: number, pressed: number, hue: number): number {
   return Math.exp(near + (gridded(LOG_GROUNDS[seat + 1], sent, pressed) - near) * share);
 }
 
-export function litGround(sent: number, steam: number, pull: number, hue: number): number {
+export interface Company {
+  weight: number;
+  moles: number;
+}
+
+export const ALONE: Company = { weight: 0, moles: 0 };
+
+export function companyOf(parts: number[]): Company {
+  let weight = 0;
+  let moles = 0;
+  for (let index = 0; index < parts.length; index++) {
+    if (index !== WATER) {
+      weight += parts[index];
+      moles += parts[index] / WEIGHT_LIST[index];
+    }
+  }
+  return { weight, moles };
+}
+
+function widenedAs(steam: number, { weight, moles }: Company): number {
+  const own = steam / WEIGHT_LIST[WATER];
+  return (steam + weight) * (FOREIGN + ((1 - FOREIGN) * own) / (own + moles));
+}
+
+export function litGround(
+  sent: number,
+  steam: number,
+  pull: number,
+  hue: number,
+  company = ALONE,
+): number {
   const bare = (sent / RADIATION) ** 0.25;
   const column = (steam * EARTH_GRAVITY) / pull;
   if (!(column > 0)) {
     return bare;
   }
   const light = Math.log(sent);
+  const heldAt = (pressed: number) =>
+    (Math.max(bare, thickGround(light, pressed, hue)) / bare) ** 4 - 1;
+  const laid = Math.max(steam, (PRESSED[0] * pull) / EARTH_GRAVITY);
+  const read = Math.max(PRESSED[0], (widenedAs(laid, company) * EARTH_GRAVITY) / pull);
+  const held = heldAt(Math.log(read)) * (laid / (laid + company.weight)) ** (DILUTED / bare);
   if (column >= PRESSED[0]) {
-    return Math.max(bare, thickGround(light, Math.log(column), hue));
+    return bare * (1 + held) ** 0.25;
   }
-  const heldAt = (node: number) =>
-    (Math.max(bare, thickGround(light, LOG_PRESSED[node], hue)) / bare) ** 4 - 1;
-  const least = heldAt(0);
-  const next = heldAt(1);
+  const least = heldAt(LOG_PRESSED[0]);
+  const next = heldAt(LOG_PRESSED[1]);
   const power =
     next > least && least > 0
       ? Math.log(next / least) / (LOG_PRESSED[1] - LOG_PRESSED[0])
       : THIN_POWER;
-  return bare * (1 + least * (column / PRESSED[0]) ** Math.max(THIN_POWER, power)) ** 0.25;
+  return bare * (1 + held * (column / PRESSED[0]) ** Math.max(THIN_POWER, power)) ** 0.25;
 }
 
 export function reachedUnder(steam: number, pull: number): number {
@@ -261,10 +296,12 @@ interface Rung {
 function rungsOf({ mass, radius, air, gases, heat, sent, hue, beneath }: Veil): Rung[] {
   const wet = gases[WATER] ?? 0;
   const pull = (GRAVITY * mass) / radius ** 2;
+  const company = companyOf(gases);
   const flow = passedAt(beneath, rockHeatAt(beneath.rock, wet * air), heat);
   const steamAt = (pressure: number) => {
     const steam = wet * pressure;
-    return heatedGround(litGround(sent, steam, pull, hue), flow, steam, pull);
+    const beside = { weight: company.weight * pressure, moles: company.moles * pressure };
+    return heatedGround(litGround(sent, steam, pull, hue, beside), flow, steam, pull);
   };
   const spare = heat ** 4 - steamAt(air) ** 4;
   let dry = 0;
