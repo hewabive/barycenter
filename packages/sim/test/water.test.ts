@@ -166,3 +166,27 @@ test("steam stays with a body that binds it, however hot the top of its air", ()
     assert.ok(steam / outside > 0.8 && steam / outside < 1.25, `${label}: ${steam} of ${outside}`);
   }
 });
+
+const ONCE_ALTERNATING: [seed: number, name: string][] = [
+  [142046, "Kenois"],
+  [316264, "Kerath"],
+  [700788, "Momis"],
+];
+
+test("a sea and the cloud over it are found together and do not come and go by turns", () => {
+  for (const [seed, name] of ONCE_ALTERNATING) {
+    const { bodies } = sketchSystem(seed, { star: null });
+    const past = bodies.find((body) => body.name === name)?.physics.vent?.past ?? [];
+    let turns = 0;
+    let most = 0;
+    past.forEach(({ open, flooded }, at) => {
+      const before = past[at - 1];
+      const turned =
+        before !== undefined && flooded > 0 && before.flooded > 0 && open > 0 !== before.open > 0;
+      turns = turned ? turns + 1 : 0;
+      most = Math.max(most, turns);
+    });
+    assert.ok(past.filter(({ open }) => open > 0).length > 2, `seed ${seed}, ${name}`);
+    assert.ok(most < 3, `seed ${seed}, ${name} turns ${most} times in a row`);
+  }
+});

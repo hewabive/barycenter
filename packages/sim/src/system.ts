@@ -784,6 +784,7 @@ const WARM_ROUNDS = 8;
 const WARM_CLOSE = 1e-3;
 const SWITCHING = 1e-4;
 const RESIDUE = 1e-12;
+const DECK_HALVINGS = 5;
 const THAWING = 0.25;
 const WASHING = 0.25;
 const BALANCE_CLIMATE = 1e-5;
@@ -1986,11 +1987,18 @@ function shaped(
   };
   const nitrogenOf = (degassed: number, grown: number, column: number, mass: number) =>
     (nitrogenGiven(parted, degassed) * grown * column) / mass;
+  const deckOver = (
+    sky: () => Sky,
+    light: number,
+    radius: number,
+    hue: number,
+    air: number,
+  ): Deck => (surfaces.length === 0 ? NO_DECK : deckingOf({ sky: sky(), light, hue, radius, air }));
   const deckFrom = (sky: () => Sky, light: number, radius: number, hue: number): Deck => {
     const before = surfaces[surfaces.length - 1];
     return before === undefined || before.open <= 0
       ? NO_DECK
-      : deckingOf({ sky: sky(), light, hue, radius, air: before.air });
+      : deckOver(sky, light, radius, hue, before.air);
   };
   let degassing = EARTH_DEGASSED;
   const bornAir = (moment: Moment): Pick<Tipping, "air" | "carbon"> => {
@@ -2261,11 +2269,8 @@ function shaped(
     return { ...settled, cycling: unfrozen <= 0 && flooded > 0 && assumed > THAWING };
   };
   type Balance = ReturnType<typeof zonedFor>;
-  const swungFor = (
-    ends: Ends | null,
-    solve: () => Balance,
-    place: Place,
-  ): Balance & { swung: Swung } => {
+  type Solved = Balance & { swung: Swung };
+  const swungFor = (ends: Ends | null, solve: () => Balance, place: Place): Solved => {
     const met = (found: Balance) =>
       ends === null
         ? found.zoned
@@ -2278,6 +2283,46 @@ function shaped(
     frost = swung.frost;
     const melted = solve();
     return { ...melted, swung: met(melted) };
+  };
+  const deckedFor = (
+    before: Deck,
+    full: (air: number) => Deck,
+    solve: (deck: Deck) => Solved,
+    standing: boolean,
+  ): Solved => {
+    const kept = frost;
+    const held = ({ swung }: Solved) => swung.bands.open > 0;
+    const again = (deck: Deck) => {
+      frost = kept;
+      return solve(deck);
+    };
+    const found = solve(before);
+    const had = before.deck > 0;
+    if (!standing || held(found) === had) {
+      return found;
+    }
+    const whole = had ? before : full(found.zoned.climate.air);
+    if (!(whole.deck > 0)) {
+      return found;
+    }
+    const other = again(had ? NO_DECK : whole);
+    if (held(other) !== had) {
+      return other;
+    }
+    let last = had ? other : found;
+    let low = 0;
+    let high = 1;
+    for (let halving = 0; halving < DECK_HALVINGS; halving++) {
+      const middle = (low + high) / 2;
+      const tried = again({ ...whole, deck: middle * whole.deck });
+      if (held(tried)) {
+        low = middle;
+        last = tried;
+      } else {
+        high = middle;
+      }
+    }
+    return last;
   };
   const keptFrom = (
     lost: number,
@@ -2390,29 +2435,39 @@ function shaped(
         flow,
         ...(biota === null || biota.ground === null ? {} : { ground: biota.ground }),
       };
-      deck = deckFrom(() => sky, place.host + place.lent + place.fall, radius, hue);
-      const { zoned, carbon, cycling, swung } = swungFor(
-        swinging?.ends(site.star.age) ?? null,
-        () =>
-          zonedFor(
-            {
-              time: site.star.age,
-              grown: grownNow,
-              mass,
-              radius,
-              light: lightAt(glow, site.distance),
-              boil: boilNow ?? boilsAt(volatilesOf(null)),
-            },
-            open * mass,
-            flows,
-            holding[DIOXIDE],
-            volatilesOf,
-            place,
-            fleeing,
-            true,
-            biota?.weathering ?? 1,
-          ),
-        place,
+      const shone = place.host + place.lent + place.fall;
+      const lit = lightAt(glow, site.distance);
+      const solve = (over: Deck) => {
+        deck = over;
+        return swungFor(
+          swinging?.ends(site.star.age) ?? null,
+          () =>
+            zonedFor(
+              {
+                time: site.star.age,
+                grown: grownNow,
+                mass,
+                radius,
+                light: lit,
+                boil: boilNow ?? boilsAt(volatilesOf(null)),
+              },
+              open * mass,
+              flows,
+              holding[DIOXIDE],
+              volatilesOf,
+              place,
+              fleeing,
+              true,
+              biota?.weathering ?? 1,
+            ),
+          place,
+        );
+      };
+      const { zoned, carbon, cycling, swung } = deckedFor(
+        deckFrom(() => sky, shone, radius, hue),
+        (air) => deckOver(() => sky, shone, radius, hue, air),
+        solve,
+        boilNow === undefined || lit < boilNow,
       );
       const { bands, winter } = swung;
       return {
@@ -2473,7 +2528,7 @@ function shaped(
     const gas = lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(node.mass) / gasShare(lot.mass));
     const held = holdingAt(node);
     const overhead = skyThen(node.time);
-    const deck = deckFrom(() => overhead, node.light, node.radius, node.hue);
+    let deck = NO_DECK;
     const taken = takenOf(column, node.mass);
     const span = node.time - ledger.time;
     const melted = shiftedFlows(flows, ledger.flows).melted;
@@ -2529,21 +2584,29 @@ function shaped(
       fled: leaving,
       cycling,
       swung,
-    } = swungFor(
-      swingThen(node.time)?.ends(node.time) ?? null,
-      () =>
-        zonedFor(
-          node,
-          open,
-          flows,
-          held[DIOXIDE],
-          volatilesOf,
+    } = deckedFor(
+      deckFrom(() => overhead, node.light, node.radius, node.hue),
+      (air) => deckOver(() => overhead, node.light, node.radius, node.hue, air),
+      (over) => {
+        deck = over;
+        return swungFor(
+          swingThen(node.time)?.ends(node.time) ?? null,
+          () =>
+            zonedFor(
+              node,
+              open,
+              flows,
+              held[DIOXIDE],
+              volatilesOf,
+              place,
+              fleeing,
+              false,
+              biota?.weathering ?? 1,
+            ),
           place,
-          fleeing,
-          false,
-          biota?.weathering ?? 1,
-        ),
-      place,
+        );
+      },
+      node.light < node.boil,
     );
     if (carbon !== null) {
       hoard = carbon.hoard;
