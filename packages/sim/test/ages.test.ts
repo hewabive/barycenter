@@ -123,7 +123,8 @@ test("a system is the same at every age, less what its star and its tides took",
         if (!starborn(body.physics) && !moon) {
           const { mass, iron } = body.physics;
           const lost = once.physics.mass - mass;
-          assert.ok(lost >= -5e-5 * mass, `${label}, ${body.name} grew`);
+          const drawn = body.physics.orbit < 0.99 * once.physics.orbit;
+          assert.ok(lost >= -(drawn ? 1e-4 : 1e-9) * mass, `${label}, ${body.name} grew`);
           assert.ok(lost <= once.physics.ice * once.physics.mass * (1 + 1e-4) + 1e-4 * mass, label);
           assert.ok(Math.abs((iron * mass) / (once.physics.iron * once.physics.mass) - 1) < 1e-4);
         }
