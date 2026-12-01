@@ -26,13 +26,13 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [water](water.md): water outside and inside the rock, followed from birth; [evidence](evidence/water.md)
 - [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md)
 - [nitrogen](nitrogen.md): nitrogen gathered, kept and given off; evidence with gases
-- [air-escape](air-escape.md): loss under hard light
+- [air-escape](air-escape.md): loss under hard light; [evidence](evidence/air-escape.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water
 - [steam](steam.md): the runaway, when ice opens, ground under steam, when it ends
 - [moist-leak](moist-leak.md): water lost past the cold trap
 - [warmth](warmth.md): pressure, balance, scattering, what each gas holds
-- [sea](sea.md): when there is sea, the land it leaves, salt
+- [sea](sea.md): when there is sea, the land it leaves, salt; [evidence](evidence/sea.md)
 - [bands](bands.md): light, heat and the year by latitude or angle from the star
 - [frost](frost.md): gas that lies on the ground, caps, glaciers, clathrate
 - [ice](ice.md): frozen sea, snow, ice without air, its colour

@@ -1,15 +1,15 @@
 # Evidence for `../gases.md` and `../nitrogen.md`
 
-Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. Bodies are lone and laid as in `heat.test.ts` at 4.567 billion years unless it says otherwise; melt, crust and gas below were run again for this page (computed here) save where it says "kept"; rates between two records of a past are read between them. A test that holds a comparison is named on the page of the rules.
+Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. Bodies are lone and laid as in `heat.test.ts` at 4.567 billion years unless it says otherwise; melt, crust and gas below were run again for this page (computed here); rates between two records of a past are read between them. A test that holds a comparison is named on the page of the rules.
 
 ## E1 Earth under plates (G2 to G5)
 
-- At 1622 K it melts from 2.1 GPa, about 63 km, up with a mean share of 0.11, a ridge crust of 8.0 km (kept) where 7 km is seen. It makes 8.9·10^13 kg of melt a year, 31 km³, where its ridges make 21 of the 34 km³ of crust the Earth makes a year (Kite and others 2009).
+- At 1622 K it melts from 2.1 GPa, about 63 km, up with a mean share of 0.11, a ridge crust of 8.1 km where 7 km is seen. It makes 8.9·10^13 kg of melt a year, 31 km³, where its ridges make 21 of the 34 km³ of crust the Earth makes a year (Kite and others 2009).
 - Its crust is 8.5 km thick on the mean, holds 2.7 percent of its heat sources and raises its solidus by 3.6 K. It passes 0.247 of its mantle through melt, 0.074 by 0.5 billion years.
 
 ## E2 Earth under a still lid (G2 to G5)
 
-- The rise of a still lid is about twelve times the pace of ridges at 2000 K (kept).
+- A still lid over 2000 K rises at 2.9 mm a year, six times the 0.48 mm of the Earth's plates, 77 km thick (computed here).
 - Gas 0.23 by 4.567 billion years, 0.089 by 0.5 where plates have given 0.074: Kite and others (2009) find a still lid melting more at first and stopping after a few billion years.
 - Melt, km³ a year: 330 at first, most of it bringing up the heat over 2000 K, 230 at 0.25 billion years, 190 at 0.5, 130 at 1, 75 at 2, 29 at 3, none from 4.2. The still-lid Earth of Foley and Smye (2018, read off their figure 4) melts about 1000 at first and 200 at 0.5 billion years, ten times the eruption it shows, as they let a tenth erupt, and none from about 2.4; the young Earth of Moore and Webb (2013) is resurfaced by 500 to 1000 km³ a year (derived from their 1 to 2 mm).
 - Its rock stays at 2000 K for its first 1.5 billion years, theirs falls to 1800 K within 0.2; its crust takes 63 percent of its heat sources, where theirs halves the heat of its mantle within 0.2 billion years (their section 4.1).

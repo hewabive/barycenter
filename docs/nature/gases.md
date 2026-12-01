@@ -4,7 +4,7 @@ Owns: the gases a solid body starts with; rock that rises and melts, its crust; 
 Not here: heat of the rock, lids, plates and the melt that brings up heat over 2000 K `heat.md`; carbon `carbon.md`; nitrogen `nitrogen.md`; water of the rock and which body holds steam `water.md` W2, W6, W7; sulfur and the balance of the gas that reduces `oxygen.md`; heavy air lost to hard light `air-escape.md`.
 Comparisons, E1 to E11: `evidence/gases.md`. Counts: `../generated/census.md`, `barren`, `desert`, `thin`.
 Code: `packages/sim/src/heat.ts` (`cooked`: one step of the rock; `meltOf`, `columnOf`, `meltShareOf`, `givenOf`, `keptInMelt`), `physics.ts` (`holdsGas`, `gripOf`), `system.ts` (`stockOf`, `ventedOf`, `redoxOf`).
-Tests: `packages/sim/test/heat.test.ts`, `wind.test.ts`, `stores.test.ts`; gate `solar` (`rows.ts`).
+Tests: `packages/sim/test/heat.test.ts`, `wind.test.ts`; gate `solar` (`rows.ts`).
 
 ## Rules
 
@@ -16,13 +16,13 @@ Tests: `packages/sim/test/heat.test.ts`, `wind.test.ts`, `stores.test.ts`; gate 
 
 ### G2 How fast rock rises (`cooked`)
 
-- At each step of its heat (`heat.md`) the mantle rises into its top layer: under plates at 1.16 (`UPWELLING`) times the diffusivity of rock, 10^-6 m²/s (`ROCK_SPREAD`), and its surface over the thickness of that layer (Driscoll and Barnes 2015).
+- At each step of its heat (`heat.md`) the mantle rises into its top layer: under plates at 1.16 (`UPWELLING`) times the diffusivity of rock, 10^-6 m²/s (`ROCK_SPREAD`), its density and its surface over the thickness of that layer (Driscoll and Barnes 2015).
 - Under a still lid as fast as it must to carry up all the heat its top passes beyond what plain conduction through the whole mantle would: 2 (`STILL_RISE`) times that heat over 1265 J/kg/K (`ROCK_HEAT`) times 2.23 (`STILL_RHEOLOGY`) RT²/E, the span of temperature over which the rock at the foot of the lid stiffens, E being 300 kJ/mol (`ROCK_BARRIER`; Kite and others 2009, equations 8 and 24).
 
 ### G3 Share that melts (`meltOf`, `columnOf`, `meltShareOf`)
 
 - Rock melts as it rises, from where its adiabat crosses the solidus of dry peridotite up to the ground under plates, as under a ridge, or up to the foot of a still lid, which cuts the column short (Kite and others 2009). At most from 10 GPa (`SOLIDUS_MOST`; chosen for play).
-- At each pressure the share of Katz and others (2003) for 17 percent of clinopyroxene (`PYROXENE`), as in their Figure 2, from a solidus of 1359 K at no pressure (`SOLIDUS`), 35 K below that of Hirschmann (2000), less the heat melting takes: 300 J/kg/K times the temperature for all of it molten against 1000 J/kg/K of the rock, 0.3 (`MELT_ENTROPY`; their equation 24).
+- At each pressure the share of Katz and others (2003) for 17 percent of clinopyroxene (`PYROXENE`), as in their Figure 2, from a solidus of 1359 K at no pressure (`SOLIDUS`), 35 K below that of Hirschmann (2000), less the heat melting takes: 300 J/kg/K times the temperature for all of it molten against 1000 J/kg/K of the rock, 0.3 (`MELT_ENTROPY`; Katz and others 2003, equation 24).
 - The mantle makes melt at the rate it rises times the mean share molten over the column (Kite and others 2009, as they reckon the crust a mantle makes).
 - As the crust holds melt of the mantle its solidus is higher, straight up to 150 K (`DEPLETED`) at a crust of 0.2 (`DEPLETING`) of the volume of its rock (Morschhauser and others 2011) and no further (chosen for play); the curves above it rise with it, so melt is reckoned as from rock that much cooler (chosen for play). The crust that counts is the one it has, not all it ever made.
 
@@ -35,7 +35,7 @@ Tests: `packages/sim/test/heat.test.ts`, `wind.test.ts`, `stores.test.ts`; gate 
 ### G5 Gas that leaves (`cooked`)
 
 - 0.2 (`ERUPTED`) of the melt erupts (Driscoll and Barnes 2015).
-- Gas leaves each second from as much mantle as melts, but from no more than 0.2 of the mantle that rises, so gas follows melt (Kite and others 2009), until the mean share molten passes 0.2 (`DRAINING`; chosen for play, so that an Earth with plates passes 0.25 of its mantle through melt by 4.567 billion years; 0.247 here, E1).
+- Gas leaves each second from 0.2 (`ERUPTED`) of the lesser of the mantle that rises and the melt over 0.2 (`DRAINING`): as much mantle as melts, so gas follows melt (Kite and others 2009), until the mean share molten passes 0.2 (chosen for play, so that an Earth with plates passes 0.25 of its mantle through melt by 4.567 billion years; 0.247 here, E1).
 - The share passed is 1 − e^(−mantle passed/mantle); it gives off the nitrogen of the rock (`nitrogen.md` N3). Carbon and water leave by the rock that rises through its onset of melting instead (`carbon.md` C3, `water.md` W7).
 
 ### G6 Oxygen of the mantle (`redoxOf`, `REDOX`)
@@ -45,22 +45,22 @@ Tests: `packages/sim/test/heat.test.ts`, `wind.test.ts`, `stores.test.ts`; gate 
 
 ### G7 Gas split by that oxygen (`givenOf`)
 
-- Hydrogen and carbon leave as water and carbon dioxide or as hydrogen and carbon monoxide, in the ratios the oxygen sets at 1473 K (`DEGASSING`), the 1200 °C at which Gaillard and Scaillet (2014) degas basalt, by the free energies of Ortenzi and others (2020; `STEAM_GIBBS`, `DIOXIDE_GIBBS`, `MONOXIDE_GIBBS`) and the buffer of Hirschmann (2021; `IRON_WUSTITE`). As in Ortenzi and others (2020), the ratios do not depend on pressure.
+- Hydrogen and carbon leave as water and carbon dioxide or as hydrogen and carbon monoxide, in the ratios the oxygen sets at 1473 K (`DEGASSING`), the 1200 °C of Gaillard and Scaillet (2014), by the free energies of Ortenzi and others (2020; `STEAM_GIBBS`, `DIOXIDE_GIBBS`, `MONOXIDE_GIBBS`) and the buffer of Hirschmann (2021; `IRON_WUSTITE`). As in Ortenzi and others (2020), the ratios do not depend on pressure.
 - Hydrogen and carbon monoxide count together as the gas that reduces, a molecule of hydrogen each (Kasting 2013), and join the balance of `oxygen.md`, where all the carbon of the air stays carbon dioxide.
 - Shown for a body (`warmthOf`) it is split from all the carbon the body gives off; `oxygen.md` O2 takes only that of its mantle.
 
 ### G8 Water that stays in the melt (`keptInMelt`, `WATER_HELD`)
 
-- Under a still lid the water of melt that erupts stays in it under 10 bar of air or more, as a degassing basalt keeps its water there (Gaillard and Scaillet 2014); all of it leaves under 0.1 bar; between, the share kept is 3s² − 2s³, s being how far the logarithm of the pressure has gone from 0.1 to 10 bar (chosen for play). Under plates the sea floor decides (`water.md` W7).
+- Under a still lid the water of melt that erupts stays in it where the air is 10 bar or more, as a degassing basalt keeps its water there (Gaillard and Scaillet 2014); all of it leaves below 0.1 bar; between, the share kept is 3s² − 2s³, s being how far the logarithm of the pressure has gone from 0.1 to 10 bar (chosen for play). Under plates the sea floor decides (`water.md` W7).
 
 ### G9 Gas held inside the frost line (`holdsGas`)
 
-- All but hydrogen and helium are held where a wind of their own leaves them 10^9 years (`WIND_SPAN`). A gas of one temperature, that of a black body under the light of the lamps then, blows off its ground at ρc(λ/2)²e^(1.5−λ) (Lehmer and others 2017, equation A8; Arnscheidt and others 2019), ρ its density there, c its speed of sound, λ the weight of a molecule times the square of the escape speed over 2kT.
-- It is the most there can be, as air cools by its own loss. Its column is its pressure over the pull and its density its pressure over c², so the pressure drops out: it lasts 4R/(cλ³) e^(λ−1.5), R the radius (derived here; E8). Under λ 2 (`WIND_UNBOUND`), where the sonic point meets the ground, it is unbound.
-- A gas under the bound goes at once from the air and, once the last magma ocean has frozen, from what the rock has given off; what is given off later is judged by the light of its own time.
-- A body that at no step of its past holds carbon dioxide keeps no such gas and its climate is not followed (chosen for play).
+- All but hydrogen, helium and steam (`water.md` W2) are held where a wind of their own leaves them 10^9 years (`WIND_SPAN`). A gas of one temperature, that of a black body under the light of the lamps then, blows off its ground at ρc(λ/2)²e^(1.5−λ) (Lehmer and others 2017, equation A8; Arnscheidt and others 2019), ρ its density there, c its speed of sound, λ the weight of a molecule times the square of the escape speed over 2kT.
+- It is the most there can be, as air cools. Its column is its pressure over the pull and its density its pressure over c², so the pressure drops out: it lasts 4R/(cλ³) e^(λ−1.5), R the radius (derived here; E8). Under λ 2 (`WIND_UNBOUND`), where the sonic point meets the ground, it is unbound.
+- A gas under the bound goes at once from the air and, once the last magma ocean has frozen, from what the rock has given off; what comes later is judged by the light of its time.
+- A body that at no step of its past holds carbon dioxide, at the hottest it has been by then, keeps no such gas and its climate is not followed (chosen for play).
 
-### G10 Grip: hydrogen, helium and bodies from beyond the line (`gripOf`)
+### G10 Grip of light gas and of bodies from beyond the line (`gripOf`)
 
 - Lost when the escape speed is less than 4.8 times the speed of that gas at the exobase (0.8, `LOOSE_GRIP`, of 6, `ESCAPE_MARGIN`), so that the Earth loses helium and Titan keeps its methane (a check against the Earth and Titan).
 - The exobase is 1000 K (`EXOBASE`) on the Earth (a check against the Earth) and goes with the square of the temperature of balance, so with the root of the light, never below that temperature: the line between bodies that keep a gas and lose it runs where light grows with the fourth power of the escape speed, as Zahnle and Catling (2017) find it. Taken at the hottest the body has been.
@@ -78,12 +78,12 @@ In `heat.test.ts`, by the start of its test's name:
 
 Elsewhere:
 
-- `wind.test.ts`: the Moon, Ceres and Charon lose nitrogen, the Moon keeps carbon dioxide, Mercury, Mars, Ganymede, Titan, Triton and Pluto keep both; bounds 38 to 43, within 0.5 among the three gases.
-- Gate `solar`: Mercury, the Moon, Ganymede and Europa without air, Titan 65 to 100 K. Melt of Venus now and of the Moon (E5, E6), gas of a mantle over time: none.
+- `wind.test.ts`: the Moon and Charon lose nitrogen, the Moon oxygen, Ceres carbon dioxide; the Moon and Mercury keep carbon dioxide, Mercury, Mars, Ganymede, Titan, Triton and Pluto nitrogen; bounds 38 to 43, within 0.5 among the three gases.
+- Gate `solar`: Mercury, the Moon, Ganymede and Europa without air, Titan 65 to 100 K. Melt of Venus and the Moon (E5, E6): none.
 
 ## Known wrong
 
-- The gas that reduces of an Earth comes to 5.4·10^11 mol a year (3.3·10^11 from its mantle alone) where Kasting (2013) reckons 4.8·10^12 for its volcanoes, their sulfur among them. Issue #48.
+- The gas that reduces of an Earth comes to 5.4·10^11 mol a year (3.3·10^11 from its mantle's carbon alone, G7) where Kasting (2013) reckons 4.8·10^12 for its volcanoes, their sulfur among them. Issue #48.
 - Melt and gas under a still lid depend on the length of steps: with steps a quarter as long an Earth makes 14 km³ a year at 3.16 billion years in place of 24, Venus 2.1 now in place of 3.1, and five Earths pass 0.158 of their mantle in place of 0.200 (E11). No issue yet.
 - The Moon makes 1.3·10^9 km³ of crust, 1.2 km³ a year at its most, where its maria hold 10^7 km³ and came at some 0.01 (E5). No issue yet.
 - Beyond the frost line grip stands in for a missing rule: the past of those bodies is not walked and hard light takes nothing from them (E9). No issue yet.
