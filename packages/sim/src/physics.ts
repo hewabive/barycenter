@@ -358,6 +358,7 @@ const CARBON = GASES.indexOf("carbon dioxide");
 const WATER = GASES.indexOf("water");
 const NITROGEN = GASES.indexOf("nitrogen");
 const HYDROGEN = GASES.indexOf("hydrogen");
+const OXYGEN = GASES.indexOf("oxygen");
 const GAS_COUNT = GASES.length;
 export const HEAVY = GASES.map((gas) => gas !== "hydrogen" && gas !== "helium" && gas !== "water");
 export const WEIGHT_LIST = GASES.map((gas) => WEIGHTS[gas]);
@@ -375,6 +376,11 @@ const CARBON_FROST = 180;
 const CARBON_WET: [gain: number, power: number, highest: number] = [80, 0.7, 265];
 const CROWDED = 3;
 const NITROGEN_PAIRED = [0.0362, 2.087, 1.438, 5.405, 0.954];
+const OXYGEN_HELD = [5.13e-6, 8.7e-6, 9];
+const OXYGEN_HIDDEN = [0.05, 0.6];
+const OXYGEN_TAKEN = [0.34e-6, 1.4e-6, 0.456, 3.6, 1.4];
+const EARTH_OXYGEN = 21230;
+const BAR = 1e5;
 
 const SUN_TRACES: Partial<Record<Gas, number>> = {
   methane: 5e-4,
@@ -1407,6 +1413,35 @@ function carbonDepth(partials: number[], dry: number, heat: number, pull: number
   return plain / (1 + plain / most);
 }
 
+const PLANCK_TERMS = 3;
+
+function planckUnder(heat: number, wave: number): number {
+  const x = SECOND_RADIATION / (wave * heat);
+  let sum = 0;
+  for (let n = 1; n <= PLANCK_TERMS; n++) {
+    sum += Math.exp(-n * x) * (x ** 3 / n + (3 * x ** 2) / n ** 2 + (6 * x) / n ** 3 + 6 / n ** 4);
+  }
+  return (15 / Math.PI ** 4) * sum;
+}
+
+export function planckShare(heat: number, from: number, to: number): number {
+  return planckUnder(heat, to) - planckUnder(heat, from);
+}
+
+const [OXYGEN_FROM, OXYGEN_TO, OXYGEN_HALF] = OXYGEN_HELD;
+const [HIDDEN_HALF, HIDDEN_POWER] = OXYGEN_HIDDEN;
+
+function oxygenDepth(partials: number[], heat: number, pull: number): number {
+  if (!(partials[OXYGEN] > 0)) {
+    return 0;
+  }
+  const bars = (partials[OXYGEN] / BAR) * Math.sqrt(EARTH_GRAVITY / pull);
+  const shown = 1 / (1 + (partials[WATER] / pull / HIDDEN_HALF) ** HIDDEN_POWER);
+  const band = planckShare(heat, OXYGEN_FROM, OXYGEN_TO);
+  const blocked = (shown * band * bars) / (bars + OXYGEN_HALF);
+  return blocked / (1 - blocked) / 0.75;
+}
+
 function pairedDepth(partials: number[], heat: number, pull: number): number {
   const lifted = Math.sqrt(EARTH_GRAVITY / pull);
   const nitrogen = (partials[NITROGEN] / EARTH_AIR) * lifted;
@@ -1414,7 +1449,8 @@ function pairedDepth(partials: number[], heat: number, pull: number): number {
   return (
     (PAIRED_GAIN * (200 / heat) ** PAIRED_COLD * nitrogen ** PAIRED_POWER) /
       (1 + nitrogen / PAIRED_BEND) ** PAIRED_EASE +
-    HYDROGEN_PAIRED_GAIN * hydrogen ** HYDROGEN_PAIRED_POWER
+    HYDROGEN_PAIRED_GAIN * hydrogen ** HYDROGEN_PAIRED_POWER +
+    oxygenDepth(partials, heat, pull)
   );
 }
 
@@ -1454,6 +1490,7 @@ interface Tint {
   soaked: number;
   tint: number;
   earth: number;
+  paired: number;
 }
 
 function overOf(scattered: number, tint: number, under = BRIGHT_AIR): number {
@@ -1467,7 +1504,22 @@ function tintOf(hue: number): Tint {
     soaked: Math.min(1, (SCATTER_SOAKED[0] / hue) ** SCATTER_SOAKED[1]),
     tint,
     earth: overOf(SCATTERED_EARTH, tint),
+    paired: OXYGEN_MOST * planckShare(hue, OXYGEN_LEAST, OXYGEN_LONGEST),
   };
+}
+
+const [OXYGEN_LEAST, OXYGEN_LONGEST, OXYGEN_MOST, OXYGEN_MIDDLE, OXYGEN_STEEP] = OXYGEN_TAKEN;
+
+function pairsTaking(partial: number, pull: number): number {
+  const taking =
+    ((partial / BAR / OXYGEN_MIDDLE) * Math.sqrt(EARTH_GRAVITY / pull)) ** OXYGEN_STEEP;
+  return taking / (1 + taking);
+}
+
+const EARTH_TAKING = pairsTaking(EARTH_OXYGEN, EARTH_GRAVITY);
+
+function oxygenTaken(partials: number[], pull: number, { paired }: Tint): number {
+  return paired * Math.max(0, pairsTaking(partials[OXYGEN], pull) - EARTH_TAKING);
 }
 
 function throughSteam(steam: number): number {
@@ -1786,18 +1838,32 @@ function reckonedClimate(given: Volatiles): Climate {
   const cold = given.cold ?? Number.POSITIVE_INFINITY;
   const mixed = given.cold === undefined ? null : mixedOf(given, cold);
   const settle = (pooled: boolean, boiled = false) => {
-    const groundOver = (bare: number, inner: number, partials: number[], heat: number) => {
+    const groundOver = (
+      lit: number,
+      inner: number,
+      aloft: number,
+      partials: number[],
+      heat: number,
+    ) => {
+      const bare = (lit + inner) ** 0.25;
       const kept = 1 - STUFFY_MOST * smooth(STUFFY_HEAT[0], STUFFY_HEAT[1], bare);
       const most = given.ceiling ?? bare * 10;
       const grown = bare * (1 + (warmed(partials, heat, given.pull, !boiled) - 1) * kept);
-      if (!boiled) {
-        return Math.min(most, grown);
+      const above = aloft * lit;
+      const spent = above > 0 ? above * ((grown / bare) ** 4 - 0.5) : 0;
+      if (boiled) {
+        const steamed = litGround(RADIATION * lit, partials[WATER], given.pull, given.hue);
+        return Math.min(most, (steamed ** 4 + grown ** 4 - bare ** 4 - spent) ** 0.25);
       }
-      const water = partials[WATER];
-      const lit = litGround(RADIATION * (bare ** 4 - inner), water, given.pull, given.hue);
-      return Math.min(most, (lit ** 4 + grown ** 4 - bare ** 4) ** 0.25);
+      return Math.min(most, spent > 0 ? (grown ** 4 - spent) ** 0.25 : grown);
     };
     const skied = (ground: number) => (ground ** 4 + SKY_FOURTH) ** 0.25;
+    const takenBy = (partials: number[]) =>
+      oxygenTaken(partials, given.pull, hue) *
+      (boiled ? throughSteam((partials[WATER] * EARTH_GRAVITY) / given.pull) : 1);
+    const clouded = pooled ? BRIGHT_AIR : 0;
+    const dimmed = (bright: number, taken: number) =>
+      bright - taken * Math.max(0, bright - clouded);
     const partialsAt = (heat: number, held?: number[]) => {
       const partials = (held ?? mixed)?.slice() ?? mixedOf(given, heat);
       const dry = dryOf(partials);
@@ -1817,20 +1883,21 @@ function reckonedClimate(given: Volatiles): Climate {
     const roundAt = (heat: number) => {
       const partials = partialsAt(heat);
       const air = sumOf(partials);
-      const bright =
-        air > TRIPLE_AIR
-          ? brightOf(partials, air, given.pull, hue, heat, boiled)
-          : given.frozen
-            ? BRIGHT_ICE
-            : BRIGHT_DUST;
-      const lifted = (air > TRIPLE_AIR ? given.rise : given.rimed) ?? 0;
+      const thick = air > TRIPLE_AIR;
+      const taken = thick ? takenBy(partials) : 0;
+      const bright = thick
+        ? dimmed(brightOf(partials, air, given.pull, hue, heat, boiled), taken)
+        : given.frozen
+          ? BRIGHT_ICE
+          : BRIGHT_DUST;
+      const lifted = (thick ? given.rise : given.rimed) ?? 0;
       const albedo = Math.min(BRIGHT_MOST, bright + lifted);
-      const shine = air > TRIPLE_AIR ? 1 : (given.shine ?? 1);
+      const shine = thick ? 1 : (given.shine ?? 1);
       const inner = own / shine;
       const lit = (given.glow * (1 - albedo)) / (spread * shine);
-      const bare = (lit + inner) ** 0.25;
-      const next = skied(groundOver(bare, inner, partials, heat));
-      return { air, partials, next, bare, inner, lit, bright };
+      const aloft = pooled ? 0 : Math.min(1, taken / (1 - albedo));
+      const next = skied(groundOver(lit, inner, aloft, partials, heat));
+      return { air, partials, next, inner, lit, aloft, bright };
     };
     const start = (lightAt(given.glow, given.distance) * (1 - BRIGHT_AIR)) / 4;
     let heat = given.hint ?? heldHeat(start + flow);
@@ -1839,6 +1906,7 @@ function reckonedClimate(given: Volatiles): Climate {
     let bright = BRIGHT_AIR;
     let lit = 0;
     let inner = own;
+    let aloft = 0;
     let trailed = 0;
     let first = 0;
     let second = 0;
@@ -1849,7 +1917,7 @@ function reckonedClimate(given: Volatiles): Climate {
       const settled =
         Math.abs(moved) <= exact * heat &&
         Math.abs(found.air - air) <= exact * Math.max(found.air, 1);
-      ({ air, partials, bright, lit, inner } = found);
+      ({ air, partials, bright, lit, inner, aloft } = found);
       if (settled) {
         break;
       }
@@ -1882,25 +1950,29 @@ function reckonedClimate(given: Volatiles): Climate {
         : given.beneath === undefined
           ? (ground ** 4 + own) ** 0.25
           : deepGround(ground, given.beneath, partials[WATER], given.pull);
-    let settledBare = 0;
+    let settled: ReturnType<typeof roundAt> | null = null;
     const sent = (at: number) => {
-      settledBare ||= roundAt(settledHeat).bare;
-      const ground = groundOver(settledBare, own, partialsAt(at, partials), at);
-      return givenOff(at) * (settledBare / ground) ** 4;
+      settled ??= roundAt(settledHeat);
+      const { lit, inner, aloft } = settled;
+      const ground = groundOver(lit, inner, aloft, partialsAt(at, partials), at);
+      return (givenOff(at) * (lit + inner)) / ground ** 4;
     };
     const steepness = () => {
-      const { bare, inner, partials: held } = roundAt(settledHeat);
+      const { lit, inner, aloft, partials: held } = roundAt(settledHeat);
+      const bare = (lit + inner) ** 0.25;
       const near = bare * (1 - LIGHT_STEP);
       const far = bare * (1 + LIGHT_STEP);
       const groundAt = (heat: number) =>
-        warmedFrom(skied(groundOver(heat, inner, held, settledHeat)));
+        warmedFrom(skied(groundOver(heat ** 4 - inner, inner, aloft, held, settledHeat)));
       return (RADIATION * (far ** 4 - near ** 4)) / (groundAt(far) - groundAt(near));
     };
     const ground = warmedFrom(settledHeat);
+    const shaded =
+      aloft > 0 ? warmedFrom(skied(groundOver(lit, inner, 0, partials, settledHeat))) : ground;
     const unlit = boiled
-      ? ground ** 4 - groundOver(lit ** 0.25, 0, partials, settledHeat) ** 4 - SKY_FOURTH
+      ? ground ** 4 - groundOver(lit, 0, aloft, partials, settledHeat) ** 4 - SKY_FOURTH
       : inner > 0
-        ? (ground ** 4 - SKY_FOURTH) * (inner / (lit + inner))
+        ? (shaded ** 4 - SKY_FOURTH) * (inner / (lit + inner))
         : 0;
     return {
       air: settledAir,
@@ -1913,7 +1985,7 @@ function reckonedClimate(given: Volatiles): Climate {
           : (sent(settledHeat + SLOPE_STEP) - sent(settledHeat - SLOPE_STEP)) / (2 * SLOPE_STEP),
       sent: boiled ? undefined : sentAround(settledHeat, sent),
       dark: (Math.max(0, unlit) + SKY_FOURTH) ** 0.25,
-      passed: Math.min(1, (lit + inner) / (ground ** 4 - SKY_FOURTH)),
+      passed: Math.min(1, (lit + inner) / (shaded ** 4 - SKY_FOURTH)),
       gases: partials.map((part) => part / Math.max(settledAir, 1e-12)),
     };
   };

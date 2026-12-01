@@ -5,7 +5,7 @@ import {
   type Life,
   lifeOf,
   mainOf,
-  SECOND_RADIATION,
+  planckShare,
   STAR_LEAST,
   SUN_GLOW,
   SUN_MASS,
@@ -37,7 +37,6 @@ const BANDS = [
   [315e-9, 400e-9, 0.967, 0.927],
 ];
 const DIMMED_HEAT = [7200, 5772, 3400];
-const PLANCK_TERMS = 3;
 export const FLARE_ENERGIES = [1e25, 1e27];
 const FLARES = [4.5 / YEAR, 1e27, 0.2, 2, 0.95];
 
@@ -79,19 +78,6 @@ export function hardFrom(xray: number, radius: number): number {
   const near = 10 ** (EUV_NEAR[0] + EUV_NEAR[1] * Math.log10(flux));
   const far = 10 ** (EUV_FAR[0] + EUV_FAR[1] * Math.log10(near));
   return xray + (near + far) * FLUX_UNIT * surface;
-}
-
-export function planckShare(heat: number, from: number, to: number): number {
-  const primitive = (wave: number) => {
-    const x = SECOND_RADIATION / (wave * heat);
-    let sum = 0;
-    for (let n = 1; n <= PLANCK_TERMS; n++) {
-      sum +=
-        Math.exp(-n * x) * (x ** 3 / n + (3 * x ** 2) / n ** 2 + (6 * x) / n ** 3 + 6 / n ** 4);
-    }
-    return sum;
-  };
-  return (15 / Math.PI ** 4) * (primitive(to) - primitive(from));
 }
 
 export function lymanFrom(xray: number, radius: number): number {

@@ -296,6 +296,49 @@ test("nitrogen widens the lines of carbon dioxide until they overlap, as Taki an
   assert.ok(held(10, 0.1) - held(1, 0.1) < 5, `${held(10, 0.1)} for ${held(1, 0.1)}`);
 });
 
+test("thick oxygen takes light the ground does not get, as Lincowski and Meadows find", () => {
+  const planets: [light: number, pull: number, ten: number, hundred: number][] = [
+    [4.245, 7.94, 406, 386],
+    [2.265, 9.46, 343, 329],
+    [1.14, 4.74, 284, 273],
+    [0.6603, 9.15, 244, 237],
+    [0.381, 8.37, 208, 201],
+    [0.258, 8.55, 183, 180],
+    [0.148, 5.43, 152, 153],
+  ];
+  for (const [light, pull, ten, hundred] of planets) {
+    const under = (bars: number) =>
+      dry(
+        light,
+        2500,
+        { oxygen: 0.95 * bars, nitrogen: 0.05 * bars - 0.05, "carbon dioxide": 0.05 },
+        pull,
+      ).heat;
+    near(under(10), ten, 0.075, `${light} under 10 bar`);
+    near(under(100), hundred, 0.12, `${light} under 100 bar`);
+    assert.ok(under(100) < 1.06 * under(10), `${light}: ${under(100)} for ${under(10)}`);
+  }
+  const proxima = (bars: Partial<Record<Gas, number>>) => dry(0.65, 3042, bars, 10.9).heat;
+  near(proxima({ oxygen: 9.5, nitrogen: 0.45, "carbon dioxide": 0.05 }), 257, 0.04, "oxygen");
+  near(proxima({ oxygen: 4.5, nitrogen: 1, "carbon dioxide": 4.5 }), 342, 0.04, "half of each");
+});
+
+test("oxygen takes light from what its air and dry ground send back, as its column does", () => {
+  const sent = (hue: number, oxygen: number) =>
+    dry(0.3, hue, { nitrogen: 1, oxygen }).bright ?? Number.NaN;
+  assert.ok(sent(2500, 0.2) > 0.2999, `${sent(2500, 0.2)}`);
+  for (const [hue, oxygen, wanted] of [
+    [2500, 3, 0.274],
+    [2500, 10, 0.268],
+    [3400, 10, 0.268],
+    [5800, 10, 0.347],
+    [5800, 30, 0.38],
+  ]) {
+    const found = sent(hue, oxygen);
+    assert.ok(Math.abs(found - wanted) < 0.05, `${hue} K, ${oxygen} bar: ${found} for ${wanted}`);
+  }
+});
+
 const COLD: Beneath = { rock: 1900, own: 0, still: 0, stir: 0, lid: 0 };
 
 function raised(earths: number, radii: number, bar: number, light: number, hue: number) {
