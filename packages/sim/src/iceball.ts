@@ -1,0 +1,153 @@
+import { givenOff, heldHeat } from "./physics.ts";
+import { ICE_VAPOR, iceVaporOf } from "./vapor.ts";
+
+export interface Iceball {
+  taken: ArrayLike<number>;
+  gain: number;
+  radius: number;
+  pull: number;
+  turning: number;
+  facing: boolean;
+}
+
+const VAPOR_SENT = [4704.16, -61.957, 0.26912, -3.7244e-4];
+const SENT_SPAN = [200, 280];
+const SENT_TURNS = 8;
+const STEAM_GAS = 461.5;
+const DRAG = 0.01;
+const EDDY = 100;
+const HALVINGS = 40;
+const FROST_TURNS = 6;
+const FROST_CLOSE = 1e-7;
+const VAPOR_LEAST = 1e-6;
+
+const [, ICE_COLD, ICE_LOG, ICE_LINEAR] = ICE_VAPOR;
+
+function fittedSent(heat: number): number {
+  const [none, first, second, third] = VAPOR_SENT;
+  return none + heat * (first + heat * (second + heat * third));
+}
+
+function fittedSlope(heat: number): number {
+  const [, first, second, third] = VAPOR_SENT;
+  return first + heat * (2 * second + heat * 3 * third);
+}
+
+export function vaporSent(heat: number): number {
+  const [least, most] = SENT_SPAN;
+  const bare = givenOff(heat);
+  if (heat <= least) {
+    return bare;
+  }
+  const at = Math.min(heat, most);
+  return Math.min(bare, fittedSent(at) + fittedSlope(at) * (heat - at));
+}
+
+export function vaporHeat(sent: number): number {
+  const [least, most] = SENT_SPAN;
+  let heat = heldHeat(sent);
+  if (heat <= least || vaporSent(heat) >= sent) {
+    return heat;
+  }
+  for (let turn = 0; turn < SENT_TURNS; turn++) {
+    heat += (sent - vaporSent(heat)) / fittedSlope(Math.min(heat, most));
+  }
+  return heat;
+}
+
+function sublimed(heat: number): number {
+  return STEAM_GAS * (ICE_COLD + heat * (ICE_LOG - heat * ICE_LINEAR));
+}
+
+function frostAt(pressure: number, near: number): number {
+  const goal = Math.log(pressure);
+  let heat = near;
+  for (let turn = 0; turn < FROST_TURNS; turn++) {
+    const off = Math.log(iceVaporOf(heat)) - goal;
+    const next = heat - (off * STEAM_GAS * heat * heat) / sublimed(heat);
+    if (Math.abs(next - heat) <= FROST_CLOSE * heat) {
+      return next;
+    }
+    heat = Math.max(1, next);
+  }
+  return heat;
+}
+
+export function iceballHeats(given: Iceball, out: Float64Array): void {
+  const { taken, gain, radius, pull, turning, facing } = given;
+  const bands = taken.length;
+  const width = 2 / bands;
+  const count = facing ? bands : bands / 2;
+  const line = (at: number) => -1 + (at + 0.5) * width;
+  const indexOf = (step: number) => (facing ? bands - 1 - step : bands / 2 + step);
+  const takenAt = (step: number) => {
+    const at = indexOf(step);
+    return facing ? taken[at] : (taken[at] + taken[bands - 1 - at]) / 2;
+  };
+  const lone = (step: number) => gain * vaporHeat(takenAt(step));
+  const keep = (step: number, heat: number) => {
+    out[indexOf(step)] = heat;
+    if (!facing) {
+      out[bands - 1 - indexOf(step)] = heat;
+    }
+  };
+  let sum = 0;
+  let warmest = 0;
+  for (let step = 0; step < count; step++) {
+    sum += takenAt(step) / count;
+    warmest = Math.max(warmest, lone(step));
+  }
+  if (iceVaporOf(warmest) < VAPOR_LEAST) {
+    for (let step = 0; step < count; step++) {
+      keep(step, lone(step));
+    }
+    return;
+  }
+  const area = (4 * Math.PI * radius ** 2) / bands;
+  const ekman = 4 * turning * Math.sqrt(turning / EDDY);
+  const marched = (first: number, kept: boolean): number => {
+    let heat = first;
+    let pressure = iceVaporOf(heat);
+    let carried = 0;
+    for (let step = 0; step < count; step++) {
+      if (kept) {
+        keep(step, heat);
+      }
+      carried += area * (takenAt(step) - vaporSent(heat / gain));
+      if (step === count - 1) {
+        break;
+      }
+      const here = line(indexOf(step));
+      const there = line(indexOf(step + 1));
+      const face = (here + there) / 2;
+      const apart = radius * Math.abs(Math.asin(there) - Math.asin(here));
+      const mass = carried / (sublimed(heat) * 2 * Math.PI * radius * Math.sqrt(1 - face * face));
+      const drag = (DRAG * pull ** 3) / (STEAM_GAS * heat) ** 2;
+      const rest = pressure * pressure - 2 * drag * mass * Math.abs(mass) * apart;
+      const turned = facing ? 0 : ekman * Math.abs(face) ** 1.5 * mass * apart;
+      const next = Math.sqrt(Math.max(0, rest)) - turned;
+      const astray = carried < 0 && lone(step + 1) < heat;
+      if (!(next > VAPOR_LEAST) || (kept && astray)) {
+        for (let left = step + 1; kept && left < count; left++) {
+          keep(left, Math.min(heat, lone(left)));
+        }
+        return carried < 0 ? carried : Number.POSITIVE_INFINITY;
+      }
+      pressure = next;
+      heat = frostAt(pressure, heat);
+    }
+    return carried;
+  };
+  const even = gain * vaporHeat(sum);
+  let low = Math.min(even, lone(0));
+  let high = Math.max(even, lone(0));
+  for (let halving = 0; halving < HALVINGS; halving++) {
+    const middle = (low + high) / 2;
+    if (marched(middle, false) > 0) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  marched(high, true);
+}

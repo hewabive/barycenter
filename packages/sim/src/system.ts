@@ -2,6 +2,7 @@ import {
   BANDS,
   type Deck,
   deckingOf,
+  FROZEN_OVER,
   type Frost,
   frostedRise,
   type Lifted,
@@ -11,6 +12,8 @@ import {
   SEA_SALT,
   type Sky,
   thawedOf,
+  VAPOR_STILL,
+  vaporOpening,
   type Zoned,
   zonedClimate,
 } from "./bands.ts";
@@ -299,6 +302,7 @@ import {
   grownShare,
   type Lasting,
   type Moment,
+  type Opening,
   pastOf,
   ROCK_WATER_MOST,
   type Seeping,
@@ -806,6 +810,7 @@ const ICE_HEAT = 160;
 const ICE_LOST = 200;
 const HELIUM_SHARE = 0.14;
 const WIDTH_LOST = 1e-3;
+const WIDTH_STEP = 0.25;
 const LYING_HEAT = 273.16;
 const WARM_ROUNDS = 8;
 const WARM_CLOSE = 1e-3;
@@ -813,6 +818,7 @@ const SWITCHING = 1e-4;
 const RESIDUE = 1e-12;
 const LAGGING = 0.01;
 const DECK_HALVINGS = 5;
+const OPENING_HALVINGS = 8;
 const THAWING = 0.25;
 const WASHING = 0.25;
 const BALANCE_CLIMATE = 1e-5;
@@ -1645,6 +1651,27 @@ function atEnd(
   );
 }
 
+function litBy(
+  { given, place }: Pick<Reading, "given" | "place">,
+  gain: number,
+  frost: Frost | null,
+): Zoned {
+  const { host, lent, fall } = place;
+  const shone = { host: gain * host, lent: gain * lent, fall: gain * fall };
+  const closed = { ...given, glow: gain * given.glow, boil: Number.POSITIVE_INFINITY };
+  return zonedClimate(closed, { ...place, ...shone }, frost);
+}
+
+function coolingOf(nodes: Then[], freezing: number): number | null {
+  const steamed = nodes.findLastIndex(({ light, boil }) => light >= boil);
+  if (steamed < 0 || nodes[steamed].time <= freezing) {
+    return nodes.length > 0 ? Number.NEGATIVE_INFINITY : null;
+  }
+  return nodes
+    .slice(steamed + 1)
+    .reduce((least, { light }) => Math.min(least, light), Number.POSITIVE_INFINITY);
+}
+
 interface Swung {
   bands: Bands;
   winter: Winter;
@@ -1861,7 +1888,10 @@ function shaped(
   const hard = (time: number) => record.shine(time).hard;
   const litAt = (time: number, distance: number): Ultraviolet =>
     trimmedLight(record.shine(time).ultraviolet(), distance);
-  const past = fluid ? null : pastOf(grownAs, course, record);
+  const past = fluid ? null : pastOf(grownAs, course, record, lot.beyond ? vaporOpening : null);
+  const cooled = lot.beyond ? coolingOf(past?.nodes ?? [], frozenAt(course)) : null;
+  const bornFrost = cooled === Number.NEGATIVE_INFINITY ? FROZEN_OVER : null;
+  frost = bornFrost;
   const airy =
     !lot.beyond &&
     (past?.nodes ?? []).some((node) =>
@@ -1923,6 +1953,7 @@ function shaped(
     return kept;
   };
   const surfaces: Surface[] = [];
+  let reading: { given: Volatiles; place: Place; light: number } | null = null;
   const biotaAt = (time: number): Biota | null =>
     living === null ? null : living(time, surfaces[surfaces.length - 1] ?? null);
   let ledger: Ledger = EMPTY_LEDGER;
@@ -1940,7 +1971,18 @@ function shaped(
     const dry = iron + rock;
     const ice = WIDTH_LOST * Math.round(lying / (WIDTH_LOST * stony * grown)) * dry;
     const solid = { iron, rock, ice, gas: 0 };
-    return radiusOf(lot.mass * grown * (dry + ice), solid);
+    const wideAt = (share: number) => Math.log(radiusOf(lot.mass * share * (dry + ice), solid));
+    if (grown === 1) {
+      return Math.exp(wideAt(1));
+    }
+    const place = -Math.log10(grown) / WIDTH_STEP;
+    const at = Math.max(1, Math.round(place));
+    const [larger, middle, smaller] = [at - 1, at, at + 1].map((step) =>
+      wideAt(10 ** (-WIDTH_STEP * step)),
+    );
+    const off = place - at;
+    const bend = (smaller + larger) / 2 - middle;
+    return Math.exp(middle + off * ((smaller - larger) / 2 + off * bend));
   };
   const widthUnder = ({ grown, water }: Pick<Then, "grown" | "water">, aloft: number) => {
     const lying = Math.max(0, water - aloft);
@@ -2182,6 +2224,31 @@ function shaped(
       ...aired,
       ...deckFrom(() => skyThen(time), light, radius, hue),
     };
+  };
+  const openedAt = (light: number): boolean => {
+    if (reading === null) {
+      return true;
+    }
+    return !litBy(reading, light / reading.light, frost).frozen;
+  };
+  const openingAt: Opening = (light, boil) => {
+    if (reading === null || openedAt(boil)) {
+      return boil;
+    }
+    if (!openedAt(light)) {
+      return Number.POSITIVE_INFINITY;
+    }
+    let low = boil;
+    let high = light;
+    for (let halving = 0; halving < OPENING_HALVINGS; halving++) {
+      const middle = (low + high) / 2;
+      if (openedAt(middle)) {
+        high = middle;
+      } else {
+        low = middle;
+      }
+    }
+    return high;
   };
   const seepAt: Seeping = () => {
     const before = surfaces[surfaces.length - 1];
@@ -2597,6 +2664,7 @@ function shaped(
         fall: Math.max(0, glow / (4 * Math.PI * site.distance ** 2) - framing.light),
         mass,
         radius,
+        steady: steaming > 0,
         water: open * mass,
         salt: ice > 0 ? (SEA_SALT * water * open) / ice : 0,
         rise,
@@ -2605,6 +2673,10 @@ function shaped(
       };
       const shone = place.host + place.lent + place.fall;
       const lit = lightAt(glow, site.distance);
+      if (cooled !== null && cooled < lit && frost === null) {
+        const dim = litBy({ given: volatilesOf(null), place }, cooled / lit, null);
+        frost = dim.frozen ? FROZEN_OVER : null;
+      }
       const solve = (over: Deck) => {
         deck = over;
         return swungFor(
@@ -2687,6 +2759,7 @@ function shaped(
       giving,
       weathered: weathered ?? null,
       cycling: cycling ?? false,
+      steady: steaming > 0,
     };
   };
   const surfaceAt = (
@@ -2767,6 +2840,7 @@ function shaped(
         fall: node.fall,
         mass: node.mass,
         radius,
+        steady: node.steady,
         water: open,
         salt: node.water > 0 ? (node.salt * open) / node.water : 0,
         rise,
@@ -2797,7 +2871,7 @@ function shaped(
         },
         node.light < node.boil,
       );
-      return { ...solved, radius, column, flow, lag, breath, stockAt };
+      return { ...solved, place, column, flow, lag, breath, stockAt };
     };
     const kept = frost;
     const steamed = node.light >= node.boil && node.steady ? open : 0;
@@ -2809,7 +2883,8 @@ function shaped(
       read = readOn(widthUnder(node, aloft));
     }
     const { zoned, given, carbon, fled: leaving, cycling, swung } = read;
-    const { radius, column, flow, lag, breath, stockAt } = read;
+    const { place, column, flow, lag, breath, stockAt } = read;
+    const { radius } = place;
     if (carbon !== null) {
       hoard = carbon.hoard;
     }
@@ -2837,6 +2912,7 @@ function shaped(
     coldAt = node.time;
     washing = washOf(zoned);
     stood = standingOn(node.mass, radius);
+    reading = zoned.frozen ? { given, place, light: node.light } : null;
     if (swung.bands.flooded > 0) {
       walk.wet();
     }
@@ -2913,7 +2989,17 @@ function shaped(
       carbon: weighed(DIOXIDE),
     };
   };
-  const walk = walkOf(grownAs, course, record, tippingAt, seepAt, mixedNow, lastingOver, widthOf);
+  const walk = walkOf(
+    grownAs,
+    course,
+    record,
+    tippingAt,
+    seepAt,
+    mixedNow,
+    lastingOver,
+    openingAt,
+    widthOf,
+  );
   const walkTo = (
     time: number,
     held: number,
@@ -3108,7 +3194,12 @@ function shaped(
   const powerOf = ({ flow }: Pick<Warmth, "flow">, radius: number) =>
     flow * 4 * Math.PI * radius ** 2;
   const power = marched === null || laid === null ? null : powerOf(marched, laid.radius);
-  const airless = marched === null && !fluid && settledOnce.climate.air === 0;
+  const airless =
+    marched === null &&
+    !fluid &&
+    settledOnce.climate.air === 0 &&
+    !(settledOnce.steady && settledOnce.climate.heat > VAPOR_STILL) &&
+    !(settledOnce.ice >= DAMP_LEAST && settledOnce.ice < ICY_SHARE);
   let made = airless
     ? { ...settledOnce, held: heldNow }
     : settling(marched?.degassed ?? EARTH_DEGASSED, power, under);
@@ -3129,7 +3220,7 @@ function shaped(
   const warmable = (from: Kept, { bands }: Physics) => {
     if (bands !== undefined) {
       const again = (flow: number, beneath: Beneath | null): Warmed => {
-        frost = null;
+        frost = bornFrost;
         const next = settling(EARTH_DEGASSED, powerOf({ flow }, from.radius), beneath);
         const body = bodyOf(next, null);
         warmable(next, body);

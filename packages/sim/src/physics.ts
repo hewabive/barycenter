@@ -1,3 +1,4 @@
+import { vaporHeat } from "./iceball.ts";
 import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
@@ -311,7 +312,8 @@ const SENT_AT = [
   0.05, 0.1, 0.2, 0.35, 0.5, 0.6, 0.68, 0.76, 0.83, 0.89, 0.95, 1, 1.05, 1.11, 1.18, 1.27, 1.4,
 ];
 const BRIGHT_DECK = 0.76;
-const BRIGHT_ICE = 0.55;
+export const BRIGHT_ICE = 0.55;
+const ICED_ROUNDS = 4;
 const BRIGHT_ROCK = 0.12;
 const BRIGHT_DUST = 0.25;
 const BRIGHT_GAS = [0.32, 0.5];
@@ -428,6 +430,7 @@ export interface Volatiles {
   stock: number[];
   pool: number;
   frozen: boolean;
+  iced?: number;
   flow?: number;
   hint?: number;
   cold?: number;
@@ -1614,6 +1617,7 @@ export function putVolatiles(given: Volatiles): void {
   putKeys(given.stock);
   putKey(given.pool);
   putKeyFlag(given.frozen);
+  putKeyMaybe(given.iced);
   putKeyMaybe(given.flow);
   putKeyMaybe(given.hint);
   putKeyMaybe(given.cold);
@@ -1877,7 +1881,32 @@ function bareClimate(given: Volatiles): Climate {
   return { air: 0, gases: [], heat, dark, bright, slope: 4 * RADIATION * heat ** 3 };
 }
 
+function icedClimate(given: Volatiles, iced: number): Climate {
+  const { pull, flow = 0, rimed = 0 } = given;
+  const bright = Math.min(BRIGHT_MOST, iced + rimed);
+  const lit = (lightAt(given.glow, given.distance) * (1 - bright)) / 4;
+  const bare = vaporHeat(lit + flow);
+  const partials = mixedOf(given, Math.min(bare, given.cold ?? bare));
+  let heat = bare;
+  for (let round = 0; round < ICED_ROUNDS; round++) {
+    heat = bare * warmed(partials, heat, pull, false);
+  }
+  const air = sumOf(partials);
+  const aired = air >= TRACE_AIR;
+  return {
+    air: aired ? air : 0,
+    gases: aired ? partials.map((part) => part / air) : [],
+    heat,
+    dark: heldHeat(flow),
+    bright: iced,
+    slope: 4 * RADIATION * heat ** 3,
+  };
+}
+
 function reckonedClimate(given: Volatiles): Climate {
+  if (given.iced !== undefined) {
+    return icedClimate(given, given.iced);
+  }
   if (sumOf(given.stock) < TRACE_AIR) {
     return bareClimate(given);
   }

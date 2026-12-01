@@ -166,8 +166,13 @@ function nodeAround(time: number, marks: number[]): [from: number, to: number] {
   return [from, to];
 }
 
-export function pastOf(body: Grown, course: Course, record: Chronicle): Past {
-  const walk = walkOf(body, course, record);
+export function pastOf(
+  body: Grown,
+  course: Course,
+  record: Chronicle,
+  opening: Opening | null = null,
+): Past {
+  const walk = walkOf(body, course, record, unseen, undefined, undefined, null, opening);
   walk.to(body.age);
   return { lost: walk.lost, nodes: walk.nodes };
 }
@@ -190,6 +195,8 @@ export type Lasting = (lacked: number, mass: number, radius: number) => boolean;
 
 export type Width = (grown: number, lying: number) => number;
 
+export type Opening = (light: number, boil: number, hue: number) => number;
+
 const unseen: Tipped = ({ mass, radius, hue }) => steamTipping(mass, radius, hue);
 
 export function walkOf(
@@ -200,6 +207,7 @@ export function walkOf(
   seeping: Seeping = () => null,
   mixing: () => Mixed = () => UNMIXED,
   lasting: Lasting | null = null,
+  opening: Opening | null = null,
   widthOf: Width | null = null,
 ): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
@@ -275,10 +283,10 @@ export function walkOf(
   };
   const boilOf = (time: number, state: ReturnType<typeof at>) => {
     const { light, mass, radius, shine, bared } = state;
+    const closed = !boiled && time >= freezing;
+    const tips = closed ? runawayLight(sightOf(time, state)) : condensesAt(mass, radius, shine.hue);
     const boil =
-      boiled || time < freezing
-        ? condensesAt(mass, radius, shine.hue)
-        : runawayLight(sightOf(time, state));
+      closed && opening !== null && light >= tips ? opening(light, tips, shine.hue) : tips;
     const over = light >= boil;
     const cooling = lasting !== null && boiled && !bared && !over && time > freezing;
     const lacked = cooling ? lackedBy(time, boil) : 0;

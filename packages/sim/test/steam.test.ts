@@ -503,7 +503,7 @@ test("an icy world its giant star boils keeps its deep water cold", () => {
     assert.ok(body);
     return body.physics;
   };
-  const heats = [2.347, 2.35, 2.36, 2.37, 2.38, 2.385].map((age) => {
+  const heats = [2.369, 2.37, 2.375, 2.38, 2.385].map((age) => {
     const kenox = kenoxAt(age);
     assert.equal(classOf(kenox), "steam world");
     assert.ok(kenox.air > 3e10, `${age}, ${kenox.air}`);
@@ -513,12 +513,11 @@ test("an icy world its giant star boils keeps its deep water cold", () => {
   for (let at = 1; at < heats.length; at++) {
     assert.ok(heats[at] >= heats[at - 1] && heats[at] < heats[0] + 5, `${heats}`);
   }
-  for (const age of [2.3, 2.34, 2.39, 2.4]) {
+  for (const age of [2.3, 2.34, 2.35, 2.365, 2.39, 2.4]) {
     const kenox = kenoxAt(age);
     assert.equal(classOf(kenox), "ice world", `${age}`);
-    assert.equal(kenox.air, 0);
+    assert.ok(kenox.air < 100 && kenox.heat < 255, `${age}, ${kenox.heat} K`);
   }
-  assert.ok(kenoxAt(2.346).air < 0.02 * BAR);
 });
 
 test("steam outlasts its light by the time its water takes to give back its heat", () => {
