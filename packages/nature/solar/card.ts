@@ -224,6 +224,11 @@ function lava(body: Named, bounds: Bounds, ago = 0): Part {
   return part(body, "erupts", "yes", bounds, erupts, ago);
 }
 
+function turns(body: Named, least: number, most: number): Part {
+  const read = ({ physics }: Seen) => physics.lock ?? Number.NaN;
+  return part(body, "held spin", "turns a year", { least, most }, read);
+}
+
 function day(least: number, most: number, ago = 0): Part {
   return part("Earth", "day", "h", { least, most }, ({ physics }) => physics.day / HOUR, ago);
 }
@@ -862,6 +867,14 @@ export const CARD: Line[] = [
     runs: COUNTED,
     source: "Anderson and others 2012",
     parts: [moment("Mercury", 2.8e18, 2.8e20)],
+  },
+  {
+    id: "H2",
+    observable: "Mercury held at 3:2",
+    status: "C",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [turns("Mercury", 1.5, 1.5)],
   },
   {
     id: "H3",

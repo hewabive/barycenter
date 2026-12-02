@@ -317,7 +317,7 @@ const DECAY_HALF = DECAYS.map(([, half]) => half * GIGAYEAR);
 let decayAge = Number.NaN;
 let decayFound = 0;
 
-function radiantOf(physics: Physics): number {
+export function radiantOf(physics: Physics): number {
   return physics.mass * physics.rock * (physics.decay ?? 1);
 }
 

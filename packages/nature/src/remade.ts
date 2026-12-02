@@ -1,10 +1,10 @@
 import { arranged, measured } from "./arranged.ts";
 import { driftedTo } from "./drafts.ts";
-import { dampingOf } from "./heat.ts";
+import { dampingOf, radiantOf } from "./heat.ts";
 import { bulgingOf, turningOf } from "./interior.ts";
 import { starAt } from "./kindling.ts";
 import { reliefOf } from "./landform.ts";
-import { stageAt } from "./momentum.ts";
+import { type Spin, stageAt } from "./momentum.ts";
 import { MOON_REST, tideFor } from "./moons.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -30,13 +30,15 @@ import {
   RUNS,
   type Run,
   type RunName,
+  type Slowed,
   SUN,
   SUN_LUCK,
 } from "./solar.ts";
+import { type Braking, brakingOf, LOCK_DRAWS } from "./spin.ts";
 import { stagesOf } from "./stages.ts";
 import { LONE } from "./stub.ts";
 import { tipped } from "./swings.ts";
-import { MOON_HOLD, tiedFrom } from "./system.ts";
+import { LOCK_SALT, MOON_HOLD, tiedFrom } from "./system.ts";
 import {
   aloneOf,
   type Bearer,
@@ -51,6 +53,7 @@ import {
   tidedBy,
   tidedStages,
   trainOf,
+  yieldOf,
 } from "./tides.ts";
 import { trim, trimmed } from "./trims.ts";
 import type { Body, Physics, Plane, Pull, Sketch, Survey } from "./types.ts";
@@ -86,6 +89,10 @@ const tidings = new WeakMap<Run, Map<string, Tides>>();
 
 function ledOf(path: Given["path"]): path is Led {
   return "first" in path;
+}
+
+function slowedOf(day: Given["day"]): day is Slowed {
+  return typeof day === "object" && "by" in day;
 }
 
 function monthOf(rider: Given, path: Riding, host: Given): number {
@@ -147,7 +154,7 @@ function madeTides(run: Run, name: Named, detail: number): Tides {
     const { path } = run.bodies[other];
     return path.around === name && ledOf(path);
   });
-  if (typeof day !== "object" || riders.length !== 1) {
+  if (typeof day !== "object" || slowedOf(day) || riders.length !== 1) {
     throw new Error(`${name} is not turned by the tides of one moon made with it.`);
   }
   const [led] = riders;
@@ -212,6 +219,76 @@ function tidesOf(run: Run, name: Named, detail: number): Tides {
   const made = madeTides(run, name, detail);
   known.set(key, made);
   return made;
+}
+
+interface Slowing {
+  spin: Spin;
+  braking: Braking;
+  year: number;
+}
+
+const slowings = new WeakMap<Run, Map<string, Slowing>>();
+
+function madeSlowing(run: Run, name: Named, detail: number): Slowing {
+  const given = run.bodies[name];
+  const { day, path } = given;
+  if (!slowedOf(day) || path.around !== "Sun") {
+    throw new Error(`${name} is not braked by the Sun.`);
+  }
+  const first = day.first * HOUR;
+  const born = given.born * MEGAYEAR;
+  const orbit = path.reach * ASTRONOMICAL_UNIT;
+  const sun = SUN.suns * SUN_MASS;
+  const planet = probeOf(probeFor(name, run, SOLAR_NOW, detail, first));
+  if (tideFor({ ...planet, day: first }) !== null) {
+    throw new Error(`${name} is wrapped in gas, whose yield follows its day.`);
+  }
+  const year = yearOf(orbit, sun);
+  const tied = tiedFrom(orbit, sun, planet.mass);
+  const chance = createRandom(run.lockSeed ^ LOCK_SALT);
+  const braking = brakingOf({
+    mass: planet.mass,
+    radius: planet.radius,
+    around: sun,
+    orbit,
+    rock: radiantOf(planet),
+    loss: yieldOf({ ...planet, tide: null }),
+    fluid: false,
+    from: tied,
+    stretch: path.stretch,
+    turns: given.lean > 90 ? 0 : year / first,
+    draws: Array.from({ length: LOCK_DRAWS }, () => chance.next()),
+  });
+  const spin = aloneOf({
+    stages: [{ from: born, mass: planet.mass, radius: planet.radius, ice: planet.ice }],
+    born,
+    day: first,
+    bid: year / braking.at(tied).lock,
+    tide: null,
+    turning: turningOf(planet),
+    tied,
+    hold: Number.POSITIVE_INFINITY,
+    rest: MOON_REST,
+    edge: MOON_HOLD,
+  });
+  return { spin, braking, year };
+}
+
+function slowingOf(run: Run, name: Named, detail: number): Slowing {
+  const known = slowings.get(run) ?? new Map<string, Slowing>();
+  slowings.set(run, known);
+  const key = `${name}:${detail}`;
+  const made = known.get(key) ?? madeSlowing(run, name, detail);
+  known.set(key, made);
+  return made;
+}
+
+function lockAt(run: Run, name: Named, time: number, detail: number): number | null {
+  if (!slowedOf(run.bodies[name].day)) {
+    return null;
+  }
+  const { lock } = slowingOf(run, name, detail).braking.at(time);
+  return lock > 0 ? lock : null;
 }
 
 function ledMonth({ bearer, path, moon }: Tides, time: number): number {
@@ -386,6 +463,13 @@ function turnOf(name: Named, run: Run, detail: number): Turn {
     const { carried, at } = carriedFor(run, name, detail);
     return (time) => carriedMonth(carried, at, time);
   }
+  if (slowedOf(day)) {
+    const { spin, braking, year } = slowingOf(run, name, detail);
+    return (time) => {
+      const { lock } = braking.at(time);
+      return trim(lock > 0 ? year / lock : dayOf(spin, time));
+    };
+  }
   if (typeof day === "object") {
     const { path: led } = tidesOf(run, name, detail);
     return (time) => trim(dayOf(led.spin, time));
@@ -465,7 +549,8 @@ export function remadeBody(run: Run, name: Named, age: number, detail: number): 
   const { path } = run.bodies[name];
   const probe = probeFor(name, run, age, detail, turnOf(name, run, detail));
   if (!carriedOf(path)) {
-    return probeOf(probe);
+    const lock = lockAt(run, name, age, detail);
+    return lock === null ? probeOf(probe) : { ...probeOf(probe), lock };
   }
   const { carried, at } = carriedFor(run, name, detail);
   const laid = carried.train.paths[at].rider.stretch;

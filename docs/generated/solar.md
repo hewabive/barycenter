@@ -1,4 +1,4 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` f6ed182c0bfd75bd and `packages/nature/solar/card.ts` 37db2aac0eafca60: runs R0 to R7 scored, `tuned` beside them and never counted; the Moon is made with the Earth by tides, the moons of Jupiter and Saturn by theirs, Triton and Charon ride given orbits.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` 8ec1f0fc25e4d9cb and `packages/nature/solar/card.ts` 757a40b8704b36b1: runs R0 to R7 scored, `tuned` beside them and never counted; the Moon is made with the Earth by tides, the moons of Jupiter and Saturn by theirs, the spin of Mercury by the Sun's, Triton and Charon ride given orbits.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |
@@ -44,6 +44,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` f6ed182c0bfd75bd and `p
 | A12 | lava of Mars now | C | 0 of 8 | fails | fails |
 | A13 | a warm time on Mars 3.8 to 3.6 billion years ago | C | 0 of 8 | fails | fails |
 | H1 | dipole of Mercury | C | 8 of 8 | held | passes |
+| H2 | Mercury held at 3:2 | C | 4 of 8 | fragile | fails |
 | H3 | air of Mercury | CS | 8 of 8 | set | passes |
 | H4 | moment of inertia of Mercury | C | 8 of 8 | held | passes |
 | H5 | end of the lava plains of Mercury between 4.2 and 2.5 billion years ago | C | 8 of 8 | held | passes |
@@ -126,6 +127,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` f6ed182c0bfd75bd and `p
 | A12 | Mars | erupts | yes | 0 | 0 | 0 |
 | A13 | Mars, 3.8 to 3.6 Gyr ago | warmest ground | 273 K or more | 201 | 198 to 201 | 201 |
 | H1 | Mercury | dipole | 2.80e+18 to 2.80e+20 A m² | 2.32e+20 | 2.32e+20 to 2.32e+20 | 2.32e+20 |
+| H2 | Mercury | held spin | 1.5 to 1.5 turns a year | 2 | 1.5 to 2 | 2 |
 | H3 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | H4 | Mercury | moment of inertia | 0.31 to 0.38 MR² | 0.341 | 0.341 | 0.341 |
 | H5 | Mercury, 4.2 Gyr ago | erupts | yes | 1 | 1 | 1 |

@@ -73,13 +73,23 @@ const REACH_KM: Partial<Record<Named, number>> = {
 };
 
 const CHANGED: Record<Exclude<RunName, "R0" | "tuned">, string[]> = {
-  R1: ["sun", "Earth.kept", "Earth.hoard", "Venus.kept", "Venus.hoard", "Mars.kept"],
-  R2: ["Earth.kept", "Earth.hoard", "Venus.kept", "Venus.hoard", "Mars.kept"],
-  R3: ["sun", "seed", "Earth.born", "Moon.born", "Venus.born"],
-  R4: ["sun", "seed", "Earth.born", "Moon.born", "Venus.born", "Venus.kept", "Venus.hoard"],
-  R5: ["sun", "Venus.day", "Venus.kept", "Venus.hoard"],
+  R1: ["sun", "lockSeed", "Earth.kept", "Earth.hoard", "Venus.kept", "Venus.hoard", "Mars.kept"],
+  R2: ["lockSeed", "Earth.kept", "Earth.hoard", "Venus.kept", "Venus.hoard", "Mars.kept"],
+  R3: ["sun", "seed", "lockSeed", "Earth.born", "Moon.born", "Venus.born"],
+  R4: [
+    "sun",
+    "seed",
+    "lockSeed",
+    "Earth.born",
+    "Moon.born",
+    "Venus.born",
+    "Venus.kept",
+    "Venus.hoard",
+  ],
+  R5: ["sun", "lockSeed", "Venus.day", "Venus.kept", "Venus.hoard"],
   R6: [
     "seed",
+    "lockSeed",
     "Mercury.redox",
     "Venus.redox",
     "Venus.decay",
@@ -88,7 +98,7 @@ const CHANGED: Record<Exclude<RunName, "R0" | "tuned">, string[]> = {
     "Mars.redox",
     "Mars.decay",
   ],
-  R7: ["seed", "spike", "resonant", "ring"],
+  R7: ["seed", "lockSeed", "spike", "resonant", "ring"],
 };
 
 function changesOf(run: Run, from: Run): string[] {

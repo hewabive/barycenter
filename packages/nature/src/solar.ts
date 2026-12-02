@@ -66,6 +66,11 @@ export interface Tided {
   first: Hours;
 }
 
+export interface Slowed {
+  first: Hours;
+  by: "Sun";
+}
+
 export interface Given {
   earths: Earths;
   iron: number;
@@ -81,7 +86,7 @@ export interface Given {
   vent?: number;
   keeps?: number;
   lean: Degrees;
-  day: Hours | "held" | Tided;
+  day: Hours | "held" | Tided | Slowed;
   born: Megayears;
   path: Heading | Riding | Led;
 }
@@ -94,6 +99,7 @@ export interface SaturnRing {
 export interface Run {
   sun: SunClass;
   seed: number;
+  lockSeed: number;
   spike: boolean;
   resonant: boolean;
   ring: SaturnRing | null;
@@ -117,6 +123,7 @@ const EARTH_WATER: Kilograms = 3.1 * OCEAN;
 const EARTH_CARBON: Kilograms = 94e-6 * EARTH;
 const EARTH_NITROGEN: Kilograms = 2.0e19;
 const MARS_WATER = 137e-6;
+const MERCURY_FIRST: Hours = 15;
 const BEYOND_AIR = {
   beyond: true,
   blend: { nitrogen: 1, methane: 0.0447, "carbon dioxide": 0.316, ammonia: 0.00316 },
@@ -134,7 +141,7 @@ const R0_BODIES: Record<Named, Given> = {
     iron: 0.7,
     kept: 1e-5,
     lean: 0.034,
-    day: 1407.51,
+    day: { first: MERCURY_FIRST, by: "Sun" },
     born: SOLID,
     path: {
       around: "Sun",
@@ -382,6 +389,7 @@ const R0_BODIES: Record<Named, Given> = {
 const R0: Run = {
   sun: "middle",
   seed: 1,
+  lockSeed: 1,
   spike: false,
   resonant: true,
   ring: null,
@@ -394,6 +402,7 @@ export const RUNS: Record<RunName, Run> = {
   R0,
   R1: {
     ...R0,
+    lockSeed: 2,
     sun: "fast",
     bodies: {
       ...R0_BODIES,
@@ -412,6 +421,7 @@ export const RUNS: Record<RunName, Run> = {
   },
   R2: {
     ...R0,
+    lockSeed: 3,
     bodies: {
       ...R0_BODIES,
       Earth: { ...Earth, kept: (8 * OCEAN) / EARTH, hoard: { carbon: 3.1e21, nitrogen: 3.7e19 } },
@@ -425,6 +435,7 @@ export const RUNS: Record<RunName, Run> = {
   },
   R3: {
     ...R0,
+    lockSeed: 4,
     sun: "slow",
     seed: 2,
     bodies: {
@@ -436,6 +447,7 @@ export const RUNS: Record<RunName, Run> = {
   },
   R4: {
     ...R0,
+    lockSeed: 5,
     sun: "fast",
     seed: 3,
     bodies: {
@@ -452,6 +464,7 @@ export const RUNS: Record<RunName, Run> = {
   },
   R5: {
     ...R0,
+    lockSeed: 6,
     sun: "slow",
     bodies: {
       ...R0_BODIES,
@@ -465,6 +478,7 @@ export const RUNS: Record<RunName, Run> = {
   },
   R6: {
     ...R0,
+    lockSeed: 7,
     seed: 4,
     bodies: {
       ...R0_BODIES,
@@ -477,6 +491,7 @@ export const RUNS: Record<RunName, Run> = {
   },
   R7: {
     ...R0,
+    lockSeed: 8,
     seed: 5,
     spike: true,
     resonant: false,

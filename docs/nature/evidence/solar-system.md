@@ -43,6 +43,7 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - M5, its maria: 2 to 7·10^6 km³ (unchecked), against the crust its melt has left; a factor of 10 (chosen for play); C; issue #62.
 - M6, the Moon held: its day its month (unchecked); 0.99 to 1.01 of it (chosen for play); CS, as its probe turns at its month.
 - H1, the dipole of Mercury: 2.8·10^19 A m² (Anderson and others 2012); a factor of 10 (chosen for play); C.
+- H2, Mercury held at 3:2 (unchecked); passed by a run that holds it so, a share over runs as its lock is drawn: 2 in 3 for its make, stretch and year ([spin-lock](../spin-lock.md)); C.
 - H3, the air of Mercury: none (unchecked); under 10^-6 bar (chosen for play); CS.
 - H4, its moment of inertia: 0.346 ± 0.009 (Margot and others 2018); 0.31 to 0.38 (chosen for play); C.
 - H5, the end of its lava plains: about 3.5 (Byrne and others 2016); erupting at 4.2 and not at 2.5 (chosen for play); C.

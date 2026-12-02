@@ -43,6 +43,31 @@ test("the Moon of R0 moves outward as the day of the Earth lengthens, the same e
   assert.ok(Math.abs(earth.day / pairs[pairs.length - 1].day - 1) < 1e-4);
 });
 
+test("Mercury of R0 slows from its first day until the Sun holds it in the lock it draws, the same each time, and the runs draw apart", () => {
+  const given = RUNS.R0.bodies.Mercury;
+  const born = given.born * MEGAYEAR;
+  const first = typeof given.day === "object" ? given.day.first * HOUR : Number.NaN;
+  const times = Array.from({ length: 12 }, (_, at) => born + (SOLAR_NOW - born) * (at / 11) ** 2);
+  const made = times.map((time) => remadeBody(RUNS.R0, "Mercury", time, 1));
+  assert.ok(Math.abs(made[0].day / first - 1) < 1e-6);
+  for (let at = 1; at < made.length; at++) {
+    assert.ok(made[at].day >= made[at - 1].day, `the day lengthens, step ${at}`);
+  }
+  const held = made.filter((body) => body.lock !== undefined);
+  assert.ok(held.length > 0 && held.length < made.length, "free at first, held at the end");
+  const now = made[made.length - 1];
+  const lock = now.lock ?? Number.NaN;
+  assert.ok(lock >= 1.5 && Number.isInteger(2 * lock), "held in a resonance above one face");
+  assert.ok(Math.abs((now.day * lock) / now.year - 1) < 1e-4);
+  const fresh = structuredClone(RUNS.R0);
+  assert.deepEqual(
+    times.map((time) => remadeBody(fresh, "Mercury", time, 1)),
+    made,
+  );
+  const locks = COUNTED.map((run) => remadeBody(RUNS[run], "Mercury", SOLAR_NOW, 1).lock);
+  assert.ok(new Set(locks).size > 1, "the runs draw different locks");
+});
+
 test("the moons of Jupiter of R0 are caught at 2:1 twice by its tide, the same each time, and Io is kneaded more than the Moon", () => {
   const chain = ["Io", "Europa", "Ganymede"] as const;
   const pairs = chain.map((moon) => pairedAt(RUNS.R0, moon, SOLAR_NOW));
