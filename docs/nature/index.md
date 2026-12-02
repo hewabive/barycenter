@@ -47,5 +47,6 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [moon-resonances](moon-resonances.md): order, capture, heat of caught moons
 - [rings](rings.md): rings, the moons they gather, young disks
 - [spin-lock](spin-lock.md): one day per body, braking, resonances of spin, rounding
+- [life](life.md): when life begins, ends and comes back, the record a body keeps
 - [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given, its runs and how they are scored; [evidence](evidence/solar-system.md)
 - [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; not yet used

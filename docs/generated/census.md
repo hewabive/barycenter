@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 1bb96a6d04d770f4, by the rows of `packages/nature/census` 706908230a7a6806: 1500 systems of the set first (seeds 1 and up).
+Made by `pnpm census` from `packages/nature/src` 89a14a62e5fb50ef, by the rows of `packages/nature/census` 1d40aab1355ed70e: 1500 systems of the set first (seeds 1 and up).
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -64,3 +64,14 @@ Made by `pnpm census` from `packages/nature/src` 1bb96a6d04d770f4, by the rows o
 | `braked` | 3 354 | 19 536 `solid` | Solid bodies that circle a star, brown dwarf or remnant and whose spin it has braked to a whole or half number of turns an orbit. |
 | `braked-1` | 2 996 | 3 354 `braked` | Those that turn once an orbit. |
 | `braked-3:2` | 275 | 3 354 `braked` | Those that turn three times in two orbits. |
+| `living` | 95 | 19 536 `solid` | Solid bodies alive at their age. |
+| `living-m` | 36 | 95 `living` | Bodies in `living` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `living-k` | 21 | 95 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `living-g` | 8 | 95 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `living-f` | 15 | 95 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `living-hotter` | 15 | 95 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
+| `living-ever` | 168 | 19 536 `solid` | Solid bodies in which life began at least once. |
+| `living-again` | 3 | 168 `living-ever` | Those in which it began again after an end. |
+| `living-ended-dry` | 34 | 168 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
+| `living-ended-hot` | 39 | 168 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
+| `habitable-lifeless` | 39 | 19 536 `solid` | Solid bodies with a billion years or more of open water under 395 K in which life never began. |

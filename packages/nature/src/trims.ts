@@ -1,7 +1,17 @@
 import type { Weathered } from "./carbon.ts";
 import { toDigits } from "./digits.ts";
 import { type Breath, reducingOf } from "./redox.ts";
-import type { Bands, Impacts, Limb, Physics, Rain, Surface, Ultraviolet, Winter } from "./types.ts";
+import type {
+  Bands,
+  Impacts,
+  Limb,
+  Lineage,
+  Physics,
+  Rain,
+  Surface,
+  Ultraviolet,
+  Winter,
+} from "./types.ts";
 
 export const SWITCHING = 1e-4;
 
@@ -112,6 +122,16 @@ function trimmedImpacts(impacts: Impacts): Impacts {
   };
 }
 
+export function trimmedLineage(lineage: Lineage): Lineage {
+  const { since, ended } = lineage;
+  return {
+    ...lineage,
+    since: since === null ? null : trim(since),
+    ended: ended === null ? null : trim(ended),
+    window: trim(lineage.window),
+  };
+}
+
 export function trimmedWinter(winter: Winter): Winter {
   const kept = (shares: number[]) =>
     shares.some((share) => share > 0) ? shares.map((share) => Math.round(100 * share) / 100) : [];
@@ -132,6 +152,7 @@ export function trimmed(physics: Physics): Physics {
     ...(physics.rain === undefined ? {} : { rain: trimmedRain(physics.rain) }),
     ...(physics.limb === undefined ? {} : { limb: trimmedLimb(physics.limb) }),
     ...(physics.impacts === undefined ? {} : { impacts: trimmedImpacts(physics.impacts) }),
+    ...(physics.biota === undefined ? {} : { biota: trimmedLineage(physics.biota) }),
     ...(physics.detail === undefined ? {} : { detail: physics.detail }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),

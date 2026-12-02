@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  chanceOf,
+  endOf,
+  HOTTEST_LIFE,
+  lineageOf,
+  livingOf,
+  originOf,
+  RATE_LEAST,
+  RATE_MOST,
+  windowOf,
+} from "../src/life.ts";
+import { GIGAYEAR } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
+import { createRandom } from "../src/random.ts";
+import type { Physics, Surface } from "../src/types.ts";
+
+const MYR = GIGAYEAR / 1000;
+const EARTH = { suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1 };
+const WAITS = 3;
+
+const pastOf = (body: Physics): Surface[] => body.vent?.past ?? [];
+const lastOf = (past: Surface[]) => past[past.length - 1].since;
+const drawn = (rate: number) => ({ rate: rate / GIGAYEAR, waits: createRandom(WAITS) });
+const stepAt = (past: Surface[], time: number) =>
+  past.findLast((step) => step.since <= time) ?? past[0];
+const spanAt = (past: Surface[], time: number) => {
+  const at = past.indexOf(stepAt(past, time));
+  return (past[at + 1]?.since ?? lastOf(past)) - past[at].since;
+};
+
+const plain = probeOf(EARTH);
+const fine = probeOf({ ...EARTH, detail: 8 });
+const wet = pastOf(plain).find(windowOf) as Surface;
+const steps = (states: Partial<Surface>[], each = 0.1 * GIGAYEAR): Surface[] =>
+  states.map((state, at) => ({ ...wet, ...state, since: at * each }));
+const dry = { open: 0, wet: 0, flooded: 0 };
+const hot = { cold: HOTTEST_LIFE + 5 };
+const frozen = { open: 0, wet: 0, flooded: 0.7, cold: 230 };
+
+test("a step is open to life while water lies open on its surface and is not too hot", () => {
+  assert.ok(windowOf(wet) && endOf(wet) === null);
+  assert.equal(windowOf({ ...wet, ...dry }), false);
+  assert.equal(endOf({ ...wet, ...dry }), "dry");
+  assert.equal(windowOf({ ...wet, ...hot }), false);
+  assert.equal(endOf({ ...wet, ...hot }), "hot");
+  assert.equal(windowOf({ ...wet, ...frozen }), false);
+  assert.equal(endOf({ ...wet, ...frozen }), null);
+});
+
+test("the rate of origin is drawn evenly in its logarithm between its bounds", () => {
+  const rates = Array.from({ length: 400 }, (_, seed) => chanceOf(seed).rate * GIGAYEAR);
+  assert.ok(rates.every((rate) => rate >= RATE_LEAST && rate <= RATE_MOST));
+  const slow = rates.filter((rate) => rate < 1).length;
+  assert.ok(slow > 160 && slow < 240, `${slow} of 400 under one in a billion years`);
+  assert.deepEqual(chanceOf(17).rate, chanceOf(17).rate);
+});
+
+test("life begins at the same time however finely the past is followed", () => {
+  for (const rate of [1e3, 10, 1, 0.3]) {
+    const [coarse, finer] = [plain, fine].map((body) => {
+      const past = pastOf(body);
+      return originOf(past, lastOf(past), drawn(rate)).since as number;
+    });
+    assert.ok(coarse !== null && finer !== null, `${rate}`);
+    const step = spanAt(pastOf(plain), coarse);
+    assert.ok(Math.abs(coarse - finer) <= step, `${rate}: ${coarse} and ${finer}`);
+  }
+  const [one, eight] = [plain, fine].map(({ biota }) => biota?.since ?? null);
+  assert.ok(one !== null && eight !== null);
+  assert.ok(Math.abs(one - eight) <= spanAt(pastOf(plain), one), `${one} and ${eight}`);
+});
+
+test("a quick rate starts life soon after water opens, a slow one not in four billion years", () => {
+  const past = pastOf(plain);
+  const quick = originOf(past, lastOf(past), drawn(RATE_MOST));
+  const since = quick.since as number;
+  assert.ok(since > wet.since && windowOf(stepAt(past, since)));
+  const waited = originOf(past, since, drawn(RATE_MOST)).window;
+  assert.ok(waited < 10 * MYR, `${waited / MYR} Myr of open water before life`);
+  const slow = originOf(past, wet.since + 4 * GIGAYEAR, drawn(RATE_LEAST));
+  assert.equal(slow.origins, 0);
+  assert.ok(slow.window > 3 * GIGAYEAR);
+});
+
+test("life ends when its water dries or runs away, lives on under ice and comes back", () => {
+  const states = [{}, {}, frozen, frozen, {}, dry, dry, {}, {}, hot, {}, {}, {}];
+  const past = steps(states);
+  const at = (index: number) => originOf(past, past[index].since, drawn(RATE_MOST));
+  const first = at(1);
+  assert.equal(first.origins, 1);
+  assert.ok((first.since as number) < 0.01 * GIGAYEAR);
+  assert.equal(at(4).since, first.since);
+  assert.deepEqual(
+    { ...at(5), window: 0 },
+    { since: null, ended: past[5].since, cause: "dry", origins: 1, window: 0 },
+  );
+  const back = at(8);
+  assert.equal(back.origins, 2);
+  assert.ok((back.since as number) >= past[7].since && (back.since as number) < past[8].since);
+  const ran = at(9);
+  assert.deepEqual([ran.since, ran.ended, ran.cause], [null, past[9].since, "hot"]);
+  const again = at(12);
+  assert.equal(again.origins, 3);
+  assert.ok(Math.abs(again.window - 0.7 * GIGAYEAR) < 1e-9 * GIGAYEAR, `${again.window}`);
+});
+
+test("life is drawn the same way each time and gives nothing to the air", () => {
+  const past = pastOf(plain);
+  const lot = { origin: 0x5eed };
+  assert.deepEqual(lineageOf(lot, past, lastOf(past)), lineageOf(lot, past, lastOf(past)));
+  assert.deepEqual(probeOf(EARTH), plain);
+  const living = livingOf(lot);
+  const alive = lineageOf(lot, past, lastOf(past)).since !== null;
+  assert.equal(living(lastOf(past), past) !== null, alive);
+  assert.deepEqual(probeOf({ ...EARTH, living: () => null }), plain);
+  assert.ok(plain.biota !== undefined && plain.biota.origins >= 0);
+  assert.equal(plain.life, 0);
+});

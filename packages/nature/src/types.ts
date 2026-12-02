@@ -86,6 +86,7 @@ export interface Physics {
   winter?: Winter;
   rain?: Rain;
   impacts?: Impacts;
+  biota?: Lineage;
   detail?: number;
 }
 
@@ -184,6 +185,16 @@ export interface Biota {
 }
 
 export type Living = (time: number, past: readonly Surface[]) => Biota | null;
+
+export type Ending = "dry" | "hot";
+
+export interface Lineage {
+  since: number | null;
+  ended: number | null;
+  cause: Ending | null;
+  origins: number;
+  window: number;
+}
 
 export interface Ultraviolet {
   hard: number;

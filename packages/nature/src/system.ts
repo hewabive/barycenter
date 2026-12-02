@@ -61,8 +61,8 @@ import {
   iceReachOf,
   type Lot,
   leftBy,
+  lifeSeedOf,
   lotOf,
-  originOf,
   remains,
   SUBMOON_REST,
   sharesOf,
@@ -2389,7 +2389,7 @@ function laid(world: number, plan: Plan): Laid {
               mass: link.mass,
               damp: rim.ice,
               vigor,
-              origin: originOf(vigor),
+              origin: lifeSeedOf(vigor),
             };
             const fresh = course === undefined ? undefined : bornAt(course, link.born);
             const told = (hosting: Chronicle) =>

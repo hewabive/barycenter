@@ -3,6 +3,7 @@ import {
   classOf,
   EARTH_LIGHT,
   EARTH_MASS,
+  GIGAYEAR,
   iceOf,
   moltenOf,
   openOf,
@@ -405,6 +406,46 @@ export const BODY_ROWS: BodyRow[] = [
     of: "braked",
     says: "Those that turn three times in two orbits.",
     holds: ({ physics }) => Math.abs((physics.lock ?? 0) - 1.5) < SMALL,
+  },
+  {
+    id: "living",
+    of: "solid",
+    says: "Solid bodies alive at their age.",
+    holds: ({ physics }) => (physics.biota?.since ?? null) !== null,
+  },
+  ...byStar("living", "Bodies in `living`"),
+  {
+    id: "living-ever",
+    of: "solid",
+    says: "Solid bodies in which life began at least once.",
+    holds: ({ physics }) => (physics.biota?.origins ?? 0) > 0,
+  },
+  {
+    id: "living-again",
+    of: "living-ever",
+    says: "Those in which it began again after an end.",
+    holds: ({ physics }) => (physics.biota?.origins ?? 0) > 1,
+  },
+  {
+    id: "living-ended-dry",
+    of: "living-ever",
+    says: "Those not alive at their age whose life last ended as their sea dried away.",
+    holds: ({ physics }) => physics.biota?.since === null && physics.biota.cause === "dry",
+  },
+  {
+    id: "living-ended-hot",
+    of: "living-ever",
+    says: "Those not alive at their age whose life last ended as their coldest band passed 395 K.",
+    holds: ({ physics }) => physics.biota?.since === null && physics.biota.cause === "hot",
+  },
+  {
+    id: "habitable-lifeless",
+    of: "solid",
+    says: "Solid bodies with a billion years or more of open water under 395 K in which life never began.",
+    holds: ({ physics }) =>
+      physics.biota !== undefined &&
+      physics.biota.origins === 0 &&
+      physics.biota.window >= GIGAYEAR,
   },
 ];
 

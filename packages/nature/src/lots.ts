@@ -404,7 +404,7 @@ export function lotOf(
     nitrogen,
     carbon,
     redox: redoxOf(vigor),
-    origin: originOf(vigor),
+    origin: lifeSeedOf(vigor),
     free,
     before,
     moon,
@@ -453,6 +453,6 @@ function redoxOf(vigor: number): number {
   return least + (most - least) * createRandom(Math.floor(vigor * 0x7fffffff) ^ REDOX_SALT).next();
 }
 
-export function originOf(vigor: number): number {
+export function lifeSeedOf(vigor: number): number {
   return (Math.floor(vigor * 0x7fffffff) ^ LIFE_SALT) >>> 0;
 }
