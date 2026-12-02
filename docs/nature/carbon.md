@@ -10,11 +10,11 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 
 ### C1 Carbon that comes with the water of a body (`CARBON_PER_WATER`, `CARBON_KEPT`)
 
-- 0.073 kg of carbon (`CARBON_PER_WATER`) for each kilogram of water gathered out of its core, times a draw spread evenly in the logarithm over 0.4 decades (`CARBON_SPREAD`) either way, so 0.029 to 0.18 (the spread chosen for play). Marty (2012) gives the Earth 530 ± 210 parts in a million of carbon and 2700 ± 1350 of water, 0.196 and 0.08 to 0.55 between their ends. It is lower, as the one mantle gives off carbon as the mantle under the ridges does (C3), which holds less than the whole Earth.
+- 0.073 kg of carbon (`CARBON_PER_WATER`) for each kilogram of water gathered out of its core, times a draw spread evenly in the logarithm over 0.4 decades (`CARBON_SPREAD`) either way, so 0.029 to 0.18 (the spread chosen for play). Marty (2012) gives the Earth 530 ± 210 parts in a million of carbon and 2700 ± 1350 of water, 0.196 and 0.08 to 0.55 between their ends. It is lower, as the one mantle gives off carbon as that under the ridges does (C3), which holds less than the whole Earth.
 - The middle is set against the 278 parts in a million of carbon dioxide before industry (a check against the Earth; E1).
-- Never more than 10^-4 (`CARBON_KEPT`) of the mass of the body, as Kite and Ford (2018, section 3.1) take less than 100 parts in a million to stay out of the core even when a fiftieth of an Earth is carbon.
+- Never more than 10^-4 (`CARBON_KEPT`) of the body's mass, as Kite and Ford (2018, section 3.1) take less than 100 parts in a million to stay out of the core even when a fiftieth of an Earth is carbon.
 - It lies in mantle, crust and surface (air and sea together), starts in the mantle and grows with the body (Foley and Smye 2018), until the last magma ocean freezes (`water.md` W6).
-- A body formed beyond the frost line keeps the carbon dioxide of its ice in its air and sea and weathers none (chosen for play).
+- A body formed beyond the frost line keeps its ice's carbon dioxide in air and sea and weathers none (chosen for play).
 
 ### C2 Magma ocean (`freedOf`)
 
@@ -25,9 +25,9 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 
 - The mantle gives off the carbon of all rock that rises through the depth where it melts (`gases.md` G3), all but the share left by a partition of 10^-4 (`CARBON_PARTITION`) between rock and melt (Foley and Smye 2018, equation 24): 1.8·10^-10 of its mantle a year for an Earth under plates (E1).
 - Plates go down as fast as they renew the ground; 0.27 (`ARC_SHARE`) of what goes down comes back through arcs (Plank and Manning 2019, box 1), the rest goes into the mantle (Foley 2015). On the plates lies the carbonate the sea floor weathers and 0.41 of what land weathers, which settles on the deep floor.
-- The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt over the Earth's (COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB), so it stays 0.75 billion years at the melt of the Earth.
+- The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt over the Earth's (COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB), so it stays 0.75 billion years at the Earth's melt.
 - The 0.59 is chosen for play so that an Earth gives off from its mantle the 2.2·10^12 mol a year of ridges, arcs and plumes (Hayes and Waldbauer 2006, section 3): 0.41 of the land's is 2.5·10^12 going down, between 0.9·10^12 of carbonate in sediment (Hayes and Waldbauer 2006, section 5) and 4.0 to 4.75·10^12 (newer reckonings in Plank and Manning 2019, box 1, less the fifth that is organic).
-- Between two steps mantle, plates and lid move carbon at the pace the heat of that span sets, and carbonate laid in a span goes down within it at that pace too.
+- Between two steps mantle, plates and lid move carbon, and carbonate laid in a span goes down within it, at the pace the heat of that span sets.
 - Left out: weathering of carbonate, which gives back what it takes (Krissansen-Totton and Catling 2017); organic carbon, which waits for life.
 
 ### C4 Still lid (`DECARBONATION`)
@@ -36,9 +36,9 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 
 ### C5 Land weathering (`weatheredOf`, `washedOf`)
 
-- 6.15·10^12 mol a year on the Earth (`LAND_WEATHERING`), the 6.6·10^12 its volcanoes give off less what its floor takes (Krissansen-Totton and Catling 2017, tables 1 and 2), in proportion to the runoff of its land over its whole surface (Krissansen-Totton and others 2018 scale it by land), times the carbon dioxide over the Earth's (`EARTH_DIOXIDE`) to the power 0.33 (`CARBON_POWER`; Krissansen-Totton and Catling 2017, equation 2) and e to the warmth above the Earth's, 287.9 K (`EARTH_HEAT`), over 58 K (`FOLDING`, unchecked).
+- 6.15·10^12 mol a year on the Earth (`LAND_WEATHERING`), the 6.6·10^12 its volcanoes give off less what its floor takes (Krissansen-Totton and Catling 2017, tables 1 and 2), in proportion to its land's runoff over its whole surface (Krissansen-Totton and others 2018 scale it by land), times the carbon dioxide over the Earth's (`EARTH_DIOXIDE`) to the power 0.33 (`CARBON_POWER`; Krissansen-Totton and Catling 2017, equation 2) and e to the warmth above the Earth's, 287.9 K (`EARTH_HEAT`), over 58 K (`FOLDING`, unchecked).
 - Each band adds the runoff of its land times the share of the year free of snow; a river carries runoff times a concentration that falls off past e² times 0.03 m a year (`WASH_LIMIT`; Maher and Chamberlain 2014, equation 3, Damköhler coefficient of section S6), so climate feels warmth mostly through runoff (Graham and Pierrehumbert 2020).
-- Within a step the runoff of each band grows as the rain of the whole body with its warmth, from the bands of the last step; a step is found again with its own bands where its runoff comes out more than a quarter (`WASHING`) away, and a body that has not rained before weathers as the land of the Earth would with its share free of snow (chosen for play).
+- Within a step the runoff of each band grows as the rain of the whole body with its warmth, from the bands of the last step, then halfway to those found (C9); a body that never rained weathers as the Earth's land would with its share free of snow (chosen for play).
 - About the Earth's warmth runoff grows by 1.2 percent a kelvin (derived here), so between half and twice its carbon dioxide land weathers e times more for each 35 K (E3).
 - No faster than it can be worn down, 10 mm a year (`EROSION`) of regolith of 2500 kg/m³ (`REGOLITH`) whose 0.08 of magnesium, calcium, sodium and potassium weigh 32 g/mol, the most Foley (2015, table 2) takes, and nears that as his equation 14 does.
 
@@ -50,7 +50,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 ### C7 Where nothing weathers
 
 - Under a still lid land and floor together no faster than the fifth of the melt that erupts (`ERUPTED`) takes up 5.8 mol of carbon dioxide a kilogram (`BASALT_DEMAND`; Foley 2019, equation 22).
-- None in air under 10 mbar (`TRIPLE_AIR`) or at 647 K or more (`CRITICAL`). None is traded under a floor over 10^9 Pa (`CLOSED_FLOOR`), where Kite and Ford (2018, section 2.4) stop volcanism and the trade, so such a sea keeps the carbon it had.
+- None in air under 10 mbar (`TRIPLE_AIR`) or at 647 K or more (`CRITICAL`). None is traded under a floor over 10^9 Pa (`CLOSED_FLOOR`), where Kite and Ford (2018, section 2.4) stop volcanism and the trade, so such a sea keeps its carbon.
 
 ### C8 Air and sea (`partitionOf`, `closedPartitionOf`)
 
@@ -60,12 +60,13 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 
 ### C9 Balance of a step (`balancedOf`)
 
-- The surface takes what mantle and crust gave since the last step and loses what weathers by its end, found by false position on the logarithm of its carbon: it settles at the balance once a step is over the half million years in which the Earth's surface turns over, and builds up when nothing weathers. A climate is found with the ice of the last step; a step in which over a quarter (`THAWING`) of the ground thaws is found again with the ice it thawed to (chosen for play).
-- It is met to 10^-3 (`BALANCE_EXACT`, chosen: a numerical setting) of what the step gives and weathers, not of the stock; with nothing weathering all that is given stays.
-- A body that freezes over weathers on its floor alone and builds up carbon dioxide until it thaws (Walker and others 1981; E6). One that freezes again at balance cycles faster than the steps (Menou 2015) and is shown frozen after its carbon was drawn down; its step counts as one that cycles where its sea freezes over although over a quarter was thawed (chosen for play); how long cycles last is left out.
+- The surface takes what mantle and crust gave since the last step and loses what weathers by its end, found by false position on the logarithm of its carbon: it settles at balance once a step outlasts the half million years in which the Earth's surface turns over, and builds up when nothing weathers.
+- A climate is found with the last step's ice, runoff and cold trap, then with those found until any found weathering and cold trap agree to 0.02 (`WASH_AGREE`, `COLD_AGREE`), at most 6 times (`ROUNDS_MOST`; chosen: a numerical setting). Its ice is kept; the next step finds a freeze or thaw. A round thawing over a quarter (`THAWING`) more, then one freezing, ends it frozen (chosen for play).
+- It is met to 10^-3 (`BALANCE_EXACT`, chosen: a numerical setting) of what the step gives and weathers, not of the stock; with nothing weathering all given stays.
+- A body that freezes over weathers on its floor alone and builds up carbon dioxide until it thaws (Walker and others 1981; E6). One that freezes again at balance cycles faster than the steps (Menou 2015) and is shown frozen, its carbon drawn down; a step cycles where its sea freezes over though over a quarter thawed before or in a round (chosen for play); how long cycles last is left out.
 - A ground at 647 K or more, past the runaway or not, gives crust and continents back to the air at once (`baked`): carbonate does not last at the ground of Venus (Gillmann and others 2022, section 2.4.2) and a Venus that had a sea gives back about 20 bar within tens of millions of years (Constantinou and others 2026). A body that gives off more than it can weather, or has no sea, builds up and heats (Foley 2015; Foley and Smye 2018).
-- The carbon dioxide that flees the air (`air-escape.md` A3) and that the steam drags (`water.md` W4) is taken from the surface.
-- Life, which speeds land weathering two to tenfold (Graham and others 2024), enters only by the factor it is given (`Biota`). Left out: the chemistry of the sea, clouds of frozen carbon dioxide.
+- Carbon dioxide fleeing the air (`air-escape.md` A3) or dragged by steam (`water.md` W4) is taken from the surface.
+- Life, which speeds land weathering two to tenfold (Graham and others 2024), enters only by its given factor (`Biota`). Left out: the chemistry of the sea, clouds of frozen carbon dioxide.
 
 ## How close is close enough
 

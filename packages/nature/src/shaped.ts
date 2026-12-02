@@ -26,6 +26,7 @@ import {
   DIOXIDE_WEIGHT,
   earthlyWash,
   type Hoarding,
+  halfwayWash,
   laidOf,
   lastingOf,
   partitionOf,
@@ -165,7 +166,9 @@ const LAGGING = 0.01;
 const DECK_HALVINGS = 5;
 const OPENING_HALVINGS = 8;
 const THAWING = 0.25;
-const WASHING = 0.25;
+const ROUNDS_MOST = 6;
+const WASH_AGREE = 0.02;
+const COLD_AGREE = 0.02;
 const BALANCE_CLIMATE = 1e-5;
 const DIOXIDE = GASES.indexOf("carbon dioxide");
 const STEAM = GASES.indexOf("water");
@@ -884,23 +887,47 @@ export function shaped(
       const zoned = zonedClimate(given, place, before, rained || weathering);
       return { zoned, given, carbon, fled: leaving, wash: washOf(zoned) };
     };
-    const found = roundOf(trap.frost, trap.washing, trap.cold, trap.wet);
-    if (found.carbon === null) {
-      return { ...found, cycling: false };
+    type Round = ReturnType<typeof roundOf>;
+    interface Used {
+      wash: Wash | null;
+      cold: number | undefined;
     }
-    const heat = found.zoned.climate.heat;
-    const land = 1 - found.zoned.bands.flooded;
-    const used = washedOf(washFrom(trap.frost, trap.washing)(land), heat);
-    const now = found.wash === null ? 0 : washedOf({ ...found.wash, land }, heat);
-    const thawing = thawedOf(found.zoned.frost) > thawedOf(trap.frost) + THAWING;
-    const washed = found.wash !== null && Math.abs(now - used) > WASHING * Math.max(now, used);
-    const again = thawing || washed;
-    const settled = again
-      ? roundOf(found.zoned.frost, found.wash, found.zoned.cold, found.zoned.wet)
-      : found;
+    const frost = trap.frost;
+    const from = thawedOf(frost);
+    const thawing = ({ zoned }: Round) => thawedOf(zoned.frost) > from + THAWING;
+    const moved = ({ zoned, wash }: Round, used: Used) => {
+      const heat = zoned.climate.heat;
+      const land = 1 - zoned.bands.flooded;
+      const before = washedOf(washFrom(frost, used.wash)(land), heat);
+      const after = wash === null ? 0 : washedOf({ ...wash, land }, heat);
+      const cold = zoned.cold ?? 0;
+      const coldBefore = used.cold ?? 0;
+      return (
+        (after > 0 && Math.abs(after - before) > WASH_AGREE * Math.max(after, before)) ||
+        Math.abs(cold - coldBefore) > COLD_AGREE * Math.max(cold, coldBefore, 1)
+      );
+    };
+    let used: Used = { wash: trap.washing, cold: trap.cold };
+    let settled = roundOf(frost, used.wash, used.cold, trap.wet);
+    if (settled.carbon === null) {
+      return { ...settled, cycling: false };
+    }
+    let thawed = Math.max(from, thawedOf(settled.zoned.frost));
+    for (let round = 0; round < ROUNDS_MOST && moved(settled, used); round++) {
+      const { zoned, wash } = settled;
+      const left = thawing(settled);
+      used = {
+        wash: used.wash === null || wash === null ? wash : halfwayWash(used.wash, wash),
+        cold: zoned.cold,
+      };
+      settled = roundOf(frost, used.wash, used.cold, zoned.wet);
+      thawed = Math.max(thawed, thawedOf(settled.zoned.frost));
+      if (left && !thawing(settled)) {
+        break;
+      }
+    }
     const { open: unfrozen, flooded } = settled.zoned.bands;
-    const assumed = thawedOf(again ? found.zoned.frost : trap.frost);
-    return { ...settled, cycling: unfrozen <= 0 && flooded > 0 && assumed > THAWING };
+    return { ...settled, cycling: unfrozen <= 0 && flooded > 0 && thawed > THAWING };
   };
   type Balance = ReturnType<typeof zonedFor>;
   type Solved = Balance & { swung: Swung };

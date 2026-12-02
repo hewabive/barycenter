@@ -232,6 +232,21 @@ export function washedOf(wash: Wash, heat: number): number {
   return wash.runoff.length > 0 ? (wash.land * sum) / wash.runoff.length : 0;
 }
 
+export function halfwayWash(used: Wash, found: Wash): Wash {
+  if (used.runoff.length !== found.runoff.length || used.bare.length !== found.bare.length) {
+    return found;
+  }
+  const before = rainfallOf(found.heat, found.taken);
+  const scale = before > 0 ? rainfallOf(used.heat, found.taken) / before : 0;
+  return {
+    land: (used.land + found.land) / 2,
+    runoff: found.runoff.map((runoff, band) => (scale * runoff + used.runoff[band]) / 2),
+    bare: found.bare.map((bare, band) => (bare + used.bare[band]) / 2),
+    heat: used.heat,
+    taken: used.taken,
+  };
+}
+
 export function earthlyWash(land: number, thawed: number, count: number): Wash {
   return {
     land,

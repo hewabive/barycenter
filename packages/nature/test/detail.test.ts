@@ -13,6 +13,7 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
+import { GASES } from "../src/types.ts";
 import { detailOf, nodesTo, walkOf } from "../src/water.ts";
 
 const SEED = 215;
@@ -106,4 +107,30 @@ test("a step of the past falls where the light crosses the limit at which steam 
   }
   const nearest = Math.min(...walk.nodes.map(({ time }) => Math.abs(time / crossing - 1)));
   assert.ok(nearest < 1e-3, `${nearest}`);
+});
+
+test("a sea at the edge of freezing settles at a coarse step and keeps its carbon dioxide steady", () => {
+  const dioxide = GASES.indexOf("carbon dioxide");
+  const [coarse, fine] = [1, 2].map((detail) => {
+    const body = sketchSystem(410114, { star: null, detail }).bodies.find(
+      ({ name }) => name === "Norath",
+    );
+    assert.ok(body !== undefined);
+    return body.physics;
+  });
+  assert.equal(classOf(coarse), classOf(fine));
+  assert.ok(Math.abs(coarse.air / fine.air - 1) < 0.05, `${coarse.air} against ${fine.air}`);
+  for (const physics of [coarse, fine]) {
+    const past = physics.vent?.past ?? [];
+    const swings = past.slice(1).map(({ gases, air }, at) => {
+      const before = past[at];
+      const ratio = ((gases?.[dioxide] ?? 0) * air) / ((before.gases?.[dioxide] ?? 0) * before.air);
+      return ratio > 1.2 ? 1 : ratio < 1 / 1.2 ? -1 : 0;
+    });
+    let run = 0;
+    for (const [at, swing] of swings.entries()) {
+      run = swing !== 0 && swing === -(swings[at - 1] ?? 0) ? run + 1 : swing !== 0 ? 1 : 0;
+      assert.ok(run < 4, `detail ${physics.detail ?? 1}, step ${at}`);
+    }
+  }
 });

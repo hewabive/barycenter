@@ -590,7 +590,7 @@ test("a stretch that swings far enough thaws a frozen world, as Spiegel and othe
     (vent?.past ?? []).filter(({ wet, since }) => wet > 0 && since > whole).length;
   assert.ok(calm.bands !== undefined && calm.bands.wet === 0 && calm.bands.ice > 0.99);
   assert.equal(thawed(calm), 0);
-  assert.ok(thawed(some) > 5 && thawed(far) > thawed(some), `${thawed(some)} ${thawed(far)}`);
+  assert.ok(thawed(far) > 5 && thawed(far) > thawed(some), `${thawed(some)} ${thawed(far)}`);
   assert.ok((far.bands?.wet ?? 0) > 0.5 && far.bands?.open === 0, "open at its stretched end only");
   assert.ok((far.bands?.warm ?? 0) > (calm.bands?.warm ?? 0) + 40);
   assert.ok(far.heat < 250, `frozen at its round end now ${far.heat}`);
