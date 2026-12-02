@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` d7fb369b03016630, by the rows of `packages/nature/census` 07d7409a261d8045: 1500 systems of the set first (seeds 1 and up).
+Made by `pnpm census` from `packages/nature/src` 9e0f6f70d6116545, by the rows of `packages/nature/census` 07d7409a261d8045: 1500 systems of the set first (seeds 1 and up).
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -9,7 +9,7 @@ Made by `pnpm census` from `packages/nature/src` d7fb369b03016630, by the rows o
 | `solid` | 19 536 | 24 559 `bodies` | Bodies with iron, rock or ice in them that are not in `gas`: planets, moons and lumps. |
 | `moons` | 11 571 | 19 536 `solid` | Solid bodies that circle a body with iron, rock or ice in it. |
 | `sea` | 154 | 19 536 `solid` | Solid bodies with open water now: those whose class is ocean, sea, eyeball or living world. |
-| `ocean` | 66 | 154 `sea` | Those whose class is ocean world. |
+| `ocean` | 69 | 154 `sea` | Those whose class is ocean world. |
 | `eyeball` | 1 | 154 `sea` | Those whose class is eyeball world. |
 | `sea-m` | 62 | 154 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
 | `sea-k` | 20 | 154 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
@@ -64,20 +64,20 @@ Made by `pnpm census` from `packages/nature/src` d7fb369b03016630, by the rows o
 | `braked` | 3 354 | 19 536 `solid` | Solid bodies that circle a star, brown dwarf or remnant and whose spin it has braked to a whole or half number of turns an orbit. |
 | `braked-1` | 2 996 | 3 354 `braked` | Those that turn once an orbit. |
 | `braked-3:2` | 275 | 3 354 `braked` | Those that turn three times in two orbits. |
-| `living` | 97 | 19 536 `solid` | Solid bodies alive at their age. |
-| `living-m` | 39 | 97 `living` | Bodies in `living` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
-| `living-k` | 20 | 97 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
-| `living-g` | 8 | 97 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
-| `living-f` | 15 | 97 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
-| `living-hotter` | 15 | 97 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
-| `living-methane-10` | 91 | 97 `living` | Those holding more than 10 in a million of methane by mole. |
-| `living-methane-100` | 71 | 97 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
-| `living-haze-due` | 11 | 97 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
-| `living-oxygen` | 5 | 97 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
-| `living-oxygenic` | 56 | 97 `living` | Those whose life makes oxygen at their age. |
-| `living-oxygenic-risen` | 5 | 56 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
-| `living-ever` | 169 | 19 536 `solid` | Solid bodies in which life began at least once. |
-| `living-again` | 4 | 169 `living-ever` | Those in which it began again after an end. |
-| `living-ended-dry` | 30 | 169 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
-| `living-ended-hot` | 42 | 169 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
+| `living` | 87 | 19 536 `solid` | Solid bodies alive at their age. |
+| `living-m` | 35 | 87 `living` | Bodies in `living` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `living-k` | 18 | 87 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `living-g` | 7 | 87 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `living-f` | 14 | 87 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `living-hotter` | 13 | 87 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
+| `living-methane-10` | 81 | 87 `living` | Those holding more than 10 in a million of methane by mole. |
+| `living-methane-100` | 62 | 87 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
+| `living-haze-due` | 9 | 87 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
+| `living-oxygen` | 5 | 87 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
+| `living-oxygenic` | 43 | 87 `living` | Those whose life makes oxygen at their age. |
+| `living-oxygenic-risen` | 4 | 43 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
+| `living-ever` | 167 | 19 536 `solid` | Solid bodies in which life began at least once. |
+| `living-again` | 52 | 167 `living-ever` | Those in which it began again after an end. |
+| `living-ended-dry` | 30 | 167 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
+| `living-ended-hot` | 40 | 167 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
 | `habitable-lifeless` | 39 | 19 536 `solid` | Solid bodies with a billion years or more of open water under 395 K in which life never began. |

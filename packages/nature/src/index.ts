@@ -265,6 +265,7 @@ export {
   type Body,
   type Disk,
   type Drawn,
+  type Ending,
   type Freed,
   GASES,
   type Gas,

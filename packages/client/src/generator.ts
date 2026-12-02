@@ -16,6 +16,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   EARTH_SEEN,
+  type Ending,
   escapeOf,
   FLARE_ENERGIES,
   fallOf,
@@ -662,6 +663,11 @@ function impactFacts(physics: Physics): Fact[] {
   ];
 }
 
+const ENDINGS: Record<Ending, string> = {
+  dry: "its sea was gone",
+  hot: "it grew too hot for any life",
+  struck: "an impact melted its surface",
+};
 const BEGINNINGS = ["never", "once", "twice"];
 
 function lifeFacts(physics: Physics, given: (text: string) => string): Fact[] {
@@ -697,12 +703,7 @@ function lifeFacts(physics: Physics, given: (text: string) => string): Fact[] {
         ]),
     ...(ended === null
       ? []
-      : [
-          [
-            "Last ended",
-            `${ago(ended)}, as ${cause === "hot" ? "it grew too hot for any life" : "its sea was gone"}`,
-          ] satisfies Fact,
-        ]),
+      : [["Last ended", `${ago(ended)}, as ${ENDINGS[cause ?? "dry"]}`] satisfies Fact]),
   ];
 }
 

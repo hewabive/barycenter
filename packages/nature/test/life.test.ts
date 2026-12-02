@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { boilOf, scorchOf, sterileOf } from "../src/impacts.ts";
 import {
   chanceOf,
   endOf,
@@ -46,6 +47,8 @@ const steps = (states: Partial<Surface>[], each = 0.1 * GIGAYEAR): Surface[] =>
 const dry = { open: 0, wet: 0, flooded: 0 };
 const hot = { cold: HOTTEST_LIFE + 5 };
 const frozen = { open: 0, wet: 0, flooded: 0.7, cold: 230 };
+const RADIUS = 6.371e6;
+const OCEAN = 1.4e21;
 
 test("a step is open to life while water lies open on its surface and is not too hot", () => {
   assert.ok(windowOf(wet) && endOf(wet) === null);
@@ -178,4 +181,46 @@ test("life planted at a set time begins then, turns oxygenic at its set time and
   assert.equal(livingOf(lot)(past[1].since, past.slice(0, 2)), null);
   assert.equal(livingOf(lot)(past[2].since, past.slice(0, 3))?.making, 0);
   assert.ok((livingOf(lot)(past[4].since, past.slice(0, 5))?.making ?? 0) > 0);
+});
+
+test("life may begin on a growing body, ends at the impact that finishes it and begins again once its magma ocean has frozen", () => {
+  const past = steps([{}, {}, {}, {}, {}]);
+  const blows = { finished: 0.25 * GIGAYEAR, frozen: 0.27 * GIGAYEAR, radius: null };
+  const at = (index: number) => originOf(past, past[index].since, drawn(RATE_MOST), null, blows);
+  const young = at(2);
+  assert.equal(young.origins, 1);
+  assert.ok((young.since as number) < 0.01 * GIGAYEAR);
+  const after = at(3);
+  assert.deepEqual([after.ended, after.cause, after.origins], [blows.finished, "struck", 2]);
+  const since = after.since as number;
+  assert.ok(since >= blows.frozen && since < past[3].since, `${since / MYR} Myr`);
+  const shut = blows.frozen - blows.finished;
+  assert.ok(Math.abs(at(4).window - (0.4 * GIGAYEAR - shut)) < 1e-9 * GIGAYEAR);
+});
+
+test("an impact that melts the crust ends life in the step that keeps it, and a fresh wait follows", () => {
+  const past = steps([{}, {}, { struck: sterileOf(RADIUS) }, {}]);
+  const blows = { finished: null, frozen: 0, radius: RADIUS };
+  const at = (index: number) => originOf(past, past[index].since, drawn(RATE_MOST), null, blows);
+  assert.equal(at(1).origins, 1);
+  assert.deepEqual([at(2).since, at(2).ended, at(2).cause], [null, past[2].since, "struck"]);
+  const again = at(3);
+  assert.equal(again.origins, 2);
+  assert.ok((again.since as number) >= past[2].since && (again.since as number) < past[3].since);
+});
+
+test("life passes an impact that boils its sea, whose life by light ends, and one too small to boil its top", () => {
+  const blows = { finished: null, frozen: 0, radius: RADIUS };
+  const lineageWith = (struck: number) => {
+    const past = steps([{}, {}, {}, { water: OCEAN, struck }, {}]);
+    return originOf(past, lastOf(past), drawn(RATE_MOST), drawn(LIGHT_MOST), blows);
+  };
+  const calm = lineageWith(0);
+  const boiled = lineageWith(boilOf(OCEAN));
+  assert.ok(boilOf(OCEAN) < sterileOf(RADIUS));
+  assert.deepEqual([boiled.since, boiled.origins, boiled.ended], [calm.since, 1, null]);
+  assert.ok((calm.oxygenic as number) < 0.3 * GIGAYEAR, `${calm.oxygenic}`);
+  assert.ok((boiled.oxygenic as number) >= 0.3 * GIGAYEAR, `${boiled.oxygenic}`);
+  assert.deepEqual(lineageWith(0.9 * scorchOf(RADIUS, OCEAN)), calm);
+  assert.ok(lineageWith(scorchOf(RADIUS, OCEAN)).oxygenic !== calm.oxygenic);
 });

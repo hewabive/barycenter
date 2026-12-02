@@ -579,7 +579,7 @@ const swinging = (orbit: number, most: number) => {
     record,
     course: { done: 3e7 * YEAR, airborne: false, dawn: 3e7 * YEAR, steam: 2e6 * YEAR },
   };
-  return formed(EARTH_MASS, site, createRandom(1));
+  return formed(EARTH_MASS, site, createRandom(1), false, () => null);
 };
 
 test("a stretch that swings far enough thaws a frozen world, as Spiegel and others find", () => {

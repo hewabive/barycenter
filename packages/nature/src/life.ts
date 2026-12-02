@@ -1,9 +1,11 @@
+import { boilOf, scorchOf, sterileOf } from "./impacts.ts";
 import type { Lot } from "./lots.ts";
 import { EARTH_MOLES, type Methane } from "./methane.ts";
 import { EARTH_LIGHT, EARTH_RADIUS, GIGAYEAR, planckShare, SUN_HEAT, YEAR } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import type { Lived } from "./redox.ts";
 import type { Bands, Biota, Ending, Lineage, Living, Planted, Surface } from "./types.ts";
+import { type Course, frozenAt } from "./water.ts";
 
 export const HOTTEST_LIFE = 395;
 export const RATE_LEAST = 1e-3;
@@ -33,6 +35,37 @@ const ANOXIC: Biota = {
 export interface Chance {
   rate: number;
   waits: Random;
+}
+
+export interface Blows {
+  finished: number | null;
+  frozen: number;
+  radius: number | null;
+}
+
+export const UNSTRUCK: Blows = { finished: null, frozen: 0, radius: null };
+
+export function blowsOf(course: Course, radius: number | null = null): Blows {
+  return {
+    finished: (course.steam ?? 0) > 0 ? course.done : null,
+    frozen: frozenAt(course),
+    radius,
+  };
+}
+
+export function woundOf(
+  step: Pick<Surface, "struck" | "water">,
+  radius: number | null,
+): "light" | "struck" | null {
+  const struck = step.struck ?? 0;
+  if (radius === null || !(struck > 0)) {
+    return null;
+  }
+  if (struck >= sterileOf(radius)) {
+    return "struck";
+  }
+  const boiled = step.water > 0 && struck >= boilOf(step.water);
+  return boiled || struck >= scorchOf(radius, step.water) ? "light" : null;
 }
 
 export function windowOf(step: Pick<Bands, "open" | "wet" | "cold">): boolean {
@@ -65,6 +98,7 @@ export function originOf(
   until: number,
   chance: Chance,
   light: Chance | null = null,
+  blows: Blows = UNSTRUCK,
 ): Lineage {
   const { rate, waits } = chance;
   let need = waitOf(waits);
@@ -78,29 +112,55 @@ export function originOf(
     window: 0,
     oxygenic: null,
   };
+  const end = (time: number, cause: Ending) => {
+    Object.assign(lineage, { since: null, ended: time, cause });
+    need = waitOf(waits);
+    gathered = 0;
+    onset = null;
+  };
+  const open = (from: number, to: number) => {
+    const span = Math.max(0, to - from);
+    lineage.window += span;
+    if (lineage.since !== null) {
+      return;
+    }
+    const left = (need - gathered) / rate;
+    if (left <= span) {
+      lineage.since = from + left;
+      lineage.origins += 1;
+      onset = light === null ? null : lineage.since + waitOf(light.waits) / light.rate;
+    } else {
+      gathered += rate * span;
+    }
+  };
+  const { finished, frozen } = blows;
   for (let at = 0; at < past.length && past[at].since <= until; at++) {
     const step = past[at];
-    const cause = lineage.since === null ? null : endOf(step);
-    if (cause !== null) {
-      Object.assign(lineage, { since: null, ended: step.since, cause });
-      need = waitOf(waits);
-      gathered = 0;
-      onset = null;
+    const next = Math.min(past[at + 1]?.since ?? until, until);
+    if (lineage.since !== null) {
+      const wound = woundOf(step, blows.radius);
+      const cause = wound === "struck" ? wound : endOf(step);
+      if (cause !== null) {
+        end(step.since, cause);
+      } else if (wound === "light" && light !== null && onset !== null && onset <= step.since) {
+        onset = step.since + waitOf(light.waits) / light.rate;
+      }
     }
-    if (!windowOf(step)) {
+    const opened = windowOf(step);
+    if (finished === null || finished >= next) {
+      if (opened) {
+        open(step.since, next);
+      }
       continue;
     }
-    const span = Math.max(0, Math.min(past[at + 1]?.since ?? until, until) - step.since);
-    lineage.window += span;
-    if (lineage.since === null) {
-      const left = (need - gathered) / rate;
-      if (left <= span) {
-        lineage.since = step.since + left;
-        lineage.origins += 1;
-        onset = light === null ? null : lineage.since + waitOf(light.waits) / light.rate;
-      } else {
-        gathered += rate * span;
-      }
+    if (opened && finished > step.since) {
+      open(step.since, finished);
+    }
+    if (finished >= step.since && lineage.since !== null) {
+      end(finished, "struck");
+    }
+    if (opened && next > frozen) {
+      open(Math.max(step.since, frozen), next);
     }
   }
   lineage.oxygenic = lineage.since !== null && onset !== null && onset <= until ? onset : null;
@@ -141,9 +201,10 @@ export function lineageOf(
   lot: Pick<Lot, "origin" | "planted">,
   past: readonly Surface[],
   until: number,
+  blows: Blows = UNSTRUCK,
 ): Lineage {
   return lot.planted === undefined
-    ? originOf(past, until, chanceOf(lot.origin), lightOf(lot.origin))
+    ? originOf(past, until, chanceOf(lot.origin), lightOf(lot.origin), blows)
     : plantedOf(past, until, lot.planted);
 }
 
@@ -198,9 +259,9 @@ export function livedOf(
   };
 }
 
-export function livingOf(lot: Pick<Lot, "origin" | "planted">): Living {
+export function livingOf(lot: Pick<Lot, "origin" | "planted">, blows: Blows = UNSTRUCK): Living {
   return (time, past) => {
-    const lineage = lineageOf(lot, past, time);
+    const lineage = lineageOf(lot, past, time, blows);
     if (lineage.since === null) {
       return null;
     }

@@ -188,7 +188,7 @@ export interface Biota {
 
 export type Living = (time: number, past: readonly Surface[]) => Biota | null;
 
-export type Ending = "dry" | "hot";
+export type Ending = "dry" | "hot" | "struck";
 
 export interface Planted {
   since: number;

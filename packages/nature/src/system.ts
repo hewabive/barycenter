@@ -54,6 +54,7 @@ import {
   starsOf,
 } from "./kindling.ts";
 import { reliefOf } from "./landform.ts";
+import { lineageOf, woundOf } from "./life.ts";
 import {
   agingOf,
   bareOf,
@@ -202,7 +203,7 @@ import {
   trainOf,
   yieldOf,
 } from "./tides.ts";
-import { trim, trimmed } from "./trims.ts";
+import { trim, trimmed, trimmedLineage } from "./trims.ts";
 import type {
   Bend,
   Body,
@@ -3397,21 +3398,34 @@ function laid(world: number, plan: Plan): Laid {
     const past = vent?.past ?? [];
     const chance = createRandom(Math.floor(physics.vigor * 0x7fffffff) ^ STRIKE_SALT);
     const { impacts, thrown, struck } = struckOf(place.flux, target, past, age, chance);
+    const kept = past.map((step, at) => ({
+      ...step,
+      thrown: trim(thrown[at]),
+      struck: trim(struck[at]),
+    }));
+    const blows = {
+      finished: body === draft && steam > 0 ? place.row.whole : null,
+      frozen: place.row.whole + steam,
+      radius: target.radius,
+    };
+    const { biota } = physics;
+    const hurt = biota !== undefined && kept.some((step) => woundOf(step, blows.radius) !== null);
     draft.physics = {
       ...physics,
       impacts,
-      ...(vent === undefined
-        ? {}
-        : {
-            vent: {
-              ...vent,
-              past: past.map((step, at) => ({
-                ...step,
-                thrown: trim(thrown[at]),
-                struck: trim(struck[at]),
-              })),
-            },
-          }),
+      ...(vent === undefined ? {} : { vent: { ...vent, past: kept } }),
+      ...(hurt
+        ? {
+            biota: trimmedLineage(
+              lineageOf(
+                { origin: lifeSeedOf(physics.vigor) },
+                kept,
+                kept[kept.length - 1].since,
+                blows,
+              ),
+            ),
+          }
+        : {}),
     };
   }
   let count = 0;

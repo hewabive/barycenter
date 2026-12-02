@@ -12,3 +12,16 @@ Read when judging or re-fitting a rule of life. The rows of the living Earth sta
 - E32, oxygen at 2.0 and 1.0: 10^-4 to 0.03 of the air (Krissansen-Totton and others 2018b, table 1); 10^-5 to 1 of today's (chosen for play).
 - E33, when oxygen first rises over 10^-5 of today's, read on the past the living Earth keeps now: 2.43 (unchecked); 2.7 to 1.8 (chosen for play).
 - E34, ground and sea at 3.5, 3.0 and 2.5, as E20: 273 to 313 K and open (unchecked); 268 to 325 K and open (chosen for play).
+
+## What life makes (`biota.test.ts`, `redox.test.ts`)
+
+On an Earth of 0.99 bar now under the Sun, its mantle the Earth's (`EARTH_REDOX`, `gases.md` G6):
+
+- "each methane life makes takes four hydrogen": four for each methane and the buried share; what is given leaves by escape, oxygen and burial, with oxygen and without, to 10^-9. "1 to 10 Tmol a year of hydrogen": the methane life makes rises 2 to 8 times, a factor of two about the 4 of Ozaki and others (2018): 6.7, its share 10.5.
+- "life without oxygen from 3.8 billion years ago": methane 10^-4 to 10^-2 of the air at the steps read 3.0 and 2.7 billion years ago (Krissansen-Totton and others 2018b, table 1; over 20 ppmv, Catling and Zahnle 2020), hydrogen under 10^-4 at 2.7 (the same): 1.0·10^-3 and 8.7·10^-4, 11 times its lifeless rock, from 15 and 13 Tmol a year of the gas that reduces, and no hydrogen where the lifeless one keeps 1.8·10^-3.
+- "carbon is kept across": air, sea, crust, mantle, the store and methane to 10^-9 at every step; the store 8.7·10^19 mol 3 billion years ago, not compared with data. "the organic store grows": after life ends it falls as e^(−wt) to 10^-9.
+- "oxygenic life from 3.0 billion years ago": oxygen under 10^-5 of now at the steps read 3.0 and 2.6 (Goldblatt and others 2006, supplementary figure 1; Catling and Zahnle 2020) and methane 10^-4 to 10^-2 at 2.7: none (before the onset), 7.7·10^-8 and 7.5·10^-4. "... oxidizes the air": oxygen first over 10^-5 of now between 2.7 and 1.8, and 10^-4 to 0.03 of the air at 2.0 and 1.0 (Krissansen-Totton and others 2018b, table 1): not met, a test to do.
+- "an Earth whose organic store is settled": N now, w = β(N + r), r 1, 0.5 and 0.2 Tmol of oxygen a year: one balance under 10^-5 of now (5.6·10^-7), both (1.6·10^-6, 0.025), one over 5·10^-3 (0.063), their two states.
+- "what oxygenic life makes and buries": r and w leave by burial, the hydrogen of methane that escapes and the oxygen kept, with no oxygen too, to 10^-9; carbon too.
+
+In `redox.test.ts`, "weathering of the organic store": one oxygen for each carbon where oxygen pays, the gas that reduces where none, to 10^-9.

@@ -42,7 +42,7 @@ import {
 import { frameOf } from "./frames.ts";
 import { type Flows, givenOf, ROCK_MOLTEN, riseOf, type Warmth, warmthOf } from "./heat.ts";
 import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
-import { lineageOf, livedOf, livingOf, MAKING_BURIED, omegaOf } from "./life.ts";
+import { blowsOf, lineageOf, livedOf, livingOf, MAKING_BURIED, omegaOf } from "./life.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
@@ -404,7 +404,8 @@ export function shaped(
     }
     return kept;
   };
-  const life = living ?? livingOf(lot);
+  const blows = blowsOf(course);
+  const life = living ?? livingOf(lot, blows);
   const biotaAt = (time: number): Biota | null => life(time, books.surfaces);
   const buryingFor = (biota: Biota | null, volatilesOf: (dioxide: number) => Volatiles) =>
     biota?.eating === true
@@ -1644,7 +1645,9 @@ export function shaped(
       ...(vent === null || vent.past.length === 0 || living !== null
         ? {}
         : {
-            biota: trimmedLineage(lineageOf(lot, vent.past, vent.past[vent.past.length - 1].since)),
+            biota: trimmedLineage(
+              lineageOf(lot, vent.past, vent.past[vent.past.length - 1].since, blows),
+            ),
           }),
       ...(lot.decay === undefined ? {} : { decay: lot.decay }),
       sulfur: lot.sulfur,
