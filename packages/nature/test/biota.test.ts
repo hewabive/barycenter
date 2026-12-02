@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { audits } from "../src/books.ts";
+import { type Hoard, organicBack } from "../src/carbon.ts";
 import { SOLID_YEARS } from "../src/disks.ts";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { kindled } from "../src/kindling.ts";
@@ -284,4 +286,58 @@ test("life without oxygen from 3.8 billion years ago holds the methane of the Ar
   }
   const hydrogen = shareOf(stepAt(living, 2.7).gases ?? [], HYDROGEN);
   assert.ok(hydrogen < 1e-4, `${hydrogen}`);
+});
+
+const hoardsOf = (living: Living): Hoard[] => {
+  const hoards: Hoard[] = [];
+  const audit = (hoard: Hoard) => {
+    hoards.push({ ...hoard });
+  };
+  audits.push(audit);
+  try {
+    made(living);
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  return hoards;
+};
+const heldOf = (hoard: Hoard) =>
+  hoard.mantle +
+  hoard.crust +
+  hoard.store +
+  hoard.surface +
+  hoard.fled +
+  hoard.organic +
+  hoard.methane;
+
+test("carbon is kept across air, sea, crust, the organic store and methane of a living Archean Earth", () => {
+  const hoards = hoardsOf(anoxic(AGE - 3.8 * GIGAYEAR));
+  assert.ok(hoards.length > 20, `${hoards.length}`);
+  for (const hoard of hoards) {
+    assert.ok(near(heldOf(hoard), hoard.gathered, 1e-9), `${hoard.time / GIGAYEAR}`);
+  }
+  const archean = hoards.findLast(({ time }) => time <= AGE - 3.0 * GIGAYEAR) as Hoard;
+  assert.ok(archean.organic > 1e19 && archean.methane > 1e16, `${archean.organic}`);
+  assert.deepEqual(hoardsOf(anoxic(AGE - 3.8 * GIGAYEAR)), hoards);
+});
+
+test("the organic store grows under burial and falls under weathering at 6·10^-9 a year", () => {
+  assert.ok(near(organicBack(1.66e21, YEAR) / YEAR, 1e13 / YEAR, 0.005));
+  const from = AGE - 3.8 * GIGAYEAR;
+  const to = AGE - 2.5 * GIGAYEAR;
+  const living: Living = (time) =>
+    time < from || time >= to
+      ? null
+      : { methane: 0, eating: true, oxygen: 0, weathering: 1, ground: null };
+  const hoards = hoardsOf(living);
+  const alive = hoards.filter(({ time }) => time > from && time < to);
+  assert.ok(alive[0].organic > 0 && alive.every(({ organic }) => organic > 0));
+  const after = hoards.filter(({ time }) => time > to);
+  assert.ok(after.length > 5, `${after.length}`);
+  for (let index = 1; index < after.length; index++) {
+    const years = (after[index].time - after[index - 1].time) / YEAR;
+    const kept = after[index].organic / after[index - 1].organic;
+    assert.ok(near(kept, Math.exp(-6e-9 * years), 1e-9), `${years}: ${kept}`);
+    assert.equal(after[index].methane, 0);
+  }
 });

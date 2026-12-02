@@ -29,6 +29,8 @@ import {
   halfwayWash,
   laidOf,
   lastingOf,
+  organicBack,
+  organicStaying,
   partitionOf,
   shiftedFlows,
   sinksOf,
@@ -160,7 +162,15 @@ interface Airing {
   methane: number;
   face: number;
   pull: number;
+  staying: number;
 }
+
+interface Burying {
+  buried: number;
+  methane: number;
+}
+
+const NOT_BURYING: Burying = { buried: 0, methane: 0 };
 
 const HELIUM_SHARE = 0.14;
 const WIDTH_LOST = 1e-3;
@@ -321,6 +331,7 @@ export function shaped(
     washing: null,
   };
   const passing = (own: number): Beneath => ({ rock: ROCK_MOLTEN, own, still: 0, stir: 0, lid: 0 });
+  let burying = NOT_BURYING;
   const stockOf = (
     column: number,
     ice: number,
@@ -362,9 +373,13 @@ export function shaped(
       const aloft = aloftOf();
       const { moles, escaping } = escapeOf(airing.face, airing.pull, aloft, HEAVY_WEIGHTS);
       const oxygen = moles > 0 ? aloft[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
-      const methane = eating
-        ? methaneEaten(flux, left, airing.face, escaping, oxygen)
-        : methaneHeld(flux, airing.face, escaping, oxygen);
+      const eaten = eating
+        ? methaneEaten(flux, left, airing.face, escaping, oxygen, airing.staying)
+        : null;
+      const methane = eaten ?? methaneHeld(flux, airing.face, escaping, oxygen);
+      if (eaten !== null) {
+        burying = { buried: eaten.buried / 2, methane: eaten.share * moles };
+      }
       kept[METHANE] += methane.share * moles * WEIGHT_LIST[METHANE];
       left = eating ? 0 : left + methane.freed;
     }
@@ -375,6 +390,14 @@ export function shaped(
   };
   const life = living ?? livingOf(lot);
   const biotaAt = (time: number): Biota | null => life(time, books.surfaces);
+  const buryingFor = (biota: Biota | null, volatilesOf: (dioxide: number) => Volatiles) =>
+    biota?.eating === true
+      ? (dioxide: number): Burying => {
+          burying = NOT_BURYING;
+          volatilesOf(dioxide);
+          return burying;
+        }
+      : null;
   const standingOn = (mass: number, radius: number) => ({
     mass,
     radius,
@@ -389,6 +412,8 @@ export function shaped(
       store: 0,
       surface: 0,
       fled: 0,
+      organic: 0,
+      methane: 0,
       flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 },
     },
     ledger: EMPTY_LEDGER,
@@ -551,6 +576,7 @@ export function shaped(
       ocean,
       cover: coverOver(mass, radius, steam),
       burning,
+      organic: span > 0 ? (2 * organicBack(books.hoard.organic, span)) / span : 0,
     });
   };
   const burningFor = (biota: Biota | null, held: boolean[], mass: number, radius: number) => {
@@ -581,6 +607,7 @@ export function shaped(
       methane: breath.methane,
       face,
       pull: gravityOf(mass, radius),
+      staying: organicStaying(breath.ledger.time - books.ledger.time),
     };
   };
   const takenOf = (column: number, mass: number) =>
@@ -768,6 +795,7 @@ export function shaped(
     rise: number,
     biotic: number,
     buried: number,
+    buryingAt: ((dioxide: number) => Burying) | null,
   ): Hoarding => {
     const last = books.surfaces[books.surfaces.length - 1];
     const face = 4 * Math.PI * at.radius ** 2;
@@ -802,25 +830,37 @@ export function shaped(
     );
     const sinks = biotic === 1 ? abiotic : { ...abiotic, land: abiotic.land * biotic };
     let weathered: Weathered = { land: 0, sea: 0 };
+    const back = organicBack(books.hoard.organic, carried.span);
+    const given = carried.given + back + books.hoard.methane;
+    const moles = (at.mass * WEIGHT_LIST[DIOXIDE]) / (column * DIOXIDE_WEIGHT);
+    let laying = NOT_BURYING;
+    const layingOf = (amount: number) => {
+      laying =
+        buryingAt === null ? NOT_BURYING : buryingAt(pressed(aloftOf(free(amount), partition)));
+      return laying.buried + (laying.methane * moles) / carried.span;
+    };
     const lasting = (amount: number) => {
       const climate = climateFor(pressed(aloftOf(free(amount), partition)));
       weathered =
         climate.heat < CRITICAL && climate.air >= TRIPLE_AIR
           ? weatheredOf(sinks, (climate.gases[DIOXIDE] ?? 0) * climate.air, climate.heat)
           : { land: 0, sea: 0 };
-      return lastingOf(weathered, carried, sinks.lidded);
+      const inorganic = lastingOf(weathered, carried, sinks.lidded);
+      return buryingAt === null ? inorganic : inorganic + layingOf(amount);
     };
     const kept = holding
       ? closed || !wettable
-        ? books.hoard.surface + carried.given
-        : balancedOf(books.hoard.surface, carried.given, carried.span, lasting)
+        ? buryingAt === null
+          ? books.hoard.surface + given
+          : balancedOf(books.hoard.surface, given, carried.span, layingOf)
+        : balancedOf(books.hoard.surface, given, carried.span, lasting)
       : 0;
-    const laid = laidOf(
-      holding ? books.hoard.surface + carried.given - kept : 0,
-      weathered,
-      carried,
-      sinks.lidded,
-    );
+    const removed = holding ? books.hoard.surface + given - kept : 0;
+    const held = carried.span > 0 ? (laying.methane * moles) / carried.span : 0;
+    const sinking = lastingOf(weathered, carried, sinks.lidded) + laying.buried + held;
+    const organic = sinking > 0 ? (removed * laying.buried) / sinking : 0;
+    const methane = sinking > 0 ? (removed * held) / sinking : 0;
+    const laid = laidOf(removed - organic - methane, weathered, carried, sinks.lidded);
     const aloft = aloftOf(free(kept), partition);
     const leaving = fleeing(pressed(aloft), {
       total: pressed(free(kept)),
@@ -835,7 +875,9 @@ export function shaped(
         crust: carried.crust + laid.crust,
         store: carried.store + laid.store,
         surface: left,
-        fled: books.hoard.fled + (holding ? kept - left : books.hoard.surface + carried.given),
+        fled: books.hoard.fled + (holding ? kept - left : books.hoard.surface + given),
+        organic: books.hoard.organic - back + organic,
+        methane,
         flows,
       },
       dioxide: pressed(aloftOf(free(left), partition)),
@@ -859,6 +901,7 @@ export function shaped(
     fleeing: (dioxide: number | null, dissolved?: Dissolved | null) => number[],
     rained = false,
     biotic = 1,
+    buryingAt: ((dioxide: number) => Burying) | null = null,
   ): {
     zoned: Zoned;
     given: Volatiles;
@@ -901,6 +944,7 @@ export function shaped(
               place.rise ?? 0,
               biotic,
               buried,
+              buryingAt,
             );
       const leaving = carbon?.fled ?? fleeing(null);
       const volatiles = volatilesOf(carbon?.dioxide ?? null, leaving);
@@ -1172,6 +1216,7 @@ export function shaped(
               fleeing,
               true,
               biota?.weathering ?? 1,
+              buryingFor(biota, volatilesOf),
             ),
           place,
         );
@@ -1340,6 +1385,7 @@ export function shaped(
                 fleeing,
                 false,
                 biota?.weathering ?? 1,
+                buryingFor(biota, volatilesOf),
               ),
             place,
           );

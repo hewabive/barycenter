@@ -9,6 +9,7 @@ export interface Reductants {
   serpentine: number;
   metamorphic: number;
   sulfur: number;
+  organic: number;
 }
 
 export interface Ledger {
@@ -38,6 +39,7 @@ export interface Breathing {
   ocean: Sea | null;
   cover: Cover;
   burning?: ((oxygen: number) => number) | null;
+  organic?: number;
 }
 
 export interface Breath {
@@ -146,6 +148,7 @@ export function reductantsOf(
     serpentine: plates ? SERPENTINE * melt * sea : 0,
     metamorphic: METAMORPHIC * melt * (ratio / METAMORPHIC_RATIO) ** -METAMORPHIC_POWER,
     sulfur: ERUPTED * melt * (sea * sulfurOf(floor) + (1 - sea) * sulfurOf(air)),
+    organic: 0,
   };
 }
 
@@ -154,7 +157,7 @@ export function methaneOf(given: Reductants): number {
 }
 
 export function reducingOf(given: Reductants): number {
-  return given.volcanic + given.serpentine + given.metamorphic + given.sulfur;
+  return given.volcanic + given.serpentine + given.metamorphic + given.sulfur + given.organic;
 }
 
 function pooledOf(
@@ -231,15 +234,10 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     return (low + high) / 2;
   };
   const first = settle(0);
-  const given = reductantsOf(
-    step.volcanic,
-    melt,
-    step.plates,
-    step.sea,
-    first,
-    step.floor,
-    step.air,
-  );
+  const given = {
+    ...reductantsOf(step.volcanic, melt, step.plates, step.sea, first, step.floor, step.air),
+    organic: step.organic ?? 0,
+  };
   const reducing = reducingOf(given);
   const wanted = 0.5 * reducing * span;
   const paid = step.melt === null ? Math.min(held, wanted) : 0;

@@ -106,7 +106,14 @@ test("the carbon of a body is kept through every step of its past, coarse and fi
       let steps = 0;
       let lost = 0;
       const audit = (hoard: Hoard) => {
-        const held = hoard.mantle + hoard.crust + hoard.store + hoard.surface + hoard.fled;
+        const held =
+          hoard.mantle +
+          hoard.crust +
+          hoard.store +
+          hoard.surface +
+          hoard.fled +
+          hoard.organic +
+          hoard.methane;
         steps++;
         lost += Math.abs(held - hoard.gathered) > 1e-9 * hoard.gathered ? 1 : 0;
       };
@@ -131,6 +138,8 @@ test("carbon leaves the mantle as it melts and comes back down with the plates",
     store: 0,
     surface: 0,
     fled: 0,
+    organic: 0,
+    methane: 0,
     flows: NO_FLOWS,
   };
   const moment = {
@@ -163,6 +172,8 @@ test("carbonate laid on land waits on continents and shelves and comes back at t
     store: 5e21,
     surface: 0,
     fled: 0,
+    organic: 0,
+    methane: 0,
     flows: NO_FLOWS,
   };
   const span = 1e6 * YEAR;
@@ -212,6 +223,8 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
     store: 0,
     surface: 0,
     fled: 0,
+    organic: 0,
+    methane: 0,
     flows: NO_FLOWS,
   };
   const moment = {

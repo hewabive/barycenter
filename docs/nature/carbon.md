@@ -28,7 +28,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 - The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt over the Earth's (COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB), so it stays 0.75 billion years at the Earth's melt.
 - The 0.59 is chosen for play so that an Earth gives off from its mantle the 2.2·10^12 mol a year of ridges, arcs and plumes (Hayes and Waldbauer 2006, section 3): 0.41 of the land's is 2.5·10^12 going down, between 0.9·10^12 of carbonate in sediment (Hayes and Waldbauer 2006, section 5) and 4.0 to 4.75·10^12 (newer reckonings in Plank and Manning 2019, box 1, less the fifth that is organic).
 - Between two steps mantle, plates and lid move carbon, and carbonate laid in a span goes down within it, at the pace the heat of that span sets.
-- Left out: weathering of carbonate, which gives back what it takes (Krissansen-Totton and Catling 2017); organic carbon, which waits for life.
+- Left out: weathering of carbonate, which gives back what it takes (Krissansen-Totton and Catling 2017); organic carbon, `life.md` L5.
 
 ### C4 Still lid (`DECARBONATION`)
 

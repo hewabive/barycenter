@@ -152,3 +152,34 @@ test("methane burnt takes two oxygen for each after the gas that reduces, never 
       1e-9 * wet.ledger.oxygen,
   );
 });
+
+test("weathering of the organic store takes one oxygen for each carbon, or is left as gas that reduces", () => {
+  const span = 1e8 * YEAR;
+  const organic = 2 * TERA;
+  const step = {
+    time: span,
+    flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
+    freed: OCEAN_OXYGEN,
+    volcanic: TERA,
+    plates: true,
+    sea: EARTH_SEA,
+    floor: 4e7,
+    air: EARTH_AIR,
+    mantle: 0.675 * EARTH_MASS,
+    oxygen: 0,
+    melt: null,
+    ocean: null,
+    cover: { moles: 0, weight: 0, press: PULL / FACE },
+  };
+  const oxygenOf = (breath: ReturnType<typeof breathOf>) =>
+    breath.ledger.oxygen + breath.ledger.dissolved;
+  const taken = oxygenOf(breathOf(EMPTY_LEDGER, step));
+  const weathered = breathOf(EMPTY_LEDGER, { ...step, organic });
+  const paid = taken - oxygenOf(weathered);
+  assert.ok(Math.abs(paid / (0.5 * organic * span) - 1) < 1e-9, `${paid}`);
+  assert.equal(weathered.given.organic, organic);
+  const dry = { ...step, freed: 0 };
+  const spare =
+    breathOf(EMPTY_LEDGER, { ...dry, organic }).spare - breathOf(EMPTY_LEDGER, dry).spare;
+  assert.ok(Math.abs(spare / organic - 1) < 1e-9, `${spare / organic}`);
+});

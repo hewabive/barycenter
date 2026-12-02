@@ -97,8 +97,11 @@ export function methaneEaten(
   face: number,
   fleeing: number,
   oxygen = 0,
+  staying = 1,
 ): Eaten {
-  const held = methaneHeld(flux + MAKING * spare, face, fleeing, oxygen, 1 - 2 * MAKING);
-  const eaten = spare + held.freed;
-  return { ...held, eaten, made: MAKING * eaten, buried: BURIED * eaten };
+  const again = 1 - BURIED * (1 - staying);
+  const making = MAKING / again;
+  const held = methaneHeld(flux + making * spare, face, fleeing, oxygen, 1 - 2 * making);
+  const eaten = (spare + held.freed) / again;
+  return { ...held, eaten, made: MAKING * eaten, buried: BURIED * staying * eaten };
 }
