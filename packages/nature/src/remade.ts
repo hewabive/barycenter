@@ -56,7 +56,7 @@ import {
   yieldOf,
 } from "./tides.ts";
 import { trim, trimmed } from "./trims.ts";
-import type { Body, Physics, Plane, Pull, Sketch, Survey } from "./types.ts";
+import type { Body, Physics, Plane, Planted, Pull, Sketch, Survey } from "./types.ts";
 
 export type Remade = Record<Named, Physics>;
 
@@ -65,6 +65,13 @@ const KILOMETRE = 1000;
 const DEGREE = Math.PI / 180;
 
 export const SOLAR_NOW = SUN.age * MEGAYEAR;
+export const LIFE_AGO = 3800;
+export const OXYGENIC_AGO = 3000;
+
+const PLANTED: Planted = {
+  since: SOLAR_NOW - LIFE_AGO * MEGAYEAR,
+  oxygenic: SOLAR_NOW - OXYGENIC_AGO * MEGAYEAR,
+};
 
 type Bodies = Record<Named, Given>;
 
@@ -117,7 +124,14 @@ function heldOf(name: Named, bodies: Bodies): number {
 
 const LIFELESS = () => null;
 
-function probeFor(name: Named, run: Run, age: number, detail: number, turn: Turn): Probe {
+function probeFor(
+  name: Named,
+  run: Run,
+  age: number,
+  detail: number,
+  turn: Turn,
+  planted: Planted | null = null,
+): Probe {
   const given = run.bodies[name];
   const heading = headingOf(name, run.bodies);
   const { kept, delivered, hoard, gas, beyond, blend, vent, keeps } = given;
@@ -138,7 +152,7 @@ function probeFor(name: Named, run: Run, age: number, detail: number, turn: Turn
     luck: SUN_LUCK[run.sun],
     seed: run.seed,
     detail,
-    living: LIFELESS,
+    ...(planted === null ? { living: LIFELESS } : { planted }),
     ...(kept === undefined ? {} : { kept }),
     ...(delivered === undefined ? {} : { water: delivered }),
     ...(hoard === undefined ? {} : { hoard }),
@@ -548,9 +562,15 @@ export function hostOf(run: Run, name: Named): Named | null {
   return carriedOf(path) ? path.around : null;
 }
 
-export function remadeBody(run: Run, name: Named, age: number, detail: number): Physics {
+export function remadeBody(
+  run: Run,
+  name: Named,
+  age: number,
+  detail: number,
+  planted: Planted | null = null,
+): Physics {
   const { path } = run.bodies[name];
-  const probe = probeFor(name, run, age, detail, turnOf(name, run, detail));
+  const probe = probeFor(name, run, age, detail, turnOf(name, run, detail), planted);
   if (!carriedOf(path)) {
     const lock = lockAt(run, name, age, detail);
     return lock === null ? probeOf(probe) : { ...probeOf(probe), lock };
@@ -558,6 +578,10 @@ export function remadeBody(run: Run, name: Named, age: number, detail: number): 
   const { carried, at } = carriedFor(run, name, detail);
   const laid = carried.train.paths[at].rider.stretch;
   return { ...probeOf({ ...probe, pulls: pullsAt(carried, at, age), laid }), lock: 1 };
+}
+
+export function livingEarthOf(run: Run, age: number, detail: number): Physics {
+  return remadeBody(run, "Earth", age, detail, PLANTED);
 }
 
 export function remadeOf(run: Run, age: number, detail: number): Remade {

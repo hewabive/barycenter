@@ -1,13 +1,13 @@
 # Evidence for `../solar-system.md`
 
-The score card of the Solar System as the model makes it again: one line a row, with its id, what is observed, its value and source, the tolerance it is scored by and its status. `CARD` in `solar/card.ts` of `packages/nature` holds the same rows, and `pnpm solar` scores them into `docs/generated/solar.md`, where the results stand.
+The score card of the Solar System made again: a line a row, with its id, what is observed, its value and source, the tolerance it is scored by and its status. `CARD` in `packages/nature/solar/card.ts` holds the same rows; `pnpm solar` scores them into `docs/generated/solar.md`, where the results stand.
 
 ## How to read it
 
 - Status: CS, a check whose value set or chose a number of the model, so a pass is a regression and never evidence; C, a check seen in the pages of nature but not set on; H, held out, never compared and written only by `pnpm solar --sealed` to a file no agent opens; R, recorded and not scored; N, not represented, with its reason.
 - A row passes in a run when each of its parts lies inside its tolerance; a joint row is one of several parts. It is held when it passes in 6 to 8 of the runs R0 to R7, fragile in 2 to 5 and failed in 0 or 1. The run `tuned` is shown beside them and never counted.
 - Tolerances are wide, as a young model asks (chosen for play), and taken from the notes the card was drawn up in. A value marked unchecked was not read from a published work.
-- Bodies are read at 4567 million years, each laid alone by `remadeBody` in `remade.ts`; Triton and Charon ride their given orbits, the Moon and the moons of Jupiter and Saturn the paths tides make ([solar-system](../solar-system.md)), their moving read over the last thousand years, the Moon in mean radii of the Earth; the moons of Jupiter and Saturn are read with their planet, and all see the Sun at the distance of their planet.
+- Bodies are read at 4567 million years, each laid alone by `remadeBody` in `remade.ts` as [solar-system](../solar-system.md) says, their moving read over the last thousand years, the Moon in mean radii of the Earth; the moons of Jupiter and Saturn are read with their planet, and all see the Sun at the distance of their planet.
 - A row of the past reads its body laid at that age, as a body is laid once and read at an age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
 
 ## Earth
@@ -34,6 +34,7 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - E25, a field from 3.4 at least (unchecked); a stirred core at 3.4 and now; C.
 - E26, water lost since the start: 0 to 0.3 ocean (unchecked); under 0.5 (chosen for play); C.
 - E27, methane of a lifeless Earth: 1 to 10 parts in a million (Guzmán-Marmolejo and others 2013); C.
+- E28 to E34, a living Earth beside the lifeless one: in [evidence of life](life.md).
 
 ## Moon, Mercury and the moons of Galileo
 

@@ -2,10 +2,27 @@ import { EARTH_OCEAN } from "../src/carbon.ts";
 import { type Field, fieldOf } from "../src/field.ts";
 import { type Warmth, warmthOf } from "../src/heat.ts";
 import { type Interior, interiorOf } from "../src/interior.ts";
-import { EARTH_RADIUS, floodedOf, HOUR, heldOf, openOf, shareOf, YEAR } from "../src/physics.ts";
-import { hostOf, MEGAYEAR, type Paired, pairedAt, remadeBody, SOLAR_NOW } from "../src/remade.ts";
+import {
+  EARTH_RADIUS,
+  floodedOf,
+  HOUR,
+  heldOf,
+  openOf,
+  shareOf,
+  WEIGHT_LIST,
+  YEAR,
+} from "../src/physics.ts";
+import {
+  hostOf,
+  livingEarthOf,
+  MEGAYEAR,
+  type Paired,
+  pairedAt,
+  remadeBody,
+  SOLAR_NOW,
+} from "../src/remade.ts";
 import type { Named, Run, RunName } from "../src/solar.ts";
-import type { Gas, Physics } from "../src/types.ts";
+import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 
 export type Status = "CS" | "C" | "H" | "R" | "N";
 
@@ -17,7 +34,11 @@ export interface Seen {
   paired: () => Paired;
 }
 
-export type Reader = (body: Named, ago?: number) => Seen;
+export const LIVING = "living Earth";
+
+export type Seat = Named | typeof LIVING;
+
+export type Reader = (body: Seat, ago?: number) => Seen;
 
 export interface Part {
   body: string;
@@ -102,6 +123,14 @@ export function readerOf(run: Run, detail: number): Reader {
       return known;
     }
     const time = SOLAR_NOW - ago * MEGAYEAR;
+    if (body === LIVING) {
+      const living = seenFrom(
+        once(() => livingEarthOf(run, time, detail)),
+        unpaired,
+      );
+      seen.set(key, living);
+      return living;
+    }
     const host = hostOf(run, body);
     const made = seenFrom(
       once(() => remadeBody(run, body, time, detail)),
@@ -118,12 +147,12 @@ function bounded(least: number | undefined, most: number | undefined) {
   return { ...(least === undefined ? {} : { least }), ...(most === undefined ? {} : { most }) };
 }
 
-function labelOf(body: Named, ago: number): string {
+function labelOf(body: Seat, ago: number): string {
   return ago === 0 ? body : `${body}, ${ago / 1000} Gyr ago`;
 }
 
 function part(
-  body: Named,
+  body: Seat,
   measure: string,
   unit: string,
   bounds: Bounds,
@@ -139,7 +168,7 @@ function part(
   };
 }
 
-function ground(body: Named, least: number, most: number, ago = 0): Part {
+function ground(body: Seat, least: number, most: number, ago = 0): Part {
   return part(body, "ground", "K", { least, most }, ({ physics }) => physics.heat, ago);
 }
 
@@ -148,7 +177,7 @@ function airOf(physics: Physics, unit: Unit, gas?: Gas): number {
   return unit === "ppm" ? share * MILLION : (share * physics.air) / PASCALS[unit];
 }
 
-function air(body: Named, unit: Unit, least?: number, most?: number, gas?: Gas, ago = 0): Part {
+function air(body: Seat, unit: Unit, least?: number, most?: number, gas?: Gas, ago = 0): Part {
   const read = ({ physics }: Seen) => airOf(physics, unit, gas);
   return part(body, gas ?? "air", unit, bounded(least, most), read, ago);
 }
@@ -300,8 +329,33 @@ function held(least: number, most: number): Part {
   return part("Moon", "day over month", "months", { least, most }, read);
 }
 
-function sea(body: Named, ago: number): Part {
+function sea(body: Seat, ago: number): Part {
   return part(body, "open sea", "yes", YES, ({ physics }) => (openOf(physics) > 0 ? 1 : 0), ago);
+}
+
+const TODAY_OXYGEN = 0.2095;
+const OXYGEN = GASES.indexOf("oxygen");
+const SCANT = 1e-5;
+const GIGA = 1000;
+
+function oxygen(ago: number, bounds: Bounds): Part {
+  const read = ({ physics }: Seen) => shareOf(physics, "oxygen") / TODAY_OXYGEN;
+  return part(LIVING, "oxygen", "of today's", bounds, read, ago);
+}
+
+function oxygenIn({ gases = [] }: Surface): number {
+  const moles = gases.reduce((sum, mass, at) => sum + mass / WEIGHT_LIST[at], 0);
+  return moles > 0 ? (gases[OXYGEN] ?? 0) / WEIGHT_LIST[OXYGEN] / moles : 0;
+}
+
+function risen(least: number, most: number): Part {
+  const of = (read: Reader) => {
+    const past = read(LIVING).physics.vent?.past ?? [];
+    const first = past.find((step) => oxygenIn(step) > SCANT * TODAY_OXYGEN);
+    return first === undefined ? Number.NaN : (SOLAR_NOW - first.since) / MEGAYEAR / GIGA;
+  };
+  const measure = "first oxygen over 10^-5 of today's";
+  return { body: LIVING, measure, unit: "Gyr ago", least, most, of };
 }
 
 type Sea = "open" | "buried" | "none";
@@ -614,6 +668,75 @@ export const CARD: Line[] = [
     runs: COUNTED,
     source: "Guzmán-Marmolejo and others 2013",
     parts: [air("Earth", "ppm", 1, 10, "methane")],
+  },
+  {
+    id: "E28",
+    observable: "methane of a living Earth 3.0 and 2.7 billion years ago",
+    status: "C",
+    runs: COUNTED,
+    source: "Krissansen-Totton and others 2018b; Catling and Zahnle 2020",
+    parts: [
+      air(LIVING, "ppm", 100, 10000, "methane", 3000),
+      air(LIVING, "ppm", 100, 10000, "methane", 2700),
+    ],
+  },
+  {
+    id: "E29",
+    observable: "hydrogen of a living Earth 2.7 billion years ago",
+    status: "C",
+    runs: COUNTED,
+    source: "Krissansen-Totton and others 2018b; Catling and Zahnle 2020",
+    parts: [air(LIVING, "bar", undefined, 0.01, "hydrogen", 2700)],
+  },
+  {
+    id: "E30",
+    observable: "carbon dioxide of a living Earth 2.69 and 2.46 billion years ago",
+    status: "C",
+    runs: COUNTED,
+    source: "Catling and Zahnle 2020",
+    parts: [
+      air(LIVING, "bar", 0.001, 1, "carbon dioxide", 2690),
+      air(LIVING, "bar", 0.001, 1, "carbon dioxide", 2460),
+    ],
+  },
+  {
+    id: "E31",
+    observable: "oxygen of a living Earth 3.0 and 2.6 billion years ago",
+    status: "C",
+    runs: COUNTED,
+    source: "Goldblatt and others 2006; Catling and Zahnle 2020",
+    parts: [oxygen(3000, { most: SCANT }), oxygen(2600, { most: SCANT })],
+  },
+  {
+    id: "E32",
+    observable: "oxygen of a living Earth 2.0 and 1.0 billion years ago",
+    status: "C",
+    runs: COUNTED,
+    source: "Krissansen-Totton and others 2018b",
+    parts: [oxygen(2000, { least: SCANT, most: 1 }), oxygen(1000, { least: SCANT, most: 1 })],
+  },
+  {
+    id: "E33",
+    observable: "when the oxygen of a living Earth first rose",
+    status: "C",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [risen(1.8, 2.7)],
+  },
+  {
+    id: "E34",
+    observable: "ground and open sea of a living Earth 3.5 to 2.5 billion years ago",
+    status: "C",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [
+      ground(LIVING, 268, 325, 3500),
+      ground(LIVING, 268, 325, 3000),
+      ground(LIVING, 268, 325, 2500),
+      sea(LIVING, 3500),
+      sea(LIVING, 3000),
+      sea(LIVING, 2500),
+    ],
   },
   {
     id: "M1",

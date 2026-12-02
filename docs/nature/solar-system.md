@@ -30,6 +30,10 @@ The Solar System made again by the model, body by body, as a lasting check of it
 - The Earth's probe turns at the day the path gives at each time, and the Moon's at its month on that path, held, under the light of the Earth's orbit. Its oval and its plane stay given.
 - One yield stands for all time, as the solid rock gives it, with no seas: the Moon comes short of where it is, as moon-tides says of an Earth of 5.4 hours.
 
+## A living Earth
+
+- Each run lays the Earth again, turning as it does, life planted 3800 million years ago (`LIFE_AGO`), oxygenic from 3000 million (`OXYGENIC_AGO`; set, chosen for play; `life.md` L8). Its rows check what life makes ([evidence](evidence/life.md)); the lifeless Earth and the view have none.
+
 ## Mercury
 
 - Mercury is braked by the Sun as a made planet ([spin-lock](spin-lock.md)): it turns first in 15 hours (`MERCURY_FIRST`; unchecked, its first day unknown), slows by the Sun's tide, and is held once that holds a planet so near, in the lock `brakingOf` draws at its stretch and make, seeded by the run's `lockSeed` (chosen for play). Its probe turns at its year over that lock.
@@ -70,6 +74,4 @@ The Solar System made again by the model, body by body, as a lasting check of it
 
 ## How a row is scored
 
-- The card of rows, each with its value, source, tolerance and status, is in [evidence](evidence/solar-system.md); `pnpm solar` makes the runs and scores it into `docs/generated/solar.md`.
-- A row of the card is scored by the share of R0 to R7 inside its tolerance: held at 6 to 8 of 8, fragile at 2 to 5, failed at 0 or 1. Eight runs are not a probability: a held row is robust to them.
-- A row whose value set a number of the model is a regression, never evidence. Held-out rows, never compared with the model, are sealed: only `pnpm solar --sealed` writes them, to a file no agent reads.
+- The card, each row with its value, source, tolerance and status, how it is scored, which are a regression and which held out, is in [evidence](evidence/solar-system.md); `pnpm solar` scores it into `docs/generated/solar.md`. Eight runs are not a probability: a held row is robust to them.

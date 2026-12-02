@@ -10,6 +10,7 @@ import {
   lineageOf,
   livingOf,
   originOf,
+  plantedOf,
   RATE_LEAST,
   RATE_MOST,
   windowOf,
@@ -150,4 +151,28 @@ test("life is drawn the same way each time and turns the hydrogen of the air int
   assert.ok((lifeless.gases[HYDROGEN] ?? 0) > 0 && plain.gases[HYDROGEN] === 0);
   assert.ok((plain.gases[METHANE] ?? 0) > (lifeless.gases[METHANE] ?? 0));
   assert.equal(plain.life, 0);
+});
+
+test("life planted at a set time begins then, turns oxygenic at its set time and ends without coming back", () => {
+  const past = steps([{}, {}, frozen, {}, {}, dry, {}, {}]);
+  const planted = { since: 0.15 * GIGAYEAR, oxygenic: 0.35 * GIGAYEAR };
+  const at = (index: number) => plantedOf(past, past[index].since, planted);
+  assert.deepEqual([at(0).since, at(0).origins], [null, 0]);
+  assert.deepEqual(
+    [at(1).since, at(2).since, at(2).origins, at(2).oxygenic],
+    [null, planted.since, 1, null],
+  );
+  assert.deepEqual(
+    [at(4).since, at(4).oxygenic, at(4).ended],
+    [planted.since, planted.oxygenic, null],
+  );
+  assert.deepEqual(
+    { ...at(7), window: 0 },
+    { since: null, ended: past[5].since, cause: "dry", origins: 1, window: 0, oxygenic: null },
+  );
+  const lot = { origin: 7, planted };
+  assert.deepEqual(lineageOf(lot, past, past[4].since), at(4));
+  assert.equal(livingOf(lot)(past[1].since, past.slice(0, 2)), null);
+  assert.equal(livingOf(lot)(past[2].since, past.slice(0, 3))?.making, 0);
+  assert.ok((livingOf(lot)(past[4].since, past.slice(0, 5))?.making ?? 0) > 0);
 });

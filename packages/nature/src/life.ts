@@ -3,7 +3,7 @@ import { EARTH_MOLES, type Methane } from "./methane.ts";
 import { EARTH_LIGHT, EARTH_RADIUS, GIGAYEAR, planckShare, SUN_HEAT, YEAR } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import type { Lived } from "./redox.ts";
-import type { Bands, Biota, Ending, Lineage, Living, Surface } from "./types.ts";
+import type { Bands, Biota, Ending, Lineage, Living, Planted, Surface } from "./types.ts";
 
 export const HOTTEST_LIFE = 395;
 export const RATE_LEAST = 1e-3;
@@ -107,12 +107,44 @@ export function originOf(
   return lineage;
 }
 
+export function plantedOf(past: readonly Surface[], until: number, planted: Planted): Lineage {
+  const lineage: Lineage = {
+    since: null,
+    ended: null,
+    cause: null,
+    origins: 0,
+    window: 0,
+    oxygenic: null,
+  };
+  for (let at = 0; at < past.length && past[at].since <= until; at++) {
+    const step = past[at];
+    const next = Math.min(past[at + 1]?.since ?? until, until);
+    const cause = lineage.since === null ? null : endOf(step);
+    if (cause !== null) {
+      Object.assign(lineage, { since: null, ended: step.since, cause });
+    }
+    if (windowOf(step)) {
+      lineage.window += Math.max(0, next - step.since);
+    }
+    if (lineage.origins === 0 && planted.since <= next) {
+      lineage.since = Math.max(planted.since, step.since);
+      lineage.origins = 1;
+    }
+  }
+  const { since } = lineage;
+  lineage.oxygenic =
+    since !== null && planted.oxygenic <= until ? Math.max(planted.oxygenic, since) : null;
+  return lineage;
+}
+
 export function lineageOf(
-  lot: Pick<Lot, "origin">,
+  lot: Pick<Lot, "origin" | "planted">,
   past: readonly Surface[],
   until: number,
 ): Lineage {
-  return originOf(past, until, chanceOf(lot.origin), lightOf(lot.origin));
+  return lot.planted === undefined
+    ? originOf(past, until, chanceOf(lot.origin), lightOf(lot.origin))
+    : plantedOf(past, until, lot.planted);
 }
 
 function seenOf(heat: number): number {
@@ -166,7 +198,7 @@ export function livedOf(
   };
 }
 
-export function livingOf(lot: Pick<Lot, "origin">): Living {
+export function livingOf(lot: Pick<Lot, "origin" | "planted">): Living {
   return (time, past) => {
     const lineage = lineageOf(lot, past, time);
     if (lineage.since === null) {

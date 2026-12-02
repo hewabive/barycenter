@@ -39,7 +39,7 @@ import type { Site } from "./sites.ts";
 import { amid, between, decades } from "./spans.ts";
 import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
 import { tornAt } from "./tides.ts";
-import type { Disk, Gas, Physics, Vector } from "./types.ts";
+import type { Disk, Gas, Physics, Planted, Vector } from "./types.ts";
 import { lengthOf } from "./vector.ts";
 
 export interface Lot {
@@ -59,6 +59,7 @@ export interface Lot {
   decay?: number;
   redox: number;
   origin: number;
+  planted?: Planted;
   free: number | null;
   before: number | null;
   moon: Laying | null;

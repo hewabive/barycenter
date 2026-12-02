@@ -5,7 +5,10 @@ import { scored, sealedLine, sheetOf, type Told, valuesOf } from "../solar/score
 import { warmthOf } from "../src/heat.ts";
 import { HOUR } from "../src/physics.ts";
 import {
+  LIFE_AGO,
+  livingEarthOf,
   MEGAYEAR,
+  OXYGENIC_AGO,
   pairedAt,
   remadeBody,
   remadeOf,
@@ -209,4 +212,21 @@ test("held-out rows are measured only when sealed, and the sealed line says no v
   const line = sealedLine("sealed/solar.md", scores);
   assert.equal(line, "sealed/solar.md: 1 held-out row");
   assert.ok(!line.includes("0.375"));
+});
+
+test("the living Earth of R0 lives from 3.8 and makes oxygen from 3.0 billion years ago, beside a lifeless Earth unchanged", () => {
+  const run = structuredClone(RUNS.R0);
+  const lifeless = remadeBody(run, "Earth", SOLAR_NOW, 1);
+  const living = livingEarthOf(run, SOLAR_NOW, 1);
+  const { biota } = living;
+  assert.ok(biota !== undefined);
+  const near = (time: number | null, ago: number) =>
+    time !== null && Math.abs(time - (SOLAR_NOW - ago * MEGAYEAR)) < 1e-4 * SOLAR_NOW;
+  assert.ok(near(biota.since, LIFE_AGO), `${biota.since}`);
+  assert.ok(near(biota.oxygenic, OXYGENIC_AGO), `${biota.oxygenic}`);
+  assert.deepEqual([biota.origins, biota.ended], [1, null]);
+  assert.notEqual(living.gases.join(), lifeless.gases.join());
+  assert.deepEqual(remadeBody(run, "Earth", SOLAR_NOW, 1), lifeless);
+  assert.deepEqual(remadeBody(structuredClone(RUNS.R0), "Earth", SOLAR_NOW, 1), lifeless);
+  assert.deepEqual(livingEarthOf(structuredClone(RUNS.R0), SOLAR_NOW, 1), living);
 });

@@ -20,7 +20,7 @@ import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import { groundOf, type Site, STEAM_YEARS } from "./sites.ts";
 import { GAS_BEARING } from "./system.ts";
-import type { Gas, Living, Physics, Pull } from "./types.ts";
+import type { Gas, Living, Physics, Planted, Pull } from "./types.ts";
 import { type Course, detailOf } from "./water.ts";
 
 export interface Hoard {
@@ -59,6 +59,7 @@ export interface Probe {
   pulls?: Pull[];
   laid?: number;
   living?: Living;
+  planted?: Planted;
 }
 
 const EARTH_LIGHT = 1361;
@@ -191,6 +192,7 @@ export function probeOf(probe: Probe): Physics {
     ...heldOf(probe, (1 - gas) * damp * heft),
     ...(probe.decay === undefined ? {} : { decay: probe.decay }),
     redox: probe.redox ?? EARTH_REDOX,
+    ...(probe.planted === undefined ? {} : { planted: probe.planted }),
     free: turn === null ? null : turn(probe.age),
     ring: [],
     rim: [],

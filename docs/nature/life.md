@@ -2,14 +2,14 @@
 
 Owns: when life may begin on a solid body, begins, ends and comes back, when it makes oxygen and what that does, and its record.
 Not here: what a step keeps `heat.md`, `bands.md`; methane held `methane.md`; the gas that reduces `oxygen.md`; the look `../client.md`; the stub `system.md`.
-Code: `packages/nature/src/life.ts` (`windowOf`, `endOf`, `chanceOf`, `lightOf`, `originOf`, `lineageOf`, `makingOf`, `omegaOf`, `livedOf`, `livingOf`), `redox.ts` (`breathOf`), `methane.ts` (`methaneEaten`), `carbon.ts` (`organicBack`, `organicStaying`), `lots.ts` (`lifeSeedOf`), `shaped.ts` (`bodyOf`, `stockOf`, `breathingFor`, `carbonAt`), `types.ts` (`Lineage`, `Biota`).
+Code: `packages/nature/src/life.ts` (`windowOf`, `endOf`, `chanceOf`, `lightOf`, `originOf`, `plantedOf`, `lineageOf`, `makingOf`, `omegaOf`, `livedOf`, `livingOf`), `redox.ts` (`breathOf`), `methane.ts` (`methaneEaten`), `carbon.ts` (`organicBack`, `organicStaying`), `lots.ts` (`lifeSeedOf`), `shaped.ts` (`bodyOf`, `stockOf`, `breathingFor`, `carbonAt`), `types.ts` (`Lineage`, `Biota`).
 Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `redox.test.ts` (the store weathered).
 
 ## Rules
 
 ### L1 The window (`windowOf`)
 
-- A step is open to life while some of its surface lies under open water for all or part of its year and the yearly temperature of its coldest band is under 395 K (`HOTTEST_LIFE`), the 122 °C at which _Methanopyrus kandleri_ strain 116 still grows under pressure, the most any life bears (Takai and others 2008, read in their abstract).
+- A step is open to life while some of its surface lies under open water for all or part of its year and the yearly temperature of its coldest band is under 395 K (`HOTTEST_LIFE`), the 122 °C at which _Methanopyrus kandleri_ strain 116 still grows under pressure, the most any life bears (Takai and others 2008).
 - Land is not asked, nor any gas, light or salt (chosen for play). A sea under ice or in the crust is not open.
 - A step holds its state until the next (`heat.md`).
 
@@ -22,7 +22,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 ### L3 The end and the return (`endOf`)
 
 - Life ends at the first step with no sea, open or frozen (dry), or whose coldest band is at 395 K or more (hot). A sea frozen over keeps its life, as the Earth's outlasted its frozen ages (unchecked), but none begins under it.
-- After an end a fresh wait is drawn and the open time counted again: life may begin again at the same rate, keeping nothing (chosen for play). No life passes between bodies.
+- After an end a fresh wait is drawn and the open time counted again: life may begin again at the same rate, keeping nothing (chosen for play).
 
 ### L4 Life without oxygen (`methaneEaten`)
 
@@ -52,13 +52,13 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 ### L8 The record (`lineageOf`)
 
 - Each body with a past keeps since when its life lives (`since`) and makes oxygen (`oxygenic`), none if it does not, when life last ended and why (`ended`, `cause`), how often it began (`origins`) and how long its window was open (`window`).
-- Its look and the name of a living world follow `life` alone, one on the stub and none on a made body, until the client shows the record. The Solar System made again (`solar-system.md`) and the lifeless Earth of the gate have no life.
+- Its look and the name of a living world follow `life` alone, one on the stub and none on a made body, until the client shows the record. The gate's lifeless Earth and the Solar System made again have no life but its living Earth, planted (`plantedOf`): life and oxygenic life from set times, ending as L3, never back.
 
 ## How close is close enough
 
 In `life.test.ts`, on an Earth under the Sun at 4.5 billion years:
 
-- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years and the drawn rate the origin agrees at detail 1 and 8 within a step of detail 1, 0.97 million years apart at every rate: the first opening of its sea, shorter than a step, is held longer by the coarser past (L1). "oxygenic life begins at the same time": at 30, 2 and 0.5 the same 0.97.
+- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years and the drawn rate the origin agrees at detail 1 and 8, 0.97 million years apart at every rate: the first opening of its sea, shorter than a step, is held longer by the coarser past (L1). "oxygenic life begins at the same time": at 30, 2 and 0.5 the same 0.97.
 - "a quick rate starts life soon": at 10^3 within 10 million years of open water; at 10^-3 none in 4 billion.
 - "life ends when its water dries or runs away": on the first dry or hot step, exact; a frozen sea keeps life; at 10^3 it begins again in the first step of the next window.
 - The rate is not compared with data: life on the Earth by 3.465 billion years ago gives odds of 2.8 for a quick rate over a slow one (Kipping 2020), within the prior.
