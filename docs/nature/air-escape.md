@@ -3,7 +3,7 @@
 Owns: the heavy air of a solid body formed inside the frost line, all of it but water, hydrogen and helium, lost as the hard light of its stars heats the top of its air; how that light is shared with the hydrogen.
 Not here: gas a wind of its own takes at once `gases.md` G9; hydrogen and what it drags `water.md` W3, W4; the leak past the cold trap `moist-leak.md`; hard light of a star `star-spin-field.md`; oxygen taken by rock `oxygen.md`; nitrogen and carbon given off `nitrogen.md`, `carbon.md`; what lies on the ground `frost.md`; bodies from beyond the frost line `gases.md` G10.
 Comparisons, E1 to E5: `evidence/air-escape.md`. Counts: `../generated/census.md`, `dioxide-0.1`, `thin`, `barren`.
-Code: `packages/nature/src/physics.ts` (`fledBetween`, `shoreOf`, `cooledOf`, `fledShares`), `water.ts` (`spareOf`), `shaped.ts` (`fleeOf`).
+Code: `packages/nature/src/physics.ts` (`fledBetween`, `shoreOf`, `cooledOf`, `fledApart`), `water.ts` (`spareOf`), `shaped.ts` (`fleeOf`).
 Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`; gate `measured`, `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -18,9 +18,11 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 - It is 1 W/m² (`SHORE`) at the escape speed of the Earth, 179 times the hard light that reaches the Earth now, for air with no more than a thousandth of carbon dioxide among its heavy gases by number (chosen for play against the planets measured, A4, E2), and 6.5 times (`SHORE_COOLED`) that for carbon dioxide alone, straight in the logarithm of the share between (`SHORE_COOLING`; chosen for play).
 - Carbon dioxide cools the top of an air: a thousand times the Earth's keeps it near 300 K (Johnstone and others 2018, section 4.1), and Johnstone and others (2021b, Figure 5) find an Earth losing a tenth of a bar every million years above 2 erg/cm²/s of X-rays at 1 AU with a thousandth of carbon dioxide and above about 13 with carbon dioxide alone.
 
-### A3 Which gas and which air (`fledShares`, `fleeOf`)
+### A3 Which gas and which air (`fledApart`, `fleeOf`)
 
 - The loss is taken from each heavy gas by its share of their mass in the air, as the coldest band of the step before holds them, the carbon dioxide from the carbon of the surface (`carbon.md` C9). What lies on the ground stays, and where the vapor over it comes to less than a pascal (`TRACE_AIR`) nothing leaves (chosen for play).
+- Within a step all heavy gases leave together, what A1 takes and what the steam drags (`water.md` W4), in parts of at most a tenth (`FLED_AIR_PART`) of the heavy air, with the carbon dioxide that sea and ice hold, and a fifth (`FLED_GAS_PART`) of each gas over a thousandth of that (chosen: a numerical setting).
+- Before each part the mix over the cold trap, and with it how much the carbon dioxide cools (A2), is read again; after it the carbon dioxide of sea and ice is shared again with the air (`carbon.md` C8). The light of the step and what the steam drags are spent once over all parts, so the air lost does not hang on the length of the step.
 - The rock fills the air again at each step (`gases.md` G5).
 
 ### A4 The light of a step is spent once, on hydrogen first (`spareOf`)
@@ -33,13 +35,13 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 - `world.test.ts` "the hard light takes", in bar: the Earth loses under 0.1 of air a third carbon dioxide, Venus under 10, TRAPPIST-1 c and LTT 1445 A b over 100 of carbon dioxide, LHS 1140 b under 5 of nitrogen. At 60 times the hard light of now an Earth of nitrogen loses between the 48 and 1.8·10^6 kg/s of published work (E1, where they are in g/s).
 - `outflow.test.ts` "the hard light of a step": what leaves never exceeds what the light could lift. "steam rains out once": eight bodies that ran in circles do not.
-- `stores.test.ts` "hard light takes": what lies on the ground stays, none leaves under a pascal.
-- Gate `measured`: 13 planets with a ten-thousandth to a fiftieth of their mass in water, 11 with a bound (not LHS 1478 b and TRAPPIST-1 f): at 0.003 and less and at 0.01 at most 1 bar (10 for LHS 3844 b), but at 0.01 for five of them 3 to 60 bar (issue #42); none at 0.005 and 0.02. `solar`: Mercury and the Moon airless, Mars 210 to 220 K. `venus` "free 2.5 oceans": 70 to 115 bar of carbon dioxide.
+- `stores.test.ts` "hard light takes": what lies on the ground stays, none leaves under a pascal. "heavy air lost in one step": one step and the same step in two halves lose the same air to 2 percent over seas holding 0.8 to 52 times the carbon dioxide of the air (chosen: a numerical setting).
+- Gate `measured`: 13 planets with a ten-thousandth to a fiftieth of their mass in water, 11 with a bound (not LHS 1478 b and TRAPPIST-1 f): at 0.003 and less and at 0.01 at most 1 bar (10 for LHS 3844 b), but at 0.01 for five of them 8 to 60 bar (issue #42); none at 0.005 and 0.02. `solar`: Mercury and the Moon airless, Mars 210 to 220 K. `venus` "free 2.5 oceans": 70 to 115 bar of carbon dioxide.
 - TRAPPIST-1 f, whose own light is not measured, LHS 1478 b, LHS 1140 b (E3), the air of bodies like Mars (E4): none.
 
 ## Known wrong
 
-- With 0.005 of their mass in water or more planets measured bare hold air, 2 to 109 bar: GJ 1132 b, GJ 357 b, LTT 1445 A b and c and LHS 1140 c at 0.005, 0.01 and 0.02, GJ 3929 b at 0.005 and 0.02, TOI-1468 b and LHS 1478 b at 0.005, TRAPPIST-1 b at 0.02 (gate `measured`; E2). Their mantles give it off late, under a star that has gone quiet, so no flux mends it; whether it stays turns on a melting ground for GJ 1132 b, LHS 1478 b and GJ 3929 b, and on a frozen night for TOI-1468 b (E2). Issue #42.
+- With 0.005 of their mass in water or more planets measured bare hold air, 3 to 134 bar: GJ 1132 b, GJ 357 b, LTT 1445 A b and c and LHS 1140 c at 0.005, 0.01 and 0.02, GJ 3929 b at 0.005 and 0.02, TOI-1468 b and LHS 1478 b at 0.005, TRAPPIST-1 c at 0.02 (gate `measured`; E2). Their mantles give it off late, under a star that has gone quiet, so no flux mends it; whether it stays turns on a melting ground for GJ 1132 b, LHS 1478 b and GJ 3929 b, and on a frozen night for TOI-1468 b (E2). Issue #42.
 
 ## Left out
 

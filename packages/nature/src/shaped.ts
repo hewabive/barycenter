@@ -64,15 +64,15 @@ import {
   CRITICAL,
   climateOf,
   columnOf,
-  cooledOf,
   coverOf,
   DAMP_LEAST,
+  type Dissolved,
   EARTH_AIR,
   EARTH_MASS,
   easeOf,
   envelopeOf,
+  fledApart,
   fledBetween,
-  fledShares,
   frozenHeat,
   gasShare,
   givenOff,
@@ -549,32 +549,40 @@ export function shaped(
   };
   const takenOf = (column: number, mass: number) =>
     books.fled.map((kilograms) => (kilograms * column) / mass);
-  const fleeOf = (stock: number[], mass: number, column: number) => {
+  const fleeOf = (
+    stock: number[],
+    mass: number,
+    column: number,
+    dissolved: Dissolved | null = null,
+  ) => {
     const steps = walk.nodes.slice(books.escaped);
     if (lot.beyond || steps.length === 0 || !(heavyOf(stock) > 0)) {
       return STAYING;
     }
-    const aloft = trap.cold === undefined ? stock : aloftIn(stock, trap.cold, trap.wet);
-    const cooled = cooledOf(aloft);
     const pressed = column / mass;
-    let lost = 0;
-    const dragged = [0, 0, 0];
+    const dragged = stock.map(() => 0);
     for (const { escape: step } of steps) {
-      const { mass: whole, radius, distance, carried } = step;
-      const from = Math.max(step.from, clearing);
-      const body = { mass: whole, radius, cooled };
-      lost += spareOf(step, fledBetween(hard, from, step.to, distance, body));
-      dragged[0] += carried.oxygen;
-      dragged[1] += carried.nitrogen;
-      dragged[2] += carried.carbon;
+      dragged[OXYGEN] += step.carried.oxygen * pressed;
+      dragged[NITROGEN] += step.carried.nitrogen * pressed;
+      dragged[DIOXIDE] += step.carried.carbon * pressed;
     }
-    const shares = fledShares(stock, aloft, lost * pressed);
-    [OXYGEN, NITROGEN, DIOXIDE].forEach((index, at) => {
-      if (dragged[at] > 0 && stock[index] > 0) {
-        shares[index] = Math.min(1, shares[index] + (dragged[at] * pressed) / stock[index]);
+    let last = { cooled: Number.NaN, lost: 0 };
+    const lostAt = (cooled: number) => {
+      if (cooled !== last.cooled) {
+        let lost = 0;
+        for (const { escape: step } of steps) {
+          const { mass: whole, radius, distance } = step;
+          const from = Math.max(step.from, clearing);
+          const body = { mass: whole, radius, cooled };
+          lost += spareOf(step, fledBetween(hard, from, step.to, distance, body));
+        }
+        last = { cooled, lost: lost * pressed };
       }
-    });
-    return shares;
+      return last.lost;
+    };
+    const aloftOf = (now: number[]) =>
+      trap.cold === undefined ? now : aloftIn(now, trap.cold, trap.wet);
+    return fledApart(stock, { aloftOf, lostAt, dragged }, dissolved);
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
@@ -720,7 +728,7 @@ export function shaped(
     holding: boolean,
     climateFor: (dioxide: number) => Climate,
     washFor: (land: number) => Wash,
-    fleeing: (dioxide: number) => number[],
+    fleeing: (dioxide: number, dissolved: Dissolved) => number[],
     rise: number,
     biotic: number,
     buried: number,
@@ -778,7 +786,10 @@ export function shaped(
       sinks.lidded,
     );
     const aloft = aloftOf(free(kept), partition);
-    const leaving = fleeing(pressed(aloft));
+    const leaving = fleeing(pressed(aloft), {
+      total: pressed(free(kept)),
+      aloftOf: (total) => pressed(aloftOf(total / pressed(1), partition)),
+    });
     const left = Math.max(0, kept - leaving[DIOXIDE] * aloft);
     return {
       hoard: {
@@ -809,7 +820,7 @@ export function shaped(
     holding: boolean,
     volatilesOf: (dioxide: number | null, leaving?: number[]) => Volatiles,
     place: Place,
-    fleeing: (dioxide: number | null) => number[],
+    fleeing: (dioxide: number | null, dissolved?: Dissolved | null) => number[],
     rained = false,
     biotic = 1,
   ): {
@@ -1038,8 +1049,8 @@ export function shaped(
           airing,
           biota,
         );
-      const fleeing = (dioxide: number | null) =>
-        books.walked ? fleeOf(stockAt(dioxide), mass, column) : STAYING;
+      const fleeing = (dioxide: number | null, dissolved: Dissolved | null = null) =>
+        books.walked ? fleeOf(stockAt(dioxide), mass, column, dissolved) : STAYING;
       const volatilesOf = (dioxide: number | null, leaving?: number[]): Volatiles => ({
         glow,
         distance: site.distance,
@@ -1220,7 +1231,8 @@ export function shaped(
           airing,
           biota,
         );
-      const fleeing = (dioxide: number | null) => fleeOf(stockAt(dioxide), node.mass, column);
+      const fleeing = (dioxide: number | null, dissolved: Dissolved | null = null) =>
+        fleeOf(stockAt(dioxide), node.mass, column, dissolved);
       const volatilesOf = (dioxide: number | null, leaving?: number[]): Volatiles => ({
         glow: lit,
         distance: node.distance,

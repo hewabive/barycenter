@@ -11,11 +11,12 @@ import {
   EARTH_GRAVITY,
   EARTH_MASS,
   EARTH_RADIUS,
-  fledShares,
+  fledApart,
   GIGAYEAR,
   gravityOf,
   SUN_HEAT,
   stocked,
+  sumOf,
   YEAR,
 } from "../src/physics.ts";
 import { sealedUnder } from "../src/stores.ts";
@@ -489,17 +490,60 @@ test("a sea holds the carbon its air is in balance with, and the caps the rest",
 
 test("hard light takes what is in the air and leaves what lies on the ground", () => {
   const stock = stocked({ nitrogen: 2e4, "carbon dioxide": 5e6 });
-  const aloft = stocked({ nitrogen: 2e4, "carbon dioxide": 1e3 });
   const nitrogen = GASES.indexOf("nitrogen");
   const carbon = GASES.indexOf("carbon dioxide");
-  const shares = fledShares(stock, aloft, 1e4);
+  const fleeing = (aloftOf: (now: number[]) => number[]) => ({
+    aloftOf,
+    lostAt: () => 1e4,
+    dragged: stock.map(() => 0),
+  });
+  const vapor = (now: number[]) =>
+    now.map((amount, index) => (index === carbon ? Math.min(amount, 1e3) : amount));
+  const shares = fledApart(stock, fleeing(vapor));
   const lost = shares[nitrogen] * stock[nitrogen] + shares[carbon] * stock[carbon];
   assert.ok(Math.abs(lost - 1e4) < 1e-6, `${lost}`);
   assert.ok(shares[nitrogen] > 0.45 && shares[carbon] < 1e-3, `${shares}`);
-  const even = fledShares(stock, stock, 1e4);
+  const even = fledApart(
+    stock,
+    fleeing((now) => now),
+  );
   assert.ok(Math.abs(even[nitrogen] / even[carbon] - 1) < 1e-12);
-  const gone = fledShares(stock, stocked({ nitrogen: 0.1 }), 1e4);
+  const gone = fledApart(
+    stock,
+    fleeing(() => stocked({ nitrogen: 0.1 })),
+  );
   assert.equal(Math.max(...gone), 0);
+});
+
+test("heavy air lost in one step is lost alike in two halves, with the sea giving back its carbon", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const held = 8e5;
+  const aloftOf = (total: number) => (0.78 * total * total) / (total + held);
+  const run = (stock: number[], total: number, share: number) => {
+    const fleeing = {
+      aloftOf: (now: number[]) => now,
+      lostAt: (cooled: number) => share * 8e4 * (1 - 0.8 * cooled),
+      dragged: stocked({ oxygen: 1e4, nitrogen: 2e3, "carbon dioxide": 1e3 }).map(
+        (amount) => share * amount,
+      ),
+    };
+    const shares = fledApart(stock, fleeing, { total, aloftOf });
+    const gone = stock.map((amount, index) => shares[index] * amount);
+    const kept = Math.max(0, total - gone[carbon]);
+    const left = stock.map((amount, index) =>
+      index === carbon ? aloftOf(kept) : amount - gone[index],
+    );
+    return { left, kept, lost: sumOf(gone) };
+  };
+  for (const total of [2e4, 2e5, 2e6]) {
+    const stock = stocked({ nitrogen: 2e4, oxygen: 3e4, "carbon dioxide": aloftOf(total) });
+    const whole = run(stock, total, 1);
+    const first = run(stock, total, 0.5);
+    const second = run(first.left, first.kept, 0.5);
+    const halves = first.lost + second.lost;
+    assert.ok(Math.abs(halves / whole.lost - 1) < 0.02, `${total} ${whole.lost} ${halves}`);
+    assert.ok(Math.abs(second.kept - whole.kept) < 0.02 * total, `${total} ${whole.kept}`);
+  }
 });
 
 test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
@@ -543,9 +587,9 @@ test("what a frozen world buried stays below, and a cold sea holds its air to th
   const buriedIn = (stores: Store[]) =>
     stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
   const frozen = named(537, "Eltun");
-  const closed = frozen.past.filter((step) => step.flooded > 0 && step.open === 0);
-  const buried = closed.map((step) => buriedIn(step.stores)).filter((column) => column > 0);
-  assert.ok(buried.length > 10 && Math.min(...buried) > 1e6, `${buried.length}`);
+  const formed = frozen.past.findIndex((step) => buriedIn(step.stores) > 0);
+  const buried = frozen.past.slice(formed).map((step) => buriedIn(step.stores));
+  assert.ok(formed > 0 && buried.length > 10 && Math.min(...buried) > 1e6, `${buried.length}`);
   assert.equal(frozen.bands.open, 0);
   const caged = named(1292, "Ridoa", 8);
   const carbon = caged.physics.gases[GASES.indexOf("carbon dioxide")] * caged.physics.air;

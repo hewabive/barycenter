@@ -189,6 +189,12 @@ export const ICE_DENSE = 930;
 export const ICE_CONDUCT = 651;
 export const TRIPLE_AIR = 1000;
 export const TRACE_AIR = 1;
+const FLED_AIR_PART = 0.1;
+const FLED_GAS_PART = 0.2;
+const FLED_GAS_LEAST = 1e-3;
+const FLED_TRACE = 1e-9;
+const FLED_REST_LEAST = 1e-9;
+const FLED_PARTS_MOST = 400;
 export const DAMP_LEAST = 1e-5;
 export const ICY_SHARE = 0.1;
 const EARTH_OCEAN = 1.4e21;
@@ -1781,13 +1787,72 @@ export function aloftIn(stock: number[], cold: number, wet?: number | null): num
   return mixedOf({ stock, wet }, cold);
 }
 
-export function fledShares(stock: number[], aloft: number[], lost: number): number[] {
-  const heavy = heavyOf(aloft);
-  return stock.map((amount, index) =>
-    HEAVY[index] && amount > 0 && heavy >= TRACE_AIR
-      ? Math.min(1, (lost * (aloft[index] / heavy)) / amount)
-      : 0,
-  );
+export interface Dissolved {
+  total: number;
+  aloftOf: (total: number) => number;
+}
+
+export interface Fleeing {
+  aloftOf: (stock: number[]) => number[];
+  lostAt: (cooled: number) => number;
+  dragged: number[];
+}
+
+function partOf(now: number[], want: number[], carbon: number | null, body: number): number {
+  let part = Math.min(1, (FLED_AIR_PART * body) / sumOf(want));
+  for (let index = 0; index < GAS_COUNT; index++) {
+    const amount = index === CARBON && carbon !== null ? carbon : now[index];
+    if (want[index] > 0 && amount > FLED_GAS_LEAST * body) {
+      part = Math.min(part, (FLED_GAS_PART * amount) / want[index]);
+    }
+  }
+  return part;
+}
+
+export function fledApart(
+  stock: number[],
+  { aloftOf, lostAt, dragged }: Fleeing,
+  dissolved: Dissolved | null = null,
+): number[] {
+  const now = [...stock];
+  const gone = stock.map(() => 0);
+  const whole = heavyOf(stock);
+  let carbon = dissolved?.total ?? null;
+  let rest = 1;
+  for (let turn = 0; turn < FLED_PARTS_MOST && rest > FLED_REST_LEAST; turn++) {
+    const body = heavyOf(now);
+    if (!(body > 0)) {
+      break;
+    }
+    const aloft = aloftOf(now);
+    const heavy = heavyOf(aloft);
+    const lost = heavy >= TRACE_AIR ? (rest * lostAt(cooledOf(aloft))) / heavy : 0;
+    const want = now.map((amount, index) =>
+      HEAVY[index] && amount > 0 ? lost * aloft[index] + rest * dragged[index] : 0,
+    );
+    if (!(sumOf(want) > 0)) {
+      break;
+    }
+    const held = carbon === null ? 0 : Math.max(0, carbon - now[CARBON]);
+    const part = body < FLED_TRACE * whole ? 1 : partOf(now, want, carbon, body + held);
+    for (let index = 0; index < GAS_COUNT; index++) {
+      if (!(want[index] > 0)) {
+        continue;
+      }
+      if (index === CARBON && carbon !== null && dissolved !== null) {
+        const took = Math.min(carbon, part * want[index]);
+        carbon -= took;
+        gone[index] += took;
+        now[index] = dissolved.aloftOf(carbon);
+      } else {
+        const took = Math.min(now[index], part * want[index]);
+        gone[index] += took;
+        now[index] -= took;
+      }
+    }
+    rest *= 1 - part;
+  }
+  return stock.map((amount, index) => (amount > 0 ? gone[index] / amount : 0));
 }
 
 export function groundOf({ stock, brine }: Volatiles, index: number, partial: number): number {

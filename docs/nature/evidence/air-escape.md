@@ -31,4 +31,4 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E5 Steam that rains out (A4)
 
-- Hal, a planet of 0.36 Earths around a star of 0.41 Suns (seed 475964), stands under 16 000 to 17 000 bar, nearly all steam, until it rains out between 0.18 (kept) and 0.24 billion years, over 4.8 bar of carbon dioxide and 114 of oxygen, which is gone by 0.32 billion years; its sea stays at 381 to 385 K from then to now (gate `named`).
+- Hal, a planet of 0.36 Earths around a star of 0.41 Suns (seed 475964), stands under 16 000 to 17 000 bar, nearly all steam, until it rains out between 0.18 (kept) and 0.24 billion years, over 4.8 bar of carbon dioxide and 114 of oxygen, which is gone by 0.32 billion years; as its carbon dioxide leaves, its sea cools from 362 K then to 314 to 318 K from 0.56 billion years to now (gate `named`).
