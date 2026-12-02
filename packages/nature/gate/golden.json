@@ -154,7 +154,7 @@
     "Moliis": ["steam world", 1897, 14800, 1.42, 240, 6340, 8250, 0, 0, 0],
     "Nomion": ["steam world", 1994, 49200, 2.07, 275, 12600, 36300, 0, 0, 0],
     "Vivem": ["veiled world", 1592, 8350, 0.354, 64, 5220, 3070, 0, 0, 0],
-    "Elves": ["living world", 346.5, 423, 2.56, 3.09, 417, 0.222, 1, 0, 0],
+    "Elves": ["ocean world", 346.5, 423, 2.56, 3.09, 417, 0.222, 1, 0, 0],
     "Hashal": ["veiled world", 1781, 101000, 23.5, 3840, 89400, 8180, 0, 0, 0]
   },
   "edges": {
@@ -165,7 +165,7 @@
     "Suis": ["living world", 327.6, 5, 0.671, 4.23, 0, 0.0984, 1, 0, 0.000235],
     "Kemiis": ["veiled world", 617.3, 14.8, 0.00966, 1.62, 13.2, 0, 0, 0, 0],
     "Arras": ["ice world", 225.6, 0, 0, 0, 0, 0, 0, 1, 0],
-    "Tados": ["snowball world", 256.8, 0.239, 0.00562, 0.232, 0, 0.0016, 0, 1, 0.0000132]
+    "Tados": ["snowball world", 255.8, 0.198, 0.00562, 0.191, 0, 0.00149, 0, 1, 0.000121]
   },
   "made": {
     "R0 Mercury": ["barren world", 433.3, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -206,8 +206,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["a0d262a50ac1c29282718bf98de173cdf1094ad89579bf65098e080a9ff09975"],
-    "with ages and stars": ["b96b78bed89ffabefeb0f8df951264ccdc8db1325a2ed0031b469b509387ae45"],
+    "sketches": ["e2fc8f4c96d94079db370000f7896b10dd800ea2e591ec05b634c96cebad4794"],
+    "with ages and stars": ["068956fb590976268b4b54e959a57983b098ac5d7f43a6c40ba796320cba458d"],
     "solar runs": ["8ec1f0fc25e4d9cbab7d23302b76ea3a748888ebad5ad5e7b403f186a770f7ac"]
   }
 }

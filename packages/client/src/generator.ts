@@ -42,6 +42,7 @@ import {
   lightAt,
   type Matter,
   moltenOf,
+  type Need,
   type Physics,
   pullOf,
   RUNS,
@@ -59,6 +60,7 @@ import {
   seaCover,
   seenGlow,
   shieldOf,
+  shutOf,
   sketchSystem,
   solarSketch,
   solarSurvey,
@@ -669,6 +671,25 @@ const ENDINGS: Record<Ending, string> = {
   struck: "an impact melted its surface",
 };
 const BEGINNINGS = ["never", "once", "twice"];
+const NEEDS: Record<Need, string> = {
+  hot: "too hot",
+  sea: "no sea",
+  open: "its sea frozen over",
+  land: "no land above its sea",
+  light: "too little ultraviolet light",
+  cold: "no place cold enough",
+  feed: "no cyanide from its air or a large impact",
+  plates: "no plates turning its floor to serpentine",
+  dioxide: "no carbon dioxide",
+  oxygen: "oxygen in its air",
+};
+
+function shutText(physics: Physics): string {
+  const shut = shutOf(physics.vent?.past ?? [], physics.impacts?.speed ?? null);
+  return shut === null
+    ? "no"
+    : `no · shut on the surface by ${NEEDS[shut.surface]}, at vents by ${NEEDS[shut.vents]}`;
+}
 
 function lifeFacts(physics: Physics, given: (text: string) => string): Fact[] {
   const record = physics.biota;
@@ -680,8 +701,8 @@ function lifeFacts(physics: Physics, given: (text: string) => string): Fact[] {
         aliveOf(physics)
           ? "yes"
           : open > 0
-            ? `no, it never began in ${lived(open)} of open water`
-            : "no",
+            ? `no, it never began in ${lived(open)} open to it`
+            : shutText(physics),
       ],
     ];
   }

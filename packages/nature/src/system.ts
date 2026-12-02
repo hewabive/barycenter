@@ -54,7 +54,7 @@ import {
   starsOf,
 } from "./kindling.ts";
 import { reliefOf } from "./landform.ts";
-import { lineageOf, woundOf } from "./life.ts";
+import { fedOf, lineageOf, woundOf } from "./life.ts";
 import {
   agingOf,
   bareOf,
@@ -3410,9 +3410,12 @@ function laid(world: number, plan: Plan): Laid {
       finished: body === draft && steam > 0 ? place.row.whole : null,
       frozen: place.row.whole + steam,
       radius: target.radius,
+      speed: impacts.speed,
     };
     const { biota } = physics;
-    const hurt = biota !== undefined && kept.some((step) => woundOf(step, blows.radius) !== null);
+    const hurt =
+      biota !== undefined &&
+      kept.some((step) => woundOf(step, blows.radius) !== null || fedOf(step, blows.speed));
     draft.physics = {
       ...physics,
       impacts,

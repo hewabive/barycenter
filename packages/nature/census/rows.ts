@@ -478,9 +478,33 @@ export const BODY_ROWS: BodyRow[] = [
     holds: ({ physics }) => physics.biota?.since === null && physics.biota.cause === "hot",
   },
   {
+    id: "window",
+    of: "solid",
+    says: "Solid bodies whose window to life was ever open, by the surface or by vents.",
+    holds: ({ physics }) => (physics.biota?.window ?? 0) > 0,
+  },
+  {
+    id: "window-surface",
+    of: "window",
+    says: "Those open by the surface alone.",
+    holds: ({ physics }) => (physics.biota?.surface ?? 0) > 0 && physics.biota?.vents === 0,
+  },
+  {
+    id: "window-vents",
+    of: "window",
+    says: "Those open by vents alone.",
+    holds: ({ physics }) => (physics.biota?.vents ?? 0) > 0 && physics.biota?.surface === 0,
+  },
+  {
+    id: "window-both",
+    of: "window",
+    says: "Those open by both, at one time or another.",
+    holds: ({ physics }) => (physics.biota?.surface ?? 0) > 0 && (physics.biota?.vents ?? 0) > 0,
+  },
+  {
     id: "habitable-lifeless",
     of: "solid",
-    says: "Solid bodies with a billion years or more of open water under 395 K in which life never began.",
+    says: "Solid bodies with a billion years or more open to life under 395 K in which life never began.",
     holds: ({ physics }) =>
       physics.biota !== undefined &&
       physics.biota.origins === 0 &&

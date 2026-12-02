@@ -178,6 +178,7 @@ export interface Surface extends Bands {
   flow?: number;
   melt?: number;
   cycling?: boolean;
+  serpentine?: number;
   ultraviolet?: Ultraviolet;
   thrown?: number;
   struck?: number;
@@ -207,6 +208,8 @@ export interface Lineage {
   cause: Ending | null;
   origins: number;
   window: number;
+  surface: number;
+  vents: number;
   oxygenic: number | null;
 }
 

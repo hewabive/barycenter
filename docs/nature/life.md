@@ -7,10 +7,16 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 
 ## Rules
 
-### L1 The window (`windowOf`)
+### L1 The window (`windowOf`, `surfaceNeed`, `ventsNeed`, `fedOf`)
 
-- A step is open to life while some of its surface lies under open water for all or part of its year and the yearly temperature of its coldest band is under 395 K (`HOTTEST_LIFE`), the 122 °C at which _Methanopyrus kandleri_ strain 116 still grows under pressure, the most any life bears (Takai and others 2008).
-- Land is not asked, nor any gas, light or salt (chosen for play). A sea under ice or in the crust is not open.
+- A step is open to life where a published path has what it needs, feedstock made and gathered in a small place, which a sea is not (Benner and others 2020). Either will do (chosen for play), under 395 K (`HOTTEST_LIFE`) in the yearly mean of the coldest band, the 122 °C at which _Methanopyrus kandleri_ strain 116 still grows under pressure (Takai and others 2008).
+- The surface (Patel and others 2015; Pearce and others 2017; Rimmer and others 2018) asks:
+  - any land above the sea (chosen for play) and open water for all or part of the year;
+  - 0.045 W/m² (`LIGHT_LEAST`) from 200 to 280 nm at the top of the air, taken for the ground (chosen for play), at which light outpaces the dark at 0 °C (Rimmer and others 2018, their equation 33, converted in the evidence); flares open nothing (the evidence);
+  - a band whose coldest is under 293 K (`COLD_PLACE`), their place under about 20 °C;
+  - feedstock: methane over 0.1 (`REDUCED_LEAST`) of carbon dioxide by mole, over which the air rains 10^9 molecules of cyanide a cm² a second, under it 10^5 (Wogan and others 2023), or an impactor of 4·10^20 kg (`FEEDING_LEAST`) or more, the least that makes such an air in their most hopeful case (5·10^21 in their least), for 10^6 years (`FEEDING_YEARS`; their figure 6) from the start of the step that keeps it, used as it rains (chosen for play).
+- Vents (Martin and others 2008; Russell and others 2014; Lane and Martin 2012) ask a sea, open or under ice, its pores gathering from however wide (Baaske and others 2007); serpentine under plates (`oxygen.md` O3), not bared by impacts (chosen for play); carbon dioxide in the air; and oxygen under 10^-5 of the Earth's 0.2095 by mole (`OXIC_LEAST`), as E31.
+- In the walk, and with no record of impacts, the surface is fed by its air alone; again in `system.ts` after the record (`impacts.md`), by impacts too. The record keeps the open time by path (`surface`, `vents`).
 - A step holds its state until the next (`heat.md`).
 
 ### L2 The origin (`originOf`)
@@ -21,7 +27,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 
 ### L3 The end and the return (`endOf`, `woundOf`)
 
-- Life ends at the first step with no sea, open or frozen (dry), or whose coldest band is at 395 K or more (hot). A sea frozen over keeps its life, as the Earth's outlasted its frozen ages (unchecked), but none begins under it.
+- Life ends at the first step with no sea, open or frozen (dry), or whose coldest band is at 395 K or more (hot). A sea frozen over keeps its life, as the Earth's outlasted its frozen ages (unchecked); under it life begins only by vents (L1).
 - Life may begin on a body still growing (L1). The impact that finishes it (`growth.md`) ends its life (struck) and no time is open until its magma ocean has frozen and its steam rained out, when its record of impacts begins (`impacts.md`).
 - Of that record the largest impact of each step ends life in that step (struck) if it melts the crust, the one impact that surely sterilises (Citron and Stewart 2022). One that boils off the sea or its top 200 m ends life that lives by light, whose wait is drawn again (L6), as Sleep and others (1989, through Citron and Stewart 2022) find; life goes on under the top kilometer such impacts sterilise, as Abramov and Mojzsis (2009, and their supplement) find life in the crust outlives a bombardment, and comes back to the sea as it rains back (`impacts.md`).
 - After an end a fresh wait is drawn and the open time counted again: life may begin again at the same rate, keeping nothing (chosen for play).
@@ -30,7 +36,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 
 - A living body turns the hydrogen its air would keep (`oxygen.md` O12) into methane, 4 H2 + CO2 → CH4 + 2 H2O, burying 0.02 (`BURIED`) of what it takes (Ozaki and others 2018, their Fig. 2 and Methods). Its air keeps no hydrogen, as their surface sea holds none.
 - It takes again the four hydrogen light frees from each methane it breaks and the two water gives back for each that escapes (`methane.md` M2, M3; their Fig. 1).
-- What reduces leaves by the escape of the hydrogen of methane and as the buried share (L5): 0.92 to 0.94 and the rest of 12 to 25 Tmol a year of hydrogen and 0.375 of methane of rock, where Goldblatt and others (2006) give back what is buried (computed here). Where oxygen pays first (O1) none is left for it. `Biota.eating` says it eats; `Biota.methane` is a rate a test may give.
+- What reduces leaves by the escape of the hydrogen of methane and as the buried share (L5), as the evidence measures. Where oxygen pays first (O1) none is left for it. `Biota.eating` says it eats; `Biota.methane` is a rate a test may give.
 
 ### L5 Organic carbon in the crust (`organicBack`, `organicStaying`)
 
@@ -43,7 +49,6 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 ### L6 Oxygenic life (`lightOf`, `makingOf`)
 
 - While life lives, oxygenic life begins as in L2 at a rate λ from the fair prior of Kipping (2020, his equation 12): u even in [0,1), f = sin²(πu/2) the chance of onset in T, λ = −ln(1 − f)/T, T 4.4 billion years (`LIGHT_WINDOW`), his window from the oldest water (chosen for play, after him). It ends with life and moves no draw of L2.
-- No least time: published ones differ, 7 million years (Miller and Lazcano 1996) against 100 million or more at known protein rates (Cardona and others 2019), and 3 percent of onsets are sooner. L2 keeps its own by intent: the Earth's quick start is typical under it; no work gives it a least time.
 - It makes 3.75·10^15 mol of carbon and oxygen a year (`MAKING_NOW`), the 45 Gt of carbon of the sea now (Field and others 1998, as Ozaki and others 2018 give it), times the share under sea open for part of its year over 0.71 (`MAKING_SEA`) and its photons of 400 to 700 nm over the Sun's on the Earth, at the top of its air in the last step (chosen for play).
 
 ### L7 What it makes decays (`livedOf`, `omegaOf`)
@@ -54,32 +59,26 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 
 ### L8 The record (`lineageOf`)
 
-- Each body with a past keeps since when its life lives (`since`) and makes oxygen (`oxygenic`), none if it does not, when life last ended and why (`ended`, `cause`: dry, hot or struck), how often it began (`origins`) and how long its window was open (`window`).
+- Each body with a past keeps since when its life lives (`since`) and makes oxygen (`oxygenic`), none if it does not, when life last ended and why (`ended`, `cause`: dry, hot or struck), how often it began (`origins`) and how long its window was open (`window`), by each path (L1).
 - A body with open water is a living world, in name and look, while its record says it lives (`aliveOf`); the stub, with none, while its `life` is one. A body given its own life keeps no record: the gate's lifeless Earth and the Solar System made again have none but its living Earth, planted (`plantedOf`): life and oxygenic life from set times, ending dry or hot, never back.
 
 ## How close is close enough
 
-In `life.test.ts`, on an Earth under the Sun at 4.5 billion years:
-
-- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years, lifeless, and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16, 0.8 to 0.9 million years apart: the first opening of its sea, shorter than a step, is held longer by the coarser past (L1); at detail 1 its sea freezes from 1.5 billion years (issue #45). "oxygenic life begins at the same time": at 30, 2 and 0.5 the same 0.97.
-- "a quick rate starts life soon", lifeless, at detail 8: at 10^3 within 10 million years of open water; at 10^-3 none in 4 billion.
-- "life ends when its water dries or runs away": on the first dry or hot step, exact; a frozen sea keeps life; at 10^3 it begins again in the first step of the next window.
-- "life may begin on a growing body ...": it ends at the impact that finishes it and begins again after the 20 million years its steam takes in the test, exact; "an impact that melts the crust ..." ends it in its step; "life passes an impact that boils its sea ..." keeps it and draws oxygenic life again; one under the top 200 m changes nothing.
-- The rate is not compared with data: life on the Earth by 3.465 billion years ago gives odds of 2.8 for a quick rate over a slow one (Kipping 2020), within the prior.
-
-What life makes, in `biota.test.ts` and `redox.test.ts`, stands in [evidence](evidence/life.md).
+In [evidence](evidence/life.md), with what life makes.
 
 ## Known wrong
 
 - The rate is the same in every sea, star and time, where Spiegel and Turner (2012) note it may change. A sea frozen over keeps liquid however cold.
-- The air of a step is made before the impacts of the record are drawn, so life that one ends, or whose oxygenic life it ends, still makes its gases there; the record, the name and the look follow the impacts.
-- A growing body is quiet: no heat of growth, no giant impact before the last, no impact before its record, where Zahnle and others (2007) build the Earth by collisions of embryos over about 50 million years, each leaving it very hot for about a million, and after the last a magma ocean that freezes in about 2 million years under steam that leaves a sea under about 100 bar of CO2 near 500 K, habitable 10 to 20 million years after at the soonest (issue #33).
+- The air of a step is made before the impacts of the record are drawn, so life that one ends, or whose oxygenic life it ends, still makes its gases there, and life its cyanide starts does not; the record, the name and the look follow the impacts.
+- Ultraviolet is taken at the top of the air, where Rimmer and others (2018, their figure 2) take it at the ground under a bar of nitrogen and carbon dioxide: a quiet star of 4400 K, their K5 that meets their gate there, sends 11 times it at the top in the light of the Earth, so the surface opens for stars down to about 3650 K (computed here).
+- The cold path of Miyakawa and others (2002), cyanide gathered by freezing, is left out; so are the sulfite and phosphate the surface asks, and the cyanide, which is not followed. The bounds of Wogan and others (2023), for the Earth, are given to every body.
+- A growing body is quiet: no heat of growth, no giant impact before the last, no impact before its record, where Zahnle and others (2007) find the Earth habitable 10 to 20 million years after its last at the soonest, as the evidence gives (issue #33).
 - The air keeps no hydrogen, where the sea of Ozaki and others (2018), taking it at 0.013 cm a second, would leave 2·10^-5 bar at 20 Tmol a year (computed here).
 - The store takes its share of what the balance of a step removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ by more (not measured).
-- An Earth oxygenic from 3.0 billion years ago never oxidizes, its oxygen 7.7·10^-8 to 1.9·10^-7 of now to its age: its gas that reduces, 6.7 Tmol of oxygen a year then, 2.1 now, stays over the 0.2 to 0.25 under which a settled store has no low state (computed here). Their r is net of what plates and the iron and sulfide the sea buries take, which O1 counts as reaching the air.
+- An Earth oxygenic from 3.0 billion years ago never oxidizes: its gas that reduces stays over the rate under which a settled store has no low state (the evidence). Their r is net of what plates and the iron and sulfide the sea buries take, which O1 counts as reaching the air.
 - The balance takes its oxygen share from the last air kept.
 
 ## Left out
 
-- Life beginning on land or at vents under ice, life in the crust but as a refuge (L3), life passing between bodies, the iron life of the sea takes (Ozaki and others 2018), the phosphorus that bounds what is made, ozone and the light of red dwarfs, land plants, and what life does to its ground and its weathering.
-- The organic carbon metamorphism gives off as it buries the store, 1.25·10^12 mol a year on the Earth (Lenton and others 2018, equation 8 and table 1); the store plates take down; kerogen that neither life nor oxygen breaks.
+- Life in the crust but as a refuge (L3), life passing between bodies, the iron life of the sea takes (Ozaki and others 2018), the phosphorus that bounds what is made, ozone and the light of red dwarfs, land plants, and what life does to its ground and its weathering.
+- The organic carbon metamorphism gives off as it buries the store (Lenton and others 2018); the store plates take down; kerogen that neither life nor oxygen breaks.

@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { shiningGlare } from "../src/glare.ts";
 import { boilOf, scorchOf, sterileOf } from "../src/impacts.ts";
 import {
+  COLD_PLACE,
   chanceOf,
   endOf,
+  FEEDING_LEAST,
+  FEEDING_YEARS,
   HOTTEST_LIFE,
+  LIGHT_LEAST,
   LIGHT_WINDOW,
   lightOf,
   lineageOf,
@@ -13,9 +18,11 @@ import {
   plantedOf,
   RATE_LEAST,
   RATE_MOST,
+  surfaceNeed,
+  ventsNeed,
   windowOf,
 } from "../src/life.ts";
-import { GIGAYEAR } from "../src/physics.ts";
+import { EARTH_LIGHT, GIGAYEAR, lifeOf, SUN_MASS } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
@@ -25,6 +32,7 @@ const EARTH = { suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1 };
 const WAITS = 3;
 const HYDROGEN = GASES.indexOf("hydrogen");
 const METHANE = GASES.indexOf("methane");
+const DIOXIDE = GASES.indexOf("carbon dioxide");
 
 const pastOf = (body: Physics): Surface[] => body.vent?.past ?? [];
 const lastOf = (past: Surface[]) => past[past.length - 1].since;
@@ -47,7 +55,7 @@ const steps = (states: Partial<Surface>[], each = 0.1 * GIGAYEAR): Surface[] =>
   states.map((state, at) => ({ ...wet, ...state, since: at * each }));
 const dry = { open: 0, wet: 0, flooded: 0 };
 const hot = { cold: HOTTEST_LIFE + 5 };
-const frozen = { open: 0, wet: 0, flooded: 0.7, cold: 230 };
+const frozen = { open: 0, wet: 0, flooded: 0.7, cold: 230, serpentine: 0 };
 const RADIUS = 6.371e6;
 const EARTH_GAP = [0.5 * GIGAYEAR, 1.3 * GIGAYEAR];
 const SLICES = 100_000;
@@ -157,8 +165,17 @@ test("life ends when its water dries or runs away, lives on under ice and comes 
   assert.ok((first.since as number) < 0.01 * GIGAYEAR);
   assert.equal(at(4).since, first.since);
   assert.deepEqual(
-    { ...at(5), window: 0 },
-    { since: null, ended: past[5].since, cause: "dry", origins: 1, window: 0, oxygenic: null },
+    { ...at(5), window: 0, surface: 0, vents: 0 },
+    {
+      since: null,
+      ended: past[5].since,
+      cause: "dry",
+      origins: 1,
+      window: 0,
+      surface: 0,
+      vents: 0,
+      oxygenic: null,
+    },
   );
   const back = at(8);
   assert.equal(back.origins, 2);
@@ -198,8 +215,17 @@ test("life planted at a set time begins then, turns oxygenic at its set time and
     [planted.since, planted.oxygenic, null],
   );
   assert.deepEqual(
-    { ...at(7), window: 0 },
-    { since: null, ended: past[5].since, cause: "dry", origins: 1, window: 0, oxygenic: null },
+    { ...at(7), window: 0, surface: 0, vents: 0 },
+    {
+      since: null,
+      ended: past[5].since,
+      cause: "dry",
+      origins: 1,
+      window: 0,
+      surface: 0,
+      vents: 0,
+      oxygenic: null,
+    },
   );
   const lot = { origin: 7, planted };
   assert.deepEqual(lineageOf(lot, past, past[4].since), at(4));
@@ -210,7 +236,7 @@ test("life planted at a set time begins then, turns oxygenic at its set time and
 
 test("life may begin on a growing body, ends at the impact that finishes it and begins again once its magma ocean has frozen", () => {
   const past = steps([{}, {}, {}, {}, {}]);
-  const blows = { finished: 0.25 * GIGAYEAR, frozen: 0.27 * GIGAYEAR, radius: null };
+  const blows = { finished: 0.25 * GIGAYEAR, frozen: 0.27 * GIGAYEAR, radius: null, speed: null };
   const at = (index: number) => originOf(past, past[index].since, drawn(RATE_MOST), null, blows);
   const young = at(2);
   assert.equal(young.origins, 1);
@@ -225,7 +251,7 @@ test("life may begin on a growing body, ends at the impact that finishes it and 
 
 test("an impact that melts the crust ends life in the step that keeps it, and a fresh wait follows", () => {
   const past = steps([{}, {}, { struck: sterileOf(RADIUS) }, {}]);
-  const blows = { finished: null, frozen: 0, radius: RADIUS };
+  const blows = { finished: null, frozen: 0, radius: RADIUS, speed: null };
   const at = (index: number) => originOf(past, past[index].since, drawn(RATE_MOST), null, blows);
   assert.equal(at(1).origins, 1);
   assert.deepEqual([at(2).since, at(2).ended, at(2).cause], [null, past[2].since, "struck"]);
@@ -235,7 +261,7 @@ test("an impact that melts the crust ends life in the step that keeps it, and a 
 });
 
 test("life passes an impact that boils its sea, whose life by light ends, and one too small to boil its top", () => {
-  const blows = { finished: null, frozen: 0, radius: RADIUS };
+  const blows = { finished: null, frozen: 0, radius: RADIUS, speed: null };
   const lineageWith = (struck: number) => {
     const past = steps([{}, {}, {}, { water: OCEAN, struck }, {}]);
     return originOf(past, lastOf(past), drawn(RATE_MOST), drawn(RATE_MOST), blows);
@@ -248,4 +274,102 @@ test("life passes an impact that boils its sea, whose life by light ends, and on
   assert.ok((boiled.oxygenic as number) >= 0.3 * GIGAYEAR, `${boiled.oxygenic}`);
   assert.deepEqual(lineageWith(0.9 * scorchOf(RADIUS, OCEAN)), calm);
   assert.ok(lineageWith(scorchOf(RADIUS, OCEAN)).oxygenic !== calm.oxygenic);
+});
+
+const airOf = (methane: number, dioxide: number, oxygen = 0) =>
+  GASES.map((_, index) =>
+    index === METHANE ? methane : index === DIOXIDE ? dioxide : index === OXYGEN ? oxygen : 0,
+  );
+const OXYGEN = GASES.indexOf("oxygen");
+const SERPENTINE = 3e5;
+const land = {
+  flooded: 0.7,
+  low: COLD_PLACE - 30,
+  serpentine: 0,
+  gases: airOf(0, 0.01),
+  ultraviolet: { ...(wet.ultraviolet as Surface["ultraviolet"] & object), c: 10 * LIGHT_LEAST },
+};
+
+test("a flooded world opens only by vents, and only with plates", () => {
+  const flooded = { ...wet, ...land, flooded: 1, gases: airOf(0.01, 0.01) };
+  assert.equal(surfaceNeed(flooded), "land");
+  assert.equal(ventsNeed(flooded), "plates");
+  assert.equal(windowOf(flooded), false);
+  const plated = { ...flooded, serpentine: SERPENTINE };
+  assert.ok(windowOf(plated) && ventsNeed(plated) === null);
+  assert.equal(ventsNeed({ ...plated, gases: airOf(0.01, 0.01, 1e-3) }), "oxygen");
+  const lineage = originOf(steps([plated, plated, flooded]), 0.3 * GIGAYEAR, drawn(RATE_MOST));
+  assert.deepEqual(
+    [lineage.surface, lineage.vents, lineage.window],
+    [0, 0.2 * GIGAYEAR, 0.2 * GIGAYEAR],
+  );
+  assert.ok((lineage.since as number) < 0.01 * GIGAYEAR);
+});
+
+test("a world of a quiet red dwarf with land opens only by vents, its flares too few", () => {
+  const mass = 0.45 * SUN_MASS;
+  const age = 4.5 * GIGAYEAR;
+  const { glow } = lifeOf(mass, age);
+  const glare = shiningGlare(mass, age, glow);
+  const c = (glare.c / glow) * EARTH_LIGHT;
+  assert.ok(c < LIGHT_LEAST, `${c} W/m²`);
+  const flaring = glare.flares[1] * 1e34;
+  assert.ok(flaring < 8e27 / 10, `${flaring} erg/s in flares over 10^34 erg`);
+  const lit = {
+    ...wet,
+    ...land,
+    gases: airOf(0.01, 0.01),
+    ultraviolet: { ...land.ultraviolet, c },
+  };
+  assert.equal(surfaceNeed(lit), "light");
+  assert.equal(windowOf(lit), false);
+  assert.equal(surfaceNeed({ ...lit, ultraviolet: land.ultraviolet }), null);
+  const vented = { ...lit, serpentine: SERPENTINE };
+  assert.ok(windowOf(vented) && surfaceNeed(vented) === "light");
+});
+
+test("a sea under ice with plates opens, by vents alone", () => {
+  const under = { ...wet, ...land, ...frozen, serpentine: SERPENTINE };
+  assert.equal(surfaceNeed(under), "open");
+  assert.ok(windowOf(under));
+  assert.equal(windowOf({ ...under, serpentine: 0 }), false);
+  const lineage = originOf(steps([under, under]), 0.2 * GIGAYEAR, drawn(RATE_MOST));
+  assert.equal(lineage.origins, 1);
+  assert.deepEqual([lineage.surface, lineage.vents], [0, 0.2 * GIGAYEAR]);
+});
+
+test("a world with land, light and a neutral air opens by the surface only within the time a large impact rains its cyanide", () => {
+  const speed = 17.7e3;
+  const blowOf = (mass: number) => (mass * speed ** 2) / 2;
+  const plain = { ...wet, ...land, water: OCEAN };
+  assert.equal(surfaceNeed(plain), "feed");
+  const lineageWith = (mass: number) => {
+    const past = steps([plain, plain, { ...plain, struck: blowOf(mass) }, plain, plain]);
+    const blows = { finished: null, frozen: 0, radius: RADIUS, speed };
+    return { past, lineage: originOf(past, lastOf(past), drawn(1e5), null, blows) };
+  };
+  const small = lineageWith(0.9 * FEEDING_LEAST).lineage;
+  assert.deepEqual([small.window, small.origins], [0, 0]);
+  const { past, lineage } = lineageWith(FEEDING_LEAST);
+  assert.ok(Math.abs(lineage.window - FEEDING_YEARS) < 1e-9 * FEEDING_YEARS, `${lineage.window}`);
+  assert.deepEqual([lineage.surface, lineage.vents], [lineage.window, 0]);
+  const since = lineage.since as number;
+  assert.ok(since >= past[2].since && since < past[2].since + FEEDING_YEARS, `${since}`);
+  const steady = originOf(steps([plain, plain]), 0.2 * GIGAYEAR, drawn(RATE_MOST));
+  assert.equal(steady.window, 0);
+});
+
+test("the lone Earth stays open, by vents from its first sea and by its surface late", () => {
+  const past = pastOf(lifeless);
+  const first = past.find(windowOf) as Surface;
+  const lineage = originOf(past, lastOf(past), drawn(RATE_LEAST));
+  const span = lastOf(past) - first.since;
+  assert.ok(first.since < 4 * MYR, `${first.since / MYR} Myr`);
+  assert.ok(lineage.window > 0.99 * span, `${lineage.window / span}`);
+  assert.ok(
+    lineage.vents > 0.99 * span && lineage.surface < 0.2 * span,
+    `${lineage.surface / span}`,
+  );
+  const since = fine.biota?.since as number;
+  assert.ok(since > 0.5 * GIGAYEAR && since < 0.7 * GIGAYEAR, `${since / MYR} Myr`);
 });

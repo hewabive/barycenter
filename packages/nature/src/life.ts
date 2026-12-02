@@ -4,7 +4,16 @@ import { EARTH_MOLES, type Methane } from "./methane.ts";
 import { EARTH_LIGHT, EARTH_RADIUS, GIGAYEAR, planckShare, SUN_HEAT, YEAR } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import type { Lived } from "./redox.ts";
-import type { Bands, Biota, Ending, Lineage, Living, Planted, Surface } from "./types.ts";
+import {
+  type Bands,
+  type Biota,
+  type Ending,
+  GASES,
+  type Lineage,
+  type Living,
+  type Planted,
+  type Surface,
+} from "./types.ts";
 import { type Course, frozenAt } from "./water.ts";
 
 export const HOTTEST_LIFE = 395;
@@ -16,6 +25,15 @@ export const MAKING_BURIED = 1e13 / 3.75e15;
 export const MAKING_SEA = 0.71;
 export const PASTEUR = 1.36e19;
 export const METHANOTROPHS = 2.73e17;
+export const LIGHT_LEAST = 0.045;
+export const COLD_PLACE = 293;
+export const REDUCED_LEAST = 0.1;
+export const FEEDING_LEAST = 4e20;
+export const FEEDING_YEARS = 1e6 * YEAR;
+export const OXIC_LEAST = 1e-5 * 0.2095;
+const METHANE = GASES.indexOf("methane");
+const DIOXIDE = GASES.indexOf("carbon dioxide");
+const OXYGEN = GASES.indexOf("oxygen");
 const LIGHT_SALT = 0x6c1f3a95;
 const SEEN_FROM = 4e-7;
 const SEEN_TO = 7e-7;
@@ -40,16 +58,86 @@ export interface Blows {
   finished: number | null;
   frozen: number;
   radius: number | null;
+  speed: number | null;
 }
 
-export const UNSTRUCK: Blows = { finished: null, frozen: 0, radius: null };
+export const UNSTRUCK: Blows = { finished: null, frozen: 0, radius: null, speed: null };
 
 export function blowsOf(course: Course, radius: number | null = null): Blows {
   return {
     finished: (course.steam ?? 0) > 0 ? course.done : null,
     frozen: frozenAt(course),
     radius,
+    speed: null,
   };
+}
+
+export type Need =
+  | "hot"
+  | "sea"
+  | "open"
+  | "land"
+  | "light"
+  | "cold"
+  | "feed"
+  | "plates"
+  | "dioxide"
+  | "oxygen";
+
+export type Setting = Pick<
+  Surface,
+  "open" | "wet" | "flooded" | "cold" | "low" | "gases" | "ultraviolet" | "serpentine"
+>;
+
+export interface Shut {
+  surface: Need;
+  vents: Need;
+}
+
+const shareIn = (step: Pick<Surface, "gases">, gas: number) => step.gases?.[gas] ?? 0;
+
+export function reducedOf(step: Pick<Surface, "gases">): boolean {
+  return shareIn(step, METHANE) > REDUCED_LEAST * shareIn(step, DIOXIDE);
+}
+
+export function fedOf(step: Pick<Surface, "struck">, speed: number | null): boolean {
+  const struck = step.struck ?? 0;
+  return speed !== null && speed > 0 && (2 * struck) / speed ** 2 >= FEEDING_LEAST;
+}
+
+export function surfaceNeed(step: Setting, fed = false): Need | null {
+  if (step.cold >= HOTTEST_LIFE) {
+    return "hot";
+  }
+  if (!(step.open + step.wet > 0)) {
+    return step.flooded > 0 ? "open" : "sea";
+  }
+  if (!(step.flooded < 1)) {
+    return "land";
+  }
+  if (!((step.ultraviolet?.c ?? 0) >= LIGHT_LEAST)) {
+    return "light";
+  }
+  if (!(step.low < COLD_PLACE)) {
+    return "cold";
+  }
+  return fed || reducedOf(step) ? null : "feed";
+}
+
+export function ventsNeed(step: Setting): Need | null {
+  if (step.cold >= HOTTEST_LIFE) {
+    return "hot";
+  }
+  if (!(step.open + step.wet > 0 || step.flooded > 0)) {
+    return "sea";
+  }
+  if (!((step.serpentine ?? 0) > 0)) {
+    return "plates";
+  }
+  if (!(shareIn(step, DIOXIDE) > 0)) {
+    return "dioxide";
+  }
+  return shareIn(step, OXYGEN) < OXIC_LEAST ? null : "oxygen";
 }
 
 export function woundOf(
@@ -67,8 +155,56 @@ export function woundOf(
   return boiled || struck >= scorchOf(radius, step.water) ? "light" : null;
 }
 
-export function windowOf(step: Pick<Bands, "open" | "wet" | "cold">): boolean {
-  return step.open + step.wet > 0 && step.cold < HOTTEST_LIFE;
+export function windowOf(step: Setting): boolean {
+  return surfaceNeed(step) === null || ventsNeed(step) === null;
+}
+
+interface Reach {
+  surface: number;
+  vents: number;
+}
+
+function reachOf(step: Setting & { since: number }, next: number, fed: number): Reach {
+  const { since } = step;
+  const surface =
+    surfaceNeed(step) === null
+      ? next
+      : surfaceNeed(step, true) === null
+        ? Math.min(next, Math.max(since, fed))
+        : since;
+  return { surface, vents: ventsNeed(step) === null ? next : since };
+}
+
+const feedingOf = (step: Surface, speed: number | null, fed: number) =>
+  fedOf(step, speed) ? Math.max(fed, step.since + FEEDING_YEARS) : fed;
+
+export function shutOf(past: readonly Surface[], speed: number | null = null): Shut | null {
+  const tallies = { surface: new Map<Need, number>(), vents: new Map<Need, number>() };
+  let fed = Number.NEGATIVE_INFINITY;
+  for (const step of past) {
+    fed = feedingOf(step, speed, fed);
+    const needs = { surface: surfaceNeed(step, fed > step.since), vents: ventsNeed(step) };
+    if (needs.surface === null || needs.vents === null) {
+      return null;
+    }
+    if (!(step.open + step.wet > 0 || step.flooded > 0)) {
+      continue;
+    }
+    for (const path of ["surface", "vents"] as const) {
+      const need = needs[path];
+      if (need !== null) {
+        tallies[path].set(need, (tallies[path].get(need) ?? 0) + 1);
+      }
+    }
+  }
+  const most = (tally: Map<Need, number>): Need | null =>
+    [...tally].reduce<[Need | null, number]>(
+      (best, [need, count]) => (count > best[1] ? [need, count] : best),
+      [null, 0],
+    )[0];
+  const surface = most(tallies.surface);
+  const vents = most(tallies.vents);
+  return surface === null || vents === null ? null : { surface, vents };
 }
 
 export function endOf(step: Pick<Bands, "open" | "wet" | "flooded" | "cold">): Ending | null {
@@ -76,6 +212,27 @@ export function endOf(step: Pick<Bands, "open" | "wet" | "flooded" | "cold">): E
     return "hot";
   }
   return step.open + step.wet > 0 || step.flooded > 0 ? null : "dry";
+}
+
+const lineageFrom = (): Lineage => ({
+  since: null,
+  ended: null,
+  cause: null,
+  origins: 0,
+  window: 0,
+  surface: 0,
+  vents: 0,
+  oxygenic: null,
+});
+
+function counted(lineage: Lineage, from: number, to: number, reach: Reach): number {
+  const surface = Math.max(0, Math.min(to, reach.surface) - from);
+  const vents = Math.max(0, Math.min(to, reach.vents) - from);
+  const span = Math.max(surface, vents);
+  lineage.window += span;
+  lineage.surface += surface;
+  lineage.vents += vents;
+  return span;
 }
 
 export function chanceOf(seed: number): Chance {
@@ -103,23 +260,15 @@ export function originOf(
   let need = waitOf(waits);
   let gathered = 0;
   let onset: number | null = null;
-  const lineage: Lineage = {
-    since: null,
-    ended: null,
-    cause: null,
-    origins: 0,
-    window: 0,
-    oxygenic: null,
-  };
+  const lineage = lineageFrom();
   const end = (time: number, cause: Ending) => {
     Object.assign(lineage, { since: null, ended: time, cause });
     need = waitOf(waits);
     gathered = 0;
     onset = null;
   };
-  const open = (from: number, to: number) => {
-    const span = Math.max(0, to - from);
-    lineage.window += span;
+  const open = (from: number, to: number, reach: Reach) => {
+    const span = counted(lineage, from, to, reach);
     if (lineage.since !== null) {
       return;
     }
@@ -132,10 +281,12 @@ export function originOf(
       gathered += rate * span;
     }
   };
-  const { finished, frozen } = blows;
+  const { finished, frozen, speed } = blows;
+  let fed = Number.NEGATIVE_INFINITY;
   for (let at = 0; at < past.length && past[at].since <= until; at++) {
     const step = past[at];
     const next = Math.min(past[at + 1]?.since ?? until, until);
+    fed = feedingOf(step, speed, fed);
     if (lineage.since !== null) {
       const wound = woundOf(step, blows.radius);
       const cause = wound === "struck" ? wound : endOf(step);
@@ -145,21 +296,19 @@ export function originOf(
         onset = step.since + waitOf(light.waits) / light.rate;
       }
     }
-    const opened = windowOf(step);
+    const reach = reachOf(step, next, fed);
     if (finished === null || finished >= next) {
-      if (opened) {
-        open(step.since, next);
-      }
+      open(step.since, next, reach);
       continue;
     }
-    if (opened && finished > step.since) {
-      open(step.since, finished);
+    if (finished > step.since) {
+      open(step.since, finished, reach);
     }
     if (finished >= step.since && lineage.since !== null) {
       end(finished, "struck");
     }
-    if (opened && next > frozen) {
-      open(Math.max(step.since, frozen), next);
+    if (next > frozen) {
+      open(Math.max(step.since, frozen), next, reach);
     }
   }
   lineage.oxygenic = lineage.since !== null && onset !== null && onset <= until ? onset : null;
@@ -167,14 +316,7 @@ export function originOf(
 }
 
 export function plantedOf(past: readonly Surface[], until: number, planted: Planted): Lineage {
-  const lineage: Lineage = {
-    since: null,
-    ended: null,
-    cause: null,
-    origins: 0,
-    window: 0,
-    oxygenic: null,
-  };
+  const lineage = lineageFrom();
   for (let at = 0; at < past.length && past[at].since <= until; at++) {
     const step = past[at];
     const next = Math.min(past[at + 1]?.since ?? until, until);
@@ -182,9 +324,7 @@ export function plantedOf(past: readonly Surface[], until: number, planted: Plan
     if (cause !== null) {
       Object.assign(lineage, { since: null, ended: step.since, cause });
     }
-    if (windowOf(step)) {
-      lineage.window += Math.max(0, next - step.since);
-    }
+    counted(lineage, step.since, next, reachOf(step, next, Number.NEGATIVE_INFINITY));
     if (lineage.origins === 0 && planted.since <= next) {
       lineage.since = Math.max(planted.since, step.since);
       lineage.origins = 1;

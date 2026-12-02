@@ -111,6 +111,7 @@ export {
 } from "./interior.ts";
 export { kindled } from "./kindling.ts";
 export { reliefOf } from "./landform.ts";
+export { type Need, type Shut, shutOf } from "./life.ts";
 export {
   assemble,
   evolve,

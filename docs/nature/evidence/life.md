@@ -2,6 +2,25 @@
 
 Read when judging or re-fitting a rule of life. The rows of the living Earth stand in `CARD` of `packages/nature/solar/card.ts` beside those of [solar-system](solar-system.md), read and scored as there; `pnpm solar` writes the results to `docs/generated/solar.md`.
 
+## The window, the origin and the end (`life.test.ts`)
+
+In `life.test.ts`, on an Earth under the Sun at 4.5 billion years:
+
+- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years, lifeless, and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16, 0.06 to 0.10 million years apart, open by vents from 3.4 million years under ice and open water alike; at detail 1 its sea freezes from 1.5 billion years (issue #45). "oxygenic life begins at the same time": at 30, 2 and 0.5 the same 0.97.
+- "a quick rate starts life soon", lifeless, at detail 8: at 10^3 within 10 million years of open water; at 10^-3 none in 4 billion.
+- "life ends when its water dries or runs away": on the first dry or hot step, exact; a frozen sea keeps life; at 10^3 it begins again in the first step of the next window.
+- "life may begin on a growing body ...": it ends at the impact that finishes it and begins again after the 20 million years its steam takes in the test, exact; "an impact that melts the crust ..." ends it in its step; "life passes an impact that boils its sea ..." keeps it and draws oxygenic life again; one under the top 200 m changes nothing.
+- The rate is not compared with data: life on the Earth by 3.465 billion years ago gives odds of 2.8 for a quick rate over a slow one (Kipping 2020), within the prior.
+- "a flooded world opens only by vents, and only with plates", "a sea under ice with plates opens", exact. "a world of a quiet red dwarf with land opens only by vents": one of 0.45 Suns at 4.5 billion years sends 0.013 W/m² from 200 to 280 nm in the light of the Earth, under `LIGHT_LEAST`. "... opens by the surface only within the time a large impact rains its cyanide": 10^6 years exactly, none under 4·10^20 kg.
+- "the lone Earth stays open": from 3.4 million years by vents, over 99 percent of its life after, and by its surface 129 million years, late, as its methane passes a tenth of its carbon dioxide; its drawn life begins at 584 million years, 583 at detail 16.
+
+The rule's numbers, computed here:
+
+- Ultraviolet: 6.8 ± 3.6·10^9 photons a cm², second and Å, the mean from 200 to 280 nm (Rimmer and others 2018, their equations 29 to 33), is 0.045 W/m² for photons even in wavelength, hc ln(280/200) times it, and 0.021 to 0.069 within their error. Their top of the air is the whole light at the distance, as `ultraviolet.c` is, and their ground under the star (their equation 8, μ0 = 1). A quiet star here of 4400 K sends 0.5 W/m² in the light of the Earth, of 3650 K 0.048.
+- Flares: the U band asks ν E_U of 8·10^27 erg a second (their equation 38; a power, as their figure 5 reads it per day). A saturated star under K5 gives at most 1.0·10^27 erg a second in flares over 10^34 erg in all their light, as the rate over an energy here falls as its inverse (`../star-spin-field.md`); they find 30 percent of stars under K5 enough on the rates of Kepler they take.
+- Impacts: the time hydrogen takes to escape, which Wogan and others (2023, their figure 7a) take as that of cyanide, grows from about 0.2 to 7 million years from 10^20 to 10^22 kg (read off); after 1.6·10^21 kg cyanide rains about a million (their figure 6). Their air holds over 360 K while it rains, so the cyanide is used once it is gone, stockpiled as they propose.
+- A growing body: Zahnle and others (2007) build the Earth by collisions of embryos over about 50 million years, each leaving it very hot for about a million, and after the last a magma ocean that freezes in about 2 million years under steam that leaves a sea under about 100 bar of CO2 near 500 K.
+
 ## The living Earth (E28 to E34)
 
 - Each run lays the Earth of the card again with life planted 3800 million years ago (`LIFE_AGO`) and oxygenic from 3000 million (`OXYGENIC_AGO`; both set, chosen for play), as `../solar-system.md` says. Its rows check what that life makes; all are C. Ages are in billions of years ago.
@@ -17,12 +36,15 @@ Read when judging or re-fitting a rule of life. The rows of the living Earth sta
 
 - The Earth's gap from life to oxygenic life, 0.2 to 1.9 billion years, centrally 0.5 to 1.3 (computed here from what follows): life by 3.8 billion years ago or earlier (Catling and Zahnle 2020), its last common ancestor about 4.2, 4.09 to 4.33 (Moody and others 2024).
 - Oxygenic by 3.0 to 2.7 from the rocks (Catling and Zahnle 2020), by 2.954 from manganese oxidized (as Moody and others 2024 take it), stem Cyanobacteria 3.3 to 3.6 (Boden and others 2021), their total group 3.47 to 3.39 and crown 2.98 to 2.90, oxygenic at least 360 million years before the oxygen rose (Fournier and others 2021).
+- No least time: published ones differ, 7 million years (Miller and Lazcano 1996) against 100 million or more at known protein rates (Cardona and others 2019), and 3 percent of onsets are sooner. L2 keeps its own by intent: the Earth's quick start is typical under it; no work gives it a least time.
 - In `life.test.ts`, "the rate of oxygenic life is drawn apart from the origin, by the prior of Kipping 2020": 0.13 of the drawn gaps are under 0.5 billion years and 0.27 under 1.3, so the central gap lies between their tenth and ninetieth percentiles, 0.37 and 139 billion years. The check is wide, as the Earth is one draw.
 
 ## What life makes (`biota.test.ts`, `redox.test.ts`)
 
 On an Earth of 0.99 bar now under the Sun, its mantle the Earth's (`EARTH_REDOX`, `gases.md` G6):
 
+- L4: what reduces leaves 0.92 to 0.94 by the escape of the hydrogen of methane and the rest buried, of 12 to 25 Tmol a year of hydrogen and 0.375 of methane of rock, where Goldblatt and others (2006) give back what is buried (computed here).
+- L7: an Earth oxygenic from 3.0 billion years ago holds 7.7·10^-8 to 1.9·10^-7 of today's oxygen to its age: its gas that reduces, 6.7 Tmol of oxygen a year then, 2.1 now, stays over the 0.2 to 0.25 under which a settled store has no low state (computed here). Metamorphism gives off 1.25·10^12 mol of organic carbon a year on the Earth (Lenton and others 2018, equation 8 and table 1), left out.
 - "each methane life makes takes four hydrogen": four for each methane and the buried share; what is given leaves by escape, oxygen and burial, with oxygen and without, to 10^-9. "1 to 10 Tmol a year of hydrogen": the methane life makes rises 2 to 8 times, a factor of two about the 4 of Ozaki and others (2018): 6.7, its share 10.5.
 - "life without oxygen from 3.8 billion years ago": methane 10^-4 to 10^-2 of the air at the steps read 3.0 and 2.7 billion years ago (Krissansen-Totton and others 2018b, table 1; over 20 ppmv, Catling and Zahnle 2020), hydrogen under 10^-4 at 2.7 (the same): 1.0·10^-3 and 8.7·10^-4, 11 times its lifeless rock, from 15 and 13 Tmol a year of the gas that reduces, and no hydrogen where the lifeless one keeps 1.8·10^-3.
 - "carbon is kept across": air, sea, crust, mantle, the store and methane to 10^-9 at every step; the store 8.7·10^19 mol 3 billion years ago, not compared with data. "the organic store grows": after life ends it falls as e^(−wt) to 10^-9.

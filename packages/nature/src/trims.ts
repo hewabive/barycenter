@@ -66,6 +66,7 @@ export function talliedOf(record: Tally): Partial<Surface> {
     flow: trim(record.flow),
     melt: trim(record.melt),
     cycling: record.cycling,
+    serpentine: trim(record.breath?.given.serpentine ?? 0),
   };
 }
 
@@ -130,6 +131,8 @@ export function trimmedLineage(lineage: Lineage): Lineage {
     ended: ended === null ? null : trim(ended),
     oxygenic: oxygenic === null ? null : trim(oxygenic),
     window: trim(lineage.window),
+    surface: trim(lineage.surface),
+    vents: trim(lineage.vents),
   };
 }
 
