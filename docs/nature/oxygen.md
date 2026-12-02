@@ -91,7 +91,7 @@ Elsewhere:
 
 ## Known wrong
 
-- A free Venus of 2.5 oceans keeps 38 to 42 bar of oxygen at detail 1 to 8 (gate `venus`) where Venus holds at most 1, and one of 2 to 12.2 oceans 8 to 323 bar: escape by its ions and by the wind of the Sun is lacking. How it lost its oxygen is not settled (E6). Issue #47.
+- A free Venus of 2.5 oceans keeps 38 to 42 bar of oxygen at detail 1 to 8 (gate `venus`) where Venus holds at most 1, and one of 2 to 12.2 oceans 8 to 323 bar. Its carbon comes with its water, so a Venus with less water has too little carbon dioxide, and sinks that take tens of bar are lacking; its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take about 10^12 years a bar (computed here). How it lost its oxygen is not settled (E6). Issue #47.
 - The melt and the sulfur of an Earth with no life give off 0.55·10^12 a year (E1) where its volcanoes give 4.8 ± 3.6·10^12 (Kasting 2013); `gases.md` has the melt's. Issue #48.
 - The air Krissansen-Totton and others (2021) find rich in oxygen around a Sun over about 50 oceans or under 0.3 is not made: it starts from slow escape past a cold top of 210 K, where ours is at 145 K (E8). Issue #49.
 - The oxygen magma takes does not oxidize its gas, where it would once the magma is full (Wordsworth, Schaefer and Fischer 2018). Solid rock takes none, where a mantle that turns over could take thousands of bar (Zahnle and Catling 2017, section 6.4). Issue #50.
