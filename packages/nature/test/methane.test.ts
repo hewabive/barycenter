@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { burningOf, methaneHeld } from "../src/methane.ts";
+import { EARTH_AIR, EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
+import { escapeOf, hydrogenOf } from "../src/redox.ts";
+
+const between = (value: number, low: number, high: number) => value >= low && value <= high;
+const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
+const PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
+const AIR = [EARTH_AIR];
+const AIR_WEIGHTS = [28.96];
+const { escaping: ESCAPE } = escapeOf(FACE, PULL, AIR, AIR_WEIGHTS);
+const TERA = 1e12 / YEAR;
+const AIR_MOLES = (EARTH_AIR * FACE) / PULL / 0.02896;
+const shareAt = (tera: number) => methaneHeld(tera * TERA, FACE, ESCAPE).share;
+
+test("an Earth without oxygen holds the methane of Kasting and Brown within a factor of two", () => {
+  const seven = shareAt(7);
+  assert.ok(between(seven, 2e-4, 8e-4), `7 Tmol a year: ${seven}`);
+  const fifty = shareAt(50);
+  assert.ok(between(fifty, 5e-3, 2e-2), `50 Tmol a year: ${fifty}`);
+});
+
+test("the life of the Archean holds 10^-4 to 3.5·10^-2 of methane", () => {
+  for (const tera of [10, 20, 40, 75]) {
+    const share = shareAt(tera);
+    assert.ok(between(share, 1e-4, 3.5e-2), `${tera} Tmol a year: ${share}`);
+  }
+});
+
+test("the methane of serpentine holds parts in a million between the two models", () => {
+  const parts = shareAt(0.18) * 1e6;
+  assert.ok(between(parts, 1.05, 12.2), `${parts} ppmv`);
+});
+
+test("methane at 10^-3 lasts 2000 to 20 000 years", () => {
+  const flux = ESCAPE * 1e-3 + burningOf(1e-3, FACE);
+  const years = (AIR_MOLES * 1e-3) / flux / YEAR;
+  assert.ok(between(years, 2000, 20000), `${years} years`);
+  assert.ok(Math.abs(shareAt(flux / TERA) / 1e-3 - 1) < 1e-9);
+});
+
+test("no flux holds more methane than the escape of its hydrogen alone", () => {
+  for (const tera of [1e-3, 0.18, 1, 7, 30, 100, 1000]) {
+    const held = methaneHeld(tera * TERA, FACE, ESCAPE);
+    assert.ok(held.share <= (tera * TERA) / ESCAPE, `${tera}`);
+    assert.ok(held.burnt <= burningOf(1, FACE), `${tera}`);
+    assert.ok(Math.abs((held.escaping + held.burnt) / (tera * TERA) - 1) < 1e-9, `${tera}`);
+  }
+  assert.deepEqual(methaneHeld(0, FACE, ESCAPE).share, 0);
+});
+
+test("each methane lost by escape sends four hydrogen to space, as hydrogen at twice its share", () => {
+  for (const tera of [0.18, 7, 50]) {
+    const held = methaneHeld(tera * TERA, FACE, ESCAPE);
+    assert.equal(held.fled, 4 * held.escaping);
+    assert.equal(held.freed, 2 * held.burnt);
+    const hydrogen = hydrogenOf(held.fled / 2, FACE, PULL, AIR, AIR_WEIGHTS);
+    const moles = EARTH_AIR / AIR_WEIGHTS[0];
+    assert.ok(Math.abs(hydrogen / 2 / moles / (2 * held.share) - 1) < 1e-12, `${tera}`);
+  }
+});

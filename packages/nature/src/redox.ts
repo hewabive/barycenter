@@ -252,6 +252,25 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   };
 }
 
+export interface Escape {
+  moles: number;
+  escaping: number;
+}
+
+export function escapeOf(face: number, pull: number, heavy: number[], weights: number[]): Escape {
+  let moles = 0;
+  let mass = 0;
+  for (let index = 0; index < heavy.length; index++) {
+    moles += heavy[index] / weights[index];
+    mass += heavy[index];
+  }
+  return {
+    moles,
+    escaping:
+      moles > 0 ? ESCAPING * face * (pull / EARTH_GRAVITY) * (mass / moles / AIR_WEIGHT) : 0,
+  };
+}
+
 export function hydrogenOf(
   spare: number,
   face: number,
@@ -259,16 +278,10 @@ export function hydrogenOf(
   heavy: number[],
   weights: number[],
 ): number {
-  let moles = 0;
-  let mass = 0;
-  for (let index = 0; index < heavy.length; index++) {
-    moles += heavy[index] / weights[index];
-    mass += heavy[index];
-  }
+  const { moles, escaping } = escapeOf(face, pull, heavy, weights);
   if (!(moles > 0) || !(spare > 0)) {
     return 0;
   }
-  const escaping = ESCAPING * face * (pull / EARTH_GRAVITY) * (mass / moles / AIR_WEIGHT);
   return 2 * Math.min(SPARE_MOST, spare / escaping) * moles;
 }
 
