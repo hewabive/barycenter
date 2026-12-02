@@ -1835,8 +1835,10 @@ export function formed(
   random: Random,
   locked = false,
   living: Living | null = null,
+  redox: number | null = null,
 ): Physics {
-  const lot = lotOf(mass, site, random, locked);
+  const drawn = lotOf(mass, site, random, locked);
+  const lot = redox === null ? drawn : { ...drawn, redox };
   const told = site.record?.legs.some(({ spin }) => spin !== null);
   const record = told ? site.record : site.record && spunAs(site.record, turningAs(lot.free));
   const made = shaped(lot, { ...site, record }, 1, 0, living);

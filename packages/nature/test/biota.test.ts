@@ -21,7 +21,7 @@ import {
   starHeat,
   YEAR,
 } from "../src/physics.ts";
-import { probeOf } from "../src/probe.ts";
+import { EARTH_REDOX, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import { recordOf, widening } from "../src/record.ts";
 import { escapeOf } from "../src/redox.ts";
@@ -82,7 +82,7 @@ const site: Site = {
 };
 
 const made = (living: Living | null): Physics =>
-  formed(EARTH_MASS, site, createRandom(1), false, living);
+  formed(EARTH_MASS, site, createRandom(1), false, living, EARTH_REDOX);
 const late =
   (biota: Partial<Biota>): Living =>
   (time) =>

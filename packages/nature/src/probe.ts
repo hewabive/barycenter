@@ -63,7 +63,7 @@ export interface Probe {
 }
 
 const EARTH_LIGHT = 1361;
-const EARTH_REDOX = 3.5;
+export const EARTH_REDOX = 3.5;
 const EARTH_IRON = 0.325;
 const WATER = 3e-4;
 const STRETCH = 0.01;

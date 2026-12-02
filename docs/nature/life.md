@@ -63,12 +63,12 @@ In `life.test.ts`, on an Earth under the Sun at 4.5 billion years:
 - "life ends when its water dries or runs away": on the first dry or hot step, exact; a frozen sea keeps life; at 10^3 it begins again in the first step of the next window.
 - The rate is not compared with data: life on the Earth by 3.465 billion years ago gives odds of 2.8 for a quick rate over a slow one (Kipping 2020), within the prior.
 
-In `biota.test.ts`, on an Earth of 0.53 bar now under the Sun:
+In `biota.test.ts`, on an Earth of 0.99 bar now under the Sun, its mantle the Earth's (`EARTH_REDOX`, `gases.md` G6):
 
 - "each methane life makes takes four hydrogen": four for each methane and the buried share; what is given leaves by escape, light and burial, to 10^-9.
-- "life without oxygen from 3.8 billion years ago": methane 10^-4 to 10^-2 of the air at the steps read 3.0 and 2.7 billion years ago (Krissansen-Totton and others 2018b, table 1; over 20 ppmv, Catling and Zahnle 2020), hydrogen under 10^-4 at 2.7 (the same): 4.5·10^-4 and 3.9·10^-4, five times its lifeless rock, from 26 and 22 Tmol a year of the gas that reduces, and no hydrogen where the lifeless one keeps 2.3·10^-3.
-- "carbon is kept across": air, sea, crust, mantle, the store and methane to 10^-9 at every step; the store 4.5·10^19 mol 3 billion years ago, not compared with data. "the organic store grows": after life ends it falls as e^(−wt) to 10^-9.
-- "oxygenic life from 3.0 billion years ago": oxygen under 10^-5 of now at the steps read 3.0 and 2.6 (Goldblatt and others 2006, supplementary figure 1; Catling and Zahnle 2020) and methane 10^-4 to 10^-2 at 2.7: 2.7·10^-7, 1.6·10^-7 and 3.5·10^-4. "... oxidizes the air": oxygen first over 10^-5 of now between 2.7 and 1.8, and 10^-4 to 0.03 of the air at 2.0 and 1.0 (Krissansen-Totton and others 2018b, table 1): not met, a test to do.
+- "life without oxygen from 3.8 billion years ago": methane 10^-4 to 10^-2 of the air at the steps read 3.0 and 2.7 billion years ago (Krissansen-Totton and others 2018b, table 1; over 20 ppmv, Catling and Zahnle 2020), hydrogen under 10^-4 at 2.7 (the same): 2.5·10^-4 and 2.1·10^-4, 2.7 times its lifeless rock, from 15 and 12 Tmol a year of the gas that reduces, and no hydrogen where the lifeless one keeps 1.2·10^-3.
+- "carbon is kept across": air, sea, crust, mantle, the store and methane to 10^-9 at every step; the store 2.2·10^19 mol 3 billion years ago, not compared with data. "the organic store grows": after life ends it falls as e^(−wt) to 10^-9.
+- "oxygenic life from 3.0 billion years ago": oxygen under 10^-5 of now at the steps read 3.0 and 2.6 (Goldblatt and others 2006, supplementary figure 1; Catling and Zahnle 2020) and methane 10^-4 to 10^-2 at 2.7: none (before the onset), 3.0·10^-7 and 1.7·10^-4. "... oxidizes the air": oxygen first over 10^-5 of now between 2.7 and 1.8, and 10^-4 to 0.03 of the air at 2.0 and 1.0 (Krissansen-Totton and others 2018b, table 1): not met, a test to do.
 - "an Earth whose organic store is settled": N now, w = β(N + r), r 10, 3 and 1 Tmol of oxygen a year: one balance under 10^-5 of now (2·10^-7), both (10^-6, 0.018), one over 5·10^-3 (0.063), their two states.
 - "what oxygenic life makes and buries": r and w leave by burial, two oxygen a methane escaping, one a methane broken and the oxygen kept, to 10^-9; carbon too.
 
@@ -82,7 +82,7 @@ In `redox.test.ts`, "weathering of the organic store": one oxygen for each carbo
 - Of the gas that reduces of an Archean Earth 0.43 to 0.51 leaves in the carbon of broken methane, where Goldblatt and others (2006) have it all escape (computed here).
 - The air keeps no hydrogen, where their sea, taking it at 0.013 cm a second, would leave 2·10^-5 bar at 20 Tmol a year (computed here).
 - The store takes its share of what the balance of a step removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ by more (not measured).
-- An Earth oxygenic from 3.0 billion years ago never oxidizes, its oxygen 1.5 to 3.5·10^-7 of now to its age: its gas that reduces, 11.7 Tmol of oxygen a year then and 4.5 now, stays over the 9.5 it buries and the 2 to 4 under which a settled store lets the high state stand; a quarter of it oxidizes the air at once (tested). Their r is net of what plates and the iron and sulfide the sea buries take, which O1 counts as reaching the air.
+- An Earth oxygenic from 3.0 billion years ago never oxidizes, its oxygen 3.0·10^-7 to 1.4·10^-6 of now to its age: its gas that reduces, 6.7 Tmol of oxygen a year then, 2.1 now, stays over the 1.3 under which a settled store has no low state (computed here). Their r is net of what plates and the iron and sulfide the sea buries take, which O1 counts as reaching the air.
 - Escaping methane takes no oxygen (M2), theirs one (CH4 + O2 → CO2 + 4 H): their low state holds twice the methane for an r (derived here). The balance takes its oxygen share from the last air kept.
 
 ## Left out
