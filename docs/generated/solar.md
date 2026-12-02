@@ -1,4 +1,4 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` d8e829c96afa9455 and `packages/nature/solar/card.ts` 5f6ce7ed8688ff19: runs R0 to R7 scored, `tuned` beside them and never counted; the Moon is made with the Earth by tides, other moons ride given orbits.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` d8e829c96afa9455 and `packages/nature/solar/card.ts` dbe8f9b93e88c5cc: runs R0 to R7 scored, `tuned` beside them and never counted; the Moon is made with the Earth by tides, other moons ride given orbits.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |
@@ -11,6 +11,9 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` d8e829c96afa9455 and `p
 | E7 | temperature of the mantle of the Earth | CS | 8 of 8 | set | passes |
 | E8 | inner core of the Earth | CS | 8 of 8 | set | passes |
 | E9 | dipole of the Earth | C | 8 of 8 | held | passes |
+| E10 | day of the Earth | C | 0 of 8 | fails | fails |
+| E11 | distance of the Moon | C | 8 of 8 | held | passes |
+| E12 | the Moon moving out now | C | 8 of 8 | held | passes |
 | E20 | ground and open sea of the Earth 3.5 to 2.5 billion years ago | C | 7 of 8 | held | passes |
 | E21 | carbon dioxide of the Earth 2.8 and 2.5 billion years ago | C | 8 of 8 | held | passes |
 | E22 | open sea of the Earth 4.2 billion years ago | C | 8 of 8 | held | passes |
@@ -22,6 +25,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` d8e829c96afa9455 and `p
 | M3 | field of the Moon 4.0 billion years ago | C | 0 of 8 | fails | fails |
 | M4 | last lava of the Moon between 3 and 1 billion years ago | C | 8 of 8 | held | passes |
 | M5 | crust left by the melt of the Moon against its maria | C | 0 of 8 | fails | fails |
+| M6 | the Moon held to the Earth | CS | 8 of 8 | set | passes |
 | V1 | carbon dioxide of Venus | CS | 3 of 8 | set | fails |
 | V2 | mean ground of Venus | CS | 7 of 8 | set | passes |
 | V3 | nitrogen of Venus | C | 8 of 8 | held | passes |
@@ -73,6 +77,9 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` d8e829c96afa9455 and `p
 | E7 | Earth | mantle | 1470 to 1770 K | 1620 | 1620 to 1630 | 1620 |
 | E8 | Earth | inner core | 0 to 1800 km | 1210 | 1180 to 1220 | 1220 |
 | E9 | Earth | dipole | 2.57e+22 to 2.31e+23 A m² | 8.98e+22 | 8.98e+22 to 9.04e+22 | 9.05e+22 |
+| E10 | Earth | day | 16 to 30 h | 14.9 | 14.8 to 14.9 | 14.9 |
+| E11 | Moon | distance | 50 to 66 Earth radii | 53.4 | 53.3 to 53.5 | 53.4 |
+| E12 | Moon | moving out | 5 to 50 mm a year | 11.6 | 11.6 to 11.8 | 11.6 |
 | E20 | Earth, 3.5 Gyr ago | ground | 268 to 325 K | 314 | 301 to 333 | 300 |
 | E20 | Earth, 3 Gyr ago | ground | 268 to 325 K | 311 | 296 to 330 | 295 |
 | E20 | Earth, 2.5 Gyr ago | ground | 268 to 325 K | 308 | 293 to 328 | 292 |
@@ -92,6 +99,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` d8e829c96afa9455 and `p
 | M4 | Moon, 3 Gyr ago | erupts | yes | 1 | 1 | 1 |
 | M4 | Moon, 1 Gyr ago | erupts | no | 0 | 0 | 0 |
 | M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.24e+9 | 1.23e+9 to 1.24e+9 | 1.24e+9 |
+| M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
 | V1 | Venus | carbon dioxide | 30 to 300 bar | 328 | 40.8 to 1820 | 328 |
 | V2 | Venus | ground | 650 to 850 K | 742 | 602 to 806 | 742 |
 | V3 | Venus | nitrogen | 1 to 8 bar | 3.09 | 2.64 to 5.75 | 3.09 |

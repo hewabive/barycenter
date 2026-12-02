@@ -2,8 +2,8 @@ import { EARTH_OCEAN } from "../src/carbon.ts";
 import { type Field, fieldOf } from "../src/field.ts";
 import { type Warmth, warmthOf } from "../src/heat.ts";
 import { type Interior, interiorOf } from "../src/interior.ts";
-import { floodedOf, heldOf, openOf, shareOf, YEAR } from "../src/physics.ts";
-import { MEGAYEAR, remadeBody, SOLAR_NOW } from "../src/remade.ts";
+import { EARTH_RADIUS, floodedOf, HOUR, heldOf, openOf, shareOf, YEAR } from "../src/physics.ts";
+import { MEGAYEAR, type Paired, pairedAt, remadeBody, SOLAR_NOW } from "../src/remade.ts";
 import type { Named, Run, RunName } from "../src/solar.ts";
 import type { Gas, Physics } from "../src/types.ts";
 
@@ -14,6 +14,7 @@ export interface Seen {
   warmth: () => Warmth | null;
   field: () => Field | null;
   inside: () => Interior | null;
+  paired: () => Paired;
 }
 
 export type Reader = (body: Named, ago?: number) => Seen;
@@ -53,6 +54,7 @@ const GAUSS = 1e-4;
 const WATER_DENSE = 1000;
 const BASALT_DENSE = 3000;
 const PERCENT = 100;
+const RECENT = 1e-3;
 const YES = { least: 1 };
 const NO = { most: 0 };
 
@@ -64,13 +66,24 @@ function once<T>(make: () => T): () => T {
   };
 }
 
-export function seenOf(physics: Physics): Seen {
+function seenFrom(made: () => Physics, paired: () => Paired): Seen {
   return {
-    physics,
-    warmth: once(() => warmthOf(physics, null)),
-    field: once(() => fieldOf(physics, null)),
-    inside: once(() => interiorOf(physics)),
+    get physics() {
+      return made();
+    },
+    warmth: once(() => warmthOf(made(), null)),
+    field: once(() => fieldOf(made(), null)),
+    inside: once(() => interiorOf(made())),
+    paired: once(paired),
   };
+}
+
+function unpaired(): Paired {
+  throw new Error("This body is not made by tides.");
+}
+
+export function seenOf(physics: Physics, paired: () => Paired = unpaired): Seen {
+  return seenFrom(() => physics, paired);
 }
 
 export function readerOf(run: Run, detail: number): Reader {
@@ -81,7 +94,11 @@ export function readerOf(run: Run, detail: number): Reader {
     if (known !== undefined) {
       return known;
     }
-    const made = seenOf(remadeBody(run, body, SOLAR_NOW - ago * MEGAYEAR, detail));
+    const time = SOLAR_NOW - ago * MEGAYEAR;
+    const made = seenFrom(
+      once(() => remadeBody(run, body, time, detail)),
+      () => pairedAt(run, body, time, detail),
+    );
     seen.set(key, made);
     return made;
   };
@@ -195,6 +212,28 @@ function field(body: Named, bounds: Bounds, ago = 0): Part {
 
 function lava(body: Named, bounds: Bounds, ago = 0): Part {
   return part(body, "erupts", "yes", bounds, erupts, ago);
+}
+
+function day(least: number, most: number, ago = 0): Part {
+  return part("Earth", "day", "h", { least, most }, ({ physics }) => physics.day / HOUR, ago);
+}
+
+function reach(least: number, most: number, ago = 0): Part {
+  const read = ({ paired }: Seen) => paired().orbit / EARTH_RADIUS;
+  return part("Moon", "distance", "Earth radii", { least, most }, read, ago);
+}
+
+function recession(least: number, most: number): Part {
+  const of = (read: Reader) => {
+    const moved = read("Moon").paired().orbit - read("Moon", RECENT).paired().orbit;
+    return (moved * MILLI * YEAR) / (RECENT * MEGAYEAR);
+  };
+  return { body: "Moon", measure: "moving out", unit: "mm a year", least, most, of };
+}
+
+function held(least: number, most: number): Part {
+  const read = ({ physics, paired }: Seen) => physics.day / paired().month;
+  return part("Moon", "day over month", "months", { least, most }, read);
 }
 
 function sea(body: Named, ago: number): Part {
@@ -359,6 +398,78 @@ export const CARD: Line[] = [
     parts: [moment("Earth", 2.57e22, 2.31e23)],
   },
   {
+    id: "E10",
+    observable: "day of the Earth",
+    status: "C",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [day(16, 30)],
+  },
+  {
+    id: "E11",
+    observable: "distance of the Moon",
+    status: "C",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [reach(50, 66)],
+  },
+  {
+    id: "E12",
+    observable: "the Moon moving out now",
+    status: "C",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [recession(5, 50)],
+  },
+  {
+    id: "E13",
+    observable: "day of the Earth 1.4 billion years ago",
+    status: "H",
+    runs: COUNTED,
+    source: "Farhat and others 2022",
+    parts: [day(15.7, 21.7, 1400)],
+  },
+  {
+    id: "E14",
+    observable: "distance of the Moon 1.4 billion years ago",
+    status: "H",
+    runs: COUNTED,
+    source: "Farhat and others 2022",
+    parts: [reach(50.27, 56.27, 1400)],
+  },
+  {
+    id: "E15",
+    observable: "distance of the Moon 2.46 billion years ago",
+    status: "H",
+    runs: COUNTED,
+    source: "Farhat and others 2022",
+    parts: [reach(46.2, 54.2, 2460)],
+  },
+  {
+    id: "E16",
+    observable: "day of the Earth 2.46 billion years ago",
+    status: "H",
+    runs: COUNTED,
+    source: "Farhat and others 2022",
+    parts: [day(14.4, 19.4, 2460)],
+  },
+  {
+    id: "E17",
+    observable: "distance of the Moon 3.2 billion years ago",
+    status: "H",
+    runs: COUNTED,
+    source: "Farhat and others 2022",
+    parts: [reach(40.5, 52.5, 3200)],
+  },
+  {
+    id: "E18",
+    observable: "distance of the Moon 4.35 billion years ago",
+    status: "H",
+    runs: COUNTED,
+    source: "Nimmo and others 2024",
+    parts: [reach(10, 30, 4350)],
+  },
+  {
     id: "E19",
     observable: "air of the Earth 2.7 billion years ago",
     status: "H",
@@ -471,6 +582,14 @@ export const CARD: Line[] = [
     runs: COUNTED,
     source: "unchecked",
     parts: [part("Moon", "crust of melt", "km³", { least: 2e5, most: 7e7 }, crustVolumeOf)],
+  },
+  {
+    id: "M6",
+    observable: "the Moon held to the Earth",
+    status: "CS",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [held(0.99, 1.01)],
   },
   {
     id: "V1",

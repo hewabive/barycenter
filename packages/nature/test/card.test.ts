@@ -11,10 +11,14 @@ import {
   seenOf,
 } from "../solar/card.ts";
 import { chosenOf, valuesOf } from "../solar/score.ts";
+import { EARTH_RADIUS, HOUR, YEAR } from "../src/physics.ts";
+import { pairedAt, remadeBody, SOLAR_NOW } from "../src/remade.ts";
 import { RUNS } from "../src/solar.ts";
 import { createSystem } from "../src/stub.ts";
 
-const earth = seenOf(createSystem(1).bodies[1].physics);
+const stubbed = createSystem(1).bodies[1].physics;
+const earth = seenOf(stubbed);
+const paired = seenOf(stubbed, () => ({ orbit: 3.8e8, month: 2.4e6, day: 8.6e4 }));
 
 const stub: Reader = (body, ago = 0) => {
   if (body !== "Earth" || ago !== 0) {
@@ -62,21 +66,43 @@ test("giants, Mercury, Mars and the Moon read by probes fall inside their rows",
   }
 });
 
+test("the day of the Earth and the Moon on its path read what remade.ts makes of R0", () => {
+  const read = readerOf(RUNS.R0, 1);
+  const [day, reach, moving, held] = ["E10", "E11", "E12", "M6"].map((id) => {
+    const [only] = lineOf(id).parts;
+    return only.of(read);
+  });
+  const now = pairedAt(RUNS.R0, "Moon", SOLAR_NOW);
+  const before = pairedAt(RUNS.R0, "Moon", SOLAR_NOW - 1000 * YEAR);
+  const planet = remadeBody(RUNS.R0, "Earth", SOLAR_NOW, 1);
+  const moon = remadeBody(RUNS.R0, "Moon", SOLAR_NOW, 1);
+  const near = (value: number, wanted: number, within: number, label: string) =>
+    assert.ok(Math.abs(value / wanted - 1) < within, label);
+  near(day, planet.day / HOUR, 1e-12, "the day of the probe");
+  near(day, now.day / HOUR, 1e-4, "the day of the path");
+  near(reach, now.orbit / EARTH_RADIUS, 1e-12, "the distance of the path");
+  near(moving, ((now.orbit - before.orbit) * 1000) / 1000, 1e-9, "the moving out of the path");
+  near(held, moon.day / now.month, 1e-12, "the day of the Moon over its month");
+  assert.ok(moving > 0 && Math.abs(held - 1) < 1e-3, "outward and held");
+});
+
 test("held-out rows and the ages only they need are read only when sealed", () => {
   const sealed = chosenOf(CARD, true).map(({ id }) => id);
-  assert.deepEqual(sealed, ["E19", "V6", "A5", "A6", "A8", "X1"]);
+  const moons = ["E13", "E14", "E15", "E16", "E17", "E18"];
+  assert.deepEqual(sealed, [...moons, "E19", "V6", "A5", "A6", "A8", "X1"]);
   const asked = (only: boolean) => {
     const seen = new Set<string>();
     const any: Reader = (body, ago = 0) => {
       seen.add(`${body} ${ago}`);
-      return earth;
+      return paired;
     };
     valuesOf(CARD, any, only);
     return seen;
   };
   const open = asked(false);
   const held = asked(true);
-  for (const age of ["Earth 2700", "Mars 4000"]) {
+  const ages = ["Earth 1400", "Moon 1400", "Earth 2460", "Moon 2460", "Moon 3200", "Moon 4350"];
+  for (const age of [...ages, "Earth 2700", "Mars 4000"]) {
     assert.ok(!open.has(age) && held.has(age), age);
   }
 });

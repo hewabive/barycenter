@@ -7,7 +7,7 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - Status: CS, a check whose value set or chose a number of the model, so a pass is a regression and never evidence; C, a check seen in the pages of nature but not set on; H, held out, never compared and written only by `pnpm solar --sealed` to a file no agent opens; R, recorded and not scored; N, not represented, with its reason.
 - A row passes in a run when each of its parts lies inside its tolerance; a joint row is one of several parts. It is held when it passes in 6 to 8 of the runs R0 to R7, fragile in 2 to 5 and failed in 0 or 1. The run `tuned` is shown beside them and never counted.
 - Tolerances are wide, as a young model asks (chosen for play), and taken from the notes the card was drawn up in. A value marked unchecked was not read from a published work.
-- Bodies are read at 4567 million years, each laid alone by `remadeBody` in `remade.ts`; moons other than the Moon ride their given orbits, as they are not made yet, the Moon the path its tides with the Earth make ([solar-system](../solar-system.md)), and all see the Sun at the distance of their planet. A row of the past reads its body laid at that age, as a body is laid once and read at an age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
+- Bodies are read at 4567 million years, each laid alone by `remadeBody` in `remade.ts`; moons other than the Moon ride their given orbits, as they are not made yet, the Moon the path its tides with the Earth make ([solar-system](../solar-system.md)), read on it in mean radii of the Earth and, as it moves out, over the last thousand years, and all see the Sun at the distance of their planet. A row of the past reads its body laid at that age, as a body is laid once and read at an age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
 
 ## Earth
 
@@ -20,6 +20,11 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - E7, the mantle where it turns over: 1623 ± 50 K (Herzberg and others 2010); 1473 to 1773 K (chosen for play); CS.
 - E8, the inner core: 1221 km (Dziewonski and Anderson 1981); 0 to 1800 km (chosen for play); CS.
 - E9, the dipole: 7.7·10^22 A m² (Alken and others 2021); a factor of 3 (chosen for play); C.
+- E10, the day: 23.93 h (unchecked); 16 to 30 h (chosen for play); C; short, as one yield of solid rock stands for all time (`../moon-tides.md`).
+- E11, the Moon: 60.3 Earth radii (unchecked); 50 to 66 (chosen for play); C. E12, its moving out: 38.3 mm a year (unchecked); 5 to 50 (chosen for play); C.
+- E13 and E14, the day and the Moon at 1.4: 18.70 ± 0.25 h and 53.27 ± 0.41 Earth radii (Farhat and others 2022, their table D.1); 3 h and 3 radii either way (chosen for play); H.
+- E15 and E16, the Moon and the day at 2.46: 50.2 ± 1 Earth radii and 16.9 ± 0.2 h (Farhat and others 2022, table D.1); 4 radii and 2.5 h either way (chosen for play); H.
+- E17, the Moon at 3.2: 46.5 ± 1.5 Earth radii, weakly bound (Farhat and others 2022, table D.2); 6 either way (chosen for play); H. E18, at 4.35: 19 ± 3, inferred (Nimmo and others 2024); 10 to 30 (chosen for play); H.
 - E19, all air at 2.7: 0.23 ± 0.23 bar (unchecked); under 1.5 bar (chosen for play); H.
 - E20, ground and sea at 3.5 to 2.5: 273 to 313 K and open (unchecked); 268 to 325 K and open at 3.5, 3 and 2.5 (chosen for play); C.
 - E21, carbon dioxide at 2.8 to 2.46: 0.003 to 0.015 bar from a soil 2.69 billion years old and 0.05 to 0.15 from one 2.46 old (Catling and Zahnle 2020); 0.001 to 1 bar at 2.8 and 2.5 (chosen for play); C.
@@ -35,6 +40,7 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - M3, its field: 20 to 110 µT until 3.56 (Tikoo and others 2017); a stirred core at 4.0; C.
 - M4, its youngest basalt: 2.03 billion years old (Li and others 2021); erupting at 3 and not at 1 (chosen for play); C.
 - M5, its maria: 2 to 7·10^6 km³ (unchecked), against the crust its melt has left; a factor of 10 (chosen for play); C; issue #62.
+- M6, the Moon held: its day its month (unchecked); 0.99 to 1.01 of it (chosen for play); CS, as its probe turns at its month.
 - H1, the dipole of Mercury: 2.8·10^19 A m² (Anderson and others 2012); a factor of 10 (chosen for play); C.
 - H3, the air of Mercury: none (unchecked); under 10^-6 bar (chosen for play); CS.
 - H4, its moment of inertia: 0.346 ± 0.009 (Margot and others 2018); 0.31 to 0.38 (chosen for play); C.

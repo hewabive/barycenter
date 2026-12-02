@@ -26,7 +26,7 @@ The Solar System made again by the model, body by body, as a lasting check of it
 
 ## The Earth and the Moon
 
-- They are made together by the tides of [moon-tides](moon-tides.md), as a made system makes a planet and its heaviest moon: the Earth bears the Moon, led, from its last giant impact, turning first in 5.2 hours with the Moon born 5 of its radii away (both unchecked). `remade.ts` builds its `Bearer` from the Earth laid at 4567 million years, its stages, turning, bulge and the yield of its solid rock, and the Sun takes its spin as it takes that of a planet of a made system; `trainOf` makes the path once for every age read.
+- They are made together by the tides of [moon-tides](moon-tides.md), as a made system makes a planet and its heaviest moon: the Earth bears the Moon, led, from its last giant impact, turning first in 5.2 hours (unchecked) with the Moon born about 5 of its radii away (Nimmo and others 2024). `remade.ts` builds its `Bearer` from the Earth laid at 4567 million years, its stages, turning, bulge and the yield of its solid rock, and the Sun takes its spin as it takes that of a planet of a made system; `trainOf` makes the path once for every age read.
 - The Earth's probe turns at the day the path gives at each time, and the Moon's at its month on that path, held, under the light of the Earth's orbit. Its oval and its plane stay given.
 - One yield stands for all time, as the solid rock gives it, with no seas: the Moon comes short of where it is, as moon-tides says of an Earth of 5.4 hours.
 
