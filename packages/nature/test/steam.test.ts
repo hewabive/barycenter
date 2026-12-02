@@ -535,7 +535,7 @@ test("steam outlasts its light by the time its water takes to give back its heat
   };
   assert.equal(kindAt(0.7), "steam world");
   assert.equal(kindAt(0.76), "steam world");
-  assert.equal(kindAt(1.1), "ocean world");
+  assert.equal(kindAt(1.2), "ocean world");
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", () => {

@@ -3,7 +3,7 @@
 Owns: the water of a solid body from birth to its age, in its rock, outside it or lost; what hard light drags off; what that does to moons.
 Not here: water gathered and what a core takes `composition.md`; when a body runs away and when steam ends `steam.md`; the leak past the cold trap `moist-leak.md`; heavy air lost `air-escape.md`; oxygen left `oxygen.md`; melt `gases.md`; when there is sea `sea.md`.
 Comparisons, E1 to E8: `evidence/water.md`. Counts: `../generated/census.md`, `steam`, `sea` and `zone`.
-Code: `packages/nature/src/water.ts` (`walkOf`, `pastOf`), `outflow.ts` (`outflowOf`, `drainedOf`), `physics.ts` (`holdsSteam`, `liftable`), `heat.ts` (`subductedOf`, `keptInMelt`, the exchange with rock), `shaped.ts` (`shaped`, the pass).
+Code: `packages/nature/src/water.ts` (`walkOf`, `pastOf`), `outflow.ts` (`outflowOf`, `drainedOf`), `physics.ts` (`holdsSteam`, `liftable`), `heat.ts` (`subductedOf`, `keptInMelt`), `shaped.ts` (`shaped`, the pass).
 Tests: `packages/nature/test/water.test.ts`, `outflow.test.ts`, `past.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -11,16 +11,15 @@ Tests: `packages/nature/test/water.test.ts`, `outflow.test.ts`, `past.test.ts`; 
 ### W1 Steps of the past (`nodesTo`, `walkOf`)
 
 - Every kilogram is in the rock, outside it or listed as lost; only what is outside is lost by W2 to W7.
-- Steps of an eighth of a power of ten in time (`NODES`) from 100 000 years (`FIRST`); besides, when each star it circles settles, at half, 0.9, 0.99 and the end of each later stage, and at the marks of its record (`record.ts`).
-- From a step at which a body whose climate is followed holds a sea, open or under ice, the next comes at most 2.5·10^8 years (`WET_STEP`) later, the span between two of the moments above cut into equal parts (chosen for play; E1).
-- All these steps (`NODES`, `WET_STEP`, `WARMING_LEAST`) and those of the heat (`heat.md`) are finer by the `detail` of the plan, 1 unless told. A body keeps it and is read at it. These pages are of detail 1.
-- Light at a step is that of every lamp then (`light.md`) at the warmth its stars have then; the orbit is wider as its center sheds mass, and the light of what falls on a body that gathers gas is added. A growing body's radius goes with its mass to the power 1/3.7 (`WIDTH_POWER`), the fit of Zeng and others (2016) to rocky planets.
+- Steps of an eighth of a power of ten (`NODES`) from 100 000 years (`FIRST`); besides, when each star it circles settles, at half, 0.9, 0.99 and the end of each later stage, at the marks of its record (`record.ts`), and at each least of its stars' light a hundredth (`LEAST_DEPTH`) under a step to each side (chosen: a numerical setting).
+- After a step at which a body whose climate is followed holds a sea, open or under ice, the next comes at most 2.5·10^8 years (`WET_STEP`) later, the span between two moments above cut evenly (chosen for play; E1).
+- `NODES`, `WET_STEP`, `WARMING_LEAST` and the heat's steps (`heat.md`) are finer by the plan's `detail`, 1 unless told, which a body keeps and is read at; these pages are of detail 1.
+- Light at a step is that of every lamp (`light.md`) at its stars' warmth then; the orbit widens as its center sheds mass, and the light of what falls on a body gathering gas is added. A growing body's radius goes as its mass to the power 1/3.7 (`WIDTH_POWER`), the fit of Zeng and others (2016) to rocky planets.
 
 ### W2 Which bodies hold steam (`holdsSteam`)
 
 - One rule, for the air and for the water: the weight of a molecule of water times the square of the escape speed, over twice Boltzmann's constant and the warmth of a black body under its lamps' strongest light over the orbit, is 34.6 or more, an escape speed of 4.8 times that of steam (0.8, `LOOSE_GRIP`, of the 6 of `ESCAPE_MARGIN`; E2). The grip of `gases.md` G10 plays no part.
 - Under it and over 260 K (`BARE_ICE`): all water outside the rock is lost at each step; what is gathered once it is cold or heavy enough is kept. Under it and colder: ice, no vapor in the air. Over it: steam is kept however hot the top of the air, and goes only with the hydrogen that light lifts (W3).
-- Left out (chosen for play; E3): the heat of what falls on a growing moon.
 
 ### W3 Water past the runaway (`outflowOf`, `liftable`)
 
@@ -36,7 +35,7 @@ Tests: `packages/nature/test/water.test.ts`, `outflow.test.ts`, `past.test.ts`; 
 - This is equations 4 and 5 of Odert and others (2018), after Zahnle and Kasting (1986) and Zahnle and others (1990), carried to any number of gases (derived here). A gas with x under zero stays and leaves the sums.
 - Oxygen moves as atoms, one for each two of hydrogen from water and two more for each molecule of it in the air; the others as molecules (Odert and others 2018; Krissansen-Totton and others 2021, A.9).
 - Through hydrogen, per cm and s, b is 4.8·10^17 T^0.75 for oxygen and 8.4·10^17 T^0.6 for carbon dioxide, and 7.86·10^16 T^0.776 between those two (Zahnle and Kasting 1986, as Odert and others 2018 give them); hydrogen through nitrogen 1.111 (T/300 K)^1.801 e^(36.49 K/T) cm²/s at 1 atm (Jasper and others 2014, equation 8); oxygen and carbon dioxide through nitrogen 1.32·10^-5 T^1.774 and 3.15·10^-5 T^1.57 e^(−113.6 K/T) (Marrero and Mason 1972, table 13), times the molecules there.
-- As steam runs out hydrogen passes from flow to diffusion, weighed X^4 and (2/3 − X)^4, X = 2 steam/(3 steam + 2 oxygen + nitrogen + carbon dioxide) (Krissansen-Totton and others 2021, A.9, equations 36 to 38; power 4 (`HANDOVER_POWER`) as coded, 3 printed); diffusion by 1 (`HANDOVER`; chosen for play), middle of their 10^-2 to 10^2. Diffusion (Odert and others 2018, equation 4, nothing dragged) is at most the flow, drags nothing; the light the flow leaves goes to `air-escape.md` A1.
+- As steam runs out hydrogen passes from flow to diffusion, weighed X^4 and (2/3 − X)^4, X = 2 steam/(3 steam + 2 oxygen + nitrogen + carbon dioxide) (Krissansen-Totton and others 2021, A.9, equations 36 to 38; power 4 (`HANDOVER_POWER`) as coded, 3 printed); diffusion by 1 (`HANDOVER`; chosen for play), middle of their 10^-2 to 10^2. Diffusion (Odert and others 2018, equation 4) is at most the flow and drags nothing; the light the flow leaves goes to `air-escape.md` A1.
 - What is dragged comes from the air of the step before; nitrogen and carbon dioxide only once the last magma ocean has frozen (W6). A step goes in parts of at most a tenth of the steam (`STEAM_STEP`) and half of a dragged gas (`DRAGGED_STEP`), the oxygen left joining the air (chosen for play).
 
 ### W5 What the mass lost does
@@ -77,5 +76,5 @@ Gate `venus` "free 2.5 oceans": 690 to 780 K, 70 to 115 bar of carbon dioxide; `
 
 ## Left out
 
-- Water the core takes after it forms (the Earth may hold up to about a hundred oceans of hydrogen there, Korenaga and others 2017); how fast continents grew (E7).
+- Water the core takes after it forms (the Earth may hold up to about a hundred oceans of hydrogen there, Korenaga and others 2017); how fast continents grew (E7); the heat of what falls on a growing moon (chosen for play; E3).
 - What a body swollen past its pull loses beyond what hard light lifts (Turbet and others 2020); deep water under the crust of slabs (Magni and others 2014).

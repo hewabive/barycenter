@@ -88,6 +88,7 @@ export interface Walk extends Past {
   to: (time: number, held?: number, beneath?: Beneath) => void;
   wet: () => void;
   warming: () => void;
+  ahead: () => void;
 }
 
 const FIRST = 1e5 * YEAR;
@@ -97,6 +98,14 @@ const NODE_SLACK = 1e-9;
 const HALVINGS = 20;
 const LACKED_PARTS = 8;
 const WARMING_LEAST = 1e-3;
+const CROSSING_SLACK = 1e-3;
+const COOLING_STEP = 0.01;
+const JUST_AFTER = 1e-6;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+const LEAST_TURNS = 40;
+const LEAST_GRID = 16;
+const LEAST_SLACK = 1e-3;
+const LEAST_DEPTH = 1e-2;
 export const WIDTH_POWER = 1 / 3.7;
 const SENTS_KEPT = 4096;
 export const BARE_ICE = 260;
@@ -142,6 +151,63 @@ export function sentOf(shine: (time: number) => Shine, from: number): number {
   }
   kept.set(from, sent);
   return sent;
+}
+
+const leasts = new WeakMap<(time: number) => Shine, Map<number, number[]>>();
+
+function leastBetween(glow: (time: number) => number, from: number, to: number): number {
+  let low = from;
+  let high = to;
+  let left = high - GOLDEN * (high - low);
+  let right = low + GOLDEN * (high - low);
+  let leftGlow = glow(left);
+  let rightGlow = glow(right);
+  for (let turn = 0; turn < LEAST_TURNS; turn++) {
+    if (leftGlow < rightGlow) {
+      high = right;
+      right = left;
+      rightGlow = leftGlow;
+      left = high - GOLDEN * (high - low);
+      leftGlow = glow(left);
+    } else {
+      low = left;
+      left = right;
+      leftGlow = rightGlow;
+      right = low + GOLDEN * (high - low);
+      rightGlow = glow(right);
+    }
+  }
+  return (low + high) / 2;
+}
+
+function leastsOf(shine: (time: number) => Shine, until: number): number[] {
+  const kept = leasts.get(shine) ?? new Map<number, number[]>();
+  leasts.set(shine, kept);
+  const known = kept.get(until);
+  if (known !== undefined) {
+    return known;
+  }
+  const glow = (time: number) => shine(time).glow;
+  const grid = [FIRST];
+  while (grid[grid.length - 1] < until) {
+    grid.push(FIRST * 10 ** (grid.length / LEAST_GRID));
+  }
+  const glows = grid.map(glow);
+  const span = 10 ** (1 / NODES);
+  const found = grid
+    .flatMap((_, index) =>
+      index > 0 &&
+      index + 1 < grid.length &&
+      glows[index] < glows[index - 1] &&
+      glows[index] <= glows[index + 1]
+        ? [leastBetween(glow, grid[index - 1], grid[index + 1])]
+        : [],
+    )
+    .filter(
+      (least) => glow(least) < (1 - LEAST_DEPTH) * Math.min(glow(least / span), glow(least * span)),
+    );
+  kept.set(until, found);
+  return found;
 }
 
 export function detailOf({ detail = 1 }: { detail?: number }): number {
@@ -259,6 +325,16 @@ export function walkOf(
       bared: heat > BARE_ICE && !steady,
     };
   };
+  for (const least of leastsOf(record.shine, body.age)) {
+    if (
+      least > before &&
+      least < body.age &&
+      !times.some((time) => Math.abs(time - least) < LEAST_SLACK * least)
+    ) {
+      times.push(least);
+    }
+  }
+  times.sort((left, right) => left - right);
   let hottest = at(course.dawn).peaked;
   let boiled = false;
   let limit = 0;
@@ -445,6 +521,40 @@ export function walkOf(
       }
       const least = time * (1 + WARMING_LEAST / detail);
       const fine = Math.max(least, arose + (time - arose) * 10 ** (1 / (NODES * detail)));
+      if (fine < next) {
+        times.splice(nodes.length, 0, fine);
+      }
+    },
+    ahead: () => {
+      const last = nodes[nodes.length - 1]?.time;
+      const next = times[nodes.length];
+      if (last === undefined || next === undefined || !(boiled || next <= freezing)) {
+        return;
+      }
+      const condensing = (time: number) => {
+        const { mass, radius, shine, light } = at(time);
+        return light < condensesAt(mass, radius, shine.hue);
+      };
+      let fine = next;
+      const was = condensing(last);
+      if (condensing(next) !== was) {
+        let low = last;
+        let high = next;
+        for (let halving = 0; halving < HALVINGS; halving++) {
+          const middle = (low + high) / 2;
+          if (condensing(middle) === was) {
+            low = middle;
+          } else {
+            high = middle;
+          }
+        }
+        if (high > last * (1 + CROSSING_SLACK) && high < next * (1 - CROSSING_SLACK)) {
+          fine = high;
+        }
+      }
+      if (boiled && last >= freezing && condensing(last * (1 + JUST_AFTER))) {
+        fine = Math.min(fine, last * (1 + COOLING_STEP));
+      }
       if (fine < next) {
         times.splice(nodes.length, 0, fine);
       }

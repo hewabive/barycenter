@@ -1,8 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR, sketchSystem, starborn, surveySystem, warmthOf } from "../src/index.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  classOf,
+  condensesAt,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  SUN_HEAT,
+  SUN_MASS,
+  YEAR,
+} from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
-import { detailOf, nodesTo } from "../src/water.ts";
+import { recordOf, standing } from "../src/record.ts";
+import { detailOf, nodesTo, walkOf } from "../src/water.ts";
 
 const SEED = 215;
 const MARS = { suns: 1, age: 4.567 * GIGAYEAR, light: 0.431, earths: 0.107, water: 1e-4 };
@@ -52,4 +63,47 @@ test("a system kept for the next call is of the detail asked", () => {
     const made = surveySystem(SEED, { star: null, detail: asked });
     assert.deepEqual(made.bodies, (asked === 1 ? plain : fine).bodies);
   }
+});
+
+test("a young star's least of light falls on a step of the past at every detail", () => {
+  const [plain, fine] = [1, 2].map(
+    (detail) =>
+      sketchSystem(114, { star: null, detail }).bodies.find(({ name }) => name === "Suis")?.physics,
+  );
+  assert.ok(plain !== undefined && fine !== undefined);
+  assert.equal(classOf(plain), classOf(fine));
+  assert.ok(Math.abs(plain.heat / fine.heat - 1) < 0.02, `${plain.heat} ${fine.heat}`);
+});
+
+test("a step of the past falls where the light crosses the limit at which steam condenses", () => {
+  const limit = condensesAt(EARTH_MASS, EARTH_RADIUS, SUN_HEAT);
+  const crossing = 3e7 * YEAR;
+  const distance = ASTRONOMICAL_UNIT;
+  const shine = (time: number) => ({
+    glow: 4 * Math.PI * distance ** 2 * limit * (1 + 0.2 * (1 - time / crossing)),
+    mass: SUN_MASS,
+    heat: SUN_HEAT,
+    hue: SUN_HEAT,
+    hard: 0,
+    ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
+  });
+  const walk = walkOf(
+    {
+      whole: EARTH_MASS,
+      mass: EARTH_MASS,
+      radius: EARTH_RADIUS,
+      ice: 1e-3,
+      room: 0,
+      age: 1e9 * YEAR,
+    },
+    { done: 0, airborne: false, dawn: 0, steam: 1e8 * YEAR },
+    recordOf(shine, [], standing(distance, YEAR)),
+    1,
+  );
+  while (walk.nodes.length < walk.times.length) {
+    walk.to(walk.times[walk.nodes.length]);
+    walk.ahead();
+  }
+  const nearest = Math.min(...walk.nodes.map(({ time }) => Math.abs(time / crossing - 1)));
+  assert.ok(nearest < 1e-3, `${nearest}`);
 });

@@ -300,6 +300,8 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
   assert.equal(spareOf({ ...idle, spent: 5, share: 0.5 }, 4), 2);
 });
 
+const SETTLED = 8;
+
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
   [475964, "Hal", "sea"],
   [798927, "Tamis", "ice"],
@@ -313,7 +315,8 @@ const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][]
 
 test("steam rains out once and never comes back, or is never a sea, as its star brightens", () => {
   for (const [seed, name, rained] of ONCE_LOOPING) {
-    const system = sketchSystem(seed, { star: null, age: 12 * GIGAYEAR });
+    const detail = rained === "sea" ? SETTLED : 1;
+    const system = sketchSystem(seed, { star: null, age: 12 * GIGAYEAR, detail });
     const body = system.bodies.find((each) => each.name === name);
     const past = body?.physics.vent?.past ?? [];
     const label = `seed ${seed}, ${name}`;

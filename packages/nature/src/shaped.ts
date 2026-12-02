@@ -1456,6 +1456,7 @@ export function shaped(
     const node = walk.nodes[walk.nodes.length - 1];
     if (books.surfaces[books.surfaces.length - 1]?.since !== trim(node.time)) {
       books.surfaces.push(surfaceAt(node, degassed, flows, rise, power, beneath));
+      walk.ahead();
     }
     return books.surfaces[books.surfaces.length - 1];
   };
