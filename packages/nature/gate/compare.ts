@@ -7,6 +7,7 @@ export const MEASURES = [
   "steam",
   "open",
   "ice",
+  "methane",
 ] as const;
 
 export type Measure = (typeof MEASURES)[number];
@@ -58,6 +59,7 @@ const FLOORS: Record<Exclude<Measure, "heat">, number> = {
   steam: 1e-5,
   open: 0.02,
   ice: 0.02,
+  methane: 1e-6,
 };
 
 function within(of: Measure, old: number, now: number, tolerance: Tolerance): boolean {

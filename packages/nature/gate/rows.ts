@@ -28,7 +28,8 @@ function read(physics: Physics): Cell[] {
   const bars = [1, ...gases.map((gas) => shareOf(physics, gas))].map(
     (share) => (share * physics.air) / BAR,
   );
-  const shares = [...bars, openOf(physics), iceOf(physics)].map((value) =>
+  const methane = (shareOf(physics, "methane") * physics.air) / BAR;
+  const shares = [...bars, openOf(physics), iceOf(physics), methane].map((value) =>
     value < TRACE ? 0 : Number(value.toPrecision(DIGITS)),
   );
   return [classOf(physics), Number(physics.heat.toPrecision(HEAT_DIGITS)), ...shares];

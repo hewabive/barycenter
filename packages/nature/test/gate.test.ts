@@ -12,7 +12,7 @@ import {
   type Row,
 } from "../gate/compare.ts";
 
-const SEA: Cell[] = ["sea world", 288, 1, 0.8, 0.0004, 0.2, 0.01, 0.6, 0.05];
+const SEA: Cell[] = ["sea world", 288, 1, 0.8, 0.0004, 0.2, 0.01, 0.6, 0.05, 2e-6];
 const GOLDEN: Golden = { sea: SEA };
 
 function rowOf(change: Partial<Record<(typeof MEASURES)[number], number>>, kind = SEA[0]): Row {
@@ -47,10 +47,10 @@ test("a change is told in percent of a temperature and as a factor of a gas", ()
 });
 
 test("a trace of gas or of ice counts as none", () => {
-  const bare: Golden = { sea: ["barren world", 270, 0, 0, 0, 0, 0, 0, 0] };
+  const bare: Golden = { sea: ["barren world", 270, 0, 0, 0, 0, 0, 0, 0, 0] };
   const held = (dioxide: number, ice: number): Row => ({
     name: "sea",
-    cells: ["barren world", 270, 0, 0, dioxide, 0, 0, 0, ice],
+    cells: ["barren world", 270, 0, 0, dioxide, 0, 0, 0, ice, 0],
   });
   assert.deepEqual(compared([held(1e-5, 0.02)], bare), []);
   assert.deepEqual(
