@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BANDS } from "../src/bands.ts";
+import { audits } from "../src/books.ts";
 import {
   aloftOf,
   balancedOf,
@@ -22,6 +23,7 @@ import {
   type Weathered,
   weatheredOf,
 } from "../src/carbon.ts";
+import { sketchSystem } from "../src/index.ts";
 import { EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
@@ -83,6 +85,43 @@ test("the surface keeps what it is given when nothing weathers and settles where
   assert.ok(between(settled, 2.9e18, 3.1e18), `${settled}`);
 });
 
+test("the surface keeps a millionth of its carbon that a step gives", () => {
+  const before = 1e18;
+  const given = 1e-6 * before;
+  const span = 1e6 * YEAR;
+  assert.equal(
+    balancedOf(before, given, span, () => 0),
+    before + given,
+  );
+  const pace = (2 * given) / (span * before);
+  const kept = balancedOf(before, given, span, (surface) => pace * surface);
+  const taken = pace * kept * span;
+  assert.ok(Math.abs(kept + taken - before - given) <= 1e-3 * (given + taken), `${kept}`);
+  assert.ok(between(before - kept, 0.99 * given, 1.01 * given), `${before - kept}`);
+});
+
+test("the carbon of a body is kept through every step of its past, coarse and fine", () => {
+  for (const detail of [1, 8]) {
+    for (const seed of [105, 106, 107]) {
+      let steps = 0;
+      let lost = 0;
+      const audit = (hoard: Hoard) => {
+        const held = hoard.mantle + hoard.crust + hoard.store + hoard.surface + hoard.fled;
+        steps++;
+        lost += Math.abs(held - hoard.gathered) > 1e-9 * hoard.gathered ? 1 : 0;
+      };
+      audits.push(audit);
+      try {
+        sketchSystem(seed, { star: null, detail });
+      } finally {
+        audits.splice(audits.indexOf(audit), 1);
+      }
+      assert.ok(steps > 0, `seed ${seed} at detail ${detail}`);
+      assert.equal(lost, 0, `seed ${seed} at detail ${detail}: ${lost} of ${steps} steps`);
+    }
+  }
+});
+
 test("carbon leaves the mantle as it melts and comes back down with the plates", () => {
   const hoard: Hoard = {
     time: 0,
@@ -91,6 +130,7 @@ test("carbon leaves the mantle as it melts and comes back down with the plates",
     crust: 1e21,
     store: 0,
     surface: 0,
+    fled: 0,
     flows: NO_FLOWS,
   };
   const moment = {
@@ -122,6 +162,7 @@ test("carbonate laid on land waits on continents and shelves and comes back at t
     crust: 0,
     store: 5e21,
     surface: 0,
+    fled: 0,
     flows: NO_FLOWS,
   };
   const span = 1e6 * YEAR;
@@ -170,6 +211,7 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
     crust: 0,
     store: 0,
     surface: 0,
+    fled: 0,
     flows: NO_FLOWS,
   };
   const moment = {

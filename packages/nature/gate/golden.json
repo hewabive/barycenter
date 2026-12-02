@@ -83,7 +83,7 @@
     "Earth living": ["living world", 288, 1.02, 0.79, 0.000426, 0.213, 0.0126, 0.592, 0.0559],
     "Earth lifeless": ["sea world", 288.2, 0.851, 0.838, 0.000502, 0, 0.0128, 0.602, 0.0507],
     "Mars 0.07 oceans": ["desert world", 217, 0.01, 0.0000188, 0.00998, 0, 0, 0, 0.0667],
-    "Mars 0.3 oceans": ["desert world", 216.7, 0.00928, 0.000148, 0.00913, 0, 0, 0, 0.272],
+    "Mars 0.3 oceans": ["desert world", 217, 0.01, 0.0000529, 0.00994, 0, 0, 0, 0.249],
     "Mercury 0.0001": ["barren world", 433.2, 0, 0, 0, 0, 0, 0, 0],
     "Mercury 0.01": ["barren world", 433.2, 0, 0, 0, 0, 0, 0, 0],
     "Moon 0.0001": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0],
@@ -168,7 +168,7 @@
     "Tados": ["ocean world", 298.9, 1.05, 0.00513, 1.02, 0, 0.0234, 0.958, 0]
   },
   "hash": {
-    "sketches": ["8c8834a0c826169425a20d6963cb98fa4bb710ad6a1c544e203a88ed3aaadfa3"],
-    "with ages and stars": ["4f21b2c763ea8727043972576820edf3a01452e9923aa2bb59a4965feb6ce666"]
+    "sketches": ["c92fd15430a7a92a6f0281609f60fb58561caefbb594ca04e3d1c87ab64e1351"],
+    "with ages and stars": ["464b37cec7f9b909b50885ecf6dc088b86a2bbd4a213c830f48fefb535c1621a"]
   }
 }

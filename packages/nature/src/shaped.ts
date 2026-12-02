@@ -16,7 +16,7 @@ import {
   type Zoned,
   zonedClimate,
 } from "./bands.ts";
-import type { Books, Trap } from "./books.ts";
+import { audits, type Books, type Trap } from "./books.ts";
 import {
   aloftOf,
   balancedOf,
@@ -372,6 +372,7 @@ export function shaped(
       crust: 0,
       store: 0,
       surface: 0,
+      fled: 0,
       flows: { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 },
     },
     ledger: EMPTY_LEDGER,
@@ -787,6 +788,7 @@ export function shaped(
         crust: carried.crust + laid.crust,
         store: carried.store + laid.store,
         surface: left,
+        fled: books.hoard.fled + (holding ? kept - left : books.hoard.surface + carried.given),
         flows,
       },
       dioxide: pressed(aloftOf(free(left), partition)),
@@ -1286,6 +1288,9 @@ export function shaped(
     const { radius } = place;
     if (carbon !== null) {
       books.hoard = carbon.hoard;
+      for (const audit of audits) {
+        audit(books.hoard);
+      }
     }
     if (breath !== null) {
       books.ledger = {

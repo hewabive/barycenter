@@ -10,6 +10,7 @@ export interface Hoard {
   crust: number;
   store: number;
   surface: number;
+  fled: number;
   flows: Flows;
 }
 
@@ -322,14 +323,21 @@ export function balancedOf(
   }
   const ceiling = Math.log(top);
   const floor = Math.log(BALANCE_DEEPEST * top);
+  const surfaceOf = (at: number) => (at === ceiling ? top : Math.exp(at));
+  let met = false;
+  let taken = 0;
   const missOf = (at: number) => {
-    const surface = Math.exp(at);
-    return Math.log(surface + weathering(surface) * span) - ceiling;
+    const surface = surfaceOf(at);
+    taken = weathering(surface) * span;
+    const miss = Math.log(surface + taken) - ceiling;
+    met = miss === 0 || Math.abs(surface + taken - top) <= BALANCE_EXACT * (given + taken);
+    return miss;
   };
+  const answerOf = (at: number) => (taken > 0 ? surfaceOf(at) : top);
   let near = before > 0 && before < top ? Math.log(before) : ceiling;
   let nearMiss = missOf(near);
-  if (Math.abs(nearMiss) <= BALANCE_EXACT) {
-    return Math.exp(near);
+  if (met) {
+    return answerOf(near);
   }
   let far = near;
   let farMiss = nearMiss;
@@ -338,15 +346,15 @@ export function balancedOf(
     nearMiss = farMiss;
     far = Math.max(floor, Math.min(ceiling, near - (nearMiss / BALANCE_SLOPE) * 2 ** step));
     if (far === near) {
-      return Math.exp(far);
+      return answerOf(far);
     }
     farMiss = missOf(far);
-    if (Math.abs(farMiss) <= BALANCE_EXACT) {
-      return far === ceiling ? top : Math.exp(far);
+    if (met) {
+      return answerOf(far);
     }
   }
   if (Math.sign(farMiss) === Math.sign(nearMiss)) {
-    return Math.exp(far);
+    return answerOf(far);
   }
   let low = Math.min(near, far);
   let high = Math.max(near, far);
@@ -355,9 +363,12 @@ export function balancedOf(
   let side = 0;
   for (let step = 0; step < BALANCE_STEPS; step++) {
     const guess = (low * highMiss - high * lowMiss) / (highMiss - lowMiss);
+    if (!(guess > low && guess < high)) {
+      break;
+    }
     const miss = missOf(guess);
-    if (Math.abs(miss) <= BALANCE_EXACT || high - low <= BALANCE_EXACT) {
-      return Math.exp(guess);
+    if (met) {
+      return answerOf(guess);
     }
     if (miss < 0) {
       low = guess;
@@ -371,5 +382,6 @@ export function balancedOf(
       side = 1;
     }
   }
-  return Math.exp((low + high) / 2);
+  missOf(high);
+  return answerOf(high);
 }
