@@ -1,5 +1,5 @@
 import { CARBON_PER_WATER } from "./carbon.ts";
-import { hardOf, shiningGlare } from "./glare.ts";
+import { hardOf, shiningGlare, starSent } from "./glare.ts";
 import { SULFUR_EARTH } from "./heat.ts";
 import { kindled } from "./kindling.ts";
 import { coredOf, type Lot, lotOf } from "./lots.ts";
@@ -19,8 +19,14 @@ import { createRandom } from "./random.ts";
 import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import { type Site, STEAM_YEARS } from "./sites.ts";
-import type { Physics } from "./types.ts";
+import { GAS_BEARING } from "./system.ts";
+import type { Gas, Physics } from "./types.ts";
 import { type Course, detailOf } from "./water.ts";
+
+export interface Hoard {
+  carbon: number;
+  nitrogen: number;
+}
 
 export interface Probe {
   suns: number;
@@ -28,15 +34,25 @@ export interface Probe {
   light: number;
   earths: number;
   water?: number;
+  kept?: number;
   carbon?: number;
   nitrogen?: number;
+  hoard?: Hoard;
   redox?: number;
   iron?: number;
   vigor?: number;
+  gas?: number;
   beyond?: boolean;
+  blend?: Partial<Record<Gas, number>>;
+  vent?: number;
+  keeps?: number;
   tied?: boolean;
-  turn?: number;
+  turn?: number | ((time: number) => number);
+  stretch?: number;
+  lean?: number;
   orbit?: number;
+  born?: number;
+  luck?: number;
   seed?: number;
   detail?: number;
 }
@@ -53,7 +69,7 @@ const CLEAR_AGE = 4e6 * YEAR;
 const STAR_SEED = 7;
 const LOT_SEED = 11;
 
-function shining(mass: number): (time: number) => Shine {
+function shining(mass: number, luck: number | undefined): (time: number) => Shine {
   const known = new Map<number, Shine>();
   return (time) => {
     const kept = known.get(time);
@@ -67,43 +83,63 @@ function shining(mass: number): (time: number) => Shine {
       mass: life.mass,
       heat,
       hue: heat,
-      hard: hardOf(mass, time, life.glow),
-      ultraviolet: () => shiningGlare(mass, time, life.glow),
+      hard: hardOf(mass, time, life.glow, luck),
+      ultraviolet: () => shiningGlare(mass, time, life.glow, luck),
     };
     known.set(time, made);
     return made;
   };
 }
 
+function heldOf(probe: Probe, water: number): Pick<Lot, "carbon" | "nitrogen" | "uncapped"> {
+  const { hoard } = probe;
+  if (hoard === undefined) {
+    return {
+      carbon: CARBON_PER_WATER * (probe.carbon ?? 1),
+      nitrogen: NITROGEN_PER_CARBON * (probe.nitrogen ?? 1),
+    };
+  }
+  return {
+    carbon: water > 0 ? hoard.carbon / water : 0,
+    nitrogen: hoard.carbon > 0 ? hoard.nitrogen / hoard.carbon : 0,
+    uncapped: true,
+  };
+}
+
 export function probeOf(probe: Probe): Physics {
   const mass = probe.suns * SUN_MASS;
-  const born = probe.earths * EARTH_MASS;
+  const heft = probe.earths * EARTH_MASS;
   const tied = probe.tied ?? false;
   const beyond = probe.beyond ?? false;
-  const turn = tied ? null : (probe.turn ?? DAY);
-  const shine = shining(mass);
+  const gas = probe.gas ?? 0;
+  const stretch = probe.stretch ?? STRETCH;
+  const lean = probe.lean ?? LEAN;
+  const told = probe.turn ?? DAY;
+  const turn = tied ? null : typeof told === "number" ? () => told : told;
+  const shine = shining(mass, probe.luck);
   const { glow } = shine(probe.age);
   const star = { ...kindled(mass, probe.age, createRandom(probe.seed ?? STAR_SEED)), glow };
   const orbit =
     probe.orbit === undefined
       ? Math.sqrt(glow / (4 * Math.PI * probe.light * EARTH_LIGHT))
       : probe.orbit * ASTRONOMICAL_UNIT;
-  const grown = WHOLE_AGE * probe.earths * Math.sqrt(yearOf(orbit, mass + born) / YEAR);
+  const grown = WHOLE_AGE * probe.earths * Math.sqrt(yearOf(orbit, mass + heft) / YEAR);
   const year = yearOf(orbit, mass);
   const course: Course = {
-    done: Math.min(WHOLE_LATEST, grown),
-    airborne: false,
+    done: probe.born ?? Math.min(WHOLE_LATEST, grown),
+    ...(probe.born === undefined ? {} : { born: probe.born }),
+    airborne: gas >= GAS_BEARING,
     dawn: starDawn(mass),
     steam: STEAM_YEARS * YEAR,
     clear: CLEAR_AGE * (mass / SUN_MASS) ** -0.5,
   };
   const record = recordOf(shine, [course.dawn], {
     distance: () => orbit,
-    stretch: () => STRETCH,
+    stretch: () => stretch,
     year: () => year,
     month: null,
-    spin: turn === null ? null : () => turn,
-    lean: () => LEAN,
+    spin: turn,
+    lean: () => lean,
     lock: tied ? () => 1 : null,
     kept: false,
     beacons: [],
@@ -115,31 +151,33 @@ export function probeOf(probe: Probe): Physics {
     around: star,
     orbit,
     lent: 0,
-    stretch: STRETCH,
+    stretch,
     tied,
     detail: detailOf(probe),
     past: null,
     course,
-    lean: LEAN,
+    lean,
     record,
+    ...(probe.luck === undefined ? {} : { hard: starSent(star.mass, probe.luck) }),
   };
-  const drawn = lotOf(born, site, createRandom(probe.seed ?? LOT_SEED), tied);
+  const drawn = lotOf(heft, site, createRandom(probe.seed ?? LOT_SEED), tied);
   const delivered = probe.water ?? WATER;
-  const cored = beyond ? 0 : coredOf(delivered, born);
-  const damp = delivered - cored;
+  const cored = beyond || probe.kept !== undefined ? 0 : coredOf(delivered, heft);
+  const damp = probe.kept ?? delivered - cored;
   const lot: Lot = {
     ...drawn,
-    gas: 0,
+    gas,
     damp,
     metal: ((probe.iron ?? EARTH_IRON) + cored) / (1 - damp),
     beyond,
     sulfur: SULFUR_EARTH,
     vigor: probe.vigor ?? drawn.vigor,
-    blend: { "carbon dioxide": 1 },
-    nitrogen: NITROGEN_PER_CARBON * (probe.nitrogen ?? 1),
-    carbon: CARBON_PER_WATER * (probe.carbon ?? 1),
+    luck: probe.keeps ?? drawn.luck,
+    vent: probe.vent ?? drawn.vent,
+    blend: probe.blend ?? { "carbon dioxide": 1 },
+    ...heldOf(probe, (1 - gas) * damp * heft),
     redox: probe.redox ?? EARTH_REDOX,
-    free: turn,
+    free: turn === null ? null : turn(probe.age),
     ring: [],
     rim: [],
     breaks: [],

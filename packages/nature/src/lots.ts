@@ -55,6 +55,7 @@ export interface Lot {
   blend: Partial<Record<Gas, number>>;
   nitrogen: number;
   carbon: number;
+  uncapped?: boolean;
   redox: number;
   free: number | null;
   before: number | null;

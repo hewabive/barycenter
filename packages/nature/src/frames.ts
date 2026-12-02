@@ -155,8 +155,9 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
   const fromBlend = GASES.map((kind) => Object.hasOwn(lot.blend, kind));
   const decay = whole.rock * lot.mass * decayOf(site.star.age);
   const hue = record.shine(site.star.age).hue;
+  const carbonMost = lot.uncapped ? Number.POSITIVE_INFINITY : CARBON_KEPT * born;
   const hoarded =
-    lot.beyond || fluid ? 0 : Math.min(lot.carbon * water, CARBON_KEPT * born) / CARBON_WEIGHT;
+    lot.beyond || fluid ? 0 : Math.min(lot.carbon * water, carbonMost) / CARBON_WEIGHT;
   const parted = frozenNitrogen(
     hoarded * CARBON_WEIGHT * lot.nitrogen,
     whole.rock * lot.mass,
