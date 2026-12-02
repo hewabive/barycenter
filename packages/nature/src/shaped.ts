@@ -40,6 +40,7 @@ import {
 import { frameOf } from "./frames.ts";
 import { type Flows, givenOf, ROCK_MOLTEN, riseOf, type Warmth, warmthOf } from "./heat.ts";
 import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
+import { livingOf } from "./life.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
@@ -374,8 +375,8 @@ export function shaped(
     }
     return kept;
   };
-  const biotaAt = (time: number): Biota | null =>
-    living === null ? null : living(time, books.surfaces[books.surfaces.length - 1] ?? null);
+  const life = living ?? livingOf(lot);
+  const biotaAt = (time: number): Biota | null => life(time, books.surfaces);
   const standingOn = (mass: number, radius: number) => ({
     mass,
     radius,

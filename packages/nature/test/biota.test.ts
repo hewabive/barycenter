@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { SOLID_YEARS } from "../src/disks.ts";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { kindled } from "../src/kindling.ts";
+import { lotOf } from "../src/lots.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
@@ -13,6 +14,7 @@ import {
   starHeat,
   YEAR,
 } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import { recordOf, widening } from "../src/record.ts";
 import { formed } from "../src/shaped.ts";
@@ -88,8 +90,8 @@ const bare = made(null);
 
 test("a body with no life, or with life that gives nothing, is made the same", () => {
   const seen: (Surface | null)[] = [];
-  const idle = made((_, last) => {
-    seen.push(last);
+  const idle = made((_, past) => {
+    seen.push(past.at(-1) ?? null);
     return null;
   });
   assert.deepEqual(idle, bare);
@@ -103,6 +105,30 @@ test("a body with no life, or with life that gives nothing, is made the same", (
       assert.deepEqual(last, past[Math.min(at, steps) - 1]);
     }
   });
+});
+
+test("life reads every step before it, and at the age the whole past", () => {
+  const read: Surface[][] = [];
+  made((_, past) => {
+    read.push([...past]);
+    return null;
+  });
+  const past = (bare.vent?.past ?? []).slice(0, -1);
+  read.forEach((seen, at) => {
+    assert.deepEqual(seen, past.slice(0, seen.length));
+    assert.ok(at === 0 || seen.length - read[at - 1].length <= 1, `${at}`);
+  });
+  assert.equal(read.at(-1)?.length, past.length);
+});
+
+test("each body draws its life from a stream of its own", () => {
+  const lots = [1, 2, 3].map((seed) => lotOf(EARTH_MASS, site, createRandom(seed), false));
+  const origins = new Set(lots.map(({ origin }) => origin));
+  assert.equal(origins.size, lots.length);
+  for (const { origin } of lots) {
+    assert.ok(Number.isInteger(origin) && origin >= 0 && origin < 2 ** 32, `${origin}`);
+  }
+  assert.deepEqual(lotOf(EARTH_MASS, site, createRandom(1), false), lots[0]);
 });
 
 test("each step keeps the gases, light, weathering, reducing gas, heat and melt life will read", () => {
@@ -141,10 +167,10 @@ test("life that quickens the weathering of land draws down carbon dioxide", () =
 });
 
 test("oxygen life frees stays in the air only past the gas that reduces", () => {
-  const meagre = made((time, last) =>
+  const meagre = made((time, past) =>
     time < FROM
       ? null
-      : { methane: 0, oxygen: 0.25 * (last?.reducing ?? 0), weathering: 1, ground: null },
+      : { methane: 0, oxygen: 0.25 * (past.at(-1)?.reducing ?? 0), weathering: 1, ground: null },
   );
   assert.equal(shareOf(meagre.gases, OXYGEN), 0);
   assert.ok(shareOf(meagre.gases, HYDROGEN) < shareOf(bare.gases, HYDROGEN));
@@ -164,6 +190,14 @@ test("oxygen of life burns its methane and stays only where life gives more than
   const trace = shareOf(choked.gases, OXYGEN);
   assert.ok(trace < 1e-5 * 0.2095, `${trace}`);
   assert.ok(shareOf(choked.gases, METHANE) > 1e-4, `${shareOf(choked.gases, METHANE)}`);
+});
+
+test("a lone body is given life as a made one is", () => {
+  const probe = { suns: 1, age: AGE, light: 1, earths: 1 };
+  const lifeless = probeOf(probe);
+  assert.deepEqual(probeOf({ ...probe, living: () => null }), lifeless);
+  const quick = probeOf({ ...probe, living: late({ weathering: 10 }) });
+  assert.ok(shareOf(quick.gases, DIOXIDE) < shareOf(lifeless.gases, DIOXIDE));
 });
 
 test("darker land warms a body and brighter land cools it", () => {

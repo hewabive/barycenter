@@ -183,7 +183,7 @@ export interface Biota {
   ground: number | null;
 }
 
-export type Living = (time: number, before: Surface | null) => Biota | null;
+export type Living = (time: number, past: readonly Surface[]) => Biota | null;
 
 export interface Ultraviolet {
   hard: number;

@@ -62,6 +62,7 @@ import {
   type Lot,
   leftBy,
   lotOf,
+  originOf,
   remains,
   SUBMOON_REST,
   sharesOf,
@@ -2382,11 +2383,13 @@ function laid(world: number, plan: Plan): Laid {
             drafts.push(sprigOf(whole, null));
           }
           for (const [at, link] of links.entries()) {
+            const vigor = chain.next();
             const matter: Lot = {
               ...seedling,
               mass: link.mass,
               damp: rim.ice,
-              vigor: chain.next(),
+              vigor,
+              origin: originOf(vigor),
             };
             const fresh = course === undefined ? undefined : bornAt(course, link.born);
             const told = (hosting: Chronicle) =>

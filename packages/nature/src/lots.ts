@@ -58,6 +58,7 @@ export interface Lot {
   uncapped?: boolean;
   decay?: number;
   redox: number;
+  origin: number;
   free: number | null;
   before: number | null;
   moon: Laying | null;
@@ -110,6 +111,7 @@ const DAMP_SALT = 0x6c8e9cf5;
 export const ICE_HEAT = 160;
 const REDOX = [-2, 4];
 const REDOX_SALT = 0x9e3779b9;
+const LIFE_SALT = 0xb5c0fbcf;
 const RING_SHARE_FLUID = 0.45;
 const RING_SHARE_SOLID = 0.05;
 const RING_NEAR = 1.15;
@@ -402,6 +404,7 @@ export function lotOf(
     nitrogen,
     carbon,
     redox: redoxOf(vigor),
+    origin: originOf(vigor),
     free,
     before,
     moon,
@@ -448,4 +451,8 @@ export function bareOf({ mass, gas, damp, metal }: Lot) {
 function redoxOf(vigor: number): number {
   const [least, most] = REDOX;
   return least + (most - least) * createRandom(Math.floor(vigor * 0x7fffffff) ^ REDOX_SALT).next();
+}
+
+export function originOf(vigor: number): number {
+  return (Math.floor(vigor * 0x7fffffff) ^ LIFE_SALT) >>> 0;
 }
