@@ -32,8 +32,11 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import { sketchSystem } from "../src/system.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
+const ROUND = 1e-12;
+const LOSING: [seed: number, ages: number[], name: string][] = [[69, [1, 4], "Sunoon"]];
 const SUN = fluxOf(
   { rubble: SUN_RUBBLE, inner: SUN_BELT, outer: SUN_KUIPER, giant: JUPITER_MASS },
   null,
@@ -188,4 +191,39 @@ test("impacts drawn for a body are the same at whatever age it is read", () => {
       assert.equal(older.struck[at], younger.struck[at]);
     }
   });
+});
+
+test("the mass thrown off in each step is its own, exact to 1e-12 of itself", () => {
+  const one = struckOf(SUN, EARTH, SEA, NOW, createRandom(5));
+  const wider = { ...EARTH, radius: EARTH_RADIUS * (1 + 2 ** -52) };
+  const other = struckOf(SUN, wider, SEA, NOW, createRandom(5));
+  SEA.forEach(({ since }, at) => {
+    const thrown = one.thrown[at];
+    assert.ok(since > NOW || thrown > 0, `${at}`);
+    assert.ok(Math.abs(other.thrown[at] - thrown) <= ROUND * thrown, `${at}: ${other.thrown[at]}`);
+  });
+  const sum = one.thrown.reduce((total, step) => total + step, 0);
+  assert.ok(Math.abs(one.impacts.thrown - sum) <= ROUND * sum, `${one.impacts.thrown} ${sum}`);
+});
+
+test("a body that keeps losing its water throws off the same in each step at whatever age it is read", () => {
+  for (const [seed, ages, name] of LOSING) {
+    const [first, later] = ages.map(
+      (age) =>
+        sketchSystem(seed, { star: null, age: age * GIGAYEAR }).bodies.find(
+          (body) => body.name === name,
+        )?.physics,
+    );
+    assert.ok(first !== undefined && later !== undefined, `${seed} ${name}`);
+    assert.ok(later.lost >= first.lost, `${name} lost ${first.lost} then ${later.lost}`);
+    const past = (first.vent?.past ?? []).filter(({ since }) => since < first.age);
+    const struck = past.filter(({ thrown }) => thrown !== undefined && thrown > 0);
+    assert.ok(struck.length > 20, `${name} is struck in ${struck.length} steps`);
+    for (const step of past) {
+      const again = later.vent?.past.find(({ since }) => since === step.since)?.thrown;
+      const thrown = step.thrown ?? 0;
+      const label = `${name} at ${step.since / GIGAYEAR}: ${again} ${thrown}`;
+      assert.ok(again !== undefined && Math.abs(again - thrown) <= ROUND * thrown, label);
+    }
+  }
 });

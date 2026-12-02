@@ -305,6 +305,26 @@ export function oldCount(flux: Flux, time: number): number {
   return flux.tail * TAIL_SHARE * TAIL_TIME * (1 - Math.exp(-time / TAIL_TIME)) + spike;
 }
 
+export function oldGain(flux: Flux, from: number, to: number): number {
+  const lasts = SPIKE[1];
+  const tail =
+    flux.tail *
+    TAIL_SHARE *
+    TAIL_TIME *
+    Math.exp(-from / TAIL_TIME) *
+    -Math.expm1(-(to - from) / TAIL_TIME);
+  if (flux.spike === null || !(to > flux.spike.from)) {
+    return tail;
+  }
+  const start = Math.max(from, flux.spike.from);
+  return (
+    tail +
+    flux.spike.amount *
+      Math.exp(-(start - flux.spike.from) / lasts) *
+      -Math.expm1(-(to - start) / lasts)
+  );
+}
+
 export function approachOf(star: number, orbit: number): number {
   return APPROACH_SHARE * Math.sqrt((GRAVITY * star) / orbit);
 }
@@ -413,16 +433,19 @@ export function struckOf(
   const nearAbove = beyondOf(drawn, true);
   const oldSmall = share * massBelow(drawn);
   const nearSmall = share * massBelow(drawn, true);
-  const smallBy = (time: number) => oldSmall * oldBy(time) + nearSmall * nearBy(time);
+  const smallIn = (from: number, to: number) =>
+    rate * (oldSmall * oldGain(flux, from, to) + nearSmall * flux.steady * (to - from));
   let before = target.from;
   past.forEach(({ since }, at) => {
     const to = Math.min(since, age);
     if (to > before) {
-      thrown[at] += smallBy(to) - smallBy(before);
+      const small = smallIn(before, to);
+      thrown[at] += small;
+      impacts.thrown += small;
       before = to;
     }
   });
-  impacts.thrown = smallBy(age);
+  impacts.thrown += smallIn(before, age);
   const countBy = (time: number) => oldAbove * oldBy(time) + nearAbove * nearBy(time);
   const pace = (time: number) => rate * (oldAbove * oldRate(flux, time) + nearAbove * flux.steady);
   const end = countBy(age);

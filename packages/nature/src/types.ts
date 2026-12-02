@@ -88,6 +88,12 @@ export interface Physics {
   impacts?: Impacts;
   biota?: Lineage;
   detail?: number;
+  whole?: Whole;
+}
+
+export interface Whole {
+  mass: number;
+  radius: number;
 }
 
 export interface Limb {

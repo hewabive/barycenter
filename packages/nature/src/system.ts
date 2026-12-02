@@ -3380,7 +3380,10 @@ function laid(world: number, plan: Plan): Laid {
     if (place === undefined) {
       continue;
     }
-    const mass = physics.mass + physics.lost;
+    const { mass, radius } = physics.whole ?? {
+      mass: physics.mass + physics.lost,
+      radius: bornWidth(physics),
+    };
     const approach = approachOf(place.zone.centre.mass, place.row.orbit);
     const around =
       moon === null
@@ -3389,7 +3392,7 @@ function laid(world: number, plan: Plan): Laid {
     const steam = mass >= FLASH_LEAST * EARTH_MASS ? STEAM_YEARS * YEAR : 0;
     const target = {
       mass,
-      radius: bornWidth(physics),
+      radius,
       icy: physics.vent === undefined,
       ...around,
       from: Math.max(place.row.whole + steam, draft.sprout?.born ?? 0),

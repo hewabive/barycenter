@@ -138,6 +138,7 @@ import {
   type Rain,
   type Surface,
   type Vent,
+  type Whole,
   type Winter,
 } from "./types.ts";
 import { LYING_HEAT, WARM_CLOSE, warmedOf } from "./warmed.ts";
@@ -1624,6 +1625,15 @@ export function shaped(
     return books.mantle;
   };
   type Kept = ReturnType<typeof keptFrom>;
+  const bornWhole: Whole = {
+    mass: born,
+    radius: radiusOf(born, {
+      iron: framing.iron,
+      rock: framing.rock,
+      ice: framing.ice,
+      gas: drawn,
+    }),
+  };
   const bodyOf = (made: Kept, vent: Vent | null): Physics => {
     const year = yearOf(site.orbit, site.around.mass + made.mass);
     const leg = legAt(record, site.star.age);
@@ -1658,6 +1668,7 @@ export function shaped(
       ice: made.ice,
       gas: made.gas,
       lost: born - made.mass,
+      whole: bornWhole,
       heat: made.climate.heat,
       coldest: made.climate.heat,
       hottest: made.climate.heat,
