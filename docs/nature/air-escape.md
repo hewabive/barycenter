@@ -25,7 +25,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 ### A4 The light of a step is spent once, on hydrogen first (`spareOf`)
 
-- The heavy air loses the lesser of A1 and of what hydrogen leaves of the most the light could lift, 0.1πR³/(GM) of the dose less what hydrogen took. The leak past a cold trap or through heavier gas (`moist-leak.md`, `water.md` W4) takes the part of the light that its rate is of the fastest it could be, and while steam flows (`water.md` W3) all of it, so that a heavy gas then leaves only with the flow. A step in which the water runs out is split by the share of it the water lasted, and this rule has the rest: (1 − that share) times A1.
+- The heavy air loses the lesser of A1 and of what hydrogen leaves of the most the light could lift, 0.1πR³/(GM) of the dose less what hydrogen took. Steam (`water.md` W4) takes the share of the light its flow has and, of the rest, the part that the rate of its diffusion is of the fastest it could be; the leak past a cold trap (`moist-leak.md`) that part alone. This rule has what is left, (1 − that share) times A1, all of it once the steam is gone, so a heavy gas leaves with the flow as much as the flow has the light.
 - Both take the same light over the same span, with the mass, the radius and the orbit of the middle of the step, and neither takes nitrogen or carbon dioxide before the magma ocean has frozen.
 - The 1 W/m² of A2 was set with this: of 0.5, 1, 2 and 4 W/m² it is the largest that leaves TRAPPIST-1 c bare with a hundredth of its mass in water, and every rocky planet of a red dwarf measured in its own light bare or with a few millibar with a ten-thousandth and a thousandth (a check against those planets, E2).
 

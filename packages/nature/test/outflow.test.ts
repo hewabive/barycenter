@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hardOf } from "../src/glare.ts";
-import { flowOf, type Mixed, outflowOf, UNMIXED } from "../src/outflow.ts";
+import { type Drained, drainedOf, flowOf, type Mixed, outflowOf, UNMIXED } from "../src/outflow.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -79,10 +79,10 @@ test("steam drags nitrogen and carbon dioxide once its hydrogen flows fast enoug
     const label = `${body[0] / EARTH_MASS} Earths`;
     const full = 8 / 9 - 1e-9;
     assert.ok(at(0.85 * oxygen).left > full && at(1.15 * oxygen).left < full, `${label} oxygen`);
-    assert.equal(at(0.96 * nitrogen).carried?.nitrogen, 0, `${label} nitrogen`);
-    assert.ok((at(1.04 * nitrogen).carried?.nitrogen ?? 0) > 0, `${label} nitrogen`);
-    assert.equal(at(0.96 * carbon).carried?.carbon, 0, `${label} carbon dioxide`);
-    assert.ok((at(1.04 * carbon).carried?.carbon ?? 0) > 0, `${label} carbon dioxide`);
+    assert.equal(at(0.96 * nitrogen).carried.nitrogen, 0, `${label} nitrogen`);
+    assert.ok(at(1.04 * nitrogen).carried.nitrogen > 0, `${label} nitrogen`);
+    assert.equal(at(0.96 * carbon).carried.carbon, 0, `${label} carbon dioxide`);
+    assert.ok(at(1.04 * carbon).carried.carbon > 0, `${label} carbon dioxide`);
   }
   const shares: [body: typeof EARTH, shares: [number, number, number]][] = [
     [MARS, [0.56, 0.94, 0.99]],
@@ -94,7 +94,7 @@ test("steam drags nitrogen and carbon dioxide once its hydrogen flows fast enoug
   for (const [body, wanted] of shares) {
     [1, 10, 100].forEach((light, at) => {
       const { water, carried } = under(body, light, OCEAN, trace);
-      const share = (carried?.carbon ?? 0) / trace.carbon / (water / OCEAN);
+      const share = carried.carbon / trace.carbon / (water / OCEAN);
       assert.ok(Math.abs(share - wanted[at]) < 0.01, `${light} W/m²: ${share} ${wanted[at]}`);
     });
   }
@@ -152,20 +152,72 @@ test("carbon dioxide leaves no faster than the steam over it and holds the hydro
   const trace = { oxygen: 0, nitrogen: 0, carbon: 0.01 * OCEAN };
   for (const light of [1, 10, 100, 1000]) {
     const { water, carried } = under(HAL, light, OCEAN, trace);
-    const share = (carried?.carbon ?? 0) / trace.carbon;
+    const share = carried.carbon / trace.carbon;
     assert.ok(share <= water / OCEAN, `${share} of it and ${water / OCEAN} of the water`);
   }
   const thick = { oxygen: 0, nitrogen: 0, carbon: 100 * OCEAN };
   const { water, lifted, carried, left } = under(EARTH, 100, OCEAN, thick);
-  assert.equal(carried, null);
-  assert.equal(left, 8 / 9);
-  const parts = thick.carbon / 44 / (2 * (OCEAN / 18));
+  const steam = OCEAN / 18;
+  const hydrogen = (2 * steam) / (3 * steam + thick.carbon / 44);
+  const flowing = hydrogen ** 4 / (hydrogen ** 4 + (2 / 3 - hydrogen) ** 4);
+  const pure = under(EARTH, 100, OCEAN, { ...thick, carbon: 1e-3 * OCEAN });
+  assert.ok(carried.carbon <= flowing * thick.carbon, `${carried.carbon}`);
+  assert.ok(carried.carbon < 1e-3 * (pure.carried.carbon / 1e-3) * 100, `${carried.carbon}`);
+  near(left, 8 / 9, 1e-3, "what diffuses leaves its oxygen");
+  const parts = thick.carbon / 44 / (2 * steam);
   const limit =
     (gravityOf(...EARTH) * 43 * DALTON * 100 * 8.4e17 * ALOFT ** 0.6) /
     (BOLTZMANN * ALOFT * (1 + parts));
   const flux = water / 9 / DALTON / (4 * Math.PI * EARTH_RADIUS ** 2 * MEGAYEAR);
   near(flux, limit, 0.05, "the hydrogen diffuses, their equation 4 with nothing dragged");
   assert.ok(lifted < 0.01 * liftable(...EARTH, 100 * MEGAYEAR), `${lifted}`);
+});
+
+test("the flow hands its hydrogen to diffusion as steam runs out, and drags less the less steam there is", () => {
+  const air = { oxygen: 30 * OCEAN, nitrogen: 2 * OCEAN, carbon: 50 * OCEAN };
+  const most = liftable(...EARTH, 100 * MEGAYEAR);
+  let before = Number.POSITIVE_INFINITY;
+  for (let power = 2; power <= 9; power++) {
+    const steam = 10 ** -power * (air.oxygen + air.nitrogen + air.carbon);
+    const { carried, lifted } = under(EARTH, 100, steam, air);
+    const dragged = carried.oxygen + carried.nitrogen + carried.carbon;
+    assert.ok(dragged > 0 && dragged < 1e-3 * before, `${power}: ${dragged} after ${before}`);
+    assert.ok(lifted <= 10 ** (1 - power) * most, `${power}: ${lifted}`);
+    before = dragged;
+  }
+  const none = under(EARTH, 100, 0, air);
+  assert.deepEqual([none.water, none.lifted, none.carried], [0, 0, UNMIXED]);
+  const pure = under(EARTH, 100, OCEAN);
+  const thin = under(EARTH, 100, OCEAN, { oxygen: 0, nitrogen: 1e-9 * OCEAN, carbon: 0 });
+  near(thin.water, pure.water, 1e-9, "steam with a trace of air flows as pure steam");
+});
+
+test("the outflow of a span split in two loses what it loses in one", () => {
+  const [mass, radius] = EARTH;
+  for (const [light, steam, oxygen] of [
+    [10, 2, 2],
+    [30, 0.3, 0.5],
+    [30, 2, 2],
+    [1000, 0.3, 2],
+  ]) {
+    const air = { oxygen: oxygen * OCEAN, nitrogen: 0.02 * OCEAN, carbon: 0.5 * OCEAN };
+    const span = 20 * MEGAYEAR;
+    const water = steam * OCEAN;
+    const whole = drainedOf(mass, radius, light * span, span, water, air, true);
+    const first = drainedOf(mass, radius, (light * span) / 2, span / 2, water, air, true);
+    const between = {
+      oxygen: air.oxygen + first.left - first.carried.oxygen,
+      nitrogen: air.nitrogen - first.carried.nitrogen,
+      carbon: air.carbon - first.carried.carbon,
+    };
+    const rest = water - first.water;
+    const second = drainedOf(mass, radius, (light * span) / 2, span / 2, rest, between, true);
+    const label = `${light} W/m²`;
+    assert.ok(whole.water < 0.98 * water && whole.carried.oxygen > 0, label);
+    near(first.water + second.water, whole.water, 0.02, `${label} water`);
+    const kept = (drained: Drained) => drained.left - drained.carried.oxygen;
+    near(kept(first) + kept(second), kept(whole), 0.02, `${label} oxygen`);
+  }
 });
 
 test("the hard light of a step is spent once, on the hydrogen first and on the heavy air after", () => {

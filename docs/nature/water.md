@@ -3,7 +3,7 @@
 Owns: the water of a solid body from birth to its age, in its rock, outside it or lost; what hard light drags off; what that does to moons.
 Not here: water gathered and what a core takes `composition.md`; when a body runs away and when steam ends `steam.md`; the leak past the cold trap `moist-leak.md`; heavy air lost `air-escape.md`; oxygen left `oxygen.md`; melt `gases.md`; when there is sea `sea.md`.
 Comparisons, E1 to E8: `evidence/water.md`. Counts: `../generated/census.md`, `steam`, `sea` and `zone`.
-Code: `packages/nature/src/water.ts` (`walkOf`, `pastOf`), `outflow.ts` (`outflowOf`, `flowOf`), `physics.ts` (`holdsSteam`, `liftable`), `heat.ts` (`subductedOf`, `keptInMelt`, the exchange with rock), `shaped.ts` (`shaped`, the pass).
+Code: `packages/nature/src/water.ts` (`walkOf`, `pastOf`), `outflow.ts` (`outflowOf`, `drainedOf`), `physics.ts` (`holdsSteam`, `liftable`), `heat.ts` (`subductedOf`, `keptInMelt`, the exchange with rock), `shaped.ts` (`shaped`, the pass).
 Tests: `packages/nature/test/water.test.ts`, `outflow.test.ts`, `past.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -20,7 +20,7 @@ Tests: `packages/nature/test/water.test.ts`, `outflow.test.ts`, `past.test.ts`; 
 
 - One rule, for the air and for the water: the weight of a molecule of water times the square of the escape speed, over twice Boltzmann's constant and the warmth of a black body under its lamps' strongest light over the orbit, is 34.6 or more, an escape speed of 4.8 times that of steam (0.8, `LOOSE_GRIP`, of the 6 of `ESCAPE_MARGIN`; E2). The grip of `gases.md` G10 plays no part.
 - Under it and over 260 K (`BARE_ICE`): all water outside the rock is lost at each step; what is gathered once it is cold or heavy enough is kept. Under it and colder: ice, no vapor in the air. Over it: steam is kept however hot the top of the air, and goes only with the hydrogen that light lifts (W3).
-- Left out (chosen for play): the heat of what falls on a growing moon, as beyond 300 thousand years of growth the warmth around it decides far more (Bierson and Nimmo 2020).
+- Left out (chosen for play; E3): the heat of what falls on a growing moon.
 
 ### W3 Water past the runaway (`outflowOf`, `liftable`)
 
@@ -32,23 +32,23 @@ Tests: `packages/nature/test/water.test.ts`, `outflow.test.ts`, `past.test.ts`; 
 
 ### W4 Dragging of heavy gas (`flowOf`)
 
-- The flow drags the oxygen, nitrogen and carbon dioxide of the air, and the 0.1 of W3 lifts them all together (Odert and others 2018, equations 2 and 6). Each is dragged as a heavy gas is in a slow flow of atomic hydrogen of 400 K (`ALOFT`; Luger and Barnes 2015): g(m − m_H)/kT over the flow of hydrogen equals (1 − x)/b_H + Σ f′(1 − x′)/b′_H − Σ f′(x − x′)/b′ over the gases that move, itself among them in the first sum; x is its speed over that of the hydrogen, f its molecules for each atom of hydrogen, b_H and b diffusion through hydrogen and through another gas.
+- The flow drags the air's oxygen, nitrogen and carbon dioxide, the 0.1 of W3 lifting all (Odert and others 2018, equations 2 and 6). Each is dragged as a heavy gas in a slow flow of atomic hydrogen of 400 K (`ALOFT`; Luger and Barnes 2015): g(m − m_H)/kT over the flow of hydrogen equals (1 − x)/b_H + Σ f′(1 − x′)/b′_H − Σ f′(x − x′)/b′ over the gases that move, itself in the first sum; x is its speed over hydrogen's, f its molecules per atom of hydrogen, b_H and b diffusion through hydrogen and another gas.
 - This is equations 4 and 5 of Odert and others (2018), after Zahnle and Kasting (1986) and Zahnle and others (1990), carried to any number of gases (derived here). A gas with x under zero stays and leaves the sums.
 - Oxygen moves as atoms, one for each two of hydrogen from water and two more for each molecule of it in the air; the others as molecules (Odert and others 2018; Krissansen-Totton and others 2021, A.9).
-- Through hydrogen, per centimeter and second, b is 4.8·10^17 T^0.75 for oxygen and 8.4·10^17 T^0.6 for carbon dioxide, and 7.86·10^16 T^0.776 between those two (Zahnle and Kasting 1986, as Odert and others 2018 give them); hydrogen through nitrogen 1.111 (T/300 K)^1.801 e^(36.49 K/T) cm²/s at 1 atm (Jasper and others 2014, equation 8); oxygen and carbon dioxide through nitrogen 1.32·10^-5 T^1.774 and 3.15·10^-5 T^1.57 e^(−113.6 K/T) (Marrero and Mason 1972, table 13), times the molecules there.
-- Where nitrogen and carbon dioxide outnumber steam and oxygen, hydrogen is no longer the flow: it goes no faster than it diffuses through them, equation 4 of Odert and others (2018) with nothing dragged and the mean weight of the heavy gases, and drags nothing; the heavy gas is left to `air-escape.md` A1.
-- What is dragged comes from the air of the step before; nitrogen and carbon dioxide only once the last magma ocean has frozen (W6).
+- Through hydrogen, per cm and s, b is 4.8·10^17 T^0.75 for oxygen and 8.4·10^17 T^0.6 for carbon dioxide, and 7.86·10^16 T^0.776 between those two (Zahnle and Kasting 1986, as Odert and others 2018 give them); hydrogen through nitrogen 1.111 (T/300 K)^1.801 e^(36.49 K/T) cm²/s at 1 atm (Jasper and others 2014, equation 8); oxygen and carbon dioxide through nitrogen 1.32·10^-5 T^1.774 and 3.15·10^-5 T^1.57 e^(−113.6 K/T) (Marrero and Mason 1972, table 13), times the molecules there.
+- As steam runs out hydrogen passes from flow to diffusion, weighed X^4 and (2/3 − X)^4, X = 2 steam/(3 steam + 2 oxygen + nitrogen + carbon dioxide) (Krissansen-Totton and others 2021, A.9, equations 36 to 38; power 4 (`HANDOVER_POWER`) as coded, 3 printed); diffusion by 1 (`HANDOVER`; chosen for play), middle of their 10^-2 to 10^2. Diffusion (Odert and others 2018, equation 4, nothing dragged) is at most the flow, drags nothing; the light the flow leaves goes to `air-escape.md` A1.
+- What is dragged comes from the air of the step before; nitrogen and carbon dioxide only once the last magma ocean has frozen (W6). A step goes in parts of at most a tenth of the steam (`STEAM_STEP`) and half of a dragged gas (`DRAGGED_STEP`), the oxygen left joining the air (chosen for play).
 
 ### W5 What the mass lost does
 
 - The mass lost is listed with the body. The room a planet keeps from its neighbors is drawn for the mass it was born with, so it is wider in Hill radii than drawn (chosen for play).
 - Moons are laid around the mass a body has at the first step of its past once whole, and follow its mass at each later step. A planet around a star is laid with the mass its water leaves it; that water is walked to 13 billion years (`READ_MOST`) for its moons by these rules without the climate of each step and the gas its steam drags, with a width that goes as in W1 (chosen for play).
-- Water leaves over many turns of a moon, so it keeps its stretch and its distance times the mass of the two (Veras and others 2011, equation 2), as their index (equation 15), mass loss rate over mass and turning rate, is at most 1.3·10^-10 here and that limit fails from about 0.1 (equation 22). Its hold shrinks with the cube root of the planet's mass.
+- Water leaves over many turns of a moon, so it keeps its stretch and its distance times the mass of the two (Veras and others 2011, equation 2), as their index (equation 15) is at most 1.3·10^-10 here, far under the 0.1 where it fails (equation 22). Its hold shrinks with the cube root of the planet's mass.
 - A moon whose far point passes 0.40 (`MOON_HOLD`) of the hold (Rosario-Franco and others 2020) is torn away at that step and circles the star on its own, as the moons of a planet drawn in are (`star-tides.md`), or is lost around a planet that circles a group of stars (chosen for play).
 
 ### W6 Water frozen in with the magma (`KEPT_FROZEN`, `ROCK_WATER_MOST`)
 
-- When the magma ocean after its last impact freezes, as the steam after it ends (W3) or as a body is gathered from a ring, the rock keeps a fifth (`KEPT_FROZEN`) of the water the body then holds (chosen for play; a tenth changes the sea of an Earth by less than 0.03 ocean from 4 billion years ago on): E6.
+- When the magma ocean after its last impact freezes, as the steam after it ends (W3) or as a body is gathered from a ring, the rock keeps a fifth (`KEPT_FROZEN`) of the water the body then holds (chosen for play; E6).
 - It holds no more than 0.007 of the mass of its rock (`ROCK_WATER_MOST`) at any mass, from the dozen oceans Cowan and Abbot (2014) take for the mantle of the Earth, who find that a bound growing as the area, or none, changes little; Komacek and Abbot (2016) leave open how it grows.
 - What the rock holds is out of reach of hard light and of the warmth that bares ice. Each step of the heat of a body that keeps its air at any step moves water between rock and surface with its climate; one that never keeps air keeps what it froze with.
 
@@ -64,13 +64,13 @@ Tests: `packages/nature/test/water.test.ts`, `outflow.test.ts`, `past.test.ts`; 
 
 In `water.test.ts` by the start of its test's name: "steam is held where a wind": 34.6 ± 0.1, the wind's within 12 percent at 260 to 350 K, eight bodies. "the water of a solid body": 10^-4 of its water at every age. "steam stays with a body": ten named worlds. "a sea and the cloud": at most 2 turns in a row.
 
-In `outflow.test.ts`: "pure steam": 0.01 of the oxygen's share, 3 percent of the water, 0.1 to 100 W/m². "steam drags": 0.01 of carbon dioxide's share, threshold light of oxygen within 15, others 4 percent. "a minor gas": 10^-6. "carbon dioxide leaves": 5 percent.
+In `outflow.test.ts`: "pure steam": 0.01 of the oxygen's share, 3 percent of the water, 0.1 to 100 W/m². "steam drags": 0.01 of carbon dioxide's share, threshold light of oxygen within 15, others 4 percent. "a minor gas": 10^-6. "carbon dioxide leaves": 5 percent. "hands its hydrogen": 10^-3 a decade. "split in two": 2 percent.
 
 Gate `venus` "free 2.5 oceans": 690 to 780 K, 70 to 115 bar of carbon dioxide; `solar` "Earth lifeless" 285 to 291 K; airless rows. `KEPT_FROZEN` is held only by these rows. No test: exchange, still lid (E7), dwarfs (E8), a giant's moons (E3).
 
 ## Known wrong
 
-- Around red dwarfs an Earth loses 2.5 to 7 times what Moore and others (2023) find at 0.09 and 0.13 Suns, if 0.6, 0.35 and 0.22 of the light are their edges and the water it starts with does not matter; neither was tested (E8). No issue yet.
+- Around red dwarfs an Earth loses 2.5 to 7 times what Moore and others (2023) find at 0.09 and 0.13 Suns, edges and start untested (E8). No issue yet.
 - The carbon dioxide of an Earth now and 2.5 billion years ago hangs on `WET_STEP` by 6 and 1 percent (E1). Issue #45.
 - 0.007 of the rock of an Earth is 20 oceans, not a dozen (W6). No issue yet.
 - Europa keeps all its ice where 8 percent is measured (Ronnet and others 2017; E3). No issue yet.

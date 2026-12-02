@@ -17,6 +17,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E3 Moons of giants (W2)
 
 - Above about 260 K the steam over a moon of Jupiter holds in the heat that raises more and drives it off, below it loses almost none, so it loses all or none whatever the moon (Bierson and others 2023).
+- The heat of what falls on a growing moon is left out (W2), as beyond 300 thousand years of growth the warmth around it decides far more (Bierson and Nimmo 2020).
 - A moon like Europa keeps its ice here beyond 1.15 AU of a Sun, where Lehmer and others (2017) find it lasts a billion years beyond 1.49 AU with a Bond albedo of 0.2 and beyond 0.74 with 0.8. A growing moon keeps its ice under a disk below about 250 K and loses it all above about 300 K (Bierson and Nimmo 2020, read off their figure).
 - Moons of Jupiter as laid: whenever Jupiter is whole Io has no water; Ganymede and Callisto keep all they are drawn with, 0.3 to 0.65 of their mass where about half is measured (Ronnet and others 2017); so does Europa, as Bierson and others (2023) find under the light Jupiter has as it is whole. Its 8 percent (Ronnet and others 2017) calls for losing most of its ice under a warmer disk (Bierson and Nimmo 2020) or water its rock gives up later (Bierson and others 2023). Not run again here.
 - Moons born with Saturn keep their ice from the orbit of Tethys out, and at those of Mimas and Enceladus lose it whenever Saturn is whole, where those moons are icy; the moons its ring gathers long after, as Charnoz and others (2011) and Salmon and Canup (2017) have them, keep it (`../rings.md`). Not run again here.
@@ -26,7 +27,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - Share of the light: 0.1 as Hamano and others (2013) and Moore and others (2023); 0.097 in Bolmont and others (2017), from flows at about 450 erg/cm²/s; 0.3 in Luger and Barnes (2015) for air rich in hydrogen.
 - An Earth drags oxygen from 0.53 W/m² of hard light, nitrogen from 2.0 and carbon dioxide from 3.4; a Mars from 0.04, 0.16 and 0.26; a body of five Earths from 3.9, 15 and 25. The share of its carbon dioxide that leaves is 0, 0.46 and 0.93 of the share of its water that leaves under 1, 10 and 100 W/m², and 0.56, 0.94 and 0.99 from a Mars (computed here; test "steam drags").
 - Pure steam keeps its oxygen as Luger and Barnes (2015, equations 9, 11 and A9) find, all of it up to 0.54 W/m² on an Earth by them (0.53 here) and 0.34 under 10 W/m², within 0.01 from 0.1 to 5 Earths and up to 100 W/m², and loses as water their 9/(1 + 8η) times the mass light can lift, η being (x − 1)/(x + 8) for x the light over that bound, within 3 percent (a check against them; test "pure steam").
-- Not taken: dragging at any share of hydrogen (W4 stops it where nitrogen and carbon dioxide outnumber the rest, as Odert and others 2018 do). It makes no difference to the nitrogen of a Venus of 1.74 or 3.48 oceans in three digits, where the rule is met 6 times and once, and never acts on one of 12.2 (computed here).
+- The hand-over of W4: Luger and Barnes (2015) take the lesser of the flow and of diffusion and drag nothing once oxygen stays, and Schaefer and others (2016) switch where oxygen outnumbers steam; they find the oxygen left falls by orders of magnitude as the share of hydrogen at the switch is put lower (their section 6.1 and figure 11). The weights of Krissansen-Totton and others (2021) leave no switch.
 
 ## E5 Steam that freezes or not (W3)
 
@@ -37,6 +38,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E6 Water frozen in (W6)
 
+- A tenth in place of the fifth of W6 changes the sea of an Earth by less than 0.03 ocean from 4 billion years ago on.
 - Elkins-Tanton (2011) keeps 1 to 40 percent as magma oceans freeze; Bower and others (2022) about 20 where crystals settle out of a magma ocean whose top stays molten and 77 to 96 where its top freezes first; Hier-Majumder and Hirschmann (2017) up to 77.
 
 ## E7 The water of an Earth (W6, W7)

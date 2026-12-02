@@ -1,5 +1,5 @@
 import { SEA_SALT } from "./bands.ts";
-import { type Mixed, outflowOf, UNMIXED } from "./outflow.ts";
+import { drainedOf, type Mixed, outflowOf, UNMIXED } from "./outflow.ts";
 import {
   columnOf,
   condensesAt,
@@ -350,21 +350,21 @@ export function walkOf(
             return 0;
           }
           const dose = doseBetween(opened, to);
-          const mixed = seep === null && before >= freezing ? mixing() : UNMIXED;
-          const flow = outflowOf(mass, radius, dose, span, bare, mixed);
-          const lifted = seep === null ? flow : seepedOf(seep, flow.water, flow.left, span);
+          if (seep === null) {
+            const followed = before >= freezing;
+            const air = followed ? mixing() : UNMIXED;
+            const drained = drainedOf(mass, radius, dose, span, bare, air, followed);
+            fled.spent = drained.lifted;
+            fled.share = drained.share;
+            fled.carried = drained.carried;
+            freed += drained.left;
+            return drained.water;
+          }
+          const flow = outflowOf(mass, radius, dose, span, bare, UNMIXED);
+          const lifted = seepedOf(seep, flow.water, flow.left, span);
           const water = Math.max(0, Math.min(bare, lifted.water));
           const part = flow.water > 0 ? Math.min(1, water / flow.water) : 0;
           fled.spent = part * flow.lifted;
-          if (seep === null && flow.carried !== null) {
-            const { oxygen, nitrogen, carbon } = flow.carried;
-            fled.share = part;
-            fled.carried = {
-              oxygen: part * oxygen,
-              nitrogen: part * nitrogen,
-              carbon: part * carbon,
-            };
-          }
           freed += lifted.left * water;
           return water;
         };

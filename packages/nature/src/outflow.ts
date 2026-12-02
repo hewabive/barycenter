@@ -10,7 +10,15 @@ export interface Outflow {
   water: number;
   left: number;
   lifted: number;
-  carried: Mixed | null;
+  carried: Mixed;
+}
+
+export interface Drained {
+  water: number;
+  left: number;
+  lifted: number;
+  share: number;
+  carried: Mixed;
 }
 
 export const UNMIXED: Mixed = { oxygen: 0, nitrogen: 0, carbon: 0 };
@@ -21,7 +29,14 @@ const MOLECULES = [32, 28, 44];
 const STEAM = 18;
 const WATER_PER_HYDROGEN = 9;
 const OXYGEN_PER_HYDROGEN = 8;
-const OXYGEN_IN_WATER = 8 / 9;
+const STEAM_HYDROGEN = 2 / 3;
+const HANDOVER = 1;
+const HANDOVER_POWER = 4;
+const STEAM_STEP = 0.1;
+const DRAGGED_STEP = 0.5;
+const TRACE = 1e-12;
+const REST_LEAST = 1e-9;
+const STEPS_MOST = 2000;
 const ALOFT = 400;
 const AIR_NUMBER = 101325 / (BOLTZMANN * ALOFT);
 
@@ -127,6 +142,12 @@ function diffusing(pull: number, parts: number[]): number {
   return (pull * weight) / (BOLTZMANN * ALOFT * held * (1 + sum));
 }
 
+export function flowingOf(moles: number, oxygen: number, nitrogen: number, carbon: number): number {
+  const hydrogen = (2 * moles) / (3 * moles + 2 * oxygen + nitrogen + carbon);
+  const flowing = hydrogen ** HANDOVER_POWER;
+  return flowing / (flowing + HANDOVER * (STEAM_HYDROGEN - hydrogen) ** HANDOVER_POWER);
+}
+
 export function outflowOf(
   mass: number,
   radius: number,
@@ -135,28 +156,71 @@ export function outflowOf(
   water: number,
   mixed: Mixed,
 ): Outflow {
+  const moles = Math.max(0, water) / STEAM;
+  if (!(moles > 0)) {
+    return { water: 0, left: 0, lifted: 0, carried: UNMIXED };
+  }
   const pull = gravityOf(mass, radius);
   const face = 4 * Math.PI * radius ** 2 * span;
   const most = liftable(mass, radius, dose);
-  const moles = Math.max(0, water) / STEAM;
   const [oxygen, nitrogen, carbon] = CARRIED.map((gas, at) => mixed[gas] / MOLECULES[at]);
-  const parts =
-    moles > 0 ? [0.5 + oxygen / moles, nitrogen / (2 * moles), carbon / (2 * moles)] : [0.5, 0, 0];
-  if (nitrogen + carbon > moles + oxygen) {
-    const flux = Math.min(most / (face * DALTON), diffusing(pull, parts));
-    const hydrogen = flux * DALTON * face;
-    const lost = hydrogen * WATER_PER_HYDROGEN;
-    return { water: lost, left: OXYGEN_IN_WATER, lifted: hydrogen, carried: null };
-  }
+  const parts = [0.5 + oxygen / moles, nitrogen / (2 * moles), carbon / (2 * moles)];
+  const flowing = flowingOf(moles, oxygen, nitrogen, carbon);
   const { flux, shares } = flowOf(most / face, pull, parts);
-  const hydrogen = flux * DALTON * face;
-  const up = (at: number) => hydrogen * WEIGHTS[at] * parts[at] * shares[at];
+  const diffused = Math.min(flux, diffusing(pull, parts)) * DALTON * face;
+  const flown = flux * DALTON * face;
+  const hydrogen = flowing * flown + (1 - flowing) * diffused;
+  const up = (at: number) => flowing * flown * WEIGHTS[at] * parts[at] * shares[at];
   const steamed = hydrogen * OXYGEN_PER_HYDROGEN;
   const lost = hydrogen * WATER_PER_HYDROGEN;
   return {
     water: lost,
     left: lost > 0 ? Math.max(0, steamed - up(0)) / lost : 0,
-    lifted: most,
+    lifted: flowing * most + (1 - flowing) * diffused,
     carried: { oxygen: Math.max(0, up(0) - steamed), nitrogen: up(1), carbon: up(2) },
   };
+}
+
+export function drainedOf(
+  mass: number,
+  radius: number,
+  dose: number,
+  span: number,
+  water: number,
+  mixed: Mixed,
+  followed: boolean,
+): Drained {
+  const air = { ...mixed };
+  const carried = { ...UNMIXED };
+  const trace = TRACE * (water + mixed.oxygen + mixed.nitrogen + mixed.carbon);
+  const stepped = followed ? STEAM_STEP : 1;
+  let steam = water;
+  let rest = 1;
+  let left = 0;
+  let lifted = 0;
+  for (let step = 0; step < STEPS_MOST && rest > REST_LEAST && steam > trace; step++) {
+    const flow = outflowOf(mass, radius, rest * dose, rest * span, steam, air);
+    if (!(flow.water > 0)) {
+      break;
+    }
+    let part = Math.min(1, (stepped * steam) / flow.water);
+    for (const gas of CARRIED) {
+      if (flow.carried[gas] > 0 && air[gas] > trace) {
+        part = Math.min(part, (DRAGGED_STEP * air[gas]) / flow.carried[gas]);
+      }
+    }
+    const took = part * flow.water;
+    steam -= took;
+    left += flow.left * took;
+    lifted += part * flow.lifted;
+    air.oxygen += followed ? flow.left * took : 0;
+    for (const gas of CARRIED) {
+      const taken = Math.min(air[gas], part * flow.carried[gas]);
+      carried[gas] += taken;
+      air[gas] -= taken;
+    }
+    rest *= 1 - part;
+  }
+  const most = liftable(mass, radius, dose);
+  return { water: water - steam, left, lifted, share: most > 0 ? lifted / most : 0, carried };
 }

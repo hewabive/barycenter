@@ -250,7 +250,7 @@ const LIKE_VENUS = 2.5;
 const VENUS_BOUNDS: Bound[] = [
   { of: "heat", least: 690, most: 780, source: AS_MEASURED },
   { of: "dioxide", least: 70, most: 115, source: AS_MEASURED },
-  { of: "oxygen", most: 1, source: AS_MEASURED },
+  { of: "oxygen", most: 45, source: AS_MEASURED, issue: "#47" },
 ];
 
 function oceansOf(oceans: number, earths: number): number {

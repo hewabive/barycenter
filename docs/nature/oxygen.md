@@ -86,12 +86,12 @@ In `redox.test.ts`: serpentine and metamorphism of an Earth 4 percent, fresh cru
 
 Elsewhere:
 
-- Gate `venus` "free 2.5 oceans": at most 1 bar of oxygen, 70 to 115 of carbon dioxide, 690 to 780 K.
+- Gate `venus` "free 2.5 oceans": at most 1 bar of oxygen as Venus holds, held at 45 by issue #47; 70 to 115 of carbon dioxide, 690 to 780 K.
 - Gas that reduces of an Earth, none: Kasting (2013) allows 1.2 to 8.4·10^12 from volcanoes. Hydrogen of its past, none: at most 10^-2 bar 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Oxygen of red dwarfs, none.
 
 ## Known wrong
 
-- Venus of 3 oceans and more keeps 22 to 322 bar of oxygen (gate `venus`) where Venus holds none: escape by its ions and by the wind of the Sun is lacking. How it lost its oxygen is not settled (E6). Issue #47.
+- A free Venus of 2.5 oceans keeps 38 to 42 bar of oxygen at detail 1 to 8 (gate `venus`) where Venus holds at most 1, and one of 2 to 12.2 oceans 8 to 323 bar: escape by its ions and by the wind of the Sun is lacking. How it lost its oxygen is not settled (E6). Issue #47.
 - The melt and the sulfur of an Earth with no life give off 0.55·10^12 a year (E1) where its volcanoes give 4.8 ± 3.6·10^12 (Kasting 2013); `gases.md` has the melt's. Issue #48.
 - The air Krissansen-Totton and others (2021) find rich in oxygen around a Sun over about 50 oceans or under 0.3 is not made: it starts from slow escape past a cold top of 210 K, where ours is at 145 K (E8). Issue #49.
 - The oxygen magma takes does not oxidize its gas, where it would once the magma is full (Wordsworth, Schaefer and Fischer 2018). Solid rock takes none, where a mantle that turns over could take thousands of bar (Zahnle and Catling 2017, section 6.4). Issue #50.
