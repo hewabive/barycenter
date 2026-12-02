@@ -21,6 +21,7 @@ type Bodied = keyof typeof BODIES;
 type Group = Bodied | "hash" | "time";
 
 const GOLDEN = new URL("../gate/golden.json", import.meta.url);
+const SOLAR = new URL("../src/solar.ts", import.meta.url);
 const BODIED: Bodied[] = ["measured", "solar", "venus", "named", "edges"];
 const GROUPS: Group[] = [...BODIED, "hash", "time"];
 const CONVERGING: Bodied[] = ["edges", "venus", "solar", "named"];
@@ -140,6 +141,7 @@ function hashed(told: Map<string, Buffer>): Row[] {
   return [
     { name: "sketches", cells: [take(["sketch 1", "sketch 2"])] },
     { name: "with ages and stars", cells: [take(["survey"])] },
+    { name: "solar runs", cells: [createHash("sha256").update(readFileSync(SOLAR)).digest("hex")] },
   ];
 }
 

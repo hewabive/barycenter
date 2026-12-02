@@ -1,0 +1,48 @@
+# Solar System
+
+The Solar System made again by the model, body by body, as a lasting check of its rules. What each body is given and each run changes stands in `packages/nature/src/solar.ts`, as data alone; its digest is a row of the `hash` group of `pnpm gate`, so a value is never changed for a better score: a change moves the row and gives its reason. This page holds no results.
+
+## Bodies
+
+- Eighteen bodies: the eight planets, the Moon, Pluto and Charon, Io, Europa, Ganymede and Callisto, Titan and Enceladus, and Triton, each laid alone by `probeOf` around a Sun of one solar mass read at 4567 million years.
+- Masses are those of the planetary tables of JPL (JPL 2026), the moons' from their measured GM over the constant of gravitation. Orbits of the planets are the mean elements at J2000 of Standish and Williams (1992): distance, eccentricity and inclination to the ecliptic. Pluto's distance and inclination are those of the fact sheets of NASA (NASA 2026). Moons ride their planet at the mean elements of JPL (JPL 2026): distance, eccentricity and inclination to their Laplace plane, the Moon's to the ecliptic, Triton's 157.3° to Neptune's equator, as it goes backward.
+- Each turns at its measured sidereal day (JPL 2026) and leans as the fact sheets give to a tenth of a degree (NASA 2026), the second decimal of the planets unchecked, Uranus at 97.77° and Pluto at 119.51° for their backward turn. Moons, and Pluto with Charon, are held to their partner. Moons other than the Moon stand upright on their orbits (unchecked).
+- Iron as the share of the core: Mercury 0.70 (Margot and others 2018), Venus 0.31, the Moon 0.015, Mars 0.24 (all three unchecked), the Earth 0.325, the core of the model's Earth. Icy bodies 0.2, as the gate lays them, the high end of the 0.12 to 0.2 recalled for the moons of Jupiter (unchecked).
+- Giants as [gas-bodies](gas-bodies.md) fits their widths, a check against them: Jupiter 0.96 of gas over iron, rock and ice as 1, 1.5 and 1.5; Saturn 0.82 over 3, 6 and 9; Uranus and Neptune a tenth of gas over 65 parts in a hundred of ice, with 0.09 of the rest as iron (unchecked). Their own heat is set by `vigor`: 0.6 for Jupiter and Saturn, where it scales their heat by one, so the 107 K Cassini measured holds (Li and others 2018); 0 for Uranus, which has almost none, and 1 for Neptune.
+- Water outside the core, as a share of the solid body: icy moons as measured (Ronnet and others 2017), none in Io, 0.08 in Europa, 0.45 in Ganymede and 0.5 in Callisto; Titan 0.45, Enceladus 0.42, Triton 0.35, Pluto and Charon 0.33 (all unchecked). The Moon 30 parts in a million of its silicate, inside the span of McCubbin and others (2015) as Canup and others (2023) recall it; Mercury 10^-5 (both unchecked).
+- Air of icy bodies is nitrogen with the middle, in decades, of what `lotOf` draws for a body beyond the frost line: 0.0447 of methane, 0.316 of carbon dioxide, 0.00316 of ammonia, a vent of 0.562 and a luck of 0.5 (chosen for play). None of it is set on Titan's air, so that air is a check and not a given.
+- Mantles stand 3.5 above iron–wüstite, the model's Earth; `vigor` of rocky and icy bodies 0.7, as the gate lays its bodies (chosen for play). Decay heat is the Earth's for every rocky body, scaled by one.
+
+## Start
+
+- The Earth, the Moon and Venus start molten at the last giant impact of the Earth, 60 million years after the first solids, and walk from there with 2 million years of steam. Mercury and Mars start molten at 10 million years, the giants and their moons, Triton, Pluto and Charon whole at 4 million (unchecked).
+- Water, carbon and nitrogen are what stands outside the core over the last magma ocean, the measure of every published budget; no share of them goes into the core.
+- The Earth holds 3.1 oceans of 1.4·10^21 kg (Korenaga and others 2017), from the hydrogen of the silicate Earth in table 1 of Krijt and others (2023), 94 parts in a million of its mass of carbon, 140 of its silicate (Hirschmann 2018; unchecked), and 2.0·10^19 kg of nitrogen, inside the 27 ± 16·10^18 kg of the silicate Earth and 4·10^18 kg of its air of Johnson and Goldblatt (2015) (unchecked).
+- Venus holds the Earth's water, carbon and nitrogen for its mass, 0.815 of the Earth's, above the 1.1·10^19 kg of nitrogen in its air (Johnson and Goldblatt 2015).
+- Mars holds 137 parts in a million of water (McCubbin and Barnes 2019; unchecked) and the Earth's carbon and nitrogen for that water, its own being unknown.
+- Carbon given as a mass is not cut by the cap a drawn body has: the budgets are measured or inferred, not drawn.
+
+## Runs
+
+- R0 holds the published budgets above, a Sun of middle rotation, seed 1, the moons of Jupiter at their present ratios, in resonance, a stream of impacts without a spike, and no ring.
+- R1, dry and lean: the Earth 1.6 oceans (Korenaga and others 2017), 33 parts in a million of carbon, near what the model draws, and 7.4·10^18 kg of nitrogen, Marty's 0.84 parts in a million of the silicate Earth with the air (Marty 2012); Venus 0.1 ocean with the carbon of 40 bar of carbon dioxide; Mars 83 parts in a million; a fast Sun.
+- R2, wet and rich: the Earth 8 oceans, inside the 1000 to 3000 parts in a million of Marty (2012), 3.1·10^21 kg of carbon and 3.7·10^19 kg of nitrogen (Krijt and others 2023); Venus the same for its mass; Mars 320 parts in a million.
+- R3, early impact at 35 million years, a slow Sun, seed 2. R4, late impact at 120 million years, Venus 0.5 ocean with 130 bar, a fast Sun, seed 3.
+- R5, dry Venus: 0.1 ocean with 90 bar, the carbon of its air today, turning in 5 days; a slow Sun.
+- R6: mantles 1.5 above iron–wüstite, decay heat 0.7 of the Earth's in Venus and Mars, seed 4.
+- R7: the moons of Jupiter from the orbits of the tide law without resonance, a spike of impacts, seed 5, and a ring of Saturn of 0.41 the mass of Mimas at 4400 million years.
+- The water, the carbon of Venus and the span of the runs are spread over published ranges (unchecked). Carbon dioxide over Venus is 1.416·10^18 kg of carbon a bar, from its measured mass and radius (JPL 2026).
+- A ninth run, `tuned`, lays the Earth as the model's own defaults do: 4.12 oceans delivered and its own carbon and nitrogen. It is a regression and is never counted as evidence.
+- The Sun's class sets the luck of its hard light, `SUN_LUCK`: slow 0, middle 0.5, fast 1. The model spreads a star's day only a quarter either way, far less than the slow and fast young Suns of Tu and others (2015); the arms are weak and taken so.
+
+## Named assumptions
+
+- Venus turns forward in 76.83 days, the solar day of its backward 243 days with its year of 224.70 days, as a spin here has one sense; it leans 2.6°.
+- Mercury turns in its 58.65 days from its start; its capture into 3:2 is not made.
+- The Earth turns at its present day and the moons ride their present orbits, as given, until their tides are made: their first orbits are not yet laid.
+- Moons are laid as lone bodies under the Sun, without the light or the kneading of their planet.
+
+## How a row will be scored
+
+- A row of the card is scored by the share of R0 to R7 inside its tolerance: held at 6 to 8 of 8, fragile at 2 to 5, failed at 0 or 1. Eight runs are not a probability: a held row is robust to them.
+- A row whose value set a number of the model is a regression, never evidence. Held-out rows, never compared with the model, are sealed: only a command of their own writes them, to a file no agent reads.

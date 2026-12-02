@@ -1,0 +1,396 @@
+import type { Hoard } from "./probe.ts";
+import type { Gas } from "./types.ts";
+
+export type Earths = number;
+export type Kilograms = number;
+export type Degrees = number;
+export type Hours = number;
+export type Megayears = number;
+export type AstronomicalUnits = number;
+export type Kilometres = number;
+
+export type Planet =
+  | "Mercury"
+  | "Venus"
+  | "Earth"
+  | "Mars"
+  | "Jupiter"
+  | "Saturn"
+  | "Uranus"
+  | "Neptune"
+  | "Pluto";
+export type Moon =
+  | "Moon"
+  | "Io"
+  | "Europa"
+  | "Ganymede"
+  | "Callisto"
+  | "Titan"
+  | "Enceladus"
+  | "Triton"
+  | "Charon";
+export type Named = Planet | Moon;
+export type SunClass = "slow" | "middle" | "fast";
+export type RunName = "R0" | "R1" | "R2" | "R3" | "R4" | "R5" | "R6" | "R7" | "tuned";
+
+export interface Heading {
+  around: "Sun";
+  reach: AstronomicalUnits;
+  stretch: number;
+  slant: Degrees;
+}
+
+export interface Riding {
+  around: Planet;
+  reach: Kilometres;
+  stretch: number;
+  slant: Degrees;
+}
+
+export interface Given {
+  earths: Earths;
+  iron: number;
+  kept?: number;
+  delivered?: number;
+  hoard?: Hoard;
+  redox: number;
+  vigor: number;
+  decay: number;
+  gas?: number;
+  beyond?: boolean;
+  blend?: Partial<Record<Gas, number>>;
+  vent?: number;
+  keeps?: number;
+  lean: Degrees;
+  day: Hours | "held";
+  born: Megayears;
+  path: Heading | Riding;
+}
+
+export interface SaturnRing {
+  mimases: number;
+  at: Megayears;
+}
+
+export interface Run {
+  sun: SunClass;
+  seed: number;
+  spike: boolean;
+  resonant: boolean;
+  ring: SaturnRing | null;
+  bodies: Record<Named, Given>;
+}
+
+export const SUN = { suns: 1, age: 4567 };
+export const SUN_LUCK: Record<SunClass, number> = { slow: 0, middle: 0.5, fast: 1 };
+
+const EARTH: Kilograms = 5.97217e24;
+const MARS: Kilograms = 0.641691e24;
+const VENUS: Kilograms = 4.86731e24;
+const OCEAN: Kilograms = 1.4e21;
+const VENUS_BAR_CARBON: Kilograms = 1.416e18;
+const IMPACT: Megayears = 60;
+const WHOLE: Megayears = 4;
+const SOLID: Megayears = 10;
+const REDOX = 3.5;
+const VIGOR = 0.7;
+const EARTH_WATER: Kilograms = 3.1 * OCEAN;
+const EARTH_CARBON: Kilograms = 94e-6 * EARTH;
+const EARTH_NITROGEN: Kilograms = 2.0e19;
+const MARS_WATER = 137e-6;
+const BEYOND_AIR = {
+  beyond: true,
+  blend: { nitrogen: 1, methane: 0.0447, "carbon dioxide": 0.316, ammonia: 0.00316 },
+  vent: 0.562,
+  keeps: 0.5,
+};
+
+const ROCKY = { redox: REDOX, vigor: VIGOR, decay: 1 };
+const ICY = { ...ROCKY, ...BEYOND_AIR, iron: 0.2, lean: 0, day: "held" as const, born: WHOLE };
+
+const R0_BODIES: Record<Named, Given> = {
+  Mercury: {
+    ...ROCKY,
+    earths: 0.055274,
+    iron: 0.7,
+    kept: 1e-5,
+    lean: 0.034,
+    day: 1407.51,
+    born: SOLID,
+    path: { around: "Sun", reach: 0.38709927, stretch: 0.20563593, slant: 7.00497902 },
+  },
+  Venus: {
+    ...ROCKY,
+    earths: 0.815,
+    iron: 0.31,
+    kept: EARTH_WATER / EARTH,
+    hoard: { carbon: 0.815 * EARTH_CARBON, nitrogen: 0.815 * EARTH_NITROGEN },
+    lean: 2.6,
+    day: 1843.93,
+    born: IMPACT,
+    path: { around: "Sun", reach: 0.72333566, stretch: 0.00677672, slant: 3.39467605 },
+  },
+  Earth: {
+    ...ROCKY,
+    earths: 1,
+    iron: 0.325,
+    kept: EARTH_WATER / EARTH,
+    hoard: { carbon: EARTH_CARBON, nitrogen: EARTH_NITROGEN },
+    lean: 23.44,
+    day: 23.9345,
+    born: IMPACT,
+    path: { around: "Sun", reach: 1.00000261, stretch: 0.01671123, slant: 0 },
+  },
+  Moon: {
+    ...ROCKY,
+    earths: 0.0123,
+    iron: 0.015,
+    kept: 30e-6 * (1 - 0.015),
+    lean: 6.7,
+    day: "held",
+    born: IMPACT,
+    path: { around: "Earth", reach: 384400, stretch: 0.0554, slant: 5.16 },
+  },
+  Mars: {
+    ...ROCKY,
+    earths: 0.10745,
+    iron: 0.24,
+    kept: MARS_WATER,
+    hoard: {
+      carbon: (MARS_WATER * MARS * EARTH_CARBON) / EARTH_WATER,
+      nitrogen: (MARS_WATER * MARS * EARTH_NITROGEN) / EARTH_WATER,
+    },
+    lean: 25.19,
+    day: 24.623,
+    born: SOLID,
+    path: { around: "Sun", reach: 1.52371034, stretch: 0.0933941, slant: 1.84969142 },
+  },
+  Jupiter: {
+    ...ROCKY,
+    earths: 317.83,
+    iron: 0.25,
+    kept: 0.375,
+    gas: 0.96,
+    beyond: true,
+    vigor: 0.6,
+    lean: 3.13,
+    day: 9.925,
+    born: WHOLE,
+    path: { around: "Sun", reach: 5.202887, stretch: 0.04838624, slant: 1.30439695 },
+  },
+  Io: {
+    ...ICY,
+    earths: 0.014952,
+    kept: 0,
+    path: { around: "Jupiter", reach: 421800, stretch: 0.004, slant: 0 },
+  },
+  Europa: {
+    ...ICY,
+    earths: 0.0080349,
+    kept: 0.08,
+    path: { around: "Jupiter", reach: 671100, stretch: 0.009, slant: 0.5 },
+  },
+  Ganymede: {
+    ...ICY,
+    earths: 0.024806,
+    kept: 0.45,
+    path: { around: "Jupiter", reach: 1070400, stretch: 0.001, slant: 0.2 },
+  },
+  Callisto: {
+    ...ICY,
+    earths: 0.018011,
+    kept: 0.5,
+    path: { around: "Jupiter", reach: 1882700, stretch: 0.007, slant: 0.3 },
+  },
+  Saturn: {
+    ...ROCKY,
+    earths: 95.161,
+    iron: 3 / 18,
+    kept: 9 / 18,
+    gas: 0.82,
+    beyond: true,
+    vigor: 0.6,
+    lean: 26.73,
+    day: 10.656,
+    born: WHOLE,
+    path: { around: "Sun", reach: 9.53667594, stretch: 0.05386179, slant: 2.48599187 },
+  },
+  Titan: {
+    ...ICY,
+    earths: 0.022524,
+    kept: 0.45,
+    path: { around: "Saturn", reach: 1221900, stretch: 0.029, slant: 0.3 },
+  },
+  Enceladus: {
+    ...ICY,
+    earths: 1.8089e-5,
+    kept: 0.42,
+    path: { around: "Saturn", reach: 238400, stretch: 0.005, slant: 0 },
+  },
+  Uranus: {
+    ...ROCKY,
+    earths: 14.536,
+    iron: 0.09,
+    kept: 0.65 / 0.9,
+    gas: 0.1,
+    beyond: true,
+    vigor: 0,
+    lean: 97.77,
+    day: 17.24,
+    born: WHOLE,
+    path: { around: "Sun", reach: 19.18916464, stretch: 0.04725744, slant: 0.77263783 },
+  },
+  Neptune: {
+    ...ROCKY,
+    earths: 17.148,
+    iron: 0.09,
+    kept: 0.65 / 0.9,
+    gas: 0.1,
+    beyond: true,
+    vigor: 1,
+    lean: 28.32,
+    day: 16.11,
+    born: WHOLE,
+    path: { around: "Sun", reach: 30.06992276, stretch: 0.00859048, slant: 1.77004347 },
+  },
+  Triton: {
+    ...ICY,
+    earths: 0.0035838,
+    kept: 0.35,
+    path: { around: "Neptune", reach: 354800, stretch: 0, slant: 157.3 },
+  },
+  Pluto: {
+    ...ICY,
+    earths: 0.0021809,
+    kept: 0.33,
+    lean: 119.51,
+    path: { around: "Sun", reach: 39.482, stretch: 0.2444, slant: 17.16 },
+  },
+  Charon: {
+    ...ICY,
+    earths: 0.00026618,
+    kept: 0.33,
+    path: { around: "Pluto", reach: 19600, stretch: 0, slant: 0 },
+  },
+};
+
+const R0: Run = {
+  sun: "middle",
+  seed: 1,
+  spike: false,
+  resonant: true,
+  ring: null,
+  bodies: R0_BODIES,
+};
+
+const { Mercury, Venus, Earth, Moon, Mars } = R0_BODIES;
+
+export const RUNS: Record<RunName, Run> = {
+  R0,
+  R1: {
+    ...R0,
+    sun: "fast",
+    bodies: {
+      ...R0_BODIES,
+      Earth: {
+        ...Earth,
+        kept: (1.6 * OCEAN) / EARTH,
+        hoard: { carbon: 33e-6 * EARTH, nitrogen: 7.4e18 },
+      },
+      Venus: {
+        ...Venus,
+        kept: (0.1 * OCEAN) / VENUS,
+        hoard: { carbon: 40 * VENUS_BAR_CARBON, nitrogen: 0.815 * EARTH_NITROGEN },
+      },
+      Mars: { ...Mars, kept: 83e-6 },
+    },
+  },
+  R2: {
+    ...R0,
+    bodies: {
+      ...R0_BODIES,
+      Earth: { ...Earth, kept: (8 * OCEAN) / EARTH, hoard: { carbon: 3.1e21, nitrogen: 3.7e19 } },
+      Venus: {
+        ...Venus,
+        kept: (8 * OCEAN) / EARTH,
+        hoard: { carbon: 0.815 * 3.1e21, nitrogen: 0.815 * 3.7e19 },
+      },
+      Mars: { ...Mars, kept: 320e-6 },
+    },
+  },
+  R3: {
+    ...R0,
+    sun: "slow",
+    seed: 2,
+    bodies: {
+      ...R0_BODIES,
+      Earth: { ...Earth, born: 35 },
+      Moon: { ...Moon, born: 35 },
+      Venus: { ...Venus, born: 35 },
+    },
+  },
+  R4: {
+    ...R0,
+    sun: "fast",
+    seed: 3,
+    bodies: {
+      ...R0_BODIES,
+      Earth: { ...Earth, born: 120 },
+      Moon: { ...Moon, born: 120 },
+      Venus: {
+        ...Venus,
+        born: 120,
+        kept: (0.5 * OCEAN) / VENUS,
+        hoard: { carbon: 130 * VENUS_BAR_CARBON, nitrogen: 0.815 * EARTH_NITROGEN },
+      },
+    },
+  },
+  R5: {
+    ...R0,
+    sun: "slow",
+    bodies: {
+      ...R0_BODIES,
+      Venus: {
+        ...Venus,
+        day: 120,
+        kept: (0.1 * OCEAN) / VENUS,
+        hoard: { carbon: 90 * VENUS_BAR_CARBON, nitrogen: 0.815 * EARTH_NITROGEN },
+      },
+    },
+  },
+  R6: {
+    ...R0,
+    seed: 4,
+    bodies: {
+      ...R0_BODIES,
+      Mercury: { ...Mercury, redox: 1.5 },
+      Venus: { ...Venus, redox: 1.5, decay: 0.7 },
+      Earth: { ...Earth, redox: 1.5 },
+      Moon: { ...Moon, redox: 1.5 },
+      Mars: { ...Mars, redox: 1.5, decay: 0.7 },
+    },
+  },
+  R7: {
+    ...R0,
+    seed: 5,
+    spike: true,
+    resonant: false,
+    ring: { mimases: 0.41, at: 4400 },
+  },
+  tuned: {
+    ...R0,
+    bodies: {
+      ...R0_BODIES,
+      Earth: {
+        ...ROCKY,
+        earths: Earth.earths,
+        iron: Earth.iron,
+        delivered: (4.12 * OCEAN) / EARTH,
+        lean: Earth.lean,
+        day: Earth.day,
+        born: Earth.born,
+        path: Earth.path,
+      },
+    },
+  },
+};
