@@ -181,6 +181,8 @@ const HELIUM = GASES.indexOf("helium");
 const GAS_COUNT = GASES.length;
 const STAYING = GASES.map(() => 0);
 const HEAVY_WEIGHTS = WEIGHT_LIST.filter((_, index) => HEAVY[index]);
+const HEAVY_OXYGEN = GASES.filter((_, index) => HEAVY[index]).indexOf("oxygen");
+const HEAVY_METHANE = GASES.filter((_, index) => HEAVY[index]).indexOf("methane");
 const EARTH_DEGASSED = 0.25;
 
 function cagedIn(bands: Bands): number {
@@ -351,9 +353,11 @@ export function shaped(
         (_, index) => HEAVY[index],
       );
     let freed = 0;
-    if (biota !== null && airing !== null && airing.oxygen === 0 && held[METHANE]) {
-      const { moles, escaping } = escapeOf(airing.face, airing.pull, aloftOf(), HEAVY_WEIGHTS);
-      const methane = methaneHeld(biota.methane, airing.face, escaping);
+    if (biota !== null && airing !== null && held[METHANE]) {
+      const aloft = aloftOf();
+      const { moles, escaping } = escapeOf(airing.face, airing.pull, aloft, HEAVY_WEIGHTS);
+      const oxygen = moles > 0 ? aloft[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
+      const methane = methaneHeld(biota.methane, airing.face, escaping, oxygen);
       kept[METHANE] += methane.share * moles * WEIGHT_LIST[METHANE];
       freed = methane.freed;
     }
@@ -520,6 +524,7 @@ export function shaped(
     oxygen = 0,
     melt: Melt | null = null,
     steam: number | null = null,
+    burning: ((oxygen: number) => number) | null = null,
   ): Breath => {
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
     const step = shiftedFlows(flows, books.ledger.flows);
@@ -544,7 +549,25 @@ export function shaped(
       melt,
       ocean,
       cover: coverOver(mass, radius, steam),
+      burning,
     });
+  };
+  const burningFor = (biota: Biota | null, held: boolean[], mass: number, radius: number) => {
+    const before = books.surfaces[books.surfaces.length - 1]?.gases;
+    if (biota === null || !(biota.methane > 0) || !held[METHANE] || !before?.length) {
+      return null;
+    }
+    const face = 4 * Math.PI * radius ** 2;
+    const pull = gravityOf(mass, radius);
+    const pressing = (OXYGEN_PAIR * columnOf(mass, radius)) / mass;
+    const heavy = before.filter((_, index) => HEAVY[index]);
+    heavy[HEAVY_METHANE] = 0;
+    return (oxygen: number) => {
+      heavy[HEAVY_OXYGEN] = oxygen * pressing;
+      const { moles, escaping } = escapeOf(face, pull, heavy, HEAVY_WEIGHTS);
+      const share = moles > 0 ? heavy[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
+      return methaneHeld(biota.methane, face, escaping, share).taking;
+    };
   };
   const airingOf = (breath: Breath | null, mass: number, radius: number): Airing | null => {
     if (breath === null) {
@@ -1068,6 +1091,7 @@ export function shaped(
               biota?.oxygen ?? 0,
               meltUnder(walk.nodes[walk.nodes.length - 1], beneath, radius, open * mass),
               steamOver(walk.nodes[walk.nodes.length - 1], open * mass),
+              burningFor(biota, holding, mass, radius),
             );
       const airing = airingOf(books.closing, mass, radius);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
@@ -1250,6 +1274,7 @@ export function shaped(
             biota?.oxygen ?? 0,
             meltUnder(node, beneath, radius, open),
             steamOver(node, open),
+            burningFor(biota, held, node.mass, radius),
           );
       const airing = airingOf(breath, node.mass, radius);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>

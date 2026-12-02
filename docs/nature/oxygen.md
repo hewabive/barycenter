@@ -12,7 +12,7 @@ In mol a year of hydrogen and of oxygen.
 ### O1 Balance of a step (`breathOf`)
 
 - Kept at each step of the past (`Ledger`). Four sources reduce: melt O2, serpentine O3, crust O4, sulfur O6.
-- The oxygen of air and sea takes the gas that reduces first, half a molecule for each of hydrogen, then lava takes its part (O11), and what is left stays and goes to space with the heavy air (`air-escape.md` A3). An open sea shares it (O10); while the ground is molten O7 to O9 hold instead.
+- The oxygen of air and sea takes the gas that reduces first, half a molecule for each of hydrogen, then lava takes its part (O11), then the methane of life burns two for each (`methane.md` M5), and what is left stays and goes to space with the heavy air (`air-escape.md` A3). An open sea shares it (O10); while the ground is molten O7 to O9 hold instead.
 - Where the gas that reduces is more, the rest is hydrogen (O12).
 
 ### O2 Gas of the melt (`givenOf`)
@@ -100,4 +100,4 @@ Elsewhere:
 
 - Hydrogen of the iron of melt that crystallizes (3·10^12 at ridges, Worman and others 2020), of rock of a still lid under its sea, of water a stratosphere lets through below the runaway; sulfur that arcs bring back from plates, most of what volcanoes give off (Kagoshima and others 2015).
 - Oxygen taken by a crust under the sea, held by melt as molecules or taken by the metal of a core, for which no measure was found.
-- Carbon monoxide, sulfur and methane in the air; the slower escape of hydrogen where hard light is too weak to drive it.
+- Carbon monoxide, sulfur and methane not of life in the air; the slower escape of hydrogen where hard light is too weak to drive it.

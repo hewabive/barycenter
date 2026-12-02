@@ -28,7 +28,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [nitrogen](nitrogen.md): nitrogen gathered, kept and given off; evidence with gases
 - [air-escape](air-escape.md): loss under hard light; [evidence](evidence/air-escape.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
-- [methane](methane.md): methane held in air without oxygen for a rate, its escape and the light that breaks it; [evidence](evidence/methane.md)
+- [methane](methane.md): methane held for a rate, its escape, the light that breaks it and the oxygen that burns it; [evidence](evidence/methane.md)
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water
 - [steam](steam.md): the runaway, when ice opens, ground under steam, when it ends
 - [moist-leak](moist-leak.md): water lost past the cold trap

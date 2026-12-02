@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EARTH_MELT, EARTH_SEA } from "../src/carbon.ts";
 import { ERUPTED } from "../src/heat.ts";
+import { methaneHeld } from "../src/methane.ts";
 import { EARTH_AIR, EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
 import {
   breathOf,
   CRUST_FERRIC,
   degassedSulfurOf,
   EMPTY_LEDGER,
+  escapeOf,
   hydrogenOf,
   reductantsOf,
   sulfurOf,
@@ -85,4 +87,39 @@ test("oxygen left by lost water stays in the air only past the gas that reduces"
   const molten = breathOf(EMPTY_LEDGER, { ...step, freed: OCEAN_OXYGEN, melt });
   assert.ok(molten.ledger.oxygen < 1e-3 * wet.ledger.oxygen, `${molten.ledger.oxygen}`);
   assert.ok(between(dry.ledger.ferric, CRUST_FERRIC, 0.3), `${dry.ledger.ferric}`);
+});
+
+test("methane burnt takes two oxygen for each after the gas that reduces, never more than is left", () => {
+  const span = 1e8 * YEAR;
+  const step = {
+    time: span,
+    flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
+    freed: OCEAN_OXYGEN,
+    volcanic: TERA,
+    plates: true,
+    sea: EARTH_SEA,
+    floor: 4e7,
+    air: EARTH_AIR,
+    mantle: 0.675 * EARTH_MASS,
+    oxygen: 0,
+    melt: null,
+    ocean: null,
+    cover: { moles: 0, weight: 0, press: PULL / FACE },
+  };
+  const moles = (EARTH_AIR * FACE) / PULL / 0.02896;
+  const { escaping } = escapeOf(FACE, PULL, [EARTH_AIR], [28.96]);
+  const burningOf = (tera: number) => (oxygen: number) =>
+    methaneHeld(tera * TERA, FACE, escaping, oxygen / (moles + oxygen)).taking;
+  const wet = breathOf(EMPTY_LEDGER, step);
+  const burning = breathOf(EMPTY_LEDGER, { ...step, burning: burningOf(7) });
+  const taken = wet.ledger.oxygen - burning.ledger.oxygen;
+  assert.ok(Math.abs(taken / (burning.burning * span) - 1) < 1e-9, `${taken}`);
+  assert.ok(between(burning.burning / (14 * TERA), 0.99, 1), `${burning.burning / TERA}`);
+  const choked = breathOf(EMPTY_LEDGER, { ...step, burning: burningOf(1000) });
+  const share = choked.ledger.oxygen / (moles + choked.ledger.oxygen);
+  assert.ok(share > 0 && share < 1e-5 * 0.2095, `${share}`);
+  assert.ok(
+    Math.abs(choked.burning * span + choked.ledger.oxygen - wet.ledger.oxygen) <
+      1e-9 * wet.ledger.oxygen,
+  );
 });

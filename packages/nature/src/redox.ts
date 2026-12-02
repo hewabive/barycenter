@@ -37,6 +37,7 @@ export interface Breathing {
   melt: Melt | null;
   ocean: Sea | null;
   cover: Cover;
+  burning?: ((oxygen: number) => number) | null;
 }
 
 export interface Breath {
@@ -46,6 +47,7 @@ export interface Breath {
   taking: number;
   sink: number;
   spare: number;
+  burning: number;
 }
 
 const OXYGEN_WEIGHT = 0.016;
@@ -159,6 +161,22 @@ function pooledOf(
   return { magma: magma + melting - freezing, rock: rock - melting + freezing };
 }
 
+function burntOf(free: number, span: number, burning: ((oxygen: number) => number) | null): number {
+  if (burning === null || !(span > 0) || !(free > 0) || !(span * burning(free) > 0)) {
+    return 0;
+  }
+  let [low, high] = [0, free];
+  for (let halving = 0; halving < 60; halving++) {
+    const middle = (low + high) / 2;
+    if (middle < span * burning(free - middle)) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return (low + high) / 2;
+}
+
 export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const span = Math.max(0, step.time - ledger.time);
   const was = ledger.flows;
@@ -221,15 +239,16 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const left = held - paid;
   const taking = Math.min(left, drying * span);
   const ferric = taking > 0 ? settle(taking) : first;
+  const burnt = burntOf(left - taking, span, step.burning ?? null);
   const shared = oxygenShared(
-    left - taking,
+    left - taking - burnt,
     step.cover,
     step.melt === null ? null : { ...step.melt, mass: bath },
     step.melt === null ? step.ocean : null,
     wanted,
   );
   const unpaid = wanted - paid - shared.paid;
-  const below = Math.max(0, left - taking - shared.paid - shared.aloft);
+  const below = Math.max(0, left - taking - burnt - shared.paid - shared.aloft);
   const taken = step.melt === null ? 0 : below;
   const staying = bath > 0 ? pool / bath : 1;
   return {
@@ -247,8 +266,9 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     given,
     freeing: span > 0 ? freeing / span : 0,
     taking: span > 0 ? taking / span : 0,
-    sink: 0.5 * reducing + drying - step.oxygen,
+    sink: 0.5 * reducing + drying - step.oxygen + (span > 0 ? burnt / span : 0),
     spare: span > 0 ? (2 * Math.max(0, unpaid)) / span : 0,
+    burning: span > 0 ? burnt / span : 0,
   };
 }
 

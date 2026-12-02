@@ -153,6 +153,18 @@ test("oxygen life frees stays in the air only past the gas that reduces", () => 
   assert.equal(shareOf(rich.gases, HYDROGEN), 0);
 });
 
+test("oxygen of life burns its methane and stays only where life gives more than twice it", () => {
+  const rich = made(late({ oxygen: 3e5 }));
+  const burning = made(late({ oxygen: 3e5, methane: 0.5e5 }));
+  const methane = shareOf(burning.gases, METHANE);
+  assert.ok(methane > 0 && methane < 1e-6, `${methane}`);
+  assert.ok(shareOf(burning.gases, OXYGEN) < shareOf(rich.gases, OXYGEN));
+  const choked = made(late({ oxygen: 3e5, methane: 3e5 }));
+  const trace = shareOf(choked.gases, OXYGEN);
+  assert.ok(trace < 1e-5 * 0.2095, `${trace}`);
+  assert.ok(shareOf(choked.gases, METHANE) > 1e-4, `${shareOf(choked.gases, METHANE)}`);
+});
+
 test("darker land warms a body and brighter land cools it", () => {
   const dark = made(late({ ground: 0.15 }));
   const bright = made(late({ ground: 0.6 }));

@@ -13,6 +13,7 @@ const { escaping: ESCAPE } = escapeOf(FACE, PULL, AIR, AIR_WEIGHTS);
 const TERA = 1e12 / YEAR;
 const AIR_MOLES = (EARTH_AIR * FACE) / PULL / 0.02896;
 const shareAt = (tera: number) => methaneHeld(tera * TERA, FACE, ESCAPE).share;
+const OXYGEN_NOW = 0.2095;
 
 test("an Earth without oxygen holds the methane of Kasting and Brown within a factor of two", () => {
   const seven = shareAt(7);
@@ -58,5 +59,38 @@ test("each methane lost by escape sends four hydrogen to space, as hydrogen at t
     const hydrogen = hydrogenOf(held.fled / 2, FACE, PULL, AIR, AIR_WEIGHTS);
     const moles = EARTH_AIR / AIR_WEIGHTS[0];
     assert.ok(Math.abs(hydrogen / 2 / moles / (2 * held.share) - 1) < 1e-12, `${tera}`);
+  }
+});
+
+test("the methane of life now under the oxygen of now holds 0.9 to 3.6 ppmv for 5 to 18 years", () => {
+  const flux = 36 * TERA;
+  const held = methaneHeld(flux, FACE, ESCAPE, OXYGEN_NOW);
+  const parts = held.share * 1e6;
+  const years = (AIR_MOLES * held.share) / flux / YEAR;
+  assert.ok(between(parts, 0.9, 3.6), `${parts} ppmv`);
+  assert.ok(between(years, 5, 18), `${years} years`);
+});
+
+test("the methane held moves without a jump from air without oxygen to 10^-3 of it", () => {
+  for (const tera of [0.18, 7, 30]) {
+    let before = shareAt(tera);
+    for (let step = 0; step <= 1200; step++) {
+      const oxygen = 10 ** (-15 + step / 100);
+      const share = methaneHeld(tera * TERA, FACE, ESCAPE, oxygen).share;
+      assert.ok(Math.abs(Math.log(share / before)) < 0.06, `${tera} Tmol a year at ${oxygen}`);
+      before = share;
+    }
+  }
+});
+
+test("each methane burnt by oxygen takes two of it, and the sinks take all that is given", () => {
+  for (const oxygen of [1e-12, 1e-9, 1e-6, 1e-3, OXYGEN_NOW]) {
+    for (const tera of [0.18, 7, 36, 1000]) {
+      const held = methaneHeld(tera * TERA, FACE, ESCAPE, oxygen);
+      assert.equal(held.taking, 2 * held.fired);
+      assert.equal(held.freed, 2 * held.burnt);
+      const sum = held.escaping + held.burnt + held.fired;
+      assert.ok(Math.abs(sum / (tera * TERA) - 1) < 1e-9, `${tera} at ${oxygen}`);
+    }
   }
 });
