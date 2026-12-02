@@ -61,11 +61,12 @@ test("no flux holds more methane than the escape of its hydrogen alone", () => {
   assert.deepEqual(methaneHeld(0, FACE, ESCAPE).share, 0);
 });
 
-test("each methane lost by escape sends four hydrogen to space, as hydrogen at twice its share", () => {
+test("each methane lost by escape sends four hydrogen to space, as hydrogen at twice its share, and water gives back two", () => {
   for (const tera of [0.18, 7, 50]) {
     const held = methaneHeld(tera * TERA, FACE, ESCAPE);
     assert.equal(held.fled, 4 * held.escaping);
-    assert.equal(held.freed, 2 * held.burnt);
+    assert.equal(held.freed, 4 * held.burnt + 2 * held.escaping);
+    assert.equal(held.taking, 0);
     const hydrogen = hydrogenOf(held.fled / 2, FACE, PULL, AIR, AIR_WEIGHTS);
     const moles = EARTH_AIR / AIR_WEIGHTS[0];
     assert.ok(Math.abs(hydrogen / 2 / moles / (2 * held.share) - 1) < 1e-12, `${tera}`);
@@ -93,12 +94,12 @@ test("the methane held moves without a jump from air without oxygen to 10^-3 of 
   }
 });
 
-test("each methane burnt by oxygen takes two of it, and the sinks take all that is given", () => {
+test("each methane burnt by oxygen takes two of it and each that escapes one, and the sinks take all that is given", () => {
   for (const oxygen of [1e-12, 1e-9, 1e-6, 1e-3, OXYGEN_NOW]) {
     for (const tera of [0.18, 7, 36, 1000]) {
       const held = methaneHeld(tera * TERA, FACE, ESCAPE, oxygen);
-      assert.equal(held.taking, 2 * held.fired);
-      assert.equal(held.freed, 2 * held.burnt);
+      assert.equal(held.taking, 2 * held.fired + held.escaping);
+      assert.equal(held.freed, 4 * held.burnt);
       const sum = held.escaping + held.burnt + held.fired;
       assert.ok(Math.abs(sum / (tera * TERA) - 1) < 1e-9, `${tera} at ${oxygen}`);
     }

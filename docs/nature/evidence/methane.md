@@ -15,13 +15,13 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E3 Points not fitted
 
-- Guzmán-Marmolejo and others (2013, their table 3), a photochemical model at 0.75 of the light of the Sun: 0.18 Tmol a year with 2.3 of hydrogen holds 2.5·10^-6 under 0.03 of carbon dioxide and 2.1·10^-6 under 0.1, with 4.7 and 4.5·10^-4 of hydrogen. The rule holds 6.5·10^-6, 2.6 to 3.1 times theirs. Their hydrogen, 2.3 Tmol a year and the 0.14 the light breaks giving two each, is 3.9·10^-4 by escape: 0.82 to 0.86 of theirs (computed here).
+- Guzmán-Marmolejo and others (2013, their table 3), a photochemical model at 0.75 of the light of the Sun: 0.18 Tmol a year with 2.3 of hydrogen holds 2.5·10^-6 under 0.03 of carbon dioxide and 2.1·10^-6 under 0.1, with 4.7 and 4.5·10^-4 of hydrogen. The rule holds 6.5·10^-6, 2.6 to 3.1 times theirs. Their hydrogen, 2.3 Tmol a year with the 0.14 the light breaks giving four each and the 0.044 that escapes two, is 4.4·10^-4 by escape: 0.93 to 0.97 of theirs (computed here).
 - Thompson and others (2022, with PhotochemPy) need more than the 30 Tmol a year of life now for 10^-3; their curve, in their SI appendix fig. S1, was not read. The rule needs 14, Kasting and Brown (1998) 15 and escape alone 6.7.
 - Kharecha and others (2005, from the abstract): life of a third to 2.5 times the flux of now held 100 to 35000 ppmv, the more where hydrogen escapes slowly. The rule holds 590 to 9500 ppmv over 10 to 75 Tmol a year.
 
 ## E4 A living Earth (M4)
 
-- The Earth of `biota.test.ts`, 0.99 bar at 4.5 billion years, given methane from 1 billion years: 0.18, 7, 30 and 90 Tmol a year hold 3.3·10^-5, 4.1·10^-4, 3.1·10^-3 and 1.2·10^-2 with the 2.6·10^-5 of its rock, near the Earth of E1, as the share hangs on the weight of the air only through the escape. It is 0.1, 1.7, 4.1 and 7.0 K warmer than with no life, its carbon dioxide falling from 5.1·10^-4 to 5.0, 4.0, 2.8 and 1.9·10^-4, and its hydrogen rises from 3.8·10^-4 to 4.2·10^-4, 1.7, 3.2 and 3.6·10^-3 with what the light breaks (computed here).
+- The Earth of `biota.test.ts`, 0.99 bar at 4.5 billion years, given methane from 1 billion years: 0.18, 7, 30 and 90 Tmol a year hold 3.3·10^-5, 4.1·10^-4, 3.1·10^-3 and 1.2·10^-2 with the 2.6·10^-5 of its rock, near the Earth of E1, as the share hangs on the weight of the air only through the escape. It is 0.1, 1.7, 4.2 and 7.3 K warmer than with no life, its carbon dioxide falling from 5.1·10^-4 to 5.0, 4.0, 2.7 and 1.7·10^-4, and its hydrogen rises from 5.9·10^-4 to 6.8·10^-4, 4.0·10^-3, 1.2·10^-2 and 3.0·10^-2 with what the light breaks and water gives back (computed here).
 
 ## E5 The line of Goldblatt and others (M5)
 
@@ -30,7 +30,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - Their points at 0.1 to 1 of the oxygen of now lie at 10^3.2 to 10^3.6, with the line; the printed quartic passes under them. A quartic in ψ of 8 to 20 hangs on the fourth decimal of its first coefficient by up to 8 in the logarithm, so the printed one is taken for rounded and the drawn line kept, refit to 0.009 (computed here).
 - The sink of now they mark sits at 10^3.40 for 3.69·10^19 mol of oxygen. The 36 Tmol a year and 1.86 ppmv of Saunois and others (2020) in the 1.82·10^20 mol of the air give 10^3.39 counted in methane and 10^3.69 in oxygen, so Ψ·M^0.7 counts methane (computed here). Taken as written, half as much would burn and 36 Tmol a year would hold 4.0 ppmv for 20 years, outside the check.
 - An Earth of the weight of its air, held methane and the years it lasts at shares of oxygen of 0, 10^-12, 10^-9, 10^-6, 10^-3 and 0.2095: at 7 Tmol a year 3.6·10^-4 (9300), 3.5·10^-4 (9200), 1.7·10^-5 (450), 1.5·10^-8 (0.39), 1.1·10^-7 (2.7) and 1.4·10^-7 (3.6); at 36, 3.8·10^-3 (19400), 3.8·10^-3 (19200), 1.7·10^-4 (850), 1.6·10^-7 (0.78), 1.1·10^-6 (5.5) and 1.5·10^-6 (7.3). Oxygen burns 0.8, 93 and 100 percent of 7 Tmol a year at 10^-12, 10^-9 and over 10^-8 (computed here).
-- The living Earth of `biota.test.ts` given 9.5 Tmol a year of oxygen from a billion years on keeps 0.990 of its air as oxygen; with 1.6 of methane besides 0.976, and 5.7·10^-9 of methane; with 9.5 of methane 1.1·10^-15 of oxygen, 5.6·10^-4 of methane and 1.8·10^-3 of hydrogen (computed here).
+- The living Earth of `biota.test.ts` given 9.5 Tmol a year of oxygen from a billion years on keeps 0.990 of its air as oxygen; with 1.6 of methane besides 0.976, and 5.7·10^-9 of methane; with 9.5 of methane 3.6·10^-16 of oxygen, 5.6·10^-4 of methane and 3.5·10^-3 of hydrogen (computed here).
 
 ## E6 Methane of rock (M6)
 

@@ -172,7 +172,7 @@ interface Burying {
 }
 
 const NOT_BURYING: Burying = { buried: 0, methane: 0 };
-const NO_METHANE = { burnt: 0, taking: 0 };
+const NO_METHANE = { freed: 0, taking: 0 };
 
 const HELIUM_SHARE = 0.14;
 const WIDTH_LOST = 1e-3;
@@ -377,10 +377,10 @@ export function shaped(
       const { moles, escaping } = escapeOf(airing.face, airing.pull, aloft, HEAVY_WEIGHTS);
       const oxygen = moles > 0 ? aloft[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
       const methane = held[METHANE]
-        ? methaneHeld(lived.flux + flux, airing.face, escaping, oxygen, 1 - lived.again)
+        ? methaneHeld(lived.flux + flux, airing.face, escaping, oxygen, lived.again)
         : null;
       burying = {
-        buried: lived.buried * (lived.fed + (methane?.burnt ?? 0)),
+        buried: lived.buried * (lived.fed + 0.5 * (methane?.freed ?? 0)),
         methane: (methane?.share ?? 0) * moles,
       };
       kept[METHANE] += (methane?.share ?? 0) * moles * WEIGHT_LIST[METHANE];
@@ -620,8 +620,8 @@ export function shaped(
       heavy[HEAVY_OXYGEN] = oxygen * pressing;
       const { moles, escaping } = escapeOf(face, pull, heavy, HEAVY_WEIGHTS);
       const share = moles > 0 ? heavy[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
-      return livedOf(making, reducing, organic, buried, omegaOf(share), (flux, kept) =>
-        held[METHANE] ? methaneHeld(flux, face, escaping, share, kept) : NO_METHANE,
+      return livedOf(making, reducing, organic, buried, omegaOf(share), (flux, again) =>
+        held[METHANE] ? methaneHeld(flux, face, escaping, share, again) : NO_METHANE,
       );
     };
   };

@@ -18,13 +18,14 @@ In mol a year; the code counts a second.
 ### M2 Escape of its hydrogen (`escapeOf`)
 
 - Methane counts twice its share in the share of hydrogen that escapes as fast as it diffuses up, 2.5·10^13 molecules a second on a square centimeter of an Earth (Catling and others 2001, their equation 1), scaled as `oxygen.md` O12 scales it. Each methane lost so sends its four hydrogen to space: 6690 Tmol a year of methane on an Earth at a share of one, 6.7 at 10^-3.
+- Its carbon is oxidized by one oxygen in air with oxygen (CH4 + O2 → CO2 + 4 H to space; Catling and others 2001, their abstract; Goldblatt and others 2006, their supplement), by water in air without, freeing two hydrogen (`freed`). No sink of methane makes or loses gas that reduces.
 - This is the line by which Krissansen-Totton and others (2018b, their section S6, equations S1 to S4) bound the methane of air without oxygen from below: no rate holds more methane than its escape alone allows.
 
 ### M3 Light breaks it (`burningOf`)
 
 - What escape does not take is broken in the air at 11.8 Tmol a year (`BURNING_MOST`) on the face of an Earth times its share over the share plus 5.6·10^-4 (`BURNING_HALF`): fitted to the line Kasting and Brown (1998) compute for the early Earth under the Sun, as Krissansen-Totton and others (2018b, fig. S3) draw it, less the escape of M2, read at 0.03 to 27 Tmol a year (E1). It lasts 8400 years at a trace and grows no faster than 11.8 Tmol a year, as the light and the oxygen of water that break it run short.
 - It is the same on every face, whatever the star and its distance (chosen for play): their work gives the Sun alone.
-- Its four hydrogen go up as two molecules of hydrogen (`freed`), as Krissansen-Totton and others (2018b, equations S1 to S3) count all the hydrogen of methane to escape.
+- Water oxidizes its carbon, with oxygen or without, CH4 + 2 H2O → CO2 + 4 H2 (`freed`), as Krissansen-Totton and others (2018b, equations S1 to S3) count all the hydrogen of methane to escape.
 
 ### M4 Life (`stockOf`)
 
@@ -54,11 +55,11 @@ In `methane.test.ts`, an Earth under the Sun, without oxygen unless named, by th
 - "the methane of serpentine": 0.18 Tmol a year 1.05 to 12.2 ppmv, from half the 2.1 of Guzmán-Marmolejo and others (2013) to twice the 6.1 of Kasting and Brown (1998): the two models differ by 2.6 times.
 - "the rock of a lifeless Earth": 0.375 Tmol a year, inside the 0.015 to 0.4 of hydrothermal fields now (Thompson and others 2022); 0.3 under a still lid. It holds 0.5 to 20 ppmv: the 1 to 10 of Guzmán-Marmolejo and others (2013), 2.1 to 2.5 from the most serpentine gives and 10 the least that tells of life, within the factor of two of a lone check (`../aims.md`). The rule holds 13.8, as the line of Kasting and Brown (1998) does (E6).
 - "methane at 10^-3 lasts": 2000 to 20000 years (Thompson and others 2022).
-- "each methane lost by escape": four hydrogen, exact; "no flux holds more": escape and light take all that is given, to 10^-9.
+- "each methane lost by escape": four hydrogen to space and, without oxygen, two back from water, exact; "no flux holds more": escape and light take all that is given, to 10^-9.
 - "the methane of life now": 36 Tmol a year, the 576 Tg of Saunois and others (2020), under 0.2095 of oxygen holds 0.9 to 3.6 ppmv and lasts 5 to 18 years, a factor of two about the 1.86 ppmv of 2018 and the 9 years of 2010 they give; the rule holds 1.45 ppmv for 7.3 years. Not a free check: the line of M5 is drawn through the sink of now.
-- "the methane held moves without a jump": from no oxygen to 10^-3 of the air, at a hundredth of a decade apart, the share moves by under 6 percent. "each methane burnt by oxygen": two oxygen, exact; the three sinks take all that is given, to 10^-9.
+- "the methane held moves without a jump": from no oxygen to 10^-3 of the air, at a hundredth of a decade apart, the share moves by under 6 percent. "each methane burnt by oxygen": two oxygen, and one for each that escapes, exact; the three sinks take all that is given, to 10^-9.
 - In `redox.test.ts`, "the hydrogen rock gives as methane": the hydrogen left and four for each methane are the gas that reduces, to 10^-9; under oxygen neither stays.
-- In `redox.test.ts`, "methane burnt takes two oxygen": the oxygen of the step falls by what burns, to 10^-9; 1000 Tmol a year leaves under 10^-5 of the oxygen of now, the low state of Goldblatt and others (2006).
+- In `redox.test.ts`, "methane burnt takes two oxygen": the oxygen of the step falls by what burns, to 10^-9; 1000 Tmol a year leaves under 10^-5 of the oxygen of now, the low state of Goldblatt and others (2006), here none, never more than there is.
 - In `biota.test.ts`, "methane life warms the air": 30 Tmol a year from a billion years on holds 10^-3 to 10^-2 on an Earth, where Krissansen-Totton and others (2018b, fig. S3) draw about 3·10^-3, and 0.18 adds 1 to 20 ppmv to what its rock holds. "oxygen of life burns its methane": 1.6 Tmol a year of methane beside 9.5 of oxygen holds some, under 10^-6, and less oxygen stays; as much methane as oxygen leaves under 10^-5 of the oxygen of now and over 10^-4 of methane.
 
 ## Known wrong
@@ -68,11 +69,12 @@ In `methane.test.ts`, an Earth under the Sun, without oxygen unless named, by th
 - Beyond the frost line life adds none to the drawn stock, whose own loss is not followed (`gases.md` G1).
 - One source of methane and oxygen does not give the two steady states of Goldblatt and others (2006), oxygen under 10^-5 and over 5·10^-3 of now: life gives both at fixed rates and nearly all its methane burns over about 10^-8 of oxygen, so what it takes does not fall past the hump of M5, and the oxygen settles low where life gives less than twice its methane and climbs where it gives more. Their two states hold the methane by its escape against the gas that reduces and make both gases of the same carbon, as the biosphere does not yet (E5).
 - With M5 methane lasts under a year at 10^-7 to 10^-4 of oxygen, against 7 years now (E5), not compared with a photochemical model; Jaziri and others (2022) find that the power 0.7 does not follow how methane moves with oxygen in theirs.
-- The hydrogen of what light breaks in air with oxygen joins the gas left rather than burning: 36 Tmol a year under the oxygen of now keep 9 ppmv of hydrogen by it (computed here).
+- The hydrogen of what light breaks in air with oxygen joins the gas left rather than burning: 36 Tmol a year under the oxygen of now keep 18 ppmv of hydrogen by it (computed here).
+- Escape asking more oxygen than a step holds leaves none; the air at its end takes that carbon from water too (given methane).
 
 - The Earth of the runs of `solar-system.md` holds 14.5 to 16 ppmv (card E27), over the 10 of Guzmán-Marmolejo and others (2013): its crust gives twice the methane of O4 (`oxygen.md` O5), 0.70·10^12 mol a year from its rock, over the 0.4 of Thompson and others (2022), and light breaks it as Kasting and Brown (1998), 2.6 times slower than in their model (E3, E6).
 - Methane is held over ground of any heat, where hot air would turn it to carbon monoxide: a steam world of 2000 K holds 2.5·10^-5 (gate `named`, Oltua; computed here).
 
 ## Left out
 
-- Haze; the shortwave methane takes aloft; what the light leaves on the ground as haze or rained out; the hydrogen of the water that oxidizes the carbon of broken methane; methane that impacts give off and that volcanoes give off over a reduced mantle, which Wogan and others (2020) find unlikely to come near the methane of life, left for the gas of the melt (`gases.md` G7).
+- Haze; the shortwave methane takes aloft; what the light leaves on the ground as haze or rained out; methane that impacts give off and that volcanoes give off over a reduced mantle, which Wogan and others (2020) find unlikely to come near the methane of life, left for the gas of the melt (`gases.md` G7).

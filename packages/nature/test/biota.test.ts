@@ -260,22 +260,29 @@ test("from a step that holds a sea a body is followed at most a quarter of a bil
   });
 });
 
-test("each methane life makes takes four hydrogen, and what reduces leaves by escape, light and burial", () => {
-  for (const [spare, rock] of [
-    [1, 0],
-    [10, 0],
-    [20, 0.375],
-    [100, 2],
-  ]) {
-    const held = methaneEaten(rock * TERA, spare * TERA, FACE, ESCAPE);
-    assert.equal(held.eaten, spare * TERA + held.freed);
-    assert.ok(near(held.eaten, 4 * held.made + held.buried, 1e-12), `${spare}`);
-    assert.ok(near(held.buried, BURIED * held.eaten, 1e-12));
-    const sinks = held.escaping + held.burnt + held.fired;
-    assert.ok(near(rock * TERA + held.made, sinks, 1e-9), `${spare}: ${held.made} ${sinks}`);
-    const leaving = 4 * held.escaping + held.freed + held.buried;
-    assert.ok(near((spare + 4 * rock) * TERA, leaving, 1e-9), `${spare}: ${leaving}`);
+test("each methane life makes takes four hydrogen, and what reduces leaves by escape, oxygen and burial", () => {
+  for (const oxygen of [0, 1e-12, 1e-6, 1e-3]) {
+    for (const [spare, rock] of [
+      [1, 0],
+      [10, 0],
+      [20, 0.375],
+      [100, 2],
+    ]) {
+      const held = methaneEaten(rock * TERA, spare * TERA, FACE, ESCAPE, oxygen);
+      assert.equal(held.eaten, spare * TERA + held.freed);
+      assert.ok(near(held.eaten, 4 * held.made + held.buried, 1e-12), `${spare}`);
+      assert.ok(near(held.buried, BURIED * held.eaten, 1e-12));
+      const sinks = held.escaping + held.burnt + held.fired;
+      assert.ok(near(rock * TERA + held.made, sinks, 1e-9), `${spare}: ${held.made} ${sinks}`);
+      const leaving = held.fled / 2 + held.buried + 2 * held.taking;
+      assert.ok(near((spare + 4 * rock) * TERA, leaving, 1e-9), `${oxygen} ${spare}: ${leaving}`);
+    }
   }
+});
+
+test("1 to 10 Tmol a year of hydrogen raise the methane life makes about 4 times, as Ozaki and others find", () => {
+  const [one, ten] = [1, 10].map((spare) => methaneEaten(0, spare * TERA, FACE, ESCAPE).made);
+  assert.ok(ten / one > 2 && ten / one < 8, `${ten / one}`);
 });
 
 test("life without oxygen from 3.8 billion years ago holds the methane of the Archean and takes its hydrogen", () => {
@@ -391,7 +398,7 @@ const steadyOf = (reducing: number) => {
       MAKING_BURIED * (MAKING_NOW + reducing),
       MAKING_BURIED,
       omegaOf(share),
-      (flux, kept) => methaneHeld(flux, FACE, escaping, share, kept),
+      (flux, again) => methaneHeld(flux, FACE, escaping, share, again),
     ).rate;
   const steady: number[] = [];
   for (let at = -14; at <= 1; at += 0.05) {
@@ -404,7 +411,7 @@ const steadyOf = (reducing: number) => {
 };
 
 test("an Earth whose organic store is settled keeps oxygen under 10^-5 of now or over 5·10^-3, by the gas that reduces", () => {
-  const [poor, both, rich] = [10, 3, 1].map((reducing) => steadyOf(reducing * TERA));
+  const [poor, both, rich] = [1, 0.5, 0.2].map((reducing) => steadyOf(reducing * TERA));
   assert.ok(poor.length === 1 && poor[0] < 1e-5, `${poor}`);
   assert.ok(both.length === 2 && both[0] < 1e-5 && both[1] > 5e-3, `${both}`);
   assert.ok(rich.length === 1 && rich[0] > 5e-3, `${rich}`);
@@ -412,7 +419,7 @@ test("an Earth whose organic store is settled keeps oxygen under 10^-5 of now or
 
 test("what oxygenic life makes and buries keeps the gas that reduces", () => {
   const { escaping } = escapeOf(FACE, gravityOf(EARTH_MASS, EARTH_RADIUS), [EARTH_AIR], [28.96]);
-  for (const share of [1e-12, 1e-8, 1e-5, 0.02, 0.2]) {
+  for (const share of [0, 1e-12, 1e-8, 1e-5, 0.02, 0.2]) {
     for (const [reducing, organic] of [
       [10, 0],
       [3, 8],
@@ -424,13 +431,13 @@ test("what oxygenic life makes and buries keeps the gas that reduces", () => {
         organic * TERA,
         0.5 * MAKING_BURIED,
         omegaOf(share),
-        (flux, kept) => {
-          held = methaneHeld(flux, FACE, escaping, share, kept);
+        (flux, again) => {
+          held = methaneHeld(flux, FACE, escaping, share, again);
           return held;
         },
       );
-      const buried = lived.buried * (lived.fed + held.burnt);
-      const leaving = buried + 2 * held.escaping + held.burnt - lived.rate;
+      const buried = lived.buried * (lived.fed + 0.5 * held.freed);
+      const leaving = buried + held.fled / 4 - lived.rate;
       assert.ok(near(leaving, (reducing + organic) * TERA, 1e-9), `${share}: ${leaving / TERA}`);
     }
   }

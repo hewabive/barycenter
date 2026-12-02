@@ -49,7 +49,15 @@ function heldOf(share: number, fleeing: number, face: number, firing: number): M
   const escaping = fleeing * share;
   const fired = firing * share ** FIRING_POWER;
   const burnt = burningOf(share, face);
-  return { share, escaping, burnt, fired, fled: 4 * escaping, freed: 2 * burnt, taking: 2 * fired };
+  return {
+    share,
+    escaping,
+    burnt,
+    fired,
+    fled: 4 * escaping,
+    freed: 4 * burnt,
+    taking: 2 * fired + escaping,
+  };
 }
 
 export function methaneHeld(
@@ -57,21 +65,32 @@ export function methaneHeld(
   face: number,
   fleeing: number,
   oxygen = 0,
-  kept = 1,
+  again = 0,
 ): Methane {
   if (!(flux > 0) || !(fleeing > 0) || !(face > 0)) {
     return NONE;
   }
-  const middle = fleeing * BURNING_HALF + BURNING_MOST * face * kept - flux;
-  const root = Math.sqrt(middle ** 2 + 4 * fleeing * flux * BURNING_HALF);
-  const solved =
-    middle >= 0 ? (2 * flux * BURNING_HALF) / (middle + root) : (root - middle) / (2 * fleeing);
   const firing = firingOf(oxygen) * face;
+  const kept = 1 - 4 * again;
+  const run = firing > 0 ? fleeing : fleeing * (1 - 2 * again);
+  const middle = run * BURNING_HALF + BURNING_MOST * face * kept - flux;
+  const root = Math.sqrt(middle ** 2 + 4 * run * flux * BURNING_HALF);
+  const solved =
+    middle >= 0 ? (2 * flux * BURNING_HALF) / (middle + root) : (root - middle) / (2 * run);
   if (!(firing > 0)) {
     const share = Math.min(SHARE_MOST, solved);
     const escaping = fleeing * share;
-    const burnt = solved > SHARE_MOST ? burningOf(share, face) : (flux - escaping) / kept;
-    return { share, escaping, burnt, fired: 0, fled: 4 * escaping, freed: 2 * burnt, taking: 0 };
+    const burnt =
+      solved > SHARE_MOST || !(kept > 0) ? burningOf(share, face) : (flux - run * share) / kept;
+    return {
+      share,
+      escaping,
+      burnt,
+      fired: 0,
+      fled: 4 * escaping,
+      freed: 4 * burnt + 2 * escaping,
+      taking: 0,
+    };
   }
   const sinkOf = (share: number) =>
     fleeing * share + burningOf(share, face) * kept + firing * share ** FIRING_POWER;
@@ -101,7 +120,7 @@ export function methaneEaten(
 ): Eaten {
   const again = 1 - BURIED * (1 - staying);
   const making = MAKING / again;
-  const held = methaneHeld(flux + making * spare, face, fleeing, oxygen, 1 - 2 * making);
+  const held = methaneHeld(flux + making * spare, face, fleeing, oxygen, making);
   const eaten = (spare + held.freed) / again;
   return { ...held, eaten, made: MAKING * eaten, buried: BURIED * staying * eaten };
 }

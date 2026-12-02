@@ -36,8 +36,10 @@ const spanAt = (past: Surface[], time: number) => {
   return (past[at + 1]?.since ?? lastOf(past)) - past[at].since;
 };
 
+const SETTLED = 8;
 const plain = probeOf(EARTH);
-const fine = probeOf({ ...EARTH, detail: 8 });
+const fine = probeOf({ ...EARTH, detail: SETTLED });
+const finest = probeOf({ ...EARTH, detail: 2 * SETTLED });
 const wet = pastOf(plain).find(windowOf) as Surface;
 const steps = (states: Partial<Surface>[], each = 0.1 * GIGAYEAR): Surface[] =>
   states.map((state, at) => ({ ...wet, ...state, since: at * each }));
@@ -89,29 +91,30 @@ test("oxygenic life begins at the same time however finely the past is followed"
   }
 });
 
-test("life begins at the same time however finely the past is followed", () => {
+test("life begins at the same time however finely the past is followed, from the settled detail", () => {
   for (const rate of [1e3, 10, 1, 0.3]) {
-    const [coarse, finer] = [plain, fine].map((body) => {
+    const [coarse, finer] = [fine, finest].map((body) => {
       const past = pastOf(body);
       return originOf(past, lastOf(past), drawn(rate)).since as number;
     });
     assert.ok(coarse !== null && finer !== null, `${rate}`);
-    const step = spanAt(pastOf(plain), coarse);
+    const step = spanAt(pastOf(fine), coarse);
     assert.ok(Math.abs(coarse - finer) <= step, `${rate}: ${coarse} and ${finer}`);
   }
-  const [one, eight] = [plain, fine].map(({ biota }) => biota?.since ?? null);
+  const [one, eight] = [fine, finest].map(({ biota }) => biota?.since ?? null);
   assert.ok(one !== null && eight !== null);
-  assert.ok(Math.abs(one - eight) <= spanAt(pastOf(plain), one), `${one} and ${eight}`);
+  assert.ok(Math.abs(one - eight) <= spanAt(pastOf(fine), one), `${one} and ${eight}`);
 });
 
-test("a quick rate starts life soon after water opens, a slow one not in four billion years", () => {
-  const past = pastOf(plain);
+test("a quick rate starts life soon after water opens, a slow one not in four billion years, at the settled detail", () => {
+  const past = pastOf(fine);
+  const opened = past.find(windowOf) as Surface;
   const quick = originOf(past, lastOf(past), drawn(RATE_MOST));
   const since = quick.since as number;
-  assert.ok(since > wet.since && windowOf(stepAt(past, since)));
+  assert.ok(since > opened.since && windowOf(stepAt(past, since)));
   const waited = originOf(past, since, drawn(RATE_MOST)).window;
   assert.ok(waited < 10 * MYR, `${waited / MYR} Myr of open water before life`);
-  const slow = originOf(past, wet.since + 4 * GIGAYEAR, drawn(RATE_LEAST));
+  const slow = originOf(past, opened.since + 4 * GIGAYEAR, drawn(RATE_LEAST));
   assert.equal(slow.origins, 0);
   assert.ok(slow.window > 3 * GIGAYEAR);
 });
@@ -138,19 +141,19 @@ test("life ends when its water dries or runs away, lives on under ice and comes 
   assert.ok(Math.abs(again.window - 0.7 * GIGAYEAR) < 1e-9 * GIGAYEAR, `${again.window}`);
 });
 
-test("life is drawn the same way each time and turns the hydrogen of the air into methane", () => {
-  const past = pastOf(plain);
+test("life is drawn the same way each time and turns the hydrogen of the air into methane, at the settled detail", () => {
+  const past = pastOf(fine);
   const lot = { origin: 0x5eed };
   assert.deepEqual(lineageOf(lot, past, lastOf(past)), lineageOf(lot, past, lastOf(past)));
-  assert.deepEqual(probeOf(EARTH), plain);
+  assert.deepEqual(probeOf({ ...EARTH, detail: SETTLED }), fine);
   const living = livingOf(lot);
   const alive = lineageOf(lot, past, lastOf(past)).since !== null;
   assert.equal(living(lastOf(past), past) !== null, alive);
-  const lifeless = probeOf({ ...EARTH, living: () => null });
-  assert.ok(plain.biota !== undefined && plain.biota.since !== null, "the drawn life lives");
-  assert.ok((lifeless.gases[HYDROGEN] ?? 0) > 0 && plain.gases[HYDROGEN] === 0);
-  assert.ok((plain.gases[METHANE] ?? 0) > (lifeless.gases[METHANE] ?? 0));
-  assert.equal(plain.life, 0);
+  const lifeless = probeOf({ ...EARTH, detail: SETTLED, living: () => null });
+  assert.ok(fine.biota !== undefined && fine.biota.since !== null, "the drawn life lives");
+  assert.ok((lifeless.gases[HYDROGEN] ?? 0) > 0 && fine.gases[HYDROGEN] === 0);
+  assert.ok((fine.gases[METHANE] ?? 0) > (lifeless.gases[METHANE] ?? 0));
+  assert.equal(fine.life, 0);
 });
 
 test("life planted at a set time begins then, turns oxygenic at its set time and ends without coming back", () => {

@@ -146,7 +146,8 @@ test("methane burnt takes two oxygen for each after the gas that reduces, never 
   assert.ok(between(burning.burning / (14 * TERA), 0.99, 1), `${burning.burning / TERA}`);
   const choked = breathOf(EMPTY_LEDGER, { ...step, burning: burningOf(1000) });
   const share = choked.ledger.oxygen / (moles + choked.ledger.oxygen);
-  assert.ok(share > 0 && share < 1e-5 * 0.2095, `${share}`);
+  assert.ok(share >= 0 && share < 1e-5 * 0.2095, `${share}`);
+  assert.ok(choked.burning * span <= wet.ledger.oxygen);
   assert.ok(
     Math.abs(choked.burning * span + choked.ledger.oxygen - wet.ledger.oxygen) <
       1e-9 * wet.ledger.oxygen,

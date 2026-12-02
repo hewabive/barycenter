@@ -180,13 +180,13 @@ export function livedOf(
   organic: number,
   buried: number,
   omega: number,
-  heldOf: (flux: number, kept: number) => Pick<Methane, "burnt" | "taking">,
+  heldOf: (flux: number, again: number) => Pick<Methane, "freed" | "taking">,
 ): Lived {
   const fed = making + reducing;
   const flux = 0.5 * omega * ((1 - buried) * fed + organic);
-  const again = 0.5 * omega * (1 - buried);
-  const held = heldOf(flux, 1 - again);
-  const decaying = (1 - buried) * (fed + held.burnt) + organic;
+  const again = 0.25 * omega * (1 - buried);
+  const held = heldOf(flux, again);
+  const decaying = (1 - buried) * (fed + 0.5 * held.freed) + organic;
   return {
     rate: making - (1 - omega) * decaying - held.taking,
     omega,
