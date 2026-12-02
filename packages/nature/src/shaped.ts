@@ -42,7 +42,7 @@ import {
 import { frameOf } from "./frames.ts";
 import { type Flows, givenOf, ROCK_MOLTEN, riseOf, type Warmth, warmthOf } from "./heat.ts";
 import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
-import { lineageOf, livingOf } from "./life.ts";
+import { lineageOf, livedOf, livingOf, MAKING_BURIED, omegaOf } from "./life.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
@@ -102,7 +102,7 @@ import {
 } from "./physics.ts";
 import type { Random } from "./random.ts";
 import { type Ends, gainOf, legAt, spunAs, starlightAt } from "./record.ts";
-import { type Breath, breathOf, EMPTY_LEDGER, escapeOf, hydrogenOf } from "./redox.ts";
+import { type Breath, breathOf, EMPTY_LEDGER, escapeOf, hydrogenOf, type Lived } from "./redox.ts";
 import { type Site, turningAs } from "./sites.ts";
 import {
   hottest,
@@ -163,6 +163,7 @@ interface Airing {
   face: number;
   pull: number;
   staying: number;
+  lived: Lived | null;
 }
 
 interface Burying {
@@ -171,6 +172,7 @@ interface Burying {
 }
 
 const NOT_BURYING: Burying = { buried: 0, methane: 0 };
+const NO_METHANE = { burnt: 0, taking: 0 };
 
 const HELIUM_SHARE = 0.14;
 const WIDTH_LOST = 1e-3;
@@ -369,7 +371,21 @@ export function shaped(
     let left = airing?.spare ?? 0;
     const flux = (biota?.methane ?? 0) + (airing?.methane ?? 0);
     const eating = biota?.eating === true;
-    if (airing !== null && (flux > 0 || (eating && left > 0)) && held[METHANE]) {
+    const lived = airing?.lived ?? null;
+    if (airing !== null && lived !== null) {
+      const aloft = aloftOf();
+      const { moles, escaping } = escapeOf(airing.face, airing.pull, aloft, HEAVY_WEIGHTS);
+      const oxygen = moles > 0 ? aloft[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
+      const methane = held[METHANE]
+        ? methaneHeld(lived.flux + flux, airing.face, escaping, oxygen, 1 - lived.again)
+        : null;
+      burying = {
+        buried: lived.buried * (lived.fed + (methane?.burnt ?? 0)),
+        methane: (methane?.share ?? 0) * moles,
+      };
+      kept[METHANE] += (methane?.share ?? 0) * moles * WEIGHT_LIST[METHANE];
+      left = 0;
+    } else if (airing !== null && (flux > 0 || (eating && left > 0)) && held[METHANE]) {
       const aloft = aloftOf();
       const { moles, escaping } = escapeOf(airing.face, airing.pull, aloft, HEAVY_WEIGHTS);
       const oxygen = moles > 0 ? aloft[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
@@ -551,6 +567,7 @@ export function shaped(
     melt: Melt | null = null,
     steam: number | null = null,
     burning: ((oxygen: number) => number) | null = null,
+    oxygenic: ((oxygen: number, reducing: number, organic: number) => Lived) | null = null,
   ): Breath => {
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
     const step = shiftedFlows(flows, books.ledger.flows);
@@ -577,7 +594,36 @@ export function shaped(
       cover: coverOver(mass, radius, steam),
       burning,
       organic: span > 0 ? (2 * organicBack(books.hoard.organic, span)) / span : 0,
+      oxygenic,
     });
+  };
+  const breathingFor = (
+    biota: Biota | null,
+    held: boolean[],
+    mass: number,
+    radius: number,
+    time: number,
+  ) => {
+    const before = books.surfaces[books.surfaces.length - 1];
+    if (biota === null || !(biota.making > 0) || !before?.gases?.length) {
+      return null;
+    }
+    const face = 4 * Math.PI * radius ** 2;
+    const pull = gravityOf(mass, radius);
+    const pressing = (OXYGEN_PAIR * columnOf(mass, radius)) / mass;
+    const air = before.air ?? 0;
+    const heavy = before.gases.map((share) => share * air).filter((_, index) => HEAVY[index]);
+    heavy[HEAVY_METHANE] = 0;
+    const making = biota.making * face;
+    const buried = MAKING_BURIED * organicStaying(time - books.ledger.time);
+    return (oxygen: number, reducing: number, organic: number): Lived => {
+      heavy[HEAVY_OXYGEN] = oxygen * pressing;
+      const { moles, escaping } = escapeOf(face, pull, heavy, HEAVY_WEIGHTS);
+      const share = moles > 0 ? heavy[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
+      return livedOf(making, reducing, organic, buried, omegaOf(share), (flux, kept) =>
+        held[METHANE] ? methaneHeld(flux, face, escaping, share, kept) : NO_METHANE,
+      );
+    };
   };
   const burningFor = (biota: Biota | null, held: boolean[], mass: number, radius: number) => {
     const before = books.surfaces[books.surfaces.length - 1]?.gases;
@@ -608,6 +654,7 @@ export function shaped(
       face,
       pull: gravityOf(mass, radius),
       staying: organicStaying(breath.ledger.time - books.ledger.time),
+      lived: breath.lived,
     };
   };
   const takenOf = (column: number, mass: number) =>
@@ -1138,6 +1185,7 @@ export function shaped(
               meltUnder(walk.nodes[walk.nodes.length - 1], beneath, radius, open * mass),
               steamOver(walk.nodes[walk.nodes.length - 1], open * mass),
               burningFor(biota, holding, mass, radius),
+              breathingFor(biota, holding, mass, radius, site.star.age),
             );
       const airing = airingOf(books.closing, mass, radius);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
@@ -1322,6 +1370,7 @@ export function shaped(
             meltUnder(node, beneath, radius, open),
             steamOver(node, open),
             burningFor(biota, held, node.mass, radius),
+            breathingFor(biota, held, node.mass, radius, node.time),
           );
       const airing = airingOf(breath, node.mass, radius);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>

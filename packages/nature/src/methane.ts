@@ -11,7 +11,7 @@ export interface Methane {
 }
 
 const EARTH_FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
-const EARTH_MOLES = (EARTH_AIR * EARTH_FACE) / EARTH_GRAVITY / 0.02896;
+export const EARTH_MOLES = (EARTH_AIR * EARTH_FACE) / EARTH_GRAVITY / 0.02896;
 const BURNING_MOST = 11.8e12 / YEAR / EARTH_FACE;
 const BURNING_HALF = 5.6e-4;
 const FIRING = [3.01509e-3, -0.165902, 3.23771, -25.8957, 71.4316];

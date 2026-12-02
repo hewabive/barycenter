@@ -45,6 +45,7 @@ export type Tally = Record<string, number>;
 
 const BAR = 1e5;
 const MILLIONTH = 1e-6;
+const EARTH_OXYGEN = 0.2095;
 const THIN = 1000;
 const THAWED = 273.15;
 const ICE_DENSITY = 917;
@@ -433,6 +434,24 @@ export const BODY_ROWS: BodyRow[] = [
     holds: ({ physics }) =>
       shareOf(physics, "methane") > 0 &&
       shareOf(physics, "methane") >= 0.1 * shareOf(physics, "carbon dioxide"),
+  },
+  {
+    id: "living-oxygen",
+    of: "living",
+    says: "Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not.",
+    holds: ({ physics }) => shareOf(physics, "oxygen") > 1e-5 * EARTH_OXYGEN,
+  },
+  {
+    id: "living-oxygenic",
+    of: "living",
+    says: "Those whose life makes oxygen at their age.",
+    holds: ({ physics }) => (physics.biota?.oxygenic ?? null) !== null,
+  },
+  {
+    id: "living-oxygenic-risen",
+    of: "living-oxygenic",
+    says: "Those whose oxygen is over 10^-5 of the Earth's now.",
+    holds: ({ physics }) => shareOf(physics, "oxygen") > 1e-5 * EARTH_OXYGEN,
   },
   {
     id: "living-ever",

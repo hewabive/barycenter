@@ -4,6 +4,9 @@ import {
   chanceOf,
   endOf,
   HOTTEST_LIFE,
+  LIGHT_LEAST,
+  LIGHT_MOST,
+  lightOf,
   lineageOf,
   livingOf,
   originOf,
@@ -59,6 +62,32 @@ test("the rate of origin is drawn evenly in its logarithm between its bounds", (
   assert.deepEqual(chanceOf(17).rate, chanceOf(17).rate);
 });
 
+test("the rate of oxygenic life is drawn apart from the origin, about two in a billion years", () => {
+  const rates = Array.from({ length: 400 }, (_, seed) => lightOf(seed).rate * GIGAYEAR);
+  assert.ok(rates.every((rate) => rate >= LIGHT_LEAST && rate <= LIGHT_MOST));
+  const slow = rates.filter((rate) => rate < 2).length;
+  assert.ok(slow > 160 && slow < 240, `${slow} of 400 under two in a billion years`);
+  const past = pastOf(plain);
+  for (let seed = 0; seed < 40; seed++) {
+    const alone = originOf(past, lastOf(past), chanceOf(seed));
+    const lit = originOf(past, lastOf(past), chanceOf(seed), lightOf(seed));
+    assert.deepEqual({ ...lit, oxygenic: null }, alone);
+    assert.ok(lit.oxygenic === null || (lit.since !== null && lit.oxygenic >= lit.since));
+  }
+});
+
+test("oxygenic life begins at the same time however finely the past is followed", () => {
+  for (const light of [30, 2, 0.5]) {
+    const [coarse, finer] = [plain, fine].map((body) => {
+      const past = pastOf(body);
+      return originOf(past, lastOf(past), drawn(10), drawn(light)).oxygenic as number;
+    });
+    assert.ok(coarse !== null && finer !== null, `${light}`);
+    const step = spanAt(pastOf(plain), coarse);
+    assert.ok(Math.abs(coarse - finer) <= step, `${light}: ${coarse} and ${finer}`);
+  }
+});
+
 test("life begins at the same time however finely the past is followed", () => {
   for (const rate of [1e3, 10, 1, 0.3]) {
     const [coarse, finer] = [plain, fine].map((body) => {
@@ -96,7 +125,7 @@ test("life ends when its water dries or runs away, lives on under ice and comes 
   assert.equal(at(4).since, first.since);
   assert.deepEqual(
     { ...at(5), window: 0 },
-    { since: null, ended: past[5].since, cause: "dry", origins: 1, window: 0 },
+    { since: null, ended: past[5].since, cause: "dry", origins: 1, window: 0, oxygenic: null },
   );
   const back = at(8);
   assert.equal(back.origins, 2);

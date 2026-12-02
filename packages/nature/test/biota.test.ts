@@ -5,8 +5,9 @@ import { type Hoard, organicBack } from "../src/carbon.ts";
 import { SOLID_YEARS } from "../src/disks.ts";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { kindled } from "../src/kindling.ts";
+import { breathingOf, livedOf, MAKING_BURIED, MAKING_NOW, omegaOf } from "../src/life.ts";
 import { lotOf } from "../src/lots.ts";
-import { BURIED, methaneEaten } from "../src/methane.ts";
+import { BURIED, methaneEaten, methaneHeld } from "../src/methane.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_AIR,
@@ -87,7 +88,7 @@ const late =
   (time) =>
     time < FROM
       ? null
-      : { methane: 0, eating: false, oxygen: 0, weathering: 1, ground: null, ...biota };
+      : { methane: 0, eating: false, making: 0, oxygen: 0, weathering: 1, ground: null, ...biota };
 const shareOf = (gases: number[], gas: number) => {
   const moles = WEIGHTS.reduce((sum, weight, at) => sum + (gases[at] ?? 0) / weight, 0);
   return moles > 0 ? (gases[gas] ?? 0) / WEIGHTS[gas] / moles : 0;
@@ -95,7 +96,9 @@ const shareOf = (gases: number[], gas: number) => {
 const anoxic =
   (from: number): Living =>
   (time) =>
-    time < from ? null : { methane: 0, eating: true, oxygen: 0, weathering: 1, ground: null };
+    time < from
+      ? null
+      : { methane: 0, eating: true, making: 0, oxygen: 0, weathering: 1, ground: null };
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const { escaping: ESCAPE } = escapeOf(
   FACE,
@@ -196,6 +199,7 @@ test("oxygen life frees stays in the air only past the gas that reduces", () => 
       : {
           methane: 0,
           eating: false,
+          making: 0,
           oxygen: 0.25 * (past.at(-1)?.reducing ?? 0),
           weathering: 1,
           ground: null,
@@ -328,7 +332,7 @@ test("the organic store grows under burial and falls under weathering at 6·10^-
   const living: Living = (time) =>
     time < from || time >= to
       ? null
-      : { methane: 0, eating: true, oxygen: 0, weathering: 1, ground: null };
+      : { methane: 0, eating: true, making: 0, oxygen: 0, weathering: 1, ground: null };
   const hoards = hoardsOf(living);
   const alive = hoards.filter(({ time }) => time > from && time < to);
   assert.ok(alive[0].organic > 0 && alive.every(({ organic }) => organic > 0));
@@ -340,4 +344,103 @@ test("the organic store grows under burial and falls under weathering at 6·10^-
     assert.ok(near(kept, Math.exp(-6e-9 * years), 1e-9), `${years}: ${kept}`);
     assert.equal(after[index].methane, 0);
   }
+});
+
+const oxygenic =
+  (from: number, lit: number): Living =>
+  (time, past) =>
+    time < from
+      ? null
+      : time < lit || past.length === 0
+        ? { methane: 0, eating: true, making: 0, oxygen: 0, weathering: 1, ground: null }
+        : breathingOf(past[past.length - 1]);
+const PAL = 0.2095;
+const lit = made(oxygenic(AGE - 3.8 * GIGAYEAR, AGE - 3.0 * GIGAYEAR));
+const litAt = (ago: number) =>
+  (lit.vent?.past ?? []).findLast(({ since }) => since <= AGE - ago * GIGAYEAR) as Surface;
+const litOxygen = (step: Surface) => shareOf(step.gases ?? [], OXYGEN);
+
+test("oxygenic life from 3.0 billion years ago leaves the Archean air without oxygen and with methane", () => {
+  for (const ago of [3.0, 2.6]) {
+    const oxygen = litOxygen(litAt(ago));
+    assert.ok(oxygen < 1e-5 * PAL, `${ago}: ${oxygen / PAL} of today's`);
+  }
+  const methane = shareOf(litAt(2.7).gases ?? [], METHANE);
+  assert.ok(methane > 1e-4 && methane < 1e-2, `${methane}`);
+});
+
+test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 1.8 billion years ago", {
+  todo: "the gas that reduces of the Earth stays over what burial frees: life.md, Known wrong",
+}, () => {
+  const first = (lit.vent?.past ?? []).find((step) => litOxygen(step) > 1e-5 * PAL);
+  assert.ok(first !== undefined, "never over 10^-5 of today's");
+  const ago = (AGE - first.since) / GIGAYEAR;
+  assert.ok(ago <= 2.7 && ago >= 1.8, `${ago}`);
+  for (const at of [2.0, 1.0]) {
+    const oxygen = litOxygen(litAt(at));
+    assert.ok(oxygen > 1e-4 && oxygen < 0.03, `${at}: ${oxygen}`);
+  }
+});
+
+const steadyOf = (reducing: number) => {
+  const { escaping } = escapeOf(FACE, gravityOf(EARTH_MASS, EARTH_RADIUS), [EARTH_AIR], [28.96]);
+  const rateAt = (share: number) =>
+    livedOf(
+      MAKING_NOW,
+      reducing,
+      MAKING_BURIED * (MAKING_NOW + reducing),
+      MAKING_BURIED,
+      omegaOf(share),
+      (flux, kept) => methaneHeld(flux, FACE, escaping, share, kept),
+    ).rate;
+  const steady: number[] = [];
+  for (let at = -14; at <= 1; at += 0.05) {
+    const [low, high] = [at, at + 0.05].map((decade) => PAL * 10 ** decade);
+    if (rateAt(low) > 0 && rateAt(high) <= 0) {
+      steady.push(high / PAL);
+    }
+  }
+  return steady;
+};
+
+test("an Earth whose organic store is settled keeps oxygen under 10^-5 of now or over 5·10^-3, by the gas that reduces", () => {
+  const [poor, both, rich] = [10, 3, 1].map((reducing) => steadyOf(reducing * TERA));
+  assert.ok(poor.length === 1 && poor[0] < 1e-5, `${poor}`);
+  assert.ok(both.length === 2 && both[0] < 1e-5 && both[1] > 5e-3, `${both}`);
+  assert.ok(rich.length === 1 && rich[0] > 5e-3, `${rich}`);
+});
+
+test("what oxygenic life makes and buries keeps the gas that reduces", () => {
+  const { escaping } = escapeOf(FACE, gravityOf(EARTH_MASS, EARTH_RADIUS), [EARTH_AIR], [28.96]);
+  for (const share of [1e-12, 1e-8, 1e-5, 0.02, 0.2]) {
+    for (const [reducing, organic] of [
+      [10, 0],
+      [3, 8],
+    ]) {
+      let held = methaneHeld(0, FACE, escaping);
+      const lived = livedOf(
+        MAKING_NOW,
+        reducing * TERA,
+        organic * TERA,
+        0.5 * MAKING_BURIED,
+        omegaOf(share),
+        (flux, kept) => {
+          held = methaneHeld(flux, FACE, escaping, share, kept);
+          return held;
+        },
+      );
+      const buried = lived.buried * (lived.fed + held.burnt);
+      const leaving = buried + 2 * held.escaping + held.burnt - lived.rate;
+      assert.ok(near(leaving, (reducing + organic) * TERA, 1e-9), `${share}: ${leaving / TERA}`);
+    }
+  }
+});
+
+test("carbon is kept across air, sea, crust, the organic store and methane of an oxygenic Earth", () => {
+  const hoards = hoardsOf(oxygenic(AGE - 3.8 * GIGAYEAR, AGE - 3.0 * GIGAYEAR));
+  for (const hoard of hoards) {
+    assert.ok(near(heldOf(hoard), hoard.gathered, 1e-9), `${hoard.time / GIGAYEAR}`);
+  }
+  const now = hoards[hoards.length - 1];
+  assert.ok(now.organic > 1e21, `${now.organic}`);
 });

@@ -123,11 +123,12 @@ function trimmedImpacts(impacts: Impacts): Impacts {
 }
 
 export function trimmedLineage(lineage: Lineage): Lineage {
-  const { since, ended } = lineage;
+  const { since, ended, oxygenic } = lineage;
   return {
     ...lineage,
     since: since === null ? null : trim(since),
     ended: ended === null ? null : trim(ended),
+    oxygenic: oxygenic === null ? null : trim(oxygenic),
     window: trim(lineage.window),
   };
 }

@@ -64,7 +64,7 @@
     "LHS 1140 c 0.01": ["veiled world", 647.8, 24.3, 0.008, 10.6, 13.6, 0, 0, 0, 0],
     "TRAPPIST-1 b 0.01": ["barren world", 384.8, 0, 0, 0, 0, 0, 0, 0, 0],
     "TRAPPIST-1 c 0.01": ["barren world", 328.8, 0, 0, 0, 0, 0, 0, 0, 0],
-    "TRAPPIST-1 f 0.01": ["eyeball world", 250.5, 2.37, 0.749, 1.62, 0, 0.000994, 0.183, 0.796, 0.0000367],
+    "TRAPPIST-1 f 0.01": ["eyeball world", 251.5, 2.39, 0.748, 1.64, 0, 0.00107, 0.19, 0.788, 0.0000456],
     "LHS 3844 b 0.02": ["barren world", 808.7, 0, 0, 0, 0, 0, 0, 0, 0],
     "GJ 486 b 0.02": ["barren world", 673.7, 0, 0, 0, 0, 0, 0, 0, 0],
     "TOI-1468 b 0.02": ["barren world", 660.3, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -77,7 +77,7 @@
     "LHS 1140 c 0.02": ["veiled world", 448.8, 129, 0.00313, 0.152, 129, 0, 0, 0, 0],
     "TRAPPIST-1 b 0.02": ["barren world", 384.8, 0, 0, 0, 0, 0, 0, 0, 0],
     "TRAPPIST-1 c 0.02": ["barren world", 328.8, 0, 0, 0, 0, 0, 0, 0, 0],
-    "TRAPPIST-1 f 0.02": ["ocean world", 292.3, 4.94, 1.07, 3.85, 0, 0.0162, 1, 0, 0.0000693]
+    "TRAPPIST-1 f 0.02": ["ocean world", 292.3, 4.92, 1.07, 3.84, 0, 0.0162, 1, 0, 0.0000941]
   },
   "solar": {
     "Earth living": ["living world", 288, 1.02, 0.79, 0.000426, 0.213, 0.0126, 0.592, 0.0559, 0],
@@ -159,7 +159,7 @@
   },
   "edges": {
     "Kelim": ["barren world", 394.8, 0, 0, 0, 0, 0, 0, 0, 0],
-    "Rimith": ["eyeball world", 239.2, 0.912, 0.153, 0.759, 0, 0.000395, 0.168, 0.832, 0.000011],
+    "Rimith": ["eyeball world", 239.3, 0.911, 0.153, 0.758, 0, 0.000399, 0.168, 0.832, 0.0000156],
     "Nomir": ["ice world", 159.5, 0, 0, 0, 0, 0, 0, 1, 0],
     "Hadoon": ["ice world", 208.1, 0, 0, 0, 0, 0, 0, 1, 0],
     "Suis": ["ocean world", 328.3, 5.17, 0.671, 4.4, 0, 0.101, 1, 0, 0.0000306],
@@ -206,8 +206,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["1c00efd22d98fd4eb823526da29a2651bbd21e64dd4e01f202d49a77d73c51e4"],
-    "with ages and stars": ["36689b04c52687e4cbf571948460feccdf1e889a86aa0f3899bdcd9c587a1cc7"],
+    "sketches": ["85b4fba32790a39f6b7d3932931b692675e316df24dc49bdf9f9e3023649a292"],
+    "with ages and stars": ["8ac5196aac2409beda3a45a13bd41752ab06c83e4a596596ae3c71d52a115cc7"],
     "solar runs": ["8ec1f0fc25e4d9cbab7d23302b76ea3a748888ebad5ad5e7b403f186a770f7ac"]
   }
 }

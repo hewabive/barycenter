@@ -180,6 +180,7 @@ export interface Surface extends Bands {
 export interface Biota {
   methane: number;
   eating: boolean;
+  making: number;
   oxygen: number;
   weathering: number;
   ground: number | null;
@@ -195,6 +196,7 @@ export interface Lineage {
   cause: Ending | null;
   origins: number;
   window: number;
+  oxygenic: number | null;
 }
 
 export interface Ultraviolet {

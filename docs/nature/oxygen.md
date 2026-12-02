@@ -12,7 +12,7 @@ In mol a year of hydrogen and of oxygen.
 ### O1 Balance of a step (`breathOf`)
 
 - Kept at each step of the past (`Ledger`). Five sources reduce: melt O2, serpentine O3, crust O4, sulfur O6 and the organic carbon that weathers (`life.md` L5).
-- The oxygen of air and sea takes the gas that reduces first, half a molecule for each of hydrogen, then lava takes its part (O11), then the methane of life burns two for each (`methane.md` M5), and what is left stays and goes to space with the heavy air (`air-escape.md` A3). An open sea shares it (O10); while the ground is molten O7 to O9 hold instead.
+- The oxygen of air and sea takes the gas that reduces first, half a molecule for each of hydrogen, save where oxygenic life takes it (`life.md` L7), then lava takes its part (O11), then the methane of life burns two for each (`methane.md` M5), and what is left stays and goes to space with the heavy air (`air-escape.md` A3). An open sea shares it (O10); while the ground is molten O7 to O9 hold instead.
 - Where the gas that reduces is more, the rest is hydrogen (O12) and the methane of rock (`methane.md` M6).
 
 ### O2 Gas of the melt (`givenOf`)

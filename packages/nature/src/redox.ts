@@ -40,6 +40,17 @@ export interface Breathing {
   cover: Cover;
   burning?: ((oxygen: number) => number) | null;
   organic?: number;
+  oxygenic?: ((oxygen: number, reducing: number, organic: number) => Lived) | null;
+}
+
+export interface Lived {
+  rate: number;
+  omega: number;
+  flux: number;
+  again: number;
+  buried: number;
+  fed: number;
+  burning: number;
 }
 
 export interface Breath {
@@ -51,6 +62,7 @@ export interface Breath {
   spare: number;
   burning: number;
   methane: number;
+  lived: Lived | null;
 }
 
 const OXYGEN_WEIGHT = 0.016;
@@ -171,6 +183,52 @@ function pooledOf(
   return { magma: magma + melting - freezing, rock: rock - melting + freezing };
 }
 
+const LIVED_STRIDE = 10 ** 0.1;
+const LIVED_DEPTH = 1e-30;
+const LIVED_HALVINGS = 50;
+
+function oxygenLivedOf(
+  given: number,
+  span: number,
+  was: number,
+  rateOf: (oxygen: number) => Lived,
+): number {
+  const most = given + span * rateOf(0).rate;
+  if (!(span > 0) || !(most > 0)) {
+    return Math.max(0, given);
+  }
+  const gap = (oxygen: number) => given + span * rateOf(oxygen).rate - oxygen;
+  const least = most * LIVED_DEPTH;
+  let low = Math.min(most, Math.max(least, was));
+  let high = low;
+  if (gap(low) >= 0) {
+    while (high < most && gap(high) >= 0) {
+      low = high;
+      high = Math.min(most, high * LIVED_STRIDE);
+    }
+    if (gap(high) >= 0) {
+      return high;
+    }
+  } else {
+    while (low > least && gap(low) < 0) {
+      high = low;
+      low = Math.max(least, low / LIVED_STRIDE);
+    }
+    if (gap(low) < 0) {
+      return low;
+    }
+  }
+  for (let halving = 0; halving < LIVED_HALVINGS; halving++) {
+    const middle = Math.sqrt(low * high);
+    if (gap(middle) >= 0) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return Math.sqrt(low * high);
+}
+
 function burntOf(free: number, span: number, burning: ((oxygen: number) => number) | null): number {
   if (burning === null || !(span > 0) || !(free > 0) || !(span * burning(free) > 0)) {
     return 0;
@@ -239,14 +297,25 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     organic: step.organic ?? 0,
   };
   const reducing = reducingOf(given);
-  const wanted = 0.5 * reducing * span;
+  const breathing = step.oxygenic ?? null;
+  const wanted = breathing === null ? 0.5 * reducing * span : 0;
   const paid = step.melt === null ? Math.min(held, wanted) : 0;
   const left = held - paid;
   const taking = Math.min(left, drying * span);
   const ferric = taking > 0 ? settle(taking) : first;
-  const burnt = burntOf(left - taking, span, step.burning ?? null);
+  const fed = (reducing - given.organic) / 2;
+  const free =
+    breathing === null
+      ? null
+      : oxygenLivedOf(left - taking, span, ledger.oxygen + ledger.dissolved, (oxygen) =>
+          breathing(oxygen, fed, given.organic / 2),
+        );
+  const lived =
+    breathing === null || free === null ? null : breathing(free, fed, given.organic / 2);
+  const burnt = free === null ? burntOf(left - taking, span, step.burning ?? null) : 0;
+  const after = free ?? left - taking - burnt;
   const shared = oxygenShared(
-    left - taking - burnt,
+    after,
     step.cover,
     step.melt === null ? null : { ...step.melt, mass: bath },
     step.melt === null ? step.ocean : null,
@@ -255,7 +324,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const unpaid = wanted - paid - shared.paid;
   const unburnt = wanted > 0 ? Math.max(0, unpaid) / wanted : 0;
   const methane = unburnt * methaneOf(given);
-  const below = Math.max(0, left - taking - burnt - shared.paid - shared.aloft);
+  const below = Math.max(0, after - shared.paid - shared.aloft);
   const taken = step.melt === null ? 0 : below;
   const staying = bath > 0 ? pool / bath : 1;
   return {
@@ -273,11 +342,15 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     given,
     freeing: span > 0 ? freeing / span : 0,
     taking: span > 0 ? taking / span : 0,
-    sink: 0.5 * reducing + drying - step.oxygen + (span > 0 ? burnt / span : 0),
+    sink:
+      lived === null
+        ? 0.5 * reducing + drying - step.oxygen + (span > 0 ? burnt / span : 0)
+        : drying - step.oxygen - lived.rate,
     spare:
       span > 0 ? Math.max(0, (2 * Math.max(0, unpaid)) / span - METHANE_HYDROGEN * methane) : 0,
-    burning: span > 0 ? burnt / span : 0,
+    burning: lived === null ? (span > 0 ? burnt / span : 0) : lived.burning,
     methane,
+    lived,
   };
 }
 
