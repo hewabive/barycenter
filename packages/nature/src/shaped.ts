@@ -155,6 +155,7 @@ import {
 interface Airing {
   oxygen: number;
   spare: number;
+  methane: number;
   face: number;
   pull: number;
 }
@@ -353,11 +354,12 @@ export function shaped(
         (_, index) => HEAVY[index],
       );
     let freed = 0;
-    if (biota !== null && airing !== null && held[METHANE]) {
+    const flux = (biota?.methane ?? 0) + (airing?.methane ?? 0);
+    if (airing !== null && flux > 0 && held[METHANE]) {
       const aloft = aloftOf();
       const { moles, escaping } = escapeOf(airing.face, airing.pull, aloft, HEAVY_WEIGHTS);
       const oxygen = moles > 0 ? aloft[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
-      const methane = methaneHeld(biota.methane, airing.face, escaping, oxygen);
+      const methane = methaneHeld(flux, airing.face, escaping, oxygen);
       kept[METHANE] += methane.share * moles * WEIGHT_LIST[METHANE];
       freed = methane.freed;
     }
@@ -577,6 +579,7 @@ export function shaped(
     return {
       oxygen: (breath.ledger.oxygen * OXYGEN_PAIR * columnOf(mass, radius)) / mass,
       spare: breath.spare,
+      methane: breath.methane,
       face,
       pull: gravityOf(mass, radius),
     };

@@ -48,6 +48,7 @@ export interface Breath {
   sink: number;
   spare: number;
   burning: number;
+  methane: number;
 }
 
 const OXYGEN_WEIGHT = 0.016;
@@ -59,6 +60,8 @@ const SPARE_MOST = 1;
 const SERPENTINE = 1.2e12 / YEAR / (EARTH_MELT * EARTH_SEA);
 const METAMORPHIC = (2 * 0.6e12) / YEAR / EARTH_MELT;
 const METAMORPHIC_RATIO = 0.25;
+const SERPENTINE_METHANE = 1 / 16;
+const METHANE_HYDROGEN = 4;
 const METAMORPHIC_POWER = 1.7;
 export const CRUST_FERRIC = 0.1;
 const CRUST_IRON = 0.07;
@@ -144,6 +147,10 @@ export function reductantsOf(
     metamorphic: METAMORPHIC * melt * (ratio / METAMORPHIC_RATIO) ** -METAMORPHIC_POWER,
     sulfur: ERUPTED * melt * (sea * sulfurOf(floor) + (1 - sea) * sulfurOf(air)),
   };
+}
+
+export function methaneOf(given: Reductants): number {
+  return SERPENTINE_METHANE * given.serpentine + given.metamorphic / METHANE_HYDROGEN;
 }
 
 export function reducingOf(given: Reductants): number {
@@ -248,6 +255,8 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     wanted,
   );
   const unpaid = wanted - paid - shared.paid;
+  const unburnt = wanted > 0 ? Math.max(0, unpaid) / wanted : 0;
+  const methane = unburnt * methaneOf(given);
   const below = Math.max(0, left - taking - burnt - shared.paid - shared.aloft);
   const taken = step.melt === null ? 0 : below;
   const staying = bath > 0 ? pool / bath : 1;
@@ -267,8 +276,10 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     freeing: span > 0 ? freeing / span : 0,
     taking: span > 0 ? taking / span : 0,
     sink: 0.5 * reducing + drying - step.oxygen + (span > 0 ? burnt / span : 0),
-    spare: span > 0 ? (2 * Math.max(0, unpaid)) / span : 0,
+    spare:
+      span > 0 ? Math.max(0, (2 * Math.max(0, unpaid)) / span - METHANE_HYDROGEN * methane) : 0,
     burning: span > 0 ? burnt / span : 0,
+    methane,
   };
 }
 

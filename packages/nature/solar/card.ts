@@ -608,6 +608,14 @@ export const CARD: Line[] = [
     ],
   },
   {
+    id: "E27",
+    observable: "methane of a lifeless Earth",
+    status: "C",
+    runs: COUNTED,
+    source: "Guzmán-Marmolejo and others 2013",
+    parts: [air("Earth", "ppm", 1, 10, "methane")],
+  },
+  {
     id: "M1",
     observable: "heat flow of the Moon",
     status: "C",

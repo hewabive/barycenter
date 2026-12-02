@@ -11,6 +11,8 @@ import {
   EMPTY_LEDGER,
   escapeOf,
   hydrogenOf,
+  methaneOf,
+  reducingOf,
   reductantsOf,
   sulfurOf,
 } from "../src/redox.ts";
@@ -87,6 +89,33 @@ test("oxygen left by lost water stays in the air only past the gas that reduces"
   const molten = breathOf(EMPTY_LEDGER, { ...step, freed: OCEAN_OXYGEN, melt });
   assert.ok(molten.ledger.oxygen < 1e-3 * wet.ledger.oxygen, `${molten.ledger.oxygen}`);
   assert.ok(between(dry.ledger.ferric, CRUST_FERRIC, 0.3), `${dry.ledger.ferric}`);
+});
+
+test("the hydrogen rock gives as methane is not counted again as hydrogen, and oxygen burns both", () => {
+  const span = 1e8 * YEAR;
+  const step = {
+    time: span,
+    flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
+    freed: 0,
+    volcanic: TERA,
+    plates: true,
+    sea: EARTH_SEA,
+    floor: 4e7,
+    air: EARTH_AIR,
+    mantle: 0.675 * EARTH_MASS,
+    oxygen: 0,
+    melt: null,
+    ocean: null,
+    cover: { moles: 0, weight: 0, press: PULL / FACE },
+  };
+  const dry = breathOf(EMPTY_LEDGER, step);
+  assert.ok(dry.methane > 0.1 * TERA, `${dry.methane / TERA}`);
+  assert.ok(Math.abs(dry.methane / methaneOf(dry.given) - 1) < 1e-12);
+  const hydrogen = dry.spare + 4 * dry.methane;
+  assert.ok(Math.abs(hydrogen / reducingOf(dry.given) - 1) < 1e-9, `${hydrogen / TERA}`);
+  const wet = breathOf(EMPTY_LEDGER, { ...step, freed: OCEAN_OXYGEN });
+  assert.equal(wet.methane, 0);
+  assert.equal(wet.spare, 0);
 });
 
 test("methane burnt takes two oxygen for each after the gas that reduces, never more than is left", () => {

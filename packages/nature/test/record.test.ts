@@ -583,7 +583,7 @@ const swinging = (orbit: number, most: number) => {
 };
 
 test("a stretch that swings far enough thaws a frozen world, as Spiegel and others find", () => {
-  const orbit = 1.3 * ASTRONOMICAL_UNIT;
+  const orbit = 1.35 * ASTRONOMICAL_UNIT;
   const [calm, some, far] = [0, 0.65, 0.8].map((most) => swinging(orbit, most));
   const whole = 3e7 * YEAR;
   const thawed = ({ vent }: typeof calm) =>

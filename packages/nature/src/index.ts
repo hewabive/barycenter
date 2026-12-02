@@ -204,7 +204,7 @@ export {
 } from "./physics.ts";
 export { climateSharesOf, KOPPEN, type Koppen } from "./rain.ts";
 export { createRandom, type Random } from "./random.ts";
-export { givingOf, type Reductants } from "./redox.ts";
+export { givingOf, methaneOf, type Reductants } from "./redox.ts";
 export {
   bowlOf,
   cratersOf,

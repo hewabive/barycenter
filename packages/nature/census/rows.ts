@@ -43,6 +43,7 @@ export interface SystemRow extends Row {
 export type Tally = Record<string, number>;
 
 const BAR = 1e5;
+const MILLIONTH = 1e-6;
 const THIN = 1000;
 const THAWED = 273.15;
 const ICE_DENSITY = 917;
@@ -146,6 +147,17 @@ function withOxygen(bars: number): BodyRow {
     of: "solid",
     says: `Solid bodies under more than ${bars} bar of oxygen.`,
     holds: (seen) => partOf(seen, "oxygen") > bars * BAR,
+  };
+}
+
+function withMethane(parts: number): BodyRow {
+  return {
+    id: `methane-${parts}`,
+    of: "solid",
+    says: `Solid bodies whose rock gave gas that reduces, holding more than ${parts} in a million of methane by mole, all from their rock.`,
+    holds: ({ physics }) =>
+      shareOf(physics, "methane") > parts * MILLIONTH &&
+      (physics.vent?.past ?? []).some(({ reducing }) => (reducing ?? 0) > 0),
   };
 }
 
@@ -316,6 +328,7 @@ export const BODY_ROWS: BodyRow[] = [
     says: "Those that are in `sea`.",
     holds: ({ physics }) => openOf(physics) > 0,
   },
+  ...[1, 10].map(withMethane),
   {
     id: "dioxide-0.1",
     of: "solid",

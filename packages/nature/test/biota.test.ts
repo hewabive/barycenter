@@ -128,8 +128,9 @@ test("methane life warms the air at the rate of life now, and weathering then dr
   assert.ok(methane > 1e-3 && methane < 1e-2, `${methane}`);
   assert.ok(shareOf(warmed.gases, HYDROGEN) > shareOf(bare.gases, HYDROGEN));
   assert.ok(shareOf(warmed.gases, DIOXIDE) < shareOf(bare.gases, DIOXIDE));
-  const trace = shareOf(made(late({ methane: 0.18e12 / YEAR })).gases, METHANE);
-  assert.ok(trace > 1e-6 && trace < 2e-5, `${trace}`);
+  const rock = shareOf(bare.gases, METHANE);
+  const trace = shareOf(made(late({ methane: 0.18e12 / YEAR })).gases, METHANE) - rock;
+  assert.ok(trace > 1e-6 && trace < 2e-5, `${trace} over ${rock} of rock`);
 });
 
 test("life that quickens the weathering of land draws down carbon dioxide", () => {

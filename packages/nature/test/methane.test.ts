@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { EARTH_MELT, EARTH_SEA } from "../src/carbon.ts";
 import { burningOf, methaneHeld } from "../src/methane.ts";
 import { EARTH_AIR, EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
-import { escapeOf, hydrogenOf } from "../src/redox.ts";
+import { escapeOf, hydrogenOf, methaneOf, reductantsOf } from "../src/redox.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
@@ -32,6 +33,15 @@ test("the life of the Archean holds 10^-4 to 3.5·10^-2 of methane", () => {
 test("the methane of serpentine holds parts in a million between the two models", () => {
   const parts = shareAt(0.18) * 1e6;
   assert.ok(between(parts, 1.05, 12.2), `${parts} ppmv`);
+});
+
+test("the rock of a lifeless Earth gives the methane of hydrothermal fields and holds 1 to 10 ppmv within a factor of two", () => {
+  const rock = methaneOf(reductantsOf(0, EARTH_MELT, true, EARTH_SEA, 0.2)) / TERA;
+  assert.ok(between(rock, 0.015, 0.4), `${rock} Tmol a year`);
+  const parts = shareAt(rock) * 1e6;
+  assert.ok(between(parts, 0.5, 20), `${parts} ppmv`);
+  const lidded = methaneOf(reductantsOf(0, EARTH_MELT, false, EARTH_SEA, 0.2)) / TERA;
+  assert.ok(between(lidded, 0.29, 0.31), `${lidded} Tmol a year under a still lid`);
 });
 
 test("methane at 10^-3 lasts 2000 to 20 000 years", () => {

@@ -33,6 +33,7 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - E23, the oxygen of a lifeless Earth: under a millionth of the present level before 2.4 billion years ago (unchecked); under 10^-6 bar (chosen for play); C.
 - E25, a field from 3.4 at least (unchecked); a stirred core at 3.4 and now; C.
 - E26, water lost since the start: 0 to 0.3 ocean (unchecked); under 0.5 (chosen for play); C.
+- E27, methane of a lifeless Earth: 1 to 10 parts in a million (Guzmán-Marmolejo and others 2013); C.
 
 ## Moon, Mercury and the moons of Galileo
 

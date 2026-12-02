@@ -13,7 +13,7 @@ In mol a year of hydrogen and of oxygen.
 
 - Kept at each step of the past (`Ledger`). Four sources reduce: melt O2, serpentine O3, crust O4, sulfur O6.
 - The oxygen of air and sea takes the gas that reduces first, half a molecule for each of hydrogen, then lava takes its part (O11), then the methane of life burns two for each (`methane.md` M5), and what is left stays and goes to space with the heavy air (`air-escape.md` A3). An open sea shares it (O10); while the ground is molten O7 to O9 hold instead.
-- Where the gas that reduces is more, the rest is hydrogen (O12).
+- Where the gas that reduces is more, the rest is hydrogen (O12) and the methane of rock (`methane.md` M6).
 
 ### O2 Gas of the melt (`givenOf`)
 
@@ -21,11 +21,11 @@ In mol a year of hydrogen and of oxygen.
 
 ### O3 Serpentine (`SERPENTINE`)
 
-- Hydrogen of rock the sea turns to serpentine. Under plates, in proportion to the crust made times the share of the surface under sea: 1.2·10^12 a year for the 8.9·10^13 kg (`EARTH_MELT`) of crust an Earth makes under 0.7134 (`EARTH_SEA`) of sea, the 10^7 mol a year on a kilometer of ridge along both flanks of 61 000 km (Worman and others 2016, section 5). Under a still lid none (chosen for play).
+- Hydrogen of rock the sea turns to serpentine. Under plates, in proportion to the crust made times the share of the surface under sea: 1.2·10^12 a year for the 8.9·10^13 kg (`EARTH_MELT`) of crust an Earth makes under 0.7134 (`EARTH_SEA`) of sea, the 10^7 mol a year on a kilometer of ridge along both flanks of 61 000 km (Worman and others 2016, section 5). Under a still lid none (chosen for play). A sixteenth of it is methane (`methane.md` M6).
 
 ### O4 Crust buried and heated (`METAMORPHIC`)
 
-- In proportion to the crust made (chosen for play): 1.2·10^12 for an Earth, the 0.3·10^12 mol of methane a year, 0.6·10^12 of oxygen, that comes of no life (Fiebig and others 2007, as Kasting 2013 gives it), for a crust of 0.25 (`METAMORPHIC_RATIO`) ferric to ferrous iron, the Earth's now (Claire and others 2006, after Holland 1984 and Silver and Chappell 1988).
+- In proportion to the crust made (chosen for play): 1.2·10^12 for an Earth, the 0.3·10^12 mol of methane a year, 0.6·10^12 of oxygen, that comes of no life (Fiebig and others 2007, as Kasting 2013 gives it), for a crust of 0.25 (`METAMORPHIC_RATIO`) ferric to ferrous iron, the Earth's now (Claire and others 2006, after Holland 1984 and Silver and Chappell 1988). All of it is methane (`methane.md` M6).
 - Another crust gives off its ratio over 0.25 to the power −1.7 (`METAMORPHIC_POWER`) times as much, as the gas of metamorphism follows the oxidation of the crust (Catling and others 2001). The power is derived here (E2).
 
 ### O5 Iron of the crust (`breathOf`, its `settle`)
@@ -100,4 +100,4 @@ Elsewhere:
 
 - Hydrogen of the iron of melt that crystallizes (3·10^12 at ridges, Worman and others 2020), of rock of a still lid under its sea, of water a stratosphere lets through below the runaway; sulfur that arcs bring back from plates, most of what volcanoes give off (Kagoshima and others 2015).
 - Oxygen taken by a crust under the sea, held by melt as molecules or taken by the metal of a core, for which no measure was found.
-- Carbon monoxide, sulfur and methane not of life in the air; the slower escape of hydrogen where hard light is too weak to drive it.
+- Carbon monoxide and sulfur in the air; the slower escape of hydrogen where hard light is too weak to drive it.
