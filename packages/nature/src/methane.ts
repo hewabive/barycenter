@@ -20,6 +20,14 @@ const FIRING_MOST = 20;
 const FIRING_POWER = 0.7;
 const SHARE_MOST = 1;
 const NONE: Methane = { share: 0, escaping: 0, burnt: 0, fired: 0, fled: 0, freed: 0, taking: 0 };
+export const BURIED = 0.02;
+const MAKING = (1 - BURIED) / 4;
+
+export interface Eaten extends Methane {
+  eaten: number;
+  made: number;
+  buried: number;
+}
 
 export function burningOf(share: number, face: number): number {
   return (BURNING_MOST * face * share) / (share + BURNING_HALF);
@@ -44,11 +52,17 @@ function heldOf(share: number, fleeing: number, face: number, firing: number): M
   return { share, escaping, burnt, fired, fled: 4 * escaping, freed: 2 * burnt, taking: 2 * fired };
 }
 
-export function methaneHeld(flux: number, face: number, fleeing: number, oxygen = 0): Methane {
+export function methaneHeld(
+  flux: number,
+  face: number,
+  fleeing: number,
+  oxygen = 0,
+  kept = 1,
+): Methane {
   if (!(flux > 0) || !(fleeing > 0) || !(face > 0)) {
     return NONE;
   }
-  const middle = fleeing * BURNING_HALF + BURNING_MOST * face - flux;
+  const middle = fleeing * BURNING_HALF + BURNING_MOST * face * kept - flux;
   const root = Math.sqrt(middle ** 2 + 4 * fleeing * flux * BURNING_HALF);
   const solved =
     middle >= 0 ? (2 * flux * BURNING_HALF) / (middle + root) : (root - middle) / (2 * fleeing);
@@ -56,11 +70,11 @@ export function methaneHeld(flux: number, face: number, fleeing: number, oxygen 
   if (!(firing > 0)) {
     const share = Math.min(SHARE_MOST, solved);
     const escaping = fleeing * share;
-    const burnt = solved > SHARE_MOST ? burningOf(share, face) : flux - escaping;
+    const burnt = solved > SHARE_MOST ? burningOf(share, face) : (flux - escaping) / kept;
     return { share, escaping, burnt, fired: 0, fled: 4 * escaping, freed: 2 * burnt, taking: 0 };
   }
   const sinkOf = (share: number) =>
-    fleeing * share + burningOf(share, face) + firing * share ** FIRING_POWER;
+    fleeing * share + burningOf(share, face) * kept + firing * share ** FIRING_POWER;
   if (sinkOf(SHARE_MOST) <= flux) {
     return heldOf(SHARE_MOST, fleeing, face, firing);
   }
@@ -75,4 +89,16 @@ export function methaneHeld(flux: number, face: number, fleeing: number, oxygen 
     }
   }
   return heldOf(Math.exp((low + high) / 2), fleeing, face, firing);
+}
+
+export function methaneEaten(
+  flux: number,
+  spare: number,
+  face: number,
+  fleeing: number,
+  oxygen = 0,
+): Eaten {
+  const held = methaneHeld(flux + MAKING * spare, face, fleeing, oxygen, 1 - 2 * MAKING);
+  const eaten = spare + held.freed;
+  return { ...held, eaten, made: MAKING * eaten, buried: BURIED * eaten };
 }

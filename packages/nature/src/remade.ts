@@ -115,6 +115,8 @@ function heldOf(name: Named, bodies: Bodies): number {
   throw new Error(`${name} is held, but nothing rides it.`);
 }
 
+const LIFELESS = () => null;
+
 function probeFor(name: Named, run: Run, age: number, detail: number, turn: Turn): Probe {
   const given = run.bodies[name];
   const heading = headingOf(name, run.bodies);
@@ -136,6 +138,7 @@ function probeFor(name: Named, run: Run, age: number, detail: number, turn: Turn
     luck: SUN_LUCK[run.sun],
     seed: run.seed,
     detail,
+    living: LIFELESS,
     ...(kept === undefined ? {} : { kept }),
     ...(delivered === undefined ? {} : { water: delivered }),
     ...(hoard === undefined ? {} : { hoard }),

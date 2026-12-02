@@ -69,7 +69,7 @@ In mol a year of hydrogen and of oxygen.
 
 ### O12 Hydrogen left in the air (`hydrogenOf`)
 
-- What is left of the gas that reduces escapes as fast as hydrogen diffuses up through the air: 2.5·10^13 molecules a second (`ESCAPING`) on a square centimeter of an Earth times its share of the air (Walker 1977, as Claire and others 2006, equation 9, and Catling and others 2001 give it). That share is held in the air whether the body grips hydrogen or not, as Ramirez and Kaltenegger (2017) take it to escape. The methane of life escapes with it and the hydrogen of what light breaks of it joins the gas left (`methane.md` M2 to M4).
+- What is left of the gas that reduces escapes as fast as hydrogen diffuses up through the air: 2.5·10^13 molecules a second (`ESCAPING`) on a square centimeter of an Earth times its share of the air (Walker 1977, as Claire and others 2006, equation 9, and Catling and others 2001 give it). That share is held in the air whether the body grips hydrogen or not, as Ramirez and Kaltenegger (2017) take it to escape. The methane of life escapes with it and the hydrogen of what light breaks of it joins the gas left (`methane.md` M2 to M4), save where life turns all of it into methane (`life.md` L4).
 - The rate grows with the pull and the weight of a molecule of the air, the diffusion kept at that of the Earth (chosen for play). The hydrogen is never more than the heavy air it is in (`SPARE_MOST`), as the coldest band of the step before holds that (chosen for play).
 - It warms by its own pairs (`greenhouse.md` H5); pairs with nitrogen and carbon dioxide are left out.
 

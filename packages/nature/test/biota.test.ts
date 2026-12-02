@@ -4,10 +4,14 @@ import { SOLID_YEARS } from "../src/disks.ts";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { kindled } from "../src/kindling.ts";
 import { lotOf } from "../src/lots.ts";
+import { BURIED, methaneEaten } from "../src/methane.ts";
 import {
   ASTRONOMICAL_UNIT,
+  EARTH_AIR,
   EARTH_MASS,
+  EARTH_RADIUS,
   GIGAYEAR,
+  gravityOf,
   lifeOf,
   SUN_MASS,
   starDawn,
@@ -17,6 +21,7 @@ import {
 import { probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import { recordOf, widening } from "../src/record.ts";
+import { escapeOf } from "../src/redox.ts";
 import { formed } from "../src/shaped.ts";
 import type { Site } from "../src/sites.ts";
 import { type Biota, GASES, type Living, type Physics, type Surface } from "../src/types.ts";
@@ -78,15 +83,31 @@ const made = (living: Living | null): Physics =>
 const late =
   (biota: Partial<Biota>): Living =>
   (time) =>
-    time < FROM ? null : { methane: 0, oxygen: 0, weathering: 1, ground: null, ...biota };
+    time < FROM
+      ? null
+      : { methane: 0, eating: false, oxygen: 0, weathering: 1, ground: null, ...biota };
 const shareOf = (gases: number[], gas: number) => {
   const moles = WEIGHTS.reduce((sum, weight, at) => sum + (gases[at] ?? 0) / weight, 0);
   return moles > 0 ? (gases[gas] ?? 0) / WEIGHTS[gas] / moles : 0;
 };
+const anoxic =
+  (from: number): Living =>
+  (time) =>
+    time < from ? null : { methane: 0, eating: true, oxygen: 0, weathering: 1, ground: null };
+const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
+const { escaping: ESCAPE } = escapeOf(
+  FACE,
+  gravityOf(EARTH_MASS, EARTH_RADIUS),
+  [EARTH_AIR],
+  [28.96],
+);
+const TERA = 1e12 / YEAR;
+const near = (value: number, wanted: number, within: number) =>
+  Math.abs(value - wanted) <= within * Math.max(Math.abs(value), Math.abs(wanted));
 const before = (physics: Physics): Surface[] =>
   (physics.vent?.past ?? []).filter(({ since }) => since < FROM);
 
-const bare = made(null);
+const bare = made(() => null);
 
 test("a body with no life, or with life that gives nothing, is made the same", () => {
   const seen: (Surface | null)[] = [];
@@ -170,7 +191,13 @@ test("oxygen life frees stays in the air only past the gas that reduces", () => 
   const meagre = made((time, past) =>
     time < FROM
       ? null
-      : { methane: 0, oxygen: 0.25 * (past.at(-1)?.reducing ?? 0), weathering: 1, ground: null },
+      : {
+          methane: 0,
+          eating: false,
+          oxygen: 0.25 * (past.at(-1)?.reducing ?? 0),
+          weathering: 1,
+          ground: null,
+        },
   );
   assert.equal(shareOf(meagre.gases, OXYGEN), 0);
   assert.ok(shareOf(meagre.gases, HYDROGEN) < shareOf(bare.gases, HYDROGEN));
@@ -194,8 +221,10 @@ test("oxygen of life burns its methane and stays only where life gives more than
 
 test("a lone body is given life as a made one is", () => {
   const probe = { suns: 1, age: AGE, light: 1, earths: 1 };
-  const lifeless = probeOf(probe);
-  assert.deepEqual(probeOf({ ...probe, living: () => null }), lifeless);
+  const lifeless = probeOf({ ...probe, living: () => null });
+  const drawn = probeOf(probe);
+  assert.ok(drawn.biota?.since !== null && drawn.gases[HYDROGEN] === 0, "the drawn life lives");
+  assert.ok((drawn.gases[METHANE] ?? 0) > (lifeless.gases[METHANE] ?? 0));
   const quick = probeOf({ ...probe, living: late({ weathering: 10 }) });
   assert.ok(shareOf(quick.gases, DIOXIDE) < shareOf(lifeless.gases, DIOXIDE));
 });
@@ -223,4 +252,36 @@ test("from a step that holds a sea a body is followed at most a quarter of a bil
     const ratio = Math.log10(step.since / late[at].since);
     assert.ok(Math.abs(ratio - 1 / 8) < 1e-3, `${step.since / GIGAYEAR}`);
   });
+});
+
+test("each methane life makes takes four hydrogen, and what reduces leaves by escape, light and burial", () => {
+  for (const [spare, rock] of [
+    [1, 0],
+    [10, 0],
+    [20, 0.375],
+    [100, 2],
+  ]) {
+    const held = methaneEaten(rock * TERA, spare * TERA, FACE, ESCAPE);
+    assert.equal(held.eaten, spare * TERA + held.freed);
+    assert.ok(near(held.eaten, 4 * held.made + held.buried, 1e-12), `${spare}`);
+    assert.ok(near(held.buried, BURIED * held.eaten, 1e-12));
+    const sinks = held.escaping + held.burnt + held.fired;
+    assert.ok(near(rock * TERA + held.made, sinks, 1e-9), `${spare}: ${held.made} ${sinks}`);
+    const leaving = 4 * held.escaping + held.freed + held.buried;
+    assert.ok(near((spare + 4 * rock) * TERA, leaving, 1e-9), `${spare}: ${leaving}`);
+  }
+});
+
+test("life without oxygen from 3.8 billion years ago holds the methane of the Archean and takes its hydrogen", () => {
+  const from = AGE - 3.8 * GIGAYEAR;
+  const living = made(anoxic(from));
+  const stepAt = (body: Physics, ago: number) =>
+    (body.vent?.past ?? []).findLast(({ since }) => since <= AGE - ago * GIGAYEAR) as Surface;
+  for (const ago of [3.0, 2.7]) {
+    const gases = stepAt(living, ago).gases ?? [];
+    const methane = shareOf(gases, METHANE);
+    assert.ok(methane > 1e-4 && methane < 1e-2, `${ago}: ${methane}`);
+  }
+  const hydrogen = shareOf(stepAt(living, 2.7).gases ?? [], HYDROGEN);
+  assert.ok(hydrogen < 1e-4, `${hydrogen}`);
 });

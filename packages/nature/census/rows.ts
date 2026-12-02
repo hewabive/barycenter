@@ -155,7 +155,7 @@ function withMethane(parts: number): BodyRow {
   return {
     id: `methane-${parts}`,
     of: "solid",
-    says: `Solid bodies whose rock gave gas that reduces, holding more than ${parts} in a million of methane by mole, all from their rock.`,
+    says: `Solid bodies whose rock gave gas that reduces, holding more than ${parts} in a million of methane by mole, from their rock and the life in it.`,
     holds: ({ physics }) =>
       shareOf(physics, "methane") > parts * MILLIONTH &&
       (physics.vent?.past ?? []).some(({ reducing }) => (reducing ?? 0) > 0),
@@ -414,6 +414,26 @@ export const BODY_ROWS: BodyRow[] = [
     holds: ({ physics }) => (physics.biota?.since ?? null) !== null,
   },
   ...byStar("living", "Bodies in `living`"),
+  {
+    id: "living-methane-10",
+    of: "living",
+    says: "Those holding more than 10 in a million of methane by mole.",
+    holds: ({ physics }) => shareOf(physics, "methane") > 10 * MILLIONTH,
+  },
+  {
+    id: "living-methane-100",
+    of: "living",
+    says: "Those holding more than 100 in a million of methane by mole, the least of the Archean.",
+    holds: ({ physics }) => shareOf(physics, "methane") > 100 * MILLIONTH,
+  },
+  {
+    id: "living-haze-due",
+    of: "living",
+    says: "Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made.",
+    holds: ({ physics }) =>
+      shareOf(physics, "methane") > 0 &&
+      shareOf(physics, "methane") >= 0.1 * shareOf(physics, "carbon dioxide"),
+  },
   {
     id: "living-ever",
     of: "solid",

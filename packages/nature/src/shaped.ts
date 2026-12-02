@@ -42,7 +42,7 @@ import { type Flows, givenOf, ROCK_MOLTEN, riseOf, type Warmth, warmthOf } from 
 import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
 import { lineageOf, livingOf } from "./life.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
-import { methaneHeld } from "./methane.ts";
+import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
 import { type Mixed, UNMIXED } from "./outflow.ts";
 import {
@@ -355,24 +355,21 @@ export function shaped(
       (trap.cold === undefined ? kept : aloftIn(kept, trap.cold, trap.wet)).filter(
         (_, index) => HEAVY[index],
       );
-    let freed = 0;
+    let left = airing?.spare ?? 0;
     const flux = (biota?.methane ?? 0) + (airing?.methane ?? 0);
-    if (airing !== null && flux > 0 && held[METHANE]) {
+    const eating = biota?.eating === true;
+    if (airing !== null && (flux > 0 || (eating && left > 0)) && held[METHANE]) {
       const aloft = aloftOf();
       const { moles, escaping } = escapeOf(airing.face, airing.pull, aloft, HEAVY_WEIGHTS);
       const oxygen = moles > 0 ? aloft[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
-      const methane = methaneHeld(flux, airing.face, escaping, oxygen);
+      const methane = eating
+        ? methaneEaten(flux, left, airing.face, escaping, oxygen)
+        : methaneHeld(flux, airing.face, escaping, oxygen);
       kept[METHANE] += methane.share * moles * WEIGHT_LIST[METHANE];
-      freed = methane.freed;
+      left = eating ? 0 : left + methane.freed;
     }
-    if (airing !== null && airing.spare + freed > 0) {
-      kept[HYDROGEN] += hydrogenOf(
-        airing.spare + freed,
-        airing.face,
-        airing.pull,
-        aloftOf(),
-        HEAVY_WEIGHTS,
-      );
+    if (airing !== null && left > 0) {
+      kept[HYDROGEN] += hydrogenOf(left, airing.face, airing.pull, aloftOf(), HEAVY_WEIGHTS);
     }
     return kept;
   };

@@ -7,7 +7,7 @@ export const HOTTEST_LIFE = 395;
 export const RATE_LEAST = 1e-3;
 export const RATE_MOST = 1e3;
 
-const QUIET: Biota = { methane: 0, oxygen: 0, weathering: 1, ground: null };
+const ANOXIC: Biota = { methane: 0, eating: true, oxygen: 0, weathering: 1, ground: null };
 
 export interface Chance {
   rate: number;
@@ -73,5 +73,5 @@ export function lineageOf(
 }
 
 export function livingOf(lot: Pick<Lot, "origin">): Living {
-  return (time, past) => (lineageOf(lot, past, time).since === null ? null : QUIET);
+  return (time, past) => (lineageOf(lot, past, time).since === null ? null : ANOXIC);
 }

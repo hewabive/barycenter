@@ -14,11 +14,13 @@ import {
 import { GIGAYEAR } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
-import type { Physics, Surface } from "../src/types.ts";
+import { GASES, type Physics, type Surface } from "../src/types.ts";
 
 const MYR = GIGAYEAR / 1000;
 const EARTH = { suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1 };
 const WAITS = 3;
+const HYDROGEN = GASES.indexOf("hydrogen");
+const METHANE = GASES.indexOf("methane");
 
 const pastOf = (body: Physics): Surface[] => body.vent?.past ?? [];
 const lastOf = (past: Surface[]) => past[past.length - 1].since;
@@ -106,7 +108,7 @@ test("life ends when its water dries or runs away, lives on under ice and comes 
   assert.ok(Math.abs(again.window - 0.7 * GIGAYEAR) < 1e-9 * GIGAYEAR, `${again.window}`);
 });
 
-test("life is drawn the same way each time and gives nothing to the air", () => {
+test("life is drawn the same way each time and turns the hydrogen of the air into methane", () => {
   const past = pastOf(plain);
   const lot = { origin: 0x5eed };
   assert.deepEqual(lineageOf(lot, past, lastOf(past)), lineageOf(lot, past, lastOf(past)));
@@ -114,7 +116,9 @@ test("life is drawn the same way each time and gives nothing to the air", () => 
   const living = livingOf(lot);
   const alive = lineageOf(lot, past, lastOf(past)).since !== null;
   assert.equal(living(lastOf(past), past) !== null, alive);
-  assert.deepEqual(probeOf({ ...EARTH, living: () => null }), plain);
-  assert.ok(plain.biota !== undefined && plain.biota.origins >= 0);
+  const lifeless = probeOf({ ...EARTH, living: () => null });
+  assert.ok(plain.biota !== undefined && plain.biota.since !== null, "the drawn life lives");
+  assert.ok((lifeless.gases[HYDROGEN] ?? 0) > 0 && plain.gases[HYDROGEN] === 0);
+  assert.ok((plain.gases[METHANE] ?? 0) > (lifeless.gases[METHANE] ?? 0));
   assert.equal(plain.life, 0);
 });

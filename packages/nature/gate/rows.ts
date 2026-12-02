@@ -197,6 +197,7 @@ const LONE: Lone[] = [
     light: 1,
     earths: 1,
     oceans: 4.12,
+    living: () => null,
     bounds: [EARTH_WARMTH, { of: "nitrogen", least: 0.69, most: 0.89, source: AS_MEASURED }],
   },
   { name: "Mars 0.07 oceans", ...MARS, oceans: 0.07, bounds: [MARS_WARMTH] },
