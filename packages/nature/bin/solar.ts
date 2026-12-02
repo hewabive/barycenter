@@ -43,7 +43,8 @@ function headNow(): string {
   return (
     `Made by \`pnpm solar\` from \`packages/nature/src/solar.ts\` ${digestOf(SOLAR)} and ` +
     `\`packages/nature/solar/card.ts\` ${digestOf(CARD_FILE)}: runs R0 to R7 scored, ` +
-    "`tuned` beside them and never counted; moons ride given orbits."
+    "`tuned` beside them and never counted; the Moon is made with the Earth by tides, " +
+    "other moons ride given orbits."
   );
 }
 

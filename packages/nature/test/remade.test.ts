@@ -2,15 +2,44 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED, type Line, type Reader, type Status } from "../solar/card.ts";
 import { scored, sealedLine, sheetOf, type Told, valuesOf } from "../solar/score.ts";
-import { remadeOf, SOLAR_NOW, solarSketch, solarSurvey } from "../src/remade.ts";
+import { HOUR } from "../src/physics.ts";
+import {
+  MEGAYEAR,
+  pairedAt,
+  remadeBody,
+  remadeOf,
+  SOLAR_NOW,
+  solarSketch,
+  solarSurvey,
+} from "../src/remade.ts";
 import { RUNS, type RunName } from "../src/solar.ts";
 
 test("a run remade names every body it is given, the same each time", () => {
   const made = remadeOf(RUNS.R3, SOLAR_NOW, 1);
   assert.deepEqual(Object.keys(made), Object.keys(RUNS.R3.bodies));
   assert.deepEqual(remadeOf(RUNS.R3, SOLAR_NOW, 1), made);
-  assert.ok(Math.abs(made.Moon.day / 86400 - 27.3) < 0.1);
+  const { month } = pairedAt(RUNS.R3, "Moon", SOLAR_NOW);
+  assert.ok(Math.abs(made.Moon.day / month - 1) < 1e-4);
   assert.equal(made.Pluto.day, made.Charon.day);
+});
+
+test("the Moon of R0 moves outward as the day of the Earth lengthens, the same each time", () => {
+  const born = RUNS.R0.bodies.Earth.born * MEGAYEAR;
+  const times = Array.from({ length: 40 }, (_, at) => born + (SOLAR_NOW - born) * (at / 39) ** 2);
+  const pairs = times.map((time) => pairedAt(RUNS.R0, "Moon", time));
+  const [first] = pairs;
+  assert.ok(Math.abs(first.day / (5.2 * HOUR) - 1) < 1e-6);
+  for (let at = 1; at < pairs.length; at++) {
+    assert.ok(pairs[at].orbit > pairs[at - 1].orbit, `the Moon moves outward, step ${at}`);
+    assert.ok(pairs[at].day > pairs[at - 1].day, `the day lengthens, step ${at}`);
+  }
+  const fresh = structuredClone(RUNS.R0);
+  assert.deepEqual(
+    times.map((time) => pairedAt(fresh, "Moon", time)),
+    pairs,
+  );
+  const earth = remadeBody(RUNS.R0, "Earth", SOLAR_NOW, 1);
+  assert.ok(Math.abs(earth.day / pairs[pairs.length - 1].day - 1) < 1e-4);
 });
 
 test("the Solar System in the generator names its planets and moons with their parents", () => {

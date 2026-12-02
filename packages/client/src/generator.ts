@@ -65,6 +65,7 @@ import {
   surveySystem,
   swayOf,
   syncOf,
+  tidedIn,
   tornAt,
   turnover,
   type Ultraviolet,
@@ -662,13 +663,16 @@ function impactFacts(physics: Physics): Fact[] {
 function factsOf(body: Body): Fact[] {
   const { physics } = body;
   const solar = choice.run !== null;
+  const tided = choice.run !== null && (tidedIn(choice.run) as string[]).includes(body.name);
   const given = (text: string) => (solar ? `${text} · given` : text);
+  const made = (text: string) => (tided ? `${text} · made by tides` : given(text));
   const placed = (text: string) =>
     !solar
       ? text
-      : starborn(physics) || body.parent === 0
+      : starborn(physics) || body.parent === 0 || tided
         ? `${text} · given`
         : `${text} · orbit given, not made`;
+  const reached = (text: string) => (tided && body.parent !== 0 ? made(text) : placed(text));
   const sealed = solar && HELD_OUT_BODIES.includes(body.name);
   const { limb } = physics;
   const parent = body.parent === null ? null : system.bodies[body.parent];
@@ -1053,7 +1057,7 @@ function factsOf(body: Body): Fact[] {
       ],
       [
         "Distance",
-        placed(
+        reached(
           `${lengthOf(physics.orbit)} · ${figure(physics.orbit / parent.physics.radius)} radii of ${parent.name}`,
         ),
       ],
@@ -1090,7 +1094,7 @@ function factsOf(body: Body): Fact[] {
       ["Year", span(physics.year)],
       [
         "Day",
-        given(
+        made(
           physics.lock !== undefined
             ? lockFact(physics)
             : holder === undefined

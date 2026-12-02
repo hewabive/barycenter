@@ -188,7 +188,7 @@
     "R0 Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0],
     "tuned Mercury": ["barren world", 433.3, 0, 0, 0, 0, 0, 0, 0],
     "tuned Venus": ["veiled world", 742.4, 600, 3.09, 328, 268, 0, 0, 0],
-    "tuned Earth": ["sea world", 288.2, 0.859, 0.846, 0.000493, 0, 0.0128, 0.604, 0.0501],
+    "tuned Earth": ["sea world", 287.7, 0.859, 0.846, 0.000521, 0, 0.0124, 0.579, 0.0849],
     "tuned Moon": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0],
     "tuned Mars": ["desert world", 217.3, 0.00999, 0.0000394, 0.00996, 0, 0, 0, 0.0995],
     "tuned Jupiter": ["gas giant", 124.4, 0, 0, 0, 0, 0, 0, 0],
@@ -208,6 +208,6 @@
   "hash": {
     "sketches": ["c8aa68e3948684ca79609b7eb626d4d04db6d38fd31742e43a4f845d188d81f9"],
     "with ages and stars": ["7d25661ea3cb5ba2c106cb7ba65cb5eb05fbe64acd31dfb8436452ac27922f49"],
-    "solar runs": ["ef50c9f66914fd5eb2a409af63df7349f3ce371cdaf483d68542560599f7fca1"]
+    "solar runs": ["d8e829c96afa9455af89c7b1f408cae36c159e1d977a20973456b10647e86b29"]
   }
 }

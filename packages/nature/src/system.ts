@@ -307,7 +307,7 @@ const CRADLE_HIGH = 0.1;
 const ICE_WARM = 0.05;
 const MOON_LARGE = 3;
 const MOON_CLEAR = 1.45;
-const MOON_HOLD = 0.4;
+export const MOON_HOLD = 0.4;
 const BORN_SHARE = 0.05;
 const TIGHT = 0.15;
 const YOUTH_SALT = 0x3c6ef35f;
@@ -345,6 +345,14 @@ const MAX_TILT = 0.45;
 const OPENINGS = ["Ta", "Ke", "Mo", "Vi", "Su", "Ar", "El", "No", "Ri", "Ze", "Ha", "Ol"];
 const MIDDLES = ["ra", "li", "no", "ve", "tu", "sha", "mi", "do", ""];
 const ENDINGS = ["n", "s", "r", "th", "x", "l", "m", "a", "is", "on"];
+
+export function heavyOf(mass: number): number {
+  return mass >= TIED_HEAVY[0] ? TIED_HEAVY[1] : 1;
+}
+
+export function tiedFrom(reach: number, star: number, mass: number): number {
+  return 10 * GIGAYEAR * (reach / (TIED_REACH * Math.cbrt(star / SUN_MASS) * heavyOf(mass))) ** 6;
+}
 
 function recalled<T>(make: (age: number) => T, size: () => number): (age: number) => T {
   let last: { age: number; size: number; made: T } | null = null;
@@ -1356,8 +1364,6 @@ function laid(world: number, plan: Plan): Laid {
     const tiedAt = (years: number) =>
       TIED_REACH * Math.cbrt(star.mass / SUN_MASS) * (years / (10 * GIGAYEAR)) ** (1 / 6);
     const tiedWithin = tiedAt(prime);
-    const tiedFrom = (reach: number, heavy: number) =>
-      10 * GIGAYEAR * (reach / (TIED_REACH * Math.cbrt(star.mass / SUN_MASS) * heavy)) ** 6;
     const wedgeOf = (apart: number, left: number, right: number, centre = star.mass) =>
       Math.min(WEDGE_MOST, (apart / 2) * Math.cbrt((left + right) / (3 * centre)));
     const lightest = (apart: number, gap: number, reach: number, beside: number) =>
@@ -1470,7 +1476,7 @@ function laid(world: number, plan: Plan): Laid {
       const { orbit, mass } = fit;
       spread = orbit / rung;
       spreads.push({ rung, spread });
-      const heavy = mass >= TIED_HEAVY[0] ? TIED_HEAVY[1] : 1;
+      const heavy = heavyOf(mass);
       const tied = orbit < tiedWithin * heavy;
       const wide = lone
         ? flung
@@ -1516,7 +1522,7 @@ function laid(world: number, plan: Plan): Laid {
       const steep = random.next() < 0.1;
       const tilt = steep ? between(random, 0.5, 1.75) : MAX_TILT * random.next();
       const sunk: { by: Sinking | null } = { by: null };
-      const still = tiedFrom(orbit, heavy);
+      const still = tiedFrom(orbit, star.mass, mass);
       const shares = still > READ_MOST ? null : sharesOf(lot.gas, lot.damp, lot.metal);
       const bodied = shares === null ? null : { mass, radius: radiusOf(mass, shares), ...shares };
       const flowing = bodied !== null && wrapped(bodied);

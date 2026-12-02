@@ -1,4 +1,4 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` ef50c9f66914fd5e and `packages/nature/solar/card.ts` 5f6ce7ed8688ff19: runs R0 to R7 scored, `tuned` beside them and never counted; moons ride given orbits.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` d8e829c96afa9455 and `packages/nature/solar/card.ts` 5f6ce7ed8688ff19: runs R0 to R7 scored, `tuned` beside them and never counted; the Moon is made with the Earth by tides, other moons ride given orbits.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |
@@ -64,10 +64,10 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` ef50c9f66914fd5e and `p
 
 | Row | Body | Measure | Bounds | R0 | R0 to R7 | `tuned` |
 | --- | --- | --- | --- | ---: | ---: | ---: |
-| E1 | Earth | ground | 278 to 298 K | 304 | 289 to 324 | 288 |
+| E1 | Earth | ground | 278 to 298 K | 304 | 288 to 324 | 288 |
 | E2 | Earth | nitrogen | 0.3 to 2 bar | 3.69 | 1.36 to 6.81 | 0.846 |
-| E3 | Earth | carbon dioxide | 30 to 3000 ppm | 474 | 177 to 5310 | 573 |
-| E4 | Earth | outside | 0.3 to 3 oceans | 1.58 | 0.9 to 5.09 | 1.04 |
+| E3 | Earth | carbon dioxide | 30 to 3000 ppm | 469 | 195 to 5310 | 606 |
+| E4 | Earth | outside | 0.3 to 3 oceans | 1.58 | 0.899 to 5.09 | 1.04 |
 | E5 | Earth | land | 0.1 to 0.5 share | 0.208 | 0 to 0.354 | 0.28 |
 | E6 | Earth | heat flow | 25 to 70 TW | 37.3 | 37.2 to 37.3 | 37.3 |
 | E7 | Earth | mantle | 1470 to 1770 K | 1620 | 1620 to 1630 | 1620 |
@@ -75,12 +75,12 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` ef50c9f66914fd5e and `p
 | E9 | Earth | dipole | 2.57e+22 to 2.31e+23 A m² | 8.98e+22 | 8.98e+22 to 9.04e+22 | 9.05e+22 |
 | E20 | Earth, 3.5 Gyr ago | ground | 268 to 325 K | 314 | 301 to 333 | 300 |
 | E20 | Earth, 3 Gyr ago | ground | 268 to 325 K | 311 | 296 to 330 | 295 |
-| E20 | Earth, 2.5 Gyr ago | ground | 268 to 325 K | 308 | 293 to 328 | 291 |
+| E20 | Earth, 2.5 Gyr ago | ground | 268 to 325 K | 308 | 293 to 328 | 292 |
 | E20 | Earth, 3.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E20 | Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E20 | Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
-| E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.205 | 0.129 to 0.588 | 0.185 |
-| E21 | Earth, 2.5 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.149 | 0.0841 to 0.477 | 0.125 |
+| E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.205 | 0.143 to 0.588 | 0.213 |
+| E21 | Earth, 2.5 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.149 | 0.0975 to 0.477 | 0.144 |
 | E22 | Earth, 4.2 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E23 | Earth | oxygen | at most 1.00e-6 bar | 0 | 0 | 0 |
 | E25 | Earth, 3.4 Gyr ago | core stirred | yes | 1 | 1 | 1 |

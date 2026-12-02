@@ -8,6 +8,7 @@ export type Hours = number;
 export type Megayears = number;
 export type AstronomicalUnits = number;
 export type Kilometres = number;
+export type Radii = number;
 
 export type Planet =
   | "Mercury"
@@ -51,6 +52,18 @@ export interface Riding {
   ecliptic?: boolean;
 }
 
+export interface Led {
+  around: Planet;
+  first: Radii;
+  stretch: number;
+  slant: Degrees;
+  ecliptic?: boolean;
+}
+
+export interface Tided {
+  first: Hours;
+}
+
 export interface Given {
   earths: Earths;
   iron: number;
@@ -66,9 +79,9 @@ export interface Given {
   vent?: number;
   keeps?: number;
   lean: Degrees;
-  day: Hours | "held";
+  day: Hours | "held" | Tided;
   born: Megayears;
-  path: Heading | Riding;
+  path: Heading | Riding | Led;
 }
 
 export interface SaturnRing {
@@ -157,7 +170,7 @@ const R0_BODIES: Record<Named, Given> = {
     kept: EARTH_WATER / EARTH,
     hoard: { carbon: EARTH_CARBON, nitrogen: EARTH_NITROGEN },
     lean: 23.44,
-    day: 23.9345,
+    day: { first: 5.2 },
     born: IMPACT,
     path: {
       around: "Sun",
@@ -177,7 +190,7 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 6.7,
     day: "held",
     born: IMPACT,
-    path: { around: "Earth", reach: 384400, stretch: 0.0554, slant: 5.16, ecliptic: true },
+    path: { around: "Earth", first: 5, stretch: 0.0554, slant: 5.16, ecliptic: true },
   },
   Mars: {
     ...ROCKY,

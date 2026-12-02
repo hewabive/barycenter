@@ -52,7 +52,7 @@ const GM_KM: Partial<Record<Named, number>> = {
   Charon: 106.1,
 };
 
-const REACH_KM: Record<Named, number> = {
+const REACH_KM: Partial<Record<Named, number>> = {
   Mercury: 0.38709927 * AU_KM,
   Venus: 0.72333566 * AU_KM,
   Earth: 1.00000261 * AU_KM,
@@ -62,7 +62,6 @@ const REACH_KM: Record<Named, number> = {
   Uranus: 19.18916464 * AU_KM,
   Neptune: 30.06992276 * AU_KM,
   Pluto: 5906.4e6,
-  Moon: 384400,
   Io: 421800,
   Europa: 671100,
   Ganymede: 1070400,
@@ -133,10 +132,20 @@ test("masses and orbits are within a part in a thousand of the values cited", ()
     const gm = GM_KM[name];
     const cited = MASS_KG[name] ?? (gm === undefined ? Number.NaN : gm / GRAVITY_KM);
     assert.ok(near(body.earths * EARTH_KG, cited), `${name} mass ${body.earths}`);
-    const { around, reach } = body.path;
-    const km = around === "Sun" ? reach * AU_KM : reach;
-    assert.ok(near(km, REACH_KM[name]), `${name} orbit ${reach}`);
+    const { path } = body;
+    if ("first" in path) {
+      continue;
+    }
+    const km = path.around === "Sun" ? path.reach * AU_KM : path.reach;
+    assert.ok(near(km, REACH_KM[name] ?? Number.NaN), `${name} orbit ${path.reach}`);
   }
+});
+
+test("the Earth starts turning in 5.2 hours with the Moon 5 of its radii away", () => {
+  const { Earth, Moon } = RUNS.R0.bodies;
+  assert.deepEqual(Earth.day, { first: 5.2 });
+  assert.ok("first" in Moon.path && Moon.path.first === 5 && Moon.path.around === "Earth");
+  assert.deepEqual(Object.keys(REACH_KM).sort(), NAMES.filter((name) => name !== "Moon").sort());
 });
 
 test("moons go around the planet they belong to", () => {

@@ -7,7 +7,7 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - Status: CS, a check whose value set or chose a number of the model, so a pass is a regression and never evidence; C, a check seen in the pages of nature but not set on; H, held out, never compared and written only by `pnpm solar --sealed` to a file no agent opens; R, recorded and not scored; N, not represented, with its reason.
 - A row passes in a run when each of its parts lies inside its tolerance; a joint row is one of several parts. It is held when it passes in 6 to 8 of the runs R0 to R7, fragile in 2 to 5 and failed in 0 or 1. The run `tuned` is shown beside them and never counted.
 - Tolerances are wide, as a young model asks (chosen for play), and taken from the notes the card was drawn up in. A value marked unchecked was not read from a published work.
-- Bodies are read at 4567 million years, each laid alone by `remadeBody` in `remade.ts`; moons ride their given orbits, as they are not made yet, and see the Sun at the distance of their planet. A row of the past reads its body laid at that age, as a body is laid once and read at an age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
+- Bodies are read at 4567 million years, each laid alone by `remadeBody` in `remade.ts`; moons other than the Moon ride their given orbits, as they are not made yet, the Moon the path its tides with the Earth make ([solar-system](../solar-system.md)), and all see the Sun at the distance of their planet. A row of the past reads its body laid at that age, as a body is laid once and read at an age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
 
 ## Earth
 
