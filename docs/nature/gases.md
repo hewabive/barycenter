@@ -29,13 +29,13 @@ Tests: `packages/nature/test/heat.test.ts`, `wind.test.ts`; gate `solar` (`rows.
 ### G4 Crust and its heat sources (`PARTITION`, `CRUST_THICKEST`)
 
 - The melt is the crust, of 2900 kg/m³ (`CRUST_DENSE`; Katz and others 2003), and takes heat sources with it by accumulated fractional melting with a partition of 0.002 (`PARTITION`; Morschhauser and others 2011, equations 25 to 28): melt of the mean share F holds (1 − (1 − F)^500)/F times what a kilogram of the mantle holds. The crust keeps them and their heat leaves through the ground.
-- No thicker than the lid, nor than 1.73 GPa (`CRUST_THICKEST`) at its foot, the 65 ± 7 km at most that Semprich and others (2025) find basalt keeps on Venus at 10 K/km before its foot melts or founders (derived with their 3000 kg/m³ and the gravity of Venus). What would lie deeper sinks back with its share of the heat sources (Morschhauser and others 2011).
+- No thicker than the lid, nor than 1.73 GPa (`CRUST_THICKEST`) at its foot, the 65 ± 7 km at most that Semprich and others (2025) find basalt keeps on Venus at 10 K/km before its foot melts or founders (derived with their 3000 kg/m³ and the gravity of Venus). What would lie deeper sinks back with its share of the heat sources (Morschhauser and others 2011). In a step the crust made and the crust that sinks are taken together.
 - Under plates it sinks back as fast as plates renew the ground, the square of their thickness over 1.16 times the diffusivity, 160 million years on the Earth (chosen for play).
 
 ### G5 Gas that leaves (`cooked`)
 
 - 0.2 (`ERUPTED`) of the melt erupts (Driscoll and Barnes 2015).
-- Gas leaves each second from 0.2 (`ERUPTED`) of the lesser of the mantle that rises and the melt over 0.2 (`DRAINING`): as much mantle as melts, so gas follows melt (Kite and others 2009), until the mean share molten passes 0.2 (chosen for play, so that an Earth with plates passes 0.25 of its mantle through melt by 4.567 billion years; 0.247 here, E1).
+- Gas leaves each second from 0.2 (`ERUPTED`) of the lesser of the mantle that rises and the melt over 0.2 (`DRAINING`): as much mantle as melts, so gas follows melt (Kite and others 2009), until the mean share molten passes 0.2 (chosen for play, so that an Earth with plates passes 0.25 of its mantle through melt by 4.567 billion years; 0.244 here, E1).
 - The share passed is 1 − e^(−mantle passed/mantle); it gives off the nitrogen of the rock (`nitrogen.md` N3). Carbon and water leave by the rock that rises through its onset of melting instead (`carbon.md` C3, `water.md` W7).
 
 ### G6 Oxygen of the mantle (`redoxOf`, `REDOX`)
@@ -74,6 +74,7 @@ In `heat.test.ts`, by the start of its test's name:
 - "melt and the gas": an Earth melts 6 to 12·10^13 kg a year, over 3 times as much at 1 billion years; Mars and Mercury melt then and not now.
 - "melt leaves a crust": Mars 30 to 75 km with 0.3 to 0.8 of its heat sources, Mercury 17 to 53 km, the Earth under 12 km with under 0.05, the Moon under 10^9 kg a year at 3.5 billion years.
 - "Io is heated": 1 to 20 mm of melt a year over its face.
+- "melt and gas under a still lid": Venus at detail 4 passes as much mantle and melts as much now as at 1, within 5 percent (chosen for play).
 - "the gas of a mantle splits": hydrogen over water 0.015 to 0.03 at 3.5 above, 0.7 to 1.5 at the buffer; monoxide over dioxide 0.7 to 1.5 a decade above; half of the water kept (0.4 to 0.6) under 1 bar.
 
 Elsewhere:
@@ -84,7 +85,7 @@ Elsewhere:
 ## Known wrong
 
 - The gas that reduces of an Earth comes to 5.4·10^11 mol a year (3.3·10^11 from its mantle's carbon alone, G7) where Kasting (2013) reckons 4.8·10^12 for its volcanoes, their sulfur among them. Issue #48.
-- Melt and gas under a still lid depend on the length of steps: with steps a quarter as long an Earth makes 14 km³ a year at 3.16 billion years in place of 24, Venus 2.1 now in place of 3.1, and five Earths pass 0.158 of their mantle in place of 0.200 (E11). Issue #61.
+- Under a still lid steps a quarter as long make five Earths pass 0.149 of their mantle in place of 0.158 and an Earth melt 12.5 km³ a year at 3.16 billion years in place of 16 (E11). Issue #61.
 - The Moon makes 1.3·10^9 km³ of crust, 1.2 km³ a year at its most, where its maria hold 10^7 km³ and came at some 0.01 (E5). Issue #62.
 - Beyond the frost line grip stands in for a missing rule: the past of those bodies is not walked and hard light takes nothing from them (E9). No issue yet.
 

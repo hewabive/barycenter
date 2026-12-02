@@ -110,7 +110,7 @@ const ROCKS: Rock[] = [
     light: 5.43,
     earths: 2.38,
     bare: { most: 1, source: "Ih and others 2026" },
-    held: 55,
+    held: 60,
   },
   {
     name: "LHS 1140 c",

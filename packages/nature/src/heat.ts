@@ -955,7 +955,6 @@ function cooked(
   const stepsMost = STEPS_MOST * detail;
   const longest = age / (STEPS * detail);
   for (let step = 0; step < stepsMost && time < age; step++) {
-    const stir = stirAt(rock);
     const surface = reckon(
       time,
       1 - Math.exp(-processed / mantle),
@@ -963,7 +962,7 @@ function cooked(
       { ...flows, crust },
       riseOf(rock, moving),
       lost + melt + kindled + kneadedOf(tide),
-      beneathOf(rock, deep, stir, (melt + kindled + kneadedOf(tide)) / face),
+      beneathOf(rock, deep, stirAt(rock), (melt + kindled + kneadedOf(tide)) / face),
     );
     if (!walking || surface.since !== since) {
       since = surface.since;
@@ -980,164 +979,191 @@ function cooked(
     }
     const steam = (surface.gases?.[STEAM] ?? 0) * surface.air;
     const under = Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0);
-    drop = Math.max(rockHeatAt(rock, steam) - under, 1e-3);
-    const still = (ROCK_CONDUCT * drop) / deep;
-    const free = Math.max(still, (ROCK_CONDUCT * stir * drop ** (4 / 3)) / ROCK_CRIT ** (1 / 3));
-    const lidded = Math.max(
-      still,
-      LID * ROCK_CONDUCT * stir * ((GAS_CONSTANT * rock * rock) / ROCK_BARRIER) ** (4 / 3),
-    );
-    lost = (moving ? free : Math.min(free, lidded)) * face;
-    const base = rock * lift;
-    const gap = state.top - base;
-    const foot = thick((state.top + base) / 2) ** (1 - deepened) * ROCK_VISCOUS_DEEP ** deepened;
-    const led = (ROCK_CONDUCT * gap) / deep;
-    const risen =
-      ROCK_CONDUCT_DEEP *
-      Math.max(gap, 0) *
-      ((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT)) ** (1 / 3);
-    passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
-    const decay = mantle * decayOf(time);
-    kindled = decay * enriched;
-    const gained =
-      decay - kindled + (tide?.step(time, lost + melt + kindled, surface.heat) ?? 0) + passed;
-    const balanced = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
-    const lid = moving ? balanced : Math.min(deep, shell);
-    const stiffening = (STILL_RHEOLOGY * GAS_CONSTANT * rock * rock) / ROCK_BARRIER;
-    const upwelling = moving
-      ? (UPWELLING * ROCK_SPREAD * face * top) / lid
-      : (STILL_RISE * Math.max(0, lost - still * face)) / (ROCK_HEAT * stiffening);
-    const depleted = Math.min(DEPLETED, (DEPLETED * crust) / (CRUST_DENSE * DEPLETING * silicate));
-    const share = meltShareOf(rock - depleted, moving ? 0 : top * pull * lid);
-    magma = upwelling * share;
-    const carried = ROCK_HEAT * drop + MELT_LATENT;
-    const piped = moving ? 0 : magma * carried;
-    const warming = (gained - lost - piped) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
     while (end + 1 < nodes.length && nodes[end] <= time) {
       end += 1;
     }
     const until = Math.min(nodes[end] ?? age, stops(time), age);
-    const span = Math.min(
-      until - time,
-      Math.max(time, SPAN_FROM) * spanShare,
-      until < age ? age : longest,
-      warming > 0 && rock >= ROCK_MOLTEN ? age : pace * Math.abs(rock / (warming || 1e-30)),
-      cored ? pace * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
-    );
-    const capping = ((ROCK_MOLTEN - rock) / span) * (mantle * ROCK_HEAT * 0.5 * (1 + lift));
-    const spare = gained - lost - piped - capping;
-    const overflow = !moving && share > 0 && spare > 0 ? spare / carried : 0;
-    magma += overflow;
-    const melting = upwelling + (overflow > 0 ? overflow / share : 0);
-    const rising = ERUPTED * Math.min(melting, magma / DRAINING);
-    const flooded = Math.max(0, surface.flooded);
-    const floor = flooded > 0 ? (pull * Math.max(0, surface.water)) / (flooded * face) : 0;
-    const drawn = share > 0 ? share / (WATER_PARTITION + share * (1 - WATER_PARTITION)) : 0;
-    const column = Math.max(0, onsetOf(rock - depleted) / (top * pull) - (moving ? 0 : lid));
-    const reached = moving ? melting * (column / lid) : melting;
-    const vented = moving
-      ? Math.min(1, (RIDGE_VENTING * SEAFLOOR) / Math.max(floor, 1))
-      : ERUPTED * (1 - keptInMelt(air));
-    const draining = (reached * drawn * vented) / mantle;
-    const hydrated = HYDRATED_DEPTH[0];
-    const deepest = HYDRATED_DEPTH[1];
-    const soaking = moving
-      ? ((face * flooded * UPWELLING * ROCK_SPREAD) / lid ** 2) *
-        HYDRATED *
-        subductedOf(rock) *
-        Math.min(deepest, (hydrated * floor) / SEAFLOOR)
-      : flooded > 0 && bound < CRUST_SOAKED * face
-        ? CRUST_SOAKING * face * flooded
-        : 0;
-    venting = draining * damp;
-    const freed = share > 0 ? share / (CARBON_PARTITION + share * (1 - CARBON_PARTITION)) : 0;
-    sweeping = (reached * freed) / mantle;
-    const crustal = depthOf(crust);
-    const decarbonated =
-      moving || crust <= 0
-        ? Number.POSITIVE_INFINITY
-        : decarbonatedAt(surface.heat, (lost + kindled) / face, (kindled * CRUST_DENSE) / crust);
-    const burying = crustal > decarbonated ? magma / shellOf(decarbonated) : 0;
-    const sinking =
-      !moving &&
-      burying === 0 &&
-      crust > 0 &&
-      crust >= (1 - ROUNDED) * shellOf(Math.min(lid, sinks))
-        ? magma / crust
-        : 0;
-    flows.swept += sweeping * span;
-    flows.renewed += moving ? ((UPWELLING * ROCK_SPREAD) / lid ** 2) * span : 0;
-    flows.buried += burying * span;
-    flows.sunk += sinking * span;
-    flows.melted += magma * span;
-    flows.vented += draining * damp * span;
-    if (walking && dampThen > 0) {
-      const settled = draining > 0 ? soaking / draining : 0;
-      const next =
-        draining > 0
-          ? settled + (damp - settled) * Math.exp(-draining * span)
-          : damp + soaking * span;
-      const most = Math.min(room, Math.max(damp, dampThen + Math.max(0, waterThen)));
-      const gained = Math.min(most, Math.max(0, next)) - damp;
-      bound = moving ? 0 : Math.min(CRUST_SOAKED * face, bound + Math.max(0, gained));
-      damp += gained;
-    }
-    rate = (Math.exp(-processed / mantle) * rising) / mantle;
-    processed += rising * span;
-    if (magma > 0) {
-      const taken = -Math.expm1(Math.log1p(-share) / PARTITION) / share;
-      enriched = 1 + (enriched - 1) * Math.exp((-magma * taken * span) / (mantle - crust));
-      crust += magma * span;
-    }
-    if (moving) {
-      const kept = Math.exp((-UPWELLING * ROCK_SPREAD * span) / lid ** 2);
-      crust *= kept;
-      enriched *= kept;
-    }
-    if (moving) {
-      shell = balanced;
-    } else {
-      const sensible = top * ROCK_HEAT * stiffening;
-      const piping =
-        (magma * (ERUPTED * (MELT_LATENT + ROCK_HEAT * stiffening) - (1 - ERUPTED) * MELT_LATENT)) /
-        face;
-      const reach = sensible * shell - (lost / face - piping) * span;
-      shell = Math.min(
-        deep,
-        (reach + Math.sqrt(reach * reach + 4 * sensible * ROCK_CONDUCT * drop * span)) /
-          (2 * sensible),
+    const start = { rock, stored, state, shell, crust, enriched };
+    let span = 0;
+    let kneading = 0;
+    for (const midway of [true, false]) {
+      const stir = stirAt(rock);
+      drop = Math.max(rockHeatAt(rock, steam) - under, 1e-3);
+      const still = (ROCK_CONDUCT * drop) / deep;
+      const free = Math.max(still, (ROCK_CONDUCT * stir * drop ** (4 / 3)) / ROCK_CRIT ** (1 / 3));
+      const lidded = Math.max(
+        still,
+        LID * ROCK_CONDUCT * stir * ((GAS_CONSTANT * rock * rock) / ROCK_BARRIER) ** (4 / 3),
       );
-    }
-    const most = shellOf(Math.min(deep, shell, sinks));
-    if (crust > most) {
-      enriched *= most / crust;
-      crust = most;
-    }
-    const next = rock + warming * span;
-    melt = piped + (next > ROCK_MOLTEN ? gained - lost - piped : 0);
-    rock = Math.min(ROCK_MOLTEN, next);
-    time = span === until - time ? until : time + span;
-    if (past.length < nodes.length && nodes[past.length] <= time) {
-      recorded(
-        past,
-        nodes,
-        time,
-        processed,
-        mantle,
-        rate,
-        magma,
-        lost + melt + kindled,
-        face,
-        moving,
-        air,
-        damp,
-        venting,
-        tide,
+      lost = (moving ? free : Math.min(free, lidded)) * face;
+      const base = rock * lift;
+      const gap = state.top - base;
+      const foot = thick((state.top + base) / 2) ** (1 - deepened) * ROCK_VISCOUS_DEEP ** deepened;
+      const led = (ROCK_CONDUCT * gap) / deep;
+      const risen =
+        ROCK_CONDUCT_DEEP *
+        Math.max(gap, 0) *
+        ((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT)) ** (1 / 3);
+      passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
+      const decay = mantle * decayOf(midway ? time : time + span / 2);
+      kindled = decay * enriched;
+      kneading = midway ? (tide?.step(time, lost + melt + kindled, surface.heat) ?? 0) : kneading;
+      const gained = decay - kindled + kneading + passed;
+      const balanced = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
+      const lid = moving ? balanced : Math.min(deep, shell);
+      const stiffening = (STILL_RHEOLOGY * GAS_CONSTANT * rock * rock) / ROCK_BARRIER;
+      const upwelling = moving
+        ? (UPWELLING * ROCK_SPREAD * face * top) / lid
+        : (STILL_RISE * Math.max(0, lost - still * face)) / (ROCK_HEAT * stiffening);
+      const depleted = Math.min(
+        DEPLETED,
+        (DEPLETED * crust) / (CRUST_DENSE * DEPLETING * silicate),
       );
-    }
-    if (cored) {
-      stored -= (passed * span) / core;
-      state = coreAt(stored);
+      const share = meltShareOf(rock - depleted, moving ? 0 : top * pull * lid);
+      magma = upwelling * share;
+      const carried = ROCK_HEAT * drop + MELT_LATENT;
+      const piped = moving ? 0 : magma * carried;
+      const warming = (gained - lost - piped) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
+      span = midway
+        ? Math.min(
+            until - time,
+            Math.max(time, SPAN_FROM) * spanShare,
+            until < age ? age : longest,
+            warming > 0 && rock >= ROCK_MOLTEN ? age : pace * Math.abs(rock / (warming || 1e-30)),
+            cored ? pace * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
+          )
+        : span;
+      const capping = ((ROCK_MOLTEN - start.rock) / span) * (mantle * ROCK_HEAT * 0.5 * (1 + lift));
+      const spare = gained - lost - piped - capping;
+      const overflow = !moving && share > 0 && spare > 0 ? spare / carried : 0;
+      magma += overflow;
+      if (!midway) {
+        const melting = upwelling + (overflow > 0 ? overflow / share : 0);
+        const rising = ERUPTED * Math.min(melting, magma / DRAINING);
+        const flooded = Math.max(0, surface.flooded);
+        const floor = flooded > 0 ? (pull * Math.max(0, surface.water)) / (flooded * face) : 0;
+        const drawn = share > 0 ? share / (WATER_PARTITION + share * (1 - WATER_PARTITION)) : 0;
+        const column = Math.max(0, onsetOf(rock - depleted) / (top * pull) - (moving ? 0 : lid));
+        const reached = moving ? melting * (column / lid) : melting;
+        const vented = moving
+          ? Math.min(1, (RIDGE_VENTING * SEAFLOOR) / Math.max(floor, 1))
+          : ERUPTED * (1 - keptInMelt(air));
+        const draining = (reached * drawn * vented) / mantle;
+        const hydrated = HYDRATED_DEPTH[0];
+        const deepest = HYDRATED_DEPTH[1];
+        const soaking = moving
+          ? ((face * flooded * UPWELLING * ROCK_SPREAD) / lid ** 2) *
+            HYDRATED *
+            subductedOf(rock) *
+            Math.min(deepest, (hydrated * floor) / SEAFLOOR)
+          : flooded > 0 && bound < CRUST_SOAKED * face
+            ? CRUST_SOAKING * face * flooded
+            : 0;
+        venting = draining * damp;
+        const freed = share > 0 ? share / (CARBON_PARTITION + share * (1 - CARBON_PARTITION)) : 0;
+        sweeping = (reached * freed) / mantle;
+        const crustal = depthOf(crust);
+        const decarbonated =
+          moving || crust <= 0
+            ? Number.POSITIVE_INFINITY
+            : decarbonatedAt(
+                surface.heat,
+                (lost + kindled) / face,
+                (kindled * CRUST_DENSE) / crust,
+              );
+        const burying = crustal > decarbonated ? magma / shellOf(decarbonated) : 0;
+        const sinking =
+          !moving &&
+          burying === 0 &&
+          crust > 0 &&
+          crust >= (1 - ROUNDED) * shellOf(Math.min(lid, sinks))
+            ? magma / crust
+            : 0;
+        ({ rock, stored, state, shell, crust, enriched } = start);
+        flows.swept += sweeping * span;
+        flows.renewed += moving ? ((UPWELLING * ROCK_SPREAD) / lid ** 2) * span : 0;
+        flows.buried += burying * span;
+        flows.sunk += sinking * span;
+        flows.melted += magma * span;
+        flows.vented += draining * damp * span;
+        if (walking && dampThen > 0) {
+          const settled = draining > 0 ? soaking / draining : 0;
+          const next =
+            draining > 0
+              ? settled + (damp - settled) * Math.exp(-draining * span)
+              : damp + soaking * span;
+          const most = Math.min(room, Math.max(damp, dampThen + Math.max(0, waterThen)));
+          const gained = Math.min(most, Math.max(0, next)) - damp;
+          bound = moving ? 0 : Math.min(CRUST_SOAKED * face, bound + Math.max(0, gained));
+          damp += gained;
+        }
+        rate = (Math.exp(-processed / mantle) * rising) / mantle;
+        processed += rising * span;
+      }
+      const length = midway ? span / 2 : span;
+      if (magma > 0) {
+        const taken = -Math.expm1(Math.log1p(-share) / PARTITION) / share;
+        const ceiling = moving ? Number.POSITIVE_INFINITY : shellOf(Math.min(deep, shell, sinks));
+        const grown = crust + magma * length;
+        const gaining = (magma * taken) / (mantle - crust);
+        const cut = grown > ceiling ? (grown - ceiling) / (length * Math.max(ceiling, 1)) : 0;
+        const settled = gaining / (gaining + cut);
+        enriched = settled + (enriched - settled) * Math.exp(-(gaining + cut) * length);
+        crust = Math.min(ceiling, grown);
+      }
+      if (moving) {
+        const kept = Math.exp((-UPWELLING * ROCK_SPREAD * length) / lid ** 2);
+        crust *= kept;
+        enriched *= kept;
+      }
+      if (moving) {
+        shell = balanced;
+      } else {
+        const sensible = top * ROCK_HEAT * stiffening;
+        const piping =
+          (magma *
+            (ERUPTED * (MELT_LATENT + ROCK_HEAT * stiffening) - (1 - ERUPTED) * MELT_LATENT)) /
+          face;
+        const reach = sensible * shell - (lost / face - piping) * length;
+        shell = Math.min(
+          deep,
+          (reach + Math.sqrt(reach * reach + 4 * sensible * ROCK_CONDUCT * drop * length)) /
+            (2 * sensible),
+        );
+      }
+      const most = shellOf(Math.min(deep, shell, sinks));
+      if (crust > most) {
+        enriched *= most / crust;
+        crust = most;
+      }
+      const next = rock + warming * length;
+      rock = Math.min(ROCK_MOLTEN, next);
+      if (cored) {
+        stored -= (passed * length) / core;
+        state = coreAt(stored);
+      }
+      if (!midway) {
+        melt = piped + (next > ROCK_MOLTEN ? gained - lost - piped : 0);
+        time = span === until - time ? until : time + span;
+        if (past.length < nodes.length && nodes[past.length] <= time) {
+          recorded(
+            past,
+            nodes,
+            time,
+            processed,
+            mantle,
+            rate,
+            magma,
+            lost + melt + kindled,
+            face,
+            moving,
+            air,
+            damp,
+            venting,
+            tide,
+          );
+        }
+      }
     }
   }
   const flux = cored ? passed / seam : 0;

@@ -389,6 +389,16 @@ test("rock gives off its gas as it melts, and a heavy lid stops it", () => {
   );
 });
 
+test("melt and gas under a still lid hang little on the length of steps", () => {
+  const venus = made(0.815 * EARTH_MASS, 0.325, 0, 737);
+  const [coarse, fine] = [1, 4].map((detail) => warmthOf({ ...venus, detail }, null));
+  assert.ok(coarse && fine && !coarse.plates && coarse.magma > 0);
+  for (const measure of ["degassed", "magma"] as const) {
+    const [was, is] = [coarse[measure], fine[measure]];
+    assert.ok(Math.abs(was / is - 1) < 0.05, `${measure}: ${was}, ${is}`);
+  }
+});
+
 test("melt and the gas it carries wane as a mantle cools and its lid thickens", () => {
   const wet = (physics: Physics): Physics => ({
     ...physics,
