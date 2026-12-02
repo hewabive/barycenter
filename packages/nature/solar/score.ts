@@ -1,0 +1,132 @@
+import type { Remade } from "../src/remade.ts";
+import type { RunName } from "../src/solar.ts";
+import type { Line, Part, Status } from "./card.ts";
+
+export type Values = Record<string, (number | null)[]>;
+export type Told = Partial<Record<RunName, Values>>;
+export type Verdict = "held" | "fragile" | "fails" | "set" | "recorded";
+
+export interface Scored {
+  line: Line;
+  passes: number;
+  verdict: Verdict;
+  tuned: boolean | null;
+  values: Partial<Record<RunName, (number | null)[]>>;
+}
+
+const SHOWN: Status[] = ["CS", "C", "R"];
+const SEALED: Status[] = ["H"];
+const HELD = 0.75;
+const FRAGILE = 0.25;
+const DIGITS = 3;
+const PLAIN = [1e-3, 1e5];
+
+export function chosenOf(card: Line[], sealed: boolean): Line[] {
+  const statuses = sealed ? SEALED : SHOWN;
+  return card.filter(({ status }) => statuses.includes(status));
+}
+
+export function valuesOf(card: Line[], made: Remade, sealed: boolean): Values {
+  return Object.fromEntries(
+    chosenOf(card, sealed).map(({ id, parts }) => [id, parts.map((part) => part.of(made))]),
+  );
+}
+
+function within({ least, most }: Part, value: number | null): boolean {
+  return (
+    typeof value === "number" &&
+    value >= (least ?? Number.NEGATIVE_INFINITY) &&
+    value <= (most ?? Number.POSITIVE_INFINITY)
+  );
+}
+
+export function passedIn(line: Line, values: (number | null)[] | undefined): boolean {
+  return values !== undefined && line.parts.every((part, at) => within(part, values[at]));
+}
+
+export function verdictOf(status: Status, passes: number, counted: number): Verdict {
+  if (status === "CS") {
+    return "set";
+  }
+  if (status === "R") {
+    return "recorded";
+  }
+  return passes >= HELD * counted ? "held" : passes >= FRAGILE * counted ? "fragile" : "fails";
+}
+
+export function scored(card: Line[], told: Told, sealed: boolean): Scored[] {
+  return chosenOf(card, sealed).map((line) => {
+    const valuesIn = (run: RunName) => told[run]?.[line.id];
+    const passes = line.runs.filter((run) => passedIn(line, valuesIn(run))).length;
+    const tuned = valuesIn("tuned");
+    const values = Object.fromEntries(
+      Object.entries(told).map(([run, measured]) => [run, measured?.[line.id] ?? []]),
+    );
+    return {
+      line,
+      passes,
+      verdict: verdictOf(line.status, passes, line.runs.length),
+      tuned: tuned === undefined ? null : passedIn(line, tuned),
+      values,
+    };
+  });
+}
+
+function said(value: number | null | undefined): string {
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    return "none";
+  }
+  const plain = value === 0 || (Math.abs(value) >= PLAIN[0] && Math.abs(value) < PLAIN[1]);
+  return plain ? String(Number(value.toPrecision(DIGITS))) : value.toExponential(DIGITS - 1);
+}
+
+function boundsOf({ least, most, unit }: Part): string {
+  if (least === undefined) {
+    return `at most ${said(most)} ${unit}`;
+  }
+  return most === undefined
+    ? `${said(least)} ${unit} or more`
+    : `${said(least)} to ${said(most)} ${unit}`;
+}
+
+function spanOf(values: (number | null)[]): string {
+  const known = values.filter(
+    (value): value is number => typeof value === "number" && !Number.isNaN(value),
+  );
+  if (known.length === 0) {
+    return "none";
+  }
+  const [least, most] = [Math.min(...known), Math.max(...known)];
+  return least === most ? said(least) : `${said(least)} to ${said(most)}`;
+}
+
+export function sheetOf(head: string, scores: Scored[]): string {
+  const rows = scores.map(({ line, passes, verdict, tuned }) => {
+    const mark = tuned === null ? "none" : tuned ? "passes" : "fails";
+    return `| ${line.id} | ${line.observable} | ${line.status} | ${passes} of ${line.runs.length} | ${verdict} | ${mark} |`;
+  });
+  const parts = scores.flatMap(({ line, values }) =>
+    line.parts.map((part, at) => {
+      const counted = line.runs.map((run) => values[run]?.[at] ?? Number.NaN);
+      const tuned = values.tuned?.[at];
+      return `| ${line.id} | ${part.body} | ${part.measure} | ${boundsOf(part)} | ${said(values.R0?.[at])} | ${spanOf(counted)} | ${said(tuned)} |`;
+    }),
+  );
+  return [
+    head,
+    "",
+    "| Row | Observable | Status | Runs inside | Score | `tuned` |",
+    "| --- | --- | --- | ---: | --- | --- |",
+    ...rows,
+    "",
+    "| Row | Body | Measure | Bounds | R0 | R0 to R7 | `tuned` |",
+    "| --- | --- | --- | --- | ---: | ---: | ---: |",
+    ...parts,
+    "",
+  ].join("\n");
+}
+
+export function sealedLine(shown: string, scores: Scored[]): string {
+  const count = scores.length;
+  return `${shown}: ${count} held-out ${count === 1 ? "row" : "rows"}`;
+}

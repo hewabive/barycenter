@@ -8,3 +8,4 @@ saves/
 *.tsbuildinfo
 .DS_Store
 .claude/worktrees/
+sealed/

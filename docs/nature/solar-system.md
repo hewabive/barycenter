@@ -42,7 +42,8 @@ The Solar System made again by the model, body by body, as a lasting check of it
 - The Earth turns at its present day and the moons ride their present orbits, as given, until their tides are made: their first orbits are not yet laid.
 - Moons are laid as lone bodies under the Sun, without the light or the kneading of their planet.
 
-## How a row will be scored
+## How a row is scored
 
+- The card of rows, each with its value, source, tolerance and status, is in [evidence](evidence/solar-system.md); `pnpm solar` makes the runs and scores it into `docs/generated/solar.md`.
 - A row of the card is scored by the share of R0 to R7 inside its tolerance: held at 6 to 8 of 8, fragile at 2 to 5, failed at 0 or 1. Eight runs are not a probability: a held row is robust to them.
-- A row whose value set a number of the model is a regression, never evidence. Held-out rows, never compared with the model, are sealed: only a command of their own writes them, to a file no agent reads.
+- A row whose value set a number of the model is a regression, never evidence. Held-out rows, never compared with the model, are sealed: only `pnpm solar --sealed` writes them, to a file no agent reads.

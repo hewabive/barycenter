@@ -13,6 +13,7 @@
     "stability": "node bin/stability.ts",
     "consistency": "node bin/consistency.ts",
     "gate": "node bin/gate.ts",
-    "census": "node bin/census.ts"
+    "census": "node bin/census.ts",
+    "solar": "node bin/solar.ts"
   }
 }

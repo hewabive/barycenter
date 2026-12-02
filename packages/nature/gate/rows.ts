@@ -10,6 +10,8 @@ import {
 } from "../src/index.ts";
 import { iceOf, openOf } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
+import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
+import { RUNS } from "../src/solar.ts";
 import { createSystem } from "../src/stub.ts";
 import type { Gas, Sketch } from "../src/types.ts";
 import type { Bound, Cell, Row } from "./compare.ts";
@@ -317,12 +319,24 @@ function known(list: Known[], detail: number): Row[] {
   });
 }
 
+const REMADE = ["R0", "tuned"] as const;
+
+function made(detail: number): Row[] {
+  return REMADE.flatMap((run) =>
+    Object.entries(remadeOf(RUNS[run], SOLAR_NOW, detail)).map(([body, physics]) => ({
+      name: `${run} ${body}`,
+      cells: read(physics),
+    })),
+  );
+}
+
 export const BODIES = {
   measured,
   solar,
   venus,
   named: (detail: number) => known(NAMED, detail),
   edges: (detail: number) => known(EDGES, detail),
+  made,
 };
 
 const SKETCHED = 400;
