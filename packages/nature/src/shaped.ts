@@ -1641,7 +1641,7 @@ export function shaped(
       ...(made.winter === undefined ? {} : { winter: trimmedWinter(made.winter) }),
       ...(made.rain === undefined ? {} : { rain: trimmedRain(made.rain) }),
       ...(made.limb === null ? {} : { limb: trimmedLimb(made.limb) }),
-      ...(vent === null || vent.past.length === 0
+      ...(vent === null || vent.past.length === 0 || living !== null
         ? {}
         : {
             biota: trimmedLineage(lineageOf(lot, vent.past, vent.past[vent.past.length - 1].since)),

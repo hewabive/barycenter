@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 459d103eb728b21f, by the rows of `packages/nature/census` 07d7409a261d8045: 1500 systems of the set first (seeds 1 and up).
+Made by `pnpm census` from `packages/nature/src` d7fb369b03016630, by the rows of `packages/nature/census` 07d7409a261d8045: 1500 systems of the set first (seeds 1 and up).
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -9,8 +9,8 @@ Made by `pnpm census` from `packages/nature/src` 459d103eb728b21f, by the rows o
 | `solid` | 19 536 | 24 559 `bodies` | Bodies with iron, rock or ice in them that are not in `gas`: planets, moons and lumps. |
 | `moons` | 11 571 | 19 536 `solid` | Solid bodies that circle a body with iron, rock or ice in it. |
 | `sea` | 154 | 19 536 `solid` | Solid bodies with open water now: those whose class is ocean, sea, eyeball or living world. |
-| `ocean` | 119 | 154 `sea` | Those whose class is ocean world. |
-| `eyeball` | 9 | 154 `sea` | Those whose class is eyeball world. |
+| `ocean` | 66 | 154 `sea` | Those whose class is ocean world. |
+| `eyeball` | 1 | 154 `sea` | Those whose class is eyeball world. |
 | `sea-m` | 62 | 154 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
 | `sea-k` | 20 | 154 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
 | `sea-g` | 13 | 154 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |

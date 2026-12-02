@@ -1,4 +1,5 @@
 import {
+  aliveOf,
   BANDS,
   type Body,
   createRandom,
@@ -1005,12 +1006,13 @@ export function recipeOf(body: Body): [name: string, share: number][] {
   const { airy, hot, wet, icy, thick } = skinShares(physics);
   const dry = wet ? 0 : 1 - icy;
   const seas = wet ? 1 - icy : 0;
+  const living = aliveOf(physics) ? 1 : 0;
   return [
     ["bare rock", dry * (1 - airy) * (1 - hot)],
     ["desert", dry * airy * (1 - hot)],
     ["charred rock", dry * hot],
-    ["sea", seas * (1 - physics.life)],
-    ["living", seas * physics.life],
+    ["sea", seas * (1 - living)],
+    ["living", seas * living],
     ["ice", icy],
     ["under ice and snow", (1 - icy) * rimeOf(physics).share],
     ["under fog", thick],
@@ -1033,7 +1035,7 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const rock = ground(BARREN, (shade) => varied(shade, turn, 0.5 + 3 * vivid, bright));
   const sand = ground(DESERT, (shade) => varied(shade, turn, 0.8 + 0.4 * vivid, bright));
   const dry = merged(merged(rock, sand, airy), CHARRED, hot);
-  const temperate = wet ? merged(SEA, LIVING, physics.life) : dry;
+  const temperate = wet ? merged(SEA, LIVING, aliveOf(physics) ? 1 : 0) : dry;
   const dirty = ground(ICE, (shade) => varied(shade, turn, 1, 1 - 0.45 * soot * soot));
   const tholin = { ...dirty, patch: 0.55 * (1 - smooth(55, 90, physics.heat)) };
   const skin = merged(temperate, tholin, icy);

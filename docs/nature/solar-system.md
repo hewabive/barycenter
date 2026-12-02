@@ -32,7 +32,7 @@ The Solar System made again by the model, body by body, as a lasting check of it
 
 ## A living Earth
 
-- Each run lays the Earth again, turning as it does, life planted 3800 million years ago (`LIFE_AGO`), oxygenic from 3000 million (`OXYGENIC_AGO`; set, chosen for play; `life.md` L8). Its rows check what life makes ([evidence](evidence/life.md)); the lifeless Earth and the view have none.
+- Each run lays the Earth again, turning as it does, life planted 3800 million years ago (`LIFE_AGO`), oxygenic from 3000 million (`OXYGENIC_AGO`; set, chosen for play; `life.md` L8). Its rows check what life makes ([evidence](evidence/life.md)); the view shows it, the lifeless Earth none.
 
 ## Mercury
 

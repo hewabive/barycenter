@@ -52,7 +52,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 ### L8 The record (`lineageOf`)
 
 - Each body with a past keeps since when its life lives (`since`) and makes oxygen (`oxygenic`), none if it does not, when life last ended and why (`ended`, `cause`), how often it began (`origins`) and how long its window was open (`window`).
-- Its look and the name of a living world follow `life` alone, one on the stub and none on a made body, until the client shows the record. The gate's lifeless Earth and the Solar System made again have no life but its living Earth, planted (`plantedOf`): life and oxygenic life from set times, ending as L3, never back.
+- A body with open water is a living world, in name and look, while its record says it lives (`aliveOf`); the stub, with none, while its `life` is one. A body given its own life keeps no record: the gate's lifeless Earth and the Solar System made again have none but its living Earth, planted (`plantedOf`): life and oxygenic life from set times, ending as L3, never back.
 
 ## How close is close enough
 
@@ -77,7 +77,7 @@ In `redox.test.ts`, "weathering of the organic store": one oxygen for each carbo
 ## Known wrong
 
 - The rate is the same in every sea, star and time, where Spiegel and Turner (2012) note it may change. A sea frozen over keeps liquid however cold.
-- Impacts that boil the sea do not end life (`impacts.md`). A life a test gives does not change the record.
+- Impacts that boil the sea do not end life (`impacts.md`).
 - The air keeps no hydrogen, where the sea of Ozaki and others (2018), taking it at 0.013 cm a second, would leave 2·10^-5 bar at 20 Tmol a year (computed here).
 - The store takes its share of what the balance of a step removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ by more (not measured).
 - An Earth oxygenic from 3.0 billion years ago never oxidizes, its oxygen 7.7·10^-8 to 1.9·10^-7 of now to its age: its gas that reduces, 6.7 Tmol of oxygen a year then, 2.1 now, stays over the 0.2 to 0.25 under which a settled store has no low state (computed here). Their r is net of what plates and the iron and sulfide the sea buries take, which O1 counts as reaching the air.

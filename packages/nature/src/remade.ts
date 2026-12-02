@@ -602,7 +602,7 @@ const angleOf = (degrees: number) => (((degrees * DEGREE) % TURN) + TURN) % TURN
 function placedOf(run: Run, name: Named, detail: number): Physics {
   const given = run.bodies[name];
   const { path } = given;
-  const made = remadeBody(run, name, SOLAR_NOW, detail);
+  const made = remadeBody(run, name, SOLAR_NOW, detail, name === "Earth" ? PLANTED : null);
   if (path.around !== "Sun" && (ledOf(path) || carriedOf(path))) {
     const { orbit, month } = pairedAt(run, name, SOLAR_NOW, detail);
     return trimmed({

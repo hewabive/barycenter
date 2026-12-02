@@ -2,6 +2,7 @@ import "./style.css";
 import "./generator.css";
 import {
   ASTRONOMICAL_UNIT,
+  aliveOf,
   type Body,
   balanceHeat,
   classOf,
@@ -661,6 +662,50 @@ function impactFacts(physics: Physics): Fact[] {
   ];
 }
 
+const BEGINNINGS = ["never", "once", "twice"];
+
+function lifeFacts(physics: Physics, given: (text: string) => string): Fact[] {
+  const record = physics.biota;
+  if (record === undefined || record.origins === 0) {
+    const open = record?.window ?? 0;
+    return [
+      [
+        "Life",
+        aliveOf(physics)
+          ? "yes"
+          : open > 0
+            ? `no, it never began in ${lived(open)} of open water`
+            : "no",
+      ],
+    ];
+  }
+  const ago = (time: number) => `${lived(physics.age - time)} ago`;
+  const { since, ended, cause, origins, oxygenic } = record;
+  return [
+    "Life",
+    ["Alive now", since === null ? "no" : `yes, since ${given(ago(since))}`],
+    ["Began", BEGINNINGS[origins] ?? `${origins} times`],
+    ...(since === null
+      ? []
+      : [
+          [
+            "Lives by",
+            oxygenic === null
+              ? "making methane of the gas that reduces"
+              : `splitting water by light for oxygen since ${given(ago(oxygenic))} · making methane where oxygen is scarce`,
+          ] satisfies Fact,
+        ]),
+    ...(ended === null
+      ? []
+      : [
+          [
+            "Last ended",
+            `${ago(ended)}, as ${cause === "hot" ? "it grew too hot for any life" : "its sea was gone"}`,
+          ] satisfies Fact,
+        ]),
+  ];
+}
+
 function factsOf(body: Body): Fact[] {
   const { physics } = body;
   const solar = choice.run !== null;
@@ -985,7 +1030,7 @@ function factsOf(body: Body): Fact[] {
       ],
       ["Clouds of", cloudsOf(physics)],
       ...climateFacts(physics),
-      ["Life", physics.life > 0 ? "yes" : "no"],
+      ...lifeFacts(physics, given),
     );
   }
   const { field, press, reach: held, inside: host } = shieldOf(system, body.id);

@@ -2434,6 +2434,10 @@ export function starSize(star: Star): number {
 export const EARTH_LIGHT = 1361;
 export const EARTH_SEEN = EARTH_LIGHT * seenShare(SUN_HEAT);
 
+export function aliveOf(physics: Physics): boolean {
+  return physics.biota === undefined ? physics.life > 0 : physics.biota.since !== null;
+}
+
 export function classOf(physics: Physics): string {
   const earths = physics.mass / EARTH_MASS;
   if (physics.mass >= STAR_LEAST) {
@@ -2494,7 +2498,7 @@ export function classOf(physics: Physics): string {
   const cover = floodedOf(physics);
   const ice = iceOf(physics);
   if (openOf(physics) > 0) {
-    if (physics.life > 0) {
+    if (aliveOf(physics)) {
       return "living world";
     }
     if (physics.bands?.facing === true && ice > 0) {

@@ -128,6 +128,7 @@ export {
 export { type Bond, limitOf, lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
 export {
   ASTRONOMICAL_UNIT,
+  aliveOf,
   BROWN_LEAST,
   BURST_LEAST,
   balanceHeat,
