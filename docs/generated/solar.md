@@ -1,4 +1,4 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` 823e2efc70a48fa8 and `packages/nature/solar/card.ts` 5f6ce7ed8688ff19: runs R0 to R7 scored, `tuned` beside them and never counted; moons ride given orbits.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` ef50c9f66914fd5e and `packages/nature/solar/card.ts` 5f6ce7ed8688ff19: runs R0 to R7 scored, `tuned` beside them and never counted; moons ride given orbits.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |

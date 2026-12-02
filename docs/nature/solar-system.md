@@ -5,7 +5,9 @@ The Solar System made again by the model, body by body, as a lasting check of it
 ## Bodies
 
 - Eighteen bodies: the eight planets, the Moon, Pluto and Charon, Io, Europa, Ganymede and Callisto, Titan and Enceladus, and Triton, each laid alone by `probeOf` around a Sun of one solar mass read at 4567 million years.
-- Masses are those of the planetary tables of JPL (JPL 2026), the moons' from their measured GM over the constant of gravitation. Orbits of the planets are the mean elements at J2000 of Standish and Williams (1992): distance, eccentricity and inclination to the ecliptic. Pluto's distance and inclination are those of the fact sheets of NASA (NASA 2026). Moons ride their planet at the mean elements of JPL (JPL 2026): distance, eccentricity and inclination to their Laplace plane, the Moon's to the ecliptic, Triton's 157.3° to Neptune's equator, as it goes backward.
+- Masses are those of the planetary tables of JPL (JPL 2026), the moons' from their measured GM over the constant of gravitation. Orbits of the planets are the mean elements at J2000 of Standish and Williams (1992): distance, eccentricity, inclination to the ecliptic, longitude of the node, longitude of perihelion and mean longitude, so each stands where it stood then.
+- Pluto's distance and inclination are those of the fact sheets of NASA (NASA 2026), its node, perihelion and mean longitude their mean elements at J2000.
+- Moons ride their planet at the mean elements of JPL (JPL 2026): distance, eccentricity and inclination to their Laplace plane, the Moon's to the ecliptic, Triton's 157.3° to Neptune's equator, as it goes backward.
 - Each turns at its measured sidereal day (JPL 2026) and leans as the fact sheets give to a tenth of a degree (NASA 2026), the second decimal of the planets unchecked, Uranus at 97.77° and Pluto at 119.51° for their backward turn. Moons, and Pluto with Charon, are held to their partner. Moons other than the Moon stand upright on their orbits (unchecked).
 - Iron as the share of the core: Mercury 0.70 (Margot and others 2018), Venus 0.31, the Moon 0.015, Mars 0.24 (all three unchecked), the Earth 0.325, the core of the model's Earth. Icy bodies 0.2, as the gate lays them, the high end of the 0.12 to 0.2 recalled for the moons of Jupiter (unchecked).
 - Giants as [gas-bodies](gas-bodies.md) fits their widths, a check against them: Jupiter 0.96 of gas over iron, rock and ice as 1, 1.5 and 1.5; Saturn 0.82 over 3, 6 and 9; Uranus and Neptune a tenth of gas over 65 parts in a hundred of ice, with 0.09 of the rest as iron (unchecked). Their own heat is set by `vigor`: 0.6 for Jupiter and Saturn, where it scales their heat by one, so the 107 K Cassini measured holds (Li and others 2018); 0 for Uranus, which has almost none, and 1 for Neptune.
@@ -41,6 +43,13 @@ The Solar System made again by the model, body by body, as a lasting check of it
 - Mercury turns in its 58.65 days from its start; its capture into 3:2 is not made.
 - The Earth turns at its present day and the moons ride their present orbits, as given, until their tides are made: their first orbits are not yet laid.
 - Moons are laid as lone bodies under the Sun, without the light or the kneading of their planet.
+
+## In the generator
+
+- The generator page shows a run at `?system=sun&run=R0`, R0 to R7 or `tuned`: `solarSketch` and `solarSurvey` in `src/remade.ts` lay each body as the runs do and place it as a body of a made system, on the drawn or the real scale.
+- The Sun is `starAt` at 4567 million years with the luck of the run's class and a vigor of 0.5 (chosen for play).
+- Moons lie in their planet's equator tipped by their inclination, the Moon on the ecliptic; their node, perihelion and place on the orbit are drawn from one fixed seed for every run (chosen for play). Each axis leans from the pole of its orbit toward the ascending node, as its direction is not given.
+- The age is fixed at 4567 million years: past ages would show held-out rows. The water Venus and Mars hold in rock and have lost, and the past of every body, are left out of the panel and of the stored description, marked held out.
 
 ## How a row is scored
 

@@ -38,6 +38,9 @@ export interface Heading {
   reach: AstronomicalUnits;
   stretch: number;
   slant: Degrees;
+  node: Degrees;
+  perihelion: Degrees;
+  longitude: Degrees;
 }
 
 export interface Riding {
@@ -45,6 +48,7 @@ export interface Riding {
   reach: Kilometres;
   stretch: number;
   slant: Degrees;
+  ecliptic?: boolean;
 }
 
 export interface Given {
@@ -117,7 +121,15 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 0.034,
     day: 1407.51,
     born: SOLID,
-    path: { around: "Sun", reach: 0.38709927, stretch: 0.20563593, slant: 7.00497902 },
+    path: {
+      around: "Sun",
+      reach: 0.38709927,
+      stretch: 0.20563593,
+      slant: 7.00497902,
+      node: 48.33076593,
+      perihelion: 77.45779628,
+      longitude: 252.2503235,
+    },
   },
   Venus: {
     ...ROCKY,
@@ -128,7 +140,15 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 2.6,
     day: 1843.93,
     born: IMPACT,
-    path: { around: "Sun", reach: 0.72333566, stretch: 0.00677672, slant: 3.39467605 },
+    path: {
+      around: "Sun",
+      reach: 0.72333566,
+      stretch: 0.00677672,
+      slant: 3.39467605,
+      node: 76.67984255,
+      perihelion: 131.60246718,
+      longitude: 181.9790995,
+    },
   },
   Earth: {
     ...ROCKY,
@@ -139,7 +159,15 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 23.44,
     day: 23.9345,
     born: IMPACT,
-    path: { around: "Sun", reach: 1.00000261, stretch: 0.01671123, slant: 0 },
+    path: {
+      around: "Sun",
+      reach: 1.00000261,
+      stretch: 0.01671123,
+      slant: 0,
+      node: 0,
+      perihelion: 102.93768193,
+      longitude: 100.46457166,
+    },
   },
   Moon: {
     ...ROCKY,
@@ -149,7 +177,7 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 6.7,
     day: "held",
     born: IMPACT,
-    path: { around: "Earth", reach: 384400, stretch: 0.0554, slant: 5.16 },
+    path: { around: "Earth", reach: 384400, stretch: 0.0554, slant: 5.16, ecliptic: true },
   },
   Mars: {
     ...ROCKY,
@@ -163,7 +191,15 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 25.19,
     day: 24.623,
     born: SOLID,
-    path: { around: "Sun", reach: 1.52371034, stretch: 0.0933941, slant: 1.84969142 },
+    path: {
+      around: "Sun",
+      reach: 1.52371034,
+      stretch: 0.0933941,
+      slant: 1.84969142,
+      node: 49.55953891,
+      perihelion: -23.94362959,
+      longitude: -4.55343205,
+    },
   },
   Jupiter: {
     ...ROCKY,
@@ -176,7 +212,15 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 3.13,
     day: 9.925,
     born: WHOLE,
-    path: { around: "Sun", reach: 5.202887, stretch: 0.04838624, slant: 1.30439695 },
+    path: {
+      around: "Sun",
+      reach: 5.202887,
+      stretch: 0.04838624,
+      slant: 1.30439695,
+      node: 100.47390909,
+      perihelion: 14.72847983,
+      longitude: 34.39644051,
+    },
   },
   Io: {
     ...ICY,
@@ -213,7 +257,15 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 26.73,
     day: 10.656,
     born: WHOLE,
-    path: { around: "Sun", reach: 9.53667594, stretch: 0.05386179, slant: 2.48599187 },
+    path: {
+      around: "Sun",
+      reach: 9.53667594,
+      stretch: 0.05386179,
+      slant: 2.48599187,
+      node: 113.66242448,
+      perihelion: 92.59887831,
+      longitude: 49.95424423,
+    },
   },
   Titan: {
     ...ICY,
@@ -238,7 +290,15 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 97.77,
     day: 17.24,
     born: WHOLE,
-    path: { around: "Sun", reach: 19.18916464, stretch: 0.04725744, slant: 0.77263783 },
+    path: {
+      around: "Sun",
+      reach: 19.18916464,
+      stretch: 0.04725744,
+      slant: 0.77263783,
+      node: 74.01692503,
+      perihelion: 170.9542763,
+      longitude: 313.23810451,
+    },
   },
   Neptune: {
     ...ROCKY,
@@ -251,7 +311,15 @@ const R0_BODIES: Record<Named, Given> = {
     lean: 28.32,
     day: 16.11,
     born: WHOLE,
-    path: { around: "Sun", reach: 30.06992276, stretch: 0.00859048, slant: 1.77004347 },
+    path: {
+      around: "Sun",
+      reach: 30.06992276,
+      stretch: 0.00859048,
+      slant: 1.77004347,
+      node: 131.78422574,
+      perihelion: 44.96476227,
+      longitude: -55.12002969,
+    },
   },
   Triton: {
     ...ICY,
@@ -264,7 +332,15 @@ const R0_BODIES: Record<Named, Given> = {
     earths: 0.0021809,
     kept: 0.33,
     lean: 119.51,
-    path: { around: "Sun", reach: 39.482, stretch: 0.2444, slant: 17.16 },
+    path: {
+      around: "Sun",
+      reach: 39.482,
+      stretch: 0.2444,
+      slant: 17.16,
+      node: 110.30347,
+      perihelion: 224.06676,
+      longitude: 238.92881,
+    },
   },
   Charon: {
     ...ICY,

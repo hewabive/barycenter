@@ -220,3 +220,13 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+#topbar.sun :is(.seed, .make, .next, .star, .fly, .solar),
+#topbar:not(.sun) :is(.run, .told) {
+  display: none;
+}
+
+#topbar .told {
+  order: -1;
+  color: var(--muted);
+}

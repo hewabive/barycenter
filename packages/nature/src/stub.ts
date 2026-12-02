@@ -100,38 +100,39 @@ function earthlike(sun: Physics): Physics {
   return { ...calm, coldest, hottest };
 }
 
+export const LONE: Omit<Body, "id" | "name" | "seed" | "parent" | "physics" | "relief"> = {
+  radius: 0,
+  orbit: 0,
+  year: 0,
+  phase: 0,
+  slant: 0,
+  node: 0,
+  apse: 0,
+  tilt: 0,
+  swing: 0,
+  day: 0,
+  disks: [],
+  shared: null,
+  gathered: null,
+  drawn: null,
+  swallowed: [],
+  freed: null,
+  lobe: 0,
+  passages: [],
+  shell: null,
+  slanted: null,
+  midplane: null,
+  skewed: null,
+};
+
 export function createSystem(seed: number): StarSystem {
   const random = createRandom(seed ^ SYSTEM_SALT);
   const ground = Math.floor(random.next() * 0x7fffffff);
   const spots = Math.floor(random.next() * 0x7fffffff);
   const sun = kindled(SUN_MASS, AGE, random);
   const earth = earthlike(sun);
-  const lone = {
-    radius: 0,
-    orbit: 0,
-    year: 0,
-    phase: 0,
-    slant: 0,
-    node: 0,
-    apse: 0,
-    tilt: 0,
-    swing: 0,
-    day: 0,
-    disks: [],
-    shared: null,
-    gathered: null,
-    drawn: null,
-    swallowed: [],
-    freed: null,
-    lobe: 0,
-    passages: [],
-    shell: null,
-    slanted: null,
-    midplane: null,
-    skewed: null,
-  };
   const star: Body = {
-    ...lone,
+    ...LONE,
     id: 0,
     name: "Sun",
     seed: spots,
@@ -142,7 +143,7 @@ export function createSystem(seed: number): StarSystem {
     skewed: { by: "birth", of: null, lean: 0, born: 0, period: null },
   };
   const home: Body = {
-    ...lone,
+    ...LONE,
     id: 1,
     name: "Home",
     seed: ground,

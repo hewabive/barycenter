@@ -1,15 +1,24 @@
-import { EARTH_MASS, GRAVITY, HOUR, YEAR } from "./physics.ts";
+import { arranged, measured } from "./arranged.ts";
+import { starAt } from "./kindling.ts";
+import { reliefOf } from "./landform.ts";
+import { EARTH_MASS, EARTH_RADIUS, GRAVITY, HOUR, SUN_MASS, YEAR } from "./physics.ts";
 import { type Probe, probeOf } from "./probe.ts";
+import { createRandom } from "./random.ts";
 import {
   type Given,
   type Heading,
   type Named,
   type Riding,
+  RUNS,
   type Run,
+  type RunName,
   SUN,
   SUN_LUCK,
 } from "./solar.ts";
-import type { Physics } from "./types.ts";
+import { LONE } from "./stub.ts";
+import { tipped } from "./swings.ts";
+import { trimmed } from "./trims.ts";
+import type { Body, Physics, Plane, Sketch, Survey } from "./types.ts";
 
 export type Remade = Record<Named, Physics>;
 
@@ -91,4 +100,103 @@ export function remadeOf(run: Run, age: number, detail: number): Remade {
     made[name] = remadeBody(run, name, age, detail);
   }
   return made as Remade;
+}
+
+const SUN_VIGOR = 0.5;
+const PLACES = 0x2545f491;
+const TURN = 2 * Math.PI;
+const ECLIPTIC: Plane = { slant: 0, node: 0 };
+
+const angleOf = (degrees: number) => (((degrees * DEGREE) % TURN) + TURN) % TURN;
+
+function placedOf(run: Run, name: Named, detail: number): Physics {
+  const given = run.bodies[name];
+  const { path } = given;
+  const made = remadeBody(run, name, SOLAR_NOW, detail);
+  const month = given.day === "held" ? heldOf(name, run.bodies) : null;
+  return trimmed(
+    path.around === "Sun"
+      ? { ...made, ...(month === null ? {} : { day: month }) }
+      : {
+          ...made,
+          orbit: path.reach * KILOMETRE,
+          stretch: path.stretch,
+          year: monthOf(given, path, run.bodies[path.around]),
+          ...(month === null ? {} : { day: month, lock: 1 }),
+        },
+  );
+}
+
+function solarBodies(name: RunName, plan: { detail?: number }): { bodies: Body[]; earth: Physics } {
+  const run = RUNS[name];
+  const detail = plan.detail ?? 1;
+  const draws = createRandom(PLACES);
+  const sunSeed = Math.floor(draws.next() * 0x7fffffff);
+  const sunMade = trimmed(starAt(SUN_MASS, SOLAR_NOW, SUN_VIGOR, SUN_LUCK[run.sun]));
+  const sun: Body = {
+    ...LONE,
+    id: 0,
+    name: "Sun",
+    seed: sunSeed,
+    parent: null,
+    physics: sunMade,
+    relief: reliefOf(sunMade, sunSeed),
+    midplane: ECLIPTIC,
+    skewed: { by: "birth", of: null, lean: 0, born: 0, period: null },
+  };
+  const bodies: Body[] = [sun];
+  const equators = new Map<string, Plane>([["Sun", ECLIPTIC]]);
+  const ids = new Map<string, number>([["Sun", 0]]);
+  for (const name of namesOf(run.bodies)) {
+    const seed = Math.floor(draws.next() * 0x7fffffff);
+    const node = TURN * draws.next();
+    const apse = TURN * draws.next();
+    const phase = TURN * draws.next();
+    const given = run.bodies[name];
+    const { path } = given;
+    const physics = placedOf(run, name, detail);
+    const plane: Plane =
+      path.around === "Sun"
+        ? { slant: angleOf(path.slant), node: angleOf(path.node) }
+        : tipped(
+            path.ecliptic === true ? ECLIPTIC : (equators.get(path.around) ?? ECLIPTIC),
+            path.slant * DEGREE,
+            node,
+          );
+    const pole = tipped(plane, given.lean * DEGREE, 0);
+    const id = bodies.length;
+    equators.set(name, pole);
+    ids.set(name, id);
+    bodies.push({
+      ...LONE,
+      id,
+      name,
+      seed,
+      parent: ids.get(path.around) ?? 0,
+      physics,
+      relief: reliefOf(physics, seed),
+      slant: plane.slant,
+      node: plane.node,
+      apse: path.around === "Sun" ? angleOf(path.perihelion - path.node) : apse,
+      phase: path.around === "Sun" ? angleOf(path.longitude - path.perihelion) : phase,
+      tilt: pole.slant,
+      swing: pole.node,
+    });
+  }
+  const earth = bodies.find((body) => body.name === "Earth")?.physics;
+  if (earth === undefined) {
+    throw new Error("The Solar System has no Earth.");
+  }
+  return { bodies, earth };
+}
+
+export function solarSketch(name: RunName, plan: { detail?: number }): Sketch {
+  const { bodies, earth } = solarBodies(name, plan);
+  const { radius, orbit, year, day } = earth;
+  return { bodies: arranged(bodies, { radius, orbit, year, day }) };
+}
+
+export function solarSurvey(name: RunName, plan: { detail?: number }): Survey {
+  const { bodies } = solarBodies(name, plan);
+  return { bodies: measured(bodies, EARTH_RADIUS), unit: EARTH_RADIUS };
 }

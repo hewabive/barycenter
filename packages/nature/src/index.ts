@@ -224,11 +224,13 @@ export {
   RELIEF_SHAPE,
   TILE_CELLS,
 } from "./relief.ts";
+export { solarSketch, solarSurvey } from "./remade.ts";
 export { innerPoint, type Lobe, lobeShape, streamOf } from "./roche.ts";
 export { createRover, drive, ROVER, type Rover, type Wheel } from "./rover.ts";
 export { type Fire, type Fuel, type Section, type Stuff, sectionOf, type Zone } from "./section.ts";
 export { formed } from "./shaped.ts";
 export type { Site } from "./sites.ts";
+export { RUNS, type RunName } from "./solar.ts";
 export { circumcenter, hullFaces, type Side, scatter, sidesOf } from "./sphere.ts";
 export {
   CAUSES,

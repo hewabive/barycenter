@@ -42,6 +42,8 @@ import {
   moltenOf,
   type Physics,
   pullOf,
+  RUNS,
+  type RunName,
   rocheOf,
   roughOf,
   type Shown,
@@ -56,6 +58,8 @@ import {
   seenGlow,
   shieldOf,
   sketchSystem,
+  solarSketch,
+  solarSurvey,
   starborn,
   starHeat,
   surveySystem,
@@ -135,6 +139,21 @@ const DETAIL_MOST = 16;
 const FPS_SPAN = 0.5;
 const COPIED_FOR = 1500;
 const AT_REST = "at rest";
+const SOLAR_AGE = 4.567;
+const HELD_OUT = "held out (solar-system.md)";
+const HELD_OUT_BODIES = ["Venus", "Mars"];
+const RUN_NAMES = Object.keys(RUNS) as RunName[];
+const RUN_TOLD: Record<RunName, string> = {
+  R0: "published budgets",
+  R1: "dry and lean",
+  R2: "wet and rich",
+  R3: "early impact",
+  R4: "late impact",
+  R5: "dry Venus",
+  R6: "reduced mantles",
+  R7: "no resonance, a spike of impacts and a ring",
+  tuned: "the Earth by the model's defaults",
+};
 
 interface Choice {
   seed: number;
@@ -142,7 +161,10 @@ interface Choice {
   age: number | null;
   real: boolean;
   detail: number;
+  run: RunName | null;
 }
+
+const runOf = (asked: string | null): RunName => RUN_NAMES.find((name) => name === asked) ?? "R0";
 
 const choiceOf = (search: string): Choice => {
   const query = new URLSearchParams(search);
@@ -156,14 +178,17 @@ const choiceOf = (search: string): Choice => {
     age: Number.isFinite(old) && old > 0 ? Math.min(AGE_MOST, Math.max(AGE_LEAST, old)) : null,
     real: query.get("scale") === "real",
     detail: Number.isFinite(finer) ? Math.min(DETAIL_MOST, Math.max(1, finer)) : 1,
+    run: query.get("system") === "sun" ? runOf(query.get("run")) : null,
   };
 };
 const address = (next: Choice) => {
-  const search = new URLSearchParams({ seed: String(next.seed) });
-  if (next.star !== null) {
+  const search = new URLSearchParams(
+    next.run === null ? { seed: String(next.seed) } : { system: "sun", run: next.run },
+  );
+  if (next.star !== null && next.run === null) {
     search.set("star", String(next.star));
   }
-  if (next.age !== null) {
+  if (next.age !== null && next.run === null) {
     search.set("age", String(next.age));
   }
   if (next.real) {
@@ -180,15 +205,24 @@ const make = (next: Choice) => {
     age: next.age === null ? null : next.age * GIGAYEAR,
     detail: next.detail,
   };
+  if (next.run !== null) {
+    return next.real ? solarSurvey(next.run, plan) : solarSketch(next.run, plan);
+  }
   return next.real ? surveySystem(next.seed, plan) : sketchSystem(next.seed, plan);
 };
+const noticeOf = (next: Choice) =>
+  next.run !== null
+    ? "Making the Solar System…"
+    : next.detail > 1
+      ? "Making the system in detail…"
+      : null;
 
 let choice = choiceOf(location.search);
 const arrival = shotOf(location.search);
 history.replaceState(null, "", address(choice));
 const stage = required<HTMLElement>("#stage");
-const working = el("div", { class: "working", role: "status" }, "Making the system in detail…");
-if (choice.detail > 1) {
+const working = el("div", { class: "working", role: "status" }, noticeOf(choice) ?? "");
+if (noticeOf(choice) !== null) {
   stage.append(working);
   await new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done)));
 }
@@ -627,6 +661,15 @@ function impactFacts(physics: Physics): Fact[] {
 
 function factsOf(body: Body): Fact[] {
   const { physics } = body;
+  const solar = choice.run !== null;
+  const given = (text: string) => (solar ? `${text} · given` : text);
+  const placed = (text: string) =>
+    !solar
+      ? text
+      : starborn(physics) || body.parent === 0
+        ? `${text} · given`
+        : `${text} · orbit given, not made`;
+  const sealed = solar && HELD_OUT_BODIES.includes(body.name);
   const { limb } = physics;
   const parent = body.parent === null ? null : system.bodies[body.parent];
   const { sun, reach } = sunOf(body);
@@ -769,7 +812,9 @@ function factsOf(body: Body): Fact[] {
         ? ([
             [
               "Water in its rock",
-              `${figure(physics.vent?.held ?? 0)} kg · ${share((physics.vent?.held ?? 0) / (physics.ice * physics.mass))} of its water`,
+              sealed
+                ? HELD_OUT
+                : `${figure(physics.vent?.held ?? 0)} kg · ${share((physics.vent?.held ?? 0) / (physics.ice * physics.mass))} of its water`,
             ],
           ] as [string, string][])
         : []),
@@ -777,7 +822,9 @@ function factsOf(body: Body): Fact[] {
         ? ([
             [
               "Water lost",
-              `${figure(physics.lost)} kg · ${share(physics.lost / (physics.mass + physics.lost))} of the mass it was laid with`,
+              sealed
+                ? HELD_OUT
+                : `${figure(physics.lost)} kg · ${share(physics.lost / (physics.mass + physics.lost))} of the mass it was laid with`,
             ],
           ] as [string, string][])
         : []),
@@ -1006,19 +1053,25 @@ function factsOf(body: Body): Fact[] {
       ],
       [
         "Distance",
-        `${lengthOf(physics.orbit)} · ${figure(physics.orbit / parent.physics.radius)} radii of ${parent.name}`,
+        placed(
+          `${lengthOf(physics.orbit)} · ${figure(physics.orbit / parent.physics.radius)} radii of ${parent.name}`,
+        ),
       ],
       [
         "Shape of the orbit",
-        physics.stretch < 0.0005
-          ? "a circle"
-          : `an oval, stretched ${figure(physics.stretch)} · from ${lengthOf(physics.orbit * (1 - physics.stretch))} to ${lengthOf(physics.orbit * (1 + physics.stretch))}`,
+        placed(
+          physics.stretch < 0.0005
+            ? "a circle"
+            : `an oval, stretched ${figure(physics.stretch)} · from ${lengthOf(physics.orbit * (1 - physics.stretch))} to ${lengthOf(physics.orbit * (1 + physics.stretch))}`,
+        ),
       ],
       [
         "Plane of the orbit",
-        parent.parent !== null && body.slant === parent.tilt && body.node === parent.swing
-          ? `that of the equator of ${parent.name}`
-          : `${degrees(body.slant)} to the plane of the system${body.slant > Math.PI / 2 ? ", backward" : ""}`,
+        placed(
+          parent.parent !== null && body.slant === parent.tilt && body.node === parent.swing
+            ? `that of the equator of ${parent.name}`
+            : `${degrees(body.slant)} to the plane of the system${body.slant > Math.PI / 2 ? ", backward" : ""}`,
+        ),
       ],
       ...(body.slanted === null
         ? []
@@ -1037,11 +1090,13 @@ function factsOf(body: Body): Fact[] {
       ["Year", span(physics.year)],
       [
         "Day",
-        physics.lock !== undefined
-          ? lockFact(physics)
-          : holder === undefined
-            ? span(physics.day)
-            : `${span(physics.day)}, the month of ${holder.name}, one face to it`,
+        given(
+          physics.lock !== undefined
+            ? lockFact(physics)
+            : holder === undefined
+              ? span(physics.day)
+              : `${span(physics.day)}, the month of ${holder.name}, one face to it`,
+        ),
       ],
       ...(tide === null ? [] : [["Tides", tide] satisfies Fact]),
       ...(body.freed === null
@@ -1060,7 +1115,7 @@ function factsOf(body: Body): Fact[] {
               `from a ring of ${parent.name} ${lived(body.gathered.since)} ago${body.gathered.turn > 1 ? ` · the ${nth(body.gathered.turn)} moon of its line, each a fifth of the one before and made of its wreck` : ""}`,
             ] satisfies Fact,
           ]),
-      ["Tilt", `${degrees(body.tilt)} to the plane of the system`],
+      ["Tilt", given(`${degrees(body.tilt)} to the plane of the system`)],
       ...(body.skewed === null ? [] : [["Axis", skewedOf(body.skewed)] satisfies Fact]),
       ["Holds moons within", `${lengthOf(hill)} · ${figure(hill / physics.radius)} radii`],
     );
@@ -1307,7 +1362,19 @@ const ageSlide = el("input", {
   step: "0.01",
 });
 const ageRead = el("span", { class: "clock" });
-const go = (next: number, scale = choice.real, detail = choice.detail) => {
+const AGE_TITLE =
+  "The age of the system in billions of years; left empty, it is drawn with the seed";
+const SOLAR_AGE_TITLE =
+  "The Solar System is shown at its present age alone: its past ages would show rows held out of its check (solar-system.md)";
+const ageLabel = el(
+  "label",
+  { class: "age", title: AGE_TITLE },
+  "Age",
+  ageField,
+  ageSlide,
+  ageRead,
+);
+const go = (next: number, scale = choice.real, detail = choice.detail, run = choice.run) => {
   const mass = Number.parseFloat(starField.value);
   const age = Number.parseFloat(ageField.value);
   const wanted = choiceOf(
@@ -1317,6 +1384,7 @@ const go = (next: number, scale = choice.real, detail = choice.detail) => {
       age: Number.isFinite(age) && age > 0 ? age : null,
       real: scale,
       detail,
+      run,
     }),
   );
   if (pending === null) {
@@ -1367,7 +1435,18 @@ const cutter = button("Cut", "Show the body in focus cut open, with what lies in
   cutter.classList.toggle("active", cutting);
 });
 cutter.classList.toggle("active", cutting);
-const fly = el("a", { class: "away", title: "Fly a ship through this system" }, "Fly");
+const fly = el("a", { class: "away fly", title: "Fly a ship through this system" }, "Fly");
+const RUN_TITLE =
+  "Each run lays the Solar System from other published budgets and starts; R0 to R7 are scored, tuned is the model's own Earth";
+const runField = el(
+  "select",
+  {},
+  ...RUN_NAMES.map((name) => el("option", { value: name }, `${name}, ${RUN_TOLD[name]}`)),
+);
+runField.addEventListener("change", () =>
+  go(read(), choice.real, choice.detail, runOf(runField.value)),
+);
+const told = el("span", { class: "told" }, "");
 const linked = () => {
   const view = space.view();
   const shot: Shot = {
@@ -1444,27 +1523,28 @@ topbar.append(
       button("Make", "Make the system of this seed", () => go(read())),
       "make",
     ),
-    button("Random", "Make the system of a random seed", () => go(Math.floor(Math.random() * 1e6))),
+    button("Random", "Make the system of a random seed", () =>
+      go(Math.floor(Math.random() * 1e6), choice.real, choice.detail, null),
+    ),
+    marked(
+      button("Solar System", "Show the Solar System as the model makes it", () =>
+        go(read(), choice.real, choice.detail, "R0"),
+      ),
+      "solar",
+    ),
+    marked(el("label", { title: RUN_TITLE }, "Run", runField), "run"),
+    told,
     el(
       "label",
       {
+        class: "star",
         title:
           "The mass of the centre at its birth in solar masses; below 0.075 it is a brown dwarf",
       },
       "Star",
       starField,
     ),
-    el(
-      "label",
-      {
-        class: "age",
-        title: "The age of the system in billions of years; left empty, it is drawn with the seed",
-      },
-      "Age",
-      ageField,
-      ageSlide,
-      ageRead,
-    ),
+    ageLabel,
     scale,
     finer,
     cutter,
@@ -1524,7 +1604,14 @@ const show = (id: number) => {
     }
   };
   refresh();
-  write(raw, JSON.stringify(body, null, 1));
+  const hidden =
+    choice.run === null
+      ? []
+      : ["past", ...(HELD_OUT_BODIES.includes(body.name) ? ["lost", "held"] : [])];
+  write(
+    raw,
+    JSON.stringify(body, (key, value) => (hidden.includes(key) ? HELD_OUT : value), 1),
+  );
 };
 
 const panel = required<HTMLElement>("#panel");
@@ -1551,7 +1638,19 @@ const settle = (kept: number | null) => {
 
   seedField.value = String(choice.seed);
   starField.value = choice.star === null ? "" : String(choice.star);
-  ageField.value = choice.age === null ? "" : String(choice.age);
+  ageField.value =
+    choice.run !== null ? String(SOLAR_AGE) : choice.age === null ? "" : String(choice.age);
+  ageField.disabled = choice.run !== null;
+  ageSlide.disabled = choice.run !== null;
+  ageLabel.title = choice.run !== null ? SOLAR_AGE_TITLE : AGE_TITLE;
+  topbar.classList.toggle("sun", choice.run !== null);
+  if (choice.run !== null) {
+    runField.value = choice.run;
+    write(
+      told,
+      `Solar System as the model makes it, run ${choice.run} (${RUN_TOLD[choice.run]}), from ${RUNS[choice.run].bodies.Earth.born} million years`,
+    );
+  }
   ageSlide.value = String(Math.log10(star.physics.age / GIGAYEAR));
   write(ageRead, lived(star.physics.age));
   write(scale, choice.real ? "Drawn scale" : "Real scale");
@@ -1605,7 +1704,10 @@ const settle = (kept: number | null) => {
   document.body.dataset.done = "true";
 };
 const aged = (next: Choice) =>
-  next.seed === choice.seed && next.star === choice.star && next.real === choice.real;
+  next.real === choice.real &&
+  (next.run === null
+    ? choice.run === null && next.seed === choice.seed && next.star === choice.star
+    : choice.run !== null);
 const survivor = (body: Body, from: Body[]): Body | null =>
   system.bodies.find((other) => other.name === body.name) ??
   (body.parent === null ? null : survivor(from[body.parent], from));
@@ -1644,12 +1746,13 @@ const open = (next: Choice) => {
   seedField.value = String(next.seed);
   write(fps, "making…");
   stage.classList.add("making");
-  if (next.detail > 1) {
+  if (noticeOf(next) !== null) {
     stage.append(working);
   } else {
     working.remove();
   }
   delete document.body.dataset.done;
+  write(working, noticeOf(next) ?? "");
   if (pending === null) {
     requestAnimationFrame(() => setTimeout(build));
   }
