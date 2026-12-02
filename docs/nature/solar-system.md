@@ -4,10 +4,10 @@ The Solar System made again by the model, body by body, as a lasting check of it
 
 ## Bodies
 
-- Eighteen bodies: the eight planets, the Moon, Pluto and Charon, Io, Europa, Ganymede and Callisto, Titan and Enceladus, and Triton, each laid alone by `probeOf` around a Sun of one solar mass read at 4567 million years; the Earth and the Moon turn and circle as their tides make them (below).
+- Eighteen bodies: the eight planets, the Moon, Pluto and Charon, Io, Europa, Ganymede and Callisto, Titan and Enceladus, and Triton, each laid alone by `probeOf` around a Sun of one solar mass read at 4567 million years; the Earth and the Moon turn and circle as their tides make them, and the moons of Jupiter and Saturn as the tide of their planet carries them (below).
 - Masses are those of the planetary tables of JPL (JPL 2026), the moons' from their measured GM over the constant of gravitation. Orbits of the planets are the mean elements at J2000 of Standish and Williams (1992): distance, eccentricity, inclination to the ecliptic, longitude of the node, longitude of perihelion and mean longitude, so each stands where it stood then.
 - Pluto's distance and inclination are those of the fact sheets of NASA (NASA 2026), its node, perihelion and mean longitude their mean elements at J2000.
-- Moons ride their planet at the mean elements of JPL (JPL 2026): distance, eccentricity and inclination to their Laplace plane, the Moon's to the ecliptic, Triton's 157.3° to Neptune's equator, as it goes backward. The Moon's distance is made, not given.
+- Moons ride their planet at the mean elements of JPL (JPL 2026): distance, eccentricity and inclination to their Laplace plane, the Moon's to the ecliptic, Triton's 157.3° to Neptune's equator, as it goes backward. The distance of the Moon and of the moons of Jupiter and Saturn is made, not given.
 - Each but the Earth turns at its measured sidereal day (JPL 2026) and leans as the fact sheets give to a tenth of a degree (NASA 2026), the second decimal of the planets unchecked, Uranus at 97.77° and Pluto at 119.51° for their backward turn. Moons, and Pluto with Charon, are held to their partner. Moons other than the Moon stand upright on their orbits (unchecked).
 - Iron as the share of the core: Mercury 0.70 (Margot and others 2018), Venus 0.31, the Moon 0.015, Mars 0.24 (all three unchecked), the Earth 0.325, the core of the model's Earth. Icy bodies 0.2, as the gate lays them, the high end of the 0.12 to 0.2 recalled for the moons of Jupiter (unchecked).
 - Giants as [gas-bodies](gas-bodies.md) fits their widths, a check against them: Jupiter 0.96 of gas over iron, rock and ice as 1, 1.5 and 1.5; Saturn 0.82 over 3, 6 and 9; Uranus and Neptune a tenth of gas over 65 parts in a hundred of ice, with 0.09 of the rest as iron (unchecked). Their own heat is set by `vigor`: 0.6 for Jupiter and Saturn, where it scales their heat by one, so the 107 K Cassini measured holds (Li and others 2018); 0 for Uranus, which has almost none, and 1 for Neptune.
@@ -30,15 +30,23 @@ The Solar System made again by the model, body by body, as a lasting check of it
 - The Earth's probe turns at the day the path gives at each time, and the Moon's at its month on that path, held, under the light of the Earth's orbit. Its oval and its plane stay given.
 - One yield stands for all time, as the solid rock gives it, with no seas: the Moon comes short of where it is, as moon-tides says of an Earth of 5.4 hours.
 
+## The moons of Jupiter and Saturn
+
+- Io, Europa, Ganymede and Callisto, and Titan and Enceladus, are carried by the tide of their planet as a made system carries the moons of a giant ([moon-resonances](moon-resonances.md)): `remade.ts` builds the `Bearer` of the planet laid at 4567 million years, its yield following its day, and a `Rider` for each moon, born whole with it at its given stretch and with the dissipation `dampingOf` lays for it; `trainOf` makes their paths, catches and the heat each catch drives once per run.
+- Each moon's probe turns at its month on that path and is told its tide as `pulls` ([tide-heat](tide-heat.md)), so its heat, ice and sea are read with its planet. Its oval and plane stay given.
+- The day of the planet stays given and no moon is led, as their momentum is small beside a giant's (unchecked). Whether a pair is caught is drawn from a stream seeded by the run (chosen for play).
+- In a resonant run each moon starts at its measured distance, but Io and Europa where the moon outside circles 2.06 times slower, 1.03 (`WIDE`) times 2:1, the least of 1.003, 1.01, 1.02 and 1.03 by which both pairs are caught, as the model lays a caught pair wider than measured: they are caught as from the disk, and that catch is set, not a check (chosen for play).
+- In R7 each starts where the law of tides of a lone moon puts it 4563 million years before its measured distance, but no nearer than 0.5 (`NEAREST`) of it, as the check of moon-resonances starts Io (chosen for play).
+
 ## Runs
 
-- R0 holds the published budgets above, a Sun of middle rotation, seed 1, the moons of Jupiter at their present ratios, in resonance, a stream of impacts without a spike, and no ring.
+- R0 holds the published budgets above, a Sun of middle rotation, seed 1, the moons of Jupiter at about their present ratios, in resonance, a stream of impacts without a spike, and no ring.
 - R1, dry and lean: the Earth 1.6 oceans (Korenaga and others 2017), 33 parts in a million of carbon, near what the model draws, and 7.4·10^18 kg of nitrogen, Marty's 0.84 parts in a million of the silicate Earth with the air (Marty 2012); Venus 0.1 ocean with the carbon of 40 bar of carbon dioxide; Mars 83 parts in a million; a fast Sun.
 - R2, wet and rich: the Earth 8 oceans, inside the 1000 to 3000 parts in a million of Marty (2012), 3.1·10^21 kg of carbon and 3.7·10^19 kg of nitrogen (Krijt and others 2023); Venus the same for its mass; Mars 320 parts in a million.
 - R3, early impact at 35 million years, a slow Sun, seed 2. R4, late impact at 120 million years, Venus 0.5 ocean with 130 bar, a fast Sun, seed 3.
 - R5, dry Venus: 0.1 ocean with 90 bar, the carbon of its air today, turning in 5 days; a slow Sun.
 - R6: mantles 1.5 above iron–wüstite, decay heat 0.7 of the Earth's in Venus and Mars, seed 4.
-- R7: the moons of Jupiter from the orbits of the tide law without resonance, a spike of impacts, seed 5, and a ring of Saturn of 0.41 the mass of Mimas at 4400 million years.
+- R7: the moons of Jupiter and Saturn from the orbits of the tide law without resonance, a spike of impacts, seed 5, and a ring of Saturn of 0.41 the mass of Mimas at 4400 million years.
 - The water, the carbon of Venus and the span of the runs are spread over published ranges (unchecked). Carbon dioxide over Venus is 1.416·10^18 kg of carbon a bar, from its measured mass and radius (JPL 2026).
 - A ninth run, `tuned`, lays the Earth as the model's own defaults do: 4.12 oceans delivered and its own carbon and nitrogen. It is a regression and is never counted as evidence.
 - The Sun's class sets the luck of its hard light, `SUN_LUCK`: slow 0, middle 0.5, fast 1. The model spreads a star's day only a quarter either way, far less than the slow and fast young Suns of Tu and others (2015); the arms are weak and taken so.
@@ -47,15 +55,15 @@ The Solar System made again by the model, body by body, as a lasting check of it
 
 - Venus turns forward in 76.83 days, the solar day of its backward 243 days with its year of 224.70 days, as a spin here has one sense; it leans 2.6°.
 - Mercury turns in its 58.65 days from its start; its capture into 3:2 is not made.
-- Moons other than the Moon ride their present orbits, as given, until their tides are made: their first orbits are not yet laid.
-- Moons are laid as lone bodies under the Sun, without the light or the kneading of their planet.
+- Triton and Charon ride their present orbits, as given, until their tides are made: their first orbits are not yet laid.
+- Moons are laid as lone bodies under the Sun, without the light of their planet; Triton and Charon without its kneading too. Dione and the moons of Uranus are not laid.
 
 ## In the generator
 
 - The generator page shows a run at `?system=sun&run=R0`, R0 to R7 or `tuned`: `solarSketch` and `solarSurvey` in `src/remade.ts` lay each body as the runs do and place it as a body of a made system, on the drawn or the real scale.
 - The Sun is `starAt` at 4567 million years with the luck of the run's class and a vigor of 0.5 (chosen for play).
-- Moons lie in their planet's equator tipped by their inclination, the Moon on the ecliptic at the distance its path gives now; their node, perihelion and place on the orbit are drawn from one fixed seed for every run (chosen for play). Each axis leans from the pole of its orbit toward the ascending node, as its direction is not given.
-- The age is fixed at 4567 million years: past ages would show held-out rows. The water Venus and Mars hold in rock and have lost, and the past of every body, are left out of the panel and of the stored description, marked held out.
+- Moons lie in their planet's equator tipped by their inclination, the Moon on the ecliptic, and the moons made by tides at the distance their path gives now; their node, perihelion and place on the orbit are drawn from one fixed seed for every run (chosen for play). Each axis leans from the pole of its orbit toward the ascending node, as its direction is not given.
+- The age is fixed at 4567 million years: past ages would show held-out rows. The water Venus and Mars hold in rock and have lost, the heat from within Titan, which tells its stretch, and the past of every body, are left out of the panel and of the stored description, marked held out.
 
 ## How a row is scored
 

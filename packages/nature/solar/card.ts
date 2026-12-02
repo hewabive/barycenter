@@ -3,7 +3,7 @@ import { type Field, fieldOf } from "../src/field.ts";
 import { type Warmth, warmthOf } from "../src/heat.ts";
 import { type Interior, interiorOf } from "../src/interior.ts";
 import { EARTH_RADIUS, floodedOf, HOUR, heldOf, openOf, shareOf, YEAR } from "../src/physics.ts";
-import { MEGAYEAR, type Paired, pairedAt, remadeBody, SOLAR_NOW } from "../src/remade.ts";
+import { hostOf, MEGAYEAR, type Paired, pairedAt, remadeBody, SOLAR_NOW } from "../src/remade.ts";
 import type { Named, Run, RunName } from "../src/solar.ts";
 import type { Gas, Physics } from "../src/types.ts";
 
@@ -49,6 +49,7 @@ const AIRLESS = 1e-6;
 const KILOMETRE = 1000;
 const CUBIC_KILOMETRE = 1e9;
 const MILLI = 1000;
+const CENTI = 100;
 const TERA = 1e12;
 const GAUSS = 1e-4;
 const WATER_DENSE = 1000;
@@ -66,13 +67,19 @@ function once<T>(make: () => T): () => T {
   };
 }
 
-function seenFrom(made: () => Physics, paired: () => Paired): Seen {
+const hostless = () => null;
+
+function seenFrom(
+  made: () => Physics,
+  paired: () => Paired,
+  host: () => Physics | null = hostless,
+): Seen {
   return {
     get physics() {
       return made();
     },
-    warmth: once(() => warmthOf(made(), null)),
-    field: once(() => fieldOf(made(), null)),
+    warmth: once(() => warmthOf(made(), host())),
+    field: once(() => fieldOf(made(), host())),
     inside: once(() => interiorOf(made())),
     paired: once(paired),
   };
@@ -88,20 +95,23 @@ export function seenOf(physics: Physics, paired: () => Paired = unpaired): Seen 
 
 export function readerOf(run: Run, detail: number): Reader {
   const seen = new Map<string, Seen>();
-  return (body, ago = 0) => {
+  const read: Reader = (body, ago = 0) => {
     const key = `${body} ${ago}`;
     const known = seen.get(key);
     if (known !== undefined) {
       return known;
     }
     const time = SOLAR_NOW - ago * MEGAYEAR;
+    const host = hostOf(run, body);
     const made = seenFrom(
       once(() => remadeBody(run, body, time, detail)),
       () => pairedAt(run, body, time, detail),
+      host === null ? hostless : () => read(host, ago).physics,
     );
     seen.set(key, made);
     return made;
   };
+  return read;
 }
 
 function bounded(least: number | undefined, most: number | undefined) {
@@ -223,12 +233,61 @@ function reach(least: number, most: number, ago = 0): Part {
   return part("Moon", "distance", "Earth radii", { least, most }, read, ago);
 }
 
+function movedOf(read: Reader, body: Named): number {
+  const moved = read(body).paired().orbit - read(body, RECENT).paired().orbit;
+  return (moved * YEAR) / (RECENT * MEGAYEAR);
+}
+
 function recession(least: number, most: number): Part {
-  const of = (read: Reader) => {
-    const moved = read("Moon").paired().orbit - read("Moon", RECENT).paired().orbit;
-    return (moved * MILLI * YEAR) / (RECENT * MEGAYEAR);
-  };
+  const of = (read: Reader) => movedOf(read, "Moon") * MILLI;
   return { body: "Moon", measure: "moving out", unit: "mm a year", least, most, of };
+}
+
+function drift(body: Named, least: number, most: number): Part {
+  const of = (read: Reader) => movedOf(read, body) * CENTI;
+  return { body, measure: "moving out", unit: "cm a year", least, most, of };
+}
+
+function inward(body: Named): Part {
+  const of = (read: Reader) => (movedOf(read, body) < 0 ? 1 : 0);
+  return { body, measure: "moving in", unit: "yes", ...YES, of };
+}
+
+function caught(inner: Named, outer: Named): Part {
+  const read = ({ paired }: Seen) =>
+    paired().caught.some(
+      (catch_) => catch_.with === outer && catch_.fast === 2 && catch_.slow === 1 && !catch_.slant,
+    )
+      ? 1
+      : 0;
+  return part(inner, `caught with ${outer} at 2:1`, "yes", YES, read);
+}
+
+function kneaded(body: Named, least: number, most: number): Part {
+  return part(
+    body,
+    "tide heat",
+    "W",
+    { least, most },
+    ({ warmth }) => warmth()?.tide ?? Number.NaN,
+  );
+}
+
+function roof(body: Named, least: number, most: number): Part {
+  const read = ({ warmth }: Seen) => (warmth()?.sea?.roof ?? Number.NaN) / KILOMETRE;
+  return part(body, "ice over its sea", "km", { least, most }, read);
+}
+
+function oval(body: Named, least: number, most: number): Part {
+  const read = ({ warmth }: Seen) => warmth()?.stretch ?? Number.NaN;
+  return part(body, "stretch", "", { least, most }, read);
+}
+
+const LADDER: Named[] = ["Io", "Earth", "Mars", "Moon"];
+
+function ladder(read: Reader): number {
+  const flows = LADDER.map((body) => flowOf(read(body)));
+  return flows.every((flow, at) => at === 0 || flow < flows[at - 1]) ? 1 : 0;
 }
 
 function held(least: number, most: number): Part {
@@ -869,6 +928,46 @@ export const CARD: Line[] = [
     parts: [surface("Jupiter", 1.39, 12.5)],
   },
   {
+    id: "J5",
+    observable: "tide heat of Io",
+    status: "C",
+    runs: COUNTED,
+    source: "Lainey and others 2009",
+    parts: [kneaded("Io", 2e13, 4e14)],
+  },
+  {
+    id: "J6",
+    observable: "Io, Europa and Ganymede caught at 2:1 twice",
+    status: "CS",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [caught("Io", "Europa"), caught("Europa", "Ganymede")],
+  },
+  {
+    id: "J7",
+    observable: "Io moving in now",
+    status: "H",
+    runs: COUNTED,
+    source: "Lainey and others 2009",
+    parts: [inward("Io")],
+  },
+  {
+    id: "J8",
+    observable: "ice over the sea of Europa",
+    status: "C",
+    runs: COUNTED,
+    source: "Levin and others 2026",
+    parts: [roof("Europa", 10, 70)],
+  },
+  {
+    id: "J9",
+    observable: "field of Ganymede",
+    status: "C",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [field("Ganymede", YES)],
+  },
+  {
     id: "J10",
     observable: "moment of inertia of Callisto",
     status: "C",
@@ -917,6 +1016,22 @@ export const CARD: Line[] = [
     runs: COUNTED,
     source: "unchecked",
     parts: [air("Titan", "bar", 0.5, 4), ground("Titan", 85, 105)],
+  },
+  {
+    id: "S6",
+    observable: "stretch of Titan",
+    status: "H",
+    runs: COUNTED,
+    source: "unchecked",
+    parts: [oval("Titan", 0.005, 0.06)],
+  },
+  {
+    id: "S7",
+    observable: "Titan moving out",
+    status: "C",
+    runs: COUNTED,
+    source: "Lainey and others 2020",
+    parts: [drift("Titan", 1.1, 110)],
   },
   {
     id: "U1",
@@ -1008,5 +1123,19 @@ export const CARD: Line[] = [
     runs: COUNTED,
     source: "unchecked",
     parts: [{ body: "ten bodies", measure: "seas right", unit: "bodies", least: 9, of: seasRight }],
+  },
+  {
+    id: "X4",
+    observable: "heat flow of Io over the Earth, Mars and the Moon",
+    status: "C",
+    runs: COUNTED,
+    source: "Veeder and others 2012",
+    parts: [
+      part("Io", "heat flow", "W/m²", { least: 0.83, most: 7.5 }, flowOf),
+      flow("Earth", 31, 276),
+      flow("Mars", 6.7, 60),
+      flow("Moon", 5, 45),
+      { body: "four bodies", measure: "in that order", unit: "yes", ...YES, of: ladder },
+    ],
   },
 ];

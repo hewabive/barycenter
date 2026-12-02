@@ -1,4 +1,6 @@
 import { arranged, measured } from "./arranged.ts";
+import { driftedTo } from "./drafts.ts";
+import { dampingOf } from "./heat.ts";
 import { bulgingOf, turningOf } from "./interior.ts";
 import { starAt } from "./kindling.ts";
 import { reliefOf } from "./landform.ts";
@@ -12,11 +14,12 @@ import {
   GRAVITY,
   HOUR,
   hillOf,
+  READ_MOST,
   SUN_MASS,
   YEAR,
   yearOf,
 } from "./physics.ts";
-import { type Probe, probeOf } from "./probe.ts";
+import { type Probe, probeGroundOf, probeOf } from "./probe.ts";
 import { createRandom } from "./random.ts";
 import {
   type Given,
@@ -34,9 +37,23 @@ import { stagesOf } from "./stages.ts";
 import { LONE } from "./stub.ts";
 import { tipped } from "./swings.ts";
 import { MOON_HOLD, tiedFrom } from "./system.ts";
-import { type Bearer, dayOf, fateOf, type Path, type Rider, trainOf } from "./tides.ts";
+import {
+  aloneOf,
+  type Bearer,
+  dayOf,
+  fateOf,
+  type Path,
+  pathOf,
+  pullsOf,
+  type Rider,
+  spaceOf,
+  type Train,
+  tidedBy,
+  tidedStages,
+  trainOf,
+} from "./tides.ts";
 import { trim, trimmed } from "./trims.ts";
-import type { Body, Physics, Plane, Sketch, Survey } from "./types.ts";
+import type { Body, Physics, Plane, Pull, Sketch, Survey } from "./types.ts";
 
 export type Remade = Record<Named, Physics>;
 
@@ -201,8 +218,173 @@ function ledMonth({ bearer, path, moon }: Tides, time: number): number {
   return yearOf(fateOf(bearer, path, time).orbit, mass + moon);
 }
 
+const NEAREST = 0.5;
+const WIDE = 1.03;
+const STARTS = 40;
+const CARRY_SALT = 0x3c6ef372;
+
+interface Carried {
+  bearer: Bearer;
+  train: Train;
+  names: Named[];
+}
+
+const carryings = new WeakMap<Run, Map<string, Carried>>();
+
+function carriedOf(path: Given["path"]): path is Riding & { carried: true } {
+  return path.around !== "Sun" && "carried" in path && path.carried === true;
+}
+
+function startOf(bearer: Bearer, rider: Rider, reach: number, run: Run, name: Named): number {
+  const { path } = run.bodies[name];
+  if (run.resonant) {
+    return carriedOf(path) && path.resonant !== undefined
+      ? startOf(bearer, rider, reachOf(run, path.resonant), run, path.resonant) /
+          (2 * WIDE) ** (2 / 3)
+      : reach;
+  }
+  const end = (start: number) =>
+    fateOf(bearer, pathOf(bearer, { ...rider, orbit: start }), SOLAR_NOW).orbit;
+  let low = NEAREST * reach;
+  let high = reach;
+  if (end(low) >= reach) {
+    return low;
+  }
+  for (let halving = 0; halving < STARTS; halving++) {
+    const middle = (low + high) / 2;
+    if (end(middle) < reach) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return (low + high) / 2;
+}
+
+function madeCarried(run: Run, name: Named, detail: number): Carried {
+  const given = run.bodies[name];
+  const { day } = given;
+  if (typeof day !== "number") {
+    throw new Error(`${name} has no given day to carry its moons by.`);
+  }
+  const turn = day * HOUR;
+  const planet = probeOf(probeFor(name, run, SOLAR_NOW, detail, turn));
+  const tide = tideFor({ ...planet, day: turn });
+  if (tide === null) {
+    throw new Error(`${name} is not wrapped in gas.`);
+  }
+  const born = given.born * MEGAYEAR;
+  const heading = headingOf(name, run.bodies);
+  const orbit = heading.reach * ASTRONOMICAL_UNIT;
+  const sun = SUN.suns * SUN_MASS;
+  const laid = stagesOf(planet, born, SOLAR_NOW, true);
+  const [birth] = laid;
+  const turning = turningOf(planet);
+  const natal = { ...planet, mass: birth.mass, radius: birth.radius, ice: birth.ice, day: turn };
+  const alone: Bearer = {
+    stages: laid,
+    born,
+    day: turn,
+    bid: yearOf(orbit, sun + planet.mass),
+    tide,
+    turning,
+    tied: tiedFrom(orbit, sun, planet.mass),
+    hold: hillOf(orbit * (1 - heading.stretch), birth.mass, sun),
+    rest: MOON_REST,
+    edge: MOON_HOLD,
+    bulge: bulgingOf(natal),
+  };
+  const yields = tidedBy(tide, { ...planet, turning }, turn);
+  const until = Math.min(alone.tied, READ_MOST);
+  const bearer = { ...alone, stages: tidedStages(laid, aloneOf(alone), until, yields) };
+  const names = namesOf(run.bodies)
+    .filter((other) => {
+      const { path } = run.bodies[other];
+      return path.around === name && carriedOf(path);
+    })
+    .sort((left, right) => reachOf(run, left) - reachOf(run, right));
+  const draws = createRandom(run.seed ^ CARRY_SALT);
+  const riders = names.map((moon): Rider => {
+    const moonGiven = run.bodies[moon];
+    const reach = reachOf(run, moon);
+    const heft = moonGiven.earths * EARTH_MASS;
+    const probe = probeFor(moon, run, SOLAR_NOW, detail, yearOf(reach, birth.mass + heft));
+    const made = probeOf(probe);
+    const seat: Rider = {
+      mass: made.mass,
+      orbit: reach,
+      born: moonGiven.born * MEGAYEAR,
+      stretch: moonGiven.path.stretch,
+      grain: densityOf(made.mass, made.radius),
+      far: Number.POSITIVE_INFINITY,
+      led: false,
+      seed: Math.floor(draws.next() * 0x7fffffff),
+      regular: true,
+      damping: dampingOf(made, probeGroundOf(probe)),
+    };
+    return { ...seat, orbit: startOf(bearer, seat, reach, run, moon) };
+  });
+  return { bearer, train: trainOf(bearer, riders), names };
+}
+
+function reachOf(run: Run, name: Named): number {
+  const { path } = run.bodies[name];
+  if (!carriedOf(path)) {
+    throw new Error(`${name} is not carried by the tides of its planet.`);
+  }
+  return path.reach * KILOMETRE;
+}
+
+function carriedFor(run: Run, name: Named, detail: number): { carried: Carried; at: number } {
+  const { path } = run.bodies[name];
+  if (!carriedOf(path)) {
+    throw new Error(`${name} is not carried by the tides of its planet.`);
+  }
+  const known = carryings.get(run) ?? new Map<string, Carried>();
+  carryings.set(run, known);
+  const key = `${path.around}:${detail}`;
+  const carried = known.get(key) ?? madeCarried(run, path.around, detail);
+  known.set(key, carried);
+  return { carried, at: carried.names.indexOf(name) };
+}
+
+function carriedMonth({ bearer, train }: Carried, at: number, time: number): number {
+  const path = train.paths[at];
+  const { mass } = bearer.stages[stageAt(bearer, time)];
+  return yearOf(fateOf(bearer, path, time).orbit, mass + path.rider.mass);
+}
+
+function pullsAt({ bearer, train }: Carried, at: number, age: number): Pull[] {
+  const way = train.paths[at];
+  const { rider } = way;
+  const pullAt = (time: number) => {
+    const fate = fateOf(bearer, way, time);
+    if (fate.fell || fate.lost) {
+      return null;
+    }
+    const { mass } = bearer.stages[stageAt(bearer, time)];
+    return {
+      orbit: driftedTo(rider.orbit, fate),
+      around: mass,
+      heat: way.heat(time),
+      rest: way.rest(time),
+      most: spaceOf(bearer, way, train.paths, time),
+    };
+  };
+  const marks = [
+    ...bearer.stages.map(({ from }) => from),
+    ...train.locks.flatMap(({ from, to }) => [from, to]),
+    way.end,
+  ];
+  return pullsOf(rider.born, age, marks, pullAt, trim);
+}
+
 function turnOf(name: Named, run: Run, detail: number): Turn {
   const { day, path } = run.bodies[name];
+  if (carriedOf(path)) {
+    const { carried, at } = carriedFor(run, name, detail);
+    return (time) => carriedMonth(carried, at, time);
+  }
   if (typeof day === "object") {
     const { path: led } = tidesOf(run, name, detail);
     return (time) => trim(dayOf(led.spin, time));
@@ -217,14 +399,42 @@ function turnOf(name: Named, run: Run, detail: number): Turn {
   return heldOf(name, run.bodies);
 }
 
+export interface Caught {
+  with: Named;
+  fast: number;
+  slow: number;
+  slant: boolean;
+}
+
 export interface Paired {
   orbit: number;
   month: number;
   day: number;
+  caught: Caught[];
 }
 
 export function pairedAt(run: Run, name: Named, time: number, detail = 1): Paired {
   const { path } = run.bodies[name];
+  if (carriedOf(path)) {
+    const { carried, at } = carriedFor(run, name, detail);
+    const { bearer, train, names } = carried;
+    const { rider } = train.paths[at];
+    const month = carriedMonth(carried, at, time);
+    return {
+      orbit: fateOf(bearer, train.paths[at], time).orbit,
+      month,
+      day: month,
+      caught: train
+        .at(time)
+        .filter((bond) => bond.inner === rider)
+        .map((bond) => ({
+          with: names[train.paths.findIndex((way) => way.rider === bond.outer)],
+          fast: bond.step.fast,
+          slow: bond.step.slow,
+          slant: bond.slant,
+        })),
+    };
+  }
   if (path.around === "Sun" || !ledOf(path)) {
     throw new Error(`${name} is not made by tides.`);
   }
@@ -233,6 +443,7 @@ export function pairedAt(run: Run, name: Named, time: number, detail = 1): Paire
     orbit: fateOf(tides.bearer, tides.path, time).orbit,
     month: ledMonth(tides, time),
     day: dayOf(tides.path.spin, time),
+    caught: [],
   };
 }
 
@@ -240,12 +451,24 @@ export function tidedIn(name: RunName): Named[] {
   const { bodies } = RUNS[name];
   return namesOf(bodies).filter((body) => {
     const { day, path } = bodies[body];
-    return typeof day === "object" || (path.around !== "Sun" && ledOf(path));
+    return typeof day === "object" || (path.around !== "Sun" && (ledOf(path) || carriedOf(path)));
   });
 }
 
+export function hostOf(run: Run, name: Named): Named | null {
+  const { path } = run.bodies[name];
+  return carriedOf(path) ? path.around : null;
+}
+
 export function remadeBody(run: Run, name: Named, age: number, detail: number): Physics {
-  return probeOf(probeFor(name, run, age, detail, turnOf(name, run, detail)));
+  const { path } = run.bodies[name];
+  const probe = probeFor(name, run, age, detail, turnOf(name, run, detail));
+  if (!carriedOf(path)) {
+    return probeOf(probe);
+  }
+  const { carried, at } = carriedFor(run, name, detail);
+  const laid = carried.train.paths[at].rider.stretch;
+  return { ...probeOf({ ...probe, pulls: pullsAt(carried, at, age), laid }), lock: 1 };
 }
 
 export function remadeOf(run: Run, age: number, detail: number): Remade {
@@ -267,7 +490,7 @@ function placedOf(run: Run, name: Named, detail: number): Physics {
   const given = run.bodies[name];
   const { path } = given;
   const made = remadeBody(run, name, SOLAR_NOW, detail);
-  if (path.around !== "Sun" && ledOf(path)) {
+  if (path.around !== "Sun" && (ledOf(path) || carriedOf(path))) {
     const { orbit, month } = pairedAt(run, name, SOLAR_NOW, detail);
     return trimmed({
       ...made,

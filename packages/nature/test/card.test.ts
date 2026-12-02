@@ -18,7 +18,7 @@ import { createSystem } from "../src/stub.ts";
 
 const stubbed = createSystem(1).bodies[1].physics;
 const earth = seenOf(stubbed);
-const paired = seenOf(stubbed, () => ({ orbit: 3.8e8, month: 2.4e6, day: 8.6e4 }));
+const paired = seenOf(stubbed, () => ({ orbit: 3.8e8, month: 2.4e6, day: 8.6e4, caught: [] }));
 
 const stub: Reader = (body, ago = 0) => {
   if (body !== "Earth" || ago !== 0) {
@@ -89,7 +89,7 @@ test("the day of the Earth and the Moon on its path read what remade.ts makes of
 test("held-out rows and the ages only they need are read only when sealed", () => {
   const sealed = chosenOf(CARD, true).map(({ id }) => id);
   const moons = ["E13", "E14", "E15", "E16", "E17", "E18"];
-  assert.deepEqual(sealed, [...moons, "E19", "V6", "A5", "A6", "A8", "X1"]);
+  assert.deepEqual(sealed, [...moons, "E19", "V6", "A5", "A6", "A8", "J7", "S6", "X1"]);
   const asked = (only: boolean) => {
     const seen = new Set<string>();
     const any: Reader = (body, ago = 0) => {

@@ -7,7 +7,8 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - Status: CS, a check whose value set or chose a number of the model, so a pass is a regression and never evidence; C, a check seen in the pages of nature but not set on; H, held out, never compared and written only by `pnpm solar --sealed` to a file no agent opens; R, recorded and not scored; N, not represented, with its reason.
 - A row passes in a run when each of its parts lies inside its tolerance; a joint row is one of several parts. It is held when it passes in 6 to 8 of the runs R0 to R7, fragile in 2 to 5 and failed in 0 or 1. The run `tuned` is shown beside them and never counted.
 - Tolerances are wide, as a young model asks (chosen for play), and taken from the notes the card was drawn up in. A value marked unchecked was not read from a published work.
-- Bodies are read at 4567 million years, each laid alone by `remadeBody` in `remade.ts`; moons other than the Moon ride their given orbits, as they are not made yet, the Moon the path its tides with the Earth make ([solar-system](../solar-system.md)), read on it in mean radii of the Earth and, as it moves out, over the last thousand years, and all see the Sun at the distance of their planet. A row of the past reads its body laid at that age, as a body is laid once and read at an age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
+- Bodies are read at 4567 million years, each laid alone by `remadeBody` in `remade.ts`; Triton and Charon ride their given orbits, the Moon and the moons of Jupiter and Saturn the paths tides make ([solar-system](../solar-system.md)), their moving read over the last thousand years, the Moon in mean radii of the Earth; the moons of Jupiter and Saturn are read with their planet, and all see the Sun at the distance of their planet.
+- A row of the past reads its body laid at that age, as a body is laid once and read at an age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
 
 ## Earth
 
@@ -45,6 +46,9 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - H3, the air of Mercury: none (unchecked); under 10^-6 bar (chosen for play); CS.
 - H4, its moment of inertia: 0.346 ± 0.009 (Margot and others 2018); 0.31 to 0.38 (chosen for play); C.
 - H5, the end of its lava plains: about 3.5 (Byrne and others 2016); erupting at 4.2 and not at 2.5 (chosen for play); C.
+- J5, the tide heat of Io: 0.93 to 1.05·10^14 W (Lainey and others 2009; Veeder and others 2012); 2·10^13 to 4·10^14 W (chosen for play); C.
+- J6, Io and Europa, and Europa and Ganymede, caught at 2:1 (unchecked); CS, as R0 to R6 start them so. J7, Io moving in now (Lainey and others 2009); H.
+- J8, the ice over the sea of Europa: 29 ± 10 km (Levin and others 2026); 10 to 70 km (chosen for play); C. J9, a field of Ganymede (unchecked); a stirred core; C.
 - J10, the moment of inertia of Callisto: 0.355 (Schubert and others 2004); 0.33 to 0.37 (chosen for play); C; its rock and ice part wholly here (`../heat.md`).
 - J11, the air of Io, Europa, Ganymede and Callisto: none (unchecked); each under 10^-6 bar (chosen for play); CS.
 
@@ -93,6 +97,8 @@ The score card of the Solar System as the model makes it again: one line a row, 
 ## Titan, Triton and Pluto
 
 - S5, the air and ground of Titan: 1.467 bar and 93.7 K (unchecked); 0.5 to 4 bar and 85 to 105 K (chosen for play); CS, as its methane is set against the share Niemann and others (2010) measure and the gain of methane against Titan.
+- S6, the stretch of Titan: 0.029 (unchecked); 0.005 to 0.06 (chosen for play); H. S7, Titan moving out: 11 cm a year (Lainey and others 2020); a factor of 10 (chosen for play); C.
+- S8 to S10, the heat, ice and catch of Enceladus, U4, no catch among the moons of Uranus, and P2, Pluto and Charon held: N, as Dione and the moons of Uranus are not laid and Charon rides its given orbit.
 - T1, the air of Triton: 1.41 Pa (Marques Oliveira and others 2022); 0.2 to 10 Pa (chosen for play); C.
 - P1, the air of Pluto: 1.1 Pa (Bertrand and others 2018); 0.05 to 20 Pa (chosen for play); C. The model reads its year at its mean distance.
 
@@ -101,4 +107,4 @@ The score card of the Solar System as the model makes it again: one line a row, 
 - X1, the Earth, Venus and Mars from one rule of what they gather: E1, E4, V1, V2 and A1 at once; H.
 - X2, the order by air: Venus, Titan, the Earth, Mars, and none on Mercury and the Moon, from V1, S5, A1, H3, M2 and the 1.01 bar of the Earth (unchecked); each over the next, the last two under 10^-6 bar (chosen for play); C.
 - X3, seas now: open on the Earth, under ice on Europa, Ganymede, Callisto, Titan and Enceladus, none on Venus, Mars, Mercury and the Moon (unchecked); nine of the ten right (chosen for play); C.
-- X4, heat flow from Io over the Earth, Mars and the Moon (unchecked); N, as Io is laid without the kneading of Jupiter (`../solar-system.md`).
+- X4, heat flow: Io 2.5 W/m² (Veeder and others 2012), the Earth 92, Mars 20 and the Moon 15 mW/m² (unchecked); a factor of 3 each, in that order (chosen for play); C.

@@ -50,6 +50,8 @@ export interface Riding {
   stretch: number;
   slant: Degrees;
   ecliptic?: boolean;
+  carried?: boolean;
+  resonant?: Moon;
 }
 
 export interface Led {
@@ -239,25 +241,39 @@ const R0_BODIES: Record<Named, Given> = {
     ...ICY,
     earths: 0.014952,
     kept: 0,
-    path: { around: "Jupiter", reach: 421800, stretch: 0.004, slant: 0 },
+    path: {
+      around: "Jupiter",
+      reach: 421800,
+      stretch: 0.004,
+      slant: 0,
+      carried: true,
+      resonant: "Europa",
+    },
   },
   Europa: {
     ...ICY,
     earths: 0.0080349,
     kept: 0.08,
-    path: { around: "Jupiter", reach: 671100, stretch: 0.009, slant: 0.5 },
+    path: {
+      around: "Jupiter",
+      reach: 671100,
+      stretch: 0.009,
+      slant: 0.5,
+      carried: true,
+      resonant: "Ganymede",
+    },
   },
   Ganymede: {
     ...ICY,
     earths: 0.024806,
     kept: 0.45,
-    path: { around: "Jupiter", reach: 1070400, stretch: 0.001, slant: 0.2 },
+    path: { around: "Jupiter", reach: 1070400, stretch: 0.001, slant: 0.2, carried: true },
   },
   Callisto: {
     ...ICY,
     earths: 0.018011,
     kept: 0.5,
-    path: { around: "Jupiter", reach: 1882700, stretch: 0.007, slant: 0.3 },
+    path: { around: "Jupiter", reach: 1882700, stretch: 0.007, slant: 0.3, carried: true },
   },
   Saturn: {
     ...ROCKY,
@@ -284,13 +300,13 @@ const R0_BODIES: Record<Named, Given> = {
     ...ICY,
     earths: 0.022524,
     kept: 0.45,
-    path: { around: "Saturn", reach: 1221900, stretch: 0.029, slant: 0.3 },
+    path: { around: "Saturn", reach: 1221900, stretch: 0.029, slant: 0.3, carried: true },
   },
   Enceladus: {
     ...ICY,
     earths: 1.8089e-5,
     kept: 0.42,
-    path: { around: "Saturn", reach: 238400, stretch: 0.005, slant: 0 },
+    path: { around: "Saturn", reach: 238400, stretch: 0.005, slant: 0, carried: true },
   },
   Uranus: {
     ...ROCKY,

@@ -18,9 +18,9 @@ import {
 import { createRandom } from "./random.ts";
 import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
-import { type Site, STEAM_YEARS } from "./sites.ts";
+import { groundOf, type Site, STEAM_YEARS } from "./sites.ts";
 import { GAS_BEARING } from "./system.ts";
-import type { Gas, Physics } from "./types.ts";
+import type { Gas, Physics, Pull } from "./types.ts";
 import { type Course, detailOf } from "./water.ts";
 
 export interface Hoard {
@@ -55,6 +55,8 @@ export interface Probe {
   luck?: number;
   seed?: number;
   detail?: number;
+  pulls?: Pull[];
+  laid?: number;
 }
 
 const EARTH_LIGHT = 1361;
@@ -106,7 +108,7 @@ function heldOf(probe: Probe, water: number): Pick<Lot, "carbon" | "nitrogen" | 
   };
 }
 
-export function probeOf(probe: Probe): Physics {
+function sitedOf(probe: Probe) {
   const mass = probe.suns * SUN_MASS;
   const heft = probe.earths * EARTH_MASS;
   const tied = probe.tied ?? false;
@@ -160,6 +162,15 @@ export function probeOf(probe: Probe): Physics {
     record,
     ...(probe.luck === undefined ? {} : { hard: starSent(star.mass, probe.luck) }),
   };
+  return { site, record, heft, tied, beyond, gas, turn };
+}
+
+export function probeGroundOf(probe: Probe): (time: number) => number {
+  return groundOf(sitedOf(probe).record);
+}
+
+export function probeOf(probe: Probe): Physics {
+  const { site, heft, tied, beyond, gas, turn } = sitedOf(probe);
   const drawn = lotOf(heft, site, createRandom(probe.seed ?? LOT_SEED), tied);
   const delivered = probe.water ?? WATER;
   const cored = beyond || probe.kept !== undefined ? 0 : coredOf(delivered, heft);
@@ -182,5 +193,8 @@ export function probeOf(probe: Probe): Physics {
     rim: [],
     breaks: [],
   };
-  return shaped(lot, site, 1, 0, null);
+  const { pulls } = probe;
+  const kneaded =
+    pulls === undefined ? site : { ...site, pulls, stretch: probe.laid ?? site.stretch };
+  return shaped(lot, kneaded, 1, 0, null);
 }

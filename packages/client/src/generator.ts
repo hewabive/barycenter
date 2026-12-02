@@ -143,6 +143,7 @@ const AT_REST = "at rest";
 const SOLAR_AGE = 4.567;
 const HELD_OUT = "held out (solar-system.md)";
 const HELD_OUT_BODIES = ["Venus", "Mars"];
+const HELD_OUT_TIDES = ["Titan"];
 const RUN_NAMES = Object.keys(RUNS) as RunName[];
 const RUN_TOLD: Record<RunName, string> = {
   R0: "published budgets",
@@ -900,9 +901,11 @@ function factsOf(body: Body): Fact[] {
         : ([
             [
               "Heat from within",
-              `${figure(1000 * warmth.flow)} mW/m² · ${power(warmth.decay)} by decay${
-                warmth.tide > 0.01 * warmth.decay ? ` · ${power(warmth.tide)} by its tide` : ""
-              }`,
+              solar && HELD_OUT_TIDES.includes(body.name)
+                ? HELD_OUT
+                : `${figure(1000 * warmth.flow)} mW/m² · ${power(warmth.decay)} by decay${
+                    warmth.tide > 0.01 * warmth.decay ? ` · ${power(warmth.tide)} by its tide` : ""
+                  }`,
             ],
             ...(warmth.mantle === null
               ? []

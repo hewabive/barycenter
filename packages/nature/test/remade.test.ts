@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED, type Line, type Reader, type Status } from "../solar/card.ts";
 import { scored, sealedLine, sheetOf, type Told, valuesOf } from "../solar/score.ts";
+import { warmthOf } from "../src/heat.ts";
 import { HOUR } from "../src/physics.ts";
 import {
   MEGAYEAR,
@@ -40,6 +41,36 @@ test("the Moon of R0 moves outward as the day of the Earth lengthens, the same e
   );
   const earth = remadeBody(RUNS.R0, "Earth", SOLAR_NOW, 1);
   assert.ok(Math.abs(earth.day / pairs[pairs.length - 1].day - 1) < 1e-4);
+});
+
+test("the moons of Jupiter of R0 are caught at 2:1 twice by its tide, the same each time, and Io is kneaded more than the Moon", () => {
+  const chain = ["Io", "Europa", "Ganymede"] as const;
+  const pairs = chain.map((moon) => pairedAt(RUNS.R0, moon, SOLAR_NOW));
+  for (const at of [1, 2]) {
+    const ratio = pairs[at].month / pairs[at - 1].month;
+    assert.ok(ratio > 2 && ratio < 2.05, `${chain[at - 1]} and ${chain[at]} near 2:1`);
+    assert.ok(
+      pairs[at - 1].caught.some(
+        (held) => held.with === chain[at] && held.fast === 2 && held.slow === 1 && !held.slant,
+      ),
+      `${chain[at - 1]} holds ${chain[at]}`,
+    );
+  }
+  const fresh = structuredClone(RUNS.R0);
+  assert.deepEqual(
+    chain.map((moon) => pairedAt(fresh, moon, SOLAR_NOW)),
+    pairs,
+  );
+  const io = warmthOf(
+    remadeBody(RUNS.R0, "Io", SOLAR_NOW, 1),
+    remadeBody(RUNS.R0, "Jupiter", SOLAR_NOW, 1),
+  );
+  const moon = warmthOf(
+    remadeBody(RUNS.R0, "Moon", SOLAR_NOW, 1),
+    remadeBody(RUNS.R0, "Earth", SOLAR_NOW, 1),
+  );
+  assert.ok(io !== null && moon !== null, "both are solid");
+  assert.ok(io.tide > 0 && io.flow > moon.flow, "Io is kneaded and gives off more than the Moon");
 });
 
 test("the Solar System in the generator names its planets and moons with their parents", () => {
