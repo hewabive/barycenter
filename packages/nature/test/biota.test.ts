@@ -120,12 +120,16 @@ test("each step keeps the gases, light, weathering, reducing gas, heat and melt 
   }
 });
 
-test("methane life keeps warms the air, and weathering then draws down carbon dioxide", () => {
-  const warmed = made(late({ methane: 100 }));
+test("methane life warms the air at the rate of life now, and weathering then draws down carbon dioxide", () => {
+  const warmed = made(late({ methane: 30e12 / YEAR }));
   assert.deepEqual(before(warmed), before(bare));
   assert.ok(warmed.heat > bare.heat, `${warmed.heat} ${bare.heat}`);
-  assert.ok(shareOf(warmed.gases, METHANE) > 1e-3);
+  const methane = shareOf(warmed.gases, METHANE);
+  assert.ok(methane > 1e-3 && methane < 1e-2, `${methane}`);
+  assert.ok(shareOf(warmed.gases, HYDROGEN) > shareOf(bare.gases, HYDROGEN));
   assert.ok(shareOf(warmed.gases, DIOXIDE) < shareOf(bare.gases, DIOXIDE));
+  const trace = shareOf(made(late({ methane: 0.18e12 / YEAR })).gases, METHANE);
+  assert.ok(trace > 1e-6 && trace < 2e-5, `${trace}`);
 });
 
 test("life that quickens the weathering of land draws down carbon dioxide", () => {

@@ -41,6 +41,7 @@ import { frameOf } from "./frames.ts";
 import { type Flows, givenOf, ROCK_MOLTEN, riseOf, type Warmth, warmthOf } from "./heat.ts";
 import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
+import { methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
 import { type Mixed, UNMIXED } from "./outflow.ts";
 import {
@@ -98,7 +99,7 @@ import {
 } from "./physics.ts";
 import type { Random } from "./random.ts";
 import { type Ends, gainOf, legAt, spunAs, starlightAt } from "./record.ts";
-import { type Breath, breathOf, EMPTY_LEDGER, hydrogenOf } from "./redox.ts";
+import { type Breath, breathOf, EMPTY_LEDGER, escapeOf, hydrogenOf } from "./redox.ts";
 import { type Site, turningAs } from "./sites.ts";
 import {
   hottest,
@@ -345,18 +346,25 @@ export function shaped(
         ? Math.max(0, amount - (taken?.[index] ?? 0)) * (1 - (leaving?.[index] ?? 0))
         : amount,
     );
-    if (airing !== null && airing.spare > 0) {
-      const aloft = trap.cold === undefined ? kept : aloftIn(kept, trap.cold, trap.wet);
+    const aloftOf = () =>
+      (trap.cold === undefined ? kept : aloftIn(kept, trap.cold, trap.wet)).filter(
+        (_, index) => HEAVY[index],
+      );
+    let freed = 0;
+    if (biota !== null && airing !== null && airing.oxygen === 0 && held[METHANE]) {
+      const { moles, escaping } = escapeOf(airing.face, airing.pull, aloftOf(), HEAVY_WEIGHTS);
+      const methane = methaneHeld(biota.methane, airing.face, escaping);
+      kept[METHANE] += methane.share * moles * WEIGHT_LIST[METHANE];
+      freed = methane.freed;
+    }
+    if (airing !== null && airing.spare + freed > 0) {
       kept[HYDROGEN] += hydrogenOf(
-        airing.spare,
+        airing.spare + freed,
         airing.face,
         airing.pull,
-        aloft.filter((_, index) => HEAVY[index]),
+        aloftOf(),
         HEAVY_WEIGHTS,
       );
-    }
-    if (biota !== null && held[METHANE]) {
-      kept[METHANE] += biota.methane;
     }
     return kept;
   };

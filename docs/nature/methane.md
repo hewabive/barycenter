@@ -1,10 +1,10 @@
 # Methane
 
-Owns: the methane a solid body formed inside the frost line holds in air without oxygen for the rate it is given, and what its sinks do with it.
+Owns: the methane a solid body formed inside the frost line holds in air without oxygen for the rate life gives, and what its sinks do with it.
 Not here: methane drawn beyond the frost line `gases.md` G1; held or lost by grip `gases.md`; its vapor `vapor.md`; what it warms `greenhouse.md` H2; the gas that reduces and the hydrogen of the air `oxygen.md` O1, O12.
 Comparisons, E1 to E3: `evidence/methane.md`.
-Code: `packages/nature/src/methane.ts` (`methaneHeld`, `burningOf`), `redox.ts` (`escapeOf`: the escape it shares with hydrogen).
-Tests: `packages/nature/test/methane.test.ts`.
+Code: `packages/nature/src/methane.ts` (`methaneHeld`, `burningOf`), `redox.ts` (`escapeOf`: the escape it shares with hydrogen), `shaped.ts` (`stockOf`: what a step holds).
+Tests: `packages/nature/test/methane.test.ts`, `biota.test.ts` (methane of life).
 In mol a year; the code counts a second.
 
 ## Rules
@@ -25,6 +25,11 @@ In mol a year; the code counts a second.
 - It is the same on every face, whatever the star and its distance (chosen for play): their work gives the Sun alone.
 - Its four hydrogen go up as two molecules of hydrogen (`freed`), as Krissansen-Totton and others (2018b, equations S1 to S3) count all the hydrogen of methane to escape.
 
+### M4 Life (`stockOf`)
+
+- Life gives methane at a rate (`Biota.methane`). A body that holds methane by its grip (`gases.md`) and whose air holds no oxygen holds at each step what M1 balances, against the heavy air above its cold trap, and the hydrogen of M3 joins what is left of the gas that reduces (`oxygen.md` O12).
+- Air with any oxygen holds none of it (chosen for play), and beyond the frost line the drawn stock stays as it is and life adds none (`gases.md` G1): both below.
+
 ## How close is close enough
 
 In `methane.test.ts`, an Earth without oxygen under the Sun, by the start of its test's name:
@@ -34,11 +39,13 @@ In `methane.test.ts`, an Earth without oxygen under the Sun, by the start of its
 - "the methane of serpentine": 0.18 Tmol a year 1.05 to 12.2 ppmv, from half the 2.1 of Guzmán-Marmolejo and others (2013) to twice the 6.1 of Kasting and Brown (1998): the two models differ by 2.6 times.
 - "methane at 10^-3 lasts": 2000 to 20000 years (Thompson and others 2022).
 - "each methane lost by escape": four hydrogen, exact; "no flux holds more": escape and light take all that is given, to 10^-9.
+- In `biota.test.ts`, "methane life warms the air": 30 Tmol a year from a billion years on holds 10^-3 to 10^-2 on an Earth, where Krissansen-Totton and others (2018b, fig. S3) draw about 3·10^-3, and 0.18 holds 1 to 20 ppmv.
 
 ## Known wrong
 
 - Thompson and others (2022) find that 10^-3 needs more than the 30 Tmol a year of life now, where the rule needs 14 and Kasting and Brown (1998) 15: a factor of two or more in the rate, not mended (E3).
 - A body far from its star or around a red dwarf breaks methane as the Earth under the Sun does (M3); Thompson and others (2022) find less near ultraviolet around red dwarfs lets more methane stay.
+- Air with oxygen holds no methane of life, where the Earth holds 1.7 ppmv of it (Catling and others 2001); beyond the frost line life adds none to the drawn stock, whose own loss is not followed (`gases.md` G1).
 
 ## Left out
 
