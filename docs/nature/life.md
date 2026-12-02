@@ -42,7 +42,8 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 
 ### L6 Oxygenic life (`lightOf`, `makingOf`)
 
-- From each origin life that splits water begins as L2 begins life, in the time it lives, at a rate drawn evenly in its logarithm between 2·10^-3 and 2·10^3 a billion years (`LIGHT_LEAST`, `LIGHT_MOST`): chosen for play, with the Earth's 0.3 to 1 billion years in the middle, oxygenic by 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Its stream is its own, seeded from that of life, so no draw of L2 moves; it ends with life.
+- While life lives, oxygenic life begins as in L2 at a rate λ from the fair prior of Kipping (2020, his equation 12): u even in [0,1), f = sin²(πu/2) the chance of onset in T, λ = −ln(1 − f)/T, T 4.4 billion years (`LIGHT_WINDOW`), his window from the oldest water (chosen for play, after him). It ends with life and moves no draw of L2.
+- No least time: published ones differ, 7 million years (Miller and Lazcano 1996) against 100 million or more at known protein rates (Cardona and others 2019), and 3 percent of onsets are sooner. L2 keeps its own by intent: the Earth's quick start is typical under it; no work gives it a least time.
 - It makes 3.75·10^15 mol of carbon and oxygen a year (`MAKING_NOW`), the 45 Gt of carbon of the sea now (Field and others 1998, as Ozaki and others 2018 give it), times the share under sea open for part of its year over 0.71 (`MAKING_SEA`) and its photons of 400 to 700 nm over the Sun's on the Earth, at the top of its air in the last step (chosen for play).
 
 ### L7 What it makes decays (`livedOf`, `omegaOf`)
@@ -60,8 +61,8 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 
 In `life.test.ts`, on an Earth under the Sun at 4.5 billion years:
 
-- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16, 0.8 to 0.9 million years apart: the first opening of its sea, shorter than a step, is held longer by the coarser past (L1); at detail 1 its sea freezes from 1.5 billion years (issue #45). "oxygenic life begins at the same time": at 30, 2 and 0.5 the same 0.97.
-- "a quick rate starts life soon", at detail 8: at 10^3 within 10 million years of open water; at 10^-3 none in 4 billion.
+- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years, lifeless, and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16, 0.8 to 0.9 million years apart: the first opening of its sea, shorter than a step, is held longer by the coarser past (L1); at detail 1 its sea freezes from 1.5 billion years (issue #45). "oxygenic life begins at the same time": at 30, 2 and 0.5 the same 0.97.
+- "a quick rate starts life soon", lifeless, at detail 8: at 10^3 within 10 million years of open water; at 10^-3 none in 4 billion.
 - "life ends when its water dries or runs away": on the first dry or hot step, exact; a frozen sea keeps life; at 10^3 it begins again in the first step of the next window.
 - "life may begin on a growing body ...": it ends at the impact that finishes it and begins again after the 20 million years its steam takes in the test, exact; "an impact that melts the crust ..." ends it in its step; "life passes an impact that boils its sea ..." keeps it and draws oxygenic life again; one under the top 200 m changes nothing.
 - The rate is not compared with data: life on the Earth by 3.465 billion years ago gives odds of 2.8 for a quick rate over a slow one (Kipping 2020), within the prior.

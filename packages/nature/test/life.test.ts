@@ -5,8 +5,7 @@ import {
   chanceOf,
   endOf,
   HOTTEST_LIFE,
-  LIGHT_LEAST,
-  LIGHT_MOST,
+  LIGHT_WINDOW,
   lightOf,
   lineageOf,
   livingOf,
@@ -41,6 +40,8 @@ const SETTLED = 8;
 const plain = probeOf(EARTH);
 const fine = probeOf({ ...EARTH, detail: SETTLED });
 const finest = probeOf({ ...EARTH, detail: 2 * SETTLED });
+const lifeless = probeOf({ ...EARTH, detail: SETTLED, living: () => null });
+const lifelessFinest = probeOf({ ...EARTH, detail: 2 * SETTLED, living: () => null });
 const wet = pastOf(plain).find(windowOf) as Surface;
 const steps = (states: Partial<Surface>[], each = 0.1 * GIGAYEAR): Surface[] =>
   states.map((state, at) => ({ ...wet, ...state, since: at * each }));
@@ -48,6 +49,16 @@ const dry = { open: 0, wet: 0, flooded: 0 };
 const hot = { cold: HOTTEST_LIFE + 5 };
 const frozen = { open: 0, wet: 0, flooded: 0.7, cold: 230 };
 const RADIUS = 6.371e6;
+const EARTH_GAP = [0.5 * GIGAYEAR, 1.3 * GIGAYEAR];
+const SLICES = 100_000;
+
+const priorWithin = (span: number) => {
+  let kept = 0;
+  for (let slice = 0; slice < SLICES; slice++) {
+    kept += Math.cos((Math.PI * (slice + 0.5)) / SLICES / 2) ** ((2 * span) / LIGHT_WINDOW);
+  }
+  return 1 - kept / SLICES;
+};
 const OCEAN = 1.4e21;
 
 test("a step is open to life while water lies open on its surface and is not too hot", () => {
@@ -68,11 +79,26 @@ test("the rate of origin is drawn evenly in its logarithm between its bounds", (
   assert.deepEqual(chanceOf(17).rate, chanceOf(17).rate);
 });
 
-test("the rate of oxygenic life is drawn apart from the origin, about two in a billion years", () => {
-  const rates = Array.from({ length: 400 }, (_, seed) => lightOf(seed).rate * GIGAYEAR);
-  assert.ok(rates.every((rate) => rate >= LIGHT_LEAST && rate <= LIGHT_MOST));
-  const slow = rates.filter((rate) => rate < 2).length;
-  assert.ok(slow > 160 && slow < 240, `${slow} of 400 under two in a billion years`);
+test("the rate of oxygenic life is drawn apart from the origin, by the prior of Kipping 2020", () => {
+  const draws = 4_000_000;
+  const within = [MYR, 100 * MYR, 4 * GIGAYEAR, EARTH_GAP[0], EARTH_GAP[1]].map((span) => ({
+    span,
+    count: 0,
+  }));
+  for (let seed = 0; seed < draws; seed++) {
+    const { rate, waits } = lightOf(seed);
+    const gap = -Math.log(1 - waits.next()) / rate;
+    for (const bin of within) {
+      bin.count += gap < bin.span ? 1 : 0;
+    }
+  }
+  for (const { span, count } of within.slice(0, 3)) {
+    const expected = draws * priorWithin(span);
+    const spread = 4 * Math.sqrt(expected * (1 - expected / draws));
+    assert.ok(Math.abs(count - expected) < spread, `${span / MYR} Myr: ${count} for ${expected}`);
+  }
+  const [early, late] = within.slice(3).map(({ count }) => count / draws);
+  assert.ok(early > 0.1 && late < 0.9, `the Earth's gap at ${early} to ${late} of the drawn`);
   const past = pastOf(plain);
   for (let seed = 0; seed < 40; seed++) {
     const alone = originOf(past, lastOf(past), chanceOf(seed));
@@ -96,12 +122,12 @@ test("oxygenic life begins at the same time however finely the past is followed"
 
 test("life begins at the same time however finely the past is followed, from the settled detail", () => {
   for (const rate of [1e3, 10, 1, 0.3]) {
-    const [coarse, finer] = [fine, finest].map((body) => {
+    const [coarse, finer] = [lifeless, lifelessFinest].map((body) => {
       const past = pastOf(body);
       return originOf(past, lastOf(past), drawn(rate)).since as number;
     });
     assert.ok(coarse !== null && finer !== null, `${rate}`);
-    const step = spanAt(pastOf(fine), coarse);
+    const step = spanAt(pastOf(lifeless), coarse);
     assert.ok(Math.abs(coarse - finer) <= step, `${rate}: ${coarse} and ${finer}`);
   }
   const [one, eight] = [fine, finest].map(({ biota }) => biota?.since ?? null);
@@ -110,7 +136,7 @@ test("life begins at the same time however finely the past is followed, from the
 });
 
 test("a quick rate starts life soon after water opens, a slow one not in four billion years, at the settled detail", () => {
-  const past = pastOf(fine);
+  const past = pastOf(lifeless);
   const opened = past.find(windowOf) as Surface;
   const quick = originOf(past, lastOf(past), drawn(RATE_MOST));
   const since = quick.since as number;
@@ -152,7 +178,6 @@ test("life is drawn the same way each time and turns the hydrogen of the air int
   const living = livingOf(lot);
   const alive = lineageOf(lot, past, lastOf(past)).since !== null;
   assert.equal(living(lastOf(past), past) !== null, alive);
-  const lifeless = probeOf({ ...EARTH, detail: SETTLED, living: () => null });
   assert.ok(fine.biota !== undefined && fine.biota.since !== null, "the drawn life lives");
   assert.ok((lifeless.gases[HYDROGEN] ?? 0) > 0 && fine.gases[HYDROGEN] === 0);
   assert.ok((fine.gases[METHANE] ?? 0) > (lifeless.gases[METHANE] ?? 0));
@@ -213,7 +238,7 @@ test("life passes an impact that boils its sea, whose life by light ends, and on
   const blows = { finished: null, frozen: 0, radius: RADIUS };
   const lineageWith = (struck: number) => {
     const past = steps([{}, {}, {}, { water: OCEAN, struck }, {}]);
-    return originOf(past, lastOf(past), drawn(RATE_MOST), drawn(LIGHT_MOST), blows);
+    return originOf(past, lastOf(past), drawn(RATE_MOST), drawn(RATE_MOST), blows);
   };
   const calm = lineageWith(0);
   const boiled = lineageWith(boilOf(OCEAN));

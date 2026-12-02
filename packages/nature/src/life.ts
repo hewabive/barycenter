@@ -10,8 +10,7 @@ import { type Course, frozenAt } from "./water.ts";
 export const HOTTEST_LIFE = 395;
 export const RATE_LEAST = 1e-3;
 export const RATE_MOST = 1e3;
-export const LIGHT_LEAST = 2e-3;
-export const LIGHT_MOST = 2e3;
+export const LIGHT_WINDOW = 4.4 * GIGAYEAR;
 export const MAKING_NOW = 3.75e15 / YEAR;
 export const MAKING_BURIED = 1e13 / 3.75e15;
 export const MAKING_SEA = 0.71;
@@ -89,8 +88,8 @@ const waitOf = (waits: Random) => -Math.log(1 - waits.next());
 
 export function lightOf(seed: number): Chance {
   const waits = createRandom((seed ^ LIGHT_SALT) >>> 0);
-  const decades = Math.log10(LIGHT_MOST / LIGHT_LEAST) * waits.next();
-  return { rate: (LIGHT_LEAST * 10 ** decades) / GIGAYEAR, waits };
+  const missed = Math.cos((Math.PI * waits.next()) / 2) ** 2;
+  return { rate: Math.log(1 / missed) / LIGHT_WINDOW, waits };
 }
 
 export function originOf(

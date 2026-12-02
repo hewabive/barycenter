@@ -159,7 +159,7 @@
   },
   "edges": {
     "Kelim": ["barren world", 394.8, 0, 0, 0, 0, 0, 0, 0, 0],
-    "Rimith": ["living world", 240.1, 0.911, 0.153, 0.758, 0, 0.000428, 0.17, 0.83, 0.000081],
+    "Rimith": ["living world", 240, 0.911, 0.153, 0.758, 0, 0.000422, 0.169, 0.831, 0.0000565],
     "Nomir": ["snowball world", 153.3, 0.43, 0.43, 0.00000803, 0, 0, 0, 1, 0.000325],
     "Hadoon": ["ice world", 208.1, 0, 0, 0, 0, 0, 0, 1, 0],
     "Suis": ["living world", 327.6, 5, 0.671, 4.23, 0, 0.0984, 1, 0, 0.000235],
@@ -206,8 +206,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["190ccba68849f8d599decb5c806680d1037a7f41f37944fed77c77016017d80e"],
-    "with ages and stars": ["543b6eb4c71f582c6a78bc118472c684ec4fb78d23a57c4eb11e05fa94aa4703"],
+    "sketches": ["86ec78bd102cb43f23575124cc4d088183f7c4131184e63dd8078e8f0be2ae6f"],
+    "with ages and stars": ["2ad371b32fbced997f1ba1150562363020c55bce9c31b938e6178de96295aa96"],
     "solar runs": ["8ec1f0fc25e4d9cbab7d23302b76ea3a748888ebad5ad5e7b403f186a770f7ac"]
   }
 }

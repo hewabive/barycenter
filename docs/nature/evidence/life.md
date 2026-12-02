@@ -13,6 +13,12 @@ Read when judging or re-fitting a rule of life. The rows of the living Earth sta
 - E33, when oxygen first rises over 10^-5 of today's, read on the past the living Earth keeps now: 2.43 (unchecked); 2.7 to 1.8 (chosen for play).
 - E34, ground and sea at 3.5, 3.0 and 2.5, as E20: 273 to 313 K and open (unchecked); 268 to 325 K and open (chosen for play).
 
+## The onset of oxygenic life (L6)
+
+- The Earth's gap from life to oxygenic life, 0.2 to 1.9 billion years, centrally 0.5 to 1.3 (computed here from what follows): life by 3.8 billion years ago or earlier (Catling and Zahnle 2020), its last common ancestor about 4.2, 4.09 to 4.33 (Moody and others 2024).
+- Oxygenic by 3.0 to 2.7 from the rocks (Catling and Zahnle 2020), by 2.954 from manganese oxidized (as Moody and others 2024 take it), stem Cyanobacteria 3.3 to 3.6 (Boden and others 2021), their total group 3.47 to 3.39 and crown 2.98 to 2.90, oxygenic at least 360 million years before the oxygen rose (Fournier and others 2021).
+- In `life.test.ts`, "the rate of oxygenic life is drawn apart from the origin, by the prior of Kipping 2020": 0.13 of the drawn gaps are under 0.5 billion years and 0.27 under 1.3, so the central gap lies between their tenth and ninetieth percentiles, 0.37 and 139 billion years. The check is wide, as the Earth is one draw.
+
 ## What life makes (`biota.test.ts`, `redox.test.ts`)
 
 On an Earth of 0.99 bar now under the Sun, its mantle the Earth's (`EARTH_REDOX`, `gases.md` G6):
