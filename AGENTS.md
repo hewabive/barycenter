@@ -19,6 +19,7 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 
 - Read `docs/aims.md` for what is wanted and how close is close enough, and `docs/verify.md` for the commands that check it.
 - Read the pages of your topic in `docs/nature/`, which `docs/nature/index.md` lists, and the pages they name. Do not read the folder whole.
+- Read a cited work in full before relying on it, in the folder papers at the root of the repository when it is there; its index lists what it holds and how to read it. The folder is local and ignored by git: never commit it, and cite works in pages as `docs/sources.md` does, never by their path.
 
 ## Code
 
