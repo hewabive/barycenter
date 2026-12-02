@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CARBON_KEPT, CARBON_PER_WATER } from "../src/carbon.ts";
+import { warmthOf } from "../src/heat.ts";
 import { NITROGEN_PER_CARBON } from "../src/nitrogen.ts";
 import { classOf, DAY, EARTH_MASS, GIGAYEAR, YEAR } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
@@ -92,4 +93,16 @@ test("an icy body takes the blend, vent and keeping it is given", () => {
   const given = probeOf({ ...TITAN, blend: { nitrogen: 1, methane: 0.05 }, vent: 10, keeps: 0 });
   assert.equal(probeOf(TITAN).air, 0);
   assert.ok(given.air > 0);
+});
+
+test("less decay in the rock leaves less heat flowing out and a cooler mantle", () => {
+  const mars = { ...MARS, age: 4.5 * GIGAYEAR };
+  const { decay: _, ...whole } = probeOf({ ...mars, decay: 1 });
+  assert.deepEqual(whole, probeOf(mars));
+  const full = warmthOf(probeOf(mars), null);
+  const lean = warmthOf(probeOf({ ...mars, decay: 0.7 }), null);
+  assert.ok(full !== null && lean !== null);
+  assert.ok(lean.flow < full.flow, `${lean.flow} ${full.flow}`);
+  assert.ok((lean.mantle ?? 0) < (full.mantle ?? 0), `${lean.mantle} ${full.mantle}`);
+  assert.ok(Math.abs(lean.decay / full.decay - 0.7) < 1e-12);
 });

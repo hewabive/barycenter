@@ -122,6 +122,7 @@ function probeFor(name: Named, run: Run, age: number, detail: number, turn: Turn
     iron: given.iron,
     redox: given.redox,
     vigor: given.vigor,
+    decay: given.decay,
     lean: given.lean * DEGREE,
     turn,
     born: given.born * MEGAYEAR,

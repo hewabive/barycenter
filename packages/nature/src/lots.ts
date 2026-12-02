@@ -56,6 +56,7 @@ export interface Lot {
   nitrogen: number;
   carbon: number;
   uncapped?: boolean;
+  decay?: number;
   redox: number;
   free: number | null;
   before: number | null;

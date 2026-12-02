@@ -41,6 +41,7 @@ export interface Probe {
   redox?: number;
   iron?: number;
   vigor?: number;
+  decay?: number;
   gas?: number;
   beyond?: boolean;
   blend?: Partial<Record<Gas, number>>;
@@ -187,6 +188,7 @@ export function probeOf(probe: Probe): Physics {
     vent: probe.vent ?? drawn.vent,
     blend: probe.blend ?? { "carbon dioxide": 1 },
     ...heldOf(probe, (1 - gas) * damp * heft),
+    ...(probe.decay === undefined ? {} : { decay: probe.decay }),
     redox: probe.redox ?? EARTH_REDOX,
     free: turn === null ? null : turn(probe.age),
     ring: [],

@@ -33,7 +33,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` f6ed182c0bfd75bd and `p
 | V5 | steam of Venus | C | 8 of 8 | held | passes |
 | V7 | no field on Venus | C | 8 of 8 | held | passes |
 | V9 | crust of Venus | C | 8 of 8 | held | passes |
-| V10 | lava of Venus a year | C | 7 of 8 | held | passes |
+| V10 | lava of Venus a year | C | 6 of 8 | held | passes |
 | A1 | air of Mars | CS | 8 of 8 | set | passes |
 | A2 | nitrogen of Mars | C | 8 of 8 | held | passes |
 | A3 | mean ground of Mars | CS | 8 of 8 | set | passes |
@@ -108,19 +108,19 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` f6ed182c0bfd75bd and `p
 | M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
 | V1 | Venus | carbon dioxide | 30 to 300 bar | 328 | 40.8 to 1820 | 328 |
 | V2 | Venus | ground | 650 to 850 K | 742 | 602 to 806 | 742 |
-| V3 | Venus | nitrogen | 1 to 8 bar | 3.09 | 2.64 to 5.75 | 3.09 |
+| V3 | Venus | nitrogen | 1 to 8 bar | 3.09 | 2.55 to 5.75 | 3.09 |
 | V4 | Venus | oxygen | at most 1 bar | 268 | 0 to 438 | 268 |
 | V5 | Venus | water | at most 0.05 bar | 5.96e-10 | 3.83e-11 to 2.16e-9 | 5.96e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 5 to 80 km | 66.7 | 66.6 to 66.7 | 66.7 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 1.91 | 0 to 8.25 | 1.91 |
 | A1 | Mars | air | 1 to 100 mbar | 9.99 | 9.89 to 10 | 9.99 |
-| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0.0394 | 0.0094 to 0.516 | 0.0394 |
+| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0.0394 | 0.0094 to 0.189 | 0.0394 |
 | A3 | Mars | ground | 200 to 230 K | 217 | 217 to 217 | 217 |
 | A7 | Mars | in the rock | 10 to 99 percent | 13.7 | 12.4 to 14.8 | 13.7 |
 | A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
 | A9 | Mars, 3.5 Gyr ago | core stirred | no | 1 | 1 | 1 |
-| A10 | Mars | heat flow | 10 to 40 mW/m² | 25 | 24.9 to 25 | 25 |
+| A10 | Mars | heat flow | 10 to 40 mW/m² | 25 | 19.7 to 25 | 25 |
 | A11 | Mars | core | 1650 to 2010 km | 1670 | 1670 to 1670 | 1670 |
 | A11 | Mars | moment of inertia | 0.328 to 0.4 MR² | 0.354 | 0.354 to 0.354 | 0.354 |
 | A12 | Mars | erupts | yes | 0 | 0 | 0 |
@@ -166,6 +166,6 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` f6ed182c0bfd75bd and `p
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |
 | X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.318 | 0.318 to 0.337 | 0.318 |
 | X4 | Earth | heat flow | 31 to 276 mW/m² | 73.1 | 72.8 to 73.2 | 73.2 |
-| X4 | Mars | heat flow | 6.7 to 60 mW/m² | 25 | 24.9 to 25 | 25 |
+| X4 | Mars | heat flow | 6.7 to 60 mW/m² | 25 | 19.7 to 25 | 25 |
 | X4 | Moon | heat flow | 5 to 45 mW/m² | 11.8 | 11.8 to 11.8 | 11.8 |
 | X4 | four bodies | in that order | yes | 1 | 1 | 1 |

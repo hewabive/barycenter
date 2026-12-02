@@ -126,6 +126,7 @@ export function trimmed(physics: Physics): Physics {
     ...(physics.lock === undefined ? {} : { lock: trim(physics.lock) }),
     ...(physics.pulls === undefined ? {} : { pulls: physics.pulls }),
     ...(physics.sulfur === undefined ? {} : { sulfur: trim(physics.sulfur) }),
+    ...(physics.decay === undefined ? {} : { decay: physics.decay }),
     ...(physics.bands === undefined ? {} : { bands: trimmedBands(physics.bands) }),
     ...(physics.winter === undefined ? {} : { winter: trimmedWinter(physics.winter) }),
     ...(physics.rain === undefined ? {} : { rain: trimmedRain(physics.rain) }),

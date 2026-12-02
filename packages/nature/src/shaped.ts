@@ -1511,6 +1511,7 @@ export function shaped(
       ...(made.winter === undefined ? {} : { winter: trimmedWinter(made.winter) }),
       ...(made.rain === undefined ? {} : { rain: trimmedRain(made.rain) }),
       ...(made.limb === null ? {} : { limb: trimmedLimb(made.limb) }),
+      ...(lot.decay === undefined ? {} : { decay: lot.decay }),
       sulfur: lot.sulfur,
       mass: made.mass,
       radius: made.radius,

@@ -80,6 +80,7 @@ export interface Physics {
   laid?: number;
   pulls?: Pull[];
   sulfur?: number;
+  decay?: number;
   limb?: Limb;
   bands?: Bands;
   winter?: Winter;

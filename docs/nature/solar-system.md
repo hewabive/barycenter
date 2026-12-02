@@ -13,7 +13,7 @@ The Solar System made again by the model, body by body, as a lasting check of it
 - Giants as [gas-bodies](gas-bodies.md) fits their widths, a check against them: Jupiter 0.96 of gas over iron, rock and ice as 1, 1.5 and 1.5; Saturn 0.82 over 3, 6 and 9; Uranus and Neptune a tenth of gas over 65 parts in a hundred of ice, with 0.09 of the rest as iron (unchecked). Their own heat is set by `vigor`: 0.6 for Jupiter and Saturn, where it scales their heat by one, so the 107 K Cassini measured holds (Li and others 2018); 0 for Uranus, which has almost none, and 1 for Neptune.
 - Water outside the core, as a share of the solid body: icy moons as measured (Ronnet and others 2017), none in Io, 0.08 in Europa, 0.45 in Ganymede and 0.5 in Callisto; Titan 0.45, Enceladus 0.42, Triton 0.35, Pluto and Charon 0.33 (all unchecked). The Moon 30 parts in a million of its silicate, inside the span of McCubbin and others (2015) as Canup and others (2023) recall it; Mercury 10^-5 (both unchecked).
 - Air of icy bodies is nitrogen with the middle, in decades, of what `lotOf` draws for a body beyond the frost line: 0.0447 of methane, 0.316 of carbon dioxide, 0.00316 of ammonia, a vent of 0.562 and a luck of 0.5 (chosen for play). None of it is set on Titan's air, so that air is a check and not a given.
-- Mantles stand 3.5 above iron–wüstite, the model's Earth; `vigor` of rocky and icy bodies 0.7, as the gate lays its bodies (chosen for play). Decay heat is the Earth's for every rocky body, scaled by one.
+- Mantles stand 3.5 above iron–wüstite, the model's Earth; `vigor` of rocky and icy bodies 0.7, as the gate lays its bodies (chosen for play). Decay heat is the Earth's for every rocky body, times its `decay`: one in every run but R6.
 
 ## Start
 
@@ -45,7 +45,7 @@ The Solar System made again by the model, body by body, as a lasting check of it
 - R2, wet and rich: the Earth 8 oceans, inside the 1000 to 3000 parts in a million of Marty (2012), 3.1·10^21 kg of carbon and 3.7·10^19 kg of nitrogen (Krijt and others 2023); Venus the same for its mass; Mars 320 parts in a million.
 - R3, early impact at 35 million years, a slow Sun, seed 2. R4, late impact at 120 million years, Venus 0.5 ocean with 130 bar, a fast Sun, seed 3.
 - R5, dry Venus: 0.1 ocean with 90 bar, the carbon of its air today, turning in 5 days; a slow Sun.
-- R6: mantles 1.5 above iron–wüstite, decay heat 0.7 of the Earth's in Venus and Mars, seed 4.
+- R6: mantles 1.5 above iron–wüstite, decay heat 0.7 of the Earth's in Venus and Mars, in mantle and crust alike (unchecked), seed 4.
 - R7: the moons of Jupiter and Saturn from the orbits of the tide law without resonance, a spike of impacts, seed 5, and a ring of Saturn of 0.41 the mass of Mimas at 4400 million years.
 - The water, the carbon of Venus and the span of the runs are spread over published ranges (unchecked). Carbon dioxide over Venus is 1.416·10^18 kg of carbon a bar, from its measured mass and radius (JPL 2026).
 - A ninth run, `tuned`, lays the Earth as the model's own defaults do: 4.12 oceans delivered and its own carbon and nitrogen. It is a regression and is never counted as evidence.
