@@ -80,3 +80,8 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E14 Nitrogen of Venus (N2)
 
 - Venus holds 1.1·10^19 kg in its air, 3.4 times as much as the Earth for its mass (Johnson and Goldblatt 2015; Wordsworth 2016). An Earth of its mass with an oxidized magma ocean would hold 0.32 of it; a lone Venus of 2.5 oceans, which comes out like Venus otherwise, holds 2.5·10^18 kg, 0.49 bar by weight (gate `venus`). Wordsworth (2016) lays the rest to oxygen that the loss of its water left in its mantle, left out here.
+
+## E15 Gas at its vent (G7)
+
+- Taken as published from Gaillard and others (2011, Table S1), not computed again: a Hawaiian tholeiite of 0.5 percent water, 0.3 of carbon dioxide and 0.15 of sulfur, 0.5 decades under the quartz–fayalite–magnetite buffer, at 1300 °C, closed to oxygen. Their hydrogen over water, of one or two digits, falls with the monoxide: 1.80 times from 100 to 1 bar where the monoxide gives 1.94 (test "the gas of a mantle is more reduced").
+- The floor is the mean depth of the body's own sea, not the 1000 m they take for the Archean: a shallow sea and a deep one then differ, and a sea swollen with the water of a younger mantle is deeper. The Earth of `oxygen.md` E1 vents at 431 bar now and 582 bar 3.0 billion years ago.

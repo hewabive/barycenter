@@ -398,7 +398,7 @@ const OXYGEN_HELD = [5.13e-6, 8.7e-6, 9];
 const OXYGEN_HIDDEN = [0.05, 0.6];
 const OXYGEN_TAKEN = [0.34e-6, 1.4e-6, 0.456, 3.6, 1.4];
 const EARTH_OXYGEN = 21230;
-const BAR = 1e5;
+export const BAR = 1e5;
 
 const SUN_TRACES: Partial<Record<Gas, number>> = {
   methane: 5e-4,

@@ -591,6 +591,18 @@ test("a body that kept the gas of its rock keeps the surface of its past and end
   assert.ok(kept > 20, `kept ${kept}`);
 });
 
+test("the gas of a mantle is more reduced where it leaves at less pressure, as Gaillard and others find", () => {
+  const odds = (pressure: number) => {
+    const given = givenOf({ carbon: 0, redox: 3.5 }, 1, pressure);
+    return given.reducing / (given.water / 0.018015);
+  };
+  const shallow = odds(1e5) / odds(1e7);
+  assert.ok(between(shallow, 1.6, 2.1), `hydrogen at 1 bar over 100 bar ${shallow}`);
+  assert.equal(odds(4e7), odds(Number.POSITIVE_INFINITY));
+  assert.equal(odds(2e8), odds(4e7));
+  assert.equal(odds(1e3), odds(1e5));
+});
+
 test("the gas of a mantle splits by its redox as the buffers give, and thick air keeps its water", () => {
   const carbonOnly = (redox: number) => givenOf({ carbon: 1, redox }, 0);
   const waterOnly = (redox: number) => givenOf({ carbon: 0, redox }, 1);

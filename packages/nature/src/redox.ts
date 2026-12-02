@@ -1,7 +1,7 @@
 import { EARTH_MELT, EARTH_SEA } from "./carbon.ts";
-import { ERUPTED, type Flows, type Warmth } from "./heat.ts";
+import { ERUPTED, type Flows, reducingVentedOf, ventedAlong, type Warmth } from "./heat.ts";
 import { type Cover, type Melt, oxygenShared, type Sea } from "./oxygen.ts";
-import { EARTH_AIR, EARTH_GRAVITY, gravityOf, YEAR } from "./physics.ts";
+import { EARTH_GRAVITY, gravityOf, YEAR } from "./physics.ts";
 import type { Physics } from "./types.ts";
 
 export interface Reductants {
@@ -81,18 +81,10 @@ export const CRUST_FERRIC = 0.1;
 const CRUST_IRON = 0.07;
 const DRY_OXIDISED = 10 ** -2.5;
 const MELT_SULFUR = 800e-6 / 0.032065;
-const SULFUR_PRESSURES = [1, 20, 100, 400, 2000].map((bar) => Math.log(bar * EARTH_AIR));
-const SULFUR_LEFT = [0.9, 0.69, 0.38, 0.15, 0];
-const SULFUR_SHARES = [
-  [0.01, 0.07, 0.02],
-  [0.06, 0.03, 0.03],
-  [0.06, 0.02, 0.03],
-  [0.03, 0.02, 0.02],
-  [0.03, 0.02, 0.02],
-];
-const SULFUR_REDUCING = SULFUR_SHARES.map(
-  ([sulfide, dioxide, pair]) => (3 * sulfide + 4 * pair) / (sulfide + dioxide + 2 * pair),
-);
+const VENT_SULFUR = 1500e-6 / 0.032065;
+const VENT_SULFIDE = [264, 463, 268, 80, 0].map((ppm) => (ppm * 1e-6) / 0.03408 / VENT_SULFUR);
+const VENT_DIOXIDE = [1230, 473, 192, 84, 0].map((ppm) => (ppm * 1e-6) / 0.06406 / VENT_SULFUR);
+const VENT_PAIR = [490, 359, 227, 109, 0].map((ppm) => (ppm * 1e-6) / 0.06413 / VENT_SULFUR);
 const NO_FLOWS: Flows = {
   swept: 0,
   renewed: 0,
@@ -115,34 +107,23 @@ export const EMPTY_LEDGER: Ledger = {
   flows: NO_FLOWS,
 };
 
-function sulfurIndex(at: number): number {
-  let index = SULFUR_PRESSURES.length - 1;
-  while (index >= 0 && !(at >= SULFUR_PRESSURES[index])) {
-    index -= 1;
-  }
-  return index;
-}
-
-function sulfurAlong(at: number, index: number, list: number[]): number {
-  if (index >= SULFUR_PRESSURES.length - 1) {
-    return list[list.length - 1];
-  }
-  const part =
-    (at - SULFUR_PRESSURES[index]) / (SULFUR_PRESSURES[index + 1] - SULFUR_PRESSURES[index]);
-  return list[index] + (list[index + 1] - list[index]) * part;
-}
-
 export function degassedSulfurOf(pressure: number): number {
-  const at = Math.log(Math.max(pressure, EARTH_AIR));
-  return MELT_SULFUR * sulfurAlong(at, sulfurIndex(at), SULFUR_LEFT);
+  return (
+    MELT_SULFUR *
+    (ventedAlong(pressure, VENT_SULFIDE) +
+      ventedAlong(pressure, VENT_DIOXIDE) +
+      2 * ventedAlong(pressure, VENT_PAIR))
+  );
 }
 
 export function sulfurOf(pressure: number): number {
-  const at = Math.log(Math.max(pressure, EARTH_AIR));
-  const index = sulfurIndex(at);
   return (
-    MELT_SULFUR * sulfurAlong(at, index, SULFUR_LEFT) * sulfurAlong(at, index, SULFUR_REDUCING)
+    MELT_SULFUR * (3 * ventedAlong(pressure, VENT_SULFIDE) + 4 * ventedAlong(pressure, VENT_PAIR))
   );
+}
+
+export function sulfurRatioOf(pressure: number): number {
+  return ventedAlong(pressure, VENT_DIOXIDE) / ventedAlong(pressure, VENT_SULFIDE);
 }
 
 export function reductantsOf(
@@ -397,7 +378,7 @@ export function givingOf(physics: Physics, warmth: Warmth): Reductants | null {
   const water = Math.max(0, physics.ice * physics.mass - vent.held);
   const floor = sea > 0 ? (gravityOf(physics.mass, physics.radius) * water) / (sea * face) : 0;
   return reductantsOf(
-    warmth.given.reducing,
+    reducingVentedOf(vent, warmth.venting, sea, floor, physics.air),
     warmth.magma,
     warmth.plates,
     sea,

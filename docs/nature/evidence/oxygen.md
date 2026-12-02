@@ -7,11 +7,11 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - Serpentine: Worman and others (2020) take 10^12 mol a year and list earlier sums from 0.8·10^11 to 4.9·10^12; Kasting (2013) takes 0.4·10^12.
 - Metamorphism: Claire and others (2006) take 1.5·10^12 mol of oxygen, mostly methane from buried life (Kasting 2013). A crust that holds 0.143 ferric gives off twice the 1.2·10^12 (O5).
 - Sulfur: 800 ppm lies within the 642 to 1388 ppm set by sulfide in the melt (Labidi and others 2013), as a mantle of 200 to 250 ppm (Palme and O'Neill 2014; McDonough and Sun 1995) still holds sulfide after the tenth that melts (used up only after 15 percent or less, Reekie and others 2019). The ridges of an Earth give off 0.7·10^11 mol a year, where (1.0 ± 0.8)·10^11 is reckoned (Kagoshima and others 2015; test "lava gives off most of its sulfur").
-- An Earth with no life, 4.12 oceans, 1 AU from the Sun, in 10^12 mol a year, with hydrogen in parts in a million of its air and no oxygen:
-  - 4.4 billion years ago 38: 5.0 melt, 13 serpentine, 19 crust, 1.0 sulfur; hydrogen 4700.
-  - 4.0 ago 25: 2.0, 9.1, 14, 0.69; 3300.
-  - 3.0 to 2.5 ago, one step of its past, 13: 0.71, 4.9, 7.5, 0.43; 1900.
-  - now 4.5: 0.33, 1.3, 2.6, 0.22; 690.
+- An Earth with no life as `biota.test.ts` makes it, 1 AU from the Sun, in 10^12 mol a year, melt, serpentine, crust and sulfur:
+  - 4.4 billion years ago 44: 7.9, 14, 21, 1.1.
+  - 4.0 ago 27: 2.7, 9.7, 14, 0.69.
+  - 3.0 ago 15: 0.98, 5.4, 8.1, 0.43.
+  - now 4.4: 0.45, 1.3, 2.4, 0.23.
   - The gate row "Earth lifeless" holds its air, not these.
 - Published: volcanoes now 4.8 ± 3.6·10^12 with sulfur and 0.4·10^12 from serpentine (Kasting 2013, Table 1); 6·10^12 with that of buried life (Claire and others 2006; Catling and others 2001). Air free of oxygen with life asks for some 7 times that in the Archean (Claire and others 2006). Hydrogen: at most 10^-2 bar 3.0 to 2.7 billion years ago, and 10^-4 of the air with the life that eats it (Catling and Zahnle 2020).
 - Hydrogen that warms by pairs with nitrogen and carbon dioxide, left out, lowers the carbon dioxide needed at the outer edge of the zone to 6 bar at a hundredth of hydrogen and to 1 bar at 30 percent (Ramirez and Kaltenegger 2017).
@@ -58,3 +58,12 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 - Krissansen-Totton and others (2021) find air as rich in oxygen as the Earth's possible around a Sun for more than about 50 oceans, or less than 0.3: from the hydrogen of the little steam that rises past a cold top of 210 K, about 0.01·10^12 mol of oxygen a year, kept where a deep sea stops the mantle melting and so every sink. Here the cold top is 145 K until the air holds oxygen (`../moist-leak.md`), so it starts no such air by itself.
 - Lava: 10^-4 to 10^-1 drawn by Krissansen-Totton and others (2021).
+
+## E9 Gas by the pressure it leaves at (O6, `../gases.md` G7)
+
+- The Earth with no life of E1, now: its sea covers 0.745 with a floor of 431 bar. Its volcanoes give off 0.15·10^12 mol of sulfur a year, where Holland (2002) gives 0.3, from earlier sums, to 1.0, from the carbon dioxide of volcanoes over its ratio to sulfur dioxide; the 0.2 of the melt that erupts holds 0.45·10^12 at most (issue #48). Sulfur dioxide over hydrogen sulfide 2.5 in its air, 0.56 under its sea (test "lava in air"). Its melt gives 0.45·10^12 of hydrogen and carbon monoxide, its sulfur 0.23.
+- The f of Holland (2002), as Kump and Barley (2007) write it, of the gas of that Earth: 0.36 in air, where Kump and Barley find 0.48 ± 0.14 for volcanoes in air, most between 0.2 and 0.7; −4.2 under its sea where vents give 1.04 ± 0.04; −0.9 for all of it where they reckon some 0.69. Counting S2 as Kasting (2013, Table 2) does: 0.54, −1.8 and −0.2.
+- Its gas carries 14 molecules of carbon dioxide for each atom of sulfur, the carbon of its mantle (`../carbon.md` C3) over the sulfur of its melt, and f falls by 0.4/3.5 for each. Vents hold more sulfur for their carbon than a melt under the sea, and the hydrogen of serpentine (O3) is not counted in them here (computed here, not tested).
+- How much the land changes the gas of the melt and its sulfur in a year: all under the sea gives 0.64 of what the land of the Earth now, 0.29, gives, for that Earth at 3.0, 2.6, 2.0 billion years ago and now (0.64, 0.64, 0.65, 0.66), and 0.71 for the run R0 of `../solar-system.md`. A melt under the sea gives off less of its sulfur, and its gas is more oxidized.
+- Kasting (2013, Table 2) finds the gas under the sea about twice as reducing for each mole of gas: per mole, not per melt that gives it, as the melt under the sea keeps most of its water and sulfur (Gaillard and others 2011, Table S1: 12 percent of its water and 38 of its sulfur given off at 100 bar).
+- With oxygenic life from 3.0 billion years ago (`biota.test.ts`) the ratio K of Kasting (2013, equation 15), twice the organic carbon buried over the gas that reduces of melt, sulfur, serpentine and crust, is 0 at 3.0 billion years ago, where burial starts, 0.73 at 2.6 and 1.03 at 2.0; in R0 0.80 and 1.13. The test of the Archean passes.

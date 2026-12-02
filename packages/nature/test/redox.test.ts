@@ -15,6 +15,7 @@ import {
   reducingOf,
   reductantsOf,
   sulfurOf,
+  sulfurRatioOf,
 } from "../src/redox.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
@@ -46,7 +47,24 @@ test("lava gives off most of its sulfur in thin air and little of it under a dee
   const ridges = (ERUPTED * EARTH_MELT * degassedSulfurOf(4e7)) / (1e11 / YEAR);
   assert.ok(between(ridges, 0.2, 1.8), `ridges give ${ridges}·10^11 mol of sulfur`);
   assert.ok(sulfurOf(100 * EARTH_AIR) > 2 * degassedSulfurOf(100 * EARTH_AIR) * 0.9);
-  assert.ok(sulfurOf(EARTH_AIR) < degassedSulfurOf(EARTH_AIR));
+});
+
+test("lava in air gives off sulfur dioxide and lava under a sea hydrogen sulfide, as Gaillard and others find", () => {
+  assert.ok(between(sulfurRatioOf(1e5), 2, 9), `in air ${sulfurRatioOf(1e5)}`);
+  for (const bar of [20, 100, 400]) {
+    const ratio = sulfurRatioOf(bar * 1e5);
+    assert.ok(between(ratio, 0.3, 0.6), `under ${bar} bar ${ratio}`);
+  }
+});
+
+test("the volcanoes of an Earth give off 0.1 to 0.3·10^12 mol of sulfur a year, where Holland gives 0.3 to 1 (issue #48)", () => {
+  const floor = (gravityOf(EARTH_MASS, EARTH_RADIUS) * 1.4e21) / (EARTH_SEA * FACE);
+  const sulfur =
+    (ERUPTED *
+      EARTH_MELT *
+      (EARTH_SEA * degassedSulfurOf(floor) + (1 - EARTH_SEA) * degassedSulfurOf(EARTH_AIR))) /
+    TERA;
+  assert.ok(between(sulfur, 0.1, 0.3), `${sulfur}·10^12`);
 });
 
 test("hydrogen given off at 10^12 mol a year holds 1.5·10^-4 of the air of an Earth", () => {

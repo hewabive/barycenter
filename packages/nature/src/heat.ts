@@ -13,6 +13,7 @@ import {
   wrapped,
 } from "./interior.ts";
 import {
+  BAR,
   EARTH_MASS,
   GIGAYEAR,
   GRAVITY,
@@ -217,6 +218,9 @@ const DIOXIDE_GIBBS = [-392647, 4.5855, -16.9762];
 const MONOXIDE_GIBBS = [-214104, 25.2183, -262.1545];
 const IRON_WUSTITE = [6.844864, 5.791364e-4, -7.971469e-5, -27690.02];
 const WATER_HELD = [1e4, 1e6];
+const VENT_BARS = [1, 20, 100, 400, 2000];
+const VENT_MONOXIDE = [486, 338, 280, 226, 226];
+const VENT_DIOXIDE = [2455, 2684, 2755, 2735, 2735];
 const WATER_PARTITION = 0.01;
 const SEAFLOOR = 4e7;
 const RIDGE_VENTING = 0.9;
@@ -254,6 +258,26 @@ const DIOXIDE_OVER_MONOXIDE =
   0.5 * BUFFER;
 
 const [WATER_FREE_LOG, WATER_HELD_LOG] = WATER_HELD.map(Math.log10);
+const VENT_AT = VENT_BARS.map((bar) => Math.log(bar * BAR));
+const VENT_DEEPEST =
+  VENT_MONOXIDE[VENT_MONOXIDE.length - 1] / VENT_DIOXIDE[VENT_DIOXIDE.length - 1];
+const VENT_OXYGEN = VENT_MONOXIDE.map(
+  (monoxide, index) => -2 * Math.log10(monoxide / VENT_DIOXIDE[index] / VENT_DEEPEST),
+);
+
+export function ventedAlong(pressure: number, list: number[]): number {
+  const at = Math.max(VENT_AT[0], Math.log(pressure));
+  let index = 0;
+  while (index < VENT_AT.length - 2 && at > VENT_AT[index + 1]) {
+    index += 1;
+  }
+  const part = Math.min(1, (at - VENT_AT[index]) / (VENT_AT[index + 1] - VENT_AT[index]));
+  return list[index] + (list[index + 1] - list[index]) * part;
+}
+
+export function ventedOxygenOf(pressure: number): number {
+  return ventedAlong(pressure, VENT_OXYGEN);
+}
 
 export function oxygenOver(redox: number): number {
   return 10 ** (BUFFER + redox);
@@ -275,16 +299,33 @@ export function platesOf(surface: Pick<Surface, "flooded" | "heat">): boolean {
   return surface.flooded > 0 && surface.heat < PLATES_HOTTEST;
 }
 
-export function givenOf(vent: Pick<Vent, "carbon" | "redox">, venting: number): Given {
+export function givenOf(
+  vent: Pick<Vent, "carbon" | "redox">,
+  venting: number,
+  pressure = Number.POSITIVE_INFINITY,
+): Given {
   const carbon = vent.carbon / DIOXIDE_WEIGHT;
   const water = venting / STEAM_WEIGHT;
-  const monoxide = carbon / (1 + 10 ** (DIOXIDE_OVER_MONOXIDE + 0.5 * vent.redox));
-  const hydrogen = water / (1 + 10 ** (STEAM_OVER_HYDROGEN + 0.5 * vent.redox));
+  const redox = vent.redox + ventedOxygenOf(pressure);
+  const monoxide = carbon / (1 + 10 ** (DIOXIDE_OVER_MONOXIDE + 0.5 * redox));
+  const hydrogen = water / (1 + 10 ** (STEAM_OVER_HYDROGEN + 0.5 * redox));
   return {
     carbon: (carbon - monoxide) * DIOXIDE_WEIGHT,
     water: (water - hydrogen) * STEAM_WEIGHT,
     reducing: hydrogen + monoxide,
   };
+}
+
+export function reducingVentedOf(
+  vent: Pick<Vent, "carbon" | "redox">,
+  venting: number,
+  sea: number,
+  floor: number,
+  air: number,
+): number {
+  const under = sea > 0 ? sea * givenOf(vent, venting, floor).reducing : 0;
+  const over = sea < 1 ? (1 - sea) * givenOf(vent, venting, air).reducing : 0;
+  return under + over;
 }
 
 export function sulfurOf(formed: number): number {

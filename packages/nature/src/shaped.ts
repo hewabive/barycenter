@@ -40,7 +40,14 @@ import {
   weatheredOf,
 } from "./carbon.ts";
 import { frameOf } from "./frames.ts";
-import { type Flows, givenOf, ROCK_MOLTEN, riseOf, type Warmth, warmthOf } from "./heat.ts";
+import {
+  type Flows,
+  ROCK_MOLTEN,
+  reducingVentedOf,
+  riseOf,
+  type Warmth,
+  warmthOf,
+} from "./heat.ts";
 import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
 import { blowsOf, lineageOf, livedOf, livingOf, MAKING_BURIED, omegaOf } from "./life.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
@@ -580,15 +587,18 @@ export function shaped(
         : 0;
     const water = span > 0 ? Math.max(0, step.vented) / span : 0;
     const sea = coverOf(open, mass, radius, rise);
+    const floor =
+      sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * radius ** 2) : 0;
+    const air = books.surfaces[books.surfaces.length - 1]?.air ?? 0;
     return breathOf(books.ledger, {
       time,
       flows,
       freed: node.freed,
-      volcanic: givenOf({ carbon, redox: lot.redox }, water).reducing,
+      volcanic: reducingVentedOf({ carbon, redox: lot.redox }, water, sea, floor, air),
       plates: step.renewed > 0,
       sea,
-      floor: sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * radius ** 2) : 0,
-      air: books.surfaces[books.surfaces.length - 1]?.air ?? 0,
+      floor,
+      air,
       mantle: whole.rock * lot.mass,
       oxygen,
       melt,

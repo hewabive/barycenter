@@ -2,8 +2,8 @@
 
 Owns: the balance of the gas that reduces against the oxygen of lost water in the air, melt, rock, sea and crust of a solid body formed inside the frost line; the hydrogen left in its air.
 Not here: mantle redox and gas `gases.md` G6, G7; water lost `water.md`, `moist-leak.md`; heavy air lost `air-escape.md`; what it warms and takes of light `greenhouse.md` H6, H7, `albedo.md` L8; steam `steam.md`; melting rock `heat.md`; condensing `vapor.md`.
-Comparisons, E1 to E8: `evidence/oxygen.md`. Counts: `../generated/census.md`, `oxygen-0.2` to `oxygen-10000`.
-Code: `packages/nature/src/redox.ts` (`breathOf`: the balance of one step), `oxygen.ts` (`oxygenShared`: air, melt and sea), `shaped.ts` (`breathAt`, `meltUnder`, `seaHeld`, `coverOver`, `seepAt`: what a step hands on).
+Comparisons, E1 to E9: `evidence/oxygen.md`. Counts: `../generated/census.md`, `oxygen-0.2` to `oxygen-10000`.
+Code: `packages/nature/src/redox.ts` (`breathOf`: the balance of one step; `sulfurOf`, `degassedSulfurOf`, `sulfurRatioOf`), `oxygen.ts` (`oxygenShared`: air, melt and sea), `shaped.ts` (`breathAt`, `meltUnder`, `seaHeld`, `coverOver`, `seepAt`: what a step hands on).
 Tests: `packages/nature/test/oxygen.test.ts`, `redox.test.ts`, `biota.test.ts` (oxygen of life); gate `venus` and `solar` (`rows.ts`).
 In mol a year of hydrogen and of oxygen.
 
@@ -15,9 +15,10 @@ In mol a year of hydrogen and of oxygen.
 - The oxygen of air and sea takes the gas that reduces first, half a molecule for each of hydrogen, save where oxygenic life takes it (`life.md` L7), then lava takes its part (O11), then the methane of life burns two for each and takes one for each whose hydrogen escapes (`methane.md` M2, M5), and what is left stays and goes to space with the heavy air (`air-escape.md` A3). An open sea shares it (O10); while the ground is molten O7 to O9 hold instead.
 - Where the gas that reduces is more, the rest is hydrogen (O12) and the methane of rock (`methane.md` M6).
 
-### O2 Gas of the melt (`givenOf`)
+### O2 Gas of the melt (`givenOf`, `ventedOxygenOf`, `reducingVentedOf`)
 
 - Hydrogen and carbon monoxide as `gases.md` G7 splits them; the monoxide from the carbon the mantle gives off, not from what plates bring back up (chosen for play).
+- At the vent its gas is less oxidized by 0.76, 0.37 and 0.18 decades at 1, 20 and 100 bar and none from 400 down, at every redox, as the carbon monoxide over dioxide of Gaillard and others (2011, Table S1; `VENT_MONOXIDE`, `VENT_DIOXIDE`) gives it (derived here); straight in the logarithm of the pressure, as at 1 bar below it (chosen for play). It leaves under the sea at its floor, elsewhere at the air, in the shares of the surface (their Figure S1), the melt below as that which erupts (chosen for play; `evidence/gases.md` E15).
 
 ### O3 Serpentine (`SERPENTINE`)
 
@@ -37,8 +38,9 @@ In mol a year of hydrogen and of oxygen.
 ### O6 Sulfur (`sulfurOf`, `degassedSulfurOf`)
 
 - The 0.2 (`ERUPTED`; `gases.md` G5) of the melt that erupts holds 800 ppm (`MELT_SULFUR`), the middle of the basalt of the ridges before it degasses (Saal and others 2002, as Gaillard and Scaillet 2009 give it).
-- It gives off 0.90, 0.69, 0.38 and 0.15 of it (`SULFUR_LEFT`) at 1, 20, 100 and 400 bar (derived here from the supplementary Table S1 of Gaillard, Scaillet and Arndt 2011), none at the 2000 bar from which their melt degasses (chosen for play), straight in the logarithm of the pressure between: under sea at the pressure on its floor, on the rest at that of the air.
-- An atom counts as three molecules of hydrogen as hydrogen sulfide, two as S2, none as sulfur dioxide (Kasting 2013, equation 2), split as the gas of that table (`SULFUR_SHARES`).
+- It gives off its sulfur as hydrogen sulfide, sulfur dioxide and S2, of each as much for its sulfur as the basalt of Gaillard and others (2011, Table S1) by weight at 1, 20, 100 and 400 bar (`VENT_SULFIDE`, `VENT_DIOXIDE`, `VENT_PAIR`), taken as published for the melt and redox of `evidence/gases.md` E15: 0.90, 0.69, 0.38 and 0.15 of it, with 2.5, 0.54, 0.38 and 0.56 of sulfur dioxide to hydrogen sulfide (derived here).
+- None at the 2000 bar from which their melt degasses (chosen for play); each gas straight in the logarithm of the pressure between, and as at 1 bar below it (chosen for play); under sea at the pressure on its floor, on the rest at that of the air, as `gases.md` G7.
+- An atom counts as three molecules of hydrogen as hydrogen sulfide, two as S2, none as sulfur dioxide (Kasting 2013, equation 2). The ferric iron of the lava that sulfur dioxide takes its oxygen from (their reaction 14) is not followed (chosen for play).
 
 ### O7 Molten rock takes oxygen (`ferricOf`, `oxygenIn`, `oxygenShared`)
 
@@ -82,7 +84,9 @@ In `oxygen.test.ts`, by the start of its test's name:
 - "air and melt share", "rock that freezes", "a sea that boils": oxygen kept to 10^-6 and 10^-9 of what is given.
 - "water holds the oxygen": 10^-3 of the logarithm; 1.135 ± 0.01 under 100 bar. "warm water freezes": 10^-3. "a sea as wide as seventy": 0.45 to 0.6 of the oxygen aloft.
 
-In `redox.test.ts`: serpentine and metamorphism of an Earth 4 percent, fresh crust 3 to 5 times as much; sulfur left 0.85 to 0.95 at 1 bar, 0.13 to 0.17 at 400; ridges 0.2 to 1.8·10^11 mol of sulfur (Kagoshima and others 2015); hydrogen of 10^12 mol a year 1.4 to 1.7·10^-4 of the air.
+In `heat.test.ts`, "the gas of a mantle is more reduced": hydrogen over water 1.6 to 2.1 times at 1 bar what it is at 100 (Gaillard and others 2011).
+
+In `redox.test.ts`: serpentine and metamorphism of an Earth 4 percent, fresh crust 3 to 5 times as much; sulfur left 0.85 to 0.95 at 1 bar, 0.13 to 0.17 at 400; ridges 0.2 to 1.8·10^11 mol of sulfur (Kagoshima and others 2015); sulfur dioxide over hydrogen sulfide 2 to 9 in air and 0.3 to 0.6 at 20 to 400 bar (Gaillard and others 2011: 2 to 9 once land stands, 0.4 under the sea); the volcanoes of an Earth 0.1 to 0.3·10^12 mol of sulfur a year (Holland 2002: 0.3 to 1; issue #48); hydrogen of 10^12 mol a year 1.4 to 1.7·10^-4 of the air.
 
 Elsewhere:
 
@@ -92,7 +96,8 @@ Elsewhere:
 ## Known wrong
 
 - A free Venus of 2.5 oceans keeps 38 to 42 bar of oxygen at detail 1 to 8 (gate `venus`) where Venus holds at most 1, and one of 2 to 12.2 oceans 8 to 323 bar. Its carbon comes with its water, so a Venus with less water has too little carbon dioxide, and sinks that take tens of bar are lacking; its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take about 10^12 years a bar (computed here). How it lost its oxygen is not settled (E6). Issue #47.
-- The melt and the sulfur of an Earth with no life give off 0.55·10^12 a year (E1) where its volcanoes give 4.8 ± 3.6·10^12 (Kasting 2013); `gases.md` has the melt's. Issue #48.
+- The melt and the sulfur of an Earth with no life give off 0.68·10^12 a year (E1) where its volcanoes give 4.8 ± 3.6·10^12 (Kasting 2013); `gases.md` has the melt's. Its volcanoes give off 0.15·10^12 mol of sulfur a year where Holland (2002) gives 0.3 to 1 (E9). Issue #48.
+- The f of Holland (2002) as Kump and Barley (2007) write it is −4.2 for the gas of an Earth under its sea and −0.9 for all of it, where vents give 1.04 and all volcanoes some 0.69: its gas carries 14 molecules of carbon dioxide for each atom of sulfur (E9). Issue #48.
 - The air Krissansen-Totton and others (2021) find rich in oxygen around a Sun over about 50 oceans or under 0.3 is not made: it starts from slow escape past a cold top of 210 K, where ours is at 145 K (E8). Issue #49.
 - The oxygen magma takes does not oxidize its gas, where it would once the magma is full (Wordsworth, Schaefer and Fischer 2018). Solid rock takes none, where a mantle that turns over could take thousands of bar (Zahnle and Catling 2017, section 6.4). Issue #50.
 
