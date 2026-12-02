@@ -1,49 +1,141 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` 823e2efc70a48fa8 and `packages/nature/solar/card.ts` 8fc4d47e9bb00527: runs R0 to R7 scored, `tuned` beside them and never counted; moons ride given orbits.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` 823e2efc70a48fa8 and `packages/nature/solar/card.ts` 5f6ce7ed8688ff19: runs R0 to R7 scored, `tuned` beside them and never counted; moons ride given orbits.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |
 | E1 | mean ground of the Earth | CS | 1 of 8 | set | passes |
 | E2 | nitrogen of a lifeless Earth | C | 1 of 8 | fails | passes |
 | E3 | carbon dioxide of the Earth before industry | CS | 7 of 8 | set | passes |
+| E4 | water outside the rock of the Earth | CS | 7 of 8 | set | passes |
+| E5 | land share of the Earth | CS | 7 of 8 | set | passes |
+| E6 | heat flow of the Earth | C | 8 of 8 | held | passes |
+| E7 | temperature of the mantle of the Earth | CS | 8 of 8 | set | passes |
+| E8 | inner core of the Earth | CS | 8 of 8 | set | passes |
+| E9 | dipole of the Earth | C | 8 of 8 | held | passes |
+| E20 | ground and open sea of the Earth 3.5 to 2.5 billion years ago | C | 7 of 8 | held | passes |
+| E21 | carbon dioxide of the Earth 2.8 and 2.5 billion years ago | C | 8 of 8 | held | passes |
+| E22 | open sea of the Earth 4.2 billion years ago | C | 8 of 8 | held | passes |
 | E23 | oxygen of a lifeless Earth | C | 8 of 8 | held | passes |
+| E25 | field of the Earth 3.4 billion years ago and now | C | 8 of 8 | held | passes |
+| E26 | water the Earth lost | C | 8 of 8 | held | passes |
+| M1 | heat flow of the Moon | C | 8 of 8 | held | passes |
 | M2 | air of the Moon | CS | 8 of 8 | set | passes |
+| M3 | field of the Moon 4.0 billion years ago | C | 0 of 8 | fails | fails |
+| M4 | last lava of the Moon between 3 and 1 billion years ago | C | 8 of 8 | held | passes |
+| M5 | crust left by the melt of the Moon against its maria | C | 0 of 8 | fails | fails |
 | V1 | carbon dioxide of Venus | CS | 3 of 8 | set | fails |
 | V2 | mean ground of Venus | CS | 7 of 8 | set | passes |
 | V3 | nitrogen of Venus | C | 8 of 8 | held | passes |
 | V4 | oxygen of Venus | C | 3 of 8 | fragile | fails |
 | V5 | steam of Venus | C | 8 of 8 | held | passes |
+| V7 | no field on Venus | C | 8 of 8 | held | passes |
+| V9 | crust of Venus | C | 8 of 8 | held | passes |
+| V10 | lava of Venus a year | C | 7 of 8 | held | passes |
 | A1 | air of Mars | CS | 8 of 8 | set | passes |
 | A2 | nitrogen of Mars | C | 8 of 8 | held | passes |
 | A3 | mean ground of Mars | CS | 8 of 8 | set | passes |
+| A7 | water of Mars held in its rock | CS | 8 of 8 | set | passes |
+| A9 | end of the field of Mars between 4.3 and 3.5 billion years ago | C | 0 of 8 | fails | fails |
+| A10 | heat flow of Mars | C | 8 of 8 | held | passes |
+| A11 | core and moment of inertia of Mars | C | 8 of 8 | held | passes |
+| A12 | lava of Mars now | C | 0 of 8 | fails | fails |
+| A13 | a warm time on Mars 3.8 to 3.6 billion years ago | C | 0 of 8 | fails | fails |
+| H1 | dipole of Mercury | C | 8 of 8 | held | passes |
 | H3 | air of Mercury | CS | 8 of 8 | set | passes |
+| H4 | moment of inertia of Mercury | C | 8 of 8 | held | passes |
+| H5 | end of the lava plains of Mercury between 4.2 and 2.5 billion years ago | C | 8 of 8 | held | passes |
+| J1 | own heat of Jupiter | CS | 8 of 8 | set | passes |
+| J2 | Jupiter at one bar | CS | 8 of 8 | set | passes |
+| J3 | radius of Jupiter | C | 8 of 8 | held | passes |
+| J4 | field of Jupiter | C | 8 of 8 | held | passes |
+| J10 | moment of inertia of Callisto | C | 0 of 8 | fails | fails |
 | J11 | air of the four moons of Galileo | CS | 0 of 8 | set | fails |
+| S1 | own heat of Saturn | CS | 8 of 8 | set | passes |
+| S2 | Saturn at one bar | C | 8 of 8 | held | passes |
+| S3 | field of Saturn | C | 0 of 8 | fails | fails |
 | S5 | air and ground of Titan | CS | 0 of 8 | set | fails |
+| U1 | own heat of Uranus | CS | 8 of 8 | set | passes |
+| N1 | own heat of Neptune | CS | 8 of 8 | set | passes |
+| U2 | Uranus and Neptune at one bar | C | 0 of 8 | fails | fails |
+| U3 | fields of Uranus and Neptune | C | 0 of 8 | fails | fails |
 | T1 | air of Triton | C | 0 of 8 | fails | fails |
 | P1 | air of Pluto | C | 0 of 8 | fails | fails |
 | X2 | order by air: Venus, Titan, the Earth, Mars, then Mercury and the Moon with none | C | 0 of 8 | fails | fails |
+| X3 | seas now: open on the Earth, under ice on Europa, Ganymede, Callisto, Titan and Enceladus, none on Venus, Mars, Mercury and the Moon | C | 8 of 8 | held | passes |
 
 | Row | Body | Measure | Bounds | R0 | R0 to R7 | `tuned` |
 | --- | --- | --- | --- | ---: | ---: | ---: |
 | E1 | Earth | ground | 278 to 298 K | 304 | 289 to 324 | 288 |
 | E2 | Earth | nitrogen | 0.3 to 2 bar | 3.69 | 1.36 to 6.81 | 0.846 |
 | E3 | Earth | carbon dioxide | 30 to 3000 ppm | 474 | 177 to 5310 | 573 |
+| E4 | Earth | outside | 0.3 to 3 oceans | 1.58 | 0.9 to 5.09 | 1.04 |
+| E5 | Earth | land | 0.1 to 0.5 share | 0.208 | 0 to 0.354 | 0.28 |
+| E6 | Earth | heat flow | 25 to 70 TW | 37.3 | 37.2 to 37.3 | 37.3 |
+| E7 | Earth | mantle | 1470 to 1770 K | 1620 | 1620 to 1630 | 1620 |
+| E8 | Earth | inner core | 0 to 1800 km | 1210 | 1180 to 1220 | 1220 |
+| E9 | Earth | dipole | 2.57e+22 to 2.31e+23 A m² | 8.98e+22 | 8.98e+22 to 9.04e+22 | 9.05e+22 |
+| E20 | Earth, 3.5 Gyr ago | ground | 268 to 325 K | 314 | 301 to 333 | 300 |
+| E20 | Earth, 3 Gyr ago | ground | 268 to 325 K | 311 | 296 to 330 | 295 |
+| E20 | Earth, 2.5 Gyr ago | ground | 268 to 325 K | 308 | 293 to 328 | 291 |
+| E20 | Earth, 3.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
+| E20 | Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
+| E20 | Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
+| E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.205 | 0.129 to 0.588 | 0.185 |
+| E21 | Earth, 2.5 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.149 | 0.0841 to 0.477 | 0.125 |
+| E22 | Earth, 4.2 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E23 | Earth | oxygen | at most 1.00e-6 bar | 0 | 0 | 0 |
+| E25 | Earth, 3.4 Gyr ago | core stirred | yes | 1 | 1 | 1 |
+| E25 | Earth | core stirred | yes | 1 | 1 | 1 |
+| E26 | Earth | water lost | at most 0.5 oceans | 0.0453 | 0.0159 to 0.0478 | 0.0453 |
+| M1 | Moon | heat flow | 5 to 30 mW/m² | 11.8 | 11.8 to 11.8 | 11.8 |
 | M2 | Moon | air | at most 1.00e-9 bar | 0 | 0 | 0 |
+| M3 | Moon, 4 Gyr ago | core stirred | yes | 0 | 0 | 0 |
+| M4 | Moon, 3 Gyr ago | erupts | yes | 1 | 1 | 1 |
+| M4 | Moon, 1 Gyr ago | erupts | no | 0 | 0 | 0 |
+| M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.24e+9 | 1.23e+9 to 1.24e+9 | 1.24e+9 |
 | V1 | Venus | carbon dioxide | 30 to 300 bar | 328 | 40.8 to 1820 | 328 |
 | V2 | Venus | ground | 650 to 850 K | 742 | 602 to 806 | 742 |
 | V3 | Venus | nitrogen | 1 to 8 bar | 3.09 | 2.64 to 5.75 | 3.09 |
 | V4 | Venus | oxygen | at most 1 bar | 268 | 0 to 438 | 268 |
 | V5 | Venus | water | at most 0.05 bar | 5.96e-10 | 3.83e-11 to 2.16e-9 | 5.96e-10 |
+| V7 | Venus | core stirred | no | 0 | 0 | 0 |
+| V9 | Venus | crust | 5 to 80 km | 66.7 | 66.6 to 66.7 | 66.7 |
+| V10 | Venus | lava | 0.01 to 100 km³ a year | 1.91 | 0 to 8.25 | 1.91 |
 | A1 | Mars | air | 1 to 100 mbar | 9.99 | 9.89 to 10 | 9.99 |
 | A2 | Mars | nitrogen | 0.005 to 5 mbar | 0.0394 | 0.0094 to 0.516 | 0.0394 |
 | A3 | Mars | ground | 200 to 230 K | 217 | 217 to 217 | 217 |
+| A7 | Mars | in the rock | 10 to 99 percent | 13.7 | 12.4 to 14.8 | 13.7 |
+| A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
+| A9 | Mars, 3.5 Gyr ago | core stirred | no | 1 | 1 | 1 |
+| A10 | Mars | heat flow | 10 to 40 mW/m² | 25 | 24.9 to 25 | 25 |
+| A11 | Mars | core | 1650 to 2010 km | 1670 | 1670 to 1670 | 1670 |
+| A11 | Mars | moment of inertia | 0.328 to 0.4 MR² | 0.354 | 0.354 to 0.354 | 0.354 |
+| A12 | Mars | erupts | yes | 0 | 0 | 0 |
+| A13 | Mars, 3.8 to 3.6 Gyr ago | warmest ground | 273 K or more | 201 | 198 to 201 | 201 |
+| H1 | Mercury | dipole | 2.80e+18 to 2.80e+20 A m² | 2.32e+20 | 2.32e+20 to 2.32e+20 | 2.32e+20 |
 | H3 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
+| H4 | Mercury | moment of inertia | 0.31 to 0.38 MR² | 0.341 | 0.341 | 0.341 |
+| H5 | Mercury, 4.2 Gyr ago | erupts | yes | 1 | 1 | 1 |
+| H5 | Mercury, 2.5 Gyr ago | erupts | no | 0 | 0 | 0 |
+| J1 | Jupiter | own heat | 3.74 to 15 W/m² | 7.31 | 7.31 | 7.31 |
+| J2 | Jupiter | 1 bar | 145 to 185 K | 165 | 165 | 165 |
+| J3 | Jupiter | radius | 64300 to 75500 km | 69300 | 69300 | 69300 |
+| J4 | Jupiter | field | 1.39 to 12.5 G | 5.07 | 5.07 | 5.07 |
+| J10 | Callisto | moment of inertia | 0.33 to 0.37 MR² | 0.291 | 0.291 | 0.291 |
 | J11 | Io | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | J11 | Europa | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | J11 | Ganymede | air | at most 1.00e-6 bar | 0.0108 | 0.0108 | 0.0108 |
 | J11 | Callisto | air | at most 1.00e-6 bar | 0 | 0 | 0 |
+| S1 | Saturn | own heat | 1 to 5.6 W/m² | 2.19 | 2.19 | 2.19 |
+| S2 | Saturn | 1 bar | 114 to 154 K | 144 | 144 | 144 |
+| S3 | Saturn | field | 0.07 to 0.63 G | 1.34 | 1.34 | 1.34 |
 | S5 | Titan | air | 0.5 to 4 bar | 0 | 0 | 0 |
 | S5 | Titan | ground | 85 to 105 K | 73.8 | 73.8 | 73.8 |
+| U1 | Uranus | own heat | 0 to 0.3 W/m² | 0.0306 | 0.0306 | 0.0306 |
+| N1 | Neptune | own heat | 0.143 to 1.29 W/m² | 1.13 | 1.13 | 1.13 |
+| U2 | Uranus | 1 bar | 46 to 106 K | 67.6 | 67.6 | 67.6 |
+| U2 | Neptune | 1 bar | 42 to 102 K | 122 | 122 | 122 |
+| U3 | Uranus | field | 0.0767 to 0.69 G | 0.255 | 0.255 | 0.255 |
+| U3 | Neptune | field | 0.0467 to 0.42 G | 0.695 | 0.695 | 0.695 |
 | T1 | Triton | air | 0.2 to 10 Pa | 0 | 0 | 0 |
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
 | X2 | Venus over Titan | air | 1 times or more | 6.00e+8 | 4.39e+7 to 2.26e+9 | 6.00e+8 |
@@ -51,3 +143,4 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 823e2efc70a48fa8 and `p
 | X2 | Earth over Mars | air | 1 times or more | 372 | 138 to 693 | 85.9 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
+| X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |

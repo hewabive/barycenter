@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COUNTED, type Line, type Status } from "../solar/card.ts";
+import { COUNTED, type Line, type Reader, type Status } from "../solar/card.ts";
 import { scored, sealedLine, sheetOf, type Told, valuesOf } from "../solar/score.ts";
-import { type Remade, remadeOf, SOLAR_NOW } from "../src/remade.ts";
+import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
 import { RUNS, type RunName } from "../src/solar.ts";
 
 test("a run remade names every body it is given, the same each time", () => {
@@ -13,9 +13,11 @@ test("a run remade names every body it is given, the same each time", () => {
   assert.equal(made.Pluto.day, made.Charon.day);
 });
 
-const NOWHERE = {} as Remade;
+const NOWHERE: Reader = () => {
+  throw new Error("Nothing is read here.");
+};
 
-function lineOf(id: string, status: Status, value: (made: Remade) => number): Line {
+function lineOf(id: string, status: Status, value: (read: Reader) => number): Line {
   const part = { body: "Earth", measure: "ground", unit: "K", least: 0, most: 1, of: value };
   return { id, observable: id, status, runs: COUNTED, source: "a test", parts: [part] };
 }

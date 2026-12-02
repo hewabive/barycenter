@@ -2,9 +2,8 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { CARD } from "../solar/card.ts";
+import { CARD, readerOf } from "../solar/card.ts";
 import { scored, sealedLine, sheetOf, type Told, type Values, valuesOf } from "../solar/score.ts";
-import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
 import { RUNS, type RunName } from "../src/solar.ts";
 
 const SOLAR = new URL("../src/solar.ts", import.meta.url);
@@ -116,7 +115,7 @@ if (values.part !== undefined) {
   if (run === undefined) {
     throw new Error(`There is no run ${values.part}.`);
   }
-  process.stdout.write(JSON.stringify(valuesOf(CARD, remadeOf(RUNS[run], SOLAR_NOW, 1), sealed)));
+  process.stdout.write(JSON.stringify(valuesOf(CARD, readerOf(RUNS[run], 1), sealed)));
 } else if (values.check) {
   check(headNow());
 } else {

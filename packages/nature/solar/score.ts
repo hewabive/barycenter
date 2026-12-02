@@ -1,6 +1,5 @@
-import type { Remade } from "../src/remade.ts";
 import type { RunName } from "../src/solar.ts";
-import type { Line, Part, Status } from "./card.ts";
+import type { Line, Part, Reader, Status } from "./card.ts";
 
 export type Values = Record<string, (number | null)[]>;
 export type Told = Partial<Record<RunName, Values>>;
@@ -26,9 +25,9 @@ export function chosenOf(card: Line[], sealed: boolean): Line[] {
   return card.filter(({ status }) => statuses.includes(status));
 }
 
-export function valuesOf(card: Line[], made: Remade, sealed: boolean): Values {
+export function valuesOf(card: Line[], read: Reader, sealed: boolean): Values {
   return Object.fromEntries(
-    chosenOf(card, sealed).map(({ id, parts }) => [id, parts.map((part) => part.of(made))]),
+    chosenOf(card, sealed).map(({ id, parts }) => [id, parts.map((part) => part.of(read))]),
   );
 }
 
@@ -81,6 +80,9 @@ function said(value: number | null | undefined): string {
 }
 
 function boundsOf({ least, most, unit }: Part): string {
+  if (unit === "yes") {
+    return least === undefined ? "no" : "yes";
+  }
   if (least === undefined) {
     return `at most ${said(most)} ${unit}`;
   }

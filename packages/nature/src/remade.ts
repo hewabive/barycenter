@@ -13,7 +13,7 @@ import type { Physics } from "./types.ts";
 
 export type Remade = Record<Named, Physics>;
 
-const MEGAYEAR = 1e6 * YEAR;
+export const MEGAYEAR = 1e6 * YEAR;
 const KILOMETRE = 1000;
 const DEGREE = Math.PI / 180;
 
@@ -81,10 +81,14 @@ function probeFor(name: Named, run: Run, age: number, detail: number): Probe {
   };
 }
 
+export function remadeBody(run: Run, name: Named, age: number, detail: number): Physics {
+  return probeOf(probeFor(name, run, age, detail));
+}
+
 export function remadeOf(run: Run, age: number, detail: number): Remade {
   const made: Partial<Remade> = {};
   for (const name of namesOf(run.bodies)) {
-    made[name] = probeOf(probeFor(name, run, age, detail));
+    made[name] = remadeBody(run, name, age, detail);
   }
   return made as Remade;
 }
