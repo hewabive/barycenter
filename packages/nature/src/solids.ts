@@ -54,6 +54,10 @@ const SPECIES = {
 
 type Name = keyof typeof SPECIES;
 
+export const FREEZING: number[] = [
+  ...new Set(Object.values(SPECIES).map(({ heat }: Species) => heat)),
+].sort((left, right) => left - right);
+
 const formulaOf = (name: Name): Formula => SPECIES[name].formula;
 
 const oxygenIn = (made: Made) =>

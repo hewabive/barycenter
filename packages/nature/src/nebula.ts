@@ -20,12 +20,14 @@ export interface GasDisk {
 
 const MEGAYEAR = 1e6 * YEAR;
 const BORN = { mean: -1.49, spread: 0.35, least: 4e-3, most: 0.16 };
-const VISCOSITY = 2e-3;
+export const VISCOSITY = 2e-3;
 export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
 const WIND = { mean: -6, spread: 0.5, reach: 1000 * ASTRONOMICAL_UNIT };
 const HEAT = 280;
 const HEIGHT = 0.05;
+export const HEAT_FALL = 0.5;
+export const HEIGHT_RISE = 0.25;
 const RANKS = 4096;
 
 const ACKLAM = {
@@ -111,11 +113,11 @@ export function gasDiskOf(
   const radius = cloud.reach;
   const heightAt = (orbit: number, time: number) =>
     HEIGHT *
-    (orbit / ASTRONOMICAL_UNIT) ** 0.25 *
+    (orbit / ASTRONOMICAL_UNIT) ** HEIGHT_RISE *
     (star.glow(time) / SUN_GLOW) ** 0.125 *
     (star.mass / SUN_MASS) ** -0.5;
   const heatAt = (orbit: number, time: number) =>
-    HEAT * (orbit / ASTRONOMICAL_UNIT) ** -0.5 * (star.glow(time) / SUN_GLOW) ** 0.25;
+    HEAT * (orbit / ASTRONOMICAL_UNIT) ** -HEAT_FALL * (star.glow(time) / SUN_GLOW) ** 0.25;
   const turn = Math.sqrt((GRAVITY * star.mass) / radius ** 3);
   const spreading = 1 / (3 * VISCOSITY * heightAt(radius, SPREAD_LIT) ** 2 * turn);
   const mass = bornOf(star.mass, luck);
