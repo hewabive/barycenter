@@ -1831,7 +1831,7 @@ export function shaped(
     const bands = trimmedBands(made.bands ?? calmBands(made.climate.heat));
     const gathered = made.ice * made.mass;
     const open = gathered - made.held;
-    const held = trimHeld(made.held, gathered);
+    const held = trimHeld(made.held, trim(made.ice) * trim(made.mass));
     const span = site.star.age - books.ledger.time;
     const melted =
       marched === null ? 0 : Math.max(0, shiftedFlows(marched.flows, books.ledger.flows).melted);
