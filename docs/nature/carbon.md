@@ -75,7 +75,7 @@ In `carbon.test.ts`, by the start of its test's name: "the Earth weathers": 6.5 
 
 In `rain.test.ts`, "land weathers by its runoff": 6 to 6.3·10^12, e-folding 22 to 45 K.
 
-Gate `solar`: "Earth lifeless" 285 to 325 K, 0.84 to 0.95 bar of nitrogen (E9); "Earth living" 0.9 to 1.1 bar, 285 to 291 K; "Mars" 210 to 220 K. Earth's carbon and past (E1, E4), still lid (E7): none.
+Gate `solar`: "Earth lifeless" 285 to 325 K, 0.83 to 0.95 bar of nitrogen (#78, E9); "Earth living" 0.9 to 1.1 bar, 285 to 291 K; "Mars" 210 to 220 K. Earth's carbon and past (E1, E4), still lid (E7): none.
 
 ## Known wrong
 

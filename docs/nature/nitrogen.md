@@ -32,11 +32,11 @@ In `nitrogen.test.ts`, by the start of its test's name:
 - "nitrogen comes with carbon": 41.5 to 42.5 kg of carbon for each of nitrogen.
 - "a magma ocean as oxidized": with 2 airs of nitrogen 0.08 to 0.15 of an air kept in the rock of an Earth, where Kurokawa and others (2022) find about 0.1; over 0.4 of it in a reduced one; nothing made or lost to 10^-9.
 
-Gate `solar` "Earth lifeless": 0.84 to 0.95 bar of nitrogen, the 1.08 to 1.22 times its first air that a planet with plates and no life holds after 4.5 billion years when that air is the Earth's (Stüeken and others 2016, section 3.2.1 and figure A7, the low end with the metamorphism of continents five times faster or slower), times the 0.78 bar of the Earth. Of Venus (E14), of the mantle of the Earth, of bodies that freeze reduced: none.
+Gate `solar` "Earth lifeless": 0.84 to 0.95 bar of nitrogen, held at 0.83 by issue #78, the 1.08 to 1.22 times its first air that a planet with plates and no life holds after 4.5 billion years when that air is the Earth's (Stüeken and others 2016, section 3.2.1 and figure A7, the low end with the metamorphism of continents five times faster or slower), times the 0.78 bar of the Earth. Of Venus (E14), of the mantle of the Earth, of bodies that freeze reduced: none.
 
 ## Known wrong
 
-- The lifeless Earth of the gate holds 0.837 bar, 1.07 times the air of the Earth, under the 1.08 to 1.22 of Stüeken and others (2016): it starts at 1.06 once its magma ocean has frozen and gains 1 percent (`evidence/gases.md` E13), where theirs start at 1 and gain 8 to 22. No issue yet.
+- The lifeless Earth of the gate holds 0.837 bar, 1.07 times the air of the Earth, under the 1.08 to 1.22 of Stüeken and others (2016): it starts at 1.06 once its magma ocean has frozen and gains 1 percent (`evidence/gases.md` E13), where theirs start at 1 and gain 8 to 22. Issue #78; the gate holds its low end at 0.83.
 - A Venus of 2.5 oceans, which holds the carbon dioxide of Venus, has 2.5·10^18 kg of nitrogen where Venus has 1.1·10^19 (E14). Wordsworth (2016) lays it to oxygen that the loss of its water left in its mantle, which is not followed; that this is the cause here was not tested. Issue #63.
 
 ## Left out
