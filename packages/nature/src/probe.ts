@@ -2,6 +2,7 @@ import { CARBON_PER_WATER } from "./carbon.ts";
 import { hardOf, shiningGlare, starSent } from "./glare.ts";
 import { SULFUR_EARTH } from "./heat.ts";
 import { kindled } from "./kindling.ts";
+import { GAS_BEARING } from "./layout.ts";
 import { coredOf, type Lot, lotOf } from "./lots.ts";
 import { NITROGEN_PER_CARBON } from "./nitrogen.ts";
 import {
@@ -19,7 +20,6 @@ import { createRandom } from "./random.ts";
 import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import { groundOf, type Site, STEAM_YEARS } from "./sites.ts";
-import { GAS_BEARING } from "./system.ts";
 import type { Gas, Living, Physics, Planted, Pull } from "./types.ts";
 import { type Course, detailOf } from "./water.ts";
 

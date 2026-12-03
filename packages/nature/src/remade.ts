@@ -4,6 +4,7 @@ import { dampingOf, radiantOf } from "./heat.ts";
 import { bulgingOf, turningOf } from "./interior.ts";
 import { starAt } from "./kindling.ts";
 import { reliefOf } from "./landform.ts";
+import { tiedFrom } from "./layout.ts";
 import { type Spin, stageAt } from "./momentum.ts";
 import { MOON_REST, tideFor } from "./moons.ts";
 import {
@@ -38,7 +39,7 @@ import { type Braking, brakingOf, LOCK_DRAWS } from "./spin.ts";
 import { stagesOf } from "./stages.ts";
 import { LONE } from "./stub.ts";
 import { tipped } from "./swings.ts";
-import { LOCK_SALT, MOON_HOLD, tiedFrom } from "./system.ts";
+import { LOCK_SALT, MOON_HOLD } from "./system.ts";
 import {
   aloneOf,
   type Bearer,
