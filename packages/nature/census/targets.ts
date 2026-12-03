@@ -16,7 +16,6 @@ import {
 import { withinOf } from "../src/stars.ts";
 import type { BodyRow, Seen } from "./rows.ts";
 
-const STAR_IRON = 0;
 const POOR = -0.2;
 const RICH = 0.2;
 const SUN_LIKE = [0.8, 1.25];
@@ -200,14 +199,14 @@ const starRows: BodyRow[] = [
   {
     id: "stars-poor",
     of: "stars",
-    says: "Those with [Fe/H] under −0.2; the generator gives every star the metals of the Sun, [Fe/H] 0.",
-    holds: () => STAR_IRON < POOR,
+    says: "Those with [Fe/H] under −0.2, the iron of the cloud of their system.",
+    holds: ({ iron }) => iron < POOR,
   },
   {
     id: "stars-rich",
     of: "stars",
     says: "Those with [Fe/H] of +0.2 or more.",
-    holds: () => STAR_IRON >= RICH,
+    holds: ({ iron }) => iron >= RICH,
   },
   {
     id: "stars-prime",
@@ -240,13 +239,13 @@ const starRows: BodyRow[] = [
     id: "suns-poor",
     of: "suns",
     says: "Those with [Fe/H] from −0.5 to 0.",
-    holds: () => within(STAR_IRON, FISCHER_IRON.slice(0, 2)),
+    holds: ({ iron }) => within(iron, FISCHER_IRON.slice(0, 2)),
   },
   {
     id: "suns-rich",
     of: "suns",
     says: "Those with [Fe/H] from +0.25 to +0.5.",
-    holds: () => within(STAR_IRON, FISCHER_IRON.slice(2)),
+    holds: ({ iron }) => within(iron, FISCHER_IRON.slice(2)),
   },
   {
     id: "suns-fischer",
@@ -258,13 +257,13 @@ const starRows: BodyRow[] = [
     id: "suns-fischer-poor",
     of: "suns-fischer",
     says: "Those with [Fe/H] from −0.5 to 0.",
-    holds: () => within(STAR_IRON, FISCHER_IRON.slice(0, 2)),
+    holds: ({ iron }) => within(iron, FISCHER_IRON.slice(0, 2)),
   },
   {
     id: "suns-fischer-rich",
     of: "suns-fischer",
     says: "Those with [Fe/H] from +0.25 to +0.5.",
-    holds: () => within(STAR_IRON, FISCHER_IRON.slice(2)),
+    holds: ({ iron }) => within(iron, FISCHER_IRON.slice(2)),
   },
   {
     id: "stars-light",

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { ASTRONOMICAL_UNIT, classOf, SUN_MASS, starborn, surveySystem } from "../src/index.ts";
 import { quickestOf } from "../src/interior.ts";
-import { BURST_LEAST, frostOf, lifeOf, roughOf, starGlow } from "../src/physics.ts";
+import { lifeIn } from "../src/metals.ts";
+import { BURST_LEAST, frostOf, roughOf, starGlow } from "../src/physics.ts";
 import { PLUNGE } from "../src/tides.ts";
 import { spent } from "./systems.ts";
 
@@ -70,7 +71,7 @@ export function censusOf(seeds: number[]): Census {
       const alone = system.bodies[0].passages.every((passage) => passage.kind !== "gave");
       if (host.parent === null && stars.length === 1 && kind === "white dwarf" && alone) {
         const born = (SUN_MASS * (centre.mass / SUN_MASS - 0.394)) / 0.109;
-        const { swell } = lifeOf(born, centre.age);
+        const { swell } = lifeIn(born, centre.metals ?? 0, centre.age);
         assert.ok(swell > 0.5 * ASTRONOMICAL_UNIT, label);
         assert.ok(near > (swell * born) / centre.mass, `${label} was not swallowed`);
       }

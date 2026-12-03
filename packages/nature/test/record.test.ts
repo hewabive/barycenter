@@ -3,19 +3,18 @@ import { test } from "node:test";
 import { sketchSystem } from "../src/index.ts";
 import { quickestOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
+import { lifeIn, stagesIn } from "../src/metals.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
-  lifeOf,
   lightAt,
   SUN_GLOW,
   SUN_MASS,
   starborn,
   starDawn,
-  starSpan,
   YEAR,
   yearOf,
 } from "../src/physics.ts";
@@ -41,17 +40,19 @@ import { walkOf } from "../src/water.ts";
 
 const AGE = 4.5 * GIGAYEAR;
 
-const shining = (mass: number) => (time: number) => {
-  const life = lifeOf(mass, time);
-  return {
-    glow: life.glow,
-    mass: life.mass,
-    heat: 5772,
-    hue: 5772,
-    hard: 0,
-    ultraviolet: darkness,
+const shining =
+  (mass: number, metals = 0) =>
+  (time: number) => {
+    const life = lifeIn(mass, metals, time);
+    return {
+      glow: life.glow,
+      mass: life.mass,
+      heat: 5772,
+      hue: 5772,
+      hard: 0,
+      ultraviolet: darkness,
+    };
   };
-};
 const darkness = () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] });
 
 const path = (more: Partial<Path> = {}): Path => ({
@@ -199,12 +200,13 @@ test("a record gives the light each step of the past of a made planet kept", () 
     const system = sketchSystem(seed, { star: null });
     const { bodies } = system;
     const [star] = bodies;
-    const { mass, age } = star.physics;
+    const { mass, age, metals = 0 } = star.physics;
     const single = bodies.filter(({ physics }) => starborn(physics)).length === 1;
-    if (!single || mass < 0.1 * SUN_MASS || age > starSpan(mass) || age < starDawn(mass)) {
+    const main = stagesIn(mass, metals)[0];
+    if (!single || mass < 0.1 * SUN_MASS || age > main || age < starDawn(mass)) {
       continue;
     }
-    const shine = shining(mass);
+    const shine = shining(mass, metals);
     for (const { parent, physics, drawn, name } of bodies) {
       if (parent !== 0 || drawn !== null) {
         continue;

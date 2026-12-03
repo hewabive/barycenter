@@ -142,16 +142,16 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
 });
 
 const ONCE_BARE: [seed: number, name: string, light: number][] = [
-  [1314, "Armiis", 9282],
-  [838918, "Nonoth", 28567],
-  [244597, "Viliis", 16682],
-  [455299, "Sushax", 2167],
-  [662098, "Elmix", 10673],
-  [814765, "Zeveon", 113620],
-  [257324, "Zelia", 12064],
-  [443477, "Modon", 5745],
-  [443477, "Kelis", 1458],
-  [103356, "Ketul", 244040],
+  [1314, "Armiis", 11381],
+  [838918, "Nonoth", 27420],
+  [244597, "Viliis", 18426],
+  [455299, "Sushax", 2120],
+  [662098, "Elmix", 10454],
+  [814765, "Zeveon", 116430],
+  [257324, "Zelia", 10454],
+  [443477, "Modon", 6445],
+  [443477, "Kelis", 1635],
+  [103356, "Ketul", 258710],
 ];
 
 test("steam stays with a body that binds it, however hot the top of its air", () => {

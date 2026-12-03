@@ -1,5 +1,6 @@
 import { DARK, hardOf, joined, shiningGlare } from "./glare.ts";
 import { radiusOf } from "./interior.ts";
+import { lifeIn, stagesIn } from "./metals.ts";
 import {
   envelopeOf,
   glowOf,
@@ -12,7 +13,6 @@ import {
   starGlow,
   starHeat,
   starRadius,
-  starStages,
   starTurn,
   youngRadius,
 } from "./physics.ts";
@@ -63,6 +63,7 @@ export type Lit = Pick<Life, "glow" | "mass" | "radius">;
 export function shineOf(
   stars: Star[],
   litOf: (star: Star, time: number) => Lit | null = () => null,
+  metals = 0,
 ): (time: number) => Shine {
   const kept = new Map<number, Shine>();
   return (time) => {
@@ -90,7 +91,7 @@ export function shineOf(
         parts.push(() => shiningGlare(born, time, glow, star.luck));
         continue;
       }
-      const own = lifeOf(born, time);
+      const own = lifeIn(born, metals, time);
       const life = litOf(star, time) ?? own;
       const heat = starHeat(life.glow, life.radius);
       const { lock, year } = star.physics;
@@ -119,11 +120,11 @@ export function starsOf(star: Star): Star[] {
 
 const MARKS = [0.5, 0.9, 0.99, 1];
 
-export function bornMarks(born: number, first = 0): number[] {
+export function bornMarks(born: number, first = 0, metals = 0): number[] {
   if (born < STAR_LEAST) {
     return [];
   }
-  const ends = starStages(born);
+  const ends = stagesIn(born, metals);
   return [
     ...(first === 0 ? [starDawn(born)] : []),
     ...ends.slice(first).flatMap((end, index) => {
@@ -133,8 +134,8 @@ export function bornMarks(born: number, first = 0): number[] {
   ];
 }
 
-export function marksOf(stars: Star[], first = 0): number[] {
-  return stars.flatMap((star) => bornMarks(star.physics.mass, first));
+export function marksOf(stars: Star[], first = 0, metals = 0): number[] {
+  return stars.flatMap((star) => bornMarks(star.physics.mass, first, metals));
 }
 
 export function shining(life: Life, age: number, vigor: number, day: number): Physics {

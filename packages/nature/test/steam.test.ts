@@ -503,7 +503,7 @@ test("an icy world its giant star boils keeps its deep water cold", () => {
     assert.ok(body);
     return body.physics;
   };
-  const heats = [2.369, 2.37, 2.375, 2.38, 2.385].map((age) => {
+  const heats = [2.2675, 2.27, 2.275, 2.28, 2.2825].map((age) => {
     const kenox = kenoxAt(age);
     assert.equal(classOf(kenox), "steam world");
     assert.ok(kenox.air > 3e10, `${age}, ${kenox.air}`);
@@ -513,7 +513,7 @@ test("an icy world its giant star boils keeps its deep water cold", () => {
   for (let at = 1; at < heats.length; at++) {
     assert.ok(heats[at] >= heats[at - 1] && heats[at] < heats[0] + 5, `${heats}`);
   }
-  for (const age of [2.3, 2.34, 2.35, 2.365, 2.39, 2.4]) {
+  for (const age of [2.22, 2.24, 2.25, 2.2625, 2.29, 2.3]) {
     const kenox = kenoxAt(age);
     assert.equal(classOf(kenox), "ice world", `${age}`);
     assert.ok(kenox.air < 100 && kenox.heat < 255, `${age}, ${kenox.heat} K`);
@@ -528,13 +528,13 @@ test("steam outlasts its light by the time its water takes to give back its heat
     assert.ok(years > 6e4 && years < 1e6, `${bars} bar, ${years} years`);
   }
   const kindAt = (age: number) => {
-    const system = sketchSystem(315, { star: null, age: age * GIGAYEAR });
-    const body = system.bodies.find(({ name }) => name === "Elshath");
+    const system = sketchSystem(1234, { star: null, age: age * GIGAYEAR });
+    const body = system.bodies.find(({ name }) => name === "Noshas");
     assert.ok(body);
     return classOf(body.physics);
   };
-  assert.equal(kindAt(0.7), "steam world");
-  assert.equal(kindAt(0.76), "steam world");
+  assert.equal(kindAt(0.6), "steam world");
+  assert.equal(kindAt(0.66), "steam world");
   assert.equal(kindAt(1.2), "ocean world");
 });
 
@@ -593,12 +593,12 @@ test("a step of the past of a steam world is what the world read at that time is
 });
 
 test("the ground of a world that ran away warms as its star brightens and melts only late", () => {
-  const ages = [0.98, 1.05, 1.1, 1.15, 1.17];
+  const ages = [0.9, 0.95, 0.985, 1.01, 1.022];
   const grounds = ages.map((age) => {
-    const system = sketchSystem(410114, { star: null, age: age * GIGAYEAR });
-    const norath = system.bodies.find(({ name }) => name === "Norath");
-    assert.ok(norath !== undefined);
-    return norath.physics;
+    const system = sketchSystem(2070, { star: null, age: age * GIGAYEAR });
+    const hashal = system.bodies.find(({ name }) => name === "Hashal");
+    assert.ok(hashal !== undefined);
+    return hashal.physics;
   });
   assert.ok(moltenOf(grounds[0]) === 0 && grounds[0].heat > 1100, `${grounds[0].heat}`);
   for (let at = 1; at < grounds.length; at++) {

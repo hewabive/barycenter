@@ -586,7 +586,7 @@ test("what a frozen world buried stays below, and a cold sea holds its air to th
   };
   const buriedIn = (stores: Store[]) =>
     stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
-  const frozen = named(537, "Eltun");
+  const frozen = named(456, "Olvem");
   const formed = frozen.past.findIndex((step) => buriedIn(step.stores) > 0);
   const buried = frozen.past.slice(formed).map((step) => buriedIn(step.stores));
   assert.ok(formed > 0 && buried.length > 10 && Math.min(...buried) > 1e6, `${buried.length}`);

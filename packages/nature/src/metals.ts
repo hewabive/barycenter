@@ -1,4 +1,13 @@
-import { lifeOf, SUN_MASS, starDawn, starHeat, starStages } from "./physics.ts";
+import {
+  coreOf,
+  type Life,
+  lifeOf,
+  SUN_MASS,
+  starDawn,
+  starHeat,
+  starLife,
+  starStages,
+} from "./physics.ts";
 import { METAL_SHIFTS } from "./shifts.ts";
 
 export interface MetalStar {
@@ -11,7 +20,17 @@ export interface MetalStar {
 export interface MetalTrack {
   dawn: number;
   ends: number[];
+  stages: number[];
   at(age: number): MetalStar;
+  life(age: number): Life;
+  clock(age: number): number;
+  age(clock: number): number;
+  shift(age: number): [number, number];
+}
+
+interface Place {
+  clock: number;
+  shifts: [number, number] | null;
 }
 
 interface Shifts {
@@ -103,40 +122,123 @@ function between(nodes: number[], at: number): [number, number] {
 const mixed = (values: number[], [index, share]: [number, number]) =>
   values[index] + (values[index + 1] - values[index]) * share;
 
-export function metalTrack(born: number, metals: number): MetalTrack {
+function trackFor(born: number, metals: number): MetalTrack {
   const { spans, marks, plain, light, width } = shiftsOf(born / SUN_MASS, metals);
   const dawn = starDawn(born);
-  const [main, , climbed, relit, last] = starStages(born);
+  const [main, turned, climbed, relit, last] = starStages(born);
   const sun = [dawn, main, climbed, relit, last];
   const ends = [dawn];
   for (const [stage, span] of spans.entries()) {
     ends.push(ends[stage] + (sun[stage + 1] - sun[stage]) * 10 ** span);
   }
-  const shifted = (age: number, shifts: [number, number] | null): MetalStar => {
-    const life = lifeOf(born, age);
-    const [brighter, wider] =
-      shifts === null ? [0, 0] : [mixed(light, shifts), mixed(width, shifts)];
+  const placeOf = (age: number): Place => {
+    if (age < dawn) {
+      return { clock: age, shifts: between([...YOUNG, 0], Math.log10(age / dawn)) };
+    }
+    const stage = ends.findIndex((end, index) => index > 0 && age <= end) - 1;
+    if (stage < 0) {
+      return { clock: last + age - ends[ends.length - 1], shifts: null };
+    }
+    const share = (age - ends[stage]) / (ends[stage + 1] - ends[stage]);
+    const place = between(marks[stage], share);
+    const alike = mixed(plain[stage], place);
+    const clock = sun[stage] + (sun[stage + 1] - sun[stage]) * alike;
+    return { clock, shifts: [FROM[stage] + place[0], place[1]] };
+  };
+  const shiftOf = ({ shifts }: Place): [number, number] =>
+    shifts === null ? [0, 0] : [mixed(light, shifts), mixed(width, shifts)];
+  const shifted = (place: Place): MetalStar => {
+    const life = lifeOf(born, place.clock);
+    const [brighter, wider] = shiftOf(place);
     const glow = life.glow * 10 ** brighter;
     const radius = life.radius * 10 ** wider;
     return { mass: life.mass, radius, glow, heat: starHeat(glow, radius) };
   };
+  const ageOf = (stage: number, clock: number) => {
+    const alike = (clock - sun[stage]) / (sun[stage + 1] - sun[stage]);
+    const share = mixed(marks[stage], between(plain[stage], alike));
+    return ends[stage] + (ends[stage + 1] - ends[stage]) * share;
+  };
+  const stages = [ends[1], ageOf(1, turned), ends[2], ends[3], ends[4]];
+  const ageAt = (clock: number) => {
+    if (clock < dawn) {
+      return clock;
+    }
+    const stage = sun.findIndex((end, index) => index > 0 && clock <= end) - 1;
+    return stage < 0 ? ends[4] + clock - last : ageOf(stage, clock);
+  };
+  const rims = stages.map((end) => shifted(placeOf(end)));
+  const settled = shiftOf(placeOf(dawn));
+  const finished = shiftOf(placeOf(ends[4]));
   return {
     dawn,
     ends: ends.slice(1),
-    at(age) {
-      if (age < dawn) {
-        const place = between([...YOUNG, 0], Math.log10(age / dawn));
-        return shifted(age, place);
+    stages,
+    at: (age) => shifted(placeOf(age)),
+    clock: (age) => placeOf(age).clock,
+    age: ageAt,
+    shift: (age) => shiftOf(placeOf(age)),
+    life(age) {
+      const place = placeOf(age);
+      const own = lifeOf(born, place.clock);
+      const [brighter, wider] = shiftOf(place);
+      const glow = own.glow * 10 ** brighter;
+      const radius = own.radius * 10 ** wider;
+      if (own.spent > 0) {
+        const [kept, wide] = finished;
+        return { ...own, swell: own.swell * 10 ** wide, peak: own.peak * 10 ** kept };
       }
-      const stage = ends.findIndex((end, index) => index > 0 && age <= end) - 1;
-      if (stage < 0) {
-        return shifted(last + age - ends[ends.length - 1], null);
+      if (age <= stages[0]) {
+        const [kept, wide] = age < dawn ? settled : [brighter, wider];
+        return { ...own, glow, radius, swell: own.swell * 10 ** wide, peak: own.peak * 10 ** kept };
       }
-      const share = (age - ends[stage]) / (ends[stage + 1] - ends[stage]);
-      const place = between(marks[stage], share);
-      const alike = mixed(plain[stage], place);
-      const from = FROM[stage] + place[0];
-      return shifted(sun[stage] + (sun[stage + 1] - sun[stage]) * alike, [from, place[1]]);
+      let [swell, peak] = [radius, glow];
+      for (let index = 0; index < rims.length && stages[index] < age; index++) {
+        swell = Math.max(swell, rims[index].radius);
+        peak = Math.max(peak, rims[index].glow);
+      }
+      return { ...own, glow, radius, swell, peak };
     },
   };
+}
+
+const TRACKS_KEPT = 4096;
+const tracks = new Map<number, Map<number, MetalTrack>>();
+let kept = 0;
+
+export function metalTrack(born: number, metals: number): MetalTrack {
+  const known = tracks.get(metals)?.get(born);
+  if (known !== undefined) {
+    return known;
+  }
+  if (kept >= TRACKS_KEPT) {
+    tracks.clear();
+    kept = 0;
+  }
+  const made = trackFor(born, metals);
+  const row = tracks.get(metals) ?? new Map<number, MetalTrack>();
+  row.set(born, made);
+  tracks.set(metals, row);
+  kept += 1;
+  return made;
+}
+
+export function lifeIn(born: number, metals: number, age: number): Life {
+  return metals === 0 ? lifeOf(born, age) : metalTrack(born, metals).life(age);
+}
+
+export function stagesIn(born: number, metals: number): number[] {
+  return metals === 0 ? starStages(born) : metalTrack(born, metals).stages;
+}
+
+export function wholeIn(born: number, metals: number): number {
+  return metals === 0 ? starLife(born) : metalTrack(born, metals).stages[4];
+}
+
+export function ageIn(born: number, metals: number, clock: number): number {
+  return metals === 0 ? clock : metalTrack(born, metals).age(clock);
+}
+
+export function coreIn(born: number, metals: number, age: number): number {
+  return coreOf(born, metals === 0 ? age : metalTrack(born, metals).clock(age));
 }

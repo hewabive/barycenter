@@ -1,3 +1,4 @@
+import { cloudOf } from "../src/cloud.ts";
 import {
   type Body,
   classOf,
@@ -23,6 +24,7 @@ import { TARGET_ROWS } from "./targets.ts";
 
 export interface Seen {
   physics: Physics;
+  iron: number;
   kind: string;
   star: Physics | null;
   moon: boolean;
@@ -525,7 +527,7 @@ function childrenOf(system: Sketch, parent: number): Physics[] {
     .map(({ physics }) => physics);
 }
 
-export function seenOf(system: Sketch, body: Body): Seen {
+export function seenOf(system: Sketch, body: Body, iron = 0): Seen {
   const hostOf = ({ parent }: Body) => (parent === null ? null : system.bodies[parent]);
   const own = hostOf(body);
   let host = own;
@@ -535,6 +537,7 @@ export function seenOf(system: Sketch, body: Body): Seen {
   const lit = own !== null && starborn(own.physics);
   return {
     physics: body.physics,
+    iron,
     kind: classOf(body.physics),
     star: host?.physics ?? null,
     moon: own !== null && !starborn(own.physics),
@@ -558,9 +561,10 @@ export function tallyOf(seeds: number[]): Tally {
   const tally: Tally = Object.fromEntries(ROWS.map(({ id }) => [id, 0]));
   for (const seed of seeds) {
     const system = sketchSystem(seed, { star: null });
+    const { iron } = cloudOf(seed);
     const met = new Set<string>();
     for (const body of system.bodies) {
-      for (const id of rowsHeldBy(seenOf(system, body))) {
+      for (const id of rowsHeldBy(seenOf(system, body, iron))) {
         tally[id] += 1;
         met.add(id);
       }

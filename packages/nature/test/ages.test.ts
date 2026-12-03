@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { cloudOf, metalsOf } from "../src/cloud.ts";
 import {
   ASTRONOMICAL_UNIT,
   classOf,
@@ -14,19 +15,21 @@ import {
   wrapped,
 } from "../src/index.ts";
 import { kindled } from "../src/kindling.ts";
+import { ageIn, lifeIn } from "../src/metals.ts";
 import { frostOf, lifeOf, mainOf, SUN_RADIUS, starDawn, starSpan, YEAR } from "../src/physics.ts";
 import type { Body } from "../src/types.ts";
 import { SEEDS } from "./systems.ts";
 
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
+const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
+const sunAt = (seed: number, age: number) => ageIn(SUN_MASS, metalsAt(seed), age);
 
 test("a system can be given the age of its star", () => {
-  const plan = { star: SUN_MASS, age: 11.39 * GIGAYEAR };
   let icy = 0;
   let dried = 0;
   let lone = 0;
   for (const seed of SEEDS) {
-    const system = surveySystem(seed, plan);
+    const system = surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, 11.39 * GIGAYEAR) });
     const centre = system.bodies[0].physics;
     const calm = system.bodies.every((body) => body.passages.length === 0);
     lone += calm ? 1 : 0;
@@ -52,7 +55,7 @@ test("a system can be given the age of its star", () => {
 
 test("a system is the same at every age, less what its star and its tides took", () => {
   const at = (seed: number, age: number) =>
-    surveySystem(seed, { star: SUN_MASS, age: age * GIGAYEAR });
+    surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) });
   const names = (system: ReturnType<typeof at>) => system.bodies.map((body) => body.name);
   const circling = (system: ReturnType<typeof at>, moons: boolean) =>
     system.bodies
@@ -109,7 +112,7 @@ test("a system is the same at every age, less what its star and its tides took",
     for (const age of [10.9, 11.3, 11.42, 11.56, 12.5]) {
       const late = at(seed, age);
       const label = `seed ${seed} at ${age}`;
-      const { swell } = lifeOf(SUN_MASS, age * GIGAYEAR);
+      const { swell } = lifeIn(SUN_MASS, metalsAt(seed), sunAt(seed, age * GIGAYEAR));
       const here = new Set(names(late));
       for (const body of late.bodies) {
         const once = known.get(body.name);

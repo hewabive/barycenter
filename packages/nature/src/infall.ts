@@ -1,12 +1,5 @@
-import {
-  densityOf,
-  type Gain,
-  GRAVITY,
-  type Life,
-  lifeOf,
-  starDawn,
-  starStages,
-} from "./physics.ts";
+import { lifeIn, stagesIn } from "./metals.ts";
+import { densityOf, type Gain, GRAVITY, type Life, starDawn } from "./physics.ts";
 import { withinOf } from "./stars.ts";
 import { PLUNGE } from "./tides.ts";
 
@@ -23,6 +16,7 @@ const TORN_WRAPPED = 1 / 0.49;
 
 export interface Track {
   born: number;
+  metals: number;
   dawn: number;
   main: number;
   end: number;
@@ -90,27 +84,28 @@ export interface Pulled {
   width?: (time: number) => number;
 }
 
-export function trackOf(born: number, course: Course | null = null): Track {
-  const life = course?.life ?? ((at: number) => lifeOf(born, at));
-  const edges = course?.edges ?? starStages(born);
-  const steady = starStages(born)[0];
+export function trackOf(born: number, course: Course | null = null, metals = 0): Track {
+  const life = course?.life ?? ((at: number) => lifeIn(born, metals, at));
+  const edges = course?.edges ?? stagesIn(born, metals);
+  const steady = stagesIn(born, metals)[0];
   const main = Math.min(steady, ...edges.filter((edge) => edge > 0));
   const dawn = Math.min(starDawn(born), main);
   return {
     born,
+    metals,
     dawn,
     main,
     end: Math.max(main, ...edges),
-    early: stepped(life, dawn, main),
+    early: stepped(life, dawn, main, metals),
     late: null,
     life,
     edges,
   };
 }
 
-function nodeOf(read: Track["life"], at: number): Node {
+function nodeOf(read: Track["life"], at: number, metals: number): Node {
   const { mass, radius, glow } = read(at);
-  const within = withinOf({ mass, radius, glow, age: at });
+  const within = withinOf({ mass, radius, glow, age: at, metals });
   return { at, mass, radius, glow, deep: (within?.wrap ?? 0) * mass, floor: within?.floor ?? 1 };
 }
 
@@ -122,22 +117,22 @@ function apart(left: Node, right: Node): boolean {
   );
 }
 
-function stepped(life: Track["life"], from: number, to: number): Node[] {
-  const start = nodeOf(life, from);
+function stepped(life: Track["life"], from: number, to: number, metals: number): Node[] {
+  const start = nodeOf(life, from, metals);
   if (to <= from) {
     return [start, { ...start, at: to }];
   }
   const nodes: Node[] = [start];
   const refine = (left: Node, right: Node, depth: number) => {
     if (depth < NODE_DEPTH && apart(left, right)) {
-      const middle = nodeOf(life, (left.at + right.at) / 2);
+      const middle = nodeOf(life, (left.at + right.at) / 2, metals);
       refine(left, middle, depth + 1);
       refine(middle, right, depth + 1);
       return;
     }
     nodes.push(right);
   };
-  refine(start, nodeOf(life, to - 1e-9 * (to - from)), 0);
+  refine(start, nodeOf(life, to - 1e-9 * (to - from), metals), 0);
   return nodes;
 }
 
@@ -154,7 +149,7 @@ function lateOf(track: Track): Node[] {
     if (to <= from) {
       continue;
     }
-    nodes.push(...stepped(life, from, to));
+    nodes.push(...stepped(life, from, to, track.metals));
   }
   track.late = nodes;
   return nodes;

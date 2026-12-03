@@ -1,7 +1,7 @@
+import { coreIn, lifeIn, stagesIn, wholeIn } from "./metals.ts";
 import {
   BURST_LEAST,
   bareRadius,
-  coreOf,
   dwarfOf,
   type Ending,
   emberOf,
@@ -10,15 +10,11 @@ import {
   GRAVITY,
   LIGHT_SPEED,
   type Life,
-  lifeOf,
   relicOf,
   SUN_MASS,
   starDawn,
   starHeat,
-  starLife,
   starRadius,
-  starSpan,
-  starStages,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
 
@@ -46,6 +42,7 @@ const AFTER = 1e-12;
 
 export interface Phase extends Life {
   seed: number;
+  metals: number;
   clock: number;
   ending: Ending | null;
   burst: boolean;
@@ -103,6 +100,7 @@ export interface Seat {
 interface Clock {
   seed: number;
   shift: number;
+  metals: number;
 }
 
 interface Left {
@@ -143,10 +141,10 @@ export function lobeOf(share: number): number {
   return (0.49 * cube * cube) / (0.6 * cube * cube + Math.log(1 + cube));
 }
 
-function actorOf(seat: Seat): Actor {
+function actorOf(seat: Seat, metals: number): Actor {
   const { born, dim } = seat;
   const still = { extra: 0, wide: 0, bright: 0, held: false, left: null };
-  const clock = { seed: born, shift: 0 };
+  const clock = { seed: born, shift: 0, metals };
   return dim === null
     ? { ...still, clock, dim: null }
     : { ...still, clock, dim: { mass: born, ...dim, swell: dim.radius, peak: dim.glow, spent: 0 } };
@@ -156,11 +154,11 @@ function phaseOf(actor: Actor, age: number): Phase {
   const { clock, left, dim } = actor;
   const none = { burst: false, lobe: 0 };
   if (dim !== null) {
-    return { ...dim, seed: dim.mass, clock: age, ending: null, ...none };
+    return { ...dim, seed: dim.mass, metals: clock.metals, clock: age, ending: null, ...none };
   }
-  const { seed, shift } = clock;
-  const life = lifeOf(seed, age - shift);
-  const told = { seed, clock: age - shift };
+  const { seed, shift, metals } = clock;
+  const life = lifeIn(seed, metals, age - shift);
+  const told = { seed, metals, clock: age - shift };
   if (left !== null) {
     const kept = { swell: actor.wide, peak: actor.bright };
     if (left.ending !== "core") {
@@ -188,7 +186,8 @@ function phaseOf(actor: Actor, age: number): Phase {
 
 function slackOf(phase: Phase): number {
   const base = GIANT_FROM * starRadius(phase.seed);
-  const top = Math.log(lifeOf(phase.seed, starLife(phase.seed)).swell / base);
+  const { seed, metals } = phase;
+  const top = Math.log(lifeIn(seed, metals, wholeIn(seed, metals)).swell / base);
   return top <= 0 ? 0 : Math.max(0, Math.min(1, Math.log(phase.radius / base) / top));
 }
 
@@ -203,8 +202,8 @@ function boundsOf(actors: (Actor | null)[]): number[] {
     if (actor === null || actor.dim !== null) {
       return [];
     }
-    const { seed, shift } = actor.clock;
-    return [starDawn(seed), ...starStages(seed)].map((stage) => stage + shift);
+    const { seed, shift, metals } = actor.clock;
+    return [starDawn(seed), ...stagesIn(seed, metals)].map((stage) => stage + shift);
   });
 }
 
@@ -274,12 +273,12 @@ function bared(actor: Actor, phase: Phase, mass: number, since: number): Actor {
       mass,
       since,
       burst: false,
-      helium: !heavy && phase.clock < starStages(phase.seed)[2],
+      helium: !heavy && phase.clock < stagesIn(phase.seed, phase.metals)[2],
     },
   };
 }
 
-function kindled(mass: number, age: number): Clock {
+function kindled(mass: number, age: number, metals: number): Clock {
   let [low, high] = [mass, BURST_LEAST];
   for (let halving = 0; halving < HALVINGS; halving++) {
     const middle = (low + high) / 2;
@@ -289,7 +288,7 @@ function kindled(mass: number, age: number): Clock {
       high = middle;
     }
   }
-  return { seed: high, shift: age - starStages(high)[2] };
+  return { seed: high, shift: age - stagesIn(high, metals)[2], metals };
 }
 
 function compact(actor: Actor | null): actor is Actor & { left: Left } {
@@ -419,25 +418,25 @@ function passing(
   table: Table,
   kept: number,
 ): Passing {
-  const { seed } = donor;
+  const { seed, metals } = donor;
   const heat = (GRAVITY * donor.mass ** 2) / (donor.radius * donor.glow);
   const pace = donor.mass / heat;
   const samples: Sample[] = [{ at: from, mass: donor.mass, wide: donor.swell }];
-  const ends = shift + starLife(seed);
-  const stages = [starDawn(seed), ...starStages(seed)].map((stage) => stage + shift);
+  const ends = shift + wholeIn(seed, metals);
+  const stages = [starDawn(seed), ...stagesIn(seed, metals)].map((stage) => stage + shift);
   for (const at of gridOf(stages, from, ends)) {
     const last = samples[samples.length - 1];
     const clock = at - shift;
-    const life = lifeOf(seed, clock);
+    const life = lifeIn(seed, metals, clock);
     if (life.spent > 0 || at >= ends) {
       return { until: last.at, bare: false, samples };
     }
-    const core = coreOf(seed, clock);
+    const core = coreIn(seed, metals, clock);
     const wanted = massFor(table, life.radius);
     const slow = donor.mass - pace * (at - from);
     const mass = Math.min(last.mass, Math.max(wanted ?? last.mass, slow));
     if (mass <= core) {
-      const before = last.mass - coreOf(seed, last.at - shift);
+      const before = last.mass - coreIn(seed, metals, last.at - shift);
       const share = before / (before + core - mass);
       const until = last.at + (at - last.at) * share;
       const left = last.mass + (mass - last.mass) * share;
@@ -455,17 +454,19 @@ function passing(
 }
 
 function grown(taker: Phase, mass: number, since: number): Phase {
-  const span = starSpan(taker.seed);
+  const { metals } = taker;
+  const span = stagesIn(taker.seed, metals)[0];
   const mixed = smooth(FRESH[0], FRESH[1], mass / SUN_MASS);
   const burnt = (taker.clock / span) * (taker.mass / mass) ** mixed;
-  const wider = starSpan(mass);
+  const wider = stagesIn(mass, metals)[0];
   const clock = Math.max(starDawn(mass), burnt * wider + since);
-  const life = lifeOf(mass, clock);
+  const life = lifeIn(mass, metals, clock);
   return {
     ...life,
     swell: Math.max(taker.swell, life.radius),
     peak: Math.max(taker.peak, life.glow),
     seed: mass,
+    metals,
     clock,
     ending: life.spent > 0 ? endingOf(mass) : null,
     burst: false,
@@ -484,8 +485,9 @@ export function pairOf(
   stretch: number,
   room: number | null,
   fortune: Random,
+  metals = 0,
 ): Pairing {
-  const actors: [Actor, Actor | null] = [actorOf(first), actorOf(second)];
+  const actors: [Actor, Actor | null] = [actorOf(first, metals), actorOf(second, metals)];
   const eras: { from: number; read: Reader }[] = [];
   const turns: Turn[] = [];
   const marks: number[] = [];
@@ -515,7 +517,7 @@ export function pairOf(
       if (actor === null || pair[1 - seat] === null) {
         return false;
       }
-      const end = actor.clock.shift + starLife(actor.clock.seed);
+      const end = actor.clock.shift + wholeIn(actor.clock.seed, metals);
       const before = read(end * (1 - AFTER));
       const after = read(age);
       const [prior, remnant] = [before.stars[seat], after.stars[seat]];
@@ -549,8 +551,10 @@ export function pairOf(
       const dawn = shift + starDawn(seed);
       if (actor.extra < 0) {
         tests.push((age) => {
-          const life = lifeOf(seed, age - shift);
-          return life.spent > 0 ? -1 : coreOf(seed, age - shift) - (life.mass + actor.extra);
+          const life = lifeIn(seed, metals, age - shift);
+          return life.spent > 0
+            ? -1
+            : coreIn(seed, metals, age - shift) - (life.mass + actor.extra);
         });
         acts.push((age) => {
           const phase = phaseOf(actor, age);
@@ -567,7 +571,7 @@ export function pairOf(
           });
           acts.push((age) => {
             const phase = phaseOf(actor, age);
-            const core = Math.min(coreOf(seed, phase.clock), phase.mass);
+            const core = Math.min(coreIn(seed, metals, phase.clock), phase.mass);
             actors[seat] = bared(actor, phase, core, age);
             const shed = turnOf("shed", seat, age, phase.mass, phase.mass - core);
             turns.push({ ...shed, close: false });
@@ -588,8 +592,8 @@ export function pairOf(
         if (donor === null || taker === null) {
           return false;
         }
-        const core = Math.min(coreOf(seed, donor.clock), donor.mass);
-        const fresh = live(other) && taker.clock <= starSpan(taker.seed);
+        const core = Math.min(coreIn(seed, metals, donor.clock), donor.mass);
+        const fresh = live(other) && taker.clock <= stagesIn(taker.seed, metals)[0];
         const kept = other.dim === null && other.left === null ? KEPT : 0;
         const floor = Math.min(core, 0.999 * donor.mass);
         const table = tableOf(donor.mass, taker.mass, floor, bond.orbit, kept);
@@ -610,7 +614,7 @@ export function pairOf(
               const wide = orbitFor(table, mass);
               const heavier = gained(mass);
               const lobes = [wide * lobeOf(mass / heavier), wide * lobeOf(heavier / mass)];
-              const life = lifeOf(seed, now - shift);
+              const life = lifeIn(seed, metals, now - shift);
               const radius = Math.min(life.radius, lobes[0]);
               const giver: Phase = {
                 mass,
@@ -620,6 +624,7 @@ export function pairOf(
                 peak: Math.max(donor.peak, life.glow),
                 spent: 0,
                 seed,
+                metals,
                 clock: now - shift,
                 ending: null,
                 burst: false,
@@ -651,7 +656,7 @@ export function pairOf(
             ? bared(actor, gave, gave.mass, until)
             : {
                 ...actor,
-                extra: gave.mass - lifeOf(seed, until - shift).mass,
+                extra: gave.mass - lifeIn(seed, metals, until - shift).mass,
                 wide: gave.swell,
                 bright: gave.peak,
                 held: true,
@@ -660,7 +665,7 @@ export function pairOf(
           actors[1 - seat] = fresh
             ? {
                 ...other,
-                clock: { seed: took.mass, shift: until - took.clock },
+                clock: { seed: took.mass, shift: until - took.clock, metals },
                 extra: 0,
                 wide: took.swell,
                 bright: took.peak,
@@ -709,7 +714,7 @@ export function pairOf(
                 }
               : {
                   ...kept,
-                  clock: { seed, shift },
+                  clock: { seed, shift, metals },
                   extra: sum - (donor.mass - actor.extra),
                   left: null,
                 };
@@ -746,7 +751,7 @@ export function pairOf(
               : fallen
                 ? { ending: "pulsar", mass: COLLAPSED, burst: true, ...told }
                 : { ending: helium ? "core" : "dwarf", mass: sum, burst: false, ...told };
-          const clock = helium ? kindled(sum, age) : actors[0].clock;
+          const clock = helium ? kindled(sum, age, metals) : actors[0].clock;
           actors[0] = { ...actors[0], clock, extra: 0, left };
           actors[1] = null;
           turns.push(turnOf("merge", 1, age, light.mass, light.mass));
@@ -774,7 +779,7 @@ export function pairOf(
       actor.dim === null &&
       (actor.left === null || actor.left.ending === "core")
     ) {
-      marks.push(actor.clock.shift + starLife(actor.clock.seed));
+      marks.push(actor.clock.shift + wholeIn(actor.clock.seed, metals));
     }
   }
   let last: { age: number; bond: Bond } | null = null;
@@ -792,23 +797,23 @@ export function pairOf(
   };
 }
 
-export function loneOf(born: number, room: number | null): Lone {
-  let actor = actorOf({ born, dim: null });
+export function loneOf(born: number, room: number | null, metals = 0): Lone {
+  let actor = actorOf({ born, dim: null }, metals);
   const turns: Turn[] = [];
   const marks: number[] = [];
-  const whole = starLife(born);
+  const whole = wholeIn(born, metals);
   const dawn = starDawn(born);
   const first = actor;
   let cut = Number.POSITIVE_INFINITY;
-  if (room !== null && lifeOf(born, whole).swell >= room) {
+  if (room !== null && lifeIn(born, metals, whole).swell >= room) {
     const reached = (age: number) => {
-      const life = lifeOf(born, age);
+      const life = lifeIn(born, metals, age);
       return age < dawn || life.spent > 0 ? -1 : life.radius - room;
     };
     const hit = firstOf([reached], boundsOf([actor]), 0);
     if (hit !== null && hit.at < whole) {
       const phase = phaseOf(actor, hit.at);
-      const core = Math.min(coreOf(born, hit.at), phase.mass);
+      const core = Math.min(coreIn(born, metals, hit.at), phase.mass);
       cut = hit.at;
       actor = bared(actor, phase, core, cut);
       turns.push({ ...turnOf("shed", 0, cut, phase.mass, phase.mass - core), close: false });

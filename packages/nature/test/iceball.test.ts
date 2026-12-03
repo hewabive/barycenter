@@ -232,7 +232,7 @@ test("a frozen world warms as its star brightens and stays frozen whole short of
     assert.ok(body);
     return body.physics;
   };
-  const kenox = [2.3, 2.345, 2.355, 2.365].map((age) => bodyAt(319588, "Kenox", age * GIGAYEAR));
+  const kenox = [2.22, 2.245, 2.255, 2.2625].map((age) => bodyAt(319588, "Kenox", age * GIGAYEAR));
   for (let at = 1; at < kenox.length; at++) {
     assert.ok(kenox[at].heat > kenox[at - 1].heat && kenox[at].heat < 255, `${kenox[at].heat}`);
     assert.equal(kenox[at].bands?.ice, 1);

@@ -89,6 +89,7 @@ export interface Physics {
   biota?: Lineage;
   detail?: number;
   whole?: Whole;
+  metals?: number;
 }
 
 export interface Whole {

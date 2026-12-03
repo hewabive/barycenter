@@ -1,4 +1,5 @@
 import { type Anchor, arranged, fed, measured, ranked } from "./arranged.ts";
+import { cloudOf, metalsOf } from "./cloud.ts";
 import { accompany, KIN_TIED, likely, NEST_ROOM, wideOf } from "./companions.ts";
 import { centredOf } from "./courses.ts";
 import {
@@ -79,6 +80,7 @@ import {
   SUBMOON_REST,
   sharesOf,
 } from "./lots.ts";
+import { stagesIn, wholeIn } from "./metals.ts";
 import { breaksOf, type Spin, stageAt } from "./momentum.ts";
 import {
   glimmering,
@@ -121,7 +123,6 @@ import {
   starborn,
   starDawn,
   starLife,
-  starSpan,
   starTurn,
   swingOf,
   YEAR,
@@ -270,6 +271,7 @@ const SWOLLEN_SHARE = 0.03;
 const SPENT_SHARE = 0.07;
 const LATE_STARS = [1, 2.5, 8];
 const LATE_AGE = 12;
+const LATE_HALVINGS = 40;
 const SWALLOWED = 1.5;
 const SHELL_SPEED = 42000;
 const SHELL_YEARS = 2.1e4;
@@ -377,7 +379,18 @@ function laid(world: number, plan: Plan): Laid {
   const late = HEAVY_SHARE + SWOLLEN_SHARE + SPENT_SHARE;
   const spent = !heavy && !swollen && lot < late;
   const fresh = lot >= late && lot < late + YOUNG_SHARE;
-  const [slight, middling, weighty] = LATE_STARS;
+  const metals = metalsOf(cloudOf(world));
+  const [lightest, middling, weighty] = LATE_STARS;
+  const ended = (suns: number) => wholeIn(SUN_MASS * suns, metals) <= LATE_AGE * GIGAYEAR;
+  const lightestOf = (from: number, to: number) => {
+    let [low, high] = [from, to];
+    for (let halving = 0; halving < LATE_HALVINGS; halving++) {
+      const middle = (low + high) / 2;
+      [low, high] = ended(middle) ? [low, middle] : [middle, high];
+    }
+    return high;
+  };
+  const slight = (swollen || spent) && !ended(lightest) ? lightestOf(lightest, middling) : lightest;
   const chosen = fate.next();
   const picked = heavy
     ? HEAVY_STARS[0] * (HEAVY_STARS[1] / HEAVY_STARS[0]) ** (chosen ** 2)
@@ -385,17 +398,18 @@ function laid(world: number, plan: Plan): Laid {
       ? slight * (middling / slight) ** chosen
       : slight * (weighty / slight) ** (chosen ** 1.5);
   const mass = plan.star ?? (heavy || swollen || spent ? SUN_MASS * picked : drawn);
-  const oldest = Math.min(old * GIGAYEAR, 0.8 * starSpan(mass));
+  const main = stagesIn(mass, metals)[0];
+  const oldest = Math.min(old * GIGAYEAR, 0.8 * main);
   const prime = between(random, Math.min(young * GIGAYEAR, 0.5 * oldest), oldest);
   const lived = fate.next();
-  const whole = starLife(mass);
+  const whole = wholeIn(mass, metals);
   const age =
     plan.age !== undefined && plan.age !== null
       ? plan.age
       : heavy
         ? whole * (HEAVY_AGES[0] + (HEAVY_AGES[1] - HEAVY_AGES[0]) * lived)
         : swollen
-          ? starSpan(mass) + (whole - starSpan(mass)) * lived
+          ? main + (whole - main) * lived
           : spent
             ? whole + Math.max(0, LATE_AGE * GIGAYEAR - whole) * lived
             : fresh
@@ -491,7 +505,7 @@ function laid(world: number, plan: Plan): Laid {
     }
     if (!paired) {
       const inner = near === undefined ? null : nearOf(near) * lobeOf(born / near.weight);
-      const { at, turns, marks, edges } = loneOf(born, tightest(rim, inner));
+      const { at, turns, marks, edges } = loneOf(born, tightest(rim, inner), metals);
       const plain = turns.length === 0;
       careers.set(star, { mate: null, phase: at, turns, marks, edges, seat: 0, plain });
       return;
@@ -508,13 +522,14 @@ function laid(world: number, plan: Plan): Laid {
       other.stretch,
       room,
       createRandom(Math.floor(kin.next() * 0x7fffffff)),
+      metals,
     );
     const { turns, marks, edges } = pairing;
     const told = { turns, marks, edges, plain: turns.length === 0 };
     pairings.set(star, pairing);
     careers.set(star, { mate: near, phase: (age) => pairing.at(age).stars[0], ...told, seat: 0 });
     if (dim === null) {
-      const spare = loneOf(other.mass, null);
+      const spare = loneOf(other.mass, null, metals);
       const phase = (age: number) => pairing.at(age).stars[1] ?? spare.at(age);
       careers.set(near, { mate: star, phase, ...told, seat: 1 });
     }
@@ -557,7 +572,7 @@ function laid(world: number, plan: Plan): Laid {
         : shining(phase, age, star.vigor, spunBy(star, phase, age, []));
     const { orbit, stretch, year } = star.physics;
     const now: Now = {
-      physics: { ...shone, orbit, stretch, year },
+      physics: { ...shone, orbit, stretch, year, ...(born >= STAR_LEAST ? { metals } : {}) },
       phase,
       young: born >= STAR_LEAST && age < starDawn(born),
       weight: shone.mass,
@@ -700,6 +715,7 @@ function laid(world: number, plan: Plan): Laid {
     marksOf(
       starsOf(root).filter((star) => !within.includes(star)),
       1,
+      metals,
     );
   const tracks = new Map<Star, Track>();
   const trackFor = (sun: Star): Track => {
@@ -710,7 +726,7 @@ function laid(world: number, plan: Plan): Laid {
     const career = careers.get(sun);
     const course =
       career === undefined || career.plain ? null : { life: career.phase, edges: career.edges };
-    const made = trackOf(sun.physics.mass, course);
+    const made = trackOf(sun.physics.mass, course, metals);
     tracks.set(sun, made);
     return made;
   };
@@ -2416,9 +2432,9 @@ function laid(world: number, plan: Plan): Laid {
       star,
       ...star.kin.slice(0, level).flatMap(starsOf),
     ]);
-    const centres = within.map((stars) => shineOf(stars, litOf));
+    const centres = within.map((stars) => shineOf(stars, litOf, metals));
     const fars = star.kin.map((far, level) => {
-      const shine = shineOf(starsOf(far), litBy);
+      const shine = shineOf(starsOf(far), litBy, metals);
       const reach = apartOf(star, level, centres[level], shine);
       return { glow: (time: number) => shine(time).glow, far: reach };
     });
@@ -2461,7 +2477,7 @@ function laid(world: number, plan: Plan): Laid {
         airy: Math.min(bound, gasFor(span.centre.mass), quickOf(span.before), quickOf(span.next)),
         shine: centres[level],
         marks: [
-          ...marksOf(within[level]),
+          ...marksOf(within[level], 0, metals),
           ...lateMarks(within[level]),
           ...jumpsOf(starsOf(root)).flatMap(eventful),
         ],

@@ -158,6 +158,7 @@ export function trimmed(physics: Physics): Physics {
     ...(physics.impacts === undefined ? {} : { impacts: trimmedImpacts(physics.impacts) }),
     ...(physics.biota === undefined ? {} : { biota: trimmedLineage(physics.biota) }),
     ...(physics.detail === undefined ? {} : { detail: physics.detail }),
+    ...(physics.metals === undefined ? {} : { metals: trim(physics.metals) }),
     mass: trim(physics.mass),
     radius: trim(physics.radius),
     lost: trim(physics.lost),

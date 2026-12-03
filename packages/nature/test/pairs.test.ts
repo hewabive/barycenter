@@ -44,7 +44,7 @@ test("a giant may be heavier beside its companion the wider it is, and a hot sta
   const span = starSpan(sun);
   const at = (age: number) => {
     const life = lifeOf(sun, age);
-    return { ...life, seed: sun, clock: age, ending: null, burst: false, lobe: 0 };
+    return { ...life, seed: sun, metals: 0, clock: age, ending: null, burst: false, lobe: 0 };
   };
   const base = limitOf(at(1.08 * span));
   const tip = limitOf(at(starLife(sun) * (1 - 1e-6)));
@@ -52,7 +52,14 @@ test("a giant may be heavier beside its companion the wider it is, and a hot sta
   assert.ok(tip > 9 && tip <= 10, `${tip} at its widest`);
   const hot = 5 * SUN_MASS;
   const life = lifeOf(hot, 0.5 * starSpan(hot));
-  const blue = { ...life, seed: hot, clock: 0.5 * starSpan(hot), ending: null, burst: false };
+  const blue = {
+    ...life,
+    seed: hot,
+    metals: 0,
+    clock: 0.5 * starSpan(hot),
+    ending: null,
+    burst: false,
+  };
   assert.equal(limitOf({ ...blue, lobe: 0 }), 4);
 });
 
@@ -242,7 +249,7 @@ test("the twins of seed 325 are both still there when the first has swollen", ()
   assert.equal(young.length, 2);
   assert.ok(young.every((body) => body.physics.day === young[1].physics.year));
   const whole = young.reduce((sum, body) => sum + body.physics.mass, 0);
-  const passing = at(7.75);
+  const passing = at(8.6);
   const giver = passing.find((body) => body.passages.some(({ kind }) => kind === "gave"));
   const taker = passing.find((body) => body.passages.some(({ kind }) => kind === "took"));
   assert.ok(giver !== undefined && taker !== undefined);
@@ -251,7 +258,7 @@ test("the twins of seed 325 are both still there when the first has swollen", ()
   assert.ok(giver.passages[0].until === null && giver.passages[0].rate > 0);
   assert.equal(giver.physics.day, giver.physics.year);
   assert.ok(taker.physics.mass > giver.physics.mass);
-  const done = at(8);
+  const done = at(8.75);
   assert.deepEqual(done.map((body) => body.name).sort(), young.map((body) => body.name).sort());
   const left = done.reduce((sum, body) => sum + body.physics.mass, 0);
   const lost = whole - left;

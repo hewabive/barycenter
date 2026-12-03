@@ -1,3 +1,4 @@
+import { metalTrack } from "./metals.ts";
 import {
   DENSE_STAR,
   densityOf,
@@ -27,7 +28,7 @@ export interface Within {
   dense: number;
 }
 
-export type Star = Pick<Physics, "mass" | "radius" | "glow" | "age">;
+export type Star = Pick<Physics, "mass" | "radius" | "glow" | "age" | "metals">;
 
 const { fine, embers, stars } = STAR_TRACKS;
 const LATE_FROM = stars.findIndex(({ late }) => late.length > 0);
@@ -168,18 +169,33 @@ function pulsarOf(suns: number, radius: number): Within {
   };
 }
 
-export function withinOf(star: Star): Within | null {
-  const packed = densityOf(star.mass, star.radius);
-  if (star.radius < 1.5 * holeRadius(star.mass)) {
+function plainOf(star: Star): Star {
+  if (star.metals === undefined || star.metals === 0) {
+    return star;
+  }
+  const track = metalTrack(star.mass, star.metals);
+  const [brighter, wider] = track.shift(star.age);
+  return {
+    mass: star.mass,
+    radius: star.radius / 10 ** wider,
+    glow: star.glow / 10 ** brighter,
+    age: track.clock(star.age),
+  };
+}
+
+export function withinOf(shown: Star): Within | null {
+  const packed = densityOf(shown.mass, shown.radius);
+  if (shown.radius < 1.5 * holeRadius(shown.mass)) {
     return null;
   }
-  const suns = star.mass / SUN_MASS;
+  const suns = shown.mass / SUN_MASS;
   if (packed > DENSE_STAR[1]) {
-    return pulsarOf(suns, star.radius);
+    return pulsarOf(suns, shown.radius);
   }
   if (packed > DENSE_STAR[0]) {
     return emberOf(suns);
   }
+  const star = plainOf(shown);
   const dwarf = starRadius(star.mass);
   const main = mainOf(star.mass, star.age);
   const young = star.age < starDawn(star.mass) && star.radius > main.radius;
