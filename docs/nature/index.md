@@ -15,7 +15,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [layout](layout.md): places, masses, gaps, stretches, planes, Kozai and Lidov
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit
-- [composition](composition.md): the share of gas and its loss, the water gathered
+- [composition](composition.md): the share of gas and its loss, the iron and the water gathered
 - [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
 - [heat](heat.md): decay, the walk from birth, left out, when rock melts
@@ -49,4 +49,4 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [spin-lock](spin-lock.md): one day per body, braking, resonances of spin, rounding
 - [life](life.md): when life begins, ends and comes back, the record a body keeps; [evidence](evidence/life.md)
 - [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given, its runs and how they are scored; [evidence](evidence/solar-system.md)
-- [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; its metals shift the stars, the rest not yet used
+- [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; its metals shift the stars, its solids and thorium make bodies, the rest not yet used

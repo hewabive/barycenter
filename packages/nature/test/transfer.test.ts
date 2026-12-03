@@ -71,26 +71,31 @@ test("a way between two places in a given time is the one a ship then flies", ()
   assert.equal(lambert(EARTH_PULL, [7e6, 0, 0], [-1.4e7, 0, 0], 9000, [0, 0, 1]), null);
 });
 
-const system = surveySystem(500, { star: null });
-const rails = railsOf(system);
-const named = (name: string): number => {
-  const body = system.bodies.find((each) => each.name === name);
-  assert.ok(body !== undefined);
-  return body.id;
-};
+function sceneOf(seed: number) {
+  const system = surveySystem(seed, { star: null });
+  const rails = railsOf(system);
+  const named = (name: string): number => {
+    const body = system.bodies.find((each) => each.name === name);
+    assert.ok(body !== undefined);
+    return body.id;
+  };
+  const parked = (body: number, time = 0): Flight => {
+    const height = Math.max(2e5, 0.05 * rails.radii[body]);
+    return createFlight(time, [...circling(rails, system, body, height, time), 2e4]);
+  };
+  return { rails, named, parked };
+}
+const { rails, named, parked } = sceneOf(500);
 const drive: Drive = { force: 1e5, exhaust: 4500, dry: 4000, endless: false };
-const parked = (body: number, time = 0): Flight => {
-  const height = Math.max(2e5, 0.05 * rails.radii[body]);
-  return createFlight(time, [...circling(rails, system, body, height, time), 2e4]);
-};
-const MOON_START = 2.2e5;
+const MOON_START = 4e5;
 const PLANET_START = 3.6e7;
 const blank: Kick = { time: 600, along: 0, north: 0, out: 0, about: null, drive };
 
 test("a way to a moon is found, and the engine flies the ship past it at the height asked", () => {
+  const { rails, named, parked } = sceneOf(309);
   const fly = createFlyer(rails);
-  const planet = named("Artua");
-  const moon = named("Norax");
+  const planet = named("Sus");
+  const moon = named("Sushaa");
   const flight = parked(planet, MOON_START);
   const kick = { ...blank, time: MOON_START + 600 };
   const { way, trouble } = found(

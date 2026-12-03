@@ -1,3 +1,4 @@
+import type { Cloud } from "./cloud.ts";
 import type { Share } from "./drafts.ts";
 import { fieldOf, VACUUM } from "./field.ts";
 import { bulgeOf, turningOf, wrapped } from "./interior.ts";
@@ -214,6 +215,7 @@ export function moonsOf(
   dice: Dice,
   course: Course,
   detail: number,
+  cloud: Cloud | undefined,
   bearing: Lot | null = null,
 ): Kin[] {
   const { random, turns, rare } = dice;
@@ -241,6 +243,7 @@ export function moonsOf(
         beacon: { glow: glowAt, far: () => orbit, slant: null },
       }),
       hard: sentOf(record.shine, course.clear ?? 0),
+      cloud,
     };
   };
   let bulging: number | null = null;
@@ -295,6 +298,7 @@ export function moonsOf(
       by,
       course,
       detail,
+      cloud,
       lot,
     );
     return {
@@ -435,7 +439,21 @@ export function moonsOf(
     const disks = lot.ring.filter(({ ice }) => worst <= (ice > RING_ICY ? ICE_LOST : RING_HEAT));
     const own = { mass, radius, iron, rock, ice, gas, vigor, orbit, stretch, disks };
     const moon = { ...host, ...own };
-    moonsOf(moon, host, star, distance, lent, record, depth + 1, false, age, dice, course, detail);
+    moonsOf(
+      moon,
+      host,
+      star,
+      distance,
+      lent,
+      record,
+      depth + 1,
+      false,
+      age,
+      dice,
+      course,
+      detail,
+      cloud,
+    );
   };
   const passOver = (): void => {
     const icy = host.ice >= ICY_SHARE;

@@ -260,6 +260,14 @@ function heavyOf(mixture: Mixture): number {
 
 const SUN_HEAVY = heavyOf(SUN_MIXTURE);
 
+export function thoriumOf({
+  thorium,
+  iron,
+  alpha,
+}: Pick<Cloud, "thorium" | "iron" | "alpha">): number {
+  return 10 ** (thorium - iron - alpha);
+}
+
 export function metalsOf(mixture: Mixture): number {
   return Math.log10(heavyOf(mixture) / SUN_HEAVY);
 }

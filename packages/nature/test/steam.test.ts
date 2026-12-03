@@ -497,26 +497,26 @@ test("water under steam gains the heat that passes into it, however the time is 
 });
 
 test("an icy world its giant star boils keeps its deep water cold", () => {
-  const kenoxAt = (age: number) => {
-    const system = sketchSystem(319588, { star: null, age: age * GIGAYEAR });
-    const body = system.bodies.find(({ name }) => name === "Kenox");
+  const ridosAt = (age: number) => {
+    const system = sketchSystem(695, { star: null, age: age * GIGAYEAR });
+    const body = system.bodies.find(({ name }) => name === "Ridos");
     assert.ok(body);
     return body.physics;
   };
-  const heats = [2.2675, 2.27, 2.275, 2.28, 2.2825].map((age) => {
-    const kenox = kenoxAt(age);
-    assert.equal(classOf(kenox), "steam world");
-    assert.ok(kenox.air > 3e10, `${age}, ${kenox.air}`);
-    return kenox.heat;
+  const heats = [3.5904, 3.5927, 3.5977, 3.6027, 3.6052].map((age) => {
+    const ridos = ridosAt(age);
+    assert.equal(classOf(ridos), "steam world");
+    assert.ok(ridos.air > 3e10, `${age}, ${ridos.air}`);
+    return ridos.heat;
   });
   assert.ok(heats[0] > 800 && heats[0] < 820, `${heats[0]}`);
   for (let at = 1; at < heats.length; at++) {
     assert.ok(heats[at] >= heats[at - 1] && heats[at] < heats[0] + 5, `${heats}`);
   }
-  for (const age of [2.22, 2.24, 2.25, 2.2625, 2.29, 2.3]) {
-    const kenox = kenoxAt(age);
-    assert.equal(classOf(kenox), "ice world", `${age}`);
-    assert.ok(kenox.air < 100 && kenox.heat < 255, `${age}, ${kenox.heat} K`);
+  for (const age of [3.5427, 3.5627, 3.5727, 3.5854, 3.6127, 3.6227]) {
+    const ridos = ridosAt(age);
+    assert.equal(classOf(ridos), "ice world", `${age}`);
+    assert.ok(ridos.air < 100 && ridos.heat < 255, `${age}, ${ridos.heat} K`);
   }
 });
 
@@ -540,7 +540,7 @@ test("steam outlasts its light by the time its water takes to give back its heat
 
 test("the water of a world that ran away after it froze warms by what its rock gives", () => {
   for (const [seed, name] of [
-    [1445, "Tados"],
+    [1726, "Vivea"],
     [1248, "Vishas"],
   ] as const) {
     const body = sketchSystem(seed, { star: null }).bodies.find((one) => one.name === name);

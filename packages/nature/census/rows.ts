@@ -1,4 +1,4 @@
-import { cloudOf } from "../src/cloud.ts";
+import { cloudOf, elementsOf, type Mixture, SUN_MIXTURE } from "../src/cloud.ts";
 import {
   type Body,
   classOf,
@@ -18,6 +18,7 @@ import {
 } from "../src/index.ts";
 import { rockHeatAt } from "../src/interior.ts";
 import { heldOf } from "../src/physics.ts";
+import { ironOf } from "../src/solids.ts";
 import { withinOf } from "../src/stars.ts";
 import type { Gas } from "../src/types.ts";
 import { TARGET_ROWS } from "./targets.ts";
@@ -25,6 +26,7 @@ import { TARGET_ROWS } from "./targets.ts";
 export interface Seen {
   physics: Physics;
   iron: number;
+  stone: number;
   kind: string;
   star: Physics | null;
   moon: boolean;
@@ -527,7 +529,7 @@ function childrenOf(system: Sketch, parent: number): Physics[] {
     .map(({ physics }) => physics);
 }
 
-export function seenOf(system: Sketch, body: Body, iron = 0): Seen {
+export function seenOf(system: Sketch, body: Body, cloud: Mixture = SUN_MIXTURE): Seen {
   const hostOf = ({ parent }: Body) => (parent === null ? null : system.bodies[parent]);
   const own = hostOf(body);
   let host = own;
@@ -537,7 +539,8 @@ export function seenOf(system: Sketch, body: Body, iron = 0): Seen {
   const lit = own !== null && starborn(own.physics);
   return {
     physics: body.physics,
-    iron,
+    iron: cloud.iron,
+    stone: ironOf(elementsOf(cloud)),
     kind: classOf(body.physics),
     star: host?.physics ?? null,
     moon: own !== null && !starborn(own.physics),
@@ -561,10 +564,10 @@ export function tallyOf(seeds: number[]): Tally {
   const tally: Tally = Object.fromEntries(ROWS.map(({ id }) => [id, 0]));
   for (const seed of seeds) {
     const system = sketchSystem(seed, { star: null });
-    const { iron } = cloudOf(seed);
+    const cloud = cloudOf(seed);
     const met = new Set<string>();
     for (const body of system.bodies) {
-      for (const id of rowsHeldBy(seenOf(system, body, iron))) {
+      for (const id of rowsHeldBy(seenOf(system, body, cloud))) {
         tally[id] += 1;
         met.add(id);
       }

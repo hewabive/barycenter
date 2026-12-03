@@ -1,4 +1,5 @@
 import { CARBON_PER_WATER, CARBON_SPREAD } from "./carbon.ts";
+import { elementsOf, SUN_MIXTURE, thoriumOf } from "./cloud.ts";
 import { diskOf, ICE_GRAIN, ROCK_GRAIN } from "./disks.ts";
 import { breakOf, paceOf, rateOf, storeOf } from "./figure.ts";
 import { starSent } from "./glare.ts";
@@ -36,6 +37,7 @@ import {
 } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import type { Site } from "./sites.ts";
+import { ironOf } from "./solids.ts";
 import { amid, between, decades } from "./spans.ts";
 import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
 import { tornAt } from "./tides.ts";
@@ -57,6 +59,7 @@ export interface Lot {
   carbon: number;
   uncapped?: boolean;
   decay?: number;
+  thorium?: number;
   redox: number;
   origin: number;
   planted?: Planted;
@@ -346,7 +349,9 @@ export function lotOf(
         spot,
         createRandom(Math.floor(vigor * 0x7fffffff) ^ DAMP_SALT),
       );
-  const alloy = random.next() < 0.06 ? between(random, 0.45, 0.7) : between(random, 0.15, 0.38);
+  random.next();
+  random.next();
+  const alloy = ironOf(elementsOf(site.cloud ?? SUN_MIXTURE));
   const cored = beyond ? 0 : coredOf(delivered, mass);
   const damp = delivered - cored;
   const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
@@ -415,6 +420,7 @@ export function lotOf(
     breaks,
     shed,
     inflow,
+    ...(site.cloud === undefined ? {} : { thorium: thoriumOf(site.cloud) }),
   };
 }
 

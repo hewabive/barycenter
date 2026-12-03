@@ -118,11 +118,11 @@ export interface Warmth {
 
 const STEAM = GASES.indexOf("water");
 const BIRTH = 4.567 * GIGAYEAR;
-const DECAYS = [
-  [95.13e-6 * 0.992796 * 20.3e-9, 4.468],
-  [568.47e-6 * 0.007204 * 20.3e-9, 0.7038],
-  [26.28e-6 * 79.5e-9, 14.05],
-  [28.47e-6 * 1.17e-4 * 240e-6, 1.277],
+const DECAYS: [power: number, half: number, thorium: boolean][] = [
+  [95.13e-6 * 0.992796 * 20.3e-9, 4.468, false],
+  [568.47e-6 * 0.007204 * 20.3e-9, 0.7038, false],
+  [26.28e-6 * 79.5e-9, 14.05, true],
+  [28.47e-6 * 1.17e-4 * 240e-6, 1.277, false],
 ];
 export const TIDE = 21 / 2;
 const TIDE_MOLTEN = 0.015;
@@ -355,22 +355,26 @@ function conductOf(sulfur: number): number {
 
 const DECAY_NOW = DECAYS.map(([now]) => now);
 const DECAY_HALF = DECAYS.map(([, half]) => half * GIGAYEAR);
+const DECAY_THORIUM = DECAYS.map(([, , thorium]) => thorium);
 let decayAge = Number.NaN;
+let decayThorium = Number.NaN;
 let decayFound = 0;
 
 export function radiantOf(physics: Physics): number {
   return physics.mass * physics.rock * (physics.decay ?? 1);
 }
 
-export function decayOf(age: number): number {
-  if (age === decayAge) {
+export function decayOf(age: number, thorium = 1): number {
+  if (age === decayAge && thorium === decayThorium) {
     return decayFound;
   }
   let sum = 0;
   for (let index = 0; index < DECAY_NOW.length; index++) {
-    sum = sum + DECAY_NOW[index] * 2 ** ((BIRTH - age) / DECAY_HALF[index]);
+    const share = DECAY_THORIUM[index] ? thorium : 1;
+    sum = sum + share * DECAY_NOW[index] * 2 ** ((BIRTH - age) / DECAY_HALF[index]);
   }
   decayAge = age;
+  decayThorium = thorium;
   decayFound = sum;
   return sum;
 }
@@ -491,7 +495,7 @@ function tidalOf(
       const surfaceOver = (risen: number) => (lit === undefined ? ground : warmedBy(lit, risen));
       const turn = Math.sqrt((GRAVITY * (then.around + mass)) / then.orbit ** 3);
       const work = (TIDE * GRAVITY * then.around ** 2 * radius ** 5 * turn) / then.orbit ** 6;
-      const carried = Math.max(radiant * decayOf(time), reach);
+      const carried = Math.max(radiant * decayOf(time, physics.thorium), reach);
       const core = loose * turn ** 5;
       const strain = (SHELL_STRAIN * fluid * turn ** 2 * radius) / pull;
       const inertia = mass * turn ** 2 * then.orbit ** 2;
@@ -599,10 +603,10 @@ export function dampingOf(physics: Physics, ground?: (time: number) => number): 
   return (orbit, host, heat, time) => {
     const turn = Math.sqrt((GRAVITY * (host + physics.mass)) / orbit ** 3);
     const work = (TIDE * GRAVITY * host ** 2 * physics.radius ** 5 * turn) / orbit ** 6;
-    const rising = (radiant * decayOf(time) + heat) / face;
+    const rising = (radiant * decayOf(time, physics.thorium) + heat) / face;
     const loose = ground === undefined || seaUnder(rising, warmedBy(ground(time), rising));
     const core = loose ? knead * turn ** 5 : 0;
-    const carried = Math.max(radiant * decayOf(time), reach);
+    const carried = Math.max(radiant * decayOf(time, physics.thorium), reach);
     const warmed = heat > 0 ? (cold * work * heat) / (cold * work + core) : 0;
     return work * softenedOf(cold, warmed, carried) + core;
   };
@@ -834,6 +838,7 @@ interface Stone {
   centre: number;
   sulfur: number;
   decay: number;
+  thorium: number;
 }
 
 interface Cooked {
@@ -1051,7 +1056,7 @@ function cooked(
         Math.max(gap, 0) *
         ((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT)) ** (1 / 3);
       passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
-      const decay = mantle * stone.decay * decayOf(midway ? time : time + span / 2);
+      const decay = mantle * stone.decay * decayOf(midway ? time : time + span / 2, stone.thorium);
       kindled = decay * enriched;
       kneading = midway ? (tide?.step(time, lost + melt + kindled, surface.heat) ?? 0) : kneading;
       const gained = decay - kindled + kneading + passed;
@@ -1358,7 +1363,7 @@ export function warmthOf(
   if (inside === null) {
     return null;
   }
-  const decay = radiantOf(physics) * decayOf(physics.age);
+  const decay = radiantOf(physics) * decayOf(physics.age, physics.thorium);
   const face = 4 * Math.PI * physics.radius ** 2;
   const { layers } = inside;
   const past = physics.vent?.past ?? [];
@@ -1406,6 +1411,7 @@ export function warmthOf(
             centre: inside.centre,
             sulfur: physics.sulfur ?? SULFUR_EARTH,
             decay: physics.decay ?? 1,
+            thorium: physics.thorium ?? 1,
           },
           physics.age,
           tidal,

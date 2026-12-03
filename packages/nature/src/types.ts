@@ -81,6 +81,7 @@ export interface Physics {
   pulls?: Pull[];
   sulfur?: number;
   decay?: number;
+  thorium?: number;
   limb?: Limb;
   bands?: Bands;
   winter?: Winter;

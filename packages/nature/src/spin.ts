@@ -12,6 +12,7 @@ export interface Spinner {
 export interface Braked extends Spinner {
   orbit: number;
   rock: number;
+  thorium?: number;
   loss: number;
   yields?: (day: number) => number;
   fluid: boolean;
@@ -248,7 +249,7 @@ export function brakingOf(body: Braked): Braking {
   const { mass, around, orbit, stretch, fluid, from, loss } = body;
   const girth = orbit * (1 - stretch ** 2);
   const carriedAt = (time: number) =>
-    Math.max(body.rock * decayOf(time), 8 * Math.PI * MELT_CARRIED * body.radius);
+    Math.max(body.rock * decayOf(time, body.thorium), 8 * Math.PI * MELT_CARRIED * body.radius);
   const shapeAt = (oval: number) => {
     const wide = girth / (1 - oval ** 2);
     const year = 2 * Math.PI * Math.sqrt(wide ** 3 / (GRAVITY * (around + mass)));

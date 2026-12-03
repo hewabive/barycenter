@@ -1749,6 +1749,7 @@ export function shaped(
             ),
           }),
       ...(lot.decay === undefined ? {} : { decay: lot.decay }),
+      ...(lot.thorium === undefined ? {} : { thorium: lot.thorium }),
       sulfur: lot.sulfur,
       mass: made.mass,
       radius: made.radius,

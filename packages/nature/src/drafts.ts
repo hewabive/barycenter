@@ -1,3 +1,4 @@
+import type { Cloud } from "./cloud.ts";
 import type { Drift, Sinker } from "./infall.ts";
 import type { Star } from "./kindling.ts";
 import type { Phase, Turn } from "./pairs.ts";
@@ -129,6 +130,7 @@ export interface Zone {
   airy: number;
   shine: (time: number) => Shine;
   marks: number[];
+  cloud: Cloud;
 }
 
 export interface Ground {

@@ -66,7 +66,7 @@ test("the digest of a folder follows names and bytes and not the order they were
 });
 
 test("every row of the census has its own id, a sentence and a row before it to be a part of", () => {
-  assert.ok(ROWS.length <= 147, `${ROWS.length} rows`);
+  assert.ok(ROWS.length <= 150, `${ROWS.length} rows`);
   const known = new Set<string>();
   for (const { id, of, says } of ROWS) {
     assert.ok(!known.has(id), id);

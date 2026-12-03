@@ -380,7 +380,8 @@ function laid(world: number, plan: Plan): Laid {
   const late = HEAVY_SHARE + SWOLLEN_SHARE + SPENT_SHARE;
   const spent = !heavy && !swollen && lot < late;
   const fresh = lot >= late && lot < late + YOUNG_SHARE;
-  const metals = metalsOf(cloudOf(world));
+  const cloud = cloudOf(world);
+  const metals = metalsOf(cloud);
   const [lightest, middling, weighty] = LATE_STARS;
   const ended = (suns: number) => wholeIn(SUN_MASS * suns, metals) <= LATE_AGE * GIGAYEAR;
   const lightestOf = (from: number, to: number) => {
@@ -1279,6 +1280,7 @@ function laid(world: number, plan: Plan): Laid {
           around: star.mass,
           orbit,
           rock: bodied.mass * bodied.rock,
+          ...(lot.thorium === undefined ? {} : { thorium: lot.thorium }),
           loss,
           ...(yields === undefined ? {} : { yields }),
           fluid: flowing,
@@ -1767,6 +1769,7 @@ function laid(world: number, plan: Plan): Laid {
         { random, turns, rare },
         course,
         detail,
+        zone.cloud,
         lot,
       );
       const hold = hillOf(orbit * (1 - stretch), birth.mass, star.mass);
@@ -1917,6 +1920,7 @@ function laid(world: number, plan: Plan): Laid {
           past: null,
           record: steadily(bared),
           hard: sentOf(zone.shine, zone.airy),
+          cloud: zone.cloud,
         };
         const seedling = lotOf(GATHERED * heaviest, perch, sprout, true);
         const whole = shaped(seedling, perch);
@@ -2483,6 +2487,7 @@ function laid(world: number, plan: Plan): Laid {
           ...lateMarks(within[level]),
           ...jumpsOf(starsOf(root)).flatMap(eventful),
         ],
+        cloud,
       };
       const { belts, row } = lay(zone);
       post.zones.push(zone);

@@ -350,6 +350,7 @@ export function* layoutOf(
       detail,
       past: null,
       hard: sentOf(zone.shine, zone.airy),
+      cloud: zone.cloud,
     };
     const inner = seats.at(-1);
     if (behind !== null && inner !== undefined) {

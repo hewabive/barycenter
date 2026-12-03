@@ -1,3 +1,4 @@
+import type { Cloud } from "./cloud.ts";
 import { frozenHeat } from "./physics.ts";
 import {
   type Beacon,
@@ -35,6 +36,7 @@ export interface Site {
   record?: Chronicle | undefined;
   hard?: number | undefined;
   pulls?: Pull[] | undefined;
+  cloud?: Cloud | undefined;
 }
 
 export interface Posted extends Site {

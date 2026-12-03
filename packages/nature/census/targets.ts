@@ -84,6 +84,11 @@ const IRON_BINS: [string, string, number, number][] = [
   ["poor", "under 0.25", 0, 0.25],
   ["rich", "of 0.40 or more", 0.4, 1],
 ];
+const STONE_BINS: [string, string, number, number][] = [
+  ["below", "under that of the solids of their cloud by more than 0.05", -1, -0.05],
+  ["own", "within 0.05 of that of the solids of their cloud", -0.05, 0.05],
+  ["above", "over that of the solids of their cloud by 0.05 or more", 0.05, 1],
+];
 const YOUNG: [string, string, number, number][] = [
   ["3", "under 3 million years", 0, 3e6],
   ["10", "from 3 to 10 million years", 3e6, 1e7],
@@ -451,6 +456,12 @@ const planetRows: BodyRow[] = [
     of: "rocky",
     says: `Those whose iron is ${words} of their iron and rock.`,
     holds: ({ physics }: Seen) => within(ironShare(physics), [least, most]),
+  })),
+  ...STONE_BINS.map(([key, words, least, most]) => ({
+    id: `rocky-${key}`,
+    of: "rocky",
+    says: `Those whose iron share is ${words} inside the sulfur line.`,
+    holds: ({ physics, stone }: Seen) => within(ironShare(physics) - stone, [least, most]),
   })),
 ];
 
