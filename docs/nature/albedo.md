@@ -60,7 +60,7 @@ In `steam.test.ts`, by the start of its test's name:
 
 Elsewhere:
 
-- `world.test.ts` "the air of a body": Venus 710 to 765 K. Gate `venus` "free 2.5 oceans": 690 to 780 K. The fits themselves (E1, E2) and the colour of hot stars: none.
+- `world.test.ts` "the air of a body": Venus 710 to 765 K. Gate `venus` "free 3.36 oceans": 690 to 780 K. The fits themselves (E1, E2) and the colour of hot stars: none.
 
 ## Known wrong
 

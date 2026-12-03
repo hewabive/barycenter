@@ -75,7 +75,7 @@ In `steam.test.ts`:
 
 Outside 10 percent of one work, where other works or our columns spread as much: Proxima b under 10 bar of oxygen over a sea and 90 bar, TRAPPIST-1 under 100 bar of oxygen, dry carbon dioxide of 6 bar on Proxima b (E6), 10 bar of nitrogen around a red dwarf (E3), the light for a sea at 2600 K (E10).
 
-Gate `solar`: the Earth with life 285 to 291 K, without 285 to 325 (`evidence/carbon.md` E9), Mars 210 to 220, Titan 65 to 100; `venus` "free 2.5 oceans" 690 to 780, its water chosen (E9 there). The power 0.3, ammonia, nitrogen over the whole range, the 6.8 of H9 and young Mars (E11, inside 10 percent): none. Triton and Pluto are checked with their frost (`frost.md`).
+Gate `solar`: the Earth with life 285 to 291 K, without 285 to 325 (`evidence/carbon.md` E9), Mars 210 to 220, Titan 65 to 100; `venus` "free 3.36 oceans" 690 to 780, the Earth's water for its mass (E9 there). The power 0.3, ammonia, nitrogen over the whole range, the 6.8 of H9 and young Mars (E11, inside 10 percent): none. Triton and Pluto are checked with their frost (`frost.md`).
 
 ## Known wrong
 

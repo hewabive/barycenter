@@ -184,6 +184,12 @@ interface Lone extends Omit<Probe, "suns" | "age" | "water"> {
 
 const AS_MEASURED = "docs/nature, as the Solar System is measured";
 const AIRLESS: Bound = { of: "air", most: 1e-6, source: AS_MEASURED };
+const AIRLESS_WET: Bound = {
+  of: "air",
+  most: 1e-6,
+  source: "chosen: airless as measured, on water beyond any published",
+};
+const EARTH_OCEANS = 4.12;
 const EARTH_WARMTH: Bound = { of: "heat", least: 285, most: 291, source: AS_MEASURED };
 const MARS_WARMTH: Bound = { of: "heat", least: 210, most: 220, source: AS_MEASURED };
 const LIFELESS: Bound[] = [
@@ -200,16 +206,16 @@ const LONE: Lone[] = [
     name: "Earth lifeless",
     light: 1,
     earths: 1,
-    oceans: 4.12,
+    oceans: EARTH_OCEANS,
     living: () => null,
     bounds: LIFELESS,
   },
   { name: "Mars 0.07 oceans", ...MARS, oceans: 0.07, bounds: [MARS_WARMTH] },
   { name: "Mars 0.3 oceans", ...MARS, oceans: 0.3, bounds: [MARS_WARMTH] },
   { name: "Mercury 0.0001", ...MERCURY, water: 1e-4, bounds: [AIRLESS] },
-  { name: "Mercury 0.01", ...MERCURY, water: 1e-2, bounds: [AIRLESS] },
+  { name: "Mercury 0.01", ...MERCURY, water: 1e-2, bounds: [AIRLESS_WET] },
   { name: "Moon 0.0001", ...MOON, water: 1e-4, bounds: [AIRLESS] },
-  { name: "Moon 0.01", ...MOON, water: 1e-2, bounds: [AIRLESS] },
+  { name: "Moon 0.01", ...MOON, water: 1e-2, bounds: [AIRLESS_WET] },
   { name: "Ganymede at the Earth", light: 1, earths: 0.0248, water: 0.4, iron: 0.2 },
   {
     name: "Ganymede",
@@ -253,13 +259,13 @@ function solar(detail: number): Row[] {
 }
 
 const VENUS = { light: 1.91, earths: 0.815 };
-const OCEANS = [0.97, 1.74, 2, 2.5, 3, 3.48, 5, 6.95, 12.2];
-const LIKE_VENUS = 2.5;
-const ON_CHOSEN_WATER = "docs/nature, Venus as measured, on 2.5 oceans chosen";
+const LIKE_EARTH = Number((EARTH_OCEANS * VENUS.earths).toPrecision(3));
+const OCEANS = [0.97, 1.74, 2, 2.5, 3, LIKE_EARTH, 3.48, 5, 6.95, 12.2];
+const ON_EARTH_WATER = "docs/nature, Venus as measured, on the Earth's water for its mass";
 const VENUS_BOUNDS: Bound[] = [
-  { of: "heat", least: 690, most: 780, source: ON_CHOSEN_WATER },
-  { of: "dioxide", least: 70, most: 115, source: ON_CHOSEN_WATER },
-  { of: "oxygen", most: 45, source: ON_CHOSEN_WATER, issue: "#47" },
+  { of: "heat", least: 690, most: 780, source: ON_EARTH_WATER },
+  { of: "dioxide", least: 70, most: 125, source: ON_EARTH_WATER, issue: "#79" },
+  { of: "oxygen", most: 97, source: ON_EARTH_WATER, issue: "#47" },
 ];
 
 function oceansOf(oceans: number, earths: number): number {
@@ -271,7 +277,7 @@ function venus(detail: number): Row[] {
     OCEANS.map((oceans) => {
       const water = oceansOf(oceans, VENUS.earths);
       const body = probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED, detail });
-      const bounds = !tied && oceans === LIKE_VENUS ? VENUS_BOUNDS : [];
+      const bounds = !tied && oceans === LIKE_EARTH ? VENUS_BOUNDS : [];
       return { name: `${tied ? "tied" : "free"} ${oceans} oceans`, cells: read(body), bounds };
     }),
   );

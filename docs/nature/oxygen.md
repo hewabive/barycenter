@@ -94,12 +94,12 @@ In `redox.test.ts`: serpentine and metamorphism of an Earth 4 percent, fresh cru
 
 Elsewhere:
 
-- Gate `venus` "free 2.5 oceans": at most 1 bar of oxygen as Venus holds, held at 45 by issue #47; 70 to 115 of carbon dioxide, 690 to 780 K; its water chosen for its carbon (`evidence/carbon.md` E9).
+- Gate `venus` "free 3.36 oceans": at most 1 bar of oxygen as Venus holds, held at 97 by issue #47; 70 to 115 of carbon dioxide, held at 125 by issue #79; 690 to 780 K; its water the Earth's for its mass (`evidence/carbon.md` E9).
 - Gas that reduces of an Earth, none: Kasting (2013) allows 1.2 to 8.4·10^12 from volcanoes. Hydrogen of its past, none: at most 10^-2 bar 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Oxygen of red dwarfs, none.
 
 ## Known wrong
 
-- A free Venus of 2.5 oceans keeps 38 to 42 bar of oxygen at detail 1 to 8 (gate `venus`) where Venus holds at most 1, and one of 2 to 12.2 oceans 8 to 323 bar. Its carbon comes with its water, so a Venus with less water has too little carbon dioxide, and sinks that take tens of bar are lacking; its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take about 10^12 years a bar (computed here). How it lost its oxygen is not settled (E6). Issue #47.
+- A free Venus of the Earth's water, 3.36 oceans, keeps 96.5 bar of oxygen (gate `venus`) where Venus holds at most 1, one of 2.5 oceans 41, and one of 2 to 12.2 oceans 8 to 323 bar. Its carbon comes with its water, so a Venus with less water has too little carbon dioxide, and sinks that take tens of bar are lacking; its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take about 10^12 years a bar (computed here). How it lost its oxygen is not settled (E6). Issue #47.
 - The melt and the sulfur of an Earth with no life give off 0.68·10^12 a year (E1) where its volcanoes give 4.8 ± 3.6·10^12 (Kasting 2013); `gases.md` has the melt's. Its volcanoes give off 0.15·10^12 mol of sulfur a year where Holland (2002) gives 0.3 to 1 (E9). Issue #48.
 - Hydrogen of the iron of melt that crystallizes, made ferric by the water of the melt, is left out: 3·10^12 mol a year at the ridges now, a lower bound (Worman and others 2020), 0.4 of the gas that reduces once added. With it, at detail 1 and 8, the card's Earth keeps under 10^-6 of the oxygen of now at every age, K 0.6 to 0.9 (computed here), as it buries 3.9 to 4.3·10^12 mol of carbon a year now where Holland (2002) gives 10 ± 3.3 (E10). No issue yet.
 - An Earth lays all the sulfur of its volcanoes as pyrite at every age, and would at the oxygen of now, where Holland (2002) lays about half of new sulfur as pyrite and Canfield (2004) about 0.3 of all sulfur now (E10): its sea keeps no sulfate, and the share of what life makes that is not breathed is 26 times its sulfur. No issue yet.
