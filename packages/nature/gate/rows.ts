@@ -186,6 +186,10 @@ const AS_MEASURED = "docs/nature, as the Solar System is measured";
 const AIRLESS: Bound = { of: "air", most: 1e-6, source: AS_MEASURED };
 const EARTH_WARMTH: Bound = { of: "heat", least: 285, most: 291, source: AS_MEASURED };
 const MARS_WARMTH: Bound = { of: "heat", least: 210, most: 220, source: AS_MEASURED };
+const LIFELESS: Bound[] = [
+  { of: "heat", least: 285, most: 325, source: "Lenton and von Bloh 2001" },
+  { of: "nitrogen", least: 0.84, most: 0.95, source: "Stüeken and others 2016" },
+];
 const MARS = { light: 0.431, earths: 0.107 };
 const MERCURY = { light: 6.67, earths: 0.055, iron: 0.7 };
 const MOON = { light: 1, earths: 0.0123, iron: 0.02 };
@@ -198,7 +202,7 @@ const LONE: Lone[] = [
     earths: 1,
     oceans: 4.12,
     living: () => null,
-    bounds: [EARTH_WARMTH, { of: "nitrogen", least: 0.69, most: 0.89, source: AS_MEASURED }],
+    bounds: LIFELESS,
   },
   { name: "Mars 0.07 oceans", ...MARS, oceans: 0.07, bounds: [MARS_WARMTH] },
   { name: "Mars 0.3 oceans", ...MARS, oceans: 0.3, bounds: [MARS_WARMTH] },
@@ -251,10 +255,11 @@ function solar(detail: number): Row[] {
 const VENUS = { light: 1.91, earths: 0.815 };
 const OCEANS = [0.97, 1.74, 2, 2.5, 3, 3.48, 5, 6.95, 12.2];
 const LIKE_VENUS = 2.5;
+const ON_CHOSEN_WATER = "docs/nature, Venus as measured, on 2.5 oceans chosen";
 const VENUS_BOUNDS: Bound[] = [
-  { of: "heat", least: 690, most: 780, source: AS_MEASURED },
-  { of: "dioxide", least: 70, most: 115, source: AS_MEASURED },
-  { of: "oxygen", most: 45, source: AS_MEASURED, issue: "#47" },
+  { of: "heat", least: 690, most: 780, source: ON_CHOSEN_WATER },
+  { of: "dioxide", least: 70, most: 115, source: ON_CHOSEN_WATER },
+  { of: "oxygen", most: 45, source: ON_CHOSEN_WATER, issue: "#47" },
 ];
 
 function oceansOf(oceans: number, earths: number): number {

@@ -94,7 +94,7 @@ In `redox.test.ts`: serpentine and metamorphism of an Earth 4 percent, fresh cru
 
 Elsewhere:
 
-- Gate `venus` "free 2.5 oceans": at most 1 bar of oxygen as Venus holds, held at 45 by issue #47; 70 to 115 of carbon dioxide, 690 to 780 K.
+- Gate `venus` "free 2.5 oceans": at most 1 bar of oxygen as Venus holds, held at 45 by issue #47; 70 to 115 of carbon dioxide, 690 to 780 K; its water chosen for its carbon (`evidence/carbon.md` E9).
 - Gas that reduces of an Earth, none: Kasting (2013) allows 1.2 to 8.4·10^12 from volcanoes. Hydrogen of its past, none: at most 10^-2 bar 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Oxygen of red dwarfs, none.
 
 ## Known wrong

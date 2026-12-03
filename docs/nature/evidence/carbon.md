@@ -47,4 +47,12 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E8 Published points with no comparison here
 
-- Carbon dioxide falls by 3.92 ± 0.24 decades for each unit of light over that of the Earth for planets like it (Lehmer and others 2020); Venus holds about 90 bar of carbon dioxide (gate `venus` "free 2.5 oceans" 70 to 115) and about 3 of nitrogen; Hu and others (2015) find less than a bar for early Mars. Rows of the census: `zone`, `zone-open`, `zone-cycling`, `dioxide-0.1`.
+- Carbon dioxide falls by 3.92 ± 0.24 decades for each unit of light over that of the Earth for planets like it (Lehmer and others 2020); Venus holds about 90 bar of carbon dioxide (gate `venus` "free 2.5 oceans" 70 to 115, E9) and about 3 of nitrogen; Hu and others (2015) find less than a bar for early Mars. Rows of the census: `zone`, `zone-open`, `zone-cycling`, `dioxide-0.1`.
+
+## E9 The lifeless Earth and Venus of the gate (C1, C5, C9)
+
+- An Earth without life weathers slower and is warmer. Lenton and von Bloh (2001, their figure 1) find one whose life weathers 31 times faster than bare rock, their tentative upper limit, at about 51 °C, 324 K, under 3·10^4 parts in a million of carbon dioxide without it in the light of now; they take land life to weather at least 10 and perhaps over 100 times faster, Graham and others (2024) two to tenfold from experiments. The gate holds "Earth lifeless" from the 285 K of the Earth with life to 325 K.
+- Their model has no weathering of the sea floor, which Krissansen-Totton and others (2018a, their supplement, section iv) find keeps the Archean under 50 °C even when life weathers up to a thousand times faster.
+- The lifeless Earth of the gate is at 289.3 K under 0.42 mbar of carbon dioxide, at the cool end, as its life adds nothing to weathering (C9).
+- The water Venus began with is not known (Way and others 2016). Its deuterium says 4 to 420 m of sea, 0.0013 to 0.14 of an ocean, lost by ions since, by the deuterium of what it gathered (Gillmann and others 2022, section 2.3.1); 2 to 8 oceans went with the stream of hydrogen of its first 100 million years (Gillmann and Tackley 2014, section 2.1).
+- In the measure of these, water out of its core (`../composition.md`), the rows of the gate `venus` hold 0.48 ("0.97 oceans", what it gathers) to 6.1 ("12.2"), all inside. "free 2.5 oceans" holds 1.25, 1.74·10^21 kg, whose carbon by C1, 1.3·10^20 kg, is about that of the air of Venus: the bounds of Venus measured, 690 to 780 K and 70 to 115 bar, sit on the row its carbon picks, not its water (chosen for play).
