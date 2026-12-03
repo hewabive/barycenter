@@ -22,9 +22,9 @@ type Group = Bodied | "hash" | "time";
 
 const GOLDEN = new URL("../gate/golden.json", import.meta.url);
 const SOLAR = new URL("../src/solar.ts", import.meta.url);
-const BODIED: Bodied[] = ["measured", "solar", "venus", "named", "edges", "made"];
+const BODIED: Bodied[] = ["measured", "solar", "venus", "named", "edges", "twins", "made"];
 const GROUPS: Group[] = [...BODIED, "hash", "time"];
-const CONVERGING: Bodied[] = ["edges", "venus", "solar", "named"];
+const CONVERGING: Bodied[] = ["edges", "venus", "solar", "named", "twins"];
 const DETAILS = [2, 4, 8, 16];
 const JOBS_MOST = 3;
 const TIMED = 100;

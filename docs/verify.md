@@ -3,7 +3,7 @@
 Commands from the root of the repository. Nothing here changes a file unless the line says so.
 
 - `pnpm check`, about 3 minutes: types, biome, every test; must exit 0 before a commit.
-- `pnpm gate`, about 50 s: the reference bodies: measured planets, the Solar System, Venus, named bodies, threshold bodies, the digests; `--accept` keeps a meant shift, a broken bound stays an error.
+- `pnpm gate`, about 50 s: the reference bodies: measured planets, the Solar System, Venus, named bodies, threshold bodies, probes that stand in for those two as twins, the digests; `--accept` keeps a meant shift, a broken bound stays an error.
 - `pnpm gate --detail 8` (2, 4, 8 or 16), about 20 s: how far four of those groups are from a finer past; never fails.
 - `pnpm census`, about 50 s: counts over made systems; writes `docs/generated/census.md`; `--check` says if it is current.
 - `pnpm solar`, about 3 s: the Solar System made again in the runs R0 to R7 and `tuned`, scored against its card; writes `docs/generated/solar.md`; `--check` says if it is current. `--sealed` makes only the held-out rows and writes them to sealed/solar.md, printing only the path and their number.

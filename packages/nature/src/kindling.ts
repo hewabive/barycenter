@@ -119,21 +119,22 @@ export function starsOf(star: Star): Star[] {
 
 const MARKS = [0.5, 0.9, 0.99, 1];
 
+export function bornMarks(born: number, first = 0): number[] {
+  if (born < STAR_LEAST) {
+    return [];
+  }
+  const ends = starStages(born);
+  return [
+    ...(first === 0 ? [starDawn(born)] : []),
+    ...ends.slice(first).flatMap((end, index) => {
+      const start = ends[first + index - 1] ?? 0;
+      return MARKS.map((share) => start + (end - start) * share);
+    }),
+  ];
+}
+
 export function marksOf(stars: Star[], first = 0): number[] {
-  return stars.flatMap((star) => {
-    const born = star.physics.mass;
-    if (born < STAR_LEAST) {
-      return [];
-    }
-    const ends = starStages(born);
-    return [
-      ...(first === 0 ? [starDawn(born)] : []),
-      ...ends.slice(first).flatMap((end, index) => {
-        const start = ends[first + index - 1] ?? 0;
-        return MARKS.map((share) => start + (end - start) * share);
-      }),
-    ];
-  });
+  return stars.flatMap((star) => bornMarks(star.physics.mass, first));
 }
 
 export function shining(life: Life, age: number, vigor: number, day: number): Physics {

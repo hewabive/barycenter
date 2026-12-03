@@ -1,7 +1,7 @@
 import { CARBON_PER_WATER } from "./carbon.ts";
 import { hardOf, shiningGlare, starSent } from "./glare.ts";
 import { SULFUR_EARTH } from "./heat.ts";
-import { kindled } from "./kindling.ts";
+import { bornMarks, kindled } from "./kindling.ts";
 import { GAS_BEARING } from "./layout.ts";
 import { coredOf, type Lot, lotOf } from "./lots.ts";
 import { NITROGEN_PER_CARBON } from "./nitrogen.ts";
@@ -21,7 +21,7 @@ import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import { groundOf, type Site, STEAM_YEARS } from "./sites.ts";
 import type { Gas, Living, Physics, Planted, Pull } from "./types.ts";
-import { type Course, detailOf } from "./water.ts";
+import { type Course, detailOf, sentOf } from "./water.ts";
 
 export interface Hoard {
   carbon: number;
@@ -31,7 +31,7 @@ export interface Hoard {
 export interface Probe {
   suns: number;
   age: number;
-  light: number;
+  light?: number;
   earths: number;
   water?: number;
   kept?: number;
@@ -53,7 +53,12 @@ export interface Probe {
   lean?: number;
   orbit?: number;
   born?: number;
+  whole?: number;
+  clear?: number;
+  marked?: boolean;
   luck?: number;
+  sulfur?: number;
+  origin?: number;
   seed?: number;
   detail?: number;
   pulls?: Pull[];
@@ -126,19 +131,19 @@ function sitedOf(probe: Probe) {
   const star = { ...kindled(mass, probe.age, createRandom(probe.seed ?? STAR_SEED)), glow };
   const orbit =
     probe.orbit === undefined
-      ? Math.sqrt(glow / (4 * Math.PI * probe.light * EARTH_LIGHT))
+      ? Math.sqrt(glow / (4 * Math.PI * (probe.light ?? 1) * EARTH_LIGHT))
       : probe.orbit * ASTRONOMICAL_UNIT;
   const grown = WHOLE_AGE * probe.earths * Math.sqrt(yearOf(orbit, mass + heft) / YEAR);
   const year = yearOf(orbit, mass);
   const course: Course = {
-    done: probe.born ?? Math.min(WHOLE_LATEST, grown),
+    done: probe.born ?? probe.whole ?? Math.min(WHOLE_LATEST, grown),
     ...(probe.born === undefined ? {} : { born: probe.born }),
     airborne: gas >= GAS_BEARING,
     dawn: starDawn(mass),
     steam: STEAM_YEARS * YEAR,
-    clear: CLEAR_AGE * (mass / SUN_MASS) ** -0.5,
+    clear: probe.clear ?? CLEAR_AGE * (mass / SUN_MASS) ** -0.5,
   };
-  const record = recordOf(shine, [course.dawn], {
+  const record = recordOf(shine, probe.marked === true ? bornMarks(mass) : [course.dawn], {
     distance: () => orbit,
     stretch: () => stretch,
     year: () => year,
@@ -163,7 +168,11 @@ function sitedOf(probe: Probe) {
     course,
     lean,
     record,
-    ...(probe.luck === undefined ? {} : { hard: starSent(star.mass, probe.luck) }),
+    ...(probe.clear !== undefined
+      ? { hard: sentOf(shine, probe.clear) }
+      : probe.luck === undefined
+        ? {}
+        : { hard: starSent(star.mass, probe.luck) }),
   };
   return { site, record, heft, tied, beyond, gas, turn };
 }
@@ -184,8 +193,9 @@ export function probeOf(probe: Probe): Physics {
     damp,
     metal: ((probe.iron ?? EARTH_IRON) + cored) / (1 - damp),
     beyond,
-    sulfur: SULFUR_EARTH,
+    sulfur: probe.sulfur ?? SULFUR_EARTH,
     vigor: probe.vigor ?? drawn.vigor,
+    origin: probe.origin ?? drawn.origin,
     luck: probe.keeps ?? drawn.luck,
     vent: probe.vent ?? drawn.vent,
     blend: probe.blend ?? { "carbon dioxide": 1 },

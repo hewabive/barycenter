@@ -112,6 +112,7 @@ test("the golden rows are whole", () => {
     "venus",
     "named",
     "edges",
+    "twins",
     "made",
     "hash",
   ]);
