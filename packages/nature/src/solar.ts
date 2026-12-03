@@ -120,8 +120,8 @@ const SOLID: Megayears = 10;
 const REDOX = 3.5;
 const VIGOR = 0.7;
 const EARTH_WATER: Kilograms = 3.1 * OCEAN;
-const EARTH_CARBON: Kilograms = 94e-6 * EARTH;
-const EARTH_NITROGEN: Kilograms = 2.0e19;
+const EARTH_CARBON: Kilograms = 1.73e20;
+const EARTH_NITROGEN: Kilograms = 5.37e18;
 const MARS_WATER = 137e-6;
 const MERCURY_FIRST: Hours = 15;
 const BEYOND_AIR = {
@@ -409,7 +409,7 @@ export const RUNS: Record<RunName, Run> = {
       Earth: {
         ...Earth,
         kept: (1.6 * OCEAN) / EARTH,
-        hoard: { carbon: 33e-6 * EARTH, nitrogen: 7.4e18 },
+        hoard: { carbon: 1.2e20, nitrogen: 5.2e18 },
       },
       Venus: {
         ...Venus,
@@ -424,11 +424,11 @@ export const RUNS: Record<RunName, Run> = {
     lockSeed: 3,
     bodies: {
       ...R0_BODIES,
-      Earth: { ...Earth, kept: (8 * OCEAN) / EARTH, hoard: { carbon: 3.1e21, nitrogen: 3.7e19 } },
+      Earth: { ...Earth, kept: (8 * OCEAN) / EARTH, hoard: { carbon: 3.1e20, nitrogen: 8.2e18 } },
       Venus: {
         ...Venus,
         kept: (8 * OCEAN) / EARTH,
-        hoard: { carbon: 0.815 * 3.1e21, nitrogen: 0.815 * 3.7e19 },
+        hoard: { carbon: 0.815 * 3.1e20, nitrogen: 0.815 * 8.2e18 },
       },
       Mars: { ...Mars, kept: 320e-6 },
     },

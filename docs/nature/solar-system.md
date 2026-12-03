@@ -18,11 +18,11 @@ The Solar System made again by the model, body by body, as a lasting check of it
 ## Start
 
 - The Earth, the Moon and Venus start molten at the last giant impact of the Earth, 60 million years after the first solids, and walk from there with 2 million years of steam. Mercury and Mars start molten at 10 million years, the giants and their moons, Triton, Pluto and Charon whole at 4 million (unchecked).
-- Water, carbon and nitrogen are what stands outside the core over the last magma ocean, the measure of every published budget; no share of them goes into the core.
-- The Earth holds 3.1 oceans of 1.4·10^21 kg (Korenaga and others 2017), from the hydrogen of the silicate Earth in table 1 of Krijt and others (2023), 94 parts in a million of its mass of carbon, 140 of its silicate (Hirschmann 2018; unchecked), and 2.0·10^19 kg of nitrogen, inside the 27 ± 16·10^18 kg of the silicate Earth and 4·10^18 kg of its air of Johnson and Goldblatt (2015) (unchecked).
-- Venus holds the Earth's water, carbon and nitrogen for its mass, 0.815 of the Earth's, above the 1.1·10^19 kg of nitrogen in its air (Johnson and Goldblatt 2015).
+- Water is what stands outside the core over the last magma ocean, carbon and nitrogen what cycles (`carbon.md` C1), the deep left out (issue #80); none goes into the core.
+- The Earth holds 3.1 oceans of 1.4·10^21 kg (Korenaga and others 2017), from the hydrogen of the silicate Earth in table 1 of Krijt and others (2023), and 1.73·10^20 kg of carbon and 5.37·10^18 kg of nitrogen, those of its surface and of its mantle as the ridges sample it (Marty 2012, table 1).
+- Venus holds the Earth's water, carbon and nitrogen for its mass, 0.815 of the Earth's, under the 1.1·10^19 kg of nitrogen in its air (Johnson and Goldblatt 2015; issue #63).
 - Mars holds 137 parts in a million of water (McCubbin and Barnes 2019; unchecked) and the Earth's carbon and nitrogen for that water, its own being unknown.
-- Carbon given as a mass is not cut by the cap a drawn body has: the budgets are measured or inferred, not drawn.
+- Carbon given as a mass is not cut by the cap of a drawn body.
 
 ## The Earth and the Moon
 
@@ -49,8 +49,8 @@ The Solar System made again by the model, body by body, as a lasting check of it
 ## Runs
 
 - R0 holds the published budgets above, a Sun of middle rotation, seed 1, the moons of Jupiter at about their present ratios, in resonance, a stream of impacts without a spike, and no ring.
-- R1, dry and lean: the Earth 1.6 oceans (Korenaga and others 2017), 33 parts in a million of carbon, near what the model draws, and 7.4·10^18 kg of nitrogen, Marty's 0.84 parts in a million of the silicate Earth with the air (Marty 2012); Venus 0.1 ocean with the carbon of 40 bar of carbon dioxide; Mars 83 parts in a million; a fast Sun.
-- R2, wet and rich: the Earth 8 oceans, inside the 1000 to 3000 parts in a million of Marty (2012), 3.1·10^21 kg of carbon and 3.7·10^19 kg of nitrogen (Krijt and others 2023); Venus the same for its mass; Mars 320 parts in a million.
+- R1, dry and lean: the Earth 1.6 oceans (Korenaga and others 2017), 1.2·10^20 kg of carbon, the surface of Krijt and others (2023) and the mantle of Marty (2012) a sigma low, and 5.2·10^18 kg of nitrogen, Marty's a sigma low; Venus 0.1 ocean with the carbon of 40 bar of carbon dioxide; Mars 83 parts in a million; a fast Sun.
+- R2, wet and rich: the Earth 8 oceans, inside the 1000 to 3000 parts in a million of Marty (2012), 3.1·10^20 kg of carbon, the crust of Hayes and Waldbauer (2006) and the mantle of Le Voyer and others (2017) a sigma high, and 8.2·10^18 kg of nitrogen, Johnson and Goldblatt (2015) with their mantle a sigma high; Venus the same for its mass; Mars 320 parts in a million.
 - R3, early impact at 35 million years, a slow Sun, seed 2. R4, late impact at 120 million years, Venus 0.5 ocean with 130 bar, a fast Sun, seed 3.
 - R5, dry Venus: 0.1 ocean with 90 bar, the carbon of its air today, turning in 5 days; a slow Sun.
 - R6: mantles 1.5 above iron–wüstite, decay heat 0.7 of the Earth's in Venus and Mars, in mantle and crust alike (unchecked), seed 4.

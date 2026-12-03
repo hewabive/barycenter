@@ -171,10 +171,10 @@
   },
   "made": {
     "R0 Mercury": ["barren world", 433.3, 0, 0, 0, 0, 0, 0, 0, 0],
-    "R0 Venus": ["veiled world", 742.4, 600, 3.09, 328, 268, 0, 0, 0, 0],
-    "R0 Earth": ["sea world", 305.8, 3.72, 3.69, 0.00135, 0, 0.0338, 0.792, 0, 0.0000566],
+    "R0 Venus": ["veiled world", 755.6, 269, 0.823, 101, 168, 0, 0, 0, 0],
+    "R0 Earth": ["sea world", 290.1, 0.997, 0.983, 0.000471, 0, 0.0143, 0.658, 0.0692, 0.0000147],
     "R0 Moon": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
-    "R0 Mars": ["desert world", 217.3, 0.00999, 0.0000394, 0.00996, 0, 0, 0, 0.0995, 0],
+    "R0 Mars": ["desert world", 215.8, 0.00656, 0.0000098, 0.00655, 0, 0, 0, 0.0995, 0],
     "R0 Jupiter": ["gas giant", 124.4, 0, 0, 0, 0, 0, 0, 0, 0],
     "R0 Io": ["barren world", 118.2, 0, 0, 0, 0, 0, 0, 0, 0],
     "R0 Europa": ["ice world", 100.8, 0, 0, 0, 0, 0, 0, 1, 0],
@@ -189,10 +189,10 @@
     "R0 Pluto": ["ice world", 36.44, 0, 0, 0, 0, 0, 0, 0, 0],
     "R0 Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0],
     "tuned Mercury": ["barren world", 433.3, 0, 0, 0, 0, 0, 0, 0, 0],
-    "tuned Venus": ["veiled world", 742.4, 600, 3.09, 328, 268, 0, 0, 0, 0],
+    "tuned Venus": ["veiled world", 755.6, 269, 0.823, 101, 168, 0, 0, 0, 0],
     "tuned Earth": ["sea world", 289.1, 0.86, 0.846, 0.000445, 0, 0.0135, 0.594, 0.0715, 0.0000125],
     "tuned Moon": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
-    "tuned Mars": ["desert world", 217.3, 0.00999, 0.0000394, 0.00996, 0, 0, 0, 0.0995, 0],
+    "tuned Mars": ["desert world", 215.8, 0.00656, 0.0000098, 0.00655, 0, 0, 0, 0.0995, 0],
     "tuned Jupiter": ["gas giant", 124.4, 0, 0, 0, 0, 0, 0, 0, 0],
     "tuned Io": ["barren world", 118.2, 0, 0, 0, 0, 0, 0, 0, 0],
     "tuned Europa": ["ice world", 100.8, 0, 0, 0, 0, 0, 0, 1, 0],
@@ -210,6 +210,6 @@
   "hash": {
     "sketches": ["d06f3b53e5bc4e8f70903aceacbeb89d06f405628d50e8dc0353b944c2b97838"],
     "with ages and stars": ["b320d964dcbfe807606db4a7051e8c5eded16cf9e8c50aba17afa8a385fd461b"],
-    "solar runs": ["8ec1f0fc25e4d9cbab7d23302b76ea3a748888ebad5ad5e7b403f186a770f7ac"]
+    "solar runs": ["e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee"]
   }
 }

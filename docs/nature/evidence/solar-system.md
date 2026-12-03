@@ -59,7 +59,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 
 - V1, its carbon dioxide: 92 to 93 bar (unchecked); 30 to 300 bar (chosen for play); CS.
 - V2, its mean ground: 737 K (unchecked); 650 to 850 K (chosen for play); CS.
-- V3, its nitrogen: 1.1·10^19 kg, about 3.2 bar (Johnson and Goldblatt 2015); 1 to 8 bar (chosen for play); C.
+- V3, its nitrogen: 1.1·10^19 kg, about 3.2 bar (Johnson and Goldblatt 2015); 1 to 8 bar (chosen for play); C; the model holds a quarter of it, issue #63.
 - V4, its oxygen: under 3 parts in a million (unchecked); under 1 bar (chosen for play); C; the model makes too much, issue #47.
 - V5, its steam: 30 parts in a million (unchecked); under 0.05 bar (chosen for play); C.
 - V6, water lost: deuterium 150 ± 30 times the Earth's share, at least 0.15 percent of an ocean (unchecked); 0.003 ocean or more lost and under a tenth of the water outside the rock left (chosen for play); H.
