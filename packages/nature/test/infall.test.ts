@@ -185,7 +185,7 @@ test("a moon its planet's oval orbit leaves less room for rests within it and is
 
 test("the moons of a planet drawn into its star are torn away or go in with it", () => {
   const at = (age: number) => sketchSystem(587, { star: SUN_MASS, age: age * GIGAYEAR });
-  const last = at(11.3048);
+  const last = at(11.30485);
   const star = last.bodies[0];
   const host = last.bodies.find((body) => body.name === "Ollis");
   assert.ok(host !== undefined);

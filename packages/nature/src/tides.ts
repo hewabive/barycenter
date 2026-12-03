@@ -1101,14 +1101,27 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       (Math.abs(far) * inner.mass * turnOut) / host > (inward + outward) * outer.stretch
     );
   };
+  const reachedOf = (entry: number, time: number) => {
+    const free = freeOf(entry, time);
+    const unit = units.get(entry);
+    if (unit === undefined || !unit.ties.some((tie) => tie.step !== null && !tie.slant)) {
+      return free;
+    }
+    return Math.max(free, standingOf(unit, time).forced[unit.members.indexOf(entry)] ?? 0);
+  };
+  const floorOf = (inner: number, outer: number, from: number, to: number) => {
+    const wedge =
+      (FLOOR_APART / 2) * Math.cbrt((entries[inner].mass + entries[outer].mass) / (3 * around));
+    const [near, far] = [inner, outer].map((entry) =>
+      Math.max(reachedOf(entry, from), reachedOf(entry, Math.min(to, READ_MOST))),
+    );
+    const clear = (1 + near + wedge) / Math.max(1 - far - wedge, 1 - WEDGE_MOST);
+    return Math.min(births.get(pairOf(inner, outer)) ?? NEVER, clear ** POWER);
+  };
   const levelsOf = (inner: number, outer: number, time: number): Level[] => {
     const one = entries[inner];
     const other = entries[outer];
-    const wedge = (FLOOR_APART / 2) * Math.cbrt((one.mass + other.mass) / (3 * around));
-    const clear =
-      (1 + stretchOf(one) + wedge) / Math.max(1 - stretchOf(other) - wedge, 1 - WEDGE_MOST);
-    const floor = Math.min(births.get(pairOf(inner, outer)) ?? NEVER, clear ** POWER);
-    const levels: Level[] = [{ value: floor, step: null, slant: false }];
+    const levels: Level[] = [];
     if (one.regular && other.regular) {
       const regress = nodesOf(orbitOf(levelOf(inner, time), time), time);
       for (const step of STEPS) {
@@ -1119,11 +1132,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
           [true, tilted],
         ] as const) {
           const value = (spanOf(step) * (1 + shift) ** (2 / 3)) ** POWER;
-          if (
-            (!slant || tilted > 0) &&
-            value > floor * (1 + CLOSE) &&
-            !passed.has(keyOf(inner, outer, step, slant))
-          ) {
+          if ((!slant || tilted > 0) && !passed.has(keyOf(inner, outer, step, slant))) {
             levels.push({ value, step, slant });
           }
         }
@@ -1151,8 +1160,13 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       const near = lineOf(low, inner, start);
       const far = lineOf(high, outer, start);
       const ratio = far.value / near.value;
+      const floor = floorOf(inner, outer, start, stop);
+      const crossing: Level[] = [
+        { value: floor, step: null, slant: false },
+        ...levels.filter(({ value }) => value > floor * (1 + CLOSE)),
+      ];
       let found: Meeting | null = null;
-      for (const level of levels) {
+      for (const level of crossing) {
         const closing = far.slope - level.value * near.slope;
         const pressed = level.step === null && !(ratio > level.value * (1 + CLOSE));
         if (!(closing < 0) || (!pressed && !(ratio > level.value * (1 + CLOSE)))) {
