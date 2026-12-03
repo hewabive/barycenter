@@ -30,6 +30,7 @@ import {
   laidOf,
   lastingOf,
   organicBack,
+  organicPaceOf,
   organicStaying,
   partitionOf,
   shiftedFlows,
@@ -49,7 +50,7 @@ import {
   warmthOf,
 } from "./heat.ts";
 import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
-import { blowsOf, lineageOf, livedOf, livingOf, MAKING_BURIED, omegaOf } from "./life.ts";
+import { blowsOf, lineageOf, livedOf, livingOf, omegaOf } from "./life.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
@@ -388,7 +389,7 @@ export function shaped(
         ? methaneHeld(lived.flux + flux, airing.face, escaping, oxygen, lived.again)
         : null;
       burying = {
-        buried: lived.buried * (lived.fed + 0.5 * (methane?.freed ?? 0)),
+        buried: lived.buried,
         methane: (methane?.share ?? 0) * moles,
       };
       kept[METHANE] += (methane?.share ?? 0) * moles * WEIGHT_LIST[METHANE];
@@ -576,7 +577,9 @@ export function shaped(
     melt: Melt | null = null,
     steam: number | null = null,
     burning: ((oxygen: number) => number) | null = null,
-    oxygenic: ((oxygen: number, reducing: number, organic: number) => Lived) | null = null,
+    oxygenic:
+      | ((oxygen: number, reducing: number, organic: number, coming: number) => Lived)
+      | null = null,
   ): Breath => {
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
     const step = shiftedFlows(flows, books.ledger.flows);
@@ -590,6 +593,18 @@ export function shaped(
     const floor =
       sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * radius ** 2) : 0;
     const air = books.surfaces[books.surfaces.length - 1]?.air ?? 0;
+    const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
+    const coming =
+      oxygenic === null || !(span > 0)
+        ? 0
+        : carriedOf(books.hoard, {
+            time,
+            gathered: books.hoard.gathered,
+            freed: 0,
+            flows,
+            closed: floor > CLOSED_FLOOR,
+            baked: false,
+          }).given / span;
     return breathOf(books.ledger, {
       time,
       flows,
@@ -605,9 +620,41 @@ export function shaped(
       ocean,
       cover: coverOver(mass, radius, steam),
       burning,
-      organic: span > 0 ? (2 * organicBack(books.hoard.organic, span)) / span : 0,
-      oxygenic,
+      weathering:
+        sharing === null
+          ? null
+          : (oxygen: number) =>
+              organicBack(books.hoard.organic, span, organicPaceOf(sharing(oxygen).share)) / span,
+      oxygenic:
+        oxygenic === null
+          ? null
+          : (oxygen: number, reducing: number, organic: number) =>
+              oxygenic(oxygen, reducing, organic, coming),
     });
+  };
+  const sharingFor = (mass: number, radius: number) => {
+    const before = books.surfaces[books.surfaces.length - 1];
+    const face = 4 * Math.PI * radius ** 2;
+    const pull = gravityOf(mass, radius);
+    const pressing = (OXYGEN_PAIR * columnOf(mass, radius)) / mass;
+    const air = before?.air ?? 0;
+    const heavy = (before?.gases ?? [])
+      .map((share) => share * air)
+      .filter((_, index) => HEAVY[index]);
+    if (heavy.length > 0) {
+      heavy[HEAVY_METHANE] = 0;
+    }
+    return (oxygen: number) => {
+      if (heavy.length === 0) {
+        return { share: 0, escaping: 0 };
+      }
+      heavy[HEAVY_OXYGEN] = oxygen * pressing;
+      const { moles, escaping } = escapeOf(face, pull, heavy, HEAVY_WEIGHTS);
+      return {
+        share: moles > 0 ? heavy[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0,
+        escaping,
+      };
+    };
   };
   const breathingFor = (
     biota: Biota | null,
@@ -621,18 +668,13 @@ export function shaped(
       return null;
     }
     const face = 4 * Math.PI * radius ** 2;
-    const pull = gravityOf(mass, radius);
-    const pressing = (OXYGEN_PAIR * columnOf(mass, radius)) / mass;
-    const air = before.air ?? 0;
-    const heavy = before.gases.map((share) => share * air).filter((_, index) => HEAVY[index]);
-    heavy[HEAVY_METHANE] = 0;
+    const sharing = sharingFor(mass, radius);
     const making = biota.making * face;
-    const buried = MAKING_BURIED * organicStaying(time - books.ledger.time);
-    return (oxygen: number, reducing: number, organic: number): Lived => {
-      heavy[HEAVY_OXYGEN] = oxygen * pressing;
-      const { moles, escaping } = escapeOf(face, pull, heavy, HEAVY_WEIGHTS);
-      const share = moles > 0 ? heavy[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
-      return livedOf(making, reducing, organic, buried, omegaOf(share), (flux, again) =>
+    const span = time - books.ledger.time;
+    return (oxygen: number, reducing: number, organic: number, coming: number): Lived => {
+      const { share, escaping } = sharing(oxygen);
+      const staying = organicStaying(span, organicPaceOf(share));
+      return livedOf(making, reducing, organic, coming, staying, omegaOf(share), (flux, again) =>
         held[METHANE] ? methaneHeld(flux, face, escaping, share, again) : NO_METHANE,
       );
     };
@@ -665,7 +707,10 @@ export function shaped(
       methane: breath.methane,
       face,
       pull: gravityOf(mass, radius),
-      staying: organicStaying(breath.ledger.time - books.ledger.time),
+      staying: organicStaying(
+        breath.ledger.time - books.ledger.time,
+        organicPaceOf(sharingFor(mass, radius)(breath.ledger.oxygen).share),
+      ),
       lived: breath.lived,
     };
   };
@@ -855,6 +900,7 @@ export function shaped(
     biotic: number,
     buried: number,
     buryingAt: ((dioxide: number) => Burying) | null,
+    back: number,
   ): Hoarding => {
     const last = books.surfaces[books.surfaces.length - 1];
     const face = 4 * Math.PI * at.radius ** 2;
@@ -889,7 +935,6 @@ export function shaped(
     );
     const sinks = biotic === 1 ? abiotic : { ...abiotic, land: abiotic.land * biotic };
     let weathered: Weathered = { land: 0, sea: 0 };
-    const back = organicBack(books.hoard.organic, carried.span);
     const given = carried.given + back + books.hoard.methane;
     const moles = (at.mass * WEIGHT_LIST[DIOXIDE]) / (column * DIOXIDE_WEIGHT);
     let laying = NOT_BURYING;
@@ -961,6 +1006,7 @@ export function shaped(
     rained = false,
     biotic = 1,
     buryingAt: ((dioxide: number) => Burying) | null = null,
+    back = 0,
   ): {
     zoned: Zoned;
     given: Volatiles;
@@ -1004,6 +1050,7 @@ export function shaped(
               biotic,
               buried,
               buryingAt,
+              back,
             );
       const leaving = carbon?.fled ?? fleeing(null);
       const volatiles = volatilesOf(carbon?.dioxide ?? null, leaving);
@@ -1277,6 +1324,7 @@ export function shaped(
               true,
               biota?.weathering ?? 1,
               buryingFor(biota, volatilesOf),
+              (books.closing?.weathered ?? 0) * (site.star.age - books.ledger.time),
             ),
           place,
         );
@@ -1447,6 +1495,7 @@ export function shaped(
                 false,
                 biota?.weathering ?? 1,
                 buryingFor(biota, volatilesOf),
+                (breath?.weathered ?? 0) * span,
               ),
             place,
           );

@@ -21,7 +21,7 @@ export const RATE_LEAST = 1e-3;
 export const RATE_MOST = 1e3;
 export const LIGHT_WINDOW = 4.4 * GIGAYEAR;
 export const MAKING_NOW = 3.75e15 / YEAR;
-export const MAKING_BURIED = 1e13 / 3.75e15;
+export const ORGANIC_SHARE = 0.2;
 export const MAKING_SEA = 0.71;
 export const PASTEUR = 1.36e19;
 export const METHANOTROPHS = 2.73e17;
@@ -378,21 +378,23 @@ export function livedOf(
   making: number,
   reducing: number,
   organic: number,
-  buried: number,
+  coming: number,
+  staying: number,
   omega: number,
   heldOf: (flux: number, again: number) => Pick<Methane, "freed" | "taking">,
 ): Lived {
   const fed = making + reducing;
-  const flux = 0.5 * omega * ((1 - buried) * fed + organic);
-  const again = 0.25 * omega * (1 - buried);
+  const burying = Math.min(fed, ORGANIC_SHARE * (Math.max(0, coming) + organic));
+  const flux = 0.5 * omega * (fed - burying);
+  const again = 0.25 * omega;
   const held = heldOf(flux, again);
-  const decaying = (1 - buried) * (fed + 0.5 * held.freed) + organic;
+  const sinking = fed + 0.5 * held.freed - burying;
   return {
-    rate: making - (1 - omega) * decaying - held.taking,
+    rate: making - (1 - omega) * sinking - held.taking - organic - burying * (1 - staying),
     omega,
     flux,
     again,
-    buried,
+    buried: burying * staying,
     fed,
     burning: held.taking,
   };

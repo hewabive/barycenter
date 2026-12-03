@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { audits } from "../src/books.ts";
-import { type Hoard, organicBack } from "../src/carbon.ts";
+import { type Hoard, organicBack, organicPaceOf } from "../src/carbon.ts";
 import { SOLID_YEARS } from "../src/disks.ts";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { kindled } from "../src/kindling.ts";
-import { breathingOf, livedOf, MAKING_BURIED, MAKING_NOW, omegaOf } from "../src/life.ts";
+import { breathingOf, livedOf, MAKING_NOW, ORGANIC_SHARE, omegaOf } from "../src/life.ts";
 import { lotOf } from "../src/lots.ts";
 import { BURIED, methaneEaten, methaneHeld } from "../src/methane.ts";
 import {
@@ -332,8 +332,10 @@ test("carbon is kept across air, sea, crust, the organic store and methane of a 
   assert.deepEqual(hoardsOf(anoxic(AGE - 3.8 * GIGAYEAR)), hoards);
 });
 
-test("the organic store grows under burial and falls under weathering at 6·10^-9 a year", () => {
-  assert.ok(near(organicBack(1.66e21, YEAR) / YEAR, 1e13 / YEAR, 0.005));
+test("the organic store grows under burial and weathers with oxygen, as Claire and others (2006) have it", () => {
+  const now = organicBack(1.66e21, YEAR, organicPaceOf(0.2095)) / 1e12;
+  assert.ok(now > 7.5 / 2 && now < 7.5 * 2, `${now} Tmol a year`);
+  assert.equal(organicPaceOf(0), 0);
   const from = AGE - 3.8 * GIGAYEAR;
   const to = AGE - 2.5 * GIGAYEAR;
   const living: Living = (time) =>
@@ -343,12 +345,14 @@ test("the organic store grows under burial and falls under weathering at 6·10^-
   const hoards = hoardsOf(living);
   const alive = hoards.filter(({ time }) => time > from && time < to);
   assert.ok(alive[0].organic > 0 && alive.every(({ organic }) => organic > 0));
+  for (let index = 1; index < alive.length; index++) {
+    assert.ok(alive[index].organic > alive[index - 1].organic, `${alive[index].time / GIGAYEAR}`);
+  }
   const after = hoards.filter(({ time }) => time > to);
   assert.ok(after.length > 5, `${after.length}`);
   for (let index = 1; index < after.length; index++) {
-    const years = (after[index].time - after[index - 1].time) / YEAR;
     const kept = after[index].organic / after[index - 1].organic;
-    assert.ok(near(kept, Math.exp(-6e-9 * years), 1e-9), `${years}: ${kept}`);
+    assert.ok(near(kept, 1, 1e-6), `${after[index].time / GIGAYEAR}: ${kept}`);
     assert.equal(after[index].methane, 0);
   }
 });
@@ -377,7 +381,7 @@ test("oxygenic life from 3.0 billion years ago leaves the Archean air without ox
 });
 
 test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 1.8 billion years ago", {
-  todo: "the gas that reduces of the Earth stays over what burial frees: life.md, Known wrong",
+  todo: "burial of a fifth of the carbon that comes in stays under the gas that reduces: life.md, Known wrong",
 }, () => {
   const first = (lit.vent?.past ?? []).find((step) => litOxygen(step) > 1e-5 * PAL);
   assert.ok(first !== undefined, "never over 10^-5 of today's");
@@ -389,16 +393,43 @@ test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 
   }
 });
 
+test("the oxygen of an Earth oxygenic from 3.0 billion years ago is in the same state at detail 1, 2, 4 and 8", () => {
+  const states = [1, 2, 4, 8].map((detail) => {
+    const earth = formed(
+      EARTH_MASS,
+      { ...site, detail },
+      createRandom(1),
+      false,
+      oxygenic(AGE - 3.8 * GIGAYEAR, AGE - 3.0 * GIGAYEAR),
+      EARTH_REDOX,
+    );
+    const past = earth.vent?.past ?? [];
+    const first = past.find(
+      ({ since, gases }) =>
+        since > AGE - 3.5 * GIGAYEAR && shareOf(gases ?? [], OXYGEN) > 1e-5 * PAL,
+    );
+    const risen = (ago: number) => {
+      const step = past.findLast(({ since }) => since <= AGE - ago * GIGAYEAR) as Surface;
+      return shareOf(step.gases ?? [], OXYGEN) > 1e-5 * PAL;
+    };
+    return {
+      first: first === undefined ? null : (AGE - first.since) / GIGAYEAR,
+      risen: [2.6, 2.0].map(risen),
+    };
+  });
+  for (const { first, risen } of states) {
+    assert.equal(first === null, states[0].first === null, `${first}`);
+    assert.deepEqual(risen, states[0].risen);
+  }
+});
+
 const steadyOf = (reducing: number) => {
   const { escaping } = escapeOf(FACE, gravityOf(EARTH_MASS, EARTH_RADIUS), [EARTH_AIR], [28.96]);
+  const coming = 31.5 * TERA;
+  const settled = (ORGANIC_SHARE * coming) / (1 - ORGANIC_SHARE);
   const rateAt = (share: number) =>
-    livedOf(
-      MAKING_NOW,
-      reducing,
-      MAKING_BURIED * (MAKING_NOW + reducing),
-      MAKING_BURIED,
-      omegaOf(share),
-      (flux, again) => methaneHeld(flux, FACE, escaping, share, again),
+    livedOf(MAKING_NOW, reducing, settled, coming, 1, omegaOf(share), (flux, again) =>
+      methaneHeld(flux, FACE, escaping, share, again),
     ).rate;
   const steady: number[] = [];
   for (let at = -14; at <= 1; at += 0.05) {
@@ -420,24 +451,25 @@ test("an Earth whose organic store is settled keeps oxygen under 10^-5 of now or
 test("what oxygenic life makes and buries keeps the gas that reduces", () => {
   const { escaping } = escapeOf(FACE, gravityOf(EARTH_MASS, EARTH_RADIUS), [EARTH_AIR], [28.96]);
   for (const share of [0, 1e-12, 1e-8, 1e-5, 0.02, 0.2]) {
-    for (const [reducing, organic] of [
-      [10, 0],
-      [3, 8],
+    for (const [reducing, organic, coming] of [
+      [10, 0, 7],
+      [3, 8, 40],
+      [0.1, 0, 1e6],
     ]) {
       let held = methaneHeld(0, FACE, escaping);
       const lived = livedOf(
         MAKING_NOW,
         reducing * TERA,
         organic * TERA,
-        0.5 * MAKING_BURIED,
+        coming * TERA,
+        0.5,
         omegaOf(share),
         (flux, again) => {
           held = methaneHeld(flux, FACE, escaping, share, again);
           return held;
         },
       );
-      const buried = lived.buried * (lived.fed + 0.5 * held.freed);
-      const leaving = buried + held.fled / 4 - lived.rate;
+      const leaving = lived.buried + held.fled / 4 - lived.rate;
       assert.ok(near(leaving, (reducing + organic) * TERA, 1e-9), `${share}: ${leaving / TERA}`);
     }
   }

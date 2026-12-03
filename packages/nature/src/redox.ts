@@ -9,7 +9,6 @@ export interface Reductants {
   serpentine: number;
   metamorphic: number;
   sulfur: number;
-  organic: number;
 }
 
 export interface Ledger {
@@ -39,7 +38,7 @@ export interface Breathing {
   ocean: Sea | null;
   cover: Cover;
   burning?: ((oxygen: number) => number) | null;
-  organic?: number;
+  weathering?: ((oxygen: number) => number) | null;
   oxygenic?: ((oxygen: number, reducing: number, organic: number) => Lived) | null;
 }
 
@@ -62,6 +61,7 @@ export interface Breath {
   spare: number;
   burning: number;
   methane: number;
+  weathered: number;
   lived: Lived | null;
 }
 
@@ -141,7 +141,6 @@ export function reductantsOf(
     serpentine: plates ? SERPENTINE * melt * sea : 0,
     metamorphic: METAMORPHIC * melt * (ratio / METAMORPHIC_RATIO) ** -METAMORPHIC_POWER,
     sulfur: ERUPTED * melt * (sea * sulfurOf(floor) + (1 - sea) * sulfurOf(air)),
-    organic: 0,
   };
 }
 
@@ -150,7 +149,7 @@ export function methaneOf(given: Reductants): number {
 }
 
 export function reducingOf(given: Reductants): number {
-  return given.volcanic + given.serpentine + given.metamorphic + given.sulfur + given.organic;
+  return given.volcanic + given.serpentine + given.metamorphic + given.sulfur;
 }
 
 function pooledOf(
@@ -273,28 +272,47 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     return (low + high) / 2;
   };
   const first = settle(0);
-  const given = {
-    ...reductantsOf(step.volcanic, melt, step.plates, step.sea, first, step.floor, step.air),
-    organic: step.organic ?? 0,
-  };
+  const given = reductantsOf(
+    step.volcanic,
+    melt,
+    step.plates,
+    step.sea,
+    first,
+    step.floor,
+    step.air,
+  );
   const reducing = reducingOf(given);
+  const weathering = step.weathering ?? null;
+  const weatheredAt = (oxygen: number) => (weathering === null ? 0 : weathering(oxygen));
   const breathing = step.oxygenic ?? null;
   const wanted = breathing === null ? 0.5 * reducing * span : 0;
   const paid = step.melt === null ? Math.min(held, wanted) : 0;
   const left = held - paid;
   const taking = Math.min(left, drying * span);
   const ferric = taking > 0 ? settle(taking) : first;
-  const fed = (reducing - given.organic) / 2;
+  const fed = reducing / 2;
   const free =
     breathing === null
       ? null
       : oxygenLivedOf(left - taking, span, ledger.oxygen + ledger.dissolved, (oxygen) =>
-          breathing(oxygen, fed, given.organic / 2),
+          breathing(oxygen, fed, weatheredAt(oxygen)),
         );
   const lived =
-    breathing === null || free === null ? null : breathing(free, fed, given.organic / 2);
-  const burnt = free === null ? burntOf(left - taking, span, step.burning ?? null) : 0;
-  const after = free ?? left - taking - burnt;
+    breathing === null || free === null ? null : breathing(free, fed, weatheredAt(free));
+  const burning = step.burning ?? null;
+  const used =
+    free === null
+      ? burntOf(
+          left - taking,
+          span,
+          burning === null && weathering === null
+            ? null
+            : (oxygen) => (burning === null ? 0 : burning(oxygen)) + weatheredAt(oxygen),
+        )
+      : 0;
+  const after = free ?? left - taking - used;
+  const weathered = weatheredAt(after);
+  const burnt = free === null ? Math.max(0, used - span * weathered) : 0;
   const shared = oxygenShared(
     after,
     step.cover,
@@ -325,12 +343,13 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     taking: span > 0 ? taking / span : 0,
     sink:
       lived === null
-        ? 0.5 * reducing + drying - step.oxygen + (span > 0 ? burnt / span : 0)
+        ? 0.5 * reducing + drying - step.oxygen + (span > 0 ? used / span : 0)
         : drying - step.oxygen - lived.rate,
     spare:
       span > 0 ? Math.max(0, (2 * Math.max(0, unpaid)) / span - METHANE_HYDROGEN * methane) : 0,
     burning: lived === null ? (span > 0 ? burnt / span : 0) : lived.burning,
     methane,
+    weathered,
     lived,
   };
 }

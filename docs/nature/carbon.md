@@ -1,7 +1,7 @@
 # Carbon
 
 Owns: the carbon of a solid body formed inside the frost line, in its mantle, crust, continents, air and sea; weathering; the cycle of each step.
-Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; heavy air lost `air-escape.md`; gas dragged with water `water.md` W4; what carbon dioxide warms `greenhouse.md`; caps and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
+Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; heavy air lost `air-escape.md`; gas dragged with water `water.md` W4; caps and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
 Comparisons, E1 to E8: `evidence/carbon.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
 Code: `packages/nature/src/carbon.ts` (`carriedOf`, `weatheredOf`, `balancedOf`), `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `frames.ts` (`hoarded`), `shaped.ts` (`carbonAt`).
 Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; gate `solar`, `venus` (`rows.ts`).
@@ -28,7 +28,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 - The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt over the Earth's (COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB), so it stays 0.75 billion years at the Earth's melt.
 - The 0.59 is chosen for play so that an Earth gives off from its mantle the 2.2·10^12 mol a year of ridges, arcs and plumes (Hayes and Waldbauer 2006, section 3): 0.41 of the land's is 2.5·10^12 going down, between 0.9·10^12 of carbonate in sediment (Hayes and Waldbauer 2006, section 5) and 4.0 to 4.75·10^12 (newer reckonings in Plank and Manning 2019, box 1, less the fifth that is organic).
 - Between two steps mantle, plates and lid move carbon, and carbonate laid in a span goes down within it, at the pace the heat of that span sets.
-- Left out: weathering of carbonate, which gives back what it takes (Krissansen-Totton and Catling 2017); organic carbon, `life.md` L5.
+- Left out: weathering of carbonate, which gives back what it takes (Krissansen-Totton and Catling 2017) but for what life buries of it (`life.md` L7); organic carbon, `life.md` L5.
 
 ### C4 Still lid (`DECARBONATION`)
 

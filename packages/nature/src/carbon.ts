@@ -1,4 +1,5 @@
 import { ERUPTED, type Flows } from "./heat.ts";
+import { EARTH_MOLES } from "./methane.ts";
 import { TRAPPED } from "./nitrogen.ts";
 import { type Brine, EARTH_AIR, YEAR } from "./physics.ts";
 import { rainfallOf } from "./rain.ts";
@@ -98,7 +99,10 @@ const STORE_GIVING = 6.65e12 / YEAR;
 const STORE_EARTH = 5.0e21;
 const STORE_PACE = STORE_GIVING / (STORE_EARTH * EARTH_MELT);
 const SHELF_SHARE = 0.59;
-const ORGANIC_PACE = 6e-9 / YEAR;
+const ORGANIC_EARTH = 1.66e21;
+const OXIDATIVE = 0.021e12 / YEAR;
+const OXIDATIVE_POWER = 1 / 3;
+const TERAMOLE = 1e12;
 const MELT_DIOXIDE = 4.57e-12;
 const SEA_WEATHERING = 0.45e12 / YEAR;
 const CARBON_POWER = 0.33;
@@ -190,13 +194,18 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   };
 }
 
-export function organicBack(organic: number, span: number): number {
-  return organic * -Math.expm1(-ORGANIC_PACE * Math.max(0, span));
+export function organicPaceOf(share: number): number {
+  const oxygen = (Math.max(0, share) * EARTH_MOLES) / TERAMOLE;
+  return (OXIDATIVE * oxygen ** OXIDATIVE_POWER) / ORGANIC_EARTH;
 }
 
-export function organicStaying(span: number): number {
-  const pace = ORGANIC_PACE * Math.max(0, span);
-  return pace > 0 ? -Math.expm1(-pace) / pace : 1;
+export function organicBack(organic: number, span: number, pace: number): number {
+  return organic * -Math.expm1(-pace * Math.max(0, span));
+}
+
+export function organicStaying(span: number, pace: number): number {
+  const paced = pace * Math.max(0, span);
+  return paced > 0 ? -Math.expm1(-paced) / paced : 1;
 }
 
 export function freedOf(mantle: number, face: number, pull: number): number {

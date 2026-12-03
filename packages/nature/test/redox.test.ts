@@ -172,9 +172,8 @@ test("methane burnt takes two oxygen for each after the gas that reduces, never 
   );
 });
 
-test("weathering of the organic store takes one oxygen for each carbon, or is left as gas that reduces", () => {
+test("weathering of the organic store takes one oxygen for each carbon at the oxygen of its step, and none without oxygen", () => {
   const span = 1e8 * YEAR;
-  const organic = 2 * TERA;
   const step = {
     time: span,
     flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
@@ -193,12 +192,15 @@ test("weathering of the organic store takes one oxygen for each carbon, or is le
   const oxygenOf = (breath: ReturnType<typeof breathOf>) =>
     breath.ledger.oxygen + breath.ledger.dissolved;
   const taken = oxygenOf(breathOf(EMPTY_LEDGER, step));
-  const weathered = breathOf(EMPTY_LEDGER, { ...step, organic });
+  const weathering = (oxygen: number) => (2 * TERA * oxygen) / (oxygen + 1e18);
+  const weathered = breathOf(EMPTY_LEDGER, { ...step, weathering });
   const paid = taken - oxygenOf(weathered);
-  assert.ok(Math.abs(paid / (0.5 * organic * span) - 1) < 1e-9, `${paid}`);
-  assert.equal(weathered.given.organic, organic);
+  assert.ok(weathered.weathered > 0, `${weathered.weathered}`);
+  const near = (value: number, wanted: number) =>
+    Math.abs(value - wanted) <= 1e-9 * Math.abs(wanted);
+  assert.ok(near(paid, weathered.weathered * span), `${paid}`);
   const dry = { ...step, freed: 0 };
-  const spare =
-    breathOf(EMPTY_LEDGER, { ...dry, organic }).spare - breathOf(EMPTY_LEDGER, dry).spare;
-  assert.ok(Math.abs(spare / organic - 1) < 1e-9, `${spare / organic}`);
+  const none = breathOf(EMPTY_LEDGER, { ...dry, weathering });
+  assert.equal(none.weathered, 0);
+  assert.equal(none.spare, breathOf(EMPTY_LEDGER, dry).spare);
 });

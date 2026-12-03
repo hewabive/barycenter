@@ -2,7 +2,7 @@
 
 Owns: when life may begin on a solid body, begins, ends and comes back, when it makes oxygen and what that does, and its record.
 Not here: what a step keeps `heat.md`, `bands.md`; methane held `methane.md`; the gas that reduces `oxygen.md`; the look `../client.md`; the stub `system.md`.
-Code: `packages/nature/src/life.ts` (`windowOf`, `endOf`, `woundOf`, `blowsOf`, `chanceOf`, `lightOf`, `originOf`, `plantedOf`, `lineageOf`, `makingOf`, `omegaOf`, `livedOf`, `livingOf`), `redox.ts` (`breathOf`), `methane.ts` (`methaneEaten`), `carbon.ts` (`organicBack`, `organicStaying`), `lots.ts` (`lifeSeedOf`), `shaped.ts` (`bodyOf`, `stockOf`, `breathingFor`, `carbonAt`), `types.ts` (`Lineage`, `Biota`).
+Code: `packages/nature/src/life.ts` (`windowOf`, `endOf`, `woundOf`, `blowsOf`, `chanceOf`, `lightOf`, `originOf`, `plantedOf`, `lineageOf`, `makingOf`, `omegaOf`, `livedOf`, `livingOf`), `redox.ts` (`breathOf`), `methane.ts` (`methaneEaten`), `carbon.ts` (`organicPaceOf`, `organicBack`, `organicStaying`), `lots.ts` (`lifeSeedOf`), `shaped.ts` (`bodyOf`, `stockOf`, `breathingFor`, `carbonAt`), `types.ts` (`Lineage`, `Biota`).
 Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `redox.test.ts` (the store weathered).
 
 ## Rules
@@ -38,13 +38,12 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 - It takes again the four hydrogen light frees from each methane it breaks and the two water gives back for each that escapes (`methane.md` M2, M3; their Fig. 1).
 - What reduces leaves by the escape of the hydrogen of methane and as the buried share (L5), as the evidence measures. Where oxygen pays first (O1) none is left for it. `Biota.eating` says it eats; `Biota.methane` is a rate a test may give.
 
-### L5 Organic carbon in the crust (`organicBack`, `organicStaying`)
+### L5 Organic carbon in the crust (`organicPaceOf`, `organicBack`, `organicStaying`)
 
-- What life buries is organic carbon, a carbon for two hydrogen, taken as carbon dioxide from air and sea in the balance of the step (`carbon.md` C9), and so is what oxygenic life buries (L7). The store gives back 6·10^-9 of itself a year (`ORGANIC_PACE`), the w of Goldblatt and others (2006, their supplement, equations 3 and 7), fitted to the Earth's store now, 1.66·10^21 mol, steady under 10^13 mol a year; the same under a lid (chosen for play).
-- Over a step it falls as e^(−wt); of what is buried in it (1 − e^(−wt))/(wt) is left and the rest weathers within the step.
-- What weathers gives back carbon dioxide and two hydrogen for each carbon to the gas that reduces (`oxygen.md` O1): oxygen that pays takes one for each carbon, their (1 − Ω)wC at Ω = 0; where none pays life makes (1 − x)/2 methane of each, their ½ΩwC at Ω = 1. Without life and oxygen it stays hydrogen (chosen for play). An oxygenic body takes their Ω (L7).
+- Life buries organic carbon, a carbon for two hydrogen, taken as carbon dioxide from air and sea in the balance of the step (`carbon.md` C9); and oxygenic life (L7).
+- The store weathers only by oxygen: 0.021·10^12 mol a year (`OXIDATIVE`) times its oxygen in 10^12 mol to the 1/3 (`OXIDATIVE_POWER`; Claire and others 2006, equation 16) for 1.66·10^21 mol (`ORGANIC_EARTH`; Goldblatt and others 2006), none without oxygen (after Holland 1984); in proportion to the store and the same under a lid (chosen for play).
+- At the oxygen of the step (`oxygen.md` O1) it falls as e^(−wt), of what the step buries (1 − e^(−wt))/(wt) left; each carbon weathered takes an oxygen, then to air and sea (`carbon.md` C9).
 - A living body pays air and sea for the carbon its air holds as methane; a lifeless rock pays it from itself (chosen for play).
-- Plates do not take the store down nor metamorphism burn it, both in their net gas that reduces; `METAMORPHIC` (`oxygen.md` O4) is of no life, so no carbon counts twice.
 
 ### L6 Oxygenic life (`lightOf`, `makingOf`)
 
@@ -53,9 +52,10 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 
 ### L7 What it makes decays (`livedOf`, `omegaOf`)
 
-- From its onset the biosphere of Goldblatt and others (2006, their supplement, equations 1 to 3) stands in the balance of the step (`oxygen.md` O1) and oxygen no longer pays first: N made, r all the gas that reduces of O1, rock's methane among it, a carbon for two hydrogen, and w what the store weathers (L5).
-- β = 2.67·10^-3 (`MAKING_BURIED`) of N + r is buried, derived from their 10^13 mol a year now over N. Of the rest and w respiration takes γ = O/(dγ + O), dγ = 1.36·10^19 mol (`PASTEUR`), the rest makes half a methane a carbon, and methanotrophs take δ = O/(dδ + O) of it, dδ = 2.73·10^17 mol (`METHANOTROPHS`); O in mol as M5 takes it, Ω = (1 − γ)(1 − δ).
-- Methane ½Ω((1 − β)(N + r) + w) goes to `methane.md` M1, the hydrogen light frees joining r; oxygen ΩN − (1 − Ω)r + β(1 − Ω)(N + r) − (1 − Ω)w less what M5 burns and one for each methane that escapes (M2). The oxygen of the step is where this meets what it starts with, sought from where it starts: of two balances it keeps the nearer.
+- From its onset the biosphere of Goldblatt and others (2006, their supplement, equations 1 to 3) stands in the balance of the step (`oxygen.md` O1), oxygen no longer paying first: N made, r all the gas that reduces of O1 with rock's methane, a carbon for two hydrogen, w what the store weathers (L5).
+- It buries B, 0.2 (`ORGANIC_SHARE`) of the carbon coming into air and sea in the step (Kasting 2013, equation 17; Archean 0.14, Hayes and Waldbauer 2006): what mantle, arcs and stored carbonate give (`carbon.md` C3, C4) and w; at most N + r.
+- Of the rest respiration takes γ = O/(dγ + O), dγ = 1.36·10^19 mol (`PASTEUR`), the rest makes half a methane a carbon, and methanotrophs take δ = O/(dδ + O) of it, dδ = 2.73·10^17 mol (`METHANOTROPHS`); O in mol as M5 takes it, Ω = (1 − γ)(1 − δ).
+- Methane ½Ω(N + r − B) goes to `methane.md` M1, the hydrogen light frees joining r; oxygen ΩN − (1 − Ω)(r − B) less w, B weathered in the step (L5), what M5 burns and one for each methane that escapes (M2). The oxygen of the step is where this meets what it starts with, sought from where it starts: of two balances it keeps the nearer.
 
 ### L8 The record (`lineageOf`)
 
@@ -75,10 +75,11 @@ In [evidence](evidence/life.md), with what life makes.
 - A growing body is quiet: no heat of growth, no giant impact before the last, no impact before its record, where Zahnle and others (2007) find the Earth habitable 10 to 20 million years after its last at the soonest, as the evidence gives (issue #33).
 - The air keeps no hydrogen, where the sea of Ozaki and others (2018), taking it at 0.013 cm a second, would leave 2·10^-5 bar at 20 Tmol a year (computed here).
 - The store takes its share of what the balance of a step removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ by more (not measured).
-- An Earth oxygenic from 3.0 billion years ago never oxidizes: its gas that reduces stays over the rate under which a settled store has no low state (the evidence). Their r is net of what plates and the iron and sulfide the sea buries take, which O1 counts as reaching the air.
+- Store, burial, biosphere: Claire and others (2006), Kasting (2013) and Goldblatt and others (2006), unfitted; Goldblatt's r is net of plates and of the iron and sulfide the sea buries, which O1 counts as reaching the air.
+- What comes in lacks carbonate weathered, 24 of the Earth's 39·10^12 mol a year (Kasting 2013): the card's Earth buries 2.2·10^12 mol a year, to Holland's (2002) 10 ± 3.3, never oxidizing for its own reason (the evidence).
 - The balance takes its oxygen share from the last air kept.
 
 ## Left out
 
 - Life in the crust but as a refuge (L3), life passing between bodies, the iron life of the sea takes (Ozaki and others 2018), the phosphorus that bounds what is made, ozone and the light of red dwarfs, land plants, and what life does to its ground and its weathering.
-- The organic carbon metamorphism gives off as it buries the store (Lenton and others 2018); the store plates take down; kerogen that neither life nor oxygen breaks.
+- The organic carbon metamorphism gives off as it buries the store (Lenton and others 2018) and the store plates take down, both in their net gas that reduces, so `METAMORPHIC` (`oxygen.md` O4) is of no life; kerogen that neither life nor oxygen breaks.
