@@ -100,8 +100,8 @@ export function shineOf(
       sum.mass += life.mass;
       sum.heat = Math.max(sum.heat, heat);
       sum.hue += life.glow * heat;
-      sum.hard += hardOf(born, time, life.glow, star.luck, tied, own);
-      parts.push(() => shiningGlare(born, time, life.glow, star.luck, tied, own));
+      sum.hard += hardOf(born, time, life.glow, star.luck, tied, metals, own);
+      parts.push(() => shiningGlare(born, time, life.glow, star.luck, tied, metals, own));
     }
     let light: Ultraviolet | null = null;
     const ultraviolet = () => {

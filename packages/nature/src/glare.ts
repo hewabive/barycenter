@@ -1,17 +1,16 @@
+import { lifeIn, mainIn, spanIn } from "./metals.ts";
 import {
   DAY,
   DENSE_STAR,
   densityOf,
+  endingOf,
   type Life,
-  lifeOf,
-  mainOf,
   planckShare,
   STAR_LEAST,
   SUN_GLOW,
   SUN_MASS,
   sentAfter,
   starHeat,
-  starSpan,
   starTurn,
   turnover,
   YEAR,
@@ -128,21 +127,27 @@ export function glareOf(life: Pick<Life, "mass" | "radius" | "glow">, day: numbe
   };
 }
 
+function turnOf(born: number, time: number, own: Life, luck: number, metals: number): number {
+  const star = Math.max(born, STAR_LEAST);
+  return starTurn(star, time, own, luck, [], endingOf(star), metals);
+}
+
 export function glareAt(
   born: number,
   time: number,
   luck: number,
   tied: number | null,
-  own = lifeOf(Math.max(born, STAR_LEAST), time),
+  metals = 0,
+  own = lifeIn(Math.max(born, STAR_LEAST), metals, time),
 ): Glare {
   if (own.spent > 0) {
     return QUIET;
   }
-  return glareOf(own, tied ?? starTurn(Math.max(born, STAR_LEAST), time, own, luck));
+  return glareOf(own, tied ?? turnOf(born, time, own, luck, metals));
 }
 
-function litOf(born: number, time: number, glow: number): number {
-  return time > starSpan(born) ? Math.min(glow, mainOf(born, time).glow) : glow;
+function litOf(born: number, time: number, glow: number, metals: number): number {
+  return time > spanIn(born, metals) ? Math.min(glow, mainIn(born, metals, time).glow) : glow;
 }
 
 export function hardOf(
@@ -151,15 +156,16 @@ export function hardOf(
   glow: number,
   luck = 0.5,
   tied: number | null = null,
-  own = lifeOf(Math.max(born, STAR_LEAST), time),
+  metals = 0,
+  own = lifeIn(Math.max(born, STAR_LEAST), metals, time),
 ): number {
   if (own.spent > 0 || !burning(own)) {
     return 0;
   }
-  const day = tied ?? starTurn(Math.max(born, STAR_LEAST), time, own, luck);
+  const day = tied ?? turnOf(born, time, own, luck, metals);
   const rossby = activeRossby(own.mass, starHeat(own.glow, own.radius), day);
   const xray = xrayShare(rossby) * own.glow;
-  return (hardFrom(xray, own.radius) * litOf(born, time, glow)) / own.glow;
+  return (hardFrom(xray, own.radius) * litOf(born, time, glow, metals)) / own.glow;
 }
 
 export function shiningGlare(
@@ -168,10 +174,11 @@ export function shiningGlare(
   glow: number,
   luck = 0.5,
   tied: number | null = null,
-  own = lifeOf(Math.max(born, STAR_LEAST), time),
+  metals = 0,
+  own = lifeIn(Math.max(born, STAR_LEAST), metals, time),
 ): Glare {
-  const lit = litOf(born, time, glow);
-  const glare = glareAt(born, time, luck, tied, own);
+  const lit = litOf(born, time, glow, metals);
+  const glare = glareAt(born, time, luck, tied, metals, own);
   if (!(own.glow > 0) || !(lit > 0) || glare.xray <= 0) {
     return { ...QUIET, rossby: glare.rossby };
   }
@@ -201,13 +208,16 @@ export function joined(left: Ultraviolet, right: Ultraviolet): Ultraviolet {
 
 const starSents = new Map<string, number>();
 
-export function starSent(born: number, luck = 0.5): number {
-  const key = `${born}:${luck}`;
+export function starSent(born: number, luck = 0.5, metals = 0): number {
+  const key = `${born}:${luck}:${metals}`;
   const known = starSents.get(key);
   if (known !== undefined) {
     return known;
   }
-  const sent = sentAfter((time) => hardOf(born, time, lifeOf(born, time).glow, luck), 1e5 * YEAR);
+  const sent = sentAfter(
+    (time) => hardOf(born, time, lifeIn(born, metals, time).glow, luck, null, metals),
+    1e5 * YEAR,
+  );
   if (starSents.size >= SENTS_KEPT) {
     starSents.clear();
   }

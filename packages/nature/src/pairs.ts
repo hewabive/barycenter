@@ -1,4 +1,4 @@
-import { coreIn, lifeIn, stagesIn, wholeIn } from "./metals.ts";
+import { coreIn, lifeIn, settledIn, stagesIn, wholeIn } from "./metals.ts";
 import {
   BURST_LEAST,
   bareRadius,
@@ -14,7 +14,6 @@ import {
   SUN_MASS,
   starDawn,
   starHeat,
-  starRadius,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
 
@@ -185,8 +184,8 @@ function phaseOf(actor: Actor, age: number): Phase {
 }
 
 function slackOf(phase: Phase): number {
-  const base = GIANT_FROM * starRadius(phase.seed);
   const { seed, metals } = phase;
+  const base = GIANT_FROM * settledIn(seed, metals).radius;
   const top = Math.log(lifeIn(seed, metals, wholeIn(seed, metals)).swell / base);
   return top <= 0 ? 0 : Math.max(0, Math.min(1, Math.log(phase.radius / base) / top));
 }

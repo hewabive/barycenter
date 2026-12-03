@@ -351,7 +351,7 @@ export function lotOf(
   const damp = delivered - cored;
   const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
   const puffed = radiusOf(mass, sharesOf(gathered, damp, metal), inner, young);
-  const sent = site.hard ?? starSent(then.star.mass);
+  const sent = site.hard ?? starSent(then.star.mass, 0.5, site.star.metals);
   const gas = Math.max(0, gathered - strippedShare(mass, puffed, sent, then.distance));
   const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };
   const frame = framed(core, site);

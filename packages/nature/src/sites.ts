@@ -54,7 +54,7 @@ export function stillOf(
   free: number | null = null,
   beacons: Beacon[] = [{ glow: () => 4 * Math.PI * lent, far: () => 1, slant: 0 }],
 ): Chronicle {
-  const shine = steadyShine(star.glow, star.mass, star.heat);
+  const shine = steadyShine(star.glow, star.mass, star.heat, star.metals);
   return recordOf(shine, [], {
     distance: widening(distance, shine, star.age),
     stretch: () => stretch,

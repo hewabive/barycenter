@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { glareAt, glareOf, xrayShare } from "../src/glare.ts";
+import { metalTrack } from "../src/metals.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -10,6 +11,7 @@ import {
   SUN_MASS,
   SUN_RADIUS,
   spunDown,
+  starStages,
   starTurn,
   YEAR,
 } from "../src/physics.ts";
@@ -56,6 +58,27 @@ test("a red dwarf stirred all through stays fast and saturated until it spins do
     const fall = Math.log10(before.hard / glow(0.9) / (after.hard / glow(1.3)));
     assert.ok(fall > 1 && fall < 3, `${suns} Suns: the hard light falls ${fall} decades`);
     assert.ok(day(suns, 1.3 * down) > 30, `${suns} Suns turn in ${day(suns, 1.3 * down)} days`);
+  }
+});
+
+test("a star of other metals turns by its own track and brakes as a giant once its own main sequence ends", () => {
+  const plain = sun(4.57).rossby;
+  for (const metals of [-0.5, -0.25, 0.25]) {
+    const rossby = glareAt(SUN_MASS, 4.57 * GIGAYEAR, 0.5, null, metals).rossby;
+    assert.ok(within(rossby, plain, 1.25), `a Sun of ${metals} at 4.57 billion years: ${rossby}`);
+  }
+  for (const [suns, metals] of [
+    [1, -0.5],
+    [2, -0.3],
+  ]) {
+    const born = suns * SUN_MASS;
+    const track = metalTrack(born, metals);
+    const [, turned, climbed] = track.stages;
+    const time = (turned + climbed) / 2;
+    assert.ok(time < starStages(born)[0], `${suns} Suns of ${metals} climb first`);
+    assert.equal(track.life(time).spent, 0);
+    const rossby = glareAt(born, time, 0.5, null, metals).rossby;
+    assert.ok(rossby >= 2 * (1 - 1e-9), `${suns} Suns of ${metals} past it: ${rossby}`);
   }
 });
 

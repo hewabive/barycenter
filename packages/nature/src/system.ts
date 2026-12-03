@@ -104,6 +104,7 @@ import {
   densityOf,
   EARTH_MASS,
   EARTH_RADIUS,
+  endingOf,
   frostOf,
   type Gain,
   GIGAYEAR,
@@ -556,7 +557,8 @@ function laid(world: number, plan: Plan): Laid {
     });
     const shift = age - phase.clock;
     const gains = [...own, ...more].map(({ at, spin }) => ({ at: at - shift, spin }));
-    return starTurn(phase.seed, phase.clock, phase, star.luck, gains, phase.ending ?? undefined);
+    const ending = phase.ending ?? endingOf(phase.seed);
+    return starTurn(phase.seed, phase.clock, phase, star.luck, gains, ending, phase.metals);
   };
   const nowOf = (
     star: Star,

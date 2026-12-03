@@ -2,10 +2,14 @@ import {
   coreOf,
   type Life,
   lifeOf,
+  mainOf,
+  type Settled,
   SUN_MASS,
+  settledOf,
   starDawn,
   starHeat,
   starLife,
+  starSpan,
   starStages,
 } from "./physics.ts";
 import { METAL_SHIFTS } from "./shifts.ts";
@@ -17,10 +21,14 @@ export interface MetalStar {
   heat: number;
 }
 
+export type SettledStar = Pick<Settled, "dawn" | "main" | "radius" | "heat">;
+
 export interface MetalTrack {
   dawn: number;
   ends: number[];
   stages: number[];
+  settled: SettledStar;
+  main(age: number): Pick<Life, "radius" | "glow">;
   at(age: number): MetalStar;
   life(age: number): Life;
   clock(age: number): number;
@@ -170,10 +178,20 @@ function trackFor(born: number, metals: number): MetalTrack {
   const rims = stages.map((end) => shifted(placeOf(end)));
   const settled = shiftOf(placeOf(dawn));
   const finished = shiftOf(placeOf(ends[4]));
+  const plainly = settledOf(born);
+  const [lit, widened] = shiftOf(placeOf(ageAt(plainly.at)));
+  const [glow, radius] = [plainly.glow * 10 ** lit, plainly.radius * 10 ** widened];
   return {
     dawn,
     ends: ends.slice(1),
     stages,
+    settled: { dawn, main: stages[0], radius, heat: starHeat(glow, radius) },
+    main(age) {
+      const place = placeOf(Math.min(Math.max(age, dawn), stages[0]));
+      const plain = mainOf(born, place.clock);
+      const [brighter, wider] = shiftOf(place);
+      return { radius: plain.radius * 10 ** wider, glow: plain.glow * 10 ** brighter };
+    },
     at: (age) => shifted(placeOf(age)),
     clock: (age) => placeOf(age).clock,
     age: ageAt,
@@ -241,4 +259,16 @@ export function ageIn(born: number, metals: number, clock: number): number {
 
 export function coreIn(born: number, metals: number, age: number): number {
   return coreOf(born, metals === 0 ? age : metalTrack(born, metals).clock(age));
+}
+
+export function settledIn(born: number, metals: number): SettledStar {
+  return metals === 0 ? settledOf(born) : metalTrack(born, metals).settled;
+}
+
+export function mainIn(born: number, metals: number, age: number): Pick<Life, "radius" | "glow"> {
+  return metals === 0 ? mainOf(born, age) : metalTrack(born, metals).main(age);
+}
+
+export function spanIn(born: number, metals: number): number {
+  return metals === 0 ? starSpan(born) : metalTrack(born, metals).stages[0];
 }

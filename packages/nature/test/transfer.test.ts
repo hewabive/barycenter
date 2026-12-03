@@ -171,7 +171,7 @@ test("a way down to the body a moon circles is found from the moon", () => {
       fly,
       flight: parked(named("Norax")),
       plan: [],
-      kick: { ...blank, time: 13000 },
+      kick: { ...blank, time: 8000 },
       target: planet,
       height: 3e5,
     }),

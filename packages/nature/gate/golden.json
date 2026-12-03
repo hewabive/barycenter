@@ -117,7 +117,7 @@
   },
   "named": {
     "Oltua": ["steam world", 1997, 19300, 3.86, 717, 0, 18600, 0, 0, 0.478],
-    "Oltua 2.2": ["steam world", 2023, 18700, 4.81, 717, 0, 18000, 0, 0, 0.0000887],
+    "Oltua 2.2": ["steam world", 2022, 18900, 4.81, 717, 0, 18200, 0, 0, 0.0309],
     "Oltua 2.34": ["no such body"],
     "Oltua 2.346": ["no such body"],
     "Oltua 2.347": ["no such body"],
@@ -137,12 +137,12 @@
     "Kenox 2.38": ["ice world", 22.73, 0, 0, 0, 0, 0, 0, 1, 0],
     "Kenox 2.39": ["ice world", 22.6, 0, 0, 0, 0, 0, 0, 1, 0],
     "Norath": ["sea world", 285.4, 0.0589, 0.0315, 0.0165, 0, 0.0108, 0.512, 0.127, 0.00000418],
-    "Norath 0.97": ["veiled world", 521.4, 35.1, 0.0414, 12.2, 22.8, 0.00491, 0, 0, 0],
-    "Norath 0.98": ["veiled world", 511.2, 35, 0.0415, 12.3, 22.6, 0.00000625, 0, 0, 0],
-    "Norath 1.05": ["veiled world", 611.4, 34.5, 0.0419, 13.1, 21.4, 0, 0, 0, 0],
-    "Norath 1.1": ["desert world", 99.42, 0.0419, 0.0419, 0, 0, 0, 0, 0, 0],
-    "Norath 1.15": ["barren world", 36.85, 0, 0, 0, 0, 0, 0, 0, 0],
-    "Norath 1.17": ["barren world", 34.93, 0, 0, 0, 0, 0, 0, 0, 0],
+    "Norath 0.97": ["steam world", 1326, 83, 0.0414, 12.2, 1.83, 68.9, 0, 0, 0],
+    "Norath 0.98": ["steam world", 1328, 82.7, 0.0415, 12.3, 2.59, 67.7, 0, 0, 0],
+    "Norath 1.05": ["steam world", 1420, 72.5, 0.0422, 13.1, 0, 59.3, 0, 0, 0.000044],
+    "Norath 1.1": ["snowball world", 91.64, 0.0436, 0.0427, 0, 0, 0, 0, 1, 0.000364],
+    "Norath 1.15": ["barren world", 37.89, 0, 0, 0, 0, 0, 0, 0, 0],
+    "Norath 1.17": ["barren world", 36.01, 0, 0, 0, 0, 0, 0, 0, 0],
     "Hal": ["steam world", 1998, 15400, 0.634, 170, 283, 14900, 0, 0, 0],
     "Hal 0.01": ["steam world", 1870, 17000, 0.646, 177, 0, 16800, 0, 0, 0],
     "Hal 0.1": ["steam world", 1827, 16300, 0.632, 174, 3.3, 16100, 0, 0, 0],
@@ -242,8 +242,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["d32b76979a787b2ea1d3bb195f06f48870a9399fdf8db32e02cffecc4beba128"],
-    "with ages and stars": ["91f99d5d662f63070ded426cc700004446ae5a08d2e932b6c2f47566d46f2994"],
+    "sketches": ["fad7ed8d7adfab985c3e8cb302c8bd032b8e13304671dc8b092f028969a4b4a9"],
+    "with ages and stars": ["4977c4e04510bf5aeea0477f98eafb0b94e948fdda6a7a9bc75378bad5f75084"],
     "solar runs": ["e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee"]
   }
 }

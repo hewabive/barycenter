@@ -189,7 +189,12 @@ export function widening(
   return (time) => held / shine(time).mass;
 }
 
-export function steadyShine(glow: number, mass: number, heat: number): (time: number) => Shine {
+export function steadyShine(
+  glow: number,
+  mass: number,
+  heat: number,
+  metals = 0,
+): (time: number) => Shine {
   const kept = new Map<number, Shine>();
   return (time) => {
     const known = kept.get(time);
@@ -201,8 +206,8 @@ export function steadyShine(glow: number, mass: number, heat: number): (time: nu
       mass,
       heat,
       hue: heat,
-      hard: hardOf(mass, time, glow),
-      ultraviolet: () => shiningGlare(mass, time, glow),
+      hard: hardOf(mass, time, glow, 0.5, null, metals),
+      ultraviolet: () => shiningGlare(mass, time, glow, 0.5, null, metals),
     };
     kept.set(time, made);
     return made;
