@@ -58,6 +58,7 @@ export interface Draft {
   pitch: number | null;
   berth?: number;
   trace?: (time: number) => number | null;
+  narrowest?: (time: number) => number;
   rider?: Rider;
   pulls?: (age: number) => Pull[];
 }

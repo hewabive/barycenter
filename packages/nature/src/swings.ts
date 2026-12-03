@@ -171,6 +171,7 @@ export interface Swept {
   oval: (time: number) => number;
   mean: (from: number, to: number) => number;
   ends: (from: number, to: number) => Ends;
+  most: (from: number, to: number) => number;
 }
 
 export function sweptOf(
@@ -234,6 +235,46 @@ export function sweptOf(
     return read(sums, within) + turns * whole + beyond;
   };
   const oval = (time: number) => read(ovals, folded(time)[0]);
+  const end = times[times.length - 1];
+  const firstAfter = (time: number) => {
+    let low = 0;
+    let high = times.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (times[middle] <= time) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  };
+  const within = (from: number, to: number) => {
+    const low = Math.max(0, Math.min(from, end));
+    const high = Math.max(low, Math.min(to, end));
+    let widest = Math.max(read(ovals, low), read(ovals, high));
+    for (let at = firstAfter(low); at < times.length && times[at] < high; at++) {
+      widest = Math.max(widest, ovals[at]);
+    }
+    return widest;
+  };
+  const most = (from: number, to: number) => {
+    if (turn === null || to <= times[two]) {
+      return within(from, to);
+    }
+    const before = from < times[two] ? within(from, times[two]) : 0;
+    const start = Math.max(from, times[two]);
+    if (to - start >= turn) {
+      return Math.max(before, within(times[one], times[two]));
+    }
+    const [early] = folded(start);
+    const [late] = folded(to);
+    const after =
+      early <= late
+        ? within(early, late)
+        : Math.max(within(early, times[two]), within(times[one], late));
+    return Math.max(before, after);
+  };
   const round =
     two === undefined
       ? null
@@ -243,6 +284,7 @@ export function sweptOf(
         };
   return {
     oval,
+    most,
     mean: (from, to) => (to > from ? (sumTo(to) - sumTo(from)) / (to - from) : lightOf(oval(to))),
     ends: (from, to) => {
       if (round !== null && turn !== null && from >= times[one] && to - from >= turn) {

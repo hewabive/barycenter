@@ -246,6 +246,8 @@ const CYCLE_SALT = 0xa54ff53a;
 const CYCLE_WINDOW = 0.6;
 const CYCLE_LEAST = 1e-3;
 const SWEEP_WIDE = 10 ** (1 / 16);
+const HOLD_STEPS = 64;
+const HOLD_HALVINGS = 40;
 const RIGID_GAP = 1.5;
 const KIN_SALT = 0x2545f491;
 const KIN_EDGE = 20000 * ASTRONOMICAL_UNIT;
@@ -1709,6 +1711,20 @@ function laid(world: number, plan: Plan): Laid {
           });
           most = Math.max(most, swept.ends(since(from, unit), since(until, unit)).most);
         }
+        const holds = spells.flatMap(({ from, swept, unit }, at) => {
+          const centre = zone.shine(from).mass;
+          const until = spells[at + 1]?.from ?? Number.POSITIVE_INFINITY;
+          return swept === null ? [] : [{ from, until, swept, unit, centre }];
+        });
+        draft.narrowest = (time) =>
+          holds.reduce((least, { from, until, swept, unit, centre }) => {
+            if (from > time) {
+              return least;
+            }
+            const widest = swept.most(since(from, unit), since(Math.min(time, until), unit));
+            const near = ((orbit * star.mass) / centre) * (1 - widest);
+            return Math.min(least, hillOf(near, birth.mass, centre));
+          }, Number.POSITIVE_INFINITY);
         const near = mine.now * (1 - most ** 2) ** 0.25;
         const { past } = here;
         here = {
@@ -2963,12 +2979,52 @@ function laid(world: number, plan: Plan): Laid {
               : [{ from: shedAt, swept: null, unit: 1 }];
       return [...(born === undefined ? [] : [born]), ...later];
     };
+    const strip = (moon: Draft, narrowest: (time: number) => number) => {
+      const { trace, aboard } = moon;
+      if (trace === undefined || moon.gone) {
+        return;
+      }
+      const oval = moon.rider?.stretch ?? moon.physics.stretch;
+      const out = (time: number) => (trace(time) ?? 0) * (1 + oval) > MOON_REST * narrowest(time);
+      const origin = Math.max(zone.airy, YEAR);
+      let held = origin;
+      let time = held;
+      for (let step = 1; !out(time); step++) {
+        if (time >= age) {
+          return;
+        }
+        held = time;
+        time = Math.min(age, origin * 10 ** (step / HOLD_STEPS));
+      }
+      for (let halving = 0; halving < HOLD_HALVINGS && time > held; halving++) {
+        const middle = (held + time) / 2;
+        if (out(middle)) {
+          time = middle;
+        } else {
+          held = middle;
+        }
+      }
+      const lost = time;
+      moon.gone = true;
+      moon.fell = null;
+      moon.trace = (then) => (then < lost ? trace(then) : null);
+      moon.aboard = aboard === null ? null : (then) => then < lost && aboard(then);
+    };
     const sway = (planet: Draft, now: number, spells: Spell[]) => {
       planet.swings?.(age, now, spells);
       const id = index.get(planet) ?? -1;
       for (const draft of drafts) {
         if (kept(draft) && circles(draft, id)) {
           draft.aged?.(age);
+        }
+      }
+      const { narrowest } = planet;
+      if (narrowest === undefined) {
+        return;
+      }
+      for (const draft of drafts) {
+        if (draft.parent === id) {
+          strip(draft, narrowest);
         }
       }
     };

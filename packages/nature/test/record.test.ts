@@ -599,19 +599,19 @@ test("a stretch that swings far enough thaws a frozen world, as Spiegel and othe
 });
 
 test("the cycles of a planet reach its moons along their past", () => {
-  const system = sketchSystem(69, { star: null });
-  const ritul = system.bodies.find(({ name }) => name === "Ritul");
-  assert.ok(ritul !== undefined && ritul.slanted?.by === "cycles");
-  const { age, stretch, light } = ritul.physics;
-  const record = recordFor(system, "Ritul");
+  const system = sketchSystem(479, { star: null });
+  const kemith = system.bodies.find(({ name }) => name === "Kemith");
+  assert.ok(kemith !== undefined && kemith.slanted?.by === "cycles");
+  const { age, stretch, light } = kemith.physics;
+  const record = recordFor(system, "Kemith");
   const leg = record === null ? null : legAt(record, age);
   assert.ok(record !== null && leg !== null && leg.what === "swings" && leg.swing !== null);
   assert.ok(Math.abs(leg.swing.oval(age) - stretch) < 0.02, `${leg.swing.oval(age)} ${stretch}`);
   const { least, most } = leg.swing.ends(age);
-  assert.ok(close(most, ritul.slanted.widest ?? 0, 1e-3) && least < 0.2, `${least} ${most}`);
+  assert.ok(close(most, kemith.slanted.widest ?? 0, 1e-3) && least < 0.2, `${least} ${most}`);
   const mean = starlightAt(record, age) / light;
   assert.ok(mean > 1.2 && mean < 2, `its mean light is ${mean} of that of its orbit now`);
-  const moons = system.bodies.filter(({ parent }) => parent === ritul.id);
+  const moons = system.bodies.filter(({ parent }) => parent === kemith.id);
   for (const { name, physics } of moons) {
     const own = recordFor(system, name);
     assert.ok(own !== null && legAt(own, age).swing !== null, name);

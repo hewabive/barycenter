@@ -6,6 +6,7 @@ import {
   assemble,
   BROWN_LEAST,
   evolve,
+  GIGAYEAR,
   GRAVITY,
   JUPITER_MASS,
   jacobiOf,
@@ -15,6 +16,7 @@ import {
   trial,
 } from "../src/index.ts";
 import { offsetOf } from "../src/resonance.ts";
+import { orbitThen } from "../src/system.ts";
 
 const LEAN = [0.96, 2.269];
 
@@ -66,6 +68,32 @@ test("neighbors keep six Hill radii apart and moons stay well inside the hold of
   }
   assert.ok(planets > 600 && moons > 600);
   assert.ok(level > 0.25 * moons, `${level} of ${moons}`);
+});
+
+test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", () => {
+  const ages = [0.003, 0.006, 0.008, 0.01, 0.03, 0.1, 0.3, 0.5, 0.85, 0.913, 1, 1.2];
+  const late = surveySystem(69, { star: null, age: 1.2 * GIGAYEAR });
+  assert.equal(late.bodies.find(({ name }) => name === "Ritul")?.slanted?.by, "cycles");
+  const seen = new Set<string>();
+  const lost = new Set<string>();
+  for (const age of ages.map((share) => share * GIGAYEAR)) {
+    const system = surveySystem(69, { star: null, age });
+    const standings = standingsOf(system, jacobiOf(system));
+    const ritul = system.bodies.find(({ name }) => name === "Ritul");
+    const moons = system.bodies.filter(({ parent }) => parent === ritul?.id);
+    for (const { id, name } of moons) {
+      assert.ok(standings[id].hold < 0.361, `${name} at ${age}: ${standings[id].hold}`);
+      assert.ok(!lost.has(name) && orbitThen(late, name, age) !== null, `${name} at ${age}`);
+      seen.add(name);
+    }
+    for (const name of seen) {
+      if (moons.every((moon) => moon.name !== name)) {
+        lost.add(name);
+        assert.equal(orbitThen(late, name, age), null, `${name} at ${age}`);
+      }
+    }
+  }
+  assert.ok(lost.has("Suran") && lost.has("Havem") && seen.size > lost.size, [...lost].join());
 });
 
 test("made systems keep their bodies for three hundred turns when all pull on all", () => {
