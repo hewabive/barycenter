@@ -10,8 +10,8 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 
 ### C1 Carbon that comes with the water of a body (`CARBON_PER_WATER`, `CARBON_KEPT`)
 
-- 0.073 kg of carbon (`CARBON_PER_WATER`) for each kilogram of water gathered out of its core, times a draw spread evenly in the logarithm over 0.4 decades (`CARBON_SPREAD`) either way, so 0.029 to 0.18 (the spread chosen for play). Marty (2012) gives the Earth 530 ± 210 parts in a million of carbon and 2700 ± 1350 of water, 0.196 and 0.08 to 0.55 between their ends.
-- The middle is set against the 278 parts in a million of carbon dioxide before industry (a check against the Earth; E1).
+- 0.073 kg of carbon (`CARBON_PER_WATER`) for each kilogram of water gathered out of its core, times a draw spread evenly in the logarithm over 0.4 decades (`CARBON_SPREAD`) either way, so 0.029 to 0.18 (the spread chosen for play): the carbon that cycles, not the deep's (Known wrong).
+- It is chosen for play in the Earth's 0.059 to 0.13, 8 percent under the 0.079 of Marty (2012; E1), which gives the gate's Venus 134 bar of carbon dioxide (computed here; #79), as an Earth keeps 1.9 oceans out of its core where 1.57 cycle.
 - Never more than 10^-4 (`CARBON_KEPT`) of the body's mass, as Kite and Ford (2018, section 3.1) take less than 100 parts in a million to stay out of the core even when a fiftieth of an Earth is carbon.
 - It lies in mantle, crust and surface (air and sea together), starts in the mantle and grows with the body (Foley and Smye 2018), until the last magma ocean freezes (`water.md` W6).
 - A body formed beyond the frost line keeps its ice's carbon dioxide in air and sea and weathers none (chosen for play).
@@ -79,6 +79,6 @@ Gate `solar`: "Earth lifeless" 285 to 325 K, 0.83 to 0.95 bar of nitrogen (#78, 
 
 ## Known wrong
 
-- An Earth gathers 33 parts in a million of carbon where Marty (2012) gives 530 ± 210; the middle is tuned to one target, 278, which it misses at 381 (E1). Issue #59.
+- The deep is left out: the Earth holds 530 ± 210 parts in a million of carbon (Marty 2012), 20 to 52 of which cycle (E1). Issue #59.
 - 0.125 bar of carbon dioxide 2.5 billion years ago is over the 0.004 to 0.03 of Catling and Zahnle (2020); within their 0.05 to 0.15 from a soil of 2.46 (E4). No issue yet.
 - Under 1 and 10 bar of carbon dioxide beside steam the ground is colder than in Turbet and others (2021). Issue #60.
