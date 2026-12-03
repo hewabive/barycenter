@@ -66,7 +66,7 @@ test("the digest of a folder follows names and bytes and not the order they were
 });
 
 test("every row of the census has its own id, a sentence and a row before it to be a part of", () => {
-  assert.ok(ROWS.length <= 83, `${ROWS.length} rows`);
+  assert.ok(ROWS.length <= 147, `${ROWS.length} rows`);
   const known = new Set<string>();
   for (const { id, of, says } of ROWS) {
     assert.ok(!known.has(id), id);
@@ -93,6 +93,32 @@ test("a solid body is of one kind and one in the zone in one state", () => {
         held.has("solid") && times(["sea-m", "sea-k", "sea-g", "sea-f", "sea-hotter"]) === 1,
         label,
       );
+    }
+  }
+});
+
+test("a body falls in one bin of a target at most, and a pair in one of each", () => {
+  const binned: [string, string[], boolean][] = [
+    ["giants", ["0", "0.1", "0.3", "0.5"].map((key) => `giants-stretch-${key}`), true],
+    [
+      "giants-sun",
+      ["0.03", "0.1", "0.4", "1.3", "4.6", "16"].map((key) => `giants-sun-${key}`),
+      false,
+    ],
+    ["pairs", ["1", "1.5", "2", "3"].map((key) => `pairs-ratio-${key}`), true],
+    ["pairs", ["10", "20", "wide"].map((key) => `pairs-hill-${key}`), true],
+    ["fgk", ["1", "2", "4"].map((key) => `fgk-inner-${key}`), false],
+  ];
+  for (const seed of SEEDS) {
+    const system = sketchSystem(seed, { star: null });
+    for (const body of system.bodies) {
+      const held = rowsHeldBy(seenOf(system, body));
+      for (const [whole, bins, filled] of binned) {
+        const times = bins.filter((id) => held.has(id)).length;
+        const label = `seed ${seed}, ${body.name}, ${whole}`;
+        assert.ok(times <= (held.has(whole) ? 1 : 0), label);
+        assert.ok(!filled || times === (held.has(whole) ? 1 : 0), label);
+      }
     }
   }
 });

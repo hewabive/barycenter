@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 3afc35b068cc0af0, by the rows of `packages/nature/census` b0e6ca6e99898eb7: 1500 systems of the set first (seeds 1 and up).
+Made by `pnpm census` from `packages/nature/src` 3afc35b068cc0af0, by the rows of `packages/nature/census` 731ce27e2385a69a: 1500 systems of the set first (seeds 1 and up).
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -85,3 +85,67 @@ Made by `pnpm census` from `packages/nature/src` 3afc35b068cc0af0, by the rows o
 | `window-vents` | 586 | 692 `window` | Those open by vents alone. |
 | `window-both` | 102 | 692 `window` | Those open by both, at one time or another. |
 | `habitable-lifeless` | 90 | 19 536 `solid` | Solid bodies with a billion years or more open to life under 395 K in which life never began. |
+| `stars` | 1 985 | 24 559 `bodies` | Bodies born as stars of 0.075 Suns or more, remnants among them. |
+| `stars-poor` | 0 | 1 985 `stars` | Those with [Fe/H] under −0.2; the generator gives every star the metals of the Sun, [Fe/H] 0. |
+| `stars-rich` | 0 | 1 985 `stars` | Those with [Fe/H] of +0.2 or more. |
+| `stars-prime` | 1 699 | 1 985 `stars` | Those in their prime, on the main sequence. |
+| `suns` | 235 | 1 699 `stars-prime` | Those of 0.8 to 1.25 Suns. |
+| `suns-giant` | 13 | 235 `suns` | Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on. |
+| `suns-hot` | 1 | 235 `suns` | Those with a planet of 0.1 Jupiters to 13 on an orbit shorter than 10 days. |
+| `suns-poor` | 0 | 235 `suns` | Those with [Fe/H] from −0.5 to 0. |
+| `suns-rich` | 0 | 235 `suns` | Those with [Fe/H] from +0.25 to +0.5. |
+| `suns-fischer` | 11 | 235 `suns` | Those with a planet on an orbit shorter than 4 years that moves them by more than 30 m/s, seen edge on. |
+| `suns-fischer-poor` | 0 | 11 `suns-fischer` | Those with [Fe/H] from −0.5 to 0. |
+| `suns-fischer-rich` | 0 | 11 `suns-fischer` | Those with [Fe/H] from +0.25 to +0.5. |
+| `stars-light` | 568 | 1 699 `stars-prime` | Those of 0.2 to 0.6 Suns. |
+| `stars-light-giant` | 29 | 568 `stars-light` | Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on. |
+| `stars-heavy` | 176 | 1 699 `stars-prime` | Those of 1.3 to 1.9 Suns. |
+| `stars-heavy-giant` | 6 | 176 `stars-heavy` | Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on. |
+| `stars-surveyed` | 1 269 | 1 699 `stars-prime` | Those of 0.2 to 5 Suns. |
+| `stars-surveyed-dwarf` | 30 | 1 269 `stars-surveyed` | Those with a body of 13 to 80 Jupiters from 10 to 100 AU, born as a star or in the disk. |
+| `stars-imaging` | 229 | 1 269 `stars-surveyed` | Those of 1.5 to 5 Suns. |
+| `stars-imaging-far` | 6 | 229 `stars-imaging` | Those with a planet of 5 to 13 Jupiters from 10 to 100 AU. |
+| `fgk` | 541 | 1 699 `stars-prime` | Those from 3900 to 7500 K. |
+| `fgk-inner-1` | 139 | 541 `fgk` | Those with one planet of 1 Earth radius or more on orbits shorter than 100 days. |
+| `fgk-inner-2` | 47 | 541 `fgk` | Those with two or three planets of 1 Earth radius or more on orbits shorter than 100 days. |
+| `fgk-inner-4` | 1 | 541 `fgk` | Those with four or more planets of 1 Earth radius or more on orbits shorter than 100 days. |
+| `planets` | 10 783 | 24 559 `bodies` | Bodies with iron, rock or ice in them under 13 Jupiters that circle a star, brown dwarf or remnant. |
+| `giants` | 424 | 10 783 `planets` | Planets of 30 to 6000 Earths. |
+| `giants-stretch-0` | 213 | 424 `giants` | Those with a stretch from 0 to 0.1. |
+| `giants-stretch-0.1` | 146 | 424 `giants` | Those with a stretch from 0.1 to 0.3. |
+| `giants-stretch-0.3` | 41 | 424 `giants` | Those with a stretch from 0.3 to 0.5. |
+| `giants-stretch-0.5` | 24 | 424 `giants` | Those with a stretch from 0.5 to 1. |
+| `giants-sun` | 62 | 424 `giants` | Those that circle a star in `suns`. |
+| `giants-sun-0.03` | 1 | 62 `giants-sun` | Those from 0.03 to 0.105 AU. |
+| `giants-sun-0.1` | 6 | 62 `giants-sun` | Those from 0.105 to 0.37 AU. |
+| `giants-sun-0.4` | 8 | 62 `giants-sun` | Those from 0.37 to 1.3 AU. |
+| `giants-sun-1.3` | 20 | 62 `giants-sun` | Those from 1.3 to 4.6 AU. |
+| `giants-sun-4.6` | 19 | 62 `giants-sun` | Those from 4.6 to 16 AU. |
+| `giants-sun-16` | 7 | 62 `giants-sun` | Those from 16 to 30 AU. |
+| `small-fgk` | 251 | 10 783 `planets` | Planets of 1 to 4 Earth radii on orbits of 0.5 to 128 days around a star in `fgk`. |
+| `small-fgk-1-0.5` | 19 | 251 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 0.5 to 8 days. |
+| `small-fgk-1-8` | 64 | 251 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 8 to 32 days. |
+| `small-fgk-1-32` | 133 | 251 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 32 to 128 days. |
+| `small-fgk-2-0.5` | 0 | 251 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 0.5 to 8 days. |
+| `small-fgk-2-8` | 13 | 251 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 8 to 32 days. |
+| `small-fgk-2-32` | 22 | 251 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 32 to 128 days. |
+| `pairs` | 512 | 10 783 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet next inside them around their star: each pair counted by its outer planet. |
+| `pairs-ratio-1` | 0 | 512 `pairs` | Those whose period over that of the inner one is from 1 to 1.5. |
+| `pairs-ratio-1.5` | 36 | 512 `pairs` | Those whose period over that of the inner one is from 1.5 to 2. |
+| `pairs-ratio-2` | 258 | 512 `pairs` | Those whose period over that of the inner one is from 2 to 3. |
+| `pairs-ratio-3` | 218 | 512 `pairs` | Those whose period over that of the inner one is from 3 up. |
+| `pairs-hill-10` | 71 | 512 `pairs` | Those whose orbits lie under 10 mutual Hill radii apart. |
+| `pairs-hill-20` | 196 | 512 `pairs` | Those whose orbits lie 10 to 20 mutual Hill radii apart. |
+| `pairs-hill-wide` | 245 | 512 `pairs` | Those whose orbits lie 20 or more mutual Hill radii apart. |
+| `pairs-like` | 276 | 512 `pairs` | Those whose outer planet is under 1.14 times as wide as the inner one. |
+| `pairs-larger` | 307 | 512 `pairs` | Those whose outer planet is the larger. |
+| `inner-many` | 905 | 10 783 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet around their star. |
+| `inner-many-round` | 726 | 905 `inner-many` | Those with a stretch under 0.05. |
+| `inner-many-stretched` | 91 | 905 `inner-many` | Those with a stretch of 0.1 or more. |
+| `rocky` | 1 689 | 10 783 `planets` | Planets of 0.5 to 10 Earths with no gas from the disk and under 0.05 of ice. |
+| `rocky-poor` | 678 | 1 689 `rocky` | Those whose iron is under 0.25 of their iron and rock. |
+| `rocky-rich` | 104 | 1 689 `rocky` | Those whose iron is of 0.40 or more of their iron and rock. |
+| `young-3` | 45 | 1 985 `stars` | Stars read at under 3 million years. |
+| `young-3-gas` | 28 | 45 `young-3` | Those with a disk that holds gas. |
+| `young-10` | 32 | 1 985 `stars` | Stars read at from 3 to 10 million years. |
+| `young-10-gas` | 5 | 32 `young-10` | Those with a disk that holds gas. |

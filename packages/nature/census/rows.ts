@@ -19,12 +19,16 @@ import { rockHeatAt } from "../src/interior.ts";
 import { heldOf } from "../src/physics.ts";
 import { withinOf } from "../src/stars.ts";
 import type { Gas } from "../src/types.ts";
+import { TARGET_ROWS } from "./targets.ts";
 
 export interface Seen {
   physics: Physics;
   kind: string;
   star: Physics | null;
   moon: boolean;
+  host: Physics | null;
+  children: Physics[];
+  kin: Physics[];
 }
 
 interface Row {
@@ -510,9 +514,16 @@ export const BODY_ROWS: BodyRow[] = [
       physics.biota.origins === 0 &&
       physics.biota.window >= GIGAYEAR,
   },
+  ...TARGET_ROWS,
 ];
 
 export const ROWS: Row[] = [...SYSTEM_ROWS, ...BODY_ROWS];
+
+function childrenOf(system: Sketch, parent: number): Physics[] {
+  return system.bodies
+    .filter((body) => body.parent === parent && body.shared === null)
+    .map(({ physics }) => physics);
+}
 
 export function seenOf(system: Sketch, body: Body): Seen {
   const hostOf = ({ parent }: Body) => (parent === null ? null : system.bodies[parent]);
@@ -521,11 +532,15 @@ export function seenOf(system: Sketch, body: Body): Seen {
   while (host !== null && !starborn(host.physics)) {
     host = hostOf(host);
   }
+  const lit = own !== null && starborn(own.physics);
   return {
     physics: body.physics,
     kind: classOf(body.physics),
     star: host?.physics ?? null,
     moon: own !== null && !starborn(own.physics),
+    host: lit ? own.physics : null,
+    children: childrenOf(system, body.id),
+    kin: lit && body.parent !== null ? childrenOf(system, body.parent) : [],
   };
 }
 
