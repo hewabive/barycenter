@@ -4,7 +4,7 @@ One core is followed from its seed mass, place and time through the gas disk of 
 
 ## The disk a core sees
 
-- A made disk (`mediumOf`) gives the core the gas, heat and height of [young-disks](young-disks.md). Its surface falls as the distance to the power one plus the distance over the radius of the disk stretched by its age, which follows from its similarity solution, and its heat as the root of the distance (Ida and Lin 2004). The pressure falls by the fall of the surface, half that of the heat and 3/2.
+- A made disk (`mediumOf`) gives the core the gas, heat and height of [young-disks](young-disks.md). Its surface falls as the distance to the power one plus the distance over the radius of the disk stretched by its age, which follows from its similarity solution, and its heat as the distance to the 9/8 where its gas warms it and to the 3/7 where its star does (Liu and others 2019). The pressure falls by the fall of the surface, half that of the heat and 3/2.
 - Pebbles grow from the dust at a front that moves out as the age to the power 2/3, and the flux they carry inward is the dust the front sweeps up (Lambrechts and Johansen 2014, their equations 10 and 11), at their efficiency of 0.05, their 0.5 over 10.
 - The dust is the share of the cloud that is solid at the heat of the front (`solidsOf`), the front first placed where it would stand with all its ices frozen (chosen for play). Inside the front the flux is less by what turns to vapour at the heat of the core, the solids of the cloud at that heat (chosen for play); outside it there are no pebbles.
 - Their Stokes number is that of pebbles whose drift sets their surface (Lambrechts and Johansen 2014, their equations 20 and 24, efficiency 0.5).
@@ -14,8 +14,8 @@ One core is followed from its seed mass, place and time through the gas disk of 
 ## Pebbles
 
 - Pebbles drift in at twice their Stokes number times the headwind, half the square of the height times the fall of the pressure times the speed of the orbit, plus 3/2 of the viscosity over the distance, all over one plus the square of the Stokes number; their surface is the flux over the circle and that speed (Johansen and others 2019, their equations 9 to 14).
-- A core takes them at twice the square of its reach times its turn times their surface, its reach being its Hill radius times the cube root of the Stokes number over 0.1, and the Hill radius itself above 0.1 (their equation 1; Bitsch and others 2015, their equation 8).
-- Where the pebbles stand higher than the core reaches, the rate is less by π times the reach over 2√(2π) times their height, the height of the gas times the root of the turbulence over the Stokes number (Bitsch and others 2015, their equations 4, 9 and 10).
+- A core takes them at twice the square of its reach times its turn times their surface, its reach being its Hill radius times the cube root of the Stokes number over 0.1, and the Hill radius itself above 0.1 (their equation 1; Bitsch and others 2015b, their equation 8).
+- Where the pebbles stand higher than the core reaches, the rate is less by π times the reach over 2√(2π) times their height, the height of the gas times the root of the turbulence over the Stokes number (Bitsch and others 2015b, their equations 4, 9 and 10).
 - It takes no more pebbles at the pebble isolation mass: 25 Earths round a Sun at a height of 0.05, turbulence 10^-3 and the pressure falling as the distance to the 2.5, more as the cube of the height, by 0.34 times the fourth power of the logarithm of 10^-3 over that of the turbulence plus 0.66, and by a sixth of the steepening of the pressure (Bitsch and others 2018, their equations 10 and 11). It scales as the mass of the star, as their runs are made in its share. Their fit holds for heights 0.03 to 0.07 and turbulence 2·10^-4 to 6·10^-3.
 
 ## Planetesimals
@@ -41,7 +41,7 @@ One core is followed from its seed mass, place and time through the gas disk of 
 
 ## How close is close enough
 
-- A factor of two in where each kind of planet starts and in what it weighs: the torque of Kanagawa and others holds to a factor of 2 to 3, and Bitsch and others (2015) start their cold giants at 13 to 20 AU where Johansen and others start them at 20 to 30.
+- A factor of two in where each kind of planet starts and in what it weighs: the torque of Kanagawa and others holds to a factor of 2 to 3, and Bitsch and others (2015b) start their cold giants at 13 to 20 AU where Johansen and others start them at 20 to 30.
 - Their disk is held in the tests (their equations 41 and 42, viscosity 0.01, turbulence 10^-4, Stokes number 0.01, pebbles 0.02 of the gas). With a Stokes number of 0.1, a core of 0.01 Earths keeps within 3 percent of the orbit their equation 24 gives it up to 3 Earths.
 - From 0.9 million years they make super-Earths inside about 5 AU, gas giants from 5 to about 30 AU whose best likenesses of Jupiter and Saturn start near 25 AU and end at 5 to 10 AU, and ice planets of 0.1 to 2 Earths beyond (their Fig. 6). The track makes super-Earths of 1.5 to 6 Earths from 3 AU in, gas giants from 4 to 25 AU, that from 20 AU ending at 7.7 AU with 220 Earths, and ice planets of 0.5 to 2.4 Earths from 35 AU out: within the factor.
 - Their giants take gas up to about 1000 Earths; those of the track take at most 520, two to three times short. Not mended.
@@ -49,5 +49,7 @@ One core is followed from its seed mass, place and time through the gas disk of 
 
 ## In a made disk
 
-- Round a Sun with the disk of the first cloud, 0.03 Suns over 32 AU, pebbles bring 10^-5 Earths a year past 10 AU at a million years, where Lambrechts and Johansen (2014) find 10^-4 in their disk, and their Stokes number there is 0.007, where the disk stands 0.1 of the distance. Cores of 0.01 Earths grow to at most 0.2 Earths.
-- With a disk of 0.08 Suns, cores from 1 AU, and from 3 AU when they start early, reach the inner edge as super-Earths of 2.5 to 4.5 Earths, and none from 10 AU or beyond grows past 0.1 Earths: in neither disk does a giant form from these seeds, where the disk of Johansen and others makes them from 4 to 25 AU. Not mended.
+- Round a Sun with the disk of the first cloud and the metals of the Sun, 0.03 Suns over 32 AU, pebbles bring 1.1·10^-5 Earths a year past 10 AU at a million years, where Lambrechts and Johansen (2014, their equation 14) find 9.5·10^-5 in their disk, and their Stokes number there is 0.015, where the disk stands 0.051 of the distance. Cores of 0.01 Earths grow to at most 0.8 Earths, most of them at the inner edge.
+- With a disk of 0.08 Suns they reach 1.9, and with the disks of the first ten clouds 3; in none does a giant form, where the disk of Johansen and others makes them from 4 to 25 AU. Not mended (issue #101).
+- The cause is the supply of pebbles of a small disk: its flux past 10 AU at a million years is nine times less than that of Lambrechts and Johansen, from the gas at the front of the pebbles. The heat is not the cause, nor the dust. With the dust of Lambrechts and Johansen, a hundredth of the gas, the flux past 10 AU is a tenth higher.
+- With the gas of Lambrechts and Johansen, 500 g/cm² over the distance in AU out to the front, it is 9.5·10^-5, and seeds from 10 to 40 AU become giants and those inside super-Earths at the inner edge. At a million years the front stands at 120 AU, where a disk of 32 AU has little gas, and the more metals a cloud has the farther out the front and the less the flux. Even with the cooler disk of Johansen and others, 0.042 of the distance at 10 AU, the made disk forms no giant.

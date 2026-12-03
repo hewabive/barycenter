@@ -253,7 +253,7 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   const young = (suns: number, age: number, seed = 256) =>
     sketchSystem(seed, { star: suns * SUN_MASS, age: age * GIGAYEAR }).bodies;
   const alone = (bodies: Body[]) => fallOf(bodies[0], bodies);
-  const system = young(1, 2e-4, 510);
+  const system = young(1, 2e-4, 288);
   const star = system[0];
   const fall = alone(system);
   assert.ok(fall !== null);

@@ -7,6 +7,10 @@ import {
   deviateOf,
   type GasDisk,
   gasDiskOf,
+  heatFallOf,
+  heatOf,
+  heatsOf,
+  heightOf,
   lightShareOf,
   SELF_LIFE,
   windOf,
@@ -131,7 +135,7 @@ test("the gas a disk loses falls onto its star, and its surface holds its mass",
 test("a disk spreads in the viscous time of its viscosity and its heat", () => {
   const disk = gasDiskOf(sunny, cloudOf(9), 0.5);
   near(disk.radius, cloudOf(9).reach, 0, "radius of the cloud");
-  const height = disk.heightAt(disk.radius, 0);
+  const height = heightOf(150 * (disk.radius / AU) ** (-3 / 7), disk.radius, SUN_MASS);
   const turn = Math.sqrt((GRAVITY * SUN_MASS) / disk.radius ** 3);
   near(disk.spreading * 3 * 2e-3 * height ** 2 * turn, 1, 1e-12, "r^2 / 3 nu");
 });
@@ -160,13 +164,42 @@ test("disks end as Haisch and others and Mamajek count them, to three million ye
   near(Math.log10(ended(1, 3) / ended(0.1, 0.5)), 0, 0.2, "lives hardly follow the mass");
 });
 
-test("a disk is warmed and stands as Ida and Lin give it", () => {
+test("a disk is warmed by its gas and its star as Liu and others give it", () => {
+  const rate = (1e-8 * SUN_MASS) / YEAR;
+  const plain = heatsOf(SUN_MASS, SUN_GLOW, rate, 0, 1e-2);
+  near(plain.lit, 150, 1e-9, "lit at 1 AU");
+  near(plain.fed, 280, 1e-9, "fed at 1 AU");
+  near(heightOf(150, AU, SUN_MASS), 0.0245, 2e-4, "lit height at 1 AU");
+  near(heightOf(280, AU, SUN_MASS), 0.034, 7e-4, "fed height at 1 AU");
+  const turned = heatsOf(0.5 * SUN_MASS, 2 * SUN_GLOW, 4 * rate, 1, 1e-3);
+  near(turned.lit / 150, 0.5 ** (-1 / 7) * 2 ** (2 / 7), 1e-12, "lit by mass and light");
+  near(turned.fed / 280, 2 * 0.5 ** (3 / 8) * 0.1 ** -0.25 * 10 ** 0.25, 1e-12, "fed by rate");
+  const ice = 1.56 * AU;
+  near(heatOf(plain, ice) / 170, 1, 0.01, "frost at 1.56 AU");
+  assert.equal(heatFallOf(plain, AU), 9 / 8);
+  assert.equal(heatFallOf(plain, 10 * AU), 3 / 7);
   const disk = gasDiskOf(sunny, cloudOf(3), 0.5);
-  near(disk.heatAt(AU, 0), 280, 1e-9, "at 1 AU");
-  near(disk.heatAt(2.7 * AU, 0), 170, 1, "at the frost line");
-  near(disk.heightAt(AU, 0), 0.05, 1e-12, "height at 1 AU");
-  near(disk.heightAt(16 * AU, 0), 0.1, 1e-12, "height at 16 AU");
-  const bright = gasDiskOf({ mass: 2 * SUN_MASS, glow: () => 16 * SUN_GLOW }, cloudOf(3), 0.5);
-  near(bright.heatAt(AU, 0), 560, 1e-9, "a star sixteen times as bright");
-  near(bright.heightAt(AU, 0), 0.05, 1e-12, "brighter as it is heavier");
+  near(
+    disk.heightAt(30 * AU, 0),
+    heightOf(disk.heatAt(30 * AU, 0), 30 * AU, SUN_MASS),
+    1e-15,
+    "one heat",
+  );
+});
+
+test("its height is near that of the disks of Bitsch and others around a young Sun", () => {
+  const read: [number, number, number[]][] = [
+    [1e-7, 1.47, [0.048, 0.054, 0.052, 0.056, 0.062]],
+    [3.5e-8, 1.31, [0.045, 0.045, 0.045, 0.051, 0.06]],
+    [1.75e-8, 1.16, [0.04, 0.041, 0.041, 0.049, 0.059]],
+    [8.75e-9, 0.98, [0.029, 0.03, 0.043, 0.048, 0.055]],
+    [4.375e-9, 0.8, [0.026, 0.026, 0.036, 0.045, 0.054]],
+  ];
+  for (const [rate, glow, heights] of read) {
+    const heats = heatsOf(SUN_MASS, glow * SUN_GLOW, (rate * SUN_MASS) / YEAR, 0, 0.0054);
+    for (const [at, au] of [1, 5, 10, 20, 40].entries()) {
+      const ratio = heightOf(heatOf(heats, au * AU), au * AU, SUN_MASS) / heights[at];
+      assert.ok(ratio > 0.95 && ratio < 1.5, `${rate} at ${au} AU: ${ratio}`);
+    }
+  }
 });

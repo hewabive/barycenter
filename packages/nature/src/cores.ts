@@ -1,6 +1,6 @@
 import type { Mixture } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
-import { type GasDisk, HEAT_FALL, HEIGHT_RISE, VISCOSITY } from "./nebula.ts";
+import { type GasDisk, heatFallOf, heatOf, heightOf, VISCOSITY } from "./nebula.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 
@@ -292,15 +292,21 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
   };
   const reach = (3 / 16) ** (1 / 3) * (GRAVITY * star) ** (1 / 3);
   const frozen = (FRONT.growth * dustOf(0)) ** (2 / 3);
-  const lit = { time: Number.NaN, heat: 0, height: 0, front: 0, made: 0, share: 0, stretch: 0 };
+  const lit = {
+    time: Number.NaN,
+    heats: { lit: 0, fed: 0 },
+    front: 0,
+    made: 0,
+    share: 0,
+    stretch: 0,
+  };
   const litAt = (time: number) => {
     if (time !== lit.time) {
       lit.time = time;
-      lit.heat = disk.heatAt(ASTRONOMICAL_UNIT, time);
-      lit.height = disk.heightAt(ASTRONOMICAL_UNIT, time);
+      lit.heats = disk.heatsAt(time);
       lit.stretch = disk.radius * (1 + Math.max(0, time) / disk.spreading);
-      const far = (reach * frozen * time ** (2 / 3)) / ASTRONOMICAL_UNIT;
-      lit.share = dustOf(lit.heat * far ** -HEAT_FALL);
+      const far = reach * frozen * time ** (2 / 3);
+      lit.share = dustOf(heatOf(lit.heats, far));
       lit.front = reach * (FRONT.growth * lit.share) ** (2 / 3) * time ** (2 / 3);
       lit.made =
         time > 0 && lit.share > 0
@@ -317,13 +323,12 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     viscosity: VISCOSITY,
     turbulence: TURBULENCE,
     fill: (place, orbit, time) => {
-      const { heat, height, front, made, share, stretch } = litAt(time);
-      const au = orbit / ASTRONOMICAL_UNIT;
-      place.heat = heat * au ** -HEAT_FALL;
-      place.height = height * au ** HEIGHT_RISE;
+      const { heats, front, made, share, stretch } = litAt(time);
+      place.heat = heatOf(heats, orbit);
+      place.height = heightOf(place.heat, orbit, star);
       place.surface = disk.surfaceAt(orbit, time);
       place.surfaceFall = 1 + orbit / stretch;
-      place.heatFall = HEAT_FALL;
+      place.heatFall = heatFallOf(heats, orbit);
       const local = dustOf(place.heat);
       place.solids = disk.surfaceAt(orbit, 0) * local;
       if (orbit >= front || made <= 0 || place.surface <= 0) {
@@ -336,7 +341,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
         (2 * place.flux * place.surface) /
           (Math.sqrt(3) * Math.PI * FRONT.pebbles * orbit * Math.sqrt((GRAVITY * star) / orbit)),
       );
-      const headwind = 0.5 * place.height ** 2 * pressureFallOf(place.surfaceFall, HEAT_FALL);
+      const headwind = 0.5 * place.height ** 2 * pressureFallOf(place.surfaceFall, place.heatFall);
       place.stokes = ((Math.sqrt(3) / 8) * (FRONT.pebbles / headwind) * pebbles) / place.surface;
     },
   };

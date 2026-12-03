@@ -1,9 +1,23 @@
-import { type Cloud, cloudOf } from "./cloud.ts";
-import { ASTRONOMICAL_UNIT, GRAVITY, SUN_GLOW, SUN_MASS, YEAR } from "./physics.ts";
+import { type Cloud, cloudOf, type Mixture, metalsOf } from "./cloud.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
+  GAS_WEIGHT,
+  GRAVITY,
+  SUN_GLOW,
+  SUN_MASS,
+  YEAR,
+} from "./physics.ts";
 
 export interface Hearth {
   mass: number;
   glow: (time: number) => number;
+}
+
+export interface Heats {
+  lit: number;
+  fed: number;
 }
 
 export interface GasDisk {
@@ -14,6 +28,7 @@ export interface GasDisk {
   massAt(time: number): number;
   feedAt(time: number): number;
   surfaceAt(orbit: number, time: number): number;
+  heatsAt(time: number): Heats;
   heatAt(orbit: number, time: number): number;
   heightAt(orbit: number, time: number): number;
 }
@@ -24,10 +39,15 @@ export const VISCOSITY = 2e-3;
 export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
 const WIND = { mean: -6, spread: 0.5, reach: 1000 * ASTRONOMICAL_UNIT };
-const HEAT = 280;
-const HEIGHT = 0.05;
-export const HEAT_FALL = 0.5;
-export const HEIGHT_RISE = 0.25;
+const LIT = { heat: 150, mass: -1 / 7, glow: 2 / 7, fall: 3 / 7 };
+const FED = {
+  heat: 280,
+  rate: (1e-8 * SUN_MASS) / YEAR,
+  mass: 3 / 8,
+  viscosity: 1e-2,
+  opacity: 1 / 4,
+  fall: 9 / 8,
+};
 const RANKS = 4096;
 
 const ACKLAM = {
@@ -105,21 +125,52 @@ export function windOf(mass: number, light: number): number {
   return (mass * 10 ** (mean + spread * deviateOf(lightShareOf(light)))) / YEAR;
 }
 
+export function heatsOf(
+  mass: number,
+  glow: number,
+  feed: number,
+  metals: number,
+  viscosity = VISCOSITY,
+): Heats {
+  const suns = mass / SUN_MASS;
+  return {
+    lit: LIT.heat * suns ** LIT.mass * (glow / SUN_GLOW) ** LIT.glow,
+    fed:
+      FED.heat *
+      Math.sqrt(Math.max(0, feed) / FED.rate) *
+      suns ** FED.mass *
+      (viscosity / FED.viscosity) ** -0.25 *
+      10 ** (FED.opacity * metals),
+  };
+}
+
+const litOf = (heats: Heats, au: number) => heats.lit * au ** -LIT.fall;
+const fedOf = (heats: Heats, au: number) => heats.fed * au ** -FED.fall;
+
+export function heatOf(heats: Heats, orbit: number): number {
+  const au = orbit / ASTRONOMICAL_UNIT;
+  return Math.max(litOf(heats, au), fedOf(heats, au));
+}
+
+export function heatFallOf(heats: Heats, orbit: number): number {
+  const au = orbit / ASTRONOMICAL_UNIT;
+  return fedOf(heats, au) > litOf(heats, au) ? FED.fall : LIT.fall;
+}
+
+export function heightOf(heat: number, orbit: number, mass: number): number {
+  return Math.sqrt((BOLTZMANN * heat * orbit) / (GAS_WEIGHT * DALTON * GRAVITY * mass));
+}
+
 export function gasDiskOf(
   star: Hearth,
-  cloud: Pick<Cloud, "reach" | "crowd">,
+  cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
   luck: number,
 ): GasDisk {
   const radius = cloud.reach;
-  const heightAt = (orbit: number, time: number) =>
-    HEIGHT *
-    (orbit / ASTRONOMICAL_UNIT) ** HEIGHT_RISE *
-    (star.glow(time) / SUN_GLOW) ** 0.125 *
-    (star.mass / SUN_MASS) ** -0.5;
-  const heatAt = (orbit: number, time: number) =>
-    HEAT * (orbit / ASTRONOMICAL_UNIT) ** -HEAT_FALL * (star.glow(time) / SUN_GLOW) ** 0.25;
+  const metals = metalsOf(cloud);
   const turn = Math.sqrt((GRAVITY * star.mass) / radius ** 3);
-  const spreading = 1 / (3 * VISCOSITY * heightAt(radius, SPREAD_LIT) ** 2 * turn);
+  const outer = heatOf(heatsOf(star.mass, star.glow(SPREAD_LIT), 0, metals), radius);
+  const spreading = 1 / (3 * VISCOSITY * heightOf(outer, radius, star.mass) ** 2 * turn);
   const mass = bornOf(star.mass, luck);
   const fed = (span: number) => mass / (2 * spreading * span ** 1.5);
   const wind = windOf(star.mass, cloud.crowd.light);
@@ -127,13 +178,16 @@ export function gasDiskOf(
   const switched = spreading * (Math.max(1, (fed(1) / blown) ** (2 / 3)) - 1);
   const end = Math.min(SELF_LIFE, Math.max(switched, mass / (fed(1) + blown)));
   const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
+  const feedAt = (time: number) => (time < end ? fed(stretched(time)) : 0);
+  const heatsAt = (time: number) => heatsOf(star.mass, star.glow(time), feedAt(time), metals);
+  const heatAt = (orbit: number, time: number) => heatOf(heatsAt(time), orbit);
   return {
     mass,
     radius,
     spreading,
     end,
     massAt: (time) => (time < end ? mass / Math.sqrt(stretched(time)) : 0),
-    feedAt: (time) => (time < end ? fed(stretched(time)) : 0),
+    feedAt,
     surfaceAt: (orbit, time) => {
       if (time >= end) {
         return 0;
@@ -142,7 +196,8 @@ export function gasDiskOf(
       const near = orbit / radius;
       return (mass * Math.exp(-near / span)) / (2 * Math.PI * radius ** 2 * near * span ** 1.5);
     },
+    heatsAt,
     heatAt,
-    heightAt,
+    heightAt: (orbit, time) => heightOf(heatAt(orbit, time), orbit, star.mass),
   };
 }
