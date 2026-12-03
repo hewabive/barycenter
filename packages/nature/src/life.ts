@@ -3,7 +3,7 @@ import type { Lot } from "./lots.ts";
 import { EARTH_MOLES, type Methane } from "./methane.ts";
 import { EARTH_LIGHT, EARTH_RADIUS, GIGAYEAR, planckShare, SUN_HEAT, YEAR } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
-import type { Lived } from "./redox.ts";
+import { type Lived, PYRITE_OXYGEN, pyriteOf, SULFATE_HYDROGEN } from "./redox.ts";
 import {
   type Bands,
   type Biota,
@@ -382,13 +382,16 @@ export function livedOf(
   staying: number,
   omega: number,
   heldOf: (flux: number, again: number) => Pick<Methane, "freed" | "taking">,
+  sulfur = 0,
 ): Lived {
   const fed = making + reducing;
   const burying = Math.min(fed, ORGANIC_SHARE * (Math.max(0, coming) + organic));
-  const flux = 0.5 * omega * (fed - burying);
+  const asked = fed + 0.5 * SULFATE_HYDROGEN * sulfur - burying;
+  const pyrite = pyriteOf(sulfur, omega * asked);
+  const flux = 0.5 * (omega * asked - PYRITE_OXYGEN * pyrite);
   const again = 0.25 * omega;
   const held = heldOf(flux, again);
-  const sinking = fed + 0.5 * held.freed - burying;
+  const sinking = asked + 0.5 * held.freed;
   return {
     rate: making - (1 - omega) * sinking - held.taking - organic - burying * (1 - staying),
     omega,
@@ -397,6 +400,7 @@ export function livedOf(
     buried: burying * staying,
     fed,
     burning: held.taking,
+    pyrite,
   };
 }
 

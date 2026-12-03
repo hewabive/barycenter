@@ -579,7 +579,13 @@ export function shaped(
     steam: number | null = null,
     burning: ((oxygen: number) => number) | null = null,
     oxygenic:
-      | ((oxygen: number, reducing: number, organic: number, coming: number) => Lived)
+      | ((
+          oxygen: number,
+          reducing: number,
+          organic: number,
+          coming: number,
+          sulfur: number,
+        ) => Lived)
       | null = null,
   ): Breath => {
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
@@ -638,8 +644,8 @@ export function shaped(
       oxygenic:
         oxygenic === null
           ? null
-          : (oxygen: number, reducing: number, organic: number) =>
-              oxygenic(oxygen, reducing, organic, coming),
+          : (oxygen: number, reducing: number, organic: number, sulfur: number) =>
+              oxygenic(oxygen, reducing, organic, coming, sulfur),
     });
   };
   const sharingFor = (mass: number, radius: number) => {
@@ -681,11 +687,25 @@ export function shaped(
     const sharing = sharingFor(mass, radius);
     const making = biota.making * face;
     const span = time - books.ledger.time;
-    return (oxygen: number, reducing: number, organic: number, coming: number): Lived => {
+    return (
+      oxygen: number,
+      reducing: number,
+      organic: number,
+      coming: number,
+      sulfur: number,
+    ): Lived => {
       const { share, escaping } = sharing(oxygen);
       const staying = organicStaying(span, organicPaceOf(share));
-      return livedOf(making, reducing, organic, coming, staying, omegaOf(share), (flux, again) =>
-        held[METHANE] ? methaneHeld(flux, face, escaping, share, again) : NO_METHANE,
+      return livedOf(
+        making,
+        reducing,
+        organic,
+        coming,
+        staying,
+        omegaOf(share),
+        (flux, again) =>
+          held[METHANE] ? methaneHeld(flux, face, escaping, share, again) : NO_METHANE,
+        sulfur,
       );
     };
   };

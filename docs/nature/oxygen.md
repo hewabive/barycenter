@@ -3,7 +3,7 @@
 Owns: the balance of the gas that reduces against the oxygen of lost water in the air, melt, rock, sea and crust of a solid body formed inside the frost line; the hydrogen left in its air.
 Not here: mantle redox and gas `gases.md` G6, G7; water lost `water.md`, `moist-leak.md`; heavy air lost `air-escape.md`; what it warms and takes of light `greenhouse.md` H6, H7, `albedo.md` L8; steam `steam.md`; melting rock `heat.md`; condensing `vapor.md`.
 Comparisons, E1 to E9: `evidence/oxygen.md`. Counts: `../generated/census.md`, `oxygen-0.2` to `oxygen-10000`.
-Code: `packages/nature/src/redox.ts` (`breathOf`: the balance of one step; `sulfurOf`, `degassedSulfurOf`, `sulfurRatioOf`), `oxygen.ts` (`oxygenShared`: air, melt and sea), `shaped.ts` (`breathAt`, `meltUnder`, `seaHeld`, `coverOver`, `seepAt`: what a step hands on).
+Code: `packages/nature/src/redox.ts` (`breathOf`: the balance of one step; `sulfurOf`, `degassedSulfurOf`, `sulfurRatioOf`, `laidSulfurOf`, `pyriteOf`), `oxygen.ts` (`oxygenShared`: air, melt and sea), `shaped.ts` (`breathAt`, `meltUnder`, `seaHeld`, `coverOver`, `seepAt`: what a step hands on).
 Tests: `packages/nature/test/oxygen.test.ts`, `redox.test.ts`, `biota.test.ts` (oxygen of life); gate `venus` and `solar` (`rows.ts`).
 In mol a year of hydrogen and of oxygen.
 
@@ -11,7 +11,7 @@ In mol a year of hydrogen and of oxygen.
 
 ### O1 Balance of a step (`breathOf`)
 
-- Kept at each step of the past (`Ledger`). Four sources reduce: melt O2, serpentine O3, crust O4 and sulfur O6. The organic store takes an oxygen for each carbon it weathers, at the oxygen of the step (`life.md` L5).
+- Kept at each step of the past (`Ledger`). Four sources reduce: melt O2, serpentine O3, crust O4 and sulfur O6, which a sea lays as sulfate or pyrite. The organic store takes an oxygen for each carbon it weathers, at the oxygen of the step (`life.md` L5).
 - The oxygen of air and sea takes the gas that reduces first, half a molecule for each of hydrogen, save where oxygenic life takes it (`life.md` L7), then lava takes its part (O11), then the methane of life burns two for each and takes one for each whose hydrogen escapes (`methane.md` M2, M5) as the store weathers, and what is left stays and goes to space with the heavy air (`air-escape.md` A3). An open sea shares it (O10); while the ground is molten O7 to O9 hold instead.
 - Where the gas that reduces is more, the rest is hydrogen (O12) and the methane of rock (`methane.md` M6).
 
@@ -35,12 +35,16 @@ In mol a year of hydrogen and of oxygen.
 - Each molecule of hydrogen the crust gives off leaves two of its iron ferric, each of oxygen it takes four (Claire and others 2006, equations 25 and 26). Crust that plates or lava bury takes its iron with it. That of a step is found where what its gas oxidizes balances what fresh crust brings.
 - An Earth so holds 0.143 ferric, a ratio of 0.167, and gives off twice the 1.2·10^12 of O4.
 
-### O6 Sulfur (`sulfurOf`, `degassedSulfurOf`)
+### O6 Sulfur (`sulfurOf`, `degassedSulfurOf`, `laidSulfurOf`, `pyriteOf`)
 
 - The 0.2 (`ERUPTED`; `gases.md` G5) of the melt that erupts holds 800 ppm (`MELT_SULFUR`), the middle of the basalt of the ridges before it degasses (Saal and others 2002, as Gaillard and Scaillet 2009 give it).
 - It gives off its sulfur as hydrogen sulfide, sulfur dioxide and S2, of each as much for its sulfur as the basalt of Gaillard and others (2011, Table S1) by weight at 1, 20, 100 and 400 bar (`VENT_SULFIDE`, `VENT_DIOXIDE`, `VENT_PAIR`), taken as published for the melt and redox of `evidence/gases.md` E15: 0.90, 0.69, 0.38 and 0.15 of it, with 2.5, 0.54, 0.38 and 0.56 of sulfur dioxide to hydrogen sulfide (derived here).
 - None at the 2000 bar from which their melt degasses (chosen for play); each gas straight in the logarithm of the pressure between, and as at 1 bar below it (chosen for play); under sea at the pressure on its floor, on the rest at that of the air, as `gases.md` G7.
 - An atom counts as three molecules of hydrogen as hydrogen sulfide, two as S2, none as sulfur dioxide (Kasting 2013, equation 2). The ferric iron of the lava that sulfur dioxide takes its oxygen from (their reaction 14) is not followed (chosen for play).
+- On solid ground with a sea all of it settles in the sea, wherever it leaves (after Canfield 2004), and is laid in its step as pyrite or sulfate (Holland 2002, equations 4 to 14): from sulfur dioxide pyrite takes 2.5 molecules of hydrogen an atom (`PYRITE_HYDROGEN`; his equation 10; Kasting 2013, equation 11), sulfate gives one (`SULFATE_HYDROGEN`; his equation 12).
+- The oxygen of the step takes it as sulfate with the gas that reduces (O1); what reduces is left makes it pyrite, 3.5 an atom from sulfate, the hydrogen before the methane of rock (chosen for play), or with oxygenic life the share not breathed before it makes methane (`life.md` L7). So all is pyrite while the gas that reduces is over, his f of 1 and more, and none while oxygen is to spare.
+- Pyrite takes half an iron an atom, ferrous and staying so: the Fe2+ of an anoxic sea (Kasting 2013, after equation 11), reactive iron of sediments in one with oxygen (Canfield 2004). It bounds nothing and is counted nowhere else: the vents of the Earth give 3·10^11 mol of iron a year (Holland 2006), four times what the pyrite of an Earth asks (E10).
+- With no sea, or on molten ground, its end is not followed: it counts as gas alone.
 
 ### O7 Molten rock takes oxygen (`ferricOf`, `oxygenIn`, `oxygenShared`)
 
@@ -97,12 +101,14 @@ Elsewhere:
 
 - A free Venus of 2.5 oceans keeps 38 to 42 bar of oxygen at detail 1 to 8 (gate `venus`) where Venus holds at most 1, and one of 2 to 12.2 oceans 8 to 323 bar. Its carbon comes with its water, so a Venus with less water has too little carbon dioxide, and sinks that take tens of bar are lacking; its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take about 10^12 years a bar (computed here). How it lost its oxygen is not settled (E6). Issue #47.
 - The melt and the sulfur of an Earth with no life give off 0.68·10^12 a year (E1) where its volcanoes give 4.8 ± 3.6·10^12 (Kasting 2013); `gases.md` has the melt's. Its volcanoes give off 0.15·10^12 mol of sulfur a year where Holland (2002) gives 0.3 to 1 (E9). Issue #48.
+- An Earth lays all the sulfur of its volcanoes as pyrite at every age, and would at the oxygen of now, where Holland (2002) lays about half of new sulfur as pyrite and Canfield (2004) about 0.3 of all sulfur now (E10): its sea keeps no sulfate, and the share of what life makes that is not breathed is 26 times its sulfur. No issue yet.
 - The f of Holland (2002) as Kump and Barley (2007) write it is −4.2 for the gas of an Earth under its sea and −0.9 for all of it, where vents give 1.04 and all volcanoes some 0.69: its gas carries 14 molecules of carbon dioxide for each atom of sulfur (E9). Issue #48.
 - The air Krissansen-Totton and others (2021) find rich in oxygen around a Sun over about 50 oceans or under 0.3 is not made: it starts from slow escape past a cold top of 210 K, where ours is at 145 K (E8). Issue #49.
 - The oxygen magma takes does not oxidize its gas, where it would once the magma is full (Wordsworth, Schaefer and Fischer 2018). Solid rock takes none, where a mantle that turns over could take thousands of bar (Zahnle and Catling 2017, section 6.4). Issue #50.
 
 ## Left out
 
-- Hydrogen of the iron of melt that crystallizes (3·10^12 at ridges, Worman and others 2020), of rock of a still lid under its sea, of water a stratosphere lets through below the runaway; sulfur that arcs bring back from plates, most of what volcanoes give off (Kagoshima and others 2015).
+- Hydrogen of the iron of melt that crystallizes (3·10^12 at ridges, Worman and others 2020), of rock of a still lid under its sea, of water a stratosphere lets through below the runaway.
+- Sulfur that plates take down and arcs bring back, most of what volcanoes give off (Kagoshima and others 2015): the sulfur of a mantle is a share of its melt, not a stock, so what is laid stays; Canfield (2004) takes down little now and 3.6 to 9·10^11 mol a year under a sea of sulfide. The sulfate a sea keeps, sulfur of vents, pyrite and sulfate of old rock weathered and laid again (Holland 2002, his Tables A1 and A2), and whether a sea without life makes pyrite.
 - Oxygen taken by a crust under the sea, held by melt as molecules or taken by the metal of a core, for which no measure was found.
 - Carbon monoxide and sulfur in the air; the slower escape of hydrogen where hard light is too weak to drive it.

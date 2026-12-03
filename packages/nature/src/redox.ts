@@ -40,7 +40,7 @@ export interface Breathing {
   burning?: ((oxygen: number) => number) | null;
   dissolving?: number;
   weathering?: ((oxygen: number) => number) | null;
-  oxygenic?: ((oxygen: number, reducing: number, organic: number) => Lived) | null;
+  oxygenic?: ((oxygen: number, reducing: number, organic: number, sulfur: number) => Lived) | null;
 }
 
 export interface Lived {
@@ -51,6 +51,7 @@ export interface Lived {
   buried: number;
   fed: number;
   burning: number;
+  pyrite: number;
 }
 
 export interface Breath {
@@ -64,6 +65,8 @@ export interface Breath {
   methane: number;
   dissolving: number;
   weathered: number;
+  sulfur: number;
+  pyrite: number;
   lived: Lived | null;
 }
 
@@ -87,6 +90,9 @@ const VENT_SULFUR = 1500e-6 / 0.032065;
 const VENT_SULFIDE = [264, 463, 268, 80, 0].map((ppm) => (ppm * 1e-6) / 0.03408 / VENT_SULFUR);
 const VENT_DIOXIDE = [1230, 473, 192, 84, 0].map((ppm) => (ppm * 1e-6) / 0.06406 / VENT_SULFUR);
 const VENT_PAIR = [490, 359, 227, 109, 0].map((ppm) => (ppm * 1e-6) / 0.06413 / VENT_SULFUR);
+export const PYRITE_HYDROGEN = 2.5;
+export const SULFATE_HYDROGEN = 1;
+export const PYRITE_OXYGEN = (PYRITE_HYDROGEN + SULFATE_HYDROGEN) / 2;
 const NO_FLOWS: Flows = {
   swept: 0,
   renewed: 0,
@@ -122,6 +128,14 @@ export function sulfurOf(pressure: number): number {
   return (
     MELT_SULFUR * (3 * ventedAlong(pressure, VENT_SULFIDE) + 4 * ventedAlong(pressure, VENT_PAIR))
   );
+}
+
+export function laidSulfurOf(melt: number, sea: number, floor: number, air: number): number {
+  return ERUPTED * melt * (sea * degassedSulfurOf(floor) + (1 - sea) * degassedSulfurOf(air));
+}
+
+export function pyriteOf(sulfur: number, unpaid: number): number {
+  return Math.min(sulfur, Math.max(0, unpaid) / PYRITE_OXYGEN);
 }
 
 export function sulfurRatioOf(pressure: number): number {
@@ -284,10 +298,13 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     step.air,
   );
   const reducing = reducingOf(given);
+  const sulfur =
+    step.melt === null && step.sea > 0 ? laidSulfurOf(melt, step.sea, step.floor, step.air) : 0;
   const weathering = step.weathering ?? null;
   const weatheredAt = (oxygen: number) => (weathering === null ? 0 : weathering(oxygen));
   const breathing = step.oxygenic ?? null;
-  const wanted = breathing === null ? 0.5 * reducing * span : 0;
+  const gas = breathing === null ? 0.5 * reducing * span : 0;
+  const wanted = breathing === null ? gas + 0.5 * SULFATE_HYDROGEN * sulfur * span : 0;
   const paid = step.melt === null ? Math.min(held, wanted) : 0;
   const left = held - paid;
   const taking = Math.min(left, drying * span);
@@ -297,10 +314,10 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     breathing === null
       ? null
       : oxygenLivedOf(left - taking, span, ledger.oxygen + ledger.dissolved, (oxygen) =>
-          breathing(oxygen, fed, weatheredAt(oxygen)),
+          breathing(oxygen, fed, weatheredAt(oxygen), sulfur),
         );
   const lived =
-    breathing === null || free === null ? null : breathing(free, fed, weatheredAt(free));
+    breathing === null || free === null ? null : breathing(free, fed, weatheredAt(free), sulfur);
   const burning = step.burning ?? null;
   const used =
     free === null
@@ -323,8 +340,10 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     wanted,
   );
   const unpaid = wanted - paid - shared.paid;
-  const unburnt = wanted > 0 ? Math.max(0, unpaid) / wanted : 0;
-  const methane = unburnt * methaneOf(given);
+  const laid = lived === null ? pyriteOf(sulfur * span, unpaid) : 0;
+  const unspent = Math.max(0, unpaid) - PYRITE_OXYGEN * laid;
+  const unburnt = gas > 0 ? Math.min(1, Math.max(0, unpaid) / gas) : 0;
+  const methane = Math.min(unburnt * methaneOf(given), span > 0 ? unspent / (2 * span) : 0);
   const below = Math.max(0, after - shared.paid - shared.aloft);
   const taken = step.melt === null ? 0 : below;
   const staying = bath > 0 ? pool / bath : 1;
@@ -345,14 +364,17 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     taking: span > 0 ? taking / span : 0,
     sink:
       lived === null
-        ? 0.5 * reducing + drying - step.oxygen + (span > 0 ? used / span : 0)
+        ? (span > 0 ? (wanted - PYRITE_OXYGEN * laid + used) / span : 0.5 * reducing) +
+          drying -
+          step.oxygen
         : drying - step.oxygen - lived.rate,
-    spare:
-      span > 0 ? Math.max(0, (2 * Math.max(0, unpaid)) / span - METHANE_HYDROGEN * methane) : 0,
+    spare: span > 0 ? Math.max(0, (2 * unspent) / span - METHANE_HYDROGEN * methane) : 0,
     burning: lived === null ? (span > 0 ? burnt / span : 0) : lived.burning,
     methane,
     dissolving: step.dissolving ?? 0,
     weathered,
+    sulfur,
+    pyrite: lived === null ? (span > 0 ? laid / span : 0) : lived.pyrite,
     lived,
   };
 }

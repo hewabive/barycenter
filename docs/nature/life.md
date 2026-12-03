@@ -16,7 +16,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
   - a band whose coldest is under 293 K (`COLD_PLACE`), their place under about 20 °C;
   - feedstock: methane over 0.1 (`REDUCED_LEAST`) of carbon dioxide by mole, over which the air rains 10^9 molecules of cyanide a cm² a second, under it 10^5 (Wogan and others 2023), or an impactor of 4·10^20 kg (`FEEDING_LEAST`) or more, the least that makes such an air in their most hopeful case (5·10^21 in their least), for 10^6 years (`FEEDING_YEARS`; their figure 6) from the start of the step that keeps it, used as it rains (chosen for play).
 - Vents (Martin and others 2008; Russell and others 2014; Lane and Martin 2012) ask a sea, open or under ice, its pores gathering from however wide (Baaske and others 2007); serpentine under plates (`oxygen.md` O3), not bared by impacts (chosen for play); carbon dioxide in the air; and oxygen under 10^-5 of the Earth's 0.2095 by mole (`OXIC_LEAST`), as E31.
-- In the walk, and with no record of impacts, the surface is fed by its air alone; again in `system.ts` after the record (`impacts.md`), by impacts too. The record keeps the open time by path (`surface`, `vents`).
+- In the walk, with no record of impacts, the surface is fed by air alone; again in `system.ts` after the record (`impacts.md`), by impacts too. The record keeps the open time by path (`surface`, `vents`).
 - A step holds its state until the next (`heat.md`).
 
 ### L2 The origin (`originOf`)
@@ -52,10 +52,10 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 
 ### L7 What it makes decays (`livedOf`, `omegaOf`)
 
-- From its onset the biosphere of Goldblatt and others (2006, their supplement, equations 1 to 3) stands in the balance of the step (`oxygen.md` O1), oxygen no longer paying first: N made, r all the gas that reduces of O1 with rock's methane, a carbon for two hydrogen, w what the store weathers (L5).
+- From its onset the biosphere of Goldblatt and others (2006, their supplement, equations 1 to 3) stands in the balance of the step (`oxygen.md` O1), oxygen no longer paying first: N made, r all the gas that reduces of O1 with rock's methane, a carbon for two hydrogen, s the sulfur a sea lays (O6), w what the store weathers (L5).
 - It buries B, 0.2 (`ORGANIC_SHARE`) of the carbon coming into air and sea in the step (Kasting 2013, equation 17; Archean 0.14, Hayes and Waldbauer 2006): what mantle, arcs and stored carbonate give or weather (`carbon.md` C3, C4) and w; at most N + r.
 - Of the rest respiration takes γ = O/(dγ + O), dγ = 1.36·10^19 mol (`PASTEUR`), the rest makes half a methane a carbon, and methanotrophs take δ = O/(dδ + O) of it, dδ = 2.73·10^17 mol (`METHANOTROPHS`); O in mol as M5 takes it, Ω = (1 − γ)(1 − δ).
-- Methane ½Ω(N + r − B) goes to `methane.md` M1, the hydrogen light frees joining r; oxygen ΩN − (1 − Ω)(r − B) less w, B weathered in the step (L5), what M5 burns and one for each methane that escapes (M2). The oxygen of the step is where this meets what it starts with, sought from where it starts: of two balances it keeps the nearer.
+- Of Ω(N + r + ½s − B) pyrite takes 1.75 an atom first, the methane of the rest goes to `methane.md` M1, the hydrogen light frees joining r; oxygen ΩN − (1 − Ω)(r + ½s − B) less w, B weathered in the step (L5), what M5 burns and one for each methane that escapes (M2). The oxygen of the step is where this meets what it starts with, sought from where it starts: of two balances it keeps the nearer.
 
 ### L8 The record (`lineageOf`)
 
@@ -72,11 +72,11 @@ In [evidence](evidence/life.md), with what life makes.
 - The air of a step is made before the impacts of the record are drawn, so life that one ends, or whose oxygenic life it ends, still makes its gases there, and life its cyanide starts does not; the record, the name and the look follow the impacts.
 - Ultraviolet is taken at the top of the air, where Rimmer and others (2018, their figure 2) take it at the ground under a bar of nitrogen and carbon dioxide: a quiet star of 4400 K, their K5 that meets their gate there, sends 11 times it at the top in the light of the Earth, so the surface opens for stars down to about 3650 K (computed here).
 - The cold path of Miyakawa and others (2002), cyanide gathered by freezing, is left out; so are the sulfite and phosphate the surface asks, and the cyanide, which is not followed. The bounds of Wogan and others (2023), for the Earth, are given to every body.
-- A growing body is quiet: no heat of growth, no giant impact before the last, no impact before its record, where Zahnle and others (2007) find the Earth habitable 10 to 20 million years after its last at the soonest, as the evidence gives (issue #33).
+- A growing body is quiet: no heat of growth, no giant impact before the last, no impact before its record, where Zahnle and others (2007) find the Earth habitable 10 to 20 million years after its last at the soonest (issue #33; the evidence).
 - The air keeps no hydrogen, where the sea of Ozaki and others (2018), taking it at 0.013 cm a second, would leave 2·10^-5 bar at 20 Tmol a year (computed here).
 - The store takes its share of what the balance of a step removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ by more (not measured).
-- Store, burial, biosphere: Claire and others (2006), Kasting (2013) and Goldblatt and others (2006), unfitted; Goldblatt's r is net of plates and of the iron and sulfide the sea buries, which O1 counts as reaching the air.
-- The card's Earth takes in 19 to 20·10^12 mol a year, to Kasting's (2013) 39, 27 of rock; buries 3.7 to 4, weathers 1.6 to 2.1 of the store, to Holland's (2002) 10 ± 3.3 and 7.5 ± 2.5, never oxidizing by itself.
+- Store, burial, biosphere: Claire and others (2006), Kasting (2013) and Goldblatt and others (2006), unfitted; Goldblatt's r is net of plates and of the iron and sulfide the sea buries; its iron reaches the air here.
+- The card's Earth takes in and buries under half what Kasting (2013) and Holland (2002) give, never oxidizing by itself (`evidence/oxygen.md` E10).
 - The balance takes its oxygen share from the last air kept.
 
 ## Left out

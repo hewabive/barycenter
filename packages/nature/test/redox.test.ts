@@ -11,9 +11,12 @@ import {
   EMPTY_LEDGER,
   escapeOf,
   hydrogenOf,
+  laidSulfurOf,
   methaneOf,
+  PYRITE_HYDROGEN,
   reducingOf,
   reductantsOf,
+  SULFATE_HYDROGEN,
   sulfurOf,
   sulfurRatioOf,
 } from "../src/redox.ts";
@@ -129,7 +132,11 @@ test("the hydrogen rock gives as methane is not counted again as hydrogen, and o
   const dry = breathOf(EMPTY_LEDGER, step);
   assert.ok(dry.methane > 0.1 * TERA, `${dry.methane / TERA}`);
   assert.ok(Math.abs(dry.methane / methaneOf(dry.given) - 1) < 1e-12);
-  const hydrogen = dry.spare + 4 * dry.methane;
+  const hydrogen =
+    dry.spare +
+    4 * dry.methane +
+    PYRITE_HYDROGEN * dry.pyrite -
+    SULFATE_HYDROGEN * (dry.sulfur - dry.pyrite);
   assert.ok(Math.abs(hydrogen / reducingOf(dry.given) - 1) < 1e-9, `${hydrogen / TERA}`);
   const wet = breathOf(EMPTY_LEDGER, { ...step, freed: OCEAN_OXYGEN });
   assert.equal(wet.methane, 0);
@@ -203,4 +210,51 @@ test("weathering of the organic store takes one oxygen for each carbon at the ox
   const none = breathOf(EMPTY_LEDGER, { ...dry, weathering });
   assert.equal(none.weathered, 0);
   assert.equal(none.spare, breathOf(EMPTY_LEDGER, dry).spare);
+});
+
+test("the sulfur of volcanoes ends as pyrite while the gas that reduces is left and as sulfate where oxygen is, as Holland finds", () => {
+  const span = 1e8 * YEAR;
+  const step = {
+    time: span,
+    flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
+    freed: 0,
+    volcanic: TERA,
+    plates: true,
+    sea: EARTH_SEA,
+    floor: 4e7,
+    air: EARTH_AIR,
+    mantle: 0.675 * EARTH_MASS,
+    oxygen: 0,
+    melt: null,
+    ocean: null,
+    cover: { moles: 0, weight: 0, press: PULL / FACE },
+  };
+  const near = (value: number, wanted: number) =>
+    Math.abs(value - wanted) <= 1e-9 * Math.abs(wanted);
+  const laid = laidSulfurOf(EARTH_MELT, EARTH_SEA, 4e7, EARTH_AIR);
+  const freeing = (freed: number) => freed / 0.032;
+  const taken = (freed: number, breath: ReturnType<typeof breathOf>) =>
+    (freeing(freed) - breath.ledger.oxygen - breath.ledger.dissolved) / span - breath.taking;
+  const hydrogenOf = (freed: number, breath: ReturnType<typeof breathOf>) =>
+    2 * taken(freed, breath) +
+    (PYRITE_HYDROGEN + SULFATE_HYDROGEN) * breath.pyrite +
+    breath.spare +
+    4 * breath.methane;
+  const dry = breathOf(EMPTY_LEDGER, step);
+  assert.ok(near(dry.sulfur, laid), `${dry.sulfur / TERA}`);
+  assert.ok(near(dry.pyrite, laid), `${dry.pyrite / laid}`);
+  assert.ok(near(hydrogenOf(0, dry), reducingOf(dry.given) + SULFATE_HYDROGEN * laid));
+  const owed = 0.5 * reducingOf(dry.given) * span * 0.032;
+  for (const freed of [OCEAN_OXYGEN, owed + 0.4 * laid * span * 0.032]) {
+    const breath = breathOf(EMPTY_LEDGER, { ...step, freed });
+    assert.ok(breath.pyrite >= 0 && breath.pyrite < laid, `${breath.pyrite / laid}`);
+    assert.ok(
+      near(hydrogenOf(freed, breath), reducingOf(breath.given) + SULFATE_HYDROGEN * laid),
+      `${hydrogenOf(freed, breath) / TERA}`,
+    );
+  }
+  assert.equal(breathOf(EMPTY_LEDGER, { ...step, freed: OCEAN_OXYGEN }).pyrite, 0);
+  const dried = breathOf(EMPTY_LEDGER, { ...step, sea: 0 });
+  assert.equal(dried.sulfur, 0);
+  assert.ok(near(dried.spare + 4 * dried.methane, reducingOf(dried.given)));
 });

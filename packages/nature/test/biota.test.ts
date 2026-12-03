@@ -24,7 +24,7 @@ import {
 import { EARTH_REDOX, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import { recordOf, widening } from "../src/record.ts";
-import { escapeOf } from "../src/redox.ts";
+import { escapeOf, PYRITE_OXYGEN } from "../src/redox.ts";
 import { formed } from "../src/shaped.ts";
 import type { Site } from "../src/sites.ts";
 import { type Biota, GASES, type Living, type Physics, type Surface } from "../src/types.ts";
@@ -448,13 +448,14 @@ test("an Earth whose organic store is settled keeps oxygen under 10^-5 of now or
   assert.ok(rich.length === 1 && rich[0] > 5e-3, `${rich}`);
 });
 
-test("what oxygenic life makes and buries keeps the gas that reduces", () => {
+test("what oxygenic life makes and buries keeps the gas that reduces and the sulfur it lays", () => {
   const { escaping } = escapeOf(FACE, gravityOf(EARTH_MASS, EARTH_RADIUS), [EARTH_AIR], [28.96]);
   for (const share of [0, 1e-12, 1e-8, 1e-5, 0.02, 0.2]) {
-    for (const [reducing, organic, coming] of [
-      [10, 0, 7],
-      [3, 8, 40],
-      [0.1, 0, 1e6],
+    for (const [reducing, organic, coming, sulfur] of [
+      [10, 0, 7, 0],
+      [3, 8, 40, 0.2],
+      [0.1, 0, 1e6, 0],
+      [0.1, 0, 1, 1e6],
     ]) {
       let held = methaneHeld(0, FACE, escaping);
       const lived = livedOf(
@@ -468,9 +469,12 @@ test("what oxygenic life makes and buries keeps the gas that reduces", () => {
           held = methaneHeld(flux, FACE, escaping, share, again);
           return held;
         },
+        sulfur * TERA,
       );
-      const leaving = lived.buried + held.fled / 4 - lived.rate;
-      assert.ok(near(leaving, (reducing + organic) * TERA, 1e-9), `${share}: ${leaving / TERA}`);
+      assert.ok(lived.pyrite >= 0 && lived.pyrite <= sulfur * TERA, `${lived.pyrite / TERA}`);
+      const leaving = lived.buried + held.fled / 4 + PYRITE_OXYGEN * lived.pyrite - lived.rate;
+      const asked = (reducing + organic + 0.5 * sulfur) * TERA;
+      assert.ok(near(leaving, asked, 1e-9), `${share}: ${leaving / TERA}`);
     }
   }
 });
