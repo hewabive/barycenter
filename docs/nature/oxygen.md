@@ -101,6 +101,7 @@ Elsewhere:
 
 - A free Venus of 2.5 oceans keeps 38 to 42 bar of oxygen at detail 1 to 8 (gate `venus`) where Venus holds at most 1, and one of 2 to 12.2 oceans 8 to 323 bar. Its carbon comes with its water, so a Venus with less water has too little carbon dioxide, and sinks that take tens of bar are lacking; its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take about 10^12 years a bar (computed here). How it lost its oxygen is not settled (E6). Issue #47.
 - The melt and the sulfur of an Earth with no life give off 0.68·10^12 a year (E1) where its volcanoes give 4.8 ± 3.6·10^12 (Kasting 2013); `gases.md` has the melt's. Its volcanoes give off 0.15·10^12 mol of sulfur a year where Holland (2002) gives 0.3 to 1 (E9). Issue #48.
+- Hydrogen of the iron of melt that crystallizes, made ferric by the water of the melt, is left out: 3·10^12 mol a year at the ridges now, a lower bound (Worman and others 2020), 0.4 of the gas that reduces once added. With it, at detail 1 and 8, the card's Earth keeps under 10^-6 of the oxygen of now at every age, K 0.6 to 0.9 (computed here), as it buries 3.9 to 4.3·10^12 mol of carbon a year now where Holland (2002) gives 10 ± 3.3 (E10). No issue yet.
 - An Earth lays all the sulfur of its volcanoes as pyrite at every age, and would at the oxygen of now, where Holland (2002) lays about half of new sulfur as pyrite and Canfield (2004) about 0.3 of all sulfur now (E10): its sea keeps no sulfate, and the share of what life makes that is not breathed is 26 times its sulfur. No issue yet.
 - The f of Holland (2002) as Kump and Barley (2007) write it is −4.2 for the gas of an Earth under its sea and −0.9 for all of it, where vents give 1.04 and all volcanoes some 0.69: its gas carries 14 molecules of carbon dioxide for each atom of sulfur (E9). Issue #48.
 - The air Krissansen-Totton and others (2021) find rich in oxygen around a Sun over about 50 oceans or under 0.3 is not made: it starts from slow escape past a cold top of 210 K, where ours is at 145 K (E8). Issue #49.
@@ -108,7 +109,8 @@ Elsewhere:
 
 ## Left out
 
-- Hydrogen of the iron of melt that crystallizes (3·10^12 at ridges, Worman and others 2020), of rock of a still lid under its sea, of water a stratosphere lets through below the runaway.
+- Hydrogen of rock of a still lid under its sea, of water a stratosphere lets through below the runaway.
+- Iron of vents laid as magnetite in a sea without oxygen: probably under 3·10^12 mol a year while the great banded iron was laid, ten times the vents of now, taking 5·10^11 mol of oxygen as magnetite (Holland 2006), 10^12 of hydrogen, a third an iron, and 1.5·10^12 were all of it made ferric, half an iron (Kasting 2013, after his equation 5). Kasting counts the magnetite of banded iron and of serpentine as one term; that of serpentine is counted here (O3).
 - Sulfur that plates take down and arcs bring back, most of what volcanoes give off (Kagoshima and others 2015): the sulfur of a mantle is a share of its melt, not a stock, so what is laid stays; Canfield (2004) takes down little now and 3.6 to 9·10^11 mol a year under a sea of sulfide. The sulfate a sea keeps, sulfur of vents, pyrite and sulfate of old rock weathered and laid again (Holland 2002, his Tables A1 and A2), and whether a sea without life makes pyrite.
 - Oxygen taken by a crust under the sea, held by melt as molecules or taken by the metal of a core, for which no measure was found.
 - Carbon monoxide and sulfur in the air; the slower escape of hydrogen where hard light is too weak to drive it.

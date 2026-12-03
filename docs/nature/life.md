@@ -16,7 +16,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
   - a band whose coldest is under 293 K (`COLD_PLACE`), their place under about 20 °C;
   - feedstock: methane over 0.1 (`REDUCED_LEAST`) of carbon dioxide by mole, over which the air rains 10^9 molecules of cyanide a cm² a second, under it 10^5 (Wogan and others 2023), or an impactor of 4·10^20 kg (`FEEDING_LEAST`) or more, the least that makes such an air in their most hopeful case (5·10^21 in their least), for 10^6 years (`FEEDING_YEARS`; their figure 6) from the start of the step that keeps it, used as it rains (chosen for play).
 - Vents (Martin and others 2008; Russell and others 2014; Lane and Martin 2012) ask a sea, open or under ice, its pores gathering from however wide (Baaske and others 2007); serpentine under plates (`oxygen.md` O3), not bared by impacts (chosen for play); carbon dioxide in the air; and oxygen under 10^-5 of the Earth's 0.2095 by mole (`OXIC_LEAST`), as E31.
-- In the walk, with no record of impacts, the surface is fed by air alone; again in `system.ts` after the record (`impacts.md`), by impacts too. The record keeps the open time by path (`surface`, `vents`).
+- In the walk the surface is fed by air alone; again in `system.ts` after the record (`impacts.md`), by impacts too. The record keeps the open time by path (`surface`, `vents`).
 - A step holds its state until the next (`heat.md`).
 
 ### L2 The origin (`originOf`)
@@ -70,13 +70,13 @@ In [evidence](evidence/life.md), with what life makes.
 
 - The rate is the same in every sea, star and time, where Spiegel and Turner (2012) note it may change. A sea frozen over keeps liquid however cold.
 - The air of a step is made before the impacts of the record are drawn, so life that one ends, or whose oxygenic life it ends, still makes its gases there, and life its cyanide starts does not; the record, the name and the look follow the impacts.
-- Ultraviolet is taken at the top of the air, where Rimmer and others (2018, their figure 2) take it at the ground under a bar of nitrogen and carbon dioxide: a quiet star of 4400 K, their K5 that meets their gate there, sends 11 times it at the top in the light of the Earth, so the surface opens for stars down to about 3650 K (computed here).
-- The cold path of Miyakawa and others (2002), cyanide gathered by freezing, is left out; so are the sulfite and phosphate the surface asks, and the cyanide, which is not followed. The bounds of Wogan and others (2023), for the Earth, are given to every body.
+- Ultraviolet is taken at the top of the air, where Rimmer and others (2018, their figure 2) take it at the ground under a bar of nitrogen and carbon dioxide, which their K5 of 4400 K meets: the surface opens for quiet stars down to about 3650 K (the evidence).
+- The cold path of Miyakawa and others (2002), cyanide gathered by freezing, is left out; so are the sulfite and phosphate the surface asks; cyanide is not followed. The bounds of Wogan and others (2023), for the Earth, are given to every body.
 - A growing body is quiet: no heat of growth, no giant impact before the last, no impact before its record, where Zahnle and others (2007) find the Earth habitable 10 to 20 million years after its last at the soonest (issue #33; the evidence).
 - The air keeps no hydrogen, where the sea of Ozaki and others (2018), taking it at 0.013 cm a second, would leave 2·10^-5 bar at 20 Tmol a year (computed here).
 - The store takes its share of what the balance of a step removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ by more (not measured).
-- Store, burial, biosphere: Claire and others (2006), Kasting (2013) and Goldblatt and others (2006), unfitted; Goldblatt's r is net of plates and of the iron and sulfide the sea buries; its iron reaches the air here.
-- The card's Earth takes in and buries under half what Kasting (2013) and Holland (2002) give, never oxidizing by itself (`evidence/oxygen.md` E10).
+- Store, burial, biosphere: Claire and others (2006), Kasting (2013) and Goldblatt and others (2006), unfitted; Goldblatt's r is net of plates and of the iron and sulfide buried; the iron reaches the air here.
+- No Great Oxidation by itself: all sources and sinks grow with melt, as burial's carbon does, so K (Kasting 2013) stays near flat: the lone Earth never oxidizes, the card's at its oxygenic onset; the carbon a body holds (issue #59) and the detail decide (`evidence/oxygen.md` E10).
 - The balance takes its oxygen share from the last air kept.
 
 ## Left out

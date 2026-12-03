@@ -18,6 +18,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E3 Land of the Earth through time (S5)
 
 - A lone Earth of 4.12 oceans has 0.04 of its surface dry 4 billion years ago, 0.054 at 3.5, 0.061 at 3.3, 0.072 at 3.0, 0.092 at 2.5, 0.114 at 2.0, 0.19 at 1.0 and 0.284 now (computed here).
+- The Earth of the tests of life (`biota.test.ts`) has 0.060 dry 3 billion years ago, 0.076 at 2.6, 0.099 at 2.0, 0.159 at 1.0 and 0.257 now, the card's Earth 0.054, 0.062, 0.083, 0.122 and 0.209 (computed here, detail 1; at detail 8 within 0.011).
 - Flament and others (2013, figure 8): less than 4 percent before 2.5 billion years, near-total flooding 3.3 to 3.5 billion years ago, about 8 percent at 2.0, and less than 7 percent in the Archean with a relief that does not change; they find the sea 1450 to 1850 m higher in the Archean.
 - Rey and others (2024): no more than 3 to 4 percent before the late Archean. Korenaga and others (2017, figure 4): about 0.03 at 3.0 and 0.30 to 0.32 from 2.5 billion years on in their reference case. Bindeman and others (2018) and Korenaga (2021): land coming out about 2.5 billion years ago.
 
