@@ -97,6 +97,7 @@ const ARC_SHARE = 0.27;
 const LAND_WEATHERING = 6.15e12 / YEAR;
 const STORE_GIVING = 6.65e12 / YEAR;
 const STORE_EARTH = 5.0e21;
+const CARBONATE_WEATHERING = 8e12 / YEAR;
 const STORE_PACE = STORE_GIVING / (STORE_EARTH * EARTH_MELT);
 const SHELF_SHARE = 0.59;
 const ORGANIC_EARTH = 1.66e21;
@@ -112,6 +113,7 @@ export const EARTH_WASH = 8.9194e-7;
 const EARTH_TAKEN = 237.91;
 const EARTH_WASHED = EARTH_WASH / (EARTH_LAND * EARTH_THAWED);
 const EARTH_RUNOFF = (WASH_LIMIT * EARTH_WASHED) / (WASH_LIMIT - EARTH_WASHED);
+const EARTH_DRAINED = EARTH_LAND * EARTH_THAWED * EARTH_RUNOFF;
 const BASALT_ENERGY = 75e3;
 const GAS_CONSTANT = 8.314;
 const SPREAD_POWER = 0.47;
@@ -251,6 +253,20 @@ export function washedOf(wash: Wash, heat: number): number {
     sum += (wash.bare[band] * runoff * WASH_LIMIT) / (runoff + WASH_LIMIT);
   }
   return wash.runoff.length > 0 ? (wash.land * sum) / wash.runoff.length : 0;
+}
+
+export function drainedOf(wash: Wash): number {
+  let sum = 0;
+  for (let band = 0; band < wash.runoff.length; band++) {
+    sum += wash.bare[band] * wash.runoff[band];
+  }
+  return wash.runoff.length > 0 ? (wash.land * sum) / wash.runoff.length : 0;
+}
+
+export function carbonateWeatheredOf(store: number, wash: Wash): number {
+  return (
+    (CARBONATE_WEATHERING * Math.max(0, store) * drainedOf(wash)) / (STORE_EARTH * EARTH_DRAINED)
+  );
 }
 
 export function halfwayWash(used: Wash, found: Wash): Wash {

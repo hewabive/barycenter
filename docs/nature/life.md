@@ -53,7 +53,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts` (what life makes), `
 ### L7 What it makes decays (`livedOf`, `omegaOf`)
 
 - From its onset the biosphere of Goldblatt and others (2006, their supplement, equations 1 to 3) stands in the balance of the step (`oxygen.md` O1), oxygen no longer paying first: N made, r all the gas that reduces of O1 with rock's methane, a carbon for two hydrogen, w what the store weathers (L5).
-- It buries B, 0.2 (`ORGANIC_SHARE`) of the carbon coming into air and sea in the step (Kasting 2013, equation 17; Archean 0.14, Hayes and Waldbauer 2006): what mantle, arcs and stored carbonate give (`carbon.md` C3, C4) and w; at most N + r.
+- It buries B, 0.2 (`ORGANIC_SHARE`) of the carbon coming into air and sea in the step (Kasting 2013, equation 17; Archean 0.14, Hayes and Waldbauer 2006): what mantle, arcs and stored carbonate give or weather (`carbon.md` C3, C4) and w; at most N + r.
 - Of the rest respiration takes γ = O/(dγ + O), dγ = 1.36·10^19 mol (`PASTEUR`), the rest makes half a methane a carbon, and methanotrophs take δ = O/(dδ + O) of it, dδ = 2.73·10^17 mol (`METHANOTROPHS`); O in mol as M5 takes it, Ω = (1 − γ)(1 − δ).
 - Methane ½Ω(N + r − B) goes to `methane.md` M1, the hydrogen light frees joining r; oxygen ΩN − (1 − Ω)(r − B) less w, B weathered in the step (L5), what M5 burns and one for each methane that escapes (M2). The oxygen of the step is where this meets what it starts with, sought from where it starts: of two balances it keeps the nearer.
 
@@ -76,7 +76,7 @@ In [evidence](evidence/life.md), with what life makes.
 - The air keeps no hydrogen, where the sea of Ozaki and others (2018), taking it at 0.013 cm a second, would leave 2·10^-5 bar at 20 Tmol a year (computed here).
 - The store takes its share of what the balance of a step removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ by more (not measured).
 - Store, burial, biosphere: Claire and others (2006), Kasting (2013) and Goldblatt and others (2006), unfitted; Goldblatt's r is net of plates and of the iron and sulfide the sea buries, which O1 counts as reaching the air.
-- What comes in lacks carbonate weathered, 24 of the Earth's 39·10^12 mol a year (Kasting 2013): the card's Earth buries 2.2·10^12 mol a year, to Holland's (2002) 10 ± 3.3, never oxidizing for its own reason (the evidence).
+- The card's Earth takes in 19 to 20·10^12 mol a year, to Kasting's (2013) 39, 27 of rock; buries 3.7 to 4, weathers 1.6 to 2.1 of the store, to Holland's (2002) 10 ± 3.3 and 7.5 ± 2.5, never oxidizing by itself.
 - The balance takes its oxygen share from the last air kept.
 
 ## Left out

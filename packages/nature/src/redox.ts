@@ -38,6 +38,7 @@ export interface Breathing {
   ocean: Sea | null;
   cover: Cover;
   burning?: ((oxygen: number) => number) | null;
+  dissolving?: number;
   weathering?: ((oxygen: number) => number) | null;
   oxygenic?: ((oxygen: number, reducing: number, organic: number) => Lived) | null;
 }
@@ -61,6 +62,7 @@ export interface Breath {
   spare: number;
   burning: number;
   methane: number;
+  dissolving: number;
   weathered: number;
   lived: Lived | null;
 }
@@ -349,6 +351,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
       span > 0 ? Math.max(0, (2 * Math.max(0, unpaid)) / span - METHANE_HYDROGEN * methane) : 0,
     burning: lived === null ? (span > 0 ? burnt / span : 0) : lived.burning,
     methane,
+    dissolving: step.dissolving ?? 0,
     weathered,
     lived,
   };

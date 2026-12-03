@@ -25,7 +25,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 8ec1f0fc25e4d9cb and `p
 | E29 | hydrogen of a living Earth 2.7 billion years ago | C | 8 of 8 | held | passes |
 | E30 | carbon dioxide of a living Earth 2.69 and 2.46 billion years ago | C | 8 of 8 | held | passes |
 | E31 | oxygen of a living Earth 3.0 and 2.6 billion years ago | C | 2 of 8 | fragile | passes |
-| E32 | oxygen of a living Earth 2.0 and 1.0 billion years ago | C | 1 of 8 | fails | fails |
+| E32 | oxygen of a living Earth 2.0 and 1.0 billion years ago | C | 6 of 8 | held | fails |
 | E33 | when the oxygen of a living Earth first rose | C | 0 of 8 | fails | fails |
 | E34 | ground and open sea of a living Earth 3.5 to 2.5 billion years ago | C | 7 of 8 | held | passes |
 | M1 | heat flow of the Moon | C | 8 of 8 | held | passes |
@@ -109,19 +109,19 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 8ec1f0fc25e4d9cb and `p
 | E25 | Earth | core stirred | yes | 1 | 1 | 1 |
 | E26 | Earth | water lost | at most 0.5 oceans | 0.0453 | 0.0159 to 0.0478 | 0.0453 |
 | E27 | Earth | methane | 1 to 10 ppm | 15.2 | 14.5 to 16 | 14.6 |
-| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 1.35 | 0.0122 to 194 | 148 |
-| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 36.5 | 5.58e-4 to 335 | 209 |
+| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 1.13 | 0.0122 to 165 | 125 |
+| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 28.3 | 5.58e-4 to 306 | 189 |
 | E29 | living Earth, 2.7 Gyr ago | hydrogen | at most 0.01 bar | 0 | 0 | 0 |
-| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.133 | 0.068 to 0.455 | 0.102 |
-| E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0939 | 0.0413 to 0.379 | 0.061 |
-| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 0.275 | 2.30e-7 to 1.36 | 2.50e-7 |
-| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 0.0113 | 1.25e-7 to 2.59 | 1.63e-7 |
-| E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 3.11e-5 | 1.43e-7 to 0.183 | 1.68e-7 |
-| E32 | living Earth, 1 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.71e-6 | 1.86e-7 to 0.0124 | 2.06e-7 |
+| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.134 | 0.0658 to 0.455 | 0.0982 |
+| E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0939 | 0.0395 to 0.379 | 0.0579 |
+| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 0.297 | 2.71e-7 to 1.36 | 2.98e-7 |
+| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 0.0149 | 1.33e-7 to 2.59 | 1.75e-7 |
+| E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 3.88e-4 | 1.59e-7 to 0.183 | 1.81e-7 |
+| E32 | living Earth, 1 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 2.55e-5 | 2.31e-7 to 0.0124 | 2.33e-7 |
 | E33 | living Earth | first oxygen over 10^-5 of today's | 1.8 to 2.7 Gyr ago | 2.79 | 2.79 | none |
 | E34 | living Earth, 3.5 Gyr ago | ground | 268 to 325 K | 315 | 301 to 333 | 300 |
-| E34 | living Earth, 3 Gyr ago | ground | 268 to 325 K | 309 | 293 to 328 | 293 |
-| E34 | living Earth, 2.5 Gyr ago | ground | 268 to 325 K | 306 | 290 to 328 | 288 |
+| E34 | living Earth, 3 Gyr ago | ground | 268 to 325 K | 309 | 293 to 328 | 292 |
+| E34 | living Earth, 2.5 Gyr ago | ground | 268 to 325 K | 306 | 289 to 328 | 287 |
 | E34 | living Earth, 3.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E34 | living Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E34 | living Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |

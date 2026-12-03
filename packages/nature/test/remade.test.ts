@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED, type Line, type Reader, type Status } from "../solar/card.ts";
 import { scored, sealedLine, sheetOf, type Told, valuesOf } from "../solar/score.ts";
+import { audits } from "../src/books.ts";
 import { warmthOf } from "../src/heat.ts";
-import { HOUR } from "../src/physics.ts";
+import { HOUR, YEAR } from "../src/physics.ts";
 import {
   LIFE_AGO,
   livingEarthOf,
@@ -229,4 +230,19 @@ test("the living Earth of R0 lives from 3.8 and makes oxygen from 3.0 billion ye
   assert.deepEqual(remadeBody(run, "Earth", SOLAR_NOW, 1), lifeless);
   assert.deepEqual(remadeBody(structuredClone(RUNS.R0), "Earth", SOLAR_NOW, 1), lifeless);
   assert.deepEqual(livingEarthOf(structuredClone(RUNS.R0), SOLAR_NOW, 1), living);
+});
+
+test("the living Earth of R0 weathers carbonate now within a factor of two of the 12·10^12 mol a year of rock carbon in Kasting's 24 of bicarbonate, at detail 8", () => {
+  let dissolving = 0;
+  const audit: (typeof audits)[number] = (_, breath) => {
+    dissolving = breath?.dissolving ?? dissolving;
+  };
+  audits.push(audit);
+  try {
+    livingEarthOf(structuredClone(RUNS.R0), SOLAR_NOW, 8);
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  const now = (dissolving * YEAR) / 1e12;
+  assert.ok(now > 12 / 2 && now < 12 * 2, `${now} Tmol a year`);
 });

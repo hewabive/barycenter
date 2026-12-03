@@ -5,6 +5,7 @@ import { audits } from "../src/books.ts";
 import {
   aloftOf,
   balancedOf,
+  carbonateWeatheredOf,
   carriedOf,
   closedPartitionOf,
   EARTH_DIOXIDE,
@@ -27,6 +28,8 @@ import { sketchSystem } from "../src/index.ts";
 import { EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
+const near = (value: number, wanted: number) =>
+  Math.abs(value - wanted) <= 1e-12 * Math.max(Math.abs(value), Math.abs(wanted));
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const TERA = 1e12 / YEAR;
 const NO_FLOWS = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 };
@@ -204,6 +207,18 @@ test("carbonate laid on land waits on continents and shelves and comes back at t
     Math.abs(baked.given - hoard.store - (carried.given - (hoard.store - carried.store))) < 1e9,
   );
   assert.equal(carriedOf(hoard, { ...moment, closed: true }).store, hoard.store);
+});
+
+test("carbonate weathers on land at the pace of COPSE, by its store and the runoff of the land", () => {
+  const earth = carbonateWeatheredOf(5e21, earthly()) / TERA;
+  assert.ok(between(earth, 7.99, 8.01), `${earth} Tmol a year`);
+  assert.ok(near(carbonateWeatheredOf(2.5e21, earthly()), earth * TERA * 0.5));
+  const wider = { ...earthly(), land: 2 * EARTH_LAND };
+  assert.ok(near(carbonateWeatheredOf(5e21, wider), earth * TERA * 2));
+  const wetter = { ...earthly(), runoff: earthly().runoff.map((runoff) => 3 * runoff) };
+  assert.ok(near(carbonateWeatheredOf(5e21, wetter), earth * TERA * 3));
+  assert.equal(carbonateWeatheredOf(5e21, earthly(0)), 0);
+  assert.equal(carbonateWeatheredOf(0, earthly()), 0);
 });
 
 test("a freezing magma ocean gives most of its carbon to the air and keeps what its trapped melt holds", () => {

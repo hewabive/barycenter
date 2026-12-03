@@ -21,6 +21,7 @@ import {
   aloftOf,
   balancedOf,
   CLOSED_FLOOR,
+  carbonateWeatheredOf,
   carriedOf,
   closedPartitionOf,
   DIOXIDE_WEIGHT,
@@ -594,9 +595,9 @@ export function shaped(
       sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * radius ** 2) : 0;
     const air = books.surfaces[books.surfaces.length - 1]?.air ?? 0;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
-    const coming =
+    const carried =
       oxygenic === null || !(span > 0)
-        ? 0
+        ? null
         : carriedOf(books.hoard, {
             time,
             gathered: books.hoard.gathered,
@@ -604,7 +605,15 @@ export function shaped(
             flows,
             closed: floor > CLOSED_FLOOR,
             baked: false,
-          }).given / span;
+          });
+    const dissolving =
+      carried === null || floor > CLOSED_FLOOR
+        ? 0
+        : carbonateWeatheredOf(books.hoard.store * carried.piled, {
+            ...(trap.washing ?? earthlyWash(1 - sea, thawedOf(trap.frost), BANDS)),
+            land: 1 - sea,
+          });
+    const coming = carried === null ? 0 : carried.given / span + dissolving;
     return breathOf(books.ledger, {
       time,
       flows,
@@ -620,6 +629,7 @@ export function shaped(
       ocean,
       cover: coverOver(mass, radius, steam),
       burning,
+      dissolving,
       weathering:
         sharing === null
           ? null
@@ -1519,7 +1529,7 @@ export function shaped(
     if (carbon !== null) {
       books.hoard = carbon.hoard;
       for (const audit of audits) {
-        audit(books.hoard);
+        audit(books.hoard, breath);
       }
     }
     if (breath !== null) {
