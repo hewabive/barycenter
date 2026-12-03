@@ -1,5 +1,5 @@
-import { type Cloud, lightSpan } from "./cloud.ts";
-import { ASTRONOMICAL_UNIT, SUN_GLOW, SUN_MASS, YEAR } from "./physics.ts";
+import { type Cloud, cloudOf } from "./cloud.ts";
+import { ASTRONOMICAL_UNIT, GRAVITY, SUN_GLOW, SUN_MASS, YEAR } from "./physics.ts";
 
 export interface Hearth {
   mass: number;
@@ -19,13 +19,14 @@ export interface GasDisk {
 }
 
 const MEGAYEAR = 1e6 * YEAR;
-const ANDREWS = { level: -2.5, slope: 1.1, spread: 0.7 };
-export const MEASURED_AT = 2 * MEGAYEAR;
-const BELL_MOST = 3;
-const SPREADING = { time: MEGAYEAR, radius: 40 * ASTRONOMICAL_UNIT };
+const BORN = { mean: -1.49, spread: 0.35, least: 4e-3, most: 0.16 };
+const VISCOSITY = 2e-3;
+export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
+const WIND = { mean: -6, spread: 0.5, reach: 1000 * ASTRONOMICAL_UNIT };
 const HEAT = 280;
 const HEIGHT = 0.05;
+const RANKS = 4096;
 
 const ACKLAM = {
   low: [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269],
@@ -64,16 +65,42 @@ function cumulativeOf(deviate: number): number {
   return deviate < 0 ? (1 - error) / 2 : (1 + error) / 2;
 }
 
-const BELL_FLOOR = cumulativeOf(-BELL_MOST);
-
-export function measuredOf(mass: number, luck: number): number {
-  const deviate = deviateOf(BELL_FLOOR + luck * (1 - 2 * BELL_FLOOR));
-  const { level, slope, spread } = ANDREWS;
-  return SUN_MASS * 10 ** (level + slope * Math.log10(mass / SUN_MASS) + spread * deviate);
+function boundedOf(luck: number, least: number, most: number): number {
+  const [low, high] = [cumulativeOf(least), cumulativeOf(most)];
+  return deviateOf(low + luck * (high - low));
 }
 
-export function spreadingOf(mass: number, radius: number): number {
-  return SPREADING.time * (radius / SPREADING.radius) ** 1.5 * (mass / SUN_MASS) ** -0.5;
+export function bornOf(mass: number, luck: number): number {
+  const { mean, spread, least, most } = BORN;
+  const deviate = boundedOf(
+    luck,
+    (Math.log10(least) - mean) / spread,
+    (Math.log10(most) - mean) / spread,
+  );
+  return mass * 10 ** (mean + spread * deviate);
+}
+
+let lights: number[] | null = null;
+
+export function lightShareOf(light: number): number {
+  lights ??= Array.from({ length: RANKS }, (_, rank) => cloudOf(rank + 1).crowd.light).sort(
+    (left, right) => left - right,
+  );
+  let [low, high] = [0, RANKS];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (lights[middle] < light) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return (low + 0.5) / (RANKS + 1);
+}
+
+export function windOf(mass: number, light: number): number {
+  const { mean, spread } = WIND;
+  return (mass * 10 ** (mean + spread * deviateOf(lightShareOf(light)))) / YEAR;
 }
 
 export function gasDiskOf(
@@ -82,24 +109,29 @@ export function gasDiskOf(
   luck: number,
 ): GasDisk {
   const radius = cloud.reach;
-  const spreading = spreadingOf(star.mass, radius);
-  const end = Math.min(SELF_LIFE, lightSpan(spreading, star.mass, cloud.crowd.light));
-  const mass = measuredOf(star.mass, luck) * Math.sqrt(1 + MEASURED_AT / spreading);
-  const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
-  const heatAt = (orbit: number, time: number) =>
-    HEAT * (orbit / ASTRONOMICAL_UNIT) ** -0.5 * (star.glow(time) / SUN_GLOW) ** 0.25;
   const heightAt = (orbit: number, time: number) =>
     HEIGHT *
     (orbit / ASTRONOMICAL_UNIT) ** 0.25 *
     (star.glow(time) / SUN_GLOW) ** 0.125 *
     (star.mass / SUN_MASS) ** -0.5;
+  const heatAt = (orbit: number, time: number) =>
+    HEAT * (orbit / ASTRONOMICAL_UNIT) ** -0.5 * (star.glow(time) / SUN_GLOW) ** 0.25;
+  const turn = Math.sqrt((GRAVITY * star.mass) / radius ** 3);
+  const spreading = 1 / (3 * VISCOSITY * heightAt(radius, SPREAD_LIT) ** 2 * turn);
+  const mass = bornOf(star.mass, luck);
+  const fed = (span: number) => mass / (2 * spreading * span ** 1.5);
+  const wind = windOf(star.mass, cloud.crowd.light);
+  const blown = (wind * radius ** 2) / WIND.reach ** 2;
+  const switched = spreading * (Math.max(1, (fed(1) / blown) ** (2 / 3)) - 1);
+  const end = Math.min(SELF_LIFE, Math.max(switched, mass / (fed(1) + blown)));
+  const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
   return {
     mass,
     radius,
     spreading,
     end,
     massAt: (time) => (time < end ? mass / Math.sqrt(stretched(time)) : 0),
-    feedAt: (time) => (time < end ? mass / (2 * spreading * stretched(time) ** 1.5) : 0),
+    feedAt: (time) => (time < end ? fed(stretched(time)) : 0),
     surfaceAt: (orbit, time) => {
       if (time >= end) {
         return 0;

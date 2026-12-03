@@ -4,7 +4,7 @@ import type { Cradles, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
 
 test("a giant gathers its moons in a disk of its own while it takes gas", async () => {
-  const seeds = Array.from({ length: 16 }, (_, at) => at + 1);
+  const seeds = Array.from({ length: 16 }, (_, at) => at + 45);
   const parts = await spread<Cradles>(
     new URL("./rings.ts", import.meta.url),
     "cradlesOf",

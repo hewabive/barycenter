@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
+import { lifeIn } from "../src/metals.ts";
 import {
+  bornOf,
   deviateOf,
   type GasDisk,
   gasDiskOf,
-  MEASURED_AT,
-  measuredOf,
+  lightShareOf,
   SELF_LIFE,
-  spreadingOf,
+  windOf,
 } from "../src/nebula.ts";
-import { ASTRONOMICAL_UNIT, SUN_GLOW, SUN_MASS, YEAR } from "../src/physics.ts";
+import { ASTRONOMICAL_UNIT, GRAVITY, SUN_GLOW, SUN_MASS, YEAR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
@@ -32,8 +33,11 @@ const born = () => {
     : (2.4623 - 2.6 * (luck - 3.008)) ** (-1 / 1.3);
 };
 const disks: { suns: number; disk: GasDisk }[] = Array.from({ length: 6000 }, (_, seed) => {
-  const suns = born();
-  const star = { mass: suns * SUN_MASS, glow: () => SUN_GLOW };
+  const suns = Math.max(0.1, Math.min(3, born()));
+  const star = {
+    mass: suns * SUN_MASS,
+    glow: (time: number) => lifeIn(suns * SUN_MASS, 0, Math.max(time, 1e4 * YEAR)).glow,
+  };
   return { suns, disk: gasDiskOf(star, cloudOf(seed + 1), random.next()) };
 });
 
@@ -45,30 +49,58 @@ test("the deviate of a share is that of a bell", () => {
   near(deviateOf(0.3) + deviateOf(0.7), 0, 1e-12, "even");
 });
 
-test("disks at two million years have the masses Andrews and others measure", () => {
-  const ratios = disks.map(({ suns, disk }) => {
-    const stretched = 1 + MEASURED_AT / disk.spreading;
-    return Math.log10(disk.mass / Math.sqrt(stretched) / (suns * SUN_MASS));
-  });
-  near(10 ** medianOf(ratios), 0.003, 0.0005, "median share of the star");
-  assert.ok(10 ** quantileOf(ratios, 0.75) > 0.0075, "upper quartile near 1 percent");
-  assert.ok(ratios.filter((ratio) => ratio >= -1).length < 0.05 * ratios.length);
-  const sun = Array.from({ length: 2001 }, (_, index) =>
-    Math.log10(measuredOf(SUN_MASS, (index + 0.5) / 2001) / SUN_MASS),
+test("disks are born with the gas of the Class I disks NGPPS takes, as heavy as their star", () => {
+  const shares = Array.from({ length: 2001 }, (_, index) =>
+    Math.log10(bornOf(SUN_MASS, (index + 0.5) / 2001) / SUN_MASS),
   );
-  near(medianOf(sun), -2.5, 1e-6, "a Sun");
-  near(quantileOf(sun, 0.8413) - medianOf(sun), 0.7 * 0.993, 0.02, "spread");
-  assert.ok(Math.max(...sun) <= -2.5 + 2.1 + 1e-9 && Math.min(...sun) >= -2.5 - 2.1 - 1e-9);
+  near(medianOf(shares), -1.49 + 0.35 * deviateOf(0.5 * (0.0047 + 0.9762)), 0.01, "median");
+  assert.ok(Math.min(...shares) >= Math.log10(4e-3) - 1e-9);
+  assert.ok(Math.max(...shares) <= Math.log10(0.16) + 1e-9);
   near(
-    Math.log10(measuredOf(4 * SUN_MASS, 0.5) / measuredOf(SUN_MASS, 0.5)),
-    1.1 * Math.log10(4),
-    1e-9,
-    "slope",
+    Math.log10(bornOf(0.2 * SUN_MASS, 0.3) / bornOf(SUN_MASS, 0.3)),
+    Math.log10(0.2),
+    1e-12,
+    "as heavy as the star",
+  );
+});
+
+test("at two million years they hold more than Andrews and others find from dust", () => {
+  const held = disks
+    .map(({ suns, disk }) => disk.massAt(2 * MEGAYEAR) / (suns * SUN_MASS))
+    .filter((share) => share > 0);
+  const median = medianOf(held);
+  assert.ok(median > 2 * 0.003 && median < 6 * 0.003, `${median}`);
+});
+
+test("what falls onto a Sun at a million years is near what Hartmann and others measure", () => {
+  const rates = disks
+    .filter(({ suns }) => suns >= 0.8 && suns < 1.25)
+    .map(({ disk }) => Math.log10(disk.feedAt(MEGAYEAR) / (SUN_MASS / YEAR)))
+    .filter((rate) => Number.isFinite(rate));
+  const median = medianOf(rates);
+  assert.ok(Math.abs(median + 8) < Math.log10(2), `${10 ** median}`);
+  const wide = quantileOf(rates, 0.84) - quantileOf(rates, 0.16);
+  assert.ok(wide > 0.4 && wide < 1.2, `${wide}`);
+});
+
+test("the wind takes the share of its draw that the far ultraviolet light of the cloud has", () => {
+  const lights = Array.from({ length: 2000 }, (_, seed) => cloudOf(seed + 5000).crowd.light);
+  const shares = lights.map(lightShareOf);
+  near(medianOf(shares), 0.5, 0.03, "median");
+  const winds = lights.map((light) => Math.log10(windOf(SUN_MASS, light) / (SUN_MASS / YEAR)));
+  near(medianOf(winds), -6, 0.05, "median wind");
+  near(quantileOf(winds, 0.84) - medianOf(winds), 0.5, 0.06, "spread");
+  near(
+    windOf(0.3 * SUN_MASS, lights[0]) / windOf(SUN_MASS, lights[0]),
+    0.3,
+    1e-12,
+    "with the mass",
   );
 });
 
 test("the gas a disk loses falls onto its star, and its surface holds its mass", () => {
   const disk = gasDiskOf(sunny, cloudOf(5), 0.5);
+  assert.ok(disk.end > 0.5 * MEGAYEAR);
   const step = disk.end / 20000;
   let fallen = 0;
   for (let time = step / 2; time < disk.end * 0.9; time += step) {
@@ -96,29 +128,36 @@ test("the gas a disk loses falls onto its star, and its surface holds its mass",
   assert.equal(disk.surfaceAt(AU, disk.end), 0);
 });
 
-test("a disk spreads in the viscous time of Winter and others", () => {
-  near(spreadingOf(SUN_MASS, 40 * AU) / MEGAYEAR, 1, 1e-12, "a Sun at 40 AU");
-  near(spreadingOf(4 * SUN_MASS, 160 * AU) / MEGAYEAR, 4, 1e-12, "wider and heavier");
+test("a disk spreads in the viscous time of its viscosity and its heat", () => {
   const disk = gasDiskOf(sunny, cloudOf(9), 0.5);
   near(disk.radius, cloudOf(9).reach, 0, "radius of the cloud");
+  const height = disk.heightAt(disk.radius, 0);
+  const turn = Math.sqrt((GRAVITY * SUN_MASS) / disk.radius ** 3);
+  near(disk.spreading * 3 * 2e-3 * height ** 2 * turn, 1, 1e-12, "r^2 / 3 nu");
 });
 
-test("disks end in about the times of Winter and others, and as Haisch and others count", () => {
-  const ends = disks.map(({ suns, disk }) => ({ suns, end: disk.end / MEGAYEAR }));
-  near(medianOf(ends.map(({ end }) => end)), 2.9, 0.6, "all stars");
-  near(medianOf(ends.filter(({ suns }) => suns > 1).map(({ end }) => end)), 5.6, 1, "over a Sun");
-  assert.ok(ends.every(({ end }) => end <= SELF_LIFE / MEGAYEAR));
-  const light = ends.filter(({ suns }) => suns < 1);
-  const kept = (age: number) => light.filter(({ end }) => end > age).length / light.length;
+test("disks end as Haisch and others and Mamajek count them, to three million years", () => {
+  assert.ok(disks.every(({ disk }) => disk.end <= SELF_LIFE));
+  const light = disks.filter(({ suns }) => suns < 1);
+  const kept = (list: typeof disks, age: number) =>
+    list.filter(({ disk }) => disk.end > age * MEGAYEAR).length / list.length;
   for (const [age, share] of [
     [0.3, 0.85],
     [1.5, 0.8],
     [2.3, 0.65],
     [3.2, 0.52],
   ]) {
-    const found = kept(age);
+    const found = kept(light, age);
     assert.ok(found > share / 2 && found < Math.min(1, 2 * share), `${age}: ${found}`);
   }
+  for (const age of [0.5, 1, 2, 3]) {
+    const found = kept(disks, age);
+    const share = Math.exp(-age / 2.5);
+    assert.ok(found > share / 2 && found < Math.min(1, 2 * share), `${age}: ${found}`);
+  }
+  const ended = (from: number, to: number) =>
+    medianOf(disks.filter(({ suns }) => suns >= from && suns < to).map(({ disk }) => disk.end));
+  near(Math.log10(ended(1, 3) / ended(0.1, 0.5)), 0, 0.2, "lives hardly follow the mass");
 });
 
 test("a disk is warmed and stands as Ida and Lin give it", () => {

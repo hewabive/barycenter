@@ -14,7 +14,6 @@ import {
   YEAR,
   yearOf,
 } from "./physics.ts";
-import { createRandom } from "./random.ts";
 import type { Body, Disk } from "./types.ts";
 
 export const ROCK_GRAIN = 3000;
@@ -61,11 +60,6 @@ const GAP_DEPTH = 0.04;
 const SPREAD = 0.0425;
 const RIDES = 0.6;
 const SETTLES = 0.5;
-const INFLOW = (1e-8 * SUN_MASS) / YEAR;
-const INFLOW_AGE = [1e5 * YEAR, 1e6 * YEAR];
-const INFLOW_FALL = 1.5;
-const INFLOW_SPREAD = 0.5;
-const INFLOW_SALT = 977;
 const CROSSING_SPLIT = [0.1, 0.9];
 const CROSSING_ROOM = 0.8;
 
@@ -85,6 +79,7 @@ export interface Cloud {
   age: number;
   airy: number;
   stations: Station[];
+  feed?: number;
 }
 
 interface Piece {
@@ -145,13 +140,6 @@ export interface Feed {
 
 type Fed = Pick<Body, "id" | "parent" | "seed" | "physics">;
 
-function takenBy(seed: number, mass: number, age: number): number {
-  const random = createRandom(seed + INFLOW_SALT);
-  const luck = 2 * (random.next() + random.next() + random.next() - 1.5);
-  const young = Math.max(age, INFLOW_AGE[0]) / INFLOW_AGE[1];
-  return INFLOW * (mass / SUN_MASS) ** 2 * young ** -INFLOW_FALL * 10 ** (INFLOW_SPREAD * luck);
-}
-
 function circling(owner: Fed, disk: Disk, bodies: readonly Fed[]): Fed[] {
   return bodies.filter(
     (body) => body.parent === owner.id && starborn(body.physics) && body.physics.orbit < disk.inner,
@@ -179,15 +167,12 @@ export function feedOf(star: Fed, bodies: readonly Fed[]): Feed {
   ]);
   if (shared === undefined || shared.disk.gas <= 0) {
     const own = nearest(kept(star).filter(({ inside }) => inside.length === 0));
-    const rate =
-      own !== undefined && own.disk.gas > 0
-        ? takenBy(star.seed, star.physics.mass, star.physics.age)
-        : 0;
+    const rate = own !== undefined && own.disk.gas > 0 ? (own.disk.feed ?? 0) : 0;
     return { rate, room: Number.POSITIVE_INFINITY };
   }
   const { owner, inside } = shared;
   const group = owner.physics.mass + inside.reduce((sum, body) => sum + body.physics.mass, 0);
-  const crossing = takenBy(owner.seed, group, owner.physics.age);
+  const crossing = shared.disk.feed ?? 0;
   const mine = star.physics.mass;
   const rest = group - mine;
   const share = mine <= rest ? lighterShare(mine, rest) : 1 - lighterShare(rest, mine);
@@ -238,6 +223,7 @@ export function diskOf(
     since: given.since ?? 0,
     lasts: given.lasts ?? 0,
     wreck: given.wreck ?? null,
+    ...(given.feed === undefined ? {} : { feed: given.feed }),
   };
 }
 
@@ -396,7 +382,13 @@ export function nebulaOf(cloud: Cloud): Disk[] {
       piece.inner,
       piece.outer,
       piece.ice,
-      { mass: piece.mass, gas, wear, fade },
+      {
+        mass: piece.mass,
+        gas,
+        wear,
+        fade,
+        ...(gas > 0 && cloud.feed !== undefined ? { feed: cloud.feed } : {}),
+      },
       dusty ? DUST : RUBBLE,
     );
     const last = disks.at(-1);

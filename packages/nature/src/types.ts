@@ -41,6 +41,7 @@ export interface Disk {
   since: number;
   lasts: number;
   wreck: Wreck | null;
+  feed?: number;
 }
 
 export type Wreck = "break" | "tide" | "return" | "gas";

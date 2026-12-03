@@ -96,6 +96,7 @@ import {
   walledOf,
   weightOfKin,
 } from "./moons.ts";
+import { gasDiskOf } from "./nebula.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -307,7 +308,6 @@ const PAIR_QUICK = 2 / 3;
 const PAIR_QUICK_YEARS = [3e5, 1e6];
 const PAIR_LIGHTER = 100 * ASTRONOMICAL_UNIT;
 const PAIR_LIGHTER_SHARE = 0.6;
-const GAS_YEARS = [2e6, 6e6, 0.5];
 const DISK_REACH = 1.5;
 const YOUNG_SHARE = 0.03;
 const YOUNG_AGES = [3e5, 1e8];
@@ -460,8 +460,7 @@ function laid(world: number, plan: Plan): Laid {
   const youth = createRandom(world ^ YOUTH_SALT);
   const dwarfs = createRandom(world ^ DWARF_SALT);
   const belted = new Set<Draft>();
-  const airy = YEAR * amid(GAS_YEARS[0], GAS_YEARS[1], youth.next());
-  const gasFor = (mass: number) => airy * (mass / SUN_MASS) ** -GAS_YEARS[2];
+  const gassy = youth.next();
   const pairing = createRandom(world ^ PAIR_SALT);
   const quick = new Map<Star, number>();
   const quickOf = (mate: Star | null): number => {
@@ -2462,6 +2461,11 @@ function laid(world: number, plan: Plan): Laid {
     for (const [level, span] of spans(star, hold).entries()) {
       const plane =
         span.before === null || inside === null ? (parent === null ? "system" : "equator") : inside;
+      const gas = gasDiskOf(
+        { mass: span.centre.mass, glow: (time) => centres[level](time).glow },
+        cloud,
+        gassy,
+      );
       const zone: Zone = {
         scattered: false,
         centre: span.centre,
@@ -2480,7 +2484,8 @@ function laid(world: number, plan: Plan): Laid {
         plane,
         last: parent === null && span.next === null,
         sun: span.before === null && star.physics.mass >= STAR_LEAST ? star : null,
-        airy: Math.min(bound, gasFor(span.centre.mass), quickOf(span.before), quickOf(span.next)),
+        airy: Math.min(bound, gas.end, quickOf(span.before), quickOf(span.next)),
+        gas,
         shine: centres[level],
         marks: [
           ...marksOf(within[level], 0, metals),
@@ -2702,6 +2707,7 @@ function laid(world: number, plan: Plan): Laid {
           age,
           airy: zone.airy,
           stations,
+          feed: zone.gas.feedAt(age),
         };
         return [
           ...(bare ? [] : nebulaOf(cloud))

@@ -151,7 +151,7 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 const GATHERED: [seed: number, name: string, age: number][] = [
   [4668, "Tanom", 8],
   [5824, "Vinoa", 2.9],
-  [6720, "Zeraon", 1.45],
+  [7263, "Artul", 3.3],
 ];
 
 test("a moon a ring gathered has no past from before it was gathered", () => {

@@ -195,6 +195,7 @@ export function trimmed(physics: Physics): Physics {
       since: trim(disk.since),
       lasts: trim(disk.lasts),
       wreck: disk.wreck,
+      ...(disk.feed === undefined ? {} : { feed: trim(disk.feed) }),
     })),
   };
 }

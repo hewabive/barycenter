@@ -1,6 +1,7 @@
 import type { Cloud } from "./cloud.ts";
 import type { Drift, Sinker } from "./infall.ts";
 import type { Star } from "./kindling.ts";
+import type { GasDisk } from "./nebula.ts";
 import type { Phase, Turn } from "./pairs.ts";
 import { yearOf } from "./physics.ts";
 import type { Random } from "./random.ts";
@@ -128,6 +129,7 @@ export interface Zone {
   last: boolean;
   sun: Star | null;
   airy: number;
+  gas: GasDisk;
   shine: (time: number) => Shine;
   marks: number[];
   cloud: Cloud;
