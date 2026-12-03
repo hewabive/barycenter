@@ -76,7 +76,7 @@ In [evidence](evidence/life.md), with what life makes.
 - The air keeps no hydrogen, where the sea of Ozaki and others (2018), taking it at 0.013 cm a second, would leave 2·10^-5 bar at 20 Tmol a year (computed here).
 - The store takes its share of what the balance of a step removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ by more (not measured).
 - Store, burial, biosphere: Claire and others (2006), Kasting (2013) and Goldblatt and others (2006), unfitted; Goldblatt's r is net of plates and of the iron and sulfide buried; the iron reaches the air here.
-- No Great Oxidation by itself: all sources and sinks grow with melt, as burial's carbon does, so K (Kasting 2013) stays near flat: the lone Earth never oxidizes, the card's at its oxygenic onset; the carbon a body holds (issue #59) and the detail decide (`evidence/oxygen.md` E10).
+- No Great Oxidation by itself: all sources and sinks grow with melt, as burial's carbon does, so K (Kasting 2013) stays near flat: the lone Earth never oxidizes, the card's at its oxygenic onset; the carbon a body holds and the detail decide (`evidence/oxygen.md` E10). Issue #71.
 - The balance takes its oxygen share from the last air kept.
 
 ## Left out

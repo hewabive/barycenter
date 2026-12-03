@@ -69,10 +69,10 @@ Gate `venus` "free 3.36 oceans": 690 to 780 K, 70 to 115 bar of CO2 (#79); `sola
 
 ## Known wrong
 
-- Around red dwarfs an Earth loses 2.5 to 7 times what Moore and others (2023) find at 0.09 and 0.13 Suns, edges and start untested (E8). No issue yet.
+- Around red dwarfs an Earth loses 2.5 to 7 times what Moore and others (2023) find at 0.09 and 0.13 Suns, edges and start untested (E8). Issue #86.
 - The carbon dioxide of an Earth now and 2.5 billion years ago hangs on `WET_STEP` by 6 and 1 percent (E1). Issue #45.
-- 0.007 of the rock of an Earth is 20 oceans, not a dozen (W6). No issue yet.
-- Europa keeps all its ice where 8 percent is measured (Ronnet and others 2017; E3). No issue yet.
+- 0.007 of the rock of an Earth is 20 oceans, not a dozen (W6). Issue #87.
+- Europa keeps all its ice where 8 percent is measured (Ronnet and others 2017; E3). Issue #88.
 
 ## Left out
 

@@ -51,7 +51,7 @@ In `world.test.ts`: no body of 40 systems has a sea over 647 K. Cover of the Ear
 
 - 10 mbar is a jump between two states of air. Issue #57.
 - The land a sea leaves follows the rise of Flament and others (2013), 6 m a kelvin (S5). Korenaga and others (2017) have the same lift of a hotter ocean crust and offset it by a continental mantle that grows lighter into the past to 2.5 billion years ago (their equation 3.11), a clock fitted to the Earth's cratons that no published form gives for other bodies.
-- An Earth has 0.05 to 0.07 of its surface dry 3 billion years ago and 0.08 to 0.11 at 2.0 (E3): more than the under 0.04 of Flament and others (2013) before 2.5, a third of the 0.30 to 0.32 of Korenaga and others (2017) from 2.5. No issue yet.
+- An Earth has 0.05 to 0.07 of its surface dry 3 billion years ago and 0.08 to 0.11 at 2.0 (E3): more than the under 0.04 of Flament and others (2013) before 2.5, a third of the 0.30 to 0.32 of Korenaga and others (2017) from 2.5. Issue #83.
 
 ## Left out
 

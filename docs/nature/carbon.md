@@ -79,6 +79,6 @@ Gate `solar`: "Earth lifeless" 285 to 325 K, 0.83 to 0.95 bar of nitrogen (#78, 
 
 ## Known wrong
 
-- The deep is left out: the Earth holds 530 ± 210 parts in a million of carbon (Marty 2012), 20 to 52 of which cycle (E1). Issue #59.
-- 0.125 bar of carbon dioxide 2.5 billion years ago is over the 0.004 to 0.03 of Catling and Zahnle (2020); within their 0.05 to 0.15 from a soil of 2.46 (E4). No issue yet.
+- The deep is left out: the Earth holds 530 ± 210 parts in a million of carbon (Marty 2012), 20 to 52 of which cycle (E1). Issue #80.
+- 0.125 bar of carbon dioxide 2.5 billion years ago is over the 0.004 to 0.03 of Catling and Zahnle (2020); within their 0.05 to 0.15 from a soil of 2.46 (E4). Issue #85.
 - Under 1 and 10 bar of carbon dioxide beside steam the ground is colder than in Turbet and others (2021). Issue #60.
