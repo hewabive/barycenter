@@ -48,6 +48,7 @@ const FED = {
   opacity: 1 / 4,
   fall: 9 / 8,
 };
+const OPACITY = 1e-3;
 const RANKS = 4096;
 
 const ACKLAM = {
@@ -123,6 +124,10 @@ export function lightShareOf(light: number): number {
 export function windOf(mass: number, light: number): number {
   const { mean, spread } = WIND;
   return (mass * 10 ** (mean + spread * deviateOf(lightShareOf(light)))) / YEAR;
+}
+
+export function opacityOf(heat: number, metals: number): number {
+  return OPACITY * heat * 10 ** metals;
 }
 
 export function heatsOf(

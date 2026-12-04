@@ -6,6 +6,7 @@ import {
   contractionOf,
   coreTrackOf,
   criticalOf,
+  effectiveOf,
   emptyPlace,
   isolationOf,
   type Medium,
@@ -201,18 +202,65 @@ test("pebble isolation matches the fit of Bitsch and others 2018", () => {
   }
 });
 
-test("the corotation torque of Paardekooper and others 2011 fades and saturates", () => {
-  const place: Place = { ...emptyPlace(), height: 0.05, surfaceFall: 1, heatFall: 0.5 };
-  const linear = 0.7 * (1.5 - place.surfaceFall) + 0.8 * place.heatFall;
-  const viscous = torqueOf(place, 1e-9, 0.1);
-  assert.ok(Math.abs(viscous.corotation / linear - 1) < 0.01);
-  assert.ok(Math.abs(viscous.lindblad - (-2.5 - 1.7 * 0.5 + 0.1)) < 1e-12);
-  const saturated = torqueOf(place, 1e-4, 1e-9);
-  assert.ok(Math.abs(saturated.corotation) < 1e-3);
-  const strongest = Math.max(
-    ...[1e-7, 1e-6, 1e-5, 1e-4].map((ratio) => torqueOf(place, ratio, 1e-3).corotation),
-  );
-  assert.ok(strongest > linear);
+test("the torque of Paardekooper and others 2011 keeps their limits", () => {
+  const place: Place = { ...emptyPlace(), height: 0.05, surfaceFall: 0.5, heatFall: 1 };
+  assert.equal(effectiveOf(0, 0.05), 1.4);
+  assert.equal(effectiveOf(Number.POSITIVE_INFINITY, 0.05), 1);
+  assert.ok(Math.abs(effectiveOf(1e-14, 0.05) - 1.4) < 1e-9);
+  assert.ok(Math.abs(effectiveOf(1e3, 0.05) - 1) < 1e-9);
+  const lindblad = -2.5 - 1.7 * place.heatFall + 0.1 * place.surfaceFall;
+  const linear = torqueOf(place, 1e-9, 1e3, Number.POSITIVE_INFINITY);
+  assert.ok(Math.abs(linear.lindblad - lindblad) < 1e-12);
+  const entropy = place.heatFall - 0.4 * place.surfaceFall;
+  const expected = 0.7 * (1.5 - place.surfaceFall) + 0.8 * entropy;
+  assert.ok(Math.abs(linear.corotation / expected - 1) < 1e-6);
+  const still = torqueOf(place, 1e-5, 0, 0);
+  assert.ok(Math.abs(still.lindblad - lindblad / 1.4) < 1e-12);
+  assert.equal(still.corotation, 0);
+});
+
+test("with equal diffusion of heat and motion the corotation torque peaks as in their Fig. 5", () => {
+  const place: Place = { ...emptyPlace(), height: 0.05, surfaceFall: 0.5, heatFall: 1 };
+  const ratio = 1.26e-5;
+  const curve = Array.from({ length: 41 }, (_, step) => {
+    const diffusion = 10 ** (-8 + step / 8);
+    const half = (1.1 / effectiveOf(diffusion, 0.05) ** 0.25) * Math.sqrt(ratio / 0.05);
+    return {
+      saturation: (2 / 3) * Math.sqrt(half ** 3 / (2 * Math.PI * diffusion)),
+      torque: torqueOf(place, ratio, diffusion, diffusion).corotation,
+    };
+  });
+  const peak = curve.reduce((best, point) => (point.torque > best.torque ? point : best));
+  assert.ok(peak.torque > 3.55 * 0.95 && peak.torque < 3.55 * 1.05, `peak ${peak.torque}`);
+  assert.ok(peak.saturation > 0.2 && peak.saturation < 0.45, `at ${peak.saturation}`);
+  const after = curve.find((point) => point.saturation < 0.75);
+  assert.ok(after !== undefined && Math.abs(after.torque / 2.0 - 1) < 0.15, `${after?.torque}`);
+});
+
+test("the torque opens the zone of outward migration of Liu and others 2019, their Fig. 2a", () => {
+  const turbulence = 1e-3;
+  for (const [orbit, low, high] of [
+    [0.1, 2.0, 12.0],
+    [1, 1.44, 8.53],
+  ]) {
+    const height = 0.034 * 3 ** 0.25 * orbit ** (-1 / 16);
+    const place: Place = { ...emptyPlace(), height, surfaceFall: 3 / 8, heatFall: 9 / 8 };
+    const diffusion = turbulence * height * height;
+    const outward = Array.from({ length: 401 }, (_, step) => 10 ** (-1 + step / 160)).filter(
+      (mass) => {
+        const { lindblad, corotation } = torqueOf(
+          place,
+          (mass * EARTH_MASS) / SUN_MASS,
+          diffusion,
+          2.25 * diffusion,
+        );
+        return lindblad + corotation > 0;
+      },
+    );
+    const [least, most] = [outward[0], outward[outward.length - 1]];
+    assert.ok(Math.abs(least / low - 1) < 0.1, `${orbit} AU from ${least}`);
+    assert.ok(Math.abs(most / high - 1) < 0.1, `${orbit} AU to ${most}`);
+  }
 });
 
 test("the envelope of Ikoma and others 2000 sets when and how fast a core takes gas", () => {

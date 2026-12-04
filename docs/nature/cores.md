@@ -25,9 +25,12 @@ One core is followed from its seed mass, place and time through the gas disk of 
 
 ## Migration
 
-- The core moves by the torque of the gas: the Lindblad part −2.5 less 1.7 times the fall of the heat plus 0.1 times that of the surface, and the corotation part from the horseshoe and the linear terms with their fading and saturation by viscosity (Paardekooper and others 2011), in their limit where heat diffuses at once (chosen for play: the disk has no cooling time).
+- The core moves by the torque of Paardekooper and others (2011, their equations 50 to 53): the Lindblad part −2.5 less 1.7 times the fall of the heat plus 0.1 times that of the surface; the corotation part from a horseshoe and a linear term on each side, 1.1 and 0.7 times 3/2 less the fall of the surface, 7.9 over γ and 2.2 less 1.4 over γ times the fall of the entropy, that of the heat less 0.4 times that of the surface.
+- Every part is over γ (their equation 46), 1.4 (Bitsch and others 2015b) where the gas keeps its heat over a turn, 1 where heat diffuses at once. Viscosity saturates both sides and the diffusion of heat the entropic side (their equations 19 and 40 to 42).
+- The viscosity is that which moves the gas (`VISCOSITY`), as NGPPS takes one for both (Emsenhuber and others 2021a, their section 5.1.1).
+- Heat diffuses as radiation through the dust, 16γ(γ−1)σT⁴/(3κρ²H²Ω²) (`CONDUCTION`), ρ the gas in the middle plane, κ = 0.01 cm²/g times the heat in kelvin, more as the metals of the cloud (Liu and others 2019, their sections 2.1 and 5), so it cools as its heat was made. Paardekooper and others print a quarter of that conduction of radiation (their equation 33).
 - The torque is in units of the square of its mass over the height, both in shares of the star, times the surface, the fourth power of the distance and the square of the turn; the orbit changes at twice the torque over the mass, the distance and the turn.
-- A gap slows it: the corotation part falls as e to the −K/20 and the whole torque by 1 + 0.04 K, K being the square of the mass in shares of the star over the fifth power of the height and the turbulence (Kanagawa and others 2018, their equation 27). Their simulations hold the torque within a factor of 2 to 3.
+- A gap slows it: the corotation part falls as e to the −K/20 and the whole torque by 1 + 0.04 K, K being the square of the mass in shares of the star over the fifth power of the height and the turbulence (Kanagawa and others 2018, their equation 27, which their section 6 expects to hold where the gas keeps its heat). Their simulations hold it within a factor of 2 to 3.
 
 ## Gas
 
@@ -37,7 +40,7 @@ One core is followed from its seed mass, place and time through the gas disk of 
 
 ## Steps
 
-- The track is a midpoint step in time, each step at most a quarter of the age, a fifth of the mass and a twentieth of the orbit, and at most 4000 steps (chosen for play). A core costs about 0.02 ms.
+- The track is a midpoint step in time, each step at most a quarter of the age, a fifth of the mass and a twentieth of the orbit, and at most 4000 steps (chosen for play). A core seeded at a thousand years takes about 70 steps and 0.1 ms.
 
 ## How close is close enough
 
@@ -46,10 +49,15 @@ One core is followed from its seed mass, place and time through the gas disk of 
 - From 0.9 million years they make super-Earths inside about 5 AU, gas giants from 5 to about 30 AU whose best likenesses of Jupiter and Saturn start near 25 AU and end at 5 to 10 AU, and ice planets of 0.1 to 2 Earths beyond (their Fig. 6). The track makes super-Earths of 1.5 to 6 Earths from 3 AU in, gas giants from 4 to 25 AU, that from 20 AU ending at 7.7 AU with 220 Earths, and ice planets of 0.5 to 2.4 Earths from 35 AU out: within the factor.
 - Their giants take gas up to about 1000 Earths; those of the track take at most 520, two to three times short. Not mended.
 - Planetesimals build a core within a fifth of the mass of Ida and Lin (2004, their equation 17) at 1 and 5 AU and stop within a tenth of their isolation; the isolation mass is that of Bitsch and others (2018) to a percent.
+- The torque holds the simulations of Paardekooper and others within 20 percent (their section 5.7), and meets the peak of their Fig. 5 within 5 percent.
+- On the fitted disks of Bitsch and others (2015a; 2015b, their Fig. 1), with their viscosity, cores migrate outward at 2.5 to 7 AU from 4.7 to 39 Earths at half a million years, where they draw 4.5 to 36, and at a million and two from 1.3 to 8.7 and 1.2 to 7.9, where they draw 1.3 to 9.1 and 1.2 to 8.8: masses within half again, places within a third. Their zones inside 0.4 AU at birth and inside 1.5 AU at a million years are missing.
+- Liu and others (2019) saturate the torque with their turbulence and give no cooling. Their Fig. 2a is met within 5 percent in mass when heat diffuses 9/4 as fast as that turbulence (a reading of their figure). With their viscosity and heat diffusing as radiation, as here, their zone needs five times their least mass, 7 to 10 Earths. Not mended (issue #102).
 
 ## In a made disk
 
-- Round a Sun with the disk of the first cloud and the metals of the Sun, 0.03 Suns over 32 AU, pebbles bring 1.1·10^-5 Earths a year past 10 AU at a million years, where Lambrechts and Johansen (2014, their equation 14) find 9.5·10^-5 in their disk, and their Stokes number there is 0.015, where the disk stands 0.051 of the distance. Cores of 0.01 Earths grow to at most 0.8 Earths, most of them at the inner edge.
-- With a disk of 0.08 Suns they reach 1.9, and with the disks of the first ten clouds 3; in none does a giant form, where the disk of Johansen and others makes them from 4 to 25 AU. Not mended (issue #101).
+- Round a Sun with the disk of the first cloud and the metals of the Sun, 0.03 Suns over 32 AU, pebbles bring 1.1·10^-5 Earths a year past 10 AU at a million years, where Lambrechts and Johansen (2014, their equation 14) find 9.5·10^-5 in their disk, and their Stokes number there is 0.015, where the disk stands 0.051 of the distance. Cores of 0.01 Earths placed at 0.3 million years from 1 to 50 AU grow to at most 0.8 Earths, most of them near the inner edge.
+- With a disk of 0.08 Suns they reach 2.4, and with the disks of the first ten clouds 2.1; in none does a giant form, where the disk of Johansen and others makes them from 4 to 25 AU. Not mended (issue #101).
 - The cause is the supply of pebbles of a small disk: its flux past 10 AU at a million years is nine times less than that of Lambrechts and Johansen, from the gas at the front of the pebbles. The heat is not the cause, nor the dust. With the dust of Lambrechts and Johansen, a hundredth of the gas, the flux past 10 AU is a tenth higher.
 - With the gas of Lambrechts and Johansen, 500 g/cm² over the distance in AU out to the front, it is 9.5·10^-5, and seeds from 10 to 40 AU become giants and those inside super-Earths at the inner edge. At a million years the front stands at 120 AU, where a disk of 32 AU has little gas, and the more metals a cloud has the farther out the front and the less the flux. Even with the cooler disk of Johansen and others, 0.042 of the distance at 10 AU, the made disk forms no giant.
+- In the median disk of a Sun no core of 0.1 to 30 Earths migrates outward from 0.01 to 2 million years: its surface falls as the distance to the power one and more, where the steady disk of Liu and others falls as its 3/8.
+- Over a thousand disks of Suns with the metals of their clouds and seeds of 0.01 Earths at a thousand years at sixteen orbits from 0.1 to 40 AU, as NGPPS places its embryos, a seed grows to 100 Earths in 11.6 percent of disks and to 300 in 9.6, rising as 10 to the 1.5 and 1.7 times the iron; 8.4 and 6.7 percent where heat diffuses at once. Most start inside 0.5 AU and end inside 0.1 AU. NGPPS makes giants of 300 Earths around a fifth of Suns (Emsenhuber and others 2021), the share rising as 10 to twice the iron (Fischer and Valenti 2005). Not mended (issue #101).

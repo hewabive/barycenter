@@ -1,7 +1,7 @@
-import type { Mixture } from "./cloud.ts";
+import { type Mixture, metalsOf } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
-import { type GasDisk, heatFallOf, heatOf, heightOf, VISCOSITY } from "./nebula.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
+import { type GasDisk, heatFallOf, heatOf, heightOf, opacityOf, VISCOSITY } from "./nebula.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, RADIATION, SUN_MASS, YEAR } from "./physics.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 
 export interface Place {
@@ -13,6 +13,7 @@ export interface Place {
   flux: number;
   stokes: number;
   solids: number;
+  opacity: number;
 }
 
 export interface Torque {
@@ -68,7 +69,17 @@ const CRITICAL_TABLE = [
 ];
 const CONTRACTION = { time: 1e8 * YEAR, power: -2.5, start: Math.exp(-3) };
 const LINDBLAD = [-2.5, -1.7, 0.1];
-const COROTATION = { horseshoe: 1.1, linear: 0.7, entropy: 0.8, width: 1.1, fading: 1.3 };
+const COROTATION = {
+  horseshoe: 1.1,
+  linear: 0.7,
+  entropy: 7.9,
+  rise: 2.2,
+  fall: 1.4,
+  width: 1.1,
+  fading: 1.3,
+};
+const ADIABATIC = 1.4;
+const CONDUCTION = 16;
 const BENDS = [8 / (45 * Math.PI), 28 / (45 * Math.PI)].map((at) => ({
   edge: Math.sqrt(at),
   rise: (16 / 25) * at ** -0.75,
@@ -111,6 +122,7 @@ export const emptyPlace = (): Place => ({
   flux: 0,
   stokes: 0,
   solids: 0,
+  opacity: 0,
 });
 
 export const pressureFallOf = (surfaceFall: number, heatFall: number) =>
@@ -134,19 +146,58 @@ function bendOf(saturation: number, { edge, rise, fall }: (typeof BENDS)[number]
     : 1 - fall / (saturation * Math.cbrt(saturation)) ** 2;
 }
 
-export function torqueOf(place: Place, ratio: number, turbulence: number): Torque {
+const fadingOf = (saturation: number) => 1 / (1 + (saturation / COROTATION.fading) ** 2);
+
+export function coolingOf(place: Place, orbit: number, star: number): number {
+  const { heat, height, surface, opacity } = place;
+  const turn = Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
+  const thick = height * orbit;
+  const density = surface / (Math.sqrt(2 * Math.PI) * thick);
+  const held = 3 * opacity * density * density * thick * thick * turn * turn;
+  if (!(held > 0)) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const diffusion = (CONDUCTION * ADIABATIC * (ADIABATIC - 1) * RADIATION * heat ** 4) / held;
+  return diffusion / (orbit * orbit * turn);
+}
+
+export function effectiveOf(cooling: number, height: number): number {
+  const share = (2 * cooling) / (3 * height * height * height);
+  if (!Number.isFinite(share)) {
+    return 1;
+  }
+  const gamma = ADIABATIC;
+  const root = Math.sqrt(
+    (gamma * gamma * share * share + 1) ** 2 - 16 * share * share * (gamma - 1),
+  );
+  const rest = (gamma ** 4 * share * share + 2 * gamma * gamma - 16 * (gamma - 1)) / (root + 1);
+  return (2 * gamma) / (gamma + 0.5 * Math.sqrt(2 * (rest + gamma * gamma)));
+}
+
+export function torqueOf(place: Place, ratio: number, viscous: number, cooling: number): Torque {
   const { surfaceFall, heatFall, height } = place;
-  const { horseshoe, linear, entropy, width, fading } = COROTATION;
-  const lindblad = LINDBLAD[0] + LINDBLAD[1] * heatFall + LINDBLAD[2] * surfaceFall;
-  const half = width * Math.sqrt(ratio / height);
-  const saturation = ((2 / 3) * half * Math.sqrt(half / (2 * Math.PI * turbulence))) / height;
-  const lost = bendOf(saturation, BENDS[1]);
-  const corotation =
-    (horseshoe * (1.5 - surfaceFall) * bendOf(saturation, BENDS[0])) /
-      (1 + (saturation / fading) ** 2) +
-    (1 - lost) * linear * (1.5 - surfaceFall) +
-    Math.sqrt(1 - lost) * entropy * heatFall;
-  return { lindblad, corotation };
+  const { horseshoe, linear, entropy, rise, fall, width } = COROTATION;
+  const effective = effectiveOf(cooling, height);
+  const ideal = heatFall - (ADIABATIC - 1) * surfaceFall;
+  const lindblad = (LINDBLAD[0] + LINDBLAD[1] * heatFall + LINDBLAD[2] * surfaceFall) / effective;
+  const half = (width / effective ** 0.25) * Math.sqrt(ratio / height);
+  const turned = (half * half * half) / (2 * Math.PI);
+  const stirred = (2 / 3) * Math.sqrt(turned / viscous);
+  const cooled = Math.sqrt(turned / cooling);
+  const [heldStirred, heldCooled] = [bendOf(stirred, BENDS[0]), bendOf(cooled, BENDS[0])];
+  const [lostStirred, lostCooled] = [bendOf(stirred, BENDS[1]), bendOf(cooled, BENDS[1])];
+  const barotropic =
+    ((horseshoe * fadingOf(stirred) * heldStirred + (1 - lostStirred) * linear) *
+      (1.5 - surfaceFall)) /
+    effective;
+  const entropic =
+    ((entropy / effective) *
+      fadingOf(stirred) *
+      fadingOf(cooled) *
+      Math.sqrt(heldStirred * heldCooled) +
+      Math.sqrt((1 - lostStirred) * (1 - lostCooled)) * (rise - fall / effective)) *
+    (ideal / effective);
+  return { lindblad, corotation: barotropic + entropic };
 }
 
 export function criticalOf(rate: number): number {
@@ -200,7 +251,9 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
     const ratio = mass / star;
     const gapped = (ratio * ratio) / (thin * thin * height * turbulence);
     const spread = viscosity * thin * orbit * orbit * turn;
-    const { lindblad, corotation } = medium.torqueAt?.(place) ?? torqueOf(place, ratio, turbulence);
+    const { lindblad, corotation } =
+      medium.torqueAt?.(place) ??
+      torqueOf(place, ratio, viscosity * thin, coolingOf(place, orbit, star));
     const torque =
       (lindblad + corotation * Math.exp(-gapped / GAP.corotation)) / (1 + GAP.torque * gapped);
     const drift = (2 * torque * ratio * surface * orbit * orbit * orbit * turn) / (star * thin);
@@ -290,6 +343,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     }
     return found;
   };
+  const metals = metalsOf(mixture);
   const reach = (3 / 16) ** (1 / 3) * (GRAVITY * star) ** (1 / 3);
   const frozen = (FRONT.growth * dustOf(0)) ** (2 / 3);
   const lit = {
@@ -329,6 +383,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
       place.surface = disk.surfaceAt(orbit, time);
       place.surfaceFall = 1 + orbit / stretch;
       place.heatFall = heatFallOf(heats, orbit);
+      place.opacity = opacityOf(place.heat, metals);
       const local = dustOf(place.heat);
       place.solids = disk.surfaceAt(orbit, 0) * local;
       if (orbit >= front || made <= 0 || place.surface <= 0) {
