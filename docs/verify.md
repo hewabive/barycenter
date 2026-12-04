@@ -9,6 +9,7 @@ Commands from the root of the repository. Nothing here changes a file unless the
 - `pnpm solar`, about 3 s: the Solar System made again in the runs R0 to R7 and `tuned`, scored against its card; writes `docs/generated/solar.md`; `--check` says if it is current. `--sealed` makes only the held-out rows and writes them to sealed/solar.md, printing only the path and their number.
 - `pnpm consistency`, about 30 s: flaws of 1000 made systems; must be 0.
 - `pnpm stability`, about 5 minutes: which systems lose a body over thousands of turns.
+- `node packages/nature/bin/encounters.ts`, about a minute: the encounters after the gas of 1000 Sun disks at 5 billion years against their published targets; nothing in the generator reads them.
 - `pnpm run docs`, under 1 s: the form of the documents; part of `pnpm check`.
 
 ## What each is for

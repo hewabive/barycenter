@@ -13,6 +13,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [cores](cores.md): one core in the gas, pebbles, planetesimals, migration, gaps, the gas it takes
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, chains, mergers
+- [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, the record of each, moons kept
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
 - [layout](layout.md): places, masses, gaps, stretches, planes, Kozai and Lidov
