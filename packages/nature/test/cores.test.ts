@@ -3,7 +3,10 @@ import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import {
   type CoreTrack,
+  captureOf,
+  collisionOf,
   contractionOf,
+  coreRadiusOf,
   coreTrackOf,
   criticalOf,
   effectiveOf,
@@ -12,12 +15,16 @@ import {
   type Medium,
   mediumOf,
   type Place,
+  seedOf,
   torqueOf,
 } from "../src/cores.ts";
 import { gasDiskOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
   EARTH_MASS,
+  GAS_WEIGHT,
   GRAVITY,
   SUN_GLOW,
   SUN_MASS,
@@ -146,44 +153,148 @@ test("a core takes no more pebbles or gas than the disk carries past it", () => 
   }
 });
 
-function planetesimalDisk(ice: number): Medium {
+test("the envelope widens the capture radius as Ormel and Kobayashi 2012 show in their Fig. 12", () => {
+  const [orbit, heat] = [5 * AU, 125];
+  const sound = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON));
+  const gas = 1520 / (Math.sqrt(2 * Math.PI) * (sound / turnOf(orbit)));
+  const sizes = [1, 10, 100, 1e3, 1e4, 3e4, 1e5, 1e6].map((centimetres) => centimetres / 100);
+  for (const [mass, figure] of [
+    [0.1, [12.3, 6.0, 3.3, 2.2, 1.5, 1.19, 1.0, 1.0]],
+    [1, [57, 38, 18, 11.8, 8.4, 7.05, 5.6, 3.3]],
+    [10, [264, 264, 101, 62, 44, 38, 32, 21]],
+  ] as const) {
+    const core = mass * EARTH_MASS;
+    const radius = Math.cbrt((3 * core) / (4 * Math.PI * 1000));
+    const hill = orbit * Math.cbrt(core / (3 * SUN_MASS));
+    sizes.forEach((size, index) => {
+      const widened =
+        captureOf(core, radius, hill, gas, heat, EARTH_MASS / MEGAYEAR, size, 1000, 4) / radius;
+      assert.ok(
+        Math.abs(widened / figure[index] - 1) < 0.05,
+        `${mass} Earths, ${size} m: ${widened}`,
+      );
+    });
+  }
+});
+
+const FORTIER = { orbit: 6 * AU, solids: 100, gas: 2.4e-8, headwind: 3.3e-3 };
+
+function fortierDisk(size: number): Medium {
+  const height = Math.sqrt((2 * FORTIER.headwind) / 2.65);
   return {
     star: SUN_MASS,
-    end: 3e7 * YEAR,
+    end: 2.5 * MEGAYEAR,
     viscosity: 1e-3,
     turbulence: 1e-3,
+    bare: true,
     fill: (place, orbit) => {
-      const near = (orbit / AU) ** -1.5;
-      place.height = 0.05;
-      place.surface = 2.4e4 * near;
-      place.solids = 100 * ice * near;
-      place.heat = 150;
-      place.surfaceFall = 1.5;
+      place.height = height;
+      place.surface = FORTIER.gas * Math.sqrt(2 * Math.PI) * height * orbit;
+      place.heat = 100;
+      place.surfaceFall = 0.9;
       place.heatFall = 0.5;
       place.flux = 0;
       place.stokes = 0;
+      place.solids = FORTIER.solids;
+      place.size = size;
+      place.bulk = 1000;
     },
     torqueAt: () => ({ lindblad: 0, corotation: 0 }),
   };
 }
 
-test("planetesimals build a core as Ida and Lin 2004 eq. 17 and stop at eq. 20", () => {
-  for (const { orbit, ice, isolation, time } of [
-    { orbit: 1, ice: 1, isolation: 0.16, time: 1e5 },
-    { orbit: 5, ice: 4.2, isolation: 4.6, time: 5e6 },
-  ]) {
-    const track = coreTrackOf(
-      { mass: 1e-7 * EARTH_MASS, orbit: orbit * AU, time: YEAR, edge: 0.1 * AU },
-      planetesimalDisk(ice),
-    );
-    const grown = (time / 3.5e5) ** 3 * ice ** 3 * orbit ** (-81 / 10);
-    const near = track.nodes.find((node) => node.time >= time * YEAR);
-    assert.ok(near !== undefined);
-    const ratio = near.solids / EARTH_MASS / (grown * (near.time / (time * YEAR)) ** 3);
-    assert.ok(ratio > 0.8 && ratio < 1.25, `${orbit} AU grown ${ratio}`);
-    const last = track.nodes[track.nodes.length - 1].solids / EARTH_MASS;
-    assert.ok(Math.abs(last / isolation - 1) < 0.1, `${orbit} AU isolated at ${last}`);
+const fortierBalanceOf = (size: number, mass: number) =>
+  (1.7 * ((4 / 3) * Math.PI * size ** 3 * 1000) ** (1 / 15) * Math.cbrt(mass) * 1000 ** (2 / 15)) /
+  (10 ** 0.2 * FORTIER.gas ** 0.2 * Math.cbrt(SUN_MASS) * FORTIER.orbit ** 0.2);
+
+function fortierBalancedTimes(size: number, masses: number[]): number[] {
+  const turn = turnOf(FORTIER.orbit);
+  const times: number[] = [];
+  let [mass, time] = [0.01 * EARTH_MASS, 0];
+  while (times.length < masses.length) {
+    const hill = FORTIER.orbit * Math.cbrt(mass / (3 * SUN_MASS));
+    const eccentricity = (FORTIER.orbit * fortierBalanceOf(size, mass)) / hill;
+    const reach = (coreRadiusOf(mass, true) + size) / hill;
+    const rate =
+      turn * FORTIER.solids * hill * hill * collisionOf(eccentricity, eccentricity / 2, reach);
+    const span = (0.002 * mass) / rate;
+    mass += rate * span;
+    time += span;
+    if (mass >= masses[times.length] * EARTH_MASS) {
+      times.push(time);
+    }
   }
+  return times;
+}
+
+test("planetesimals stirred and damped build a core as Fortier and others 2013 in their Fig. 3", () => {
+  const masses = [0.03, 0.1, 0.3, 0.9];
+  for (const { size, start, figure, most } of [
+    { size: 100, start: "balance", figure: [6.6e4, 2.1e5, 4.3e5, 7.7e5], most: 2 },
+    { size: 100, start: "cold", figure: [1.3e3, 8.1e3, 8.0e4, 2.0e5], most: 2 },
+    { size: 100, start: "hot", figure: [3.0e4, 7.8e4, 1.5e5, 2.8e5], most: 2 },
+    { size: 1000, start: "balance", figure: [1.7e5, 5.3e5, 1.1e6, 1.9e6], most: 2 },
+    { size: 1000, start: "cold", figure: [2.1e3, 2.7e5, 7.2e5, 1.4e6], most: 3 },
+    { size: 1000, start: "hot", figure: [1.5e5, 4.5e5, 8.9e5, 1.6e6], most: 2 },
+  ]) {
+    const seed = {
+      mass: 0.01 * EARTH_MASS,
+      orbit: FORTIER.orbit,
+      time: 0,
+      edge: 0.1 * AU,
+      ...(start === "hot" ? { stirred: fortierBalanceOf(size, 0.01 * EARTH_MASS) } : {}),
+    };
+    const track = start === "balance" ? undefined : coreTrackOf(seed, fortierDisk(size));
+    const times = track
+      ? masses.map(
+          (mass) =>
+            track.nodes.find((node) => node.solids >= mass * EARTH_MASS)?.time ?? Number.NaN,
+        )
+      : fortierBalancedTimes(size, masses);
+    times.forEach((time, index) => {
+      const ratio = time / YEAR / figure[index];
+      const allowed = index === 1 ? most : 2;
+      assert.ok(
+        ratio > 1 / allowed && ratio < allowed,
+        `${size} m ${start} ${masses[index]}: ${ratio}`,
+      );
+    });
+  }
+});
+
+test("a core at 9.55 AU grows as the example planet of NGPPS I, their Fig. 8", () => {
+  const [orbit, heat, solids] = [9.55 * AU, 48, 55];
+  const height = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON)) / turnOf(orbit) / orbit;
+  const medium: Medium = {
+    star: SUN_MASS,
+    end: MEGAYEAR,
+    viscosity: 2e-3,
+    turbulence: 3e-4,
+    fill: (place) => {
+      place.height = height;
+      place.surface = 600;
+      place.heat = heat;
+      place.surfaceFall = 0.9;
+      place.heatFall = 0.5;
+      place.flux = 0;
+      place.stokes = 0;
+      place.solids = solids;
+      place.size = 300;
+      place.bulk = 1000;
+    },
+    solidsIn: (near, far) => solids * Math.PI * (far * far - Math.max(0, near) ** 2),
+    torqueAt: () => ({ lindblad: 0, corotation: 0 }),
+  };
+  const track = coreTrackOf(seedOf(orbit, 0.1 * AU), medium);
+  const early = track.nodes.filter((node) => node.time <= 1e4 * YEAR).at(-1);
+  assert.ok(early !== undefined);
+  const grown = early.solids / EARTH_MASS;
+  assert.ok(grown > 0.05 && grown < 0.15, `${grown} Earths at 10^4 years`);
+  const one = track.nodes.find((node) => node.solids >= EARTH_MASS);
+  assert.ok(one !== undefined);
+  assert.ok(one.time > 0.24 * MEGAYEAR && one.time < MEGAYEAR, `1 Earth at ${one.time / YEAR}`);
+  const widened = one.capture / coreRadiusOf(one.solids, true);
+  assert.ok(widened > 4.5 && widened < 18, `capture ${widened} times the core`);
 });
 
 test("pebble isolation matches the fit of Bitsch and others 2018", () => {
