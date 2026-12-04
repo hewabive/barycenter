@@ -662,9 +662,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
       lit.front = reach * (FRONT.growth * lit.share) ** (2 / 3) * time ** (2 / 3);
       lit.made =
         time > 0 && lit.share > 0
-          ? ((4 * Math.PI * lit.front ** 2) / (3 * time)) *
-            lit.share *
-            disk.surfaceAt(lit.front, time)
+          ? ((4 * Math.PI * lit.front ** 2) / (3 * time)) * lit.share * disk.surfaceAt(lit.front, 0)
           : 0;
     }
     return lit;

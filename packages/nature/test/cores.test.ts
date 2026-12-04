@@ -30,6 +30,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
+import { solidsOf } from "../src/solids.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -401,4 +402,30 @@ test("the medium of a made disk carries pebbles inward of their growth front", (
   const last = track.nodes[track.nodes.length - 1];
   assert.ok(last.solids > 0.01 * EARTH_MASS);
   assert.ok(track.ended === "edge" || last.time === disk.end);
+});
+
+test("no more pebbles drift past an orbit than the dust that lay beyond it at birth", () => {
+  const steps = 1000;
+  let most = 0;
+  for (let index = 0; index < 40; index++) {
+    const cloud = cloudOf(index + 1);
+    const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, (index + 0.5) / 40);
+    const medium = mediumOf(disk, SUN_MASS, cloud);
+    const dust = solidsOf(cloud, 0).dust;
+    const [from, to] = [Math.log(1e3 * YEAR), Math.log(disk.end)];
+    for (const orbit of [10 * AU, 30 * AU]) {
+      let passed = 0;
+      for (let step = 0; step < steps; step++) {
+        const left = Math.exp(from + ((to - from) * step) / steps);
+        const right = Math.exp(from + ((to - from) * (step + 1)) / steps);
+        const place = emptyPlace();
+        medium.fill(place, orbit, Math.sqrt(left * right));
+        passed += place.flux * (right - left);
+      }
+      const share = passed / (dust * disk.mass * Math.exp(-orbit / disk.radius));
+      assert.ok(share < 1, `cloud ${index + 1} at ${orbit / AU} AU: ${share}`);
+      most = Math.max(most, share);
+    }
+  }
+  assert.ok(most > 0.3, `${most}`);
 });

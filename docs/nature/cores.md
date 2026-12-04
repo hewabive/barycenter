@@ -5,11 +5,11 @@ One core is followed from its seed through the gas disk of its star until the ga
 ## The disk a core sees
 
 - A made disk (`mediumOf`) gives the core the gas, heat and height of [young-disks](young-disks.md). Its surface falls as the distance to the power one plus the distance over the radius of the disk stretched by its age, its heat as the distance to the 9/8 where its gas warms it and to the 3/7 where its star does (Liu and others 2019), its pressure by that of the surface, half that of the heat and 3/2.
-- Pebbles grow from the dust at a front that moves out as the age to the power 2/3, and the flux they carry in is the dust the front sweeps up (Lambrechts and Johansen 2014, their equations 10 and 11), at their efficiency of 0.05, their 0.5 over 10.
+- Pebbles grow from the dust at a front that moves out as the age to the power 2/3, and the flux they carry in is the dust the front sweeps up (Lambrechts and Johansen 2014, their equations 10 and 11), at their efficiency of 0.05, their 0.5 over 10, from the disk as it lay at birth (Shibata and Helled 2025, their equation 17 and appendix A).
 - The dust is the share of the cloud that is solid at the heat of the front (`solidsOf`), the front first placed where it would stand with all its ices frozen (chosen for play). Inside the front the flux is less by what turns to vapour at the heat of the core (chosen for play); outside it there are no pebbles.
 - Their Stokes number is that of pebbles whose drift sets their surface (Lambrechts and Johansen 2014, their equations 20 and 24, efficiency 0.5).
 - Planetesimals of 300 m lie from birth as NGPPS lays them (Emsenhuber and others 2021a, their equation 40 and Table 1): their surface falls as r^(-3/2) e^(-(2r/R)²), R the radius of the gas, holds the dust share of the cloud times the gas (Emsenhuber and others 2021, their equation 2) less what is vapour at the heat of birth; 3.2 g/cm³ where water is then vapour, 1 where ice. The pebbles that leave do not thin them.
-- The turbulence that stirs pebbles and opens gaps is 3·10^-4 (`TURBULENCE`; Pinte and others 2016), and the viscosity that moves the gas 2·10^-3 (`VISCOSITY`; Emsenhuber and others 2021), kept apart as by Johansen and others.
+- The turbulence that stirs pebbles and opens gaps is 3·10^-4 (`TURBULENCE`; Pinte and others 2016), and the viscosity that moves the gas and saturates the torque 2·10^-3 (`VISCOSITY`; Emsenhuber and others 2021 and 2021a, their section 5.1.1), kept apart as by Johansen and others.
 
 ## Pebbles
 
@@ -28,7 +28,6 @@ One core is followed from its seed through the gas disk of its star until the ga
 ## Migration
 
 - The core moves by the torque of Paardekooper and others (2011, their equations 50 to 53), a Lindblad part and a corotation part of horseshoe and linear terms, barotropic and entropic, each over γ (their equation 46): 1.4 (Bitsch and others 2015b) where the gas keeps its heat over a turn, 1 where heat diffuses at once. Viscosity saturates both sides and the diffusion of heat the entropic side (their equations 19 and 40 to 42).
-- The viscosity is that of the gas (`VISCOSITY`), as NGPPS takes one for both (Emsenhuber and others 2021a, their section 5.1.1).
 - Heat diffuses as radiation through the dust, 16γ(γ−1)σT⁴/(3κρ²H²Ω²) (`CONDUCTION`), ρ the gas in the middle plane, κ = 0.01 cm²/g times the heat in kelvin, more as the metals of the cloud (Liu and others 2019, their sections 2.1 and 5). Paardekooper and others print a quarter of that conduction of radiation (their equation 33).
 - The orbit changes at twice the torque over the mass, the distance and the turn, the torque in units of (q/h)²Σr⁴Ω², q the mass and h the height in shares of the star and the distance.
 - A gap slows it: the corotation part falls as e to the −K/20 and the whole torque by 1 + 0.04 K, K being q²/(h⁵α) with α the turbulence (Kanagawa and others 2018, their equation 27, which their section 6 expects to hold where the gas keeps its heat).
@@ -58,8 +57,8 @@ One core is followed from its seed through the gas disk of its star until the ga
 
 ## In a made disk
 
-- Round a Sun with the first cloud's disk and the Sun's metals, 0.03 Suns over 32 AU, pebbles bring 1.1·10^-5 Earths a year past 10 AU at a million years, nine times less than in the disk of Lambrechts and Johansen (2014, their equation 14), at a Stokes number of 0.015 where the disk stands 0.051 of the distance.
+- Round a Sun with the first cloud's disk and the Sun's metals, 0.03 Suns over 32 AU, pebbles bring 3.7·10^-6 Earths a year past 10 AU at a million years, 26 times less than Lambrechts and Johansen (2014, their equation 14) give, at a Stokes number of 0.0085, the disk 0.051 of the distance high.
 - In the median disk of a Sun no core of 0.1 to 30 Earths migrates outward from 0.01 to 2 million years: its surface falls as the distance to the power one and more, where the steady disk of Liu and others falls as its 3/8.
-- Planetesimals of made Sun disks weigh 52 Earths in the median, spread 0.40 dex, where NGPPS has 108 and 0.40 (Emsenhuber and others 2021, their Fig. 4). Not mended.
-- Over a thousand Sun disks with their clouds' metals and seeds at birth at sixteen orbits from 0.1 to 40 AU, as NGPPS places embryos, a seed grows to 100 Earths in 15.6 percent of disks and to 300 in 12.9, rising as 10 to 1.8 and 2.0 times the iron, ±0.1. NGPPS has 300 Earths round a fifth of Suns (Emsenhuber and others 2021), in six bins of iron from −0.6 to 0.5 in 0, 0, 8, 19, 43 and 48 percent (their Fig. 26), here 3, 2, 6, 13, 30 and 61, the share rising as 10 to twice the iron (Fischer and Valenti 2005): held to a factor of 2 a bin, slopes to 2σ.
-- Most giants start at 5 to 18 AU. In 4.9 percent of disks one ends inside 0.1 AU, in NGPPS and Wright and others (2012) about 1 (issue #105). A seed ends with 2 to 10 Earths in 16 percent of cases, one embryo of NGPPS in 19.
+- Planetesimals of made Sun disks weigh 52 Earths in the median, spread 0.40 dex, where NGPPS has 108 and 0.40 (Emsenhuber and others 2021, their Fig. 4). Not mended (issue #106).
+- Over 1000 Sun disks with their clouds' metals and seeds at birth at sixteen orbits from 0.1 to 40 AU, as NGPPS places embryos, a seed grows to 100 Earths in 15.7 percent of disks and to 300 in 13.3, rising as 10 to 1.9 and 2.0 times the iron, ±0.1. NGPPS has 300 Earths round a fifth of Suns (Emsenhuber and others 2021), in six bins of iron from −0.6 to 0.5 in 0, 0, 8, 19, 43 and 48 percent (their Fig. 26), here 2, 3, 6, 14, 29 and 61, the share rising as 10 to twice the iron (Fischer and Valenti 2005): held to a factor of 2 a bin, slopes to 2σ.
+- Most giants start at 5 to 18 AU. In 5.5 percent of disks one ends inside 0.1 AU, in NGPPS and Wright and others (2012) about 1 (issue #105). A seed ends with 2 to 10 Earths in 16 percent of cases, one embryo of NGPPS in 19.
