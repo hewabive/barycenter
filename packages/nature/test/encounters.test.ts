@@ -73,21 +73,7 @@ test("the time to cross follows Zhou and others 2007, scaled by the period at th
   assert.equal(crossingOf(low, close, SUN_MASS), 0);
 });
 
-test("mass, energy and angular momentum balance on every encounter, with what leaves counted", () => {
-  const runs = runsOf(200, (random) => {
-    const count = 3 + Math.floor(random.next() * 4);
-    const bodies: Grown["bodies"] = [];
-    let orbit = (1 + 3 * random.next()) * AU;
-    for (let index = 0; index < count; index++) {
-      const mass = (0.2 + 3 * random.next()) * JUPITER_MASS;
-      bodies.push(giant(mass, orbit));
-      orbit *= 1 + (3.5 + 2 * random.next()) * Math.cbrt((2 * mass) / (3 * SUN_MASS));
-    }
-    for (let index = 0; index < 12; index++) {
-      bodies.push(rocky((0.1 + 10 * random.next()) * EARTH_MASS, AU * 0.05 * 400 ** random.next()));
-    }
-    return bodies.sort((one, two) => one.orbit - two.orbit);
-  });
+const balanced = (runs: Encounters[]) => {
   let events = 0;
   for (const { encounters, ejected, fallen, unsettled } of runs) {
     assert.equal(unsettled, 0);
@@ -109,7 +95,73 @@ test("mass, energy and angular momentum balance on every encounter, with what le
       assert.ok(heat >= 0);
     }
   }
-  assert.ok(events > 200);
+  return events;
+};
+
+test("mass, energy and angular momentum balance on every encounter, with what leaves counted", () => {
+  const runs = runsOf(200, (random) => {
+    const count = 3 + Math.floor(random.next() * 4);
+    const bodies: Grown["bodies"] = [];
+    let orbit = (1 + 3 * random.next()) * AU;
+    for (let index = 0; index < count; index++) {
+      const mass = (0.2 + 3 * random.next()) * JUPITER_MASS;
+      bodies.push(giant(mass, orbit));
+      orbit *= 1 + (3.5 + 2 * random.next()) * Math.cbrt((2 * mass) / (3 * SUN_MASS));
+    }
+    for (let index = 0; index < 12; index++) {
+      bodies.push(rocky((0.1 + 10 * random.next()) * EARTH_MASS, AU * 0.05 * 400 ** random.next()));
+    }
+    return bodies.sort((one, two) => one.orbit - two.orbit);
+  });
+  assert.ok(balanced(runs) > 200);
+});
+
+test("chains of eight small planets break after the gas as Izidoro and others 2017 find, a pair merging in each crossing", () => {
+  const ratios = [7 / 6, 6 / 5, 5 / 4, 4 / 3, 3 / 2];
+  const middles: number[] = [];
+  const runs = runsOf(200, (random) => {
+    const bodies: Grown["bodies"] = [];
+    let orbit = 0.1 * AU;
+    for (let index = 0; index < 8; index++) {
+      bodies.push(rocky((1 + 7 * random.next()) * EARTH_MASS, orbit));
+      orbit *= ratios[Math.floor(random.next() * ratios.length)] ** (2 / 3);
+    }
+    middles.push(median(bodies.map(({ solids }) => solids)));
+    return bodies;
+  });
+  assert.ok(balanced(runs) > 200);
+  for (const { encounters } of runs) {
+    for (const { giants, joined, ejected } of encounters) {
+      assert.ok(!giants && joined.length + ejected.length === 1);
+    }
+  }
+  assert.ok(runs.filter(({ encounters }) => encounters.length === 0).length <= 0.1 * runs.length);
+  const inner = runs.map(({ bodies }) => bodies.filter(({ orbit }) => orbit < 0.5 * AU));
+  const count = median(inner.map((left) => left.length));
+  assert.ok(count >= 2 && count <= 5, `${count} planets inside 0.5 AU`);
+  within(
+    median(inner.map((left, run) => median(left.map(massOf)) / middles[run])),
+    3,
+    2,
+    "median mass grows threefold",
+  );
+});
+
+test("a giant stirs the embryos within 3.5 of its Hill radii as the gas ends, throwing most out", () => {
+  const hill = Math.cbrt(JUPITER_MASS / (3 * SUN_MASS));
+  const reaches = [-3.2, -2.4, 2.4, 3.2];
+  const runs = runsOf(100, () =>
+    [
+      giant(JUPITER_MASS, 5 * AU),
+      ...reaches.map((reach) => rocky(0.05 * EARTH_MASS, 5 * AU * (1 + reach * hill))),
+    ].sort((one, two) => one.orbit - two.orbit),
+  );
+  balanced(runs);
+  const stirs = runs.flatMap(({ encounters }) =>
+    encounters.filter(({ time, scattered }) => time === 0 && scattered.length === 1),
+  );
+  assert.equal(stirs.length, reaches.length * runs.length);
+  assert.ok(stirs.filter(({ ejected }) => ejected.length === 1).length > 0.5 * stirs.length);
 });
 
 test("two giants inside Gladman's limit end as Ford and Rasio 2008 find, within twice", () => {
