@@ -3,6 +3,7 @@ import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
   DALTON,
+  DAY,
   GAS_WEIGHT,
   GRAVITY,
   SUN_GLOW,
@@ -23,17 +24,20 @@ export interface Heats {
 export interface GasDisk {
   mass: number;
   radius: number;
+  inner: number;
   spreading: number;
   end: number;
   massAt(time: number): number;
   feedAt(time: number): number;
   surfaceAt(orbit: number, time: number): number;
+  surfaceFallAt(orbit: number, time: number): number;
   heatsAt(time: number): Heats;
   heatAt(orbit: number, time: number): number;
   heightAt(orbit: number, time: number): number;
 }
 
 const MEGAYEAR = 1e6 * YEAR;
+export const TURN = 10 ** 0.67617866 * DAY;
 const BORN = { mean: -1.49, spread: 0.35, least: 4e-3, most: 0.16 };
 export const VISCOSITY = 2e-3;
 export const SPREAD_LIT = MEGAYEAR;
@@ -178,6 +182,14 @@ export function heatFallOf(heats: Heats, orbit: number): number {
   return fedOf(heats, au) > litOf(heats, au) ? FED.fall : LIT.fall;
 }
 
+export function corotationOf(mass: number, turn = TURN): number {
+  return Math.cbrt((GRAVITY * mass * turn * turn) / (4 * Math.PI * Math.PI));
+}
+
+export function taperedOf(share: number): number {
+  return Math.exp(-share) - 2 * Math.sqrt(Math.PI * share) * cumulativeOf(-Math.sqrt(2 * share));
+}
+
 export function heightOf(heat: number, orbit: number, mass: number): number {
   return Math.sqrt((BOLTZMANN * heat * orbit) / (GAS_WEIGHT * DALTON * GRAVITY * mass));
 }
@@ -188,6 +200,7 @@ export function gasDiskOf(
   luck: number,
 ): GasDisk {
   const radius = cloud.reach;
+  const inner = corotationOf(star.mass);
   const metals = metalsOf(cloud);
   const turn = Math.sqrt((GRAVITY * star.mass) / radius ** 3);
   const outer = heatOf(heatsOf(star.mass, star.glow(SPREAD_LIT), 0, metals), radius);
@@ -205,17 +218,25 @@ export function gasDiskOf(
   return {
     mass,
     radius,
+    inner,
     spreading,
     end,
     massAt: (time) => (time < end ? mass / Math.sqrt(stretched(time)) : 0),
     feedAt,
     surfaceAt: (orbit, time) => {
-      if (time >= end) {
+      if (time >= end || orbit <= inner) {
         return 0;
       }
       const span = stretched(time);
       const near = orbit / radius;
-      return (mass * Math.exp(-near / span)) / (2 * Math.PI * radius ** 2 * near * span ** 1.5);
+      return (
+        ((mass * Math.exp(-near / span)) / (2 * Math.PI * radius ** 2 * near * span ** 1.5)) *
+        ((1 - Math.sqrt(inner / orbit)) / taperedOf(inner / (radius * span)))
+      );
+    },
+    surfaceFallAt: (orbit, time) => {
+      const root = Math.sqrt(inner / Math.max(orbit, inner));
+      return 1 + orbit / (radius * stretched(time)) - (root < 1 ? root / (2 * (1 - root)) : 0);
     },
     heatsAt,
     heatAt,

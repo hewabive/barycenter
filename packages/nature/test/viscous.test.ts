@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lifeIn } from "../src/metals.ts";
-import { bornOf, deviateOf, innerWindOf } from "../src/nebula.ts";
+import { bornOf, corotationOf, deviateOf, innerWindOf } from "../src/nebula.ts";
 import { ASTRONOMICAL_UNIT, DAY, SUN_MASS, YEAR } from "../src/physics.ts";
-import { corotationOf, viscousOf } from "../src/viscous.ts";
+import { viscousOf } from "../src/viscous.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const AU = ASTRONOMICAL_UNIT;

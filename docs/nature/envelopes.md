@@ -2,7 +2,7 @@
 
 The gas envelope of one core in the attached phase is solved at the detailed level, as NGPPS solves it (Emsenhuber and others 2021a, their sections 2.3 to 2.5). `envelopeTrackOf` follows it in time from a given core and disk; `envelopeOf` gives one structure.
 
-Nothing in a made system reads it. It is the reference that a fast form is to be fitted to. It holds to its own physics, and the gap from NGPPS's printed planets is issue #117.
+No made system reads it. It is the reference that the fast form below is fitted to, by which a core takes gas ([cores](cores.md)). It holds to its own physics, and the gap from NGPPS's printed planets is issue #117.
 
 ## Structure
 
@@ -68,6 +68,15 @@ Nothing in a made system reads it. It is the reference that a fast form is to be
   - their misprinted equations 43 and 44, whose form in their code is not known;
   - the comparisons themselves: their figure 5 is a run apart from their figures 7 and 8, and their figure 14 comes from a run of 100 seeds whose orbit and disk are not given.
 - **Impacts.** A giant impact on the core, as in giant 1 at 0.61 Myr, sends the luminosity up and empties the quasi-static envelope. Theirs is kept.
+
+## The fast form
+
+- A core of a made disk takes gas by a fast form of this envelope ([cores](cores.md)). The envelope gains 1/0.081 times what its cooling and its contraction radiate, less the solids the core takes, each counted in Earths a year (fitted here).
+- Cooling, while falling solids heat the envelope, falls as the envelope over the core to the power 1.72. Contraction, which runs away, rises as it to the power 6.17. Each goes as powers of the core over 10 Earths (4.62 and 2.44), the heat of the gas over 100 K (−0.55 and −2.36), its density in the middle plane over 10^-9 kg/m³ (−0.03 and 0.28) and the distance in AU (0.89 and −0.87), times a constant of its own (`ENVELOPE`; fitted here).
+- It is fitted to 128 tracks of this envelope: 27 cores of made Sun disks at 0.3 to 7.2 AU, 81 of them made 2.5 times as heavy and as fast, held 1.5 million years longer with no more solids, or both, 18 at 7 to 10 AU, example A and giant 1. It holds from 0.3 to 10 AU and from 60 to 1300 K, and is carried beyond unchecked.
+- Each step of the core solves it implicitly from the last, never under 10^-8 of the core (chosen for play).
+- It follows this envelope within 1.57 times in mass, the median over the tracks of the root mean square of the logarithm. Of the 49 tracks that cross over here, it crosses over 0.93 to 1.61 times as late, 39 within 1.25 times, with a core 0.85 to 1.06 times this one's. It misses none, and crosses over in two that do not, near their ends.
+- Example A crosses over at 0.954 million years against 0.986 here, and giant 1 0.074 million years after its stall against 0.085: held to 1.25 times, the bound of example A against NGPPS (chosen for play).
 
 ## Cost
 

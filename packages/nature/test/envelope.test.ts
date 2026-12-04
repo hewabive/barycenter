@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HYDROGEN_ADIABATS } from "../src/adiabats.ts";
+import { envelopeAfterOf, envelopeTermsOf } from "../src/cores.ts";
 import {
   type CoreAt,
   envelopeOf,
@@ -273,4 +274,29 @@ test("giant 1 of NGPPS II, their Fig. 14: from its stall to crossover, faster th
   assert.ok(ratio > 1 / 1.87 && ratio < 1.87, `${span} Myr from the stall`);
   const stalled = track.crossover.core / EARTH_MASS;
   assert.ok(Math.abs(stalled - 10.38) < 0.05, `${stalled} Earths`);
+});
+
+test("the fast envelope of a core runs away within 1.25 times of the detailed one in example A and giant 1", () => {
+  const crossoverOf = (points: number[][], orbit: number, heat: number, surface: number) => {
+    const core = coreOf(points);
+    const { height } = nebulaAt(orbit, heat, surface)();
+    const density = surface / (Math.sqrt(2 * Math.PI) * height);
+    const [first, last] = [points[0][0] * MEGAYEAR, points[points.length - 1][0] * MEGAYEAR];
+    const steps = 20000;
+    let envelope = 0;
+    for (let step = 1; step <= steps; step++) {
+      const time = first + ((last - first) * step) / steps;
+      const { mass, rate } = core(time);
+      const terms = envelopeTermsOf(mass, rate, heat, density, orbit, Number.POSITIVE_INFINITY);
+      envelope = envelopeAfterOf(terms, envelope, (last - first) / steps, mass);
+      if (envelope >= mass) {
+        return time / MEGAYEAR;
+      }
+    }
+    return Number.POSITIVE_INFINITY;
+  };
+  const late = crossoverOf(EXAMPLE_A_CORE, 9.55 * AU, 48, 600) / 0.9864;
+  assert.ok(late > 1 / 1.25 && late < 1.25, `example A ${late}`);
+  const stalled = (crossoverOf(GIANT_ONE_CORE, 3.8 * AU, 76, 1373) - 0.39) / (0.4751 - 0.39);
+  assert.ok(stalled > 1 / 1.25 && stalled < 1.25, `giant 1 ${stalled}`);
 });

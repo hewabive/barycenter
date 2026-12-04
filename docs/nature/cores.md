@@ -4,7 +4,7 @@ One core is followed from its seed through its star's gas disk until the gas end
 
 ## The disk a core sees
 
-- A made disk (`mediumOf`) gives the core the gas, heat and height of [young-disks](young-disks.md). Its surface falls as r to the power 1 + r/R, R its radius stretched by its age, its heat as r^(-9/8) where its gas warms it and r^(-3/7) where its star does (Liu and others 2019), its pressure as the surface, half the heat and 3/2.
+- A made disk (`mediumOf`) gives the core the gas, heat and height of [young-disks](young-disks.md). Its surface falls as r to the power 1 + r/R − √(r_in/r)/(2(1 − √(r_in/r))), R its radius stretched by its age and r_in its inner edge, where it thins to nought, its heat as r^(-9/8) where its gas warms it and r^(-3/7) where its star does (Liu and others 2019), its pressure as the surface, half the heat and 3/2.
 - Pebbles grow from the dust at a front moving out as the age to the 2/3 and carry in the dust it sweeps up (Lambrechts and Johansen 2014, their equations 10 and 11), at their efficiency of 0.05, their 0.5 over 10, from the disk as it lay at birth (Shibata and Helled 2025, their equation 17 and appendix A).
 - The dust is the share of the cloud solid at the heat of the front (`solidsOf`), the front first placed where it would stand with all ices frozen (chosen for play). Inside the front the flux is less by what is vapour at the heat of the core (chosen for play); outside it, none.
 - Their Stokes number is that of pebbles whose drift sets their surface (Lambrechts and Johansen 2014, their equations 20 and 24, efficiency 0.5).
@@ -34,8 +34,7 @@ One core is followed from its seed through its star's gas disk until the gas end
 
 ## Gas
 
-- A core starts to take gas when its solids reach the critical mass of Ikoma and others (2000, their Table 6) at its rate of solids, read between their rows for grains of 0.01 and 0.1 cm²/g at 0.05 (Johansen and others 2019): 3.3 Earths at 10^-7 Earths a year, more as the rate to the 0.29, the rate held at their least, 10^-10.
-- Its envelope starts at e^-3 of the core, as theirs reaches the core's mass in about three of its times (their equation 21), and grows by itself over 10^8 years times the core in Earths to the −2.5 times the opacity in cm²/g (their equation 19).
+- A core takes gas as fast as its envelope cools and contracts, by the fast form fitted to the envelope solved at the detailed level ([envelopes](envelopes.md)). The envelope crosses over when it is as heavy as the core.
 - It takes no more than enters its Hill sphere, 0.29 Σr²Ωq^(4/3)/h², less by 1 + 0.034 K in its gap (Tanigawa and Tanaka 2016, their equations 8 and 9), nor more than the disk carries in, 3πνΣ (their equation 5 without its fall near the disk's edge; chosen for play).
 
 ## Steps
@@ -46,8 +45,8 @@ One core is followed from its seed through its star's gas disk until the gas end
 
 - A factor of two in where each kind of planet starts and what it weighs: the torque of Kanagawa and others holds to a factor of 2 to 3, and Bitsch and others (2015b) start their cold giants at 13 to 20 AU, Johansen and others at 20 to 30.
 - Their disk is held in the tests (their equations 41 and 42, viscosity 0.01, turbulence 10^-4, Stokes number 0.01, pebbles 0.02 of the gas); at Stokes 0.1 a core of 0.01 Earths keeps within 3 percent of the orbit of their equation 24 up to 3 Earths.
-- From 0.9 million years they make super-Earths inside about 5 AU, gas giants from 5 to about 30 AU and ice planets of 0.1 to 2 Earths beyond (their Fig. 6); the track 1.5 to 6 Earths from 3 AU in, giants from 4 to 25 AU and 0.5 to 2.4 Earths from 35 AU out: within the factor.
-- Their giants take gas up to about 1000 Earths, those of the track at most 520. Not mended.
+- From 0.9 million years they make super-Earths inside about 5 AU, gas giants from 5 to about 30 AU and ice planets of 0.1 to 2 Earths beyond (their Fig. 6); the track 1.4 to 5.9 Earths from 6 AU in, giants from 7 to 25 AU and 0.5 to 2.4 Earths from 35 AU out: within the factor.
+- Their giants take gas up to about 1000 Earths, those of the track at most 300. Not mended.
 - The isolation mass is that of Bitsch and others (2018) to a percent. The capture radius meets Ormel and Kobayashi (2012, their Fig. 12) within 2 percent, held to 5.
 - The times to 0.03 to 0.9 Earths of Fortier and others (2013, their Fig. 3, at 6 AU, gas 2.4·10^-11 g/cm³ as their equation 56 needs, their text 10^-9) are held to a factor of 2, as their balanced and followed eccentricities differ. Planetesimals of 1 km starting cold reach 0.1 Earths in 1.0·10^5 years, theirs 2.7·10^5. Not mended (issue #101).
 - The example planet of NGPPS (Emsenhuber and others 2021a, their Fig. 8, in place at 9.55 AU) has 0.087 Earths at 10^4 years, 1 at 0.48 million years and a capture radius then 9 times its core; the track gives 0.076, 0.42 million years and 12, held to 0.05 to 0.15, 0.24 to 1 and 4.5 to 18.
@@ -57,9 +56,9 @@ One core is followed from its seed through its star's gas disk until the gas end
 
 ## In a made disk
 
-- Round a Sun with the first cloud's disk and the Sun's metals, 0.03 Suns over 32 AU, pebbles bring 3.7·10^-6 Earths a year past 10 AU at a million years, 26 times less than Lambrechts and Johansen (2014, their equation 14), at Stokes 0.0085, the disk 0.051 of r high.
-- In the median disk of a Sun no core of 0.1 to 30 Earths migrates outward from 0.01 to 2 million years: its surface falls as r to the power 1 and more, the steady disk of Liu and others as r^(-3/8).
+- Round a Sun with the first cloud's disk and the Sun's metals, 0.03 Suns over 32 AU, pebbles bring 2.0·10^-6 Earths a year past 10 AU at a million years, 47 times less than Lambrechts and Johansen (2014, their equation 14), at Stokes 0.0065, the disk 0.051 of r high.
+- In the median disk of a Sun no core of 0.1 to 30 Earths migrates outward beyond 0.46 AU from 0.01 to 2 million years: its surface falls as r to the power 1 and more, the steady disk of Liu and others as r^(-3/8). Inside it, where the gas thins to its inner edge, some turn outward.
 - Planetesimals of made Sun disks weigh 61 Earths on the mean logarithm, spread 0.38 dex, 1.8 times under NGPPS's 108 and 0.40 (Emsenhuber and others 2021, their Fig. 4; issue #106), by four choices kept on purpose, each alone: the chemistry of Bitsch and Battistini (2020) 1.30, the cloud's radius 1.18, the Sun's light at birth 1.04 and the heat of Liu and others (2019) 0.84; all four as theirs, with the taper, give 110 Earths, spread 0.39.
-- Over 1000 Sun disks with their clouds' metals and seeds at birth at 16 orbits from 0.1 to 40 AU, as NGPPS places embryos, a seed grows to 100 Earths in 22.1 percent of disks and to 300 in 19.1, rising as 10 to 1.5 and 1.6 times the iron, ±0.1. NGPPS has 300 Earths round a fifth of Suns (Emsenhuber and others 2021), in six bins of iron from −0.6 to 0.5 in 0, 0, 8, 19, 43 and 48 percent (their Fig. 26), here 2, 5, 11, 22, 38 and 69: held to a factor of 2 a bin.
-- Their share rises as 10 to 2.0 times the iron in Fischer and Valenti (2005), who give no error, and to 1.2, 1.0 to 1.4, in Johnson and others (2010), who fit the star's mass too: held to their span, 1.0 to 2.0, 1.5 and 1.6 sit between.
-- Most giants start at 5 to 18 AU. In 7.1 percent of disks one ends inside 0.1 AU, in NGPPS and Wright and others (2012) about 1 (issue #105). A seed ends with 2 to 10 Earths in 17 percent of cases, one embryo of NGPPS in 19.
+- Over 1000 Sun disks with their clouds' metals and seeds at birth at 16 orbits from 0.1 to 40 AU, as NGPPS places embryos, a seed grows to 100 Earths in 13.3 percent of disks and to 300 in 11.4, rising as 10 to 1.80 and 2.02 times the iron, ±0.1. NGPPS has 300 Earths round a fifth of Suns (Emsenhuber and others 2021), in six bins of iron from −0.6 to 0.5 in 0, 0, 8, 19, 43 and 48 percent (their Fig. 26), here 0, 3, 5, 11, 24 and 57: held to a factor of 2 a bin.
+- Their share rises as 10 to 2.0 times the iron in Fischer and Valenti (2005), who give no error, and to 1.2, 1.0 to 1.4, in Johnson and others (2010), who fit the star's mass too: held to their span, 1.0 to 2.0: 1.80 sits within it and 2.02 at its edge, inside the error of the fit.
+- Most giants start at 8 to 27 AU. In 0.1 percent of disks one ends inside 0.1 AU, in NGPPS and Wright and others (2012) about 1: no excess (issue #105), ten times too few (issue #118). A seed ends with 2 to 10 Earths in 21 percent of cases, one embryo of NGPPS in 19.

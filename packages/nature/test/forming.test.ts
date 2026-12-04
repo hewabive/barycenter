@@ -15,7 +15,7 @@ import {
   seedsOf,
   throughOf,
 } from "../src/forming.ts";
-import { gasDiskOf } from "../src/nebula.ts";
+import { corotationOf, gasDiskOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -28,11 +28,49 @@ import {
   SUN_MASS,
 } from "../src/physics.ts";
 import { coefficientsOf } from "../src/resonance.ts";
-import { corotationOf } from "../src/viscous.ts";
+import type { Giants } from "./giants.ts";
+import { spread } from "./spread.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const near = (value: number, expected: number, share: number) =>
   Math.abs(value / expected - 1) <= share;
+
+const FULTON = {
+  orbits: [2.15, 1.6, 1.54, 2.7, 2.71, 8.83, 6.54, 9.39, 8.39, 4.6, 4.73],
+  metals: [0.87, 9.12, 2.92, 7.47, 18.2, 24.9],
+  giants: 16.6,
+  all: 33.5,
+};
+const ORBIT_BINS = { from: 0.03, width: 0.63 };
+const METAL_BINS = { from: -0.5, width: 0.15 };
+const SURVEYED = { reach: 2.5, pull: 20 };
+let census: Promise<Giants[]> | undefined;
+const censusOf = async () => {
+  census ??= spread<Giants[]>(
+    new URL("./giants.ts", import.meta.url),
+    "giantsOf",
+    Array.from({ length: 1000 }, (_, seed) => seed),
+    4,
+  ).then((parts) => parts.flat());
+  return census;
+};
+const perHundredOf = (disks: Giants[], least: number, inner: number, outer: number) =>
+  (100 *
+    disks.reduce(
+      (sum, { bodies }) =>
+        sum +
+        bodies.filter(
+          ({ orbit, mass }) => mass >= least && mass < 6000 && orbit >= inner && orbit < outer,
+        ).length,
+      0,
+    )) /
+  disks.length;
+const binOf = (bins: { from: number; width: number }, index: number) => [
+  bins.from * Math.exp(bins.width * index),
+  bins.from * Math.exp(bins.width * (index + 1)),
+];
+const heldWithin = (value: number, [least, most]: number[], name: string) =>
+  assert.ok(value >= least && value <= most, `${name}: ${value.toFixed(2)} of theirs`);
 
 test("seeds lie as NGPPS lays its embryos, even in log a from the inner edge, 10 Hill radii apart", () => {
   const inner = corotationOf(SUN_MASS);
@@ -179,4 +217,83 @@ test("what no core took stays as belts where at least half the planetesimals are
     ],
   );
   assert.equal(belts[1].gathered[0] + belts[1].gathered[1], 1.5);
+});
+
+test("giants of 300 and of 30 to 6000 Earths are as many a hundred Suns as Fulton and others 2021 count, within twice", async () => {
+  const disks = await censusOf();
+  const far = binOf(ORBIT_BINS, FULTON.orbits.length - 1)[1];
+  heldWithin(
+    perHundredOf(disks, 300, ORBIT_BINS.from, far) / FULTON.giants,
+    [0.5, 2],
+    "300 Earths",
+  );
+  heldWithin(perHundredOf(disks, 30, ORBIT_BINS.from, far) / FULTON.all, [0.5, 2], "30 Earths");
+});
+
+test("giants lie by orbit as in the bins of Fulton and others 2021, within twice, but too few inside 0.37 AU (#118) and beyond 4.6 AU (#119)", async () => {
+  const disks = await censusOf();
+  const held = new Map([
+    [0, 0],
+    [3, 0.3],
+    [8, 0.45],
+    [9, 0.25],
+    [10, 0],
+  ]);
+  FULTON.orbits.forEach((theirs, index) => {
+    const [inner, outer] = binOf(ORBIT_BINS, index);
+    const ours = perHundredOf(disks, 30, inner, outer) / ORBIT_BINS.width;
+    heldWithin(
+      ours / theirs,
+      [held.get(index) ?? 0.5, 2],
+      `${inner.toFixed(2)} to ${outer.toFixed(2)} AU`,
+    );
+  });
+});
+
+test("giants of 100 Earths at 1 to 5 AU follow iron as in Fulton and others 2021, Fig. 8, within twice, but none under −0.2 and too many above 0.25 (#120)", async () => {
+  const disks = await censusOf();
+  const held = new Map([
+    [0, [0, 2]],
+    [1, [0, 2]],
+    [5, [0.5, 4]],
+  ]);
+  FULTON.metals.forEach((theirs, index) => {
+    const least = METAL_BINS.from + METAL_BINS.width * index;
+    const within = disks.filter(({ iron }) => iron >= least && iron < least + METAL_BINS.width);
+    const ours = perHundredOf(within, 100, 1, 5);
+    heldWithin(ours / theirs, held.get(index) ?? [0.5, 2], `[Fe/H] from ${least.toFixed(2)}`);
+  });
+});
+
+test("stars with a giant inside 2.5 AU, counted as Johnson and others 2010, rise with iron more steeply than the span of them and Fischer and Valenti 2005 (#120)", async () => {
+  const disks = await censusOf();
+  const pullOf = (orbit: number, mass: number) =>
+    ((mass * EARTH_MASS) / SUN_MASS) * Math.sqrt((GRAVITY * SUN_MASS) / (orbit * AU));
+  const hosts = disks.map(({ bodies }) =>
+    bodies.some(({ orbit, mass }) => orbit < SURVEYED.reach && pullOf(orbit, mass) > SURVEYED.pull),
+  );
+  const likelihoodOf = (slope: number, level: number) =>
+    disks.reduce((sum, { iron }, index) => {
+      const chance = Math.min(1 - 1e-6, Math.exp(level) * 10 ** (slope * iron));
+      return sum + Math.log(hosts[index] ? chance : 1 - chance);
+    }, 0);
+  const golden = (Math.sqrt(5) - 1) / 2;
+  let best = { likelihood: Number.NEGATIVE_INFINITY, slope: 0 };
+  for (let step = 0; step <= 500; step += 2) {
+    const slope = step / 100;
+    let [low, high] = [Math.log(1e-4), 0];
+    for (let round = 0; round < 40; round++) {
+      const [left, right] = [high - golden * (high - low), low + golden * (high - low)];
+      if (likelihoodOf(slope, left) < likelihoodOf(slope, right)) {
+        low = left;
+      } else {
+        high = right;
+      }
+    }
+    const likelihood = likelihoodOf(slope, (low + high) / 2);
+    if (likelihood > best.likelihood) {
+      best = { likelihood, slope };
+    }
+  }
+  assert.ok(best.slope >= 1 && best.slope <= 3, `${best.slope}`);
 });

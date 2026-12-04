@@ -1,10 +1,9 @@
 import { type Cloud, type Mixture, metalsOf } from "./cloud.ts";
-import { bornOf, innerWindOf, opacityOf, VISCOSITY, windOf } from "./nebula.ts";
+import { bornOf, corotationOf, innerWindOf, opacityOf, VISCOSITY, windOf } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
   DALTON,
-  DAY,
   GRAVITY,
   RADIATION,
   SUN_MASS,
@@ -56,13 +55,8 @@ const GRID = { cells: 160, stepMost: 2000 * YEAR, stepShare: 0.02, stepLeast: 10
 const HEAT_EVERY = 8;
 const HEAT_ROUNDS = 4;
 export const HORIZON = 30 * MEGAYEAR;
-export const TURN = 10 ** 0.67617866 * DAY;
 
 const soundOf = (heat: number, weight: number) => (BOLTZMANN * heat) / (weight * HYDROGEN);
-
-export function corotationOf(mass: number, turn = TURN): number {
-  return Math.cbrt((GRAVITY * mass * turn * turn) / (4 * Math.PI * Math.PI));
-}
 
 export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   const { cells, stepMost, stepShare, stepLeast } = GRID;

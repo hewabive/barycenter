@@ -5,10 +5,8 @@ import {
   type CoreTrack,
   captureOf,
   collisionOf,
-  contractionOf,
   coreRadiusOf,
   coreTrackOf,
-  criticalOf,
   effectiveOf,
   emptyPlace,
   isolationOf,
@@ -18,7 +16,7 @@ import {
   seedOf,
   torqueOf,
 } from "../src/cores.ts";
-import { gasDiskOf } from "../src/nebula.ts";
+import { corotationOf, gasDiskOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -31,7 +29,6 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { solidsOf } from "../src/solids.ts";
-import { corotationOf } from "../src/viscous.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -374,17 +371,6 @@ test("the torque opens the zone of outward migration of Liu and others 2019, the
     assert.ok(Math.abs(least / low - 1) < 0.1, `${orbit} AU from ${least}`);
     assert.ok(Math.abs(most / high - 1) < 0.1, `${orbit} AU to ${most}`);
   }
-});
-
-test("the envelope of Ikoma and others 2000 sets when and how fast a core takes gas", () => {
-  const normal = (1e-7 * EARTH_MASS) / YEAR;
-  const critical = criticalOf(normal) / EARTH_MASS;
-  assert.ok(critical > 2.15 && critical < 3.74);
-  const power = Math.log10(criticalOf(10 * normal) / criticalOf(normal));
-  assert.ok(power > 0.276 && power < 0.291);
-  assert.equal(criticalOf(0), criticalOf((1e-10 * EARTH_MASS) / YEAR));
-  const contraction = contractionOf(10 * EARTH_MASS) / YEAR;
-  assert.ok(Math.abs(contraction / (1e8 * 10 ** -2.5 * 0.05) - 1) < 1e-9);
 });
 
 test("the medium of a made disk carries pebbles inward of their growth front", () => {

@@ -11,7 +11,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [impacts](impacts.md): how often bodies strike and what that does
 - [young-disks](young-disks.md): gas taken in, jets, streams, dust and height, the gas in closed form and in one dimension
 - [cores](cores.md): one core in the gas, pebbles, planetesimals, migration, gaps, the gas it takes
-- [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, its checks and its gap from NGPPS
+- [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, chains, mergers
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last

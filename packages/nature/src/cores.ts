@@ -14,7 +14,6 @@ import {
   YEAR,
 } from "./physics.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
-import { corotationOf } from "./viscous.ts";
 
 export interface Place {
   surface: number;
@@ -69,7 +68,7 @@ export interface CoreNode {
 export interface CoreTrack {
   nodes: CoreNode[];
   isolated: number | undefined;
-  contracting: number | undefined;
+  crossover: number | undefined;
   ended: "gas" | "edge";
 }
 
@@ -78,16 +77,19 @@ const HILL_STOKES = 0.1;
 const ISOLATION = { share: (25 * EARTH_MASS) / SUN_MASS, height: 0.05, turbulence: 1e-3 };
 const GAP = { torque: 0.04, capture: 0.034, corotation: 20 };
 const CAPTURE = 0.29;
-const OPACITY = 0.05;
-const CRITICAL_RATE = { normal: (1e-7 * EARTH_MASS) / YEAR, least: (1e-10 * EARTH_MASS) / YEAR };
-const CRITICAL_TABLE = [
-  [-4, 1.15, 0.191],
-  [-3, 1.39, 0.224],
-  [-2, 2.15, 0.276],
-  [-1, 3.74, 0.291],
-  [0, 7.31, 0.288],
-];
-const CONTRACTION = { time: 1e8 * YEAR, power: -2.5, start: Math.exp(-3) };
+const ENVELOPE = {
+  cooling: [-13.656, 4.621, 1.721, -0.554, -0.029, 0.894],
+  contracting: [-4.694, 2.438, 6.171, -2.363, 0.283, -0.866],
+  solids: Math.exp(-2.519),
+  core: 10 * EARTH_MASS,
+  share: 0.1,
+  heat: 100,
+  density: 1e-9,
+  least: 1e-8,
+  rounds: 60,
+  close: 1e-6,
+  stride: 0.05,
+};
 const LINDBLAD = [-2.5, -1.7, 0.1];
 const COROTATION = {
   horseshoe: 1.1,
@@ -123,14 +125,6 @@ const CORE_FIT = { bend: [-0.20945, 0.0804, 0.394], rocky: [6.41, 2.84], icy: [6
 const SOLIDS_GRID = { from: 1e-4, to: 4, cells: 512 };
 const FRONT = { growth: 0.05, pebbles: 0.5 };
 
-const [CRITICAL_MASS, CRITICAL_POWER] = (() => {
-  const at = Math.log10(OPACITY);
-  const index = CRITICAL_TABLE.findIndex(([opacity]) => opacity > at);
-  const [low, high] = [CRITICAL_TABLE[index - 1], CRITICAL_TABLE[index]];
-  const share = (at - low[0]) / (high[0] - low[0]);
-  return [(low[1] + share * (high[1] - low[1])) * EARTH_MASS, low[2] + share * (high[2] - low[2])];
-})();
-
 export interface CoreState {
   time: number;
   orbit: number;
@@ -144,9 +138,14 @@ export interface CoreState {
 
 export interface CoreRates {
   flux: number;
+  inflow: number;
   solids: number;
   pebbles: number;
   gas: number;
+  core: number;
+  cooling: number;
+  contracting: number;
+  held: number;
   drift: number;
   isolation: number;
   heat: number;
@@ -162,7 +161,7 @@ export interface Core {
   rates: CoreRates;
   middle?: CoreRates;
   isolated: number | undefined;
-  contracting: number | undefined;
+  crossover: number | undefined;
   feeding: number;
   held: boolean;
   ended: "gas" | "edge";
@@ -174,9 +173,14 @@ export interface Core {
 
 const restingRates = (): CoreRates => ({
   flux: 0,
+  inflow: 0,
   solids: 0,
   pebbles: 0,
   gas: 0,
+  core: 0,
+  cooling: 0,
+  contracting: 0,
+  held: 0,
   drift: 0,
   isolation: Number.POSITIVE_INFINITY,
   heat: 0,
@@ -286,13 +290,125 @@ export function torqueOf(place: Place, ratio: number, viscous: number, cooling: 
   return { lindblad, corotation: barotropic + entropic };
 }
 
-export function criticalOf(rate: number): number {
-  const { normal, least } = CRITICAL_RATE;
-  return CRITICAL_MASS * (Math.max(rate, least) / normal) ** CRITICAL_POWER;
+export interface EnvelopeTerms {
+  core: number;
+  cooling: number;
+  contracting: number;
+  solids: number;
+  held: number;
 }
 
-export function contractionOf(core: number): number {
-  return CONTRACTION.time * (core / EARTH_MASS) ** CONTRACTION.power * OPACITY;
+export function envelopeTermsOf(
+  core: number,
+  solids: number,
+  heat: number,
+  density: number,
+  orbit: number,
+  held: number,
+): EnvelopeTerms {
+  const [scale, byCore, , byHeat, byDensity, byOrbit] = ENVELOPE.cooling;
+  const [high, byCoreHigh, , byHeatHigh, byDensityHigh, byOrbitHigh] = ENVELOPE.contracting;
+  const earths = Math.log(core / ENVELOPE.core);
+  const [warmth, thickness, distance] = [
+    Math.log(heat / ENVELOPE.heat),
+    Math.log(density / ENVELOPE.density),
+    Math.log(orbit / ASTRONOMICAL_UNIT),
+  ];
+  return {
+    core,
+    cooling:
+      (Math.exp(
+        scale + byCore * earths + byHeat * warmth + byDensity * thickness + byOrbit * distance,
+      ) *
+        EARTH_MASS) /
+      YEAR,
+    contracting:
+      (Math.exp(
+        high +
+          byCoreHigh * earths +
+          byHeatHigh * warmth +
+          byDensityHigh * thickness +
+          byOrbitHigh * distance,
+      ) *
+        EARTH_MASS) /
+      YEAR,
+    solids,
+    held,
+  };
+}
+
+export function envelopeRateOf(terms: EnvelopeTerms, envelope: number, core = terms.core): number {
+  const { cooling, contracting, solids, held } = terms;
+  if (!(cooling > 0) || !(core > 0)) {
+    return 0;
+  }
+  const grown = core / terms.core;
+  const share = Math.max(envelope, ENVELOPE.least * core) / core;
+  const [, byCore, fall] = ENVELOPE.cooling;
+  const [, byCoreHigh, rise] = ENVELOPE.contracting;
+  const radiated =
+    cooling * grown ** byCore * (share / ENVELOPE.share) ** -fall +
+    contracting * grown ** byCoreHigh * share ** rise;
+  return Math.min((radiated - solids) / ENVELOPE.solids, held);
+}
+
+export function envelopeAfterOf(
+  terms: EnvelopeTerms,
+  envelope: number,
+  span: number,
+  core: number,
+): number {
+  const least = ENVELOPE.least * core;
+  const from = Math.max(envelope, least);
+  if (!(terms.cooling > 0) || !(span > 0) || !(core > 0)) {
+    return envelope;
+  }
+  const most = from + span * Math.max(0, terms.held);
+  const missOf = (level: number) => {
+    const mass = Math.exp(level);
+    return mass - from - span * envelopeRateOf(terms, mass, core);
+  };
+  const [bottom, top] = [Math.log(least), Math.log(most)];
+  let [low, high] = [Math.log(from), Math.log(from)];
+  let [lowMiss, highMiss] = [missOf(low), 0];
+  if (lowMiss < 0) {
+    for (let stride = ENVELOPE.stride; ; stride *= 2) {
+      high = Math.min(top, low + stride);
+      highMiss = missOf(high);
+      if (highMiss >= 0) {
+        break;
+      }
+      if (high >= top) {
+        return most;
+      }
+      [low, lowMiss] = [high, highMiss];
+    }
+  } else {
+    [high, highMiss] = [low, lowMiss];
+    for (let stride = ENVELOPE.stride; ; stride *= 2) {
+      low = Math.max(bottom, high - stride);
+      lowMiss = missOf(low);
+      if (lowMiss < 0) {
+        break;
+      }
+      if (low <= bottom) {
+        return least;
+      }
+      [high, highMiss] = [low, lowMiss];
+    }
+  }
+  for (let round = 0; round < ENVELOPE.rounds && high - low > ENVELOPE.close; round++) {
+    const level = (low * highMiss - high * lowMiss) / (highMiss - lowMiss);
+    const miss = missOf(level);
+    if (miss < 0) {
+      [low, lowMiss] = [level, miss];
+      highMiss /= 2;
+    } else {
+      [high, highMiss] = [level, miss];
+      lowMiss /= 2;
+    }
+  }
+  return Math.exp(0.5 * (low + high));
 }
 
 export function coreRadiusOf(mass: number, icy: boolean): number {
@@ -517,24 +633,34 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       stirred = [kick * near + self * nearSelf, kick * tilted + self * tiltedSelf];
       damped = dampingOf(place, orbit, turn, squares);
     }
-    let gas = 0;
-    if (growing.contracting !== undefined) {
-      const contracted = state.gas / contractionOf(state.solids);
-      const captured =
-        (CAPTURE * ratio * Math.cbrt(ratio) * orbit * orbit * turn * surface) /
-        (thin * (1 + GAP.capture * gapped));
-      gas = Math.min(contracted, captured, 3 * Math.PI * spread * surface);
-    }
+    const captured =
+      (CAPTURE * ratio * Math.cbrt(ratio) * orbit * orbit * turn * surface) /
+      (thin * (1 + GAP.capture * gapped));
+    const inflow = 3 * Math.PI * spread * surface;
+    const terms = envelopeTermsOf(
+      state.solids,
+      0,
+      place.heat,
+      surface / (Math.sqrt(2 * Math.PI) * height * orbit),
+      orbit,
+      Math.min(captured, inflow),
+    );
     const isolation = isolating * thin * height * (1 + (fall - 2.5) / 6);
     const eaten = planetesimals > pebbles;
     const thrown = (mass * orbit) / (2 * star * capture);
     const solids = eaten ? planetesimals : pebbles;
     growing.feeding = solids;
+    terms.solids = solids;
     return {
       flux,
+      inflow,
       solids,
       pebbles: eaten ? 0 : pebbles,
-      gas,
+      gas: surface > 0 ? envelopeRateOf(terms, state.gas) : 0,
+      core: state.solids,
+      cooling: surface > 0 ? terms.cooling : 0,
+      contracting: terms.contracting,
+      held: terms.held,
       drift,
       isolation,
       heat: place.heat,
@@ -555,7 +681,18 @@ export function coreOf(seed: Seed, medium: Medium): Core {
     orbit,
     solids: from.solids + rates.solids * span,
     pebbles: from.pebbles + rates.pebbles * span,
-    gas: from.gas + rates.gas * span,
+    gas: envelopeAfterOf(
+      {
+        core: rates.core,
+        cooling: rates.cooling,
+        contracting: rates.contracting,
+        solids: rates.solids,
+        held: rates.held,
+      },
+      from.gas,
+      span,
+      from.solids + rates.solids * span,
+    ),
     eccentricity: swarmOf(
       from.eccentricity,
       rates.cold ** 2,
@@ -590,7 +727,7 @@ export function coreOf(seed: Seed, medium: Medium): Core {
     state,
     rates: restingRates(),
     isolated: undefined,
-    contracting: undefined,
+    crossover: undefined,
     feeding: 0,
     held: false,
     ended: "gas",
@@ -603,10 +740,8 @@ export function coreOf(seed: Seed, medium: Medium): Core {
         growing.isolated = now.time;
         growing.refresh();
       }
-      if (growing.contracting === undefined && now.solids >= criticalOf(growing.rates.solids)) {
-        growing.contracting = now.time;
-        now.gas = Math.max(now.gas, CONTRACTION.start * now.solids);
-        growing.refresh();
+      if (growing.crossover === undefined && now.gas >= now.solids) {
+        growing.crossover = now.time;
       }
     },
     spanOf: () => {
@@ -616,7 +751,7 @@ export function coreOf(seed: Seed, medium: Medium): Core {
         medium.end - now.time,
         STEP.time * Math.max(now.time, STEP.first),
         (STEP.growth * (now.solids + now.gas)) /
-          Math.max(rates.solids + rates.gas, Number.MIN_VALUE),
+          Math.max(rates.solids + Math.max(0, rates.gas), Number.MIN_VALUE),
         growing.held
           ? Number.POSITIVE_INFINITY
           : (STEP.drift * now.orbit) / Math.max(Math.abs(rates.drift), Number.MIN_VALUE),
@@ -670,7 +805,7 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
     core.step(core.spanOf());
     core.refresh();
   }
-  return { nodes, isolated: core.isolated, contracting: core.contracting, ended: core.ended };
+  return { nodes, isolated: core.isolated, crossover: core.crossover, ended: core.ended };
 }
 
 export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium {
@@ -691,7 +826,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
   const whole = dustOf(0);
   const { reference, fall, cut, size, rocky, icy } = PLANETESIMALS;
   const edge = cut * disk.radius;
-  const taper = corotationOf(star);
+  const taper = disk.inner;
   const shapeOf = (orbit: number) =>
     (orbit / reference) ** -fall *
     Math.exp(-((orbit / edge) ** 2)) *
@@ -731,13 +866,11 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     front: 0,
     made: 0,
     share: 0,
-    stretch: 0,
   };
   const litAt = (time: number) => {
     if (time !== lit.time) {
       lit.time = time;
       lit.heats = disk.heatsAt(time);
-      lit.stretch = disk.radius * (1 + Math.max(0, time) / disk.spreading);
       const far = reach * frozen * time ** (2 / 3);
       lit.share = dustOf(heatOf(lit.heats, far));
       lit.front = reach * (FRONT.growth * lit.share) ** (2 / 3) * time ** (2 / 3);
@@ -755,18 +888,19 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     turbulence: TURBULENCE,
     solidsIn: (near, far) => heldWithin(far) - heldWithin(near),
     fill: (place, orbit, time) => {
-      const { heats, front, made, share, stretch } = litAt(time);
+      const { heats, front, made, share } = litAt(time);
       place.heat = heatOf(heats, orbit);
       place.height = heightOf(place.heat, orbit, star);
       place.surface = disk.surfaceAt(orbit, time);
-      place.surfaceFall = 1 + orbit / stretch;
+      place.surfaceFall = disk.surfaceFallAt(orbit, time);
       place.heatFall = heatFallOf(heats, orbit);
       place.opacity = opacityOf(place.heat, metals);
       const local = dustOf(place.heat);
       place.solids = solidsAt(orbit);
       place.size = size;
       place.bulk = bandOf(heatOf(born, orbit)).icy ? icy : rocky;
-      if (orbit >= front || made <= 0 || place.surface <= 0) {
+      const headwind = 0.5 * place.height ** 2 * pressureFallOf(place.surfaceFall, place.heatFall);
+      if (orbit >= front || made <= 0 || place.surface <= 0 || headwind <= 0) {
         place.flux = 0;
         place.stokes = 0;
         return;
@@ -776,7 +910,6 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
         (2 * place.flux * place.surface) /
           (Math.sqrt(3) * Math.PI * FRONT.pebbles * orbit * Math.sqrt((GRAVITY * star) / orbit)),
       );
-      const headwind = 0.5 * place.height ** 2 * pressureFallOf(place.surfaceFall, place.heatFall);
       place.stokes = ((Math.sqrt(3) / 8) * (FRONT.pebbles / headwind) * pebbles) / place.surface;
     },
   };

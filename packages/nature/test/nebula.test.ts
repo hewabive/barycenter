@@ -115,11 +115,12 @@ test("the gas a disk loses falls onto its star, and its surface holds its mass",
   for (const time of [0, 0.3 * MEGAYEAR, 2 * MEGAYEAR]) {
     let held = 0;
     const steps = 20000;
+    const edge = disk.inner;
     const far = 400 * disk.radius;
     for (let index = 0; index < steps; index++) {
-      const inner = (far * index) / steps;
-      const outer = (far * (index + 1)) / steps;
-      const middle = (inner + outer) / 2;
+      const inner = edge * (far / edge) ** (index / steps);
+      const outer = edge * (far / edge) ** ((index + 1) / steps);
+      const middle = Math.sqrt(inner * outer);
       held += disk.surfaceAt(middle, time) * Math.PI * (outer ** 2 - inner ** 2);
     }
     near(held / disk.massAt(time), 1, 1e-3, `surface at ${time / MEGAYEAR} million years`);

@@ -24,7 +24,6 @@ import {
   type Step,
 } from "./resonance.ts";
 import { FREEZING } from "./solids.ts";
-import { corotationOf } from "./viscous.ts";
 
 export interface Formed {
   solids: number;
@@ -35,7 +34,7 @@ export interface Formed {
   gathered: number[];
   seeds: number;
   isolated: number | undefined;
-  contracting: number | undefined;
+  crossover: number | undefined;
   outer: Step | null;
 }
 
@@ -76,6 +75,7 @@ interface Entry {
   gathered: number[];
   seeds: number;
   passing: number;
+  fed: number;
   near: number;
   far: number;
   outer: Step | null;
@@ -240,7 +240,7 @@ export function formingOf(
 ): Forming {
   const base = mediumOf(disk, star, mixture);
   const baseSolidsIn = base.solidsIn ?? (() => 0);
-  const edge = corotationOf(star);
+  const edge = disk.inner;
   const born = disk.heatsAt(0);
   const { from, to, cells } = GRID;
   const [inner, width] = [
@@ -286,12 +286,14 @@ export function formingOf(
     }
   };
   let passing = 1;
+  let fed = 1;
   let zone = [0, Number.POSITIVE_INFINITY];
   const medium: Medium = {
     ...base,
     fill: (place, orbit, time) => {
       base.fill(place, orbit, time);
       place.flux *= passing;
+      place.surface *= fed;
     },
     solidsIn: (near, far) => {
       const [low, high] = [Math.max(near, zone[0]), Math.min(far, zone[1])];
@@ -314,6 +316,7 @@ export function formingOf(
       gathered,
       seeds: 1,
       passing: 1,
+      fed: 1,
       near: 0,
       far: Number.POSITIVE_INFINITY,
       outer: null,
@@ -336,6 +339,7 @@ export function formingOf(
   });
   const within = (entry: Entry, run: () => void) => {
     passing = entry.passing;
+    fed = entry.fed;
     zone = [entry.near, entry.far];
     run();
   };
@@ -397,7 +401,7 @@ export function formingOf(
     const earliest = (left: number | undefined, right: number | undefined) =>
       left === undefined ? right : right === undefined ? left : Math.min(left, right);
     core.isolated = earliest(low.core.isolated, high.core.isolated);
-    core.contracting = heavy.core.contracting;
+    core.crossover = heavy.core.crossover;
     core.feeding = low.core.feeding + high.core.feeding;
     const entry: Entry = {
       core,
@@ -406,6 +410,7 @@ export function formingOf(
       gathered: low.gathered.map((mass, band) => mass + high.gathered[band]),
       seeds: low.seeds + high.seeds,
       passing: high.passing,
+      fed: high.fed,
       near: low.near,
       far: high.far,
       outer: null,
@@ -501,8 +506,15 @@ export function formingOf(
         };
       }),
     );
+    const flowing = throughOf(
+      outward.map(({ core }) => ({
+        share: core.rates.inflow > 0 ? Math.max(0, core.rates.gas) / core.rates.inflow : 0,
+        isolated: false,
+      })),
+    );
     for (const [index, entry] of outward.entries()) {
       entry.passing = reaching[index];
+      entry.fed = flowing[index];
     }
     split();
     let sync = Math.min(disk.end - time, SYNC.time * Math.max(time, SYNC.first));
@@ -585,7 +597,7 @@ export function formingOf(
       gathered,
       seeds,
       isolated: core.isolated,
-      contracting: core.contracting,
+      crossover: core.crossover,
       outer,
     }),
   );
