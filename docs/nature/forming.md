@@ -1,6 +1,6 @@
 # Many cores in one disk
 
-All the seeds of one disk grow together through its gas (`formingOf`), each by the rules of [cores](cores.md), on one disk of planetesimals and one flow of pebbles, until the gas ends. It returns the bodies then, each with the solids it took by the heat at which they condensed. No made system reads it yet.
+All the seeds of one disk grow together through its gas (`formingOf`), each by the rules of [cores](cores.md), on one disk of planetesimals and one flow of pebbles, until the gas ends. It returns the bodies then, each with the solids it took by the heat at which they condensed, the fragments the disk breaks into and the belts no core took. No made system reads it yet.
 
 ## Seeds
 
@@ -25,6 +25,12 @@ All the seeds of one disk grow together through its gas (`formingOf`), each by t
 
 - Each body keeps the solids it took by the heat at which they turned solid (`bandOf`, the heats of [birth-cloud](birth-cloud.md)): planetesimals by the heat at birth where they lay, pebbles by the heat of the place they are taken from, so its water can be read. Gas is kept apart.
 
+## What is left
+
+- A ring of the disk at birth breaks into a fragment where its Toomre parameter, c_s Ω/(πGΣ), is under 1 and it cools in less than 3/Ω, with the opacity of grains of the interstellar medium, 5×10⁻⁵ m²/kg times the heat squared (Kratter and others 2010, their equations 1, 2 and 10); at the least of their heats this holds from 70 AU round a star of 1.5 Suns, as their equation 16 (`fragmentsOf`).
+- The fragment's first mass is Σ(2πH)², 13 Jupiters there (their equations 5 and 6); they show it grows past 13 Jupiters, so it is a brown dwarf or a star ([companions](companions.md)), and the module does not follow its growth. One fragment is kept for each span of rings that breaks (chosen for play: they give no count).
+- What no core took of the planetesimals stays where at least half of what was laid is left (chosen for play), each run of such cells one belt, with its solids by the heat at which they condensed (`beltsOf`).
+
 ## How close is close enough
 
 - A factor of two in each bin of the published binning, a slope within the published span (chosen for play, wide until the final calibration, as for the census in [layout](layout.md)). NGPPS gives its bodies at 5 billion years after 20 million years of encounters and merging; here they are taken when the gas ends, before the events after it, which most chains do not survive (Izidoro and others 2017, 2021).
@@ -36,5 +42,7 @@ All the seeds of one disk grow together through its gas (`formingOf`), each by t
 - Lambrechts and others (2019) find Mars masses where under 110 Earths of pebbles pass and super-Earths where over 190 do, with no planetesimals. Here planetesimals feed the inner cores: the heaviest body under 100 Earths inside 1 AU has a median of 1.4 Earths where under 30 Earths of pebbles pass 1 AU over the gas's life, 3.7 for 30 to 60, 5.2 for 60 to 110 and 6.3 for 110 to 190.
 - Over stars of 0.1, 0.3, 0.5, 0.7 and 1 Sun, giants of 300 Earths form round 0, 0.6, 3.8, 7.2 and 18.3 percent of disks, NGPPS 0, 0, 2, 9 and 19 (Burn and others 2021, their table 3): held, 3 of 500 disks of 0.3 Suns where theirs has none.
 - Round the same stars the bodies under 100 Earths inside 1 AU reach 1.9, 3.3, 5.7, 8.7 and 17.0 Earths at their 99th percentile, as the star to the power 0.90, where the pebble isolation of Liu and others (2019, their equation 39) caps them at 25 Earths times the star to the 4/3, 1.2 to 25, and Burn and others (2021, their figure 10) find 3.2 to 15.1, as the star to 0.67 to 1.33 between the two: held.
+- No disk of [young-disks](young-disks.md) breaks: round stars of 0.1 to 2 Suns its Toomre parameter stays above 2.3 everywhere at birth, the heaviest disks being small and warm. Kratter and others (2010) find gas falling in from the cloud the main way to break a disk, and [young-disks](young-disks.md) has none while the disk is born: the companions they find are not made here. Not mended.
+- Belts hold 26 Earths on the median of Sun disks, nearly all beyond 5 AU; none of the module's belts has been held to a published population: unchecked.
 - Close super-Earths, 2 to 30 Earths inside 0.5 AU, hold water of 0.22 of their solids on the median and over 0.05 in 69 percent, as close super-Earths come out icy when seeds start beyond the water line (Izidoro and others 2021).
 - A Sun disk costs 174 ms on the mean, 35 times the 5 ms planned for forming: the rates of the cores take 55 percent, the shared planetesimals 23 and the heat of the disk 11. NGPPS finds about the same share of giants with 10 or 20 seeds, 19.8 and 19.1 percent (Emsenhuber and others 2021, their table 6); here 10 and 20 seeds cost 36 and 47 ms and make giants around 29 and 27 percent, rising as 10 to 1.1 and 1.3 times the iron, 2.4 and 2.1 times NGPPS in its third bin of iron: no fewer seeds hold the census. Not mended.

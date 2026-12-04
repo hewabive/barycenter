@@ -5,15 +5,28 @@ import { mediumOf } from "../src/cores.ts";
 import {
   adiabaticOf,
   apartOf,
+  beltsOf,
   boundaryOf,
   formingOf,
+  fragmentOf,
+  fragmentsOf,
   joinedOf,
   paceOf,
   seedsOf,
   throughOf,
 } from "../src/forming.ts";
 import { gasDiskOf } from "../src/nebula.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_GLOW, SUN_MASS } from "../src/physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
+  EARTH_MASS,
+  GAS_WEIGHT,
+  GRAVITY,
+  JUPITER_MASS,
+  SUN_GLOW,
+  SUN_MASS,
+} from "../src/physics.ts";
 import { coefficientsOf } from "../src/resonance.ts";
 import { corotationOf } from "../src/viscous.ts";
 
@@ -122,4 +135,48 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
     }
   }
   assert.ok(taken <= laid * (1 + 1e-6), `${taken / EARTH_MASS} ${laid / EARTH_MASS}`);
+  const left = made.belts.reduce((sum, belt) => sum + belt.mass, 0);
+  assert.ok(left > 0 && taken + left <= laid * (1 + 1e-6), `${left / EARTH_MASS}`);
+  for (const belt of made.belts) {
+    const gathered = belt.gathered.reduce((sum, mass) => sum + mass, 0);
+    assert.ok(near(gathered, belt.mass, 1e-9) && belt.outer > belt.inner);
+  }
+  assert.equal(made.fragments.length, 0);
+});
+
+test("a disk breaks into fragments only beyond the radius of Kratter and others 2010, at the mass of their equation 6", () => {
+  const star = 1.5 * SUN_MASS;
+  const heat = 40;
+  const sound = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON));
+  const ringAt = (orbit: number) => {
+    const turn = Math.sqrt((GRAVITY * star) / orbit ** 3);
+    return { orbit, surface: (sound * turn) / (Math.PI * GRAVITY * 0.99), heat };
+  };
+  const rings = Array.from({ length: 200 }, (_, index) => ringAt(20 * AU * 1.01 ** index));
+  const first = rings.find((ring) => fragmentOf(ring, star) !== undefined);
+  assert.ok(first !== undefined && near(first.orbit, 70 * AU, 0.1), `${(first?.orbit ?? 0) / AU}`);
+  const fragment = fragmentOf(ringAt(75 * AU), star);
+  const height = sound / Math.sqrt((GRAVITY * star) / (75 * AU) ** 3);
+  const expected = (4 * Math.PI * (height / (75 * AU)) ** 3 * star) / 0.99;
+  assert.ok(fragment !== undefined && near(fragment.mass, expected, 1e-9));
+  assert.ok(near(fragment.mass / JUPITER_MASS, 13, 0.15), `${fragment.mass / JUPITER_MASS}`);
+  assert.equal(fragmentsOf(rings, star).length, 1);
+  const warm = { ...ringAt(100 * AU), surface: ringAt(100 * AU).surface / 1.2 };
+  assert.equal(fragmentOf(warm, star), undefined);
+});
+
+test("what no core took stays as belts where at least half the planetesimals are left", () => {
+  const bounds = [1, 2, 3, 4, 5, 6];
+  const belts = beltsOf(bounds, [1, 1, 1, 1, 1], [1, 0.2, 0.9, 0.6, 0], (orbit) =>
+    orbit < 3.5 ? 0 : 1,
+  );
+  assert.equal(belts.length, 2);
+  assert.deepEqual(
+    belts.map(({ inner, outer, mass }) => [inner, outer, mass]),
+    [
+      [1, 2, 1],
+      [3, 5, 1.5],
+    ],
+  );
+  assert.equal(belts[1].gathered[0] + belts[1].gathered[1], 1.5);
 });
