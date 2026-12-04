@@ -31,6 +31,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { solidsOf } from "../src/solids.ts";
+import { corotationOf } from "../src/viscous.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
@@ -402,6 +403,27 @@ test("the medium of a made disk carries pebbles inward of their growth front", (
   const last = track.nodes[track.nodes.length - 1];
   assert.ok(last.solids > 0.01 * EARTH_MASS);
   assert.ok(track.ended === "edge" || last.time === disk.end);
+});
+
+test("planetesimals hold the dust of the gas, tapered at its inner edge as NGPPS lays them", () => {
+  const cloud = cloudOf(1);
+  const made = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.5);
+  const disk = { ...made, heatsAt: () => ({ lit: 0, fed: 0 }) };
+  const medium = mediumOf(disk, SUN_MASS, cloud);
+  const held = medium.solidsIn?.(0, 1e4 * AU) ?? 0;
+  const dust = solidsOf(cloud, 0).dust * disk.mass;
+  assert.ok(Math.abs(held / dust - 1) < 1e-3, `${held / dust}`);
+  const inner = corotationOf(SUN_MASS);
+  const place = emptyPlace();
+  medium.fill(place, 0.9 * inner, 0);
+  assert.equal(place.solids, 0);
+  const untapered = (orbit: number) =>
+    orbit ** -1.5 * Math.exp(-((orbit / (made.radius / 2)) ** 2));
+  medium.fill(place, 4 * inner, 0);
+  const near = place.solids / untapered(4 * inner);
+  medium.fill(place, 100 * inner, 0);
+  const far = place.solids / untapered(100 * inner);
+  assert.ok(Math.abs(near / far / (0.5 / 0.9) - 1) < 1e-9, `${near / far}`);
 });
 
 test("no more pebbles drift past an orbit than the dust that lay beyond it at birth", () => {

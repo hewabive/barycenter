@@ -14,6 +14,7 @@ import {
   YEAR,
 } from "./physics.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
+import { corotationOf } from "./viscous.ts";
 
 export interface Place {
   surface: number;
@@ -116,7 +117,6 @@ const PLANETESIMALS = {
   stirring: 10,
   cold: 2.31,
 };
-const QUARTER_GAMMA = 3.625609908221908;
 const DRAG = { coefficient: 1, friction: 1.211, reynolds: 20, crossing: 2e-19 };
 const ENVELOPE_OPACITY = 1e-3;
 const CORE_FIT = { bend: [-0.20945, 0.0804, 0.394], rocky: [6.41, 2.84], icy: [6.88, 4.02] };
@@ -617,20 +617,27 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
   const whole = dustOf(0);
   const { reference, fall, cut, size, rocky, icy } = PLANETESIMALS;
   const edge = cut * disk.radius;
-  const scale =
-    (whole * disk.mass) / (Math.PI * reference ** fall * Math.sqrt(edge) * QUARTER_GAMMA);
-  const solidsAt = (orbit: number) =>
-    scale *
+  const taper = corotationOf(star);
+  const shapeOf = (orbit: number) =>
     (orbit / reference) ** -fall *
     Math.exp(-((orbit / edge) ** 2)) *
-    (whole > 0 ? dustOf(heatOf(born, orbit)) / whole : 0);
+    Math.max(0, 1 - Math.sqrt(taper / orbit));
+  const condensedAt = (orbit: number) => (whole > 0 ? dustOf(heatOf(born, orbit)) / whole : 0);
   const { from, to, cells } = SOLIDS_GRID;
   const [inner, step] = [Math.log(from * edge), Math.log(to / from) / cells];
   const held = [0];
+  let plain = 0;
   for (let cell = 0; cell < cells; cell++) {
     const middle = Math.exp(inner + (cell + 0.5) * step);
-    held.push(held[cell] + solidsAt(middle) * 2 * Math.PI * middle * middle * step);
+    const ring = shapeOf(middle) * 2 * Math.PI * middle * middle * step;
+    plain += ring;
+    held.push(held[cell] + ring * condensedAt(middle));
   }
+  const scale = plain > 0 ? (whole * disk.mass) / plain : 0;
+  for (let cell = 0; cell <= cells; cell++) {
+    held[cell] *= scale;
+  }
+  const solidsAt = (orbit: number) => scale * shapeOf(orbit) * condensedAt(orbit);
   const heldWithin = (orbit: number) => {
     const at = orbit > 0 ? (Math.log(orbit) - inner) / step : -1;
     if (at <= 0) {
