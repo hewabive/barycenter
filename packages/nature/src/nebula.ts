@@ -39,6 +39,14 @@ export const VISCOSITY = 2e-3;
 export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
 const WIND = { mean: -6, spread: 0.5, reach: 1000 * ASTRONOMICAL_UNIT };
+export const INNER_WIND = 3.7e-10;
+const INNER_POWER = 0.75;
+const SWEPT = {
+  radius: 34 * ASTRONOMICAL_UNIT,
+  star: -0.14,
+  reach: 0.43,
+  at: 37 * ASTRONOMICAL_UNIT,
+};
 const LIT = { heat: 150, mass: -1 / 7, glow: 2 / 7, fall: 3 / 7 };
 const FED = {
   heat: 280,
@@ -126,6 +134,14 @@ export function windOf(mass: number, light: number): number {
   return (mass * 10 ** (mean + spread * deviateOf(lightShareOf(light)))) / YEAR;
 }
 
+export function innerWindOf(mass: number): number {
+  return ((INNER_WIND * SUN_MASS) / YEAR) * (mass / SUN_MASS) ** INNER_POWER;
+}
+
+export function sweptOf(mass: number, radius: number): number {
+  return SWEPT.radius * (mass / SUN_MASS) ** SWEPT.star * (radius / SWEPT.at) ** SWEPT.reach;
+}
+
 export function opacityOf(heat: number, metals: number): number {
   return OPACITY * heat * 10 ** metals;
 }
@@ -179,7 +195,7 @@ export function gasDiskOf(
   const mass = bornOf(star.mass, luck);
   const fed = (span: number) => mass / (2 * spreading * span ** 1.5);
   const wind = windOf(star.mass, cloud.crowd.light);
-  const blown = (wind * radius ** 2) / WIND.reach ** 2;
+  const blown = innerWindOf(star.mass) + (wind * sweptOf(star.mass, radius) ** 2) / WIND.reach ** 2;
   const switched = spreading * (Math.max(1, (fed(1) / blown) ** (2 / 3)) - 1);
   const end = Math.min(SELF_LIFE, Math.max(switched, mass / (fed(1) + blown)));
   const stretched = (time: number) => 1 + Math.max(0, time) / spreading;

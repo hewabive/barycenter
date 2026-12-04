@@ -1,5 +1,5 @@
 import { type Cloud, type Mixture, metalsOf } from "./cloud.ts";
-import { bornOf, opacityOf, VISCOSITY, windOf } from "./nebula.ts";
+import { bornOf, innerWindOf, opacityOf, VISCOSITY, windOf } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -48,8 +48,6 @@ const REACH = 1000 * ASTRONOMICAL_UNIT;
 const WEIGHT = 2.24;
 const NEUTRAL = { heat: 1e3, weight: 1.35, share: 0.14 };
 const IONIZED = { heat: 1e4, weight: 0.68, share: 0.14 };
-export const INNER_WIND = 3.7e-10;
-const INNER_POWER = 0.75;
 const CLOUD_HEAT = 10;
 const FLARE = 9 / 7 - 1;
 const CUT = { at: 5.2 * ASTRONOMICAL_UNIT, power: 0.9 };
@@ -64,10 +62,6 @@ const soundOf = (heat: number, weight: number) => (BOLTZMANN * heat) / (weight *
 
 export function corotationOf(mass: number, turn = TURN): number {
   return Math.cbrt((GRAVITY * mass * turn * turn) / (4 * Math.PI * Math.PI));
-}
-
-export function innerWindOf(mass: number): number {
-  return ((INNER_WIND * SUN_MASS) / YEAR) * (mass / SUN_MASS) ** INNER_POWER;
 }
 
 export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {

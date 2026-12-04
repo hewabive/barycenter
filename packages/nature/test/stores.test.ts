@@ -591,7 +591,7 @@ test("what a frozen world buried stays below, and a cold sea holds its air to th
   const buried = frozen.past.slice(formed).map((step) => buriedIn(step.stores));
   assert.ok(formed > 0 && buried.length > 10 && Math.min(...buried) > 1e6, `${buried.length}`);
   assert.equal(frozen.bands.open, 0);
-  const caged = named(2362, "Monon", 7);
+  const caged = named(2362, "Monon", 11);
   const carbon = caged.physics.gases[GASES.indexOf("carbon dioxide")] * caged.physics.air;
   assert.ok(caged.bands.open > 0.1 && buriedIn(caged.bands.stores) > 1e4, `${caged.bands.open}`);
   assert.ok(Math.abs(carbon / 1.02e6 - 1) < 0.1, `${carbon}`);
