@@ -18,7 +18,7 @@ import { kindled } from "../src/kindling.ts";
 import { ageIn, lifeIn } from "../src/metals.ts";
 import { frostOf, lifeOf, mainOf, SUN_RADIUS, starDawn, starSpan, YEAR } from "../src/physics.ts";
 import type { Body } from "../src/types.ts";
-import { SEEDS } from "./systems.ts";
+import { closestOf, SEEDS } from "./systems.ts";
 
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
 const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
@@ -274,7 +274,7 @@ test("a system grows out of the disk of its young star", () => {
         if (body.parent !== null && !starborn(body.physics)) {
           const host = system.bodies[body.parent].physics;
           const near = body.physics.orbit * (1 - body.physics.stretch);
-          assert.ok(near > 1.4 * (host.radius + body.physics.radius), `${label}, ${body.name}`);
+          assert.ok(near > closestOf(host, body.physics), `${label}, ${body.name}`);
           molten += body.physics.mass < full.physics.mass && body.physics.heat > 1000 ? 1 : 0;
         }
       }

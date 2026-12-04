@@ -7,6 +7,7 @@ import {
   starborn,
 } from "../src/index.ts";
 import { densityOf } from "../src/physics.ts";
+import { tornAt } from "../src/tides.ts";
 
 export const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -26,6 +27,15 @@ export function sketches(): { label: string; system: Sketch }[] {
 
 export function spent(physics: Physics): boolean {
   return starborn(physics) && densityOf(physics.mass, physics.radius) > 1e7;
+}
+
+export function closestOf(host: Physics, moon: Physics): number {
+  const torn = tornAt(
+    host.radius,
+    densityOf(host.mass, host.radius),
+    densityOf(moon.mass, moon.radius),
+  );
+  return Math.max(torn, host.radius + moon.radius);
 }
 
 export function sharing(system: Sketch, body: Body): boolean {

@@ -4,7 +4,7 @@ import { quickestOf } from "../src/interior.ts";
 import { lifeIn } from "../src/metals.ts";
 import { BURST_LEAST, frostOf, roughOf, starGlow } from "../src/physics.ts";
 import { PLUNGE } from "../src/tides.ts";
-import { spent } from "./systems.ts";
+import { closestOf, spent } from "./systems.ts";
 
 export interface Census {
   seen: Map<string, number>;
@@ -46,8 +46,10 @@ export function censusOf(seeds: number[]): Census {
       }
       const host = system.bodies[body.parent];
       const near = physics.orbit * (1 - physics.stretch);
-      const least = starborn(host.physics) ? PLUNGE : 1.4;
-      assert.ok(near > least * (host.physics.radius + physics.radius), label);
+      const least = starborn(host.physics)
+        ? PLUNGE * (host.physics.radius + physics.radius)
+        : closestOf(host.physics, physics);
+      assert.ok(near > least, label);
       const sun = host.parent === null ? null : system.bodies[host.parent].physics;
       if (sun !== null && starborn(sun) && !starborn(host.physics)) {
         const nearest = host.physics.orbit * (1 - host.physics.stretch);
