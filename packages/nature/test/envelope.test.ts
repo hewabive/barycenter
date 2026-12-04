@@ -1,0 +1,276 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { HYDROGEN_ADIABATS } from "../src/adiabats.ts";
+import {
+  type CoreAt,
+  envelopeOf,
+  envelopeTrackOf,
+  gasOpacityOf,
+  gasStateOf,
+} from "../src/envelope.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
+  EARTH_MASS,
+  GAS_WEIGHT,
+  GRAVITY,
+  SUN_MASS,
+  YEAR,
+} from "../src/physics.ts";
+
+const AU = ASTRONOMICAL_UNIT;
+const MEGAYEAR = 1e6 * YEAR;
+
+const EXAMPLE_A_CORE = [
+  [0.01, 0.08728],
+  [0.0112, 0.08943],
+  [0.0126, 0.09163],
+  [0.0141, 0.09389],
+  [0.0158, 0.0962],
+  [0.0178, 0.09815],
+  [0.02, 0.1001],
+  [0.0224, 0.1022],
+  [0.0251, 0.1042],
+  [0.0282, 0.1063],
+  [0.0316, 0.1085],
+  [0.0355, 0.1107],
+  [0.0398, 0.1129],
+  [0.0447, 0.1152],
+  [0.0501, 0.1175],
+  [0.0562, 0.1199],
+  [0.0631, 0.1223],
+  [0.0708, 0.1258],
+  [0.0794, 0.1306],
+  [0.0891, 0.1356],
+  [0.1, 0.1418],
+  [0.1122, 0.1493],
+  [0.1259, 0.158],
+  [0.1413, 0.17],
+  [0.1585, 0.183],
+  [0.1778, 0.201],
+  [0.1995, 0.2219],
+  [0.2239, 0.2498],
+  [0.2512, 0.2859],
+  [0.2818, 0.3325],
+  [0.3162, 0.3968],
+  [0.3548, 0.4882],
+  [0.3981, 0.6222],
+  [0.4467, 0.8286],
+  [0.5, 1.146],
+  [0.51, 1.219],
+  [0.52, 1.295],
+  [0.53, 1.375],
+  [0.54, 1.462],
+  [0.55, 1.564],
+  [0.56, 1.676],
+  [0.57, 1.793],
+  [0.58, 1.916],
+  [0.59, 2.046],
+  [0.6, 2.182],
+  [0.61, 2.34],
+  [0.62, 2.512],
+  [0.63, 2.694],
+  [0.64, 2.886],
+  [0.65, 3.088],
+  [0.66, 3.3],
+  [0.67, 3.524],
+  [0.68, 3.77],
+  [0.69, 4.04],
+  [0.7, 4.326],
+  [0.71, 4.629],
+  [0.72, 4.947],
+  [0.73, 5.283],
+  [0.74, 5.636],
+  [0.75, 6.008],
+  [0.76, 6.399],
+  [0.77, 6.809],
+  [0.78, 7.24],
+  [0.79, 7.725],
+  [0.8, 8.258],
+  [0.81, 8.82],
+  [0.82, 9.412],
+  [0.83, 10.04],
+  [0.84, 10.71],
+  [0.85, 11.63],
+  [0.86, 12.61],
+  [0.87, 13.66],
+  [0.88, 14.79],
+  [0.89, 15.86],
+  [0.9, 16.81],
+  [0.91, 17.81],
+  [0.92, 18.86],
+  [0.93, 19.95],
+  [0.94, 21.1],
+  [0.95, 22.3],
+  [0.96, 23.55],
+  [0.97, 24.86],
+  [0.98, 26.19],
+  [0.99, 27.27],
+  [1.0, 28.35],
+  [1.01, 29.46],
+  [1.02, 30.68],
+  [1.03, 32.91],
+  [1.04, 35.61],
+  [1.05, 38.21],
+  [1.06, 40.4],
+  [1.07, 44.66],
+];
+
+const EXAMPLE_A_ENVELOPE = [
+  0.0088, 0.0165, 0.0339, 0.0693, 0.099, 0.1262, 0.1707, 0.225, 0.2796, 0.3845, 0.4995, 0.6078,
+];
+
+const GIANT_ONE_CORE = [
+  [0.008, 0.08],
+  [0.066, 0.2],
+  [0.093, 0.32],
+  [0.112, 0.48],
+  [0.128, 0.66],
+  [0.143, 0.91],
+  [0.157, 1.21],
+  [0.171, 1.58],
+  [0.188, 2.06],
+  [0.215, 2.98],
+  [0.219, 3.23],
+  [0.231, 4.04],
+  [0.253, 5.72],
+  [0.261, 6.33],
+  [0.267, 6.84],
+  [0.281, 7.85],
+  [0.293, 8.47],
+  [0.299, 8.77],
+  [0.307, 9.06],
+  [0.313, 9.24],
+  [0.32, 9.35],
+  [0.33, 9.47],
+  [0.339, 9.55],
+  [0.347, 9.81],
+  [0.353, 9.97],
+  [0.359, 10.08],
+  [0.372, 10.22],
+  [0.389, 10.31],
+  [0.413, 10.35],
+  [0.453, 10.37],
+  [0.611, 10.42],
+];
+
+const coreOf =
+  (points: number[][]) =>
+  (time: number): CoreAt => {
+    const at = Math.min(
+      points.length - 1,
+      Math.max(
+        1,
+        points.findIndex(([when]) => when * MEGAYEAR > time),
+      ),
+    );
+    const [[before, low], [after, high]] = [points[at - 1], points[at]];
+    const rate = ((high - low) * EARTH_MASS) / ((after - before) * MEGAYEAR);
+    return { mass: low * EARTH_MASS + rate * (time - before * MEGAYEAR), rate };
+  };
+
+const nebulaAt = (orbit: number, heat: number, surface: number) => {
+  const turn = Math.sqrt((GRAVITY * SUN_MASS) / orbit ** 3);
+  const height = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON)) / turn;
+  return () => ({ heat, surface, height });
+};
+
+test("the gas opacity fit of Freedman and others 2014 gives their own test values", () => {
+  for (const [pressure, heat, expected] of [
+    [0.1, 100, 1.4289e-8],
+    [1e5, 1000, 1.3942e-2],
+    [1e8, 3000, 2.0059],
+  ]) {
+    const found = gasOpacityOf(pressure, heat) * 10;
+    assert.ok(Math.abs(found / expected - 1) < 1e-3, `${heat} K: ${found}`);
+  }
+});
+
+test("the envelope gas joins the adiabats of Chabrier and Debras 2021", () => {
+  const { pressure, fine, density, heat } = HYDROGEN_ADIABATS;
+  for (const row of [10, 15, 20]) {
+    for (const level of [8, 9, 10]) {
+      const column = Math.round((level - pressure.from) / pressure.step);
+      const state = gasStateOf(10 ** level, 10 ** (fine * heat[row][column]));
+      const ratio = state.density / 10 ** (fine * density[row][column]);
+      assert.ok(Math.abs(ratio - 1) < 0.02, `row ${row} at 1e${level} Pa: ${ratio}`);
+    }
+  }
+  const [molecules, atoms] = [(1 - 0.2703) / 2.01588, 0.2703 / 4.002602];
+  const held = (2.5 * molecules + 1.5 * atoms) / (molecules + atoms);
+  const molecular = gasStateOf(1e3, 500).adiabatic;
+  assert.ok(Math.abs(molecular - 1 / (1 + held)) < 2e-3, `${molecular}`);
+});
+
+test("critical cores of Ikoma and others 2000 lie between grains held to 170 K and to 1600 K", () => {
+  const rate = (1e-6 * EARTH_MASS) / YEAR;
+  for (const [opacity, critical] of [
+    [1e-3, 2.15 * 10 ** 0.276],
+    [1e-2, 3.74 * 10 ** 0.291],
+  ]) {
+    const core = critical * EARTH_MASS;
+    const coreRadius = Math.cbrt((3 * core) / (4 * Math.PI * 5500));
+    const heldTo = (below: number) =>
+      envelopeOf({
+        star: SUN_MASS,
+        orbit: 5.2 * AU,
+        core,
+        coreRadius,
+        luminosity: (GRAVITY * core * rate) / coreRadius,
+        heat: 123,
+        density: 1.5e-8,
+        grains: { opacity, below },
+        hill: false,
+      });
+    assert.equal(heldTo(170), undefined, `${opacity}: an envelope below 170 K`);
+    assert.ok(heldTo(1600) !== undefined, `${opacity}: no envelope below 1600 K`);
+  }
+});
+
+test("example A of NGPPS I: its envelope from 4 to 15 Earths and when it runs away; its core then is short of theirs (#117)", () => {
+  const track = envelopeTrackOf({
+    star: SUN_MASS,
+    orbit: 9.55 * AU,
+    icy: true,
+    start: 0.01 * MEGAYEAR,
+    end: 1.07 * MEGAYEAR,
+    core: coreOf(EXAMPLE_A_CORE),
+    nebula: nebulaAt(9.55 * AU, 48, 600),
+  });
+  const envelopeAt = (core: number) => {
+    const after = track.nodes.findIndex((node) => node.core >= core * EARTH_MASS);
+    const [before, node] = [track.nodes[after - 1], track.nodes[after]];
+    const share = (core * EARTH_MASS - before.core) / (node.core - before.core);
+    return (before.envelope + share * (node.envelope - before.envelope)) / EARTH_MASS;
+  };
+  EXAMPLE_A_ENVELOPE.forEach((theirs, index) => {
+    const ratio = envelopeAt(index + 4) / theirs;
+    assert.ok(ratio > 0.8 && ratio < 1.25, `${index + 4} Earths: ${ratio}`);
+  });
+  const last = track.nodes.at(-1);
+  assert.ok(last !== undefined && track.detached !== undefined);
+  const end = track.crossover ?? { time: track.detached, core: last.core };
+  const late = (1.059 * MEGAYEAR) / end.time;
+  assert.ok(late > 1 / 1.25 && late < 1.25, `runs away at ${end.time / MEGAYEAR} Myr`);
+  const short = (40 * EARTH_MASS) / end.core;
+  assert.ok(short > 1 / 1.49 && short < 1.49, `core ${end.core / EARTH_MASS} Earths`);
+});
+
+test("giant 1 of NGPPS II, their Fig. 14: from its stall to crossover, faster than theirs (#117)", () => {
+  const track = envelopeTrackOf({
+    star: SUN_MASS,
+    orbit: 3.8 * AU,
+    icy: true,
+    start: 0.03 * MEGAYEAR,
+    end: 0.6 * MEGAYEAR,
+    core: coreOf(GIANT_ONE_CORE),
+    nebula: nebulaAt(3.8 * AU, 76, 1373),
+  });
+  assert.ok(track.crossover !== undefined);
+  const span = track.crossover.time / MEGAYEAR - 0.39;
+  const ratio = (0.5485 - 0.39) / span;
+  assert.ok(ratio > 1 / 1.87 && ratio < 1.87, `${span} Myr from the stall`);
+  const stalled = track.crossover.core / EARTH_MASS;
+  assert.ok(Math.abs(stalled - 10.38) < 0.05, `${stalled} Earths`);
+});
