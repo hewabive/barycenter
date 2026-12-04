@@ -131,7 +131,7 @@ const [CRITICAL_MASS, CRITICAL_POWER] = (() => {
   return [(low[1] + share * (high[1] - low[1])) * EARTH_MASS, low[2] + share * (high[2] - low[2])];
 })();
 
-interface State {
+export interface CoreState {
   time: number;
   orbit: number;
   solids: number;
@@ -142,7 +142,8 @@ interface State {
   removed: number;
 }
 
-interface Rates {
+export interface CoreRates {
+  flux: number;
   solids: number;
   pebbles: number;
   gas: number;
@@ -155,6 +156,36 @@ interface Rates {
   damped: [number, number];
   cold: number;
 }
+
+export interface Core {
+  state: CoreState;
+  rates: CoreRates;
+  middle?: CoreRates;
+  isolated: number | undefined;
+  contracting: number | undefined;
+  feeding: number;
+  held: boolean;
+  ended: "gas" | "edge";
+  refresh(): void;
+  settle(): void;
+  spanOf(): number;
+  step(span: number): void;
+}
+
+const restingRates = (): CoreRates => ({
+  flux: 0,
+  solids: 0,
+  pebbles: 0,
+  gas: 0,
+  drift: 0,
+  isolation: Number.POSITIVE_INFINITY,
+  heat: 0,
+  capture: 0,
+  removed: 0,
+  stirred: [0, 0],
+  damped: [0, 0],
+  cold: 0,
+});
 
 export const emptyPlace = (): Place => ({
   surface: 0,
@@ -176,6 +207,9 @@ export const seedOf = (orbit: number, edge: number): Seed => ({
   time: 0,
   edge,
 });
+
+export const zoneOf = (orbit: number, mass: number, star: number) =>
+  PLANETESIMALS.zone * orbit * Math.cbrt(mass / (3 * star));
 
 export const pressureFallOf = (surfaceFall: number, heatFall: number) =>
   surfaceFall + heatFall / 2 + 1.5;
@@ -389,15 +423,11 @@ export function coldOf(place: Place, orbit: number, star: number, solids: number
   );
 }
 
-export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
+export function coreOf(seed: Seed, medium: Medium): Core {
   const { star, viscosity, turbulence } = medium;
-  const nodes: CoreNode[] = [];
   const place = emptyPlace();
   const isolating = (isolationShareOf(turbulence) * star) / ISOLATION.height ** 3;
-  let isolated: number | undefined;
-  let contracting: number | undefined;
-  let feeding = 0;
-  const ratesOf = (state: State): Rates => {
+  const ratesOf = (state: CoreState): CoreRates => {
     const { time, orbit } = state;
     medium.fill(place, orbit, time);
     const { surface, height, flux, stokes } = place;
@@ -415,7 +445,7 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
       (lindblad + corotation * Math.exp(-gapped / GAP.corotation)) / (1 + GAP.torque * gapped);
     const drift = (2 * torque * ratio * surface * orbit * orbit * orbit * turn) / (star * thin);
     let pebbles = 0;
-    if (isolated === undefined && flux > 0) {
+    if (growing.isolated === undefined && flux > 0) {
       const headwind = 0.5 * thin * fall * orbit * turn;
       const speed = (2 * stokes * headwind + 1.5 * (spread / orbit)) / (1 + stokes * stokes);
       const layer = flux / (2 * Math.PI * orbit * speed);
@@ -472,7 +502,7 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
           collisionOf(eccentricity, inclination, (capture + place.size) / hill)
         );
       };
-      planetesimals = reached(feeding);
+      planetesimals = reached(growing.feeding);
       for (let pass = 0; pass < 2; pass++) {
         planetesimals = reached(Math.max(pebbles, planetesimals));
       }
@@ -488,7 +518,7 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
       damped = dampingOf(place, orbit, turn, squares);
     }
     let gas = 0;
-    if (contracting !== undefined) {
+    if (growing.contracting !== undefined) {
       const contracted = state.gas / contractionOf(state.solids);
       const captured =
         (CAPTURE * ratio * Math.cbrt(ratio) * orbit * orbit * turn * surface) /
@@ -499,8 +529,9 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
     const eaten = planetesimals > pebbles;
     const thrown = (mass * orbit) / (2 * star * capture);
     const solids = eaten ? planetesimals : pebbles;
-    feeding = solids;
+    growing.feeding = solids;
     return {
+      flux,
       solids,
       pebbles: eaten ? 0 : pebbles,
       gas,
@@ -514,9 +545,12 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
       cold,
     };
   };
-  const swarmOf = (square: number, cold: number, stirred: number, damped: number, span: number) =>
-    ((square > 0 ? square : cold) + span * stirred) / (1 + span * damped);
-  const advance = (from: State, rates: Rates, span: number, orbit: number): State => ({
+  const swarmOf = (square: number, cold: number, stirred: number, damped: number, span: number) => {
+    const start = square > 0 ? square : cold;
+    const calmed = stirred < 0 && start > 0 ? -stirred / start : 0;
+    return (start + span * Math.max(0, stirred)) / (1 + span * (damped + calmed));
+  };
+  const advance = (from: CoreState, rates: CoreRates, span: number, orbit: number): CoreState => ({
     time: from.time + span,
     orbit,
     solids: from.solids + rates.solids * span,
@@ -542,7 +576,7 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
     square > 0
       ? (STEP.swarm * square) / Math.max(Math.abs(stirred - damped * square), Number.MIN_VALUE)
       : Number.POSITIVE_INFINITY;
-  let state: State = {
+  const state: CoreState = {
     time: seed.time,
     orbit: seed.orbit,
     solids: seed.mass,
@@ -552,51 +586,91 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
     inclination: (seed.stirred ?? 0) ** 2 / 4,
     removed: 0,
   };
-  let ended: CoreTrack["ended"] = "gas";
-  let first = ratesOf(state);
+  const growing: Core = {
+    state,
+    rates: restingRates(),
+    isolated: undefined,
+    contracting: undefined,
+    feeding: 0,
+    held: false,
+    ended: "gas",
+    refresh: () => {
+      growing.rates = ratesOf(growing.state);
+    },
+    settle: () => {
+      const now = growing.state;
+      if (growing.isolated === undefined && now.solids + now.gas >= growing.rates.isolation) {
+        growing.isolated = now.time;
+        growing.refresh();
+      }
+      if (growing.contracting === undefined && now.solids >= criticalOf(growing.rates.solids)) {
+        growing.contracting = now.time;
+        now.gas = Math.max(now.gas, CONTRACTION.start * now.solids);
+        growing.refresh();
+      }
+    },
+    spanOf: () => {
+      const { rates } = growing;
+      const now = growing.state;
+      return Math.min(
+        medium.end - now.time,
+        STEP.time * Math.max(now.time, STEP.first),
+        (STEP.growth * (now.solids + now.gas)) /
+          Math.max(rates.solids + rates.gas, Number.MIN_VALUE),
+        growing.held
+          ? Number.POSITIVE_INFINITY
+          : (STEP.drift * now.orbit) / Math.max(Math.abs(rates.drift), Number.MIN_VALUE),
+        swarmSpanOf(now.eccentricity, rates.stirred[0], rates.damped[0]),
+        swarmSpanOf(now.inclination, rates.stirred[1], rates.damped[1]),
+      );
+    },
+    step: (span) => {
+      const now = growing.state;
+      const { rates } = growing;
+      const moving = growing.held ? 0 : 1;
+      const middle = advance(now, rates, span / 2, now.orbit + (moving * rates.drift * span) / 2);
+      const second = ratesOf(middle);
+      growing.state = advance(
+        now,
+        second,
+        span,
+        Math.max(seed.edge, now.orbit + moving * second.drift * span),
+      );
+      growing.middle = second;
+      if (growing.state.orbit <= seed.edge) {
+        growing.ended = "edge";
+      }
+    },
+  };
+  growing.refresh();
+  return growing;
+}
+
+export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
+  const nodes: CoreNode[] = [];
+  const core = coreOf(seed, medium);
   for (let step = 0; step < STEP.most; step++) {
+    const { state, rates } = core;
     const [eccentricity, inclination] = [state.eccentricity, state.inclination].map(Math.sqrt);
     nodes.push({
       time: state.time,
       orbit: state.orbit,
-      heat: first.heat,
+      heat: rates.heat,
       solids: state.solids,
       pebbles: state.pebbles,
       gas: state.gas,
-      capture: first.capture,
+      capture: rates.capture,
       eccentricity,
       inclination,
     });
-    if (state.time >= medium.end || ended === "edge") {
+    if (state.time >= medium.end || core.ended === "edge") {
       break;
     }
-    if (isolated === undefined && state.solids + state.gas >= first.isolation) {
-      isolated = state.time;
-      first = ratesOf(state);
-    }
-    if (contracting === undefined && state.solids >= criticalOf(first.solids)) {
-      contracting = state.time;
-      state.gas = Math.max(state.gas, CONTRACTION.start * state.solids);
-      first = ratesOf(state);
-    }
-    const span = Math.min(
-      medium.end - state.time,
-      STEP.time * Math.max(state.time, STEP.first),
-      (STEP.growth * (state.solids + state.gas)) /
-        Math.max(first.solids + first.gas, Number.MIN_VALUE),
-      (STEP.drift * state.orbit) / Math.max(Math.abs(first.drift), Number.MIN_VALUE),
-      swarmSpanOf(state.eccentricity, first.stirred[0], first.damped[0]),
-      swarmSpanOf(state.inclination, first.stirred[1], first.damped[1]),
-    );
-    const middle = advance(state, first, span / 2, state.orbit + (first.drift * span) / 2);
-    const second = ratesOf(middle);
-    state = advance(state, second, span, Math.max(seed.edge, state.orbit + second.drift * span));
-    if (state.orbit <= seed.edge) {
-      ended = "edge";
-    }
-    first = ratesOf(state);
+    core.settle();
+    core.step(core.spanOf());
+    core.refresh();
   }
-  return { nodes, isolated, contracting, ended };
+  return { nodes, isolated: core.isolated, contracting: core.contracting, ended: core.ended };
 }
 
 export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium {
