@@ -19,6 +19,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
 - [layout](layout.md): places, masses, gaps, stretches, planes, Kozai and Lidov
+- [architecture](architecture.md): the inner small planets of a star drawn from the fit to Kepler's planets, a module the generator does not read yet
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit
 - [composition](composition.md): the share of gas and its loss, the iron and the water gathered

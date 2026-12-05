@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  apartOf,
+  CARRIED_LEAST,
+  colourOf,
+  criticalOf,
+  deficitOf,
+  HILL_APART,
+  type Inner,
+  innerOf,
+  overlapOf,
+  PERIOD_SPAN,
+  resonantOf,
+  shareOf,
+} from "../src/architecture.ts";
+import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, SUN_MASS } from "../src/physics.ts";
+
+const STARS = 20000;
+const G2V = 5770;
+const MIDDLE = 5828.5;
+const ENVELOPE = 0.9;
+const DEGREE = Math.PI / 180;
+
+const drawnFor = (heat: number) =>
+  Array.from({ length: STARS }, (_, world) => innerOf({ mass: SUN_MASS, heat }, world, 0));
+const middle = drawnFor(MIDDLE);
+const sun = drawnFor(G2V);
+const medianOf = (values: number[]) => {
+  const sorted = [...values].sort((left, right) => left - right);
+  return sorted[Math.floor(sorted.length / 2)];
+};
+const days = (planet: Inner) => planet.period / DAY;
+const earths = (planet: Inner) => planet.mass / EARTH_MASS;
+const perStar = (keep: (planet: Inner) => boolean) =>
+  middle.reduce((sum, { planets }) => sum + planets.filter(keep).length, 0) / STARS;
+const within = (value: number, [low, high]: number[], name: string) =>
+  assert.ok(value >= low && value <= high, `${name}: ${value.toFixed(4)} against ${low}–${high}`);
+
+test("the colour of a star follows the table of mean dwarfs", () => {
+  assert.equal(colourOf(G2V), 0.823);
+  assert.equal(colourOf(6820), 0.49);
+  assert.equal(colourOf(4440), 1.43);
+  within(colourOf(MIDDLE), [0.8099, 0.8101], "median colour");
+  assert.equal(shareOf(3500), 1);
+});
+
+test("the share of Suns with inner planets is that of He and others 2020 at G2V", () => {
+  const hosting = sun.filter(({ planets }) =>
+    planets.some((planet) => days(planet) >= PERIOD_SPAN[0] && days(planet) <= PERIOD_SPAN[1]),
+  ).length;
+  within(hosting / STARS, [0.86 - 0.06, 0.86 + 0.08], "share at G2V");
+  within(shareOf(MIDDLE), [0.88 - 1e-9, 0.88 + 1e-9], "share at the median colour");
+});
+
+test("planets a star and the mass rows of He and Ford 2026, table 2", () => {
+  const inside = (planet: Inner) => days(planet) >= PERIOD_SPAN[0] && days(planet) <= 300;
+  within(perStar(inside), [2.49 - 0.13, 2.49 + 0.23], "planets a star, 3–300 d");
+  const row = (from: number, to: number, most: number, share: number) =>
+    perStar(
+      (planet) =>
+        days(planet) >= PERIOD_SPAN[0] &&
+        days(planet) <= most &&
+        share * earths(planet) >= from &&
+        share * earths(planet) <= to,
+    );
+  const bracket = (from: number, to: number, most: number, [low, high]: number[], name: string) => {
+    const counts = [row(from, to, most, 1), row(from, to, most, ENVELOPE)];
+    const noise = 2 * Math.sqrt(Math.max(...counts) / STARS);
+    assert.ok(
+      Math.min(...counts) - noise <= high && Math.max(...counts) + noise >= low,
+      `${name}: ${counts.map((count) => count.toFixed(4)).join(" to ")} against ${low}–${high}`,
+    );
+  };
+  bracket(3, 10, 50, [0.22 - 0.01, 0.22 + 0.02], "3–10 Earths, 3–50 d");
+  bracket(1, 3, 50, [0.27 - 0.02, 0.27 + 0.03], "1–3 Earths, 3–50 d");
+  bracket(50, 1000, 11, [0.008 - 0.004, 0.008 + 0.006], "50–1000 Earths, 3–11 d");
+});
+
+test("stretches and leans of multis are those of HM-C, above the medians of H20", () => {
+  const multis = sun.filter(({ planets }) => planets.length > 1);
+  const all = multis.flatMap(({ planets }) => planets);
+  within(medianOf(all.map(({ stretch }) => stretch)), [0.065, 0.075], "median stretch");
+  within(medianOf(all.map(({ lean }) => lean / DEGREE)), [1.5, 2.5], "median lean");
+  let before = { stretch: Number.POSITIVE_INFINITY, lean: Number.POSITIVE_INFINITY };
+  for (let count = 2; count <= 9; count++) {
+    const planets = multis
+      .filter(({ planets }) => planets.length === count)
+      .flatMap(({ planets }) => planets);
+    const stretch = medianOf(planets.map(({ stretch }) => stretch));
+    const lean = medianOf(planets.map(({ lean }) => lean / DEGREE));
+    within(stretch / (0.031 * (count / 5) ** -1.74), [1, 2], `stretch over H20 at ${count}`);
+    within(lean / (1.1 * (count / 5) ** -1.73), [1, 2], `lean over H20 at ${count}`);
+    assert.ok(stretch < before.stretch && lean < before.lean, `medians fall at ${count}`);
+    before = { stretch, lean };
+  }
+});
+
+test("every multi is spaced and at or under its critical deficit", () => {
+  for (const { planets, critical } of sun) {
+    if (planets.length < 2) {
+      continue;
+    }
+    const deficit = deficitOf(planets);
+    assert.ok(deficit <= critical * (1 + 1e-9) && deficit > 0.5 * critical);
+    assert.ok(Math.abs(critical - criticalOf(planets, SUN_MASS)) <= 1e-12 * critical);
+    for (const [at, outer] of planets.slice(1).entries()) {
+      const inner = planets[at];
+      assert.ok(apartOf(inner, outer, SUN_MASS) >= HILL_APART);
+      assert.ok(inner.orbit / outer.orbit < overlapOf(inner, outer, SUN_MASS));
+    }
+  }
+});
+
+test("the critical deficit meets Laskar and Petit 2017 and Petit and others 2017 near touching", () => {
+  const year = 365.25 * DAY;
+  const pair = (ratio: number, mass: number) => [
+    { mass, orbit: ASTRONOMICAL_UNIT * ratio, period: year * ratio ** 1.5 },
+    { mass, orbit: ASTRONOMICAL_UNIT, period: year },
+  ];
+  const near = pair(0.99, 1e-9 * SUN_MASS);
+  const touch = criticalOf(near, SUN_MASS) / (near[1].mass * Math.sqrt(near[1].orbit));
+  within(touch / (0.5 * 0.5 * 0.01 ** 2), [0.95, 1.05], "collision as α nears 1");
+  const tight = pair(0.9, 1e-5 * SUN_MASS);
+  const room = 0.1;
+  const reach = 2e-5;
+  const gap = (81 * room ** 5) / (512 * 0.80199 * reach) - (32 * 0.80199 * reach) / (9 * room ** 2);
+  within(
+    resonantOf(tight[0], tight[1], SUN_MASS) /
+      ((gap ** 2 / 2) * (Math.sqrt(0.9) / (1 + Math.sqrt(0.9)))),
+    [1 - 1e-9, 1 + 1e-9],
+    "overlap of resonances",
+  );
+});
+
+test("periods lie in the fitted span or the carried one, and are marked", () => {
+  const planets = sun.flatMap(({ planets }) => planets);
+  assert.ok(planets.every((planet) => days(planet) >= CARRIED_LEAST && days(planet) <= 300));
+  assert.ok(planets.every((planet) => planet.carried === days(planet) < PERIOD_SPAN[0]));
+  assert.ok(planets.some(({ carried }) => carried));
+});
+
+test("a fixed seed gives fixed planets, and each zone its own", () => {
+  const star = { mass: SUN_MASS, heat: G2V };
+  assert.deepEqual(innerOf(star, 41, 0), innerOf(star, 41, 0));
+  assert.notDeepEqual(innerOf(star, 41, 0), innerOf(star, 41, 1));
+  const drawn = innerOf(star, 7, 0);
+  assert.deepEqual(
+    drawn.planets.map((planet) => [days(planet).toFixed(3), earths(planet).toFixed(3)]),
+    [
+      ["4.641", "1.203"],
+      ["16.261", "1.066"],
+      ["45.640", "0.941"],
+    ],
+  );
+});
