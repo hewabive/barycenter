@@ -17,6 +17,7 @@ import {
   mediumOf,
   type Place,
   seedOf,
+  swarmAfterOf,
   torqueOf,
 } from "../src/cores.ts";
 import { corotationOf, gasDiskOf } from "../src/nebula.ts";
@@ -278,6 +279,20 @@ test("planetesimals stirred and damped build a core as Fortier and others 2013 i
       );
     });
   }
+});
+
+test("a stretch steps along its pull in its logarithm and reaches its balance at any length of step", () => {
+  const near = (value: number, expected: number, share: number) =>
+    Math.abs(value / expected - 1) <= share;
+  const [square, pull, bend] = [1e-4, 2 / YEAR, -4 / YEAR];
+  const balance = square * Math.exp(-pull / bend);
+  for (const span of [1, 10, 1e3, 1e6].map((years) => years * YEAR)) {
+    const stepped = swarmAfterOf(square, square, pull, bend, span);
+    const exact = balance * Math.exp(Math.log(square / balance) * Math.exp(bend * span));
+    assert.ok(near(stepped, exact, 1e-9), `${span / YEAR} years: ${stepped} ${exact}`);
+  }
+  assert.ok(near(swarmAfterOf(square, square, pull, bend, 1e9 * YEAR), balance, 1e-12));
+  assert.ok(near(swarmAfterOf(square, square, pull, 0, 3 * YEAR), square * Math.exp(6), 1e-12));
 });
 
 test("a core at 9.55 AU grows as the example planet of NGPPS I, their Fig. 8", () => {

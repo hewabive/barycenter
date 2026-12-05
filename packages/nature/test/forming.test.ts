@@ -111,22 +111,11 @@ test("bodies closer than 2√3 mutual Hill radii merge, keeping their mass and m
   assert.ok(near((inner.mass + outer.mass) * Math.sqrt(orbit), momentum, 1e-12));
 });
 
-const cloud = cloudOf(3);
-const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.6);
-let sixteen: ReturnType<typeof formingOf> | undefined;
-const sixteenOf = () => {
-  sixteen ??= formingOf(disk, SUN_MASS, cloud, { luck: 3, count: 16 });
-  return sixteen;
-};
-
-test("a disk of 16 seeds reaches the end of its gas within its steps", {
-  todo: "cores held by the inner edge take most of the steps: issue #146",
-}, () => {
-  assert.equal(sixteenOf().cut, false);
-});
-
 test("the cores of one disk grow together on one planetesimal disk, each made of what it gathered", () => {
-  const made = sixteenOf();
+  const cloud = cloudOf(3);
+  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.6);
+  const made = formingOf(disk, SUN_MASS, cloud, { luck: 3, count: 16 });
+  assert.equal(made.cut, false);
   assert.equal(made.bodies.length + made.merged + made.fallen, made.seeds);
   assert.ok(made.bodies.reduce((sum, body) => sum + body.seeds, 0) <= made.seeds);
   const laid = mediumOf(disk, SUN_MASS, cloud).solidsIn?.(0, 1e4 * AU) ?? 0;

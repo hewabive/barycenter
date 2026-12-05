@@ -46,6 +46,7 @@ export interface Disk {
   events: number;
   unsettled: number;
   excess: number;
+  cut: boolean;
   crossed: number | undefined;
   chain: number | undefined;
   broken: number | undefined;
@@ -301,6 +302,7 @@ export function diskOf(seed: number): Disk {
     events: after.encounters.length,
     unsettled: after.unsettled,
     excess: made.budget.held / made.budget.began - 1,
+    cut: made.cut,
     crossed: after.encounters.find(({ scattered }) => scattered.length >= 2)?.time,
     chain: chain.length > 0 ? chain.length : undefined,
     broken: chain.length > 0 && touched !== undefined ? touched.time / YEAR : undefined,

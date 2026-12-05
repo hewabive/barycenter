@@ -39,7 +39,11 @@ One core is followed from its seed through its star's gas until the gas ends or 
 
 ## Steps
 
-- The track takes midpoint steps in time, each at most a quarter of the age, a fifth of the mass, a twentieth of the orbit and half the change of a mean square, those damped implicitly, and at most 4000 steps (chosen for play). A seed at birth takes about 150 steps and 0.9 ms; steps four times shorter move the end masses by under 15 percent in 99 seeds of 100.
+- The track takes midpoint steps in time, each at most a quarter of the age, a fifth of the mass and a twentieth of the orbit, and at most 4000 steps (chosen for play).
+- The mean squares of the planetesimals' eccentricity and inclination are followed by their equations through the gas (Fortier and others 2013, their equations 31 and 32), as NGPPS follows them (Emsenhuber and others 2021a, their section 3.3.1).
+- Each steps in its logarithm by its pull, the stirring over the square less the damping, taken as a straight line in the logarithm about the middle of the step and solved exactly over it (derived here): it reaches the balance of stirring and damping at any length of step, as their stretches reach it (Fortier and others 2013, their section 4.2 and Fig. 3).
+- A step moves the logarithm by at most a half unless it lies within that of its balance; where the middle of a step holds no planetesimals, the step takes the pull at its start (chosen for play).
+- Steps sixteen times shorter move the times of the tracks of Fortier and others and of NGPPS below by at most 21 percent (measured here).
 
 ## How close is close enough
 
@@ -49,7 +53,7 @@ One core is followed from its seed through its star's gas until the gas ends or 
 - Their giants take up to about 1000 Earths of gas, the track's 300. Not mended.
 - The isolation mass is that of Bitsch and others (2018) to a percent. The capture radius meets Ormel and Kobayashi (2012, their Fig. 12) within 2 percent, held to 5.
 - The times to 0.03 to 0.9 Earths of Fortier and others (2013, their Fig. 3, at 6 AU, gas 2.4·10^-11 g/cm³ as their equation 56 needs, their text 10^-9) are held to a factor of 2, as their balanced and followed stretches differ. Planetesimals of 1 km starting cold reach 0.1 Earths in 1.0·10^5 years, theirs 2.7·10^5. Not mended (issue #101).
-- The example planet of NGPPS (Emsenhuber and others 2021a, their Fig. 8, in place at 9.55 AU) has 0.087 Earths at 10^4 years, 1 at 0.48 million years and a capture radius then 9 times its core; the track gives 0.076, 0.42 million years and 12, held to 0.05 to 0.15, 0.24 to 1 and 4.5 to 18.
+- The example planet of NGPPS (Emsenhuber and others 2021a, their Fig. 8, in place at 9.55 AU) has 0.087 Earths at 10^4 years, 1 at 0.48 million years and a capture radius then 9 times its core; the track gives 0.074, 0.42 million years and 12, held to 0.05 to 0.15, 0.24 to 1 and 4.5 to 18.
 
 ## In a made disk
 

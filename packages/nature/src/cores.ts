@@ -75,6 +75,7 @@ export interface CoreTrack {
 }
 
 const STEP = { growth: 0.2, drift: 0.05, time: 0.25, swarm: 0.5, first: YEAR, most: 4000 };
+const SWARM_NUDGE = 1e-6;
 const HILL_STOKES = 0.1;
 const ISOLATION = { share: (25 * EARTH_MASS) / SUN_MASS, height: 0.05, turbulence: 1e-3 };
 const GAP = { torque: 0.04, capture: 0.034, corotation: 20 };
@@ -167,6 +168,9 @@ export interface CoreRates {
   stirred: [number, number];
   damped: [number, number];
   cold: number;
+  squares: [number, number];
+  pull: [number, number];
+  bend: [number, number];
 }
 
 export interface Core {
@@ -202,6 +206,9 @@ const restingRates = (): CoreRates => ({
   stirred: [0, 0],
   damped: [0, 0],
   cold: 0,
+  squares: [0, 0],
+  pull: [0, 0],
+  bend: [0, 0],
 });
 
 export const emptyPlace = (): Place => ({
@@ -541,6 +548,31 @@ export function dampingOf(
   ];
 }
 
+function swarmSpanOf(pull: number, bend: number): number {
+  if (!(Math.abs(pull) > 0)) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const reach = (STEP.swarm * bend) / Math.abs(pull);
+  if (reach <= -1) {
+    return Number.POSITIVE_INFINITY;
+  }
+  return bend === 0 ? STEP.swarm / Math.abs(pull) : Math.log1p(reach) / bend;
+}
+
+export function swarmAfterOf(
+  square: number,
+  at: number,
+  pull: number,
+  bend: number,
+  span: number,
+): number {
+  if (!(square > 0) || !(at > 0)) {
+    return square;
+  }
+  const spread = bend === 0 ? span : Math.expm1(bend * span) / bend;
+  return square * Math.exp((pull + bend * Math.log(square / at)) * spread);
+}
+
 export function coldOf(place: Place, orbit: number, star: number, solids: number): number {
   const { size, bulk, height, surface } = place;
   const gas = surface / (Math.sqrt(2 * Math.PI) * height * orbit);
@@ -603,6 +635,9 @@ export function coreOf(seed: Seed, medium: Medium): Core {
     let planetesimals = 0;
     let stirred: [number, number] = [0, 0];
     let damped: [number, number] = [0, 0];
+    let at: [number, number] = [0, 0];
+    let pull: [number, number] = [0, 0];
+    let bend: [number, number] = [0, 0];
     const cold = coldOf(place, orbit, star, held);
     if (held > 0 && cold > 0) {
       const squares: [number, number] =
@@ -642,13 +677,36 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       const own = Math.cbrt((8 * Math.PI * place.size ** 3 * place.bulk) / (9 * star));
       const kick = (turn * mass) / (6 * Math.PI * PLANETESIMALS.stirring * star);
       const self = (Math.sqrt((GRAVITY * orbit) / star) * held * own) / 6;
-      const [near, tilted] = stirringOf(eccentricity, inclination);
-      const [nearSelf, tiltedSelf] = stirringOf(
-        (2 * Math.sqrt(squares[0])) / own,
-        (2 * Math.sqrt(squares[1])) / own,
-      );
-      stirred = [kick * near + self * nearSelf, kick * tilted + self * tiltedSelf];
-      damped = dampingOf(place, orbit, turn, squares);
+      const swarmOf = (eccentricitySquare: number, inclinationSquare: number) => {
+        const [near, tilted] = stirringOf(
+          (orbit * Math.sqrt(eccentricitySquare)) / hill,
+          (orbit * Math.sqrt(inclinationSquare)) / hill,
+        );
+        const [nearSelf, tiltedSelf] = stirringOf(
+          (2 * Math.sqrt(eccentricitySquare)) / own,
+          (2 * Math.sqrt(inclinationSquare)) / own,
+        );
+        const kicked = [kick * near + self * nearSelf, kick * tilted + self * tiltedSelf];
+        const slowed = dampingOf(place, orbit, turn, [eccentricitySquare, inclinationSquare]);
+        return {
+          kicked,
+          slowed,
+          pulls: [
+            kicked[0] / eccentricitySquare - slowed[0],
+            kicked[1] / inclinationSquare - slowed[1],
+          ],
+        };
+      };
+      const here = swarmOf(squares[0], squares[1]);
+      const nudged = 1 + SWARM_NUDGE;
+      stirred = [here.kicked[0], here.kicked[1]];
+      damped = here.slowed;
+      at = squares;
+      pull = [here.pulls[0], here.pulls[1]];
+      bend = [
+        (swarmOf(squares[0] * nudged, squares[1]).pulls[0] - pull[0]) / Math.log(nudged),
+        (swarmOf(squares[0], squares[1] * nudged).pulls[1] - pull[1]) / Math.log(nudged),
+      ];
     }
     const captured =
       (CAPTURE * ratio * Math.cbrt(ratio) * orbit * orbit * turn * surface) /
@@ -686,50 +744,48 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       stirred,
       damped,
       cold,
+      squares: at,
+      pull,
+      bend,
     };
   };
-  const swarmOf = (square: number, cold: number, stirred: number, damped: number, span: number) => {
-    const start = square > 0 ? square : cold;
-    const calmed = stirred < 0 && start > 0 ? -stirred / start : 0;
-    return (start + span * Math.max(0, stirred)) / (1 + span * (damped + calmed));
+  const stretchedOf = (from: CoreState, rates: CoreRates, span: number): [number, number] => {
+    const { squares, pull, bend, cold } = rates;
+    return [
+      swarmAfterOf(from.eccentricity || cold ** 2, squares[0], pull[0], bend[0], span),
+      swarmAfterOf(from.inclination || cold ** 2 / 4, squares[1], pull[1], bend[1], span),
+    ];
   };
-  const advance = (from: CoreState, rates: CoreRates, span: number, orbit: number): CoreState => ({
-    time: from.time + span,
-    orbit,
-    solids: from.solids + rates.solids * span,
-    pebbles: from.pebbles + rates.pebbles * span,
-    gas: envelopeAfterOf(
-      {
-        core: rates.core,
-        cooling: rates.cooling,
-        contracting: rates.contracting,
-        solids: rates.solids,
-        held: rates.held,
-      },
-      from.gas,
-      span,
-      from.solids + rates.solids * span,
-    ),
-    eccentricity: swarmOf(
-      from.eccentricity,
-      rates.cold ** 2,
-      rates.stirred[0],
-      rates.damped[0],
-      span,
-    ),
-    inclination: swarmOf(
-      from.inclination,
-      rates.cold ** 2 / 4,
-      rates.stirred[1],
-      rates.damped[1],
-      span,
-    ),
-    removed: from.removed + rates.removed * span,
-  });
-  const swarmSpanOf = (square: number, stirred: number, damped: number) =>
-    square > 0
-      ? (STEP.swarm * square) / Math.max(Math.abs(stirred - damped * square), Number.MIN_VALUE)
-      : Number.POSITIVE_INFINITY;
+  const advance = (
+    from: CoreState,
+    rates: CoreRates,
+    span: number,
+    orbit: number,
+    stirring = rates,
+  ): CoreState => {
+    const [eccentricity, inclination] = stretchedOf(from, stirring, span);
+    return {
+      time: from.time + span,
+      orbit,
+      solids: from.solids + rates.solids * span,
+      pebbles: from.pebbles + rates.pebbles * span,
+      gas: envelopeAfterOf(
+        {
+          core: rates.core,
+          cooling: rates.cooling,
+          contracting: rates.contracting,
+          solids: rates.solids,
+          held: rates.held,
+        },
+        from.gas,
+        span,
+        from.solids + rates.solids * span,
+      ),
+      eccentricity,
+      inclination,
+      removed: from.removed + rates.removed * span,
+    };
+  };
   const state: CoreState = {
     time: seed.time,
     orbit: seed.orbit,
@@ -772,8 +828,8 @@ export function coreOf(seed: Seed, medium: Medium): Core {
         growing.held
           ? Number.POSITIVE_INFINITY
           : (STEP.drift * now.orbit) / Math.max(Math.abs(rates.drift), Number.MIN_VALUE),
-        swarmSpanOf(now.eccentricity, rates.stirred[0], rates.damped[0]),
-        swarmSpanOf(now.inclination, rates.stirred[1], rates.damped[1]),
+        swarmSpanOf(rates.pull[0], rates.bend[0]),
+        swarmSpanOf(rates.pull[1], rates.bend[1]),
       );
     },
     step: (span) => {
@@ -787,6 +843,7 @@ export function coreOf(seed: Seed, medium: Medium): Core {
         second,
         span,
         Math.max(seed.edge, now.orbit + moving * second.drift * span),
+        second.squares[0] > 0 ? second : rates,
       );
       growing.middle = second;
       if (growing.state.orbit <= seed.edge) {
