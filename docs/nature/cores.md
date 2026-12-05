@@ -30,7 +30,7 @@ One core is followed from its seed through its star's gas until the gas ends or 
 ## Migration
 
 - The core moves by the torque of Paardekooper and others (2011, their equations 50 to 53), a Lindblad and a corotation part of horseshoe and linear terms, barotropic and entropic, each over γ (their equation 46): 1.4 (Bitsch and others 2015b) where the gas keeps its heat over a turn, 1 where heat diffuses at once. Viscosity saturates both sides, the diffusion of heat the entropic side (their equations 19 and 40 to 42).
-- Heat diffuses as radiation through the dust, 16γ(γ−1)σT⁴/(3κρ²H²Ω²) (`CONDUCTION`), ρ the midplane gas, κ 0.01 cm²/g per kelvin, more as the cloud's metals (Liu and others 2019, their sections 2.1 and 5). Paardekooper and others print a quarter of it (their equation 33).
+- Heat diffuses as radiation, 16γ(γ−1)σT⁴/(3κρ²H²Ω²) (`CONDUCTION`), ρ the midplane gas and κ its opacity as in its heat, of grains (Liu and others 2019) and past them of their evaporation (Bell and Lin 1994), as in NGPPS (Emsenhuber and others 2021a, their section 3.2.1). Paardekooper and others print a quarter of it (their equation 34).
 - The orbit changes at twice the torque over the mass, the distance and the turn, the torque in units of (q/h)²Σr⁴Ω², q the mass and h the height in shares of the star and the distance.
 - A gap slows it: the corotation part falls as e to the −K/20 and the whole torque by 1 + 0.04 K, K = q²/(h⁵α) (Kanagawa and others 2018, their equation 27, which their section 6 expects to hold where the gas keeps its heat).
 

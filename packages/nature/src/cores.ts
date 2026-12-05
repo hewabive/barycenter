@@ -1,6 +1,6 @@
 import { type Mixture, metalsOf } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
-import { type GasDisk, heatFallOf, heatOf, heightOf, opacityOf, VISCOSITY } from "./nebula.ts";
+import { type GasDisk, gasOpacityOf, heatFallOf, heatOf, heightOf, VISCOSITY } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -912,7 +912,8 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
       place.surface = disk.surfaceAt(orbit, time);
       place.surfaceFall = disk.surfaceFallAt(orbit, time);
       place.heatFall = heatFallOf(heats, orbit);
-      place.opacity = opacityOf(place.heat, metals);
+      const density = place.surface / (Math.sqrt(2 * Math.PI) * place.height * orbit);
+      place.opacity = gasOpacityOf(place.heat, density, metals);
       const local = dustOf(place.heat);
       place.solids = solidsAt(orbit);
       place.size = size;

@@ -62,7 +62,7 @@ const FED = {
   fall: 9 / 8,
 };
 const OPACITY = 1e-3;
-const EVAPORATING = { opacity: 2e77, power: 2 / 61, fall: 15 / 61 };
+const EVAPORATING = { opacity: 2e77, heat: -24, power: 2 / 61, fall: 15 / 61 };
 const RANKS = 4096;
 
 const ACKLAM = {
@@ -150,6 +150,13 @@ export function sweptOf(mass: number, radius: number): number {
 
 export function opacityOf(heat: number, metals: number): number {
   return OPACITY * heat * 10 ** metals;
+}
+
+export function gasOpacityOf(heat: number, density: number, metals: number): number {
+  return Math.min(
+    opacityOf(heat, metals),
+    EVAPORATING.opacity * density * heat ** EVAPORATING.heat,
+  );
 }
 
 export function heatsOf(

@@ -8,11 +8,13 @@ import {
   deviateOf,
   type GasDisk,
   gasDiskOf,
+  gasOpacityOf,
   heatFallOf,
   heatOf,
   heatsOf,
   heightOf,
   lightShareOf,
+  opacityOf,
   SELF_LIFE,
   windOf,
 } from "../src/nebula.ts";
@@ -222,6 +224,14 @@ test("its gas is warmed through evaporating grains near its edge, as Bell and Li
   assert.ok(evaporating < 1e-3 * heat, "past the grains");
   const rich = heatsOf(SUN_MASS, SUN_GLOW, rate, 0.5);
   near(heatOf(rich, edge) / heat, 1, 1e-9, "at the dust of NGPPS");
+});
+
+test("its gas is as opaque as its grains until they evaporate, then as Bell and Lin give it", () => {
+  const density = 1e-6;
+  assert.equal(gasOpacityOf(800, density, 0.3), opacityOf(800, 0.3));
+  const evaporated = 0.1 * 2e81 * (density / 1000) * 1400 ** -24;
+  near(gasOpacityOf(1400, density, 0.3) / evaporated, 1, 1e-9, "their fourth law");
+  assert.ok(gasOpacityOf(1400, density, 0) < 1e-4 * opacityOf(1400, 0), "past the grains");
 });
 
 test("its height is near that of the disks of Bitsch and others around a young Sun", () => {
