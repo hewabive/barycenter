@@ -12,7 +12,7 @@
 
 - The masses of a cluster are drawn about its own middle: the middle of the natural logarithm of the mass in Earths is drawn from a bell of 0.48 and spread 1.77, and each planet from a bell about it of spread 0.37 (`MASS_SPREAD`; He and Ford 2026, their equation 18 and table 1).
 - The whole set is drawn again, up to 10 times, until each mass lies from 0.1 to 1000 Earths and each radius of their initial law from 0.5 to 10 Earth radii; a cluster with no such set is dropped (He and Ford 2026, section 2.2.4).
-- That radius is drawn about 1.80 Earth radii times the mass to the power 0.09 below 20 Earths and 0.5 above, joined by a logistic of steepness 5 in the logarithm of the mass, with a spread of 0.37 and 0.3 of itself (`RADIUS_LAW`; He and Ford 2026, their equations 12 to 17 and table 1, after Neil and Rogers 2020). It serves that test alone; the generator gives each planet its own radius, gas and loss, as to every body ([composition](composition.md)).
+- That radius is drawn about 1.80 Earth radii times the mass to the power 0.09 below 20 Earths and 0.5 above, joined by a logistic of steepness 5 in the logarithm of the mass, with a spread of 0.37 and 0.3 of itself (`RADIUS_LAW`; He and Ford 2026, their equations 12 to 17 and table 1, after Neil and Rogers 2020). It serves that test, and each planet keeps it as the radius the forming sheet of the layer takes ([transits](transits.md)); laid in a system, a planet takes its own radius, gas and loss from the generator, as every body does ([composition](composition.md)).
 - The masses are those before the loss: He and Ford give a planet under 20 Earths an envelope of a tenth of its mass, which it may lose to hard light.
 
 ## Periods
@@ -33,6 +33,12 @@
 
 - The layer draws from streams of its own, the seed of the world mixed with `LAYER_SALT`, the zone and the class of planets. Within the class each slot has its own stream: the star, each cluster, each set of masses, each try of periods and of scale, each planet. So a change in one cluster or one class leaves the draws of the others as they are, and a fixed seed gives fixed planets.
 
+## On the forming sheet
+
+- `pnpm forming --layout layer` lays the ladder of [layout](layout.md) round each Sun disk of [forming](forming.md) and its Sun, keeps its bodies beyond 300 days and sets the planets of this layer inside them, as laid, with no tide or later life, in [its sheet](../generated/forming-layer.md).
+- Its inputs there: every row of Kepler's planets, `hsu`, `seen`, `periods`, `apart` and `heavier`, as HM-C was fit to their counts, periods, ratios of periods, times of transit and ratios of depth (He and Ford 2026, their section 2.3.2); and those the ladder's bodies beyond 300 days drew from, `giants-300`, `giants-30`, `orbit-5` to `orbit-8-10`, `stretch` and `round`.
+- Held: `orbit-0` to `orbit-4`, where only the planets of this layer lie and no fit it draws from used the giants of Fulton and others (2021); the iron rows and the free planets, as for the ladder.
+
 ## How close is close enough
 
 - The tests of `architecture.test.ts` hold the draw to the intrinsic numbers of the papers themselves, within their errors, for stars of the Sun's mass.
@@ -42,4 +48,5 @@
 - Among planets of several, the stretch is 0.066 and the lean 2.3 degrees on the median, where He and Ford (2026, section 3.3.3) give about 0.07 and 2 degrees.
 - By the number of planets, from 2 to 10, the medians lie 1.1 to 1.9 times above the laws He and others (2020, their equations 50 and 51) fit for their own model, 0.031 and 1.10 degrees at five falling with the power −1.74 and −1.73, and fall with the power −1.5. He and Ford (2026) find those of HM-C about twice those of that model, as its masses within a system are alike.
 - Every system of several lies at or under its critical deficit, and each pair of neighbours passes both tests on round orbits.
+- On the forming sheet the layer meets each row of Kepler it was fit to within the factor of two but three, whose causes are in [transits](transits.md).
 - Not held here: radii and the valley, stars other than those of the Sun's mass, metals, giants and the tie to them, and planets under 3 days against published counts.

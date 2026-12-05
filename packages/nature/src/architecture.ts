@@ -1,4 +1,4 @@
-import { DAY, EARTH_MASS, GRAVITY } from "./physics.ts";
+import { DAY, EARTH_MASS, EARTH_RADIUS, GRAVITY } from "./physics.ts";
 import { touching } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 
@@ -89,6 +89,7 @@ export interface Inner {
   orbit: number;
   period: number;
   mass: number;
+  radius: number;
   stretch: number;
   lean: number;
   node: number;
@@ -110,8 +111,14 @@ interface Paced {
 }
 
 interface Drawn extends Paced {
+  radius: number;
   cluster: number;
   slot: number;
+}
+
+interface Sized {
+  mass: number;
+  radius: number;
 }
 
 export function mixedOf(seed: number, ...keys: number[]): number {
@@ -166,17 +173,16 @@ export function countOf(rate: number, most: number, chance: number): number {
   return most;
 }
 
-function radiusFits(mass: number, random: Random): boolean {
+function radiusOf(mass: number, random: Random): number {
   const [norm, bend, low, high, lowSpread, highSpread] = RADIUS_LAW;
   const blend = 1 / (1 + Math.exp(-BREAK_STEEPNESS * (Math.log(mass) - Math.log(bend))));
   const middle =
     (1 - blend) * norm * mass ** low + blend * norm * bend ** (low - high) * mass ** high;
   const spread = (1 - blend) * lowSpread + blend * highSpread;
-  const radius = middle * (1 + spread * normalOf(random));
-  return radius >= RADIUS_SPAN[0] && radius <= RADIUS_SPAN[1];
+  return middle * (1 + spread * normalOf(random));
 }
 
-function massesOf(seed: number, cluster: number, count: number): number[] | null {
+function massesOf(seed: number, cluster: number, count: number): Sized[] | null {
   const [level, spread, within] = MASS_SPREAD;
   for (let attempt = 0; attempt < TRIES.masses; attempt++) {
     const random = streamOf(seed, MASSES, cluster, attempt);
@@ -184,9 +190,17 @@ function massesOf(seed: number, cluster: number, count: number): number[] | null
     const masses = Array.from({ length: count }, () =>
       Math.exp(middle + within * normalOf(random)),
     );
-    const fits = masses.map((mass) => radiusFits(mass, random));
-    if (masses.every((mass, at) => mass >= MASS_SPAN[0] && mass <= MASS_SPAN[1] && fits[at])) {
-      return masses.map((mass) => mass * EARTH_MASS);
+    const radii = masses.map((mass) => radiusOf(mass, random));
+    const fits = (mass: number, radius: number) =>
+      mass >= MASS_SPAN[0] &&
+      mass <= MASS_SPAN[1] &&
+      radius >= RADIUS_SPAN[0] &&
+      radius <= RADIUS_SPAN[1];
+    if (masses.every((mass, at) => fits(mass, radii[at]))) {
+      return masses.map((mass, at) => ({
+        mass: mass * EARTH_MASS,
+        radius: radii[at] * EARTH_RADIUS,
+      }));
     }
   }
   return null;
@@ -213,7 +227,8 @@ function spaced(planets: Paced[], star: number): boolean {
     );
 }
 
-function unscaledOf(seed: number, cluster: number, masses: number[], star: number) {
+function unscaledOf(seed: number, cluster: number, sized: Sized[], star: number) {
+  const masses = sized.map(({ mass }) => mass);
   const count = masses.length;
   if (count === 1) {
     return [1];
@@ -231,7 +246,7 @@ function unscaledOf(seed: number, cluster: number, masses: number[], star: numbe
         return Math.exp(drawn);
       })
       .sort((left, right) => left - right);
-    const drawn = periods.map((period, slot) => ({ period, mass: masses[slot], cluster, slot }));
+    const drawn = periods.map((period, slot) => ({ period, mass: masses[slot] }));
     if (spaced(drawn, star)) {
       return periods;
     }
@@ -243,7 +258,7 @@ function scaledOf(
   seed: number,
   cluster: number,
   unscaled: number[],
-  masses: number[],
+  sized: Sized[],
   laid: Drawn[],
   star: number,
 ): Drawn[] | null {
@@ -255,7 +270,7 @@ function scaledOf(
     const scale = (least ** power + chance * (most ** power - least ** power)) ** (1 / power);
     const drawn = unscaled.map((period, slot) => ({
       period: scale * period,
-      mass: masses[slot],
+      ...sized[slot],
       cluster,
       slot,
     }));
@@ -327,12 +342,12 @@ export function innerOf(
   let dropped = 0;
   for (let cluster = 0; cluster < clusters; cluster++) {
     const count = countOf(PLANETS, PLANETS_MOST, streamOf(seed, CLUSTER, cluster).next());
-    const masses = massesOf(seed, cluster, count);
-    const unscaled = masses === null ? null : unscaledOf(seed, cluster, masses, star.mass);
+    const sized = massesOf(seed, cluster, count);
+    const unscaled = sized === null ? null : unscaledOf(seed, cluster, sized, star.mass);
     const placed =
-      masses === null || unscaled === null
+      sized === null || unscaled === null
         ? null
-        : scaledOf(seed, cluster, unscaled, masses, laid, star.mass);
+        : scaledOf(seed, cluster, unscaled, sized, laid, star.mass);
     if (placed === null) {
       dropped++;
     } else {
@@ -349,13 +364,20 @@ export function innerOf(
   }));
   const critical = orbits.length > 1 ? criticalOf(orbits, star.mass) : 0;
   const heft = orbits.reduce((sum, { mass }) => sum + mass, 0);
-  const planets = laid.map(({ cluster, slot }, at): Inner => {
+  const planets = laid.map(({ cluster, slot, radius }, at): Inner => {
     const { period, mass, orbit } = orbits[at];
     const [first, second, node, lone] = (() => {
       const random = streamOf(seed, PLANET, cluster, slot);
       return [random.next(), random.next(), random.next(), random.next()];
     })();
-    const base = { orbit, period, mass, cluster, carried: period < PERIOD_SPAN[0] * DAY };
+    const base = {
+      orbit,
+      period,
+      mass,
+      radius,
+      cluster,
+      carried: period < PERIOD_SPAN[0] * DAY,
+    };
     if (orbits.length === 1) {
       return {
         ...base,

@@ -53,7 +53,7 @@ export type Where = "within" | "near" | "out";
 
 export type Tag = "input" | "held" | "beside";
 
-export type LayoutName = "module" | "ladder";
+export type LayoutName = "module" | "ladder" | "layer";
 
 const AU_FROM = 0.03;
 const FULTON = {
@@ -149,6 +149,8 @@ const JUPITERS = [0.3, 3];
 const FREE = { least: 0.33, most: 6660, wide: 10 };
 const LADDER_INPUTS = /^(giants-\d+|orbit-[\d-]+|stretch|round|seen-together)$/;
 const LADDER_BESIDE = new Set(["seen-2", "seen-3", "seen-alone"]);
+const LAYER_INPUTS =
+  /^(giants-\d+|orbit-(5|6|7|8-10)|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier)$/;
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
 
@@ -706,6 +708,9 @@ export const DRAWS = BOOTSTRAP.draws;
 export function tagOf(layout: LayoutName, id: string): Tag {
   if (layout === "module") {
     return "beside";
+  }
+  if (layout === "layer") {
+    return LAYER_INPUTS.test(id) ? "input" : "held";
   }
   return LADDER_INPUTS.test(id) ? "input" : LADDER_BESIDE.has(id) ? "beside" : "held";
 }

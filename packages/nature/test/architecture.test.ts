@@ -14,7 +14,7 @@ import {
   resonantOf,
   shareOf,
 } from "../src/architecture.ts";
-import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, SUN_MASS } from "../src/physics.ts";
+import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, EARTH_RADIUS, SUN_MASS } from "../src/physics.ts";
 
 const STARS = 20000;
 const G2V = 5770;
@@ -131,6 +131,12 @@ test("the critical deficit meets Laskar and Petit 2017 and Petit and others 2017
     [1 - 1e-9, 1 + 1e-9],
     "overlap of resonances",
   );
+});
+
+test("each planet keeps the radius of the initial law it was drawn with, inside its span", () => {
+  const radii = sun.flatMap(({ planets }) => planets.map(({ radius }) => radius / EARTH_RADIUS));
+  assert.ok(radii.every((radius) => radius >= 0.5 && radius <= 10));
+  within(medianOf(radii), [1.5, 2.5], "median initial radius");
 });
 
 test("periods lie in the fitted span or the carried one, and are marked", () => {

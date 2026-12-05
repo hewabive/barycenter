@@ -44,6 +44,7 @@ export interface Disk {
 
 export type Looked = Pick<Planet, "solids" | "gas" | "orbit" | "stretch" | "tilt"> & {
   node?: number;
+  radius?: number;
 };
 
 export interface Sun {
@@ -146,7 +147,7 @@ export function seenOf(bodies: Looked[], seed: number): Seen {
     if (heftOf(planet) > SEEN.most * EARTH_MASS || period * KEPLER.transits > KEPLER.whole) {
       return [];
     }
-    const depth = (sizeOf(heftOf(planet), planet.gas) / SUN_RADIUS) ** 2;
+    const depth = ((planet.radius ?? sizeOf(heftOf(planet), planet.gas)) / SUN_RADIUS) ** 2;
     return [
       {
         planet,

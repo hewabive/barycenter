@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { diskOf } from "../forming/disks.ts";
 import { ladderOf } from "../forming/ladder.ts";
+import { layerOf } from "../forming/layer.ts";
 import {
   type Conserved,
   conservedOf,
@@ -54,6 +55,15 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     forms: false,
     command: "pnpm forming --layout ladder",
     made: "each laid by the ladder of `layoutOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life",
+    cost: "Laying costs",
+  },
+  layer: {
+    shown: "docs/generated/forming-layer.md",
+    adapter: new URL("../forming/layer.ts", import.meta.url),
+    diskOf: layerOf,
+    forms: false,
+    command: "pnpm forming --layout layer",
+    made: "each with the inner planets `innerOf` draws inside 300 days, with the radii of its initial law, before any loss, as no radius is yet made from their masses, and the bodies the ladder of `layoutOf` lays beyond 300 days round a Sun of 5 billion years with their leans, as laid, with no tide or later life",
     cost: "Laying costs",
   },
 };
