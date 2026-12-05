@@ -219,7 +219,7 @@ test("what no core took stays as belts where at least half the planetesimals are
   assert.equal(belts[1].gathered[0] + belts[1].gathered[1], 1.5);
 });
 
-test("giants of 300 and of 30 to 6000 Earths are as many a hundred Suns as Fulton and others 2021 count, within twice", async () => {
+test("giants of 300 and of 30 to 6000 Earths are as many a hundred Suns at 5 billion years as Fulton and others 2021 count, within twice", async () => {
   const disks = await censusOf();
   const far = binOf(ORBIT_BINS, FULTON.orbits.length - 1)[1];
   heldWithin(
@@ -230,15 +230,9 @@ test("giants of 300 and of 30 to 6000 Earths are as many a hundred Suns as Fulto
   heldWithin(perHundredOf(disks, 30, ORBIT_BINS.from, far) / FULTON.all, [0.5, 2], "30 Earths");
 });
 
-test("giants lie by orbit as in the bins of Fulton and others 2021, within twice, but too few inside 0.37 AU (#118) and beyond 4.6 AU (#119)", async () => {
+test("giants lie by orbit at 5 billion years as in the bins of Fulton and others 2021, within twice, but too few beyond 16 AU (#119)", async () => {
   const disks = await censusOf();
-  const held = new Map([
-    [0, 0],
-    [3, 0.3],
-    [8, 0.45],
-    [9, 0.25],
-    [10, 0],
-  ]);
+  const held = new Map([[10, 0.25]]);
   FULTON.orbits.forEach((theirs, index) => {
     const [inner, outer] = binOf(ORBIT_BINS, index);
     const ours = perHundredOf(disks, 30, inner, outer) / ORBIT_BINS.width;
@@ -250,12 +244,13 @@ test("giants lie by orbit as in the bins of Fulton and others 2021, within twice
   });
 });
 
-test("giants of 100 Earths at 1 to 5 AU follow iron as in Fulton and others 2021, Fig. 8, within twice, but none under −0.2 and too many above 0.25 (#120)", async () => {
+test("giants of 100 Earths at 1 to 5 AU follow iron at 5 billion years as in Fulton and others 2021, Fig. 8, within twice, but none under −0.2 and too many from −0.2 to 0.1 (#120)", async () => {
   const disks = await censusOf();
   const held = new Map([
     [0, [0, 2]],
     [1, [0, 2]],
-    [5, [0.5, 4]],
+    [2, [0.5, 3]],
+    [3, [0.5, 3]],
   ]);
   FULTON.metals.forEach((theirs, index) => {
     const least = METAL_BINS.from + METAL_BINS.width * index;
@@ -265,7 +260,7 @@ test("giants of 100 Earths at 1 to 5 AU follow iron as in Fulton and others 2021
   });
 });
 
-test("stars with a giant inside 2.5 AU, counted as Johnson and others 2010, rise with iron more steeply than the span of them and Fischer and Valenti 2005 (#120)", async () => {
+test("stars with a giant inside 2.5 AU at 5 billion years, counted as Johnson and others 2010, rise with iron a little more steeply than the span of them and Fischer and Valenti 2005 (#120)", async () => {
   const disks = await censusOf();
   const pullOf = (orbit: number, mass: number) =>
     ((mass * EARTH_MASS) / SUN_MASS) * Math.sqrt((GRAVITY * SUN_MASS) / (orbit * AU));
@@ -295,5 +290,5 @@ test("stars with a giant inside 2.5 AU, counted as Johnson and others 2010, rise
       best = { likelihood, slope };
     }
   }
-  assert.ok(best.slope >= 1 && best.slope <= 3, `${best.slope}`);
+  assert.ok(best.slope >= 1 && best.slope <= 2.25, `${best.slope}`);
 });

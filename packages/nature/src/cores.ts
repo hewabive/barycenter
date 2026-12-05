@@ -43,6 +43,7 @@ export interface Medium {
   fill(place: Place, orbit: number, time: number): void;
   solidsIn?(inner: number, outer: number): number;
   torqueAt?(place: Place): Torque;
+  laid?: number;
 }
 
 export interface Seed {
@@ -123,6 +124,16 @@ const DRAG = { coefficient: 1, friction: 1.211, reynolds: 20, crossing: 2e-19 };
 const ENVELOPE_OPACITY = 1e-3;
 const CORE_FIT = { bend: [-0.20945, 0.0804, 0.394], rocky: [6.41, 2.84], icy: [6.88, 4.02] };
 const SOLIDS_GRID = { from: 1e-4, to: 4, cells: 512 };
+const CONDENSED: [number, number][] = [
+  [670, 0.373],
+  [159, 0.404],
+  [133, 0.725],
+  [92, 0.8],
+  [79, 0.818],
+  [28, 0.937],
+  [21, 0.984],
+];
+const LAID = { mass: 2e-3 * SUN_MASS, radius: 10 * ASTRONOMICAL_UNIT, power: 1.6 };
 const FRONT = { growth: 0.05, pebbles: 0.5 };
 
 export interface CoreState {
@@ -808,6 +819,11 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
   return { nodes, isolated: core.isolated, crossover: core.crossover, ended: core.ended };
 }
 
+export const condensedOf = (heat: number) =>
+  heat > FREEZING[FREEZING.length - 1] ? 0 : (CONDENSED.find(([above]) => heat > above)?.[1] ?? 1);
+
+export const laidRadiusOf = (mass: number) => LAID.radius * (mass / LAID.mass) ** (1 / LAID.power);
+
 export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium {
   const bands = new Map<number, { dust: number; icy: boolean }>();
   const bandOf = (heat: number) => {
@@ -825,13 +841,14 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
   const born = disk.heatsAt(0);
   const whole = dustOf(0);
   const { reference, fall, cut, size, rocky, icy } = PLANETESIMALS;
-  const edge = cut * disk.radius;
+  const laid = laidRadiusOf(disk.mass);
+  const edge = cut * laid;
   const taper = disk.inner;
   const shapeOf = (orbit: number) =>
     (orbit / reference) ** -fall *
     Math.exp(-((orbit / edge) ** 2)) *
     Math.max(0, 1 - Math.sqrt(taper / orbit));
-  const condensedAt = (orbit: number) => (whole > 0 ? dustOf(heatOf(born, orbit)) / whole : 0);
+  const condensedAt = (orbit: number) => condensedOf(heatOf(born, orbit));
   const { from, to, cells } = SOLIDS_GRID;
   const [inner, step] = [Math.log(from * edge), Math.log(to / from) / cells];
   const held = [0];
@@ -886,6 +903,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     end: disk.end,
     viscosity: VISCOSITY,
     turbulence: TURBULENCE,
+    laid,
     solidsIn: (near, far) => heldWithin(far) - heldWithin(near),
     fill: (place, orbit, time) => {
       const { heats, front, made, share } = litAt(time);

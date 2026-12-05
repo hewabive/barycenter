@@ -5,11 +5,13 @@ import {
   type CoreTrack,
   captureOf,
   collisionOf,
+  condensedOf,
   coreRadiusOf,
   coreTrackOf,
   effectiveOf,
   emptyPlace,
   isolationOf,
+  laidRadiusOf,
   type Medium,
   mediumOf,
   type Place,
@@ -404,12 +406,24 @@ test("planetesimals hold the dust of the gas, tapered at its inner edge as NGPPS
   medium.fill(place, 0.9 * inner, 0);
   assert.equal(place.solids, 0);
   const untapered = (orbit: number) =>
-    orbit ** -1.5 * Math.exp(-((orbit / (made.radius / 2)) ** 2));
+    orbit ** -1.5 * Math.exp(-((orbit / (laidRadiusOf(made.mass) / 2)) ** 2));
   medium.fill(place, 4 * inner, 0);
   const near = place.solids / untapered(4 * inner);
   medium.fill(place, 100 * inner, 0);
   const far = place.solids / untapered(100 * inner);
   assert.ok(Math.abs(near / far / (0.5 / 0.9) - 1) < 1e-9, `${near / far}`);
+});
+
+test("planetesimals lie by the share NGPPS condenses and its radius from the disk's mass, the gas by the cloud's", () => {
+  const levels = [1400, 1000, 300, 150, 100, 85, 50, 25, 10].map(condensedOf);
+  assert.deepEqual(levels, [0, 0.373, 0.404, 0.725, 0.8, 0.818, 0.937, 0.984, 1]);
+  assert.ok(Math.abs(laidRadiusOf(2e-3 * SUN_MASS) / (10 * AU) - 1) < 1e-12);
+  assert.ok(Math.abs(laidRadiusOf(0.032 * SUN_MASS) / (10 * 16 ** (1 / 1.6) * AU) - 1) < 1e-12);
+  const cloud = cloudOf(1);
+  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.5);
+  const medium = mediumOf(disk, SUN_MASS, cloud);
+  assert.equal(medium.laid, laidRadiusOf(disk.mass));
+  assert.equal(disk.radius, cloud.reach);
 });
 
 test("no more pebbles drift past an orbit than the dust that lay beyond it at birth", () => {

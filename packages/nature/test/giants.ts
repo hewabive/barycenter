@@ -1,4 +1,5 @@
 import { cloudOf, metalsOf } from "../src/cloud.ts";
+import { encountersOf, massOf } from "../src/encounters.ts";
 import { formingOf } from "../src/forming.ts";
 import { lifeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
@@ -11,6 +12,7 @@ export interface Giants {
 
 const GLOW_STEPS = 400;
 const LEAST = 30;
+const AGE = 5e9 * YEAR;
 
 export function giantsOf(seeds: number[]): Giants[] {
   return seeds.map((seed) => {
@@ -29,12 +31,18 @@ export function giantsOf(seeds: number[]): Giants[] {
     };
     const disk = gasDiskOf({ mass: SUN_MASS, glow }, cloud, (seed + 0.5) / 1000);
     const made = formingOf(disk, SUN_MASS, cloud, { luck: seed + 1 });
+    const after = encountersOf(made, {
+      star: SUN_MASS,
+      age: AGE,
+      luck: seed + 1,
+      surfaceAt: (time) => lifeIn(SUN_MASS, metals, time).radius,
+    });
     return {
       iron: cloud.iron,
-      bodies: made.bodies
+      bodies: after.bodies
         .map((body) => ({
           orbit: body.orbit / ASTRONOMICAL_UNIT,
-          mass: (body.solids + body.gas) / EARTH_MASS,
+          mass: massOf(body) / EARTH_MASS,
         }))
         .filter(({ mass }) => mass >= LEAST),
     };

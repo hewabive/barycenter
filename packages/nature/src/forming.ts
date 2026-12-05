@@ -243,10 +243,8 @@ export function formingOf(
   const edge = disk.inner;
   const born = disk.heatsAt(0);
   const { from, to, cells } = GRID;
-  const [inner, width] = [
-    Math.log(from * edge),
-    Math.log((to * disk.radius) / (from * edge)) / cells,
-  ];
+  const reach = Math.max(disk.radius, base.laid ?? disk.radius);
+  const [inner, width] = [Math.log(from * edge), Math.log((to * reach) / (from * edge)) / cells];
   const bounds = Float64Array.from({ length: cells + 1 }, (_, cell) =>
     Math.exp(inner + cell * width),
   );
