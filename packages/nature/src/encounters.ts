@@ -1,5 +1,6 @@
 import type { Formed } from "./forming.ts";
-import { radiusOf } from "./interior.ts";
+import { type Sinker, sinkerOf, type Track } from "./infall.ts";
+import { radiusOf, wrapped } from "./interior.ts";
 import { EARTH_MASS, GRAVITY } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 
@@ -42,10 +43,16 @@ export interface Encounter {
   heat: number;
 }
 
+export interface Drawn {
+  time: number;
+  planet: Planet;
+}
+
 export interface Encounters {
   bodies: Planet[];
   ejected: Planet[];
   fallen: Planet[];
+  drawn: Drawn[];
   encounters: Encounter[];
   unsettled: number;
 }
@@ -55,6 +62,7 @@ export interface EncounterSetup {
   age: number;
   luck: number;
   surfaceAt: (time: number) => number;
+  track?: Track;
 }
 
 const GIANT = { mass: 30 * EARTH_MASS, escape: 1 };
@@ -119,6 +127,22 @@ export function sizeOf(mass: number, gas: number): number {
 
 export const massOf = (planet: Planet) => planet.solids + planet.gas;
 const radiusOfPlanet = (planet: Planet) => sizeOf(massOf(planet), planet.gas);
+
+export function pulledOf(planet: Planet) {
+  const mass = massOf(planet);
+  const gas = planet.gas / mass;
+  return {
+    mass,
+    radius: radiusOfPlanet(planet),
+    fluid: wrapped({
+      mass,
+      iron: SOLIDS.iron * (1 - gas),
+      rock: SOLIDS.rock * (1 - gas),
+      ice: 0,
+      gas,
+    }),
+  };
+}
 
 export function energyOf(planet: Planet, star: number): number {
   return (-GRAVITY * star * massOf(planet)) / (2 * planet.orbit);
@@ -382,9 +406,51 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   const spreads = new Map<string, number>();
   const ejected: Planet[] = [];
   const fallen: Planet[] = [];
+  const drawn: Drawn[] = [];
   const encounters: Encounter[] = [];
   let unsettled = 0;
   let time = forming.end;
+  const { track } = setup;
+  const sinkers = new Map<Planet, { sinker: Sinker; orbit: number; stretch: number }>();
+  const sinkerFor = (planet: Planet, tide: Track) => {
+    const known = sinkers.get(planet);
+    if (known !== undefined && known.orbit === planet.orbit && known.stretch === planet.stretch) {
+      return known;
+    }
+    const made = {
+      sinker: sinkerOf(tide, pulledOf(planet), planet.orbit, planet.stretch, time),
+      orbit: planet.orbit,
+      stretch: planet.stretch,
+    };
+    sinkers.set(planet, made);
+    return made;
+  };
+  const drawnBy = (until: number): boolean => {
+    if (track === undefined) {
+      return false;
+    }
+    let first: Drawn | undefined;
+    for (const planet of planets) {
+      const fell = sinkerFor(planet, track).sinker.at(until).fell;
+      if (fell !== null && (first === undefined || fell < first.time)) {
+        first = { time: fell, planet };
+      }
+    }
+    const at = first?.time ?? until;
+    planets = planets.filter((planet) => planet !== first?.planet);
+    for (const planet of planets) {
+      const held = sinkerFor(planet, track);
+      const { orbit, stretch } = held.sinker.at(at);
+      [planet.orbit, planet.stretch, held.orbit, held.stretch] = [orbit, stretch, orbit, stretch];
+    }
+    planets.sort((one, two) => one.orbit - two.orbit);
+    time = Math.max(time, at);
+    if (first === undefined) {
+      return false;
+    }
+    drawn.push(first);
+    return true;
+  };
   const spreadOf = (low: Planet, high: Planet, start: number) => {
     const key = `${low.id}:${high.id}:${start}`;
     let found = spreads.get(key);
@@ -705,7 +771,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       }
     }
   };
-  for (let count = 0; count < EVENTS_MOST; count++) {
+  for (let count = 0; count < EVENTS_MOST; ) {
     const giants = planets.filter((planet) => giantOf(planet, star));
     const giant = new Set(giants);
     stir(giants);
@@ -735,9 +801,14 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       consider(low, high, alone, false);
     }
     const chosen: { at: number; low: Planet; high: Planet; giants: boolean } | undefined = first;
-    if (chosen === undefined || !(chosen.at <= age)) {
+    const due = chosen !== undefined && chosen.at <= age;
+    if (drawnBy(due ? chosen.at : age)) {
+      continue;
+    }
+    if (chosen === undefined || !due) {
       break;
     }
+    count++;
     time = chosen.at;
     if (chosen.giants) {
       giantsCross(giants, chosen.low, chosen.high);
@@ -745,5 +816,6 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       smallCross(chosen.low, chosen.high, giant);
     }
   }
-  return { bodies: planets, ejected, fallen, encounters, unsettled };
+  while (drawnBy(age)) {}
+  return { bodies: planets, ejected, fallen, drawn, encounters, unsettled };
 }

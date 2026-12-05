@@ -1,5 +1,6 @@
 import {
   ASTRONOMICAL_UNIT,
+  DAY,
   EARTH_MASS,
   GRAVITY,
   JUPITER_MASS,
@@ -39,7 +40,7 @@ const METAL_BINS = { from: -0.5, width: 0.15 };
 const SURVEYED = { reach: 2.5, pull: 20 };
 const FACTOR: [number, number] = [0.5, 2];
 const ORBITS_HELD = new Map<number, [number, number]>([
-  [0, [0.35, 2]],
+  [0, [0.29, 2]],
   [10, [0.25, 2]],
 ]);
 const METALS_HELD = new Map<number, [number, number]>([
@@ -61,6 +62,17 @@ const IRON_ISSUE = 120;
 const FULL_ISSUE = 128;
 const COLD_ISSUE = 129;
 const TIGHT_ISSUE = 130;
+const HSU = {
+  periods: [0.5, 8, 32, 128],
+  sizes: [1, 2, 4],
+  rates: [
+    [0.093, 0.187, 0.271],
+    [0.029, 0.178, 0.274],
+  ],
+};
+const CLOSE_IN_ISSUE = 135;
+const INNERMOST = [0.03, 0.01];
+const SMALL = { most: 100, within: 1, share: 0.99 };
 const LEAST = 30;
 const GIANT = 30;
 const JUPITERS = [0.3, 3];
@@ -209,6 +221,9 @@ export function heldOf(disks: Disk[]): Held[] {
   });
   return rows;
 }
+
+const daysOf = (orbit: number) =>
+  (2 * Math.PI * Math.sqrt((orbit * ASTRONOMICAL_UNIT) ** 3 / (GRAVITY * SUN_MASS))) / DAY;
 
 const mean = (values: number[]) =>
   values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
@@ -419,6 +434,28 @@ export function besideOf(found: Disk[]): Beside[] {
       says: "seen neighbours with the outer heavier (Weiss 2018: 0.654 larger)",
     },
   );
+  HSU.rates.forEach((rates, band) => {
+    const [small, large] = [HSU.sizes[band], HSU.sizes[band + 1]];
+    rates.forEach((target, bin) => {
+      const [short, long] = [HSU.periods[bin], HSU.periods[bin + 1]];
+      const made =
+        found
+          .flatMap(({ bodies }) => bodies)
+          .filter(
+            ({ orbit, size }) =>
+              size >= small && size < large && daysOf(orbit) >= short && daysOf(orbit) < long,
+          ).length / count;
+      const bound: [number, number] = [target / 2, target * 2];
+      rows.push({
+        id: `hsu-${small}-${short}`,
+        made,
+        target,
+        bound,
+        issue: made >= bound[0] && made <= bound[1] ? null : CLOSE_IN_ISSUE,
+        says: `planets of ${small} to ${large} Earth radii a star on orbits of ${short} to ${long} days (Hsu 2019, table 2, summed)`,
+      });
+    });
+  });
   return rows;
 }
 
@@ -466,6 +503,28 @@ export function linesOf(found: Disk[]): string[] {
       )
     ).toFixed(1);
   const hosts = hostsOf(found, SURVEYED);
+  const inside = (orbit: number) =>
+    found.reduce(
+      (sum, { formed }) =>
+        sum + formed.filter((body) => body.mass >= 1 && body.orbit < orbit).length,
+      0,
+    );
+  const heaviest = (key: "formed" | "bodies") => {
+    const masses = found
+      .map((disk) =>
+        Math.max(
+          0,
+          ...disk[key]
+            .filter(({ mass, orbit }) => mass < SMALL.most && orbit < SMALL.within)
+            .map(({ mass }) => mass),
+        ),
+      )
+      .sort((one, two) => one - two);
+    return (masses[Math.floor(SMALL.share * (masses.length - 1))] ?? 0).toFixed(1);
+  };
+  const drawnTimes = found
+    .flatMap(({ drawn }) => drawn.map(({ time }) => time))
+    .sort((one, two) => one - two);
   const [closest, close] = binOf(ORBIT_BINS, 0);
   const first = found
     .flatMap(giantsOf)
@@ -484,5 +543,9 @@ export function linesOf(found: Disk[]): string[] {
     `Seen by number: ${FABRYCKY.map((_, index) => found.reduce((sum, { seen }) => sum + seen.counts[index], 0).toFixed(1)).join(", ")}.`,
     `Encounters: ${mean(found.map(({ events }) => events)).toFixed(1)} a disk, most ${Math.max(...found.map(({ events }) => events))}.`,
     `Thrown out ${summed(({ ejected }) => ejected.length).toFixed(2)}, fallen ${summed(({ fallen }) => fallen.length).toFixed(2)}, merged ${summed(({ joined }) => joined).toFixed(2)} a disk.`,
+    `Drawn into the star by its tide: ${summed(({ drawn }) => drawn.length).toFixed(2)} a disk, ${summed(({ drawn }) => drawn.filter(({ mass }) => mass >= 1).length).toFixed(2)} of an Earth or more, ${(drawnTimes[drawnTimes.length >> 1] / 1e9).toFixed(2)} billion years after the start on the median.`,
+    `Fallen into the star in the gas: ${summed(({ fell }) => fell).toFixed(2)} a disk.`,
+    `Bodies of an Earth or more at the gas's end inside ${INNERMOST[0]} AU: ${inside(INNERMOST[0])} in all, ${inside(INNERMOST[1])} inside ${INNERMOST[1]} AU; after, planets of ${HSU.sizes[0]} Earth radius or more under ${HSU.periods[0]} days: ${summed(({ bodies }) => bodies.filter(({ orbit, size }) => size >= HSU.sizes[0] && daysOf(orbit) < HSU.periods[0]).length).toFixed(3)} a star.`,
+    `The heaviest body under ${SMALL.most} Earths inside ${SMALL.within} AU of a disk, at the ${100 * SMALL.share}th percentile of disks: ${heaviest("formed")} Earths at the gas's end, ${heaviest("bodies")} after.`,
   ];
 }

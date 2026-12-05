@@ -1,6 +1,6 @@
 # Encounters after the gas
 
-The bodies of [forming](forming.md) as the gas ends are carried to an age by the prescriptions of Ida and others (2013), without orbits followed (`encountersOf`): neighbours cross when their time is up, and each crossing throws a body out, merges two, sends some into the star or scatters them. Each crossing is a record. No made system reads it yet.
+The bodies of [forming](forming.md) as the gas ends are carried to an age by the prescriptions of Ida and others (2013), without orbits followed (`encountersOf`): neighbours cross when their time is up, and each crossing throws a body out, merges two, sends some into the star or scatters them, and between crossings the tide of the Sun draws planets in. Each crossing and each planet drawn in is a record. No made system reads it yet.
 
 ## When neighbours cross
 
@@ -28,6 +28,11 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 - Otherwise one pair of neighbours merges, chosen with a weight of the cube of the inverse of their orbit (their step 4); the orbits then settle to the energy and angular momentum as after giants, with the nearest small body on either side taking part (chosen for play). If no orbits can hold both, the bodies scatter without merging (derived here).
 - A body a giant stirs takes the stretch of their equation 46 from it: past 1 it is thrown out, otherwise it moves out to the orbit whose nearest point is its old one (their step 6). The giant takes up the energy and angular momentum.
 
+## The tide of the star
+
+- Between crossings each planet is drawn in by the tide it raises on the Sun, by the rule of [star-tides](star-tides.md) (`sinkerOf`), on the track of a Sun with its cloud's metals; its radius is that above, its solids again those of the Earth, and it is torn as a body wrapped in gas when it is one by [gas-bodies](gas-bodies.md). The crossings read the orbits and stretches it leaves.
+- A planet the tide brings to the distance at which the Sun tears it falls into the Sun at that time, before any later crossing, and is recorded with the time (`drawn`).
+
 ## The record
 
 - Each encounter holds its time, the bodies it touched, the giants scattered, those thrown out and fallen, each merger with the speed and heat of its blow, and the mass, energy and angular momentum of the bodies it touched, of those kept, thrown out and fallen, and the heat. A merged body keeps the sum of its solids, its gas and what it gathered by the heat at which it condensed, for [giant-impacts](giant-impacts.md) to read.
@@ -49,7 +54,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 
 ## Over Sun disks
 
-`pnpm forming` carries the 1000 Sun disks of [forming](forming.md) to 5 billion years and writes what the encounters leave in [its sheet](../generated/forming.md), each count beside its published value; only the giants of [forming](forming.md), and that no disk keeps an encounter whose orbits do not hold its energy and angular momentum (`unsettled`), are held there. It prints the cost of the encounters: 3.0 ms a disk on the mean, 1.4 on the median and 288 at most, after a table of radii made once in 0.2 s.
+`pnpm forming` carries the 1000 Sun disks of [forming](forming.md) to 5 billion years and writes what the encounters leave in [its sheet](../generated/forming.md), each count beside its published value; only the giants of [forming](forming.md), and that no disk keeps an encounter whose orbits do not hold its energy and angular momentum (`unsettled`), are held there. It prints the cost of the encounters: 8.3 ms a disk on the mean, 6.7 on the median and 291 at most, after a table of radii made once in 0.2 s.
 
 - Giants of 300 Earths or more: NGPPS has 1.6 a disk that has one (Emsenhuber and others 2021, their table 6), and 2.42 bodies of 2 to 10 Earths inside 1 AU a star.
 - Chains of three or more caught bodies of an Earth or more inside 1 AU: Izidoro and others (2021) find at most 5 to 10 percent kept whole.
@@ -57,16 +62,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 - Planets of 0.3 to 3 Jupiters free or beyond 10 AU: Mróz and others (2017) find 0.05 a star and at most 0.25.
 - Planets of 0.33 to 6660 Earths free or beyond 10 AU: Sumi and others (2023) find 21 (+23/−13) a star, falling with the mass to the power 0.96 (0.69 to 1.43); too few here, falling too slowly (issue #125).
 - Giants by orbit and iron are held in [forming](forming.md), against Fulton and others (2021).
-
-Seen in transit: planets up to 6000 Earths, each leaning about a node drawn at random, cross the Sun from 2000 directions a disk where the line of sight lies within the Sun's radius over the orbit of its plane.
-
-- Kepler finds one crossing at least 3 times with the chance of its pipeline and vetting, a gamma law in the signal set by the count of transits (Hsu and others 2019, their equation 3 and table 1, its argument the signal over β, as their table puts the steepest rise at (α − 1)β).
-- The signal is the depth over a star's noise in 6 hours, 126.9 parts in a million, the median of Kepler's Sun-like stars, times the root of the time of all transits over 6 hours, each the Sun's width over the speed of a round orbit (Mishra and others 2021, their equations C.8 to C.10 and figure C.2). The 2000 directions, and one noise for all where they draw it from Kepler's spread, are chosen for play.
-- Each target is seen over its span: the first 16 months for Fabrycky and others (2014), 47 months for Xie and others (2016) and Weiss and others (2018).
-- Fabrycky and others count 0.172 stars seen with two over those with one, a third of ours (issue #128), and 0.35 with three over two: held.
-- Xie and others find a mean stretch of 0.32 for planets seen alone, ten times ours (issue #129), and 0.04 for those seen with others: held.
-- Of their seen neighbours under 4 in period 9.7 percent are closer than 1.5, nearly none here (issue #130), and 40 closer than 2: held (their figure 4). Twice as many lie at 2.0 to 2.1 as at 1.9 to 2.0: held, ours chains kept at 2:1 itself.
-- Weiss and others find neighbours 21.9 mutual Hill radii apart on the median, 93 percent 10 or more, the outer larger in 65 percent: held.
+- What Kepler would see of the planets left is in [transits](transits.md).
 
 ## How close is close enough
 

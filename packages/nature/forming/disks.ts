@@ -1,11 +1,13 @@
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { encountersOf, massOf, type Planet, sizeOf } from "../src/encounters.ts";
 import { formingOf } from "../src/forming.ts";
+import { trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
 import { gasDiskOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
+  EARTH_RADIUS,
   GRAVITY,
   HOUR,
   SUN_MASS,
@@ -18,6 +20,7 @@ export interface Kept {
   mass: number;
   orbit: number;
   stretch: number;
+  size: number;
 }
 
 export interface Seen {
@@ -34,9 +37,11 @@ export interface Disk {
   iron: number;
   cost: number;
   formed: Kept[];
+  fell: number;
   bodies: Kept[];
   ejected: Kept[];
   fallen: Kept[];
+  drawn: (Kept & { time: number })[];
   joined: number;
   events: number;
   unsettled: number;
@@ -81,6 +86,7 @@ function keptOf(planet: Planet): Kept {
     mass: massOf(planet) / EARTH_MASS,
     orbit: planet.orbit / ASTRONOMICAL_UNIT,
     stretch: planet.stretch,
+    size: sizeOf(massOf(planet), planet.gas) / EARTH_RADIUS,
   };
 }
 
@@ -271,6 +277,7 @@ export function diskOf(seed: number): Disk {
     age: AGE,
     luck: seed + 1,
     surfaceAt: (time) => lifeIn(SUN_MASS, metals, time).radius,
+    track: trackOf(SUN_MASS, null, metals),
   });
   const cost = performance.now() - start;
   const chain = chainOf(made);
@@ -282,10 +289,13 @@ export function diskOf(seed: number): Disk {
       mass: (body.solids + body.gas) / EARTH_MASS,
       orbit: body.orbit / ASTRONOMICAL_UNIT,
       stretch: 0,
+      size: sizeOf(body.solids + body.gas, body.gas) / EARTH_RADIUS,
     })),
+    fell: made.fallen,
     bodies: after.bodies.map(keptOf),
     ejected: after.ejected.map(keptOf),
     fallen: after.fallen.map(keptOf),
+    drawn: after.drawn.map(({ planet, time }) => ({ ...keptOf(planet), time: time / YEAR })),
     joined: after.encounters.reduce((sum, { joined }) => sum + joined.length, 0),
     events: after.encounters.length,
     unsettled: after.unsettled,
