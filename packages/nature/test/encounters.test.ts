@@ -10,6 +10,8 @@ import {
   massOf,
   type Planet,
 } from "../src/encounters.ts";
+import { trackOf } from "../src/infall.ts";
+import { lifeIn } from "../src/metals.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
@@ -121,6 +123,77 @@ test("mass, energy and angular momentum balance on every encounter, with what le
 test("every encounter after the gas holds energy and angular momentum on made Sun disks", () => {
   for (const seed of MADE) {
     assert.equal(diskOf(seed).unsettled, 0, `disk ${seed}`);
+  }
+});
+
+const PASSED = [
+  {
+    metals: -0.218,
+    end: 5.14e6,
+    luck: 646,
+    pair: [6, 2],
+    bodies: [
+      [0.0503627, 2.5849e-7, 0.00927641],
+      [0.229844, 1.15279e-5, 0.0101401],
+      [2.69037, 0.0140297, 0.0132873],
+      [5.9355, 0.210148, 0.0210922],
+      [2.69415, 0.0436881, 0.0334818],
+      [12.0842, 102.937, 2.01892],
+    ],
+  },
+  {
+    metals: -0.2006,
+    end: 3.12e6,
+    luck: 1903,
+    pair: [0, 20],
+    bodies: [
+      [0.024336, 2.16402e-7, 0.00858638],
+      [1.31215, 0.00343721, 0.0104017],
+      [1.56716, 0.00867569, 0.0115275],
+      [2.20545, 0.0165213, 0.0151052],
+      [2.16898, 0.0105376, 0.0175281],
+      [2.55006, 0.0216894, 0.0278241],
+      [2.46926, 0.039678, 0.032287],
+      [2.51127, 0.0280195, 0.0391129],
+      [2.71119, 0.0504695, 0.0473819],
+      [2.74367, 0.0742664, 0.0620879],
+      [2.3431, 0.0374782, 0.0752142],
+      [2.57674, 0.0716005, 0.119395],
+      [2.68098, 0.054766, 0.189528],
+      [3.89448, 0.167662, 0.526563],
+      [3.40603, 0.0251855, 2.30397],
+      [0.307077, 2.00672e-5, 7.40534],
+      [0.0830174, 9.54911e-7, 10.5824],
+      [0.0718963, 6.81149e-7, 11.4023],
+      [0.0498477, 3.01305e-7, 14.1963],
+      [0.0239582, 6.36839e-8, 25.673],
+    ],
+  },
+];
+
+test("small bodies cross in the order the tide leaves them, on Sun disks of 10 and 20 seeds where it drew one past its neighbour", () => {
+  for (const { metals, end, luck, pair, bodies } of PASSED) {
+    const after = encountersOf(
+      {
+        bodies: bodies.map(([solids, gas, orbit]) => ({
+          ...rocky(solids * EARTH_MASS, orbit * AU),
+          gas: gas * EARTH_MASS,
+        })),
+        end: end * YEAR,
+      },
+      {
+        star: SUN_MASS,
+        age: AGE,
+        luck,
+        surfaceAt: (time) => lifeIn(SUN_MASS, metals, time).radius,
+        track: trackOf(SUN_MASS, null, metals),
+      },
+    );
+    assert.ok(
+      after.encounters.some(({ bodies: touched }) => pair.every((id) => touched.includes(id))),
+      `the pair ${pair} crosses`,
+    );
+    assert.ok(balanced([after]) > 0);
   }
 });
 

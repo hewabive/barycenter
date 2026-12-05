@@ -652,12 +652,13 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     }
     close(true, touched, group, before, kept, { out, down, slack, joined });
   };
-  const smallCross = (low: Planet, high: Planet, giants: Set<Planet>) => {
+  const smallCross = (pair: Planet[], giants: Set<Planet>) => {
+    let [first, last] = pair.map((planet) => planets.indexOf(planet)).sort((one, two) => one - two);
+    const [low, high] = [planets[first], planets[last]];
     const reach = [
       low.orbit * (1 - excitedOf(low, high, 1)),
       high.orbit * (1 + excitedOf(high, low, 1)),
     ];
-    let [first, last] = [planets.indexOf(low), planets.indexOf(high)];
     const small = (planet: Planet | undefined): planet is Planet =>
       planet !== undefined && !giants.has(planet);
     const reaches = (planet: Planet | undefined) =>
@@ -828,7 +829,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     if (chosen.giants) {
       giantsCross(giants, chosen.low, chosen.high);
     } else {
-      smallCross(chosen.low, chosen.high, giant);
+      smallCross([chosen.low, chosen.high], giant);
     }
   }
   while (drawnBy(age)) {}

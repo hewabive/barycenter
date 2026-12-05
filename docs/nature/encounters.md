@@ -31,7 +31,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 
 ## The tide of the star
 
-- Between crossings each planet is drawn in by the tide it raises on the Sun, by the rule of [star-tides](star-tides.md) (`sinkerOf`), on the track of a Sun with its cloud's metals; its radius is that above, its solids again those of the Earth, and it is torn as a body wrapped in gas when it is one by [gas-bodies](gas-bodies.md). The crossings read the orbits and stretches it leaves.
+- Between crossings each planet is drawn in by the tide it raises on the Sun, by the rule of [star-tides](star-tides.md) (`sinkerOf`), on the track of a Sun with its cloud's metals; its radius is that above, its solids again those of the Earth, and it is torn as a body wrapped in gas when it is one by [gas-bodies](gas-bodies.md). The crossings read the orbits and stretches it leaves, and its order: where it drew a small body past its neighbour before their time, the two cross in the order they then have.
 - A planet the tide brings to the distance at which the Sun tears it falls into the Sun at that time, before any later crossing, and is recorded with the time (`drawn`).
 
 ## The record
@@ -46,6 +46,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 
 - Mass, energy and angular momentum balance on every encounter to a part in 10⁹ with what left counted, in drawn sets of giants with small bodies, of chains and of embryos round a giant.
 - Every encounter settles on seven made Sun disks in which crossings calm bodies stretched near 1, giants on round paths stir bodies outward, or a body that falls leaves a lone round neighbour more angular momentum than its orbit can hold.
+- On two made Sun disks, of 10 and of 20 seeds, the tide draws a body past its small neighbour before their time: the two cross together and every encounter settles.
 - Chains of eight planets of 1 to 8 Earths from 0.1 AU, neighbours at 7:6 to 3:2: every set breaks, where Izidoro and others (2017) need at least 75 percent and probably 90 to 95; 3 planets stay inside 0.5 AU on the median, theirs 2 to 5, and the median mass grows 3.4 times, theirs about 3.
 - Embryos of 0.05 Earths 2.4 and 3.2 Hill radii from a Jupiter at 5 AU are all stirred as the gas ends and 94 percent thrown out, as most small bodies near crossing giants are thrown out or fall (Ida and others 2013, their section 2.4).
 - Their figure 4: two planets of 10⁻⁷ Suns 8 mutual Hill radii apart at 1 AU cross in 7×10⁵ years; the module gives it within twice.
