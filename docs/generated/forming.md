@@ -1,4 +1,4 @@
-Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 25 files it reaches, 38eb6ee10069a9b9: 1000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
+Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 25 files it reaches, 98a2f1524bee4266: 1000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
 
 ## Held
 
@@ -40,16 +40,16 @@ Set beside published values and not held: within or outside a factor of two or t
 | `free` | 2.41 | 21 | 8 to 44 | outside | #125 | free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44) |
 | `free-slope` | 0.506 | 0.96 | 0.69 to 1.43 | outside | #125 | their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43) |
 | `chains` | 0.0713 | 0.05 | 0 to 0.1 | within |  | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
-| `seen-2` | 0.518 | 0.172 | 0.086 to 0.345 | outside |  | seen with 2 over seen with 1 (Fabrycky 2014: 243 over 1409) |
-| `seen-3` | 0.534 | 0.35 | 0.175 to 0.7 | within |  | seen with 3 over seen with 2 (Fabrycky 2014: 85 over 243) |
-| `seen-alone` | 0.031 | 0.32 | 0.16 to 0.64 | outside |  | mean stretch of planets seen alone (Xie 2016) |
-| `seen-together` | 0.0192 | 0.04 | 0 to 0.07 | within |  | mean stretch of planets seen with others (Xie 2016: under 0.07) |
-| `periods-1.5` | 0.00435 | 0.097 | 0.048 to 0.194 | outside |  | seen neighbours closer than 1.5 in period (Fabrycky 2014, fig. 4) |
-| `periods-2` | 0.258 | 0.4 | 0.2 to 0.8 | within |  | seen neighbours closer than 2 in period (Fabrycky 2014, fig. 4) |
-| `periods-2.1` | 2.51 | 2 | 1 to 4 | within |  | seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22) |
-| `apart` | 24 | 21.9 | 10.9 to 43.8 | within |  | seen neighbours, median spacing in mutual Hill radii (Weiss 2018, fig. 14) |
+| `seen-2` | 0.513 | 0.172 | 0.086 to 0.345 | outside | #128 | seen with 2 over seen with 1 (Fabrycky 2014: 243 over 1409) |
+| `seen-3` | 0.54 | 0.35 | 0.175 to 0.7 | within |  | seen with 3 over seen with 2 (Fabrycky 2014: 85 over 243) |
+| `seen-alone` | 0.0309 | 0.32 | 0.16 to 0.64 | outside | #129 | mean stretch of planets seen alone (Xie 2016) |
+| `seen-together` | 0.019 | 0.04 | 0 to 0.07 | within |  | mean stretch of planets seen with others (Xie 2016: under 0.07) |
+| `periods-1.5` | 0.000454 | 0.097 | 0.048 to 0.194 | outside | #130 | seen neighbours closer than 1.5 in period (Fabrycky 2014, fig. 4) |
+| `periods-2` | 0.239 | 0.4 | 0.2 to 0.8 | within |  | seen neighbours closer than 2 in period (Fabrycky 2014, fig. 4) |
+| `periods-2.1` | 2.64 | 2 | 1 to 4 | within |  | seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22) |
+| `apart` | 24.3 | 21.9 | 10.9 to 43.8 | within |  | seen neighbours, median spacing in mutual Hill radii (Weiss 2018, fig. 14) |
 | `apart-10` | 0.999 | 0.93 | 0.465 to 1 | within |  | seen neighbours 10 mutual Hill radii or more apart (Weiss 2018) |
-| `heavier` | 0.467 | 0.654 | 0.327 to 1 | within |  | seen neighbours with the outer heavier (Weiss 2018: 0.654 larger) |
+| `heavier` | 0.479 | 0.654 | 0.327 to 1 | within |  | seen neighbours with the outer heavier (Weiss 2018: 0.654 larger) |
 
 ## Lines
 
@@ -62,6 +62,7 @@ Set beside published values and not held: within or outside a factor of two or t
 - Giants of 30 Earths or more beyond 30.7 AU: 10.4 a hundred stars.
 - Chains: 785 disks, 729 broken, median 4.57 Myr after start.
 - Bodies of 2 to 10 Earths inside 1 AU: 3.79 a star, 6.04 at the gas's end.
-- Seen by number: 140.0, 72.6, 38.8, 23.3, 16.1, 15.7.
+- Planets crossing the Sun: 0.880 a disk and look, found by Kepler 69.3 % in 16 months and 74.7 % in 47.
+- Seen by number: 138.4, 71.0, 38.4, 23.5, 14.5, 7.7.
 - Encounters: 31.3 a disk, most 82.
 - Thrown out 9.63, fallen 0.83, merged 22.35 a disk.

@@ -58,6 +58,9 @@ const ORBIT_ISSUES = new Map<number, number>([
   [10, FAR_ISSUE],
 ]);
 const IRON_ISSUE = 120;
+const FULL_ISSUE = 128;
+const COLD_ISSUE = 129;
+const TIGHT_ISSUE = 130;
 const LEAST = 30;
 const GIANT = 30;
 const JUPITERS = [0.3, 3];
@@ -308,7 +311,7 @@ export function besideOf(found: Disk[]): Beside[] {
       made: counts[index] / counts[index - 1],
       target: Number(target.toFixed(3)),
       bound: [Number((target / 2).toFixed(3)), Number((target * 2).toFixed(3))],
-      issue: null,
+      issue: index === 1 ? FULL_ISSUE : null,
       says: `seen with ${index + 1} over seen with ${index} (Fabrycky 2014: ${FABRYCKY[index]} over ${FABRYCKY[index - 1]})`,
     });
   }
@@ -325,7 +328,7 @@ export function besideOf(found: Disk[]): Beside[] {
       made: tallied("singles"),
       target: 0.32,
       bound: [0.16, 0.64],
-      issue: null,
+      issue: COLD_ISSUE,
       says: "mean stretch of planets seen alone (Xie 2016)",
     },
     {
@@ -351,7 +354,7 @@ export function besideOf(found: Disk[]): Beside[] {
       made: shareOf(upto, (ratio) => ratio < 1.5),
       target: 0.097,
       bound: [0.048, 0.194],
-      issue: null,
+      issue: TIGHT_ISSUE,
       says: "seen neighbours closer than 1.5 in period (Fabrycky 2014, fig. 4)",
     },
     {
@@ -454,6 +457,14 @@ export function linesOf(found: Disk[]): string[] {
     ((100 * found.filter(test).length) / count).toFixed(1);
   const between = (inner: number, outer: number) =>
     perHundredOf(found, 30, inner, outer).toFixed(1);
+  const percentOf = (span: 1 | 2) =>
+    (
+      (100 * summed(({ seen }) => seen.found[span])) /
+      Math.max(
+        summed(({ seen }) => seen.found[0]),
+        1e-12,
+      )
+    ).toFixed(1);
   const hosts = hostsOf(found, SURVEYED);
   const [closest, close] = binOf(ORBIT_BINS, 0);
   const first = found
@@ -469,6 +480,7 @@ export function linesOf(found: Disk[]): string[] {
     `Giants of 30 Earths or more beyond 30.7 AU: ${beyond.toFixed(1)} a hundred stars.`,
     `Chains: ${chains.length} disks, ${broken.length} broken, median ${(broken[broken.length >> 1] / 1e6).toFixed(2)} Myr after start.`,
     `Bodies of 2 to 10 Earths inside 1 AU: ${mean(found.map(({ bodies }) => small(bodies))).toFixed(2)} a star, ${mean(found.map(({ formed }) => small(formed))).toFixed(2)} at the gas's end.`,
+    `Planets crossing the Sun: ${summed(({ seen }) => seen.found[0]).toFixed(3)} a disk and look, found by Kepler ${percentOf(1)} % in 16 months and ${percentOf(2)} % in 47.`,
     `Seen by number: ${FABRYCKY.map((_, index) => found.reduce((sum, { seen }) => sum + seen.counts[index], 0).toFixed(1)).join(", ")}.`,
     `Encounters: ${mean(found.map(({ events }) => events)).toFixed(1)} a disk, most ${Math.max(...found.map(({ events }) => events))}.`,
     `Thrown out ${summed(({ ejected }) => ejected.length).toFixed(2)}, fallen ${summed(({ fallen }) => fallen.length).toFixed(2)}, merged ${summed(({ joined }) => joined).toFixed(2)} a disk.`,

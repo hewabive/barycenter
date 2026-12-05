@@ -56,14 +56,17 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 - Giants of 30 Earths or more inside 5 AU: Kipping (2013) finds a mean stretch of 0.222 and 31 percent under 0.1 (his figure 3); too many are round here, most giants being alone (issue #124).
 - Planets of 0.3 to 3 Jupiters free or beyond 10 AU: Mróz and others (2017) find 0.05 a star and at most 0.25.
 - Planets of 0.33 to 6660 Earths free or beyond 10 AU: Sumi and others (2023) find 21 (+23/−13) a star, falling with the mass to the power 0.96 (0.69 to 1.43); too few here, falling too slowly (issue #125).
-- Giants by orbit and iron are held in [forming](forming.md), all bins of Fulton and others (2021) within the factor but the last (issue #119).
+- Giants by orbit and iron are held in [forming](forming.md), against Fulton and others (2021).
 
-Seen in transit: planets of 1 to 6000 Earths with periods under 100 days, each leaning about a node drawn at random, seen from 2000 directions a disk when the line of sight lies within the radius of the Sun over the orbit of its plane (chosen for play: no noise of a detector).
+Seen in transit: planets up to 6000 Earths, each leaning about a node drawn at random, cross the Sun from 2000 directions a disk where the line of sight lies within the Sun's radius over the orbit of its plane.
 
-- Two seen over one seen is 0.53, three over two 0.54, where Fabrycky and others (2014) count 0.172 and 0.35: the first outside (issue #128), the second held.
-- Planets seen alone stretch 0.031 on the mean, those seen with others 0.019, where Xie and others (2016) find 0.32 and 0.04: the first outside (issue #129), the second held.
-- Of seen neighbours under 4 in period, 0.5 percent are closer than 1.5 and 26 closer than 2, theirs 9.7 and 40 (their figure 4): the first outside (issue #130), the second held. 2.5 times as many lie at 2.0 to 2.1 as at 1.9 to 2.0, theirs 2: held.
-- Seen neighbours lie 23.9 mutual Hill radii apart on the median and nearly all 10 or more, where Weiss and others (2018) find 21.9 and 93: held. The outer is the heavier in 48 percent, where theirs is the larger in 65: held.
+- Kepler finds one crossing at least 3 times with the chance of its pipeline and vetting, a gamma law in the signal set by the count of transits (Hsu and others 2019, their equation 3 and table 1, its argument the signal over β, as their table puts the steepest rise at (α − 1)β).
+- The signal is the depth over a star's noise in 6 hours, 126.9 parts in a million, the median of Kepler's Sun-like stars, times the root of the time of all transits over 6 hours, each the Sun's width over the speed of a round orbit (Mishra and others 2021, their equations C.8 to C.10 and figure C.2). The 2000 directions, and one noise for all where they draw it from Kepler's spread, are chosen for play.
+- Each target is seen over its span: the first 16 months for Fabrycky and others (2014), 47 months for Xie and others (2016) and Weiss and others (2018).
+- Fabrycky and others count 0.172 stars seen with two over those with one, a third of ours (issue #128), and 0.35 with three over two: held.
+- Xie and others find a mean stretch of 0.32 for planets seen alone, ten times ours (issue #129), and 0.04 for those seen with others: held.
+- Of their seen neighbours under 4 in period 9.7 percent are closer than 1.5, nearly none here (issue #130), and 40 closer than 2: held (their figure 4). Twice as many lie at 2.0 to 2.1 as at 1.9 to 2.0: held, ours chains kept at 2:1 itself.
+- Weiss and others find neighbours 21.9 mutual Hill radii apart on the median, 93 percent 10 or more, the outer larger in 65 percent: held.
 
 ## How close is close enough
 
