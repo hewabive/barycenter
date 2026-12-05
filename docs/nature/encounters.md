@@ -55,7 +55,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 
 ## Over Sun disks
 
-`pnpm forming` carries the 1000 Sun disks of [forming](forming.md) to 5 billion years and writes what the encounters leave in [its sheet](../generated/forming.md), each count beside its published value; only the giants of [forming](forming.md), and that no disk keeps an encounter whose orbits do not hold its energy and angular momentum (`unsettled`), are held there. It prints the cost of the encounters: 8.4 ms a disk on the mean, 5.8 on the median and 265 at most, after a table of radii made once in 0.2 s.
+`pnpm forming` carries the 4000 Sun disks of [forming](forming.md) to 5 billion years and writes what the encounters leave in [its sheet](../generated/forming.md), each count against its published value as [verify](../verify.md) says; no disk may keep an encounter whose orbits do not hold its energy and angular momentum (`unsettled`). It prints the cost of the encounters: 8.4 ms a disk on the mean, 5.8 on the median and 265 at most, after a table of radii made once in 0.2 s.
 
 - Giants of 300 Earths or more: NGPPS has 1.6 a disk that has one (Emsenhuber and others 2021, their table 6), and 2.42 bodies of 2 to 10 Earths inside 1 AU a star.
 - Chains of three or more caught bodies of an Earth or more inside 1 AU: Izidoro and others (2021) find at most 5 to 10 percent kept whole.

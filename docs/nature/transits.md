@@ -1,6 +1,6 @@
 # Planets seen in transit
 
-The planets [encounters](encounters.md) leaves round the 1000 Sun disks of `pnpm forming` at 5 billion years, as Kepler would see them, and as many as Kepler's counts give a star; the counts are in [its sheet](../generated/forming.md).
+The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm forming` at 5 billion years, as Kepler would see them, and as many as Kepler's counts give a star; the counts are in [its sheet](../generated/forming.md).
 
 - Planets up to 6000 Earths, each leaning about a node drawn at random, cross the Sun from 2000 directions a disk where the line of sight lies within the Sun's radius over the orbit of its plane.
 - Kepler finds one crossing at least 3 times with the chance of its pipeline and vetting, a gamma law in the signal set by the count of transits (Hsu and others 2019, their equation 3 and table 1, its argument the signal over β, as their table puts the steepest rise at (α − 1)β).

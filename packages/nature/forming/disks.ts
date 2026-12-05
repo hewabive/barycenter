@@ -53,7 +53,7 @@ export interface Disk {
   seen: Seen;
 }
 
-export const DISKS = 1000;
+export const DISKS = 4000;
 export const AGE = 5e9 * YEAR;
 export const FABRYCKY = [1409, 243, 85, 28, 8, 1];
 
@@ -255,6 +255,10 @@ function chainOf(made: ReturnType<typeof formingOf>): number[] {
     }
   }
   return best.length >= CHAIN.members ? best : [];
+}
+
+export function ironsOf(count: number): number[] {
+  return Array.from({ length: count }, (_, seed) => cloudOf(seed + 1).iron);
 }
 
 export function diskOf(seed: number): Disk {

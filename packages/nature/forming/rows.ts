@@ -7,26 +7,48 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
 import { type Disk, FABRYCKY, type Kept } from "./disks.ts";
 
-export interface Held {
+export interface Spread {
+  down: number;
+  up: number;
+  from: string;
+}
+
+export interface Target {
   id: string;
-  ours: number;
-  theirs: string;
-  held: number;
+  theirs: number;
+  shown: string;
   bound: [number, number];
-  issue: number | null;
+  error: Spread | null;
+  issues: { low?: number; high?: number };
   says: string;
 }
 
-export interface Beside {
+export interface Row extends Target {
+  ours: number;
+}
+
+export interface Score {
+  within: number;
+  miss: number;
+}
+
+export interface Judged {
+  rows: Row[];
+  sigmas: number[];
+  score: Score;
+  spread: Score;
+}
+
+export interface Conserved {
   id: string;
-  made: number;
-  target: number;
-  bound: [number, number];
-  issue: number | null;
+  count: number;
   says: string;
 }
+
+export type Where = "within" | "near" | "out";
 
 const AU_FROM = 0.03;
 const FULTON = {
@@ -35,39 +57,65 @@ const FULTON = {
   giants: 16.6,
   all: 33.5,
 };
+const ORBIT_ERRORS: [number, number][] = [
+  [0.354, 1.081],
+  [0.438, 0.932],
+  [0.322, 1.088],
+  [0.415, 1.508],
+  [0.58, 1.455],
+  [1.204, 2.11],
+  [0.462, 2.79],
+  [1.531, 2.338],
+  [1.551, 2.799],
+  [2.335, 3.082],
+  [4.655, 7.509],
+];
+const GIANTS_ERRORS: [number, number][] = [
+  [0.122, 0.8],
+  [0.263, 0.618],
+  [0.023, 0.625],
+  [0.235, 0.888],
+  [0.13, 0.87],
+  [1.286, 0.852],
+  [0.361, 1.389],
+  [0.62, 1.802],
+  [0.607, 2.326],
+  [0.931, 2.225],
+  [2.114, 5.225],
+];
+const METALS_ERRORS: [number, number][] = [
+  [0.345, 3.398],
+  [2.918, 4.899],
+  [1.317, 1.884],
+  [1.68, 2.676],
+  [2.002, 5.503],
+  [5.11, 6.855],
+];
+const ORBIT_GROUPS = [[0], [1], [2], [3], [4], [5], [6], [7], [8, 9, 10]];
+const METAL_GROUPS = [[0, 1, 2], [3], [4], [5]];
 const ORBIT_BINS = { from: AU_FROM, width: 0.63 };
 const METAL_BINS = { from: -0.5, width: 0.15 };
 const SURVEYED = { reach: 2.5, pull: 20 };
-const FACTOR: [number, number] = [0.5, 2];
-const ORBITS_HELD = new Map<number, [number, number]>([
-  [0, [0.22, 2]],
-  [4, [0.5, 2.1]],
-  [8, [0.22, 2]],
-]);
-const METALS_HELD = new Map<number, [number, number]>([
-  [0, [0, 2]],
-  [1, [0, 2]],
-  [2, [0.5, 2.6]],
-]);
 const COUNTED = { reach: 4 ** (2 / 3), pull: 30 };
-const SLOPE_HELD: [number, number] = [1, 2.5];
-const SETTLED_HELD: [number, number] = [0, 0];
-const KEPT_HELD: [number, number] = [0, 0];
-const CUT_HELD: [number, number] = [0, 0];
+const FACTOR = 2;
+const SLOPE = { johnson: 1.2, below: 0.2, fischer: 2.0 };
+const FIT = { rounds: 60, halvings: 50, close: 1e-10, most: 1 - 1e-6 };
+const BOOTSTRAP = { draws: 400, seed: 1 };
+const MISS_MOST = Math.log(1000);
 const KEPT_WITHIN = 1e-6;
-const FAR_ISSUE = 119;
-const CLOSE_ISSUE = 118;
-const MIDDLE_ISSUE = 149;
-const ORBIT_ISSUES = new Map<number, number>([
-  [0, CLOSE_ISSUE],
-  [4, MIDDLE_ISSUE],
-  [8, FAR_ISSUE],
-]);
-const IRON_ISSUE = 120;
-const ROUND_ISSUE = 124;
+const ISSUES = { close: 118, far: 119, iron: 120, round: 124, free: 125, middle: 149 };
 const FULL_ISSUE = 128;
 const COLD_ISSUE = 129;
 const TIGHT_ISSUE = 130;
+const CLOSE_IN_ISSUE = 135;
+const ORBIT_ISSUES = (index: number): Target["issues"] =>
+  index <= 3
+    ? { low: ISSUES.close }
+    : index === 4
+      ? { high: ISSUES.middle }
+      : index >= 8
+        ? { low: ISSUES.far }
+        : {};
 const HSU = {
   periods: [0.5, 8, 32, 128],
   sizes: [1, 2, 4],
@@ -75,31 +123,25 @@ const HSU = {
     [0.093, 0.187, 0.271],
     [0.029, 0.178, 0.274],
   ],
+  errors: [
+    [
+      [0.0097, 0.0118],
+      [0.0245, 0.0361],
+      [0.0624, 0.0795],
+    ],
+    [
+      [0.0047, 0.0053],
+      [0.0153, 0.0179],
+      [0.0338, 0.0362],
+    ],
+  ] as [number, number][][],
 };
-const CLOSE_IN_ISSUE = 135;
 const INNERMOST = [0.03, 0.01];
 const SMALL = { most: 100, within: 1, share: 0.99 };
 const LEAST = 30;
 const GIANT = 30;
 const JUPITERS = [0.3, 3];
 const FREE = { least: 0.33, most: 6660, wide: 10 };
-
-export const BOUNDS = new Map<string, [number, number]>([
-  ["giants-300", FACTOR],
-  ["giants-30", FACTOR],
-  ...FULTON.orbits.map((_, index): [string, [number, number]] => [
-    `orbit-${index}`,
-    ORBITS_HELD.get(index) ?? FACTOR,
-  ]),
-  ...FULTON.metals.map((_, index): [string, [number, number]] => [
-    `iron-${index}`,
-    METALS_HELD.get(index) ?? FACTOR,
-  ]),
-  ["iron-slope", SLOPE_HELD],
-  ["unsettled", SETTLED_HELD],
-  ["created", KEPT_HELD],
-  ["cut", CUT_HELD],
-]);
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
 
@@ -120,6 +162,39 @@ const binOf = (bins: { from: number; width: number }, index: number) => [
   bins.from * Math.exp(bins.width * (index + 1)),
 ];
 
+const idOf = (kind: string, group: number[]) =>
+  group.length === 1 ? `${kind}-${group[0]}` : `${kind}-${group[0]}-${group[group.length - 1]}`;
+
+const metalBinOf = (iron: number) => Math.floor((iron - METAL_BINS.from) / METAL_BINS.width);
+
+function starsOf(irons: number[]): number[] {
+  const stars = FULTON.metals.map(() => 0);
+  for (const iron of irons) {
+    const bin = metalBinOf(iron);
+    if (bin >= 0 && bin < stars.length) {
+      stars[bin] += 1;
+    }
+  }
+  return stars;
+}
+
+function spreadOf(
+  value: number,
+  parts: { weight: number; error: [number, number] }[],
+  from: string,
+): Spread {
+  const [below, above] = [0, 1].map((side) =>
+    Math.sqrt(parts.reduce((sum, { weight, error }) => sum + (weight * error[side]) ** 2, 0)),
+  );
+  return {
+    down: below < value ? -Math.log(1 - below / value) : Number.POSITIVE_INFINITY,
+    up: Math.log(1 + above / value),
+    from,
+  };
+}
+
+const factorOf = (theirs: number): [number, number] => [theirs / FACTOR, theirs * FACTOR];
+
 function hostsOf(disks: Disk[], { reach, pull }: { reach: number; pull: number }): boolean[] {
   const pullOf = (orbit: number, mass: number) =>
     ((mass * EARTH_MASS) / SUN_MASS) *
@@ -130,124 +205,286 @@ function hostsOf(disks: Disk[], { reach, pull }: { reach: number; pull: number }
 }
 
 function slopeOfIron(disks: Disk[], hosts: boolean[]): number {
-  const likelihoodOf = (slope: number, level: number) =>
-    disks.reduce((sum, { iron }, index) => {
-      const chance = Math.min(1 - 1e-6, Math.exp(level) * 10 ** (slope * iron));
+  const count = hosts.filter((host) => host).length;
+  if (count === 0 || count === disks.length) {
+    return 0;
+  }
+  const lifts = disks.map(({ iron }) => Math.LN10 * iron);
+  const likelihoodOf = (level: number, slope: number) =>
+    lifts.reduce((sum, lift, index) => {
+      const chance = Math.min(FIT.most, Math.exp(level + slope * lift));
       return sum + Math.log(hosts[index] ? chance : 1 - chance);
     }, 0);
-  const golden = (Math.sqrt(5) - 1) / 2;
-  let best = { likelihood: Number.NEGATIVE_INFINITY, slope: 0 };
-  for (let step = 0; step <= 500; step += 2) {
-    const slope = step / 100;
-    let [low, high] = [Math.log(1e-4), 0];
-    for (let round = 0; round < 40; round++) {
-      const [left, right] = [high - golden * (high - low), low + golden * (high - low)];
-      if (likelihoodOf(slope, left) < likelihoodOf(slope, right)) {
-        low = left;
-      } else {
-        high = right;
+  let [level, slope] = [Math.log(count / disks.length), 0];
+  let best = likelihoodOf(level, slope);
+  for (let round = 0; round < FIT.rounds; round++) {
+    let [toLevel, toSlope, levels, both, slopes] = [0, 0, 0, 0, 0];
+    for (const [index, lift] of lifts.entries()) {
+      const chance = Math.exp(level + slope * lift);
+      if (chance >= FIT.most) {
+        continue;
       }
+      if (hosts[index]) {
+        toLevel += 1;
+        toSlope += lift;
+        continue;
+      }
+      const odds = chance / (1 - chance);
+      const bend = odds / (1 - chance);
+      toLevel -= odds;
+      toSlope -= odds * lift;
+      levels -= bend;
+      both -= bend * lift;
+      slopes -= bend * lift * lift;
     }
-    const likelihood = likelihoodOf(slope, (low + high) / 2);
-    if (likelihood > best.likelihood) {
-      best = { likelihood, slope };
+    const determinant = levels * slopes - both * both;
+    if (!(determinant > 0)) {
+      break;
+    }
+    const stepLevel = -(slopes * toLevel - both * toSlope) / determinant;
+    const stepSlope = -(levels * toSlope - both * toLevel) / determinant;
+    let share = 1;
+    for (let halving = 0; halving < FIT.halvings; halving++) {
+      const tried = likelihoodOf(level + share * stepLevel, slope + share * stepSlope);
+      if (tried >= best) {
+        best = tried;
+        break;
+      }
+      share /= 2;
+    }
+    level += share * stepLevel;
+    slope += share * stepSlope;
+    if (Math.abs(share * stepSlope) < FIT.close && Math.abs(share * stepLevel) < FIT.close) {
+      break;
     }
   }
-  return best.slope;
+  return slope;
 }
 
-export function heldOf(disks: Disk[]): Held[] {
+export function targetsOf(irons: number[]): Target[] {
   const far = binOf(ORBIT_BINS, FULTON.orbits.length - 1)[1];
-  const giants = perHundredOf(disks, 300, ORBIT_BINS.from, far);
-  const all = perHundredOf(disks, 30, ORBIT_BINS.from, far);
-  const rows: Held[] = [
+  const fig2 = "Fulton and others 2021, figure 2, 15.9 to 84.1 %, summed in quadrature";
+  const targets: Target[] = [
     {
       id: "giants-300",
-      ours: giants,
-      theirs: String(FULTON.giants),
-      held: giants / FULTON.giants,
-      bound: FACTOR,
-      issue: null,
+      theirs: FULTON.giants,
+      shown: String(FULTON.giants),
+      bound: factorOf(FULTON.giants),
+      error: spreadOf(
+        FULTON.giants,
+        GIANTS_ERRORS.map((error) => ({ weight: ORBIT_BINS.width, error })),
+        "Fulton and others 2021, figure 5, 15.9 to 84.1 %, summed in quadrature",
+      ),
+      issues: {},
       says: `giants of 300 to 6000 Earths a hundred stars from 0.03 to ${far.toFixed(1)} AU, ours over Fulton and others 2021, their figures 5 and 2 summed`,
     },
     {
       id: "giants-30",
-      ours: all,
-      theirs: String(FULTON.all),
-      held: all / FULTON.all,
-      bound: FACTOR,
-      issue: null,
+      theirs: FULTON.all,
+      shown: String(FULTON.all),
+      bound: factorOf(FULTON.all),
+      error: spreadOf(
+        FULTON.all,
+        ORBIT_ERRORS.map((error) => ({ weight: ORBIT_BINS.width, error })),
+        fig2,
+      ),
+      issues: {},
       says: "giants of 30 to 6000 Earths there, ours over theirs",
     },
   ];
-  FULTON.orbits.forEach((theirs, index) => {
-    const [inner, outer] = binOf(ORBIT_BINS, index);
-    const ours = perHundredOf(disks, 30, inner, outer) / ORBIT_BINS.width;
-    rows.push({
-      id: `orbit-${index}`,
-      ours,
-      theirs: String(theirs),
-      held: ours / theirs,
-      bound: ORBITS_HELD.get(index) ?? FACTOR,
-      issue: ORBIT_ISSUES.get(index) ?? null,
-      says: `giants of 30 to 6000 Earths a hundred stars and unit of ln a from ${inner.toFixed(3)} to ${outer.toFixed(3)} AU, ours over Fulton and others 2021, their figure 2`,
+  for (const group of ORBIT_GROUPS) {
+    const theirs = group.reduce((sum, index) => sum + FULTON.orbits[index], 0) / group.length;
+    const [inner, outer] = [
+      binOf(ORBIT_BINS, group[0])[0],
+      binOf(ORBIT_BINS, group.at(-1) ?? 0)[1],
+    ];
+    targets.push({
+      id: idOf("orbit", group),
+      theirs,
+      shown: shownOf(theirs),
+      bound: factorOf(theirs),
+      error: spreadOf(
+        theirs,
+        group.map((index) => ({ weight: 1 / group.length, error: ORBIT_ERRORS[index] })),
+        group.length === 1 ? "Fulton and others 2021, figure 2, 15.9 to 84.1 %" : fig2,
+      ),
+      issues: ORBIT_ISSUES(group[0]),
+      says: `giants of 30 to 6000 Earths a hundred stars and unit of ln a from ${inner.toFixed(3)} to ${outer.toFixed(3)} AU, ours over Fulton and others 2021, their figure 2${group.length > 1 ? ", bins merged" : ""}`,
     });
-  });
-  FULTON.metals.forEach((theirs, index) => {
-    const least = METAL_BINS.from + METAL_BINS.width * index;
-    const within = disks.filter(({ iron }) => iron >= least && iron < least + METAL_BINS.width);
-    const ours = perHundredOf(within, 100, 1, 5);
-    rows.push({
-      id: `iron-${index}`,
-      ours,
-      theirs: String(theirs),
-      held: ours / theirs,
-      bound: METALS_HELD.get(index) ?? FACTOR,
-      issue: METALS_HELD.has(index) ? IRON_ISSUE : null,
-      says: `giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] ${least.toFixed(2)} to ${(least + METAL_BINS.width).toFixed(2)}, ours over Fulton and others 2021, their figure 8`,
+  }
+  const stars = starsOf(irons);
+  for (const group of METAL_GROUPS) {
+    const counted = group.reduce((sum, index) => sum + stars[index], 0);
+    const theirs =
+      group.reduce((sum, index) => sum + FULTON.metals[index] * stars[index], 0) /
+      Math.max(counted, 1);
+    const [least, most] = [
+      METAL_BINS.from + METAL_BINS.width * group[0],
+      METAL_BINS.from + METAL_BINS.width * ((group.at(-1) ?? 0) + 1),
+    ];
+    targets.push({
+      id: idOf("iron", group),
+      theirs,
+      shown: shownOf(theirs),
+      bound: factorOf(theirs),
+      error: spreadOf(
+        theirs,
+        group.map((index) => ({
+          weight: stars[index] / Math.max(counted, 1),
+          error: METALS_ERRORS[index],
+        })),
+        `Fulton and others 2021, figure 8, 15.9 to 84.1 %${group.length > 1 ? ", in quadrature" : ""}`,
+      ),
+      issues: { low: ISSUES.iron, high: ISSUES.iron },
+      says: `giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] ${least.toFixed(2)} to ${most.toFixed(2)}, ours over Fulton and others 2021, their figure 8${group.length > 1 ? ", bins merged, theirs weighted by our stars in each" : ""}`,
     });
-  });
-  const slope = slopeOfIron(disks, hostsOf(disks, SURVEYED));
-  rows.push({
+  }
+  targets.push({
     id: "iron-slope",
-    ours: slope,
-    theirs: "1.2 (1.0 to 1.4); 2.0",
-    held: slope,
-    bound: SLOPE_HELD,
-    issue: IRON_ISSUE,
-    says: `stars with a giant inside ${SURVEYED.reach} AU pulling them over ${SURVEYED.pull} m/s, as Johnson and others 2010 count, rising as 10 to this power of the iron; theirs, then Fischer and Valenti 2005`,
+    theirs: (SLOPE.johnson + SLOPE.fischer) / 2,
+    shown: `${SLOPE.johnson} to ${SLOPE.fischer}`,
+    bound: [SLOPE.johnson, SLOPE.fischer],
+    error: {
+      down: Math.log(SLOPE.johnson / (SLOPE.johnson - SLOPE.below)),
+      up: 0,
+      from: `Johnson and others 2010, ${SLOPE.below} below; Fischer and Valenti 2005 give none above`,
+    },
+    issues: { low: ISSUES.iron, high: ISSUES.iron },
+    says: `stars with a giant inside ${SURVEYED.reach} AU pulling them over ${SURVEYED.pull} m/s, as Johnson and others 2010 count, rising as 10 to this power of the iron; theirs from Johnson and others 2010 to Fischer and Valenti 2005, against the middle`,
   });
-  const unsettled = disks.filter((disk) => disk.unsettled > 0).length;
-  rows.push({
-    id: "unsettled",
-    ours: unsettled,
-    theirs: "0",
-    held: unsettled,
-    bound: SETTLED_HELD,
-    issue: null,
-    says: "disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum",
+  const besides: Omit<Target, "shown" | "error">[] = [
+    {
+      id: "stretch",
+      theirs: 0.222,
+      bound: [0.111, 0.444],
+      issues: {},
+      says: "giants of 30 Earths or more inside 5 AU, mean stretch (Kipping 2013)",
+    },
+    {
+      id: "round",
+      theirs: 124 / 396,
+      bound: [62 / 396, 248 / 396],
+      issues: { high: ISSUES.round },
+      says: "those with stretch under 0.1 (Kipping 2013, fig. 3: 124 of 396)",
+    },
+    {
+      id: "free-jupiters",
+      theirs: 0.05,
+      bound: [0, 0.25],
+      issues: {},
+      says: "free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25)",
+    },
+    {
+      id: "free",
+      theirs: 21,
+      bound: [8, 44],
+      issues: { low: ISSUES.free },
+      says: "free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44)",
+    },
+    {
+      id: "free-slope",
+      theirs: 0.96,
+      bound: [0.69, 1.43],
+      issues: { low: ISSUES.free },
+      says: "their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43)",
+    },
+    {
+      id: "chains",
+      theirs: 0.05,
+      bound: [0, 0.1],
+      issues: { high: CLOSE_IN_ISSUE },
+      says: "chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %)",
+    },
+    ...[1, 2].map((index) => {
+      const theirs = FABRYCKY[index] / FABRYCKY[index - 1];
+      return {
+        id: `seen-${index + 1}`,
+        theirs,
+        bound: factorOf(theirs),
+        issues: index === 1 ? { high: FULL_ISSUE } : {},
+        says: `seen with ${index + 1} over seen with ${index} (Fabrycky 2014: ${FABRYCKY[index]} over ${FABRYCKY[index - 1]})`,
+      };
+    }),
+    {
+      id: "seen-alone",
+      theirs: 0.32,
+      bound: [0.16, 0.64],
+      issues: { low: COLD_ISSUE },
+      says: "mean stretch of planets seen alone (Xie 2016)",
+    },
+    {
+      id: "seen-together",
+      theirs: 0.04,
+      bound: [0, 0.07],
+      issues: {},
+      says: "mean stretch of planets seen with others (Xie 2016: under 0.07)",
+    },
+    {
+      id: "periods-1.5",
+      theirs: 0.097,
+      bound: [0.048, 0.194],
+      issues: { low: TIGHT_ISSUE },
+      says: "seen neighbours closer than 1.5 in period (Fabrycky 2014, fig. 4)",
+    },
+    {
+      id: "periods-2",
+      theirs: 0.4,
+      bound: [0.2, 0.8],
+      issues: { low: TIGHT_ISSUE },
+      says: "seen neighbours closer than 2 in period (Fabrycky 2014, fig. 4)",
+    },
+    {
+      id: "periods-2.1",
+      theirs: 2,
+      bound: [1, 4],
+      issues: { high: TIGHT_ISSUE },
+      says: "seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22)",
+    },
+    {
+      id: "apart",
+      theirs: 21.9,
+      bound: [10.95, 43.8],
+      issues: {},
+      says: "seen neighbours, median spacing in mutual Hill radii (Weiss 2018, fig. 14)",
+    },
+    {
+      id: "apart-10",
+      theirs: 0.93,
+      bound: [0.465, 1],
+      issues: {},
+      says: "seen neighbours 10 mutual Hill radii or more apart (Weiss 2018)",
+    },
+    {
+      id: "heavier",
+      theirs: 0.654,
+      bound: [0.327, 1],
+      issues: {},
+      says: "seen neighbours with the outer heavier (Weiss 2018: 0.654 larger)",
+    },
+  ];
+  targets.push(
+    ...besides.map((target) => ({ ...target, shown: shownOf(target.theirs), error: null })),
+  );
+  HSU.rates.forEach((rates, band) => {
+    const [small, large] = [HSU.sizes[band], HSU.sizes[band + 1]];
+    rates.forEach((theirs, bin) => {
+      const [short, long] = [HSU.periods[bin], HSU.periods[bin + 1]];
+      targets.push({
+        id: `hsu-${small}-${short}`,
+        theirs,
+        shown: String(theirs),
+        bound: factorOf(theirs),
+        error: spreadOf(
+          theirs,
+          [{ weight: 1, error: HSU.errors[band][bin] }],
+          "Hsu and others 2019, table 2, summed in quadrature",
+        ),
+        issues: { high: CLOSE_IN_ISSUE },
+        says: `planets of ${small} to ${large} Earth radii a star on orbits of ${short} to ${long} days (Hsu 2019, table 2, summed)`,
+      });
+    });
   });
-  const created = disks.filter((disk) => disk.excess > KEPT_WITHIN).length;
-  rows.push({
-    id: "created",
-    ours: created,
-    theirs: "0",
-    held: created,
-    bound: KEPT_HELD,
-    issue: null,
-    says: "disks whose bodies as the gas ends, with what fell into the star, what their cores threw out and the planetesimals left, hold more solids than their seeds, planetesimals and dust at birth, by over a part in a million",
-  });
-  const cut = disks.filter((disk) => disk.cut).length;
-  rows.push({
-    id: "cut",
-    ours: cut,
-    theirs: "0",
-    held: cut,
-    bound: CUT_HELD,
-    issue: null,
-    says: "disks that reach their limit of steps before their gas ends",
-  });
-  return rows;
+  return targets;
 }
 
 const daysOf = (orbit: number) =>
@@ -275,7 +512,33 @@ function slopeOfMasses(masses: number[], least: number, most: number): number {
   return -(low + high) / 2;
 }
 
-export function besideOf(found: Disk[]): Beside[] {
+const shareOf = (pairs: [number, number][], test: (value: number) => boolean) =>
+  pairs.filter(([value]) => test(value)).reduce((sum, [, weight]) => sum + weight, 0) /
+  Math.max(
+    pairs.reduce((sum, [, weight]) => sum + weight, 0),
+    1e-12,
+  );
+
+function valuesOf(found: Disk[]): Map<string, number> {
+  const values = new Map<string, number>();
+  const far = binOf(ORBIT_BINS, FULTON.orbits.length - 1)[1];
+  values.set("giants-300", perHundredOf(found, 300, ORBIT_BINS.from, far));
+  values.set("giants-30", perHundredOf(found, 30, ORBIT_BINS.from, far));
+  for (const group of ORBIT_GROUPS) {
+    const [inner, outer] = [
+      binOf(ORBIT_BINS, group[0])[0],
+      binOf(ORBIT_BINS, group.at(-1) ?? 0)[1],
+    ];
+    values.set(
+      idOf("orbit", group),
+      perHundredOf(found, 30, inner, outer) / (ORBIT_BINS.width * group.length),
+    );
+  }
+  for (const group of METAL_GROUPS) {
+    const within = found.filter(({ iron }) => group.includes(metalBinOf(iron)));
+    values.set(idOf("iron", group), within.length > 0 ? perHundredOf(within, 100, 1, 5) : 0);
+  }
+  values.set("iron-slope", slopeOfIron(found, hostsOf(found, SURVEYED)));
   const count = found.length;
   const giants = found.flatMap(({ bodies }) =>
     bodies.filter(({ mass, orbit }) => mass >= GIANT && orbit <= 5),
@@ -286,79 +549,35 @@ export function besideOf(found: Disk[]): Beside[] {
   ]);
   const freeIn = free.filter(({ mass }) => mass >= FREE.least && mass <= FREE.most);
   const jupiter = JUPITER_MASS / EARTH_MASS;
-  const jupiters = free.filter(
-    ({ mass }) => mass >= JUPITERS[0] * jupiter && mass <= JUPITERS[1] * jupiter,
+  values.set("stretch", mean(giants.map(({ stretch }) => stretch)));
+  values.set(
+    "round",
+    giants.filter(({ stretch }) => stretch < 0.1).length / Math.max(1, giants.length),
   );
-  const round = giants.filter(({ stretch }) => stretch < 0.1).length / Math.max(1, giants.length);
-  const roundBound: [number, number] = [62 / 396, 248 / 396];
-  const rows: Beside[] = [
-    {
-      id: "stretch",
-      made: mean(giants.map(({ stretch }) => stretch)),
-      target: 0.222,
-      bound: [0.111, 0.444],
-      issue: null,
-      says: "giants of 30 Earths or more inside 5 AU, mean stretch (Kipping 2013)",
-    },
-    {
-      id: "round",
-      made: round,
-      target: 124 / 396,
-      bound: roundBound,
-      issue: round >= roundBound[0] && round <= roundBound[1] ? null : ROUND_ISSUE,
-      says: "those with stretch under 0.1 (Kipping 2013, fig. 3: 124 of 396)",
-    },
-    {
-      id: "free-jupiters",
-      made: jupiters.length / count,
-      target: 0.05,
-      bound: [0, 0.25],
-      issue: null,
-      says: "free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25)",
-    },
-    {
-      id: "free",
-      made: freeIn.length / count,
-      target: 21,
-      bound: [8, 44],
-      issue: 125,
-      says: "free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44)",
-    },
-    {
-      id: "free-slope",
-      made: slopeOfMasses(
-        freeIn.map(({ mass }) => mass),
-        FREE.least,
-        FREE.most,
-      ),
-      target: 0.96,
-      bound: [0.69, 1.43],
-      issue: 125,
-      says: "their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43)",
-    },
-  ];
+  values.set(
+    "free-jupiters",
+    free.filter(({ mass }) => mass >= JUPITERS[0] * jupiter && mass <= JUPITERS[1] * jupiter)
+      .length / count,
+  );
+  values.set("free", freeIn.length / count);
+  values.set(
+    "free-slope",
+    slopeOfMasses(
+      freeIn.map(({ mass }) => mass),
+      FREE.least,
+      FREE.most,
+    ),
+  );
   const chains = found.filter(({ chain }) => chain !== undefined);
-  rows.push({
-    id: "chains",
-    made: chains.filter(({ broken }) => broken === undefined).length / Math.max(1, chains.length),
-    target: 0.05,
-    bound: [0, 0.1],
-    issue: CLOSE_IN_ISSUE,
-    says: "chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %)",
-  });
+  values.set(
+    "chains",
+    chains.filter(({ broken }) => broken === undefined).length / Math.max(1, chains.length),
+  );
   const counts = FABRYCKY.map((_, index) =>
     found.reduce((sum, { seen }) => sum + seen.counts[index], 0),
   );
   for (const index of [1, 2]) {
-    const target = FABRYCKY[index] / FABRYCKY[index - 1];
-    rows.push({
-      id: `seen-${index + 1}`,
-      made: counts[index] / counts[index - 1],
-      target: Number(target.toFixed(3)),
-      bound: [Number((target / 2).toFixed(3)), Number((target * 2).toFixed(3))],
-      issue: index === 1 ? FULL_ISSUE : null,
-      says: `seen with ${index + 1} over seen with ${index} (Fabrycky 2014: ${FABRYCKY[index]} over ${FABRYCKY[index - 1]})`,
-    });
+    values.set(`seen-${index + 1}`, counts[index] / counts[index - 1]);
   }
   const tallied = (key: "singles" | "multis") => {
     const [sum, weight] = found.reduce(
@@ -367,62 +586,24 @@ export function besideOf(found: Disk[]): Beside[] {
     );
     return sum / Math.max(weight, 1e-12);
   };
-  rows.push(
-    {
-      id: "seen-alone",
-      made: tallied("singles"),
-      target: 0.32,
-      bound: [0.16, 0.64],
-      issue: COLD_ISSUE,
-      says: "mean stretch of planets seen alone (Xie 2016)",
-    },
-    {
-      id: "seen-together",
-      made: tallied("multis"),
-      target: 0.04,
-      bound: [0, 0.07],
-      issue: null,
-      says: "mean stretch of planets seen with others (Xie 2016: under 0.07)",
-    },
+  values.set("seen-alone", tallied("singles"));
+  values.set("seen-together", tallied("multis"));
+  const upto = found.flatMap(({ seen }) => seen.ratios).filter(([ratio]) => ratio <= 4);
+  values.set(
+    "periods-1.5",
+    shareOf(upto, (ratio) => ratio < 1.5),
   );
-  const ratios = found.flatMap(({ seen }) => seen.ratios);
-  const shareOf = (pairs: [number, number][], test: (value: number) => boolean) =>
-    pairs.filter(([value]) => test(value)).reduce((sum, [, weight]) => sum + weight, 0) /
-    Math.max(
-      pairs.reduce((sum, [, weight]) => sum + weight, 0),
-      1e-12,
-    );
-  const upto = ratios.filter(([ratio]) => ratio <= 4);
-  rows.push(
-    {
-      id: "periods-1.5",
-      made: shareOf(upto, (ratio) => ratio < 1.5),
-      target: 0.097,
-      bound: [0.048, 0.194],
-      issue: TIGHT_ISSUE,
-      says: "seen neighbours closer than 1.5 in period (Fabrycky 2014, fig. 4)",
-    },
-    {
-      id: "periods-2",
-      made: shareOf(upto, (ratio) => ratio < 2),
-      target: 0.4,
-      bound: [0.2, 0.8],
-      issue: TIGHT_ISSUE,
-      says: "seen neighbours closer than 2 in period (Fabrycky 2014, fig. 4)",
-    },
-    {
-      id: "periods-2.1",
-      made:
-        shareOf(upto, (ratio) => ratio >= 2 && ratio < 2.1) /
-        Math.max(
-          shareOf(upto, (ratio) => ratio >= 1.9 && ratio < 2),
-          1e-12,
-        ),
-      target: 2,
-      bound: [1, 4],
-      issue: TIGHT_ISSUE,
-      says: "seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22)",
-    },
+  values.set(
+    "periods-2",
+    shareOf(upto, (ratio) => ratio < 2),
+  );
+  values.set(
+    "periods-2.1",
+    shareOf(upto, (ratio) => ratio >= 2 && ratio < 2.1) /
+      Math.max(
+        shareOf(upto, (ratio) => ratio >= 1.9 && ratio < 2),
+        1e-12,
+      ),
   );
   const apart = found.flatMap(({ seen }) => seen.apart).sort((one, two) => one[0] - two[0]);
   const whole = apart.reduce((sum, [, weight]) => sum + weight, 0);
@@ -434,59 +615,166 @@ export function besideOf(found: Disk[]): Beside[] {
       break;
     }
   }
+  values.set("apart", middle);
+  values.set(
+    "apart-10",
+    shareOf(apart, (value) => value >= 10),
+  );
   const heavier = found.reduce(
     ([one, two], { seen }) => [one + seen.heavier[0], two + seen.heavier[1]],
     [0, 0],
   );
-  rows.push(
-    {
-      id: "apart",
-      made: middle,
-      target: 21.9,
-      bound: [10.95, 43.8],
-      issue: null,
-      says: "seen neighbours, median spacing in mutual Hill radii (Weiss 2018, fig. 14)",
-    },
-    {
-      id: "apart-10",
-      made: shareOf(apart, (value) => value >= 10),
-      target: 0.93,
-      bound: [0.465, 1],
-      issue: null,
-      says: "seen neighbours 10 mutual Hill radii or more apart (Weiss 2018)",
-    },
-    {
-      id: "heavier",
-      made: heavier[0] / Math.max(heavier[1], 1e-12),
-      target: 0.654,
-      bound: [0.327, 1],
-      issue: null,
-      says: "seen neighbours with the outer heavier (Weiss 2018: 0.654 larger)",
-    },
-  );
+  values.set("heavier", heavier[0] / Math.max(heavier[1], 1e-12));
+  const kept = found.flatMap(({ bodies }) => bodies);
   HSU.rates.forEach((rates, band) => {
     const [small, large] = [HSU.sizes[band], HSU.sizes[band + 1]];
-    rates.forEach((target, bin) => {
+    rates.forEach((_, bin) => {
       const [short, long] = [HSU.periods[bin], HSU.periods[bin + 1]];
-      const made =
-        found
-          .flatMap(({ bodies }) => bodies)
-          .filter(
-            ({ orbit, size }) =>
-              size >= small && size < large && daysOf(orbit) >= short && daysOf(orbit) < long,
-          ).length / count;
-      const bound: [number, number] = [target / 2, target * 2];
-      rows.push({
-        id: `hsu-${small}-${short}`,
-        made,
-        target,
-        bound,
-        issue: made >= bound[0] && made <= bound[1] ? null : CLOSE_IN_ISSUE,
-        says: `planets of ${small} to ${large} Earth radii a star on orbits of ${short} to ${long} days (Hsu 2019, table 2, summed)`,
-      });
+      values.set(
+        `hsu-${small}-${short}`,
+        kept.filter(
+          ({ orbit, size }) =>
+            size >= small && size < large && daysOf(orbit) >= short && daysOf(orbit) < long,
+        ).length / count,
+      );
     });
   });
-  return rows;
+  return values;
+}
+
+export function rowsOf(found: Disk[], targets: Target[]): Row[] {
+  const values = valuesOf(found);
+  return targets.map((target) => ({ ...target, ours: values.get(target.id) ?? Number.NaN }));
+}
+
+export function missOf({ ours, bound }: Row): number {
+  if (ours > bound[1]) {
+    return Math.log(ours / bound[1]);
+  }
+  if (ours < bound[0]) {
+    return ours > 0 ? Math.log(bound[0] / ours) : Number.POSITIVE_INFINITY;
+  }
+  return 0;
+}
+
+export function whereOf(row: Row, sigma: number): Where {
+  const miss = missOf(row);
+  if (miss === 0) {
+    return "within";
+  }
+  const theirs = (row.ours > row.bound[1] ? row.error?.up : row.error?.down) ?? 0;
+  const ours = row.ours > 0 ? sigma / row.ours : 0;
+  return miss > 2 * Math.hypot(ours, theirs) ? "out" : "near";
+}
+
+export function issueOf(row: Row): number | undefined {
+  return row.ours > row.bound[1] ? row.issues.high : row.issues.low;
+}
+
+export function scoreOf(rows: Row[]): Score {
+  return {
+    within: rows.filter((row) => missOf(row) === 0).length,
+    miss: mean(
+      rows.map(({ ours, theirs }) =>
+        Math.min(MISS_MOST, Math.abs(Math.log(Math.max(ours, 0) / theirs))),
+      ),
+    ),
+  };
+}
+
+const deviationOf = (values: number[]) => {
+  const middle = mean(values);
+  return Math.sqrt(
+    values.reduce((sum, value) => sum + (value - middle) ** 2, 0) / Math.max(1, values.length - 1),
+  );
+};
+
+export const DRAWS = BOOTSTRAP.draws;
+
+export function judgedOf(found: Disk[]): Judged {
+  const targets = targetsOf(found.map(({ iron }) => iron));
+  const rows = rowsOf(found, targets);
+  const random = createRandom(BOOTSTRAP.seed);
+  const drawn = Array.from({ length: BOOTSTRAP.draws }, () =>
+    rowsOf(
+      found.map(() => found[Math.floor(random.next() * found.length)]),
+      targets,
+    ),
+  );
+  const scores = drawn.map(scoreOf);
+  return {
+    rows,
+    sigmas: rows.map((_, index) => deviationOf(drawn.map((one) => one[index].ours))),
+    score: scoreOf(rows),
+    spread: {
+      within: deviationOf(scores.map(({ within }) => within)),
+      miss: deviationOf(scores.map(({ miss }) => miss)),
+    },
+  };
+}
+
+export function rebuiltOf(found: Map<string, number>, irons: number[]): Row[] {
+  const stars = starsOf(irons);
+  const groupOf = (kind: string, group: number[], weights: number[]) => {
+    const parts = group.map((index) => found.get(`${kind}-${index}`));
+    if (parts.some((part) => part === undefined)) {
+      return undefined;
+    }
+    const whole = group.reduce((sum, _, place) => sum + weights[place], 0);
+    return (
+      parts.reduce((sum: number, part, place) => sum + (part ?? 0) * weights[place], 0) /
+      Math.max(whole, 1e-12)
+    );
+  };
+  const derived = new Map(found);
+  for (const group of ORBIT_GROUPS) {
+    const value = groupOf(
+      "orbit",
+      group,
+      group.map(() => 1),
+    );
+    if (!derived.has(idOf("orbit", group)) && value !== undefined) {
+      derived.set(idOf("orbit", group), value);
+    }
+  }
+  for (const group of METAL_GROUPS) {
+    const value = groupOf(
+      "iron",
+      group,
+      group.map((index) => stars[index]),
+    );
+    if (!derived.has(idOf("iron", group)) && value !== undefined) {
+      derived.set(idOf("iron", group), value);
+    }
+  }
+  return targetsOf(irons).flatMap((target) => {
+    const ours = derived.get(target.id);
+    return ours === undefined ? [] : [{ ...target, ours }];
+  });
+}
+
+export function conservedOf(found: Disk[]): Conserved[] {
+  return [
+    {
+      id: "unsettled",
+      count: found.filter((disk) => disk.unsettled > 0).length,
+      says: "disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum",
+    },
+    {
+      id: "created",
+      count: found.filter((disk) => disk.excess > KEPT_WITHIN).length,
+      says: "disks whose bodies as the gas ends, with what fell into the star, what their cores threw out and the planetesimals left, hold more solids than their seeds, planetesimals and dust at birth, by over a part in a million",
+    },
+    {
+      id: "cut",
+      count: found.filter((disk) => disk.cut).length,
+      says: "disks that reach their limit of steps before their gas ends",
+    },
+  ];
+}
+
+function shownOf(value: number): string {
+  return String(Number(value.toPrecision(3)));
 }
 
 export function linesOf(found: Disk[]): string[] {
@@ -559,7 +847,24 @@ export function linesOf(found: Disk[]): string[] {
   const first = found
     .flatMap(giantsOf)
     .filter(({ mass, orbit }) => mass < 6000 && orbit >= closest && orbit < close).length;
+  const orbitCounts = ORBIT_GROUPS.map((group) =>
+    found
+      .flatMap(giantsOf)
+      .filter(
+        ({ mass, orbit }) =>
+          mass < 6000 &&
+          orbit >= binOf(ORBIT_BINS, group[0])[0] &&
+          orbit < binOf(ORBIT_BINS, group.at(-1) ?? 0)[1],
+      ),
+  ).map((giants) => giants.length);
+  const metalCounts = METAL_GROUPS.map((group) =>
+    found
+      .filter(({ iron }) => group.includes(metalBinOf(iron)))
+      .flatMap(giantsOf)
+      .filter(({ mass, orbit }) => mass >= 100 && mass < 6000 && orbit >= 1 && orbit < 5),
+  ).map((giants) => giants.length);
   return [
+    `Giants in the rows of orbit, ${ORBIT_GROUPS.map((group) => idOf("orbit", group)).join(", ")}: ${orbitCounts.join(", ")}; in the rows of iron, ${METAL_GROUPS.map((group) => idOf("iron", group)).join(", ")}: ${metalCounts.join(", ")}.`,
     `Giants of 30 to 6000 Earths a hundred stars: ${between(2, 8)} from 2 to 8 AU, ${between(8, 32)} from 8 to 32 AU; disks with one inside 20 AU ${share((disk) => giantsOf(disk).some(({ orbit }) => orbit < 20))} %.`,
     `Giants of 30 to 6000 Earths from ${closest.toFixed(3)} to ${close.toFixed(3)} AU, the first bin of Fulton and others 2021: ${first} in all.`,
     `Stars with a giant inside ${SURVEYED.reach} AU pulling over ${SURVEYED.pull} m/s: ${((100 * hosts.filter((host) => host).length) / count).toFixed(1)} %; counted as Fischer and Valenti 2005, inside ${COUNTED.reach.toFixed(2)} AU over ${COUNTED.pull} m/s, rising as 10 to ${slopeOfIron(found, hostsOf(found, COUNTED)).toFixed(2)} times the iron.`,
