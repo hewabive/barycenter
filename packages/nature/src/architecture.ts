@@ -1,10 +1,13 @@
-import { DAY, EARTH_MASS, EARTH_RADIUS, GRAVITY } from "./physics.ts";
+import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, EARTH_RADIUS, GRAVITY, SUN_MASS } from "./physics.ts";
 import { touching } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 
 export const LAYER_SALT = 0x2b7e1516;
 export const SHARE_LINE = [0.9, 0.81, 0.88];
 export const CLUSTERS = Math.exp(-0.82);
+export const DWARF_CLUSTERS = [0.4, 4];
+export const DWARF_LEAST = 0.1;
+export const FIT_COLOURS = [0.5, 1.7];
 export const PLANETS = Math.exp(0.81);
 export const CLUSTERS_MOST = 10;
 export const PLANETS_MOST = 15;
@@ -21,6 +24,18 @@ export const HILL_APART = 10;
 export const OVERLAP = [1.46, 2 / 7];
 export const OVERLAP_REACH = 0.80199;
 export const LONE_STRETCH = 0.25;
+export const HOT_DAYS = 10;
+export const IRON_CLASSES: [least: number, most: number, power: number][] = [
+  [1, 1.7, 0.6],
+  [1.7, 4, 1.6],
+];
+export const KEPLER_IRON = [-0.005, 0.207];
+export const IRON_SPAN = [-0.4, 0.4];
+export const PAIR_SUPPRESSION: [orbit: number, share: number][] = [
+  [1, 0],
+  [10, 0.15],
+  [200, 1],
+];
 export const TRIES = { masses: 10, spacing: 1000, scale: 100, candidates: 100 };
 export const MILLI_COLOURS: [heat: number, colour: number][] = [
   [9700, -37],
@@ -85,6 +100,8 @@ const SPACING = 4;
 const SCALE = 5;
 const PLANET = 6;
 const CANDIDATE = 7;
+const IRON = 8;
+const ADDED = 9;
 const LEAN_HILL = 3 ** (4 / 3);
 
 export interface Inner {
@@ -100,11 +117,29 @@ export interface Inner {
   carried: boolean;
 }
 
+export interface Centre {
+  mass: number;
+  heat: number;
+  iron?: number;
+  companion?: number;
+  lesser?: boolean;
+  pair?: boolean;
+}
+
+export type Ground = "fit" | "carried" | "unread";
+
+export interface Grounds {
+  star: Ground;
+  iron: Ground;
+  companion: Ground;
+}
+
 export interface InnerDraw {
   share: number;
   planets: Inner[];
   critical: number;
   dropped: number;
+  grounds: Grounds;
 }
 
 export interface Orbiting {
@@ -175,6 +210,68 @@ export function colourOf(heat: number): number {
 export function shareOf(heat: number): number {
   const [slope, middle, level] = SHARE_LINE;
   return Math.max(0, Math.min(1, slope * (colourOf(heat) - middle) + level));
+}
+
+export function suppressionOf(companion: number | undefined): number {
+  if (companion === undefined) {
+    return 1;
+  }
+  const reach = Math.log10(companion / ASTRONOMICAL_UNIT);
+  const [first] = PAIR_SUPPRESSION;
+  const last = PAIR_SUPPRESSION[PAIR_SUPPRESSION.length - 1];
+  if (reach <= Math.log10(first[0])) {
+    return first[1];
+  }
+  const at = PAIR_SUPPRESSION.findIndex(([orbit]) => Math.log10(orbit) >= reach);
+  if (at < 0) {
+    return last[1];
+  }
+  const [[closer, lower], [wider, higher]] = [PAIR_SUPPRESSION[at - 1], PAIR_SUPPRESSION[at]];
+  const [from, to] = [Math.log10(closer), Math.log10(wider)];
+  return lower + ((higher - lower) * (reach - from)) / (to - from);
+}
+
+export function hostShareOf(star: Centre): number {
+  return shareOf(star.heat) * suppressionOf(star.companion);
+}
+
+export function clustersOf(mass: number): number {
+  const [join, power] = DWARF_CLUSTERS;
+  const suns = Math.max(DWARF_LEAST, mass / SUN_MASS);
+  return CLUSTERS * Math.max(1, (join / suns) ** power);
+}
+
+export function ironWeightsOf(iron: number | undefined): number[] {
+  const [middle, spread] = KEPLER_IRON;
+  return IRON_CLASSES.map(([, , power]) =>
+    iron === undefined
+      ? 1
+      : 10 ** (power * (iron - middle)) / Math.exp(0.5 * (power * Math.LN10 * spread) ** 2),
+  );
+}
+
+function ironClassOf(planet: { period: number; radius: number }): number {
+  const radius = planet.radius / EARTH_RADIUS;
+  return planet.period < HOT_DAYS * DAY
+    ? IRON_CLASSES.findIndex(([least, most]) => radius >= least && radius < most)
+    : -1;
+}
+
+export function groundsOf(star: Centre): Grounds {
+  const colour = colourOf(star.heat);
+  return {
+    star: colour < FIT_COLOURS[0] || star.mass < DWARF_LEAST * SUN_MASS ? "carried" : "fit",
+    iron:
+      star.iron === undefined || (star.iron >= IRON_SPAN[0] && star.iron <= IRON_SPAN[1])
+        ? "fit"
+        : "carried",
+    companion:
+      star.pair === true
+        ? "unread"
+        : star.companion !== undefined && star.lesser === true
+          ? "carried"
+          : "fit",
+  };
 }
 
 export function countOf(rate: number, most: number, chance: number): number {
@@ -349,40 +446,70 @@ function loneStretch(chance: number): number {
 
 const innerSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, INNER);
 
-export function innerOf(
-  star: { mass: number; heat: number },
-  world: number,
-  zone: number,
-): InnerDraw {
+export function innerOf(star: Centre, world: number, zone: number): InnerDraw {
   return drawnOf(star, innerSeedOf(world, zone));
 }
 
-function drawnOf(star: { mass: number; heat: number }, seed: number): InnerDraw {
-  const share = shareOf(star.heat);
+function clusterOf(seed: number, cluster: number, laid: Drawn[], star: number): Drawn[] | null {
+  const count = countOf(PLANETS, PLANETS_MOST, streamOf(seed, CLUSTER, cluster).next());
+  const sized = massesOf(seed, cluster, count);
+  const unscaled = sized === null ? null : unscaledOf(seed, cluster, sized, star);
+  return sized === null || unscaled === null
+    ? null
+    : scaledOf(seed, cluster, unscaled, sized, laid, star);
+}
+
+function weighedOf(seed: number, star: Centre, base: Drawn[], rate: number): Drawn[] {
+  const weights = ironWeightsOf(star.iron);
+  const chanceOf = ({ cluster, slot }: Drawn) => streamOf(seed, IRON, cluster, slot).next();
+  let laid = base.filter((planet) => {
+    const kind = ironClassOf(planet);
+    return kind < 0 || weights[kind] >= 1 || chanceOf(planet) < weights[kind];
+  });
+  const added = Math.ceil(Math.max(1, ...weights) - 1);
+  for (let draw = 0; draw < added; draw++) {
+    const clusters = countOf(rate, CLUSTERS_MOST, streamOf(seed, ADDED, draw).next());
+    let own: Drawn[] = [];
+    for (let at = 0; at < clusters; at++) {
+      own = clusterOf(seed, (draw + 1) * CLUSTERS_MOST + at, own, star.mass) ?? own;
+    }
+    for (const planet of own) {
+      const kind = ironClassOf(planet);
+      if (kind < 0 || !(chanceOf(planet) < (weights[kind] - 1) / added)) {
+        continue;
+      }
+      const tried = [...laid, planet].sort((left, right) => left.period - right.period);
+      if (spaced(tried, star.mass)) {
+        laid = tried;
+      }
+    }
+  }
+  return laid;
+}
+
+function drawnOf(star: Centre, seed: number): InnerDraw {
+  const share = hostShareOf(star);
+  const grounds = groundsOf(star);
+  const rate = clustersOf(star.mass);
   const system = streamOf(seed, SYSTEM);
   const hosts = system.next() < share;
-  const clusters = countOf(CLUSTERS, CLUSTERS_MOST, system.next());
+  const clusters = countOf(rate, CLUSTERS_MOST, system.next());
   if (!hosts) {
-    return { share, planets: [], critical: 0, dropped: 0 };
+    return { share, planets: [], critical: 0, dropped: 0, grounds };
   }
-  let laid: Drawn[] = [];
+  let base: Drawn[] = [];
   let dropped = 0;
   for (let cluster = 0; cluster < clusters; cluster++) {
-    const count = countOf(PLANETS, PLANETS_MOST, streamOf(seed, CLUSTER, cluster).next());
-    const sized = massesOf(seed, cluster, count);
-    const unscaled = sized === null ? null : unscaledOf(seed, cluster, sized, star.mass);
-    const placed =
-      sized === null || unscaled === null
-        ? null
-        : scaledOf(seed, cluster, unscaled, sized, laid, star.mass);
+    const placed = clusterOf(seed, cluster, base, star.mass);
     if (placed === null) {
       dropped++;
     } else {
-      laid = placed;
+      base = placed;
     }
   }
+  const laid = weighedOf(seed, star, base, rate);
   if (laid.length === 0) {
-    return { share, planets: [], critical: 0, dropped };
+    return { share, planets: [], critical: 0, dropped, grounds };
   }
   const orbits = laid.map(({ period, mass }) => ({
     period,
@@ -428,7 +555,7 @@ function drawnOf(star: { mass: number; heat: number }, seed: number): InnerDraw 
       bearing: Math.atan2(along, across),
     };
   });
-  return { share, planets, critical, dropped };
+  return { share, planets, critical, dropped, grounds };
 }
 
 function momentumOf({ mass, orbit, stretch, lean, node }: Orbiting): number[] {
@@ -493,7 +620,7 @@ function rejectionOf(
 }
 
 export function innerAmongOf(
-  star: { mass: number; heat: number },
+  star: Centre,
   others: Orbiting[],
   world: number,
   zone: number,
@@ -515,10 +642,11 @@ export function innerAmongOf(
     rejected[rejection]++;
   }
   return {
-    share: shareOf(star.heat),
+    share: hostShareOf(star),
     planets: [],
     critical: 0,
     dropped: 0,
+    grounds: groundsOf(star),
     rejected,
     first,
     exhausted: true,

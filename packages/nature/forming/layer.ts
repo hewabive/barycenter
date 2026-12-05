@@ -22,7 +22,7 @@ export function layeredOf(seed: number, host: Host = SUN): Layered {
     lean: tilt,
     node: node ?? 0,
   }));
-  const conditioned = innerAmongOf({ mass, heat }, others, seed, ZONE);
+  const conditioned = innerAmongOf({ mass, heat, iron: laid.zone.cloud.iron }, others, seed, ZONE);
   const inner = conditioned.planets.map(
     (planet): Looked => ({
       solids: planet.mass,

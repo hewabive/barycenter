@@ -15,11 +15,11 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, chains, mergers
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each, moons kept
-- [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size
+- [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the layer's tags on the forming sheets and the tie of inner planets to giants
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
 - [layout](layout.md): places, masses, gaps, stretches, planes, Kozai and Lidov
-- [architecture](architecture.md): the inner small planets of a star drawn from the fit to Kepler's planets, a module the generator does not read yet
+- [architecture](architecture.md): the inner small planets of a star drawn from the fit to Kepler's planets, carried to M dwarfs, A stars, iron and companions, a module the generator does not read yet
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit
 - [composition](composition.md): the share of gas and its loss, the iron and the water gathered

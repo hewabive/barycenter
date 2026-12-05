@@ -3,24 +3,35 @@ import { test } from "node:test";
 import {
   apartOf,
   CARRIED_LEAST,
+  CLUSTERS,
+  clustersOf,
   colourOf,
   criticalOf,
+  DWARF_CLUSTERS,
+  DWARF_LEAST,
   deficitOf,
+  groundsOf,
   HILL_APART,
+  HOT_DAYS,
   hillDeficitOf,
   hillStable,
+  hostShareOf,
   type Inner,
+  IRON_CLASSES,
   innerAmongOf,
   innerOf,
+  KEPLER_IRON,
   type Orbiting,
   overlapOf,
   PERIOD_SPAN,
   pairDeficitOf,
   resonantOf,
   shareOf,
+  suppressionOf,
   TRIES,
 } from "../src/architecture.ts";
 import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, EARTH_RADIUS, SUN_MASS } from "../src/physics.ts";
+import { createRandom } from "../src/random.ts";
 
 const STARS = 20000;
 const G2V = 5770;
@@ -258,4 +269,91 @@ test("inner systems beside other bodies are drawn again until one passes, and co
   const none = innerAmongOf(full, [wall], 3, 0);
   assert.ok(none.exhausted && none.planets.length === 0);
   assert.equal(none.rejected.inside + none.rejected.nearest + none.rejected.own, TRIES.candidates);
+});
+
+test("clusters rise round M dwarfs by the fitted law and hold below its least star", () => {
+  const [join, power] = DWARF_CLUSTERS;
+  assert.equal(clustersOf(SUN_MASS), CLUSTERS);
+  assert.equal(clustersOf(join * SUN_MASS), CLUSTERS);
+  within(
+    clustersOf(0.2 * SUN_MASS) / CLUSTERS,
+    [(join / 0.2) ** power * (1 - 1e-12), (join / 0.2) ** power * (1 + 1e-12)],
+    "the law at 0.2 Suns",
+  );
+  assert.ok(clustersOf(0.2 * SUN_MASS) > clustersOf(0.4 * SUN_MASS));
+  assert.equal(clustersOf(0.05 * SUN_MASS), clustersOf(DWARF_LEAST * SUN_MASS));
+});
+
+test("iron weighs planets under 10 days by the powers of Petigura and others 2018", () => {
+  const count = 6000;
+  const star = { mass: SUN_MASS, heat: G2V };
+  const draws = (iron: (world: number) => number | undefined) =>
+    Array.from({ length: count }, (_, world) => {
+      const drawn = iron(world);
+      return innerOf(drawn === undefined ? star : { ...star, iron: drawn }, world, 0);
+    });
+  const hotOf = (planet: Inner, kind: number) => {
+    const [least, most] = IRON_CLASSES[kind];
+    const radius = planet.radius / EARTH_RADIUS;
+    return days(planet) < HOT_DAYS && radius >= least && radius < most;
+  };
+  const perStarOf = (drawn: ReturnType<typeof draws>, keep: (planet: Inner) => boolean) =>
+    drawn.reduce((sum, { planets }) => sum + planets.filter(keep).length, 0) / count;
+  const plain = draws(() => undefined);
+  const poor = draws(() => -0.3);
+  const rich = draws(() => 0.3);
+  const field = createRandom(11);
+  const [middle, spread] = KEPLER_IRON;
+  const kepler = draws(() => {
+    const [one, two] = [1 - field.next(), field.next()];
+    return middle + spread * Math.sqrt(-2 * Math.log(one)) * Math.cos(2 * Math.PI * two);
+  });
+  const warm = (planet: Inner) => days(planet) >= HOT_DAYS;
+  for (const drawn of [poor, rich, kepler]) {
+    assert.equal(perStarOf(drawn, warm), perStarOf(plain, warm));
+  }
+  for (const [kind, [, , power]] of IRON_CLASSES.entries()) {
+    const hot = (planet: Inner) => hotOf(planet, kind);
+    const ratio = perStarOf(rich, hot) / perStarOf(poor, hot);
+    const error = [0.2, 0.3][kind];
+    within(ratio, [10 ** ((power - error) * 0.6), 10 ** ((power + error) * 0.6)], `rise ${kind}`);
+    within(perStarOf(kepler, hot) / perStarOf(plain, hot), [0.85, 1.1], `field mean ${kind}`);
+  }
+});
+
+test("a companion suppresses inner planets by S_bin of Moe and Kratter 2021", () => {
+  const near = (value: number, wanted: number, name: string) =>
+    within(value, [wanted - 1e-9, wanted + 1e-9], name);
+  near(suppressionOf(undefined), 1, "alone");
+  near(suppressionOf(0.5 * ASTRONOMICAL_UNIT), 0, "inside 1 AU");
+  near(suppressionOf(ASTRONOMICAL_UNIT), 0, "at 1 AU");
+  near(suppressionOf(Math.sqrt(10) * ASTRONOMICAL_UNIT), 0.075, "between 1 and 10 AU");
+  near(suppressionOf(10 * ASTRONOMICAL_UNIT), 0.15, "at 10 AU");
+  near(suppressionOf(200 * ASTRONOMICAL_UNIT), 1, "at 200 AU");
+  near(suppressionOf(5000 * ASTRONOMICAL_UNIT), 1, "beyond 200 AU");
+  const star = { mass: SUN_MASS, heat: G2V };
+  near(hostShareOf({ ...star, companion: 10 * ASTRONOMICAL_UNIT }), 0.15 * shareOf(G2V), "share");
+  const bound = Array.from({ length: STARS }, (_, world) =>
+    innerOf({ ...star, companion: 10 * ASTRONOMICAL_UNIT }, world, 0),
+  );
+  const hosting = (drawn: { planets: Inner[] }[]) =>
+    drawn.filter(({ planets }) => planets.length > 0).length / STARS;
+  within(hosting(bound) / hosting(sun), [0.13, 0.17], "hosts inside a companion at 10 AU");
+});
+
+test("each draw says what it rests on", () => {
+  const sunlike = { mass: SUN_MASS, heat: G2V };
+  assert.deepEqual(groundsOf(sunlike), { star: "fit", iron: "fit", companion: "fit" });
+  assert.equal(groundsOf({ mass: 0.3 * SUN_MASS, heat: 3300 }).star, "fit");
+  assert.equal(groundsOf({ mass: 2 * SUN_MASS, heat: 8800 }).star, "carried");
+  assert.equal(groundsOf({ mass: 0.08 * SUN_MASS, heat: 2700 }).star, "carried");
+  assert.equal(groundsOf({ ...sunlike, iron: 0.5 }).iron, "carried");
+  assert.equal(groundsOf({ ...sunlike, pair: true }).companion, "unread");
+  const bound = { ...sunlike, companion: 30 * ASTRONOMICAL_UNIT };
+  assert.equal(groundsOf(bound).companion, "fit");
+  assert.equal(groundsOf({ ...bound, lesser: true }).companion, "carried");
+  assert.deepEqual(
+    innerOf({ ...sunlike, pair: true }, 7, 0).planets,
+    innerOf(sunlike, 7, 0).planets,
+  );
 });

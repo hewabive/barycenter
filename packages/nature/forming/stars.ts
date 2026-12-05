@@ -92,6 +92,7 @@ export interface StarJudged {
 
 const HELD: Record<LayoutName, Tag> = { module: "beside", ladder: "held", layer: "held" };
 const DRAWN: Record<LayoutName, Tag> = { module: "beside", ladder: "input", layer: "input" };
+const DWARFS: Record<LayoutName, Tag> = { module: "beside", ladder: "held", layer: "input" };
 
 const daysOf = (orbit: number, suns: number) =>
   (2 * Math.PI * Math.sqrt((orbit * ASTRONOMICAL_UNIT) ** 3 / (GRAVITY * suns * SUN_MASS))) / DAY;
@@ -263,21 +264,27 @@ function evolvedTargets(irons: number[]): StarTarget[] {
 
 function dwarfTargets(): StarTarget[] {
   const both = [0.4, 0.6];
-  const late = [0.1, 0.2, 0.4];
+  const late = [0.2, 0.4];
   const cool = [0.1, 0.2, 0.4, 0.6];
   const typed = [
     {
       type: "m3",
       shownType: "M3 V to M3.5 V",
-      covers: [0.2, 0.4],
+      covers: [0.4],
       theirs: 0.86,
       error: [0.68, 1.32],
     },
-    { type: "m4", shownType: "M4 V to M4.5 V", covers: [0.2], theirs: 1.36, error: [1.02, 2.3] },
+    {
+      type: "m4",
+      shownType: "M4 V to M4.5 V",
+      covers: [0.2, 0.4],
+      theirs: 1.36,
+      error: [1.02, 2.3],
+    },
     {
       type: "m5",
       shownType: "M5 V to M5.5 V",
-      covers: [0.1, 0.2],
+      covers: [0.2],
       theirs: 3.07,
       error: [2.49, 5.49],
     },
@@ -290,6 +297,7 @@ function dwarfTargets(): StarTarget[] {
     says: string,
     covers: number[],
     oursOf: StarTarget["oursOf"],
+    tags: Record<LayoutName, Tag> = HELD,
   ): StarTarget => ({
     id,
     theirs,
@@ -299,7 +307,7 @@ function dwarfTargets(): StarTarget[] {
     issues: {},
     says,
     covers,
-    tags: HELD,
+    tags,
     oursOf,
   });
   return [
@@ -311,6 +319,7 @@ function dwarfTargets(): StarTarget[] {
       "planets of 1 to 4 Earth radii a star on orbits of 0.5 to 200 days round early M dwarfs, theirs of 2661 to 3999 K, ours the mean of 0.4 and 0.6 Suns (Dressing and Charbonneau 2015)",
       both,
       (mean) => mean("dressing", both),
+      DWARFS,
     ),
     fixed(
       "dressing-3-4",
@@ -326,9 +335,10 @@ function dwarfTargets(): StarTarget[] {
       1.19,
       [0.49, 0.7],
       "Hardegree-Ullman and others 2019, table 1",
-      "planets of 0.5 to 2.5 Earth radii a star on orbits of 0.5 to 10 days round mid M dwarfs, M3 V to M5.5 V, ours the mean of 0.1, 0.2 and 0.4 Suns (Hardegree-Ullman and others 2019, table 1)",
+      "planets of 0.5 to 2.5 Earth radii a star on orbits of 0.5 to 10 days round mid M dwarfs, M3 V to M5.5 V, of a median 0.32 Suns, ours the mean of 0.2 and 0.4 Suns (Hardegree-Ullman and others 2019, tables 1, 3 and 4)",
       late,
       (mean) => mean("hardegree", late),
+      DWARFS,
     ),
     ...typed.map(({ type, shownType, covers, theirs, error }) =>
       fixed(
@@ -336,9 +346,10 @@ function dwarfTargets(): StarTarget[] {
         theirs,
         error as [number, number],
         "Hardegree-Ullman and others 2019, table 1",
-        `the same round ${shownType}, ours the mean of ${named(covers)} Suns by the masses of the type (Pecaut and Mamajek 2013)`,
+        `the same round ${shownType}, ours the mean of ${named(covers)} Suns by the median mass of their stars of the type (Hardegree-Ullman and others 2019, tables 3 and 4)`,
         covers,
         (mean) => mean("hardegree", covers),
+        DWARFS,
       ),
     ),
     {

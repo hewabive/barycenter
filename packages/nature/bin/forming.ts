@@ -73,9 +73,9 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     diskOf: layerOf,
     forms: false,
     command: "pnpm forming --layout layer",
-    made: "each with the inner planets `innerAmongOf` draws inside 300 days beside the bodies the ladder of `layoutOf` lays beyond them, with the radii of its initial law, before any loss, as no radius is yet made from their masses, and those bodies, round a Sun of 5 billion years with their leans, as laid, with no tide or later life",
+    made: "each with the inner planets `innerAmongOf` draws inside 300 days beside the bodies the ladder of `layoutOf` lays beyond them, with the radii of its initial law, before any loss, as no radius is yet made from their masses, and those bodies, round a Sun of 5 billion years with their leans, as laid, with no tide or later life; the inner planets under 10 days are weighed by their cloud's iron",
     round:
-      "each with the inner planets `innerAmongOf` draws inside 300 days beside the bodies the ladder of `layoutOf` lays beyond them, with the radii of its initial law, before any loss, and those bodies, round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, with their leans, as laid, with no tide or later life. The inner planets carry the fit to stars of F2 to late K as it stands, its share of hosts by the colour of the star alone, so round M dwarfs and A stars they are the FGK fit carried, not yet a fit to them",
+      "each with the inner planets `innerAmongOf` draws inside 300 days beside the bodies the ladder of `layoutOf` lays beyond them, with the radii of its initial law, before any loss, and those bodies, round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, with their leans, as laid, with no tide or later life. The inner planets take the fit to stars of F2 to late K, their share of hosts by the colour of the star, their number of clusters raised round M dwarfs by a law fitted to the rows of Dressing and Charbonneau 2015 and Hardegree-Ullman and others 2019, which are so inputs here, and those under 10 days weighed by their cloud's iron; round A stars the share of hosts is the FGK line carried",
     cost: "Laying costs",
   },
 };
