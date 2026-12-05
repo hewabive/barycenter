@@ -29,15 +29,12 @@ One core is followed from its seed through its star's gas until the gas ends or 
 
 ## Migration
 
-- The core moves by the torque of Paardekooper and others (2011, their equations 50 to 53), a Lindblad and a corotation part of horseshoe and linear terms, barotropic and entropic, each over γ (their equation 46): 1.4 (Bitsch and others 2015b) where the gas keeps its heat over a turn, 1 where heat diffuses at once. Viscosity saturates both sides, the diffusion of heat the entropic side (their equations 19 and 40 to 42).
-- Heat diffuses as radiation, 16γ(γ−1)σT⁴/(3κρ²H²Ω²) (`CONDUCTION`), ρ the midplane gas and κ its opacity as in its heat, of grains (Liu and others 2019) and past them of their evaporation (Bell and Lin 1994), as in NGPPS (Emsenhuber and others 2021a). Paardekooper and others print a quarter of it (their equation 34).
-- The orbit changes at twice the torque over the mass, the distance and the turn, the torque in units of (q/h)²Σr⁴Ω², q the mass and h the height in shares of the star and the distance.
-- A gap slows it: the corotation part falls as e to the −K/20 and the whole torque by 1 + 0.04 K, K = q²/(h⁵α) (Kanagawa and others 2018, their equation 27, which their section 6 expects to hold where the gas keeps its heat).
+- The core moves by the torque of [migration](migration.md).
 
 ## Gas
 
 - A core takes gas as fast as its envelope cools and contracts, by the fast form fitted to the envelope solved at the detailed level ([envelopes](envelopes.md)). The envelope crosses over when it is as heavy as the core.
-- It takes no more than enters its Hill sphere, 0.29 Σr²Ωq^(4/3)/h², less by 1 + 0.034 K in its gap (Tanigawa and Tanaka 2016, their equations 8 and 9), nor more than the disk carries in, 3πνΣ (their equation 5 without its fall near the disk's edge; chosen for play).
+- It takes no more than enters its Hill sphere, 0.29 Σr²Ωq^(4/3)/h², less by 1 + 0.034 K in its gap ([migration](migration.md)) (Tanigawa and Tanaka 2016, their equations 8 and 9), nor more than the disk carries in, 3πνΣ (their equation 5 without its fall near the disk's edge; chosen for play).
 
 ## Steps
 
@@ -52,14 +49,10 @@ One core is followed from its seed through its star's gas until the gas ends or 
 - The isolation mass is that of Bitsch and others (2018) to a percent. The capture radius meets Ormel and Kobayashi (2012, their Fig. 12) within 2 percent, held to 5.
 - The times to 0.03 to 0.9 Earths of Fortier and others (2013, their Fig. 3, at 6 AU, gas 2.4·10^-11 g/cm³ as their equation 56 needs, their text 10^-9) are held to a factor of 2, as their balanced and followed stretches differ. Planetesimals of 1 km starting cold reach 0.1 Earths in 1.0·10^5 years, theirs 2.7·10^5. Not mended (issue #101).
 - The example planet of NGPPS (Emsenhuber and others 2021a, their Fig. 8, in place at 9.55 AU) has 0.087 Earths at 10^4 years, 1 at 0.48 million years and a capture radius then 9 times its core; the track gives 0.076, 0.42 million years and 12, held to 0.05 to 0.15, 0.24 to 1 and 4.5 to 18.
-- The torque holds the runs of Paardekooper and others within 20 percent (their section 5.7) and the peak of their Fig. 5 within 5.
-- On the fitted disks of Bitsch and others (2015a; 2015b, their Fig. 1), with their viscosity, cores migrate outward at 2.5 to 7 AU from 4.7 to 39 Earths at half a million years, from 1.3 to 8.7 at a million and 1.2 to 7.9 at two, theirs 4.5 to 36, 1.3 to 9.1 and 1.2 to 8.8. Their zones inside 0.4 AU at birth and 1.5 AU at a million years are missing.
-- Liu and others (2019) saturate the torque with their turbulence and give no cooling: their Fig. 2a is met within 5 percent in mass when heat diffuses 9/4 as fast (read from their figure), and with their viscosity and radiative diffusion, as here, their zone needs five times their least mass, 7 to 10 Earths. Not mended (issue #102).
 
 ## In a made disk
 
 - Round a Sun with the first cloud's disk and metals, 0.03 Suns over 32 AU, pebbles bring 2.0·10^-6 Earths a year past 10 AU at a million years, 47 times less than Lambrechts and Johansen (2014, their equation 14), at Stokes 0.0065, the disk 0.051 of r high.
-- In the median disk of a Sun no core of 0.1 to 30 Earths migrates outward beyond 0.46 AU from 0.01 to 2 million years: its surface falls as r to the power 1 and more, that of Liu and others as r^(-3/8). Inside, where the gas thins to its edge, some turn outward.
 - Over 1000 Sun disks with their clouds' metals and 16 seeds at birth from 0.1 to 40 AU, as NGPPS places embryos, a seed grows to 100 Earths in 20.4 percent of disks, to 300 in 16.0, rising as 10 to 1.6 and 1.8 times the iron, ±0.1, between the 2.0 of Fischer and Valenti (2005), with no error, and the 1.2, 1.0 to 1.4, of Johnson and others (2010), who fit the star's mass too.
 - NGPPS has 300 Earths round a fifth of Suns (Emsenhuber and others 2021), in six bins of iron from −0.6 to 0.5 in 0, 0, 8, 19, 43 and 48 percent (their Fig. 26), here 0, 2, 9, 16, 39 and 65: held to a factor of 2 a bin.
 - Most giants start at 8 to 27 AU. In 0.1 percent of disks one ends inside 0.1 AU, in NGPPS and Wright and others (2012) about 1: no excess (issue #105), ten times too few (issue #118). A seed ends with 2 to 10 Earths in 21 percent, one embryo of NGPPS in 19.

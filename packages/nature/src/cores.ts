@@ -92,6 +92,7 @@ const ENVELOPE = {
   stride: 0.05,
 };
 const LINDBLAD = [-2.5, -1.7, 0.1];
+const TESTED_WARMING = -0.2;
 const COROTATION = {
   horseshoe: 1.1,
   linear: 0.7,
@@ -280,7 +281,9 @@ export function torqueOf(place: Place, ratio: number, viscous: number, cooling: 
   const { horseshoe, linear, entropy, rise, fall, width } = COROTATION;
   const effective = effectiveOf(cooling, height);
   const ideal = heatFall - (ADIABATIC - 1) * surfaceFall;
-  const lindblad = (LINDBLAD[0] + LINDBLAD[1] * heatFall + LINDBLAD[2] * surfaceFall) / effective;
+  const lindblad =
+    (LINDBLAD[0] + LINDBLAD[1] * Math.max(heatFall, TESTED_WARMING) + LINDBLAD[2] * surfaceFall) /
+    effective;
   const half = (width / effective ** 0.25) * Math.sqrt(ratio / height);
   const turned = (half * half * half) / (2 * Math.PI);
   const stirred = (2 / 3) * Math.sqrt(turned / viscous);

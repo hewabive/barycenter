@@ -10,7 +10,8 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [growth](growth.md): when a body is whole, what a young system leaves out
 - [impacts](impacts.md): how often bodies strike and what that does
 - [young-disks](young-disks.md): gas taken in, jets, streams, dust and height, the gas in closed form and in one dimension
-- [cores](cores.md): one core in the gas, pebbles, planetesimals, migration, gaps, the gas it takes
+- [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes
+- [migration](migration.md): the torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, chains, mergers
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each, moons kept

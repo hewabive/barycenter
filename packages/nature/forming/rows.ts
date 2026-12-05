@@ -41,6 +41,7 @@ const SURVEYED = { reach: 2.5, pull: 20 };
 const FACTOR: [number, number] = [0.5, 2];
 const ORBITS_HELD = new Map<number, [number, number]>([
   [8, [0.22, 2]],
+  [9, [0.48, 2]],
   [10, [0.25, 2]],
 ]);
 const METALS_HELD = new Map<number, [number, number]>([
@@ -53,6 +54,7 @@ const SETTLED_HELD: [number, number] = [0, 0];
 const FAR_ISSUE = 119;
 const ORBIT_ISSUES = new Map<number, number>([
   [8, FAR_ISSUE],
+  [9, FAR_ISSUE],
   [10, FAR_ISSUE],
 ]);
 const IRON_ISSUE = 120;

@@ -331,6 +331,16 @@ test("the torque of Paardekooper and others 2011 keeps their limits", () => {
   assert.equal(still.corotation, 0);
 });
 
+test("the Lindblad torque keeps the steepest warming Paardekooper and others tested", () => {
+  const edge: Place = { ...emptyPlace(), height: 0.017, surfaceFall: -49, heatFall: -4.7 };
+  const steep = torqueOf(edge, 1e-9, 1e3, Number.POSITIVE_INFINITY);
+  const tested = torqueOf({ ...edge, heatFall: -0.2 }, 1e-9, 1e3, Number.POSITIVE_INFINITY);
+  assert.equal(steep.lindblad, tested.lindblad);
+  assert.ok(Math.abs(steep.lindblad - (-2.5 + 1.7 * 0.2 - 0.1 * 49)) < 1e-12);
+  const plain = torqueOf({ ...edge, heatFall: 1 }, 1e-9, 1e3, Number.POSITIVE_INFINITY);
+  assert.ok(Math.abs(plain.lindblad - (-2.5 - 1.7 - 0.1 * 49)) < 1e-12);
+});
+
 test("with equal diffusion of heat and motion the corotation torque peaks as in their Fig. 5", () => {
   const place: Place = { ...emptyPlace(), height: 0.05, surfaceFall: 0.5, heatFall: 1 };
   const ratio = 1.26e-5;
