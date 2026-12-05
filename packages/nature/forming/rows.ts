@@ -1,3 +1,4 @@
+import { cumulativeOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -141,6 +142,65 @@ const HSU = {
     ],
   ] as [number, number][][],
 };
+const VALLEY = {
+  days: 100,
+  smear: 0.12,
+  bins: [
+    [1.29, 1.43, 0.08, 0.013],
+    [1.59, 1.77, 0.0334, 0.0092],
+    [2.19, 2.43, 0.098, 0.016],
+  ],
+  floor: 1,
+  peak: 2,
+};
+const VALLEY_FALL = { theirs: 0.09, error: [0.02, 0.04] as [number, number] };
+const VALLEY_FIT = {
+  days: [3, 30],
+  sizes: [1, 4],
+  sought: [1.5, 2.5],
+  slopes: [-0.4, 0.4],
+  step: 0.01,
+  width: 0.05,
+  beside: 3,
+  reach: 4,
+};
+const DESERT = { days: 4, sizes: [2, 8], theirs: 0.0061, error: 0.0007, smear: 0.07 };
+const EARTHS = { jupiter: JUPITER_MASS / EARTH_MASS, sun: SUN_MASS / EARTH_MASS };
+const SCATTERS: {
+  id: string;
+  least: number;
+  most: number;
+  theirs: number;
+  error: [number, number];
+  says: string;
+}[] = [
+  {
+    id: "scatter-terran",
+    least: 0,
+    most: 2.04,
+    theirs: 0.0403,
+    error: [0.0064, 0.0094],
+    says: "under 2.04 Earths",
+  },
+  {
+    id: "scatter-neptunian",
+    least: 2.04,
+    most: 0.414 * EARTHS.jupiter,
+    theirs: 0.146,
+    error: [0.013, 0.017],
+    says: "of 2.04 Earths to 0.414 Jupiters",
+  },
+  {
+    id: "scatter-jovian",
+    least: 0.414 * EARTHS.jupiter,
+    most: 0.08 * EARTHS.sun,
+    theirs: 0.0737,
+    error: [0.0045, 0.0046],
+    says: "of 0.414 Jupiters to 0.08 Suns",
+  },
+];
+const SCATTER_DAYS = 100;
+const SCATTER_LEAST = 3;
 const INNERMOST = [0.03, 0.01];
 const SMALL = { most: 100, within: 1, share: 0.99 };
 const LEAST = 30;
@@ -580,7 +640,139 @@ export function targetsOf(irons: number[]): Target[] {
       });
     });
   });
+  for (const [least, most, theirs, error] of VALLEY.bins) {
+    targets.push({
+      id: `valley-${least}`,
+      theirs,
+      shown: String(theirs),
+      bound: factorOf(theirs),
+      error: spreadOf(
+        theirs,
+        [{ weight: 1, error: [error, error] }],
+        "Fulton and others 2017, table 3",
+      ),
+      issues: {},
+      says: `planets of ${least} to ${most} Earth radii a star on orbits under ${VALLEY.days} days, each radius smeared by ${100 * VALLEY.smear} % as theirs are measured (Fulton and others 2017, table 3)`,
+    });
+  }
+  const [floor, peak] = [VALLEY.bins[VALLEY.floor], VALLEY.bins[VALLEY.peak]];
+  const depth = floor[2] / peak[2];
+  const depthError = depth * Math.hypot(floor[3] / floor[2], peak[3] / peak[2]);
+  targets.push({
+    id: "valley",
+    theirs: depth,
+    shown: shownOf(depth),
+    bound: factorOf(depth),
+    error: spreadOf(
+      depth,
+      [{ weight: 1, error: [depthError, depthError] }],
+      "Fulton and others 2017, table 3, in quadrature",
+    ),
+    issues: {},
+    says: `the floor of the valley over the peak beyond it: valley-${floor[0]} over valley-${peak[0]} (Fulton and others 2017, table 3)`,
+  });
+  targets.push({
+    id: "valley-fall",
+    theirs: VALLEY_FALL.theirs,
+    shown: String(VALLEY_FALL.theirs),
+    bound: factorOf(VALLEY_FALL.theirs),
+    error: spreadOf(
+      VALLEY_FALL.theirs,
+      [{ weight: 1, error: VALLEY_FALL.error }],
+      "Zhu and Dong 2021, equation 12",
+    ),
+    issues: {},
+    says: `how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from ${VALLEY_FIT.days[0]} to ${VALLEY_FIT.days[1]} days along which planets of ${VALLEY_FIT.sizes[0]} to ${VALLEY_FIT.sizes[1]} Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09)`,
+  });
+  targets.push({
+    id: "desert",
+    theirs: DESERT.theirs,
+    shown: String(DESERT.theirs),
+    bound: factorOf(DESERT.theirs),
+    error: spreadOf(
+      DESERT.theirs,
+      [{ weight: 1, error: [DESERT.error, DESERT.error] }],
+      "Zhu and Dong 2021, section 2.1.2",
+    ),
+    issues: {},
+    says: `planets of ${DESERT.sizes[0]} to ${DESERT.sizes[1]} Earth radii a star under ${DESERT.days} days, the hot Neptune desert, each radius smeared by ${100 * DESERT.smear} % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %)`,
+  });
+  for (const { id, theirs, error, says } of SCATTERS) {
+    targets.push({
+      id,
+      theirs,
+      shown: String(theirs),
+      bound: factorOf(theirs),
+      error: spreadOf(theirs, [{ weight: 1, error }], "Chen and Kipping 2017, table 1"),
+      issues: {},
+      says: `planets ${says} on orbits under ${SCATTER_DAYS} days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as ${shownOf(100 * theirs)} %)`,
+    });
+  }
   return targets;
+}
+
+const smearedIn = (size: number, least: number, most: number, spread: number) =>
+  cumulativeOf(Math.log(most / size) / spread) - cumulativeOf(Math.log(least / size) / spread);
+
+export function valleyOf(bodies: Kept[]): { fall: number; at: number; depth: number } {
+  const { days, sizes, sought, slopes, step, width, beside, reach } = VALLEY_FIT;
+  const planets = bodies.flatMap(({ orbit, size }) => {
+    const period = daysOf(orbit);
+    return period >= days[0] && period < days[1] && size >= sizes[0] && size < sizes[1]
+      ? [{ size: Math.log(size), period: Math.log(period / 10) }]
+      : [];
+  });
+  const apart = Math.round((beside * width) / step);
+  const spread = Math.round((reach * width) / step);
+  const kernel = Array.from({ length: 2 * spread + 1 }, (_, at) =>
+    Math.exp(-(((at - spread) * step) ** 2) / (2 * width ** 2)),
+  );
+  const low = Math.log(sought[0]) - (apart + spread) * step;
+  const length = Math.round((Math.log(sought[1]) - low) / step) + apart + spread + 1;
+  const [first, last] = sought.map((size) => Math.round((Math.log(size) - low) / step));
+  let best = { fall: Number.NaN, at: Number.NaN, depth: Number.POSITIVE_INFINITY };
+  const turns = Math.round((slopes[1] - slopes[0]) / step);
+  for (let turn = 0; turn <= turns; turn++) {
+    const slope = slopes[0] + turn * step;
+    const counts = new Float64Array(length);
+    for (const { size, period } of planets) {
+      const at = Math.round((size - slope * period - low) / step);
+      if (at >= 0 && at < length) {
+        counts[at] += 1;
+      }
+    }
+    const densityAt = (centre: number) =>
+      kernel.reduce((sum, weight, at) => sum + weight * (counts[centre + at - spread] ?? 0), 0);
+    for (let centre = first; centre <= last; centre++) {
+      const flank = (densityAt(centre - apart) + densityAt(centre + apart)) / 2;
+      const depth = flank > 0 ? densityAt(centre) / flank : Number.POSITIVE_INFINITY;
+      if (depth < best.depth) {
+        best = { fall: -slope, at: Math.exp(low + centre * step), depth };
+      }
+    }
+  }
+  return best;
+}
+
+function scatterOf(bodies: Kept[], least: number, most: number): number {
+  const points = bodies
+    .filter(({ mass, orbit }) => mass >= least && mass < most && daysOf(orbit) < SCATTER_DAYS)
+    .map(({ mass, size }) => [Math.log10(mass), Math.log10(size)]);
+  if (points.length < SCATTER_LEAST) {
+    return Number.NaN;
+  }
+  const [meanMass, meanSize] = [0, 1].map((side) => mean(points.map((point) => point[side])));
+  const across = points.reduce(
+    (sum, [mass, size]) => sum + (mass - meanMass) * (size - meanSize),
+    0,
+  );
+  const along = points.reduce((sum, [mass]) => sum + (mass - meanMass) ** 2, 0);
+  const slope = along > 0 ? across / along : 0;
+  const residuals = points.reduce(
+    (sum, [mass, size]) => sum + (size - meanSize - slope * (mass - meanMass)) ** 2,
+    0,
+  );
+  return Math.sqrt(residuals / (points.length - 2));
 }
 
 const daysOf = (orbit: number) =>
@@ -791,6 +983,31 @@ function valuesOf(found: Disk[]): Map<string, number> {
       );
     });
   });
+  const close = kept.filter(({ orbit }) => daysOf(orbit) < VALLEY.days);
+  for (const [least, most] of VALLEY.bins) {
+    values.set(
+      `valley-${least}`,
+      close.reduce((sum, { size }) => sum + smearedIn(size, least, most, VALLEY.smear), 0) / count,
+    );
+  }
+  values.set(
+    "valley",
+    (values.get(`valley-${VALLEY.bins[VALLEY.floor][0]}`) ?? 0) /
+      (values.get(`valley-${VALLEY.bins[VALLEY.peak][0]}`) ?? 0),
+  );
+  values.set("valley-fall", valleyOf(kept).fall);
+  values.set(
+    "desert",
+    kept
+      .filter(({ orbit }) => daysOf(orbit) < DESERT.days)
+      .reduce(
+        (sum, { size }) => sum + smearedIn(size, DESERT.sizes[0], DESERT.sizes[1], DESERT.smear),
+        0,
+      ) / count,
+  );
+  for (const { id, least, most } of SCATTERS) {
+    values.set(id, scatterOf(kept, least, most));
+  }
   return values;
 }
 
@@ -1098,6 +1315,10 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
       () =>
         `Planets crossing the Sun: ${summed(({ seen }) => seen.found[0]).toFixed(3)} a disk and look, found by Kepler ${percentOf(1)} % in 16 months and ${percentOf(2)} % in 47.`,
     ),
+    shared(() => {
+      const { fall, at, depth } = valleyOf(found.flatMap(({ bodies }) => bodies));
+      return `The valley, where planets of ${VALLEY_FIT.sizes[0]} to ${VALLEY_FIT.sizes[1]} Earth radii from ${VALLEY_FIT.days[0]} to ${VALLEY_FIT.days[1]} days are fewest against those ${(VALLEY_FIT.beside * VALLEY_FIT.width).toFixed(2)} beside it in the natural logarithm of the radius, smoothed over ${VALLEY_FIT.width}: ${at.toFixed(2)} Earth radii at 10 days, the radius falling as the period to the power ${fall.toFixed(2)}, holding ${depth.toFixed(2)} of what lies beside it; Zhu and Dong 2021 give 1.9 ± 0.2 Earth radii and 0.09.`;
+    }),
     shared(
       () =>
         `Seen by number: ${FABRYCKY.map((_, index) => found.reduce((sum, { seen }) => sum + seen.counts[index], 0).toFixed(1)).join(", ")}.`,

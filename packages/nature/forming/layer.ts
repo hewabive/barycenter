@@ -1,9 +1,29 @@
-import { type Conditioned, innerAmongOf, PERIOD_SPAN } from "../src/architecture.ts";
+import { type Conditioned, type Inner, innerAmongOf, PERIOD_SPAN } from "../src/architecture.ts";
+import type { Zone } from "../src/drafts.ts";
+import { siteOf } from "../src/layout.ts";
+import { framed, leftBy, lotOf } from "../src/lots.ts";
 import { DAY, GRAVITY } from "../src/physics.ts";
-import { asLaid, type Laid, laidOf } from "./laid.ts";
+import { createRandom } from "../src/random.ts";
+import { asLaid, DETAIL, type Laid, laidOf } from "./laid.ts";
 import { type Disk, type Host, type Looked, SUN } from "./seen.ts";
 
 const ZONE = 0;
+
+function bodiedOf(zone: Zone, planet: Inner): Looked {
+  const { mass, orbit, stretch, lean, node, seed } = planet;
+  const site = siteOf(zone, orbit, stretch, false, DETAIL);
+  const lot = leftBy(lotOf(mass, site, createRandom(seed), false, false, orbit));
+  const gas = mass * lot.gas;
+  return {
+    solids: mass - gas,
+    gas,
+    orbit,
+    stretch,
+    tilt: lean,
+    node,
+    radius: framed(lot, site).radius,
+  };
+}
 
 export interface Layered extends Laid {
   conditioned: Conditioned;
@@ -23,17 +43,7 @@ export function layeredOf(seed: number, host: Host = SUN): Layered {
     node: node ?? 0,
   }));
   const conditioned = innerAmongOf({ mass, heat, iron: laid.zone.cloud.iron }, others, seed, ZONE);
-  const inner = conditioned.planets.map(
-    (planet): Looked => ({
-      solids: planet.mass,
-      gas: 0,
-      orbit: planet.orbit,
-      stretch: planet.stretch,
-      tilt: planet.lean,
-      node: planet.node,
-      radius: planet.radius,
-    }),
-  );
+  const inner = conditioned.planets.map((planet) => bodiedOf(laid.zone, planet));
   const looked = [...inner, ...outer].sort((one, two) => one.orbit - two.orbit);
   return {
     ...laid,

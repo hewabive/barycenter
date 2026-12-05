@@ -329,6 +329,7 @@ export function lotOf(
   random: Random,
   locked: boolean,
   caught = false,
+  born?: number,
 ): Lot {
   const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
   const lit =
@@ -339,7 +340,7 @@ export function lotOf(
   const typical = gasShare(mass);
   const odds = (typical / (1 - typical)) * decades(random, -0.3, 0.3);
   const gathered = odds / (1 + odds);
-  const beyond = then.distance > frostOf(lit) * (caught ? 1 : iceReachOf(site.around));
+  const beyond = (born ?? then.distance) > frostOf(lit) * (caught ? 1 : iceReachOf(site.around));
   const spot = random.next();
   const delivered = beyond
     ? amid(0.3, 0.65, spot)

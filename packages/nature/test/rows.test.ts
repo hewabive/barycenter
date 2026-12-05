@@ -7,9 +7,11 @@ import {
   rowsOf,
   tagOf,
   targetsOf,
+  valleyOf,
   whereOf,
 } from "../forming/rows.ts";
 import { DISKS, type Disk, ironsOf, type Kept } from "../forming/seen.ts";
+import { ASTRONOMICAL_UNIT, DAY, GRAVITY, SUN_MASS } from "../src/physics.ts";
 
 test("each bin of Fulton and others 2021 judged in the forming sheet has their own error within the factor of two", () => {
   const binned = targetsOf(ironsOf(DISKS)).filter(({ id }) => /^(orbit|iron)-\d/.test(id));
@@ -128,6 +130,74 @@ test("the conditional rows count stars with one class among stars with the other
   assert.equal(rows.get("cold-small-2023"), 1 / 3);
   assert.equal(rows.get("super-cold"), 1 / 2);
   for (const id of ["rv-inner", "cold-inner", "inner-cold", "cold-super", "small-cold-2025"]) {
+    assert.equal(tagOf("ladder", id), "held", id);
+    assert.equal(tagOf("layer", id), "held", id);
+    assert.equal(tagOf("module", id), "beside", id);
+  }
+});
+
+test("radii are judged smeared as measured, the valley where planets are fewest, and the spread about a power of the mass", () => {
+  const orbitOf = (days: number) =>
+    Math.cbrt((GRAVITY * SUN_MASS * (days * DAY) ** 2) / (4 * Math.PI ** 2)) / ASTRONOMICAL_UNIT;
+  const disk = (bodies: Kept[]): Disk => ({
+    iron: 0,
+    cost: 0,
+    formed: bodies,
+    fell: 0,
+    bodies,
+    ejected: [],
+    fallen: [],
+    drawn: [],
+    joined: 0,
+    events: 0,
+    unsettled: 0,
+    excess: 0,
+    cut: false,
+    crossed: undefined,
+    chain: undefined,
+    broken: undefined,
+    seen: {
+      counts: [0, 0, 0, 0, 0, 0],
+      singles: [0, 0],
+      multis: [0, 0],
+      ratios: [],
+      apart: [],
+      heavier: [0, 0],
+      found: [0, 0, 0],
+    },
+  });
+  const rowsFor = (bodies: Kept[]) =>
+    new Map(rowsOf([disk(bodies)], targetsOf(ironsOf(1))).map((row) => [row.id, row.ours]));
+  const one = rowsFor([{ mass: 4, orbit: orbitOf(10), stretch: 0, size: 1.68 }]);
+  const floor = one.get("valley-1.59") ?? 0;
+  assert.ok(floor > 0.3 && floor < 0.4, `${floor}`);
+  const bins = ["valley-1.29", "valley-1.59", "valley-2.19"].map((id) => one.get(id) ?? 0);
+  assert.ok(bins.reduce((sum, share) => sum + share, 0) < 1);
+  assert.equal(
+    rowsFor([{ mass: 4, orbit: orbitOf(200), stretch: 0, size: 1.68 }]).get("valley-1.59"),
+    0,
+  );
+  const planets: Kept[] = [];
+  for (let step = 0; step < 40; step++) {
+    const days = 3 * 10 ** (step / 39);
+    for (let size = 0; size < 200; size++) {
+      const radius = 4 ** (size / 199);
+      if (Math.abs(Math.log(radius / 1.9) + 0.09 * Math.log(days / 10)) > 0.08) {
+        planets.push({ mass: 5, orbit: orbitOf(days), stretch: 0, size: radius });
+      }
+    }
+  }
+  const valley = valleyOf(planets);
+  assert.ok(Math.abs(valley.fall - 0.09) <= 0.02, `${valley.fall}`);
+  assert.ok(Math.abs(valley.at - 1.9) < 0.1, `${valley.at}`);
+  const powered = [3, 5, 10, 30, 100].map((mass) => ({
+    mass,
+    orbit: orbitOf(10),
+    stretch: 0,
+    size: mass ** 0.5,
+  }));
+  assert.ok((rowsFor(powered).get("scatter-neptunian") ?? 1) < 1e-9);
+  for (const id of ["valley", "valley-1.59", "valley-fall", "desert", "scatter-terran"]) {
     assert.equal(tagOf("ladder", id), "held", id);
     assert.equal(tagOf("layer", id), "held", id);
     assert.equal(tagOf("module", id), "beside", id);

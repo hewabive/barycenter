@@ -97,7 +97,7 @@ export function deviateOf(share: number): number {
   );
 }
 
-function cumulativeOf(deviate: number): number {
+export function cumulativeOf(deviate: number): number {
   const part = 1 / (1 + (0.3275911 * Math.abs(deviate)) / Math.SQRT2);
   const sum = series([1.061405429, -1.453152027, 1.421413741, -0.284496736, 0.254829592, 0], part);
   const error = 1 - sum * Math.exp(-(deviate ** 2) / 2);

@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 68 files it reaches, fc66ddbf01c3efdb: 4000 Sun disks with their clouds' metals, each laid by the ladder of `layoutOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 68 files it reaches, fd9b017ee734deeb: 4000 Sun disks with their clouds' metals, each laid by the ladder of `layoutOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
 
 ## Score
 
@@ -6,10 +6,10 @@ Each row is held to the published data: their value within a factor of two, or t
 
 | Score | Value | σ | What is counted |
 | --- | ---: | ---: | --- |
-| `within` | 14 | 0.611 | counted rows of 31 within their bounds |
-| `miss` | 1.55 | 0.143 | mean over the 31 counted rows of the absolute ln of ours over theirs, a factor of 4.72 |
+| `within` | 16 | 0.611 | counted rows of 40 within their bounds |
+| `miss` | 1.71 | 0.114 | mean over the 40 counted rows of the absolute ln of ours over theirs, a factor of 5.52 |
 | `near` | 5 |  | counted rows beyond their bounds by less than twice their σ |
-| `out` | 12 |  | counted rows beyond their bounds by more than twice their σ |
+| `out` | 19 |  | counted rows beyond their bounds by more than twice their σ |
 | `input` | 14 |  | rows this layout drew from, shown and not counted |
 
 ## Rows
@@ -62,6 +62,15 @@ Each row is held to the published data: their value within a factor of two, or t
 | `hsu-2-0.5` | 0 | 0 | 0.029 | ×0.838 to ×1.18, Hsu and others 2019, table 2, summed in quadrature | 0.0145 to 0.058 | out | held | — | planets of 2 to 4 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
 | `hsu-2-8` | 0.005 | 0.00115 | 0.178 | ×0.914 to ×1.1, Hsu and others 2019, table 2, summed in quadrature | 0.089 to 0.356 | out | held | — | planets of 2 to 4 Earth radii a star on orbits of 8 to 32 days (Hsu 2019, table 2, summed) |
 | `hsu-2-32` | 0.0203 | 0.0023 | 0.274 | ×0.877 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.137 to 0.548 | out | held | — | planets of 2 to 4 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
+| `valley-1.29` | 0.0634 | 0.00175 | 0.08 | ×0.838 to ×1.16, Fulton and others 2017, table 3 | 0.04 to 0.16 | within | held |  | planets of 1.29 to 1.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
+| `valley-1.59` | 0.0397 | 0.00157 | 0.0334 | ×0.725 to ×1.28, Fulton and others 2017, table 3 | 0.0167 to 0.0668 | within | held |  | planets of 1.59 to 1.77 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
+| `valley-2.19` | 0.00868 | 0.000675 | 0.098 | ×0.837 to ×1.16, Fulton and others 2017, table 3 | 0.049 to 0.196 | out | held | — | planets of 2.19 to 2.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
+| `valley` | 4.57 | 0.356 | 0.341 | ×0.68 to ×1.32, Fulton and others 2017, table 3, in quadrature | 0.17 to 0.682 | out | held | — | the floor of the valley over the peak beyond it: valley-1.59 over valley-2.19 (Fulton and others 2017, table 3) |
+| `valley-fall` | -0.09 | 0.0253 | 0.09 | ×0.778 to ×1.44, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | out | held | — | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |
+| `desert` | 0.00049 | 0.000307 | 0.0061 | ×0.885 to ×1.11, Zhu and Dong 2021, section 2.1.2 | 0.00305 to 0.0122 | out | held | — | planets of 2 to 8 Earth radii a star under 4 days, the hot Neptune desert, each radius smeared by 7.000000000000001 % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %) |
+| `scatter-terran` | 0.00348 | 0.0000389 | 0.0403 | ×0.841 to ×1.23, Chen and Kipping 2017, table 1 | 0.0202 to 0.0806 | out | held | — | planets under 2.04 Earths on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 4.03 %) |
+| `scatter-neptunian` | 0.0323 | 0.000825 | 0.146 | ×0.911 to ×1.12, Chen and Kipping 2017, table 1 | 0.073 to 0.292 | out | held | — | planets of 2.04 Earths to 0.414 Jupiters on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 14.6 %) |
+| `scatter-jovian` | 0.0179 | 0.00172 | 0.0737 | ×0.939 to ×1.06, Chen and Kipping 2017, table 1 | 0.0369 to 0.147 | out | held | — | planets of 0.414 Jupiters to 0.08 Suns on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 7.37 %) |
 
 ## Conservation
 
@@ -82,4 +91,5 @@ Each row is held to the published data: their value within a factor of two, or t
 - Giants of 30 Earths or more beyond 30.7 AU: 1.5 a hundred stars.
 - Stars with a planet of each class of the conditional rows, whatever else they hold: Rosenthal and others 2022, inner 0.409 and outer 0.238, theirs 0.276 and 0.176; Bonomo and others 2023, small 0.352 and cold 0.131, theirs for cold 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small 0.352 and cold 0.105, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, super-Earths 0.593 and cold Jupiters 0.118, theirs 0.30 and 0.10. Masses are true masses, where radial velocities give the least.
 - Planets crossing the Sun: 0.041 a disk and look, found by Kepler 6.5 % in 16 months and 14.8 % in 47.
+- The valley, where planets of 1 to 4 Earth radii from 3 to 30 days are fewest against those 0.15 beside it in the natural logarithm of the radius, smoothed over 0.05: 2.50 Earth radii at 10 days, the radius falling as the period to the power -0.09, holding 0.01 of what lies beside it; Zhu and Dong 2021 give 1.9 ± 0.2 Earth radii and 0.09.
 - Seen by number: 10.3, 0.2, 0.0, 0.0, 0.0, 0.0.

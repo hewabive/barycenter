@@ -30,8 +30,18 @@ import {
   suppressionOf,
   TRIES,
 } from "../src/architecture.ts";
-import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, EARTH_RADIUS, SUN_MASS } from "../src/physics.ts";
+import { kindled } from "../src/kindling.ts";
+import { lotOf } from "../src/lots.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  DAY,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  GIGAYEAR,
+  SUN_MASS,
+} from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import type { Site } from "../src/sites.ts";
 
 const STARS = 20000;
 const G2V = 5770;
@@ -356,4 +366,27 @@ test("each draw says what it rests on", () => {
     innerOf({ ...sunlike, pair: true }, 7, 0).planets,
     innerOf(sunlike, 7, 0).planets,
   );
+});
+
+test("a planet born where it lies draws as any laid body, and born beyond the frost line holds ice", () => {
+  const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
+  const orbit = 0.1 * ASTRONOMICAL_UNIT;
+  const site: Site = {
+    star: sun,
+    distance: orbit,
+    around: sun,
+    orbit,
+    lent: 0,
+    stretch: 0,
+    tied: false,
+    detail: 1,
+    past: null,
+  };
+  const mass = 4 * EARTH_MASS;
+  const here = lotOf(mass, site, createRandom(3), false, false, orbit);
+  const far = lotOf(mass, site, createRandom(3), false, false, 100 * orbit);
+  assert.deepEqual(here, lotOf(mass, site, createRandom(3), false));
+  assert.equal(here.beyond, false);
+  assert.equal(far.beyond, true);
+  assert.ok(far.damp >= 0.3 && here.damp < 0.3, `${far.damp} ${here.damp}`);
 });

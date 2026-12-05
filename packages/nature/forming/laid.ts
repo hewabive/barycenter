@@ -35,7 +35,7 @@ const SALTS = {
   dwarfs: 0x510e527f,
   tilts: 0x9b05688c,
 };
-const DETAIL = 1;
+export const DETAIL = 1;
 
 export interface Laid {
   zone: Zone;

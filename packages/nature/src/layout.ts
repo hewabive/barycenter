@@ -92,6 +92,7 @@ export interface Placed {
   pitch: number;
   lot: Lot;
   done: number;
+  born?: number;
 }
 
 export interface Strip {
@@ -124,6 +125,28 @@ export interface Leaned {
   lean: number;
   turn: number;
   by: Bend;
+}
+
+export function siteOf(
+  zone: Zone,
+  orbit: number,
+  stretch: number,
+  tied: boolean,
+  detail: number,
+): Site {
+  return {
+    star: zone.centre,
+    distance: orbit * (1 - stretch ** 2) ** 0.25,
+    around: zone.centre,
+    orbit,
+    lent: zone.lent,
+    stretch,
+    tied,
+    detail,
+    past: null,
+    hard: sentOf(zone.shine, zone.airy),
+    cloud: zone.cloud,
+  };
 }
 
 export function reachOf(glow: number): number {
@@ -453,20 +476,7 @@ export function* layoutOf(
       wished <= most ? wished : Math.max(0, Math.min(wished, eased));
     const wished = Math.max(0, Math.min(room, wide));
     const laid = easedIn(fit, wished * (tied ? TIED_LAID : 1));
-    const distance = orbit * (1 - laid ** 2) ** 0.25;
-    const site: Site = {
-      star,
-      distance,
-      around: star,
-      orbit,
-      lent: zone.lent,
-      stretch: laid,
-      tied,
-      detail,
-      past: null,
-      hard: sentOf(zone.shine, zone.airy),
-      cloud: zone.cloud,
-    };
+    const site = siteOf(zone, orbit, laid, tied, detail);
     const inner = seats.at(-1);
     if (behind !== null && inner !== undefined) {
       const held = HOLD_ROOM * holdOf(mass / (star.mass + mass), laid) * orbit;
@@ -507,7 +517,7 @@ export function* layoutOf(
       laid,
       stretch,
       most: 1,
-      distance,
+      distance: site.distance,
       site,
       pitch,
       lot,

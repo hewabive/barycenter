@@ -102,6 +102,7 @@ const PLANET = 6;
 const CANDIDATE = 7;
 const IRON = 8;
 const ADDED = 9;
+const BODY = 10;
 const LEAN_HILL = 3 ** (4 / 3);
 
 export interface Inner {
@@ -115,6 +116,7 @@ export interface Inner {
   bearing: number;
   cluster: number;
   carried: boolean;
+  seed: number;
 }
 
 export interface Centre {
@@ -531,6 +533,7 @@ function drawnOf(star: Centre, seed: number): InnerDraw {
       radius,
       cluster,
       carried: period < PERIOD_SPAN[0] * DAY,
+      seed: mixedOf(seed, BODY, cluster, slot),
     };
     if (orbits.length === 1) {
       return {

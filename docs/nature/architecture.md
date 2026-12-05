@@ -14,7 +14,7 @@
 - A type stands at the median mass of its stars, 0.36, 0.32 and 0.21 Suns (their tables 3 and 4); Dressing and Charbonneau, of a median 0.47 Sun radii, at 0.4 and 0.6 Suns, kept at the FGK mean.
 - The fit is loose: the M5 rate rests on two planets, and the least squares fall until 0.2 Suns reaches 10 clusters; 4 lies within 0.1 of their least, and from 2 up within one σ.
 - Below 0.1 Suns (`DWARF_LEAST`) the mean is that of 0.1 Suns: carried.
-- Masses are drawn in Earths as round FGK stars, as no read work gives how they follow the star; the rare planets of 3 to 4 Earth radii round M dwarfs (Dressing and Charbonneau 2015, their table 5) and their excess over F stars (Mulders and others 2015a) are held, the first too many on [the sheet of stars](../generated/forming-stars-layer.md).
+- Masses are drawn in Earths as round FGK stars, as no read work gives how they follow the star; the rare planets of 3 to 4 Earth radii round M dwarfs (Dressing and Charbonneau 2015, their table 5) and their excess over F stars (Mulders and others 2015a) are held on [the sheet of stars](../generated/forming-stars-layer.md), where giants under 10 days are seven times those of Bryant and others (2023).
 - Hotter than F2 V the line is carried: 0.15 at a colour of 0, none from −0.17 (derived here).
 - `groundsOf` marks each draw: its star and its iron fit or carried, its companion fit, carried or unread.
 
@@ -36,8 +36,8 @@
 
 - A cluster's middle, in the logarithm of the mass in Earths, is drawn from a bell of 0.48 and spread 1.77, each planet from one about it of spread 0.37 (`MASS_SPREAD`; He and Ford 2026, their equation 18 and table 1).
 - The set is drawn again, up to 10 times, until each mass lies from 0.1 to 1000 Earths and each radius of their initial law from 0.5 to 10 Earth radii; a cluster with no such set is dropped (He and Ford 2026, section 2.2.4).
-- That radius is drawn about 1.80 Earth radii times the mass to the power 0.09 below 20 Earths and 0.5 above, joined by a logistic of steepness 5 in the logarithm of the mass, with a spread of 0.37 and 0.3 of itself (`RADIUS_LAW`; He and Ford 2026, their equations 12 to 17 and table 1, after Neil and Rogers 2020). The forming sheet takes it as the radius ([transits](transits.md)); laid in a system, a planet takes its radius from the generator ([composition](composition.md)).
-- The masses are those before the loss: He and Ford give a planet under 20 Earths an envelope of a tenth of its mass, which it may lose to hard light.
+- That radius is drawn about 1.80 Earth radii times the mass to the power 0.09 below 20 Earths and 0.5 above, joined by a logistic of steepness 5 in the logarithm of the mass, with a spread of 0.37 and 0.3 of itself (`RADIUS_LAW`; He and Ford 2026, their equations 12 to 17 and table 1, after Neil and Rogers 2020). It bounds the draw and weighs iron; radii are the generator's ([composition](composition.md)).
+- He and Ford give a planet under 20 Earths an envelope of a tenth of its mass, which hard light may take; here the mass is the body's, losing only the gas `lotOf` gives it.
 
 ## Periods
 
@@ -71,7 +71,7 @@
 - From 3 to 50 days there are 0.237 to 0.245 planets of 3 to 10 Earths a star, with the envelope of a tenth lost or kept, where they give 0.22 (+0.02/−0.01), 0.28 of 1 to 3 Earths, where they give 0.27 (+0.03/−0.02), and 0.009 of 50 to 1000 Earths from 3 to 11 days, where they give 0.008 (+0.006/−0.004).
 - Among planets of several, the stretch is 0.066 and the lean 2.3 degrees on the median, where He and Ford (2026, section 3.3.3) give about 0.07 and 2 degrees. By the number of planets, from 2 to 10, the medians lie 1.1 to 1.9 times above the laws He and others (2020, their equations 50 and 51) fit for their own model and fall with the power −1.5, as HM-C's masses within a system are alike (He and Ford 2026).
 - Every system of several lies at or under its critical deficit, and each pair of neighbours passes both tests on round orbits.
-- On the Sun sheet the layer meets each row of Kepler within the factor of two but four, whose causes, and its tags on the sheets, are in [transits](transits.md).
+- On the Sun sheet the layer meets each row of Kepler within the factor of two but five, with causes and tags in [transits](transits.md).
 - Iron moves the planets under 10 days within the errors of Petigura and others (2018) from −0.3 to 0.3; S_bin is met at 10 AU; held: the M over F stars of Mulders and others (2015a), 2.9.
 - In the integrator (`nbody.ts`), over 100 000 turns of their innermost body, the layer's systems lose no body across 300 days, about as rarely as the ladder's.
-- Not held here: radii and the valley, giants of the layer's own, planets under 3 days, and round M dwarfs the sizes of planets.
+- Not held here: giants of the layer's own, planets under 3 days, and round M dwarfs the sizes of planets; radii: [transits](transits.md).
