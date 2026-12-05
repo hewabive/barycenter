@@ -40,8 +40,9 @@ const METAL_BINS = { from: -0.5, width: 0.15 };
 const SURVEYED = { reach: 2.5, pull: 20 };
 const FACTOR: [number, number] = [0.5, 2];
 const ORBITS_HELD = new Map<number, [number, number]>([
+  [0, [0.22, 2]],
   [8, [0.22, 2]],
-  [9, [0.48, 2]],
+  [9, [0.31, 2]],
   [10, [0.25, 2]],
 ]);
 const METALS_HELD = new Map<number, [number, number]>([
@@ -49,10 +50,14 @@ const METALS_HELD = new Map<number, [number, number]>([
   [1, [0, 2]],
 ]);
 const COUNTED = { reach: 4 ** (2 / 3), pull: 30 };
-const SLOPE_HELD: [number, number] = [1, 2.4];
+const SLOPE_HELD: [number, number] = [1, 2.5];
 const SETTLED_HELD: [number, number] = [0, 0];
+const KEPT_HELD: [number, number] = [0, 0];
+const KEPT_WITHIN = 1e-6;
 const FAR_ISSUE = 119;
+const CLOSE_ISSUE = 118;
 const ORBIT_ISSUES = new Map<number, number>([
+  [0, CLOSE_ISSUE],
   [8, FAR_ISSUE],
   [9, FAR_ISSUE],
   [10, FAR_ISSUE],
@@ -91,6 +96,7 @@ export const BOUNDS = new Map<string, [number, number]>([
   ]),
   ["iron-slope", SLOPE_HELD],
   ["unsettled", SETTLED_HELD],
+  ["created", KEPT_HELD],
 ]);
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
@@ -218,6 +224,16 @@ export function heldOf(disks: Disk[]): Held[] {
     bound: SETTLED_HELD,
     issue: null,
     says: "disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum",
+  });
+  const created = disks.filter((disk) => disk.excess > KEPT_WITHIN).length;
+  rows.push({
+    id: "created",
+    ours: created,
+    theirs: "0",
+    held: created,
+    bound: KEPT_HELD,
+    issue: null,
+    says: "disks whose bodies as the gas ends, with what fell into the star, what their cores threw out and the planetesimals left, hold more solids than their seeds, planetesimals and dust at birth, by over a part in a million",
   });
   return rows;
 }

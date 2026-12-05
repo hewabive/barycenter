@@ -50,6 +50,11 @@ export interface Belt {
   gathered: number[];
 }
 
+export interface Budget {
+  began: number;
+  held: number;
+}
+
 export interface Forming {
   bodies: Formed[];
   fragments: Fragment[];
@@ -61,6 +66,7 @@ export interface Forming {
   steps: number;
   end: number;
   cut: boolean;
+  budget: Budget;
 }
 
 export interface FormingSetup {
@@ -268,7 +274,7 @@ export function formingOf(
   };
   const spend = (near: number, far: number, mass: number) => {
     if (!(far > near)) {
-      return;
+      return 0;
     }
     const [first, last] = [cellOf(near), cellOf(far)];
     let left = 0;
@@ -276,12 +282,13 @@ export function formingOf(
       left += Math.max(0, laid[cell] - removed[cell]) * overlapOf(cell, near, far);
     }
     if (!(left > 0)) {
-      return;
+      return 0;
     }
     const share = Math.min(1, mass / left);
     for (let cell = first; cell <= last; cell++) {
       removed[cell] += share * Math.max(0, laid[cell] - removed[cell]) * overlapOf(cell, near, far);
     }
+    return Math.min(mass, left);
   };
   let passing = 1;
   let fed = 1;
@@ -323,6 +330,8 @@ export function formingOf(
   });
   let merged = 0;
   let fallen = 0;
+  let fell = 0;
+  let thrown = 0;
   const metals = metalsOf(mixture);
   let caught = 0;
   let steps = 0;
@@ -473,21 +482,27 @@ export function formingOf(
     const { core } = entry;
     const now = core.state;
     const pebbles = now.pebbles - from.pebbles;
-    const planetesimals = now.solids - from.solids - pebbles;
-    if (core.middle !== undefined && pebbles > 0) {
-      entry.gathered[bandOf(core.middle.heat)] += pebbles;
-    }
-    if (planetesimals > 0) {
-      entry.gathered[bandOf(heatOf(born, (from.orbit + now.orbit) / 2))] += planetesimals;
-    }
+    const eaten = Math.max(0, now.solids - from.solids - pebbles);
+    let given = eaten;
     if (now.removed > 0) {
       const half = zoneOf(now.orbit, now.solids + now.gas, star);
-      spend(
+      const spent = spend(
         Math.max(now.orbit - half, entry.near),
         Math.min(now.orbit + half, entry.far),
         now.removed,
       );
+      if (spent < now.removed) {
+        given = (eaten * spent) / now.removed;
+        now.solids -= eaten - given;
+      }
+      thrown += Math.max(0, spent - given);
       now.removed = 0;
+    }
+    if (core.middle !== undefined && pebbles > 0) {
+      entry.gathered[bandOf(core.middle.heat)] += pebbles;
+    }
+    if (given > 0) {
+      entry.gathered[bandOf(heatOf(born, (from.orbit + now.orbit) / 2))] += given;
     }
   };
   let time = 0;
@@ -580,7 +595,7 @@ export function formingOf(
     if (entries.length > 0 && entries[0].core.state.orbit < edge) {
       const surface = lifeIn(star, metals, Math.max(time, YOUNGEST)).radius;
       while (entries.length > 0 && entries[0].core.state.orbit <= surface) {
-        entries.shift();
+        fell += entries.shift()?.core.state.solids ?? 0;
         fallen++;
       }
     }
@@ -615,5 +630,15 @@ export function formingOf(
     steps,
     end: disk.end,
     cut: time < disk.end,
+    budget: {
+      began: laid.reduce(
+        (total, mass) => total + mass,
+        orbits.length * SEEDS.mass + (base.dust ?? 0),
+      ),
+      held: bodies.reduce(
+        (total, body) => total + body.solids,
+        left.reduce((total, mass) => total + mass, fell + thrown),
+      ),
+    },
   };
 }

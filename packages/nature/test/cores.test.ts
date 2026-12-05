@@ -6,6 +6,7 @@ import {
   captureOf,
   collisionOf,
   condensedOf,
+  coreOf,
   coreRadiusOf,
   coreTrackOf,
   effectiveOf,
@@ -151,6 +152,22 @@ test("a core takes no more pebbles or gas than the disk carries past it", () => 
       track.ended === "edge" ? last.orbit === 0.1 * AU : last.time === JOHANSEN.span,
       `ending from ${start} AU`,
     );
+  }
+});
+
+test("a core where the pressure of the gas peaks takes no more pebbles than drift to it", () => {
+  const disk = johansenDisk(1e4, 0.02);
+  const peaked: Medium = {
+    ...disk,
+    fill: (place, orbit, time) => {
+      disk.fill(place, orbit, time);
+      place.surfaceFall = -1.5 - place.heatFall / 2 + 1e-6;
+    },
+  };
+  for (const mass of [0.1, 1, 3]) {
+    const seed = { mass: mass * EARTH_MASS, orbit: AU, time: 0.3 * MEGAYEAR, edge: 0.1 * AU };
+    const { rates } = coreOf(seed, peaked);
+    assert.ok(rates.flux > 0 && rates.pebbles === rates.flux, `${mass} Earths`);
   }
 });
 

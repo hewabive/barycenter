@@ -18,6 +18,7 @@ One core is followed from its seed through its star's gas until the gas ends or 
 - Pebbles drift in at (2 St v + 3ν/2r)/(1 + St²), St their Stokes number and v the headwind, half the height squared times the pressure's fall and the orbital speed; their surface is the flux over the circle and that speed (Johansen and others 2019, their equations 9 to 14).
 - A core takes them at twice the square of its reach times its turn and their surface, its reach the Hill radius times (St/0.1)^(1/3), the Hill radius above 0.1 (their equation 1; Bitsch and others 2015b, their equation 8).
 - Where pebbles stand higher than the core reaches, the rate is less by π times the reach over 2√(2π) times their height, that of the gas times √(α/St), α the turbulence (Bitsch and others 2015b, their equations 4, 9 and 10).
+- It takes no more than drift past its orbit, a core taking a share of that flux (Izidoro and others 2021, their equation 17). Where the pressure of the gas peaks, at about 1.44 times r_in in Sun disks (derived here), pebbles stop, and the Stokes number of Lambrechts and Johansen, which needs St ≲ 1 and no such peak (their section 2.7), grows without bound: a core there takes all that reaches it.
 - It takes no more pebbles at the isolation mass of Bitsch and others (2018, their equations 10 and 11): 25 Earths round a Sun at a height of 0.05, turbulence 10^-3 and the pressure falling as r^-2.5, scaled with the star, as their runs are in its share. Their fit holds for heights 0.03 to 0.07 and turbulence 2·10^-4 to 6·10^-3.
 
 ## Planetesimals

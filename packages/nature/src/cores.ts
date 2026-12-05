@@ -44,6 +44,7 @@ export interface Medium {
   solidsIn?(inner: number, outer: number): number;
   torqueAt?(place: Place): Torque;
   laid?: number;
+  dust?: number;
 }
 
 export interface Seed {
@@ -581,13 +582,15 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       const layer = flux / (2 * Math.PI * orbit * speed);
       const reach = Math.cbrt((Math.min(stokes, HILL_STOKES) / HILL_STOKES) * (ratio / 3)) * orbit;
       const thick = height * orbit * Math.min(1, Math.sqrt(turbulence / stokes));
-      pebbles =
+      pebbles = Math.min(
+        flux,
         2 *
-        reach *
-        reach *
-        turn *
-        layer *
-        Math.min(1, (Math.PI * reach) / (2 * Math.sqrt(2 * Math.PI) * thick));
+          reach *
+          reach *
+          turn *
+          layer *
+          Math.min(1, (Math.PI * reach) / (2 * Math.sqrt(2 * Math.PI) * thick)),
+      );
     }
     const hill = orbit * Math.cbrt(mass / (3 * star));
     const half = PLANETESIMALS.zone * hill;
@@ -907,6 +910,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     viscosity: VISCOSITY,
     turbulence: TURBULENCE,
     laid,
+    dust: whole * disk.mass,
     solidsIn: (near, far) => heldWithin(far) - heldWithin(near),
     fill: (place, orbit, time) => {
       const { heats, front, made, share } = litAt(time);
