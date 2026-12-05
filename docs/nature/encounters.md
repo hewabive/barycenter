@@ -37,7 +37,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 
 ## Checks
 
-- Mass, energy and angular momentum balance on every encounter to a part in 10⁹ with what left counted, in drawn sets of giants with small bodies, of chains and of embryos round a giant, and over the Sun disks below.
+- Mass, energy and angular momentum balance on every encounter to a part in 10⁹ with what left counted, in drawn sets of giants with small bodies, of chains and of embryos round a giant.
 - Chains of eight planets of 1 to 8 Earths from 0.1 AU, neighbours at 7:6 to 3:2: every set breaks, where Izidoro and others (2017) need at least 75 percent and probably 90 to 95; 3 planets stay inside 0.5 AU on the median, theirs 2 to 5, and the median mass grows 3.4 times, theirs about 3.
 - Embryos of 0.05 Earths 2.4 and 3.2 Hill radii from a Jupiter at 5 AU are all stirred as the gas ends and 94 percent thrown out, as most small bodies near crossing giants are thrown out or fall (Ida and others 2013, their section 2.4).
 - Their figure 4: two planets of 10⁻⁷ Suns 8 mutual Hill radii apart at 1 AU cross in 7×10⁵ years; the module gives it within twice.
@@ -47,15 +47,14 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 
 ## Over Sun disks
 
-The 1000 Sun disks of the test of [forming](forming.md) at 5 billion years, by `node packages/nature/bin/encounters.ts`, about a minute. A disk has 32 encounters on the mean, at most 82; they cost 2.8 ms a disk on the mean, 1.3 on the median and 273 at most, after a table of radii made once in 0.2 s.
+`pnpm forming` carries the 1000 Sun disks of [forming](forming.md) to 5 billion years and writes what the encounters leave in [its sheet](../generated/forming.md), each count beside its published value; only the giants of [forming](forming.md) are held there. It prints the cost of the encounters: 2.8 ms a disk on the mean, 1.4 on the median and 262 at most, after a table of radii made once in 0.2 s.
 
-- Giants cross in 10.7 percent of disks, at 8.0 million years from the birth of the disk on the median, from 1.5 million to 1.7 billion. Giants of 300 Earths or more are round 12.5 percent of disks when the gas ends and 13.2 at 5 billion years, 1.89 a disk that has one, where 3.00 are made; NGPPS has 1.6 (Emsenhuber and others 2021, their table 6).
-- Of disks with a chain of three or more caught bodies of an Earth or more inside 1 AU, 7.3 percent keep it whole, where Izidoro and others (2021) find at most 5 to 10: held.
-- Bodies of 2 to 10 Earths inside 1 AU number 3.8 a star, 6.0 when the gas ends; NGPPS has 2.42 (Emsenhuber and others 2021).
-- Giants of 30 Earths or more inside 5 AU have a mean stretch of 0.18, where Kipping (2013) finds 0.222: held. Of them 66 percent stretch under 0.1, theirs 31 (their figure 3): outside, most giants being alone and round (issue #124).
-- Planets of 0.3 to 3 Jupiters free or beyond 10 AU number 0.22 a star, where Mróz and others (2017) find 0.05 and at most 0.25: held, near the bound.
-- Planets of 0.33 to 6660 Earths free or beyond 10 AU number 2.4 a star, where Sumi and others (2023) find 21 (+23/−13), falling with the mass to the power 0.51, theirs 0.96 (0.69 to 1.43): outside (issue #125).
-- Giants by orbit and iron at 5 billion years are held in [forming](forming.md): 16.7 of 300 to 6000 Earths a hundred stars from 0.03 to 31 AU and 30.3 of 30 to 6000, Fulton and others (2021) 16.6 and 33.5, all their bins within the factor but the last (issue #119). 10.3 a hundred stars are thrown beyond 31 AU.
+- Giants of 300 Earths or more: NGPPS has 1.6 a disk that has one (Emsenhuber and others 2021, their table 6), and 2.42 bodies of 2 to 10 Earths inside 1 AU a star.
+- Chains of three or more caught bodies of an Earth or more inside 1 AU: Izidoro and others (2021) find at most 5 to 10 percent kept whole.
+- Giants of 30 Earths or more inside 5 AU: Kipping (2013) finds a mean stretch of 0.222 and 31 percent under 0.1 (his figure 3); too many are round here, most giants being alone (issue #124).
+- Planets of 0.3 to 3 Jupiters free or beyond 10 AU: Mróz and others (2017) find 0.05 a star and at most 0.25.
+- Planets of 0.33 to 6660 Earths free or beyond 10 AU: Sumi and others (2023) find 21 (+23/−13) a star, falling with the mass to the power 0.96 (0.69 to 1.43); too few here, falling too slowly (issue #125).
+- Giants by orbit and iron are held in [forming](forming.md), all bins of Fulton and others (2021) within the factor but the last (issue #119).
 
 Seen in transit: planets of 1 to 6000 Earths with periods under 100 days, each leaning about a node drawn at random, seen from 2000 directions a disk when the line of sight lies within the radius of the Sun over the orbit of its plane (chosen for play: no noise of a detector).
 

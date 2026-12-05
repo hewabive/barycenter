@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["src", "test", "bin", "gate", "census", "docs", "solar"]
+  "include": ["src", "test", "bin", "gate", "census", "docs", "forming", "solar"]
 }

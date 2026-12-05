@@ -21,6 +21,7 @@
     "gate": "pnpm --filter @barycenter/nature run gate",
     "census": "pnpm --filter @barycenter/nature run census",
     "solar": "pnpm --filter @barycenter/nature run solar",
+    "forming": "pnpm --filter @barycenter/nature run forming",
     "docs": "node packages/nature/bin/docs.ts",
     "serve": "pnpm --filter @barycenter/server run serve",
     "dev": "pnpm --parallel --filter @barycenter/server --filter @barycenter/client run dev",
