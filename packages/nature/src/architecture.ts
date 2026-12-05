@@ -469,7 +469,7 @@ export function hillStable(one: Orbiting, two: Orbiting, star: number): boolean 
 
 function rejectionOf(
   draw: InnerDraw,
-  giants: Orbiting[],
+  others: Orbiting[],
   star: number,
   edge: number,
 ): keyof Rejections | null {
@@ -481,12 +481,12 @@ function rejectionOf(
     return "own";
   }
   const outermost = planets[planets.length - 1];
-  const nearest = giants.find(({ orbit }) => orbit > edge);
+  const nearest = others.find(({ orbit }) => orbit > edge);
   if (nearest !== undefined && !hillStable(outermost, nearest, star)) {
     return "nearest";
   }
-  const inside = giants.filter(({ orbit }) => orbit <= edge);
-  if (inside.some((giant) => planets.some((planet) => !hillStable(planet, giant, star)))) {
+  const inside = others.filter(({ orbit }) => orbit <= edge);
+  if (inside.some((other) => planets.some((planet) => !hillStable(planet, other, star)))) {
     return "inside";
   }
   return null;
@@ -494,13 +494,13 @@ function rejectionOf(
 
 export function innerAmongOf(
   star: { mass: number; heat: number },
-  giants: Orbiting[],
+  others: Orbiting[],
   world: number,
   zone: number,
 ): Conditioned {
   const seed = innerSeedOf(world, zone);
   const edge = orbitOf(PERIOD_SPAN[1] * DAY, star.mass);
-  const sorted = [...giants].sort((one, two) => one.orbit - two.orbit);
+  const sorted = [...others].sort((one, two) => one.orbit - two.orbit);
   const rejected: Rejections = { own: 0, nearest: 0, inside: 0 };
   let first = 0;
   for (let candidate = 0; candidate < TRIES.candidates; candidate++) {

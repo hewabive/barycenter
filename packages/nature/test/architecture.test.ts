@@ -201,7 +201,7 @@ test("Hill stability in the AMD form meets Petit and others 2018", () => {
   assert.equal(hillStable(inner, giant, SUN_MASS), hillStable(giant, inner, SUN_MASS));
 });
 
-test("inner systems beside giants are drawn again until one passes, and counted", () => {
+test("inner systems beside other bodies are drawn again until one passes, and counted", () => {
   const star = { mass: SUN_MASS, heat: G2V };
   const lone = Array.from({ length: 400 }, (_, world) => innerAmongOf(star, [], world, 0));
   assert.ok(
@@ -215,17 +215,32 @@ test("inner systems beside giants are drawn again until one passes, and counted"
     stretch: 0.25,
     ...flat,
   };
+  const light: Orbiting = {
+    mass: 0.05 * EARTH_MASS,
+    orbit: 0.95 * ASTRONOMICAL_UNIT,
+    stretch: 0,
+    ...flat,
+  };
   const hot: Orbiting = {
-    mass: 300 * EARTH_MASS,
+    mass: EARTH_MASS,
     orbit: 0.1 * ASTRONOMICAL_UNIT,
     stretch: 0,
     ...flat,
   };
-  const beside = Array.from({ length: 400 }, (_, world) => innerAmongOf(star, [near], world, 0));
-  assert.ok(beside.some(({ rejected }) => rejected.nearest > 0));
-  for (const { planets } of beside) {
-    const outermost = planets.at(-1);
-    assert.ok(outermost === undefined || hillStable(outermost, near, SUN_MASS));
+  for (const other of [near, light]) {
+    const beside = Array.from({ length: 400 }, (_, world) =>
+      innerAmongOf(
+        star,
+        [near, light].filter((one) => one.orbit >= other.orbit),
+        world,
+        0,
+      ),
+    );
+    assert.ok(beside.some(({ rejected }) => rejected.nearest > 0));
+    for (const { planets } of beside) {
+      const outermost = planets.at(-1);
+      assert.ok(outermost === undefined || hillStable(outermost, other, SUN_MASS));
+    }
   }
   const inside = Array.from({ length: 400 }, (_, world) => innerAmongOf(star, [hot], world, 0));
   assert.ok(inside.some(({ rejected }) => rejected.inside > 0));

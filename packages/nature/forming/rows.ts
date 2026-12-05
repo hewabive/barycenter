@@ -1041,8 +1041,8 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     conditioned.length === 0
       ? []
       : [
-          `Inner systems drawn again for the giants: ${mean(rejections).toFixed(3)} candidates rejected a system on the mean, ${byTest[0]} by their own deficit, ${byTest[1]} by Hill stability against the nearest giant beyond 300 days and ${byTest[2]} against a giant inside them; ${Math.max(0, ...rejections)} at most; ${((100 * rejections.filter((count) => count > 0).length) / count).toFixed(1)} % of systems rejected one or more.`,
-          `Systems left with no inner planets because of a giant, the first candidate having some: ${conditioned.filter(({ emptied }) => emptied).length} of ${count}, ${conditioned.filter(({ exhausted }) => exhausted).length} of them when every candidate failed.`,
+          `Inner systems drawn again for the other bodies: ${mean(rejections).toFixed(3)} candidates rejected a system on the mean, ${byTest[0]} by their own deficit, ${byTest[1]} by Hill stability against the innermost body beyond 300 days and ${byTest[2]} against a body inside them; ${Math.max(0, ...rejections)} at most; ${((100 * rejections.filter((count) => count > 0).length) / count).toFixed(1)} % of systems rejected one or more.`,
+          `Systems left with no inner planets by the test, the first candidate having some: ${conditioned.filter(({ emptied }) => emptied).length} of ${count}, ${conditioned.filter(({ exhausted }) => exhausted).length} of them when every candidate failed.`,
         ];
   return [
     shared(

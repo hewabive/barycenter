@@ -29,11 +29,13 @@
 - That deficit is shared by mass, and each share is split at random, evenly over all splits, among the stretch along and across the line of the nearest point and the sine of the lean, the sum of their squares being the share over the round momentum times two less itself (He and others 2020, their equations 32 and 33). The node is drawn evenly.
 - The deficit is reckoned with the masses before the loss, where He and Ford take those after: a tenth apart at most below 20 Earths.
 
-## Beside giants
+## Beside other bodies
 
-- `innerAmongOf` draws the inner planets of a zone given its giants, bodies of 30 Earths or more with their masses, orbits, stretches and leans. It draws whole candidates, the share of hosts too, the first from the stream of `innerOf` and each next from its own, and keeps the first that passes; a candidate with no planet passes. So the inner planets and the giants are drawn apart and tied by the test alone, and stars with giants keep fewer inner planets only where the test turns them away.
-- The test holds each part stable on its own, as the Solar System is (Laskar and Petit 2017, their section 5.4.1; He and others 2020, their section 4.4): the candidate's own deficit at or under its critical one; its outermost planet and the nearest giant beyond 300 days Hill stable; and every planet Hill stable with each giant inside 300 days.
-- Two bodies are Hill stable when the deficit of the pair, about the plane of their whole momentum and over the round momentum of the outer, lies under γ√α + 1 − (1 + γ)^(3/2) √(α/(γ + α) · (1 + 3^(4/3) ε^(2/3) γ/(1 + γ)²)), γ being the mass of the inner over the outer, α their half-axes and ε their masses over the star's (Petit and others 2018, their equation 30). The bound is sufficient, not necessary, and falls with γ: a light planet passes beside a giant whose orbit is near round or far, so the test keeps heavier outermost planets beside giants than the draw alone gives.
+- `innerAmongOf` draws the inner planets of a zone given its other bodies, of any mass, with their masses, orbits, stretches and leans. It draws whole candidates, the share of hosts too, the first from the stream of `innerOf` and each next from its own, and keeps the first that passes; a candidate with no planet passes.
+- The test holds each part stable on its own, as the Solar System is (Laskar and Petit 2017, their section 5.4.1; He and others 2020, their section 4.4): the candidate's own deficit at or under its critical one; its outermost planet and the innermost body beyond 300 days Hill stable, whatever their masses; and every planet Hill stable with each body inside 300 days.
+- Two bodies are Hill stable when the deficit of the pair, about the plane of their whole momentum and over the round momentum of the outer, lies under γ√α + 1 − (1 + γ)^(3/2) √(α/(γ + α) · (1 + 3^(4/3) ε^(2/3) γ/(1 + γ)²)), γ being the mass of the inner over the outer, α their half-axes and ε their masses over the star's (Petit and others 2018, their equation 30).
+- The bound is sufficient, not necessary, and falls with γ: a light planet passes beside a giant only if their orbits are near round or far apart. So does any planet beside a far lighter body, the deficit counted over its round momentum. So the test keeps heavier outermost planets than the draw beside giants, lighter beside small bodies, and fewer lone planets, whose stretch is wide.
+- Their appendix B holds the bound for γ from about ε^(1/3) to ε^(−1/3); beside a body lighter than that it is not checked.
 - Rejections are counted by test. After 100 candidates (`TRIES`; chosen: a numerical setting) none is kept, and that is recorded.
 
 ## Streams
@@ -42,7 +44,7 @@
 
 ## On the forming sheet
 
-- `pnpm forming --layout layer` lays the ladder of [layout](layout.md) round each Sun disk of [forming](forming.md) and its Sun, keeps its bodies beyond 300 days and sets the planets of this layer inside them, drawn beside the ladder's giants there, as laid, with no tide or later life, in [its sheet](../generated/forming-layer.md). Its lines give the candidates rejected a system and the systems a giant left with no inner planet.
+- `pnpm forming --layout layer` lays the ladder of [layout](layout.md) round each Sun disk of [forming](forming.md) and its Sun, keeps its bodies beyond 300 days and sets the planets of this layer inside them, drawn beside those bodies, as laid, with no tide or later life, in [its sheet](../generated/forming-layer.md). Its lines give the candidates rejected a system and the systems the test left with no inner planet.
 - Its inputs there: every row of Kepler's planets, `hsu`, `seen`, `periods`, `apart` and `heavier`, as HM-C was fit to their counts, periods, ratios of periods, times of transit and ratios of depth (He and Ford 2026, their section 2.3.2); and those the ladder's bodies beyond 300 days drew from, `giants-300`, `giants-30`, `orbit-5` to `orbit-8-10`, `stretch` and `round`.
 - Held: `orbit-0` to `orbit-4`, where only the planets of this layer lie and no fit it draws from used the giants of Fulton and others (2021); the iron rows and the free planets, as for the ladder.
 
@@ -64,7 +66,7 @@
 - Among planets of several, the stretch is 0.066 and the lean 2.3 degrees on the median, where He and Ford (2026, section 3.3.3) give about 0.07 and 2 degrees.
 - By the number of planets, from 2 to 10, the medians lie 1.1 to 1.9 times above the laws He and others (2020, their equations 50 and 51) fit for their own model, 0.031 and 1.10 degrees at five falling with the power −1.74 and −1.73, and fall with the power −1.5. He and Ford (2026) find those of HM-C about twice those of that model, as its masses within a system are alike.
 - Every system of several lies at or under its critical deficit, and each pair of neighbours passes both tests on round orbits.
-- On the forming sheet the layer meets each row of Kepler it was fit to within the factor of two but three, whose causes are in [transits](transits.md).
-- The tie rows within a factor of two of each work, wide as the works disagree: the test alone ties the two parts, and it can only take inner planets from stars with giants, so it cannot give the rise the works of Zhu and Wu (2018) and Rosenthal and others (2022) find.
-- In the integrator (`nbody.ts`), over 100 000 turns of their innermost body, the layer's systems should lose no inner planet against a giant, and none does. They lose more bodies than the ladder's, nearly all the ladder's small bodies just beyond 300 days against the layer's outermost planet, a pair the test does not see and that fails it: an open flaw.
+- On the forming sheet the layer meets each row of Kepler it was fit to within the factor of two but five, whose causes are in [transits](transits.md).
+- The tie rows within a factor of two of each work, wide as the works disagree: the test alone ties the two parts, and it only turns inner planets away, so it cannot give the rise the works of Zhu and Wu (2018) and Rosenthal and others (2022) find.
+- In the integrator (`nbody.ts`), over 100 000 turns of their innermost body, the layer's systems should lose no body across 300 days, and none does; they lose about as rarely as the ladder's, a planet to its neighbour inside the layer.
 - Not held here: radii and the valley, stars other than those of the Sun's mass, metals, giants of the layer's own, and planets under 3 days against published counts.
