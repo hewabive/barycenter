@@ -879,7 +879,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
   const frozen = (FRONT.growth * dustOf(0)) ** (2 / 3);
   const lit = {
     time: Number.NaN,
-    heats: { lit: 0, fed: 0, evaporating: 0 },
+    heats: { lit: 0, fed: 0, evaporating: 0, inner: 0 },
     front: 0,
     made: 0,
     share: 0,

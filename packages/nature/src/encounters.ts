@@ -497,8 +497,23 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       const freed = momentum - totalsOf(kept, star).momentum;
       out = plus(out, { mass: massOf(lost.slack), energy: 0, momentum: freed });
       thrown.push(lost.slack);
-    } else if (!settle(kept, energy, momentum, star)) {
-      unsettled++;
+    } else {
+      const drawn = kept.map(({ orbit, stretch, tilt }) => ({ orbit, stretch, tilt }));
+      if (!settle(kept, energy, momentum, star)) {
+        if (lost.down.length > 0 && kept.length > 0 && energy < 0) {
+          for (const [index, planet] of kept.entries()) {
+            Object.assign(planet, drawn[index]);
+          }
+          const factor = totalsOf(kept, star).energy / energy;
+          for (const planet of kept) {
+            planet.orbit *= factor;
+          }
+          const spun = momentum - totalsOf(kept, star).momentum;
+          onto = plus(onto, { mass: 0, energy: 0, momentum: spun });
+        } else {
+          unsettled++;
+        }
+      }
     }
     for (const planet of fresh) {
       since.set(planet.id, time);

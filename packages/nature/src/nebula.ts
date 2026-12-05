@@ -20,6 +20,7 @@ export interface Heats {
   lit: number;
   fed: number;
   evaporating: number;
+  inner: number;
 }
 
 export interface GasDisk {
@@ -165,6 +166,7 @@ export function heatsOf(
   feed: number,
   metals: number,
   viscosity = VISCOSITY,
+  inner = 0,
 ): Heats {
   const suns = mass / SUN_MASS;
   const sound = BOLTZMANN / (GAS_WEIGHT * DALTON);
@@ -180,26 +182,34 @@ export function heatsOf(
       (viscosity / FED.viscosity) ** -0.25 *
       10 ** (FED.opacity * metals),
     evaporating: (EVAPORATING.opacity * dense) / opacityOf(1, metals),
+    inner,
   };
 }
 
 const litOf = (heats: Heats, au: number) => heats.lit * au ** -LIT.fall;
-const grainsOf = (heats: Heats, au: number) => heats.fed * au ** -FED.fall;
-const evaporatingOf = (heats: Heats, au: number) =>
-  (grainsOf(heats, au) ** 4 * heats.evaporating * au ** -3) ** EVAPORATING.power;
-const fedOf = (heats: Heats, au: number) => Math.min(grainsOf(heats, au), evaporatingOf(heats, au));
+const taperOf = (heats: Heats, orbit: number) => Math.max(0, 1 - Math.sqrt(heats.inner / orbit));
+const grainsOf = (heats: Heats, au: number, taper: number) =>
+  heats.fed * au ** -FED.fall * Math.sqrt(taper);
+const evaporatingOf = (heats: Heats, au: number, taper: number) =>
+  (grainsOf(heats, au, taper) ** 4 * heats.evaporating * taper * au ** -3) ** EVAPORATING.power;
+const fedOf = (heats: Heats, au: number, taper: number) =>
+  Math.min(grainsOf(heats, au, taper), evaporatingOf(heats, au, taper));
 
 export function heatOf(heats: Heats, orbit: number): number {
   const au = orbit / ASTRONOMICAL_UNIT;
-  return Math.max(litOf(heats, au), fedOf(heats, au));
+  return Math.max(litOf(heats, au), fedOf(heats, au, taperOf(heats, orbit)));
 }
 
 export function heatFallOf(heats: Heats, orbit: number): number {
   const au = orbit / ASTRONOMICAL_UNIT;
-  if (fedOf(heats, au) <= litOf(heats, au)) {
+  const taper = taperOf(heats, orbit);
+  if (fedOf(heats, au, taper) <= litOf(heats, au)) {
     return LIT.fall;
   }
-  return grainsOf(heats, au) <= evaporatingOf(heats, au) ? FED.fall : EVAPORATING.fall;
+  const steep = (1 - taper) / (2 * taper);
+  return grainsOf(heats, au, taper) <= evaporatingOf(heats, au, taper)
+    ? FED.fall - steep / 2
+    : EVAPORATING.fall - 3 * EVAPORATING.power * steep;
 }
 
 export function corotationOf(mass: number, turn = TURN): number {
@@ -233,7 +243,8 @@ export function gasDiskOf(
   const end = Math.min(SELF_LIFE, Math.max(switched, mass / (fed(1) + blown)));
   const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
   const feedAt = (time: number) => (time < end ? fed(stretched(time)) : 0);
-  const heatsAt = (time: number) => heatsOf(star.mass, star.glow(time), feedAt(time), metals);
+  const heatsAt = (time: number) =>
+    heatsOf(star.mass, star.glow(time), feedAt(time), metals, VISCOSITY, inner);
   const heatAt = (orbit: number, time: number) => heatOf(heatsAt(time), orbit);
   return {
     mass,

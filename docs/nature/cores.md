@@ -4,7 +4,7 @@ One core is followed from its seed through its star's gas until the gas ends or 
 
 ## The disk a core sees
 
-- A made disk (`mediumOf`) gives the core the gas, heat and height of [young-disks](young-disks.md). Its surface falls as r to the power 1 + r/R − √(r_in/r)/(2(1 − √(r_in/r))), R its radius stretched by its age and r_in its inner edge, where it thins to nought, its heat as r^(-9/8) where its gas warms it and r^(-3/7) where its star does (Liu and others 2019), r^(-15/61) where its grains evaporate (Bell and Lin 1994), its pressure as the surface, half the heat and 3/2.
+- A made disk (`mediumOf`) gives the core the gas, heat and height of [young-disks](young-disks.md). Its surface falls as r to the power 1 + r/R − √(r_in/r)/(2(1 − √(r_in/r))), R its radius stretched by its age and r_in its inner edge, where it thins to nought, its heat as r^(-9/8) where its gas warms it and r^(-3/7) where its star does (Liu and others 2019), r^(-15/61) where its grains evaporate (Bell and Lin 1994), less near r_in, its pressure as the surface, half the heat and 3/2.
 - Pebbles grow from the dust at a front moving out as the age to the 2/3 and carry in the dust it sweeps up (Lambrechts and Johansen 2014, their equations 10 and 11), at their efficiency of 0.05, their 0.5 over 10, from the disk as it lay at birth (Shibata and Helled 2025, their equation 17 and appendix A).
 - The dust is the share of the cloud solid at the heat of the front (`solidsOf`), the front first placed where it would stand with all ices frozen (chosen for play). Inside the front the flux is less by what is vapour at the heat of the core (chosen for play); outside it, none.
 - Their Stokes number is that of pebbles whose drift sets their surface (Lambrechts and Johansen 2014, their equations 20 and 24, efficiency 0.5).
@@ -30,7 +30,7 @@ One core is followed from its seed through its star's gas until the gas ends or 
 ## Migration
 
 - The core moves by the torque of Paardekooper and others (2011, their equations 50 to 53), a Lindblad and a corotation part of horseshoe and linear terms, barotropic and entropic, each over γ (their equation 46): 1.4 (Bitsch and others 2015b) where the gas keeps its heat over a turn, 1 where heat diffuses at once. Viscosity saturates both sides, the diffusion of heat the entropic side (their equations 19 and 40 to 42).
-- Heat diffuses as radiation, 16γ(γ−1)σT⁴/(3κρ²H²Ω²) (`CONDUCTION`), ρ the midplane gas and κ its opacity as in its heat, of grains (Liu and others 2019) and past them of their evaporation (Bell and Lin 1994), as in NGPPS (Emsenhuber and others 2021a, their section 3.2.1). Paardekooper and others print a quarter of it (their equation 34).
+- Heat diffuses as radiation, 16γ(γ−1)σT⁴/(3κρ²H²Ω²) (`CONDUCTION`), ρ the midplane gas and κ its opacity as in its heat, of grains (Liu and others 2019) and past them of their evaporation (Bell and Lin 1994), as in NGPPS (Emsenhuber and others 2021a). Paardekooper and others print a quarter of it (their equation 34).
 - The orbit changes at twice the torque over the mass, the distance and the turn, the torque in units of (q/h)²Σr⁴Ω², q the mass and h the height in shares of the star and the distance.
 - A gap slows it: the corotation part falls as e to the −K/20 and the whole torque by 1 + 0.04 K, K = q²/(h⁵α) (Kanagawa and others 2018, their equation 27, which their section 6 expects to hold where the gas keeps its heat).
 

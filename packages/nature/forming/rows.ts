@@ -40,29 +40,23 @@ const METAL_BINS = { from: -0.5, width: 0.15 };
 const SURVEYED = { reach: 2.5, pull: 20 };
 const FACTOR: [number, number] = [0.5, 2];
 const ORBITS_HELD = new Map<number, [number, number]>([
-  [0, [0.29, 2]],
-  [1, [0.49, 2]],
-  [9, [0.37, 2]],
+  [8, [0.22, 2]],
   [10, [0.25, 2]],
 ]);
 const METALS_HELD = new Map<number, [number, number]>([
   [0, [0, 2]],
   [1, [0, 2]],
-  [2, [0.5, 3]],
-  [3, [0.5, 3]],
 ]);
 const COUNTED = { reach: 4 ** (2 / 3), pull: 30 };
 const SLOPE_HELD: [number, number] = [1, 2.4];
 const SETTLED_HELD: [number, number] = [0, 0];
-const CLOSE_ISSUE = 118;
 const FAR_ISSUE = 119;
 const ORBIT_ISSUES = new Map<number, number>([
-  [0, CLOSE_ISSUE],
-  [1, CLOSE_ISSUE],
-  [9, FAR_ISSUE],
+  [8, FAR_ISSUE],
   [10, FAR_ISSUE],
 ]);
 const IRON_ISSUE = 120;
+const ROUND_ISSUE = 124;
 const FULL_ISSUE = 128;
 const COLD_ISSUE = 129;
 const TIGHT_ISSUE = 130;
@@ -265,6 +259,8 @@ export function besideOf(found: Disk[]): Beside[] {
   const jupiters = free.filter(
     ({ mass }) => mass >= JUPITERS[0] * jupiter && mass <= JUPITERS[1] * jupiter,
   );
+  const round = giants.filter(({ stretch }) => stretch < 0.1).length / Math.max(1, giants.length);
+  const roundBound: [number, number] = [62 / 396, 248 / 396];
   const rows: Beside[] = [
     {
       id: "stretch",
@@ -276,10 +272,10 @@ export function besideOf(found: Disk[]): Beside[] {
     },
     {
       id: "round",
-      made: giants.filter(({ stretch }) => stretch < 0.1).length / Math.max(1, giants.length),
+      made: round,
       target: 124 / 396,
-      bound: [62 / 396, 248 / 396],
-      issue: 124,
+      bound: roundBound,
+      issue: round >= roundBound[0] && round <= roundBound[1] ? null : ROUND_ISSUE,
       says: "those with stretch under 0.1 (Kipping 2013, fig. 3: 124 of 396)",
     },
     {

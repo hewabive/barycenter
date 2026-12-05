@@ -23,7 +23,7 @@ import { createRandom, type Random } from "../src/random.ts";
 const AU = ASTRONOMICAL_UNIT;
 const AGE = 5e9 * YEAR;
 const GAS = 0.95;
-const MADE = [4, 14, 19, 312, 624, 812];
+const MADE = [4, 14, 19, 312, 624, 757, 812];
 const within = (value: number, expected: number, factor: number, name: string) =>
   assert.ok(
     value >= expected / factor && value <= expected * factor,

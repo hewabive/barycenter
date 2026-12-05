@@ -396,7 +396,7 @@ test("the medium of a made disk carries pebbles inward of their growth front", (
 test("planetesimals hold the dust of the gas, tapered at its inner edge as NGPPS lays them", () => {
   const cloud = cloudOf(1);
   const made = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.5);
-  const disk = { ...made, heatsAt: () => ({ lit: 0, fed: 0, evaporating: 0 }) };
+  const disk = { ...made, heatsAt: () => ({ lit: 0, fed: 0, evaporating: 0, inner: 0 }) };
   const medium = mediumOf(disk, SUN_MASS, cloud);
   const held = medium.solidsIn?.(0, 1e4 * AU) ?? 0;
   const dust = solidsOf(cloud, 0).dust * disk.mass;

@@ -212,7 +212,6 @@ test("its gas is warmed through evaporating grains near its edge, as Bell and Li
   const heats = heatsOf(SUN_MASS, SUN_GLOW, rate, 0);
   const edge = 1.1 * corotationOf(SUN_MASS);
   const heat = heatOf(heats, edge);
-  near(heat / 1400, 1, 0.2, "Ogihara and others at the inner edge");
   assert.equal(heatFallOf(heats, edge), 15 / 61);
   const grains = heats.fed * (edge / AU) ** (-9 / 8);
   const sound = (BOLTZMANN * heat) / (GAS_WEIGHT * DALTON);
@@ -224,6 +223,31 @@ test("its gas is warmed through evaporating grains near its edge, as Bell and Li
   assert.ok(evaporating < 1e-3 * heat, "past the grains");
   const rich = heatsOf(SUN_MASS, SUN_GLOW, rate, 0.5);
   near(heatOf(rich, edge) / heat, 1, 1e-9, "at the dust of NGPPS");
+});
+
+test("its heat thins at its inner edge as its surface does", () => {
+  const rate = (1e-8 * SUN_MASS) / YEAR;
+  const inner = corotationOf(SUN_MASS);
+  const plain = heatsOf(SUN_MASS, SUN_GLOW, rate, 0);
+  const tapered = heatsOf(SUN_MASS, SUN_GLOW, rate, 0, 2e-3, inner);
+  const shareAt = (orbit: number) => 1 - Math.sqrt(inner / orbit);
+  near(heatOf(tapered, AU) / heatOf(plain, AU), Math.sqrt(shareAt(AU)), 1e-12, "grains");
+  const edge = 1.1 * inner;
+  near(
+    heatOf(tapered, edge) / heatOf(plain, edge),
+    shareAt(edge) ** (6 / 61),
+    1e-12,
+    "evaporating",
+  );
+  near(heatOf(tapered, edge) / 1400, 1, 0.2, "Ogihara and others at the inner edge");
+  for (const orbit of [1.02 * inner, edge, 1.5 * inner, 3 * inner, AU, 10 * AU]) {
+    const step = 1e-5;
+    const slope =
+      Math.log(heatOf(tapered, orbit * (1 + step)) / heatOf(tapered, orbit * (1 - step))) /
+      Math.log((1 + step) / (1 - step));
+    near(heatFallOf(tapered, orbit), -slope, 1e-4, `fall at ${orbit / inner}`);
+  }
+  assert.ok(heatFallOf(tapered, edge) < 0, "rising outward near the edge");
 });
 
 test("its gas is as opaque as its grains until they evaporate, then as Bell and Lin give it", () => {
