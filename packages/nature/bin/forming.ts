@@ -26,48 +26,61 @@ import {
   tagOf,
   whereOf,
 } from "../forming/rows.ts";
-import { DISKS, type Disk, ironsOf } from "../forming/seen.ts";
+import { DISKS, type Disk, type Host, hostOf, ironsOf } from "../forming/seen.ts";
+import { STAR_DISKS, STARS, type StarJudged, starJudgedOf, starLinesOf } from "../forming/stars.ts";
 
 interface Laying {
   shown: string;
+  stars: string;
   adapter: URL;
-  diskOf: (seed: number) => Disk;
+  diskOf: (seed: number, host?: Host) => Disk;
   forms: boolean;
   command: string;
   made: string;
+  round: string;
   cost: string;
 }
 
 const LAYOUTS: Record<LayoutName, Laying> = {
   module: {
     shown: "docs/generated/forming.md",
+    stars: "docs/generated/forming-stars.md",
     adapter: new URL("../forming/disks.ts", import.meta.url),
     diskOf,
     forms: true,
     command: "pnpm forming",
     made: "formed in their gas and carried by the encounters after it to 5 billion years",
+    round:
+      "formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years",
     cost: "Encounters cost",
   },
   ladder: {
     shown: "docs/generated/forming-ladder.md",
+    stars: "docs/generated/forming-stars-ladder.md",
     adapter: new URL("../forming/ladder.ts", import.meta.url),
     diskOf: ladderOf,
     forms: false,
     command: "pnpm forming --layout ladder",
     made: "each laid by the ladder of `layoutOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life",
+    round:
+      "each laid by the ladder of `layoutOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, and its leans, as laid, with no tide or later life",
     cost: "Laying costs",
   },
   layer: {
     shown: "docs/generated/forming-layer.md",
+    stars: "docs/generated/forming-stars-layer.md",
     adapter: new URL("../forming/layer.ts", import.meta.url),
     diskOf: layerOf,
     forms: false,
     command: "pnpm forming --layout layer",
     made: "each with the inner planets `innerAmongOf` draws inside 300 days beside the bodies the ladder of `layoutOf` lays beyond them, with the radii of its initial law, before any loss, as no radius is yet made from their masses, and those bodies, round a Sun of 5 billion years with their leans, as laid, with no tide or later life",
+    round:
+      "each with the inner planets `innerAmongOf` draws inside 300 days beside the bodies the ladder of `layoutOf` lays beyond them, with the radii of its initial law, before any loss, and those bodies, round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, with their leans, as laid, with no tide or later life. The inner planets carry the fit to stars of F2 to late K as it stands, its share of hosts by the colour of the star alone, so round M dwarfs and A stars they are the FGK fit carried, not yet a fit to them",
     cost: "Laying costs",
   },
 };
 const ROOT = new URL("../../../", import.meta.url);
+const STARRED = new URL("../forming/stars.ts", import.meta.url);
 const PARTS = 4;
 const KEPT = 16;
 const IMPORTED = /from "(\.{1,2}\/[^"]+\.ts)"/g;
@@ -93,25 +106,33 @@ function reachedFrom(start: URL, skipped: Set<string>): URL[] {
   return [...seen.values()].sort((one, two) => one.href.localeCompare(two.href));
 }
 
-function sheetOf(layout: LayoutName): URL {
-  return new URL(LAYOUTS[layout].shown, ROOT);
+function sheetOf(layout: LayoutName, stars = false): URL {
+  return new URL(stars ? LAYOUTS[layout].stars : LAYOUTS[layout].shown, ROOT);
 }
 
-function headNow(layout: LayoutName): string {
+const HOSTS = STARS.map((suns) => hostOf(suns, STAR_DISKS));
+
+function headNow(layout: LayoutName, stars = false): string {
   const others = Object.values(LAYOUTS)
     .filter((one) => one !== LAYOUTS[layout])
     .map(({ adapter }) => adapter.href);
-  const files = reachedFrom(new URL(import.meta.url), new Set(others));
+  const files = reachedFrom(
+    new URL(import.meta.url),
+    new Set(stars ? others : [...others, STARRED.href]),
+  );
   const hash = createHash("sha256");
   for (const file of files) {
     const bytes = readFileSync(file);
     hash.update(`${relative(fileURLToPath(ROOT), fileURLToPath(file))} ${bytes.length}\n`);
     hash.update(bytes);
   }
+  const command = `${LAYOUTS[layout].command}${stars ? " --stars" : ""}`;
+  const what = stars
+    ? `${STAR_DISKS} disks round each of ${STARS.length} stars of ${STARS.join(", ")} Suns with their clouds' metals, ${LAYOUTS[layout].round}.`
+    : `${DISKS} Sun disks with their clouds' metals, ${LAYOUTS[layout].made}.`;
   return (
-    `Made by \`${LAYOUTS[layout].command}\` from \`packages/nature/bin/forming.ts\` and the ${files.length - 1} ` +
-    `files it reaches, ${hash.digest("hex").slice(0, KEPT)}: ${DISKS} Sun disks with their ` +
-    `clouds' metals, ${LAYOUTS[layout].made}.`
+    `Made by \`${command}\` from \`packages/nature/bin/forming.ts\` and the ${files.length - 1} ` +
+    `files it reaches, ${hash.digest("hex").slice(0, KEPT)}: ${what}`
   );
 }
 
@@ -121,15 +142,24 @@ function partOf(part: number, layout: LayoutName): Disk[] {
     .map((seed) => LAYOUTS[layout].diskOf(seed));
 }
 
-async function made(layout: LayoutName): Promise<Disk[]> {
+function starPartOf(part: number, layout: LayoutName): Disk[][] {
+  return HOSTS.map((host) =>
+    Array.from({ length: STAR_DISKS }, (_, seed) => seed)
+      .filter((seed) => seed % PARTS === part)
+      .map((seed) => LAYOUTS[layout].diskOf(seed, host)),
+  );
+}
+
+async function inParts<T>(layout: LayoutName, stars: boolean, here: () => T): Promise<T[]> {
   const workers = Array.from(
     { length: PARTS - 1 },
-    (_, index) => new Worker(new URL(import.meta.url), { workerData: { part: index + 1, layout } }),
+    (_, index) =>
+      new Worker(new URL(import.meta.url), { workerData: { part: index + 1, layout, stars } }),
   );
   const together = Promise.all(
     workers.map(
       (worker) =>
-        new Promise<Disk[]>((done, fail) => {
+        new Promise<T>((done, fail) => {
           worker.once("message", done);
           worker.once("error", fail);
         }),
@@ -137,12 +167,21 @@ async function made(layout: LayoutName): Promise<Disk[]> {
   );
   together.catch(() => undefined);
   try {
-    const here = partOf(0, layout);
-    return [here, ...(await together)].flat();
+    const mine = here();
+    return [mine, ...(await together)];
   } catch (error) {
     await Promise.all(workers.map((worker) => worker.terminate()));
     throw error;
   }
+}
+
+async function made(layout: LayoutName): Promise<Disk[]> {
+  return (await inParts(layout, false, () => partOf(0, layout))).flat();
+}
+
+async function starsMade(layout: LayoutName): Promise<Disk[][]> {
+  const parts = await inParts(layout, true, () => starPartOf(0, layout));
+  return STARS.map((_, at) => parts.flatMap((part) => part[at]));
 }
 
 const shown = (value: number) => String(Number(value.toPrecision(3)));
@@ -237,9 +276,10 @@ function brokenOf(conserved: { id: string; count: number }[], shown: string): st
   });
 }
 
-function check(head: string, layout: LayoutName): void {
-  const { shown } = LAYOUTS[layout];
-  const sheet = existsSync(sheetOf(layout)) ? readFileSync(sheetOf(layout), "utf8") : null;
+function check(head: string, layout: LayoutName, stars: boolean): void {
+  const shown = stars ? LAYOUTS[layout].stars : LAYOUTS[layout].shown;
+  const path = sheetOf(layout, stars);
+  const sheet = existsSync(path) ? readFileSync(path, "utf8") : null;
   const lines = sheet?.split("\n") ?? [];
   const current = lines[0] === head;
   if (current) {
@@ -387,6 +427,106 @@ async function make(head: string, layout: LayoutName): Promise<void> {
   print(`${LAYOUTS[layout].shown}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
 }
 
+function starPageOf(
+  head: string,
+  layout: LayoutName,
+  judged: StarJudged,
+  conserved: Conserved[],
+  lines: string[],
+): string {
+  const { rows, tags, sigmas, score, spread } = judged;
+  const wheres = rows.map((row, index) =>
+    Number.isFinite(row.ours) ? whereOf(row, sigmas[index]) : "—",
+  );
+  const counted = rows.map((row, index) => countedOf(row, tags[index]));
+  const among = (where: string) =>
+    wheres.filter((one, index) => counted[index] && one === where).length;
+  const scored = counted.filter((one) => one).length;
+  const inputs = tags.filter((tag) => tag === "input").length;
+  const value = (number: number) => (Number.isFinite(number) ? shown(number) : "—");
+  return [
+    head,
+    "",
+    "## Score",
+    "",
+    `Each row is held to published data by the mass of the star, as the rows of the sheet of Sun disks are: their value within a factor of two, or their published span; out when beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks of each star combined in ln with their error where they give one, and near when beyond by less. A row counts the bodies round the stars it names, the mean of them where it names several, standing for a bin of the stars of its work by their masses. Masses are true masses, where radial velocities give the least, and a planet is seen by its own radius, with no eye of a survey. Each row is tagged for this layout as on the sheet of Sun disks: input where the layout drew from its data, not counted; held where nothing it draws from used its data; beside where it was made with them in sight. An out row names its open issue, or — if there is none.`,
+    "",
+    "| Score | Value | σ | What is counted |",
+    "| --- | ---: | ---: | --- |",
+    `| \`within\` | ${score.within} | ${shown(spread.within)} | counted rows of ${scored} within their bounds |`,
+    `| \`miss\` | ${shown(score.miss)} | ${shown(spread.miss)} | mean over the ${scored} counted rows of the absolute ln of ours over theirs, a factor of ${shown(Math.exp(score.miss))} |`,
+    `| \`near\` | ${among("near")} |  | counted rows beyond their bounds by less than twice their σ |`,
+    `| \`out\` | ${among("out")} |  | counted rows beyond their bounds by more than twice their σ |`,
+    `| \`input\` | ${inputs} |  | rows this layout drew from, shown and not counted |`,
+    "",
+    "## Rows",
+    "",
+    "| Row | Stars | Ours | σ | Theirs | Their error | Bound | Where | Tag | Issue | What is counted |",
+    "| --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- |",
+    ...rows.map((row, index) => {
+      const named = wheres[index] !== "out" ? "" : "—";
+      return `| \`${row.id}\` | ${row.covers.join(", ")} | ${value(row.ours)} | ${value(sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${tags[index]} | ${named} | ${row.says} |`;
+    }),
+    "",
+    "## Conservation",
+    "",
+    `\`${LAYOUTS[layout].command} --stars\` and its \`--check\` fail when one is above 0.`,
+    "",
+    "| Row | Disks | What is counted |",
+    "| --- | ---: | --- |",
+    ...conserved.map(({ id, count, says }) => `| \`${id}\` | ${count} | ${says} |`),
+    "",
+    "## Stars",
+    "",
+    ...lines.map((line) => `- ${line}`),
+    "",
+  ].join("\n");
+}
+
+async function makeStars(head: string, layout: LayoutName): Promise<void> {
+  const start = performance.now();
+  const disks = await starsMade(layout);
+  const judged = starJudgedOf(disks, layout);
+  const all = disks.flat();
+  const conserved = conservedOf(all);
+  const lines = [
+    ...starLinesOf(
+      disks,
+      HOSTS.map(({ age }) => age),
+    ),
+    ...linesOf(all, false).filter(
+      (line) => line.startsWith("Inner systems") || line.startsWith("Systems left"),
+    ),
+  ];
+  const sheet = starPageOf(head, layout, judged, conserved, lines);
+  if (headNow(layout, true) !== head) {
+    throw new Error("The code changed while its disks were made; nothing is written.");
+  }
+  writeFileSync(sheetOf(layout, true), sheet);
+  const scored = judged.rows.filter((row, index) => countedOf(row, judged.tags[index])).length;
+  print(
+    `Within ${judged.score.within} of ${scored} (σ ${shown(judged.spread.within)}), miss ${shown(judged.score.miss)} (σ ${shown(judged.spread.miss)}).`,
+  );
+  for (const [index, row] of judged.rows.entries()) {
+    const where = whereOf(row, judged.sigmas[index]);
+    print(
+      `  ${row.id} [${judged.tags[index]}] ${shown(row.ours)} σ ${shown(judged.sigmas[index])} (${shown(judged.sigmas[index] / Math.max(Math.abs(row.ours), 1e-12))}), bound ${shown(row.bound[0])} to ${shown(row.bound[1])}: ${where}`,
+    );
+  }
+  const broken = brokenOf(conserved, LAYOUTS[layout].stars);
+  for (const line of broken) {
+    print(`  ${line}`);
+  }
+  if (broken.length > 0) {
+    process.exitCode = 1;
+  }
+  const costs = all.map(({ cost }) => cost);
+  print(
+    `${LAYOUTS[layout].cost} ${(costs.reduce((sum, cost) => sum + cost, 0) / costs.length).toFixed(1)} ms a disk on the mean.`,
+  );
+  print(`${LAYOUTS[layout].stars}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
+}
+
 function isLayout(name: string): name is LayoutName {
   return Object.hasOwn(LAYOUTS, name);
 }
@@ -399,22 +539,32 @@ function layoutNamed(name: string): LayoutName {
 }
 
 if (!isMainThread) {
-  const { part, layout } = workerData as { part: number; layout: LayoutName };
-  parentPort?.postMessage(partOf(part, layout));
+  const { part, layout, stars } = workerData as {
+    part: number;
+    layout: LayoutName;
+    stars: boolean;
+  };
+  parentPort?.postMessage(stars ? starPartOf(part, layout) : partOf(part, layout));
 } else {
   const { values } = parseArgs({
     options: {
       check: { type: "boolean", default: false },
       compare: { type: "string" },
       layout: { type: "string", default: "module" },
+      stars: { type: "boolean", default: false },
     },
   });
   const layout = layoutNamed(values.layout);
-  const head = headNow(layout);
+  const head = headNow(layout, values.stars);
   if (values.check) {
-    check(head, layout);
+    check(head, layout, values.stars);
   } else if (values.compare !== undefined) {
+    if (values.stars) {
+      throw new Error("--compare takes the sheet of Sun disks only.");
+    }
     compare(head, values.compare, layout);
+  } else if (values.stars) {
+    await makeStars(head, layout);
   } else {
     await make(head, layout);
   }

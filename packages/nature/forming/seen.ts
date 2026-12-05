@@ -2,7 +2,7 @@ import { type Cloud, cloudOf, metalsOf } from "../src/cloud.ts";
 import { type Planet, sizeOf } from "../src/encounters.ts";
 import { lifeIn } from "../src/metals.ts";
 import { type GasDisk, gasDiskOf } from "../src/nebula.ts";
-import { EARTH_MASS, GRAVITY, HOUR, SUN_MASS, SUN_RADIUS, YEAR } from "../src/physics.ts";
+import { EARTH_MASS, GRAVITY, HOUR, SUN_MASS, SUN_RADIUS, starSpan, YEAR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 
 export interface Kept {
@@ -60,8 +60,26 @@ export interface Sun {
   gas: GasDisk;
 }
 
+export interface Host {
+  mass: number;
+  age: number;
+  count: number;
+  looked: boolean;
+}
+
 export const DISKS = 4000;
 export const AGE = 5e9 * YEAR;
+export const SUN: Host = { mass: SUN_MASS, age: AGE, count: DISKS, looked: true };
+
+export function hostOf(suns: number, count: number): Host {
+  const mass = suns * SUN_MASS;
+  return {
+    mass,
+    age: AGE * Math.min(1, starSpan(mass) / starSpan(SUN_MASS)),
+    count,
+    looked: false,
+  };
+}
 export const FABRYCKY = [1409, 243, 85, 28, 8, 1];
 
 const GLOW_STEPS = 400;
@@ -147,6 +165,18 @@ export function foundOf(depth: number, period: number, orbit: number, span: numb
   return vetted.most * gammaShareOf(vetted.shape, signal / vetted.scale);
 }
 
+export function unseen(): Seen {
+  return {
+    counts: Array.from({ length: FABRYCKY.length }, () => 0),
+    singles: [0, 0],
+    multis: [0, 0],
+    ratios: [],
+    apart: [],
+    heavier: [0, 0],
+    found: [0, 0, 0],
+  };
+}
+
 export function seenOf(bodies: Looked[], seed: number): Seen {
   const random = createRandom(seed + 7);
   const near = bodies.flatMap((planet) => {
@@ -172,15 +202,7 @@ export function seenOf(bodies: Looked[], seed: number): Seen {
       Math.cos(planet.tilt),
     ];
   });
-  const seen: Seen = {
-    counts: Array.from({ length: FABRYCKY.length }, () => 0),
-    singles: [0, 0],
-    multis: [0, 0],
-    ratios: [],
-    apart: [],
-    heavier: [0, 0],
-    found: [0, 0, 0],
-  };
+  const seen = unseen();
   const share = 1 / SEEN.looks;
   for (let look = 0; look < SEEN.looks; look++) {
     const z = 2 * random.next() - 1;
@@ -242,7 +264,7 @@ export function ironsOf(count: number): number[] {
   return Array.from({ length: count }, (_, seed) => cloudOf(seed + 1).iron);
 }
 
-export function sunOf(seed: number): Sun {
+export function sunOf(seed: number, host: Host = SUN): Sun {
   const cloud = cloudOf(seed + 1);
   const metals = metalsOf(cloud);
   const glows = new Map<number, number>();
@@ -252,11 +274,11 @@ export function sunOf(seed: number): Sun {
     if (known !== undefined) {
       return known;
     }
-    const shining = lifeIn(SUN_MASS, metals, Math.exp(key / GLOW_STEPS)).glow;
+    const shining = lifeIn(host.mass, metals, Math.exp(key / GLOW_STEPS)).glow;
     glows.set(key, shining);
     return shining;
   };
   const spin = createRandom((seed + 1) ^ SPIN_SALT).next();
-  const gas = gasDiskOf({ mass: SUN_MASS, glow }, cloud, (seed + 0.5) / DISKS, spin);
+  const gas = gasDiskOf({ mass: host.mass, glow }, cloud, (seed + 0.5) / host.count, spin);
   return { cloud, metals, gas };
 }

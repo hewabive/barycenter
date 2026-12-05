@@ -2,8 +2,8 @@ import { encountersOf, massOf, type Planet, sizeOf } from "../src/encounters.ts"
 import { formingOf } from "../src/forming.ts";
 import { trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, SUN_MASS, YEAR } from "../src/physics.ts";
-import { AGE, type Disk, type Kept, seenOf, sunOf } from "./seen.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, YEAR } from "../src/physics.ts";
+import { type Disk, type Host, type Kept, SUN, seenOf, sunOf, unseen } from "./seen.ts";
 
 const CHAIN = { least: 1, within: 1, members: 3 };
 
@@ -36,16 +36,16 @@ function chainOf(made: ReturnType<typeof formingOf>): number[] {
   return best.length >= CHAIN.members ? best : [];
 }
 
-export function diskOf(seed: number): Disk {
-  const { cloud, metals, gas } = sunOf(seed);
-  const made = formingOf(gas, SUN_MASS, cloud, { luck: seed + 1 });
+export function diskOf(seed: number, host: Host = SUN): Disk {
+  const { cloud, metals, gas } = sunOf(seed, host);
+  const made = formingOf(gas, host.mass, cloud, { luck: seed + 1 });
   const start = performance.now();
   const after = encountersOf(made, {
-    star: SUN_MASS,
-    age: AGE,
+    star: host.mass,
+    age: host.age,
     luck: seed + 1,
-    surfaceAt: (time) => lifeIn(SUN_MASS, metals, time).radius,
-    track: trackOf(SUN_MASS, null, metals),
+    surfaceAt: (time) => lifeIn(host.mass, metals, time).radius,
+    track: trackOf(host.mass, null, metals),
   });
   const cost = performance.now() - start;
   const chain = chainOf(made);
@@ -72,6 +72,6 @@ export function diskOf(seed: number): Disk {
     crossed: after.encounters.find(({ scattered }) => scattered.length >= 2)?.time,
     chain: chain.length > 0 ? chain.length : undefined,
     broken: chain.length > 0 && touched !== undefined ? touched.time / YEAR : undefined,
-    seen: seenOf(after.bodies, seed),
+    seen: host.looked ? seenOf(after.bodies, seed) : unseen(),
   };
 }

@@ -13,10 +13,19 @@ import {
   reachOf,
   STAR_CLEARANCE,
 } from "../src/layout.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, SUN_MASS, starDawn } from "../src/physics.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, starDawn } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { smooth } from "../src/spans.ts";
-import { AGE, type Disk, type Kept, type Looked, seenOf, sunOf } from "./seen.ts";
+import {
+  type Disk,
+  type Host,
+  type Kept,
+  type Looked,
+  SUN,
+  seenOf,
+  sunOf,
+  unseen,
+} from "./seen.ts";
 
 const SALTS = {
   star: 0x6a09e667,
@@ -32,6 +41,7 @@ export interface Laid {
   zone: Zone;
   looked: Looked[];
   cost: number;
+  host: Host;
 }
 
 function keptOf({ solids, gas, orbit, stretch, radius }: Looked): Kept {
@@ -43,9 +53,13 @@ function keptOf({ solids, gas, orbit, stretch, radius }: Looked): Kept {
   };
 }
 
-function zoneOf(seed: number, dice: (salt: number) => ReturnType<typeof createRandom>): Zone {
-  const { cloud, metals, gas } = sunOf(seed);
-  const sun = { ...starOf(SUN_MASS, AGE, dice(SALTS.star)), tilt: 0 };
+function zoneOf(
+  seed: number,
+  dice: (salt: number) => ReturnType<typeof createRandom>,
+  host: Host,
+): Zone {
+  const { cloud, metals, gas } = sunOf(seed, host);
+  const sun = { ...starOf(host.mass, host.age, dice(SALTS.star)), tilt: 0 };
   const centre = sun.physics;
   const inner = Math.max(INNER_EDGE * reachOf(centre.glow), STAR_CLEARANCE * centre.radius);
   return {
@@ -57,7 +71,7 @@ function zoneOf(seed: number, dice: (salt: number) => ReturnType<typeof createRa
     outer: Number.POSITIVE_INFINITY,
     lent: 0,
     beacons: [],
-    dawn: starDawn(SUN_MASS),
+    dawn: starDawn(host.mass),
     plane: "system",
     last: true,
     sun,
@@ -69,9 +83,9 @@ function zoneOf(seed: number, dice: (salt: number) => ReturnType<typeof createRa
   };
 }
 
-export function laidOf(seed: number): Laid {
+export function laidOf(seed: number, host: Host = SUN): Laid {
   const dice = (salt: number) => createRandom((seed + 1) ^ salt);
-  const zone = zoneOf(seed, dice);
+  const zone = zoneOf(seed, dice, host);
   const start = performance.now();
   const laying = layoutOf(
     zone,
@@ -81,7 +95,7 @@ export function laidOf(seed: number): Laid {
       youth: dice(SALTS.youth),
       dwarfs: dice(SALTS.dwarfs),
     },
-    AGE,
+    host.age,
     DETAIL,
   );
   const placed: Placed[] = [];
@@ -106,7 +120,7 @@ export function laidOf(seed: number): Laid {
     .sort((one, two) => one.physics.orbit - two.physics.orbit);
   const { leaned } = leanedOf(
     leaners,
-    smooth(zone.airy, GROWN_MOST, AGE),
+    smooth(zone.airy, GROWN_MOST, host.age),
     block,
     placing.value.scattered,
     zone.centre.radius,
@@ -127,10 +141,10 @@ export function laidOf(seed: number): Laid {
       },
     ];
   });
-  return { zone, looked, cost: performance.now() - start };
+  return { zone, looked, cost: performance.now() - start, host };
 }
 
-export function asLaid({ zone, looked, cost }: Laid, seed: number): Disk {
+export function asLaid({ zone, looked, cost, host }: Laid, seed: number): Disk {
   const bodies = looked.map(keptOf);
   return {
     iron: zone.cloud.iron,
@@ -149,6 +163,6 @@ export function asLaid({ zone, looked, cost }: Laid, seed: number): Disk {
     crossed: undefined,
     chain: undefined,
     broken: undefined,
-    seen: seenOf(looked, seed),
+    seen: host.looked ? seenOf(looked, seed) : unseen(),
   };
 }

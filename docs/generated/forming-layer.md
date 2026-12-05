@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout layer` from `packages/nature/bin/forming.ts` and the 69 files it reaches, 8b503fb42e2ac261: 4000 Sun disks with their clouds' metals, each with the inner planets `innerAmongOf` draws inside 300 days beside the bodies the ladder of `layoutOf` lays beyond them, with the radii of its initial law, before any loss, as no radius is yet made from their masses, and those bodies, round a Sun of 5 billion years with their leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout layer` from `packages/nature/bin/forming.ts` and the 69 files it reaches, b59cbad2af918cbd: 4000 Sun disks with their clouds' metals, each with the inner planets `innerAmongOf` draws inside 300 days beside the bodies the ladder of `layoutOf` lays beyond them, with the radii of its initial law, before any loss, as no radius is yet made from their masses, and those bodies, round a Sun of 5 billion years with their leans, as laid, with no tide or later life.
 
 ## Score
 

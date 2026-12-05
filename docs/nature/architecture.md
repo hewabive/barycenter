@@ -1,6 +1,6 @@
 # The architecture of inner planets
 
-`innerOf` in `architecture.ts` draws the small planets of a star inside 300 days from the model HM-C of He and Ford (2026), Run 1, whose orbits are those of the AMD-stable model of He and others (2020). It is a module not yet read: the generator lays planets by the ladder of [layout](layout.md). Its numbers are the fit's own, read from the journal text, which agrees with the preprint in every number taken.
+`innerOf` in `architecture.ts` draws the small planets of a star inside 300 days from the model HM-C of He and Ford (2026), Run 1, whose orbits are those of the AMD-stable model of He and others (2020). It is a module not yet read: the generator lays planets by the ladder of [layout](layout.md). Its numbers are the fit's own, read from the journal text, which agrees with the preprint in each.
 
 ## A star and its clusters
 
@@ -59,7 +59,7 @@
 
 ## How close is close enough
 
-- The tests of `architecture.test.ts` hold the draw to the intrinsic numbers of the papers themselves, within their errors, for stars of the Sun's mass.
+- The tests of `architecture.test.ts` hold the draw to the intrinsic numbers of the papers, within their errors, for stars of the Sun's mass.
 - At G2V 0.89 of stars have a planet from 3 to 300 days, where He and others (2020) give 0.86 (+0.08/−0.06).
 - At the median colour of their stars, 0.81, there are 2.56 planets a star from 3 to 300 days, where He and Ford (2026, table 2) give 2.49 (+0.23/−0.13).
 - From 3 to 50 days there are 0.237 to 0.245 planets of 3 to 10 Earths a star, with the envelope of a tenth lost or kept, where they give 0.22 (+0.02/−0.01), 0.28 of 1 to 3 Earths, where they give 0.27 (+0.03/−0.02), and 0.009 of 50 to 1000 Earths from 3 to 11 days, where they give 0.008 (+0.006/−0.004).
@@ -68,5 +68,5 @@
 - Every system of several lies at or under its critical deficit, and each pair of neighbours passes both tests on round orbits.
 - On the forming sheet the layer meets each row of Kepler it was fit to within the factor of two but five, whose causes are in [transits](transits.md).
 - The tie rows within a factor of two of each work, wide as the works disagree: the test alone ties the two parts, and it only turns inner planets away, so it cannot give the rise the works of Zhu and Wu (2018) and Rosenthal and others (2022) find.
-- In the integrator (`nbody.ts`), over 100 000 turns of their innermost body, the layer's systems should lose no body across 300 days, and none does; they lose about as rarely as the ladder's, a planet to its neighbour inside the layer.
-- Not held here: radii and the valley, stars other than those of the Sun's mass, metals, giants of the layer's own, and planets under 3 days against published counts.
+- In the integrator (`nbody.ts`), over 100 000 turns of their innermost body, the layer's systems lose no body across 300 days; they lose about as rarely as the ladder's, a planet to its neighbour inside the layer.
+- Not held here: radii and the valley, other stars, where [a sheet](../generated/forming-stars-layer.md) carries the FGK fit, metals, giants of the layer's own, and planets under 3 days against published counts.

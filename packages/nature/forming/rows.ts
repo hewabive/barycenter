@@ -257,7 +257,7 @@ function starsOf(irons: number[]): number[] {
   return stars;
 }
 
-function spreadOf(
+export function spreadOf(
   value: number,
   parts: { weight: number; error: [number, number] }[],
   from: string,
@@ -272,7 +272,7 @@ function spreadOf(
   };
 }
 
-const factorOf = (theirs: number): [number, number] => [theirs / FACTOR, theirs * FACTOR];
+export const factorOf = (theirs: number): [number, number] => [theirs / FACTOR, theirs * FACTOR];
 
 function hostsOf(disks: Disk[], { reach, pull }: { reach: number; pull: number }): boolean[] {
   const pullOf = (orbit: number, mass: number) =>
@@ -284,17 +284,23 @@ function hostsOf(disks: Disk[], { reach, pull }: { reach: number; pull: number }
 }
 
 function slopeOfIron(disks: Disk[], hosts: boolean[]): number {
+  return slopeOf(
+    disks.map(({ iron }) => Math.LN10 * iron),
+    hosts,
+  );
+}
+
+export function slopeOf(lifts: number[], hosts: boolean[]): number {
   const count = hosts.filter((host) => host).length;
-  if (count === 0 || count === disks.length) {
+  if (count === 0 || count === lifts.length) {
     return 0;
   }
-  const lifts = disks.map(({ iron }) => Math.LN10 * iron);
   const likelihoodOf = (level: number, slope: number) =>
     lifts.reduce((sum, lift, index) => {
       const chance = Math.min(FIT.most, Math.exp(level + slope * lift));
       return sum + Math.log(hosts[index] ? chance : 1 - chance);
     }, 0);
-  let [level, slope] = [Math.log(count / disks.length), 0];
+  let [level, slope] = [Math.log(count / lifts.length), 0];
   let best = likelihoodOf(level, slope);
   for (let round = 0; round < FIT.rounds; round++) {
     let [toLevel, toSlope, levels, both, slopes] = [0, 0, 0, 0, 0];
@@ -831,7 +837,7 @@ export function scoreOf(rows: Row[]): Score {
   };
 }
 
-const deviationOf = (values: number[]) => {
+export const deviationOf = (values: number[]) => {
   const middle = mean(values);
   return Math.sqrt(
     values.reduce((sum, value) => sum + (value - middle) ** 2, 0) / Math.max(1, values.length - 1),
