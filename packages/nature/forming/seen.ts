@@ -22,6 +22,12 @@ export interface Seen {
   found: [number, number, number];
 }
 
+export interface Conditioning {
+  rejected: number[];
+  emptied: boolean;
+  exhausted: boolean;
+}
+
 export interface Disk {
   iron: number;
   cost: number;
@@ -40,6 +46,7 @@ export interface Disk {
   chain: number | undefined;
   broken: number | undefined;
   seen: Seen;
+  conditioned?: Conditioning;
 }
 
 export type Looked = Pick<Planet, "solids" | "gas" | "orbit" | "stretch" | "tilt"> & {

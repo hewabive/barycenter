@@ -147,6 +147,76 @@ const LEAST = 30;
 const GIANT = 30;
 const JUPITERS = [0.3, 3];
 const FREE = { least: 0.33, most: 6660, wide: 10 };
+const LINKED = {
+  rosenthal: { inner: [2, 30, 0.023, 1], outer: [30, 6000, 0.23, 10] },
+  bonomo2023: { small: [1, 20, 100], sizes: [1, 4], cold: [0.3, 13, 1, 10] },
+  bonomo2025: { small: [1, 20, 100], cold: [0.5, 20, 1, 10] },
+  zhu: { small: [1, 20, 400], cold: [0.3, 400, 8000] },
+};
+const LINK_ROWS: {
+  id: string;
+  theirs: number;
+  error: [number, number];
+  from: string;
+  says: string;
+}[] = [
+  {
+    id: "rv-inner",
+    theirs: 0.276,
+    error: [0.048, 0.058],
+    from: "Rosenthal and others 2022, table 2",
+    says: "stars with a planet of 2 to 30 Earths from 0.023 to 1 AU (Rosenthal 2022: P(I), from radial velocities)",
+  },
+  {
+    id: "cold-inner",
+    theirs: 0.41,
+    error: [0.13, 0.15],
+    from: "Rosenthal and others 2022, table 2",
+    says: "of those, stars with a giant of 30 to 6000 Earths from 0.23 to 10 AU (Rosenthal 2022: P(O|I), against P(O) 0.176)",
+  },
+  {
+    id: "inner-cold",
+    theirs: 0.42,
+    error: [0.13, 0.17],
+    from: "Rosenthal and others 2022, table 2",
+    says: "of stars with such a giant, those with such an inner planet (Rosenthal 2022: P(I|O), against P(I) 0.276)",
+  },
+  {
+    id: "cold-small-2023",
+    theirs: 0.093,
+    error: [0.029, 0.077],
+    from: "Bonomo and others 2023, section 4.2",
+    says: "of stars with a planet of 1 to 20 Earths and 1 to 4 Earth radii inside 100 days, those with a giant of 0.3 to 13 Jupiters from 1 to 10 AU (Bonomo 2023, against 0.202 of all stars by Wittenmyer and others 2020)",
+  },
+  {
+    id: "cold-small-2025",
+    theirs: 0.111,
+    error: [0.018, 0.025],
+    from: "Bonomo and others 2025, section 4.1",
+    says: "of stars with a planet of 1 to 20 Earths inside 100 days, those with a giant of 0.5 to 20 Jupiters from 1 to 10 AU (Bonomo 2025, against 0.098)",
+  },
+  {
+    id: "small-cold-2025",
+    theirs: 0.32,
+    error: [0.11, 0.11],
+    from: "Bonomo and others 2025, section 4.1",
+    says: "of stars with such a giant, those with such a planet (Bonomo 2025, by Bayes from P(SP) 0.281 of Rosenthal 2022)",
+  },
+  {
+    id: "cold-super",
+    theirs: 0.32,
+    error: [0.08, 0.08],
+    from: "Zhu and Wu 2018, section 4",
+    says: "of stars with a planet of 1 to 20 Earths inside 400 days, those with a giant of 0.3 Jupiters or more from 400 to 8000 days (Zhu and Wu 2018, against 0.10)",
+  },
+  {
+    id: "super-cold",
+    theirs: 0.9,
+    error: [0.2, 0.2],
+    from: "Zhu and Wu 2018, section 2.2",
+    says: "of stars with such a giant, those with such a planet (Zhu and Wu 2018, by Bayes from P(SE) 0.30)",
+  },
+];
 const LADDER_INPUTS = /^(giants-\d+|orbit-[\d-]+|stretch|round|seen-together)$/;
 const LADDER_BESIDE = new Set(["seen-2", "seen-3", "seen-alone"]);
 const LAYER_INPUTS =
@@ -474,6 +544,17 @@ export function targetsOf(irons: number[]): Target[] {
   targets.push(
     ...besides.map((target) => ({ ...target, shown: shownOf(target.theirs), error: null })),
   );
+  for (const { id, theirs, error, from, says } of LINK_ROWS) {
+    targets.push({
+      id,
+      theirs,
+      shown: String(theirs),
+      bound: [theirs / FACTOR, Math.min(1, theirs * FACTOR)],
+      error: spreadOf(theirs, [{ weight: 1, error }], from),
+      issues: {},
+      says,
+    });
+  }
   HSU.rates.forEach((rates, band) => {
     const [small, large] = [HSU.sizes[band], HSU.sizes[band + 1]];
     rates.forEach((theirs, bin) => {
@@ -519,6 +600,57 @@ function slopeOfMasses(masses: number[], least: number, most: number): number {
     }
   }
   return -(low + high) / 2;
+}
+
+type Kind = (body: Kept) => boolean;
+
+const jupiters = (body: Kept) => (body.mass * EARTH_MASS) / JUPITER_MASS;
+
+const KINDS = (() => {
+  const { rosenthal, bonomo2023, bonomo2025, zhu } = LINKED;
+  const boxed =
+    ([least, most, inner, outer]: number[], mass: (body: Kept) => number): Kind =>
+    (body) =>
+      mass(body) >= least && mass(body) < most && body.orbit >= inner && body.orbit < outer;
+  const small =
+    ([least, most, days]: number[]): Kind =>
+    ({ mass, orbit }) =>
+      mass >= least && mass < most && daysOf(orbit) < days;
+  return {
+    inner: boxed(rosenthal.inner, ({ mass }) => mass),
+    outer: boxed(rosenthal.outer, ({ mass }) => mass),
+    small2023: ((body: Kept) =>
+      small(bonomo2023.small)(body) &&
+      body.size >= bonomo2023.sizes[0] &&
+      body.size < bonomo2023.sizes[1]) as Kind,
+    cold2023: boxed(bonomo2023.cold, jupiters),
+    small2025: small(bonomo2025.small),
+    cold2025: boxed(bonomo2025.cold, jupiters),
+    super: small(zhu.small),
+    cold: ((body: Kept) =>
+      jupiters(body) >= zhu.cold[0] &&
+      daysOf(body.orbit) >= zhu.cold[1] &&
+      daysOf(body.orbit) < zhu.cold[2]) as Kind,
+  };
+})();
+
+const LINKS: [string, Kind, Kind | null][] = [
+  ["rv-inner", KINDS.inner, null],
+  ["cold-inner", KINDS.outer, KINDS.inner],
+  ["inner-cold", KINDS.inner, KINDS.outer],
+  ["cold-small-2023", KINDS.cold2023, KINDS.small2023],
+  ["cold-small-2025", KINDS.cold2025, KINDS.small2025],
+  ["small-cold-2025", KINDS.small2025, KINDS.cold2025],
+  ["cold-super", KINDS.cold, KINDS.super],
+  ["super-cold", KINDS.super, KINDS.cold],
+];
+
+const hostShareOf = (disks: Disk[], kind: Kind) =>
+  disks.filter(({ bodies }) => bodies.some(kind)).length / Math.max(disks.length, 1);
+
+function linkOf(disks: Disk[], wanted: Kind, given: Kind | null): number {
+  const hosts = given === null ? disks : disks.filter(({ bodies }) => bodies.some(given));
+  return hosts.length === 0 ? Number.NaN : hostShareOf(hosts, wanted);
 }
 
 const shareOf = (pairs: [number, number][], test: (value: number) => boolean) =>
@@ -636,6 +768,9 @@ function valuesOf(found: Disk[]): Map<string, number> {
     [0, 0],
   );
   values.set("heavier", heavier[0] / Math.max(heavier[1], 1e-12));
+  for (const [id, wanted, given] of LINKS) {
+    values.set(id, linkOf(found, wanted, given));
+  }
   const kept = found.flatMap(({ bodies }) => bodies);
   HSU.rates.forEach((rates, band) => {
     const [small, large] = [HSU.sizes[band], HSU.sizes[band + 1]];
@@ -896,6 +1031,19 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
   ).map((giants) => giants.length);
   const shared = (line: () => string) => ({ line, forming: false });
   const forming = (line: () => string) => ({ line, forming: true });
+  const fraction = (kind: Kind) => hostShareOf(found, kind).toFixed(3);
+  const conditioned = found.flatMap(({ conditioned: one }) => (one === undefined ? [] : [one]));
+  const rejections = conditioned.map(({ rejected }) => rejected.reduce((sum, one) => sum + one, 0));
+  const byTest = [0, 1, 2].map((test) =>
+    mean(conditioned.map(({ rejected }) => rejected[test])).toFixed(3),
+  );
+  const conditionings =
+    conditioned.length === 0
+      ? []
+      : [
+          `Inner systems drawn again for the giants: ${mean(rejections).toFixed(3)} candidates rejected a system on the mean, ${byTest[0]} by their own deficit, ${byTest[1]} by Hill stability against the nearest giant beyond 300 days and ${byTest[2]} against a giant inside them; ${Math.max(0, ...rejections)} at most; ${((100 * rejections.filter((count) => count > 0).length) / count).toFixed(1)} % of systems rejected one or more.`,
+          `Systems left with no inner planets because of a giant, the first candidate having some: ${conditioned.filter(({ emptied }) => emptied).length} of ${count}, ${conditioned.filter(({ exhausted }) => exhausted).length} of them when every candidate failed.`,
+        ];
   return [
     shared(
       () =>
@@ -927,6 +1075,10 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     ),
     shared(
       () => `Giants of 30 Earths or more beyond 30.7 AU: ${beyond.toFixed(1)} a hundred stars.`,
+    ),
+    shared(
+      () =>
+        `Stars with a planet of each class of the conditional rows, whatever else they hold: Rosenthal and others 2022, inner ${fraction(KINDS.inner)} and outer ${fraction(KINDS.outer)}, theirs 0.276 and 0.176; Bonomo and others 2023, small ${fraction(KINDS.small2023)} and cold ${fraction(KINDS.cold2023)}, theirs for cold 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small ${fraction(KINDS.small2025)} and cold ${fraction(KINDS.cold2025)}, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, super-Earths ${fraction(KINDS.super)} and cold Jupiters ${fraction(KINDS.cold)}, theirs 0.30 and 0.10. Masses are true masses, where radial velocities give the least.`,
     ),
     forming(
       () =>
@@ -969,5 +1121,6 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     ),
   ]
     .filter((one) => forms || !one.forming)
-    .map(({ line }) => line());
+    .map(({ line }) => line())
+    .concat(conditionings);
 }

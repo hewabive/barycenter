@@ -7,12 +7,18 @@ import {
   criticalOf,
   deficitOf,
   HILL_APART,
+  hillDeficitOf,
+  hillStable,
   type Inner,
+  innerAmongOf,
   innerOf,
+  type Orbiting,
   overlapOf,
   PERIOD_SPAN,
+  pairDeficitOf,
   resonantOf,
   shareOf,
+  TRIES,
 } from "../src/architecture.ts";
 import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, EARTH_RADIUS, SUN_MASS } from "../src/physics.ts";
 
@@ -159,4 +165,82 @@ test("a fixed seed gives fixed planets, and each zone its own", () => {
       ["45.640", "0.941"],
     ],
   );
+});
+
+test("Hill stability in the AMD form meets Petit and others 2018", () => {
+  const share = 1e-6;
+  const pairAt = (ratio: number) => [
+    { mass: (share / 2) * SUN_MASS, orbit: ratio * ASTRONOMICAL_UNIT },
+    { mass: (share / 2) * SUN_MASS, orbit: ASTRONOMICAL_UNIT },
+  ];
+  let [low, high] = [0.5, 1 - 1e-9];
+  for (let halving = 0; halving < 60; halving++) {
+    const ratio = (low + high) / 2;
+    const [inner, outer] = pairAt(ratio);
+    if (hillDeficitOf(inner, outer, SUN_MASS) > 0) {
+      low = ratio;
+    } else {
+      high = ratio;
+    }
+  }
+  within(
+    (1 - low) / (2.4 * Math.cbrt(share)),
+    [0.97, 1.03],
+    "the circular spacing of their eq. 29",
+  );
+  const flat = { stretch: 0, lean: 0, node: 0 };
+  const inner: Orbiting = { mass: EARTH_MASS, orbit: 0.3 * ASTRONOMICAL_UNIT, ...flat };
+  const giant: Orbiting = { mass: 300 * EARTH_MASS, orbit: 2 * ASTRONOMICAL_UNIT, ...flat };
+  within(
+    pairDeficitOf(inner, { ...giant, stretch: 0.3 }) / (1 - Math.sqrt(1 - 0.09)),
+    [1 - 1e-12, 1 + 1e-12],
+    "the relative deficit of their eq. 23",
+  );
+  assert.ok(hillStable(inner, giant, SUN_MASS));
+  assert.ok(!hillStable(inner, { ...giant, stretch: 0.3 }, SUN_MASS));
+  assert.equal(hillStable(inner, giant, SUN_MASS), hillStable(giant, inner, SUN_MASS));
+});
+
+test("inner systems beside giants are drawn again until one passes, and counted", () => {
+  const star = { mass: SUN_MASS, heat: G2V };
+  const lone = Array.from({ length: 400 }, (_, world) => innerAmongOf(star, [], world, 0));
+  assert.ok(
+    lone.every((drawn, world) => drawn.planets.length === innerOf(star, world, 0).planets.length),
+  );
+  assert.ok(lone.every(({ rejected }) => rejected.own + rejected.nearest + rejected.inside === 0));
+  const flat = { lean: 0, node: 0 };
+  const near: Orbiting = {
+    mass: 300 * EARTH_MASS,
+    orbit: 1.2 * ASTRONOMICAL_UNIT,
+    stretch: 0.25,
+    ...flat,
+  };
+  const hot: Orbiting = {
+    mass: 300 * EARTH_MASS,
+    orbit: 0.1 * ASTRONOMICAL_UNIT,
+    stretch: 0,
+    ...flat,
+  };
+  const beside = Array.from({ length: 400 }, (_, world) => innerAmongOf(star, [near], world, 0));
+  assert.ok(beside.some(({ rejected }) => rejected.nearest > 0));
+  for (const { planets } of beside) {
+    const outermost = planets.at(-1);
+    assert.ok(outermost === undefined || hillStable(outermost, near, SUN_MASS));
+  }
+  const inside = Array.from({ length: 400 }, (_, world) => innerAmongOf(star, [hot], world, 0));
+  assert.ok(inside.some(({ rejected }) => rejected.inside > 0));
+  assert.ok(
+    inside.every(({ planets }) => planets.every((planet) => hillStable(planet, hot, SUN_MASS))),
+  );
+  assert.deepEqual(innerAmongOf(star, [near], 5, 0), innerAmongOf(star, [near], 5, 0));
+  const full = { mass: 0.7 * SUN_MASS, heat: 4440 };
+  const wall: Orbiting = {
+    mass: 3000 * EARTH_MASS,
+    orbit: 0.2 * ASTRONOMICAL_UNIT,
+    stretch: 0.9,
+    ...flat,
+  };
+  const none = innerAmongOf(full, [wall], 3, 0);
+  assert.ok(none.exhausted && none.planets.length === 0);
+  assert.equal(none.rejected.inside + none.rejected.nearest + none.rejected.own, TRIES.candidates);
 });

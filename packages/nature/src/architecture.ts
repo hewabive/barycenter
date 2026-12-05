@@ -21,7 +21,7 @@ export const HILL_APART = 10;
 export const OVERLAP = [1.46, 2 / 7];
 export const OVERLAP_REACH = 0.80199;
 export const LONE_STRETCH = 0.25;
-export const TRIES = { masses: 10, spacing: 1000, scale: 100 };
+export const TRIES = { masses: 10, spacing: 1000, scale: 100, candidates: 100 };
 export const MILLI_COLOURS: [heat: number, colour: number][] = [
   [9700, -37],
   [9300, 5],
@@ -84,6 +84,8 @@ const MASSES = 3;
 const SPACING = 4;
 const SCALE = 5;
 const PLANET = 6;
+const CANDIDATE = 7;
+const LEAN_HILL = 3 ** (4 / 3);
 
 export interface Inner {
   orbit: number;
@@ -103,6 +105,26 @@ export interface InnerDraw {
   planets: Inner[];
   critical: number;
   dropped: number;
+}
+
+export interface Orbiting {
+  mass: number;
+  orbit: number;
+  stretch: number;
+  lean: number;
+  node: number;
+}
+
+export interface Rejections {
+  own: number;
+  nearest: number;
+  inside: number;
+}
+
+export interface Conditioned extends InnerDraw {
+  rejected: Rejections;
+  first: number;
+  exhausted: boolean;
 }
 
 interface Paced {
@@ -325,12 +347,17 @@ function loneStretch(chance: number): number {
   return LONE_STRETCH * Math.sqrt(-2 * Math.log(1 - chance * tail));
 }
 
+const innerSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, INNER);
+
 export function innerOf(
   star: { mass: number; heat: number },
   world: number,
   zone: number,
 ): InnerDraw {
-  const seed = mixedOf(world ^ LAYER_SALT, zone, INNER);
+  return drawnOf(star, innerSeedOf(world, zone));
+}
+
+function drawnOf(star: { mass: number; heat: number }, seed: number): InnerDraw {
   const share = shareOf(star.heat);
   const system = streamOf(seed, SYSTEM);
   const hosts = system.next() < share;
@@ -402,4 +429,98 @@ export function innerOf(
     };
   });
   return { share, planets, critical, dropped };
+}
+
+function momentumOf({ mass, orbit, stretch, lean, node }: Orbiting): number[] {
+  const size = mass * Math.sqrt(orbit * (1 - stretch ** 2));
+  return [
+    size * Math.sin(lean) * Math.sin(node),
+    -size * Math.sin(lean) * Math.cos(node),
+    size * Math.cos(lean),
+  ];
+}
+
+export function pairDeficitOf(inner: Orbiting, outer: Orbiting): number {
+  const [one, two] = [momentumOf(inner), momentumOf(outer)];
+  const whole = Math.hypot(one[0] + two[0], one[1] + two[1], one[2] + two[2]);
+  return (circularOf(inner) + circularOf(outer) - whole) / circularOf(outer);
+}
+
+export function hillDeficitOf(
+  inner: Pick<Orbiting, "mass" | "orbit">,
+  outer: Pick<Orbiting, "mass" | "orbit">,
+  star: number,
+): number {
+  const ratio = inner.orbit / outer.orbit;
+  const weight = inner.mass / outer.mass;
+  const share = (inner.mass + outer.mass) / star;
+  const lift = 1 + (LEAN_HILL * share ** (2 / 3) * weight) / (1 + weight) ** 2;
+  return (
+    weight * Math.sqrt(ratio) +
+    1 -
+    (1 + weight) ** 1.5 * Math.sqrt((ratio / (weight + ratio)) * lift)
+  );
+}
+
+export function hillStable(one: Orbiting, two: Orbiting, star: number): boolean {
+  const [inner, outer] = one.orbit <= two.orbit ? [one, two] : [two, one];
+  return pairDeficitOf(inner, outer) < hillDeficitOf(inner, outer, star);
+}
+
+function rejectionOf(
+  draw: InnerDraw,
+  giants: Orbiting[],
+  star: number,
+  edge: number,
+): keyof Rejections | null {
+  const { planets, critical } = draw;
+  if (planets.length === 0) {
+    return null;
+  }
+  if (planets.length > 1 && !(deficitOf(planets) <= critical)) {
+    return "own";
+  }
+  const outermost = planets[planets.length - 1];
+  const nearest = giants.find(({ orbit }) => orbit > edge);
+  if (nearest !== undefined && !hillStable(outermost, nearest, star)) {
+    return "nearest";
+  }
+  const inside = giants.filter(({ orbit }) => orbit <= edge);
+  if (inside.some((giant) => planets.some((planet) => !hillStable(planet, giant, star)))) {
+    return "inside";
+  }
+  return null;
+}
+
+export function innerAmongOf(
+  star: { mass: number; heat: number },
+  giants: Orbiting[],
+  world: number,
+  zone: number,
+): Conditioned {
+  const seed = innerSeedOf(world, zone);
+  const edge = orbitOf(PERIOD_SPAN[1] * DAY, star.mass);
+  const sorted = [...giants].sort((one, two) => one.orbit - two.orbit);
+  const rejected: Rejections = { own: 0, nearest: 0, inside: 0 };
+  let first = 0;
+  for (let candidate = 0; candidate < TRIES.candidates; candidate++) {
+    const draw = drawnOf(star, candidate === 0 ? seed : mixedOf(seed, CANDIDATE, candidate));
+    if (candidate === 0) {
+      first = draw.planets.length;
+    }
+    const rejection = rejectionOf(draw, sorted, star.mass, edge);
+    if (rejection === null) {
+      return { ...draw, rejected, first, exhausted: false };
+    }
+    rejected[rejection]++;
+  }
+  return {
+    share: shareOf(star.heat),
+    planets: [],
+    critical: 0,
+    dropped: 0,
+    rejected,
+    first,
+    exhausted: true,
+  };
 }
