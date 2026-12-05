@@ -113,7 +113,7 @@ test("bodies closer than 2√3 mutual Hill radii merge, keeping their mass and m
 
 test("the cores of one disk grow together on one planetesimal disk, each made of what it gathered", () => {
   const cloud = cloudOf(3);
-  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.6);
+  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.6, 0.5);
   const made = formingOf(disk, SUN_MASS, cloud, { luck: 3, count: 16 });
   assert.equal(made.cut, false);
   assert.equal(made.bodies.length + made.merged + made.fallen, made.seeds);

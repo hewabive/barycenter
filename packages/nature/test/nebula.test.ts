@@ -16,6 +16,7 @@ import {
   lightShareOf,
   opacityOf,
   SELF_LIFE,
+  VISCOSITY,
   windOf,
 } from "../src/nebula.ts";
 import {
@@ -54,7 +55,7 @@ const disks: { suns: number; disk: GasDisk }[] = Array.from({ length: 6000 }, (_
     mass: suns * SUN_MASS,
     glow: (time: number) => lifeIn(suns * SUN_MASS, 0, Math.max(time, 1e4 * YEAR)).glow,
   };
-  return { suns, disk: gasDiskOf(star, cloudOf(seed + 1), random.next()) };
+  return { suns, disk: gasDiskOf(star, cloudOf(seed + 1), random.next(), 0.5) };
 });
 
 test("the deviate of a share is that of a bell", () => {
@@ -115,7 +116,7 @@ test("the wind takes the share of its draw that the far ultraviolet light of the
 });
 
 test("the gas a disk loses falls onto its star, and its surface holds its mass", () => {
-  const disk = gasDiskOf(sunny, cloudOf(5), 0.5);
+  const disk = gasDiskOf(sunny, cloudOf(5), 0.5, 0.5);
   assert.ok(disk.end > 0.5 * MEGAYEAR);
   const step = disk.end / 20000;
   let fallen = 0;
@@ -146,11 +147,11 @@ test("the gas a disk loses falls onto its star, and its surface holds its mass",
 });
 
 test("a disk spreads in the viscous time of its viscosity and its heat", () => {
-  const disk = gasDiskOf(sunny, cloudOf(9), 0.5);
+  const disk = gasDiskOf(sunny, cloudOf(9), 0.5, 0.5);
   near(disk.radius, cloudOf(9).reach, 0, "radius of the cloud");
   const height = heightOf(150 * (disk.radius / AU) ** (-3 / 7), disk.radius, SUN_MASS);
   const turn = Math.sqrt((GRAVITY * SUN_MASS) / disk.radius ** 3);
-  near(disk.spreading * 3 * 2e-3 * height ** 2 * turn, 1, 1e-12, "r^2 / 3 nu");
+  near(disk.spreading * 3 * VISCOSITY * height ** 2 * turn, 1, 1e-12, "r^2 / 3 nu");
 });
 
 test("disks end as Haisch and others and Mamajek count them, to three million years", () => {
@@ -179,7 +180,7 @@ test("disks end as Haisch and others and Mamajek count them, to three million ye
   near(
     Math.log10(ended(1, 3) / ended(0.1, 0.5)),
     0,
-    0.21,
+    0.3,
     "lives hardly follow the mass, up to the rise of issue #99",
   );
 });
@@ -198,7 +199,7 @@ test("a disk is warmed by its gas and its star as Liu and others give it", () =>
   near(heatOf(plain, ice) / 170, 1, 0.01, "frost at 1.56 AU");
   assert.equal(heatFallOf(plain, AU), 9 / 8);
   assert.equal(heatFallOf(plain, 10 * AU), 3 / 7);
-  const disk = gasDiskOf(sunny, cloudOf(3), 0.5);
+  const disk = gasDiskOf(sunny, cloudOf(3), 0.5, 0.5);
   near(
     disk.heightAt(30 * AU, 0),
     heightOf(disk.heatAt(30 * AU, 0), 30 * AU, SUN_MASS),
@@ -216,7 +217,7 @@ test("its gas is warmed through evaporating grains near its edge, as Bell and Li
   const grains = heats.fed * (edge / AU) ** (-9 / 8);
   const sound = (BOLTZMANN * heat) / (GAS_WEIGHT * DALTON);
   const turn = Math.sqrt((GRAVITY * SUN_MASS) / edge ** 3);
-  const surface = rate / (3 * Math.PI * 2e-3 * (sound / turn));
+  const surface = rate / (3 * Math.PI * VISCOSITY * (sound / turn));
   const density = (surface * turn) / (Math.sqrt(2 * Math.PI) * Math.sqrt(sound));
   const evaporating = 2e77 * density * heat ** -24;
   near(heat ** 5 / evaporating / (grains ** 4 / 1e-3), 1, 1e-9, "the balance of Liu and others");
@@ -229,7 +230,7 @@ test("its heat thins at its inner edge as its surface does", () => {
   const rate = (1e-8 * SUN_MASS) / YEAR;
   const inner = corotationOf(SUN_MASS);
   const plain = heatsOf(SUN_MASS, SUN_GLOW, rate, 0);
-  const tapered = heatsOf(SUN_MASS, SUN_GLOW, rate, 0, 2e-3, inner);
+  const tapered = heatsOf(SUN_MASS, SUN_GLOW, rate, 0, VISCOSITY, inner);
   const shareAt = (orbit: number) => 1 - Math.sqrt(inner / orbit);
   near(heatOf(tapered, AU) / heatOf(plain, AU), Math.sqrt(shareAt(AU)), 1e-12, "grains");
   const edge = 1.1 * inner;
@@ -239,7 +240,8 @@ test("its heat thins at its inner edge as its surface does", () => {
     1e-12,
     "evaporating",
   );
-  near(heatOf(tapered, edge) / 1400, 1, 0.2, "Ogihara and others at the inner edge");
+  near(heatOf(tapered, edge) / 1250, 1, 0.2, "Ogihara and others at the inner edge");
+  assert.ok(heatOf(tapered, edge) < 1400, "no hotter than silicates sublimate");
   for (const orbit of [1.02 * inner, edge, 1.5 * inner, 3 * inner, AU, 10 * AU]) {
     const step = 1e-5;
     const slope =

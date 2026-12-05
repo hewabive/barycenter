@@ -5,7 +5,7 @@ All the seeds of one disk grow together through its gas (`formingOf`), each by t
 ## Seeds
 
 - A disk of a Sun has 100 seeds of 0.01 Earths at birth, as the nominal population of NGPPS (Emsenhuber and others 2021), the number fixed whatever the disk holds, as theirs (Emsenhuber and others 2021a, their section 4.5; `seedsOf`).
-- They lie even in the logarithm of the distance from the inner edge of the gas, the orbit that turns with the star in 4.7 days, to 40 AU times the cube root of the star in Suns (Emsenhuber and others 2021a; Burn and others 2021), no two closer than 10 Hill radii of a seed, as their mean spacing of 28 at 100 seeds shows the Hill radius is that of one seed (derived here). A draw too close is drawn again (Burn and others 2021, their section 2.3.4), who lay 50 seeds round stars of 0.1 to 1 Sun where 100 are laid here.
+- They lie even in the logarithm of the distance from the inner edge of the gas ([young-disks](young-disks.md)) to 40 AU times the cube root of the star in Suns (Emsenhuber and others 2021a; Burn and others 2021), no two closer than 10 Hill radii of a seed, as their mean spacing of 28 at 100 seeds shows the Hill radius is that of one seed (derived here). A draw too close is drawn again (Burn and others 2021, their section 2.3.4), who lay 50 seeds round stars of 0.1 to 1 Sun where 100 are laid here.
 
 ## What they share
 
@@ -54,5 +54,5 @@ All the seeds of one disk grow together through its gas (`formingOf`), each by t
 - Belts hold 59 Earths on the median of Sun disks, nearly all beyond 5 AU, held to no published population: unchecked.
 - Close super-Earths, 2 to 30 Earths inside 0.5 AU, hold water of 0.24 of their solids on the median and over 0.05 in 75 percent, as close super-Earths come out icy when seeds start beyond the water line (Izidoro and others 2021).
 - Bodies as the gas ends, with what fell, was thrown and is left, hold no more solids than the seeds, planetesimals and dust at birth, to a millionth (chosen for play).
-- A Sun disk with its gas costs 0.26 s on the mean of 40, 53 times the 5 ms planned.
+- A Sun disk with its gas costs 0.25 s on the mean of 40, 50 times the 5 ms planned.
 - With 10 or 20 seeds, which in NGPPS make giants as often, 19.8 and 19.1 percent (Emsenhuber and others 2021, their table 6), a disk costs about 37 and 55 ms and has a giant of 300 Earths in 18.2 percent with either as the gas ends, rising as 10 to 1.2 and 1.4 times the iron.

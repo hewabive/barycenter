@@ -296,6 +296,7 @@ const DWARF_SALT = 0x5be0cd19;
 const SPIKE_SALT = 0x6b43a9b5;
 export const LOCK_SALT = 0x7137449b;
 const STRIKE_SALT = 0x4f1bbcdd;
+const SPIN_SALT = 0x5a827999;
 const SPIKE_SHARE = 0.5;
 const SPIKE_FROM = [0.3, 0.8];
 const BELT_ICY = 0.25;
@@ -462,6 +463,7 @@ function laid(world: number, plan: Plan): Laid {
   const belted = new Set<Draft>();
   const gassy = youth.next();
   const pairing = createRandom(world ^ PAIR_SALT);
+  const youngSpins = createRandom(world ^ SPIN_SALT);
   const quick = new Map<Star, number>();
   const quickOf = (mate: Star | null): number => {
     if (mate === null) {
@@ -2408,6 +2410,7 @@ function laid(world: number, plan: Plan): Laid {
     bound: number,
   ): number => {
     const id = drafts.length;
+    const spin = youngSpins.next();
     const { tilt, slant } = star;
     const physics = { ...star.physics, light: lent };
     const alone = {
@@ -2479,6 +2482,7 @@ function laid(world: number, plan: Plan): Laid {
         { mass: span.centre.mass, glow: (time) => centres[level](time).glow },
         cloud,
         gassy,
+        spin,
       );
       const zone: Zone = {
         scattered: false,

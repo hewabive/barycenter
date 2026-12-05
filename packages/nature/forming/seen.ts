@@ -57,6 +57,7 @@ export const AGE = 5e9 * YEAR;
 export const FABRYCKY = [1409, 243, 85, 28, 8, 1];
 
 const GLOW_STEPS = 400;
+const SPIN_SALT = 0x5a827999;
 const SEEN = { most: 6000, looks: 2000 };
 const KEPLER = {
   noise: 126.9e-6,
@@ -247,6 +248,7 @@ export function sunOf(seed: number): Sun {
     glows.set(key, shining);
     return shining;
   };
-  const gas = gasDiskOf({ mass: SUN_MASS, glow }, cloud, (seed + 0.5) / DISKS);
+  const spin = createRandom((seed + 1) ^ SPIN_SALT).next();
+  const gas = gasDiskOf({ mass: SUN_MASS, glow }, cloud, (seed + 0.5) / DISKS, spin);
   return { cloud, metals, gas };
 }

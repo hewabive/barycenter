@@ -1,5 +1,13 @@
 import { type Cloud, type Mixture, metalsOf } from "./cloud.ts";
-import { bornOf, corotationOf, innerWindOf, opacityOf, VISCOSITY, windOf } from "./nebula.ts";
+import {
+  bornOf,
+  corotationOf,
+  heldTurnOf,
+  innerWindOf,
+  opacityOf,
+  VISCOSITY,
+  windOf,
+} from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -204,12 +212,13 @@ export function viscousDiskOf(
   star: Shining,
   cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
   luck: number,
+  spin: number,
 ): ViscousDisk {
   return viscousOf(star, {
     gas: bornOf(star.mass, luck),
     radius: cloud.reach,
     wind: windOf(star.mass, cloud.crowd.light),
-    inner: corotationOf(star.mass),
+    inner: corotationOf(star.mass, heldTurnOf(spin)),
     metals: metalsOf(cloud),
     profile: "similar",
   });

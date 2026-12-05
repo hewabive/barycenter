@@ -160,14 +160,14 @@
     "Hashal": ["veiled world", 1344, 61800, 20.1, 3270, 56800, 1770, 0, 0, 0]
   },
   "edges": {
-    "Kelim": ["veiled world", 693.4, 114, 0.0088, 12, 102, 0, 0, 0, 0],
+    "Kelim": ["veiled world", 641.4, 117, 0.0024, 7.89, 109, 0, 0, 0, 0],
     "Rimith": ["living world", 243.8, 0.89, 0.14, 0.749, 0, 0.000579, 0.194, 0.806, 0.0000482],
-    "Nomir": ["snowball world", 153.5, 0.51, 0.509, 0, 0, 0, 0, 1, 0.000367],
+    "Nomir": ["ice world", 159.5, 0, 0, 0, 0, 0, 0, 1, 0],
     "Hadoon": ["ice world", 208.1, 0, 0, 0, 0, 0, 0, 1, 0],
     "Suis": ["snowball world", 202.4, 0.28, 0.151, 0.129, 0, 0.00000961, 0, 1, 0.0000114],
     "Kemiis": ["veiled world", 940.9, 2130, 0.514, 97.8, 2030, 0, 0, 0, 0],
     "Arras": ["ice world", 225.6, 0, 0, 0, 0, 0, 0, 1, 0],
-    "Tados": ["snowball world", 240.7, 0.0127, 0.00633, 0.00592, 0, 0.00045, 0, 1, 0.0000019]
+    "Tados": ["snowball world", 255.7, 0.114, 0.00633, 0.106, 0, 0.00148, 0, 1, 0.0000127]
   },
   "twins": {
     "Oltua": ["steam world", 1997, 19300, 3.86, 717, 0, 18600, 0, 0, 0.478],
@@ -242,8 +242,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["f6261f5bd01c0d5b930670efae1748f9898bf7fc2631c42413444ae32893b3db"],
-    "with ages and stars": ["b7c6196bd0dd20527463f815de4418b5521cd68d55f2468428d68b56b2f9f86d"],
+    "sketches": ["a78c633989abcdc3adba25a92f9e3253e149199a05f717dba70c15bc1a195aa5"],
+    "with ages and stars": ["b69c60b5c2fdf4058ec7a4a0b1b9b4b7d531a3684754c8e2553c5985128b4131"],
     "solar runs": ["e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee"]
   }
 }

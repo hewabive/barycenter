@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lifeIn } from "../src/metals.ts";
-import { bornOf, corotationOf, deviateOf, innerWindOf } from "../src/nebula.ts";
-import { ASTRONOMICAL_UNIT, DAY, SUN_MASS, YEAR } from "../src/physics.ts";
+import { bornOf, corotationOf, deviateOf, heldTurnOf, innerWindOf } from "../src/nebula.ts";
+import { ASTRONOMICAL_UNIT, SUN_MASS, YEAR } from "../src/physics.ts";
 import { viscousOf } from "../src/viscous.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
@@ -56,20 +56,12 @@ test("Suns drawn as NGPPS draws them keep their gas as long as in NGPPS II", () 
       const share =
         10 ** boundedOf((row + 0.5) / side, -1.49, 0.35, Math.log10(4e-3), Math.log10(0.16));
       const wind = (10 ** (-6 + 0.5 * deviateOf((column + 0.5) / side)) * SUN_MASS) / YEAR;
-      const turn =
-        10 **
-        boundedOf(
-          ((row * side + column) * 0.6180339887) % 1,
-          0.67617866,
-          0.3056733,
-          Math.log10(0.77),
-          3,
-        );
+      const turn = heldTurnOf(((row * side + column) * 0.6180339887) % 1);
       const disk = viscousOf(sun, {
         gas: share * SUN_MASS,
         radius: 10 * AU * (share / 2e-3) ** (1 / 1.6),
         wind,
-        inner: corotationOf(SUN_MASS, turn * DAY),
+        inner: corotationOf(SUN_MASS, turn),
         metals: 0,
         profile: "cut",
       });
@@ -115,7 +107,7 @@ test("the gas a disk is born with is kept, falls onto its star, is blown away or
 
 test("its own wind grows as the mass of its star to the 0.75, from the light NGPPS gives it", () => {
   const rate = (suns: number) => innerWindOf(suns * SUN_MASS) / (SUN_MASS / YEAR);
-  assert.ok(Math.abs(rate(1) / 3.7e-10 - 1) < 1e-12);
+  assert.ok(Math.abs(rate(1) / 2e-11 - 1) < 1e-12);
   assert.ok(Math.abs(rate(0.1) / rate(1) - 0.1 ** 0.75) < 1e-12);
 });
 

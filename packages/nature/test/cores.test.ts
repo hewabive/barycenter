@@ -20,7 +20,7 @@ import {
   swarmAfterOf,
   torqueOf,
 } from "../src/cores.ts";
-import { corotationOf, gasDiskOf } from "../src/nebula.ts";
+import { gasDiskOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -419,7 +419,7 @@ test("the torque opens the zone of outward migration of Liu and others 2019, the
 
 test("the medium of a made disk carries pebbles inward of their growth front", () => {
   const cloud = cloudOf(1);
-  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.5);
+  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.5, 0.5);
   const medium = mediumOf(disk, SUN_MASS, cloud);
   const place = emptyPlace();
   medium.fill(place, 10 * AU, MEGAYEAR);
@@ -437,13 +437,13 @@ test("the medium of a made disk carries pebbles inward of their growth front", (
 
 test("planetesimals hold the dust of the gas, tapered at its inner edge as NGPPS lays them", () => {
   const cloud = cloudOf(1);
-  const made = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.5);
+  const made = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.5, 0.5);
   const disk = { ...made, heatsAt: () => ({ lit: 0, fed: 0, evaporating: 0, inner: 0 }) };
   const medium = mediumOf(disk, SUN_MASS, cloud);
   const held = medium.solidsIn?.(0, 1e4 * AU) ?? 0;
   const dust = solidsOf(cloud, 0).dust * disk.mass;
   assert.ok(Math.abs(held / dust - 1) < 1e-3, `${held / dust}`);
-  const inner = corotationOf(SUN_MASS);
+  const inner = made.inner;
   const place = emptyPlace();
   medium.fill(place, 0.9 * inner, 0);
   assert.equal(place.solids, 0);
@@ -462,7 +462,7 @@ test("planetesimals lie by the share NGPPS condenses and its radius from the dis
   assert.ok(Math.abs(laidRadiusOf(2e-3 * SUN_MASS) / (10 * AU) - 1) < 1e-12);
   assert.ok(Math.abs(laidRadiusOf(0.032 * SUN_MASS) / (10 * 16 ** (1 / 1.6) * AU) - 1) < 1e-12);
   const cloud = cloudOf(1);
-  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.5);
+  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.5, 0.5);
   const medium = mediumOf(disk, SUN_MASS, cloud);
   assert.equal(medium.laid, laidRadiusOf(disk.mass));
   assert.equal(disk.radius, cloud.reach);
@@ -473,7 +473,12 @@ test("no more pebbles drift past an orbit than the dust that lay beyond it at bi
   let most = 0;
   for (let index = 0; index < 40; index++) {
     const cloud = cloudOf(index + 1);
-    const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, (index + 0.5) / 40);
+    const disk = gasDiskOf(
+      { mass: SUN_MASS, glow: () => SUN_GLOW },
+      cloud,
+      (index + 0.5) / 40,
+      0.5,
+    );
     const medium = mediumOf(disk, SUN_MASS, cloud);
     const dust = solidsOf(cloud, 0).dust;
     const [from, to] = [Math.log(1e3 * YEAR), Math.log(disk.end)];

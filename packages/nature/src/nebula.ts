@@ -39,18 +39,19 @@ export interface GasDisk {
 }
 
 const MEGAYEAR = 1e6 * YEAR;
-export const TURN = 10 ** 0.67617866 * DAY;
+const HELD_TURN = { mean: 0.67617866, spread: 0.3056733, least: 0.77 };
+export const TURN = 10 ** HELD_TURN.mean * DAY;
 const BORN = { mean: -1.49, spread: 0.35, least: 4e-3, most: 0.16 };
-export const VISCOSITY = 2e-3;
+export const VISCOSITY = 3e-3;
 export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
 const WIND = { mean: -6, spread: 0.5, reach: 1000 * ASTRONOMICAL_UNIT };
-export const INNER_WIND = 3.7e-10;
+export const INNER_WIND = 2e-11;
 const INNER_POWER = 0.75;
 const SWEPT = {
-  radius: 34 * ASTRONOMICAL_UNIT,
-  star: -0.14,
-  reach: 0.43,
+  radius: 40 * ASTRONOMICAL_UNIT,
+  star: -0.2,
+  reach: 0.27,
   at: 37 * ASTRONOMICAL_UNIT,
 };
 const LIT = { heat: 150, mass: -1 / 7, glow: 2 / 7, fall: 3 / 7 };
@@ -134,6 +135,12 @@ export function lightShareOf(light: number): number {
     }
   }
   return (low + 0.5) / (RANKS + 1);
+}
+
+export function heldTurnOf(luck: number): number {
+  const { mean, spread, least } = HELD_TURN;
+  const deviate = boundedOf(luck, (Math.log10(least) - mean) / spread, Number.POSITIVE_INFINITY);
+  return DAY * 10 ** (mean + spread * deviate);
 }
 
 export function windOf(mass: number, light: number): number {
@@ -228,9 +235,10 @@ export function gasDiskOf(
   star: Hearth,
   cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
   luck: number,
+  spin: number,
 ): GasDisk {
   const radius = cloud.reach;
-  const inner = corotationOf(star.mass);
+  const inner = corotationOf(star.mass, heldTurnOf(spin));
   const metals = metalsOf(cloud);
   const turn = Math.sqrt((GRAVITY * star.mass) / radius ** 3);
   const outer = heatOf(heatsOf(star.mass, star.glow(SPREAD_LIT), 0, metals), radius);

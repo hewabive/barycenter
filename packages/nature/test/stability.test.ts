@@ -71,7 +71,7 @@ test("neighbors keep six Hill radii apart and moons stay well inside the hold of
 });
 
 test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", () => {
-  const ages = [0.003, 0.006, 0.008, 0.01, 0.03, 0.1, 0.3, 0.5, 0.85, 0.913, 1, 1.2];
+  const ages = [0.002, 0.0025, 0.003, 0.006, 0.008, 0.01, 0.03, 0.1, 0.3, 0.5, 0.85, 0.913, 1, 1.2];
   const late = surveySystem(69, { star: null, age: 1.2 * GIGAYEAR });
   assert.equal(late.bodies.find(({ name }) => name === "Ritul")?.slanted?.by, "cycles");
   const seen = new Set<string>();
