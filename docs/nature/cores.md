@@ -1,10 +1,10 @@
 # Cores in the gas
 
-One core is followed from its seed through its star's gas until the gas ends or it reaches its inner edge (`coreTrackOf`), the rules below joined as by Johansen and others (2019). It holds by time the orbit, solids, those from pebbles, gas, capture radius and its planetesimals' eccentricity and inclination. No made system reads it yet.
+One core is followed from its seed through its star's gas until the gas ends or it reaches its inner edge (`coreTrackOf`), the rules below joined as by Johansen and others (2019). No made system reads it yet.
 
 ## The disk a core sees
 
-- A made disk (`mediumOf`) gives the core the gas, heat and height of [young-disks](young-disks.md). Its surface falls as r to the power 1 + r/R − √(r_in/r)/(2(1 − √(r_in/r))), R its radius stretched by its age and r_in its inner edge, where it thins to nought, its heat as r^(-9/8) where its gas warms it and r^(-3/7) where its star does (Liu and others 2019), its pressure as the surface, half the heat and 3/2.
+- A made disk (`mediumOf`) gives the core the gas, heat and height of [young-disks](young-disks.md). Its surface falls as r to the power 1 + r/R − √(r_in/r)/(2(1 − √(r_in/r))), R its radius stretched by its age and r_in its inner edge, where it thins to nought, its heat as r^(-9/8) where its gas warms it and r^(-3/7) where its star does (Liu and others 2019), r^(-15/61) where its grains evaporate (Bell and Lin 1994), its pressure as the surface, half the heat and 3/2.
 - Pebbles grow from the dust at a front moving out as the age to the 2/3 and carry in the dust it sweeps up (Lambrechts and Johansen 2014, their equations 10 and 11), at their efficiency of 0.05, their 0.5 over 10, from the disk as it lay at birth (Shibata and Helled 2025, their equation 17 and appendix A).
 - The dust is the share of the cloud solid at the heat of the front (`solidsOf`), the front first placed where it would stand with all ices frozen (chosen for play). Inside the front the flux is less by what is vapour at the heat of the core (chosen for play); outside it, none.
 - Their Stokes number is that of pebbles whose drift sets their surface (Lambrechts and Johansen 2014, their equations 20 and 24, efficiency 0.5).

@@ -4,6 +4,7 @@ import { cloudOf } from "../src/cloud.ts";
 import { lifeIn } from "../src/metals.ts";
 import {
   bornOf,
+  corotationOf,
   deviateOf,
   type GasDisk,
   gasDiskOf,
@@ -15,7 +16,16 @@ import {
   SELF_LIFE,
   windOf,
 } from "../src/nebula.ts";
-import { ASTRONOMICAL_UNIT, GRAVITY, SUN_GLOW, SUN_MASS, YEAR } from "../src/physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
+  GAS_WEIGHT,
+  GRAVITY,
+  SUN_GLOW,
+  SUN_MASS,
+  YEAR,
+} from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
@@ -193,6 +203,25 @@ test("a disk is warmed by its gas and its star as Liu and others give it", () =>
     1e-15,
     "one heat",
   );
+});
+
+test("its gas is warmed through evaporating grains near its edge, as Bell and Lin give them", () => {
+  const rate = (1e-8 * SUN_MASS) / YEAR;
+  const heats = heatsOf(SUN_MASS, SUN_GLOW, rate, 0);
+  const edge = 1.1 * corotationOf(SUN_MASS);
+  const heat = heatOf(heats, edge);
+  near(heat / 1400, 1, 0.2, "Ogihara and others at the inner edge");
+  assert.equal(heatFallOf(heats, edge), 15 / 61);
+  const grains = heats.fed * (edge / AU) ** (-9 / 8);
+  const sound = (BOLTZMANN * heat) / (GAS_WEIGHT * DALTON);
+  const turn = Math.sqrt((GRAVITY * SUN_MASS) / edge ** 3);
+  const surface = rate / (3 * Math.PI * 2e-3 * (sound / turn));
+  const density = (surface * turn) / (Math.sqrt(2 * Math.PI) * Math.sqrt(sound));
+  const evaporating = 2e77 * density * heat ** -24;
+  near(heat ** 5 / evaporating / (grains ** 4 / 1e-3), 1, 1e-9, "the balance of Liu and others");
+  assert.ok(evaporating < 1e-3 * heat, "past the grains");
+  const rich = heatsOf(SUN_MASS, SUN_GLOW, rate, 0.5);
+  near(heatOf(rich, edge) / heat, 1, 1e-9, "at the dust of NGPPS");
 });
 
 test("its height is near that of the disks of Bitsch and others around a young Sun", () => {

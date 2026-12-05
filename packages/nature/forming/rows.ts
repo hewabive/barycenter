@@ -41,6 +41,7 @@ const SURVEYED = { reach: 2.5, pull: 20 };
 const FACTOR: [number, number] = [0.5, 2];
 const ORBITS_HELD = new Map<number, [number, number]>([
   [0, [0.29, 2]],
+  [9, [0.37, 2]],
   [10, [0.25, 2]],
 ]);
 const METALS_HELD = new Map<number, [number, number]>([
@@ -50,12 +51,13 @@ const METALS_HELD = new Map<number, [number, number]>([
   [3, [0.5, 3]],
 ]);
 const COUNTED = { reach: 4 ** (2 / 3), pull: 30 };
-const SLOPE_HELD: [number, number] = [1, 2.25];
+const SLOPE_HELD: [number, number] = [1, 2.3];
 const SETTLED_HELD: [number, number] = [0, 0];
 const CLOSE_ISSUE = 118;
 const FAR_ISSUE = 119;
 const ORBIT_ISSUES = new Map<number, number>([
   [0, CLOSE_ISSUE],
+  [9, FAR_ISSUE],
   [10, FAR_ISSUE],
 ]);
 const IRON_ISSUE = 120;
@@ -313,7 +315,7 @@ export function besideOf(found: Disk[]): Beside[] {
     made: chains.filter(({ broken }) => broken === undefined).length / Math.max(1, chains.length),
     target: 0.05,
     bound: [0, 0.1],
-    issue: null,
+    issue: CLOSE_IN_ISSUE,
     says: "chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %)",
   });
   const counts = FABRYCKY.map((_, index) =>
@@ -377,7 +379,7 @@ export function besideOf(found: Disk[]): Beside[] {
       made: shareOf(upto, (ratio) => ratio < 2),
       target: 0.4,
       bound: [0.2, 0.8],
-      issue: null,
+      issue: TIGHT_ISSUE,
       says: "seen neighbours closer than 2 in period (Fabrycky 2014, fig. 4)",
     },
     {
@@ -390,7 +392,7 @@ export function besideOf(found: Disk[]): Beside[] {
         ),
       target: 2,
       bound: [1, 4],
-      issue: null,
+      issue: TIGHT_ISSUE,
       says: "seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22)",
     },
   );

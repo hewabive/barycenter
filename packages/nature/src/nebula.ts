@@ -19,6 +19,7 @@ export interface Hearth {
 export interface Heats {
   lit: number;
   fed: number;
+  evaporating: number;
 }
 
 export interface GasDisk {
@@ -61,6 +62,7 @@ const FED = {
   fall: 9 / 8,
 };
 const OPACITY = 1e-3;
+const EVAPORATING = { opacity: 2e77, power: 2 / 61, fall: 15 / 61 };
 const RANKS = 4096;
 
 const ACKLAM = {
@@ -158,6 +160,10 @@ export function heatsOf(
   viscosity = VISCOSITY,
 ): Heats {
   const suns = mass / SUN_MASS;
+  const sound = BOLTZMANN / (GAS_WEIGHT * DALTON);
+  const dense =
+    (Math.max(0, feed) * GRAVITY * mass) /
+    (3 * Math.PI * Math.sqrt(2 * Math.PI) * viscosity * sound ** 1.5 * ASTRONOMICAL_UNIT ** 3);
   return {
     lit: LIT.heat * suns ** LIT.mass * (glow / SUN_GLOW) ** LIT.glow,
     fed:
@@ -166,11 +172,15 @@ export function heatsOf(
       suns ** FED.mass *
       (viscosity / FED.viscosity) ** -0.25 *
       10 ** (FED.opacity * metals),
+    evaporating: (EVAPORATING.opacity * dense) / opacityOf(1, metals),
   };
 }
 
 const litOf = (heats: Heats, au: number) => heats.lit * au ** -LIT.fall;
-const fedOf = (heats: Heats, au: number) => heats.fed * au ** -FED.fall;
+const grainsOf = (heats: Heats, au: number) => heats.fed * au ** -FED.fall;
+const evaporatingOf = (heats: Heats, au: number) =>
+  (grainsOf(heats, au) ** 4 * heats.evaporating * au ** -3) ** EVAPORATING.power;
+const fedOf = (heats: Heats, au: number) => Math.min(grainsOf(heats, au), evaporatingOf(heats, au));
 
 export function heatOf(heats: Heats, orbit: number): number {
   const au = orbit / ASTRONOMICAL_UNIT;
@@ -179,7 +189,10 @@ export function heatOf(heats: Heats, orbit: number): number {
 
 export function heatFallOf(heats: Heats, orbit: number): number {
   const au = orbit / ASTRONOMICAL_UNIT;
-  return fedOf(heats, au) > litOf(heats, au) ? FED.fall : LIT.fall;
+  if (fedOf(heats, au) <= litOf(heats, au)) {
+    return LIT.fall;
+  }
+  return grainsOf(heats, au) <= evaporatingOf(heats, au) ? FED.fall : EVAPORATING.fall;
 }
 
 export function corotationOf(mass: number, turn = TURN): number {
