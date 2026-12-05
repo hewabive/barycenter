@@ -236,7 +236,7 @@ export function settle(planets: Planet[], energy: number, momentum: number, star
       ? orbit * Math.exp(spread * ranks[index])
       : orbit * (orbit / middle) ** spread;
   };
-  const place = (spread: number, scale: number) => {
+  const place = (spread: number, scale: number, rise = 0) => {
     let held = 0;
     for (const index of base.keys()) {
       held += masses[index] / shifted(index, spread);
@@ -245,9 +245,10 @@ export function settle(planets: Planet[], energy: number, momentum: number, star
     let sum = 0;
     for (const [index, planet] of planets.entries()) {
       const { stretch, tilt } = base[index];
+      const scaled = Math.min(STRETCH_MOST, stretch * scale);
       planet.orbit = factor * shifted(index, spread);
-      planet.stretch = Math.min(STRETCH_MOST, stretch * scale);
-      planet.tilt = tilt * scale;
+      planet.stretch = scaled + (STRETCH_MOST - scaled) * rise;
+      planet.tilt = tilt * scale + (planet.stretch - scaled) / 2;
       sum += momentumOf(planet, star);
     }
     return sum - momentum;
@@ -282,7 +283,8 @@ export function settle(planets: Planet[], energy: number, momentum: number, star
   }
   return (
     solve(1, fastest, (scale) => place(0, scale)) ||
-    (many && solve(-1, 0, (spread) => place(spread, fastest)))
+    (many && solve(-1, 0, (spread) => place(spread, fastest))) ||
+    solve(0, 1, (rise) => place(0, 1, rise))
   );
 }
 

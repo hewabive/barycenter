@@ -38,7 +38,10 @@ const ORBIT_BINS = { from: AU_FROM, width: 0.63 };
 const METAL_BINS = { from: -0.5, width: 0.15 };
 const SURVEYED = { reach: 2.5, pull: 20 };
 const FACTOR: [number, number] = [0.5, 2];
-const ORBITS_HELD = new Map<number, [number, number]>([[10, [0.25, 2]]]);
+const ORBITS_HELD = new Map<number, [number, number]>([
+  [0, [0.35, 2]],
+  [10, [0.25, 2]],
+]);
 const METALS_HELD = new Map<number, [number, number]>([
   [0, [0, 2]],
   [1, [0, 2]],
@@ -47,7 +50,13 @@ const METALS_HELD = new Map<number, [number, number]>([
 ]);
 const COUNTED = { reach: 4 ** (2 / 3), pull: 30 };
 const SLOPE_HELD: [number, number] = [1, 2.25];
+const SETTLED_HELD: [number, number] = [0, 0];
+const CLOSE_ISSUE = 118;
 const FAR_ISSUE = 119;
+const ORBIT_ISSUES = new Map<number, number>([
+  [0, CLOSE_ISSUE],
+  [10, FAR_ISSUE],
+]);
 const IRON_ISSUE = 120;
 const LEAST = 30;
 const GIANT = 30;
@@ -66,6 +75,7 @@ export const BOUNDS = new Map<string, [number, number]>([
     METALS_HELD.get(index) ?? FACTOR,
   ]),
   ["iron-slope", SLOPE_HELD],
+  ["unsettled", SETTLED_HELD],
 ]);
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
@@ -156,7 +166,7 @@ export function heldOf(disks: Disk[]): Held[] {
       theirs: String(theirs),
       held: ours / theirs,
       bound: ORBITS_HELD.get(index) ?? FACTOR,
-      issue: ORBITS_HELD.has(index) ? FAR_ISSUE : null,
+      issue: ORBIT_ISSUES.get(index) ?? null,
       says: `giants of 30 to 6000 Earths a hundred stars and unit of ln a from ${inner.toFixed(3)} to ${outer.toFixed(3)} AU, ours over Fulton and others 2021, their figure 2`,
     });
   });
@@ -183,6 +193,16 @@ export function heldOf(disks: Disk[]): Held[] {
     bound: SLOPE_HELD,
     issue: IRON_ISSUE,
     says: `stars with a giant inside ${SURVEYED.reach} AU pulling them over ${SURVEYED.pull} m/s, as Johnson and others 2010 count, rising as 10 to this power of the iron; theirs, then Fischer and Valenti 2005`,
+  });
+  const unsettled = disks.filter((disk) => disk.unsettled > 0).length;
+  rows.push({
+    id: "unsettled",
+    ours: unsettled,
+    theirs: "0",
+    held: unsettled,
+    bound: SETTLED_HELD,
+    issue: null,
+    says: "disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum",
   });
   return rows;
 }
@@ -435,8 +455,13 @@ export function linesOf(found: Disk[]): string[] {
   const between = (inner: number, outer: number) =>
     perHundredOf(found, 30, inner, outer).toFixed(1);
   const hosts = hostsOf(found, SURVEYED);
+  const [closest, close] = binOf(ORBIT_BINS, 0);
+  const first = found
+    .flatMap(giantsOf)
+    .filter(({ mass, orbit }) => mass < 6000 && orbit >= closest && orbit < close).length;
   return [
     `Giants of 30 to 6000 Earths a hundred stars: ${between(2, 8)} from 2 to 8 AU, ${between(8, 32)} from 8 to 32 AU; disks with one inside 20 AU ${share((disk) => giantsOf(disk).some(({ orbit }) => orbit < 20))} %.`,
+    `Giants of 30 to 6000 Earths from ${closest.toFixed(3)} to ${close.toFixed(3)} AU, the first bin of Fulton and others 2021: ${first} in all.`,
     `Stars with a giant inside ${SURVEYED.reach} AU pulling over ${SURVEYED.pull} m/s: ${((100 * hosts.filter((host) => host).length) / count).toFixed(1)} %; counted as Fischer and Valenti 2005, inside ${COUNTED.reach.toFixed(2)} AU over ${COUNTED.pull} m/s, rising as 10 to ${slopeOfIron(found, hostsOf(found, COUNTED)).toFixed(2)} times the iron.`,
     `Disks with a body of 2 to 10 Earths inside 1 AU at the gas's end: ${share(({ formed }) => small(formed) > 0)} %; bodies of an Earth or more then ${summed(({ formed }) => formed.filter(({ mass }) => mass >= 1).length).toFixed(1)} a disk.`,
     `Giants cross in ${((100 * crossed.length) / count).toFixed(1)} % of disks, median ${(crossed[crossed.length >> 1] / YEAR / 1e6).toFixed(1)} Myr, from ${(crossed[0] / YEAR / 1e6).toFixed(1)} to ${(crossed[crossed.length - 1] / YEAR / 1e6).toFixed(0)}.`,

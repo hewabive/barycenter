@@ -20,6 +20,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 - Every body that is not a giant is taken away when giants cross (their appendix A3). Those the heaviest giant stirs past 1 by their equation 46 are thrown out; the others fall into the star (chosen for play: they say most are thrown out or fall).
 - Orbits lean by half their stretch in radians, as their N-body runs show (their section 2.3).
 - After each crossing the orbits kept are scaled together to hold the energy, less what was thrown out, fell or became heat. A body thrown out takes the angular momentum that is left. Otherwise the orbits are spread apart by their rank, or their stretches raised or lowered together, until the angular momentum is held too (derived here). A body that falls takes its energy and the angular momentum of a path grazing the star, its radius by [star-life](star-life.md).
+- Where raising the stretches together cannot shed enough angular momentum, as when a crossing calms a body an earlier one stretched near 1, or a giant on a round path takes up what a body it stirs outward gains, every stretch rises by the same share of what it lacks to 0.99 (`STRETCH_MOST`), its tilt by half its rise (chosen for play).
 
 ## What a crossing of small bodies does
 
@@ -38,6 +39,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 ## Checks
 
 - Mass, energy and angular momentum balance on every encounter to a part in 10⁹ with what left counted, in drawn sets of giants with small bodies, of chains and of embryos round a giant.
+- Every encounter settles on six made Sun disks in which crossings calm bodies stretched near 1 or giants on round paths stir bodies outward.
 - Chains of eight planets of 1 to 8 Earths from 0.1 AU, neighbours at 7:6 to 3:2: every set breaks, where Izidoro and others (2017) need at least 75 percent and probably 90 to 95; 3 planets stay inside 0.5 AU on the median, theirs 2 to 5, and the median mass grows 3.4 times, theirs about 3.
 - Embryos of 0.05 Earths 2.4 and 3.2 Hill radii from a Jupiter at 5 AU are all stirred as the gas ends and 94 percent thrown out, as most small bodies near crossing giants are thrown out or fall (Ida and others 2013, their section 2.4).
 - Their figure 4: two planets of 10⁻⁷ Suns 8 mutual Hill radii apart at 1 AU cross in 7×10⁵ years; the module gives it within twice.
@@ -47,7 +49,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 
 ## Over Sun disks
 
-`pnpm forming` carries the 1000 Sun disks of [forming](forming.md) to 5 billion years and writes what the encounters leave in [its sheet](../generated/forming.md), each count beside its published value; only the giants of [forming](forming.md) are held there. It prints the cost of the encounters: 2.8 ms a disk on the mean, 1.4 on the median and 262 at most, after a table of radii made once in 0.2 s.
+`pnpm forming` carries the 1000 Sun disks of [forming](forming.md) to 5 billion years and writes what the encounters leave in [its sheet](../generated/forming.md), each count beside its published value; only the giants of [forming](forming.md), and that no disk keeps an encounter whose orbits do not hold its energy and angular momentum (`unsettled`), are held there. It prints the cost of the encounters: 3.0 ms a disk on the mean, 1.4 on the median and 288 at most, after a table of radii made once in 0.2 s.
 
 - Giants of 300 Earths or more: NGPPS has 1.6 a disk that has one (Emsenhuber and others 2021, their table 6), and 2.42 bodies of 2 to 10 Earths inside 1 AU a star.
 - Chains of three or more caught bodies of an Earth or more inside 1 AU: Izidoro and others (2021) find at most 5 to 10 percent kept whole.

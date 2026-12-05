@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { diskOf } from "../forming/disks.ts";
 import {
   crossingOf,
   type Encounters,
@@ -22,6 +23,7 @@ import { createRandom, type Random } from "../src/random.ts";
 const AU = ASTRONOMICAL_UNIT;
 const AGE = 5e9 * YEAR;
 const GAS = 0.95;
+const MADE = [4, 14, 19, 312, 624, 812];
 const within = (value: number, expected: number, factor: number, name: string) =>
   assert.ok(
     value >= expected / factor && value <= expected * factor,
@@ -114,6 +116,12 @@ test("mass, energy and angular momentum balance on every encounter, with what le
     return bodies.sort((one, two) => one.orbit - two.orbit);
   });
   assert.ok(balanced(runs) > 200);
+});
+
+test("every encounter after the gas holds energy and angular momentum on made Sun disks", () => {
+  for (const seed of MADE) {
+    assert.equal(diskOf(seed).unsettled, 0, `disk ${seed}`);
+  }
 });
 
 test("chains of eight small planets break after the gas as Izidoro and others 2017 find, a pair merging in each crossing", () => {
