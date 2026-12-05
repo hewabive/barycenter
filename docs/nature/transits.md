@@ -10,6 +10,7 @@ The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm
 - Xie and others find a mean stretch of 0.32 for planets seen alone, ten times ours (issue #129), and 0.04 for those seen with others: held.
 - Of their seen neighbours under 4 in period 9.7 percent are closer than 1.5, nearly none here (issue #130), and 40 closer than 2: held (their figure 4). Twice as many lie at 2.0 to 2.1 as at 1.9 to 2.0: held, ours chains kept at 2:1 itself.
 - Weiss and others find neighbours 21.9 mutual Hill radii apart on the median, 93 percent 10 or more, the outer larger in 65 percent: held.
+- `pnpm forming --layout ladder` sees the planets of the ladder of [layout](layout.md) the same way, each with its own lean and node, in [its sheet](../generated/forming-ladder.md). Every row here is `beside` for the module; the ladder's tags are in [layout](layout.md).
 - Hsu and others (2019, their table 2, summed) find 0.093, 0.187 and 0.271 planets of 1 to 2 Earth radii a star at 0.5 to 8, 8 to 32 and 32 to 128 days, 0.029, 0.178 and 0.274 of 2 to 4: too many under 8 days and under 2 radii (issue #135).
 
 ## How close is close enough

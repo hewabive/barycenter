@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DISKS, ironsOf } from "../forming/disks.ts";
-import { type Row, rebuiltOf, targetsOf, whereOf } from "../forming/rows.ts";
+import { countedOf, type Row, rebuiltOf, tagOf, targetsOf, whereOf } from "../forming/rows.ts";
+import { DISKS, ironsOf } from "../forming/seen.ts";
 
 test("each bin of Fulton and others 2021 judged in the forming sheet has their own error within the factor of two", () => {
   const binned = targetsOf(ironsOf(DISKS)).filter(({ id }) => /^(orbit|iron)-\d/.test(id));
@@ -43,4 +43,26 @@ test("a sheet with one row a bin is merged into the present rows: orbits by thei
   const rows = new Map(rebuiltOf(found, irons).map((row) => [row.id, row.ours]));
   assert.equal(rows.get("orbit-8-10"), 3);
   assert.ok(Math.abs((rows.get("iron-0-2") ?? 0) - (0 + 2 * 10 + 3 * 4) / 6) < 1e-12);
+});
+
+test("a row a layout drew from is shown and not counted; the module counts every row it gives", () => {
+  const rows: Row[] = targetsOf(ironsOf(40)).map((target) => ({ ...target, ours: target.theirs }));
+  assert.ok(rows.every(({ id }) => tagOf("module", id) === "beside"));
+  const ladder = rows.filter((row) => countedOf(row, tagOf("ladder", row.id)));
+  const ids = new Set(ladder.map(({ id }) => id));
+  for (const input of [
+    "giants-300",
+    "giants-30",
+    "orbit-0",
+    "orbit-8-10",
+    "stretch",
+    "seen-together",
+  ]) {
+    assert.equal(tagOf("ladder", input), "input", input);
+    assert.ok(!ids.has(input), input);
+  }
+  assert.equal(tagOf("ladder", "iron-slope"), "held");
+  assert.equal(tagOf("ladder", "seen-2"), "beside");
+  const missing = { ...rows[0], ours: Number.NaN };
+  assert.equal(countedOf(missing, "held"), false);
 });

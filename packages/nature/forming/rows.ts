@@ -8,7 +8,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
-import { type Disk, FABRYCKY, type Kept } from "./disks.ts";
+import { type Disk, FABRYCKY, type Kept } from "./seen.ts";
 
 export interface Spread {
   down: number;
@@ -37,6 +37,7 @@ export interface Score {
 
 export interface Judged {
   rows: Row[];
+  tags: Tag[];
   sigmas: number[];
   score: Score;
   spread: Score;
@@ -49,6 +50,10 @@ export interface Conserved {
 }
 
 export type Where = "within" | "near" | "out";
+
+export type Tag = "input" | "held" | "beside";
+
+export type LayoutName = "module" | "ladder";
 
 const AU_FROM = 0.03;
 const FULTON = {
@@ -142,6 +147,8 @@ const LEAST = 30;
 const GIANT = 30;
 const JUPITERS = [0.3, 3];
 const FREE = { least: 0.33, most: 6660, wide: 10 };
+const LADDER_INPUTS = /^(giants-\d+|orbit-[\d-]+|stretch|round|seen-together)$/;
+const LADDER_BESIDE = new Set(["seen-2", "seen-3", "seen-alone"]);
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
 
@@ -571,7 +578,9 @@ function valuesOf(found: Disk[]): Map<string, number> {
   const chains = found.filter(({ chain }) => chain !== undefined);
   values.set(
     "chains",
-    chains.filter(({ broken }) => broken === undefined).length / Math.max(1, chains.length),
+    chains.length === 0
+      ? Number.NaN
+      : chains.filter(({ broken }) => broken === undefined).length / chains.length,
   );
   const counts = FABRYCKY.map((_, index) =>
     found.reduce((sum, { seen }) => sum + seen.counts[index], 0),
@@ -667,7 +676,10 @@ export function whereOf(row: Row, sigma: number): Where {
   return miss > 2 * Math.hypot(ours, theirs) ? "out" : "near";
 }
 
-export function issueOf(row: Row): number | undefined {
+export function issueOf(row: Row, layout: LayoutName): number | undefined {
+  if (layout !== "module") {
+    return undefined;
+  }
   return row.ours > row.bound[1] ? row.issues.high : row.issues.low;
 }
 
@@ -691,9 +703,22 @@ const deviationOf = (values: number[]) => {
 
 export const DRAWS = BOOTSTRAP.draws;
 
-export function judgedOf(found: Disk[]): Judged {
+export function tagOf(layout: LayoutName, id: string): Tag {
+  if (layout === "module") {
+    return "beside";
+  }
+  return LADDER_INPUTS.test(id) ? "input" : LADDER_BESIDE.has(id) ? "beside" : "held";
+}
+
+export function countedOf(row: Row, tag: Tag): boolean {
+  return tag !== "input" && Number.isFinite(row.ours);
+}
+
+export function judgedOf(found: Disk[], layout: LayoutName): Judged {
   const targets = targetsOf(found.map(({ iron }) => iron));
   const rows = rowsOf(found, targets);
+  const tags = rows.map(({ id }) => tagOf(layout, id));
+  const counted = (some: Row[]) => some.filter((_, index) => countedOf(rows[index], tags[index]));
   const random = createRandom(BOOTSTRAP.seed);
   const drawn = Array.from({ length: BOOTSTRAP.draws }, () =>
     rowsOf(
@@ -701,11 +726,12 @@ export function judgedOf(found: Disk[]): Judged {
       targets,
     ),
   );
-  const scores = drawn.map(scoreOf);
+  const scores = drawn.map((one) => scoreOf(counted(one)));
   return {
     rows,
+    tags,
     sigmas: rows.map((_, index) => deviationOf(drawn.map((one) => one[index].ours))),
-    score: scoreOf(rows),
+    score: scoreOf(counted(rows)),
     spread: {
       within: deviationOf(scores.map(({ within }) => within)),
       miss: deviationOf(scores.map(({ miss }) => miss)),
@@ -777,7 +803,7 @@ function shownOf(value: number): string {
   return String(Number(value.toPrecision(3)));
 }
 
-export function linesOf(found: Disk[]): string[] {
+export function linesOf(found: Disk[], forms: boolean): string[] {
   const count = found.length;
   const crossed = found
     .map(({ crossed: time }) => time)
@@ -863,24 +889,80 @@ export function linesOf(found: Disk[]): string[] {
       .flatMap(giantsOf)
       .filter(({ mass, orbit }) => mass >= 100 && mass < 6000 && orbit >= 1 && orbit < 5),
   ).map((giants) => giants.length);
+  const shared = (line: () => string) => ({ line, forming: false });
+  const forming = (line: () => string) => ({ line, forming: true });
   return [
-    `Giants in the rows of orbit, ${ORBIT_GROUPS.map((group) => idOf("orbit", group)).join(", ")}: ${orbitCounts.join(", ")}; in the rows of iron, ${METAL_GROUPS.map((group) => idOf("iron", group)).join(", ")}: ${metalCounts.join(", ")}.`,
-    `Giants of 30 to 6000 Earths a hundred stars: ${between(2, 8)} from 2 to 8 AU, ${between(8, 32)} from 8 to 32 AU; disks with one inside 20 AU ${share((disk) => giantsOf(disk).some(({ orbit }) => orbit < 20))} %.`,
-    `Giants of 30 to 6000 Earths from ${closest.toFixed(3)} to ${close.toFixed(3)} AU, the first bin of Fulton and others 2021: ${first} in all.`,
-    `Stars with a giant inside ${SURVEYED.reach} AU pulling over ${SURVEYED.pull} m/s: ${((100 * hosts.filter((host) => host).length) / count).toFixed(1)} %; counted as Fischer and Valenti 2005, inside ${COUNTED.reach.toFixed(2)} AU over ${COUNTED.pull} m/s, rising as 10 to ${slopeOfIron(found, hostsOf(found, COUNTED)).toFixed(2)} times the iron.`,
-    `Disks with a body of 2 to 10 Earths inside 1 AU at the gas's end: ${share(({ formed }) => small(formed) > 0)} %; bodies of an Earth or more then ${summed(({ formed }) => formed.filter(({ mass }) => mass >= 1).length).toFixed(1)} a disk.`,
-    `Giants cross in ${((100 * crossed.length) / count).toFixed(1)} % of disks, median ${(crossed[crossed.length >> 1] / YEAR / 1e6).toFixed(1)} Myr, from ${(crossed[0] / YEAR / 1e6).toFixed(1)} to ${(crossed[crossed.length - 1] / YEAR / 1e6).toFixed(0)}.`,
-    `Disks with a giant of 300 Earths: ${withGiant("formed")} % at the gas's end, ${withGiant("bodies")} % after; ${perHost("formed")} such giants a disk that has one at the gas's end, ${perHost("bodies")} after.`,
-    `Giants of 30 Earths or more beyond 30.7 AU: ${beyond.toFixed(1)} a hundred stars.`,
-    `Chains: ${chains.length} disks, ${broken.length} broken, median ${(broken[broken.length >> 1] / 1e6).toFixed(2)} Myr after start.`,
-    `Bodies of 2 to 10 Earths inside 1 AU: ${mean(found.map(({ bodies }) => small(bodies))).toFixed(2)} a star, ${mean(found.map(({ formed }) => small(formed))).toFixed(2)} at the gas's end.`,
-    `Planets crossing the Sun: ${summed(({ seen }) => seen.found[0]).toFixed(3)} a disk and look, found by Kepler ${percentOf(1)} % in 16 months and ${percentOf(2)} % in 47.`,
-    `Seen by number: ${FABRYCKY.map((_, index) => found.reduce((sum, { seen }) => sum + seen.counts[index], 0).toFixed(1)).join(", ")}.`,
-    `Encounters: ${mean(found.map(({ events }) => events)).toFixed(1)} a disk, most ${Math.max(...found.map(({ events }) => events))}.`,
-    `Thrown out ${summed(({ ejected }) => ejected.length).toFixed(2)}, fallen ${summed(({ fallen }) => fallen.length).toFixed(2)}, merged ${summed(({ joined }) => joined).toFixed(2)} a disk.`,
-    `Drawn into the star by its tide: ${summed(({ drawn }) => drawn.length).toFixed(2)} a disk, ${summed(({ drawn }) => drawn.filter(({ mass }) => mass >= 1).length).toFixed(2)} of an Earth or more, ${(drawnTimes[drawnTimes.length >> 1] / 1e9).toFixed(2)} billion years after the start on the median.`,
-    `Fallen into the star in the gas: ${summed(({ fell }) => fell).toFixed(2)} a disk.`,
-    `Bodies of an Earth or more at the gas's end inside ${INNERMOST[0]} AU: ${inside(INNERMOST[0])} in all, ${inside(INNERMOST[1])} inside ${INNERMOST[1]} AU; after, planets of ${HSU.sizes[0]} Earth radius or more under ${HSU.periods[0]} days: ${summed(({ bodies }) => bodies.filter(({ orbit, size }) => size >= HSU.sizes[0] && daysOf(orbit) < HSU.periods[0]).length).toFixed(3)} a star.`,
-    `The heaviest body under ${SMALL.most} Earths inside ${SMALL.within} AU of a disk, at the ${100 * SMALL.share}th percentile of disks: ${heaviest("formed")} Earths at the gas's end, ${heaviest("bodies")} after.`,
-  ];
+    shared(
+      () =>
+        `Giants in the rows of orbit, ${ORBIT_GROUPS.map((group) => idOf("orbit", group)).join(", ")}: ${orbitCounts.join(", ")}; in the rows of iron, ${METAL_GROUPS.map((group) => idOf("iron", group)).join(", ")}: ${metalCounts.join(", ")}.`,
+    ),
+    shared(
+      () =>
+        `Giants of 30 to 6000 Earths a hundred stars: ${between(2, 8)} from 2 to 8 AU, ${between(8, 32)} from 8 to 32 AU; disks with one inside 20 AU ${share((disk) => giantsOf(disk).some(({ orbit }) => orbit < 20))} %.`,
+    ),
+    shared(
+      () =>
+        `Giants of 30 to 6000 Earths from ${closest.toFixed(3)} to ${close.toFixed(3)} AU, the first bin of Fulton and others 2021: ${first} in all.`,
+    ),
+    shared(
+      () =>
+        `Stars with a giant inside ${SURVEYED.reach} AU pulling over ${SURVEYED.pull} m/s: ${((100 * hosts.filter((host) => host).length) / count).toFixed(1)} %; counted as Fischer and Valenti 2005, inside ${COUNTED.reach.toFixed(2)} AU over ${COUNTED.pull} m/s, rising as 10 to ${slopeOfIron(found, hostsOf(found, COUNTED)).toFixed(2)} times the iron.`,
+    ),
+    forming(
+      () =>
+        `Disks with a body of 2 to 10 Earths inside 1 AU at the gas's end: ${share(({ formed }) => small(formed) > 0)} %; bodies of an Earth or more then ${summed(({ formed }) => formed.filter(({ mass }) => mass >= 1).length).toFixed(1)} a disk.`,
+    ),
+    forming(
+      () =>
+        `Giants cross in ${((100 * crossed.length) / count).toFixed(1)} % of disks, median ${(crossed[crossed.length >> 1] / YEAR / 1e6).toFixed(1)} Myr, from ${(crossed[0] / YEAR / 1e6).toFixed(1)} to ${(crossed[crossed.length - 1] / YEAR / 1e6).toFixed(0)}.`,
+    ),
+    forming(
+      () =>
+        `Disks with a giant of 300 Earths: ${withGiant("formed")} % at the gas's end, ${withGiant("bodies")} % after; ${perHost("formed")} such giants a disk that has one at the gas's end, ${perHost("bodies")} after.`,
+    ),
+    shared(
+      () => `Giants of 30 Earths or more beyond 30.7 AU: ${beyond.toFixed(1)} a hundred stars.`,
+    ),
+    forming(
+      () =>
+        `Chains: ${chains.length} disks, ${broken.length} broken, median ${(broken[broken.length >> 1] / 1e6).toFixed(2)} Myr after start.`,
+    ),
+    forming(
+      () =>
+        `Bodies of 2 to 10 Earths inside 1 AU: ${mean(found.map(({ bodies }) => small(bodies))).toFixed(2)} a star, ${mean(found.map(({ formed }) => small(formed))).toFixed(2)} at the gas's end.`,
+    ),
+    shared(
+      () =>
+        `Planets crossing the Sun: ${summed(({ seen }) => seen.found[0]).toFixed(3)} a disk and look, found by Kepler ${percentOf(1)} % in 16 months and ${percentOf(2)} % in 47.`,
+    ),
+    shared(
+      () =>
+        `Seen by number: ${FABRYCKY.map((_, index) => found.reduce((sum, { seen }) => sum + seen.counts[index], 0).toFixed(1)).join(", ")}.`,
+    ),
+    forming(
+      () =>
+        `Encounters: ${mean(found.map(({ events }) => events)).toFixed(1)} a disk, most ${Math.max(...found.map(({ events }) => events))}.`,
+    ),
+    forming(
+      () =>
+        `Thrown out ${summed(({ ejected }) => ejected.length).toFixed(2)}, fallen ${summed(({ fallen }) => fallen.length).toFixed(2)}, merged ${summed(({ joined }) => joined).toFixed(2)} a disk.`,
+    ),
+    forming(
+      () =>
+        `Drawn into the star by its tide: ${summed(({ drawn }) => drawn.length).toFixed(2)} a disk, ${summed(({ drawn }) => drawn.filter(({ mass }) => mass >= 1).length).toFixed(2)} of an Earth or more, ${(drawnTimes[drawnTimes.length >> 1] / 1e9).toFixed(2)} billion years after the start on the median.`,
+    ),
+    forming(
+      () => `Fallen into the star in the gas: ${summed(({ fell }) => fell).toFixed(2)} a disk.`,
+    ),
+    forming(
+      () =>
+        `Bodies of an Earth or more at the gas's end inside ${INNERMOST[0]} AU: ${inside(INNERMOST[0])} in all, ${inside(INNERMOST[1])} inside ${INNERMOST[1]} AU; after, planets of ${HSU.sizes[0]} Earth radius or more under ${HSU.periods[0]} days: ${summed(({ bodies }) => bodies.filter(({ orbit, size }) => size >= HSU.sizes[0] && daysOf(orbit) < HSU.periods[0]).length).toFixed(3)} a star.`,
+    ),
+    forming(
+      () =>
+        `The heaviest body under ${SMALL.most} Earths inside ${SMALL.within} AU of a disk, at the ${100 * SMALL.share}th percentile of disks: ${heaviest("formed")} Earths at the gas's end, ${heaviest("bodies")} after.`,
+    ),
+  ]
+    .filter((one) => forms || !one.forming)
+    .map(({ line }) => line());
 }

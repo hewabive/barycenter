@@ -57,12 +57,19 @@ import { reliefOf } from "./landform.ts";
 import {
   APART,
   BLINDING,
+  blockOf,
+  FLOOR_SHARE,
   GAS_BEARING,
   HOLD_ROOM,
   heavyOf,
+  INNER_EDGE,
+  type Leaning,
   layoutOf,
+  leanedOf,
+  leaningOf,
   OUTER_EDGE,
   reachOf,
+  STAR_CLEARANCE,
   tiedFrom,
   tiedReach,
   wedgeOf,
@@ -131,7 +138,7 @@ import {
   yearOf,
   youngRadius,
 } from "./physics.ts";
-import { GIANT_LEAST, momentOf, touching } from "./planets.ts";
+import { GIANT_LEAST, momentOf } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 import {
   type Beacon,
@@ -171,7 +178,6 @@ import {
   sweptOf,
   swung,
   tipped,
-  turnedBy,
 } from "./swings.ts";
 import {
   aloneOf,
@@ -204,7 +210,6 @@ import {
 } from "./tides.ts";
 import { trim, trimmed, trimmedLineage } from "./trims.ts";
 import type {
-  Bend,
   Body,
   Disk,
   Passage,
@@ -226,17 +231,10 @@ export interface Plan {
   detail?: number;
 }
 
-const INNER_EDGE = 0.02 * ASTRONOMICAL_UNIT;
-const STAR_CLEARANCE = 4;
 export const SYSTEM_SALT = 0x5bd1e995;
 const MARK_SALT = 0x27d4eb2f;
 const TURN_SALT = 0x165667b1;
 const PLANE_SALT = 0x9b05688c;
-const PLANE_BUDGET = 2;
-const BLOCK_SPREAD = 0.206;
-const SCATTERED_SLANT = [0.087, 1.08];
-const NEAR_REACH = 12;
-const NEAR_SPREAD = [0.382, -1.28];
 const SPIN_HOT = [1.1 * SUN_MASS, 1.3 * SUN_MASS];
 const SPIN_ALIGNED = 2 / 3;
 const SPIN_SPREAD = 0.07;
@@ -2487,7 +2485,7 @@ function laid(world: number, plan: Plan): Laid {
         centre: span.centre,
         around: id,
         inner: span.inner,
-        floor: span.before === null ? 0.7 * span.inner : span.inner,
+        floor: span.before === null ? FLOOR_SHARE * span.inner : span.inner,
         outer: span.outer,
         lent: beyond(level),
         beacons: beaconsFrom(level),
@@ -3229,93 +3227,36 @@ function laid(world: number, plan: Plan): Laid {
     present[at].physics = physics;
   }
   const tilts = createRandom(world ^ PLANE_SALT);
-  const rayleigh = () => Math.sqrt(-2 * Math.log(1 - tilts.next()));
   const bearing = () => 2 * Math.PI * tilts.next();
   const blocks = new Map<Zone, Plane>();
-  const leans = new Map<Draft, { turn: number; scatter: number; close: number }>();
+  const leans = new Map<Draft, Leaning>();
   const axes = new Map<Star, { regime: number; size: number; turn: number }>();
   for (const [star, { zones, rows }] of posts) {
     for (const [level, zone] of zones.entries()) {
-      blocks.set(zone, { slant: BLOCK_SPREAD * rayleigh(), node: bearing() });
+      blocks.set(zone, blockOf(tilts));
       for (const { draft } of rows[level]) {
-        const turn = bearing();
-        leans.set(draft, { turn, scatter: rayleigh() * Math.cos(bearing()), close: rayleigh() });
+        leans.set(draft, leaningOf(tilts));
       }
     }
     axes.set(star, { regime: tilts.next(), size: tilts.next(), turn: bearing() });
   }
   const bents = new Map<number, Bent>();
   const bend = (zone: Zone, kept: Draft[]) => {
-    const grown = smooth(zone.airy, GROWN_MOST, age);
     const ids = kept.map((draft) => index.get(draft) ?? -1);
-    if (kept.length < 2 || grown === 0) {
-      for (const id of ids) {
-        bents.set(id, { lean: 0, turn: 0, base: zone.plane, by: "disk", of: null });
-      }
-      return;
-    }
-    const heft = kept.reduce((sum, { physics }) => sum + physics.mass, 0);
-    const budget =
-      PLANE_BUDGET *
-      Math.min(...kept.slice(1).map((outer, at) => touching(kept[at].physics, outer.physics)));
-    const giant = kept.findIndex(({ physics }) => physics.mass >= GIANT_LEAST);
-    const laidBlock = blocks.get(zone);
-    const block =
-      zone.scattered || giant < 1 || laidBlock === undefined
-        ? null
-        : { ...laidBlock, slant: grown * laidBlock.slant };
-    const reach =
-      zone.sun === null || zone.scattered
-        ? Number.POSITIVE_INFINITY
-        : kept[0].physics.orbit / drafts[zone.around].physics.radius;
-    const near = reach < NEAR_REACH;
-    const poles = kept.map((draft, at) => {
-      const { physics, pitch } = draft;
-      const { turn, scatter, close } = leans.get(draft) ?? { turn: 0, scatter: 0, close: 0 };
-      const shared = Math.acos(
-        Math.max(
-          -1,
-          1 - ((1 - Math.sqrt(pitch ?? 0)) * budget) / (heft * Math.sqrt(physics.orbit)),
-        ),
-      );
-      const tight = near && at === 0 ? NEAR_SPREAD[0] * reach ** NEAR_SPREAD[1] * close : 0;
-      const lean = zone.scattered
-        ? SCATTERED_SLANT[0] * Math.exp(SCATTERED_SLANT[1] * scatter)
-        : Math.max(shared, tight);
-      const inside = block !== null && at < giant ? block : { slant: 0, node: 0 };
-      const own = tipped(inside, grown * lean, turn);
-      return poleAt(own.slant, own.node);
-    });
-    const spin = normalize(
-      poles.reduce(
-        (sum, pole, at) => {
-          const moment = momentOf(kept[at].physics);
-          return {
-            x: sum.x + moment * pole.x,
-            y: sum.y + moment * pole.y,
-            z: sum.z + moment * pole.z,
-          };
-        },
-        { x: 0, y: 0, z: 0 },
-      ),
+    const { leaned, giant } = leanedOf(
+      kept.map((draft) => ({
+        physics: draft.physics,
+        pitch: draft.pitch,
+        leaning: leans.get(draft) ?? { turn: 0, scatter: 0, close: 0 },
+      })),
+      smooth(zone.airy, GROWN_MOST, age),
+      blocks.get(zone),
+      zone.scattered,
+      zone.sun === null ? null : drafts[zone.around].physics.radius,
     );
-    const up = { x: 0, y: 1, z: 0 };
     for (const [at, id] of ids.entries()) {
-      const pole = turnedBy(poles[at], spin, up);
-      const by: Bend = zone.scattered
-        ? "scattering"
-        : near && at === 0
-          ? "near"
-          : block !== null && at < giant
-            ? "inside"
-            : "neighbors";
-      bents.set(id, {
-        lean: Math.acos(Math.max(-1, Math.min(1, pole.y))),
-        turn: Math.atan2(-pole.z, pole.x),
-        base: zone.plane,
-        by,
-        of: by === "inside" ? ids[giant] : null,
-      });
+      const { lean, turn, by } = leaned[at];
+      bents.set(id, { lean, turn, base: zone.plane, by, of: by === "inside" ? ids[giant] : null });
     }
   };
   for (const post of posts.values()) {

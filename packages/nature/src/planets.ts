@@ -96,11 +96,18 @@ export function massAt(distance: number, star: Physics, random: Random): number 
   return EARTH_MASS * 10 ** (drawn > most ? most - random.next() : drawn);
 }
 
-export function momentOf({ mass, orbit, stretch }: Physics): number {
+export function momentOf({
+  mass,
+  orbit,
+  stretch,
+}: Pick<Physics, "mass" | "orbit" | "stretch">): number {
   return mass * Math.sqrt(orbit * (1 - stretch ** 2));
 }
 
-export function touching(inner: Physics, outer: Physics): number {
+export function touching(
+  inner: Pick<Physics, "mass" | "orbit">,
+  outer: Pick<Physics, "mass" | "orbit">,
+): number {
   const ratio = inner.orbit / outer.orbit;
   const weight = inner.mass / outer.mass;
   const outward = (stretch: number) => 1 - ratio - ratio * stretch;

@@ -21,12 +21,16 @@ import {
   GIANT_LEAST,
   giantStretch,
   massAt,
+  momentOf,
   STIRRED_STRETCH,
+  touching,
 } from "./planets.ts";
 import type { Random } from "./random.ts";
 import type { Site } from "./sites.ts";
 import { amid, between } from "./spans.ts";
-import type { Disk } from "./types.ts";
+import { poleAt, tipped, turnedBy } from "./swings.ts";
+import type { Bend, Disk, Physics, Plane } from "./types.ts";
+import { normalize } from "./vector.ts";
 import { sentOf } from "./water.ts";
 
 export const OUTER_EDGE = 40 * ASTRONOMICAL_UNIT;
@@ -34,6 +38,14 @@ export const BLINDING = 2000 * SUN_GLOW;
 export const HOLD_ROOM = 0.8;
 export const APART = 6;
 export const GAS_BEARING = 0.01;
+export const INNER_EDGE = 0.02 * ASTRONOMICAL_UNIT;
+export const STAR_CLEARANCE = 4;
+export const FLOOR_SHARE = 0.7;
+const PLANE_BUDGET = 2;
+const BLOCK_SPREAD = 0.206;
+const SCATTERED_SLANT = [0.087, 1.08];
+const NEAR_REACH = 12;
+const NEAR_SPREAD = [0.382, -1.28];
 const DIM_REACH = 0.02;
 const FIRST_SPAN = 1.3;
 const FIRST_LEAN = 0.36;
@@ -96,6 +108,24 @@ export interface Layout {
   belted: number[];
 }
 
+export interface Leaning {
+  turn: number;
+  scatter: number;
+  close: number;
+}
+
+export interface Leaner {
+  physics: Pick<Physics, "mass" | "orbit" | "stretch">;
+  pitch: number | null;
+  leaning: Leaning;
+}
+
+export interface Leaned {
+  lean: number;
+  turn: number;
+  by: Bend;
+}
+
 export function reachOf(glow: number): number {
   return Math.max(Math.sqrt(glow / SUN_GLOW), DIM_REACH);
 }
@@ -114,6 +144,91 @@ export function tiedReach(centre: number, years: number): number {
 
 export function wedgeOf(apart: number, left: number, right: number, centre: number): number {
   return Math.min(WEDGE_MOST, (apart / 2) * Math.cbrt((left + right) / (3 * centre)));
+}
+
+const rayleighOf = (random: Random) => Math.sqrt(-2 * Math.log(1 - random.next()));
+const bearingOf = (random: Random) => 2 * Math.PI * random.next();
+
+export function blockOf(random: Random): Plane {
+  return { slant: BLOCK_SPREAD * rayleighOf(random), node: bearingOf(random) };
+}
+
+export function leaningOf(random: Random): Leaning {
+  const turn = bearingOf(random);
+  return {
+    turn,
+    scatter: rayleighOf(random) * Math.cos(bearingOf(random)),
+    close: rayleighOf(random),
+  };
+}
+
+export function leanedOf(
+  kept: Leaner[],
+  grown: number,
+  laidBlock: Plane | undefined,
+  scattered: boolean,
+  around: number | null,
+): { leaned: Leaned[]; giant: number } {
+  if (kept.length < 2 || grown === 0) {
+    return { leaned: kept.map(() => ({ lean: 0, turn: 0, by: "disk" })), giant: -1 };
+  }
+  const heft = kept.reduce((sum, { physics }) => sum + physics.mass, 0);
+  const budget =
+    PLANE_BUDGET *
+    Math.min(...kept.slice(1).map((outer, at) => touching(kept[at].physics, outer.physics)));
+  const giant = kept.findIndex(({ physics }) => physics.mass >= GIANT_LEAST);
+  const block =
+    scattered || giant < 1 || laidBlock === undefined
+      ? null
+      : { ...laidBlock, slant: grown * laidBlock.slant };
+  const reach =
+    around === null || scattered ? Number.POSITIVE_INFINITY : kept[0].physics.orbit / around;
+  const near = reach < NEAR_REACH;
+  const poles = kept.map(({ physics, pitch, leaning }, at) => {
+    const { turn, scatter, close } = leaning;
+    const shared = Math.acos(
+      Math.max(-1, 1 - ((1 - Math.sqrt(pitch ?? 0)) * budget) / (heft * Math.sqrt(physics.orbit))),
+    );
+    const tight = near && at === 0 ? NEAR_SPREAD[0] * reach ** NEAR_SPREAD[1] * close : 0;
+    const lean = scattered
+      ? SCATTERED_SLANT[0] * Math.exp(SCATTERED_SLANT[1] * scatter)
+      : Math.max(shared, tight);
+    const inside = block !== null && at < giant ? block : { slant: 0, node: 0 };
+    const own = tipped(inside, grown * lean, turn);
+    return poleAt(own.slant, own.node);
+  });
+  const spin = normalize(
+    poles.reduce(
+      (sum, pole, at) => {
+        const moment = momentOf(kept[at].physics);
+        return {
+          x: sum.x + moment * pole.x,
+          y: sum.y + moment * pole.y,
+          z: sum.z + moment * pole.z,
+        };
+      },
+      { x: 0, y: 0, z: 0 },
+    ),
+  );
+  const up = { x: 0, y: 1, z: 0 };
+  return {
+    leaned: poles.map((leaning, at) => {
+      const pole = turnedBy(leaning, spin, up);
+      const by: Bend = scattered
+        ? "scattering"
+        : near && at === 0
+          ? "near"
+          : block !== null && at < giant
+            ? "inside"
+            : "neighbors";
+      return {
+        lean: Math.acos(Math.max(-1, Math.min(1, pole.y))),
+        turn: Math.atan2(-pole.z, pole.x),
+        by,
+      };
+    }),
+    giant,
+  };
 }
 
 export function* layoutOf(

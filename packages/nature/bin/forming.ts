@@ -5,26 +5,59 @@ import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
-import { DISKS, type Disk, diskOf, ironsOf } from "../forming/disks.ts";
+import { diskOf } from "../forming/disks.ts";
+import { ladderOf } from "../forming/ladder.ts";
 import {
   type Conserved,
   conservedOf,
+  countedOf,
   DRAWS,
   issueOf,
   type Judged,
   judgedOf,
+  type LayoutName,
   linesOf,
   missOf,
   type Row,
   rebuiltOf,
   type Score,
   scoreOf,
+  tagOf,
   whereOf,
 } from "../forming/rows.ts";
+import { DISKS, type Disk, ironsOf } from "../forming/seen.ts";
 
-const SHEET = new URL("../../../docs/generated/forming.md", import.meta.url);
+interface Laying {
+  shown: string;
+  adapter: URL;
+  diskOf: (seed: number) => Disk;
+  forms: boolean;
+  command: string;
+  made: string;
+  cost: string;
+}
+
+const LAYOUTS: Record<LayoutName, Laying> = {
+  module: {
+    shown: "docs/generated/forming.md",
+    adapter: new URL("../forming/disks.ts", import.meta.url),
+    diskOf,
+    forms: true,
+    command: "pnpm forming",
+    made: "formed in their gas and carried by the encounters after it to 5 billion years",
+    cost: "Encounters cost",
+  },
+  ladder: {
+    shown: "docs/generated/forming-ladder.md",
+    adapter: new URL("../forming/ladder.ts", import.meta.url),
+    diskOf: ladderOf,
+    forms: false,
+    command: "pnpm forming --layout ladder",
+    made: "each laid by the ladder of `layoutOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life",
+    cost: "Laying costs",
+  },
+};
 const ROOT = new URL("../../../", import.meta.url);
-const SHOWN = "docs/generated/forming.md";
 const PARTS = 4;
 const KEPT = 16;
 const IMPORTED = /from "(\.{1,2}\/[^"]+\.ts)"/g;
@@ -35,10 +68,10 @@ function print(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
-function reachedFrom(start: URL): URL[] {
+function reachedFrom(start: URL, skipped: Set<string>): URL[] {
   const seen = new Map<string, URL>();
   const visit = (file: URL) => {
-    if (seen.has(file.href)) {
+    if (seen.has(file.href) || skipped.has(file.href)) {
       return;
     }
     seen.set(file.href, file);
@@ -50,8 +83,15 @@ function reachedFrom(start: URL): URL[] {
   return [...seen.values()].sort((one, two) => one.href.localeCompare(two.href));
 }
 
-function headNow(): string {
-  const files = reachedFrom(new URL(import.meta.url));
+function sheetOf(layout: LayoutName): URL {
+  return new URL(LAYOUTS[layout].shown, ROOT);
+}
+
+function headNow(layout: LayoutName): string {
+  const others = Object.values(LAYOUTS)
+    .filter((one) => one !== LAYOUTS[layout])
+    .map(({ adapter }) => adapter.href);
+  const files = reachedFrom(new URL(import.meta.url), new Set(others));
   const hash = createHash("sha256");
   for (const file of files) {
     const bytes = readFileSync(file);
@@ -59,22 +99,22 @@ function headNow(): string {
     hash.update(bytes);
   }
   return (
-    `Made by \`pnpm forming\` from \`packages/nature/bin/forming.ts\` and the ${files.length - 1} ` +
+    `Made by \`${LAYOUTS[layout].command}\` from \`packages/nature/bin/forming.ts\` and the ${files.length - 1} ` +
     `files it reaches, ${hash.digest("hex").slice(0, KEPT)}: ${DISKS} Sun disks with their ` +
-    "clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years."
+    `clouds' metals, ${LAYOUTS[layout].made}.`
   );
 }
 
-function partOf(part: number): Disk[] {
+function partOf(part: number, layout: LayoutName): Disk[] {
   return Array.from({ length: DISKS }, (_, seed) => seed)
     .filter((seed) => seed % PARTS === part)
-    .map(diskOf);
+    .map((seed) => LAYOUTS[layout].diskOf(seed));
 }
 
-async function made(): Promise<Disk[]> {
+async function made(layout: LayoutName): Promise<Disk[]> {
   const workers = Array.from(
     { length: PARTS - 1 },
-    (_, index) => new Worker(new URL(import.meta.url), { workerData: index + 1 }),
+    (_, index) => new Worker(new URL(import.meta.url), { workerData: { part: index + 1, layout } }),
   );
   const together = Promise.all(
     workers.map(
@@ -87,7 +127,7 @@ async function made(): Promise<Disk[]> {
   );
   together.catch(() => undefined);
   try {
-    const here = partOf(0);
+    const here = partOf(0, layout);
     return [here, ...(await together)].flat();
   } catch (error) {
     await Promise.all(workers.map((worker) => worker.terminate()));
@@ -103,32 +143,46 @@ function errorShown({ error }: Row): string {
     : `×${shown(Math.exp(-error.down))} to ×${shown(Math.exp(error.up))}, ${error.from}`;
 }
 
-function sheetOf(head: string, judged: Judged, conserved: Conserved[], lines: string[]): string {
-  const { rows, sigmas, score, spread } = judged;
-  const wheres = rows.map((row, index) => whereOf(row, sigmas[index]));
-  const counted = (where: string) => wheres.filter((one) => one === where).length;
+function pageOf(
+  head: string,
+  layout: LayoutName,
+  judged: Judged,
+  conserved: Conserved[],
+  lines: string[],
+): string {
+  const { rows, tags, sigmas, score, spread } = judged;
+  const wheres = rows.map((row, index) =>
+    Number.isFinite(row.ours) ? whereOf(row, sigmas[index]) : "—",
+  );
+  const counted = rows.map((row, index) => countedOf(row, tags[index]));
+  const among = (where: string) =>
+    wheres.filter((one, index) => counted[index] && one === where).length;
+  const scored = counted.filter((one) => one).length;
+  const inputs = tags.filter((tag) => tag === "input").length;
   return [
     head,
     "",
     "## Score",
     "",
-    `Each row is held to the published data: their value within a factor of two, or their published span. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. \`pnpm forming --compare <sha>\` sets this score beside the sheet of a commit.`,
+    `Each row is held to the published data: their value within a factor of two, or their published span. A row is out when it lies beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks combined in ln with their error where they give one, and near when it lies beyond by less. An out row names its open issue, or — if there is none. Bins of Fulton and others 2021 are merged, the same in every run, where they hold fewer than 20 of our giants or their own error reaches past the factor of two. Each row is tagged for this layout: input where the layout drew from its data, so its pass proves nothing and it is not counted; held where nothing the layout draws from used its data; beside where the layout was made with it in sight. A row the layout gives no value is shown with —, not counted. \`${LAYOUTS[layout].command} --compare <sha>\` sets this score beside the sheet of a commit.`,
     "",
     "| Score | Value | σ | What is counted |",
     "| --- | ---: | ---: | --- |",
-    `| \`within\` | ${score.within} | ${shown(spread.within)} | rows of ${rows.length} within their bounds |`,
-    `| \`miss\` | ${shown(score.miss)} | ${shown(spread.miss)} | mean over the ${rows.length} rows of the absolute ln of ours over theirs, a factor of ${shown(Math.exp(score.miss))} |`,
-    `| \`near\` | ${counted("near")} |  | rows beyond their bounds by less than twice their σ |`,
-    `| \`out\` | ${counted("out")} |  | rows beyond their bounds by more than twice their σ |`,
+    `| \`within\` | ${score.within} | ${shown(spread.within)} | counted rows of ${scored} within their bounds |`,
+    `| \`miss\` | ${shown(score.miss)} | ${shown(spread.miss)} | mean over the ${scored} counted rows of the absolute ln of ours over theirs, a factor of ${shown(Math.exp(score.miss))} |`,
+    `| \`near\` | ${among("near")} |  | counted rows beyond their bounds by less than twice their σ |`,
+    `| \`out\` | ${among("out")} |  | counted rows beyond their bounds by more than twice their σ |`,
+    `| \`input\` | ${inputs} |  | rows this layout drew from, shown and not counted |`,
     "",
     "## Rows",
     "",
-    "| Row | Ours | σ | Theirs | Their error | Bound | Where | Issue | What is counted |",
-    "| --- | ---: | ---: | ---: | --- | --- | --- | --- | --- |",
+    "| Row | Ours | σ | Theirs | Their error | Bound | Where | Tag | Issue | What is counted |",
+    "| --- | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- |",
     ...rows.map((row, index) => {
-      const issue = issueOf(row);
+      const issue = issueOf(row, layout);
       const named = wheres[index] !== "out" ? "" : issue === undefined ? "—" : `#${issue}`;
-      return `| \`${row.id}\` | ${shown(row.ours)} | ${shown(sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${named} | ${row.says} |`;
+      const value = (number: number) => (Number.isFinite(number) ? shown(number) : "—");
+      return `| \`${row.id}\` | ${value(row.ours)} | ${value(sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${tags[index]} | ${named} | ${row.says} |`;
     }),
     "",
     "## Conservation",
@@ -163,24 +217,25 @@ function cellsOf(lines: string[]): { id: string; cells: string[] }[] {
   });
 }
 
-function brokenOf(conserved: { id: string; count: number }[]): string[] {
+function brokenOf(conserved: { id: string; count: number }[], shown: string): string[] {
   return CONSERVED.flatMap((id) => {
     const row = conserved.find((one) => one.id === id);
     if (row === undefined) {
-      return [`${id}: missing from ${SHOWN}`];
+      return [`${id}: missing from ${shown}`];
     }
     return row.count === 0 ? [] : [`${id}: ${row.count} disks, where 0 are allowed`];
   });
 }
 
-function check(head: string): void {
-  const sheet = existsSync(SHEET) ? readFileSync(SHEET, "utf8") : null;
+function check(head: string, layout: LayoutName): void {
+  const { shown } = LAYOUTS[layout];
+  const sheet = existsSync(sheetOf(layout)) ? readFileSync(sheetOf(layout), "utf8") : null;
   const lines = sheet?.split("\n") ?? [];
   const current = lines[0] === head;
   if (current) {
-    print(`${SHOWN} is made from the present code.`);
+    print(`${shown} is made from the present code.`);
   } else {
-    print(sheet === null ? `${SHOWN} is missing.` : `${SHOWN} is not made from the present code.`);
+    print(sheet === null ? `${shown} is missing.` : `${shown} is not made from the present code.`);
     print(`  has:  ${lines[0] ?? "nothing"}`);
     print(`  want: ${head}`);
   }
@@ -189,6 +244,7 @@ function check(head: string): void {
       id,
       count: Number(cells[0]),
     })),
+    shown,
   );
   for (const line of broken) {
     print(`  ${line}`);
@@ -225,25 +281,28 @@ function sideOf(text: string): Side {
   };
 }
 
-function compare(head: string, sha: string): void {
-  const sheet = existsSync(SHEET) ? readFileSync(SHEET, "utf8") : "";
+function compare(head: string, sha: string, layout: LayoutName): void {
+  const { shown: path, command } = LAYOUTS[layout];
+  const sheet = existsSync(sheetOf(layout)) ? readFileSync(sheetOf(layout), "utf8") : "";
   if (sheet.split("\n")[0] !== head) {
-    print(`${SHOWN} is not made from the present code: run pnpm forming first.`);
+    print(`${path} is not made from the present code: run ${command} first.`);
     process.exitCode = 1;
     return;
   }
-  const { status, stdout } = spawnSync("git", ["show", `${sha}:${SHOWN}`], {
+  const { status, stdout } = spawnSync("git", ["show", `${sha}:${path}`], {
     cwd: fileURLToPath(ROOT),
     encoding: "utf8",
   });
   if (status !== 0) {
-    print(`${sha} holds no ${SHOWN}.`);
+    print(`${sha} holds no ${path}.`);
     process.exitCode = 1;
     return;
   }
   const [now, then] = [sideOf(sheet), sideOf(stdout)];
   const before = new Set(then.rows.map(({ id }) => id));
-  const ours = now.rows.filter(({ id }) => before.has(id));
+  const ours = now.rows.filter(
+    (row) => before.has(row.id) && countedOf(row, tagOf(layout, row.id)),
+  );
   const kept = new Set(ours.map(({ id }) => id));
   const thenRows = then.rows.filter(({ id }) => kept.has(id));
   const [scoreNow, scoreThen] = [scoreOf(ours), scoreOf(thenRows)];
@@ -281,28 +340,29 @@ function compare(head: string, sha: string): void {
   }
 }
 
-async function make(head: string): Promise<void> {
+async function make(head: string, layout: LayoutName): Promise<void> {
   const start = performance.now();
-  const disks = await made();
-  const judged = judgedOf(disks);
+  const disks = await made(layout);
+  const judged = judgedOf(disks, layout);
   const conserved = conservedOf(disks);
-  const sheet = sheetOf(head, judged, conserved, linesOf(disks));
-  if (headNow() !== head) {
+  const sheet = pageOf(head, layout, judged, conserved, linesOf(disks, LAYOUTS[layout].forms));
+  if (headNow(layout) !== head) {
     throw new Error("The code changed while its disks were made; nothing is written.");
   }
-  mkdirSync(new URL("./", SHEET), { recursive: true });
-  writeFileSync(SHEET, sheet);
+  mkdirSync(new URL("./", sheetOf(layout)), { recursive: true });
+  writeFileSync(sheetOf(layout), sheet);
+  const scored = judged.rows.filter((row, index) => countedOf(row, judged.tags[index])).length;
   print(
-    `Within ${judged.score.within} of ${judged.rows.length} (σ ${shown(judged.spread.within)}), miss ${shown(judged.score.miss)} (σ ${shown(judged.spread.miss)}).`,
+    `Within ${judged.score.within} of ${scored} (σ ${shown(judged.spread.within)}), miss ${shown(judged.score.miss)} (σ ${shown(judged.spread.miss)}).`,
   );
   for (const [index, row] of judged.rows.entries()) {
-    if (whereOf(row, judged.sigmas[index]) === "out") {
+    if (countedOf(row, judged.tags[index]) && whereOf(row, judged.sigmas[index]) === "out") {
       print(
         `  out: ${row.id} ${shown(row.ours)} beyond ${shown(row.bound[0])} to ${shown(row.bound[1])}`,
       );
     }
   }
-  const broken = brokenOf(conserved);
+  const broken = brokenOf(conserved, LAYOUTS[layout].shown);
   for (const line of broken) {
     print(`  ${line}`);
   }
@@ -311,27 +371,41 @@ async function make(head: string): Promise<void> {
   }
   const costs = disks.map(({ cost }) => cost).sort((one, two) => one - two);
   print(
-    `Encounters cost ${(costs.reduce((sum, cost) => sum + cost, 0) / costs.length).toFixed(1)} ms a disk on the mean, ` +
+    `${LAYOUTS[layout].cost} ${(costs.reduce((sum, cost) => sum + cost, 0) / costs.length).toFixed(1)} ms a disk on the mean, ` +
       `${costs[costs.length >> 1].toFixed(1)} on the median, ${costs[costs.length - 1].toFixed(0)} at most.`,
   );
-  print(`${SHOWN}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
+  print(`${LAYOUTS[layout].shown}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
+}
+
+function isLayout(name: string): name is LayoutName {
+  return Object.hasOwn(LAYOUTS, name);
+}
+
+function layoutNamed(name: string): LayoutName {
+  if (!isLayout(name)) {
+    throw new Error(`Use --layout ${Object.keys(LAYOUTS).join("|")}.`);
+  }
+  return name;
 }
 
 if (!isMainThread) {
-  parentPort?.postMessage(partOf(workerData as number));
+  const { part, layout } = workerData as { part: number; layout: LayoutName };
+  parentPort?.postMessage(partOf(part, layout));
 } else {
   const { values } = parseArgs({
     options: {
       check: { type: "boolean", default: false },
       compare: { type: "string" },
+      layout: { type: "string", default: "module" },
     },
   });
-  const head = headNow();
+  const layout = layoutNamed(values.layout);
+  const head = headNow(layout);
   if (values.check) {
-    check(head);
+    check(head, layout);
   } else if (values.compare !== undefined) {
-    compare(head, values.compare);
+    compare(head, values.compare, layout);
   } else {
-    await make(head);
+    await make(head, layout);
   }
 }
