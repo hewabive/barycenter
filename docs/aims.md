@@ -7,13 +7,16 @@ What the project wants, and how an agent judges its own work. The rules of the g
 - A universe that grows from physics: a star system made from one seed, whose planets, moons, air, seas and ice are explained by published work, and that looks and behaves as it would. The generator is the present work. The strategy game is frozen and puts no condition on nature.
 - The same seed makes the same system, on any machine and after any other system.
 - Realism is measured by published work. Keeping what the generator made before is not an aim: a result that surprises is checked against the literature, not called an error for being new. Rare habitable worlds are acceptable.
-- Where model and data differ, choose the data.
+- Systems come from processes. The published statistics of planets are the yardstick that shows which process is missing or wrong. The generator's default layout is made by processes, and while a process is young it may stand far from the statistics.
+- An empirical layout draws systems from fits to those statistics, as a reference beside the processes. It has no history of forming: its bodies stand where it draws them from their birth on, and all that follows the layout keeps the same rules. The two are never mixed in one system.
+- Where a law and a measurement of the same quantity differ, the law takes the measurement.
 - A biosphere comes next, then systems that form from their cloud (issue #33, in which planets may move), then a final calibration.
 
 ## How close is close enough
 
 - Tolerances are written on the page of each topic, with the published work or the disagreement between published works they come from. Early on they are wide: about 10 percent in temperature and a factor of two in pressure for a lone check, unless the page says otherwise.
 - A gap inside the tolerance is written down, not repaired.
+- A gap beyond the tolerance is an issue that names the process it points to. It is closed by modeling that process, not by drawing from the data.
 - A free parameter is not tuned to hit one target. Other parts of the model move later and the parameter then has to move the other way. Parameters without a published value are tuned once, in the calibration, against many targets together.
 - The answer must not depend on the length of a step, on the order of work, or on what was made before. Where it does, that is a fault of the model, whatever the literature says.
 - No hard cap without a formula and an origin. A cap that acts often hides a fault: count it.
