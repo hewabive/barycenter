@@ -330,6 +330,7 @@ export function lotOf(
   locked: boolean,
   caught = false,
   born?: number,
+  wrap?: number,
 ): Lot {
   const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
   const lit =
@@ -356,9 +357,18 @@ export function lotOf(
   const cored = beyond ? 0 : coredOf(delivered, mass);
   const damp = delivered - cored;
   const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
-  const puffed = radiusOf(mass, sharesOf(gathered, damp, metal), inner, young);
-  const sent = site.hard ?? starSent(then.star.mass, 0.5, site.star.metals);
-  const gas = Math.max(0, gathered - strippedShare(mass, puffed, sent, then.distance));
+  const gas =
+    wrap ??
+    Math.max(
+      0,
+      gathered -
+        strippedShare(
+          mass,
+          radiusOf(mass, sharesOf(gathered, damp, metal), inner, young),
+          site.hard ?? starSent(then.star.mass, 0.5, site.star.metals),
+          then.distance,
+        ),
+    );
   const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };
   const frame = framed(core, site);
   const luck = random.next();

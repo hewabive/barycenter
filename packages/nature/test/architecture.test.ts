@@ -10,6 +10,8 @@ import {
   DWARF_CLUSTERS,
   DWARF_LEAST,
   deficitOf,
+  ENVELOPE_LAW,
+  envelopeOf,
   groundsOf,
   HILL_APART,
   HOT_DAYS,
@@ -26,7 +28,10 @@ import {
   PERIOD_SPAN,
   pairDeficitOf,
   resonantOf,
+  retainedOf,
+  SILICATE_LAW,
   shareOf,
+  silicateOf,
   suppressionOf,
   TRIES,
 } from "../src/architecture.ts";
@@ -38,19 +43,22 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
+  SUN_GLOW,
   SUN_MASS,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import { shaped } from "../src/shaped.ts";
 import type { Site } from "../src/sites.ts";
 
 const STARS = 20000;
 const G2V = 5770;
 const MIDDLE = 5828.5;
-const ENVELOPE = 0.9;
 const DEGREE = Math.PI / 180;
 
 const drawnFor = (heat: number) =>
-  Array.from({ length: STARS }, (_, world) => innerOf({ mass: SUN_MASS, heat }, world, 0));
+  Array.from({ length: STARS }, (_, world) =>
+    innerOf({ mass: SUN_MASS, heat, glow: SUN_GLOW }, world, 0),
+  );
 const middle = drawnFor(MIDDLE);
 const sun = drawnFor(G2V);
 const medianOf = (values: number[]) => {
@@ -80,28 +88,30 @@ test("the share of Suns with inner planets is that of He and others 2020 at G2V"
   within(shareOf(MIDDLE), [0.88 - 1e-9, 0.88 + 1e-9], "share at the median colour");
 });
 
-test("planets a star and the mass rows of He and Ford 2026, table 2", () => {
+test("planets a star and the rows of He and Ford 2026, table 2, after the loss", () => {
   const inside = (planet: Inner) => days(planet) >= PERIOD_SPAN[0] && days(planet) <= 300;
   within(perStar(inside), [2.49 - 0.13, 2.49 + 0.23], "planets a star, 3–300 d");
-  const row = (from: number, to: number, most: number, share: number) =>
-    perStar(
+  const sized = (planet: Inner) => planet.radius / EARTH_RADIUS;
+  const rows: [string, number[], number[], (planet: Inner) => number, number[]][] = [
+    ["2–4 Earth radii, 3–100 d", [3, 100], [2, 4], sized, [0.39, 0.47]],
+    ["1.4–2.8 Earth radii, 3–100 d", [3, 100], [1.4, 2.8], sized, [0.53, 0.61]],
+    ["0.75–1.4 Earth radii, 3–100 d", [3, 100], [0.75, 1.4], sized, [0.51, 0.59]],
+    ["0.75–2.5 Earth radii, 50–300 d", [50, 300], [0.75, 2.5], sized, [0.79, 1.04]],
+    ["50–1000 Earths, 3–11 d", [3, 11], [50, 1000], earths, [0.004, 0.014]],
+    ["3–10 Earths, 3–50 d", [3, 50], [3, 10], earths, [0.21, 0.24]],
+    ["1–3 Earths, 3–50 d", [3, 50], [1, 3], earths, [0.25, 0.3]],
+  ];
+  for (const [name, [first, last], [least, most], size, [low, high]] of rows) {
+    const count = perStar(
       (planet) =>
-        days(planet) >= PERIOD_SPAN[0] &&
-        days(planet) <= most &&
-        share * earths(planet) >= from &&
-        share * earths(planet) <= to,
+        days(planet) >= first &&
+        days(planet) <= last &&
+        size(planet) >= least &&
+        size(planet) <= most,
     );
-  const bracket = (from: number, to: number, most: number, [low, high]: number[], name: string) => {
-    const counts = [row(from, to, most, 1), row(from, to, most, ENVELOPE)];
-    const noise = 2 * Math.sqrt(Math.max(...counts) / STARS);
-    assert.ok(
-      Math.min(...counts) - noise <= high && Math.max(...counts) + noise >= low,
-      `${name}: ${counts.map((count) => count.toFixed(4)).join(" to ")} against ${low}–${high}`,
-    );
-  };
-  bracket(3, 10, 50, [0.22 - 0.01, 0.22 + 0.02], "3–10 Earths, 3–50 d");
-  bracket(1, 3, 50, [0.27 - 0.02, 0.27 + 0.03], "1–3 Earths, 3–50 d");
-  bracket(50, 1000, 11, [0.008 - 0.004, 0.008 + 0.006], "50–1000 Earths, 3–11 d");
+    const noise = 2 * Math.sqrt(count / STARS);
+    within(count, [low - noise, high + noise], name);
+  }
 });
 
 test("stretches and leans of multis are those of HM-C, above the medians of H20", () => {
@@ -160,10 +170,47 @@ test("the critical deficit meets Laskar and Petit 2017 and Petit and others 2017
   );
 });
 
-test("each planet keeps the radius of the initial law it was drawn with, inside its span", () => {
-  const radii = sun.flatMap(({ planets }) => planets.map(({ radius }) => radius / EARTH_RADIUS));
-  assert.ok(radii.every((radius) => radius >= 0.5 && radius <= 10));
-  within(medianOf(radii), [1.5, 2.5], "median initial radius");
+test("each planet takes the envelope and loss of He and Ford 2026 and their radius", () => {
+  const planets = sun.flatMap(({ planets }) => planets);
+  const initial = planets.map((planet) => planet.initial / EARTH_RADIUS);
+  assert.ok(initial.every((radius) => radius >= 0.5 && radius <= 10));
+  within(medianOf(initial), [1.5, 2.5], "median initial radius");
+  const [share, turn] = ENVELOPE_LAW;
+  within(
+    envelopeOf(EARTH_MASS) / EARTH_MASS,
+    [share * 0.999, share * 1.001],
+    "a tenth at an Earth",
+  );
+  within(envelopeOf(turn * EARTH_MASS) / EARTH_MASS, [8.76, 8.77], "half of each at 20 Earths");
+  within(envelopeOf(300 * EARTH_MASS) / EARTH_MASS, [282.6, 282.8], "M − √M above");
+  const kept = planets.filter(({ envelope }) => envelope > 0);
+  const lost = planets.filter(({ envelope }) => envelope === 0);
+  within(lost.length / planets.length, [0.2, 0.5], "share that lost its envelope");
+  for (const planet of kept) {
+    assert.equal(planet.radius, planet.initial);
+    within(planet.envelope / envelopeOf(planet.mass), [1 - 1e-12, 1 + 1e-12], "envelope kept");
+  }
+  const scatter = SILICATE_LAW[SILICATE_LAW.length - 1];
+  const spreads = lost.map((planet) => planet.radius / silicateOf(planet.mass) - 1);
+  within(
+    Math.sqrt(spreads.reduce((sum, each) => sum + each ** 2, 0) / spreads.length),
+    [0.9 * scatter, 1.1 * scatter],
+    "silicate scatter",
+  );
+  within(silicateOf(EARTH_MASS) / EARTH_RADIUS, [1.02, 1.03], "a silicate Earth");
+  const [near, far] = [0.03, 0.3].map((orbit) =>
+    retainedOf(envelopeOf(EARTH_MASS), 1.8 * EARTH_RADIUS, orbit * ASTRONOMICAL_UNIT, SUN_GLOW),
+  );
+  assert.ok(far < 1, `${far}`);
+  within(
+    far / near,
+    [100 * (1 - 1e-12), 100 * (1 + 1e-12)],
+    "retention as the inverse of the flux",
+  );
+  assert.equal(
+    retainedOf(envelopeOf(300 * EARTH_MASS), 9 * EARTH_RADIUS, 0.05 * ASTRONOMICAL_UNIT, SUN_GLOW),
+    1,
+  );
 });
 
 test("periods lie in the fitted span or the carried one, and are marked", () => {
@@ -174,15 +221,15 @@ test("periods lie in the fitted span or the carried one, and are marked", () => 
 });
 
 test("a fixed seed gives fixed planets, and each zone its own", () => {
-  const star = { mass: SUN_MASS, heat: G2V };
+  const star = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW };
   assert.deepEqual(innerOf(star, 41, 0), innerOf(star, 41, 0));
   assert.notDeepEqual(innerOf(star, 41, 0), innerOf(star, 41, 1));
   const drawn = innerOf(star, 7, 0);
   assert.deepEqual(
     drawn.planets.map((planet) => [days(planet).toFixed(3), earths(planet).toFixed(3)]),
     [
-      ["4.641", "1.203"],
-      ["16.261", "1.066"],
+      ["4.641", "1.082"],
+      ["16.261", "0.959"],
       ["45.640", "0.941"],
     ],
   );
@@ -223,7 +270,7 @@ test("Hill stability in the AMD form meets Petit and others 2018", () => {
 });
 
 test("inner systems beside other bodies are drawn again until one passes, and counted", () => {
-  const star = { mass: SUN_MASS, heat: G2V };
+  const star = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW };
   const lone = Array.from({ length: 400 }, (_, world) => innerAmongOf(star, [], world, 0));
   assert.ok(
     lone.every((drawn, world) => drawn.planets.length === innerOf(star, world, 0).planets.length),
@@ -269,7 +316,7 @@ test("inner systems beside other bodies are drawn again until one passes, and co
     inside.every(({ planets }) => planets.every((planet) => hillStable(planet, hot, SUN_MASS))),
   );
   assert.deepEqual(innerAmongOf(star, [near], 5, 0), innerAmongOf(star, [near], 5, 0));
-  const full = { mass: 0.7 * SUN_MASS, heat: 4440 };
+  const full = { mass: 0.7 * SUN_MASS, heat: 4440, glow: 0.2 * SUN_GLOW };
   const wall: Orbiting = {
     mass: 3000 * EARTH_MASS,
     orbit: 0.2 * ASTRONOMICAL_UNIT,
@@ -296,7 +343,7 @@ test("clusters rise round M dwarfs by the fitted law and hold below its least st
 
 test("iron weighs planets under 10 days by the powers of Petigura and others 2018", () => {
   const count = 6000;
-  const star = { mass: SUN_MASS, heat: G2V };
+  const star = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW };
   const draws = (iron: (world: number) => number | undefined) =>
     Array.from({ length: count }, (_, world) => {
       const drawn = iron(world);
@@ -304,7 +351,7 @@ test("iron weighs planets under 10 days by the powers of Petigura and others 201
     });
   const hotOf = (planet: Inner, kind: number) => {
     const [least, most] = IRON_CLASSES[kind];
-    const radius = planet.radius / EARTH_RADIUS;
+    const radius = planet.initial / EARTH_RADIUS;
     return days(planet) < HOT_DAYS && radius >= least && radius < most;
   };
   const perStarOf = (drawn: ReturnType<typeof draws>, keep: (planet: Inner) => boolean) =>
@@ -341,7 +388,7 @@ test("a companion suppresses inner planets by S_bin of Moe and Kratter 2021", ()
   near(suppressionOf(10 * ASTRONOMICAL_UNIT), 0.15, "at 10 AU");
   near(suppressionOf(200 * ASTRONOMICAL_UNIT), 1, "at 200 AU");
   near(suppressionOf(5000 * ASTRONOMICAL_UNIT), 1, "beyond 200 AU");
-  const star = { mass: SUN_MASS, heat: G2V };
+  const star = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW };
   near(hostShareOf({ ...star, companion: 10 * ASTRONOMICAL_UNIT }), 0.15 * shareOf(G2V), "share");
   const bound = Array.from({ length: STARS }, (_, world) =>
     innerOf({ ...star, companion: 10 * ASTRONOMICAL_UNIT }, world, 0),
@@ -352,7 +399,7 @@ test("a companion suppresses inner planets by S_bin of Moe and Kratter 2021", ()
 });
 
 test("each draw says what it rests on", () => {
-  const sunlike = { mass: SUN_MASS, heat: G2V };
+  const sunlike = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW };
   assert.deepEqual(groundsOf(sunlike), { star: "fit", iron: "fit", companion: "fit" });
   assert.equal(groundsOf({ mass: 0.3 * SUN_MASS, heat: 3300 }).star, "fit");
   assert.equal(groundsOf({ mass: 2 * SUN_MASS, heat: 8800 }).star, "carried");
@@ -389,4 +436,34 @@ test("a planet born where it lies draws as any laid body, and born beyond the fr
   assert.equal(here.beyond, false);
   assert.equal(far.beyond, true);
   assert.ok(far.damp >= 0.3 && here.damp < 0.3, `${far.damp} ${here.damp}`);
+});
+
+test("a body given its envelope keeps it: no loss at birth, none of it later", () => {
+  const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
+  for (const [reach, earths] of [
+    [0.1, 4],
+    [0.3, 8],
+  ]) {
+    const orbit = reach * ASTRONOMICAL_UNIT;
+    const site: Site = {
+      star: sun,
+      distance: orbit,
+      around: sun,
+      orbit,
+      lent: 0,
+      stretch: 0,
+      tied: false,
+      detail: 1,
+      past: null,
+    };
+    const mass = earths * EARTH_MASS;
+    const share = envelopeOf(mass) / mass;
+    const own = lotOf(mass, site, createRandom(3), false, false, orbit);
+    const given = lotOf(mass, site, createRandom(3), false, false, orbit, share);
+    assert.ok(own.gas < 0.1 * share, `${own.gas}`);
+    assert.equal(given.gas, share);
+    assert.deepEqual([given.damp, given.metal, given.beyond], [own.damp, own.metal, own.beyond]);
+    const body = shaped(given, site);
+    within((body.gas * body.mass) / (share * mass), [1 - 1e-12, 1 + 1e-12], "gas kept to the age");
+  }
 });

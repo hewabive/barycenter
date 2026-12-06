@@ -1,4 +1,13 @@
-import { ASTRONOMICAL_UNIT, DAY, EARTH_MASS, EARTH_RADIUS, GRAVITY, SUN_MASS } from "./physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  DAY,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  GIGAYEAR,
+  GRAVITY,
+  SUN_GLOW,
+  SUN_MASS,
+} from "./physics.ts";
 import { touching } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 
@@ -16,6 +25,9 @@ export const MASS_SPAN = [0.1, 1000];
 export const RADIUS_LAW = [1.8, 20, 0.09, 0.5, 0.37, 0.3];
 export const RADIUS_SPAN = [0.5, 10];
 export const BREAK_STEEPNESS = 5;
+export const ENVELOPE_LAW = [0.1, 20];
+export const LOSS = { efficiency: 0.1, hard: 0.504, span: 5 * GIGAYEAR, kept: Math.exp(2.27) };
+export const SILICATE_LAW = [3.9, 10.55, -0.209594, 0.0799, 0.413, 0.05];
 export const PERIOD_SPAN = [3, 300];
 export const CARRIED_LEAST = 0.5;
 export const PERIOD_POWER = 0.17;
@@ -103,6 +115,7 @@ const CANDIDATE = 7;
 const IRON = 8;
 const ADDED = 9;
 const BODY = 10;
+const LOST = 11;
 const LEAN_HILL = 3 ** (4 / 3);
 
 export interface Inner {
@@ -110,6 +123,8 @@ export interface Inner {
   period: number;
   mass: number;
   radius: number;
+  initial: number;
+  envelope: number;
   stretch: number;
   lean: number;
   node: number;
@@ -122,6 +137,7 @@ export interface Inner {
 export interface Centre {
   mass: number;
   heat: number;
+  glow: number;
   iron?: number;
   companion?: number;
   lesser?: boolean;
@@ -180,6 +196,11 @@ interface Sized {
   radius: number;
 }
 
+interface Kept extends Drawn {
+  initial: number;
+  envelope: number;
+}
+
 export function mixedOf(seed: number, ...keys: number[]): number {
   let hash = seed >>> 0;
   for (const key of keys) {
@@ -233,7 +254,7 @@ export function suppressionOf(companion: number | undefined): number {
   return lower + ((higher - lower) * (reach - from)) / (to - from);
 }
 
-export function hostShareOf(star: Centre): number {
+export function hostShareOf(star: Omit<Centre, "glow">): number {
   return shareOf(star.heat) * suppressionOf(star.companion);
 }
 
@@ -259,7 +280,7 @@ function ironClassOf(planet: { period: number; radius: number }): number {
     : -1;
 }
 
-export function groundsOf(star: Centre): Grounds {
+export function groundsOf(star: Omit<Centre, "glow">): Grounds {
   const colour = colourOf(star.heat);
   return {
     star: colour < FIT_COLOURS[0] || star.mass < DWARF_LEAST * SUN_MASS ? "carried" : "fit",
@@ -301,6 +322,45 @@ function radiusOf(mass: number, random: Random): number {
     (1 - blend) * norm * mass ** low + blend * norm * bend ** (low - high) * mass ** high;
   const spread = (1 - blend) * lowSpread + blend * highSpread;
   return middle * (1 + spread * normalOf(random));
+}
+
+export function envelopeOf(mass: number): number {
+  const [share, turn] = ENVELOPE_LAW;
+  const earths = mass / EARTH_MASS;
+  const blend = 1 / (1 + Math.exp(-BREAK_STEEPNESS * (Math.log(earths) - Math.log(turn))));
+  return ((1 - blend) * share * earths + blend * (earths - Math.sqrt(earths))) * EARTH_MASS;
+}
+
+export function retainedOf(envelope: number, radius: number, orbit: number, glow: number): number {
+  const { efficiency, hard, span, kept } = LOSS;
+  const lit = (glow / SUN_GLOW) * (ASTRONOMICAL_UNIT / orbit) ** 2;
+  const time = (GRAVITY * envelope ** 2) / (Math.PI * efficiency * radius ** 3 * hard * lit);
+  return Math.min(1, (kept * time) / span);
+}
+
+export function silicateOf(mass: number): number {
+  const [radius, middle, level, bend, power] = SILICATE_LAW;
+  const ratio = mass / (middle * EARTH_MASS);
+  return radius * 10 ** (level + Math.log10(ratio) / 3 - bend * ratio ** power) * EARTH_RADIUS;
+}
+
+function keptOf(seed: number, planet: Drawn, star: Centre): Kept {
+  const { mass, radius, period, cluster, slot } = planet;
+  const envelope = envelopeOf(mass);
+  const orbit = orbitOf(period, star.mass);
+  const random = streamOf(seed, LOST, cluster, slot);
+  if (!(random.next() < 1 - retainedOf(envelope, radius, orbit, star.glow))) {
+    return { ...planet, initial: radius, envelope };
+  }
+  const left = mass - envelope;
+  const scatter = SILICATE_LAW[SILICATE_LAW.length - 1];
+  return {
+    ...planet,
+    mass: left,
+    radius: silicateOf(left) * (1 + scatter * normalOf(random)),
+    initial: radius,
+    envelope: 0,
+  };
 }
 
 function massesOf(seed: number, cluster: number, count: number): Sized[] | null {
@@ -509,7 +569,7 @@ function drawnOf(star: Centre, seed: number): InnerDraw {
       base = placed;
     }
   }
-  const laid = weighedOf(seed, star, base, rate);
+  const laid = weighedOf(seed, star, base, rate).map((planet) => keptOf(seed, planet, star));
   if (laid.length === 0) {
     return { share, planets: [], critical: 0, dropped, grounds };
   }
@@ -520,7 +580,7 @@ function drawnOf(star: Centre, seed: number): InnerDraw {
   }));
   const critical = orbits.length > 1 ? criticalOf(orbits, star.mass) : 0;
   const heft = orbits.reduce((sum, { mass }) => sum + mass, 0);
-  const planets = laid.map(({ cluster, slot, radius }, at): Inner => {
+  const planets = laid.map(({ cluster, slot, radius, initial, envelope }, at): Inner => {
     const { period, mass, orbit } = orbits[at];
     const [first, second, node, lone] = (() => {
       const random = streamOf(seed, PLANET, cluster, slot);
@@ -531,6 +591,8 @@ function drawnOf(star: Centre, seed: number): InnerDraw {
       period,
       mass,
       radius,
+      initial,
+      envelope,
       cluster,
       carried: period < PERIOD_SPAN[0] * DAY,
       seed: mixedOf(seed, BODY, cluster, slot),

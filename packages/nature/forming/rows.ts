@@ -280,7 +280,8 @@ const LINK_ROWS: {
 const LADDER_INPUTS = /^(giants-\d+|orbit-[\d-]+|stretch|round|seen-together)$/;
 const LADDER_BESIDE = new Set(["seen-2", "seen-3", "seen-alone"]);
 const LAYER_INPUTS =
-  /^(giants-\d+|orbit-(5|6|7|8-10)|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier)$/;
+  /^(giants-\d+|orbit-(5|6|7|8-10)|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?)$/;
+const LAYER_BESIDE = new Set(["valley-fall", "desert"]);
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
 
@@ -1068,7 +1069,7 @@ export function tagOf(layout: LayoutName, id: string): Tag {
     return "beside";
   }
   if (layout === "layer") {
-    return LAYER_INPUTS.test(id) ? "input" : "held";
+    return LAYER_INPUTS.test(id) ? "input" : LAYER_BESIDE.has(id) ? "beside" : "held";
   }
   return LADDER_INPUTS.test(id) ? "input" : LADDER_BESIDE.has(id) ? "beside" : "held";
 }

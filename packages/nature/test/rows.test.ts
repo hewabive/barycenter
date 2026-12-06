@@ -199,7 +199,15 @@ test("radii are judged smeared as measured, the valley where planets are fewest,
   assert.ok((rowsFor(powered).get("scatter-neptunian") ?? 1) < 1e-9);
   for (const id of ["valley", "valley-1.59", "valley-fall", "desert", "scatter-terran"]) {
     assert.equal(tagOf("ladder", id), "held", id);
-    assert.equal(tagOf("layer", id), "held", id);
     assert.equal(tagOf("module", id), "beside", id);
+  }
+  for (const id of ["valley", "valley-1.29", "valley-1.59", "valley-2.19"]) {
+    assert.equal(tagOf("layer", id), "input", id);
+  }
+  for (const id of ["valley-fall", "desert"]) {
+    assert.equal(tagOf("layer", id), "beside", id);
+  }
+  for (const id of ["scatter-terran", "scatter-neptunian", "scatter-jovian"]) {
+    assert.equal(tagOf("layer", id), "held", id);
   }
 });
