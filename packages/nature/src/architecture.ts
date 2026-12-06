@@ -8,7 +8,7 @@ import {
   SUN_GLOW,
   SUN_MASS,
 } from "./physics.ts";
-import { touching } from "./planets.ts";
+import { kippingStretch, touching } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 
 export const LAYER_SALT = 0x2b7e1516;
@@ -48,7 +48,22 @@ export const PAIR_SUPPRESSION: [orbit: number, share: number][] = [
   [10, 0.15],
   [200, 1],
 ];
-export const TRIES = { masses: 10, spacing: 1000, scale: 100, candidates: 100 };
+export const TRIES = { masses: 10, spacing: 1000, scale: 100, candidates: 100, giants: 100 };
+export const GIANT_ORBITS = {
+  from: 0.03,
+  fit: 30.68,
+  reach: 100,
+  bend: 3.6,
+  falling: -0.86,
+  rising: 1.59,
+};
+export const GIANTS_A_STAR = 0.335;
+export const GIANT_MASSES = [30, 949, 6000];
+export const MASS_BINS = [3.88, 6.34, 4.49, 2.12];
+export const JOHNSON_POWERS = [1, 1.2];
+export const GIANT_FIT = { suns: [0.2, 3], iron: [-0.5, 0.55] };
+export const WOLTHOFF_BELL = [1.68, 0.7];
+export const JOHNSON_COUNT = { within: 2.5, pull: 20 };
 export const MILLI_COLOURS: [heat: number, colour: number][] = [
   [9700, -37],
   [9300, 5],
@@ -116,6 +131,10 @@ const IRON = 8;
 const ADDED = 9;
 const BODY = 10;
 const LOST = 11;
+const GIANTS = 2;
+const COUNT = 1;
+const SET = 2;
+const ORBIT_STEPS = 512;
 const LEAN_HILL = 3 ** (4 / 3);
 
 export interface Inner {
@@ -144,7 +163,7 @@ export interface Centre {
   pair?: boolean;
 }
 
-export type Ground = "fit" | "carried" | "unread";
+export type Ground = "fit" | "carried" | "unread" | "contested";
 
 export interface Grounds {
   star: Ground;
@@ -166,6 +185,19 @@ export interface Orbiting {
   stretch: number;
   lean: number;
   node: number;
+}
+
+export interface Giant extends Orbiting {
+  carried: boolean;
+  seed: number;
+}
+
+export interface GiantDraw {
+  rate: number;
+  giants: Giant[];
+  redrawn: number;
+  lowered: number;
+  grounds: Grounds;
 }
 
 export interface Rejections {
@@ -716,4 +748,157 @@ export function innerAmongOf(
     first,
     exhausted: true,
   };
+}
+
+const shapeOf = (sunlit: number) => {
+  const { bend, falling, rising } = GIANT_ORBITS;
+  return sunlit ** falling * (1 - Math.exp(-((sunlit / bend) ** rising)));
+};
+
+const orbitTable = (() => {
+  const { from, fit, reach } = GIANT_ORBITS;
+  const [low, high] = [Math.log(from), Math.log(reach)];
+  const step = (high - low) / ORBIT_STEPS;
+  const sums = [0];
+  for (let at = 0; at < ORBIT_STEPS; at++) {
+    sums.push(sums[at] + step * shapeOf(Math.exp(low + (at + 0.5) * step)));
+  }
+  const fitted = Math.round((Math.log(fit) - low) / step);
+  return { low, step, sums, share: sums[ORBIT_STEPS] / sums[fitted] };
+})();
+
+function sunlitOf(chance: number): number {
+  const { low, step, sums } = orbitTable;
+  const sought = chance * sums[ORBIT_STEPS];
+  const at = Math.max(
+    1,
+    sums.findIndex((sum) => sum >= sought),
+  );
+  const part = (sought - sums[at - 1]) / (sums[at] - sums[at - 1]);
+  return Math.exp(low + (at - 1 + part) * step);
+}
+
+const massLaw = (() => {
+  const [least, turn, most] = GIANT_MASSES;
+  const fall = MASS_BINS[3] / ((MASS_BINS[0] + MASS_BINS[1] + MASS_BINS[2]) / 3);
+  const flat = Math.log(turn / least);
+  return { least, turn, most, fall, flat, whole: flat + fall * Math.log(most / turn) };
+})();
+
+function giantMassOf(chance: number): number {
+  const { least, turn, fall, flat, whole } = massLaw;
+  const sought = chance * whole;
+  const earths =
+    sought <= flat ? least * Math.exp(sought) : turn * Math.exp((sought - flat) / fall);
+  return earths * EARTH_MASS;
+}
+
+function heavierShareOf(mass: number): number {
+  const { least, turn, most, fall, flat, whole } = massLaw;
+  const earths = Math.min(most, Math.max(least, mass / EARTH_MASS));
+  const below = earths <= turn ? Math.log(earths / least) : flat + fall * Math.log(earths / turn);
+  return 1 - below / whole;
+}
+
+export function countedShareOf(mass: number, glow: number): number {
+  const { low, step, sums } = orbitTable;
+  const reach = Math.sqrt(glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
+  let share = 0;
+  for (let at = 0; at < ORBIT_STEPS; at++) {
+    const orbit = Math.exp(low + (at + 0.5) * step) * reach;
+    if (orbit >= JOHNSON_COUNT.within * ASTRONOMICAL_UNIT) {
+      break;
+    }
+    const least = (JOHNSON_COUNT.pull * mass) / Math.sqrt((GRAVITY * mass) / orbit);
+    share += (sums[at + 1] - sums[at]) * heavierShareOf(least);
+  }
+  return share / sums[ORBIT_STEPS];
+}
+
+const SUN_COUNTED = countedShareOf(SUN_MASS, SUN_GLOW);
+
+export function starFactorOf(suns: number): number {
+  const [power] = JOHNSON_POWERS;
+  const [middle, width] = WOLTHOFF_BELL;
+  return suns <= middle
+    ? suns ** power
+    : middle ** power * Math.exp(-0.5 * ((suns - middle) / width) ** 2);
+}
+
+export function giantRateOf(star: Centre): number {
+  const [, iron] = JOHNSON_POWERS;
+  const counted = Math.max(Number.MIN_VALUE, countedShareOf(star.mass, star.glow));
+  return (
+    ((GIANTS_A_STAR * orbitTable.share * SUN_COUNTED) / counted) *
+    starFactorOf(star.mass / SUN_MASS) *
+    10 ** (iron * (star.iron ?? 0)) *
+    suppressionOf(star.companion)
+  );
+}
+
+export function giantGroundsOf(star: Omit<Centre, "glow">): Grounds {
+  const suns = star.mass / SUN_MASS;
+  const [least, most] = GIANT_FIT.suns;
+  const [poor, rich] = GIANT_FIT.iron;
+  return {
+    star: suns < least || suns > most ? "carried" : suns > WOLTHOFF_BELL[0] ? "contested" : "fit",
+    iron: star.iron === undefined || (star.iron >= poor && star.iron <= rich) ? "fit" : "carried",
+    companion: groundsOf(star).companion,
+  };
+}
+
+function poissonOf(rate: number, chance: number): number {
+  let [count, weight] = [0, Math.exp(-rate)];
+  let sum = weight;
+  while (chance >= sum && weight > 0) {
+    count++;
+    weight *= rate / count;
+    sum += weight;
+  }
+  return count;
+}
+
+const giantSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, GIANTS);
+
+function giantSetOf(seed: number, attempt: number, count: number, star: Centre): Giant[] {
+  const reach = Math.sqrt(star.glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
+  return Array.from({ length: count }, (_, slot): Giant => {
+    const random = streamOf(seed, SET, attempt, slot);
+    const [placed, weighed, stretched, turned] = [
+      random.next(),
+      random.next(),
+      random.next(),
+      random.next(),
+    ];
+    const sunlit = sunlitOf(placed);
+    return {
+      orbit: sunlit * reach,
+      mass: giantMassOf(weighed),
+      stretch: kippingStretch(stretched),
+      lean: 0,
+      node: 2 * Math.PI * turned,
+      carried: sunlit > GIANT_ORBITS.fit,
+      seed: mixedOf(seed, BODY, attempt, slot),
+    };
+  }).sort((one, two) => one.orbit - two.orbit);
+}
+
+export function giantsOf(star: Centre, world: number, zone: number): GiantDraw {
+  const seed = giantSeedOf(world, zone);
+  const rate = giantRateOf(star);
+  const grounds = giantGroundsOf(star);
+  let count = poissonOf(rate, streamOf(seed, COUNT).next());
+  let [redrawn, lowered, attempt] = [0, 0, 0];
+  while (count > 0) {
+    for (let tried = 0; tried < TRIES.giants; tried++, attempt++) {
+      const giants = giantSetOf(seed, attempt, count, star);
+      if (giants.slice(1).every((outer, at) => hillStable(giants[at], outer, star.mass))) {
+        return { rate, giants, redrawn, lowered, grounds };
+      }
+      redrawn++;
+    }
+    count--;
+    lowered++;
+  }
+  return { rate, giants: [], redrawn, lowered, grounds };
 }

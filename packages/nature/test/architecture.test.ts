@@ -6,12 +6,19 @@ import {
   CLUSTERS,
   clustersOf,
   colourOf,
+  countedShareOf,
   criticalOf,
   DWARF_CLUSTERS,
   DWARF_LEAST,
   deficitOf,
   ENVELOPE_LAW,
   envelopeOf,
+  GIANT_MASSES,
+  GIANT_ORBITS,
+  type Giant,
+  giantGroundsOf,
+  giantRateOf,
+  giantsOf,
   groundsOf,
   HILL_APART,
   HOT_DAYS,
@@ -22,7 +29,10 @@ import {
   IRON_CLASSES,
   innerAmongOf,
   innerOf,
+  JOHNSON_COUNT,
+  JOHNSON_POWERS,
   KEPLER_IRON,
+  MASS_BINS,
   type Orbiting,
   overlapOf,
   PERIOD_SPAN,
@@ -32,8 +42,10 @@ import {
   SILICATE_LAW,
   shareOf,
   silicateOf,
+  starFactorOf,
   suppressionOf,
   TRIES,
+  WOLTHOFF_BELL,
 } from "../src/architecture.ts";
 import { kindled } from "../src/kindling.ts";
 import { lotOf } from "../src/lots.ts";
@@ -43,6 +55,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
+  GRAVITY,
   SUN_GLOW,
   SUN_MASS,
 } from "../src/physics.ts";
@@ -466,4 +479,145 @@ test("a body given its envelope keeps it: no loss at birth, none of it later", (
     const body = shaped(given, site);
     within((body.gas * body.mass) / (share * mass), [1 - 1e-12, 1 + 1e-12], "gas kept to the age");
   }
+});
+
+const SUN_STAR = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW, iron: 0 };
+const giantsFor = (star: typeof SUN_STAR, count = STARS) =>
+  Array.from({ length: count }, (_, world) => giantsOf(star, world, 0));
+const sunGiants = giantsFor(SUN_STAR);
+const giantsPerHundred = (keep: (giant: Giant) => boolean, draws = sunGiants) =>
+  (100 * draws.reduce((sum, { giants }) => sum + giants.filter(keep).length, 0)) / draws.length;
+const inAu = (giant: Giant, low: number, high: number) =>
+  giant.orbit >= low * ASTRONOMICAL_UNIT && giant.orbit < high * ASTRONOMICAL_UNIT;
+const giantEarths = (giant: Giant) => giant.mass / EARTH_MASS;
+
+test("giants round a Sun lie by the broken power law of Fulton and others 2021", () => {
+  within(
+    giantsPerHundred((giant) => inAu(giant, GIANT_ORBITS.from, GIANT_ORBITS.fit)),
+    [33.5 * 0.95, 33.5 * 1.05],
+    "giants of 30 to 6000 Earths a hundred stars from 0.03 to 30.7 AU, their figure 2 summed",
+  );
+  within(
+    giantsPerHundred((giant) => inAu(giant, 2, 8)),
+    [14.1 - 1.8, 14.1 + 2],
+    "2 to 8 AU",
+  );
+  within(
+    giantsPerHundred((giant) => inAu(giant, 8, 32)),
+    [8.9 - 2.4, 8.9 + 3],
+    "8 to 32 AU",
+  );
+  within(
+    giantsPerHundred((giant) => inAu(giant, 1, 3)) /
+      giantsPerHundred((giant) => inAu(giant, 0.1, 0.3)),
+    [2, 4],
+    "1 to 3 AU over 0.1 to 0.3 AU, their section 4.1",
+  );
+  const carried = sunGiants.flatMap(({ giants }) => giants);
+  assert.ok(
+    carried.every((giant) => giant.carried === giant.orbit > GIANT_ORBITS.fit * ASTRONOMICAL_UNIT),
+  );
+  assert.ok(carried.every((giant) => giant.orbit < GIANT_ORBITS.reach * ASTRONOMICAL_UNIT));
+});
+
+test("their masses are flat in ln M to 949 Earths and fall beyond as figure 6", () => {
+  const edges = [GIANT_MASSES[0], 94.9, 300, GIANT_MASSES[1], 3000];
+  const bins = edges
+    .slice(1)
+    .map((most, at) =>
+      giantsPerHundred(
+        (giant) =>
+          inAu(giant, 1, 5) && giantEarths(giant) >= edges[at] && giantEarths(giant) < most,
+      ),
+    );
+  const level = (bins[0] + bins[1] + bins[2]) / 3;
+  for (const bin of bins.slice(0, 3)) {
+    within(bin / level, [0.92, 1.08], "a flat bin under 949 Earths");
+  }
+  within(
+    bins[3] / level / (MASS_BINS[3] / ((MASS_BINS[0] + MASS_BINS[1] + MASS_BINS[2]) / 3)),
+    [0.85, 1.15],
+    "949 to 3000 Earths against figure 6",
+  );
+  assert.ok(
+    sunGiants.every(({ giants }) => giants.every((giant) => giantEarths(giant) <= GIANT_MASSES[2])),
+  );
+});
+
+test("stretches of giants follow the Beta law of Kipping 2013", () => {
+  const stretches = sunGiants.flatMap(({ giants }) => giants.map(({ stretch }) => stretch));
+  within(
+    stretches.reduce((sum, one) => sum + one, 0) / stretches.length,
+    [0.2, 0.245],
+    "mean 0.222",
+  );
+  assert.ok(stretches.every((stretch) => stretch >= 0 && stretch < 1));
+});
+
+test("the share Johnson and others 2010 count follows their fit in mass and iron", () => {
+  const counted = (suns: number, iron: number) => {
+    const mass = suns * SUN_MASS;
+    const { glow, heat } = kindled(mass, 2 * GIGAYEAR, createRandom(7));
+    const star = { mass, heat, glow, iron };
+    return giantRateOf(star) * countedShareOf(mass, glow);
+  };
+  const sun = counted(1, 0);
+  const [power, iron] = JOHNSON_POWERS;
+  for (const suns of [0.2, 0.4, 1.6]) {
+    within(counted(suns, 0) / sun / suns ** power, [1 - 1e-9, 1 + 1e-9], `${suns} Suns`);
+  }
+  within(counted(1, 0.3) / sun / 10 ** (0.3 * iron), [1 - 1e-9, 1 + 1e-9], "iron 0.3");
+  const draws = giantsFor(SUN_STAR);
+  const pull = (giant: Giant) =>
+    (giant.mass / SUN_MASS) * Math.sqrt((GRAVITY * SUN_MASS) / giant.orbit);
+  within(
+    giantsPerHundred(
+      (giant) =>
+        giant.orbit < JOHNSON_COUNT.within * ASTRONOMICAL_UNIT && pull(giant) > JOHNSON_COUNT.pull,
+      draws,
+    ) / 100,
+    [sun * 0.95, sun * 1.05],
+    "drawn against counted round a Sun",
+  );
+  within(sun, [0.065 / 2, 0.065 * 2], "against their 6.5 percent round 0.7 to 1.3 Suns");
+});
+
+test("giants fall past 1.68 Suns as Wolthoff and others 2022, contested, and say what they rest on", () => {
+  const [middle, width] = WOLTHOFF_BELL;
+  within(starFactorOf(middle) / middle, [1 - 1e-12, 1 + 1e-12], "joined at the peak");
+  within(
+    starFactorOf(2) / (middle * Math.exp(-0.5 * ((2 - middle) / width) ** 2)),
+    [1 - 1e-12, 1 + 1e-12],
+    "their equation 6",
+  );
+  const grounded = (suns: number, iron = 0) =>
+    giantGroundsOf({ mass: suns * SUN_MASS, heat: G2V, iron });
+  assert.deepEqual(
+    [0.1, 1, 2, 3.5].map((suns) => grounded(suns).star),
+    ["carried", "fit", "contested", "carried"],
+  );
+  assert.deepEqual(
+    [-0.7, 0, 0.6].map((iron) => grounded(1, iron).iron),
+    ["carried", "fit", "carried"],
+  );
+  within(
+    giantRateOf({ ...SUN_STAR, companion: 10 * ASTRONOMICAL_UNIT }) / giantRateOf(SUN_STAR),
+    [0.15 - 1e-9, 0.15 + 1e-9],
+    "S_bin at 10 AU",
+  );
+});
+
+test("neighbouring giants are Hill stable, drawn again from fixed streams, and counted", () => {
+  const heavy = { mass: 2 * SUN_MASS, heat: 9000, glow: 16 * SUN_GLOW, iron: 0.3 };
+  const draws = giantsFor(heavy, 4000);
+  assert.ok(draws.some(({ giants }) => giants.length >= 3));
+  assert.ok(draws.some(({ redrawn }) => redrawn > 0));
+  for (const { giants } of draws) {
+    for (const [at, outer] of giants.slice(1).entries()) {
+      assert.ok(hillStable(giants[at], outer, heavy.mass));
+    }
+  }
+  const again = giantsFor(heavy, 200);
+  assert.deepEqual(again, draws.slice(0, 200));
+  assert.notDeepEqual(giantsOf(heavy, 7, 0), giantsOf(heavy, 7, 1));
 });

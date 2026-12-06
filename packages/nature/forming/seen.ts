@@ -26,6 +26,7 @@ export interface Conditioning {
   rejected: number[];
   emptied: boolean;
   exhausted: boolean;
+  giants?: { count: number; redrawn: number; lowered: number };
 }
 
 export interface Disk {

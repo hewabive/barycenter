@@ -206,6 +206,7 @@ const SMALL = { most: 100, within: 1, share: 0.99 };
 const LEAST = 30;
 const GIANT = 30;
 const JUPITERS = [0.3, 3];
+const HOT = { days: 10, jupiters: 0.1, theirs: 0.012, error: 0.0038 };
 const FREE = { least: 0.33, most: 6660, wide: 10 };
 const LINKED = {
   rosenthal: { inner: [2, 30, 0.023, 1], outer: [30, 6000, 0.23, 10] },
@@ -277,10 +278,10 @@ const LINK_ROWS: {
     says: "of stars with such a giant, those with such a planet (Zhu and Wu 2018, by Bayes from P(SE) 0.30)",
   },
 ];
-const LADDER_INPUTS = /^(giants-\d+|orbit-[\d-]+|stretch|round|seen-together)$/;
+const LADDER_INPUTS = /^(giants-\d+|orbit-[\d-]+|hot|stretch|round|seen-together)$/;
 const LADDER_BESIDE = new Set(["seen-2", "seen-3", "seen-alone"]);
 const LAYER_INPUTS =
-  /^(giants-\d+|orbit-(5|6|7|8-10)|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?)$/;
+  /^(giants-\d+|orbit-(5|6|7|8-10)|iron-slope|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?)$/;
 const LAYER_BESIDE = new Set(["valley-fall", "desert"]);
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
@@ -497,6 +498,19 @@ export function targetsOf(irons: number[]): Target[] {
     },
     issues: { low: ISSUES.iron, high: ISSUES.iron },
     says: `stars with a giant inside ${SURVEYED.reach} AU pulling them over ${SURVEYED.pull} m/s, as Johnson and others 2010 count, rising as 10 to this power of the iron; theirs from Johnson and others 2010 to Fischer and Valenti 2005, against the middle`,
+  });
+  targets.push({
+    id: "hot",
+    theirs: HOT.theirs,
+    shown: String(HOT.theirs),
+    bound: factorOf(HOT.theirs),
+    error: spreadOf(
+      HOT.theirs,
+      [{ weight: 1, error: [HOT.error, HOT.error] }],
+      "Wright and others 2012, section 4",
+    ),
+    issues: {},
+    says: `stars with a giant of ${HOT.jupiters} Jupiters or more on an orbit under ${HOT.days} days, hot Jupiters (Wright and others 2012: 1.2 ± 0.38 % of FGK dwarfs, of least mass)`,
   });
   const besides: Omit<Target, "shown" | "error">[] = [
     {
@@ -880,6 +894,15 @@ function valuesOf(found: Disk[]): Map<string, number> {
   }
   values.set("iron-slope", slopeOfIron(found, hostsOf(found, SURVEYED)));
   const count = found.length;
+  values.set(
+    "hot",
+    found.filter(({ bodies }) =>
+      bodies.some(
+        ({ mass, orbit }) =>
+          mass >= (HOT.jupiters * JUPITER_MASS) / EARTH_MASS && daysOf(orbit) < HOT.days,
+      ),
+    ).length / count,
+  );
   const giants = found.flatMap(({ bodies }) =>
     bodies.filter(({ mass, orbit }) => mass >= GIANT && orbit <= 5),
   );
@@ -1268,6 +1291,13 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
           `Inner systems drawn again for the other bodies: ${mean(rejections).toFixed(3)} candidates rejected a system on the mean, ${byTest[0]} by their own deficit, ${byTest[1]} by Hill stability against the innermost body beyond 300 days and ${byTest[2]} against a body inside them; ${Math.max(0, ...rejections)} at most; ${((100 * rejections.filter((count) => count > 0).length) / count).toFixed(1)} % of systems rejected one or more.`,
           `Systems left with no inner planets by the test, the first candidate having some: ${conditioned.filter(({ emptied }) => emptied).length} of ${count}, ${conditioned.filter(({ exhausted }) => exhausted).length} of them when every candidate failed.`,
         ];
+  const drawnGiants = conditioned.flatMap(({ giants }) => (giants === undefined ? [] : [giants]));
+  const giantLines =
+    drawnGiants.length === 0
+      ? []
+      : [
+          `Giants of the layer drawn again until each pair of neighbours is Hill stable: ${mean(drawnGiants.map(({ count: kept }) => kept)).toFixed(3)} giants a system at every orbit, ${(100 * (drawnGiants.filter(({ count: kept }) => kept >= 2).length / count)).toFixed(1)} % of systems with two or more; ${mean(drawnGiants.map(({ redrawn }) => redrawn)).toFixed(3)} sets rejected on the mean, ${Math.max(0, ...drawnGiants.map(({ redrawn }) => redrawn))} at most; ${drawnGiants.filter(({ lowered }) => lowered > 0).length} systems lowered by a giant or more when no set passed.`,
+        ];
   return [
     shared(
       () =>
@@ -1350,5 +1380,5 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
   ]
     .filter((one) => forms || !one.forming)
     .map(({ line }) => line())
-    .concat(conditionings);
+    .concat(conditionings, giantLines);
 }

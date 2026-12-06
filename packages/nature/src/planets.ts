@@ -54,14 +54,18 @@ const stretchSums = (() => {
   return sums.map((sum) => sum / sums[STRETCH_STEPS]);
 })();
 
-export function giantStretch(chance: number): number {
+export function kippingStretch(chance: number): number {
   const step = Math.max(
     1,
     stretchSums.findIndex((sum) => sum >= chance),
   );
   const low = stretchSums[step - 1];
   const level = (step - 1 + (chance - low) / (stretchSums[step] - low)) / STRETCH_STEPS;
-  return Math.min(STIRRED_STRETCH[1], level ** (1 / GIANT_STRETCH[0]));
+  return level ** (1 / GIANT_STRETCH[0]);
+}
+
+export function giantStretch(chance: number): number {
+  return Math.min(STIRRED_STRETCH[1], kippingStretch(chance));
 }
 
 function giantShare(distance: number, star: Physics): number {

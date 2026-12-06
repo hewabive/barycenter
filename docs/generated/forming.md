@@ -1,4 +1,4 @@
-Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 35 files it reaches, 7e7cbfd9429ac70e: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
+Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 35 files it reaches, 70d1f08c1d0bfeaf: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
 
 ## Score
 
@@ -6,8 +6,8 @@ Each row is held to the published data: their value within a factor of two, or t
 
 | Score | Value | σ | What is counted |
 | --- | ---: | ---: | --- |
-| `within` | 27 | 1.07 | counted rows of 55 within their bounds |
-| `miss` | 1.07 | 0.0506 | mean over the 55 counted rows of the absolute ln of ours over theirs, a factor of 2.92 |
+| `within` | 28 | 1.16 | counted rows of 56 within their bounds |
+| `miss` | 1.06 | 0.0499 | mean over the 56 counted rows of the absolute ln of ours over theirs, a factor of 2.9 |
 | `near` | 8 |  | counted rows beyond their bounds by less than twice their σ |
 | `out` | 20 |  | counted rows beyond their bounds by more than twice their σ |
 | `input` | 0 |  | rows this layout drew from, shown and not counted |
@@ -32,6 +32,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `iron-4` | 26.9 | 2.5 | 18.2 | ×0.89 to ×1.3, Fulton and others 2021, figure 8, 15.9 to 84.1 % | 9.1 to 36.4 | within | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] 0.10 to 0.25, ours over Fulton and others 2021, their figure 8 |
 | `iron-5` | 42.9 | 4.25 | 24.9 | ×0.795 to ×1.28, Fulton and others 2021, figure 8, 15.9 to 84.1 % | 12.4 to 49.8 | within | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] 0.25 to 0.40, ours over Fulton and others 2021, their figure 8 |
 | `iron-slope` | 1.93 | 0.0606 | 1.2 to 2 | ×0.833 to ×1, Johnson and others 2010, 0.2 below; Fischer and Valenti 2005 give none above | 1.2 to 2 | within | beside |  | stars with a giant inside 2.5 AU pulling them over 20 m/s, as Johnson and others 2010 count, rising as 10 to this power of the iron; theirs from Johnson and others 2010 to Fischer and Valenti 2005, against the middle |
+| `hot` | 0.0222 | 0.00242 | 0.012 | ×0.683 to ×1.32, Wright and others 2012, section 4 | 0.006 to 0.024 | within | beside |  | stars with a giant of 0.1 Jupiters or more on an orbit under 10 days, hot Jupiters (Wright and others 2012: 1.2 ± 0.38 % of FGK dwarfs, of least mass) |
 | `stretch` | 0.183 | 0.00798 | 0.222 |  | 0.111 to 0.444 | within | beside |  | giants of 30 Earths or more inside 5 AU, mean stretch (Kipping 2013) |
 | `round` | 0.594 | 0.0148 | 0.313 |  | 0.157 to 0.626 | within | beside |  | those with stretch under 0.1 (Kipping 2013, fig. 3: 124 of 396) |
 | `free-jupiters` | 0.342 | 0.0159 | 0.05 |  | 0 to 0.25 | out | beside | — | free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25) |

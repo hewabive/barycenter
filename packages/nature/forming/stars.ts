@@ -93,6 +93,7 @@ export interface StarJudged {
 const HELD: Record<LayoutName, Tag> = { module: "beside", ladder: "held", layer: "held" };
 const DRAWN: Record<LayoutName, Tag> = { module: "beside", ladder: "input", layer: "input" };
 const DWARFS: Record<LayoutName, Tag> = { module: "beside", ladder: "held", layer: "input" };
+const FALLING: Record<LayoutName, Tag> = { module: "beside", ladder: "held", layer: "input" };
 
 const daysOf = (orbit: number, suns: number) =>
   (2 * Math.PI * Math.sqrt((orbit * ASTRONOMICAL_UNIT) ** 3 / (GRAVITY * suns * SUN_MASS))) / DAY;
@@ -243,7 +244,7 @@ function evolvedTargets(irons: number[]): StarTarget[] {
         issues: {},
         says: `stars of ${shown(suns)} Suns with a giant of 0.8 Jupiters or more on an orbit of 89 to 3168 days, ours over their fit at the iron of our clouds, a bell in the star's mass about 1.68 Suns (Wolthoff and others 2022, equation 6), contested by Ghezzi and others 2018`,
         covers,
-        tags: HELD,
+        tags: FALLING,
         oursOf: (mean) => mean("wolthoff", covers),
       },
       {

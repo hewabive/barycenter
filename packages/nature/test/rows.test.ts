@@ -82,10 +82,12 @@ test("a row a layout drew from is shown and not counted; the module counts every
     "apart-10",
     "heavier",
     "periods-2.1",
+    "iron-slope",
   ]) {
     assert.equal(tagOf("layer", input), "input", input);
   }
-  for (const held of ["orbit-0", "orbit-4", "iron-3", "iron-slope", "free"]) {
+  assert.equal(tagOf("ladder", "hot"), "input");
+  for (const held of ["orbit-0", "orbit-4", "iron-3", "hot", "free"]) {
     assert.equal(tagOf("layer", held), "held", held);
   }
   const missing = { ...rows[0], ours: Number.NaN };
