@@ -1,5 +1,6 @@
 import {
   diskDrawOf,
+  freeOf,
   GIANT_MASSES,
   type Giant,
   giantSourceOf,
@@ -16,7 +17,7 @@ import {
 import { massOf, type Planet } from "../src/encounters.ts";
 import { DAY, EARTH_MASS, GRAVITY } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
-import { bodiedOf, grownOf } from "./bodied.ts";
+import { bodiedOf, freedOf, grownOf } from "./bodied.ts";
 import { keptOf, zoneOf } from "./laid.ts";
 import { type Moduled, moduledOf } from "./module.ts";
 import { type Disk, type Host, type Looked, SUN, seenOf, sunOf, unseen } from "./seen.ts";
@@ -88,6 +89,12 @@ export function hybridOf(seed: number, host: Host = SUN): Disk {
     ...noded,
     ...drawn.map((giant) => grownOf(zone, giant)),
   ].sort((one, two) => one.orbit - two.orbit);
+  const free = freeOf(
+    seed,
+    ZONE,
+    after.ejected.map(massOf),
+    looked.map(({ solids, gas, orbit }) => ({ mass: solids + gas, orbit })),
+  );
   const lost = [...after.ejected, ...after.fallen, ...after.drawn.map(({ planet }) => planet)];
   const formed = made.bodies.reduce((sum, { solids }) => sum + solids, 0);
   const ledgered = solidsOf(kept) + solidsOf(replaced) + solidsOf(lost);
@@ -121,5 +128,6 @@ export function hybridOf(seed: number, host: Host = SUN): Disk {
       ...(thinned === undefined ? {} : { thinned }),
     },
     unledgered: formed > 0 ? Math.abs(ledgered / formed - 1) : 0,
+    free: freedOf(free),
   };
 }

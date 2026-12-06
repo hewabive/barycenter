@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hybridOf } from "../forming/hybrid.ts";
+import { layerOf } from "../forming/layer.ts";
 import { moduledOf } from "../forming/module.ts";
+import { conservedOf } from "../forming/rows.ts";
 import { hostOf, SUN } from "../forming/seen.ts";
 import { GIANT_MASSES, PERIOD_SPAN, wolthoffClassOf } from "../src/architecture.ts";
 import { massOf } from "../src/encounters.ts";
@@ -39,6 +41,13 @@ test("the hybrid keeps the module's giants and outer bodies, draws the inner sma
   assert.equal(hybrid.conditioned?.replaced?.bodies, after.bodies.length - kept.length);
   assert.ok((hybrid.unledgered ?? 1) < 1e-12);
   assert.ok(hybrid.bodies.length > kept.length);
+  assert.equal(hybrid.ejected.length, after.ejected.length);
+  assert.ok((hybrid.free?.added.length ?? 0) > 0);
+  const layer = layerOf(seed);
+  assert.ok((layer.free?.added.length ?? 0) > 0);
+  for (const disk of [hybrid, layer]) {
+    assert.equal(conservedOf([disk]).find(({ id }) => id === "unrecorded")?.count, 0);
+  }
   assert.deepEqual({ ...hybridOf(seed, SUN), cost: 0 }, { ...hybrid, cost: 0 });
 });
 

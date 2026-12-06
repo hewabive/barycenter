@@ -85,11 +85,13 @@ test("a row a layout drew from is shown and not counted; the module counts every
     "iron-slope",
     "orbit-0",
     "orbit-4",
+    "free",
+    "free-slope",
   ]) {
     assert.equal(tagOf("layer", input), "input", input);
   }
   assert.equal(tagOf("ladder", "hot"), "input");
-  for (const held of ["iron-3", "hot", "free"]) {
+  for (const held of ["iron-3", "hot", "free-jupiters"]) {
     assert.equal(tagOf("layer", held), "held", held);
   }
   const missing = { ...rows[0], ours: Number.NaN };
@@ -216,7 +218,7 @@ test("radii are judged smeared as measured, the valley where planets are fewest,
   }
 });
 
-test("the hybrid takes Kepler's rows and the valley as inputs from the layer and the giants beside the module", () => {
+test("the hybrid takes Kepler's rows, the valley and Sumi's free planets as inputs and the giants beside the module", () => {
   for (const id of [
     "hsu-1-0.5",
     "seen-2",
@@ -225,6 +227,8 @@ test("the hybrid takes Kepler's rows and the valley as inputs from the layer and
     "apart",
     "heavier",
     "valley",
+    "free",
+    "free-slope",
   ]) {
     assert.equal(tagOf("hybrid", id), "input", id);
   }
@@ -237,6 +241,7 @@ test("the hybrid takes Kepler's rows and the valley as inputs from the layer and
     "stretch",
     "rv-inner",
     "desert",
+    "free-jupiters",
   ]) {
     assert.equal(tagOf("hybrid", id), "beside", id);
   }

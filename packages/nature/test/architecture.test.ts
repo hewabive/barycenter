@@ -14,6 +14,12 @@ import {
   diskDrawOf,
   ENVELOPE_LAW,
   envelopeOf,
+  FREE_LAW,
+  FREE_SUNS,
+  FREE_WIDE,
+  freeDexOf,
+  freeOf,
+  freeRateOf,
   GIANT_MASSES,
   GIANT_ORBITS,
   type Giant,
@@ -710,4 +716,91 @@ test("the hybrid takes giants from the layer below 0.5 Suns and thins the module
   assert.deepEqual(diskDrawOf(3, 0, 2), diskDrawOf(3, 0, 2));
   assert.notDeepEqual(diskDrawOf(3, 0, 2), diskDrawOf(3, 0, 3));
   assert.ok(TRIES.disks > 0);
+});
+
+test("free planets follow Sumi and others 2023, their equation 15, in each power of ten of mass", () => {
+  const [least, most] = FREE_SUNS.map((suns) => suns * SUN_MASS);
+  const { edges } = freeOf(0, 0);
+  assert.deepEqual(
+    edges.map((edge) => Number((edge / EARTH_MASS).toPrecision(3))),
+    [0.333, 1, 10, 100, 1000, 6660],
+  );
+  within(freeRateOf(least, most), [20.5, 21.5], "their 21 a star from 0.33 to 6660 Earths");
+  const { level, pivot, power } = FREE_LAW;
+  const step = 1e-4;
+  const at = pivot * EARTH_MASS;
+  within(
+    freeRateOf(at * 10 ** (-step / 2), at * 10 ** (step / 2)) / step,
+    [level * (1 - 1e-6), level * (1 + 1e-6)],
+    "their 2.18 a dex at 8 Earths",
+  );
+  const worlds = 4000;
+  const draws = Array.from({ length: worlds }, (_, world) => freeOf(world, 0));
+  for (const [dex, low] of edges.slice(0, -1).entries()) {
+    const rate = freeRateOf(low, edges[dex + 1]);
+    const drawn = draws.reduce(
+      (sum, { planets }) =>
+        sum + planets.filter(({ mass }) => freeDexOf(mass, edges) === dex).length,
+      0,
+    );
+    const wanted = draws.reduce((sum, draw) => sum + draw.wanted[dex], 0);
+    assert.equal(drawn, wanted);
+    const spread = 4 * Math.sqrt(rate / worlds);
+    within(drawn / worlds, [rate - spread, rate + spread], `free planets in dex ${dex}`);
+  }
+  const jupiters = [0.3, 3].map((share) => share * JUPITER_MASS);
+  const rate = freeRateOf(jupiters[0], jupiters[1]);
+  within(
+    rate,
+    [0.07, 0.09],
+    "Sumi's law at 0.3 to 3 Jupiters, under the 0.25 of Mróz and others 2017",
+  );
+  const heavy = draws.reduce(
+    (sum, { planets }) =>
+      sum + planets.filter(({ mass }) => mass >= jupiters[0] && mass <= jupiters[1]).length,
+    0,
+  );
+  const spread = 4 * Math.sqrt(rate / worlds);
+  within(heavy / worlds, [rate - spread, rate + spread], "drawn at 0.3 to 3 Jupiters");
+  const slope = (() => {
+    const masses = draws.flatMap(({ planets }) => planets.map(({ mass }) => mass));
+    const mean = masses.reduce((sum, mass) => sum + Math.log(mass / least), 0) / masses.length;
+    const span = Math.log(most / least);
+    let [low, high] = [0.01, 3];
+    for (let round = 0; round < 60; round++) {
+      const middle = (low + high) / 2;
+      const expected = 1 / middle - span / (Math.exp(middle * span) - 1);
+      [low, high] = expected > mean ? [middle, high] : [low, middle];
+    }
+    return (low + high) / 2;
+  })();
+  within(slope, [power - 0.03, power + 0.03], "their power 0.96 in dN/dlog M");
+  assert.deepEqual(freeOf(9, 0), draws[9]);
+  assert.notDeepEqual(freeOf(9, 0), freeOf(9, 1));
+  assert.ok(draws.every(({ planets }) => planets.every(({ free }) => free)));
+});
+
+test("free planets fill only what the planets thrown out and the bodies beyond 10 AU leave", () => {
+  const alone = freeOf(7, 0);
+  const wide = FREE_WIDE * ASTRONOMICAL_UNIT;
+  const filled = freeOf(
+    7,
+    0,
+    [0.5, 0.6, 300, 0.1].map((earths) => earths * EARTH_MASS),
+    [
+      { mass: 20 * EARTH_MASS, orbit: 2 * wide },
+      { mass: 20 * EARTH_MASS, orbit: 0.5 * wide },
+      ...Array.from({ length: 5 }, () => ({ mass: 3000 * EARTH_MASS, orbit: 3 * wide })),
+    ],
+  );
+  assert.deepEqual(filled.present, [2, 0, 1, 1, 5]);
+  assert.deepEqual(filled.wanted, alone.wanted);
+  const { edges } = alone;
+  for (const [dex, wanted] of alone.wanted.entries()) {
+    const ownOf = (draw: typeof alone) =>
+      draw.planets.filter(({ mass }) => freeDexOf(mass, edges) === dex).map(({ mass }) => mass);
+    const own = ownOf(alone);
+    assert.equal(own.length, wanted);
+    assert.deepEqual(ownOf(filled), own.slice(filled.present[dex]));
+  }
 });

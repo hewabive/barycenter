@@ -31,6 +31,12 @@ export interface Conditioning {
   thinned?: { tries: number; wanted: boolean; met: boolean };
 }
 
+export interface Freed {
+  edges: number[];
+  wanted: number[];
+  added: number[];
+}
+
 export interface Disk {
   iron: number;
   cost: number;
@@ -51,6 +57,7 @@ export interface Disk {
   seen: Seen;
   conditioned?: Conditioning;
   unledgered?: number;
+  free?: Freed;
 }
 
 export type Looked = Pick<Planet, "solids" | "gas" | "orbit" | "stretch" | "tilt"> & {

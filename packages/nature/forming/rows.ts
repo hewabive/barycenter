@@ -281,12 +281,46 @@ const LINK_ROWS: {
 const LADDER_INPUTS = /^(giants-\d+|orbit-[\d-]+|hot|stretch|round|seen-together)$/;
 const LADDER_BESIDE = new Set(["seen-2", "seen-3", "seen-alone"]);
 const LAYER_INPUTS =
-  /^(giants-\d+|orbit-[\d-]+|iron-slope|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?)$/;
+  /^(giants-\d+|orbit-[\d-]+|iron-slope|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?|free(-slope)?)$/;
 const LAYER_BESIDE = new Set(["valley-fall", "desert"]);
-const HYBRID_INPUTS = /^(hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?)$/;
+const HYBRID_INPUTS =
+  /^(hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?|free(-slope)?)$/;
 const HYBRID_HELD = new Set(["scatter-terran"]);
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
+
+const thrownOf = ({ ejected }: Disk) => ejected.map(({ mass }) => mass);
+
+const wideOf = ({ bodies }: Disk) =>
+  bodies.filter(({ orbit }) => orbit > FREE.wide).map(({ mass }) => mass);
+
+const freeMassesOf = (disk: Disk) => [
+  ...thrownOf(disk),
+  ...(disk.free?.added ?? []),
+  ...wideOf(disk),
+];
+
+function dexesOf(masses: number[], edges: number[]): number[] {
+  const counts = edges.slice(1).map(() => 0);
+  const last = edges.length - 1;
+  for (const mass of masses) {
+    const above = edges.findIndex((edge) => edge > mass);
+    if (mass >= edges[0] && mass <= edges[last]) {
+      counts[above < 0 ? last - 1 : above - 1]++;
+    }
+  }
+  return counts;
+}
+
+function unrecordedOf(disk: Disk): boolean {
+  if (disk.free === undefined) {
+    return false;
+  }
+  const { edges, wanted, added } = disk.free;
+  const present = dexesOf([...thrownOf(disk), ...wideOf(disk)], edges);
+  const drawn = dexesOf(added, edges);
+  return wanted.some((count, dex) => present[dex] + drawn[dex] !== Math.max(count, present[dex]));
+}
 
 const perHundredOf = (disks: Disk[], least: number, inner: number, outer: number) =>
   (100 *
@@ -908,10 +942,7 @@ function valuesOf(found: Disk[]): Map<string, number> {
   const giants = found.flatMap(({ bodies }) =>
     bodies.filter(({ mass, orbit }) => mass >= GIANT && orbit <= 5),
   );
-  const free = found.flatMap(({ ejected, bodies }) => [
-    ...ejected,
-    ...bodies.filter(({ orbit }) => orbit > FREE.wide),
-  ]);
+  const free = found.flatMap((disk) => freeMassesOf(disk).map((mass) => ({ mass })));
   const freeIn = free.filter(({ mass }) => mass >= FREE.least && mass <= FREE.most);
   const jupiter = JUPITER_MASS / EARTH_MASS;
   values.set("stretch", mean(giants.map(({ stretch }) => stretch)));
@@ -1197,6 +1228,15 @@ export function conservedOf(found: Disk[]): Conserved[] {
           },
         ]
       : []),
+    ...(found.some(({ free }) => free !== undefined)
+      ? [
+          {
+            id: "unrecorded",
+            count: found.filter(unrecordedOf).length,
+            says: `disks where, in some power of ten of mass from ${FREE.least} to ${FREE.most} Earths, the planets thrown out, the bodies beyond ${FREE.wide} AU and the free planets drawn are not as many as Sumi and others 2023 drew, or as the first two where they are more`,
+          },
+        ]
+      : []),
   ];
 }
 
@@ -1319,6 +1359,30 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
       : [
           `Bodies of the module replaced by the layer: ${mean(replaced.map(({ bodies }) => bodies)).toFixed(2)} a system, holding ${mean(replaced.map(({ solids }) => solids)).toFixed(2)} Earths of solids on the mean; of 30 Earths or more, replaced by the layer's giants, ${replaced.reduce((sum, { giants }) => sum + giants, 0)} in all.`,
         ];
+  const freed = found.filter(({ free }) => free !== undefined);
+  const freeLines = (() => {
+    const edges = freed[0]?.free?.edges;
+    if (edges === undefined) {
+      return [];
+    }
+    const perDex = (pick: (disk: Disk) => number[]) =>
+      edges.slice(1).map((_, dex) => mean(freed.map((disk) => pick(disk)[dex])));
+    const shownAll = (values: number[]) => values.map((value) => value.toFixed(3)).join(", ");
+    const wanted = perDex(({ free }) => free?.wanted ?? []);
+    const thrown = perDex((disk) => dexesOf(thrownOf(disk), edges));
+    const wide = perDex((disk) => dexesOf(wideOf(disk), edges));
+    const added = perDex(({ free }) => dexesOf(free?.added ?? [], edges));
+    const over = perDex((disk) => {
+      const present = dexesOf([...thrownOf(disk), ...wideOf(disk)], edges);
+      return (disk.free?.wanted ?? []).map((count, dex) => Math.max(0, present[dex] - count));
+    });
+    const shares = thrown.map((one, dex) =>
+      one + added[dex] > 0 ? `${((100 * one) / (one + added[dex])).toFixed(1)} %` : "none",
+    );
+    return [
+      `Planets free or beyond ${FREE.wide} AU by powers of ten of mass, from ${edges.map((edge) => shownOf(edge)).join(", ")} Earths, a system: drawn by Sumi and others 2023 ${shownAll(wanted)}; thrown out by the encounters ${shownAll(thrown)}; bodies beyond ${FREE.wide} AU ${shownAll(wide)}; free planets drawn to fill the rest ${shownAll(added)}; the first two over the draw ${shownAll(over)}. Of the free planets, those thrown out by the encounters: ${shares.join(", ")}.`,
+    ];
+  })();
   return [
     shared(
       () =>
@@ -1405,5 +1469,5 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
   ]
     .filter((one) => forms || !one.forming)
     .map(({ line }) => line())
-    .concat(conditionings, giantLines, replacedLines);
+    .concat(conditionings, giantLines, replacedLines, freeLines);
 }

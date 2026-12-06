@@ -74,6 +74,9 @@ export const WOLTHOFF_BELL = [1.68, 0.7];
 export const WOLTHOFF_SHARE = { level: 0.128, iron: 1.38, jupiters: 0.8, days: [89, 3168] };
 export const MODULE_SUNS = [0.5, 1.5];
 export const JOHNSON_COUNT = { within: 2.5, pull: 20 };
+export const FREE_LAW = { level: 2.18, pivot: 8, power: 0.96 };
+export const FREE_SUNS = [1e-6, 0.02];
+export const FREE_WIDE = 10;
 export const MILLI_COLOURS: [heat: number, colour: number][] = [
   [9700, -37],
   [9300, 5],
@@ -143,6 +146,7 @@ const BODY = 10;
 const LOST = 11;
 const GIANTS = 2;
 const THINNED = 3;
+const FREE = 4;
 const WANTED = 1;
 const DISK = 2;
 const COUNT = 1;
@@ -220,6 +224,18 @@ export interface DiskDraw {
   share: number;
   spin: number;
   luck: number;
+}
+
+export interface Free {
+  mass: number;
+  free: true;
+}
+
+export interface FreeDraw {
+  edges: number[];
+  wanted: number[];
+  present: number[];
+  planets: Free[];
 }
 
 export interface Rejections {
@@ -986,4 +1002,71 @@ export function diskDrawOf(world: number, zone: number, attempt: number): DiskDr
   const random = streamOf(thinnedSeedOf(world, zone), DISK, attempt);
   const [share, spin, luck] = [random.next(), random.next(), random.next()];
   return { share, spin, luck: Math.floor(luck * 2 ** 32) };
+}
+
+const freeEdges = (() => {
+  const [least, most] = FREE_SUNS.map((suns) => (suns * SUN_MASS) / EARTH_MASS);
+  const [low, high] = [Math.floor(Math.log10(least)) + 1, Math.ceil(Math.log10(most)) - 1];
+  const powers = Array.from({ length: high - low + 1 }, (_, at) => 10 ** (low + at));
+  return [least, ...powers, most].map((earths) => earths * EARTH_MASS);
+})();
+
+const freeShapeOf = (mass: number) => (mass / (FREE_LAW.pivot * EARTH_MASS)) ** -FREE_LAW.power;
+
+export function freeRateOf(low: number, high: number): number {
+  const { level, power } = FREE_LAW;
+  return (level / (power * Math.LN10)) * (freeShapeOf(low) - freeShapeOf(high));
+}
+
+function freeMassOf(low: number, high: number, chance: number): number {
+  const [from, to] = [freeShapeOf(low), freeShapeOf(high)];
+  return FREE_LAW.pivot * EARTH_MASS * (from - chance * (from - to)) ** (-1 / FREE_LAW.power);
+}
+
+export function freeDexOf(mass: number, edges: number[]): number {
+  const last = edges.length - 1;
+  if (!(mass >= edges[0] && mass <= edges[last])) {
+    return -1;
+  }
+  const above = edges.findIndex((edge) => edge > mass);
+  return above < 0 ? last - 1 : above - 1;
+}
+
+const freeSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, FREE);
+
+export function freeOf(
+  world: number,
+  zone: number,
+  thrown: number[] = [],
+  bound: Pick<Orbiting, "mass" | "orbit">[] = [],
+): FreeDraw {
+  const seed = freeSeedOf(world, zone);
+  const edges = freeEdges;
+  const present = edges.slice(1).map(() => 0);
+  const wide = bound
+    .filter(({ orbit }) => orbit > FREE_WIDE * ASTRONOMICAL_UNIT)
+    .map(({ mass }) => mass);
+  for (const mass of [...thrown, ...wide]) {
+    const dex = freeDexOf(mass, edges);
+    if (dex >= 0) {
+      present[dex]++;
+    }
+  }
+  const wanted = present.map((_, dex) =>
+    poissonOf(freeRateOf(edges[dex], edges[dex + 1]), streamOf(seed, COUNT, dex).next()),
+  );
+  const planets = wanted.flatMap((count, dex) =>
+    Array.from(
+      { length: Math.max(0, count - present[dex]) },
+      (_, at): Free => ({
+        mass: freeMassOf(
+          edges[dex],
+          edges[dex + 1],
+          streamOf(seed, MASSES, dex, present[dex] + at).next(),
+        ),
+        free: true,
+      }),
+    ),
+  );
+  return { edges, wanted, present, planets };
 }

@@ -61,8 +61,8 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 - Giants of 300 Earths or more: NGPPS has 1.6 a disk that has one (Emsenhuber and others 2021, their table 6), and 2.42 bodies of 2 to 10 Earths inside 1 AU a star.
 - Chains of three or more caught bodies of an Earth or more inside 1 AU: Izidoro and others (2021) find at most 5 to 10 percent kept whole.
 - Giants of 30 Earths or more inside 5 AU: Kipping (2013) finds a mean stretch of 0.222 and 31 percent under 0.1 (his figure 3); too many are round here, most giants being alone (issue #124).
-- Planets of 0.3 to 3 Jupiters free or beyond 10 AU: Mróz and others (2017) find 0.05 a star and at most 0.25.
-- Planets of 0.33 to 6660 Earths free or beyond 10 AU: Sumi and others (2023) find 21 (+23/−13) a star, falling with the mass to the power 0.96 (0.69 to 1.43); too few here, falling too slowly (issue #125).
+- Planets of 0.3 to 3 Jupiters free or beyond 10 AU: Mróz and others (2017) find 0.05 a star and at most 0.25, the law of Sumi and others 0.08; here 0.34.
+- Planets of 0.33 to 6660 Earths free or beyond 10 AU: Sumi and others (2023) find 21 (+23/−13) a star, falling with the mass to the power 0.96 (0.69 to 1.43); here 2.8, as the power 0.47 (issue #125). The hybrid of [architecture](architecture.md) keeps those thrown out and draws the rest by their law: at 100 to 1000 Earths 0.41, theirs 0.08.
 - Giants by orbit and iron are held in [forming](forming.md), against Fulton and others (2021).
 - What Kepler would see of the planets left is in [transits](transits.md).
 

@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout layer` from `packages/nature/bin/forming.ts` and the 70 files it reaches, d953b78cd691fce0: 4000 Sun disks with their clouds' metals, each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `layoutOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round a Sun of 5 billion years with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life; the inner planets under 10 days and the giants are weighed by their cloud's iron.
+Made by `pnpm forming --layout layer` from `packages/nature/bin/forming.ts` and the 70 files it reaches, 3e816b06964b212b: 4000 Sun disks with their clouds' metals, each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `layoutOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round a Sun of 5 billion years with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life; the inner planets under 10 days and the giants are weighed by their cloud's iron; the planets free or beyond 10 AU follow Sumi and others 2023 in each power of ten of mass, free planets drawn by their law where the layer's bodies beyond 10 AU are fewer, which are so inputs here.
 
 ## Score
 
@@ -6,11 +6,11 @@ Each row is held to the published data: their value within a factor of two, or t
 
 | Score | Value | σ | What is counted |
 | --- | ---: | ---: | --- |
-| `within` | 13 | 0.628 | counted rows of 21 within their bounds |
-| `miss` | 0.68 | 0.118 | mean over the 21 counted rows of the absolute ln of ours over theirs, a factor of 1.97 |
+| `within` | 13 | 0.628 | counted rows of 19 within their bounds |
+| `miss` | 0.497 | 0.131 | mean over the 19 counted rows of the absolute ln of ours over theirs, a factor of 1.64 |
 | `near` | 4 |  | counted rows beyond their bounds by less than twice their σ |
-| `out` | 4 |  | counted rows beyond their bounds by more than twice their σ |
-| `input` | 34 |  | rows this layout drew from, shown and not counted |
+| `out` | 2 |  | counted rows beyond their bounds by more than twice their σ |
+| `input` | 36 |  | rows this layout drew from, shown and not counted |
 
 ## Rows
 
@@ -35,9 +35,9 @@ Each row is held to the published data: their value within a factor of two, or t
 | `hot` | 0.0085 | 0.00145 | 0.012 | ×0.683 to ×1.32, Wright and others 2012, section 4 | 0.006 to 0.024 | within | held |  | stars with a giant of 0.1 Jupiters or more on an orbit under 10 days, hot Jupiters (Wright and others 2012: 1.2 ± 0.38 % of FGK dwarfs, of least mass) |
 | `stretch` | 0.205 | 0.00585 | 0.222 |  | 0.111 to 0.444 | within | input |  | giants of 30 Earths or more inside 5 AU, mean stretch (Kipping 2013) |
 | `round` | 0.352 | 0.0161 | 0.313 |  | 0.157 to 0.626 | within | input |  | those with stretch under 0.1 (Kipping 2013, fig. 3: 124 of 396) |
-| `free-jupiters` | 0.0372 | 0.00313 | 0.05 |  | 0 to 0.25 | within | held |  | free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25) |
-| `free` | 0.877 | 0.0124 | 21 |  | 8 to 44 | out | held | — | free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44) |
-| `free-slope` | 0.113 | 0.00224 | 0.96 |  | 0.69 to 1.43 | out | held | — | their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43) |
+| `free-jupiters` | 0.109 | 0.00566 | 0.05 |  | 0 to 0.25 | within | held |  | free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25) |
+| `free` | 21.3 | 0.0722 | 21 |  | 8 to 44 | within | input |  | free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44) |
+| `free-slope` | 0.889 | 0.00305 | 0.96 |  | 0.69 to 1.43 | within | input |  | their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43) |
 | `chains` | — | — | 0.05 |  | 0 to 0.1 | — | held |  | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
 | `seen-2` | 0.224 | 0.0114 | 0.172 |  | 0.0862 to 0.345 | within | input |  | seen with 2 over seen with 1 (Fabrycky 2014: 243 over 1409) |
 | `seen-3` | 0.269 | 0.023 | 0.35 |  | 0.175 to 0.7 | within | input |  | seen with 3 over seen with 2 (Fabrycky 2014: 85 over 243) |
@@ -82,6 +82,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `unsettled` | 0 | disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum |
 | `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out and the planetesimals left, hold more solids than their seeds, planetesimals and dust at birth, by over a part in a million |
 | `cut` | 0 | disks that reach their limit of steps before their gas ends |
+| `unrecorded` | 0 | disks where, in some power of ten of mass from 0.33 to 6660 Earths, the planets thrown out, the bodies beyond 10 AU and the free planets drawn are not as many as Sumi and others 2023 drew, or as the first two where they are more |
 
 ## Lines
 
@@ -97,3 +98,4 @@ Each row is held to the published data: their value within a factor of two, or t
 - Inner systems drawn again for the other bodies: 0.829 candidates rejected a system on the mean, 0.000 by their own deficit, 0.582 by Hill stability against the innermost body beyond 300 days and 0.247 against a body inside them; 32 at most; 29.9 % of systems rejected one or more.
 - Systems left with no inner planets by the test, the first candidate having some: 491 of 4000, 0 of them when every candidate failed.
 - Giants of the layer drawn again until each pair of neighbours is Hill stable: 0.361 giants a system at every orbit, 6.7 % of systems with two or more; 0.116 sets rejected on the mean, 0.000 of them by another body, 165 at most; 1 systems lowered by a giant or more when no set passed.
+- Planets free or beyond 10 AU by powers of ten of mass, from 0.333, 1, 10, 100, 1000, 6660 Earths, a system: drawn by Sumi and others 2023 13.643, 6.431, 0.727, 0.072, 0.005; thrown out by the encounters 0.000, 0.000, 0.000, 0.000, 0.000; bodies beyond 10 AU 0.004, 0.139, 0.682, 0.037, 0.014; free planets drawn to fill the rest 13.638, 6.292, 0.436, 0.069, 0.004; the first two over the draw 0.000, 0.000, 0.392, 0.034, 0.013. Of the free planets, those thrown out by the encounters: 0.0 %, 0.0 %, 0.0 %, 0.0 %, 0.0 %.
