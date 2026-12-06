@@ -255,7 +255,9 @@ const CAREFUL: Steps = { most: 1.5, plain: 1 };
 const EVEN = 1e12;
 const SETTLED = 2e-4;
 const RISES = [-0.05, 0.7];
-const SAMPLES_MOST = 128;
+const SEASONS_STRETCH = 0.99;
+const SEASONS_STEEP = 6;
+const SAMPLES_MOST = 2 ** Math.ceil(Math.log2(SEASONS_STEEP * (1 - SEASONS_STRETCH) ** -1.5));
 const SHAPES_KEPT = 4096;
 const ZONED_KEPT = 4096;
 const WATER = GASES.indexOf("water");
@@ -316,7 +318,7 @@ function shapeOf(sky: Sky): Shape {
 }
 
 function shapeFor(sky: Sky): Shape {
-  const stretch = toDigits(Math.min(0.95, Math.max(0, sky.stretch)), 6);
+  const stretch = toDigits(Math.min(SEASONS_STRETCH, Math.max(0, sky.stretch)), 6);
   const lean = sky.facing ? 0 : toDigits(sky.lean, 6);
   const key = `${sky.facing ? 1 : 0} ${lean} ${stretch}`;
   const known = shapes.get(key);
@@ -324,7 +326,10 @@ function shapeFor(sky: Sky): Shape {
     return known;
   }
   const rounds = stretch < 0.1 ? 2 : stretch < 0.3 ? 8 : stretch < 0.6 ? 16 : 32;
-  const count = 4 * rounds;
+  const count = Math.max(
+    4 * rounds,
+    2 ** Math.ceil(Math.log2(SEASONS_STEEP * (1 - stretch) ** -1.5)),
+  );
   const lit = new Float64Array(count * BANDS);
   const rises = new Float64Array(count);
   const reaches = new Float64Array(count);

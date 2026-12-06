@@ -1,6 +1,7 @@
 import type { Cloud } from "./cloud.ts";
 import type { Drift, Sinker } from "./infall.ts";
 import type { Star } from "./kindling.ts";
+import type { LaidBy } from "./layout.ts";
 import type { GasDisk } from "./nebula.ts";
 import type { Phase, Turn } from "./pairs.ts";
 import { yearOf } from "./physics.ts";
@@ -10,7 +11,7 @@ import type { Past } from "./sites.ts";
 import type { Braking } from "./spin.ts";
 import type { Swept } from "./swings.ts";
 import type { Fate, Rider, Sprung } from "./tides.ts";
-import type { Bend, Disk, Physics, Pull } from "./types.ts";
+import type { Bend, Disk, Physics, Plane, Pull } from "./types.ts";
 import type { Course } from "./water.ts";
 
 export interface Beat {
@@ -56,9 +57,12 @@ export interface Draft {
   freed: { from: number; at: number } | null;
   aboard: ((time: number) => boolean) | null;
   pitch: number | null;
+  seed?: number;
+  own?: Plane;
   berth?: number;
   trace?: (time: number) => number | null;
   narrowest?: (time: number) => number;
+  widest?: number;
   rider?: Rider;
   pulls?: (age: number) => Pull[];
 }
@@ -130,10 +134,14 @@ export interface Zone {
   last: boolean;
   sun: Star | null;
   airy: number;
+  closing: number;
   gas: GasDisk;
   shine: (time: number) => Shine;
   marks: number[];
   cloud: Cloud;
+  companion: number | null;
+  lesser: boolean;
+  pair: boolean;
 }
 
 export interface Ground {
@@ -149,8 +157,11 @@ export interface Ground {
 
 export interface Row {
   draft: Draft;
+  kind: LaidBy;
   orbit: number;
+  stretch: number;
   now: number;
+  round: number;
   mass: number;
   dwarf: boolean;
   whole: number;

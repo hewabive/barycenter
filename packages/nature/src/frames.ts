@@ -2,9 +2,9 @@ import { FROZEN_OVER, type Frost, type Sky, vaporOpening } from "./bands.ts";
 import { CARBON_KEPT, CARBON_WEIGHT, freedOf } from "./carbon.ts";
 import { decayOf } from "./heat.ts";
 import { radiusOf } from "./interior.ts";
-import { framed, type Lot, sharesOf } from "./lots.ts";
+import { framed, grownGasOf, type Lot, sharesOf } from "./lots.ts";
 import { frozenNitrogen, type Nitrogen } from "./nitrogen.ts";
-import { gasShare, gravityOf, gripOf, HEAVY, holdsGas, LOOSE_GRIP, yearOf } from "./physics.ts";
+import { gravityOf, gripOf, HEAVY, holdsGas, LOOSE_GRIP, yearOf } from "./physics.ts";
 import { type Chronicle, legAt, type Swinging, skyAt } from "./record.ts";
 import { type Site, stillOf } from "./sites.ts";
 import { smooth } from "./spans.ts";
@@ -99,8 +99,7 @@ function coolingOf(nodes: Then[], freezing: number): number | null {
 export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame {
   const { detail } = site;
   const born = lot.mass * share;
-  const part = share === 1 || lot.gas === 0 ? 1 : Math.min(1, gasShare(born) / gasShare(lot.mass));
-  const drawn = lot.gas * part;
+  const drawn = share === 1 ? lot.gas : grownGasOf(lot.gas, born, lot.mass);
   const framing = framed({ ...lot, mass: born, gas: drawn }, site, fed);
   const { bare, worst, fluid } = framing;
   const grown = smooth(MOON_FROM, 1, share);

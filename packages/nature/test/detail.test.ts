@@ -16,7 +16,7 @@ import { recordOf, standing } from "../src/record.ts";
 import { GASES } from "../src/types.ts";
 import { detailOf, nodesTo, walkOf } from "../src/water.ts";
 
-const SEED = 215;
+const SEED = 25;
 const MARS = { suns: 1, age: 4.567 * GIGAYEAR, light: 0.431, earths: 0.107, water: 1e-4 };
 const heatsOf = ({ bodies }: ReturnType<typeof surveySystem>) =>
   bodies.map(({ physics }) => physics.heat);

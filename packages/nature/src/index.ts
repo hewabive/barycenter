@@ -246,7 +246,15 @@ export {
 } from "./stability.ts";
 export { type Stage, type Within, withinOf } from "./stars.ts";
 export { createSystem } from "./stub.ts";
-export { type Plan, type Stepped, sketchSystem, stepsOf, surveySystem } from "./system.ts";
+export {
+  type Plan,
+  type Stepped,
+  sketchSystem,
+  stepsOf,
+  surveySystem,
+  type Zoned,
+  zonesOf,
+} from "./system.ts";
 export { pullOf, syncOf, tornAt, yieldOf } from "./tides.ts";
 export {
   type Approach,

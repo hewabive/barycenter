@@ -58,6 +58,8 @@ export function starAt(mass: number, age: number, vigor: number, luck: number): 
   return shining(life, age, vigor, starTurn(mass, age, life, luck));
 }
 
+const SHINES_KEPT = 1024;
+
 export type Lit = Pick<Life, "glow" | "mass" | "radius">;
 
 export function shineOf(
@@ -70,6 +72,9 @@ export function shineOf(
     const known = kept.get(time);
     if (known !== undefined) {
       return known;
+    }
+    if (kept.size >= SHINES_KEPT) {
+      kept.clear();
     }
     const sum = { glow: 0, mass: 0, heat: 0, hue: 0, hard: 0 };
     const parts: (() => Ultraviolet)[] = [];

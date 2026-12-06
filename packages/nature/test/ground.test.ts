@@ -27,7 +27,7 @@ import {
 import { flatOf } from "../src/interior.ts";
 import { scatter } from "../src/sphere.ts";
 
-const system = surveySystem(2, { star: null });
+const system = surveySystem(4, { star: null });
 const rails = railsOf(system);
 const solid = system.bodies.filter(landable);
 const pocked = solid.filter((body) => body.relief.craters > 0.5);

@@ -352,7 +352,7 @@ test("a lamp is as bright as it is near at the moment, and over a year as bright
       assert.ok(near(close.reach, body.physics.orbit * (1 - oval), 0.02), label);
       assert.ok(near(far.reach, body.physics.orbit * (1 + oval), 0.02), label);
       assert.ok(near(close.seen / far.seen, ((1 + oval) / (1 - oval)) ** 2, 0.06), label);
-      const steps = 720;
+      const steps = Math.max(720, 2 ** Math.ceil(Math.log2(6 * (1 - oval) ** -1.5)));
       let sum = 0;
       for (let step = 0; step < steps; step++) {
         sum += sun((step * body.year) / steps).seen / steps;

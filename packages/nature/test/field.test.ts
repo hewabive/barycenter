@@ -266,8 +266,8 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   assert.ok(between(fall.speed, 2e5, 4e5) && between(fall.spots, 0.001, 0.1), `${fall.spots}`);
   assert.equal(alone(young(1, 0.05)), null);
   assert.equal(alone(sketchSystem(1, { star: null }).bodies), null);
-  const heavy = young(2, 1e-3, 35)[0];
-  const landing = alone(young(2, 1e-3, 35));
+  const heavy = young(2, 1e-3, 53)[0];
+  const landing = alone(young(2, 1e-3, 53));
   assert.ok(landing !== null && landing.edge === heavy.physics.radius && landing.speed === 0);
   assert.ok(heavy.physics.day < 3 * DAY, "a star that cannot hold its disk off keeps its day");
   const days: number[] = [];

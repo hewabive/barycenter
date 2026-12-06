@@ -1,6 +1,6 @@
 # The architecture of planets
 
-`innerOf` in `architecture.ts` draws a star's small planets inside 300 days by HM-C of He and Ford (2026), Run 1, on the AMD-stable orbits of He and others (2020), `giantsOf` its giants by radial velocity and `freeOf` its free planets by microlensing, carried to other stars, metals and companions, on streams of their own by zone, class and slot (`LAYER_SALT`), each marked fit, carried or unread (`groundsOf`). The generator does not read them yet.
+`innerOf` in `architecture.ts` draws a star's small planets inside 300 days by HM-C of He and Ford (2026), Run 1, on the AMD-stable orbits of He and others (2020), `giantsOf` its giants by radial velocity and `freeOf` its free planets by microlensing, carried to other stars, metals and companions, on streams of their own by zone, class and slot (`LAYER_SALT`), each marked fit, carried or unread (`groundsOf`). [layout](layout.md) reads them.
 
 ## A star and its clusters
 
@@ -73,7 +73,7 @@
 ## The hybrid
 
 - `pnpm forming --layout hybrid` keeps the bodies of [forming](forming.md) of 30 Earths or more or beyond 300 days and draws the planets under 30 Earths inside.
-- Its giants are the module's at 0.5 to 1.5 Suns (`MODULE_SUNS`; chosen for play by its star sheet, [transits](transits.md)), below `giantsOf`'s. Above, the module's disk is drawn again from fixed streams, up to 100 times (`TRIES`, as above), until it holds a giant of 0.8 Jupiters or more at 89 to 3168 days or none, as drawn with the chance of Wolthoff and others (2022, equation 6); the share so falls 1.8 times past 1.5 Suns, the module's giants rising as the star to the power 1.7 (at 1.6 Suns; issue #166).
+- Its giants are the module's at 0.5 to 1.5 Suns (`MODULE_SUNS`; chosen for play by its star sheet, [transits](transits.md)), below `giantsOf`'s. Above, the module's disk is drawn again from fixed streams, up to 10 times (`TRIES`), until it holds a giant of 0.8 Jupiters or more at 89 to 3168 days or none, as drawn with the chance of Wolthoff and others (2022, equation 6), else `classGiantOf` draws one; so at 1.6 Suns the module's share falls 1.8 times, its giants rising as the star to the power 1.7 (issue #166).
 
 ## How close is close enough
 

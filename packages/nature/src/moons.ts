@@ -171,7 +171,11 @@ export function tideFor(physics: Physics): number | null {
   if (starborn(physics) || !wrapped(physics)) {
     return null;
   }
-  return tideOf(physics, createRandom(Math.floor(physics.vigor * 0x7fffffff) ^ TIDE_SALT).next());
+  const tide = tideOf(
+    physics,
+    createRandom(Math.floor(physics.vigor * 0x7fffffff) ^ TIDE_SALT).next(),
+  );
+  return tide > 0 ? tide : null;
 }
 
 export function glowingOf(

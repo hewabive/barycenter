@@ -134,7 +134,7 @@ test("every moon an impact left in made systems holds its part of its planet", a
   const parts = await spread<Mixes>(
     new URL("./mixes.ts", import.meta.url),
     "mixesOf",
-    Array.from({ length: 70 }, (_, at) => at + 1),
+    Array.from({ length: 116 }, (_, at) => at + 105),
     2,
   );
   const sum = (key: keyof Mixes) => parts.reduce((total, part) => total + part[key], 0);

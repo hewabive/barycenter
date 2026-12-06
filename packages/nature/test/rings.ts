@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { GIANT_MASSES } from "../src/architecture.ts";
 import { GIGAYEAR, SUN_MASS, sketchSystem, starborn, surveySystem, wrapped } from "../src/index.ts";
-import { hillOf, YEAR } from "../src/physics.ts";
+import { EARTH_MASS, hillOf, YEAR } from "../src/physics.ts";
 
 export interface Wrecks {
   born: number;
@@ -89,11 +90,17 @@ export function wrecksOf(seeds: number[]): Wrecks {
     });
     for (const body of looks[5].bodies) {
       const host = body.parent === null ? null : looks[5].bodies[body.parent];
-      if (host === null || !starborn(host.physics) || !wrapped(body.physics)) {
+      if (
+        host === null ||
+        !starborn(host.physics) ||
+        starborn(body.physics) ||
+        !wrapped(body.physics) ||
+        body.physics.mass < GIANT_MASSES[0] * EARTH_MASS
+      ) {
         continue;
       }
       const [ring] = body.physics.disks;
-      giants += starborn(body.physics) ? 0 : 1;
+      giants += 1;
       ringed += ring === undefined ? 0 : 1;
       dense += ring !== undefined && ring.depth >= 0.2 ? 1 : 0;
     }

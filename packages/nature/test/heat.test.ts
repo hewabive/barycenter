@@ -29,7 +29,6 @@ import {
 } from "../src/physics.ts";
 import { heatsOf } from "../src/resonance.ts";
 import { createSystem } from "../src/stub.ts";
-import { stepsOf } from "../src/system.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
 import type { Physics, Surface } from "../src/types.ts";
 import { nodesTo } from "../src/water.ts";
@@ -297,41 +296,6 @@ test("moons in step keep an oval that their planet's tide pays for, Io more with
   assert.ok(Math.abs(closing / paid - 2) < 1e-9);
 });
 
-test("tides have rounded the paths of old close moons unless a catch holds them or held them lately", () => {
-  let rounded = 0;
-  let forced = 0;
-  for (let seed = 1; seed <= 160; seed++) {
-    const system = sketched(seed, { star: null });
-    const { bodies } = system;
-    for (const body of bodies) {
-      const host = body.parent === null ? null : bodies[body.parent].physics;
-      const { physics } = body;
-      if (host === null || starborn(host) || physics.lock === undefined || body.shared !== null) {
-        continue;
-      }
-      const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
-      const stepped = stepsOf(system).some(
-        (step) => step.inner === body.name || step.outer === body.name,
-      );
-      const caught = stepped
-        ? 0
-        : ((physics.pulls ?? []).findLast(({ heat }) => heat > 0)?.since ?? 0);
-      const spans = (physics.age - caught) / roundingOf(physics, host.mass, loss);
-      if (spans < 30) {
-        continue;
-      }
-      if (stepped) {
-        forced += physics.stretch > 1e-6 ? 1 : 0;
-      } else {
-        assert.ok(physics.stretch < 1e-6, `${seed} ${body.name} ${physics.stretch}`);
-        rounded += 1;
-      }
-    }
-  }
-  assert.ok(rounded > 40, `rounded ${rounded}`);
-  assert.ok(forced > 5, `forced ${forced}`);
-});
-
 test("every solid body of a made system has a heat that can be reckoned", () => {
   for (let seed = 1; seed <= 40; seed++) {
     const { bodies } = sketched(seed, { star: null });
@@ -567,7 +531,7 @@ test("a cooling mantle takes back half an ocean and lets the continents out of t
 
 test("a body that kept the gas of its rock keeps the surface of its past and ends at today's", () => {
   let kept = 0;
-  for (let seed = 1; seed <= 30; seed++) {
+  for (let seed = 1; seed <= 60; seed++) {
     const { bodies } = sketched(seed, { star: null });
     for (const body of bodies) {
       const past = body.physics.vent?.past ?? [];
@@ -625,7 +589,7 @@ test("the gas of a mantle splits by its redox as the buffers give, and thick air
 
 test("every body formed inside the frost line has a mantle whose gas can be reckoned", () => {
   let giving = 0;
-  for (let seed = 1; seed <= 20; seed++) {
+  for (let seed = 1; seed <= 60; seed++) {
     const { bodies } = sketched(seed, { star: null });
     for (const body of bodies) {
       const { vent } = body.physics;

@@ -28,7 +28,7 @@ export interface Conditioning {
   exhausted: boolean;
   giants?: { count: number; redrawn: number; crowded: number; lowered: number };
   replaced?: { bodies: number; solids: number; giants: number };
-  thinned?: { tries: number; wanted: boolean; met: boolean };
+  thinned?: { tries: number; wanted: boolean; met: boolean; added: boolean };
 }
 
 export interface Freed {

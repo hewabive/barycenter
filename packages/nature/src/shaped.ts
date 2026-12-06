@@ -52,7 +52,7 @@ import {
 } from "./heat.ts";
 import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
 import { blowsOf, lineageOf, livedOf, livingOf, omegaOf } from "./life.ts";
-import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
+import { grownGasOf, ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
 import { type Mixed, UNMIXED } from "./outflow.ts";
@@ -88,7 +88,6 @@ import {
   fledApart,
   fledBetween,
   frozenHeat,
-  gasShare,
   givenOff,
   glowOf,
   gravityOf,
@@ -813,7 +812,7 @@ export function shaped(
     const stock = stockOf(
       column,
       0,
-      lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(mass) / gasShare(lot.mass)),
+      grownGasOf(lot.gas, mass, lot.mass),
       ventedOf(books.degassing / EARTH_DEGASSED, mass),
       lot.beyond ? null : (books.hoard.surface * DIOXIDE_WEIGHT * column) / mass,
       nitrogenOf(books.degassing, grown, column, mass),
@@ -1432,7 +1431,7 @@ export function shaped(
     const left = node.water - node.held;
     const open = left > RESIDUE * node.water ? left : 0;
     const lit = 4 * Math.PI * node.distance ** 2 * node.light;
-    const gas = lot.gas === 0 ? 0 : lot.gas * Math.min(1, gasShare(node.mass) / gasShare(lot.mass));
+    const gas = grownGasOf(lot.gas, node.mass, lot.mass);
     const held = holdingAt(node);
     const overhead = skyThen(node.time);
     const host = Math.max(0, node.light - node.lent - node.fall);

@@ -16,7 +16,7 @@ import {
 } from "../src/index.ts";
 import { scatter } from "../src/sphere.ts";
 
-const seeds = [1, 2, 4, 6, 7, 10, 11, 12, 16, 24, 36];
+const seeds = [1, 2, 4, 6, 7, 10, 11, 12, 16, 21, 24, 26, 36, 81, 2161];
 const bodies = seeds.flatMap((seed) => surveySystem(seed, { star: null }).bodies);
 const pocked = bodies.filter((body) => body.relief.craters > 0.5);
 
@@ -46,7 +46,7 @@ test("a bare body keeps the craters struck in it and air, a sea and gas leave no
       }
     }
   }
-  assert.deepEqual(thin, ["Sunoon spared", "Olshaa unborn", "Arshal few", "Sushas spared"]);
+  assert.deepEqual(thin, ["Rishan spared", "Zemith few", "Olmia spared", "Tatuon unborn"]);
 });
 
 test("craters are fixed by the seed and the place and are absent where none are kept", () => {

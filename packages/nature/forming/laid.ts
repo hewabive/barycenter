@@ -6,7 +6,7 @@ import {
   blockOf,
   FLOOR_SHARE,
   INNER_EDGE,
-  layoutOf,
+  ladderOf,
   leanedOf,
   leaningOf,
   type Placed,
@@ -32,7 +32,6 @@ const SALTS = {
   star: 0x6a09e667,
   random: 0xbb67ae85,
   turns: 0x3c6ef372,
-  youth: 0xa54ff53a,
   dwarfs: 0x510e527f,
   tilts: 0x9b05688c,
 };
@@ -75,10 +74,14 @@ export function zoneOf(seed: number, host: Host, made: Sun = sunOf(seed, host)):
     last: true,
     sun,
     airy: gas.end,
+    closing: Number.POSITIVE_INFINITY,
     gas,
     shine: shineOf([sun], undefined, metals),
     marks: marksOf([sun], 0, metals),
     cloud,
+    companion: null,
+    lesser: false,
+    pair: false,
   };
 }
 
@@ -86,13 +89,14 @@ export function laidOf(seed: number, host: Host = SUN): Laid {
   const dice = diceOf(seed);
   const zone = zoneOf(seed, host);
   const start = performance.now();
-  const laying = layoutOf(
+  const laying = ladderOf(
     zone,
     {
       random: dice(SALTS.random),
       turns: dice(SALTS.turns),
-      youth: dice(SALTS.youth),
       dwarfs: dice(SALTS.dwarfs),
+      world: seed,
+      zone: 0,
     },
     host.age,
     DETAIL,

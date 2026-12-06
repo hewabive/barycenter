@@ -493,7 +493,7 @@ export function starLinesOf(made: Disk[][], ages: number[]): string[] {
         ...(thinned.length === 0
           ? []
           : [
-              ` A giant of Wolthoff and others 2022's class drawn round ${percent(meanOf(thinned.map(({ wanted }) => (wanted ? 1 : 0))))} % of stars; the module's disk run ${meanOf(tries).toFixed(2)} times a system on the mean, ${Math.max(...tries)} at most, until it has one or has none, ${thinned.filter(({ met }) => !met).length} systems never.`,
+              ` A giant of Wolthoff and others 2022's class drawn round ${percent(meanOf(thinned.map(({ wanted }) => (wanted ? 1 : 0))))} % of stars; the module's disk run ${meanOf(tries).toFixed(2)} times a system on the mean, ${Math.max(...tries)} at most, until it has one or has none, ${thinned.filter(({ met }) => !met).length} systems never, ${thinned.filter(({ added }) => added).length} of them given one by the layer.`,
             ]),
       ].join("");
       return `${shown(suns)} Suns, ${disks.length} disks at ${(ages[at] / YEAR / 1e9).toFixed(2)} billion years: a giant of 300 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 300)))} %, of 30 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 30)))} %; counted as Johnson and others 2010 ${percent(meanOf(tallies.map(({ johnson }) => johnson)))} %; bodies ${perDisk(({ bodies }) => bodies.length)} a disk, of 1 to 4 Earth radii inside 200 days ${perDisk((disk) => tallyOf(disk, suns).dressing)}.${hybrid}`;

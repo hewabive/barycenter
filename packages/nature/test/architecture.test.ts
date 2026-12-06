@@ -61,7 +61,7 @@ import {
   wolthoffShareOf,
 } from "../src/architecture.ts";
 import { kindled } from "../src/kindling.ts";
-import { lotOf } from "../src/lots.ts";
+import { grownGasOf, lotOf } from "../src/lots.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -493,6 +493,32 @@ test("a body given its envelope keeps it: no loss at birth, none of it later", (
     const body = shaped(given, site);
     within((body.gas * body.mass) / (share * mass), [1 - 1e-12, 1 + 1e-12], "gas kept to the age");
   }
+});
+
+test("a growing body under 3 Earths takes its envelope at the end, as heavier ones take their gas (#173)", () => {
+  const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
+  const orbit = 0.1 * ASTRONOMICAL_UNIT;
+  const site: Site = {
+    star: sun,
+    distance: orbit,
+    around: sun,
+    orbit,
+    lent: 0,
+    stretch: 0,
+    tied: false,
+    detail: 1,
+    past: null,
+  };
+  const mass = 2 * EARTH_MASS;
+  const share = envelopeOf(mass) / mass;
+  const given = lotOf(mass, site, createRandom(3), false, false, orbit, share);
+  assert.equal(grownGasOf(given.gas, 0.5 * mass, mass), 0);
+  assert.equal(grownGasOf(given.gas, mass, mass), given.gas);
+  const growing = shaped(given, site, 0.5);
+  assert.ok(Number.isFinite(growing.radius), `${growing.radius}`);
+  assert.equal(growing.gas, 0);
+  const whole = shaped(given, site);
+  within((whole.gas * whole.mass) / (share * mass), [1 - 1e-12, 1 + 1e-12], "envelope once whole");
 });
 
 const SUN_STAR = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW, iron: 0 };

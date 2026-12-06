@@ -208,7 +208,7 @@ export function wavesOf(body: Wrapped): number {
   const core = (inside?.layers ?? []).filter((layer) => HARD.has(layer.matter));
   const reach = core.reduce((most, layer) => Math.max(most, layer.radius), 0);
   const heft = core.reduce((sum, layer) => sum + layer.mass, 0);
-  if (!(reach > 0 && heft > 0 && heft < body.mass)) {
+  if (!(reach > 0 && reach < body.radius && heft > 0 && heft < body.mass)) {
     return 0;
   }
   const share = reach / body.radius;

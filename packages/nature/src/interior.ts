@@ -613,7 +613,10 @@ function shot(centre: number, parts: Part[], top: number): Shot {
       break;
     }
     const crossed = reached[1] > part.bound;
-    if (crossed) {
+    if (crossed && mass >= part.bound) {
+      span = 0;
+      advance(now, centre, span);
+    } else if (crossed) {
       let short = 0;
       let long = span;
       let under = mass - part.bound;

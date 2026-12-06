@@ -18,6 +18,7 @@
     "match": "pnpm --filter @barycenter/bots run match",
     "stability": "pnpm --filter @barycenter/nature run stability",
     "consistency": "pnpm --filter @barycenter/nature run consistency",
+    "sweeps": "pnpm --filter @barycenter/nature run sweeps",
     "gate": "pnpm --filter @barycenter/nature run gate",
     "census": "pnpm --filter @barycenter/nature run census",
     "solar": "pnpm --filter @barycenter/nature run solar",

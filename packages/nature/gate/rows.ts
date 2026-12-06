@@ -283,38 +283,6 @@ function venus(detail: number): Row[] {
   );
 }
 
-interface Known {
-  seed: number;
-  names: string[];
-  ages: (number | null)[];
-}
-
-const NAMED: Known[] = [
-  {
-    seed: 319588,
-    names: ["Oltua", "Kenox"],
-    ages: [null, 2.2, 2.34, 2.346, 2.347, 2.35, 2.366, 2.369, 2.38, 2.39],
-  },
-  { seed: 410114, names: ["Norath"], ages: [null, 0.97, 0.98, 1.05, 1.1, 1.15, 1.17] },
-  { seed: 475964, names: ["Hal"], ages: [null, 0.01, 0.1, 0.237, 0.316, 0.56, 1, 2, 3.16, 4.5] },
-  { seed: 727656, names: ["Moliis"], ages: [null] },
-  { seed: 525269, names: ["Nomion"], ages: [null] },
-  { seed: 345338, names: ["Vivem"], ages: [null] },
-  { seed: 520461, names: ["Elves"], ages: [null] },
-  { seed: 972, names: ["Hashal"], ages: [null] },
-];
-
-const EDGES: Known[] = [
-  { seed: 144, names: ["Kelim"], ages: [null] },
-  { seed: 176, names: ["Rimith"], ages: [null] },
-  { seed: 9, names: ["Nomir"], ages: [null] },
-  { seed: 36, names: ["Hadoon"], ages: [null] },
-  { seed: 114, names: ["Suis"], ages: [null] },
-  { seed: 112, names: ["Kemiis"], ages: [null] },
-  { seed: 215, names: ["Arras"], ages: [null] },
-  { seed: 165, names: ["Tados"], ages: [null] },
-];
-
 interface Twin extends Omit<Probe, "age" | "marked" | "detail"> {
   name: string;
   own: number;
@@ -673,23 +641,6 @@ function twins(detail: number): Row[] {
   );
 }
 
-function known(list: Known[], detail: number): Row[] {
-  return list.flatMap(({ seed, names, ages }) => {
-    const sketches = ages.map((age) =>
-      sketchSystem(seed, { star: null, age: age === null ? null : age * GIGAYEAR, detail }),
-    );
-    return names.flatMap((name) =>
-      ages.map((age, at) => {
-        const body = sketches[at].bodies.find((each) => each.name === name);
-        return {
-          name: age === null ? name : `${name} ${age}`,
-          cells: body === undefined ? ["no such body"] : read(body.physics),
-        };
-      }),
-    );
-  });
-}
-
 const REMADE = ["R0", "tuned"] as const;
 
 function made(detail: number): Row[] {
@@ -705,8 +656,6 @@ export const BODIES = {
   measured,
   solar,
   venus,
-  named: (detail: number) => known(NAMED, detail),
-  edges: (detail: number) => known(EDGES, detail),
   twins,
   made,
 };

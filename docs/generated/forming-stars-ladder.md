@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 69 files it reaches, 1fea91099a50677b: 1200 disks round each of 10 stars of 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2 Suns with their clouds' metals, each laid by the ladder of `layoutOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 71 files it reaches, 6531f3570ca6dcd0: 1200 disks round each of 10 stars of 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2 Suns with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, and its leans, as laid, with no tide or later life.
 
 ## Score
 
@@ -7,7 +7,7 @@ Each row is held to published data by the mass of the star, as the rows of the s
 | Score | Value | σ | What is counted |
 | --- | ---: | ---: | --- |
 | `within` | 7 | 1.11 | counted rows of 18 within their bounds |
-| `miss` | 0.771 | 0.0294 | mean over the 18 counted rows of the absolute ln of ours over theirs, a factor of 2.16 |
+| `miss` | 0.772 | 0.0296 | mean over the 18 counted rows of the absolute ln of ours over theirs, a factor of 2.16 |
 | `near` | 9 |  | counted rows beyond their bounds by less than twice their σ |
 | `out` | 2 |  | counted rows beyond their bounds by more than twice their σ |
 | `input` | 4 |  | rows this layout drew from, shown and not counted |
@@ -29,8 +29,8 @@ Each row is held to published data by the mass of the star, as the rows of the s
 | `ghezzi-1.6` | 1.6 | 0.0575 | 0.00632 | 0.138 | ×0.85 to ×1.18, Ghezzi and others 2018, equation 3, its level and power in quadrature | 0.069 to 0.276 | near | held |  | stars of 1.6 Suns with a giant of 0.5 Jupiters or more inside 2.5 AU, the reach of Johnson and others 2010 they draw on, ours over their fit at the iron of our clouds, rising as the star's mass to 1.05 (Ghezzi and others 2018, equation 3), contested by Wolthoff and others 2022 |
 | `wolthoff-2` | 2 | 0.0733 | 0.00752 | 0.12 | ×0.789 to ×1.21, Wolthoff and others 2022, equation 6, the error of its level alone | 0.06 to 0.24 | within | held |  | stars of 2 Suns with a giant of 0.8 Jupiters or more on an orbit of 89 to 3168 days, ours over their fit at the iron of our clouds, a bell in the star's mass about 1.68 Suns (Wolthoff and others 2022, equation 6), contested by Ghezzi and others 2018 |
 | `ghezzi-2` | 2 | 0.0475 | 0.00621 | 0.174 | ×0.816 to ×1.24, Ghezzi and others 2018, equation 3, its level and power in quadrature | 0.0872 to 0.349 | out | held | — | stars of 2 Suns with a giant of 0.5 Jupiters or more inside 2.5 AU, the reach of Johnson and others 2010 they draw on, ours over their fit at the iron of our clouds, rising as the star's mass to 1.05 (Ghezzi and others 2018, equation 3), contested by Wolthoff and others 2022 |
-| `dressing` | 0.4, 0.6 | 0.905 | 0.0183 | 2.5 | ×0.92 to ×1.08, Dressing and Charbonneau 2015, section 7.1 | 1.25 to 5 | out | held | — | planets of 1 to 4 Earth radii a star on orbits of 0.5 to 200 days round early M dwarfs, theirs of 2661 to 3999 K, ours the mean of 0.4 and 0.6 Suns (Dressing and Charbonneau 2015) |
-| `dressing-3-4` | 0.4, 0.6 | 0.0387 | 0.00393 | 0.0968 | ×0.71 to ×1.52, Dressing and Charbonneau 2015, table 5, summed in quadrature | 0.0484 to 0.194 | near | held |  | planets of 3 to 4 Earth radii a star on orbits of 0.5 to 200 days there, which are rare (Dressing and Charbonneau 2015, table 5) |
+| `dressing` | 0.4, 0.6 | 0.905 | 0.0182 | 2.5 | ×0.92 to ×1.08, Dressing and Charbonneau 2015, section 7.1 | 1.25 to 5 | out | held | — | planets of 1 to 4 Earth radii a star on orbits of 0.5 to 200 days round early M dwarfs, theirs of 2661 to 3999 K, ours the mean of 0.4 and 0.6 Suns (Dressing and Charbonneau 2015) |
+| `dressing-3-4` | 0.4, 0.6 | 0.0379 | 0.00376 | 0.0968 | ×0.71 to ×1.52, Dressing and Charbonneau 2015, table 5, summed in quadrature | 0.0484 to 0.194 | near | held |  | planets of 3 to 4 Earth radii a star on orbits of 0.5 to 200 days there, which are rare (Dressing and Charbonneau 2015, table 5) |
 | `hardegree` | 0.2, 0.4 | 0.455 | 0.0136 | 1.19 | ×0.588 to ×1.59, Hardegree-Ullman and others 2019, table 1 | 0.595 to 2.38 | near | held |  | planets of 0.5 to 2.5 Earth radii a star on orbits of 0.5 to 10 days round mid M dwarfs, M3 V to M5.5 V, of a median 0.32 Suns, ours the mean of 0.2 and 0.4 Suns (Hardegree-Ullman and others 2019, tables 1, 3 and 4) |
 | `hardegree-m3` | 0.4 | 0.314 | 0.0165 | 0.86 | ×0.209 to ×2.53, Hardegree-Ullman and others 2019, table 1 | 0.43 to 1.72 | near | held |  | the same round M3 V to M3.5 V, ours the mean of 0.4 Suns by the median mass of their stars of the type (Hardegree-Ullman and others 2019, tables 3 and 4) |
 | `hardegree-m4` | 0.2, 0.4 | 0.455 | 0.0136 | 1.36 | ×0.25 to ×2.69, Hardegree-Ullman and others 2019, table 1 | 0.68 to 2.72 | near | held |  | the same round M4 V to M4.5 V, ours the mean of 0.2, 0.4 Suns by the median mass of their stars of the type (Hardegree-Ullman and others 2019, tables 3 and 4) |
@@ -51,8 +51,8 @@ Each row is held to published data by the mass of the star, as the rows of the s
 
 ## Stars
 
-- 0.1 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 0.0 %, of 30 Earths round 6.8 %; counted as Johnson and others 2010 2.8 %; bodies 6.11 a disk, of 1 to 4 Earth radii inside 200 days 1.44.
-- 0.2 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 0.0 %, of 30 Earths round 11.2 %; counted as Johnson and others 2010 4.1 %; bodies 6.24 a disk, of 1 to 4 Earth radii inside 200 days 1.21.
+- 0.1 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 0.0 %, of 30 Earths round 6.8 %; counted as Johnson and others 2010 2.8 %; bodies 6.11 a disk, of 1 to 4 Earth radii inside 200 days 1.43.
+- 0.2 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 0.0 %, of 30 Earths round 11.2 %; counted as Johnson and others 2010 4.1 %; bodies 6.24 a disk, of 1 to 4 Earth radii inside 200 days 1.22.
 - 0.4 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 4.5 %, of 30 Earths round 16.8 %; counted as Johnson and others 2010 8.4 %; bodies 6.14 a disk, of 1 to 4 Earth radii inside 200 days 0.96.
 - 0.6 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 7.3 %, of 30 Earths round 21.7 %; counted as Johnson and others 2010 8.9 %; bodies 6.55 a disk, of 1 to 4 Earth radii inside 200 days 0.85.
 - 0.8 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 10.3 %, of 30 Earths round 28.1 %; counted as Johnson and others 2010 8.5 %; bodies 6.97 a disk, of 1 to 4 Earth radii inside 200 days 0.77.

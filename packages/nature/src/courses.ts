@@ -10,6 +10,10 @@ export interface Lamp {
 }
 
 const KEPLER_STEPS = 5;
+const KEPLER_MOST = 40;
+const KEPLER_EXACT = 1e-12;
+const KEPLER_STEEP = 0.8;
+const KEPLER_LEAD = 0.85;
 const LAMP_LEAST = 1e-3;
 const CHASE_SHARP = 0.97;
 const ALONE = { ahead: 0, sway: 0, lane: 0, year: 1, phase: 0 };
@@ -222,8 +226,16 @@ export function courseOf(body: Body, anomaly: number, real = false, scale = 1): 
 export function anomalyOf(body: Body, tick: number, shift = 0): number {
   const oval = body.physics.stretch;
   const mean = body.phase + (2 * Math.PI * tick) / body.year + shift;
-  let anomaly = mean + oval * Math.sin(mean);
-  for (let step = 0; step < KEPLER_STEPS; step++) {
+  const side = Math.sin(mean) < 0 ? -1 : 1;
+  let anomaly =
+    oval > KEPLER_STEEP ? mean + KEPLER_LEAD * oval * side : mean + oval * Math.sin(mean);
+  const missed = () => Math.abs(anomaly - oval * Math.sin(anomaly) - mean);
+  for (
+    let step = 0;
+    step < KEPLER_STEPS ||
+    (step < KEPLER_MOST && missed() > KEPLER_EXACT * Math.max(1, Math.abs(mean)));
+    step++
+  ) {
     anomaly -= (anomaly - oval * Math.sin(anomaly) - mean) / (1 - oval * Math.cos(anomaly));
   }
   return anomaly;

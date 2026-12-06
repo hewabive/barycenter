@@ -106,16 +106,7 @@ test("what is accepted takes rows that moved and keeps the values of those that 
 test("the golden rows are whole", () => {
   const url = new URL("../gate/golden.json", import.meta.url);
   const golden = JSON.parse(readFileSync(url, "utf8")) as Record<string, Golden>;
-  assert.deepEqual(Object.keys(golden), [
-    "measured",
-    "solar",
-    "venus",
-    "named",
-    "edges",
-    "twins",
-    "made",
-    "hash",
-  ]);
+  assert.deepEqual(Object.keys(golden), ["measured", "solar", "venus", "twins", "made", "hash"]);
   for (const rows of Object.values(golden)) {
     for (const [name, cells] of Object.entries(rows)) {
       assert.ok(cells.length === 1 || cells.length === 1 + MEASURES.length, name);

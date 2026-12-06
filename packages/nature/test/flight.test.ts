@@ -274,7 +274,7 @@ test("a ship set down around a body circles it, and knows what it circles", () =
 });
 
 test("sixty degrees ahead of a planet a body stays with nothing to hold it", () => {
-  const system = surveySystem(136, { star: null });
+  const system = surveySystem(133, { star: null });
   const stars = system.bodies.filter((body) => starborn(body.physics));
   assert.equal(stars.length, 1);
   const planet = system.bodies
@@ -545,10 +545,10 @@ test("a forecast ends at the ground", () => {
 });
 
 test("a forecast follows a ship out of the hold of a moon and round its planet", () => {
-  const system = surveySystem(500, { star: null });
+  const system = surveySystem(120, { star: null });
   const rails = railsOf(system);
   const fly = createFlyer(rails);
-  const planet = system.bodies.findIndex((body) => body.name === "Artua");
+  const planet = system.bodies.findIndex((body) => body.name === "Olmir");
   const moon = system.bodies.find((body) => body.parent === planet);
   assert.ok(planet > 0 && moon !== undefined);
   const state = circling(rails, system, moon.id, 2e5, 0);

@@ -1,7 +1,26 @@
+import {
+  type Centre,
+  type DiskDraw,
+  DWARF_LEAST,
+  freeOf,
+  GIANT_MASSES,
+  giantsOf,
+  innerAmongOf,
+  LAYER_SALT,
+  mixedOf,
+  suppressionOf,
+} from "./architecture.ts";
+import { metalsOf } from "./cloud.ts";
 import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
 import type { Zone } from "./drafts.ts";
+import { encountersOf, massOf, type Planet } from "./encounters.ts";
+import { type Belt, formingOf } from "./forming.ts";
+import { innerEdgeOf, joinedOf, type Thinned, thinnedOf } from "./hybrid.ts";
+import { trackOf } from "./infall.ts";
 import { type Lot, leftBy, lotOf } from "./lots.ts";
+import { lifeIn } from "./metals.ts";
 import { type Braced, looseOf, type Room, type Seat } from "./moons.ts";
+import { type GasDisk, gasDiskOf } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BROWN_LEAST,
@@ -22,10 +41,11 @@ import {
   giantStretch,
   massAt,
   momentOf,
+  PLANET_MOST,
   STIRRED_STRETCH,
   touching,
 } from "./planets.ts";
-import type { Random } from "./random.ts";
+import { createRandom, type Random } from "./random.ts";
 import type { Site } from "./sites.ts";
 import { amid, between } from "./spans.ts";
 import { poleAt, tipped, turnedBy } from "./swings.ts";
@@ -71,18 +91,67 @@ const ROOMY = [8, 10];
 const WEDGE_MOST = 0.75;
 const SPREAD_MOST = 3;
 const PLANET_LEAST = 1e-3 * EARTH_MASS;
+const MODULE_STARS = [0.1, 2];
+const RUNS_KEPT = 16;
+const PARSEC = 3.0857e16;
+const JACOBI = [1.7 * PARSEC, 2 * SUN_MASS];
+export const LADDER = 5;
+export const ZONE_DRAWS = {
+  random: 1,
+  turns: 2,
+  dwarfs: 3,
+  bodies: 4,
+  plane: 5,
+  module: 6,
+  kept: 7,
+  brown: 8,
+  belts: 9,
+};
+export const DRAWS = {
+  lot: 1,
+  haste: 2,
+  tilt: 3,
+  moons: 4,
+  moonTurns: 5,
+  rare: 6,
+  sprout: 7,
+  spun: 8,
+  lean: 9,
+  swing: 10,
+  trojan: 11,
+  moon: 12,
+};
+
+export const ownOf = (seed: number, purpose: number) => createRandom(mixedOf(seed, purpose));
 
 export interface Dice {
   random: Random;
   turns: Random;
-  youth: Random;
   dwarfs: Random;
+  world: number;
+  zone: number;
 }
+
+export const zonedOf = (world: number, zone: number, purpose: number) =>
+  mixedOf(world ^ LAYER_SALT, zone, LADDER, purpose);
+
+export function diceOf(world: number, zone: number): Dice {
+  return {
+    random: createRandom(zonedOf(world, zone, ZONE_DRAWS.random)),
+    turns: createRandom(zonedOf(world, zone, ZONE_DRAWS.turns)),
+    dwarfs: createRandom(zonedOf(world, zone, ZONE_DRAWS.dwarfs)),
+    world,
+    zone,
+  };
+}
+
+export type LaidBy = "ladder" | "module" | "inner" | "giant";
 
 export interface Placed {
   orbit: number;
   mass: number;
   dwarf: boolean;
+  kind: LaidBy;
   tied: boolean;
   laid: number;
   stretch: number;
@@ -92,7 +161,9 @@ export interface Placed {
   pitch: number;
   lot: Lot;
   done: number;
+  seed: number;
   born?: number;
+  own?: Plane;
 }
 
 export interface Strip {
@@ -103,10 +174,31 @@ export interface Strip {
   mass: number;
 }
 
+export interface Freed {
+  thrown: number[];
+  drawn: number[];
+}
+
+export interface Ledger {
+  formed: number;
+  kept: number;
+  cut: number;
+  freed: number;
+  replaced: number;
+  lost: number;
+  belts: number;
+  carried: number;
+  inner: number;
+  outside: number;
+  ground: number;
+}
+
 export interface Layout {
   scattered: boolean;
   belts: Strip[];
   belted: number[];
+  free: Freed;
+  ledger: Ledger | null;
 }
 
 export interface Leaning {
@@ -119,6 +211,7 @@ export interface Leaner {
   physics: Pick<Physics, "mass" | "orbit" | "stretch">;
   pitch: number | null;
   leaning: Leaning;
+  own?: Plane;
 }
 
 export interface Leaned {
@@ -207,15 +300,16 @@ export function leanedOf(
   const reach =
     around === null || scattered ? Number.POSITIVE_INFINITY : kept[0].physics.orbit / around;
   const near = reach < NEAR_REACH;
-  const poles = kept.map(({ physics, pitch, leaning }, at) => {
-    const { turn, scatter, close } = leaning;
+  const poles = kept.map(({ physics, pitch, leaning, own: given }, at) => {
+    const { scatter, close } = leaning;
+    const turn = given?.node ?? leaning.turn;
     const shared = Math.acos(
       Math.max(-1, 1 - ((1 - Math.sqrt(pitch ?? 0)) * budget) / (heft * Math.sqrt(physics.orbit))),
     );
     const tight = near && at === 0 ? NEAR_SPREAD[0] * reach ** NEAR_SPREAD[1] * close : 0;
     const lean = scattered
       ? SCATTERED_SLANT[0] * Math.exp(SCATTERED_SLANT[1] * scatter)
-      : Math.max(shared, tight);
+      : Math.max(given?.slant ?? shared, tight);
     const inside = block !== null && at < giant ? block : { slant: 0, node: 0 };
     const own = tipped(inside, grown * lean, turn);
     return poleAt(own.slant, own.node);
@@ -254,13 +348,33 @@ export function leanedOf(
   };
 }
 
-export function* layoutOf(
+function doneOf(zone: Zone, lot: Lot, orbit: number, haste: number): number {
+  const star = zone.centre;
+  return lot.gas >= GAS_BEARING
+    ? zone.airy * amid(0.5, 1, haste)
+    : Math.min(
+        GROWN_MOST,
+        Math.max(
+          SOLID_YEARS *
+            YEAR *
+            (lot.mass / EARTH_MASS) *
+            Math.sqrt(yearOf(orbit, star.mass + lot.mass) / YEAR),
+          ICY_YEARS[0] *
+            YEAR *
+            (orbit / (ICY_YEARS[1] * ASTRONOMICAL_UNIT)) ** 3 *
+            ((ICY_YEARS[2] * SUN_MASS) / star.mass) ** 1.5,
+        ) * amid(0.5, 2, haste),
+      );
+}
+
+export function* ladderOf(
   zone: Zone,
   dice: Dice,
   prime: number,
   detail: number,
 ): Generator<Placed, Layout, number> {
-  const { random, turns, youth, dwarfs } = dice;
+  const { random, turns, dwarfs } = dice;
+  const bodies = zonedOf(dice.world, dice.zone, ZONE_DRAWS.bodies);
   const star = zone.centre;
   const lit = reachOf(star.glow);
   const blinding = star.glow >= BLINDING;
@@ -272,7 +386,13 @@ export function* layoutOf(
   const beltRungs: number[] = [];
   const closed = zone.outer < Number.POSITIVE_INFINITY;
   if (nearest * (closed ? ZONE_LEAST : 1) >= farthest) {
-    return { scattered: false, belts: [], belted: [] };
+    return {
+      scattered: false,
+      belts: [],
+      belted: [],
+      free: { thrown: [], drawn: [] },
+      ledger: null,
+    };
   }
   const empty = (orbit: number) => {
     if (orbit * BELT_REACH > zone.outer) {
@@ -327,10 +447,12 @@ export function* layoutOf(
   const flung = scattered
     ? Math.min(giantStretch(turns.next()), roomOf(orbits[top], zone.floor, zone.outer))
     : 0;
+  const slots = orbits.map((_, at) => at);
   const stay = orbits.flatMap((rung, at) =>
     !scattered || at === top || rung === brown?.orbit || random.next() < SCATTERED_KEPT ? [at] : [],
   );
   const masses = stay.map((at) => formed[at]);
+  slots.splice(0, slots.length, ...stay);
   orbits.splice(0, orbits.length, ...stay.map((at) => orbits[at]));
   const survivor = scattered ? stay.indexOf(top) : -1;
   const cleared =
@@ -491,25 +613,11 @@ export function* layoutOf(
     const stretch = tied
       ? Math.max(laid, easedIn(roomBeyond(far, rung, orbit, mass, dwarf, roomy), wished))
       : laid;
-    const lot = leftBy(lotOf(mass, site, random, false));
-    const haste = youth.next();
-    const done =
-      lot.gas >= GAS_BEARING
-        ? zone.airy * amid(0.5, 1, haste)
-        : Math.min(
-            GROWN_MOST,
-            Math.max(
-              SOLID_YEARS *
-                YEAR *
-                (lot.mass / EARTH_MASS) *
-                Math.sqrt(yearOf(orbit, star.mass + lot.mass) / YEAR),
-              ICY_YEARS[0] *
-                YEAR *
-                (orbit / (ICY_YEARS[1] * ASTRONOMICAL_UNIT)) ** 3 *
-                ((ICY_YEARS[2] * SUN_MASS) / star.mass) ** 1.5,
-            ) * amid(0.5, 2, haste),
-          );
+    const seed = mixedOf(bodies, slots[index]);
+    const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false));
+    const done = doneOf(zone, lot, orbit, ownOf(seed, DRAWS.haste).next());
     const placed: Placed = {
+      kind: "ladder",
       orbit,
       mass,
       dwarf,
@@ -522,6 +630,7 @@ export function* layoutOf(
       pitch,
       lot,
       done,
+      seed,
     };
     const retinue = yield placed;
     seats.push({ orbit, far: orbit * (1 + laid), mass: retinue });
@@ -558,5 +667,373 @@ export function* layoutOf(
           },
         ];
   });
-  return { scattered, belts: strips, belted };
+  return { scattered, belts: strips, belted, free: { thrown: [], drawn: [] }, ledger: null };
+}
+
+interface Body {
+  kind: LaidBy;
+  orbit: number;
+  mass: number;
+  stretch: number;
+  own: Plane;
+  seed: number;
+  born: number;
+  gas?: number;
+  dwarf: boolean;
+}
+
+interface Run {
+  draw: DiskDraw | null;
+  born: number[];
+  formed: number;
+  belts: Belt[];
+  bodies: Planet[];
+  ejected: Planet[];
+  lost: number;
+}
+
+const runs = new Map<string, Thinned<Run>>();
+
+function centreOf(zone: Zone): Centre {
+  const { mass, heat, glow } = zone.centre;
+  return {
+    mass,
+    heat,
+    glow,
+    iron: zone.cloud.iron,
+    ...(zone.companion === null ? {} : { companion: zone.companion }),
+    ...(zone.lesser ? { lesser: true } : {}),
+    ...(zone.pair ? { pair: true } : {}),
+  };
+}
+
+function ranOf(zone: Zone, dice: Dice, prime: number, centre: Centre): Thinned<Run> {
+  const { world } = dice;
+  const mass = zone.centre.mass;
+  const key = [world, dice.zone, mass, prime, zone.gas.end, zone.companion ?? 0].join(" ");
+  const known = runs.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const metals = metalsOf(zone.cloud);
+  const track = trackOf(mass, null, metals);
+  const runOf = (gas: GasDisk, luck: number, draw: DiskDraw | null): Run => {
+    const made = formingOf(gas, mass, zone.cloud, { luck });
+    const after = encountersOf(made, {
+      star: mass,
+      age: prime,
+      luck,
+      surfaceAt: (time) => lifeIn(mass, metals, time).radius,
+      track,
+    });
+    const solids = (planets: { solids: number }[]) =>
+      planets.reduce((sum, { solids: each }) => sum + each, 0);
+    return {
+      draw,
+      born: made.bodies.map(({ born }) => born),
+      formed: solids(made.bodies),
+      belts: made.belts.map((belt) => ({ ...belt, gathered: [] })),
+      bodies: after.bodies,
+      ejected: after.ejected,
+      lost: solids([...after.ejected, ...after.fallen, ...after.drawn.map(({ planet }) => planet)]),
+    };
+  };
+  const ran = thinnedOf(
+    centre,
+    world,
+    dice.zone,
+    runOf(zone.gas, zonedOf(world, dice.zone, ZONE_DRAWS.module), null),
+    (draw) => runOf(redrawnOf(zone, draw), draw.luck, draw),
+    ({ bodies }) => bodies,
+  );
+  runs.set(key, ran);
+  if (runs.size > RUNS_KEPT) {
+    runs.delete(runs.keys().next().value ?? key);
+  }
+  return ran;
+}
+
+function redrawnOf(zone: Zone, { share, spin }: DiskDraw): GasDisk {
+  const glow = (time: number) => zone.shine(time).glow;
+  return gasDiskOf({ mass: zone.centre.mass, glow }, zone.cloud, share, spin);
+}
+
+function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed {
+  const { kind, orbit, mass, stretch, seed, born, gas, dwarf, own } = body;
+  const tied = orbit < tiedReach(zone.centre.mass, prime) * heavyOf(mass);
+  const laid = tied ? TIED_LAID * stretch : stretch;
+  const site = siteOf(zone, orbit, laid, tied, detail);
+  const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false, false, born, gas));
+  return {
+    kind,
+    orbit,
+    mass,
+    dwarf,
+    tied,
+    laid,
+    stretch,
+    most: 1,
+    distance: site.distance,
+    site,
+    pitch: 0,
+    lot,
+    done: doneOf(
+      zone,
+      lot,
+      kind === "module" ? (born ?? orbit) : orbit,
+      ownOf(seed, DRAWS.haste).next(),
+    ),
+    seed,
+    born,
+    own,
+  };
+}
+
+const jacobiOf = (mass: number) => JACOBI[0] * Math.cbrt(mass / JACOBI[1]);
+
+function withinOf(zone: Zone, nearest: number) {
+  return ({ orbit, stretch }: { orbit: number; stretch: number }) =>
+    orbit >= nearest && orbit * (1 - stretch) >= zone.floor && orbit * (1 + stretch) <= zone.outer;
+}
+
+function brownOf(zone: Zone, dice: Dice, bodies: Body[]): Body[] {
+  const star = zone.centre;
+  const random = createRandom(zonedOf(dice.world, dice.zone, ZONE_DRAWS.brown));
+  const heaviest = Math.min(0.99 * STAR_LEAST, COMPANION_MOST * star.mass);
+  if (!zone.last || !(random.next() < COMPANION_SHARE) || heaviest <= BROWN_LEAST) {
+    return [];
+  }
+  const outermost = Math.max(OUTER_EDGE * reachOf(star.glow), ...bodies.map(({ orbit }) => orbit));
+  return [
+    {
+      kind: "ladder",
+      orbit: outermost * between(random, 2.5, 4),
+      mass: BROWN_LEAST * (heaviest / BROWN_LEAST) ** random.next(),
+      stretch: 0,
+      own: { slant: 0, node: 0 },
+      seed: mixedOf(zonedOf(dice.world, dice.zone, ZONE_DRAWS.brown), 1),
+      born: outermost,
+      dwarf: true,
+    },
+  ];
+}
+
+function* yielded(
+  zone: Zone,
+  bodies: Body[],
+  prime: number,
+  detail: number,
+): Generator<Placed, void, number> {
+  for (const body of [...bodies].sort((one, two) => one.orbit - two.orbit)) {
+    yield placedOf(zone, body, prime, detail);
+  }
+}
+
+function* hybridOf(
+  zone: Zone,
+  dice: Dice,
+  prime: number,
+  detail: number,
+): Generator<Placed, Layout, number> {
+  const { world } = dice;
+  const star = zone.centre;
+  const centre = centreOf(zone);
+  const jacobi = jacobiOf(star.mass);
+  const held = ({ orbit, stretch }: { orbit: number; stretch: number }) =>
+    orbit * (1 + stretch) <= jacobi;
+  const zoned = withinOf(zone, zone.inner);
+  const within = (body: { orbit: number; stretch: number }) => zoned(body) && held(body);
+  const suppressed =
+    zone.companion !== null &&
+    !(
+      createRandom(zonedOf(world, dice.zone, ZONE_DRAWS.kept)).next() <
+      suppressionOf(zone.companion)
+    );
+  const ran = suppressed ? null : ranOf(zone, dice, prime, centre);
+  if (ran !== null && ran.run.draw !== null) {
+    zone.gas = redrawnOf(zone, ran.run.draw);
+    zone.airy = Math.min(zone.closing, zone.gas.end);
+  }
+  const run = ran?.run ?? null;
+  const joined = joinedOf(
+    centre,
+    world,
+    dice.zone,
+    run?.bodies ?? [],
+    run?.ejected ?? [],
+    ran?.thinned,
+    suppressed,
+  );
+  const moduled = zonedOf(world, dice.zone, ZONE_DRAWS.module);
+  const bodies: Body[] = [
+    ...joined.conditioned.planets.map((planet) => ({
+      kind: "inner" as const,
+      orbit: planet.orbit,
+      mass: planet.mass,
+      stretch: planet.stretch,
+      own: { slant: planet.lean, node: planet.node },
+      seed: planet.seed,
+      born: planet.orbit,
+      gas: planet.envelope / planet.mass,
+      dwarf: false,
+    })),
+    ...joined.kept.map((planet, at) => ({
+      kind: "module" as const,
+      orbit: planet.orbit,
+      mass: massOf(planet),
+      stretch: planet.stretch,
+      own: { slant: planet.tilt, node: joined.nodes[at] },
+      seed: mixedOf(moduled, planet.id),
+      born: run?.born[planet.id] ?? planet.orbit,
+      gas: planet.gas / massOf(planet),
+      dwarf: false,
+    })),
+    ...joined.drawn.map((giant) => ({
+      kind: "giant" as const,
+      orbit: giant.orbit,
+      mass: giant.mass,
+      stretch: giant.stretch,
+      own: { slant: giant.lean, node: giant.node },
+      seed: giant.seed,
+      born: giant.orbit,
+      dwarf: false,
+    })),
+  ].filter(within);
+  yield* yielded(zone, [...bodies, ...brownOf(zone, dice, bodies)], prime, detail);
+  const loose = joined.kept.filter((planet) => !held(planet));
+  const free = {
+    thrown: [...(run?.ejected ?? []), ...loose].map(massOf),
+    drawn: zone.pair ? [] : joined.free.planets.map(({ mass }) => mass),
+  };
+  if (run === null) {
+    return { scattered: false, belts: [], belted: [], free, ledger: null };
+  }
+  const edge = innerEdgeOf(star.mass);
+  const random = createRandom(zonedOf(world, dice.zone, ZONE_DRAWS.belts));
+  const sum = (masses: number[]) => masses.reduce((whole, mass) => whole + mass, 0);
+  const beyond = run.belts.filter((belt) => belt.inner > edge);
+  const fits = beyond.filter(
+    (belt) =>
+      within({ orbit: belt.inner, stretch: 0 }) && belt.outer <= Math.min(zone.outer, jacobi),
+  );
+  const strips = fits.map((belt) => {
+    const middle = Math.sqrt(belt.inner * belt.outer);
+    const drawn = beltOf(middle, star, random);
+    const mass = Math.min(belt.mass, drawn.mass);
+    return { inner: belt.inner, outer: belt.outer, middle, ice: drawn.ice, mass };
+  });
+  const solids = (planets: { solids: number }[]) => sum(planets.map(({ solids: each }) => each));
+  const belts = sum(run.belts.map(({ mass }) => mass));
+  const carried = sum(strips.map(({ mass }) => mass));
+  const reached = sum(beyond.map(({ mass }) => mass));
+  const fitted = sum(fits.map(({ mass }) => mass));
+  const inside = joined.kept.filter(within);
+  const ledger: Ledger = {
+    formed: run.formed,
+    kept: solids(inside),
+    cut: solids(joined.kept) - solids(inside) - solids(loose),
+    freed: solids(loose),
+    replaced: solids(joined.replaced),
+    lost: run.lost,
+    belts,
+    carried,
+    inner: belts - reached,
+    outside: reached - fitted,
+    ground: fitted - carried,
+  };
+  return { scattered: false, belts: strips, belted: [], free, ledger };
+}
+
+function* layerOf(
+  zone: Zone,
+  dice: Dice,
+  prime: number,
+  detail: number,
+): Generator<Placed, Layout, number> {
+  const { world } = dice;
+  const star = zone.centre;
+  const centre = centreOf(zone);
+  const edge = innerEdgeOf(star.mass);
+  const least = GIANT_MASSES[0] * EARTH_MASS;
+  const laying = ladderOf(zone, dice, prime, detail);
+  const ladder: Placed[] = [];
+  let placing = laying.next();
+  while (!placing.done) {
+    ladder.push(placing.value);
+    placing = laying.next(placing.value.mass);
+  }
+  const laid = placing.value;
+  const small = ladder.filter(({ orbit, mass, dwarf }) => dwarf || (orbit > edge && mass < least));
+  const blinding = star.glow >= BLINDING;
+  const nearest = blinding ? Math.max(zone.inner, frostOf(star.glow)) : zone.inner;
+  const most =
+    star.mass < DWARF_LEAST * SUN_MASS
+      ? PLANET_MOST * Math.sqrt(star.mass / SUN_MASS) * star.mass
+      : Number.POSITIVE_INFINITY;
+  const others = small.map(({ orbit, mass, stretch }) => ({
+    mass,
+    orbit,
+    stretch,
+    lean: 0,
+    node: 0,
+  }));
+  const giants = giantsOf(centre, world, dice.zone, others).giants.filter(
+    ({ mass }) => mass <= most,
+  );
+  const conditioned = innerAmongOf(centre, [...others, ...giants], world, dice.zone, least);
+  const drawn: Body[] = [
+    ...conditioned.planets
+      .filter(({ mass }) => mass <= most)
+      .map((planet) => ({
+        kind: "inner" as const,
+        orbit: planet.orbit,
+        mass: planet.mass,
+        stretch: planet.stretch,
+        own: { slant: planet.lean, node: planet.node },
+        seed: planet.seed,
+        born: planet.orbit,
+        gas: planet.envelope / planet.mass,
+        dwarf: false,
+      })),
+    ...giants.map((giant) => ({
+      kind: "giant" as const,
+      orbit: giant.orbit,
+      mass: giant.mass,
+      stretch: giant.stretch,
+      own: { slant: giant.lean, node: giant.node },
+      seed: giant.seed,
+      born: giant.orbit,
+      dwarf: false,
+    })),
+  ].filter(withinOf(zone, nearest));
+  const placed = [...small, ...drawn.map((body) => placedOf(zone, body, prime, detail))].sort(
+    (one, two) => one.orbit - two.orbit,
+  );
+  for (const body of placed) {
+    yield body;
+  }
+  const free = freeOf(
+    world,
+    dice.zone,
+    [],
+    placed.map(({ mass, orbit }) => ({ mass, orbit })),
+  );
+  return {
+    scattered: false,
+    belts: laid.belts,
+    belted: [],
+    free: { thrown: [], drawn: zone.pair ? [] : free.planets.map(({ mass }) => mass) },
+    ledger: null,
+  };
+}
+
+export function* layoutOf(
+  zone: Zone,
+  dice: Dice,
+  prime: number,
+  detail: number,
+): Generator<Placed, Layout, number> {
+  const suns = zone.centre.mass / SUN_MASS;
+  const served = suns >= MODULE_STARS[0] && suns <= MODULE_STARS[1];
+  return yield* (served ? hybridOf : layerOf)(zone, dice, prime, detail);
 }

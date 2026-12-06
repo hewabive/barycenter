@@ -73,6 +73,7 @@ const INERTIA = 0.4;
 const KINK_PARTS = 16;
 const TERMS = [5, 8, 130];
 const TERMS_BACK = [0.35, -8, -3];
+const TERMS_STEEP = 5;
 const SAMPLES = 4;
 const SAMPLES_LEAST = 32;
 const TUG_LEAST = 1e-8;
@@ -85,7 +86,12 @@ const SLIP_HALVINGS = 24;
 const ANDRADE_TURN = (ANDRADE * Math.PI) / 2;
 
 export function kaulaOf(stretch: number): Kaula {
-  const reach = Math.ceil(TERMS[0] + TERMS[1] * stretch + TERMS[2] * stretch ** 3);
+  const reach = Math.ceil(
+    Math.max(
+      TERMS[0] + TERMS[1] * stretch + TERMS[2] * stretch ** 3,
+      TERMS_STEEP * (1 - stretch) ** -1.5,
+    ),
+  );
   const from = stretch < TERMS_BACK[0] ? TERMS_BACK[2] : TERMS_BACK[1];
   const samples = Math.max(SAMPLES_LEAST, SAMPLES * reach);
   const twice = new Array<number>(reach - from + 1).fill(0);

@@ -323,6 +323,14 @@ function finishOf(
   };
 }
 
+export function grownGasOf(gas: number, mass: number, whole: number): number {
+  const typical = gasShare(whole);
+  if (gas === 0 || mass >= whole) {
+    return gas;
+  }
+  return typical > 0 ? gas * Math.min(1, gasShare(mass) / typical) : 0;
+}
+
 export function lotOf(
   mass: number,
   site: Site,

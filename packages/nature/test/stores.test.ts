@@ -548,8 +548,8 @@ test("heavy air lost in one step is lost alike in two halves, with the sea givin
 
 test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
   for (const [seed, name, heat] of [
-    [14, "Kemin", 111],
-    [146, "Riran", 75],
+    [157, "Rilis", 111],
+    [313, "Tashal", 75],
   ] as const) {
     const body = sketchSystem(seed, { star: null }).bodies.find((each) => each.name === name);
     assert.ok(body !== undefined);
@@ -586,12 +586,12 @@ test("what a frozen world buried stays below, and a cold sea holds its air to th
   };
   const buriedIn = (stores: Store[]) =>
     stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
-  const frozen = named(456, "Olvem");
+  const frozen = named(336, "Eldoon");
   const formed = frozen.past.findIndex((step) => buriedIn(step.stores) > 0);
   const buried = frozen.past.slice(formed).map((step) => buriedIn(step.stores));
   assert.ok(formed > 0 && buried.length > 10 && Math.min(...buried) > 1e6, `${buried.length}`);
   assert.equal(frozen.bands.open, 0);
-  const caged = named(2362, "Monon", 11);
+  const caged = named(1727, "Molin", 0.056);
   const carbon = caged.physics.gases[GASES.indexOf("carbon dioxide")] * caged.physics.air;
   assert.ok(caged.bands.open > 0.1 && buriedIn(caged.bands.stores) > 1e4, `${caged.bands.open}`);
   assert.ok(Math.abs(carbon / 1.02e6 - 1) < 0.1, `${carbon}`);

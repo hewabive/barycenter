@@ -55,7 +55,7 @@ export const TRIES = {
   scale: 100,
   candidates: 100,
   giants: 100,
-  disks: 100,
+  disks: 10,
 };
 export const GIANT_ORBITS = {
   from: 0.03,
@@ -149,6 +149,7 @@ const THINNED = 3;
 const FREE = 4;
 const WANTED = 1;
 const DISK = 2;
+const CLASS = 3;
 const COUNT = 1;
 const SET = 2;
 const ORBIT_STEPS = 512;
@@ -807,6 +808,13 @@ const orbitTable = (() => {
   return { low, step, sums, share: sums[ORBIT_STEPS] / sums[fitted] };
 })();
 
+function sunlitShareOf(sunlit: number): number {
+  const { low, step, sums } = orbitTable;
+  const at = Math.max(0, Math.min(ORBIT_STEPS, (Math.log(sunlit) - low) / step));
+  const cell = Math.min(ORBIT_STEPS - 1, Math.floor(at));
+  return (sums[cell] + (at - cell) * (sums[cell + 1] - sums[cell])) / sums[ORBIT_STEPS];
+}
+
 function sunlitOf(chance: number): number {
   const { low, step, sums } = orbitTable;
   const sought = chance * sums[ORBIT_STEPS];
@@ -989,6 +997,50 @@ export function wolthoffClassOf(mass: number, orbit: number, star: number): bool
 }
 
 const thinnedSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, THINNED);
+
+export interface ClassGiant {
+  giant: Giant | null;
+  crowded: number;
+}
+
+export function classGiantOf(
+  star: Centre,
+  world: number,
+  zone: number,
+  others: Orbiting[],
+): ClassGiant {
+  const seed = thinnedSeedOf(world, zone);
+  const reach = Math.sqrt(star.glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
+  const [near, far] = WOLTHOFF_SHARE.days.map((days) =>
+    sunlitShareOf(orbitOf(days * DAY, star.mass) / reach),
+  );
+  const heavier = heavierShareOf(WOLTHOFF_SHARE.jupiters * JUPITER_MASS);
+  let crowded = 0;
+  for (let attempt = 0; attempt < TRIES.giants; attempt++) {
+    const random = streamOf(seed, CLASS, attempt);
+    const [placed, weighed, stretched, turned] = [
+      random.next(),
+      random.next(),
+      random.next(),
+      random.next(),
+    ];
+    const sunlit = sunlitOf(near + placed * (far - near));
+    const giant: Giant = {
+      orbit: sunlit * reach,
+      mass: giantMassOf(1 - heavier + weighed * heavier),
+      stretch: kippingStretch(stretched),
+      lean: 0,
+      node: 2 * Math.PI * turned,
+      carried: sunlit > GIANT_ORBITS.fit,
+      seed: mixedOf(seed, BODY, attempt),
+    };
+    if (besideOf([giant], others, star.mass)) {
+      return { giant, crowded };
+    }
+    crowded++;
+  }
+  return { giant: null, crowded };
+}
 
 export function wantedOf(
   star: Pick<Centre, "mass" | "iron" | "companion">,

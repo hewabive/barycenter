@@ -91,7 +91,7 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
   let same = 0;
   let steamy = 0;
   let dry = 0;
-  for (let seed = 1; seed <= 40; seed++) {
+  for (let seed = 1; seed <= 60; seed++) {
     const [young, old] = [1, 4].map((age) =>
       sketchSystem(seed, { star: null, age: age * GIGAYEAR }).bodies.filter(solid),
     );
@@ -142,16 +142,16 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
 });
 
 const ONCE_BARE: [seed: number, name: string, light: number][] = [
-  [1314, "Armiis", 11381],
-  [838918, "Nonoth", 27420],
-  [244597, "Viliis", 18426],
-  [455299, "Sushax", 2120],
-  [662098, "Elmix", 10454],
-  [814765, "Zeveon", 116430],
-  [257324, "Zelia", 10454],
-  [443477, "Modon", 6445],
-  [443477, "Kelis", 1635],
-  [103356, "Ketul", 258710],
+  [204, "Elveis", 1836],
+  [37, "Vishan", 3638],
+  [204, "Oltuon", 5166],
+  [294, "Moshax", 7633],
+  [38, "Arveth", 8543],
+  [236, "Hadox", 9331],
+  [124, "Oll", 17480],
+  [294, "Zelil", 27990],
+  [107, "Ketuis", 101600],
+  [138, "Kenoon", 205800],
 ];
 
 test("steam stays with a body that binds it, however hot the top of its air", () => {
@@ -168,9 +168,9 @@ test("steam stays with a body that binds it, however hot the top of its air", ()
 });
 
 const ONCE_ALTERNATING: [seed: number, name: string][] = [
-  [142046, "Kenois"],
-  [316264, "Kerath"],
-  [700788, "Momis"],
+  [121, "Rimith"],
+  [156, "Tarar"],
+  [169, "Arlin"],
 ];
 
 test("a sea and the cloud over it are found together and do not come and go by turns", () => {
