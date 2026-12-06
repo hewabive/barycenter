@@ -54,7 +54,7 @@ export type Where = "within" | "near" | "out";
 
 export type Tag = "input" | "held" | "beside";
 
-export type LayoutName = "module" | "ladder" | "layer";
+export type LayoutName = "module" | "ladder" | "layer" | "hybrid";
 
 const AU_FROM = 0.03;
 const FULTON = {
@@ -281,8 +281,10 @@ const LINK_ROWS: {
 const LADDER_INPUTS = /^(giants-\d+|orbit-[\d-]+|hot|stretch|round|seen-together)$/;
 const LADDER_BESIDE = new Set(["seen-2", "seen-3", "seen-alone"]);
 const LAYER_INPUTS =
-  /^(giants-\d+|orbit-(5|6|7|8-10)|iron-slope|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?)$/;
+  /^(giants-\d+|orbit-[\d-]+|iron-slope|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?)$/;
 const LAYER_BESIDE = new Set(["valley-fall", "desert"]);
+const HYBRID_INPUTS = /^(hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?)$/;
+const HYBRID_HELD = new Set(["scatter-terran"]);
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
 
@@ -1094,6 +1096,9 @@ export function tagOf(layout: LayoutName, id: string): Tag {
   if (layout === "layer") {
     return LAYER_INPUTS.test(id) ? "input" : LAYER_BESIDE.has(id) ? "beside" : "held";
   }
+  if (layout === "hybrid") {
+    return HYBRID_INPUTS.test(id) ? "input" : HYBRID_HELD.has(id) ? "held" : "beside";
+  }
   return LADDER_INPUTS.test(id) ? "input" : LADDER_BESIDE.has(id) ? "beside" : "held";
 }
 
@@ -1183,6 +1188,15 @@ export function conservedOf(found: Disk[]): Conserved[] {
       count: found.filter((disk) => disk.cut).length,
       says: "disks that reach their limit of steps before their gas ends",
     },
+    ...(found.some(({ unledgered }) => unledgered !== undefined)
+      ? [
+          {
+            id: "unledgered",
+            count: found.filter(({ unledgered }) => (unledgered ?? 0) > KEPT_WITHIN).length,
+            says: "disks whose bodies kept, those the inner layer replaced and those the encounters threw out, sent into the star or the tide drew in hold other solids than the bodies as the gas ended, by over a part in a million",
+          },
+        ]
+      : []),
   ];
 }
 
@@ -1296,7 +1310,14 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
     drawnGiants.length === 0
       ? []
       : [
-          `Giants of the layer drawn again until each pair of neighbours is Hill stable: ${mean(drawnGiants.map(({ count: kept }) => kept)).toFixed(3)} giants a system at every orbit, ${(100 * (drawnGiants.filter(({ count: kept }) => kept >= 2).length / count)).toFixed(1)} % of systems with two or more; ${mean(drawnGiants.map(({ redrawn }) => redrawn)).toFixed(3)} sets rejected on the mean, ${Math.max(0, ...drawnGiants.map(({ redrawn }) => redrawn))} at most; ${drawnGiants.filter(({ lowered }) => lowered > 0).length} systems lowered by a giant or more when no set passed.`,
+          `Giants of the layer drawn again until each pair of neighbours is Hill stable: ${mean(drawnGiants.map(({ count: kept }) => kept)).toFixed(3)} giants a system at every orbit, ${(100 * (drawnGiants.filter(({ count: kept }) => kept >= 2).length / count)).toFixed(1)} % of systems with two or more; ${mean(drawnGiants.map(({ redrawn }) => redrawn)).toFixed(3)} sets rejected on the mean, ${mean(drawnGiants.map(({ crowded }) => crowded)).toFixed(3)} of them by another body, ${Math.max(0, ...drawnGiants.map(({ redrawn }) => redrawn))} at most; ${drawnGiants.filter(({ lowered }) => lowered > 0).length} systems lowered by a giant or more when no set passed.`,
+        ];
+  const replaced = conditioned.flatMap(({ replaced: one }) => (one === undefined ? [] : [one]));
+  const replacedLines =
+    replaced.length === 0
+      ? []
+      : [
+          `Bodies of the module replaced by the layer: ${mean(replaced.map(({ bodies }) => bodies)).toFixed(2)} a system, holding ${mean(replaced.map(({ solids }) => solids)).toFixed(2)} Earths of solids on the mean; of 30 Earths or more, replaced by the layer's giants, ${replaced.reduce((sum, { giants }) => sum + giants, 0)} in all.`,
         ];
   return [
     shared(
@@ -1334,10 +1355,14 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
       () =>
         `Stars with a planet of each class of the conditional rows, whatever else they hold: Rosenthal and others 2022, inner ${fraction(KINDS.inner)} and outer ${fraction(KINDS.outer)}, theirs 0.276 and 0.176; Bonomo and others 2023, small ${fraction(KINDS.small2023)} and cold ${fraction(KINDS.cold2023)}, theirs for cold 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small ${fraction(KINDS.small2025)} and cold ${fraction(KINDS.cold2025)}, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, super-Earths ${fraction(KINDS.super)} and cold Jupiters ${fraction(KINDS.cold)}, theirs 0.30 and 0.10. Masses are true masses, where radial velocities give the least.`,
     ),
-    forming(
-      () =>
-        `Chains: ${chains.length} disks, ${broken.length} broken, median ${(broken[broken.length >> 1] / 1e6).toFixed(2)} Myr after start.`,
-    ),
+    ...(chains.length === 0
+      ? []
+      : [
+          forming(
+            () =>
+              `Chains: ${chains.length} disks, ${broken.length} broken, median ${(broken[broken.length >> 1] / 1e6).toFixed(2)} Myr after start.`,
+          ),
+        ]),
     forming(
       () =>
         `Bodies of 2 to 10 Earths inside 1 AU: ${mean(found.map(({ bodies }) => small(bodies))).toFixed(2)} a star, ${mean(found.map(({ formed }) => small(formed))).toFixed(2)} at the gas's end.`,
@@ -1380,5 +1405,5 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
   ]
     .filter((one) => forms || !one.forming)
     .map(({ line }) => line())
-    .concat(conditionings, giantLines);
+    .concat(conditionings, giantLines, replacedLines);
 }

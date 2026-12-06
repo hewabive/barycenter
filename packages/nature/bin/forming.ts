@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { diskOf } from "../forming/disks.ts";
+import { hybridOf } from "../forming/hybrid.ts";
 import { ladderOf } from "../forming/ladder.ts";
 import { layerOf } from "../forming/layer.ts";
 import {
@@ -35,11 +36,14 @@ interface Laying {
   adapter: URL;
   diskOf: (seed: number, host?: Host) => Disk;
   forms: boolean;
+  conserved: string[];
   command: string;
   made: string;
   round: string;
   cost: string;
 }
+
+const CONSERVED = ["unsettled", "created", "cut"];
 
 const LAYOUTS: Record<LayoutName, Laying> = {
   module: {
@@ -48,6 +52,7 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     adapter: new URL("../forming/disks.ts", import.meta.url),
     diskOf,
     forms: true,
+    conserved: CONSERVED,
     command: "pnpm forming",
     made: "formed in their gas and carried by the encounters after it to 5 billion years",
     round:
@@ -60,6 +65,7 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     adapter: new URL("../forming/ladder.ts", import.meta.url),
     diskOf: ladderOf,
     forms: false,
+    conserved: CONSERVED,
     command: "pnpm forming --layout ladder",
     made: "each laid by the ladder of `layoutOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life",
     round:
@@ -72,11 +78,25 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     adapter: new URL("../forming/layer.ts", import.meta.url),
     diskOf: layerOf,
     forms: false,
+    conserved: CONSERVED,
     command: "pnpm forming --layout layer",
     made: "each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `layoutOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round a Sun of 5 billion years with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life; the inner planets under 10 days and the giants are weighed by their cloud's iron",
     round:
       "each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `layoutOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life. The inner planets take the fit to stars of F2 to late K, their share of hosts by the colour of the star, their number of clusters raised round M dwarfs by a law fitted to the rows of Dressing and Charbonneau 2015 and Hardegree-Ullman and others 2019, which are so inputs here, and those under 10 days weighed by their cloud's iron; round A stars the share of hosts is the FGK line carried. The giants lie by the law of Fulton and others 2021 where the star gives the Sun's light, as many as keep the share Johnson and others 2010 count following their fit in the star's mass and iron, falling past 1.68 Suns as Wolthoff and others 2022, contested, which are so inputs here",
     cost: "Laying costs",
+  },
+  hybrid: {
+    shown: "docs/generated/forming-hybrid.md",
+    stars: "docs/generated/forming-stars-hybrid.md",
+    adapter: new URL("../forming/hybrid.ts", import.meta.url),
+    diskOf: hybridOf,
+    forms: true,
+    conserved: [...CONSERVED, "unledgered"],
+    command: "pnpm forming --layout hybrid",
+    made: "the bodies of the forming module formed in their gas and carried by the encounters after it to 5 billion years that hold 30 Earths or more or lie beyond 300 days, the module's smaller bodies inside 300 days replaced, and the inner planets under 30 Earths `innerAmongOf` draws inside 300 days beside them, each made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, the module's bodies with their leans and a node drawn, with no tide or later life for the inner planets; those under 10 days are weighed by their cloud's iron",
+    round:
+      "the bodies of the forming module formed in their gas and carried by the encounters after it, to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, that hold 30 Earths or more or lie beyond 300 days, the module's smaller bodies inside 300 days replaced, and the inner planets under 30 Earths `innerAmongOf` draws inside 300 days beside them, each made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, with no tide or later life for the inner planets. Below 0.5 Suns the giants `giantsOf` draws, as many as keep the share Johnson and others 2010 count, Hill stable beside the module's bodies, take the place of the module's of 30 Earths or more; above 1.5 Suns the module's disk is drawn again until it has a giant of 0.8 Jupiters or more at 89 to 3168 days with the chance Wolthoff and others 2022 give; both are so inputs where they act. The inner planets take the fit to stars of F2 to late K, their share of hosts by the colour of the star, their number of clusters raised round M dwarfs by a law fitted to the rows of Dressing and Charbonneau 2015 and Hardegree-Ullman and others 2019, which are so inputs here, and those under 10 days weighed by their cloud's iron; round A stars the share of hosts is the FGK line carried",
+    cost: "Systems cost",
   },
 };
 const ROOT = new URL("../../../", import.meta.url);
@@ -85,7 +105,6 @@ const PARTS = 4;
 const KEPT = 16;
 const IMPORTED = /from "(\.{1,2}\/[^"]+\.ts)"/g;
 const NOISE = 2;
-const CONSERVED = ["unsettled", "created", "cut"];
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
@@ -266,8 +285,12 @@ function cellsOf(lines: string[]): { id: string; cells: string[] }[] {
   });
 }
 
-function brokenOf(conserved: { id: string; count: number }[], shown: string): string[] {
-  return CONSERVED.flatMap((id) => {
+function brokenOf(
+  conserved: { id: string; count: number }[],
+  shown: string,
+  layout: LayoutName,
+): string[] {
+  return LAYOUTS[layout].conserved.flatMap((id) => {
     const row = conserved.find((one) => one.id === id);
     if (row === undefined) {
       return [`${id}: missing from ${shown}`];
@@ -295,6 +318,7 @@ function check(head: string, layout: LayoutName, stars: boolean): void {
       count: Number(cells[0]),
     })),
     shown,
+    layout,
   );
   for (const line of broken) {
     print(`  ${line}`);
@@ -331,11 +355,12 @@ function sideOf(text: string): Side {
   };
 }
 
-function compare(head: string, sha: string, layout: LayoutName): void {
-  const { shown: path, command } = LAYOUTS[layout];
+function compare(head: string, sha: string, layout: LayoutName, against: LayoutName): void {
+  const { shown: own, command } = LAYOUTS[layout];
+  const path = LAYOUTS[against].shown;
   const sheet = existsSync(sheetOf(layout)) ? readFileSync(sheetOf(layout), "utf8") : "";
   if (sheet.split("\n")[0] !== head) {
-    print(`${path} is not made from the present code: run ${command} first.`);
+    print(`${own} is not made from the present code: run ${command} first.`);
     process.exitCode = 1;
     return;
   }
@@ -412,7 +437,7 @@ async function make(head: string, layout: LayoutName): Promise<void> {
       );
     }
   }
-  const broken = brokenOf(conserved, LAYOUTS[layout].shown);
+  const broken = brokenOf(conserved, LAYOUTS[layout].shown, layout);
   for (const line of broken) {
     print(`  ${line}`);
   }
@@ -495,7 +520,10 @@ async function makeStars(head: string, layout: LayoutName): Promise<void> {
       HOSTS.map(({ age }) => age),
     ),
     ...linesOf(all, false).filter(
-      (line) => line.startsWith("Inner systems") || line.startsWith("Systems left"),
+      (line) =>
+        line.startsWith("Inner systems") ||
+        line.startsWith("Systems left") ||
+        line.startsWith("Bodies of the module"),
     ),
   ];
   const sheet = starPageOf(head, layout, judged, conserved, lines);
@@ -513,7 +541,7 @@ async function makeStars(head: string, layout: LayoutName): Promise<void> {
       `  ${row.id} [${judged.tags[index]}] ${shown(row.ours)} σ ${shown(judged.sigmas[index])} (${shown(judged.sigmas[index] / Math.max(Math.abs(row.ours), 1e-12))}), bound ${shown(row.bound[0])} to ${shown(row.bound[1])}: ${where}`,
     );
   }
-  const broken = brokenOf(conserved, LAYOUTS[layout].stars);
+  const broken = brokenOf(conserved, LAYOUTS[layout].stars, layout);
   for (const line of broken) {
     print(`  ${line}`);
   }
@@ -550,6 +578,7 @@ if (!isMainThread) {
     options: {
       check: { type: "boolean", default: false },
       compare: { type: "string" },
+      against: { type: "string" },
       layout: { type: "string", default: "module" },
       stars: { type: "boolean", default: false },
     },
@@ -562,7 +591,7 @@ if (!isMainThread) {
     if (values.stars) {
       throw new Error("--compare takes the sheet of Sun disks only.");
     }
-    compare(head, values.compare, layout);
+    compare(head, values.compare, layout, layoutNamed(values.against ?? layout));
   } else if (values.stars) {
     await makeStars(head, layout);
   } else {

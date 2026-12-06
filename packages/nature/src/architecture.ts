@@ -5,6 +5,7 @@ import {
   EARTH_RADIUS,
   GIGAYEAR,
   GRAVITY,
+  JUPITER_MASS,
   SUN_GLOW,
   SUN_MASS,
 } from "./physics.ts";
@@ -48,7 +49,14 @@ export const PAIR_SUPPRESSION: [orbit: number, share: number][] = [
   [10, 0.15],
   [200, 1],
 ];
-export const TRIES = { masses: 10, spacing: 1000, scale: 100, candidates: 100, giants: 100 };
+export const TRIES = {
+  masses: 10,
+  spacing: 1000,
+  scale: 100,
+  candidates: 100,
+  giants: 100,
+  disks: 100,
+};
 export const GIANT_ORBITS = {
   from: 0.03,
   fit: 30.68,
@@ -63,6 +71,8 @@ export const MASS_BINS = [3.88, 6.34, 4.49, 2.12];
 export const JOHNSON_POWERS = [1, 1.2];
 export const GIANT_FIT = { suns: [0.2, 3], iron: [-0.5, 0.55] };
 export const WOLTHOFF_BELL = [1.68, 0.7];
+export const WOLTHOFF_SHARE = { level: 0.128, iron: 1.38, jupiters: 0.8, days: [89, 3168] };
+export const MODULE_SUNS = [0.5, 1.5];
 export const JOHNSON_COUNT = { within: 2.5, pull: 20 };
 export const MILLI_COLOURS: [heat: number, colour: number][] = [
   [9700, -37],
@@ -132,6 +142,9 @@ const ADDED = 9;
 const BODY = 10;
 const LOST = 11;
 const GIANTS = 2;
+const THINNED = 3;
+const WANTED = 1;
+const DISK = 2;
 const COUNT = 1;
 const SET = 2;
 const ORBIT_STEPS = 512;
@@ -196,8 +209,17 @@ export interface GiantDraw {
   rate: number;
   giants: Giant[];
   redrawn: number;
+  crowded: number;
   lowered: number;
   grounds: Grounds;
+}
+
+export type GiantSource = "layer" | "module" | "thinned";
+
+export interface DiskDraw {
+  share: number;
+  spin: number;
+  luck: number;
 }
 
 export interface Rejections {
@@ -721,6 +743,7 @@ export function innerAmongOf(
   others: Orbiting[],
   world: number,
   zone: number,
+  under = Number.POSITIVE_INFINITY,
 ): Conditioned {
   const seed = innerSeedOf(world, zone);
   const edge = orbitOf(PERIOD_SPAN[1] * DAY, star.mass);
@@ -728,7 +751,8 @@ export function innerAmongOf(
   const rejected: Rejections = { own: 0, nearest: 0, inside: 0 };
   let first = 0;
   for (let candidate = 0; candidate < TRIES.candidates; candidate++) {
-    const draw = drawnOf(star, candidate === 0 ? seed : mixedOf(seed, CANDIDATE, candidate));
+    const whole = drawnOf(star, candidate === 0 ? seed : mixedOf(seed, CANDIDATE, candidate));
+    const draw = { ...whole, planets: whole.planets.filter(({ mass }) => mass < under) };
     if (candidate === 0) {
       first = draw.planets.length;
     }
@@ -883,22 +907,83 @@ function giantSetOf(seed: number, attempt: number, count: number, star: Centre):
   }).sort((one, two) => one.orbit - two.orbit);
 }
 
-export function giantsOf(star: Centre, world: number, zone: number): GiantDraw {
+function besideOf(giants: Giant[], others: Orbiting[], star: number): boolean {
+  const all = [
+    ...giants.map((body) => ({ body, giant: true })),
+    ...others.map((body) => ({ body, giant: false })),
+  ].sort((one, two) => one.body.orbit - two.body.orbit);
+  return all
+    .slice(1)
+    .every(
+      (outer, at) => outer.giant === all[at].giant || hillStable(all[at].body, outer.body, star),
+    );
+}
+
+export function giantsOf(
+  star: Centre,
+  world: number,
+  zone: number,
+  others: Orbiting[] = [],
+): GiantDraw {
   const seed = giantSeedOf(world, zone);
   const rate = giantRateOf(star);
   const grounds = giantGroundsOf(star);
   let count = poissonOf(rate, streamOf(seed, COUNT).next());
-  let [redrawn, lowered, attempt] = [0, 0, 0];
+  let [redrawn, crowded, lowered, attempt] = [0, 0, 0, 0];
   while (count > 0) {
     for (let tried = 0; tried < TRIES.giants; tried++, attempt++) {
       const giants = giantSetOf(seed, attempt, count, star);
       if (giants.slice(1).every((outer, at) => hillStable(giants[at], outer, star.mass))) {
-        return { rate, giants, redrawn, lowered, grounds };
+        if (besideOf(giants, others, star.mass)) {
+          return { rate, giants, redrawn, crowded, lowered, grounds };
+        }
+        crowded++;
       }
       redrawn++;
     }
     count--;
     lowered++;
   }
-  return { rate, giants: [], redrawn, lowered, grounds };
+  return { rate, giants: [], redrawn, crowded, lowered, grounds };
+}
+
+export function giantSourceOf(star: number): GiantSource {
+  const suns = star / SUN_MASS;
+  const [least, most] = MODULE_SUNS;
+  return suns < least ? "layer" : suns > most ? "thinned" : "module";
+}
+
+export function wolthoffShareOf(star: Pick<Centre, "mass" | "iron" | "companion">): number {
+  const { level, iron } = WOLTHOFF_SHARE;
+  const [middle, width] = WOLTHOFF_BELL;
+  const suns = star.mass / SUN_MASS;
+  return Math.min(
+    1,
+    level *
+      Math.exp(-0.5 * ((suns - middle) / width) ** 2) *
+      10 ** (iron * (star.iron ?? 0)) *
+      suppressionOf(star.companion),
+  );
+}
+
+export function wolthoffClassOf(mass: number, orbit: number, star: number): boolean {
+  const days = (2 * Math.PI * Math.sqrt(orbit ** 3 / (GRAVITY * star))) / DAY;
+  const [shortest, longest] = WOLTHOFF_SHARE.days;
+  return mass >= WOLTHOFF_SHARE.jupiters * JUPITER_MASS && days >= shortest && days <= longest;
+}
+
+const thinnedSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, THINNED);
+
+export function wantedOf(
+  star: Pick<Centre, "mass" | "iron" | "companion">,
+  world: number,
+  zone: number,
+): boolean {
+  return streamOf(thinnedSeedOf(world, zone), WANTED).next() < wolthoffShareOf(star);
+}
+
+export function diskDrawOf(world: number, zone: number, attempt: number): DiskDraw {
+  const random = streamOf(thinnedSeedOf(world, zone), DISK, attempt);
+  const [share, spin, luck] = [random.next(), random.next(), random.next()];
+  return { share, spin, luck: Math.floor(luck * 2 ** 32) };
 }

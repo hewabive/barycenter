@@ -26,7 +26,9 @@ export interface Conditioning {
   rejected: number[];
   emptied: boolean;
   exhausted: boolean;
-  giants?: { count: number; redrawn: number; lowered: number };
+  giants?: { count: number; redrawn: number; crowded: number; lowered: number };
+  replaced?: { bodies: number; solids: number; giants: number };
+  thinned?: { tries: number; wanted: boolean; met: boolean };
 }
 
 export interface Disk {
@@ -48,6 +50,7 @@ export interface Disk {
   broken: number | undefined;
   seen: Seen;
   conditioned?: Conditioning;
+  unledgered?: number;
 }
 
 export type Looked = Pick<Planet, "solids" | "gas" | "orbit" | "stretch" | "tilt"> & {
@@ -265,7 +268,14 @@ export function ironsOf(count: number): number[] {
   return Array.from({ length: count }, (_, seed) => cloudOf(seed + 1).iron);
 }
 
-export function sunOf(seed: number, host: Host = SUN): Sun {
+export function sunOf(
+  seed: number,
+  host: Host = SUN,
+  drawn: { share: number; spin: number } = {
+    share: (seed + 0.5) / host.count,
+    spin: createRandom((seed + 1) ^ SPIN_SALT).next(),
+  },
+): Sun {
   const cloud = cloudOf(seed + 1);
   const metals = metalsOf(cloud);
   const glows = new Map<number, number>();
@@ -279,7 +289,6 @@ export function sunOf(seed: number, host: Host = SUN): Sun {
     glows.set(key, shining);
     return shining;
   };
-  const spin = createRandom((seed + 1) ^ SPIN_SALT).next();
-  const gas = gasDiskOf({ mass: host.mass, glow }, cloud, (seed + 0.5) / host.count, spin);
+  const gas = gasDiskOf({ mass: host.mass, glow }, cloud, drawn.share, drawn.spin);
   return { cloud, metals, gas };
 }

@@ -11,6 +11,7 @@ import {
   DWARF_CLUSTERS,
   DWARF_LEAST,
   deficitOf,
+  diskDrawOf,
   ENVELOPE_LAW,
   envelopeOf,
   GIANT_MASSES,
@@ -18,6 +19,7 @@ import {
   type Giant,
   giantGroundsOf,
   giantRateOf,
+  giantSourceOf,
   giantsOf,
   groundsOf,
   HILL_APART,
@@ -33,6 +35,7 @@ import {
   JOHNSON_POWERS,
   KEPLER_IRON,
   MASS_BINS,
+  MODULE_SUNS,
   type Orbiting,
   overlapOf,
   PERIOD_SPAN,
@@ -46,6 +49,10 @@ import {
   suppressionOf,
   TRIES,
   WOLTHOFF_BELL,
+  WOLTHOFF_SHARE,
+  wantedOf,
+  wolthoffClassOf,
+  wolthoffShareOf,
 } from "../src/architecture.ts";
 import { kindled } from "../src/kindling.ts";
 import { lotOf } from "../src/lots.ts";
@@ -56,6 +63,7 @@ import {
   EARTH_RADIUS,
   GIGAYEAR,
   GRAVITY,
+  JUPITER_MASS,
   SUN_GLOW,
   SUN_MASS,
 } from "../src/physics.ts";
@@ -620,4 +628,86 @@ test("neighbouring giants are Hill stable, drawn again from fixed streams, and c
   const again = giantsFor(heavy, 200);
   assert.deepEqual(again, draws.slice(0, 200));
   assert.notDeepEqual(giantsOf(heavy, 7, 0), giantsOf(heavy, 7, 1));
+});
+
+test("the inner layer drawn under a mass leaves those planets out and tests only the rest", () => {
+  const star = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW };
+  const least = GIANT_MASSES[0] * EARTH_MASS;
+  const draws = Array.from({ length: 2000 }, (_, world) => ({
+    whole: innerOf(star, world, 0),
+    under: innerAmongOf(star, [], world, 0, least),
+  }));
+  assert.ok(draws.some(({ whole }) => whole.planets.some(({ mass }) => mass >= least)));
+  for (const { whole, under } of draws) {
+    assert.deepEqual(
+      under.planets,
+      whole.planets.filter(({ mass }) => mass < least),
+    );
+  }
+});
+
+test("giants drawn beside other bodies are Hill stable with their neighbours among them", () => {
+  const star = { mass: 0.4 * SUN_MASS, heat: 3500, glow: 0.025 * SUN_GLOW };
+  const others: Orbiting[] = [0.3, 0.6, 1.2, 2.4, 4.8].map((orbit) => ({
+    mass: 0.3 * EARTH_MASS,
+    orbit: orbit * ASTRONOMICAL_UNIT,
+    stretch: 0.05,
+    lean: 0.02,
+    node: orbit,
+  }));
+  const draws = Array.from({ length: 4000 }, (_, world) => giantsOf(star, world, 0, others));
+  const free = Array.from({ length: 4000 }, (_, world) => giantsOf(star, world, 0));
+  assert.ok(draws.some(({ crowded }) => crowded > 0));
+  assert.ok(free.every(({ crowded }) => crowded === 0));
+  for (const { giants } of draws) {
+    const all = [...giants, ...others].sort((one, two) => one.orbit - two.orbit);
+    for (const [at, outer] of all.slice(1).entries()) {
+      const pair = [all[at], outer];
+      if (pair.some((body) => giants.includes(body as Giant))) {
+        assert.ok(hillStable(all[at], outer, star.mass));
+      }
+    }
+  }
+  assert.deepEqual(giantsOf(star, 9, 0, others), draws[9]);
+});
+
+test("the hybrid takes giants from the layer below 0.5 Suns and thins the module's above 1.5 to Wolthoff and others 2022", () => {
+  const [least, most] = MODULE_SUNS;
+  assert.deepEqual(
+    [0.1, least - 1e-9, least, 1, most, most + 1e-9, 2].map((suns) =>
+      giantSourceOf(suns * SUN_MASS),
+    ),
+    ["layer", "layer", "module", "module", "module", "thinned", "thinned"],
+  );
+  const [middle] = WOLTHOFF_BELL;
+  within(
+    wolthoffShareOf({ mass: middle * SUN_MASS, iron: 0 }),
+    [WOLTHOFF_SHARE.level * (1 - 1e-12), WOLTHOFF_SHARE.level * (1 + 1e-12)],
+    "their 12.8 % at the peak and solar iron",
+  );
+  within(
+    wolthoffShareOf({ mass: 2 * SUN_MASS, iron: 0.2 }) /
+      wolthoffShareOf({ mass: 2 * SUN_MASS, iron: 0 }),
+    [
+      10 ** (WOLTHOFF_SHARE.iron * 0.2) * (1 - 1e-12),
+      10 ** (WOLTHOFF_SHARE.iron * 0.2) * (1 + 1e-12),
+    ],
+    "their power of the iron",
+  );
+  const star = 2 * SUN_MASS;
+  const orbitAt = (days: number) =>
+    Math.cbrt((GRAVITY * star * (days * DAY) ** 2) / (4 * Math.PI ** 2));
+  const jupiter = WOLTHOFF_SHARE.jupiters * JUPITER_MASS;
+  assert.ok(wolthoffClassOf(jupiter, orbitAt(90), star));
+  assert.ok(!wolthoffClassOf(0.99 * jupiter, orbitAt(90), star));
+  assert.ok(!wolthoffClassOf(jupiter, orbitAt(88), star));
+  assert.ok(!wolthoffClassOf(jupiter, orbitAt(3200), star));
+  const share = wolthoffShareOf({ mass: star, iron: 0 });
+  const wanted = Array.from({ length: 20000 }, (_, world) =>
+    wantedOf({ mass: star, iron: 0 }, world, 0),
+  ).filter((one) => one).length;
+  within(wanted / 20000, [share - 0.01, share + 0.01], "the share drawn");
+  assert.deepEqual(diskDrawOf(3, 0, 2), diskDrawOf(3, 0, 2));
+  assert.notDeepEqual(diskDrawOf(3, 0, 2), diskDrawOf(3, 0, 3));
+  assert.ok(TRIES.disks > 0);
 });
