@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` fb2f0c3948ea5c69, by the rows of `packages/nature/census` 6fef4d569da2db27: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` cf37435267a755e5, by the rows of `packages/nature/census` 628973cfbc45cbca: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -109,6 +109,7 @@ Made by `pnpm census` from `packages/nature/src` fb2f0c3948ea5c69, by the rows o
 | `fgk-inner-1` | 40 | 527 `fgk` | Those with one planet of 1 Earth radius or more on orbits shorter than 100 days. |
 | `fgk-inner-2` | 123 | 527 `fgk` | Those with two or three planets of 1 Earth radius or more on orbits shorter than 100 days. |
 | `fgk-inner-4` | 194 | 527 `fgk` | Those with four or more planets of 1 Earth radius or more on orbits shorter than 100 days. |
+| `hab` | 245 | 1 702 `stars-prime` | Those from 4800 to 6300 K. |
 | `planets` | 15 530 | 29 506 `bodies` | Bodies with iron, rock or ice in them under 13 Jupiters that circle a star, brown dwarf or remnant. |
 | `giants` | 410 | 15 530 `planets` | Planets of 30 to 6000 Earths. |
 | `giants-stretch-0` | 248 | 410 `giants` | Those with a stretch from 0 to 0.1. |
@@ -129,6 +130,7 @@ Made by `pnpm census` from `packages/nature/src` fb2f0c3948ea5c69, by the rows o
 | `small-fgk-2-0.5` | 30 | 1 323 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 0.5 to 8 days. |
 | `small-fgk-2-8` | 84 | 1 323 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 8 to 32 days. |
 | `small-fgk-2-32` | 133 | 1 323 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 32 to 128 days. |
+| `hab-zone` | 51 | 15 530 `planets` | Planets of 0.5 to 1.5 Earth radii around a star in `hab` whose light, the mean over their orbit, lies between the runaway greenhouse of an Earth and the maximum greenhouse of Kopparapu and others (2014). |
 | `pairs` | 2 743 | 15 530 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet next inside them around their star: each pair counted by its outer planet. |
 | `pairs-ratio-1` | 114 | 2 743 `pairs` | Those whose period over that of the inner one is from 1 to 1.5. |
 | `pairs-ratio-1.5` | 728 | 2 743 `pairs` | Those whose period over that of the inner one is from 1.5 to 2. |

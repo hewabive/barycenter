@@ -49,6 +49,7 @@ import type { Site } from "./sites.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { amid, between } from "./spans.ts";
 import { poleAt, tipped, turnedBy } from "./swings.ts";
+import { heldBy, lightAt, lightWithin, temperateOf } from "./temperate.ts";
 import type { Bend, Disk, Physics, Plane } from "./types.ts";
 import { normalize } from "./vector.ts";
 import { sentOf } from "./water.ts";
@@ -145,7 +146,7 @@ export function diceOf(world: number, zone: number): Dice {
   };
 }
 
-export type LaidBy = "ladder" | "module" | "inner" | "giant";
+export type LaidBy = "ladder" | "module" | "inner" | "giant" | "temperate";
 
 export type LaidFrom = "process" | "empirical";
 
@@ -925,10 +926,12 @@ function* layerOf(
   dice: Dice,
   prime: number,
   detail: number,
+  from: LaidFrom,
 ): Generator<Placed, Layout, number> {
   const { world } = dice;
   const star = zone.centre;
   const centre = centreOf(zone);
+  const warm = from === "empirical" && heldBy(star.heat);
   const edge = innerEdgeOf(star.mass);
   const least = GIANT_MASSES[0] * EARTH_MASS;
   const laying = ladderOf(zone, dice, prime, detail);
@@ -939,7 +942,10 @@ function* layerOf(
     placing = laying.next(placing.value.mass);
   }
   const laid = placing.value;
-  const small = ladder.filter(({ orbit, mass, dwarf }) => dwarf || (orbit > edge && mass < least));
+  const small = ladder.filter(
+    ({ orbit, mass, dwarf }) =>
+      dwarf || (orbit > edge && mass < least && !(warm && lightWithin(lightAt(star.glow, orbit)))),
+  );
   const blinding = star.glow >= BLINDING;
   const nearest = blinding ? Math.max(zone.inner, frostOf(star.glow)) : zone.inner;
   const most =
@@ -957,20 +963,22 @@ function* layerOf(
     ({ mass }) => mass <= most,
   );
   const conditioned = innerAmongOf(centre, [...others, ...giants], world, dice.zone, least);
+  const inner = conditioned.planets.filter(({ mass }) => mass <= most);
+  const temperate = warm
+    ? temperateOf(centre, [...others, ...giants, ...inner], world, dice.zone).planets
+    : [];
   const drawn: Body[] = [
-    ...conditioned.planets
-      .filter(({ mass }) => mass <= most)
-      .map((planet) => ({
-        kind: "inner" as const,
-        orbit: planet.orbit,
-        mass: planet.mass,
-        stretch: planet.stretch,
-        own: { slant: planet.lean, node: planet.node },
-        seed: planet.seed,
-        born: planet.orbit,
-        gas: planet.envelope / planet.mass,
-        dwarf: false,
-      })),
+    ...inner.map((planet) => ({
+      kind: "inner" as const,
+      orbit: planet.orbit,
+      mass: planet.mass,
+      stretch: planet.stretch,
+      own: { slant: planet.lean, node: planet.node },
+      seed: planet.seed,
+      born: planet.orbit,
+      gas: planet.envelope / planet.mass,
+      dwarf: false,
+    })),
     ...giants.map((giant) => ({
       kind: "giant" as const,
       orbit: giant.orbit,
@@ -981,6 +989,19 @@ function* layerOf(
       born: giant.orbit,
       dwarf: false,
     })),
+    ...temperate
+      .filter(({ mass }) => mass <= most)
+      .map((planet) => ({
+        kind: "temperate" as const,
+        orbit: planet.orbit,
+        mass: planet.mass,
+        stretch: planet.stretch,
+        own: { slant: planet.lean, node: planet.node },
+        seed: planet.seed,
+        born: planet.orbit,
+        gas: 0,
+        dwarf: false,
+      })),
   ].filter(withinOf(zone, nearest));
   const placed = [...small, ...drawn.map((body) => placedOf(zone, body, prime, detail))].sort(
     (one, two) => one.orbit - two.orbit,
@@ -1012,6 +1033,8 @@ export function* layoutOf(
 ): Generator<Placed, Zoning, number> {
   const suns = zone.centre.mass / SUN_MASS;
   const served = from === "process" && suns >= MODULE_STARS[0] && suns <= MODULE_STARS[1];
-  const layout = yield* (served ? moduleOf : layerOf)(zone, dice, prime, detail);
+  const layout = served
+    ? yield* moduleOf(zone, dice, prime, detail)
+    : yield* layerOf(zone, dice, prime, detail, from);
   return { ...layout, by: served ? "module" : "layer" };
 }

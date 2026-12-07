@@ -246,13 +246,20 @@ export interface Rejections {
   inside: number;
 }
 
+export interface Stretched {
+  stretch: number;
+  lean: number;
+  node: number;
+  bearing: number;
+}
+
 export interface Conditioned extends InnerDraw {
   rejected: Rejections;
   first: number;
   exhausted: boolean;
 }
 
-interface Paced {
+export interface Paced {
   period: number;
   mass: number;
 }
@@ -477,7 +484,7 @@ export function overlapOf(inner: Paced, outer: Paced, star: number): number {
   return 1 - scale * Real.pow((inner.mass + outer.mass) / star, power);
 }
 
-function spaced(planets: Paced[], star: number): boolean {
+export function spaced(planets: Paced[], star: number): boolean {
   return planets
     .slice(1)
     .every(
@@ -665,11 +672,9 @@ function drawnOf(star: Centre, seed: number): InnerDraw {
   const heft = orbits.reduce((sum, { mass }) => sum + mass, 0);
   const planets = laid.map(({ cluster, slot, radius, initial, envelope }, at): Inner => {
     const { period, mass, orbit } = orbits[at];
-    const [first, second, node, lone] = (() => {
-      const random = streamOf(seed, PLANET, cluster, slot);
-      return [random.next(), random.next(), random.next(), random.next()];
-    })();
-    const base = {
+    const random = streamOf(seed, PLANET, cluster, slot);
+    const draws = [random.next(), random.next(), random.next(), random.next()];
+    return {
       orbit,
       period,
       mass,
@@ -679,31 +684,37 @@ function drawnOf(star: Centre, seed: number): InnerDraw {
       cluster,
       carried: period < PERIOD_SPAN[0] * DAY,
       seed: mixedOf(seed, BODY, cluster, slot),
-    };
-    if (orbits.length === 1) {
-      return {
-        ...base,
-        stretch: loneStretch(lone),
-        lean: 0,
-        node: 2 * Math.PI * node,
-        bearing: 2 * Math.PI * first,
-      };
-    }
-    const relative = ((mass / heft) * critical) / circularOf({ mass, orbit });
-    const room = relative * (2 - relative);
-    const [low, high] = first < second ? [first, second] : [second, first];
-    const along = Math.sqrt(low * room);
-    const across = Math.sqrt((high - low) * room);
-    const out = Math.sqrt((1 - high) * room);
-    return {
-      ...base,
-      stretch: Real.hypot(along, across),
-      lean: Real.asin(Math.min(1, out)),
-      node: 2 * Math.PI * node,
-      bearing: Real.atan2(along, across),
+      ...stretchedOf({ mass, orbit }, orbits.length === 1 ? null : { heft, critical }, draws),
     };
   });
   return { share, planets, critical, dropped, grounds };
+}
+
+export function stretchedOf(
+  { mass, orbit }: { mass: number; orbit: number },
+  shared: { heft: number; critical: number } | null,
+  [first, second, node, lone]: number[],
+): Stretched {
+  if (shared === null) {
+    return {
+      stretch: loneStretch(lone),
+      lean: 0,
+      node: 2 * Math.PI * node,
+      bearing: 2 * Math.PI * first,
+    };
+  }
+  const relative = ((mass / shared.heft) * shared.critical) / circularOf({ mass, orbit });
+  const room = relative * (2 - relative);
+  const [low, high] = first < second ? [first, second] : [second, first];
+  const along = Math.sqrt(low * room);
+  const across = Math.sqrt((high - low) * room);
+  const out = Math.sqrt((1 - high) * room);
+  return {
+    stretch: Real.hypot(along, across),
+    lean: Real.asin(Math.min(1, out)),
+    node: 2 * Math.PI * node,
+    bearing: Real.atan2(along, across),
+  };
 }
 
 function momentumOf({ mass, orbit, stretch, lean, node }: Orbiting): number[] {
@@ -907,7 +918,7 @@ export function giantGroundsOf(star: Omit<Centre, "glow">): Grounds {
   };
 }
 
-function poissonOf(rate: number, chance: number): number {
+export function poissonOf(rate: number, chance: number): number {
   let [count, weight] = [0, Real.exp(-rate)];
   let sum = weight;
   while (chance >= sum && weight > 0) {

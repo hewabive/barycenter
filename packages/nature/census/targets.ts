@@ -8,6 +8,7 @@ import {
   JUPITER_MASS,
   type Physics,
   STAR_LEAST,
+  SUN_GLOW,
   SUN_MASS,
   starborn,
   wrapped,
@@ -42,6 +43,11 @@ const IMAGED_MASS = [5, 13];
 const IMAGED_REACH = [10, 100];
 const DWARF_MASS = [13, 80];
 const FGK = [3900, 7500];
+const HAB = [4800, 6300];
+const HAB_SIZE = [0.5, 1.5];
+const HAB_SUN = 5780;
+const RUNAWAY = [1.107, 1.332e-4, 1.58e-8, -8.308e-12, -1.931e-15];
+const MOST_GREENHOUSE = [0.356, 6.171e-5, 1.698e-9, -3.198e-12, -5.575e-16];
 const SMALL_SIZES: [string, number, number][] = [
   ["1", 1, 2],
   ["2", 2, 4],
@@ -133,9 +139,7 @@ function suns(star: Physics): boolean {
 function speedOf(planet: Physics, star: Physics): number {
   const pull = Math.cbrt((2 * Math.PI * GRAVITY) / planet.year);
   return (
-    (pull * planet.mass) /
-    (star.mass + planet.mass) ** (2 / 3) /
-    Math.sqrt(1 - Math.min(planet.stretch, 0.99) ** 2)
+    (pull * planet.mass) / (star.mass + planet.mass) ** (2 / 3) / Math.sqrt(1 - planet.stretch ** 2)
   );
 }
 
@@ -188,6 +192,19 @@ function pairOf(test: (outer: Physics, inner: Physics, star: Physics) => boolean
 function hillApart(outer: Physics, inner: Physics, star: Physics): number {
   const hill = Math.cbrt((outer.mass + inner.mass) / (3 * star.mass)) * (outer.orbit + inner.orbit);
   return (2 * (outer.orbit - inner.orbit)) / hill;
+}
+
+function edgeOf(terms: number[], heat: number): number {
+  return terms.reduceRight((sum, term) => sum * (heat - HAB_SUN) + term, 0);
+}
+
+function isHab(star: Physics): boolean {
+  return inPrime(star) && within(star.heat, HAB);
+}
+
+function inZone(planet: Physics, star: Physics): boolean {
+  const light = star.glow / SUN_GLOW / reach(planet) ** 2 / Math.sqrt(1 - planet.stretch ** 2);
+  return light >= edgeOf(MOST_GREENHOUSE, star.heat) && light <= edgeOf(RUNAWAY, star.heat);
 }
 
 function ironShare({ iron, rock }: Physics): number {
@@ -341,6 +358,12 @@ const starRows: BodyRow[] = [
       return count >= least && count <= most;
     },
   })),
+  {
+    id: "hab",
+    of: "stars-prime",
+    says: "Those from 4800 to 6300 K.",
+    holds: ({ physics }) => isHab(physics),
+  },
 ];
 
 const planetRows: BodyRow[] = [
@@ -392,6 +415,16 @@ const planetRows: BodyRow[] = [
         within(radii(physics), [least, most]) && within(days(physics), [shortest, longest]),
     })),
   ),
+  {
+    id: "hab-zone",
+    of: "planets",
+    says: "Planets of 0.5 to 1.5 Earth radii around a star in `hab` whose light, the mean over their orbit, lies between the runaway greenhouse of an Earth and the maximum greenhouse of Kopparapu and others (2014).",
+    holds: (seen) =>
+      seen.host !== null &&
+      isHab(seen.host) &&
+      within(radii(seen.physics), HAB_SIZE) &&
+      inZone(seen.physics, seen.host),
+  },
   {
     id: "pairs",
     of: "planets",
