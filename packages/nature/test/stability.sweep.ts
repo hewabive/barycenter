@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { apartOf, GIANT_MASSES, HILL_APART, hillStable, overlapOf } from "../src/architecture.ts";
+import {
+  apartOf,
+  GIANT_MASSES,
+  HILL_APART,
+  hillStable,
+  innerEdgeOf,
+  overlapOf,
+} from "../src/architecture.ts";
 import { GROWN_MOST } from "../src/disks.ts";
-import { innerEdgeOf } from "../src/hybrid.ts";
 import { BROWN_LEAST, jacobiOf, standingsOf, starborn, surveySystem } from "../src/index.ts";
 import { EARTH_MASS, SUN_MASS } from "../src/physics.ts";
 import type { Body } from "../src/types.ts";

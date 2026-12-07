@@ -3,15 +3,13 @@ import { type Forming, formingOf } from "../src/forming.ts";
 import { trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, YEAR } from "../src/physics.ts";
-import { type Disk, type Host, type Kept, SUN, type Sun, sunOf, unseen } from "./seen.ts";
+import { type Disk, type Host, type Kept, SUN, sunOf, unseen } from "./seen.ts";
 
 const CHAIN = { least: 1, within: 1, members: 3 };
 
 export interface Moduled {
   disk: Disk;
-  made: Forming;
   after: Encounters;
-  sun: Sun;
 }
 
 export function keptOf(planet: Planet): Kept {
@@ -43,13 +41,9 @@ function chainOf(made: Forming): number[] {
   return best.length >= CHAIN.members ? best : [];
 }
 
-export function moduledOf(
-  seed: number,
-  host: Host = SUN,
-  sun = sunOf(seed, host),
-  luck = seed + 1,
-): Moduled {
-  const { cloud, metals, gas } = sun;
+export function moduledOf(seed: number, host: Host = SUN): Moduled {
+  const { cloud, metals, gas } = sunOf(seed, host);
+  const luck = seed + 1;
   const made = formingOf(gas, host.mass, cloud, { luck });
   const start = performance.now();
   const after = encountersOf(made, {
@@ -86,5 +80,5 @@ export function moduledOf(
     broken: chain.length > 0 && touched !== undefined ? touched.time / YEAR : undefined,
     seen: unseen(),
   };
-  return { disk, made, after, sun };
+  return { disk, after };
 }

@@ -5,15 +5,16 @@ import {
   GIANT_MASSES,
   giantsOf,
   innerAmongOf,
+  innerEdgeOf,
   LAYER_SALT,
   mixedOf,
+  nodeOf,
 } from "./architecture.ts";
 import { metalsOf } from "./cloud.ts";
 import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
 import type { Zone } from "./drafts.ts";
 import { type Encounters, encountersOf, massOf, type Planet } from "./encounters.ts";
 import { type Belt, type Forming, formingOf } from "./forming.ts";
-import { innerEdgeOf, nodeOf } from "./hybrid.ts";
 import { trackOf } from "./infall.ts";
 import { type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { lifeIn } from "./metals.ts";

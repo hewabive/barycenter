@@ -22,7 +22,6 @@ import {
   type Kept,
   type Looked,
   SUN,
-  type Sun,
   seenOf,
   sunOf,
   unseen,
@@ -55,8 +54,8 @@ export function keptOf({ solids, gas, orbit, stretch, radius }: Looked): Kept {
 
 const diceOf = (seed: number) => (salt: number) => createRandom((seed + 1) ^ salt);
 
-export function zoneOf(seed: number, host: Host, made: Sun = sunOf(seed, host)): Zone {
-  const { cloud, metals, gas } = made;
+export function zoneOf(seed: number, host: Host): Zone {
+  const { cloud, metals, gas } = sunOf(seed, host);
   const sun = { ...starOf(host.mass, host.age, diceOf(seed)(SALTS.star)), tilt: 0 };
   const centre = sun.physics;
   const inner = Math.max(INNER_EDGE * reachOf(centre.glow), STAR_CLEARANCE * centre.radius);

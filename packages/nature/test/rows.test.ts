@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { layerOf } from "../forming/layer.ts";
 import {
+  conservedOf,
   countedOf,
   type Row,
   rebuiltOf,
@@ -218,32 +220,8 @@ test("radii are judged smeared as measured, the valley where planets are fewest,
   }
 });
 
-test("the hybrid takes Kepler's rows, the valley and Sumi's free planets as inputs and the giants beside the module", () => {
-  for (const id of [
-    "hsu-1-0.5",
-    "seen-2",
-    "seen-together",
-    "periods-2.1",
-    "apart",
-    "heavier",
-    "valley",
-    "free",
-    "free-slope",
-  ]) {
-    assert.equal(tagOf("hybrid", id), "input", id);
-  }
-  for (const id of [
-    "giants-30",
-    "orbit-0",
-    "orbit-8-10",
-    "iron-slope",
-    "hot",
-    "stretch",
-    "rv-inner",
-    "desert",
-    "free-jupiters",
-  ]) {
-    assert.equal(tagOf("hybrid", id), "beside", id);
-  }
-  assert.equal(tagOf("hybrid", "scatter-terran"), "held");
+test("the layer of a Sun disk draws free planets and records each power of ten of mass", () => {
+  const layer = layerOf(2);
+  assert.ok((layer.free?.added.length ?? 0) > 0);
+  assert.equal(conservedOf([layer]).find(({ id }) => id === "unrecorded")?.count, 0);
 });

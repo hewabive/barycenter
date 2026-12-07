@@ -1,12 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { diskOf } from "../forming/disks.ts";
-import { hybridOf } from "../forming/hybrid.ts";
 import { ladderOf } from "../forming/ladder.ts";
 import { layerOf } from "../forming/layer.ts";
 import {
@@ -85,23 +85,9 @@ const LAYOUTS: Record<LayoutName, Laying> = {
       "each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `ladderOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life. The inner planets take the fit to stars of F2 to late K, their share of hosts by the colour of the star, their number of clusters raised round M dwarfs by a law fitted to the rows of Dressing and Charbonneau 2015 and Hardegree-Ullman and others 2019, which are so inputs here, and those under 10 days weighed by their cloud's iron; round A stars the share of hosts is the FGK line carried. The giants lie by the law of Fulton and others 2021 where the star gives the Sun's light, as many as keep the share Johnson and others 2010 count following their fit in the star's mass and iron, falling past 1.68 Suns as Wolthoff and others 2022, contested, which are so inputs here. The planets free or beyond 10 AU follow Sumi and others 2023 round every star alike, free planets drawn by their law where the layer's bodies beyond 10 AU are fewer",
     cost: "Laying costs",
   },
-  hybrid: {
-    shown: "docs/generated/forming-hybrid.md",
-    stars: "docs/generated/forming-stars-hybrid.md",
-    adapter: new URL("../forming/hybrid.ts", import.meta.url),
-    diskOf: hybridOf,
-    forms: true,
-    conserved: [...CONSERVED, "unledgered", "unrecorded"],
-    command: "pnpm forming --layout hybrid",
-    made: "the bodies of the forming module formed in their gas and carried by the encounters after it to 5 billion years that hold 30 Earths or more or lie beyond 300 days, the module's smaller bodies inside 300 days replaced, and the inner planets under 30 Earths `innerAmongOf` draws inside 300 days beside them, each made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, the module's bodies with their leans and a node drawn, with no tide or later life for the inner planets; those under 10 days are weighed by their cloud's iron; the planets free or beyond 10 AU follow Sumi and others 2023 in each power of ten of mass, free planets drawn by their law where those the encounters threw out and the bodies beyond 10 AU are fewer, which are so inputs here",
-    round:
-      "the bodies of the forming module formed in their gas and carried by the encounters after it, to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, that hold 30 Earths or more or lie beyond 300 days, the module's smaller bodies inside 300 days replaced, and the inner planets under 30 Earths `innerAmongOf` draws inside 300 days beside them, each made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, with no tide or later life for the inner planets. Below 0.5 Suns the giants `giantsOf` draws, as many as keep the share Johnson and others 2010 count, Hill stable beside the module's bodies, take the place of the module's of 30 Earths or more; above 1.5 Suns the module's disk is drawn again, up to ten times, until it has a giant of 0.8 Jupiters or more at 89 to 3168 days with the chance Wolthoff and others 2022 give, else `classGiantOf` draws one of that class, Hill stable beside the module's bodies; both are so inputs where they act. The inner planets take the fit to stars of F2 to late K, their share of hosts by the colour of the star, their number of clusters raised round M dwarfs by a law fitted to the rows of Dressing and Charbonneau 2015 and Hardegree-Ullman and others 2019, which are so inputs here, and those under 10 days weighed by their cloud's iron; round A stars the share of hosts is the FGK line carried. The planets free or beyond 10 AU follow Sumi and others 2023 round every star alike, free planets drawn by their law where those the encounters threw out and the bodies beyond 10 AU are fewer",
-    cost: "Systems cost",
-  },
 };
 const ROOT = new URL("../../../", import.meta.url);
 const STARRED = new URL("../forming/stars.ts", import.meta.url);
-const PARTS = 4;
 const KEPT = 16;
 const IMPORTED = /from "(\.{1,2}\/[^"]+\.ts)"/g;
 const NOISE = 2;
@@ -155,25 +141,39 @@ function headNow(layout: LayoutName, stars = false): string {
   );
 }
 
-function partOf(part: number, layout: LayoutName): Disk[] {
+function partOf(part: number, parts: number, layout: LayoutName): Disk[] {
   return Array.from({ length: DISKS }, (_, seed) => seed)
-    .filter((seed) => seed % PARTS === part)
+    .filter((seed) => seed % parts === part)
     .map((seed) => LAYOUTS[layout].diskOf(seed));
 }
 
-function starPartOf(part: number, layout: LayoutName): Disk[][] {
+function starPartOf(part: number, parts: number, layout: LayoutName): Disk[][] {
   return HOSTS.map((host) =>
     Array.from({ length: STAR_DISKS }, (_, seed) => seed)
-      .filter((seed) => seed % PARTS === part)
+      .filter((seed) => seed % parts === part)
       .map((seed) => LAYOUTS[layout].diskOf(seed, host)),
   );
 }
 
-async function inParts<T>(layout: LayoutName, stars: boolean, here: () => T): Promise<T[]> {
+function bySeed<T>(parts: T[][], count: number): T[] {
+  return Array.from(
+    { length: count },
+    (_, seed) => parts[seed % parts.length][Math.floor(seed / parts.length)],
+  );
+}
+
+async function inParts<T>(
+  layout: LayoutName,
+  stars: boolean,
+  parts: number,
+  here: () => T,
+): Promise<T[]> {
   const workers = Array.from(
-    { length: PARTS - 1 },
+    { length: parts - 1 },
     (_, index) =>
-      new Worker(new URL(import.meta.url), { workerData: { part: index + 1, layout, stars } }),
+      new Worker(new URL(import.meta.url), {
+        workerData: { part: index + 1, parts, layout, stars },
+      }),
   );
   const together = Promise.all(
     workers.map(
@@ -194,13 +194,18 @@ async function inParts<T>(layout: LayoutName, stars: boolean, here: () => T): Pr
   }
 }
 
-async function made(layout: LayoutName): Promise<Disk[]> {
-  return (await inParts(layout, false, () => partOf(0, layout))).flat();
+async function made(layout: LayoutName, parts: number): Promise<Disk[]> {
+  return bySeed(await inParts(layout, false, parts, () => partOf(0, parts, layout)), DISKS);
 }
 
-async function starsMade(layout: LayoutName): Promise<Disk[][]> {
-  const parts = await inParts(layout, true, () => starPartOf(0, layout));
-  return STARS.map((_, at) => parts.flatMap((part) => part[at]));
+async function starsMade(layout: LayoutName, parts: number): Promise<Disk[][]> {
+  const made = await inParts(layout, true, parts, () => starPartOf(0, parts, layout));
+  return STARS.map((_, at) =>
+    bySeed(
+      made.map((part) => part[at]),
+      STAR_DISKS,
+    ),
+  );
 }
 
 const shown = (value: number) => String(Number(value.toPrecision(3)));
@@ -415,9 +420,9 @@ function compare(head: string, sha: string, layout: LayoutName, against: LayoutN
   }
 }
 
-async function make(head: string, layout: LayoutName): Promise<void> {
+async function make(head: string, layout: LayoutName, parts: number): Promise<void> {
   const start = performance.now();
-  const disks = await made(layout);
+  const disks = await made(layout, parts);
   const judged = judgedOf(disks, layout);
   const conserved = conservedOf(disks);
   const sheet = pageOf(head, layout, judged, conserved, linesOf(disks, LAYOUTS[layout].forms));
@@ -508,9 +513,9 @@ function starPageOf(
   ].join("\n");
 }
 
-async function makeStars(head: string, layout: LayoutName): Promise<void> {
+async function makeStars(head: string, layout: LayoutName, parts: number): Promise<void> {
   const start = performance.now();
-  const disks = await starsMade(layout);
+  const disks = await starsMade(layout, parts);
   const judged = starJudgedOf(disks, layout);
   const all = disks.flat();
   const conserved = conservedOf(all);
@@ -520,10 +525,7 @@ async function makeStars(head: string, layout: LayoutName): Promise<void> {
       HOSTS.map(({ age }) => age),
     ),
     ...linesOf(all, false).filter(
-      (line) =>
-        line.startsWith("Inner systems") ||
-        line.startsWith("Systems left") ||
-        line.startsWith("Bodies of the module"),
+      (line) => line.startsWith("Inner systems") || line.startsWith("Systems left"),
     ),
   ];
   const sheet = starPageOf(head, layout, judged, conserved, lines);
@@ -567,12 +569,13 @@ function layoutNamed(name: string): LayoutName {
 }
 
 if (!isMainThread) {
-  const { part, layout, stars } = workerData as {
+  const { part, parts, layout, stars } = workerData as {
     part: number;
+    parts: number;
     layout: LayoutName;
     stars: boolean;
   };
-  parentPort?.postMessage(stars ? starPartOf(part, layout) : partOf(part, layout));
+  parentPort?.postMessage(stars ? starPartOf(part, parts, layout) : partOf(part, parts, layout));
 } else {
   const { values } = parseArgs({
     options: {
@@ -581,9 +584,14 @@ if (!isMainThread) {
       against: { type: "string" },
       layout: { type: "string", default: "module" },
       stars: { type: "boolean", default: false },
+      jobs: { type: "string", default: String(availableParallelism()) },
     },
   });
   const layout = layoutNamed(values.layout);
+  const jobs = Number(values.jobs);
+  if (!(Number.isInteger(jobs) && jobs >= 1)) {
+    throw new Error("Use --jobs with a whole number of 1 or more.");
+  }
   const head = headNow(layout, values.stars);
   if (values.check) {
     check(head, layout, values.stars);
@@ -593,8 +601,8 @@ if (!isMainThread) {
     }
     compare(head, values.compare, layout, layoutNamed(values.against ?? layout));
   } else if (values.stars) {
-    await makeStars(head, layout);
+    await makeStars(head, layout, jobs);
   } else {
-    await make(head, layout);
+    await make(head, layout, jobs);
   }
 }

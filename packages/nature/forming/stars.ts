@@ -39,9 +39,9 @@ const FULTON = {
 };
 const JOHNSON = {
   bins: [
-    { suns: 0.4, theirs: 0.025, error: 0.009, drawn: true },
-    { suns: 1, theirs: 0.065, error: 0.007, drawn: false },
-    { suns: 1.6, theirs: 0.11, error: 0.02, drawn: false },
+    { suns: 0.4, theirs: 0.025, error: 0.009 },
+    { suns: 1, theirs: 0.065, error: 0.007 },
+    { suns: 1.6, theirs: 0.11, error: 0.02 },
   ],
   slope: { theirs: 1, span: [0.7, 1.3] as [number, number] },
   reach: 2.5,
@@ -94,16 +94,13 @@ const HELD: Record<LayoutName, Tag> = {
   module: "beside",
   ladder: "held",
   layer: "held",
-  hybrid: "held",
 };
-const KEPT: Record<LayoutName, Tag> = { ...HELD, hybrid: "beside" };
 const DRAWN: Record<LayoutName, Tag> = {
   module: "beside",
   ladder: "input",
   layer: "input",
-  hybrid: "input",
 };
-const DWARFS: Record<LayoutName, Tag> = { ...HELD, layer: "input", hybrid: "input" };
+const DWARFS: Record<LayoutName, Tag> = { ...HELD, layer: "input" };
 const FALLING: Record<LayoutName, Tag> = DWARFS;
 
 const daysOf = (orbit: number, suns: number) =>
@@ -169,7 +166,7 @@ function fultonTargets(): StarTarget[] {
       issues: {},
       says: `giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of ${shown(least)} to ${shown(most)} Suns, ours over Fulton and others 2021, their figure 7${group.length > 1 ? ", bins merged" : ""}`,
       covers,
-      tags: KEPT,
+      tags: HELD,
       oursOf: (mean) => 100 * mean("fulton", covers),
     };
   });
@@ -177,7 +174,7 @@ function fultonTargets(): StarTarget[] {
 
 function johnsonTargets(): StarTarget[] {
   const counted = `a giant inside ${JOHNSON.reach} AU pulling its star over ${JOHNSON.pull} m/s, seen edge on`;
-  const bins = JOHNSON.bins.map(({ suns, theirs, error, drawn }): StarTarget => {
+  const bins = JOHNSON.bins.map(({ suns, theirs, error }): StarTarget => {
     const covers = [suns];
     return {
       id: `johnson-${shown(suns)}`,
@@ -192,7 +189,7 @@ function johnsonTargets(): StarTarget[] {
       issues: {},
       says: `stars with ${counted}, ours over their fit integrated over ${shown(suns - 0.3)} to ${shown(suns + 0.3)} Suns (Johnson and others 2010, section 6.2)`,
       covers,
-      tags: drawn ? DRAWN : { ...DRAWN, hybrid: "beside" },
+      tags: DRAWN,
       oursOf: (mean) => mean("johnson", covers),
     };
   });
@@ -267,7 +264,7 @@ function evolvedTargets(irons: number[]): StarTarget[] {
         issues: {},
         says: `stars of ${shown(suns)} Suns with a giant of 0.5 Jupiters or more inside ${JOHNSON.reach} AU, the reach of Johnson and others 2010 they draw on, ours over their fit at the iron of our clouds, rising as the star's mass to 1.05 (Ghezzi and others 2018, equation 3), contested by Wolthoff and others 2022`,
         covers,
-        tags: KEPT,
+        tags: HELD,
         oursOf: (mean) => mean("ghezzi", covers),
       },
     ];
@@ -475,28 +472,7 @@ export function starLinesOf(made: Disk[][], ages: number[]): string[] {
       const share = (test: (disk: Disk) => boolean) => disks.filter(test).length / disks.length;
       const perDisk = (pick: (disk: Disk) => number) =>
         (disks.reduce((sum, disk) => sum + pick(disk), 0) / disks.length).toFixed(2);
-      const thinned = disks.flatMap(({ conditioned }) =>
-        conditioned?.thinned === undefined ? [] : [conditioned.thinned],
-      );
-      const replaced = disks.flatMap(({ conditioned }) =>
-        conditioned?.replaced === undefined || conditioned.giants === undefined
-          ? []
-          : [{ ...conditioned.replaced, ...conditioned.giants }],
-      );
-      const tries = thinned.map(({ tries: one }) => one);
-      const hybrid = [
-        ...(replaced.length === 0
-          ? []
-          : [
-              ` The module's bodies of 30 Earths or more replaced by the layer's giants: ${replaced.reduce((sum, { giants }) => sum + giants, 0)} in all; the layer's giants ${meanOf(replaced.map(({ count }) => count)).toFixed(3)} a system, their sets rejected ${meanOf(replaced.map(({ redrawn }) => redrawn)).toFixed(3)} times on the mean, ${meanOf(replaced.map(({ crowded }) => crowded)).toFixed(3)} by a body of the module, ${replaced.filter(({ lowered }) => lowered > 0).length} systems lowered.`,
-            ]),
-        ...(thinned.length === 0
-          ? []
-          : [
-              ` A giant of Wolthoff and others 2022's class drawn round ${percent(meanOf(thinned.map(({ wanted }) => (wanted ? 1 : 0))))} % of stars; the module's disk run ${meanOf(tries).toFixed(2)} times a system on the mean, ${Math.max(...tries)} at most, until it has one or has none, ${thinned.filter(({ met }) => !met).length} systems never, ${thinned.filter(({ added }) => added).length} of them given one by the layer.`,
-            ]),
-      ].join("");
-      return `${shown(suns)} Suns, ${disks.length} disks at ${(ages[at] / YEAR / 1e9).toFixed(2)} billion years: a giant of 300 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 300)))} %, of 30 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 30)))} %; counted as Johnson and others 2010 ${percent(meanOf(tallies.map(({ johnson }) => johnson)))} %; bodies ${perDisk(({ bodies }) => bodies.length)} a disk, of 1 to 4 Earth radii inside 200 days ${perDisk((disk) => tallyOf(disk, suns).dressing)}.${hybrid}`;
+      return `${shown(suns)} Suns, ${disks.length} disks at ${(ages[at] / YEAR / 1e9).toFixed(2)} billion years: a giant of 300 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 300)))} %, of 30 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 30)))} %; counted as Johnson and others 2010 ${percent(meanOf(tallies.map(({ johnson }) => johnson)))} %; bodies ${perDisk(({ bodies }) => bodies.length)} a disk, of 1 to 4 Earth radii inside 200 days ${perDisk((disk) => tallyOf(disk, suns).dressing)}.`;
     }),
   ];
 }

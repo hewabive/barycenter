@@ -28,12 +28,6 @@ The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm
 - On [the sheet of stars](../generated/forming-stars-layer.md) its inputs are the rows of Dressing and Charbonneau (2015) of 1 to 4 Earth radii and of Hardegree-Ullman and others (2019), and those of Johnson and others (2010) and Wolthoff and others (2022) its giants draw from; Ghezzi and others (2018), Montet and others (2014) and Bryant and others (2023) are held.
 - Over 0.1 to 0.6 Suns its giants give 2.0 percent of M dwarfs one of 1 to 13 Jupiters inside 20 AU, 3.3 times under the 6.5 ± 3.0 of Montet and others, as light lays them close (issue #175). Not mended.
 
-## The hybrid's tags
-
-- The hybrid of [architecture](architecture.md) takes from the layer only planets under 30 Earths inside 300 days: the rows of Kepler and the valley are inputs on [its sheet](../generated/forming-hybrid.md), `scatter-terran` held, the rest beside; on [that of stars](../generated/forming-stars-hybrid.md) the rows of Dressing, Hardegree-Ullman, Wolthoff, `johnson-0.4` and `johnson-slope`, those of Montet, Bryant and Mulders held, the rest beside.
-- Its bounds rest on [the module's sheet of stars](../generated/forming-stars.md): its rows by the star's mass lie within from 0.3 to 1.5 Suns but `johnson-1`, near at 2.2 times theirs; at 1.6 and 2 Suns its giants of Wolthoff's class are 1.8 and 2.9 times theirs, the hybrid's 0.92 and 0.94.
-- Over 0.1 to 0.6 Suns `bryant` is 2.8 times theirs, near, where module and layer are within, and `montet` 4.5 times under. Not mended.
-
 ## The tie to giants
 
 - Every layout is held to the share of stars with inner planets and to the tie between inner planets and cold giants, each row with the classes of its work, on true masses where radial velocities give the least:

@@ -11,7 +11,6 @@ import {
   DWARF_CLUSTERS,
   DWARF_LEAST,
   deficitOf,
-  diskDrawOf,
   ENVELOPE_LAW,
   envelopeOf,
   FREE_LAW,
@@ -25,7 +24,6 @@ import {
   type Giant,
   giantGroundsOf,
   giantRateOf,
-  giantSourceOf,
   giantsOf,
   groundsOf,
   HILL_APART,
@@ -41,7 +39,6 @@ import {
   JOHNSON_POWERS,
   KEPLER_IRON,
   MASS_BINS,
-  MODULE_SUNS,
   type Orbiting,
   overlapOf,
   PERIOD_SPAN,
@@ -55,10 +52,6 @@ import {
   suppressionOf,
   TRIES,
   WOLTHOFF_BELL,
-  WOLTHOFF_SHARE,
-  wantedOf,
-  wolthoffClassOf,
-  wolthoffShareOf,
 } from "../src/architecture.ts";
 import { kindled } from "../src/kindling.ts";
 import { grownGasOf, lotOf } from "../src/lots.ts";
@@ -735,47 +728,6 @@ test("giants drawn beside other bodies are Hill stable with their neighbours amo
     }
   }
   assert.deepEqual(giantsOf(star, 9, 0, others), draws[9]);
-});
-
-test("the hybrid takes giants from the layer below 0.5 Suns and thins the module's above 1.5 to Wolthoff and others 2022", () => {
-  const [least, most] = MODULE_SUNS;
-  assert.deepEqual(
-    [0.1, least - 1e-9, least, 1, most, most + 1e-9, 2].map((suns) =>
-      giantSourceOf(suns * SUN_MASS),
-    ),
-    ["layer", "layer", "module", "module", "module", "thinned", "thinned"],
-  );
-  const [middle] = WOLTHOFF_BELL;
-  within(
-    wolthoffShareOf({ mass: middle * SUN_MASS, iron: 0 }),
-    [WOLTHOFF_SHARE.level * (1 - 1e-12), WOLTHOFF_SHARE.level * (1 + 1e-12)],
-    "their 12.8 % at the peak and solar iron",
-  );
-  within(
-    wolthoffShareOf({ mass: 2 * SUN_MASS, iron: 0.2 }) /
-      wolthoffShareOf({ mass: 2 * SUN_MASS, iron: 0 }),
-    [
-      10 ** (WOLTHOFF_SHARE.iron * 0.2) * (1 - 1e-12),
-      10 ** (WOLTHOFF_SHARE.iron * 0.2) * (1 + 1e-12),
-    ],
-    "their power of the iron",
-  );
-  const star = 2 * SUN_MASS;
-  const orbitAt = (days: number) =>
-    Math.cbrt((GRAVITY * star * (days * DAY) ** 2) / (4 * Math.PI ** 2));
-  const jupiter = WOLTHOFF_SHARE.jupiters * JUPITER_MASS;
-  assert.ok(wolthoffClassOf(jupiter, orbitAt(90), star));
-  assert.ok(!wolthoffClassOf(0.99 * jupiter, orbitAt(90), star));
-  assert.ok(!wolthoffClassOf(jupiter, orbitAt(88), star));
-  assert.ok(!wolthoffClassOf(jupiter, orbitAt(3200), star));
-  const share = wolthoffShareOf({ mass: star, iron: 0 });
-  const wanted = Array.from({ length: 20000 }, (_, world) =>
-    wantedOf({ mass: star, iron: 0 }, world, 0),
-  ).filter((one) => one).length;
-  within(wanted / 20000, [share - 0.01, share + 0.01], "the share drawn");
-  assert.deepEqual(diskDrawOf(3, 0, 2), diskDrawOf(3, 0, 2));
-  assert.notDeepEqual(diskDrawOf(3, 0, 2), diskDrawOf(3, 0, 3));
-  assert.ok(TRIES.disks > 0);
 });
 
 test("free planets follow Sumi and others 2023, their equation 15, in each power of ten of mass", () => {

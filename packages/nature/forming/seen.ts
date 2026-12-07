@@ -27,8 +27,6 @@ export interface Conditioning {
   emptied: boolean;
   exhausted: boolean;
   giants?: { count: number; redrawn: number; crowded: number; lowered: number };
-  replaced?: { bodies: number; solids: number; giants: number };
-  thinned?: { tries: number; wanted: boolean; met: boolean; added: boolean };
 }
 
 export interface Freed {
@@ -56,7 +54,6 @@ export interface Disk {
   broken: number | undefined;
   seen: Seen;
   conditioned?: Conditioning;
-  unledgered?: number;
   free?: Freed;
 }
 
@@ -275,14 +272,7 @@ export function ironsOf(count: number): number[] {
   return Array.from({ length: count }, (_, seed) => cloudOf(seed + 1).iron);
 }
 
-export function sunOf(
-  seed: number,
-  host: Host = SUN,
-  drawn: { share: number; spin: number } = {
-    share: (seed + 0.5) / host.count,
-    spin: createRandom((seed + 1) ^ SPIN_SALT).next(),
-  },
-): Sun {
+export function sunOf(seed: number, host: Host = SUN): Sun {
   const cloud = cloudOf(seed + 1);
   const metals = metalsOf(cloud);
   const glows = new Map<number, number>();
@@ -296,6 +286,11 @@ export function sunOf(
     glows.set(key, shining);
     return shining;
   };
-  const gas = gasDiskOf({ mass: host.mass, glow }, cloud, drawn.share, drawn.spin);
+  const gas = gasDiskOf(
+    { mass: host.mass, glow },
+    cloud,
+    (seed + 0.5) / host.count,
+    createRandom((seed + 1) ^ SPIN_SALT).next(),
+  );
   return { cloud, metals, gas };
 }

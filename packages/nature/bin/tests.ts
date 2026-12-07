@@ -94,7 +94,6 @@ const GROUPS: Group[] = [
       "disks",
       "encounters",
       "gate",
-      "hybrid",
       "impacts",
       "infall",
       "metals",

@@ -5,7 +5,6 @@ import {
   EARTH_RADIUS,
   GIGAYEAR,
   GRAVITY,
-  JUPITER_MASS,
   SUN_GLOW,
   SUN_MASS,
 } from "./physics.ts";
@@ -56,7 +55,6 @@ export const TRIES = {
   scale: 100,
   candidates: 100,
   giants: 100,
-  disks: 10,
 };
 export const GIANT_ORBITS = {
   from: 0.03,
@@ -72,8 +70,6 @@ export const MASS_BINS = [3.88, 6.34, 4.49, 2.12];
 export const JOHNSON_POWERS = [1, 1.2];
 export const GIANT_FIT = { suns: [0.2, 3], iron: [-0.5, 0.55] };
 export const WOLTHOFF_BELL = [1.68, 0.7];
-export const WOLTHOFF_SHARE = { level: 0.128, iron: 1.38, jupiters: 0.8, days: [89, 3168] };
-export const MODULE_SUNS = [0.5, 1.5];
 export const JOHNSON_COUNT = { within: 2.5, pull: 20 };
 export const FREE_LAW = { level: 2.18, pivot: 8, power: 0.96 };
 export const FREE_SUNS = [1e-6, 0.02];
@@ -146,11 +142,8 @@ const ADDED = 9;
 const BODY = 10;
 const LOST = 11;
 const GIANTS = 2;
-const THINNED = 3;
 const FREE = 4;
-const WANTED = 1;
-const DISK = 2;
-const CLASS = 3;
+const NODES = 4;
 const COUNT = 1;
 const SET = 2;
 const ORBIT_STEPS = 512;
@@ -218,14 +211,6 @@ export interface GiantDraw {
   crowded: number;
   lowered: number;
   grounds: Grounds;
-}
-
-export type GiantSource = "layer" | "module" | "thinned";
-
-export interface DiskDraw {
-  share: number;
-  spin: number;
-  luck: number;
 }
 
 export interface Free {
@@ -566,6 +551,8 @@ export function resonantOf(inner: Paced, outer: Paced, star: number): number {
 const orbitOf = (period: number, star: number) =>
   Real.cbrt((GRAVITY * star * Real.pow(period, 2)) / (4 * Real.pow(Math.PI, 2)));
 
+export const innerEdgeOf = (star: number) => orbitOf(PERIOD_SPAN[1] * DAY, star);
+
 const circularOf = ({ mass, orbit }: { mass: number; orbit: number }) => mass * Math.sqrt(orbit);
 
 export function criticalOf(planets: (Paced & { orbit: number })[], star: number): number {
@@ -786,7 +773,7 @@ export function innerAmongOf(
   under = Number.POSITIVE_INFINITY,
 ): Conditioned {
   const seed = innerSeedOf(world, zone);
-  const edge = orbitOf(PERIOD_SPAN[1] * DAY, star.mass);
+  const edge = innerEdgeOf(star.mass);
   const sorted = [...others].sort((one, two) => one.orbit - two.orbit);
   const rejected: Rejections = { own: 0, nearest: 0, inside: 0 };
   let first = 0;
@@ -830,13 +817,6 @@ const orbitTable = (() => {
   const fitted = Math.round((Real.log(fit) - low) / step);
   return { low, step, sums, share: sums[ORBIT_STEPS] / sums[fitted] };
 })();
-
-function sunlitShareOf(sunlit: number): number {
-  const { low, step, sums } = orbitTable;
-  const at = Math.max(0, Math.min(ORBIT_STEPS, (Real.log(sunlit) - low) / step));
-  const cell = Math.min(ORBIT_STEPS - 1, Math.floor(at));
-  return (sums[cell] + (at - cell) * (sums[cell + 1] - sums[cell])) / sums[ORBIT_STEPS];
-}
 
 function sunlitOf(chance: number): number {
   const { low, step, sums } = orbitTable;
@@ -994,91 +974,6 @@ export function giantsOf(
   return { rate, giants: [], redrawn, crowded, lowered, grounds };
 }
 
-export function giantSourceOf(star: number): GiantSource {
-  const suns = star / SUN_MASS;
-  const [least, most] = MODULE_SUNS;
-  return suns < least ? "layer" : suns > most ? "thinned" : "module";
-}
-
-export function wolthoffShareOf(star: Pick<Centre, "mass" | "iron" | "companion">): number {
-  const { level, iron } = WOLTHOFF_SHARE;
-  const [middle, width] = WOLTHOFF_BELL;
-  const suns = star.mass / SUN_MASS;
-  return Math.min(
-    1,
-    level *
-      Real.exp(-0.5 * Real.pow((suns - middle) / width, 2)) *
-      Real.pow(10, iron * (star.iron ?? 0)) *
-      suppressionOf(star.companion),
-  );
-}
-
-export function wolthoffClassOf(mass: number, orbit: number, star: number): boolean {
-  const days = (2 * Math.PI * Math.sqrt(Real.pow(orbit, 3) / (GRAVITY * star))) / DAY;
-  const [shortest, longest] = WOLTHOFF_SHARE.days;
-  return mass >= WOLTHOFF_SHARE.jupiters * JUPITER_MASS && days >= shortest && days <= longest;
-}
-
-const thinnedSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, THINNED);
-
-export interface ClassGiant {
-  giant: Giant | null;
-  crowded: number;
-}
-
-export function classGiantOf(
-  star: Centre,
-  world: number,
-  zone: number,
-  others: Orbiting[],
-): ClassGiant {
-  const seed = thinnedSeedOf(world, zone);
-  const reach = Math.sqrt(star.glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
-  const [near, far] = WOLTHOFF_SHARE.days.map((days) =>
-    sunlitShareOf(orbitOf(days * DAY, star.mass) / reach),
-  );
-  const heavier = heavierShareOf(WOLTHOFF_SHARE.jupiters * JUPITER_MASS);
-  let crowded = 0;
-  for (let attempt = 0; attempt < TRIES.giants; attempt++) {
-    const random = streamOf(seed, CLASS, attempt);
-    const [placed, weighed, stretched, turned] = [
-      random.next(),
-      random.next(),
-      random.next(),
-      random.next(),
-    ];
-    const sunlit = sunlitOf(near + placed * (far - near));
-    const giant: Giant = {
-      orbit: sunlit * reach,
-      mass: giantMassOf(1 - heavier + weighed * heavier),
-      stretch: kippingStretch(stretched),
-      lean: 0,
-      node: 2 * Math.PI * turned,
-      carried: sunlit > GIANT_ORBITS.fit,
-      seed: mixedOf(seed, BODY, attempt),
-    };
-    if (besideOf([giant], others, star.mass)) {
-      return { giant, crowded };
-    }
-    crowded++;
-  }
-  return { giant: null, crowded };
-}
-
-export function wantedOf(
-  star: Pick<Centre, "mass" | "iron" | "companion">,
-  world: number,
-  zone: number,
-): boolean {
-  return streamOf(thinnedSeedOf(world, zone), WANTED).next() < wolthoffShareOf(star);
-}
-
-export function diskDrawOf(world: number, zone: number, attempt: number): DiskDraw {
-  const random = streamOf(thinnedSeedOf(world, zone), DISK, attempt);
-  const [share, spin, luck] = [random.next(), random.next(), random.next()];
-  return { share, spin, luck: Math.floor(luck * Real.pow(2, 32)) };
-}
-
 const freeEdges = (() => {
   const [least, most] = FREE_SUNS.map((suns) => (suns * SUN_MASS) / EARTH_MASS);
   const [low, high] = [Math.floor(Real.log10(least)) + 1, Math.ceil(Real.log10(most)) - 1];
@@ -1109,6 +1004,9 @@ export function freeDexOf(mass: number, edges: number[]): number {
 }
 
 const freeSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, FREE);
+
+export const nodeOf = (world: number, zone: number, id: number) =>
+  2 * Math.PI * streamOf(world ^ LAYER_SALT, zone, NODES, id).next();
 
 export function freeOf(
   world: number,

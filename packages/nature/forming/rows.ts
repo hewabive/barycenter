@@ -54,7 +54,7 @@ export type Where = "within" | "near" | "out";
 
 export type Tag = "input" | "held" | "beside";
 
-export type LayoutName = "module" | "ladder" | "layer" | "hybrid";
+export type LayoutName = "module" | "ladder" | "layer";
 
 const AU_FROM = 0.03;
 const FULTON = {
@@ -283,9 +283,6 @@ const LADDER_BESIDE = new Set(["seen-2", "seen-3", "seen-alone"]);
 const LAYER_INPUTS =
   /^(giants-\d+|orbit-[\d-]+|iron-slope|stretch|round|hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?|free(-slope)?)$/;
 const LAYER_BESIDE = new Set(["valley-fall", "desert"]);
-const HYBRID_INPUTS =
-  /^(hsu-.+|seen-.+|periods-.+|apart(-10)?|heavier|valley(-[\d.]+)?|free(-slope)?)$/;
-const HYBRID_HELD = new Set(["scatter-terran"]);
 
 const giantsOf = (disk: Disk) => disk.bodies.filter(({ mass }) => mass >= LEAST);
 
@@ -1127,9 +1124,6 @@ export function tagOf(layout: LayoutName, id: string): Tag {
   if (layout === "layer") {
     return LAYER_INPUTS.test(id) ? "input" : LAYER_BESIDE.has(id) ? "beside" : "held";
   }
-  if (layout === "hybrid") {
-    return HYBRID_INPUTS.test(id) ? "input" : HYBRID_HELD.has(id) ? "held" : "beside";
-  }
   return LADDER_INPUTS.test(id) ? "input" : LADDER_BESIDE.has(id) ? "beside" : "held";
 }
 
@@ -1219,15 +1213,6 @@ export function conservedOf(found: Disk[]): Conserved[] {
       count: found.filter((disk) => disk.cut).length,
       says: "disks that reach their limit of steps before their gas ends",
     },
-    ...(found.some(({ unledgered }) => unledgered !== undefined)
-      ? [
-          {
-            id: "unledgered",
-            count: found.filter(({ unledgered }) => (unledgered ?? 0) > KEPT_WITHIN).length,
-            says: "disks whose bodies kept, those the inner layer replaced and those the encounters threw out, sent into the star or the tide drew in hold other solids than the bodies as the gas ended, by over a part in a million",
-          },
-        ]
-      : []),
     ...(found.some(({ free }) => free !== undefined)
       ? [
           {
@@ -1352,13 +1337,6 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
       : [
           `Giants of the layer drawn again until each pair of neighbours is Hill stable: ${mean(drawnGiants.map(({ count: kept }) => kept)).toFixed(3)} giants a system at every orbit, ${(100 * (drawnGiants.filter(({ count: kept }) => kept >= 2).length / count)).toFixed(1)} % of systems with two or more; ${mean(drawnGiants.map(({ redrawn }) => redrawn)).toFixed(3)} sets rejected on the mean, ${mean(drawnGiants.map(({ crowded }) => crowded)).toFixed(3)} of them by another body, ${Math.max(0, ...drawnGiants.map(({ redrawn }) => redrawn))} at most; ${drawnGiants.filter(({ lowered }) => lowered > 0).length} systems lowered by a giant or more when no set passed.`,
         ];
-  const replaced = conditioned.flatMap(({ replaced: one }) => (one === undefined ? [] : [one]));
-  const replacedLines =
-    replaced.length === 0
-      ? []
-      : [
-          `Bodies of the module replaced by the layer: ${mean(replaced.map(({ bodies }) => bodies)).toFixed(2)} a system, holding ${mean(replaced.map(({ solids }) => solids)).toFixed(2)} Earths of solids on the mean; of 30 Earths or more, replaced by the layer's giants, ${replaced.reduce((sum, { giants }) => sum + giants, 0)} in all.`,
-        ];
   const freed = found.filter(({ free }) => free !== undefined);
   const freeLines = (() => {
     const edges = freed[0]?.free?.edges;
@@ -1469,5 +1447,5 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
   ]
     .filter((one) => forms || !one.forming)
     .map(({ line }) => line())
-    .concat(conditionings, giantLines, replacedLines, freeLines);
+    .concat(conditionings, giantLines, freeLines);
 }
