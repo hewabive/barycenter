@@ -15,7 +15,9 @@ import type {
 
 export const SWITCHING = 1e-4;
 
-export const trim = (value: number) => toDigits(value, 5);
+export const TRIM_DIGITS = 5;
+
+export const trim = (value: number) => toDigits(value, TRIM_DIGITS);
 const LIGHT_DIGITS = 3;
 export const trimHeld = (held: number, water: number) =>
   held >= (1 - SWITCHING) * water ? water : trim(held);

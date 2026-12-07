@@ -131,21 +131,19 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
   assert.deepEqual(spansOf([-0.5, 0.4]), [-0.5, 0.4, 3, 3]);
   assert.deepEqual(spansOf([]), [3, 3, 3, 3]);
   assert.deepEqual(spansOf([-1, -0.9, -0.1, 0.1, 0.9, 1]), [-9, -0.9, 0.9, 9]);
-  const iced = named(821, "Eln");
+  const iced = named(253, "Mover");
   const capped = rimeOf(iced);
   assert.equal(capped.facing, false);
   assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9);
   assert.ok(capped.share >= (iced.bands?.ice ?? 1) && capped.share < 0.2, `${capped.share}`);
   assert.ok(capped.thaw[0] > -0.9 && capped.thaw[1] < 0.9 && capped.thaw[0] < capped.thaw[1]);
-  const bare = rimeOf(named(30, "Sutum"));
+  const bare = rimeOf(named(25, "Motuon"));
   assert.equal(bare.share, 0);
   assert.deepEqual(bare.thaw, [-2, 2]);
 });
 
-test("open water facing its star is drawn as an eye", {
-  todo: "no made body keeps a face to its star with open water and ice: issue #192, sea.md, Known wrong",
-}, () => {
-  const eye = rimeOf(named(96, "Zeshal", 0.5));
+test("open water facing its star is drawn as an eye", () => {
+  const eye = rimeOf(named(5, "Vir"));
   assert.equal(eye.facing, true);
   assert.ok(eye.sea[0] === -9 && eye.sea[1] > 0 && eye.sea[2] === 3, `${eye.sea}`);
 });

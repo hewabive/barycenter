@@ -10,12 +10,12 @@ const READS: [seed: number, ages: number[], what: string][] = [
   [380, [1, 4.5], "a companion that sheds its envelope at 1.15 billion years"],
   [446, [6.5, 10], "a pair that passes gas from 4.863 to 4.877 billion years"],
   [496, [2.5, 5], "a pair that passes gas from 1.028 to 1.038 billion years"],
-  [487, [3.5, 8], "a planet in 3:2 that leaves it at 3.64 billion years"],
-  [78, [3, 9, 12.5], "moons whose paths tides round"],
+  [76, [3, 8], "a planet in 3:2 that leaves it at 3.36 billion years"],
+  [25, [3, 9, 12.5], "moons whose paths tides round"],
   [106, [1, 5], "a moon whose path tides round"],
   [137, [1.2, 5, 9], "a chain of moons a ring gathered around a brown dwarf"],
   [37, [0.3, 2, 6], "a planet slowed to the month of a heavy moon"],
-  [1089, [3, 8], "a planet its star has slowed"],
+  [186, [3, 8], "a planet its star has slowed"],
 ];
 
 const WATT = 1;
@@ -149,9 +149,9 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 });
 
 const GATHERED: [seed: number, name: string, age: number][] = [
+  [511, "Armim", 2],
   [878, "Zetuis", 1],
-  [1616, "Ridon", 5],
-  [2501, "Elnol", 6],
+  [2625, "Hanom", 3.5],
 ];
 
 test("a moon a ring gathered has no past from before it was gathered", () => {

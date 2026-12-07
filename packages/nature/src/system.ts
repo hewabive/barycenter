@@ -1657,6 +1657,7 @@ function laid(world: number, plan: Plan): Laid {
               orbit: kid.physics.orbit,
               share: kid.absent ? 0 : kid.share,
               mass: kid.absent ? 0 : kid.physics.mass,
+              laid: kid.absent ? 0 : kid.physics.mass + kid.physics.lost,
               belt: null,
             }));
           const centre = grounds.get(zone)?.centre.mass ?? star.mass;
@@ -2808,7 +2809,9 @@ function laid(world: number, plan: Plan): Laid {
         if (age >= GROWN_MOST) {
           const heaviest = Math.max(
             0,
-            ...kept.filter(({ draft }) => !draft.absent).map(({ draft }) => draft.physics.mass),
+            ...kept
+              .filter(({ draft }) => !draft.absent)
+              .map(({ draft }) => draft.physics.mass + draft.physics.lost),
           );
           const stirred = stirredHeight(heaviest, zone.centre.mass);
           return [
@@ -2834,12 +2837,14 @@ function laid(world: number, plan: Plan): Laid {
               orbit,
               share: draft.absent ? 0 : draft.share,
               mass: draft.absent ? 0 : draft.physics.mass,
+              laid: draft.absent ? 0 : draft.physics.mass + draft.physics.lost,
               belt: null,
             })),
           ...post.belts[level].map((belt) => ({
             orbit: Math.sqrt(belt.inner * belt.outer),
             share: 0,
             mass: 0,
+            laid: 0,
             belt,
           })),
         ];

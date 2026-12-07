@@ -94,8 +94,8 @@ const blank: Kick = { time: 600, along: 0, north: 0, out: 0, about: null, drive 
 test("a way to a moon is found, and the engine flies the ship past it at the height asked", () => {
   const { rails, named, parked } = sceneOf(32);
   const fly = createFlyer(rails);
-  const planet = named("Norar");
-  const moon = named("Keshar");
+  const planet = named("Kerath");
+  const moon = named("Artum");
   const flight = parked(planet, MOON_START);
   const kick = { ...blank, time: MOON_START + 600 };
   const { way, trouble } = found(
@@ -154,7 +154,7 @@ test("a way to another planet leaves the hold of the first and passes the second
     seek({
       rails,
       fly,
-      flight: parked(named("Artuis"), PLANET_START),
+      flight: parked(named("Hanox"), PLANET_START),
       plan: [],
       kick: { ...blank, time: PLANET_START + 600 },
       target: planet,
@@ -169,12 +169,12 @@ test("a way to another planet leaves the hold of the first and passes the second
 
 test("a way down to the body a moon circles is found from the moon", () => {
   const fly = createFlyer(rails);
-  const planet = named("Artuis");
+  const planet = named("Hanox");
   const { way } = found(
     seek({
       rails,
       fly,
-      flight: parked(named("Hamir")),
+      flight: parked(named("Noliis")),
       plan: [],
       kick: { ...blank, time: 8000 },
       target: planet,
@@ -188,7 +188,7 @@ test("a way down to the body a moon circles is found from the moon", () => {
 
 test("no way is sought to the body the ship circles, nor from a moon to another planet", () => {
   const fly = createFlyer(rails);
-  const planet = named("Artuis");
+  const planet = named("Hanox");
   const same = found(
     seek({
       rails,
@@ -206,7 +206,7 @@ test("no way is sought to the body the ship circles, nor from a moon to another 
     seek({
       rails,
       fly,
-      flight: parked(named("Hamir")),
+      flight: parked(named("Noliis")),
       plan: [],
       kick: blank,
       target: named("Kerath"),

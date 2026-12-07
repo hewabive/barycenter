@@ -309,7 +309,7 @@ export function formingOf(
       return (held * (far - near)) / (high - low);
     },
   };
-  const orbits = seedsOf(star, edge, setup.luck, setup.count);
+  const orbits = seedsOf(star, edge, setup.luck, setup.count).filter((orbit) => orbit <= disk.rim);
   const entries: Entry[] = orbits.map((orbit, id) => {
     const gathered = FREEZING.map(() => 0);
     gathered[bandOf(heatOf(born, orbit))] = SEEDS.mass;

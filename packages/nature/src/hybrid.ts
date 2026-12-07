@@ -49,6 +49,9 @@ export interface Joined {
   free: FreeDraw;
 }
 
+export const nodeOf = (world: number, zone: number, id: number) =>
+  2 * Math.PI * createRandom(mixedOf(world ^ LAYER_SALT, zone, NODES, id)).next();
+
 export const innerEdgeOf = (star: number) =>
   Math.cbrt((GRAVITY * star * (PERIOD_SPAN[1] * DAY) ** 2) / (4 * Math.PI ** 2));
 
@@ -92,10 +95,7 @@ export function joinedOf(
     !suppressed && (massOf(planet) >= least ? !drawsGiants : planet.orbit > edge);
   const kept = bodies.filter(keeps);
   const replaced = bodies.filter((planet) => !keeps(planet));
-  const nodes = kept.map(
-    (planet) =>
-      2 * Math.PI * createRandom(mixedOf(world ^ LAYER_SALT, zone, NODES, planet.id)).next(),
-  );
+  const nodes = kept.map((planet) => nodeOf(world, zone, planet.id));
   const noded = kept.map(
     (planet, at): Orbiting => ({
       mass: massOf(planet),

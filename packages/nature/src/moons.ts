@@ -490,7 +490,7 @@ export function moonsOf(
       return moons;
     }
     const own = createRandom(Math.floor(host.vigor * 0x7fffffff) ^ LAYING_SALT);
-    const birth = birthOf(bearing.beyond, laying.whole, laying.share);
+    const birth = birthOf(laying.icy, laying.whole, laying.share);
     const by = { random: own, turns: own, rare: own };
     return [...moons, kin(lead.mass, lead.orbit, false, birth, by)];
   }

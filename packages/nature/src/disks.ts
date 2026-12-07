@@ -67,6 +67,7 @@ export interface Station {
   orbit: number;
   share: number;
   mass: number;
+  laid: number;
   belt: Disk | null;
 }
 
@@ -368,7 +369,7 @@ export function nebulaOf(cloud: Cloud): Disk[] {
     ];
   });
   const stirred = stirredHeight(
-    Math.max(0, ...stations.map((station) => station.mass)),
+    Math.max(0, ...stations.map((station) => station.laid)),
     centre,
     grown,
   );

@@ -14,4 +14,4 @@
 
 ## Counts
 
-- Over 1200 made systems 32 bodies in gas of 30 Earths or more in a hundred have a ring now, 16 a dense one of 0.2 or more, 12 a thin one and 4 one under 0.02; of the bodies in gas under 30 Earths, most of them the inner layer's, 18 in a hundred have one. Of solid planets 6 in a hundred have a ring, and of moons 1. The field of a young planet added about a millisecond to laying a system, which then took about 38 ms. The two moons at the rim of a ring are there from the first break of their planet on, whether or not its ring has lasted.
+- Over 1200 made systems 32 bodies in gas of 30 Earths or more in a hundred have a ring now, 16 a dense one of 0.2 or more, 12 a thin one and 4 one under 0.02; of the bodies in gas under 30 Earths 18 in a hundred have one. Of solid planets 6 in a hundred have a ring, and of moons 1. The field of a young planet added about a millisecond to laying a system, which then took about 38 ms. The two moons at the rim of a ring are there from the first break of their planet on, whether or not its ring has lasted.

@@ -911,7 +911,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     (orbit / reference) ** -fall *
     Math.exp(-((orbit / edge) ** 2)) *
     Math.max(0, 1 - Math.sqrt(taper / orbit));
-  const condensedAt = (orbit: number) => condensedOf(heatOf(born, orbit));
+  const condensedAt = (orbit: number) => (orbit > disk.rim ? 0 : condensedOf(heatOf(born, orbit)));
   const { from, to, cells } = SOLIDS_GRID;
   const [inner, step] = [Math.log(from * edge), Math.log(to / from) / cells];
   const held = [0];

@@ -74,16 +74,20 @@ export interface Lot {
   inflow: number;
 }
 
-interface Laying {
+interface Struck {
   share: number;
   reach: number;
   whole: boolean;
 }
 
+interface Laying extends Struck {
+  icy: boolean;
+}
+
 interface Finish {
   day: number;
   before: number | null;
-  moon: Laying | null;
+  moon: Struck | null;
 }
 
 const DOUBLE_LEAST = 0.04;
@@ -331,6 +335,11 @@ export function grownGasOf(gas: number, mass: number, whole: number): number {
   return typical > 0 ? gas * Math.min(1, gasShare(mass) / typical) : 0;
 }
 
+export interface Made {
+  gas: number;
+  water?: number;
+}
+
 export function lotOf(
   mass: number,
   site: Site,
@@ -339,6 +348,7 @@ export function lotOf(
   caught = false,
   born?: number,
   wrap?: number,
+  made?: Made,
 ): Lot {
   const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
   const lit =
@@ -351,32 +361,34 @@ export function lotOf(
   const gathered = odds / (1 + odds);
   const beyond = (born ?? then.distance) > frostOf(lit) * (caught ? 1 : iceReachOf(site.around));
   const spot = random.next();
-  const delivered = beyond
-    ? amid(0.3, 0.65, spot)
-    : dampOf(
-        then.star.mass,
-        site.around,
-        spot,
-        createRandom(Math.floor(vigor * 0x7fffffff) ^ DAMP_SALT),
-      );
+  const delivered =
+    made?.water ??
+    (beyond
+      ? amid(0.3, 0.65, spot)
+      : dampOf(
+          then.star.mass,
+          site.around,
+          spot,
+          createRandom(Math.floor(vigor * 0x7fffffff) ^ DAMP_SALT),
+        ));
   random.next();
   random.next();
   const alloy = ironOf(elementsOf(site.cloud ?? SUN_MIXTURE));
   const cored = beyond ? 0 : coredOf(delivered, mass);
   const damp = delivered - cored;
   const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
-  const gas =
-    wrap ??
+  const keptOf = (share: number) =>
     Math.max(
       0,
-      gathered -
+      share -
         strippedShare(
           mass,
-          radiusOf(mass, sharesOf(gathered, damp, metal), inner, young),
+          radiusOf(mass, sharesOf(share, damp, metal), inner, young),
           site.hard ?? starSent(then.star.mass, 0.5, site.star.metals),
           then.distance,
         ),
     );
+  const gas = wrap ?? keptOf(made?.gas ?? gathered);
   const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };
   const frame = framed(core, site);
   const luck = random.next();
@@ -405,7 +417,12 @@ export function lotOf(
     turns === null || frame.fluid || !starborn(site.around)
       ? { day: turns, before: null, moon: null }
       : finishOf({ mass, gas, ...frame }, site.orbit, turns, vigor);
-  const { day: free, before, moon } = finish;
+  const { day: free, before } = finish;
+  const part = finish.moon && finish.moon.share / (1 - gas);
+  const moon = finish.moon && {
+    ...finish.moon,
+    icy: beyond && part !== null && damp * (1 + part) >= part,
+  };
   const hold = SUBMOON_REST * hillOf(site.orbit * (1 - site.stretch), mass, site.around.mass);
   const ring = ringOf(mass, frame.radius, frame.fluid, frame.bare, hold, random);
   const chance = createRandom(Math.floor(vigor * 0x7fffffff) ^ RING_SALT);
@@ -444,11 +461,11 @@ export function lotOf(
 }
 
 export function leftBy(lot: Lot): Lot {
-  const { moon, gas, beyond } = lot;
+  const { moon, gas } = lot;
   if (moon === null) {
     return lot;
   }
-  const birth = birthOf(beyond, moon.whole, moon.share);
+  const birth = birthOf(moon.icy, moon.whole, moon.share);
   return { ...lot, ...planetMix(lot, moon.share / (1 - gas), birth) };
 }
 

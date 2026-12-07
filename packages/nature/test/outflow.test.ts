@@ -303,13 +303,13 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
 const SETTLED = 8;
 
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
-  [705, "Vilis", "ice"],
-  [452, "Olshaa", null],
-  [758, "Eldon", null],
-  [364, "Hatun", null],
-  [542, "Kevea", null],
-  [249, "Morar", null],
-  [364, "Elnoon", null],
+  [89, "Elshaon", "ice"],
+  [278, "Ollis", null],
+  [117, "Nolix", null],
+  [368, "Havex", null],
+  [55, "Zetus", null],
+  [29, "Zevem", null],
+  [346, "Nonon", null],
 ];
 
 function loopsOnce(seed: number, name: string, rained: "sea" | "ice" | null): void {
@@ -343,7 +343,7 @@ test("steam rains out once and never comes back, or is never a sea, as its star 
 });
 
 test("steam that rains out early can stay a sea to 12 billion years", {
-  todo: "no world once above 1800 K keeps an early sea to 12 Gyr: none of the 25 planets of 0.5 to 1.5 Earth radii in the habitable zone of 248 stars of 4800 to 6300 K in seeds 1 to 1500 was ever above 1800 K, against 4 of 88 under the ladder: issue #190, steam.md, Known wrong",
+  todo: "no world once above 1800 K keeps an early sea to 12 Gyr: 2 of the 51 planets of 0.5 to 1.5 Earth radii in the habitable zone of 248 stars of 4800 to 6300 K in seeds 1 to 1500 have been above 1800 K, against 4 of 88 under the ladder, and neither keeps its sea, Vitus of seed 185 running away again: issue #190, steam.md, Known wrong",
 }, () => {
-  loopsOnce(298, "Arx", "sea");
+  loopsOnce(185, "Vitus", "sea");
 });

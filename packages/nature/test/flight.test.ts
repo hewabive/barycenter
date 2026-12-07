@@ -548,7 +548,7 @@ test("a forecast follows a ship out of the hold of a moon and round its planet",
   const system = surveySystem(120, { star: null });
   const rails = railsOf(system);
   const fly = createFlyer(rails);
-  const planet = system.bodies.findIndex((body) => body.name === "Olmir");
+  const planet = system.bodies.findIndex((body) => body.name === "Vidoa");
   const moon = system.bodies.find((body) => body.parent === planet);
   assert.ok(planet > 0 && moon !== undefined);
   const state = circling(rails, system, moon.id, 2e5, 0);
@@ -577,7 +577,7 @@ test("a forecast follows a ship out of the hold of a moon and round its planet",
 
 test("between a planet and its star a ship hangs where the formula says, and not for long", () => {
   const system = surveySystem(500, { star: null });
-  const id = system.bodies.findIndex((each) => each.name === "Artua");
+  const id = system.bodies.findIndex((each) => each.name === "Vith");
   const body = system.bodies[id];
   const rails = railsOf(system);
   const fly = createFlyer(rails);

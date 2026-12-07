@@ -18,3 +18,13 @@ test("the parts of every solid body agree with each other at every age", () => {
     }
   }
 });
+
+test("a planet gives the moon an impact strikes from it no more water than it holds, so none keeps more water in its air than in itself", () => {
+  for (const seed of [78, 180, 184, 187, 195]) {
+    const system = sketchSystem(seed, { star: null });
+    const found = flawsOf(system)
+      .filter(({ flaw }) => flaw === "more water in the air than in the body")
+      .map(({ body }) => `seed ${seed}, ${system.bodies[body].name}`);
+    assert.deepEqual(found, []);
+  }
+});

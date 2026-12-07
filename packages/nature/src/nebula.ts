@@ -27,6 +27,7 @@ export interface GasDisk {
   mass: number;
   radius: number;
   inner: number;
+  rim: number;
   spreading: number;
   end: number;
   massAt(time: number): number;
@@ -258,6 +259,7 @@ export function gasDiskOf(
     mass,
     radius,
     inner,
+    rim: Number.POSITIVE_INFINITY,
     spreading,
     end,
     massAt: (time) => (time < end ? mass / Math.sqrt(stretched(time)) : 0),
@@ -280,5 +282,45 @@ export function gasDiskOf(
     heatsAt,
     heatAt,
     heightAt: (orbit, time) => heightOf(heatAt(orbit, time), orbit, star.mass),
+  };
+}
+
+const thinningOf = (edge: number, orbit: number) => {
+  const root = Math.sqrt(edge / Math.max(orbit, edge));
+  return { left: 1 - root, fall: root < 1 ? root / (2 * (1 - root)) : 0 };
+};
+
+export function windowOf(disk: GasDisk, near: number, far: number, closing: number): GasDisk {
+  const inner = Math.max(disk.inner, near);
+  const rim = Math.min(disk.rim, far);
+  const end = Math.min(disk.end, closing);
+  if (inner === disk.inner && rim === disk.rim && end === disk.end) {
+    return disk;
+  }
+  const kept = (time: number) => {
+    const span = disk.radius * (1 + Math.max(0, time) / disk.spreading);
+    return taperedOf(disk.inner / span) / taperedOf(inner / span);
+  };
+  return {
+    ...disk,
+    inner,
+    rim,
+    end,
+    massAt: (time) => (time < end ? disk.massAt(time) : 0),
+    feedAt: (time) => (time < end ? disk.feedAt(time) : 0),
+    surfaceAt: (orbit, time) => {
+      if (time >= end || orbit <= inner || orbit > rim) {
+        return 0;
+      }
+      const surface = disk.surfaceAt(orbit, time);
+      return inner === disk.inner
+        ? surface
+        : (surface * thinningOf(inner, orbit).left * kept(time)) /
+            thinningOf(disk.inner, orbit).left;
+    },
+    surfaceFallAt: (orbit, time) =>
+      disk.surfaceFallAt(orbit, time) +
+      thinningOf(disk.inner, orbit).fall -
+      thinningOf(inner, orbit).fall,
   };
 }

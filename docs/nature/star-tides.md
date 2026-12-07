@@ -5,4 +5,6 @@
 
 ## Known wrong
 
-- The tide lowers the stretch of a planet on a very oval orbit without lowering its half-axis by as much, so the orbit gains angular momentum: Motua of seed 161, at a stretch of 0.93 with its nearest point at 0.54 AU, moves out by 1.3·10^-4 of its orbit at 11.3 billion years, where a tide on a star that turns slower than the orbit cannot add any. Issue #181.
+- The tide lowers the stretch of a planet on a very oval orbit without lowering its half-axis by as much, so the orbit gains angular momentum: Viveon of seed 161, at a stretch of 0.93 with its nearest point at 0.54 AU, moves out by 1.3·10^-4 of its orbit at 11.3 billion years, where a tide on a star that turns slower than the orbit cannot add any. Issue #181.
+- The record of a planet its star swallows goes on, and its star may hold it after ([spin-lock](spin-lock.md)): Rilim of seed 13 is swallowed at 4.08 billion years and held at 4.455, its day 574.5 days a moment ahead of the hold and 453.2 at it. Issue #202.
+- The day of a planet still growing is not slowed toward the day its star holds it at: Tarais of seed 60, 0.72 Earths of its 1.13 at 0.149 AU round a star of 0.32 Suns, read at 50 million years, turns in 0.130 days until held at 69.5 million years, then once in its year of 37.29 days. Issue #203.

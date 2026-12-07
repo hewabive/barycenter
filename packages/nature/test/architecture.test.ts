@@ -495,6 +495,40 @@ test("a body given its envelope keeps it: no loss at birth, none of it later", (
   }
 });
 
+test("gas a body formed with meets the loss to hard light as a drawn lot's own does; an envelope given keeps it", () => {
+  const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
+  const lotAt = (reach: number, earths: number, gas: number) => {
+    const orbit = reach * ASTRONOMICAL_UNIT;
+    const site: Site = {
+      star: sun,
+      distance: orbit,
+      around: sun,
+      orbit,
+      lent: 0,
+      stretch: 0,
+      tied: false,
+      detail: 1,
+      past: null,
+    };
+    const mass = earths * EARTH_MASS;
+    return {
+      formed: lotOf(mass, site, createRandom(3), false, false, orbit, undefined, { gas }),
+      given: lotOf(mass, site, createRandom(3), false, false, orbit, gas),
+    };
+  };
+  const close = lotAt(0.1, 4, 0.03);
+  assert.equal(close.formed.gas, 0);
+  assert.equal(close.given.gas, 0.03);
+  const temperate = lotAt(1, 1, 1e-3);
+  assert.ok(temperate.formed.gas > 0 && temperate.formed.gas < 1e-3, `${temperate.formed.gas}`);
+  const giant = lotAt(5, 300, 0.9);
+  within(giant.formed.gas / 0.9, [1 - 1e-6, 1], "a giant keeps its gas");
+  assert.deepEqual(
+    [close.formed.damp, close.formed.metal, close.formed.beyond],
+    [close.given.damp, close.given.metal, close.given.beyond],
+  );
+});
+
 test("a growing body under 3 Earths takes its envelope at the end, as heavier ones take their gas (#173)", () => {
   const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
   const orbit = 0.1 * ASTRONOMICAL_UNIT;

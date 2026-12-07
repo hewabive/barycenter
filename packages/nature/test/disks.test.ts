@@ -48,6 +48,7 @@ const planet = (orbit: number, share: number, earths: number): Station => ({
   orbit: orbit * AU,
   share,
   mass: share * earths * EARTH_MASS,
+  laid: share * earths * EARTH_MASS,
   belt: null,
 });
 
@@ -99,7 +100,7 @@ test("the gas thins, then goes from the inside out, and the dust goes with it", 
 test("what is left in the end is the belt the system keeps", () => {
   const wear = wearOf(Math.sqrt(2.1 * 3.3) * AU, SUN_MASS, GROWN_MOST);
   const belt = diskOf(2.1 * AU, 3.3 * AU, 0.05, { mass: 3e-4 * EARTH_MASS, wear });
-  const here: Station = { orbit: Math.sqrt(2.1 * 3.3) * AU, share: 0, mass: 0, belt };
+  const here: Station = { orbit: Math.sqrt(2.1 * 3.3) * AU, share: 0, mass: 0, laid: 0, belt };
   const stations = [planet(1, 1, 1), here, planet(5.2, 1, 318)];
   const at = (age: number) => nebulaOf(cloud(age, stations));
   const young = at(10).find((disk) => disk.outer > 2.2 * AU && disk.inner < 3.2 * AU);
@@ -273,7 +274,7 @@ test("a body too light to clear its orbit lies in a belt and grows slowly far ou
 test("a rocky planet is finished by an impact whose ring of rubble fades within a hundred million years", () => {
   const ringAt = (age: number) => {
     const bodies = sketchSystem(121, { star: null, age: age * MYR }).bodies;
-    const planet = bodies.find((body) => body.name === "Molir");
+    const planet = bodies.find((body) => body.name === "Kelil");
     assert.ok(planet !== undefined && planet.parent !== null);
     const { orbit } = planet.physics;
     return bodies[planet.parent].physics.disks.find(

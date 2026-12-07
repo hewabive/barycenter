@@ -235,9 +235,9 @@ test("a frozen world warms as its star brightens and stays frozen whole short of
     assert.ok(body);
     return body.physics;
   };
-  const artuth = [2.24, 2.25, 2.255, 2.26].map((age) => bodyAt(788, "Artuth", age * GIGAYEAR));
-  for (let at = 1; at < artuth.length; at++) {
-    assert.ok(artuth[at].heat > artuth[at - 1].heat && artuth[at].heat < 255, `${artuth[at].heat}`);
-    assert.equal(artuth[at].bands?.ice, 1);
+  const arlia = [2.24, 2.25, 2.255, 2.26].map((age) => bodyAt(788, "Arlia", age * GIGAYEAR));
+  for (let at = 1; at < arlia.length; at++) {
+    assert.ok(arlia[at].heat > arlia[at - 1].heat && arlia[at].heat < 255, `${arlia[at].heat}`);
+    assert.equal(arlia[at].bands?.ice, 1);
   }
 });

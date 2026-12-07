@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cloudOf } from "../src/cloud.ts";
+import { zoneOf } from "../forming/laid.ts";
+import { SUN } from "../forming/seen.ts";
+import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { mediumOf } from "../src/cores.ts";
+import { encountersOf, massOf } from "../src/encounters.ts";
 import {
   adiabaticOf,
   apartOf,
@@ -15,7 +18,20 @@ import {
   seedsOf,
   throughOf,
 } from "../src/forming.ts";
-import { corotationOf, gasDiskOf } from "../src/nebula.ts";
+import { trackOf } from "../src/infall.ts";
+import {
+  DRAWS,
+  diceOf,
+  layoutOf,
+  ownOf,
+  type Placed,
+  raisedOf,
+  ZONE_DRAWS,
+  zonedOf,
+} from "../src/layout.ts";
+import { leftBy, lotOf, type Made } from "../src/lots.ts";
+import { lifeIn } from "../src/metals.ts";
+import { corotationOf, gasDiskOf, windowOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -28,6 +44,7 @@ import {
   SUN_MASS,
 } from "../src/physics.ts";
 import { coefficientsOf } from "../src/resonance.ts";
+import { FREEZING, solidsOf } from "../src/solids.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const near = (value: number, expected: number, share: number) =>
@@ -182,4 +199,130 @@ test("what no core took stays as belts where at least half the planetesimals are
     ],
   );
   assert.equal(belts[1].gathered[0] + belts[1].gathered[1], 1.5);
+});
+
+test("a companion cuts the module's disk at the zone's edges: no gas, planetesimals or seeds outside, its gas ending with the zone's", () => {
+  const cloud = cloudOf(3);
+  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.6, 0.5);
+  assert.equal(windowOf(disk, 0, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY), disk);
+  const rim = 5 * AU;
+  const end = 0.5 * disk.end;
+  const cut = windowOf(disk, 0, rim, end);
+  assert.equal(cut.surfaceAt(1.01 * rim, 0), 0);
+  assert.equal(cut.surfaceAt(AU, 0), disk.surfaceAt(AU, 0));
+  assert.equal(cut.surfaceAt(AU, end), 0);
+  const whole = mediumOf(disk, SUN_MASS, cloud).solidsIn ?? (() => 0);
+  const within = mediumOf(cut, SUN_MASS, cloud).solidsIn ?? (() => 0);
+  assert.equal(within(1.05 * rim, 1e4 * AU), 0);
+  assert.ok(near(within(0, 0.95 * rim), whole(0, 0.95 * rim), 1e-12));
+  const made = formingOf(cut, SUN_MASS, cloud, { luck: 3, count: 16 });
+  assert.equal(made.end, end);
+  assert.ok(made.seeds < 16 && made.bodies.every(({ born }) => born <= rim), `${made.seeds}`);
+  const near1 = AU;
+  const ring = windowOf(disk, near1, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
+  assert.equal(ring.inner, near1);
+  assert.equal(ring.surfaceAt(0.99 * near1, 0), 0);
+  for (const time of [0, 0.3 * disk.end]) {
+    const massOfDisk = (gas: typeof disk) => {
+      let sum = 0;
+      for (let orbit = 0.01 * AU; orbit < 3e3 * AU; orbit *= 1.001) {
+        sum += 2 * Math.PI * orbit * orbit * 0.001 * gas.surfaceAt(orbit, time);
+      }
+      return sum;
+    };
+    assert.ok(near(massOfDisk(ring), massOfDisk(disk), 2e-3), `${time}`);
+    for (const orbit of [1.5 * AU, 4 * AU]) {
+      const step = 1e-5;
+      const fall =
+        -(
+          Math.log(ring.surfaceAt(orbit * (1 + step), time)) -
+          Math.log(ring.surfaceAt(orbit * (1 - step), time))
+        ) /
+        (2 * step);
+      assert.ok(near(fall, ring.surfaceFallAt(orbit, time), 1e-6), `${orbit / AU} ${fall}`);
+    }
+  }
+});
+
+test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water (#199)", () => {
+  let merged = 0;
+  let wet = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const zone = zoneOf(seed, SUN);
+    const mass = zone.centre.mass;
+    const metals = metalsOf(zone.cloud);
+    const laying = layoutOf(zone, diceOf(seed, 0), SUN.age, 1);
+    const placed: Placed[] = [];
+    for (let step = laying.next(); !step.done; step = laying.next(step.value.mass)) {
+      placed.push(step.value);
+    }
+    const luck = zonedOf(seed, 0, ZONE_DRAWS.module);
+    const made = formingOf(zone.gas, mass, zone.cloud, { luck });
+    const after = encountersOf(made, {
+      star: mass,
+      age: SUN.age,
+      luck,
+      surfaceAt: (time) => lifeIn(mass, metals, time).radius,
+      track: trackOf(mass, null, metals),
+    });
+    const icy = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
+    const parts = new Map(
+      made.bodies.map((body, id) => [
+        id,
+        {
+          born: body.born,
+          mass: body.solids + body.gas,
+          solids: body.solids,
+          water: body.gathered.reduce((sum, taken, band) => sum + taken * icy[band], 0),
+        },
+      ]),
+    );
+    for (const { joined } of after.encounters) {
+      for (const { from, into } of joined) {
+        const [one, two] = from.map((id) => parts.get(id));
+        assert.ok(one !== undefined && two !== undefined);
+        parts.set(into, {
+          born: (one.mass >= two.mass ? one : two).born,
+          mass: one.mass + two.mass,
+          solids: one.solids + two.solids,
+          water: one.water + two.water,
+        });
+      }
+    }
+    for (const { planet, born, water } of raisedOf(zone, made, after)) {
+      const part = parts.get(planet.id);
+      assert.ok(part !== undefined);
+      assert.equal(born, part.born);
+      if (planet.id < made.bodies.length || part.water === 0) {
+        assert.equal(water, undefined);
+        continue;
+      }
+      merged++;
+      assert.ok(water !== undefined && near(water, part.water / part.solids, 1e-9), `${water}`);
+      const body = placed.find(({ kind, orbit }) => kind === "module" && orbit === planet.orbit);
+      if (body === undefined) {
+        continue;
+      }
+      const lotWith = (given: Made) =>
+        leftBy(
+          lotOf(
+            body.mass,
+            body.site,
+            ownOf(body.seed, DRAWS.lot),
+            false,
+            false,
+            born,
+            undefined,
+            given,
+          ),
+        );
+      const gas = planet.gas / massOf(planet);
+      assert.deepEqual(body.lot, lotWith({ gas, water }));
+      if (water > 0.01) {
+        wet++;
+        assert.notEqual(body.lot.damp, lotWith({ gas }).damp);
+      }
+    }
+  }
+  assert.ok(merged > 5 && wet > 2, `${merged} ${wet}`);
 });

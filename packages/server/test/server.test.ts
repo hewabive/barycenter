@@ -120,7 +120,7 @@ test("what nature says of a body keeps its digits on the wire", async () => {
     const welcome = await client.next("welcome");
     const { outline } = welcome;
     let rained = 0;
-    for (const seed of [1, 2, 3, 4, 31, 36]) {
+    for (const seed of [1, 2, 3, 4, 5, 31, 36]) {
       const { bodies } = sketchSystem(seed, { star: null });
       const system = { ...outline.system, bodies };
       const sent = encode({ ...welcome, outline: { ...outline, system } });

@@ -150,8 +150,8 @@ const ONCE_BARE: [seed: number, name: string, light: number][] = [
   [236, "Hadox", 9331],
   [124, "Oll", 17480],
   [294, "Zelil", 27990],
-  [107, "Ketuis", 101600],
-  [138, "Kenoon", 205800],
+  [1100, "Oltux", 110100],
+  [160, "Suram", 185700],
 ];
 
 test("steam stays with a body that binds it, however hot the top of its air", () => {
@@ -168,7 +168,7 @@ test("steam stays with a body that binds it, however hot the top of its air", ()
 });
 
 const ONCE_ALTERNATING: [seed: number, name: string][] = [
-  [121, "Rimith"],
+  [121, "Motun"],
   [156, "Tarar"],
   [169, "Arlin"],
 ];

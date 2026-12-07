@@ -17,18 +17,25 @@ import {
 import { kindled } from "../src/kindling.ts";
 import { ageIn, lifeIn } from "../src/metals.ts";
 import { frostOf, lifeOf, mainOf, SUN_RADIUS, starDawn, starSpan, YEAR } from "../src/physics.ts";
+import { TRIM_DIGITS } from "../src/trims.ts";
 import type { Body } from "../src/types.ts";
 import { closestOf, SEEDS } from "./systems.ts";
 
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
+const trimmedOf = (value: number) =>
+  value === 0 ? 0 : 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) + 1 - TRIM_DIGITS);
+const trimmedShareOf = (...values: number[]) =>
+  values.reduce((sum, value) => sum + trimmedOf(value) / Math.abs(value), 0);
 const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
 const sunAt = (seed: number, age: number) => ageIn(SUN_MASS, metalsAt(seed), age);
+
+const AGED_SEEDS = [...SEEDS, 21];
 
 test("a system can be given the age of its star", () => {
   let icy = 0;
   let dried = 0;
   let lone = 0;
-  for (const seed of SEEDS) {
+  for (const seed of AGED_SEEDS) {
     const system = surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, 11.39 * GIGAYEAR) });
     const centre = system.bodies[0].physics;
     const calm = system.bodies.every((body) => body.passages.length === 0);
@@ -50,10 +57,10 @@ test("a system can be given the age of its star", () => {
     }
   }
   assert.ok(icy > 3 && dried > 1, `${icy} bodies kept the ice they formed of, ${dried} lost it`);
-  assert.ok(lone >= 8, `${lone} of ${SEEDS.length} stars were left alone by their companions`);
+  assert.ok(lone >= 8, `${lone} of ${AGED_SEEDS.length} stars were left alone by their companions`);
 });
 
-const OUTWARD = ["161 Motua"];
+const OUTWARD = ["161 Viveon"];
 
 test("a system is the same at every age, less what its star and its tides took", () => {
   const outward = new Set<string>();
@@ -134,7 +141,9 @@ test("a system is the same at every age, less what its star and its tides took",
           const drawn = body.physics.orbit < 0.99 * once.physics.orbit;
           assert.ok(lost >= -(drawn ? 1e-4 : 1e-9) * mass, `${label}, ${body.name} grew`);
           assert.ok(lost <= once.physics.ice * once.physics.mass * (1 + 1e-4) + 1e-4 * mass, label);
-          assert.ok(Math.abs((iron * mass) / (once.physics.iron * once.physics.mass) - 1) < 1e-4);
+          const kept = (iron * mass) / (once.physics.iron * once.physics.mass);
+          const trimmed = trimmedShareOf(iron, mass, once.physics.iron, once.physics.mass);
+          assert.ok(Math.abs(kept - 1) <= trimmed, `${label}, ${body.name}: iron ${kept}`);
         }
       }
       if (!lone) {
@@ -188,13 +197,13 @@ test("a system is the same at every age, less what its star and its tides took",
 });
 
 test("the tide of a star gives a planet on a very oval orbit no angular momentum", {
-  todo: "Motua (seed 161) moves out by 1.3e-4 of its orbit at 11.3 billion years: issue #181, star-tides.md, Known wrong",
+  todo: "Viveon (seed 161) moves out by 1.3e-4 of its orbit at 11.3 billion years: issue #181, star-tides.md, Known wrong",
 }, () => {
   const at = (age: number) =>
     surveySystem(161, { star: SUN_MASS, age: sunAt(161, age * GIGAYEAR) }).bodies;
-  const once = at(4.5).find((body) => body.name === "Motua");
+  const once = at(4.5).find((body) => body.name === "Viveon");
   const late = at(11.3);
-  const now = late.find((body) => body.name === "Motua");
+  const now = late.find((body) => body.name === "Viveon");
   assert.ok(once !== undefined && now !== undefined);
   const wider = (girthOf(now) * late[0].physics.mass) / (girthOf(once) * SUN_MASS);
   assert.ok(wider < 1 + 1e-4, `moved out ${wider}`);
@@ -287,10 +296,9 @@ test("a system grows out of the disk of its young star", () => {
           `${label}, ${body.name} is of the grown system`,
         );
         const full = tided.has(body.name) ? body : (end ?? body);
-        assert.ok(
-          body.physics.mass <= full.physics.mass + full.physics.lost,
-          `${label}, ${body.name}`,
-        );
+        const { mass, lost } = full.physics;
+        const slack = trimmedOf(body.physics.mass) + trimmedOf(mass) + trimmedOf(lost);
+        assert.ok(body.physics.mass <= mass + lost + slack, `${label}, ${body.name}`);
         assert.equal(body.seed, (end ?? body).seed, label);
         if (body.parent !== null && !starborn(body.physics)) {
           const host = system.bodies[body.parent].physics;
