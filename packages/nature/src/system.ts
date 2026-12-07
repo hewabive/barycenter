@@ -68,7 +68,7 @@ import {
   heavyOf,
   INNER_EDGE,
   type LaidBy,
-  type Layout,
+  type LaidFrom,
   type Leaning,
   type Ledger,
   layoutOf,
@@ -82,6 +82,7 @@ import {
   tiedReach,
   wedgeOf,
   ZONE_DRAWS,
+  type Zoning,
   zonedOf,
 } from "./layout.ts";
 import { fedOf, lineageOf, woundOf } from "./life.ts";
@@ -240,6 +241,7 @@ export interface Plan {
   star: number | null;
   age?: number | null;
   detail?: number;
+  layout?: LaidFrom;
 }
 
 export const SYSTEM_SALT = 0x5bd1e995;
@@ -350,6 +352,7 @@ interface Laid {
 
 export interface Zoned {
   star: string;
+  by: "module" | "layer";
   pair: boolean;
   free: Freed;
   ledger: Ledger | null;
@@ -409,6 +412,7 @@ function crowdedOf(inner: Row, outer: Row, born: number, now: number): boolean {
 
 function laid(world: number, plan: Plan): Laid {
   const detail = detailOf(plan);
+  const laidFrom = plan.layout ?? "process";
   const random = createRandom(world ^ SYSTEM_SALT);
   const taken = new Set<string>();
   const marks = createRandom(world ^ MARK_SALT);
@@ -1318,11 +1322,11 @@ function laid(world: number, plan: Plan): Laid {
   };
   let trojans = rare.next() < TROJAN_PLANETS;
 
-  const laidZones: { id: number; pair: boolean; layout: Layout }[] = [];
+  const laidZones: { id: number; pair: boolean; layout: Zoning }[] = [];
   const lay = (zone: Zone): { belts: Disk[]; row: Row[] } => {
     const star = zone.centre;
     const row: Row[] = [];
-    const laying = layoutOf(zone, diceOf(world, zoneAt.get(zone) ?? 0), prime, detail);
+    const laying = layoutOf(zone, diceOf(world, zoneAt.get(zone) ?? 0), prime, detail, laidFrom);
     let placing = laying.next();
     while (!placing.done) {
       const placed = placing.value;
@@ -3882,6 +3886,7 @@ function laid(world: number, plan: Plan): Laid {
   }));
   const zones = laidZones.map(({ id, pair, layout }) => ({
     star: names[id],
+    by: layout.by,
     pair,
     free: layout.free,
     ledger: layout.ledger,
@@ -3907,7 +3912,8 @@ function laidFor(world: number, plan: Plan, survey: boolean): Laid {
     kept.world === world &&
     Object.is(kept.plan.star, plan.star) &&
     Object.is(kept.plan.age, plan.age) &&
-    detailOf(kept.plan) === detailOf(plan)
+    detailOf(kept.plan) === detailOf(plan) &&
+    (kept.plan.layout ?? "process") === (plan.layout ?? "process")
   ) {
     return kept.made;
   }

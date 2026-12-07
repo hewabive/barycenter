@@ -34,7 +34,8 @@ interface Kept {
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const KEPT = new URL("../docs/limits.json", import.meta.url);
 const SOURCES = "docs/sources.md";
-const CENSUS = "docs/generated/census.md";
+const CENSUS = /^docs\/generated\/census(?:-\w+)?\.md$/;
+const CENSUS_COMMAND = /`(pnpm census[^`]*)`/;
 const LEFT_OUT = new Set(["node_modules", "dist", "saves", ".git"]);
 const SHOWN = 12;
 
@@ -147,12 +148,15 @@ function tell(): void {
         : `${rule}: ${counts[rule]} found, ${allowed[rule]} allowed; pnpm run docs --accept lowers it.`,
     );
   }
-  const head = files.includes(CENSUS) ? read(CENSUS).split("\n")[0] : "";
   const made = ["../src/", "../census/"].map((folder) =>
     digestOf(new URL(folder, import.meta.url)),
   );
-  if (!made.every((digest) => head.includes(digest))) {
-    print(`warning: ${CENSUS} is not made from the present code; pnpm census makes it again.`);
+  for (const census of files.filter((file) => CENSUS.test(file))) {
+    const head = read(census).split("\n")[0];
+    if (!made.every((digest) => head.includes(digest))) {
+      const command = CENSUS_COMMAND.exec(head)?.[1] ?? "pnpm census";
+      print(`warning: ${census} is not made from the present code; ${command} makes it again.`);
+    }
   }
   const pairs = pages.reduce((sum, page) => sum + comparable(page, known).length, 0);
   const seconds = ((performance.now() - start) / 1000).toFixed(2);

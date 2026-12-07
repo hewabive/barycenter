@@ -2,16 +2,16 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { summed, type Tally, tallyOf } from "../census/rows.ts";
-import { type Chosen, headOf, SETS, seedsOf, sheetOf, sourceNow } from "../census/sheet.ts";
+import { type Chosen, headOf, SETS, SHEETS, seedsOf, sheetOf, sourceNow } from "../census/sheet.ts";
+import { LAID_FROM, type LaidFrom } from "../src/index.ts";
 
-const SHEET = new URL("../../../docs/generated/census.md", import.meta.url);
-const SHOWN = "docs/generated/census.md";
 const PARTS = 4;
 const SYSTEMS = 1500;
 
 const { values } = parseArgs({
   options: {
     set: { type: "string", default: "first" },
+    layout: { type: "string", default: "process" },
     systems: { type: "string", default: String(SYSTEMS) },
     jobs: { type: "string", default: String(PARTS) },
     print: { type: "boolean", default: false },
@@ -21,26 +21,40 @@ const { values } = parseArgs({
 });
 
 const chosen = (Object.keys(SETS) as Chosen[]).find((set) => set === values.set);
+const laidFrom = LAID_FROM.find((layout) => layout === values.layout);
 const systems = Number(values.systems);
 const jobs = Number(values.jobs);
 if (
   chosen === undefined ||
+  laidFrom === undefined ||
   !(Number.isInteger(systems) && systems >= 1) ||
   !(Number.isInteger(jobs) && jobs >= 1 && jobs <= PARTS)
 ) {
   throw new Error(
-    `Use --set ${Object.keys(SETS).join("|")} --systems 1.. --jobs 1..${PARTS} ` +
-      "[--print] [--check], each optional.",
+    `Use --set ${Object.keys(SETS).join("|")} --layout ${LAID_FROM.join("|")} --systems 1.. ` +
+      `--jobs 1..${PARTS} [--print] [--check], each optional.`,
   );
 }
 const set: Chosen = chosen;
+const layout: LaidFrom = laidFrom;
+const SHOWN = SHEETS[layout];
+const SHEET = new URL(`../../../${SHOWN}`, import.meta.url);
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
 function hire(part: number): Promise<Tally> {
-  const told = ["--set", set, "--systems", String(systems), "--part", String(part)];
+  const told = [
+    "--set",
+    set,
+    "--layout",
+    layout,
+    "--systems",
+    String(systems),
+    "--part",
+    String(part),
+  ];
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [process.argv[1], ...told], {
       stdio: ["ignore", "pipe", "inherit"],
@@ -91,7 +105,7 @@ async function make(head: string): Promise<void> {
     process.stdout.write(sheet);
     return;
   }
-  if (headOf(sourceNow(), set, systems) !== head) {
+  if (headOf(sourceNow(), set, systems, layout) !== head) {
     throw new Error("The code changed while its systems were counted; nothing is written.");
   }
   mkdirSync(new URL("./", SHEET), { recursive: true });
@@ -102,9 +116,9 @@ async function make(head: string): Promise<void> {
 if (values.part !== undefined) {
   const part = Number(values.part);
   const seeds = seedsOf(set, systems).filter((_, at) => at % PARTS === part);
-  process.stdout.write(JSON.stringify(tallyOf(seeds)));
+  process.stdout.write(JSON.stringify(tallyOf(seeds, layout)));
 } else {
-  const head = headOf(sourceNow(), set, systems);
+  const head = headOf(sourceNow(), set, systems, layout);
   if (values.check) {
     check(head);
   } else {

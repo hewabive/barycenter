@@ -46,6 +46,7 @@ import {
 } from "@barycenter/nature";
 import { Vector3 } from "three";
 import { BUGGY_REACH, createBuggy } from "./buggy.ts";
+import { layoutNamed } from "./choice.ts";
 import { createCourse, type Frame, type Sight } from "./course.ts";
 import { CRAFT_REACH, createCraft } from "./craft.ts";
 import { button, el, required, write } from "./dom.ts";
@@ -283,12 +284,16 @@ const given = Number.parseFloat(query.get("star") ?? "");
 const starMass = Number.isFinite(given) && given > 0 ? Math.min(60, Math.max(0.013, given)) : null;
 const old = Number.parseFloat(query.get("age") ?? "");
 const starAge = Number.isFinite(old) && old > 0 ? Math.min(13, Math.max(1e-4, old)) : null;
+const layout = layoutNamed(query.get("layout"));
 const search = new URLSearchParams({ seed: String(seed) });
 if (starMass !== null) {
   search.set("star", String(starMass));
 }
 if (starAge !== null) {
   search.set("age", String(starAge));
+}
+if (layout !== "process") {
+  search.set("layout", layout);
 }
 const wished = query.get("body");
 const lofty = Number.parseFloat(query.get("height") ?? "");
@@ -307,6 +312,7 @@ history.replaceState(null, "", `?${search}`);
 const survey = surveySystem(seed, {
   star: starMass === null ? null : starMass * SUN_MASS,
   age: starAge === null ? null : starAge * GIGAYEAR,
+  layout,
 });
 const system = {
   ...survey,

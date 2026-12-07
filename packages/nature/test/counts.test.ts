@@ -134,11 +134,16 @@ test("the counts of parts of a set add up to those of the whole", () => {
 test("the sheet says what it was made from and each number with what it is of", () => {
   assert.deepEqual(seedsOf("first", 3), [1, 2, 3]);
   assert.deepEqual(seedsOf("document", 3), [13, 7932, 15851]);
-  const head = headOf({ code: "ab", rows: "cd" }, "first", 1500);
+  const head = headOf({ code: "ab", rows: "cd" }, "first", 1500, "process");
   const tally = Object.fromEntries(ROWS.map(({ id }) => [id, id === "bodies" ? 12345 : 7]));
   const lines = sheetOf(head, tally).split("\n");
   assert.equal(lines[0], head);
-  assert.match(head, / ab,.* cd: 1500 systems of the set first /);
+  assert.match(
+    head,
+    /^Made by `pnpm census` .* ab,.* cd: 1500 systems of the set first .* process layout/,
+  );
+  const empirical = headOf({ code: "ab", rows: "cd" }, "first", 1500, "empirical");
+  assert.match(empirical, /^Made by `pnpm census --layout empirical` .* empirical layout\.$/);
   assert.ok(lines.some((line) => line.startsWith("| `solid` | 7 | 12 345 `bodies` | ")));
   assert.equal(lines.length, ROWS.length + 5);
 });

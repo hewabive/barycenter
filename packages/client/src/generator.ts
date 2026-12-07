@@ -80,6 +80,16 @@ import {
   YEAR,
 } from "@barycenter/nature";
 import { Vector3 } from "three";
+import {
+  AGE_LEAST,
+  AGE_MOST,
+  address,
+  type Choice,
+  choiceOf,
+  layoutNamed,
+  RUN_NAMES,
+  runOf,
+} from "./choice.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
 import {
   DENSE_STAR,
@@ -137,10 +147,7 @@ const MATTERS: Record<Matter, string> = {
 };
 const ROCK_GRAIN = 3000;
 const ICE_GRAIN = 900;
-const AGE_LEAST = 1e-4;
-const AGE_MOST = 13;
 const DETAILED = 8;
-const DETAIL_MOST = 16;
 const FPS_SPAN = 0.5;
 const COPIED_FOR = 1500;
 const AT_REST = "at rest";
@@ -148,7 +155,6 @@ const SOLAR_AGE = 4.567;
 const HELD_OUT = "held out (solar-system.md)";
 const HELD_OUT_BODIES = ["Venus", "Mars"];
 const HELD_OUT_TIDES = ["Titan"];
-const RUN_NAMES = Object.keys(RUNS) as RunName[];
 const RUN_TOLD: Record<RunName, string> = {
   R0: "published budgets",
   R1: "dry and lean",
@@ -161,50 +167,6 @@ const RUN_TOLD: Record<RunName, string> = {
   tuned: "the Earth by the model's defaults",
 };
 
-interface Choice {
-  seed: number;
-  star: number | null;
-  age: number | null;
-  real: boolean;
-  detail: number;
-  run: RunName | null;
-}
-
-const runOf = (asked: string | null): RunName => RUN_NAMES.find((name) => name === asked) ?? "R0";
-
-const choiceOf = (search: string): Choice => {
-  const query = new URLSearchParams(search);
-  const asked = Number.parseInt(query.get("seed") ?? "", 10);
-  const given = Number.parseFloat(query.get("star") ?? "");
-  const old = Number.parseFloat(query.get("age") ?? "");
-  const finer = Number.parseInt(query.get("detail") ?? "", 10);
-  return {
-    seed: Number.isFinite(asked) ? asked : Math.floor(Math.random() * 1e6),
-    star: Number.isFinite(given) && given > 0 ? Math.min(60, Math.max(0.013, given)) : null,
-    age: Number.isFinite(old) && old > 0 ? Math.min(AGE_MOST, Math.max(AGE_LEAST, old)) : null,
-    real: query.get("scale") === "real",
-    detail: Number.isFinite(finer) ? Math.min(DETAIL_MOST, Math.max(1, finer)) : 1,
-    run: query.get("system") === "sun" ? runOf(query.get("run")) : null,
-  };
-};
-const address = (next: Choice) => {
-  const search = new URLSearchParams(
-    next.run === null ? { seed: String(next.seed) } : { system: "sun", run: next.run },
-  );
-  if (next.star !== null && next.run === null) {
-    search.set("star", String(next.star));
-  }
-  if (next.age !== null && next.run === null) {
-    search.set("age", String(next.age));
-  }
-  if (next.real) {
-    search.set("scale", "real");
-  }
-  if (next.detail > 1) {
-    search.set("detail", String(next.detail));
-  }
-  return `?${search}`;
-};
 const make = (next: Choice) => {
   const plan = {
     star: next.star === null ? null : next.star * SUN_MASS,
@@ -214,7 +176,8 @@ const make = (next: Choice) => {
   if (next.run !== null) {
     return next.real ? solarSurvey(next.run, plan) : solarSketch(next.run, plan);
   }
-  return next.real ? surveySystem(next.seed, plan) : sketchSystem(next.seed, plan);
+  const laid = { ...plan, layout: next.layout };
+  return next.real ? surveySystem(next.seed, laid) : sketchSystem(next.seed, laid);
 };
 const noticeOf = (next: Choice) =>
   next.run !== null
@@ -1448,6 +1411,14 @@ const ageLabel = el(
   ageSlide,
   ageRead,
 );
+const LAYOUT_TITLE =
+  "How the planets are laid: by the processes that form them, or drawn from fits to the statistics of known planets";
+const layoutField = el(
+  "select",
+  {},
+  el("option", { value: "process" }, "Process"),
+  el("option", { value: "empirical" }, "Empirical"),
+);
 const go = (next: number, scale = choice.real, detail = choice.detail, run = choice.run) => {
   const mass = Number.parseFloat(starField.value);
   const age = Number.parseFloat(ageField.value);
@@ -1458,6 +1429,7 @@ const go = (next: number, scale = choice.real, detail = choice.detail, run = cho
       age: Number.isFinite(age) && age > 0 ? age : null,
       real: scale,
       detail,
+      layout: layoutNamed(layoutField.value),
       run,
     }),
   );
@@ -1490,6 +1462,7 @@ ageSlide.addEventListener("change", () => {
   ageField.value = (10 ** Number(ageSlide.value)).toPrecision(3);
   go(read());
 });
+layoutField.addEventListener("change", () => go(read()));
 addEventListener("popstate", () => open(choiceOf(location.search)));
 
 const topbar = required<HTMLElement>("#topbar");
@@ -1619,6 +1592,7 @@ topbar.append(
       starField,
     ),
     ageLabel,
+    marked(el("label", { title: LAYOUT_TITLE }, "Layout", layoutField), "layout"),
     scale,
     finer,
     cutter,
@@ -1714,6 +1688,9 @@ const settle = (kept: number | null) => {
   starField.value = choice.star === null ? "" : String(choice.star);
   ageField.value =
     choice.run !== null ? String(SOLAR_AGE) : choice.age === null ? "" : String(choice.age);
+  if (choice.run === null) {
+    layoutField.value = choice.layout;
+  }
   ageField.disabled = choice.run !== null;
   ageSlide.disabled = choice.run !== null;
   ageLabel.title = choice.run !== null ? SOLAR_AGE_TITLE : AGE_TITLE;
@@ -1780,7 +1757,10 @@ const settle = (kept: number | null) => {
 const aged = (next: Choice) =>
   next.real === choice.real &&
   (next.run === null
-    ? choice.run === null && next.seed === choice.seed && next.star === choice.star
+    ? choice.run === null &&
+      next.seed === choice.seed &&
+      next.star === choice.star &&
+      next.layout === choice.layout
     : choice.run !== null);
 const survivor = (body: Body, from: Body[]): Body | null =>
   system.bodies.find((other) => other.name === body.name) ??

@@ -1,10 +1,17 @@
 # The layout of planets
 
+## Two layouts
+
+- A system is laid in one of two layouts, never both in one system ([aims](../aims.md)): by processes, the default, or empirically, a reference beside them. Its plan names it (`layout` of `Plan`, `process` unless told `empirical`), and the record of each of its zones says which way laid it (`by` of `Zoned`: the module or the layer).
+- In the process layout a zone round a centre of 0.1 to 2 Suns (`MODULE_STARS`), the stars [forming](forming.md) is run for, is laid by the module alone; any other by the layer.
+- In the empirical layout every zone is laid by the layer, whatever the mass of its centre. Its bodies have no history of forming: each is born where it is drawn and stands there from its birth on, and all that follows keeps the rules of the process layout.
+- `pnpm census --layout empirical` counts it in [its own census](../generated/census-empirical.md), beside the [census](../generated/census.md) of the process layout.
+
 ## Zones
 
 - Planets are laid in every zone the stars leave: round a star inside its nearest companion, round a group between two companions, and round all. The planets of a companion lie in the plane of its disk and those round a group in the plane of its orbit, each given the light of the stars outside its zone at their mean distances.
 - Each zone draws from streams of its own, by the order in which the stars make the zones (`zonedOf`), and each body from a stream of its own, the zone's and its slot, from which its make, its growth, its tilt, its moons and its leans are drawn: a body added or gone moves no other body and no other zone.
-- A zone round a centre of 0.1 to 2 Suns (`MODULE_STARS`), the stars [forming](forming.md) is run for, is laid by the module alone; any other by the layer. Round a group the centre is the group's mass with the light of all and the colour of the heavier.
+- The layout of the system, and in the process layout the mass of the centre, decides whether the module or the layer lays a zone (above). Round a group the centre is the group's mass with the light of all and the colour of the heavier.
 
 ## The module
 
@@ -20,8 +27,8 @@
 
 ## The layer
 
-- A zone round a centre under 0.1 Suns or over 2, which [forming](forming.md) is not run for, keeps the bodies of the ladder (below) beyond 300 days under 30 Earths, its belts and its brown dwarf, and takes its giants from `giantsOf` and the planets under 30 Earths inside 300 days from `innerAmongOf` beside them, carried there as [architecture](architecture.md) marks. Round a centre under 0.1 Suns no drawn body is heavier than the ladder's heaviest (below). Round one star it draws its free planets by `freeOf` (below).
-- So these zones mix the fits of [architecture](architecture.md) with the ladder in one system (issue #204).
+- A zone of the layer keeps the bodies of the ladder (below) beyond 300 days under 30 Earths, its belts and its brown dwarf, and takes its giants from `giantsOf` and the planets under 30 Earths inside 300 days from `innerAmongOf` beside them, carried there as [architecture](architecture.md) marks. Round a centre under 0.1 Suns no drawn body is heavier than the ladder's heaviest (below). Round one star it draws its free planets by `freeOf` (below).
+- So these zones mix the fits of [architecture](architecture.md) with the ladder in one system (issue #204). In the process layout they are the zones round a centre under 0.1 Suns or over 2, which [forming](forming.md) is not run for; in the empirical layout, every zone.
 
 ## Free planets
 
@@ -52,6 +59,7 @@
 
 - The targets of issue #33 are counted by `pnpm census` in the rows named below (`census/targets.ts` in `packages/nature`). A planet there is a body under 13 Jupiters circling a star directly, with its true mass, seen edge on, and every one is counted, where surveys see the least mass and only what passes their limits; no row mends that.
 - A target holds while each bin of its own binning is within a factor of two, a slope within twice its error and the planets thrown out within the error of Sumi and others (2023) (chosen for play, wide until the final calibration). T3 is flat by construction, as the masses of planets know no metals, though stars have those of their cloud.
+- In the empirical layout T1, T2, T12 and the giants' rows of T9 count what the layer draws from the very works they are judged by ([architecture](architecture.md)), so their pass there proves nothing.
 - T1, giants by distance (`giants-sun-0.03` to `giants-sun-16` over `suns`, stars in their prime of 0.8 to 1.25 Suns): Fulton and others (2021, their figure 2) give planets of 30 to 6000 Earths of least mass a hundred stars, in pairs of their bins, as 2.3 from 0.03 to 0.105 AU, 2.6 to 0.37, 7.2 to 1.3, 9.9 to 4.6, 8.1 to 16 and 2.9 (0 to 7.7) to 30 (summed here), and 14.1 between 2 and 8 AU and 8.9 between 8 and 32. The giants are the module's, round a Sun as round every star of 0.1 to 2 Suns.
 - T2, giants by the mass of the star (`stars-light-giant`, `suns-giant` and `stars-heavy-giant` over `stars-light`, `suns` and `stars-heavy`): Johnson and others (2010, their equation 1 and table 1) give the share of stars with a planet inside 2.5 AU that moves them by more than 20 m/s as 0.07 (0.06 to 0.08) times the mass in Suns to the power 1.0 (0.7 to 1.3) times 10 to the power 1.2 (1.0 to 1.4) [Fe/H]: 2.5 ± 0.9, 6.5 ± 0.7 and 11 ± 2 percent in bins about 0.4, 1.0 and 1.6 Suns (their section 6.2). The module's, rising more steeply with the star (issue #166).
 - T3, giants by metals (`suns-fischer-poor` and `suns-fischer-rich` over `suns-poor` and `suns-rich`): Fischer and Valenti (2005, their figure 4) find a planet of a period under 4 years moving its star by more than 30 m/s around 2.4 percent of FGK stars of [Fe/H] −0.5 to 0, 5.6 from 0 to +0.25 and 14.8 from +0.25 to +0.5, and fit 0.03 times 10 to the power 2.0 [Fe/H], with no error; Johnson and others (2010) give the power 1.2 (1.0 to 1.4). Flat by construction: the masses of planets are drawn without the metals of the star.
@@ -73,5 +81,6 @@
 - Bodies the module leaves on orbits that cross those of their neighbours are kept so, though such orbits meet and more encounters would end them: 60 pairs of neighbours round the first star cross in 42 of seeds 1 to 150, 39 of them with one of the two on a stretch above 0.5. Issue #182.
 - In seeds 1 to 150, 245 of 1173 bodies round a first star have a stretch above 0.15, against 68 of 788 under the ladder, and their mean stretch is 0.105 against 0.056; 271 of 1238 lean more than 0.15 radians from the plane of the system, against 126 of 852. Issue #182.
 - Bodies the module leaves stretched are lost when every body pulls on every other, each a body stretched 0.4 or more or its neighbour, as `pnpm stability` counts ([architecture](../architecture.md), Stability): seed 5 loses Rishaon, 0.036 Earths stretched 0.99 across the orbits of Kelith and Olveth, after 0.93 of its turns, a loss the check that follows six systems for three hundred turns does not show, as the answer of a trial hangs on how many turns it is asked for: none in 300, at 1.97 of its turns in 1250. Issues #194 and #216.
-- The zones of the layer, round a centre under 0.1 Suns or over 2, a group's whole mass counted, mix the ladder with planets drawn from fits in one system, which [aims](../aims.md) keeps apart: [forming](forming.md) is not run for them. Eldois and Rilith of seed 43 are laid at 692 and 3214 AU round Kerath, a companion of 0.071 Suns at 1730 K, so far that its light there is less than a lamp's. Issue #204.
+- In the process layout the zones of the layer, round a centre under 0.1 Suns or over 2, a group's whole mass counted, mix the ladder with planets drawn from fits in one system, which [aims](../aims.md) keeps apart: [forming](forming.md) is not run for them. Eldois and Rilith of seed 43 are laid at 692 and 3214 AU round Kerath, a companion of 0.071 Suns at 1730 K, so far that its light there is less than a lamp's. Issue #204.
+- In the empirical layout not every body is drawn from a fit. Each zone keeps the ladder's bodies under 30 Earths beyond 300 days, outside the span of the fits of [architecture](architecture.md), with its belts and its brown dwarf, which are rules of play. No fit lays the planets under 30 Earths beyond 300 days, those of the habitable zone of a star like the Sun and the cold ones farther out, and the giants of stars outside the masses their fits hold for are carried there ([architecture](architecture.md), Giants). Issue #219.
 - A body the encounters merged is beyond the frost line or inside it by its birth place alone, whatever water its parts gathered, and that line decides how much of its water goes into its core and which gases it gives off. In seeds 1 to 200, 79 of the 444 merged bodies beyond the line hold less than 0.15 water, and 31 of the 80 inside it 0.15 or more. A body beyond the line is not walked ([water](water.md) W1), so no heat dries it: Kelim of seed 9 round the Sun, merged at 4.57 AU with 0.197 of water, keeps all of it at 804 K under its red giant at 11.39 billion years. Issue #210.

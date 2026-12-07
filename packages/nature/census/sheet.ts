@@ -1,5 +1,11 @@
+import type { LaidFrom } from "../src/index.ts";
 import { digestOf } from "./digest.ts";
 import { ROWS, type Tally } from "./rows.ts";
+
+export const SHEETS: Record<LaidFrom, string> = {
+  process: "docs/generated/census.md",
+  empirical: "docs/generated/census-empirical.md",
+};
 
 export const SETS = {
   first: { says: "seeds 1 and up", seedAt: (at: number) => at + 1 },
@@ -27,11 +33,17 @@ export function seedsOf(chosen: Chosen, systems: number): number[] {
   return Array.from({ length: systems }, (_, at) => SETS[chosen].seedAt(at));
 }
 
-export function headOf({ code, rows }: Source, chosen: Chosen, systems: number): string {
+export function headOf(
+  { code, rows }: Source,
+  chosen: Chosen,
+  systems: number,
+  layout: LaidFrom,
+): string {
+  const command = layout === "process" ? "pnpm census" : `pnpm census --layout ${layout}`;
   return (
-    `Made by \`pnpm census\` from \`packages/nature/src\` ${code}, by the rows of ` +
+    `Made by \`${command}\` from \`packages/nature/src\` ${code}, by the rows of ` +
     `\`packages/nature/census\` ${rows}: ${systems} systems of the set ${chosen} ` +
-    `(${SETS[chosen].says}).`
+    `(${SETS[chosen].says}) in the ${layout} layout.`
   );
 }
 

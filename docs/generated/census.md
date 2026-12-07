@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 3c5caef37b35926d, by the rows of `packages/nature/census` d2e38d249bd56766: 1500 systems of the set first (seeds 1 and up).
+Made by `pnpm census` from `packages/nature/src` fb2f0c3948ea5c69, by the rows of `packages/nature/census` 6fef4d569da2db27: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |

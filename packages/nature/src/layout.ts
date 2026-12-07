@@ -147,6 +147,10 @@ export function diceOf(world: number, zone: number): Dice {
 
 export type LaidBy = "ladder" | "module" | "inner" | "giant";
 
+export type LaidFrom = "process" | "empirical";
+
+export const LAID_FROM: LaidFrom[] = ["process", "empirical"];
+
 export interface Placed {
   orbit: number;
   mass: number;
@@ -197,6 +201,10 @@ export interface Layout {
   belted: number[];
   free: Freed;
   ledger: Ledger | null;
+}
+
+export interface Zoning extends Layout {
+  by: "module" | "layer";
 }
 
 export interface Leaning {
@@ -1000,8 +1008,10 @@ export function* layoutOf(
   dice: Dice,
   prime: number,
   detail: number,
-): Generator<Placed, Layout, number> {
+  from: LaidFrom = "process",
+): Generator<Placed, Zoning, number> {
   const suns = zone.centre.mass / SUN_MASS;
-  const served = suns >= MODULE_STARS[0] && suns <= MODULE_STARS[1];
-  return yield* (served ? moduleOf : layerOf)(zone, dice, prime, detail);
+  const served = from === "process" && suns >= MODULE_STARS[0] && suns <= MODULE_STARS[1];
+  const layout = yield* (served ? moduleOf : layerOf)(zone, dice, prime, detail);
+  return { ...layout, by: served ? "module" : "layer" };
 }

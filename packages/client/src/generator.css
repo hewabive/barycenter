@@ -221,7 +221,7 @@ body {
   }
 }
 
-#topbar.sun :is(.seed, .make, .next, .star, .fly, .solar),
+#topbar.sun :is(.seed, .make, .next, .star, .layout, .fly, .solar),
 #topbar:not(.sun) :is(.run, .told) {
   display: none;
 }

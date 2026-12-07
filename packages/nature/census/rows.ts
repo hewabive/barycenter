@@ -6,6 +6,7 @@ import {
   EARTH_MASS,
   GIGAYEAR,
   iceOf,
+  type LaidFrom,
   moltenOf,
   openOf,
   type Physics,
@@ -560,10 +561,10 @@ export function rowsHeldBy(seen: Seen): Set<string> {
   return held;
 }
 
-export function tallyOf(seeds: number[]): Tally {
+export function tallyOf(seeds: number[], layout: LaidFrom = "process"): Tally {
   const tally: Tally = Object.fromEntries(ROWS.map(({ id }) => [id, 0]));
   for (const seed of seeds) {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketchSystem(seed, { star: null, layout });
     const cloud = cloudOf(seed);
     const met = new Set<string>();
     for (const body of system.bodies) {
