@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { warmthOf } from "../src/heat.ts";
+import { sketchSystem } from "../src/index.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -227,4 +229,36 @@ test("a planet in gas rounds by what it yields turning as its star holds it, not
     Math.log(0.02 / braking.at(held.from + time).stretch) / time;
   const [quick, slow] = [rounded(asBorn, 1e6 * YEAR), rounded(asHeld, 1e8 * YEAR)];
   assert.ok(share < 0.02 && near(slow / quick, share, 0.05), `${slow / quick} ${share}`);
+});
+
+test("a braked planet is kneaded until its star is swallowed, and its system is read at any age after", () => {
+  const heldAt = (age: number) => {
+    const { bodies } = sketchSystem(2794, { star: null, age: age * GIGAYEAR });
+    for (const { name, physics } of bodies) {
+      assert.ok(
+        Object.values(physics).every((value) => !Number.isNaN(value)),
+        `${age} ${name}`,
+      );
+    }
+    return bodies.flatMap((body) =>
+      body.parent !== null && (body.physics.pulls ?? []).some(({ tide }) => tide !== undefined)
+        ? [{ body, host: bodies[body.parent].physics }]
+        : [],
+    );
+  };
+  const held = heldAt(0.11);
+  assert.ok(held.length > 0);
+  for (const { body, host } of held) {
+    const pulls = body.physics.pulls ?? [];
+    assert.ok(
+      pulls.every(({ orbit, around }) => Number.isFinite(orbit) && around > 0),
+      body.name,
+    );
+    const core = warmthOf(body.physics, host)?.core ?? null;
+    assert.ok(core !== null && core.heat > 0 && core.heat < 1e4, `${body.name} ${core?.heat}`);
+    assert.ok(core.frozen >= 0 && core.frozen <= 1, `${body.name} ${core.frozen}`);
+  }
+  for (const age of [1, 4.5, 10]) {
+    heldAt(age);
+  }
 });

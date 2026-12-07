@@ -1488,6 +1488,7 @@ function laid(world: number, plan: Plan): Laid {
         );
         return spin === null ? told : turning(told, lot, spin, month);
       };
+      const shining = (time: number) => zone.shine(time).mass > 0;
       const kneadsAt = (time: number) =>
         braking === null || flowing
           ? undefined
@@ -1496,6 +1497,9 @@ function laid(world: number, plan: Plan): Laid {
               braking.from,
               time,
               (when) => {
+                if (!shining(when)) {
+                  return null;
+                }
                 const spent = zone.sun !== null && when > trackFor(zone.sun).main;
                 const drift = spent && braking !== null ? braking.at(when) : driftAt(when);
                 return {
@@ -1600,7 +1604,6 @@ function laid(world: number, plan: Plan): Laid {
           course,
         }).radius;
       };
-      const shining = (time: number) => zone.shine(time).mass > 0;
       const widest = gaseous ? Math.max(0, ...shownFrom(done).filter(shining).map(frameAt)) : null;
       const id = drafts.length;
       const draft: Draft = {

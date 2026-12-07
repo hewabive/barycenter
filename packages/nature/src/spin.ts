@@ -392,7 +392,7 @@ export function kneadsOf(
   braking: Braking,
   from: number,
   age: number,
-  lies: (time: number) => Pick<Pull, "orbit" | "around"> & { stretch: number },
+  lies: (time: number) => (Pick<Pull, "orbit" | "around"> & { stretch: number }) | null,
   every: boolean,
   trim: (value: number) => number,
 ): Pull[] {
@@ -411,18 +411,24 @@ export function kneadsOf(
     const beside = [braking.spells[at - 1]?.time, braking.spells[at + 1]?.time];
     return time > from && time < last && beside.includes(time);
   });
-  const table = [...times.map((time) => ({ ...braking.at(time), time })), ...spells]
-    .sort((left, right) => left.time - right.time)
-    .map(({ time, stretch, lock, tide }): Pull => {
-      const { orbit, around, stretch: oval } = lies(time);
-      return {
-        since: trim(time),
-        orbit: trim(orbit),
-        around: trim(around),
-        heat: 0,
-        tide: trim(Math.abs(oval - stretch) < ROUND_LEAST ? tide : braking.tideAt(lock, oval)),
-      };
+  const rows = [...times.map((time) => ({ ...braking.at(time), time })), ...spells].sort(
+    (left, right) => left.time - right.time,
+  );
+  const table: Pull[] = [];
+  for (const { time, stretch, lock, tide } of rows) {
+    const lying = lies(time);
+    if (lying === null) {
+      break;
+    }
+    const { orbit, around, stretch: oval } = lying;
+    table.push({
+      since: trim(time),
+      orbit: trim(orbit),
+      around: trim(around),
+      heat: 0,
+      tide: trim(Math.abs(oval - stretch) < ROUND_LEAST ? tide : braking.tideAt(lock, oval)),
     });
+  }
   const same = (left: Pull | undefined, right: Pull | undefined) =>
     left !== undefined &&
     (right === undefined ||
