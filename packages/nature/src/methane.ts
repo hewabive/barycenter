@@ -1,4 +1,5 @@
 import { EARTH_AIR, EARTH_GRAVITY, EARTH_RADIUS, YEAR } from "./physics.ts";
+import * as Real from "./real.ts";
 
 export interface Methane {
   share: number;
@@ -10,7 +11,7 @@ export interface Methane {
   taking: number;
 }
 
-const EARTH_FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
+const EARTH_FACE = 4 * Math.PI * Real.pow(EARTH_RADIUS, 2);
 export const EARTH_MOLES = (EARTH_AIR * EARTH_FACE) / EARTH_GRAVITY / 0.02896;
 const BURNING_MOST = 11.8e12 / YEAR / EARTH_FACE;
 const BURNING_HALF = 5.6e-4;
@@ -39,15 +40,15 @@ export function firingOf(oxygen: number): number {
   if (!(oxygen > 0)) {
     return 0;
   }
-  const at = Math.log10(oxygen * EARTH_MOLES);
+  const at = Real.log10(oxygen * EARTH_MOLES);
   const fit =
     at < FIRING_LEAST ? fitAt(FIRING_LEAST) + at - FIRING_LEAST : fitAt(Math.min(at, FIRING_MOST));
-  return (10 ** fit * EARTH_MOLES ** FIRING_POWER) / YEAR / EARTH_FACE;
+  return (Real.pow(10, fit) * Real.pow(EARTH_MOLES, FIRING_POWER)) / YEAR / EARTH_FACE;
 }
 
 function heldOf(share: number, fleeing: number, face: number, firing: number): Methane {
   const escaping = fleeing * share;
-  const fired = firing * share ** FIRING_POWER;
+  const fired = firing * Real.pow(share, FIRING_POWER);
   const burnt = burningOf(share, face);
   return {
     share,
@@ -74,7 +75,7 @@ export function methaneHeld(
   const kept = 1 - 4 * again;
   const run = firing > 0 ? fleeing : fleeing * (1 - 2 * again);
   const middle = run * BURNING_HALF + BURNING_MOST * face * kept - flux;
-  const root = Math.sqrt(middle ** 2 + 4 * run * flux * BURNING_HALF);
+  const root = Math.sqrt(Real.pow(middle, 2) + 4 * run * flux * BURNING_HALF);
   const solved =
     middle >= 0 ? (2 * flux * BURNING_HALF) / (middle + root) : (root - middle) / (2 * run);
   if (!(firing > 0)) {
@@ -93,21 +94,21 @@ export function methaneHeld(
     };
   }
   const sinkOf = (share: number) =>
-    fleeing * share + burningOf(share, face) * kept + firing * share ** FIRING_POWER;
+    fleeing * share + burningOf(share, face) * kept + firing * Real.pow(share, FIRING_POWER);
   if (sinkOf(SHARE_MOST) <= flux) {
     return heldOf(SHARE_MOST, fleeing, face, firing);
   }
-  let high = Math.log(Math.min(SHARE_MOST, solved, (flux / firing) ** (1 / FIRING_POWER)));
+  let high = Real.log(Math.min(SHARE_MOST, solved, Real.pow(flux / firing, 1 / FIRING_POWER)));
   let low = high - 60;
   for (let halving = 0; halving < 80; halving++) {
     const between = (low + high) / 2;
-    if (sinkOf(Math.exp(between)) > flux) {
+    if (sinkOf(Real.exp(between)) > flux) {
       high = between;
     } else {
       low = between;
     }
   }
-  return heldOf(Math.exp((low + high) / 2), fleeing, face, firing);
+  return heldOf(Real.exp((low + high) / 2), fleeing, face, firing);
 }
 
 export function methaneEaten(

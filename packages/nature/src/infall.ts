@@ -1,5 +1,6 @@
 import { lifeIn, stagesIn } from "./metals.ts";
 import { densityOf, type Gain, GRAVITY, type Life, starDawn } from "./physics.ts";
+import * as Real from "./real.ts";
 import { withinOf } from "./stars.ts";
 import { PLUNGE } from "./tides.ts";
 
@@ -111,8 +112,8 @@ function nodeOf(read: Track["life"], at: number, metals: number): Node {
 
 function apart(left: Node, right: Node): boolean {
   return (
-    Math.abs(Math.log(right.radius / left.radius)) > NODE_STEP ||
-    Math.abs(Math.log(right.glow / left.glow)) > 2 * NODE_STEP ||
+    Math.abs(Real.log(right.radius / left.radius)) > NODE_STEP ||
+    Math.abs(Real.log(right.glow / left.glow)) > 2 * NODE_STEP ||
     Math.abs(right.mass / left.mass - 1) > NODE_STEP / 4
   );
 }
@@ -160,7 +161,7 @@ function starAt(nodes: Node[], index: number, time: number): Node {
   const right = nodes[index + 1] ?? left;
   const span = right.at - left.at;
   const share = span > 0 ? Math.max(0, Math.min(1, (time - left.at) / span)) : 0;
-  const blend = (from: number, to: number) => from * (to / from) ** share;
+  const blend = (from: number, to: number) => from * Real.pow(to / from, share);
   return {
     at: time,
     mass: left.mass + (right.mass - left.mass) * share,
@@ -172,24 +173,26 @@ function starAt(nodes: Node[], index: number, time: number): Node {
 }
 
 function envelopeOf(star: Node, turn: number): number {
-  const lag = Math.cbrt((star.deep * ((1 - star.floor) * star.radius) ** 2) / (3 * star.glow));
-  const pace = Math.min(1, (Math.PI / (turn * lag)) ** 2);
+  const lag = Real.cbrt(
+    (star.deep * Real.pow((1 - star.floor) * star.radius, 2)) / (3 * star.glow),
+  );
+  const pace = Math.min(1, Real.pow(Math.PI / (turn * lag), 2));
   return (pace * star.deep) / (lag * star.mass);
 }
 
 function ratesOf(body: Pulled, star: Node, orbit: number, stretch: number): [number, number] {
-  const turn = Math.sqrt((GRAVITY * (star.mass + body.mass)) / orbit ** 3);
+  const turn = Math.sqrt((GRAVITY * (star.mass + body.mass)) / Real.pow(orbit, 3));
   const share = body.mass / star.mass;
   const near = star.radius / orbit;
-  const tied = (4.5 * turn * share * near ** 5) / STAR_LOSS;
+  const tied = (4.5 * turn * share * Real.pow(near, 5)) / STAR_LOSS;
   const deep = star.deep > 0 ? envelopeOf(star, turn) : 0;
-  const drag = deep * share * (1 + share) * near ** 8;
+  const drag = deep * share * (1 + share) * Real.pow(near, 8);
   const square = stretch * stretch;
   const open = 1 - square;
   const pull =
     (1 + square * (15.5 + square * (31.875 + square * (11.5625 + square * 0.390625)))) /
-    open ** 7.5;
-  const round = (1 + square * (3.75 + square * (1.875 + square * 0.078125))) / open ** 6.5;
+    Real.pow(open, 7.5);
+  const round = (1 + square * (3.75 + square * (1.875 + square * 0.078125))) / Real.pow(open, 6.5);
   return [drag * pull + tied * (1 + 14.25 * square), 4.5 * drag * round + 2.375 * tied];
 }
 
@@ -206,11 +209,11 @@ export function sinkerOf(
   const torn = body.fluid ? TORN_WRAPPED : TORN_BARE;
   const tear = (star: Node) =>
     star.radius *
-    Math.max(PLUNGE, torn * Math.cbrt(densityOf(star.mass, star.radius) / dense(star.at)));
+    Math.max(PLUNGE, torn * Real.cbrt(densityOf(star.mass, star.radius) / dense(star.at)));
   const opened =
     own === null ? Math.max(track.dawn, since) : Math.min(track.dawn, Math.max(0, own.from));
   const swing = (at: number, oval: number) =>
-    body.mass * Math.sqrt(GRAVITY * born * at * (1 - oval ** 2));
+    body.mass * Math.sqrt(GRAVITY * born * at * (1 - Real.pow(oval, 2)));
   const whole = swing(orbit, stretch);
   const trail: Point[] = [{ time: opened, spin: 0, orbit, stretch, index: 0 }];
   let fell: number | null = null;
@@ -240,7 +243,7 @@ export function sinkerOf(
     const left = before > 0 ? own.at(stopped.time).stretch / before : 0;
     const oval = stopped.stretch * left;
     const even = oval < ROUND_LEAST ? 0 : oval;
-    const drawn = (stopped.orbit * (1 - stopped.stretch ** 2)) / (1 - even ** 2);
+    const drawn = (stopped.orbit * (1 - Real.pow(stopped.stretch, 2))) / (1 - Real.pow(even, 2));
     const spin =
       point.spin + swing(point.orbit, point.stretch) - swing(stopped.orbit, stopped.stretch);
     return { ...stopped, orbit: drawn, stretch: even, spin };
@@ -257,15 +260,15 @@ export function sinkerOf(
     const fastest = Math.max(shrink, point.stretch > 0 ? round : 0, 1e-300);
     let step = Math.min(until - point.time, STEP / fastest);
     const middle = starAt(nodes, index, point.time + step / 2);
-    const halfway = actual * Math.exp((-shrink * step) / 2);
-    const oval = point.stretch * Math.exp((-round * step) / 2);
+    const halfway = actual * Real.exp((-shrink * step) / 2);
+    const oval = point.stretch * Real.exp((-round * step) / 2);
     const [shrunk, rounded] = ratesOf(body, middle, (halfway * star.mass) / middle.mass, oval);
     const quickest = Math.max(shrunk, point.stretch > 0 ? rounded : 0);
     if (quickest * step > 2 * STEP) {
       step = STEP / quickest;
     }
-    const drawn = point.orbit * Math.exp(-shrunk * step);
-    const left = point.stretch * Math.exp(-rounded * step);
+    const drawn = point.orbit * Real.exp(-shrunk * step);
+    const left = point.stretch * Real.exp(-rounded * step);
     const even = left < ROUND_LEAST ? 0 : left;
     return roundedBy(point, {
       time: point.time + step,
@@ -394,7 +397,7 @@ export function sinkerOf(
       const before = seen[found - 1] ?? after;
       const between = (share: number): Mark => ({
         time: before.time + share * (after.time - before.time),
-        orbit: before.orbit * (after.orbit / before.orbit) ** share,
+        orbit: before.orbit * Real.pow(after.orbit / before.orbit, share),
         stretch: before.stretch + share * (after.stretch - before.stretch),
       });
       let low = 0;

@@ -44,6 +44,7 @@ import {
   touching,
 } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
+import * as Real from "./real.ts";
 import type { Site } from "./sites.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { amid, between } from "./spans.ts";
@@ -226,7 +227,7 @@ export function siteOf(
 ): Site {
   return {
     star: zone.centre,
-    distance: orbit * (1 - stretch ** 2) ** 0.25,
+    distance: orbit * Real.pow(1 - Real.pow(stretch, 2), 0.25),
     around: zone.centre,
     orbit,
     lent: zone.lent,
@@ -248,18 +249,20 @@ export function heavyOf(mass: number): number {
 }
 
 export function tiedFrom(reach: number, star: number, mass: number): number {
-  return 10 * GIGAYEAR * (reach / (TIED_REACH * Math.cbrt(star / SUN_MASS) * heavyOf(mass))) ** 6;
+  return (
+    10 * GIGAYEAR * Real.pow(reach / (TIED_REACH * Real.cbrt(star / SUN_MASS) * heavyOf(mass)), 6)
+  );
 }
 
 export function tiedReach(centre: number, years: number): number {
-  return TIED_REACH * Math.cbrt(centre / SUN_MASS) * (years / (10 * GIGAYEAR)) ** (1 / 6);
+  return TIED_REACH * Real.cbrt(centre / SUN_MASS) * Real.pow(years / (10 * GIGAYEAR), 1 / 6);
 }
 
 export function wedgeOf(apart: number, left: number, right: number, centre: number): number {
-  return Math.min(WEDGE_MOST, (apart / 2) * Math.cbrt((left + right) / (3 * centre)));
+  return Math.min(WEDGE_MOST, (apart / 2) * Real.cbrt((left + right) / (3 * centre)));
 }
 
-const rayleighOf = (random: Random) => Math.sqrt(-2 * Math.log(1 - random.next()));
+const rayleighOf = (random: Random) => Math.sqrt(-2 * Real.log(1 - random.next()));
 const bearingOf = (random: Random) => 2 * Math.PI * random.next();
 
 export function blockOf(random: Random): Plane {
@@ -270,7 +273,7 @@ export function leaningOf(random: Random): Leaning {
   const turn = bearingOf(random);
   return {
     turn,
-    scatter: rayleighOf(random) * Math.cos(bearingOf(random)),
+    scatter: rayleighOf(random) * Real.cos(bearingOf(random)),
     close: rayleighOf(random),
   };
 }
@@ -300,12 +303,12 @@ export function leanedOf(
   const poles = kept.map(({ physics, pitch, leaning, own: given }, at) => {
     const { scatter, close } = leaning;
     const turn = given?.node ?? leaning.turn;
-    const shared = Math.acos(
+    const shared = Real.acos(
       Math.max(-1, 1 - ((1 - Math.sqrt(pitch ?? 0)) * budget) / (heft * Math.sqrt(physics.orbit))),
     );
-    const tight = near && at === 0 ? NEAR_SPREAD[0] * reach ** NEAR_SPREAD[1] * close : 0;
+    const tight = near && at === 0 ? NEAR_SPREAD[0] * Real.pow(reach, NEAR_SPREAD[1]) * close : 0;
     const lean = scattered
-      ? SCATTERED_SLANT[0] * Math.exp(SCATTERED_SLANT[1] * scatter)
+      ? SCATTERED_SLANT[0] * Real.exp(SCATTERED_SLANT[1] * scatter)
       : Math.max(given?.slant ?? shared, tight);
     const inside = block !== null && at < giant ? block : { slant: 0, node: 0 };
     const own = tipped(inside, grown * lean, turn);
@@ -336,8 +339,8 @@ export function leanedOf(
             ? "inside"
             : "neighbors";
       return {
-        lean: Math.acos(Math.max(-1, Math.min(1, pole.y))),
-        turn: Math.atan2(-pole.z, pole.x),
+        lean: Real.acos(Math.max(-1, Math.min(1, pole.y))),
+        turn: Real.atan2(-pole.z, pole.x),
         by,
       };
     }),
@@ -358,8 +361,8 @@ function doneOf(zone: Zone, lot: Lot, orbit: number, haste: number): number {
             Math.sqrt(yearOf(orbit, star.mass + lot.mass) / YEAR),
           ICY_YEARS[0] *
             YEAR *
-            (orbit / (ICY_YEARS[1] * ASTRONOMICAL_UNIT)) ** 3 *
-            ((ICY_YEARS[2] * SUN_MASS) / star.mass) ** 1.5,
+            Real.pow(orbit / (ICY_YEARS[1] * ASTRONOMICAL_UNIT), 3) *
+            Real.pow((ICY_YEARS[2] * SUN_MASS) / star.mass, 1.5),
         ) * amid(0.5, 2, haste),
       );
 }
@@ -401,8 +404,8 @@ export function* ladderOf(
       beltRungs.push(orbit);
     }
   };
-  const span = Math.min(FIRST_SPAN, FIRST_ROOM * Math.log10(farthest / nearest));
-  const lowest = nearest * 10 ** (span * random.next() ** FIRST_LEAN);
+  const span = Math.min(FIRST_SPAN, FIRST_ROOM * Real.log10(farthest / nearest));
+  const lowest = nearest * Real.pow(10, span * Real.pow(random.next(), FIRST_LEAN));
   let outward = lowest / 1.5;
   for (let step = 0; step < STEPS; step++) {
     outward *= between(random, 1.5, 2.1);
@@ -421,7 +424,7 @@ export function* ladderOf(
     zone.last && random.next() < COMPANION_SHARE && heaviest > BROWN_LEAST
       ? {
           orbit: outermost * between(random, 2.5, 4),
-          mass: BROWN_LEAST * (heaviest / BROWN_LEAST) ** random.next(),
+          mass: BROWN_LEAST * Real.pow(heaviest / BROWN_LEAST, random.next()),
         }
       : null;
   if (brown !== null) {
@@ -469,7 +472,7 @@ export function* ladderOf(
   rungs.sort((left, right) => left - right);
   const tiedWithin = tiedReach(star.mass, prime);
   const lightest = (apart: number, gap: number, reach: number, beside: number) =>
-    3 * star.mass * (gap / ((apart / 2) * reach)) ** 3 - beside;
+    3 * star.mass * Real.pow(gap / ((apart / 2) * reach), 3) - beside;
   const loosest = (apart: number, before: Seat, orbit: number, mass: number) =>
     1 -
     (before.far + wedgeOf(apart, before.mass, mass, star.mass) * (before.orbit + orbit)) / orbit;
@@ -590,7 +593,7 @@ export function* ladderOf(
         ? giantStretch(oval)
         : stirred
           ? STIRRED_STRETCH[0] + (STIRRED_STRETCH[1] - STIRRED_STRETCH[0]) * oval
-          : CALM_STRETCH * oval ** 2.5;
+          : CALM_STRETCH * Real.pow(oval, 2.5);
     const easedIn = ({ most, eased }: Room, wished: number) =>
       wished <= most ? wished : Math.max(0, Math.min(wished, eased));
     const wished = Math.max(0, Math.min(room, wide));
@@ -804,7 +807,7 @@ function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed
   };
 }
 
-const jacobiOf = (mass: number) => JACOBI[0] * Math.cbrt(mass / JACOBI[1]);
+const jacobiOf = (mass: number) => JACOBI[0] * Real.cbrt(mass / JACOBI[1]);
 
 function withinOf(zone: Zone, nearest: number) {
   return ({ orbit, stretch }: { orbit: number; stretch: number }) =>
@@ -823,7 +826,7 @@ function brownOf(zone: Zone, dice: Dice, bodies: Body[]): Body[] {
     {
       kind: "ladder",
       orbit: outermost * between(random, 2.5, 4),
-      mass: BROWN_LEAST * (heaviest / BROWN_LEAST) ** random.next(),
+      mass: BROWN_LEAST * Real.pow(heaviest / BROWN_LEAST, random.next()),
       stretch: 0,
       own: { slant: 0, node: 0 },
       seed: mixedOf(zonedOf(dice.world, dice.zone, ZONE_DRAWS.brown), 1),

@@ -19,6 +19,7 @@ import {
   SUN_MASS,
   starborn,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import { type Within, withinOf } from "./stars.ts";
 import type { Limb, Physics } from "./types.ts";
 
@@ -117,7 +118,7 @@ function laneEmden(index: number): Polytrope & { packed: number } {
   let slope = -place / 3;
   const rise = (at: number, value: number, steep: number) => [
     steep,
-    -(Math.max(value, 0) ** index) - (2 * steep) / at,
+    -Real.pow(Math.max(value, 0), index) - (2 * steep) / at,
   ];
   while (heat > 0) {
     const step = POLY_STEP * (1 + place);
@@ -148,19 +149,19 @@ function laneEmden(index: number): Polytrope & { packed: number } {
     radii: Float64Array.from(radii, (value) => value / edge),
     heats: Float64Array.from(heats),
     masses: Float64Array.from(masses, (value) => value / whole),
-    packed: edge ** 3 / (3 * whole),
+    packed: Real.pow(edge, 3) / (3 * whole),
   };
 }
 
 const fitted = new Map<number, Polytrope>();
 
 function polytropeOf(packed: number): Polytrope {
-  const key = Math.round(Math.log(Math.max(packed, 1)) * 1000);
+  const key = Math.round(Real.log(Math.max(packed, 1)) * 1000);
   const known = fitted.get(key);
   if (known) {
     return known;
   }
-  const sought = Math.exp(key / 1000);
+  const sought = Real.exp(key / 1000);
   let [low, high] = [0, POLY_MOST];
   let found = laneEmden(high);
   if (found.packed > sought) {
@@ -188,21 +189,21 @@ const heatOf = (poly: Polytrope, reach: number): number =>
 const steepness = (centre: number): number[] =>
   FUELS.map(
     ([one, two, reduced]) =>
-      (GAMOW * Math.cbrt(one * one * two * two * reduced) * (centre / 1e6) ** (-1 / 3) - 2) / 3,
+      (GAMOW * Real.cbrt(one * one * two * two * reduced) * Real.pow(centre / 1e6, -1 / 3) - 2) / 3,
   );
 
 const [SUN_PP, SUN_CYCLE] = steepness(SUN_CENTRE);
-const CNO_EVEN = SUN_CENTRE * ((1 - SUN_CNO) / SUN_CNO) ** (1 / (SUN_CYCLE - SUN_PP));
+const CNO_EVEN = SUN_CENTRE * Real.pow((1 - SUN_CNO) / SUN_CNO, 1 / (SUN_CYCLE - SUN_PP));
 
 function burnedWithin(poly: Polytrope, centre: number): number {
   const [pp, cno] = steepness(centre);
-  const share = 1 / (1 + (CNO_EVEN / centre) ** (cno - pp));
+  const share = 1 / (1 + Real.pow(CNO_EVEN / centre, cno - pp));
   const steep = pp + (cno - pp) * share;
   const power = 2 * poly.index + steep;
   const sums = new Float64Array(poly.radii.length);
   for (let at = 1; at < poly.radii.length; at++) {
     const [inner, outer] = [poly.radii[at - 1], poly.radii[at]];
-    const made = (reach: number, heat: number) => heat ** power * reach * reach;
+    const made = (reach: number, heat: number) => Real.pow(heat, power) * reach * reach;
     sums[at] =
       sums[at - 1] +
       ((made(inner, poly.heats[at - 1]) + made(outer, poly.heats[at])) / 2) * (outer - inner);
@@ -416,7 +417,7 @@ function starSection(physics: Physics, within: Within): Section {
     within.core <= 0
       ? 0
       : within.core <= within.spent
-        ? spent * Math.cbrt(within.core / within.spent)
+        ? spent * Real.cbrt(within.core / within.spent)
         : radius * reachOf(poly, within.core);
   const floor = within.floor >= 1 ? radius : radius * Math.max(0, within.floor);
   const marks = [...new Set([0, spent, stirredCore, floor, radius])]
@@ -461,7 +462,10 @@ function emberSection(physics: Physics, within: Within): Section {
   const suns = mass / SUN_MASS;
   const poly = polytropeOf(within.dense / densityOf(mass, radius));
   const [light, lightLog, heavy, heavyLog] = DWARF_HYDROGEN;
-  const hydrogen = 10 ** -(lightLog + ((heavyLog - lightLog) * (suns - light)) / (heavy - light));
+  const hydrogen = Real.pow(
+    10,
+    -(lightLog + ((heavyLog - lightLog) * (suns - light)) / (heavy - light)),
+  );
   const helium = radius * reachOf(poly, 1 - DWARF_HELIUM);
   const skin = radius * reachOf(poly, 1 - Math.min(hydrogen, DWARF_HELIUM / 2));
   return {
@@ -479,7 +483,7 @@ function pulsarSection(physics: Physics): Section {
   const { radius, mass } = physics;
   const [thick, suns, wide] = CRUST;
   const bent = (weight: number, across: number) =>
-    (across * across * (1 - (2 * GRAVITY * weight) / (across * LIGHT_SPEED ** 2))) / weight;
+    (across * across * (1 - (2 * GRAVITY * weight) / (across * Real.pow(LIGHT_SPEED, 2)))) / weight;
   const crust = Math.min(radius / 2, (thick * bent(mass, radius)) / bent(suns * SUN_MASS, wide));
   return {
     radius,

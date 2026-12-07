@@ -1,6 +1,7 @@
 import { type Star, starOf } from "./kindling.ts";
 import { ASTRONOMICAL_UNIT, BROWN_LEAST, DAY, nestOf, SUN_MASS, yearOf } from "./physics.ts";
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 import { smooth } from "./spans.ts";
 import type { Physics } from "./types.ts";
 
@@ -31,46 +32,46 @@ const KIN_RANDOM = [500 * ASTRONOMICAL_UNIT, 1000 * ASTRONOMICAL_UNIT];
 export const NEST_ROOM = 1.3;
 
 function tabled(table: number[][], mass: number): number[] {
-  const place = Math.log10(mass / SUN_MASS);
-  const above = table.findIndex(([suns]) => Math.log10(suns) >= place);
+  const place = Real.log10(mass / SUN_MASS);
+  const above = table.findIndex(([suns]) => Real.log10(suns) >= place);
   if (above <= 0) {
     return table.at(above)?.slice(1) ?? [];
   }
   const [low, high] = [table[above - 1], table[above]];
-  const share = (place - Math.log10(low[0])) / (Math.log10(high[0]) - Math.log10(low[0]));
+  const share = (place - Real.log10(low[0])) / (Real.log10(high[0]) - Real.log10(low[0]));
   return low.slice(1).map((value, column) => value + (high[column + 1] - value) * share);
 }
 
 export function likely(mass: number): number {
   const [share] = tabled(KIN_SHARE, mass);
   const [rise, most] = KIN_RISE;
-  return Math.min(most, share + rise * Math.max(0, Math.log10(mass / SUN_MASS)));
+  return Math.min(most, share + rise * Math.max(0, Real.log10(mass / SUN_MASS)));
 }
 
 function spacing(mass: number): { peak: number; spread: number } {
-  const logs = KIN_WIDE.map(([suns, orbit, spread]) => [suns, Math.log10(orbit), spread]);
+  const logs = KIN_WIDE.map(([suns, orbit, spread]) => [suns, Real.log10(orbit), spread]);
   const [peak, spread] = tabled(logs, mass);
-  const above = KIN_POWER * Math.max(0, Math.log10(mass / SUN_MASS));
-  return { peak: Math.log10(ASTRONOMICAL_UNIT) + peak + above, spread: (2 / 3) * spread };
+  const above = KIN_POWER * Math.max(0, Real.log10(mass / SUN_MASS));
+  return { peak: Real.log10(ASTRONOMICAL_UNIT) + peak + above, spread: (2 / 3) * spread };
 }
 
 function leaning(orbit: number, draw: number, triple: boolean): number {
-  const [near, open] = KIN_LOOSE.map(Math.log10);
-  const loose = smooth(near, open, Math.log10(orbit));
+  const [near, open] = KIN_LOOSE.map(Real.log10);
+  const loose = smooth(near, open, Real.log10(orbit));
   if (triple) {
     return KIN_TRIPLE * draw * loose;
   }
-  const [from, to] = KIN_RANDOM.map(Math.log10);
-  const random = smooth(from, to, Math.log10(orbit));
+  const [from, to] = KIN_RANDOM.map(Real.log10);
+  const random = smooth(from, to, Real.log10(orbit));
   if (random === 0) {
     return KIN_SLANT * draw * loose;
   }
   const most = KIN_SLANT + (Math.PI - KIN_SLANT) * random;
-  return Math.acos(1 - (1 - Math.cos(most)) * draw);
+  return Real.acos(1 - (1 - Real.cos(most)) * draw);
 }
 
 export function wideOf(physics: Pick<Physics, "orbit" | "stretch">): number {
-  return physics.orbit * (1 - physics.stretch ** 2) ** 0.25;
+  return physics.orbit * Real.pow(1 - Real.pow(physics.stretch, 2), 0.25);
 }
 
 export function accompany(
@@ -102,7 +103,7 @@ export function accompany(
     const { peak, spread: width } = spacing(star.physics.mass);
     const stretched = (orbit: number) => {
       const turn = yearOf(orbit, star.weight + mass);
-      const round = smooth(Math.log10(KIN_ROUND[0]), Math.log10(KIN_ROUND[1]), Math.log10(turn));
+      const round = smooth(Real.log10(KIN_ROUND[0]), Real.log10(KIN_ROUND[1]), Real.log10(turn));
       return KIN_STRETCH * drawnOut * round;
     };
     const least = (stretch: number) =>
@@ -110,15 +111,17 @@ export function accompany(
         touching,
         (NEST_ROOM * nestOf(mass / star.weight, stretch) * within) / (1 - stretch),
       );
-    const floor = Math.log10(least(0));
-    const ceiling = Math.log10(most);
+    const floor = Real.log10(least(0));
+    const ceiling = Real.log10(most);
     if (floor + KIN_SLACK > ceiling) {
       return;
     }
-    const gauss = Math.sqrt(-2 * Math.log(Math.max(bell, 1e-12))) * Math.cos(2 * Math.PI * spread);
+    const gauss = Math.sqrt(-2 * Real.log(Math.max(bell, 1e-12))) * Real.cos(2 * Math.PI * spread);
     const aimed = peak + width * gauss;
-    const drawn =
-      10 ** (aimed < floor || aimed > ceiling ? floor + (ceiling - floor) * spread : aimed);
+    const drawn = Real.pow(
+      10,
+      aimed < floor || aimed > ceiling ? floor + (ceiling - floor) * spread : aimed,
+    );
     const orbit = Math.max(drawn, least(stretched(drawn)));
     if (orbit > most) {
       return;

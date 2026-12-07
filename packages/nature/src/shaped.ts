@@ -109,6 +109,7 @@ import {
   yearOf,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 import { type Ends, gainOf, legAt, spunAs, starlightAt } from "./record.ts";
 import { type Breath, breathOf, EMPTY_LEDGER, escapeOf, hydrogenOf, type Lived } from "./redox.ts";
 import { type Site, turningAs } from "./sites.ts";
@@ -261,7 +262,10 @@ function atEnd(
 ): Zoned {
   const gain = gainOf(place.sky.stretch, stretch);
   return zonedClimate(
-    { ...given, glow: given.glow + (gain - 1) * 4 * Math.PI * given.distance ** 2 * place.host },
+    {
+      ...given,
+      glow: given.glow + (gain - 1) * 4 * Math.PI * Real.pow(given.distance, 2) * place.host,
+    },
     { ...place, host: place.host * gain, sky: { ...place.sky, stretch } },
     frost,
   );
@@ -460,18 +464,18 @@ export function shaped(
     const dry = iron + rock;
     const ice = WIDTH_LOST * Math.round(lying / (WIDTH_LOST * stony * grown)) * dry;
     const solid = { iron, rock, ice, gas: 0 };
-    const wideAt = (share: number) => Math.log(radiusOf(lot.mass * share * (dry + ice), solid));
+    const wideAt = (share: number) => Real.log(radiusOf(lot.mass * share * (dry + ice), solid));
     if (grown === 1) {
-      return Math.exp(wideAt(1));
+      return Real.exp(wideAt(1));
     }
-    const place = -Math.log10(grown) / WIDTH_STEP;
+    const place = -Real.log10(grown) / WIDTH_STEP;
     const at = Math.max(1, Math.round(place));
     const [larger, middle, smaller] = [at - 1, at, at + 1].map((step) =>
-      wideAt(10 ** (-WIDTH_STEP * step)),
+      wideAt(Real.pow(10, -WIDTH_STEP * step)),
     );
     const off = place - at;
     const bend = (smaller + larger) / 2 - middle;
-    return Math.exp(middle + off * ((smaller - larger) / 2 + off * bend));
+    return Real.exp(middle + off * ((smaller - larger) / 2 + off * bend));
   };
   const widthUnder = ({ grown, water }: Pick<Then, "grown" | "water">, aloft: number) => {
     const lying = Math.max(0, water - aloft);
@@ -498,7 +502,7 @@ export function shaped(
     if (node === undefined || arose === null || time <= freezing) {
       return undefined;
     }
-    const mass = open / (4 * Math.PI * radius ** 2);
+    const mass = open / (4 * Math.PI * Real.pow(radius, 2));
     const steam = mass * gravityOf(node.mass, radius);
     const before = books.surfaces[books.surfaces.length - 1];
     if (before === undefined) {
@@ -560,7 +564,8 @@ export function shaped(
       return null;
     }
     const under = Math.max(0, waterFrozen(before.heat) - before.air);
-    const room = (before.flooded * 4 * Math.PI * radius ** 2 * under) / gravityOf(mass, radius);
+    const room =
+      (before.flooded * 4 * Math.PI * Real.pow(radius, 2) * under) / gravityOf(mass, radius);
     return { heat: before.heat, mass: Math.min(open, room) };
   };
   const steamOver = (node: Then, open: number): number | null =>
@@ -592,12 +597,12 @@ export function shaped(
     const span = time - books.ledger.time;
     const carbon =
       span > 0
-        ? (-books.hoard.mantle * Math.expm1(-Math.max(0, step.swept)) * DIOXIDE_WEIGHT) / span
+        ? (-books.hoard.mantle * Real.expm1(-Math.max(0, step.swept)) * DIOXIDE_WEIGHT) / span
         : 0;
     const water = span > 0 ? Math.max(0, step.vented) / span : 0;
     const sea = coverOf(open, mass, radius, rise);
     const floor =
-      sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * radius ** 2) : 0;
+      sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * Real.pow(radius, 2)) : 0;
     const air = books.surfaces[books.surfaces.length - 1]?.air ?? 0;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
     const carried =
@@ -649,7 +654,7 @@ export function shaped(
   };
   const sharingFor = (mass: number, radius: number) => {
     const before = books.surfaces[books.surfaces.length - 1];
-    const face = 4 * Math.PI * radius ** 2;
+    const face = 4 * Math.PI * Real.pow(radius, 2);
     const pull = gravityOf(mass, radius);
     const pressing = (OXYGEN_PAIR * columnOf(mass, radius)) / mass;
     const air = before?.air ?? 0;
@@ -682,7 +687,7 @@ export function shaped(
     if (biota === null || !(biota.making > 0) || !before?.gases?.length) {
       return null;
     }
-    const face = 4 * Math.PI * radius ** 2;
+    const face = 4 * Math.PI * Real.pow(radius, 2);
     const sharing = sharingFor(mass, radius);
     const making = biota.making * face;
     const span = time - books.ledger.time;
@@ -713,7 +718,7 @@ export function shaped(
     if (biota === null || !(biota.methane > 0) || !held[METHANE] || !before?.length) {
       return null;
     }
-    const face = 4 * Math.PI * radius ** 2;
+    const face = 4 * Math.PI * Real.pow(radius, 2);
     const pull = gravityOf(mass, radius);
     const pressing = (OXYGEN_PAIR * columnOf(mass, radius)) / mass;
     const heavy = before.filter((_, index) => HEAVY[index]);
@@ -729,7 +734,7 @@ export function shaped(
     if (breath === null) {
       return null;
     }
-    const face = 4 * Math.PI * radius ** 2;
+    const face = 4 * Math.PI * Real.pow(radius, 2);
     return {
       oxygen: (breath.ledger.oxygen * OXYGEN_PAIR * columnOf(mass, radius)) / mass,
       spare: breath.spare,
@@ -871,7 +876,7 @@ export function shaped(
     }
     const { air, heat } = before;
     const pull = gravityOf(mass, radius);
-    const face = 4 * Math.PI * radius ** 2;
+    const face = 4 * Math.PI * Real.pow(radius, 2);
     const column = columnOf(mass, radius);
     const gases = before.gases.map((share) => share * air);
     const cover = coverOver(mass, radius, null);
@@ -932,7 +937,7 @@ export function shaped(
     back: number,
   ): Hoarding => {
     const last = books.surfaces[books.surfaces.length - 1];
-    const face = 4 * Math.PI * at.radius ** 2;
+    const face = 4 * Math.PI * Real.pow(at.radius, 2);
     const column = columnOf(at.mass, at.radius);
     const sea = coverOf(open, at.mass, at.radius, rise);
     const floor = sea > 0 ? (gravityOf(at.mass, at.radius) * open) / (sea * face) : 0;
@@ -1050,7 +1055,7 @@ export function shaped(
         wash === null ? earthlyWash(land, thawedOf(before), BANDS) : { ...wash, land };
     const column = columnOf(at.mass, at.radius);
     const pull = gravityOf(at.mass, at.radius);
-    const layer = open / (ICE_DENSE * 4 * Math.PI * at.radius ** 2);
+    const layer = open / (ICE_DENSE * 4 * Math.PI * Real.pow(at.radius, 2));
     const roundOf = (
       before: Frost | null,
       wash: Wash | null,
@@ -1249,7 +1254,7 @@ export function shaped(
       if (fluid) {
         return { climate: envelopeOf(mass, glow, site.distance, inner), bands: null, giving: 0 };
       }
-      const flow = (sent ?? decay) / (4 * Math.PI * radius ** 2);
+      const flow = (sent ?? decay) / (4 * Math.PI * Real.pow(radius, 2));
       const beneath = under ?? passing(flow);
       const lag = zoning ? lagOver(nodeNow, radius, steaming * mass) : undefined;
       const lagged = lag === undefined ? {} : { lag };
@@ -1314,7 +1319,7 @@ export function shaped(
         sky,
         host: framing.light - site.lent,
         lent: site.lent,
-        fall: Math.max(0, glow / (4 * Math.PI * site.distance ** 2) - framing.light),
+        fall: Math.max(0, glow / (4 * Math.PI * Real.pow(site.distance, 2)) - framing.light),
         mass,
         radius,
         steady: steaming > 0,
@@ -1394,7 +1399,7 @@ export function shaped(
             radius,
             sent: (lightAt(glow, site.distance) * (1 - bright)) / 4,
             hue,
-            beneath: under ?? passing((sent ?? decay) / (4 * Math.PI * radius ** 2)),
+            beneath: under ?? passing((sent ?? decay) / (4 * Math.PI * Real.pow(radius, 2))),
             ...(lag === undefined ? {} : { lag }),
           })
         : null;
@@ -1430,7 +1435,7 @@ export function shaped(
     const ice = node.water / node.mass;
     const left = node.water - node.held;
     const open = left > RESIDUE * node.water ? left : 0;
-    const lit = 4 * Math.PI * node.distance ** 2 * node.light;
+    const lit = 4 * Math.PI * Real.pow(node.distance, 2) * node.light;
     const gas = grownGasOf(lot.gas, node.mass, lot.mass);
     const held = holdingAt(node);
     const overhead = skyThen(node.time);
@@ -1440,7 +1445,7 @@ export function shaped(
     const readOn = (radius: number) => {
       const at = { ...node, radius };
       const column = columnOf(node.mass, radius);
-      const flow = (power * node.grown) / (4 * Math.PI * radius ** 2);
+      const flow = (power * node.grown) / (4 * Math.PI * Real.pow(radius, 2));
       const lag = lagOver(node, radius, node.steady ? open : 0);
       const lagged = lag === undefined ? {} : { lag };
       let deck = NO_DECK;
@@ -1571,7 +1576,7 @@ export function shaped(
     trap.frost = swung.frost;
     trap.cold = zoned.cold;
     trap.wet = zoned.wet;
-    trap.sunk = (cagedIn(swung.bands) * 4 * Math.PI * radius ** 2) / node.mass;
+    trap.sunk = (cagedIn(swung.bands) * 4 * Math.PI * Real.pow(radius, 2)) / node.mass;
     trap.coldAt = node.time;
     trap.washing = washOf(zoned);
     books.stood = standingOn(node.mass, radius);
@@ -1848,7 +1853,7 @@ export function shaped(
         hue,
         weathered: made.weathered,
         breath: books.closing,
-        flow: (power ?? 0) / (4 * Math.PI * made.radius ** 2),
+        flow: (power ?? 0) / (4 * Math.PI * Real.pow(made.radius, 2)),
         melt: span > 0 ? melted / span : 0,
         cycling: made.cycling,
       }),
@@ -1877,7 +1882,7 @@ export function shaped(
     );
   const under = marched?.beneath ?? null;
   const powerOf = ({ flow }: Pick<Warmth, "flow">, radius: number) =>
-    flow * 4 * Math.PI * radius ** 2;
+    flow * 4 * Math.PI * Real.pow(radius, 2);
   const power = marched === null || laid === null ? null : powerOf(marched, laid.radius);
   const airless =
     marched === null &&
@@ -1889,7 +1894,7 @@ export function shaped(
     ? { ...settledOnce, held: heldNow }
     : settling(marched?.degassed ?? EARTH_DEGASSED, power, under);
   const again = marched === null ? null : warmthOf(bodyOf(made, ventOf(made)), site.around);
-  const flowing = (power ?? 0) / (4 * Math.PI * made.radius ** 2);
+  const flowing = (power ?? 0) / (4 * Math.PI * Real.pow(made.radius, 2));
   if (
     again !== null &&
     marched !== null &&

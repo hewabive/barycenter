@@ -1,5 +1,6 @@
 import type { Weathered } from "./carbon.ts";
 import { toDigits } from "./digits.ts";
+import * as Real from "./real.ts";
 import { type Breath, reducingOf } from "./redox.ts";
 import type {
   Bands,
@@ -100,7 +101,7 @@ export function trimmedRain(rain: Rain): Rain {
 }
 
 export function trimmedLight(sent: Ultraviolet, distance: number): Ultraviolet {
-  const spread = 4 * Math.PI * distance ** 2;
+  const spread = 4 * Math.PI * Real.pow(distance, 2);
   const kept = (power: number) => toDigits(power / spread, LIGHT_DIGITS);
   return {
     hard: kept(sent.hard),

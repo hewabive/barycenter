@@ -41,14 +41,19 @@ test("a planet in its cycles loses for good, and on its record, the moons its na
   assert.ok(lost.has("Halion") && seen.size > lost.size, [...lost].join());
 });
 
-test("made systems keep their bodies for three hundred turns when all pull on all", {
-  todo: "seed 5 loses Rishaon, 0.036 Earths stretched 0.99 across the orbit of Olveth, after 1 turn; seeds 1 to 100 lose a body in 11 systems, 15 bodies, over `pnpm stability`: issue #194, layout.md, Known wrong",
-}, () => {
+test("made systems keep their bodies for three hundred turns when all pull on all", () => {
   for (let seed = 1; seed <= 6; seed++) {
     const system = surveySystem(seed, { star: null });
     const { losses } = trial(system, 300);
     assert.deepEqual(losses, [], `seed ${seed}`);
   }
+});
+
+test("a made system keeps a body stretched across its neighbours for three hundred turns", {
+  todo: "seed 32 loses Artuis, 0.065 Earths stretched 0.99 from 0.13 to 25.5 AU across the orbits of four planets, which escapes after 0.93 turns; seeds 1 to 100 lose a body in 11 systems, 17 bodies, over `pnpm stability`: issue #194, layout.md, Known wrong",
+}, () => {
+  const { losses } = trial(surveySystem(32, { star: null }), 300);
+  assert.deepEqual(losses, []);
 });
 
 const UP = { x: 0, y: 0, z: 1 };

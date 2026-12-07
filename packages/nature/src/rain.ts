@@ -1,4 +1,5 @@
 import { DAY, YEAR } from "./physics.ts";
+import * as Real from "./real.ts";
 import type { Rain } from "./types.ts";
 import { latentOf, waterVapor } from "./vapor.ts";
 
@@ -53,8 +54,8 @@ function evaporatedOf(dryness: number): [share: number, slope: number] {
   if (!(dryness > 0)) {
     return [0, 0];
   }
-  const tanh = Math.tanh(1 / dryness);
-  const kept = -Math.expm1(-dryness);
+  const tanh = Real.tanh(1 / dryness);
+  const kept = -Real.expm1(-dryness);
   const share = Math.sqrt(dryness * tanh * kept);
   const growth = 1 / dryness - (1 - tanh * tanh) / (tanh * dryness * dryness) + (1 - kept) / kept;
   return [share, (share * growth) / 2];
@@ -93,7 +94,7 @@ function fallIn(given: number, land: number, potential: number): number {
 }
 
 export function cellWidthOf(spin: number): number {
-  return CELL_WIDTH * (spin / DAY) ** CELL_POWER;
+  return CELL_WIDTH * Real.pow(spin / DAY, CELL_POWER);
 }
 
 function fluxesOf(moist: Moist, heats: number[], sigma: number): number[] {
@@ -115,7 +116,7 @@ function fluxesOf(moist: Moist, heats: number[], sigma: number): number[] {
     const carried = moist.links[face] * (below - above);
     const x = -1 + face * width;
     const off = moist.facing ? (1 - x) / 2 : x;
-    const cell = Math.exp(-(off * off) / (sigma * sigma));
+    const cell = Real.exp(-(off * off) / (sigma * sigma));
     const latent = (latents[face - 1] + latents[face]) / 2;
     const wet = (wets[face - 1] + wets[face]) / 2;
     const step = above - below;

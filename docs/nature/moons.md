@@ -22,4 +22,4 @@
 ## Known wrong
 
 - A planet its star holds keeps the moons drawn for a body in gas wherever gas from the disk wraps it, though such moons are rare: in seeds 1 to 200 such planets carry 196 moons where other planets carry 1426, where the bound held is six in a hundred, 183 of them on hosts in gas, as tides do not bring down moons of 10^17 to 10^21 kg within the age of their system. Issue #183.
-- A moon of a puffy planet can lean inside the band of 55 to 130 degrees in which no moon beyond the Laplace radius circles (above): Kelia (seed 128), the one moon of Motua, 2.63 Earths with 4 percent of gas at 1.258 AU, leans 1.115 radians from the orbit of its planet at 1.126 times that radius at 0.72 billion years. Issue #207.
+- A moon of a puffy planet can lean inside the band of 55 to 130 degrees in which no moon beyond the Laplace radius circles (above): Kelia (seed 128), the one moon of Motua, 2.64 Earths with 4 percent of gas at 1.252 AU, leans 1.115 radians from the orbit of its planet at 1.127 times that radius at 0.72 billion years. Issue #207.

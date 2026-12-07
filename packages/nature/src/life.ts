@@ -3,6 +3,7 @@ import type { Lot } from "./lots.ts";
 import { EARTH_MOLES, type Methane } from "./methane.ts";
 import { EARTH_LIGHT, EARTH_RADIUS, GIGAYEAR, planckShare, SUN_HEAT, YEAR } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
+import * as Real from "./real.ts";
 import { type Lived, PYRITE_OXYGEN, pyriteOf, SULFATE_HYDROGEN } from "./redox.ts";
 import {
   type Bands,
@@ -38,7 +39,7 @@ const LIGHT_SALT = 0x6c1f3a95;
 const SEEN_FROM = 4e-7;
 const SEEN_TO = 7e-7;
 const SEEN_SLICES = 12;
-const EARTH_FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
+const EARTH_FACE = 4 * Math.PI * Real.pow(EARTH_RADIUS, 2);
 
 const ANOXIC: Biota = {
   methane: 0,
@@ -102,7 +103,7 @@ export function reducedOf(step: Pick<Surface, "gases">): boolean {
 
 export function fedOf(step: Pick<Surface, "struck">, speed: number | null): boolean {
   const struck = step.struck ?? 0;
-  return speed !== null && speed > 0 && (2 * struck) / speed ** 2 >= FEEDING_LEAST;
+  return speed !== null && speed > 0 && (2 * struck) / Real.pow(speed, 2) >= FEEDING_LEAST;
 }
 
 export function surfaceNeed(step: Setting, fed = false): Need | null {
@@ -237,16 +238,16 @@ function counted(lineage: Lineage, from: number, to: number, reach: Reach): numb
 
 export function chanceOf(seed: number): Chance {
   const waits = createRandom(seed);
-  const decades = Math.log10(RATE_MOST / RATE_LEAST) * waits.next();
-  return { rate: (RATE_LEAST * 10 ** decades) / GIGAYEAR, waits };
+  const decades = Real.log10(RATE_MOST / RATE_LEAST) * waits.next();
+  return { rate: (RATE_LEAST * Real.pow(10, decades)) / GIGAYEAR, waits };
 }
 
-const waitOf = (waits: Random) => -Math.log(1 - waits.next());
+const waitOf = (waits: Random) => -Real.log(1 - waits.next());
 
 export function lightOf(seed: number): Chance {
   const waits = createRandom((seed ^ LIGHT_SALT) >>> 0);
-  const missed = Math.cos((Math.PI * waits.next()) / 2) ** 2;
-  return { rate: Math.log(1 / missed) / LIGHT_WINDOW, waits };
+  const missed = Real.pow(Real.cos((Math.PI * waits.next()) / 2), 2);
+  return { rate: Real.log(1 / missed) / LIGHT_WINDOW, waits };
 }
 
 export function originOf(

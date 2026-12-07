@@ -1,3 +1,4 @@
+import * as Real from "./real.ts";
 import { GASES, type Gas } from "./types.ts";
 import { iceVaporOf, WATER_CRITICAL, WATER_TRIPLE, waterBoiling, waterVapor } from "./vapor.ts";
 
@@ -105,7 +106,7 @@ function liquidLog({ critical: [most, pressure], liquid }: Curve, heat: number):
   const below = 1 - heat / most;
   const cubed = below * below * below;
   return (
-    Math.log(pressure) +
+    Real.log(pressure) +
     ((liquid[0] + liquid[1] * Math.sqrt(below)) * below + (liquid[2] + liquid[3] * cubed) * cubed) /
       (1 - below)
   );
@@ -119,14 +120,14 @@ function logAt(index: number, curve: Curve, heat: number): number {
     return liquidLog(curve, heat);
   }
   const part = melts / Math.max(heat, COLDEST);
-  return STARTS[index] + curve.ice[0] * (1 - part) - curve.ice[1] * Math.log(part);
+  return STARTS[index] + curve.ice[0] * (1 - part) - curve.ice[1] * Real.log(part);
 }
 
 export function vaporAt(index: number, heat: number): number {
   const curve = LISTED[index];
   if (curve !== null) {
     return heat < curve.critical[0]
-      ? Math.exp(logAt(index, curve, heat))
+      ? Real.exp(logAt(index, curve, heat))
       : Number.POSITIVE_INFINITY;
   }
   if (index !== WATER || heat >= WATER_CRITICAL[0]) {
@@ -176,7 +177,7 @@ export function phaseAt(gas: Gas, heat: number, pressure: number): Phase {
 function hydrateOf(heat: number): number {
   const fit = heat < HYDRATE_THAWS ? HYDRATE_ICE : HYDRATE_WATER;
   const part = HYDRATE_AT / heat - 1;
-  return Math.exp(fit.reduceRight((sum, factor) => sum * part + factor, 0));
+  return Real.exp(fit.reduceRight((sum, factor) => sum * part + factor, 0));
 }
 
 const HYDRATE_MOST = (() => {

@@ -16,6 +16,7 @@ import {
   starborn,
   starHeat,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import { withinOf } from "./stars.ts";
 import type { Physics } from "./types.ts";
 
@@ -185,7 +186,7 @@ const ROUNDED = 1e-3;
 const THAWED = 273.16;
 const POROUS_MOST = 0.4;
 const POROUS_SPAN = [18.5, 20.5];
-export const POROUS_UNDER = 10 ** POROUS_SPAN[1];
+export const POROUS_UNDER = Real.pow(10, POROUS_SPAN[1]);
 const TURNING_FLUID = 0.25;
 const TURNING_EVEN = 0.4;
 const LOVE_FLUID = 0.4;
@@ -210,18 +211,18 @@ const EMPTY: Interior = {
 
 function pressed({ law, stiff, slope }: Squeeze, ratio: number): number {
   if (law === "vinet") {
-    const short = 1 - ratio ** (-1 / 3);
-    return 3 * stiff * ratio ** (2 / 3) * short * Math.exp(1.5 * (slope - 1) * short);
+    const short = 1 - Real.pow(ratio, -1 / 3);
+    return 3 * stiff * Real.pow(ratio, 2 / 3) * short * Real.exp(1.5 * (slope - 1) * short);
   }
-  const wide = ratio ** (2 / 3);
+  const wide = Real.pow(ratio, 2 / 3);
   const bent = 1 + 0.75 * (slope - 4) * (wide - 1);
-  return 1.5 * stiff * (wide ** 3.5 - wide ** 2.5) * bent;
+  return 1.5 * stiff * (Real.pow(wide, 3.5) - Real.pow(wide, 2.5)) * bent;
 }
 
 function squeezed(squeeze: Squeeze): Curve {
   const { law, rest, stiff, slope } = squeeze;
   if (law === "murnaghan") {
-    return (pressure) => rest * (1 + (slope * pressure) / stiff) ** (1 / slope);
+    return (pressure) => rest * Real.pow(1 + (slope * pressure) / stiff, 1 / slope);
   }
   let ratio = 1;
   return (pressure) => {
@@ -247,19 +248,19 @@ function traced(nodes: number[][]): Curve {
 }
 
 function countOf(unit: number, most: number): number {
-  return Math.ceil(RATE * Math.log1p(most / unit)) + 2;
+  return Math.ceil(RATE * Real.log1p(most / unit)) + 2;
 }
 
 function tabled(unit: number, most: number, curve: Curve): Float64Array {
   return Float64Array.from({ length: countOf(unit, most) }, (_, index) =>
-    curve(unit * Math.expm1(index / RATE)),
+    curve(unit * Real.expm1(index / RATE)),
   );
 }
 
 function lazily(unit: number, most: number, curve: Curve): Lazy {
   return {
     table: new Float64Array(countOf(unit, most)).fill(Number.NaN),
-    fill: (index) => curve(unit * Math.expm1(index / RATE)),
+    fill: (index) => curve(unit * Real.expm1(index / RATE)),
   };
 }
 
@@ -274,7 +275,7 @@ function entryOf(phase: Phase, index: number): number {
 }
 
 function read(phase: Phase, pressure: number): number {
-  const place = RATE * Math.log1p(Math.max(0, pressure) / phase.unit);
+  const place = RATE * Real.log1p(Math.max(0, pressure) / phase.unit);
   const index = Math.min(phase.table.length - 2, Math.floor(place));
   const low = entryOf(phase, index);
   return low + (entryOf(phase, index + 1) - low) * (place - index);
@@ -314,21 +315,21 @@ type Adiabats = typeof HYDROGEN_ADIABATS;
 
 function warmAt(traced: Adiabats, place: number, pascals: number): number {
   const { pressure, heat, fine } = traced;
-  const along = (Math.log10(pascals) - pressure.from) / pressure.step;
+  const along = (Real.log10(pascals) - pressure.from) / pressure.step;
   const index = Math.max(0, Math.min(heat[0].length - 2, Math.floor(along)));
   const at = (row: number) =>
     heat[row][index] + (heat[row][index + 1] - heat[row][index]) * (along - index);
   const row = Math.min(heat.length - 2, Math.floor(place));
-  return 10 ** (fine * (at(row) + (at(row + 1) - at(row)) * (place - row)));
+  return Real.pow(10, fine * (at(row) + (at(row + 1) - at(row)) * (place - row)));
 }
 
 function rowAt(traced: Adiabats, pascals: number, kelvin: number): number {
   const { pressure, heat, fine } = traced;
-  const along = (Math.log10(pascals) - pressure.from) / pressure.step;
+  const along = (Real.log10(pascals) - pressure.from) / pressure.step;
   const index = Math.max(0, Math.min(heat[0].length - 2, Math.floor(along)));
   const at = (row: number) =>
     heat[row][index] + (heat[row][index + 1] - heat[row][index]) * (along - index);
-  const wanted = Math.log10(kelvin) / fine;
+  const wanted = Real.log10(kelvin) / fine;
   let row = 0;
   while (row < heat.length - 2 && at(row + 1) < wanted) {
     row += 1;
@@ -340,17 +341,17 @@ export function waterAdiabat(from: number, kelvin: number, to: number): number {
   return warmAt(WATER_ADIABATS, rowAt(WATER_ADIABATS, from, kelvin), to);
 }
 
-export const WATER_DENSE_FROM = 10 ** WATER_ADIABATS.pressure.from;
+export const WATER_DENSE_FROM = Real.pow(10, WATER_ADIABATS.pressure.from);
 
 export function waterDense(pascals: number, kelvin: number): number {
   const { pressure, density, fine } = WATER_ADIABATS;
   const place = rowAt(WATER_ADIABATS, pascals, kelvin);
-  const along = (Math.log10(pascals) - pressure.from) / pressure.step;
+  const along = (Real.log10(pascals) - pressure.from) / pressure.step;
   const index = Math.max(0, Math.min(density[0].length - 2, Math.floor(along)));
   const at = (row: number) =>
     density[row][index] + (density[row][index + 1] - density[row][index]) * (along - index);
   const row = Math.min(density.length - 2, Math.floor(place));
-  return 10 ** (fine * (at(row) + (at(row + 1) - at(row)) * (place - row)));
+  return Real.pow(10, fine * (at(row) + (at(row + 1) - at(row)) * (place - row)));
 }
 
 interface Held {
@@ -362,8 +363,8 @@ let helds: Held[] | null = null;
 
 function heldRows(): Held[] {
   const { entropy, pressure, heat, fine } = WATER_ADIABATS;
-  const heatAt = (row: number, at: number) => 10 ** (fine * heat[row][at]);
-  const pressures = heat[0].map((_, at) => 10 ** (pressure.from + pressure.step * at));
+  const heatAt = (row: number, at: number) => Real.pow(10, fine * heat[row][at]);
+  const pressures = heat[0].map((_, at) => Real.pow(10, pressure.from + pressure.step * at));
   const here = heat.map(() => new Float64Array(pressures.length));
   return heat.map((_, row) => {
     const over = new Float64Array(pressures.length);
@@ -393,10 +394,10 @@ export function waterHeld(pascals: number, kelvin: number): number {
   if (pascals <= WATER_DENSE_FROM) {
     return across(cold.here[0], warm.here[0]) * pascals;
   }
-  const along = (Math.log10(pascals) - pressure.from) / pressure.step;
+  const along = (Real.log10(pascals) - pressure.from) / pressure.step;
   const at = Math.min(cold.here.length - 2, Math.floor(along));
-  const from = 10 ** (pressure.from + pressure.step * at);
-  const to = 10 ** (pressure.from + pressure.step * (at + 1));
+  const from = Real.pow(10, pressure.from + pressure.step * at);
+  const to = Real.pow(10, pressure.from + pressure.step * (at + 1));
   const part = (pascals - from) / (to - from);
   const first = across(cold.here[at], warm.here[at]);
   const next = across(cold.here[at + 1], warm.here[at + 1]);
@@ -414,7 +415,7 @@ function adiabat(traced: Adiabats, unit: number, most: number, place: number): L
     gridded.get(traced) ??
     density.map((row) =>
       tabled(unit, most, (pascals) => {
-        const along = (Math.log10(Math.max(pascals, 1)) - pressure.from) / pressure.step;
+        const along = (Real.log10(Math.max(pascals, 1)) - pressure.from) / pressure.step;
         const index = Math.max(0, Math.min(row.length - 2, Math.floor(along)));
         return Math.LN10 * fine * (row[index] + (row[index + 1] - row[index]) * (along - index));
       }),
@@ -424,7 +425,7 @@ function adiabat(traced: Adiabats, unit: number, most: number, place: number): L
   const [low, high] = [rows[row], rows[row + 1]];
   return {
     table: new Float64Array(low.length).fill(Number.NaN),
-    fill: (index) => Math.exp(low[index] + (high[index] - low[index]) * (place - row)),
+    fill: (index) => Real.exp(low[index] + (high[index] - low[index]) * (place - row)),
   };
 }
 
@@ -437,16 +438,18 @@ interface Air {
 function gaseous(own: number, lit: number, gravity: number): Air {
   const inner = Math.max(own, OWN_LEAST);
   const [at, warm] = GREY_AT;
-  const far = (lit ** 4 + inner ** 4 / 2) ** 0.25;
+  const far = Real.pow(Real.pow(lit, 4) + Real.pow(inner, 4) / 2, 0.25);
   const [rise, fall] = GREY_POWERS;
   const span = 4 + fall;
   const steep = (rise + 1) / span;
-  const turn =
-    ((16 * steep * gravity * at ** rise * far ** span) /
-      (3 * GREY_OPACITY * warm ** fall * inner ** 4)) **
-    (1 / (rise + 1));
-  const shine = (pascals: number) => far * (1 + (pascals / turn) ** (rise + 1)) ** (1 / span);
-  const foot = Math.min(turn * (LAPSE / (steep - LAPSE)) ** (1 / (rise + 1)), RADIATIVE_MOST);
+  const turn = Real.pow(
+    (16 * steep * gravity * Real.pow(at, rise) * Real.pow(far, span)) /
+      (3 * GREY_OPACITY * Real.pow(warm, fall) * Real.pow(inner, 4)),
+    1 / (rise + 1),
+  );
+  const shine = (pascals: number) =>
+    far * Real.pow(1 + Real.pow(pascals / turn, rise + 1), 1 / span);
+  const foot = Math.min(turn * Real.pow(LAPSE / (steep - LAPSE), 1 / (rise + 1)), RADIATIVE_MOST);
   const place = rowAt(HYDROGEN_ADIABATS, foot, shine(foot));
   const deep = adiabat(HYDROGEN_ADIABATS, GAS_UNIT, GAS_MOST, place);
   const phases: Phase[] = [
@@ -496,7 +499,7 @@ export function denseAt(matter: Hard, pressure: number): number {
 }
 
 export function rockHeatAt(mantle: number, pressure: number): number {
-  return mantle * (denseAt("rock", pressure) / denseAt("rock", 0)) ** ROCK_GRIP;
+  return mantle * Real.pow(denseAt("rock", pressure) / denseAt("rock", 0), ROCK_GRIP);
 }
 
 export function curveAt(curve: number[], pressure: number): number {
@@ -508,7 +511,7 @@ export function solidusAt(pressure: number): number {
     return curveAt(SOLIDUS, pressure);
   }
   const [base, scale, power] = pressure <= SOLIDUS_DEEP_FROM ? SOLIDUS_MIDDLE : SOLIDUS_DEEP;
-  return base * (pressure / scale + 1) ** (1 / power);
+  return base * Real.pow(pressure / scale + 1, 1 / power);
 }
 
 export function solidusRise(pressure: number): number {
@@ -519,7 +522,7 @@ export function solidusFall(steam: number): number {
   const [fall, bend] = WET_FALL;
   const [gain, power, rise] = WET_HELD;
   const deep = Math.min(Math.max(0, steam), SOLIDUS_MOST) / GIGAPASCAL;
-  return fall * (gain * deep ** power + rise * deep) ** bend;
+  return fall * Real.pow(gain * Real.pow(deep, power) + rise * deep, bend);
 }
 
 interface Shot {
@@ -543,29 +546,29 @@ function advance(now: Phase, centre: number, span: number): void {
   const far = depth + span;
   const middle = read(now, centre - half * half);
   const farDense = read(now, centre - far * far);
-  const swell1 = (2 * depth * radius ** 2) / (GRAVITY * mass * dense);
-  const gain1 = (8 * Math.PI * depth * radius ** 4) / (GRAVITY * mass);
+  const swell1 = (2 * depth * Real.pow(radius, 2)) / (GRAVITY * mass * dense);
+  const gain1 = (8 * Math.PI * depth * Real.pow(radius, 4)) / (GRAVITY * mass);
   const radius2 = radius + (span / 2) * swell1;
   const mass2 = mass + (span / 2) * gain1;
-  const swell2 = (2 * half * radius2 ** 2) / (GRAVITY * mass2 * middle);
-  const gain2 = (8 * Math.PI * half * radius2 ** 4) / (GRAVITY * mass2);
+  const swell2 = (2 * half * Real.pow(radius2, 2)) / (GRAVITY * mass2 * middle);
+  const gain2 = (8 * Math.PI * half * Real.pow(radius2, 4)) / (GRAVITY * mass2);
   const radius3 = radius + (span / 2) * swell2;
   const mass3 = mass + (span / 2) * gain2;
-  const swell3 = (2 * half * radius3 ** 2) / (GRAVITY * mass3 * middle);
-  const gain3 = (8 * Math.PI * half * radius3 ** 4) / (GRAVITY * mass3);
+  const swell3 = (2 * half * Real.pow(radius3, 2)) / (GRAVITY * mass3 * middle);
+  const gain3 = (8 * Math.PI * half * Real.pow(radius3, 4)) / (GRAVITY * mass3);
   const radius4 = radius + span * swell3;
   const mass4 = mass + span * gain3;
-  const swell4 = (2 * far * radius4 ** 2) / (GRAVITY * mass4 * farDense);
-  const gain4 = (8 * Math.PI * far * radius4 ** 4) / (GRAVITY * mass4);
+  const swell4 = (2 * far * Real.pow(radius4, 2)) / (GRAVITY * mass4 * farDense);
+  const gain4 = (8 * Math.PI * far * Real.pow(radius4, 4)) / (GRAVITY * mass4);
   reached[0] = radius + (span / 6) * (swell1 + 2 * swell2 + 2 * swell3 + swell4);
   reached[1] = mass + (span / 6) * (gain1 + 2 * gain2 + 2 * gain3 + gain4);
   reached[2] =
     turning +
     (span / 9) *
-      (gain1 * radius ** 2 +
-        2 * gain2 * radius2 ** 2 +
-        2 * gain3 * radius3 ** 2 +
-        gain4 * radius4 ** 2);
+      (gain1 * Real.pow(radius, 2) +
+        2 * gain2 * Real.pow(radius2, 2) +
+        2 * gain3 * Real.pow(radius3, 2) +
+        gain4 * Real.pow(radius4, 2));
   reached[3] = farDense;
 }
 
@@ -587,8 +590,8 @@ function shot(centre: number, parts: Part[], top: number): Shot {
   let dense = read(now, centre);
   let depth = reach * Math.sqrt(START);
   let radius = (depth * Math.sqrt(3 / (2 * Math.PI * GRAVITY))) / dense;
-  let mass = (4 / 3) * Math.PI * dense * radius ** 3;
-  let turning = 0.4 * mass * radius ** 2;
+  let mass = (4 / 3) * Math.PI * dense * Real.pow(radius, 3);
+  let turning = 0.4 * mass * Real.pow(radius, 2);
   let floor = centre;
   let below = 0;
   const layers: Layer[] = [];
@@ -607,7 +610,7 @@ function shot(centre: number, parts: Part[], top: number): Shot {
     standing[3] = turning;
     standing[4] = dense;
     advance(now, centre, span);
-    const high = centre - (depth + span) ** 2;
+    const high = centre - Real.pow(depth + span, 2);
     const held = (GRAVITY * reached[1] * reached[3]) / (high * reached[0]);
     if (now.matter === "gas" && high < LOOSE_UNDER && !(held >= LOOSE)) {
       break;
@@ -671,7 +674,7 @@ function shot(centre: number, parts: Part[], top: number): Shot {
   }
   layers.push({ matter: now.matter, radius, mass: mass - below, pressure: floor });
   strata.push({ matter: now.matter, form: now.form, radius, pressure: bottom, heat: null });
-  return { mass, radius, turning: turning / (mass * radius ** 2), layers, strata };
+  return { mass, radius, turning: turning / (mass * Real.pow(radius, 2)), layers, strata };
 }
 
 function solved(
@@ -681,20 +684,20 @@ function solved(
   top: number,
   lean: number,
 ): Shot & { centre: number } {
-  const least = Math.log(Math.max(top, 1e-300)) + 1e-3;
-  let near = Math.max(least, Math.log(first));
-  let found = shot(Math.exp(near), parts, top);
-  let miss = Math.log(found.mass / mass);
+  const least = Real.log(Math.max(top, 1e-300)) + 1e-3;
+  let near = Math.max(least, Real.log(first));
+  let found = shot(Real.exp(near), parts, top);
+  let miss = Real.log(found.mass / mass);
   let far = Math.max(least, near - miss / lean);
   for (let turn = 0; turn < SHOTS && Math.abs(miss) > EXACT && far !== near; turn++) {
-    const next = shot(Math.exp(far), parts, top);
-    const off = Math.log(next.mass / mass);
+    const next = shot(Real.exp(far), parts, top);
+    const off = Real.log(next.mass / mass);
     const slope = (off - miss) / (far - near);
     [near, miss, found] = [far, off, next];
     const step = slope > 0 ? -miss / slope : -miss;
     far = Math.max(least, near + Math.max(-3, Math.min(3, step)));
   }
-  return { ...found, centre: Math.exp(near) };
+  return { ...found, centre: Real.exp(near) };
 }
 
 const kept = new Map<string, Interior>();
@@ -744,31 +747,31 @@ export function solidOf(mass: number, shares: Solids): Interior {
       1 /
       order.reduce((sum, { matter, share }) => sum + share / read(made[matter][0], pressure), 0);
     const packed = mixed(0);
-    const holes = POROUS_MOST * (1 - smooth(POROUS_SPAN[0], POROUS_SPAN[1], Math.log10(mass)));
-    const loose = Math.cbrt((3 * mass) / (4 * Math.PI * packed * (1 - holes)));
+    const holes = POROUS_MOST * (1 - smooth(POROUS_SPAN[0], POROUS_SPAN[1], Real.log10(mass)));
+    const loose = Real.cbrt((3 * mass) / (4 * Math.PI * packed * (1 - holes)));
     const round = ROUND_ROCK - (ROUND_ROCK - ROUND_ICE) * (shares.ice / whole);
     const parts: Part[] =
       loose >= round || order.length === 1
         ? stacked(mass, order, true)
         : [{ bound: Number.POSITIVE_INFINITY, phases: [blended(mixed)] }];
-    const tight = Math.cbrt((3 * mass) / (4 * Math.PI * packed));
-    const first = (4 * Math.PI * GRAVITY * packed ** 2 * tight ** 2) / 3;
+    const tight = Real.cbrt((3 * mass) / (4 * Math.PI * packed));
+    const first = (4 * Math.PI * GRAVITY * Real.pow(packed, 2) * Real.pow(tight, 2)) / 3;
     const found = solved(mass, parts, first, 0, LEAN_SOLID);
-    const swell = (1 - holes) ** (-1 / 3);
+    const swell = Real.pow(1 - holes, -1 / 3);
     return {
       radius: found.radius * swell,
-      centre: found.centre / swell ** 4,
+      centre: found.centre / Real.pow(swell, 4),
       turning: found.turning,
       skin: 0,
       layers: found.layers.map((layer) => ({
         ...layer,
         radius: layer.radius * swell,
-        pressure: layer.pressure / swell ** 4,
+        pressure: layer.pressure / Real.pow(swell, 4),
       })),
       strata: found.strata.map((stratum) => ({
         ...stratum,
         radius: stratum.radius * swell,
-        pressure: stratum.pressure / swell ** 4,
+        pressure: stratum.pressure / Real.pow(swell, 4),
       })),
     };
   });
@@ -783,7 +786,10 @@ export function wrapped(physics: Pick<Physics, "mass"> & Shares): boolean {
     return physics.gas >= 1;
   }
   const under = solidOf(physics.mass * (1 - physics.gas), physics).radius;
-  return (GRAVITY * physics.mass ** 2 * physics.gas) / (4 * Math.PI * under ** 4) >= DEEP_AIR;
+  return (
+    (GRAVITY * Real.pow(physics.mass, 2) * physics.gas) / (4 * Math.PI * Real.pow(under, 4)) >=
+    DEEP_AIR
+  );
 }
 
 function fluidAt(
@@ -821,7 +827,7 @@ function fluidAt(
             : null,
     })),
     joint: under.length > 0 && lowest ? lowest.pressure : joint,
-    held: Math.abs(Math.log(found.mass / mass)) < HELD,
+    held: Math.abs(Real.log(found.mass / mass)) < HELD,
   };
 }
 
@@ -839,9 +845,9 @@ function balanced(
       shares,
       own,
       lit,
-      (GRAVITY * mass) / radius ** 2,
+      (GRAVITY * mass) / Real.pow(radius, 2),
       joint,
-      (GRAVITY * mass ** 2) / radius ** 4,
+      (GRAVITY * Real.pow(mass, 2)) / Real.pow(radius, 4),
     );
   const wider = (radius: number, found: Fluid) => found.held && found.radius > radius;
   const halved = (inside: number, held: Fluid, outside: number, past: Fluid): Fluid => {
@@ -874,17 +880,17 @@ function balanced(
 
 function stirredBy(lit: number, mass: number): number {
   const [gain, peak, width, unit] = STIR;
-  const bare = lit / (1 - gasAlbedo(mass)) ** 0.25;
-  const flux = 4 * RADIATION * bare ** 4;
+  const bare = lit / Real.pow(1 - gasAlbedo(mass), 0.25);
+  const flux = 4 * RADIATION * Real.pow(bare, 4);
   if (!(flux > 0)) {
     return 0;
   }
   const heavy = smooth(STIR_MASS[0], STIR_MASS[1], mass / JUPITER_MASS);
-  return heavy * gain * bare * Math.exp(-((Math.log10(flux / unit) - peak) ** 2) / width);
+  return heavy * gain * bare * Real.exp(-Real.pow(Real.log10(flux / unit) - peak, 2) / width);
 }
 
 function ownOf(inner: number, lit: number, mass: number): number {
-  return (inner ** 4 + stirredBy(lit, mass) ** 4) ** 0.25;
+  return Real.pow(Real.pow(inner, 4) + Real.pow(stirredBy(lit, mass), 4), 0.25);
 }
 
 export function bodyOf(mass: number, shares: Shares, inner = 0, lit = 0): Interior {
@@ -896,24 +902,25 @@ export function bodyOf(mass: number, shares: Shares, inner = 0, lit = 0): Interi
     const own = ownOf(inner, lit, mass);
     const under = solidOf(mass * (1 - gas), shares).radius;
     const wide = Math.max(1.2 * under, GAS_GUESS * Math.min(1, gas));
-    const weight = under > 0 ? (GRAVITY * mass ** 2 * gas) / (4 * Math.PI * under ** 4) : 0;
+    const weight =
+      under > 0 ? (GRAVITY * Real.pow(mass, 2) * gas) / (4 * Math.PI * Real.pow(under, 4)) : 0;
     let found = fluidAt(
       mass,
       shares,
       own,
       lit,
-      (GRAVITY * mass) / wide ** 2,
+      (GRAVITY * mass) / Real.pow(wide, 2),
       Math.max(weight, 2 * SKY),
-      (GRAVITY * mass ** 2) / wide ** 4,
+      (GRAVITY * Real.pow(mass, 2)) / Real.pow(wide, 4),
     );
     let settled = false;
     for (let turn = 0; turn < SETTLES && !settled; turn++) {
-      const pull = (GRAVITY * mass) / found.radius ** 2;
+      const pull = (GRAVITY * mass) / Real.pow(found.radius, 2);
       const next = fluidAt(mass, shares, own, lit, pull, found.joint, found.centre);
       settled =
         next.held &&
         Math.abs(next.radius / found.radius - 1) < SETTLED &&
-        Math.abs(Math.log(next.joint / found.joint)) < JOINED;
+        Math.abs(Real.log(next.joint / found.joint)) < JOINED;
       found = next;
     }
     if (!settled) {
@@ -966,7 +973,9 @@ export function interiorOf(physics: Made): Interior | null {
   const { radius } = physics;
   const fluid = wrapped(physics);
   const inner = fluid ? starHeat(physics.glow, radius) : 0;
-  const lit = fluid ? Math.max(0, physics.heat ** 4 - inner ** 4) ** 0.25 : 0;
+  const lit = fluid
+    ? Real.pow(Math.max(0, Real.pow(physics.heat, 4) - Real.pow(inner, 4)), 0.25)
+    : 0;
   const { mass, shares } = fluid
     ? { mass: physics.mass, shares: physics }
     : groundedShares(physics);
@@ -975,18 +984,18 @@ export function interiorOf(physics: Made): Interior | null {
   const scaled = (at: number) => (at === found.radius ? radius : at * scale);
   return {
     radius,
-    centre: found.centre / scale ** 4,
+    centre: found.centre / Real.pow(scale, 4),
     turning: found.turning,
     skin: found.skin,
     layers: found.layers.map((layer) => ({
       ...layer,
       radius: scaled(layer.radius),
-      pressure: layer.pressure / scale ** 4,
+      pressure: layer.pressure / Real.pow(scale, 4),
     })),
     strata: found.strata.map((stratum) => ({
       ...stratum,
       radius: scaled(stratum.radius),
-      pressure: stratum.pressure / scale ** 4,
+      pressure: stratum.pressure / Real.pow(scale, 4),
     })),
   };
 }
@@ -1019,12 +1028,14 @@ export function bulgingOf(
   const love = loveOf(physics);
   const turning = turningOf(physics);
   return (rate, { mass, radius }) =>
-    bulgedOf(rate / breakOf(mass, radius), turning, love) * radius ** 2;
+    bulgedOf(rate / breakOf(mass, radius), turning, love) * Real.pow(radius, 2);
 }
 
 export function bulgeOf(physics: Spun): number {
   return starborn(physics)
-    ? (loveOf(physics) / 3) * Math.min(STAR_SPIN, paceOf(physics) ** 2) * physics.radius ** 2
+    ? (loveOf(physics) / 3) *
+        Math.min(STAR_SPIN, Real.pow(paceOf(physics), 2)) *
+        Real.pow(physics.radius, 2)
     : bulgingOf(physics)((2 * Math.PI) / physics.day, physics);
 }
 
@@ -1032,7 +1043,7 @@ export function flatOf(physics: Spun): number {
   const love = loveOf(physics);
   const pace = paceOf(physics);
   return starborn(physics)
-    ? Math.min(STAR_FLAT, ((1 + love) / 2) * pace ** 2)
+    ? Math.min(STAR_FLAT, ((1 + love) / 2) * Real.pow(pace, 2))
     : flattenedOf(pace, turningOf(physics), love);
 }
 

@@ -14,6 +14,7 @@ import {
   YEAR,
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
+import * as Real from "./real.ts";
 import {
   chanceOf,
   coefficientsOf,
@@ -112,11 +113,11 @@ export const bandOf = (heat: number) =>
 
 export function seedsOf(star: number, inner: number, luck: number, count = SEEDS.count): number[] {
   const random = createRandom(luck);
-  const span = Math.log((SEEDS.outer * Math.cbrt(star / SUN_MASS)) / inner);
-  const reach = Math.cbrt(SEEDS.mass / (3 * star));
+  const span = Real.log((SEEDS.outer * Real.cbrt(star / SUN_MASS)) / inner);
+  const reach = Real.cbrt(SEEDS.mass / (3 * star));
   const placed: number[] = [];
   for (let tries = 0; placed.length < count && tries < SEEDS.tries * count; tries++) {
-    const orbit = inner * Math.exp(span * random.next());
+    const orbit = inner * Real.exp(span * random.next());
     const near = placed.some(
       (other) => Math.abs(orbit - other) < (SEEDS.apart * reach * (orbit + other)) / 2,
     );
@@ -136,7 +137,7 @@ export interface Member {
 
 export function apartOf(inner: Member, outer: Member, star: number): number {
   const middle = (inner.orbit + outer.orbit) / 2;
-  return (outer.orbit - inner.orbit) / (middle * Math.cbrt((inner.mass + outer.mass) / (3 * star)));
+  return (outer.orbit - inner.orbit) / (middle * Real.cbrt((inner.mass + outer.mass) / (3 * star)));
 }
 
 export function joinedOf(inner: Member, outer: Member): number {
@@ -177,10 +178,13 @@ export function adiabaticOf(
   orbit: number,
   closing: number,
 ): number {
-  const turn = Math.sqrt((GRAVITY * star) / orbit ** 3);
+  const turn = Math.sqrt((GRAVITY * star) / Real.pow(orbit, 3));
   return (
-    ((Math.PI / (2 * turn)) * closing * (star / masses) ** (4 / 3) * step.slow ** (-2 / 9)) /
-    (Math.sqrt(3) * Math.abs(coefficientsOf(step.fast)[0])) ** (4 / 3)
+    ((Math.PI / (2 * turn)) *
+      closing *
+      Real.pow(star / masses, 4 / 3) *
+      Real.pow(step.slow, -2 / 9)) /
+    Real.pow(Math.sqrt(3) * Math.abs(coefficientsOf(step.fast)[0]), 4 / 3)
   );
 }
 
@@ -192,18 +196,18 @@ export interface Ring {
 
 export function fragmentOf(ring: Ring, star: number): Fragment | undefined {
   const { orbit, surface, heat } = ring;
-  const turn = Math.sqrt((GRAVITY * star) / orbit ** 3);
+  const turn = Math.sqrt((GRAVITY * star) / Real.pow(orbit, 3));
   const sound = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON));
   const toomre = (sound * turn) / (Math.PI * GRAVITY * surface);
   const depth = (FRAGMENTS.opacity * heat * heat * surface) / 2;
   const { adiabatic } = FRAGMENTS;
   const cooling =
     ((3 * adiabatic * surface * sound * sound) / (32 * (adiabatic - 1))) *
-    ((1 / depth + depth) / (RADIATION * heat ** 4));
+    ((1 / depth + depth) / (RADIATION * Real.pow(heat, 4)));
   if (toomre > FRAGMENTS.toomre || turn * cooling > FRAGMENTS.cooling) {
     return undefined;
   }
-  return { orbit, mass: surface * ((2 * Math.PI * sound) / turn) ** 2 };
+  return { orbit, mass: surface * Real.pow((2 * Math.PI * sound) / turn, 2) };
 }
 
 export function fragmentsOf(rings: Ring[], star: number): Fragment[] {
@@ -250,20 +254,20 @@ export function formingOf(
   const born = disk.heatsAt(0);
   const { from, to, cells } = GRID;
   const reach = Math.max(disk.radius, base.laid ?? disk.radius);
-  const [inner, width] = [Math.log(from * edge), Math.log((to * reach) / (from * edge)) / cells];
+  const [inner, width] = [Real.log(from * edge), Real.log((to * reach) / (from * edge)) / cells];
   const bounds = Float64Array.from({ length: cells + 1 }, (_, cell) =>
-    Math.exp(inner + cell * width),
+    Real.exp(inner + cell * width),
   );
   const laid = Float64Array.from({ length: cells }, (_, cell) =>
     baseSolidsIn(bounds[cell], bounds[cell + 1]),
   );
   const removed = new Float64Array(cells);
   const cellOf = (orbit: number) =>
-    Math.min(cells - 1, Math.max(0, Math.floor((Math.log(orbit) - inner) / width)));
+    Math.min(cells - 1, Math.max(0, Math.floor((Real.log(orbit) - inner) / width)));
   const overlapOf = (cell: number, near: number, far: number) =>
     Math.max(
       0,
-      (Math.log(Math.min(far, bounds[cell + 1])) - Math.log(Math.max(near, bounds[cell]))) / width,
+      (Real.log(Math.min(far, bounds[cell + 1])) - Real.log(Math.max(near, bounds[cell]))) / width,
     );
   const removedIn = (near: number, far: number) => {
     let sum = 0;
@@ -385,7 +389,7 @@ export function formingOf(
     let orbit = anchor;
     for (const [index, entry] of group.entries()) {
       if (index > 0) {
-        orbit *= ratioOf(group[index - 1].outer as Step) ** (2 / 3);
+        orbit *= Real.pow(ratioOf(group[index - 1].outer as Step), 2 / 3);
       }
       entry.core.state.orbit = orbit;
     }
@@ -432,8 +436,8 @@ export function formingOf(
     while (index < entries.length - 1) {
       const [low, high] = [entries[index], entries[index + 1]];
       if (low.outer === null) {
-        const before = (high.before.orbit / low.before.orbit) ** 1.5;
-        const now = (high.core.state.orbit / low.core.state.orbit) ** 1.5;
+        const before = Real.pow(high.before.orbit / low.before.orbit, 1.5);
+        const now = Real.pow(high.core.state.orbit / low.core.state.orbit, 1.5);
         if (now < before) {
           for (const step of FIRST) {
             const ratio = ratioOf(step);
@@ -449,7 +453,7 @@ export function formingOf(
                 massOf(low) + massOf(high),
                 star,
                 high.core.state.orbit,
-                Math.log(before / now) / (1.5 * span),
+                Real.log(before / now) / (1.5 * span),
               );
               const chance = slow <= 1 ? chanceOf(step, partner(low), partner(high), star, 0) : 0;
               if (drawOf(low.id, high.id, step) < chance) {
@@ -584,7 +588,7 @@ export function formingOf(
     for (const group of groups) {
       if (group.length > 1) {
         const pace = (paces.get(group[0]) ?? 0) / group[0].before.orbit;
-        shift(group, group[0].before.orbit * Math.exp(pace * sync));
+        shift(group, group[0].before.orbit * Real.exp(pace * sync));
       }
     }
     time = target;

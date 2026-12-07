@@ -221,14 +221,14 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
   assert.ok(!late.includes("Hadois"), "a moon lost long before");
   const chained = (age: number) => sketchSystem(527, { star: SUN_MASS, age: age * GIGAYEAR });
   const before = chained(12.86);
-  const kenois = before.bodies.find((body) => body.name === "Kenois");
-  assert.ok(kenois !== undefined);
+  const rishaa = before.bodies.find((body) => body.name === "Rishaa");
+  assert.ok(rishaa !== undefined);
   const gathered = before.bodies
-    .filter((body) => body.parent === kenois.id && body.gathered !== null)
+    .filter((body) => body.parent === rishaa.id && body.gathered !== null)
     .map((body) => body.name);
-  assert.deepEqual(gathered, ["Kemion"]);
+  assert.deepEqual(gathered, ["Arram", "Virais", "Notuth"]);
   const swallowed = new Map(chained(12.87).bodies[0].swallowed.map((entry) => [entry.name, entry]));
   for (const name of gathered) {
-    assert.equal(swallowed.get(name)?.of, "Kenois", name);
+    assert.equal(swallowed.get(name)?.of, "Rishaa", name);
   }
 });

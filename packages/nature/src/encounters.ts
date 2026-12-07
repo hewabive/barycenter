@@ -3,6 +3,7 @@ import { type Sinker, sinkerOf, type Track } from "./infall.ts";
 import { radiusOf, wrapped } from "./interior.ts";
 import { EARTH_MASS, GRAVITY } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
+import * as Real from "./real.ts";
 
 export interface Planet {
   id: number;
@@ -88,7 +89,7 @@ function sizesOf(): Float64Array {
     const masses = Math.round((SIZES.to - SIZES.from) / SIZES.step) + 1;
     const table = new Float64Array(masses * SIZES.gas.length);
     for (let step = 0; step < masses; step++) {
-      const mass = EARTH_MASS * 10 ** (SIZES.from + step * SIZES.step);
+      const mass = EARTH_MASS * Real.pow(10, SIZES.from + step * SIZES.step);
       for (const [band, gas] of SIZES.gas.entries()) {
         const shares = {
           iron: SOLIDS.iron * (1 - gas),
@@ -96,7 +97,7 @@ function sizesOf(): Float64Array {
           ice: 0,
           gas,
         };
-        table[step * SIZES.gas.length + band] = Math.log(radiusOf(mass, shares));
+        table[step * SIZES.gas.length + band] = Real.log(radiusOf(mass, shares));
       }
     }
     sizes = table;
@@ -110,7 +111,7 @@ export function sizeOf(mass: number, gas: number): number {
   const masses = table.length / bands;
   const place = Math.min(
     masses - 1.000001,
-    Math.max(0, (Math.log10(mass / EARTH_MASS) - SIZES.from) / SIZES.step),
+    Math.max(0, (Real.log10(mass / EARTH_MASS) - SIZES.from) / SIZES.step),
   );
   const low = Math.floor(place);
   const share = Math.min(SIZES.gas[bands - 1], Math.max(0, gas / mass));
@@ -122,7 +123,7 @@ export function sizeOf(mass: number, gas: number): number {
   const at = (step: number) =>
     table[step * bands + band] * (1 - across) + table[step * bands + band + 1] * across;
   const along = place - low;
-  return Math.exp(at(low) * (1 - along) + at(low + 1) * along);
+  return Real.exp(at(low) * (1 - along) + at(low + 1) * along);
 }
 
 export const massOf = (planet: Planet) => planet.solids + planet.gas;
@@ -151,8 +152,8 @@ export function energyOf(planet: Planet, star: number): number {
 export function momentumOf(planet: Planet, star: number): number {
   return (
     massOf(planet) *
-    Math.sqrt(GRAVITY * star * planet.orbit * (1 - planet.stretch ** 2)) *
-    Math.cos(planet.tilt)
+    Math.sqrt(GRAVITY * star * planet.orbit * (1 - Real.pow(planet.stretch, 2))) *
+    Real.cos(planet.tilt)
   );
 }
 
@@ -183,16 +184,16 @@ export function crossingOf(low: Planet, high: Planet, star: number): number {
   const apart = Math.abs(high.orbit - low.orbit);
   const mean = Math.sqrt(low.orbit * high.orbit);
   const masses = massOf(low) + massOf(high);
-  if (apart < CROSSING.stable * Math.cbrt(masses / (3 * star)) * ((low.orbit + high.orbit) / 2)) {
+  if (apart < CROSSING.stable * Real.cbrt(masses / (3 * star)) * ((low.orbit + high.orbit) / 2)) {
     return 0;
   }
-  const hill = Math.cbrt(masses / (3 * star)) * Math.min(low.orbit, high.orbit);
-  const share = Math.log10(masses / 2 / star);
+  const hill = Real.cbrt(masses / (3 * star)) * Math.min(low.orbit, high.orbit);
+  const share = Real.log10(masses / 2 / star);
   const stretch = ((low.stretch + high.stretch) * mean) / (2 * apart);
   const first = -2 + stretch - 0.27 * share;
   const slope = 18.7 + 1.1 * share - (16.8 + 1.2 * share) * stretch;
-  const turn = 2 * Math.PI * Math.sqrt(mean ** 3 / (GRAVITY * star));
-  return turn * 10 ** (first + slope * Math.log10(apart / (CROSSING.scale * hill)));
+  const turn = 2 * Math.PI * Math.sqrt(Real.pow(mean, 3) / (GRAVITY * star));
+  return turn * Real.pow(10, first + slope * Real.log10(apart / (CROSSING.scale * hill)));
 }
 
 export function keptOf(reach: number): number {
@@ -203,18 +204,18 @@ export function keptOf(reach: number): number {
   for (let step = 1; step < reaches.length; step++) {
     if (reach <= reaches[step]) {
       const along =
-        Math.log(reach / reaches[step - 1]) / Math.log(reaches[step] / reaches[step - 1]);
+        Real.log(reach / reaches[step - 1]) / Real.log(reaches[step] / reaches[step - 1]);
       return share[step - 1] + (share[step] - share[step - 1]) * along;
     }
   }
   return share[share.length - 1];
 }
 
-export const rayleighOf = (random: Random) => Math.sqrt(-Math.log(1 - random.next()));
+export const rayleighOf = (random: Random) => Math.sqrt(-Real.log(1 - random.next()));
 
 function normalOf(random: Random): number {
   const [one, two] = [1 - random.next(), random.next()];
-  return Math.sqrt(-2 * Math.log(one)) * Math.cos(2 * Math.PI * two);
+  return Math.sqrt(-2 * Real.log(one)) * Real.cos(2 * Math.PI * two);
 }
 
 export function retainedOf(kept: number, lost: number, keptOrbit: number, lostOrbit: number) {
@@ -222,7 +223,7 @@ export function retainedOf(kept: number, lost: number, keptOrbit: number, lostOr
   const root = Math.SQRT2 - 1;
   return (
     2 * root * ratio * Math.sqrt(lostOrbit / keptOrbit) -
-    root ** 2 * ratio ** 2 * (lostOrbit / keptOrbit)
+    Real.pow(root, 2) * Real.pow(ratio, 2) * (lostOrbit / keptOrbit)
   );
 }
 
@@ -241,8 +242,8 @@ export function settle(planets: Planet[], energy: number, momentum: number, star
   }));
   const masses = planets.map(massOf);
   const total = masses.reduce((sum, mass) => sum + mass, 0);
-  const middle = Math.exp(
-    base.reduce((sum, { orbit }, index) => sum + masses[index] * Math.log(orbit), 0) / total,
+  const middle = Real.exp(
+    base.reduce((sum, { orbit }, index) => sum + masses[index] * Real.log(orbit), 0) / total,
   );
   const most = Math.max(...base.map(({ stretch }) => stretch));
   const fastest = most > 0 ? STRETCH_MOST / most : 1;
@@ -257,8 +258,8 @@ export function settle(planets: Planet[], energy: number, momentum: number, star
   const shifted = (index: number, spread: number) => {
     const { orbit } = base[index];
     return spread >= 0
-      ? orbit * Math.exp(spread * ranks[index])
-      : orbit * (orbit / middle) ** spread;
+      ? orbit * Real.exp(spread * ranks[index])
+      : orbit * Real.pow(orbit / middle, spread);
   };
   const place = (spread: number, scale: number, rise = 0) => {
     let held = 0;
@@ -331,7 +332,7 @@ export function joinOf(
   const where = low + (high - low) * random.next();
   const pull = GRAVITY * star;
   const motion = (planet: Planet, sign: number) => {
-    const turning = Math.sqrt(pull * planet.orbit * (1 - planet.stretch ** 2)) / where;
+    const turning = Math.sqrt(pull * planet.orbit * (1 - Real.pow(planet.stretch, 2))) / where;
     const speed = pull * (2 / where - 1 / planet.orbit);
     return [turning, sign * Math.sqrt(Math.max(0, speed - turning * turning))];
   };
@@ -341,13 +342,13 @@ export function joinOf(
   const mass = m1 + m2;
   const along = (m1 * first[0] + m2 * second[0]) / mass;
   const across = (m1 * first[1] + m2 * second[1]) / mass;
-  const relative = (first[0] - second[0]) ** 2 + (first[1] - second[1]) ** 2;
+  const relative = Real.pow(first[0] - second[0], 2) + Real.pow(first[1] - second[1], 2);
   const heat = 0.5 * ((m1 * m2) / mass) * relative;
   const orbit = 1 / (2 / where - (along * along + across * across) / pull);
-  const stretch = Math.sqrt(Math.max(0, 1 - (where * along) ** 2 / (pull * orbit)));
+  const stretch = Math.sqrt(Math.max(0, 1 - Real.pow(where * along, 2) / (pull * orbit)));
   const [held1, held2] = [m1 * first[0], m2 * second[0]];
-  const tilt = Math.acos(
-    Math.min(1, (held1 * Math.cos(inner.tilt) + held2 * Math.cos(outer.tilt)) / (held1 + held2)),
+  const tilt = Real.acos(
+    Math.min(1, (held1 * Real.cos(inner.tilt) + held2 * Real.cos(outer.tilt)) / (held1 + held2)),
   );
   const reach = radiusOfPlanet(inner) + radiusOfPlanet(outer);
   const planet: Planet = {
@@ -455,7 +456,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     const key = `${low.id}:${high.id}:${start}`;
     let found = spreads.get(key);
     if (found === undefined) {
-      found = 10 ** (CROSSING.spread * normalOf(random));
+      found = Real.pow(10, CROSSING.spread * normalOf(random));
       spreads.set(key, found);
     }
     return found;
@@ -617,7 +618,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
                     draw,
             );
           }
-          const weights = kept.map((giant) => massOf(giant) ** 2);
+          const weights = kept.map((giant) => Real.pow(massOf(giant), 2));
           let pick = random.next() * weights.reduce((sum, weight) => sum + weight, 0);
           let inward = kept[kept.length - 1];
           for (const [index, giant] of kept.entries()) {
@@ -699,7 +700,9 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     const among = crossing.filter((planet) => kept.includes(planet));
     const choices = among.slice(1).map((outer, index) => [among[index], outer] as const);
     if (slack === undefined && choices.length > 0) {
-      const weights = choices.map(([inner, outer]) => ((inner.orbit + outer.orbit) / 2) ** -3);
+      const weights = choices.map(([inner, outer]) =>
+        Real.pow((inner.orbit + outer.orbit) / 2, -3),
+      );
       let pick = random.next() * weights.reduce((sum, weight) => sum + weight, 0);
       let chosen = choices[choices.length - 1];
       for (const [index, pair] of choices.entries()) {
@@ -735,7 +738,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   const stirred = new Set<string>();
   const stir = (giants: Planet[]) => {
     for (const giant of giants) {
-      const hill = Math.cbrt(massOf(giant) / (3 * star)) * giant.orbit;
+      const hill = Real.cbrt(massOf(giant) / (3 * star)) * giant.orbit;
       const [near, far] = [
         giant.orbit * (1 - giant.stretch) - STIRRED * hill,
         giant.orbit * (1 + giant.stretch) + STIRRED * hill,

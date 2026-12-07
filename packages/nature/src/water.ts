@@ -16,6 +16,7 @@ import {
   type Tipping,
   YEAR,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import { type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
 import type { Beneath } from "./steam.ts";
 import { type Seep, seepedOf } from "./trap.ts";
@@ -121,7 +122,7 @@ export function grownShare(course: Course, time: number): number {
     return 1;
   }
   const part = Math.max(0, time / course.done);
-  return course.airborne ? part ** 3 : part;
+  return course.airborne ? Real.pow(part, 3) : part;
 }
 
 function feedOf(course: Course, whole: number, time: number): number {
@@ -129,11 +130,11 @@ function feedOf(course: Course, whole: number, time: number): number {
     return 0;
   }
   const part = Math.max(0, time / course.done);
-  return ((course.airborne ? 3 * part ** 2 : 1) * whole) / course.done;
+  return ((course.airborne ? 3 * Real.pow(part, 2) : 1) * whole) / course.done;
 }
 
 export function fallingLight(mass: number, radius: number, feed: number): number {
-  return feed > 0 ? (GRAVITY * mass * feed) / (Math.PI * radius ** 3) : 0;
+  return feed > 0 ? (GRAVITY * mass * feed) / (Math.PI * Real.pow(radius, 3)) : 0;
 }
 
 const sents = new WeakMap<(time: number) => Shine, Map<number, number>>();
@@ -190,10 +191,10 @@ function leastsOf(shine: (time: number) => Shine, until: number): number[] {
   const glow = (time: number) => shine(time).glow;
   const grid = [FIRST];
   while (grid[grid.length - 1] < until) {
-    grid.push(FIRST * 10 ** (grid.length / LEAST_GRID));
+    grid.push(FIRST * Real.pow(10, grid.length / LEAST_GRID));
   }
   const glows = grid.map(glow);
-  const span = 10 ** (1 / NODES);
+  const span = Real.pow(10, 1 / NODES);
   const found = grid
     .flatMap((_, index) =>
       index > 0 &&
@@ -220,17 +221,17 @@ export function detailOf({ detail = 1 }: { detail?: number }): number {
 export function nodesTo(age: number, detail: number, marks: number[] = []): number[] {
   const nodes: number[] = [...marks.filter((mark) => mark > FIRST && mark < age), age];
   const decade = NODES * detail;
-  for (let step = 1; FIRST * 10 ** (step / decade) < age; step++) {
-    nodes.push(FIRST * 10 ** (step / decade));
+  for (let step = 1; FIRST * Real.pow(10, step / decade) < age; step++) {
+    nodes.push(FIRST * Real.pow(10, step / decade));
   }
   return nodes.sort((left, right) => left - right);
 }
 
 function nodeAround(time: number, detail: number, marks: number[]): [from: number, to: number] {
   const decade = NODES * detail;
-  const step = Math.floor(decade * Math.log10(time / FIRST) + NODE_SLACK);
-  let from = FIRST * 10 ** (step / decade);
-  let to = FIRST * 10 ** ((step + 1) / decade);
+  const step = Math.floor(decade * Real.log10(time / FIRST) + NODE_SLACK);
+  let from = FIRST * Real.pow(10, step / decade);
+  let to = FIRST * Real.pow(10, (step + 1) / decade);
   for (const mark of marks) {
     if (mark <= time) {
       from = Math.max(from, mark);
@@ -302,14 +303,14 @@ export function walkOf(
     const shine = record.shine(time);
     const distance = distanceAt(record, time);
     const mass = Math.max(body.whole * grownShare(course, time), 1e-6 * body.whole);
-    const radius = body.radius * (mass / body.mass) ** WIDTH_POWER;
+    const radius = body.radius * Real.pow(mass / body.mass, WIDTH_POWER);
     const lent = lentAt(record, time);
-    const starlit = shine.glow / (4 * Math.PI * distance ** 2) + lent;
+    const starlit = shine.glow / (4 * Math.PI * Real.pow(distance, 2)) + lent;
     const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
     const light = starlit + fall;
     const peak = peakAt(record, time);
     const peaked = peak === 1 ? starlit : peak * (starlit - lent) + lent;
-    const heat = (peaked / (4 * RADIATION)) ** 0.25;
+    const heat = Real.pow(peaked / (4 * RADIATION), 0.25);
     const steady = holdsSteam(mass, radius, heat);
     return {
       shine,
@@ -365,7 +366,7 @@ export function walkOf(
   };
   const sightOf = (time: number, state: ReturnType<typeof at>): Tipping => {
     const { light, mass, radius, shine, heat } = state;
-    const worst = (hottest / (4 * RADIATION)) ** 0.25;
+    const worst = Real.pow(hottest / (4 * RADIATION), 0.25);
     return tipped({ time, light, mass, radius, hue: shine.hue, worst, bare: heat });
   };
   const boilOf = (time: number, state: ReturnType<typeof at>) => {
@@ -407,7 +408,7 @@ export function walkOf(
         );
         const from = Math.max(before, clear);
         const doseBetween = (start: number, to: number) =>
-          sentBetween(hard, start, to) / (4 * Math.PI * distance ** 2);
+          sentBetween(hard, start, to) / (4 * Math.PI * Real.pow(distance, 2));
         const fled: Escape = {
           from,
           to: time,
@@ -481,7 +482,7 @@ export function walkOf(
           radius: then.radius,
           water,
           held: frozen ? Math.min(rock, water) : 0,
-          worst: (hottest / (4 * RADIATION)) ** 0.25,
+          worst: Real.pow(hottest / (4 * RADIATION), 0.25),
           bare: then.heat,
           steady: then.steady,
           hue: then.shine.hue,
@@ -520,7 +521,7 @@ export function walkOf(
         return;
       }
       const least = time * (1 + WARMING_LEAST / detail);
-      const fine = Math.max(least, arose + (time - arose) * 10 ** (1 / (NODES * detail)));
+      const fine = Math.max(least, arose + (time - arose) * Real.pow(10, 1 / (NODES * detail)));
       if (fine < next) {
         times.splice(nodes.length, 0, fine);
       }

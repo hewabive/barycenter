@@ -23,5 +23,5 @@
 
 ## Known wrong
 
-- A body that keeps no past of its own is cooked under its ground of now at every time of its walk, while its tide takes the ground each pull carries, so the heat a moon its planet kneads had then hangs on the age its system is read at: Virar of seed 35 gave 235 kW of tidal heat at 0.75 billion years read at 3.0 billion years, 233 kW read at 6.0 and 230 kW read at 10. Issue #184.
+- A body that keeps no past of its own is cooked under its ground of now at every time of its walk, while its tide takes the ground each pull carries, so the heat a moon its planet kneads had then can hang on the age its system is read at; no moon of seeds 35, 18 and 62, which the check of held moons reads at several ages, shows it now. Issue #184.
 - Lava lies on too many bodies: 134 of seeds 1 to 300 have a body with more than 0.02 of its ground molten, where the check of rare bodies (`drawn.test.ts`) allows at most 110 (chosen for play); the cause is not yet tested. Issue #201.

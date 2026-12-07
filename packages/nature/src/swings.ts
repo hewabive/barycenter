@@ -1,3 +1,4 @@
+import * as Real from "./real.ts";
 import type { Ends } from "./record.ts";
 import type { Plane, Vector } from "./types.ts";
 import { angleBetween, cross, dot, normalize } from "./vector.ts";
@@ -21,9 +22,9 @@ export function tipped(
   lean: number,
   turn: number,
 ): { slant: number; node: number } {
-  const tilt = Math.sin(base.slant);
-  const pole = [tilt * Math.sin(base.node), Math.cos(base.slant), tilt * Math.cos(base.node)];
-  const along = [Math.cos(base.node), 0, -Math.sin(base.node)];
+  const tilt = Real.sin(base.slant);
+  const pole = [tilt * Real.sin(base.node), Real.cos(base.slant), tilt * Real.cos(base.node)];
+  const along = [Real.cos(base.node), 0, -Real.sin(base.node)];
   const across = [
     pole[1] * along[2] - pole[2] * along[1],
     pole[2] * along[0] - pole[0] * along[2],
@@ -31,20 +32,20 @@ export function tipped(
   ];
   const [x, y, z] = pole.map(
     (part, axis) =>
-      Math.cos(lean) * part +
-      Math.sin(lean) * (Math.cos(turn) * along[axis] + Math.sin(turn) * across[axis]),
+      Real.cos(lean) * part +
+      Real.sin(lean) * (Real.cos(turn) * along[axis] + Real.sin(turn) * across[axis]),
   );
   return {
-    slant: Math.acos(Math.max(-1, Math.min(1, y))),
-    node: (Math.atan2(x, z) + 2 * Math.PI) % (2 * Math.PI),
+    slant: Real.acos(Math.max(-1, Math.min(1, y))),
+    node: (Real.atan2(x, z) + 2 * Math.PI) % (2 * Math.PI),
   };
 }
 
 export function poleAt(slant: number, node: number): Vector {
   return {
-    x: Math.sin(slant) * Math.sin(node),
-    y: Math.cos(slant),
-    z: Math.sin(slant) * Math.cos(node),
+    x: Real.sin(slant) * Real.sin(node),
+    y: Real.cos(slant),
+    z: Real.sin(slant) * Real.cos(node),
   };
 }
 
@@ -54,7 +55,7 @@ export function fullTurn(angle: number): number {
 
 export function turnedBy(vector: Vector, from: Vector, to: Vector): Vector {
   const angle = angleBetween(from, to);
-  if (Math.sin(angle) < 1e-12) {
+  if (Real.sin(angle) < 1e-12) {
     return vector;
   }
   return spunAbout(vector, normalize(cross(from, to)), angle);
@@ -62,11 +63,11 @@ export function turnedBy(vector: Vector, from: Vector, to: Vector): Vector {
 
 export function spunAbout(vector: Vector, axis: Vector, angle: number): Vector {
   const across = cross(axis, vector);
-  const along = dot(axis, vector) * (1 - Math.cos(angle));
+  const along = dot(axis, vector) * (1 - Real.cos(angle));
   return {
-    x: vector.x * Math.cos(angle) + across.x * Math.sin(angle) + axis.x * along,
-    y: vector.y * Math.cos(angle) + across.y * Math.sin(angle) + axis.y * along,
-    z: vector.z * Math.cos(angle) + across.z * Math.sin(angle) + axis.z * along,
+    x: vector.x * Real.cos(angle) + across.x * Real.sin(angle) + axis.x * along,
+    y: vector.y * Real.cos(angle) + across.y * Real.sin(angle) + axis.y * along,
+    z: vector.z * Real.cos(angle) + across.z * Real.sin(angle) + axis.z * along,
   };
 }
 
@@ -86,7 +87,7 @@ function pulled(j: Vector, e: Vector, axis: Vector, relativity: number): [Vector
   const lift = dot(e, axis);
   const turning = cross(j, axis);
   const swinging = cross(e, axis);
-  const precession = relativity / Math.sqrt(dot(j, j)) ** 3;
+  const precession = relativity / Real.pow(Math.sqrt(dot(j, j)), 3);
   return [
     mixed([turning, 0.75 * level], [swinging, -3.75 * lift]),
     mixed([swinging, 0.75 * level], [cross(j, e), 1.5 + precession], [turning, -3.75 * lift]),
@@ -182,7 +183,7 @@ export function sweptOf(
 ): Swept {
   let { j, e } = start;
   const sizeOf = (now: Vector) => Math.sqrt(dot(now, now));
-  const lightOf = (oval: number) => 1 / Math.sqrt(1 - oval ** 2);
+  const lightOf = (oval: number) => 1 / Math.sqrt(1 - Real.pow(oval, 2));
   const times = [0];
   const ovals = [sizeOf(e)];
   const sums = [0];
@@ -304,17 +305,17 @@ export function sweptOf(
 export function planeAt(pole: Vector): Plane {
   const size = Math.sqrt(dot(pole, pole));
   return {
-    slant: Math.acos(Math.max(-1, Math.min(1, pole.y / size))),
-    node: (Math.atan2(pole.x, pole.z) + 2 * Math.PI) % (2 * Math.PI),
+    slant: Real.acos(Math.max(-1, Math.min(1, pole.y / size))),
+    node: (Real.atan2(pole.x, pole.z) + 2 * Math.PI) % (2 * Math.PI),
   };
 }
 
 export function apseAt({ slant, node }: Plane, toward: Vector): number {
-  const ahead = { x: Math.cos(node), y: 0, z: -Math.sin(node) };
+  const ahead = { x: Real.cos(node), y: 0, z: -Real.sin(node) };
   const aside = {
-    x: -Math.cos(slant) * Math.sin(node),
-    y: Math.sin(slant),
-    z: -Math.cos(slant) * Math.cos(node),
+    x: -Real.cos(slant) * Real.sin(node),
+    y: Real.sin(slant),
+    z: -Real.cos(slant) * Real.cos(node),
   };
-  return (Math.atan2(dot(toward, aside), dot(toward, ahead)) + 2 * Math.PI) % (2 * Math.PI);
+  return (Real.atan2(dot(toward, aside), dot(toward, ahead)) + 2 * Math.PI) % (2 * Math.PI);
 }

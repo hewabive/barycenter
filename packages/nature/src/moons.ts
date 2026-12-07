@@ -34,6 +34,7 @@ import {
   youngRadius,
 } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
+import * as Real from "./real.ts";
 import { type Chronicle, spunAs, starlightAt } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import { type Posted, ridden, type Site, turningAs } from "./sites.ts";
@@ -159,10 +160,11 @@ export function walledOf(
   const whole = { ...planet, radius: width, heat: young.inner, glow: glowOf(width, young.inner) };
   const field = fieldOf(whole, site.star)?.surface ?? 0;
   const fed = lot.inflow * planet.mass;
-  const edge =
-    ((4 * Math.PI ** 2 * field ** 4 * width ** 12) /
-      (VACUUM ** 2 * GRAVITY * planet.mass * fed ** 2)) **
-    (1 / 7);
+  const edge = Real.pow(
+    (4 * Real.pow(Math.PI, 2) * Real.pow(field, 4) * Real.pow(width, 12)) /
+      (Real.pow(VACUUM, 2) * GRAVITY * planet.mass * Real.pow(fed, 2)),
+    1 / 7,
+  );
   const dense = densityOf(planet.mass, width);
   return edge > tornAt(width, dense, densityOf(moon.mass, moon.radius), true);
 }
@@ -189,7 +191,9 @@ export function glowingOf(
   const aging = agingOf(host, done);
   const agedAt = (time: number) => (fluid ? aging(time) : time);
   const own = innerHeat(host.mass, agedAt(host.age), host.vigor);
-  const lit = fluid ? Math.max(0, host.heat ** 4 - own ** 4) : host.heat ** 4;
+  const lit = fluid
+    ? Math.max(0, Real.pow(host.heat, 4) - Real.pow(own, 4))
+    : Real.pow(host.heat, 4);
   const known = new Map<number, number>();
   return (time) => {
     const found = known.get(time);
@@ -200,7 +204,7 @@ export function glowingOf(
     const width = Math.max(host.radius, youngRadius(host.mass, since));
     const kept = fluid ? glowOf(width, innerHeat(host.mass, since, host.vigor)) : 0;
     const sun = record === null ? 1 : starlightAt(record, time) / sunned;
-    const glow = sun * glowOf(host.radius, lit ** 0.25) + kept;
+    const glow = sun * glowOf(host.radius, Real.pow(lit, 0.25)) + kept;
     known.set(time, glow);
     return glow;
   };
@@ -265,11 +269,11 @@ export function moonsOf(
     lying && orbit > STEEP_BAND[0] * levelOf() && orbit < STEEP_BAND[1] * levelOf();
   const settle = (moon: Kin, stretch = moon.physics.stretch) => {
     const { mass, orbit } = bornOf(moon.physics);
-    girth += (0.5 * mass * orbit ** 2) / host.mass;
+    girth += (0.5 * mass * Real.pow(orbit, 2)) / host.mass;
     seats.push({ orbit, far: orbit * (1 + stretch), mass });
   };
   const wedgeOf = (seat: Seat, mass: number) =>
-    (MOONS_APART / 2) * Math.cbrt((seat.mass + mass) / (3 * host.mass));
+    (MOONS_APART / 2) * Real.cbrt((seat.mass + mass) / (3 * host.mass));
   const kin = (
     mass: number,
     orbit: number,
@@ -362,7 +366,7 @@ export function moonsOf(
     depth > 0
       ? 0
       : fluid
-        ? Math.floor(2.5 * random.next() ** 2)
+        ? Math.floor(2.5 * Real.pow(random.next(), 2))
         : random.next() < STRAY_SHARE
           ? 1 + Math.floor(2 * random.next())
           : 0;
@@ -375,7 +379,7 @@ export function moonsOf(
     const share = (index + between(random, 0.2, 0.8)) / strays;
     const [least, most] = fluid ? STRAY_FLUID : STRAY_SOLID;
     const mass = Math.min(STRAY_MOST * host.mass, decades(random, least, most));
-    const place = nearest * (farthest / nearest) ** share;
+    const place = nearest * Real.pow(farthest / nearest, share);
     const caught = !fluid && turns.next() < CAUGHT_SHARE;
     if (unsteady(place)) {
       continue;
@@ -398,10 +402,10 @@ export function moonsOf(
     const heavy = Math.min(STRAY_MOST * host.mass, decades(rare, least, most));
     const light = heavy / (1 + 4 * rare.next());
     const part = (heavy + light) / host.mass;
-    const room = 1 / (CHASE_APART * Math.cbrt(part / 3)) - CHASE_HORN;
+    const room = 1 / (CHASE_APART * Real.cbrt(part / 3)) - CHASE_HORN;
     const wide = Math.min(between(rare, CHASE_WIDE[0], CHASE_WIDE[1]), Math.sqrt(room));
     const lane = wide * Math.sqrt((8 * part) / 3);
-    const closest = 1 / (wide ** 2 + CHASE_HORN);
+    const closest = 1 / (Real.pow(wide, 2) + CHASE_HORN);
     const orbit = nearest * between(rare, 1.02, 1.15);
     const round = yearOf(orbit, host.mass);
     const chase = ((4 * round) / (3 * lane)) * (1 - closest / Math.PI);
@@ -471,7 +475,7 @@ export function moonsOf(
     }
     const usual = decades(random, PASSED.share[0], PASSED.share[1]);
     const double = turns.next() < doubles;
-    const twin = PASSED.twin[0] + PASSED.twin[1] * turns.next() ** 2;
+    const twin = PASSED.twin[0] + PASSED.twin[1] * Real.pow(turns.next(), 2);
     const mass = host.mass * (double ? twin : usual);
     const place = pastOf(seats.at(-1), mass, Math.max(low, Math.min(high, reach)));
     if (place === null) {
@@ -504,7 +508,7 @@ export function moonsOf(
         : 0
       : (earths > 50 ? 2 : 0) + Math.floor(4 * random.next());
   let orbit =
-    low * (depth > 0 ? (high / low) ** between(random, 0.1, 0.8) : decades(random, 0.1, 0.5));
+    low * (depth > 0 ? Real.pow(high / low, between(random, 0.1, 0.8)) : decades(random, 0.1, 0.5));
   for (let index = 0; index < count; index++) {
     if (orbit > high) {
       break;
@@ -538,14 +542,14 @@ export function moonsOf(
     }
     orbit *= between(random, 1.5, 2.3);
   }
-  const captures = depth === 0 && fluid ? Math.floor(CAUGHT_GIANT * random.next() ** 2) : 0;
+  const captures = depth === 0 && fluid ? Math.floor(CAUGHT_GIANT * Real.pow(random.next(), 2)) : 0;
   const inner = Math.max(low, levelOf(), ...seats.map((seat) => seat.far));
   const outer = (MOON_REST * hold) / (1 + CAUGHT_STRETCH);
   const places = Array.from({ length: outer > inner ? captures : 0 }, () => random.next());
   for (const share of places.sort((left, right) => left - right)) {
     const [least, most] = STRAY_FLUID;
     const mass = Math.min(STRAY_MOST * host.mass, decades(random, least, most));
-    const place = inner * (outer / inner) ** share;
+    const place = inner * Real.pow(outer / inner, share);
     if (unsteady(place)) {
       continue;
     }
@@ -566,7 +570,7 @@ export function moonsOf(
 }
 
 function stirredOf(lean: number): number {
-  return Math.sqrt(Math.max(0, (1 - 5 * Math.cos(2 * lean)) / 6));
+  return Math.sqrt(Math.max(0, (1 - 5 * Real.cos(2 * lean)) / 6));
 }
 
 export function trojan(side: number, sway: number, part: number, round: number): Share {

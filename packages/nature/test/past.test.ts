@@ -151,7 +151,7 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 const GATHERED: [seed: number, name: string, age: number][] = [
   [511, "Armim", 2],
   [878, "Zetuis", 1],
-  [2625, "Hanom", 3.5],
+  [4332, "Ardos", 3.5],
 ];
 
 test("a moon a ring gathered has no past from before it was gathered", () => {
@@ -273,8 +273,6 @@ test("the heat and the stretch of every held moon at a time are the same whateve
   assert.ok(steps > 1000, `${steps} steps`);
 });
 
-test("a body that keeps no past of its own is warmed at a time as it was then", {
-  todo: "warmthOf cooks it under the ground of now: issue #184, heat.md, Known wrong",
-}, () => {
+test("a body that keeps no past of its own is warmed at a time as it was then", () => {
   assert.deepEqual(unstepped, []);
 });

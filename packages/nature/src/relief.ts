@@ -1,5 +1,6 @@
 import { floodedOf, gravityOf, moltenOf } from "./physics.ts";
 import { createRandom } from "./random.ts";
+import * as Real from "./real.ts";
 import type { Body, Physics, Relief, Vector } from "./types.ts";
 
 export const RELIEF_SHAPE = {
@@ -44,11 +45,11 @@ export const TILE_CELLS = 32;
 const CELL_GRAIN = 0.3;
 
 export function depthOf(radius: number): number {
-  return Math.max(0, Math.floor(Math.log2((radius * Math.PI) / (2 * TILE_CELLS * GROUND_GRAIN))));
+  return Math.max(0, Math.floor(Real.log2((radius * Math.PI) / (2 * TILE_CELLS * GROUND_GRAIN))));
 }
 
 export function grainOf(radius: number, level = depthOf(radius)): number {
-  return (CELL_GRAIN * Math.PI) / (2 * TILE_CELLS * 2 ** level);
+  return (CELL_GRAIN * Math.PI) / (2 * TILE_CELLS * Real.pow(2, level));
 }
 const BOWL_ROCK = 29000;
 const BOWL_ICE = 4000;
@@ -134,7 +135,7 @@ function layered(
   let weight = 1;
   for (let octave = 0; octave < octaves; octave++) {
     const value = noise(x, y, z, seed + octave);
-    total += weight * (crested ? (1 - Math.abs(value)) ** 2 : value);
+    total += weight * (crested ? Real.pow(1 - Math.abs(value), 2) : value);
     const turnedX = 2 * (-0.8 * y - 0.6 * z);
     const turnedY = 2 * (0.8 * x + 0.36 * y - 0.48 * z);
     const turnedZ = 2 * (0.6 * x - 0.48 * y + 0.64 * z);
@@ -183,14 +184,14 @@ function fine(
   grain: number,
 ): number {
   const shape = GRAIN_SHAPE;
-  const scale = relief.frequency * 2 ** RELIEF_SHAPE.octaves;
+  const scale = relief.frequency * Real.pow(2, RELIEF_SHAPE.octaves);
   const blurFrom = shape.blurFrom * grain;
   const blurTo = shape.blurTo * grain;
   let x = atX * scale;
   let y = atY * scale;
   let z = atZ * scale;
   let wave = 1 / scale;
-  let weight = 2 ** -RELIEF_SHAPE.octaves;
+  let weight = Real.pow(2, -RELIEF_SHAPE.octaves);
   let total = 0;
   for (let octave = 0; wave > blurFrom; octave++) {
     total += weight * smooth(blurFrom, blurTo, wave) * noise(x, y, z, seed + shape.seed + octave);
@@ -248,16 +249,16 @@ function shaped(radius: number, bowl: number, into: Float64Array, base: number):
   const shape = PIT_SHAPE;
   const wide = Math.max(1, radius / bowl);
   const least = Math.min(radius, bowl);
-  into[base] = shape.depth * least * wide ** shape.deepen;
-  into[base + 1] = shape.rim * least * wide ** shape.raise;
-  into[base + 2] = Math.min(shape.steepest, 2 + Math.log2(wide));
+  into[base] = shape.depth * least * Real.pow(wide, shape.deepen);
+  into[base + 1] = shape.rim * least * Real.pow(wide, shape.raise);
+  into[base + 2] = Math.min(shape.steepest, 2 + Real.log2(wide));
 }
 
 function dent(share: number, depth: number, rim: number, steep: number): number {
   if (share < 1) {
-    return (depth + rim) * share ** steep - depth;
+    return (depth + rim) * Real.pow(share, steep) - depth;
   }
-  return (rim * (1 - smooth(1, PIT_SHAPE.reach, share))) / share ** 3;
+  return (rim * (1 - smooth(1, PIT_SHAPE.reach, share))) / Real.pow(share, 3);
 }
 
 function pitted(
@@ -337,11 +338,11 @@ export function cratersOf(physics: Physics, lively: number, seed: number): numbe
   if (floodedOf(physics) > 0) {
     return 0;
   }
-  const bare = 1 - smooth(PIT_AIR[0], PIT_AIR[1], Math.log10(Math.max(physics.air, 1)));
+  const bare = 1 - smooth(PIT_AIR[0], PIT_AIR[1], Real.log10(Math.max(physics.air, 1)));
   const least = mix(PIT_KEPT_ROCK, PIT_KEPT_ICE, icyOf(physics));
   const kept = mix(least, 1, createRandom(seed + PIT_SEED).next());
   const struck =
-    physics.impacts === undefined ? 1 : 1 - Math.exp(-physics.impacts.craters / PIT_STRUCK);
+    physics.impacts === undefined ? 1 : 1 - Real.exp(-physics.impacts.craters / PIT_STRUCK);
   const share = bare * (1 - PIT_STIR * lively) * (1 - moltenOf(physics)) * kept * struck;
   return Math.round(1000 * share) / 1000;
 }
@@ -411,7 +412,7 @@ export function createGround(
           if (!dug(cellX, cellY, cellZ, salt, pitch, cover, blurFrom, blurTo)) {
             continue;
           }
-          const apart = Math.hypot(centre.x - pit[0], centre.y - pit[1], centre.z - pit[2]);
+          const apart = Real.hypot(centre.x - pit[0], centre.y - pit[1], centre.z - pit[2]);
           if (apart < reach + shape.reach * pit[3]) {
             shaped(pit[3], bowl, pit, 5);
             kept.push(...pit);

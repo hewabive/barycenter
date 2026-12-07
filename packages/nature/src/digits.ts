@@ -1,3 +1,5 @@
+import * as Real from "./real.ts";
+
 const POWERS: number[] = [1];
 for (let at = 1; at <= 22; at++) {
   POWERS.push(POWERS[at - 1] * 10);
@@ -6,7 +8,7 @@ for (let at = 1; at <= 22; at++) {
 export function toDigits(value: number, digits: number): number {
   const size = Math.abs(value);
   if (size > 0 && size < Number.POSITIVE_INFINITY) {
-    const shift = digits - 1 - Math.floor(Math.log10(size));
+    const shift = digits - 1 - Math.floor(Real.log10(size));
     if (shift >= -22 && shift <= 22) {
       const scaled = shift >= 0 ? size * POWERS[shift] : size / POWERS[-shift];
       const low = POWERS[digits - 1];

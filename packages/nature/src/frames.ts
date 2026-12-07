@@ -5,6 +5,7 @@ import { radiusOf } from "./interior.ts";
 import { framed, grownGasOf, type Lot, sharesOf } from "./lots.ts";
 import { frozenNitrogen, type Nitrogen } from "./nitrogen.ts";
 import { gravityOf, gripOf, HEAVY, holdsGas, LOOSE_GRIP, yearOf } from "./physics.ts";
+import * as Real from "./real.ts";
 import { type Chronicle, legAt, type Swinging, skyAt } from "./record.ts";
 import { type Site, stillOf } from "./sites.ts";
 import { smooth } from "./spans.ts";
@@ -160,13 +161,13 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
   const parted = frozenNitrogen(
     hoarded * CARBON_WEIGHT * lot.nitrogen,
     whole.rock * lot.mass,
-    4 * Math.PI * grownAs.radius ** 2,
+    4 * Math.PI * Real.pow(grownAs.radius, 2),
     gravityOf(lot.mass, grownAs.radius),
     lot.redox,
   );
   const freedShare = freedOf(
     whole.rock * lot.mass,
-    4 * Math.PI * grownAs.radius ** 2,
+    4 * Math.PI * Real.pow(grownAs.radius, 2),
     gravityOf(lot.mass, grownAs.radius),
   );
   const freezing = frozenAt(course);

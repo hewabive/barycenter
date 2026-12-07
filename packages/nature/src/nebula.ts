@@ -10,6 +10,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 
 export interface Hearth {
   mass: number;
@@ -41,7 +42,7 @@ export interface GasDisk {
 
 const MEGAYEAR = 1e6 * YEAR;
 const HELD_TURN = { mean: 0.67617866, spread: 0.3056733, least: 0.77 };
-export const TURN = 10 ** HELD_TURN.mean * DAY;
+export const TURN = Real.pow(10, HELD_TURN.mean) * DAY;
 const BORN = { mean: -1.49, spread: 0.35, least: 4e-3, most: 0.16 };
 export const VISCOSITY = 3e-3;
 export const SPREAD_LIT = MEGAYEAR;
@@ -85,7 +86,7 @@ function series(factors: number[], value: number): number {
 export function deviateOf(share: number): number {
   const part = 0.02425;
   if (share < part || share > 1 - part) {
-    const tail = Math.sqrt(-2 * Math.log(Math.min(share, 1 - share)));
+    const tail = Math.sqrt(-2 * Real.log(Math.min(share, 1 - share)));
     const found =
       series([...ACKLAM.edge, ...ACKLAM.edgeTail], tail) / series([...ACKLAM.edgeLow, 1], tail);
     return share < part ? found : -found;
@@ -101,7 +102,7 @@ export function deviateOf(share: number): number {
 export function cumulativeOf(deviate: number): number {
   const part = 1 / (1 + (0.3275911 * Math.abs(deviate)) / Math.SQRT2);
   const sum = series([1.061405429, -1.453152027, 1.421413741, -0.284496736, 0.254829592, 0], part);
-  const error = 1 - sum * Math.exp(-(deviate ** 2) / 2);
+  const error = 1 - sum * Real.exp(-Real.pow(deviate, 2) / 2);
   return deviate < 0 ? (1 - error) / 2 : (1 + error) / 2;
 }
 
@@ -114,10 +115,10 @@ export function bornOf(mass: number, luck: number): number {
   const { mean, spread, least, most } = BORN;
   const deviate = boundedOf(
     luck,
-    (Math.log10(least) - mean) / spread,
-    (Math.log10(most) - mean) / spread,
+    (Real.log10(least) - mean) / spread,
+    (Real.log10(most) - mean) / spread,
   );
-  return mass * 10 ** (mean + spread * deviate);
+  return mass * Real.pow(10, mean + spread * deviate);
 }
 
 let lights: number[] | null = null;
@@ -140,31 +141,33 @@ export function lightShareOf(light: number): number {
 
 export function heldTurnOf(luck: number): number {
   const { mean, spread, least } = HELD_TURN;
-  const deviate = boundedOf(luck, (Math.log10(least) - mean) / spread, Number.POSITIVE_INFINITY);
-  return DAY * 10 ** (mean + spread * deviate);
+  const deviate = boundedOf(luck, (Real.log10(least) - mean) / spread, Number.POSITIVE_INFINITY);
+  return DAY * Real.pow(10, mean + spread * deviate);
 }
 
 export function windOf(mass: number, light: number): number {
   const { mean, spread } = WIND;
-  return (mass * 10 ** (mean + spread * deviateOf(lightShareOf(light)))) / YEAR;
+  return (mass * Real.pow(10, mean + spread * deviateOf(lightShareOf(light)))) / YEAR;
 }
 
 export function innerWindOf(mass: number): number {
-  return ((INNER_WIND * SUN_MASS) / YEAR) * (mass / SUN_MASS) ** INNER_POWER;
+  return ((INNER_WIND * SUN_MASS) / YEAR) * Real.pow(mass / SUN_MASS, INNER_POWER);
 }
 
 export function sweptOf(mass: number, radius: number): number {
-  return SWEPT.radius * (mass / SUN_MASS) ** SWEPT.star * (radius / SWEPT.at) ** SWEPT.reach;
+  return (
+    SWEPT.radius * Real.pow(mass / SUN_MASS, SWEPT.star) * Real.pow(radius / SWEPT.at, SWEPT.reach)
+  );
 }
 
 export function opacityOf(heat: number, metals: number): number {
-  return OPACITY * heat * 10 ** metals;
+  return OPACITY * heat * Real.pow(10, metals);
 }
 
 export function gasOpacityOf(heat: number, density: number, metals: number): number {
   return Math.min(
     opacityOf(heat, metals),
-    EVAPORATING.opacity * density * heat ** EVAPORATING.heat,
+    EVAPORATING.opacity * density * Real.pow(heat, EVAPORATING.heat),
   );
 }
 
@@ -180,26 +183,34 @@ export function heatsOf(
   const sound = BOLTZMANN / (GAS_WEIGHT * DALTON);
   const dense =
     (Math.max(0, feed) * GRAVITY * mass) /
-    (3 * Math.PI * Math.sqrt(2 * Math.PI) * viscosity * sound ** 1.5 * ASTRONOMICAL_UNIT ** 3);
+    (3 *
+      Math.PI *
+      Math.sqrt(2 * Math.PI) *
+      viscosity *
+      Real.pow(sound, 1.5) *
+      Real.pow(ASTRONOMICAL_UNIT, 3));
   return {
-    lit: LIT.heat * suns ** LIT.mass * (glow / SUN_GLOW) ** LIT.glow,
+    lit: LIT.heat * Real.pow(suns, LIT.mass) * Real.pow(glow / SUN_GLOW, LIT.glow),
     fed:
       FED.heat *
       Math.sqrt(Math.max(0, feed) / FED.rate) *
-      suns ** FED.mass *
-      (viscosity / FED.viscosity) ** -0.25 *
-      10 ** (FED.opacity * metals),
+      Real.pow(suns, FED.mass) *
+      Real.pow(viscosity / FED.viscosity, -0.25) *
+      Real.pow(10, FED.opacity * metals),
     evaporating: (EVAPORATING.opacity * dense) / opacityOf(1, metals),
     inner,
   };
 }
 
-const litOf = (heats: Heats, au: number) => heats.lit * au ** -LIT.fall;
+const litOf = (heats: Heats, au: number) => heats.lit * Real.pow(au, -LIT.fall);
 const taperOf = (heats: Heats, orbit: number) => Math.max(0, 1 - Math.sqrt(heats.inner / orbit));
 const grainsOf = (heats: Heats, au: number, taper: number) =>
-  heats.fed * au ** -FED.fall * Math.sqrt(taper);
+  heats.fed * Real.pow(au, -FED.fall) * Math.sqrt(taper);
 const evaporatingOf = (heats: Heats, au: number, taper: number) =>
-  (grainsOf(heats, au, taper) ** 4 * heats.evaporating * taper * au ** -3) ** EVAPORATING.power;
+  Real.pow(
+    Real.pow(grainsOf(heats, au, taper), 4) * heats.evaporating * taper * Real.pow(au, -3),
+    EVAPORATING.power,
+  );
 const fedOf = (heats: Heats, au: number, taper: number) =>
   Math.min(grainsOf(heats, au, taper), evaporatingOf(heats, au, taper));
 
@@ -221,11 +232,11 @@ export function heatFallOf(heats: Heats, orbit: number): number {
 }
 
 export function corotationOf(mass: number, turn = TURN): number {
-  return Math.cbrt((GRAVITY * mass * turn * turn) / (4 * Math.PI * Math.PI));
+  return Real.cbrt((GRAVITY * mass * turn * turn) / (4 * Math.PI * Math.PI));
 }
 
 export function taperedOf(share: number): number {
-  return Math.exp(-share) - 2 * Math.sqrt(Math.PI * share) * cumulativeOf(-Math.sqrt(2 * share));
+  return Real.exp(-share) - 2 * Math.sqrt(Math.PI * share) * cumulativeOf(-Math.sqrt(2 * share));
 }
 
 export function heightOf(heat: number, orbit: number, mass: number): number {
@@ -241,14 +252,16 @@ export function gasDiskOf(
   const radius = cloud.reach;
   const inner = corotationOf(star.mass, heldTurnOf(spin));
   const metals = metalsOf(cloud);
-  const turn = Math.sqrt((GRAVITY * star.mass) / radius ** 3);
+  const turn = Math.sqrt((GRAVITY * star.mass) / Real.pow(radius, 3));
   const outer = heatOf(heatsOf(star.mass, star.glow(SPREAD_LIT), 0, metals), radius);
-  const spreading = 1 / (3 * VISCOSITY * heightOf(outer, radius, star.mass) ** 2 * turn);
+  const spreading = 1 / (3 * VISCOSITY * Real.pow(heightOf(outer, radius, star.mass), 2) * turn);
   const mass = bornOf(star.mass, luck);
-  const fed = (span: number) => mass / (2 * spreading * span ** 1.5);
+  const fed = (span: number) => mass / (2 * spreading * Real.pow(span, 1.5));
   const wind = windOf(star.mass, cloud.crowd.light);
-  const blown = innerWindOf(star.mass) + (wind * sweptOf(star.mass, radius) ** 2) / WIND.reach ** 2;
-  const switched = spreading * (Math.max(1, (fed(1) / blown) ** (2 / 3)) - 1);
+  const blown =
+    innerWindOf(star.mass) +
+    (wind * Real.pow(sweptOf(star.mass, radius), 2)) / Real.pow(WIND.reach, 2);
+  const switched = spreading * (Math.max(1, Real.pow(fed(1) / blown, 2 / 3)) - 1);
   const end = Math.min(SELF_LIFE, Math.max(switched, mass / (fed(1) + blown)));
   const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
   const feedAt = (time: number) => (time < end ? fed(stretched(time)) : 0);
@@ -271,7 +284,8 @@ export function gasDiskOf(
       const span = stretched(time);
       const near = orbit / radius;
       return (
-        ((mass * Math.exp(-near / span)) / (2 * Math.PI * radius ** 2 * near * span ** 1.5)) *
+        ((mass * Real.exp(-near / span)) /
+          (2 * Math.PI * Real.pow(radius, 2) * near * Real.pow(span, 1.5))) *
         ((1 - Math.sqrt(inner / orbit)) / taperedOf(inner / (radius * span)))
       );
     },

@@ -1,5 +1,6 @@
 import { dryOf, MOLAR_GRAMS, MOLAR_HEAT } from "./bands.ts";
 import { EARTH_AIR, sumOf } from "./physics.ts";
+import * as Real from "./real.ts";
 import { GASES } from "./types.ts";
 import { latentOf, vaporLog, WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
@@ -47,9 +48,9 @@ const CARBON = GASES.indexOf("carbon dioxide");
 const [AIR_GAIN, AIR_POWER] = DIFFUSED;
 const [CARBON_GAIN, CARBON_POWER, CARBON_FALL] = CARBON_DIFFUSED;
 const PER_AREA = EARTH_AIR / (BOLTZMANN * HOMOPAUSE);
-const AIR_MIXED = AIR_GAIN * HOMOPAUSE ** AIR_POWER * PER_AREA;
+const AIR_MIXED = AIR_GAIN * Real.pow(HOMOPAUSE, AIR_POWER) * PER_AREA;
 const CARBON_MIXED =
-  CARBON_GAIN * HOMOPAUSE ** CARBON_POWER * Math.exp(-CARBON_FALL / HOMOPAUSE) * PER_AREA;
+  CARBON_GAIN * Real.pow(HOMOPAUSE, CARBON_POWER) * Real.exp(-CARBON_FALL / HOMOPAUSE) * PER_AREA;
 
 export function upperVapor(
   ground: number,
@@ -62,18 +63,18 @@ export function upperVapor(
   const constant = GAS_CONSTANT / weight;
   const shareOf = (dense: number) => dense / (dense + ratio);
   const pressedAt = (heat: number, log: number) =>
-    vaporLog(heat) + Math.log1p(ratio / Math.exp(log));
+    vaporLog(heat) + Real.log1p(ratio / Real.exp(log));
   const slope = (heat: number, log: number) => {
-    const dense = Math.exp(log);
+    const dense = Real.exp(log);
     const latent = latentOf(heat);
     return ((dense + ratio) / heat - warmth / latent) / (dense + (constant * heat) / latent);
   };
-  const lit = Math.log(LIT_FROM);
+  const lit = Real.log(LIT_FROM);
   let heat = ground;
-  let log = Math.log((ratio * waterVapor(ground)) / air);
+  let log = Real.log((ratio * waterVapor(ground)) / air);
   let pressed = pressedAt(heat, log);
   if (ground <= trap || pressed <= lit) {
-    return shareOf(Math.exp(log));
+    return shareOf(Real.exp(log));
   }
   const step = (trap - ground) / TRAP_STEPS;
   for (let turn = 0; turn < TRAP_STEPS; turn++) {
@@ -91,13 +92,13 @@ export function upperVapor(
     log = next;
     pressed = lower;
   }
-  return shareOf(Math.exp(log));
+  return shareOf(Real.exp(log));
 }
 
 function condensedAt(ground: number, trap: number, vapor: number, power: number): number {
   let high = Math.min(ground, WATER_CRITICAL[0]);
   let low = trap;
-  const over = (heat: number) => vaporLog(heat) - vapor - power * Math.log(heat / ground);
+  const over = (heat: number) => vaporLog(heat) - vapor - power * Real.log(heat / ground);
   if (over(low) > 0) {
     return low;
   }
@@ -141,11 +142,11 @@ export function diffusedWater({ ground, gases, wet, pull }: Drier): number {
   }
   const power = ((warmth * weight) / GAS_CONSTANT + steam * MOLAR_HEAT[WATER]) / (1 + steam);
   const partial = (air + gases[WATER]) / (1 + steam);
-  const cloud = condensedAt(ground, trap, Math.log(steam * partial), power);
+  const cloud = condensedAt(ground, trap, Real.log(steam * partial), power);
   return led(
     cloud <= trap
       ? steam / (1 + steam)
-      : upperVapor(cloud, trap, partial * (cloud / ground) ** power, weight, warmth),
+      : upperVapor(cloud, trap, partial * Real.pow(cloud / ground, power), weight, warmth),
   );
 }
 

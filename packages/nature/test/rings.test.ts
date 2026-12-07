@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { GIGAYEAR, SUN_MASS, surveySystem } from "../src/index.ts";
 import type { Cradles, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
 
@@ -41,4 +42,25 @@ test("a ring is the wreck of a moon: it comes late, thins and is gone", async ()
   assert.deepEqual([...wrecks].sort(), ["break", "gas", "return", "tide"]);
   assert.ok(ringed > 0.3 * giants && ringed < 0.65 * giants, `${ringed} of ${giants} ringed`);
   assert.ok(dense > 0.1 * giants && dense < 0.35 * giants, `${dense} of ${giants} dense`);
+});
+
+const bornOrGathered = (seed: number, name: string) => {
+  const [first, next] = [0.4, 0.8].map((age) =>
+    surveySystem(seed, { star: SUN_MASS, age: age * GIGAYEAR }),
+  );
+  const body = next.bodies.find((each) => each.name === name);
+  assert.ok(body !== undefined);
+  return first.bodies.some((each) => each.name === name) || body.gathered !== null;
+};
+
+test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
+  todo: "Tashath of seed 5 round the Sun, of a pair that chases at the rim of the dense ring of Keshais, springs at the first break of the ring at 0.442 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+}, () => {
+  assert.ok(bornOrGathered(5, "Tashath"));
+});
+
+test("the other moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
+  todo: "Kever of seed 5 round the Sun, of a pair that chases at the rim of the dense ring of Keshais, springs at the first break of the ring at 0.442 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+}, () => {
+  assert.ok(bornOrGathered(5, "Kever"));
 });

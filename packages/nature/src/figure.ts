@@ -1,4 +1,5 @@
 import { GRAVITY } from "./physics.ts";
+import * as Real from "./real.ts";
 
 const EVEN = 0.4;
 const EVEN_LIMIT = 0.53;
@@ -13,7 +14,7 @@ const CLOSE = 1e-14;
 type Turned = { mass: number; radius: number; day: number };
 
 export function breakOf(mass: number, radius: number): number {
-  return Math.sqrt((GRAVITY * mass) / radius ** 3);
+  return Math.sqrt((GRAVITY * mass) / Real.pow(radius, 3));
 }
 
 export function paceOf({ mass, radius, day }: Turned): number {
@@ -22,7 +23,7 @@ export function paceOf({ mass, radius, day }: Turned): number {
 
 export function limitOf(turning: number): number {
   const layered = EVEN - turning;
-  return Math.min(SHED_LIMIT, EVEN_LIMIT + layered + LAYERED * layered ** 2);
+  return Math.min(SHED_LIMIT, EVEN_LIMIT + layered + LAYERED * Real.pow(layered, 2));
 }
 
 export function fullOf(turning: number): number {
@@ -32,13 +33,13 @@ export function fullOf(turning: number): number {
 export function rateOf(store: number, turning: number): number {
   const held = Math.min(Math.max(0, store), fullOf(turning));
   const [most, power] = SLOWED;
-  return (held / turning) * (1 - most * (held / fullOf(turning)) ** power);
+  return (held / turning) * (1 - most * Real.pow(held / fullOf(turning), power));
 }
 
 export function quickenedOf(store: number, turning: number): number {
   const held = Math.min(Math.max(0, store), fullOf(turning));
   const [most, power] = SLOWED;
-  return (1 - (1 + power) * most * (held / fullOf(turning)) ** power) / turning;
+  return (1 - (1 + power) * most * Real.pow(held / fullOf(turning), power)) / turning;
 }
 
 export function storeOf(rate: number, turning: number): number {
@@ -58,19 +59,19 @@ export function storeOf(rate: number, turning: number): number {
 }
 
 export function softOf(turning: number): number {
-  return 5 / (1 + (2.5 - 3.75 * turning) ** 2) - 1;
+  return 5 / (1 + Real.pow(2.5 - 3.75 * turning, 2)) - 1;
 }
 
 function pressedOf(rate: number, turning: number): number {
-  return (rate / limitOf(turning)) ** 4;
+  return Real.pow(rate / limitOf(turning), 4);
 }
 
 export function flattenedOf(rate: number, turning: number, love: number): number {
   const held = Math.min(rate, limitOf(turning));
-  return ((1 + love) / 2) * held ** 2 * (1 + FLATTER * pressedOf(held, turning));
+  return ((1 + love) / 2) * Real.pow(held, 2) * (1 + FLATTER * pressedOf(held, turning));
 }
 
 export function bulgedOf(rate: number, turning: number, love: number): number {
   const held = Math.min(rate, limitOf(turning));
-  return (love / 3) * held ** 2 * (1 + BULGIER * pressedOf(held, turning));
+  return (love / 3) * Real.pow(held, 2) * (1 + BULGIER * pressedOf(held, turning));
 }

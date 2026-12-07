@@ -2,6 +2,7 @@ import { poleOf } from "./courses.ts";
 import { railsOf } from "./flight.ts";
 import { bulgeOf } from "./interior.ts";
 import { GRAVITY } from "./physics.ts";
+import * as Real from "./real.ts";
 import type { Survey, Vector } from "./types.ts";
 
 export interface Member {
@@ -93,7 +94,7 @@ function shapeOf(pull: number, offsets: Float64Array, rates: Float64Array, at: n
   const vx = rates[base];
   const vy = rates[base + 1];
   const vz = rates[base + 2];
-  const bound = (2 * pull) / Math.hypot(rx, ry, rz) - (vx * vx + vy * vy + vz * vz);
+  const bound = (2 * pull) / Real.hypot(rx, ry, rz) - (vx * vx + vy * vy + vz * vz);
   const orbit = pull / bound;
   const x = ry * vz - rz * vy;
   const y = rz * vx - rx * vz;
@@ -103,7 +104,7 @@ function shapeOf(pull: number, offsets: Float64Array, rates: Float64Array, at: n
 }
 
 function nearTurn(year: number, stretch: number): number {
-  return year * Math.sqrt((1 - stretch) ** 3 / (1 + stretch));
+  return year * Math.sqrt(Real.pow(1 - stretch, 3) / (1 + stretch));
 }
 
 export function assemble(members: Member[], at: Float64Array, speed: Float64Array): Jacobi {
@@ -168,10 +169,10 @@ export function assemble(members: Member[], at: Float64Array, speed: Float64Arra
       within = whole;
       const pull = GRAVITY * whole;
       const shape = shapeOf(pull, offsets, rates, kid);
-      const turn = Math.hypot(shape.x, shape.y, shape.z);
+      const turn = Real.hypot(shape.x, shape.y, shape.z);
       orbits[kid] = shape.orbit;
       stretches[kid] = shape.stretch;
-      years[kid] = 2 * Math.PI * Math.sqrt(shape.orbit ** 3 / pull);
+      years[kid] = 2 * Math.PI * Math.sqrt(Real.pow(shape.orbit, 3) / pull);
       normals[3 * kid] = shape.x / turn;
       normals[3 * kid + 1] = shape.y / turn;
       normals[3 * kid + 2] = shape.z / turn;
@@ -287,7 +288,10 @@ export function evolve(jacobi: Jacobi, watch: Watch): Run {
         const reduced =
           (jacobi.weights[kid] * jacobi.inner[kid]) / (jacobi.weights[kid] + jacobi.inner[kid]);
         bulge(
-          0.5 * reduced * jacobi.orbits[kid] ** 2 * (1 + 1.5 * jacobi.stretches[kid] ** 2),
+          0.5 *
+            reduced *
+            Real.pow(jacobi.orbits[kid], 2) *
+            (1 + 1.5 * Real.pow(jacobi.stretches[kid], 2)),
           jacobi.normals[3 * kid],
           jacobi.normals[3 * kid + 1],
           jacobi.normals[3 * kid + 2],
@@ -354,10 +358,10 @@ export function evolve(jacobi: Jacobi, watch: Watch): Run {
         const first = jacobi.orbits[ids[one]] <= jacobi.orbits[ids[two]] ? one : two;
         const share = (whole[one] + whole[two]) / inner[first];
         if (share < HEAVY_PAIR) {
-          reach = Math.cbrt(share / 3) * 0.5 * (jacobi.orbits[ids[one]] + jacobi.orbits[ids[two]]);
+          reach = Real.cbrt(share / 3) * 0.5 * (jacobi.orbits[ids[one]] + jacobi.orbits[ids[two]]);
         }
       }
-      near[pair] = Math.max(reach, contact) ** 2;
+      near[pair] = Real.pow(Math.max(reach, contact), 2);
     }
   }
 
@@ -544,8 +548,8 @@ export function evolve(jacobi: Jacobi, watch: Watch): Run {
       const swept = pace * span;
       let turn = swept;
       for (let step = 0; step < KEPLER_STEPS; step++) {
-        const sine = Math.sin(turn);
-        const cosine = Math.cos(turn);
+        const sine = Real.sin(turn);
+        const cosine = Real.cos(turn);
         const miss = turn - even * sine + odd * (1 - cosine) - swept;
         const slope = 1 - even * cosine + odd * sine;
         const bend = even * sine + odd * cosine;
@@ -555,8 +559,8 @@ export function evolve(jacobi: Jacobi, watch: Watch): Run {
           break;
         }
       }
-      const sine = Math.sin(turn);
-      const half = Math.sin(0.5 * turn);
+      const sine = Real.sin(turn);
+      const half = Real.sin(0.5 * turn);
       const dip = -2 * half * half;
       const slope = 1 - even * (1 + dip) + odd * sine;
       const keep = (semi / far) * dip + 1;
@@ -579,14 +583,18 @@ export function evolve(jacobi: Jacobi, watch: Watch): Run {
     for (let at = 1; at < count; at++) {
       const reduced = (whole[at] * inner[at]) / (whole[at] + inner[at]);
       total +=
-        0.5 * reduced * (rates[3 * at] ** 2 + rates[3 * at + 1] ** 2 + rates[3 * at + 2] ** 2);
+        0.5 *
+        reduced *
+        (Real.pow(rates[3 * at], 2) +
+          Real.pow(rates[3 * at + 1], 2) +
+          Real.pow(rates[3 * at + 2], 2));
     }
     for (let one = 0; one < count; one++) {
       for (let two = one + 1; two < count; two++) {
         const level = 3 * forks[one * count + two];
         const mine = 3 * one * levels + level;
         const theirs = 3 * two * levels + level;
-        const apart = Math.hypot(
+        const apart = Real.hypot(
           fromAbove[theirs] - fromAbove[mine],
           fromAbove[theirs + 1] - fromAbove[mine + 1],
           fromAbove[theirs + 2] - fromAbove[mine + 2],
@@ -603,11 +611,11 @@ export function evolve(jacobi: Jacobi, watch: Watch): Run {
         const x = steps[3 * kid];
         const y = steps[3 * kid + 1];
         const z = steps[3 * kid + 2];
-        const apart = Math.hypot(x, y, z);
+        const apart = Real.hypot(x, y, z);
         const tx = tensors[base] * x + tensors[base + 3] * y + tensors[base + 4] * z;
         const ty = tensors[base + 3] * x + tensors[base + 1] * y + tensors[base + 5] * z;
         const tz = tensors[base + 4] * x + tensors[base + 5] * y + tensors[base + 2] * z;
-        total += (GRAVITY * masses[kid] * (x * tx + y * ty + z * tz)) / (2 * apart ** 5);
+        total += (GRAVITY * masses[kid] * (x * tx + y * ty + z * tz)) / (2 * Real.pow(apart, 5));
       }
     }
     return total;
@@ -617,7 +625,7 @@ export function evolve(jacobi: Jacobi, watch: Watch): Run {
     let least = Number.POSITIVE_INFINITY;
     for (let at = 1; at < count; at++) {
       const shape = shapeOf(pulls[at], offsets, rates, at);
-      const year = 2 * Math.PI * Math.sqrt(shape.orbit ** 3 / pulls[at]);
+      const year = 2 * Math.PI * Math.sqrt(Real.pow(shape.orbit, 3) / pulls[at]);
       least = Math.min(least, nearTurn(year, Math.min(shape.stretch, 0.98)));
     }
     return least / paces;
@@ -640,9 +648,9 @@ export function evolve(jacobi: Jacobi, watch: Watch): Run {
         (shape.x * jacobi.normals[3 * id] +
           shape.y * jacobi.normals[3 * id + 1] +
           shape.z * jacobi.normals[3 * id + 2]) /
-        Math.hypot(shape.x, shape.y, shape.z);
-      track.lean = Math.max(track.lean, Math.acos(Math.max(-1, Math.min(1, cosine))));
-      const year = 2 * Math.PI * Math.sqrt(shape.orbit ** 3 / pulls[at]);
+        Real.hypot(shape.x, shape.y, shape.z);
+      track.lean = Math.max(track.lean, Real.acos(Math.max(-1, Math.min(1, cosine))));
+      const year = 2 * Math.PI * Math.sqrt(Real.pow(shape.orbit, 3) / pulls[at]);
       if (nearTurn(year, Math.min(shape.stretch, 0.999)) < coarsest * stride) {
         resolved = false;
       }

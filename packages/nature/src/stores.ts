@@ -17,6 +17,7 @@ import {
   ICE_DENSE,
   type Volatiles,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import { GASES, type Gas } from "./types.ts";
 
 export interface Lying {
@@ -52,7 +53,7 @@ function cagedIn(wet: number | null | undefined, cold: number): boolean {
 }
 
 export function sealedUnder(layer: number, ground: number, flow: number, pull: number): boolean {
-  const thawed = (ICE_CONDUCT * Math.log(ICE_THAWS / ground)) / flow;
+  const thawed = (ICE_CONDUCT * Real.log(ICE_THAWS / ground)) / flow;
   const shell = Math.min(layer, thawed);
   return ICE_DENSE * pull * shell >= vaporAt(CARBON, ICE_THAWS);
 }

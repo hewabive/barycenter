@@ -17,6 +17,7 @@ import {
   yearOf,
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
+import * as Real from "./real.ts";
 import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import { groundOf, type Site, STEAM_YEARS } from "./sites.ts";
@@ -141,7 +142,7 @@ function sitedOf(probe: Probe) {
     airborne: gas >= GAS_BEARING,
     dawn: starDawn(mass),
     steam: STEAM_YEARS * YEAR,
-    clear: probe.clear ?? CLEAR_AGE * (mass / SUN_MASS) ** -0.5,
+    clear: probe.clear ?? CLEAR_AGE * Real.pow(mass / SUN_MASS, -0.5),
   };
   const record = recordOf(shine, probe.marked === true ? bornMarks(mass) : [course.dawn], {
     distance: () => orbit,

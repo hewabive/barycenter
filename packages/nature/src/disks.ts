@@ -14,6 +14,7 @@ import {
   YEAR,
   yearOf,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import type { Body, Disk } from "./types.ts";
 
 export const ROCK_GRAIN = 3000;
@@ -103,7 +104,7 @@ export interface Cleared {
 const means = new WeakMap<Disk, number>();
 
 function faded(at: number, fade: number): number {
-  return fade > 0 ? Math.exp(-((at / fade) ** FADE[1])) : 1;
+  return fade > 0 ? Real.exp(-Real.pow(at / fade, FADE[1])) : 1;
 }
 
 function summed(from: number, to: number, fade: number): number {
@@ -111,7 +112,7 @@ function summed(from: number, to: number, fade: number): number {
   const step = (Math.sqrt(to) - low) / SUM_STEPS;
   let sum = 0;
   for (let index = 0; index <= SUM_STEPS; index++) {
-    const reach = (low + index * step) ** 2;
+    const reach = Real.pow(low + index * step, 2);
     const weight = index === 0 || index === SUM_STEPS ? 1 : index % 2 === 1 ? 4 : 2;
     sum += weight * faded(reach, fade);
   }
@@ -121,9 +122,10 @@ function summed(from: number, to: number, fade: number): number {
 export function depthAt(disk: Disk, at: number): number {
   const { inner, outer, depth, fade } = disk;
   const reach = Math.min(outer, Math.max(inner, at));
-  const mean = means.get(disk) ?? (2 * summed(inner, outer, fade)) / (outer ** 2 - inner ** 2);
+  const mean =
+    means.get(disk) ?? (2 * summed(inner, outer, fade)) / (Real.pow(outer, 2) - Real.pow(inner, 2));
   means.set(disk, mean);
-  return (depth * reach ** -FALL * faded(reach, fade)) / mean;
+  return (depth * Real.pow(reach, -FALL) * faded(reach, fade)) / mean;
 }
 
 export function leftAt(disk: Disk, at: number): number {
@@ -148,7 +150,7 @@ function circling(owner: Fed, disk: Disk, bodies: readonly Fed[]): Fed[] {
 }
 
 function lighterShare(lighter: number, heavier: number): number {
-  const ratio = (CROSSING_SPLIT[0] + CROSSING_SPLIT[1] * (lighter / heavier)) ** -1;
+  const ratio = Real.pow(CROSSING_SPLIT[0] + CROSSING_SPLIT[1] * (lighter / heavier), -1);
   return ratio / (1 + ratio);
 }
 
@@ -202,7 +204,7 @@ export function diskOf(
   given: Partial<Disk> & { stirred?: number; wear?: number },
   size = RUBBLE,
 ): Disk {
-  const area = Math.PI * (outer ** 2 - inner ** 2);
+  const area = Math.PI * (Real.pow(outer, 2) - Real.pow(inner, 2));
   const grain = ROCK_GRAIN - (ROCK_GRAIN - ICE_GRAIN) * ice;
   const laden = (4 * grain * size) / 3;
   const mass = given.mass ?? (given.depth ?? 0) * area * laden;
@@ -229,7 +231,7 @@ export function diskOf(
 }
 
 export function spreadOf(mass: number, centre: number, year: number): number {
-  return SPREAD * (centre / mass) ** 2 * year;
+  return SPREAD * Real.pow(centre / mass, 2) * year;
 }
 
 export function leftOf(
@@ -243,7 +245,7 @@ export function leftOf(
     return 0;
   }
   const worn = wear / spreadOf(mass, centre, year);
-  return mass / Math.sqrt((1 + worn) * Math.exp(Math.min(700, (2 * since) / wear)) - worn);
+  return mass / Math.sqrt((1 + worn) * Real.exp(Math.min(700, (2 * since) / wear)) - worn);
 }
 
 export function rimOf(glow: number): number {
@@ -257,14 +259,14 @@ export function gasHeight(orbit: number, centre: number, frost: number): number 
 }
 
 export function stirredHeight(heaviest: number, centre: number, grown = 1): number {
-  const hill = Math.cbrt(heaviest / (3 * centre));
+  const hill = Real.cbrt(heaviest / (3 * centre));
   const stirred = Math.min(STIRRED_MOST, Math.max(DUST_STANDS, STIRRED * hill));
   return DUST_STANDS + (stirred - DUST_STANDS) * grown;
 }
 
 export function thinningOf(mass: number, orbit: number, centre: number, glow: number): number {
   const height = gasHeight(orbit, centre, frostOf(glow));
-  return 1 / (1 + (GAP_DEPTH * (mass / centre) ** 2) / (height ** 5 * TURBULENCE));
+  return 1 / (1 + (GAP_DEPTH * Real.pow(mass / centre, 2)) / (Real.pow(height, 5) * TURBULENCE));
 }
 
 export function ridgeOf(mass: number, orbit: number, centre: number, glow: number): Ridge {
@@ -286,7 +288,7 @@ export function clearedBy(
       return wide < CLEARED[2]
         ? []
         : RESONANCES.map(([inside, outside]) => ({
-            at: orbit * (outside / inside) ** (2 / 3),
+            at: orbit * Real.pow(outside / inside, 2 / 3),
             wide,
           }));
     })
@@ -296,7 +298,7 @@ export function clearedBy(
 export function holeOf(cloud: Pick<Cloud, "inner" | "outer" | "age" | "airy">): number {
   const { inner, outer, age, airy } = cloud;
   const opened = Math.max(0, Math.min(1, (age / airy - HOLE_FROM) / (1 - HOLE_FROM)));
-  return inner * (outer / inner) ** opened;
+  return inner * Real.pow(outer / inner, opened);
 }
 
 export function nebulaOf(cloud: Cloud): Disk[] {
@@ -307,13 +309,13 @@ export function nebulaOf(cloud: Cloud): Disk[] {
   const grown = Math.min(1, age / GROWN_MOST);
   const hole = holeOf(cloud);
   const thin = 1 - GAS_THINNED * Math.min(1, age / (HOLE_FROM * airy));
-  const sigma = SOLID_SIGMA * (centre / SUN_MASS) * ASTRONOMICAL_UNIT ** 1.5;
+  const sigma = SOLID_SIGMA * (centre / SUN_MASS) * Real.pow(ASTRONOMICAL_UNIT, 1.5);
   const fade = FADE[0] * outer;
   const strip = (from: number, to: number, boost: number) =>
     to > from ? 2 * Math.PI * sigma * boost * summed(from, to, fade) : 0;
   const airs = AIRS * reach;
   const aired = (from: number, to: number) =>
-    (Math.exp(-from / airs) - Math.exp(-to / airs)) / (1 - Math.exp(-reach / airs));
+    (Real.exp(-from / airs) - Real.exp(-to / airs)) / (1 - Real.exp(-reach / airs));
   const strewn = (from: number, to: number) =>
     strip(from, Math.min(to, frost), 1) + strip(Math.max(from, frost), to, ICE_BOOST);
   const stations = cloud.stations
@@ -336,20 +338,20 @@ export function nebulaOf(cloud: Cloud): Disk[] {
     }
   };
   if (stations.length === 0) {
-    lay(inner, outer, (1 - grown) ** 2);
+    lay(inner, outer, Real.pow(1 - grown, 2));
   }
   for (const [at, { orbit, share, mass, belt }] of stations.entries()) {
     const low = edges[at];
     const high = edges[at + 1];
     if (belt !== null) {
-      const from = low ** (1 - grown) * belt.inner ** grown;
-      const to = high ** (1 - grown) * belt.outer ** grown;
-      const spare = Math.max(0, strewn(from, to) - belt.mass) * (1 - grown) ** 2;
+      const from = Real.pow(low, 1 - grown) * Real.pow(belt.inner, grown);
+      const to = Real.pow(high, 1 - grown) * Real.pow(belt.outer, grown);
+      const spare = Math.max(0, strewn(from, to) - belt.mass) * Real.pow(1 - grown, 2);
       pieces.push({ inner: from, outer: to, mass: belt.mass + spare, ice: belt.ice });
       continue;
     }
-    const gap = share > 0 ? GAP_HILL * orbit * Math.cbrt(mass / (3 * centre)) : 0;
-    const left = (1 - share) ** 2;
+    const gap = share > 0 ? GAP_HILL * orbit * Real.cbrt(mass / (3 * centre)) : 0;
+    const left = Real.pow(1 - share, 2);
     if (gap > 0) {
       lay(low, Math.min(high, orbit - gap), left);
       lay(Math.max(low, orbit + gap), high, left);
@@ -373,7 +375,7 @@ export function nebulaOf(cloud: Cloud): Disk[] {
     centre,
     grown,
   );
-  const area = (disk: Disk) => disk.outer ** 2 - disk.inner ** 2;
+  const area = (disk: Disk) => Real.pow(disk.outer, 2) - Real.pow(disk.inner, 2);
   const disks: Disk[] = [];
   for (const piece of split) {
     const dusty = airyYet && piece.inner >= hole;

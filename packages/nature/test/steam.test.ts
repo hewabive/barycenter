@@ -802,7 +802,7 @@ test("steam reaches 0.1 bar as high as its own warmth holds it up, under what st
 
 test("a steam world is drawn to the top of its steam and cut with it", () => {
   const { bodies, unit } = surveySystem(108, { star: null, age: 0.01 * GIGAYEAR });
-  const body = bodies.find(({ name }) => name === "Moraon");
+  const body = bodies.find(({ name }) => name === "Vion");
   const limb = body?.physics.limb;
   assert.ok(body !== undefined && limb !== undefined);
   const ground = body.physics.radius / EARTH_RADIUS;

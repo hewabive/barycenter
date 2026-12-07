@@ -7,6 +7,7 @@ import {
   orbitOf,
   type Rails,
 } from "./flight.ts";
+import * as Real from "./real.ts";
 
 type Triple = [number, number, number];
 
@@ -77,7 +78,7 @@ const sub = (a: Triple, b: Triple): Triple => [a[0] - b[0], a[1] - b[1], a[2] - 
 const add = (a: Triple, b: Triple): Triple => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const scale = (a: Triple, by: number): Triple => [a[0] * by, a[1] * by, a[2] * by];
 const dot = (a: Triple, b: Triple): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const norm = (a: Triple): number => Math.hypot(a[0], a[1], a[2]);
+const norm = (a: Triple): number => Real.hypot(a[0], a[1], a[2]);
 const cross = (a: Triple, b: Triple): Triple => [
   a[1] * b[2] - a[2] * b[1],
   a[2] * b[0] - a[0] * b[2],
@@ -95,19 +96,19 @@ const pick = (from: ArrayLike<number>, at: number): Triple => [
 
 function curve(z: number): number {
   if (z > 1e-6) {
-    return (1 - Math.cos(Math.sqrt(z))) / z;
+    return (1 - Real.cos(Math.sqrt(z))) / z;
   }
-  return z < -1e-6 ? (Math.cosh(Math.sqrt(-z)) - 1) / -z : 0.5 - z / 24;
+  return z < -1e-6 ? (Real.cosh(Math.sqrt(-z)) - 1) / -z : 0.5 - z / 24;
 }
 
 function sweep(z: number): number {
   if (z > 1e-6) {
     const root = Math.sqrt(z);
-    return (root - Math.sin(root)) / root ** 3;
+    return (root - Real.sin(root)) / Real.pow(root, 3);
   }
   if (z < -1e-6) {
     const root = Math.sqrt(-z);
-    return (Math.sinh(root) - root) / root ** 3;
+    return (Real.sinh(root) - root) / Real.pow(root, 3);
   }
   return 1 / 6 - z / 120;
 }
@@ -123,8 +124,8 @@ export function lambert(
   const far = norm(to);
   const cosine = Math.max(-1, Math.min(1, dot(from, to) / (near * far)));
   const turn =
-    dot(cross(from, to), pole) >= 0 ? Math.acos(cosine) : 2 * Math.PI - Math.acos(cosine);
-  const arm = Math.sin(turn) * Math.sqrt((near * far) / (1 - cosine));
+    dot(cross(from, to), pole) >= 0 ? Real.acos(cosine) : 2 * Math.PI - Real.acos(cosine);
+  const arm = Real.sin(turn) * Math.sqrt((near * far) / (1 - cosine));
   if (!(Math.abs(arm) > 1e-9 * (near + far)) || !(span > 0)) {
     return null;
   }
@@ -134,10 +135,10 @@ export function lambert(
     if (!(y > 0)) {
       return Number.NEGATIVE_INFINITY;
     }
-    return (y / curve(z)) ** 1.5 * sweep(z) + arm * Math.sqrt(y) - Math.sqrt(pull) * span;
+    return Real.pow(y / curve(z), 1.5) * sweep(z) + arm * Math.sqrt(y) - Math.sqrt(pull) * span;
   };
-  let high = 4 * Math.PI ** 2 - 1e-6;
-  let low = -4 * Math.PI ** 2;
+  let high = 4 * Real.pow(Math.PI, 2) - 1e-6;
+  let low = -4 * Real.pow(Math.PI, 2);
   while (late(low) > 0 && low > -1e7) {
     low *= 2;
   }
@@ -269,7 +270,7 @@ export function approachOf(
     const onward = cross(unit(swing), nearest);
     const inward = add(
       scale(nearest, 1 / stretch),
-      scale(onward, Math.sqrt(Math.max(0, 1 - 1 / stretch ** 2))),
+      scale(onward, Math.sqrt(Math.max(0, 1 - 1 / Real.pow(stretch, 2)))),
     );
     return {
       time,
@@ -296,7 +297,7 @@ export function approachOf(
 
 const PARTS = ["along", "north", "out"] as const;
 
-const costOf = (kick: Kick): number => Math.hypot(kick.along, kick.north, kick.out);
+const costOf = (kick: Kick): number => Real.hypot(kick.along, kick.north, kick.out);
 
 function* aim(quest: Quest, seed: Kick): Generator<void, Way | null, void> {
   const { rails, fly, flight, plan, target } = quest;
@@ -313,7 +314,9 @@ function* aim(quest: Quest, seed: Kick): Generator<void, Way | null, void> {
     return approachOf(forecast, rails, target, kick.time);
   };
   const goalOf = (approach: Approach): number =>
-    approach.drawn ? wanted * Math.sqrt(1 + (2 * pull) / (wanted * approach.speed ** 2)) : wanted;
+    approach.drawn
+      ? wanted * Math.sqrt(1 + (2 * pull) / (wanted * Real.pow(approach.speed, 2)))
+      : wanted;
   const off = (approach: Approach): number => Math.abs(approach.reach - goalOf(approach));
 
   let kick = { ...seed };
@@ -361,7 +364,7 @@ function* aim(quest: Quest, seed: Kick): Generator<void, Way | null, void> {
     const second = (aa * miss[1] - ab * miss[0]) / mix;
     let change = PARTS.map((_, index) => slope[0][index] * first + slope[1][index] * second);
     const most = Math.max(STEP_LEAST, STEP_SHARE * costOf(kick));
-    const long = Math.hypot(...change);
+    const long = Real.hypot(change[0], change[1], change[2]);
     if (long > most) {
       change = change.map((value) => (value * most) / long);
     }
@@ -376,7 +379,7 @@ function* aim(quest: Quest, seed: Kick): Generator<void, Way | null, void> {
       const then = read(trial);
       yield;
       if (then !== null) {
-        const square = change[0] ** 2 + change[1] ** 2 + change[2] ** 2;
+        const square = Real.pow(change[0], 2) + Real.pow(change[1], 2) + Real.pow(change[2], 2);
         for (let row = 0; row < 2; row++) {
           const told = slope[row].reduce((sum, value, index) => sum + value * change[index], 0);
           const seen = then.side[row] - now.side[row];
@@ -420,10 +423,10 @@ function parted(like: Kick, push: Triple, place: Triple, pace: Triple, time: num
 }
 
 function spans(pull: number, near: number, far: number): number[] {
-  const half = Math.PI * Math.sqrt(((near + far) / 2) ** 3 / pull);
+  const half = Math.PI * Math.sqrt(Real.pow((near + far) / 2, 3) / pull);
   return Array.from(
     { length: SPANS },
-    (_, index) => half * SPAN_LEAST * (SPAN_MOST / SPAN_LEAST) ** (index / (SPANS - 1)),
+    (_, index) => half * SPAN_LEAST * Real.pow(SPAN_MOST / SPAN_LEAST, index / (SPANS - 1)),
   );
 }
 
@@ -539,7 +542,7 @@ export function* seek(quest: Quest): Generator<number, Outcome, void> {
         slot++
       ) {
         const [place, pace] = shipAt(slot);
-        const fast = Math.sqrt(wantedSpeed ** 2 + (2 * pulls[hold]) / norm(place));
+        const fast = Math.sqrt(Real.pow(wantedSpeed, 2) + (2 * pulls[hold]) / norm(place));
         const after = scale(unit(pace), fast);
         const swing = cross(place, after);
         const oval = sub(scale(cross(after, swing), 1 / pulls[hold]), unit(place));
@@ -548,7 +551,7 @@ export function* seek(quest: Quest): Generator<number, Outcome, void> {
         const onward = cross(unit(swing), nearest);
         const away = add(
           scale(nearest, -1 / stretch),
-          scale(onward, Math.sqrt(Math.max(0, 1 - 1 / stretch ** 2))),
+          scale(onward, Math.sqrt(Math.max(0, 1 - 1 / Real.pow(stretch, 2)))),
         );
         const score = dot(away, unit(excess));
         scores[slot] = score;
@@ -561,7 +564,7 @@ export function* seek(quest: Quest): Generator<number, Outcome, void> {
       }
       const { slot } = best;
       const [place, pace] = shipAt(slot);
-      const fast = Math.sqrt(wantedSpeed ** 2 + (2 * pulls[hold]) / norm(place));
+      const fast = Math.sqrt(Real.pow(wantedSpeed, 2) + (2 * pulls[hold]) / norm(place));
       const before = scores[slot - 1];
       const after = scores[slot + 1];
       let time = coast.times[slot];
@@ -589,8 +592,8 @@ export function* seek(quest: Quest): Generator<number, Outcome, void> {
     } else {
       const pole = cross(homeNow, homePace);
       const [there] = about(target, above, start);
-      const own = 2 * Math.PI * Math.sqrt(norm(homeNow) ** 3 / pulls[above]);
-      const other = 2 * Math.PI * Math.sqrt(norm(there) ** 3 / pulls[above]);
+      const own = 2 * Math.PI * Math.sqrt(Real.pow(norm(homeNow), 3) / pulls[above]);
+      const other = 2 * Math.PI * Math.sqrt(Real.pow(norm(there), 3) / pulls[above]);
       const beat = Math.abs(1 / own - 1 / other);
       const window = Math.min(beat > 0 ? 1.05 / beat : own, WINDOW_MOST * Math.max(own, other));
       const lengths = spans(pulls[above], norm(homeNow), norm(there));

@@ -1,6 +1,7 @@
 import { wrapped } from "./interior.ts";
 import { EARTH_MASS, floodedOf, ICY_SHARE } from "./physics.ts";
 import { createRandom } from "./random.ts";
+import * as Real from "./real.ts";
 import { cratersOf, elevationAt, heightOf } from "./relief.ts";
 import { smooth } from "./spans.ts";
 import { scatter } from "./sphere.ts";
@@ -19,7 +20,7 @@ const FLUID_RELIEF: Relief = {
 };
 
 function stirOf(physics: Physics): [small: number, lively: number] {
-  const small = 1 - smooth(-2, 0, Math.log10(physics.mass / EARTH_MASS));
+  const small = 1 - smooth(-2, 0, Real.log10(physics.mass / EARTH_MASS));
   return [small, physics.vigor * (1 - small)];
 }
 

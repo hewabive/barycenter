@@ -1,3 +1,5 @@
+import * as Real from "./real.ts";
+
 const COLD_VAPOR = [
   54.842763, 6763.22, 4.21, 0.000367, 0.0415, 218.8, 53.878, 1331.22, 9.44523, 0.014025,
 ];
@@ -23,7 +25,7 @@ const [ICE_BASE, ICE_COLD, ICE_LOG, ICE_LINEAR] = ICE_VAPOR;
 
 export function iceVaporOf(heat: number): number {
   const at = Math.max(heat, 1);
-  return Math.exp(ICE_BASE - ICE_COLD / at + ICE_LOG * Math.log(at) - ICE_LINEAR * at);
+  return Real.exp(ICE_BASE - ICE_COLD / at + ICE_LOG * Real.log(at) - ICE_LINEAR * at);
 }
 
 export function latentOf(heat: number): number {
@@ -37,10 +39,10 @@ function fittedVaporOf(heat: number): number {
   return (
     base -
     cold / heat -
-    log * Math.log(heat) +
+    log * Real.log(heat) +
     linear * heat +
-    Math.tanh(steep * (heat - middle)) *
-      (splice - spliceCold / heat - spliceLog * Math.log(heat) + spliceLinear * heat)
+    Real.tanh(steep * (heat - middle)) *
+      (splice - spliceCold / heat - spliceLog * Real.log(heat) + spliceLinear * heat)
   );
 }
 
@@ -53,9 +55,9 @@ function warmLog(heat: number): number {
   const below = 1 - Math.min(1, heat / critical);
   let sum = 0;
   for (const [gain, power] of WARM_VAPOR) {
-    sum += gain * below ** power;
+    sum += gain * Real.pow(below, power);
   }
-  return Math.log(pressure) + (critical / Math.min(heat, critical)) * sum;
+  return Real.log(pressure) + (critical / Math.min(heat, critical)) * sum;
 }
 
 export function vaporLog(heat: number): number {
@@ -69,7 +71,7 @@ export function vaporLog(heat: number): number {
 }
 
 export function waterVapor(heat: number): number {
-  return Math.exp(vaporLog(heat));
+  return Real.exp(vaporLog(heat));
 }
 
 export function waterBoiling(pressure: number): number {
@@ -77,7 +79,7 @@ export function waterBoiling(pressure: number): number {
   if (pressure >= most) {
     return critical;
   }
-  const goal = Math.log(pressure);
+  const goal = Real.log(pressure);
   let low = COLD_LEAST;
   let high = critical;
   for (let turn = 0; turn < BOILING_TURNS && high - low > BOILING_CLOSE * high; turn++) {

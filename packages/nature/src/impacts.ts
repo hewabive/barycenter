@@ -11,6 +11,7 @@ import {
   YEAR,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 import type { Impacts } from "./types.ts";
 
 export interface Leftovers {
@@ -54,14 +55,15 @@ export interface Struck {
 const TAIL = [5.44e-14, 6.93, 8.38e-4];
 const SUN_AGE = 4.567;
 export const TAIL_TIME = GIGAYEAR / TAIL[1];
-export const TAIL_SHARE = ((TAIL[0] * TAIL[1]) / TAIL[2]) * Math.exp(TAIL[1] * SUN_AGE);
+export const TAIL_SHARE = ((TAIL[0] * TAIL[1]) / TAIL[2]) * Real.exp(TAIL[1] * SUN_AGE);
 export const EARTH_RATE = 1.67e-6 / YEAR;
 const EARTH_SPEED = 20.9e3;
 const EARTH_ORBIT = Math.sqrt((GRAVITY * SUN_MASS) / ASTRONOMICAL_UNIT);
 const EARTH_ESCAPE = escapeOf(EARTH_MASS, EARTH_RADIUS);
-const EARTH_APPROACH = Math.sqrt(EARTH_SPEED ** 2 - EARTH_ESCAPE ** 2);
+const EARTH_APPROACH = Math.sqrt(Real.pow(EARTH_SPEED, 2) - Real.pow(EARTH_ESCAPE, 2));
 export const APPROACH_SHARE = EARTH_APPROACH / EARTH_ORBIT;
-const EARTH_CATCH = Math.PI * EARTH_RADIUS ** 2 * (1 + (EARTH_ESCAPE / EARTH_APPROACH) ** 2);
+const EARTH_CATCH =
+  Math.PI * Real.pow(EARTH_RADIUS, 2) * (1 + Real.pow(EARTH_ESCAPE / EARTH_APPROACH, 2));
 export const SUN_RUBBLE = 0.01 * (1 + 0.815) * EARTH_MASS;
 export const SUN_BELT = 4.008e-4 * EARTH_MASS;
 export const SUN_KUIPER = 1.97e-2 * EARTH_MASS;
@@ -123,7 +125,7 @@ const IMPACTOR_DENSE = 2700;
 const ROCK_DENSE = 2700;
 const ICE_DENSE = 930;
 const CRATER = [1.161, 0.78, 0.44, -0.22, 1.25];
-const SLANT = Math.sin(Math.PI / 4) ** (1 / 3);
+const SLANT = Real.pow(Real.sin(Math.PI / 4), 1 / 3);
 const CRATER_WIDE = 1e3;
 const SQUARE_KILOMETER = 1e6;
 const DRAWN = 48;
@@ -134,10 +136,10 @@ const HALVINGS = 64;
 const OCEAN_HEAT = 8e27 / 1.4e21;
 const OCEAN_SHARE = 0.5;
 const PHOTIC = 200 * 1000;
-const DRY = 1e26 / (4 * Math.PI * 3.3895e6 ** 2);
+const DRY = 1e26 / (4 * Math.PI * Real.pow(3.3895e6, 2));
 const MELTING = (() => {
-  const mass = (Math.PI / 6) * IMPACTOR_DENSE * 2000e3 ** 3;
-  return (mass * (1.5 * EARTH_ESCAPE) ** 2) / 2 / (4 * Math.PI * EARTH_RADIUS ** 2);
+  const mass = (Math.PI / 6) * IMPACTOR_DENSE * Real.pow(2000e3, 3);
+  return (mass * Real.pow(1.5 * EARTH_ESCAPE, 2)) / 2 / (4 * Math.PI * Real.pow(EARTH_RADIUS, 2));
 })();
 const THROWN = [0.02, 2.2, 12, 0.076, 1.65];
 const THROWN_ESCAPE = 1e3;
@@ -149,28 +151,28 @@ const OLD: Nodes = (() => {
   let sum = 0;
   const nodes = BELT.map(([wide, count]) => {
     sum += count;
-    return [Math.log(wide * KILOMETER), Math.log(sum)];
+    return [Real.log(wide * KILOMETER), Real.log(sum)];
   }).reverse();
   const [first] = nodes;
   const last = nodes[nodes.length - 1];
-  nodes.push([Math.log(LARGEST), last[1] - LARGE_SLOPE * (Math.log(LARGEST) - last[0])]);
-  const kilometer = first[1] + SMALL_SLOPE * (first[0] - Math.log(KILOMETER));
+  nodes.push([Real.log(LARGEST), last[1] - LARGE_SLOPE * (Real.log(LARGEST) - last[0])]);
+  const kilometer = first[1] + SMALL_SLOPE * (first[0] - Real.log(KILOMETER));
   return nodes.map(([at, count]) => [at, count - kilometer]);
 })();
 
 const NEAR: Nodes = [
-  [Math.log(KILOMETER), 0],
-  [Math.log(LARGEST), -NEAR_SLOPE * Math.log(LARGEST / KILOMETER)],
+  [Real.log(KILOMETER), 0],
+  [Real.log(LARGEST), -NEAR_SLOPE * Real.log(LARGEST / KILOMETER)],
 ];
 
 function beyondIn(nodes: Nodes, wide: number): number {
   if (!(wide > 0)) {
     return Number.POSITIVE_INFINITY;
   }
-  const at = Math.log(wide);
+  const at = Real.log(wide);
   const [first] = nodes;
   if (at <= first[0]) {
-    return Math.exp(first[1] - SMALL_SLOPE * (at - first[0]));
+    return Real.exp(first[1] - SMALL_SLOPE * (at - first[0]));
   }
   if (at >= nodes[nodes.length - 1][0]) {
     return 0;
@@ -187,18 +189,18 @@ function beyondIn(nodes: Nodes, wide: number): number {
   }
   const [fromAt, fromCount] = nodes[low];
   const [toAt, toCount] = nodes[high];
-  return Math.exp(fromCount + ((at - fromAt) / (toAt - fromAt)) * (toCount - fromCount));
+  return Real.exp(fromCount + ((at - fromAt) / (toAt - fromAt)) * (toCount - fromCount));
 }
 
 function wideIn(nodes: Nodes, beyond: number): number {
-  const count = Math.log(beyond);
+  const count = Real.log(beyond);
   const [first] = nodes;
   if (count >= first[1]) {
-    return Math.exp(first[0] - (count - first[1]) / SMALL_SLOPE);
+    return Real.exp(first[0] - (count - first[1]) / SMALL_SLOPE);
   }
   const last = nodes[nodes.length - 1];
   if (!(count > last[1])) {
-    return Math.exp(last[0]);
+    return Real.exp(last[0]);
   }
   let low = 0;
   let high = nodes.length - 1;
@@ -212,7 +214,7 @@ function wideIn(nodes: Nodes, beyond: number): number {
   }
   const [fromAt, fromCount] = nodes[low];
   const [toAt, toCount] = nodes[high];
-  return Math.exp(fromAt + ((count - fromCount) / (toCount - fromCount)) * (toAt - fromAt));
+  return Real.exp(fromAt + ((count - fromCount) / (toCount - fromCount)) * (toAt - fromAt));
 }
 
 export function beyondOf(wide: number, near = false): number {
@@ -220,24 +222,24 @@ export function beyondOf(wide: number, near = false): number {
 }
 
 export function massOf(wide: number): number {
-  return (Math.PI / 6) * IMPACTOR_DENSE * wide ** 3;
+  return (Math.PI / 6) * IMPACTOR_DENSE * Real.pow(wide, 3);
 }
 
 function belowIn(nodes: Nodes) {
-  const from = Math.log(1e-2);
-  const step = (Math.log(LARGEST) - from) / MASS_STEPS;
-  const smallest = Math.exp(from);
+  const from = Real.log(1e-2);
+  const step = (Real.log(LARGEST) - from) / MASS_STEPS;
+  const smallest = Real.exp(from);
   const sums = [(massOf(smallest) * SMALL_SLOPE * beyondIn(nodes, smallest)) / (3 - SMALL_SLOPE)];
   for (let at = 1; at <= MASS_STEPS; at++) {
-    const left = Math.exp(from + (at - 1) * step);
-    const right = Math.exp(from + at * step);
+    const left = Real.exp(from + (at - 1) * step);
+    const right = Real.exp(from + at * step);
     sums.push(
       sums[at - 1] +
         massOf(Math.sqrt(left * right)) * (beyondIn(nodes, left) - beyondIn(nodes, right)),
     );
   }
   return (wide: number) => {
-    const place = (Math.log(wide) - from) / step;
+    const place = (Real.log(wide) - from) / step;
     if (place <= 0) {
       return (massOf(wide) * SMALL_SLOPE * beyondIn(nodes, wide)) / (3 - SMALL_SLOPE);
     }
@@ -284,7 +286,7 @@ export function fluxOf(left: Leftovers, spike: Spike | null): Flux {
 export function spikeOf(tail: number, from: number): Spike {
   const [size, , since] = SPIKE;
   const start = (SUN_AGE - since) * GIGAYEAR;
-  return { from, amount: size * tail * TAIL_SHARE * TAIL_TIME * Math.exp(-start / TAIL_TIME) };
+  return { from, amount: size * tail * TAIL_SHARE * TAIL_TIME * Real.exp(-start / TAIL_TIME) };
 }
 
 export function oldRate(flux: Flux, time: number): number {
@@ -292,8 +294,8 @@ export function oldRate(flux: Flux, time: number): number {
   const spike =
     flux.spike === null || time < flux.spike.from
       ? 0
-      : (flux.spike.amount / lasts) * Math.exp(-(time - flux.spike.from) / lasts);
-  return flux.tail * TAIL_SHARE * Math.exp(-time / TAIL_TIME) + spike;
+      : (flux.spike.amount / lasts) * Real.exp(-(time - flux.spike.from) / lasts);
+  return flux.tail * TAIL_SHARE * Real.exp(-time / TAIL_TIME) + spike;
 }
 
 export function oldCount(flux: Flux, time: number): number {
@@ -301,8 +303,8 @@ export function oldCount(flux: Flux, time: number): number {
   const spike =
     flux.spike === null || time < flux.spike.from
       ? 0
-      : flux.spike.amount * (1 - Math.exp(-(time - flux.spike.from) / lasts));
-  return flux.tail * TAIL_SHARE * TAIL_TIME * (1 - Math.exp(-time / TAIL_TIME)) + spike;
+      : flux.spike.amount * (1 - Real.exp(-(time - flux.spike.from) / lasts));
+  return flux.tail * TAIL_SHARE * TAIL_TIME * (1 - Real.exp(-time / TAIL_TIME)) + spike;
 }
 
 export function oldGain(flux: Flux, from: number, to: number): number {
@@ -311,8 +313,8 @@ export function oldGain(flux: Flux, from: number, to: number): number {
     flux.tail *
     TAIL_SHARE *
     TAIL_TIME *
-    Math.exp(-from / TAIL_TIME) *
-    -Math.expm1(-(to - from) / TAIL_TIME);
+    Real.exp(-from / TAIL_TIME) *
+    -Real.expm1(-(to - from) / TAIL_TIME);
   if (flux.spike === null || !(to > flux.spike.from)) {
     return tail;
   }
@@ -320,8 +322,8 @@ export function oldGain(flux: Flux, from: number, to: number): number {
   return (
     tail +
     flux.spike.amount *
-      Math.exp(-(start - flux.spike.from) / lasts) *
-      -Math.expm1(-(to - start) / lasts)
+      Real.exp(-(start - flux.spike.from) / lasts) *
+      -Real.expm1(-(to - start) / lasts)
   );
 }
 
@@ -331,19 +333,25 @@ export function approachOf(star: number, orbit: number): number {
 
 export function aroundOf(approach: number, planet: number, orbit: number) {
   const pull = (GRAVITY * planet) / orbit;
-  return { approach: Math.sqrt(approach ** 2 + 3 * pull), crowd: 1 + (2 * pull) / approach ** 2 };
+  return {
+    approach: Math.sqrt(Real.pow(approach, 2) + 3 * pull),
+    crowd: 1 + (2 * pull) / Real.pow(approach, 2),
+  };
 }
 
 export function catchOf(target: Target): number {
   const leave = escapeOf(target.mass, target.radius);
   return (
-    (target.crowd * Math.PI * target.radius ** 2 * (1 + (leave / target.approach) ** 2)) /
+    (target.crowd *
+      Math.PI *
+      Real.pow(target.radius, 2) *
+      (1 + Real.pow(leave / target.approach, 2))) /
     EARTH_CATCH
   );
 }
 
 export function speedOf(target: Target): number {
-  return Math.hypot(target.approach, escapeOf(target.mass, target.radius));
+  return Real.hypot(target.approach, escapeOf(target.mass, target.radius));
 }
 
 export function craterOf(target: Target, wide = CRATER_WIDE): number {
@@ -352,11 +360,11 @@ export function craterOf(target: Target, wide = CRATER_WIDE): number {
   const per =
     simple *
     scale *
-    (IMPACTOR_DENSE / dense) ** (1 / 3) *
-    speedOf(target) ** speed *
-    gravityOf(target.mass, target.radius) ** pull *
+    Real.pow(IMPACTOR_DENSE / dense, 1 / 3) *
+    Real.pow(speedOf(target), speed) *
+    Real.pow(gravityOf(target.mass, target.radius), pull) *
     SLANT;
-  return (wide / per) ** (1 / size);
+  return Real.pow(wide / per, 1 / size);
 }
 
 export function boilOf(water: number): number {
@@ -364,22 +372,22 @@ export function boilOf(water: number): number {
 }
 
 export function scorchOf(radius: number, water: number): number {
-  const face = 4 * Math.PI * radius ** 2;
+  const face = 4 * Math.PI * Real.pow(radius, 2);
   return Math.max(DRY * face, boilOf(Math.min(water, PHOTIC * face)));
 }
 
 export function sterileOf(radius: number): number {
-  return MELTING * 4 * Math.PI * radius ** 2;
+  return MELTING * 4 * Math.PI * Real.pow(radius, 2);
 }
 
 export function thrownShare(speed: number, leave: number): number {
   const [slow, slowPower, turn, fast, fastPower] = THROWN;
   const over = speed / Math.max(leave, THROWN_ESCAPE);
-  return over < turn ? slow * over ** slowPower : fast * over ** fastPower;
+  return over < turn ? slow * Real.pow(over, slowPower) : fast * Real.pow(over, fastPower);
 }
 
 function gapOf(random: Random): number {
-  return -Math.log(1 - random.next());
+  return -Real.log(1 - random.next());
 }
 
 export function struckOf(
@@ -415,19 +423,19 @@ export function struckOf(
   const scorch = scorchOf(target.radius, 0);
   const sterile = sterileOf(target.radius);
   const widthOf = (count: number) => {
-    let low = Math.log(1e-3);
-    let high = Math.log(LARGEST);
+    let low = Real.log(1e-3);
+    let high = Real.log(LARGEST);
     for (let step = 0; step < HALVINGS; step++) {
       const middle = (low + high) / 2;
-      if (countAbove(Math.exp(middle)) > count) {
+      if (countAbove(Real.exp(middle)) > count) {
         low = middle;
       } else {
         high = middle;
       }
     }
-    return Math.exp(high);
+    return Real.exp(high);
   };
-  const reach = Math.cbrt((12 * scorch) / (Math.PI * IMPACTOR_DENSE * speed ** 2));
+  const reach = Real.cbrt((12 * scorch) / (Math.PI * IMPACTOR_DENSE * Real.pow(speed, 2)));
   const drawn = Math.max(widthOf(DRAWN_MOST), Math.min(widthOf(DRAWN), reach));
   const oldAbove = beyondOf(drawn);
   const nearAbove = beyondOf(drawn, true);
@@ -474,7 +482,7 @@ export function struckOf(
       ? wideIn(NEAR, nearAbove * (1 - random.next()))
       : wideIn(OLD, oldAbove * (1 - random.next()));
     const mass = massOf(wide);
-    const energy = (mass * speed ** 2) / 2;
+    const energy = (mass * Real.pow(speed, 2)) / 2;
     while (at < past.length && past[at].since < time) {
       at++;
     }
@@ -499,7 +507,7 @@ export function struckOf(
     (CRATER_TRIM *
       (beyondOf(pits) * oldBy(age) + beyondOf(pits, true) * nearBy(age)) *
       SQUARE_KILOMETER) /
-    (4 * Math.PI * target.radius ** 2);
+    (4 * Math.PI * Real.pow(target.radius, 2));
   return { impacts, thrown, struck };
 }
 
@@ -514,4 +522,4 @@ const CRATER_TRIM =
   TAIL[2] /
   GIGAYEAR /
   ((EARTH_RATE * catchOf(MOON) * beyondOf(craterOf(MOON), true) * SQUARE_KILOMETER) /
-    (4 * Math.PI * MOON.radius ** 2));
+    (4 * Math.PI * Real.pow(MOON.radius, 2)));

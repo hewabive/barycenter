@@ -1,4 +1,5 @@
 import { CARBON_KEPT } from "./carbon.ts";
+import * as Real from "./real.ts";
 
 export interface Mix {
   damp: number;
@@ -83,7 +84,7 @@ export function planetMix(delivered: Mix, share: number, birth: Laid): Mix {
   }
   const { water: kept } = MOON_KEPT;
   const linear = whole * (rock - kept * water) - (1 - kept) * share * (1 - MOON_KEPT.metal);
-  const root = Math.sqrt(linear ** 2 + 4 * kept * whole ** 2 * rock * water);
+  const root = Math.sqrt(Real.pow(linear, 2) + 4 * kept * Real.pow(whole, 2) * rock * water);
   const wet = (2 * whole * water) / (linear + root);
   const lost = share * rockOf(wet);
   const left = whole * rock - lost;

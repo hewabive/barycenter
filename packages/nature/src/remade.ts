@@ -22,6 +22,7 @@ import {
 } from "./physics.ts";
 import { type Probe, probeGroundOf, probeOf } from "./probe.ts";
 import { createRandom } from "./random.ts";
+import * as Real from "./real.ts";
 import {
   type Given,
   type Heading,
@@ -105,7 +106,7 @@ function slowedOf(day: Given["day"]): day is Slowed {
 
 function monthOf(rider: Given, path: Riding, host: Given): number {
   const mass = (rider.earths + host.earths) * EARTH_MASS;
-  return 2 * Math.PI * Math.sqrt((path.reach * KILOMETRE) ** 3 / (GRAVITY * mass));
+  return 2 * Math.PI * Math.sqrt(Real.pow(path.reach * KILOMETRE, 3) / (GRAVITY * mass));
 }
 
 function heldOf(name: Named, bodies: Bodies): number {
@@ -139,7 +140,7 @@ function probeFor(
   return {
     suns: SUN.suns,
     age,
-    light: heading.reach ** -2,
+    light: Real.pow(heading.reach, -2),
     orbit: heading.reach,
     stretch: heading.stretch,
     earths: given.earths,
@@ -336,7 +337,7 @@ function startOf(bearer: Bearer, rider: Rider, reach: number, run: Run, name: Na
   if (run.resonant) {
     return carriedOf(path) && path.resonant !== undefined
       ? startOf(bearer, rider, reachOf(run, path.resonant), run, path.resonant) /
-          (2 * WIDE) ** (2 / 3)
+          Real.pow(2 * WIDE, 2 / 3)
       : reach;
   }
   const end = (start: number) =>

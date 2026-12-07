@@ -19,6 +19,7 @@ import {
   yearOf,
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
+import * as Real from "./real.ts";
 import { SYSTEM_SALT } from "./system.ts";
 import { trimmed } from "./trims.ts";
 import type { Body, Physics, StarSystem } from "./types.ts";
@@ -34,11 +35,11 @@ const VIGOR = 0.7;
 const SHAPE = { frequency: 1.2, warp: 0.5, ridge: 0.45 };
 
 function earthlike(sun: Physics): Physics {
-  const distance = ASTRONOMICAL_UNIT * (1 - STRETCH ** 2) ** 0.25;
+  const distance = ASTRONOMICAL_UNIT * Real.pow(1 - Real.pow(STRETCH, 2), 0.25);
   const light = lightAt(sun.glow, distance);
   const year = yearOf(ASTRONOMICAL_UNIT, sun.mass + EARTH_MASS);
   const pull = gravityOf(EARTH_MASS, EARTH_RADIUS);
-  const face = 4 * Math.PI * EARTH_RADIUS ** 2;
+  const face = 4 * Math.PI * Real.pow(EARTH_RADIUS, 2);
   const ice = EARTH_OCEAN / EARTH_MASS;
   const { climate, bands, winter, rain } = zonedClimate(
     {

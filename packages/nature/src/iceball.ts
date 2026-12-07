@@ -1,4 +1,5 @@
 import { givenOff, heldHeat } from "./physics.ts";
+import * as Real from "./real.ts";
 import { ICE_VAPOR, iceVaporOf } from "./vapor.ts";
 
 export interface Iceball {
@@ -60,10 +61,10 @@ function sublimed(heat: number): number {
 }
 
 function frostAt(pressure: number, near: number): number {
-  const goal = Math.log(pressure);
+  const goal = Real.log(pressure);
   let heat = near;
   for (let turn = 0; turn < FROST_TURNS; turn++) {
-    const off = Math.log(iceVaporOf(heat)) - goal;
+    const off = Real.log(iceVaporOf(heat)) - goal;
     const next = heat - (off * STEAM_GAS * heat * heat) / sublimed(heat);
     if (Math.abs(next - heat) <= FROST_CLOSE * heat) {
       return next;
@@ -103,7 +104,7 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
     }
     return;
   }
-  const area = (4 * Math.PI * radius ** 2) / bands;
+  const area = (4 * Math.PI * Real.pow(radius, 2)) / bands;
   const ekman = 4 * turning * Math.sqrt(turning / EDDY);
   const marched = (first: number, kept: boolean): number => {
     let heat = first;
@@ -120,11 +121,11 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
       const here = line(indexOf(step));
       const there = line(indexOf(step + 1));
       const face = (here + there) / 2;
-      const apart = radius * Math.abs(Math.asin(there) - Math.asin(here));
+      const apart = radius * Math.abs(Real.asin(there) - Real.asin(here));
       const mass = carried / (sublimed(heat) * 2 * Math.PI * radius * Math.sqrt(1 - face * face));
-      const drag = (DRAG * pull ** 3) / (STEAM_GAS * heat) ** 2;
+      const drag = (DRAG * Real.pow(pull, 3)) / Real.pow(STEAM_GAS * heat, 2);
       const rest = pressure * pressure - 2 * drag * mass * Math.abs(mass) * apart;
-      const turned = facing ? 0 : ekman * Math.abs(face) ** 1.5 * mass * apart;
+      const turned = facing ? 0 : ekman * Real.pow(Math.abs(face), 1.5) * mass * apart;
       const next = Math.sqrt(Math.max(0, rest)) - turned;
       const astray = carried < 0 && lone(step + 1) < heat;
       if (!(next > VAPOR_LEAST) || (kept && astray)) {

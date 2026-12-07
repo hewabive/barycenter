@@ -1,6 +1,7 @@
 import { anomalyOf, courseOf, type Pose, poleOf, posesOf, treeOf } from "./courses.ts";
 import type { Crust } from "./ground.ts";
 import { GRAVITY } from "./physics.ts";
+import * as Real from "./real.ts";
 import type { Sketch, Vector } from "./types.ts";
 
 export const STANDARD_GRAVITY = 9.80665;
@@ -132,7 +133,7 @@ export function railsOf(system: Sketch): Rails {
     const { children, shares } = families[body.parent];
     const group = sharers[lead].reduce((sum, other) => sum + weights[other], weights[lead]);
     const within = group / shares[children.indexOf(lead)];
-    const edge = (weights[body.id] / (within - weights[body.id])) ** DOMAIN_POWER;
+    const edge = Real.pow(weights[body.id] / (within - weights[body.id]), DOMAIN_POWER);
     domains[body.id] = (body.physics.orbit * (1 - oval) * edge) / (1 + edge);
   }
 
@@ -142,8 +143,8 @@ export function railsOf(system: Sketch): Rails {
     const body = bodies[id];
     const oval = body.physics.stretch;
     const anomaly = anomalyOf(body, time, pose.shift);
-    const sine = Math.sin(anomaly);
-    const cosine = Math.cos(anomaly);
+    const sine = Real.sin(anomaly);
+    const cosine = Real.cos(anomaly);
     const turn = ((2 * Math.PI) / body.year + pose.drift) / (1 - oval * cosine);
     const along = pose.scale * (cosine - oval);
     const across = pose.scale * sine;
@@ -265,7 +266,7 @@ export function headingOf(
     y = ry * swift - vy * closing;
     z = rz * swift - vz * closing;
   }
-  const length = Math.hypot(x, y, z);
+  const length = Real.hypot(x, y, z);
   const sign =
     heading === "retrograde" || heading === "antinormal" || heading === "inward" ? -1 : 1;
   const scale = length > 0 ? sign / length : 0;
@@ -321,8 +322,8 @@ export function createFlyer(rails: Rails, crust: Crust | null = null): Flyer {
       const vy = state[4] - moving[base + 1] - (swirl.z * rx - swirl.x * rz);
       const vz = state[5] - moving[base + 2] - (swirl.x * ry - swirl.y * rx);
       headingOf(thrust.heading, thrust.held, rx, ry, rz, vx, vy, vz, aim);
-      const swift = Math.hypot(vx, vy, vz);
-      const eased = thrust.heading === "retrograde" ? swift / Math.hypot(swift, EASE) : 1;
+      const swift = Real.hypot(vx, vy, vz);
+      const eased = thrust.heading === "retrograde" ? swift / Real.hypot(swift, EASE) : 1;
       const push = (eased * thrust.force) / state[6];
       ax += push * aim[0];
       ay += push * aim[1];
@@ -352,12 +353,12 @@ export function createFlyer(rails: Rails, crust: Crust | null = null): Flyer {
       let heaviest = -1;
       let room = Number.POSITIVE_INFINITY;
       for (let body = 0; body < count; body++) {
-        const apart = Math.hypot(
+        const apart = Real.hypot(
           here[3 * body] - state[0],
           here[3 * body + 1] - state[1],
           here[3 * body + 2] - state[2],
         );
-        const closing = Math.hypot(
+        const closing = Real.hypot(
           moving[3 * body] - state[3],
           moving[3 * body + 1] - state[4],
           moving[3 * body + 2] - state[5],
@@ -398,10 +399,10 @@ export function createFlyer(rails: Rails, crust: Crust | null = null): Flyer {
         for (let slot = 0; slot < 6; slot++) {
           probe[slot] = slopes[11][slot] + slopes[12][slot] - slopes[0][slot] - slopes[10][slot];
         }
-        const astray = Math.hypot(probe[0], probe[1], probe[2]) / near;
-        const askew = Math.hypot(probe[3], probe[4], probe[5]) / Math.max(swift, ROUND);
+        const astray = Real.hypot(probe[0], probe[1], probe[2]) / near;
+        const askew = Real.hypot(probe[3], probe[4], probe[5]) / Math.max(swift, ROUND);
         const doubt = (step * DOUBT * Math.max(astray, askew)) / TOLERANCE;
-        const grown = doubt > 0 ? Math.min(4, Math.max(0.2, 0.9 * doubt ** -0.125)) : 4;
+        const grown = doubt > 0 ? Math.min(4, Math.max(0.2, 0.9 * Real.pow(doubt, -0.125))) : 4;
         used += 1;
         if (doubt > 1 && start + step * 0.2 > start) {
           stride = step * grown;
@@ -428,7 +429,7 @@ export function createFlyer(rails: Rails, crust: Crust | null = null): Flyer {
         stamps[0] = stamps[LAST];
         stamps[LAST] = Number.NaN;
         for (let body = 0; body < count; body++) {
-          const apart = Math.hypot(
+          const apart = Real.hypot(
             ended[3 * body] - state[0],
             ended[3 * body + 1] - state[1],
             ended[3 * body + 2] - state[2],
@@ -460,7 +461,7 @@ export function primaryOf(rails: Rails, at: Float64Array, state: Float64Array): 
   let found = Math.max(0, rails.parents.indexOf(-1));
   let least = Number.POSITIVE_INFINITY;
   for (let body = 0; body < rails.count; body++) {
-    const apart = Math.hypot(
+    const apart = Real.hypot(
       at[3 * body] - state[0],
       at[3 * body + 1] - state[1],
       at[3 * body + 2] - state[2],
@@ -483,26 +484,26 @@ export function orbitOf(
   vz: number,
   pole: Vector,
 ): Orbit {
-  const far = Math.hypot(rx, ry, rz);
+  const far = Real.hypot(rx, ry, rz);
   const swift = vx * vx + vy * vy + vz * vz;
   const closing = rx * vx + ry * vy + rz * vz;
   const semi = 1 / (2 / far - swift / pull);
   const hx = ry * vz - rz * vy;
   const hy = rz * vx - rx * vz;
   const hz = rx * vy - ry * vx;
-  const turn = Math.hypot(hx, hy, hz);
+  const turn = Real.hypot(hx, hy, hz);
   const ex = (vy * hz - vz * hy) / pull - rx / far;
   const ey = (vz * hx - vx * hz) / pull - ry / far;
   const ez = (vx * hy - vy * hx) / pull - rz / far;
-  const stretch = Math.hypot(ex, ey, ez);
+  const stretch = Real.hypot(ex, ey, ez);
   const tilt = (hx * pole.x + hy * pole.y + hz * pole.z) / Math.max(turn, 1e-300);
-  const lean = Math.acos(Math.max(-1, Math.min(1, tilt)));
+  const lean = Real.acos(Math.max(-1, Math.min(1, tilt)));
   const low = (turn * turn) / (pull * (1 + stretch));
   if (stretch < 1 && semi > 0) {
-    const year = 2 * Math.PI * Math.sqrt(semi ** 3 / pull);
+    const year = 2 * Math.PI * Math.sqrt(Real.pow(semi, 3) / pull);
     const cosine = stretch > ROUND ? Math.max(-1, Math.min(1, (1 - far / semi) / stretch)) : 1;
-    const anomaly = closing >= 0 ? Math.acos(cosine) : 2 * Math.PI - Math.acos(cosine);
-    const mean = anomaly - stretch * Math.sin(anomaly);
+    const anomaly = closing >= 0 ? Real.acos(cosine) : 2 * Math.PI - Real.acos(cosine);
+    const mean = anomaly - stretch * Real.sin(anomaly);
     const since = (mean / (2 * Math.PI)) * year;
     return {
       semi,
@@ -517,8 +518,8 @@ export function orbitOf(
   }
   const open = Math.abs(semi);
   const cosh = Math.max(1, (1 + far / open) / Math.max(stretch, 1));
-  const anomaly = Math.sign(closing) * Math.acosh(cosh);
-  const since = (stretch * Math.sinh(anomaly) - anomaly) * Math.sqrt(open ** 3 / pull);
+  const anomaly = Math.sign(closing) * Real.acosh(cosh);
+  const since = (stretch * Real.sinh(anomaly) - anomaly) * Math.sqrt(Real.pow(open, 3) / pull);
   return {
     semi,
     stretch,
@@ -546,7 +547,7 @@ export function circling(
   const sideX = pole.y * flat.z - pole.z * flat.y;
   const sideY = pole.z * flat.x - pole.x * flat.z;
   const sideZ = pole.x * flat.y - pole.y * flat.x;
-  const side = Math.hypot(sideX, sideY, sideZ);
+  const side = Real.hypot(sideX, sideY, sideZ);
   const outX = sideX / side;
   const outY = sideY / side;
   const outZ = sideZ / side;
@@ -621,7 +622,7 @@ const SPIN_AXIS = { x: 0, y: 1, z: 0 };
 export function burnFor(drive: Drive, mass: number, gain: number): number {
   return drive.endless
     ? (gain * mass) / drive.force
-    : (mass * (1 - Math.exp(-gain / drive.exhaust)) * drive.exhaust) / drive.force;
+    : (mass * (1 - Real.exp(-gain / drive.exhaust)) * drive.exhaust) / drive.force;
 }
 
 export function createForecast(
@@ -701,16 +702,16 @@ export function createForecast(
       return flight.time + AHEAD_TURNS * orbit.year;
     }
     const reach = rails.domains[hold];
-    const edge = Number.isFinite(reach) ? reach : AHEAD_REACH * Math.hypot(rx, ry, rz);
-    return flight.time + (AHEAD_REACH * edge) / Math.max(Math.hypot(vx, vy, vz), ROUND);
+    const edge = Number.isFinite(reach) ? reach : AHEAD_REACH * Real.hypot(rx, ry, rz);
+    return flight.time + (AHEAD_REACH * edge) / Math.max(Real.hypot(vx, vy, vz), ROUND);
   };
   const pushOf = (plan: Kick, state: Float64Array, held: number): number[] => {
     const [rx, ry, rz, vx, vy, vz] = apart(plan.about ?? held, state);
-    const swift = Math.hypot(vx, vy, vz);
+    const swift = Real.hypot(vx, vy, vz);
     const nx = ry * vz - rz * vy;
     const ny = rz * vx - rx * vz;
     const nz = rx * vy - ry * vx;
-    const turn = Math.hypot(nx, ny, nz);
+    const turn = Real.hypot(nx, ny, nz);
     const ax = swift > 0 ? vx / swift : 1;
     const ay = swift > 0 ? vy / swift : 0;
     const az = swift > 0 ? vz / swift : 0;
@@ -739,7 +740,7 @@ export function createForecast(
     }
     rails.place(sight.time, at, speed);
     const push = pushOf(plan, sight.state, primaryOf(rails, at, sight.state));
-    const size = Math.hypot(push[0], push[1], push[2]);
+    const size = Real.hypot(push[0], push[1], push[2]);
     forecast.pushes.set(push, 3 * applied);
     due = { index: applied, time: plan.time };
     applied += 1;
@@ -768,7 +769,7 @@ export function createForecast(
         break;
       }
       const [rx, ry, rz, vx, vy, vz] = apart(hold);
-      const fine = (FINE_TURN * Math.hypot(rx, ry, rz)) / Math.max(Math.hypot(vx, vy, vz), ROUND);
+      const fine = (FINE_TURN * Real.hypot(rx, ry, rz)) / Math.max(Real.hypot(vx, vy, vz), ROUND);
       const next = applied < pending.length ? pending[applied] : null;
       const was = hold;
       const drive = next === null ? null : (next.drive ?? null);
@@ -777,7 +778,7 @@ export function createForecast(
         next === null || drive === null
           ? Number.POSITIVE_INFINITY
           : next.time -
-            burnFor(drive, flight.state[6], Math.hypot(next.along, next.north, next.out)) / 2;
+            burnFor(drive, flight.state[6], Real.hypot(next.along, next.north, next.out)) / 2;
       const until =
         lit !== null ? lit.until : next === null ? closing : drive === null ? next.time : opens;
       if (lit === null && next !== null && drive !== null && flight.time >= opens) {
@@ -833,7 +834,7 @@ export function createForecast(
 export function passesOf(forecast: Forecast, crowd: number, body: number, from: number): Passes {
   const { count, times, states, places } = forecast;
   const gapAt = (slot: number) =>
-    Math.hypot(
+    Real.hypot(
       states[6 * slot] - places[3 * (crowd * slot + body)],
       states[6 * slot + 1] - places[3 * (crowd * slot + body) + 1],
       states[6 * slot + 2] - places[3 * (crowd * slot + body) + 2],
@@ -893,11 +894,19 @@ export function lagrangeOf(share: number): Balance {
   const rest = 1 - share;
   return {
     inner: root(
-      (reach) => rest / (1 - reach) ** 2 - share / reach ** 2 - (rest - reach),
+      (reach) => rest / Real.pow(1 - reach, 2) - share / Real.pow(reach, 2) - (rest - reach),
       1e-9,
       1 - 1e-9,
     ),
-    outer: root((reach) => rest + reach - rest / (1 + reach) ** 2 - share / reach ** 2, 1e-9, 2),
-    far: root((reach) => share + reach - rest / reach ** 2 - share / (1 + reach) ** 2, 1e-9, 2),
+    outer: root(
+      (reach) => rest + reach - rest / Real.pow(1 + reach, 2) - share / Real.pow(reach, 2),
+      1e-9,
+      2,
+    ),
+    far: root(
+      (reach) => share + reach - rest / Real.pow(reach, 2) - share / Real.pow(1 + reach, 2),
+      1e-9,
+      2,
+    ),
   };
 }

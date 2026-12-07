@@ -1,4 +1,5 @@
 import { BOLTZMANN, DALTON, gravityOf, liftable } from "./physics.ts";
+import * as Real from "./real.ts";
 
 export interface Mixed {
   oxygen: number;
@@ -41,17 +42,17 @@ const ALOFT = 400;
 const AIR_NUMBER = 101325 / (BOLTZMANN * ALOFT);
 
 const through = (gain: number, power: number, cold = 0) =>
-  100 * gain * ALOFT ** power * Math.exp(-cold / ALOFT);
+  100 * gain * Real.pow(ALOFT, power) * Real.exp(-cold / ALOFT);
 const measured = (spread: number) => 1e-4 * spread * AIR_NUMBER;
 
 const THROUGH_HYDROGEN = [
   through(4.8e17, 0.75),
-  measured(1.111 * (ALOFT / 300) ** 1.801 * Math.exp(36.49 / ALOFT)),
+  measured(1.111 * Real.pow(ALOFT / 300, 1.801) * Real.exp(36.49 / ALOFT)),
   through(8.4e17, 0.6),
 ];
-const OXYGEN_NITROGEN = measured(1.32e-5 * ALOFT ** 1.774);
+const OXYGEN_NITROGEN = measured(1.32e-5 * Real.pow(ALOFT, 1.774));
 const OXYGEN_CARBON = through(7.86e16, 0.776);
-const NITROGEN_CARBON = measured(3.15e-5 * ALOFT ** 1.57 * Math.exp(-113.6 / ALOFT));
+const NITROGEN_CARBON = measured(3.15e-5 * Real.pow(ALOFT, 1.57) * Real.exp(-113.6 / ALOFT));
 const BETWEEN = [
   [1, OXYGEN_NITROGEN, OXYGEN_CARBON],
   [OXYGEN_NITROGEN, 1, NITROGEN_CARBON],
@@ -144,8 +145,8 @@ function diffusing(pull: number, parts: number[]): number {
 
 export function flowingOf(moles: number, oxygen: number, nitrogen: number, carbon: number): number {
   const hydrogen = (2 * moles) / (3 * moles + 2 * oxygen + nitrogen + carbon);
-  const flowing = hydrogen ** HANDOVER_POWER;
-  return flowing / (flowing + HANDOVER * (STEAM_HYDROGEN - hydrogen) ** HANDOVER_POWER);
+  const flowing = Real.pow(hydrogen, HANDOVER_POWER);
+  return flowing / (flowing + HANDOVER * Real.pow(STEAM_HYDROGEN - hydrogen, HANDOVER_POWER));
 }
 
 export function outflowOf(
@@ -161,7 +162,7 @@ export function outflowOf(
     return { water: 0, left: 0, lifted: 0, carried: UNMIXED };
   }
   const pull = gravityOf(mass, radius);
-  const face = 4 * Math.PI * radius ** 2 * span;
+  const face = 4 * Math.PI * Real.pow(radius, 2) * span;
   const most = liftable(mass, radius, dose);
   const [oxygen, nitrogen, carbon] = CARRIED.map((gas, at) => mixed[gas] / MOLECULES[at]);
   const parts = [0.5 + oxygen / moles, nitrogen / (2 * moles), carbon / (2 * moles)];

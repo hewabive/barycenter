@@ -274,7 +274,7 @@ test("a body too light to clear its orbit lies in a belt and grows slowly far ou
 test("a rocky planet is finished by an impact whose ring of rubble fades within a hundred million years", () => {
   const ringAt = (age: number) => {
     const bodies = sketchSystem(121, { star: null, age: age * MYR }).bodies;
-    const planet = bodies.find((body) => body.name === "Kelil");
+    const planet = bodies.find((body) => body.name === "Oltun");
     assert.ok(planet !== undefined && planet.parent !== null);
     const { orbit } = planet.physics;
     return bodies[planet.parent].physics.disks.find(

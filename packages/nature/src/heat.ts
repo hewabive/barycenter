@@ -26,6 +26,7 @@ import {
   starborn,
   YEAR,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import { type Beneath, passedAt } from "./steam.ts";
 import { type Damping, ICE_STIFF, yieldOf } from "./tides.ts";
 import { GASES, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
@@ -128,7 +129,7 @@ export const TIDE = 21 / 2;
 const TIDE_MOLTEN = 0.015;
 export const MELT_CARRIED = 3000;
 const SEA_DENSE = 1100;
-const SEAFLOOR_HYDROGEN = 4e10 / YEAR / (4 * Math.PI * 1.461e6 ** 2);
+const SEAFLOOR_HYDROGEN = 4e10 / YEAR / (4 * Math.PI * Real.pow(1.461e6, 2));
 const THAW = [
   [0, 273.16],
   [208.566e6, 251.165],
@@ -239,7 +240,7 @@ const DECARBONATION = [3.125e-3, 835.5];
 const DECARBONATED_LEAST = 1e3;
 
 function gibbsOf([steady, warming, rising]: number[], heat: number): number {
-  return steady + warming * heat * Math.log10(heat) + rising * heat;
+  return steady + warming * heat * Real.log10(heat) + rising * heat;
 }
 
 function decadesOf(gibbs: number): number {
@@ -249,7 +250,7 @@ function decadesOf(gibbs: number): number {
 const BUFFER = (() => {
   const [steady, warming, rising, falling] = IRON_WUSTITE;
   return (
-    steady + warming * DEGASSING + rising * DEGASSING * Math.log(DEGASSING) + falling / DEGASSING
+    steady + warming * DEGASSING + rising * DEGASSING * Real.log(DEGASSING) + falling / DEGASSING
   );
 })();
 const STEAM_OVER_HYDROGEN = 0.5 * (decadesOf(gibbsOf(STEAM_GIBBS, DEGASSING)) + BUFFER);
@@ -257,16 +258,16 @@ const DIOXIDE_OVER_MONOXIDE =
   decadesOf(gibbsOf(DIOXIDE_GIBBS, DEGASSING) - gibbsOf(MONOXIDE_GIBBS, DEGASSING) / 2) +
   0.5 * BUFFER;
 
-const [WATER_FREE_LOG, WATER_HELD_LOG] = WATER_HELD.map(Math.log10);
-const VENT_AT = VENT_BARS.map((bar) => Math.log(bar * BAR));
+const [WATER_FREE_LOG, WATER_HELD_LOG] = WATER_HELD.map(Real.log10);
+const VENT_AT = VENT_BARS.map((bar) => Real.log(bar * BAR));
 const VENT_DEEPEST =
   VENT_MONOXIDE[VENT_MONOXIDE.length - 1] / VENT_DIOXIDE[VENT_DIOXIDE.length - 1];
 const VENT_OXYGEN = VENT_MONOXIDE.map(
-  (monoxide, index) => -2 * Math.log10(monoxide / VENT_DIOXIDE[index] / VENT_DEEPEST),
+  (monoxide, index) => -2 * Real.log10(monoxide / VENT_DIOXIDE[index] / VENT_DEEPEST),
 );
 
 export function ventedAlong(pressure: number, list: number[]): number {
-  const at = Math.max(VENT_AT[0], Math.log(pressure));
+  const at = Math.max(VENT_AT[0], Real.log(pressure));
   let index = 0;
   while (index < VENT_AT.length - 2 && at > VENT_AT[index + 1]) {
     index += 1;
@@ -280,11 +281,11 @@ export function ventedOxygenOf(pressure: number): number {
 }
 
 export function oxygenOver(redox: number): number {
-  return 10 ** (BUFFER + redox);
+  return Real.pow(10, BUFFER + redox);
 }
 
 export function keptInMelt(air: number): number {
-  return smooth(WATER_FREE_LOG, WATER_HELD_LOG, Math.log10(air));
+  return smooth(WATER_FREE_LOG, WATER_HELD_LOG, Real.log10(air));
 }
 
 export function riseOf(mantle: number, plates: boolean): number {
@@ -307,8 +308,8 @@ export function givenOf(
   const carbon = vent.carbon / DIOXIDE_WEIGHT;
   const water = venting / STEAM_WEIGHT;
   const redox = vent.redox + ventedOxygenOf(pressure);
-  const monoxide = carbon / (1 + 10 ** (DIOXIDE_OVER_MONOXIDE + 0.5 * redox));
-  const hydrogen = water / (1 + 10 ** (STEAM_OVER_HYDROGEN + 0.5 * redox));
+  const monoxide = carbon / (1 + Real.pow(10, DIOXIDE_OVER_MONOXIDE + 0.5 * redox));
+  const hydrogen = water / (1 + Real.pow(10, STEAM_OVER_HYDROGEN + 0.5 * redox));
   return {
     carbon: (carbon - monoxide) * DIOXIDE_WEIGHT,
     water: (water - hydrogen) * STEAM_WEIGHT,
@@ -330,18 +331,21 @@ export function reducingVentedOf(
 
 export function sulfurOf(formed: number): number {
   const [kept, earth, scale] = SULFUR_KEPT;
-  return SULFUR_MOST * Math.min(1, kept * Math.exp((earth - formed) / scale));
+  return SULFUR_MOST * Math.min(1, kept * Real.exp((earth - formed) / scale));
 }
 
 function thawOf(sulfur: number, pressure: number): number {
-  const alloy = LIQUIDUS[0] * (1 + pressure / LIQUIDUS[1]) ** LIQUIDUS[2];
+  const alloy = LIQUIDUS[0] * Real.pow(1 + pressure / LIQUIDUS[1], LIQUIDUS[2]);
   if (sulfur <= SULFUR_EARTH) {
     return alloy;
   }
   const [least, flat, scale, power] = EUTECTIC;
-  const eutectic = Math.min(alloy, least * (1 + Math.max(0, pressure - flat) / scale) ** power);
+  const eutectic = Math.min(
+    alloy,
+    least * Real.pow(1 + Math.max(0, pressure - flat) / scale, power),
+  );
   const [most, falling, bend] = EUTECTIC_SULFUR;
-  const share = most * (1 + pressure / falling) ** bend;
+  const share = most * Real.pow(1 + pressure / falling, bend);
   return sulfur >= share
     ? eutectic
     : alloy - ((alloy - eutectic) * (sulfur - SULFUR_EARTH)) / (share - SULFUR_EARTH);
@@ -371,7 +375,7 @@ export function decayOf(age: number, thorium = 1): number {
   let sum = 0;
   for (let index = 0; index < DECAY_NOW.length; index++) {
     const share = DECAY_THORIUM[index] ? thorium : 1;
-    sum = sum + share * DECAY_NOW[index] * 2 ** ((BIRTH - age) / DECAY_HALF[index]);
+    sum = sum + share * DECAY_NOW[index] * Real.pow(2, (BIRTH - age) / DECAY_HALF[index]);
   }
   decayAge = age;
   decayThorium = thorium;
@@ -380,7 +384,7 @@ export function decayOf(age: number, thorium = 1): number {
 }
 
 export function softenedOf(cold: number, warmed: number, carried: number): number {
-  const molten = warmed > 0 ? smooth(0, 1, Math.log10(warmed / carried)) : 0;
+  const molten = warmed > 0 ? smooth(0, 1, Real.log10(warmed / carried)) : 0;
   return cold + Math.max(0, TIDE_MOLTEN - cold) * molten;
 }
 
@@ -468,8 +472,8 @@ function tidalOf(
   const cold = yieldOf({ ...physics, tide: null });
   const radiant = radiantOf(physics);
   const reach = 8 * Math.PI * MELT_CARRIED * radius;
-  const face = 4 * Math.PI * radius ** 2;
-  const pull = (GRAVITY * mass) / radius ** 2;
+  const face = 4 * Math.PI * Real.pow(radius, 2);
+  const pull = (GRAVITY * mass) / Real.pow(radius, 2);
   const at = layers.findIndex(({ matter }) => matter === "ice");
   const ice = at < 0 ? null : layers[at];
   const under = at > 0 ? layers[at - 1].radius : 0;
@@ -478,8 +482,8 @@ function tidalOf(
     .reduce((sum, layer) => sum + layer.mass, 0);
   const loose = coreOf(stone, under);
   const fluid = 1 + loveOf(physics);
-  const hard = (2 * ICE_STIFF) / (pull * radius ** 2 * ICE_DENSE);
-  const prior = new Float64Array([laid ** 2, Number.NaN]);
+  const hard = (2 * ICE_STIFF) / (pull * Real.pow(radius, 2) * ICE_DENSE);
+  const prior = new Float64Array([Real.pow(laid, 2), Number.NaN]);
   let state: Kneaded = { ...UNKNEADED, stretch: pulls[0]?.tide === undefined ? laid : 0 };
   return {
     now: () => state,
@@ -493,14 +497,16 @@ function tidalOf(
       const squared = prior[0];
       const lit = steady && time < physics.age ? then.ground : undefined;
       const surfaceOver = (risen: number) => (lit === undefined ? ground : warmedBy(lit, risen));
-      const turn = Math.sqrt((GRAVITY * (then.around + mass)) / then.orbit ** 3);
-      const work = (TIDE * GRAVITY * then.around ** 2 * radius ** 5 * turn) / then.orbit ** 6;
+      const turn = Math.sqrt((GRAVITY * (then.around + mass)) / Real.pow(then.orbit, 3));
+      const work =
+        (TIDE * GRAVITY * Real.pow(then.around, 2) * Real.pow(radius, 5) * turn) /
+        Real.pow(then.orbit, 6);
       const carried = Math.max(radiant * decayOf(time, physics.thorium), reach);
-      const core = loose * turn ** 5;
-      const strain = (SHELL_STRAIN * fluid * turn ** 2 * radius) / pull;
-      const inertia = mass * turn ** 2 * then.orbit ** 2;
+      const core = loose * Real.pow(turn, 5);
+      const strain = (SHELL_STRAIN * fluid * Real.pow(turn, 2) * radius) / pull;
+      const inertia = mass * Real.pow(turn, 2) * Real.pow(then.orbit, 2);
       const laidTide = then.tide;
-      const room = laidTide === undefined ? Math.min(then.most ?? 1, 1) ** 2 : laidTide;
+      const room = laidTide === undefined ? Real.pow(Math.min(then.most ?? 1, 1), 2) : laidTide;
       const relaxed = (own: number) => {
         if (laidTide !== undefined) {
           return laidTide;
@@ -510,14 +516,14 @@ function tidalOf(
           return squared + (2 * then.heat * span) / inertia;
         }
         const settled = then.heat / damping;
-        return settled + (squared - settled) * Math.exp((-2 * damping * span) / inertia);
+        return settled + (squared - settled) * Real.exp((-2 * damping * span) / inertia);
       };
       const balance = (kneading: number) => {
         const sole = cold * work;
-        const warmed = sole * Math.max(relaxed(sole + kneading), kept ** 2);
+        const warmed = sole * Math.max(relaxed(sole + kneading), Real.pow(kept, 2));
         const yielding = work * softenedOf(cold, warmed, carried);
         const stretch = Math.sqrt(
-          Math.max(Math.min(relaxed(yielding + kneading), room), kept ** 2),
+          Math.max(Math.min(relaxed(yielding + kneading), room), Real.pow(kept, 2)),
         );
         return { yielding, stretch };
       };
@@ -528,7 +534,9 @@ function tidalOf(
         let top = rising;
         let roof = state.roof ?? 0;
         let shell =
-          state.roof === null ? 0 : state.shell / Math.max(state.stretch, KNEADED_LEAST) ** 2;
+          state.roof === null
+            ? 0
+            : state.shell / Real.pow(Math.max(state.stretch, KNEADED_LEAST), 2);
         for (let round = 0; round < SHELL_TURNS; round++) {
           const heat = thawAt(ICE_DENSE * pull * roof, 0);
           const { yielding, stretch } = balance(core + shell);
@@ -536,7 +544,7 @@ function tidalOf(
           if (!(stretch > KNEADED_LEAST) || (lit !== undefined && surface >= heat)) {
             break;
           }
-          const below = rising + (core * stretch ** 2) / face;
+          const below = rising + (core * Real.pow(stretch, 2)) / face;
           const layer = conducted(
             heat,
             surface,
@@ -545,7 +553,7 @@ function tidalOf(
             turn,
           );
           top = layer.top;
-          shell = ((top - below) * face) / stretch ** 2;
+          shell = ((top - below) * face) / Real.pow(stretch, 2);
           const settled = Math.abs(layer.roof - roof) <= SHELL_CLOSE * layer.roof;
           roof = layer.roof;
           if (roof >= thick || ICE_DENSE * pull * roof >= THAW[1][0]) {
@@ -553,9 +561,9 @@ function tidalOf(
           }
           if (settled || round === SHELL_TURNS - 1) {
             kneaded = {
-              rock: yielding * stretch ** 2,
-              core: core * stretch ** 2,
-              shell: shell * stretch ** 2,
+              rock: yielding * Real.pow(stretch, 2),
+              core: core * Real.pow(stretch, 2),
+              shell: shell * Real.pow(stretch, 2),
               stretch,
               roof,
               heat: thawAt(ICE_DENSE * pull * roof, 0),
@@ -566,9 +574,9 @@ function tidalOf(
       }
       if (kneaded === null) {
         const { yielding, stretch } = balance(0);
-        kneaded = { ...UNKNEADED, rock: yielding * stretch ** 2, stretch };
+        kneaded = { ...UNKNEADED, rock: yielding * Real.pow(stretch, 2), stretch };
       }
-      prior[0] = kneaded.stretch ** 2;
+      prior[0] = Real.pow(kneaded.stretch, 2);
       state = kneaded;
       return kneaded.rock;
     },
@@ -579,8 +587,8 @@ export function dampingOf(physics: Physics, ground?: (time: number) => number): 
   const cold = yieldOf({ ...physics, tide: null });
   const radiant = radiantOf(physics);
   const reach = 8 * Math.PI * MELT_CARRIED * physics.radius;
-  const face = 4 * Math.PI * physics.radius ** 2;
-  const pull = (GRAVITY * physics.mass) / physics.radius ** 2;
+  const face = 4 * Math.PI * Real.pow(physics.radius, 2);
+  const pull = (GRAVITY * physics.mass) / Real.pow(physics.radius, 2);
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   const layers = inside?.layers ?? [];
   const at = layers.findIndex(({ matter }) => matter === "ice");
@@ -596,16 +604,18 @@ export function dampingOf(physics: Physics, ground?: (time: number) => number): 
     }
     let roof = 0;
     for (let turn = 0; turn < SHELL_TURNS; turn++) {
-      roof = (ICE_CONDUCT * Math.log(thawAt(ICE_DENSE * pull * roof, 0) / surface)) / flow;
+      roof = (ICE_CONDUCT * Real.log(thawAt(ICE_DENSE * pull * roof, 0) / surface)) / flow;
     }
     return roof < thick && ICE_DENSE * pull * roof < THAW[1][0];
   };
   return (orbit, host, heat, time) => {
-    const turn = Math.sqrt((GRAVITY * (host + physics.mass)) / orbit ** 3);
-    const work = (TIDE * GRAVITY * host ** 2 * physics.radius ** 5 * turn) / orbit ** 6;
+    const turn = Math.sqrt((GRAVITY * (host + physics.mass)) / Real.pow(orbit, 3));
+    const work =
+      (TIDE * GRAVITY * Real.pow(host, 2) * Real.pow(physics.radius, 5) * turn) /
+      Real.pow(orbit, 6);
     const rising = (radiant * decayOf(time, physics.thorium) + heat) / face;
     const loose = ground === undefined || seaUnder(rising, warmedBy(ground(time), rising));
-    const core = loose ? knead * turn ** 5 : 0;
+    const core = loose ? knead * Real.pow(turn, 5) : 0;
     const carried = Math.max(radiant * decayOf(time, physics.thorium), reach);
     const warmed = heat > 0 ? (cold * work * heat) / (cold * work + core) : 0;
     return work * softenedOf(cold, warmed, carried) + core;
@@ -613,21 +623,21 @@ export function dampingOf(physics: Physics, ground?: (time: number) => number): 
 }
 
 function warmedBy(ground: number, risen: number): number {
-  return (ground ** 4 + risen / RADIATION) ** 0.25;
+  return Real.pow(Real.pow(ground, 4) + risen / RADIATION, 0.25);
 }
 
 function coreOf(stone: number, under: number): number {
   if (!(stone > 0 && stone < POROUS_UNDER && under > 0)) {
     return 0;
   }
-  const wide = under / Math.cbrt(1 - PORES);
-  const bulk = (4 / 3) * Math.PI * wide ** 3;
+  const wide = under / Real.cbrt(1 - PORES);
+  const bulk = (4 / 3) * Math.PI * Real.pow(wide, 3);
   const mass = stone + PORES * PORE_WATER * bulk;
   const ratio = (19 * CORE_STIFF * wide) / (2 * (mass / bulk) * GRAVITY * mass);
-  const real = ratio * Math.sqrt(1 - CORE_LOSS ** 2);
+  const real = ratio * Math.sqrt(1 - Real.pow(CORE_LOSS, 2));
   const lost = ratio * CORE_LOSS;
-  const love = (1.5 * lost) / ((1 + real) ** 2 + lost ** 2);
-  return (CORE_FIT * TIDE * love * wide ** 5) / GRAVITY;
+  const love = (1.5 * lost) / (Real.pow(1 + real, 2) + Real.pow(lost, 2));
+  return (CORE_FIT * TIDE * love * Real.pow(wide, 5)) / GRAVITY;
 }
 
 function thawAt(pressure: number, from: number): number {
@@ -650,22 +660,22 @@ function conducted(
   strain: number,
   turn: number,
 ): { roof: number; top: number } {
-  const most = (strain ** 2 * turn * ICE_STIFF) / 2;
-  const offset = Math.log((ICE_VISCOUS * turn) / ICE_STIFF);
+  const most = (Real.pow(strain, 2) * turn * ICE_STIFF) / 2;
+  const offset = Real.log((ICE_VISCOUS * turn) / ICE_STIFF);
   const coolest = Math.max(ground, (melt * ICE_STEEP) / (SHELL_SPAN + ICE_STEEP));
   const step = (melt - coolest) / SHELL_STEPS;
   let top = below;
   let roof = 0;
   for (let index = 0; index < SHELL_STEPS && most > 0; index++) {
     const middle = melt - (index + 0.5) * step;
-    const made = most / Math.cosh(offset + ICE_STEEP * (melt / middle - 1));
+    const made = most / Real.cosh(offset + ICE_STEEP * (melt / middle - 1));
     const span = (ICE_CONDUCT * step) / middle;
     const across = span / (top + (made * span) / (2 * top));
     roof += across;
     top += made * across;
   }
   const rest = most > 0 ? coolest : melt;
-  return { roof: roof + (ICE_CONDUCT * Math.log(rest / ground)) / top, top };
+  return { roof: roof + (ICE_CONDUCT * Real.log(rest / ground)) / top, top };
 }
 
 function seaOf(
@@ -675,7 +685,7 @@ function seaOf(
   flow: number,
   kneaded: Kneaded | null,
 ): Sea | null {
-  const pull = (GRAVITY * physics.mass) / physics.radius ** 2;
+  const pull = (GRAVITY * physics.mass) / Real.pow(physics.radius, 2);
   const thick = ice.radius - under;
   let roof = kneaded?.roof ?? 0;
   let heat = kneaded?.heat ?? THAW[0][1];
@@ -685,7 +695,7 @@ function seaOf(
     }
     for (let turn = 0; turn < SHELL_TURNS; turn++) {
       heat = thawAt(ICE_DENSE * pull * roof, 0);
-      roof = (ICE_CONDUCT * Math.log(heat / physics.heat)) / flow;
+      roof = (ICE_CONDUCT * Real.log(heat / physics.heat)) / flow;
     }
   }
   const press = ICE_DENSE * pull * roof;
@@ -704,7 +714,7 @@ function seaOf(
     roof,
     depth,
     heat,
-    hydrogen: touching ? SEAFLOOR_HYDROGEN * 4 * Math.PI * under ** 2 : 0,
+    hydrogen: touching ? SEAFLOOR_HYDROGEN * 4 * Math.PI * Real.pow(under, 2) : 0,
     core: roofed ? (kneaded?.core ?? 0) : 0,
     shell: roofed ? (kneaded?.shell ?? 0) : 0,
   };
@@ -717,14 +727,14 @@ function meltOf(heat: number, pressure: number): number {
   }
   const lherzolite = curveAt(LHERZOLITE, pressure);
   const spent = Math.min(1, PYROXENE / (PYROXENE_SPENT[0] + PYROXENE_SPENT[1] * pressure));
-  const gone = solidus + spent ** (1 / MELTING) * (lherzolite - solidus);
+  const gone = solidus + Real.pow(spent, 1 / MELTING) * (lherzolite - solidus);
   if (heat < gone) {
-    return ((heat - solidus) / (lherzolite - solidus)) ** MELTING;
+    return Real.pow((heat - solidus) / (lherzolite - solidus), MELTING);
   }
   const liquidus = curveAt(ROCK_LIQUIDUS, pressure);
   return heat >= liquidus
     ? 1
-    : spent + (1 - spent) * ((heat - gone) / (liquidus - gone)) ** MELTING;
+    : spent + (1 - spent) * Real.pow((heat - gone) / (liquidus - gone), MELTING);
 }
 
 function excessOf(heat: number, pressure: number, share: number): number {
@@ -867,8 +877,8 @@ function beneathOf(rock: number, deep: number, stir: number, own: number): Benea
     rock,
     own,
     still: ROCK_CONDUCT / deep,
-    stir: (ROCK_CONDUCT * stir) / ROCK_CRIT ** (1 / 3),
-    lid: LID * ROCK_CONDUCT * stir * ((GAS_CONSTANT * rock * rock) / ROCK_BARRIER) ** (4 / 3),
+    stir: (ROCK_CONDUCT * stir) / Real.pow(ROCK_CRIT, 1 / 3),
+    lid: LID * ROCK_CONDUCT * stir * Real.pow((GAS_CONSTANT * rock * rock) / ROCK_BARRIER, 4 / 3),
   };
 }
 
@@ -884,18 +894,18 @@ function cooked(
   const { radius, heart, mantle, core, joint, centre, sulfur } = stone;
   const cored = heart > 0;
   const deep = radius - heart;
-  const pull = (GRAVITY * stone.mass) / radius ** 2;
-  const sunk = cored ? (GRAVITY * core) / heart ** 2 : 0;
-  const face = 4 * Math.PI * radius ** 2;
-  const seam = 4 * Math.PI * heart ** 2;
-  const thick = (heat: number) => ROCK_VISCOUS * Math.exp(ROCK_BARRIER / (GAS_CONSTANT * heat));
-  const lift = (denseAt("rock", joint) / denseAt("rock", 0)) ** ROCK_GRIP;
+  const pull = (GRAVITY * stone.mass) / Real.pow(radius, 2);
+  const sunk = cored ? (GRAVITY * core) / Real.pow(heart, 2) : 0;
+  const face = 4 * Math.PI * Real.pow(radius, 2);
+  const seam = 4 * Math.PI * Real.pow(heart, 2);
+  const thick = (heat: number) => ROCK_VISCOUS * Real.exp(ROCK_BARRIER / (GAS_CONSTANT * heat));
+  const lift = Real.pow(denseAt("rock", joint) / denseAt("rock", 0), ROCK_GRIP);
   const deepened = smooth(0, 1, joint / ROCK_DEEP_FROM - 1);
   const dense = cored ? denseAt("iron", joint) : 1;
   const shells = Array.from({ length: SHELLS + 1 }, (_, index) => {
     const share = index / SHELLS;
     const pressure = centre - (centre - joint) * share * share;
-    const rise = (denseAt("iron", pressure) / dense) ** IRON_GRIP;
+    const rise = Real.pow(denseAt("iron", pressure) / dense, IRON_GRIP);
     return {
       share,
       rise,
@@ -911,7 +921,7 @@ function cooked(
     (shells.reduce((sum, { share, rise }) => sum + share * share * rise, 0) /
       shells.reduce((sum, { share }) => sum + share * share, 0));
   const storedAt = (index: number) =>
-    held * shells[index].thaw - IRON_FREEZING * shells[index].share ** 3;
+    held * shells[index].thaw - IRON_FREEZING * Real.pow(shells[index].share, 3);
   const coreAt = (stored: number) => {
     if (stored >= storedAt(0)) {
       return { top: stored / held, frozen: 0, growing: 0 };
@@ -928,7 +938,7 @@ function cooked(
     const cooled = shells[outer].thaw - inner.thaw;
     const spare = (part: number) =>
       held * (inner.thaw + cooled * part) -
-      IRON_FREEZING * (inner.share + wide * part) ** 3 -
+      IRON_FREEZING * Real.pow(inner.share + wide * part, 3) -
       stored;
     let low = 0;
     let high = 1;
@@ -949,7 +959,7 @@ function cooked(
     };
   };
   const steepness = cored ? (IRON_GRIP * sunk * dense) / stiffAt(joint) : 0;
-  const silicate = (4 / 3) * Math.PI * (radius ** 3 - heart ** 3);
+  const silicate = (4 / 3) * Math.PI * (Real.pow(radius, 3) - Real.pow(heart, 3));
   const shellOf = (depth: number) => {
     const layer = Math.min(depth, radius);
     return (
@@ -958,22 +968,23 @@ function cooked(
   };
   const depthOf = (mass: number) => {
     const volume = (3 * mass) / (4 * Math.PI * CRUST_DENSE);
-    const inner = Math.cbrt(radius ** 3 - volume);
+    const inner = Real.cbrt(Real.pow(radius, 3) - volume);
     return volume / (radius * radius + radius * inner + inner * inner);
   };
   const sinks = CRUST_THICKEST / (CRUST_DENSE * pull);
   let rock = Math.max(
     curveAt(SOLIDUS, ROCK_START_SOLID) / rockHeatAt(1, ROCK_START_SOLID),
-    Math.min(ROCK_MOLTEN, ROCK_MOLTEN * (stone.mass / EARTH_MASS) ** ROCK_START_GROWTH),
+    Math.min(ROCK_MOLTEN, ROCK_MOLTEN * Real.pow(stone.mass / EARTH_MASS, ROCK_START_GROWTH)),
   );
   const step = Math.max(
     CORE_STEP_LEAST,
-    CORE_STEP * Math.min(1, stone.mass / EARTH_MASS) ** CORE_STEP_GROWTH,
+    CORE_STEP * Real.pow(Math.min(1, stone.mass / EARTH_MASS), CORE_STEP_GROWTH),
   );
   let stored = held * Math.max(rock * lift + step, shells[0].thaw);
   let state = coreAt(stored);
   let time = 0;
-  const stirAt = (heat: number) => ((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(heat))) ** (1 / 3);
+  const stirAt = (heat: number) =>
+    Real.pow((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(heat)), 1 / 3);
   let lost = passedAt(beneathOf(rock, deep, stirAt(rock), 0), rock, 0) * face;
   let melt = 0;
   let crust = 0;
@@ -1008,7 +1019,7 @@ function cooked(
   for (let step = 0; step < stepsMost && time < age; step++) {
     const surface = reckon(
       time,
-      1 - Math.exp(-processed / mantle),
+      1 - Real.exp(-processed / mantle),
       damp,
       { ...flows, crust },
       riseOf(rock, moving),
@@ -1041,20 +1052,25 @@ function cooked(
       const stir = stirAt(rock);
       drop = Math.max(rockHeatAt(rock, steam) - under, 1e-3);
       const still = (ROCK_CONDUCT * drop) / deep;
-      const free = Math.max(still, (ROCK_CONDUCT * stir * drop ** (4 / 3)) / ROCK_CRIT ** (1 / 3));
+      const free = Math.max(
+        still,
+        (ROCK_CONDUCT * stir * Real.pow(drop, 4 / 3)) / Real.pow(ROCK_CRIT, 1 / 3),
+      );
       const lidded = Math.max(
         still,
-        LID * ROCK_CONDUCT * stir * ((GAS_CONSTANT * rock * rock) / ROCK_BARRIER) ** (4 / 3),
+        LID * ROCK_CONDUCT * stir * Real.pow((GAS_CONSTANT * rock * rock) / ROCK_BARRIER, 4 / 3),
       );
       lost = (moving ? free : Math.min(free, lidded)) * face;
       const base = rock * lift;
       const gap = state.top - base;
-      const foot = thick((state.top + base) / 2) ** (1 - deepened) * ROCK_VISCOUS_DEEP ** deepened;
+      const foot =
+        Real.pow(thick((state.top + base) / 2), 1 - deepened) *
+        Real.pow(ROCK_VISCOUS_DEEP, deepened);
       const led = (ROCK_CONDUCT * gap) / deep;
       const risen =
         ROCK_CONDUCT_DEEP *
         Math.max(gap, 0) *
-        ((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT)) ** (1 / 3);
+        Real.pow((ROCK_SWELL * sunk * Math.max(gap, 0)) / (ROCK_SPREAD * foot * ROCK_CRIT), 1 / 3);
       passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
       const decay = mantle * stone.decay * decayOf(midway ? time : time + span / 2, stone.thorium);
       kindled = decay * enriched;
@@ -1103,7 +1119,7 @@ function cooked(
         const hydrated = HYDRATED_DEPTH[0];
         const deepest = HYDRATED_DEPTH[1];
         const soaking = moving
-          ? ((face * flooded * UPWELLING * ROCK_SPREAD) / lid ** 2) *
+          ? ((face * flooded * UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2)) *
             HYDRATED *
             subductedOf(rock) *
             Math.min(deepest, (hydrated * floor) / SEAFLOOR)
@@ -1132,7 +1148,7 @@ function cooked(
             : 0;
         ({ rock, stored, state, shell, crust, enriched } = start);
         flows.swept += sweeping * span;
-        flows.renewed += moving ? ((UPWELLING * ROCK_SPREAD) / lid ** 2) * span : 0;
+        flows.renewed += moving ? ((UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2)) * span : 0;
         flows.buried += burying * span;
         flows.sunk += sinking * span;
         flows.melted += magma * span;
@@ -1141,29 +1157,29 @@ function cooked(
           const settled = draining > 0 ? soaking / draining : 0;
           const next =
             draining > 0
-              ? settled + (damp - settled) * Math.exp(-draining * span)
+              ? settled + (damp - settled) * Real.exp(-draining * span)
               : damp + soaking * span;
           const most = Math.min(room, Math.max(damp, dampThen + Math.max(0, waterThen)));
           const gained = Math.min(most, Math.max(0, next)) - damp;
           bound = moving ? 0 : Math.min(CRUST_SOAKED * face, bound + Math.max(0, gained));
           damp += gained;
         }
-        rate = (Math.exp(-processed / mantle) * rising) / mantle;
+        rate = (Real.exp(-processed / mantle) * rising) / mantle;
         processed += rising * span;
       }
       const length = midway ? span / 2 : span;
       if (magma > 0) {
-        const taken = -Math.expm1(Math.log1p(-share) / PARTITION) / share;
+        const taken = -Real.expm1(Real.log1p(-share) / PARTITION) / share;
         const ceiling = moving ? Number.POSITIVE_INFINITY : shellOf(Math.min(deep, shell, sinks));
         const grown = crust + magma * length;
         const gaining = (magma * taken) / (mantle - crust);
         const cut = grown > ceiling ? (grown - ceiling) / (length * Math.max(ceiling, 1)) : 0;
         const settled = gaining / (gaining + cut);
-        enriched = settled + (enriched - settled) * Math.exp(-(gaining + cut) * length);
+        enriched = settled + (enriched - settled) * Real.exp(-(gaining + cut) * length);
         crust = Math.min(ceiling, grown);
       }
       if (moving) {
-        const kept = Math.exp((-UPWELLING * ROCK_SPREAD * length) / lid ** 2);
+        const kept = Real.exp((-UPWELLING * ROCK_SPREAD * length) / Real.pow(lid, 2));
         crust *= kept;
         enriched *= kept;
       }
@@ -1224,7 +1240,7 @@ function cooked(
     state.frozen >= 1
       ? 0
       : (IRON_SWELL * sunk * (flux - steep)) / (dense * IRON_HEAT) +
-        sunk * IRON_LIGHTER * state.frozen ** 3 * growth;
+        sunk * IRON_LIGHTER * Real.pow(state.frozen, 3) * growth;
   recorded(
     past,
     nodes,
@@ -1245,7 +1261,7 @@ function cooked(
     flows: { ...flows, crust },
     beneath: beneathOf(rock, deep, stirAt(rock), (melt + kindled + kneadedOf(tide)) / face),
     sweeping,
-    degassed: 1 - Math.exp(-processed / mantle),
+    degassed: 1 - Real.exp(-processed / mantle),
     rate,
     magma,
     plates: moving,
@@ -1286,7 +1302,7 @@ function recorded(
   while (past.length < nodes.length && nodes[past.length] <= upTo) {
     past.push({
       time: nodes[past.length],
-      degassed: 1 - Math.exp(-processed / mantle),
+      degassed: 1 - Real.exp(-processed / mantle),
       rate,
       magma,
       flow: (given + kneadedOf(tide)) / face,
@@ -1330,7 +1346,7 @@ function stiffAt(pressure: number): number {
 }
 
 export function ironHeatAt(top: number, joint: number, pressure: number): number {
-  return top * (denseAt("iron", pressure) / denseAt("iron", joint)) ** IRON_GRIP;
+  return top * Real.pow(denseAt("iron", pressure) / denseAt("iron", joint), IRON_GRIP);
 }
 
 export function aheadOf(stops: number[]): (time: number) => number {
@@ -1364,7 +1380,7 @@ export function warmthOf(
     return null;
   }
   const decay = radiantOf(physics) * decayOf(physics.age, physics.thorium);
-  const face = 4 * Math.PI * physics.radius ** 2;
+  const face = 4 * Math.PI * Real.pow(physics.radius, 2);
   const { layers } = inside;
   const past = physics.vent?.past ?? [];
   const tidal = tidalOf(physics, host, layers, reckon === undefined && past.length === 0);

@@ -22,6 +22,7 @@ import {
   YEAR,
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
+import * as Real from "./real.ts";
 import { withinOf } from "./stars.ts";
 import type { Body, Physics, Sketch } from "./types.ts";
 
@@ -96,7 +97,7 @@ function shaped(
   split: boolean,
   mean = DIPOLE_MEAN * surface,
 ): Field {
-  const moment = (4 * Math.PI * physics.radius ** 3 * surface) / VACUUM;
+  const moment = (4 * Math.PI * Real.pow(physics.radius, 3) * surface) / VACUUM;
   return { source, moment, surface, mean, tilt, split };
 }
 
@@ -116,27 +117,30 @@ function coreField(physics: Physics, host: Physics | null): Field | null {
   const deep = iron.radius * (1 - core.frozen);
   const turn = (2 * Math.PI) / physics.day;
   const [pace, wide, driven] = FLOW;
-  if ((pace * (deep / turn) ** wide * core.stirring ** driven * deep) / IRON_SPREAD < FLOW_LEAST) {
+  if (
+    (pace * Real.pow(deep / turn, wide) * Real.pow(core.stirring, driven) * deep) / IRON_SPREAD <
+    FLOW_LEAST
+  ) {
     return null;
   }
   const [swirl, stirring, depth, rate] = EARTH_SWIRL;
   const local =
     swirl *
     Math.sqrt(core.stirring / stirring) *
-    Math.cbrt(depth / deep) *
-    (rate / turn) ** (7 / 6);
+    Real.cbrt(depth / deep) *
+    Real.pow(rate / turn, 7 / 6);
   const split = local > SPLIT_FROM;
   const whole =
     4 *
     Math.PI *
-    iron.radius ** 3 *
+    Real.pow(iron.radius, 3) *
     DYNAMO *
     Math.sqrt(denseAt("iron", rock.pressure) / (2 * VACUUM)) *
-    Math.cbrt(core.stirring * deep);
+    Real.cbrt(core.stirring * deep);
   const moment = split ? whole / SPLIT_LOSS : whole;
   const [lean] = drawn(physics);
   const tilt = split ? SPLIT_LEAN[0] + SPLIT_LEAN[1] * lean : CALM_LEAN * lean;
-  const surface = (VACUUM * moment) / (4 * Math.PI * physics.radius ** 3);
+  const surface = (VACUUM * moment) / (4 * Math.PI * Real.pow(physics.radius, 3));
   return shaped("core", physics, surface, tilt * DEGREE, split);
 }
 
@@ -149,12 +153,14 @@ function gasField(physics: Physics): Field | null {
   }
   const within =
     FLUX_FIELD *
-    (((physics.mass / SUN_MASS) * (physics.glow / SUN_GLOW) ** 2) /
-      (physics.radius / SUN_RADIUS) ** 7) **
-      (1 / 6);
+    Real.pow(
+      ((physics.mass / SUN_MASS) * Real.pow(physics.glow / SUN_GLOW, 2)) /
+        Real.pow(physics.radius / SUN_RADIUS, 7),
+      1 / 6,
+    );
   const split = metal === undefined;
   const surface =
-    FLUX_DIPOLE * within * (deep.radius / physics.radius) ** 3 * (split ? WATER_LOSS : 1);
+    FLUX_DIPOLE * within * Real.pow(deep.radius / physics.radius, 3) * (split ? WATER_LOSS : 1);
   const [lean] = drawn(physics);
   const tilt = split ? SPLIT_LEAN[0] + SPLIT_LEAN[1] * lean : CALM_LEAN * lean;
   return shaped(split ? "water" : "metal", physics, surface, tilt * DEGREE, split);
@@ -172,9 +178,9 @@ function dwarfField(physics: Physics, draws: number[]): Field | null {
   if (lot >= quiet + (most - quiet) * weight) {
     return null;
   }
-  const from = DWARF[0] * (least / DWARF[0]) ** weight;
-  const mean = from * (DWARF[1] / from) ** strong;
-  return shaped("frozen", physics, mean / DIPOLE_MEAN, Math.acos(lean), false, mean);
+  const from = DWARF[0] * Real.pow(least / DWARF[0], weight);
+  const mean = from * Real.pow(DWARF[1] / from, strong);
+  return shaped("frozen", physics, mean / DIPOLE_MEAN, Real.acos(lean), false, mean);
 }
 
 function fossilOf(physics: Physics, draws: number[]): number {
@@ -191,10 +197,10 @@ function fossilOf(physics: Physics, draws: number[]): number {
     return 0;
   }
   const [middle, spread, least, most] = FOSSIL;
-  const bell = Math.sqrt(-2 * Math.log(Math.max(strong, 1e-12))) * Math.cos(2 * Math.PI * phase);
-  const pole = Math.max(least, Math.min(most, GAUSS * 10 ** (middle + spread * bell)));
+  const bell = Math.sqrt(-2 * Real.log(Math.max(strong, 1e-12))) * Real.cos(2 * Math.PI * phase);
+  const pole = Math.max(least, Math.min(most, GAUSS * Real.pow(10, middle + spread * bell)));
   const main = mainIn(physics.mass, physics.metals ?? 0, physics.age).radius;
-  return (pole / 2) * Math.min(1, main / physics.radius) ** 2;
+  return (pole / 2) * Real.pow(Math.min(1, main / physics.radius), 2);
 }
 
 function starField(physics: Physics): Field | null {
@@ -206,33 +212,33 @@ function starField(physics: Physics): Field | null {
   }
   if (packed > DENSE_STAR[1]) {
     const surface = PULSAR * Math.sqrt(PULSAR_SLOWING);
-    return shaped("frozen", physics, surface, Math.acos(lean), false);
+    return shaped("frozen", physics, surface, Real.acos(lean), false);
   }
   if (packed > DENSE_STAR[0]) {
     return dwarfField(physics, draws);
   }
   const swirl = physics.day / turnover(physics.heat);
   const [full, from, fall] = SHELL;
-  const stirred = (full * Math.min(1, (swirl / from) ** -fall)) / DIPOLE_MEAN;
+  const stirred = (full * Math.min(1, Real.pow(swirl / from, -fall))) / DIPOLE_MEAN;
   const young =
     physics.age < starDawn(physics.mass) &&
     physics.radius > mainIn(physics.mass, physics.metals ?? 0, physics.age).radius;
   const still = Math.max(0, 1 - (withinOf(physics)?.wrap ?? 1));
   const settled = Math.min(1, still / YOUNG[2]);
-  const dawn = young ? (YOUNG[0] * (YOUNG[1] / YOUNG[0]) ** settled) / 2 : 0;
+  const dawn = young ? (YOUNG[0] * Real.pow(YOUNG[1] / YOUNG[0], settled)) / 2 : 0;
   const kept = fossilOf(physics, draws);
   const surface = Math.max(stirred, dawn, kept);
   if (surface < SHELL_LEAST) {
     return null;
   }
   if (kept >= surface) {
-    return shaped("frozen", physics, kept, Math.acos(lean), false);
+    return shaped("frozen", physics, kept, Real.acos(lean), false);
   }
   const [least, more, most] = YOUNG_LEAN;
   const tilt = young ? least + more * lean + most * settled : SPLIT_LEAN[0] * lean;
   const [scale, power, top] = SHELL_MEAN;
   const large = DIPOLE_MEAN * surface;
-  const mean = Math.max(large, Math.min(top, GAUSS * scale * (large / GAUSS) ** power));
+  const mean = Math.max(large, Math.min(top, GAUSS * scale * Real.pow(large / GAUSS, power)));
   return shaped("shell", physics, surface, tilt * DEGREE, young && settled >= 1, mean);
 }
 
@@ -251,17 +257,21 @@ export function windAt(star: Physics, distance: number): number {
   if (!burning(star) || densityOf(star.mass, star.radius) > DENSE_STAR[0]) {
     return 0;
   }
-  const wide = (star.radius / SUN_RADIUS) ** 2;
+  const wide = Real.pow(star.radius / SUN_RADIUS, 2);
   const lit =
     (xrayShare(activeRossby(star.mass, star.heat, star.day)) / xrayShare(SUN_SWIRL)) *
     (star.glow / SUN_GLOW / wide);
   const [loss, speed, power] = WIND;
-  return (loss * wide * lit ** power * speed) / (4 * Math.PI * distance ** 2);
+  return (loss * wide * Real.pow(lit, power) * speed) / (4 * Math.PI * Real.pow(distance, 2));
 }
 
 export function reachOf(field: Field, radius: number, press: number): number {
   return (
-    radius * Math.max(1, ((2 * STANDOFF ** 2 * field.surface ** 2) / (VACUUM * press)) ** (1 / 6))
+    radius *
+    Math.max(
+      1,
+      Real.pow((2 * Real.pow(STANDOFF, 2) * Real.pow(field.surface, 2)) / (VACUUM * press), 1 / 6),
+    )
   );
 }
 
@@ -278,14 +288,15 @@ export function shieldOf(system: Sketch, id: number): Shield {
       [child, above] = [above, system.bodies[above.parent]];
     }
     const { orbit, stretch } = child.physics;
-    return windAt(above.physics, orbit * (1 - stretch ** 2) ** 0.25);
+    return windAt(above.physics, orbit * Real.pow(1 - Real.pow(stretch, 2), 0.25));
   };
   const host = burning(parent.physics) ? null : shieldOf(system, parent.id);
   const around = host?.field ?? null;
   const held = host !== null && around !== null && body.physics.orbit < host.reach;
   const press =
     held && around !== null
-      ? (around.surface * (parent.physics.radius / body.physics.orbit) ** 3) ** 2 / (2 * VACUUM)
+      ? Real.pow(around.surface * Real.pow(parent.physics.radius / body.physics.orbit, 3), 2) /
+        (2 * VACUUM)
       : blown();
   const reach =
     field === null
@@ -311,14 +322,17 @@ export function fallOf(
   const [scale, strong, fed, heavy, wide] = EDGE;
   const stopped =
     scale *
-    ((fieldOf(physics, null)?.surface ?? 0) / strong) ** (4 / 7) *
-    (rate / fed) ** (-2 / 7) *
-    (mass / heavy) ** (-1 / 7) *
-    (radius / wide) ** (5 / 7);
+    Real.pow((fieldOf(physics, null)?.surface ?? 0) / strong, 4 / 7) *
+    Real.pow(rate / fed, -2 / 7) *
+    Real.pow(mass / heavy, -1 / 7) *
+    Real.pow(radius / wide, 5 / 7);
   const edge = Math.max(radius, Math.min(radius * stopped, room));
   const fallen = 1 - radius / edge;
   const light = ((GRAVITY * mass * rate) / radius) * Math.max(LANDING, fallen);
-  const spots = Math.min(1, light / (4 * Math.PI * radius ** 2 * RADIATION * SPOT_HEAT ** 4));
+  const spots = Math.min(
+    1,
+    light / (4 * Math.PI * Real.pow(radius, 2) * RADIATION * Real.pow(SPOT_HEAT, 4)),
+  );
   const speed = Math.sqrt(((2 * GRAVITY * mass) / radius) * fallen);
   return { rate, edge, light, speed, spots, heat: SPOT_HEAT };
 }

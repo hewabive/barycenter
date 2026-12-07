@@ -3,6 +3,7 @@ import { EARTH_MOLES } from "./methane.ts";
 import { TRAPPED } from "./nitrogen.ts";
 import { type Brine, EARTH_AIR, YEAR } from "./physics.ts";
 import { rainfallOf } from "./rain.ts";
+import * as Real from "./real.ts";
 
 export interface Hoard {
   time: number;
@@ -108,7 +109,7 @@ const MELT_DIOXIDE = 4.57e-12;
 const SEA_WEATHERING = 0.45e12 / YEAR;
 const CARBON_POWER = 0.33;
 const FOLDING = 58;
-const WASH_LIMIT = (Math.E ** 2 * 0.03 * 1000) / YEAR;
+const WASH_LIMIT = (Real.pow(Math.E, 2) * 0.03 * 1000) / YEAR;
 export const EARTH_WASH = 8.9194e-7;
 const EARTH_TAKEN = 237.91;
 const EARTH_WASHED = EARTH_WASH / (EARTH_LAND * EARTH_THAWED);
@@ -171,15 +172,15 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   }
   const step = shiftedFlows(moment.flows, hoard.flows);
   const piling = STORE_PACE * Math.max(0, step.melted);
-  const stored = hoard.store * Math.exp(-piling);
+  const stored = hoard.store * Real.exp(-piling);
   const unstored = moment.baked ? stored : 0;
-  const vented = -mantle * Math.expm1(-Math.max(0, step.swept));
+  const vented = -mantle * Real.expm1(-Math.max(0, step.swept));
   const [renewed, buried, sunk] = [step.renewed, step.buried, step.sunk].map((share) =>
     Math.max(0, share),
   );
   const lost = renewed + buried + sunk;
   const rising = lost > 0 ? (ARC_SHARE * renewed + buried) / lost : 0;
-  const gone = -Math.expm1(-lost);
+  const gone = -Real.expm1(-lost);
   const kept = lost > 0 ? gone / lost : 1;
   const left = hoard.crust * (1 - gone);
   const baked = moment.baked ? left : 0;
@@ -192,22 +193,22 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
     kept,
     back: rising * (1 - kept),
     down: (1 - rising) * (1 - kept),
-    piled: piling > 0 ? -Math.expm1(-piling) / piling : 1,
+    piled: piling > 0 ? -Real.expm1(-piling) / piling : 1,
   };
 }
 
 export function organicPaceOf(share: number): number {
   const oxygen = (Math.max(0, share) * EARTH_MOLES) / TERAMOLE;
-  return (OXIDATIVE * oxygen ** OXIDATIVE_POWER) / ORGANIC_EARTH;
+  return (OXIDATIVE * Real.pow(oxygen, OXIDATIVE_POWER)) / ORGANIC_EARTH;
 }
 
 export function organicBack(organic: number, span: number, pace: number): number {
-  return organic * -Math.expm1(-pace * Math.max(0, span));
+  return organic * -Real.expm1(-pace * Math.max(0, span));
 }
 
 export function organicStaying(span: number, pace: number): number {
   const paced = pace * Math.max(0, span);
-  return paced > 0 ? -Math.expm1(-paced) / paced : 1;
+  return paced > 0 ? -Real.expm1(-paced) / paced : 1;
 }
 
 export function freedOf(mantle: number, face: number, pull: number): number {
@@ -301,7 +302,7 @@ export function sinksOf(
   face: number,
   lidded: boolean,
 ): Sinks {
-  const spread = (melt / EARTH_MELT) ** SPREAD_POWER;
+  const spread = Real.pow(melt / EARTH_MELT, SPREAD_POWER);
   const land = wash.land;
   return {
     land: LAND_WEATHERING / EARTH_WASH,
@@ -317,15 +318,15 @@ export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): Weathe
   const land =
     sinks.land *
     washedOf(sinks.wash, heat) *
-    pressed ** CARBON_POWER *
-    Math.exp((heat - EARTH_HEAT) / FOLDING);
+    Real.pow(pressed, CARBON_POWER) *
+    Real.exp((heat - EARTH_HEAT) / FOLDING);
   const pore = Math.max(DEEP_LEAST, DEEP_EARTH + DEEP_SLOPE * (heat - EARTH_HEAT)) + PORE_WARMER;
   const sea =
     sinks.sea *
-    pressed ** SEA_CARBON_POWER *
-    Math.exp((BASALT_ENERGY / GAS_CONSTANT) * (1 / EARTH_PORE - 1 / pore));
+    Real.pow(pressed, SEA_CARBON_POWER) *
+    Real.exp((BASALT_ENERGY / GAS_CONSTANT) * (1 / EARTH_PORE - 1 / pore));
   const capped = (flux: number) =>
-    sinks.supply > 0 ? -sinks.supply * Math.expm1(-flux / sinks.supply) : 0;
+    sinks.supply > 0 ? -sinks.supply * Real.expm1(-flux / sinks.supply) : 0;
   if (!sinks.lidded) {
     return { land: capped(land), sea };
   }
@@ -373,20 +374,20 @@ export function balancedOf(
   if (!(top > 0) || !(span > 0)) {
     return Math.max(0, top);
   }
-  const ceiling = Math.log(top);
-  const floor = Math.log(BALANCE_DEEPEST * top);
-  const surfaceOf = (at: number) => (at === ceiling ? top : Math.exp(at));
+  const ceiling = Real.log(top);
+  const floor = Real.log(BALANCE_DEEPEST * top);
+  const surfaceOf = (at: number) => (at === ceiling ? top : Real.exp(at));
   let met = false;
   let taken = 0;
   const missOf = (at: number) => {
     const surface = surfaceOf(at);
     taken = weathering(surface) * span;
-    const miss = Math.log(surface + taken) - ceiling;
+    const miss = Real.log(surface + taken) - ceiling;
     met = miss === 0 || Math.abs(surface + taken - top) <= BALANCE_EXACT * (given + taken);
     return miss;
   };
   const answerOf = (at: number) => (taken > 0 ? surfaceOf(at) : top);
-  let near = before > 0 && before < top ? Math.log(before) : ceiling;
+  let near = before > 0 && before < top ? Real.log(before) : ceiling;
   let nearMiss = missOf(near);
   if (met) {
     return answerOf(near);
@@ -396,7 +397,7 @@ export function balancedOf(
   for (let step = 0; step < BALANCE_STEPS && Math.sign(farMiss) === Math.sign(nearMiss); step++) {
     near = far;
     nearMiss = farMiss;
-    far = Math.max(floor, Math.min(ceiling, near - (nearMiss / BALANCE_SLOPE) * 2 ** step));
+    far = Math.max(floor, Math.min(ceiling, near - (nearMiss / BALANCE_SLOPE) * Real.pow(2, step)));
     if (far === near) {
       return answerOf(far);
     }

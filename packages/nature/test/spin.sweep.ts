@@ -9,7 +9,7 @@ const near = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
 
 test("made planets end in the states of their orbits and turn as those say", {
-  todo: "3:2 holds 0.030 of 797 braked solid planets in seeds 121 to 300: from a stretch at braking of 0.02 to 0.08, 44 of 230 are caught above 1:1, against 19 of 40 under the layer: issue #208, spin-lock.md, Known wrong",
+  todo: "3:2 holds 0.0287 of 801 braked solid planets in seeds 121 to 300: from a stretch at braking of 0.02 to 0.08, 51 of 234 are caught above 1:1: issue #208, spin-lock.md, Known wrong",
 }, () => {
   const states = new Map<number, number>();
   for (let seed = 121; seed <= 300; seed++) {

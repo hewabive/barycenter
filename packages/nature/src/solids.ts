@@ -1,4 +1,5 @@
 import { type Elements, elementsOf, type Mixture, metalsOf } from "./cloud.ts";
+import * as Real from "./real.ts";
 
 type Atom = keyof Elements | "hydrogen";
 
@@ -158,7 +159,7 @@ export function condensed(elements: Elements, heat: number): Solids {
 export function solidsOf(mixture: Mixture, heat: number): Solids & { dust: number } {
   const elements = elementsOf(mixture);
   const solids = condensed(elements, heat);
-  const whole = DUST_TO_GAS * 10 ** metalsOf(mixture);
+  const whole = DUST_TO_GAS * Real.pow(10, metalsOf(mixture));
   return { ...solids, dust: (whole * solids.mass) / condensed(elements, 0).mass };
 }
 

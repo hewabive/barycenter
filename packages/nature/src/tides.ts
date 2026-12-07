@@ -18,6 +18,7 @@ import {
 } from "./momentum.ts";
 import { BROWN_LEAST, densityOf, GRAVITY, READ_MOST, YEAR } from "./physics.ts";
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 import {
   apsesOf,
   chanceOf,
@@ -54,7 +55,7 @@ const TURNS_SCANNED = 6;
 const RIGID = 1.44;
 const FLUID = 2.44;
 export const PLUNGE = 1.02;
-const IN_STEP = 2 ** (2 / 3);
+const IN_STEP = Real.pow(2, 2 / 3);
 const WEDGE_MOST = 0.9;
 export const GATHERED = 0.2;
 const TURNS_MOST = 16;
@@ -71,7 +72,7 @@ const NEVER = Number.POSITIVE_INFINITY;
 const CLOSE = 1e-9;
 const OFFSET_MOST = 0.02;
 const FLOOR_APART = 5.25;
-const KICKED = 1.01 ** POWER;
+const KICKED = Real.pow(1.01, POWER);
 const ROUNDS_MOST = 4000;
 export const PULL_FIRST = 1e5 * YEAR;
 export const PULL_NODES = 8;
@@ -191,11 +192,11 @@ export interface Link {
 }
 
 export function syncOf(mass: number, day: number): number {
-  return Math.cbrt((GRAVITY * mass * day ** 2) / (4 * Math.PI ** 2));
+  return Real.cbrt((GRAVITY * mass * Real.pow(day, 2)) / (4 * Real.pow(Math.PI, 2)));
 }
 
 export function tornAt(radius: number, density: number, grain: number, fluid = false): number {
-  return radius * Math.max(PLUNGE, (fluid ? FLUID : RIGID) * Math.cbrt(density / grain));
+  return radius * Math.max(PLUNGE, (fluid ? FLUID : RIGID) * Real.cbrt(density / grain));
 }
 
 type Wrapped = Pick<
@@ -212,18 +213,21 @@ export function wavesOf(body: Wrapped): number {
     return 0;
   }
   const share = reach / body.radius;
-  const contrast = (body.mass - heft) / (body.radius ** 3 - reach ** 3) / (heft / reach ** 3);
-  const step = ((1 - contrast) / contrast) * share ** 3;
-  const spin = Math.min(limitOf(turningOf(body)), paceOf(body)) ** 2;
-  const shell = share ** 5 / (1 - share ** 5);
-  return ((100 * Math.PI) / 63) * spin * shell * (1 + step) * (1 + 2.5 * step) ** -2;
+  const contrast =
+    (body.mass - heft) /
+    (Real.pow(body.radius, 3) - Real.pow(reach, 3)) /
+    (heft / Real.pow(reach, 3));
+  const step = ((1 - contrast) / contrast) * Real.pow(share, 3);
+  const spin = Real.pow(Math.min(limitOf(turningOf(body)), paceOf(body)), 2);
+  const shell = Real.pow(share, 5) / (1 - Real.pow(share, 5));
+  return ((100 * Math.PI) / 63) * spin * shell * (1 + step) * Real.pow(1 + 2.5 * step, -2);
 }
 
 export function tideOf(body: Wrapped, draw: number): number {
   if (body.mass >= BROWN_LEAST) {
     return TIDE_BROWN;
   }
-  return WAVES_FIT * wavesOf(body) * 10 ** (WAVES_SPREAD * (2 * draw - 1));
+  return WAVES_FIT * wavesOf(body) * Real.pow(10, WAVES_SPREAD * (2 * draw - 1));
 }
 
 export function tidedBy(
@@ -234,14 +238,14 @@ export function tidedBy(
   const most = limitOf(body.turning);
   const spun = (day: number) => Math.min(most, paceOf({ ...body, day }));
   const first = spun(from);
-  return (day) => (body.mass >= BROWN_LEAST ? tide : tide * (spun(day) / first) ** 2);
+  return (day) => (body.mass >= BROWN_LEAST ? tide : tide * Real.pow(spun(day) / first, 2));
 }
 
 export function yieldOf(host: Pick<Turner, "mass" | "radius" | "ice" | "tide">): number {
   if (host.tide !== null) {
     return host.tide;
   }
-  const stiff = ROCK_STIFF * (ICE_STIFF / ROCK_STIFF) ** host.ice;
+  const stiff = ROCK_STIFF * Real.pow(ICE_STIFF / ROCK_STIFF, host.ice);
   const weight = (densityOf(host.mass, host.radius) * GRAVITY * host.mass) / host.radius;
   const soft = (2 * weight) / (19 * stiff);
   return Math.min(LOVE_MOST, (1.5 * soft) / (1 + soft)) / SOLID_LOSS;
@@ -256,22 +260,23 @@ export interface Circling {
 
 export function workOf(body: Circling, host: number): number {
   const turn = (2 * Math.PI) / body.year;
-  return (GRAVITY * host ** 2 * body.radius ** 5 * turn) / body.orbit ** 6;
+  return (GRAVITY * Real.pow(host, 2) * Real.pow(body.radius, 5) * turn) / Real.pow(body.orbit, 6);
 }
 
 export function roundingOf(body: Circling, host: number, loss: number): number {
   const turn = (2 * Math.PI) / body.year;
   return (
-    ((2 / 21) * (body.mass / host) * (body.orbit / body.radius) ** 5) /
+    ((2 / 21) * (body.mass / host) * Real.pow(body.orbit / body.radius, 5)) /
     (Math.max(loss, 1e-30) * turn)
   );
 }
 
 export function lockOf(moon: Turner, host: number, orbit: number): number {
   const spin = (2 * Math.PI) / moon.day;
-  const inertia = moon.turning * moon.mass * moon.radius ** 2;
+  const inertia = moon.turning * moon.mass * Real.pow(moon.radius, 2);
   return (
-    (spin * orbit ** 6 * inertia) / (3 * GRAVITY * host ** 2 * moon.radius ** 5 * yieldOf(moon))
+    (spin * Real.pow(orbit, 6) * inertia) /
+    (3 * GRAVITY * Real.pow(host, 2) * Real.pow(moon.radius, 5) * yieldOf(moon))
   );
 }
 
@@ -279,7 +284,7 @@ export function pullOf(
   host: Pick<Turner, "mass" | "radius" | "ice" | "tide">,
   moon: number,
 ): number {
-  const drawn = host.radius ** 5 * Math.sqrt(GRAVITY * (host.mass + moon));
+  const drawn = Real.pow(host.radius, 5) * Math.sqrt(GRAVITY * (host.mass + moon));
   return ((39 / 2) * yieldOf(host) * moon * drawn) / host.mass;
 }
 
@@ -342,7 +347,7 @@ function reachOf(
   rider: Pick<Rider, "stretch" | "far">,
   share: number,
 ): number {
-  const hold = share * bearer.hold * Math.cbrt(widthAt(bearer, at));
+  const hold = share * bearer.hold * Real.cbrt(widthAt(bearer, at));
   return Math.min(hold / (1 + rider.stretch), rider.far);
 }
 
@@ -368,7 +373,7 @@ function levelAt(pieces: Piece[], time: number): number {
 export function orbitAt(bearer: Bearer, path: Path, time: number): number {
   const when = Math.max(time, path.rider.born);
   const width = widthAt(bearer, stageAt(bearer, when));
-  return levelAt(path.pieces, when) ** (1 / POWER) / width;
+  return Real.pow(levelAt(path.pieces, when), 1 / POWER) / width;
 }
 
 export function aloneOf(bearer: Bearer): Spin {
@@ -410,11 +415,12 @@ function courseOf(bearer: Bearer, rider: Rider, start: number, spin: number): Co
   while (!fell) {
     const next = stages[at + 1]?.from ?? NEVER;
     if (stand.time >= tied) {
-      const fall = stand.time + (stand.orbit ** POWER - load.torn ** POWER) / load.in;
-      const lift = widthAt(bearer, at) ** POWER;
+      const fall =
+        stand.time + (Real.pow(stand.orbit, POWER) - Real.pow(load.torn, POWER)) / load.in;
+      const lift = Real.pow(widthAt(bearer, at), POWER);
       strands.push({
         from: stand.time,
-        value: lift * stand.orbit ** POWER,
+        value: lift * Real.pow(stand.orbit, POWER),
         slope: -lift * load.in,
         at,
         store: 0,
@@ -426,7 +432,7 @@ function courseOf(bearer: Bearer, rider: Rider, start: number, spin: number): Co
       fell = fall <= next && fall < NEVER;
       stand.orbit = fell
         ? load.torn
-        : (stand.orbit ** POWER - load.in * (next - stand.time)) ** (1 / POWER);
+        : Real.pow(Real.pow(stand.orbit, POWER) - load.in * (next - stand.time), 1 / POWER);
       stand.time = fell ? fall : next;
       stand.spin = framesOf(bearer)[at].least;
     } else {
@@ -450,7 +456,7 @@ function courseOf(bearer: Bearer, rider: Rider, start: number, spin: number): Co
   if (strands.length === 0) {
     strands.push({
       from: stand.time,
-      value: (widthAt(bearer, at) * stand.orbit) ** POWER,
+      value: Real.pow(widthAt(bearer, at) * stand.orbit, POWER),
       slope: 0,
       at,
       store: stand.spin + load.swing * Math.sqrt(stand.orbit),
@@ -536,10 +542,10 @@ export function pathOf(bearer: Bearer, rider: Rider, spin: Spin = aloneOf(bearer
   let end = NEVER;
   let ending: Ending | null = null;
   const push = (slope: number) => {
-    const lift = widthAt(bearer, at) ** POWER;
-    pieces.push({ from: time, value: lift * orbit ** POWER, slope: lift * slope });
+    const lift = Real.pow(widthAt(bearer, at), POWER);
+    pieces.push({ from: time, value: lift * Real.pow(orbit, POWER), slope: lift * slope });
   };
-  const monthOf = (place: number) => Math.sqrt(load.whole / place ** 3);
+  const monthOf = (place: number) => Math.sqrt(load.whole / Real.pow(place, 3));
   const pushed = () => time < tied && monthOf(orbit) < spin.rate(time);
   let outward = pushed();
   push(0);
@@ -554,16 +560,16 @@ export function pathOf(bearer: Bearer, rider: Rider, spin: Spin = aloneOf(bearer
     const resting = outward && orbit >= far;
     const slope = resting ? 0 : outward ? load.out : -load.in;
     const bound = outward ? far : torn;
-    const base = orbit ** POWER;
+    const base = Real.pow(orbit, POWER);
     const from = time;
-    const arrive = resting ? NEVER : time + Math.abs(bound ** POWER - base) / load.in;
+    const arrive = resting ? NEVER : time + Math.abs(Real.pow(bound, POWER) - base) / load.in;
     const placeAt = (when: number) =>
-      when === from ? orbit : (base + slope * (when - from)) ** (1 / POWER);
+      when === from ? orbit : Real.pow(base + slope * (when - from), 1 / POWER);
     const flip =
       time >= tied
         ? NEVER
         : flipOf(spin, time, Math.min(arrive, until), outward, (when) =>
-            Math.sqrt(whole / placeAt(when) ** 3),
+            Math.sqrt(whole / Real.pow(placeAt(when), 3)),
           );
     push(slope);
     const stop = Math.min(arrive, until, flip);
@@ -675,7 +681,7 @@ function heldTo(drive: Drive, damping: (heat: number) => number): number {
   let stretch = 0;
   for (let pass = 0; pass < DRIVE_PASSES; pass++) {
     const own = damping(
-      drive.heat * (stretch > 0 ? 1 - (drive.rest * stretch ** 2) / drive.heat : 0),
+      drive.heat * (stretch > 0 ? 1 - (drive.rest * Real.pow(stretch, 2)) / drive.heat : 0),
     );
     stretch = own + drive.rest > 0 ? Math.sqrt(drive.heat / (own + drive.rest)) : 0;
   }
@@ -717,9 +723,12 @@ function limitsOf(bearer: Bearer, at: number, rider: Rider) {
   const width = widthAt(bearer, at);
   const stretch = stretchOf(rider);
   return {
-    torn: (width * tearOf(bearer, at, rider.grain)) ** POWER,
-    far: (width * reachOf(bearer, at, { ...rider, stretch }, bearer.rest)) ** POWER,
-    edge: (width * reachOf(bearer, at, { ...rider, stretch, far: NEVER }, bearer.edge)) ** POWER,
+    torn: Real.pow(width * tearOf(bearer, at, rider.grain), POWER),
+    far: Real.pow(width * reachOf(bearer, at, { ...rider, stretch }, bearer.rest), POWER),
+    edge: Real.pow(
+      width * reachOf(bearer, at, { ...rider, stretch, far: NEVER }, bearer.edge),
+      POWER,
+    ),
   };
 }
 
@@ -737,7 +746,7 @@ function signsOf(
       ? -1
       : rider.led && spin.held(time)
         ? 0
-        : Math.sqrt((GRAVITY * (mass + rider.mass)) / orbits[at] ** 3) > turn
+        : Math.sqrt((GRAVITY * (mass + rider.mass)) / Real.pow(orbits[at], 3)) > turn
           ? -1
           : 1,
   );
@@ -756,7 +765,7 @@ function driveOf(
   const stage = givingAt(bearer, at);
   const width = widthAt(bearer, at);
   const bound = boundAt(bearer, from);
-  const orbits = scales.map((scale) => (scale * start) ** (1 / POWER) / width);
+  const orbits = scales.map((scale) => Real.pow(scale * start, 1 / POWER) / width);
   const signs = signsOf(bearer, riders, orbits, from, spin);
   const pullBy = (sign: (member: number) => number) => {
     const heft = heftOf(
@@ -768,7 +777,7 @@ function driveOf(
     );
     return Math.sign(heft) * pullOf(stage, Math.abs(heft));
   };
-  const slope = width ** POWER * pullBy((member) => signs[member]);
+  const slope = Real.pow(width, POWER) * pullBy((member) => signs[member]);
   const limits = riders.map((rider, member) => {
     const { torn, far, edge } = limitsOf(bearer, at, rider);
     return { torn: torn / scales[member], far: far / scales[member], edge: edge / scales[member] };
@@ -818,7 +827,7 @@ function driveOf(
       out: towards(1),
       in: towards(-1),
       torn: tearOf(bearer, at, riders[lead].grain),
-      far: (rest * scales[lead]) ** (1 / POWER) / width,
+      far: Real.pow(rest * scales[lead], 1 / POWER) / width,
     };
     if (load.out > 0 && load.in > 0) {
       return heldLeg(bearer, at, load, limits, passive, scales, lead, from, start, bound, spin);
@@ -868,7 +877,7 @@ function heldLeg(
   bound: number,
   spin: Spin,
 ): Leg {
-  const orbit = (scales[lead] * start) ** (1 / POWER) / widthAt(bearer, at);
+  const orbit = Real.pow(scales[lead] * start, 1 / POWER) / widthAt(bearer, at);
   const stand: Stand = { time: from, orbit, spin: spin.store(from), held: false, falling: false };
   const strands: Strand[] = [];
   const fell = marched(bearer, at, load, stand, bound, strands);
@@ -1012,7 +1021,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     return unit === undefined ? 0 : lineOf(unit, entry, time).value;
   };
   const orbitOf = (value: number, time: number) =>
-    value ** (1 / POWER) / widthAt(bearer, stageAt(bearer, time));
+    Real.pow(value, 1 / POWER) / widthAt(bearer, stageAt(bearer, time));
   const freeOf = (entry: number, time: number) => {
     const rider = entries[entry];
     const left = lefts.get(entry);
@@ -1021,11 +1030,12 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     }
     const host = bearer.stages[stageAt(bearer, time)].mass;
     const orbit = orbitOf(levelOf(entry, time), time);
-    const turn = Math.sqrt((GRAVITY * (host + rider.mass)) / orbit ** 3);
-    const rounding = (rider.mass * turn ** 2 * orbit ** 2) / rider.damping(orbit, host, 0, time);
-    const born = rider.stretch * Math.exp(-Math.max(0, time - rider.born) / rounding);
+    const turn = Math.sqrt((GRAVITY * (host + rider.mass)) / Real.pow(orbit, 3));
+    const rounding =
+      (rider.mass * Real.pow(turn, 2) * Real.pow(orbit, 2)) / rider.damping(orbit, host, 0, time);
+    const born = rider.stretch * Real.exp(-Math.max(0, time - rider.born) / rounding);
     const kept =
-      left === undefined ? 0 : left.stretch * Math.exp(-Math.max(0, time - left.since) / rounding);
+      left === undefined ? 0 : left.stretch * Real.exp(-Math.max(0, time - left.since) / rounding);
     return Math.max(born, kept);
   };
   const precessionOf = (entry: number, time: number): number | null => {
@@ -1042,8 +1052,10 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     }
     const near = orbitOf(lineOf(unit, tie.inner, time).value, time);
     const far = orbitOf(lineOf(unit, tie.outer, time).value, time);
-    const turn = Math.sqrt((GRAVITY * (hostAt(time).mass + entries[tie.outer].mass)) / far ** 3);
-    const offset = (far / near) ** 1.5 / ratioOf(tie.step) - 1;
+    const turn = Math.sqrt(
+      (GRAVITY * (hostAt(time).mass + entries[tie.outer].mass)) / Real.pow(far, 3),
+    );
+    const offset = Real.pow(far / near, 1.5) / ratioOf(tie.step) - 1;
     return offset > 0 ? tie.step.fast * turn * offset : null;
   };
   const offsetFor = (inner: number, outer: number, step: Step, time: number) => {
@@ -1057,7 +1069,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     const orbits = [orbit, orbit * spanOf(step)];
     const shared = precessionOf(inner, time) ?? precessionOf(outer, time);
     if (shared !== null) {
-      const turn = Math.sqrt((GRAVITY * (host.mass + other.mass)) / orbits[1] ** 3);
+      const turn = Math.sqrt((GRAVITY * (host.mass + other.mass)) / Real.pow(orbits[1], 3));
       return Math.min(OFFSET_MOST, shared / (step.fast * turn));
     }
     const signs = signsOf(bearer, [one, other], orbits, time, spinAt(time));
@@ -1084,7 +1096,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     return Math.min(OFFSET_MOST, offsetOf(step, forced, other.mass / host.mass));
   };
   const nodesOf = (orbit: number, time: number) =>
-    (1.5 * bulgeAt(bearer, spinAt(time), time)) / orbit ** 2;
+    (1.5 * bulgeAt(bearer, spinAt(time), time)) / Real.pow(orbit, 2);
   const keyOf = (inner: number, outer: number, step: Step, slant: boolean) =>
     `${inner}:${outer}:${step.fast}:${step.slow}${slant ? ":slant" : ""}`;
   const sooner = (step: Step, inner: Partner, outer: Partner, host: number, time: number) => {
@@ -1092,8 +1104,8 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       return false;
     }
     const [near, far] = coefficientsOf(step.fast);
-    const turnIn = Math.sqrt((GRAVITY * host) / inner.orbit ** 3);
-    const turnOut = Math.sqrt((GRAVITY * host) / outer.orbit ** 3);
+    const turnIn = Math.sqrt((GRAVITY * host) / Real.pow(inner.orbit, 3));
+    const turnOut = Math.sqrt((GRAVITY * host) / Real.pow(outer.orbit, 3));
     const inward = nodesOf(inner.orbit, time) * turnIn;
     const outward = nodesOf(outer.orbit, time) * turnOut;
     return (
@@ -1111,12 +1123,12 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
   };
   const floorOf = (inner: number, outer: number, from: number, to: number) => {
     const wedge =
-      (FLOOR_APART / 2) * Math.cbrt((entries[inner].mass + entries[outer].mass) / (3 * around));
+      (FLOOR_APART / 2) * Real.cbrt((entries[inner].mass + entries[outer].mass) / (3 * around));
     const [near, far] = [inner, outer].map((entry) =>
       Math.max(reachedOf(entry, from), reachedOf(entry, Math.min(to, READ_MOST))),
     );
     const clear = (1 + near + wedge) / Math.max(1 - far - wedge, 1 - WEDGE_MOST);
-    return Math.min(births.get(pairOf(inner, outer)) ?? NEVER, clear ** POWER);
+    return Math.min(births.get(pairOf(inner, outer)) ?? NEVER, Real.pow(clear, POWER));
   };
   const levelsOf = (inner: number, outer: number, time: number): Level[] => {
     const one = entries[inner];
@@ -1131,7 +1143,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
           [false, offset],
           [true, tilted],
         ] as const) {
-          const value = (spanOf(step) * (1 + shift) ** (2 / 3)) ** POWER;
+          const value = Real.pow(spanOf(step) * Real.pow(1 + shift, 2 / 3), POWER);
           if ((!slant || tilted > 0) && !passed.has(keyOf(inner, outer, step, slant))) {
             levels.push({ value, step, slant });
           }
@@ -1274,7 +1286,8 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     );
     const first = values.get(sorted[0]) ?? 1;
     const rate =
-      (Math.sign(heft) * widthAt(bearer, at) ** POWER * pullOf(stage, Math.abs(heft))) / first;
+      (Math.sign(heft) * Real.pow(widthAt(bearer, at), POWER) * pullOf(stage, Math.abs(heft))) /
+      first;
     const resting = sorted.some(
       (entry) => (values.get(entry) ?? 0) >= limitsOf(bearer, at, entries[entry]).far * (1 - CLOSE),
     );
@@ -1471,17 +1484,25 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       }
       const orbit = standing.orbits[at];
       const { heat, rest } = standing.drives[at];
-      const turn = Math.sqrt((GRAVITY * (host.mass + rider.mass)) / orbit ** 3);
-      const own = rider.damping(orbit, host.mass, Math.max(0, heat - rest * forced ** 2), time);
-      return (ESCAPE_GROWTHS * rider.mass * turn ** 2 * orbit ** 2) / ((own + rest) * growth);
+      const turn = Math.sqrt((GRAVITY * (host.mass + rider.mass)) / Real.pow(orbit, 3));
+      const own = rider.damping(
+        orbit,
+        host.mass,
+        Math.max(0, heat - rest * Real.pow(forced, 2)),
+        time,
+      );
+      return (
+        (ESCAPE_GROWTHS * rider.mass * Real.pow(turn, 2) * Real.pow(orbit, 2)) /
+        ((own + rest) * growth)
+      );
     }
     return null;
   };
   const escapeOf = (unit: Unit, tie: Tie, from: number) => {
     const until = Math.min(unit.stop, READ_MOST);
     const marks = new Set<number>([from]);
-    for (let step = 0; PULL_FIRST * 10 ** (step / PULL_NODES) < until; step++) {
-      marks.add(PULL_FIRST * 10 ** (step / PULL_NODES));
+    for (let step = 0; PULL_FIRST * Real.pow(10, step / PULL_NODES) < until; step++) {
+      marks.add(PULL_FIRST * Real.pow(10, step / PULL_NODES));
     }
     for (const stage of bearer.stages) {
       marks.add(stage.from);
@@ -1587,7 +1608,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       const entry = order[waiting];
       waiting += 1;
       const values = new Map([
-        [entry, (widthAt(bearer, stageAt(bearer, time)) * entries[entry].orbit) ** POWER],
+        [entry, Real.pow(widthAt(bearer, stageAt(bearer, time)) * entries[entry].orbit, POWER)],
       ]);
       const unit = buildOf([entry], [], time, values);
       for (const other of units.keys()) {
@@ -1861,7 +1882,7 @@ export function pullsOf(
   const times: [number, number][] = [[from, from]];
   let end = PULL_FIRST;
   for (let step = 1; end < age && end < READ_MOST; step++) {
-    end = Math.min(READ_MOST, PULL_FIRST * 10 ** (step / PULL_NODES));
+    end = Math.min(READ_MOST, PULL_FIRST * Real.pow(10, step / PULL_NODES));
     if (end > from) {
       times.push([end, end]);
     }
@@ -1909,7 +1930,7 @@ export function spaceOf(bearer: Bearer, path: Path, others: Path[], time: number
   const { orbit } = fateOf(bearer, path, time);
   const at = stageAt(bearer, time);
   const { mass } = bearer.stages[at];
-  const rest = bearer.rest * bearer.hold * Math.cbrt(widthAt(bearer, at));
+  const rest = bearer.rest * bearer.hold * Real.cbrt(widthAt(bearer, at));
   let most = Math.min(1 - tearOf(bearer, at, path.rider.grain) / orbit, rest / orbit - 1);
   for (const other of others) {
     if (other === path || other.rider.born > time) {
@@ -1917,7 +1938,7 @@ export function spaceOf(bearer: Bearer, path: Path, others: Path[], time: number
     }
     const near = fateOf(bearer, other, time);
     if (!near.fell && !near.lost) {
-      const hill = Math.cbrt((path.rider.mass + other.rider.mass) / (3 * mass));
+      const hill = Real.cbrt((path.rider.mass + other.rider.mass) / (3 * mass));
       const { regular, stretch } = other.rider;
       const apart = regular ? MOONS_APART : FLOOR_APART;
       const room = Math.abs(near.orbit - orbit) - (apart * hill * (near.orbit + orbit)) / 2;
@@ -2010,16 +2031,20 @@ export function chains(
 }
 
 function shapeOf(place: number): number {
-  return place < TWO_ONE ? (place / TWO_ONE) ** NEAR_POWER : ((place + 1) / IN_STEP) ** FAR_POWER;
+  return place < TWO_ONE
+    ? Real.pow(place / TWO_ONE, NEAR_POWER)
+    : Real.pow((place + 1) / IN_STEP, FAR_POWER);
 }
 
 function placeOf(shape: number): number {
-  return shape < 1 ? TWO_ONE * shape ** (1 / NEAR_POWER) : IN_STEP * shape ** (1 / FAR_POWER) - 1;
+  return shape < 1
+    ? TWO_ONE * Real.pow(shape, 1 / NEAR_POWER)
+    : IN_STEP * Real.pow(shape, 1 / FAR_POWER) - 1;
 }
 
 export function spentOf(left: number, worn: number): number {
   const root = 1 / Math.sqrt(worn);
-  return 1 - left + root * (Math.atan(root) - Math.atan(root / left));
+  return 1 - left + root * (Real.atan(root) - Real.atan(root / left));
 }
 
 function leftAt(spent: number, worn: number, least: number): number {
@@ -2054,7 +2079,7 @@ export function chainOf(
   const places: number[] = [];
   for (let place = edge / outer - 1; place <= CHAIN_REACH; ) {
     places.push(place);
-    place = placeOf(shapeOf(place) * low * (high / low) ** random.next());
+    place = placeOf(shapeOf(place) * low * Real.pow(high / low, random.next()));
   }
   const shapes = places.map(shapeOf);
   const scale = total / shapes.reduce((sum, shape) => sum + shape, 0);
@@ -2064,7 +2089,7 @@ export function chainOf(
     const mass = scale * shapes[at];
     gathered += mass;
     const left = leftAt(gathered / share, worn, least);
-    const born = first.at + (rim.wear / 2) * Math.log((left ** -2 + worn) / (1 + worn));
+    const born = first.at + (rim.wear / 2) * Real.log((Real.pow(left, -2) + worn) / (1 + worn));
     const orbit = outer * (1 + places[at]);
     const even = syncOf(host.mass, day(born));
     if (mass >= CHAIN_LEAST && born < tied && orbit > even && orbit <= rim.far) {

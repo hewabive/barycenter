@@ -2,6 +2,7 @@ import { wideOf } from "./companions.ts";
 import { fallOf } from "./field.ts";
 import { lobeOf } from "./pairs.ts";
 import { lightAt, seenRadius, starborn, yearOf } from "./physics.ts";
+import * as Real from "./real.ts";
 import { smooth } from "./spans.ts";
 import { trim } from "./trims.ts";
 import type { Body, Disk, Lane } from "./types.ts";
@@ -29,11 +30,13 @@ const PLANET_GAP = 3;
 const MOON_GAP = 0.8;
 
 export function arranged(bodies: Body[], anchor: Anchor): Body[] {
-  const radius = bodies.map((body) => (seenRadius(body.physics) / anchor.radius) ** SIZE_POWER);
+  const radius = bodies.map((body) =>
+    Real.pow(seenRadius(body.physics) / anchor.radius, SIZE_POWER),
+  );
   const orbit = bodies.map(() => 0);
   const lanes: Lane[][] = bodies.map(() => []);
   const pace = (span: number, unit: number, ticks: number) =>
-    Math.max(1, Math.round(ticks * (span / unit) ** TIME_POWER));
+    Math.max(1, Math.round(ticks * Real.pow(span / unit, TIME_POWER)));
   const turn = (disk: Disk, around: number) =>
     pace(yearOf((disk.inner + disk.outer) / 2, around), anchor.year, ANCHOR_YEAR);
   const snug = (star: Body, other: Body) =>
@@ -46,7 +49,7 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
     const sun = parent === null || starborn(physics);
     const drawn = (span: number) =>
       sun
-        ? ANCHOR_ORBIT * (span / anchor.orbit) ** ORBIT_POWER
+        ? ANCHOR_ORBIT * Real.pow(span / anchor.orbit, ORBIT_POWER)
         : MOON_REACH * radius[id] * Math.sqrt(span / seenRadius(physics));
     const rings = sun ? [] : physics.disks.filter((disk) => disk.lasts > 0);
     lanes[id] = rings.map((disk) => ({
@@ -125,7 +128,7 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
           ? null
           : {
               ...body.shell,
-              radius: trim(ANCHOR_ORBIT * (body.shell.reach / anchor.orbit) ** ORBIT_POWER),
+              radius: trim(ANCHOR_ORBIT * Real.pow(body.shell.reach / anchor.orbit, ORBIT_POWER)),
             },
       year,
       day:

@@ -1,5 +1,6 @@
 import { flatOf, wrapped } from "./interior.ts";
 import { roughOf, STAR_LEAST } from "./physics.ts";
+import * as Real from "./real.ts";
 import { bowlOf, createGround, type Ground, PIT_SHAPE, RELIEF_SHAPE } from "./relief.ts";
 import type { Body, Physics, Sketch, Vector } from "./types.ts";
 
@@ -35,7 +36,9 @@ export function ceilingOf(body: Body): number {
   const bowl = bowlOf(physics);
   const rim =
     relief.craters > 0
-      ? shape.rim * Math.min(shape.most, bowl) * Math.max(1, shape.most / bowl) ** shape.raise
+      ? shape.rim *
+        Math.min(shape.most, bowl) *
+        Real.pow(Math.max(1, shape.most / bowl), shape.raise)
       : 0;
   const ridged = FIELD_MOST + RELIEF_SHAPE.ridgeOctaves * relief.ridge;
   return physics.radius * (1 + RIM_STACK * rim) + ridged * relief.height;
@@ -49,10 +52,10 @@ export interface Turn {
 }
 
 export function turnOf(body: Body): Turn {
-  const tiltSine = Math.sin(body.tilt);
-  const tiltCosine = Math.cos(body.tilt);
-  const swingSine = Math.sin(body.swing);
-  const swingCosine = Math.cos(body.swing);
+  const tiltSine = Real.sin(body.tilt);
+  const tiltCosine = Real.cos(body.tilt);
+  const swingSine = Real.sin(body.swing);
+  const swingCosine = Real.cos(body.swing);
   const rate = (2 * Math.PI) / body.day;
   return {
     pole: { x: tiltSine * swingSine, y: tiltCosine, z: tiltSine * swingCosine },
@@ -62,15 +65,15 @@ export function turnOf(body: Body): Turn {
       const swungZ = x * swingSine + z * swingCosine;
       const leantY = y * tiltCosine + swungZ * tiltSine;
       const leantZ = swungZ * tiltCosine - y * tiltSine;
-      const sine = Math.sin(rate * time);
-      const cosine = Math.cos(rate * time);
+      const sine = Real.sin(rate * time);
+      const cosine = Real.cos(rate * time);
       into[0] = swungX * cosine - leantZ * sine;
       into[1] = leantY;
       into[2] = swungX * sine + leantZ * cosine;
     },
     spun(time, x, y, z, into) {
-      const sine = Math.sin(rate * time);
-      const cosine = Math.cos(rate * time);
+      const sine = Real.sin(rate * time);
+      const cosine = Real.cos(rate * time);
       const turnedX = x * cosine + z * sine;
       const turnedZ = z * cosine - x * sine;
       const leantY = y * tiltCosine - turnedZ * tiltSine;
@@ -115,7 +118,7 @@ export function crustOf(system: Sketch): Crust {
     }
     let patch = patches[id];
     const off =
-      patch === null ? Number.POSITIVE_INFINITY : Math.hypot(x - patch.x, y - patch.y, z - patch.z);
+      patch === null ? Number.POSITIVE_INFINITY : Real.hypot(x - patch.x, y - patch.y, z - patch.z);
     if (patch === null || off > PATCH_KEEP * patch.reach) {
       const reach = PATCH_REACH / body.physics.radius;
       patch = { x, y, z, reach, ground: createGround(body, { x, y, z }, reach) };
@@ -138,11 +141,11 @@ export function crustOf(system: Sketch): Crust {
       turns[id].fixed(time, x, y, z, fixed);
       const flat = squash[id];
       const tall = fixed[1] / flat;
-      const far = Math.hypot(fixed[0], tall, fixed[2]);
+      const far = Real.hypot(fixed[0], tall, fixed[2]);
       const atX = fixed[0] / far;
       const atY = tall / far;
       const atZ = fixed[2] / far;
-      return Math.hypot(atX, flat * atY, atZ) * (radius + rise(id, atX, atY, atZ));
+      return Real.hypot(atX, flat * atY, atZ) * (radius + rise(id, atX, atY, atZ));
     },
   };
 }
@@ -179,7 +182,7 @@ export function createLander(system: Sketch): Lander {
       const x = state[0] - at[3 * body];
       const y = state[1] - at[3 * body + 1];
       const z = state[2] - at[3 * body + 2];
-      return Math.hypot(x, y, z) - crust.surface(body, time, x, y, z);
+      return Real.hypot(x, y, z) - crust.surface(body, time, x, y, z);
     },
     slip(body, at, speed, state, into) {
       const { pole, rate } = turns[body];
@@ -194,7 +197,7 @@ export function createLander(system: Sketch): Lander {
       const x = state[0] - at[3 * body];
       const y = state[1] - at[3 * body + 1];
       const z = state[2] - at[3 * body + 2];
-      const scale = (crust.surface(body, time, x, y, z) + stand) / Math.hypot(x, y, z);
+      const scale = (crust.surface(body, time, x, y, z) + stand) / Real.hypot(x, y, z);
       turns[body].fixed(time, x * scale, y * scale, z * scale, scratch);
       return { body, x: scratch[0], y: scratch[1], z: scratch[2] };
     },
@@ -211,7 +214,7 @@ export function createLander(system: Sketch): Lander {
       state[5] = speed[base + 2] + rate * (pole.x * y - pole.y * x);
     },
     up(site, time, into) {
-      const far = Math.hypot(site.x, site.y, site.z);
+      const far = Real.hypot(site.x, site.y, site.z);
       turns[site.body].spun(time, site.x / far, site.y / far, site.z / far, into);
     },
   };

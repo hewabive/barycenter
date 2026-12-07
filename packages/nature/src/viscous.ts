@@ -17,6 +17,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 
 export interface Shining {
   mass: number;
@@ -71,32 +72,35 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   const { inner } = setup;
   const edges = Float64Array.from(
     { length: cells + 1 },
-    (_, index) => inner * (REACH / inner) ** (index / cells),
+    (_, index) => inner * Real.pow(REACH / inner, index / cells),
   );
   const place = Float64Array.from({ length: cells }, (_, index) =>
     Math.sqrt(edges[index] * edges[index + 1]),
   );
-  const area = place.map((_, index) => Math.PI * (edges[index + 1] ** 2 - edges[index] ** 2));
-  const turn = place.map((orbit) => Math.sqrt((GRAVITY * star.mass) / orbit ** 3));
+  const area = place.map(
+    (_, index) => Math.PI * (Real.pow(edges[index + 1], 2) - Real.pow(edges[index], 2)),
+  );
+  const turn = place.map((orbit) => Math.sqrt((GRAVITY * star.mass) / Real.pow(orbit, 3)));
   const shapeOf = (orbit: number) =>
     setup.profile === "cut"
-      ? (orbit / CUT.at) ** -CUT.power *
-        Math.exp(-((orbit / setup.radius) ** (2 - CUT.power))) *
+      ? Real.pow(orbit / CUT.at, -CUT.power) *
+        Real.exp(-Real.pow(orbit / setup.radius, 2 - CUT.power)) *
         Math.max(0, 1 - Math.sqrt(inner / orbit))
-      : (setup.radius / orbit) * Math.exp(-orbit / setup.radius);
+      : (setup.radius / orbit) * Real.exp(-orbit / setup.radius);
   const surface = place.map(shapeOf);
   const shaped = surface.reduce((sum, value, index) => sum + value * area[index], 0);
   for (let index = 0; index < cells; index++) {
     surface[index] *= setup.gas / shaped;
   }
   const hole = (NEUTRAL.share * GRAVITY * star.mass) / soundOf(NEUTRAL.heat, NEUTRAL.weight);
-  const outerRate = setup.wind / (Math.PI * (REACH ** 2 - hole ** 2));
+  const outerRate = setup.wind / (Math.PI * (Real.pow(REACH, 2) - Real.pow(hole, 2)));
   const ionized = (IONIZED.share * GRAVITY * star.mass) / soundOf(IONIZED.heat, IONIZED.weight);
-  const innerRate = (innerWindOf(star.mass) * (setup.inside ?? 1)) / (4 * Math.PI * ionized ** 2);
+  const innerRate =
+    (innerWindOf(star.mass) * (setup.inside ?? 1)) / (4 * Math.PI * Real.pow(ionized, 2));
   const sink = place.map(
     (orbit) =>
       (orbit >= hole ? outerRate : 0) +
-      (orbit >= ionized ? innerRate * (orbit / ionized) ** -2.5 : 0),
+      (orbit >= ionized ? innerRate * Real.pow(orbit / ionized, -2.5) : 0),
   );
   const across = Float64Array.from({ length: cells + 1 }, (_, index) => {
     const left = index === 0 ? inner : place[index - 1];
@@ -123,9 +127,11 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
         const depth = Math.max(opacityOf(found, setup.metals) * held, 1e-12);
         const freed = (9 / 4) * held * VISCOSITY * sound * turn[index];
         const shone =
-          flat / orbit ** 3 + (0.5 * lit * (thick / orbit) * FLARE) / orbit ** 2 + CLOUD_HEAT ** 4;
+          flat / Real.pow(orbit, 3) +
+          (0.5 * lit * (thick / orbit) * FLARE) / Real.pow(orbit, 2) +
+          Real.pow(CLOUD_HEAT, 4);
         const sum = (0.5 * ((3 / 8) * depth + 1 / (2 * 2.4 * depth)) * freed) / RADIATION + shone;
-        found = sum ** 0.25;
+        found = Real.pow(sum, 0.25);
       }
       heat[index] = found;
     }

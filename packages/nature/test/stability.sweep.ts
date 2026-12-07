@@ -124,7 +124,7 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
 });
 
 test("a moon of a puffy planet beyond its Laplace radius keeps out of the band of the moons caught there", {
-  todo: "seed 128 Kelia, the one moon of Motua, 2.63 Earths with 4 percent of gas, leans 1.115 radians at 1.126 Laplace radii: issue #207, moons.md, Known wrong",
+  todo: "seed 128 Kelia, the one moon of Motua, 2.64 Earths with 4 percent of gas, leans 1.115 radians at 1.127 Laplace radii: issue #207, moons.md, Known wrong",
 }, () => {
   const system = surveySystem(128, { star: null });
   const standings = standingsOf(system, jacobiOf(system));

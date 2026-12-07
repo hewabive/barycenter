@@ -24,6 +24,7 @@ import {
 import { massOf, type Planet } from "./encounters.ts";
 import { DAY, EARTH_MASS, GRAVITY } from "./physics.ts";
 import { createRandom } from "./random.ts";
+import * as Real from "./real.ts";
 
 const NODES = 4;
 
@@ -53,7 +54,7 @@ export const nodeOf = (world: number, zone: number, id: number) =>
   2 * Math.PI * createRandom(mixedOf(world ^ LAYER_SALT, zone, NODES, id)).next();
 
 export const innerEdgeOf = (star: number) =>
-  Math.cbrt((GRAVITY * star * (PERIOD_SPAN[1] * DAY) ** 2) / (4 * Math.PI ** 2));
+  Real.cbrt((GRAVITY * star * Real.pow(PERIOD_SPAN[1] * DAY, 2)) / (4 * Real.pow(Math.PI, 2)));
 
 export function thinnedOf<T>(
   star: Pick<Centre, "mass" | "iron" | "companion">,

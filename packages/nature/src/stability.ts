@@ -1,5 +1,6 @@
 import { evolve, type Jacobi, jacobiOf, ladderOf, type MishapKind } from "./nbody.ts";
 import { laplaceOf, starborn } from "./physics.ts";
+import * as Real from "./real.ts";
 import type { Survey } from "./types.ts";
 
 export const CAUSES = [
@@ -47,7 +48,7 @@ const STEEP = [0.68, Math.PI - 0.68];
 export function gapOf(jacobi: Jacobi, near: number, far: number): number {
   const { orbits, stretches, weights, inner } = jacobi;
   const hill =
-    Math.cbrt((weights[near] + weights[far]) / (3 * inner[near])) *
+    Real.cbrt((weights[near] + weights[far]) / (3 * inner[near])) *
     0.5 *
     (orbits[near] + orbits[far]);
   return (orbits[far] * (1 - stretches[far]) - orbits[near] * (1 + stretches[near])) / hill;
@@ -83,16 +84,19 @@ export function standingsOf(system: Survey, jacobi: Jacobi): Standing[] {
       continue;
     }
     const reach =
-      orbits[host] * (1 - stretches[host]) * Math.cbrt(weights[host] / (3 * inner[host]));
+      orbits[host] * (1 - stretches[host]) * Real.cbrt(weights[host] / (3 * inner[host]));
     mine.hold = (orbits[id] * (1 + stretches[id])) / reach;
     const cosine =
       normals[3 * id] * normals[3 * host] +
       normals[3 * id + 1] * normals[3 * host + 1] +
       normals[3 * id + 2] * normals[3 * host + 2];
-    mine.lean = Math.acos(Math.max(-1, Math.min(1, cosine)));
+    mine.lean = Real.acos(Math.max(-1, Math.min(1, cosine)));
     const rings = kids[host]
       .filter((kid) => orbits[kid] < orbits[id])
-      .reduce((sum, kid) => sum + (0.5 * weights[kid] * orbits[kid] ** 2) / masses[host], 0);
+      .reduce(
+        (sum, kid) => sum + (0.5 * weights[kid] * Real.pow(orbits[kid], 2)) / masses[host],
+        0,
+      );
     mine.laplace =
       orbits[id] /
       laplaceOf(

@@ -36,6 +36,7 @@ import {
   youngRadius,
 } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
+import * as Real from "./real.ts";
 import type { Site } from "./sites.ts";
 import { ironOf } from "./solids.ts";
 import { amid, between, decades } from "./spans.ts";
@@ -129,8 +130,8 @@ const RING_WEAR = [8, 9];
 const BREAK_YEARS = 1e9;
 const BREAK_SPAN = 14 * GIGAYEAR;
 const SHED_SHARE = 0.5;
-const SHED_MASS = [Math.log10(5e-6), Math.log10(5e-5)];
-const INFLOW = [Math.log10(0.02 / (1e6 * YEAR)), Math.log10(0.2 / (1e6 * YEAR))];
+const SHED_MASS = [Real.log10(5e-6), Real.log10(5e-5)];
+const INFLOW = [Real.log10(0.02 / (1e6 * YEAR)), Real.log10(0.2 / (1e6 * YEAR))];
 const FINISH_SALT = 0x428a2f98;
 export const SUBMOON_REST = 0.33;
 
@@ -207,7 +208,7 @@ export function framed(
 ) {
   const { mass, gas } = lot;
   const light = lightAt(site.star.glow, site.distance) + site.lent;
-  const lit = 4 * Math.PI * site.distance ** 2 * light;
+  const lit = 4 * Math.PI * Real.pow(site.distance, 2) * light;
   const bare = balanceHeat(lit, site.distance, 0);
   const then = site.past ?? {
     distance: site.distance,
@@ -216,13 +217,13 @@ export function framed(
     young: false,
   };
   const brightest =
-    4 * Math.PI * then.distance ** 2 * (lightAt(then.peak, then.distance) + then.lent);
+    4 * Math.PI * Real.pow(then.distance, 2) * (lightAt(then.peak, then.distance) + then.lent);
   const once = balanceHeat(brightest, then.distance, 0);
   const worst = then.young ? once : Math.max(bare, once);
   const soaked = sharesOf(gas, lot.damp, lot.metal);
   const cold = fed > 0 ? radiusOf(mass, soaked) : 1;
   const falling = fed > 0 ? (gravityOf(mass, cold) * fed) / (Math.PI * cold) : 0;
-  const glow = fed > 0 ? 4 * Math.PI * site.distance ** 2 * (light + falling) : lit;
+  const glow = fed > 0 ? 4 * Math.PI * Real.pow(site.distance, 2) * (light + falling) : lit;
   const { iron, rock, ice } = soaked;
   const fluid = wrapped({ mass, iron, rock, ice, gas });
   const whole = site.course?.done;
@@ -255,10 +256,13 @@ function dryShare(sun: number): number {
 
 export function coredOf(damp: number, mass: number): number {
   const earths = mass / EARTH_MASS;
-  const taken = Math.min(CORE_TAKEN_MOST, CORE_TAKEN * earths ** CORE_GROWTH) * damp;
+  const taken = Math.min(CORE_TAKEN_MOST, CORE_TAKEN * Real.pow(earths, CORE_GROWTH)) * damp;
   const held = CORE_HELD * earths;
-  const balanced = (taken ** -CORE_BEND + held ** -CORE_BEND) ** (-1 / CORE_BEND);
-  return damp >= 10 ** DAMP_OCEAN[0] ? balanced : (1 - CORE_LATE) * balanced;
+  const balanced = Real.pow(
+    Real.pow(taken, -CORE_BEND) + Real.pow(held, -CORE_BEND),
+    -1 / CORE_BEND,
+  );
+  return damp >= Real.pow(10, DAMP_OCEAN[0]) ? balanced : (1 - CORE_LATE) * balanced;
 }
 
 function dampOf(sun: number, around: Physics, spot: number, chance: Random): number {
@@ -272,7 +276,7 @@ function dampOf(sun: number, around: Physics, spot: number, chance: Random): num
         : chance.next() < dryShare(sun)
           ? DAMP_DRY
           : DAMP_WET;
-  return 10 ** amid(span[0], span[1], spot);
+  return Real.pow(10, amid(span[0], span[1], spot));
 }
 
 export function iceReachOf(around: Physics): number {
@@ -280,13 +284,13 @@ export function iceReachOf(around: Physics): number {
     return 1;
   }
   const [[light, near], [heavy, far]] = DISK_ICE;
-  const share = Math.min(1, Math.max(0, Math.log(around.mass / light) / Math.log(heavy / light)));
+  const share = Math.min(1, Math.max(0, Real.log(around.mass / light) / Real.log(heavy / light)));
   return (near + (far - near) * share) / frostOf(SUN_GLOW);
 }
 
 export function doubleOdds(earths: number): number {
   const [least, most] = DOUBLE_ICE;
-  const left = Math.min(1, Math.max(0, (most - Math.log10(earths)) / (most - least)));
+  const left = Math.min(1, Math.max(0, (most - Real.log10(earths)) / (most - least)));
   return (DOUBLE_ICE_SHARE * left) / ICY_MOONS;
 }
 
@@ -352,7 +356,7 @@ export function lotOf(
 ): Lot {
   const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
   const lit =
-    4 * Math.PI * then.distance ** 2 * (lightAt(then.star.glow, then.distance) + then.lent);
+    4 * Math.PI * Real.pow(then.distance, 2) * (lightAt(then.star.glow, then.distance) + then.lent);
   const young = balanceHeat(lit, then.distance, 0);
   const vigor = random.next();
   const inner = innerHeat(mass, site.star.age, vigor);
@@ -433,7 +437,7 @@ export function lotOf(
       : ringOf(mass, frame.radius, frame.fluid, frame.bare, hold, chance, true);
   const breaks: number[] = [];
   for (let at = 0; ring.length > 0 && at < BREAK_SPAN; ) {
-    at -= BREAK_YEARS * YEAR * Math.log(1 - chance.next());
+    at -= BREAK_YEARS * YEAR * Real.log(1 - chance.next());
     breaks.push(at);
   }
   const shed = chance.next() < SHED_SHARE ? decades(chance, SHED_MASS[0], SHED_MASS[1]) : 0;

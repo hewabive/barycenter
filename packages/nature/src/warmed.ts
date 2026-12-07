@@ -1,6 +1,7 @@
 import { type Warmth, warmthOf } from "./heat.ts";
 import { wrapped } from "./interior.ts";
 import { starborn } from "./physics.ts";
+import * as Real from "./real.ts";
 import { warmings } from "./stages.ts";
 import { roundingOf, yieldOf } from "./tides.ts";
 import { trim, trimmed } from "./trims.ts";
@@ -51,7 +52,7 @@ function heldAs(
     const tidal = { ...physics, laid: trim(laid), pulls };
     const forced = pulls.some(({ heat }) => heat > 0);
     const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
-    const coldly = laid * Math.exp(-physics.age / roundingOf(physics, host.mass, loss));
+    const coldly = laid * Real.exp(-physics.age / roundingOf(physics, host.mass, loss));
     const pulled = forced || coldly > ROUNDED_LEAST;
     return { ...tidal, stretch: trim(pulled ? roundedTo(tidal, host) : 0) };
   }
@@ -59,7 +60,7 @@ function heldAs(
     return physics;
   }
   const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
-  const left = physics.stretch * Math.exp(-physics.age / roundingOf(physics, host.mass, loss));
+  const left = physics.stretch * Real.exp(-physics.age / roundingOf(physics, host.mass, loss));
   return { ...physics, stretch: trim(left), laid: physics.stretch };
 }
 

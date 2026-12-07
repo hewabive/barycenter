@@ -1,6 +1,7 @@
 import type { Lantern, Sky } from "./bands.ts";
 import { hardOf, shiningGlare, type Ultraviolet } from "./glare.ts";
 import { lightAt } from "./physics.ts";
+import * as Real from "./real.ts";
 
 export interface Shine {
   glow: number;
@@ -131,7 +132,7 @@ export function starlightAt(record: Chronicle, time: number): number {
 }
 
 export function gainOf(from: number, to: number): number {
-  return Math.sqrt((1 - from ** 2) / (1 - to ** 2));
+  return Math.sqrt((1 - Real.pow(from, 2)) / (1 - Real.pow(to, 2)));
 }
 
 export function peakAt(record: Chronicle, time: number): number {
@@ -140,8 +141,8 @@ export function peakAt(record: Chronicle, time: number): number {
 }
 
 export function leaned(...leans: number[]): number {
-  const turned = leans.reduce((part, lean) => part * (1.5 * Math.cos(lean) ** 2 - 0.5), 1);
-  return Math.acos(Math.sqrt(Math.max(0, Math.min(1, (2 * turned + 1) / 3))));
+  const turned = leans.reduce((part, lean) => part * (1.5 * Real.pow(Real.cos(lean), 2) - 0.5), 1);
+  return Real.acos(Math.sqrt(Math.max(0, Math.min(1, (2 * turned + 1) / 3))));
 }
 
 function lanternsAt(beacons: Beacon[], time: number, lean: number): Lantern[] {

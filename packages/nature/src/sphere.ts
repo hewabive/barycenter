@@ -1,4 +1,5 @@
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 import type { Vector } from "./types.ts";
 import { cross, dot, normalize, subtract } from "./vector.ts";
 
@@ -32,9 +33,9 @@ export function scatter(count: number, random: Random): Vector[] {
     const angle = index * GOLDEN_ANGLE;
     points.push(
       normalize({
-        x: Math.cos(angle) * radius + offset(),
+        x: Real.cos(angle) * radius + offset(),
         y: height + offset(),
-        z: Math.sin(angle) * radius + offset(),
+        z: Real.sin(angle) * radius + offset(),
       }),
     );
   }

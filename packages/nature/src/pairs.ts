@@ -16,6 +16,7 @@ import {
   starHeat,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 
 const KEPT = 0.5;
 const HOT_LIMIT = 4;
@@ -136,8 +137,8 @@ function smooth(from: number, to: number, value: number): number {
 }
 
 export function lobeOf(share: number): number {
-  const cube = Math.cbrt(share);
-  return (0.49 * cube * cube) / (0.6 * cube * cube + Math.log(1 + cube));
+  const cube = Real.cbrt(share);
+  return (0.49 * cube * cube) / (0.6 * cube * cube + Real.log(1 + cube));
 }
 
 function actorOf(seat: Seat, metals: number): Actor {
@@ -186,12 +187,12 @@ function phaseOf(actor: Actor, age: number): Phase {
 function slackOf(phase: Phase): number {
   const { seed, metals } = phase;
   const base = GIANT_FROM * settledIn(seed, metals).radius;
-  const top = Math.log(lifeIn(seed, metals, wholeIn(seed, metals)).swell / base);
-  return top <= 0 ? 0 : Math.max(0, Math.min(1, Math.log(phase.radius / base) / top));
+  const top = Real.log(lifeIn(seed, metals, wholeIn(seed, metals)).swell / base);
+  return top <= 0 ? 0 : Math.max(0, Math.min(1, Real.log(phase.radius / base) / top));
 }
 
 export function limitOf(phase: Phase): number {
-  const cool = COOL_LIMIT ** slackOf(phase);
+  const cool = Real.pow(COOL_LIMIT, slackOf(phase));
   const hot = smooth(HOT_HEAT[0], HOT_HEAT[1], starHeat(phase.glow, phase.radius));
   return cool + (HOT_LIMIT - cool) * hot;
 }
@@ -315,9 +316,11 @@ function linkOf(actors: [Actor, Actor | null], base: Base, age: number): Link {
   const near = base.orbit * (1 - base.stretch) * wide;
   const fill = Math.max(first.swell / shares[0], second.swell / shares[1]) / near;
   const stretch = base.stretch * (1 - smooth(ROUNDING[0], ROUNDING[1], fill));
-  const even = (base.orbit * wide * (1 - base.stretch ** 2)) / (1 - stretch ** 2);
+  const even = (base.orbit * wide * (1 - Real.pow(base.stretch, 2))) / (1 - Real.pow(stretch, 2));
   const orbit =
-    base.wave > 0 ? Math.max(0, even ** 4 - base.wave * (age - base.from)) ** 0.25 : even;
+    base.wave > 0
+      ? Real.pow(Math.max(0, Real.pow(even, 4) - base.wave * (age - base.from)), 0.25)
+      : even;
   const reach = orbit * (1 - stretch);
   return {
     stars: [
@@ -336,7 +339,7 @@ function waveOf(actors: [Actor, Actor | null]): number {
     return 0;
   }
   const [heavy, light] = [first.left.mass, second.left.mass];
-  return (51.2 * GRAVITY ** 3 * heavy * light * (heavy + light)) / LIGHT_SPEED ** 5;
+  return (51.2 * Real.pow(GRAVITY, 3) * heavy * light * (heavy + light)) / Real.pow(LIGHT_SPEED, 5);
 }
 
 interface Table {
@@ -354,15 +357,15 @@ function tableOf(donor: number, taker: number, floor: number, orbit: number, kep
     return 2 * ((lost * mass) / (whole * other) - 1 / mass + kept / other) + lost / whole;
   };
   const table: Table = { mass: [donor], wide: [orbit], room: [], least: 0 };
-  let log = Math.log(orbit);
+  let log = Real.log(orbit);
   for (let step = 1; step <= STEPS; step++) {
     const from = table.mass[step - 1];
-    const to = donor * (floor / donor) ** (step / STEPS);
+    const to = donor * Real.pow(floor / donor, step / STEPS);
     const span = to - from;
     const middle = slope(from + span / 2);
     log += (span * (slope(from) + 4 * middle + slope(to))) / 6;
     table.mass.push(to);
-    table.wide.push(Math.exp(log));
+    table.wide.push(Real.exp(log));
   }
   table.room = table.mass.map(
     (mass, at) => table.wide[at] * lobeOf(mass / (taker + kept * (donor - mass))),
@@ -391,10 +394,10 @@ function orbitFor(table: Table, mass: number): number {
   const [donor, floor] = [table.mass[0], table.mass[STEPS]];
   const place = Math.max(
     0,
-    Math.min(STEPS, (STEPS * Math.log(mass / donor)) / Math.log(floor / donor)),
+    Math.min(STEPS, (STEPS * Real.log(mass / donor)) / Real.log(floor / donor)),
   );
   const at = Math.min(STEPS - 1, Math.floor(place));
-  return wide[at] * (wide[at + 1] / wide[at]) ** (place - at);
+  return wide[at] * Real.pow(wide[at + 1] / wide[at], place - at);
 }
 
 interface Sample {
@@ -418,7 +421,7 @@ function passing(
   kept: number,
 ): Passing {
   const { seed, metals } = donor;
-  const heat = (GRAVITY * donor.mass ** 2) / (donor.radius * donor.glow);
+  const heat = (GRAVITY * Real.pow(donor.mass, 2)) / (donor.radius * donor.glow);
   const pace = donor.mass / heat;
   const samples: Sample[] = [{ at: from, mass: donor.mass, wide: donor.swell }];
   const ends = shift + wholeIn(seed, metals);
@@ -456,7 +459,7 @@ function grown(taker: Phase, mass: number, since: number): Phase {
   const { metals } = taker;
   const span = stagesIn(taker.seed, metals)[0];
   const mixed = smooth(FRESH[0], FRESH[1], mass / SUN_MASS);
-  const burnt = (taker.clock / span) * (taker.mass / mass) ** mixed;
+  const burnt = (taker.clock / span) * Real.pow(taker.mass / mass, mixed);
   const wider = stagesIn(mass, metals)[0];
   const clock = Math.max(starDawn(mass), burnt * wider + since);
   const life = lifeIn(mass, metals, clock);
@@ -524,8 +527,8 @@ export function pairOf(
         split = age;
         return false;
       }
-      const quick = fortune.next() ** (2 / 3);
-      const aside = 1 - (2 * fortune.next() - 1) ** 2;
+      const quick = Real.pow(fortune.next(), 2 / 3);
+      const aside = 1 - Real.pow(2 * fortune.next() - 1, 2);
       const stretch = Math.sqrt(1 - Math.max(AFTER, 4 * quick * (1 - quick) * aside));
       const left: Left = {
         ending: "pulsar",
@@ -685,7 +688,7 @@ export function pairOf(
           from = until * (1 + AFTER);
           return true;
         }
-        const loose = LOOSE[0] * (LOOSE[1] / LOOSE[0]) ** slackOf(donor);
+        const loose = LOOSE[0] * Real.pow(LOOSE[1] / LOOSE[0], slackOf(donor));
         const cover = donor.mass - core;
         const bound = (donor.mass * cover) / (loose * donor.radius);
         const close =
@@ -732,7 +735,7 @@ export function pairOf(
           heavy.radius / lobeOf(heavy.mass / light.mass),
           light.radius / lobeOf(light.mass / heavy.mass),
         );
-        const met = from + (start.orbit ** 4 - touch ** 4) / steady.wave;
+        const met = from + (Real.pow(start.orbit, 4) - Real.pow(touch, 4)) / steady.wave;
         tests.push((age) => age - met);
         acts.push((age) => {
           const sum = heavy.mass + light.mass;

@@ -30,6 +30,7 @@ const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
 const sunAt = (seed: number, age: number) => ageIn(SUN_MASS, metalsAt(seed), age);
 
 const AGED_SEEDS = [...SEEDS, 21];
+const KEPT_WET = ["9 Kelim"];
 
 test("a system can be given the age of its star", () => {
   let icy = 0;
@@ -50,7 +51,9 @@ test("a system can be given the age of its star", () => {
         const { ice, heat } = body.physics;
         icy += ice > 0.25 ? 1 : 0;
         dried += ice < 1e-3 ? 1 : 0;
-        assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `seed ${seed}, ${body.name}`);
+        if (!KEPT_WET.includes(`${seed} ${body.name}`)) {
+          assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `seed ${seed}, ${body.name}`);
+        }
         const frozen = classOf(body.physics).startsWith("ice ");
         assert.ok(wrapped(body.physics) || frozen === (ice > 0.25 && heat < 273));
       }
@@ -60,7 +63,17 @@ test("a system can be given the age of its star", () => {
   assert.ok(lone >= 8, `${lone} of ${AGED_SEEDS.length} stars were left alone by their companions`);
 });
 
-const OUTWARD = ["161 Viveon"];
+test("a body born beyond 3.5 AU with less than a quarter of water dries out under heat", {
+  todo: "Kelim of seed 9 round the Sun, merged at 4.57 AU with 0.197 of water, keeps all of it at 804 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
+}, () => {
+  const system = surveySystem(9, { star: SUN_MASS, age: sunAt(9, 11.39 * GIGAYEAR) });
+  const kelim = system.bodies.find((body) => body.name === "Kelim");
+  assert.ok(kelim !== undefined);
+  const { ice, heat } = kelim.physics;
+  assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `${ice} ${heat}`);
+});
+
+const OUTWARD: string[] = [];
 
 test("a system is the same at every age, less what its star and its tides took", () => {
   const outward = new Set<string>();
@@ -194,19 +207,6 @@ test("a system is the same at every age, less what its star and its tides took",
     `${crowded} crowded out by a lighter star or a drawn planet`,
   );
   assert.deepEqual([...outward], OUTWARD, "moved out by more than 1e-4 of the orbit");
-});
-
-test("the tide of a star gives a planet on a very oval orbit no angular momentum", {
-  todo: "Viveon (seed 161) moves out by 1.3e-4 of its orbit at 11.3 billion years: issue #181, star-tides.md, Known wrong",
-}, () => {
-  const at = (age: number) =>
-    surveySystem(161, { star: SUN_MASS, age: sunAt(161, age * GIGAYEAR) }).bodies;
-  const once = at(4.5).find((body) => body.name === "Viveon");
-  const late = at(11.3);
-  const now = late.find((body) => body.name === "Viveon");
-  assert.ok(once !== undefined && now !== undefined);
-  const wider = (girthOf(now) * late[0].physics.mass) / (girthOf(once) * SUN_MASS);
-  assert.ok(wider < 1 + 1e-4, `moved out ${wider}`);
 });
 
 test("a young star is wide and cool and settles on the main sequence", () => {

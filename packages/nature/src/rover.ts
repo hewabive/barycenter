@@ -1,4 +1,5 @@
 import type { Crust } from "./ground.ts";
+import * as Real from "./real.ts";
 import type { Vector } from "./types.ts";
 
 export const ROVER = {
@@ -31,7 +32,7 @@ export interface Wheel {
 }
 
 function unit(x: number, y: number, z: number): Vector {
-  const length = Math.hypot(x, y, z);
+  const length = Real.hypot(x, y, z);
   return { x: x / length, y: y / length, z: z / length };
 }
 
@@ -40,7 +41,7 @@ function square(at: Vector, toward: Vector): Vector {
   const x = toward.x - along * at.x;
   const y = toward.y - along * at.y;
   const z = toward.z - along * at.z;
-  if (Math.hypot(x, y, z) < 1e-9) {
+  if (Real.hypot(x, y, z) < 1e-9) {
     return square(at, Math.abs(at.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 });
   }
   return unit(x, y, z);
@@ -105,9 +106,9 @@ export function drive(
 ): void {
   const steps = Math.max(1, Math.ceil(span / ROVER.stride));
   const step = span / steps;
-  const gravity = pull / radius ** 2;
+  const gravity = pull / Real.pow(radius, 2);
   for (let index = 0; index < steps; index++) {
-    const steep = Math.hypot(1, rover.slope);
+    const steep = Real.hypot(1, rover.slope);
     const hold = (ROVER.grip * gravity) / steep;
     const downhill = (-gravity * rover.slope) / steep;
     const eager = Math.max(-1, Math.min(1, wheel.throttle));
@@ -126,8 +127,8 @@ export function drive(
       Math.max(-1, Math.min(1, wheel.turn)) *
       (ROVER.pivot + (ROVER.steer - ROVER.pivot) * Math.min(1, Math.abs(rover.speed) / 3));
     const { at, ahead } = rover;
-    const sine = Math.sin(turning * step);
-    const cosine = Math.cos(turning * step);
+    const sine = Real.sin(turning * step);
+    const cosine = Real.cos(turning * step);
     const side = {
       x: ahead.y * at.z - ahead.z * at.y,
       y: ahead.z * at.x - ahead.x * at.z,

@@ -1,5 +1,6 @@
 import { decayOf, MELT_CARRIED, softenedOf, TIDE } from "./heat.ts";
 import { densityOf, GRAVITY, READ_MOST, YEAR } from "./physics.ts";
+import * as Real from "./real.ts";
 import { PULL_FIRST, PULL_NODES, workOf } from "./tides.ts";
 import type { Pull } from "./types.ts";
 
@@ -88,8 +89,8 @@ const ANDRADE_TURN = (ANDRADE * Math.PI) / 2;
 export function kaulaOf(stretch: number): Kaula {
   const reach = Math.ceil(
     Math.max(
-      TERMS[0] + TERMS[1] * stretch + TERMS[2] * stretch ** 3,
-      TERMS_STEEP * (1 - stretch) ** -1.5,
+      TERMS[0] + TERMS[1] * stretch + TERMS[2] * Real.pow(stretch, 3),
+      TERMS_STEEP * Real.pow(1 - stretch, -1.5),
     ),
   );
   const from = stretch < TERMS_BACK[0] ? TERMS_BACK[2] : TERMS_BACK[1];
@@ -99,18 +100,18 @@ export function kaulaOf(stretch: number): Kaula {
   const narrow = Math.sqrt(1 - stretch * stretch);
   for (let sample = 0; sample < samples / 2; sample++) {
     const anomaly = (2 * Math.PI * (sample + 0.5)) / samples;
-    const along = Math.cos(anomaly);
+    const along = Real.cos(anomaly);
     const far = 1 - stretch * along;
     const x = (along - stretch) / far;
-    const y = (narrow * Math.sin(anomaly)) / far;
+    const y = (narrow * Real.sin(anomaly)) / far;
     const weight = 2 / (far * far * samples);
     const even = weight * (x * x - y * y);
     const odd = weight * 2 * x * y;
-    const mean = anomaly - stretch * Math.sin(anomaly);
-    const cosine = Math.cos(mean);
-    const sine = Math.sin(mean);
-    let re = Math.cos((2 + from) * mean);
-    let im = Math.sin((2 + from) * mean);
+    const mean = anomaly - stretch * Real.sin(anomaly);
+    const cosine = Real.cos(mean);
+    const sine = Real.sin(mean);
+    let re = Real.cos((2 + from) * mean);
+    let im = Real.sin((2 + from) * mean);
     for (let at = 0; at < twice.length; at++) {
       twice[at] += even * re + odd * im;
       const turned = re * cosine - im * sine;
@@ -132,10 +133,10 @@ export function kaulaOf(stretch: number): Kaula {
 export function kneadingOf(lock: number, { from, twice, none }: Kaula): number {
   let sum = 0;
   for (let at = 0; at < twice.length; at++) {
-    sum += 0.75 * twice[at] ** 2 * Math.abs(2 + from + at - 2 * lock);
+    sum += 0.75 * Real.pow(twice[at], 2) * Math.abs(2 + from + at - 2 * lock);
   }
   for (let at = 1; at < none.length; at++) {
-    sum += 0.5 * none[at] ** 2 * at;
+    sum += 0.5 * Real.pow(none[at], 2) * at;
   }
   return sum / TIDE;
 }
@@ -145,9 +146,9 @@ function swayingOf(stretch: number): [pulled: number, turned: number, spun: numb
   const open = 1 - square;
   return [
     (1 + square * (15.5 + square * (31.875 + square * (11.5625 + square * 0.390625)))) /
-      open ** 7.5,
-    (1 + square * (7.5 + square * (5.625 + square * 0.3125))) / open ** 6,
-    (1 + square * (3 + square * 0.375)) / open ** 4.5,
+      Real.pow(open, 7.5),
+    (1 + square * (7.5 + square * (5.625 + square * 0.3125))) / Real.pow(open, 6),
+    (1 + square * (3 + square * 0.375)) / Real.pow(open, 4.5),
   ];
 }
 
@@ -162,18 +163,20 @@ function fluidTide(stretch: number): number {
 }
 
 export function triaxialOf(mass: number, radius: number): number {
-  return (STRAINED * radius ** 2) / (densityOf(mass, radius) * GRAVITY * mass * radius);
+  return (STRAINED * Real.pow(radius, 2)) / (densityOf(mass, radius) * GRAVITY * mass * radius);
 }
 
 function lagOf({ mass, radius }: Spinner): (pace: number) => number {
-  const soft = (SOFTENED * radius ** 4 * STIFF) / (GRAVITY * mass ** 2);
-  const turned = [Math.cos(ANDRADE_TURN), Math.sin(ANDRADE_TURN)];
+  const soft = (SOFTENED * Real.pow(radius, 4) * STIFF) / (GRAVITY * Real.pow(mass, 2));
+  const turned = [Real.cos(ANDRADE_TURN), Real.sin(ANDRADE_TURN)];
   return (pace) => {
-    const slow = MAXWELL * (1 + ANDRADE_SLOW[0] * Math.exp(-pace / ANDRADE_SLOW[1]));
-    const creep = ANDRADE_GAMMA * pace ** (1 - ANDRADE) * slow ** -ANDRADE;
+    const slow = MAXWELL * (1 + ANDRADE_SLOW[0] * Real.exp(-pace / ANDRADE_SLOW[1]));
+    const creep = ANDRADE_GAMMA * Real.pow(pace, 1 - ANDRADE) * Real.pow(slow, -ANDRADE);
     const real = pace + creep * turned[0];
     const imaginary = 1 / MAXWELL + creep * turned[1];
-    return (1.5 * soft * pace * imaginary) / ((real + soft * pace) ** 2 + imaginary ** 2);
+    return (
+      (1.5 * soft * pace * imaginary) / (Real.pow(real + soft * pace, 2) + Real.pow(imaginary, 2))
+    );
   };
 }
 
@@ -183,25 +186,25 @@ export function tugOf(
   { from, twice }: Kaula,
 ): Tug {
   const { mass, radius, around, orbit } = body;
-  const turn = Math.sqrt((GRAVITY * (around + mass)) / orbit ** 3);
+  const turn = Math.sqrt((GRAVITY * (around + mass)) / Real.pow(orbit, 3));
   const lag = lagOf(body);
-  const soft = (SOFTENED * radius ** 4 * STIFF) / (GRAVITY * mass ** 2);
+  const soft = (SOFTENED * Real.pow(radius, 4) * STIFF) / (GRAVITY * Real.pow(mass, 2));
   const pull = twice[order - from];
   const uneven = body.triaxial ?? triaxialOf(mass, radius);
   let bias = 0;
   for (let at = 0; at < twice.length; at++) {
     const apart = from + at - order;
     if (apart !== 0) {
-      bias += twice[at] ** 2 * lag(Math.abs(apart) * turn) * Math.sign(apart);
+      bias += Real.pow(twice[at], 2) * lag(Math.abs(apart) * turn) * Math.sign(apart);
     }
   }
   const widest = 2 * turn * Math.sqrt(3 * uneven * Math.abs(pull));
-  const kink = (pace: number) => (pace > 0 ? pull ** 2 * lag(pace) : 0);
+  const kink = (pace: number) => (pace > 0 ? Real.pow(pull, 2) * lag(pace) : 0);
   const swept = () => {
     let sum = 0;
     for (let part = 0; part < KINK_PARTS; part++) {
       const left = 1 - (part + 0.5) / KINK_PARTS;
-      sum += 3 * left ** 2 * kink(widest * Math.sin((Math.PI / 2) * left ** 3));
+      sum += 3 * Real.pow(left, 2) * kink(widest * Real.sin((Math.PI / 2) * Real.pow(left, 3)));
     }
     return sum / KINK_PARTS;
   };
@@ -211,8 +214,8 @@ export function tugOf(
     edge: kink(widest),
     peak: kink(1 / (MAXWELL * (1 + soft))),
     hold:
-      (uneven * INERTIA * mass * (around + mass) * orbit ** 3 * Math.abs(pull)) /
-      (around ** 2 * radius ** 3),
+      (uneven * INERTIA * mass * (around + mass) * Real.pow(orbit, 3) * Math.abs(pull)) /
+      (Real.pow(around, 2) * Real.pow(radius, 3)),
   };
 }
 
@@ -239,7 +242,7 @@ export function landedOf(
   for (const order of rising ? RISING : ORDERS) {
     const lock = 1 + order / 2;
     const pull = kaula.twice[order - kaula.from] ?? 0;
-    if (lock >= below || (!rising && lock > body.turns) || pull ** 2 < TUG_LEAST) {
+    if (lock >= below || (!rising && lock > body.turns) || Real.pow(pull, 2) < TUG_LEAST) {
       continue;
     }
     const tug = tugOf(body, order, kaula);
@@ -253,12 +256,12 @@ export function landedOf(
 
 export function brakingOf(body: Braked): Braking {
   const { mass, around, orbit, stretch, fluid, from, loss } = body;
-  const girth = orbit * (1 - stretch ** 2);
+  const girth = orbit * (1 - Real.pow(stretch, 2));
   const carriedAt = (time: number) =>
     Math.max(body.rock * decayOf(time, body.thorium), 8 * Math.PI * MELT_CARRIED * body.radius);
   const shapeAt = (oval: number) => {
-    const wide = girth / (1 - oval ** 2);
-    const year = 2 * Math.PI * Math.sqrt(wide ** 3 / (GRAVITY * (around + mass)));
+    const wide = girth / (1 - Real.pow(oval, 2));
+    const year = 2 * Math.PI * Math.sqrt(Real.pow(wide, 3) / (GRAVITY * (around + mass)));
     return { wide, year };
   };
   const spellAt = (time: number, oval: number, lock: number, kaula: Kaula): Spell => ({
@@ -278,7 +281,8 @@ export function brakingOf(body: Braked): Braking {
         : softenedOf(loss, loss * work * tide, carriedAt(time));
     const turn = (2 * Math.PI) / year;
     return (
-      (2 * (1 - oval ** 2) * yielding * work * tide) / (mass * turn ** 2 * wide ** 2 * oval ** 2)
+      (2 * (1 - Real.pow(oval, 2)) * yielding * work * tide) /
+      (mass * Real.pow(turn, 2) * Real.pow(wide, 2) * Real.pow(oval, 2))
     );
   };
   const first = kaulaOf(stretch);
@@ -298,11 +302,11 @@ export function brakingOf(body: Braked): Braking {
     }
     const fade = fadeOf(time, last);
     const span = Math.min(left, STEP_ROUND / fade, Math.max(STEP_TIME * time, 1e-3 * READ_MOST));
-    const middle = oval * Math.exp((-fade * span) / 4);
+    const middle = oval * Real.exp((-fade * span) / 4);
     const halfway = spellAt(time + span / 2, middle, last.lock, kaulaOf(middle));
     const faded = fadeOf(time + span / 2, halfway);
     const step = Math.min(span, (2 * STEP_ROUND) / faded);
-    const ended = oval * Math.exp((-faded * step) / 2);
+    const ended = oval * Real.exp((-faded * step) / 2);
     const rounded = ended < ROUND_LEAST ? 0 : ended;
     const kaula = kaulaOf(rounded);
     const holds = (shape: Kaula) =>
@@ -314,7 +318,7 @@ export function brakingOf(body: Braked): Braking {
     }
     let low = 0;
     let high = 1;
-    const ovalAt = (share: number) => oval * Math.exp((-faded * step * share) / 2);
+    const ovalAt = (share: number) => oval * Real.exp((-faded * step * share) / 2);
     for (let halving = 0; halving < SLIP_HALVINGS; halving++) {
       const half = (low + high) / 2;
       if (holds(kaulaOf(ovalAt(half)))) {
@@ -361,11 +365,11 @@ export function brakingOf(body: Braked): Braking {
       const share = (time - here.time) / (after.time - here.time);
       const oval =
         after.stretch > 0
-          ? here.stretch * (after.stretch / here.stretch) ** share
+          ? here.stretch * Real.pow(after.stretch / here.stretch, share)
           : here.stretch * (1 - share);
       return {
         time,
-        orbit: girth / (1 - oval ** 2),
+        orbit: girth / (1 - Real.pow(oval, 2)),
         stretch: oval,
         lock: fluid ? fluidLock(oval) : here.lock,
         tide: here.tide + (after.tide - here.tide) * share,
@@ -397,7 +401,7 @@ export function kneadsOf(
   }
   const times = [from];
   for (let step = 0, end = 0; end < age && end < READ_MOST; step++) {
-    end = Math.min(READ_MOST, PULL_FIRST * 10 ** (step / PULL_NODES));
+    end = Math.min(READ_MOST, PULL_FIRST * Real.pow(10, step / PULL_NODES));
     if (end > from) {
       times.push(end);
     }

@@ -8,6 +8,7 @@ import {
   SUN_MASS,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 import { between, decades } from "./spans.ts";
 import type { Disk, Physics } from "./types.ts";
 
@@ -22,17 +23,17 @@ const GIANT_PEAK = 0.07;
 const GIANT_BEND = 3.6 * ASTRONOMICAL_UNIT;
 const GIANT_POWERS = [-0.86, 1.59];
 const GIANT_SPAN = [1.7, 1.8, 1.5];
-export const GIANT_LEAST = EARTH_MASS * 10 ** GIANT_SPAN[0];
+export const GIANT_LEAST = EARTH_MASS * Real.pow(10, GIANT_SPAN[0]);
 const CLEARING = [1.9e-4, 2 * Math.sqrt(3)];
 
 export function clearingOf(orbit: number, centre: number): number {
   const [scale, reach] = CLEARING;
   return (
     scale *
-    reach ** 1.5 *
+    Real.pow(reach, 1.5) *
     EARTH_MASS *
-    (centre / SUN_MASS) ** 2.5 *
-    (orbit / ASTRONOMICAL_UNIT) ** (9 / 8)
+    Real.pow(centre / SUN_MASS, 2.5) *
+    Real.pow(orbit / ASTRONOMICAL_UNIT, 9 / 8)
   );
 }
 
@@ -49,7 +50,7 @@ const stretchSums = (() => {
   const sums = [0];
   for (let step = 0; step < STRETCH_STEPS; step++) {
     const level = (step + 0.5) / STRETCH_STEPS;
-    sums.push(sums[step] + (1 - level ** (1 / early)) ** (late - 1));
+    sums.push(sums[step] + Real.pow(1 - Real.pow(level, 1 / early), late - 1));
   }
   return sums.map((sum) => sum / sums[STRETCH_STEPS]);
 })();
@@ -61,7 +62,7 @@ export function kippingStretch(chance: number): number {
   );
   const low = stretchSums[step - 1];
   const level = (step - 1 + (chance - low) / (stretchSums[step] - low)) / STRETCH_STEPS;
-  return level ** (1 / GIANT_STRETCH[0]);
+  return Real.pow(level, 1 / GIANT_STRETCH[0]);
 }
 
 export function giantStretch(chance: number): number {
@@ -74,7 +75,10 @@ function giantShare(distance: number, star: Physics): number {
   }
   const [falling, rising] = GIANT_POWERS;
   const bent = (distance * Math.sqrt(SUN_GLOW / star.glow)) / GIANT_BEND;
-  return (GIANT_PEAK * bent ** falling * (1 - Math.exp(-(bent ** rising)))) / (1 - Math.exp(-1));
+  return (
+    (GIANT_PEAK * Real.pow(bent, falling) * (1 - Real.exp(-Real.pow(bent, rising)))) /
+    (1 - Real.exp(-1))
+  );
 }
 
 export function massAt(distance: number, star: Physics, random: Random): number {
@@ -83,7 +87,7 @@ export function massAt(distance: number, star: Physics, random: Random): number 
   const giants = (star.mass / SUN_MASS) * giantShare(distance, star);
   const drawn =
     pick < giants
-      ? GIANT_SPAN[0] + GIANT_SPAN[1] * random.next() ** GIANT_SPAN[2]
+      ? GIANT_SPAN[0] + GIANT_SPAN[1] * Real.pow(random.next(), GIANT_SPAN[2])
       : place < 0.8
         ? pick < giants + 0.14
           ? between(random, 0.5, 1)
@@ -96,8 +100,8 @@ export function massAt(distance: number, star: Physics, random: Random): number 
             ? between(random, 0.9, 1.5)
             : between(random, -3, -0.7);
   const share = PLANET_MOST * Math.sqrt(star.mass / SUN_MASS);
-  const most = Math.log10((share * star.mass) / EARTH_MASS);
-  return EARTH_MASS * 10 ** (drawn > most ? most - random.next() : drawn);
+  const most = Real.log10((share * star.mass) / EARTH_MASS);
+  return EARTH_MASS * Real.pow(10, drawn > most ? most - random.next() : drawn);
 }
 
 export function momentOf({
@@ -105,7 +109,7 @@ export function momentOf({
   orbit,
   stretch,
 }: Pick<Physics, "mass" | "orbit" | "stretch">): number {
-  return mass * Math.sqrt(orbit * (1 - stretch ** 2));
+  return mass * Math.sqrt(orbit * (1 - Real.pow(stretch, 2)));
 }
 
 export function touching(
@@ -116,8 +120,8 @@ export function touching(
   const weight = inner.mass / outer.mass;
   const outward = (stretch: number) => 1 - ratio - ratio * stretch;
   const balance = (stretch: number) =>
-    (weight * stretch) / Math.sqrt(ratio * (1 - stretch ** 2)) -
-    outward(stretch) / Math.sqrt(1 - outward(stretch) ** 2);
+    (weight * stretch) / Math.sqrt(ratio * (1 - Real.pow(stretch, 2))) -
+    outward(stretch) / Math.sqrt(1 - Real.pow(outward(stretch), 2));
   let low = 0;
   let high = Math.min(1 - 1e-12, (1 - ratio) / ratio);
   for (let step = 0; step < DEFICIT_STEPS; step++) {
@@ -130,8 +134,8 @@ export function touching(
   }
   const stretch = (low + high) / 2;
   const share =
-    weight * Math.sqrt(ratio) * (1 - Math.sqrt(1 - stretch ** 2)) +
+    weight * Math.sqrt(ratio) * (1 - Math.sqrt(1 - Real.pow(stretch, 2))) +
     1 -
-    Math.sqrt(1 - outward(stretch) ** 2);
+    Math.sqrt(1 - Real.pow(outward(stretch), 2));
   return share * outer.mass * Math.sqrt(outer.orbit);
 }

@@ -31,6 +31,6 @@
 
 ## Known wrong
 
-- No made world once above 1800 K keeps a sea its steam rained out early to 12 billion years: of 51 planets of 0.5 to 1.5 Earth radii in the habitable zone of 248 stars of 4800 to 6300 K, 2 have been above 1800 K, against 4 of 88 under the ladder, and neither keeps its sea: Vitus (seed 185) runs away again and Riran (seed 670) freezes. Issue #190.
+- A made world once above 1800 K seldom keeps to 12 billion years a sea its steam rained out early: Vitus (seed 185) runs away again and Riran (seed 670) freezes, while Nol (seed 1148), 0.867 Earth radii under 0.760 of the light the Earth gets, rains out at 19 million years and keeps its sea, a living world, to 12 billion. Issue #190.
 - A frozen body can open straight into a runaway within one step under its threshold, where the bands should thaw it into sea: the lifeless Earth of `probeOf` (`living` none) at detail 1 is frozen at 251 K at 4.22 billion years and at 1211 K under 90 bar of steam at 4.45, where at detail 2 to 16 its sea stays open at 275 K; Elras (seed 746), at detail 8 and at detail 1 alike, opens at 5.54 billion years into 844 bar of air, 807 of it steam, at 292 K, with no sea (issue #45; `iceball.test.ts`, a test to do; computed here).
 - That a frozen body stays frozen past its runaway light has no example at a settled detail: a body that shows it needs the runaway light kept with each step, a later step of structure.

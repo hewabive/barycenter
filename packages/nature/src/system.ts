@@ -150,6 +150,7 @@ import {
 } from "./physics.ts";
 import { GIANT_LEAST, momentOf } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
+import * as Real from "./real.ts";
 import {
   type Beacon,
   type Chronicle,
@@ -253,7 +254,7 @@ const SPIN_TURNED = 0.1;
 const CYCLE_SALT = 0xa54ff53a;
 const CYCLE_WINDOW = 0.6;
 const CYCLE_LEAST = 1e-3;
-const SWEEP_WIDE = 10 ** (1 / 16);
+const SWEEP_WIDE = Real.pow(10, 1 / 16);
 const HOLD_STEPS = 64;
 const HOLD_HALVINGS = 40;
 const RIGID_GAP = 1.5;
@@ -377,9 +378,9 @@ interface Seat {
 }
 
 function shownFrom(first: number): number[] {
-  const steps = Math.ceil(SHOWN_STEPS * Math.log10(READ_MOST / first));
+  const steps = Math.ceil(SHOWN_STEPS * Real.log10(READ_MOST / first));
   return Array.from({ length: steps + 1 }, (_, at) =>
-    Math.min(READ_MOST, first * 10 ** (at / SHOWN_STEPS)),
+    Math.min(READ_MOST, first * Real.pow(10, at / SHOWN_STEPS)),
   );
 }
 
@@ -394,7 +395,7 @@ function heldOf(inner: Seat, outer: Seat, star: number): boolean {
     }));
     return (
       apartOf(one, two, star) >= HILL_APART &&
-      (one.period / two.period) ** (2 / 3) < overlapOf(one, two, star)
+      Real.pow(one.period / two.period, 2 / 3) < overlapOf(one, two, star)
     );
   }
   const orbiting = ({ mass, orbit, stretch }: Seat) => ({ mass, orbit, stretch, lean: 0, node: 0 });
@@ -428,7 +429,7 @@ function laid(world: number, plan: Plan): Laid {
 
   const dim = random.next() < BROWN_SHARE;
   const [least, most] = dim ? BROWN_STARS : STARS;
-  const drawn = SUN_MASS * decades(random, Math.log10(least), Math.log10(most));
+  const drawn = SUN_MASS * decades(random, Real.log10(least), Real.log10(most));
   const [young, old] = AGES;
   const fate = createRandom(world ^ FATE_SALT);
   const lot = plan.star !== null || dim ? 1 : fate.next();
@@ -452,10 +453,10 @@ function laid(world: number, plan: Plan): Laid {
   const slight = (swollen || spent) && !ended(lightest) ? lightestOf(lightest, middling) : lightest;
   const chosen = fate.next();
   const picked = heavy
-    ? HEAVY_STARS[0] * (HEAVY_STARS[1] / HEAVY_STARS[0]) ** (chosen ** 2)
+    ? HEAVY_STARS[0] * Real.pow(HEAVY_STARS[1] / HEAVY_STARS[0], Real.pow(chosen, 2))
     : swollen
-      ? slight * (middling / slight) ** chosen
-      : slight * (weighty / slight) ** (chosen ** 1.5);
+      ? slight * Real.pow(middling / slight, chosen)
+      : slight * Real.pow(weighty / slight, Real.pow(chosen, 1.5));
   const mass = plan.star ?? (heavy || swollen || spent ? SUN_MASS * picked : drawn);
   const main = stagesIn(mass, metals)[0];
   const oldest = Math.min(old * GIGAYEAR, 0.8 * main);
@@ -472,7 +473,7 @@ function laid(world: number, plan: Plan): Laid {
           : spent
             ? whole + Math.max(0, LATE_AGE * GIGAYEAR - whole) * lived
             : fresh
-              ? YEAR * YOUNG_AGES[0] * (YOUNG_AGES[1] / YOUNG_AGES[0]) ** lived
+              ? YEAR * YOUNG_AGES[0] * Real.pow(YOUNG_AGES[1] / YOUNG_AGES[0], lived)
               : prime;
   const root: Star = { ...starOf(mass, prime, random), tilt: 0 };
   const first = root.physics;
@@ -529,10 +530,10 @@ function laid(world: number, plan: Plan): Laid {
       return known;
     }
     const [draw, span] = [pairing.next(), pairing.next()];
-    const [least, most] = PAIR_QUICK_YEARS.map(Math.log10);
+    const [least, most] = PAIR_QUICK_YEARS.map(Real.log10);
     const found =
       mate.physics.orbit < PAIR_CLOSE && draw < PAIR_QUICK
-        ? YEAR * 10 ** (least + (most - least) * span)
+        ? YEAR * Real.pow(10, least + (most - least) * span)
         : Number.POSITIVE_INFINITY;
     quick.set(mate, found);
     return found;
@@ -1195,7 +1196,7 @@ function laid(world: number, plan: Plan): Laid {
     }
     const { orbit: born, stretch: oval } = moon.site;
     const { physics: held } = drafts[host];
-    const share = Math.cbrt((held.mass + held.lost) / (3 * sun.physics.mass));
+    const share = Real.cbrt((held.mass + held.lost) / (3 * sun.physics.mass));
     const { mass, radius } = moon.physics;
     const pulled = { mass, radius, fluid: wrapped(moon.physics) };
     const farAt = (age: number) => {
@@ -1261,7 +1262,7 @@ function laid(world: number, plan: Plan): Laid {
         own.at(time).orbit * (zone.centre.mass / zone.shine(time).mass);
       const year = (time: number) => yearOf(wide(time), zone.shine(time).mass);
       const record = changedAt(riding, mark.time, "freed", {
-        distance: (time) => wide(time) * (1 - own.at(time).stretch ** 2) ** 0.25,
+        distance: (time) => wide(time) * Real.pow(1 - Real.pow(own.at(time).stretch, 2), 0.25),
         stretch: (time) => own.at(time).stretch,
         year,
         month: year,
@@ -1282,7 +1283,7 @@ function laid(world: number, plan: Plan): Laid {
           draft.gone = true;
           return;
         }
-        const spread = (1 - drift.stretch ** 2) ** 0.25;
+        const spread = Real.pow(1 - Real.pow(drift.stretch, 2), 0.25);
         const { peak, young } = ground;
         const past = {
           star: zone.centre,
@@ -1428,7 +1429,7 @@ function laid(world: number, plan: Plan): Laid {
           {
             ...site,
             star: { ...star, glow: zone.shine(time).glow, age: time },
-            distance: wideAt(time, drift.orbit) * (1 - drift.stretch ** 2) ** 0.25,
+            distance: wideAt(time, drift.orbit) * Real.pow(1 - Real.pow(drift.stretch, 2), 0.25),
             lent: zone.beacons.reduce(
               (sum, { glow, far }) => sum + lightAt(glow(time), far(time)),
               0,
@@ -1454,7 +1455,7 @@ function laid(world: number, plan: Plan): Laid {
           if (before === null || grown === 1) {
             return Math.max(dayOf(spin, time), gaseous && own === lot ? leastAt(time) : 0);
           }
-          const tight = grown >= BORN_SHARE && before < quickest * grown ** -TIGHT;
+          const tight = grown >= BORN_SHARE && before < quickest * Real.pow(grown, -TIGHT);
           return Math.max(before, tight ? leastAt(time) : 0);
         };
         return spunAs(
@@ -1469,7 +1470,7 @@ function laid(world: number, plan: Plan): Laid {
         const free = recordOf(zone.shine, zone.marks, {
           distance: (time) => {
             const then = driftAt(time);
-            return wideAt(time, then.orbit) * (1 - then.stretch ** 2) ** 0.25;
+            return wideAt(time, then.orbit) * Real.pow(1 - Real.pow(then.stretch, 2), 0.25);
           },
           stretch: (time) => driftAt(time).stretch,
           year,
@@ -1512,7 +1513,7 @@ function laid(world: number, plan: Plan): Laid {
           ...site,
           orbit: drift.orbit,
           stretch: drift.stretch,
-          distance: drift.orbit * (1 - drift.stretch ** 2) ** 0.25,
+          distance: drift.orbit * Real.pow(1 - Real.pow(drift.stretch, 2), 0.25),
           ...(tied ? { pulls: kneadsAt(prime) } : {}),
         };
       };
@@ -1591,7 +1592,7 @@ function laid(world: number, plan: Plan): Laid {
         return framed(lot, {
           ...site,
           star: { ...star, glow: zone.shine(time).glow, age: time },
-          distance: wideAt(time, drift.orbit) * (1 - drift.stretch ** 2) ** 0.25,
+          distance: wideAt(time, drift.orbit) * Real.pow(1 - Real.pow(drift.stretch, 2), 0.25),
           lent: zone.beacons.reduce(
             (sum, { glow, far }) => sum + lightAt(glow(time), far(time)),
             0,
@@ -1723,13 +1724,13 @@ function laid(world: number, plan: Plan): Laid {
           return;
         }
         const part = Math.min(1, age / done);
-        const share = airborne ? part ** 3 : part;
+        const share = airborne ? Real.pow(part, 3) : part;
         const clear = ground.young ? STAR_CLEARANCE * ground.centre.radius : 0;
         if (share < BORN_SHARE || now * (1 - round) < clear) {
           draft.absent = true;
           return;
         }
-        fed = part < 1 && airborne ? (3 * part ** 2 * lot.mass) / done : 0;
+        fed = part < 1 && airborne ? (3 * Real.pow(part, 2) * lot.mass) / done : 0;
         const centre = ground.centre.mass;
         mine.round = round;
         const shifted = (seat: Row) => Math.abs(seat.now / seat.orbit - 1) > DRIFT_LEAST;
@@ -1761,7 +1762,7 @@ function laid(world: number, plan: Plan): Laid {
           }
           inner.draft.gone = true;
         }
-        const spread = (1 - round ** 2) ** 0.25;
+        const spread = Real.pow(1 - Real.pow(round, 2), 0.25);
         const reached = now * spread * ground.widened;
         const same =
           ground.widened === 1 && ground.centre.glow === star.glow && ground.lent === zone.lent;
@@ -1816,7 +1817,8 @@ function laid(world: number, plan: Plan): Laid {
             continue;
           }
           const until = spells[at + 1]?.from ?? age;
-          const ovalAt = (time: number) => Math.sqrt(1 - swept.mean(...around(time, unit)) ** -2);
+          const ovalAt = (time: number) =>
+            Math.sqrt(1 - Real.pow(swept.mean(...around(time, unit)), -2));
           swung = changedAt(swung, from, "swings", {
             distance: (time) => distance(time) / Math.sqrt(gainOf(stretch(time), ovalAt(time))),
             stretch: ovalAt,
@@ -1841,12 +1843,12 @@ function laid(world: number, plan: Plan): Laid {
             const near = ((orbit * star.mass) / centre) * (1 - widest);
             return Math.min(least, hillOf(near, birth.mass, centre));
           }, Number.POSITIVE_INFINITY);
-        const near = mine.now * (1 - most ** 2) ** 0.25;
+        const near = mine.now * Real.pow(1 - Real.pow(most, 2), 0.25);
         const { past } = here;
         here = {
           ...here,
           stretch: now,
-          distance: here.orbit * (1 - now ** 2) ** 0.25,
+          distance: here.orbit * Real.pow(1 - Real.pow(now, 2), 0.25),
           record: swung,
           past: {
             star,
@@ -2144,7 +2146,7 @@ function laid(world: number, plan: Plan): Laid {
               kept.reduce(
                 (girth, { physics }) =>
                   physics.orbit < link.orbit
-                    ? girth + (0.5 * physics.mass * physics.orbit ** 2) / natal.mass
+                    ? girth + (0.5 * physics.mass * Real.pow(physics.orbit, 2)) / natal.mass
                     : girth,
                 sway.bulge(time),
               ),
@@ -2160,7 +2162,7 @@ function laid(world: number, plan: Plan): Laid {
               ? { slant: null, plane: id, lean: 0 }
               : { slant: null, plane: null, lean: null };
           const apartOf = (one: number, other: number) =>
-            (CHAIN_APART * Math.cbrt((one + other) / (3 * natal.mass))) / 2;
+            (CHAIN_APART * Real.cbrt((one + other) / (3 * natal.mass))) / 2;
           const fits = (
             link: Link,
             orbit: number,
@@ -2383,7 +2385,7 @@ function laid(world: number, plan: Plan): Laid {
             let orbit = moon.orbit;
             for (const other of crowdAt(time)) {
               const wedge =
-                (RIM_CLEAR * MOONS_APART * Math.cbrt((moon.mass + other.mass) / (3 * natal.mass))) /
+                (RIM_CLEAR * MOONS_APART * Real.cbrt((moon.mass + other.mass) / (3 * natal.mass))) /
                 2;
               const inner = other.orbit * (1 - other.stretch);
               const least = (other.orbit * (1 + other.stretch + wedge)) / (1 - wedge);
@@ -2968,7 +2970,7 @@ function laid(world: number, plan: Plan): Laid {
           : tipped(orbitOf(id), draft.tilt, draws[id].swing),
     );
   }
-  const minorOf = ({ orbit, stretch }: Physics) => orbit * Math.sqrt(1 - stretch ** 2);
+  const minorOf = ({ orbit, stretch }: Physics) => orbit * Math.sqrt(1 - Real.pow(stretch, 2));
   const pullerOf = (star: Star, at: number) => {
     const draft = drafts[at];
     const first = star.kin[0] === undefined ? undefined : posts.get(star.kin[0])?.id;
@@ -2993,7 +2995,9 @@ function laid(world: number, plan: Plan): Laid {
               plane: orbitOf(at),
             },
           ]),
-    ].sort((left, right) => right.mass / right.reach ** 3 - left.mass / left.reach ** 3)[0];
+    ].sort(
+      (left, right) => right.mass / Real.pow(right.reach, 3) - left.mass / Real.pow(left.reach, 3),
+    )[0];
   };
   const bornPullerOf = (star: Star, at: number) => {
     const first = star.kin[0];
@@ -3021,7 +3025,9 @@ function laid(world: number, plan: Plan): Laid {
               plane: orbitOf(at),
             },
           ]),
-    ].sort((left, right) => right.mass / right.reach ** 3 - left.mass / left.reach ** 3)[0];
+    ].sort(
+      (left, right) => right.mass / Real.pow(right.reach, 3) - left.mass / Real.pow(left.reach, 3),
+    )[0];
   };
   const swings = createRandom(world ^ CYCLE_SALT);
   const swingNodes = new Map(
@@ -3051,7 +3057,7 @@ function laid(world: number, plan: Plan): Laid {
     const disk = poleAt(midplane.slant, midplane.node);
     const axis = poleAt(puller.plane.slant, puller.plane.node);
     const level = dot(axis, disk);
-    if (level ** 2 >= CYCLE_WINDOW) {
+    if (Real.pow(level, 2) >= CYCLE_WINDOW) {
       continue;
     }
     const host = star.physics;
@@ -3068,21 +3074,23 @@ function laid(world: number, plan: Plan): Laid {
       1 /
       (((2 * Math.PI) / yearOf(orbit, host.mass)) *
         (puller.mass / host.mass) *
-        (orbit / puller.reach) ** 3);
+        Real.pow(orbit / puller.reach, 3));
     const precessionOf = (orbit: number) =>
-      (3 * unitOf(orbit) * (GRAVITY * host.mass) ** 1.5) / (LIGHT_SPEED ** 2 * orbit ** 2.5);
+      (3 * unitOf(orbit) * Real.pow(GRAVITY * host.mass, 1.5)) /
+      (Real.pow(LIGHT_SPEED, 2) * Real.pow(orbit, 2.5));
     const startOf = (planet: Draft, stretch: number) => {
       const { apse } = draws[index.get(planet) ?? -1];
       const least = Math.max(stretch, CYCLE_LEAST);
       return {
-        j: mixed([disk, Math.sqrt(1 - least ** 2)]),
-        e: mixed([line, least * Math.cos(apse)], [across, least * Math.sin(apse)]),
+        j: mixed([disk, Math.sqrt(1 - Real.pow(least, 2))]),
+        e: mixed([line, least * Real.cos(apse)], [across, least * Real.sin(apse)]),
       };
     };
     const rigid = (orbit: number, inside: number, mass: number) =>
       puller.reach / orbit >=
-      RIGID_GAP * Math.cbrt(puller.mass / mass) * (inside / orbit) ** (-2 / 3);
-    const still = (orbit: number) => level ** 2 >= CYCLE_WINDOW - (4 / 15) * precessionOf(orbit);
+      RIGID_GAP * Real.cbrt(puller.mass / mass) * Real.pow(inside / orbit, -2 / 3);
+    const still = (orbit: number) =>
+      Real.pow(level, 2) >= CYCLE_WINDOW - (4 / 15) * precessionOf(orbit);
     const spellOf = (planet: Draft, from: number, orbit: number, stretch: number): Spell => {
       const unit = unitOf(orbit);
       const span = (NODE_REACH * Math.max(age, prime) - zone.airy) / unit;
@@ -3137,7 +3145,7 @@ function laid(world: number, plan: Plan): Laid {
           return;
         }
         held = time;
-        time = Math.min(age, origin * 10 ** (step / HOLD_STEPS));
+        time = Math.min(age, origin * Real.pow(10, step / HOLD_STEPS));
       }
       for (let halving = 0; halving < HOLD_HALVINGS && time > held; halving++) {
         const middle = (held + time) / 2;
@@ -3440,10 +3448,10 @@ function laid(world: number, plan: Plan): Laid {
     const cool = hot < 1 ? (regime - hot) / (1 - hot) : 0;
     const born =
       regime < hot
-        ? Math.acos(1 - 2 * size)
+        ? Real.acos(1 - 2 * size)
         : cool < SPIN_ALIGNED
-          ? SPIN_SPREAD * Math.sqrt(-2 * Math.log(1 - size))
-          : SPIN_TAIL[0] + (SPIN_TAIL[1] - SPIN_TAIL[0]) * size ** SPIN_TAIL[2];
+          ? SPIN_SPREAD * Math.sqrt(-2 * Real.log(1 - size))
+          : SPIN_TAIL[0] + (SPIN_TAIL[1] - SPIN_TAIL[0]) * Real.pow(size, SPIN_TAIL[2]);
     const mate =
       draft.held ??
       (draft.parent !== null && draft.physics.lock !== undefined ? draft.parent : null);
@@ -3465,7 +3473,7 @@ function laid(world: number, plan: Plan): Laid {
         ? 0
         : planets.reduce((sum, { physics }) => {
             const motion = (2 * Math.PI) / yearOf(physics.orbit, draft.physics.mass);
-            const share = (physics.orbit / puller.reach) ** 3;
+            const share = Real.pow(physics.orbit / puller.reach, 3);
             return (
               sum +
               momentOf(physics) *
@@ -3557,15 +3565,15 @@ function laid(world: number, plan: Plan): Laid {
     const slant = plane.slant;
     const turned = plane.node;
     const axis = (tilt: number, about: number): Vector => ({
-      x: Math.sin(tilt) * Math.sin(about),
-      y: Math.cos(tilt),
-      z: Math.sin(tilt) * Math.cos(about),
+      x: Real.sin(tilt) * Real.sin(about),
+      y: Real.cos(tilt),
+      z: Real.sin(tilt) * Real.cos(about),
     });
     const spin = spins.get(at);
     const natal = spin ?? (draft.tilt === null ? axis(slant, turned) : axis(draft.tilt, swing));
     const pole = draft.upright > 0 ? slerp(natal, axis(slant, turned), draft.upright) : natal;
-    const leaning = Math.acos(Math.max(-1, Math.min(1, pole.y)));
-    const about = (Math.atan2(pole.x, pole.z) + 2 * Math.PI) % (2 * Math.PI);
+    const leaning = Real.acos(Math.max(-1, Math.min(1, pole.y)));
+    const about = (Real.atan2(pole.x, pole.z) + 2 * Math.PI) % (2 * Math.PI);
     const free = draft.upright > 0 || spin !== undefined;
     const lie = {
       phase: lead === null ? placed : lead.phase,

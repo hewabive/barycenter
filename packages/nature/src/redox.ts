@@ -2,6 +2,7 @@ import { EARTH_MELT, EARTH_SEA } from "./carbon.ts";
 import { ERUPTED, type Flows, reducingVentedOf, ventedAlong, type Warmth } from "./heat.ts";
 import { type Cover, type Melt, oxygenShared, type Sea } from "./oxygen.ts";
 import { EARTH_GRAVITY, gravityOf, YEAR } from "./physics.ts";
+import * as Real from "./real.ts";
 import type { Physics } from "./types.ts";
 
 export interface Reductants {
@@ -84,7 +85,7 @@ const METHANE_HYDROGEN = 4;
 const METAMORPHIC_POWER = 1.7;
 export const CRUST_FERRIC = 0.1;
 const CRUST_IRON = 0.07;
-const DRY_OXIDISED = 10 ** -2.5;
+const DRY_OXIDISED = Real.pow(10, -2.5);
 const MELT_SULFUR = 800e-6 / 0.032065;
 const VENT_SULFUR = 1500e-6 / 0.032065;
 const VENT_SULFIDE = [264, 463, 268, 80, 0].map((ppm) => (ppm * 1e-6) / 0.03408 / VENT_SULFUR);
@@ -155,7 +156,7 @@ export function reductantsOf(
   return {
     volcanic,
     serpentine: plates ? SERPENTINE * melt * sea : 0,
-    metamorphic: METAMORPHIC * melt * (ratio / METAMORPHIC_RATIO) ** -METAMORPHIC_POWER,
+    metamorphic: METAMORPHIC * melt * Real.pow(ratio / METAMORPHIC_RATIO, -METAMORPHIC_POWER),
     sulfur: ERUPTED * melt * (sea * sulfurOf(floor) + (1 - sea) * sulfurOf(air)),
   };
 }
@@ -179,7 +180,7 @@ function pooledOf(
   return { magma: magma + melting - freezing, rock: rock - melting + freezing };
 }
 
-const LIVED_STRIDE = 10 ** 0.1;
+const LIVED_STRIDE = Real.pow(10, 0.1);
 const LIVED_DEPTH = 1e-30;
 const LIVED_HALVINGS = 50;
 
@@ -247,7 +248,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const now = step.flows;
   const melted = Math.max(0, now.melted - was.melted);
   const melt = span > 0 ? melted / span : 0;
-  const lost = -Math.expm1(
+  const lost = -Real.expm1(
     -Math.max(0, now.renewed - was.renewed + now.buried - was.buried + now.sunk - was.sunk),
   );
   const kept = Math.max(0, was.crust) * (1 - lost);
@@ -418,7 +419,7 @@ export function givingOf(physics: Physics, warmth: Warmth): Reductants | null {
     return null;
   }
   const sea = physics.bands?.flooded ?? 0;
-  const face = 4 * Math.PI * physics.radius ** 2;
+  const face = 4 * Math.PI * Real.pow(physics.radius, 2);
   const water = Math.max(0, physics.ice * physics.mass - vent.held);
   const floor = sea > 0 ? (gravityOf(physics.mass, physics.radius) * water) / (sea * face) : 0;
   return reductantsOf(

@@ -1,4 +1,5 @@
 import { SKY_LIGHT, seenGlow, starborn } from "./physics.ts";
+import * as Real from "./real.ts";
 import type { Step } from "./resonance.ts";
 import { poleAt } from "./swings.ts";
 import type { Body, Sketch, Vector } from "./types.ts";
@@ -98,7 +99,9 @@ export function treeOf(system: Sketch): Tree {
     });
     return { children, shares };
   });
-  const candles = system.bodies.map(({ physics }) => seenGlow(physics.heat) * physics.radius ** 2);
+  const candles = system.bodies.map(
+    ({ physics }) => seenGlow(physics.heat) * Real.pow(physics.radius, 2),
+  );
   const tree = { weights, families, sharers, candles };
   trees.set(system.bodies, tree);
   return tree;
@@ -128,19 +131,19 @@ export function posesOf(system: Sketch, lead: number, tick: number): Pose[] {
     const { ahead, sway, lane, year, phase } = system.bodies[id].shared ?? ALONE;
     const turn = phase + (2 * Math.PI * tick) / year;
     const pace = (2 * Math.PI) / year;
-    const sine = Math.sin(turn);
-    const cosine = Math.cos(turn);
+    const sine = Real.sin(turn);
+    const cosine = Real.cos(turn);
     const sharp = sway > Math.PI / 2 ? CHASE_SHARP : 0;
-    const blunt = Math.sqrt(1 - (sharp * sine) ** 2);
-    const wave = sharp > 0 ? Math.asin(sharp * sine) / Math.asin(sharp) : sine;
-    const surge = sharp > 0 ? (sharp * cosine) / (blunt * Math.asin(sharp)) : cosine;
+    const blunt = Math.sqrt(1 - Real.pow(sharp * sine, 2));
+    const wave = sharp > 0 ? Real.asin(sharp * sine) / Real.asin(sharp) : sine;
+    const surge = sharp > 0 ? (sharp * cosine) / (blunt * Real.asin(sharp)) : cosine;
     const share = weights[id] / whole;
     return {
       ahead,
       angle: ahead + sway * wave,
       gap: (-lane * cosine) / blunt,
       turning: sway * surge * pace,
-      parting: (lane * sine * pace * (1 - sharp ** 2)) / blunt ** 3,
+      parting: (lane * sine * pace * (1 - Real.pow(sharp, 2))) / Real.pow(blunt, 3),
       share,
     };
   });
@@ -168,7 +171,8 @@ export function poseOf(system: Sketch, id: number, tick: number): Pose {
 
 export function lampsOf(system: Sketch, id: number): Lamp[] {
   const { candles } = treeOf(system);
-  const wide = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2) ** 0.25;
+  const wide = ({ physics }: Body) =>
+    physics.orbit * Real.pow(1 - Real.pow(physics.stretch, 2), 0.25);
   const chain = (from: number) => {
     const line = [from];
     for (let up = system.bodies[from].parent; up !== null; up = system.bodies[up].parent) {
@@ -191,7 +195,7 @@ export function lampsOf(system: Sketch, id: number): Lamp[] {
       fork < own.length ? wide(system.bodies[own[fork]]) : 0,
       fork < other.length ? wide(system.bodies[other[fork]]) : 0,
     );
-    const seen = candles[source.id] / reach ** 2;
+    const seen = candles[source.id] / Real.pow(reach, 2);
     if (seen >= LAMP_LEAST * SKY_LIGHT) {
       lamps.push({ source: source.id, seen, reach });
     }
@@ -203,40 +207,40 @@ export function lampsAt(system: Sketch, id: number, tick: number): Lamp[] {
   const here = positionOf(system, id, tick, true);
   return lampsOf(system, id).map(({ source, seen, reach }) => {
     const there = positionOf(system, source, tick, true);
-    const apart = Math.hypot(there.x - here.x, there.y - here.y, there.z - here.z);
-    return { source, seen: seen * (reach / apart) ** 2, reach: apart };
+    const apart = Real.hypot(there.x - here.x, there.y - here.y, there.z - here.z);
+    return { source, seen: seen * Real.pow(reach / apart, 2), reach: apart };
   });
 }
 
 export function courseOf(body: Body, anomaly: number, real = false, scale = 1): Vector {
   const oval = body.physics.stretch;
   const reach = scale * (real ? body.physics.orbit : body.orbit);
-  const along = reach * (Math.cos(anomaly) - oval);
-  const across = reach * Math.sqrt(1 - oval ** 2) * Math.sin(anomaly);
-  const ahead = along * Math.cos(body.apse) - across * Math.sin(body.apse);
-  const aside = along * Math.sin(body.apse) + across * Math.cos(body.apse);
-  const flat = -aside * Math.cos(body.slant);
+  const along = reach * (Real.cos(anomaly) - oval);
+  const across = reach * Math.sqrt(1 - Real.pow(oval, 2)) * Real.sin(anomaly);
+  const ahead = along * Real.cos(body.apse) - across * Real.sin(body.apse);
+  const aside = along * Real.sin(body.apse) + across * Real.cos(body.apse);
+  const flat = -aside * Real.cos(body.slant);
   return {
-    x: ahead * Math.cos(body.node) + flat * Math.sin(body.node),
-    y: aside * Math.sin(body.slant),
-    z: flat * Math.cos(body.node) - ahead * Math.sin(body.node),
+    x: ahead * Real.cos(body.node) + flat * Real.sin(body.node),
+    y: aside * Real.sin(body.slant),
+    z: flat * Real.cos(body.node) - ahead * Real.sin(body.node),
   };
 }
 
 export function anomalyOf(body: Body, tick: number, shift = 0): number {
   const oval = body.physics.stretch;
   const mean = body.phase + (2 * Math.PI * tick) / body.year + shift;
-  const side = Math.sin(mean) < 0 ? -1 : 1;
+  const side = Real.sin(mean) < 0 ? -1 : 1;
   let anomaly =
-    oval > KEPLER_STEEP ? mean + KEPLER_LEAD * oval * side : mean + oval * Math.sin(mean);
-  const missed = () => Math.abs(anomaly - oval * Math.sin(anomaly) - mean);
+    oval > KEPLER_STEEP ? mean + KEPLER_LEAD * oval * side : mean + oval * Real.sin(mean);
+  const missed = () => Math.abs(anomaly - oval * Real.sin(anomaly) - mean);
   for (
     let step = 0;
     step < KEPLER_STEPS ||
     (step < KEPLER_MOST && missed() > KEPLER_EXACT * Math.max(1, Math.abs(mean)));
     step++
   ) {
-    anomaly -= (anomaly - oval * Math.sin(anomaly) - mean) / (1 - oval * Math.cos(anomaly));
+    anomaly -= (anomaly - oval * Real.sin(anomaly) - mean) / (1 - oval * Real.cos(anomaly));
   }
   return anomaly;
 }
@@ -323,21 +327,21 @@ export function heatAt(system: Sketch, id: number, tick: number): number {
   if (path.parent === null || oval <= 0 || hottest - coldest <= 0) {
     return heat;
   }
-  const even = (1 - oval ** 2) ** 0.25;
+  const even = Real.pow(1 - Real.pow(oval, 2), 0.25);
   const share = (reach: number) => Math.sqrt(even / reach);
   const { shift } = poseOf(system, path.id, tick);
-  const now = share(1 - oval * Math.cos(anomalyOf(path, tick, shift)));
+  const now = share(1 - oval * Real.cos(anomalyOf(path, tick, shift)));
   return now >= 1
     ? heat + ((hottest - heat) * (now - 1)) / (share(1 - oval) - 1)
     : heat - ((heat - coldest) * (1 - now)) / (1 - share(1 + oval));
 }
 
 export function poleOf(body: Body): Vector {
-  const lean = Math.sin(body.tilt);
+  const lean = Real.sin(body.tilt);
   return {
-    x: lean * Math.sin(body.swing),
-    y: Math.cos(body.tilt),
-    z: lean * Math.cos(body.swing),
+    x: lean * Real.sin(body.swing),
+    y: Real.cos(body.tilt),
+    z: lean * Real.cos(body.swing),
   };
 }
 
@@ -346,11 +350,11 @@ export function midplaneOf(body: Body): Vector {
 }
 
 export function planeOf(body: Body): Vector {
-  const lean = Math.sin(body.slant);
+  const lean = Real.sin(body.slant);
   return {
-    x: lean * Math.sin(body.node),
-    y: Math.cos(body.slant),
-    z: lean * Math.cos(body.node),
+    x: lean * Real.sin(body.node),
+    y: Real.cos(body.slant),
+    z: lean * Real.cos(body.node),
   };
 }
 

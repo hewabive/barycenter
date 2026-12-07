@@ -104,7 +104,7 @@ const MELTED: [seed: number, name: string][] = [
   [47, "Hax"],
   [57, "Tashan"],
   [61, "Rimia"],
-  [1031, "Keven"],
+  [1031, "Zevem"],
   [1050, "Riis"],
 ];
 

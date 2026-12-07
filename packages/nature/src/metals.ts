@@ -12,6 +12,7 @@ import {
   starSpan,
   starStages,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import { METAL_SHIFTS } from "./shifts.ts";
 
 export interface MetalStar {
@@ -81,7 +82,7 @@ function alongMetals(values: number[], metals: number): number {
   const wide = METALS[index + 1] - METALS[index];
   const share = (metals - METALS[index]) / wide;
   const [from, to] = [slopeAt(values, index) * wide, slopeAt(values, index + 1) * wide];
-  const [square, cube] = [share ** 2, share ** 3];
+  const [square, cube] = [Real.pow(share, 2), Real.pow(share, 3)];
   return (
     values[index] * (2 * cube - 3 * square + 1) +
     from * (cube - 2 * square + share) +
@@ -96,7 +97,7 @@ function shiftsOf(suns: number, metals: number): Shifts {
   const [light, heavy] = [stars[above - 1], stars[above]];
   const part = Math.max(
     0,
-    Math.min(1, Math.log(suns / light.suns) / Math.log(heavy.suns / light.suns)),
+    Math.min(1, Real.log(suns / light.suns) / Real.log(heavy.suns / light.suns)),
   );
   const read = (low: number[], high: number[], unit: number, at: (row: number[]) => number) =>
     unit * (at(low) + (at(high) - at(low)) * part);
@@ -137,11 +138,11 @@ function trackFor(born: number, metals: number): MetalTrack {
   const sun = [dawn, main, climbed, relit, last];
   const ends = [dawn];
   for (const [stage, span] of spans.entries()) {
-    ends.push(ends[stage] + (sun[stage + 1] - sun[stage]) * 10 ** span);
+    ends.push(ends[stage] + (sun[stage + 1] - sun[stage]) * Real.pow(10, span));
   }
   const placeOf = (age: number): Place => {
     if (age < dawn) {
-      return { clock: age, shifts: between([...YOUNG, 0], Math.log10(age / dawn)) };
+      return { clock: age, shifts: between([...YOUNG, 0], Real.log10(age / dawn)) };
     }
     const stage = ends.findIndex((end, index) => index > 0 && age <= end) - 1;
     if (stage < 0) {
@@ -158,8 +159,8 @@ function trackFor(born: number, metals: number): MetalTrack {
   const shifted = (place: Place): MetalStar => {
     const life = lifeOf(born, place.clock);
     const [brighter, wider] = shiftOf(place);
-    const glow = life.glow * 10 ** brighter;
-    const radius = life.radius * 10 ** wider;
+    const glow = life.glow * Real.pow(10, brighter);
+    const radius = life.radius * Real.pow(10, wider);
     return { mass: life.mass, radius, glow, heat: starHeat(glow, radius) };
   };
   const ageOf = (stage: number, clock: number) => {
@@ -180,7 +181,7 @@ function trackFor(born: number, metals: number): MetalTrack {
   const finished = shiftOf(placeOf(ends[4]));
   const plainly = settledOf(born);
   const [lit, widened] = shiftOf(placeOf(ageAt(plainly.at)));
-  const [glow, radius] = [plainly.glow * 10 ** lit, plainly.radius * 10 ** widened];
+  const [glow, radius] = [plainly.glow * Real.pow(10, lit), plainly.radius * Real.pow(10, widened)];
   return {
     dawn,
     ends: ends.slice(1),
@@ -190,7 +191,10 @@ function trackFor(born: number, metals: number): MetalTrack {
       const place = placeOf(Math.min(Math.max(age, dawn), stages[0]));
       const plain = mainOf(born, place.clock);
       const [brighter, wider] = shiftOf(place);
-      return { radius: plain.radius * 10 ** wider, glow: plain.glow * 10 ** brighter };
+      return {
+        radius: plain.radius * Real.pow(10, wider),
+        glow: plain.glow * Real.pow(10, brighter),
+      };
     },
     at: (age) => shifted(placeOf(age)),
     clock: (age) => placeOf(age).clock,
@@ -200,15 +204,25 @@ function trackFor(born: number, metals: number): MetalTrack {
       const place = placeOf(age);
       const own = lifeOf(born, place.clock);
       const [brighter, wider] = shiftOf(place);
-      const glow = own.glow * 10 ** brighter;
-      const radius = own.radius * 10 ** wider;
+      const glow = own.glow * Real.pow(10, brighter);
+      const radius = own.radius * Real.pow(10, wider);
       if (own.spent > 0) {
         const [kept, wide] = finished;
-        return { ...own, swell: own.swell * 10 ** wide, peak: own.peak * 10 ** kept };
+        return {
+          ...own,
+          swell: own.swell * Real.pow(10, wide),
+          peak: own.peak * Real.pow(10, kept),
+        };
       }
       if (age <= stages[0]) {
         const [kept, wide] = age < dawn ? settled : [brighter, wider];
-        return { ...own, glow, radius, swell: own.swell * 10 ** wide, peak: own.peak * 10 ** kept };
+        return {
+          ...own,
+          glow,
+          radius,
+          swell: own.swell * Real.pow(10, wide),
+          peak: own.peak * Real.pow(10, kept),
+        };
       }
       let [swell, peak] = [radius, glow];
       for (let index = 0; index < rims.length && stages[index] < age; index++) {

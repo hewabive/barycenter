@@ -8,6 +8,7 @@ import {
   RADIATION,
   WEIGHT_LIST,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import { GASES, type Limb } from "./types.ts";
 import { WATER_CRITICAL } from "./vapor.ts";
 
@@ -105,9 +106,9 @@ const LIMB_LEVELS = 64;
 const LIMB_TURNS = 24;
 const WATER = GASES.indexOf("water");
 
-const LOG_SENT = SENT.map(Math.log);
-const LOG_PRESSED = PRESSED.map(Math.log);
-const LOG_GROUNDS = GROUNDS.map((star) => star.map((row) => row.map(Math.log)));
+const LOG_SENT = SENT.map(Real.log);
+const LOG_PRESSED = PRESSED.map(Real.log);
+const LOG_GROUNDS = GROUNDS.map((star) => star.map((row) => row.map(Real.log)));
 
 function seatOf(nodes: number[], value: number): number {
   let seat = 0;
@@ -139,12 +140,12 @@ function thickGround(sent: number, pressed: number, hue: number): number {
   const near = gridded(LOG_GROUNDS[seat], light, pressed);
   const found = near + (gridded(LOG_GROUNDS[seat + 1], light, pressed) - near) * share;
   if (sent <= light && hue >= star) {
-    return Math.exp(found);
+    return Real.exp(found);
   }
-  const bare = (sent - Math.log(RADIATION)) / 4;
-  const black = (light - Math.log(RADIATION)) / 4;
-  const part = (found - black) / (Math.log(star) - black);
-  return Math.exp(bare + part * Math.max(0, Math.log(hue) - bare));
+  const bare = (sent - Real.log(RADIATION)) / 4;
+  const black = (light - Real.log(RADIATION)) / 4;
+  const part = (found - black) / (Real.log(star) - black);
+  return Real.exp(bare + part * Math.max(0, Real.log(hue) - bare));
 }
 
 export interface Company {
@@ -179,34 +180,36 @@ export function litGround(
   hue: number,
   company = ALONE,
 ): number {
-  const bare = (sent / RADIATION) ** 0.25;
+  const bare = Real.pow(sent / RADIATION, 0.25);
   const column = (steam * EARTH_GRAVITY) / pull;
   if (!(column > 0)) {
     return bare;
   }
-  const light = Math.log(sent);
+  const light = Real.log(sent);
   const heldAt = (pressed: number) =>
-    (Math.max(bare, thickGround(light, pressed, hue)) / bare) ** 4 - 1;
+    Real.pow(Math.max(bare, thickGround(light, pressed, hue)) / bare, 4) - 1;
   const laid = Math.max(steam, (PRESSED[0] * pull) / EARTH_GRAVITY);
   const read = Math.max(PRESSED[0], (widenedAs(laid, company) * EARTH_GRAVITY) / pull);
-  const over = heldAt(Math.log(read));
-  const lift = (1 + over) ** 0.25 - 1;
-  const held = over * (laid / (laid + company.weight)) ** (DILUTED * lift);
+  const over = heldAt(Real.log(read));
+  const lift = Real.pow(1 + over, 0.25) - 1;
+  const held = over * Real.pow(laid / (laid + company.weight), DILUTED * lift);
   if (column >= PRESSED[0]) {
-    return bare * (1 + held) ** 0.25;
+    return bare * Real.pow(1 + held, 0.25);
   }
   const least = heldAt(LOG_PRESSED[0]);
   const next = heldAt(LOG_PRESSED[1]);
   const power =
     next > least && least > 0
-      ? Math.log(next / least) / (LOG_PRESSED[1] - LOG_PRESSED[0])
+      ? Real.log(next / least) / (LOG_PRESSED[1] - LOG_PRESSED[0])
       : THIN_POWER;
-  return bare * (1 + held * (column / PRESSED[0]) ** Math.max(THIN_POWER, power)) ** 0.25;
+  return (
+    bare * Real.pow(1 + held * Real.pow(column / PRESSED[0], Math.max(THIN_POWER, power)), 0.25)
+  );
 }
 
 export function reachedUnder(steam: number, pull: number): number {
   const [half, steep] = REACHED;
-  return 1 / (1 + ((steam * EARTH_GRAVITY) / pull / half) ** steep);
+  return 1 / (1 + Real.pow((steam * EARTH_GRAVITY) / pull / half, steep));
 }
 
 export interface Beneath {
@@ -231,11 +234,11 @@ interface Hiding {
 
 function hidingOf(column: number): Hiding {
   const [base, slope, bend] = HIDDEN;
-  const log = Math.log(column / HIDDEN_AT);
+  const log = Real.log(column / HIDDEN_AT);
   const bent = Math.max(log, (1 - slope) / (2 * bend));
   return {
-    depth: Math.exp(base + slope * bent + bend * bent * bent + log - bent),
-    shown: -Math.expm1(log - bent),
+    depth: Real.exp(base + slope * bent + bend * bent * bent + log - bent),
+    shown: -Real.expm1(log - bent),
   };
 }
 
@@ -243,14 +246,17 @@ function heldIn(lit: number, flow: number, column: number): number {
   const [middle, steep] = HIDDEN_HEAT;
   const { depth, shown } = hidingOf(column);
   const most = (0.75 * flow * depth) / RADIATION;
-  const cold = lit ** 4 + (shown * flow) / RADIATION;
-  const least = cold ** 0.25;
-  let heat = Math.min((cold + most) ** 0.25, least + (most * middle ** steep) ** (1 / (4 + steep)));
+  const cold = Real.pow(lit, 4) + (shown * flow) / RADIATION;
+  const least = Real.pow(cold, 0.25);
+  let heat = Math.min(
+    Real.pow(cold + most, 0.25),
+    least + Real.pow(most * Real.pow(middle, steep), 1 / (4 + steep)),
+  );
   for (let turn = 0; turn < TURNS; turn++) {
-    const thin = (heat / middle) ** steep;
-    const over = heat ** 4 - cold;
+    const thin = Real.pow(heat / middle, steep);
+    const over = Real.pow(heat, 4) - cold;
     const miss = over * (1 + thin) - most;
-    const moved = miss / (4 * heat ** 3 * (1 + thin) + (over * steep * thin) / heat);
+    const moved = miss / (4 * Real.pow(heat, 3) * (1 + thin) + (over * steep * thin) / heat);
     heat -= moved;
     if (Math.abs(moved) <= CLOSE * heat) {
       break;
@@ -275,8 +281,8 @@ function heatedGround(lit: number, flow: number, steam: number, pull: number): n
 function letOut(lit: number, ground: number, column: number): number {
   const [middle, steep] = HIDDEN_HEAT;
   const { depth, shown } = hidingOf(column);
-  const held = (0.75 * depth) / (1 + (ground / middle) ** steep) + shown;
-  return (RADIATION * (ground ** 4 - lit ** 4)) / held;
+  const held = (0.75 * depth) / (1 + Real.pow(ground / middle, steep)) + shown;
+  return (RADIATION * (Real.pow(ground, 4) - Real.pow(lit, 4))) / held;
 }
 
 export function letThrough(lit: number, ground: number, steam: number, pull: number): number {
@@ -292,7 +298,7 @@ export function letThrough(lit: number, ground: number, steam: number, pull: num
 export function passedAt({ own, still, stir, lid }: Beneath, rock: number, ground: number): number {
   const drop = Math.max(0, rock - ground);
   const led = still * drop;
-  return own + Math.max(led, Math.min(stir * drop ** (4 / 3), lid));
+  return own + Math.max(led, Math.min(stir * Real.pow(drop, 4 / 3), lid));
 }
 
 export function deepGround(lit: number, beneath: Beneath, steam: number, pull: number): number {
@@ -396,10 +402,10 @@ function approached(
     const taken = Math.abs(after - stored);
     const bend = then / pace - 1;
     const steady = Math.abs(bend) < CLOSE;
-    const time = (taken / pace) * (steady ? 1 : Math.log1p(bend) / bend);
+    const time = (taken / pace) * (steady ? 1 : Real.log1p(bend) / bend);
     if (time >= left) {
       const run = (left * pace) / taken;
-      const part = steady ? run : Math.expm1(run * bend) / bend;
+      const part = steady ? run : Real.expm1(run * bend) / bend;
       return { ground: heldAt(ground, next, part, held), left: 0 };
     }
     left -= time;
@@ -461,7 +467,7 @@ interface Rung {
 function rungsOf(veil: Veil): Rung[] {
   const { mass, radius, air, gases, heat, sent, hue, beneath, lag } = veil;
   const wet = gases[WATER] ?? 0;
-  const pull = (GRAVITY * mass) / radius ** 2;
+  const pull = (GRAVITY * mass) / Real.pow(radius, 2);
   const company = companyOf(gases);
   const flow = passedAt(beneath, rockHeatAt(beneath.rock, wet * air), heat);
   const litAt = (pressure: number) => {
@@ -479,17 +485,20 @@ function rungsOf(veil: Veil): Rung[] {
     const gain = (at: number) => flow - letThrough(lit, at, steam, pull);
     return approached(footOf(steam, lag.ground, wet * air), end, lag.span, held, gain).ground;
   };
-  const spare = heat ** 4 - steamAt(air) ** 4;
+  const spare = Real.pow(heat, 4) - Real.pow(steamAt(air), 4);
   const most = lag !== undefined && heat < litAt(air) ? Number.POSITIVE_INFINITY : heat;
   let dry = 0;
   for (let index = 0; index < gases.length; index++) {
     dry += index === WATER ? 0 : (gases[index] * BOLTZMANN) / (WEIGHT_LIST[index] * DALTON);
   }
   const vapor = BOLTZMANN / (WEIGHT_LIST[WATER] * DALTON);
-  const step = Math.log(air / LIMB) / LIMB_LEVELS;
+  const step = Real.log(air / LIMB) / LIMB_LEVELS;
   return Array.from({ length: LIMB_LEVELS }, (_, level) => {
-    const pressure = air * Math.exp(-(level + 0.5) * step);
-    const laid = Math.max(0, steamAt(pressure) ** 4 + (spare * pressure) / air) ** 0.25;
+    const pressure = air * Real.exp(-(level + 0.5) * step);
+    const laid = Real.pow(
+      Math.max(0, Real.pow(steamAt(pressure), 4) + (spare * pressure) / air),
+      0.25,
+    );
     const warm = Math.min(most, laid);
     const dense = pressure >= WATER_DENSE_FROM;
     const thick = dense ? pressure / waterDense(pressure, warm) : vapor * warm;
@@ -509,7 +518,7 @@ function climbed(rungs: Rung[], from: number, step: number, below: number, radiu
       const edge = dense ? Number.POSITIVE_INFINITY : held / (2 * swell);
       return { mass: dense ? Number.POSITIVE_INFINITY : mass, radius: edge, heat };
     }
-    mass += (4 * Math.PI * pressure * span) / (held * ((inverse + next) / 2) ** 4);
+    mass += (4 * Math.PI * pressure * span) / (held * Real.pow((inverse + next) / 2, 4));
     inverse = next;
   }
   return { mass, radius: 1 / inverse, heat: rungs[rungs.length - 1].heat };
@@ -521,7 +530,7 @@ export function limbOf(veil: Veil): Limb | null {
     return null;
   }
   const rungs = rungsOf(veil);
-  const step = Math.log(air / LIMB) / LIMB_LEVELS;
+  const step = Real.log(air / LIMB) / LIMB_LEVELS;
   const below = mass * (1 - air / columnOf(mass, radius));
   let deep = 0;
   let shallow = LIMB_LEVELS;

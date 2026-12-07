@@ -168,7 +168,7 @@ test("steam stays with a body that binds it, however hot the top of its air", ()
 });
 
 const ONCE_ALTERNATING: [seed: number, name: string][] = [
-  [121, "Motun"],
+  [121, "Nomith"],
   [156, "Tarar"],
   [169, "Arlin"],
 ];

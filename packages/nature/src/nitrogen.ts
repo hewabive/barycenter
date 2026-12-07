@@ -1,4 +1,5 @@
 import { EARTH_AIR } from "./physics.ts";
+import * as Real from "./real.ts";
 
 export const NITROGEN_PER_CARBON = 14.007 / (12.011 * 49);
 export const NITROGEN_SPREAD = 0.1;
@@ -25,7 +26,7 @@ export function frozenNitrogen(
     return { air: 0, rock: 0 };
   }
   const buffer = Math.max(redox - MAGMA_BELOW, MAGMA_LEAST);
-  const bound = 10 ** (SOLUBLE[0] * buffer + SOLUBLE[1]);
+  const bound = Real.pow(10, SOLUBLE[0] * buffer + SOLUBLE[1]);
   const trapped = TRAPPED * mantle * PER_MILLION;
   const square = (EARTH_AIR * face) / pull + trapped * DISSOLVED;
   const linear = trapped * bound;

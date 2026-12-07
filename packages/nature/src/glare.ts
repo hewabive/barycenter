@@ -15,11 +15,12 @@ import {
   turnover,
   YEAR,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import type { Ultraviolet } from "./types.ts";
 
 export type { Ultraviolet };
 
-const XRAY = [10 ** -3.13, 0.16, 2.7];
+const XRAY = [Real.pow(10, -3.13), 0.16, 2.7];
 const STIRRED_TURNS = [2.33, 1.5, 0.31, 0.5];
 const STIRRED_LEAST = 0.08;
 const EUV_NEAR = [2.04, 0.681];
@@ -28,7 +29,7 @@ const FLUX_UNIT = 1e-3;
 const SENTS_KEPT = 4096;
 const LYMAN = [3.97, 0.375];
 const LYMAN_SHARE = 0.83;
-const MAGNESIUM = [10 ** -3.99, 0.2, 1.86];
+const MAGNESIUM = [Real.pow(10, -3.99), 0.2, 1.86];
 const BANDS = [
   [100e-9, 200e-9, 0.833, 0.833],
   [200e-9, 280e-9, 0.885, 0.844],
@@ -55,13 +56,13 @@ export const DARK: Ultraviolet = {
 
 export function xrayShare(rossby: number): number {
   const [full, from, fall] = XRAY;
-  return full * Math.min(1, (rossby / from) ** -fall);
+  return full * Math.min(1, Real.pow(rossby / from, -fall));
 }
 
 export function stirredTurn(mass: number): number {
   const [base, slope, bend, most] = STIRRED_TURNS;
   const suns = Math.max(STIRRED_LEAST, mass / SUN_MASS);
-  return suns > most ? 0 : DAY * 10 ** (base - slope * suns + bend * suns ** 2);
+  return suns > most ? 0 : DAY * Real.pow(10, base - slope * suns + bend * Real.pow(suns, 2));
 }
 
 export function activeRossby(mass: number, heat: number, day: number): number {
@@ -69,27 +70,28 @@ export function activeRossby(mass: number, heat: number, day: number): number {
 }
 
 export function hardFrom(xray: number, radius: number): number {
-  const surface = 4 * Math.PI * radius ** 2;
+  const surface = 4 * Math.PI * Real.pow(radius, 2);
   const flux = xray / surface / FLUX_UNIT;
   if (!(flux > 0)) {
     return 0;
   }
-  const near = 10 ** (EUV_NEAR[0] + EUV_NEAR[1] * Math.log10(flux));
-  const far = 10 ** (EUV_FAR[0] + EUV_FAR[1] * Math.log10(near));
+  const near = Real.pow(10, EUV_NEAR[0] + EUV_NEAR[1] * Real.log10(flux));
+  const far = Real.pow(10, EUV_FAR[0] + EUV_FAR[1] * Real.log10(near));
   return xray + (near + far) * FLUX_UNIT * surface;
 }
 
 export function lymanFrom(xray: number, radius: number): number {
-  const surface = 4 * Math.PI * radius ** 2;
+  const surface = 4 * Math.PI * Real.pow(radius, 2);
   const flux = xray / surface / FLUX_UNIT;
-  return flux > 0 ? 10 ** (LYMAN[0] + LYMAN[1] * Math.log10(flux)) * FLUX_UNIT * surface : 0;
+  return flux > 0 ? Real.pow(10, LYMAN[0] + LYMAN[1] * Real.log10(flux)) * FLUX_UNIT * surface : 0;
 }
 
 export function flaresOf(glow: number, xray: number): number[] {
   const [rate, energy, lit, slope, power] = FLARES;
-  const stirred = (xray / glow / XRAY[0]) ** power;
+  const stirred = Real.pow(xray / glow / XRAY[0], power);
   return FLARE_ENERGIES.map(
-    (above) => rate * (glow / SUN_GLOW) ** lit * (above / energy) ** (1 - slope) * stirred,
+    (above) =>
+      rate * Real.pow(glow / SUN_GLOW, lit) * Real.pow(above / energy, 1 - slope) * stirred,
   );
 }
 
@@ -107,13 +109,13 @@ export function glareOf(life: Pick<Life, "mass" | "radius" | "glow">, day: numbe
   const rossby = activeRossby(life.mass, heat, day);
   const xray = xrayShare(rossby) * life.glow;
   const [full, from, fall] = MAGNESIUM;
-  const magnesium = full * Math.min(1, (rossby / from) ** -fall) * life.glow;
+  const magnesium = full * Math.min(1, Real.pow(rossby / from, -fall)) * life.glow;
   const [hot, warm, cool] = DIMMED_HEAT;
   const cooled = Math.max(0, Math.min(1, (warm - heat) / (warm - cool)));
   const heated = Math.max(0, Math.min(1, (heat - warm) / (hot - warm)));
   const [far, c, b, a] = BANDS.map(([shortest, longest, sunny, dim]) => {
     const dimmed = sunny + (dim - sunny) * cooled + (1 - sunny) * heated;
-    return planckShare(dimmed * heat, shortest, longest) * life.glow * dimmed ** 4;
+    return planckShare(dimmed * heat, shortest, longest) * life.glow * Real.pow(dimmed, 4);
   });
   return {
     rossby,

@@ -1,6 +1,7 @@
 import { flattenedOf, fullOf, limitOf, softOf } from "./figure.ts";
 import { ASTRONOMICAL_UNIT, densityOf, EARTH_MASS, GRAVITY } from "./physics.ts";
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 import type { Vector } from "./types.ts";
 import { add, cross, dot, lengthOf, normalize, scale } from "./vector.ts";
 
@@ -18,7 +19,7 @@ const VAPOR = { rock: 3.5, ice: 23 };
 const VAPOR_KEPT = { rock: 0.2, ice: 0.06 };
 const THROWN = 0.05;
 const SHED_MOST = 0.5;
-const INTACT_GRAZE = [Math.sin(Math.PI / 4), Math.sin((65 * Math.PI) / 180)];
+const INTACT_GRAZE = [Real.sin(Math.PI / 4), Real.sin((65 * Math.PI) / 180)];
 const INTACT_SHARES = [
   [1e-3, 1e-1],
   [0.044, 0.163],
@@ -72,31 +73,37 @@ const STILL: Vector = { x: 0, y: 0, z: 0 };
 
 export function isolationOf(orbit: number): number {
   const [usual, power] = ISOLATED;
-  return usual * (orbit / ASTRONOMICAL_UNIT) ** power;
+  return usual * Real.pow(orbit / ASTRONOMICAL_UNIT, power);
 }
 
 export function mergingPace(share: number, graze: number): number {
-  const uneven = (1 - 2 * share) ** 2;
-  const steep = (1 - graze) ** 2.5;
+  const uneven = Real.pow(1 - 2 * share, 2);
+  const steep = Real.pow(1 - graze, 2.5);
   const [both, unlike, alone, least] = MERGING;
   return both * uneven * steep + unlike * uneven + alone * steep + least;
 }
 
 function angleOf(cosine: number): number {
-  return Math.acos(Math.max(-1, Math.min(1, cosine)));
+  return Real.acos(Math.max(-1, Math.min(1, cosine)));
 }
 
 function metOf(away: number, target: number, impactor: number): number {
   let met = 0;
   for (let slice = 0; slice < SLICES; slice++) {
-    const wide = impactor * Math.sin(((slice + 0.5) * Math.PI) / SLICES);
+    const wide = impactor * Real.sin(((slice + 0.5) * Math.PI) / SLICES);
     const deep = (wide * Math.PI) / SLICES;
     if (away + wide <= target) {
-      met += Math.PI * wide ** 2 * deep;
+      met += Math.PI * Real.pow(wide, 2) * deep;
     } else if (away - wide < target) {
-      const inner = angleOf((away ** 2 + wide ** 2 - target ** 2) / (2 * away * wide));
-      const outer = angleOf((away ** 2 + target ** 2 - wide ** 2) / (2 * away * target));
-      met += (target ** 2 * outer + wide ** 2 * inner - away * wide * Math.sin(inner)) * deep;
+      const inner = angleOf(
+        (Real.pow(away, 2) + Real.pow(wide, 2) - Real.pow(target, 2)) / (2 * away * wide),
+      );
+      const outer = angleOf(
+        (Real.pow(away, 2) + Real.pow(target, 2) - Real.pow(wide, 2)) / (2 * away * target),
+      );
+      met +=
+        (Real.pow(target, 2) * outer + Real.pow(wide, 2) * inner - away * wide * Real.sin(inner)) *
+        deep;
     }
   }
   return met;
@@ -115,17 +122,17 @@ export function passedOf(graze: number, target: number, impactor: number): numbe
 export function diskOf(share: number, graze: number, target: number, impactor: number): number {
   const [most, usual, power] = DISK;
   const passed = share * passedOf(graze, target, impactor);
-  return most * (usual / share) ** power * passed ** 2;
+  return most * Real.pow(usual / share, power) * Real.pow(passed, 2);
 }
 
 export function vaporOf(mass: number, share: number, icy: boolean): number {
   const heat = VAPOR[icy ? "ice" : "rock"];
-  return 1 - Math.exp((-heat * share * (1 - share) * mass) / EARTH_MASS);
+  return 1 - Real.exp((-heat * share * (1 - share) * mass) / EARTH_MASS);
 }
 
 export function layingOrbit(mass: number, radius: number, icy: boolean): number {
   const grain = GRAIN[icy ? "ice" : "rock"];
-  return LAID.reach * ROCHE * radius * Math.cbrt(densityOf(mass, radius) / grain);
+  return LAID.reach * ROCHE * radius * Real.cbrt(densityOf(mass, radius) / grain);
 }
 
 function intactOf(share: number, graze: number, shy: number, luck: number): [number, number] {
@@ -133,7 +140,7 @@ function intactOf(share: number, graze: number, shy: number, luck: number): [num
     return [share, CAUGHT_REACH];
   }
   const [least, most] = INTACT_SHARES[graze < INTACT_GRAZE[1] ? 0 : 1];
-  const part = least * (most / least) ** luck;
+  const part = least * Real.pow(most / least, luck);
   return [Math.min(share, part / (1 + part)), INTACT_REACH];
 }
 
@@ -179,7 +186,7 @@ export function strikeOf(strike: Strike): Struck {
   };
   const { disk, part, orbit, thrown, whole: intact } = born();
   const flat = flattenedOf(limitOf(turning), turning, softOf(turning));
-  const wide = radius * (1 - flat) ** (-1 / 3);
+  const wide = radius * Real.pow(1 - flat, -1 / 3);
   const leftBy = (kept: boolean, shed: number) => {
     const moon = kept ? whole * part : 0;
     const flung = kept ? whole * thrown : 0;
@@ -218,7 +225,7 @@ export function strikeOf(strike: Strike): Struck {
 }
 
 function normal(random: Random): number {
-  return Math.sqrt(-2 * Math.log(1 - random.next())) * Math.cos(2 * Math.PI * random.next());
+  return Math.sqrt(-2 * Real.log(1 - random.next())) * Real.cos(2 * Math.PI * random.next());
 }
 
 function anyVector(random: Random): Vector {
@@ -245,13 +252,13 @@ export function anyhow(random: Random, spin: number): Vector {
 export function drawStrike(random: Random, body: Merging): Strike {
   const { mass, radius, turning, icy, calm, spin } = body;
   const [least, most] = SHARES;
-  const share = least * (most / least) ** random.next();
+  const share = least * Real.pow(most / least, random.next());
   const graze = Math.sqrt(random.next());
-  const haste = HASTE * Math.log(1 - random.next());
+  const haste = HASTE * Real.log(1 - random.next());
   const pace = calm ? 1 : Math.sqrt(1 - haste);
   const [target, impactor] = [1 - share, share].map((part) => ({
     mass: part * mass,
-    radius: Math.cbrt(part) * radius,
+    radius: Real.cbrt(part) * radius,
     spin: STILL,
   }));
   const apart = target.radius + impactor.radius;
@@ -260,7 +267,7 @@ export function drawStrike(random: Random, body: Merging): Strike {
     target: { ...target, spin },
     impactor,
     offset: { x: apart, y: 0, z: 0 },
-    rate: { x: -swift * Math.sqrt(1 - graze ** 2), y: swift * graze, z: 0 },
+    rate: { x: -swift * Math.sqrt(1 - Real.pow(graze, 2)), y: swift * graze, z: 0 },
     radius,
     turning,
     icy,

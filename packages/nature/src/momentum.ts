@@ -1,5 +1,6 @@
 import { breakOf, fullOf, quickenedOf, rateOf, storeOf } from "./figure.ts";
 import { READ_MOST } from "./physics.ts";
+import * as Real from "./real.ts";
 import { eventful } from "./record.ts";
 import type { Bearer, Piece } from "./tides.ts";
 
@@ -104,7 +105,7 @@ export function framesOf(bearer: Bearer): Frame[] {
     const frame = {
       mass: stage.mass,
       width: stage.mass / first.mass,
-      unit: stage.mass * stage.radius ** 2 * pace,
+      unit: stage.mass * Real.pow(stage.radius, 2) * pace,
       pace,
       turning: bearer.turning,
       bid,
@@ -155,14 +156,14 @@ function strandAt(strands: Strand[], time: number): Strand {
 export function spinOf(bearer: Bearer, strands: Strand[], until = NEVER): Spin {
   const frames = framesOf(bearer);
   const orbitOf = (strand: Strand, since: number) =>
-    (strand.value + strand.slope * since) ** (1 / POWER) / frames[strand.at].width;
+    Real.pow(strand.value + strand.slope * since, 1 / POWER) / frames[strand.at].width;
   const freely = (strand: Strand, since: number) => {
     const spent = strand.loss * since;
     const swung = strand.swing > 0 ? strand.swing * Math.sqrt(orbitOf(strand, since)) : 0;
     return kept(frames[strand.at], strand.store - spent - swung);
   };
   const monthOf = (strand: Strand, since: number) =>
-    Math.sqrt(strand.whole / orbitOf(strand, since) ** 3);
+    Math.sqrt(strand.whole / Real.pow(orbitOf(strand, since), 3));
   const sinceOf = (strand: Strand, time: number) => {
     const then = Math.min(time, until);
     return then === NEVER ? 0 : Math.max(0, then - strand.from);
@@ -267,8 +268,8 @@ export function marched(
   const frame = framesOf(bearer)[at];
   const { swing, whole, torn, far } = load;
   let until = last;
-  const lift = frame.width ** POWER;
-  const monthOf = (orbit: number) => Math.sqrt(whole / orbit ** 3);
+  const lift = Real.pow(frame.width, POWER);
+  const monthOf = (orbit: number) => Math.sqrt(whole / Real.pow(orbit, 3));
   const fullAt = (orbit: number) => wound(frame, monthOf(orbit)) + swing * Math.sqrt(orbit);
   const rising = (orbit: number) => {
     const month = monthOf(orbit);
@@ -277,7 +278,7 @@ export function marched(
   const lay = (slope: number, loss: number, hold: Strand["hold"]) =>
     strands.push({
       from: stand.time,
-      value: lift * stand.orbit ** POWER,
+      value: lift * Real.pow(stand.orbit, POWER),
       slope: lift * slope,
       at,
       store: stand.spin + swing * Math.sqrt(stand.orbit),
@@ -314,7 +315,7 @@ export function marched(
       next = high;
     }
     const lasts = (fullAt(orbit) - fullAt(next)) / drain;
-    const slope = (next ** POWER - orbit ** POWER) / lasts;
+    const slope = (Real.pow(next, POWER) - Real.pow(orbit, POWER)) / lasts;
     if (!(lasts > 0)) {
       stand.held = false;
       stand.falling = true;
@@ -326,7 +327,8 @@ export function marched(
     }
     lay(slope, drain, "held");
     const stop = Math.min(until, time + lasts);
-    stand.orbit = stop < until ? next : (orbit ** POWER + slope * (stop - time)) ** (1 / POWER);
+    stand.orbit =
+      stop < until ? next : Real.pow(Real.pow(orbit, POWER) + slope * (stop - time), 1 / POWER);
     stand.spin = wound(frame, monthOf(stand.orbit));
     stand.time = stop;
   };
@@ -348,13 +350,15 @@ export function marched(
   };
   const sink = () => {
     const { orbit, time } = stand;
-    const balance = ((swing * load.in) / (2 * POWER * frame.loss)) ** (1 / 6);
+    const balance = Real.pow((swing * load.in) / (2 * POWER * frame.loss), 1 / 6);
     const level = Math.max(torn, balance);
     lay(-load.in, 0, "bid");
-    const arrive = time + (orbit ** POWER - level ** POWER) / load.in;
+    const arrive = time + (Real.pow(orbit, POWER) - Real.pow(level, POWER)) / load.in;
     stand.time = Math.min(arrive, until);
     stand.orbit =
-      arrive <= until ? level : (orbit ** POWER - load.in * (until - time)) ** (1 / POWER);
+      arrive <= until
+        ? level
+        : Real.pow(Real.pow(orbit, POWER) - load.in * (until - time), 1 / POWER);
     stand.spin = frame.least;
     return arrive <= until && level === torn;
   };
@@ -377,7 +381,7 @@ export function marched(
       return true;
     }
     if (!outward && frame.loss > 0 && Math.abs(spin - frame.least) <= CLOSE * frame.least) {
-      const given = (swing * load.in) / (2 * POWER * orbit ** 6);
+      const given = (swing * load.in) / (2 * POWER * Real.pow(orbit, 6));
       if (given < frame.loss * (1 - CLOSE)) {
         if (sink()) {
           return true;
@@ -390,26 +394,27 @@ export function marched(
     const total = spin + swing * Math.sqrt(orbit);
     const drain = drainOf(frame, spin, time);
     const slow = drain < 0;
-    const when = (place: number) => time + (place ** POWER - orbit ** POWER) / pull;
+    const when = (place: number) => time + (Real.pow(place, POWER) - Real.pow(orbit, POWER)) / pull;
     const left = (place: number) => {
       const spent = frame.loss > 0 ? drain * (when(place) - time) : 0;
       return total - spent - swing * Math.sqrt(place);
     };
     const arrive = when(bound);
-    const end = arrive <= until ? bound : (orbit ** POWER + pull * (until - time)) ** (1 / POWER);
+    const end =
+      arrive <= until ? bound : Real.pow(Real.pow(orbit, POWER) + pull * (until - time), 1 / POWER);
     const meets = (place: number) =>
       !stand.falling && turned(frame, left(place)) > monthOf(place) !== outward;
     const ebbs = (place: number) => {
       const under = left(place) < frame.least;
       return frame.loss > 0 && !outward && under !== slow;
     };
-    const steps = Math.max(2, Math.ceil((SCAN * Math.log(end / orbit)) / Math.log(bound / orbit)));
+    const steps = Math.max(2, Math.ceil((SCAN * Real.log(end / orbit)) / Real.log(bound / orbit)));
     let stop = end;
     let met = false;
     let ebbed = false;
     let before = orbit;
     for (let step = 1; step <= steps && !met && !ebbed; step++) {
-      const ahead = step === steps ? end : orbit * (end / orbit) ** (step / steps);
+      const ahead = step === steps ? end : orbit * Real.pow(end / orbit, step / steps);
       ebbed = ebbs(ahead);
       met = !ebbed && meets(ahead);
       if (met || ebbed) {

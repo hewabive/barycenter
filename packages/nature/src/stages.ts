@@ -2,6 +2,7 @@ import { diskOf, leftOf } from "./disks.ts";
 import { radiusOf } from "./interior.ts";
 import { type Lot, RING_HEAT } from "./lots.ts";
 import { yearOf } from "./physics.ts";
+import * as Real from "./real.ts";
 import { smooth } from "./spans.ts";
 import type { Beneath } from "./steam.ts";
 import type { Feed, Stage } from "./tides.ts";
@@ -69,7 +70,7 @@ export function stagesOf(made: Physics, from: number, laid: number, lasting: boo
       return { ...still, from: time };
     }
     const ice = Math.max(0, whole.ice * whole.mass - (whole.mass - mass)) / mass;
-    const radius = made.radius * (mass / made.mass) ** WIDTH_POWER;
+    const radius = made.radius * Real.pow(mass / made.mass, WIDTH_POWER);
     return { from: time, mass, radius, ice };
   };
   const stages = [stageOf(from, weightAt(from))];

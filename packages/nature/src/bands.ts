@@ -38,6 +38,7 @@ import {
   WATER_STORE,
 } from "./physics.ts";
 import { type Moist, rainOf } from "./rain.ts";
+import * as Real from "./real.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import {
   coldestBands,
@@ -257,7 +258,10 @@ const SETTLED = 2e-4;
 const RISES = [-0.05, 0.7];
 const SEASONS_STRETCH = 0.99;
 const SEASONS_STEEP = 6;
-const SAMPLES_MOST = 2 ** Math.ceil(Math.log2(SEASONS_STEEP * (1 - SEASONS_STRETCH) ** -1.5));
+const SAMPLES_MOST = Real.pow(
+  2,
+  Math.ceil(Real.log2(SEASONS_STEEP * Real.pow(1 - SEASONS_STRETCH, -1.5))),
+);
 const SHAPES_KEPT = 4096;
 const ZONED_KEPT = 4096;
 const WATER = GASES.indexOf("water");
@@ -276,15 +280,15 @@ function daily(x: number, rise: number): number {
   const tilted = Math.sqrt(Math.max(0, 1 - rise * rise));
   const both = across * tilted;
   const cut = both === 0 ? (x * rise > 0 ? -2 : 2) : -(x * rise) / both;
-  const hour = cut <= -1 ? Math.PI : cut >= 1 ? 0 : Math.acos(cut);
-  return (4 / Math.PI) * (hour * x * rise + both * Math.sin(hour));
+  const hour = cut <= -1 ? Math.PI : cut >= 1 ? 0 : Real.acos(cut);
+  return (4 / Math.PI) * (hour * x * rise + both * Real.sin(hour));
 }
 
 function eccentricOf(mean: number, stretch: number): number {
   let anomaly = stretch < 0.8 ? mean : Math.PI;
   for (let step = 0; step < 50; step++) {
     const change =
-      (anomaly - stretch * Math.sin(anomaly) - mean) / (1 - stretch * Math.cos(anomaly));
+      (anomaly - stretch * Real.sin(anomaly) - mean) / (1 - stretch * Real.cos(anomaly));
     anomaly -= change;
     if (Math.abs(change) < 1e-12) {
       break;
@@ -328,24 +332,24 @@ function shapeFor(sky: Sky): Shape {
   const rounds = stretch < 0.1 ? 2 : stretch < 0.3 ? 8 : stretch < 0.6 ? 16 : 32;
   const count = Math.max(
     4 * rounds,
-    2 ** Math.ceil(Math.log2(SEASONS_STEEP * (1 - stretch) ** -1.5)),
+    Real.pow(2, Math.ceil(Real.log2(SEASONS_STEEP * Real.pow(1 - stretch, -1.5)))),
   );
   const lit = new Float64Array(count * BANDS);
   const rises = new Float64Array(count);
   const reaches = new Float64Array(count);
   const kept = Math.sqrt(1 - stretch * stretch);
-  const tilt = Math.sin(lean);
+  const tilt = Real.sin(lean);
   for (let sample = 0; sample < count; sample++) {
     const anomaly = eccentricOf((2 * Math.PI * sample) / count, stretch);
-    const near = 1 - stretch * Math.cos(anomaly);
+    const near = 1 - stretch * Real.cos(anomaly);
     const truly =
       2 *
-      Math.atan2(
-        Math.sqrt(1 + stretch) * Math.sin(anomaly / 2),
-        Math.sqrt(1 - stretch) * Math.cos(anomaly / 2),
+      Real.atan2(
+        Math.sqrt(1 + stretch) * Real.sin(anomaly / 2),
+        Math.sqrt(1 - stretch) * Real.cos(anomaly / 2),
       );
     const reach = kept / (near * near);
-    const rise = tilt * Math.sin(truly + PERIHELION);
+    const rise = tilt * Real.sin(truly + PERIHELION);
     rises[sample] = rise;
     reaches[sample] = reach;
     for (let band = 0; band < BANDS; band++) {
@@ -370,8 +374,8 @@ function shapeFor(sky: Sky): Shape {
       dim[band] = Math.min(dim[band], value);
       for (let round = 1; round <= rounds; round++) {
         const angle = (2 * Math.PI * round * sample) / count;
-        real[(round - 1) * BANDS + band] += (value * Math.cos(angle)) / count;
-        imaginary[(round - 1) * BANDS + band] -= (value * Math.sin(angle)) / count;
+        real[(round - 1) * BANDS + band] += (value * Real.cos(angle)) / count;
+        imaginary[(round - 1) * BANDS + band] -= (value * Real.sin(angle)) / count;
       }
     }
   }
@@ -385,8 +389,8 @@ function shapeFor(sky: Sky): Shape {
   for (let round = 1; round <= rounds; round++) {
     for (let sample = 0; sample < count; sample++) {
       const angle = (2 * Math.PI * round * sample) / count;
-      cos[(round - 1) * count + sample] = 2 * Math.cos(angle);
-      sin[(round - 1) * count + sample] = 2 * Math.sin(angle);
+      cos[(round - 1) * count + sample] = 2 * Real.cos(angle);
+      sin[(round - 1) * count + sample] = 2 * Real.sin(angle);
     }
   }
   const shape = {
@@ -421,7 +425,7 @@ interface Ring {
 const rings = new Map<number, Ring>();
 const UNLENT = new Float64Array(BANDS);
 const turns = Float64Array.from({ length: RING_PARTS }, (_, part) =>
-  Math.cos(((part + 0.5) * Math.PI) / RING_PARTS),
+  Real.cos(((part + 0.5) * Math.PI) / RING_PARTS),
 );
 
 function ringLight(x: number, lean: number): number {
@@ -429,8 +433,8 @@ function ringLight(x: number, lean: number): number {
   if (lean === 0) {
     return (4 / Math.PI) * breadth;
   }
-  const along = Math.abs(x * Math.cos(lean));
-  const across = breadth * Math.sin(lean);
+  const along = Math.abs(x * Real.cos(lean));
+  const across = breadth * Real.sin(lean);
   let sum = 0;
   for (let part = 0; part < RING_PARTS; part++) {
     const off = across * turns[part] - along;
@@ -539,10 +543,10 @@ function planck(heat: number): number {
   let sum = 0;
   for (let term = 1; term <= 20; term++) {
     sum +=
-      (Math.exp(-term * x) / term) *
-      (x ** 3 + (3 * x * x) / term + (6 * x) / term ** 2 + 6 / term ** 3);
+      (Real.exp(-term * x) / term) *
+      (Real.pow(x, 3) + (3 * x * x) / term + (6 * x) / Real.pow(term, 2) + 6 / Real.pow(term, 3));
   }
-  return (15 / Math.PI ** 4) * sum;
+  return (15 / Real.pow(Math.PI, 4)) * sum;
 }
 
 export function iceAlbedo(heat: number): [ice: number, snow: number] {
@@ -569,12 +573,12 @@ export function deckingOf(decking: Decking): Deck {
     return NO_DECK;
   }
   const spin = sky.facing ? sky.year : sky.day;
-  const turning = Math.log(spin / ((DECK_TURN * radius) / EARTH_RADIUS)) / Math.log(DECK_TURNS);
-  const across = sky.facing ? 0 : Math.abs(1 / sky.day - Math.cos(sky.lean) / sky.year);
-  const sunned = across > 0 ? Math.log(1 / across) : Number.POSITIVE_INFINITY;
+  const turning = Real.log(spin / ((DECK_TURN * radius) / EARTH_RADIUS)) / Real.log(DECK_TURNS);
+  const across = sky.facing ? 0 : Math.abs(1 / sky.day - Real.cos(sky.lean) / sky.year);
+  const sunned = across > 0 ? Real.log(1 / across) : Number.POSITIVE_INFINITY;
   const slow = Math.min(
     smooth(0, 1, turning),
-    smooth(Math.log(DECK_DAYS[0]), Math.log(DECK_DAYS[1]), sunned),
+    smooth(Real.log(DECK_DAYS[0]), Real.log(DECK_DAYS[1]), sunned),
   );
   if (slow <= 0) {
     return NO_DECK;
@@ -582,12 +586,12 @@ export function deckingOf(decking: Decking): Deck {
   const share = planck(Math.min(FIT_HEATS[1], Math.max(FIT_HEATS[0], decking.hue)));
   const rise =
     (DECK_RISE * Math.max(0, share - DECK_SHARES[0])) / (DECK_SHARES[1] - DECK_SHARES[0]);
-  const above = Math.log(light / EARTH_LIGHT);
+  const above = Real.log(light / EARTH_LIGHT);
   const full = Math.min(
     DECK_MOST,
     DECK_LEVEL + (above >= 0 ? rise : Math.max(rise, DECK_FALL)) * above,
   );
-  const aired = smooth(Math.log(DECK_AIR[0]), Math.log(DECK_AIR[1]), Math.log(air));
+  const aired = smooth(Real.log(DECK_AIR[0]), Real.log(DECK_AIR[1]), Real.log(air));
   return { deck: slow * aired * Math.max(0, full - BRIGHT_AIR), slow: slow * aired };
 }
 
@@ -628,7 +632,7 @@ function liftsOf(
   for (let band = 0; band < BANDS; band++) {
     const slant = ZENITH * (shape.zenith[band] - zenith) + decks[band];
     const layer = LAYER[0] + brighter + slant;
-    const through = kept * Math.max(0, clear - brighter - slant) ** 2;
+    const through = kept * Real.pow(Math.max(0, clear - brighter - slant), 2);
     seaLifts[band] = through * (seenOf(layer, ice) - seenOf(layer, OPEN_SEA));
     coverLifts[band] = through * (seenOf(layer, snow) - seenOf(layer, OPEN_SEA));
     snowLifts[band] = through * (seenOf(layer, snow) - seenOf(layer, OPEN_LAND));
@@ -654,7 +658,7 @@ function rimedLifts(
   for (let band = 0; band < BANDS; band++) {
     const slant = ZENITH * (shape.zenith[band] - zenith) + decks[band];
     const layer = LAYER[0] + brighter + slant;
-    const through = masked * Math.max(0, clear - brighter - slant) ** 2;
+    const through = masked * Real.pow(Math.max(0, clear - brighter - slant), 2);
     rimeSeaLifts[band] = through * (seenOf(layer, coat) - seenOf(layer, OPEN_SEA));
     rimeLandLifts[band] = through * (seenOf(layer, coat) - seenOf(layer, OPEN_LAND));
   }
@@ -704,7 +708,7 @@ function seenOf(layer: number, ground: number): number {
 
 function veilOf(brighter: number): number {
   const clear = Math.sqrt(LAYER[1]);
-  return (Math.max(0, clear - brighter) / clear) ** 2;
+  return Real.pow(Math.max(0, clear - brighter) / clear, 2);
 }
 
 export function freezingOf(salt: number): number {
@@ -720,8 +724,8 @@ export function freezingOf(salt: number): number {
   const third = LIQUIDUS[2];
   let below = grams / first;
   for (let step = 0; step < 30; step++) {
-    const value = first * below + second * below ** 2 + third * below ** 3 - grams;
-    const slope = first + 2 * second * below + 3 * third * below ** 2;
+    const value = first * below + second * Real.pow(below, 2) + third * Real.pow(below, 3) - grams;
+    const slope = first + 2 * second * below + 3 * third * Real.pow(below, 2);
     const change = value / slope;
     below -= change;
     if (Math.abs(change) < 1e-9) {
@@ -732,7 +736,7 @@ export function freezingOf(salt: number): number {
 }
 
 export function activityOf(salt: number): number {
-  return Math.exp(-FUSION * (1 / freezingOf(salt) - 1 / FREEZING));
+  return Real.exp(-FUSION * (1 / freezingOf(salt) - 1 / FREEZING));
 }
 
 export function saltinessOf(salt: number, liquid: number): number {
@@ -812,7 +816,7 @@ function dampOf(gases: number[], air: number, mean: number, steamed: number): Da
     gain: (HUMID * latentOf(mean) * STEAM_WEIGHT) / (weight * warmth),
     air,
     bound,
-    slope: air / (air - bound) ** 2,
+    slope: air / Real.pow(air - bound, 2),
     held: bound / (air - bound),
   };
 }
@@ -823,7 +827,7 @@ function moistened(damp: Damp, heat: number): void {
   const { gain, air, bound } = damp;
   if (vapor < bound) {
     energyAt = heat + (gain * vapor) / (air - vapor);
-    steepAt = 1 + (gain * air * rise) / (air - vapor) ** 2;
+    steepAt = 1 + (gain * air * rise) / Real.pow(air - vapor, 2);
   } else {
     energyAt = heat + gain * (damp.held + damp.slope * (vapor - bound));
     steepAt = 1 + gain * damp.slope * rise;
@@ -914,11 +918,11 @@ function spreadHeat(given: Spreading): void {
   spreadFrom(given);
   dryLinks.set(links);
   const light = given.engine ? takenBetween(ENGINE_LINES[0], ENGINE_LINES[1]) : 0;
-  let stirred = given.engine && light > 0 ? (light / EARTH_ENGINE_LIGHT) ** ENGINE_POWER : 1;
+  let stirred = given.engine && light > 0 ? Real.pow(light / EARTH_ENGINE_LIGHT, ENGINE_POWER) : 1;
   for (let round = 0; round < SPREAD_ROUNDS; round++) {
     if (round > 0 && given.engine && light > 0) {
-      const goal = (engineOf(light) / EARTH_ENGINE) ** ENGINE_POWER;
-      stirred = stirred ** (1 - ENGINE_PACE) * goal ** ENGINE_PACE;
+      const goal = Real.pow(engineOf(light) / EARTH_ENGINE, ENGINE_POWER);
+      stirred = Real.pow(stirred, 1 - ENGINE_PACE) * Real.pow(goal, ENGINE_PACE);
     }
     for (let face = 1; face < BANDS; face++) {
       links[face] = dryLinks[face] * stirred;
@@ -983,13 +987,13 @@ function nightwardOf(
   }
   const depth = 2 * (1 / passed - 1);
   const constant = GAS_CONSTANT / dryOf(gases).weight;
-  const stirred = Math.cbrt((constant * air * air * depth) / (NIGHT_DRAG * RADIATION * absorbed));
+  const stirred = Real.cbrt((constant * air * air * depth) / (NIGHT_DRAG * RADIATION * absorbed));
   return {
     plain: ((NIGHT_CARRY * constant) / (WIDENING * pull * radius)) * stirred,
-    reach: 1 / (1 + Math.exp(-depth)),
+    reach: 1 / (1 + Real.exp(-depth)),
     sent: climate.sent ?? {
       light: (heat) => passed * givenOff(heat),
-      slope: (heat) => 4 * passed * RADIATION * heat ** 3,
+      slope: (heat) => 4 * passed * RADIATION * Real.pow(heat, 3),
     },
   };
 }
@@ -1030,7 +1034,7 @@ function shareHeat(given: Shared): void {
     const ratio = plain * moist;
     const brought = Math.min(1, (pace * apart) / absorbed);
     const turn = brought > 0 ? (ratio * (1 - brought)) / brought : 1;
-    const eased = pace * Math.max(0.2, Math.min(5, turn)) ** SHARE_PACE;
+    const eased = pace * Real.pow(Math.max(0.2, Math.min(5, turn)), SHARE_PACE);
     const next =
       ratio > SHARE_EVEN ? held : Math.max(SHARE_LEAST * held, Math.min(SHARE_MOST * held, eased));
     const settled = Math.abs(next - pace) <= SHARE_CLOSE * pace;
@@ -1068,9 +1072,9 @@ export function carriedOf(
   return (
     CARRIED *
     (airHeatOf(gases) / earthHeat) *
-    (air / pull / (EARTH_AIR / EARTH_GRAVITY)) ** CARRY_COLUMN *
-    turning ** CARRY_TURN *
-    (radius / EARTH_RADIUS) ** CARRY_WIDTH
+    Real.pow(air / pull / (EARTH_AIR / EARTH_GRAVITY), CARRY_COLUMN) *
+    Real.pow(turning, CARRY_TURN) *
+    Real.pow(radius / EARTH_RADIUS, CARRY_WIDTH)
   );
 }
 
@@ -1095,11 +1099,11 @@ function warmestQuarter(series: Float64Array, count: number, band: number, strid
 
 const [, ICE_COLD, ICE_LOG, ICE_LINEAR] = ICE_VAPOR;
 
-const SUBLIMATION = ICE_VAPOR[0] + 0.5 * Math.log(STEAM_WEIGHT / (2 * Math.PI * GAS_CONSTANT));
+const SUBLIMATION = ICE_VAPOR[0] + 0.5 * Real.log(STEAM_WEIGHT / (2 * Math.PI * GAS_CONSTANT));
 
 function sublimatedOf(heat: number): number {
   const at = Math.max(heat, 1);
-  return Math.exp(SUBLIMATION - ICE_COLD / at + (ICE_LOG - 0.5) * Math.log(at) - ICE_LINEAR * at);
+  return Real.exp(SUBLIMATION - ICE_COLD / at + (ICE_LOG - 0.5) * Real.log(at) - ICE_LINEAR * at);
 }
 
 function dayOf(shape: Shape, line: number): Float64Array {
@@ -1113,13 +1117,13 @@ function dayOf(shape: Shape, line: number): Float64Array {
     const rise = shape.rises[sample];
     const both = Math.sqrt(Math.max(0, 1 - line * line) * Math.max(0, 1 - rise * rise));
     const cut = both === 0 ? 2 : -(line * rise) / both;
-    const lit = cut <= -1 ? Math.PI : cut >= 1 ? 0 : Math.acos(cut);
-    const mean = (lit * line * rise + both * Math.sin(lit)) / Math.PI;
+    const lit = cut <= -1 ? Math.PI : cut >= 1 ? 0 : Real.acos(cut);
+    const mean = (lit * line * rise + both * Real.sin(lit)) / Math.PI;
     if (lit > 0 && mean > 0) {
       day[sample * width] = lit / Math.PI;
       HOURS.forEach(([node], at) => {
         const hour = (lit * (node + 1)) / 2;
-        day[sample * width + 1 + at] = Math.max(0, line * rise + both * Math.cos(hour)) / mean;
+        day[sample * width + 1 + at] = Math.max(0, line * rise + both * Real.cos(hour)) / mean;
       });
     }
   }
@@ -1139,10 +1143,10 @@ function dailyLoss(
   if (shone === 0) {
     return sublimatedOf(heat);
   }
-  const lag = (INERTIA * Math.sqrt(pace)) / (4 * RADIATION * heat ** 3);
+  const lag = (INERTIA * Math.sqrt(pace)) / (4 * RADIATION * Real.pow(heat, 3));
   const swing = 1 / Math.sqrt(1 + Math.SQRT2 * lag + lag * lag);
-  const least = Math.min(dark, heat) ** 4;
-  const lit = heat ** 4 - least;
+  const least = Real.pow(Math.min(dark, heat), 4);
+  const lit = Real.pow(heat, 4) - least;
   let sum = 0;
   for (let at = 0; at < HOURS.length; at++) {
     const shine = day[sample * width + 1 + at];
@@ -1186,7 +1190,7 @@ function columnSeries(
   const middle = Math.max(floor, heldAt(mean));
   const top = Math.max(middle, heldAt(peak));
   const bottom = Math.max(floor, heldAt(dim));
-  const held = (4 * RADIATION * middle ** 3) / warming;
+  const held = (4 * RADIATION * Real.pow(middle, 3)) / warming;
   const push = (taken * place.host) / 4 / count;
   out.fill(middle, 0, count);
   for (let round = 1; round <= rounds; round++) {
@@ -1216,7 +1220,7 @@ function spreadOf(middle: number, reach: number, toward: number, across: number)
   let sum = 0;
   for (const [node, weight] of ACROSS) {
     const along = low + ((high - low) * (node + 1)) / 2;
-    sum += weight * 2 * along * along * Math.cos(middle + across * (reach - along * along));
+    sum += weight * 2 * along * along * Real.cos(middle + across * (reach - along * along));
   }
   return ((high - low) / 2) * sum;
 }
@@ -1250,8 +1254,8 @@ function roomOf(
     const place = below + (at + 0.5) * step;
     const away = Math.max(0, reach - Math.abs(place - middle));
     const flowing = Math.sqrt((2 * YIELD * radius * away) / (ICE_DENSE * pull));
-    const thick = Math.min(flowing, meltingAt(Math.sin(place)));
-    volume += thick * 2 * Math.PI * radius ** 2 * Math.cos(place) * step;
+    const thick = Math.min(flowing, meltingAt(Real.sin(place)));
+    volume += thick * 2 * Math.PI * Real.pow(radius, 2) * Real.cos(place) * step;
   }
   return volume * ICE_DENSE;
 }
@@ -1285,15 +1289,15 @@ function cappedOf(
   while (high < lines.length - 1 && margins[high + 1] >= 0) {
     high += 1;
   }
-  const above = Math.asin(high === lines.length - 1 ? lines[high] : crossing(high, high + 1));
-  const middle = Math.asin(lines[cold]);
+  const above = Real.asin(high === lines.length - 1 ? lines[high] : crossing(high, high + 1));
+  const middle = Real.asin(lines[cold]);
   const below =
-    mirrored && cold === 0 ? -above : Math.asin(low === 0 ? lines[0] : crossing(low, low - 1));
+    mirrored && cold === 0 ? -above : Real.asin(low === 0 ? lines[0] : crossing(low, low - 1));
   const scale =
     (mirrored && cold > 0 ? 2 : 1) *
     2 *
     Math.PI *
-    radius ** 2.5 *
+    Real.pow(radius, 2.5) *
     Math.sqrt((2 * YIELD) / (ICE_DENSE * pull));
   const held = (reach: number) =>
     scale *
@@ -1325,8 +1329,8 @@ function cappedOf(
       }
     }
   }
-  const start = Math.sin(Math.max(below, middle - reach));
-  const end = Math.sin(Math.min(above, middle + reach));
+  const start = Real.sin(Math.max(below, middle - reach));
+  const end = Real.sin(Math.min(above, middle + reach));
   const spans =
     end - start < SPAN_LEAST
       ? []
@@ -1346,11 +1350,11 @@ function lossHeat(lost: number): number {
   const log = ICE_LOG;
   const linear = ICE_LINEAR;
   const start = SUBLIMATION;
-  const goal = Math.log(lost);
-  let heat = cold / Math.max(1, start + (log - 0.5) * Math.log(150) - linear * 150 - goal);
+  const goal = Real.log(lost);
+  let heat = cold / Math.max(1, start + (log - 0.5) * Real.log(150) - linear * 150 - goal);
   for (let step = 0; step < 8; step++) {
-    const miss = start - cold / heat + (log - 0.5) * Math.log(heat) - linear * heat - goal;
-    heat = Math.max(1, heat - miss / (cold / heat ** 2 + (log - 0.5) / heat - linear));
+    const miss = start - cold / heat + (log - 0.5) * Real.log(heat) - linear * heat - goal;
+    heat = Math.max(1, heat - miss / (cold / Real.pow(heat, 2) + (log - 0.5) / heat - linear));
   }
   return heat;
 }
@@ -1419,7 +1423,7 @@ function capsOf(
     grounds.push(mean);
   }
   const share = water / BANDS;
-  const lot = (4 * Math.PI * place.radius ** 2 * GIGAYEAR) / BANDS;
+  const lot = (4 * Math.PI * Real.pow(place.radius, 2) * GIGAYEAR) / BANDS;
   const mobile = middles.reduce(
     (sum, line) => sum + Math.min(share, losses[lines.indexOf(line)] * lot),
     0,
@@ -1428,7 +1432,7 @@ function capsOf(
   const meltingOf = (heats: number[]) =>
     heats.map((heat) =>
       flow > 0
-        ? (ICE_CONDUCT * Math.max(0, Math.log(FREEZING / heat))) / flow
+        ? (ICE_CONDUCT * Math.max(0, Real.log(FREEZING / heat))) / flow
         : Number.POSITIVE_INFINITY,
     );
   const even = heldHeat(
@@ -1611,10 +1615,10 @@ const landStores = new Float64Array(BANDS);
 const seaStores = new Float64Array(BANDS);
 
 const monthCos = Float64Array.from({ length: MONTH_ROUNDS * MONTH_STEPS }, (_, at) =>
-  Math.cos((2 * Math.PI * (Math.floor(at / MONTH_STEPS) + 1) * (at % MONTH_STEPS)) / MONTH_STEPS),
+  Real.cos((2 * Math.PI * (Math.floor(at / MONTH_STEPS) + 1) * (at % MONTH_STEPS)) / MONTH_STEPS),
 );
 const monthSin = Float64Array.from({ length: MONTH_ROUNDS * MONTH_STEPS }, (_, at) =>
-  Math.sin((2 * Math.PI * (Math.floor(at / MONTH_STEPS) + 1) * (at % MONTH_STEPS)) / MONTH_STEPS),
+  Real.sin((2 * Math.PI * (Math.floor(at / MONTH_STEPS) + 1) * (at % MONTH_STEPS)) / MONTH_STEPS),
 );
 
 function monthsOf(
@@ -1642,7 +1646,7 @@ function monthsOf(
         cos += (heat * shape.cos[wave + sample]) / count;
         sin += (heat * shape.sin[wave + sample]) / count;
       }
-      const spread = Math.sin(Math.PI * round * MONTH) / (Math.PI * round * MONTH);
+      const spread = Real.sin(Math.PI * round * MONTH) / (Math.PI * round * MONTH);
       re[round - 1] = cos * spread;
       im[round - 1] = sin * spread;
     }
@@ -2007,9 +2011,9 @@ function pinned(
 function carriedBy(gas: Gas, vapor: number, heat: number): number {
   const weight = MOLAR[gas][1] / 1000;
   const ahead = vaporOf(gas, heat + SENSED) / vaporOf(gas, heat);
-  const latent = ((GAS_CONSTANT * heat * heat) / weight) * (Math.log(ahead) / SENSED);
+  const latent = ((GAS_CONSTANT * heat * heat) / weight) * (Real.log(ahead) / SENSED);
   const dense = (vapor * weight) / (GAS_CONSTANT * heat);
-  return (EXCHANGED * latent * dense * Math.log(ahead)) / SENSED;
+  return (EXCHANGED * latent * dense * Real.log(ahead)) / SENSED;
 }
 
 function loftiest(lying: Lying[], before: Rime | null): Lying | null {
@@ -2072,7 +2076,7 @@ function rimeOf(
 }
 
 function wettedOf(gas: Gas, column: number, cover: number, mass: number, radius: number): number {
-  const layer = (4 * Math.PI * radius ** 2 * column) / cover;
+  const layer = (4 * Math.PI * Real.pow(radius, 2) * column) / cover;
   return pooledOver((layer * 1000) / liquidDense(gas), mass, radius);
 }
 
@@ -2137,7 +2141,7 @@ function banded(
   const mean = climate.heat;
   const light = place.host + place.lent + place.fall;
   const bright = climate.bright ?? BRIGHT_AIR;
-  const area = 4 * Math.PI * place.radius ** 2;
+  const area = 4 * Math.PI * Real.pow(place.radius, 2);
   const steam = ((climate.gases[WATER] ?? 0) * air * area) / given.pull;
   const liquid = Math.max(0, place.water - steam);
   const deck = given.deck ?? 0;
@@ -2221,7 +2225,7 @@ function banded(
     const peak = (place.host * shape.peak[band] + place.lent * side[band] + place.fall) / 4;
     ceiling[band] = heldHeat(warming * absorbing[band] * peak + own);
   }
-  const slope = climate.slope ?? 4 * RADIATION * mean ** 3;
+  const slope = climate.slope ?? 4 * RADIATION * Real.pow(mean, 3);
   const sloped = slope > 0 && Number.isFinite(slope);
   const banding = thick && sloped;
   const nightward = sky.facing ? nightwardOf(climate, given.pull, place.radius, absorbed) : null;
@@ -2298,7 +2302,7 @@ function banded(
   if (shut) {
     const band = steady[coldestGroup[0]];
     const lone = heldHeat(gained[coldestGroup[0]]);
-    const outer = band - Math.min(1, lone / band) ** 4 * Math.max(0, lone - cold);
+    const outer = band - Real.pow(Math.min(1, lone / band), 4) * Math.max(0, lone - cold);
     cold = Math.max(outer, brimOf(lying, upper, groups));
   } else if (filled !== null && small < 1) {
     for (const band of coldestGroup) {
@@ -2318,7 +2322,9 @@ function banded(
   if (!banding) {
     for (let band = 0; band < BANDS; band++) {
       steady[band] = Math.max(floorAir, steady[band]);
-      local[band] = thick ? EVEN : (4 * RADIATION * shining[band] * steady[band] ** 3) / warming;
+      local[band] = thick
+        ? EVEN
+        : (4 * RADIATION * shining[band] * Real.pow(steady[band], 3)) / warming;
     }
   }
   for (let band = 0; band < BANDS; band++) {
@@ -2801,7 +2807,7 @@ export function loneCold(sky: Sky): number {
     least = Math.min(least, mean[band]);
     sum += mean[band] / BANDS;
   }
-  return Math.max(DARK, (least / sum) ** 0.25);
+  return Math.max(DARK, Real.pow(least / sum, 0.25));
 }
 
 export const FROZEN_OVER: Frost = {
@@ -2829,7 +2835,7 @@ function frozenOver(frost: Frost): boolean {
 function sheetMost(mass: number, radius: number): number {
   const pull = gravityOf(mass, radius);
   const thick = Math.sqrt((2 * YIELD * Math.PI * radius) / (ICE_DENSE * pull));
-  return ICE_DENSE * 4 * Math.PI * radius ** 2 * thick;
+  return ICE_DENSE * 4 * Math.PI * Real.pow(radius, 2) * thick;
 }
 
 function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: boolean): Zoned {

@@ -1,5 +1,6 @@
 import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import { createRandom } from "./random.ts";
+import * as Real from "./real.ts";
 
 export interface Step {
   fast: number;
@@ -67,7 +68,7 @@ export function ratioOf(step: Step): number {
 }
 
 export function reachOf(step: Step): number {
-  return ratioOf(step) ** (2 / 3);
+  return Real.pow(ratioOf(step), 2 / 3);
 }
 
 export function orderOf(step: Step): number {
@@ -84,37 +85,38 @@ export function coefficientsOf(fast: number): [number, number] {
 }
 
 function strengthOf(step: Step): number {
-  return (step.slow / step.fast) ** (2 / 3) * Math.abs(coefficientsOf(step.fast)[0]);
+  return Real.pow(step.slow / step.fast, 2 / 3) * Math.abs(coefficientsOf(step.fast)[0]);
 }
 
 function unstableOf(spread: number): number {
-  const root = (spread + 1) ** -1.5;
-  return 2 * Math.sqrt(spread + 1) * Math.cos(Math.acos(-root) / 3);
+  const root = Real.pow(spread + 1, -1.5);
+  return 2 * Math.sqrt(spread + 1) * Real.cos(Real.acos(-root) / 3);
 }
 
 function areaOf(spread: number): number {
   const point = unstableOf(spread);
-  const side = Math.asin(Math.min(1, point ** -1.5));
+  const side = Real.asin(Math.min(1, Real.pow(point, -1.5)));
   return (
     (3 / Math.PI) *
-    ((spread + 1) * (side + Math.PI / 2) + Math.sqrt(Math.max(0, point ** 3 - 1)) / point)
+    ((spread + 1) * (side + Math.PI / 2) + Math.sqrt(Math.max(0, Real.pow(point, 3) - 1)) / point)
   );
 }
 
 function firstOf(step: Step, inner: Partner, outer: Partner, host: number, apart: number): number {
   const k = step.fast;
   const [one, two] = coefficientsOf(k);
-  const zeta = Math.cbrt((k - 1) / k);
-  const weight =
-    ((3 * zeta * host * (2 * (k - 1) ** 2 * outer.mass + k ** 2 * inner.mass * zeta)) /
-      (one ** 2 * outer.mass + zeta * two ** 2 * inner.mass) ** 2) **
-    (2 / 3);
+  const zeta = Real.cbrt((k - 1) / k);
+  const weight = Real.pow(
+    (3 * zeta * host * (2 * Real.pow(k - 1, 2) * outer.mass + Real.pow(k, 2) * inner.mass * zeta)) /
+      Real.pow(Real.pow(one, 2) * outer.mass + zeta * Real.pow(two, 2) * inner.mass, 2),
+    2 / 3,
+  );
   const action =
     0.5 *
     weight *
-    (one ** 2 * inner.stretch ** 2 +
-      two ** 2 * outer.stretch ** 2 +
-      2 * one * two * inner.stretch * outer.stretch * Math.cos(apart));
+    (Real.pow(one, 2) * Real.pow(inner.stretch, 2) +
+      Real.pow(two, 2) * Real.pow(outer.stretch, 2) +
+      2 * one * two * inner.stretch * outer.stretch * Real.cos(apart));
   if (action <= SURE_ACTION) {
     return 1;
   }
@@ -128,7 +130,7 @@ function firstOf(step: Step, inner: Partner, outer: Partner, host: number, apart
       high = middle;
     }
   }
-  const side = Math.asin(Math.min(1, unstableOf(low) ** -1.5));
+  const side = Real.asin(Math.min(1, Real.pow(unstableOf(low), -1.5)));
   return 2 / (1 + Math.PI / (2 * side));
 }
 
@@ -142,15 +144,16 @@ function secondOf(step: Step, inner: Partner, outer: Partner, host: number): num
   const closing = Math.abs(ratio * outer.pace - inner.pace) / (ASTRONOMICAL_UNIT / MILLION);
   const pace =
     (innerLight ? paceIn : paceOut) *
-    (EARTH_SHARE / share) ** 2 *
-    (host / SUN_MASS) ** -0.5 *
+    Real.pow(EARTH_SHARE / share, 2) *
+    Real.pow(host / SUN_MASS, -0.5) *
     Math.sqrt(perturber.orbit / ASTRONOMICAL_UNIT) *
     closing;
   if (pace > SECOND_PACE) {
     return 0;
   }
-  const action = (innerLight ? inside : outside) * (EARTH_SHARE / share) * particle.stretch ** 2;
-  return action < SECOND_SURE ? 1 : Math.min(1, SECOND_FIT[0] * action ** SECOND_FIT[1]);
+  const action =
+    (innerLight ? inside : outside) * (EARTH_SHARE / share) * Real.pow(particle.stretch, 2);
+  return action < SECOND_SURE ? 1 : Math.min(1, SECOND_FIT[0] * Real.pow(action, SECOND_FIT[1]));
 }
 
 export function chanceOf(
@@ -201,8 +204,8 @@ export function looseOf(step: Step, inner: number, outer: number): [number, numb
   const heavier = Math.max(inner, outer);
   const [[near, slow], [far, fast]] = armsOf(step);
   return [
-    ESCAPE * Math.cbrt((near * heavier) / (3 * slow ** 2)),
-    ESCAPE * Math.cbrt((far * heavier) / (3 * fast ** 2)),
+    ESCAPE * Real.cbrt((near * heavier) / (3 * Real.pow(slow, 2))),
+    ESCAPE * Real.cbrt((far * heavier) / (3 * Real.pow(fast, 2))),
   ];
 }
 
@@ -214,8 +217,8 @@ export function growthOf(
   stretch: number,
 ): number {
   const [strength, order] = armsOf(step)[side];
-  const held = stretch ** 3 / (strength * Math.max(inner, outer));
-  return (3 * order * held - 1) / (3 * order ** 2 * held + 1);
+  const held = Real.pow(stretch, 3) / (strength * Math.max(inner, outer));
+  return (3 * order * held - 1) / (3 * Real.pow(order, 2) * held + 1);
 }
 
 export function heftOf(members: Member[]): number {
@@ -224,7 +227,7 @@ export function heftOf(members: Member[]): number {
   let held = 0;
   for (const { mass, orbit, sign } of members) {
     const reach = orbit / first.orbit;
-    pushed += sign * mass ** 2 * reach ** -6;
+    pushed += sign * Real.pow(mass, 2) * Real.pow(reach, -6);
     held += mass * Math.sqrt(reach);
   }
   return pushed / held;
@@ -233,11 +236,12 @@ export function heftOf(members: Member[]): number {
 export function heatsOf(members: Member[], links: [number, number][], host: Host): number[] {
   const torques = members.map(
     ({ mass, orbit, sign }) =>
-      (sign * 1.5 * host.tide * GRAVITY * mass ** 2 * host.radius ** 5) / orbit ** 6,
+      (sign * 1.5 * host.tide * GRAVITY * Real.pow(mass, 2) * Real.pow(host.radius, 5)) /
+      Real.pow(orbit, 6),
   );
   const swings = members.map(({ mass, orbit }) => mass * Math.sqrt(GRAVITY * host.mass * orbit));
   const turns = members.map(({ mass, orbit }) =>
-    Math.sqrt((GRAVITY * (host.mass + mass)) / orbit ** 3),
+    Math.sqrt((GRAVITY * (host.mass + mass)) / Real.pow(orbit, 3)),
   );
   const pushed = torques.reduce((sum, torque) => sum + torque, 0);
   const held = swings.reduce((sum, swing) => sum + swing, 0);
@@ -287,7 +291,7 @@ export function drivesOf(
     return root;
   };
   const turns = members.map(({ mass, orbit }) =>
-    Math.sqrt((GRAVITY * (host.mass + mass)) / orbit ** 3),
+    Math.sqrt((GRAVITY * (host.mass + mass)) / Real.pow(orbit, 3)),
   );
   const firsts = links.flatMap((link, at) => {
     if (link.step === null || !(heats[at] > 0)) {
@@ -318,14 +322,14 @@ export function drivesOf(
     let parts = group.map(() => 0);
     let weights = parts;
     for (let pass = 0; pass < SHARE_PASSES; pass++) {
-      weights = group.map((at, part) => damping(at, parts[part]) * levers[at] ** 2);
+      weights = group.map((at, part) => damping(at, parts[part]) * Real.pow(levers[at], 2));
       const sum = weights.reduce((all, weight) => all + weight, 0);
       parts = weights.map((weight) => (sum > 0 ? (total * weight) / sum : 0));
     }
     const sum = weights.reduce((all, weight) => all + weight, 0);
     group.forEach((at, part) => {
       drives[at].heat += total;
-      drives[at].rest += (sum - weights[part]) / levers[at] ** 2;
+      drives[at].rest += (sum - weights[part]) / Real.pow(levers[at], 2);
     });
   }
   return drives;

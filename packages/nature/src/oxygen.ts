@@ -1,6 +1,7 @@
 import { DEGASSING, oxygenOver } from "./heat.ts";
 import { denseAt, type Layer, rockHeatAt, solidusAt } from "./interior.ts";
 import { GRAVITY } from "./physics.ts";
+import * as Real from "./real.ts";
 import { WATER_CRITICAL, WATER_TRIPLE, waterVapor } from "./vapor.ts";
 
 export interface Mantle {
@@ -60,13 +61,13 @@ export function mantleOf(layers: Layer[]): Mantle | null {
   const above = [0];
   const thaw = [solidusAt(pressure) / lift];
   for (let level = 1; level <= LEVELS; level++) {
-    const sunk = rock.mass * (level / LEVELS) ** 2;
+    const sunk = rock.mass * Real.pow(level / LEVELS, 2);
     const mass = sunk - above[level - 1];
-    const inner = Math.cbrt(
-      Math.max(0, radius ** 3 - (3 * mass) / (4 * Math.PI * denseAt("rock", pressure))),
+    const inner = Real.cbrt(
+      Math.max(0, Real.pow(radius, 3) - (3 * mass) / (4 * Math.PI * denseAt("rock", pressure))),
     );
     const middle = (radius + inner) / 2;
-    pressure += (GRAVITY * (below - mass / 2) * mass) / (4 * Math.PI * middle ** 4);
+    pressure += (GRAVITY * (below - mass / 2) * mass) / (4 * Math.PI * Real.pow(middle, 4));
     below -= mass;
     radius = inner;
     above.push(sunk);
@@ -89,19 +90,19 @@ export function moltenIn({ above, thaw }: Mantle, heat: number): number {
 
 function ferricWarmth(heat: number): number {
   const warmth = FERRIC_AT / heat;
-  return FERRIC_STEADY + FERRIC_WARM / heat - FERRIC_BENT * (1 - warmth + Math.log(warmth));
+  return FERRIC_STEADY + FERRIC_WARM / heat - FERRIC_BENT * (1 - warmth + Real.log(warmth));
 }
 
 export function ferricOf(bars: number, heat: number): number {
   if (!(bars > 0)) {
     return 0;
   }
-  const ratio = 10 ** (FERRIC_POWER * Math.log10(bars) + ferricWarmth(heat));
+  const ratio = Real.pow(10, FERRIC_POWER * Real.log10(bars) + ferricWarmth(heat));
   return ratio / (1 + ratio);
 }
 
 export function ferricBars(ferric: number, heat: number): number {
-  return 10 ** ((Math.log10(ferric / (1 - ferric)) - ferricWarmth(heat)) / FERRIC_POWER);
+  return Real.pow(10, (Real.log10(ferric / (1 - ferric)) - ferricWarmth(heat)) / FERRIC_POWER);
 }
 
 export function laidFerric(redox: number): number {
@@ -117,11 +118,14 @@ export function waterFrozen(heat: number): number {
   const [middle, cold, steep, power] = ICE_SIX;
   const [from, start, first, second, third] = ICE_SEVEN;
   if (heat <= from) {
-    return cold * (1 - steep * (1 - (heat / middle) ** power));
+    return cold * (1 - steep * (1 - Real.pow(heat / middle, power)));
   }
   const warm = heat / from;
   return (
-    start * Math.exp(first * (1 - 1 / warm) - second * (1 - warm ** 5) + third * (1 - warm ** 22))
+    start *
+    Real.exp(
+      first * (1 - 1 / warm) - second * (1 - Real.pow(warm, 5)) + third * (1 - Real.pow(warm, 22)),
+    )
   );
 }
 
@@ -129,14 +133,15 @@ export function henryOf(heat: number): number {
   const [base, bend, rise] = HENRY;
   const warm = heat / WATER_CRITICAL[0];
   const cold = 1 - warm;
-  const log = (base + bend * cold ** 0.355) / warm + rise * warm ** -0.41 * Math.exp(cold);
-  return waterVapor(heat) * Math.exp(log);
+  const log =
+    (base + bend * Real.pow(cold, 0.355)) / warm + rise * Real.pow(warm, -0.41) * Real.exp(cold);
+  return waterVapor(heat) * Real.exp(log);
 }
 
 export function oxygenInSea({ heat, mass }: Sea, bars: number, pressure: number): number {
   const held = Math.min(HENRY_MOST, Math.max(WATER_TRIPLE[0], heat));
   const over = Math.max(0, pressure - waterVapor(held));
-  const pressed = Math.exp((-OXYGEN_SWELL * over) / (GAS_CONSTANT * held));
+  const pressed = Real.exp((-OXYGEN_SWELL * over) / (GAS_CONSTANT * held));
   return (mass * bars * BAR * pressed) / (henryOf(held) * WATER_WEIGHT);
 }
 
@@ -173,17 +178,17 @@ export function oxygenShared(
       (sea === null ? 0 : oxygenInSea(sea, bars, pressure))
     );
   };
-  let low = Math.log(SHARE_LEAST);
+  let low = Real.log(SHARE_LEAST);
   let high = 0;
   for (let halving = 0; halving < SHARE_HALVINGS; halving++) {
     const middle = (low + high) / 2;
-    const aloft = oxygen * Math.exp(middle);
+    const aloft = oxygen * Real.exp(middle);
     if (aloft + heldBelow(aloft) > oxygen) {
       high = middle;
     } else {
       low = middle;
     }
   }
-  const aloft = oxygen * Math.exp((low + high) / 2);
+  const aloft = oxygen * Real.exp((low + high) / 2);
   return { aloft, paid: paidAt(pressedOf(aloft, cover)) };
 }

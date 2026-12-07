@@ -13,6 +13,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 
 export interface Place {
@@ -83,7 +84,7 @@ const CAPTURE = 0.29;
 const ENVELOPE = {
   cooling: [-13.656, 4.621, 1.721, -0.554, -0.029, 0.894],
   contracting: [-4.694, 2.438, 6.171, -2.363, 0.283, -0.866],
-  solids: Math.exp(-2.519),
+  solids: Real.exp(-2.519),
   core: 10 * EARTH_MASS,
   share: 0.1,
   heat: 100,
@@ -108,8 +109,8 @@ const ADIABATIC = 1.4;
 const CONDUCTION = 16;
 const BENDS = [8 / (45 * Math.PI), 28 / (45 * Math.PI)].map((at) => ({
   edge: Math.sqrt(at),
-  rise: (16 / 25) * at ** -0.75,
-  fall: (9 / 25) * at ** (4 / 3),
+  rise: (16 / 25) * Real.pow(at, -0.75),
+  fall: (9 / 25) * Real.pow(at, 4 / 3),
 }));
 const SEED = 0.01 * EARTH_MASS;
 const PLANETESIMALS = {
@@ -233,30 +234,34 @@ export const seedOf = (orbit: number, edge: number): Seed => ({
 });
 
 export const zoneOf = (orbit: number, mass: number, star: number) =>
-  PLANETESIMALS.zone * orbit * Math.cbrt(mass / (3 * star));
+  PLANETESIMALS.zone * orbit * Real.cbrt(mass / (3 * star));
 
 export const pressureFallOf = (surfaceFall: number, heatFall: number) =>
   surfaceFall + heatFall / 2 + 1.5;
 
 export function isolationOf(height: number, turbulence: number, fall: number, star: number) {
   return (
-    isolationShareOf(turbulence) * star * (height / ISOLATION.height) ** 3 * (1 + (fall - 2.5) / 6)
+    isolationShareOf(turbulence) *
+    star *
+    Real.pow(height / ISOLATION.height, 3) *
+    (1 + (fall - 2.5) / 6)
   );
 }
 
 function isolationShareOf(turbulence: number): number {
   return (
-    ISOLATION.share * (0.34 * (Math.log(ISOLATION.turbulence) / Math.log(turbulence)) ** 4 + 0.66)
+    ISOLATION.share *
+    (0.34 * Real.pow(Real.log(ISOLATION.turbulence) / Real.log(turbulence), 4) + 0.66)
   );
 }
 
 function bendOf(saturation: number, { edge, rise, fall }: (typeof BENDS)[number]): number {
   return saturation < edge
     ? rise * saturation * Math.sqrt(saturation)
-    : 1 - fall / (saturation * Math.cbrt(saturation)) ** 2;
+    : 1 - fall / Real.pow(saturation * Real.cbrt(saturation), 2);
 }
 
-const fadingOf = (saturation: number) => 1 / (1 + (saturation / COROTATION.fading) ** 2);
+const fadingOf = (saturation: number) => 1 / (1 + Real.pow(saturation / COROTATION.fading, 2));
 
 export function coolingOf(place: Place, orbit: number, star: number): number {
   const { heat, height, surface, opacity } = place;
@@ -267,7 +272,8 @@ export function coolingOf(place: Place, orbit: number, star: number): number {
   if (!(held > 0)) {
     return Number.POSITIVE_INFINITY;
   }
-  const diffusion = (CONDUCTION * ADIABATIC * (ADIABATIC - 1) * RADIATION * heat ** 4) / held;
+  const diffusion =
+    (CONDUCTION * ADIABATIC * (ADIABATIC - 1) * RADIATION * Real.pow(heat, 4)) / held;
   return diffusion / (orbit * orbit * turn);
 }
 
@@ -278,9 +284,10 @@ export function effectiveOf(cooling: number, height: number): number {
   }
   const gamma = ADIABATIC;
   const root = Math.sqrt(
-    (gamma * gamma * share * share + 1) ** 2 - 16 * share * share * (gamma - 1),
+    Real.pow(gamma * gamma * share * share + 1, 2) - 16 * share * share * (gamma - 1),
   );
-  const rest = (gamma ** 4 * share * share + 2 * gamma * gamma - 16 * (gamma - 1)) / (root + 1);
+  const rest =
+    (Real.pow(gamma, 4) * share * share + 2 * gamma * gamma - 16 * (gamma - 1)) / (root + 1);
   return (2 * gamma) / (gamma + 0.5 * Math.sqrt(2 * (rest + gamma * gamma)));
 }
 
@@ -292,7 +299,7 @@ export function torqueOf(place: Place, ratio: number, viscous: number, cooling: 
   const lindblad =
     (LINDBLAD[0] + LINDBLAD[1] * Math.max(heatFall, TESTED_WARMING) + LINDBLAD[2] * surfaceFall) /
     effective;
-  const half = (width / effective ** 0.25) * Math.sqrt(ratio / height);
+  const half = (width / Real.pow(effective, 0.25)) * Math.sqrt(ratio / height);
   const turned = (half * half * half) / (2 * Math.PI);
   const stirred = (2 / 3) * Math.sqrt(turned / viscous);
   const cooled = Math.sqrt(turned / cooling);
@@ -330,22 +337,22 @@ export function envelopeTermsOf(
 ): EnvelopeTerms {
   const [scale, byCore, , byHeat, byDensity, byOrbit] = ENVELOPE.cooling;
   const [high, byCoreHigh, , byHeatHigh, byDensityHigh, byOrbitHigh] = ENVELOPE.contracting;
-  const earths = Math.log(core / ENVELOPE.core);
+  const earths = Real.log(core / ENVELOPE.core);
   const [warmth, thickness, distance] = [
-    Math.log(heat / ENVELOPE.heat),
-    Math.log(density / ENVELOPE.density),
-    Math.log(orbit / ASTRONOMICAL_UNIT),
+    Real.log(heat / ENVELOPE.heat),
+    Real.log(density / ENVELOPE.density),
+    Real.log(orbit / ASTRONOMICAL_UNIT),
   ];
   return {
     core,
     cooling:
-      (Math.exp(
+      (Real.exp(
         scale + byCore * earths + byHeat * warmth + byDensity * thickness + byOrbit * distance,
       ) *
         EARTH_MASS) /
       YEAR,
     contracting:
-      (Math.exp(
+      (Real.exp(
         high +
           byCoreHigh * earths +
           byHeatHigh * warmth +
@@ -369,8 +376,8 @@ export function envelopeRateOf(terms: EnvelopeTerms, envelope: number, core = te
   const [, byCore, fall] = ENVELOPE.cooling;
   const [, byCoreHigh, rise] = ENVELOPE.contracting;
   const radiated =
-    cooling * grown ** byCore * (share / ENVELOPE.share) ** -fall +
-    contracting * grown ** byCoreHigh * share ** rise;
+    cooling * Real.pow(grown, byCore) * Real.pow(share / ENVELOPE.share, -fall) +
+    contracting * Real.pow(grown, byCoreHigh) * Real.pow(share, rise);
   return Math.min((radiated - solids) / ENVELOPE.solids, held);
 }
 
@@ -387,11 +394,11 @@ export function envelopeAfterOf(
   }
   const most = from + span * Math.max(0, terms.held);
   const missOf = (level: number) => {
-    const mass = Math.exp(level);
+    const mass = Real.exp(level);
     return mass - from - span * envelopeRateOf(terms, mass, core);
   };
-  const [bottom, top] = [Math.log(least), Math.log(most)];
-  let [low, high] = [Math.log(from), Math.log(from)];
+  const [bottom, top] = [Real.log(least), Real.log(most)];
+  let [low, high] = [Real.log(from), Real.log(from)];
   let [lowMiss, highMiss] = [missOf(low), 0];
   if (lowMiss < 0) {
     for (let stride = ENVELOPE.stride; ; stride *= 2) {
@@ -430,14 +437,18 @@ export function envelopeAfterOf(
       lowMiss /= 2;
     }
   }
-  return Math.exp(0.5 * (low + high));
+  return Real.exp(0.5 * (low + high));
 }
 
 export function coreRadiusOf(mass: number, icy: boolean): number {
   const [scale, size] = icy ? CORE_FIT.icy : CORE_FIT.rocky;
   const [first, bend, power] = CORE_FIT.bend;
   const scaled = mass / (scale * EARTH_MASS);
-  return size * EARTH_RADIUS * 10 ** (first + Math.log10(scaled) / 3 - bend * scaled ** power);
+  return (
+    size *
+    EARTH_RADIUS *
+    Real.pow(10, first + Real.log10(scaled) / 3 - bend * Real.pow(scaled, power))
+  );
 }
 
 export function captureOf(
@@ -463,15 +474,16 @@ export function captureOf(
     return Math.max(core, most);
   }
   const bright =
-    (3 * ENVELOPE_OPACITY * rate * gas * sound) / (64 * Math.PI * RADIATION * core * heat ** 4);
+    (3 * ENVELOPE_OPACITY * rate * gas * sound) /
+    (64 * Math.PI * RADIATION * core * Real.pow(heat, 4));
   const turning = Math.max(1, 1 / (5 * bright));
   const isothermal = (density: number) =>
-    1 + (2 * bright * (density - 1) + Math.log(density)) / ADIABATIC;
+    1 + (2 * bright * (density - 1) + Real.log(density)) / ADIABATIC;
   const inverse =
     dense <= turning
       ? isothermal(dense)
       : isothermal(turning) +
-        ((4 * Math.cbrt(4 * bright)) / ADIABATIC) * (Math.cbrt(dense) - Math.cbrt(turning));
+        ((4 * Real.cbrt(4 * bright)) / ADIABATIC) * (Real.cbrt(dense) - Real.cbrt(turning));
   return Math.max(core, Math.min(bondi / inverse, most));
 }
 
@@ -491,24 +503,24 @@ export function collisionOf(eccentricity: number, inclination: number, reach: nu
     (shapeF(ratio) + (6 * shapeG(ratio)) / (reach * eccentricity * eccentricity));
   const middle = ((reach * reach) / (4 * Math.PI * inclination)) * (17.3 + 232 / reach);
   const low = 11.3 * Math.sqrt(reach);
-  return Math.min(middle, (high ** -2 + low ** -2) ** -0.5);
+  return Math.min(middle, Real.pow(Real.pow(high, -2) + Real.pow(low, -2), -0.5));
 }
 
 export function stirringOf(eccentricity: number, inclination: number): [number, number] {
   const ratio = Math.min(1, inclination / eccentricity);
   const lambda = (inclination * (eccentricity * eccentricity + inclination * inclination)) / 12;
   const square = lambda * lambda;
-  const spread = (72 * Math.log1p(square)) / (Math.PI * eccentricity * inclination);
-  const flat = 4 * inclination * inclination + 0.2 * inclination * eccentricity ** 3;
+  const spread = (72 * Real.log1p(square)) / (Math.PI * eccentricity * inclination);
+  const flat = 4 * inclination * inclination + 0.2 * inclination * Real.pow(eccentricity, 3);
   const near =
     square > 0
       ? ((73 * eccentricity * eccentricity) / (10 * square)) *
-        Math.log1p((10 * square) / (eccentricity * eccentricity))
+        Real.log1p((10 * square) / (eccentricity * eccentricity))
       : 73;
   const tilted =
     square > 0
       ? (flat / (10 * square * eccentricity)) *
-        Math.log1p(10 * square * eccentricity * eccentricity)
+        Real.log1p(10 * square * eccentricity * eccentricity)
       : flat * eccentricity;
   return [near + shapeP(ratio) * spread, tilted + shapeQ(ratio) * spread];
 }
@@ -556,7 +568,7 @@ function swarmSpanOf(pull: number, bend: number): number {
   if (reach <= -1) {
     return Number.POSITIVE_INFINITY;
   }
-  return bend === 0 ? STEP.swarm / Math.abs(pull) : Math.log1p(reach) / bend;
+  return bend === 0 ? STEP.swarm / Math.abs(pull) : Real.log1p(reach) / bend;
 }
 
 export function swarmAfterOf(
@@ -569,8 +581,8 @@ export function swarmAfterOf(
   if (!(square > 0) || !(at > 0)) {
     return square;
   }
-  const spread = bend === 0 ? span : Math.expm1(bend * span) / bend;
-  return square * Math.exp((pull + bend * Math.log(square / at)) * spread);
+  const spread = bend === 0 ? span : Real.expm1(bend * span) / bend;
+  return square * Real.exp((pull + bend * Real.log(square / at)) * spread);
 }
 
 export function coldOf(place: Place, orbit: number, star: number, solids: number): number {
@@ -579,17 +591,20 @@ export function coldOf(place: Place, orbit: number, star: number, solids: number
   if (!(gas > 0) || !(solids > 0) || !(size > 0)) {
     return 0;
   }
-  const body = (4 / 3) * Math.PI * size ** 3 * bulk;
+  const body = (4 / 3) * Math.PI * Real.pow(size, 3) * bulk;
   return (
-    (PLANETESIMALS.cold * body ** (4 / 15) * (solids * orbit) ** 0.2 * bulk ** (2 / 15)) /
-    ((DRAG.coefficient * gas) ** 0.2 * star ** 0.4)
+    (PLANETESIMALS.cold *
+      Real.pow(body, 4 / 15) *
+      Real.pow(solids * orbit, 0.2) *
+      Real.pow(bulk, 2 / 15)) /
+    (Real.pow(DRAG.coefficient * gas, 0.2) * Real.pow(star, 0.4))
   );
 }
 
 export function coreOf(seed: Seed, medium: Medium): Core {
   const { star, viscosity, turbulence } = medium;
   const place = emptyPlace();
-  const isolating = (isolationShareOf(turbulence) * star) / ISOLATION.height ** 3;
+  const isolating = (isolationShareOf(turbulence) * star) / Real.pow(ISOLATION.height, 3);
   const ratesOf = (state: CoreState): CoreRates => {
     const { time, orbit } = state;
     medium.fill(place, orbit, time);
@@ -605,14 +620,14 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       medium.torqueAt?.(place) ??
       torqueOf(place, ratio, viscosity * thin, coolingOf(place, orbit, star));
     const torque =
-      (lindblad + corotation * Math.exp(-gapped / GAP.corotation)) / (1 + GAP.torque * gapped);
+      (lindblad + corotation * Real.exp(-gapped / GAP.corotation)) / (1 + GAP.torque * gapped);
     const drift = (2 * torque * ratio * surface * orbit * orbit * orbit * turn) / (star * thin);
     let pebbles = 0;
     if (growing.isolated === undefined && flux > 0) {
       const headwind = 0.5 * thin * fall * orbit * turn;
       const speed = (2 * stokes * headwind + 1.5 * (spread / orbit)) / (1 + stokes * stokes);
       const layer = flux / (2 * Math.PI * orbit * speed);
-      const reach = Math.cbrt((Math.min(stokes, HILL_STOKES) / HILL_STOKES) * (ratio / 3)) * orbit;
+      const reach = Real.cbrt((Math.min(stokes, HILL_STOKES) / HILL_STOKES) * (ratio / 3)) * orbit;
       const thick = height * orbit * Math.min(1, Math.sqrt(turbulence / stokes));
       pebbles = Math.min(
         flux,
@@ -624,7 +639,7 @@ export function coreOf(seed: Seed, medium: Medium): Core {
           Math.min(1, (Math.PI * reach) / (2 * Math.sqrt(2 * Math.PI) * thick)),
       );
     }
-    const hill = orbit * Math.cbrt(mass / (3 * star));
+    const hill = orbit * Real.cbrt(mass / (3 * star));
     const half = PLANETESIMALS.zone * hill;
     const held = medium.solidsIn
       ? Math.max(0, medium.solidsIn(orbit - half, orbit + half) - state.removed) /
@@ -674,7 +689,7 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       for (let pass = 0; pass < 2; pass++) {
         planetesimals = reached(Math.max(pebbles, planetesimals));
       }
-      const own = Math.cbrt((8 * Math.PI * place.size ** 3 * place.bulk) / (9 * star));
+      const own = Real.cbrt((8 * Math.PI * Real.pow(place.size, 3) * place.bulk) / (9 * star));
       const kick = (turn * mass) / (6 * Math.PI * PLANETESIMALS.stirring * star);
       const self = (Math.sqrt((GRAVITY * orbit) / star) * held * own) / 6;
       const swarmOf = (eccentricitySquare: number, inclinationSquare: number) => {
@@ -704,12 +719,12 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       at = squares;
       pull = [here.pulls[0], here.pulls[1]];
       bend = [
-        (swarmOf(squares[0] * nudged, squares[1]).pulls[0] - pull[0]) / Math.log(nudged),
-        (swarmOf(squares[0], squares[1] * nudged).pulls[1] - pull[1]) / Math.log(nudged),
+        (swarmOf(squares[0] * nudged, squares[1]).pulls[0] - pull[0]) / Real.log(nudged),
+        (swarmOf(squares[0], squares[1] * nudged).pulls[1] - pull[1]) / Real.log(nudged),
       ];
     }
     const captured =
-      (CAPTURE * ratio * Math.cbrt(ratio) * orbit * orbit * turn * surface) /
+      (CAPTURE * ratio * Real.cbrt(ratio) * orbit * orbit * turn * surface) /
       (thin * (1 + GAP.capture * gapped));
     const inflow = 3 * Math.PI * spread * surface;
     const terms = envelopeTermsOf(
@@ -752,8 +767,8 @@ export function coreOf(seed: Seed, medium: Medium): Core {
   const stretchedOf = (from: CoreState, rates: CoreRates, span: number): [number, number] => {
     const { squares, pull, bend, cold } = rates;
     return [
-      swarmAfterOf(from.eccentricity || cold ** 2, squares[0], pull[0], bend[0], span),
-      swarmAfterOf(from.inclination || cold ** 2 / 4, squares[1], pull[1], bend[1], span),
+      swarmAfterOf(from.eccentricity || Real.pow(cold, 2), squares[0], pull[0], bend[0], span),
+      swarmAfterOf(from.inclination || Real.pow(cold, 2) / 4, squares[1], pull[1], bend[1], span),
     ];
   };
   const advance = (
@@ -792,8 +807,8 @@ export function coreOf(seed: Seed, medium: Medium): Core {
     solids: seed.mass,
     pebbles: 0,
     gas: 0,
-    eccentricity: (seed.stirred ?? 0) ** 2,
-    inclination: (seed.stirred ?? 0) ** 2 / 4,
+    eccentricity: Real.pow(seed.stirred ?? 0, 2),
+    inclination: Real.pow(seed.stirred ?? 0, 2) / 4,
     removed: 0,
   };
   const growing: Core = {
@@ -885,7 +900,8 @@ export function coreTrackOf(seed: Seed, medium: Medium): CoreTrack {
 export const condensedOf = (heat: number) =>
   heat > FREEZING[FREEZING.length - 1] ? 0 : (CONDENSED.find(([above]) => heat > above)?.[1] ?? 1);
 
-export const laidRadiusOf = (mass: number) => LAID.radius * (mass / LAID.mass) ** (1 / LAID.power);
+export const laidRadiusOf = (mass: number) =>
+  LAID.radius * Real.pow(mass / LAID.mass, 1 / LAID.power);
 
 export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium {
   const bands = new Map<number, { dust: number; icy: boolean }>();
@@ -908,16 +924,16 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
   const edge = cut * laid;
   const taper = disk.inner;
   const shapeOf = (orbit: number) =>
-    (orbit / reference) ** -fall *
-    Math.exp(-((orbit / edge) ** 2)) *
+    Real.pow(orbit / reference, -fall) *
+    Real.exp(-Real.pow(orbit / edge, 2)) *
     Math.max(0, 1 - Math.sqrt(taper / orbit));
   const condensedAt = (orbit: number) => (orbit > disk.rim ? 0 : condensedOf(heatOf(born, orbit)));
   const { from, to, cells } = SOLIDS_GRID;
-  const [inner, step] = [Math.log(from * edge), Math.log(to / from) / cells];
+  const [inner, step] = [Real.log(from * edge), Real.log(to / from) / cells];
   const held = [0];
   let plain = 0;
   for (let cell = 0; cell < cells; cell++) {
-    const middle = Math.exp(inner + (cell + 0.5) * step);
+    const middle = Real.exp(inner + (cell + 0.5) * step);
     const ring = shapeOf(middle) * 2 * Math.PI * middle * middle * step;
     plain += ring;
     held.push(held[cell] + ring * condensedAt(middle));
@@ -928,7 +944,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
   }
   const solidsAt = (orbit: number) => scale * shapeOf(orbit) * condensedAt(orbit);
   const heldWithin = (orbit: number) => {
-    const at = orbit > 0 ? (Math.log(orbit) - inner) / step : -1;
+    const at = orbit > 0 ? (Real.log(orbit) - inner) / step : -1;
     if (at <= 0) {
       return 0;
     }
@@ -938,8 +954,8 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     const cell = Math.floor(at);
     return held[cell] + (at - cell) * (held[cell + 1] - held[cell]);
   };
-  const reach = (3 / 16) ** (1 / 3) * (GRAVITY * star) ** (1 / 3);
-  const frozen = (FRONT.growth * dustOf(0)) ** (2 / 3);
+  const reach = Real.pow(3 / 16, 1 / 3) * Real.pow(GRAVITY * star, 1 / 3);
+  const frozen = Real.pow(FRONT.growth * dustOf(0), 2 / 3);
   const lit = {
     time: Number.NaN,
     heats: { lit: 0, fed: 0, evaporating: 0, inner: 0 },
@@ -951,12 +967,14 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     if (time !== lit.time) {
       lit.time = time;
       lit.heats = disk.heatsAt(time);
-      const far = reach * frozen * time ** (2 / 3);
+      const far = reach * frozen * Real.pow(time, 2 / 3);
       lit.share = dustOf(heatOf(lit.heats, far));
-      lit.front = reach * (FRONT.growth * lit.share) ** (2 / 3) * time ** (2 / 3);
+      lit.front = reach * Real.pow(FRONT.growth * lit.share, 2 / 3) * Real.pow(time, 2 / 3);
       lit.made =
         time > 0 && lit.share > 0
-          ? ((4 * Math.PI * lit.front ** 2) / (3 * time)) * lit.share * disk.surfaceAt(lit.front, 0)
+          ? ((4 * Math.PI * Real.pow(lit.front, 2)) / (3 * time)) *
+            lit.share *
+            disk.surfaceAt(lit.front, 0)
           : 0;
     }
     return lit;
@@ -982,7 +1000,8 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
       place.solids = solidsAt(orbit);
       place.size = size;
       place.bulk = bandOf(heatOf(born, orbit)).icy ? icy : rocky;
-      const headwind = 0.5 * place.height ** 2 * pressureFallOf(place.surfaceFall, place.heatFall);
+      const headwind =
+        0.5 * Real.pow(place.height, 2) * pressureFallOf(place.surfaceFall, place.heatFall);
       if (orbit >= front || made <= 0 || place.surface <= 0 || headwind <= 0) {
         place.flux = 0;
         place.stokes = 0;

@@ -11,14 +11,15 @@ import {
 } from "./physics.ts";
 import { kippingStretch, touching } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
+import * as Real from "./real.ts";
 
 export const LAYER_SALT = 0x2b7e1516;
 export const SHARE_LINE = [0.9, 0.81, 0.88];
-export const CLUSTERS = Math.exp(-0.82);
+export const CLUSTERS = Real.exp(-0.82);
 export const DWARF_CLUSTERS = [0.4, 4];
 export const DWARF_LEAST = 0.1;
 export const FIT_COLOURS = [0.5, 1.7];
-export const PLANETS = Math.exp(0.81);
+export const PLANETS = Real.exp(0.81);
 export const CLUSTERS_MOST = 10;
 export const PLANETS_MOST = 15;
 export const MASS_SPREAD = [0.48, 1.77, 0.37];
@@ -27,7 +28,7 @@ export const RADIUS_LAW = [1.8, 20, 0.09, 0.5, 0.37, 0.3];
 export const RADIUS_SPAN = [0.5, 10];
 export const BREAK_STEEPNESS = 5;
 export const ENVELOPE_LAW = [0.1, 20];
-export const LOSS = { efficiency: 0.1, hard: 0.504, span: 5 * GIGAYEAR, kept: Math.exp(2.27) };
+export const LOSS = { efficiency: 0.1, hard: 0.504, span: 5 * GIGAYEAR, kept: Real.exp(2.27) };
 export const SILICATE_LAW = [3.9, 10.55, -0.209594, 0.0799, 0.413, 0.05];
 export const PERIOD_SPAN = [3, 300];
 export const CARRIED_LEAST = 0.5;
@@ -153,7 +154,7 @@ const CLASS = 3;
 const COUNT = 1;
 const SET = 2;
 const ORBIT_STEPS = 512;
-const LEAN_HILL = 3 ** (4 / 3);
+const LEAN_HILL = Real.pow(3, 4 / 3);
 
 export interface Inner {
   orbit: number;
@@ -287,7 +288,7 @@ const streamOf = (seed: number, ...keys: number[]) => createRandom(mixedOf(seed,
 
 function normalOf(random: Random): number {
   const [one, two] = [1 - random.next(), random.next()];
-  return Math.sqrt(-2 * Math.log(one)) * Math.cos(2 * Math.PI * two);
+  return Math.sqrt(-2 * Real.log(one)) * Real.cos(2 * Math.PI * two);
 }
 
 export function colourOf(heat: number): number {
@@ -310,18 +311,18 @@ export function suppressionOf(companion: number | undefined): number {
   if (companion === undefined) {
     return 1;
   }
-  const reach = Math.log10(companion / ASTRONOMICAL_UNIT);
+  const reach = Real.log10(companion / ASTRONOMICAL_UNIT);
   const [first] = PAIR_SUPPRESSION;
   const last = PAIR_SUPPRESSION[PAIR_SUPPRESSION.length - 1];
-  if (reach <= Math.log10(first[0])) {
+  if (reach <= Real.log10(first[0])) {
     return first[1];
   }
-  const at = PAIR_SUPPRESSION.findIndex(([orbit]) => Math.log10(orbit) >= reach);
+  const at = PAIR_SUPPRESSION.findIndex(([orbit]) => Real.log10(orbit) >= reach);
   if (at < 0) {
     return last[1];
   }
   const [[closer, lower], [wider, higher]] = [PAIR_SUPPRESSION[at - 1], PAIR_SUPPRESSION[at]];
-  const [from, to] = [Math.log10(closer), Math.log10(wider)];
+  const [from, to] = [Real.log10(closer), Real.log10(wider)];
   return lower + ((higher - lower) * (reach - from)) / (to - from);
 }
 
@@ -332,7 +333,7 @@ export function hostShareOf(star: Omit<Centre, "glow">): number {
 export function clustersOf(mass: number): number {
   const [join, power] = DWARF_CLUSTERS;
   const suns = Math.max(DWARF_LEAST, mass / SUN_MASS);
-  return CLUSTERS * Math.max(1, (join / suns) ** power);
+  return CLUSTERS * Math.max(1, Real.pow(join / suns, power));
 }
 
 export function ironWeightsOf(iron: number | undefined): number[] {
@@ -340,7 +341,8 @@ export function ironWeightsOf(iron: number | undefined): number[] {
   return IRON_CLASSES.map(([, , power]) =>
     iron === undefined
       ? 1
-      : 10 ** (power * (iron - middle)) / Math.exp(0.5 * (power * Math.LN10 * spread) ** 2),
+      : Real.pow(10, power * (iron - middle)) /
+        Real.exp(0.5 * Real.pow(power * Math.LN10 * spread, 2)),
   );
 }
 
@@ -388,9 +390,10 @@ export function countOf(rate: number, most: number, chance: number): number {
 
 function radiusOf(mass: number, random: Random): number {
   const [norm, bend, low, high, lowSpread, highSpread] = RADIUS_LAW;
-  const blend = 1 / (1 + Math.exp(-BREAK_STEEPNESS * (Math.log(mass) - Math.log(bend))));
+  const blend = 1 / (1 + Real.exp(-BREAK_STEEPNESS * (Real.log(mass) - Real.log(bend))));
   const middle =
-    (1 - blend) * norm * mass ** low + blend * norm * bend ** (low - high) * mass ** high;
+    (1 - blend) * norm * Real.pow(mass, low) +
+    blend * norm * Real.pow(bend, low - high) * Real.pow(mass, high);
   const spread = (1 - blend) * lowSpread + blend * highSpread;
   return middle * (1 + spread * normalOf(random));
 }
@@ -398,21 +401,26 @@ function radiusOf(mass: number, random: Random): number {
 export function envelopeOf(mass: number): number {
   const [share, turn] = ENVELOPE_LAW;
   const earths = mass / EARTH_MASS;
-  const blend = 1 / (1 + Math.exp(-BREAK_STEEPNESS * (Math.log(earths) - Math.log(turn))));
+  const blend = 1 / (1 + Real.exp(-BREAK_STEEPNESS * (Real.log(earths) - Real.log(turn))));
   return ((1 - blend) * share * earths + blend * (earths - Math.sqrt(earths))) * EARTH_MASS;
 }
 
 export function retainedOf(envelope: number, radius: number, orbit: number, glow: number): number {
   const { efficiency, hard, span, kept } = LOSS;
-  const lit = (glow / SUN_GLOW) * (ASTRONOMICAL_UNIT / orbit) ** 2;
-  const time = (GRAVITY * envelope ** 2) / (Math.PI * efficiency * radius ** 3 * hard * lit);
+  const lit = (glow / SUN_GLOW) * Real.pow(ASTRONOMICAL_UNIT / orbit, 2);
+  const time =
+    (GRAVITY * Real.pow(envelope, 2)) / (Math.PI * efficiency * Real.pow(radius, 3) * hard * lit);
   return Math.min(1, (kept * time) / span);
 }
 
 export function silicateOf(mass: number): number {
   const [radius, middle, level, bend, power] = SILICATE_LAW;
   const ratio = mass / (middle * EARTH_MASS);
-  return radius * 10 ** (level + Math.log10(ratio) / 3 - bend * ratio ** power) * EARTH_RADIUS;
+  return (
+    radius *
+    Real.pow(10, level + Real.log10(ratio) / 3 - bend * Real.pow(ratio, power)) *
+    EARTH_RADIUS
+  );
 }
 
 function keptOf(seed: number, planet: Drawn, star: Centre): Kept {
@@ -440,7 +448,7 @@ function massesOf(seed: number, cluster: number, count: number): Sized[] | null 
     const random = streamOf(seed, MASSES, cluster, attempt);
     const middle = level + spread * normalOf(random);
     const masses = Array.from({ length: count }, () =>
-      Math.exp(middle + within * normalOf(random)),
+      Real.exp(middle + within * normalOf(random)),
     );
     const radii = masses.map((mass) => radiusOf(mass, random));
     const fits = (mass: number, radius: number) =>
@@ -459,14 +467,14 @@ function massesOf(seed: number, cluster: number, count: number): Sized[] | null 
 }
 
 export function apartOf(inner: Paced, outer: Paced, star: number): number {
-  const ratio = (inner.period / outer.period) ** (2 / 3);
-  const hill = ((1 + ratio) / 2) * Math.cbrt((inner.mass + outer.mass) / (3 * star));
+  const ratio = Real.pow(inner.period / outer.period, 2 / 3);
+  const hill = ((1 + ratio) / 2) * Real.cbrt((inner.mass + outer.mass) / (3 * star));
   return (1 - ratio) / hill;
 }
 
 export function overlapOf(inner: Paced, outer: Paced, star: number): number {
   const [scale, power] = OVERLAP;
-  return 1 - scale * ((inner.mass + outer.mass) / star) ** power;
+  return 1 - scale * Real.pow((inner.mass + outer.mass) / star, power);
 }
 
 function spaced(planets: Paced[], star: number): boolean {
@@ -475,7 +483,7 @@ function spaced(planets: Paced[], star: number): boolean {
     .every(
       (outer, at) =>
         apartOf(planets[at], outer, star) >= HILL_APART &&
-        (planets[at].period / outer.period) ** (2 / 3) < overlapOf(planets[at], outer, star),
+        Real.pow(planets[at].period / outer.period, 2 / 3) < overlapOf(planets[at], outer, star),
     );
 }
 
@@ -485,7 +493,7 @@ function unscaledOf(seed: number, cluster: number, sized: Sized[], star: number)
   if (count === 1) {
     return [1];
   }
-  const reach = 0.5 * Math.log(PERIOD_SPAN[1] / PERIOD_SPAN[0]);
+  const reach = 0.5 * Real.log(PERIOD_SPAN[1] / PERIOD_SPAN[0]);
   const spread = count * PERIOD_SPREAD;
   for (let attempt = 0; attempt < TRIES.spacing; attempt++) {
     const random = streamOf(seed, SPACING, cluster, attempt);
@@ -495,7 +503,7 @@ function unscaledOf(seed: number, cluster: number, sized: Sized[], star: number)
         while (Math.abs(drawn) > reach) {
           drawn = spread * normalOf(random);
         }
-        return Math.exp(drawn);
+        return Real.exp(drawn);
       })
       .sort((left, right) => left - right);
     const drawn = periods.map((period, slot) => ({ period, mass: masses[slot] }));
@@ -519,7 +527,10 @@ function scaledOf(
   const power = PERIOD_POWER + 1;
   for (let attempt = 0; attempt < TRIES.scale; attempt++) {
     const chance = streamOf(seed, SCALE, cluster, attempt).next();
-    const scale = (least ** power + chance * (most ** power - least ** power)) ** (1 / power);
+    const scale = Real.pow(
+      Real.pow(least, power) + chance * (Real.pow(most, power) - Real.pow(least, power)),
+      1 / power,
+    );
     const drawn = unscaled.map((period, slot) => ({
       period: scale * period,
       ...sized[slot],
@@ -535,18 +546,18 @@ function scaledOf(
 }
 
 export function resonantOf(inner: Paced, outer: Paced, star: number): number {
-  const ratio = (inner.period / outer.period) ** (2 / 3);
+  const ratio = Real.pow(inner.period / outer.period, 2 / 3);
   const reach = (inner.mass + outer.mass) / star;
   const room = 1 - ratio;
   const gap =
-    (3 ** 4 * room ** 5) / (2 ** 9 * OVERLAP_REACH * reach) -
-    (32 * OVERLAP_REACH * reach) / (9 * room ** 2);
+    (Real.pow(3, 4) * Real.pow(room, 5)) / (Real.pow(2, 9) * OVERLAP_REACH * reach) -
+    (32 * OVERLAP_REACH * reach) / (9 * Real.pow(room, 2));
   const weight = (inner.mass / outer.mass) * Math.sqrt(ratio);
-  return ratio < overlapOf(inner, outer, star) ? (gap ** 2 * weight) / (2 + 2 * weight) : 0;
+  return ratio < overlapOf(inner, outer, star) ? (Real.pow(gap, 2) * weight) / (2 + 2 * weight) : 0;
 }
 
 const orbitOf = (period: number, star: number) =>
-  Math.cbrt((GRAVITY * star * period ** 2) / (4 * Math.PI ** 2));
+  Real.cbrt((GRAVITY * star * Real.pow(period, 2)) / (4 * Real.pow(Math.PI, 2)));
 
 const circularOf = ({ mass, orbit }: { mass: number; orbit: number }) => mass * Math.sqrt(orbit);
 
@@ -567,14 +578,15 @@ export function deficitOf(
 ) {
   return planets.reduce(
     (sum, planet) =>
-      sum + circularOf(planet) * (1 - Math.sqrt(1 - planet.stretch ** 2) * Math.cos(planet.lean)),
+      sum +
+      circularOf(planet) * (1 - Math.sqrt(1 - Real.pow(planet.stretch, 2)) * Real.cos(planet.lean)),
     0,
   );
 }
 
 function loneStretch(chance: number): number {
-  const tail = 1 - Math.exp(-1 / (2 * LONE_STRETCH ** 2));
-  return LONE_STRETCH * Math.sqrt(-2 * Math.log(1 - chance * tail));
+  const tail = 1 - Real.exp(-1 / (2 * Real.pow(LONE_STRETCH, 2)));
+  return LONE_STRETCH * Math.sqrt(-2 * Real.log(1 - chance * tail));
 }
 
 const innerSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, INNER);
@@ -685,27 +697,27 @@ function drawnOf(star: Centre, seed: number): InnerDraw {
     const out = Math.sqrt((1 - high) * room);
     return {
       ...base,
-      stretch: Math.hypot(along, across),
-      lean: Math.asin(Math.min(1, out)),
+      stretch: Real.hypot(along, across),
+      lean: Real.asin(Math.min(1, out)),
       node: 2 * Math.PI * node,
-      bearing: Math.atan2(along, across),
+      bearing: Real.atan2(along, across),
     };
   });
   return { share, planets, critical, dropped, grounds };
 }
 
 function momentumOf({ mass, orbit, stretch, lean, node }: Orbiting): number[] {
-  const size = mass * Math.sqrt(orbit * (1 - stretch ** 2));
+  const size = mass * Math.sqrt(orbit * (1 - Real.pow(stretch, 2)));
   return [
-    size * Math.sin(lean) * Math.sin(node),
-    -size * Math.sin(lean) * Math.cos(node),
-    size * Math.cos(lean),
+    size * Real.sin(lean) * Real.sin(node),
+    -size * Real.sin(lean) * Real.cos(node),
+    size * Real.cos(lean),
   ];
 }
 
 export function pairDeficitOf(inner: Orbiting, outer: Orbiting): number {
   const [one, two] = [momentumOf(inner), momentumOf(outer)];
-  const whole = Math.hypot(one[0] + two[0], one[1] + two[1], one[2] + two[2]);
+  const whole = Real.hypot(one[0] + two[0], one[1] + two[1], one[2] + two[2]);
   return (circularOf(inner) + circularOf(outer) - whole) / circularOf(outer);
 }
 
@@ -717,11 +729,11 @@ export function hillDeficitOf(
   const ratio = inner.orbit / outer.orbit;
   const weight = inner.mass / outer.mass;
   const share = (inner.mass + outer.mass) / star;
-  const lift = 1 + (LEAN_HILL * share ** (2 / 3) * weight) / (1 + weight) ** 2;
+  const lift = 1 + (LEAN_HILL * Real.pow(share, 2 / 3) * weight) / Real.pow(1 + weight, 2);
   return (
     weight * Math.sqrt(ratio) +
     1 -
-    (1 + weight) ** 1.5 * Math.sqrt((ratio / (weight + ratio)) * lift)
+    Real.pow(1 + weight, 1.5) * Math.sqrt((ratio / (weight + ratio)) * lift)
   );
 }
 
@@ -793,24 +805,24 @@ export function innerAmongOf(
 
 const shapeOf = (sunlit: number) => {
   const { bend, falling, rising } = GIANT_ORBITS;
-  return sunlit ** falling * (1 - Math.exp(-((sunlit / bend) ** rising)));
+  return Real.pow(sunlit, falling) * (1 - Real.exp(-Real.pow(sunlit / bend, rising)));
 };
 
 const orbitTable = (() => {
   const { from, fit, reach } = GIANT_ORBITS;
-  const [low, high] = [Math.log(from), Math.log(reach)];
+  const [low, high] = [Real.log(from), Real.log(reach)];
   const step = (high - low) / ORBIT_STEPS;
   const sums = [0];
   for (let at = 0; at < ORBIT_STEPS; at++) {
-    sums.push(sums[at] + step * shapeOf(Math.exp(low + (at + 0.5) * step)));
+    sums.push(sums[at] + step * shapeOf(Real.exp(low + (at + 0.5) * step)));
   }
-  const fitted = Math.round((Math.log(fit) - low) / step);
+  const fitted = Math.round((Real.log(fit) - low) / step);
   return { low, step, sums, share: sums[ORBIT_STEPS] / sums[fitted] };
 })();
 
 function sunlitShareOf(sunlit: number): number {
   const { low, step, sums } = orbitTable;
-  const at = Math.max(0, Math.min(ORBIT_STEPS, (Math.log(sunlit) - low) / step));
+  const at = Math.max(0, Math.min(ORBIT_STEPS, (Real.log(sunlit) - low) / step));
   const cell = Math.min(ORBIT_STEPS - 1, Math.floor(at));
   return (sums[cell] + (at - cell) * (sums[cell + 1] - sums[cell])) / sums[ORBIT_STEPS];
 }
@@ -823,28 +835,28 @@ function sunlitOf(chance: number): number {
     sums.findIndex((sum) => sum >= sought),
   );
   const part = (sought - sums[at - 1]) / (sums[at] - sums[at - 1]);
-  return Math.exp(low + (at - 1 + part) * step);
+  return Real.exp(low + (at - 1 + part) * step);
 }
 
 const massLaw = (() => {
   const [least, turn, most] = GIANT_MASSES;
   const fall = MASS_BINS[3] / ((MASS_BINS[0] + MASS_BINS[1] + MASS_BINS[2]) / 3);
-  const flat = Math.log(turn / least);
-  return { least, turn, most, fall, flat, whole: flat + fall * Math.log(most / turn) };
+  const flat = Real.log(turn / least);
+  return { least, turn, most, fall, flat, whole: flat + fall * Real.log(most / turn) };
 })();
 
 function giantMassOf(chance: number): number {
   const { least, turn, fall, flat, whole } = massLaw;
   const sought = chance * whole;
   const earths =
-    sought <= flat ? least * Math.exp(sought) : turn * Math.exp((sought - flat) / fall);
+    sought <= flat ? least * Real.exp(sought) : turn * Real.exp((sought - flat) / fall);
   return earths * EARTH_MASS;
 }
 
 function heavierShareOf(mass: number): number {
   const { least, turn, most, fall, flat, whole } = massLaw;
   const earths = Math.min(most, Math.max(least, mass / EARTH_MASS));
-  const below = earths <= turn ? Math.log(earths / least) : flat + fall * Math.log(earths / turn);
+  const below = earths <= turn ? Real.log(earths / least) : flat + fall * Real.log(earths / turn);
   return 1 - below / whole;
 }
 
@@ -853,7 +865,7 @@ export function countedShareOf(mass: number, glow: number): number {
   const reach = Math.sqrt(glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
   let share = 0;
   for (let at = 0; at < ORBIT_STEPS; at++) {
-    const orbit = Math.exp(low + (at + 0.5) * step) * reach;
+    const orbit = Real.exp(low + (at + 0.5) * step) * reach;
     if (orbit >= JOHNSON_COUNT.within * ASTRONOMICAL_UNIT) {
       break;
     }
@@ -869,8 +881,8 @@ export function starFactorOf(suns: number): number {
   const [power] = JOHNSON_POWERS;
   const [middle, width] = WOLTHOFF_BELL;
   return suns <= middle
-    ? suns ** power
-    : middle ** power * Math.exp(-0.5 * ((suns - middle) / width) ** 2);
+    ? Real.pow(suns, power)
+    : Real.pow(middle, power) * Real.exp(-0.5 * Real.pow((suns - middle) / width, 2));
 }
 
 export function giantRateOf(star: Centre): number {
@@ -879,7 +891,7 @@ export function giantRateOf(star: Centre): number {
   return (
     ((GIANTS_A_STAR * orbitTable.share * SUN_COUNTED) / counted) *
     starFactorOf(star.mass / SUN_MASS) *
-    10 ** (iron * (star.iron ?? 0)) *
+    Real.pow(10, iron * (star.iron ?? 0)) *
     suppressionOf(star.companion)
   );
 }
@@ -896,7 +908,7 @@ export function giantGroundsOf(star: Omit<Centre, "glow">): Grounds {
 }
 
 function poissonOf(rate: number, chance: number): number {
-  let [count, weight] = [0, Math.exp(-rate)];
+  let [count, weight] = [0, Real.exp(-rate)];
   let sum = weight;
   while (chance >= sum && weight > 0) {
     count++;
@@ -984,14 +996,14 @@ export function wolthoffShareOf(star: Pick<Centre, "mass" | "iron" | "companion"
   return Math.min(
     1,
     level *
-      Math.exp(-0.5 * ((suns - middle) / width) ** 2) *
-      10 ** (iron * (star.iron ?? 0)) *
+      Real.exp(-0.5 * Real.pow((suns - middle) / width, 2)) *
+      Real.pow(10, iron * (star.iron ?? 0)) *
       suppressionOf(star.companion),
   );
 }
 
 export function wolthoffClassOf(mass: number, orbit: number, star: number): boolean {
-  const days = (2 * Math.PI * Math.sqrt(orbit ** 3 / (GRAVITY * star))) / DAY;
+  const days = (2 * Math.PI * Math.sqrt(Real.pow(orbit, 3) / (GRAVITY * star))) / DAY;
   const [shortest, longest] = WOLTHOFF_SHARE.days;
   return mass >= WOLTHOFF_SHARE.jupiters * JUPITER_MASS && days >= shortest && days <= longest;
 }
@@ -1053,17 +1065,18 @@ export function wantedOf(
 export function diskDrawOf(world: number, zone: number, attempt: number): DiskDraw {
   const random = streamOf(thinnedSeedOf(world, zone), DISK, attempt);
   const [share, spin, luck] = [random.next(), random.next(), random.next()];
-  return { share, spin, luck: Math.floor(luck * 2 ** 32) };
+  return { share, spin, luck: Math.floor(luck * Real.pow(2, 32)) };
 }
 
 const freeEdges = (() => {
   const [least, most] = FREE_SUNS.map((suns) => (suns * SUN_MASS) / EARTH_MASS);
-  const [low, high] = [Math.floor(Math.log10(least)) + 1, Math.ceil(Math.log10(most)) - 1];
-  const powers = Array.from({ length: high - low + 1 }, (_, at) => 10 ** (low + at));
+  const [low, high] = [Math.floor(Real.log10(least)) + 1, Math.ceil(Real.log10(most)) - 1];
+  const powers = Array.from({ length: high - low + 1 }, (_, at) => Real.pow(10, low + at));
   return [least, ...powers, most].map((earths) => earths * EARTH_MASS);
 })();
 
-const freeShapeOf = (mass: number) => (mass / (FREE_LAW.pivot * EARTH_MASS)) ** -FREE_LAW.power;
+const freeShapeOf = (mass: number) =>
+  Real.pow(mass / (FREE_LAW.pivot * EARTH_MASS), -FREE_LAW.power);
 
 export function freeRateOf(low: number, high: number): number {
   const { level, power } = FREE_LAW;
@@ -1072,7 +1085,7 @@ export function freeRateOf(low: number, high: number): number {
 
 function freeMassOf(low: number, high: number, chance: number): number {
   const [from, to] = [freeShapeOf(low), freeShapeOf(high)];
-  return FREE_LAW.pivot * EARTH_MASS * (from - chance * (from - to)) ** (-1 / FREE_LAW.power);
+  return FREE_LAW.pivot * EARTH_MASS * Real.pow(from - chance * (from - to), -1 / FREE_LAW.power);
 }
 
 export function freeDexOf(mass: number, edges: number[]): number {

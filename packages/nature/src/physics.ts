@@ -2,6 +2,7 @@ import { vaporHeat } from "./iceball.ts";
 import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { mainIn, settledIn } from "./metals.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
+import * as Real from "./real.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
 import {
@@ -42,7 +43,7 @@ export const LIGHT_SPEED = 2.998e8;
 const FROST_LINE = 2.7 * ASTRONOMICAL_UNIT;
 export const RADIATION = 5.67e-8;
 export const SKY_HEAT = 2.72548;
-const SKY_FOURTH = SKY_HEAT ** 4;
+const SKY_FOURTH = Real.pow(SKY_HEAT, 4);
 const HOLD_LEAST = 0.02;
 export const STAR_SPIN = 0.3;
 export const BOLTZMANN = 1.381e-23;
@@ -267,7 +268,7 @@ const THICKEST_CRUST = 70e3;
 const LOADED = (ISOSTASY.mantle - ISOSTASY.water) / (ISOSTASY.mantle - ISOSTASY.granite);
 const CRUST_ROOT =
   (OCEAN_CRUST * (ISOSTASY.mantle - ISOSTASY.basalt)) / (ISOSTASY.mantle - ISOSTASY.granite);
-const EARTH_LAYER = EARTH_BASINS / (4 * Math.PI * EARTH_RADIUS ** 2);
+const EARTH_LAYER = EARTH_BASINS / (4 * Math.PI * Real.pow(EARTH_RADIUS, 2));
 export const HALF_BASINS = EARTH_LAYER / 2;
 const EARTH_SEA = basinsCover(EARTH_LAYER);
 const CONTINENT_VOLUME = (1 - EARTH_SEA) * (LOADED * (EARTH_LAYER / EARTH_SEA) + CRUST_ROOT);
@@ -481,28 +482,28 @@ export function smooth(from: number, to: number, value: number): number {
 export function starGlow(mass: number): number {
   const suns = mass / SUN_MASS;
   const heavy = Math.min(suns, BRIGHT_MASS);
-  const fit = ([slope, base]: number[]) => slope * Math.log10(heavy) + base;
+  const fit = ([slope, base]: number[]) => slope * Real.log10(heavy) + base;
   const power = suns < 1 ? Math.max(...GLOW_LIGHT.map(fit)) : Math.min(...GLOW_HEAVY.map(fit));
-  return SUN_GLOW * 10 ** power * (suns / heavy) ** BRIGHT_POWER;
+  return SUN_GLOW * Real.pow(10, power) * Real.pow(suns / heavy, BRIGHT_POWER);
 }
 
 export function starRadius(mass: number): number {
   const suns = mass / SUN_MASS;
   const [square, plain, rest] = DWARF_RADIUS;
-  const fitted = (square * suns ** 2 + plain * suns + rest) / (square + plain + rest);
+  const fitted = (square * Real.pow(suns, 2) + plain * suns + rest) / (square + plain + rest);
   if (suns <= 1) {
     const [bend, slope, base] = RED_RADIUS;
-    return SUN_RADIUS * Math.max(fitted, bend * suns ** 2 + slope * suns + base);
+    return SUN_RADIUS * Math.max(fitted, bend * Real.pow(suns, 2) + slope * suns + base);
   }
   const [curve, slope, base] = DWARF_HEAT;
-  const log = Math.log10(suns);
-  const heat = 10 ** (curve * log ** 2 + slope * log + base);
-  const hot = Math.sqrt(starGlow(mass) / SUN_GLOW) * (SUN_HEAT / heat) ** 2;
+  const log = Real.log10(suns);
+  const heat = Real.pow(10, curve * Real.pow(log, 2) + slope * log + base);
+  const hot = Math.sqrt(starGlow(mass) / SUN_GLOW) * Real.pow(SUN_HEAT / heat, 2);
   return SUN_RADIUS * Math.min(fitted, hot);
 }
 
 export function starHeat(glow: number, radius: number): number {
-  return (SUN_HEAT * (glow / SUN_GLOW) ** 0.25) / Math.sqrt(radius / SUN_RADIUS);
+  return (SUN_HEAT * Real.pow(glow / SUN_GLOW, 0.25)) / Math.sqrt(radius / SUN_RADIUS);
 }
 
 const SPANS_KEPT = 4096;
@@ -528,16 +529,17 @@ function spanOf(mass: number): number {
   const suns = mass / SUN_MASS;
   const [base, quartic, steep, low, high] = SPAN_FIT;
   const giant =
-    (base + quartic * suns ** 4 + steep * suns ** 5.5 + suns ** 7) /
-    (low * suns ** 2 + high * suns ** 7);
+    (base + quartic * Real.pow(suns, 4) + steep * Real.pow(suns, 5.5) + Real.pow(suns, 7)) /
+    (low * Real.pow(suns, 2) + high * Real.pow(suns, 7));
   const [early, fall, floor, lean, bend] = SPAN_HOOK;
-  const hook = 1 - 0.01 * Math.max(early / suns ** fall, floor + lean / suns ** bend);
+  const hook =
+    1 - 0.01 * Math.max(early / Real.pow(suns, fall), floor + lean / Real.pow(suns, bend));
   return 1e6 * YEAR * giant * Math.max(SPAN_SHARE, hook);
 }
 
 export function starDawn(mass: number): number {
   const suns = mass / SUN_MASS;
-  return DAWN[0] * suns ** -(suns < 1 ? DAWN[1] : DAWN[2]);
+  return DAWN[0] * Real.pow(suns, -(suns < 1 ? DAWN[1] : DAWN[2]));
 }
 
 export interface Life {
@@ -602,10 +604,10 @@ export function mainOf(
   const { dawn, span, radius, glow, shape } = settledOf(born);
   const now = mainShape(born, (age - dawn) / span);
   return {
-    radius: radius * 10 ** (now.radius - shape.radius),
-    glow: glow * 10 ** (now.glow - shape.glow),
-    swell: radius * 10 ** (now.widest - shape.radius),
-    peak: glow * 10 ** (now.brightest - shape.glow),
+    radius: radius * Real.pow(10, now.radius - shape.radius),
+    glow: glow * Real.pow(10, now.glow - shape.glow),
+    swell: radius * Real.pow(10, now.widest - shape.radius),
+    peak: glow * Real.pow(10, now.brightest - shape.glow),
   };
 }
 
@@ -631,8 +633,9 @@ function stagesOf(mass: number): number[] {
 function stagingOf(mass: number): number[] {
   const suns = mass / SUN_MASS;
   const main = starSpan(mass);
-  const turn = main * Math.max(TURN_SHARE[2], Math.min(1, suns ** -TURN_SHARE[1]) * TURN_SHARE[0]);
-  const climb = main * CLIMB_SHARE[0] * Math.min(1, suns ** -CLIMB_SHARE[1]);
+  const turn =
+    main * Math.max(TURN_SHARE[2], Math.min(1, Real.pow(suns, -TURN_SHARE[1])) * TURN_SHARE[0]);
+  const climb = main * CLIMB_SHARE[0] * Math.min(1, Real.pow(suns, -CLIMB_SHARE[1]));
   const core = Math.min(CORE_SPAN[0], CORE_SPAN[1] * main);
   return [main, turn, climb, core, LAST_SHARE * core];
 }
@@ -650,7 +653,7 @@ export function starStages(mass: number): number[] {
 }
 
 export function holeRadius(mass: number): number {
-  return (2 * GRAVITY * mass) / LIGHT_SPEED ** 2;
+  return (2 * GRAVITY * mass) / Real.pow(LIGHT_SPEED, 2);
 }
 
 export type Ending = "dwarf" | "pulsar" | "hole" | "core";
@@ -659,27 +662,27 @@ type Left = Pick<Life, "mass" | "radius" | "glow">;
 
 export function emberRadius(mass: number): number {
   const left = Math.min(mass / SUN_MASS, 0.999 * EMBER_RADIUS[1]);
-  const squeezed = Math.sqrt(1 - (left / EMBER_RADIUS[1]) ** (4 / 3));
-  return SUN_RADIUS * EMBER_RADIUS[0] * squeezed * left ** (-1 / 3);
+  const squeezed = Math.sqrt(1 - Real.pow(left / EMBER_RADIUS[1], 4 / 3));
+  return SUN_RADIUS * EMBER_RADIUS[0] * squeezed * Real.pow(left, -1 / 3);
 }
 
 export function dwarfOf(mass: number, spent: number): Left {
   const left = Math.min(mass / SUN_MASS, 0.999 * EMBER_RADIUS[1]);
-  const cooled = (EMBER_COOLING[0] / (spent + EMBER_COOLING[2])) ** EMBER_COOLING[1];
+  const cooled = Real.pow(EMBER_COOLING[0] / (spent + EMBER_COOLING[2]), EMBER_COOLING[1]);
   return { mass, radius: emberRadius(mass), glow: SUN_GLOW * left * cooled };
 }
 
 export function dwarfSpent(mass: number, glow: number): number {
   const left = Math.min(mass / SUN_MASS, 0.999 * EMBER_RADIUS[1]);
   const [pace, power, first] = EMBER_COOLING;
-  return Math.max(0, pace / (glow / (SUN_GLOW * left)) ** (1 / power) - first);
+  return Math.max(0, pace / Real.pow(glow / (SUN_GLOW * left), 1 / power) - first);
 }
 
 export const PULSAR_SLOWING = 1.95e-14;
 
 export function pulsarOf(mass: number, spent: number): Left {
   const [warm, early, slope, late] = PULSAR_HEAT;
-  const heat = (warm * (1 + spent / early) ** -slope) / (1 + spent / late);
+  const heat = (warm * Real.pow(1 + spent / early, -slope)) / (1 + spent / late);
   return { mass, radius: PULSAR_RADIUS, glow: glowOf(PULSAR_RADIUS, heat) };
 }
 
@@ -712,7 +715,9 @@ export function emberOf(ending: Ending, mass: number, spent: number): Left {
 }
 
 export function bareRadius(mass: number): number {
-  return SUN_RADIUS * BARED_RADIUS[0] * (mass / (BARED_RADIUS[1] * SUN_MASS)) ** BARED_RADIUS[2];
+  return (
+    SUN_RADIUS * BARED_RADIUS[0] * Real.pow(mass / (BARED_RADIUS[1] * SUN_MASS), BARED_RADIUS[2])
+  );
 }
 
 function acrossFlash(
@@ -725,21 +730,21 @@ function acrossFlash(
     return quiet(suns);
   }
   const meet = quiet(edge);
-  const bend = (scale * edge ** lean - meet) / meet;
-  return (scale * suns ** lean) / (1 + bend * Math.exp(steep * (suns - edge)));
+  const bend = (scale * Real.pow(edge, lean) - meet) / meet;
+  return (scale * Real.pow(suns, lean)) / (1 + bend * Real.exp(steep * (suns - edge)));
 }
 
 function baseGlow(suns: number): number {
   const [first, firstPower, second, secondPower, floor, third, thirdPower, lastPower] = TURN_GLOW;
   return (
-    (first * suns ** firstPower + second * suns ** secondPower) /
-    (floor + third * suns ** thirdPower + suns ** lastPower)
+    (first * Real.pow(suns, firstPower) + second * Real.pow(suns, secondPower)) /
+    (floor + third * Real.pow(suns, thirdPower) + Real.pow(suns, lastPower))
   );
 }
 
 function quietHelium(suns: number): number {
   const [floor, gain, wide] = QUIET_GLOW;
-  return (floor + gain * suns ** 3.8) / (wide + suns ** 2);
+  return (floor + gain * Real.pow(suns, 3.8)) / (wide + Real.pow(suns, 2));
 }
 
 function heliumGlow(suns: number): number {
@@ -748,12 +753,15 @@ function heliumGlow(suns: number): number {
 
 function dropOf(suns: number): number {
   const [floor, power, wide, gain] = CORE_GLOW;
-  return (floor + gain * suns ** (power + 0.1)) / (wide + suns ** power);
+  return (floor + gain * Real.pow(suns, power + 0.1)) / (wide + Real.pow(suns, power));
 }
 
 function bareHelium(core: number): number {
   const [scale, first, second, floor] = CLUMP_BARE;
-  return (scale * core ** 10.25) / (core ** 9 + first * core ** 7.5 + second * core ** 6 + floor);
+  return (
+    (scale * Real.pow(core, 10.25)) /
+    (Real.pow(core, 9) + first * Real.pow(core, 7.5) + second * Real.pow(core, 6) + floor)
+  );
 }
 
 function restGlow(suns: number): number {
@@ -770,14 +778,14 @@ function restGlow(suns: number): number {
   const bend = (scale + bare - meet) / (meet - bare);
   return (
     bare +
-    ((1 + crowd) * scale * envelope ** power) /
-      ((1 + crowd * envelope ** crowdPower) * (1 + bend * Math.exp(steep * (suns - edge))))
+    ((1 + crowd) * scale * Real.pow(envelope, power)) /
+      ((1 + crowd * Real.pow(envelope, crowdPower)) * (1 + bend * Real.exp(steep * (suns - edge))))
   );
 }
 
 function quietLast(suns: number): number {
   const [floor, gain, power, wide] = LAST_QUIET;
-  return (floor + gain * suns ** (power + 1.8)) / (wide + suns ** power);
+  return (floor + gain * Real.pow(suns, power + 1.8)) / (wide + Real.pow(suns, power));
 }
 
 function coreByGlow(suns: number, glow: number): number {
@@ -785,13 +793,16 @@ function coreByGlow(suns: number, glow: number): number {
   const quiet = Math.max(0, Math.min(1, (suns - low) / (high - low)));
   const [faint, lean, slope, half, gentle, least] = CORE_LIGHT;
   const settled = Math.max(least, half * faint - gentle * suns, lean * faint - slope * suns);
-  const dim = 10 ** (quiet < 1 ? faint - (faint - lean * faint + slope * high) * quiet : settled);
+  const dim = Real.pow(
+    10,
+    quiet < 1 ? faint - (faint - lean * faint + slope * high) * quiet : settled,
+  );
   const [floor, base, gain, power] = GIANT_CORE;
-  const bright = Math.max(floor, base + gain * suns ** power);
+  const bright = Math.max(floor, base + gain * Real.pow(suns, power));
   const [steep, gentler] = GIANT_STEEP;
   return Math.max(
-    (glow / dim) ** (1 / (steep - quiet)),
-    (glow / bright) ** (1 / (gentler - quiet)),
+    Real.pow(glow / dim, 1 / (steep - quiet)),
+    Real.pow(glow / bright, 1 / (gentler - quiet)),
   );
 }
 
@@ -802,15 +813,15 @@ export function lifeOf(born: number, age: number): Life {
   if (age < dawn) {
     const first = mainOf(born, dawn);
     const early = Math.max(0, dawn / Math.max(age, DAWN_LEAST) - 1);
-    const wide = Math.cbrt(1 + DAWN_SWELL * early);
+    const wide = Real.cbrt(1 + DAWN_SWELL * early);
     const settled = starHeat(first.glow, first.radius);
-    const track = (DAWN_HEAT[0] * suns ** DAWN_HEAT[1]) / settled;
-    const cool = Math.min(1, Math.max(track, wide ** -DAWN_WARMING));
+    const track = (DAWN_HEAT[0] * Real.pow(suns, DAWN_HEAT[1])) / settled;
+    const cool = Math.min(1, Math.max(track, Real.pow(wide, -DAWN_WARMING)));
     const steady = smooth(DAWN_STEADY[0], DAWN_STEADY[1], suns);
     return {
       mass: born,
       radius: first.radius * wide,
-      glow: first.glow * Math.max(steady, wide ** 2 * cool ** 4),
+      glow: first.glow * Math.max(steady, Real.pow(wide, 2) * Real.pow(cool, 4)),
       swell: first.radius,
       peak: first.glow,
       spent: 0,
@@ -822,14 +833,14 @@ export function lifeOf(born: number, age: number): Life {
   const first = mainOf(born, main);
   const dwarf = first.radius / SUN_RADIUS;
   const bright = first.glow / SUN_GLOW;
-  const blend = (from: number, to: number, share: number) => from * (to / from) ** share;
+  const blend = (from: number, to: number, share: number) => from * Real.pow(to / from, share);
   const helium = heliumGlow(suns);
   const early = smooth(CLIMB_MOST[0], CLIMB_MOST[1], suns);
   const turned = Math.max(bright, blend(Math.min(baseGlow(suns), helium), helium, early));
   const tip = Math.max(turned, helium);
   const steady = Math.min(tip, blend(restGlow(suns), tip, early));
   const based = Math.max(steady, acrossFlash(suns, LAST_FROM, quietLast));
-  const ending = Math.max(LAST_GLOW[0] * suns ** LAST_GLOW[1], based);
+  const ending = Math.max(LAST_GLOW[0] * Real.pow(suns, LAST_GLOW[1]), based);
   const reddest = 1 - (1 - RED_LEAST) * smooth(RED_MASS[0], RED_MASS[1], suns);
   const looping = smooth(LOOP_MASS[0], LOOP_MASS[1], suns);
   const warm =
@@ -839,11 +850,12 @@ export function lifeOf(born: number, age: number): Life {
     LOOP_WARM[3] * smooth(BLUE_MASS[0], BLUE_MASS[1], suns);
   const bared = smooth(BARED_MASS[0], BARED_MASS[1], suns);
   const [light, lightPower, heavy, heavyPower, low, part, high] = GIANT_RADIUS;
-  const scale = Math.min(light * suns ** -lightPower, heavy * suns ** -heavyPower);
+  const scale = Math.min(light * Real.pow(suns, -lightPower), heavy * Real.pow(suns, -heavyPower));
   const girths = (glow: number) => {
     const hot = dwarf * Math.sqrt(glow / bright);
-    const coolest = (SUN_HEAT / (GIANT_HEAT[0] * suns ** GIANT_HEAT[1])) ** 2 * Math.sqrt(glow);
-    const cool = Math.min(coolest, scale * (glow ** low + part * glow ** high));
+    const coolest =
+      Real.pow(SUN_HEAT / (GIANT_HEAT[0] * Real.pow(suns, GIANT_HEAT[1])), 2) * Math.sqrt(glow);
+    const cool = Math.min(coolest, scale * (Real.pow(glow, low) + part * Real.pow(glow, high)));
     return [hot, Math.max(hot, cool)];
   };
   const wide = (glow: number, red: number) => {
@@ -852,8 +864,10 @@ export function lifeOf(born: number, age: number): Life {
   };
   const bluest = (glow: number) => {
     const [hot, cool] = girths(glow);
-    const room = Math.log(cool / hot);
-    return room <= 0 ? reddest : Math.max(0, Math.min(reddest, 1 - Math.log(warm ** 2) / room));
+    const room = Real.log(cool / hot);
+    return room <= 0
+      ? reddest
+      : Math.max(0, Math.min(reddest, 1 - Real.log(Real.pow(warm, 2)) / room));
   };
   const shape = (glow: number, red: number, shed = 0) => {
     const mass = born * (1 - BARED_SHARE * shed);
@@ -862,10 +876,10 @@ export function lifeOf(born: number, age: number): Life {
   };
   const stages = [
     (share: number) => shape(blend(bright, turned, share), reddest * smooth(0, 1, share)),
-    (share: number) => shape(blend(turned, tip, share ** CLIMB_PACE), reddest),
+    (share: number) => shape(blend(turned, tip, Real.pow(share, CLIMB_PACE)), reddest),
     (share: number) => {
-      const glow = blend(steady, based, share ** CLUMP_PACE);
-      const loop = 1 - looping * (1 - Math.sin(Math.PI * share) ** 2);
+      const glow = blend(steady, based, Real.pow(share, CLUMP_PACE));
+      const loop = 1 - looping * (1 - Real.pow(Real.sin(Math.PI * share), 2));
       return shape(glow, reddest - (reddest - bluest(glow)) * loop);
     },
     (share: number) => {
@@ -894,7 +908,7 @@ export function lifeOf(born: number, age: number): Life {
 
 export function coreOf(born: number, age: number): number {
   const suns = born / SUN_MASS;
-  const heavy = SUN_MASS * CORE_HEAVY[0] * suns ** CORE_HEAVY[1];
+  const heavy = SUN_MASS * CORE_HEAVY[0] * Real.pow(suns, CORE_HEAVY[1]);
   if (born >= BURST_LEAST) {
     return heavy;
   }
@@ -950,18 +964,18 @@ export function starTurn(
     if (late <= 0) {
       return day;
     }
-    const turning = turningAt({ ...life, age, metals }) * life.mass * life.radius ** 2;
-    const fastest = Math.sqrt((STAR_SPIN * GRAVITY * life.mass) / life.radius ** 3);
+    const turning = turningAt({ ...life, age, metals }) * life.mass * Real.pow(life.radius, 2);
+    const fastest = Math.sqrt((STAR_SPIN * GRAVITY * life.mass) / Real.pow(life.radius, 3));
     return (2 * Math.PI) / Math.min(fastest, (2 * Math.PI) / day + late / turning);
   }
   if (ending === "hole") {
     const spin = HOLE_SPIN[0] + HOLE_SPIN[1] * luck;
-    const beat = (4 * Math.PI * GRAVITY * life.mass) / LIGHT_SPEED ** 3;
-    return (beat * (1 + Math.sqrt(1 - spin ** 2))) / spin;
+    const beat = (4 * Math.PI * GRAVITY * life.mass) / Real.pow(LIGHT_SPEED, 3);
+    return (beat * (1 + Math.sqrt(1 - Real.pow(spin, 2)))) / spin;
   }
   if (ending === "pulsar") {
     const newborn = PULSAR_DAY[0] + PULSAR_DAY[1] * luck;
-    return Math.sqrt(newborn ** 2 + 2 * PULSAR_SLOWING * life.spent);
+    return Math.sqrt(Real.pow(newborn, 2) + 2 * PULSAR_SLOWING * life.spent);
   }
   return DAY * (EMBER_DAY[0] + EMBER_DAY[1] * luck);
 }
@@ -971,11 +985,11 @@ function turningAt(star: Star): number {
 }
 
 export function turnover(heat: number): number {
-  return DAY * (314.24 * Math.exp(-heat / 1952.5 - (heat / 6250) ** 18) + 0.002);
+  return DAY * (314.24 * Real.exp(-heat / 1952.5 - Real.pow(heat / 6250, 18)) + 0.002);
 }
 
 function coolOf(mass: number, heat: number): number {
-  return (heat / SUN_HEAT) ** (SPIN_COOL * smooth(0.2, 0.6, mass / SUN_MASS));
+  return Real.pow(heat / SUN_HEAT, SPIN_COOL * smooth(0.2, 0.6, mass / SUN_MASS));
 }
 
 function steadyRossby(mass: number, heat: number, age: number): number {
@@ -984,8 +998,8 @@ function steadyRossby(mass: number, heat: number, age: number): number {
   const since = Math.max(0, age);
   const pace =
     since < SPIN_TURN
-      ? (SPIN_TURN / SUN_AGE) ** (old + late) * (since / SPIN_TURN) ** (young + late)
-      : (since / SUN_AGE) ** (old + late);
+      ? Real.pow(SPIN_TURN / SUN_AGE, old + late) * Real.pow(since / SPIN_TURN, young + late)
+      : Real.pow(since / SUN_AGE, old + late);
   const steady = SUN_ROSSBY * pace;
   const stalled = Math.max(Math.min(steady, SPIN_STALL), steady * coolOf(mass, heat));
   return Math.min(SUN_ROSSBY, stalled);
@@ -1004,18 +1018,20 @@ export function rossbyOf(mass: number, heat: number, age: number): number {
   const partly = smooth(from, to, mass / SUN_MASS);
   const slow =
     down > 0 && age > down
-      ? Math.min(SUN_ROSSBY, floor * Math.sqrt(age / down)) ** (1 - partly) * steady ** partly
+      ? Real.pow(Math.min(SUN_ROSSBY, floor * Math.sqrt(age / down)), 1 - partly) *
+        Real.pow(steady, partly)
       : steady;
   const [top, pace, span] = SPIN_FAST;
   if (down <= 0 || age >= down * (1 + span)) {
     return slow;
   }
-  const fast = (at: number) => Math.min(steadyRossby(mass, heat, at), top * (at / down) ** pace);
+  const fast = (at: number) =>
+    Math.min(steadyRossby(mass, heat, at), top * Real.pow(at / down, pace));
   if (age <= down) {
     return fast(age);
   }
   const left = fast(down);
-  return left * (slow / left) ** smooth(0, 1, (age / down - 1) / span);
+  return left * Real.pow(slow / left, smooth(0, 1, (age / down - 1) / span));
 }
 
 export function starDay(mass: number, heat: number, age: number, luck: number): number {
@@ -1026,22 +1042,22 @@ export function starDay(mass: number, heat: number, age: number, luck: number): 
 function slowedBy(mass: number, pace: number): number {
   const late = SPIN_LATE * (1 - smooth(0.2, 0.6, mass / SUN_MASS));
   const [young, old] = SPIN_PACE;
-  const turned = (SPIN_TURN / SUN_AGE) ** (old + late);
+  const turned = Real.pow(SPIN_TURN / SUN_AGE, old + late);
   return pace >= turned
-    ? SUN_AGE * pace ** (1 / (old + late))
-    : SPIN_TURN * (pace / turned) ** (1 / (young + late));
+    ? SUN_AGE * Real.pow(pace, 1 / (old + late))
+    : SPIN_TURN * Real.pow(pace / turned, 1 / (young + late));
 }
 
 function youthOf(mass: number, heat: number, day: number, luck: number): number {
   const rossby = Math.min(day / (turnover(heat) * (0.75 + 0.5 * luck)), SUN_ROSSBY);
   if (spunDown(mass) > 0) {
-    let [low, high] = [Math.log(SPIN_YOUNGEST), Math.log(SPIN_OLDEST)];
+    let [low, high] = [Real.log(SPIN_YOUNGEST), Real.log(SPIN_OLDEST)];
     for (let round = 0; round < SPIN_ROUNDS; round++) {
       const middle = (low + high) / 2;
       [low, high] =
-        rossbyOf(mass, heat, Math.exp(middle)) < rossby ? [middle, high] : [low, middle];
+        rossbyOf(mass, heat, Real.exp(middle)) < rossby ? [middle, high] : [low, middle];
     }
-    return Math.exp(high);
+    return Real.exp(high);
   }
   const cool = coolOf(mass, heat);
   const steady = cool < 1 && rossby < SPIN_STALL ? rossby : rossby / cool;
@@ -1093,7 +1109,8 @@ function brakedFor(
   for (const gain of [...gains].sort((left, right) => left.at - right.at)) {
     brake(gain.at);
     const dwarf = { mass: born, ...mainIn(born, metals, gain.at) };
-    const turning = turningAt({ ...dwarf, age: gain.at, metals }) * born * dwarf.radius ** 2;
+    const turning =
+      turningAt({ ...dwarf, age: gain.at, metals }) * born * Real.pow(dwarf.radius, 2);
     const day = starDay(born, heat, clock, luck);
     const spun = (2 * Math.PI) / ((2 * Math.PI) / day + gain.spin / turning);
     const youth = youthOf(born, heat, spun, luck);
@@ -1111,11 +1128,11 @@ function brakedFor(
 }
 
 export function glowOf(radius: number, heat: number): number {
-  return 4 * Math.PI * radius ** 2 * RADIATION * heat ** 4;
+  return 4 * Math.PI * Real.pow(radius, 2) * RADIATION * Real.pow(heat, 4);
 }
 
 export function lightAt(glow: number, distance: number): number {
-  return glow / (4 * Math.PI * distance ** 2);
+  return glow / (4 * Math.PI * Real.pow(distance, 2));
 }
 
 export function seenGlow(heat: number): number {
@@ -1128,14 +1145,14 @@ export function seenGlow(heat: number): number {
   for (let index = 0; index < SEEN_STEPS; index++) {
     const wave = from + (index + 0.5) * step;
     const depth = SECOND_RADIATION / (wave * heat);
-    const eye = SEEN_PEAK[0] * Math.exp(-SEEN_PEAK[2] * (wave - SEEN_PEAK[1]) ** 2);
-    sum += depth > 500 ? 0 : (eye * step) / (wave ** 5 * (Math.exp(depth) - 1));
+    const eye = SEEN_PEAK[0] * Real.exp(-SEEN_PEAK[2] * Real.pow(wave - SEEN_PEAK[1], 2));
+    sum += depth > 500 ? 0 : (eye * step) / (Real.pow(wave, 5) * (Real.exp(depth) - 1));
   }
   return FIRST_RADIATION * sum;
 }
 
 export function seenShare(heat: number): number {
-  return heat <= 0 ? 0 : seenGlow(heat) / (RADIATION * heat ** 4);
+  return heat <= 0 ? 0 : seenGlow(heat) / (RADIATION * Real.pow(heat, 4));
 }
 
 export function shownLight(lamps: number[], heat: number, spare = 0): Shown {
@@ -1143,8 +1160,8 @@ export function shownLight(lamps: number[], heat: number, spare = 0): Shown {
   const lent = lamps.map((seen) => SEEN_ALBEDO * seen);
   const sky = SEEN_ALBEDO * (SKY_LIGHT + spare);
   const most = Math.max(own, sky, ...lent);
-  const whole = (most / (SEEN_ALBEDO * EARTH_SEEN)) ** LIGHT_POWER;
-  const part = (given: number) => Math.min(LIGHT_MOST, whole) * (given / most) ** GLARE_POWER;
+  const whole = Real.pow(most / (SEEN_ALBEDO * EARTH_SEEN), LIGHT_POWER);
+  const part = (given: number) => Math.min(LIGHT_MOST, whole) * Real.pow(given / most, GLARE_POWER);
   const shown = lent.map(part);
   return {
     lamps: shown,
@@ -1154,20 +1171,20 @@ export function shownLight(lamps: number[], heat: number, spare = 0): Shown {
 }
 
 export function dustLight(seen: number): number {
-  return Math.min(DUST_MOST, (seen / EARTH_SEEN) ** DUST_POWER);
+  return Math.min(DUST_MOST, Real.pow(seen / EARTH_SEEN, DUST_POWER));
 }
 
 function coolingOf(mass: number, vigor: number): { heat: number; pace: number } {
   const jupiters = mass / JUPITER_MASS;
-  const steady = smooth(-1, 0.5, Math.log10(jupiters));
+  const steady = smooth(-1, 0.5, Real.log10(jupiters));
   const mood = 1 + (0.75 * vigor - 0.45) * (1 - steady);
   const [heavy, dwarf, steep] = COOLING_HEAVY;
   const grown =
     jupiters < 1
-      ? jupiters ** COOLING_LIGHT
-      : Math.min(jupiters, dwarf) ** heavy * Math.max(1, jupiters / dwarf) ** steep;
-  const [dry, rainiest, wet] = RAINY_MASS.map(Math.log10);
-  const scale = Math.log10(jupiters);
+      ? Real.pow(jupiters, COOLING_LIGHT)
+      : Real.pow(Math.min(jupiters, dwarf), heavy) * Real.pow(Math.max(1, jupiters / dwarf), steep);
+  const [dry, rainiest, wet] = RAINY_MASS.map(Real.log10);
+  const scale = Real.log10(jupiters);
   const rain = smooth(dry, rainiest, scale) * (1 - smooth(rainiest, wet, scale));
   return {
     heat: COOLING_HEAT * grown * mood,
@@ -1178,24 +1195,27 @@ function coolingOf(mass: number, vigor: number): { heat: number; pace: number } 
 export function formedLight(mass: number): number {
   const [light, power] = FORMED_LIGHT;
   const [small, earths, steep] = FORMED_SMALL;
-  return Math.min(light * (mass / JUPITER_MASS) ** power, small * (mass / earths) ** steep);
+  return Math.min(
+    light * Real.pow(mass / JUPITER_MASS, power),
+    small * Real.pow(mass / earths, steep),
+  );
 }
 
 export function formedAge(mass: number, radius: number, vigor: number, whole: number): number {
   const { heat, pace } = coolingOf(mass, vigor);
-  const shone = (formedLight(mass) / (4 * Math.PI * radius ** 2 * RADIATION)) ** 0.25;
-  const formed = COOLING_AGE * (heat / Math.min(shone, hayashiHeat())) ** (1 / pace);
-  const [from, to] = DEUTERIUM_MASS.map(Math.log10);
-  const burning = smooth(from, to, Math.log10(mass / JUPITER_MASS));
-  return formed ** (1 - burning) * whole ** burning;
+  const shone = Real.pow(formedLight(mass) / (4 * Math.PI * Real.pow(radius, 2) * RADIATION), 0.25);
+  const formed = COOLING_AGE * Real.pow(heat / Math.min(shone, hayashiHeat()), 1 / pace);
+  const [from, to] = DEUTERIUM_MASS.map(Real.log10);
+  const burning = smooth(from, to, Real.log10(mass / JUPITER_MASS));
+  return Real.pow(formed, 1 - burning) * Real.pow(whole, burning);
 }
 
 export function innerHeat(mass: number, age: number, vigor: number): number {
   const { heat, pace } = coolingOf(mass, vigor);
-  const cooling = heat * (COOLING_AGE / age) ** pace;
+  const cooling = heat * Real.pow(COOLING_AGE / age, pace);
   const limit = hayashiHeat();
-  const burning = limit * (mass / STAR_LEAST) ** BURNING_POWER;
-  return Math.min(limit, (cooling ** 4 + burning ** 4) ** 0.25);
+  const burning = limit * Real.pow(mass / STAR_LEAST, BURNING_POWER);
+  return Math.min(limit, Real.pow(Real.pow(cooling, 4) + Real.pow(burning, 4), 0.25));
 }
 
 let hayashi = 0;
@@ -1206,8 +1226,8 @@ function hayashiHeat(): number {
 }
 
 export function youngRadius(mass: number, age: number): number {
-  const shining = 12 * Math.PI * RADIATION * hayashiHeat() ** 4 * Math.max(age, DAWN_LEAST);
-  return Math.cbrt((CONVECTIVE_BINDING * GRAVITY * mass ** 2) / shining);
+  const shining = 12 * Math.PI * RADIATION * Real.pow(hayashiHeat(), 4) * Math.max(age, DAWN_LEAST);
+  return Real.cbrt((CONVECTIVE_BINDING * GRAVITY * Real.pow(mass, 2)) / shining);
 }
 
 export function frostOf(glow: number): number {
@@ -1215,7 +1235,7 @@ export function frostOf(glow: number): number {
 }
 
 export function gravityOf(mass: number, radius: number): number {
-  return (GRAVITY * mass) / radius ** 2;
+  return (GRAVITY * mass) / Real.pow(radius, 2);
 }
 
 export function scaleHeight(physics: Pick<Physics, "mass" | "radius" | "heat">): number {
@@ -1230,19 +1250,19 @@ export function escapeOf(mass: number, radius: number): number {
 
 export function gasShare(mass: number): number {
   const earths = mass / EARTH_MASS;
-  return GAS_MOST * smooth(Math.log(GAS_FROM), Math.log(GAS_FULL), Math.log(earths)) ** 2;
+  return GAS_MOST * Real.pow(smooth(Real.log(GAS_FROM), Real.log(GAS_FULL), Real.log(earths)), 2);
 }
 
 export function densityOf(mass: number, radius: number): number {
-  return mass / ((4 / 3) * Math.PI * radius ** 3);
+  return mass / ((4 / 3) * Math.PI * Real.pow(radius, 3));
 }
 
 export function yearOf(orbit: number, around: number): number {
-  return 2 * Math.PI * Math.sqrt(orbit ** 3 / (GRAVITY * around));
+  return 2 * Math.PI * Math.sqrt(Real.pow(orbit, 3) / (GRAVITY * around));
 }
 
 export function hillOf(orbit: number, mass: number, around: number): number {
-  return orbit * Math.cbrt(mass / (3 * around));
+  return orbit * Real.cbrt(mass / (3 * around));
 }
 
 export function laplaceOf(
@@ -1252,7 +1272,10 @@ export function laplaceOf(
   mass: number,
   around: number,
 ): number {
-  return ((bulge * orbit ** 3 * (1 - stretch ** 2) ** 1.5 * mass) / around) ** 0.2;
+  return Real.pow(
+    (bulge * Real.pow(orbit, 3) * Real.pow(1 - Real.pow(stretch, 2), 1.5) * mass) / around,
+    0.2,
+  );
 }
 
 export function holdOf(share: number, stretch: number): number {
@@ -1261,8 +1284,8 @@ export function holdOf(share: number, stretch: number): number {
     0.38 * share -
     0.631 * stretch +
     0.586 * share * stretch +
-    0.15 * stretch ** 2 -
-    0.198 * share * stretch ** 2;
+    0.15 * Real.pow(stretch, 2) -
+    0.198 * share * Real.pow(stretch, 2);
   return Math.max(HOLD_LEAST, held);
 }
 
@@ -1271,16 +1294,16 @@ export function clearOf(share: number, stretch: number): number {
   return (
     1.6 +
     5.1 * stretch -
-    2.22 * stretch ** 2 +
+    2.22 * Real.pow(stretch, 2) +
     4.12 * light -
     4.27 * stretch * light -
-    5.09 * light ** 2 +
-    4.61 * stretch ** 2 * light ** 2
+    5.09 * Real.pow(light, 2) +
+    4.61 * Real.pow(stretch, 2) * Real.pow(light, 2)
   );
 }
 
 export function nestOf(ratio: number, stretch: number): number {
-  return 2.8 * (((1 + ratio) * (1 + stretch)) / Math.sqrt(1 - stretch)) ** 0.4;
+  return 2.8 * Real.pow(((1 + ratio) * (1 + stretch)) / Math.sqrt(1 - stretch), 0.4);
 }
 
 export function starborn(physics: Pick<Physics, "iron" | "rock" | "ice">): boolean {
@@ -1288,15 +1311,15 @@ export function starborn(physics: Pick<Physics, "iron" | "rock" | "ice">): boole
 }
 
 export function rocheOf(radius: number, density: number, grain: number): number {
-  return ROCHE * radius * Math.cbrt(density / grain);
+  return ROCHE * radius * Real.cbrt(density / grain);
 }
 
 export function heldHeat(sent: number): number {
-  return (sent / RADIATION + SKY_FOURTH) ** 0.25;
+  return Real.pow(sent / RADIATION + SKY_FOURTH, 0.25);
 }
 
 export function givenOff(heat: number): number {
-  return RADIATION * (heat ** 4 - SKY_FOURTH);
+  return RADIATION * (Real.pow(heat, 4) - SKY_FOURTH);
 }
 
 export function frozenHeat(light: number): number {
@@ -1304,11 +1327,11 @@ export function frozenHeat(light: number): number {
 }
 
 export function balanceHeat(glow: number, distance: number, albedo: number): number {
-  return ((glow * (1 - albedo)) / (16 * Math.PI * RADIATION * distance ** 2)) ** 0.25;
+  return Real.pow((glow * (1 - albedo)) / (16 * Math.PI * RADIATION * Real.pow(distance, 2)), 0.25);
 }
 
 function exobaseOf(heat: number): number {
-  return Math.max(heat, EXOBASE * (heat / balanceHeat(SUN_GLOW, ASTRONOMICAL_UNIT, 0)) ** 2);
+  return Math.max(heat, EXOBASE * Real.pow(heat / balanceHeat(SUN_GLOW, ASTRONOMICAL_UNIT, 0), 2));
 }
 
 export function gripOf(mass: number, radius: number, heat: number, gas: Gas): number {
@@ -1318,13 +1341,13 @@ export function gripOf(mass: number, radius: number, heat: number, gas: Gas): nu
 
 export function shoreOf(mass: number, radius: number, cooled: number): number {
   const [least, most] = SHORE_COOLING;
-  const reach = Math.min(1, Math.max(0, Math.log(cooled / least) / Math.log(most / least)));
+  const reach = Math.min(1, Math.max(0, Real.log(cooled / least) / Real.log(most / least)));
   const fast = escapeOf(mass, radius) / escapeOf(EARTH_MASS, EARTH_RADIUS);
-  return SHORE * fast ** SHORE_POWER * SHORE_COOLED ** reach;
+  return SHORE * Real.pow(fast, SHORE_POWER) * Real.pow(SHORE_COOLED, reach);
 }
 
 export function liftable(mass: number, radius: number, dose: number): number {
-  return (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass);
+  return (XUV_SHARE * Math.PI * Real.pow(radius, 3) * dose) / (GRAVITY * mass);
 }
 
 export function fledBetween(
@@ -1338,14 +1361,14 @@ export function fledBetween(
     return 0;
   }
   const shore = shoreOf(body.mass, body.radius, body.cooled);
-  const face = 4 * Math.PI * distance ** 2;
+  const face = 4 * Math.PI * Real.pow(distance, 2);
   const driven = (time: number) => {
     const flux = hard(time) / face;
-    const over = (flux / shore) ** SHORE_STEEP;
+    const over = Real.pow(flux / shore, SHORE_STEEP);
     return over > 0 ? (over / (1 + over)) * flux * time : 0;
   };
   const middle = Math.sqrt(from * to);
-  const dose = (Math.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
+  const dose = (Real.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
   return liftable(body.mass, body.radius, dose);
 }
 
@@ -1371,9 +1394,10 @@ export function heavyOf(stock: number[]): number {
 
 export function holdsGas(mass: number, radius: number, heat: number, gas: Gas): boolean {
   const speed = Math.sqrt((BOLTZMANN * heat) / (WEIGHTS[gas] * DALTON));
-  const bound = escapeOf(mass, radius) ** 2 / (2 * speed ** 2);
+  const bound = Real.pow(escapeOf(mass, radius), 2) / (2 * Real.pow(speed, 2));
   return (
-    bound > WIND_UNBOUND && (4 * radius * Math.exp(bound - 1.5)) / (speed * bound ** 3) >= WIND_SPAN
+    bound > WIND_UNBOUND &&
+    (4 * radius * Real.exp(bound - 1.5)) / (speed * Real.pow(bound, 3)) >= WIND_SPAN
   );
 }
 
@@ -1405,7 +1429,7 @@ const [SEA_BOILING, SEA_LATENT] = SEA_VAPOR;
 function seaVapor(heat: number): number {
   return heat >= WATER_CRITICAL[0]
     ? Number.POSITIVE_INFINITY
-    : EARTH_AIR * Math.exp(-SEA_LATENT * (1 / heat - 1 / SEA_BOILING));
+    : EARTH_AIR * Real.exp(-SEA_LATENT * (1 / heat - 1 / SEA_BOILING));
 }
 
 const [CARBON_WET_GAIN, CARBON_WET_POWER, CARBON_WET_MOST] = CARBON_WET;
@@ -1413,10 +1437,10 @@ const [CARBON_THICK_GAIN, CARBON_THICK_POWER] = CARBON_THICK;
 const [PAIRED_GAIN, PAIRED_COLD, PAIRED_POWER, PAIRED_BEND, PAIRED_EASE] = NITROGEN_PAIRED;
 const [HYDROGEN_PAIRED_GAIN, HYDROGEN_PAIRED_POWER] = HYDROGEN_PAIRED;
 
-const CROWDED_LONE = Math.tanh(1 / CROWDED);
+const CROWDED_LONE = Real.tanh(1 / CROWDED);
 
 function crowded(airs: number): number {
-  return Math.tanh(airs / CROWDED) / CROWDED_LONE;
+  return Real.tanh(airs / CROWDED) / CROWDED_LONE;
 }
 
 function carbonAmount(partials: number[], dry: number, pull: number): number {
@@ -1430,27 +1454,32 @@ function carbonDepth(partials: number[], dry: number, heat: number, pull: number
   }
   const floor = Math.min(
     CARBON_WET_MOST,
-    CARBON_FROST + CARBON_WET_GAIN * (partials[WATER] / EARTH_AIR) ** CARBON_WET_POWER,
+    CARBON_FROST + CARBON_WET_GAIN * Real.pow(partials[WATER] / EARTH_AIR, CARBON_WET_POWER),
   );
-  const most = ((heat / floor) ** 4 - 1) / 0.75;
+  const most = (Real.pow(heat / floor, 4) - 1) / 0.75;
   if (most <= 0) {
     return 0;
   }
   const amount = carbonAmount(partials, dry, pull);
   const plain =
-    CARBON_LOG * Math.log1p(amount / CARBON_ONSET) +
-    CARBON_THICK_GAIN * amount ** CARBON_THICK_POWER;
+    CARBON_LOG * Real.log1p(amount / CARBON_ONSET) +
+    CARBON_THICK_GAIN * Real.pow(amount, CARBON_THICK_POWER);
   return plain / (1 + plain / most);
 }
 
 const PLANCK_TERMS = 3;
-const PLANCK_GAIN = 15 / Math.PI ** 4;
+const PLANCK_GAIN = 15 / Real.pow(Math.PI, 4);
 
 function planckUnder(heat: number, wave: number): number {
   const x = SECOND_RADIATION / (wave * heat);
   let sum = 0;
   for (let n = 1; n <= PLANCK_TERMS; n++) {
-    sum += Math.exp(-n * x) * (x ** 3 / n + (3 * x ** 2) / n ** 2 + (6 * x) / n ** 3 + 6 / n ** 4);
+    sum +=
+      Real.exp(-n * x) *
+      (Real.pow(x, 3) / n +
+        (3 * Real.pow(x, 2)) / Real.pow(n, 2) +
+        (6 * x) / Real.pow(n, 3) +
+        6 / Real.pow(n, 4));
   }
   return PLANCK_GAIN * sum;
 }
@@ -1461,23 +1490,23 @@ export function planckShare(heat: number, from: number, to: number): number {
 
 function shining(heat: number, wave: number): number {
   const x = SECOND_RADIATION / (wave * heat);
-  return (PLANCK_GAIN * x ** 4) / Math.expm1(x);
+  return (PLANCK_GAIN * Real.pow(x, 4)) / Real.expm1(x);
 }
 
 function shoneGround(lit: number, held: number, passing: number): number {
   const [short, long] = OPEN_WAVES;
-  if (!(held ** 4 * planckUnder(held, long) > lit)) {
+  if (!(Real.pow(held, 4) * planckUnder(held, long) > lit)) {
     return held;
   }
   let heat = held;
   for (let turn = 0; turn < OPEN_TURNS; turn++) {
     const share = (1 - passing) * planckUnder(heat, short) + passing * planckUnder(heat, long);
     const rise = (1 - passing) * shining(heat, short) + passing * shining(heat, long);
-    const moved = Math.log((heat ** 4 * share) / lit) / (4 + rise / share);
+    const moved = Real.log((Real.pow(heat, 4) * share) / lit) / (4 + rise / share);
     if (turn === 0 && moved <= 0) {
       break;
     }
-    heat *= Math.exp(-moved);
+    heat *= Real.exp(-moved);
     if (Math.abs(moved) < OPEN_CLOSE) {
       break;
     }
@@ -1493,7 +1522,7 @@ function oxygenDepth(partials: number[], heat: number, pull: number): number {
     return 0;
   }
   const bars = (partials[OXYGEN] / BAR) * Math.sqrt(EARTH_GRAVITY / pull);
-  const shown = 1 / (1 + (partials[WATER] / pull / HIDDEN_HALF) ** HIDDEN_POWER);
+  const shown = 1 / (1 + Real.pow(partials[WATER] / pull / HIDDEN_HALF, HIDDEN_POWER));
   const band = planckShare(heat, OXYGEN_FROM, OXYGEN_TO);
   const blocked = (shown * band * bars) / (bars + OXYGEN_HALF);
   return blocked / (1 - blocked) / 0.75;
@@ -1504,9 +1533,9 @@ function pairedDepth(partials: number[], heat: number, pull: number): number {
   const nitrogen = (partials[NITROGEN] / EARTH_AIR) * lifted;
   const hydrogen = (partials[HYDROGEN] / EARTH_AIR) * lifted;
   return (
-    (PAIRED_GAIN * (200 / heat) ** PAIRED_COLD * nitrogen ** PAIRED_POWER) /
-      (1 + nitrogen / PAIRED_BEND) ** PAIRED_EASE +
-    HYDROGEN_PAIRED_GAIN * hydrogen ** HYDROGEN_PAIRED_POWER +
+    (PAIRED_GAIN * Real.pow(200 / heat, PAIRED_COLD) * Real.pow(nitrogen, PAIRED_POWER)) /
+      Real.pow(1 + nitrogen / PAIRED_BEND, PAIRED_EASE) +
+    HYDROGEN_PAIRED_GAIN * Real.pow(hydrogen, HYDROGEN_PAIRED_POWER) +
     oxygenDepth(partials, heat, pull)
   );
 }
@@ -1530,16 +1559,18 @@ function warmed(partials: number[], heat: number, pull: number, wet: boolean): n
     }
     const path = (partials[index] / EARTH_AIR) * lifted;
     const held =
-      LINED_GAIN[index] * (index === WATER ? path * widened : path) ** LINED_POWER[index];
+      LINED_GAIN[index] * Real.pow(index === WATER ? path * widened : path, LINED_POWER[index]);
     depth += index === WATER ? held * wideOf(airy) : held;
   }
-  return (1 + 0.75 * depth) ** 0.25;
+  return Real.pow(1 + 0.75 * depth, 0.25);
 }
 
 const [SCATTER_GAIN, SCATTER_POWER, SCATTER_BEND, SCATTER_EASE] = SCATTER_CURVE;
 
 function scatteredOf(depth: number): number {
-  const lift = (SCATTER_GAIN * depth ** SCATTER_POWER) / (1 + SCATTER_BEND * depth) ** SCATTER_EASE;
+  const lift =
+    (SCATTER_GAIN * Real.pow(depth, SCATTER_POWER)) /
+    Real.pow(1 + SCATTER_BEND * depth, SCATTER_EASE);
   return lift / (1 + lift);
 }
 
@@ -1547,7 +1578,7 @@ function passingThrough(partials: number[], pull: number, wet: boolean): number 
   const [half, steep] = OPEN_CLOSED;
   const hydrogen = partials[HYDROGEN] * Math.sqrt(EARTH_GRAVITY / pull);
   const left = wet ? reachedUnder(partials[WATER], pull) : 1;
-  return left / (1 + (hydrogen / half) ** steep);
+  return left / (1 + Real.pow(hydrogen / half, steep));
 }
 
 interface Tint {
@@ -1560,13 +1591,13 @@ interface Tint {
 
 function overOf(scattered: number, tint: number, under = BRIGHT_AIR): number {
   const layer = SCATTER_KEPT * scatteredOf(scattered * tint);
-  return layer + ((1 - layer) ** 2 * under) / (1 - layer * under);
+  return layer + (Real.pow(1 - layer, 2) * under) / (1 - layer * under);
 }
 
 function tintOf(hue: number): Tint {
-  const tint = (Math.min(hue, SCATTER_HUE[2]) / SCATTER_HUE[0]) ** SCATTER_HUE[1];
+  const tint = Real.pow(Math.min(hue, SCATTER_HUE[2]) / SCATTER_HUE[0], SCATTER_HUE[1]);
   return {
-    soaked: Math.min(1, (SCATTER_SOAKED[0] / hue) ** SCATTER_SOAKED[1]),
+    soaked: Math.min(1, Real.pow(SCATTER_SOAKED[0] / hue, SCATTER_SOAKED[1])),
     tint,
     earth: overOf(SCATTERED_EARTH, tint),
     paired: OXYGEN_MOST * planckShare(hue, OXYGEN_LEAST, OXYGEN_LONGEST),
@@ -1577,8 +1608,10 @@ function tintOf(hue: number): Tint {
 const [OXYGEN_LEAST, OXYGEN_LONGEST, OXYGEN_MOST, OXYGEN_MIDDLE, OXYGEN_STEEP] = OXYGEN_TAKEN;
 
 function pairsTaking(partial: number, pull: number): number {
-  const taking =
-    ((partial / BAR / OXYGEN_MIDDLE) * Math.sqrt(EARTH_GRAVITY / pull)) ** OXYGEN_STEEP;
+  const taking = Real.pow(
+    (partial / BAR / OXYGEN_MIDDLE) * Math.sqrt(EARTH_GRAVITY / pull),
+    OXYGEN_STEEP,
+  );
   return taking / (1 + taking);
 }
 
@@ -1589,7 +1622,7 @@ function oxygenTaken(partials: number[], pull: number, { paired }: Tint): number
 }
 
 function throughSteam(steam: number): number {
-  return 1 / (1 + (steam / STEAM_VEIL[0]) ** STEAM_VEIL[1]);
+  return 1 / (1 + Real.pow(steam / STEAM_VEIL[0], STEAM_VEIL[1]));
 }
 
 function brightOf(
@@ -1606,7 +1639,7 @@ function brightOf(
   }
   const water = (partials[WATER] / pull) * SCATTERS[WATER];
   const carbon = (partials[CARBON] / pull) * SCATTERS[CARBON];
-  const warm = (Math.min(heat, CARBON_SOAKED[2]) / CARBON_SOAKED[1]) ** CARBON_SOAKED[3];
+  const warm = Real.pow(Math.min(heat, CARBON_SOAKED[2]) / CARBON_SOAKED[1], CARBON_SOAKED[3]);
   const taken = depth / (1 + STEAM_SOAKED * water + CARBON_SOAKED[0] * warm * carbon);
   const reached = boiled ? throughSteam((partials[WATER] * EARTH_GRAVITY) / pull) : 1;
   const under = BRIGHT_AIR * reached;
@@ -1614,7 +1647,7 @@ function brightOf(
   const clear = under + Math.max(0, lifted) * (1 - (carbon * hue.soaked) / depth);
   const veiled = (smooth(DECK_HEAT[0], DECK_HEAT[1], heat) * partials[CARBON]) / Math.max(air, 1);
   const shone = throughSteam((DECK_TOP * partials[WATER]) / Math.max(air, 1));
-  const deck = smooth(DECK_AIR[0], DECK_AIR[1], Math.log10(Math.max(air, 1))) * veiled * shone;
+  const deck = smooth(DECK_AIR[0], DECK_AIR[1], Real.log10(Math.max(air, 1))) * veiled * shone;
   return clear + Math.max(0, BRIGHT_DECK - clear) * deck;
 }
 
@@ -1671,7 +1704,7 @@ export function climateOf(given: Volatiles): Climate {
 }
 
 function humpOf(carbon: number): number {
-  return Math.max(0, 1 - RUNAWAY_HUMP[1] * Math.log1p(carbon / RUNAWAY_HUMP[0]));
+  return Math.max(0, 1 - RUNAWAY_HUMP[1] * Real.log1p(carbon / RUNAWAY_HUMP[0]));
 }
 
 const HUMP_KEPT = 1 - (1 - RUNAWAY_EARTH[0] / RUNAWAY_LIGHT) / (1 - humpOf(RUNAWAY_EARTH[1]));
@@ -1699,22 +1732,24 @@ export function steamTipping(mass: number, radius: number, hue: number): Tipping
 function swellOf(well: number): number {
   const sent = RUNAWAY_SWELL[0];
   const taken = RUNAWAY_SWELL[1];
-  return well <= sent ? Number.POSITIVE_INFINITY : ((1 - taken / well) / (1 - sent / well)) ** 2;
+  return well <= sent
+    ? Number.POSITIVE_INFINITY
+    : Real.pow((1 - taken / well) / (1 - sent / well), 2);
 }
 
 const EARTH_SWELL = swellOf(EARTH_GRAVITY * EARTH_RADIUS);
 
 function rockyWell(pull: number): number {
-  return pull * EARTH_RADIUS * (pull / EARTH_GRAVITY) ** (1 / ROCKY_PULL);
+  return pull * EARTH_RADIUS * Real.pow(pull / EARTH_GRAVITY, 1 / ROCKY_PULL);
 }
 
 export function pullRunaway(pull: number, well: number): number {
-  return ((pull / EARTH_GRAVITY) ** RUNAWAY_PULL * swellOf(well)) / EARTH_SWELL;
+  return (Real.pow(pull / EARTH_GRAVITY, RUNAWAY_PULL) * swellOf(well)) / EARTH_SWELL;
 }
 
 export function runawayLight(tipping: Tipping): number {
   const { air, carbon, pull, well, hue, deck, slow } = tipping;
-  const thick = RUNAWAY_LIGHT + RUNAWAY_DECADE * Math.log10(Math.max(air, 1) / RUNAWAY_AIR);
+  const thick = RUNAWAY_LIGHT + RUNAWAY_DECADE * Real.log10(Math.max(air, 1) / RUNAWAY_AIR);
   const humid = Math.max(RUNAWAY_STEAM, thick * (HUMP_KEPT + (1 - HUMP_KEPT) * humpOf(carbon)));
   const fast = 1 / runawayHue(hue);
   const pulled = pullRunaway(pull, well);
@@ -1954,7 +1989,7 @@ function bareClimate(given: Volatiles): Climate {
     (lightAt(given.glow, given.distance) * (1 - bright - (given.rimed ?? 0))) / (4 * shine);
   const heat = heldHeat(lit + flow / shine);
   const dark = heldHeat(flow / shine);
-  return { air: 0, gases: [], heat, dark, bright, slope: 4 * RADIATION * heat ** 3 };
+  return { air: 0, gases: [], heat, dark, bright, slope: 4 * RADIATION * Real.pow(heat, 3) };
 }
 
 function icedClimate(given: Volatiles, iced: number): Climate {
@@ -1975,7 +2010,7 @@ function icedClimate(given: Volatiles, iced: number): Climate {
     heat,
     dark: heldHeat(flow),
     bright: iced,
-    slope: 4 * RADIATION * heat ** 3,
+    slope: 4 * RADIATION * Real.pow(heat, 3),
   };
 }
 
@@ -1988,7 +2023,7 @@ function reckonedClimate(given: Volatiles): Climate {
   }
   const runaway = lightAt(given.glow, given.distance) >= boilsAt(given);
   const hue = tintOf(given.hue);
-  const spread = 16 * Math.PI * RADIATION * given.distance ** 2;
+  const spread = 16 * Math.PI * RADIATION * Real.pow(given.distance, 2);
   const flow = given.flow ?? 0;
   const own = flow / RADIATION;
   const cold = given.cold ?? Number.POSITIVE_INFINITY;
@@ -2003,7 +2038,7 @@ function reckonedClimate(given: Volatiles): Climate {
       partials: number[],
       heat: number,
     ) => {
-      const bare = (lit + inner) ** 0.25;
+      const bare = Real.pow(lit + inner, 0.25);
       const held = bare * warmed(partials, heat, given.pull, !boiled);
       const passing = passingThrough(partials, given.pull, !boiled);
       const shone = lit * (hue.open[0] + passing * (hue.open[1] - hue.open[0])) + inner;
@@ -2015,11 +2050,13 @@ function reckonedClimate(given: Volatiles): Climate {
         const steamed = litGround(RADIATION * lit, wet, given.pull, given.hue, companyOf(partials));
         const reached = reachedUnder(wet, given.pull) * (lit - above) + inner;
         const spent = (veilOf(partials) * above) / 2;
-        return (steamed ** 4 + (gain ** 4 - 1) * reached - spent) ** 0.25;
+        return Real.pow(Real.pow(steamed, 4) + (Real.pow(gain, 4) - 1) * reached - spent, 0.25);
       }
-      return above > 0 ? (grown ** 4 - above * (gain ** 4 - 0.5)) ** 0.25 : grown;
+      return above > 0
+        ? Real.pow(Real.pow(grown, 4) - above * (Real.pow(gain, 4) - 0.5), 0.25)
+        : grown;
     };
-    const skied = (ground: number) => (ground ** 4 + SKY_FOURTH) ** 0.25;
+    const skied = (ground: number) => Real.pow(Real.pow(ground, 4) + SKY_FOURTH, 0.25);
     const clouded = pooled ? BRIGHT_AIR : 0;
     const dimmed = (bright: number, taken: number) =>
       bright - taken * Math.max(0, bright - clouded);
@@ -2090,7 +2127,7 @@ function reckonedClimate(given: Volatiles): Climate {
       } else {
         const third = heat;
         const bend = third - 2 * second + first;
-        const leap = bend === 0 ? 0 : -((third - second) ** 2) / bend;
+        const leap = bend === 0 ? 0 : -Real.pow(third - second, 2) / bend;
         heat = Math.abs(leap) <= CLIMATE_LEAP * Math.abs(third - second) ? third + leap : third;
         trailed = 0;
       }
@@ -2109,7 +2146,7 @@ function reckonedClimate(given: Volatiles): Climate {
       }
       const { beneath, lag, pull } = given;
       if (beneath === undefined) {
-        return (ground ** 4 + own) ** 0.25;
+        return Real.pow(Real.pow(ground, 4) + own, 0.25);
       }
       if (lag === undefined) {
         return deepGround(ground, beneath, partials[WATER], pull);
@@ -2123,24 +2160,28 @@ function reckonedClimate(given: Volatiles): Climate {
       settled ??= roundAt(settledHeat);
       const { lit, inner, aloft } = settled;
       const ground = groundOver(lit, inner, aloft, partialsAt(at, partials), at);
-      return (givenOff(at) * (lit + inner)) / ground ** 4;
+      return (givenOff(at) * (lit + inner)) / Real.pow(ground, 4);
     };
     const steepness = () => {
       const { lit, inner, aloft, partials: held } = roundAt(settledHeat);
-      const bare = (lit + inner) ** 0.25;
+      const bare = Real.pow(lit + inner, 0.25);
       const near = bare * (1 - LIGHT_STEP);
       const far = bare * (1 + LIGHT_STEP);
       const groundAt = (heat: number) =>
-        warmedFrom(skied(groundOver(heat ** 4 - inner, inner, aloft, held, settledHeat)));
-      return (RADIATION * (far ** 4 - near ** 4)) / (groundAt(far) - groundAt(near));
+        warmedFrom(skied(groundOver(Real.pow(heat, 4) - inner, inner, aloft, held, settledHeat)));
+      return (
+        (RADIATION * (Real.pow(far, 4) - Real.pow(near, 4))) / (groundAt(far) - groundAt(near))
+      );
     };
     const ground = warmedFrom(settledHeat);
     const shaded =
       aloft > 0 ? warmedFrom(skied(groundOver(lit, inner, 0, partials, settledHeat))) : ground;
     const unlit = boiled
-      ? ground ** 4 - groundOver(lit, 0, aloft, partials, settledHeat) ** 4 - SKY_FOURTH
+      ? Real.pow(ground, 4) -
+        Real.pow(groundOver(lit, 0, aloft, partials, settledHeat), 4) -
+        SKY_FOURTH
       : inner > 0
-        ? (shaded ** 4 - SKY_FOURTH) * (inner / (lit + inner))
+        ? (Real.pow(shaded, 4) - SKY_FOURTH) * (inner / (lit + inner))
         : 0;
     return {
       air: settledAir,
@@ -2152,8 +2193,8 @@ function reckonedClimate(given: Volatiles): Climate {
           ? steepness()
           : (sent(settledHeat + SLOPE_STEP) - sent(settledHeat - SLOPE_STEP)) / (2 * SLOPE_STEP),
       sent: boiled ? undefined : sentAround(settledHeat, sent),
-      dark: (Math.max(0, unlit) + SKY_FOURTH) ** 0.25,
-      passed: Math.min(1, (lit + inner) / (shaded ** 4 - SKY_FOURTH)),
+      dark: Real.pow(Math.max(0, unlit) + SKY_FOURTH, 0.25),
+      passed: Math.min(1, (lit + inner) / (Real.pow(shaded, 4) - SKY_FOURTH)),
       gases: partials.map((part) => part / Math.max(settledAir, 1e-12)),
     };
   };
@@ -2175,19 +2216,22 @@ function reckonedClimate(given: Volatiles): Climate {
 }
 
 function tracesOf(mass: number): Partial<Record<Gas, number>> {
-  const rich = Math.min(RICH_MOST, RICH_JUPITER * (mass / JUPITER_MASS) ** RICH_POWER);
+  const rich = Math.min(RICH_MOST, RICH_JUPITER * Real.pow(mass / JUPITER_MASS, RICH_POWER));
   return Object.fromEntries(Object.entries(SUN_TRACES).map(([gas, share]) => [gas, share * rich]));
 }
 
 export function gasAlbedo(mass: number): number {
   const [light, heavy] = BRIGHT_GAS_MASS;
   const [dim, bright] = BRIGHT_GAS;
-  const share = Math.log(mass / light) / Math.log(heavy / light);
+  const share = Real.log(mass / light) / Real.log(heavy / light);
   return dim + (bright - dim) * Math.max(0, Math.min(1, share));
 }
 
 export function envelopeOf(mass: number, glow: number, distance: number, inner: number): Climate {
-  const heat = (balanceHeat(glow, distance, gasAlbedo(mass)) ** 4 + inner ** 4) ** 0.25;
+  const heat = Real.pow(
+    Real.pow(balanceHeat(glow, distance, gasAlbedo(mass)), 4) + Real.pow(inner, 4),
+    0.25,
+  );
   const traces = tracesOf(mass);
   const broken: Partial<Record<Gas, number>> = {
     methane: smooth(900, 1300, heat),
@@ -2236,16 +2280,16 @@ export function moltenOf(physics: Physics): number {
   if (wrapped(physics)) {
     return 0;
   }
-  const even = smooth(4, 6, Math.log10(Math.max(physics.air, 1)));
+  const even = smooth(4, 6, Real.log10(Math.max(physics.air, 1)));
   const noon = Math.SQRT2 * physics.heat;
   const melts = meltingAt(physics.air, shareOf(physics, "water") * physics.air);
-  const lit = noon <= melts ? 0 : 0.5 * (1 - (melts / noon) ** 4);
+  const lit = noon <= melts ? 0 : 0.5 * (1 - Real.pow(melts / noon, 4));
   const whole = smooth(melts - 100, melts + 100, physics.heat);
   return lit + (whole - lit) * even;
 }
 
 export function columnOf(mass: number, radius: number): number {
-  return (gravityOf(mass, radius) * mass) / (4 * Math.PI * radius ** 2);
+  return (gravityOf(mass, radius) * mass) / (4 * Math.PI * Real.pow(radius, 2));
 }
 
 export function aloftOf(
@@ -2261,18 +2305,18 @@ export function sentBetween(hard: (time: number) => number, from: number, to: nu
   }
   const middle = Math.sqrt(from * to);
   return (
-    (Math.log(to / from) / 6) * (hard(from) * from + 4 * hard(middle) * middle + hard(to) * to)
+    (Real.log(to / from) / 6) * (hard(from) * from + 4 * hard(middle) * middle + hard(to) * to)
   );
 }
 
 export function sentAfter(hard: (time: number) => number, from: number): number {
-  const steps = Math.max(1, Math.ceil(XUV_STEPS * Math.log10(XUV_END / from)));
+  const steps = Math.max(1, Math.ceil(XUV_STEPS * Real.log10(XUV_END / from)));
   let sum = 0;
   for (let step = 0; step < steps; step++) {
     sum += sentBetween(
       hard,
-      from * (XUV_END / from) ** (step / steps),
-      from * (XUV_END / from) ** ((step + 1) / steps),
+      from * Real.pow(XUV_END / from, step / steps),
+      from * Real.pow(XUV_END / from, (step + 1) / steps),
     );
   }
   return sum;
@@ -2284,8 +2328,8 @@ export function strippedShare(
   sent: number,
   distance: number,
 ): number {
-  const dose = sent / (4 * Math.PI * distance ** 2);
-  return (XUV_SHARE * Math.PI * radius ** 3 * dose) / (GRAVITY * mass ** 2);
+  const dose = sent / (4 * Math.PI * Real.pow(distance, 2));
+  return (XUV_SHARE * Math.PI * Real.pow(radius, 3) * dose) / (GRAVITY * Real.pow(mass, 2));
 }
 
 export function heldOf(
@@ -2301,7 +2345,7 @@ export function coverOf(liquid: number, mass: number, radius: number, rise = 0):
 
 export function pooledOver(liquid: number, mass: number, radius: number, rise = 0): number {
   const layer =
-    ((liquid * EARTH_BASINS) / (EARTH_OCEAN * 4 * Math.PI * radius ** 2)) *
+    ((liquid * EARTH_BASINS) / (EARTH_OCEAN * 4 * Math.PI * Real.pow(radius, 2))) *
     (gravityOf(mass, radius) / gravityOf(EARTH_MASS, EARTH_RADIUS));
   const sea = layer > EARTH_LAYER ? keptAbove(layer) : basinsCover(layer);
   return rise > 0 && sea < 1 ? 1 - landAbove(levelOf(1 - sea) + rise) : sea;
@@ -2401,7 +2445,7 @@ function easeUnder(lit: number, black: number, star: number): number {
   if (!(lit > black) || !Number.isFinite(star)) {
     return 1;
   }
-  return lit < star ? Math.log(star / lit) / Math.log(star / black) : 0;
+  return lit < star ? Real.log(star / lit) / Real.log(star / black) : 0;
 }
 
 export function easeOf(climate: Climate, light: number): number {
@@ -2409,7 +2453,7 @@ export function easeOf(climate: Climate, light: number): number {
   if (!(air > 0) || sent !== undefined || bright === undefined || slope === undefined) {
     return 1;
   }
-  return (light * (1 - bright)) / (slope * heat * (1 - Math.min(1, (dark / heat) ** 4)));
+  return (light * (1 - bright)) / (slope * heat * (1 - Math.min(1, Real.pow(dark / heat, 4))));
 }
 
 export function swingOf(
@@ -2425,14 +2469,14 @@ export function swingOf(
     return [physics.heat, physics.heat];
   }
   const part = Math.min(1, sun / physics.light);
-  const own = Math.min(1, (dark / physics.heat) ** 4);
-  const slack = heatStore(physics, season) / (4 * RADIATION * physics.heat ** 3);
-  const follow = 1 / Math.hypot(1, (2 * Math.PI * slack) / season);
-  const even = (1 - sweep ** 2) ** 0.25;
-  const most = easeUnder(physics.heat * (1 - own) ** 0.25, heldHeat(physics.light / 4), star);
+  const own = Math.min(1, Real.pow(dark / physics.heat, 4));
+  const slack = heatStore(physics, season) / (4 * RADIATION * Real.pow(physics.heat, 3));
+  const follow = 1 / Real.hypot(1, (2 * Math.PI * slack) / season);
+  const even = Real.pow(1 - Real.pow(sweep, 2), 0.25);
+  const most = easeUnder(physics.heat * Real.pow(1 - own, 0.25), heldHeat(physics.light / 4), star);
   const at = (reach: number) => {
-    const lit = 1 + part * ((even / reach) ** 2 - 1);
-    const bare = (1 + (1 - own) * (lit - 1)) ** ((lit > 1 ? Math.min(ease, most) : ease) / 4);
+    const lit = 1 + part * (Real.pow(even / reach, 2) - 1);
+    const bare = Real.pow(1 + (1 - own) * (lit - 1), (lit > 1 ? Math.min(ease, most) : ease) / 4);
     return physics.heat * (1 + follow * (bare - 1));
   };
   return [at(1 + sweep), at(1 - sweep)];
@@ -2482,7 +2526,7 @@ export function classOf(physics: Physics): string {
       if (suns < DAWN_HEAVY) {
         return "T Tauri star";
       }
-      const hayashi = DAWN_HEAT[0] * suns ** DAWN_HEAT[1];
+      const hayashi = DAWN_HEAT[0] * Real.pow(suns, DAWN_HEAT[1]);
       return physics.heat > DAWN_RADIATIVE * hayashi
         ? "Herbig star"
         : "intermediate-mass T Tauri star";

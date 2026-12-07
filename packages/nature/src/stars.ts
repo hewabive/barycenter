@@ -11,6 +11,7 @@ import {
   starSpan,
   starStages,
 } from "./physics.ts";
+import * as Real from "./real.ts";
 import { STAR_TRACKS } from "./tracks.ts";
 import type { Physics } from "./types.ts";
 
@@ -72,7 +73,8 @@ function nearest(
       const share =
         length > 0 ? Math.max(0, Math.min(1, (right * across + above * up) / length)) : 0;
       const bias = group === favored ? 0 : STAGE_BIAS / fine;
-      const far = (right - across * share) ** 2 + (above - up * share) ** 2 + bias * bias;
+      const far =
+        Real.pow(right - across * share, 2) + Real.pow(above - up * share, 2) + bias * bias;
       if (far < least) {
         least = far;
         found = group;
@@ -125,7 +127,7 @@ export function mainShape(mass: number, share: number): Shape {
   const [light, heavy] = [stars[above - 1], stars[above]];
   const part = Math.max(
     0,
-    Math.min(1, Math.log(suns / light.suns) / Math.log(heavy.suns / light.suns)),
+    Math.min(1, Real.log(suns / light.suns) / Real.log(heavy.suns / light.suns)),
   );
   const key = Math.max(0, Math.min(1, share)) / fine;
   const [low, high] = [shapeAlong(light.main, key), shapeAlong(heavy.main, key)];
@@ -147,9 +149,9 @@ function emberOf(suns: number): Within {
     floor: 1,
     spent: 1,
     turning: turning * fine,
-    love: 2 * 10 ** (love * fine),
+    love: 2 * Real.pow(10, love * fine),
     heat: 0,
-    dense: 10 ** (dense * fine),
+    dense: Real.pow(10, dense * fine),
   };
 }
 
@@ -162,7 +164,7 @@ function pulsarOf(suns: number, radius: number): Within {
     wrap: 0,
     floor: 1,
     spent: 1,
-    turning: plain * (1 + slope * tight + steep * tight ** 4),
+    turning: plain * (1 + slope * tight + steep * Real.pow(tight, 4)),
     love: PULSAR_LOVE,
     heat: 0,
     dense: 0,
@@ -177,8 +179,8 @@ function plainOf(star: Star): Star {
   const [brighter, wider] = track.shift(star.age);
   return {
     mass: star.mass,
-    radius: star.radius / 10 ** wider,
-    glow: star.glow / 10 ** brighter,
+    radius: star.radius / Real.pow(10, wider),
+    glow: star.glow / Real.pow(10, brighter),
     age: track.clock(star.age),
   };
 }
@@ -211,12 +213,12 @@ export function withinOf(shown: Star): Within | null {
   const burnt = (star.age - dawn) / (starSpan(star.mass) - dawn);
   const read = ({ young: early, prime, late: after }: (typeof stars)[number]) =>
     young
-      ? along(early, Math.log10(star.age / starDawn(star.mass)) / fine)
+      ? along(early, Real.log10(star.age / starDawn(star.mass)) / fine)
       : late
         ? nearest(
             after,
-            Math.log10(star.radius / dwarf) / fine,
-            Math.log10(star.glow / starGlow(star.mass)) / fine,
+            Real.log10(star.radius / dwarf) / fine,
+            Real.log10(star.glow / starGlow(star.mass)) / fine,
             favored,
             passed / fine,
           )
@@ -226,7 +228,7 @@ export function withinOf(shown: Star): Within | null {
   const [light, heavy] = [stars[above - 1], stars[above]];
   const share = Math.max(
     0,
-    Math.min(1, Math.log(suns / light.suns) / Math.log(heavy.suns / light.suns)),
+    Math.min(1, Real.log(suns / light.suns) / Real.log(heavy.suns / light.suns)),
   );
   const [core, wrap, floor, spent, turning, love, heat, dense] = mixed(
     read(light),
@@ -241,8 +243,8 @@ export function withinOf(shown: Star): Within | null {
     floor: floor * fine,
     spent: spent * fine,
     turning: turning * fine,
-    love: 2 * 10 ** (love * fine),
-    heat: 10 ** (heat * fine),
-    dense: 10 ** (dense * fine),
+    love: 2 * Real.pow(10, love * fine),
+    heat: Real.pow(10, heat * fine),
+    dense: Real.pow(10, dense * fine),
   };
 }
