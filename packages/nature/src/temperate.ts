@@ -43,11 +43,8 @@ export interface Refusals {
   beside: number;
 }
 
-export interface TemperateDraw {
+export interface TemperateDraw extends Settled<Temperate> {
   rate: number;
-  planets: Temperate[];
-  refused: Refusals;
-  lowered: number;
 }
 
 export function heldBy(heat: number): boolean {
@@ -103,13 +100,19 @@ export function rockyMassOf(radius: number): number {
   return earths * EARTH_MASS;
 }
 
-interface Drawn {
-  planets: Temperate[];
+export interface Drawn<T extends Orbiting> {
+  planets: T[];
   paced: Paced[];
   critical: number;
 }
 
-function setOf(seed: number, attempt: number, count: number, star: Centre): Drawn {
+export interface Settled<T extends Orbiting> {
+  planets: T[];
+  refused: Refusals;
+  lowered: number;
+}
+
+function setOf(seed: number, attempt: number, count: number, star: Centre): Drawn<Temperate> {
   const drawn = Array.from({ length: count }, (_, slot) => {
     const random = createRandom(mixedOf(seed, SET, attempt, slot));
     const radius = poweredOf(TEMPERATE_RADII, BRYSON_FIT.radius, random.next()) * EARTH_RADIUS;
@@ -143,8 +146,8 @@ function setOf(seed: number, attempt: number, count: number, star: Centre): Draw
   return { planets, paced, critical };
 }
 
-function refusalOf(
-  { planets, paced, critical }: Drawn,
+function refusalOf<T extends Orbiting>(
+  { planets, paced, critical }: Drawn<T>,
   others: Orbiting[],
   star: number,
 ): keyof Refusals | null {
@@ -159,6 +162,29 @@ function refusalOf(
     : "beside";
 }
 
+export function settledOf<T extends Orbiting>(
+  count: number,
+  others: Orbiting[],
+  star: number,
+  setOf: (attempt: number, count: number) => Drawn<T>,
+): Settled<T> {
+  const refused: Refusals = { spacing: 0, own: 0, beside: 0 };
+  let [left, lowered, attempt] = [count, 0, 0];
+  while (left > 0) {
+    for (let tried = 0; tried < TRIES.candidates; tried++, attempt++) {
+      const drawn = setOf(attempt, left);
+      const refusal = refusalOf(drawn, others, star);
+      if (refusal === null) {
+        return { planets: drawn.planets, refused, lowered };
+      }
+      refused[refusal]++;
+    }
+    left--;
+    lowered++;
+  }
+  return { planets: [], refused, lowered };
+}
+
 export function temperateOf(
   star: Centre,
   others: Orbiting[],
@@ -167,20 +193,9 @@ export function temperateOf(
 ): TemperateDraw {
   const seed = mixedOf(world ^ TEMPERATE_SALT, zone);
   const rate = temperateRateOf(star);
-  const refused: Refusals = { spacing: 0, own: 0, beside: 0 };
-  let count = poissonOf(rate, createRandom(mixedOf(seed, COUNT)).next());
-  let [lowered, attempt] = [0, 0];
-  while (count > 0) {
-    for (let tried = 0; tried < TRIES.candidates; tried++, attempt++) {
-      const drawn = setOf(seed, attempt, count, star);
-      const refusal = refusalOf(drawn, others, star.mass);
-      if (refusal === null) {
-        return { rate, planets: drawn.planets, refused, lowered };
-      }
-      refused[refusal]++;
-    }
-    count--;
-    lowered++;
-  }
-  return { rate, planets: [], refused, lowered };
+  const count = poissonOf(rate, createRandom(mixedOf(seed, COUNT)).next());
+  return {
+    rate,
+    ...settledOf(count, others, star.mass, (attempt, left) => setOf(seed, attempt, left, star)),
+  };
 }

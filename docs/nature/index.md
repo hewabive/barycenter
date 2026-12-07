@@ -18,7 +18,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets, the tie of inner planets to giants and the radii of small planets: the valley, the desert and the spread about the mass
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
-- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module in its window or, outside 0.1 to 2 Suns or in the empirical layout, by the layer, the ladder, belts, free planets and the ledger of each zone, planes, Kozai and Lidov
+- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module in its window or, outside 0.1 to 2 Suns or in the empirical layout, by the layer, the ladder, the window and the cold planets of the empirical layout, belts, free planets and the ledger of each zone, planes, Kozai and Lidov
 - [architecture](architecture.md): the inner small planets of a star drawn from the fit to Kepler's planets, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing, carried to M dwarfs, A stars, iron and companions, read by the layer and the sheets
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit

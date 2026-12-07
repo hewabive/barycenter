@@ -392,7 +392,10 @@ function heldOf(inner: Seat, outer: Seat, star: number): boolean {
   if (inner.kind === "module" && outer.kind === "module") {
     return true;
   }
-  if (inner.kind === outer.kind && (inner.kind === "inner" || inner.kind === "temperate")) {
+  if (
+    inner.kind === outer.kind &&
+    (inner.kind === "inner" || inner.kind === "temperate" || inner.kind === "cold")
+  ) {
     const [one, two] = [inner, outer].map(({ mass, orbit }) => ({
       mass,
       period: yearOf(orbit, star),

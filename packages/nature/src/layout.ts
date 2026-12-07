@@ -11,6 +11,7 @@ import {
   nodeOf,
 } from "./architecture.ts";
 import { metalsOf } from "./cloud.ts";
+import { coldOf } from "./cold.ts";
 import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
 import type { Zone } from "./drafts.ts";
 import { type Encounters, encountersOf, massOf, type Planet } from "./encounters.ts";
@@ -50,7 +51,7 @@ import type { Site } from "./sites.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { amid, between } from "./spans.ts";
 import { poleAt, tipped, turnedBy } from "./swings.ts";
-import { heldBy, lightAt, lightWithin, temperateOf } from "./temperate.ts";
+import { heldBy, temperateOf } from "./temperate.ts";
 import type { Bend, Disk, Physics, Plane } from "./types.ts";
 import { normalize } from "./vector.ts";
 import { sentOf } from "./water.ts";
@@ -147,7 +148,7 @@ export function diceOf(world: number, zone: number): Dice {
   };
 }
 
-export type LaidBy = "ladder" | "module" | "inner" | "giant" | "temperate";
+export type LaidBy = "ladder" | "module" | "inner" | "giant" | "temperate" | "cold";
 
 export type LaidFrom = "process" | "empirical";
 
@@ -932,7 +933,8 @@ function* layerOf(
   const { world } = dice;
   const star = zone.centre;
   const centre = centreOf(zone);
-  const warm = from === "empirical" && heldBy(star.heat);
+  const empirical = from === "empirical";
+  const warm = empirical && heldBy(star.heat);
   const edge = innerEdgeOf(star.mass);
   const least = GIANT_MASSES[0] * EARTH_MASS;
   const laying = ladderOf(zone, dice, prime, detail);
@@ -944,8 +946,7 @@ function* layerOf(
   }
   const laid = placing.value;
   const small = ladder.filter(
-    ({ orbit, mass, dwarf }) =>
-      dwarf || (orbit > edge && mass < least && !(warm && lightWithin(lightAt(star.glow, orbit)))),
+    ({ orbit, mass, dwarf }) => dwarf || (!empirical && orbit > edge && mass < least),
   );
   const blinding = star.glow >= BLINDING;
   const nearest = blinding ? Math.max(zone.inner, frostOf(star.glow)) : zone.inner;
@@ -965,9 +966,14 @@ function* layerOf(
   );
   const conditioned = innerAmongOf(centre, [...others, ...giants], world, dice.zone, least);
   const inner = conditioned.planets.filter(({ mass }) => mass <= most);
-  const temperate = warm
-    ? temperateOf(centre, [...others, ...giants, ...inner], world, dice.zone).planets
-    : [];
+  const temperate = (
+    warm ? temperateOf(centre, [...others, ...giants, ...inner], world, dice.zone).planets : []
+  ).filter(({ mass }) => mass <= most);
+  const cold = (
+    empirical
+      ? coldOf(centre, [...others, ...giants, ...inner, ...temperate], world, dice.zone).planets
+      : []
+  ).filter(({ mass }) => mass <= most);
   const drawn: Body[] = [
     ...inner.map((planet) => ({
       kind: "inner" as const,
@@ -990,19 +996,27 @@ function* layerOf(
       born: giant.orbit,
       dwarf: false,
     })),
-    ...temperate
-      .filter(({ mass }) => mass <= most)
-      .map((planet) => ({
-        kind: "temperate" as const,
-        orbit: planet.orbit,
-        mass: planet.mass,
-        stretch: planet.stretch,
-        own: { slant: planet.lean, node: planet.node },
-        seed: planet.seed,
-        born: planet.orbit,
-        gas: 0,
-        dwarf: false,
-      })),
+    ...temperate.map((planet) => ({
+      kind: "temperate" as const,
+      orbit: planet.orbit,
+      mass: planet.mass,
+      stretch: planet.stretch,
+      own: { slant: planet.lean, node: planet.node },
+      seed: planet.seed,
+      born: planet.orbit,
+      gas: 0,
+      dwarf: false,
+    })),
+    ...cold.map((planet) => ({
+      kind: "cold" as const,
+      orbit: planet.orbit,
+      mass: planet.mass,
+      stretch: planet.stretch,
+      own: { slant: planet.lean, node: planet.node },
+      seed: planet.seed,
+      born: planet.orbit,
+      dwarf: false,
+    })),
   ].filter(withinOf(zone, nearest));
   const placed = [...small, ...drawn.map((body) => placedOf(zone, body, prime, detail))].sort(
     (one, two) => one.orbit - two.orbit,

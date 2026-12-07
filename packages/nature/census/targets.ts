@@ -46,6 +46,10 @@ const FGK = [3900, 7500];
 const HAB = [4800, 6300];
 const HAB_SIZE = [0.5, 1.5];
 const HAB_SUN = 5780;
+const LENSES = [0.1, 1.1];
+const LENS_RATIOS = [5e-5, 0.03];
+const LENS_APARTS = [0.3, 5];
+const LENS_PIVOT = 8.1;
 const RUNAWAY = [1.107, 1.332e-4, 1.58e-8, -8.308e-12, -1.931e-15];
 const MOST_GREENHOUSE = [0.356, 6.171e-5, 1.698e-9, -3.198e-12, -5.575e-16];
 const SMALL_SIZES: [string, number, number][] = [
@@ -207,6 +211,15 @@ function inZone(planet: Physics, star: Physics): boolean {
   return light >= edgeOf(MOST_GREENHOUSE, star.heat) && light <= edgeOf(RUNAWAY, star.heat);
 }
 
+function isLens(star: Physics): boolean {
+  return inPrime(star) && within(star.mass / SUN_MASS, LENSES);
+}
+
+function lensedAround(planet: Physics, star: Physics): boolean {
+  const apart = reach(planet) / (LENS_PIVOT * (star.mass / SUN_MASS));
+  return within(planet.mass / star.mass, LENS_RATIOS) && within(apart, LENS_APARTS);
+}
+
 function ironShare({ iron, rock }: Physics): number {
   return iron / (iron + rock);
 }
@@ -364,6 +377,12 @@ const starRows: BodyRow[] = [
     says: "Those from 4800 to 6300 K.",
     holds: ({ physics }) => isHab(physics),
   },
+  {
+    id: "lenses",
+    of: "stars-prime",
+    says: "Those of 0.1 to 1.1 Suns.",
+    holds: ({ physics }) => isLens(physics),
+  },
 ];
 
 const planetRows: BodyRow[] = [
@@ -424,6 +443,13 @@ const planetRows: BodyRow[] = [
       isHab(seen.host) &&
       within(radii(seen.physics), HAB_SIZE) &&
       inZone(seen.physics, seen.host),
+  },
+  {
+    id: "lenses-cold",
+    of: "planets",
+    says: "Planets around a star in `lenses` of 5·10^-5 to 0.03 of its mass whose half-axis over 8.1 AU times its mass in Suns, the separation of Suzuki and others (2016), is from 0.3 to 5.",
+    holds: (seen) =>
+      seen.host !== null && isLens(seen.host) && lensedAround(seen.physics, seen.host),
   },
   {
     id: "pairs",

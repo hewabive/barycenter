@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN } from "../forming/seen.ts";
+import { innerEdgeOf } from "../src/architecture.ts";
+import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
 import {
   EARTH_MASS,
+  EARTH_RADIUS,
   type Sketch,
   SUN_MASS,
   sketchSystem,
@@ -13,7 +16,7 @@ import {
   zonesOf,
 } from "../src/index.ts";
 import { diceOf, type LaidFrom, layoutOf, type Placed } from "../src/layout.ts";
-import { heldBy, lightAt, lightWithin } from "../src/temperate.ts";
+import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const UNMODULED = [31, 33, 37];
@@ -59,7 +62,7 @@ test("a system is laid by processes unless told", () => {
   }
 });
 
-test("the same seed in the two layouts keeps its stars and lays anew only the zones of the module", () => {
+test("the same seed in the two layouts keeps its stars and zones and lays its planets anew", () => {
   for (const seed of SEEDS.slice(0, 4)) {
     const [made, drawn] = (["process", "empirical"] as const).map((layout) =>
       sketchSystem(seed, { star: null, layout }),
@@ -78,12 +81,21 @@ test("the same seed in the two layouts keeps its stars and lays anew only the zo
     assert.notDeepEqual(drawn.bodies, made.bodies, `seed ${seed}`);
   }
   for (const seed of UNMODULED) {
-    const made = sketchSystem(seed, { star: null });
-    assert.ok(
-      zonesOf(made).every(({ by }) => by === "layer"),
+    const [made, drawn] = (["process", "empirical"] as const).map((layout) =>
+      sketchSystem(seed, { star: null, layout }),
+    );
+    for (const system of [made, drawn]) {
+      assert.ok(
+        zonesOf(system).every(({ by }) => by === "layer"),
+        `seed ${seed}`,
+      );
+    }
+    assert.deepEqual(
+      starsOf(drawn).map(({ mass, age }) => [mass, age]),
+      starsOf(made).map(({ mass, age }) => [mass, age]),
       `seed ${seed}`,
     );
-    assert.deepEqual(sketchSystem(seed, { star: null, layout: "empirical" }).bodies, made.bodies);
+    assert.notDeepEqual(drawn.bodies, made.bodies, `seed ${seed}`);
   }
 });
 
@@ -117,7 +129,7 @@ test("round a star of 3900 to 6300 K the empirical layout draws the window of Br
     }
     for (const [at, outer] of laid.slice(1).entries()) {
       const inner = laid[at];
-      if (inner.kind === "temperate" || outer.kind === "temperate") {
+      if ([inner.kind, outer.kind].some((kind) => kind === "temperate" || kind === "cold")) {
         assert.ok(
           inner.orbit * (1 + inner.stretch) < outer.orbit * (1 - outer.stretch),
           `seed ${seed}, ${inner.kind} and ${outer.kind} cross`,
@@ -128,14 +140,41 @@ test("round a star of 3900 to 6300 K the empirical layout draws the window of Br
   assert.ok(drawn > 0);
 });
 
-test("round a star outside 3900 to 6300 K the empirical layout lays as the layer of the process one", () => {
-  for (const suns of [0.08, 2.5, 3]) {
-    const zone = zoneOf(1, hostOf(suns, 1));
-    assert.ok(!heldBy(zone.centre.heat), `${zone.centre.heat}`);
-    const [made, drawn] = (["process", "empirical"] as const).map((from) =>
-      JSON.stringify(placedIn(zone, 1, from)),
-    );
-    assert.notEqual(made, "[]");
-    assert.equal(drawn, made);
+test("the empirical layout keeps of the ladder only its brown dwarf and lays each fit in its own span", () => {
+  const zones = [
+    ...[1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ seed, zone: zoneOf(seed, SUN) })),
+    ...[0.08, 0.3, 2.5, 3].map((suns) => ({ seed: 1, zone: zoneOf(1, hostOf(suns, 1)) })),
+  ];
+  const windowMasses = [0.5, 2.5].map((radius) => rockyMassOf(radius * EARTH_RADIUS));
+  let cold = 0;
+  for (const { seed, zone } of zones) {
+    const { mass: star, glow, heat } = zone.centre;
+    const edge = innerEdgeOf(star);
+    const inWindow = ({ mass, orbit }: Placed) =>
+      heldBy(heat) &&
+      mass >= windowMasses[0] &&
+      mass <= windowMasses[1] &&
+      lightWithin(lightAt(glow, orbit));
+    const made = placedIn(zone, seed, "process");
+    assert.ok(made.every(({ kind }) => kind !== "cold" && kind !== "temperate"));
+    for (const body of placedIn(zone, seed, "empirical")) {
+      const where = `seed ${seed}, ${star / SUN_MASS} Suns, ${body.kind}`;
+      if (body.kind === "ladder") {
+        assert.ok(body.dwarf, where);
+      } else if (body.kind === "inner") {
+        assert.ok(body.orbit <= edge * (1 + 1e-12) && body.mass < LADDER_MOST, where);
+      } else if (body.kind === "giant") {
+        assert.ok(body.mass >= LADDER_MOST, where);
+      } else if (body.kind === "temperate") {
+        assert.ok(inWindow(body), where);
+      } else {
+        assert.equal(body.kind, "cold");
+        cold++;
+        assert.ok(body.orbit > edge && body.orbit <= 5 * pivotOf(star), where);
+        assert.ok(body.mass < LADDER_MOST && !inWindow(body), where);
+        assert.ok(body.born === body.orbit, where);
+      }
+    }
   }
+  assert.ok(cold > 0);
 });
