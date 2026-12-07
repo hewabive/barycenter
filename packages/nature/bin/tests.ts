@@ -2,13 +2,13 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-interface Group {
+export interface Group {
   threads: number;
   kept: number;
   files: string[];
 }
 
-const GROUPS: Group[] = [
+export const GROUPS: Group[] = [
   {
     threads: 2,
     kept: 50,
@@ -116,39 +116,56 @@ const GROUPS: Group[] = [
   },
 ];
 
+export const SLOW: string[] = [
+  "ages",
+  "centres",
+  "consistency",
+  "drawn",
+  "field",
+  "mix",
+  "pairs",
+  "record",
+  "rings",
+  "world",
+];
+
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
 const ENDING = ".test.ts";
 
-interface Ran {
+export interface Ran {
   files: string[];
   code: number;
   seconds: number;
 }
 
-const found = readdirSync(new URL("../test/", import.meta.url))
-  .filter((file) => file.endsWith(ENDING))
-  .map((file) => file.slice(0, -ENDING.length));
-const named = GROUPS.flatMap(({ files }) => files);
-const gone = named.filter((name) => !found.includes(name));
-if (gone.length > 0) {
-  throw new Error(`bin/tests.ts names tests that are gone: ${gone.join(", ")}.`);
+export function testsFound(): string[] {
+  return readdirSync(new URL("../test/", import.meta.url))
+    .filter((file) => file.endsWith(ENDING))
+    .map((file) => file.slice(0, -ENDING.length));
 }
-const unnamed = found.filter((name) => !named.includes(name));
-const groups = GROUPS.map((group, at) =>
-  at === GROUPS.length - 1 ? { ...group, files: [...group.files, ...unnamed] } : group,
-);
+
+export function groupsFound(): Group[] {
+  const found = testsFound();
+  const named = GROUPS.flatMap(({ files }) => files);
+  const gone = [...named, ...SLOW].filter((name) => !found.includes(name));
+  if (gone.length > 0) {
+    throw new Error(`bin/tests.ts names tests that are gone: ${gone.join(", ")}.`);
+  }
+  const unnamed = found.filter((name) => !named.includes(name));
+  return GROUPS.map((group, at) =>
+    at === GROUPS.length - 1 ? { ...group, files: [...group.files, ...unnamed] } : group,
+  );
+}
 
 const running: ChildProcess[] = [];
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.on(signal, () => {
-    for (const child of running) {
-      child.kill("SIGKILL");
-    }
-    process.exit(1);
-  });
+
+export function stopGroups(): void {
+  for (const child of running) {
+    child.kill("SIGKILL");
+  }
 }
 
-function run({ threads, kept, files }: Group): Promise<Ran> {
+export function groupRan({ threads, kept, files }: Group, flags: string[]): Promise<Ran> {
   const start = performance.now();
   const child = spawn(
     process.execPath,
@@ -156,7 +173,7 @@ function run({ threads, kept, files }: Group): Promise<Ran> {
       "--test",
       "--test-isolation=none",
       "--heap-growing-percent=30",
-      ...process.argv.slice(2),
+      ...flags,
       ...files.map((name) => `test/${name}${ENDING}`),
     ],
     {
@@ -178,9 +195,23 @@ function run({ threads, kept, files }: Group): Promise<Ran> {
   });
 }
 
-const ran = await Promise.all(groups.map(run));
-for (const { files, code, seconds } of ran) {
+export function ranLine({ files, code, seconds }: Ran): string {
   const told = code === 0 ? "passed" : "failed";
-  process.stdout.write(`${told} in ${seconds.toFixed(0)} s: ${files.join(" ")}\n`);
+  return `${told} in ${seconds.toFixed(0)} s: ${files.join(" ")}`;
 }
-process.exitCode = ran.every(({ code }) => code === 0) ? 0 : 1;
+
+if (import.meta.main) {
+  for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.on(signal, () => {
+      stopGroups();
+      process.exit(1);
+    });
+  }
+  const ran = await Promise.all(
+    groupsFound().map((group) => groupRan(group, process.argv.slice(2))),
+  );
+  for (const one of ran) {
+    process.stdout.write(`${ranLine(one)}\n`);
+  }
+  process.exitCode = ran.every(({ code }) => code === 0) ? 0 : 1;
+}
