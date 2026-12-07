@@ -1,6 +1,12 @@
 import { Worker } from "node:worker_threads";
 
-export async function spread<T>(
+const THREADS = Number(process.env.SPREAD_THREADS ?? Number.POSITIVE_INFINITY);
+
+export function spread<T>(task: URL, name: string, seeds: number[], parts: number): Promise<T[]> {
+  return apart(task, name, seeds, Math.max(1, Math.min(parts, THREADS)));
+}
+
+export async function apart<T>(
   task: URL,
   name: string,
   seeds: number[],

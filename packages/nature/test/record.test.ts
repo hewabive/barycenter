@@ -37,6 +37,7 @@ import { sweptOf, swung } from "../src/swings.ts";
 import { recordFor } from "../src/system.ts";
 import type { Body } from "../src/types.ts";
 import { walkOf } from "../src/water.ts";
+import { sketched } from "./systems.ts";
 
 const AGE = 4.5 * GIGAYEAR;
 
@@ -127,7 +128,7 @@ test("a record gives the sky every lamp by its share and by its lean to the path
 
 test("a made moon has its planet over its equator and a made planet a companion on its orbit", () => {
   const lanternsOf = (seed: number, name: string) => {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketched(seed, { star: null });
     const body = system.bodies.find((each) => each.name === name);
     const record = recordFor(system, name);
     assert.ok(body !== undefined && record !== null);
@@ -197,7 +198,7 @@ test("a body with no spin of its own turns with its month, or else with its orbi
 test("a record gives the light each step of the past of a made planet kept", () => {
   let steps = 0;
   for (let seed = 1; seed <= 40; seed++) {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketched(seed, { star: null });
     const { bodies } = system;
     const [star] = bodies;
     const { mass, age, metals = 0 } = star.physics;
@@ -267,7 +268,7 @@ test("the record of a body at its age is the body as it is made", () => {
   let moons = 0;
   let held = 0;
   for (let seed = 1; seed <= 48; seed++) {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketched(seed, { star: null });
     const { bodies } = system;
     const worldsHere = new Set(planets(bodies));
     for (const body of bodies) {
@@ -314,7 +315,7 @@ test("a body is shown with the day its record gives at its age, the day its clim
   for (let seed = 31; seed <= 70; seed++) {
     for (const years of [null, 5e7, 2e9, 9e9]) {
       const plan = { star: null, ...(years && { age: years * YEAR }) };
-      const system = sketchSystem(seed, plan);
+      const system = sketched(seed, plan);
       const { bodies } = system;
       for (const body of bodies) {
         const { name, parent, physics, shared } = body;
@@ -354,7 +355,7 @@ const HELD_AFTER_SWALLOWED = ["13 Rilim", "34 Moshar"];
 const HELD_WHILE_GROWING = ["60 Tarais", "46 Vidoa"];
 
 const heldDaysOf = (seed: number, name: string) => {
-  const system = sketchSystem(seed, { star: null, age: 5e7 * YEAR });
+  const system = sketched(seed, { star: null, age: 5e7 * YEAR });
   const record = recordFor(system, name);
   assert.ok(record !== null, `seed ${seed}, ${name}`);
   const held = record.legs.find(({ what }) => what === "held")?.from ?? 0;
@@ -365,7 +366,7 @@ test("the day of a planet runs into the day its star holds it at, but for a heav
   let joined = 0;
   let heavy = 0;
   for (let seed = 1; seed <= 60; seed++) {
-    const system = sketchSystem(seed, { star: null, age: 5e7 * YEAR });
+    const system = sketched(seed, { star: null, age: 5e7 * YEAR });
     for (const body of planets(system.bodies)) {
       const named = `${seed} ${body.name}`;
       if (HELD_AFTER_SWALLOWED.includes(named) || HELD_WHILE_GROWING.includes(named)) {
@@ -466,7 +467,7 @@ test("each step of a climate reads the day of its time", () => {
 test("a planet turns freely until the time that holds it to its star", () => {
   let events = 0;
   for (let seed = 101; seed <= 175; seed++) {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketched(seed, { star: null });
     for (const body of planets(system.bodies)) {
       const record = recordFor(system, body.name);
       const past = body.physics.vent?.past ?? [];
@@ -502,7 +503,7 @@ const firstShedOf = (system: ReturnType<typeof sketchSystem>) => {
 };
 
 test("a companion lights what it lights as it swells, sheds its envelope and draws off", () => {
-  const system = sketchSystem(380, { star: null });
+  const system = sketched(380, { star: null });
   const lit = system.bodies.find(({ name }) => name === "Zex");
   const record = recordFor(system, "Zex");
   assert.ok(lit !== undefined && record !== null);
@@ -524,7 +525,7 @@ test("a companion lights what it lights as it swells, sheds its envelope and dra
 test("the record of a body marks the time a star of its system sheds its envelope", {
   todo: "Ela of seed 380 sheds at 28421276966896704 s, and the record of Zex marks it at 28421276966896700, 1 ulp apart: issue #214, system.md, Known wrong",
 }, () => {
-  const system = sketchSystem(380, { star: null });
+  const system = sketched(380, { star: null });
   const record = recordFor(system, "Zex");
   assert.ok(record !== null);
   assert.ok(record.marks.includes(firstShedOf(system)));

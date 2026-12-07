@@ -16,8 +16,8 @@ import {
   type Rails,
   railsOf,
   seek,
-  surveySystem,
 } from "../src/index.ts";
+import { surveyed } from "./systems.ts";
 
 const EARTH_PULL = 3.986e14;
 
@@ -72,7 +72,7 @@ test("a way between two places in a given time is the one a ship then flies", ()
 });
 
 function sceneOf(seed: number) {
-  const system = surveySystem(seed, { star: null });
+  const system = surveyed(seed, { star: null });
   const rails = railsOf(system);
   const named = (name: string): number => {
     const body = system.bodies.find((each) => each.name === name);

@@ -25,6 +25,7 @@ import {
 import { createSystem } from "../src/stub.ts";
 import { sketchSystem } from "../src/system.ts";
 import type { Body, Physics } from "../src/types.ts";
+import { sketched } from "./systems.ts";
 
 const GAUSS = 1e-4;
 const AGE = 4.567 * GIGAYEAR;
@@ -228,7 +229,7 @@ test("every body of a made system has a field that can be reckoned, and moons li
   let inside = 0;
   let shielded = 0;
   for (let seed = 1; seed <= 40; seed++) {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketched(seed, { star: null });
     for (const body of system.bodies) {
       const { field, press, reach, inside: host } = shieldOf(system, body.id);
       const label = `${seed} ${body.name}`;
@@ -265,7 +266,7 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   assert.ok(between(fall.light / SUN_GLOW, 0.5, 1.2), `light ${fall.light / SUN_GLOW}`);
   assert.ok(between(fall.speed, 2e5, 4e5) && between(fall.spots, 0.001, 0.1), `${fall.spots}`);
   assert.equal(alone(young(1, 0.05)), null);
-  assert.equal(alone(sketchSystem(1, { star: null }).bodies), null);
+  assert.equal(alone(sketched(1, { star: null }).bodies), null);
   const heavy = young(2, 1e-3, 53)[0];
   const landing = alone(young(2, 1e-3, 53));
   assert.ok(landing !== null && landing.edge === heavy.physics.radius && landing.speed === 0);

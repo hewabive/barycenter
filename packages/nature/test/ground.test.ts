@@ -19,15 +19,15 @@ import {
   poleOf,
   ROVER,
   railsOf,
-  surveySystem,
   TILE_CELLS,
   turnOf,
   wrapped,
 } from "../src/index.ts";
 import { flatOf } from "../src/interior.ts";
 import { scatter } from "../src/sphere.ts";
+import { surveyed } from "./systems.ts";
 
-const system = surveySystem(4, { star: null });
+const system = surveyed(4, { star: null });
 const rails = railsOf(system);
 const solid = system.bodies.filter(landable);
 const pocked = solid.filter((body) => body.relief.craters > 0.5);

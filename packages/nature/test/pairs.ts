@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { GIGAYEAR, starborn } from "../src/physics.ts";
-import { surveySystem } from "../src/system.ts";
+import { surveyed } from "./systems.ts";
 
 export function passagesOf(seeds: number[]): number {
   const ages = [0.3, 1, 2, 4, 6, 8, 9, 10, 11, 12, 13];
@@ -8,7 +8,7 @@ export function passagesOf(seeds: number[]): number {
   for (const seed of seeds) {
     let before: { names: Set<string>; mass: number } | null = null;
     for (const age of ages) {
-      const system = surveySystem(seed, { star: null, age: age * GIGAYEAR });
+      const system = surveyed(seed, { star: null, age: age * GIGAYEAR });
       const stars = system.bodies.filter((body) => starborn(body.physics));
       const mass = stars.reduce((sum, body) => sum + body.physics.mass, 0);
       const names = new Set(stars.map((body) => body.name));

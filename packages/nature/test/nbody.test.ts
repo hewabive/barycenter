@@ -12,8 +12,8 @@ import {
   type Member,
   SUN_MASS,
   SUN_RADIUS,
-  surveySystem,
 } from "../src/index.ts";
+import { surveyed } from "./systems.ts";
 
 const UP = { x: 0, y: 0, z: 1 };
 
@@ -67,7 +67,7 @@ function arrange(circles: Circle[]) {
 
 test("the tree of a made system holds the orbits the generator gave its bodies", () => {
   for (let seed = 1; seed <= 24; seed++) {
-    const system = surveySystem(seed, { star: null });
+    const system = surveyed(seed, { star: null });
     const jacobi = jacobiOf(system);
     for (const body of system.bodies) {
       if (body.parent === null || body.shared !== null) {
@@ -136,7 +136,7 @@ test("the bulge of a planet on its side keeps a near moon in its equator and not
 });
 
 test("a run leaves out the bodies quicker than its cut and those named absent", () => {
-  const system = surveySystem(500, { star: null });
+  const system = surveyed(500, { star: null });
   const jacobi = jacobiOf(system);
   const ladder = ladderOf(jacobi, 8);
   assert.ok(ladder.length > 2);

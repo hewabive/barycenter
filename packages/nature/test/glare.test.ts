@@ -15,7 +15,7 @@ import {
   starTurn,
   YEAR,
 } from "../src/physics.ts";
-import { sketchSystem } from "../src/system.ts";
+import { sketched } from "./systems.ts";
 
 const AU = 4 * Math.PI * ASTRONOMICAL_UNIT ** 2;
 const within = (value: number, aim: number, factor: number) =>
@@ -124,7 +124,7 @@ test("flares come as often as measured on the Sun and on saturated red dwarfs", 
 });
 
 test("every body that keeps a past keeps the ultraviolet at the top of its air", () => {
-  const { bodies } = sketchSystem(14, { star: null });
+  const { bodies } = sketched(14, { star: null });
   let kept = 0;
   for (const body of bodies) {
     for (const surface of body.physics.vent?.past ?? []) {

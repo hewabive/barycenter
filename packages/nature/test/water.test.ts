@@ -21,10 +21,10 @@ import {
   shareOf,
   starborn,
 } from "../src/physics.ts";
-import { sketchSystem } from "../src/system.ts";
 import type { Body, Physics } from "../src/types.ts";
 import { iceVaporOf, WATER_TRIPLE, waterVapor } from "../src/vapor.ts";
 import { BARE_ICE } from "../src/water.ts";
+import { sketched } from "./systems.ts";
 
 const STEAM = 18.015 * DALTON;
 const KILOMETRE = 1e6;
@@ -93,7 +93,7 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
   let dry = 0;
   for (let seed = 1; seed <= 60; seed++) {
     const [young, old] = [1, 4].map((age) =>
-      sketchSystem(seed, { star: null, age: age * GIGAYEAR }).bodies.filter(solid),
+      sketched(seed, { star: null, age: age * GIGAYEAR }).bodies.filter(solid),
     );
     for (const { name, physics } of [...young, ...old]) {
       const label = `seed ${seed}, ${name} at ${physics.age / GIGAYEAR}`;
@@ -156,7 +156,7 @@ const ONCE_BARE: [seed: number, name: string, light: number][] = [
 
 test("steam stays with a body that binds it, however hot the top of its air", () => {
   for (const [seed, name, light] of ONCE_BARE) {
-    const body = sketchSystem(seed, { star: null }).bodies.find((each) => each.name === name);
+    const body = sketched(seed, { star: null }).bodies.find((each) => each.name === name);
     const label = `seed ${seed}, ${name}`;
     assert.ok(body !== undefined && Math.abs(body.physics.light / light - 1) < 0.01, label);
     const { physics } = body;
@@ -175,7 +175,7 @@ const ONCE_ALTERNATING: [seed: number, name: string][] = [
 
 test("a sea and the cloud over it are found together and do not come and go by turns", () => {
   for (const [seed, name] of ONCE_ALTERNATING) {
-    const { bodies } = sketchSystem(seed, { star: null });
+    const { bodies } = sketched(seed, { star: null });
     const past = bodies.find((body) => body.name === name)?.physics.vent?.past ?? [];
     let turns = 0;
     let most = 0;

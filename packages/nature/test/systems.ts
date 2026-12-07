@@ -3,8 +3,10 @@ import {
   type Physics,
   type Plan,
   type Sketch,
+  type Survey,
   sketchSystem,
   starborn,
+  surveySystem,
 } from "../src/index.ts";
 import { densityOf } from "../src/physics.ts";
 import { tornAt } from "../src/tides.ts";
@@ -42,15 +44,48 @@ export function sharing(system: Sketch, body: Body): boolean {
   return body.shared !== null || system.bodies.some((other) => other.shared?.with === body.id);
 }
 
-const sketchesKept = new Map<string, Sketch>();
+interface Made {
+  sketch: Sketch;
+  survey: Survey;
+}
 
-export function sketched(seed: number, plan: Plan): Sketch {
-  const key = `${seed} ${plan.star} ${plan.age}`;
-  const known = sketchesKept.get(key);
+const KEPT_MOST = Number(process.env.SYSTEMS_KEPT ?? Number.POSITIVE_INFINITY);
+
+const made = new Map<string, Made>();
+
+function frozen<T>(value: T): T {
+  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const inner of Object.values(value)) {
+      frozen(inner);
+    }
+  }
+  return value;
+}
+
+function madeOf(seed: number, plan: Plan): Made {
+  const key = `${seed} ${plan.star} ${plan.age} ${plan.detail ?? 1} ${plan.layout ?? "process"}`;
+  const known = made.get(key);
   if (known !== undefined) {
+    made.delete(key);
+    made.set(key, known);
     return known;
   }
-  const made = sketchSystem(seed, plan);
-  sketchesKept.set(key, made);
-  return made;
+  const fresh = frozen({ sketch: sketchSystem(seed, plan), survey: surveySystem(seed, plan) });
+  made.set(key, fresh);
+  for (const oldest of made.keys()) {
+    if (made.size <= KEPT_MOST) {
+      break;
+    }
+    made.delete(oldest);
+  }
+  return fresh;
+}
+
+export function sketched(seed: number, plan: Plan): Sketch {
+  return madeOf(seed, plan).sketch;
+}
+
+export function surveyed(seed: number, plan: Plan): Survey {
+  return madeOf(seed, plan).survey;
 }

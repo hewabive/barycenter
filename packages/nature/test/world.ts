@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { breakOf, limitOf, paceOf, storeOf } from "../src/figure.ts";
-import { GIGAYEAR, sketchSystem, starborn, surveySystem, wrapped } from "../src/index.ts";
+import { GIGAYEAR, starborn, surveySystem, wrapped } from "../src/index.ts";
 import { turningOf } from "../src/interior.ts";
 import { densityOf, EARTH_MASS, GRAVITY, HOUR, ICY_SHARE } from "../src/physics.ts";
 import { INTACT_MOST, LARGE_MOST } from "../src/strike.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
 import type { Body } from "../src/types.ts";
+import { sketched, surveyed } from "./systems.ts";
 
 export interface Taken {
   held: number;
@@ -50,8 +51,8 @@ export function takenOf(seeds: number[]): Taken {
   let lunar = 0;
   let heaviest = 0;
   for (const seed of seeds) {
-    const drawn = sketchSystem(seed, { star: null });
-    const { bodies } = surveySystem(seed, { star: null });
+    const drawn = sketched(seed, { star: null });
+    const { bodies } = surveyed(seed, { star: null });
     const once = surveySystem(seed, { star: null, age: 0.2 * GIGAYEAR }).bodies;
     for (const body of bodies) {
       const star = body.parent === null ? null : bodies[body.parent];

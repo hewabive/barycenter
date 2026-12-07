@@ -14,10 +14,11 @@ import {
 } from "../src/index.ts";
 import { offsetOf } from "../src/resonance.ts";
 import { orbitThen } from "../src/system.ts";
+import { surveyed } from "./systems.ts";
 
 test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", () => {
   const ages = [0.002, 0.0025, 0.003, 0.006, 0.008, 0.01, 0.03, 0.1, 0.3, 0.5, 0.85, 0.913, 1, 1.2];
-  const late = surveySystem(2004, { star: null, age: 1.2 * GIGAYEAR });
+  const late = surveyed(2004, { star: null, age: 1.2 * GIGAYEAR });
   assert.equal(late.bodies.find(({ name }) => name === "Eldor")?.slanted?.by, "cycles");
   const seen = new Set<string>();
   const lost = new Set<string>();
@@ -43,7 +44,7 @@ test("a planet in its cycles loses for good, and on its record, the moons its na
 
 test("made systems keep their bodies for three hundred turns when all pull on all", () => {
   for (let seed = 1; seed <= 6; seed++) {
-    const system = surveySystem(seed, { star: null });
+    const system = surveyed(seed, { star: null });
     const { losses } = trial(system, 300);
     assert.deepEqual(losses, [], `seed ${seed}`);
   }
@@ -52,7 +53,7 @@ test("made systems keep their bodies for three hundred turns when all pull on al
 test("a made system keeps a body stretched across its neighbours for three hundred turns", {
   todo: "seed 32 loses Artuis, 0.065 Earths stretched 0.99 from 0.13 to 25.5 AU across the orbits of four planets, which escapes after 0.93 turns; seeds 1 to 100 lose a body in 11 systems, 17 bodies, over `pnpm stability`: issue #194, layout.md, Known wrong",
 }, () => {
-  const { losses } = trial(surveySystem(32, { star: null }), 300);
+  const { losses } = trial(surveyed(32, { star: null }), 300);
   assert.deepEqual(losses, []);
 });
 

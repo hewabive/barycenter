@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { GIANT_MASSES } from "../src/architecture.ts";
 import { GIGAYEAR, SUN_MASS, sketchSystem, starborn, surveySystem, wrapped } from "../src/index.ts";
 import { EARTH_MASS, hillOf, YEAR } from "../src/physics.ts";
+import { sketched, surveyed } from "./systems.ts";
 
 export interface Wrecks {
   born: number;
@@ -126,12 +127,12 @@ export function cradlesOf(seeds: number[]): Cradles {
   let tipped = 0;
   for (const seed of seeds) {
     const late = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
-    const grown = surveySystem(seed, late);
-    const settledPoses = sketchSystem(seed, late).bodies;
+    const grown = surveyed(seed, late);
+    const settledPoses = sketched(seed, late).bodies;
     for (const years of [2e6, 3.5e6, 5e6, 2e8]) {
       const plan = { star: SUN_MASS, age: years * YEAR };
-      const system = surveySystem(seed, plan);
-      const drawn = sketchSystem(seed, plan);
+      const system = surveyed(seed, plan);
+      const drawn = sketched(seed, plan);
       for (const body of system.bodies) {
         const sun = body.parent === null ? null : system.bodies[body.parent].physics;
         const pieces = body.physics.disks.filter((disk) => disk.lasts === 0);

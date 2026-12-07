@@ -19,7 +19,7 @@ import { ageIn, lifeIn } from "../src/metals.ts";
 import { frostOf, lifeOf, mainOf, SUN_RADIUS, starDawn, starSpan, YEAR } from "../src/physics.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import type { Body } from "../src/types.ts";
-import { closestOf, SEEDS } from "./systems.ts";
+import { closestOf, SEEDS, surveyed } from "./systems.ts";
 
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
 const trimmedOf = (value: number) =>
@@ -37,7 +37,7 @@ test("a system can be given the age of its star", () => {
   let dried = 0;
   let lone = 0;
   for (const seed of AGED_SEEDS) {
-    const system = surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, 11.39 * GIGAYEAR) });
+    const system = surveyed(seed, { star: SUN_MASS, age: sunAt(seed, 11.39 * GIGAYEAR) });
     const centre = system.bodies[0].physics;
     const calm = system.bodies.every((body) => body.passages.length === 0);
     lone += calm ? 1 : 0;
@@ -66,7 +66,7 @@ test("a system can be given the age of its star", () => {
 test("a body born beyond 3.5 AU with less than a quarter of water dries out under heat", {
   todo: "Kelim of seed 9 round the Sun, merged at 4.57 AU with 0.197 of water, keeps all of it at 804 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
 }, () => {
-  const system = surveySystem(9, { star: SUN_MASS, age: sunAt(9, 11.39 * GIGAYEAR) });
+  const system = surveyed(9, { star: SUN_MASS, age: sunAt(9, 11.39 * GIGAYEAR) });
   const kelim = system.bodies.find((body) => body.name === "Kelim");
   assert.ok(kelim !== undefined);
   const { ice, heat } = kelim.physics;

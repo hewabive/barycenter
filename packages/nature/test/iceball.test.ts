@@ -16,6 +16,7 @@ import {
 import type { Physics } from "../src/types.ts";
 import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
+import { sketched } from "./systems.ts";
 
 const BAR = 1e5;
 const OCEAN = 1.4e21;
@@ -181,7 +182,7 @@ test("the water of a body is in its rock, or ice, sea or vapor", () => {
     20, 30, 37, 38, 43, 567, 570, 583, 589, 592, 593, 599, 602, 606, 620, 637, 638, 641, 650, 654,
     672, 680, 681, 684, 688, 708, 710, 712, 719, 730, 734, 735, 737,
   ]) {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketched(seed, { star: null });
     for (const { name, parent, physics } of system.bodies) {
       const { air, gases, bands, mass, radius, gas } = physics;
       if (parent === null || starborn(physics) || gas > 0 || bands === undefined) {
@@ -230,7 +231,7 @@ test("a frozen world that thaws under its runaway light opens into a sea, not in
 
 test("a frozen world warms as its star brightens and stays frozen whole short of the melt of its own ice", () => {
   const bodyAt = (seed: number, name: string, age?: number) => {
-    const system = sketchSystem(seed, age === undefined ? { star: null } : { star: null, age });
+    const system = sketched(seed, age === undefined ? { star: null } : { star: null, age });
     const body = system.bodies.find((one) => one.name === name);
     assert.ok(body);
     return body.physics;

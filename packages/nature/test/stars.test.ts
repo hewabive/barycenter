@@ -13,8 +13,8 @@ import {
   starStages,
 } from "../src/physics.ts";
 import { withinOf } from "../src/stars.ts";
-import { sketchSystem } from "../src/system.ts";
 import { STAR_TRACKS } from "../src/tracks.ts";
+import { sketched } from "./systems.ts";
 
 const near = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
@@ -151,7 +151,7 @@ test("the table of tracks is in order and every star of a made system can be rea
   }
   let read = 0;
   for (let seed = 1; seed <= 80; seed++) {
-    const { bodies } = sketchSystem(seed, { star: null });
+    const { bodies } = sketched(seed, { star: null });
     for (const { name, physics } of bodies.filter((body) => starborn(body.physics))) {
       const within = withinOf(physics);
       if (within === null) {

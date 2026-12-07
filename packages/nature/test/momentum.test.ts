@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fullOf, limitOf, rateOf, storeOf } from "../src/figure.ts";
-import { sketchSystem } from "../src/index.ts";
 import { turningOf } from "../src/interior.ts";
 import { framesOf, type Spin, stageAt } from "../src/momentum.ts";
 import { DAY, EARTH_MASS, EARTH_RADIUS, GIGAYEAR, GRAVITY, HOUR, YEAR } from "../src/physics.ts";
@@ -20,6 +19,7 @@ import {
   trainOf,
 } from "../src/tides.ts";
 import { lengthOf } from "../src/vector.ts";
+import { sketched } from "./systems.ts";
 
 const NEVER = Number.POSITIVE_INFINITY;
 const BORN = 1e7 * YEAR;
@@ -403,7 +403,7 @@ test("the planets and heavy moons of made systems hold between them what they he
     [19, "Ars"],
   ] as const) {
     const totals = [0.05, 0.4, 2].map((age) => {
-      const system = sketchSystem(seed, { star: null, age: age * GIGAYEAR });
+      const system = sketched(seed, { star: null, age: age * GIGAYEAR });
       const body = system.bodies.find((each) => each.name === name);
       assert.ok(body !== undefined, `${seed} ${name} at ${age}`);
       const { physics } = body;

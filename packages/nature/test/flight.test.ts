@@ -18,9 +18,9 @@ import {
   type Rails,
   railsOf,
   starborn,
-  surveySystem,
   weightOf,
 } from "../src/index.ts";
+import { surveyed } from "./systems.ts";
 
 const EARTH_PULL = 3.986e14;
 const UP = { x: 0, y: 0, z: 1 };
@@ -58,7 +58,7 @@ function push(heading: Heading, force: number, dry = 1000): Burn {
 
 test("the rails put every body where the core puts it, and give its speed", () => {
   for (const seed of [1, 2, 26, 191, 396, 522]) {
-    const system = surveySystem(seed, { star: null });
+    const system = surveyed(seed, { star: null });
     const rails = railsOf(system);
     const at = new Float64Array(3 * rails.count);
     const speed = new Float64Array(3 * rails.count);
@@ -243,7 +243,7 @@ test("a flight ends where it meets the ground", () => {
 
 test("a ship set down around a body circles it, and knows what it circles", () => {
   for (const seed of [1, 4, 16]) {
-    const system = surveySystem(seed, { star: null });
+    const system = surveyed(seed, { star: null });
     const rails = railsOf(system);
     const at = new Float64Array(3 * rails.count);
     const speed = new Float64Array(3 * rails.count);
@@ -274,7 +274,7 @@ test("a ship set down around a body circles it, and knows what it circles", () =
 });
 
 test("sixty degrees ahead of a planet a body stays with nothing to hold it", () => {
-  const system = surveySystem(133, { star: null });
+  const system = surveyed(133, { star: null });
   const stars = system.bodies.filter((body) => starborn(body.physics));
   assert.equal(stars.length, 1);
   const planet = system.bodies
@@ -545,7 +545,7 @@ test("a forecast ends at the ground", () => {
 });
 
 test("a forecast follows a ship out of the hold of a moon and round its planet", () => {
-  const system = surveySystem(120, { star: null });
+  const system = surveyed(120, { star: null });
   const rails = railsOf(system);
   const fly = createFlyer(rails);
   const planet = system.bodies.findIndex((body) => body.name === "Vidoa");
@@ -576,7 +576,7 @@ test("a forecast follows a ship out of the hold of a moon and round its planet",
 });
 
 test("between a planet and its star a ship hangs where the formula says, and not for long", () => {
-  const system = surveySystem(500, { star: null });
+  const system = surveyed(500, { star: null });
   const id = system.bodies.findIndex((each) => each.name === "Vith");
   const body = system.bodies[id];
   const rails = railsOf(system);

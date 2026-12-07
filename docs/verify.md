@@ -2,7 +2,7 @@
 
 Commands from the root of the repository. Nothing here changes a file unless the line says so.
 
-- `pnpm check`, about 9 minutes: types, biome, every test but the sweeps; must exit 0 before a commit.
+- `pnpm check`, about 7 minutes: types, biome, every test but the sweeps; must exit 0 before a commit. The tests of the generator run in the seven groups of files `bin/tests.ts` sets, a process each, about 6.5 minutes and 7 GB at once; `node --test test/<file>.test.ts` in `packages/nature` runs one file alone.
 - `pnpm sweeps`, about 12 minutes: the tests too slow for `pnpm check`, files `test/*.sweep.ts` of the generator: `census.sweep.ts`, the stars of 1400 systems with no home at every time of life; `centres.sweep.ts`, the centres, nests and leans of 400 systems; `disks.sweep.ts`, the disks of close pairs of stars in 240 systems; `sharing.sweep.ts`, bodies that share an orbit in 600 systems; `spin.sweep.ts`, the states of spin of made planets; `heat.sweep.ts`, the paths tides round; `stability.sweep.ts`, the room of neighbours and the hold of moons in 143 systems; `rings.sweep.ts`, moons of moons; `empirical.sweep.ts`, the systems of seeds 1 to 500 made in the empirical layout. Run it with the gate before a commit that changes the generator.
 - `pnpm gate`, about 5 minutes: the reference bodies: measured planets, the Solar System, Venus, probes that stand in for bodies at a threshold as twins, the Solar System remade in R0 and `tuned`, the digests; `--accept` keeps a meant shift, a broken bound stays an error.
 - `pnpm gate --detail 8` (2, 4, 8 or 16), about 20 s: how far four of those groups are from a finer past; never fails.
@@ -36,6 +36,7 @@ Commands from the root of the repository. Nothing here changes a file unless the
 
 ## Things that mislead
 
+- A test file run alone lays every system it reads, where in its group it takes those the files before it laid, so its time alone says little of its time in the check. A new file joins the last group of `bin/tests.ts`: move it to the group of the files that read the same systems, raise `kept` of a group whose files read a system again after more than that many others, and keep the groups even.
 - A change of a part in a billion in one input redraws about a third of the forming disks: a single row moves by its σ between any two versions of the code. Judge the score and the rows out, not a row that crossed its bound.
 - A lone body for a check is laid by `probeOf`. It turns in a day unless told, or is held to its star with `tied`. Bodies of the same mass, light and water but another turn differ by tens of degrees.
 - That a number is close to its published value says nothing when the number was fitted to it. Give the points that were not fitted.

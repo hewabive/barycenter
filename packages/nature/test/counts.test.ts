@@ -15,7 +15,7 @@ import {
   tallyOf,
 } from "../census/rows.ts";
 import { headOf, seedsOf, sheetOf } from "../census/sheet.ts";
-import { sketchSystem } from "../src/index.ts";
+import { sketched } from "./systems.ts";
 
 const SEEDS = [36, 81, 92, 371];
 const KINDS = [
@@ -81,7 +81,7 @@ test("every row of the census has its own id, a sentence and a row before it to 
 
 test("a solid body is of one kind and one in the zone in one state", () => {
   for (const seed of SEEDS) {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketched(seed, { star: null });
     for (const body of system.bodies) {
       const held = rowsHeldBy(seenOf(system, body));
       const times = (ids: string[]) => ids.filter((id) => held.has(id)).length;
@@ -110,7 +110,7 @@ test("a body falls in one bin of a target at most, and a pair in one of each", (
     ["fgk", ["1", "2", "4"].map((key) => `fgk-inner-${key}`), false],
   ];
   for (const seed of SEEDS) {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketched(seed, { star: null });
     for (const body of system.bodies) {
       const held = rowsHeldBy(seenOf(system, body));
       for (const [whole, bins, filled] of binned) {

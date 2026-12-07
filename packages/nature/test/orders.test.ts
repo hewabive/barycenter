@@ -5,13 +5,13 @@ import { agingOf } from "../src/lots.ts";
 import { COOLING_AGE, EARTH_MASS, formedAge, innerHeat, YEAR } from "../src/physics.ts";
 import { bornWidth } from "../src/stages.ts";
 import { type digestsOf, PLANS } from "./orders.ts";
-import { spread } from "./spread.ts";
+import { apart } from "./spread.ts";
 
 test("a system is the same whatever was made before it", async () => {
   const places = PLANS.map((_, place) => place);
   const orders = places.flatMap((place) => [place, places.length - 1 - place]);
   const task = new URL("./orders.ts", import.meta.url);
-  const [fore, back] = await spread<ReturnType<typeof digestsOf>>(task, "digestsOf", orders, 2);
+  const [fore, back] = await apart<ReturnType<typeof digestsOf>>(task, "digestsOf", orders, 2);
   assert.deepEqual(new Map(back), new Map(fore));
   assert.equal(fore.length, PLANS.length);
 });

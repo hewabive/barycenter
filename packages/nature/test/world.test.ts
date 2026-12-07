@@ -460,7 +460,7 @@ test("the light of the star takes a thin wrap of gas from a body near it", () =>
   assert.ok(lost(0.515, 1.5) > 0.5 && lost(0.515, 1.5) < 2, "1.5 AU from a star of 3500 K");
   assert.ok(lost(0.3, 0.1) > lost(1, 1));
   for (let seed = 1; seed <= 40; seed++) {
-    for (const body of sketchSystem(seed, { star: null }).bodies) {
+    for (const body of sketched(seed, { star: null }).bodies) {
       const hot = seaCover(body.physics) > 0 && body.physics.heat > 647;
       assert.equal(hot, false, `seed ${seed}, ${body.name}`);
     }

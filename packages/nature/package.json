@@ -9,7 +9,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
-    "test": "node --test \"test/**/*.test.ts\"",
+    "test": "node bin/tests.ts",
     "sweeps": "node --test \"test/**/*.sweep.ts\"",
     "stability": "node bin/stability.ts",
     "consistency": "node bin/consistency.ts",

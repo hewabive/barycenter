@@ -11,13 +11,13 @@ import {
   pitsAt,
   pitsOf,
   seaCover,
-  surveySystem,
   wrapped,
 } from "../src/index.ts";
 import { scatter } from "../src/sphere.ts";
+import { surveyed } from "./systems.ts";
 
 const seeds = [1, 2, 4, 6, 7, 10, 11, 12, 16, 21, 24, 26, 36, 81, 102, 305, 344, 2161];
-const bodies = seeds.flatMap((seed) => surveySystem(seed, { star: null }).bodies);
+const bodies = seeds.flatMap((seed) => surveyed(seed, { star: null }).bodies);
 const pocked = bodies.filter((body) => body.relief.craters > 0.5);
 
 test("a bare body keeps the craters struck in it and air, a sea and gas leave none", () => {

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { type Physics, sketchSystem, starborn, wrapped } from "../src/index.ts";
+import { type Physics, starborn, wrapped } from "../src/index.ts";
 import { MOON_KEPT, WHOLE_LEAST } from "../src/mix.ts";
 import { MOON_LEAST } from "../src/strike.ts";
+import { sketched } from "./systems.ts";
 
 export interface Mixes {
   rocky: number;
@@ -20,7 +21,7 @@ const metalOf = ({ iron, rock }: Physics) => iron / (iron + rock);
 export function mixesOf(seeds: number[]): Mixes {
   const seen: Mixes = { rocky: 0, icy: 0, whole: 0, caught: 0, debris: 0 };
   for (const seed of seeds) {
-    const { bodies } = sketchSystem(seed, { star: null });
+    const { bodies } = sketched(seed, { star: null });
     for (const body of bodies) {
       const host = bodies[body.parent ?? 0];
       const moon = body.physics;
