@@ -119,6 +119,38 @@ export function shineOf(
   };
 }
 
+export function glowsOf(
+  stars: Star[],
+  litOf: (star: Star, time: number) => Lit | null = () => null,
+  metals = 0,
+): (time: number) => number {
+  const kept = new Map<number, number>();
+  return (time) => {
+    const known = kept.get(time);
+    if (known !== undefined) {
+      return known;
+    }
+    if (kept.size >= SHINES_KEPT) {
+      kept.clear();
+    }
+    let glow = 0;
+    for (const star of stars) {
+      const born = star.physics.mass;
+      if (born < STAR_LEAST) {
+        if (litOf(star, time)?.mass === 0) {
+          continue;
+        }
+        const then = innerHeat(born, time, star.vigor);
+        glow += glowOf(Math.max(star.physics.radius, youngRadius(born, time)), then);
+        continue;
+      }
+      glow += (litOf(star, time) ?? lifeIn(born, metals, time)).glow;
+    }
+    kept.set(time, glow);
+    return glow;
+  };
+}
+
 export function starsOf(star: Star): Star[] {
   return [star, ...star.kin.flatMap(starsOf)];
 }

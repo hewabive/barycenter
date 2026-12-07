@@ -171,6 +171,37 @@ export function gasOpacityOf(heat: number, density: number, metals: number): num
   );
 }
 
+export function heaterOf(
+  mass: number,
+  metals: number,
+  viscosity = VISCOSITY,
+  inner = 0,
+): (glow: number, feed: number) => Heats {
+  const suns = mass / SUN_MASS;
+  const sound = BOLTZMANN / (GAS_WEIGHT * DALTON);
+  const thin =
+    3 *
+    Math.PI *
+    Math.sqrt(2 * Math.PI) *
+    viscosity *
+    Real.pow(sound, 1.5) *
+    Real.pow(ASTRONOMICAL_UNIT, 3);
+  const litBy = LIT.heat * Real.pow(suns, LIT.mass);
+  const fedBy = Real.pow(suns, FED.mass);
+  const stirred = Real.pow(viscosity / FED.viscosity, -0.25);
+  const veiled = Real.pow(10, FED.opacity * metals);
+  const opaque = opacityOf(1, metals);
+  return (glow, feed) => {
+    const dense = (Math.max(0, feed) * GRAVITY * mass) / thin;
+    return {
+      lit: litBy * Real.pow(glow / SUN_GLOW, LIT.glow),
+      fed: FED.heat * Math.sqrt(Math.max(0, feed) / FED.rate) * fedBy * stirred * veiled,
+      evaporating: (EVAPORATING.opacity * dense) / opaque,
+      inner,
+    };
+  };
+}
+
 export function heatsOf(
   mass: number,
   glow: number,
@@ -179,56 +210,49 @@ export function heatsOf(
   viscosity = VISCOSITY,
   inner = 0,
 ): Heats {
-  const suns = mass / SUN_MASS;
-  const sound = BOLTZMANN / (GAS_WEIGHT * DALTON);
-  const dense =
-    (Math.max(0, feed) * GRAVITY * mass) /
-    (3 *
-      Math.PI *
-      Math.sqrt(2 * Math.PI) *
-      viscosity *
-      Real.pow(sound, 1.5) *
-      Real.pow(ASTRONOMICAL_UNIT, 3));
-  return {
-    lit: LIT.heat * Real.pow(suns, LIT.mass) * Real.pow(glow / SUN_GLOW, LIT.glow),
-    fed:
-      FED.heat *
-      Math.sqrt(Math.max(0, feed) / FED.rate) *
-      Real.pow(suns, FED.mass) *
-      Real.pow(viscosity / FED.viscosity, -0.25) *
-      Real.pow(10, FED.opacity * metals),
-    evaporating: (EVAPORATING.opacity * dense) / opacityOf(1, metals),
-    inner,
-  };
+  return heaterOf(mass, metals, viscosity, inner)(glow, feed);
 }
 
 const litOf = (heats: Heats, au: number) => heats.lit * Real.pow(au, -LIT.fall);
 const taperOf = (heats: Heats, orbit: number) => Math.max(0, 1 - Math.sqrt(heats.inner / orbit));
 const grainsOf = (heats: Heats, au: number, taper: number) =>
   heats.fed * Real.pow(au, -FED.fall) * Math.sqrt(taper);
-const evaporatingOf = (heats: Heats, au: number, taper: number) =>
-  Real.pow(
-    Real.pow(grainsOf(heats, au, taper), 4) * heats.evaporating * taper * Real.pow(au, -3),
-    EVAPORATING.power,
-  );
-const fedOf = (heats: Heats, au: number, taper: number) =>
-  Math.min(grainsOf(heats, au, taper), evaporatingOf(heats, au, taper));
+const evaporatingOf = (heats: Heats, au: number, taper: number, grains: number) =>
+  Real.pow(Real.pow(grains, 4) * heats.evaporating * taper * Real.pow(au, -3), EVAPORATING.power);
 
 export function heatOf(heats: Heats, orbit: number): number {
   const au = orbit / ASTRONOMICAL_UNIT;
-  return Math.max(litOf(heats, au), fedOf(heats, au, taperOf(heats, orbit)));
+  const taper = taperOf(heats, orbit);
+  const grains = grainsOf(heats, au, taper);
+  return Math.max(litOf(heats, au), Math.min(grains, evaporatingOf(heats, au, taper, grains)));
+}
+
+export interface Warmed {
+  heat: number;
+  heatFall: number;
+}
+
+export function heatWithFall(heats: Heats, orbit: number, place: Warmed): void {
+  const au = orbit / ASTRONOMICAL_UNIT;
+  const taper = taperOf(heats, orbit);
+  const lit = litOf(heats, au);
+  const grains = grainsOf(heats, au, taper);
+  const evaporating = evaporatingOf(heats, au, taper, grains);
+  const fed = Math.min(grains, evaporating);
+  place.heat = Math.max(lit, fed);
+  if (fed <= lit) {
+    place.heatFall = LIT.fall;
+    return;
+  }
+  const steep = (1 - taper) / (2 * taper);
+  place.heatFall =
+    grains <= evaporating ? FED.fall - steep / 2 : EVAPORATING.fall - 3 * EVAPORATING.power * steep;
 }
 
 export function heatFallOf(heats: Heats, orbit: number): number {
-  const au = orbit / ASTRONOMICAL_UNIT;
-  const taper = taperOf(heats, orbit);
-  if (fedOf(heats, au, taper) <= litOf(heats, au)) {
-    return LIT.fall;
-  }
-  const steep = (1 - taper) / (2 * taper);
-  return grainsOf(heats, au, taper) <= evaporatingOf(heats, au, taper)
-    ? FED.fall - steep / 2
-    : EVAPORATING.fall - 3 * EVAPORATING.power * steep;
+  const place = { heat: 0, heatFall: 0 };
+  heatWithFall(heats, orbit, place);
+  return place.heatFall;
 }
 
 export function corotationOf(mass: number, turn = TURN): number {
@@ -264,9 +288,19 @@ export function gasDiskOf(
   const switched = spreading * (Math.max(1, Real.pow(fed(1) / blown, 2 / 3)) - 1);
   const end = Math.min(SELF_LIFE, Math.max(switched, mass / (fed(1) + blown)));
   const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
+  const spread = { time: Number.NaN, span: 1, power: 1, tapered: 1 };
+  const spreadAt = (time: number) => {
+    if (time !== spread.time) {
+      spread.time = time;
+      spread.span = stretched(time);
+      spread.power = Real.pow(spread.span, 1.5);
+      spread.tapered = taperedOf(inner / (radius * spread.span));
+    }
+    return spread;
+  };
   const feedAt = (time: number) => (time < end ? fed(stretched(time)) : 0);
-  const heatsAt = (time: number) =>
-    heatsOf(star.mass, star.glow(time), feedAt(time), metals, VISCOSITY, inner);
+  const heater = heaterOf(star.mass, metals, VISCOSITY, inner);
+  const heatsAt = (time: number) => heater(star.glow(time), feedAt(time));
   const heatAt = (orbit: number, time: number) => heatOf(heatsAt(time), orbit);
   return {
     mass,
@@ -281,12 +315,11 @@ export function gasDiskOf(
       if (time >= end || orbit <= inner) {
         return 0;
       }
-      const span = stretched(time);
+      const { span, power, tapered } = spreadAt(time);
       const near = orbit / radius;
       return (
-        ((mass * Real.exp(-near / span)) /
-          (2 * Math.PI * Real.pow(radius, 2) * near * Real.pow(span, 1.5))) *
-        ((1 - Math.sqrt(inner / orbit)) / taperedOf(inner / (radius * span)))
+        ((mass * Real.exp(-near / span)) / (2 * Math.PI * Real.pow(radius, 2) * near * power)) *
+        ((1 - Math.sqrt(inner / orbit)) / tapered)
       );
     },
     surfaceFallAt: (orbit, time) => {
@@ -311,9 +344,14 @@ export function windowOf(disk: GasDisk, near: number, far: number, closing: numb
   if (inner === disk.inner && rim === disk.rim && end === disk.end) {
     return disk;
   }
+  const last = { time: Number.NaN, kept: 1 };
   const kept = (time: number) => {
-    const span = disk.radius * (1 + Math.max(0, time) / disk.spreading);
-    return taperedOf(disk.inner / span) / taperedOf(inner / span);
+    if (time !== last.time) {
+      const span = disk.radius * (1 + Math.max(0, time) / disk.spreading);
+      last.time = time;
+      last.kept = taperedOf(disk.inner / span) / taperedOf(inner / span);
+    }
+    return last.kept;
   };
   return {
     ...disk,

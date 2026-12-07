@@ -366,6 +366,20 @@ function shapeFor(sky: Sky): Shape {
   const dim = new Float64Array(BANDS).fill(Number.POSITIVE_INFINITY);
   const real = new Float64Array(rounds * BANDS);
   const imaginary = new Float64Array(rounds * BANDS);
+  const turned = new Float64Array(rounds * count);
+  const raised = new Float64Array(rounds * count);
+  const cos = new Float64Array(rounds * count);
+  const sin = new Float64Array(rounds * count);
+  for (let round = 1; round <= rounds; round++) {
+    for (let sample = 0; sample < count; sample++) {
+      const angle = (2 * Math.PI * round * sample) / count;
+      const at = (round - 1) * count + sample;
+      turned[at] = Real.cos(angle);
+      raised[at] = Real.sin(angle);
+      cos[at] = 2 * turned[at];
+      sin[at] = 2 * raised[at];
+    }
+  }
   for (let sample = 0; sample < count; sample++) {
     for (let band = 0; band < BANDS; band++) {
       const value = lit[sample * BANDS + band];
@@ -373,9 +387,9 @@ function shapeFor(sky: Sky): Shape {
       peak[band] = Math.max(peak[band], value);
       dim[band] = Math.min(dim[band], value);
       for (let round = 1; round <= rounds; round++) {
-        const angle = (2 * Math.PI * round * sample) / count;
-        real[(round - 1) * BANDS + band] += (value * Real.cos(angle)) / count;
-        imaginary[(round - 1) * BANDS + band] -= (value * Real.sin(angle)) / count;
+        const at = (round - 1) * count + sample;
+        real[(round - 1) * BANDS + band] += (value * turned[at]) / count;
+        imaginary[(round - 1) * BANDS + band] -= (value * raised[at]) / count;
       }
     }
   }
@@ -383,15 +397,6 @@ function shapeFor(sky: Sky): Shape {
   for (let band = 0; band < BANDS; band++) {
     const x = middles[band];
     zenith[band] = sky.facing ? 1 - 1.5 * x * x : 1.5 * x * x - 0.5;
-  }
-  const cos = new Float64Array(rounds * count);
-  const sin = new Float64Array(rounds * count);
-  for (let round = 1; round <= rounds; round++) {
-    for (let sample = 0; sample < count; sample++) {
-      const angle = (2 * Math.PI * round * sample) / count;
-      cos[(round - 1) * count + sample] = 2 * Real.cos(angle);
-      sin[(round - 1) * count + sample] = 2 * Real.sin(angle);
-    }
   }
   const shape = {
     count,

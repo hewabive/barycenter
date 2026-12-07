@@ -45,6 +45,7 @@ import {
 } from "./infall.ts";
 import { bulgeOf, bulgingOf, quickestOf, radiusOf, turningOf, wrapped } from "./interior.ts";
 import {
+  glowsOf,
   type Lit,
   marksOf,
   type Star,
@@ -2587,6 +2588,7 @@ function laid(world: number, plan: Plan): Laid {
       ...star.kin.slice(0, level).flatMap(starsOf),
     ]);
     const centres = within.map((stars) => shineOf(stars, litOf, metals));
+    const glows = within.map((stars) => glowsOf(stars, litOf, metals));
     const fars = star.kin.map((far, level) => {
       const shine = shineOf(starsOf(far), litBy, metals);
       const reach = apartOf(star, level, centres[level], shine);
@@ -2610,12 +2612,7 @@ function laid(world: number, plan: Plan): Laid {
     for (const [level, span] of spans(star, hold).entries()) {
       const plane =
         span.before === null || inside === null ? (parent === null ? "system" : "equator") : inside;
-      const gas = gasDiskOf(
-        { mass: span.centre.mass, glow: (time) => centres[level](time).glow },
-        cloud,
-        gassy,
-        spin,
-      );
+      const gas = gasDiskOf({ mass: span.centre.mass, glow: glows[level] }, cloud, gassy, spin);
       const closing = Math.min(bound, quickOf(span.before), quickOf(span.next));
       const companion = Math.min(
         span.next?.physics.orbit ?? Number.POSITIVE_INFINITY,

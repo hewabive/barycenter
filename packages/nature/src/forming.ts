@@ -105,6 +105,13 @@ const YOUNGEST = 1e4 * YEAR;
 const FRAGMENTS = { toomre: 1, cooling: 3, opacity: 5e-5, adiabatic: 7 / 5, step: 1.02 };
 const BELT = 0.5;
 
+interface Edge {
+  orbit: number;
+  log: number;
+}
+
+const edgeOf = (orbit: number): Edge => ({ orbit, log: Real.log(orbit) });
+
 export const bandOf = (heat: number) =>
   Math.max(
     0,
@@ -262,25 +269,31 @@ export function formingOf(
     baseSolidsIn(bounds[cell], bounds[cell + 1]),
   );
   const removed = new Float64Array(cells);
-  const cellOf = (orbit: number) =>
-    Math.min(cells - 1, Math.max(0, Math.floor((Real.log(orbit) - inner) / width)));
-  const overlapOf = (cell: number, near: number, far: number) =>
+  const boundLogs = bounds.map((bound) => Real.log(bound));
+  const cellOf = (orbitLog: number) =>
+    Math.min(cells - 1, Math.max(0, Math.floor((orbitLog - inner) / width)));
+  const overlapOf = (cell: number, near: Edge, far: Edge) =>
     Math.max(
       0,
-      (Real.log(Math.min(far, bounds[cell + 1])) - Real.log(Math.max(near, bounds[cell]))) / width,
+      ((far.orbit >= bounds[cell + 1] ? boundLogs[cell + 1] : far.log) -
+        (near.orbit <= bounds[cell] ? boundLogs[cell] : near.log)) /
+        width,
     );
-  const removedIn = (near: number, far: number) => {
+  const removedIn = (inside: number, outside: number) => {
+    const [near, far] = [edgeOf(inside), edgeOf(outside)];
+    const last = cellOf(far.log);
     let sum = 0;
-    for (let cell = cellOf(near); cell <= cellOf(far); cell++) {
+    for (let cell = cellOf(near.log); cell <= last; cell++) {
       sum += removed[cell] * overlapOf(cell, near, far);
     }
     return sum;
   };
-  const spend = (near: number, far: number, mass: number) => {
-    if (!(far > near)) {
+  const spend = (inside: number, outside: number, mass: number) => {
+    if (!(outside > inside)) {
       return 0;
     }
-    const [first, last] = [cellOf(near), cellOf(far)];
+    const [near, far] = [edgeOf(inside), edgeOf(outside)];
+    const [first, last] = [cellOf(near.log), cellOf(far.log)];
     let left = 0;
     for (let cell = first; cell <= last; cell++) {
       left += Math.max(0, laid[cell] - removed[cell]) * overlapOf(cell, near, far);
@@ -296,7 +309,7 @@ export function formingOf(
   };
   let passing = 1;
   let fed = 1;
-  let zone = [0, Number.POSITIVE_INFINITY];
+  let [zoneNear, zoneFar] = [0, Number.POSITIVE_INFINITY];
   const medium: Medium = {
     ...base,
     fill: (place, orbit, time) => {
@@ -305,7 +318,7 @@ export function formingOf(
       place.surface *= fed;
     },
     solidsIn: (near, far) => {
-      const [low, high] = [Math.max(near, zone[0]), Math.min(far, zone[1])];
+      const [low, high] = [Math.max(near, zoneNear), Math.min(far, zoneFar)];
       if (!(high > low)) {
         return 0;
       }
@@ -348,11 +361,11 @@ export function formingOf(
     drift: entry.core.rates.drift,
     frozen: frozen(entry),
   });
-  const within = (entry: Entry, run: () => void) => {
+  const enter = (entry: Entry) => {
     passing = entry.passing;
     fed = entry.fed;
-    zone = [entry.near, entry.far];
-    run();
+    zoneNear = entry.near;
+    zoneFar = entry.far;
   };
   const split = () => {
     for (const [index, entry] of entries.entries()) {
@@ -427,7 +440,8 @@ export function formingOf(
       outer: null,
       before: core.state,
     };
-    within(entry, () => core.refresh());
+    enter(entry);
+    core.refresh();
     merged++;
     return entry;
   };
@@ -462,7 +476,8 @@ export function formingOf(
                 const group = groupsOf().find((members) => members.includes(low)) as Entry[];
                 shift(group, group[0].core.state.orbit);
                 for (const member of group) {
-                  within(member, () => member.core.refresh());
+                  enter(member);
+                  member.core.refresh();
                 }
                 break;
               }
@@ -574,15 +589,18 @@ export function formingOf(
       while (core.state.time < target && steps < most) {
         steps++;
         const from = { ...core.state };
-        within(entry, () => core.settle());
+        enter(entry);
+        core.settle();
         const left = target - core.state.time;
         const span = Math.min(core.spanOf(), left);
-        within(entry, () => core.step(span));
+        enter(entry);
+        core.step(span);
         if (span >= left) {
           core.state.time = target;
         }
         gather(entry, from);
-        within(entry, () => core.refresh());
+        enter(entry);
+        core.refresh();
       }
     }
     for (const group of groups) {
@@ -593,7 +611,8 @@ export function formingOf(
     }
     time = target;
     for (const entry of entries) {
-      within(entry, () => entry.core.refresh());
+      enter(entry);
+      entry.core.refresh();
     }
     meet(sync);
     if (entries.length > 0 && entries[0].core.state.orbit < edge) {
