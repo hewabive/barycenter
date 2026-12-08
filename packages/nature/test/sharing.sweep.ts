@@ -9,12 +9,12 @@ const sharesIn = (seeds: number[]) =>
   spread<Shares>(new URL("./sharing.ts", import.meta.url), "sharesOf", seeds, 3);
 
 let shared: Promise<Shares[]> | undefined;
-const sharedOnce = () => (shared ??= sharesIn(seedsOf(1201, 1800)));
+const sharedOnce = () => (shared ??= sharesIn(seedsOf(1201, 1840)));
 const sumOf = (parts: Shares[], key: keyof Shares) =>
   parts.reduce((total, part) => total + part[key], 0);
 
 test("bodies that share an orbit keep apart and trade places", async () => {
-  const parts = [...(await sharedOnce()), ...(await sharesIn(seedsOf(1801, 1840)))];
+  const parts = [...(await sharedOnce()), ...(await sharesIn(seedsOf(2721, 2760)))];
   const chases = sumOf(parts, "chases");
   const rimmed = sumOf(parts, "rimmed");
   const moons = sumOf(parts, "moons");

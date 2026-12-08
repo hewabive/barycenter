@@ -35,6 +35,16 @@ export interface Freed {
   added: number[];
 }
 
+export interface Ledger {
+  dust: number;
+  laid: number;
+  made: number;
+  passed: number;
+  unreached: number;
+  refused: number;
+  vapour: number;
+}
+
 export interface Disk {
   iron: number;
   cost: number;
@@ -48,6 +58,7 @@ export interface Disk {
   events: number;
   unsettled: number;
   excess: number;
+  solids?: Ledger;
   cut: boolean;
   crossed: number | undefined;
   chain: number | undefined;

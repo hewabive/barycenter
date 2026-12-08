@@ -5,7 +5,7 @@ import type { Cradles, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
 
 test("a giant gathers its moons in a disk of its own while it takes gas", async () => {
-  const seeds = Array.from({ length: 16 }, (_, at) => at + 45);
+  const seeds = Array.from({ length: 48 }, (_, at) => at + 45);
   const parts = await spread<Cradles>(
     new URL("./rings.ts", import.meta.url),
     "cradlesOf",
@@ -54,13 +54,13 @@ const bornOrGathered = (seed: number, name: string) => {
 };
 
 test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Tashath of seed 5 round the Sun, of a pair that chases at the rim of the dense ring of Keshais, springs at the first break of the ring at 0.442 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Tashath of seed 5 round the Sun, of a pair that chases at the rim of the dense ring of Elmia, springs at the first break of the ring at 0.442 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
   assert.ok(bornOrGathered(5, "Tashath"));
 });
 
 test("the other moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Kever of seed 5 round the Sun, of a pair that chases at the rim of the dense ring of Keshais, springs at the first break of the ring at 0.442 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Kever of seed 5 round the Sun, of a pair that chases at the rim of the dense ring of Elmia, springs at the first break of the ring at 0.442 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
   assert.ok(bornOrGathered(5, "Kever"));
 });

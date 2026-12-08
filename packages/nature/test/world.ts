@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { breakOf, limitOf, paceOf, storeOf } from "../src/figure.ts";
-import { GIGAYEAR, starborn, surveySystem, wrapped } from "../src/index.ts";
+import { GIGAYEAR, type Sketch, starborn, surveySystem, wrapped } from "../src/index.ts";
 import { turningOf } from "../src/interior.ts";
 import { densityOf, EARTH_MASS, GRAVITY, HOUR, ICY_SHARE } from "../src/physics.ts";
 import { INTACT_MOST, LARGE_MOST } from "../src/strike.ts";
+import { recordFor } from "../src/system.ts";
 import { syncOf, tornAt } from "../src/tides.ts";
 import type { Body } from "../src/types.ts";
 import { sketched, surveyed } from "./systems.ts";
@@ -37,6 +38,13 @@ function heldBy(body: Body, bodies: Body[]): number {
         sum + ((moon * mass) / (moon + mass)) * Math.sqrt(GRAVITY * (moon + mass) * orbit),
       unit * storeOf(pace, turningOf(body.physics)),
     );
+}
+
+function bidOf(system: Sketch, body: Body): number {
+  const held = recordFor(system, body.name)?.legs.find(({ what }) => what === "held");
+  return held === undefined || !Number.isFinite(held.from)
+    ? body.physics.year
+    : held.year(held.from) / (held.lock?.(held.from) ?? 1);
 }
 
 export function takenOf(seeds: number[]): Taken {
@@ -79,7 +87,8 @@ export function takenOf(seeds: number[]): Taken {
         young !== undefined &&
         Math.abs(young.physics.mass / mass - 1) < 1e-4 &&
         Math.abs(young.physics.radius / radius - 1) < 1e-3;
-      if (alike && !bound && young.physics.age < body.physics.age) {
+      const quick = young !== undefined && young.physics.day < bidOf(drawn, body);
+      if (alike && quick && !bound && young.physics.age < body.physics.age) {
         const before = heldBy(young, once);
         assert.ok(heldBy(body, bodies) < 1.01 * before, `${label} gained angular momentum`);
         kept += moons.length > 0 ? 1 : 0;

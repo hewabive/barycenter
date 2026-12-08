@@ -104,8 +104,8 @@ const MELTED: [seed: number, name: string][] = [
   [47, "Hax"],
   [57, "Tashan"],
   [61, "Rimia"],
+  [260, "Olram"],
   [1031, "Zevem"],
-  [1050, "Riis"],
 ];
 
 test("a planet whose ground is as hot as its mantle gives off its carbon and loses its air", () => {

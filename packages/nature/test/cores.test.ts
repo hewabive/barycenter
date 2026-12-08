@@ -17,6 +17,7 @@ import {
   mediumOf,
   type Place,
   seedOf,
+  stirringOf,
   swarmAfterOf,
   torqueOf,
 } from "../src/cores.ts";
@@ -281,6 +282,20 @@ test("planetesimals stirred and damped build a core as Fortier and others 2013 i
   }
 });
 
+test("stirring stays finite and tends to 73 along the plane as the tilt goes to nought", () => {
+  for (const eccentricity of [1e-3, 1, 30]) {
+    let previous = Number.POSITIVE_INFINITY;
+    for (const inclination of [1e-2, 1e-6, 1e-50, 1e-150, 1e-155, 1e-160, 1e-200, 5e-324]) {
+      const [near, tilted] = stirringOf(eccentricity, inclination);
+      assert.ok(Number.isFinite(near) && Number.isFinite(tilted), `${eccentricity} ${inclination}`);
+      const off = Math.abs(near - 73);
+      assert.ok(off <= previous + 1e-12, `${eccentricity} ${inclination}: ${near}`);
+      previous = off;
+    }
+    assert.ok(previous < 1e-9, `${eccentricity}: ${previous}`);
+  }
+});
+
 test("a stretch steps along its pull in its logarithm and reaches its balance at any length of step", () => {
   const near = (value: number, expected: number, share: number) =>
     Math.abs(value / expected - 1) <= share;
@@ -468,7 +483,7 @@ test("planetesimals lie by the share NGPPS condenses and its radius from the dis
   assert.equal(disk.radius, cloud.reach);
 });
 
-test("no more pebbles drift past an orbit than the dust that lay beyond it at birth", () => {
+test("no more pebbles drift past an orbit than the dust planetesimals left beyond it at birth", () => {
   const steps = 1000;
   let most = 0;
   for (let index = 0; index < 40; index++) {
@@ -480,7 +495,7 @@ test("no more pebbles drift past an orbit than the dust that lay beyond it at bi
       0.5,
     );
     const medium = mediumOf(disk, SUN_MASS, cloud);
-    const dust = solidsOf(cloud, 0).dust;
+    const dust = medium.dust ?? 0;
     const [from, to] = [Math.log(1e3 * YEAR), Math.log(disk.end)];
     for (const orbit of [10 * AU, 30 * AU]) {
       let passed = 0;
@@ -491,9 +506,12 @@ test("no more pebbles drift past an orbit than the dust that lay beyond it at bi
         medium.fill(place, orbit, Math.sqrt(left * right));
         passed += place.flux * (right - left);
       }
-      const share = passed / (dust * disk.mass * Math.exp(-orbit / disk.radius));
-      assert.ok(share < 1, `cloud ${index + 1} at ${orbit / AU} AU: ${share}`);
-      most = Math.max(most, share);
+      const beyond = medium.leftBeyond?.(orbit) ?? 0;
+      assert.ok(
+        passed <= beyond + 1e-12 * dust,
+        `cloud ${index + 1} at ${orbit / AU} AU: ${passed / EARTH_MASS} of ${beyond / EARTH_MASS} Earths`,
+      );
+      most = Math.max(most, beyond > 1e-6 * dust ? passed / beyond : 0);
     }
   }
   assert.ok(most > 0.3, `${most}`);

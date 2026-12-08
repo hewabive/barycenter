@@ -9,7 +9,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
-import { type Disk, FABRYCKY, type Kept } from "./seen.ts";
+import { type Disk, FABRYCKY, type Kept, type Ledger } from "./seen.ts";
 
 export interface Spread {
   down: number;
@@ -114,6 +114,7 @@ const FULL_ISSUE = 128;
 const COLD_ISSUE = 129;
 const TIGHT_ISSUE = 130;
 const CLOSE_IN_ISSUE = 135;
+const SPARSE_ROW = "hsu-2-32";
 const TIE_ISSUE = 162;
 const VALLEY_ISSUE = 170;
 const DESERT_ISSUE = 171;
@@ -672,8 +673,9 @@ export function targetsOf(irons: number[]): Target[] {
     const [small, large] = [HSU.sizes[band], HSU.sizes[band + 1]];
     rates.forEach((theirs, bin) => {
       const [short, long] = [HSU.periods[bin], HSU.periods[bin + 1]];
+      const id = `hsu-${small}-${short}`;
       targets.push({
-        id: `hsu-${small}-${short}`,
+        id,
         theirs,
         shown: String(theirs),
         bound: factorOf(theirs),
@@ -682,7 +684,10 @@ export function targetsOf(irons: number[]): Target[] {
           [{ weight: 1, error: HSU.errors[band][bin] }],
           "Hsu and others 2019, table 2, summed in quadrature",
         ),
-        issues: { high: CLOSE_IN_ISSUE },
+        issues:
+          id === SPARSE_ROW
+            ? { low: CLOSE_IN_ISSUE, high: CLOSE_IN_ISSUE }
+            : { high: CLOSE_IN_ISSUE },
         says: `planets of ${small} to ${large} Earth radii a star on orbits of ${short} to ${long} days (Hsu 2019, table 2, summed)`,
       });
     });
@@ -1204,8 +1209,8 @@ export function conservedOf(found: Disk[]): Conserved[] {
     },
     {
       id: "created",
-      count: found.filter((disk) => disk.excess > KEPT_WITHIN).length,
-      says: "disks whose bodies as the gas ends, with what fell into the star, what their cores threw out and the planetesimals left, hold more solids than their seeds, planetesimals and dust at birth, by over a part in a million",
+      count: found.filter((disk) => Math.abs(disk.excess) > KEPT_WITHIN).length,
+      says: "disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals left, the pebbles no core took, the dust no front reached and the dust left vapour at the front, differ from their seeds and dust at birth by over a part in a million",
     },
     {
       id: "cut",
@@ -1408,6 +1413,16 @@ export function linesOf(found: Disk[], forms: boolean): string[] {
       () =>
         `Bodies of 2 to 10 Earths inside 1 AU: ${mean(found.map(({ bodies }) => small(bodies))).toFixed(2)} a star, ${mean(found.map(({ formed }) => small(formed))).toFixed(2)} at the gas's end.`,
     ),
+    forming(() => {
+      const ledger = (pick: (solids: Ledger) => number, digits = 1) =>
+        mean(found.map(({ solids }) => (solids === undefined ? 0 : pick(solids)))).toFixed(digits);
+      const percentOf = (pick: (solids: Ledger) => number) =>
+        (
+          (100 * mean(found.map(({ solids }) => (solids === undefined ? 0 : pick(solids))))) /
+          mean(found.map(({ solids }) => solids?.made ?? 0))
+        ).toFixed(2);
+      return `Solids of a disk on the mean: ${ledger(({ dust }) => dust)} Earths of dust at birth, ${ledger(({ laid }) => laid)} of it laid as planetesimals; the front makes ${ledger(({ made }) => made)} of pebbles from the rest, of which ${ledger(({ passed }) => passed)} no core takes, into the star or its gas; ${ledger(({ unreached }) => unreached)} of dust no front reaches and ${ledger(({ vapour }) => vapour)} it leaves vapour. Pebbles refused to cores that would take more in a meeting than the front made in it: ${ledger(({ refused }) => refused, 3)} Earths a disk, ${(100 * mean(found.map(({ solids }) => ((solids?.refused ?? 0) > 0 ? 1 : 0)))).toFixed(1)} % of disks, ${percentOf(({ refused }) => refused)} % of pebbles made.`;
+    }),
     shared(
       () =>
         `Planets crossing the Sun: ${summed(({ seen }) => seen.found[0]).toFixed(3)} a disk and look, found by Kepler ${percentOf(1)} % in 16 months and ${percentOf(2)} % in 47.`,

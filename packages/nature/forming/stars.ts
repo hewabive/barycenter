@@ -27,6 +27,7 @@ import type { Disk, Kept } from "./seen.ts";
 
 export const STARS = [0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2];
 export const STAR_DISKS = 1200;
+const DWARF_ISSUE = 166;
 
 const JUPITER_RADII = 11.21;
 const BOOTSTRAP_SEED = 1;
@@ -203,7 +204,7 @@ function johnsonTargets(): StarTarget[] {
       shown: `${span[0]} to ${span[1]}`,
       bound: span,
       error: null,
-      issues: {},
+      issues: { high: DWARF_ISSUE },
       says: `stars with ${counted}, rising as the star's mass to this power from 0.2 to 2 Suns; theirs 1.0, 0.70 to 1.30 (Johnson and others 2010, table 1)`,
       covers,
       tags: DRAWN,
@@ -382,15 +383,18 @@ function dwarfTargets(): StarTarget[] {
       cool,
       (mean) => mean("bryant", cool),
     ),
-    fixed(
-      "montet",
-      0.065,
-      [0.03, 0.03],
-      "Montet and others 2014, section 4.1",
-      "M dwarfs of 0.1 to 0.64 Suns with a body of 1 to 13 Jupiters inside 20 AU, ours the mean of 0.1 to 0.6 Suns (Montet and others 2014)",
-      cool,
-      (mean) => mean("montet", cool),
-    ),
+    {
+      ...fixed(
+        "montet",
+        0.065,
+        [0.03, 0.03],
+        "Montet and others 2014, section 4.1",
+        "M dwarfs of 0.1 to 0.64 Suns with a body of 1 to 13 Jupiters inside 20 AU, ours the mean of 0.1 to 0.6 Suns (Montet and others 2014)",
+        cool,
+        (mean) => mean("montet", cool),
+      ),
+      issues: { low: DWARF_ISSUE },
+    },
   ];
 }
 

@@ -142,11 +142,11 @@ test("a star turns the faster the more spin it takes, and swift for a great gain
 
 test("Ollis is drawn into its giant star and left in its list", () => {
   const at = (age: number) => sketchSystem(587, { star: SUN_MASS, age: age * GIGAYEAR });
-  const drawn = at(10.537).bodies.find((body) => body.name === "Ollis");
+  const drawn = at(10.767).bodies.find((body) => body.name === "Ollis");
   assert.ok(drawn?.drawn !== null && drawn?.drawn !== undefined, "Ollis is being drawn in");
   assert.ok(drawn.physics.orbit < drawn.drawn.from && drawn.drawn.falls !== null);
-  const later = at(10.572);
-  assert.ok(!later.bodies.some((body) => ["Ollis", "Ridoon"].includes(body.name)));
+  const later = at(10.802);
+  assert.ok(!later.bodies.some((body) => ["Ollis", "Ritux"].includes(body.name)));
   const taken = later.bodies[0].swallowed.find((entry) => entry.name === "Ollis");
   assert.ok(taken !== undefined && taken.of === null);
   assert.ok(Math.abs(taken.since - (0.035 * GIGAYEAR - drawn.drawn.falls)) < 1e-3 * GIGAYEAR);
@@ -184,51 +184,51 @@ test("a moon its planet's oval orbit leaves less room for rests within it and is
 });
 
 test("the moons of a planet drawn into its star are torn away or go in with it", () => {
-  const at = (age: number) => sketchSystem(373, { star: SUN_MASS, age: age * GIGAYEAR });
-  const last = at(11.988);
+  const at = (age: number) => sketchSystem(287, { star: SUN_MASS, age: age * GIGAYEAR });
+  const last = at(13.128);
   const star = last.bodies[0];
-  const host = last.bodies.find((body) => body.name === "Vitul");
+  const host = last.bodies.find((body) => body.name === "Nodoa");
   assert.ok(host !== undefined);
   const nearest = host.physics.orbit * (1 - host.physics.stretch);
   for (const moon of last.bodies.filter((body) => body.parent === host.id)) {
     const far = moon.physics.orbit * (1 + moon.physics.stretch);
     assert.ok(nearest - far > star.physics.radius, `${moon.name} passes inside the star`);
   }
-  const freed = last.bodies.find((body) => body.name === "Nolion");
-  assert.equal(freed?.freed?.from, "Vitul");
+  const freed = last.bodies.find((body) => body.name === "Keshath");
+  assert.equal(freed?.freed?.from, "Nodoa");
   assert.deepEqual(
     [freed?.slant, freed?.node, freed?.apse],
     [host.slant, host.node, host.apse],
-    "Nolion keeps the plane of Vitul",
+    "Keshath keeps the plane of Nodoa",
   );
   const kept = last.bodies.filter((body) => body.parent === host.id).map((body) => body.name);
-  assert.deepEqual(kept, ["Tadoa", "Kenoth"]);
-  const after = at(12);
-  const left = after.bodies.find((body) => body.name === "Nolion");
+  assert.deepEqual(kept, ["Rishaa", "Modor"]);
+  const after = at(13.15);
+  const left = after.bodies.find((body) => body.name === "Keshath");
   assert.equal(left?.parent, 0);
-  assert.equal(left?.freed?.from, "Vitul");
+  assert.equal(left?.freed?.from, "Nodoa");
   assert.ok(left?.freed?.falls !== null && (left?.freed?.falls ?? 0) > 0);
   const eaten = new Map(after.bodies[0].swallowed.map((entry) => [entry.name, entry]));
-  for (const name of ["Tadoa", "Kenoth"]) {
-    assert.equal(eaten.get(name)?.of, "Vitul", name);
+  for (const name of ["Rishaa", "Modor"]) {
+    assert.equal(eaten.get(name)?.of, "Nodoa", name);
   }
-  const fell = eaten.get("Vitul")?.since ?? 0;
-  const dove = (eaten.get("Tadoa")?.since ?? 0) - fell;
-  assert.ok(dove > 0 && dove < 1e-5 * GIGAYEAR, `Tadoa went in ${dove / YEAR} years before`);
-  assert.ok((eaten.get("Kenoth")?.since ?? fell) < fell, "Kenoth was torn away and fell later");
-  const late = at(12.035).bodies[0].swallowed.map((entry) => entry.name);
-  assert.ok(["Vitul", "Tadoa", "Kenoth", "Nolion"].every((name) => late.includes(name)));
+  const fell = eaten.get("Nodoa")?.since ?? 0;
+  const dove = (eaten.get("Rishaa")?.since ?? 0) - fell;
+  assert.ok(dove > 0 && dove < 1e-5 * GIGAYEAR, `Rishaa went in ${dove / YEAR} years before`);
+  assert.ok((eaten.get("Modor")?.since ?? fell) < fell, "Modor was torn away and fell later");
+  const late = at(13.175).bodies[0].swallowed.map((entry) => entry.name);
+  assert.ok(["Nodoa", "Rishaa", "Modor", "Keshath"].every((name) => late.includes(name)));
   assert.ok(!late.includes("Hadois"), "a moon lost long before");
-  const chained = (age: number) => sketchSystem(527, { star: SUN_MASS, age: age * GIGAYEAR });
-  const before = chained(12.86);
-  const rishaa = before.bodies.find((body) => body.name === "Rishaa");
-  assert.ok(rishaa !== undefined);
+  const chained = (age: number) => sketchSystem(142, { star: SUN_MASS, age: age * GIGAYEAR });
+  const before = chained(12.75);
+  const kenox = before.bodies.find((body) => body.name === "Kenox");
+  assert.ok(kenox !== undefined);
   const gathered = before.bodies
-    .filter((body) => body.parent === rishaa.id && body.gathered !== null)
+    .filter((body) => body.parent === kenox.id && body.gathered !== null)
     .map((body) => body.name);
-  assert.deepEqual(gathered, ["Arram", "Virais", "Notuth"]);
-  const swallowed = new Map(chained(12.87).bodies[0].swallowed.map((entry) => [entry.name, entry]));
+  assert.deepEqual(gathered, ["Oltuon", "Sudox", "Arrais"]);
+  const swallowed = new Map(chained(12.76).bodies[0].swallowed.map((entry) => [entry.name, entry]));
   for (const name of gathered) {
-    assert.equal(swallowed.get(name)?.of, "Rishaa", name);
+    assert.equal(swallowed.get(name)?.of, "Kenox", name);
   }
 });

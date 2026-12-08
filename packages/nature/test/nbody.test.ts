@@ -136,7 +136,7 @@ test("the bulge of a planet on its side keeps a near moon in its equator and not
 });
 
 test("a run leaves out the bodies quicker than its cut and those named absent", () => {
-  const system = surveyed(500, { star: null });
+  const system = surveyed(509, { star: null });
   const jacobi = jacobiOf(system);
   const ladder = ladderOf(jacobi, 8);
   assert.ok(ladder.length > 2);

@@ -54,6 +54,16 @@ export interface Medium {
   torqueAt?(place: Place): Torque;
   laid?: number;
   dust?: number;
+  frontAt?(time: number): Front;
+  madeIn?(near: number, far: number, share: number): number;
+  turnAfter?(time: number, until: number): number;
+  leftBeyond?(orbit: number): number;
+  vapourIn?(near: number, far: number, share: number): number;
+}
+
+export interface Front {
+  orbit: number;
+  share: number;
 }
 
 export interface Seed {
@@ -138,6 +148,7 @@ const DRAG = { coefficient: 1, friction: 1.211, reynolds: 20, crossing: 2e-19 };
 const ENVELOPE_OPACITY = 1e-3;
 const CORE_FIT = { bend: [-0.20945, 0.0804, 0.394], rocky: [6.41, 2.84], icy: [6.88, 4.02] };
 const SOLIDS_GRID = { from: 1e-4, to: 4, cells: 512 };
+const DUST_GRID = { reach: 40, cells: 1024 };
 const CONDENSED: [number, number][] = [
   [670, 0.373],
   [159, 0.404],
@@ -526,24 +537,24 @@ function stirSquareOf(eccentricity: number, inclination: number): number {
 }
 
 function stirSpreadOf(eccentricity: number, inclination: number, square: number): number {
-  return (72 * Real.log1p(square)) / (Math.PI * eccentricity * inclination);
+  const wide = eccentricity * eccentricity + inclination * inclination;
+  const lambda = (inclination * wide) / 12;
+  const spread = square > 0 ? Real.log1p(square) / square : 1;
+  return (6 * spread * lambda * wide) / (Math.PI * eccentricity);
 }
 
 function nearStirOf(eccentricity: number, inclination: number, square: number, spread: number) {
-  const near =
-    square > 0
-      ? ((73 * eccentricity * eccentricity) / (10 * square)) *
-        Real.log1p((10 * square) / (eccentricity * eccentricity))
-      : 73;
+  const spreadNear = (10 * square) / (eccentricity * eccentricity);
+  const near = spreadNear > 0 ? (73 * Real.log1p(spreadNear)) / spreadNear : 73;
   return near + shapeP(Math.min(1, inclination / eccentricity)) * spread;
 }
 
 function tiltedStirOf(eccentricity: number, inclination: number, square: number, spread: number) {
   const flat = 4 * inclination * inclination + 0.2 * inclination * Real.pow(eccentricity, 3);
+  const spreadTilted = 10 * square * eccentricity * eccentricity;
   const tilted =
-    square > 0
-      ? (flat / (10 * square * eccentricity)) *
-        Real.log1p(10 * square * eccentricity * eccentricity)
+    spreadTilted > 0
+      ? (flat * eccentricity * Real.log1p(spreadTilted)) / spreadTilted
       : flat * eccentricity;
   return tilted + shapeQ(Math.min(1, inclination / eccentricity)) * spread;
 }
@@ -971,6 +982,47 @@ export const condensedOf = (heat: number) =>
 export const laidRadiusOf = (mass: number) =>
   LAID.radius * Real.pow(mass / LAID.mass, 1 / LAID.power);
 
+interface Sown {
+  inner: number;
+  step: number;
+  gas: Float64Array;
+  taken: Float64Array;
+  kept: Float64Array;
+}
+
+function sownOf(
+  disk: GasDisk,
+  whole: number,
+  laidWithin: (orbit: number) => number,
+  outer: number,
+): Sown {
+  const { reach, cells } = DUST_GRID;
+  const inner = Real.log(disk.inner);
+  const step = Real.log(Math.max(outer, reach * disk.radius) / disk.inner) / cells;
+  const gas = new Float64Array(cells);
+  const taken = new Float64Array(cells);
+  let below = 0;
+  let owed = 0;
+  for (let cell = 0; cell < cells; cell++) {
+    const middle = Real.exp(inner + (cell + 0.5) * step);
+    gas[cell] = disk.surfaceAt(middle, 0) * 2 * Math.PI * middle * middle * step;
+    const within = laidWithin(
+      cell === cells - 1 ? Number.POSITIVE_INFINITY : Real.exp(inner + (cell + 1) * step),
+    );
+    const wanted = within - below + owed;
+    below = within;
+    taken[cell] = Math.min(whole * gas[cell], wanted);
+    owed = wanted - taken[cell];
+  }
+  for (let cell = cells - 1; cell >= 0 && owed > 0; cell--) {
+    const more = Math.min(whole * gas[cell] - taken[cell], owed);
+    taken[cell] += more;
+    owed -= more;
+  }
+  const kept = gas.map((mass, cell) => (mass > 0 ? taken[cell] / mass : 0));
+  return { inner, step, gas, taken, kept };
+}
+
 export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium {
   const bands = new Map<number, { dust: number; icy: boolean }>();
   const bandOf = (heat: number) => {
@@ -1024,8 +1076,43 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     const cell = Math.floor(at);
     return held[cell] + (at - cell) * (held[cell + 1] - held[cell]);
   };
+  const sown = sownOf(disk, whole, heldWithin, to * edge);
+  const last = DUST_GRID.cells - 1;
+  const sownAt = (orbit: number) => Math.floor((Real.log(orbit) - sown.inner) / sown.step);
+  const leftAt = (orbit: number, share: number) => {
+    const cell = sownAt(orbit);
+    return cell >= 0 && cell <= last ? Math.max(0, share - sown.kept[cell]) : 0;
+  };
+  const sweep = (near: number, far: number, per: (cell: number) => number) => {
+    const [low, high] = [Real.log(Math.max(near, disk.inner)), Real.log(far)];
+    if (!(high > low)) {
+      return 0;
+    }
+    let sum = 0;
+    for (let cell = Math.max(0, sownAt(near)); cell <= Math.min(last, sownAt(far)); cell++) {
+      const bottom = sown.inner + cell * sown.step;
+      const part = (Math.min(high, bottom + sown.step) - Math.max(low, bottom)) / sown.step;
+      if (part > 0) {
+        sum += part * per(cell);
+      }
+    }
+    return sum;
+  };
   const reach = Real.pow(3 / 16, 1 / 3) * Real.pow(GRAVITY * star, 1 / 3);
   const frozen = Real.pow(FRONT.growth * dustOf(0), 2 / 3);
+  const litOf = (time: number): LitDisk => {
+    const heats = disk.heatsAt(time);
+    const far = reach * frozen * Real.pow(time, 2 / 3);
+    const share = dustOf(heatOf(heats, far));
+    const front = reach * Real.pow(FRONT.growth * share, 2 / 3) * Real.pow(time, 2 / 3);
+    const made =
+      time > 0 && share > 0
+        ? ((4 * Math.PI * Real.pow(front, 2)) / (3 * time)) *
+          leftAt(front, share) *
+          disk.surfaceAt(front, 0)
+        : 0;
+    return { heats, front, made, share };
+  };
   const lits = new Map<number, LitDisk>();
   const litAt = (time: number): LitDisk => {
     const known = lits.get(time);
@@ -1035,17 +1122,31 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     if (lits.size >= LITS_KEPT) {
       lits.clear();
     }
-    const heats = disk.heatsAt(time);
-    const far = reach * frozen * Real.pow(time, 2 / 3);
-    const share = dustOf(heatOf(heats, far));
-    const front = reach * Real.pow(FRONT.growth * share, 2 / 3) * Real.pow(time, 2 / 3);
-    const made =
-      time > 0 && share > 0
-        ? ((4 * Math.PI * Real.pow(front, 2)) / (3 * time)) * share * disk.surfaceAt(front, 0)
-        : 0;
-    const lit = { heats, front, made, share };
+    const lit = litOf(time);
     lits.set(time, lit);
     return lit;
+  };
+  const opened = Real.pow(disk.inner / (reach * frozen), 1.5);
+  const crossing = Real.exp(1.5 * sown.step);
+  const spanned = sown.step > 0;
+  const reachedAt = (cell: number, share: number) =>
+    Real.pow(
+      Real.exp(sown.inner + cell * sown.step) / (reach * Real.pow(FRONT.growth * share, 2 / 3)),
+      1.5,
+    );
+  const making = (cell: number, share: number) => cell <= last && sown.kept[cell] < share;
+  const crossedAt = (front: number, share: number) => {
+    const at = sownAt(front);
+    if (!(share > 0) || at > last) {
+      return Number.POSITIVE_INFINITY;
+    }
+    const now = at >= 0 && making(at, share);
+    for (let cell = Math.max(0, at + 1); cell <= last; cell++) {
+      if (making(cell, share) !== now) {
+        return reachedAt(cell, share);
+      }
+    }
+    return Number.POSITIVE_INFINITY;
   };
   return {
     star,
@@ -1053,7 +1154,52 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
     viscosity: VISCOSITY,
     turbulence: TURBULENCE,
     laid,
-    dust: whole * disk.mass,
+    dust: whole * sown.gas.reduce((sum, mass) => sum + mass, 0),
+    frontAt: (time) => {
+      const { front, share } = litAt(time);
+      return { orbit: front, share };
+    },
+    madeIn: (near, far, share) =>
+      sweep(near, far, (cell) => sown.gas[cell] * Math.max(0, share - sown.kept[cell])),
+    vapourIn: (near, far, share) =>
+      sweep(
+        near,
+        far,
+        (cell) => whole * sown.gas[cell] - Math.max(share * sown.gas[cell], sown.taken[cell]),
+      ),
+    leftBeyond: (orbit) =>
+      sweep(orbit, Number.POSITIVE_INFINITY, (cell) => whole * sown.gas[cell] - sown.taken[cell]),
+    turnAfter: (time, until) => {
+      if (!spanned) {
+        return Number.POSITIVE_INFINITY;
+      }
+      const lit = litAt(time);
+      const now = lit.made > 0;
+      const at = sownAt(lit.front);
+      const opening = now && at >= 0 && at < last && (at === 0 || !making(at - 1, lit.share));
+      const bound = Math.min(
+        until,
+        opening ? reachedAt(at + 1, lit.share) : Number.POSITIVE_INFINITY,
+        crossedAt(lit.front, lit.share) * crossing,
+      );
+      let low = Math.max(time, opened);
+      while (low < bound) {
+        let high = Math.min(bound, low * crossing);
+        if (litOf(high).made > 0 !== now) {
+          for (let middle = (low + high) / 2; middle > low && middle < high; ) {
+            if (litOf(middle).made > 0 !== now) {
+              high = middle;
+            } else {
+              low = middle;
+            }
+            middle = (low + high) / 2;
+          }
+          return high;
+        }
+        low = high;
+      }
+      return bound;
+    },
     solidsIn: (near, far) => heldWithin(far) - heldWithin(near),
     fill: (place, orbit, time) => {
       const { heats, front, made, share } = litAt(time);

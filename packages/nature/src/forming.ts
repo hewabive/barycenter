@@ -54,6 +54,13 @@ export interface Belt {
 export interface Budget {
   began: number;
   held: number;
+  dust: number;
+  laid: number;
+  made: number;
+  passed: number;
+  unreached: number;
+  refused: number;
+  vapour: number;
 }
 
 export interface Forming {
@@ -80,6 +87,7 @@ interface Entry {
   id: number;
   born: number;
   gathered: number[];
+  fresh: number[];
   seeds: number;
   passing: number;
   fed: number;
@@ -336,6 +344,7 @@ export function formingOf(
       id,
       born: orbit,
       gathered,
+      fresh: FREEZING.map(() => 0),
       seeds: 1,
       passing: 1,
       fed: 1,
@@ -349,6 +358,11 @@ export function formingOf(
   let fallen = 0;
   let fell = 0;
   let thrown = 0;
+  let took = 0;
+  let made = 0;
+  let swept = 0;
+  let refused = 0;
+  let vapour = 0;
   const metals = metalsOf(mixture);
   let caught = 0;
   let steps = 0;
@@ -432,6 +446,7 @@ export function formingOf(
       id: next++,
       born: heavy.born,
       gathered: low.gathered.map((mass, band) => mass + high.gathered[band]),
+      fresh: FREEZING.map(() => 0),
       seeds: low.seeds + high.seeds,
       passing: high.passing,
       fed: high.fed,
@@ -497,6 +512,27 @@ export function formingOf(
       index++;
     }
   };
+  const refuse = (making: number) => {
+    const taking = entries.reduce(
+      (total, entry) => entry.fresh.reduce((sum, mass) => sum + mass, total),
+      0,
+    );
+    if (!(taking > making)) {
+      return 0;
+    }
+    const share = 1 - making / taking;
+    for (const entry of entries) {
+      const { state } = entry.core;
+      const cut = share * entry.fresh.reduce((sum, mass) => sum + mass, 0);
+      state.solids -= cut;
+      state.pebbles -= cut;
+      for (const [band, mass] of entry.fresh.entries()) {
+        entry.gathered[band] -= share * mass;
+      }
+    }
+    took -= taking - making;
+    return taking - making;
+  };
   const gather = (entry: Entry, from: CoreState) => {
     const { core } = entry;
     const now = core.state;
@@ -517,8 +553,10 @@ export function formingOf(
       thrown += Math.max(0, spent - given);
       now.removed = 0;
     }
+    took += pebbles;
     if (core.middle !== undefined && pebbles > 0) {
       entry.gathered[bandOf(core.middle.heat)] += pebbles;
+      entry.fresh[bandOf(core.middle.heat)] += pebbles;
     }
     if (given > 0) {
       entry.gathered[bandOf(heatOf(born, (from.orbit + now.orbit) / 2))] += given;
@@ -579,10 +617,15 @@ export function formingOf(
         );
       }
     }
+    const turn = base.turnAfter?.(time, time + sync) ?? Number.POSITIVE_INFINITY;
+    if (turn > time) {
+      sync = Math.min(sync, turn - time);
+    }
     const target = time + sync;
     for (const entry of entries) {
       const { core } = entry;
       entry.before = { ...core.state };
+      entry.fresh.fill(0);
       if (frozen(entry)) {
         core.state.time = target;
       }
@@ -610,6 +653,15 @@ export function formingOf(
       }
     }
     time = target;
+    const front = base.frontAt?.(time);
+    let making = 0;
+    if (front !== undefined && front.orbit > swept) {
+      making = base.madeIn?.(swept, front.orbit, front.share) ?? 0;
+      vapour += base.vapourIn?.(swept, front.orbit, front.share) ?? 0;
+      swept = front.orbit;
+    }
+    made += making;
+    refused += refuse(making);
     for (const entry of entries) {
       enter(entry);
       entry.core.refresh();
@@ -642,6 +694,8 @@ export function formingOf(
     rings.push({ orbit, surface: disk.surfaceAt(orbit, 0), heat: disk.heatAt(orbit, 0) });
   }
   const left = laid.map((mass, cell) => Math.max(0, mass - removed[cell]));
+  const passed = Math.max(0, made - took);
+  const unreached = base.leftBeyond?.(swept) ?? 0;
   return {
     bodies,
     fragments: fragmentsOf(rings, star),
@@ -654,14 +708,18 @@ export function formingOf(
     end: disk.end,
     cut: time < disk.end,
     budget: {
-      began: laid.reduce(
-        (total, mass) => total + mass,
-        orbits.length * SEEDS.mass + (base.dust ?? 0),
-      ),
+      began: orbits.length * SEEDS.mass + (base.dust ?? 0),
       held: bodies.reduce(
         (total, body) => total + body.solids,
-        left.reduce((total, mass) => total + mass, fell + thrown),
+        left.reduce((total, mass) => total + mass, fell + thrown + passed + unreached),
       ),
+      dust: base.dust ?? 0,
+      laid: laid.reduce((total, mass) => total + mass, 0),
+      made,
+      passed,
+      unreached,
+      refused,
+      vapour,
     },
   };
 }

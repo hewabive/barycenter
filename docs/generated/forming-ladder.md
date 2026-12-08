@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 72 files it reaches, 3e2183c9d95e451b: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder` from `packages/nature/bin/forming.ts` and the 72 files it reaches, 28443e7474186b40: 4000 Sun disks with their clouds' metals, each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life.
 
 ## Score
 
@@ -80,7 +80,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | Row | Disks | What is counted |
 | --- | ---: | --- |
 | `unsettled` | 0 | disks with an encounter after the gas whose kept orbits do not hold its energy and angular momentum |
-| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out and the planetesimals left, hold more solids than their seeds, planetesimals and dust at birth, by over a part in a million |
+| `created` | 0 | disks whose bodies as the gas ends, with what fell into the star, what their cores threw out, the planetesimals left, the pebbles no core took, the dust no front reached and the dust left vapour at the front, differ from their seeds and dust at birth by over a part in a million |
 | `cut` | 0 | disks that reach their limit of steps before their gas ends |
 
 ## Lines

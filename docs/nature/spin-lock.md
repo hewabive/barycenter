@@ -24,4 +24,4 @@
 
 ## Known wrong
 
-- Planets the module lays are braked rounder and so are seldom caught above 1:1, but at the same stretch they are also caught less often: from 0.02 to 0.08 about one in five, against one in two of the lighter and faster planets [architecture](architecture.md) draws inside 300 days. Whether that is the chance of Makarov (2012) reading their size and year is not checked. Issue #208.
+- Planets the module lays are braked rounder and so are seldom caught above 1:1, but at the same stretch they are also caught less often: from 0.02 to 0.08 less often than the lighter and faster planets [architecture](architecture.md) draws inside 300 days. Whether that is the chance of Makarov (2012) reading their size and year is not checked. Issue #208.
