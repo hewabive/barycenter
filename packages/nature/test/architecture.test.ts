@@ -523,7 +523,7 @@ test("gas a body formed with meets the loss to hard light as a drawn lot's own d
   );
 });
 
-test("a growing body under 3 Earths takes its envelope at the end, as heavier ones take their gas (#173)", () => {
+test("a growing body under 3 Earths takes its envelope at the end, as heavier ones take their gas", () => {
   const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
   const orbit = 0.1 * ASTRONOMICAL_UNIT;
   const site: Site = {

@@ -244,7 +244,7 @@ test("a companion cuts the module's disk at the zone's edges: no gas, planetesim
   }
 });
 
-test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water (#199)", () => {
+test("a body the encounters merge takes the water its parts gathered and the birth orbit of the heavier, and its lot holds that water", () => {
   let merged = 0;
   let wet = 0;
   for (let seed = 1; seed <= 6; seed++) {

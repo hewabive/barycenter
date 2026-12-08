@@ -52,7 +52,7 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 - Their figure 4: two planets of 10⁻⁷ Suns 8 mutual Hill radii apart at 1 AU cross in 7×10⁵ years; the module gives it within twice.
 - Two giants of 0.006 Suns inside the limit of Gladman, as Ford and Rasio (2008, their table 1): with the lighter a fifth, three tenths and half of the mass, the survivor's mean stretch is 0.24, 0.40 and 0.63, theirs 0.20, 0.33 and 0.62; its orbit 0.84, 0.73 and 0.59 of the inner, theirs 0.81 to 0.93, 0.74 to 0.83 and 0.57. One is thrown out in 95 percent, the heavier kept.
 - Three giants of 0.4 to 1.2 Jupiters from 3 AU, 4.4 Hill radii apart, as Chatterjee and others (2008): all cross; one is thrown out in 72 percent, theirs all; the median stretch of survivors is 0.54, theirs 0.38. None is left alone, where they leave one in 20 percent (issue #122).
-- Three Jupiters at 2.5 to 7.5 AU, as the set 3pl-a2 of Petrovich and others (2014): of systems that cross, 78 percent throw one out and 28 merge, theirs 66 and 20; the median stretch of survivors is 0.64, theirs 0.44. None falls into the star, where 37 percent of theirs lose one so, Jurić and Tremaine (2008) lose 20 to 32 percent of their planets so and Chatterjee and others (2008) 8 percent of systems (issue #123).
+- Three Jupiters at 2.5 to 7.5 AU, as the set 3pl-a2 of Petrovich and others (2014): of systems that cross, 78 percent throw one out and 28 merge, theirs 66 and 20; the median stretch of survivors is 0.64, theirs 0.44. None falls into the star, where 37 percent of theirs lose one so, Jurić and Tremaine (2008) lose 20 to 32 percent of their planets so and Chatterjee and others (2008) 8 percent of systems (issue #122).
 
 ## Over Sun disks
 
@@ -60,8 +60,8 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 
 - Giants of 300 Earths or more: NGPPS has 1.6 a disk that has one (Emsenhuber and others 2021, their table 6), and 2.42 bodies of 2 to 10 Earths inside 1 AU a star.
 - Chains of three or more caught bodies of an Earth or more inside 1 AU: Izidoro and others (2021) find at most 5 to 10 percent kept whole.
-- Giants of 30 Earths or more inside 5 AU: Kipping (2013) finds a mean stretch of 0.222 and 31 percent under 0.1 (his figure 3); too many are round here, most giants being alone (issue #124).
-- Planets of 0.3 to 3 Jupiters free or beyond 10 AU: Mróz and others (2017) find 0.05 a star and at most 0.25, the law of Sumi and others 0.08; here 0.34.
+- Giants of 30 Earths or more inside 5 AU: Kipping (2013) finds a mean stretch of 0.222 and 31 percent under 0.1 (his figure 3): both held.
+- Planets of 0.3 to 3 Jupiters free or beyond 10 AU: Mróz and others (2017) find 0.05 a star and at most 0.25, the law of Sumi and others 0.08; here 0.34 (issue #178).
 - Planets of 0.33 to 6660 Earths free or beyond 10 AU: Sumi and others (2023) find 21 (+23/−13) a star, falling with the mass to the power 0.96 (0.69 to 1.43); here 2.8, as the power 0.47 (issue #125). A made system keeps only those thrown out, as records ([layout](layout.md)).
 - Giants by orbit and iron are held in [forming](forming.md), against Fulton and others (2021).
 - What Kepler would see of the planets left is in [transits](transits.md).

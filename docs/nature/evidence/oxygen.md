@@ -78,4 +78,4 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
   - R0, detail 1: 0, 0.48, 14.1, 0.03; 2.98, 0.47, 12.7, 0.50; 2.09, 0.43, 9.84, 0.47; 0.97, 0.33, 4.38, 0.52.
   - R0, detail 8: 0, 0.46, 13.5, 0.03; 2.99, 0.44, 11.2, 0.57; 2.01, 0.39, 8.73, 0.51; 0.91, 0.32, 4.25, 0.50.
   - Burial starts at 3.0, so 2.9 billion years ago the lone Earth has K 0.61 and 0.77; each K of the lone Earth is 0.04 to 0.10 over what it is with the end of sulfur not followed. Oxygen never comes over 10^-5 of now, in R0 or on the lone Earth, which both pass the test of the Archean.
-- The card's Earth, R0 now, takes in 4.7 and 4.4·10^12 mol of carbon a year at detail 1 and 8 where Kasting (2013) gives 39, 27 of rock, and weathers 0.15 and 0.17 of the store where Holland (2002) gives 7.5 ± 2.5 (issue #89).
+- The card's Earth, R0 now, takes in 4.7 and 4.4·10^12 mol of carbon a year at detail 1 and 8 where Kasting (2013) gives 39, 27 of rock, and weathers 0.15 and 0.17 of the store where Holland (2002) gives 7.5 ± 2.5 (issue #71).

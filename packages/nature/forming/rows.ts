@@ -109,19 +109,16 @@ const FIT = { rounds: 60, halvings: 50, close: 1e-10, most: 1 - 1e-6 };
 const BOOTSTRAP = { draws: 400, seed: 1 };
 const MISS_MOST = Math.log(1000);
 const KEPT_WITHIN = 1e-6;
-const ISSUES = { close: 118, far: 119, iron: 120, round: 124, free: 125, middle: 149 };
+const FREE_ISSUE = 125;
 const FULL_ISSUE = 128;
 const COLD_ISSUE = 129;
 const TIGHT_ISSUE = 130;
 const CLOSE_IN_ISSUE = 135;
-const ORBIT_ISSUES = (index: number): Target["issues"] =>
-  index <= 3
-    ? { low: ISSUES.close }
-    : index === 4
-      ? { high: ISSUES.middle }
-      : index >= 8
-        ? { low: ISSUES.far }
-        : {};
+const TIE_ISSUE = 162;
+const VALLEY_ISSUE = 170;
+const DESERT_ISSUE = 171;
+const SCATTER_ISSUE = 172;
+const FLUNG_ISSUE = 178;
 const HSU = {
   periods: [0.5, 8, 32, 128],
   sizes: [1, 2, 4],
@@ -220,6 +217,7 @@ const LINK_ROWS: {
   error: [number, number];
   from: string;
   says: string;
+  issues?: Target["issues"];
 }[] = [
   {
     id: "rv-inner",
@@ -269,6 +267,7 @@ const LINK_ROWS: {
     error: [0.08, 0.08],
     from: "Zhu and Wu 2018, section 4",
     says: "of stars with a planet of 1 to 20 Earths inside 400 days, those with a giant of 0.3 Jupiters or more from 400 to 8000 days (Zhu and Wu 2018, against 0.10)",
+    issues: { low: TIE_ISSUE },
   },
   {
     id: "super-cold",
@@ -488,7 +487,7 @@ export function targetsOf(irons: number[]): Target[] {
         group.map((index) => ({ weight: 1 / group.length, error: ORBIT_ERRORS[index] })),
         group.length === 1 ? "Fulton and others 2021, figure 2, 15.9 to 84.1 %" : fig2,
       ),
-      issues: ORBIT_ISSUES(group[0]),
+      issues: {},
       says: `giants of 30 to 6000 Earths a hundred stars and unit of ln a from ${inner.toFixed(3)} to ${outer.toFixed(3)} AU, ours over Fulton and others 2021, their figure 2${group.length > 1 ? ", bins merged" : ""}`,
     });
   }
@@ -515,7 +514,7 @@ export function targetsOf(irons: number[]): Target[] {
         })),
         `Fulton and others 2021, figure 8, 15.9 to 84.1 %${group.length > 1 ? ", in quadrature" : ""}`,
       ),
-      issues: { low: ISSUES.iron, high: ISSUES.iron },
+      issues: {},
       says: `giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] ${least.toFixed(2)} to ${most.toFixed(2)}, ours over Fulton and others 2021, their figure 8${group.length > 1 ? ", bins merged, theirs weighted by our stars in each" : ""}`,
     });
   }
@@ -529,7 +528,7 @@ export function targetsOf(irons: number[]): Target[] {
       up: 0,
       from: `Johnson and others 2010, ${SLOPE.below} below; Fischer and Valenti 2005 give none above`,
     },
-    issues: { low: ISSUES.iron, high: ISSUES.iron },
+    issues: {},
     says: `stars with a giant inside ${SURVEYED.reach} AU pulling them over ${SURVEYED.pull} m/s, as Johnson and others 2010 count, rising as 10 to this power of the iron; theirs from Johnson and others 2010 to Fischer and Valenti 2005, against the middle`,
   });
   targets.push({
@@ -557,28 +556,28 @@ export function targetsOf(irons: number[]): Target[] {
       id: "round",
       theirs: 124 / 396,
       bound: [62 / 396, 248 / 396],
-      issues: { high: ISSUES.round },
+      issues: {},
       says: "those with stretch under 0.1 (Kipping 2013, fig. 3: 124 of 396)",
     },
     {
       id: "free-jupiters",
       theirs: 0.05,
       bound: [0, 0.25],
-      issues: {},
+      issues: { high: FLUNG_ISSUE },
       says: "free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25)",
     },
     {
       id: "free",
       theirs: 21,
       bound: [8, 44],
-      issues: { low: ISSUES.free },
+      issues: { low: FREE_ISSUE },
       says: "free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44)",
     },
     {
       id: "free-slope",
       theirs: 0.96,
       bound: [0.69, 1.43],
-      issues: { low: ISSUES.free },
+      issues: { low: FREE_ISSUE },
       says: "their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43)",
     },
     {
@@ -658,14 +657,14 @@ export function targetsOf(irons: number[]): Target[] {
   targets.push(
     ...besides.map((target) => ({ ...target, shown: shownOf(target.theirs), error: null })),
   );
-  for (const { id, theirs, error, from, says } of LINK_ROWS) {
+  for (const { id, theirs, error, from, says, issues } of LINK_ROWS) {
     targets.push({
       id,
       theirs,
       shown: String(theirs),
       bound: [theirs / FACTOR, Math.min(1, theirs * FACTOR)],
       error: spreadOf(theirs, [{ weight: 1, error }], from),
-      issues: {},
+      issues: issues ?? {},
       says,
     });
   }
@@ -716,7 +715,7 @@ export function targetsOf(irons: number[]): Target[] {
       [{ weight: 1, error: [depthError, depthError] }],
       "Fulton and others 2017, table 3, in quadrature",
     ),
-    issues: {},
+    issues: { high: VALLEY_ISSUE },
     says: `the floor of the valley over the peak beyond it: valley-${floor[0]} over valley-${peak[0]} (Fulton and others 2017, table 3)`,
   });
   targets.push({
@@ -729,7 +728,7 @@ export function targetsOf(irons: number[]): Target[] {
       [{ weight: 1, error: VALLEY_FALL.error }],
       "Zhu and Dong 2021, equation 12",
     ),
-    issues: {},
+    issues: { low: VALLEY_ISSUE },
     says: `how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from ${VALLEY_FIT.days[0]} to ${VALLEY_FIT.days[1]} days along which planets of ${VALLEY_FIT.sizes[0]} to ${VALLEY_FIT.sizes[1]} Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09)`,
   });
   targets.push({
@@ -742,7 +741,7 @@ export function targetsOf(irons: number[]): Target[] {
       [{ weight: 1, error: [DESERT.error, DESERT.error] }],
       "Zhu and Dong 2021, section 2.1.2",
     ),
-    issues: {},
+    issues: { high: DESERT_ISSUE },
     says: `planets of ${DESERT.sizes[0]} to ${DESERT.sizes[1]} Earth radii a star under ${DESERT.days} days, the hot Neptune desert, each radius smeared by ${100 * DESERT.smear} % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %)`,
   });
   for (const { id, theirs, error, says } of SCATTERS) {
@@ -752,7 +751,7 @@ export function targetsOf(irons: number[]): Target[] {
       shown: String(theirs),
       bound: factorOf(theirs),
       error: spreadOf(theirs, [{ weight: 1, error }], "Chen and Kipping 2017, table 1"),
-      issues: {},
+      issues: { low: SCATTER_ISSUE },
       says: `planets ${says} on orbits under ${SCATTER_DAYS} days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as ${shownOf(100 * theirs)} %)`,
     });
   }

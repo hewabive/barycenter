@@ -69,14 +69,14 @@ In [evidence](evidence/life.md), with what life makes.
 ## Known wrong
 
 - The rate is the same in every sea, star and time, where Spiegel and Turner (2012) note it may change. A sea frozen over keeps liquid however cold.
-- The air of a step is made before the impacts of the record are drawn, so life that one ends, or whose oxygenic life it ends, still makes its gases there, and life its cyanide starts does not; the record, the name and the look follow the impacts.
+- The air of a step is made before the impacts of the record are drawn, so life that one ends, or whose oxygenic life it ends, still makes its gases there, and life its cyanide starts does not; the record, the name and the look follow the impacts. Issue #73.
 - Ultraviolet is taken at the top of the air, where Rimmer and others (2018, their figure 2) take it at the ground under a bar of nitrogen and carbon dioxide, which their K5 of 4400 K meets: the surface opens for quiet stars down to about 3650 K (the evidence).
 - The cold path of Miyakawa and others (2002), cyanide gathered by freezing, is left out; so are the sulfite and phosphate the surface asks; cyanide is not followed. The bounds of Wogan and others (2023), for the Earth, are given to every body.
 - A growing body is quiet: no heat of growth, no giant impact before the last, no impact before its record, where Zahnle and others (2007) find the Earth habitable 10 to 20 million years after its last at the soonest (issue #33; the evidence).
 - The air keeps no hydrogen, where the sea of Ozaki and others (2018), taking it at 0.013 cm a second, would leave 2·10^-5 bar at 20 Tmol a year (computed here).
 - The store takes its share of what the balance of a step removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ by more (not measured).
 - Store, burial, biosphere: Claire and others (2006), Kasting (2013) and Goldblatt and others (2006), unfitted; Goldblatt's r is net of plates and of the iron and sulfide buried; the iron reaches the air here.
-- No Great Oxidation by itself: sources, sinks and burial grow with melt, so K (Kasting 2013) stays near flat: no Earth here oxidizes (`evidence/oxygen.md` E10). Issue #71. The store keeps 0.8 of the carbon over the mantle, not 0.13 to 0.2 (Hayes and Waldbauer 2006). Issue #89.
+- No Great Oxidation by itself: sources, sinks and burial grow with melt, so K (Kasting 2013) stays near flat: no Earth here oxidizes (`evidence/oxygen.md` E10), and the store keeps 0.8 of the carbon over the mantle, not 0.13 to 0.2 (Hayes and Waldbauer 2006). Issue #71.
 - The balance takes its oxygen share from the last air kept.
 
 ## Left out

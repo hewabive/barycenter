@@ -210,7 +210,7 @@ test("the water of a body is in its rock, or ice, sea or vapor", () => {
 const SETTLED = 8;
 
 test("a frozen world that thaws under its runaway light opens into a sea, not into steam", {
-  todo: "Elras (seed 746) opens into 807 bar of steam at 5.54 billion years at detail 8: issue #45, steam.md, Known wrong",
+  todo: "Elras (seed 746) opens into 807 bar of steam at 5.54 billion years at detail 8 as its light leaps past its runaway light within one step, so it stands at no threshold; seeds 1 to 3000 hold no thaw found that opens into steam at detail 8 and into a sea under 330 K at another: issue #45, steam.md, Known wrong",
 }, () => {
   const elras = sketchSystem(746, { star: null, detail: SETTLED }).bodies.find(
     (one) => one.name === "Elras",

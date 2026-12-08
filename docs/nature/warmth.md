@@ -63,7 +63,7 @@ Elsewhere:
 ## Known wrong
 
 - 10 mbar of air is a jump between two states. Issue #57.
-- Dry carbon dioxide is warmer than our columns: by 27, 42 and 30 percent under 10, 30 and 100 bar and 1000 W/m², and by 18 to 31 around four stars of 2600 to 5772 K under 1000 bar and 300 W/m² (E1), more than the 13 percent by which those columns lie below the 722 K of Cmiel and others (2025) at Venus. Issue #64; a test holds 1000 bar to the wrong column, issue #65.
+- Dry carbon dioxide is warmer than our columns: by 27, 42 and 30 percent under 10, 30 and 100 bar and 1000 W/m², and by 18 to 31 around four stars of 2600 to 5772 K under 1000 bar and 300 W/m² (E1), more than the 13 percent by which those columns lie below the 722 K of Cmiel and others (2025) at Venus. Issue #64, under which a test holds 1000 bar to the wrong column.
 
 ## Left out
 

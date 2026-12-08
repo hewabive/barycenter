@@ -88,7 +88,7 @@ Elsewhere:
 - The gas that reduces of an Earth: 6.8·10^11 mol a year with its sulfur (`oxygen.md` E1), where Kasting (2013) reckons 4.8·10^12 for its volcanoes. Issue #48.
 - Under a still lid steps a quarter as long make five Earths pass 0.149 of their mantle in place of 0.158 and an Earth melt 12.5 km³ a year at 3.16 billion years in place of 16 (E11). Issue #61.
 - The Moon makes 1.3·10^9 km³ of crust, 1.2 km³ a year at its most, where its maria hold 10^7 km³ and came at some 0.01 (E5). Issue #62.
-- Beyond the frost line grip stands in for a missing rule: the past of those bodies is not walked and hard light takes nothing from them (E9). Issue #84.
+- Beyond the frost line grip stands in for a missing rule: the past of those bodies is not walked and hard light takes nothing from them (E9). Issue #68.
 
 ## Left out
 
