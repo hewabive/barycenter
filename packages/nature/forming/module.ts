@@ -73,6 +73,7 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
     joined: after.encounters.reduce((sum, { joined }) => sum + joined.length, 0),
     events: after.encounters.length,
     unsettled: after.unsettled,
+    unstirred: after.unstirred,
     excess: (made.budget.held + made.budget.vapour) / made.budget.began - 1,
     solids: {
       dust: made.budget.dust / EARTH_MASS,

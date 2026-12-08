@@ -120,6 +120,7 @@ const VALLEY_ISSUE = 170;
 const DESERT_ISSUE = 171;
 const SCATTER_ISSUE = 172;
 const FLUNG_ISSUE = 178;
+const PATH_ISSUE = 248;
 const HSU = {
   periods: [0.5, 8, 32, 128],
   sizes: [1, 2, 4],
@@ -226,6 +227,7 @@ const LINK_ROWS: {
     error: [0.048, 0.058],
     from: "Rosenthal and others 2022, table 2",
     says: "stars with a planet of 2 to 30 Earths from 0.023 to 1 AU (Rosenthal 2022: P(I), from radial velocities)",
+    issues: { high: PATH_ISSUE },
   },
   {
     id: "cold-inner",
@@ -1217,6 +1219,15 @@ export function conservedOf(found: Disk[]): Conserved[] {
       count: found.filter((disk) => disk.cut).length,
       says: "disks that reach their limit of steps before their gas ends",
     },
+    ...(found.some(({ unstirred }) => unstirred !== undefined)
+      ? [
+          {
+            id: "unstirred",
+            count: found.filter(({ unstirred }) => (unstirred ?? 0) > 0).length,
+            says: `disks with a body a giant should stir and leaves as it was, since no orbits of the two hold the energy and angular momentum of the stir: ${found.reduce((sum, { unstirred }) => sum + (unstirred ?? 0), 0)} bodies`,
+          },
+        ]
+      : []),
     ...(found.some(({ free }) => free !== undefined)
       ? [
           {

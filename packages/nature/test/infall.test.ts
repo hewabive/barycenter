@@ -142,11 +142,11 @@ test("a star turns the faster the more spin it takes, and swift for a great gain
 
 test("Ollis is drawn into its giant star and left in its list", () => {
   const at = (age: number) => sketchSystem(587, { star: SUN_MASS, age: age * GIGAYEAR });
-  const drawn = at(10.767).bodies.find((body) => body.name === "Ollis");
+  const drawn = at(10.576).bodies.find((body) => body.name === "Ollis");
   assert.ok(drawn?.drawn !== null && drawn?.drawn !== undefined, "Ollis is being drawn in");
   assert.ok(drawn.physics.orbit < drawn.drawn.from && drawn.drawn.falls !== null);
-  const later = at(10.802);
-  assert.ok(!later.bodies.some((body) => ["Ollis", "Ritux"].includes(body.name)));
+  const later = at(10.611);
+  assert.ok(!later.bodies.some((body) => ["Ollis", "Ridoon"].includes(body.name)));
   const taken = later.bodies[0].swallowed.find((entry) => entry.name === "Ollis");
   assert.ok(taken !== undefined && taken.of === null);
   assert.ok(Math.abs(taken.since - (0.035 * GIGAYEAR - drawn.drawn.falls)) < 1e-3 * GIGAYEAR);

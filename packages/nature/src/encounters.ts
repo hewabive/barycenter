@@ -56,6 +56,7 @@ export interface Encounters {
   drawn: Drawn[];
   encounters: Encounter[];
   unsettled: number;
+  unstirred: number;
 }
 
 export interface EncounterSetup {
@@ -81,8 +82,169 @@ const SPREAD_MOST = 40;
 const HALVINGS = 80;
 const SETTLED = 1e-12;
 const EVENTS_MOST = 400;
+const LAPLACE_POINTS = 512;
+const SWEEPS = 60;
 
 let sizes: Float64Array | undefined;
+let turns: { once: Float64Array; twice: Float64Array } | undefined;
+
+export function laplaceOf(ratio: number): [number, number] {
+  if (turns === undefined) {
+    const once = new Float64Array(LAPLACE_POINTS);
+    const twice = new Float64Array(LAPLACE_POINTS);
+    for (let step = 0; step < LAPLACE_POINTS; step++) {
+      const angle = (2 * Math.PI * step) / LAPLACE_POINTS;
+      once[step] = Real.cos(angle);
+      twice[step] = Real.cos(2 * angle);
+    }
+    turns = { once, twice };
+  }
+  const { once, twice } = turns;
+  const square = 1 + ratio * ratio;
+  let [first, second] = [0, 0];
+  for (let step = 0; step < LAPLACE_POINTS; step++) {
+    const base = square - 2 * ratio * once[step];
+    const weight = 1 / (base * Math.sqrt(base));
+    first += once[step] * weight;
+    second += twice[step] * weight;
+  }
+  return [(2 * first) / LAPLACE_POINTS, (2 * second) / LAPLACE_POINTS];
+}
+
+function pullOf(orbit: number, other: number): { own: number; forcing: number } {
+  const ratio = Math.min(orbit / other, other / orbit);
+  const [first, second] = laplaceOf(ratio);
+  const reach = orbit > other ? ratio : ratio * ratio;
+  return { own: (reach * first) / 4, forcing: (-reach * second) / 4 };
+}
+
+function eigenOf(matrix: number[][]): { values: number[]; vectors: number[][] } {
+  const size = matrix.length;
+  const work = matrix.map((row) => [...row]);
+  const vectors = matrix.map((_, row) =>
+    matrix.map((_, column): number => (row === column ? 1 : 0)),
+  );
+  for (let sweep = 0; sweep < SWEEPS; sweep++) {
+    let off = 0;
+    for (let row = 0; row < size; row++) {
+      for (let column = row + 1; column < size; column++) {
+        off += work[row][column] * work[row][column];
+      }
+    }
+    if (off === 0) {
+      break;
+    }
+    for (let one = 0; one < size; one++) {
+      for (let two = one + 1; two < size; two++) {
+        if (work[one][two] === 0) {
+          continue;
+        }
+        const theta = (work[two][two] - work[one][one]) / (2 * work[one][two]);
+        const tangent =
+          Math.abs(theta) > 1e150
+            ? 1 / (2 * theta)
+            : (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+        const cosine = 1 / Math.sqrt(tangent * tangent + 1);
+        const sine = tangent * cosine;
+        for (let index = 0; index < size; index++) {
+          const [low, high] = [work[index][one], work[index][two]];
+          work[index][one] = cosine * low - sine * high;
+          work[index][two] = sine * low + cosine * high;
+        }
+        for (let index = 0; index < size; index++) {
+          const [low, high] = [work[one][index], work[two][index]];
+          work[one][index] = cosine * low - sine * high;
+          work[two][index] = sine * low + cosine * high;
+        }
+        for (let index = 0; index < size; index++) {
+          const [low, high] = [vectors[index][one], vectors[index][two]];
+          vectors[index][one] = cosine * low - sine * high;
+          vectors[index][two] = sine * low + cosine * high;
+        }
+      }
+    }
+  }
+  return { values: work.map((row, index) => row[index]), vectors };
+}
+
+export interface Secular {
+  orbits: number[];
+  masses: number[];
+  frequencies: number[];
+  modes: [number, number][][];
+}
+
+export function secularOf(giants: Planet[], star: number, longitudes: number[]): Secular {
+  const orbits = giants.map(({ orbit }) => orbit);
+  const masses = giants.map(massOf);
+  const motions = orbits.map((orbit, index) =>
+    Math.sqrt((GRAVITY * (star + masses[index])) / (orbit * orbit * orbit)),
+  );
+  const held = orbits.map((orbit, index) => masses[index] * motions[index] * orbit * orbit);
+  const rates = orbits.map((orbit, row) =>
+    orbits.map((other, column) => {
+      const share = (motions[row] * masses[column]) / (star + masses[row]);
+      return column === row ? 0 : share * pullOf(orbit, other).forcing;
+    }),
+  );
+  for (const [row, orbit] of orbits.entries()) {
+    rates[row][row] = orbits.reduce(
+      (sum, other, column) =>
+        column === row
+          ? sum
+          : sum +
+            ((motions[row] * masses[column]) / (star + masses[row])) * pullOf(orbit, other).own,
+      0,
+    );
+  }
+  const even = rates.map((line, row) =>
+    line.map((_, column) =>
+      row === column
+        ? rates[row][row]
+        : (rates[row][column] * Math.sqrt(held[row] / held[column]) +
+            rates[column][row] * Math.sqrt(held[column] / held[row])) /
+          2,
+    ),
+  );
+  const { values, vectors } = eigenOf(even);
+  const starting = giants.map(({ stretch }, index) => [
+    Math.sqrt(held[index]) * stretch * Real.cos(longitudes[index]),
+    Math.sqrt(held[index]) * stretch * Real.sin(longitudes[index]),
+  ]);
+  const modes = values.map((_, mode) => {
+    let [along, across] = [0, 0];
+    for (const [index, [one, two]] of starting.entries()) {
+      along += vectors[index][mode] * one;
+      across += vectors[index][mode] * two;
+    }
+    return giants.map((_, index): [number, number] => [
+      (vectors[index][mode] * along) / Math.sqrt(held[index]),
+      (vectors[index][mode] * across) / Math.sqrt(held[index]),
+    ]);
+  });
+  return { orbits, masses, frequencies: values, modes };
+}
+
+export function forcedOf(secular: Secular, orbit: number, star: number): number {
+  const motion = Math.sqrt((GRAVITY * star) / (orbit * orbit * orbit));
+  let own = 0;
+  const forcing = secular.orbits.map((other, index) => {
+    const pull = pullOf(orbit, other);
+    own += ((motion * secular.masses[index]) / star) * pull.own;
+    return ((motion * secular.masses[index]) / star) * pull.forcing;
+  });
+  let sum = 0;
+  for (const [mode, shape] of secular.modes.entries()) {
+    let [along, across] = [0, 0];
+    for (const [index, [one, two]] of shape.entries()) {
+      along += forcing[index] * one;
+      across += forcing[index] * two;
+    }
+    sum +=
+      Math.sqrt(along * along + across * across) / Math.abs(own - secular.frequencies[mode]) || 0;
+  }
+  return sum;
+}
 
 function sizesOf(): Float64Array {
   if (sizes === undefined) {
@@ -410,6 +572,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   const drawn: Drawn[] = [];
   const encounters: Encounter[] = [];
   let unsettled = 0;
+  let unstirred = 0;
   let time = forming.end;
   const { track } = setup;
   const sinkers = new Map<Planet, { sinker: Sinker; orbit: number; stretch: number }>();
@@ -540,6 +703,32 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       (one, two) => one.orbit - two.orbit,
     );
   };
+  const zoneOf = (giant: Planet) => {
+    const hill = Real.cbrt(massOf(giant) / (3 * star)) * giant.orbit;
+    return [
+      giant.orbit * (1 - giant.stretch) - STIRRED * hill,
+      giant.orbit * (1 + giant.stretch) + STIRRED * hill,
+    ];
+  };
+  const inZone = (planet: Planet, [near, far]: number[]) =>
+    planet.orbit * (1 + planet.stretch) >= near && planet.orbit * (1 - planet.stretch) <= far;
+  const sweptOf = (field: Planet[], small: Planet[]): Planet[] => {
+    const zones = field.map(zoneOf);
+    const apart = small.filter((planet) => !zones.some((zone) => inZone(planet, zone)));
+    if (apart.length === 0) {
+      return [];
+    }
+    const secular = secularOf(
+      field,
+      star,
+      field.map(() => 2 * Math.PI * random.next()),
+    );
+    const surface = setup.surfaceAt(time);
+    return apart.filter(
+      (planet) =>
+        planet.stretch + 2 * forcedOf(secular, planet.orbit, star) >= 1 - surface / planet.orbit,
+    );
+  };
   const giantsCross = (giants: Planet[], low: Planet, high: Planet) => {
     const [near, far] = [
       low.orbit * (1 - excitedOf(low, high, 1)),
@@ -551,15 +740,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         giant === high ||
         (giant.orbit * (1 + giant.stretch) >= near && giant.orbit * (1 - giant.stretch) <= far),
     );
-    const others = planets.filter((planet) => !giants.includes(planet));
-    const touched = [...group, ...others];
-    const before = totalsOf(touched, star);
-    const heaviest = group.reduce((best, giant) => (massOf(giant) > massOf(best) ? giant : best));
-    const out: Planet[] = [];
-    const down: Planet[] = [];
-    for (const planet of others) {
-      (excitedOf(planet, heaviest, rayleighOf(random)) > 1 ? out : down).push(planet);
-    }
+    const before = totalsOf(group, star);
     const joined: Joining[] = [];
     let kept: Planet[];
     let slack: Planet | undefined;
@@ -651,7 +832,17 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         giant.tilt = giant.stretch / 2;
       }
     }
-    close(true, touched, group, before, kept, { out, down, slack, joined });
+    const field = [...kept, ...giants.filter((giant) => !group.includes(giant))];
+    const down = sweptOf(
+      field,
+      planets.filter((planet) => !giants.includes(planet)),
+    );
+    close(true, [...group, ...down], group, plus(before, totalsOf(down, star)), kept, {
+      out: [],
+      down,
+      slack,
+      joined,
+    });
   };
   const smallCross = (pair: Planet[], giants: Set<Planet>) => {
     let [first, last] = pair.map((planet) => planets.indexOf(planet)).sort((one, two) => one - two);
@@ -738,17 +929,8 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   const stirred = new Set<string>();
   const stir = (giants: Planet[]) => {
     for (const giant of giants) {
-      const hill = Real.cbrt(massOf(giant) / (3 * star)) * giant.orbit;
-      const [near, far] = [
-        giant.orbit * (1 - giant.stretch) - STIRRED * hill,
-        giant.orbit * (1 + giant.stretch) + STIRRED * hill,
-      ];
-      const reached = planets.filter(
-        (planet) =>
-          !giants.includes(planet) &&
-          planet.orbit * (1 + planet.stretch) >= near &&
-          planet.orbit * (1 - planet.stretch) <= far,
-      );
+      const zone = zoneOf(giant);
+      const reached = planets.filter((planet) => !giants.includes(planet) && inZone(planet, zone));
       for (const planet of reached) {
         const key = `${giant.id}:${planet.id}:${since.get(giant.id)}:${since.get(planet.id)}`;
         if (stirred.has(key)) {
@@ -774,9 +956,18 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
           );
           continue;
         }
+        const states = touched.map(({ orbit, stretch, tilt }) => ({ orbit, stretch, tilt }));
         planet.stretch = stretch;
         planet.tilt = stretch / 2;
         planet.orbit /= 1 - stretch;
+        if (!settle([giant, planet], before.energy, before.momentum, star)) {
+          for (const [index, one] of touched.entries()) {
+            Object.assign(one, states[index]);
+          }
+          stirred.add(key);
+          unstirred++;
+          continue;
+        }
         close(
           true,
           touched,
@@ -836,5 +1027,5 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     }
   }
   while (drawnBy(age)) {}
-  return { bodies: planets, ejected, fallen, drawn, encounters, unsettled };
+  return { bodies: planets, ejected, fallen, drawn, encounters, unsettled, unstirred };
 }

@@ -15,6 +15,7 @@
 ## Known wrong
 
 - A pair that chases at the rim of a dense ring ([orbits](orbits.md)) springs at the first break that feeds the ring but is not gathered from it, so it comes as bodies neither born with their planet nor gathered: Tashath and Kever of Elmia, seed 5 round the Sun, at 0.442 billion years. Issue #213.
+- The share of giants that have a ring, and of those with a dense one, has no source: the test holds them to a band set by the output it was written on, and they sit on its floor. Issue #252.
 
 ## Counts
 

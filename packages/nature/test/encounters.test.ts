@@ -5,22 +5,27 @@ import {
   crossingOf,
   type Encounters,
   encountersOf,
+  forcedOf,
   type Grown,
   keptOf,
+  laplaceOf,
   massOf,
   type Planet,
+  secularOf,
 } from "../src/encounters.ts";
 import { trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
+  GRAVITY,
   JUPITER_MASS,
   SUN_MASS,
   SUN_RADIUS,
   YEAR,
 } from "../src/physics.ts";
 import { createRandom, type Random } from "../src/random.ts";
+import { RUNS } from "../src/solar.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const AGE = 5e9 * YEAR;
@@ -307,6 +312,71 @@ test("three giants end as Chatterjee and others 2008 and Petrovich and others 20
     2,
     "median stretch of active survivors, their table 3",
   );
+});
+
+test("the four giants of the Sun precess at the lowest-order secular rates Minton and Malhotra 2011 give, within 1 percent", () => {
+  const arcseconds = (rate: number) => (rate * YEAR * 180 * 3600) / Math.PI;
+  const giants = (["Jupiter", "Saturn", "Uranus", "Neptune"] as const).map((name) => {
+    const { earths, path } = RUNS.R0.bodies[name];
+    assert.ok(path.around === "Sun");
+    return { ...planetOf(earths * EARTH_MASS, path.reach * AU), stretch: 0.05 };
+  });
+  const four = secularOf(giants, SUN_MASS, [0, 1, 2, 3]).frequencies.map(arcseconds);
+  within(four[0], 3.7, 1.01, "g5");
+  within(four[1], 22.3, 1.01, "g6");
+  const [rates, two] = [secularOf(giants.slice(0, 2), SUN_MASS, [0, 1]), giants.slice(0, 2)];
+  const motions = two.map(({ orbit }) => Math.sqrt((GRAVITY * SUN_MASS) / orbit ** 3));
+  const ratio = two[0].orbit / two[1].orbit;
+  const [first, second] = laplaceOf(ratio);
+  const [inner, outer] = two.map(massOf);
+  const matrix = [
+    [
+      (motions[0] / 4) * (outer / SUN_MASS) * ratio ** 2 * first,
+      -(motions[0] / 4) * (outer / SUN_MASS) * ratio ** 2 * second,
+    ],
+    [
+      -(motions[1] / 4) * (inner / SUN_MASS) * ratio * second,
+      (motions[1] / 4) * (inner / SUN_MASS) * ratio * first,
+    ],
+  ];
+  const half = (matrix[0][0] + matrix[1][1]) / 2;
+  const root = Math.sqrt(half ** 2 - (matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0]));
+  within(rates.frequencies[0], half - root, 1.01, "two-planet g5 against the closed form");
+  within(rates.frequencies[1], half + root, 1.01, "two-planet g6 against the closed form");
+  const lone = secularOf([{ ...giants[0], stretch: 0.3 }], SUN_MASS, [0]);
+  const orbit = 0.5 * AU;
+  const [one, three] = laplaceOf(orbit / giants[0].orbit);
+  within(
+    forcedOf(lone, orbit, SUN_MASS),
+    (three / one) * 0.3,
+    1.0001,
+    "one giant forces b2/b1 of its stretch",
+  );
+});
+
+test("small bodies inside three crossing Jupiters stay at least as often as Matsumura and others 2013 find, the path not read", (context) => {
+  const runs = runsOf(400, () =>
+    [
+      ...[3.8, 5, 6.5].map((orbit) => giant(JUPITER_MASS, orbit * AU)),
+      ...Array.from({ length: 11 }, (_, index) =>
+        rocky(1e-4 * EARTH_MASS, 0.1 * AU * 30 ** (index / 10)),
+      ),
+    ].sort((one, two) => one.orbit - two.orbit),
+  );
+  balanced(runs);
+  const small = (planet: Planet) => massOf(planet) < EARTH_MASS;
+  const all = 11 * runs.length;
+  const share = (pick: (run: Encounters) => Planet[]) =>
+    runs.reduce((sum, run) => sum + pick(run).filter(small).length, 0) / all;
+  const [stay, thrown, star] = [
+    share(({ bodies }) => bodies),
+    share(({ ejected }) => ejected),
+    share(({ fallen }) => fallen),
+  ];
+  context.diagnostic(
+    `stay ${stay.toFixed(3)}, thrown out ${thrown.toFixed(3)}, into the star ${star.toFixed(3)}, merged ${(1 - stay - thrown - star).toFixed(3)}`,
+  );
+  assert.ok(stay >= 0.325 && stay < 1, `stay ${stay}`);
 });
 
 test("moons stay with a scattered planet as Hong and others 2018 find by their distance", () => {
