@@ -22,6 +22,7 @@ import { heldOf } from "../src/physics.ts";
 import { ironOf } from "../src/solids.ts";
 import { withinOf } from "../src/stars.ts";
 import type { Gas } from "../src/types.ts";
+import { pairsCount, pairsEmpty } from "./pairs.ts";
 import { TARGET_ROWS } from "./targets.ts";
 
 export interface Seen {
@@ -562,10 +563,11 @@ export function rowsHeldBy(seen: Seen): Set<string> {
 }
 
 export function tallyOf(seeds: number[], layout: LaidFrom = "process"): Tally {
-  const tally: Tally = Object.fromEntries(ROWS.map(({ id }) => [id, 0]));
+  const tally: Tally = { ...Object.fromEntries(ROWS.map(({ id }) => [id, 0])), ...pairsEmpty() };
   for (const seed of seeds) {
     const system = sketchSystem(seed, { star: null, layout });
     const cloud = cloudOf(seed);
+    pairsCount(system, tally);
     const met = new Set<string>();
     for (const body of system.bodies) {
       for (const id of rowsHeldBy(seenOf(system, body, cloud))) {
@@ -581,7 +583,8 @@ export function tallyOf(seeds: number[], layout: LaidFrom = "process"): Tally {
 }
 
 export function summed(parts: Tally[]): Tally {
+  const keys = new Set(parts.flatMap((part) => Object.keys(part)));
   return Object.fromEntries(
-    ROWS.map(({ id }) => [id, parts.reduce((sum, part) => sum + part[id], 0)]),
+    [...keys].map((key) => [key, parts.reduce((sum, part) => sum + (part[key] ?? 0), 0)]),
   );
 }

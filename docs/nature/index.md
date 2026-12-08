@@ -9,7 +9,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [star-tides](star-tides.md): planets drawn in, what a star takes and loses
 - [growth](growth.md): when a body is whole, what a young system leaves out
 - [impacts](impacts.md): how often bodies strike and what that does
-- [young-disks](young-disks.md): gas taken in, jets, streams, dust and height, the gas in closed form and in one dimension
+- [young-disks](young-disks.md): gas taken in, jets, streams, dust and height, the gas in closed form and in one dimension, cut by the tides of a companion
 - [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes
 - [migration](migration.md): the torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
@@ -18,7 +18,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets, the tie of inner planets to giants and the radii of small planets: the valley, the desert and the spread about the mass
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
-- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module in its window or, outside 0.1 to 2 Suns or in the empirical layout, by the layer, the ladder, the giants in AU, the window and the cold planets of the empirical layout, belts, free planets and the ledger of each zone, planes, Kozai and Lidov
+- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, outside 0.1 to 2 Suns or in the empirical layout, by the layer, the ladder, the giants in AU, the window and the cold planets of the empirical layout, belts, free planets and the ledger of each zone, planes, Kozai and Lidov
 - [architecture](architecture.md): the inner small planets of a star drawn from the fit to Kepler's planets, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing, carried to M dwarfs, A stars, iron and companions, read by the layer and the sheets
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit

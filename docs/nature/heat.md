@@ -23,5 +23,5 @@
 
 ## Known wrong
 
-- A body that keeps no past of its own is cooked under its ground of now at every time of its walk, while its tide takes the ground each pull carries, so the heat a moon its planet kneads had then can hang on the age its system is read at, by up to 70 percent in a young step. Issue #184.
+- A body that keeps no past of its own is cooked under its ground of now at every time of its walk, while its tide takes the ground each pull carries, so the heat a moon its planet kneads had then can hang on the age its system is read at: Kenoa of seed 18 by 9.2·10^-3 at 1.78 billion years between reads at 2.84 and 5.68. Issue #184.
 - Lava lies on too many bodies: more of seeds 1 to 300 have a body with more than 0.02 of its ground molten than the 110 the check of rare bodies (`drawn.test.ts`) allows (chosen for play); the cause is not yet tested. Issue #201.

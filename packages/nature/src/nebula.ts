@@ -1,4 +1,5 @@
 import { type Cloud, cloudOf, type Mixture, metalsOf } from "./cloud.ts";
+import { lobeOf } from "./pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -22,6 +23,12 @@ export interface Heats {
   fed: number;
   evaporating: number;
   inner: number;
+}
+
+export interface Mate {
+  mass: number;
+  orbit: number;
+  stretch: number;
 }
 
 export interface GasDisk {
@@ -68,6 +75,36 @@ const FED = {
 const OPACITY = 1e-3;
 const EVAPORATING = { opacity: 2e77, heat: -24, power: 2 / 61, fall: 15 / 61 };
 const RANKS = 4096;
+const TRUNCATION = {
+  shares: [0.1, 0.2, 0.3, 0.4, 0.5],
+  reynolds: [4, 5, 6],
+  calm: 0.88,
+  calmPower: 0.01,
+  heavier: {
+    scale: [
+      [-0.66, -0.72, -0.76, -0.77, -0.78],
+      [-0.75, -0.78, -0.8, -0.81, -0.81],
+      [-0.78, -0.8, -0.81, -0.82, -0.82],
+    ],
+    power: [
+      [0.84, 0.88, 0.92, 0.95, 0.94],
+      [0.68, 0.72, 0.75, 0.78, 0.78],
+      [0.56, 0.6, 0.63, 0.66, 0.66],
+    ],
+  },
+  lighter: {
+    scale: [
+      [-0.81, -0.81, -0.79, -0.8, -0.79],
+      [-0.81, -0.82, -0.82, -0.82, -0.81],
+      [-0.83, -0.83, -0.83, -0.83, -0.82],
+    ],
+    power: [
+      [0.98, 0.99, 0.97, 0.98, 0.95],
+      [0.8, 0.82, 0.81, 0.8, 0.78],
+      [0.69, 0.7, 0.69, 0.68, 0.66],
+    ],
+  },
+};
 
 const ACKLAM = {
   low: [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269],
@@ -259,12 +296,62 @@ export function corotationOf(mass: number, turn = TURN): number {
   return Real.cbrt((GRAVITY * mass * turn * turn) / (4 * Math.PI * Math.PI));
 }
 
+function beyondOf(near: number, share: number): number {
+  return Real.exp(-near) - 2 * Math.sqrt(Math.PI * share) * cumulativeOf(-Math.sqrt(2 * near));
+}
+
 export function taperedOf(share: number): number {
-  return Real.exp(-share) - 2 * Math.sqrt(Math.PI * share) * cumulativeOf(-Math.sqrt(2 * share));
+  return beyondOf(share, share);
+}
+
+export function bornWithinOf(disk: GasDisk, orbit: number): number {
+  if (!(orbit > disk.inner)) {
+    return 0;
+  }
+  if (!Number.isFinite(orbit)) {
+    return disk.mass;
+  }
+  const share = disk.inner / disk.radius;
+  return disk.mass * (1 - beyondOf(orbit / disk.radius, share) / taperedOf(share));
 }
 
 export function heightOf(heat: number, orbit: number, mass: number): number {
   return Math.sqrt((BOLTZMANN * heat * orbit) / (GAS_WEIGHT * DALTON * GRAVITY * mass));
+}
+
+interface Place {
+  low: number;
+  share: number;
+}
+
+function placeOf(nodes: number[], at: number): Place {
+  const held = Math.min(Math.max(at, nodes[0]), nodes[nodes.length - 1]);
+  const low = Math.min(
+    nodes.length - 2,
+    nodes.findLastIndex((node) => node <= held),
+  );
+  return { low, share: (held - nodes[low]) / (nodes[low + 1] - nodes[low]) };
+}
+
+function tabledOf(rows: number[][], reynolds: Place, share: Place): number {
+  const along = (row: number[]) =>
+    row[share.low] + share.share * (row[share.low + 1] - row[share.low]);
+  const [low, high] = [along(rows[reynolds.low]), along(rows[reynolds.low + 1])];
+  return low + reynolds.share * (high - low);
+}
+
+export function tidalOf(mass: number, mate: Mate, heats: Heats): number {
+  const share = Math.min(mass, mate.mass) / (mass + mate.mass);
+  const lobe = mate.orbit * lobeOf(mass / mate.mass);
+  const calm = TRUNCATION.calm * Real.pow(share, TRUNCATION.calmPower);
+  const still = lobe * calm;
+  const height = heightOf(heatOf(heats, still), still, mass);
+  const reynolds = placeOf(TRUNCATION.reynolds, -Real.log10(VISCOSITY * height * height));
+  const shares = placeOf(TRUNCATION.shares, share);
+  const side = mass >= mate.mass ? TRUNCATION.heavier : TRUNCATION.lighter;
+  const scale = tabledOf(side.scale, reynolds, shares);
+  const power = tabledOf(side.power, reynolds, shares);
+  return lobe * (scale * Real.pow(mate.stretch, power) + calm);
 }
 
 export function gasDiskOf(
@@ -272,14 +359,18 @@ export function gasDiskOf(
   cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
   luck: number,
   spin: number,
+  mate: Mate | null = null,
 ): GasDisk {
-  const radius = cloud.reach;
-  const inner = corotationOf(star.mass, heldTurnOf(spin));
   const metals = metalsOf(cloud);
+  const lit = heatsOf(star.mass, star.glow(SPREAD_LIT), 0, metals);
+  const rim = mate === null ? Number.POSITIVE_INFINITY : tidalOf(star.mass, mate, lit);
+  const radius = Math.min(cloud.reach, rim);
+  const inner = corotationOf(star.mass, heldTurnOf(spin));
   const turn = Math.sqrt((GRAVITY * star.mass) / Real.pow(radius, 3));
-  const outer = heatOf(heatsOf(star.mass, star.glow(SPREAD_LIT), 0, metals), radius);
+  const outer = heatOf(lit, radius);
   const spreading = 1 / (3 * VISCOSITY * Real.pow(heightOf(outer, radius, star.mass), 2) * turn);
-  const mass = bornOf(star.mass, luck);
+  const born = bornOf(star.mass, luck);
+  const mass = radius < cloud.reach ? (born * radius) / cloud.reach : born;
   const fed = (span: number) => mass / (2 * spreading * Real.pow(span, 1.5));
   const wind = windOf(star.mass, cloud.crowd.light);
   const blown =
@@ -306,13 +397,13 @@ export function gasDiskOf(
     mass,
     radius,
     inner,
-    rim: Number.POSITIVE_INFINITY,
+    rim,
     spreading,
     end,
     massAt: (time) => (time < end ? mass / Math.sqrt(stretched(time)) : 0),
     feedAt,
     surfaceAt: (orbit, time) => {
-      if (time >= end || orbit <= inner) {
+      if (time >= end || orbit <= inner || orbit > rim) {
         return 0;
       }
       const { span, power, tapered } = spreadAt(time);

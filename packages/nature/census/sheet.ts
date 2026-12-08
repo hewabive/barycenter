@@ -1,5 +1,6 @@
 import type { LaidFrom } from "../src/index.ts";
 import { digestOf } from "./digest.ts";
+import { pairsSheet } from "./pairs.ts";
 import { ROWS, type Tally } from "./rows.ts";
 
 export const SHEETS: Record<LaidFrom, string> = {
@@ -63,5 +64,6 @@ export function sheetOf(head: string, tally: Tally): string {
     "| --- | ---: | ---: | --- |",
     ...lines,
     "",
+    ...pairsSheet(tally),
   ].join("\n");
 }

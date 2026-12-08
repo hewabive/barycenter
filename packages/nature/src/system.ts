@@ -116,7 +116,7 @@ import {
   walledOf,
   weightOfKin,
 } from "./moons.ts";
-import { gasDiskOf } from "./nebula.ts";
+import { gasDiskOf, type Mate } from "./nebula.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -321,8 +321,6 @@ const FLASH_FAINT = 1e-6;
 const PAIR_CLOSE = 40 * ASTRONOMICAL_UNIT;
 const PAIR_QUICK = 2 / 3;
 const PAIR_QUICK_YEARS = [3e5, 1e6];
-const PAIR_LIGHTER = 100 * ASTRONOMICAL_UNIT;
-const PAIR_LIGHTER_SHARE = 0.6;
 const DISK_REACH = 1.5;
 const YOUNG_SHARE = 0.03;
 const YOUNG_AGES = [3e5, 1e8];
@@ -485,7 +483,7 @@ function laid(world: number, plan: Plan): Laid {
               : prime;
   const root: Star = { ...starOf(mass, prime, random), tilt: 0 };
   const first = root.physics;
-  const spans = (star: Star, hold: number): Span[] => {
+  const spans = (star: Star, hold: number, held: Mate | null): Span[] => {
     const within = { mass: star.physics.mass, glow: star.physics.glow };
     return Array.from({ length: star.kin.length + 1 }, (_, level) => {
       const before = star.kin[level - 1] ?? null;
@@ -510,7 +508,11 @@ function laid(world: number, plan: Plan): Laid {
           : HOLD_ROOM *
             holdOf(next.weight / (within.mass + next.weight), next.physics.stretch) *
             next.physics.orbit;
-      return { centre, inner: Math.max(bare, cleared), outer, before, next };
+      const mate =
+        next === null
+          ? held
+          : { mass: next.weight, orbit: next.physics.orbit, stretch: next.physics.stretch };
+      return { centre, inner: Math.max(bare, cleared), outer, before, next, mate };
     });
   };
   const anchors = (span: Span) => {
@@ -520,7 +522,7 @@ function laid(world: number, plan: Plan): Laid {
   const open = Number.POSITIVE_INFINITY;
   const edge = KIN_EDGE * Math.sqrt(first.mass / SUN_MASS);
   accompany(root, edge, likely(first.mass), turns, kin, false);
-  const anchorLevel = Math.max(0, spans(root, open).findIndex(anchors));
+  const anchorLevel = Math.max(0, spans(root, open, null).findIndex(anchors));
 
   const drafts: Draft[] = [];
   const youth = createRandom(world ^ YOUTH_SALT);
@@ -2544,6 +2546,7 @@ function laid(world: number, plan: Plan): Laid {
     lent: number,
     lamps: Beacon[],
     bound: number,
+    held: Mate | null,
   ): number => {
     const id = drafts.length;
     const spin = youngSpins.next();
@@ -2612,10 +2615,16 @@ function laid(world: number, plan: Plan): Laid {
       ];
     };
     let inside: number | null = null;
-    for (const [level, span] of spans(star, hold).entries()) {
+    for (const [level, span] of spans(star, hold, held).entries()) {
       const plane =
         span.before === null || inside === null ? (parent === null ? "system" : "equator") : inside;
-      const gas = gasDiskOf({ mass: span.centre.mass, glow: glows[level] }, cloud, gassy, spin);
+      const gas = gasDiskOf(
+        { mass: span.centre.mass, glow: glows[level] },
+        cloud,
+        gassy,
+        spin,
+        span.mate,
+      );
       const closing = Math.min(bound, quickOf(span.before), quickOf(span.next));
       const companion = Math.min(
         span.next?.physics.orbit ?? Number.POSITIVE_INFINITY,
@@ -2669,17 +2678,18 @@ function laid(world: number, plan: Plan): Laid {
           slant: 0,
         };
         const giving = [...beaconsFrom(level + 1), centre];
-        const lighter =
-          span.next.weight < span.centre.mass && span.next.physics.orbit < PAIR_LIGHTER;
-        const cut = lighter ? PAIR_LIGHTER_SHARE * zone.airy : Number.POSITIVE_INFINITY;
-        inside = emit(span.next, id, room, given, giving, Math.min(quickOf(span.next), cut));
+        inside = emit(span.next, id, room, given, giving, quickOf(span.next), {
+          mass: span.centre.mass,
+          orbit,
+          stretch,
+        });
       }
     }
     const belts = post.belts.flat().sort((left, right) => left.inner - right.inner);
     drafts[id].physics = { ...drafts[id].physics, disks: belts };
     return id;
   };
-  emit(root, null, open, 0, [], Number.POSITIVE_INFINITY);
+  emit(root, null, open, 0, [], Number.POSITIVE_INFINITY, null);
   const gainsOf = (draft: Draft, moment: number): Gain[] =>
     draft.sinking === null || (draft.fell === null && (draft.gone || draft.absent))
       ? []
@@ -3698,7 +3708,7 @@ function laid(world: number, plan: Plan): Laid {
       }
     }
   }
-  const born = spans(root, open)[anchorLevel].centre;
+  const born = spans(root, open, null)[anchorLevel].centre;
   const rooted = posts.get(root);
   const ground = rooted === undefined ? undefined : grounds.get(rooted.zones[anchorLevel]);
   const middle = ground?.centre ?? born;

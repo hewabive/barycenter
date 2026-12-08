@@ -14,7 +14,7 @@ import { EARTH_MASS, SUN_MASS } from "../src/physics.ts";
 import type { Body } from "../src/types.ts";
 
 const LEAN = [0.96, 2.269];
-const LEANING_PUFFED = ["128 Kelia"];
+const LEANING_PUFFED: string[] = [];
 const LAID_BY_THE_LAYER = [
   144, 145, 147, 154, 177, 196, 210, 211, 212, 215, 216, 220, 237, 259, 268, 280, 305, 320, 321,
   322, 327, 328, 343, 351, 353, 360, 362, 379, 384, 428, 434, 459, 482, 497, 506, 512, 540, 541,
@@ -130,11 +130,11 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
 });
 
 test("a moon of a puffy planet beyond its Laplace radius keeps out of the band of the moons caught there", {
-  todo: "seed 128 Kelia, the one moon of Motua, 2.64 Earths with 4 percent of gas, leans 1.115 radians at 1.127 Laplace radii: issue #207, moons.md, Known wrong",
+  todo: "seed 701 Via, a moon of Notua, a steam world of 2.98 Earths whose steam reaches 1.89 Earth radii over ground at 1.16, leans 1.62 radians at 1.53 Laplace radii at 0.083 billion years: issue #207, moons.md, Known wrong",
 }, () => {
-  const system = surveySystem(128, { star: null });
+  const system = surveySystem(701, { star: null });
   const standings = standingsOf(system, jacobiOf(system));
-  const moon = system.bodies.find(({ name }) => name === "Kelia");
+  const moon = system.bodies.find(({ name }) => name === "Via");
   assert.ok(moon !== undefined);
   const { lean, laplace } = standings[moon.id];
   assert.ok(laplace <= 1.05 || outsideBand(lean), `${lean} at ${laplace}`);

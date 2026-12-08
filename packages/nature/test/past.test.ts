@@ -150,9 +150,9 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 });
 
 const GATHERED: [seed: number, suns: number, name: string, age: number][] = [
-  [182, 1.25, "Motua", 1],
-  [182, 1.25, "Motua", 2],
-  [182, 1.25, "Motua", 3.5],
+  [886, 1.25, "Ollix", 3.5],
+  [886, 1.25, "Ollix", 4.5],
+  [886, 1.25, "Ollix", 5],
 ];
 
 test("a moon a ring gathered has no past from before it was gathered", () => {
@@ -200,7 +200,7 @@ test("every moon stands where it stood at a time, whatever age its system is rea
   assert.ok(moons > 60, `${moons} moons`);
 });
 
-const UNSTEPPED = ["35 Kemil"];
+const UNSTEPPED = ["18 Kenoa"];
 const unstepped: string[] = [];
 
 const HEATED: [seed: number, what: string][] = [
@@ -210,7 +210,7 @@ const HEATED: [seed: number, what: string][] = [
 ];
 
 test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", {
-  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: Arr of seed 62 by 0.70 at 0.133 billion years between reads at 5.09 and 10.18, Tam of seed 18 by 9.2e-3 and Vinos of seed 35 by 2.7e-3: issue #184, heat.md, Known wrong",
+  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: Vituon of seed 62 by 3.2e-3 at 0.100 billion years between reads at 5.09 and 10.18, and Kenoa of seed 18, read in the next test: issue #184, heat.md, Known wrong",
 }, () => {
   let moons = 0;
   let steps = 0;
@@ -277,7 +277,7 @@ test("the heat and the stretch of every held moon at a time are the same whateve
 });
 
 test("a body that keeps no past of its own is warmed at a time as it was then", {
-  todo: "Kemil of seed 35, a planet of its companion star with no past of its own, is read here only once the check of held moons gets past seed 35, whose moons Vinos and Vimis, with none, are warmed by the age they are read at: issue #184, heat.md, Known wrong",
+  todo: "Kenoa of seed 18, a caught moon kneaded over a sea with no past of its own, is warmed by the age it is read at, by 9.2e-3 at 1.78 billion years between reads at 2.84 and 5.68: issue #184, heat.md, Known wrong",
 }, () => {
   assert.deepEqual(unstepped, []);
 });

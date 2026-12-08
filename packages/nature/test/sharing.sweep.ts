@@ -9,7 +9,7 @@ const sharesIn = (seeds: number[]) =>
   spread<Shares>(new URL("./sharing.ts", import.meta.url), "sharesOf", seeds, 3);
 
 let shared: Promise<Shares[]> | undefined;
-const sharedOnce = () => (shared ??= sharesIn(seedsOf(1201, 1840)));
+const sharedOnce = () => (shared ??= sharesIn(seedsOf(1201, 1880)));
 const sumOf = (parts: Shares[], key: keyof Shares) =>
   parts.reduce((total, part) => total + part[key], 0);
 

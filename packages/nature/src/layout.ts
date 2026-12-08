@@ -754,7 +754,7 @@ export function raisedOf(zone: Zone, made: Forming, after: Encounters): Raised[]
 function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   const { world } = dice;
   const mass = zone.centre.mass;
-  const gas = windowOf(zone.gas, zone.inner, zone.outer, zone.airy);
+  const gas = windowOf(zone.gas, zone.inner, Number.POSITIVE_INFINITY, zone.airy);
   if (!(gas.rim > gas.inner)) {
     return null;
   }

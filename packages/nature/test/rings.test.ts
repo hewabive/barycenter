@@ -49,7 +49,7 @@ test("a ring is the wreck of a moon: it comes late, thins and is gone", async ()
 });
 
 test("a third to two thirds of giants are ringed and a tenth to a third densely", {
-  todo: "Over seeds 1 to 60 round the Sun at 4.5 billion years 5 of 20 giants are ringed (0.25) and 3 dense (0.15); over seeds 1 to 240, 0.300 ringed and 0.090 dense: issue #252",
+  todo: "Over seeds 1 to 60 round the Sun at 4.5 billion years 4 of 19 giants are ringed (0.21) and 2 dense (0.11); over seeds 1 to 240, 0.297 ringed and 0.089 dense: issue #252",
 }, async () => {
   const parts = await wrecksRead();
   const giants = summed(parts, "giants");

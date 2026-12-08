@@ -6,7 +6,7 @@ import { sketchSystem } from "../src/system.ts";
 const AU = ASTRONOMICAL_UNIT;
 const MYR = 1e6 * YEAR;
 
-test("two close pairs in three lose their disks within a million years, the lighter star first", () => {
+test("two close pairs in three lose their disks within a million years, the star of the lighter group first", () => {
   const gassy = (body: { physics: { disks: { gas: number }[] } }) =>
     body.physics.disks.some((disk) => disk.gas > 0);
   let close = 0;
@@ -14,6 +14,10 @@ test("two close pairs in three lose their disks within a million years, the ligh
   for (let seed = 0; seed < 240; seed++) {
     for (const age of [0.2, 1]) {
       const { bodies } = sketchSystem(seed, { star: null, age: age * MYR });
+      const kinOf = (id: number) =>
+        bodies.filter((other) => other.parent === id && starborn(other.physics));
+      const groupOf = (id: number): number =>
+        kinOf(id).reduce((sum, other) => sum + groupOf(other.id), bodies[id].physics.mass);
       for (const body of bodies) {
         const host = body.parent === null ? null : bodies[body.parent];
         if (host === null || !starborn(body.physics) || !starborn(host.physics)) {
@@ -24,7 +28,9 @@ test("two close pairs in three lose their disks within a million years, the ligh
           close += 1;
           bare += gassy(body) || gassy(host) ? 0 : 1;
         }
-        const lighter = body.physics.mass < host.physics.mass;
+        const inner = kinOf(host.id).filter((other) => other.physics.orbit < apart);
+        const held = inner.reduce((sum, other) => sum + groupOf(other.id), host.physics.mass);
+        const lighter = groupOf(body.id) < held;
         if (apart < 100 * AU && lighter && host.physics.disks.length > 0 && gassy(body)) {
           assert.ok(gassy(host), `seed ${seed} at ${age} Myr: ${body.name} outlives ${host.name}`);
         }

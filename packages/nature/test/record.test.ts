@@ -140,7 +140,7 @@ test("a made moon has its planet over its equator and a made planet a companion 
   const last = moon.lanterns.at(-1);
   assert.ok(moon.lent > 0.5 * moon.light && moon.lean > 0.2);
   assert.ok(last !== undefined && last.share > 0.99 && last.lean === 0);
-  const planet = lanternsOf(2270, "Zes");
+  const planet = lanternsOf(462, "Moshais");
   assert.equal(planet.lanterns.length, 1);
   assert.ok(planet.lent > 0.56 * planet.light && planet.lent < 0.61 * planet.light);
   assert.ok(planet.lanterns[0].lean > 1.2 && planet.lanterns[0].lean < planet.lean);
@@ -351,7 +351,7 @@ test("a body is shown with the day its record gives at its age, the day its clim
   assert.ok(moved > 40, `${moved} turn otherwise than at birth`);
 });
 
-const HELD_AFTER_SWALLOWED = ["13 Sul", "34 Elvel", "56 Mol"];
+const HELD_AFTER_SWALLOWED = ["34 Taram", "56 Mol"];
 const HELD_WHILE_GROWING = ["60 Tarais", "60 Talir"];
 const SPUN_BY_A_SINKING_MOON = ["17 Surar"];
 
@@ -396,16 +396,16 @@ test("the day of a planet runs into the day its star holds it at, but for a heav
 });
 
 test("the day of a planet its star swallows runs into the day its star holds it at", {
-  todo: "Sul of seed 13, swallowed by its star at 4.08 billion years, is held at 4.225 with a day of 567.0 days just before and 441.2 at the hold: issue #202, star-tides.md, Known wrong",
+  todo: "Mol of seed 56, swallowed by its star of 1.39 Suns at 3.35 billion years, is held at 9.19 in its record read at 50 million years, with a day of 804.8 days just before and 619.8 at the hold: issue #202, star-tides.md, Known wrong",
 }, () => {
-  const [eve, then] = heldDaysOf(13, "Sul");
+  const [eve, then] = heldDaysOf(56, "Mol");
   assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
 });
 
 test("the day of a planet swallowed with its moon runs into the day its star holds it at", {
-  todo: "Elvel of seed 34, swallowed with its moon Kelir by its star of 1.33 Suns at about 3.24 billion years, is held at 9.00 in its record read at 50 million years, with a day of 766.5 days just before and 649.7 at the hold: issue #202, star-tides.md, Known wrong",
+  todo: "Taram of seed 34, swallowed with its moon Moshar by its star of 1.33 Suns at about 3.24 billion years, is held at 9.20 in its record read at 50 million years, with a day of 770.8 days just before and 658.4 at the hold: issue #202, star-tides.md, Known wrong",
 }, () => {
-  const [eve, then] = heldDaysOf(34, "Elvel");
+  const [eve, then] = heldDaysOf(34, "Taram");
   assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
 });
 

@@ -18,15 +18,15 @@ import { surveyed } from "./systems.ts";
 
 test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", () => {
   const ages = [0.002, 0.0025, 0.003, 0.006, 0.008, 0.01, 0.03, 0.1, 0.3, 0.5, 0.85, 0.913, 1, 1.2];
-  const late = surveyed(566, { star: null, age: 1.2 * GIGAYEAR });
-  assert.equal(late.bodies.find(({ name }) => name === "Taran")?.slanted?.by, "cycles");
+  const late = surveyed(1317, { star: null, age: 1.2 * GIGAYEAR });
+  assert.equal(late.bodies.find(({ name }) => name === "Modor")?.slanted?.by, "cycles");
   const seen = new Set<string>();
   const lost = new Set<string>();
   for (const age of ages.map((share) => share * GIGAYEAR)) {
-    const system = surveySystem(566, { star: null, age });
+    const system = surveySystem(1317, { star: null, age });
     const standings = standingsOf(system, jacobiOf(system));
-    const taran = system.bodies.find(({ name }) => name === "Taran");
-    const moons = system.bodies.filter(({ parent }) => parent === taran?.id);
+    const modor = system.bodies.find(({ name }) => name === "Modor");
+    const moons = system.bodies.filter(({ parent }) => parent === modor?.id);
     for (const { id, name } of moons) {
       assert.ok(standings[id].hold < 0.361, `${name} at ${age}: ${standings[id].hold}`);
       assert.ok(!lost.has(name) && orbitThen(late, name, age) !== null, `${name} at ${age}`);
@@ -39,7 +39,7 @@ test("a planet in its cycles loses for good, and on its record, the moons its na
       }
     }
   }
-  assert.ok(lost.has("Olshar") && seen.size > lost.size, [...lost].join());
+  assert.ok(lost.has("Hadox") && seen.size > lost.size, [...lost].join());
 });
 
 test("made systems keep their bodies for three hundred turns when all pull on all", () => {

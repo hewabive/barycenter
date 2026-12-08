@@ -31,7 +31,7 @@ import {
 } from "../src/layout.ts";
 import { leftBy, lotOf, type Made } from "../src/lots.ts";
 import { lifeIn } from "../src/metals.ts";
-import { corotationOf, gasDiskOf, windowOf } from "../src/nebula.ts";
+import { bornWithinOf, corotationOf, gasDiskOf, windowOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -214,7 +214,10 @@ test("a companion cuts the module's disk at the zone's edges: no gas, planetesim
   const whole = mediumOf(disk, SUN_MASS, cloud).solidsIn ?? (() => 0);
   const within = mediumOf(cut, SUN_MASS, cloud).solidsIn ?? (() => 0);
   assert.equal(within(1.05 * rim, 1e4 * AU), 0);
-  assert.ok(near(within(0, 0.95 * rim), whole(0, 0.95 * rim), 1e-12));
+  const rescaled = (orbit: number) => within(0, orbit) / whole(0, orbit);
+  assert.ok(near(rescaled(0.95 * rim), rescaled(0.5 * rim), 1e-9));
+  const share = solidsOf(cloud, FREEZING[0]).dust;
+  assert.ok(within(0, 1e4 * AU) <= share * bornWithinOf(cut, rim));
   const made = formingOf(cut, SUN_MASS, cloud, { luck: 3, count: 16 });
   assert.equal(made.end, end);
   assert.ok(made.seeds < 16 && made.bodies.every(({ born }) => born <= rim), `${made.seeds}`);

@@ -16,9 +16,12 @@ import {
   lightShareOf,
   opacityOf,
   SELF_LIFE,
+  SPREAD_LIT,
+  tidalOf,
   VISCOSITY,
   windOf,
 } from "../src/nebula.ts";
+import { lobeOf } from "../src/pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -275,4 +278,59 @@ test("its height is near that of the disks of Bitsch and others around a young S
       assert.ok(ratio > 0.95 && ratio < 1.5, `${rate} at ${au} AU: ${ratio}`);
     }
   }
+});
+
+test("a disk round a star with a companion is born cut where the fit of Manara and others puts it", () => {
+  const lit = heatsOf(SUN_MASS, SUN_GLOW, 0, 0);
+  const round = { mass: SUN_MASS, orbit: 30 * AU, stretch: 0 };
+  near(tidalOf(SUN_MASS, round, lit) / round.orbit, 0.33, 0.005, "equal stars on a circle");
+  for (const share of [0.15, 0.3, 0.5]) {
+    const other = (share / (1 - share)) * SUN_MASS;
+    for (const [mass, mate] of [
+      [SUN_MASS, other],
+      [other, SUN_MASS],
+    ]) {
+      const calm = lobeOf(mass / mate) * 0.88 * share ** 0.01;
+      near(tidalOf(mass, { mass: mate, orbit: AU, stretch: 0 }, lit) / AU, calm, 1e-12, "round");
+      const stretched = tidalOf(mass, { mass: mate, orbit: AU, stretch: 0.4 }, lit) / AU;
+      assert.ok(stretched > 0.4 * calm && stretched < 0.7 * calm, `at 0.4: ${stretched / calm}`);
+    }
+  }
+  const cloud = cloudOf(9);
+  const whole = gasDiskOf(sunny, cloud, 0.5, 0.5);
+  const cut = gasDiskOf(sunny, cloud, 0.5, 0.5, { ...round, orbit: 20 * AU });
+  near(cut.rim / AU, 0.33 * 20, 0.1, "its rim");
+  near(cut.radius, cut.rim, 0, "its radius");
+  near(cut.mass / whole.mass, cut.radius / whole.radius, 1e-12, "the mass inside its cut");
+  for (const au of [0.1, 0.3, 0.6]) {
+    near(cut.surfaceAt(au * AU, 0) / whole.surfaceAt(au * AU, 0), 1, 0.1, `surface at ${au} AU`);
+  }
+  assert.ok(cut.end < whole.end && cut.spreading < whole.spreading, "it ends sooner");
+  assert.equal(cut.surfaceAt(cut.rim * 1.01, 0), 0);
+  const far = gasDiskOf(sunny, cloud, 0.5, 0.5, { ...round, orbit: 1000 * AU });
+  assert.equal(far.mass, whole.mass);
+  assert.equal(far.end, whole.end);
+});
+
+test("the shorter of the two disks of a pair lives near six tenths of the longer, as Monin and others find", () => {
+  const ratios: number[] = [];
+  for (const share of [0.2, 0.4, 0.6, 0.8, 1]) {
+    for (const au of [20, 50, 100]) {
+      for (const stretch of [0, 0.25, 0.5]) {
+        const light = share * SUN_MASS;
+        const star = (mass: number) => ({
+          mass,
+          glow: (time: number) => lifeIn(mass, 0, Math.max(time, SPREAD_LIT)).glow,
+        });
+        const orbit = au * AU;
+        const [heavy, lighter] = [
+          gasDiskOf(star(SUN_MASS), cloudOf(9), 0.5, 0.5, { mass: light, orbit, stretch }),
+          gasDiskOf(star(light), cloudOf(9), 0.5, 0.5, { mass: SUN_MASS, orbit, stretch }),
+        ];
+        ratios.push(Math.min(heavy.end, lighter.end) / Math.max(heavy.end, lighter.end));
+      }
+    }
+  }
+  const mean = ratios.reduce((sum, ratio) => sum + ratio, 0) / ratios.length;
+  assert.ok(mean > 0.6 / 1.5 && mean < 0.6 * 1.5, `the mean ratio ${mean}`);
 });

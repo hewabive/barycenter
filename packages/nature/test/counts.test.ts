@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { digestOf } from "../census/digest.ts";
+import { pairsSheet } from "../census/pairs.ts";
 import {
   BODY_ROWS,
   ROWS,
@@ -145,5 +146,5 @@ test("the sheet says what it was made from and each number with what it is of", 
   const empirical = headOf({ code: "ab", rows: "cd" }, "first", 1500, "empirical");
   assert.match(empirical, /^Made by `pnpm census --layout empirical` .* empirical layout\.$/);
   assert.ok(lines.some((line) => line.startsWith("| `solid` | 7 | 12 345 `bodies` | ")));
-  assert.equal(lines.length, ROWS.length + 5);
+  assert.equal(lines.length, ROWS.length + 5 + pairsSheet(tally).length);
 });

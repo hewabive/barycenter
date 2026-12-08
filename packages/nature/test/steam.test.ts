@@ -528,14 +528,14 @@ test("steam outlasts its light by the time its water takes to give back its heat
     assert.ok(years > 6e4 && years < 1e6, `${bars} bar, ${years} years`);
   }
   const kindAt = (age: number) => {
-    const system = sketchSystem(1033, { star: null, age: age * GIGAYEAR });
-    const body = system.bodies.find(({ name }) => name === "Kedoa");
+    const system = sketchSystem(52, { star: null, age: age * GIGAYEAR });
+    const body = system.bodies.find(({ name }) => name === "Nomir");
     assert.ok(body);
     return classOf(body.physics);
   };
-  assert.equal(kindAt(0.12), "steam world");
-  assert.equal(kindAt(0.13), "steam world");
-  assert.equal(kindAt(0.14), "ocean world");
+  assert.equal(kindAt(0.06), "steam world");
+  assert.equal(kindAt(0.063), "steam world");
+  assert.equal(kindAt(0.068), "ocean world");
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", () => {
@@ -801,8 +801,8 @@ test("steam reaches 0.1 bar as high as its own warmth holds it up, under what st
 });
 
 test("a steam world is drawn to the top of its steam and cut with it", () => {
-  const { bodies, unit } = surveySystem(576, { star: null, age: 0.01 * GIGAYEAR });
-  const body = bodies.find(({ name }) => name === "Tatua");
+  const { bodies, unit } = surveySystem(230, { star: null, age: 0.01 * GIGAYEAR });
+  const body = bodies.find(({ name }) => name === "Ardos");
   const limb = body?.physics.limb;
   assert.ok(body !== undefined && limb !== undefined);
   const ground = body.physics.radius / EARTH_RADIUS;

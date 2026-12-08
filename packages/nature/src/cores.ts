@@ -1,6 +1,7 @@
 import { type Mixture, metalsOf } from "./cloud.ts";
 import { TURBULENCE } from "./disks.ts";
 import {
+  bornWithinOf,
   type GasDisk,
   gasOpacityOf,
   type Heats,
@@ -1055,11 +1056,11 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
   let plain = 0;
   for (let cell = 0; cell < cells; cell++) {
     const middle = Real.exp(inner + (cell + 0.5) * step);
-    const ring = shapeOf(middle) * 2 * Math.PI * middle * middle * step;
+    const ring = middle > disk.rim ? 0 : shapeOf(middle) * 2 * Math.PI * middle * middle * step;
     plain += ring;
     held.push(held[cell] + ring * condensedAt(middle));
   }
-  const scale = plain > 0 ? (whole * disk.mass) / plain : 0;
+  const scale = plain > 0 ? (whole * bornWithinOf(disk, disk.rim)) / plain : 0;
   for (let cell = 0; cell <= cells; cell++) {
     held[cell] *= scale;
   }
