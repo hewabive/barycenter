@@ -26,7 +26,7 @@ The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm
 - Its inputs there: every row of Kepler's planets, `hsu`, `seen`, `periods`, `apart` and `heavier`, and of their valley, `valley-1.29` to `valley`, as HM-C was fit to their periods and radii, as they are and less a valley falling with the period to the power 0.10 (He and Ford 2026, their section 2.3.2 and equation 31); and those its giants draw from, `giants-300`, `giants-30`, every `orbit`, `iron-slope` (Johnson and others 2010), `stretch` and `round`.
 - Beside: `valley-fall`, whose power they hold fixed, and `desert`, of which their fit holds the planets from 3 days. Held: the iron rows (Fulton and others 2021, their figure 8), `hot` (Wright and others 2012), the free planets, the tie to giants and `scatter` below.
 - On [the sheet of stars](../generated/forming-stars-layer.md) its inputs are the rows of Dressing and Charbonneau (2015) of 1 to 4 Earth radii and of Hardegree-Ullman and others (2019), and those of Johnson and others (2010) and Wolthoff and others (2022) its giants draw from; Ghezzi and others (2018), Montet and others (2014) and Bryant and others (2023) are held.
-- Over 0.1 to 0.6 Suns its giants give 2.0 percent of M dwarfs one of 1 to 13 Jupiters inside 20 AU, 3.3 times under the 6.5 ± 3.0 of Montet and others, as light lays them close (issue #175). Not mended.
+- Over 0.1 to 0.6 Suns its giants give 2.0 percent of M dwarfs one of 1 to 13 Jupiters inside 20 AU, 3.3 times under the 6.5 ± 3.0 of Montet and others, as light lays them close (issue #175), as the process layout lays them; the empirical layout lays them in AU ([layout](layout.md), Giants of the empirical layout).
 
 ## The tie to giants
 

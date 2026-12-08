@@ -42,6 +42,13 @@ const HOT = [0.1, 10];
 const IMAGED_MASS = [5, 13];
 const IMAGED_REACH = [10, 100];
 const DWARF_MASS = [13, 80];
+const M_DWARFS = [0.1, 0.64];
+const WIDE_MASS = [1, 13];
+const WIDE_REACH = 20;
+const LOW_STARS = [0.088, 0.71];
+const JUPITER_RADII = 11.21;
+const HOT_SIZES = [0.6, 2];
+const HOT_DAYS = [1, 10];
 const FGK = [3900, 7500];
 const HAB = [4800, 6300];
 const HAB_SIZE = [0.5, 1.5];
@@ -354,6 +361,40 @@ const starRows: BodyRow[] = [
       planetsOf(seen).some(
         (planet) =>
           within(planet.mass / JUPITER_MASS, IMAGED_MASS) && within(reach(planet), IMAGED_REACH),
+      ),
+  },
+  {
+    id: "stars-m",
+    of: "stars-prime",
+    says: "Those of 0.1 to 0.64 Suns.",
+    holds: ({ physics }) => within(physics.mass / SUN_MASS, M_DWARFS),
+  },
+  {
+    id: "stars-m-giant",
+    of: "stars-m",
+    says: "Those with a planet of 1 to 13 Jupiters inside 20 AU.",
+    holds: (seen) =>
+      planetsOf(seen).some(
+        (planet) => within(planet.mass / JUPITER_MASS, WIDE_MASS) && reach(planet) < WIDE_REACH,
+      ),
+  },
+  {
+    id: "stars-low",
+    of: "stars-prime",
+    says: "Those of 0.088 to 0.71 Suns.",
+    holds: ({ physics }) => within(physics.mass / SUN_MASS, LOW_STARS),
+  },
+  {
+    id: "stars-low-hot",
+    of: "stars-low",
+    says: "Those with a planet of 0.6 to 2 Jupiter radii on an orbit of 1 to 10 days.",
+    holds: (seen) =>
+      planetsOf(seen).some(
+        (planet) =>
+          radii(planet) >= HOT_SIZES[0] * JUPITER_RADII &&
+          radii(planet) <= HOT_SIZES[1] * JUPITER_RADII &&
+          days(planet) >= HOT_DAYS[0] &&
+          days(planet) <= HOT_DAYS[1],
       ),
   },
   {

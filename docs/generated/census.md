@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 54c39cad0708cd50, by the rows of `packages/nature/census` a6cd0d0643535770: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 583ddeea8ee93497, by the rows of `packages/nature/census` ba56c524b045e271: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -105,6 +105,10 @@ Made by `pnpm census` from `packages/nature/src` 54c39cad0708cd50, by the rows o
 | `stars-surveyed-dwarf` | 17 | 1 272 `stars-surveyed` | Those with a body of 13 to 80 Jupiters from 10 to 100 AU, born as a star or in the disk. |
 | `stars-imaging` | 230 | 1 272 `stars-surveyed` | Those of 1.5 to 5 Suns. |
 | `stars-imaging-far` | 2 | 230 `stars-imaging` | Those with a planet of 5 to 13 Jupiters from 10 to 100 AU. |
+| `stars-m` | 907 | 1 702 `stars-prime` | Those of 0.1 to 0.64 Suns. |
+| `stars-m-giant` | 8 | 907 `stars-m` | Those with a planet of 1 to 13 Jupiters inside 20 AU. |
+| `stars-low` | 1 016 | 1 702 `stars-prime` | Those of 0.088 to 0.71 Suns. |
+| `stars-low-hot` | 1 | 1 016 `stars-low` | Those with a planet of 0.6 to 2 Jupiter radii on an orbit of 1 to 10 days. |
 | `fgk` | 527 | 1 702 `stars-prime` | Those from 3900 to 7500 K. |
 | `fgk-inner-1` | 40 | 527 `fgk` | Those with one planet of 1 Earth radius or more on orbits shorter than 100 days. |
 | `fgk-inner-2` | 123 | 527 `fgk` | Those with two or three planets of 1 Earth radius or more on orbits shorter than 100 days. |

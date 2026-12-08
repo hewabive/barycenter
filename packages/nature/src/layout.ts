@@ -961,9 +961,13 @@ function* layerOf(
     lean: 0,
     node: 0,
   }));
-  const giants = giantsOf(centre, world, dice.zone, others).giants.filter(
-    ({ mass }) => mass <= most,
-  );
+  const giants = giantsOf(
+    centre,
+    world,
+    dice.zone,
+    others,
+    empirical ? "au" : "light",
+  ).giants.filter(({ mass }) => mass <= most);
   const conditioned = innerAmongOf(centre, [...others, ...giants], world, dice.zone, least);
   const inner = conditioned.planets.filter(({ mass }) => mass <= most);
   const temperate = (

@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN } from "../forming/seen.ts";
-import { innerEdgeOf } from "../src/architecture.ts";
+import { GIANT_ORBITS, innerEdgeOf } from "../src/architecture.ts";
 import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
 import {
+  ASTRONOMICAL_UNIT,
   EARTH_MASS,
   EARTH_RADIUS,
   type Sketch,
+  SUN_GLOW,
   SUN_MASS,
   sketchSystem,
   starborn,
@@ -177,4 +179,36 @@ test("the empirical layout keeps of the ladder only its brown dwarf and lays eac
     }
   }
   assert.ok(cold > 0);
+});
+
+test("the empirical layout lays the giants of stars of every mass in AU, the process layer where the star gives the Sun's light, and builds their systems", () => {
+  const span = (reach: number) => [
+    GIANT_ORBITS.from * reach * (1 - 1e-12),
+    GIANT_ORBITS.reach * reach,
+  ];
+  let giants = 0;
+  let planets = 0;
+  for (const suns of [0.1, 0.3, 0.6, 1.6, 2.5]) {
+    for (const seed of [4, 5, 6]) {
+      const zone = zoneOf(seed, hostOf(suns, 1));
+      const where = `seed ${seed}, ${suns} Suns`;
+      const [least, most] = span(ASTRONOMICAL_UNIT);
+      for (const { kind, orbit } of placedIn(zone, seed, "empirical")) {
+        if (kind === "giant") {
+          giants++;
+          assert.ok(orbit >= least && orbit < most, where);
+        }
+      }
+      if (suns > 2) {
+        const [low, high] = span(Math.sqrt(zone.centre.glow / SUN_GLOW) * ASTRONOMICAL_UNIT);
+        for (const { kind, orbit } of placedIn(zone, seed, "process")) {
+          assert.ok(kind !== "giant" || (orbit >= low && orbit < high), where);
+        }
+      }
+      const system = sketchSystem(seed, { star: suns * SUN_MASS, layout: "empirical" });
+      assert.ok(system.bodies.length > 0, where);
+      planets += system.bodies.filter(({ physics }) => !starborn(physics)).length;
+    }
+  }
+  assert.ok(giants >= 5 && planets > 0, `${giants} giants`);
 });

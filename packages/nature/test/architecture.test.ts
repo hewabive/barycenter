@@ -22,6 +22,7 @@ import {
   GIANT_MASSES,
   GIANT_ORBITS,
   type Giant,
+  type GiantDraw,
   giantGroundsOf,
   giantRateOf,
   giantsOf,
@@ -728,6 +729,146 @@ test("giants drawn beside other bodies are Hill stable with their neighbours amo
     }
   }
   assert.deepEqual(giantsOf(star, 9, 0, others), draws[9]);
+});
+
+const MEASURED_DRAWS = 10000;
+const MONTET = { suns: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6], share: 0.065, error: 0.03, reach: 20 };
+const BRYANT = { suns: [0.174, 0.34, 0.565], rate: 0.00194, error: 0.00072, days: [1, 10] };
+const JOHNSON_BINS = [
+  { suns: 0.4, share: 0.025, error: 0.009 },
+  { suns: 1.6, share: 0.11, error: 0.02 },
+];
+const JOHNSON_SUN = { share: 0.065, error: 0.007 };
+const WOLTHOFF = { share: 0.128, error: 0.027, days: [89, 3168], least: 0.8 };
+
+const starAt = (suns: number) => {
+  const mass = suns * SUN_MASS;
+  const { glow, heat } = kindled(mass, 0.3 * GIGAYEAR, createRandom(7));
+  return { mass, heat, glow, iron: 0 };
+};
+const measuredFor = (suns: number) =>
+  Array.from({ length: MEASURED_DRAWS }, (_, world) => giantsOf(starAt(suns), world, 0, [], "au"));
+const hostingOf = (draws: GiantDraw[], keep: (giant: Giant) => boolean) =>
+  draws.filter(({ giants }) => giants.some(keep)).length / draws.length;
+const daysOf = (giant: Giant, mass: number) =>
+  (2 * Math.PI * Math.sqrt(giant.orbit ** 3 / (GRAVITY * mass))) / DAY;
+const pullOf = (giant: Giant, mass: number) =>
+  (giant.mass / mass) * Math.sqrt((GRAVITY * mass) / giant.orbit);
+
+test("in the empirical layout giants lie in AU round every star, and in the process layout where it gives the Sun's light", () => {
+  for (let world = 0; world < 2000; world++) {
+    assert.deepEqual(giantsOf(SUN_STAR, world, 0, [], "au"), giantsOf(SUN_STAR, world, 0));
+  }
+  for (const suns of [0.3, 2]) {
+    const star = starAt(suns);
+    const lit = Math.sqrt(star.glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
+    const [measured, light] = (["au", "light"] as const).map((scale) =>
+      Array.from({ length: 2000 }, (_, world) => giantsOf(star, world, 0, [], scale)).flatMap(
+        ({ giants }) => giants,
+      ),
+    );
+    assert.ok(measured.length > 0 && light.length > 0, `${suns} Suns`);
+    assert.ok(
+      measured.every(
+        ({ orbit, carried }) =>
+          orbit >= GIANT_ORBITS.from * ASTRONOMICAL_UNIT * (1 - 1e-12) &&
+          orbit < GIANT_ORBITS.reach * ASTRONOMICAL_UNIT &&
+          carried === orbit > GIANT_ORBITS.fit * ASTRONOMICAL_UNIT,
+      ),
+      `${suns} Suns in AU`,
+    );
+    assert.ok(
+      light.every(
+        ({ orbit, carried }) =>
+          orbit >= GIANT_ORBITS.from * lit * (1 - 1e-12) &&
+          orbit < GIANT_ORBITS.reach * lit &&
+          carried === orbit > GIANT_ORBITS.fit * lit * (1 + 1e-12),
+      ),
+      `${suns} Suns by light`,
+    );
+  }
+  const counted = (suns: number) => {
+    const star = starAt(suns);
+    return giantRateOf(star, "au") * countedShareOf(star.mass, star.glow, "au");
+  };
+  const sun = counted(1);
+  for (const suns of [0.2, 0.4, 1.6]) {
+    within(counted(suns) / sun / suns ** JOHNSON_POWERS[0], [1 - 1e-9, 1 + 1e-9], `${suns} Suns`);
+  }
+});
+
+test("the empirical giants of M dwarfs meet Montet and others 2014 and the hot ones Bryant and others 2023", () => {
+  const montet =
+    MONTET.suns
+      .map((suns) =>
+        hostingOf(
+          measuredFor(suns),
+          (giant) =>
+            giant.mass >= JUPITER_MASS &&
+            giant.mass < 13 * JUPITER_MASS &&
+            giant.orbit < MONTET.reach * ASTRONOMICAL_UNIT,
+        ),
+      )
+      .reduce((sum, share) => sum + share, 0) / MONTET.suns.length;
+  within(
+    montet,
+    [MONTET.share - MONTET.error, MONTET.share + MONTET.error],
+    "stars of 0.1 to 0.6 Suns with a body of 1 to 13 Jupiters inside 20 AU, their section 4.1",
+  );
+  const hot =
+    BRYANT.suns
+      .map((suns) => {
+        const mass = suns * SUN_MASS;
+        const draws = measuredFor(suns);
+        return (
+          draws.reduce(
+            (sum, { giants }) =>
+              sum +
+              giants.filter((giant) => {
+                const days = daysOf(giant, mass);
+                return days >= BRYANT.days[0] && days <= BRYANT.days[1];
+              }).length,
+            0,
+          ) / draws.length
+        );
+      })
+      .reduce((sum, rate) => sum + rate, 0) / BRYANT.suns.length;
+  within(
+    hot,
+    [BRYANT.rate - BRYANT.error, BRYANT.rate + BRYANT.error],
+    "giants of 30 Earths or more on orbits of 1 to 10 days round 0.088 to 0.71 Suns, their table 4, the middles of its three bins",
+  );
+});
+
+test("the empirical giants keep the rise of Johnson and others 2010 and the peak of Wolthoff and others 2022", () => {
+  const johnsonOf = (suns: number) =>
+    hostingOf(
+      measuredFor(suns),
+      (giant) =>
+        giant.orbit < JOHNSON_COUNT.within * ASTRONOMICAL_UNIT &&
+        pullOf(giant, suns * SUN_MASS) > JOHNSON_COUNT.pull,
+    );
+  const sun = johnsonOf(1);
+  for (const { suns, share, error } of JOHNSON_BINS) {
+    const theirs = share / JOHNSON_SUN.share;
+    const spread =
+      theirs * Math.sqrt((error / share) ** 2 + (JOHNSON_SUN.error / JOHNSON_SUN.share) ** 2);
+    within(johnsonOf(suns) / sun, [theirs - spread, theirs + spread], `${suns} Suns over a Sun`);
+  }
+  const [middle] = WOLTHOFF_BELL;
+  const peak = hostingOf(measuredFor(middle), (giant) => {
+    const days = daysOf(giant, middle * SUN_MASS);
+    return (
+      giant.mass >= WOLTHOFF.least * JUPITER_MASS &&
+      days >= WOLTHOFF.days[0] &&
+      days <= WOLTHOFF.days[1]
+    );
+  });
+  within(
+    peak,
+    [WOLTHOFF.share - WOLTHOFF.error, WOLTHOFF.share + WOLTHOFF.error],
+    "a giant of 0.8 Jupiters or more at 89 to 3168 days at 1.68 Suns, their equation 6",
+  );
 });
 
 test("free planets follow Sumi and others 2023, their equation 15, in each power of ten of mass", () => {

@@ -177,6 +177,8 @@ export interface Centre {
 
 export type Ground = "fit" | "carried" | "unread" | "contested";
 
+export type GiantScale = "light" | "au";
+
 export interface Grounds {
   star: Ground;
   iron: Ground;
@@ -851,9 +853,12 @@ function heavierShareOf(mass: number): number {
   return 1 - below / whole;
 }
 
-export function countedShareOf(mass: number, glow: number): number {
+const reachOf = (glow: number, scale: GiantScale) =>
+  scale === "au" ? ASTRONOMICAL_UNIT : Math.sqrt(glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
+
+export function countedShareOf(mass: number, glow: number, scale: GiantScale = "light"): number {
   const { low, step, sums } = orbitTable;
-  const reach = Math.sqrt(glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
+  const reach = reachOf(glow, scale);
   let share = 0;
   for (let at = 0; at < ORBIT_STEPS; at++) {
     const orbit = Real.exp(low + (at + 0.5) * step) * reach;
@@ -876,9 +881,9 @@ export function starFactorOf(suns: number): number {
     : Real.pow(middle, power) * Real.exp(-0.5 * Real.pow((suns - middle) / width, 2));
 }
 
-export function giantRateOf(star: Centre): number {
+export function giantRateOf(star: Centre, scale: GiantScale = "light"): number {
   const [, iron] = JOHNSON_POWERS;
-  const counted = Math.max(Number.MIN_VALUE, countedShareOf(star.mass, star.glow));
+  const counted = Math.max(Number.MIN_VALUE, countedShareOf(star.mass, star.glow, scale));
   return (
     ((GIANTS_A_STAR * orbitTable.share * SUN_COUNTED) / counted) *
     starFactorOf(star.mass / SUN_MASS) *
@@ -911,8 +916,14 @@ export function poissonOf(rate: number, chance: number): number {
 
 const giantSeedOf = (world: number, zone: number) => mixedOf(world ^ LAYER_SALT, zone, GIANTS);
 
-function giantSetOf(seed: number, attempt: number, count: number, star: Centre): Giant[] {
-  const reach = Math.sqrt(star.glow / SUN_GLOW) * ASTRONOMICAL_UNIT;
+function giantSetOf(
+  seed: number,
+  attempt: number,
+  count: number,
+  star: Centre,
+  scale: GiantScale,
+): Giant[] {
+  const reach = reachOf(star.glow, scale);
   return Array.from({ length: count }, (_, slot): Giant => {
     const random = streamOf(seed, SET, attempt, slot);
     const [placed, weighed, stretched, turned] = [
@@ -951,15 +962,16 @@ export function giantsOf(
   world: number,
   zone: number,
   others: Orbiting[] = [],
+  scale: GiantScale = "light",
 ): GiantDraw {
   const seed = giantSeedOf(world, zone);
-  const rate = giantRateOf(star);
+  const rate = giantRateOf(star, scale);
   const grounds = giantGroundsOf(star);
   let count = poissonOf(rate, streamOf(seed, COUNT).next());
   let [redrawn, crowded, lowered, attempt] = [0, 0, 0, 0];
   while (count > 0) {
     for (let tried = 0; tried < TRIES.giants; tried++, attempt++) {
-      const giants = giantSetOf(seed, attempt, count, star);
+      const giants = giantSetOf(seed, attempt, count, star, scale);
       if (giants.slice(1).every((outer, at) => hillStable(giants[at], outer, star.mass))) {
         if (besideOf(giants, others, star.mass)) {
           return { rate, giants, redrawn, crowded, lowered, grounds };
