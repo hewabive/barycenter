@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 878c420ef5f0a8eb, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` b763314866902a24, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -44,16 +44,16 @@ Made by `pnpm census` from `packages/nature/src` 878c420ef5f0a8eb, by the rows o
 | `methane-1` | 989 | 28 297 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 753 | 28 297 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
 | `dioxide-0.1` | 2 466 | 28 297 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
-| `thin` | 21 927 | 28 297 `solid` | Solid bodies under less than 10 mbar of air. |
-| `thin-100m` | 9 333 | 21 927 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-100m-iced` | 9 155 | 9 333 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
-| `thin-100m-warm` | 14 | 9 333 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-1km` | 9 249 | 21 927 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-1km-iced` | 9 143 | 9 249 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-1km-warm` | 4 | 9 249 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-10km` | 8 564 | 21 927 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-10km-iced` | 8 551 | 8 564 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-10km-warm` | 0 | 8 564 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin` | 21 929 | 28 297 `solid` | Solid bodies under less than 10 mbar of air. |
+| `thin-100m` | 9 335 | 21 929 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-100m-iced` | 9 157 | 9 335 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
+| `thin-100m-warm` | 14 | 9 335 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-1km` | 9 251 | 21 929 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-1km-iced` | 9 145 | 9 251 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-1km-warm` | 4 | 9 251 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-10km` | 8 566 | 21 929 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-10km-iced` | 8 553 | 8 566 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-10km-warm` | 0 | 8 566 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `walked` | 7 895 | 28 297 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
 | `zone` | 483 | 28 297 `solid` | Solid bodies of 0.1 to 10 Earths with 10^-5 of their mass or more as water outside their rock, between the runaway greenhouse for their mass and the maximum greenhouse of Kopparapu and others (2014) of a star on the main sequence of 2600 to 7200 K. |
 | `zone-open` | 149 | 483 `zone` | Those with 10 mbar of air or more and open water, below 330 K. |

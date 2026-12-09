@@ -40,14 +40,6 @@ interface Read {
   taken: Map<string, Taken>;
 }
 
-const QUIET_PAST_TIP_265 = [
-  "seed 223 own star, Hanois",
-  "seed 223 own star, Oltuis",
-  "seed 223 own star, Keis",
-  "seed 223 own star, Momir",
-  "seed 223 own star, Eltus",
-];
-const ROUND_QUIET_PAST_TIP_265 = ["seed 223 own star, Ridoon"];
 const LOST_YOUNG_266 = ["seed 223 own star, Molith"];
 const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map((age) => age * GIGAYEAR);
 const NEAR = 1e-6 * GIGAYEAR;
@@ -225,7 +217,6 @@ export function lastedOf(seed: number, star: number | null): Lasting {
       }
       if (
         !strayed.has(taken.name) &&
-        !QUIET_PAST_TIP_265.includes(named(taken.name)) &&
         bodyAt !== undefined &&
         bodyAt >= taken.fell + keptOf(taken, age)
       ) {
@@ -279,8 +270,7 @@ export function lastedOf(seed: number, star: number | null): Lasting {
       const hostFell = host === undefined ? undefined : read.taken.get(host.name)?.fell;
       if (hostFell !== undefined) {
         const between = (before.age + hostFell) / 2;
-        const quiet = ROUND_QUIET_PAST_TIP_265.includes(named(body.name));
-        if (!quiet && (!body.moon || traceAt(age, body.name, between) !== null)) {
+        if (!body.moon || traceAt(age, body.name, between) !== null) {
           failures.push(`${label(body.name)}: round ${body.host} as it fell, not swallowed`);
         }
         continue;

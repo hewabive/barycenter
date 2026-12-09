@@ -120,11 +120,20 @@ function shapeAlong(rows: number[][], key: number): Shape {
   return { radius, glow, widest, brightest };
 }
 
-export function mainShape(mass: number, share: number): Shape {
-  const suns = mass / SUN_MASS;
+function bracketOf(suns: number): [(typeof stars)[number], (typeof stars)[number]] {
   const found = stars.findIndex((track) => track.suns >= suns);
   const above = found < 0 ? stars.length - 1 : Math.max(1, found);
-  const [light, heavy] = [stars[above - 1], stars[above]];
+  return [stars[above - 1], stars[above]];
+}
+
+export function mainKnots(mass: number): number[] {
+  const [light, heavy] = bracketOf(mass / SUN_MASS);
+  return [...light.main, ...heavy.main].map(([key]) => key * fine);
+}
+
+export function mainShape(mass: number, share: number): Shape {
+  const suns = mass / SUN_MASS;
+  const [light, heavy] = bracketOf(suns);
   const part = Math.max(
     0,
     Math.min(1, Real.log(suns / light.suns) / Real.log(heavy.suns / light.suns)),

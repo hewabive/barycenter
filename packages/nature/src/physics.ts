@@ -806,30 +806,15 @@ function coreByGlow(suns: number, glow: number): number {
   );
 }
 
-export function lifeOf(born: number, age: number): Life {
+export interface LateStages {
+  first: Pick<Life, "radius" | "glow" | "swell" | "peak">;
+  spans: number[];
+  stages: ((share: number) => Pick<Life, "mass" | "radius" | "glow">)[];
+}
+
+export function lateStagesOf(born: number): LateStages {
   const suns = born / SUN_MASS;
   const [main, turn, climb, core, last] = stagesOf(born);
-  const dawn = starDawn(born);
-  if (age < dawn) {
-    const first = mainOf(born, dawn);
-    const early = Math.max(0, dawn / Math.max(age, DAWN_LEAST) - 1);
-    const wide = Real.cbrt(1 + DAWN_SWELL * early);
-    const settled = starHeat(first.glow, first.radius);
-    const track = (DAWN_HEAT[0] * Real.pow(suns, DAWN_HEAT[1])) / settled;
-    const cool = Math.min(1, Math.max(track, Real.pow(wide, -DAWN_WARMING)));
-    const steady = smooth(DAWN_STEADY[0], DAWN_STEADY[1], suns);
-    return {
-      mass: born,
-      radius: first.radius * wide,
-      glow: first.glow * Math.max(steady, Real.pow(wide, 2) * Real.pow(cool, 4)),
-      swell: first.radius,
-      peak: first.glow,
-      spent: 0,
-    };
-  }
-  if (age <= main) {
-    return { mass: born, ...mainOf(born, age), spent: 0 };
-  }
   const first = mainOf(born, main);
   const dwarf = first.radius / SUN_RADIUS;
   const bright = first.glow / SUN_GLOW;
@@ -889,7 +874,34 @@ export function lifeOf(born: number, age: number): Life {
       return shape(glow, from + (reddest - from) * settled, bared * settled);
     },
   ];
-  const spans = [turn, climb, core, last];
+  return { first, spans: [turn, climb, core, last], stages };
+}
+
+export function lifeOf(born: number, age: number): Life {
+  const suns = born / SUN_MASS;
+  const main = stagesOf(born)[0];
+  const dawn = starDawn(born);
+  if (age < dawn) {
+    const first = mainOf(born, dawn);
+    const early = Math.max(0, dawn / Math.max(age, DAWN_LEAST) - 1);
+    const wide = Real.cbrt(1 + DAWN_SWELL * early);
+    const settled = starHeat(first.glow, first.radius);
+    const track = (DAWN_HEAT[0] * Real.pow(suns, DAWN_HEAT[1])) / settled;
+    const cool = Math.min(1, Math.max(track, Real.pow(wide, -DAWN_WARMING)));
+    const steady = smooth(DAWN_STEADY[0], DAWN_STEADY[1], suns);
+    return {
+      mass: born,
+      radius: first.radius * wide,
+      glow: first.glow * Math.max(steady, Real.pow(wide, 2) * Real.pow(cool, 4)),
+      swell: first.radius,
+      peak: first.glow,
+      spent: 0,
+    };
+  }
+  if (age <= main) {
+    return { mass: born, ...mainOf(born, age), spent: 0 };
+  }
+  const { first, spans, stages } = lateStagesOf(born);
   let since = age - main;
   let swell = first.swell;
   let peak = first.peak;

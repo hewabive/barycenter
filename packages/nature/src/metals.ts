@@ -1,6 +1,7 @@
 import {
   coreOf,
   type Life,
+  lateStagesOf,
   lifeOf,
   mainOf,
   type Settled,
@@ -14,6 +15,7 @@ import {
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { METAL_SHIFTS } from "./shifts.ts";
+import { mainKnots } from "./stars.ts";
 
 export interface MetalStar {
   mass: number;
@@ -42,6 +44,14 @@ interface Place {
   shifts: [number, number] | null;
 }
 
+type Lit = Pick<MetalStar, "radius" | "glow">;
+
+interface Crest {
+  ages: number[];
+  widest: number[];
+  brightest: number[];
+}
+
 interface Shifts {
   spans: number[];
   marks: number[][];
@@ -54,6 +64,10 @@ const { fine, metals: METALS, young: YOUNG, stars } = METAL_SHIFTS;
 const SUN_INDEX = METALS.indexOf(0);
 const INNER = [5, 2, 0, 0];
 const FROM = [0, 6, 10, 11].map((node) => YOUNG.length + node);
+const CREST_SAMPLES = 16;
+const CREST_TURNS = 60;
+const CREST_NUDGE = 1e-9;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
 
 function slopeAt(values: number[], at: number): number {
   const step = (index: number) =>
@@ -140,19 +154,22 @@ function trackFor(born: number, metals: number): MetalTrack {
   for (const [stage, span] of spans.entries()) {
     ends.push(ends[stage] + (sun[stage + 1] - sun[stage]) * Real.pow(10, span));
   }
-  const placeOf = (age: number): Place => {
-    if (age < dawn) {
-      return { clock: age, shifts: between([...YOUNG, 0], Real.log10(age / dawn)) };
-    }
-    const stage = ends.findIndex((end, index) => index > 0 && age <= end) - 1;
-    if (stage < 0) {
-      return { clock: last + age - ends[ends.length - 1], shifts: null };
-    }
-    const share = (age - ends[stage]) / (ends[stage + 1] - ends[stage]);
+  const placeIn = (stage: number, share: number): Place => {
     const place = between(marks[stage], share);
     const alike = mixed(plain[stage], place);
     const clock = sun[stage] + (sun[stage + 1] - sun[stage]) * alike;
     return { clock, shifts: [FROM[stage] + place[0], place[1]] };
+  };
+  const stageOf = (age: number) => ends.findIndex((end, index) => index > 0 && age <= end) - 1;
+  const placeOf = (age: number): Place => {
+    if (age < dawn) {
+      return { clock: age, shifts: between([...YOUNG, 0], Real.log10(age / dawn)) };
+    }
+    const stage = stageOf(age);
+    if (stage < 0) {
+      return { clock: last + age - ends[ends.length - 1], shifts: null };
+    }
+    return placeIn(stage, (age - ends[stage]) / (ends[stage + 1] - ends[stage]));
   };
   const shiftOf = ({ shifts }: Place): [number, number] =>
     shifts === null ? [0, 0] : [mixed(light, shifts), mixed(width, shifts)];
@@ -176,9 +193,117 @@ function trackFor(born: number, metals: number): MetalTrack {
     const stage = sun.findIndex((end, index) => index > 0 && clock <= end) - 1;
     return stage < 0 ? ends[4] + clock - last : ageOf(stage, clock);
   };
-  const rims = stages.map((end) => shifted(placeOf(end)));
+  const litAt = (age: number): Lit => shifted(placeOf(age));
+  const edgeOf = (stage: number, share: 0 | 1): Lit => {
+    const [brighter, wider] = shiftOf(placeIn(stage, share));
+    const own =
+      stage === 0
+        ? mainOf(born, share === 0 ? dawn : main)
+        : lateStagesOf(born).stages[stage === 1 && share === 0 ? 0 : stage](share);
+    return { radius: own.radius * Real.pow(10, wider), glow: own.glow * Real.pow(10, brighter) };
+  };
+  const crestOf = (
+    low: number,
+    high: number,
+    inside: [number, Lit],
+    pick: (lit: Lit) => number,
+  ): [number, Lit] => {
+    let top = inside;
+    const tried = (age: number) => {
+      const lit = litAt(age);
+      top = pick(lit) > pick(top[1]) ? [age, lit] : top;
+      return pick(lit);
+    };
+    let [left, right] = [low, high];
+    let [near, far] = [right - GOLDEN * (right - left), left + GOLDEN * (right - left)];
+    let [nearValue, farValue] = [tried(near), tried(far)];
+    for (let turn = 0; turn < CREST_TURNS; turn++) {
+      if (nearValue >= farValue) {
+        [right, far, farValue] = [far, near, nearValue];
+        near = right - GOLDEN * (right - left);
+        nearValue = tried(near);
+      } else {
+        [left, near, nearValue] = [near, far, farValue];
+        far = left + GOLDEN * (right - left);
+        farValue = tried(far);
+      }
+    }
+    return top;
+  };
+  const picks = [(lit: Lit) => lit.radius, (lit: Lit) => lit.glow];
+  const crestsIn = (stage: number, carried: Lit): Crest => {
+    const [from, to] = [ends[stage], ends[stage + 1]];
+    const straight = stage === 0;
+    const inner = [
+      ...marks[stage].map((mark) => from + (to - from) * mark),
+      ...(straight ? mainKnots(born).map((share) => ageAt(dawn + share * (main - dawn))) : []),
+      ...(stage === 1 ? [stages[1]] : []),
+    ]
+      .filter((age) => age > from && age < to)
+      .sort((left, right) => left - right);
+    const knots = [from, ...inner.filter((age, index) => age > (inner[index - 1] ?? from)), to];
+    const samples = straight ? 1 : CREST_SAMPLES;
+    const ages = [from];
+    for (let index = 1; index < knots.length; index++) {
+      const [low, high] = [knots[index - 1], knots[index]];
+      for (let at = 1; at < samples; at++) {
+        ages.push(low + ((high - low) * at) / samples);
+      }
+      ages.push(high);
+    }
+    const last = ages.length - 1;
+    const found = ages.map((age, index): [number, Lit] => [
+      age,
+      index === 0 ? edgeOf(stage, 0) : index === last ? edgeOf(stage, 1) : litAt(age),
+    ]);
+    for (let index = 1; !straight && index <= last; index++) {
+      const [low, high] = [found[index - 1], found[index]];
+      const nudge = CREST_NUDGE * (high[0] - low[0]);
+      const [rising, falling] = [litAt(low[0] + nudge), litAt(high[0] - nudge)];
+      for (const pick of picks) {
+        if (pick(rising) > pick(low[1]) && pick(falling) > pick(high[1])) {
+          found.push(crestOf(low[0], high[0], pick(low[1]) > pick(high[1]) ? low : high, pick));
+        }
+      }
+    }
+    found.sort((left, right) => left[0] - right[0]);
+    const [widest, brightest]: number[][] = [[], []];
+    for (const [, { radius, glow }] of found) {
+      widest.push(Math.max(widest.at(-1) ?? carried.radius, radius));
+      brightest.push(Math.max(brightest.at(-1) ?? carried.glow, glow));
+    }
+    return { ages: found.map(([age]) => age), widest, brightest };
+  };
+  const crests: Crest[] = [];
+  const crestsTo = (stage: number): Crest => {
+    while (crests.length <= stage) {
+      const before = crests.at(-1);
+      const carried = {
+        radius: before?.widest.at(-1) ?? 0,
+        glow: before?.brightest.at(-1) ?? 0,
+      };
+      crests.push(crestsIn(crests.length, carried));
+    }
+    return crests[stage];
+  };
+  const mostTo = (age: number, { radius, glow }: Lit): [number, number] => {
+    const stage = stageOf(age);
+    const { ages, widest, brightest } = crestsTo(stage < 0 ? ends.length - 2 : stage);
+    if (stage < 0) {
+      return [widest[widest.length - 1], brightest[brightest.length - 1]];
+    }
+    let [low, high] = [0, ages.length - 1];
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (ages[middle] <= age) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return [Math.max(radius, widest[low]), Math.max(glow, brightest[low])];
+  };
   const settled = shiftOf(placeOf(dawn));
-  const finished = shiftOf(placeOf(ends[4]));
   const plainly = settledOf(born);
   const [lit, widened] = shiftOf(placeOf(ageAt(plainly.at)));
   const [glow, radius] = [plainly.glow * Real.pow(10, lit), plainly.radius * Real.pow(10, widened)];
@@ -207,15 +332,11 @@ function trackFor(born: number, metals: number): MetalTrack {
       const glow = own.glow * Real.pow(10, brighter);
       const radius = own.radius * Real.pow(10, wider);
       if (own.spent > 0) {
-        const [kept, wide] = finished;
-        return {
-          ...own,
-          swell: own.swell * Real.pow(10, wide),
-          peak: own.peak * Real.pow(10, kept),
-        };
+        const [swell, peak] = mostTo(age, own);
+        return { ...own, swell, peak };
       }
-      if (age <= stages[0]) {
-        const [kept, wide] = age < dawn ? settled : [brighter, wider];
+      if (age < dawn) {
+        const [kept, wide] = settled;
         return {
           ...own,
           glow,
@@ -224,11 +345,7 @@ function trackFor(born: number, metals: number): MetalTrack {
           peak: own.peak * Real.pow(10, kept),
         };
       }
-      let [swell, peak] = [radius, glow];
-      for (let index = 0; index < rims.length && stages[index] < age; index++) {
-        swell = Math.max(swell, rims[index].radius);
-        peak = Math.max(peak, rims[index].glow);
-      }
+      const [swell, peak] = mostTo(age, { radius, glow });
       return { ...own, glow, radius, swell, peak };
     },
   };

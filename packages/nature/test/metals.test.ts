@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { metalTrack } from "../src/metals.ts";
+import { lifeIn, metalTrack, stagesIn } from "../src/metals.ts";
 import { GIGAYEAR, lifeOf, SUN_MASS, starDawn, starStages, YEAR } from "../src/physics.ts";
+
+const ZEVES = [1.3299169713397736, 0.18369940095808387];
 
 const near = (value: number, wanted: number, off: number, what: string) =>
   assert.ok(Math.abs(value - wanted) <= off, `${what}: ${value}, not ${wanted} within ${off}`);
@@ -217,5 +219,48 @@ test("a star changes without a step as it settles and as it leaves the main sequ
         near(after.glow / before.glow, 1, 0.01, `light of ${suns} Suns at ${metals}`);
       }
     }
+  }
+});
+
+test("a star's swell and peak are the widest and brightest it has been since it settled, the tip of each stage included", () => {
+  const masses = [0.8, 1, 1.5, 2.4, 4, 9, 20, 40];
+  const stars = [
+    ZEVES,
+    ...masses.flatMap((suns) => [-1.5, -0.5, 0, 0.3, 0.5].map((metals) => [suns, metals])),
+  ];
+  for (const [suns, metals] of stars) {
+    const born = suns * SUN_MASS;
+    const ends = [starDawn(born), ...stagesIn(born, metals)];
+    const ages = [...ends.slice(-1).flatMap((end) => [1.001, 1.1, 2].map((past) => end * past))];
+    for (const [stage, end] of ends.slice(1).entries()) {
+      const from = ends[stage];
+      ages.push(...Array.from({ length: 400 }, (_, at) => from + ((end - from) * at) / 400));
+      ages.push(...[1e-9, 1e-6].flatMap((off) => [end * (1 - off), end, end * (1 + off)]));
+    }
+    let [widest, brightest] = [0, 0];
+    for (const age of ages.sort((left, right) => left - right)) {
+      const { radius, glow, swell, peak } = lifeIn(born, metals, age);
+      [widest, brightest] = [Math.max(widest, radius), Math.max(brightest, glow)];
+      const when = `${suns} Suns at ${metals}, ${age / GIGAYEAR} billion years`;
+      assert.ok(swell >= widest * (1 - 1e-12), `${when}: swell ${swell} under ${widest}`);
+      assert.ok(peak >= brightest * (1 - 1e-12), `${when}: peak ${peak} under ${brightest}`);
+    }
+  }
+});
+
+test("just past the tip of its first climb a star's swell and peak are the radius and light its tracks give it there", () => {
+  const stars = [
+    ZEVES,
+    ...[0.8, 1, 2, 3, 5].flatMap((suns) => [-1, -0.4, 0, 0.4].map((metals) => [suns, metals])),
+  ];
+  for (const [suns, metals] of stars) {
+    const born = suns * SUN_MASS;
+    const tip = stagesIn(born, metals)[2];
+    const plain = lifeOf(born, starStages(born)[2] * (1 + 1e-9));
+    const [brighter, wider] = metalTrack(born, metals).shift(tip);
+    const { swell, peak } = lifeIn(born, metals, tip * (1 + 1e-9));
+    const what = `${suns} Suns at ${metals} past its tip`;
+    near(Math.log10(swell / plain.swell) - wider, 0, 0.002, `swell of ${what}`);
+    near(Math.log10(peak / plain.peak) - brighter, 0, 0.002, `peak of ${what}`);
   }
 });
