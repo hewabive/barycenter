@@ -32,6 +32,7 @@ export interface Books {
   fled: number[];
   escaped: number;
   surfaces: Surface[];
+  laidAt: number;
   stood: Standing;
   reading: Lit | null;
   degassing: number;

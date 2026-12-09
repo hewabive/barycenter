@@ -14,6 +14,7 @@ import {
 import {
   EARTH_MASS,
   EARTH_RADIUS,
+  GIGAYEAR,
   GRAVITY,
   SUN_MASS,
   SUN_RADIUS,
@@ -307,4 +308,18 @@ test("the inside of a body in gas is read back from what the system keeps of it"
     }
   }
   assert.ok(seen > 10, `bodies in gas ${seen}`);
+});
+
+test("a steam world read just after the last step of its past cools with its white dwarf", () => {
+  const groundAt = (gigayears: number) => {
+    const { bodies } = sketched(41, { star: SUN_MASS, age: gigayears * GIGAYEAR });
+    for (const { name, physics } of bodies) {
+      assert.ok(Number.isFinite(physics.heat) && physics.heat > 0, `${name} ${physics.heat}`);
+    }
+    const steamy = bodies.find(({ name }) => name === "Zenoa");
+    assert.ok(steamy !== undefined && steamy.physics.air > 0);
+    return steamy.physics.heat;
+  };
+  const [before, read, after] = [9.0402, 9.04022216796875, 9.04025].map(groundAt);
+  assert.ok(before > read && read > after, `${before} ${read} ${after}`);
 });

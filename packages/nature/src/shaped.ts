@@ -450,6 +450,7 @@ export function shaped(
     fled: GASES.map(() => 0),
     escaped: 0,
     surfaces: [],
+    laidAt: 0,
     stood: standingOn(born, framing.radius),
     reading: null,
     degassing: EARTH_DEGASSED,
@@ -510,7 +511,8 @@ export function shaped(
         ? { ground: footOf(steam, LYING_HEAT), span: time - arose, limit, mass }
         : undefined;
     }
-    const { since, heat, air, gases, water } = before;
+    const { heat, air, gases, water } = before;
+    const since = books.laidAt;
     const ground =
       arose <= since
         ? footOf(steam, heat, (gases?.[STEAM] ?? 0) * air)
@@ -1708,6 +1710,7 @@ export function shaped(
     const node = walk.nodes[walk.nodes.length - 1];
     if (books.surfaces[books.surfaces.length - 1]?.since !== trim(node.time)) {
       books.surfaces.push(surfaceAt(node, degassed, flows, rise, power, beneath));
+      books.laidAt = node.time;
       walk.ahead();
     }
     return books.surfaces[books.surfaces.length - 1];

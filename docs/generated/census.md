@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` b93a7cd5eff5c434, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 5df2a2494c694391, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -41,9 +41,9 @@ Made by `pnpm census` from `packages/nature/src` b93a7cd5eff5c434, by the rows o
 | `oxygen-1000` | 114 | 28 459 `solid` | Solid bodies under more than 1000 bar of oxygen. |
 | `oxygen-10000` | 28 | 28 459 `solid` | Solid bodies under more than 10000 bar of oxygen. |
 | `oxygen-0.2-sea` | 4 | 278 `oxygen-0.2` | Those that are in `sea`. |
-| `methane-1` | 989 | 28 459 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
+| `methane-1` | 990 | 28 459 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 753 | 28 459 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
-| `dioxide-0.1` | 2 467 | 28 459 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
+| `dioxide-0.1` | 2 468 | 28 459 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
 | `thin` | 22 090 | 28 459 `solid` | Solid bodies under less than 10 mbar of air. |
 | `thin-100m` | 9 383 | 22 090 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
 | `thin-100m-iced` | 9 205 | 9 383 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
