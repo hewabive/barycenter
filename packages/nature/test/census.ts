@@ -13,7 +13,6 @@ export interface Census {
   bright: number;
 }
 
-const FALLING_LATE = ["seed 223, Keth"];
 const SPUN_PAST_FIGURE = ["seed 1347, Vinox"];
 
 export function censusOf(seeds: number[]): Census {
@@ -52,7 +51,7 @@ export function censusOf(seeds: number[]): Census {
       const least = starborn(host.physics)
         ? PLUNGE * (host.physics.radius + physics.radius)
         : closestOf(host.physics, physics);
-      assert.ok(near > least || FALLING_LATE.includes(label), label);
+      assert.ok(near > least, label);
       const sun = host.parent === null ? null : system.bodies[host.parent].physics;
       if (sun !== null && starborn(sun) && !starborn(host.physics)) {
         const nearest = host.physics.orbit * (1 - host.physics.stretch);

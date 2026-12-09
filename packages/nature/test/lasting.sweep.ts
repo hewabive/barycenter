@@ -5,14 +5,15 @@ import type { Lasting } from "./lasting.ts";
 import { spread } from "./spread.ts";
 
 const ISSUES = [10, 12, 22, 26, 158, 587];
+const OWN_ISSUES = [223];
 const WINDOW = Array.from({ length: 40 }, (_, at) => at + 1);
 const lastingIn = (name: string, seeds: number[]) =>
   spread<Lasting[]>(new URL("./lasting.ts", import.meta.url), name, seeds, 3);
 
-test("a body read at one age is at every later one a body, swallowed, freed, gathered or lost by a rule, and the list of what a star swallowed names only bodies that were", async () => {
+test("a body read at one age is at every later one a body, swallowed, freed, gathered or lost by a rule, it falls at one time whatever age it is read at, and the list of what a star swallowed names only bodies that were", async () => {
   const parts = [
     ...(await lastingIn("lastingAtSunOf", [...new Set([...ISSUES, ...WINDOW])])),
-    ...(await lastingIn("lastingOf", WINDOW)),
+    ...(await lastingIn("lastingOf", [...WINDOW, ...OWN_ISSUES])),
   ].flat();
   const sumOf = (key: "reads" | "falls" | "losses" | "swung") =>
     parts.reduce((total, part) => total + part[key], 0);

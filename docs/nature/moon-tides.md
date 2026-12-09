@@ -24,3 +24,4 @@
 ## Known wrong
 
 - A moon laid for every age can go missing while its planet is wider than the widest read for it at the ages that widest is sampled at, and come back as the planet shrinks: Kerais of seed 78, a moon of Taveth round the Sun whose nearest point lies at 6.15·10^7 m, is missing at 0.0049 and 0.00505 billion years, while Taveth is 4.47·10^7 m wide, and a body again at 0.0051. Issue #263.
+- Molith of seed 223, a moon of Kevex round its own star, is a body at 0.001 billion years and gone at 0.003, neither swallowed, freed nor gathered, lost by no rule here. Issue #266.

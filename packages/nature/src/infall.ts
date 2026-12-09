@@ -12,6 +12,7 @@ const ROUND_LEAST = 1e-4;
 const FAR = 20;
 const SPREAD = [0.25, 0.5, 0.75];
 const HALVINGS = 24;
+const FALL_HALVINGS = 40;
 const TORN_BARE = 2.44;
 const TORN_WRAPPED = 1 / 0.49;
 
@@ -205,11 +206,19 @@ export function sinkerOf(
   own: Rounding | null = null,
 ): Sinker {
   const born = track.born;
-  const dense = (time: number) => densityOf(body.mass, body.width?.(time) ?? body.radius);
   const torn = body.fluid ? TORN_WRAPPED : TORN_BARE;
-  const tear = (star: Node) =>
-    star.radius *
-    Math.max(PLUNGE, torn * Real.cbrt(densityOf(star.mass, star.radius) / dense(star.at)));
+  const inside = (point: Point): boolean => {
+    if (point.time < track.dawn) {
+      return false;
+    }
+    const { mass, radius } = track.life(point.time);
+    const width = body.width?.(point.time) ?? body.radius;
+    const least = Math.max(
+      PLUNGE * (radius + width),
+      radius * torn * Real.cbrt(densityOf(mass, radius) / densityOf(body.mass, width)),
+    );
+    return ((point.orbit * born) / mass) * (1 - point.stretch) <= least;
+  };
   const opened =
     own === null ? Math.max(track.dawn, since) : Math.min(track.dawn, Math.max(0, own.from));
   const swing = (at: number, oval: number) =>
@@ -278,25 +287,53 @@ export function sinkerOf(
       index,
     });
   };
+  const reachOf = (from: Point, until: number, nodes: Node[]): Point => {
+    let last = from;
+    while (last.time < until) {
+      const index = placed(last, nodes);
+      if (index >= nodes.length - 1) {
+        break;
+      }
+      last = stepped(last, nodes, index, Math.min(until, nodes[index + 1].at));
+    }
+    return last;
+  };
+  const crossing = (last: Point, next: Point, nodes: Node[]): number => {
+    if (last.time < track.dawn) {
+      return next.time;
+    }
+    let low = last.time;
+    let high = next.time;
+    for (let halving = 0; halving < FALL_HALVINGS; halving++) {
+      const middle = (low + high) / 2;
+      if (inside(reachOf(last, middle, nodes))) {
+        high = middle;
+      } else {
+        low = middle;
+      }
+    }
+    return high;
+  };
   const walked = (until: number) => {
     const nodes = nodesTo(until);
     const stop = Math.min(until, track.end);
+    if (trail.length === 1 && fell === null && inside(trail[0])) {
+      fell = trail[0].time;
+    }
     for (;;) {
       const last = trail[trail.length - 1];
       if (fell !== null || last.time >= stop) {
         return;
       }
       const index = placed(last, nodes);
-      const star = starAt(nodes, index, last.time);
-      const near = ((last.orbit * born) / star.mass) * (1 - last.stretch);
-      if (last.time >= track.dawn && near <= tear(star)) {
-        fell = last.time;
-        return;
-      }
       if (index >= nodes.length - 1) {
         return;
       }
-      trail.push(stepped(last, nodes, index, Math.min(track.end, nodes[index + 1].at)));
+      const next = stepped(last, nodes, index, Math.min(track.end, nodes[index + 1].at));
+      trail.push(next);
+      if (inside(next)) {
+        fell = crossing(last, next, nodes);
+      }
     }
   };
   const lastBy = (age: number): number => {
@@ -316,16 +353,24 @@ export function sinkerOf(
   const pointAt = (age: number): Point => {
     walked(age);
     const until = Math.min(age, fell ?? age, track.end);
-    const nodes = nodesTo(age);
-    let last = trail[lastBy(until)];
-    while (last.time < until) {
-      const index = placed(last, nodes);
-      if (index >= nodes.length - 1) {
-        break;
+    return reachOf(trail[lastBy(until)], until, nodesTo(age));
+  };
+  const spanTo = (age: number): Point[] => {
+    walked(age);
+    const kept = fell === null ? trail : trail.slice(0, lastBy(fell) + 1);
+    const ended =
+      fell !== null && kept[kept.length - 1].time < fell ? [...kept, pointAt(fell)] : kept;
+    let low = 0;
+    let high = ended.length - 1;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (ended[middle].time >= age) {
+        high = middle;
+      } else {
+        low = middle + 1;
       }
-      last = stepped(last, nodes, index, Math.min(until, nodes[index + 1].at));
     }
-    return last;
+    return ended.slice(0, low + 1);
   };
   const trailTo = (age: number): Point[] => {
     if (age <= opened || quiet(age)) {
@@ -384,7 +429,7 @@ export function sinkerOf(
       return gains;
     },
     first(age, test) {
-      const open = age > opened ? trailTo(age) : [];
+      const open = age <= opened ? [] : quiet(age) ? trail.slice(0, 1) : spanTo(age);
       const still = open.length > 1 ? [] : [{ ...trail[0], time: age }];
       const seen = [{ ...trail[0], time: 0 }, ...open, ...still];
       const holds = (point: Mark, index: number) =>
@@ -410,7 +455,8 @@ export function sinkerOf(
           low = middle;
         }
       }
-      return between(high);
+      const mark = between(high);
+      return mark.time <= age ? mark : null;
     },
   };
 }

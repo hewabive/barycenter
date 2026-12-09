@@ -923,14 +923,11 @@ function laid(world: number, plan: Plan): Laid {
     };
   };
   const plunging =
-    (born: number, body: Physics, far: (time: number) => number, widest: number) =>
+    (born: number, body: Physics, far: (time: number) => number) =>
     (mark: Mark, star: () => Sun): boolean => {
       const { mass, radius } = star();
       const near = ((mark.orbit * born) / mass) * (1 - mark.stretch);
       const torn = tornAt(radius, densityOf(mass, radius), densityOf(body.mass, body.radius));
-      if (near - widest > torn) {
-        return false;
-      }
       const reach = far(mark.time);
       return reach > 0 && near - reach <= torn;
     };
@@ -1239,17 +1236,15 @@ function laid(world: number, plan: Plan): Laid {
       }
       return fate.fell || fate.lost ? 0 : fate.orbit * (1 + oval);
     };
-    const widestAt = (age: number) => Math.max(born, course(age)?.orbit ?? born) * (1 + oval);
     if (moon.shared !== null) {
       draft.loose = (age) => {
         if (draft.gone) {
           return;
         }
-        const widest = widestAt(age);
-        const mark = sinking.sinker.first(age, ({ orbit, stretch, time }) => {
-          const hold = SHARE_REST * share * orbit * (1 - stretch);
-          return hold < widest && hold < farAt(time);
-        });
+        const mark = sinking.sinker.first(
+          age,
+          ({ orbit, stretch, time }) => SHARE_REST * share * orbit * (1 - stretch) < farAt(time),
+        );
         draft.gone = mark !== null && mark.time < endedAt(host);
       };
       return;
@@ -1258,12 +1253,9 @@ function laid(world: number, plan: Plan): Laid {
       if (draft.freed !== null || draft.gone) {
         return;
       }
-      const widest = widestAt(age);
-      const torn = ({ orbit, stretch, time }: Mark) => {
-        const hold = MOON_HOLD * share * orbit * (1 - stretch);
-        return hold < widest && hold < farAt(time);
-      };
-      const plunges = plunging(trackFor(sun).born, moon.physics, farAt, widest);
+      const torn = ({ orbit, stretch, time }: Mark) =>
+        MOON_HOLD * share * orbit * (1 - stretch) < farAt(time);
+      const plunges = plunging(trackFor(sun).born, moon.physics, farAt);
       const found = sinking.sinker.first(age, (point, star) => torn(point) || plunges(point, star));
       const ended = endedAt(host);
       const lifted =
@@ -2231,7 +2223,7 @@ function laid(world: number, plan: Plan): Laid {
               return;
             }
             const reach = spotAt(Math.min(age, fell ?? age)) ?? 0;
-            const plunges = plunging(trackFor(sun).born, sprig.physics, () => reach, reach);
+            const plunges = plunging(trackFor(sun).born, sprig.physics, () => reach);
             const dive = reach > 0 ? sinking.sinker.first(age, plunges) : null;
             if (dive !== null && dive.time < endedAt(id) && sprig.aboard?.(dive.time)) {
               sprig.gone = true;

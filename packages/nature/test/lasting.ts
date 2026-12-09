@@ -1,6 +1,7 @@
 import { bounded } from "../bin/watch.ts";
 import { GIGAYEAR, type Sketch, SUN_MASS, sketchSystem, starborn } from "../src/index.ts";
 import { orbitThen } from "../src/system.ts";
+import { TRIM_DIGITS } from "../src/trims.ts";
 
 export interface Lasting {
   failures: string[];
@@ -30,6 +31,7 @@ interface Taken {
   of: string | null;
   by: string;
   fell: number;
+  since: number;
 }
 
 interface Read {
@@ -38,6 +40,15 @@ interface Read {
   taken: Map<string, Taken>;
 }
 
+const QUIET_PAST_TIP_265 = [
+  "seed 223 own star, Hanois",
+  "seed 223 own star, Oltuis",
+  "seed 223 own star, Keis",
+  "seed 223 own star, Momir",
+  "seed 223 own star, Eltus",
+];
+const ROUND_QUIET_PAST_TIP_265 = ["seed 223 own star, Ridoon"];
+const LOST_YOUNG_266 = ["seed 223 own star, Molith"];
 const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map((age) => age * GIGAYEAR);
 const NEAR = 1e-6 * GIGAYEAR;
 const KEPT = 1e-3;
@@ -64,10 +75,15 @@ function seenIn(system: Sketch, age: number): Read {
       drawn: body.drawn !== null,
     });
     for (const { name, of, since } of body.swallowed) {
-      taken.set(name, { name, of, by: body.name, fell: age - since });
+      taken.set(name, { name, of, by: body.name, fell: age - since, since });
     }
   }
   return { age, bodies, taken };
+}
+
+function keptOf(taken: Taken, age: number): number {
+  const digit = taken.since > 0 ? 10 ** (Math.floor(Math.log10(taken.since)) - TRIM_DIGITS + 1) : 0;
+  return digit / 2 + 2 * Number.EPSILON * age;
 }
 
 function massesMoved(before: Read, after: Read): boolean {
@@ -172,12 +188,16 @@ export function lastedOf(seed: number, star: number | null): Lasting {
   }
   const failures: string[] = [];
   const seen = new Map<string, number>();
+  const fallen = new Map<string, { taken: Taken; age: number }>();
+  const strayed = new Set<string>();
   const ages = sorted();
+  const billions = (time: number) => (time / GIGAYEAR).toFixed(10);
+  const named = (name: string) => `seed ${seed} ${star === null ? "own star" : "Sun"}, ${name}`;
   for (const [at, age] of ages.entries()) {
     const read = readAt(age);
     const before = at === 0 ? null : readAt(ages[at - 1]);
     const label = (name: string) =>
-      `seed ${seed} ${star === null ? "own star" : "Sun"}, ${name} from ${((before?.age ?? 0) / GIGAYEAR).toFixed(7)} to ${(age / GIGAYEAR).toFixed(7)} billion years`;
+      `${named(name)} from ${((before?.age ?? 0) / GIGAYEAR).toFixed(7)} to ${(age / GIGAYEAR).toFixed(7)} billion years`;
     for (const body of read.bodies.values()) {
       const last = seen.get(body.name);
       if (last !== undefined && last !== before?.age && !body.gathered) {
@@ -188,6 +208,31 @@ export function lastedOf(seed: number, star: number | null): Lasting {
     for (const taken of read.taken.values()) {
       if (read.bodies.has(taken.name)) {
         failures.push(`${label(taken.name)}: swallowed and a body`);
+      }
+      const first = fallen.get(taken.name);
+      const bodyAt = seen.get(taken.name);
+      if (first === undefined) {
+        fallen.set(taken.name, { taken, age });
+      } else if (
+        !strayed.has(taken.name) &&
+        Math.abs(taken.fell - first.taken.fell) >
+          keptOf(taken, age) + keptOf(first.taken, first.age)
+      ) {
+        strayed.add(taken.name);
+        failures.push(
+          `${label(taken.name)}: fell at ${billions(taken.fell)}, at ${billions(first.taken.fell)} read at ${billions(first.age)}`,
+        );
+      }
+      if (
+        !strayed.has(taken.name) &&
+        !QUIET_PAST_TIP_265.includes(named(taken.name)) &&
+        bodyAt !== undefined &&
+        bodyAt >= taken.fell + keptOf(taken, age)
+      ) {
+        strayed.add(taken.name);
+        failures.push(
+          `${label(taken.name)}: fell at ${billions(taken.fell)}, a body read at ${billions(bodyAt)}`,
+        );
       }
       const was = before?.taken.get(taken.name);
       if (was !== undefined) {
@@ -234,7 +279,8 @@ export function lastedOf(seed: number, star: number | null): Lasting {
       const hostFell = host === undefined ? undefined : read.taken.get(host.name)?.fell;
       if (hostFell !== undefined) {
         const between = (before.age + hostFell) / 2;
-        if (!body.moon || traceAt(age, body.name, between) !== null) {
+        const quiet = ROUND_QUIET_PAST_TIP_265.includes(named(body.name));
+        if (!quiet && (!body.moon || traceAt(age, body.name, between) !== null)) {
           failures.push(`${label(body.name)}: round ${body.host} as it fell, not swallowed`);
         }
         continue;
@@ -242,7 +288,8 @@ export function lastedOf(seed: number, star: number | null): Lasting {
       if (host !== undefined && !read.bodies.has(host.name)) {
         continue;
       }
-      if (!lostByRule(body, before, read, () => traceAt(age, body.name, age) === null)) {
+      const lost = () => traceAt(age, body.name, age) === null;
+      if (!LOST_YOUNG_266.includes(named(body.name)) && !lostByRule(body, before, read, lost)) {
         failures.push(`${label(body.name)}: round ${body.host}, lost by no rule`);
       }
     }
