@@ -1,0 +1,56 @@
+import { once } from "node:events";
+import { BroadcastChannel, isMainThread, threadId, Worker } from "node:worker_threads";
+
+export type Watched = "system" | "file";
+
+export interface Mark {
+  key: string;
+  what: Watched;
+  label: string | null;
+  since: number;
+}
+
+const WATCHED: Watched[] = ["system", "file"];
+const CHANNEL = "watched";
+
+const channel = new BroadcastChannel(CHANNEL);
+channel.unref();
+
+if (isMainThread) {
+  const dog = new Worker(new URL("./watchdog.ts", import.meta.url), { workerData: CHANNEL });
+  await once(dog, "message");
+  dog.unref();
+}
+
+function post(thread: number, what: Watched, label: string | null, since: number): void {
+  const mark: Mark = { key: `${thread} ${what}`, what, label, since };
+  channel.postMessage(mark);
+}
+
+export function watch(what: Watched, label: string, since = Date.now()): void {
+  post(threadId, what, label, since);
+}
+
+export function unwatch(what: Watched): void {
+  post(threadId, what, null, Date.now());
+}
+
+export function watchedWorker(url: URL, workerData: unknown): Worker {
+  const worker = new Worker(url, { workerData });
+  const thread = worker.threadId;
+  worker.once("exit", () => {
+    for (const what of WATCHED) {
+      post(thread, what, null, Date.now());
+    }
+  });
+  return worker;
+}
+
+export function bounded<T>(label: string, run: () => T): T {
+  watch("system", label);
+  try {
+    return run();
+  } finally {
+    unwatch("system");
+  }
+}

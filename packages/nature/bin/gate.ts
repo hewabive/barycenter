@@ -16,6 +16,7 @@ import {
 } from "../gate/compare.ts";
 import { BODIES, STRETCHES, type Stretch, textsOf } from "../gate/rows.ts";
 import { sketchSystem } from "../src/index.ts";
+import { bounded } from "./watch.ts";
 
 type Bodied = keyof typeof BODIES;
 type Group = Bodied | "hash" | "time";
@@ -108,7 +109,9 @@ function write(text: string): Promise<void> {
 function timed(): number {
   const start = performance.now();
   for (let seed = 1; seed <= TIMED; seed++) {
-    sketchSystem(seed, { star: null });
+    bounded(`sketchSystem(${seed}, { star: null }) in the group time of pnpm gate`, () =>
+      sketchSystem(seed, { star: null }),
+    );
   }
   return (performance.now() - start) / 1000;
 }

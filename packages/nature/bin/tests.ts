@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { TESTED } from "./tested.ts";
 
 export interface Group {
   threads: number;
@@ -174,6 +175,7 @@ export function groupRan({ threads, kept, files }: Group, flags: string[]): Prom
       "--test",
       "--test-isolation=none",
       "--heap-growing-percent=30",
+      ...TESTED,
       ...flags,
       ...files.map((name) => `test/${name}${ENDING}`),
     ],

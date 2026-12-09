@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { summed, type Tally, tallyOf } from "../census/rows.ts";
 import { type Chosen, headOf, SETS, SHEETS, seedsOf, sheetOf, sourceNow } from "../census/sheet.ts";
 import { LAID_FROM, type LaidFrom } from "../src/index.ts";
+import { bounded } from "./watch.ts";
 
 const PARTS = 4;
 const SYSTEMS = 1500;
@@ -116,7 +117,13 @@ async function make(head: string): Promise<void> {
 if (values.part !== undefined) {
   const part = Number(values.part);
   const seeds = seedsOf(set, systems).filter((_, at) => at % PARTS === part);
-  process.stdout.write(JSON.stringify(tallyOf(seeds, layout)));
+  const tallies = seeds.map((seed) =>
+    bounded(
+      `sketchSystem(${seed}, { star: null, layout: "${layout}" }) counted by pnpm census`,
+      () => tallyOf([seed], layout),
+    ),
+  );
+  process.stdout.write(JSON.stringify(summed(tallies)));
 } else {
   const head = headOf(sourceNow(), set, systems, layout);
   if (values.check) {

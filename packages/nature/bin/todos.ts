@@ -1,0 +1,16 @@
+import { relative } from "node:path";
+import type { TestEvent } from "node:test/reporters";
+
+export default async function* todosPassed(
+  events: AsyncIterable<TestEvent>,
+): AsyncGenerator<string> {
+  for await (const event of events) {
+    if (event.type !== "test:pass" || event.data.todo === undefined || event.data.todo === false) {
+      continue;
+    }
+    process.exitCode = 1;
+    const { name, file, line } = event.data;
+    const where = `${relative(process.cwd(), file ?? "")}:${line ?? 0}`;
+    yield `\ntodo passed: "${name}" at ${where} no longer shows its fault\n`;
+  }
+}

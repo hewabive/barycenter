@@ -5,7 +5,7 @@ import { availableParallelism } from "node:os";
 import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { diskOf } from "../forming/disks.ts";
 import { ladderOf } from "../forming/ladder.ts";
 import { layerOf } from "../forming/layer.ts";
@@ -29,6 +29,7 @@ import {
 } from "../forming/rows.ts";
 import { DISKS, type Disk, type Host, hostOf, ironsOf } from "../forming/seen.ts";
 import { STAR_DISKS, STARS, type StarJudged, starJudgedOf, starLinesOf } from "../forming/stars.ts";
+import { bounded, watchedWorker } from "./watch.ts";
 
 interface Laying {
   shown: string;
@@ -142,16 +143,24 @@ function headNow(layout: LayoutName, stars = false): string {
 }
 
 function partOf(part: number, parts: number, layout: LayoutName): Disk[] {
+  const command = LAYOUTS[layout].command;
   return Array.from({ length: DISKS }, (_, seed) => seed)
     .filter((seed) => seed % parts === part)
-    .map((seed) => LAYOUTS[layout].diskOf(seed));
+    .map((seed) =>
+      bounded(`the disk of seed ${seed} in ${command}`, () => LAYOUTS[layout].diskOf(seed)),
+    );
 }
 
 function starPartOf(part: number, parts: number, layout: LayoutName): Disk[][] {
-  return HOSTS.map((host) =>
+  const command = `${LAYOUTS[layout].command} --stars`;
+  return HOSTS.map((host, at) =>
     Array.from({ length: STAR_DISKS }, (_, seed) => seed)
       .filter((seed) => seed % parts === part)
-      .map((seed) => LAYOUTS[layout].diskOf(seed, host)),
+      .map((seed) =>
+        bounded(`the disk of seed ${seed} round ${STARS[at]} Suns in ${command}`, () =>
+          LAYOUTS[layout].diskOf(seed, host),
+        ),
+      ),
   );
 }
 
@@ -168,12 +177,8 @@ async function inParts<T>(
   parts: number,
   here: () => T,
 ): Promise<T[]> {
-  const workers = Array.from(
-    { length: parts - 1 },
-    (_, index) =>
-      new Worker(new URL(import.meta.url), {
-        workerData: { part: index + 1, parts, layout, stars },
-      }),
+  const workers = Array.from({ length: parts - 1 }, (_, index) =>
+    watchedWorker(new URL(import.meta.url), { part: index + 1, parts, layout, stars }),
   );
   const together = Promise.all(
     workers.map(

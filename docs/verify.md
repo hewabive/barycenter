@@ -29,6 +29,14 @@ Commands from the root of the repository. Nothing here changes a file unless the
 - Bounds in the gate are facts and are never loosened to pass; a bound that names an issue is what the model meets today.
 - An answer that depends on the length of a step is a fault. Bodies at a threshold that do not settle when the step is halved are among the `twins` of the gate.
 
+## A hang and a todo that passes
+
+- A system that never ends fails the command that made it. `bounded` (`bin/watch.ts` in `packages/nature`) marks each system of `pnpm census`, of the groups `hash` and `time` of `pnpm gate`, each body or system of its other groups, each disk of every forming sheet and each seed `spread` hands a task, and a thread of the same process (`bin/watchdog.ts`) stops the process when one outlives its bound, printing it with its seed and plan, its row or its task. The generator itself has no timer.
+- A system may take 120 s (`SYSTEM_SECONDS`), five times the slowest measured on b5ca744 with each command alone on eight processors: 24 s, the survey of seed 511 in `censusOf` of `pnpm sweeps`. The slowest elsewhere: 15 s, seed 511 in `pnpm census`; 7 s in the empirical layout; 8 s, seed 27 of `wrecksOf` in the check; 3 s in `pnpm gate`; 2.3 s, a disk of `pnpm forming`.
+- A test file may take 1800 s (`FILE_SECONDS`), three times the slowest: 586 s, `census.sweep.ts` in `pnpm sweeps`; in the check 267 s, `rings.test.ts` in its group. Its time runs from its first test to the first test of the next file, the loading of a group's files as one. Every test file of `pnpm quick`, `pnpm check` and `pnpm sweeps`, in every package, runs with `bin/watched.ts` loaded first, which marks the file and the test that runs.
+- A bound is a guard of the checks, not of the model: one passed is a hang to find, by running what it names alone. Raise a bound only for a cost the code meant, measured again as here.
+- A todo whose test passes fails the run: the reporter `bin/todos.ts` prints its name, file and line. Its fault no longer shows there. Look for the fault on other bodies: where it shows, pin the todo there, its text saying what that body reads, and tell its issue; where it is gone, tell the issue with the evidence, and the todo becomes a plain test when the issue closes. Never change the claim or the bounds of the test to keep it failing.
+
 ## The forming sheet
 
 - Each row of published data is bounded on the data: their value within a factor of two in each bin, or their published span. A bound is never loosened and never set at what the model meets.

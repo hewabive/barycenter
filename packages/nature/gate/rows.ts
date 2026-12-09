@@ -1,3 +1,4 @@
+import { bounded } from "../bin/watch.ts";
 import { EARTH_OCEAN } from "../src/carbon.ts";
 import {
   classOf,
@@ -33,6 +34,10 @@ function read(physics: Physics): Cell[] {
     value < TRACE ? 0 : Number(value.toPrecision(DIGITS)),
   );
   return [classOf(physics), Number(physics.heat.toPrecision(HEAT_DIGITS)), ...shares];
+}
+
+function laidFor<T>(what: string, group: string, detail: number, lay: () => T): T {
+  return bounded(`${what} of pnpm gate --group ${group} at detail ${detail}`, lay);
 }
 
 interface Rock {
@@ -160,17 +165,20 @@ function measured(detail: number): Row[] {
   return WATERS.flatMap((water) =>
     ROCKS.map((rock) => {
       const { name, suns, age, light, earths } = rock;
-      const body = probeOf({
-        suns,
-        age: age * GIGAYEAR,
-        light,
-        earths,
-        water,
-        tied: true,
-        seed: SEED,
-        detail,
-      });
-      return { name: `${name} ${water}`, cells: read(body), bounds: bareBounds(rock, water) };
+      const row = `${name} ${water}`;
+      const body = laidFor(`the row "${row}"`, "measured", detail, () =>
+        probeOf({
+          suns,
+          age: age * GIGAYEAR,
+          light,
+          earths,
+          water,
+          tied: true,
+          seed: SEED,
+          detail,
+        }),
+      );
+      return { name: row, cells: read(body), bounds: bareBounds(rock, water) };
     }),
   );
 }
@@ -239,17 +247,21 @@ const LONE: Lone[] = [
 function solar(detail: number): Row[] {
   const lone = LONE.map(({ name, oceans, water, bounds, ...rest }) => {
     const gathered = oceans === undefined ? water : oceansOf(oceans, rest.earths);
-    const body = probeOf({
-      ...rest,
-      suns: 1,
-      age: SOLAR_AGE,
-      vigor: 0.7,
-      detail,
-      ...(gathered === undefined ? {} : { water: gathered }),
-    });
+    const body = laidFor(`the row "${name}"`, "solar", detail, () =>
+      probeOf({
+        ...rest,
+        suns: 1,
+        age: SOLAR_AGE,
+        vigor: 0.7,
+        detail,
+        ...(gathered === undefined ? {} : { water: gathered }),
+      }),
+    );
     return { name, cells: read(body), ...(bounds === undefined ? {} : { bounds }) };
   });
-  const { home, bodies } = createSystem(1);
+  const { home, bodies } = laidFor('the row "Earth living"', "solar", detail, () =>
+    createSystem(1),
+  );
   const living: Row = {
     name: "Earth living",
     cells: read(bodies[home].physics),
@@ -276,9 +288,12 @@ function venus(detail: number): Row[] {
   return [false, true].flatMap((tied) =>
     OCEANS.map((oceans) => {
       const water = oceansOf(oceans, VENUS.earths);
-      const body = probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED, detail });
+      const row = `${tied ? "tied" : "free"} ${oceans} oceans`;
+      const body = laidFor(`the row "${row}"`, "venus", detail, () =>
+        probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED, detail }),
+      );
       const bounds = !tied && oceans === LIKE_EARTH ? VENUS_BOUNDS : [];
-      return { name: `${tied ? "tied" : "free"} ${oceans} oceans`, cells: read(body), bounds };
+      return { name: row, cells: read(body), bounds };
     }),
   );
 }
@@ -634,10 +649,13 @@ const TWINS: Twin[] = [
 
 function twins(detail: number): Row[] {
   return TWINS.flatMap(({ name, own, ages, ...probe }) =>
-    ages.map((age) => ({
-      name: age === null ? name : `${name} ${age}`,
-      cells: read(probeOf({ ...probe, age: (age ?? own) * GIGAYEAR, marked: true, detail })),
-    })),
+    ages.map((age) => {
+      const row = age === null ? name : `${name} ${age}`;
+      const body = laidFor(`the row "${row}"`, "twins", detail, () =>
+        probeOf({ ...probe, age: (age ?? own) * GIGAYEAR, marked: true, detail }),
+      );
+      return { name: row, cells: read(body) };
+    }),
   );
 }
 
@@ -645,7 +663,11 @@ const REMADE = ["R0", "tuned"] as const;
 
 function made(detail: number): Row[] {
   return REMADE.flatMap((run) =>
-    Object.entries(remadeOf(RUNS[run], SOLAR_NOW, detail)).map(([body, physics]) => ({
+    Object.entries(
+      laidFor(`the rows of run ${run}`, "made", detail, () =>
+        remadeOf(RUNS[run], SOLAR_NOW, detail),
+      ),
+    ).map(([body, physics]) => ({
       name: `${run} ${body}`,
       cells: read(physics),
     })),
@@ -675,23 +697,33 @@ function counted(from: number, to: number): number[] {
   return Array.from({ length: to - from }, (_, at) => from + at);
 }
 
+function hashed(call: string, lay: () => Sketch): Sketch {
+  return bounded(`${call} in the group hash of pnpm gate`, lay);
+}
+
 function* laid(stretch: Stretch): Generator<Sketch> {
   if (stretch !== "survey") {
     const [from, to] =
       stretch === "sketch 1" ? [1, SKETCHED / 2 + 1] : [SKETCHED / 2 + 1, SKETCHED + 1];
     for (const seed of counted(from, to)) {
-      yield sketchSystem(seed, { star: null });
+      yield hashed(`sketchSystem(${seed}, { star: null })`, () =>
+        sketchSystem(seed, { star: null }),
+      );
     }
     return;
   }
   for (const seed of counted(1, SURVEYED + 1)) {
     for (const age of READ_AT) {
-      yield surveySystem(seed, { star: null, age: age * HASHED_GIGAYEAR });
+      const plan = { star: null, age: age * HASHED_GIGAYEAR };
+      yield hashed(`surveySystem(${seed}, { star: null, age: ${plan.age} })`, () =>
+        surveySystem(seed, plan),
+      );
     }
   }
   for (const seed of counted(1, SURVEYED + 1)) {
     for (const suns of STARS) {
-      yield surveySystem(seed, { star: suns * HASHED_SUN });
+      const plan = { star: suns * HASHED_SUN };
+      yield hashed(`surveySystem(${seed}, { star: ${plan.star} })`, () => surveySystem(seed, plan));
     }
   }
 }

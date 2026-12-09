@@ -1,5 +1,6 @@
 import { parentPort, workerData } from "node:worker_threads";
+import { ranOn, type Share } from "./spread.ts";
 
-const { task, name, seeds } = workerData as { task: string; name: string; seeds: number[] };
-const run = (await import(task))[name] as (seeds: number[]) => unknown;
-parentPort?.postMessage(run(seeds));
+const share = workerData as Share;
+const run = (await import(share.task))[share.name] as (seeds: number[]) => unknown;
+parentPort?.postMessage(ranOn(share, run));
