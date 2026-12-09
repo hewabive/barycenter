@@ -3,10 +3,12 @@ import {
   type Physics,
   type Plan,
   type Sketch,
+  STAR_LEAST,
   type Survey,
   sketchSystem,
   starborn,
   surveySystem,
+  type Zoned,
 } from "../src/index.ts";
 import { densityOf } from "../src/physics.ts";
 import { tornAt } from "../src/tides.ts";
@@ -88,4 +90,67 @@ export function sketched(seed: number, plan: Plan): Sketch {
 
 export function surveyed(seed: number, plan: Plan): Survey {
   return madeOf(seed, plan).survey;
+}
+
+interface LaidStar {
+  name: string;
+  mass: number;
+  orbit: number;
+  parent: LaidStar | null;
+  kin: LaidStar[];
+  levels: Zoned[];
+}
+
+export interface Coined {
+  zone: Zoned;
+  level: number;
+  under: boolean;
+  nearest: { mass: number; orbit: number } | null;
+  stellar: number | null;
+}
+
+export function coinedOf(zones: Zoned[]): Coined[] {
+  const stars: LaidStar[] = [];
+  let at = 0;
+  const read = (parent: LaidStar | null): LaidStar => {
+    const first = zones[at];
+    const { mass, orbit } = first.centre;
+    const star: LaidStar = { name: first.star, mass, orbit, parent, kin: [], levels: [first] };
+    stars.push(star);
+    at++;
+    while (at < zones.length && !zones[at].pair && zones[at].star !== star.name) {
+      star.kin.push(read(star));
+      const next = zones[at];
+      if (next?.star !== star.name || !next.pair) {
+        throw new Error(`${star.name}: a zone round its group follows each companion`);
+      }
+      star.levels.push(next);
+      at++;
+    }
+    return star;
+  };
+  if (zones.length > 0) {
+    read(null);
+  }
+  if (at !== zones.length) {
+    throw new Error("every zone belongs to one star");
+  }
+  const stellar = (star: LaidStar) => star.mass >= STAR_LEAST;
+  return stars.flatMap((star) =>
+    star.levels.map((zone, level) => {
+      const outer = star.kin.slice(level);
+      const above = star.parent === null ? null : { mass: star.parent.mass, orbit: star.orbit };
+      let apart = outer.find(stellar)?.orbit ?? null;
+      for (let node = star; apart === null && node.parent !== null; node = node.parent) {
+        apart = stellar(node.parent) ? node.orbit : null;
+      }
+      return {
+        zone,
+        level,
+        under: star.parent !== null && level > 0,
+        nearest: outer[0] ?? above,
+        stellar: apart,
+      };
+    }),
+  );
 }

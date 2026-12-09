@@ -354,6 +354,8 @@ export interface Zoned {
   star: string;
   by: "module" | "layer";
   pair: boolean;
+  centre: { mass: number; orbit: number };
+  companion: number | null;
   free: Freed;
   ledger: Ledger | null;
 }
@@ -484,6 +486,7 @@ function laid(world: number, plan: Plan): Laid {
               : prime;
   const root: Star = { ...starOf(mass, prime, random), tilt: 0 };
   const first = root.physics;
+  const stellar = (one: Star) => one.physics.mass >= STAR_LEAST;
   const spans = (star: Star, hold: number, held: Mate | null): Span[] => {
     const within = { mass: star.physics.mass, glow: star.physics.glow };
     return Array.from({ length: star.kin.length + 1 }, (_, level) => {
@@ -1342,7 +1345,9 @@ function laid(world: number, plan: Plan): Laid {
   };
   let trojans = rare.next() < TROJAN_PLANETS;
 
-  const laidZones: { id: number; pair: boolean; layout: Zoning }[] = [];
+  const laidZones: Array<
+    Pick<Zoned, "pair" | "centre" | "companion"> & { id: number; layout: Zoning }
+  > = [];
   const lay = (zone: Zone): { belts: Disk[]; row: Row[] } => {
     const star = zone.centre;
     const row: Row[] = [];
@@ -2606,7 +2611,8 @@ function laid(world: number, plan: Plan): Laid {
       placing = laying.next(mine.mass);
     }
     const layout = placing.value;
-    laidZones.push({ id: zone.around, pair: zone.pair, layout });
+    const centre = { mass: star.mass, orbit: star.orbit };
+    laidZones.push({ id: zone.around, pair: zone.pair, centre, companion: zone.companion, layout });
     zone.scattered = layout.scattered;
     for (const at of layout.belted) {
       belted.add(row[at].draft);
@@ -2629,6 +2635,7 @@ function laid(world: number, plan: Plan): Laid {
     lamps: Beacon[],
     bound: number,
     held: Mate | null,
+    apart: number,
   ): number => {
     const id = drafts.length;
     const spin = youngSpins.next();
@@ -2708,10 +2715,7 @@ function laid(world: number, plan: Plan): Laid {
         span.mate,
       );
       const closing = Math.min(bound, quickOf(span.before), quickOf(span.next));
-      const companion = Math.min(
-        span.next?.physics.orbit ?? Number.POSITIVE_INFINITY,
-        parent !== null && level === 0 ? star.physics.orbit : Number.POSITIVE_INFINITY,
-      );
+      const companion = star.kin.slice(level).find(stellar)?.physics.orbit ?? apart;
       const zone: Zone = {
         scattered: false,
         centre: span.centre,
@@ -2761,18 +2765,23 @@ function laid(world: number, plan: Plan): Laid {
           slant: 0,
         };
         const giving = [...beaconsFrom(level + 1), centre];
-        inside = emit(span.next, id, room, given, giving, quickOf(span.next), {
-          mass: span.centre.mass,
-          orbit,
-          stretch,
-        });
+        inside = emit(
+          span.next,
+          id,
+          room,
+          given,
+          giving,
+          quickOf(span.next),
+          { mass: span.centre.mass, orbit, stretch },
+          stellar(star) ? orbit : apart,
+        );
       }
     }
     const belts = post.belts.flat().sort((left, right) => left.inner - right.inner);
     drafts[id].physics = { ...drafts[id].physics, disks: belts };
     return id;
   };
-  emit(root, null, open, 0, [], Number.POSITIVE_INFINITY, null);
+  emit(root, null, open, 0, [], Number.POSITIVE_INFINITY, null, Number.POSITIVE_INFINITY);
   const gainsOf = (draft: Draft, moment: number): Gain[] =>
     draft.sinking === null || (draft.fell === null && (draft.gone || draft.absent))
       ? []
@@ -4102,10 +4111,12 @@ function laid(world: number, plan: Plan): Laid {
     heat: trim(heat),
     forced: finished[near].physics.stretch,
   }));
-  const zones = laidZones.map(({ id, pair, layout }) => ({
+  const zones = laidZones.map(({ id, pair, centre, companion, layout }) => ({
     star: names[id],
     by: layout.by,
     pair,
+    centre,
+    companion,
     free: layout.free,
     ledger: layout.ledger,
   }));

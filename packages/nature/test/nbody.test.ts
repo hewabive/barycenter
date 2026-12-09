@@ -12,6 +12,7 @@ import {
   type Member,
   SUN_MASS,
   SUN_RADIUS,
+  starborn,
 } from "../src/index.ts";
 import { surveyed } from "./systems.ts";
 
@@ -144,7 +145,9 @@ test("a run leaves out the bodies quicker than its cut and those named absent", 
   const slow = jacobi.years.reduce((sum, year) => sum + (year >= ladder[1] ? 1 : 0), 0);
   const run = evolve(jacobi, { cut: ladder[1], span: 10 * ladder[1] });
   assert.equal(run.bodies, slow);
-  const planet = system.bodies.findIndex((body) => body.parent === 0);
+  const planet = system.bodies.findIndex(
+    (body, at) => body.parent === 0 && !starborn(body.physics) && jacobi.years[at] >= ladder[1],
+  );
   const fewer = evolve(jacobi, { cut: ladder[1], span: 10 * ladder[1], absent: new Set([planet]) });
   assert.ok(fewer.bodies < run.bodies);
   assert.ok(fewer.tracks.every((track) => track.body !== planet));

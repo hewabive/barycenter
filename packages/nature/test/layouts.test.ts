@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN } from "../forming/seen.ts";
-import { GIANT_ORBITS, innerEdgeOf } from "../src/architecture.ts";
+import { GIANT_ORBITS, innerEdgeOf, suppressionOf } from "../src/architecture.ts";
 import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
 import {
@@ -10,6 +10,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   type Sketch,
+  STAR_LEAST,
   SUN_GLOW,
   SUN_MASS,
   sketchSystem,
@@ -19,6 +20,7 @@ import {
 } from "../src/index.ts";
 import { diceOf, type LaidFrom, layoutOf, type Placed } from "../src/layout.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
+import { coinedOf } from "./systems.ts";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const UNMODULED = [31, 33, 37];
@@ -211,4 +213,27 @@ test("the empirical layout lays the giants of stars of every mass in AU, the pro
     }
   }
   assert.ok(giants >= 5 && planets > 0, `${giants} giants`);
+});
+
+test("the S_bin coin of a zone reads its nearest stellar companion at every level, never a brown dwarf, in the seeds of issue #239 (Moe and Kratter 2021)", () => {
+  const coined = (seed: number) => {
+    const zones = zonesOf(sketchSystem(seed, { star: null, layout: "empirical" }));
+    const all = coinedOf(zones);
+    for (const { zone, level, stellar } of all) {
+      assert.equal(zone.companion, stellar, `seed ${seed}, ${zone.star} at level ${level}`);
+    }
+    return { first: zones[0].star, all };
+  };
+  const lone = coined(267);
+  const round = lone.all.filter(({ zone }) => zone.star === lone.first);
+  assert.ok(round.every(({ zone }) => suppressionOf(zone.companion ?? undefined) === 1));
+  assert.ok(round.some(({ nearest }) => nearest !== null && nearest.mass < STAR_LEAST));
+  for (const seed of [657, 703]) {
+    const groups = coined(seed).all.filter(({ under }) => under);
+    assert.ok(groups.length > 0, `seed ${seed}`);
+    for (const { zone } of groups) {
+      assert.equal(zone.companion, zone.centre.orbit, `seed ${seed}, ${zone.star}`);
+      assert.ok(suppressionOf(zone.companion ?? undefined) < 1, `seed ${seed}, ${zone.star}`);
+    }
+  }
 });
