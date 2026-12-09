@@ -65,6 +65,18 @@ export interface Draft {
   widest?: number;
   rider?: Rider;
   pulls?: (age: number) => Pull[];
+  path?: Path;
+  lost?: Lost;
+}
+
+export interface Path {
+  from: number;
+  at: (time: number) => Drift;
+}
+
+export interface Lost {
+  at: number;
+  fell: boolean;
 }
 
 export interface Spell {

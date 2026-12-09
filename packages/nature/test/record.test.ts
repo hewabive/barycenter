@@ -604,10 +604,10 @@ test("a swinging orbit is swept over its cycle as it goes, and over as many as a
   };
   const swept = sweptOf(start, axis, 0, 2000);
   const size = ({ x, y, z }: { x: number; y: number; z: number }) => Math.hypot(x, y, z);
-  const { period, widest } = swung(start, axis, 0, 300, 0.999);
+  const { period, widest } = swung(start, axis, 0, 300);
   assert.ok(period !== null);
   for (const time of [1, 5, 12, 20, 60, 150]) {
-    const { e } = swung(start, axis, 0, time, 0.999);
+    const { e } = swung(start, axis, 0, time);
     assert.ok(Math.abs(swept.oval(time) - size(e)) < 0.02, `${time}: ${swept.oval(time)}`);
   }
   let sum = 0;

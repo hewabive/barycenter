@@ -120,7 +120,6 @@ interface Swing {
   e: Vector;
   widest: number;
   period: number | null;
-  reached: number | null;
 }
 
 export function swung(
@@ -128,13 +127,11 @@ export function swung(
   axis: Vector,
   relativity: number,
   span: number,
-  limit: number,
 ): Swing {
   const run = (until: number, watch: boolean) => {
     let { j, e } = start;
     let time = 0;
     let widest = Math.sqrt(dot(e, e));
-    let reached: number | null = null;
     let last = widest;
     let rising = false;
     const peaks: number[] = [];
@@ -144,9 +141,6 @@ export function swung(
       time += step;
       const size = Math.sqrt(dot(e, e));
       widest = Math.max(widest, size);
-      if (reached === null && size >= limit) {
-        reached = time;
-      }
       if (watch && rising && size < last && last > CYCLE_PEAK * widest) {
         peaks.push(time);
         if (peaks.length === 2) {
@@ -156,7 +150,7 @@ export function swung(
       rising = size > last;
       last = size;
     }
-    return { j, e, widest, reached, peaks, time };
+    return { j, e, widest, peaks, time };
   };
   const first = run(Math.min(span, CYCLE_MOST), true);
   const [one, two] = first.peaks;
@@ -165,7 +159,7 @@ export function swung(
   }
   const period = two - one;
   const again = run(one + ((span - one) % period), false);
-  return { j: again.j, e: again.e, widest: first.widest, period, reached: first.reached };
+  return { j: again.j, e: again.e, widest: first.widest, period };
 }
 
 export interface Swept {

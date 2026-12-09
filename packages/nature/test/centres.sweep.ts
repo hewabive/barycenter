@@ -239,7 +239,7 @@ test("the cycles of Kozai and Lidov trade the lean of an orbit for its stretch",
       },
       e: { x: 1e-3, y: 0, z: 0 },
     };
-    return swung(start, axis, relativity, 300, 0.999);
+    return swung(start, axis, relativity, 300);
   };
   for (const degrees of [45, 60, 75, 85]) {
     const most = Math.sqrt(1 - (5 / 3) * Math.cos((degrees * Math.PI) / 180) ** 2);

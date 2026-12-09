@@ -1,0 +1,259 @@
+import { bounded } from "../bin/watch.ts";
+import { GIGAYEAR, type Sketch, SUN_MASS, sketchSystem, starborn } from "../src/index.ts";
+import { orbitThen } from "../src/system.ts";
+
+export interface Lasting {
+  failures: string[];
+  reads: number;
+  falls: number;
+  losses: number;
+  swung: number;
+}
+
+interface Seen {
+  name: string;
+  host: string | null;
+  star: boolean;
+  moon: boolean;
+  freed: string | null;
+  gathered: boolean;
+  shared: boolean;
+  cycling: boolean;
+  hostCycling: boolean;
+  mass: number;
+  ice: number;
+  drawn: boolean;
+}
+
+interface Taken {
+  name: string;
+  of: string | null;
+  by: string;
+  fell: number;
+}
+
+interface Read {
+  age: number;
+  bodies: Map<string, Seen>;
+  taken: Map<string, Taken>;
+}
+
+const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map((age) => age * GIGAYEAR);
+const NEAR = 1e-6 * GIGAYEAR;
+const KEPT = 1e-3;
+const ICE_ALONE = 0.999;
+
+function seenIn(system: Sketch, age: number): Read {
+  const bodies = new Map<string, Seen>();
+  const taken = new Map<string, Taken>();
+  for (const body of system.bodies) {
+    const host = body.parent === null ? null : system.bodies[body.parent];
+    const { physics } = body;
+    bodies.set(body.name, {
+      name: body.name,
+      host: host?.name ?? null,
+      star: starborn(physics),
+      moon: host !== null && !starborn(host.physics),
+      freed: body.freed?.from ?? null,
+      gathered: body.gathered !== null,
+      shared: body.shared !== null,
+      cycling: body.slanted?.by === "cycles",
+      hostCycling: host?.slanted?.by === "cycles",
+      mass: physics.mass,
+      ice: physics.ice,
+      drawn: body.drawn !== null,
+    });
+    for (const { name, of, since } of body.swallowed) {
+      taken.set(name, { name, of, by: body.name, fell: age - since });
+    }
+  }
+  return { age, bodies, taken };
+}
+
+function massesMoved(before: Read, after: Read): boolean {
+  return [...before.bodies.values()].some(
+    (body) => body.star && after.bodies.get(body.name)?.mass !== body.mass,
+  );
+}
+
+function lostByRule(body: Seen, before: Read, after: Read, ended: () => boolean): boolean {
+  if (body.star) {
+    return massesMoved(before, after);
+  }
+  if (body.moon) {
+    return (
+      body.shared ||
+      body.hostCycling ||
+      body.ice > ICE_ALONE ||
+      massesMoved(before, after) ||
+      ended()
+    );
+  }
+  const siblings = [...after.bodies.values()].filter(({ host }) => host === body.host);
+  return (
+    body.cycling ||
+    siblings.some(({ cycling, drawn }) => cycling || drawn) ||
+    massesMoved(before, after)
+  );
+}
+
+export function lastedOf(seed: number, star: number | null): Lasting {
+  const laidAt = (age: number) =>
+    bounded(`seed ${seed} at ${age / GIGAYEAR} billion years in test/lasting.ts`, () =>
+      sketchSystem(seed, { star, age }),
+    );
+  const reads = new Map<number, Read>();
+  const readAt = (age: number): Read => {
+    const known = reads.get(age);
+    if (known !== undefined) {
+      return known;
+    }
+    const read = seenIn(laidAt(age), age);
+    reads.set(age, read);
+    return read;
+  };
+  let laid: { age: number; system: Sketch } | null = null;
+  const traceAt = (age: number, name: string, time: number) => {
+    if (laid?.age !== age) {
+      laid = { age, system: laidAt(age) };
+    }
+    return orbitThen(laid.system, name, time);
+  };
+  const sorted = () => [...reads.keys()].sort((left, right) => left - right);
+  for (const age of LADDER) {
+    readAt(age);
+  }
+  const falls = new Set<number>();
+  for (let at = 1; at < LADDER.length; at++) {
+    const [first, last] = [readAt(LADDER[at - 1]), readAt(LADDER[at])];
+    const met = new Set<string>();
+    let known = first;
+    for (;;) {
+      const next = [...last.taken.values()]
+        .filter(({ name, fell }) => !met.has(name) && !known.taken.has(name) && fell > first.age)
+        .sort((left, right) => left.fell - right.fell)[0];
+      if (next === undefined) {
+        break;
+      }
+      met.add(next.name);
+      const after = readAt(next.fell + KEPT * (last.age - next.fell) + NEAR);
+      for (const taken of after.taken.values()) {
+        if (!known.taken.has(taken.name) && taken.fell > first.age) {
+          falls.add(taken.fell);
+          readAt(Math.max(first.age, taken.fell - NEAR));
+        }
+      }
+      known = after;
+    }
+  }
+  let losses = 0;
+  let swung = 0;
+  const settled = sorted();
+  for (let at = 0; at + 1 < settled.length; at++) {
+    const [first, last] = [readAt(settled[at]), readAt(settled[at + 1])];
+    for (const body of first.bodies.values()) {
+      if (body.moon || body.gathered || last.bodies.has(body.name) || last.taken.has(body.name)) {
+        continue;
+      }
+      let [low, high] = [first.age, last.age];
+      while (high - low > 2 * NEAR) {
+        const middle = (low + high) / 2;
+        if (readAt(middle).bodies.has(body.name)) {
+          low = middle;
+        } else {
+          high = middle;
+        }
+      }
+      losses++;
+      if (readAt(low).bodies.get(body.name)?.cycling) {
+        swung++;
+      }
+    }
+  }
+  const failures: string[] = [];
+  const seen = new Map<string, number>();
+  const ages = sorted();
+  for (const [at, age] of ages.entries()) {
+    const read = readAt(age);
+    const before = at === 0 ? null : readAt(ages[at - 1]);
+    const label = (name: string) =>
+      `seed ${seed} ${star === null ? "own star" : "Sun"}, ${name} from ${((before?.age ?? 0) / GIGAYEAR).toFixed(7)} to ${(age / GIGAYEAR).toFixed(7)} billion years`;
+    for (const body of read.bodies.values()) {
+      const last = seen.get(body.name);
+      if (last !== undefined && last !== before?.age && !body.gathered) {
+        failures.push(`${label(body.name)}: comes back after ${(last / GIGAYEAR).toFixed(7)}`);
+      }
+      seen.set(body.name, age);
+    }
+    for (const taken of read.taken.values()) {
+      if (read.bodies.has(taken.name)) {
+        failures.push(`${label(taken.name)}: swallowed and a body`);
+      }
+      const was = before?.taken.get(taken.name);
+      if (was !== undefined) {
+        if (was.of !== taken.of || was.by !== taken.by) {
+          failures.push(
+            `${label(taken.name)}: swallowed as ${taken.of} by ${taken.by}, was ${was.of} by ${was.by}`,
+          );
+        }
+        continue;
+      }
+      const body = before?.bodies.get(taken.name);
+      if (body === undefined) {
+        failures.push(
+          `${label(taken.name)}: swallowed of ${taken.of} by ${taken.by}, not a body just before`,
+        );
+        continue;
+      }
+      const from = body.freed ?? body.host;
+      const of = from === taken.by ? null : from;
+      if (taken.of !== of) {
+        failures.push(`${label(taken.name)}: swallowed of ${taken.of}, round ${of} just before`);
+      }
+    }
+    if (before === null) {
+      continue;
+    }
+    for (const was of before.taken.values()) {
+      if (!read.taken.has(was.name) && read.bodies.has(was.by)) {
+        failures.push(`${label(was.name)}: left the list of ${was.by}`);
+      }
+    }
+    for (const body of before.bodies.values()) {
+      const now = read.bodies.get(body.name);
+      if (now !== undefined) {
+        if (body.moon && now.host !== body.host && now.freed !== body.host) {
+          failures.push(`${label(body.name)}: round ${now.host}, was round ${body.host}`);
+        }
+        continue;
+      }
+      if (read.taken.has(body.name) || body.gathered) {
+        continue;
+      }
+      const host = body.host === null ? undefined : before.bodies.get(body.host);
+      const hostFell = host === undefined ? undefined : read.taken.get(host.name)?.fell;
+      if (hostFell !== undefined) {
+        const between = (before.age + hostFell) / 2;
+        if (!body.moon || traceAt(age, body.name, between) !== null) {
+          failures.push(`${label(body.name)}: round ${body.host} as it fell, not swallowed`);
+        }
+        continue;
+      }
+      if (host !== undefined && !read.bodies.has(host.name)) {
+        continue;
+      }
+      if (!lostByRule(body, before, read, () => traceAt(age, body.name, age) === null)) {
+        failures.push(`${label(body.name)}: round ${body.host}, lost by no rule`);
+      }
+    }
+  }
+  return { failures, reads: reads.size, falls: falls.size, losses, swung };
+}
+
+export function lastingOf(seeds: number[]): Lasting[] {
+  return seeds.map((seed) => lastedOf(seed, null));
+}
+
+export function lastingAtSunOf(seeds: number[]): Lasting[] {
+  return seeds.map((seed) => lastedOf(seed, SUN_MASS));
+}
