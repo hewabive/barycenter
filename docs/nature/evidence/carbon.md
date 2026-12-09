@@ -38,7 +38,9 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E6 Frozen worlds (C9)
 
-- An Earth frozen whole opens again at 0.55 percent of carbon dioxide by volume under the Sun now and at 2.3 percent under the 0.94 of that light of 700 million years ago (`zonedClimate` on the Earth of `bands.test.ts` with 0.84 bar of nitrogen, frozen under 0.6 and then 0.8 of that light, not a walked past; with its 0.21 bar of oxygen 0.49 and 2.0; computed here), where Hoffman and others (2017) give 1 to 10 percent for the end of the snowball of the Cryogenian; test "a frozen Earth thaws" holds other lights. Menou (2015): cycles of 70 to 517 million years, warm for 0.8 to 28 percent of them.
+- An Earth frozen whole opens again at 0.55 percent of carbon dioxide by volume under the Sun now and at 2.3 percent under the 0.94 of that light of 700 million years ago (`zonedClimate` on the Earth of `bands.test.ts` with 0.84 bar of nitrogen, frozen under 0.6 and then 0.8 of that light, not a walked past; with its 0.21 bar of oxygen 0.49 and 2.0; computed here), where Hoffman and others (2017) give 1 to 10 percent for the end of the snowball of the Cryogenian; test "a frozen Earth thaws" holds other lights.
+- The probe Earth at detail 8, lifeless (`life.test.ts`, "a freeze before life"): frozen from 3.7 million years it weathers no land and opens at 27 under 2.2 bar of carbon dioxide, from 2.9 mbar (computed here).
+- With drawn life, oxygenic from 2.2 billion years ("an Earth whose life turns oxygenic"), it has no warm balance (#271) and turns frozen and open to 3.76, each freeze 27 to 58 million years, within the Sturtian's 57.0 to 59.0 (Hoffman and others 2017), ending under 0.016 to 0.24 bar, more than it froze with; open at 4.5, and for 0.51 of those turns, 0.45 at detail 16, where Menou (2015) finds cycles of 70 to 517 million years, warm for 0.8 to 28 percent of them (issue #273; computed here).
 
 ## E7 Still lid (C4, C7)
 

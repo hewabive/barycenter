@@ -6,13 +6,14 @@ Read when judging or re-fitting a rule of life. The rows of the living Earth sta
 
 In `life.test.ts`, on an Earth under the Sun at 4.5 billion years:
 
-- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years, lifeless, and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16, 0.06 to 0.10 million years apart, open by vents from 3.4 million years under ice and open water alike; at detail 1 its sea freezes from 1.5 billion years (issue #45). "oxygenic life begins at the same time": at 30, 2 and 0.5 the same 0.97.
+- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years, lifeless, and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16, 0.06 to 0.10 million years apart, open by vents from 3.4 million years under ice and open water alike; at detail 1 open from 30 million years. "oxygenic life begins at the same time": at 30, 2 and 0.5 the same 0.97.
 - "a quick rate starts life soon", lifeless, at detail 8: at 10^3 within 10 million years of open water; at 10^-3 none in 4 billion.
 - "life ends when its water dries or runs away": on the first dry or hot step, exact; a frozen sea keeps life; at 10^3 it begins again in the first step of the next window.
 - "life may begin on a growing body ...": it ends at the impact that finishes it and begins again after the 20 million years its steam takes in the test, exact; "an impact that melts the crust ..." ends it in its step; "life passes an impact that boils its sea ..." keeps it and draws oxygenic life again; one under the top 200 m changes nothing.
 - The rate is not compared with data: life on the Earth by 3.465 billion years ago gives odds of 2.8 for a quick rate over a slow one (Kipping 2020), within the prior.
 - "a flooded world opens only by vents, and only with plates", "a sea under ice with plates opens", exact. "a world of a quiet red dwarf with land opens only by vents": one of 0.45 Suns at 4.5 billion years sends 0.013 W/m² from 200 to 280 nm in the light of the Earth, under `LIGHT_LEAST`. "... opens by the surface only within the time a large impact rains its cyanide": 10^6 years exactly, none under 4·10^20 kg.
 - "the lone Earth stays open": from 3.4 million years by vents, over 99 percent of its life after, and by its surface 129 million years, late, as its methane passes a tenth of its carbon dioxide; its drawn life begins at 584 million years, 583 at detail 16.
+- "an Earth whose life turns oxygenic", "a freeze before life": E6 of `carbon.md`.
 
 The rule's numbers, computed here:
 

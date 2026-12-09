@@ -32,6 +32,6 @@
 ## Known wrong
 
 - A made world once above 1800 K seldom keeps to 12 billion years a sea its steam rained out early: Vitus (seed 185) runs away again and Riran (seed 670) freezes, while Nol (seed 1148), 0.867 Earth radii under 0.760 of the light the Earth gets, rains out at 19 million years and keeps its sea, a living world, to 12 billion. Issue #190.
-- A frozen body can open straight into a runaway within one step under its threshold, where the bands should thaw it into sea: the lifeless Earth of `probeOf` (`living` none) at detail 1 is frozen at 251 K at 4.22 billion years and at 1211 K under 90 bar of steam at 4.45, where at detail 2 to 16 its sea stays open at 275 K (issue #45; computed here).
+- A frozen body can open straight into a runaway within one step under its threshold, where the bands should thaw it into sea; the lifeless Earth of `probeOf` (`living` none) does not, its sea open at 275 K at 4.5 billion years at detail 1 to 8 (issue #45; computed here).
 - The test to do of it in `iceball.test.ts` reads Elras (seed 746), which at every detail from 1 to 16 opens at 5.54 billion years into 844 bar of air, 807 of it steam, at 292 K, with no sea, as the light on it leaps from 1110 to 2389 W/m² past its runaway light within one step of its past: it runs away above its threshold and does not show the fault (issue #45; computed here).
 - That a frozen body stays frozen past its runaway light has no example at a settled detail: a body that shows it needs the runaway light kept with each step, a later step of structure.

@@ -1131,8 +1131,15 @@ export function shaped(
     if (settled.carbon === null) {
       return { ...settled, cycling: false };
     }
+    const last = books.surfaces[books.surfaces.length - 1];
+    const frozenOver = last !== undefined && last.flooded > 0 && last.open <= 0;
+    const thawedOut = ({ zoned }: Round) => frozenOver && zoned.bands.open > 0;
     let thawed = Math.max(from, thawedOf(settled.zoned.frost));
-    for (let round = 0; round < ROUNDS_MOST && moved(settled, used); round++) {
+    for (
+      let round = 0;
+      round < ROUNDS_MOST && !thawedOut(settled) && moved(settled, used);
+      round++
+    ) {
       const { zoned, wash } = settled;
       const left = thawing(settled);
       used = {

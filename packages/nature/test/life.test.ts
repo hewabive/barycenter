@@ -68,6 +68,20 @@ const priorWithin = (span: number) => {
   return 1 - kept / SLICES;
 };
 const OCEAN = 1.4e21;
+const STURTIAN = 59 * MYR;
+
+const frozenOver = (step: Surface) => step.flooded > 0 && step.open <= 0;
+const dioxideOf = (step: Surface) => (step.gases?.[DIOXIDE] ?? 0) * step.air;
+const freezesOf = (past: Surface[]) =>
+  past.flatMap((step, at) => {
+    if (at === 0 || !frozenOver(step) || frozenOver(past[at - 1])) {
+      return [];
+    }
+    const end = past.findIndex((later, after) => after > at && !frozenOver(later));
+    return [
+      { first: step, under: past.slice(at + 1, end < 0 ? undefined : end), after: past[end] },
+    ];
+  });
 
 test("a step is open to life while water lies open on its surface and is not too hot", () => {
   assert.ok(windowOf(wet) && endOf(wet) === null);
@@ -372,4 +386,40 @@ test("the lone Earth stays open, by vents from its first sea and by its surface 
   );
   const since = fine.biota?.since as number;
   assert.ok(since > 0.5 * GIGAYEAR && since < 0.7 * GIGAYEAR, `${since / MYR} Myr`);
+});
+
+test("an Earth whose life turns oxygenic opens within the Sturtian of each freeze, with more carbon dioxide, and is open at its age, at the settled detail", () => {
+  const past = pastOf(fine);
+  const onset = fine.biota?.oxygenic ?? null;
+  assert.ok(onset !== null, "the drawn life turns oxygenic");
+  for (const { first, after } of freezesOf(past).filter(({ first }) => first.since > onset)) {
+    const at = `${first.since / MYR} Myr`;
+    assert.ok(after !== undefined, `${at}: frozen to its age`);
+    assert.ok(
+      after.since - first.since <= STURTIAN,
+      `${at}: ${(after.since - first.since) / MYR} Myr`,
+    );
+    assert.ok(
+      dioxideOf(after) > dioxideOf(first),
+      `${at}: ${dioxideOf(first)} to ${dioxideOf(after)} Pa`,
+    );
+  }
+  assert.ok(past[past.length - 1].open > 0);
+});
+
+test("a freeze before life weathers no land under its ice and ends as carbon dioxide builds up, at the settled detail", () => {
+  const freezes = freezesOf(pastOf(lifeless));
+  assert.ok(freezes.length > 0, "the lifeless Earth freezes");
+  for (const { first, under, after } of freezes) {
+    const at = `${first.since / MYR} Myr`;
+    assert.ok(
+      under.every(({ weathered }) => weathered === 0),
+      at,
+    );
+    assert.ok(after !== undefined, `${at}: frozen to its age`);
+    assert.ok(
+      dioxideOf(after) > dioxideOf(first),
+      `${at}: ${dioxideOf(first)} to ${dioxideOf(after)} Pa`,
+    );
+  }
 });
