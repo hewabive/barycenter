@@ -177,7 +177,7 @@ import {
   stillOf,
   turningAs,
 } from "./sites.ts";
-import { amid, between, decades, smooth } from "./spans.ts";
+import { between, decades, smooth } from "./spans.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
 import { bornOf, bornWidth, MOON_FROM, stagesOf, worn } from "./stages.ts";
 import {

@@ -1,4 +1,4 @@
-Made by `pnpm forming --stars` from `packages/nature/bin/forming.ts` and the 40 files it reaches, 9aee1fe24f3f3ae2: 1200 disks round each of 10 stars of 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2 Suns with their clouds' metals, formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years.
+Made by `pnpm forming --stars` from `packages/nature/bin/forming.ts` and the 40 files it reaches, f11dbcbb9929de6e: 1200 disks round each of 10 stars of 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2 Suns with their clouds' metals, formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years.
 
 ## Score
 

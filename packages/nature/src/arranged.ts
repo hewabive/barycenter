@@ -4,7 +4,7 @@ import { lobeOf } from "./pairs.ts";
 import { lightAt, seenRadius, starborn, yearOf } from "./physics.ts";
 import * as Real from "./real.ts";
 import { smooth } from "./spans.ts";
-import { trim } from "./trims.ts";
+import { trim, trimUp } from "./trims.ts";
 import type { Body, Disk, Lane } from "./types.ts";
 
 export interface Anchor {
@@ -28,6 +28,11 @@ const CLEARANCE = 1.35;
 const STAR_ROOM = 1.7;
 const PLANET_GAP = 3;
 const MOON_GAP = 0.8;
+
+function clearing(value: number, least: number): number {
+  const kept = trim(value);
+  return kept >= least ? kept : trimUp(least);
+}
 
 export function arranged(bodies: Body[], anchor: Anchor): Body[] {
   const radius = bodies.map((body) =>
@@ -53,11 +58,11 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
         : MOON_REACH * radius[id] * Math.sqrt(span / seenRadius(physics));
     const rings = sun ? [] : physics.disks.filter((disk) => disk.lasts > 0);
     lanes[id] = rings.map((disk) => ({
-      inner: (radius[id] * disk.inner) / seenRadius(physics),
-      outer: (radius[id] * disk.outer) / seenRadius(physics),
+      inner: trim((radius[id] * disk.inner) / seenRadius(physics)),
+      outer: trim((radius[id] * disk.outer) / seenRadius(physics)),
       year: turn(disk, physics.mass),
     }));
-    const own = Math.max(radius[id], ...lanes[id].map((lane) => lane.outer));
+    const own = Math.max(trim(radius[id]), ...lanes[id].map((lane) => lane.outer));
     const gap = sun ? PLANET_GAP : MOON_GAP;
     const room = sun ? STAR_ROOM : CLEARANCE;
     let edge = own * room;
@@ -79,14 +84,14 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
         const tight = starborn(child.physics)
           ? Math.max(snug(child, bodies[id]), snug(bodies[id], child))
           : 0;
-        orbit[child.id] = Math.max(drawn(child.physics.orbit), clear, tight);
+        orbit[child.id] = clearing(Math.max(drawn(child.physics.orbit), clear, tight), clear);
         for (const other of sharers) {
           orbit[other.id] = orbit[child.id];
         }
         edge = orbit[child.id] * (1 + oval) + span + gap + spare;
       } else if (belt !== null) {
-        const inner = Math.max(drawn(belt.inner), edge);
-        const outer = (inner * drawn(belt.outer)) / drawn(belt.inner);
+        const inner = clearing(Math.max(drawn(belt.inner), edge), edge);
+        const outer = trim((inner * drawn(belt.outer)) / drawn(belt.inner));
         lanes[id].push({ inner, outer, year: turn(belt, physics.mass) });
         edge = outer + gap;
       }
@@ -122,7 +127,7 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
               year: pace(shared.chase, anchor.year, ANCHOR_YEAR),
             },
       radius: trim(radius[body.id]),
-      orbit: trim(orbit[body.id]),
+      orbit: orbit[body.id],
       shell:
         body.shell === null
           ? null
@@ -137,11 +142,7 @@ export function arranged(bodies: Body[], anchor: Anchor): Body[] {
           : held
             ? pace(body.physics.day, anchor.year, ANCHOR_YEAR)
             : pace(body.physics.day, anchor.day, ANCHOR_DAY),
-      disks: lanes[body.id].map((lane) => ({
-        inner: trim(lane.inner),
-        outer: trim(lane.outer),
-        year: lane.year,
-      })),
+      disks: lanes[body.id],
     };
   });
 }

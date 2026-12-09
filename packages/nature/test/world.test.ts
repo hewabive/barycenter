@@ -178,10 +178,14 @@ test("the physics of every body holds together", () => {
   }
 });
 
-const OVERLAPPED_BY_TRIMMING = ["seed 11, Ridos, Tamis", "seed 14, Hamim, Zerais"];
+const FAR_DRAWN_SEEDS = [174, 367];
 
 test("the drawn scale keeps the order and the nesting of the real one", () => {
-  for (const { label: world, system } of sketches()) {
+  const far = FAR_DRAWN_SEEDS.map((seed) => ({
+    label: `seed ${seed}`,
+    system: sketched(seed, { star: null }),
+  }));
+  for (const { label: world, system } of [...sketches(), ...far]) {
     const own = (id: number): number => {
       const body = system.bodies[id];
       const rings = body.parent === null || starborn(body.physics) ? [] : body.disks;
@@ -227,8 +231,7 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
             ? own(body.id)
             : before.orbit * (1 + before.physics.stretch) + reach(before.id);
         const clear = child.orbit * (1 - child.physics.stretch) - reach(child.id) > edge;
-        const pair = `${world}, ${before?.name}, ${child.name}`;
-        assert.ok(clear || OVERLAPPED_BY_TRIMMING.includes(pair), label);
+        assert.ok(clear, `${label}, ${before?.name}, ${child.name}`);
         assert.equal(child.day === child.year, child.physics.day === child.physics.year, label);
       });
       for (const other of system.bodies) {

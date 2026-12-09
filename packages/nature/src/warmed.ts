@@ -1,10 +1,10 @@
 import { type Warmth, warmthOf } from "./heat.ts";
 import { wrapped } from "./interior.ts";
-import { starborn } from "./physics.ts";
+import { densityOf, starborn } from "./physics.ts";
 import * as Real from "./real.ts";
 import { warmings } from "./stages.ts";
-import { roundingOf, yieldOf } from "./tides.ts";
-import { trim, trimmed } from "./trims.ts";
+import { roundingOf, tornAt, yieldOf } from "./tides.ts";
+import { trim, trimDown, trimmed } from "./trims.ts";
 import type { Body, Physics, Pull } from "./types.ts";
 
 const ROUNDED_LEAST = 1e-12;
@@ -54,7 +54,11 @@ function heldAs(
     const loss = yieldOf({ ...physics, tide: physics.tide ?? null });
     const coldly = laid * Real.exp(-physics.age / roundingOf(physics, host.mass, loss));
     const pulled = forced || coldly > ROUNDED_LEAST;
-    return { ...tidal, stretch: trim(pulled ? roundedTo(tidal, host) : 0) };
+    const grain = densityOf(physics.mass, physics.radius);
+    const torn = tornAt(host.radius, densityOf(host.mass, host.radius), grain);
+    const room = trimDown(1 - torn / physics.orbit);
+    const stretch = pulled ? Math.min(trim(roundedTo(tidal, host)), room) : 0;
+    return { ...tidal, stretch: Math.max(0, stretch) };
   }
   if (!(physics.stretch > 0) || shares) {
     return physics;

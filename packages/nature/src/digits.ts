@@ -22,3 +22,17 @@ export function toDigits(value: number, digits: number): number {
   }
   return Number(value.toPrecision(digits));
 }
+
+export function toDigitsUp(value: number, digits: number): number {
+  const kept = toDigits(value, digits);
+  return kept >= value ? kept : toDigits(kept + stepOf(value, digits), digits);
+}
+
+export function toDigitsDown(value: number, digits: number): number {
+  const kept = toDigits(value, digits);
+  return kept <= value ? kept : toDigits(kept - stepOf(value, digits), digits);
+}
+
+function stepOf(value: number, digits: number): number {
+  return Real.pow(10, Math.floor(Real.log10(Math.abs(value))) - digits + 1);
+}
