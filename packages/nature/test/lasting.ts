@@ -40,7 +40,6 @@ interface Read {
   taken: Map<string, Taken>;
 }
 
-const LOST_YOUNG_266 = ["seed 223 own star, Molith"];
 const LADDER = [0.001, 0.003, 0.01, 0.1, 1, 4.5, 9, 10.5, 11.5, 13].map((age) => age * GIGAYEAR);
 const NEAR = 1e-6 * GIGAYEAR;
 const KEPT = 1e-3;
@@ -279,7 +278,7 @@ export function lastedOf(seed: number, star: number | null): Lasting {
         continue;
       }
       const lost = () => traceAt(age, body.name, age) === null;
-      if (!LOST_YOUNG_266.includes(named(body.name)) && !lostByRule(body, before, read, lost)) {
+      if (!lostByRule(body, before, read, lost)) {
         failures.push(`${label(body.name)}: round ${body.host}, lost by no rule`);
       }
     }

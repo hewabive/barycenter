@@ -1029,8 +1029,43 @@ function laid(world: number, plan: Plan): Laid {
     const physics = beside === null ? fresh : { ...fresh, year: beside, day: beside, lock: 1 };
     const chasing = moon.shared === null ? moon.apart : moon.shared.lead.apart;
     const sprung = chasing ? sway.since : 0;
-    const buried =
-      !chasing && site.orbit * (1 - site.stretch) < MOON_CLEAR * (drafts[parent].widest ?? 0);
+    const origin = Math.max(sway.born, sprung);
+    const widths = drafts[parent].widths ?? [{ from: 0, radius: around.radius }];
+    const widthAt = (time: number) =>
+      (widths.findLast(({ from }) => from <= time) ?? widths[0]).radius;
+    const inside = (time: number, width: number) => {
+      const fate = way === undefined ? undefined : fateOf(sway.bearer, way, time);
+      return fate?.lost !== true && settledAt(fate) * (1 - site.stretch) < MOON_CLEAR * width;
+    };
+    let buried: number | undefined;
+    const buriedAt = (): number => {
+      if (buried !== undefined) {
+        return buried;
+      }
+      const steps = widths.map(({ from }) => from).filter((from) => from > origin);
+      const points = [...new Set([...shownFrom(origin), ...steps])].sort(
+        (left, right) => left - right,
+      );
+      buried = inside(origin, widthAt(origin)) ? 0 : Number.POSITIVE_INFINITY;
+      for (let at = 1; at < points.length && buried === Number.POSITIVE_INFINITY; at++) {
+        let [held, reached] = [points[at - 1], points[at]];
+        const width = widthAt(held);
+        if (inside(reached, width)) {
+          for (let halving = 0; halving < HOLD_HALVINGS; halving++) {
+            const middle = (held + reached) / 2;
+            if (inside(middle, width)) {
+              reached = middle;
+            } else {
+              held = middle;
+            }
+          }
+          buried = reached;
+        } else if (inside(reached, widthAt(reached))) {
+          buried = reached;
+        }
+      }
+      return buried;
+    };
     let melted: number | undefined;
     const meltedAt = () => {
       melted ??=
@@ -1096,7 +1131,7 @@ function laid(world: number, plan: Plan): Laid {
         const freed = lead === undefined ? null : drafts[lead].freed;
         return (
           !replaced &&
-          !buried &&
+          time < buriedAt() &&
           time >= sprung &&
           (freed === null || freed.at > time) &&
           !left(course(time)) &&
@@ -1109,7 +1144,7 @@ function laid(world: number, plan: Plan): Laid {
     };
     draft.trace = (time) => {
       const fate = course(time);
-      return replaced || left(fate) ? null : settledAt(fate);
+      return replaced || left(fate) || time >= buriedAt() ? null : settledAt(fate);
     };
     const rider = sway.seats.get(moon);
     if (rider !== undefined) {
@@ -1128,7 +1163,6 @@ function laid(world: number, plan: Plan): Laid {
       const share = smooth(MOON_FROM, 1, host.share);
       const fate = course(age);
       const orbit = settledAt(fate);
-      const near = orbit * (1 - site.stretch);
       if ((lead !== undefined && drafts[lead].freed !== null) || age >= stirred) {
         draft.gone = true;
         return;
@@ -1150,8 +1184,7 @@ function laid(world: number, plan: Plan): Laid {
         (moon.shared !== null && age < GROWN_MOST) ||
         (moon.tip !== null && host.share < 1) ||
         age < sprung;
-      const tight = near < MOON_CLEAR * host.physics.radius || buried;
-      if (stand === null || early || left(fate) || tight) {
+      if (stand === null || early || left(fate) || age >= buriedAt()) {
         draft.absent = true;
         return;
       }
@@ -1637,7 +1670,11 @@ function laid(world: number, plan: Plan): Laid {
           course,
         }).radius;
       };
-      const widest = gaseous ? Math.max(0, ...shownFrom(done).filter(shining).map(frameAt)) : null;
+      const widths = gaseous
+        ? shownFrom(done)
+            .filter(shining)
+            .map((from) => ({ from, radius: frameAt(from) }))
+        : [];
       const id = drafts.length;
       const draft: Draft = {
         physics: planet,
@@ -1670,7 +1707,7 @@ function laid(world: number, plan: Plan): Laid {
         pitch,
         seed,
         ...(placed.own === undefined ? {} : { own: placed.own }),
-        ...(widest === null ? {} : { widest }),
+        ...(widths.length === 0 ? {} : { widths }),
       };
       const listed = done * (airborne ? Real.cbrt(BORN_SHARE) : BORN_SHARE);
       const engulfs = (time: number) => {

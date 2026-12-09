@@ -62,11 +62,16 @@ export interface Draft {
   berth?: number;
   trace?: (time: number) => number | null;
   narrowest?: (time: number) => number;
-  widest?: number;
+  widths?: Width[];
   rider?: Rider;
   pulls?: (age: number) => Pull[];
   path?: Path;
   lost?: Lost;
+}
+
+export interface Width {
+  from: number;
+  radius: number;
 }
 
 export interface Path {
