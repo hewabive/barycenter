@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED, type Line, type Reader, type Status } from "../solar/card.ts";
-import { scored, sealedLine, sheetOf, type Told, valuesOf } from "../solar/score.ts";
+import { checkedOf, scored, sealedLine, sheetOf, type Told, valuesOf } from "../solar/score.ts";
 import { audits } from "../src/books.ts";
 import { warmthOf } from "../src/heat.ts";
 import { HOUR, YEAR } from "../src/physics.ts";
@@ -213,6 +213,36 @@ test("held-out rows are measured only when sealed, and the sealed line says no v
   const line = sealedLine("sealed/solar.md", scores);
   assert.equal(line, "sealed/solar.md: 1 held-out row");
   assert.ok(!line.includes("0.375"));
+});
+
+test("the check of the sheet fails when one value of a row moved, and names that row alone", () => {
+  const card = ["E1", "E2", "E3"].map((id) => lineOf(id, "C", () => 0));
+  const told = toldOf({ E1: 8, E2: 5, E3: 1 }, { E1: 0, E2: 9, E3: 9 });
+  const sheet = sheetOf("head", scored(card, told, false));
+  assert.deepEqual(checkedOf("solar.md", sheet, sheet), {
+    current: true,
+    told: ["solar.md holds the rows the present card and runs make."],
+  });
+  const lines = sheet.split("\n");
+  const at = lines.findIndex((line) => line.startsWith("| E2 | Earth |"));
+  const tampered = lines[at].replace("| 0.5 |", "| 0.6 |");
+  assert.notEqual(tampered, lines[at]);
+  const has = lines.map((line, index) => (index === at ? tampered : line)).join("\n");
+  assert.deepEqual(checkedOf("solar.md", has, sheet), {
+    current: false,
+    told: [
+      "solar.md is not what the present card and runs make; moved: E2.",
+      `  has:  ${tampered}`,
+      `  want: ${lines[at]}`,
+    ],
+  });
+  const headMoved = checkedOf("solar.md", sheet.replace("head", "old head"), sheet);
+  assert.equal(headMoved.current, false);
+  assert.equal(
+    headMoved.told[0],
+    "solar.md is not what the present card and runs make; moved: head.",
+  );
+  assert.equal(checkedOf("solar.md", null, sheet).current, false);
 });
 
 test("the living Earth of R0 lives from 3.8 and makes oxygen from 3.0 billion years ago, beside a lifeless Earth unchanged", () => {

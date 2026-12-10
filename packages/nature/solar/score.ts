@@ -132,3 +132,57 @@ export function sealedLine(shown: string, scores: Scored[]): string {
   const count = scores.length;
   return `${shown}: ${count} held-out ${count === 1 ? "row" : "rows"}`;
 }
+
+export interface Checked {
+  current: boolean;
+  told: string[];
+}
+
+const HEAD = "head";
+const FORM = "form";
+const ROW_ID = /^\| ([^\s|]+) \|/;
+
+function keyOf(line: string, at: number): string {
+  if (at === 0) {
+    return HEAD;
+  }
+  const id = ROW_ID.exec(line)?.[1];
+  return id === undefined || id === "Row" || id.startsWith("-") ? FORM : id;
+}
+
+function linesBy(sheet: string): Map<string, string[]> {
+  const by = new Map<string, string[]>();
+  for (const [at, line] of sheet.split("\n").entries()) {
+    const key = keyOf(line, at);
+    by.set(key, [...(by.get(key) ?? []), line]);
+  }
+  return by;
+}
+
+export function checkedOf(shown: string, has: string | null, want: string): Checked {
+  if (has === want) {
+    return { current: true, told: [`${shown} holds the rows the present card and runs make.`] };
+  }
+  if (has === null) {
+    return { current: false, told: [`${shown} is missing.`] };
+  }
+  const [was, now] = [has, want].map(linesBy);
+  const keys = [...new Set([...now.keys(), ...was.keys()])];
+  const moved = keys.filter(
+    (key) => (was.get(key) ?? []).join("\n") !== (now.get(key) ?? []).join("\n"),
+  );
+  const lines = moved.flatMap((key) => {
+    const [before, after] = [was.get(key) ?? [], now.get(key) ?? []];
+    return [
+      ...before.filter((line) => !after.includes(line)).map((line) => `  has:  ${line}`),
+      ...after.filter((line) => !before.includes(line)).map((line) => `  want: ${line}`),
+    ];
+  });
+  return {
+    current: false,
+    told: [
+      `${shown} is not what the present card and runs make; moved: ${moved.join(", ")}.`,
+      ...lines,
+    ],
+  };
+}

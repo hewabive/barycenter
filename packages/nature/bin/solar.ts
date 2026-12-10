@@ -3,7 +3,16 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { CARD, readerOf } from "../solar/card.ts";
-import { scored, sealedLine, sheetOf, type Told, type Values, valuesOf } from "../solar/score.ts";
+import {
+  checkedOf,
+  type Scored,
+  scored,
+  sealedLine,
+  sheetOf,
+  type Told,
+  type Values,
+  valuesOf,
+} from "../solar/score.ts";
 import { RUNS, type RunName } from "../src/solar.ts";
 
 const SOLAR = new URL("../src/solar.ts", import.meta.url);
@@ -82,25 +91,31 @@ async function measured(): Promise<Told> {
   return Object.fromEntries(NAMES.map((run) => [run, told[run]]));
 }
 
-function check(head: string): void {
-  const made = existsSync(SHEET) ? readFileSync(SHEET, "utf8").split("\n")[0] : null;
-  if (made === head) {
-    print(`${SHOWN} is made from the present card and runs.`);
-    return;
+async function madeNow(head: string): Promise<{ scores: Scored[]; sheet: string }> {
+  const scores = scored(CARD, await measured(), sealed);
+  if (headNow() !== head) {
+    throw new Error(
+      "The card or the runs changed while they were made; nothing is written or checked.",
+    );
   }
-  print(made === null ? `${SHOWN} is missing.` : `${SHOWN} is not made from the present card.`);
-  print(`  has:  ${made ?? "nothing"}`);
-  print(`  want: ${head}`);
-  process.exitCode = 1;
+  return { scores, sheet: sheetOf(head, scores) };
+}
+
+async function check(head: string): Promise<void> {
+  const { sheet } = await madeNow(head);
+  const has = existsSync(SHEET) ? readFileSync(SHEET, "utf8") : null;
+  const { current, told } = checkedOf(SHOWN, has, sheet);
+  for (const line of told) {
+    print(line);
+  }
+  if (!current) {
+    process.exitCode = 1;
+  }
 }
 
 async function make(head: string): Promise<void> {
   const start = performance.now();
-  const scores = scored(CARD, await measured(), sealed);
-  const sheet = sheetOf(head, scores);
-  if (headNow() !== head) {
-    throw new Error("The card or the runs changed while they were made; nothing is written.");
-  }
+  const { scores, sheet } = await madeNow(head);
   const file = sealed ? SEALED : SHEET;
   mkdirSync(new URL("./", file), { recursive: true });
   writeFileSync(file, sheet);
@@ -119,7 +134,7 @@ if (values.part !== undefined) {
   }
   process.stdout.write(JSON.stringify(valuesOf(CARD, readerOf(RUNS[run], 1), sealed)));
 } else if (values.check) {
-  check(headNow());
+  await check(headNow());
 } else {
   await make(headNow());
 }
