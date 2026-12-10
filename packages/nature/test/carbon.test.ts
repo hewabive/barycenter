@@ -32,7 +32,16 @@ const near = (value: number, wanted: number) =>
   Math.abs(value - wanted) <= 1e-12 * Math.max(Math.abs(value), Math.abs(wanted));
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const TERA = 1e12 / YEAR;
-const NO_FLOWS = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 };
+const NO_FLOWS = {
+  swept: 0,
+  renewed: 0,
+  buried: 0,
+  sunk: 0,
+  melted: 0,
+  vented: 0,
+  crust: 0,
+  metamorphosed: 0,
+};
 const both = (weathered: Weathered) => weathered.land + weathered.sea;
 const earthly = (thawed = EARTH_THAWED) => earthlyWash(EARTH_LAND, thawed, BANDS);
 

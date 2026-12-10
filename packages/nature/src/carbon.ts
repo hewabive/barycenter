@@ -150,6 +150,7 @@ export function shiftedFlows(flows: Flows, from: Flows): Flows {
     melted: flows.melted - from.melted,
     vented: flows.vented - from.vented,
     crust: flows.crust,
+    metamorphosed: flows.metamorphosed - from.metamorphosed,
   };
 }
 

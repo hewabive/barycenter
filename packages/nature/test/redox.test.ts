@@ -54,18 +54,37 @@ const LAVA = breathOf(AIRED, {
 });
 
 test("the ridges of an Earth turn rock to serpentine for 1.2·10^12 mol of hydrogen a year", () => {
-  const plated = reductantsOf(0, EARTH_MELT, true, EARTH_SEA, CRUST_FERRIC);
+  const plated = reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, CRUST_FERRIC);
   assert.ok(between(plated.serpentine / TERA, 1.15, 1.25), `${plated.serpentine / TERA}`);
-  assert.equal(reductantsOf(0, EARTH_MELT, false, EARTH_SEA, CRUST_FERRIC).serpentine, 0);
+  assert.equal(
+    reductantsOf(0, EARTH_MELT, EARTH_MELT, false, EARTH_SEA, CRUST_FERRIC).serpentine,
+    0,
+  );
 });
 
 test("a crust as oxidized as the Earth's gives off the abiotic 0.6 Tmol of O2 equivalents a year", () => {
-  const now = reductantsOf(0, EARTH_MELT, true, EARTH_SEA, 0.2).metamorphic / TERA;
+  const now = reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, 0.2).metamorphic / TERA;
   assert.ok(between(now, 1.15, 1.25), `${now} Tmol H2`);
-  const fresh = reductantsOf(0, EARTH_MELT, true, EARTH_SEA, CRUST_FERRIC).metamorphic / TERA;
+  const fresh =
+    reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, CRUST_FERRIC).metamorphic / TERA;
   assert.ok(between(fresh / now, 3, 5), `${fresh / now}`);
-  const spent = reductantsOf(0, EARTH_MELT, true, EARTH_SEA, 0.6).metamorphic / TERA;
+  const spent = reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, 0.6).metamorphic / TERA;
   assert.ok(spent < 0.1 * now, `${spent}`);
+});
+
+test("crust gives off the gas of metamorphism as it is carried down, not as it melts, and none while the ground is molten", () => {
+  const step = {
+    ...DRY,
+    plates: true,
+    time: SPAN,
+    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE, metamorphosed: MADE },
+  };
+  const heated = breathOf(EMPTY_LEDGER, step).given.metamorphic;
+  assert.ok(heated > 0, `${heated}`);
+  const unheated = { ...step, flows: { ...step.flows, metamorphosed: 0 } };
+  assert.equal(breathOf(EMPTY_LEDGER, unheated).given.metamorphic, 0);
+  const melt = { heat: 1800, mass: 0.675 * EARTH_MASS, ferric: 0 };
+  assert.equal(breathOf(EMPTY_LEDGER, { ...step, melt }).given.metamorphic, 0);
 });
 
 test("lava gives off most of its sulfur in thin air and little of it under a deep sea", () => {
@@ -142,7 +161,12 @@ test("the hydrogen rock gives as methane is not counted again as hydrogen, and o
   const span = 1e8 * YEAR;
   const step = {
     time: span,
-    flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
+    flows: {
+      ...EMPTY_LEDGER.flows,
+      melted: EARTH_MELT * span,
+      crust: 1e22,
+      metamorphosed: EARTH_MELT * span,
+    },
     freed: 0,
     volcanic: TERA,
     plates: true,
@@ -322,12 +346,12 @@ test("an Earth buries the oxygen of 0.5 to 1 of the ferric iron Lécuyer and Ric
   const made = breathOf(EMPTY_LEDGER, {
     ...step,
     time: SPAN,
-    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust },
+    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust, metamorphosed: MADE },
   }).ledger;
   const buried = breathOf(made, {
     ...step,
     time: 2 * SPAN,
-    flows: { ...made.flows, renewed: MADE / crust, melted: 2 * MADE },
+    flows: { ...made.flows, renewed: MADE / crust, melted: 2 * MADE, metamorphosed: 2 * MADE },
   }).ledger;
   const subducted = (12e3 / IRON_WEIGHT / 4) * YEAR;
   const share = ((buried.rock / SPAN) * YEAR) / subducted;

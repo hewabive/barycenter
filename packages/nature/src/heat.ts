@@ -79,6 +79,7 @@ export interface Flows {
   melted: number;
   vented: number;
   crust: number;
+  metamorphosed: number;
 }
 
 export type Reckoning = (
@@ -113,6 +114,7 @@ export interface Warmth {
   given: Given | null;
   flows: Flows;
   sweeping: number;
+  metamorphosing: number;
   beneath: Beneath | null;
   past: Era[];
 }
@@ -858,6 +860,7 @@ interface Stone {
 interface Cooked {
   flows: Flows;
   sweeping: number;
+  metamorphosing: number;
   degassed: number;
   rate: number;
   magma: number;
@@ -1009,8 +1012,18 @@ function cooked(
   let dampThen = 0;
   let waterThen = 0;
   let sweeping = 0;
+  let metamorphosing = 0;
   let shell = Math.min(deep, LID_FIRST);
-  const flows: Flows = { swept: 0, renewed: 0, buried: 0, sunk: 0, melted: 0, vented: 0, crust: 0 };
+  const flows: Flows = {
+    swept: 0,
+    renewed: 0,
+    buried: 0,
+    sunk: 0,
+    melted: 0,
+    vented: 0,
+    crust: 0,
+    metamorphosed: 0,
+  };
   const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
   const nodes = nodesTo(age, detail);
@@ -1151,12 +1164,15 @@ function cooked(
             ? magma / crust
             : 0;
         ({ rock, stored, state, shell, crust, enriched } = start);
+        const renewing = moving ? (UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2) : 0;
+        metamorphosing = moving ? renewing * crust : burying > 0 ? magma : 0;
         flows.swept += sweeping * span;
-        flows.renewed += moving ? ((UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2)) * span : 0;
+        flows.renewed += renewing * span;
         flows.buried += burying * span;
         flows.sunk += sinking * span;
         flows.melted += magma * span;
         flows.vented += draining * damp * span;
+        flows.metamorphosed += moving ? 0 : metamorphosing * span;
         if (walking && dampThen > 0) {
           const settled = draining > 0 ? soaking / draining : 0;
           const next =
@@ -1184,6 +1200,7 @@ function cooked(
       }
       if (moving) {
         const kept = Real.exp((-UPWELLING * ROCK_SPREAD * length) / Real.pow(lid, 2));
+        flows.metamorphosed += midway ? 0 : crust * (1 - kept);
         crust *= kept;
         enriched *= kept;
       }
@@ -1263,6 +1280,7 @@ function cooked(
   );
   return {
     flows: { ...flows, crust },
+    metamorphosing,
     beneath: beneathOf(rock, deep, stirAt(rock), (melt + kindled + kneadedOf(tide)) / face),
     sweeping,
     degassed: 1 - Real.exp(-processed / mantle),
@@ -1473,8 +1491,10 @@ export function warmthOf(
       melted: 0,
       vented: 0,
       crust: 0,
+      metamorphosed: 0,
     },
     sweeping: stone?.sweeping ?? 0,
+    metamorphosing: stone?.metamorphosing ?? 0,
     beneath: stone?.beneath ?? null,
     given: vent === undefined || stone === null ? null : givenOf(vent, stone.venting),
     past: (stone?.past ?? []).map((era) => ({

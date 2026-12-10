@@ -37,7 +37,7 @@ import {
 } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
-import type { Breath } from "../src/redox.ts";
+import { type Breath, reductantsOf } from "../src/redox.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { sketched } from "./systems.ts";
 
@@ -62,11 +62,28 @@ const SETTLED = 8;
 const plain = probeOf(EARTH);
 const fine = probeOf({ ...EARTH, detail: SETTLED });
 const finest = probeOf({ ...EARTH, detail: 2 * SETTLED });
-const lifeless = probeOf({ ...EARTH, detail: SETTLED, living: () => null });
+const breathed = (probe: Probe) => {
+  const breaths: Breath[] = [];
+  const audit = (_: Hoard, breath: Breath | null) => {
+    if (breath !== null) {
+      breaths.push(breath);
+    }
+  };
+  audits.push(audit);
+  try {
+    return { body: probeOf(probe), breaths };
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+};
+const lone = breathed({ ...EARTH, detail: SETTLED, living: () => null });
+const lifeless = lone.body;
 const lifelessFinest = probeOf({ ...EARTH, detail: 2 * SETTLED, living: () => null });
-const wet = pastOf(plain).find(windowOf) as Surface;
+const wantingFeed = pastOf(plain).find(
+  (step) => windowOf(step) && litOf(step) && surfaceNeed(step) === "feed",
+) as Surface;
 const steps = (states: Partial<Surface>[], each = 0.1 * GIGAYEAR): Surface[] =>
-  states.map((state, at) => ({ ...wet, ...state, since: at * each }));
+  states.map((state, at) => ({ ...wantingFeed, ...state, since: at * each }));
 const dry = { open: 0, wet: 0, flooded: 0 };
 const hot = { cold: HOTTEST_LIFE + 5 };
 const frozen = { open: 0, wet: 0, flooded: 0.7, cold: 230, serpentine: 0 };
@@ -98,13 +115,13 @@ const freezesOf = (past: Surface[]) =>
   });
 
 test("a step is open to life while water lies open on its surface and is not too hot", () => {
-  assert.ok(windowOf(wet) && endOf(wet) === null);
-  assert.equal(windowOf({ ...wet, ...dry }), false);
-  assert.equal(endOf({ ...wet, ...dry }), "dry");
-  assert.equal(windowOf({ ...wet, ...hot }), false);
-  assert.equal(endOf({ ...wet, ...hot }), "hot");
-  assert.equal(windowOf({ ...wet, ...frozen }), false);
-  assert.equal(endOf({ ...wet, ...frozen }), null);
+  assert.ok(windowOf(wantingFeed) && endOf(wantingFeed) === null);
+  assert.equal(windowOf({ ...wantingFeed, ...dry }), false);
+  assert.equal(endOf({ ...wantingFeed, ...dry }), "dry");
+  assert.equal(windowOf({ ...wantingFeed, ...hot }), false);
+  assert.equal(endOf({ ...wantingFeed, ...hot }), "hot");
+  assert.equal(windowOf({ ...wantingFeed, ...frozen }), false);
+  assert.equal(endOf({ ...wantingFeed, ...frozen }), null);
 });
 
 test("the rate of origin is drawn evenly in its logarithm between its bounds", () => {
@@ -326,11 +343,14 @@ const land = {
   low: COLD_PLACE - 30,
   serpentine: 0,
   gases: airOf(0, 0.01),
-  ultraviolet: { ...(wet.ultraviolet as Surface["ultraviolet"] & object), c: 10 * LIGHT_LEAST },
+  ultraviolet: {
+    ...(wantingFeed.ultraviolet as Surface["ultraviolet"] & object),
+    c: 10 * LIGHT_LEAST,
+  },
 };
 
 test("a flooded world opens only by vents, and only with plates", () => {
-  const flooded = { ...wet, ...land, flooded: 1, gases: airOf(0.01, 0.01) };
+  const flooded = { ...wantingFeed, ...land, flooded: 1, gases: airOf(0.01, 0.01) };
   assert.equal(surfaceNeed(flooded), "land");
   assert.equal(ventsNeed(flooded), "plates");
   assert.equal(windowOf(flooded), false);
@@ -355,7 +375,7 @@ test("a world of a quiet red dwarf with land opens only by vents, its flares too
   const flaring = glare.flares[1] * 1e34;
   assert.ok(flaring < 8e27 / 10, `${flaring} erg/s in flares over 10^34 erg`);
   const lit = {
-    ...wet,
+    ...wantingFeed,
     ...land,
     gases: airOf(0.01, 0.01),
     ultraviolet: { ...land.ultraviolet, c },
@@ -368,7 +388,7 @@ test("a world of a quiet red dwarf with land opens only by vents, its flares too
 });
 
 test("a sea under ice with plates opens, by vents alone", () => {
-  const under = { ...wet, ...land, ...frozen, serpentine: SERPENTINE };
+  const under = { ...wantingFeed, ...land, ...frozen, serpentine: SERPENTINE };
   assert.equal(surfaceNeed(under), "open");
   assert.ok(windowOf(under));
   assert.equal(windowOf({ ...under, serpentine: 0 }), false);
@@ -405,8 +425,8 @@ test("oxygenic life does not begin in a sea frozen over from the start of life t
 });
 
 test("oxygenic life begins only in lit time: after a sea frozen over opens, and later by the time a freeze held it dark", () => {
-  const under = { ...wet, ...land, ...frozen, serpentine: SERPENTINE };
-  const opened = { ...wet, ...land, serpentine: SERPENTINE };
+  const under = { ...wantingFeed, ...land, ...frozen, serpentine: SERPENTINE };
+  const opened = { ...wantingFeed, ...land, serpentine: SERPENTINE };
   assert.ok(litOf(opened) && !litOf(under) && windowOf(under));
   const walked = (states: Partial<Surface>[]) => {
     const past = steps(states);
@@ -434,7 +454,7 @@ test("oxygenic life begins only in lit time: after a sea frozen over opens, and 
 test("a world with land, light and a neutral air opens by the surface only within the time a large impact rains its cyanide", () => {
   const speed = 17.7e3;
   const blowOf = (mass: number) => (mass * speed ** 2) / 2;
-  const plain = { ...wet, ...land, water: OCEAN };
+  const plain = { ...wantingFeed, ...land, water: OCEAN };
   assert.equal(surfaceNeed(plain), "feed");
   const lineageWith = (mass: number) => {
     const past = steps([plain, plain, { ...plain, struck: blowOf(mass) }, plain, plain]);
@@ -452,9 +472,7 @@ test("a world with land, light and a neutral air opens by the surface only withi
   assert.equal(steady.window, 0);
 });
 
-test("the lone Earth stays open, by vents from its first sea and by its surface late", {
-  todo: "the crust gas of O4 runs at the melt of its magma ocean, burial carries the oxygen it leaves into the pool, and the pool shares it with the air, which holds the vents shut until 32.78 million years: issue #278, evidence/life.md",
-}, () => {
+test("the lone Earth stays open, by vents from its first sea and by its surface late", () => {
   const past = pastOf(lifeless);
   const first = past.find(windowOf) as Surface;
   const lineage = originOf(past, lastOf(past), drawn(RATE_LEAST));
@@ -467,6 +485,26 @@ test("the lone Earth stays open, by vents from its first sea and by its surface 
   );
   const since = fine.biota?.since as number;
   assert.ok(since > 0.5 * GIGAYEAR && since < 0.7 * GIGAYEAR, `${since / MYR} Myr`);
+});
+
+test("the lone Earth gives off no gas of heated crust while its books hold a magma ocean, though its plates carry crust down", () => {
+  const molten = lone.breaths.filter(({ ledger }) => ledger.pool > 0);
+  const carried = molten.filter(
+    ({ ledger }, at) =>
+      at > 0 && ledger.flows.metamorphosed > molten[at - 1].ledger.flows.metamorphosed,
+  );
+  assert.ok(carried.length > 0, `${carried.length} of ${molten.length}`);
+  for (const { ledger, given } of molten) {
+    assert.equal(given.metamorphic, 0, `${ledger.time / MYR} Myr`);
+  }
+});
+
+test("the crust the lone Earth carries down now gives off the 1.2·10^12 mol a year of the Earth's at a ratio of 0.25", () => {
+  const [before, last] = lone.breaths.slice(-2).map(({ ledger }) => ledger);
+  const carried =
+    (last.flows.metamorphosed - before.flows.metamorphosed) / (last.time - before.time);
+  const given = (reductantsOf(0, 0, carried, true, 0, 0.2).metamorphic * YEAR) / 1e12;
+  assert.ok(Math.abs(given / 1.2 - 1) < 0.04, `${given}`);
 });
 
 test("an Earth whose life turns oxygenic opens within the Sturtian of each freeze, with more carbon dioxide, and is open at its age, at the settled detail", () => {

@@ -36,11 +36,11 @@ test("the methane of serpentine holds parts in a million between the two models"
 });
 
 test("the rock of a lifeless Earth gives the methane of hydrothermal fields and holds 1 to 10 ppmv within a factor of two", () => {
-  const rock = methaneOf(reductantsOf(0, EARTH_MELT, true, EARTH_SEA, 0.2)) / TERA;
+  const rock = methaneOf(reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, 0.2)) / TERA;
   assert.ok(between(rock, 0.015, 0.4), `${rock} Tmol a year`);
   const parts = shareAt(rock) * 1e6;
   assert.ok(between(parts, 0.5, 20), `${parts} ppmv`);
-  const lidded = methaneOf(reductantsOf(0, EARTH_MELT, false, EARTH_SEA, 0.2)) / TERA;
+  const lidded = methaneOf(reductantsOf(0, EARTH_MELT, EARTH_MELT, false, EARTH_SEA, 0.2)) / TERA;
   assert.ok(between(lidded, 0.29, 0.31), `${lidded} Tmol a year under a still lid`);
 });
 

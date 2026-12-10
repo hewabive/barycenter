@@ -106,6 +106,7 @@ const NO_FLOWS: Flows = {
   melted: 0,
   vented: 0,
   crust: 0,
+  metamorphosed: 0,
 };
 
 export const EMPTY_LEDGER: Ledger = {
@@ -150,6 +151,7 @@ export function sulfurRatioOf(pressure: number): number {
 export function reductantsOf(
   volcanic: number,
   melt: number,
+  metamorphosed: number,
   plates: boolean,
   sea: number,
   ferric: number,
@@ -160,7 +162,8 @@ export function reductantsOf(
   return {
     volcanic,
     serpentine: plates ? SERPENTINE * melt * sea : 0,
-    metamorphic: METAMORPHIC * melt * Real.pow(ratio / METAMORPHIC_RATIO, -METAMORPHIC_POWER),
+    metamorphic:
+      METAMORPHIC * metamorphosed * Real.pow(ratio / METAMORPHIC_RATIO, -METAMORPHIC_POWER),
     sulfur: ERUPTED * melt * (sea * sulfurOf(floor) + (1 - sea) * sulfurOf(air)),
     organic: 0,
   };
@@ -259,6 +262,8 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     -Math.max(0, now.renewed - was.renewed + now.buried - was.buried + now.sunk - was.sunk),
   );
   const kept = Math.max(0, was.crust) * (1 - lost);
+  const metamorphosed =
+    span > 0 && step.melt === null ? Math.max(0, now.metamorphosed - was.metamorphosed) / span : 0;
   const sunk =
     (Math.max(0, was.crust) * lost * CRUST_IRON * Math.max(0, ledger.ferric - CRUST_FERRIC)) /
     IRON_WEIGHT /
@@ -280,7 +285,9 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const settle = (taking: number) => {
     const rise = (share: number) =>
       iron > 0
-        ? (2 * reductantsOf(0, melt, false, 0, share).metamorphic * span + 4 * taking) / iron
+        ? (2 * reductantsOf(0, melt, metamorphosed, false, 0, share).metamorphic * span +
+            4 * taking) /
+          iron
         : 0;
     if (!(iron > 0)) {
       return mixed;
@@ -302,7 +309,16 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const first = settle(0);
   const heated = step.heated ?? 0;
   const given = {
-    ...reductantsOf(step.volcanic, melt, step.plates, step.sea, first, step.floor, step.air),
+    ...reductantsOf(
+      step.volcanic,
+      melt,
+      metamorphosed,
+      step.plates,
+      step.sea,
+      first,
+      step.floor,
+      step.air,
+    ),
     organic: ORGANIC_HYDROGEN * heated,
   };
   const reducing = reducingOf(given);
@@ -433,6 +449,7 @@ export function givingOf(physics: Physics, warmth: Warmth): Reductants | null {
   return reductantsOf(
     reducingVentedOf(vent, warmth.venting, sea, floor, physics.air),
     warmth.magma,
+    warmth.metamorphosing,
     warmth.plates,
     sea,
     vent.ferric,

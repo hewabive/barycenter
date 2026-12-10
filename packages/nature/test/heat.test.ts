@@ -363,6 +363,29 @@ test("melt and gas under a still lid hang little on the length of steps", () => 
   }
 });
 
+test("crust is heated as plates carry it down or a still lid buries it below where carbonate breaks down, and not above", () => {
+  const wet: Physics = {
+    ...made(EARTH_MASS, 0.325, 0, 288),
+    air: 1e5,
+    gases: [0, 0, 0, 0, 0.01, 0.79, 0.2, 0],
+    ice: 2.3e-4,
+    rock: 1 - 0.325 - 2.3e-4,
+  };
+  const earth = warmthOf(wet, null);
+  const venus = warmthOf(made(0.815 * EARTH_MASS, 0.325, 0, 737), null);
+  assert.ok(earth?.plates && venus && !venus.plates && venus.magma > 0);
+  assert.equal(venus.metamorphosing, venus.magma);
+  for (const { flows } of [earth, venus]) {
+    const share = flows.metamorphosed / flows.melted;
+    assert.ok(between(share, 0.95, 1), `${share}`);
+  }
+  for (const body of [mars(), made(0.0553 * EARTH_MASS, 0.74, 0, 440)]) {
+    const warmth = warmthOf(body, null);
+    assert.ok(warmth && warmth.flows.melted > 0, `${warmth?.flows.melted}`);
+    assert.equal(warmth.flows.metamorphosed, 0);
+  }
+});
+
 test("melt and the gas it carries wane as a mantle cools and its lid thickens", () => {
   const wet = (physics: Physics): Physics => ({
     ...physics,
