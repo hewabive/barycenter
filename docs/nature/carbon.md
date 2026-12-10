@@ -29,7 +29,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 - The 0.59 is chosen for play so that an Earth gives off from its mantle the 2.2·10^12 mol a year of ridges, arcs and plumes (Hayes and Waldbauer 2006, section 3; E1).
 - Between two steps mantle, plates and lid move carbon, and carbonate laid in a span goes down within it, at the pace the heat of that span sets.
 - Land weathers the store at 8·10^12 mol a year (`CARBONATE_WEATHERING`) times the store over 5.0·10^21 mol and its land's runoff over the Earth's, summed as in C5 without limit, of the last step (`carbonateWeatheredOf`): COPSE's equation 20 and value (Lenton and others 2018, table 2), runoff and geography the body's own, uplift and plants left out. The sea lays it again on the store, as COPSE lays all carbonate (their table 1): no carbon moves, but it comes in (`life.md` L7).
-- Left out: organic carbon, `life.md` L5.
+- Organic carbon: `life.md` L5.
 
 ### C4 Still lid (`DECARBONATION`)
 

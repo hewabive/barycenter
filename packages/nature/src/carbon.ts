@@ -1,5 +1,4 @@
 import { ERUPTED, type Flows } from "./heat.ts";
-import { EARTH_MOLES } from "./methane.ts";
 import { TRAPPED } from "./nitrogen.ts";
 import { type Brine, EARTH_AIR, YEAR } from "./physics.ts";
 import { rainfallOf } from "./rain.ts";
@@ -101,10 +100,12 @@ const STORE_EARTH = 5.0e21;
 const CARBONATE_WEATHERING = 8e12 / YEAR;
 const STORE_PACE = STORE_GIVING / (STORE_EARTH * EARTH_MELT);
 const SHELF_SHARE = 0.59;
-const ORGANIC_EARTH = 1.66e21;
-const OXIDATIVE = 0.021e12 / YEAR;
-const OXIDATIVE_POWER = 1 / 3;
-const TERAMOLE = 1e12;
+const ORGANIC_EARTH = 1.25e21;
+const OXIDATIVE = 3.75e12 / YEAR;
+const OXIDATIVE_POWER = 0.5;
+const OXYGEN_NOW = 0.2095;
+const HEATING = 1.25e12 / YEAR;
+const HEATED_PACE = HEATING / (ORGANIC_EARTH * EARTH_MELT);
 const MELT_DIOXIDE = 4.57e-12;
 const SEA_WEATHERING = 0.45e12 / YEAR;
 const CARBON_POWER = 0.33;
@@ -197,9 +198,14 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   };
 }
 
-export function organicPaceOf(share: number): number {
-  const oxygen = (Math.max(0, share) * EARTH_MOLES) / TERAMOLE;
-  return (OXIDATIVE * Real.pow(oxygen, OXIDATIVE_POWER)) / ORGANIC_EARTH;
+export function organicPaceOf(share: number, land: number): number {
+  const exposed = Math.max(0, land) / EARTH_LAND;
+  const oxygen = Math.max(0, share) / OXYGEN_NOW;
+  return (OXIDATIVE * exposed * Real.pow(oxygen, OXIDATIVE_POWER)) / ORGANIC_EARTH;
+}
+
+export function organicHeated(organic: number, melted: number): number {
+  return organic * -Real.expm1(-HEATED_PACE * Math.max(0, melted));
 }
 
 export function organicBack(organic: number, span: number, pace: number): number {

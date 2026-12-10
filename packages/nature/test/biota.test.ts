@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { audits } from "../src/books.ts";
-import { type Hoard, organicBack, organicPaceOf } from "../src/carbon.ts";
+import {
+  EARTH_LAND,
+  EARTH_MELT,
+  type Hoard,
+  organicBack,
+  organicHeated,
+  organicPaceOf,
+} from "../src/carbon.ts";
 import { SOLID_YEARS } from "../src/disks.ts";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { kindled } from "../src/kindling.ts";
@@ -332,10 +339,13 @@ test("carbon is kept across air, sea, crust, the organic store and methane of a 
   assert.deepEqual(hoardsOf(anoxic(AGE - 3.8 * GIGAYEAR)), hoards);
 });
 
-test("the organic store grows under burial and weathers with oxygen, as Claire and others (2006) have it", () => {
-  const now = organicBack(1.66e21, YEAR, organicPaceOf(0.2095)) / 1e12;
-  assert.ok(now > 7.5 / 2 && now < 7.5 * 2, `${now} Tmol a year`);
-  assert.equal(organicPaceOf(0), 0);
+test("the organic store grows under burial, weathers with oxygen and land and is heated back with the melt, as COPSE has it", () => {
+  const now = organicBack(1.25e21, YEAR, organicPaceOf(0.2095, EARTH_LAND)) / 1e12;
+  assert.ok(now > 2.33 && now < 7.78, `${now} Tmol a year`);
+  assert.equal(organicPaceOf(0, EARTH_LAND), 0);
+  assert.equal(organicPaceOf(0.2095, 0), 0);
+  const heatedNow = organicHeated(1.25e21, EARTH_MELT * YEAR) / 1e12;
+  assert.ok(heatedNow > 0.67 && heatedNow < 2.22, `${heatedNow} Tmol a year`);
   const from = AGE - 3.8 * GIGAYEAR;
   const to = AGE - 2.5 * GIGAYEAR;
   const living: Living = (time) =>
@@ -351,8 +361,10 @@ test("the organic store grows under burial and weathers with oxygen, as Claire a
   const after = hoards.filter(({ time }) => time > to);
   assert.ok(after.length > 5, `${after.length}`);
   for (let index = 1; index < after.length; index++) {
+    const melted = after[index].flows.melted - after[index - 1].flows.melted;
     const kept = after[index].organic / after[index - 1].organic;
-    assert.ok(near(kept, 1, 1e-6), `${after[index].time / GIGAYEAR}: ${kept}`);
+    const heated = Math.exp(-(1.25e12 / 1.25e21) * (melted / (EARTH_MELT * YEAR)));
+    assert.ok(near(kept, heated, 1e-6), `${after[index].time / GIGAYEAR}: ${kept} ${heated}`);
     assert.equal(after[index].methane, 0);
   }
 });

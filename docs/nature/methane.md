@@ -4,14 +4,14 @@ Owns: the methane a solid body formed inside the frost line holds for the rate l
 Not here: methane drawn beyond the frost line `gases.md` G1; held or lost by grip `gases.md`; its vapor `vapor.md`; what it warms `greenhouse.md` H2; the gas that reduces and the hydrogen of the air `oxygen.md` O1, O12.
 Comparisons, E1 to E6: `evidence/methane.md`.
 Code: `packages/nature/src/methane.ts` (`methaneHeld`, `burningOf`, `firingOf`, `methaneEaten`: what life makes, `life.md` L4), `redox.ts` (`escapeOf`: the escape it shares with hydrogen; `breathOf`: the oxygen it takes; `methaneOf`: what rock gives), `shaped.ts` (`stockOf`: what a step holds; `burningFor`).
-Tests: `packages/nature/test/methane.test.ts`, `biota.test.ts` (methane of life), `redox.test.ts` (the oxygen it takes).
+Tests: `packages/nature/test/methane.test.ts`, `biota.test.ts`, `redox.test.ts`.
 In mol a year; the code counts a second.
 
 ## Rules
 
 ### M1 Steady methane (`methaneHeld`)
 
-- A rate of methane is held where it meets its three sinks: the escape of its hydrogen (M2), the light that breaks it (M3) and the oxygen that burns it (M5). All are fast to a step, from under a year to 24000 years for an Earth (E2, E5), so the share is that balance at each step, not a stock carried from the one before.
+- A rate of methane is held where it meets its three sinks: the escape of its hydrogen (M2), the light that breaks it (M3) and the oxygen that burns it (M5). All are fast to a step, from under a year to 24000 years for an Earth (E2, E5), so the share is that balance at each step, not a stock carried on.
 - The three are summed at every share of oxygen, as Goldblatt and others (2006) sum escape and burning; burning falls as the oxygen to none, so the sum is M2 and M3 alone in air without oxygen and has no jump.
 - The share is against the heavy air it is in and never more than it (`SHARE_MOST`), as hydrogen (`oxygen.md` O12; chosen for play).
 
@@ -43,8 +43,8 @@ In mol a year; the code counts a second.
 ### M6 Rock (`methaneOf`)
 
 - Serpentine (`oxygen.md` O3) gives 1/16 (`SERPENTINE_METHANE`) of the hydrogen it makes as methane: fluids of ultramafic rock hold 12 hydrogen for each methane, whose four are gone into it, the lower bound of Krissansen-Totton and others (2018b, equation 6), who call all of it, their upper bound, an overestimate; Guzmán-Marmolejo and others (2013) find about 13, as the carbon dioxide in the water bounds it. Under a still lid none, as O3.
-- Crust buried and heated (O4) gives all its gas as methane, four hydrogen to each: 0.3·10^12 mol a year for an Earth (Fiebig and others 2007, as Kasting 2013 gives it). An Earth so gives 0.375·10^12.
-- Both stay in the gas that reduces (`oxygen.md` O1), each methane as four hydrogen: oxygen pays for them first, and what it leaves goes up as methane and hydrogen in the shares rock gave them (chosen for play). That methane joins the methane of life in M1, and M5 takes no oxygen for it again.
+- Crust buried and heated (O4) gives all its gas as methane, four hydrogen to each: 0.3·10^12 mol a year for an Earth (Fiebig and others 2007, as Kasting 2013 gives it). An Earth so gives 0.375·10^12; the organic store heated gives methane too (`life.md` L5).
+- All stay in the gas that reduces (`oxygen.md` O1), each methane as four hydrogen: oxygen pays for them first, and what it leaves goes up as methane and hydrogen in the shares rock gave them (chosen for play). That methane joins the methane of life in M1, and M5 takes no oxygen for it again.
 
 ## How close is close enough
 

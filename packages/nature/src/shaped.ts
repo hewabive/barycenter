@@ -31,6 +31,7 @@ import {
   laidOf,
   lastingOf,
   organicBack,
+  organicHeated,
   organicPaceOf,
   organicStaying,
   partitionOf,
@@ -607,6 +608,7 @@ export function shaped(
       sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * Real.pow(radius, 2)) : 0;
     const air = books.surfaces[books.surfaces.length - 1]?.air ?? 0;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
+    const heated = span > 0 ? organicHeated(books.hoard.organic, step.melted) : 0;
     const carried =
       oxygenic === null || !(span > 0)
         ? null
@@ -625,7 +627,7 @@ export function shaped(
             ...(trap.washing ?? earthlyWash(1 - sea, thawedOf(trap.frost), BANDS)),
             land: 1 - sea,
           });
-    const coming = carried === null ? 0 : carried.given / span + dissolving;
+    const coming = carried === null ? 0 : (carried.given + heated) / span + dissolving;
     return breathOf(books.ledger, {
       time,
       flows,
@@ -642,11 +644,16 @@ export function shaped(
       cover: coverOver(mass, radius, steam),
       burning,
       dissolving,
+      heated: span > 0 ? heated / span : 0,
       weathering:
         sharing === null
           ? null
           : (oxygen: number) =>
-              organicBack(books.hoard.organic, span, organicPaceOf(sharing(oxygen).share)) / span,
+              organicBack(
+                books.hoard.organic - heated,
+                span,
+                organicPaceOf(sharing(oxygen).share, 1 - sea),
+              ) / span,
       oxygenic:
         oxygenic === null
           ? null
@@ -684,6 +691,7 @@ export function shaped(
     mass: number,
     radius: number,
     time: number,
+    land: number,
   ) => {
     const before = books.surfaces[books.surfaces.length - 1];
     if (biota === null || !(biota.making > 0) || !before?.gases?.length) {
@@ -701,7 +709,7 @@ export function shaped(
       sulfur: number,
     ): Lived => {
       const { share, escaping } = sharing(oxygen);
-      const staying = organicStaying(span, organicPaceOf(share));
+      const staying = organicStaying(span, organicPaceOf(share, land));
       return livedOf(
         making,
         reducing,
@@ -732,7 +740,12 @@ export function shaped(
       return methaneHeld(biota.methane, face, escaping, share).taking;
     };
   };
-  const airingOf = (breath: Breath | null, mass: number, radius: number): Airing | null => {
+  const airingOf = (
+    breath: Breath | null,
+    mass: number,
+    radius: number,
+    land: number,
+  ): Airing | null => {
     if (breath === null) {
       return null;
     }
@@ -745,7 +758,7 @@ export function shaped(
       pull: gravityOf(mass, radius),
       staying: organicStaying(
         breath.ledger.time - books.ledger.time,
-        organicPaceOf(sharingFor(mass, radius)(breath.ledger.oxygen).share),
+        organicPaceOf(sharingFor(mass, radius)(breath.ledger.oxygen).share, land),
       ),
       lived: breath.lived,
     };
@@ -1272,6 +1285,7 @@ export function shaped(
         releaseBy(site.star.age);
       }
       const taken = books.walked ? takenOf(column, mass) : null;
+      const land = 1 - coverOf(open * mass, mass, radius, rise);
       books.closing =
         flows === null || lot.beyond || walk.nodes.length === 0
           ? null
@@ -1287,9 +1301,9 @@ export function shaped(
               meltUnder(walk.nodes[walk.nodes.length - 1], beneath, radius, open * mass),
               steamOver(walk.nodes[walk.nodes.length - 1], open * mass),
               burningFor(biota, holding, mass, radius),
-              breathingFor(biota, holding, mass, radius, site.star.age),
+              breathingFor(biota, holding, mass, radius, site.star.age, land),
             );
-      const airing = airingOf(books.closing, mass, radius);
+      const airing = airingOf(books.closing, mass, radius, land);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
         stockOf(
           column,
@@ -1367,7 +1381,8 @@ export function shaped(
               true,
               biota?.weathering ?? 1,
               buryingFor(biota, volatilesOf),
-              (books.closing?.weathered ?? 0) * (site.star.age - books.ledger.time),
+              ((books.closing?.weathered ?? 0) + (books.closing?.heated ?? 0)) *
+                (site.star.age - books.ledger.time),
             ),
           place,
         );
@@ -1459,6 +1474,7 @@ export function shaped(
       const lagged = lag === undefined ? {} : { lag };
       let deck = NO_DECK;
       const taken = takenOf(column, node.mass);
+      const land = 1 - coverOf(open, node.mass, radius, rise);
       const breath = lot.beyond
         ? null
         : breathAt(
@@ -1473,9 +1489,9 @@ export function shaped(
             meltUnder(node, beneath, radius, open),
             steamOver(node, open),
             burningFor(biota, held, node.mass, radius),
-            breathingFor(biota, held, node.mass, radius, node.time),
+            breathingFor(biota, held, node.mass, radius, node.time, land),
           );
-      const airing = airingOf(breath, node.mass, radius);
+      const airing = airingOf(breath, node.mass, radius, land);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
         stockOf(
           column,
@@ -1538,7 +1554,7 @@ export function shaped(
                 false,
                 biota?.weathering ?? 1,
                 buryingFor(biota, volatilesOf),
-                (breath?.weathered ?? 0) * span,
+                ((breath?.weathered ?? 0) + (breath?.heated ?? 0)) * span,
               ),
             place,
           );

@@ -10,6 +10,7 @@ export interface Reductants {
   serpentine: number;
   metamorphic: number;
   sulfur: number;
+  organic: number;
 }
 
 export interface Ledger {
@@ -40,6 +41,7 @@ export interface Breathing {
   cover: Cover;
   burning?: ((oxygen: number) => number) | null;
   dissolving?: number;
+  heated?: number;
   weathering?: ((oxygen: number) => number) | null;
   oxygenic?: ((oxygen: number, reducing: number, organic: number, sulfur: number) => Lived) | null;
 }
@@ -65,6 +67,7 @@ export interface Breath {
   burning: number;
   methane: number;
   dissolving: number;
+  heated: number;
   weathered: number;
   sulfur: number;
   pyrite: number;
@@ -82,6 +85,7 @@ const METAMORPHIC = (2 * 0.6e12) / YEAR / EARTH_MELT;
 const METAMORPHIC_RATIO = 0.25;
 const SERPENTINE_METHANE = 1 / 16;
 const METHANE_HYDROGEN = 4;
+const ORGANIC_HYDROGEN = 2;
 const METAMORPHIC_POWER = 1.7;
 export const CRUST_FERRIC = 0.1;
 const CRUST_IRON = 0.07;
@@ -158,15 +162,18 @@ export function reductantsOf(
     serpentine: plates ? SERPENTINE * melt * sea : 0,
     metamorphic: METAMORPHIC * melt * Real.pow(ratio / METAMORPHIC_RATIO, -METAMORPHIC_POWER),
     sulfur: ERUPTED * melt * (sea * sulfurOf(floor) + (1 - sea) * sulfurOf(air)),
+    organic: 0,
   };
 }
 
 export function methaneOf(given: Reductants): number {
-  return SERPENTINE_METHANE * given.serpentine + given.metamorphic / METHANE_HYDROGEN;
+  return (
+    SERPENTINE_METHANE * given.serpentine + (given.metamorphic + given.organic) / METHANE_HYDROGEN
+  );
 }
 
 export function reducingOf(given: Reductants): number {
-  return given.volcanic + given.serpentine + given.metamorphic + given.sulfur;
+  return given.volcanic + given.serpentine + given.metamorphic + given.sulfur + given.organic;
 }
 
 function pooledOf(
@@ -289,15 +296,11 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     return (low + high) / 2;
   };
   const first = settle(0);
-  const given = reductantsOf(
-    step.volcanic,
-    melt,
-    step.plates,
-    step.sea,
-    first,
-    step.floor,
-    step.air,
-  );
+  const heated = step.heated ?? 0;
+  const given = {
+    ...reductantsOf(step.volcanic, melt, step.plates, step.sea, first, step.floor, step.air),
+    organic: ORGANIC_HYDROGEN * heated,
+  };
   const reducing = reducingOf(given);
   const sulfur =
     step.melt === null && step.sea > 0 ? laidSulfurOf(melt, step.sea, step.floor, step.air) : 0;
@@ -373,6 +376,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     burning: lived === null ? (span > 0 ? burnt / span : 0) : lived.burning,
     methane,
     dissolving: step.dissolving ?? 0,
+    heated,
     weathered,
     sulfur,
     pyrite: lived === null ? (span > 0 ? laid / span : 0) : lived.pyrite,

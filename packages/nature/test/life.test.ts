@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { audits } from "../src/books.ts";
+import type { Hoard } from "../src/carbon.ts";
 import { shiningGlare } from "../src/glare.ts";
 import { boilOf, scorchOf, sterileOf } from "../src/impacts.ts";
 import {
@@ -22,9 +24,19 @@ import {
   ventsNeed,
   windowOf,
 } from "../src/life.ts";
-import { EARTH_LIGHT, GIGAYEAR, lifeOf, SUN_MASS } from "../src/physics.ts";
-import { probeOf } from "../src/probe.ts";
+import {
+  EARTH_LIGHT,
+  EARTH_MASS,
+  GIGAYEAR,
+  HEAVY,
+  lifeOf,
+  SUN_MASS,
+  WEIGHT_LIST,
+  YEAR,
+} from "../src/physics.ts";
+import { type Probe, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
+import type { Breath } from "../src/redox.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 
 const MYR = GIGAYEAR / 1000;
@@ -422,4 +434,101 @@ test("a freeze before life weathers no land under its ice and ends as carbon dio
       `${at}: ${dioxideOf(first)} to ${dioxideOf(after)} Pa`,
     );
   }
+});
+
+const EARTH_WATER = (4.12 * OCEAN) / EARTH_MASS;
+const BEFORE_INDUSTRY = 278e-6;
+const PLANTS_LEAST = 10e-6;
+const HOLLAND_SPREAD = 10 / (10 - 3.3);
+const TURNOVER = (1.25e21 / 1.25e12) * YEAR;
+
+const partsOf = (body: Physics) => {
+  const moles = body.gases.map((share, at) => (HEAVY[at] ? share / WEIGHT_LIST[at] : 0));
+  const dry = moles.reduce((sum, mole) => sum + mole, 0);
+  return dry > 0 ? moles[DIOXIDE] / dry : 0;
+};
+const bookedOf = (probe: Probe) => {
+  const steps: { hoard: Hoard; breath: Breath | null }[] = [];
+  const audit = (hoard: Hoard, breath: Breath | null) => {
+    steps.push({ hoard: { ...hoard }, breath });
+  };
+  audits.push(audit);
+  try {
+    probeOf(probe);
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  return steps.slice(1).map(({ hoard, breath }, at) => ({
+    hoard,
+    before: steps[at].hoard,
+    span: hoard.time - steps[at].hoard.time,
+    buried: breath?.lived?.buried ?? null,
+    back: (breath?.heated ?? 0) + (breath?.weathered ?? 0),
+  }));
+};
+const booked = bookedOf({ ...EARTH, detail: SETTLED });
+
+test("an Earth whose life turns oxygenic gives back by heat and oxygen what it buries, within the spread of Holland (2002), once its store has turned over, at the settled detail", () => {
+  const onset = fine.biota?.oxygenic as number;
+  const settled = booked.filter(({ hoard }) => hoard.time > onset + TURNOVER);
+  assert.ok(settled.length > 20, `${settled.length}`);
+  for (const { hoard, buried, back } of settled) {
+    const ratio = (buried ?? 0) / back;
+    const at = `${hoard.time / GIGAYEAR}`;
+    assert.ok(ratio > 1 / HOLLAND_SPREAD && ratio < HOLLAND_SPREAD, `${at}: ${ratio}`);
+  }
+});
+
+test("what an Earth with life buries stays in its organic store until heat or oxygen gives it back, and its carbon is kept", () => {
+  const oxygenic = booked.filter(({ buried }) => buried !== null);
+  assert.ok(oxygenic.length > 50, `${oxygenic.length}`);
+  for (const { hoard, before, span, buried, back } of booked) {
+    const held =
+      hoard.mantle +
+      hoard.crust +
+      hoard.store +
+      hoard.surface +
+      hoard.fled +
+      hoard.organic +
+      hoard.methane;
+    const at = `${hoard.time / GIGAYEAR}`;
+    assert.ok(Math.abs(held - hoard.gathered) <= 1e-9 * hoard.gathered, at);
+    const laid = hoard.organic - before.organic + back * span;
+    assert.ok(laid >= -1e-9 * before.organic, `${at}: ${laid}`);
+    if (buried !== null) {
+      const due = buried * span;
+      assert.ok(Math.abs(laid - due) <= 1e-2 * due + 1e-9 * hoard.organic, `${at}: ${laid / due}`);
+    }
+  }
+});
+
+test("an Earth whose life turns oxygenic does not freeze over once its burial and its return agree, at the settled detail", () => {
+  const onset = fine.biota?.oxygenic as number;
+  const agreed = booked.find(
+    ({ hoard, buried, back }) =>
+      hoard.time > onset && buried !== null && buried < HOLLAND_SPREAD * back,
+  );
+  assert.ok(agreed !== undefined, "burial and return agree");
+  const later = pastOf(fine).filter(({ since }) => since >= agreed.hoard.time);
+  assert.ok(later.length > 50, `${later.length}`);
+  assert.ok(
+    later.every((step) => !frozenOver(step)),
+    `${agreed.hoard.time / GIGAYEAR}`,
+  );
+});
+
+test("an Earth whose life turns oxygenic keeps its carbon dioxide within a factor of two of its lifeless twin and over the 10 parts in a million of plants, at the settled detail", {
+  todo: "without oxygen its organic store holds 0.47 of the carbon over its mantle, and it a third of the carbon dioxide of its twin, 1/1.3 with the store weathered as at the oxygen of now: issue #71, life.md, Known wrong",
+}, () => {
+  const living = partsOf(fine);
+  const twin = partsOf(lifeless);
+  assert.ok(living > twin / 2 && living < 2 * twin, `${living} against ${twin}`);
+  assert.ok(living > PLANTS_LEAST, `${living}`);
+});
+
+test("an Earth with the Earth's carbon whose life turns oxygenic keeps within a factor of three of the carbon dioxide of the Earth before industry, at the settled detail", () => {
+  const earth = probeOf({ ...EARTH, water: EARTH_WATER, detail: SETTLED });
+  assert.ok((earth.biota?.oxygenic ?? null) !== null, "the drawn life turns oxygenic");
+  const parts = partsOf(earth);
+  assert.ok(parts > BEFORE_INDUSTRY / 3 && parts < 3 * BEFORE_INDUSTRY, `${parts}`);
 });
