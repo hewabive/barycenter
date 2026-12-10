@@ -7,6 +7,7 @@ import { EARTH_AIR, EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/phy
 import {
   breathOf,
   CRUST_FERRIC,
+  CRUST_IRON,
   degassedSulfurOf,
   EMPTY_LEDGER,
   escapeOf,
@@ -26,6 +27,31 @@ const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
 const OCEAN_OXYGEN = (1.4e21 * 8) / 9;
 const TERA = 1e12 / YEAR;
+const IRON_WEIGHT = 0.055845;
+const FERROUS_PER_KILOGRAM = ((1 - CRUST_FERRIC) * CRUST_IRON) / IRON_WEIGHT;
+const crustOxygen = (crust: number, ferric: number) =>
+  (crust * CRUST_IRON * (ferric - CRUST_FERRIC)) / IRON_WEIGHT / 4;
+const SPAN = 1e6 * YEAR;
+const DRY = {
+  freed: 0,
+  volcanic: 0,
+  plates: false,
+  sea: 0,
+  floor: 0,
+  air: EARTH_AIR,
+  mantle: 0.675 * EARTH_MASS,
+  oxygen: 0,
+  melt: null,
+  ocean: null,
+  cover: { moles: 0, weight: 0, press: PULL / FACE },
+};
+const AIRED = { ...EMPTY_LEDGER, oxygen: OCEAN_OXYGEN / 0.032 };
+const MADE = EARTH_MELT * SPAN;
+const LAVA = breathOf(AIRED, {
+  ...DRY,
+  time: SPAN,
+  flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE },
+});
 
 test("the ridges of an Earth turn rock to serpentine for 1.2·10^12 mol of hydrogen a year", () => {
   const plated = reductantsOf(0, EARTH_MELT, true, EARTH_SEA, CRUST_FERRIC);
@@ -257,4 +283,53 @@ test("the sulfur of volcanoes ends as pyrite while the gas that reduces is left 
   const dried = breathOf(EMPTY_LEDGER, { ...step, sea: 0 });
   assert.equal(dried.sulfur, 0);
   assert.ok(near(dried.spare + 4 * dried.methane, reducingOf(dried.given)));
+});
+
+test("lava on land takes oxygen as the top centimeter of the 0.3 to 0.5 of melt that erupts on an Earth, as Warren and Kite find", () => {
+  const share = LAVA.taking / (0.25 * FERROUS_PER_KILOGRAM * EARTH_MELT);
+  assert.ok(between(share, 0.01 * 0.3, 0.01 * 0.5), `${share}`);
+  assert.ok(crustOxygen(MADE, LAVA.ledger.ferric) > LAVA.taking * SPAN);
+});
+
+test("crust buried takes the oxygen it took down to its mantle, and none is lost", () => {
+  const all = ({ oxygen, dissolved, magma, rock }: typeof LAVA.ledger) =>
+    oxygen + dissolved + magma + rock;
+  const before = all(LAVA.ledger) + crustOxygen(MADE, LAVA.ledger.ferric);
+  for (const renewed of [0.1, 1, 50]) {
+    const kept = MADE * Math.exp(-renewed);
+    const buried = breathOf(LAVA.ledger, {
+      ...DRY,
+      time: 2 * SPAN,
+      flows: { ...LAVA.ledger.flows, renewed, crust: kept },
+    }).ledger;
+    const down = crustOxygen(MADE - kept, LAVA.ledger.ferric);
+    assert.ok(Math.abs(buried.rock - down) <= 1e-12 * down, `${renewed}: ${buried.rock / down}`);
+    assert.equal(buried.oxygen, LAVA.ledger.oxygen);
+    const after = all(buried) + crustOxygen(kept, buried.ferric);
+    assert.ok(Math.abs(after - before) <= 1e-12 * before, `${renewed}: ${after / before}`);
+  }
+});
+
+test("an Earth buries the oxygen of 0.5 to 1 of the ferric iron Lécuyer and Ricard find subducted", () => {
+  const crust = 1e22;
+  const step = {
+    ...DRY,
+    plates: true,
+    sea: EARTH_SEA,
+    floor: 4e7,
+    volcanic: TERA,
+  };
+  const made = breathOf(EMPTY_LEDGER, {
+    ...step,
+    time: SPAN,
+    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust },
+  }).ledger;
+  const buried = breathOf(made, {
+    ...step,
+    time: 2 * SPAN,
+    flows: { ...made.flows, renewed: MADE / crust, melted: 2 * MADE },
+  }).ledger;
+  const subducted = (12e3 / IRON_WEIGHT / 4) * YEAR;
+  const share = ((buried.rock / SPAN) * YEAR) / subducted;
+  assert.ok(between(share, 0.5, 1), `${share}`);
 });

@@ -24,10 +24,10 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 - The fit at 2000 K: 0.17, 0.41, 0.55, 0.75 and 0.88 of the iron ferric at 10^-4, 0.05, 1, 100 and 10^4 bar; at 1 bar 0.85, 0.55, 0.38 and 0.27 at 1500, 2000, 2500 and 3500 K.
 - Not taken: Kress and Carmichael (1991), as Schaefer and others (2016, equation 23) and Krissansen-Totton and others (2021, equation 19) print and use it. It fits liquids with less magnesium at 1473 to 1900 K, from iron and wüstite to air, and falls far short of those of peridotite (Hirschmann 2022, figure 3): in air at 2173 K 0.28 of the iron is ferric by it, 0.46 in the peridotites (equation 34) and 0.40 here (test "molten rock of the Earth holds").
-- Beyond its range the fit acts on a ground hotter than 2197 K, with more oxygen than air holds and on a ground cooler than 1468 K.
+- Beyond its range the fit acts on ground over 2197 K or under 1468 K, and with more oxygen than air holds.
 - The share 1 − (p₀/p)^½ (O9) is derived here: at one heat hydrogen over steam and carbon monoxide over carbon dioxide go as the oxygen to the power −½, so gas from a rock no more oxidized than its mantle is as reduced as its mantle has it.
 - Molten share of the rock at 2000 K: 0.08 for an Earth, 0.42 for Mars, 0.03 for 3 Earths; for an Earth 0.69 at 2200 and 0.98 at 2500 (derived here; tests "a mantle is molten from its ground", "rock starts to melt deep down").
-- Taken up by solid rock: none here; Zahnle and Catling (2017, section 6.4) hold that a mantle that turns over could take thousands of bar.
+- Solid rock takes it as lava erupts (O11) and crust is buried (O5). Lava and gas that reduces take the oxygen of at most 300 m of water on Venus, 24 bar (computed here), more under melt below FMQ−3 (Warren and Kite 2023, section 1); a mantle that turns over, thousands of bar (Zahnle and Catling 2017, section 6.4).
 
 ## E4 Pressure and dense oxygen over the melt (O7, left out)
 
@@ -41,7 +41,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E6 Venus (O7 to O9)
 
-- A lone planet of 0.815 Earths at 1.91 times the light of the Earth, made with 0.97, 1.74, 3.48, 6.95 and 12.2 oceans, carbon as its water has it (`../carbon.md` C1) and a day of 24 hours through its past, loses 0.42, 0.74, 1.46, 2.87 and 4.99 of them and holds 41, 84, 204, 292 and 420 bar of oxygen for a while. What each is now is in the gate `venus`, rows "free": no oxygen on the first two, as on Venus, and oxygen on the others, 38 bar on one of 2.5 oceans where at most 1 is measured (issue #47).
+- A lone planet of 0.815 Earths at 1.91 times the light of the Earth, made with 0.97, 1.74, 3.48, 6.95 and 12.2 oceans, carbon as its water has it (`../carbon.md` C1) and a day of 24 hours through its past, loses 0.42, 0.74, 1.46, 2.87 and 4.99 of them and holds 41, 84, 204, 292 and 420 bar of oxygen for a while. What each is now is in the gate `venus`, rows "free": no oxygen on the first two, as on Venus, and oxygen on the others, 42 bar on one of 2.5 oceans where at most 1 is measured (issue #47).
 - Whether the rock melts under the steam is not decided by what is published. The ground here, the heat at which rock melts wet under it, and the column, in K (computed here):
   - 237 bar of steam with 61 of carbon dioxide, 1737 W/m², 42 million years: 1246 with 67 bar of oxygen besides; 1351; 1263 to 1312.
   - 380 with 128: 1307; 1340; 1284 to 1301.
@@ -57,7 +57,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E8 Air rich in oxygen around a Sun (O1)
 
 - Krissansen-Totton and others (2021) find air as rich in oxygen as the Earth's possible around a Sun for more than about 50 oceans, or less than 0.3: from the hydrogen of the little steam that rises past a cold top of 210 K, about 0.01·10^12 mol of oxygen a year, kept where a deep sea stops the mantle melting and so every sink. Here the cold top is 145 K until the air holds oxygen (`../moist-leak.md`), so it starts no such air by itself.
-- Lava: 10^-4 to 10^-1 drawn by Krissansen-Totton and others (2021).
+- Lava: they draw 10^-4 to 10^-1.
 
 ## E9 Gas by the pressure it leaves at (O6, `../gases.md` G7)
 

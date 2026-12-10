@@ -88,7 +88,7 @@ const METHANE_HYDROGEN = 4;
 const ORGANIC_HYDROGEN = 2;
 const METAMORPHIC_POWER = 1.7;
 export const CRUST_FERRIC = 0.1;
-const CRUST_IRON = 0.07;
+export const CRUST_IRON = 0.07;
 const DRY_OXIDISED = Real.pow(10, -2.5);
 const MELT_SULFUR = 800e-6 / 0.032065;
 const VENT_SULFUR = 1500e-6 / 0.032065;
@@ -259,6 +259,10 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     -Math.max(0, now.renewed - was.renewed + now.buried - was.buried + now.sunk - was.sunk),
   );
   const kept = Math.max(0, was.crust) * (1 - lost);
+  const sunk =
+    (Math.max(0, was.crust) * lost * CRUST_IRON * Math.max(0, ledger.ferric - CRUST_FERRIC)) /
+    IRON_WEIGHT /
+    4;
   const passed = kept + melted;
   const mixed =
     passed > 0 ? (ledger.ferric * kept + CRUST_FERRIC * melted) / passed : ledger.ferric;
@@ -358,7 +362,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
       oxygen: shared.aloft,
       dissolved: below - taken,
       magma: staying * taken,
-      rock: rock + (1 - staying) * taken,
+      rock: rock + (1 - staying) * taken + sunk,
       pool,
       ferric,
       flows: now,

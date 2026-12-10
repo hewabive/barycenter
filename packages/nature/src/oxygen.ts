@@ -1,4 +1,4 @@
-import { DEGASSING, oxygenOver } from "./heat.ts";
+import { DEGASSING, oxygenOver, redoxUnder } from "./heat.ts";
 import { denseAt, type Layer, rockHeatAt, solidusAt } from "./interior.ts";
 import { GRAVITY } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -107,6 +107,15 @@ export function ferricBars(ferric: number, heat: number): number {
 
 export function laidFerric(redox: number): number {
   return ferricOf(oxygenOver(redox), DEGASSING);
+}
+
+export function redoxHeld(redox: number, mass: number, oxygen: number): number {
+  if (!(oxygen > 0 && mass > 0)) {
+    return redox;
+  }
+  const iron = (mass * MANTLE_IRON) / IRON_WEIGHT;
+  const ferric = laidFerric(redox) + oxygen / (OXYGEN_PER_FERRIC * iron);
+  return redoxUnder(ferricBars(Math.min(1 - 1e-9, ferric), DEGASSING));
 }
 
 export function oxygenIn({ heat, mass, ferric }: Melt, bars: number): number {

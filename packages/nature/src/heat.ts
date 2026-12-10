@@ -284,6 +284,10 @@ export function oxygenOver(redox: number): number {
   return Real.pow(10, BUFFER + redox);
 }
 
+export function redoxUnder(bars: number): number {
+  return Real.log10(bars) - BUFFER;
+}
+
 export function keptInMelt(air: number): number {
   return smooth(WATER_FREE_LOG, WATER_HELD_LOG, Real.log10(air));
 }

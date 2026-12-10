@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { givenOf } from "../src/heat.ts";
 import { solidOf, solidusAt, solidusFall } from "../src/interior.ts";
 import {
   type Cover,
@@ -13,6 +14,7 @@ import {
   oxygenInSea,
   oxygenShared,
   pressedOf,
+  redoxHeld,
   waterFrozen,
 } from "../src/oxygen.ts";
 import { columnOf, EARTH_AIR, EARTH_MASS, EARTH_RADIUS, meltingAt, YEAR } from "../src/physics.ts";
@@ -251,4 +253,25 @@ test("gas that reduces takes the oxygen of a melt more oxidized than it was laid
   assert.ok(reduced.spare > 0.5 * (1e13 / YEAR), `${(reduced.spare * YEAR) / 1e13}`);
   const oxidized = breathOf(EMPTY_LEDGER, { ...early, freed: 10 * OCEAN_OXYGEN });
   assert.ok(oxidized.spare < 0.05 * (1e13 / YEAR), `${(oxidized.spare * YEAR) / 1e13}`);
+});
+
+test("a mantle that has taken oxygen gives off a more oxidized gas", () => {
+  const iron = (MANTLE * 0.0626) / 0.055845;
+  for (const redox of [-2, 0, 3.5]) {
+    assert.equal(redoxHeld(redox, MANTLE, 0), redox);
+    const raised = (oxygen: number) => redoxHeld(redox, MANTLE, oxygen);
+    const decade = 0.25 * iron * (laidFerric(redox + 1) - laidFerric(redox));
+    assert.ok(Math.abs(raised(decade) - redox - 1) < 1e-9, `${redox}: ${raised(decade)}`);
+    let before = redox;
+    for (const oceans of [0.01, 0.1, 1, 10]) {
+      const held = raised((oceans * OCEAN_OXYGEN) / PAIR);
+      assert.ok(held > before, `${redox}, ${oceans}: ${held}`);
+      before = held;
+    }
+    const vent = { carbon: 1e3, redox };
+    const laid = givenOf(vent, 1e3);
+    const oxidized = givenOf({ ...vent, redox: raised((OCEAN_OXYGEN / PAIR) * 0.5) }, 1e3);
+    assert.ok(oxidized.reducing < laid.reducing, `${redox}`);
+    assert.ok(oxidized.water > laid.water && oxidized.carbon > laid.carbon, `${redox}`);
+  }
 });

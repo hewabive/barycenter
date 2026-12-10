@@ -66,6 +66,7 @@ import {
   moltenIn,
   OXYGEN_PAIR,
   oxygenShared,
+  redoxHeld,
   type Sea,
   waterFrozen,
 } from "./oxygen.ts";
@@ -632,7 +633,20 @@ export function shaped(
       time,
       flows,
       freed: node.freed,
-      volcanic: reducingVentedOf({ carbon, redox: lot.redox }, water, sea, floor, air),
+      volcanic: reducingVentedOf(
+        {
+          carbon,
+          redox: redoxHeld(
+            lot.redox,
+            whole.rock * lot.mass,
+            books.ledger.magma + books.ledger.rock,
+          ),
+        },
+        water,
+        sea,
+        floor,
+        air,
+      ),
       plates: step.renewed > 0,
       sea,
       floor,
