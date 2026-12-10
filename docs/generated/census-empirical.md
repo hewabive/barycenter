@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 6de93f43dfcaae8c, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` e9989a7d9cfaa705, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -74,8 +74,8 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 6de93f43dfca
 | `living-methane-100` | 68 | 74 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
 | `living-haze-due` | 24 | 74 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
 | `living-oxygen` | 0 | 74 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
-| `living-oxygenic` | 20 | 74 `living` | Those whose life makes oxygen at their age. |
-| `living-oxygenic-risen` | 0 | 20 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
+| `living-oxygenic` | 4 | 74 `living` | Those whose life makes oxygen at their age. |
+| `living-oxygenic-risen` | 0 | 4 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
 | `living-ever` | 114 | 9 883 `solid` | Solid bodies in which life began at least once. |
 | `living-again` | 66 | 114 `living-ever` | Those in which it began again after an end. |
 | `living-ended-dry` | 19 | 114 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |

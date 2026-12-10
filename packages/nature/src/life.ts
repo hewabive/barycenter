@@ -156,6 +156,10 @@ export function woundOf(
   return boiled || struck >= scorchOf(radius, step.water) ? "light" : null;
 }
 
+export function litOf(step: Pick<Surface, "wet" | "light">): boolean {
+  return step.wet > 0 && (step.light ?? 0) > 0;
+}
+
 export function windowOf(step: Setting): boolean {
   return surfaceNeed(step) === null || ventsNeed(step) === null;
 }
@@ -260,6 +264,8 @@ export function originOf(
   const { rate, waits } = chance;
   let need = waitOf(waits);
   let gathered = 0;
+  let dark = 0;
+  let lit = 0;
   let onset: number | null = null;
   const lineage = lineageFrom();
   const end = (time: number, cause: Ending) => {
@@ -268,18 +274,37 @@ export function originOf(
     gathered = 0;
     onset = null;
   };
-  const open = (from: number, to: number, reach: Reach) => {
-    const span = counted(lineage, from, to, reach);
-    if (lineage.since !== null) {
+  const darken = () => {
+    dark = light === null ? 0 : waitOf(light.waits);
+    lit = 0;
+    onset = null;
+  };
+  const shine = (from: number, to: number) => {
+    if (light === null || lineage.since === null || onset !== null) {
       return;
     }
-    const left = (need - gathered) / rate;
-    if (left <= span) {
-      lineage.since = from + left;
-      lineage.origins += 1;
-      onset = light === null ? null : lineage.since + waitOf(light.waits) / light.rate;
+    const start = Math.max(from, lineage.since);
+    const left = (dark - lit) / light.rate;
+    if (left <= to - start) {
+      onset = start + left;
     } else {
-      gathered += rate * span;
+      lit += light.rate * Math.max(0, to - start);
+    }
+  };
+  const open = (from: number, to: number, reach: Reach, shone: boolean) => {
+    const span = counted(lineage, from, to, reach);
+    if (lineage.since === null) {
+      const left = (need - gathered) / rate;
+      if (left <= span) {
+        lineage.since = from + left;
+        lineage.origins += 1;
+        darken();
+      } else {
+        gathered += rate * span;
+      }
+    }
+    if (shone) {
+      shine(from, to);
     }
   };
   const { finished, frozen, speed } = blows;
@@ -293,23 +318,24 @@ export function originOf(
       const cause = wound === "struck" ? wound : endOf(step);
       if (cause !== null) {
         end(step.since, cause);
-      } else if (wound === "light" && light !== null && onset !== null && onset <= step.since) {
-        onset = step.since + waitOf(light.waits) / light.rate;
+      } else if (wound === "light" && onset !== null) {
+        darken();
       }
     }
     const reach = reachOf(step, next, fed);
+    const shone = litOf(step);
     if (finished === null || finished >= next) {
-      open(step.since, next, reach);
+      open(step.since, next, reach, shone);
       continue;
     }
     if (finished > step.since) {
-      open(step.since, finished, reach);
+      open(step.since, finished, reach, shone);
     }
     if (finished >= step.since && lineage.since !== null) {
       end(finished, "struck");
     }
     if (next > frozen) {
-      open(Math.max(step.since, frozen), next, reach);
+      open(Math.max(step.since, frozen), next, reach, shone);
     }
   }
   lineage.oxygenic = lineage.since !== null && onset !== null && onset <= until ? onset : null;

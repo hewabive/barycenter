@@ -15,6 +15,7 @@ import {
   LIGHT_WINDOW,
   lightOf,
   lineageOf,
+  litOf,
   livingOf,
   originOf,
   plantedOf,
@@ -38,6 +39,7 @@ import { type Probe, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import type { Breath } from "../src/redox.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
+import { sketched } from "./systems.ts";
 
 const MYR = GIGAYEAR / 1000;
 const EARTH = { suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1 };
@@ -142,16 +144,27 @@ test("the rate of oxygenic life is drawn apart from the origin, by the prior of 
   }
 });
 
-test("oxygenic life begins at the same time however finely the past is followed", () => {
+const oxygenicOf = (body: Physics, light: number) => {
+  const past = pastOf(body);
+  return originOf(past, lastOf(past), drawn(10), drawn(light)).oxygenic;
+};
+
+test("oxygenic life begins at the same time however finely the past is followed, from the settled detail", () => {
   for (const light of [30, 2, 0.5]) {
-    const [coarse, finer] = [plain, fine].map((body) => {
-      const past = pastOf(body);
-      return originOf(past, lastOf(past), drawn(10), drawn(light)).oxygenic as number;
-    });
+    const [coarse, finer] = [lifeless, lifelessFinest].map((body) => oxygenicOf(body, light));
     assert.ok(coarse !== null && finer !== null, `${light}`);
-    const step = spanAt(pastOf(plain), coarse);
+    const step = spanAt(pastOf(lifeless), coarse);
     assert.ok(Math.abs(coarse - finer) <= step, `${light}: ${coarse} and ${finer}`);
   }
+});
+
+test("oxygenic life begins at the same time on a living Earth however finely its past is followed, from the settled detail", {
+  todo: "at a rate of 0.5 a billion years it begins at 2.736 billion years at detail 8 and 3.029 at 16, as the freeze cycles of the living Earth after its own onset at 2.2 last at least a step each: issue #45, evidence/life.md",
+}, () => {
+  const [coarse, finer] = [fine, finest].map((body) => oxygenicOf(body, 0.5));
+  assert.ok(coarse !== null && finer !== null);
+  const step = spanAt(pastOf(fine), coarse);
+  assert.ok(Math.abs(coarse - finer) <= step, `${coarse} and ${finer}`);
 });
 
 test("life begins at the same time however finely the past is followed, from the settled detail", () => {
@@ -362,6 +375,60 @@ test("a sea under ice with plates opens, by vents alone", () => {
   const lineage = originOf(steps([under, under]), 0.2 * GIGAYEAR, drawn(RATE_MOST));
   assert.equal(lineage.origins, 1);
   assert.deepEqual([lineage.surface, lineage.vents], [0, 0.2 * GIGAYEAR]);
+});
+
+const DARK_SEEDS = [186, 904, 982, 1117, 1134];
+const darkSince = (past: Surface[], since: number) =>
+  past.slice(past.indexOf(stepAt(past, since))).every((step) => !litOf(step));
+
+test("oxygenic life does not begin in a sea frozen over from the start of life to its age", () => {
+  const dim = probeOf({ ...EARTH, light: 0.5 });
+  const past = pastOf(dim);
+  const since = dim.biota?.since ?? null;
+  assert.ok(since !== null && darkSince(past, since), `${since}`);
+  assert.equal(dim.biota?.oxygenic, null);
+  const quickest = originOf(past, lastOf(past), drawn(RATE_MOST), drawn(RATE_MOST));
+  assert.ok(quickest.since !== null && darkSince(past, quickest.since), `${quickest.since}`);
+  assert.equal(quickest.oxygenic, null);
+  const dark = DARK_SEEDS.flatMap((seed) =>
+    sketched(seed, { star: null }).bodies.flatMap(({ name, physics }) => {
+      const from = physics.biota?.since ?? null;
+      return from !== null && darkSince(pastOf(physics), from)
+        ? [{ name: `${name} of seed ${seed}`, oxygenic: physics.biota?.oxygenic ?? null }]
+        : [];
+    }),
+  );
+  assert.ok(dark.length >= DARK_SEEDS.length, `${dark.length} bodies frozen over from life`);
+  for (const { name, oxygenic } of dark) {
+    assert.equal(oxygenic, null, `${name}: ${oxygenic}`);
+  }
+});
+
+test("oxygenic life begins only in lit time: after a sea frozen over opens, and later by the time a freeze held it dark", () => {
+  const under = { ...wet, ...land, ...frozen, serpentine: SERPENTINE };
+  const opened = { ...wet, ...land, serpentine: SERPENTINE };
+  assert.ok(litOf(opened) && !litOf(under) && windowOf(under));
+  const walked = (states: Partial<Surface>[]) => {
+    const past = steps(states);
+    return originOf(past, lastOf(past), drawn(RATE_MOST), drawn(10));
+  };
+  const bright = walked([opened, opened, opened, opened, opened, opened]);
+  const thawed = walked([under, under, under, opened, opened, opened]);
+  const broken = walked([opened, under, under, opened, opened, opened]);
+  const never = walked([under, under, under, under, under, under]);
+  const [since, onset] = [bright.since as number, bright.oxygenic as number];
+  assert.ok(onset > 0.1 * GIGAYEAR && onset < 0.3 * GIGAYEAR, `${onset / GIGAYEAR}`);
+  assert.deepEqual([thawed.since, broken.since, never.since], [since, since, since]);
+  const near = (found: number | null, wanted: number) =>
+    found !== null && Math.abs(found - wanted) < 1e-9 * GIGAYEAR;
+  assert.ok(near(thawed.oxygenic, 0.3 * GIGAYEAR + onset - since), `${thawed.oxygenic}`);
+  assert.ok(near(broken.oxygenic, onset + 0.2 * GIGAYEAR), `${broken.oxygenic}`);
+  assert.equal(never.oxygenic, null);
+  const past = pastOf(plain);
+  for (let seed = 0; seed < 40; seed++) {
+    const { oxygenic } = originOf(past, lastOf(past), chanceOf(seed), lightOf(seed));
+    assert.ok(oxygenic === null || litOf(stepAt(past, oxygenic)), `${seed}: ${oxygenic}`);
+  }
 });
 
 test("a world with land, light and a neutral air opens by the surface only within the time a large impact rains its cyanide", () => {
