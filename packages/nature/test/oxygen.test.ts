@@ -163,7 +163,7 @@ test("melt gives oxygen back as the pressure over it falls", () => {
 test("melt made through a step takes its oxygen down with it", () => {
   const freed = 5 * OCEAN_OXYGEN;
   const melt = { heat: 1700, mass: 0, ferric: 0 };
-  const flows = { ...EMPTY_LEDGER.flows, melted: 0.1 * MANTLE };
+  const flows = { ...EMPTY_LEDGER.flows, melted: 0.1 * MANTLE, crust: 0.1 * MANTLE };
   const fed = breathOf(EMPTY_LEDGER, step({ freed, melt, flows })).ledger;
   assert.equal(fed.magma, 0);
   assert.ok(fed.rock > 0 && fed.pool === 0);

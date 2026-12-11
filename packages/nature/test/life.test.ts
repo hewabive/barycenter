@@ -39,7 +39,7 @@ import {
 } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
-import { type Breath, reductantsOf } from "../src/redox.ts";
+import { type Breath, EMPTY_LEDGER, reductantsOf } from "../src/redox.ts";
 import { trim } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { sketched } from "./systems.ts";
@@ -85,7 +85,7 @@ const lone = breathed({ ...EARTH, detail: SETTLED, living: () => null });
 const lifeless = lone.body;
 const loneFinest = breathed({ ...EARTH, detail: 2 * SETTLED, living: () => null });
 const lifelessFinest = loneFinest.body;
-const freeVenus = breathed({
+const FREE_VENUS = {
   suns: 1,
   age: 4.567 * GIGAYEAR,
   light: 1.91,
@@ -93,7 +93,8 @@ const freeVenus = breathed({
   water: (3.36 * EARTH_OCEAN) / (0.815 * EARTH_MASS),
   tied: false,
   seed: 11,
-});
+};
+const freeVenus = breathed(FREE_VENUS);
 const wantingFeed = pastOf(plain).find(
   (step) => windowOf(step) && litOf(step) && surfaceNeed(step) === "feed",
 ) as Surface;
@@ -572,6 +573,77 @@ test("the crust the lone Earth carries down now gives off the 1.2·10^12 mol a y
     (last.flows.metamorphosed - before.flows.metamorphosed) / (last.time - before.time);
   const given = (reductantsOf(0, 0, carried, true, 0, 0.2).metamorphic * YEAR) / 1e12;
   assert.ok(Math.abs(given / 1.2 - 1) < 0.04, `${given}`);
+});
+
+const loneCoarse = breathed({ ...EARTH, living: () => null });
+const freeVenusSettled = breathed({ ...FREE_VENUS, detail: SETTLED });
+const crustBooksOf = (breaths: Breath[]) => {
+  let before = EMPTY_LEDGER;
+  return breaths.map((breath) => {
+    const { time, flows } = breath.ledger;
+    const book = {
+      time,
+      held: before.flows.crust,
+      made: flows.melted - before.flows.melted,
+      buried: flows.buried - before.flows.buried,
+      sunk: breath.sinking * (time - before.time),
+      crust: flows.crust,
+    };
+    before = breath.ledger;
+    return book;
+  });
+};
+
+test("crust sinks to the mantle only as it leaves the crust, never more than was held and made over any span, and stays in the books of the lone Earth and the free Venus of 3.36 oceans at detail 1 and 8", () => {
+  for (const breathing of [loneCoarse, lone, freeVenus, freeVenusSettled]) {
+    const books = crustBooksOf(breathing.breaths);
+    assert.ok(books.some(({ sunk }) => sunk > 0));
+    for (const { time, held, made, sunk, crust } of books) {
+      const at = `${time / MYR} Myr`;
+      assert.ok(sunk >= 0, at);
+      assert.ok(Math.abs(held + made - sunk - crust) <= 1e-9 * (held + made), at);
+    }
+    for (let from = 0; from < books.length; from++) {
+      let [sunk, made] = [0, 0];
+      for (const book of books.slice(from)) {
+        sunk += book.sunk;
+        made += book.made;
+        const span = `${books[from].time / MYR} to ${book.time / MYR} Myr`;
+        assert.ok(sunk <= (made + books[from].held) * (1 + 1e-9), span);
+      }
+    }
+  }
+  for (const breathing of [freeVenus, freeVenusSettled]) {
+    const growing = crustBooksOf(breathing.breaths).filter(
+      ({ held, made, crust, buried }) => buried > 0 && crust >= (held + made) * (1 - 1e-9),
+    );
+    assert.ok(growing.length > 0);
+    for (const { time, made, sunk } of growing) {
+      assert.ok(sunk <= 1e-9 * made, `${time / MYR} Myr: buried, ${sunk / made} of made sunk`);
+    }
+  }
+});
+
+test("the crust the lone Earth and the free Venus of 3.36 oceans sink over a life does not hang on the detail of their past, beyond what their walks make and hold apart", () => {
+  const lifeOf = (breaths: Breath[]) => {
+    const books = crustBooksOf(breaths);
+    return {
+      sunk: books.reduce((sum, { sunk }) => sum + sunk, 0),
+      made: books.reduce((sum, { made }) => sum + made, 0),
+      held: books[books.length - 1].crust,
+    };
+  };
+  for (const [coarse, settled] of [
+    [loneCoarse, lone],
+    [freeVenus, freeVenusSettled],
+  ]) {
+    const [one, eight] = [coarse, settled].map(({ breaths }) => lifeOf(breaths));
+    const apart = Math.abs(one.made - eight.made) + Math.abs(one.held - eight.held);
+    assert.ok(
+      Math.abs(one.sunk - eight.sunk) <= apart * (1 + 1e-9),
+      `${one.sunk} at detail 1, ${eight.sunk} at 8, ${apart} apart in the walks`,
+    );
+  }
 });
 
 test("an Earth whose life turns oxygenic opens within the Sturtian of each freeze, with more carbon dioxide, and is open at its age, at the settled detail", () => {

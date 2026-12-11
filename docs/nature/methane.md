@@ -72,7 +72,7 @@ In `methane.test.ts`, an Earth under the Sun, without oxygen unless named, by th
 - The hydrogen of what light breaks in air with oxygen joins the gas left rather than burning: 36 Tmol a year under the oxygen of now keep 18 ppmv of hydrogen by it (computed here).
 - Escape asking more oxygen than a step holds leaves none; the air at its end takes that carbon from water too (given methane).
 
-- The Earth of the runs of `solar-system.md` holds 13.4 to 14.4 ppmv (card E27), over the 10 of Guzmán-Marmolejo and others (2013): its crust gives twice the methane of O4 (`oxygen.md` O5), 0.70·10^12 mol a year from its rock, over the 0.4 of Thompson and others (2022), and light breaks it as Kasting and Brown (1998), 2.6 times slower than in their model (E3, E6).
+- The Earth of the runs of `solar-system.md` holds 13.3 to 14.4 ppmv (card E27), over the 10 of Guzmán-Marmolejo and others (2013): its crust gives twice the methane of O4 (`oxygen.md` O5), 0.70·10^12 mol a year from its rock, over the 0.4 of Thompson and others (2022), and light breaks it as Kasting and Brown (1998), 2.6 times slower than in their model (E3, E6).
 - Methane is held over ground of any heat, where hot air would turn it to carbon monoxide: a steam world of 2000 K holds 2.5·10^-5 (gate `twins`, Oltua; computed here).
 
 ## Left out

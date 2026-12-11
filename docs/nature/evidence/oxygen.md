@@ -5,13 +5,13 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E1 Gas that reduces (O1 to O6, O12)
 
 - Serpentine: Worman and others (2020) take 10^12 mol a year and list earlier sums from 0.8·10^11 to 4.9·10^12; Kasting (2013) takes 0.4·10^12.
-- Metamorphism: Claire and others (2006) take 1.5·10^12 mol of oxygen, mostly methane from buried life (Kasting 2013). A crust that holds 0.143 ferric gives off twice the 1.2·10^12 (O5).
+- Metamorphism: Claire and others (2006) take 1.5·10^12 mol of oxygen, mostly methane from buried life (Kasting 2013). A crust that holds 0.143 ferric, a ratio of 0.167, gives off twice the 1.2·10^12 (O5).
 - Sulfur: 800 ppm lies within the 642 to 1388 ppm set by sulfide in the melt (Labidi and others 2013), as a mantle of 200 to 250 ppm (Palme and O'Neill 2014; McDonough and Sun 1995) still holds sulfide after the tenth that melts (used up only after 15 percent or less, Reekie and others 2019). The ridges of an Earth give off 0.7·10^11 mol a year, where (1.0 ± 0.8)·10^11 is reckoned (Kagoshima and others 2015; test "lava gives off most of its sulfur").
 - An Earth with no life as `biota.test.ts` makes it, 1 AU from the Sun, in 10^12 mol a year, melt, serpentine, crust and sulfur:
-  - 4.4 billion years ago 44: 7.9, 14, 21, 1.1.
-  - 4.0 ago 27: 2.7, 9.7, 14, 0.69.
-  - 3.0 ago 15: 0.98, 5.4, 8.1, 0.43.
-  - now 4.4: 0.45, 1.3, 2.4, 0.23.
+  - 4.4 billion years ago 45: 7.4, 15, 22, 1.1.
+  - 4.0 ago 28: 2.5, 10, 15, 0.73.
+  - 3.0 ago 15: 0.81, 5.6, 8.5, 0.45.
+  - now 4.5: 0.32, 1.4, 2.5, 0.24.
   - The gate row "Earth lifeless" holds its air, not these.
 - Published: volcanoes now 4.8 ± 3.6·10^12 with sulfur and 0.4·10^12 from serpentine (Kasting 2013, Table 1); 6·10^12 with that of buried life (Claire and others 2006; Catling and others 2001). Air free of oxygen with life asks for some 7 times that in the Archean (Claire and others 2006). Hydrogen: at most 10^-2 bar 3.0 to 2.7 billion years ago, and 10^-4 of the air with the life that eats it (Catling and Zahnle 2020).
 - Hydrogen that warms by pairs with nitrogen and carbon dioxide, left out, lowers the carbon dioxide needed at the outer edge of the zone to 6 bar at a hundredth of hydrogen and to 1 bar at 30 percent (Ramirez and Kaltenegger 2017).
@@ -27,7 +27,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - Beyond its range the fit acts on ground over 2197 K or under 1468 K, and with more oxygen than air holds.
 - The share 1 − (p₀/p)^½ (O9) is derived here: at one heat hydrogen over steam and carbon monoxide over carbon dioxide go as the oxygen to the power −½, so gas from a rock no more oxidized than its mantle is as reduced as its mantle has it.
 - Molten share of the rock at 2000 K: 0.08 for an Earth, 0.42 for Mars, 0.03 for 3 Earths; for an Earth 0.69 at 2200 and 0.98 at 2500 (derived here; tests "a mantle is molten from its ground", "rock starts to melt deep down").
-- Solid rock takes it as lava erupts (O11) and crust is buried (O5). Lava and gas that reduces take the oxygen of at most 300 m of water on Venus, 24 bar (computed here), more under melt below FMQ−3 (Warren and Kite 2023, section 1); a mantle that turns over, thousands of bar (Zahnle and Catling 2017, section 6.4).
+- Solid rock takes it as lava erupts (O11) and crust sinks (O5). Lava and gas that reduces take the oxygen of at most 300 m of water on Venus, 24 bar (computed here), more under melt below FMQ−3 (Warren and Kite 2023, section 1); a mantle that turns over, thousands of bar (Zahnle and Catling 2017, section 6.4).
 
 ## E4 Pressure and dense oxygen over the melt (O7, left out)
 

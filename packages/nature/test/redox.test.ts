@@ -315,7 +315,7 @@ test("lava on land takes oxygen as the top centimeter of the 0.3 to 0.5 of melt 
   assert.ok(crustOxygen(MADE, LAVA.ledger.ferric) > LAVA.taking * SPAN);
 });
 
-test("crust buried takes the oxygen it took down to its mantle, and none is lost", () => {
+test("crust that sinks takes the oxygen it took down to its mantle, and none is lost", () => {
   const all = ({ oxygen, dissolved, magma, rock }: typeof LAVA.ledger) =>
     oxygen + dissolved + magma + rock;
   const before = all(LAVA.ledger) + crustOxygen(MADE, LAVA.ledger.ferric);
@@ -326,7 +326,7 @@ test("crust buried takes the oxygen it took down to its mantle, and none is lost
       time: 2 * SPAN,
       flows: { ...LAVA.ledger.flows, renewed, crust: kept },
     }).ledger;
-    const down = crustOxygen(MADE - kept, LAVA.ledger.ferric);
+    const down = crustOxygen(MADE - kept, buried.ferric);
     assert.ok(Math.abs(buried.rock - down) <= 1e-12 * down, `${renewed}: ${buried.rock / down}`);
     assert.equal(buried.oxygen, LAVA.ledger.oxygen);
     const after = all(buried) + crustOxygen(kept, buried.ferric);
@@ -335,7 +335,6 @@ test("crust buried takes the oxygen it took down to its mantle, and none is lost
 });
 
 test("an Earth buries the oxygen of 0.5 to 1 of the ferric iron Lécuyer and Ricard find subducted", () => {
-  const crust = 1e22;
   const step = {
     ...DRY,
     plates: true,
@@ -346,14 +345,58 @@ test("an Earth buries the oxygen of 0.5 to 1 of the ferric iron Lécuyer and Ric
   const made = breathOf(EMPTY_LEDGER, {
     ...step,
     time: SPAN,
-    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust, metamorphosed: MADE },
+    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE, metamorphosed: MADE },
   }).ledger;
   const buried = breathOf(made, {
     ...step,
     time: 2 * SPAN,
-    flows: { ...made.flows, renewed: MADE / crust, melted: 2 * MADE, metamorphosed: 2 * MADE },
+    flows: { ...made.flows, renewed: 1, melted: 2 * MADE, metamorphosed: 2 * MADE },
   }).ledger;
   const subducted = (12e3 / IRON_WEIGHT / 4) * YEAR;
   const share = ((buried.rock / SPAN) * YEAR) / subducted;
   assert.ok(between(share, 0.5, 1), `${share}`);
+});
+
+test("crust that leaves the crust takes its oxygen to the mantle, the crust made in its step among it, and oxygen, iron and crust stay in the books", () => {
+  const ferricOf = (crust: number, ferric: number) => (crust * CRUST_IRON * ferric) / IRON_WEIGHT;
+  const near = (value: number, wanted: number) =>
+    Math.abs(value - wanted) <= 1e-9 * Math.max(Math.abs(wanted), 1);
+  const steps = [
+    { melted: 1, crust: 1 },
+    { melted: 3, crust: 2 },
+    { melted: 4, crust: 0.5 },
+    { melted: 9, crust: 1 },
+  ];
+  let ledger = EMPTY_LEDGER;
+  for (const [at, { melted, crust }] of steps.entries()) {
+    const flows = {
+      ...EMPTY_LEDGER.flows,
+      melted: melted * MADE,
+      crust: crust * MADE,
+      metamorphosed: melted * MADE,
+    };
+    const breath = breathOf(ledger, { ...DRY, time: (at + 1) * SPAN, flows });
+    const held = ledger.flows.crust;
+    const made = flows.melted - ledger.flows.melted;
+    const sunk = breath.sinking * SPAN;
+    const { ferric } = breath.ledger;
+    assert.ok(sunk >= 0 && sunk <= held + made, `${at}: ${sunk / MADE}`);
+    assert.ok(near(held + made - sunk, flows.crust), `${at}: ${(held + made - sunk) / MADE}`);
+    const down = breath.ledger.rock - ledger.rock;
+    assert.ok(near(down, crustOxygen(sunk, ferric)), `${at}: ${down}`);
+    const gained = (breath.given.metamorphic * SPAN) / 2;
+    assert.ok(gained > 0, `${at}`);
+    assert.ok(
+      near(crustOxygen(flows.crust, ferric) + down, crustOxygen(held, ledger.ferric) + gained),
+      `${at}: oxygen`,
+    );
+    assert.ok(
+      near(
+        ferricOf(flows.crust + sunk, ferric),
+        ferricOf(held, ledger.ferric) + ferricOf(made, CRUST_FERRIC) + 4 * gained,
+      ),
+      `${at}: ferric iron`,
+    );
+    ledger = breath.ledger;
+  }
 });

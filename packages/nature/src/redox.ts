@@ -72,6 +72,7 @@ export interface Breath {
   weathered: number;
   sulfur: number;
   pyrite: number;
+  sinking: number;
   lived: Lived | null;
 }
 
@@ -259,19 +260,16 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const now = step.flows;
   const melted = Math.max(0, now.melted - was.melted);
   const melt = span > 0 ? melted / span : 0;
-  const lost = -Real.expm1(
-    -Math.max(0, now.renewed - was.renewed + now.buried - was.buried + now.sunk - was.sunk),
-  );
-  const kept = Math.max(0, was.crust) * (1 - lost);
+  const standing = Math.max(0, was.crust);
+  const crust = Math.max(0, now.crust);
+  const passed = Math.max(standing + melted, crust);
+  const gone = passed - crust;
   const metamorphosed =
     span > 0 && step.melt === null ? Math.max(0, now.metamorphosed - was.metamorphosed) / span : 0;
-  const sunk =
-    (Math.max(0, was.crust) * lost * CRUST_IRON * Math.max(0, ledger.ferric - CRUST_FERRIC)) /
-    IRON_WEIGHT /
-    4;
-  const passed = kept + melted;
   const mixed =
-    passed > 0 ? (ledger.ferric * kept + CRUST_FERRIC * melted) / passed : ledger.ferric;
+    passed > 0
+      ? (ledger.ferric * standing + CRUST_FERRIC * (passed - standing)) / passed
+      : ledger.ferric;
   const iron = (passed * CRUST_IRON) / IRON_WEIGHT;
   const pool = Math.min(step.mantle, step.melt?.mass ?? 0);
   const bath = step.melt === null ? 0 : Math.min(step.mantle, pool + melted);
@@ -334,6 +332,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const left = held - paid;
   const taking = Math.min(left, drying * span);
   const ferric = taking > 0 ? settle(taking) : first;
+  const sunk = (gone * CRUST_IRON * Math.max(0, ferric - CRUST_FERRIC)) / IRON_WEIGHT / 4;
   const fed = reducing / 2;
   const free =
     breathing === null
@@ -402,6 +401,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     weathered,
     sulfur,
     pyrite: lived === null ? (span > 0 ? laid / span : 0) : lived.pyrite,
+    sinking: span > 0 ? gone / span : 0,
     lived,
   };
 }
