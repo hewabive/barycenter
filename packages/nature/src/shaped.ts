@@ -614,10 +614,12 @@ export function shaped(
         ? (-books.hoard.mantle * Real.expm1(-Math.max(0, step.swept)) * DIOXIDE_WEIGHT) / span
         : 0;
     const water = span > 0 ? Math.max(0, step.vented) / span : 0;
-    const sea = coverOf(open, mass, radius, rise);
+    const lying = open - (steam ?? 0);
+    const sea = coverOf(lying, mass, radius, rise);
     const floor =
-      sea > 0 ? (gravityOf(mass, radius) * open) / (sea * 4 * Math.PI * Real.pow(radius, 2)) : 0;
+      sea > 0 ? (gravityOf(mass, radius) * lying) / (sea * 4 * Math.PI * Real.pow(radius, 2)) : 0;
     const air = books.surfaces[books.surfaces.length - 1]?.air ?? 0;
+    const closed = (steam === null ? floor : air) > CLOSED_FLOOR;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
     const heated = span > 0 ? organicHeated(books.hoard.organic, step.melted) : 0;
     const carried =
@@ -628,11 +630,11 @@ export function shaped(
             gathered: books.hoard.gathered,
             freed: 0,
             flows,
-            closed: floor > CLOSED_FLOOR,
+            closed,
             baked: false,
           });
     const dissolving =
-      carried === null || floor > CLOSED_FLOOR
+      carried === null || closed
         ? 0
         : carbonateWeatheredOf(books.hoard.store * carried.piled, {
             ...(trap.washing ?? earthlyWash(1 - sea, thawedOf(trap.frost), BANDS)),
@@ -978,13 +980,15 @@ export function shaped(
     const last = books.surfaces[books.surfaces.length - 1];
     const face = 4 * Math.PI * Real.pow(at.radius, 2);
     const column = columnOf(at.mass, at.radius);
-    const sea = coverOf(open, at.mass, at.radius, rise);
-    const floor = sea > 0 ? (gravityOf(at.mass, at.radius) * open) / (sea * face) : 0;
-    const closed = floor > CLOSED_FLOOR;
     const boiling = at.light >= at.boil;
+    const liquid = !boiling && open >= DAMP_LEAST * at.mass ? open : 0;
+    const sea = coverOf(liquid, at.mass, at.radius, rise);
+    const floor = sea > 0 ? (gravityOf(at.mass, at.radius) * liquid) / (sea * face) : 0;
     const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
     const free = (amount: number) => Math.max(0, amount - (buried * at.mass) / DIOXIDE_WEIGHT);
-    const ground = boiling ? climateFor(pressed(books.hoard.surface)).heat : (last?.heat ?? 0);
+    const steamed = boiling ? climateFor(pressed(books.hoard.surface)) : null;
+    const ground = steamed?.heat ?? last?.heat ?? 0;
+    const closed = (steamed?.air ?? floor) > CLOSED_FLOOR;
     const carried = carriedOf(books.hoard, {
       time: at.time,
       gathered: hoarded * at.grown,
@@ -993,7 +997,6 @@ export function shaped(
       closed,
       baked: ground >= CRITICAL,
     });
-    const liquid = !boiling && open >= DAMP_LEAST * at.mass ? open : 0;
     const wettable = !closed && liquid > 0;
     const partition = closed
       ? closedPartitionOf(liquid, flows.crust)
@@ -1309,21 +1312,26 @@ export function shaped(
         releaseBy(site.star.age);
       }
       const taken = books.walked ? takenOf(column, mass) : null;
-      const land = 1 - coverOf(open * mass, mass, radius, rise);
-      books.closing =
+      const closing =
         flows === null || lot.beyond || walk.nodes.length === 0
+          ? null
+          : walk.nodes[walk.nodes.length - 1];
+      const steam = closing === null ? null : steamOver(closing, open * mass);
+      const land = 1 - coverOf(open * mass - (steam ?? 0), mass, radius, rise);
+      books.closing =
+        flows === null || closing === null
           ? null
           : breathAt(
               site.star.age,
-              walk.nodes[walk.nodes.length - 1],
+              closing,
               flows,
               mass,
               radius,
               open * mass,
               rise,
               biota?.oxygen ?? 0,
-              meltUnder(walk.nodes[walk.nodes.length - 1], beneath, radius, open * mass),
-              steamOver(walk.nodes[walk.nodes.length - 1], open * mass),
+              meltUnder(closing, beneath, radius, open * mass),
+              steam,
               burningFor(biota, holding, mass, radius),
               breathingFor(biota, holding, mass, radius, site.star.age, land),
             );
@@ -1498,7 +1506,8 @@ export function shaped(
       const lagged = lag === undefined ? {} : { lag };
       let deck = NO_DECK;
       const taken = takenOf(column, node.mass);
-      const land = 1 - coverOf(open, node.mass, radius, rise);
+      const steam = steamOver(node, open);
+      const land = 1 - coverOf(open - (steam ?? 0), node.mass, radius, rise);
       const breath = lot.beyond
         ? null
         : breathAt(
@@ -1511,7 +1520,7 @@ export function shaped(
             rise,
             biota?.oxygen ?? 0,
             meltUnder(node, beneath, radius, open),
-            steamOver(node, open),
+            steam,
             burningFor(biota, held, node.mass, radius),
             breathingFor(biota, held, node.mass, radius, node.time, land),
           );

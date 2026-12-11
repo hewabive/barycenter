@@ -28,7 +28,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 - The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt over the Earth's (COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB), so it stays 0.75 billion years at the Earth's melt.
 - The 0.59 is chosen for play so that an Earth gives off from its mantle the 2.2·10^12 mol a year of ridges, arcs and plumes (Hayes and Waldbauer 2006, section 3; E1).
 - Between two steps mantle, plates and lid move carbon, and carbonate laid in a span goes down within it, at the pace the heat of that span sets.
-- Land weathers the store at 8·10^12 mol a year (`CARBONATE_WEATHERING`) times the store over 5.0·10^21 mol and its land's runoff over the Earth's, summed as in C5 without limit, of the last step (`carbonateWeatheredOf`): COPSE's equation 20 and value (Lenton and others 2018, table 2), runoff and geography the body's own, uplift and plants left out. The sea lays it again on the store, as COPSE lays all carbonate (their table 1): no carbon moves, but it comes in (`life.md` L7).
+- Land weathers the store at 8·10^12 mol a year (`CARBONATE_WEATHERING`) times the store over 5.0·10^21 mol and its land's runoff over the Earth's, summed as in C5 without limit, of the last step (`carbonateWeatheredOf`): COPSE's equation 20 and value (Lenton and others 2018, table 2), its own runoff and geography, no uplift or plants. The sea lays it again on the store, as COPSE lays all carbonate (their table 1): no carbon moves, but it comes in (`life.md` L7).
 - Organic carbon: `life.md` L5.
 
 ### C4 Still lid (`DECARBONATION`)
@@ -51,7 +51,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 ### C7 Where nothing weathers
 
 - Under a still lid land and floor together no faster than the fifth of the melt that erupts (`ERUPTED`) takes up 5.8 mol of carbon dioxide a kilogram (`BASALT_DEMAND`; Foley 2019, equation 22).
-- None in air under 10 mbar (`TRIPLE_AIR`) or at 647 K or more (`CRITICAL`). None is traded under a floor over 10^9 Pa (`CLOSED_FLOOR`), where Kite and Ford (2018, section 2.4) stop volcanism and the trade, so such a sea keeps its carbon.
+- None in air under 10 mbar (`TRIPLE_AIR`), at 647 K or more (`CRITICAL`) or under steam. None is traded while over 10^9 Pa (`CLOSED_FLOOR`) presses the rock, at its sea's floor or, under steam, its air: Kite and Ford (2018, section 2.4) stop volcanism and trade by the weight of water; it keeps its carbon.
 
 ### C8 Air and sea (`partitionOf`, `closedPartitionOf`)
 
@@ -61,12 +61,12 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 
 ### C9 Balance of a step (`balancedOf`)
 
-- The surface takes what mantle and crust gave since the last step and loses what weathers by its end, found by false position on the logarithm of its carbon: it settles at balance once a step outlasts the half million years in which the Earth's surface turns over.
-- A climate is found with the last step's ice, runoff and cold trap, then with those found until any found weathering and cold trap agree to 0.02 (`WASH_AGREE`, `COLD_AGREE`), at most 6 times (`ROUNDS_MOST`; chosen: a numerical setting). Its ice is kept; the next step finds a freeze or thaw.
+- The surface takes what mantle and crust gave since the last step and loses what weathers by its end, found by false position on the logarithm of its carbon; it settles once a step outlasts the half million years in which the Earth's surface turns over.
+- A climate is found with the last step's ice, runoff and cold trap, then with those found until weathering and cold trap agree to 0.02 (`WASH_AGREE`, `COLD_AGREE`), at most 6 times (`ROUNDS_MOST`; chosen: a numerical setting). Its ice is kept; the next step finds a freeze or thaw.
 - It is met to 10^-3 (`BALANCE_EXACT`, chosen: a numerical setting) of what the step gives and weathers, not of the stock; with nothing weathering all given stays.
 - A step starting with its sea frozen over weathers no land under snow, so carbon dioxide builds up (Walker and others 1981); the first round opening the sea under that ice ends it open, the ice going in about 2000 years (Hoffman and others 2017).
 - Otherwise rounds that thaw over a quarter (`THAWING`) more, then freeze, end the step frozen, its carbon drawn down (chosen for play). With no warm balance a body turns between frozen and open steps; Menou (2015) finds cycles of 70 to 517 million years, warm 0.8 to 28 percent of them (E6).
-- A ground at 647 K or more, past the runaway or not, gives crust and continents back to the air at once (`baked`): carbonate does not last at the ground of Venus (Gillmann and others 2022, section 2.4.2) and a Venus that had a sea gives back about 20 bar within tens of millions of years (Constantinou and others 2026). A body that gives off more than it can weather, or has no sea, builds up and heats (Foley 2015; Foley and Smye 2018).
+- A ground at 647 K or more gives crust and continents back to the air at once (`baked`): carbonate does not last at the ground of Venus (Gillmann and others 2022, section 2.4.2) and a Venus that had a sea gives back about 20 bar within tens of millions of years (Constantinou and others 2026). A body that gives off more than it can weather, or has no sea, builds up and heats (Foley 2015; Foley and Smye 2018).
 - Carbon dioxide fleeing the air (`air-escape.md` A3) or dragged by steam (`water.md` W4) is taken from the surface.
 - Life, which speeds land weathering two to tenfold (Graham and others 2024), enters only by its given factor (`Biota`). Left out: the chemistry of the sea, clouds of frozen carbon dioxide.
 

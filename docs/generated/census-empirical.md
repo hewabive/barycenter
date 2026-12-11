@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 7b7192ea0ceb52ad, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 7b2fedbac5468396, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -27,10 +27,10 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 7b7192ea0ceb
 | `steam-bar` | 112 | 120 `steam` | Bodies in `steam` under more than 1 bar of air. |
 | `steam-mantle` | 27 | 112 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air or of their steam alone. |
 | `steam-unwalked` | 21 | 112 `steam-bar` | Those whose climate is not followed through a past. |
-| `veiled` | 80 | 9 883 `solid` | Solid bodies whose class is veiled world. |
+| `veiled` | 79 | 9 883 `solid` | Solid bodies whose class is veiled world. |
 | `lava` | 88 | 9 883 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
 | `ice` | 3 902 | 9 883 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
-| `desert` | 200 | 9 883 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
+| `desert` | 201 | 9 883 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
 | `barren` | 5 335 | 9 883 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
 | `molten-some` | 209 | 9 883 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
 | `molten-half` | 112 | 9 883 `solid` | Solid bodies with half of their ground molten or more. |
@@ -77,7 +77,7 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 7b7192ea0ceb
 | `living-oxygenic` | 4 | 72 `living` | Those whose life makes oxygen at their age. |
 | `living-oxygenic-risen` | 0 | 4 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
 | `living-ever` | 113 | 9 883 `solid` | Solid bodies in which life began at least once. |
-| `living-again` | 65 | 113 `living-ever` | Those in which it began again after an end. |
+| `living-again` | 66 | 113 `living-ever` | Those in which it began again after an end. |
 | `living-ended-dry` | 22 | 113 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
 | `living-ended-hot` | 7 | 113 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
 | `window` | 216 | 9 883 `solid` | Solid bodies whose window to life was ever open, by the surface or by vents. |

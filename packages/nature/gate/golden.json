@@ -133,7 +133,7 @@
     "Kenox 2.369": ["steam world", 809.1, 325000, 0, 0, 0, 325000, 0, 0, 0],
     "Kenox 2.38": ["steam world", 810, 325000, 0, 0, 0, 325000, 0, 0, 0],
     "Norath": ["sea world", 276.2, 0.12, 0.0321, 0.0818, 0, 0.00613, 0.414, 0.275, 0.00000771],
-    "Norath 0.98": ["steam world", 1222, 85.6, 0.0421, 11.7, 0, 73.8, 0, 0, 0.000393],
+    "Norath 0.98": ["steam world", 1222, 85.5, 0.0421, 11.6, 0, 73.8, 0, 0, 0.00031],
     "Norath 1.1": ["steam world", 1309, 80.9, 0.0432, 12.9, 4.15, 63.9, 0, 0, 0],
     "Norath 1.15": ["steam world", 1397, 79.5, 0.0436, 13.4, 7.54, 58.5, 0, 0, 0],
     "Hal 0.01": ["steam world", 1870, 17000, 0.646, 177, 0, 16800, 0, 0, 0],
@@ -188,8 +188,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["cf5639b699cd46696fd048a9f2d96e3ce5aa6b881ee564f990412078106e4e79"],
-    "with ages and stars": ["7dff71ca81a5d71551ef1438f5060ed785a6709b13d622c392400208361bf088"],
+    "sketches": ["6fd5ef673ab42127194b2d32e01e7a315be3bb2420ca308893eb3588fdb6352b"],
+    "with ages and stars": ["c28befb877e70fa6ac867b65dc6307c835adb392da7e99bbdfe2b22ccb2a5599"],
     "solar runs": ["e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee"]
   }
 }

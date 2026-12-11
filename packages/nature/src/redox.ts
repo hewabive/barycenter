@@ -59,6 +59,7 @@ export interface Lived {
 
 export interface Breath {
   ledger: Ledger;
+  sea: number;
   given: Reductants;
   freeing: number;
   taking: number;
@@ -383,6 +384,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
       ferric,
       flows: now,
     },
+    sea: step.sea,
     given,
     freeing: span > 0 ? freeing / span : 0,
     taking: span > 0 ? taking / span : 0,

@@ -27,6 +27,7 @@ import {
   windowOf,
 } from "../src/life.ts";
 import {
+  CRITICAL,
   EARTH_LIGHT,
   EARTH_MASS,
   GIGAYEAR,
@@ -39,6 +40,7 @@ import {
 import { type Probe, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import { type Breath, reductantsOf } from "../src/redox.ts";
+import { trim } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { sketched } from "./systems.ts";
 
@@ -48,6 +50,8 @@ const WAITS = 3;
 const HYDROGEN = GASES.indexOf("hydrogen");
 const METHANE = GASES.indexOf("methane");
 const DIOXIDE = GASES.indexOf("carbon dioxide");
+const WATER = GASES.indexOf("water");
+const VAPOR_SHARE = 0.003;
 
 const pastOf = (body: Physics): Surface[] => body.vent?.past ?? [];
 const lastOf = (past: Surface[]) => past[past.length - 1].since;
@@ -501,14 +505,16 @@ test("the lone Earth stays open, by vents from its first sea and by its surface 
   assert.ok(since > 0.5 * GIGAYEAR && since < 0.7 * GIGAYEAR, `${since / MYR} Myr`);
 });
 
-const moltenSteps = ({ body, breaths }: { body: Physics; breaths: Breath[] }) => {
+const stepsOf = ({ body, breaths }: { body: Physics; breaths: Breath[] }) => {
   const past = pastOf(body);
   assert.equal(breaths.length, past.length - 1);
-  return breaths.flatMap((breath, at) => {
+  return breaths.map((breath, at) => {
     assert.ok(Math.abs(past[at].since / breath.ledger.time - 1) < 1e-4, `${at}`);
-    return breath.ledger.pool > 0 ? [{ breath, at, past }] : [];
+    return { breath, at, past };
   });
 };
+const moltenSteps = (breathing: { body: Physics; breaths: Breath[] }) =>
+  stepsOf(breathing).filter(({ breath }) => breath.ledger.pool > 0);
 
 test("no step of the lone Earth or the free Venus of 3.36 oceans holds a magma ocean in its books under a sea or plates in its walk, nor gives off gas of heated crust", () => {
   for (const breathing of [lone, freeVenus]) {
@@ -520,6 +526,32 @@ test("no step of the lone Earth or the free Venus of 3.36 oceans holds a magma o
       assert.equal(step.flooded, 0, time);
       assert.ok(!platesOf(step), time);
       assert.equal(breath.given.metamorphic, 0, time);
+    }
+  }
+});
+
+test("lava, serpentine and sulfur of the lone Earth and the free Venus of 3.36 oceans read no sea where steam stands over ground above the critical point", () => {
+  for (const breathing of [lone, freeVenus]) {
+    const steamed = stepsOf(breathing).filter(
+      ({ at, past }) => past[at].heat >= CRITICAL && (past[at].gases?.[WATER] ?? 0) > 0,
+    );
+    assert.ok(steamed.length > 0);
+    for (const { breath, at, past } of steamed) {
+      assert.equal(breath.sea, 0, `${past[at].since / MYR} Myr`);
+    }
+  }
+});
+
+test("where the climate of the lone Earth or the free Venus of 3.36 oceans floods a sea, its lava, serpentine and sulfur read that share, more by no more than the water its air holds", () => {
+  for (const breathing of [lone, freeVenus]) {
+    const wet = stepsOf(breathing).filter(({ at, past }) => past[at].flooded > 0);
+    assert.ok(wet.length > 0);
+    for (const { breath, at, past } of wet) {
+      const { since, flooded } = past[at];
+      assert.ok(
+        trim(breath.sea) >= flooded && breath.sea <= flooded + VAPOR_SHARE,
+        `${since / MYR} Myr: ${breath.sea} over ${flooded}`,
+      );
     }
   }
 });
