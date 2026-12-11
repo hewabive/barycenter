@@ -660,24 +660,17 @@ export function shaped(
             land: 1 - sea,
           });
     const coming = carried === null ? 0 : (carried.given + heated) / span + dissolving;
+    const redox = redoxHeld(
+      lot.redox,
+      whole.rock * lot.mass,
+      books.ledger.magma + books.ledger.rock,
+    );
     return breathOf(books.ledger, {
       time,
       flows,
       freed: node.freed,
-      volcanic: reducingVentedOf(
-        {
-          carbon,
-          redox: redoxHeld(
-            lot.redox,
-            whole.rock * lot.mass,
-            books.ledger.magma + books.ledger.rock,
-          ),
-        },
-        water,
-        sea,
-        floor,
-        air,
-      ),
+      volcanic: reducingVentedOf({ carbon, redox }, water, sea, floor, air),
+      redox,
       plates: step.renewed > 0,
       sea,
       floor,

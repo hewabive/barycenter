@@ -3,7 +3,9 @@ import { test } from "node:test";
 import { EARTH_MELT, EARTH_SEA } from "../src/carbon.ts";
 import { ERUPTED } from "../src/heat.ts";
 import { methaneHeld } from "../src/methane.ts";
+import { laidFerric } from "../src/oxygen.ts";
 import { EARTH_AIR, EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
+import { EARTH_REDOX } from "../src/probe.ts";
 import {
   breathOf,
   CRUST_FERRIC,
@@ -13,10 +15,12 @@ import {
   escapeOf,
   hydrogenOf,
   laidSulfurOf,
+  metamorphicOf,
   methaneOf,
   PYRITE_HYDROGEN,
   reducingOf,
   reductantsOf,
+  SETTLE_HALVINGS,
   SULFATE_HYDROGEN,
   sulfurOf,
   sulfurRatioOf,
@@ -28,13 +32,14 @@ const PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
 const OCEAN_OXYGEN = (1.4e21 * 8) / 9;
 const TERA = 1e12 / YEAR;
 const IRON_WEIGHT = 0.055845;
-const FERROUS_PER_KILOGRAM = ((1 - CRUST_FERRIC) * CRUST_IRON) / IRON_WEIGHT;
+const LAVA_FERROUS = ((1 - laidFerric(EARTH_REDOX)) * CRUST_IRON) / IRON_WEIGHT;
 const crustOxygen = (crust: number, ferric: number) =>
   (crust * CRUST_IRON * (ferric - CRUST_FERRIC)) / IRON_WEIGHT / 4;
 const SPAN = 1e6 * YEAR;
 const DRY = {
   freed: 0,
   volcanic: 0,
+  redox: EARTH_REDOX,
   plates: false,
   sea: 0,
   floor: 0,
@@ -134,6 +139,7 @@ test("oxygen left by lost water stays in the air only past the gas that reduces"
     flows,
     freed: 0,
     volcanic: TERA,
+    redox: EARTH_REDOX,
     plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
@@ -169,6 +175,7 @@ test("the hydrogen rock gives as methane is not counted again as hydrogen, and o
     },
     freed: 0,
     volcanic: TERA,
+    redox: EARTH_REDOX,
     plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
@@ -200,6 +207,7 @@ test("methane burnt takes two oxygen for each after the gas that reduces, never 
     flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
     freed: OCEAN_OXYGEN,
     volcanic: TERA,
+    redox: EARTH_REDOX,
     plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
@@ -236,6 +244,7 @@ test("weathering of the organic store takes one oxygen for each carbon at the ox
     flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
     freed: OCEAN_OXYGEN,
     volcanic: TERA,
+    redox: EARTH_REDOX,
     plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
@@ -269,6 +278,7 @@ test("the sulfur of volcanoes ends as pyrite while the gas that reduces is left 
     flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
     freed: 0,
     volcanic: TERA,
+    redox: EARTH_REDOX,
     plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
@@ -310,9 +320,63 @@ test("the sulfur of volcanoes ends as pyrite while the gas that reduces is left 
 });
 
 test("lava on land takes oxygen as the top centimeter of the 0.3 to 0.5 of melt that erupts on an Earth, as Warren and Kite find", () => {
-  const share = LAVA.taking / (0.25 * FERROUS_PER_KILOGRAM * EARTH_MELT);
+  const share = LAVA.taking / (0.25 * LAVA_FERROUS * EARTH_MELT);
   assert.ok(between(share, 0.01 * 0.3, 0.01 * 0.5), `${share}`);
-  assert.ok(crustOxygen(MADE, LAVA.ledger.ferric) > LAVA.taking * SPAN);
+  const width = (MADE * CRUST_IRON * (1 - CRUST_FERRIC)) / IRON_WEIGHT / 2 ** SETTLE_HALVINGS / 4;
+  assert.ok(crustOxygen(MADE, LAVA.ledger.ferric) >= LAVA.taking * SPAN - width);
+});
+
+test("lava takes oxygen by the ferrous iron of the melt its source gives, however oxidized the crust it lands on", () => {
+  const standing = { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE };
+  const step = {
+    ...DRY,
+    time: 2 * SPAN,
+    flows: { ...standing, melted: 2 * MADE, crust: 2 * MADE },
+  };
+  const takenOver = (ferric: number, redox: number) =>
+    breathOf({ ...AIRED, time: SPAN, ferric, flows: standing }, { ...step, redox }).taking;
+  const fresh = takenOver(CRUST_FERRIC, EARTH_REDOX);
+  assert.ok(fresh > 0, `${fresh}`);
+  assert.equal(takenOver(0.6, EARTH_REDOX), fresh);
+  const oxidized = EARTH_REDOX + 2;
+  const ratio = (1 - laidFerric(oxidized)) / (1 - laidFerric(EARTH_REDOX));
+  const taken = takenOver(0.6, oxidized) / fresh;
+  assert.ok(Math.abs(taken / ratio - 1) < 1e-12, `${taken} for ${ratio}`);
+});
+
+test("the gas of crust heated in a step is what makes its iron ferric in the books, to the settle's width, with oxygen left for lava, short of it and none", () => {
+  const before = breathOf(EMPTY_LEDGER, {
+    ...DRY,
+    time: SPAN,
+    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE, metamorphosed: MADE },
+  }).ledger;
+  const flows = { ...before.flows, melted: 2 * MADE, crust: 2 * MADE, metamorphosed: 2 * MADE };
+  const step = { ...DRY, time: 2 * SPAN, flows };
+  const booksOf = (freed: number) => {
+    const breath = breathOf(before, { ...step, freed });
+    const mixed = (before.ferric + CRUST_FERRIC) / 2;
+    const iron = (2 * MADE * CRUST_IRON) / IRON_WEIGHT;
+    const { ferric } = breath.ledger;
+    const width = (1 - mixed) / 2 ** SETTLE_HALVINGS;
+    const spread =
+      2 *
+      SPAN *
+      (metamorphicOf(MADE / SPAN, ferric - width) - metamorphicOf(MADE / SPAN, ferric + width));
+    const gained = 2 * breath.given.metamorphic * SPAN + 4 * breath.taking * SPAN;
+    const off = Math.abs((ferric - mixed) * iron - gained);
+    assert.ok(off <= iron * width + spread, `${freed}: ${off} over ${iron * width + spread}`);
+    return breath;
+  };
+  const none = booksOf(0);
+  assert.equal(none.taking, 0);
+  const ample = booksOf(OCEAN_OXYGEN);
+  const most = ample.taking * SPAN;
+  assert.ok(most > 0, `${most}`);
+  const owed = 0.5 * reducingOf(ample.given) * SPAN;
+  const short = booksOf((owed + 0.5 * most) * 2 * 0.016);
+  assert.ok(short.taking > 0 && short.taking * SPAN < most, `${(short.taking * SPAN) / most}`);
+  assert.ok(short.given.metamorphic > ample.given.metamorphic);
+  assert.ok(none.given.metamorphic > short.given.metamorphic);
 });
 
 test("crust that sinks takes the oxygen it took down to its mantle, and none is lost", () => {

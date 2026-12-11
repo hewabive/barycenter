@@ -29,12 +29,12 @@ In mol a year of hydrogen and of oxygen.
 
 - Crust carried down and heated unmelted gives it off (Kasting 2013), as plates take it down (`gases.md` G4) or a still lid buries it past where carbonate breaks down (`carbon.md` C4), as fast as made (Foley and Smye 2018, equations 15, 20 and 26, for carbon dioxide alone); none if it sinks first or the ground is molten (O8).
 - A kilogram gives the Earth's (chosen for play): 1.2·10^12 for the crust an Earth makes (O3), 0.3·10^12 mol of abiotic methane a year, 0.6·10^12 of oxygen (Fiebig and others 2007, as Kasting 2013 gives it), at 0.25 (`METAMORPHIC_RATIO`) ferric to ferrous iron, its crust's now (Claire and others 2006, after Holland 1984 and Silver and Chappell 1988). All is methane (`methane.md` M6).
-- Another ratio gives (ratio/0.25)^−1.7 (`METAMORPHIC_POWER`) times as much, its fluid taking the crust's oxidation (Claire and others 2006, section 5.1.2; Catling and others 2001); the power derived here (E2).
+- Another ratio gives (ratio/0.25)^−1.7 (`METAMORPHIC_POWER`) times as much, its fluid taking the crust's oxidation (O5; Claire and others 2006, section 5.1.2; Catling and others 2001); the power derived here (E2).
 
 ### O5 Iron of the crust (`breathOf`, its `settle`)
 
 - Crust is 7 percent (`CRUST_IRON`) iron (Taylor and McLennan 1995), 0.1 (`CRUST_FERRIC`) of it ferric as in ridge basalt (Bezos and Humler 2005), both as Claire and others (2006) give them.
-- Each hydrogen molecule the crust gives off leaves two iron ferric, each oxygen it takes four (Claire and others 2006, equations 25 and 26); a step's settles over the crust held and made where its gas's oxidation balances fresh crust.
+- Each hydrogen molecule the crust gives off leaves two iron ferric, each oxygen it takes four (Claire and others 2006, equations 25 and 26). A step settles its crust held and made at the share where the ferric its gas there and lava (O11) make balances fresh crust (`SETTLE_HALVINGS`).
 - Crust lost by plates or foundering (`gases.md` G4), new crust among it, takes its iron and oxygen to the mantle at its mean (Krissansen-Totton and others 2021, A.13; Foley and Smye 2018, equations 15, 27, 28); crust only buried (O4) stays. An Earth now sinks 1.2 to 1.3·10^12 of oxygen at 0.143 ferric (computed here).
 
 ### O6 Sulfur (`sulfurOf`, `degassedSulfurOf`, `laidSulfurOf`, `pyriteOf`)
@@ -51,7 +51,7 @@ In mol a year of hydrogen and of oxygen.
 ### O7 Molten rock takes oxygen (`ferricOf`, `oxygenIn`, `oxygenShared`)
 
 - Air and molten rock share oxygen under its pressure, the rock at its ground's heat, as it froze that step or as its last impact's heat holds it (`meltUnder`). Its ferric share is Hirschmann's (2022, equation 21, table 2) fit to 478 silicate liquids at 1468 to 2197 K and 1 bar, with the peridotites of Sossi and others (2020), for rock like the Earth's (McDonough and Sun 1995), its composition giving −116 K of his 4158 over the heat (`FERRIC_WARM`; derived here).
-- At 2000 K 0.17 of the iron is ferric under 10^-4 bar, 0.55 under 1, 0.88 under 10^4; more in E3, often past his heats and pressures. Pressure on the liquid and dense oxygen's fugacity nearly cancel, left out (chosen for play; E4).
+- Shares in E3, often past his heats and pressures. Pressure on the liquid and dense oxygen's fugacity nearly cancel, left out (chosen for play; E4).
 - The rock starts with the ferric share its redox (`gases.md` G6) gives at 1473 K (`DEGASSING`, `laidFerric`), 0.013 to 0.16 (derived here), never giving off more oxygen than it took. All the iron of an Earth's rock, 6.26 percent (`MANTLE_IRON`; McDonough and Sun 1995, as Claire and others 2006 give it), holds the oxygen of 29 oceans once ferric.
 
 ### O8 Which rock takes part (`meltUnder`, `moltenIn`, `pooledOf`)
@@ -73,7 +73,7 @@ In mol a year of hydrogen and of oxygen.
 
 ### O11 Lava on land (`DRY_OXIDISED`)
 
-- Lava on solid land, all melt made, takes 10^-2.5 of the oxygen its ferrous iron could, the middle of the 10^-4 to 10^-1 Krissansen-Totton and others (2021) draw (chosen for play). Warren and Kite (2023, equation 18 and Methods) oxidize 0.01 of lava erupted, 0.3 to 0.5 of an Earth's melt: 10^-2.5 to 10^-2.3.
+- Lava on solid land, all melt made, takes 10^-2.5 of the oxygen its ferrous iron could, the middle of the 10^-4 to 10^-1 Krissansen-Totton and others (2021) draw (chosen for play), its iron as ferrous as its source's melt (O8, `redoxHeld`; their equation 66), whatever the crust below. Warren and Kite (2023, equation 18 and Methods) oxidize 0.01 of lava erupted, in its step, 0.3 to 0.5 of an Earth's melt: 10^-2.5 to 10^-2.3.
 
 ### O12 Hydrogen left in the air (`hydrogenOf`)
 
@@ -92,36 +92,36 @@ In `oxygen.test.ts`, by first words:
 
 In `heat.test.ts`, "the gas of a mantle is more reduced": hydrogen over water 1.6 to 2.1 times at 1 bar its value at 100 (Gaillard and others 2011). "crust is heated": 0.95 to 1 of melt over a life.
 
-In `life.test.ts`, the lone Earth and free Venus of 3.36 oceans: no sea under steam over 647 K or more, a flooded sea's share up to 0.003 over; crust sunk, held and made balance to 10^-9 a step; a life's sunk at detail 1 and 8 differs no more than their walks (computed here).
+In `life.test.ts`, the lone Earth and free Venus of 3.36 oceans: no sea under steam over 647 K or more, a flooded sea's share up to 0.003 over; crust sunk, held and made balance to 10^-9 a step; a life's sunk at detail 1 and 8 differs no more than their walks (computed here); the Venus's crust gas as its books.
 
 In `redox.test.ts`:
 
 - serpentine and metamorphism of an Earth, and of the lone Earth now (`life.test.ts`), 4 percent, fresh crust 3 to 5 times as much; hydrogen of 10^12 mol a year 1.4 to 1.7·10^-4 of the air.
 - sulfur left 0.85 to 0.95 at 1 bar, 0.13 to 0.17 at 400; ridges 0.2 to 1.8·10^11 mol of sulfur (Kagoshima and others 2015); sulfur dioxide over hydrogen sulfide 2 to 9 in air and 0.3 to 0.6 at 20 to 400 bar (Gaillard and others 2011: 2 to 9 once land stands, 0.4 under the sea); an Earth's volcanoes 0.1 to 0.3·10^12 mol of sulfur a year (Holland 2002: 0.3 to 1; issue #48).
-- lava on land 0.003 to 0.005 (O11); crust sunk keeps its oxygen to 10^-12, its step's books to 10^-9; an Earth buries the oxygen of 0.5 to 1 of the 12·10^3 kg/s of ferric iron subducted (Lécuyer and Ricard 1999, as Wordsworth and others 2018 give it), the half chosen for play.
+- lava on land 0.003 to 0.005 (O11); crust gas and lava as its books to the settle's width; crust sunk keeps its oxygen to 10^-12, its step's books to 10^-9; an Earth buries the oxygen of 0.5 to 1 of the 12·10^3 kg/s of ferric iron subducted (Lécuyer and Ricard 1999, as Wordsworth and others 2018 give it), the half chosen for play.
 
 Elsewhere:
 
-- Gate `venus` "free 3.36 oceans": at most Venus's 1 bar of oxygen, held at 64 by issue #47; 70 to 115 of carbon dioxide, held at 125 by issue #79; 690 to 780 K; its water the Earth's for its mass (`evidence/carbon.md` E9).
+- Gate `venus` "free 3.36 oceans": at most Venus's 1 bar of oxygen, held at 65 by issue #47; 70 to 115 of carbon dioxide, held at 125 by issue #79; 690 to 780 K; its water the Earth's for its mass (`evidence/carbon.md` E9).
 - An Earth's reducing gas, none: Kasting (2013) allows 1.2 to 8.4·10^12 from volcanoes. Its past hydrogen, none: at most 10^-2 bar 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Red dwarfs' oxygen, none.
 
 ## Known wrong
 
-- A free Venus of the Earth's 3.36 oceans keeps 63.3 bar of oxygen (gate `venus`), Venus at most 1; of 2.5 oceans 28, of 2 to 12.2 oceans 6 to 223 bar. Less water brings too little carbon (`carbon.md` C1); no sourced sink takes tens of bar: its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take some 10^12 years a bar (computed here). How it lost its oxygen is unsettled (E6). Issue #47.
-- Dry crust buried gives reducing gas at the Earth's wet pace (O4): 91 of that Venus's 98 bar of O4 after 133 million years (computed here). Issue #284.
+- A free Venus of the Earth's 3.36 oceans keeps 64.9 bar of oxygen (gate `venus`), Venus at most 1; of 2 to 12.2 oceans 7 to 225 bar. Less water brings too little carbon (`carbon.md` C1); no sourced sink takes tens of bar: its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take some 10^12 years a bar (computed here). How it lost its oxygen is unsettled (E6). Issue #47.
+- Dry crust buried gives reducing gas at the Earth's wet pace (O4): 92 of that Venus's 99 bar of O4 after 133 million years (computed here). Issue #284.
 - Reducing gas leaves no oxidation in its source (O8), as Krissansen-Totton and others (2021, equation 70) book: 1.68·10^12 mol a year now from a lifeless Earth's melt and serpentine (E1). Issue #279.
-- A lifeless Earth's melt and sulfur give off 0.57·10^12 a year (E1), the Earth's volcanoes 4.8 ± 3.6·10^12 (Kasting 2013). Its volcanoes give 0.15·10^12 mol of sulfur a year, Holland's (2002) 0.3 to 1; his f (Kump and Barley 2007) is −4.2 under an Earth's sea, −0.9 in all, where vents give 1.04 and all volcanoes some 0.69, its gas carrying 14 carbon dioxide a sulfur (E9). Issue #48.
+- A lifeless Earth's melt and sulfur give off 0.57·10^12 a year (E1), the Earth's volcanoes 4.8 ± 3.6·10^12 (Kasting 2013). Its volcanoes give 0.15·10^12 mol of sulfur a year, Holland's (2002) 0.3 to 1; his f (Kump and Barley 2007) is −0.9 in all, all volcanoes' some 0.69 (E9). Issue #48.
 - Left out: hydrogen of melt whose iron its water makes ferric as it crystallizes, at least 3·10^12 mol a year at ridges now (Worman and others 2020), 0.27 of the reducing gas if added. With or without it the card's Earth keeps under 10^-6 of today's oxygen at every age at detail 1 and 8, K 0.28 to 0.41 from 2.6 billion years ago (computed here); without, it buries 1.9 to 2.1·10^12 mol of carbon a year now, Holland (2002) 10 ± 3.3 (E10). Issue #81.
-- An Earth lays all its volcanoes' sulfur as pyrite at every age, and would at today's oxygen, where Holland (2002) lays about half of new sulfur so, Canfield (2004) about 0.3 of all now (E10): its sea keeps no sulfate; what life makes unbreathed is 26 times its sulfur. Issue #82.
+- An Earth lays all its volcanoes' sulfur as pyrite at every age, and would at today's oxygen, where Holland (2002) lays about half of new sulfur so, Canfield (2004) about 0.3 of all now (E10): its sea keeps no sulfate. Issue #82.
 - The oxygen-rich air Krissansen-Totton and others (2021) find around a Sun over about 50 oceans or under 0.3 is not made: it starts from slow escape past a cold top of 210 K, ours 145 K (E8). Issue #49.
 - O2, O3, O6 and O11 read ice on an airless body as sea. Issue #295.
-- O11 reads lava's ferrous iron from the crust's mix. Issue #299.
+- New crust is laid at 0.1 ferric (O5), its source melt 0.13 to 0.16 (computed here). Issue #312.
 - Serpentine (O3) forms on ground above the 973 K it is stable to (Krissansen-Totton and others 2021, A.12). Issue #296.
 
 ## Left out
 
 - Hydrogen of rock of a still lid under its sea, of water a stratosphere passes below the runaway.
-- Vent iron laid as magnetite in an anoxic sea: likely under 3·10^12 mol a year as great banded iron was laid, ten times today's vents, taking 5·10^11 mol of oxygen (Holland 2006), 10^12 of hydrogen at a third an iron, 1.5·10^12 if all made ferric, at half (Kasting 2013, after equation 5), his term with serpentine, here O3.
+- Vent iron laid as magnetite in an anoxic sea: likely under 3·10^12 mol a year as banded iron was laid, ten times today's vents, taking 5·10^11 mol of oxygen (Holland 2006), 10^12 of hydrogen at a third an iron (Kasting 2013, after equation 5), his term with serpentine, here O3.
 - Sulfur plates take down and arcs bring back, most of what volcanoes give off (Kagoshima and others 2015): a mantle's sulfur is a share of its melt, not a stock, so what is laid stays; Canfield (2004) takes down little now, 3.6 to 9·10^11 mol a year under a sulfidic sea. The sulfate a sea keeps, vent sulfur, old pyrite and sulfate weathered and laid again (Holland 2002, Tables A1 and A2), whether a lifeless sea makes pyrite.
 - Oxygen a crust under the sea takes, melt holds as molecules or the metal of a core takes: unmeasured.
 - Carbon monoxide and sulfur in the air; hydrogen's slower escape where hard light is too weak for it.

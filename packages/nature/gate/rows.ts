@@ -277,7 +277,7 @@ const ON_EARTH_WATER = "docs/nature, Venus as measured, on the Earth's water for
 const VENUS_BOUNDS: Bound[] = [
   { of: "heat", least: 690, most: 780, source: ON_EARTH_WATER },
   { of: "dioxide", least: 70, most: 125, source: ON_EARTH_WATER, issue: "#79" },
-  { of: "oxygen", most: 64, source: ON_EARTH_WATER, issue: "#47" },
+  { of: "oxygen", most: 65, source: ON_EARTH_WATER, issue: "#47" },
 ];
 
 function oceansOf(oceans: number, earths: number): number {

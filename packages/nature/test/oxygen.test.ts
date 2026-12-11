@@ -19,6 +19,7 @@ import {
   waterFrozen,
 } from "../src/oxygen.ts";
 import { columnOf, EARTH_AIR, EARTH_MASS, EARTH_RADIUS, meltingAt, YEAR } from "../src/physics.ts";
+import { EARTH_REDOX } from "../src/probe.ts";
 import { type Breathing, breathOf, EMPTY_LEDGER, type Ledger } from "../src/redox.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
@@ -199,6 +200,7 @@ const step = (given: Partial<Breathing>): Breathing => ({
   flows: EMPTY_LEDGER.flows,
   freed: 0,
   volcanic: 0,
+  redox: EARTH_REDOX,
   plates: false,
   sea: 0,
   floor: 0,

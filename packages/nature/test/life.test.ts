@@ -40,7 +40,15 @@ import {
 } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
-import { type Breath, EMPTY_LEDGER, reductantsOf } from "../src/redox.ts";
+import {
+  type Breath,
+  CRUST_FERRIC,
+  CRUST_IRON,
+  EMPTY_LEDGER,
+  metamorphicOf,
+  reductantsOf,
+  SETTLE_HALVINGS,
+} from "../src/redox.ts";
 import { trim } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { sketched } from "./systems.ts";
@@ -759,6 +767,70 @@ test("the crust the lone Earth and the free Venus of 3.36 oceans sink over a lif
       `${one.sunk} at detail 1, ${eight.sunk} at 8, ${apart} apart in the walks`,
     );
   }
+});
+
+const IRON_WEIGHT = 0.055845;
+const heatingOf = (breaths: Breath[]) => {
+  let before = EMPTY_LEDGER;
+  return breaths.map((breath) => {
+    const { time, flows, ferric } = breath.ledger;
+    const standing = Math.max(0, before.flows.crust);
+    const passed = Math.max(
+      standing + Math.max(0, flows.melted - before.flows.melted),
+      flows.crust,
+    );
+    const mixed =
+      passed > 0
+        ? (before.ferric * standing + CRUST_FERRIC * (passed - standing)) / passed
+        : before.ferric;
+    const span = time - before.time;
+    const iron = (passed * CRUST_IRON) / IRON_WEIGHT;
+    const heated =
+      breath.given.metamorphic > 0 ? flows.metamorphosed - before.flows.metamorphosed : 0;
+    const width = (1 - mixed) / 2 ** SETTLE_HALVINGS;
+    const rate = span > 0 ? heated / span : 0;
+    const book = {
+      time,
+      gas: breath.given.metamorphic * span,
+      oxidized: (ferric - mixed) * iron - 4 * breath.taking * span,
+      width:
+        iron * width +
+        2 * span * (metamorphicOf(rate, ferric - width) - metamorphicOf(rate, ferric + width)),
+      taken: breath.taking * span,
+      heated,
+    };
+    before = breath.ledger;
+    return book;
+  });
+};
+
+test("the gas the crust of the free Venus of 3.36 oceans gives off in each step is what makes its iron ferric in its books, to the settle's width, with what lava takes, at detail 1 and 8", () => {
+  for (const breathing of [freeVenus, freeVenusSettled]) {
+    const books = heatingOf(breathing.breaths);
+    assert.ok(books.filter(({ gas, taken }) => gas > 0 && taken > 0).length > 20);
+    for (const { time, gas, oxidized, width } of books) {
+      const off = Math.abs(oxidized - 2 * gas);
+      assert.ok(off <= width, `${time / MYR} Myr: ${off} over ${width}`);
+    }
+  }
+});
+
+test("the gas the crust of the free Venus of 3.36 oceans gives off over a life does not hang on the detail of its past, beyond what its walks heat apart at the most a kilogram gives", {
+  todo: "its walks at detail 1 and 8 heat 1.18358 and 1.18370·10^24 kg on solid ground, but at other times, a kilogram giving 0.0285, 0.0274, 0.0265, 0.0263 and 0.0262 mol of hydrogen over 0 to 20, 20 to 40, 40 to 135, 135 to 1000 and 1000 to 5000 million years at 1, 0.0287, 0.0311, 0.0271, 0.0263 and 0.0262 at 8: 9.1·10^19 mol apart over a life where 6.2·10^18 is allowed, as a still lid's steps change its melt: issue #61",
+}, () => {
+  const lifeOf = (breaths: Breath[]) => {
+    const books = heatingOf(breaths);
+    return {
+      gas: books.reduce((sum, { gas }) => sum + gas, 0),
+      heated: books.reduce((sum, { heated }) => sum + heated, 0),
+    };
+  };
+  const [one, eight] = [freeVenus, freeVenusSettled].map(({ breaths }) => lifeOf(breaths));
+  const apart = Math.abs(one.heated - eight.heated) * metamorphicOf(1, CRUST_FERRIC);
+  assert.ok(
+    Math.abs(one.gas - eight.gas) <= apart,
+    `${one.gas} at detail 1, ${eight.gas} at 8, ${apart} apart in the walks`,
+  );
 });
 
 test("an Earth whose life turns oxygenic opens within the Sturtian of each freeze, with more carbon dioxide, and is open at its age, at the settled detail", () => {
