@@ -57,7 +57,6 @@ interface Rock {
   light: number;
   earths: number;
   bare?: { most: number; source: string };
-  held?: number;
 }
 
 const ROCKS: Rock[] = [
@@ -93,7 +92,6 @@ const ROCKS: Rock[] = [
     light: 19.3,
     earths: 1.84,
     bare: { most: 1, source: "Xue and others 2024" },
-    held: 60,
   },
   {
     name: "GJ 3929 b",
@@ -110,7 +108,6 @@ const ROCKS: Rock[] = [
     light: 13.8,
     earths: 2.05,
     bare: { most: 1, source: "Zgraggen and others 2026" },
-    held: 8,
   },
   {
     name: "LTT 1445 A c",
@@ -119,7 +116,6 @@ const ROCKS: Rock[] = [
     light: 11.1,
     earths: 1.2,
     bare: { most: 1, source: "Ih and others 2026" },
-    held: 30,
   },
   {
     name: "LTT 1445 A b",
@@ -128,7 +124,6 @@ const ROCKS: Rock[] = [
     light: 5.43,
     earths: 2.38,
     bare: { most: 1, source: "Ih and others 2026" },
-    held: 60,
   },
   {
     name: "LHS 1140 c",
@@ -137,7 +132,6 @@ const ROCKS: Rock[] = [
     light: 5,
     earths: 1.91,
     bare: { most: 1, source: "Fortune and others 2025" },
-    held: 25,
   },
   {
     name: "TRAPPIST-1 b",
@@ -160,14 +154,11 @@ const ROCKS: Rock[] = [
 
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 const BARE_MOST = 3e-3;
-const HELD_AT = 1e-2;
+const BARE_AT = 1e-2;
 
-function bareBounds({ bare, held }: Rock, water: number): Bound[] {
-  if (bare === undefined || (water > BARE_MOST && water !== HELD_AT)) {
-    return [];
-  }
-  return water === HELD_AT && held !== undefined
-    ? [{ of: "air", most: held, source: bare.source, issue: "#42" }]
+function bareBounds({ bare }: Rock, water: number): Bound[] {
+  return bare === undefined || (water > BARE_MOST && water !== BARE_AT)
+    ? []
     : [{ of: "air", most: bare.most, source: bare.source }];
 }
 

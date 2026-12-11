@@ -36,12 +36,12 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 - `world.test.ts` "the hard light takes", in bar: the Earth loses under 0.1 of air a third carbon dioxide, Venus under 10, TRAPPIST-1 c and LTT 1445 A b over 100 of carbon dioxide, LHS 1140 b under 5 of nitrogen. At 60 times the hard light of now an Earth of nitrogen loses between the 48 and 1.8·10^6 kg/s of published work (E1, where they are in g/s).
 - `outflow.test.ts` "the hard light of a step": what leaves never exceeds what the light could lift. "steam rains out once": eight bodies that ran in circles do not.
 - `stores.test.ts` "hard light takes": what lies on the ground stays, none leaves under a pascal. "heavy air lost in one step": one step and the same step in two halves lose the same air to 2 percent over seas holding 0.8 to 52 times the carbon dioxide of the air (chosen: a numerical setting).
-- Gate `measured`: 13 planets with a ten-thousandth to a fiftieth of their mass in water, 11 with a bound (not LHS 1478 b and TRAPPIST-1 f): at 0.003 and less and at 0.01 at most 1 bar (10 for LHS 3844 b), but at 0.01 for five of them 8 to 60 bar (issue #42); none at 0.005 and 0.02. `solar`: Mercury and the Moon airless, measured at a ten-thousandth of their mass in water and chosen at a hundredth, beyond any published; Mars 210 to 220 K. `venus` "free 3.36 oceans": 70 to 115 bar of carbon dioxide, held at 125 by issue #79.
+- Gate `measured`: 13 planets with a ten-thousandth to a fiftieth of their mass in water, 11 with a bound (not LHS 1478 b and TRAPPIST-1 f): at 0.003 and less and at 0.01 at most 1 bar (10 for LHS 3844 b); none at 0.005 and 0.02. `solar`: Mercury and the Moon airless, measured at a ten-thousandth of their mass in water and chosen at a hundredth, beyond any published; Mars 210 to 220 K. `venus` "free 3.36 oceans": 70 to 115 bar of carbon dioxide, held at 125 by issue #79.
 - TRAPPIST-1 f, whose own light is not measured, LHS 1478 b, LHS 1140 b (E3), the air of bodies like Mars (E4): none.
 
 ## Known wrong
 
-- Of the planets measured bare, TOI-1468 b with 0.005 of its mass in water and LTT 1445 A b with 0.02 hold air (`measured` in the [gate sheet](../generated/gate.md); E2). Their mantles give it off late, under a star that has gone quiet, so no flux mends it; whether it stays turns on a melting ground for GJ 1132 b, LHS 1478 b and GJ 3929 b, now bare, and on a frozen night for TOI-1468 b (E2). Issue #42.
+- Of the planets measured bare, two hold air given off late under a quiet star (`measured` in the [gate sheet](../generated/gate.md); E2). LTT 1445 A b with 0.02 of water holds about a bar from water its rock keeps as its magma ocean freezes under steam, which Hamano and others (2013) keep molten till the water is lost (issue #309). TOI-1468 b with 0.005 holds none to 11 bar by the step, as its gas lies frozen on its night or stands (issue #45).
 
 ## Left out
 

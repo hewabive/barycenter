@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` b3e1da97f102475a and `packages/nature/gate/rows.ts` 036dbe379e87e6d7, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air, nitrogen, dioxide, oxygen, steam and methane in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` b3e1da97f102475a and `packages/nature/gate/rows.ts` e9fa49877d32477c, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air, nitrogen, dioxide, oxygen, steam and methane in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -62,12 +62,12 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 486 b 0.01 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Weiner Mansfield and others 2024) |
 | TOI-1468 b 0.01 | barren world | 660.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Meier Valdés and others 2025) |
 | LHS 1478 b 0.01 | barren world | 577.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| GJ 1132 b 0.01 | barren world | 565 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 60 bar (Xue and others 2024, #42) |
+| GJ 1132 b 0.01 | barren world | 565 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Xue and others 2024) |
 | GJ 3929 b 0.01 | barren world | 549.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Xue and others 2025) |
-| GJ 357 b 0.01 | barren world | 519.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 8 bar (Zgraggen and others 2026, #42) |
-| LTT 1445 A c 0.01 | barren world | 492.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 30 bar (Ih and others 2026, #42) |
-| LTT 1445 A b 0.01 | barren world | 411.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 60 bar (Ih and others 2026, #42) |
-| LHS 1140 c 0.01 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 25 bar (Fortune and others 2025, #42) |
+| GJ 357 b 0.01 | barren world | 519.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zgraggen and others 2026) |
+| LTT 1445 A c 0.01 | barren world | 492.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2026) |
+| LTT 1445 A b 0.01 | barren world | 411.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2026) |
+| LHS 1140 c 0.01 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Fortune and others 2025) |
 | TRAPPIST-1 b 0.01 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.01 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
 | TRAPPIST-1 f 0.01 | living world | 292.5 | 4.92 | 1.08 | 3.83 | 0 | 0.0164 | 1 | 0 | 0.000277 |  |
