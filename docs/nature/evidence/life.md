@@ -6,14 +6,14 @@ Read when judging or refitting a rule of life. The living Earth's rows stand in 
 
 In `life.test.ts`, on an Earth under the Sun at 4.5 billion years:
 
-- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years, lifeless, and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16, 0.57 to 0.59 million years apart, open by vents under ice and open water alike. "oxygenic life begins at the same time": lifeless, at 30, 2 and 0.5: 0.20, 0.80 and 2.71 billion years at both, 0.6 million apart; living, at 0.5, 2.73 and 3.06, its freezes after 2.2 a step long at least (to do, issue #45).
-- "a quick rate starts life soon", lifeless, at detail 8: at 10^3 within 10 million years of open water; at 10^-3 none in 4 billion.
+- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years, lifeless, and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16 within 0.48 million years, open by vents under ice and open water alike. "oxygenic life begins at the same time": lifeless, at 30, 2 and 0.5: 0.18, 0.77 and 2.68 billion years at both, 0.48 million apart; living, at 0.5, 2.76 and 3.03, its freezes after 2.2 a step long at least (to do, issue #45).
+- "a quick rate starts life soon", lifeless, at detail 8: at 10^3 within 10 million years of its last opening; at 10^-3 none in 4 billion.
 - "life ends when its water dries ...": on the first dry or hot step, exact; a frozen sea keeps life; at 10^3 it begins again in the next window's first step.
 - "life may begin on a growing body ...": it ends at the impact finishing it and begins again after the 20 million years its steam takes, exact; "an impact that melts the crust ..." ends it in its step; "life passes an impact that boils its sea ..." keeps it and draws oxygenic life again; one under the top 200 m changes nothing.
-- "oxygenic life does not begin in a sea frozen over": not on the Earth under half the Sun's light, frozen from life at 619 million years, 43 at the quickest rates, nor on Kelix, Eltuis, Momith, Elral, Keraa. "... only in lit time", exact: as long after a sea opens as after life if all is lit, 0.2 billion years later past two frozen steps, never under ice.
+- "oxygenic life does not begin in a sea frozen over": not on the Earth under 0.4 of the Sun's light, frozen from life at 594 million years, 56 at the quickest rates, nor on Kelix, Eltuis, Momith, Elral, Keraa. "... only in lit time", exact: as long after a sea opens as after life if all is lit, 0.2 billion years later past two frozen steps, never under ice.
 - The rate is not compared with data: the Earth's life by 3.465 billion years ago gives odds of 2.8 for a quick rate over a slow (Kipping 2020), within the prior.
 - "a flooded world opens only by vents ...", "a sea under ice with plates opens", exact. "a world of a quiet red dwarf ...": one of 0.45 Suns at 4.5 billion years sends 0.013 W/m² from 200 to 280 nm at the Earth's light, under `LIGHT_LEAST`. "... opens by the surface only within the time ...": 10^6 years exactly, none under 4·10^20 kg.
-- "the lone Earth stays open": by vents from its first sea at 3.4 million years over 99 percent of its life; by its surface 129 million years, late, as methane passes a tenth of its carbon dioxide; its drawn life begins at 584 million years, 583 at detail 16.
+- "the lone Earth stays open": by vents from its first sea at 3.4 million years over 99 percent of its life; by its surface 129 million years, late, as methane passes a tenth of its carbon dioxide; its drawn life begins at 584 million years at both details.
 - "an Earth whose life turns oxygenic", "what an Earth with life buries", "an Earth with the Earth's carbon", "a freeze before life": E6 of `carbon.md`.
 
 The rule's numbers, computed here:
@@ -26,10 +26,10 @@ The rule's numbers, computed here:
 ## The living Earth (E28 to E34)
 
 - Each run lays the card's Earth anew, life planted at `LIFE_AGO`, oxygenic at `OXYGENIC_AGO` (`../solar-system.md`). Its rows, all C, check what that life makes, ages in billions of years ago.
-- E28, methane at 3.0 and 2.7: 10^-4 to 10^-2 of the air (Krissansen-Totton and others 2018b, table 1); the same. At 3.0 it holds 110 ppm in R0, under 100 in 1 of 8 runs, R2 32.2, `tuned` 40.7: fourfold on 0.5 percent of crust gas (`../oxygen.md` O4; computed here). Issue #285.
+- E28, methane at 3.0 and 2.7: 10^-4 to 10^-2 of the air (Krissansen-Totton and others 2018b, table 1); the same. At 3.0 it holds 110 ppm in R0, under 100 in 1 of 8 runs, R2 30.9, `tuned` 40.5: fourfold on 0.5 percent of crust gas (`../oxygen.md` O4; computed here). Issue #285.
 - E29, hydrogen at 2.7: under 10^-4 (Krissansen-Totton and others 2018b, table 1); under 10^-2 bar (Catling and Zahnle 2020).
 - E30, carbon dioxide at 2.69 and 2.46: 0.003 to 0.015 and 0.05 to 0.15 bar from soils (Catling and Zahnle 2020, table 1); 0.001 to 1 bar, as E21 (chosen for play).
-- E31, oxygen at 3.0 and 2.6: under 10^-5 of today's (Goldblatt and others 2006, supplementary figure 1; under 10^-6, Catling and Zahnle 2020); the same. At 3.0 it holds 3.7·10^-7 of today's oxygen in R0, 1.3·10^-7 to 2.8·10^-6 over the runs, and 1.3·10^-7 at 2.6, 8.6·10^-8 to 1.5·10^-7; its past never passes 10^-5 in any run (computed here).
+- E31, oxygen at 3.0 and 2.6: under 10^-5 of today's (Goldblatt and others 2006, supplementary figure 1; under 10^-6, Catling and Zahnle 2020); the same. At 3.0 it holds 3.7·10^-7 of today's oxygen in R0, 1.3·10^-7 to 3.1·10^-6 over the runs, and 1.3·10^-7 at 2.6, 8.7·10^-8 to 1.5·10^-7; its past never passes 10^-5 in any run (computed here).
 - E32, oxygen at 2.0 and 1.0: 10^-4 to 0.03 of the air (Krissansen-Totton and others 2018b, table 1); 10^-5 to 1 of today's (chosen for play); each run holds under 10^-6 of today's, issue #71.
 - E33, when oxygen first rises over 10^-5 of today's, on the living Earth's past: 2.43 (unchecked); 2.7 to 1.8 (chosen for play).
 - E34, ground and sea at 3.5, 3.0 and 2.5, as E20: 273 to 313 K and open (unchecked); 268 to 325 K and open (chosen for play).

@@ -117,6 +117,10 @@ export function frozenAt(course: Course): number {
   return course.done + (course.steam ?? 0);
 }
 
+export function magmaAt(course: Course, time: number): boolean {
+  return time > course.done && time <= frozenAt(course);
+}
+
 export function grownShare(course: Course, time: number): number {
   if (time >= course.done) {
     return 1;
@@ -379,7 +383,8 @@ export function walkOf(
     const cooling = lasting !== null && boiled && !bared && !over && time > freezing;
     const lacked = cooling ? lackedBy(time, boil) : 0;
     const steamed = boiled;
-    boiled = !bared && (over || (cooling && lasting(lacked, mass, radius)));
+    boiled =
+      !bared && (over || magmaAt(course, time) || (cooling && lasting(lacked, mass, radius)));
     limit = cooling ? light + lacked / (time - before) : boil;
     arose = !boiled ? null : steamed ? arose : time > freezing ? aroseBy(time, boil) : before;
     return boiled ? Math.min(boil, light) : boil;
@@ -445,11 +450,9 @@ export function walkOf(
           freed += lifted.left * water;
           return water;
         };
-        const steamFrom = Math.max(before, course.done);
-        const steamTo = Math.min(time, course.done + (course.steam ?? 0));
         const steamed = boiled;
         const boiling = light >= boilOf(middle, now);
-        let molten = time <= freezing;
+        let molten = magmaAt(course, time);
         if (bared || then.bared) {
           walk.lost += bare;
         } else if (boiling) {
@@ -462,8 +465,6 @@ export function walkOf(
             molten = ground >= meltingAt(steam, steam);
           }
           walk.lost += liftedBy(before, time);
-        } else if (steamTo > steamFrom) {
-          walk.lost += liftedBy(steamFrom, steamTo);
         } else {
           const seep = before >= freezing && !steamed ? seeping(mass, radius) : null;
           walk.lost += seep === null ? 0 : liftedBy(before, time, seep);

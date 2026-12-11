@@ -159,6 +159,7 @@ import {
   grownShare,
   type Lasting,
   type Moment,
+  magmaAt,
   type Opening,
   pastOf,
   type Seeping,
@@ -545,7 +546,7 @@ export function shaped(
   };
   const meltUnder = (node: Then, beneath: Beneath, radius: number, open: number): Melt | null => {
     const ferric = laidFerric(lot.redox);
-    if (node.time <= freezing) {
+    if (magmaAt(course, node.time)) {
       return { heat: beneath.rock, mass: whole.rock * lot.mass * node.grown, ferric };
     }
     const before = books.surfaces[books.surfaces.length - 1];
@@ -582,7 +583,7 @@ export function shaped(
     return { heat: before.heat, mass: Math.min(open, room) };
   };
   const steamOver = (node: Then, open: number): number | null =>
-    node.time <= freezing || node.light >= node.boil ? open : null;
+    node.light >= node.boil ? open : null;
   const breathAt = (
     time: number,
     node: Pick<Then, "freed">,

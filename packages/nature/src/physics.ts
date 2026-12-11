@@ -2177,7 +2177,7 @@ function reckonedClimate(given: Volatiles): Climate {
     const steepness = () => {
       const { lit, inner, aloft, partials: held } = roundAt(settledHeat);
       const bare = Real.pow(lit + inner, 0.25);
-      const near = bare * (1 - LIGHT_STEP);
+      const near = Math.max(bare * (1 - LIGHT_STEP), Real.pow(inner, 0.25));
       const far = bare * (1 + LIGHT_STEP);
       const groundAt = (heat: number) =>
         warmedFrom(skied(groundOver(Real.pow(heat, 4) - inner, inner, aloft, held, settledHeat)));

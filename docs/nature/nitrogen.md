@@ -36,7 +36,7 @@ Gate `solar` "Earth lifeless": 0.84 to 0.95 bar of nitrogen, held at 0.83 by iss
 
 ## Known wrong
 
-- The lifeless Earth of the gate holds 0.837 bar, 1.07 times the air of the Earth, under the 1.08 to 1.22 of Stüeken and others (2016): it starts at 1.06 once its magma ocean has frozen and gains 1 percent (`evidence/gases.md` E13), where theirs start at 1 and gain 8 to 22. Issue #78; the gate holds its low end at 0.83.
+- The lifeless Earth of the gate holds 0.838 bar, 1.07 times the air of the Earth, under the 1.08 to 1.22 of Stüeken and others (2016): it starts at 1.06 once its magma ocean has frozen and gains 1 percent (`evidence/gases.md` E13), where theirs start at 1 and gain 8 to 22. Issue #78; the gate holds its low end at 0.83.
 - Every measure of the nitrogen that cycles, of air, sediment and crust and the mantle the ridges sample, gives 33 to 38 atoms of carbon a nitrogen (Marty 2012, table 1 and section 3.3), or 0.043 kg a kilogram of carbon, 27 atoms, with the crust of Johnson and Goldblatt (2015, table 13), where N1 takes the 49 of the silicate Earth.
 - At Marty's 37.5 the lifeless Earth of the gate would hold 1.09 bar, 1.18 with 0.079 kg of carbon a kilogram of water (`carbon.md` C1), and 0.96 with that and his air and mantle alone, 46 atoms (computed here), over the 0.84 to 0.95 of Stüeken and others (2016): nothing here stores nitrogen in crust and sediment, 1.0·10^18 kg on the Earth by Marty (2012) and 2.3·10^18 by Johnson and Goldblatt (2015). Issue #78.
 - The deep is left out: the silicate Earth holds 27 ± 16·10^18 kg (Johnson and Goldblatt 2015), where 5.4 to 7.4·10^18 kg cycle (Marty 2012; Johnson and Goldblatt 2015, their mantle at 0.28 parts in a million; computed here). Issue #80.

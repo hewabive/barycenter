@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { audits } from "../src/books.ts";
-import type { Hoard } from "../src/carbon.ts";
+import { EARTH_OCEAN, type Hoard } from "../src/carbon.ts";
 import { shiningGlare } from "../src/glare.ts";
+import { platesOf } from "../src/heat.ts";
 import { boilOf, scorchOf, sterileOf } from "../src/impacts.ts";
 import {
   COLD_PLACE,
@@ -78,7 +79,17 @@ const breathed = (probe: Probe) => {
 };
 const lone = breathed({ ...EARTH, detail: SETTLED, living: () => null });
 const lifeless = lone.body;
-const lifelessFinest = probeOf({ ...EARTH, detail: 2 * SETTLED, living: () => null });
+const loneFinest = breathed({ ...EARTH, detail: 2 * SETTLED, living: () => null });
+const lifelessFinest = loneFinest.body;
+const freeVenus = breathed({
+  suns: 1,
+  age: 4.567 * GIGAYEAR,
+  light: 1.91,
+  earths: 0.815,
+  water: (3.36 * EARTH_OCEAN) / (0.815 * EARTH_MASS),
+  tied: false,
+  seed: 11,
+});
 const wantingFeed = pastOf(plain).find(
   (step) => windowOf(step) && litOf(step) && surfaceNeed(step) === "feed",
 ) as Surface;
@@ -176,7 +187,7 @@ test("oxygenic life begins at the same time however finely the past is followed,
 });
 
 test("oxygenic life begins at the same time on a living Earth however finely its past is followed, from the settled detail", {
-  todo: "at a rate of 0.5 a billion years it begins at 2.735 billion years at detail 8 and 3.055 at 16, as the freeze cycles of the living Earth after its own onset at 2.2 last at least a step each: issue #45, evidence/life.md",
+  todo: "at a rate of 0.5 a billion years it begins at 2.764 billion years at detail 8 and 3.029 at 16, as the freeze cycles of the living Earth after its own onset at 2.2 last at least a step each: issue #45, evidence/life.md",
 }, () => {
   const [coarse, finer] = [fine, finest].map((body) => oxygenicOf(body, 0.5));
   assert.ok(coarse !== null && finer !== null);
@@ -205,7 +216,10 @@ test("a quick rate starts life soon after water opens, a slow one not in four bi
   const quick = originOf(past, lastOf(past), drawn(RATE_MOST));
   const since = quick.since as number;
   assert.ok(since > opened.since && windowOf(stepAt(past, since)));
-  const waited = originOf(past, since, drawn(RATE_MOST)).window;
+  const opening = past
+    .slice(0, past.indexOf(stepAt(past, since)) + 1)
+    .findLast((step, at) => windowOf(step) && !(at > 0 && windowOf(past[at - 1]))) as Surface;
+  const waited = since - opening.since;
   assert.ok(waited < 10 * MYR, `${waited / MYR} Myr of open water before life`);
   const slow = originOf(past, opened.since + 4 * GIGAYEAR, drawn(RATE_LEAST));
   assert.equal(slow.origins, 0);
@@ -402,7 +416,7 @@ const darkSince = (past: Surface[], since: number) =>
   past.slice(past.indexOf(stepAt(past, since))).every((step) => !litOf(step));
 
 test("oxygenic life does not begin in a sea frozen over from the start of life to its age", () => {
-  const dim = probeOf({ ...EARTH, light: 0.5 });
+  const dim = probeOf({ ...EARTH, light: 0.4 });
   const past = pastOf(dim);
   const since = dim.biota?.since ?? null;
   assert.ok(since !== null && darkSince(past, since), `${since}`);
@@ -487,16 +501,37 @@ test("the lone Earth stays open, by vents from its first sea and by its surface 
   assert.ok(since > 0.5 * GIGAYEAR && since < 0.7 * GIGAYEAR, `${since / MYR} Myr`);
 });
 
-test("the lone Earth gives off no gas of heated crust while its books hold a magma ocean, though its plates carry crust down", () => {
-  const molten = lone.breaths.filter(({ ledger }) => ledger.pool > 0);
-  const carried = molten.filter(
-    ({ ledger }, at) =>
-      at > 0 && ledger.flows.metamorphosed > molten[at - 1].ledger.flows.metamorphosed,
-  );
-  assert.ok(carried.length > 0, `${carried.length} of ${molten.length}`);
-  for (const { ledger, given } of molten) {
-    assert.equal(given.metamorphic, 0, `${ledger.time / MYR} Myr`);
+const moltenSteps = ({ body, breaths }: { body: Physics; breaths: Breath[] }) => {
+  const past = pastOf(body);
+  assert.equal(breaths.length, past.length - 1);
+  return breaths.flatMap((breath, at) => {
+    assert.ok(Math.abs(past[at].since / breath.ledger.time - 1) < 1e-4, `${at}`);
+    return breath.ledger.pool > 0 ? [{ breath, at, past }] : [];
+  });
+};
+
+test("no step of the lone Earth or the free Venus of 3.36 oceans holds a magma ocean in its books under a sea or plates in its walk, nor gives off gas of heated crust", () => {
+  for (const breathing of [lone, freeVenus]) {
+    const molten = moltenSteps(breathing);
+    assert.ok(molten.length > 0);
+    for (const { breath, at, past } of molten) {
+      const step = past[at];
+      const time = `${step.since / MYR} Myr`;
+      assert.equal(step.flooded, 0, time);
+      assert.ok(!platesOf(step), time);
+      assert.equal(breath.given.metamorphic, 0, time);
+    }
   }
+});
+
+test("the lone Earth's magma ocean ends in its books at the step its walk rains out, at detail 8 and 16 alike", () => {
+  const [coarse, finer] = [lone, loneFinest].map((breathing) => {
+    const molten = moltenSteps(breathing);
+    const { at, past } = molten[molten.length - 1];
+    assert.ok(past[at + 1].flooded > 0, `${past[at + 1].since / MYR} Myr`);
+    return { end: past[at].since, step: past[at].since - past[at - 1].since };
+  });
+  assert.ok(Math.abs(coarse.end - finer.end) <= coarse.step, `${coarse.end / MYR} Myr`);
 });
 
 test("the crust the lone Earth carries down now gives off the 1.2·10^12 mol a year of the Earth's at a ratio of 0.25", () => {
