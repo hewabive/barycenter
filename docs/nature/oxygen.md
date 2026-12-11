@@ -102,12 +102,12 @@ In `redox.test.ts`:
 
 Elsewhere:
 
-- Gate `venus` "free 3.36 oceans": at most Venus's 1 bar of oxygen, held at 65 by issue #47; 70 to 115 of carbon dioxide, held at 125 by issue #79; 690 to 780 K; its water the Earth's for its mass (`evidence/carbon.md` E9).
+- Gate `venus`, free rows of up to 2 oceans, where runs reach Venus (E6): at most 1 bar of oxygen, 2 held at 7.5 by issue #47. "free 3.36 oceans" (`evidence/carbon.md` E9): 690 to 780 K; 70 to 115 bar of carbon dioxide, held at 125 by issue #79; oxygen held at 65 by issue #47.
 - An Earth's reducing gas, none: Kasting (2013) allows 1.2 to 8.4·10^12 from volcanoes. Its past hydrogen, none: at most 10^-2 bar 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Red dwarfs' oxygen, none.
 
 ## Known wrong
 
-- A free Venus of the Earth's 3.36 oceans keeps 64.9 bar of oxygen (gate `venus`), Venus at most 1; of 2 to 12.2 oceans 7 to 225 bar. Less water brings too little carbon (`carbon.md` C1); no sourced sink takes tens of bar: its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take some 10^12 years a bar (computed here). How it lost its oxygen is unsettled (E6). Issue #47.
+- Gate `venus` "free 3.36 oceans" keeps 64.9 bar of oxygen, Venus 0, no target: no run reaches it from over 3.3 oceans (E6); sinks take at most the oxygen of 300 to 500 m of water, 1000 at FMQ−4: 24 to 40 and 79 bar, 16/18 by weight, 0.079 bar/m (Warren and Kite 2023, sections 1, 3; computed here). Ions take some 10^12 years a bar (Gillmann and others 2022, section 2.3.1; computed here). Issue #47.
 - Dry crust buried gives reducing gas at the Earth's wet pace (O4): 92 of that Venus's 99 bar of O4 after 133 million years (computed here). Issue #284.
 - Reducing gas leaves no oxidation in its source (O8), as Krissansen-Totton and others (2021, equation 70) book: 1.68·10^12 mol a year now from a lifeless Earth's melt and serpentine (E1). Issue #279.
 - A lifeless Earth's melt and sulfur give off 0.57·10^12 a year (E1), the Earth's volcanoes 4.8 ± 3.6·10^12 (Kasting 2013). Its volcanoes give 0.15·10^12 mol of sulfur a year, Holland's (2002) 0.3 to 1; his f (Kump and Barley 2007) is −0.9 in all, all volcanoes' some 0.69 (E9). Issue #48.

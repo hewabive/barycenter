@@ -274,11 +274,26 @@ const VENUS = { light: 1.91, earths: 0.815 };
 const LIKE_EARTH = Number((EARTH_OCEANS * VENUS.earths).toPrecision(3));
 const OCEANS = [0.97, 1.74, 2, 2.5, 3, LIKE_EARTH, 3.48, 5, 6.95, 12.2];
 const ON_EARTH_WATER = "docs/nature, Venus as measured, on the Earth's water for its mass";
+const UNREACHED =
+  "docs/nature, a guard with no target, past the water published runs reach Venus from";
 const VENUS_BOUNDS: Bound[] = [
   { of: "heat", least: 690, most: 780, source: ON_EARTH_WATER },
   { of: "dioxide", least: 70, most: 125, source: ON_EARTH_WATER, issue: "#79" },
-  { of: "oxygen", most: 65, source: ON_EARTH_WATER, issue: "#47" },
+  { of: "oxygen", most: 65, source: UNREACHED, issue: "#47" },
 ];
+const REACHED_MOST = 2;
+const REACHED = "Venus as measured, on water Krissansen-Totton and others 2021 reach it from";
+const OXYGEN_HELD = new Map([[2, 7.5]]);
+
+function reachedBounds(oceans: number): Bound[] {
+  if (oceans > REACHED_MOST) {
+    return [];
+  }
+  const held = OXYGEN_HELD.get(oceans);
+  return held === undefined
+    ? [{ of: "oxygen", most: 1, source: REACHED }]
+    : [{ of: "oxygen", most: held, source: REACHED, issue: "#47" }];
+}
 
 function oceansOf(oceans: number, earths: number): number {
   return (oceans * EARTH_OCEAN) / (earths * EARTH_MASS);
@@ -292,7 +307,7 @@ function venus(detail: number): Row[] {
       const body = laidFor(`the row "${row}"`, "venus", detail, () =>
         probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED, detail }),
       );
-      const bounds = !tied && oceans === LIKE_EARTH ? VENUS_BOUNDS : [];
+      const bounds = tied ? [] : oceans === LIKE_EARTH ? VENUS_BOUNDS : reachedBounds(oceans);
       return { name: row, cells: read(body), bounds };
     }),
   );
