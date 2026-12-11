@@ -1,8 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
-import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
@@ -29,6 +27,7 @@ import {
 } from "../forming/rows.ts";
 import { DISKS, type Disk, type Host, hostOf, ironsOf } from "../forming/seen.ts";
 import { STAR_DISKS, STARS, type StarJudged, starJudgedOf, starLinesOf } from "../forming/stars.ts";
+import { formingReach } from "./reach.ts";
 import { bounded, watchedWorker } from "./watch.ts";
 
 interface Laying {
@@ -88,28 +87,10 @@ const LAYOUTS: Record<LayoutName, Laying> = {
   },
 };
 const ROOT = new URL("../../../", import.meta.url);
-const STARRED = new URL("../forming/stars.ts", import.meta.url);
-const KEPT = 16;
-const IMPORTED = /from "(\.{1,2}\/[^"]+\.ts)"/g;
 const NOISE = 2;
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
-}
-
-function reachedFrom(start: URL, skipped: Set<string>): URL[] {
-  const seen = new Map<string, URL>();
-  const visit = (file: URL) => {
-    if (seen.has(file.href) || skipped.has(file.href)) {
-      return;
-    }
-    seen.set(file.href, file);
-    for (const [, path] of readFileSync(file, "utf8").matchAll(IMPORTED)) {
-      visit(new URL(path, file));
-    }
-  };
-  visit(start);
-  return [...seen.values()].sort((one, two) => one.href.localeCompare(two.href));
 }
 
 function sheetOf(layout: LayoutName, stars = false): URL {
@@ -119,26 +100,14 @@ function sheetOf(layout: LayoutName, stars = false): URL {
 const HOSTS = STARS.map((suns) => hostOf(suns, STAR_DISKS));
 
 function headNow(layout: LayoutName, stars = false): string {
-  const others = Object.values(LAYOUTS)
-    .filter((one) => one !== LAYOUTS[layout])
-    .map(({ adapter }) => adapter.href);
-  const files = reachedFrom(
-    new URL(import.meta.url),
-    new Set(stars ? others : [...others, STARRED.href]),
-  );
-  const hash = createHash("sha256");
-  for (const file of files) {
-    const bytes = readFileSync(file);
-    hash.update(`${relative(fileURLToPath(ROOT), fileURLToPath(file))} ${bytes.length}\n`);
-    hash.update(bytes);
-  }
+  const { head, declarations, files } = formingReach(LAYOUTS[layout].adapter, stars);
   const command = `${LAYOUTS[layout].command}${stars ? " --stars" : ""}`;
   const what = stars
     ? `${STAR_DISKS} disks round each of ${STARS.length} stars of ${STARS.join(", ")} Suns with their clouds' metals, ${LAYOUTS[layout].round}.`
     : `${DISKS} Sun disks with their clouds' metals, ${LAYOUTS[layout].made}.`;
   return (
-    `Made by \`${command}\` from \`packages/nature/bin/forming.ts\` and the ${files.length - 1} ` +
-    `files it reaches, ${hash.digest("hex").slice(0, KEPT)}: ${what}`
+    `Made by \`${command}\` from \`packages/nature/bin/forming.ts\` and the ${declarations} ` +
+    `declarations of ${files} files it reaches, ${head}: ${what}`
   );
 }
 

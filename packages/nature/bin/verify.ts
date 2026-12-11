@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { sweepsKeyNow } from "./reach.ts";
+import { commitNow, commitsSince, type Kept, keptOf, keyNow, RECORDS } from "./records.ts";
 import { ran, stopOnSignals } from "./spawned.ts";
+import { testsFound } from "./tests.ts";
 
 interface Threads {
   least: number;
@@ -28,6 +31,7 @@ interface Done {
   name: string;
   code: number;
   seconds: number;
+  peak: number;
 }
 
 interface Remade {
@@ -36,17 +40,37 @@ interface Remade {
   moved: string;
 }
 
+interface Timed {
+  seconds: number;
+  peak: number;
+  commit: string;
+  at: string;
+}
+
+interface Choice {
+  kept: Kept | null;
+  line: string;
+}
+
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const NATURE = fileURLToPath(new URL("../", import.meta.url));
+const BUDGET = join(RECORDS, "verify.json");
 const THREADS = 8;
 const AT_ONCE = 2;
 const LIGHT_AT_ONCE = 4;
+const SWEEPS_BEHIND = 10;
+const GROWN = 0.05;
+const GROWN_SECONDS = 2;
 const FOLDERS = ["src", "census", "test"];
 const CHANGE =
   "{ git diff HEAD --binary -- . ':(exclude)docs/generated'; git ls-files --others --exclude-standard -z -- . ':(exclude)docs/generated' | xargs -0 -r sha1sum; } | sha1sum";
 const MOVES_SHOWN = 20;
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/;
 const GATE_LINE = /^ {2}(moved|out of bounds): /;
+const GATE_TIMED = /^time: [\d.]+ s for \d+ systems$/m;
+const GATE_ACCEPTED = /^accepted: \d+ moves$/m;
+const GROUP_PASSED = /passed in \d+ s: ([\w ]+)$/gm;
+const GROUP_FAILED = /failed in \d+ s: /;
 
 const census = (seconds: number) => ({ least: 4, most: 4, seconds, jobs: true });
 const forming = (seconds: number) => ({ least: 2, most: THREADS, seconds, jobs: true });
@@ -97,15 +121,13 @@ const { values } = parseArgs({
   options: {
     remake: { type: "boolean", default: false },
     engines: { type: "boolean", default: false },
+    fresh: { type: "boolean", default: false },
+    sweeps: { type: "boolean", default: false },
+    plan: { type: "boolean", default: false },
     logs: { type: "string" },
   },
 });
 
-const logs =
-  values.logs === undefined
-    ? mkdtempSync(join(tmpdir(), "verify-"))
-    : resolve(process.env.INIT_CWD ?? process.cwd(), values.logs);
-mkdirSync(logs, { recursive: true });
 const start = performance.now();
 const done: Done[] = [];
 const remade: Remade[] = [];
@@ -145,10 +167,97 @@ function sha1s(): string[] {
   return [...FOLDERS.map(sha1Of), changeOf()];
 }
 
+function checkHeld(log: string): boolean {
+  const passed = new Set([...log.matchAll(GROUP_PASSED)].flatMap(([, files]) => files.split(" ")));
+  return !GROUP_FAILED.test(log) && testsFound().every((file) => passed.has(file));
+}
+
+function gateHeld(log: string): boolean {
+  const groups = log.split("\n").flatMap((line) => {
+    const found = GATE_GROUP.exec(line);
+    return found === null ? [] : [{ moves: Number(found[2]), out: Number(found[3]) }];
+  });
+  const accepted = GATE_ACCEPTED.test(log);
+  return (
+    groups.length > 0 &&
+    GATE_TIMED.test(log) &&
+    groups.every(({ moves, out }) => out === 0 && (moves === 0 || accepted))
+  );
+}
+
+function dated(at: string): string {
+  return at.slice(0, 16).replace("T", " ");
+}
+
+function reusedLine({ passed }: Kept): string {
+  return `reused: ${passed.command} passed on this tree, record ${passed.key.slice(0, 8)} of ${dated(passed.at)} UTC, ${passed.seconds.toFixed(0)} s`;
+}
+
+function reuseOf(kind: "check" | "gate", key: string, held: (log: string) => boolean): Choice {
+  if (values.fresh) {
+    return { kept: null, line: "runs: --fresh" };
+  }
+  const kept = keptOf(kind, key);
+  if (kept === null) {
+    return {
+      kept: null,
+      line: `runs: no passing record of this tree; pnpm ${kind} on it writes one`,
+    };
+  }
+  return held(kept.log)
+    ? { kept, line: reusedLine(kept) }
+    : { kept: null, line: `runs: its record ${key.slice(0, 8)} has a log that does not hold` };
+}
+
+function sweepsOf(key: string): Choice {
+  if (values.sweeps || values.fresh) {
+    return { kept: null, line: `runs: ${values.sweeps ? "--sweeps" : "--fresh"}` };
+  }
+  const kept = keptOf("sweeps", key);
+  if (kept === null) {
+    return { kept: null, line: `runs: their reach ${key} has no passing record` };
+  }
+  const behind = commitsSince(kept.passed.commit);
+  if (behind === null || behind >= SWEEPS_BEHIND) {
+    const why = behind === null ? "is not behind HEAD" : `is ${behind} commits back`;
+    return { kept: null, line: `runs: the commit of their last pass ${why}` };
+  }
+  return {
+    kept,
+    line: `skipped: their reach ${key} passed at ${dated(kept.passed.at)} UTC on ${kept.passed.commit.slice(0, 8)}, ${behind} commits back`,
+  };
+}
+
+const key = keyNow();
+const checkChoice = reuseOf("check", key, checkHeld);
+const gateChoice = reuseOf("gate", key, gateHeld);
+const sweepsChoice = sweepsOf(sweepsKeyNow());
+const choices = [
+  `key of this tree for records: ${key}`,
+  `check ${checkChoice.line}`,
+  `gate ${gateChoice.line}`,
+  `sweeps ${sweepsChoice.line}`,
+];
+if (values.plan) {
+  for (const line of choices) {
+    print(line);
+  }
+  process.exit(0);
+}
+
+const logs =
+  values.logs === undefined
+    ? mkdtempSync(join(tmpdir(), "verify-"))
+    : resolve(process.env.INIT_CWD ?? process.cwd(), values.logs);
+mkdirSync(logs, { recursive: true });
+
 async function pnpm(name: string, args: string[]): Promise<number> {
   print(`${since()}  started ${name}: pnpm ${args.join(" ")}`);
-  const { code, seconds } = await ran("pnpm", args, { cwd: ROOT, log: join(logs, `${name}.log`) });
-  done.push({ name, code, seconds });
+  const { code, seconds, peak } = await ran("pnpm", args, {
+    cwd: ROOT,
+    log: join(logs, `${name}.log`),
+  });
+  done.push({ name, code, seconds, peak });
   print(`${since()}  ${code === 0 ? "passed" : "failed"} ${name} in ${seconds.toFixed(0)} s`);
   return code;
 }
@@ -257,7 +366,7 @@ function codeOf(name: string): number | null {
 
 function gateLines(): string[] {
   const path = join(logs, "gate.log");
-  if (codeOf("gate") === null || !existsSync(path)) {
+  if ((codeOf("gate") === null && gateChoice.kept === null) || !existsSync(path)) {
     return [];
   }
   const lines = readFileSync(path, "utf8").split("\n");
@@ -272,7 +381,7 @@ function gateLines(): string[] {
   const out = groups.reduce((sum, { out }) => sum + out, 0);
   const listed = lines.filter((line) => GATE_LINE.test(line));
   return [
-    `gate: ${moves} moves, ${out} out of bounds`,
+    `gate: ${moves} moves, ${out} out of bounds${GATE_ACCEPTED.test(lines.join("\n")) ? ", accepted" : ""}`,
     ...listed.slice(0, MOVES_SHOWN),
     ...(listed.length > MOVES_SHOWN
       ? [`  and ${listed.length - MOVES_SHOWN} more in gate.log`]
@@ -280,11 +389,53 @@ function gateLines(): string[] {
   ];
 }
 
+function budgetOf(): Record<string, Timed> {
+  try {
+    return JSON.parse(readFileSync(BUDGET, "utf8")) as Record<string, Timed>;
+  } catch {
+    return {};
+  }
+}
+
+function rowOf(name: string, exit: string, seconds: number, peak: string, note: string): string {
+  const last = budget[name];
+  const grown = last === undefined ? 0 : seconds - last.seconds;
+  const change =
+    last === undefined || last.seconds === 0
+      ? ""
+      : `${((100 * grown) / last.seconds).toFixed(0)} %`;
+  const over =
+    note === "" && last !== undefined && grown > GROWN * last.seconds && grown > GROWN_SECONDS;
+  return [
+    name.padEnd(28),
+    exit.padStart(5),
+    seconds.toFixed(0).padStart(9),
+    (last === undefined ? "" : last.seconds.toFixed(0)).padStart(9),
+    change.padStart(8),
+    peak.padStart(9),
+    `  ${over ? "over 5 %" : note}`,
+  ]
+    .join("")
+    .trimEnd();
+}
+
+const budget = budgetOf();
 stopOnSignals(`verify stopped; logs in ${logs}`);
 print(`logs in ${logs}`);
+for (const line of choices) {
+  print(line);
+}
 const commit = said(["log", "-1", "--format=%h %s"]);
 const treeBefore = treeOf();
 const before = sha1s();
+for (const [name, choice] of [
+  ["check", checkChoice],
+  ["gate", gateChoice],
+] as const) {
+  if (choice.kept !== null) {
+    writeFileSync(join(logs, `${name}.log`), choice.kept.log);
+  }
+}
 
 await inTurns(
   SHEETS.map((sheet) => () => pnpm(`${sheet.name}-check`, [...sheet.args, "--check"])),
@@ -300,9 +451,9 @@ if (values.remake) {
   }
 }
 await scheduled([
-  heavyOf("check", ["check"], THREADS, 330),
-  heavyOf("sweeps", ["sweeps"], THREADS, 720),
-  heavyOf("gate", ["gate"], 3, 300),
+  ...(checkChoice.kept === null ? [heavyOf("check", ["check"], THREADS, 500)] : []),
+  ...(sweepsChoice.kept === null ? [heavyOf("sweeps", ["sweeps"], THREADS, 740)] : []),
+  ...(gateChoice.kept === null ? [heavyOf("gate", ["gate"], 3, 340)] : []),
   ...(values.engines ? [heavyOf("engines", ["engines"], 3, 720)] : []),
   ...(values.remake
     ? stale.flatMap((sheet) => (sheet.made === null ? [] : [remakeOf(sheet, sheet.made)]))
@@ -313,9 +464,7 @@ await pnpm("docs", ["run", "docs"]);
 const after = sha1s();
 const changed = after.some((sha1, at) => sha1 !== before[at]);
 const failed = [
-  ...["check", "sweeps", "gate", "docs", ...(values.engines ? ["engines"] : [])].filter(
-    (name) => codeOf(name) !== 0,
-  ),
+  ...["check", "sweeps", "gate", "docs", "engines"].filter((name) => (codeOf(name) ?? 0) !== 0),
   ...SHEETS.filter((sheet) =>
     remade.some((one) => one.sheet === sheet)
       ? codeOf(`${sheet.name}-remake`) !== 0 || codeOf(`${sheet.name}-recheck`) !== 0
@@ -323,6 +472,11 @@ const failed = [
   ).map((sheet) => sheet.name),
   ...(changed ? ["the code changed while it ran"] : []),
 ];
+const reused = [
+  { name: "check", choice: checkChoice },
+  { name: "gate", choice: gateChoice },
+  { name: "sweeps", choice: sweepsChoice },
+].flatMap(({ name, choice }) => (choice.kept === null ? [] : [{ name, kept: choice.kept }]));
 const minutes = ((performance.now() - start) / 60000).toFixed(1);
 const summary = [
   `commit ${commit}`,
@@ -332,14 +486,24 @@ const summary = [
   changed
     ? `the code changed while it ran: ${[...FOLDERS, "change"].map((folder, at) => `${folder} ${after[at]}`).join(", ")}`
     : "the same four sha1s at the end",
+  ...choices,
   ...gateLines(),
   ...(values.engines ? [] : ["engines: not run; --engines runs them"]),
   "",
-  `${"command".padEnd(28)}${"exit".padStart(5)}${"seconds".padStart(9)}`,
-  ...done.map(
-    ({ name, code, seconds }) =>
-      `${name.padEnd(28)}${String(code).padStart(5)}${seconds.toFixed(0).padStart(9)}`,
+  `${"command".padEnd(28)}${"exit".padStart(5)}${"seconds".padStart(9)}${"last".padStart(9)}${"change".padStart(8)}${"peak MB".padStart(9)}`,
+  ...done.map(({ name, code, seconds, peak }) =>
+    rowOf(name, String(code), seconds, peak > 0 ? peak.toFixed(0) : "", ""),
   ),
+  ...reused.map(({ name, kept }) =>
+    rowOf(
+      name,
+      "0",
+      kept.passed.seconds,
+      "",
+      `${name === "sweeps" ? "skipped" : "reused"}, record ${kept.passed.key.slice(0, 8)} of ${dated(kept.passed.at)} UTC`,
+    ),
+  ),
+  `last: the seconds of the last passing verify that ran each, verify.json in ${RECORDS}`,
   "",
   ...(remade.length === 0
     ? [
@@ -355,6 +519,15 @@ const summary = [
   `verify ${failed.length === 0 ? "passed" : "failed"} in ${minutes} minutes${failed.length === 0 ? "" : `: ${failed.join("; ")}`}`,
 ];
 writeFileSync(join(logs, "summary.txt"), `${summary.join("\n")}\n`);
+if (failed.length === 0) {
+  const at = new Date().toISOString();
+  const now = commitNow();
+  const timed = Object.fromEntries(
+    done.map(({ name, seconds, peak }) => [name, { seconds, peak, commit: now, at }]),
+  );
+  mkdirSync(RECORDS, { recursive: true });
+  writeFileSync(BUDGET, `${JSON.stringify({ ...budget, ...timed }, null, 2)}\n`);
+}
 print("");
 for (const line of summary) {
   print(line);

@@ -2,7 +2,15 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { summed, type Tally, tallyOf } from "../census/rows.ts";
-import { type Chosen, headOf, SETS, SHEETS, seedsOf, sheetOf, sourceNow } from "../census/sheet.ts";
+import {
+  type Chosen,
+  headOf,
+  sheetOf as pageOf,
+  SETS,
+  SHEETS,
+  seedsOf,
+  sourceNow,
+} from "../census/sheet.ts";
 import { LAID_FROM, type LaidFrom } from "../src/index.ts";
 import { bounded } from "./watch.ts";
 
@@ -12,7 +20,8 @@ const SYSTEMS = 1500;
 const { values } = parseArgs({
   options: {
     set: { type: "string", default: "first" },
-    layout: { type: "string", default: "process" },
+    layout: { type: "string" },
+    both: { type: "boolean", default: false },
     systems: { type: "string", default: String(SYSTEMS) },
     jobs: { type: "string", default: String(PARTS) },
     print: { type: "boolean", default: false },
@@ -22,30 +31,33 @@ const { values } = parseArgs({
 });
 
 const chosen = (Object.keys(SETS) as Chosen[]).find((set) => set === values.set);
-const laidFrom = LAID_FROM.find((layout) => layout === values.layout);
+const laidFrom = LAID_FROM.find((layout) => layout === (values.layout ?? "process"));
 const systems = Number(values.systems);
 const jobs = Number(values.jobs);
 if (
   chosen === undefined ||
   laidFrom === undefined ||
   !(Number.isInteger(systems) && systems >= 1) ||
-  !(Number.isInteger(jobs) && jobs >= 1 && jobs <= PARTS)
+  !(Number.isInteger(jobs) && jobs >= 1 && jobs <= PARTS) ||
+  (values.both && (values.layout !== undefined || values.print || values.part !== undefined))
 ) {
   throw new Error(
     `Use --set ${Object.keys(SETS).join("|")} --layout ${LAID_FROM.join("|")} --systems 1.. ` +
-      `--jobs 1..${PARTS} [--print] [--check], each optional.`,
+      `--jobs 1..${PARTS} [--print] [--check], each optional, or --both in place of --layout.`,
   );
 }
 const set: Chosen = chosen;
-const layout: LaidFrom = laidFrom;
-const SHOWN = SHEETS[layout];
-const SHEET = new URL(`../../../${SHOWN}`, import.meta.url);
+const layouts: LaidFrom[] = values.both ? LAID_FROM : [laidFrom];
+
+function sheetOf(layout: LaidFrom): URL {
+  return new URL(`../../../${SHEETS[layout]}`, import.meta.url);
+}
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
-function hire(part: number): Promise<Tally> {
+function hire(part: number, layout: LaidFrom): Promise<Tally> {
   const told = [
     "--set",
     set,
@@ -75,46 +87,49 @@ function hire(part: number): Promise<Tally> {
   });
 }
 
-async function counted(): Promise<Tally> {
+async function counted(layout: LaidFrom): Promise<Tally> {
   const waiting = Array.from({ length: PARTS }, (_, part) => part);
   const tallies: Tally[] = [];
   const work = async () => {
     for (let part = waiting.shift(); part !== undefined; part = waiting.shift()) {
-      tallies.push(await hire(part));
+      tallies.push(await hire(part, layout));
     }
   };
   await Promise.all(Array.from({ length: jobs }, work));
   return summed(tallies);
 }
 
-function check(head: string): void {
-  const made = existsSync(SHEET) ? readFileSync(SHEET, "utf8").split("\n")[0] : null;
+function check(head: string, layout: LaidFrom): void {
+  const sheet = sheetOf(layout);
+  const shown = SHEETS[layout];
+  const made = existsSync(sheet) ? readFileSync(sheet, "utf8").split("\n")[0] : null;
   if (made === head) {
-    print(`${SHOWN} is made from the present code.`);
+    print(`${shown} is made from the present code.`);
     return;
   }
-  print(made === null ? `${SHOWN} is missing.` : `${SHOWN} is not made from the present code.`);
+  print(made === null ? `${shown} is missing.` : `${shown} is not made from the present code.`);
   print(`  has:  ${made ?? "nothing"}`);
   print(`  want: ${head}`);
   process.exitCode = 1;
 }
 
-async function make(head: string): Promise<void> {
+async function make(head: string, layout: LaidFrom): Promise<void> {
   const start = performance.now();
-  const sheet = sheetOf(head, await counted());
+  const page = pageOf(head, await counted(layout));
   if (values.print) {
-    process.stdout.write(sheet);
+    process.stdout.write(page);
     return;
   }
   if (headOf(sourceNow(), set, systems, layout) !== head) {
     throw new Error("The code changed while its systems were counted; nothing is written.");
   }
-  mkdirSync(new URL("./", SHEET), { recursive: true });
-  writeFileSync(SHEET, sheet);
-  print(`${SHOWN}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
+  mkdirSync(new URL("./", sheetOf(layout)), { recursive: true });
+  writeFileSync(sheetOf(layout), page);
+  print(`${SHEETS[layout]}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
 }
 
 if (values.part !== undefined) {
+  const layout = laidFrom;
   const part = Number(values.part);
   const seeds = seedsOf(set, systems).filter((_, at) => at % PARTS === part);
   const tallies = seeds.map((seed) =>
@@ -125,10 +140,12 @@ if (values.part !== undefined) {
   );
   process.stdout.write(JSON.stringify(summed(tallies)));
 } else {
-  const head = headOf(sourceNow(), set, systems, layout);
+  const heads = layouts.map((layout) => headOf(sourceNow(), set, systems, layout));
   if (values.check) {
-    check(head);
+    for (const [at, layout] of layouts.entries()) {
+      check(heads[at], layout);
+    }
   } else {
-    await make(head);
+    await Promise.all(layouts.map((layout, at) => make(heads[at], layout)));
   }
 }

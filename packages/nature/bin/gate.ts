@@ -16,12 +16,14 @@ import {
 } from "../gate/compare.ts";
 import { BODIES, STRETCHES, type Stretch, textsOf } from "../gate/rows.ts";
 import { sketchSystem } from "../src/index.ts";
+import { keyNow, recorded, recordLine } from "./records.ts";
 import { bounded } from "./watch.ts";
 
 type Bodied = keyof typeof BODIES;
 type Group = Bodied | "hash" | "time";
 
 const GOLDEN = new URL("../gate/golden.json", import.meta.url);
+const GOLDEN_PATH = "packages/nature/gate/golden.json";
 const SOLAR = new URL("../src/solar.ts", import.meta.url);
 const BODIED: Bodied[] = ["measured", "solar", "venus", "twins", "made"];
 const GROUPS: Group[] = [...BODIED, "hash", "time"];
@@ -58,7 +60,10 @@ if (!askedWell || (finer && (values.accept || !DETAILS.includes(detail)))) {
   );
 }
 
+const printed: string[] = [];
+
 function print(line: string): void {
+  printed.push(line);
   process.stdout.write(`${line}\n`);
 }
 
@@ -185,7 +190,21 @@ function writeGolden(golden: Record<string, Golden>): void {
   writeFileSync(GOLDEN, `{\n${groups.join(",\n")}\n}\n`);
 }
 
+function kept(start: number, key: string, rest: string, accepted: boolean): void {
+  const unchanged = accepted ? keyNow([GOLDEN_PATH]) === rest : keyNow() === key;
+  const ended = keyNow();
+  if (unchanged) {
+    const command = `pnpm gate${accepted ? " --accept" : ""}`;
+    recorded("gate", ended, command, (performance.now() - start) / 1000, printed.join("\n"));
+  }
+  print(recordLine("gate", ended, unchanged));
+}
+
 async function judge(): Promise<void> {
+  const start = performance.now();
+  const whole = values.group === undefined;
+  const key = whole ? keyNow() : "";
+  const rest = whole && values.accept ? keyNow([GOLDEN_PATH]) : "";
   const hashParts = chosen.includes("hash") ? STRETCHES : [];
   const bodyParts = BODIED.filter((group) => chosen.includes(group));
   const told = await hireAll([...hashParts, ...bodyParts]);
@@ -222,6 +241,8 @@ async function judge(): Promise<void> {
   }
   if (broken > 0 || (moved > 0 && !values.accept)) {
     process.exitCode = 1;
+  } else if (whole) {
+    kept(start, key, rest, values.accept && moved > 0);
   }
 }
 

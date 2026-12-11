@@ -82,7 +82,7 @@ export const GROUPS: Group[] = [
       "tides",
     ],
   },
-  { threads: 1, kept: 20, files: ["field"] },
+  { threads: 1, kept: 20, files: ["field", "reach"] },
   {
     threads: 1,
     kept: 20,

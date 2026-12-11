@@ -10,7 +10,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "test": "node bin/tests.ts",
-    "sweeps": "node bin/tested.ts \"test/**/*.sweep.ts\"",
+    "sweeps": "node bin/sweeps.ts",
     "stability": "node bin/stability.ts",
     "consistency": "node bin/consistency.ts",
     "gate": "node bin/gate.ts",

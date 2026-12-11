@@ -4,27 +4,46 @@ import { appendFileSync, closeSync, openSync } from "node:fs";
 export interface Ended {
   code: number;
   seconds: number;
+  peak: number;
   told: Buffer;
 }
 
 interface Asked {
   cwd: string;
   log?: string;
+  shown?: boolean;
 }
 
 interface Seen {
   pid: number;
   parent: number;
   group: number;
+  resident: number;
 }
 
 const GRACE = 5000;
 const STOPPED = 130;
+const SAMPLED = 2000;
+const KIBIBYTES = 1024;
 const leaders = new Set<number>();
+const peaks = new Map<number, number>();
 const open = new Set<Promise<void>>();
 let stopping = false;
+let sampler: NodeJS.Timeout | null = null;
 
-export function ran(command: string, args: string[], { cwd, log }: Asked): Promise<Ended> {
+function sampled(): void {
+  const seen = seenNow();
+  for (const leader of leaders) {
+    const resident = treeOf([leader], seen).reduce((sum, { resident }) => sum + resident, 0);
+    peaks.set(leader, Math.max(peaks.get(leader) ?? 0, resident));
+  }
+}
+
+export function ran(
+  command: string,
+  args: string[],
+  { cwd, log, shown = false }: Asked,
+): Promise<Ended> {
   if (stopping) {
     return new Promise(() => undefined);
   }
@@ -34,10 +53,17 @@ export function ran(command: string, args: string[], { cwd, log }: Asked): Promi
   const child = spawn(command, args, { cwd, detached: true, stdio: ["ignore", out, out] });
   if (child.pid !== undefined) {
     leaders.add(child.pid);
+    sampler ??= setInterval(sampled, SAMPLED).unref();
   }
   const told: Buffer[] = [];
-  child.stdout?.on("data", (chunk: Buffer) => told.push(chunk));
-  child.stderr?.on("data", (chunk: Buffer) => told.push(chunk));
+  const heard = (chunk: Buffer) => {
+    told.push(chunk);
+    if (shown) {
+      process.stdout.write(chunk);
+    }
+  };
+  child.stdout?.on("data", heard);
+  child.stderr?.on("data", heard);
   let settled = false;
   let exited: () => void = () => undefined;
   const exit = new Promise<void>((done) => {
@@ -52,8 +78,14 @@ export function ran(command: string, args: string[], { cwd, log }: Asked): Promi
       settled = true;
       open.delete(exit);
       exited();
+      const peak = child.pid === undefined ? 0 : (peaks.get(child.pid) ?? 0) / KIBIBYTES;
       if (child.pid !== undefined) {
         leaders.delete(child.pid);
+        peaks.delete(child.pid);
+      }
+      if (leaders.size === 0 && sampler !== null) {
+        clearInterval(sampler);
+        sampler = null;
       }
       const seconds = (performance.now() - start) / 1000;
       if (file !== null && log !== undefined) {
@@ -62,7 +94,7 @@ export function ran(command: string, args: string[], { cwd, log }: Asked): Promi
         appendFileSync(log, `\n${line}\n`);
       }
       if (!stopping) {
-        done({ code, seconds, told: Buffer.concat(told) });
+        done({ code, seconds, peak, told: Buffer.concat(told) });
       }
     };
     child.on("error", () => end(127));
@@ -71,10 +103,12 @@ export function ran(command: string, args: string[], { cwd, log }: Asked): Promi
 }
 
 function seenNow(): Seen[] {
-  const { stdout } = spawnSync("ps", ["-eo", "pid=,ppid=,pgid="], { encoding: "utf8" });
+  const { stdout } = spawnSync("ps", ["-eo", "pid=,ppid=,pgid=,rss="], { encoding: "utf8" });
   return stdout.split("\n").flatMap((line) => {
-    const [pid, parent, group] = line.trim().split(/\s+/).map(Number);
-    return pid > 0 && parent >= 0 && group > 0 ? [{ pid, parent, group }] : [];
+    const [pid, parent, group, resident] = line.trim().split(/\s+/).map(Number);
+    return pid > 0 && parent >= 0 && group > 0
+      ? [{ pid, parent, group, resident: resident || 0 }]
+      : [];
   });
 }
 

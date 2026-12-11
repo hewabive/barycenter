@@ -10,7 +10,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run docs",
+    "check": "node packages/nature/bin/check.ts",
     "quick": "node packages/nature/bin/quick.ts",
     "verify": "node packages/nature/bin/verify.ts",
     "typecheck": "pnpm -r --if-present run typecheck",
