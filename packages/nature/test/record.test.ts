@@ -35,11 +35,12 @@ import {
 import { formed } from "../src/shaped.ts";
 import { sweptOf, swung } from "../src/swings.ts";
 import { recordFor } from "../src/system.ts";
-import type { Body } from "../src/types.ts";
+import { type Body, GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
 import { sketched } from "./systems.ts";
 
 const AGE = 4.5 * GIGAYEAR;
+const DIOXIDE = GASES.indexOf("carbon dioxide");
 
 const shining =
   (mass: number, metals = 0) =>
@@ -674,10 +675,14 @@ test("a stretch that swings far enough thaws a frozen world, as Spiegel and othe
   assert.ok(far.heat < 250, `frozen at its round end now ${far.heat}`);
 });
 
-test("a stretch that swings far enough warms the warmest band of a frozen world by more than 40 K", {
-  todo: "the calm world keeps 0.75 bar of carbon dioxide built up under its ice since 2.17 billion years, so its warmest band is at 250 K, 36.7 K under that of the stretched world: issue #289",
-}, () => {
+test("a stretch that swings far enough warms the warmest band of a frozen world by more than 40 K", () => {
   const [calm, far] = [0, 0.8].map((most) => swinging(1.35 * ASTRONOMICAL_UNIT, most));
+  const dioxide = ({ air, gases }: typeof calm) => air * (gases[DIOXIDE] ?? 0);
+  assert.ok(Math.abs(far.air - calm.air) < 1e-3 * calm.air, `air ${calm.air} ${far.air}`);
+  assert.ok(
+    Math.abs(dioxide(far) - dioxide(calm)) < 1e-3 * calm.air,
+    `carbon dioxide ${dioxide(calm)} ${dioxide(far)}`,
+  );
   assert.ok((far.bands?.warm ?? 0) > (calm.bands?.warm ?? 0) + 40);
 });
 

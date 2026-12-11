@@ -64,6 +64,7 @@ export interface Lot {
   redox: number;
   origin: number;
   planted?: Planted;
+  struck?: number;
   free: number | null;
   before: number | null;
   moon: Laying | null;
@@ -89,6 +90,7 @@ interface Finish {
   day: number;
   before: number | null;
   moon: Struck | null;
+  struck: number | null;
 }
 
 const DOUBLE_LEAST = 0.04;
@@ -133,6 +135,7 @@ const SHED_SHARE = 0.5;
 const SHED_MASS = [Real.log10(5e-6), Real.log10(5e-5)];
 const INFLOW = [Real.log10(0.02 / (1e6 * YEAR)), Real.log10(0.2 / (1e6 * YEAR))];
 const FINISH_SALT = 0x428a2f98;
+const LOCKED_SALT = 0x71374491;
 export const SUBMOON_REST = 0.33;
 
 function ringOf(
@@ -306,7 +309,7 @@ function finishOf(
   const calm = mass < isolationOf(orbit);
   const chance = createRandom(Math.floor(vigor * 0x7fffffff) ^ FINISH_SALT);
   if (calm && !(icy && earths < ICY_MOONS_MOST && chance.next() < ICY_MOONS)) {
-    return { day, before: null, moon: null };
+    return { day, before: null, moon: null, struck: null };
   }
   const turning = turningOf(body);
   const held = (spin: Vector, left: number) =>
@@ -328,6 +331,7 @@ function finishOf(
       reach: struck.moon.orbit / radius,
       whole: struck.moon.whole,
     },
+    struck: struck.energy,
   };
 }
 
@@ -410,17 +414,26 @@ export function lotOf(
     : NITROGEN_PER_CARBON * decades(random, -NITROGEN_SPREAD, NITROGEN_SPREAD);
   const carbon = CARBON_PER_WATER * decades(random, -CARBON_SPREAD, CARBON_SPREAD);
   const slow = random.next() < 0.12;
-  const spun = () =>
+  const spunBy = (draw: Random) =>
     frame.fluid
-      ? HOUR * (mass < BROWN_LEAST ? between(random, 8, 20) : between(random, 2, 10))
+      ? HOUR * (mass < BROWN_LEAST ? between(draw, 8, 20) : between(draw, 2, 10))
       : slow
-        ? DAY * decades(random, 1.3, 2.4)
-        : HOUR * decades(random, 0.9, 1.8);
-  const turns = locked ? null : spun();
+        ? DAY * decades(draw, 1.3, 2.4)
+        : HOUR * decades(draw, 0.9, 1.8);
+  const turns = locked ? null : spunBy(random);
+  const finished =
+    frame.fluid || !starborn(site.around)
+      ? null
+      : finishOf(
+          { mass, gas, ...frame },
+          site.orbit,
+          turns ?? spunBy(createRandom(Math.floor(vigor * 0x7fffffff) ^ LOCKED_SALT)),
+          vigor,
+        );
   const finish =
-    turns === null || frame.fluid || !starborn(site.around)
-      ? { day: turns, before: null, moon: null }
-      : finishOf({ mass, gas, ...frame }, site.orbit, turns, vigor);
+    turns === null || finished === null
+      ? { day: turns, before: null, moon: null, struck: finished?.struck ?? null }
+      : finished;
   const { day: free, before } = finish;
   const part = finish.moon && finish.moon.share / (1 - gas);
   const moon = finish.moon && {
@@ -461,6 +474,7 @@ export function lotOf(
     shed,
     inflow,
     ...(site.cloud === undefined ? {} : { thorium: thoriumOf(site.cloud) }),
+    ...(finish.struck === null ? {} : { struck: finish.struck }),
   };
 }
 

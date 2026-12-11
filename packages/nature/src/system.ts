@@ -169,16 +169,7 @@ import {
   spunAs,
 } from "./record.ts";
 import { shaped } from "./shaped.ts";
-import {
-  facingOf,
-  groundOf,
-  type Posted,
-  ridden,
-  type Site,
-  STEAM_YEARS,
-  stillOf,
-  turningAs,
-} from "./sites.ts";
+import { facingOf, groundOf, type Posted, ridden, type Site, stillOf, turningAs } from "./sites.ts";
 import { between, decades, smooth } from "./spans.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
 import { bornOf, bornWidth, MOON_FROM, stagesOf, worn } from "./stages.ts";
@@ -1594,7 +1585,7 @@ function laid(world: number, plan: Plan): Laid {
         done,
         airborne,
         dawn: zone.dawn,
-        steam: airborne || lot.mass < FLASH_LEAST * EARTH_MASS ? 0 : STEAM_YEARS * YEAR,
+        ...(airborne || lot.mass < FLASH_LEAST * EARTH_MASS ? { steam: 0 } : { melts: true }),
         clear: zone.airy,
       };
       const turnedAlone = (own: Lot, bid: number): Spin => {
@@ -3574,16 +3565,17 @@ function laid(world: number, plan: Plan): Laid {
     if (place === undefined) {
       continue;
     }
-    const { mass, radius } = physics.whole ?? {
+    const { mass, radius, frozen } = physics.whole ?? {
       mass: physics.mass + physics.lost,
       radius: bornWidth(physics),
+      frozen: place.row.whole,
     };
     const approach = approachOf(place.zone.centre.mass, place.row.orbit);
     const around =
       moon === null
         ? { approach, crowd: 1 }
         : aroundOf(approach, place.row.mass, moon.berth ?? moon.physics.orbit);
-    const steam = mass >= FLASH_LEAST * EARTH_MASS ? STEAM_YEARS * YEAR : 0;
+    const steam = Math.max(0, frozen - place.row.whole);
     const target = {
       mass,
       radius,

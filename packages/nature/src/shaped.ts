@@ -68,6 +68,7 @@ import {
   oxygenShared,
   redoxHeld,
   type Sea,
+  storedIn,
   waterFrozen,
 } from "./oxygen.ts";
 import { HYDRATE_HELD } from "./phases.ts";
@@ -164,6 +165,7 @@ import {
   pastOf,
   type Seeping,
   spareOf,
+  storeAt,
   type Then,
   type Tipped,
   walkOf,
@@ -544,11 +546,22 @@ export function shaped(
     const given = (lacked * (1 - BRIGHT_AIR)) / 4;
     return steam > 0 && given < owedBy(steam, before.heat, gravityOf(mass, radius));
   };
+  const heldOver = (
+    time: number,
+    beneath: Beneath,
+    mass: number,
+    radius: number,
+    open: number,
+  ): Beneath => {
+    if (!magmaAt(course, time)) {
+      return beneath;
+    }
+    const steam = (columnOf(mass, radius) * open) / mass;
+    const store = past === null ? 0 : storeAt(past.nodes, time);
+    return { ...beneath, least: Math.max(meltingAt(steam, steam), frame.foot(store, steam)) };
+  };
   const meltUnder = (node: Then, beneath: Beneath, radius: number, open: number): Melt | null => {
     const ferric = laidFerric(lot.redox);
-    if (magmaAt(course, node.time)) {
-      return { heat: beneath.rock, mass: whole.rock * lot.mass * node.grown, ferric };
-    }
     const before = books.surfaces[books.surfaces.length - 1];
     const dry = node.light < node.boil;
     const { heat: lit, air, gases } = before ?? { heat: 0, air: 0, gases: [] };
@@ -570,7 +583,13 @@ export function shaped(
         );
     const [press, wet] = dry ? [air, vapor] : [steam, steam];
     const heat = Math.max(ground, meltingAt(press, wet));
-    return { heat, mass: moltenIn(inside, beneath.rock, heat, press, wet), ferric };
+    const store = past === null ? 0 : storeAt(past.nodes, node.time);
+    const stored = storedIn(inside, store, press, wet).melt;
+    return {
+      heat,
+      mass: Math.max(stored, moltenIn(inside, beneath.rock, heat, press, wet)),
+      ferric,
+    };
   };
   const seaHeld = (mass: number, radius: number, open: number): Sea | null => {
     const before = books.surfaces[books.surfaces.length - 1];
@@ -1252,7 +1271,7 @@ export function shaped(
     return last;
   };
   const keptFrom = (
-    lost: number,
+    gone: number,
     given = 1,
     zoning = true,
     held = frozenHeld,
@@ -1261,12 +1280,13 @@ export function shaped(
     sent: number | null = null,
     under: Beneath | null = null,
   ) => {
+    const lost = water - gone > WIDTH_LOST * 1e-9 * born ? gone : Math.max(gone, water);
     const mass = born - lost;
     const after = (share: number) => (share * born) / mass;
     const iron = after(framing.iron);
     const rock = after(framing.rock);
     const gas = after(drawn);
-    const ice = water - lost > WIDTH_LOST * 1e-9 * born ? (water - lost) / mass : 0;
+    const ice = Math.max(0, water - lost) / mass;
     const open = Math.max(0, ice - held / mass);
     const wide =
       lost > WIDTH_LOST * born ? radiusOf(mass, { iron, rock, ice, gas }) : framing.radius;
@@ -1304,7 +1324,13 @@ export function shaped(
         return { climate: envelopeOf(mass, glow, site.distance, inner), bands: null, giving: 0 };
       }
       const flow = (sent ?? decay) / (4 * Math.PI * Real.pow(radius, 2));
-      const beneath = under ?? passing(flow);
+      const beneath = heldOver(
+        site.star.age,
+        under ?? passing(flow),
+        mass,
+        radius,
+        steaming * mass,
+      );
       const lag = zoning ? lagOver(nodeNow, radius, steaming * mass) : undefined;
       const lagged = lag === undefined ? {} : { lag };
       let deck = NO_DECK;
@@ -1455,7 +1481,13 @@ export function shaped(
             radius,
             sent: (lightAt(glow, site.distance) * (1 - bright)) / 4,
             hue,
-            beneath: under ?? passing((sent ?? decay) / (4 * Math.PI * Real.pow(radius, 2))),
+            beneath: heldOver(
+              site.star.age,
+              under ?? passing((sent ?? decay) / (4 * Math.PI * Real.pow(radius, 2))),
+              mass,
+              radius,
+              steaming * mass,
+            ),
             ...(lag === undefined ? {} : { lag }),
           })
         : null;
@@ -1504,6 +1536,7 @@ export function shaped(
       const flow = (power * node.grown) / (4 * Math.PI * Real.pow(radius, 2));
       const lag = lagOver(node, radius, node.steady ? open : 0);
       const lagged = lag === undefined ? {} : { lag };
+      const under = heldOver(node.time, beneath, node.mass, radius, open);
       let deck = NO_DECK;
       const taken = takenOf(column, node.mass);
       const steam = steamOver(node, open);
@@ -1519,7 +1552,7 @@ export function shaped(
             open,
             rise,
             biota?.oxygen ?? 0,
-            meltUnder(node, beneath, radius, open),
+            meltUnder(node, under, radius, open),
             steam,
             burningFor(biota, held, node.mass, radius),
             breathingFor(biota, held, node.mass, radius, node.time, land),
@@ -1552,7 +1585,7 @@ export function shaped(
         ...(deck.deck > 0 ? deck : {}),
         boil: node.boil,
         well: gravityOf(node.mass, radius) * radius,
-        ...(node.light >= node.boil ? { beneath, ...lagged } : {}),
+        ...(node.light >= node.boil ? { beneath: under, ...lagged } : {}),
       });
       const place: Place = {
         sky: overhead,
@@ -1680,11 +1713,10 @@ export function shaped(
   const lostFirst = bared ? water - frozenHeld : Math.min(water, past?.lost ?? 0);
   const settledOnce = bared ? keptFrom(lostFirst, 1, false) : first;
   const hardened = frozenAt(course);
-  const hardNode = past?.nodes.findLast((node) => node.time <= hardened);
-  const lostHard =
-    hardNode === undefined || site.star.age <= hardened
-      ? lostFirst
-      : Math.min(lostFirst, water - hardNode.water);
+  const hardNode = past?.nodes.findLast(
+    (node) => node.time <= (site.star.age <= hardened ? course.done : hardened),
+  );
+  const lostHard = hardNode === undefined ? lostFirst : Math.min(lostFirst, water - hardNode.water);
   const innerOf = (): Physics => {
     const once = bodyOf(settledOnce, null);
     if (bared) {
@@ -1787,6 +1819,7 @@ export function shaped(
       ice: framing.ice,
       gas: drawn,
     }),
+    frozen: frozenAt(course),
   };
   const bodyOf = (made: Kept, vent: Vent | null): Physics => {
     const year = yearOf(site.orbit, site.around.mass + made.mass);

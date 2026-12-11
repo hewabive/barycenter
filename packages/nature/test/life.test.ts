@@ -193,7 +193,7 @@ test("oxygenic life begins at the same time however finely the past is followed,
 });
 
 test("oxygenic life begins at the same time on a living Earth however finely its past is followed, from the settled detail", {
-  todo: "at a rate of 0.5 a billion years it begins at 2.764 billion years at detail 8 and 3.029 at 16, as the freeze cycles of the living Earth after its own onset at 2.2 last at least a step each: issue #45, evidence/life.md",
+  todo: "at a rate of 0.5 a billion years it begins at 2.849 billion years at detail 8 and 3.029 at 16, as the freeze cycles of the living Earth after its own onset at 2.2 last at least a step each: issue #45, evidence/life.md",
 }, () => {
   const [coarse, finer] = [fine, finest].map((body) => oxygenicOf(body, 0.5));
   assert.ok(coarse !== null && finer !== null);
@@ -568,6 +568,47 @@ test("the lone Earth's magma ocean ends in its books at the step its walk rains 
   assert.ok(Math.abs(coarse.end - finer.end) <= coarse.step, `${coarse.end / MYR} Myr`);
 });
 
+const WINDOWED = [
+  { ...EARTH, whole: 30 * MYR, living: () => null },
+  { ...FREE_VENUS, whole: 20 * MYR },
+];
+const windowed = WINDOWED.map((probe) => ({ probe, ...breathed(probe) }));
+const solidusUnder = ({ gases, air }: Surface) => {
+  const steam = (gases?.[WATER] ?? 0) * air;
+  return meltingAt(steam, steam);
+};
+
+test("through the last magma ocean of the lone Earth and the free Venus of 3.36 oceans their books hold the ground at or above the solidus their walk reads, and not above it once its heat is spent", () => {
+  for (const { probe, body } of windowed) {
+    const frozen = body.whole?.frozen ?? 0;
+    const past = pastOf(body);
+    const inside = past.filter(({ since }) => since > probe.whole && since <= frozen);
+    assert.ok(frozen > probe.whole && inside.length > 0, `${frozen / MYR} Myr`);
+    for (const step of inside) {
+      const melts = solidusUnder(step);
+      assert.ok(step.heat >= trim(melts), `${step.since / MYR} Myr: ${step.heat} K`);
+    }
+    const after = past.find(({ since }) => since > frozen);
+    const over = after === undefined ? Number.NaN : after.heat - trim(solidusUnder(after));
+    assert.ok(over <= 0, `${after?.since} s: ${over} K`);
+  }
+});
+
+test("over the last magma ocean of the free Venus of 3.36 oceans its books hold its whole rock molten while the heat of the impact covers it, and less as it is spent", () => {
+  const { probe, body, breaths } = windowed[1];
+  const frozen = body.whole?.frozen ?? 0;
+  const whole = body.rock * body.mass;
+  const pools = stepsOf({ body, breaths })
+    .filter(({ at, past }) => past[at].since > probe.whole && past[at].since <= frozen)
+    .map(({ breath }) => breath.ledger.pool);
+  assert.ok(pools.length > 2, `${pools.length}`);
+  assert.ok(Math.abs(pools[0] / whole - 1) < 1e-6, `${pools[0] / whole}`);
+  for (const [at, pool] of pools.slice(1).entries()) {
+    assert.ok(pool <= pools[at] * (1 + 1e-9), `${at}: ${pool / whole}`);
+  }
+  assert.ok(pools[pools.length - 1] < 0.5 * whole, `${pools[pools.length - 1] / whole}`);
+});
+
 const STEAM_TWIN = {
   suns: 1,
   age: 6.6 * GIGAYEAR,
@@ -581,7 +622,8 @@ const steamTwin = breathed(STEAM_TWIN);
 const steamTwinSettled = breathed({ ...STEAM_TWIN, detail: SETTLED });
 const meltsOf = ({ heat, air, gases, water, sea }: Surface) => {
   const steam = (gases?.[WATER] ?? 0) * air;
-  return heat >= (steam > 0 && water > 0 && !sea ? meltingAt(steam, steam) : meltingAt(air, steam));
+  const melts = steam > 0 && water > 0 && !sea ? meltingAt(steam, steam) : meltingAt(air, steam);
+  return heat >= trim(melts);
 };
 
 test("where the walk of Elral's steam twin, the lone Earth or the free Venus of 3.36 oceans holds its ground molten, its books hold melt, and where it holds it solid none but in the last magma ocean", () => {
@@ -635,6 +677,20 @@ test("the crust the lone Earth carries down now gives off the 1.2·10^12 mol a y
 
 const loneCoarse = breathed({ ...EARTH, living: () => null });
 const freeVenusSettled = breathed({ ...FREE_VENUS, detail: SETTLED });
+
+test("the last magma ocean of the lone Earth and the free Venus of 3.36 oceans freezes at a time that moves between details by no more than the coarse step there", () => {
+  const frozenOf = (body: Physics) => body.whole?.frozen ?? 0;
+  for (const [coarse, finer, detail] of [
+    [loneCoarse.body, lifeless, 1],
+    [lifeless, lifelessFinest, SETTLED],
+    [freeVenus.body, freeVenusSettled.body, 1],
+  ] as const) {
+    const end = frozenOf(coarse);
+    const step = end * (10 ** (1 / (8 * detail)) - 1);
+    const moved = Math.abs(frozenOf(finer) - end);
+    assert.ok(moved <= step, `${end / MYR} Myr moved ${moved / MYR} over ${step / MYR}`);
+  }
+});
 const crustBooksOf = (breaths: Breath[]) => {
   let before = EMPTY_LEDGER;
   return breaths.map((breath) => {
@@ -676,8 +732,9 @@ test("crust sinks to the mantle only as it leaves the crust, never more than was
       ({ held, made, crust, buried }) => buried > 0 && crust >= (held + made) * (1 - 1e-9),
     );
     assert.ok(growing.length > 0);
-    for (const { time, made, sunk } of growing) {
-      assert.ok(sunk <= 1e-9 * made, `${time / MYR} Myr: buried, ${sunk / made} of made sunk`);
+    for (const { time, made, sunk, held } of growing) {
+      const rounding = 4 * Number.EPSILON * (held + made);
+      assert.ok(sunk <= 1e-9 * made + rounding, `${time / MYR} Myr: ${sunk / made} of made sunk`);
     }
   }
 });

@@ -383,7 +383,7 @@ const litMoons = (seed: number) => {
 
 test("a moon of a planet under steam gets no more than what leaves the top of its planet's air", () => {
   const hidden: string[] = [];
-  for (const seed of [611, 489]) {
+  for (const seed of [611, 489, 53]) {
     for (const { name, host, share, gets, slack } of litMoons(seed)) {
       if (host.limb === undefined) {
         continue;
@@ -396,7 +396,7 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
       }
     }
   }
-  for (const name of ["Moven", "Zeves", "Zedom", "Rimil", "Viveth", "Olraa"]) {
+  for (const name of ["Moven", "Zeves", "Zedom", "Rimil", "Viveth", "Olmir"]) {
     assert.ok(
       hidden.includes(name),
       `${name} circles a ground a hundred times brighter than its top`,
@@ -404,10 +404,10 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
   }
 });
 
-test("Zedom and Olraa, moons of planets under steam, are made with their mass", () => {
+test("Zedom and Olmir, moons of planets under steam, are made with their mass", () => {
   for (const [seed, name, mass] of [
     [611, "Zedom", 2.8378e21],
-    [489, "Olraa", 1.1277e22],
+    [53, "Olmir", 5.0514e21],
   ] as const) {
     const moon = sketched(seed, { star: null }).bodies.find((body) => body.name === name);
     assert.ok(moon !== undefined, `${name} is made`);

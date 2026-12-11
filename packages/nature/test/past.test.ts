@@ -42,7 +42,11 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
           continue;
         }
         const label = `${seed}, ${what}: ${body.name}`;
-        assert.equal(again.since, struck.since, `${label} since`);
+        assert.ok(
+          again.since === struck.since ||
+            (struck.since === Number.POSITIVE_INFINITY && again.since > body.physics.age),
+          `${label} since ${again.since} ${struck.since}`,
+        );
         assert.ok(close(again.speed, struck.speed), `${label} speed`);
         for (const key of ["boiled", "scorched", "sterile"] as const) {
           const then = again[key];

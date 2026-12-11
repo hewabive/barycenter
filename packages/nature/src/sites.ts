@@ -43,8 +43,6 @@ export interface Posted extends Site {
   record: Chronicle;
 }
 
-export const STEAM_YEARS = 2e6;
-
 export function turningAs(free: number | null): Leg["spin"] {
   const day = free === null ? null : trim(free);
   return day === null ? null : () => day;

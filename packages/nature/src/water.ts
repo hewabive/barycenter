@@ -1,9 +1,11 @@
 import { SEA_SALT } from "./bands.ts";
 import { drainedOf, type Mixed, outflowOf, UNMIXED } from "./outflow.ts";
 import {
+  BRIGHT_AIR,
   columnOf,
   condensesAt,
   GRAVITY,
+  gravityOf,
   holdsSteam,
   liftable,
   meltingAt,
@@ -18,7 +20,7 @@ import {
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
-import type { Beneath } from "./steam.ts";
+import { type Beneath, letThrough } from "./steam.ts";
 import { type Seep, seepedOf } from "./trap.ts";
 
 export interface Course {
@@ -27,6 +29,7 @@ export interface Course {
   dawn: number;
   born?: number;
   steam?: number;
+  melts?: boolean;
   clear?: number;
 }
 
@@ -60,6 +63,7 @@ export interface Then {
   boil: number;
   limit: number;
   arose: number | null;
+  store: number;
   escape: Escape;
 }
 
@@ -81,6 +85,7 @@ export function spareOf({ most, spent, share }: Escape, driven: number): number 
 
 export interface Past {
   lost: number;
+  frozen: number;
   nodes: Then[];
 }
 
@@ -98,6 +103,8 @@ const WET_STEP = 2.5e8 * YEAR;
 const NODE_SLACK = 1e-9;
 const HALVINGS = 20;
 const LACKED_PARTS = 8;
+const SPENT_PART = 1 / 64;
+const SPENT_HALVINGS = 40;
 const WARMING_LEAST = 1e-3;
 const CROSSING_SLACK = 1e-3;
 const COOLING_STEP = 0.01;
@@ -112,6 +119,7 @@ const SENTS_KEPT = 4096;
 export const BARE_ICE = 260;
 export const KEPT_FROZEN = 0.2;
 export const ROCK_WATER_MOST = 7e-3;
+export const IMPACT_KEPT = 0.2;
 
 export function frozenAt(course: Course): number {
   return course.done + (course.steam ?? 0);
@@ -119,6 +127,54 @@ export function frozenAt(course: Course): number {
 
 export function magmaAt(course: Course, time: number): boolean {
   return time > course.done && time <= frozenAt(course);
+}
+
+export function lackedHeat(light: number, mass: number, radius: number, hue: number): number {
+  return (Math.max(0, condensesAt(mass, radius, hue) - light) * (1 - BRIGHT_AIR)) / 4;
+}
+
+export type Foot = (store: number, steam: number) => number;
+
+export interface Store {
+  heat: number;
+  foot: Foot;
+}
+
+export function drainOf(
+  light: number,
+  mass: number,
+  radius: number,
+  hue: number,
+  steam: number,
+): (foot: number) => number {
+  const lit = steamedGround(light, steamTipping(mass, radius, hue), steam);
+  const melts = meltingAt(steam, steam);
+  const pull = gravityOf(mass, radius);
+  const lacked = Math.max(0, lackedHeat(light, mass, radius, hue));
+  return (foot) => Math.max(lacked, letThrough(lit, Math.max(melts, foot), steam, pull));
+}
+
+export function drainedAt(
+  light: number,
+  mass: number,
+  radius: number,
+  hue: number,
+  steam: number,
+  foot = 0,
+): number {
+  return drainOf(light, mass, radius, hue, steam)(foot);
+}
+
+export function storeAt(nodes: Then[], time: number): number {
+  const after = nodes.findIndex((node) => node.time >= time);
+  if (after <= 0) {
+    return after === 0 ? nodes[0].store : 0;
+  }
+  const [from, to] = [nodes[after - 1], nodes[after]];
+  if (to.time === time || !(from.store > 0)) {
+    return to.time === time ? to.store : 0;
+  }
+  return from.store + ((to.store - from.store) * (time - from.time)) / (to.time - from.time);
 }
 
 export function grownShare(course: Course, time: number): number {
@@ -252,10 +308,23 @@ export function pastOf(
   record: Chronicle,
   detail: number,
   opening: Opening | null = null,
+  store: Store | null = null,
 ): Past {
-  const walk = walkOf(body, course, record, detail, unseen, undefined, undefined, null, opening);
+  const walk = walkOf(
+    body,
+    course,
+    record,
+    detail,
+    unseen,
+    undefined,
+    undefined,
+    null,
+    opening,
+    null,
+    store,
+  );
   walk.to(body.age);
-  return { lost: walk.lost, nodes: walk.nodes };
+  return { lost: walk.lost, frozen: walk.frozen, nodes: walk.nodes };
 }
 
 export interface Moment {
@@ -291,17 +360,20 @@ export function walkOf(
   lasting: Lasting | null = null,
   opening: Opening | null = null,
   widthOf: Width | null = null,
+  store: Store | null = null,
 ): Walk {
   let before = Math.min(Math.max(FIRST, course.born ?? 0), body.age);
   let rock = 0;
   let frozen = false;
   let freed = 0;
-  const freezing = frozenAt(course);
+  let freezing = store === null ? frozenAt(course) : Number.POSITIVE_INFINITY;
+  let stored = store?.heat ?? 0;
   const nodes: Then[] = [];
   const clear = course.clear ?? 0;
-  const marks = [...record.marks, course.done, freezing];
+  const marks = [...record.marks, course.done, ...(store === null ? [freezing] : [])];
   const times = nodesTo(body.age, detail, marks).filter((time) => time > before);
   const marked = marks.filter((mark) => mark > FIRST);
+  const magma = (time: number) => time > course.done && time <= freezing;
   const hard = (time: number) => record.shine(time).hard;
   const at = (time: number) => {
     const shine = record.shine(time);
@@ -383,14 +455,83 @@ export function walkOf(
     const cooling = lasting !== null && boiled && !bared && !over && time > freezing;
     const lacked = cooling ? lackedBy(time, boil) : 0;
     const steamed = boiled;
-    boiled =
-      !bared && (over || magmaAt(course, time) || (cooling && lasting(lacked, mass, radius)));
+    boiled = !bared && (over || magma(time) || (cooling && lasting(lacked, mass, radius)));
     limit = cooling ? light + lacked / (time - before) : boil;
     arose = !boiled ? null : steamed ? arose : time > freezing ? aroseBy(time, boil) : before;
     return boiled ? Math.min(boil, light) : boil;
   };
+  const freezeAt = (end: number) => {
+    freezing = end;
+    walk.frozen = end;
+    stored = 0;
+    marked.push(end);
+    if (end > before && end < times[nodes.length]) {
+      times.splice(nodes.length, 0, end);
+    }
+  };
+  const spendTo = (time: number) => {
+    if (freezing < Number.POSITIVE_INFINITY || time < course.done) {
+      return;
+    }
+    const bare = Math.max(0, body.ice * body.whole * grownShare(course, time) - walk.lost);
+    const drainsAt = (moment: number) => {
+      const { mass, radius, light, shine, bared } = at(moment);
+      const kept = mass - walk.lost;
+      const steam = bared ? 0 : (columnOf(kept, radius) * bare) / kept;
+      const face = 4 * Math.PI * Real.pow(radius, 2);
+      const drain = drainOf(light, mass, radius, shine.hue, steam);
+      return (left: number) =>
+        face * drain(store === null || !(left > 0) ? 0 : store.foot(left, steam));
+    };
+    if (before < course.done) {
+      if (!(stored > 0) && drainsAt(course.done)(0) > 0) {
+        freezeAt(course.done);
+      }
+      return;
+    }
+    const width = (time - before) / LACKED_PARTS;
+    const most = SPENT_PART * (store?.heat ?? 0);
+    let from = before;
+    let reach = width;
+    while (time > from) {
+      let span = Math.min(time - from, width, 2 * reach);
+      let drain = drainsAt(from + span / 2);
+      while (drain(0) < Number.POSITIVE_INFINITY && drain(stored) * span > most && most > 0) {
+        span /= 2;
+        drain = drainsAt(from + span / 2);
+      }
+      if (!(drain(0) < Number.POSITIVE_INFINITY)) {
+        freezeAt(from);
+        return;
+      }
+      reach = span;
+      const top = drain(stored);
+      const empty = drain(0);
+      if (empty * span >= stored && empty > 0) {
+        freezeAt(from + stored / drain(stored / 2));
+        return;
+      }
+      const rate = drain(Math.max(0, stored - (top * span) / 2));
+      if (rate * span >= stored && rate > 0) {
+        freezeAt(from + stored / rate);
+        return;
+      }
+      if (rate >= top / 2) {
+        stored -= rate * span;
+      } else {
+        let [low, high] = [0, stored];
+        for (let halving = 0; halving < SPENT_HALVINGS; halving++) {
+          const middle = (low + high) / 2;
+          [low, high] = middle + span * drain(middle) > stored ? [low, middle] : [middle, high];
+        }
+        stored = low;
+      }
+      from += span;
+    }
+  };
   const walk: Walk = {
     lost: 0,
+    frozen: freezing,
     nodes,
     times,
     to: (until, held, beneath) => {
@@ -398,6 +539,9 @@ export function walkOf(
         rock = held;
       }
       while (nodes.length < times.length && times[nodes.length] <= until) {
+        if (store !== null) {
+          spendTo(times[nodes.length]);
+        }
         const time = times[nodes.length];
         const middle = Math.sqrt(before * time);
         const now = at(middle);
@@ -433,7 +577,7 @@ export function walkOf(
           }
           const dose = doseBetween(opened, to);
           if (seep === null) {
-            const followed = before >= freezing;
+            const followed = before >= course.done;
             const air = followed ? mixing() : UNMIXED;
             const drained = drainedOf(mass, radius, dose, span, bare, air, followed);
             fled.spent = drained.lifted;
@@ -452,7 +596,7 @@ export function walkOf(
         };
         const steamed = boiled;
         const boiling = light >= boilOf(middle, now);
-        let molten = magmaAt(course, time);
+        let molten = magma(time);
         if (bared || then.bared) {
           walk.lost += bare;
         } else if (boiling) {
@@ -495,6 +639,7 @@ export function walkOf(
           boil: boilOf(time, then),
           limit,
           arose,
+          store: store !== null && time >= course.done && time <= freezing ? stored : 0,
           escape: fled,
         });
         before = time;

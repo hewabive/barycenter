@@ -1,9 +1,10 @@
 import { FROZEN_OVER, type Frost, type Sky, vaporOpening } from "./bands.ts";
 import { CARBON_KEPT, CARBON_WEIGHT, freedOf } from "./carbon.ts";
 import { decayOf } from "./heat.ts";
-import { radiusOf } from "./interior.ts";
+import { radiusOf, rockHeatAt, solidOf } from "./interior.ts";
 import { framed, grownGasOf, type Lot, sharesOf } from "./lots.ts";
 import { frozenNitrogen, type Nitrogen } from "./nitrogen.ts";
+import { heldBy, mantleOf } from "./oxygen.ts";
 import { gravityOf, gripOf, HEAVY, holdsGas, LOOSE_GRIP, yearOf } from "./physics.ts";
 import * as Real from "./real.ts";
 import { type Chronicle, legAt, type Swinging, skyAt } from "./record.ts";
@@ -14,8 +15,10 @@ import { trimmedLight } from "./trims.ts";
 import { GASES, type Gas, type Ultraviolet } from "./types.ts";
 import {
   type Course,
+  type Foot,
   frozenAt,
   type Grown,
+  IMPACT_KEPT,
   type Opening,
   type Past,
   pastOf,
@@ -85,6 +88,7 @@ export interface Frame {
   parted: Nitrogen;
   freedShare: number;
   freezing: number;
+  foot: Foot;
 }
 
 function coolingOf(nodes: Then[], freezing: number): number | null {
@@ -114,7 +118,7 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
         : keeping && gripping(kind) >= LOOSE_GRIP,
     );
   };
-  const course = site.course ?? WHOLE;
+  const given = site.course ?? WHOLE;
   const whole = sharesOf(lot.gas, lot.damp, lot.metal);
   const circling = yearOf(site.orbit, site.around.mass + born);
   const record = site.record ?? stillOf(site, circling, lot.free);
@@ -133,12 +137,31 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
     room: lot.beyond ? 0 : ROCK_WATER_MOST * whole.rock * lot.mass,
     age: site.star.age,
   };
-  const clearing = Math.max(course.clear ?? 0, frozenAt(course));
   const hard = (time: number) => record.shine(time).hard;
   const litAt = (time: number, distance: number): Ultraviolet =>
     trimmedLight(record.shine(time).ultraviolet(), distance);
   const opening = lot.beyond ? vaporOpening : null;
-  const past = fluid ? null : pastOf(grownAs, course, record, detail, opening);
+  const finding = given.melts === true && given.steam === undefined;
+  const impact = finding ? IMPACT_KEPT * (lot.struck ?? 0) * lot.mass : null;
+  const mantle =
+    impact !== null && impact > 0
+      ? mantleOf(
+          solidOf(lot.mass * (framing.iron + framing.rock), {
+            iron: framing.iron,
+            rock: framing.rock,
+            ice: 0,
+          }).layers,
+        )
+      : null;
+  const held = mantle === null ? null : heldBy(mantle);
+  const foot = (left: number, steam: number) =>
+    held === null ? 0 : held(left, steam).heat * rockHeatAt(1, steam);
+  const store = impact === null ? null : { heat: impact, foot };
+  const past = fluid ? null : pastOf(grownAs, given, record, detail, opening, store);
+  const course: Course = finding
+    ? { ...given, steam: (past?.frozen ?? given.done) - given.done }
+    : given;
+  const clearing = Math.max(course.clear ?? 0, course.done);
   const cooled = lot.beyond ? coolingOf(past?.nodes ?? [], frozenAt(course)) : null;
   const bornFrost = cooled === Number.NEGATIVE_INFINITY ? FROZEN_OVER : null;
   const airy =
@@ -205,5 +228,6 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
     parted,
     freedShare,
     freezing,
+    foot,
   };
 }

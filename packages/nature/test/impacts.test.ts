@@ -38,7 +38,7 @@ const between = (value: number, low: number, high: number) => value >= low && va
 const ROUND = 1e-12;
 const LOSING: [seed: number, ages: number[], name: string][] = [
   [503, [1, 4], "Nodoon"],
-  [130, [6.5, 10], "Oln"],
+  [121, [6.5, 10], "Eltuth"],
 ];
 const SUN = fluxOf(
   { rubble: SUN_RUBBLE, inner: SUN_BELT, outer: SUN_KUIPER, giant: JUPITER_MASS },

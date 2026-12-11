@@ -98,6 +98,7 @@ export interface Physics {
 export interface Whole {
   mass: number;
   radius: number;
+  frozen: number;
 }
 
 export interface Limb {

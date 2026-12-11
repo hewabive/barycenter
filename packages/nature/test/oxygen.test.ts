@@ -15,6 +15,7 @@ import {
   oxygenShared,
   pressedOf,
   redoxHeld,
+  storedIn,
   waterFrozen,
 } from "../src/oxygen.ts";
 import { columnOf, EARTH_AIR, EARTH_MASS, EARTH_RADIUS, meltingAt, YEAR } from "../src/physics.ts";
@@ -120,6 +121,52 @@ test("a mantle melts from a ground as hot as the melting point the walk reads, w
       assert.ok(
         moltenIn(mantle, 1000, ground, steam, steam) > moltenIn(mantle, 1000, ground, steam, 0),
       );
+    }
+  }
+});
+
+test("the heat a magma ocean stores holds its mantle molten by the latent heat and heat capacity of Krissansen-Totton and others: the whole while it covers it, less as it is spent, and none when it is gone", () => {
+  const [latent, capacity] = [4e5, 1200];
+  for (const earths of [0.815, 1, 2.29]) {
+    const mantle = mantleOf(
+      solidOf(earths * EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers,
+    );
+    assert.ok(mantle !== null);
+    const whole = mantle.above[mantle.above.length - 1];
+    for (const steam of [1e7, 4e7, 7e9]) {
+      const molten = (heat: number) => moltenIn(mantle, heat, 0, steam, steam);
+      const warmth = (heat: number) => {
+        let sum = 0;
+        const parts = 4000;
+        for (let part = 0; part < parts; part++) {
+          sum += molten(((part + 0.5) * heat) / parts) * (heat / parts);
+        }
+        return capacity * sum;
+      };
+      const at = `${earths}: ${steam}`;
+      assert.deepEqual(storedIn(mantle, 0, steam, steam), { heat: 0, melt: 0 }, at);
+      let top = 1000;
+      while (molten(top) < whole) {
+        top += 1;
+      }
+      const full = latent * whole + warmth(top);
+      let before = 0;
+      for (let share = 0.01; share < 3; share *= 1.5) {
+        const store = share * full;
+        const { heat, melt } = storedIn(mantle, store, steam, steam);
+        const label = `${at}: ${share}`;
+        assert.ok(melt >= before && melt <= whole, label);
+        before = melt;
+        if (share < 0.99) {
+          const held = latent * melt + warmth(heat);
+          assert.ok(Math.abs(held / store - 1) < 2e-3, `${label}: ${held / store}`);
+          assert.ok(melt < whole, label);
+          const [lower, upper] = [molten(heat * (1 - 1e-4)), molten(heat) * (1 + 1e-9)];
+          assert.ok(melt >= lower && melt <= upper, label);
+        } else if (share > 1.01) {
+          assert.equal(melt, whole, label);
+        }
+      }
     }
   }
 });

@@ -25,6 +25,6 @@
 
 - A body that keeps no past of its own is cooked under its ground of now at every time of its walk, while its tide takes the ground each pull carries, so the heat a moon its planet kneads had then can hang on the age its system is read at: Kenoa of seed 18 by 9.2·10^-3 at 1.78 billion years between reads at 2.84 and 5.68. Issue #184.
 - Crust under plates decays all step, new crust too: the card's Earth holds 7.8·10^21 kg now at detail 1, 1.33·10^22 at 8, making over renewal 1.47·10^22 (computed here). Issue #298.
-- Rock gets no hotter than 2000 K (`ROCK_MOLTEN`) where a magma ocean would form: Elral (seed 11) holds it there at 32 of the 33 steps its walk holds its ground molten (computed here). Issue #302.
+- Rock gets no hotter than 2000 K (`ROCK_MOLTEN`) where a magma ocean would form: Elral (seed 11) holds it there at every step its walk holds its ground molten (computed here). Issue #302.
 - The adiabat jumps with the density of rock where it changes phase, and the melt with it: an Earth's dry mantle melts 0.15 of itself at 2220 K, 0.69 at 2230 (`oxygen.md` O8; computed here). Issue #306.
 - Lava lies on too many bodies: more of seeds 1 to 300 have a body with more than 0.02 of its ground molten than the 110 the check of rare bodies (`drawn.test.ts`) allows (chosen for play); the cause is not yet tested. Issue #201.

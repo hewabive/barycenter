@@ -41,7 +41,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E6 Venus (O7 to O9)
 
-- A lone planet of 0.815 Earths at 1.91 times the light of the Earth, made with 0.97, 1.74, 3.48, 6.95 and 12.2 oceans, carbon as its water has it (`../carbon.md` C1) and a day of 24 hours through its past, loses 0.42, 0.74, 1.46, 2.87 and 4.99 of them and holds 41, 84, 204, 292 and 420 bar of oxygen for a while. What each is now is in the gate `venus`, rows "free": no oxygen on the first two, as on Venus, and oxygen on the others, 42 bar on one of 2.5 oceans where at most 1 is measured (issue #47).
+- A lone planet of 0.815 Earths at 1.91 times the light of the Earth, made with 0.97, 1.74, 3.48, 6.95 and 12.2 oceans, carbon as its water has it (`../carbon.md` C1) and a day of 24 hours through its past, loses 0.41, 0.74, 1.49, 3.10 and 5.65 of them and holds 47, 88, 177, 322 and 313 bar of oxygen for a while. What each is now is in the gate `venus`, rows "free": no oxygen on the first two, as on Venus, and oxygen on the others, 28 bar on one of 2.5 oceans where at most 1 is measured (issue #47).
 - Whether the rock melts under the steam is not decided by what is published. The ground here, the heat at which rock melts wet under it, and the column, in K (computed here):
   - 237 bar of steam with 61 of carbon dioxide, 1737 W/m², 42 million years: 1246 with 67 bar of oxygen besides; 1351; 1263 to 1312.
   - 380 with 128: 1307; 1340; 1284 to 1301.

@@ -14,8 +14,11 @@ import {
   SEA_SALT,
   zonedClimate,
 } from "../src/bands.ts";
+import { rockHeatAt, solidOf } from "../src/interior.ts";
+import { heldBy, mantleOf } from "../src/oxygen.ts";
 import {
   ASTRONOMICAL_UNIT,
+  columnOf,
   condensesAt,
   DAY,
   EARTH_AIR,
@@ -23,6 +26,7 @@ import {
   EARTH_LIGHT,
   EARTH_MASS,
   EARTH_RADIUS,
+  meltingAt,
   runawayLight,
   SUN_GLOW,
   SUN_HEAT,
@@ -33,7 +37,7 @@ import {
 } from "../src/physics.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
-import { type Course, type Grown, walkOf } from "../src/water.ts";
+import { type Course, drainedAt, type Grown, lackedHeat, pastOf, walkOf } from "../src/water.ts";
 
 const near = (found: number, wanted: number, within: number, label: string) =>
   assert.ok(Math.abs(found - wanted) <= within, `${label} ${found}`);
@@ -440,6 +444,79 @@ test("steam rains out under the water condensation limit of Turbet and others, w
   assert.equal(steamy.bands.open, 0);
   assert.ok(steamy.climate.heat > 600, `${steamy.climate.heat}`);
   assert.ok(earth({ light: 1400 / 1361 }).bands.open > 0.5);
+});
+
+test("the heat the impact that finishes a body leaves is spent on the light its steam lacks and on what the steam lets through over its magma, and its magma ocean freezes when that heat is spent", () => {
+  const distance = ASTRONOMICAL_UNIT;
+  const recordAt = (light: number) =>
+    recordOf(
+      () => ({
+        glow: 4 * Math.PI * distance ** 2 * light,
+        mass: SUN_MASS,
+        heat: SUN_HEAT,
+        hue: SUN_HEAT,
+        hard: 0,
+        ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
+      }),
+      [],
+      standing(distance, YEAR),
+    );
+  const body: Grown = {
+    whole: EARTH_MASS,
+    mass: EARTH_MASS,
+    radius: EARTH_RADIUS,
+    ice: 1e-3,
+    room: 0,
+    age: 1e9 * YEAR,
+  };
+  const course: Course = { done: 1e6 * YEAR, airborne: false, dawn: 0, melts: true };
+  const face = 4 * Math.PI * EARTH_RADIUS ** 2;
+  const steam = columnOf(EARTH_MASS, EARTH_RADIUS) * body.ice;
+  const mantle = mantleOf(solidOf(EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
+  assert.ok(mantle !== null);
+  const held = heldBy(mantle);
+  const foot = (left: number, under: number) => held(left, under).heat * rockHeatAt(1, under);
+  const lacked = lackedHeat(1000, EARTH_MASS, EARTH_RADIUS, SUN_HEAT);
+  const drained = (light: number, left: number) =>
+    drainedAt(light, EARTH_MASS, EARTH_RADIUS, SUN_HEAT, steam, foot(left, steam));
+  assert.ok(lacked > 0 && drained(1000, 0) === lacked, `${lacked} ${drained(1000, 0)}`);
+  assert.ok(meltingAt(steam, steam) > 1000);
+  const store = 1e31;
+  assert.ok(drained(1000, store) > 10 * lacked, `${drained(1000, store)}`);
+  const level = pastOf(body, course, recordAt(1000), 1, null, { heat: store, foot: () => 0 });
+  near((level.frozen - course.done) / (store / (face * lacked)), 1, 1e-9, "spent at the lack");
+  let left = store;
+  let spent = 0;
+  while (left > 0) {
+    const rate = face * drained(1000, left);
+    const span = Math.min(store / (4096 * rate), left / rate);
+    const half = face * drained(1000, left - (rate * span) / 2);
+    left -= half * span;
+    spent += span;
+  }
+  const walked = pastOf(body, course, recordAt(1000), 1, null, { heat: store, foot });
+  near((walked.frozen - course.done) / spent, 1, 1e-2, "spent over the magma");
+  assert.ok(walked.frozen < level.frozen);
+  const inside = walked.nodes.filter(({ time }) => time > course.done && time <= walked.frozen);
+  assert.ok(inside.length > 0);
+  let before = walked.nodes.find(({ time }) => time === course.done);
+  assert.ok(before !== undefined && before.store === store);
+  for (const node of inside) {
+    assert.ok(node.molten && node.store < before.store, `${node.time / YEAR}`);
+    before = node;
+  }
+  assert.equal(before.time, walked.frozen);
+  assert.equal(before.store, 0);
+  const after = walked.nodes.find(({ time }) => time > walked.frozen);
+  assert.ok(after !== undefined && !after.molten && after.store === 0);
+  const empty = { heat: 0, foot };
+  assert.equal(pastOf(body, course, recordAt(1000), 1, null, empty).frozen, course.done);
+  assert.equal(drained(1800, 0), 0);
+  for (const given of [empty, { heat: store, foot }]) {
+    const hot = pastOf(body, course, recordAt(1800), 1, null, given);
+    assert.equal(hot.frozen, Number.POSITIVE_INFINITY);
+    assert.ok(hot.nodes.filter(({ time }) => time > course.done).every((node) => node.molten));
+  }
 });
 
 const eyed = (nitrogen: number, carbon: number, light = 1200) =>

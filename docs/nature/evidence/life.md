@@ -26,7 +26,7 @@ The rule's numbers, computed here:
 ## The living Earth (E28 to E34)
 
 - Each run lays the card's Earth anew, life planted at `LIFE_AGO`, oxygenic at `OXYGENIC_AGO` (`../solar-system.md`). Its rows, all C, check what that life makes, ages in billions of years ago.
-- E28, methane at 3.0 and 2.7: 10^-4 to 10^-2 of the air (Krissansen-Totton and others 2018b, table 1); the same. At 3.0 R0 holds 103 ppm, R2 34.0, alone under 100, `tuned` 33.9: fourfold on 0.5 percent of crust gas (`../oxygen.md` O4; computed here). Issue #285.
+- E28, methane at 3.0 and 2.7: 10^-4 to 10^-2 of the air (Krissansen-Totton and others 2018b, table 1); the same. At 3.0 R0 has 99.8 ppm, R2 31.1, R3 99.3, R5 98.8, tuned 31.0: fourfold on 0.5 percent of crust gas (`../oxygen.md` O4; computed here). Issue #285.
 - E29, hydrogen at 2.7: under 10^-4 (Krissansen-Totton and others 2018b, table 1); under 10^-2 bar (Catling and Zahnle 2020).
 - E30, carbon dioxide at 2.69 and 2.46: 0.003 to 0.015 and 0.05 to 0.15 bar from soils (Catling and Zahnle 2020, table 1); 0.001 to 1 bar, as E21 (chosen for play).
 - E31, oxygen at 3.0 and 2.6: under 10^-5 of today's (Goldblatt and others 2006, supplementary figure 1; under 10^-6, Catling and Zahnle 2020); the same. At 3.0 R0 holds 4.0·10^-7 of today's oxygen, R2 0.032 in the step it turns oxygenic, others 1.6 to 4.0·10^-7; at 2.6 1.3·10^-7, 9.5·10^-8 to 1.5·10^-7; its past never passes 10^-5 in any run (computed here).

@@ -20,7 +20,7 @@ import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import { recordOf, type Shine } from "./record.ts";
 import { shaped } from "./shaped.ts";
-import { groundOf, type Site, STEAM_YEARS } from "./sites.ts";
+import { groundOf, type Site } from "./sites.ts";
 import type { Gas, Living, Physics, Planted, Pull } from "./types.ts";
 import { type Course, detailOf, sentOf } from "./water.ts";
 
@@ -141,7 +141,7 @@ function sitedOf(probe: Probe) {
     ...(probe.born === undefined ? {} : { born: probe.born }),
     airborne: gas >= GAS_BEARING,
     dawn: starDawn(mass),
-    steam: STEAM_YEARS * YEAR,
+    melts: true,
     clear: probe.clear ?? CLEAR_AGE * Real.pow(mass / SUN_MASS, -0.5),
   };
   const record = recordOf(shine, probe.marked === true ? bornMarks(mass) : [course.dawn], {

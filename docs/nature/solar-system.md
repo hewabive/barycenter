@@ -17,7 +17,7 @@ The Solar System made again by the model, body by body, as a lasting check of it
 
 ## Start
 
-- The Earth, the Moon and Venus start molten at the last giant impact of the Earth, 60 million years after the first solids, and walk from there with 2 million years of steam. Mercury and Mars start molten at 10 million years, the giants and their moons, Triton, Pluto and Charon whole at 4 million (unchecked).
+- The Earth, the Moon and Venus start molten at the last giant impact of the Earth, 60 million years after the first solids, and walk from there under the steam of their magma. Mercury and Mars start molten at 10 million years, the giants and their moons, Triton, Pluto and Charon whole at 4 million (unchecked).
 - Water is what stands outside the core over the last magma ocean, carbon and nitrogen what cycles (`carbon.md` C1), the deep left out (issue #80); none goes into the core.
 - The Earth holds 3.1 oceans of 1.4·10^21 kg (Korenaga and others 2017), from the hydrogen of the silicate Earth in table 1 of Krijt and others (2023), and 1.73·10^20 kg of carbon and 5.37·10^18 kg of nitrogen, those of its surface and of its mantle as the ridges sample it (Marty 2012, table 1).
 - Venus holds the Earth's water, carbon and nitrogen for its mass, 0.815 of the Earth's, under the 1.1·10^19 kg of nitrogen in its air (Johnson and Goldblatt 2015; issue #63).

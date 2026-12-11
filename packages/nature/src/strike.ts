@@ -53,6 +53,7 @@ export interface Strike {
 
 export interface Struck {
   merged: boolean;
+  energy: number;
   mass: number;
   disk: number;
   escaped: { mass: number; spin: Vector };
@@ -157,8 +158,10 @@ export function strikeOf(strike: Strike): Struck {
   const swift = lengthOf(rate);
   const graze = lengthOf(lever) / (apart * swift);
   const shy = mergingPace(share, graze) - swift / Math.sqrt((2 * GRAVITY * whole) / apart);
+  const energy = 0.5 * share * (1 - share) * Real.pow(swift, 2);
   const parted: Struck = {
     merged: false,
+    energy,
     mass: target.mass,
     disk: 0,
     escaped: { mass: 0, spin: STILL },
@@ -216,6 +219,7 @@ export function strikeOf(strike: Strike): Struck {
   const left = leftBy(kept, high);
   return {
     merged: true,
+    energy,
     mass: left.mass,
     disk: whole * disk,
     escaped: { mass: left.escaped, spin: scale(along, left.taken) },

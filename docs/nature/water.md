@@ -26,7 +26,7 @@ Tests: `packages/nature/test/water.test.ts`, `outflow.test.ts`, `past.test.ts`; 
 - In a body past the runaway (`steam.md`) water is in the upper air and its hydrogen goes as fast as hard light (`star-spin-field.md`) can lift it (Watson and others 1981), with 0.1 (`XUV_SHARE`) of that light taken, as in `composition.md` (Hamano and others 2013, Moore and others 2023; E4).
 - Oxygen goes as W4 says; what stays of it, 8/9 (`OXYGEN_IN_WATER`) of the water lost less what is dragged, goes to magma or air (`oxygen.md` O7).
 - None is lifted while the gas of the disk is around the body (Bolmont and others 2017; Luger and Barnes 2015 start at ten million years). Steam of a body too light to hold it leaves by W2 with the disk or not, as moons lose it in the disk of their planet (Bierson and Nimmo 2020).
-- Below the runaway water is kept, but for the leak (`moist-leak.md`) and the 2·10^6 years (`STEAM_YEARS`) after the impact that finishes a body, held as steam over its magma (`growth.md`), its hydrogen lifted so.
+- Below the runaway water is kept, but for the leak (`moist-leak.md`) and the last magma ocean of a body, held as steam over it (`growth.md`), its hydrogen lifted so.
 - The ground freezes or not as its steam lets light and heat through (`steam.md`, "The ground under steam"; E5).
 
 ### W4 Dragging of heavy gas (`flowOf`)

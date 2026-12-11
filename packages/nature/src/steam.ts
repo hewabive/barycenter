@@ -218,6 +218,7 @@ export interface Beneath {
   still: number;
   stir: number;
   lid: number;
+  least?: number;
 }
 
 export interface Lag {
@@ -302,6 +303,10 @@ export function passedAt({ own, still, stir, lid }: Beneath, rock: number, groun
 }
 
 export function deepGround(lit: number, beneath: Beneath, steam: number, pull: number): number {
+  return Math.max(beneath.least ?? 0, heldGround(lit, beneath, steam, pull));
+}
+
+function heldGround(lit: number, beneath: Beneath, steam: number, pull: number): number {
   const rock = rockHeatAt(beneath.rock, steam);
   const least = heatedGround(lit, beneath.own, steam, pull);
   if (lit >= rock || least >= rock) {

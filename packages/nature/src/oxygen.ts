@@ -45,6 +45,8 @@ const GAS_CONSTANT = 8.314;
 const ICE_SIX = [273.31, 632.4e6, 1.07476, 4.6];
 const ICE_SEVEN = [355, 2216e6, 1.73683, 0.0544606, 0.806106e-7];
 const SHARE_HALVINGS = 60;
+const MAGMA_HEAT = 1200;
+const MAGMA_LATENT = 4e5;
 const SHARE_LEAST = 1e-15;
 
 export function mantleOf(layers: Layer[]): Mantle | null {
@@ -94,6 +96,100 @@ export function moltenIn(
     thaw = limit;
   }
   return above[above.length - 1];
+}
+
+export interface Stored {
+  heat: number;
+  melt: number;
+}
+
+export type Held = (store: number, steam: number) => Stored;
+
+const NOTHING_STORED: Stored = { heat: 0, melt: 0 };
+
+function heatTable(mantle: Mantle, press: number, steam: number): (store: number) => Stored {
+  const { above, depth } = mantle;
+  const whole = above[above.length - 1];
+  const limits = depth.map((deep) => meltingAt(press + deep, steam) / rockHeatAt(1, press + deep));
+  const reach: number[] = [];
+  for (const limit of limits) {
+    reach.push(Math.max(limit, reach[reach.length - 1] ?? limit));
+  }
+  const kinks = [...limits].sort((left, right) => left - right);
+  const molten = (heat: number) => {
+    let [low, high] = [0, limits.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      [low, high] = reach[middle] > heat ? [low, middle] : [middle + 1, high];
+    }
+    if (low === limits.length) {
+      return whole;
+    }
+    if (low === 0) {
+      return 0;
+    }
+    const [thaw, limit] = [limits[low - 1], limits[low]];
+    return above[low - 1] + ((heat - thaw) / (limit - thaw)) * (above[low] - above[low - 1]);
+  };
+  const parts = kinks.slice(1).map((to, at) => {
+    const from = kinks[at];
+    const wide = to - from;
+    const first = molten(from + wide / 4);
+    const last = molten(from + (3 * wide) / 4);
+    const slope = wide > 0 ? (2 * (last - first)) / wide : 0;
+    return { from, wide, start: first - (slope * wide) / 4, slope };
+  });
+  const warmths = [0];
+  for (const { wide, start, slope } of parts) {
+    warmths.push(warmths[warmths.length - 1] + wide * (start + (slope * wide) / 2));
+  }
+  const top = kinks[kinks.length - 1];
+  const full = MAGMA_LATENT * whole + MAGMA_HEAT * warmths[warmths.length - 1];
+  return (store: number) => {
+    if (!(store > 0)) {
+      return NOTHING_STORED;
+    }
+    if (store >= full) {
+      return { heat: top + (store - full) / (MAGMA_HEAT * whole), melt: whole };
+    }
+    let below = 0;
+    for (const [at, { from, wide, start, slope }] of parts.entries()) {
+      const end = start + slope * wide;
+      const warm = MAGMA_HEAT * warmths[at];
+      if (store <= MAGMA_LATENT * start + warm) {
+        const melt = Math.min(start, Math.max(below, (store - warm) / MAGMA_LATENT));
+        return { heat: from, melt };
+      }
+      if (store <= MAGMA_LATENT * end + MAGMA_HEAT * warmths[at + 1]) {
+        const [a, b, c] = [
+          (MAGMA_HEAT * slope) / 2,
+          MAGMA_LATENT * slope + MAGMA_HEAT * start,
+          MAGMA_LATENT * start + warm - store,
+        ];
+        const into = Math.min(
+          wide,
+          Math.max(0, a > 0 ? (2 * -c) / (b + Math.sqrt(b * b - 4 * a * c)) : -c / b),
+        );
+        return { heat: from + into, melt: start + slope * into };
+      }
+      below = end;
+    }
+    return { heat: top, melt: whole };
+  };
+}
+
+export function storedIn(mantle: Mantle, store: number, press: number, steam: number): Stored {
+  return heatTable(mantle, press, steam)(store);
+}
+
+export function heldBy(mantle: Mantle): Held {
+  let kept = { steam: Number.NaN, table: (_: number) => NOTHING_STORED };
+  return (store, steam) => {
+    if (steam !== kept.steam) {
+      kept = { steam, table: heatTable(mantle, steam, steam) };
+    }
+    return kept.table(store);
+  };
 }
 
 function ferricWarmth(heat: number): number {

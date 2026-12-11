@@ -50,7 +50,7 @@ In mol a year of hydrogen and of oxygen.
 
 ### O7 Molten rock takes oxygen (`ferricOf`, `oxygenIn`, `oxygenShared`)
 
-- Air and molten rock share oxygen under its pressure, the rock at its ground's heat, as it froze that step or as its mantle in its last magma ocean (`meltUnder`). Its ferric share is Hirschmann's (2022, equation 21, table 2) fit to 478 silicate liquids at 1468 to 2197 K and 1 bar, with the peridotites of Sossi and others (2020), for rock like the Earth's (McDonough and Sun 1995), its composition giving −116 K of his 4158 over the heat (`FERRIC_WARM`; derived here).
+- Air and molten rock share oxygen under its pressure, the rock at its ground's heat, as it froze that step or as its last impact's heat holds it (`meltUnder`). Its ferric share is Hirschmann's (2022, equation 21, table 2) fit to 478 silicate liquids at 1468 to 2197 K and 1 bar, with the peridotites of Sossi and others (2020), for rock like the Earth's (McDonough and Sun 1995), its composition giving −116 K of his 4158 over the heat (`FERRIC_WARM`; derived here).
 - At 2000 K 0.17 of the iron is ferric under 10^-4 bar, 0.55 under 1, 0.88 under 10^4; more in E3, often past his heats and pressures. Pressure on the liquid and dense oxygen's fugacity nearly cancel, left out (chosen for play; E4).
 - The rock starts with the ferric share its redox (`gases.md` G6) gives at 1473 K (`DEGASSING`, `laidFerric`), 0.013 to 0.16 (derived here), never giving off more oxygen than it took. All the iron of an Earth's rock, 6.26 percent (`MANTLE_IRON`; McDonough and Sun 1995, as Claire and others 2006 give it), holds the oxygen of 29 oceans once ferric.
 
@@ -102,12 +102,12 @@ In `redox.test.ts`:
 
 Elsewhere:
 
-- Gate `venus` "free 3.36 oceans": at most Venus's 1 bar of oxygen, held at 98 by issue #47; 70 to 115 of carbon dioxide, held at 125 by issue #79; 690 to 780 K; its water the Earth's for its mass (`evidence/carbon.md` E9).
+- Gate `venus` "free 3.36 oceans": at most Venus's 1 bar of oxygen, held at 64 by issue #47; 70 to 115 of carbon dioxide, held at 125 by issue #79; 690 to 780 K; its water the Earth's for its mass (`evidence/carbon.md` E9).
 - An Earth's reducing gas, none: Kasting (2013) allows 1.2 to 8.4·10^12 from volcanoes. Its past hydrogen, none: at most 10^-2 bar 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Red dwarfs' oxygen, none.
 
 ## Known wrong
 
-- A free Venus of the Earth's 3.36 oceans keeps 97.4 bar of oxygen (gate `venus`), Venus at most 1; of 2.5 oceans 42, of 2 to 12.2 oceans 14 to 340 bar. Less water brings too little carbon (`carbon.md` C1); no sourced sink takes tens of bar: its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take some 10^12 years a bar (computed here). How it lost its oxygen is unsettled (E6). Issue #47.
+- A free Venus of the Earth's 3.36 oceans keeps 63.3 bar of oxygen (gate `venus`), Venus at most 1; of 2.5 oceans 28, of 2 to 12.2 oceans 6 to 223 bar. Less water brings too little carbon (`carbon.md` C1); no sourced sink takes tens of bar: its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take some 10^12 years a bar (computed here). How it lost its oxygen is unsettled (E6). Issue #47.
 - Dry crust buried gives reducing gas at the Earth's wet pace (O4): 91 of that Venus's 98 bar of O4 after 133 million years (computed here). Issue #284.
 - Reducing gas leaves no oxidation in its source (O8), as Krissansen-Totton and others (2021, equation 70) book: 1.68·10^12 mol a year now from a lifeless Earth's melt and serpentine (E1). Issue #279.
 - A lifeless Earth's melt and sulfur give off 0.57·10^12 a year (E1), the Earth's volcanoes 4.8 ± 3.6·10^12 (Kasting 2013). Its volcanoes give 0.15·10^12 mol of sulfur a year, Holland's (2002) 0.3 to 1; his f (Kump and Barley 2007) is −4.2 under an Earth's sea, −0.9 in all, where vents give 1.04 and all volcanoes some 0.69, its gas carrying 14 carbon dioxide a sulfur (E9). Issue #48.
