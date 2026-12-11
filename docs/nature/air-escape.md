@@ -41,7 +41,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 ## Known wrong
 
-- With 0.005 of their mass in water or more planets measured bare hold air, 3 to 148 bar: GJ 1132 b, GJ 357 b, LTT 1445 A b and c and LHS 1140 c at 0.005, 0.01 and 0.02, GJ 3929 b, TOI-1468 b and LHS 1478 b at 0.005 (gate `measured`; E2). Their mantles give it off late, under a star that has gone quiet, so no flux mends it; whether it stays turns on a melting ground for GJ 1132 b, LHS 1478 b and GJ 3929 b, and on a frozen night for TOI-1468 b (E2). Issue #42.
+- Of the planets measured bare, TOI-1468 b with 0.005 of its mass in water and LTT 1445 A b with 0.02 hold air (`measured` in the [gate sheet](../generated/gate.md); E2). Their mantles give it off late, under a star that has gone quiet, so no flux mends it; whether it stays turns on a melting ground for GJ 1132 b, LHS 1478 b and GJ 3929 b, now bare, and on a frozen night for TOI-1468 b (E2). Issue #42.
 
 ## Left out
 

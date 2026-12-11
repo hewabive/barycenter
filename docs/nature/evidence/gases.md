@@ -4,42 +4,42 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E1 Earth under plates (G2 to G5)
 
-- At 1621 K it melts from 2.1 GPa, about 63 km, up with a mean share of 0.11, a ridge crust of 8.0 km where 7 km is seen. It makes 8.8·10^13 kg of melt a year, 30 km³, where its ridges make 21 of the 34 km³ of crust the Earth makes a year (Kite and others 2009).
-- Its crust is 9.8 km thick on the mean, holds 3.1 percent of its heat sources and raises its solidus by 4.2 K. It passes 0.243 of its mantle through melt, 0.074 by 0.5 billion years.
+- Its mantle near the Earth's, it melts from about 2 GPa up, a ridge crust near the 7 km seen, and makes half again as much melt as the 21 of the 34 km³ of crust the Earth makes a year at its ridges (Kite and others 2009; computed here).
+- Its crust holds a few percent of its heat sources. It passes about a quarter of its mantle through melt, under a tenth by 0.5 billion years (computed here).
 
 ## E2 Earth under a still lid (G2 to G5)
 
-- A still lid over 2000 K rises at 2.9 mm a year, six times the 0.48 mm of the Earth's plates, 77 km thick (computed here).
-- Gas 0.21 by 4.567 billion years, 0.089 by 0.5 where plates have given 0.074: Kite and others (2009) find a still lid melting more at first and stopping after a few billion years.
-- Melt, km³ a year: 330 at first, most of it bringing up the heat over 2000 K, 230 at 0.25 billion years, 190 at 0.5, 130 at 1, 72 at 2, 23 at 3, none from 3.9. The still-lid Earth of Foley and Smye (2018, read off their figure 4) melts about 1000 at first and 200 at 0.5 billion years, ten times the eruption it shows, as they let a tenth erupt, and none from about 2.4; the young Earth of Moore and Webb (2013) is resurfaced by 500 to 1000 km³ a year (derived from their 1 to 2 mm).
-- Its rock stays at 2000 K for its first 1.5 billion years, theirs falls to 1800 K within 0.2; its crust takes 63 percent of its heat sources, where theirs halves the heat of its mantle within 0.2 billion years (their section 4.1).
-- Five Earths give off 0.16 and melt until 0.9 billion years (E11), where Kite and others (2009) find heavier bodies under a still lid stop only moderately later than lighter ones.
+- A still lid over 2000 K rises several times as fast as the Earth's plates (computed here).
+- It passes more of its mantle through melt than plates by 0.5 billion years and somewhat less by 4.567 (computed here): Kite and others (2009) find a still lid melting more at first and stopping after a few billion years.
+- It melts some hundreds of km³ a year at first, most of it bringing up the heat over 2000 K, a third of the start of the still-lid Earth below and about as much at 0.5 billion years, and stops some 1.5 billion years later (computed here). The still-lid Earth of Foley and Smye (2018, read off their figure 4) melts about 1000 at first and 200 at 0.5 billion years, ten times the eruption it shows, as they let a tenth erupt, and none from about 2.4; the young Earth of Moore and Webb (2013) is resurfaced by 500 to 1000 km³ a year (derived from their 1 to 2 mm).
+- Its rock stays at 2000 K for over a billion years, theirs falls to 1800 K within 0.2; its crust takes most of its heat sources, where theirs halves the heat of its mantle within 0.2 billion years (their section 4.1; computed here).
+- Five Earths stop melting within a billion years, sooner than one (E11; computed here), where Kite and others (2009) find heavier bodies under a still lid stop only moderately later than lighter ones.
 
 ## E3 Mars (G2 to G5)
 
-- It starts cooler, warms under its lid to 1895 K at 0.5 billion years and melts from its start: 16 km³ a year at first, 11 at 0.25 billion years, 9 at 0.5, 2.4 at 1, none from 1.4; it has made 66 percent of its crust by 0.5 and 97 by 1.0, and gives off 0.050.
-- Crust of 62 km with 75 percent of its heat sources, where that of Mars is 30 to 72 km on the mean with 30 to 70 percent of them (Wieczorek and others 2022) and 13 times as rich in them as the mantle it came from, 55 to 70 percent (Knapmeyer-Endrun and others 2021). As the mantle that rises gives up nearly all its heat sources to a small share of melt, so much rising leaves too few in the mantle.
+- It starts cooler, warms under its lid to about 1900 K by 0.5 billion years and melts from its start, some ten km³ a year at first and none from about 1.4; it has made two thirds of its crust by 0.5 and nearly all by 1.0 (computed here).
+- Its crust is as thick as that of Mars and holds a little more of its heat sources (computed here); that of Mars is 30 to 72 km on the mean with 30 to 70 percent of them (Wieczorek and others 2022) and 13 times as rich in them as the mantle it came from, 55 to 70 percent (Knapmeyer-Endrun and others 2021). As the mantle that rises gives up nearly all its heat sources to a small share of melt, so much rising leaves too few in the mantle.
 - Grott and others (2011) and Morschhauser and others (2011) make over 3 km³ a year at first and next to none after 1.3 to 2.4 billion years (Lammer and others 2013), four fifths of the crust within 500 million years (Morschhauser and others 2010), and give off next to nothing after 3.5 to 2 billion years ago (Grott and others 2011).
-- The best fit of Morschhauser and others (2011) makes 59 km of crust, 93 percent within 500 million years, and stops at 970 million years. Here Mars stops 0.4 billion years later and makes its crust later, as it starts with none and its rock is stiffer (`../heat.md`).
+- The best fit of Morschhauser and others (2011) makes 59 km of crust, 93 percent within 500 million years, and stops at 970 million years. Here Mars stops some 0.4 billion years later and makes its crust later, as it starts with none and its rock is stiffer (`../heat.md`).
 
 ## E4 Mercury (G2 to G4)
 
-- It warms to 1896 K at 0.25 billion years, melts from 0.05 to 1.54 and makes two thirds of its crust by 0.5, where its plains stopped about 3.5 billion years ago, a billion years after it formed (Byrne and others 2016). Crust 27 km, where 35 ± 18 km is inferred (Padovan and others 2015).
+- It warms to about 1900 K by 0.25 billion years, melts until about 1.5 billion years and makes two thirds of its crust by 0.5, where its plains stopped about 3.5 billion years ago, a billion years after it formed (Byrne and others 2016; row H5 of the [solar sheet](../../generated/solar.md)). Its crust lies within the 35 ± 18 km inferred (Padovan and others 2015; computed here).
 
 ## E5 Moon (G2 to G4)
 
-- It melts from 0.06 billion years as it warms, to 1814 K at 1 billion years, 0.5 km³ a year at 0.25 billion years, 1.1 at 0.5, 1.0 at 1 and none from 2.25: from 4.51 to 2.3 billion years ago. Its crust is 34 km, 1.3·10^9 km³.
+- It melts from its first 0.1 billion years as it warms, about a km³ a year from 0.25 to 1 billion years, and none from about 2.3 billion years ago (computed here). The crust its melt leaves: row M5 of the solar sheet.
 - Its dated maria came up from 3.93 to 1.2 billion years ago, most from 3.7 to 3.3 (Hiesinger and others 2003), at about 0.01 km³ a year at their peak (Head and Wilson 1992) and 10^7 km³ in all (Head and Wilson 2017).
 - Basalts: 4.2 to 4.3 billion years ago under its later maria (Hiesinger and Head 2006), 4.35 ± 0.15 (Terada and others 2007, from the abstract), 4.37 and 4.33 (Snape and others 2018), 4.20 on its far side from a source rich in the elements of its Procellarum region (Zhang and others 2025), to 2.03 (Li and others 2021).
 
 ## E6 Venus (G2 to G5)
 
-- 230 km³ a year at first, 210 at 0.25 billion years, 170 at 1, 100 at 2, 51 at 3, 18 at 4 and 1.5 now, its rock near 2000 K from 0.25 to 1 billion years, under a crust of 66 km.
+- Some hundreds of km³ a year at first, falling to within the published range now, its rock near 2000 K from 0.25 to 1 billion years (computed here). The card's Venus: rows V9 and V10 of the solar sheet.
 - Now 0.15 to 4 km³ a year by the three works Constantinou and others (2026, section 4) gather; 0.5 to 3 on the mean over the last 500 million years in the models of Gillmann and Tackley (2014, section 3.2); a vent changed its shape within eight months as Magellan watched (Herrick and Hensley 2023, from the abstract).
 
 ## E7 Io (G2, G5)
 
-- It starts at 1621 K, melts from 0.04 billion years and once its tide has warmed it to 2000 K brings that heat up as melt: 27 km³ a year at 0.3 billion years, 74 at 1 and 270 at 4.567 as its tide grows, 0.67 cm a year over its face.
+- It melts from its first 40 million years and once its tide has warmed it to 2000 K brings that heat up as melt, more as its tide grows: now within the published cm a year over its face and about half the 550 km³ a year below (computed here).
 - 0.55 to 1.06 cm a year of komatiite or basalt carries the heat measured (McEwen and others 2004), 0.1 to 1 cm from its craters (Turtle and others 2007), 1 to 2 cm from its heat (Moore and others 2007), about 550 km³ a year erupted (Keszthelyi and others 2004).
 
 ## E8 Wind of a gas (G9)
@@ -57,15 +57,14 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 - Mars at about 1 above the buffer and the Moon at 1 below (Wadhwa 2008) lie inside the draw, Mercury at 5.4 below (Namur and others 2016) outside.
 - At the buffer the gas holds 1.2 molecules of hydrogen for each of water and 3.0 of carbon monoxide for each of carbon dioxide; at the Earth's 3.5 above 0.022 and 0.054, where Holland (2002) gives 0.024 for hydrogen at that buffer and 1400 K (test "the gas of a mantle splits").
-- A lone Earth of 4.12 oceans with no life gives off 5.4·10^11 mol of the gas that reduces a year, 9 times less than Kasting (2013) reckons, and its ridges give its sea 1.5·10^11 kg of water a year now, 1.7 on the mean of its last step (`../water.md` E7), where those of the Earth give 2·10^11 (Hirschmann and Kohlstedt 2012).
+- A lone Earth of 4.12 oceans with no life gives off about a tenth of the gas that reduces Kasting (2013) reckons (issue #48), and its ridges give its sea a little under the 2·10^11 kg of water a year of those of the Earth (Hirschmann and Kohlstedt 2012; computed here).
 
 ## E11 Length of steps (G2 to G5)
 
 - The walk of the heat takes steps of at most 0.05 (`SPAN_SHARE`) of the time gone, each with the rates of its middle (`../heat.md`). With steps of a quarter and of a sixteenth of that and nothing else changed (computed here):
-  - An Earth under plates passes 0.243, 0.243 and 0.243 of its mantle and makes 30.4, 30.4 and 30.4 km³ a year now; one under a still lid passes 0.215, 0.213 and 0.213 and makes 16, 12.5 and 12.2 km³ a year at 3.16 billion years, as its melt nears its end.
-  - Five Earths under a still lid pass 0.158, 0.149 and 0.148 and none melts at 1 billion years.
-  - Venus makes 1.51, 1.54 and 1.49 km³ a year now; Mars and the Moon pass 0.050 and 0.048 at all three.
-- With the rates of the start of each step alone the same three steps give five Earths 0.200, 0.158 and 0.150, of which only the longest melts at 1 billion years, Venus 3.1, 2.1 and 1.7 km³ a year now and the still-lid Earth 24, 14 and 12.6 at 3.16 billion years.
+  - An Earth under plates, Venus, Mars and the Moon move by a few percent or less.
+  - An Earth under a still lid moves by about a percent in what it passes and by about a quarter in what it melts at 3.16 billion years, as its melt nears its end; five Earths under it by some 6 percent in what they pass (issue #61).
+- With the rates of the start of each step alone five Earths move by a third, Venus and the still-lid Earth by about twice in what they melt: the middle of each step is kept.
 
 ## E12 Nitrogen of an Earth (N1, N2)
 
@@ -74,14 +73,14 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E13 Nitrogen of its air (N3)
 
-- An Earth with plates and no life has 0.83 bar once its magma ocean has frozen and 0.84 at 4.567 billion years (gate `solar`), and one whose magma ocean froze reduced 0.26 and 0.41; under one still lid they end at 0.77 and 0.39, their seas frozen over at 251 and 249 K (computed here).
+- An Earth with plates and no life gains about a percent of nitrogen from its magma ocean frozen to 4.567 billion years (row "Earth lifeless" of the [gate sheet](../../generated/gate.md)), one whose magma ocean froze reduced holds about half as much, and under one still lid each ends with somewhat less, its sea frozen over (computed here).
 - The Earth has 0.78 bar, its continents and sediments holding another 0.5 of an air (Johnson and Goldblatt 2015, table 13) and its mantle more, which an oxidized magma ocean cannot leave there unless the Earth gathered more and lost it or life carried it down (Kurokawa and others 2022). Life that buries 4 to 10 hundredths of what the life of the Earth now takes from the air empties the air of a planet without oxygen by 2.9 to 4.1 billion years ago (Stüeken and others 2016, section 3.2.2).
 
 ## E14 Nitrogen of Venus (N2)
 
-- Venus holds 1.1·10^19 kg in its air, 3.4 times as much as the Earth for its mass (Johnson and Goldblatt 2015; Wordsworth 2016). An Earth of its mass with an oxidized magma ocean would hold 0.32 of it; a lone Venus of 2.5 oceans, which comes out like Venus otherwise, holds 2.5·10^18 kg, 0.49 bar by weight (gate `venus`). Wordsworth (2016) lays the rest to oxygen that the loss of its water left in its mantle, left out here.
+- Venus holds 1.1·10^19 kg in its air, 3.4 times as much as the Earth for its mass (Johnson and Goldblatt 2015; Wordsworth 2016). An Earth of its mass with an oxidized magma ocean would hold 0.32 of it; a lone Venus of 2.5 oceans, which comes out like Venus otherwise, holds far less: row "free 2.5 oceans" of the gate sheet, in bar by weight. Wordsworth (2016) lays the rest to oxygen that the loss of its water left in its mantle, left out here.
 
 ## E15 Gas at its vent (G7)
 
 - Taken as published from Gaillard and others (2011, Table S1), not computed again: a Hawaiian tholeiite of 0.5 percent water, 0.3 of carbon dioxide and 0.15 of sulfur, 0.5 decades under the quartz–fayalite–magnetite buffer, at 1300 °C, closed to oxygen. Their hydrogen over water, of one or two digits, falls with the monoxide: 1.80 times from 100 to 1 bar where the monoxide gives 1.94 (test "the gas of a mantle is more reduced").
-- The floor is the mean depth of the body's own sea, not the 1000 m they take for the Archean: a shallow sea and a deep one then differ, and a sea swollen with the water of a younger mantle is deeper. The Earth of `oxygen.md` E1 vents at 431 bar now and 582 bar 3.0 billion years ago.
+- The floor is the mean depth of the body's own sea, not the 1000 m they take for the Archean: a shallow sea and a deep one then differ, and a sea swollen with the water of a younger mantle is deeper. The Earth of `oxygen.md` E1 vents under some hundreds of bar, more in the past (computed here).

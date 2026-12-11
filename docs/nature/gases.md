@@ -85,11 +85,11 @@ Elsewhere:
 
 ## Known wrong
 
-- Reducing gas of an Earth: 6.8·10^11 mol a year with its sulfur (`oxygen.md` E1), where Kasting (2013) reckons 4.8·10^12 for its volcanoes. Issue #48.
-- Under a still lid steps a quarter as long make five Earths pass 0.149 of their mantle, not 0.158, and an Earth melt 12.5 km³ a year at 3.16 billion years, not 16 (E11). Issue #61.
-- The Moon makes 1.3·10^9 km³ of crust, 1.2 km³ a year at its most, where its maria hold 10^7 km³ and came at some 0.01 (E5). Issue #62.
+- Reducing gas of an Earth with its sulfur (`oxygen.md` E1): a tenth of the 4.8·10^12 mol a year Kasting (2013) reckons for volcanoes. Issue #48.
+- Under a still lid steps a quarter as long move the mantle five Earths pass by 6 percent and the melt of an Earth at 3.16 billion years by a quarter (E11). Issue #61.
+- The Moon makes a hundred times the crust its maria hold, 10^7 km³, a hundred times as fast as they came, some 0.01 km³ a year (E5; solar sheet M5). Issue #62.
 - Beyond the frost line grip stands in for a missing rule: the past of those bodies is not walked and hard light takes nothing from them (E9). Issue #68.
-- A free Venus of 3.36 oceans melts 240 to 290 km³ a year to 133 million years, 25 now, 1.2·10^24 kg in all (computed here), where its argon gives some 5, at most 10 (Wordsworth and others 2018, section 5). Issue #277.
+- A free Venus of 3.36 oceans melts some hundreds of km³ a year to 133 million years, about 10^24 kg in all (computed here), where its argon gives some 5, at most 10 (Wordsworth and others 2018, section 5). Issue #277.
 - The gas shown (`warmthOf`) reads the laid redox, not the books' (G6). Issue #280.
 
 ## Left out

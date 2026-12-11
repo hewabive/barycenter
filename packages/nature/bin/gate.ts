@@ -14,16 +14,20 @@ import {
   type Move,
   type Row,
 } from "../gate/compare.ts";
-import { BODIES, STRETCHES, type Stretch, textsOf } from "../gate/rows.ts";
+import { BODIES, type Bodied, boundsOf, STRETCHES, type Stretch, textsOf } from "../gate/rows.ts";
+import { checkedOf, headOf, sheetOf } from "../gate/sheet.ts";
 import { sketchSystem } from "../src/index.ts";
 import { keyNow, recorded, recordLine } from "./records.ts";
 import { bounded } from "./watch.ts";
 
-type Bodied = keyof typeof BODIES;
 type Group = Bodied | "hash" | "time";
 
 const GOLDEN = new URL("../gate/golden.json", import.meta.url);
 const GOLDEN_PATH = "packages/nature/gate/golden.json";
+const ROWS = new URL("../gate/rows.ts", import.meta.url);
+const SHEET = new URL("../../../docs/generated/gate.md", import.meta.url);
+const SHEET_SHOWN = "docs/generated/gate.md";
+const KEPT = 16;
 const SOLAR = new URL("../src/solar.ts", import.meta.url);
 const BODIED: Bodied[] = ["measured", "solar", "venus", "twins", "made"];
 const GROUPS: Group[] = [...BODIED, "hash", "time"];
@@ -44,8 +48,18 @@ const { values } = parseArgs({
     jobs: { type: "string", default: String(JOBS_MOST) },
     part: { type: "string" },
     detail: { type: "string" },
+    sheet: { type: "boolean", default: false },
+    check: { type: "boolean", default: false },
   },
 });
+
+const others = [values.accept, values.list, values.group, values.part, values.detail];
+if (values.check && !values.sheet) {
+  throw new Error("Use --check with --sheet.");
+}
+if (values.sheet && others.some((value) => value !== undefined && value !== false)) {
+  throw new Error("Use --sheet alone, or with --check.");
+}
 
 const jobs = Number(values.jobs);
 const detail = Number(values.detail ?? 1);
@@ -190,6 +204,36 @@ function writeGolden(golden: Record<string, Golden>): void {
   writeFileSync(GOLDEN, `{\n${groups.join(",\n")}\n}\n`);
 }
 
+function digestOf(file: URL): string {
+  return createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, KEPT);
+}
+
+function sheetNow(): string {
+  const golden = readGolden();
+  const groups = GROUPS.filter((group) => group !== "time").map((group) => ({
+    group,
+    rows: golden[group] ?? {},
+    bounds: group === "hash" ? new Map() : boundsOf(group),
+  }));
+  return sheetOf(headOf(digestOf(GOLDEN), digestOf(ROWS)), groups);
+}
+
+function writeSheet(): void {
+  writeFileSync(SHEET, sheetNow());
+  print(`${SHEET_SHOWN}: written`);
+}
+
+function checkSheet(): void {
+  const has = existsSync(SHEET) ? readFileSync(SHEET, "utf8") : null;
+  const { current, told } = checkedOf(SHEET_SHOWN, has, sheetNow());
+  for (const line of told) {
+    print(line);
+  }
+  if (!current) {
+    process.exitCode = 1;
+  }
+}
+
 function kept(start: number, key: string, rest: string, accepted: boolean): void {
   const unchanged = accepted ? keyNow([GOLDEN_PATH]) === rest : keyNow() === key;
   const ended = keyNow();
@@ -239,6 +283,9 @@ async function judge(): Promise<void> {
     writeGolden(accepted);
     print(`accepted: ${moved} moves`);
   }
+  if (values.accept) {
+    writeSheet();
+  }
   if (broken > 0 || (moved > 0 && !values.accept)) {
     process.exitCode = 1;
   } else if (whole) {
@@ -285,7 +332,13 @@ async function converge(): Promise<void> {
   print(`time: ${seconds.toFixed(1)} s at detail ${detail}`);
 }
 
-if (values.part !== undefined) {
+if (values.sheet) {
+  if (values.check) {
+    checkSheet();
+  } else {
+    writeSheet();
+  }
+} else if (values.part !== undefined) {
   await serve(values.part);
 } else if (finer) {
   await converge();

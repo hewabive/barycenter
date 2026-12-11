@@ -77,6 +77,7 @@ const forming = (seconds: number) => ({ least: 2, most: THREADS, seconds, jobs: 
 
 const SHEETS: Sheet[] = [
   { name: "solar", path: "docs/generated/solar.md", args: ["solar"], made: null },
+  { name: "gate-sheet", path: "docs/generated/gate.md", args: ["gate", "--sheet"], made: null },
   { name: "census", path: "docs/generated/census.md", args: ["census"], made: census(300) },
   {
     name: "census-empirical",

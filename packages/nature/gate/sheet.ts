@@ -1,0 +1,127 @@
+import {
+  type Bound,
+  type Cell,
+  type Golden,
+  MEASURES,
+  type Measure,
+  TOLERANCE,
+} from "./compare.ts";
+
+export interface Grouped {
+  group: string;
+  rows: Golden;
+  bounds: ReadonlyMap<string, Bound[]>;
+}
+
+export interface Checked {
+  current: boolean;
+  told: string[];
+}
+
+const PERCENT = 100;
+const TOLD_MOST = 20;
+
+const SAYS: Record<string, string> = {
+  measured:
+    "Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the mass, star, age and light its papers give, held to its star, with the seed of the gate and the share of its mass in water after its name, read at that age.",
+  solar:
+    "The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 billion years under the light of their own orbit: an Earth of 4.12 oceans and no life, Mars with the oceans after its name, Mercury and the Moon with the share of their mass in water after theirs, Ganymede under the light of the Earth and under its own, Europa and Titan.",
+  venus:
+    "A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion years, with the oceans of the Earth after its name, turning (free) or held to the Sun (tied).",
+  twins:
+    "Bodies of made systems at a threshold, laid alone by `probeOf` with all their system gave them, at their own age or at the age after the name in billions of years.",
+  made: "The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md`), each body read at 4.567 billion years.",
+  hash: "Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three ages and around three stars, and of `packages/nature/src/solar.ts`.",
+};
+
+const UNITS: Record<Measure, string> = {
+  heat: "K",
+  air: "bar",
+  nitrogen: "bar",
+  dioxide: "bar",
+  oxygen: "bar",
+  steam: "bar",
+  open: "of the face",
+  ice: "of the face",
+  methane: "bar",
+};
+
+export function headOf(golden: string, rows: string): string {
+  const heat = TOLERANCE.heat * PERCENT;
+  return (
+    `Made by \`pnpm gate --sheet\` from \`packages/nature/gate/golden.json\` ${golden} and ` +
+    `\`packages/nature/gate/rows.ts\` ${rows}, laying no body: each row as \`pnpm gate --accept\` ` +
+    `last kept it, which a passing \`pnpm gate\` holds within ${heat} percent in heat and a factor ` +
+    `of ${TOLERANCE.factor} in every other measure, and the bounds of \`rows.ts\` with their sources ` +
+    "and issues. Heat in K; air, nitrogen, dioxide, oxygen, steam and methane in bar; open sea " +
+    "and ice as shares of the face."
+  );
+}
+
+function boundText({ of, least, most, source, issue }: Bound): string {
+  const unit = UNITS[of];
+  const span =
+    least === undefined
+      ? `at most ${most} ${unit}`
+      : most === undefined
+        ? `${least} ${unit} or more`
+        : `${least} to ${most} ${unit}`;
+  return `${of} ${span} (${source}${issue === undefined ? "" : `, ${issue}`})`;
+}
+
+function table({ group, rows, bounds }: Grouped): string[] {
+  if (group === "hash") {
+    return [
+      "| Row | Digest |",
+      "| --- | --- |",
+      ...Object.entries(rows).map(([name, [digest]]) => `| ${name} | ${digest} |`),
+    ];
+  }
+  const cells = (row: Cell[]) => row.map(String).join(" | ");
+  return [
+    `| Row | kind | ${MEASURES.join(" | ")} | Bounds |`,
+    `| --- | --- | ${MEASURES.map(() => "---:").join(" | ")} | --- |`,
+    ...Object.entries(rows).map(([name, row]) => {
+      const said = (bounds.get(name) ?? []).map(boundText).join("; ");
+      return `| ${name} | ${cells(row)} | ${said} |`;
+    }),
+  ];
+}
+
+export function sheetOf(head: string, groups: Grouped[]): string {
+  const parts = groups.flatMap((grouped) => [
+    `## ${grouped.group}`,
+    "",
+    SAYS[grouped.group] ?? "",
+    "",
+    ...table(grouped),
+    "",
+  ]);
+  return [head, "", ...parts].join("\n");
+}
+
+export function checkedOf(shown: string, has: string | null, want: string): Checked {
+  if (has === want) {
+    return {
+      current: true,
+      told: [`${shown} holds the rows of the present golden file and bounds.`],
+    };
+  }
+  if (has === null) {
+    return { current: false, told: [`${shown} is missing; pnpm gate --sheet writes it.`] };
+  }
+  const [was, now] = [has, want].map((text) => text.split("\n"));
+  const lines = [
+    ...was.filter((line) => !now.includes(line)).map((line) => `  has:  ${line}`),
+    ...now.filter((line) => !was.includes(line)).map((line) => `  want: ${line}`),
+  ];
+  const more = lines.length - TOLD_MOST;
+  return {
+    current: false,
+    told: [
+      `${shown} is not what the present golden file and bounds make; pnpm gate --sheet writes it.`,
+      ...lines.slice(0, TOLD_MOST),
+      ...(more > 0 ? [`  and ${more} more lines`] : []),
+    ],
+  };
+}

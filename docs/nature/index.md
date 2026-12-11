@@ -1,6 +1,6 @@
 # Nature
 
-The model of nature behind the generator of star systems: what it makes, by which rules and numbers, and what it leaves out. Each number says where it comes from: a published work, cited by authors and year and listed in [sources.md](../sources.md), a check against known bodies, "chosen for play", or "unchecked" where its origin is not yet traced. A mark at the end of a sentence covers the numbers of that sentence that have no mark of their own. Constants of nature and what follows exactly from a law need no mark.
+The model of nature behind the generator of star systems: what it makes, by which rules and numbers, what it leaves out. Each number says where it comes from: a published work, cited by authors and year and listed in [sources.md](../sources.md), a check against known bodies, a row of the [gate](../generated/gate.md) or [solar](../generated/solar.md) sheet, "chosen for play", or "unchecked" where its origin is not yet traced. A mark at the end of a sentence covers the numbers of that sentence that have no mark of their own. Constants of nature and what follows exactly from a law need no mark.
 
 - [system](system.md): how a seed makes a system, the stub, laid once and read at an age
 - [star-life](star-life.md): mass, age, stages, remnants, shares, before the main sequence
@@ -18,11 +18,11 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets, the tie of inner planets to giants and the radii of small planets: the valley, the desert and the spread about the mass
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
-- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, outside 0.1 to 2 Suns or in the empirical layout, by the layer, the ladder, the giants in AU, the window and the cold planets of the empirical layout, belts, free planets and the ledger of each zone, planes, Kozai and Lidov
-- [architecture](architecture.md): the inner small planets of a star drawn from the fit to Kepler's planets, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing, carried to M dwarfs, A stars, iron and companions, read by the layer and the sheets
+- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, outside 0.1 to 2 Suns or empirically, by the layer, the ladder, the giants in AU, its window and cold planets, belts, free planets and the ledger of each zone, planes, Kozai and Lidov
+- [architecture](architecture.md): a star's inner small planets drawn from the fit to Kepler's, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing, carried to M dwarfs, A stars, iron and companions, read by the layer and the sheets
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit
-- [composition](composition.md): the share of gas and its loss, the iron and the water gathered
+- [composition](composition.md): the share of gas and its loss, iron and water gathered
 - [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
 - [heat](heat.md): decay, the walk from birth, left out, when rock melts
@@ -32,10 +32,10 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle, which gas is held; [evidence](evidence/gases.md)
 - [water](water.md): water outside and inside the rock, followed from birth; [evidence](evidence/water.md)
 - [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md)
-- [nitrogen](nitrogen.md): nitrogen gathered, kept and given off; evidence with gases
+- [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
 - [air-escape](air-escape.md): loss under hard light; [evidence](evidence/air-escape.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
-- [methane](methane.md): methane held for a rate, its escape, the light that breaks it, the oxygen that burns it and what rock gives; [evidence](evidence/methane.md)
+- [methane](methane.md): held for a rate, its escape, the light that breaks it, the oxygen that burns it and what rock gives; [evidence](evidence/methane.md)
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water
 - [steam](steam.md): the runaway, when ice opens, ground under steam, when it ends
 - [moist-leak](moist-leak.md): water lost past the cold trap
@@ -55,5 +55,5 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [rings](rings.md): rings, the moons they gather, young disks
 - [spin-lock](spin-lock.md): one day per body, braking, resonances of spin, rounding
 - [life](life.md): when life begins, ends and comes back, the record a body keeps; [evidence](evidence/life.md)
-- [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given, its runs and how they are scored; [evidence](evidence/solar-system.md)
+- [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given, its runs and scores; [evidence](evidence/solar-system.md)
 - [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; its metals shift the stars, its solids and thorium make bodies, the rest not yet used

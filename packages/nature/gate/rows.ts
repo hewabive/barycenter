@@ -40,6 +40,16 @@ function laidFor<T>(what: string, group: string, detail: number, lay: () => T): 
   return bounded(`${what} of pnpm gate --group ${group} at detail ${detail}`, lay);
 }
 
+interface Planned {
+  name: string;
+  bounds: Bound[];
+  lay: (detail: number) => Physics;
+}
+
+function rowOf({ name, bounds, lay }: Planned, detail: number): Row {
+  return { name, cells: read(lay(detail)), bounds };
+}
+
 interface Rock {
   name: string;
   suns: number;
@@ -161,26 +171,32 @@ function bareBounds({ bare, held }: Rock, water: number): Bound[] {
     : [{ of: "air", most: bare.most, source: bare.source }];
 }
 
+const MEASURED: Planned[] = WATERS.flatMap((water) =>
+  ROCKS.map((rock) => {
+    const { name, suns, age, light, earths } = rock;
+    const row = `${name} ${water}`;
+    return {
+      name: row,
+      bounds: bareBounds(rock, water),
+      lay: (detail) =>
+        laidFor(`the row "${row}"`, "measured", detail, () =>
+          probeOf({
+            suns,
+            age: age * GIGAYEAR,
+            light,
+            earths,
+            water,
+            tied: true,
+            seed: SEED,
+            detail,
+          }),
+        ),
+    };
+  }),
+);
+
 function measured(detail: number): Row[] {
-  return WATERS.flatMap((water) =>
-    ROCKS.map((rock) => {
-      const { name, suns, age, light, earths } = rock;
-      const row = `${name} ${water}`;
-      const body = laidFor(`the row "${row}"`, "measured", detail, () =>
-        probeOf({
-          suns,
-          age: age * GIGAYEAR,
-          light,
-          earths,
-          water,
-          tied: true,
-          seed: SEED,
-          detail,
-        }),
-      );
-      return { name: row, cells: read(body), bounds: bareBounds(rock, water) };
-    }),
-  );
+  return MEASURED.map((planned) => rowOf(planned, detail));
 }
 
 interface Lone extends Omit<Probe, "suns" | "age" | "water"> {
@@ -244,30 +260,39 @@ const LONE: Lone[] = [
   },
 ];
 
-function solar(detail: number): Row[] {
-  const lone = LONE.map(({ name, oceans, water, bounds, ...rest }) => {
-    const gathered = oceans === undefined ? water : oceansOf(oceans, rest.earths);
-    const body = laidFor(`the row "${name}"`, "solar", detail, () =>
-      probeOf({
-        ...rest,
-        suns: 1,
-        age: SOLAR_AGE,
-        vigor: 0.7,
-        detail,
-        ...(gathered === undefined ? {} : { water: gathered }),
-      }),
-    );
-    return { name, cells: read(body), ...(bounds === undefined ? {} : { bounds }) };
-  });
-  const { home, bodies } = laidFor('the row "Earth living"', "solar", detail, () =>
-    createSystem(1),
-  );
-  const living: Row = {
-    name: "Earth living",
-    cells: read(bodies[home].physics),
-    bounds: [EARTH_WARMTH, { of: "air", least: 0.9, most: 1.1, source: AS_MEASURED }],
+const LONE_PLANNED: Planned[] = LONE.map(({ name, oceans, water, bounds = [], ...rest }) => {
+  const gathered = oceans === undefined ? water : oceansOf(oceans, rest.earths);
+  return {
+    name,
+    bounds,
+    lay: (detail) =>
+      laidFor(`the row "${name}"`, "solar", detail, () =>
+        probeOf({
+          ...rest,
+          suns: 1,
+          age: SOLAR_AGE,
+          vigor: 0.7,
+          detail,
+          ...(gathered === undefined ? {} : { water: gathered }),
+        }),
+      ),
   };
-  return [living, ...lone];
+});
+
+const LIVING: Planned = {
+  name: "Earth living",
+  bounds: [EARTH_WARMTH, { of: "air", least: 0.9, most: 1.1, source: AS_MEASURED }],
+  lay: (detail) => {
+    const { home, bodies } = laidFor('the row "Earth living"', "solar", detail, () =>
+      createSystem(1),
+    );
+    return bodies[home].physics;
+  },
+};
+
+function solar(detail: number): Row[] {
+  const lone = LONE_PLANNED.map((planned) => rowOf(planned, detail));
+  return [rowOf(LIVING, detail), ...lone];
 }
 
 const VENUS = { light: 1.91, earths: 0.815 };
@@ -299,18 +324,23 @@ function oceansOf(oceans: number, earths: number): number {
   return (oceans * EARTH_OCEAN) / (earths * EARTH_MASS);
 }
 
+const VENUSES: Planned[] = [false, true].flatMap((tied) =>
+  OCEANS.map((oceans) => {
+    const water = oceansOf(oceans, VENUS.earths);
+    const row = `${tied ? "tied" : "free"} ${oceans} oceans`;
+    return {
+      name: row,
+      bounds: tied ? [] : oceans === LIKE_EARTH ? VENUS_BOUNDS : reachedBounds(oceans),
+      lay: (detail) =>
+        laidFor(`the row "${row}"`, "venus", detail, () =>
+          probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED, detail }),
+        ),
+    };
+  }),
+);
+
 function venus(detail: number): Row[] {
-  return [false, true].flatMap((tied) =>
-    OCEANS.map((oceans) => {
-      const water = oceansOf(oceans, VENUS.earths);
-      const row = `${tied ? "tied" : "free"} ${oceans} oceans`;
-      const body = laidFor(`the row "${row}"`, "venus", detail, () =>
-        probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED, detail }),
-      );
-      const bounds = tied ? [] : oceans === LIKE_EARTH ? VENUS_BOUNDS : reachedBounds(oceans);
-      return { name: row, cells: read(body), bounds };
-    }),
-  );
+  return VENUSES.map((planned) => rowOf(planned, detail));
 }
 
 interface Twin extends Omit<Probe, "age" | "marked" | "detail"> {
@@ -662,16 +692,22 @@ const TWINS: Twin[] = [
   },
 ];
 
+const TWINNED: Planned[] = TWINS.flatMap(({ name, own, ages, ...probe }) =>
+  ages.map((age) => {
+    const row = age === null ? name : `${name} ${age}`;
+    return {
+      name: row,
+      bounds: [],
+      lay: (detail) =>
+        laidFor(`the row "${row}"`, "twins", detail, () =>
+          probeOf({ ...probe, age: (age ?? own) * GIGAYEAR, marked: true, detail }),
+        ),
+    };
+  }),
+);
+
 function twins(detail: number): Row[] {
-  return TWINS.flatMap(({ name, own, ages, ...probe }) =>
-    ages.map((age) => {
-      const row = age === null ? name : `${name} ${age}`;
-      const body = laidFor(`the row "${row}"`, "twins", detail, () =>
-        probeOf({ ...probe, age: (age ?? own) * GIGAYEAR, marked: true, detail }),
-      );
-      return { name: row, cells: read(body) };
-    }),
-  );
+  return TWINNED.map((planned) => rowOf(planned, detail));
 }
 
 const REMADE = ["R0", "tuned"] as const;
@@ -696,6 +732,20 @@ export const BODIES = {
   twins,
   made,
 };
+
+export type Bodied = keyof typeof BODIES;
+
+const PLANNED: Record<Bodied, Planned[]> = {
+  measured: MEASURED,
+  solar: [LIVING, ...LONE_PLANNED],
+  venus: VENUSES,
+  twins: TWINNED,
+  made: [],
+};
+
+export function boundsOf(group: Bodied): ReadonlyMap<string, Bound[]> {
+  return new Map(PLANNED[group].map(({ name, bounds }) => [name, bounds]));
+}
 
 const SKETCHED = 400;
 const SURVEYED = 60;
