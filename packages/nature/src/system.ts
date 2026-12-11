@@ -131,6 +131,7 @@ import {
   type Gain,
   GIGAYEAR,
   GRAVITY,
+  glowFrom,
   glowOf,
   hillOf,
   holdOf,
@@ -992,8 +993,8 @@ function laid(world: number, plan: Plan): Laid {
       : undefined;
     const first = course(prime);
     const stood = settledAt(first);
-    const glow = glowOf(around.radius, around.heat);
-    const born = glowOf(site.around.radius, site.around.heat);
+    const glow = glowFrom(around);
+    const born = glowFrom(site.around);
     const orbitThen = (time: number) => sway.orbit(moon, time);
     const told = (host: Chronicle) => {
       const ride = ridden(host, {
@@ -1192,7 +1193,7 @@ function laid(world: number, plan: Plan): Laid {
         draft.gone = true;
         return;
       }
-      const warmth = lightAt(glowOf(host.physics.radius, host.physics.heat), orbit);
+      const warmth = lightAt(glowFrom(host.physics), orbit);
       const past = stand.past === null ? null : { ...stand.past, lent: site.lent };
       const setting = { ...stand, lent: stand.lent + warmth, record: told(stand.record), past };
       const place = { ...site, ...setting, around: host.physics, orbit, pulls: pullsAt?.(age) };
@@ -2133,7 +2134,10 @@ function laid(world: number, plan: Plan): Laid {
         here = { ...here, record };
         draft.setting = draft.setting && { ...draft.setting, record };
       }
-      const shimmer = glimmering({ ...natal, heat: draft.physics.heat }, done, record);
+      const { radiant: _, ...unlit } = natal;
+      const { heat: shown, radiant } = draft.physics;
+      const lit = radiant === undefined ? {} : { radiant };
+      const shimmer = glimmering({ ...unlit, heat: shown, ...lit }, done, record);
       for (const [slot, moon] of moons.entries()) {
         const replaced = (chained && moon.stray) || !fits(moon);
         adopt(moon, id, sway, shimmer, record, replaced, mixedOf(seed, DRAWS.moon, slot));
@@ -2153,7 +2157,7 @@ function laid(world: number, plan: Plan): Laid {
       if (rim !== undefined && gathers) {
         const dense = densityOf(birth.mass, birth.radius);
         const edge = RIM_CLEAR * rim.outer;
-        const glowing = glowOf(planet.radius, planet.heat);
+        const glowing = glowFrom(planet);
         const perchedOn = (
           hosting: Chronicle,
           born: number,
@@ -2399,7 +2403,7 @@ function laid(world: number, plan: Plan): Laid {
                 orbitOf(at, time),
               );
             const settingOf = (stand: Setting, around: Physics, orbit: number): Setting => {
-              const lent = stand.lent + lightAt(glowOf(around.radius, around.heat), orbit);
+              const lent = stand.lent + lightAt(glowFrom(around), orbit);
               const past = stand.past === null ? null : { ...stand.past, lent };
               return { ...stand, lent, record: told(stand.record), past, course: fresh };
             };
@@ -2564,7 +2568,7 @@ function laid(world: number, plan: Plan): Laid {
               sprig.absent = true;
               return;
             }
-            const warmth = lightAt(glowOf(host.physics.radius, host.physics.heat), moon.orbit);
+            const warmth = lightAt(glowFrom(host.physics), moon.orbit);
             const past = stand.past === null ? null : { ...stand.past, lent: perch.lent };
             const glow = shimmer(stand.record);
             const told = perchedOn(stand.record, moon.born, moon.mass, glow, () => moon.orbit);

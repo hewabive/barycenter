@@ -113,8 +113,8 @@ export function warmedOf(
     stretch = found.length > 0 ? held.stretch : stretch;
     const warmth = found.length > 0 ? found[0] : warmthOf(held, host);
     const next = again(warmth?.flow ?? 0, warmth?.beneath ?? null);
-    const { winter: _, rain: __, limb: ___, ...rest } = now;
-    const { radius, heat, air, gases, bands, winter, rain, limb } = next;
+    const { winter: _, rain: __, limb: ___, radiant: ____, ...rest } = now;
+    const { radius, heat, air, gases, bands, winter, rain, limb, radiant } = next;
     const moved = (heat - now.heat) / (found.length > 0 ? now.heat : LYING_HEAT);
     now = {
       ...rest,
@@ -122,6 +122,7 @@ export function warmedOf(
       ...(winter === undefined ? {} : { winter }),
       ...(rain === undefined ? {} : { rain }),
       ...(limb === undefined ? {} : { limb }),
+      ...(radiant === undefined ? {} : { radiant }),
       radius,
       heat,
       air,

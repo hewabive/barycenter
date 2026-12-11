@@ -161,6 +161,7 @@ export function trimmed(physics: Physics): Physics {
     ...(physics.winter === undefined ? {} : { winter: trimmedWinter(physics.winter) }),
     ...(physics.rain === undefined ? {} : { rain: trimmedRain(physics.rain) }),
     ...(physics.limb === undefined ? {} : { limb: trimmedLimb(physics.limb) }),
+    ...(physics.radiant === undefined ? {} : { radiant: trim(physics.radiant) }),
     ...(physics.impacts === undefined ? {} : { impacts: trimmedImpacts(physics.impacts) }),
     ...(physics.biota === undefined ? {} : { biota: trimmedLineage(physics.biota) }),
     ...(physics.detail === undefined ? {} : { detail: physics.detail }),

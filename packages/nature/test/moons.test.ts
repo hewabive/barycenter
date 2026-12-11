@@ -8,6 +8,8 @@ import {
   ASTRONOMICAL_UNIT,
   densityOf,
   GIGAYEAR,
+  givenOff,
+  glowFrom,
   glowOf,
   HOUR,
   hillOf,
@@ -31,6 +33,7 @@ import { formed } from "../src/shaped.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
 import { bornAt, type Course } from "../src/water.ts";
+import { sketched } from "./systems.ts";
 
 const MILLION = 1e6 * YEAR;
 const AGE = 4.57 * GIGAYEAR;
@@ -359,4 +362,72 @@ test("a Uranus as yielding as measured moves Miranda and Ariel as fast as publis
     const speed = (pullOf(uranus, mass) / (6.5 * orbit ** 5.5)) * 100 * YEAR;
     assert.ok(Math.abs(speed / published - 1) < 0.25, `${mass} kg moves ${speed} cm a year`);
   }
+});
+
+const keptOf = (value: number) => 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) - 4);
+
+const litMoons = (seed: number) => {
+  const { bodies } = sketched(seed, { star: null });
+  return bodies.flatMap((moon) => {
+    const host = bodies.find(({ id }) => id === moon.parent);
+    if (host === undefined || host.physics.glow > 0 || moon.physics.glow > 0) {
+      return [];
+    }
+    const { physics } = moon;
+    const share = (host.physics.radius / physics.orbit) ** 2;
+    const gets = physics.light - host.physics.light;
+    const slack = keptOf(physics.light) + keptOf(host.physics.light);
+    return [{ name: moon.name, physics, host: host.physics, share, gets, slack }];
+  });
+};
+
+test("a moon of a planet under steam gets no more than what leaves the top of its planet's air", () => {
+  const hidden: string[] = [];
+  for (const seed of [611, 489]) {
+    for (const { name, host, share, gets, slack } of litMoons(seed)) {
+      if (host.limb === undefined) {
+        continue;
+      }
+      assert.ok(host.radiant !== undefined, `${name}: its planet sends out nothing`);
+      const sent = givenOff(host.radiant) * share;
+      assert.ok(gets <= sent + slack, `${name} gets ${gets} W/m² where its planet sends ${sent}`);
+      if (givenOff(host.heat) > 100 * givenOff(host.radiant)) {
+        hidden.push(name);
+      }
+    }
+  }
+  for (const name of ["Moven", "Zeves", "Zedom", "Rimil", "Viveth", "Olraa"]) {
+    assert.ok(
+      hidden.includes(name),
+      `${name} circles a ground a hundred times brighter than its top`,
+    );
+  }
+});
+
+test("Zedom and Olraa, moons of planets under steam, are made with their mass", () => {
+  for (const [seed, name, mass] of [
+    [611, "Zedom", 2.8378e21],
+    [489, "Olraa", 1.1277e22],
+  ] as const) {
+    const moon = sketched(seed, { star: null }).bodies.find((body) => body.name === name);
+    assert.ok(moon !== undefined, `${name} is made`);
+    assert.ok(Math.abs(moon.physics.mass / mass - 1) < 1e-3, `${name} ${moon.physics.mass}`);
+  }
+});
+
+test("a moon of a planet without air is lit by its planet's ground", () => {
+  const lit: string[] = [];
+  for (const seed of [102, 489]) {
+    for (const { name, host, share, gets, slack } of litMoons(seed)) {
+      if (host.air > 0) {
+        continue;
+      }
+      assert.equal(host.radiant, undefined);
+      assert.equal(glowFrom(host), glowOf(host.radius, host.heat));
+      const ground = givenOff(host.heat) * share;
+      assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${name} ${gets} for ${ground}`);
+      lit.push(name);
+    }
+  }
+  assert.deepEqual(lit.sort(), ["Arlia", "Elmil", "Oltua"]);
 });

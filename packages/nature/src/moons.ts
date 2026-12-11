@@ -21,6 +21,7 @@ import {
   densityOf,
   EARTH_MASS,
   GRAVITY,
+  glowFrom,
   glowOf,
   hillOf,
   holdOf,
@@ -193,7 +194,7 @@ export function glowingOf(
   const own = innerHeat(host.mass, agedAt(host.age), host.vigor);
   const lit = fluid
     ? Math.max(0, Real.pow(host.heat, 4) - Real.pow(own, 4))
-    : Real.pow(host.heat, 4);
+    : Real.pow(host.radiant ?? host.heat, 4);
   const known = new Map<number, number>();
   return (time) => {
     const found = known.get(time);
@@ -231,7 +232,7 @@ export function moonsOf(
   const earths = host.mass / EARTH_MASS;
   const glowAt = glowingOf(host, course.done, record);
   const siteAt = (mass: number, orbit: number, stretch: number): Posted => {
-    const warmed = lent + lightAt(glowOf(host.radius, host.heat), orbit);
+    const warmed = lent + lightAt(glowFrom(host), orbit);
     const month = yearOf(orbit, host.mass + mass);
     const far = beyond(orbit);
     return {

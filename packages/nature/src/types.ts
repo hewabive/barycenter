@@ -84,6 +84,7 @@ export interface Physics {
   decay?: number;
   thorium?: number;
   limb?: Limb;
+  radiant?: number;
   bands?: Bands;
   winter?: Winter;
   rain?: Rain;

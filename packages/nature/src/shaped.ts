@@ -1795,6 +1795,7 @@ export function shaped(
       ...(made.winter === undefined ? {} : { winter: trimmedWinter(made.winter) }),
       ...(made.rain === undefined ? {} : { rain: trimmedRain(made.rain) }),
       ...(made.limb === null ? {} : { limb: trimmedLimb(made.limb) }),
+      ...(made.climate.radiant === undefined ? {} : { radiant: made.climate.radiant }),
       ...(vent === null || vent.past.length === 0 || living !== null
         ? {}
         : {

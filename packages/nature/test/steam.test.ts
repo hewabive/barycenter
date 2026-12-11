@@ -13,6 +13,7 @@ import {
   EARTH_RADIUS,
   easeOf,
   GRAVITY,
+  givenOff,
   moltenOf,
   RADIATION,
   SUN_GLOW,
@@ -396,6 +397,28 @@ test("the heat of a body warms the ground under its steam, but not past its own 
     const rock = 1700 * (bars > 1e4 ? 1.2 : 1.01);
     assert.ok(deep >= lit && deep <= Math.max(lit, rock), `${bars} bar: ${lit} to ${deep}`);
   }
+});
+
+test("air sends out from its top the light it takes in and the heat that passes it, not its ground", () => {
+  const passing = (own: number): Beneath => ({ rock: 1e4, own, still: 0, stir: 0, lid: 0 });
+  const airs: [light: number, hue: number, bars: Partial<Record<Gas, number>>, flow: number][] = [
+    [461, SUN, { water: 270 }, 0.1],
+    [461, SUN, { water: 270 }, 10],
+    [378, 2600, { water: 10 }, 1],
+    [1400, 2600, { water: 894 }, 4.8],
+    [461, SUN, { water: 1e5 }, 0.1],
+    [600, SUN, { "carbon dioxide": 90, nitrogen: 3 }, 0],
+    [340, SUN, { nitrogen: 1, "carbon dioxide": 4e-4, water: 0.01 }, 0],
+  ];
+  for (const [light, hue, bars, flow] of airs) {
+    const found = under(light, hue, bars, EARTH_PULL, flow > 0 ? passing(flow) : undefined);
+    const taken = light * (1 - (found.bright ?? Number.NaN)) + flow;
+    const sent = givenOff(found.radiant ?? Number.NaN);
+    near(sent, taken, 1e-9, `${JSON.stringify(bars)} under ${light} W/m²`);
+    assert.ok(found.heat > (found.radiant ?? 0), `${found.heat} over ${found.radiant}`);
+  }
+  const deep = under(461, SUN, { water: 1e5 }, EARTH_PULL, passing(0.1));
+  assert.ok(deep.heat > 3000 && givenOff(deep.radiant ?? 0) < 400, `${deep.heat} ${deep.radiant}`);
 });
 
 test("the ground lies where what passes its rock is what its steam lets through", () => {

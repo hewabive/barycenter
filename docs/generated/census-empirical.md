@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` ea3bd9e76f059ea1, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 7b7192ea0ceb52ad, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -28,10 +28,10 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` ea3bd9e76f05
 | `steam-mantle` | 27 | 112 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air or of their steam alone. |
 | `steam-unwalked` | 21 | 112 `steam-bar` | Those whose climate is not followed through a past. |
 | `veiled` | 80 | 9 883 `solid` | Solid bodies whose class is veiled world. |
-| `lava` | 89 | 9 883 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
-| `ice` | 3 900 | 9 883 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
+| `lava` | 88 | 9 883 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
+| `ice` | 3 902 | 9 883 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
 | `desert` | 200 | 9 883 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
-| `barren` | 5 336 | 9 883 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
+| `barren` | 5 335 | 9 883 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
 | `molten-some` | 209 | 9 883 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
 | `molten-half` | 112 | 9 883 `solid` | Solid bodies with half of their ground molten or more. |
 | `oxygen-0.2` | 58 | 9 883 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
@@ -45,16 +45,16 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` ea3bd9e76f05
 | `methane-10` | 208 | 9 883 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
 | `dioxide-0.1` | 337 | 9 883 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
 | `thin` | 9 189 | 9 883 `solid` | Solid bodies under less than 10 mbar of air. |
-| `thin-100m` | 3 829 | 9 189 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-100m-iced` | 3 746 | 3 829 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
-| `thin-100m-warm` | 1 | 3 829 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-1km` | 3 797 | 9 189 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-1km-iced` | 3 740 | 3 797 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-1km-warm` | 0 | 3 797 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-10km` | 3 213 | 9 189 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-10km-iced` | 3 203 | 3 213 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-10km-warm` | 0 | 3 213 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `walked` | 1 280 | 9 883 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
+| `thin-100m` | 3 833 | 9 189 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-100m-iced` | 3 748 | 3 833 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
+| `thin-100m-warm` | 1 | 3 833 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-1km` | 3 799 | 9 189 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-1km-iced` | 3 742 | 3 799 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-1km-warm` | 0 | 3 799 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-10km` | 3 215 | 9 189 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-10km-iced` | 3 205 | 3 215 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-10km-warm` | 0 | 3 215 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `walked` | 1 282 | 9 883 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
 | `zone` | 84 | 9 883 `solid` | Solid bodies of 0.1 to 10 Earths with 10^-5 of their mass or more as water outside their rock, between the runaway greenhouse for their mass and the maximum greenhouse of Kopparapu and others (2014) of a star on the main sequence of 2600 to 7200 K. |
 | `zone-open` | 33 | 84 `zone` | Those with 10 mbar of air or more and open water, below 330 K. |
 | `zone-hot` | 4 | 84 `zone` | Those with 10 mbar of air or more at 330 K or more. |

@@ -23,7 +23,7 @@ export const pasts = new WeakMap<Physics, { nodes: Then[]; later: () => Then[] }
 
 export type Warmed = Pick<
   Physics,
-  "radius" | "heat" | "air" | "gases" | "bands" | "winter" | "rain" | "limb"
+  "radius" | "heat" | "air" | "gases" | "bands" | "winter" | "rain" | "limb" | "radiant"
 >;
 
 interface Warming {

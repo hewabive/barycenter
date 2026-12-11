@@ -20,6 +20,7 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 - The light is that of its stars over the whole surface, less what is sent back (`albedo.md`).
 - Gases hold the heat of a body as they hold its light, and nothing of the sky, as a body in a bath as warm as itself stays so under any air (derived). Under runaway steam that heat passes by the rule of `steam.md` and is not counted with the light as well.
 - It is reckoned first as over a sea, and without one if no sea comes of that (`sea.md` S1). A body that has run away is reckoned only under its steam.
+- What leaves its top, the light it takes in and the heat it gives off, under runaway steam what the steam lets through at its ground (`steam.md`), is kept as the heat at which it radiates (`radiant`) and lights what circles it (`light.md`). A body without air keeps none: its ground is that heat. The Earth radiates at 254.5 K, 237.7 W/m², where 238.5 W/m² is measured (Goldblatt and others 2013).
 
 ### T3 The heat of a body (`warmedOf`)
 
@@ -53,7 +54,7 @@ In `sky.test.ts`, by the start of its test's name:
 - "gases hold the heat": the heat of a body counts as as much light would, to 10^-4; bands under 0.3 and 3 bar warmed by their own heat within 0.7 K of those warmed by as much light. "steam passes the heat": the heat counts once, to 10^-9 under 10 bar of steam. "only what light gives": no swing of a body warmed by itself.
 - "no solid body is colder": none under the sky; five bodies far from a white dwarf at 26.65, 21.76, 19.99, 16.93 and 13.54 K within a thousandth, in their mean and in their bands (E5).
 
-In `steam.test.ts`: "hot ground under thick dry air" within 2 percent of the 1272 K of Cmiel and others (2025; E1), within 10 percent of eight columns of 1000 bar under 300 to 10^5 W/m² (around a Sun, 3400 and 7000 K; the 847 K at 300 W/m² is that of 3000 bar, 774 at 1000), and no ground past its star at 1 to 10^4 bar.
+In `steam.test.ts`: "hot ground under thick dry air" within 2 percent of the 1272 K of Cmiel and others (2025; E1), within 10 percent of eight columns of 1000 bar under 300 to 10^5 W/m² (around a Sun, 3400 and 7000 K; the 847 K at 300 W/m² is that of 3000 bar, 774 at 1000), and no ground past its star at 1 to 10^4 bar; "air sends out from its top": the light it takes in and the heat that passes it, to 10^-9, under 10 to 10^5 bar of steam, 90 bar of carbon dioxide and an air of the Earth.
 
 Elsewhere:
 
