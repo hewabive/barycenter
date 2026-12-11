@@ -119,8 +119,9 @@ const SPREAD = /\d (?:to|and|or|±) $/;
 
 const COUNTED = new RegExp(
   [
-    "\\b(?:over|of|in|among|from|first) (?:the |those )?(?:first )?(?:\\d{1,3}(?: \\d{3})+|\\d+) (?:made |wild |drawn )*systems\\b",
+    "\\b(?:\\d{1,3}(?: \\d{3})+|\\d+) (?:made |wild |drawn )*systems\\b",
     "\\bof (?:the |such )?(?:\\d{1,3}(?: \\d{3})+|\\d{3,})(?: (?!to\\b|K\\b|km\\b|bar\\b)[a-z-]+){0,2} (?:bodies|worlds|planets|moons|climates|walks|steps|seas|stocks)\\b",
+    "\\bseeds \\d+ to \\d+\\b",
   ].join("|"),
   "gi",
 );

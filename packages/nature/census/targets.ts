@@ -251,6 +251,24 @@ const starRows: BodyRow[] = [
     holds: ({ iron }) => iron >= RICH,
   },
   {
+    id: "stars-white",
+    of: "stars",
+    says: "Those whose class is white dwarf.",
+    holds: ({ kind }) => kind === "white dwarf",
+  },
+  {
+    id: "stars-giant",
+    of: "stars",
+    says: "Those whose class is a giant of any shade, supergiants and subgiants not among them.",
+    holds: ({ kind }) => kind.endsWith(" giant"),
+  },
+  {
+    id: "stars-subgiant",
+    of: "stars",
+    says: "Those whose class is a subgiant of any shade.",
+    holds: ({ kind }) => kind.endsWith(" subgiant"),
+  },
+  {
     id: "stars-prime",
     of: "stars",
     says: "Those in their prime, on the main sequence.",

@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` a846b91c7763bb52, by the rows of `packages/nature/census` 0d7e3ef011e7f6c5: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` a846b91c7763bb52, by the rows of `packages/nature/census` 7f31c8b97edad959: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -88,6 +88,9 @@ Made by `pnpm census` from `packages/nature/src` a846b91c7763bb52, by the rows o
 | `stars` | 1 985 | 34 230 `bodies` | Bodies born as stars of 0.075 Suns or more, remnants among them. |
 | `stars-poor` | 433 | 1 985 `stars` | Those with [Fe/H] under −0.2, the iron of the cloud of their system. |
 | `stars-rich` | 210 | 1 985 `stars` | Those with [Fe/H] of +0.2 or more. |
+| `stars-white` | 121 | 1 985 `stars` | Those whose class is white dwarf. |
+| `stars-giant` | 31 | 1 985 `stars` | Those whose class is a giant of any shade, supergiants and subgiants not among them. |
+| `stars-subgiant` | 13 | 1 985 `stars` | Those whose class is a subgiant of any shade. |
 | `stars-prime` | 1 702 | 1 985 `stars` | Those in their prime, on the main sequence. |
 | `suns` | 237 | 1 702 `stars-prime` | Those of 0.8 to 1.25 Suns. |
 | `suns-giant` | 13 | 237 `suns` | Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on. |

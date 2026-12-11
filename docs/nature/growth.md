@@ -8,4 +8,4 @@
 
 - A planet inside the critical distance of Hamano and others (2013), whose steam would hold its ground over the solidus by light, stays molten some 100 million years until its water is lost: the free Venus of 3.36 oceans freezes in 11 to 13 million years by the detail of its walk, as its light holds its ground at 1089 K, under the solidus, so that it is of their first type here (computed here). Issue #309.
 - The walk of heat takes 6·10^5 J/kg (`MELT_LATENT`) and 1265 J/kg/K (`ROCK_HEAT`) for the rock whose last magma ocean takes 4·10^5 and 1200 (issue #302).
-- Melt holds none of the water by which the books read it wet to its foot (`oxygen.md` O8): at the 45 percent Katz and others (2003, equation 17) let it hold under 68 000 bar of steam, the melt of Elral (seed 11) would hold 5.6 times its steam (computed here). Issue #301.
+- Melt holds none of the water by which the books read it wet to its foot (`oxygen.md` O8): at what Katz and others (2003, equation 17) let it hold under its steam, the melt of Elral (seed 11) would hold many times its steam (computed here). Issue #301.

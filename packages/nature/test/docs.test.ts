@@ -134,6 +134,8 @@ test("a count over made systems is found and one of a published sample is not", 
     "it is so in 20 000 systems",
     "1 of the 290 bodies with such a store",
     "Of 23 648 bodies 165 change",
+    "With those rules 5 systems lose a body",
+    "they cross in 42 of seeds 1 to 150",
   ];
   for (const text of counts) {
     assert.equal(times("count", text), 1, text);

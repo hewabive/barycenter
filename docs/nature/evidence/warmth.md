@@ -26,5 +26,5 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E5 Bodies warmed from within (T2 to T4)
 
-- Under thick hydrogen the heat of a body rules: Riral, Zedom and Arth (seeds 658, 1258 and 1495), under 862, 862 and 846 bar of air, most of it hydrogen, under 0.011, 0.00022 and 0.026 W/m² of light, have open sea at 295, 272 and 326 K on 45, 42 and 67 mW/m² from within (computed here).
-- Far from a white dwarf (seed 665209) Elvea, Monom, Surar, Rimith and Artuth are at 26.65, 21.76, 19.99, 16.93 and 13.54 K in their mean and in their bands (`sky.test.ts`).
+- Under thick hydrogen the heat of a body rules: bodies under hundreds of bar of air, most of it hydrogen, and almost no light hold open sea on the heat from within (computed here).
+- Far from a white dwarf a solid body is at one temperature in its mean and in its bands (`sky.test.ts`).

@@ -31,4 +31,4 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E5 Steam that rains out (A4)
 
-- Hal, a planet of 0.36 Earths around a star of 0.41 Suns (seed 475964), stands under over ten thousand bar, nearly all steam, at 0.01 and 0.1 billion years: rows "Hal 0.01" and "Hal 0.1" of the gate sheet. It rains out within a few hundred million years, over bars of carbon dioxide and a hundred of oxygen that soon goes, and its sea cools as its carbon dioxide leaves (kept; the twin stands for Hal only before 0.237 billion years, `../../architecture.md`).
+- Hal, a planet of 0.36 Earths around a star of 0.41 Suns, stands under over ten thousand bar, nearly all steam, at 0.01 and 0.1 billion years: rows "Hal 0.01" and "Hal 0.1" of the gate sheet. It rains out within a few hundred million years, over bars of carbon dioxide, and its sea cools as its carbon dioxide leaves (kept; the twin stands for Hal only before 0.237 billion years, `../../architecture.md`).

@@ -12,7 +12,6 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - At that bound λ a wind of steam of one temperature blowing off water, ρc(λ/2)²e^(1.5−λ), ρ being the density of the vapor over the water and c the speed of sound in it (Lehmer and others 2017, equation A8; Arnscheidt and others 2019), takes a kilometer of water in a billion years: the bound at which it does is 30.6, 31.7, 33.6, 34.7 and 36.1 at 260, 273, 300, 320 and 350 K, and 7.4 lower for a million years (computed here; test "steam is held where a wind").
 - So a body a little lighter loses its water within a step and a little heavier one keeps it. That wind is the most there can be, as air cools by its own loss (Lehmer and others 2017).
 - λ is 22 for the Moon, 36 for Europa, 44 for Mercury, 58 for Io, 67 for Ganymede, 84 for Titan, 121 for Mars and 487 for the Earth (derived here), so only the Moon is under the bound and warmer than 260 K.
-- 7 of the 327 steam worlds in the range of Turbet and others (2020, sections 2.2 and 3.1), 2.7 bar to 27 kbar at 1 to 30 times the light of the Earth, would be unbound by their equations 2 and 3, swollen past where their pull can hold them.
 
 ## E3 Moons of giants (W2)
 

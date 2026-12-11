@@ -45,7 +45,7 @@ In `heat.test.ts`, "a cooling mantle takes back": 1.35 to 1.75 times the sea of 
 
 In `bands.test.ts`, "salt lowers": −1.98 °C within 0.02 and 0.981 within 0.002 at 35 g/kg, 0.6 to 0.7 at 250 g/kg, the eutectic beyond.
 
-In `world.test.ts`: no body of 40 systems has a sea over 647 K. Cover of the Earth with more or less water (E1), land of other bodies: none.
+In `world.test.ts`: no body it reads has a sea over 647 K. Cover of the Earth with more or less water (E1), land of other bodies: none.
 
 ## Known wrong
 
