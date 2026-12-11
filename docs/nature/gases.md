@@ -29,13 +29,13 @@ Tests: `packages/nature/test/heat.test.ts`, `wind.test.ts`; gate `solar` (`rows.
 ### G4 Crust and its heat sources (`PARTITION`, `CRUST_THICKEST`)
 
 - The melt is the crust, of 2900 kg/m³ (`CRUST_DENSE`; Katz and others 2003), and takes heat sources with it by accumulated fractional melting with a partition of 0.002 (`PARTITION`; Morschhauser and others 2011, equations 25 to 28): melt of the mean share F holds (1 − (1 − F)^500)/F times what a kilogram of mantle holds. The crust keeps them and their heat leaves through the ground.
-- No thicker than the lid, nor than 1.73 GPa (`CRUST_THICKEST`) at its foot, the 65 ± 7 km at most that Semprich and others (2025) find basalt keeps on Venus at 10 K/km before its foot melts or founders (derived with their 3000 kg/m³ and Venus's gravity). What would lie deeper sinks back with its share of the heat sources (Morschhauser and others 2011). In a step crust made and sunk are taken together.
-- Under plates it sinks as fast as they renew the ground, the square of their thickness over 1.16 times the diffusivity, 160 million years on the Earth (chosen for play).
+- No thicker than the lid, nor than 1.73 GPa (`CRUST_THICKEST`) at its foot, the 65 ± 7 km at most that Semprich and others (2025) find basalt keeps on Venus at 10 K/km before its foot melts or founders (derived with their 3000 kg/m³ and Venus's gravity). What would lie deeper sinks back with its share of the heat sources (Morschhauser and others 2011).
+- Under plates it sinks as fast as they renew the ground, the square of their thickness over 1.16 times the diffusivity, 160 million years on the Earth (chosen for play). In a step crust made and sunk are taken together.
 
 ### G5 Gas that leaves (`cooked`)
 
 - 0.2 (`ERUPTED`) of the melt erupts (Driscoll and Barnes 2015).
-- Gas leaves each second from 0.2 (`ERUPTED`) of the lesser of the mantle that rises and the melt over 0.2 (`DRAINING`): as much mantle as melts, so gas follows melt (Kite and others 2009), until the mean share molten passes 0.2 (chosen for play, so that an Earth with plates passes 0.25 of its mantle through melt by 4.567 billion years; 0.244 here, E1).
+- Gas leaves each second from 0.2 (`ERUPTED`) of the lesser of the mantle that rises and the melt over 0.2 (`DRAINING`): as much mantle as melts, so gas follows melt (Kite and others 2009), until the mean share molten passes 0.2 (chosen for play, so that an Earth with plates passes 0.25 of its mantle through melt by 4.567 billion years; 0.243 here, E1).
 - The share passed is 1 − e^(−mantle passed/mantle); it gives off the rock's nitrogen (`nitrogen.md` N3). Carbon and water leave instead by rock rising through its onset of melting (`carbon.md` C3, `water.md` W7).
 
 ### G6 Oxygen of the mantle (`redoxOf`, `REDOX`)

@@ -389,6 +389,18 @@ export function decayOf(age: number, thorium = 1): number {
   return sum;
 }
 
+export function crustHeldOf(
+  crust: number,
+  making: number,
+  renewal: number,
+  length: number,
+): number {
+  if (!(renewal > 0)) {
+    return crust + making * length;
+  }
+  return crust - (crust - making / renewal) * -Real.expm1(-renewal * length);
+}
+
 export function softenedOf(cold: number, warmed: number, carried: number): number {
   const molten = warmed > 0 ? smooth(0, 1, Real.log10(warmed / carried)) : 0;
   return cold + Math.max(0, TIDE_MOLTEN - cold) * molten;
@@ -1095,6 +1107,7 @@ function cooked(
       const gained = decay - kindled + kneading + passed;
       const balanced = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
       const lid = moving ? balanced : Math.min(deep, shell);
+      const renewal = moving ? (UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2) : 0;
       const stiffening = (STILL_RHEOLOGY * GAS_CONSTANT * rock * rock) / ROCK_BARRIER;
       const upwelling = moving
         ? (UPWELLING * ROCK_SPREAD * face * top) / lid
@@ -1164,10 +1177,9 @@ function cooked(
             ? magma / crust
             : 0;
         ({ rock, stored, state, shell, crust, enriched } = start);
-        const renewing = moving ? (UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2) : 0;
-        metamorphosing = moving ? renewing * crust : burying > 0 ? magma : 0;
+        metamorphosing = moving ? renewal * crust : burying > 0 ? magma : 0;
         flows.swept += sweeping * span;
-        flows.renewed += renewing * span;
+        flows.renewed += renewal * span;
         flows.buried += burying * span;
         flows.sunk += sinking * span;
         flows.melted += magma * span;
@@ -1188,21 +1200,18 @@ function cooked(
         processed += rising * span;
       }
       const length = midway ? span / 2 : span;
-      if (magma > 0) {
-        const taken = -Real.expm1(Real.log1p(-share) / PARTITION) / share;
+      if (magma > 0 || renewal > 0) {
+        const taken = magma > 0 ? -Real.expm1(Real.log1p(-share) / PARTITION) / share : 0;
         const ceiling = moving ? Number.POSITIVE_INFINITY : shellOf(Math.min(deep, shell, sinks));
         const grown = crust + magma * length;
         const gaining = (magma * taken) / (mantle - crust);
         const cut = grown > ceiling ? (grown - ceiling) / (length * Math.max(ceiling, 1)) : 0;
-        const settled = gaining / (gaining + cut);
-        enriched = settled + (enriched - settled) * Real.exp(-(gaining + cut) * length);
-        crust = Math.min(ceiling, grown);
-      }
-      if (moving) {
-        const kept = Real.exp((-UPWELLING * ROCK_SPREAD * length) / Real.pow(lid, 2));
-        flows.metamorphosed += midway ? 0 : crust * (1 - kept);
-        crust *= kept;
-        enriched *= kept;
+        const leaving = cut + renewal;
+        const settled = gaining / (gaining + leaving);
+        enriched = settled + (enriched - settled) * Real.exp(-(gaining + leaving) * length);
+        const kept = moving ? crustHeldOf(crust, magma, renewal, length) : Math.min(ceiling, grown);
+        flows.metamorphosed += moving && !midway ? grown - kept : 0;
+        crust = kept;
       }
       if (moving) {
         shell = balanced;

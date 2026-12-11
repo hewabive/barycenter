@@ -8,10 +8,10 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - Metamorphism: Claire and others (2006) take 1.5·10^12 mol of oxygen, mostly methane from buried life (Kasting 2013). A crust that holds 0.143 ferric, a ratio of 0.167, gives off twice the 1.2·10^12 (O5).
 - Sulfur: 800 ppm lies within the 642 to 1388 ppm set by sulfide in the melt (Labidi and others 2013), as a mantle of 200 to 250 ppm (Palme and O'Neill 2014; McDonough and Sun 1995) still holds sulfide after the tenth that melts (used up only after 15 percent or less, Reekie and others 2019). The ridges of an Earth give off 0.7·10^11 mol a year, where (1.0 ± 0.8)·10^11 is reckoned (Kagoshima and others 2015; test "lava gives off most of its sulfur").
 - An Earth with no life as `biota.test.ts` makes it, 1 AU from the Sun, in 10^12 mol a year, melt, serpentine, crust and sulfur:
-  - 4.4 billion years ago 45: 7.4, 15, 22, 1.1.
+  - 4.4 billion years ago 45: 7.4, 15, 21, 1.1.
   - 4.0 ago 28: 2.5, 10, 15, 0.73.
-  - 3.0 ago 15: 0.81, 5.6, 8.5, 0.45.
-  - now 4.5: 0.32, 1.4, 2.5, 0.24.
+  - 3.0 ago 15: 0.80, 5.6, 8.4, 0.45.
+  - now 4.4: 0.32, 1.3, 2.5, 0.24.
   - The gate row "Earth lifeless" holds its air, not these.
 - Published: volcanoes now 4.8 ± 3.6·10^12 with sulfur and 0.4·10^12 from serpentine (Kasting 2013, Table 1); 6·10^12 with that of buried life (Claire and others 2006; Catling and others 2001). Air free of oxygen with life asks for some 7 times that in the Archean (Claire and others 2006). Hydrogen: at most 10^-2 bar 3.0 to 2.7 billion years ago, and 10^-4 of the air with the life that eats it (Catling and Zahnle 2020).
 - Hydrogen that warms by pairs with nitrogen and carbon dioxide, left out, lowers the carbon dioxide needed at the outer edge of the zone to 6 bar at a hundredth of hydrogen and to 1 bar at 30 percent (Ramirez and Kaltenegger 2017).

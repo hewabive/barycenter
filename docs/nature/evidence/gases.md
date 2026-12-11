@@ -4,8 +4,8 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E1 Earth under plates (G2 to G5)
 
-- At 1622 K it melts from 2.1 GPa, about 63 km, up with a mean share of 0.11, a ridge crust of 8.1 km where 7 km is seen. It makes 8.9·10^13 kg of melt a year, 31 km³, where its ridges make 21 of the 34 km³ of crust the Earth makes a year (Kite and others 2009).
-- Its crust is 8.6 km thick on the mean, holds 2.7 percent of its heat sources and raises its solidus by 3.6 K. It passes 0.244 of its mantle through melt, 0.074 by 0.5 billion years.
+- At 1621 K it melts from 2.1 GPa, about 63 km, up with a mean share of 0.11, a ridge crust of 8.0 km where 7 km is seen. It makes 8.8·10^13 kg of melt a year, 30 km³, where its ridges make 21 of the 34 km³ of crust the Earth makes a year (Kite and others 2009).
+- Its crust is 9.8 km thick on the mean, holds 3.1 percent of its heat sources and raises its solidus by 4.2 K. It passes 0.243 of its mantle through melt, 0.074 by 0.5 billion years.
 
 ## E2 Earth under a still lid (G2 to G5)
 
@@ -62,7 +62,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E11 Length of steps (G2 to G5)
 
 - The walk of the heat takes steps of at most 0.05 (`SPAN_SHARE`) of the time gone, each with the rates of its middle (`../heat.md`). With steps of a quarter and of a sixteenth of that and nothing else changed (computed here):
-  - An Earth under plates passes 0.244, 0.243 and 0.243 of its mantle and makes 30.8, 30.6 and 30.5 km³ a year now; one under a still lid passes 0.215, 0.213 and 0.213 and makes 16, 12.5 and 12.2 km³ a year at 3.16 billion years, as its melt nears its end.
+  - An Earth under plates passes 0.243, 0.243 and 0.243 of its mantle and makes 30.4, 30.4 and 30.4 km³ a year now; one under a still lid passes 0.215, 0.213 and 0.213 and makes 16, 12.5 and 12.2 km³ a year at 3.16 billion years, as its melt nears its end.
   - Five Earths under a still lid pass 0.158, 0.149 and 0.148 and none melts at 1 billion years.
   - Venus makes 1.51, 1.54 and 1.49 km³ a year now; Mars and the Moon pass 0.050 and 0.048 at all three.
 - With the rates of the start of each step alone the same three steps give five Earths 0.200, 0.158 and 0.150, of which only the longest melts at 1 billion years, Venus 3.1, 2.1 and 1.7 km³ a year now and the still-lid Earth 24, 14 and 12.6 at 3.16 billion years.

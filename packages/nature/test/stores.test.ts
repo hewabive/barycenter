@@ -21,6 +21,7 @@ import {
 } from "../src/physics.ts";
 import { sealedUnder } from "../src/stores.ts";
 import { sketchSystem } from "../src/system.ts";
+import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Store } from "../src/types.ts";
 
 const BAR = 1e5;
@@ -107,6 +108,9 @@ const storeIn = ({ bands }: Zoned, gas: Gas): Store | undefined =>
 
 const spannedIn = ({ spans }: Store): number =>
   spans.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0) / 2;
+
+const trimWidthOf = (value: number): number =>
+  value === 0 ? 0 : 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) - (TRIM_DIGITS - 1));
 
 const cagedIn = ({ bands }: Zoned): number =>
   bands.stores.find((store) => store.phase === "clathrate")?.column ?? 0;
@@ -556,7 +560,14 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", () 
     const { bands, gases, air } = body.physics;
     assert.ok(bands !== undefined && Math.abs(body.physics.heat - heat) < 3, `${name}`);
     for (const store of bands.stores) {
-      assert.ok(Math.abs(spannedIn(store) - store.cover) < 1e-5, `${name} ${store.gas}`);
+      const width =
+        trimWidthOf(store.cover) +
+        store.spans.reduce((sum, edge) => sum + trimWidthOf(edge) / 2, 0);
+      const off = Math.abs(spannedIn(store) - store.cover);
+      assert.ok(
+        off <= width,
+        `${name} ${store.gas}: ${off} over ${width}, half a unit of the digit ${TRIM_DIGITS} of its trimmed cover and of each trimmed edge, halved as the spans are`,
+      );
     }
     const sea = bands.stores.find((store) => store.gas === "nitrogen");
     assert.ok(sea?.phase === "liquid" && sea.cover > 0.02, `${name} ${sea?.cover}`);

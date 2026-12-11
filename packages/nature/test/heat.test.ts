@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   aheadOf,
+  crustHeldOf,
   dampingOf,
   decayOf,
   givenOf,
@@ -452,6 +453,98 @@ const even = (heat: number, open: number) => ({
   salt: open > 0 ? 0.035 : 0,
   stores: [],
   facing: false,
+});
+
+test("a crust that plates renew, with what melt makes and how fast plates renew it held, tends to their ratio whatever its steps", () => {
+  const making = 8.9e13 / YEAR;
+  const renewal = 1 / (160e6 * YEAR);
+  const steady = making / renewal;
+  for (const start of [0, 0.3 * steady, steady, 3 * steady]) {
+    for (const span of [0.01, 0.3, 1, 2.5].map((part) => part / renewal)) {
+      const whole = crustHeldOf(start, making, renewal, span);
+      let halves = start;
+      for (const part of [0.1, 0.25, 0.4, 0.25]) {
+        halves = crustHeldOf(halves, making, renewal, part * span);
+      }
+      assert.ok(Math.abs(halves - whole) <= 1e-12 * steady, `${start / steady}, ${span * renewal}`);
+      assert.ok(Math.abs(whole - steady) <= Math.abs(start - steady), `${start / steady}`);
+    }
+    const settled = crustHeldOf(start, making, renewal, 40 / renewal);
+    assert.ok(Math.abs(settled / steady - 1) < 1e-12, `${settled / steady}`);
+  }
+  assert.equal(crustHeldOf(1e20, making, 0, 1e15), 1e20 + making * 1e15);
+});
+
+interface CrustBook {
+  time: number;
+  crust: number;
+  melted: number;
+  renewed: number;
+}
+
+const plated = new Map<number, CrustBook[]>();
+const platedOf = (detail: number) => {
+  const known = plated.get(detail);
+  if (known !== undefined) {
+    return known;
+  }
+  const wet: Physics = {
+    ...made(EARTH_MASS, 0.325, 0, 288),
+    air: 1e5,
+    gases: [0, 0, 0, 0, 0.01, 0.79, 0.2, 0],
+    ice: 2.3e-4,
+    rock: 1 - 0.325 - 2.3e-4,
+    detail,
+  };
+  const sea: Surface = {
+    since: 0,
+    heat: 288,
+    sea: true,
+    air: 1e5,
+    water: 1.4e21,
+    held: 0,
+    ...even(288, 0.7),
+  };
+  const books: CrustBook[] = [];
+  const warmth = warmthOf(wet, null, (time, _degassed, _held, flows) => {
+    books.push({ time, crust: flows.crust, melted: flows.melted, renewed: flows.metamorphosed });
+    return sea;
+  });
+  assert.ok(warmth?.plates && warmth.turned === null);
+  const { crust, melted, metamorphosed } = warmth.flows;
+  books.push({ time: AGE, crust, melted, renewed: metamorphosed });
+  plated.set(detail, books);
+  return books;
+};
+
+test("the crust an Earth holds under plates at each time its walks at detail 1 and 8 share differs by no more than it moves over the coarse step", () => {
+  const coarse = platedOf(1);
+  const finer = platedOf(8);
+  let shared = 0;
+  for (let at = 1; at < coarse.length; at++) {
+    const { time, crust } = coarse[at];
+    const twin = finer.find((book) => Math.abs(book.time / time - 1) < 1e-12);
+    if (twin === undefined) {
+      continue;
+    }
+    shared += 1;
+    const moved = Math.abs(crust - coarse[at - 1].crust);
+    const off = Math.abs(twin.crust - crust);
+    assert.ok(off <= moved, `${time / GIGAYEAR} Gyr: ${off / crust} over ${moved / crust}`);
+  }
+  assert.ok(shared > 40, `${shared}`);
+});
+
+test("the crust an Earth holds under plates and what it makes are what it holds at the end of each step and what plates renew", () => {
+  for (const detail of [1, 8]) {
+    const books = platedOf(detail);
+    for (let at = 1; at < books.length; at++) {
+      const [was, is] = [books[at - 1], books[at]];
+      const passed = was.crust + is.melted - was.melted;
+      const off = Math.abs(passed - is.crust - (is.renewed - was.renewed));
+      assert.ok(off <= 1e-12 * passed, `${detail}, ${is.time / GIGAYEAR} Gyr: ${off / passed}`);
+    }
+  }
 });
 
 test("the interior takes the ground and the sea of each time it has passed", () => {
