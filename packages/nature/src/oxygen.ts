@@ -1,13 +1,12 @@
 import { DEGASSING, oxygenOver, redoxUnder } from "./heat.ts";
-import { denseAt, type Layer, rockHeatAt, solidusAt } from "./interior.ts";
-import { GRAVITY } from "./physics.ts";
+import { denseAt, type Layer, rockHeatAt } from "./interior.ts";
+import { GRAVITY, meltingAt } from "./physics.ts";
 import * as Real from "./real.ts";
 import { WATER_CRITICAL, WATER_TRIPLE, waterVapor } from "./vapor.ts";
 
 export interface Mantle {
   above: number[];
-  thaw: number[];
-  lift: number;
+  depth: number[];
 }
 
 export interface Melt {
@@ -55,11 +54,10 @@ export function mantleOf(layers: Layer[]): Mantle | null {
   }
   const rock = layers[at];
   let below = layers.slice(0, at + 1).reduce((sum, { mass }) => sum + mass, 0);
-  let pressure = layers[at + 1]?.pressure ?? 0;
+  let pressure = 0;
   let radius = rock.radius;
-  const lift = rockHeatAt(1, pressure);
   const above = [0];
-  const thaw = [solidusAt(pressure) / lift];
+  const depth = [0];
   for (let level = 1; level <= LEVELS; level++) {
     const sunk = rock.mass * Real.pow(level / LEVELS, 2);
     const mass = sunk - above[level - 1];
@@ -71,21 +69,31 @@ export function mantleOf(layers: Layer[]): Mantle | null {
     below -= mass;
     radius = inner;
     above.push(sunk);
-    thaw.push(solidusAt(pressure) / rockHeatAt(1, pressure));
+    depth.push(pressure);
   }
-  return { above, thaw, lift };
+  return { above, depth };
 }
 
-export function moltenIn({ above, thaw }: Mantle, heat: number): number {
-  const at = thaw.findIndex((limit) => limit > heat);
-  if (at < 0) {
-    return above[above.length - 1];
+export function moltenIn(
+  { above, depth }: Mantle,
+  rock: number,
+  ground: number,
+  press: number,
+  steam: number,
+): number {
+  const heat = Math.max(rock, ground / rockHeatAt(1, press));
+  let thaw = 0;
+  for (let level = 0; level < depth.length; level++) {
+    const pressure = press + depth[level];
+    const limit = meltingAt(pressure, steam) / rockHeatAt(1, pressure);
+    if (limit > heat) {
+      return level === 0
+        ? 0
+        : above[level - 1] + ((heat - thaw) / (limit - thaw)) * (above[level] - above[level - 1]);
+    }
+    thaw = limit;
   }
-  if (at === 0) {
-    return 0;
-  }
-  const part = (heat - thaw[at - 1]) / (thaw[at] - thaw[at - 1]);
-  return above[at - 1] + part * (above[at] - above[at - 1]);
+  return above[above.length - 1];
 }
 
 function ferricWarmth(heat: number): number {

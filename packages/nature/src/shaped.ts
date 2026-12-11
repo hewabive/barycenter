@@ -51,7 +51,7 @@ import {
   type Warmth,
   warmthOf,
 } from "./heat.ts";
-import { interiorOf, quickestOf, radiusOf } from "./interior.ts";
+import { quickestOf, radiusOf, solidOf } from "./interior.ts";
 import { blowsOf, lineageOf, livedOf, livingOf, omegaOf } from "./life.ts";
 import { grownGasOf, ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
@@ -568,9 +568,9 @@ export function shaped(
           beneath,
           lagOver(node, radius, open),
         );
-    const melts = dry ? meltingAt(air, vapor) : meltingAt(steam, steam);
-    const heat = Math.max(ground, melts);
-    return { heat, mass: moltenIn(inside, Math.max(beneath.rock, heat / inside.lift)), ferric };
+    const [press, wet] = dry ? [air, vapor] : [steam, steam];
+    const heat = Math.max(ground, meltingAt(press, wet));
+    return { heat, mass: moltenIn(inside, beneath.rock, heat, press, wet), ferric };
   };
   const seaHeld = (mass: number, radius: number, open: number): Sea | null => {
     const before = books.surfaces[books.surfaces.length - 1];
@@ -1772,8 +1772,10 @@ export function shaped(
     return books.surfaces[books.surfaces.length - 1];
   };
   const mantleHere = (): Mantle | null => {
-    books.mantle =
-      books.mantle === undefined ? mantleOf(interiorOf(innerOf())?.layers ?? []) : books.mantle;
+    if (books.mantle === undefined) {
+      const { mass, iron, rock } = innerOf();
+      books.mantle = mantleOf(solidOf(mass * (iron + rock), { iron, rock, ice: 0 }).layers);
+    }
     return books.mantle;
   };
   type Kept = ReturnType<typeof keptFrom>;

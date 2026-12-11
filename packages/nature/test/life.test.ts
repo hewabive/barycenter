@@ -33,6 +33,7 @@ import {
   GIGAYEAR,
   HEAVY,
   lifeOf,
+  meltingAt,
   SUN_MASS,
   WEIGHT_LIST,
   YEAR,
@@ -565,6 +566,63 @@ test("the lone Earth's magma ocean ends in its books at the step its walk rains 
     return { end: past[at].since, step: past[at].since - past[at - 1].since };
   });
   assert.ok(Math.abs(coarse.end - finer.end) <= coarse.step, `${coarse.end / MYR} Myr`);
+});
+
+const STEAM_TWIN = {
+  suns: 1,
+  age: 6.6 * GIGAYEAR,
+  light: 15,
+  earths: 2.29,
+  water: (1000 * EARTH_OCEAN) / (2.29 * EARTH_MASS),
+  tied: false,
+  seed: 11,
+};
+const steamTwin = breathed(STEAM_TWIN);
+const steamTwinSettled = breathed({ ...STEAM_TWIN, detail: SETTLED });
+const meltsOf = ({ heat, air, gases, water, sea }: Surface) => {
+  const steam = (gases?.[WATER] ?? 0) * air;
+  return heat >= (steam > 0 && water > 0 && !sea ? meltingAt(steam, steam) : meltingAt(air, steam));
+};
+
+test("where the walk of Elral's steam twin, the lone Earth or the free Venus of 3.36 oceans holds its ground molten, its books hold melt, and where it holds it solid none but in the last magma ocean", () => {
+  const rock = (body: Physics) => body.rock * body.mass;
+  for (const breathing of [steamTwin, steamTwinSettled, lone, freeVenus]) {
+    const whole = rock(breathing.body);
+    let solid = 0;
+    for (const { breath, at, past } of stepsOf(breathing)) {
+      const { pool } = breath.ledger;
+      const time = `${past[at].since / MYR} Myr: ${pool}`;
+      if (meltsOf(past[at])) {
+        assert.ok(pool > 0, time);
+      } else {
+        solid += 1;
+        assert.ok(pool === 0 || Math.abs(pool / whole - 1) < 1e-9, time);
+      }
+    }
+    assert.ok(solid > 0);
+  }
+  for (const breathing of [steamTwin, steamTwinSettled]) {
+    const molten = stepsOf(breathing).filter(({ at, past }) => meltsOf(past[at]));
+    assert.ok(molten.length > 0.75 * stepsOf(breathing).length);
+  }
+});
+
+test("the melt of Elral's steam twin at each time its walks at detail 1 and 8 share moves by no more than over its coarse step, or 2·10^-3", () => {
+  const coarse = stepsOf(steamTwin);
+  const finer = stepsOf(steamTwinSettled);
+  let shared = 0;
+  for (let at = 1; at < coarse.length; at++) {
+    const { time, pool } = coarse[at].breath.ledger;
+    const twin = finer.find(({ breath }) => Math.abs(breath.ledger.time / time - 1) < 1e-4);
+    if (twin === undefined || !(pool > 0)) {
+      continue;
+    }
+    shared += 1;
+    const moved = Math.abs(pool - coarse[at - 1].breath.ledger.pool);
+    const off = Math.abs(twin.breath.ledger.pool - pool);
+    assert.ok(off <= moved + 2e-3 * pool, `${time / MYR} Myr: ${off / pool} over ${moved / pool}`);
+  }
+  assert.ok(shared > 20, `${shared}`);
 });
 
 test("the crust the lone Earth carries down now gives off the 1.2·10^12 mol a year of the Earth's at a ratio of 0.25", () => {

@@ -57,7 +57,7 @@ In mol a year of hydrogen and of oxygen.
 ### O8 Which rock takes part (`meltUnder`, `moltenIn`, `pooledOf`)
 
 - The ground is molten in its last magma ocean, under its last impact's steam (`growth.md`, `magmaAt`); else, an impact's heat gone within a million years (Zahnle and others 2007), while the walk's is as hot as rock starts melting (`heat.md`, "When rock melts"): under steam at a step's start, dry the step before's.
-- Through that ocean all rock takes part, as its carbon (`carbon.md` C2); else all above where its adiabat, from the hotter of mantle and ground, meets the dry solidus (Schaefer and others 2016, equation 16; Krissansen-Totton and others 2021, section A.2), a mantle never over 2000 K (`ROCK_MOLTEN`) nor, cooled under steam, cooler than its ground (chosen for play): shares in E3.
+- Through that ocean all rock takes part, as its carbon (`carbon.md` C2); else all above where its adiabat, from the hotter of mantle and ground, meets that melting point at the pressure on its ground and of its rock alone above, wet to its foot under steam (Schaefer and others 2016, equation 16; Krissansen-Totton and others 2021, A.2 and Text D), a mantle never over 2000 K (`ROCK_MOLTEN`) nor, cooled under steam, cooler than its ground (chosen for play): shares in E3.
 - Melt a step makes (`gases.md` G3) takes part and takes its oxygen down (chosen for play). Rock that freezes keeps its oxygen; rock melting again brings the solid rock's mean (Krissansen-Totton and others 2021, in their code).
 - The oxygen of its magma and sunk crust (O5) spreads through all its rock (Krissansen-Totton and others 2021, section 2); its gas (`gases.md` G6) takes the redox at which melt at 1473 K holds that ferric (`redoxHeld`; Wordsworth and others 2018, Figure 14). The melt gives back next step the air's oxygen a step loses to space (chosen for play).
 
@@ -86,7 +86,7 @@ In mol a year of hydrogen and of oxygen.
 In `oxygen.test.ts`, by first words:
 
 - "molten rock of the Earth holds": 0.06 of the iron, against the peridotites of Hirschmann (2022, equation 34) at 2173 K and 10^-4.97 to 10^-0.97 bar.
-- "a mantle is molten from its ground": 0.07 to 0.11 of an Earth at 2000 K, 0.4 to 0.8 at 2300, all at 2700. "all the iron of the mantle": 28 to 30 oceans.
+- "a mantle is molten from its ground": 0.07 to 0.11 of an Earth at 2000 K, 0.4 to 0.8 at 2300, all at 2700. "all the iron of the mantle": 28 to 30 oceans. "the melt of Elral's steam twin" (`life.test.ts`): what its coarse step moves, or 2·10^-3 (chosen for play).
 - "air and melt share", "rock that freezes", "a sea that boils": oxygen kept to 10^-6 and 10^-9 of what is given. "a mantle that has taken oxygen": 10^-9 of a decade.
 - "water holds the oxygen": 10^-3 of the logarithm; 1.135 ± 0.01 under 100 bar. "warm water freezes": 10^-3. "a sea as wide as seventy": 0.45 to 0.6 of the oxygen aloft.
 
@@ -109,7 +109,6 @@ Elsewhere:
 
 - A free Venus of the Earth's 3.36 oceans keeps 97.4 bar of oxygen (gate `venus`), Venus at most 1; of 2.5 oceans 42, of 2 to 12.2 oceans 14 to 340 bar. Less water brings too little carbon (`carbon.md` C1); no sourced sink takes tens of bar: its ions, 3 to 6·10^24 a second now (Gillmann and others 2022, section 2.3.1), take some 10^12 years a bar (computed here). How it lost its oxygen is unsettled (E6). Issue #47.
 - Dry crust buried gives reducing gas at the Earth's wet pace (O4): 91 of that Venus's 98 bar of O4 after 133 million years (computed here). Issue #284.
-- Elral (seed 11), molten in its walk 6.6 billion years, 1988 K over a 1325 K solidus, has no melt in its books: `moltenIn` reads a dry 2042 K atop its mantle, over `ROCK_MOLTEN` (O8; computed here). Issue #288.
 - Reducing gas leaves no oxidation in its source (O8), as Krissansen-Totton and others (2021, equation 70) book: 1.68·10^12 mol a year now from a lifeless Earth's melt and serpentine (E1). Issue #279.
 - A lifeless Earth's melt and sulfur give off 0.57·10^12 a year (E1), the Earth's volcanoes 4.8 ± 3.6·10^12 (Kasting 2013). Its volcanoes give 0.15·10^12 mol of sulfur a year, Holland's (2002) 0.3 to 1; his f (Kump and Barley 2007) is −4.2 under an Earth's sea, −0.9 in all, where vents give 1.04 and all volcanoes some 0.69, its gas carrying 14 carbon dioxide a sulfur (E9). Issue #48.
 - Left out: hydrogen of melt whose iron its water makes ferric as it crystallizes, at least 3·10^12 mol a year at ridges now (Worman and others 2020), 0.27 of the reducing gas if added. With or without it the card's Earth keeps under 10^-6 of today's oxygen at every age at detail 1 and 8, K 0.28 to 0.41 from 2.6 billion years ago (computed here); without, it buries 1.9 to 2.1·10^12 mol of carbon a year now, Holland (2002) 10 ± 3.3 (E10). Issue #81.

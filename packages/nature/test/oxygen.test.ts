@@ -73,7 +73,7 @@ test("rock under steam starts to melt cooler, as its melt holds water", () => {
 test("a mantle is molten from its ground down to where its adiabat meets its solidus", () => {
   const mantle = mantleOf(solidOf(EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
   assert.ok(mantle !== null);
-  const share = (heat: number) => moltenIn(mantle, heat) / MANTLE;
+  const share = (heat: number) => moltenIn(mantle, heat, 0, 0, 0) / MANTLE;
   assert.equal(share(1300), 0);
   assert.ok(between(share(1600), 0.02, 0.05), `${share(1600)}`);
   assert.ok(between(share(2000), 0.07, 0.11), `${share(2000)}`);
@@ -82,7 +82,46 @@ test("a mantle is molten from its ground down to where its adiabat meets its sol
   const light = 0.107 * EARTH_MASS;
   const mars = mantleOf(solidOf(light, { iron: 0.24, rock: 0.76, ice: 0 }).layers);
   assert.ok(mars !== null);
-  assert.ok(moltenIn(mars, 2000) / (0.76 * light) > 4 * share(2000));
+  assert.ok(moltenIn(mars, 2000, 0, 0, 0) / (0.76 * light) > 4 * share(2000));
+});
+
+test("the melt of the Earth's dry mantle grows by no more than a twentieth of the mantle over 10 K of its warmth", {
+  todo: "it melts 0.151 of itself at 2220 K and 0.689 at 2230 K, as its adiabat jumps with the density of rock at its changes of phase: issue #306, heat.md, Known wrong",
+}, () => {
+  const mantle = mantleOf(solidOf(EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
+  assert.ok(mantle !== null);
+  for (let heat = 1400; heat < 2700; heat += 10) {
+    const grown = (moltenIn(mantle, heat + 10, 0, 0, 0) - moltenIn(mantle, heat, 0, 0, 0)) / MANTLE;
+    assert.ok(grown <= 0.05, `${heat}: ${grown}`);
+  }
+});
+
+test("a mantle melts from a ground as hot as the melting point the walk reads, wet under steam and dry under air", () => {
+  for (const earths of [1, 2.29]) {
+    const mantle = mantleOf(
+      solidOf(earths * EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers,
+    );
+    assert.ok(mantle !== null);
+    for (const [press, steam] of [
+      [0, 0],
+      [1e7, 0],
+      [1e7, 1e5],
+      [1e8, 1e8],
+      [1e9, 1e9],
+      [7e9, 7e9],
+    ]) {
+      const melts = meltingAt(press, steam);
+      const at = `${earths}: ${press} ${steam}`;
+      assert.ok(moltenIn(mantle, 1000, melts * (1 + 1e-6), press, steam) > 0, at);
+      assert.equal(moltenIn(mantle, 1000, melts * (1 - 1e-6), press, steam), 0, at);
+    }
+    for (const steam of [1e8, 1e9, 7e9]) {
+      const ground = meltingAt(steam, 0) + 100;
+      assert.ok(
+        moltenIn(mantle, 1000, ground, steam, steam) > moltenIn(mantle, 1000, ground, steam, 0),
+      );
+    }
+  }
 });
 
 test("all the iron of the mantle of an Earth ferric holds the oxygen of twenty-nine oceans", () => {

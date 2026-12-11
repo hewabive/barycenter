@@ -137,11 +137,11 @@
     "Norath 1.1": ["steam world", 1309, 80.9, 0.0432, 12.9, 4.15, 63.9, 0, 0, 0],
     "Norath 1.15": ["steam world", 1397, 79.5, 0.0436, 13.4, 7.54, 58.5, 0, 0, 0],
     "Hal 0.01": ["steam world", 1870, 17000, 0.646, 177, 0, 16800, 0, 0, 0],
-    "Hal 0.1": ["steam world", 1827, 16300, 0.632, 174, 3.31, 16100, 0, 0, 0],
+    "Hal 0.1": ["steam world", 1827, 16300, 0.632, 174, 0, 16100, 0, 0, 0],
     "Moliis": ["steam world", 1896, 14800, 1.42, 240, 6340, 8240, 0, 0, 0],
     "Nomion": ["steam world", 1994, 49200, 2.07, 275, 12600, 36300, 0, 0, 0],
     "Vivem": ["veiled world", 1574, 8400, 0.354, 64, 5240, 3090, 0, 0, 0],
-    "Elves": ["ocean world", 340.8, 632, 2.55, 2.89, 626, 0.175, 1, 0, 0],
+    "Elves": ["living world", 346.2, 5.8, 2.68, 2.9, 0, 0.219, 1, 0, 0.00134],
     "Hashal": ["veiled world", 1833, 111000, 23.4, 2710, 98700, 9800, 0, 0, 0],
     "Rimith": ["living world", 239.1, 0.879, 0.152, 0.726, 0, 0.000393, 0.168, 0.832, 0.0000481],
     "Nomir": ["ice world", 159.5, 0, 0, 0, 0, 0, 0, 1, 0],
@@ -188,8 +188,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["6dcffa57d67e2c971b0acd31f195cd19c374a7d0bdf1a8524fd055563e79ce77"],
-    "with ages and stars": ["8e326f9c80ecacdb1fca2810b0cf9a89e55a7f22b810c85277f9d943f4a7909b"],
+    "sketches": ["3dd85815fd267eb5af60f4afc41bbc82eb943af92304b7905faa222b5e47cf60"],
+    "with ages and stars": ["221161a55cbbaf1cbe6439f228a19a9c503305eb1da7638d46779ca0e35dee45"],
     "solar runs": ["e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee"]
   }
 }
