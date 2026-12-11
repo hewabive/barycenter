@@ -3,13 +3,20 @@
 The model of nature behind the generator of star systems: what it makes, by which rules and numbers, what it leaves out. Each number says where it comes from: a published work, cited by authors and year and listed in [sources.md](../sources.md), a check against known bodies, a row of the [gate](../generated/gate.md) or [solar](../generated/solar.md) sheet, "chosen for play", or "unchecked" where its origin is not yet traced. A mark at the end of a sentence covers the numbers of that sentence that have no mark of their own. Constants of nature and what follows exactly from a law need no mark.
 
 - [system](system.md): how a seed makes a system, the stub, laid once and read at an age
-- [star-life](star-life.md): mass, age, stages, remnants, shares, before the main sequence
+- [star-life](star-life.md): mass, age, the main sequence and before it
+- [star-end](star-end.md): the stages after the main sequence, remnants, the spin of giants and white dwarfs, what the life of a star leaves out
+- [star-shares](star-shares.md): names of stars, the shares of stages met
 - [star-inside](star-inside.md): tracks of cores, shells and inertia
-- [star-spin-field](star-spin-field.md): its day, field, wind, ultraviolet light and flares
+- [star-day](star-day.md): its day, by age and temperature and from planets it takes
+- [star-field](star-field.md): its field, wind, ultraviolet light and flares
 - [star-tides](star-tides.md): planets drawn in, what a star takes and loses
 - [growth](growth.md): when a body is whole, what a young system leaves out
 - [impacts](impacts.md): how often bodies strike and what that does
-- [young-disks](young-disks.md): gas taken in, jets, streams, dust and height, the gas in closed form and in one dimension, cut by the tides of a companion
+- [young-disks](young-disks.md): the disk of dust and solids, its height
+- [pair-disks](pair-disks.md): lives of disks in pairs, gas each star takes in, the cut of a companion
+- [jets](jets.md): jets, gas falling onto a young star along its field
+- [disk-gas](disk-gas.md): the gas in closed form, its heat, its life and mass against measured disks
+- [disk-1d](disk-1d.md): the gas in one dimension, the detailed level
 - [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes
 - [migration](migration.md): the torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
@@ -18,14 +25,23 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets, the tie of inner planets to giants and the radii of small planets: the valley, the desert and the spread about the mass
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
-- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, outside 0.1 to 2 Suns or empirically, by the layer, the ladder, the giants in AU, its window and cold planets, belts, free planets and the ledger of each zone, planes, Kozai and Lidov
+- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, outside 0.1 to 2 Suns or empirically, by the layer; free planets and the ledger of each zone
+- [layer-ladder](layer-ladder.md): the layer, the ladder, its belts
+- [empirical](empirical.md): the window of Bryson and others, the giants in AU
+- [cold-planets](cold-planets.md): the cold planets of the empirical layout
+- [planes](planes.md): planes, leans of planets and stars, Kozai and Lidov
+- [targets](targets.md): the targets of issue #33 for giants, cold and thrown-out planets, when a target holds
+- [small-targets](small-targets.md): the targets for small planets, disks, the habitable zone and companions
 - [architecture](architecture.md): a star's inner small planets drawn from the fit to Kepler's, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing, carried to M dwarfs, A stars, iron and companions, read by the layer and the sheets
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit
 - [composition](composition.md): the share of gas and its loss, iron and water gathered
 - [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
-- [heat](heat.md): decay, the walk from birth, left out, when rock melts
+- [heat](heat.md): the walk from birth, what each step keeps
+- [rock](rock.md): decay in rock, when rock melts
+- [heat-checks](heat-checks.md): the walk against the Earth, planets and moons
+- [heat-left-out](heat-left-out.md): what the heat within, the insides of stars, fields and bodies in gas leave out
 - [tide-heat](tide-heat.md): kneading and its yield, ice shells, loose cores
 - [core-field](core-field.md): iron cores, the field of a body
 - [section](section.md): what the cut through a body or a star shows
@@ -35,24 +51,38 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
 - [air-escape](air-escape.md): loss under hard light; [evidence](evidence/air-escape.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
+- [sulfur](sulfur.md): the sulfur of melt, pyrite and sulfate; evidence with oxygen
+- [sinks](sinks.md): oxygen molten rock and the sea take, which rock takes part; evidence with oxygen
 - [methane](methane.md): held for a rate, its escape, the light that breaks it, the oxygen that burns it and what rock gives; [evidence](evidence/methane.md)
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water
-- [steam](steam.md): the runaway, when ice opens, ground under steam, when it ends
+- [steam](steam.md): when ice opens, when steam ends
+- [runaway](runaway.md): the light at which a body runs away
+- [steam-ground](steam-ground.md): ground under steam, its checks
+- [deep-water](deep-water.md): heat from below through steam, the heat of deep water
+- [steam-air](steam-air.md): the air of steam as drawn
 - [moist-leak](moist-leak.md): water lost past the cold trap
 - [warmth](warmth.md): pressure, balance, heat of the body and the sky, hot ground that shines out; [evidence](evidence/warmth.md)
 - [albedo](albedo.md): light sent back, scattering, cloud of acid, light oxygen takes; [evidence](evidence/albedo.md)
 - [greenhouse](greenhouse.md): what each gas holds, and its checks; [evidence](evidence/greenhouse.md)
 - [sea](sea.md): when there is sea, the land it leaves, salt; [evidence](evidence/sea.md)
-- [bands](bands.md): light, heat and the year by latitude or angle from the star
-- [frost](frost.md): gas that lies on the ground, caps, glaciers, clathrate
+- [bands](bands.md): bands by latitude or angle from the star, their light, what is kept
+- [band-year](band-year.md): the year of a band, the coldest band
+- [band-heat](band-heat.md): heat between bands, air of steam, checks
+- [held-bands](held-bands.md): bodies held by their star, their nights
+- [frost](frost.md): gas that lies on the ground, clathrate, its light, frost of a season
+- [caps](caps.md): caps and glaciers, their spread, seas of other gases, checks
 - [ice](ice.md): frozen sea, snow, ice without air, its colour
 - [cloud-deck](cloud-deck.md): cloud under the star of a slow body
 - [rain](rain.md): rain, runoff and the classes of climate
 - [moons](moons.md): which are born, what they are made of, their first orbits
 - [giant-impacts](giant-impacts.md): what an impact leaves, how planets are finished, their spin
-- [moon-tides](moon-tides.md): paths, yield of gas, momentum of a planet and its moon, losses
-- [moon-resonances](moon-resonances.md): order, capture, heat of caught moons
-- [rings](rings.md): rings, the moons they gather, young disks
+- [moon-tides](moon-tides.md): paths, momentum of a planet and its moon, losses
+- [gas-yield](gas-yield.md): the yield of bodies in gas to their moons and their star
+- [moon-resonances](moon-resonances.md): order, capture
+- [caught-moons](caught-moons.md): where caught moons lie, their heat, when they leave
+- [rings](rings.md): rings, belts
+- [ring-moons](ring-moons.md): the moons rings gather
+- [planet-disks](planet-disks.md): disks of young planets
 - [spin-lock](spin-lock.md): one day per body, braking, resonances of spin, rounding
 - [life](life.md): when life begins, ends and comes back, the record a body keeps; [evidence](evidence/life.md)
 - [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given, its runs and scores; [evidence](evidence/solar-system.md)

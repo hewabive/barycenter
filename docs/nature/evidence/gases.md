@@ -20,7 +20,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - It starts cooler, warms under its lid to about 1900 K by 0.5 billion years and melts from its start, some ten km³ a year at first and none from about 1.4; it has made two thirds of its crust by 0.5 and nearly all by 1.0 (computed here).
 - Its crust is as thick as that of Mars and holds a little more of its heat sources (computed here); that of Mars is 30 to 72 km on the mean with 30 to 70 percent of them (Wieczorek and others 2022) and 13 times as rich in them as the mantle it came from, 55 to 70 percent (Knapmeyer-Endrun and others 2021). As the mantle that rises gives up nearly all its heat sources to a small share of melt, so much rising leaves too few in the mantle.
 - Grott and others (2011) and Morschhauser and others (2011) make over 3 km³ a year at first and next to none after 1.3 to 2.4 billion years (Lammer and others 2013), four fifths of the crust within 500 million years (Morschhauser and others 2010), and give off next to nothing after 3.5 to 2 billion years ago (Grott and others 2011).
-- The best fit of Morschhauser and others (2011) makes 59 km of crust, 93 percent within 500 million years, and stops at 970 million years. Here Mars stops some 0.4 billion years later and makes its crust later, as it starts with none and its rock is stiffer (`../heat.md`).
+- The best fit of Morschhauser and others (2011) makes 59 km of crust, 93 percent within 500 million years, and stops at 970 million years. Here Mars stops some 0.4 billion years later and makes its crust later, as it starts with none and its rock is stiffer (`../heat-left-out.md`).
 
 ## E4 Mercury (G2 to G4)
 

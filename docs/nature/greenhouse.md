@@ -1,7 +1,7 @@
 # What each gas holds
 
 Owns: the depth each gas of the air adds to the heat it holds; the light taken in aloft and what it does to the ground; the checks of the warmth of known bodies and of published models.
-Not here: the balance, pressure, hot ground that shines out `warmth.md`; light sent back, light oxygen takes `albedo.md`; what stays in the air and the steam over a sea `vapor.md`; ground under runaway steam `steam.md`; what carbon stands in the air `carbon.md`; hydrogen left in it `oxygen.md` O12; the cold trap `moist-leak.md`; nights and frost `bands.md`, `frost.md`.
+Not here: the balance, pressure, hot ground that shines out `warmth.md`; light sent back, light oxygen takes `albedo.md`; what stays in the air and the steam over a sea `vapor.md`; ground under runaway steam `steam-ground.md`; what carbon stands in the air `carbon.md`; hydrogen left in it `oxygen.md` O12; the cold trap `moist-leak.md`; nights and frost `held-bands.md`, `frost.md`.
 Comparisons, E1 to E11: `evidence/greenhouse.md`.
 Code: `packages/nature/src/physics.ts` (`warmed`, `wideOf`, `pairedDepth`, `oxygenDepth`, `carbonDepth`, `carbonAmount`, `crowded`, `reckonedClimate`).
 Tests: `packages/nature/test/world.test.ts`, `steam.test.ts`, `bands.test.ts`, `nights.test.ts`; gate `solar`, `venus`, `twins` (`rows.ts`).
@@ -11,7 +11,7 @@ Tests: `packages/nature/test/world.test.ts`, `steam.test.ts`, `bands.test.ts`, `
 ### H1 Depth (`warmed`)
 
 - The fourth power of the ground is what the light taken in and the heat of the body alone would keep, times 1 + ¾τ, as a gray air of depth τ in balance does (`warmth.md` T2). τ is the sum of what the gases below add, each by the pressure it adds. The path of a gas is its pressure times the pull of the Earth over that of the body, as the column of a gas is its pressure over the pull (Jeevanjee and others 2021). Pressures are in atmospheres unless a rule says bar.
-- Water counts only where its steam has not run away (`steam.md`).
+- Water counts only where its steam has not run away (`runaway.md`).
 
 ### H2 Water, methane and ammonia (`LINES`)
 
@@ -75,13 +75,13 @@ In `steam.test.ts`:
 
 Outside 10 percent of one work, where other works or our columns spread as much: Proxima b under 10 bar of oxygen over a sea and 90 bar, TRAPPIST-1 under 100 bar of oxygen, dry carbon dioxide of 6 bar on Proxima b (E6), 10 bar of nitrogen around a red dwarf (E3), the light for a sea at 2600 K (E10).
 
-Gate `solar`: the Earth with life 285 to 291 K, without 285 to 325 (`evidence/carbon.md` E9), Mars 210 to 220, Titan 65 to 100; `venus` "free 3.36 oceans" 690 to 780, the Earth's water for its mass (E9 there). The power 0.3, ammonia, nitrogen over the whole range, the 6.8 of H9 and young Mars (E11, inside 10 percent): none. Triton and Pluto are checked with their frost (`frost.md`).
+Gate `solar`: the Earth with life 285 to 291 K, without 285 to 325 (`evidence/carbon.md` E9), Mars 210 to 220, Titan 65 to 100; `venus` "free 3.36 oceans" 690 to 780, the Earth's water for its mass (E9 there). The power 0.3, ammonia, nitrogen over the whole range, the 6.8 of H9 and young Mars (E11, inside 10 percent): none. Triton and Pluto are checked with their frost (`caps.md`).
 
 ## Known wrong
 
 - 0.0068 bar of carbon dioxide keeps an Earth at 273 K under 0.8 of the light of the Sun now, where von Paris and others (2008) need 0.019 bar, more than the factor of two of `../aims.md` (E11). Issue #66.
 - Thin water vapor holds too much heat over a frozen world. Issue #58.
-- Carbon dioxide of 1 and 10 bar under steam warms less than Turbet and others (2021) find (`steam.md`). Issue #60.
+- Carbon dioxide of 1 and 10 bar under steam warms less than Turbet and others (2021) find (`steam-ground.md`). Issue #60.
 
 ## Left out
 

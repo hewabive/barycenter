@@ -19,7 +19,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - The heat of what falls on a growing moon is left out (W2), as beyond 300 thousand years of growth the warmth around it decides far more (Bierson and Nimmo 2020).
 - A moon like Europa keeps its ice here beyond 1.15 AU of a Sun, where Lehmer and others (2017) find it lasts a billion years beyond 1.49 AU with a Bond albedo of 0.2 and beyond 0.74 with 0.8. A growing moon keeps its ice under a disk below about 250 K and loses it all above about 300 K (Bierson and Nimmo 2020, read off their figure).
 - Moons of Jupiter as laid: whenever Jupiter is whole Io has no water; Ganymede and Callisto keep all they are drawn with, 0.3 to 0.65 of their mass where about half is measured (Ronnet and others 2017); so does Europa, as Bierson and others (2023) find under the light Jupiter has as it is whole. Its 8 percent (Ronnet and others 2017) calls for losing most of its ice under a warmer disk (Bierson and Nimmo 2020) or water its rock gives up later (Bierson and others 2023). Not run again here.
-- Moons born with Saturn keep their ice from the orbit of Tethys out, and at those of Mimas and Enceladus lose it whenever Saturn is whole, where those moons are icy; the moons its ring gathers long after, as Charnoz and others (2011) and Salmon and Canup (2017) have them, keep it (`../rings.md`). Not run again here.
+- Moons born with Saturn keep their ice from the orbit of Tethys out, and at those of Mimas and Enceladus lose it whenever Saturn is whole, where those moons are icy; the moons its ring gathers long after, as Charnoz and others (2011) and Salmon and Canup (2017) have them, keep it (`../ring-moons.md`). Not run again here.
 
 ## E4 Hard light and dragging (W3, W4)
 

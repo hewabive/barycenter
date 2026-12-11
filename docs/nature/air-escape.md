@@ -1,7 +1,7 @@
 # Heavy air lost to space
 
 Owns: the heavy air of a solid body formed inside the frost line, all of it but water, hydrogen and helium, lost as the hard light of its stars heats the top of its air; how that light is shared with the hydrogen.
-Not here: gas a wind of its own takes at once `gases.md` G9; hydrogen and what it drags `water.md` W3, W4; the leak past the cold trap `moist-leak.md`; hard light of a star `star-spin-field.md`; oxygen taken by rock `oxygen.md`; nitrogen and carbon given off `nitrogen.md`, `carbon.md`; what lies on the ground `frost.md`; bodies from beyond the frost line `gases.md` G10.
+Not here: gas a wind of its own takes at once `gases.md` G9; hydrogen and what it drags `water.md` W3, W4; the leak past the cold trap `moist-leak.md`; hard light of a star `star-field.md`; oxygen taken by rock `oxygen.md`, `sinks.md`; nitrogen and carbon given off `nitrogen.md`, `carbon.md`; what lies on the ground `frost.md`; bodies from beyond the frost line `gases.md` G10.
 Comparisons, E1 to E5: `evidence/air-escape.md`. Counts: `../generated/census.md`, `dioxide-0.1`, `thin`, `barren`.
 Code: `packages/nature/src/physics.ts` (`fledBetween`, `shoreOf`, `cooledOf`, `fledApart`), `water.ts` (`spareOf`), `shaped.ts` (`fleeOf`).
 Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`; gate `measured`, `solar`, `venus` (`rows.ts`).

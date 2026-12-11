@@ -1,7 +1,7 @@
 # Warmth of a body: balance
 
 Owns: the pressure of air; the balance that sets the mean temperature of a solid body; the heat of the body and of the sky in it; hot ground that shines out; how the balance is found.
-Not here: light sent back, and what oxygen takes of it `albedo.md`; what each gas holds `greenhouse.md`; light received `light.md`; heat that leaves the rock `heat.md`; what stays in the air `vapor.md`; warmth by latitude, year and night `bands.md`; runaway and ground under steam `steam.md`; frost `frost.md`; sea `sea.md`; ice under its own vapor `ice.md`; bodies of gas `gas-bodies.md`.
+Not here: light sent back, and what oxygen takes of it `albedo.md`; what each gas holds `greenhouse.md`; light received `light.md`; heat that leaves the rock `heat.md`; what stays in the air `vapor.md`; warmth by latitude, year and night `bands.md`, `band-year.md`, `held-bands.md`; runaway and ground under steam `runaway.md`, `steam-ground.md`; frost `frost.md`; sea `sea.md`; ice under its own vapor `ice.md`; bodies of gas `gas-bodies.md`.
 Comparisons, E1 to E5: `evidence/warmth.md`. Counts: `../generated/census.md`.
 Code: `packages/nature/src/physics.ts` (`climateOf`, `reckonedClimate`, `bareClimate`, `shoneGround`, `passingThrough`, `heldHeat`), `steam.ts` (`reachedUnder`), `warmed.ts` (`warmedOf`).
 Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gate `solar`, `venus`, `twins` (`rows.ts`).
@@ -18,9 +18,9 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 - A solid body is gray, and what it sends out less what it takes of the sky is the light it takes in and the heat it gives off. T⁴ is those two over the constant of Stefan and Boltzmann, times the 1 + ¾τ of its gases (`greenhouse.md` H1; under light taken aloft H7), plus T₀⁴. With thin air or none the two are also over the share of a black body that its frost sends out (`frost.md`); under thick air that share counts as one.
 - T₀ is the microwave background, 2.72548 K (`SKY_HEAT`; Fixsen 2009, read in the abstract).
 - The light is that of its stars over the whole surface, less what is sent back (`albedo.md`).
-- Gases hold the heat of a body as they hold its light, and nothing of the sky, as a body in a bath as warm as itself stays so under any air (derived). Under runaway steam that heat passes by the rule of `steam.md` and is not counted with the light as well.
+- Gases hold the heat of a body as they hold its light, and nothing of the sky, as a body in a bath as warm as itself stays so under any air (derived). Under runaway steam that heat passes by the rule of `deep-water.md` and is not counted with the light as well.
 - It is reckoned first as over a sea, and without one if no sea comes of that (`sea.md` S1). A body that has run away is reckoned only under its steam.
-- What leaves its top, the light it takes in and the heat it gives off, under runaway steam what the steam lets through at its ground (`steam.md`), is kept as the heat at which it radiates (`radiant`) and lights what circles it (`light.md`). A body without air keeps none: its ground is that heat. The Earth radiates at 254.5 K, 237.7 W/m², where 238.5 W/m² is measured (Goldblatt and others 2013).
+- What leaves its top, the light it takes in and the heat it gives off, under runaway steam what the steam lets through at its ground (`deep-water.md`), is kept as the heat at which it radiates (`radiant`) and lights what circles it (`light.md`). A body without air keeps none: its ground is that heat. The Earth radiates at 254.5 K, 237.7 W/m², where 238.5 W/m² is measured (Goldblatt and others 2013).
 
 ### T3 The heat of a body (`warmedOf`)
 
@@ -38,7 +38,7 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 - The lesser of that and of the gains of `greenhouse.md` counts, as those are set by whole bodies, Venus among them, whose heat leaves by every way it has (chosen for play).
 - 1.5 µm is our fit to columns of dry carbon dioxide of 1000 and 3000 bar (E1).
 - What steam of a sea or hydrogen over it take between 0.7 and 1.5 µm does not count as open (`passingThrough`). 0.7 µm is the edge at which the grounds of Selsis and others (2023) under 270 bar of steam would balance so, 0.62 to 0.86 µm at 1000 W/m² or more, around stars of 4400 to 7000 K (computed here).
-- Steam leaves open 1/(1 + (p/5 bar)^1.1) of the light between them (`REACHED`; `steam.md`), p times the pull of the Earth over that of the body. Runaway steam has its own rule instead and does not count here.
+- Steam leaves open 1/(1 + (p/5 bar)^1.1) of the light between them (`REACHED`; `steam-ground.md`), p times the pull of the Earth over that of the body. Runaway steam has its own rule instead and does not count here.
 - Hydrogen leaves 1/(1 + (p/4.5 bar)²) (`OPEN_CLOSED`), p times the root of that ratio of pulls, as its pairs take light of 1.1 to 1.3 µm once (a depth of one) under 3 to 5 bar at 600 to 1500 K (computed here from the pairs of Karman and others 2019, which end at 1 µm; unchecked beyond).
 
 ### T6 How the balance is found (`CLIMATE_EXACT`, `CLIMATE_LEAP`)

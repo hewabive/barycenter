@@ -1,6 +1,6 @@
 # The architecture of planets
 
-`innerOf` in `architecture.ts` draws a star's small planets inside 300 days by HM-C of He and Ford (2026), Run 1, on the AMD-stable orbits of He and others (2020), `giantsOf` its giants by radial velocity and `freeOf` its free planets by microlensing, carried to other stars, metals and companions, on streams of their own by zone, class and slot (`LAYER_SALT`), each marked fit, carried or unread (`groundsOf`). [layout](layout.md) reads them in its layer.
+`innerOf` in `architecture.ts` draws a star's small planets inside 300 days by HM-C of He and Ford (2026), Run 1, on the AMD-stable orbits of He and others (2020), `giantsOf` its giants by radial velocity and `freeOf` its free planets by microlensing, carried to other stars, metals and companions, on streams of their own by zone, class and slot (`LAYER_SALT`), each marked fit, carried or unread (`groundsOf`). [layer-ladder](layer-ladder.md) reads them in its layer.
 
 ## A star and its clusters
 
@@ -59,7 +59,7 @@
 
 - `giantsOf` draws giants of 30 to 6000 Earths (`GIANT_MASSES`), their number by Poisson; the layer keeps them wherever they lie, with inner planets under 30 Earths.
 - Orbits follow the broken power law in ln a of Fulton and others (2021, equation 5 and table 1), the power −0.86 times 1 − e^−(a/3.6 AU)^1.59 (`GIANT_ORBITS`): 33.5 giants a hundred Suns at 0.03 to 30.7 AU (`GIANTS_A_STAR`, their figure 2 summed), carried, marked, to 100 AU, held by their figure 9 against imaging.
-- In the empirical layout alone it lies in AU round a star of any mass, as surveys measure it, by Montet and others (2014), Wolthoff and others (2022), Kennedy and Kenyon (2008) and Fulton and others (2021) ([layout](layout.md), Giants of the empirical layout); in the process layout where the star gives the Sun's light (issue #204).
+- In the empirical layout alone it lies in AU round a star of any mass, as surveys measure it, by Montet and others (2014), Wolthoff and others (2022), Kennedy and Kenyon (2008) and Fulton and others (2021) ([empirical](empirical.md), Giants of the empirical layout); in the process layout where the star gives the Sun's light (issue #204).
 - Masses lie flat in ln M to 949 Earths, above it at 0.43 of that level, their figure 6's bin above over the mean below (`MASS_BINS`).
 - Stars with a giant inside 2.5 AU pulling over 20 m/s (`JOHNSON_COUNT`) go as their mass to the power 1 and 10 to 1.2 times their iron (`JOHNSON_POWERS`; Johnson and others 2010, equation 1), the rate over the share of drawn giants so counted, laid as the layout lays them, over a Sun's (derived here).
 - Above 1.68 Suns the mass's factor falls as the bell of Wolthoff and others (2022, equation 6), spread 0.70 Suns (`WOLTHOFF_BELL`), joined at its peak, contested by Ghezzi and others (2018); carried outside 0.2 to 3 Suns and iron −0.5 to 0.55 (`GIANT_FIT`); S_bin thins it.
@@ -68,7 +68,7 @@
 
 ## Free planets
 
-- `freeOf` draws planets free or beyond 10 AU (`FREE_WIDE`), as Sumi and others (2023, section 4.3) count them, by their equation 15: 2.18 (+0.52/−1.40) a star and dex at 8 Earths, falling as the mass to the power 0.96 (+0.47/−0.27) (`FREE_LAW`), from 10⁻⁶ to 0.02 Suns (`FREE_SUNS`), 21 (+23/−13) a star. No read work ties the count to the star: all draw alike (chosen for play; [layout](layout.md), T12).
+- `freeOf` draws planets free or beyond 10 AU (`FREE_WIDE`), as Sumi and others (2023, section 4.3) count them, by their equation 15: 2.18 (+0.52/−1.40) a star and dex at 8 Earths, falling as the mass to the power 0.96 (+0.47/−0.27) (`FREE_LAW`), from 10⁻⁶ to 0.02 Suns (`FREE_SUNS`), 21 (+23/−13) a star. No read work ties the count to the star: all draw alike (chosen for play; [targets](targets.md), T12).
 - Each dex draws a count by Poisson, each slot a mass; planets thrown out or bound beyond 10 AU fill the first slots, a free planet, never shaped, each left; more are kept.
 
 ## How close is close enough
@@ -79,5 +79,5 @@
 - Iron moves planets under 10 days within the errors of Petigura and others (2018) from −0.3 to 0.3; at 0.4 hot sub-Neptunes are 2.8 times the fit's, the weight asking 3.3, 0.94 over the field, super-Earths 0.99. S_bin is met at 10 AU.
 - In `nbody.ts` over 100 000 turns of the innermost body the layer's systems lose a body across 300 days about as rarely as the ladder's.
 - Round a Sun giants number 12.8 and 6.7 a hundred stars at 2 to 8 and 8 to 32 AU, Fulton and others (2021) 14.1 (+2.0/−1.8) and 8.9 (+3.0/−2.4); hot Jupiters 1.0 percent, Wright and others (2012) 1.2 ± 0.38.
-- In the empirical layout they are held by the star's mass to Montet and others (2014), Bryant and others (2023), Johnson and others (2010) and Wolthoff and others (2022), not to Nielsen and others (2019) ([layout](layout.md), Giants of the empirical layout).
+- In the empirical layout they are held by the star's mass to Montet and others (2014), Bryant and others (2023), Johnson and others (2010) and Wolthoff and others (2022), not to Nielsen and others (2019) ([empirical](empirical.md), Giants of the empirical layout).
 - Not held here: planets under 3 days and, round M dwarfs, their sizes; the sheets' rows: [transits](transits.md).

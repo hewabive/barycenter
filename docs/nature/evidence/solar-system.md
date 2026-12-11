@@ -52,7 +52,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 - J5, the tide heat of Io: 0.93 to 1.05·10^14 W (Lainey and others 2009; Veeder and others 2012); 2·10^13 to 4·10^14 W (chosen for play); C.
 - J6, Io and Europa, and Europa and Ganymede, caught at 2:1 (unchecked); CS, as R0 to R6 start them so. J7, Io moving in now (Lainey and others 2009); H.
 - J8, the ice over the sea of Europa: 29 ± 10 km (Levin and others 2026); 10 to 70 km (chosen for play); C. J9, a field of Ganymede (unchecked); a stirred core; C.
-- J10, the moment of inertia of Callisto: 0.355 (Schubert and others 2004); 0.33 to 0.37 (chosen for play); C; its rock and ice part wholly here (`../heat.md`).
+- J10, the moment of inertia of Callisto: 0.355 (Schubert and others 2004); 0.33 to 0.37 (chosen for play); C; its rock and ice part wholly here (`../heat-left-out.md`).
 - J11, the air of Io, Europa, Ganymede and Callisto: none (unchecked); each under 10^-6 bar (chosen for play); CS.
 
 ## Venus

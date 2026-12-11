@@ -1,0 +1,45 @@
+# Sinks of oxygen
+
+The oxygen of the air that molten rock and the sea take and give back, and which rock takes part, in the balance of [oxygen](oxygen.md) O1. Comparisons: `evidence/oxygen.md`.
+
+## Rules
+
+### O7 Molten rock takes oxygen (`ferricOf`, `oxygenIn`, `oxygenShared`)
+
+- Air and molten rock share oxygen under its pressure, the rock at its ground's heat, as it froze that step or as its last impact's heat holds it (`meltUnder`). Its ferric share is Hirschmann's (2022, equation 21, table 2) fit to 478 silicate liquids at 1468 to 2197 K and 1 bar, with the peridotites of Sossi and others (2020), for rock like the Earth's (McDonough and Sun 1995), its composition giving −116 K of his 4158 over the heat (`FERRIC_WARM`; derived here).
+- Shares in E3, often past his heats and pressures. Pressure on the liquid and dense oxygen's fugacity nearly cancel, left out (chosen for play; E4).
+- The rock starts with the ferric share its redox (`gases.md` G6) gives at 1473 K (`DEGASSING`, `laidFerric`), 0.013 to 0.16 (derived here), never giving off more oxygen than it took. All the iron of an Earth's rock, 6.26 percent (`MANTLE_IRON`; McDonough and Sun 1995, as Claire and others 2006 give it), holds the oxygen of 29 oceans once ferric.
+
+### O8 Which rock takes part (`meltUnder`, `moltenIn`, `pooledOf`)
+
+- The ground is molten in its last magma ocean, under its last impact's steam (`growth.md`, `magmaAt`); else, an impact's heat gone within a million years (Zahnle and others 2007), while the walk's is as hot as rock starts melting (`rock.md`, "When rock melts"): under steam at a step's start, dry the step before's.
+- Through that ocean all rock takes part, as its carbon (`carbon.md` C2); else all above where its adiabat, from the hotter of mantle and ground, meets that melting point at the pressure on its ground and of its rock alone above, wet to its foot under steam (Schaefer and others 2016, equation 16; Krissansen-Totton and others 2021, A.2 and Text D), a mantle never over 2000 K (`ROCK_MOLTEN`) nor, cooled under steam, cooler than its ground (chosen for play): shares in E3.
+- Melt a step makes (`gases.md` G3) takes part and takes its oxygen down (chosen for play). Rock that freezes keeps its oxygen; rock melting again brings the solid rock's mean (Krissansen-Totton and others 2021, in their code).
+- The oxygen of its magma and sunk crust (`oxygen.md` O5) spreads through all its rock (Krissansen-Totton and others 2021, section 2); its gas (`gases.md` G6) takes the redox at which melt at 1473 K holds that ferric (`redoxHeld`; Wordsworth and others 2018, Figure 14). The melt gives back next step the air's oxygen a step loses to space (chosen for play).
+
+### O9 Gas that reduces over a melt (`oxygenShared`)
+
+- Lava then takes none of its own. The share 1 − (p₀/p)^½ of the reducing gas takes that of melt and air, the rest staying hydrogen, p the oxygen's pressure and p₀ (`ferricBars`) that at which the rock holds its first ferric (derived here; E3).
+
+### O10 Sea (`oxygenInSea`, `henryOf`, `waterFrozen`, `seaHeld`)
+
+- Open water and air share oxygen by Henry's law at the ground's heat, 1.27·10^-3 mol/kg/bar at 298 K, by IAPWS guideline G7-04 for 274 to 617 K, as at 616.52 K (`HENRY_MOST`) beyond (chosen for play); less under pressure, oxygen taking 31.7 cm³/mol (`OXYGEN_SWELL`) in water (Bittig and others 2018, after Enns and others 1965). Dense oxygen's fugacity is left out (chosen for play; E5).
+- Only liquid holds it: the sea counts down to where water as warm as its surface freezes, 0.63 GPa at 273 K, 2.2 at 355, 13 at 647 (`ICE_SIX`, `ICE_SEVEN`; Wagner and others 2011, as IAPWS R14-08 gives it, equations 4 and 5), as rich all through (chosen for play).
+- Its ground and open water are the step before's; it gives all back boiling or freezing over (chosen for play).
+
+## How close is close enough
+
+In `oxygen.test.ts`, by first words:
+
+- "molten rock of the Earth holds": 0.06 of the iron, against the peridotites of Hirschmann (2022, equation 34) at 2173 K and 10^-4.97 to 10^-0.97 bar.
+- "a mantle is molten from its ground": 0.07 to 0.11 of an Earth at 2000 K, 0.4 to 0.8 at 2300, all at 2700. "all the iron of the mantle": 28 to 30 oceans. "the melt of Elral's steam twin" (`life.test.ts`): what its coarse step moves, or 2·10^-3 (chosen for play).
+- "air and melt share", "rock that freezes", "a sea that boils": oxygen kept to 10^-6 and 10^-9 of what is given. "a mantle that has taken oxygen": 10^-9 of a decade.
+- "water holds the oxygen": 10^-3 of the logarithm; 1.135 ± 0.01 under 100 bar. "warm water freezes": 10^-3. "a sea as wide as seventy": 0.45 to 0.6 of the oxygen aloft.
+
+## Known wrong
+
+- Reducing gas leaves no oxidation in its source (O8), as Krissansen-Totton and others (2021, equation 70) book: about 2·10^12 now from a lifeless Earth's melt and serpentine (E1). Issue #279.
+
+## Left out
+
+- Oxygen a crust under the sea takes, melt holds as molecules or the metal of a core takes: unmeasured.

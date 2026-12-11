@@ -456,7 +456,7 @@ test("rare bodies turn up among many systems", () => {
 });
 
 test("lava lies on some bodies among many systems, in few of them", {
-  todo: "134 of seeds 1 to 300 have a body with more than 0.02 of its ground molten, against at most 110: issue #201, heat.md, Known wrong",
+  todo: "134 of seeds 1 to 300 have a body with more than 0.02 of its ground molten, against at most 110: issue #201, rock.md, Known wrong",
 }, () => {
   const systems = Array.from({ length: 300 }, (_, seed) => sketched(seed + 1, { star: null }));
   const molten = systems.filter((system) =>

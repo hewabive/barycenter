@@ -21,7 +21,7 @@ Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`; gate `solar`, `ven
 
 - It sends back as a layer that only scatters, over a black ground and in two streams (Pierrehumbert 2010, as written by Graham and Pierrehumbert 2020), weighed over the light of a black body, which our fit (`SCATTER_CURVE`) follows within 0.003 from a depth of 0.003 to 100. Over a ground that sends back 0.3 the two add as reflecting layers do.
 - Only what an air scatters beyond the air of the Earth brightens a body, as its 0.3 holds that already (chosen for play).
-- A sea keeps the 0.3 of its cloud and ground whatever steam is over it, as the runaway of Leconte and others (2013) holds already how it darkens (`steam.md`), so only what its air adds counts.
+- A sea keeps the 0.3 of its cloud and ground whatever steam is over it, as the runaway of Leconte and others (2013) holds already how it darkens (`runaway.md`), so only what its air adds counts.
 
 ### L4 The colour of the star (`tintOf`)
 
