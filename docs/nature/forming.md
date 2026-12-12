@@ -12,7 +12,7 @@ Tests: `packages/nature/test/forming.test.ts`; the [sheet](../generated/forming.
 ## What they share
 
 - One disk of planetesimals, laid as in [cores](cores.md), feeds them all. A core takes from the mean surface of its zone, 5 Hill radii a side, less what every core has taken there; where two zones overlap they are parted at (a₂√M₁ + a₁√M₂)/(√M₁ + √M₂), a₁ and M₁ the inner core's orbit and mass, so no two cores feed at one place (Emsenhuber and others 2021a, their equations 67 and 75 to 78).
-- What is taken is kept on 512 cells even in the logarithm from half the inner edge to twice the wider of the gas and the planetesimals, spread over a zone's cells by what each holds (chosen for play); in a step a core gets no more than they hold.
+- What is left is kept on 512 cells even in the logarithm from half the inner edge to twice the wider of the gas and the planetesimals (chosen for play). A step thins each cell's part in its zone as the zone thins in [cores](cores.md), the faster as neighbours cut it (derived here).
 - A core takes its gas from what the disk carries in, 3πνΣ, and those inside see the surface less by the shares taken outside them (derived here), as NGPPS takes a planet's gas out of its disk (Emsenhuber and others 2021a, their equation 56).
 - Each core takes its share of the flux of pebbles that reaches it, and inside it the flux is less by that share; inside a core at its isolation mass none passes (Lambrechts and others 2019, their section 2.5; Izidoro and others 2021, their equation 17).
 

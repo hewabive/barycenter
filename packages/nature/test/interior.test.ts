@@ -316,7 +316,7 @@ test("a steam world read just after the last step of its past cools with its whi
     for (const { name, physics } of bodies) {
       assert.ok(Number.isFinite(physics.heat) && physics.heat > 0, `${name} ${physics.heat}`);
     }
-    const steamy = bodies.find(({ name }) => name === "Zenoa");
+    const steamy = bodies.find(({ name }) => name === "Zen");
     assert.ok(steamy !== undefined && steamy.physics.air > 0);
     return steamy.physics.heat;
   };

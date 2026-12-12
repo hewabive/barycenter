@@ -137,7 +137,7 @@ test("a made moon has its planet over its equator and a made planet a companion 
     const lent = lentAt(record, body.physics.age);
     return { lanterns: lanterns ?? [], lean, lent, light: body.physics.light };
   };
-  const moon = lanternsOf(188, "Zel");
+  const moon = lanternsOf(21, "Notua");
   const last = moon.lanterns.at(-1);
   assert.ok(moon.lent > 0.5 * moon.light && moon.lean > 0.2);
   assert.ok(last !== undefined && last.share > 0.99 && last.lean === 0);
@@ -352,8 +352,8 @@ test("a body is shown with the day its record gives at its age, the day its clim
   assert.ok(moved > 40, `${moved} turn otherwise than at birth`);
 });
 
-const HELD_AFTER_SWALLOWED = ["34 Taram", "56 Mol"];
-const HELD_WHILE_GROWING = ["60 Tarais", "60 Talir"];
+const HELD_AFTER_SWALLOWED = ["34 Elvel", "56 Mol"];
+const HELD_WHILE_GROWING = ["60 Tarais", "46 Vidoa"];
 const SPUN_BY_A_SINKING_MOON = ["17 Surar"];
 
 const heldDaysOf = (seed: number, name: string) => {
@@ -397,30 +397,30 @@ test("the day of a planet runs into the day its star holds it at, but for a heav
 });
 
 test("the day of a planet its star swallows runs into the day its star holds it at", {
-  todo: "Mol of seed 56, swallowed by its star of 1.39 Suns at 3.35 billion years, is held at 9.19 in its record read at 50 million years, with a day of 804.8 days just before and 619.8 at the hold: issue #202, star-tides.md, Known wrong",
+  todo: "Mol of seed 56, swallowed by its star of 1.39 Suns at 2.65 billion years, is held at 4.81 in its record read at 50 million years, with a day of 694.7 days just before and 563.5 at the hold: issue #202, star-tides.md, Known wrong",
 }, () => {
   const [eve, then] = heldDaysOf(56, "Mol");
   assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
 });
 
-test("the day of a planet swallowed with its moon runs into the day its star holds it at", {
-  todo: "Taram of seed 34, swallowed with its moon Moshar by its star of 1.33 Suns at about 3.24 billion years, is held at 9.20 in its record read at 50 million years, with a day of 770.8 days just before and 658.4 at the hold: issue #202, star-tides.md, Known wrong",
+test("the day of a planet swallowed with its moons runs into the day its star holds it at", {
+  todo: "Elvel of seed 34, swallowed with its moons Olmiis, Rivea and Arnois by its star of 1.33 Suns at 2.76 billion years, is held at 11.50 in its record read at 50 million years, with a day of 815.0 days just before and 702.6 at the hold: issue #202, star-tides.md, Known wrong",
 }, () => {
-  const [eve, then] = heldDaysOf(34, "Taram");
+  const [eve, then] = heldDaysOf(34, "Elvel");
   assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
 });
 
 test("the day of a planet still growing slows toward the day its star holds it at", {
-  todo: "Tarais of seed 60, still growing when read at 50 million years, keeps a day of 0.168 days to its hold at 5.01 million years, then 12.88: issue #203, star-tides.md, Known wrong",
+  todo: "Tarais of seed 60, still growing when read at 50 million years, keeps a day of 0.257 days to its hold at 4.08 million years, then 18.35: issue #203, star-tides.md, Known wrong",
 }, () => {
   const [eve, then] = heldDaysOf(60, "Tarais");
   assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
 });
 
 test("the day of a planet of more than an Earth still growing slows toward the day its star holds it at", {
-  todo: "Talir of seed 60, 1.79 Earths still growing when read at 50 million years, keeps a day of 0.452 days to its hold at 0.335 million years, then 9.827: issue #203, star-tides.md, Known wrong",
+  todo: "Vidoa of seed 46, 1.47 Earths still growing when read at 50 million years, keeps a day of 0.120 days to its hold at 79.05 million years, then 38.50: issue #203, star-tides.md, Known wrong",
 }, () => {
-  const [eve, then] = heldDaysOf(60, "Talir");
+  const [eve, then] = heldDaysOf(46, "Vidoa");
   assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
 });
 
@@ -558,7 +558,7 @@ test("a moon torn from its planet keeps its past there and is lit by its star al
 });
 
 test("a moon torn from its planet has in its record the starlight of its body", {
-  todo: "Arl of seed 625, freed from Noshath, reads 0.99883 of the light of its body in its record, outside 1e-3: issue #251",
+  todo: "Arl of seed 625, freed from Noshath, reads 0.99884 of the light of its body in its record, outside 1e-3: issue #251",
 }, () => {
   const { moon, record } = tornMoon();
   assert.ok(close(starlightAt(record, moon.physics.age), moon.physics.light, 1e-3));

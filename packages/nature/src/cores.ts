@@ -111,8 +111,8 @@ const ENVELOPE = {
   heat: 100,
   density: 1e-9,
   least: 1e-8,
-  rounds: 60,
-  close: 1e-6,
+  rounds: 200,
+  close: 4e-15,
   stride: 0.05,
 };
 const LINDBLAD = [-2.5, -1.7, 0.1];
@@ -171,6 +171,7 @@ export interface CoreState {
   eccentricity: number;
   inclination: number;
   removed: number;
+  thinned: number;
 }
 
 export interface CoreRates {
@@ -188,6 +189,10 @@ export interface CoreRates {
   heat: number;
   capture: number;
   removed: number;
+  zone: number;
+  pace: number;
+  share: number;
+  offered: number;
   stirred: [number, number];
   damped: [number, number];
   cold: number;
@@ -226,6 +231,10 @@ const restingRates = (): CoreRates => ({
   heat: 0,
   capture: 0,
   removed: 0,
+  zone: 0,
+  pace: 0,
+  share: 0,
+  offered: 0,
   stirred: [0, 0],
   damped: [0, 0],
   cold: 0,
@@ -450,18 +459,23 @@ export function envelopeAfterOf(
       [high, highMiss] = [low, lowMiss];
     }
   }
-  for (let round = 0; round < ENVELOPE.rounds && high - low > ENVELOPE.close; round++) {
+  const close = ENVELOPE.close * Math.max(1, Math.abs(low));
+  let [lowSize, highSize] = [-lowMiss, highMiss];
+  for (let round = 0; round < ENVELOPE.rounds && high - low > close; round++) {
     const level = (low * highMiss - high * lowMiss) / (highMiss - lowMiss);
+    if (!(level > low && level < high)) {
+      break;
+    }
     const miss = missOf(level);
     if (miss < 0) {
-      [low, lowMiss] = [level, miss];
+      [low, lowMiss, lowSize] = [level, miss, -miss];
       highMiss /= 2;
     } else {
-      [high, highMiss] = [level, miss];
+      [high, highMiss, highSize] = [level, miss, miss];
       lowMiss /= 2;
     }
   }
-  return Real.exp(0.5 * (low + high));
+  return Real.exp(lowSize < highSize ? low : high);
 }
 
 export function coreRadiusOf(mass: number, icy: boolean): number {
@@ -612,15 +626,15 @@ export function dampingOf(
   ];
 }
 
-function swarmSpanOf(pull: number, bend: number): number {
+function swarmSpanOf(pull: number, bend: number, swarm: number): number {
   if (!(Math.abs(pull) > 0)) {
     return Number.POSITIVE_INFINITY;
   }
-  const reach = (STEP.swarm * bend) / Math.abs(pull);
+  const reach = (swarm * bend) / Math.abs(pull);
   if (reach <= -1) {
     return Number.POSITIVE_INFINITY;
   }
-  return bend === 0 ? STEP.swarm / Math.abs(pull) : Real.log1p(reach) / bend;
+  return bend === 0 ? swarm / Math.abs(pull) : Real.log1p(reach) / bend;
 }
 
 export function swarmAfterOf(
@@ -653,7 +667,7 @@ export function coldOf(place: Place, orbit: number, star: number, solids: number
   );
 }
 
-export function coreOf(seed: Seed, medium: Medium): Core {
+export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
   const { star, viscosity, turbulence } = medium;
   const place = emptyPlace();
   const isolating = (isolationShareOf(turbulence) * star) / Real.pow(ISOLATION.height, 3);
@@ -693,20 +707,21 @@ export function coreOf(seed: Seed, medium: Medium): Core {
     }
     const hill = orbit * Real.cbrt(mass / (3 * star));
     const half = PLANETESIMALS.zone * hill;
-    const held = medium.solidsIn
-      ? Math.max(0, medium.solidsIn(orbit - half, orbit + half) - state.removed) /
-        (4 * Math.PI * orbit * half)
-      : place.solids;
+    const zone = medium.solidsIn
+      ? Math.max(0, medium.solidsIn(orbit - half, orbit + half) - state.removed)
+      : 0;
+    const held = medium.solidsIn ? zone / (4 * Math.PI * orbit * half) : place.solids;
     const core = coreRadiusOf(state.solids, place.bulk < PLANETESIMALS.rocky);
     let capture = core;
     let planetesimals = 0;
+    let taking = 0;
     let stirred: [number, number] = [0, 0];
     let damped: [number, number] = [0, 0];
     let at: [number, number] = [0, 0];
     let pull: [number, number] = [0, 0];
     let bend: [number, number] = [0, 0];
     const cold = coldOf(place, orbit, star, held);
-    if (held > 0 && cold > 0) {
+    if ((state.eccentricity > 0 || cold > 0) && surface > 0 && place.size > 0) {
       const squares: [number, number] =
         state.eccentricity > 0
           ? [state.eccentricity, state.inclination]
@@ -730,20 +745,18 @@ export function coreOf(seed: Seed, medium: Medium): Core {
               eccentricity,
             );
         return (
-          turn *
-          held *
-          hill *
-          hill *
-          collisionOf(eccentricity, inclination, (capture + place.size) / hill)
+          turn * hill * hill * collisionOf(eccentricity, inclination, (capture + place.size) / hill)
         );
       };
       let rate = growing.feeding;
-      planetesimals = reached(rate);
+      taking = reached(rate);
+      planetesimals = held * taking;
       for (let pass = 0; pass < 2; pass++) {
         const next = Math.max(pebbles, planetesimals);
         if (!Object.is(next, rate)) {
           rate = next;
-          planetesimals = reached(rate);
+          taking = reached(rate);
+          planetesimals = held * taking;
         }
       }
       const own = Real.cbrt((8 * Math.PI * Real.pow(place.size, 3) * place.bulk) / (9 * star));
@@ -810,6 +823,10 @@ export function coreOf(seed: Seed, medium: Medium): Core {
     const eaten = planetesimals > pebbles;
     const thrown = (mass * orbit) / (2 * star * capture);
     const solids = eaten ? planetesimals : pebbles;
+    const swept = planetesimals * (1 + thrown * thrown);
+    const thinning = medium.solidsIn
+      ? (taking * (1 + thrown * thrown)) / (4 * Math.PI * orbit * half)
+      : 0;
     growing.feeding = solids;
     terms.solids = solids;
     return {
@@ -826,7 +843,11 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       isolation,
       heat: place.heat,
       capture,
-      removed: eaten ? planetesimals * (1 + thrown * thrown) : 0,
+      removed: eaten ? swept : 0,
+      zone,
+      pace: thinning,
+      share: 1 / (1 + thrown * thrown),
+      offered: pebbles,
       stirred,
       damped,
       cold,
@@ -848,28 +869,38 @@ export function coreOf(seed: Seed, medium: Medium): Core {
     span: number,
     orbit: number,
     stirring = rates,
+    pool = rates.zone,
   ): CoreState => {
     const [eccentricity, inclination] = stretchedOf(from, stirring, span);
+    const { pace, share, offered } = rates;
+    const first = share * pace * pool;
+    const until =
+      first > offered ? (offered > 0 ? Math.min(span, Real.log(first / offered) / pace) : span) : 0;
+    const thinned = pace * until;
+    const removed = pace > 0 ? -pool * Real.expm1(-thinned) : rates.removed * span;
+    const pebbles = pace > 0 ? offered * (span - until) : rates.pebbles * span;
+    const taken = pace > 0 ? share * removed + pebbles : rates.solids * span;
     return {
       time: from.time + span,
       orbit,
-      solids: from.solids + rates.solids * span,
-      pebbles: from.pebbles + rates.pebbles * span,
+      solids: from.solids + taken,
+      pebbles: from.pebbles + pebbles,
       gas: envelopeAfterOf(
         {
           core: rates.core,
           cooling: rates.cooling,
           contracting: rates.contracting,
-          solids: rates.solids,
+          solids: span > 0 ? taken / span : rates.solids,
           held: rates.held,
         },
         from.gas,
         span,
-        from.solids + rates.solids * span,
+        from.solids + taken,
       ),
       eccentricity,
       inclination,
-      removed: from.removed + rates.removed * span,
+      removed: from.removed + removed,
+      thinned,
     };
   };
   const state: CoreState = {
@@ -881,6 +912,7 @@ export function coreOf(seed: Seed, medium: Medium): Core {
     eccentricity: Real.pow(seed.stirred ?? 0, 2),
     inclination: Real.pow(seed.stirred ?? 0, 2) / 4,
     removed: 0,
+    thinned: 0,
   };
   const growing: Core = {
     state,
@@ -908,14 +940,15 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       const now = growing.state;
       return Math.min(
         medium.end - now.time,
-        STEP.time * Math.max(now.time, STEP.first),
-        (STEP.growth * (now.solids + now.gas)) /
+        stepShare * STEP.time * Math.max(now.time, STEP.first),
+        (stepShare * STEP.growth * (now.solids + now.gas)) /
           Math.max(rates.solids + Math.max(0, rates.gas), Number.MIN_VALUE),
         growing.held
           ? Number.POSITIVE_INFINITY
-          : (STEP.drift * now.orbit) / Math.max(Math.abs(rates.drift), Number.MIN_VALUE),
-        swarmSpanOf(rates.pull[0], rates.bend[0]),
-        swarmSpanOf(rates.pull[1], rates.bend[1]),
+          : (stepShare * STEP.drift * now.orbit) /
+              Math.max(Math.abs(rates.drift), Number.MIN_VALUE),
+        swarmSpanOf(rates.pull[0], rates.bend[0], stepShare * STEP.swarm),
+        swarmSpanOf(rates.pull[1], rates.bend[1], stepShare * STEP.swarm),
       );
     },
     step: (span) => {
@@ -924,12 +957,17 @@ export function coreOf(seed: Seed, medium: Medium): Core {
       const moving = growing.held ? 0 : 1;
       const middle = advance(now, rates, span / 2, now.orbit + (moving * rates.drift * span) / 2);
       const second = ratesOf(middle);
+      const pacing =
+        rates.pace > 0 && !(second.pace > 0)
+          ? { ...second, pace: rates.pace, share: rates.share }
+          : second;
       growing.state = advance(
         now,
-        second,
+        pacing,
         span,
         Math.max(seed.edge, now.orbit + moving * second.drift * span),
         second.squares[0] > 0 ? second : rates,
+        rates.zone,
       );
       growing.middle = second;
       if (growing.state.orbit <= seed.edge) {

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
-import { SUN } from "../forming/seen.ts";
+import { moduledOf } from "../forming/module.ts";
+import { hostOf, SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { mediumOf } from "../src/cores.ts";
 import { encountersOf, massOf } from "../src/encounters.ts";
@@ -162,6 +163,42 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
     assert.ok(near(gathered, belt.mass, 1e-9) && belt.outer > belt.inner);
   }
   assert.equal(made.fragments.length, 0);
+});
+
+test("the lone core of disk 3624 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", () => {
+  const { cloud, gas } = sunOf(3624, SUN);
+  for (let luck = 1; luck <= 6; luck++) {
+    const [usual, short] = [1, 1 / 8].map((stepShare) => {
+      const [body] = formingOf(gas, SUN.mass, cloud, { luck, count: 1, stepShare }).bodies;
+      return body.solids - body.pebbles;
+    });
+    assert.ok(usual > 20 * EARTH_MASS, `luck ${luck}: ${usual / EARTH_MASS}`);
+    assert.ok(
+      near(usual, short, 0.15),
+      `luck ${luck}: ${usual / EARTH_MASS} against ${short / EARTH_MASS}`,
+    );
+  }
+});
+
+test("one ulp of the star's mass changes no body, merger or capture of disks 3624, 3800, 1500 and 650, and moves masses and orbits by at most a millionth", () => {
+  for (const disk of [3624, 3800, 1500, 650]) {
+    const { cloud, gas } = sunOf(disk, SUN);
+    const [one, two] = [SUN.mass, SUN.mass * (1 + Number.EPSILON)].map((star) =>
+      formingOf(gas, star, cloud, { luck: disk + 1 }),
+    );
+    assert.equal(two.bodies.length, one.bodies.length, `disk ${disk}`);
+    assert.equal(two.merged, one.merged, `disk ${disk}`);
+    assert.equal(two.caught, one.caught, `disk ${disk}`);
+    for (const [index, body] of one.bodies.entries()) {
+      for (const key of ["solids", "gas", "orbit"] as const) {
+        const [first, second] = [body[key], two.bodies[index][key]];
+        assert.ok(
+          first === second || near(second, first, 1e-6),
+          `disk ${disk} body ${index} ${key}`,
+        );
+      }
+    }
+  }
 });
 
 test("a disk breaks into fragments only beyond the radius of Kratter and others 2010, at the mass of their equation 6", () => {
@@ -328,4 +365,10 @@ test("a body the encounters merge takes the water its parts gathered and the bir
     }
   }
   assert.ok(merged > 5 && wet > 2, `${merged} ${wet}`);
+});
+
+test("the encounters after the gas of a disk keep its energy and angular momentum", {
+  todo: "seed 1019 round 1.4 Suns: five giants of 196 to 926 Earths from 2.5 to 16.8 AU meet 68 times as the gas ends at 2.59 million years, and two of them, at 19.9 AU stretched 0.95 and 1.80 AU stretched 0.32, find no orbits under a stretch of 0.99 that hold their energy and angular momentum: issue #351, encounters.md, Known wrong",
+}, () => {
+  assert.equal(moduledOf(1019, hostOf(1.4, 1200)).after.unsettled, 0);
 });

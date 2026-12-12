@@ -49,7 +49,7 @@ test("a ring is the wreck of a moon: it comes late, thins and is gone", async ()
 });
 
 test("a third to two thirds of giants are ringed and a tenth to a third densely", {
-  todo: "Over seeds 1 to 60 round the Sun at 4.5 billion years 4 of 19 giants are ringed (0.21) and 2 dense (0.11); over seeds 1 to 240, 0.297 ringed and 0.089 dense: issue #252",
+  todo: "Over seeds 1 to 60 round the Sun at 4.5 billion years 6 of 23 giants are ringed (0.26) and 4 dense (0.17); over seeds 1 to 240, 0.290 ringed and 0.105 dense: issue #252",
 }, async () => {
   const parts = await wrecksRead();
   const giants = summed(parts, "giants");
@@ -60,7 +60,7 @@ test("a third to two thirds of giants are ringed and a tenth to a third densely"
 });
 
 const bornOrGathered = (seed: number, name: string) => {
-  const [first, next] = [0.4, 0.8].map((age) =>
+  const [first, next] = [1.2, 1.4].map((age) =>
     surveySystem(seed, { star: SUN_MASS, age: age * GIGAYEAR }),
   );
   const body = next.bodies.find((each) => each.name === name);
@@ -69,13 +69,13 @@ const bornOrGathered = (seed: number, name: string) => {
 };
 
 test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Tashath of seed 5 round the Sun, of a pair that chases at the rim of the dense ring of Elmia, springs at the first break of the ring at 0.442 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Aris of seed 172 round the Sun, of a pair that chases at the rim of the dense ring of Sua, springs at the first break of the ring at 1.27 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
-  assert.ok(bornOrGathered(5, "Tashath"));
+  assert.ok(bornOrGathered(172, "Aris"));
 });
 
 test("the other moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Kever of seed 5 round the Sun, of a pair that chases at the rim of the dense ring of Elmia, springs at the first break of the ring at 0.442 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Tashas of seed 172 round the Sun, of a pair that chases at the rim of the dense ring of Sua, springs at the first break of the ring at 1.27 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
-  assert.ok(bornOrGathered(5, "Kever"));
+  assert.ok(bornOrGathered(172, "Tashas"));
 });

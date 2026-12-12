@@ -80,6 +80,7 @@ export interface Forming {
 export interface FormingSetup {
   luck: number;
   count?: number;
+  stepShare?: number;
 }
 
 interface Entry {
@@ -112,13 +113,6 @@ const STEPS_MOST = 4000;
 const YOUNGEST = 1e4 * YEAR;
 const FRAGMENTS = { toomre: 1, cooling: 3, opacity: 5e-5, adiabatic: 7 / 5, step: 1.02 };
 const BELT = 0.5;
-
-interface Edge {
-  orbit: number;
-  log: number;
-}
-
-const edgeOf = (orbit: number): Edge => ({ orbit, log: Real.log(orbit) });
 
 export const bandOf = (heat: number) =>
   Math.max(
@@ -276,44 +270,34 @@ export function formingOf(
   const laid = Float64Array.from({ length: cells }, (_, cell) =>
     baseSolidsIn(bounds[cell], bounds[cell + 1]),
   );
-  const removed = new Float64Array(cells);
-  const boundLogs = bounds.map((bound) => Real.log(bound));
-  const cellOf = (orbitLog: number) =>
-    Math.min(cells - 1, Math.max(0, Math.floor((orbitLog - inner) / width)));
-  const overlapOf = (cell: number, near: Edge, far: Edge) =>
-    Math.max(
-      0,
-      ((far.orbit >= bounds[cell + 1] ? boundLogs[cell + 1] : far.log) -
-        (near.orbit <= bounds[cell] ? boundLogs[cell] : near.log)) /
-        width,
-    );
-  const removedIn = (inside: number, outside: number) => {
-    const [near, far] = [edgeOf(inside), edgeOf(outside)];
-    const last = cellOf(far.log);
+  const kept = new Float64Array(cells).fill(1);
+  const cellOf = (orbit: number) =>
+    Math.min(cells - 1, Math.max(0, Math.floor((Real.log(orbit) - inner) / width)));
+  const partOf = (cell: number, low: number, high: number) => {
+    const [near, far] = [Math.max(low, bounds[cell]), Math.min(high, bounds[cell + 1])];
+    return far > near ? baseSolidsIn(near, far) : 0;
+  };
+  const keptIn = (low: number, high: number) => {
+    const last = cellOf(high);
     let sum = 0;
-    for (let cell = cellOf(near.log); cell <= last; cell++) {
-      sum += removed[cell] * overlapOf(cell, near, far);
+    for (let cell = cellOf(low); cell <= last; cell++) {
+      sum += kept[cell] * partOf(cell, low, high);
     }
     return sum;
   };
-  const spend = (inside: number, outside: number, mass: number) => {
-    if (!(outside > inside)) {
-      return 0;
+  const drain = (low: number, high: number, depth: number) => {
+    const last = cellOf(high);
+    const [lost, staying] = [-Real.expm1(-depth), Real.exp(-depth)];
+    let taken = 0;
+    for (let cell = cellOf(low); cell <= last; cell++) {
+      const part = partOf(cell, low, high);
+      if (part > 0) {
+        const share = Math.min(1, part / laid[cell]);
+        taken += kept[cell] * part * lost;
+        kept[cell] *= 1 - share + share * staying;
+      }
     }
-    const [near, far] = [edgeOf(inside), edgeOf(outside)];
-    const [first, last] = [cellOf(near.log), cellOf(far.log)];
-    let left = 0;
-    for (let cell = first; cell <= last; cell++) {
-      left += Math.max(0, laid[cell] - removed[cell]) * overlapOf(cell, near, far);
-    }
-    if (!(left > 0)) {
-      return 0;
-    }
-    const share = Math.min(1, mass / left);
-    for (let cell = first; cell <= last; cell++) {
-      removed[cell] += share * Math.max(0, laid[cell] - removed[cell]) * overlapOf(cell, near, far);
-    }
-    return Math.min(mass, left);
+    return taken;
   };
   let passing = 1;
   let fed = 1;
@@ -330,15 +314,14 @@ export function formingOf(
       if (!(high > low)) {
         return 0;
       }
-      const held = Math.max(0, baseSolidsIn(low, high) - removedIn(low, high));
-      return (held * (far - near)) / (high - low);
+      return (keptIn(low, high) * (far - near)) / (high - low);
     },
   };
   const orbits = seedsOf(star, edge, setup.luck, setup.count).filter((orbit) => orbit <= disk.rim);
   const entries: Entry[] = orbits.map((orbit, id) => {
     const gathered = FREEZING.map(() => 0);
     gathered[bandOf(heatOf(born, orbit))] = SEEDS.mass;
-    const core = coreOf({ mass: SEEDS.mass, orbit, time: 0, edge }, medium);
+    const core = coreOf({ mass: SEEDS.mass, orbit, time: 0, edge }, medium, setup.stepShare);
     return {
       core,
       id,
@@ -425,7 +408,11 @@ export function formingOf(
     const [one, two] = [low.core.state, high.core.state];
     const heavy = massOf(low) >= massOf(high) ? low : high;
     const orbit = joinedOf(memberOf(low), memberOf(high));
-    const core = coreOf({ mass: one.solids + two.solids, orbit, time: one.time, edge }, medium);
+    const core = coreOf(
+      { mass: one.solids + two.solids, orbit, time: one.time, edge },
+      medium,
+      setup.stepShare,
+    );
     core.state = {
       time: one.time,
       orbit,
@@ -435,6 +422,7 @@ export function formingOf(
       eccentricity: heavy.core.state.eccentricity,
       inclination: heavy.core.state.inclination,
       removed: 0,
+      thinned: 0,
     };
     const earliest = (left: number | undefined, right: number | undefined) =>
       left === undefined ? right : right === undefined ? left : Math.min(left, right);
@@ -540,18 +528,15 @@ export function formingOf(
     const eaten = Math.max(0, now.solids - from.solids - pebbles);
     let given = eaten;
     if (now.removed > 0) {
-      const half = zoneOf(now.orbit, now.solids + now.gas, star);
-      const spent = spend(
-        Math.max(now.orbit - half, entry.near),
-        Math.min(now.orbit + half, entry.far),
-        now.removed,
-      );
-      if (spent < now.removed) {
-        given = (eaten * spent) / now.removed;
-        now.solids -= eaten - given;
-      }
-      thrown += Math.max(0, spent - given);
+      const half = zoneOf(from.orbit, from.solids + from.gas, star);
+      const [near, far] = [from.orbit - half, from.orbit + half];
+      const [low, high] = [Math.max(near, entry.near), Math.min(far, entry.far)];
+      const taken = high > low ? drain(low, high, (now.thinned * (far - near)) / (high - low)) : 0;
+      given = (eaten * taken) / now.removed;
+      now.solids += given - eaten;
+      thrown += Math.max(0, taken - given);
       now.removed = 0;
+      now.thinned = 0;
     }
     took += pebbles;
     if (core.middle !== undefined && pebbles > 0) {
@@ -693,7 +678,7 @@ export function formingOf(
   for (let orbit = edge; orbit < 2 * disk.radius; orbit *= FRAGMENTS.step) {
     rings.push({ orbit, surface: disk.surfaceAt(orbit, 0), heat: disk.heatAt(orbit, 0) });
   }
-  const left = laid.map((mass, cell) => Math.max(0, mass - removed[cell]));
+  const left = laid.map((mass, cell) => mass * kept[cell]);
   const passed = Math.max(0, made - took);
   const unreached = base.leftBeyond?.(swept) ?? 0;
   return {

@@ -26,6 +26,6 @@ Tests: `packages/nature/test/moons.test.ts`, `mix.test.ts`, `world.test.ts`, `st
 ## Known wrong
 
 - A planet its star holds keeps the moons drawn for a body in gas wherever gas from the disk wraps it, though such moons are rare: such planets carry more moons than the todo of `world.test.ts` ("planets held by their star keep few moons") allows, six for a hundred on other planets, as tides do not bring down moons of 10^17 to 10^21 kg within the age of their system. Issue #183.
-- A moon of a puffy planet can lean inside the band of 55 to 130 degrees in which no moon beyond the Laplace radius circles (above): Via (seed 701), the moon of Notua, a world of steam (todo in `stability.sweep.ts`). Issue #207.
+- A moon of a puffy planet can lean inside the band of 55 to 130 degrees in which no moon beyond the Laplace radius circles (above): Elveth (seed 128), the moon of Arlion, an ice giant of 2.09 Earths and 3.40 Earth radii (todo in `stability.sweep.ts`). Issue #207.
 - The frost line of a planet's cradle, its glow as a lamp and whether its ring lasts read its ground, not its top. Issue #293.
 - The hold of a moon counts a stretch of 0.02 (`MOON_STRETCH`), where caught moons are 0.04 to 0.06 oval; the cap on a moon's read stretch (`spaceOf`) reads its room along straight lines and can pass it by about 1 percent; a pressed pair keeps the ratio it is pressed at while its stretches round (computed here). Issue #93.

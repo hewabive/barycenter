@@ -303,13 +303,13 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
 const SETTLED = 8;
 
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
-  [153, "Nonoa", "ice"],
-  [278, "Viver", null],
-  [52, "Tam", null],
-  [423, "Harax", null],
+  [130, "Zedon", "ice"],
+  [278, "Haraa", null],
+  [52, "Zemith", null],
+  [153, "Kedoon", null],
   [137, "Olras", null],
-  [161, "Rimir", null],
-  [186, "Sul", null],
+  [130, "Oln", null],
+  [186, "Eldoa", null],
 ];
 
 function loopsOnce(seed: number, name: string, rained: "sea" | "ice" | null): void {

@@ -17,3 +17,7 @@ Tests: `packages/nature/test/interior.test.ts`, `figure.test.ts`, `drawn.test.ts
 ## Lump or round
 
 - A solid body is half a lump and half round at the radius at which Lineweaver and Norman (2010) find bodies turn round, 300 km in rock and 200 km in ice, wholly a lump under half of it and wholly round above one and a half times it (chosen for play). A body whose rock is molten is round at any size.
+
+## Known wrong
+
+- The radius of a gas dwarf can flip between two values a degree of its inner heat apart: Moshax (seed 1347), 4.31 Earths with 0.045 of gas under a light that holds it at 538 K, is 2.13·10^7 m at 270 K of inner heat, 4.56·10^7 at 269 and 2.14·10^7 at 268 (computed here), so its moon Viveth lies inside it at its own age (todo in `census.sweep.ts`). Issue #349.

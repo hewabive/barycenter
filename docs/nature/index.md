@@ -18,7 +18,8 @@ A number "computed here" is written by hand from a run that no command repeats (
 - [jets](jets.md): jets, gas falling onto a young star along its field
 - [disk-gas](disk-gas.md): the gas in closed form, its heat, its life and mass against measured disks
 - [disk-1d](disk-1d.md): the gas in one dimension, the detailed level
-- [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes
+- [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes, its steps
+- [core-checks](core-checks.md): one core's track against published tracks, giants by iron round made disks
 - [migration](migration.md): the torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, chains, mergers

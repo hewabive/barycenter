@@ -12,6 +12,7 @@ Tests: `packages/nature/test/heat.test.ts`, `past.test.ts`, `oxygen.test.ts`.
 
 ## Known wrong
 
-- A body that keeps no past of its own is cooked under its ground of now at every time of its walk, while its tide takes the ground each pull carries, so the heat a moon its planet kneads had then can hang on the age its system is read at: Kenoa of seed 18 by about a hundredth (todo in `past.test.ts`). Issue #184.
+- A body that keeps no past of its own is cooked under its ground of now at every time of its walk, while its tide takes the ground each pull carries, so the heat a moon its planet kneads had then can hang on the age its system is read at: Rimion of seed 7 by about a hundredth (todo in `past.test.ts`). Issue #184.
 - Rock gets no hotter than 2000 K (`ROCK_MOLTEN`) where a magma ocean would form: Elral (seed 11) holds it there at every step its walk holds its ground molten (computed here). Issue #302.
 - The adiabat jumps with the density of rock where it changes phase, and the melt with it: an Earth's dry mantle melts 0.15 of itself at 2220 K, 0.69 at 2230 (`sinks.md` O8; computed here). Issue #306.
+- The early past of a body that loses water between two reads hangs on the age it is read at: Ridoa of seed 631, at 0.228 AU, has a flow at 133 thousand years of 0.0039918 read at 3 billion years and 0.0040102 read at 7, 4.6·10^-3 apart, and a melt up to 6.9·10^-2 apart (computed here; todo in `past.test.ts`). Issue #344.

@@ -12,6 +12,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
 - Encounters draw their random numbers in the order of their pairs (`spreadOf`), so one body that falls shifts the draws of every later encounter of its disk and remakes its history (issue #136).
 - Between crossings the tide of the star moves every planet in one jump to the time of the next, so a pair can pass through each other with no encounter, the heavier drawn in faster (issue #165).
+- A crossing that no stretches under 0.99 can settle, when no body fell, is left unsettled: seed 1019 of the sheet round 1.4 Suns, where five giants meet 68 times as the gas ends (todo in `forming.test.ts`). Issue #351.
 
 ## When neighbours cross
 

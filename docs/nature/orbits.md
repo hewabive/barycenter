@@ -18,8 +18,9 @@ Tests: `packages/nature/test/centres.test.ts`, `centres.sweep.ts`, `world.test.t
 
 ## Known wrong
 
-- A pair that chases at the rim of a dense ring springs at the first break that feeds the ring ([rings](rings.md)) and is marked neither as born with its planet nor as gathered: Tashath and Kever of Elmia, seed 5 round the Sun (todos in `rings.test.ts`). Issue #213.
+- A pair that chases at the rim of a dense ring springs at the first break that feeds the ring ([rings](rings.md)) and is marked neither as born with its planet nor as gathered: Aris and Tashas of Sua, seed 172 round the Sun (todos in `rings.test.ts`). Issue #213.
 - A planet at sixty degrees on the orbit of a far planet swings slower than their masses give: Mom (seed 1934), on Rirax at 60.3 AU of a star of 1.93 Suns, takes 1.116 times the year over the root of 27/4 of their share (computed here). Issue #209.
+- The number of moons at sixty degrees from a moon has no source: the sweep holds it above a floor set by the output it was written on, and it sits just under it (todo in `sharing.sweep.ts`). Issue #350.
 
 ## Places and scales
 

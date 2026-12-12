@@ -37,8 +37,8 @@ import { sketchSystem } from "../src/system.ts";
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const ROUND = 1e-12;
 const LOSING: [seed: number, ages: number[], name: string][] = [
-  [503, [1, 4], "Nodoon"],
-  [121, [6.5, 10], "Eltuth"],
+  [1, [1, 4], "Haran"],
+  [121, [6.5, 10], "Virais"],
 ];
 const SUN = fluxOf(
   { rubble: SUN_RUBBLE, inner: SUN_BELT, outer: SUN_KUIPER, giant: JUPITER_MASS },

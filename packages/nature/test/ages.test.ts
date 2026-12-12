@@ -30,7 +30,7 @@ const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
 const sunAt = (seed: number, age: number) => ageIn(SUN_MASS, metalsAt(seed), age);
 
 const AGED_SEEDS = [...SEEDS, 21];
-const KEPT_WET = ["12 Vimiis"];
+const KEPT_WET = ["14 Momir"];
 
 test("a system can be given the age of its star", () => {
   let icy = 0;
@@ -64,17 +64,18 @@ test("a system can be given the age of its star", () => {
 });
 
 test("a body born beyond 3.5 AU with less than a quarter of water dries out under heat", {
-  todo: "Vimiis of seed 12 round the Sun, at 4.30 AU, holds 0.196 of water at 568 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
+  todo: "Momir of seed 14 round the Sun, at 4.74 AU, holds 0.197 of water at 519 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
 }, () => {
-  const system = surveyed(12, { star: SUN_MASS, age: sunAt(12, 11.39 * GIGAYEAR) });
-  const vimiis = system.bodies.find((body) => body.name === "Vimiis");
-  assert.ok(vimiis !== undefined);
-  const { ice, heat } = vimiis.physics;
+  const system = surveyed(14, { star: SUN_MASS, age: sunAt(14, 11.39 * GIGAYEAR) });
+  assert.equal(classOf(system.bodies[0].physics), "red giant");
+  const momir = system.bodies.find((body) => body.name === "Momir");
+  assert.ok(momir !== undefined);
+  const { ice, heat } = momir.physics;
   assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `${ice} ${heat}`);
 });
 
 const OUTWARD: string[] = [];
-const SPRUNG = ["172 Suram", "172 Mor"];
+const SPRUNG = ["172 Aris", "172 Tashas"];
 
 test("a system is the same at every age, less what its star and its tides took", () => {
   const outward = new Set<string>();

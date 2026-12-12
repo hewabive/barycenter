@@ -396,7 +396,17 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
       }
     }
   }
-  for (const name of ["Moven", "Zeves", "Zedom", "Rimil", "Viveth", "Olmir"]) {
+  for (const name of [
+    "Moven",
+    "Zeves",
+    "Zedom",
+    "Zeshaa",
+    "Noshan",
+    "Elras",
+    "Nomim",
+    "Oltum",
+    "Olmir",
+  ]) {
     assert.ok(
       hidden.includes(name),
       `${name} circles a ground a hundred times brighter than its top`,
@@ -429,5 +439,5 @@ test("a moon of a planet without air is lit by its planet's ground", () => {
       lit.push(name);
     }
   }
-  assert.deepEqual(lit.sort(), ["Arlia", "Elmil", "Oltua"]);
+  assert.deepEqual(lit.sort(), ["Arlia", "Elmil", "Elven", "Zevea"]);
 });

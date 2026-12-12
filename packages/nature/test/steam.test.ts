@@ -557,26 +557,26 @@ test("water under steam gains the heat that passes into it, however the time is 
 });
 
 test("an icy world its giant star boils keeps its deep water cold", () => {
-  const arlionAt = (age: number) => {
-    const system = sketchSystem(443, { star: null, age: age * GIGAYEAR });
-    const body = system.bodies.find(({ name }) => name === "Arlion");
+  const olsharAt = (age: number) => {
+    const system = sketchSystem(1911, { star: null, age: age * GIGAYEAR });
+    const body = system.bodies.find(({ name }) => name === "Olshar");
     assert.ok(body);
     return body.physics;
   };
-  const heats = [8.716, 8.722, 8.728, 8.734, 8.74].map((age) => {
-    const arlion = arlionAt(age);
-    assert.equal(classOf(arlion), "steam world");
-    assert.ok(arlion.air > 3e10, `${age}, ${arlion.air}`);
-    return arlion.heat;
+  const heats = [1.299, 1.2995, 1.3, 1.3005, 1.301].map((age) => {
+    const olshar = olsharAt(age);
+    assert.equal(classOf(olshar), "steam world");
+    assert.ok(olshar.air > 3e10, `${age}, ${olshar.air}`);
+    return olshar.heat;
   });
-  assert.ok(heats[0] > 890 && heats[0] < 910, `${heats[0]}`);
+  assert.ok(heats[0] > 875 && heats[0] < 895, `${heats[0]}`);
   for (let at = 1; at < heats.length; at++) {
     assert.ok(heats[at] >= heats[at - 1] && heats[at] < heats[0] + 5, `${heats}`);
   }
-  for (const age of [8.702, 8.704, 8.706, 8.708, 8.744, 8.75]) {
-    const arlion = arlionAt(age);
-    assert.equal(classOf(arlion), "ice world", `${age}`);
-    assert.ok(arlion.air < 100 && arlion.heat < 255, `${age}, ${arlion.heat} K`);
+  for (const age of [1.296, 1.2965, 1.297, 1.2975, 1.303, 1.305]) {
+    const olshar = olsharAt(age);
+    assert.equal(classOf(olshar), "ice world", `${age}`);
+    assert.ok(olshar.air < 100 && olshar.heat < 255, `${age}, ${olshar.heat} K`);
   }
 });
 
@@ -588,14 +588,14 @@ test("steam outlasts its light by the time its water takes to give back its heat
     assert.ok(years > 6e4 && years < 1e6, `${bars} bar, ${years} years`);
   }
   const kindAt = (age: number) => {
-    const system = sketchSystem(52, { star: null, age: age * GIGAYEAR });
-    const body = system.bodies.find(({ name }) => name === "Nomir");
+    const system = sketchSystem(130, { star: null, age: age * GIGAYEAR });
+    const body = system.bodies.find(({ name }) => name === "Zedon");
     assert.ok(body);
     return classOf(body.physics);
   };
-  assert.equal(kindAt(0.0725), "steam world");
-  assert.equal(kindAt(0.074), "steam world");
-  assert.equal(kindAt(0.076), "ocean world");
+  assert.equal(kindAt(0.103), "steam world");
+  assert.equal(kindAt(0.104), "steam world");
+  assert.equal(kindAt(0.106), "ocean world");
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", () => {
@@ -632,7 +632,7 @@ test("the water of a world that ran away after it froze warms by what its rock g
 test("a step of the past of a steam world is what the world read at that time is", () => {
   for (const [seed, name, gigayears] of [
     [583, "Rilis", 0.1],
-    [130, "Oln", 3.162],
+    [153, "Kedoon", 3.162],
     [845, "Ketur", 0.75],
     [995, "Rimix", 0.562],
   ] as const) {
@@ -862,7 +862,7 @@ test("steam reaches 0.1 bar as high as its own warmth holds it up, under what st
 
 test("a steam world is drawn to the top of its steam and cut with it", () => {
   const { bodies, unit } = surveySystem(230, { star: null, age: 0.01 * GIGAYEAR });
-  const body = bodies.find(({ name }) => name === "Ardos");
+  const body = bodies.find(({ name }) => name === "Tadol");
   const limb = body?.physics.limb;
   assert.ok(body !== undefined && limb !== undefined);
   const ground = body.physics.radius / EARTH_RADIUS;

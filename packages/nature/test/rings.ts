@@ -17,7 +17,7 @@ export interface Wrecks {
   dense: number;
 }
 
-const SPRUNG = ["5 Tashath", "5 Kever"];
+const SPRUNG: string[] = [];
 
 export function wrecksOf(seeds: number[]): Wrecks {
   const ages = [0.4, 0.8, 1.4, 2.2, 3.2, 4.5, 6.5, 9];

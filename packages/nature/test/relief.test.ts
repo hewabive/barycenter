@@ -52,9 +52,9 @@ test("a bare body keeps the craters struck in it and air, a sea and gas leave no
     "Elmil spared",
     "Artur spared",
     "Arlis spared",
-    "Harais unborn",
-    "Arl unborn",
     "Vinol unborn",
+    "Zenon unborn",
+    "Ellir unborn",
   ]);
 });
 
