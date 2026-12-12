@@ -1432,6 +1432,31 @@ export function shareOf(physics: Pick<Physics, "gases">, gas: Gas): number {
   return physics.gases[GASES.indexOf(gas)] ?? 0;
 }
 
+function molesIn(gases: readonly number[]): number {
+  let moles = 0;
+  for (let index = 0; index < gases.length; index++) {
+    moles += gases[index] / WEIGHT_LIST[index];
+  }
+  return moles;
+}
+
+export function moleShareOf(gases: readonly number[], index: number): number {
+  const moles = molesIn(gases);
+  return moles > 0 ? (gases[index] ?? 0) / WEIGHT_LIST[index] / moles : 0;
+}
+
+export function partialOf(
+  { gases = [], air }: { gases?: readonly number[] | undefined; air: number },
+  index: number,
+): number {
+  return moleShareOf(gases, index) * air;
+}
+
+export function molarOf(gases: readonly number[]): number {
+  const moles = molesIn(gases);
+  return moles > 0 ? gases.reduce((sum, share) => sum + share, 0) / moles : 0;
+}
+
 function dryOf(partials: number[]): number {
   let sum = 0;
   for (let index = 0; index < GAS_COUNT; index++) {

@@ -81,7 +81,7 @@
   },
   "solar": {
     "Earth living": ["living world", 288, 1.02, 0.79, 0.000426, 0.213, 0.0126, 0.592, 0.0559, 0],
-    "Earth lifeless": ["sea world", 288.8, 0.852, 0.838, 0.000346, 0, 0.0132, 0.588, 0.0432, 0.0000121],
+    "Earth lifeless": ["sea world", 289.9, 0.853, 0.838, 0.000484, 0, 0.0141, 0.6, 0.0315, 0.0000122],
     "Mars 0.07 oceans": ["desert world", 217, 0.00999, 0.000013, 0.00998, 0, 0, 0, 0.0823, 0],
     "Mars 0.3 oceans": ["desert world", 217, 0.01, 0.0000488, 0.00995, 0, 0, 0, 0.249, 0],
     "Mercury 0.0001": ["barren world", 433.2, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -152,7 +152,7 @@
   "made": {
     "R0 Mercury": ["barren world", 433.3, 0, 0, 0, 0, 0, 0, 0, 0],
     "R0 Venus": ["veiled world", 755.6, 269, 0.823, 101, 168, 0, 0, 0, 0],
-    "R0 Earth": ["sea world", 290.1, 0.997, 0.983, 0.000471, 0, 0.0143, 0.658, 0.0692, 0.0000147],
+    "R0 Earth": ["sea world", 290.8, 1, 0.984, 0.0006, 0, 0.0149, 0.662, 0.0613, 0.0000145],
     "R0 Moon": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
     "R0 Mars": ["desert world", 215.8, 0.00656, 0.0000098, 0.00655, 0, 0, 0, 0.0995, 0],
     "R0 Jupiter": ["gas giant", 124.4, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -188,8 +188,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["fba63b7e0f54eb26d2d506beb326a4c14871502c7fd45519b9859233b41e1e0e"],
-    "with ages and stars": ["0dfd86ac60c90ba62559f131ee77d4dcd20f064d1c5ec9f5c68b18e9a8307426"],
+    "sketches": ["fffe722af6d0e704198ceec90c3467c76df9402d4cacca572c87c2d41361812b"],
+    "with ages and stars": ["49e5bb471fd5fbd3efa5b1d3186ddb7f3e97f5553938abf30eb11dde1f0ec289"],
     "solar runs": ["e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee"]
   }
 }

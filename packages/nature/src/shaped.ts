@@ -101,6 +101,7 @@ import {
   ICY_SHARE,
   lightAt,
   meltingAt,
+  partialOf,
   READ_MOST,
   steamedGround,
   steamTipping,
@@ -1035,7 +1036,7 @@ export function shaped(
       const climate = climateFor(pressed(aloftOf(free(amount), partition)));
       weathered =
         climate.heat < CRITICAL && climate.air >= TRIPLE_AIR
-          ? weatheredOf(sinks, (climate.gases[DIOXIDE] ?? 0) * climate.air, climate.heat)
+          ? weatheredOf(sinks, partialOf(climate, DIOXIDE), climate.heat)
           : { land: 0, sea: 0 };
       const inorganic = lastingOf(weathered, carried, sinks.lidded);
       return buryingAt === null ? inorganic : inorganic + layingOf(amount);

@@ -6,9 +6,10 @@ import {
   EARTH_LIGHT,
   EARTH_RADIUS,
   GIGAYEAR,
+  moleShareOf,
+  partialOf,
   planckShare,
   SUN_HEAT,
-  WEIGHT_LIST,
   YEAR,
 } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
@@ -108,7 +109,7 @@ export interface Shut {
   vents: Need;
 }
 
-const shareIn = (step: Pick<Surface, "gases">, gas: number) => step.gases?.[gas] ?? 0;
+const shareIn = (step: Pick<Surface, "gases">, gas: number) => moleShareOf(step.gases ?? [], gas);
 
 export function reducedOf(step: Pick<Surface, "gases">): boolean {
   return shareIn(step, METHANE) > REDUCED_LEAST * shareIn(step, DIOXIDE);
@@ -399,15 +400,6 @@ function seenOf(heat: number): number {
 
 const SUN_SEEN = EARTH_LIGHT * seenOf(SUN_HEAT);
 
-function dioxidePressureOf(step: Pick<Surface, "gases" | "air">): number {
-  const gases = step.gases ?? [];
-  let moles = 0;
-  for (let index = 0; index < gases.length; index++) {
-    moles += gases[index] / WEIGHT_LIST[index];
-  }
-  return moles > 0 ? ((gases[DIOXIDE] ?? 0) / WEIGHT_LIST[DIOXIDE] / moles) * step.air : 0;
-}
-
 function fixingOf(dioxide: number): number {
   const over = Math.max(0, dioxide - DIOXIDE_LEAST);
   return over / (DIOXIDE_HALF + over);
@@ -416,7 +408,7 @@ function fixingOf(dioxide: number): number {
 const FIXING_NOW = fixingOf(DIOXIDE_NOW);
 
 function fixedOf(step: Pick<Surface, "gases" | "air">): number {
-  return Math.min(1, fixingOf(dioxidePressureOf(step)) / FIXING_NOW);
+  return Math.min(1, fixingOf(partialOf(step, DIOXIDE)) / FIXING_NOW);
 }
 
 type Lit = Pick<Surface, "wet" | "light" | "hue" | "gases" | "air">;

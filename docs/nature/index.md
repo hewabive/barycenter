@@ -48,6 +48,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle, which gas is held; [evidence](evidence/gases.md)
 - [water](water.md): water outside and inside the rock, followed from birth; [evidence](evidence/water.md)
 - [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md)
+- [weathering](weathering.md): land and sea floor, where none weathers; evidence with carbon
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
 - [air-escape](air-escape.md): loss under hard light; [evidence](evidence/air-escape.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)

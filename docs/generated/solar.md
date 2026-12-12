@@ -83,45 +83,45 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e892bf45495567b4 and `p
 
 | Row | Body | Measure | Bounds | R0 | R0 to R7 | `tuned` |
 | --- | --- | --- | --- | ---: | ---: | ---: |
-| E1 | Earth | ground | 278 to 298 K | 290 | 284 to 304 | 289 |
+| E1 | Earth | ground | 278 to 298 K | 291 | 285 to 304 | 290 |
 | E2 | Earth | nitrogen | 0.3 to 2 bar | 0.984 | 0.701 to 1.5 | 0.847 |
-| E3 | Earth | carbon dioxide | 30 to 3000 ppm | 445 | 105 to 3130 | 484 |
-| E4 | Earth | outside | 0.3 to 3 oceans | 1.53 | 0.879 to 4.9 | 1.01 |
+| E3 | Earth | carbon dioxide | 30 to 3000 ppm | 600 | 142 to 3610 | 619 |
+| E4 | Earth | outside | 0.3 to 3 oceans | 1.53 | 0.88 to 4.9 | 1.02 |
 | E5 | Earth | land | 0.1 to 0.5 share | 0.217 | 0 to 0.358 | 0.284 |
 | E6 | Earth | heat flow | 25 to 70 TW | 37.3 | 37.3 to 37.3 | 37.3 |
 | E7 | Earth | mantle | 1470 to 1770 K | 1620 | 1620 to 1620 | 1620 |
-| E8 | Earth | inner core | 0 to 1800 km | 1220 | 1200 to 1230 | 1220 |
-| E9 | Earth | dipole | 2.57e+22 to 2.31e+23 A m² | 9.04e+22 | 8.98e+22 to 9.06e+22 | 9.05e+22 |
+| E8 | Earth | inner core | 0 to 1800 km | 1210 | 1200 to 1220 | 1220 |
+| E9 | Earth | dipole | 2.57e+22 to 2.31e+23 A m² | 9.03e+22 | 9.01e+22 to 9.07e+22 | 9.04e+22 |
 | E10 | Earth | day | 16 to 30 h | 14.9 | 14.8 to 14.9 | 14.9 |
 | E11 | Moon | distance | 50 to 66 Earth radii | 53.4 | 53.3 to 53.5 | 53.4 |
 | E12 | Moon | moving out | 5 to 50 mm a year | 11.6 | 11.6 to 11.8 | 11.6 |
-| E20 | Earth, 3.5 Gyr ago | ground | 268 to 325 K | 300 | 295 to 309 | 300 |
-| E20 | Earth, 3 Gyr ago | ground | 268 to 325 K | 296 | 290 to 307 | 296 |
-| E20 | Earth, 2.5 Gyr ago | ground | 268 to 325 K | 292 | 286 to 305 | 292 |
+| E20 | Earth, 3.5 Gyr ago | ground | 268 to 325 K | 301 | 296 to 310 | 301 |
+| E20 | Earth, 3 Gyr ago | ground | 268 to 325 K | 297 | 291 to 308 | 297 |
+| E20 | Earth, 2.5 Gyr ago | ground | 268 to 325 K | 294 | 288 to 306 | 293 |
 | E20 | Earth, 3.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E20 | Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E20 | Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
-| E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.169 | 0.0982 to 0.249 | 0.188 |
-| E21 | Earth, 2.5 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.113 | 0.0642 to 0.193 | 0.125 |
+| E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.18 | 0.114 to 0.262 | 0.198 |
+| E21 | Earth, 2.5 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.126 | 0.0711 to 0.204 | 0.139 |
 | E22 | Earth, 4.2 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E23 | Earth | oxygen | at most 1.00e-6 bar | 0 | 0 | 0 |
 | E25 | Earth, 3.4 Gyr ago | core stirred | yes | 1 | 1 | 1 |
 | E25 | Earth | core stirred | yes | 1 | 1 | 1 |
 | E26 | Earth | water lost | at most 0.5 oceans | 0.129 | 0.0335 to 0.175 | 0.0945 |
 | E27 | Earth | methane | 1 to 10 ppm | 14.5 | 14.1 to 15.1 | 14.3 |
-| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 187 | 110 to 293 | 115 |
-| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 329 | 327 to 425 | 287 |
+| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 192 | 109 to 295 | 120 |
+| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 331 | 328 to 423 | 289 |
 | E29 | living Earth, 2.7 Gyr ago | hydrogen | at most 0.01 bar | 0 | 0 | 0 |
-| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.107 | 0.0639 to 0.185 | 0.116 |
-| E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0746 | 0.0416 to 0.149 | 0.0802 |
-| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 2.10e-7 | 1.26e-7 to 4.25e-7 | 3.26e-7 |
-| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 1.22e-7 | 9.37e-8 to 1.43e-7 | 1.30e-7 |
-| E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.28e-7 | 1.01e-7 to 1.42e-7 | 1.31e-7 |
-| E32 | living Earth, 1 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.84e-7 | 1.39e-7 to 2.12e-7 | 1.81e-7 |
+| E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.123 | 0.0711 to 0.196 | 0.136 |
+| E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0873 | 0.0476 to 0.159 | 0.0966 |
+| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 2.08e-7 | 1.25e-7 to 4.25e-7 | 3.19e-7 |
+| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 1.23e-7 | 9.50e-8 to 1.43e-7 | 1.30e-7 |
+| E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.31e-7 | 1.03e-7 to 1.42e-7 | 1.33e-7 |
+| E32 | living Earth, 1 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.90e-7 | 1.42e-7 to 2.12e-7 | 1.86e-7 |
 | E33 | living Earth | first oxygen over 10^-5 of today's | 1.8 to 2.7 Gyr ago | none | none | none |
-| E34 | living Earth, 3.5 Gyr ago | ground | 268 to 325 K | 300 | 295 to 309 | 301 |
-| E34 | living Earth, 3 Gyr ago | ground | 268 to 325 K | 293 | 286 to 305 | 293 |
-| E34 | living Earth, 2.5 Gyr ago | ground | 268 to 325 K | 291 | 285 to 304 | 290 |
+| E34 | living Earth, 3.5 Gyr ago | ground | 268 to 325 K | 301 | 296 to 310 | 302 |
+| E34 | living Earth, 3 Gyr ago | ground | 268 to 325 K | 294 | 289 to 306 | 294 |
+| E34 | living Earth, 2.5 Gyr ago | ground | 268 to 325 K | 292 | 286 to 305 | 292 |
 | E34 | living Earth, 3.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E34 | living Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E34 | living Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
@@ -140,8 +140,8 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e892bf45495567b4 and `p
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 3.2 | 0 to 7.44 | 3.2 |
-| A1 | Mars | air | 1 to 100 mbar | 5.94 | 1.19 to 10 | 5.94 |
-| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0.00941 | 5.05e-4 to 0.0423 | 0.00941 |
+| A1 | Mars | air | 1 to 100 mbar | 5.93 | 1.19 to 10 | 5.93 |
+| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0.0094 | 5.04e-4 to 0.0423 | 0.0094 |
 | A3 | Mars | ground | 200 to 230 K | 215 | 211 to 217 | 215 |
 | A7 | Mars | in the rock | 10 to 99 percent | 15.6 | 15.6 to 16.6 | 15.6 |
 | A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
@@ -187,12 +187,12 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e892bf45495567b4 and `p
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
 | X2 | Venus over Titan | air | 1 times or more | 2.86e+8 | 4.16e+7 to 4.06e+8 | 2.86e+8 |
 | X2 | Titan over Earth | air | 1 times or more | 0 | 0 | 0 |
-| X2 | Earth over Mars | air | 1 times or more | 168 | 96.5 to 818 | 145 |
+| X2 | Earth over Mars | air | 1 times or more | 169 | 96.6 to 821 | 145 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |
 | X4 | Io | heat flow | 0.83 to 7.5 W/m² | 0.318 | 0.318 to 0.337 | 0.318 |
-| X4 | Earth | heat flow | 31 to 276 mW/m² | 73.1 | 72.8 to 73.2 | 73.2 |
+| X4 | Earth | heat flow | 31 to 276 mW/m² | 73.2 | 72.8 to 73.2 | 73.2 |
 | X4 | Mars | heat flow | 6.7 to 60 mW/m² | 25 | 19.7 to 25 | 25 |
 | X4 | Moon | heat flow | 5 to 45 mW/m² | 11.8 | 11.8 to 11.8 | 11.8 |
 | X4 | four bodies | in that order | yes | 1 | 1 | 1 |

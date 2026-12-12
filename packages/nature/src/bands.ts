@@ -24,6 +24,9 @@ import {
   ICE_DENSE,
   ICY_SHARE,
   lightAt,
+  molarOf,
+  moleShareOf,
+  partialOf,
   pooledOver,
   putVolatiles,
   RADIATION,
@@ -751,23 +754,15 @@ export function saltinessOf(salt: number, liquid: number): number {
 export const MOLAR_HEAT = GASES.map((gas) => MOLAR[gas][0]);
 export const MOLAR_GRAMS = GASES.map((gas) => MOLAR[gas][1]);
 
-function airWeightOf(gases: number[]): number {
-  let weight = 0;
-  for (let index = 0; index < GASES.length; index++) {
-    weight += ((gases[index] ?? 0) * MOLAR_GRAMS[index]) / 1000;
-  }
-  return weight;
-}
-
 function airHeatOf(gases: number[]): number {
   let heat = 0;
-  let weight = 0;
+  let mass = 0;
   for (let index = 0; index < GASES.length; index++) {
     const share = gases[index] ?? 0;
-    heat += share * MOLAR_HEAT[index] * GAS_CONSTANT;
-    weight += (share * MOLAR_GRAMS[index]) / 1000;
+    heat += (1000 * share * MOLAR_HEAT[index] * GAS_CONSTANT) / MOLAR_GRAMS[index];
+    mass += share;
   }
-  return weight > 0 ? heat / weight : 0;
+  return mass > 0 ? heat / mass : 0;
 }
 
 export interface Dry {
@@ -1072,7 +1067,10 @@ export function carriedOf(
   turning: number,
 ): number {
   earthHeat ||= airHeatOf(
-    GASES.map((gas) => (gas === "nitrogen" ? 0.79 : gas === "oxygen" ? 0.21 : 0)),
+    GASES.map(
+      (gas, index) =>
+        (gas === "nitrogen" ? 0.79 : gas === "oxygen" ? 0.21 : 0) * MOLAR_GRAMS[index],
+    ),
   );
   return (
     CARRIED *
@@ -1084,8 +1082,8 @@ export function carriedOf(
 }
 
 function floorOf(gases: number[], air: number): number {
-  const most = gases.findIndex((share, index) => index !== WATER && share > MOST);
-  return most < 0 ? 0 : condensingAt(GASES[most], gases[most] * air);
+  const most = gases.findIndex((_, index) => index !== WATER && moleShareOf(gases, index) > MOST);
+  return most < 0 ? 0 : condensingAt(GASES[most], partialOf({ gases, air }, most));
 }
 
 function warmestQuarter(series: Float64Array, count: number, band: number, stride = BANDS): number {
@@ -2573,7 +2571,7 @@ function banded(
       land,
       sea,
       air,
-      weight: airWeightOf(climate.gases),
+      weight: molarOf(climate.gases) / 1000,
       warmth: airHeatOf(climate.gases),
       mean,
       spin: Math.max(sky.day, 1),

@@ -59,7 +59,7 @@ In [evidence](evidence/life.md), with what life makes.
 
 ## Known wrong
 
-- Oxygenic life makes nothing under 10 µbar of carbon dioxide, the least Caldeira and Kasting (1992) take, conservatively, for plants of C4; they note that food chains of microbes in water may flourish at less. The limit of the cyanobacteria and algae that concentrate carbon is not traced here; the probe Earth with drawn life holds 4 µbar now and makes nothing (computed here): issue #322; burial fed by the gas that reduces holds it there whatever oxygenic life makes, issue #323.
+- Oxygenic life makes nothing under 10 µbar of carbon dioxide, the least Caldeira and Kasting (1992) take, conservatively, for plants of C4; they note that food chains of microbes in water may flourish at less. The limit of the cyanobacteria and algae that concentrate carbon is not traced here; the probe Earth with drawn life has 6.7 µbar now and makes nothing (computed here): issue #322; burial fed by the gas that reduces holds it there whatever oxygenic life makes, issue #323.
 - The rate is the same in every sea, star and time; Spiegel and Turner (2012) note it may change. A sea frozen over keeps liquid however cold and is dark however warm: ice has no thickness here; thin ice and refugia (Campbell and others 2011) are left out.
 - A step's air is made before the record's impacts: life, or oxygenic life, one ends makes its gases there, life its cyanide starts does not; record, name and look follow them. Issue #73.
 - Ultraviolet is taken at the top of the air, Rimmer and others (2018, their figure 2) at the ground under a bar of nitrogen and carbon dioxide, which their K5 of 4400 K meets: the surface opens for quiet stars to about 3650 K (the evidence).

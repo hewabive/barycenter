@@ -1,4 +1,4 @@
-# Evidence for `../carbon.md`
+# Evidence for `../carbon.md` and `../weathering.md`
 
 Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. A lone Earth of 4.12 oceans, 1.9 of them out of its core, is laid by `probeOf` 1 AU from the Sun; row "Earth lifeless" of the [gate sheet](../../generated/gate.md) holds its warmth, air and nitrogen. A test that holds a comparison is named.
 
