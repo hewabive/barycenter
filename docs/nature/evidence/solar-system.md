@@ -14,7 +14,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 
 - E1, the mean ground: 288 K (unchecked); 278 to 298 K (chosen for play); CS, as the gain of water is set on it.
 - E2, the nitrogen of a lifeless Earth: 0.78 bar, the 4·10^18 kg in the air with life (Johnson and Goldblatt 2015); 0.3 to 2 bar (chosen for play); C.
-- E3, carbon dioxide before industry: 278 parts in a million (unchecked); 30 to 3000 (chosen for play); CS, as the carbon of the Earth is set on it.
+- E3, carbon dioxide before industry: 278 ppmv (unchecked); 30 to 3000 (chosen for play); CS, as the carbon of the Earth is set on it.
 - E4, water outside the rock: 1.4·10^21 kg, an ocean (unchecked); 0.3 to 3 oceans (chosen for play); CS, as the water a body gathers is set on it.
 - E5, land: 0.29 of the face (unchecked); 0.1 to 0.5 (chosen for play); CS, as the land of the sea is set on it.
 - E6, heat flow: 47 ± 2 TW (Davies and Davies 2010); 25 to 70 TW (chosen for play); C.
@@ -33,7 +33,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 - E23, the oxygen of a lifeless Earth: under a millionth of the present level before 2.4 billion years ago (unchecked); under 10^-6 bar (chosen for play); C.
 - E25, a field from 3.4 at least (unchecked); a stirred core at 3.4 and now; C.
 - E26, water lost since the start: 0 to 0.3 ocean (unchecked); under 0.5 (chosen for play); C.
-- E27, methane of a lifeless Earth: 1 to 10 parts in a million (Guzmán-Marmolejo and others 2013); C.
+- E27, methane of a lifeless Earth: 1 to 10 ppmv (Guzmán-Marmolejo and others 2013); C.
 - E28 to E34, a living Earth beside the lifeless one: in [evidence of life](life.md).
 
 ## Moon, Mercury and the moons of Galileo
@@ -60,8 +60,8 @@ The score card of the Solar System made again: a line a row, with its id, what i
 - V1, its carbon dioxide: 92 to 93 bar (unchecked); 30 to 300 bar (chosen for play); CS.
 - V2, its mean ground: 737 K (unchecked); 650 to 850 K (chosen for play); CS.
 - V3, its nitrogen: 1.1·10^19 kg, about 3.2 bar (Johnson and Goldblatt 2015); 1 to 8 bar (chosen for play); C; the model holds far less, issue #63.
-- V4, its oxygen: under 3 parts in a million (unchecked); under 1 bar (chosen for play); C; the model makes too much, issue #47.
-- V5, its steam: 30 parts in a million (unchecked); under 0.05 bar (chosen for play); C.
+- V4, its oxygen: under 3 ppmv (unchecked); under 1 bar (chosen for play); C; the model makes too much, issue #47.
+- V5, its steam: 30 ppmv (unchecked); under 0.05 bar (chosen for play); C.
 - V6, water lost: deuterium 150 ± 30 times the Earth's share, at least 0.15 percent of an ocean (unchecked); 0.003 ocean or more lost and under a tenth of the water outside the rock left (chosen for play); H.
 - V7, its field: none (unchecked); no stirred core; C.
 - V9, its crust: 8 to 25 km (James and others 2013); 5 to 80 km (chosen for play); C.

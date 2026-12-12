@@ -78,7 +78,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E14 Nitrogen of Venus (N2)
 
-- Venus holds 1.1·10^19 kg in its air, 3.4 times as much as the Earth for its mass (Johnson and Goldblatt 2015; Wordsworth 2016). An Earth of its mass with an oxidized magma ocean would hold 0.32 of it; a lone Venus of 2.5 oceans, which comes out like Venus otherwise, holds far less: row "free 2.5 oceans" of the gate sheet, in bar by weight. Wordsworth (2016) lays the rest to oxygen that the loss of its water left in its mantle, left out here.
+- Venus holds 1.1·10^19 kg in its air, 3.4 times as much as the Earth for its mass (Johnson and Goldblatt 2015; Wordsworth 2016). An Earth of its mass with an oxidized magma ocean would hold 0.32 of it; a lone Venus of 2.5 oceans, which comes out like Venus otherwise, holds far less: row "free 2.5 oceans" of the gate sheet, a partial pressure. Wordsworth (2016) lays the rest to oxygen that the loss of its water left in its mantle, left out here.
 
 ## E15 Gas at its vent (G7)
 

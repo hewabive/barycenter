@@ -58,6 +58,7 @@ Commands from the root of the repository. Nothing here changes a file unless the
 - That a number is close to its published value says nothing when the number was fitted to it. Give the points that were not fitted.
 - A row of `pnpm solar` marked CS was set on its value: its pass is a regression, not evidence. Eight runs are not a probability: a held row is robust to them, no more. Never open `sealed/`: a held-out row seen is no longer held out.
 - Counts over thousands of systems are cheap and prove little by themselves: a change of a few bodies of ten thousand is below the numerical noise of the model.
+- `gases` of a solid body holds shares by mass. The gate, the solar card and the census read partial pressures and mole shares through `partialOf` and `moleShareOf`, as the published values they meet are. The census row `steam-mantle` alone reads steam by mass times the air, as the model's ground does until issue #327, so that it finds the bodies the model pins.
 - A cause is named only after it was tested by changing one thing.
 
 ## In a browser

@@ -18,10 +18,10 @@ import {
   wrapped,
 } from "../src/index.ts";
 import { rockHeatAt } from "../src/interior.ts";
-import { heldOf } from "../src/physics.ts";
+import { heldOf, moleShareOf, partialOf } from "../src/physics.ts";
 import { ironOf } from "../src/solids.ts";
 import { withinOf } from "../src/stars.ts";
-import type { Gas } from "../src/types.ts";
+import { GASES, type Gas } from "../src/types.ts";
 import { pairsCount, pairsEmpty } from "./pairs.ts";
 import { TARGET_ROWS } from "./targets.ts";
 
@@ -105,7 +105,11 @@ function zoned({ physics, star }: Seen): boolean {
 }
 
 function partOf({ physics }: Seen, gas: Gas): number {
-  return shareOf(physics, gas) * physics.air;
+  return partialOf(physics, GASES.indexOf(gas));
+}
+
+function moleOf({ physics }: Seen, gas: Gas): number {
+  return moleShareOf(physics.gases, GASES.indexOf(gas));
 }
 
 function outside({ physics }: Seen): number {
@@ -126,8 +130,8 @@ function cycling({ physics }: Seen): boolean {
 }
 
 function onMantle({ physics }: Seen): boolean {
-  const steam = shareOf(physics, "water") * physics.air;
-  return [steam, physics.air].some(
+  const steamAsTheModelReadsIt = shareOf(physics, "water") * physics.air;
+  return [steamAsTheModelReadsIt, physics.air].some(
     (pressure) => Math.abs(physics.heat - rockHeatAt(MANTLE, pressure)) < 1,
   );
 }
@@ -167,9 +171,9 @@ function withMethane(parts: number): BodyRow {
     id: `methane-${parts}`,
     of: "solid",
     says: `Solid bodies whose rock gave gas that reduces, holding more than ${parts} in a million of methane by mole, from their rock and the life in it.`,
-    holds: ({ physics }) =>
-      shareOf(physics, "methane") > parts * MILLIONTH &&
-      (physics.vent?.past ?? []).some(({ reducing }) => (reducing ?? 0) > 0),
+    holds: (seen) =>
+      moleOf(seen, "methane") > parts * MILLIONTH &&
+      (seen.physics.vent?.past ?? []).some(({ reducing }) => (reducing ?? 0) > 0),
   };
 }
 
@@ -429,27 +433,27 @@ export const BODY_ROWS: BodyRow[] = [
     id: "living-methane-10",
     of: "living",
     says: "Those holding more than 10 in a million of methane by mole.",
-    holds: ({ physics }) => shareOf(physics, "methane") > 10 * MILLIONTH,
+    holds: (seen) => moleOf(seen, "methane") > 10 * MILLIONTH,
   },
   {
     id: "living-methane-100",
     of: "living",
     says: "Those holding more than 100 in a million of methane by mole, the least of the Archean.",
-    holds: ({ physics }) => shareOf(physics, "methane") > 100 * MILLIONTH,
+    holds: (seen) => moleOf(seen, "methane") > 100 * MILLIONTH,
   },
   {
     id: "living-haze-due",
     of: "living",
     says: "Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made.",
-    holds: ({ physics }) =>
-      shareOf(physics, "methane") > 0 &&
-      shareOf(physics, "methane") >= 0.1 * shareOf(physics, "carbon dioxide"),
+    holds: (seen) =>
+      moleOf(seen, "methane") > 0 &&
+      moleOf(seen, "methane") >= 0.1 * moleOf(seen, "carbon dioxide"),
   },
   {
     id: "living-oxygen",
     of: "living",
     says: "Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not.",
-    holds: ({ physics }) => shareOf(physics, "oxygen") > 1e-5 * EARTH_OXYGEN,
+    holds: (seen) => moleOf(seen, "oxygen") > 1e-5 * EARTH_OXYGEN,
   },
   {
     id: "living-oxygenic",
@@ -461,7 +465,7 @@ export const BODY_ROWS: BodyRow[] = [
     id: "living-oxygenic-risen",
     of: "living-oxygenic",
     says: "Those whose oxygen is over 10^-5 of the Earth's now.",
-    holds: ({ physics }) => shareOf(physics, "oxygen") > 1e-5 * EARTH_OXYGEN,
+    holds: (seen) => moleOf(seen, "oxygen") > 1e-5 * EARTH_OXYGEN,
   },
   {
     id: "living-ever",

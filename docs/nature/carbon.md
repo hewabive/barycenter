@@ -12,7 +12,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 ### C1 Carbon that comes with the water of a body (`CARBON_PER_WATER`, `CARBON_KEPT`)
 
 - 0.073 kg of carbon (`CARBON_PER_WATER`) for each kilogram of water gathered out of its core, times a draw spread evenly in the logarithm over 0.4 decades (`CARBON_SPREAD`) either way, so 0.029 to 0.18 (the spread chosen for play): the carbon that cycles, not the deep's (Known wrong).
-- It is chosen for play in the Earth's 0.059 to 0.13, 8 percent under the 0.079 of Marty (2012; E1), which gives the gate's Venus about a tenth more carbon dioxide (computed here; #79), as an Earth keeps 1.9 oceans out of its core where 1.57 cycle.
+- It is chosen for play in the Earth's 0.059 to 0.13, 8 percent under the 0.079 of Marty (2012; E1), which gives the gate's Venus about a tenth more carbon dioxide (computed here), as an Earth keeps 1.9 oceans out of its core where 1.57 cycle.
 - Never more than 10^-4 (`CARBON_KEPT`) of the body's mass, as Kite and Ford (2018, section 3.1) take less than 100 parts in a million to stay out of the core even when a fiftieth of an Earth is carbon.
 - It lies in mantle, crust and surface (air and sea together), starts in the mantle and grows with the body (Foley and Smye 2018), until the last magma ocean freezes (`water.md` W6).
 - A body formed beyond the frost line keeps its ice's carbon dioxide in air and sea and weathers none (chosen for play).

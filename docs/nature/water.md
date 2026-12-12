@@ -65,7 +65,7 @@ In `water.test.ts` by the start of its test's name: "steam is held where a wind"
 
 In `outflow.test.ts`: "pure steam": 0.01 of the oxygen's share, 3 percent of the water, 0.1 to 100 W/m². "steam drags": 0.01 of carbon dioxide's share, threshold light of oxygen within 15, others 4 percent. "a minor gas": 10^-6. "carbon dioxide leaves": 5 percent. "hands its hydrogen": 10^-3 a decade. "split in two": 2 percent.
 
-Gate `venus` "free 3.36 oceans": 690 to 780 K, 70 to 115 bar of CO2 (#79); `solar` "Earth lifeless" 285 to 325 K; airless rows. `KEPT_FROZEN` is held only by these rows. No test: exchange, still lid (E7), dwarfs (E8), a giant's moons (E3).
+Gate `venus` "free 3.36 oceans": 690 to 780 K, 70 to 115 bar of CO2; `solar` "Earth lifeless" 285 to 325 K; airless rows. `KEPT_FROZEN` is held only by these rows. No test: exchange, still lid (E7), dwarfs (E8), a giant's moons (E3).
 
 ## Known wrong
 

@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 3635ed4fa023485d and `packages/nature/gate/rows.ts` e9fa49877d32477c, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air, nitrogen, dioxide, oxygen, steam and methane in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 9ad25182aa43ac9f and `packages/nature/gate/rows.ts` eb589c0ae54e6080, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -31,7 +31,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.001 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Fortune and others 2025) |
 | TRAPPIST-1 b 0.001 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.001 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
-| TRAPPIST-1 f 0.001 | veiled world | 472.4 | 78 | 0.359 | 77.6 | 0 | 0 | 0 | 0 | 0 |  |
+| TRAPPIST-1 f 0.001 | veiled world | 473.6 | 81.4 | 0.563 | 80.9 | 0 | 0 | 0 | 0 | 0 |  |
 | LHS 3844 b 0.003 | barren world | 808.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019) |
 | GJ 486 b 0.003 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Weiner Mansfield and others 2024) |
 | TOI-1468 b 0.003 | barren world | 660.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Meier Valdés and others 2025) |
@@ -44,10 +44,10 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.003 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Fortune and others 2025) |
 | TRAPPIST-1 b 0.003 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.003 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
-| TRAPPIST-1 f 0.003 | veiled world | 338.4 | 645 | 1.96 | 384 | 259 | 0.147 | 0 | 0 | 0 |  |
+| TRAPPIST-1 f 0.003 | veiled world | 338.3 | 716 | 2.74 | 367 | 346 | 0.31 | 0 | 0 | 0 |  |
 | LHS 3844 b 0.005 | barren world | 808.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 486 b 0.005 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| TOI-1468 b 0.005 | desert world | 994.6 | 6.36 | 0.0239 | 6.33 | 0 | 0 | 0 | 0 | 0.000209 |  |
+| TOI-1468 b 0.005 | desert world | 985.8 | 5.89 | 0.0367 | 5.85 | 0 | 0 | 0 | 0 | 0.00054 |  |
 | LHS 1478 b 0.005 | barren world | 577.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 1132 b 0.005 | barren world | 565 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 3929 b 0.005 | barren world | 549.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
@@ -57,7 +57,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.005 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | TRAPPIST-1 b 0.005 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | TRAPPIST-1 c 0.005 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| TRAPPIST-1 f 0.005 | living world | 244.4 | 1.93 | 0.782 | 1.15 | 0 | 0.000613 | 0.145 | 0.793 | 0.0000348 |  |
+| TRAPPIST-1 f 0.005 | living world | 246 | 1.99 | 1.02 | 0.968 | 0 | 0.00138 | 0.154 | 0.782 | 0.0000813 |  |
 | LHS 3844 b 0.01 | barren world | 808.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019) |
 | GJ 486 b 0.01 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Weiner Mansfield and others 2024) |
 | TOI-1468 b 0.01 | barren world | 660.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Meier Valdés and others 2025) |
@@ -70,7 +70,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.01 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Fortune and others 2025) |
 | TRAPPIST-1 b 0.01 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.01 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
-| TRAPPIST-1 f 0.01 | living world | 292.5 | 4.92 | 1.08 | 3.83 | 0 | 0.0164 | 1 | 0 | 0.000277 |  |
+| TRAPPIST-1 f 0.01 | living world | 292.7 | 4.93 | 1.51 | 3.38 | 0 | 0.0358 | 1 | 0 | 0.00075 |  |
 | LHS 3844 b 0.02 | barren world | 808.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 486 b 0.02 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | TOI-1468 b 0.02 | barren world | 660.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
@@ -79,11 +79,11 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 3929 b 0.02 | barren world | 549.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 357 b 0.02 | barren world | 519.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.02 | barren world | 492.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| LTT 1445 A b 0.02 | desert world | 476.7 | 0.974 | 0.00368 | 0.971 | 0 | 0 | 0 | 0 | 0.00000607 |  |
+| LTT 1445 A b 0.02 | desert world | 476.7 | 0.975 | 0.00575 | 0.969 | 0 | 0 | 0 | 0 | 0.0000156 |  |
 | LHS 1140 c 0.02 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | TRAPPIST-1 b 0.02 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | TRAPPIST-1 c 0.02 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| TRAPPIST-1 f 0.02 | living world | 292.1 | 4.85 | 1.07 | 3.76 | 0 | 0.016 | 1 | 0 | 0.000349 |  |
+| TRAPPIST-1 f 0.02 | living world | 292.5 | 4.95 | 1.69 | 3.23 | 0 | 0.035 | 1 | 0 | 0.000978 |  |
 
 ## solar
 
@@ -91,10 +91,10 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Earth living | living world | 288 | 1.02 | 0.79 | 0.000426 | 0.213 | 0.0126 | 0.592 | 0.0559 | 0 | heat 285 to 291 K (docs/nature, as the Solar System is measured); air 0.9 to 1.1 bar (docs/nature, as the Solar System is measured) |
-| Earth lifeless | sea world | 289.9 | 0.853 | 0.838 | 0.000484 | 0 | 0.0141 | 0.6 | 0.0315 | 0.0000122 | heat 285 to 325 K (Lenton and von Bloh 2001); nitrogen 0.83 to 0.95 bar (Stüeken and others 2016, #78) |
-| Mars 0.07 oceans | desert world | 217 | 0.00999 | 0.000013 | 0.00998 | 0 | 0 | 0 | 0.0823 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
-| Mars 0.3 oceans | desert world | 217 | 0.01 | 0.0000488 | 0.00995 | 0 | 0 | 0 | 0.249 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
+| Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.02 | 0.592 | 0.0554 | 0 | heat 285 to 291 K (docs/nature, as the Solar System is measured); air 0.9 to 1.1 bar (docs/nature, as the Solar System is measured) |
+| Earth lifeless | sea world | 289.9 | 0.853 | 0.83 | 0.000305 | 0 | 0.0217 | 0.6 | 0.0315 | 0.0000211 | heat 285 to 325 K (Lenton and von Bloh 2001); nitrogen 0.83 to 0.95 bar (Stüeken and others 2016, #78) |
+| Mars 0.07 oceans | desert world | 217 | 0.00999 | 0.0000204 | 0.00997 | 0 | 0 | 0 | 0.0823 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
+| Mars 0.3 oceans | desert world | 217 | 0.01 | 0.0000761 | 0.00992 | 0 | 0 | 0 | 0.26 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (docs/nature, as the Solar System is measured) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
 | Moon 0.0001 | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (docs/nature, as the Solar System is measured) |
@@ -110,26 +110,26 @@ A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| free 0.97 oceans | veiled world | 556.3 | 34.7 | 0.211 | 34.4 | 0 | 0 | 0 | 0 | 0 | oxygen at most 1 bar (Venus as measured, on water Krissansen-Totton and others 2021 reach it from) |
-| free 1.74 oceans | veiled world | 654.5 | 64 | 0.391 | 63.6 | 0 | 0 | 0 | 0 | 0.00000213 | oxygen at most 1 bar (Venus as measured, on water Krissansen-Totton and others 2021 reach it from) |
-| free 2 oceans | veiled world | 631.3 | 80.1 | 0.451 | 73.5 | 6.21 | 0 | 0 | 0 | 0 | oxygen at most 7.5 bar (Venus as measured, on water Krissansen-Totton and others 2021 reach it from, #47) |
-| free 2.5 oceans | veiled world | 677 | 120 | 0.568 | 92.3 | 27.6 | 0 | 0 | 0 | 0 |  |
-| free 3 oceans | veiled world | 728 | 160 | 0.683 | 111 | 48 | 0 | 0 | 0 | 0 |  |
-| free 3.36 oceans | veiled world | 734.4 | 188 | 0.766 | 124 | 63.3 | 0 | 0 | 0 | 0 | heat 690 to 780 K (docs/nature, Venus as measured, on the Earth's water for its mass); dioxide 70 to 125 bar (docs/nature, Venus as measured, on the Earth's water for its mass, #79); oxygen at most 65 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, #47) |
-| free 3.48 oceans | veiled world | 735.3 | 199 | 0.794 | 129 | 69.1 | 0 | 0 | 0 | 0 |  |
-| free 5 oceans | veiled world | 741.2 | 325 | 1.15 | 185 | 138 | 0 | 0 | 0 | 0 |  |
-| free 6.95 oceans | veiled world | 746.2 | 513 | 1.6 | 258 | 254 | 0 | 0 | 0 | 0 |  |
-| free 12.2 oceans | veiled world | 736.5 | 580 | 2.23 | 356 | 223 | 0 | 0 | 0 | 0 |  |
-| tied 0.97 oceans | veiled world | 556.3 | 34.7 | 0.211 | 34.4 | 0 | 0 | 0 | 0 | 0 |  |
-| tied 1.74 oceans | veiled world | 654.5 | 64 | 0.391 | 63.6 | 0 | 0 | 0 | 0 | 0.00000213 |  |
-| tied 2 oceans | veiled world | 631.3 | 80.1 | 0.451 | 73.5 | 6.21 | 0 | 0 | 0 | 0 |  |
-| tied 2.5 oceans | veiled world | 677 | 120 | 0.568 | 92.3 | 27.6 | 0 | 0 | 0 | 0 |  |
-| tied 3 oceans | veiled world | 728 | 160 | 0.683 | 111 | 48 | 0 | 0 | 0 | 0 |  |
-| tied 3.36 oceans | veiled world | 734.4 | 188 | 0.766 | 124 | 63.3 | 0 | 0 | 0 | 0 |  |
-| tied 3.48 oceans | veiled world | 735.3 | 199 | 0.794 | 129 | 69.1 | 0 | 0 | 0 | 0 |  |
-| tied 5 oceans | veiled world | 741.2 | 325 | 1.15 | 185 | 138 | 0 | 0 | 0 | 0 |  |
-| tied 6.95 oceans | veiled world | 746.2 | 513 | 1.6 | 258 | 254 | 0 | 0 | 0 | 0 |  |
-| tied 12.2 oceans | veiled world | 736.5 | 580 | 2.23 | 356 | 223 | 0 | 0 | 0 | 0 |  |
+| free 0.97 oceans | veiled world | 556.2 | 34.6 | 0.33 | 34.3 | 0 | 0 | 0 | 0 | 0 | oxygen at most 1 bar (Venus as measured, on water Krissansen-Totton and others 2021 reach it from) |
+| free 1.74 oceans | veiled world | 654.5 | 64 | 0.611 | 63.4 | 0 | 0 | 0 | 0 | 0.00000646 | oxygen at most 1 bar (Venus as measured, on water Krissansen-Totton and others 2021 reach it from) |
+| free 2 oceans | veiled world | 628.6 | 81.3 | 0.683 | 70.8 | 9.84 | 0 | 0 | 0 | 0 | oxygen at most 9.94 bar (Venus as measured, on water Krissansen-Totton and others 2021 reach it from, #47) |
+| free 2.5 oceans | veiled world | 678.8 | 122 | 0.818 | 84.5 | 36.4 | 0 | 0 | 0 | 0 |  |
+| free 3 oceans | veiled world | 729.6 | 161 | 0.961 | 99.3 | 60.8 | 0 | 0 | 0 | 0 |  |
+| free 3.36 oceans | veiled world | 734.9 | 190 | 1.07 | 110 | 78.9 | 0 | 0 | 0 | 0 | heat 690 to 780 K (docs/nature, Venus as measured, on the Earth's water for its mass); dioxide 70 to 115 bar (docs/nature, Venus as measured, on the Earth's water for its mass); oxygen at most 79.1 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, #47) |
+| free 3.48 oceans | veiled world | 735.8 | 200 | 1.1 | 114 | 85.7 | 0 | 0 | 0 | 0 |  |
+| free 5 oceans | veiled world | 741.5 | 326 | 1.55 | 159 | 166 | 0 | 0 | 0 | 0 |  |
+| free 6.95 oceans | veiled world | 743.9 | 484 | 2.15 | 219 | 263 | 0 | 0 | 0 | 0 |  |
+| free 12.2 oceans | veiled world | 736.8 | 583 | 3.06 | 310 | 270 | 0 | 0 | 0 | 0 |  |
+| tied 0.97 oceans | veiled world | 556.2 | 34.6 | 0.33 | 34.3 | 0 | 0 | 0 | 0 | 0 |  |
+| tied 1.74 oceans | veiled world | 654.5 | 64 | 0.611 | 63.4 | 0 | 0 | 0 | 0 | 0.00000646 |  |
+| tied 2 oceans | veiled world | 628.6 | 81.3 | 0.683 | 70.8 | 9.83 | 0 | 0 | 0 | 0 |  |
+| tied 2.5 oceans | veiled world | 678.8 | 122 | 0.818 | 84.5 | 36.4 | 0 | 0 | 0 | 0 |  |
+| tied 3 oceans | veiled world | 729.6 | 161 | 0.961 | 99.3 | 60.8 | 0 | 0 | 0 | 0 |  |
+| tied 3.36 oceans | veiled world | 734.9 | 190 | 1.07 | 110 | 78.9 | 0 | 0 | 0 | 0 |  |
+| tied 3.48 oceans | veiled world | 735.8 | 200 | 1.1 | 114 | 85.7 | 0 | 0 | 0 | 0 |  |
+| tied 5 oceans | veiled world | 741.5 | 326 | 1.55 | 159 | 166 | 0 | 0 | 0 | 0 |  |
+| tied 6.95 oceans | veiled world | 743.9 | 484 | 2.15 | 219 | 263 | 0 | 0 | 0 | 0 |  |
+| tied 12.2 oceans | veiled world | 736.8 | 583 | 3.06 | 310 | 270 | 0 | 0 | 0 | 0 |  |
 
 ## twins
 
@@ -137,37 +137,37 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Oltua | steam world | 2605 | 23600 | 3.92 | 14.2 | 0 | 23500 | 0 | 0 | 0 |  |
-| Oltua 2.2 | steam world | 2398 | 23100 | 4.87 | 14.2 | 0 | 23100 | 0 | 0 | 0 |  |
-| Oltua 2.34 | steam world | 2388 | 23000 | 4.92 | 14.2 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.346 | steam world | 2388 | 23000 | 4.92 | 14.2 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.347 | steam world | 2388 | 23000 | 4.92 | 14.2 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.35 | steam world | 2388 | 23000 | 4.92 | 14.2 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.366 | steam world | 2387 | 23000 | 4.93 | 14.2 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.369 | steam world | 2387 | 23000 | 4.93 | 14.2 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.38 | steam world | 2531 | 23000 | 4.93 | 14.2 | 0 | 23000 | 0 | 0 | 0 |  |
-| Kenox | ice world | 124.8 | 0.0828 | 0.0792 | 0.0000106 | 0 | 0 | 0 | 1 | 0.00352 |  |
+| Oltua | steam world | 2605 | 23600 | 2.52 | 5.83 | 0 | 23600 | 0 | 0 | 0 |  |
+| Oltua 2.2 | steam world | 2398 | 23100 | 3.14 | 5.83 | 0 | 23100 | 0 | 0 | 0 |  |
+| Oltua 2.34 | steam world | 2388 | 23000 | 3.16 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.346 | steam world | 2388 | 23000 | 3.16 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.347 | steam world | 2388 | 23000 | 3.16 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.35 | steam world | 2388 | 23000 | 3.17 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.366 | steam world | 2387 | 23000 | 3.17 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.369 | steam world | 2387 | 23000 | 3.17 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.38 | steam world | 2531 | 23000 | 3.17 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
+| Kenox | ice world | 124.8 | 0.0828 | 0.0768 | 0.00000665 | 0 | 0 | 0 | 1 | 0.00597 |  |
 | Kenox 2.34 | ice world | 227.5 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Kenox 2.346 | ice world | 232.4 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Kenox 2.347 | ice world | 233.2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Kenox 2.35 | ice world | 235.9 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Kenox 2.369 | steam world | 809.1 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Kenox 2.38 | steam world | 810 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
-| Norath | sea world | 276.2 | 0.12 | 0.0321 | 0.0818 | 0 | 0.00613 | 0.414 | 0.275 | 0.00000771 |  |
-| Norath 0.98 | steam world | 1222 | 85.5 | 0.0421 | 11.6 | 0 | 73.8 | 0 | 0 | 0.00031 |  |
-| Norath 1.1 | steam world | 1309 | 80.9 | 0.0432 | 12.9 | 4.15 | 63.9 | 0 | 0 | 0 |  |
-| Norath 1.15 | steam world | 1397 | 79.5 | 0.0436 | 13.4 | 7.54 | 58.5 | 0 | 0 | 0 |  |
-| Hal 0.01 | steam world | 3153 | 19600 | 0.664 | 0.0379 | 0 | 19600 | 0 | 0 | 0 |  |
-| Hal 0.1 | steam world | 2658 | 18800 | 0.65 | 0.0372 | 0.000336 | 18800 | 0 | 0 | 0 |  |
-| Moliis | steam world | 1973 | 18400 | 1.46 | 0.029 | 6960 | 11400 | 0 | 0 | 0 |  |
-| Nomion | steam world | 1993 | 54100 | 2.13 | 0.0611 | 13500 | 40600 | 0 | 0 | 0 |  |
-| Vivem | veiled world | 1564 | 8500 | 0.367 | 98.3 | 5450 | 2960 | 0 | 0 | 0 |  |
-| Elves | living world | 346.2 | 5.8 | 2.68 | 2.9 | 0 | 0.219 | 1 | 0 | 0.00134 |  |
-| Hashal | veiled world | 1997 | 134000 | 23.5 | 2470 | 111000 | 20300 | 0 | 0 | 0 |  |
-| Rimith | living world | 240.3 | 0.958 | 0.202 | 0.756 | 0 | 0.000435 | 0.167 | 0.833 | 0.0000484 |  |
+| Norath | sea world | 277.6 | 0.127 | 0.0413 | 0.0723 | 0 | 0.0134 | 0.424 | 0.261 | 0.0000181 |  |
+| Norath 0.98 | steam world | 1223 | 85.4 | 0.0294 | 5.14 | 0 | 80.2 | 0 | 0 | 0.00042 |  |
+| Norath 1.1 | steam world | 1309 | 80.8 | 0.0314 | 5.89 | 2.67 | 72.2 | 0 | 0 | 0 |  |
+| Norath 1.15 | steam world | 1397 | 79.4 | 0.0326 | 6.28 | 5.01 | 68.1 | 0 | 0 | 0 |  |
+| Hal 0.01 | steam world | 3153 | 19600 | 0.427 | 0.0155 | 0 | 19600 | 0 | 0 | 0 |  |
+| Hal 0.1 | steam world | 2658 | 18800 | 0.418 | 0.0152 | 0.000189 | 18800 | 0 | 0 | 0 |  |
+| Moliis | steam world | 1973 | 18400 | 1.13 | 0.0142 | 4700 | 13700 | 0 | 0 | 0 |  |
+| Nomion | steam world | 1993 | 54100 | 1.53 | 0.028 | 8500 | 45600 | 0 | 0 | 0 |  |
+| Vivem | veiled world | 1564 | 8500 | 0.331 | 56.4 | 4300 | 4150 | 0 | 0 | 0 |  |
+| Elves | living world | 345.1 | 5.69 | 3.19 | 2.11 | 0 | 0.388 | 1 | 0 | 0.00311 |  |
+| Hashal | veiled world | 1997 | 134000 | 24.1 | 1620 | 99800 | 32400 | 0 | 0 | 0 |  |
+| Rimith | living world | 238.9 | 0.893 | 0.264 | 0.628 | 0 | 0.000842 | 0.165 | 0.835 | 0.000124 |  |
 | Nomir | ice world | 159.5 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Hadoon | ice world | 207.9 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
-| Suis | living world | 329 | 5.16 | 0.67 | 4.38 | 0 | 0.105 | 1 | 0 | 0.000265 |  |
+| Suis | living world | 327.8 | 5.04 | 1.07 | 3.76 | 0 | 0.218 | 1 | 0 | 0.000635 |  |
 | Arras | ice world | 225.6 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 
 ## made
@@ -177,14 +177,14 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | R0 Mercury | barren world | 433.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Venus | veiled world | 755.6 | 269 | 0.823 | 101 | 168 | 0 | 0 | 0 | 0 |  |
-| R0 Earth | sea world | 290.8 | 1 | 0.984 | 0.0006 | 0 | 0.0149 | 0.662 | 0.0613 | 0.0000145 |  |
+| R0 Venus | veiled world | 756.6 | 286 | 1.04 | 81.3 | 204 | 0 | 0 | 0 | 0 |  |
+| R0 Earth | sea world | 290.8 | 1 | 0.976 | 0.000378 | 0 | 0.023 | 0.662 | 0.0613 | 0.0000252 |  |
 | R0 Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Mars | desert world | 215.8 | 0.00656 | 0.0000098 | 0.00655 | 0 | 0 | 0 | 0.0995 | 0 |  |
+| R0 Mars | desert world | 215.5 | 0.00593 | 0.0000148 | 0.00592 | 0 | 0 | 0 | 0.111 | 0 |  |
 | R0 Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
-| R0 Ganymede | ice world | 115.5 | 0.0108 | 0.0104 | 0.00000383 | 0 | 0 | 0 | 1 | 0.000463 |  |
+| R0 Ganymede | ice world | 115.5 | 0.0108 | 0.01 | 0.0000024 | 0 | 0 | 0 | 1 | 0.000785 |  |
 | R0 Callisto | ice world | 99.94 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Saturn | gas giant | 93.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Titan | ice world | 73.85 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -195,14 +195,14 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | R0 Pluto | ice world | 36.44 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Charon | ice body | 36.36 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Mercury | barren world | 433.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Venus | veiled world | 755.6 | 269 | 0.823 | 101 | 168 | 0 | 0 | 0 | 0 |  |
-| tuned Earth | sea world | 289.1 | 0.86 | 0.846 | 0.000445 | 0 | 0.0135 | 0.594 | 0.0715 | 0.0000125 |  |
+| tuned Venus | veiled world | 756.6 | 286 | 1.04 | 81.3 | 204 | 0 | 0 | 0 | 0 |  |
+| tuned Earth | sea world | 290.1 | 0.862 | 0.839 | 0.000336 | 0 | 0.0219 | 0.6 | 0.0614 | 0.0000214 |  |
 | tuned Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Mars | desert world | 215.8 | 0.00656 | 0.0000098 | 0.00655 | 0 | 0 | 0 | 0.0995 | 0 |  |
+| tuned Mars | desert world | 215.5 | 0.00593 | 0.0000148 | 0.00592 | 0 | 0 | 0 | 0.111 | 0 |  |
 | tuned Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
-| tuned Ganymede | ice world | 115.5 | 0.0108 | 0.0104 | 0.00000383 | 0 | 0 | 0 | 1 | 0.000463 |  |
+| tuned Ganymede | ice world | 115.5 | 0.0108 | 0.01 | 0.0000024 | 0 | 0 | 0 | 1 | 0.000785 |  |
 | tuned Callisto | ice world | 99.94 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Saturn | gas giant | 93.5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Titan | ice world | 73.85 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |

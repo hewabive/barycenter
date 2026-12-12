@@ -53,8 +53,8 @@ export function headOf(golden: string, rows: string): string {
     `\`packages/nature/gate/rows.ts\` ${rows}, laying no body: each row as \`pnpm gate --accept\` ` +
     `last kept it, which a passing \`pnpm gate\` holds within ${heat} percent in heat and a factor ` +
     `of ${TOLERANCE.factor} in every other measure, and the bounds of \`rows.ts\` with their sources ` +
-    "and issues. Heat in K; air, nitrogen, dioxide, oxygen, steam and methane in bar; open sea " +
-    "and ice as shares of the face."
+    "and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as " +
+    "partial pressures in bar; open sea and ice as shares of the face."
   );
 }
 

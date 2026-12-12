@@ -5,16 +5,15 @@ import {
   EARTH_MASS,
   GIGAYEAR,
   type Physics,
-  shareOf,
   sketchSystem,
   surveySystem,
 } from "../src/index.ts";
-import { iceOf, openOf } from "../src/physics.ts";
+import { iceOf, openOf, partialOf } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
 import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
 import { RUNS } from "../src/solar.ts";
 import { createSystem } from "../src/stub.ts";
-import type { Gas, Sketch } from "../src/types.ts";
+import { GASES, type Gas, type Sketch } from "../src/types.ts";
 import type { Bound, Cell, Row } from "./compare.ts";
 
 const BAR = 1e5;
@@ -26,10 +25,9 @@ const SOLAR_AGE = 4.567 * GIGAYEAR;
 
 function read(physics: Physics): Cell[] {
   const gases: Gas[] = ["nitrogen", "carbon dioxide", "oxygen", "water"];
-  const bars = [1, ...gases.map((gas) => shareOf(physics, gas))].map(
-    (share) => (share * physics.air) / BAR,
-  );
-  const methane = (shareOf(physics, "methane") * physics.air) / BAR;
+  const barsOf = (gas: Gas) => partialOf(physics, GASES.indexOf(gas)) / BAR;
+  const bars = [physics.air / BAR, ...gases.map(barsOf)];
+  const methane = barsOf("methane");
   const shares = [...bars, openOf(physics), iceOf(physics), methane].map((value) =>
     value < TRACE ? 0 : Number(value.toPrecision(DIGITS)),
   );
@@ -294,12 +292,12 @@ const UNREACHED =
   "docs/nature, a guard with no target, past the water published runs reach Venus from";
 const VENUS_BOUNDS: Bound[] = [
   { of: "heat", least: 690, most: 780, source: ON_EARTH_WATER },
-  { of: "dioxide", least: 70, most: 125, source: ON_EARTH_WATER, issue: "#79" },
-  { of: "oxygen", most: 65, source: UNREACHED, issue: "#47" },
+  { of: "dioxide", least: 70, most: 115, source: ON_EARTH_WATER },
+  { of: "oxygen", most: 79.1, source: UNREACHED, issue: "#47" },
 ];
 const REACHED_MOST = 2;
 const REACHED = "Venus as measured, on water Krissansen-Totton and others 2021 reach it from";
-const OXYGEN_HELD = new Map([[2, 7.5]]);
+const OXYGEN_HELD = new Map([[2, 9.94]]);
 
 function reachedBounds(oceans: number): Bound[] {
   if (oceans > REACHED_MOST) {

@@ -61,12 +61,12 @@ In `redox.test.ts`:
 
 Elsewhere:
 
-- Gate `venus`, free rows of up to 2 oceans, where runs reach Venus (E6): at most 1 bar of oxygen, 2 held at 7.5 by issue #47. "free 3.36 oceans" (`evidence/carbon.md` E9): 690 to 780 K; 70 to 115 bar of carbon dioxide, held at 125 by issue #79; oxygen held at 65 by issue #47.
+- Gate `venus`, in partial pressures, free rows of up to 2 oceans, where runs reach Venus (E6): at most 1 bar of oxygen, 2 held at 9.94 by issue #47. "free 3.36 oceans" (`evidence/carbon.md` E9): 690 to 780 K; 70 to 115 bar of carbon dioxide; oxygen held at 79.1 by issue #47.
 - An Earth's reducing gas, none: Kasting (2013) allows 1.2 to 8.4·10^12 from volcanoes. Its past hydrogen, none: at most 10^-2 bar 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Red dwarfs' oxygen, none.
 
 ## Known wrong
 
-- Gate `venus` "free 3.36 oceans" keeps oxygen, held at 65 bar, Venus none, no target: no run reaches it from over 3.3 oceans (E6); sinks take at most the oxygen of 300 to 500 m of water, 1000 at FMQ−4: 24 to 40 and 79 bar, 16/18 by weight, 0.079 bar/m (Warren and Kite 2023, sections 1, 3; computed here). Ions take some 10^12 years a bar (Gillmann and others 2022, section 2.3.1; computed here). Issue #47.
+- Gate `venus` "free 3.36 oceans" keeps oxygen, held at 79.1 bar of partial pressure, Venus none, no target: no run reaches it from over 3.3 oceans (E6); sinks take at most the oxygen of 300 to 500 m of water, 1000 at FMQ−4: 24 to 40 and 79 bar by weight, 16/18 by weight, 0.079 bar/m (Warren and Kite 2023, sections 1, 3; computed here). Ions take some 10^12 years a bar (Gillmann and others 2022, section 2.3.1; computed here). Issue #47.
 - Dry crust buried gives reducing gas at the Earth's wet pace (O4): nearly all O4 gives that Venus comes after 133 million years (computed here). Issue #284.
 - A lifeless Earth's melt and sulfur give off a tenth of the Earth's volcanoes' 4.8 ± 3.6·10^12 (Kasting 2013; E1), and half Holland's (2002) least sulfur, 0.3 to 1·10^12; his f (Kump and Barley 2007) is below zero in all, all volcanoes' some 0.69 (E9). Issue #48.
 - Left out: hydrogen of melt whose iron its water makes ferric as it crystallizes, at least 3·10^12 mol a year at ridges now (Worman and others 2020), a quarter of the reducing gas if added. Either way the card's Earth keeps under 10^-6 of today's oxygen at detail 1 and 8, K 0.3 to 0.4 from 2.6 billion years ago (computed here; solar sheet E31, E32); without, it buries a fifth of Holland's (2002) 10 ± 3.3·10^12 of carbon now (E10). Issue #81.

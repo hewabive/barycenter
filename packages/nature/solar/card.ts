@@ -7,9 +7,8 @@ import {
   floodedOf,
   HOUR,
   heldOf,
+  moleShareOf,
   openOf,
-  shareOf,
-  WEIGHT_LIST,
   YEAR,
 } from "../src/physics.ts";
 import {
@@ -173,7 +172,7 @@ function ground(body: Seat, least: number, most: number, ago = 0): Part {
 }
 
 function airOf(physics: Physics, unit: Unit, gas?: Gas): number {
-  const share = gas === undefined ? 1 : shareOf(physics, gas);
+  const share = gas === undefined ? 1 : moleShareOf(physics.gases, GASES.indexOf(gas));
   return unit === "ppm" ? share * MILLION : (share * physics.air) / PASCALS[unit];
 }
 
@@ -339,13 +338,12 @@ const SCANT = 1e-5;
 const GIGA = 1000;
 
 function oxygen(ago: number, bounds: Bounds): Part {
-  const read = ({ physics }: Seen) => shareOf(physics, "oxygen") / TODAY_OXYGEN;
+  const read = ({ physics }: Seen) => moleShareOf(physics.gases, OXYGEN) / TODAY_OXYGEN;
   return part(LIVING, "oxygen", "of today's", bounds, read, ago);
 }
 
 function oxygenIn({ gases = [] }: Surface): number {
-  const moles = gases.reduce((sum, mass, at) => sum + mass / WEIGHT_LIST[at], 0);
-  return moles > 0 ? (gases[OXYGEN] ?? 0) / WEIGHT_LIST[OXYGEN] / moles : 0;
+  return moleShareOf(gases, OXYGEN);
 }
 
 function risen(least: number, most: number): Part {
