@@ -44,7 +44,7 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts`, `redox.test.ts`.
 ### L7 What it makes decays (`livedOf`, `omegaOf`)
 
 - From its onset, making or not (`Biota.oxygenic`), the biosphere of Goldblatt and others (2006, supplement, equations 1 to 3) stands in the balance of the step (`oxygen.md` O1), oxygen not paying first: N made, r all the gas that reduces of O1 with rock's methane, a carbon for two hydrogen, s the sulfur a sea lays (O6), w what the store weathers (`organic.md` L5).
-- It buries B, 0.2 (`ORGANIC_SHARE`) of the carbon coming into air and sea in the step (Kasting 2013, equation 17; Archean 0.14, Hayes and Waldbauer 2006): what mantle, arcs and stored carbonate give or weather (`carbon.md` C3, C4), the store heated and w; at most N + r.
+- It buries B, 0.2 (`ORGANIC_SHARE`) of the carbon coming into air and sea in the step (Kasting 2013, equation 17; Archean 0.14, Hayes and Waldbauer 2006): what mantle, arcs and stored carbonate give or weather (`carbon.md` C3, C4), with what the step lays and gives back or stores within it, the store heated and w; at most N + r.
 - Of the rest respiration takes γ = O/(dγ + O), dγ = 1.36·10^19 mol (`PASTEUR`), the rest makes half a methane a carbon, and methanotrophs take δ = O/(dδ + O) of it, dδ = 2.73·10^17 mol (`METHANOTROPHS`); O in mol as M5 takes it, Ω = (1 − γ)(1 − δ).
 - Of Ω(N + r + ½s − B) pyrite takes 1.75 an atom first, the methane of the rest goes to `methane.md` M1, the hydrogen light frees joining r; oxygen ΩN − (1 − Ω)(r + ½s − B) less w, B weathered in the step (`organic.md` L5), what M5 burns and one for each methane that escapes (M2). The step's oxygen is where this meets what it starts with, sought from there: of two balances, the nearer.
 
@@ -55,11 +55,11 @@ Tests: `packages/nature/test/life.test.ts`, `biota.test.ts`, `redox.test.ts`.
 
 ## How close is close enough
 
-In [evidence](evidence/life.md), with what life makes.
+In [evidence](evidence/life.md), with what life makes. In `biota.test.ts`, "an Earth oxygenic from 3.0 billion years ago buries and keeps K": B and K at detail 1 within 5 percent of their mean at detail 8 over the step, at 2.94 and 1.93 billion years ago and now, where they are 0.6 to 4.2 percent apart, as a step lays at the weathering it starts with (computed here).
 
 ## Known wrong
 
-- Oxygenic life makes nothing under 10 µbar of carbon dioxide, the least Caldeira and Kasting (1992) take, conservatively, for plants of C4; they note that food chains of microbes in water may flourish at less. The limit of the cyanobacteria and algae that concentrate carbon is not traced here; the probe Earth with drawn life has 6.7 µbar now and makes nothing (computed here): issue #322; burial fed by the gas that reduces holds it there whatever oxygenic life makes, issue #323.
+- Oxygenic life makes nothing under 10 µbar of carbon dioxide, the least Caldeira and Kasting (1992) take, conservatively, for plants of C4; they note that food chains of microbes in water may flourish at less. The limit of the cyanobacteria and algae that concentrate carbon is not traced here; the probe Earth with drawn life has 6.4 µbar now and makes nothing (computed here): issue #322; burial fed by the gas that reduces holds it there whatever oxygenic life makes, issue #323.
 - The rate is the same in every sea, star and time; Spiegel and Turner (2012) note it may change. A sea frozen over keeps liquid however cold and is dark however warm: ice has no thickness here; thin ice and refugia (Campbell and others 2011) are left out.
 - A step's air is made before the record's impacts: life, or oxygenic life, one ends makes its gases there, life its cyanide starts does not; record, name and look follow them. Issue #73.
 - Ultraviolet is taken at the top of the air, Rimmer and others (2018, their figure 2) at the ground under a bar of nitrogen and carbon dioxide, which their K5 of 4400 K meets: the surface opens for quiet stars to about 3650 K (the evidence).

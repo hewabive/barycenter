@@ -4,7 +4,7 @@ Owns: the carbon of a solid body formed inside the frost line, in its mantle, cr
 Parts: weathering of land and sea floor and where none weathers (C5 to C7) in [weathering](weathering.md).
 Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; caps and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
 Comparisons, E1 to E8: `evidence/carbon.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
-Code: `packages/nature/src/carbon.ts` (`carriedOf`, `weatheredOf`, `balancedOf`), `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `frames.ts` (`hoarded`), `shaped.ts` (`carbonAt`).
+Code: `packages/nature/src/carbon.ts` (`carriedOf`, `returningOf`, `storedOf`, `weatheredOf`, `balancedOf`), `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `frames.ts` (`hoarded`), `shaped.ts` (`carbonAt`, `breathAt`).
 Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -29,6 +29,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 - The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt over the Earth's (COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB), so it stays 0.75 billion years at the Earth's melt.
 - The 0.59 is chosen for play so that an Earth gives off from its mantle the 2.2·10^12 mol a year of ridges, arcs and plumes (Hayes and Waldbauer 2006, section 3; E1).
 - Between two steps mantle, plates and lid move carbon, and carbonate laid in a span goes down within it, at the pace the heat of that span sets.
+- Of what a step lays at a steady pace, arcs and shelves give back within it 1 − (1 − e^(−k))/k of what they would give back of it in all, k their pace times the span, and its shelves hold over the span (k − 1 + e^(−k))/k² of what they take in it on average. The balance of the step (C9) counts that return at the weathering the step ends with; the carbon coming in that bounds burial (`life.md` L7), set before that weathering, counts it and that store at the weathering of the last step (`returningOf`, `storedOf`).
 - Land weathers the store at 8·10^12 mol a year (`CARBONATE_WEATHERING`) times the store over 5.0·10^21 mol and its land's runoff over the Earth's, summed as in `weathering.md` C5 without limit, of the last step (`carbonateWeatheredOf`): COPSE's equation 20 and value (Lenton and others 2018, table 2), its own runoff and geography, no uplift or plants. The sea lays it again on the store, as COPSE lays all carbonate (their table 1): no carbon moves, but it comes in (`life.md` L7).
 - Organic carbon: `organic.md` L5.
 
@@ -57,6 +58,8 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 
 In `carbon.test.ts`, by the start of its test's name: "the sea holds": 4.5 to 5.5·10^16 mol aloft, 40 to 65 parts. "a freezing magma ocean": 0.88 to 0.92. "a sea too deep": 1.0 to 1.2 mol of charge a kilogram of sea, under 70 bar a kilometer. "carbon leaves the mantle", "carbonate laid on land": conservation, shelves 6.6 to 6.7·10^12. "carbonate weathers": 8.0·10^12 at the Earth's store and runoff.
 
+At detail 1 and 8, in `carbon.test.ts`: "the lifeless Earth of the gate is given the same carbon": at its age within 1 percent; "... holds the same carbon dioxide": 3 percent, three times that as land weathers by its cube root, its heat 0.2 percent, to do (#316).
+
 Gate `solar`: "Earth lifeless" 285 to 325 K, 0.83 to 0.95 bar of nitrogen (#78, E9); "Earth living" 0.9 to 1.1 bar, 285 to 291 K; "Mars" 210 to 220 K. Earth's carbon and past (E1, E4), still lid (E7): none.
 
 ## Known wrong
@@ -64,3 +67,4 @@ Gate `solar`: "Earth lifeless" 285 to 325 K, 0.83 to 0.95 bar of nitrogen (#78, 
 - The deep is left out: the Earth holds 530 ± 210 parts in a million of carbon (Marty 2012), 20 to 52 of which cycle (E1). Issue #80.
 - An Earth's carbon dioxide 2.5 billion years ago is several times the 0.004 to 0.03 bar of Catling and Zahnle (2020), within their 0.05 to 0.15 from a soil of 2.46 (E4; [solar sheet](../generated/solar.md) E21). Issue #85.
 - Under 1 and 10 bar of carbon dioxide beside steam the ground is colder than in Turbet and others (2021). Issue #60.
+- The lifeless Earth of the gate holds 8 percent less carbon dioxide at its age at detail 1 than at 8, its carbon given within 1 percent and its heat within 0.2: its mantle holds 0.9 percent more water (`water.md` W7), its sea covers 1.4 points less, and the land that weathers is 5 percent more (computed here). Issue #316.

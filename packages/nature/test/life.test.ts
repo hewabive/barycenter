@@ -951,7 +951,7 @@ test("an Earth whose life turns oxygenic does not freeze over once its burial an
 });
 
 test("an Earth whose life turns oxygenic keeps its carbon dioxide within a factor of two of its lifeless twin and over the 10 parts in a million of plants, at the settled detail", {
-  todo: "without oxygen its organic store holds 0.47 of the carbon over its mantle, and it a third of the carbon dioxide of its twin, 1/1.3 with the store weathered as at the oxygen of now; its 26 ppm, against the 73.9 of its twin, are 6.7 µbar under its 0.26 bar, where it makes nothing, as the gas that reduces feeds its burial: issue #71, issue #323, life.md, Known wrong",
+  todo: "without oxygen its organic store holds 0.49 of the carbon over its mantle, and it a third of the carbon dioxide of its twin, 1/1.3 with the store weathered as at the oxygen of now; its 26 ppm, against the 73.9 of its twin, are 6.4 µbar under its 0.26 bar, where it makes nothing, as the gas that reduces feeds its burial: issue #71, issue #323, life.md, Known wrong",
 }, () => {
   const living = partsOf(fine);
   const twin = partsOf(lifeless);

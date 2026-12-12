@@ -34,7 +34,7 @@ import {
 import { EARTH_REDOX, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import { recordOf, widening } from "../src/record.ts";
-import { escapeOf, PYRITE_OXYGEN } from "../src/redox.ts";
+import { type Breath, escapeOf, PYRITE_OXYGEN, reducingOf } from "../src/redox.ts";
 import { formed } from "../src/shaped.ts";
 import type { Site } from "../src/sites.ts";
 import { type Biota, GASES, type Living, type Physics, type Surface } from "../src/types.ts";
@@ -494,6 +494,77 @@ test("the oxygen of an Earth oxygenic from 3.0 billion years ago is in the same 
   for (const { first, risen } of states) {
     assert.equal(first === null, states[0].first === null, `${first}`);
     assert.deepEqual(risen, states[0].risen);
+  }
+});
+
+const breathsAt = (detail: number): Breath[] => {
+  const breaths: Breath[] = [];
+  const audit = (_: Hoard, breath: Breath | null) => {
+    if (breath !== null) {
+      breaths.push(breath);
+    }
+  };
+  audits.push(audit);
+  try {
+    formed(
+      EARTH_MASS,
+      { ...site, detail },
+      createRandom(1),
+      false,
+      oxygenic(AGE - 3.8 * GIGAYEAR, AGE - 3.0 * GIGAYEAR),
+      EARTH_REDOX,
+    );
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  return breaths;
+};
+
+test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 1 within 5 % of their mean at detail 8 over each step, 2.94 and 1.93 billion years ago and now, as a step lays at the weathering it starts with", () => {
+  const stepsOf = (breaths: Breath[]) =>
+    breaths.slice(1).flatMap((breath, at) =>
+      breath.lived === null
+        ? []
+        : [
+            {
+              from: breaths[at].ledger.time,
+              to: breath.ledger.time,
+              buried: breath.lived.buried,
+              pyrite: breath.lived.pyrite,
+              reducing: reducingOf(breath.given),
+            },
+          ],
+    );
+  const [coarse, fine] = [1, 8].map((detail) => stepsOf(breathsAt(detail)));
+  type Step = (typeof coarse)[number];
+  const kOf = ({ buried, pyrite, reducing }: Omit<Step, "from" | "to">) =>
+    (2 * buried + 2.5 * pyrite) / reducing;
+  for (const ago of [2.94, 1.93, 0]) {
+    const time = AGE - ago * GIGAYEAR;
+    const step = coarse.reduce((best, each) =>
+      Math.abs(each.to - time) < Math.abs(best.to - time) ? each : best,
+    );
+    const meanOf = (key: "buried" | "pyrite" | "reducing") => {
+      let sum = 0;
+      let length = 0;
+      for (const each of fine) {
+        const overlap = Math.min(each.to, step.to) - Math.max(each.from, step.from);
+        if (overlap > 0) {
+          sum += each[key] * overlap;
+          length += overlap;
+        }
+      }
+      return sum / length;
+    };
+    const mean = {
+      buried: meanOf("buried"),
+      pyrite: meanOf("pyrite"),
+      reducing: meanOf("reducing"),
+    };
+    const buried = step.buried / mean.buried;
+    const kept = kOf(step) / kOf(mean);
+    assert.ok(near(buried, 1, 0.05), `${ago}: B ${buried}`);
+    assert.ok(near(kept, 1, 0.05), `${ago}: K ${kept}`);
   }
 });
 

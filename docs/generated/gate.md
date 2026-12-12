@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 9ad25182aa43ac9f and `packages/nature/gate/rows.ts` eb589c0ae54e6080, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 61c53a83b004da42 and `packages/nature/gate/rows.ts` eb589c0ae54e6080, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -57,7 +57,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.005 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | TRAPPIST-1 b 0.005 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | TRAPPIST-1 c 0.005 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| TRAPPIST-1 f 0.005 | living world | 246 | 1.99 | 1.02 | 0.968 | 0 | 0.00138 | 0.154 | 0.782 | 0.0000813 |  |
+| TRAPPIST-1 f 0.005 | living world | 245.1 | 1.98 | 1.02 | 0.959 | 0 | 0.00128 | 0.147 | 0.791 | 0.0000627 |  |
 | LHS 3844 b 0.01 | barren world | 808.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019) |
 | GJ 486 b 0.01 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Weiner Mansfield and others 2024) |
 | TOI-1468 b 0.01 | barren world | 660.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Meier Valdés and others 2025) |
@@ -219,6 +219,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | fffe722af6d0e704198ceec90c3467c76df9402d4cacca572c87c2d41361812b |
-| with ages and stars | 49e5bb471fd5fbd3efa5b1d3186ddb7f3e97f5553938abf30eb11dde1f0ec289 |
+| sketches | 6d677e7287f3ff1f60c84727ed5b2f58dd1dee5a86da952226e605ed2a60ae02 |
+| with ages and stars | bc4e6ed1417fd165af498cec1285f27356c5cd66fa363e0698a39af763aaa572 |
 | solar runs | e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee |

@@ -42,6 +42,7 @@ export interface Breathing {
   cover: Cover;
   burning?: ((oxygen: number) => number) | null;
   dissolving?: number;
+  coming?: number;
   heated?: number;
   weathering?: ((oxygen: number) => number) | null;
   oxygenic?: ((oxygen: number, reducing: number, organic: number, sulfur: number) => Lived) | null;
@@ -69,6 +70,7 @@ export interface Breath {
   burning: number;
   methane: number;
   dissolving: number;
+  coming: number;
   heated: number;
   weathered: number;
   sulfur: number;
@@ -410,6 +412,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     burning: lived === null ? (span > 0 ? burnt / span : 0) : lived.burning,
     methane,
     dissolving: step.dissolving ?? 0,
+    coming: step.coming ?? 0,
     heated,
     weathered,
     sulfur,

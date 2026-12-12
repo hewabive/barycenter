@@ -25,7 +25,9 @@ import {
   weatheredOf,
 } from "../src/carbon.ts";
 import { sketchSystem } from "../src/index.ts";
-import { EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
+import { EARTH_MASS, EARTH_RADIUS, GIGAYEAR, gravityOf, partialOf, YEAR } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
+import { GASES } from "../src/types.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const near = (value: number, wanted: number) =>
@@ -281,4 +283,33 @@ test("a sea too deep to trade with its rock holds carbon by the charge its crust
     "the sea keeps most of what it cannot charge",
   );
   assert.equal(closedPartitionOf(0, crust).held, 0);
+});
+
+const lifelessAt = (detail: number) =>
+  probeOf({
+    suns: 1,
+    age: 4.567 * GIGAYEAR,
+    light: 1,
+    earths: 1,
+    water: (4.12 * EARTH_OCEAN) / EARTH_MASS,
+    vigor: 0.7,
+    living: () => null,
+    detail,
+  });
+const [lifelessCoarse, lifelessFine] = [1, 8].map(lifelessAt);
+const apart = (coarse: number, fine: number) => Math.abs(coarse / fine - 1);
+
+test("the lifeless Earth of the gate is given the same carbon at its age at detail 1 and 8, within 1 %, as a step's own carbonate comes back within it", () => {
+  const given = apart(lifelessCoarse.vent?.carbon ?? 0, lifelessFine.vent?.carbon ?? 0);
+  assert.ok(given <= 0.01, `${given}`);
+});
+
+test("the lifeless Earth of the gate holds the same carbon dioxide at its age at detail 1 and 8, within 3 %, three times the 1 % of its carbon as land weathers by its cube root, its heat within 0.2 %", {
+  todo: "issue #316: the water the mantle holds (water.md W7) hangs on the step and moves the land that weathers",
+}, () => {
+  const heat = apart(lifelessCoarse.heat, lifelessFine.heat);
+  assert.ok(heat <= 0.002, `heat ${heat}`);
+  const dioxide = GASES.indexOf("carbon dioxide");
+  const held = apart(partialOf(lifelessCoarse, dioxide), partialOf(lifelessFine, dioxide));
+  assert.ok(held <= 0.03, `carbon dioxide ${held}`);
 });

@@ -35,8 +35,10 @@ import {
   organicPaceOf,
   organicStaying,
   partitionOf,
+  returningOf,
   shiftedFlows,
   sinksOf,
+  storedOf,
   type Wash,
   type Weathered,
   washedOf,
@@ -638,29 +640,34 @@ export function shaped(
     const sea = coverOf(lying, mass, radius, rise);
     const floor =
       sea > 0 ? (gravityOf(mass, radius) * lying) / (sea * 4 * Math.PI * Real.pow(radius, 2)) : 0;
-    const air = books.surfaces[books.surfaces.length - 1]?.air ?? 0;
+    const before = books.surfaces[books.surfaces.length - 1];
+    const air = before?.air ?? 0;
     const closed = (steam === null ? floor : air) > CLOSED_FLOOR;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
     const heated = span > 0 ? organicHeated(books.hoard.organic, step.melted) : 0;
-    const carried =
-      oxygenic === null || !(span > 0)
-        ? null
-        : carriedOf(books.hoard, {
-            time,
-            gathered: books.hoard.gathered,
-            freed: 0,
-            flows,
-            closed,
-            baked: false,
-          });
+    const carried = !(span > 0)
+      ? null
+      : carriedOf(books.hoard, {
+          time,
+          gathered: books.hoard.gathered,
+          freed: 0,
+          flows,
+          closed,
+          baked: false,
+        });
+    const laying = { land: before?.weathered ?? 0, sea: before?.altered ?? 0 };
+    const lidded = !(step.renewed > 0);
     const dissolving =
       carried === null || closed
         ? 0
-        : carbonateWeatheredOf(books.hoard.store * carried.piled, {
+        : carbonateWeatheredOf(storedOf(books.hoard.store, laying, carried, lidded), {
             ...(trap.washing ?? earthlyWash(1 - sea, thawedOf(trap.frost), BANDS)),
             land: 1 - sea,
           });
-    const coming = carried === null ? 0 : (carried.given + heated) / span + dissolving;
+    const coming =
+      carried === null
+        ? 0
+        : (carried.given + heated) / span + returningOf(laying, carried, lidded) + dissolving;
     const redox = redoxHeld(
       lot.redox,
       whole.rock * lot.mass,
@@ -683,6 +690,7 @@ export function shaped(
       cover: coverOver(mass, radius, steam),
       burning,
       dissolving,
+      coming,
       heated: span > 0 ? heated / span : 0,
       weathering:
         sharing === null

@@ -36,6 +36,7 @@ export interface Carried {
   back: number;
   down: number;
   piled: number;
+  stocked: number;
 }
 
 export interface Wash {
@@ -170,6 +171,7 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
       back: 0,
       down: 0,
       piled: 1,
+      stocked: 0.5,
     };
   }
   const step = shiftedFlows(moment.flows, hoard.flows);
@@ -196,6 +198,7 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
     back: rising * (1 - kept),
     down: (1 - rising) * (1 - kept),
     piled: piling > 0 ? -Real.expm1(-piling) / piling : 1,
+    stocked: piling > 0 ? (piling + Real.expm1(-piling)) / (piling * piling) : 0.5,
   };
 }
 
@@ -230,6 +233,22 @@ export function lastingOf(weathered: Weathered, carried: Carried, lidded: boolea
         weathered.sea * plated;
 }
 
+export function returningOf(laying: Weathered, carried: Carried, lidded: boolean): number {
+  const shelved = lidded ? 0 : SHELF_SHARE * laying.land;
+  const plated = laying.land + laying.sea - shelved;
+  return carried.back * plated + (1 - carried.piled) * shelved;
+}
+
+export function storedOf(
+  store: number,
+  laying: Weathered,
+  carried: Carried,
+  lidded: boolean,
+): number {
+  const shelved = lidded ? 0 : SHELF_SHARE * laying.land;
+  return store * carried.piled + shelved * carried.span * carried.stocked;
+}
+
 export function laidOf(
   removed: number,
   weathered: Weathered,
@@ -248,7 +267,7 @@ export function laidOf(
     mantle: carried.down * plated,
     crust: carried.kept * plated,
     store: carried.piled * piled,
-    back: carried.back * plated + (1 - carried.piled) * piled,
+    back: returningOf({ land, sea }, carried, lidded),
   };
 }
 
