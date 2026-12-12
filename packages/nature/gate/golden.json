@@ -142,7 +142,7 @@
     "Nomion": ["steam world", 1993, 54100, 1.53, 0.028, 8500, 45600, 0, 0, 0],
     "Vivem": ["veiled world", 1564, 8500, 0.331, 56.4, 4300, 4150, 0, 0, 0],
     "Elves": ["living world", 344.7, 5.69, 3.19, 2.11, 0, 0.381, 1, 0, 0.00131],
-    "Hashal": ["veiled world", 1997, 134000, 24.1, 1620, 99800, 32400, 0, 0, 0],
+    "Hashal": ["veiled world", 2055, 134000, 24.1, 1620, 100000, 32700, 0, 0, 0],
     "Rimith": ["living world", 238.9, 0.893, 0.264, 0.628, 0, 0.000842, 0.165, 0.835, 0.000124],
     "Nomir": ["ice world", 159.5, 0, 0, 0, 0, 0, 0, 1, 0],
     "Hadoon": ["ice world", 207.9, 0, 0, 0, 0, 0, 0, 1, 0],
@@ -188,8 +188,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["db3c3b29cbe06e23e276bec7599bfb2adeb5a08391bd2ff1ba7747e0b9ac1074"],
-    "with ages and stars": ["3664bc86d8e9ba07a4f66c3677628f9e93a0a59c2d82af267fbefc29a993fff2"],
+    "sketches": ["b6234fd4da52452d8e9d1409e3f71e2472b8959815fb1e5529b84cb6c7bf7309"],
+    "with ages and stars": ["53c782256c699043bb0713173da5d69e256965f0ed5098f63eb7b89a64cb27d3"],
     "solar runs": ["e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee"]
   }
 }

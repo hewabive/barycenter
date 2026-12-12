@@ -5,6 +5,7 @@ import {
   DALTON,
   EARTH_GRAVITY,
   GRAVITY,
+  type Load,
   RADIATION,
   WEIGHT_LIST,
 } from "./physics.ts";
@@ -218,7 +219,7 @@ export interface Beneath {
   still: number;
   stir: number;
   lid: number;
-  least?: number;
+  least?: (press: number, wet: number) => number;
 }
 
 export interface Lag {
@@ -302,12 +303,25 @@ export function passedAt({ own, still, stir, lid }: Beneath, rock: number, groun
   return own + Math.max(led, Math.min(stir * Real.pow(drop, 4 / 3), lid));
 }
 
-export function deepGround(lit: number, beneath: Beneath, steam: number, pull: number): number {
-  return Math.max(beneath.least ?? 0, heldGround(lit, beneath, steam, pull));
+export function deepGround(
+  lit: number,
+  beneath: Beneath,
+  steam: number,
+  pull: number,
+  load: Load = { press: steam, wet: steam },
+): number {
+  const least = beneath.least?.(load.press, load.wet) ?? 0;
+  return Math.max(least, heldGround(lit, beneath, steam, pull, load.press));
 }
 
-function heldGround(lit: number, beneath: Beneath, steam: number, pull: number): number {
-  const rock = rockHeatAt(beneath.rock, steam);
+function heldGround(
+  lit: number,
+  beneath: Beneath,
+  steam: number,
+  pull: number,
+  air: number,
+): number {
+  const rock = rockHeatAt(beneath.rock, air);
   const least = heatedGround(lit, beneath.own, steam, pull);
   if (lit >= rock || least >= rock) {
     return Math.max(lit, rock);
@@ -428,13 +442,14 @@ export function warmedGround(
   pull: number,
   lag: Lag,
   spare: number,
+  load: Load = { press: steam, wet: steam },
 ): number {
   const { ground, span, mass } = lag;
-  const end = deepGround(lit, beneath, steam, pull);
+  const end = deepGround(lit, beneath, steam, pull, load);
   if (!(steam > 0) || Math.abs(end - ground) <= CLOSE * end) {
     return end;
   }
-  const rock = rockHeatAt(beneath.rock, steam);
+  const rock = rockHeatAt(beneath.rock, load.press);
   const through = (at: number) => Math.max(letThrough(lit, at, steam, pull), -spare);
   const over = (at: number) => -through(at);
   const under = (at: number) => passedAt(beneath, rock, at) - through(at);
@@ -474,7 +489,7 @@ function rungsOf(veil: Veil): Rung[] {
   const wet = gases[WATER] ?? 0;
   const pull = (GRAVITY * mass) / Real.pow(radius, 2);
   const company = companyOf(gases);
-  const flow = passedAt(beneath, rockHeatAt(beneath.rock, wet * air), heat);
+  const flow = passedAt(beneath, rockHeatAt(beneath.rock, air), heat);
   const litAt = (pressure: number) => {
     const beside = { weight: company.weight * pressure, moles: company.moles * pressure };
     return litGround(sent, wet * pressure, pull, hue, beside);

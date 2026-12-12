@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   ASTRONOMICAL_UNIT,
   columnOf,
+  dryMolesOf,
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
@@ -135,6 +136,7 @@ function drained(seep: (held: number) => Seep, span: number) {
   const tipped = () => ({
     air: bar,
     carbon: 0,
+    moles: dryMolesOf(stocked({ nitrogen: bar })),
     pull: PULL,
     well: PULL * EARTH_RADIUS,
     hue: 5772,

@@ -21,6 +21,7 @@ import {
   columnOf,
   condensesAt,
   DAY,
+  dryMolesOf,
   EARTH_AIR,
   EARTH_GRAVITY,
   EARTH_LIGHT,
@@ -47,6 +48,7 @@ const OCEAN = 1.4e21;
 const earthly = {
   air: 1e5,
   carbon: 37.6,
+  moles: dryMolesOf(stocked({ nitrogen: 1e5 - 37.6, "carbon dioxide": 37.6 })),
   pull: EARTH_GRAVITY,
   well: EARTH_GRAVITY * EARTH_RADIUS,
   deck: 0,
@@ -406,6 +408,7 @@ test("steam rains out under the water condensation limit of Turbet and others, w
       ...earthly,
       air: air(time),
       carbon: 0,
+      moles: dryMolesOf(stocked({ nitrogen: air(time) })),
       hue,
     }));
     walk.to(body.age);
@@ -475,7 +478,8 @@ test("the heat the impact that finishes a body leaves is spent on the light its 
   const mantle = mantleOf(solidOf(EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
   assert.ok(mantle !== null);
   const held = heldBy(mantle);
-  const foot = (left: number, under: number) => held(left, under).heat * rockHeatAt(1, under);
+  const foot = (left: number, under: number) =>
+    held(left, under, under).heat * rockHeatAt(1, under);
   const lacked = lackedHeat(1000, EARTH_MASS, EARTH_RADIUS, SUN_HEAT);
   const drained = (light: number, left: number) =>
     drainedAt(light, EARTH_MASS, EARTH_RADIUS, SUN_HEAT, steam, foot(left, steam));

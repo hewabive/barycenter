@@ -17,7 +17,6 @@ import {
   planeOf,
   type Sketch,
   STAR_LEAST,
-  shareOf,
   sketchSystem,
   starborn,
   wrapped,
@@ -155,10 +154,7 @@ function cycling({ physics }: Seen): boolean {
 }
 
 function onMantle({ physics }: Seen): boolean {
-  const steamAsTheModelReadsIt = shareOf(physics, "water") * physics.air;
-  return [steamAsTheModelReadsIt, physics.air].some(
-    (pressure) => Math.abs(physics.heat - rockHeatAt(MANTLE, pressure)) < 1,
-  );
+  return Math.abs(physics.heat - rockHeatAt(MANTLE, physics.air)) < 1;
 }
 
 function named(...words: string[]): (seen: Seen) => boolean {
@@ -311,7 +307,7 @@ export const BODY_ROWS: BodyRow[] = [
   {
     id: "steam-mantle",
     of: "steam-bar",
-    says: "Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air or of their steam alone.",
+    says: "Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air.",
     holds: onMantle,
   },
   {

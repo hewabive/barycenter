@@ -281,7 +281,7 @@ test("a world on a long oval is hot at its nearest and cold at its farthest", ()
         assert.ok(
           moons.every(({ physics: moon }) => {
             const steam = shareOf(moon, "water") * moon.air;
-            const held = moon.heat >= rockHeatAt(2000, steam) - 1 || steam > 1e10;
+            const held = moon.heat >= rockHeatAt(2000, moon.air) - 1 || steam > 1e10;
             return moon.hottest > moon.coldest || held;
           }),
           label,

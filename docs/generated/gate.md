@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 4944dec12d695d01 and `packages/nature/gate/rows.ts` 1beed06c56542f24, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 9a393837f435531b and `packages/nature/gate/rows.ts` e0ea7f3e5c2817cf, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -79,7 +79,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 3929 b 0.02 | barren world | 549.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Xue and others 2025) |
 | GJ 357 b 0.02 | barren world | 519.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zgraggen and others 2026) |
 | LTT 1445 A c 0.02 | barren world | 492.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2026) |
-| LTT 1445 A b 0.02 | desert world | 508.2 | 4.8 | 0.012 | 0.738 | 4.05 | 0 | 0 | 0 | 0 | air at most 4.8 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
+| LTT 1445 A b 0.02 | desert world | 508.2 | 4.8 | 0.012 | 0.738 | 4.05 | 0 | 0 | 0 | 0 | air at most 4.84 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
 | LHS 1140 c 0.02 | veiled world | 609 | 11.1 | 0.00712 | 5.5 | 5.58 | 0 | 0 | 0 | 0 | air at most 11.1 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
 | TRAPPIST-1 b 0.02 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.02 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
@@ -119,7 +119,7 @@ A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion
 | free 3.48 oceans | veiled world | 743.1 | 231 | 1.07 | 110 | 120 | 0 | 0 | 0 | 0 | oxygen at most 120 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.73 kept here) |
 | free 5 oceans | veiled world | 746.3 | 366 | 1.52 | 156 | 208 | 0 | 0 | 0 | 0 | oxygen at most 208 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 2.49 kept here) |
 | free 6.95 oceans | veiled world | 747.7 | 534 | 2.11 | 216 | 316 | 0 | 0 | 0 | 0 | oxygen at most 316 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 3.47 kept here) |
-| free 12.2 oceans | veiled world | 742.9 | 657 | 2.99 | 303 | 351 | 0 | 0 | 0 | 0 | oxygen at most 351 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 6.14 kept here) |
+| free 12.2 oceans | veiled world | 742.9 | 657 | 2.99 | 303 | 351 | 0 | 0 | 0 | 0 | oxygen at most 357 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 6.14 kept here) |
 | tied 0.97 oceans | veiled world | 556.2 | 34.6 | 0.33 | 34.3 | 0 | 0 | 0 | 0 | 0 |  |
 | tied 1.74 oceans | veiled world | 612.8 | 79.7 | 0.57 | 59.1 | 20 | 0 | 0 | 0 | 0 |  |
 | tied 2 oceans | veiled world | 647.7 | 102 | 0.641 | 66.4 | 35.2 | 0 | 0 | 0 | 0 |  |
@@ -163,7 +163,7 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Nomion | steam world | 1993 | 54100 | 1.53 | 0.028 | 8500 | 45600 | 0 | 0 | 0 |  |
 | Vivem | veiled world | 1564 | 8500 | 0.331 | 56.4 | 4300 | 4150 | 0 | 0 | 0 |  |
 | Elves | living world | 344.7 | 5.69 | 3.19 | 2.11 | 0 | 0.381 | 1 | 0 | 0.00131 |  |
-| Hashal | veiled world | 1997 | 134000 | 24.1 | 1620 | 99800 | 32400 | 0 | 0 | 0 |  |
+| Hashal | veiled world | 2055 | 134000 | 24.1 | 1620 | 100000 | 32700 | 0 | 0 | 0 |  |
 | Rimith | living world | 238.9 | 0.893 | 0.264 | 0.628 | 0 | 0.000842 | 0.165 | 0.835 | 0.000124 |  |
 | Nomir | ice world | 159.5 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Hadoon | ice world | 207.9 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -219,6 +219,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | db3c3b29cbe06e23e276bec7599bfb2adeb5a08391bd2ff1ba7747e0b9ac1074 |
-| with ages and stars | 3664bc86d8e9ba07a4f66c3677628f9e93a0a59c2d82af267fbefc29a993fff2 |
+| sketches | b6234fd4da52452d8e9d1409e3f71e2472b8959815fb1e5529b84cb6c7bf7309 |
+| with ages and stars | 53c782256c699043bb0713173da5d69e256965f0ed5098f63eb7b89a64cb27d3 |
 | solar runs | e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee |

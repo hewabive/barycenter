@@ -103,7 +103,7 @@ export interface Stored {
   melt: number;
 }
 
-export type Held = (store: number, steam: number) => Stored;
+export type Held = (store: number, press: number, steam: number) => Stored;
 
 const NOTHING_STORED: Stored = { heat: 0, melt: 0 };
 
@@ -183,10 +183,10 @@ export function storedIn(mantle: Mantle, store: number, press: number, steam: nu
 }
 
 export function heldBy(mantle: Mantle): Held {
-  let kept = { steam: Number.NaN, table: (_: number) => NOTHING_STORED };
-  return (store, steam) => {
-    if (steam !== kept.steam) {
-      kept = { steam, table: heatTable(mantle, steam, steam) };
+  let kept = { press: Number.NaN, steam: Number.NaN, table: (_: number) => NOTHING_STORED };
+  return (store, press, steam) => {
+    if (press !== kept.press || steam !== kept.steam) {
+      kept = { press, steam, table: heatTable(mantle, press, steam) };
     }
     return kept.table(store);
   };

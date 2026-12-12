@@ -1,6 +1,7 @@
 import { SEA_SALT } from "./bands.ts";
 import { drainedOf, type Mixed, outflowOf, UNMIXED } from "./outflow.ts";
 import {
+  type Beside,
   BRIGHT_AIR,
   columnOf,
   condensesAt,
@@ -8,7 +9,9 @@ import {
   gravityOf,
   holdsSteam,
   liftable,
+  loadOf,
   meltingAt,
+  NO_BESIDE,
   RADIATION,
   runawayLight,
   sentAfter,
@@ -133,7 +136,7 @@ export function lackedHeat(light: number, mass: number, radius: number, hue: num
   return (Math.max(0, condensesAt(mass, radius, hue) - light) * (1 - BRIGHT_AIR)) / 4;
 }
 
-export type Foot = (store: number, steam: number) => number;
+export type Foot = (store: number, press: number, steam: number) => number;
 
 export interface Store {
   heat: number;
@@ -146,9 +149,11 @@ export function drainOf(
   radius: number,
   hue: number,
   steam: number,
+  beside: Beside,
 ): (foot: number) => number {
   const lit = steamedGround(light, steamTipping(mass, radius, hue), steam);
-  const melts = meltingAt(steam, steam);
+  const { press, wet } = loadOf(steam, beside);
+  const melts = meltingAt(press, wet);
   const pull = gravityOf(mass, radius);
   const lacked = Math.max(0, lackedHeat(light, mass, radius, hue));
   return (foot) => Math.max(lacked, letThrough(lit, Math.max(melts, foot), steam, pull));
@@ -162,7 +167,7 @@ export function drainedAt(
   steam: number,
   foot = 0,
 ): number {
-  return drainOf(light, mass, radius, hue, steam)(foot);
+  return drainOf(light, mass, radius, hue, steam, NO_BESIDE)(foot);
 }
 
 export function storeAt(nodes: Then[], time: number): number {
@@ -475,13 +480,16 @@ export function walkOf(
     }
     const bare = Math.max(0, body.ice * body.whole * grownShare(course, time) - walk.lost);
     const drainsAt = (moment: number) => {
-      const { mass, radius, light, shine, bared } = at(moment);
+      const state = at(moment);
+      const { mass, radius, light, shine, bared } = state;
       const kept = mass - walk.lost;
       const steam = bared ? 0 : (columnOf(kept, radius) * bare) / kept;
       const face = 4 * Math.PI * Real.pow(radius, 2);
-      const drain = drainOf(light, mass, radius, shine.hue, steam);
+      const beside = sightOf(moment, state);
+      const { press, wet } = loadOf(steam, beside);
+      const drain = drainOf(light, mass, radius, shine.hue, steam, beside);
       return (left: number) =>
-        face * drain(store === null || !(left > 0) ? 0 : store.foot(left, steam));
+        face * drain(store === null || !(left > 0) ? 0 : store.foot(left, press, wet));
     };
     if (before < course.done) {
       if (!(stored > 0) && drainsAt(course.done)(0) > 0) {
@@ -606,7 +614,8 @@ export function walkOf(
             const steam = (columnOf(left, foot) * bare) / left;
             const under = sightOf(middle, { ...now, mass: left, radius: foot });
             const ground = steamedGround(light, under, steam, beneath);
-            molten = ground >= meltingAt(steam, steam);
+            const { press, wet } = loadOf(steam, under);
+            molten = ground >= meltingAt(press, wet);
           }
           walk.lost += liftedBy(before, time);
         } else {

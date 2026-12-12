@@ -29,7 +29,7 @@ import {
 import * as Real from "./real.ts";
 import { type Beneath, passedAt } from "./steam.ts";
 import { type Damping, ICE_STIFF, yieldOf } from "./tides.ts";
-import { GASES, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
+import type { Physics, Pull, Surface, Vent } from "./types.ts";
 import { detailOf, nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
 export interface Sea {
@@ -119,7 +119,6 @@ export interface Warmth {
   past: Era[];
 }
 
-const STEAM = GASES.indexOf("water");
 const BIRTH = 4.567 * GIGAYEAR;
 const DECAYS: [power: number, half: number, thorium: boolean][] = [
   [95.13e-6 * 0.992796 * 20.3e-9, 4.468, false],
@@ -1068,7 +1067,6 @@ function cooked(
       moving = plated;
       air = surface.air;
     }
-    const steam = (surface.gases?.[STEAM] ?? 0) * surface.air;
     const under = Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0);
     while (end + 1 < nodes.length && nodes[end] <= time) {
       end += 1;
@@ -1079,7 +1077,7 @@ function cooked(
     let kneading = 0;
     for (const midway of [true, false]) {
       const stir = stirAt(rock);
-      drop = Math.max(rockHeatAt(rock, steam) - under, 1e-3);
+      drop = Math.max(rockHeatAt(rock, surface.air) - under, 1e-3);
       const still = (ROCK_CONDUCT * drop) / deep;
       const free = Math.max(
         still,

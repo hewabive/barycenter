@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 5bf927bd0b1205e3, by the rows of `packages/nature/census` b98b3c4cd15a8b6d: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` f7cec91d6e8e9447, by the rows of `packages/nature/census` bc2c40a356540e8d: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -25,7 +25,7 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 5bf927bd0b12
 | `steam-f` | 25 | 129 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
 | `steam-hotter` | 38 | 129 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `steam-bar` | 121 | 129 `steam` | Bodies in `steam` under more than 1 bar of air. |
-| `steam-mantle` | 12 | 121 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air or of their steam alone. |
+| `steam-mantle` | 13 | 121 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air. |
 | `steam-unwalked` | 21 | 121 `steam-bar` | Those whose climate is not followed through a past. |
 | `veiled` | 75 | 9 878 `solid` | Solid bodies whose class is veiled world. |
 | `lava` | 84 | 9 878 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
@@ -37,7 +37,7 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 5bf927bd0b12
 | `oxygen-0.2` | 60 | 9 878 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
 | `oxygen-1` | 55 | 9 878 `solid` | Solid bodies under more than 1 bar of oxygen. |
 | `oxygen-10` | 48 | 9 878 `solid` | Solid bodies under more than 10 bar of oxygen. |
-| `oxygen-100` | 39 | 9 878 `solid` | Solid bodies under more than 100 bar of oxygen. |
+| `oxygen-100` | 38 | 9 878 `solid` | Solid bodies under more than 100 bar of oxygen. |
 | `oxygen-1000` | 20 | 9 878 `solid` | Solid bodies under more than 1000 bar of oxygen. |
 | `oxygen-10000` | 4 | 9 878 `solid` | Solid bodies under more than 10000 bar of oxygen. |
 | `oxygen-0.2-sea` | 0 | 60 `oxygen-0.2` | Those that are in `sea`. |

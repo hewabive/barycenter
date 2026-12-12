@@ -43,7 +43,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 ## Known wrong
 
-- Of the planets measured bare, three hold air given off late under a quiet star where they hold the most water (`measured` in the [gate sheet](../generated/gate.md); E2). LTT 1445 A b with 0.01 and 0.02 of water and LHS 1140 c with 0.02 hold 1.04, 4.8 and 11.1 bar from water their rock keeps as its magma ocean freezes under steam once the heat of its impact is spent ([growth](growth.md)), where Hamano and others (2013) keep it molten till the water is lost (issue #340).
+- Of the planets measured bare, three hold air given off late under a quiet star where they hold the most water (`measured` in the [gate sheet](../generated/gate.md); E2). LTT 1445 A b with 0.01 and 0.02 of water and LHS 1140 c with 0.02 hold 1.04, 4.84 and 11.1 bar from water their rock keeps as its magma ocean freezes under steam once the heat of its impact is spent ([growth](growth.md)), where Hamano and others (2013) keep it molten till the water is lost (issue #340).
 - The crust of those three, laid at the share of a mantle that took the oxygen of their steam, 0.23 to 0.40 ferric, gives a third to a ninth of the gas that reduces, and leaves their late carbon dioxide and oxygen (computed here).
 - TOI-1468 b with 0.005 holds none to 11 bar by the step, as its gas lies frozen on its night or stands (issue #45).
 

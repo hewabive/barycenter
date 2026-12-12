@@ -1,8 +1,8 @@
 # Decay and melting of rock
 
 The heat the decay in rock gives, and the heat at which rock melts at the ground. The walk that reads them is in [heat](heat.md).
-Code: `packages/nature/src/heat.ts` (`decayOf`, `radiantOf`, `DECAYS`), `cloud.ts` (`thoriumOf`), `physics.ts` (`meltingAt`, `moltenOf`, `ROCK_MELT`), `interior.ts` (`solidusRise`, `solidusFall`, `WET_FALL`), `probe.ts` (`probeOf`).
-Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `drawn.test.ts`.
+Code: `packages/nature/src/heat.ts` (`decayOf`, `radiantOf`, `DECAYS`), `cloud.ts` (`thoriumOf`), `physics.ts` (`meltingAt`, `loadOf`, `moltenOf`, `ROCK_MELT`), `interior.ts` (`solidusRise`, `solidusFall`, `WET_FALL`), `probe.ts` (`probeOf`).
+Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `drawn.test.ts`, `oxygen.test.ts`.
 
 ## Decay
 
@@ -10,12 +10,15 @@ Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `d
 
 ## When rock melts
 
-- Rock is taken to melt at 1400 K, about where the rock of the mantle starts to melt at the surface (Hirschmann 2000), and under thick air as much hotter as its solidus is at its pressure: that of Katz and others (2003) to 10 GPa, then to 20 that of chondritic rock by Herzberg and Zhang (1996) and beyond that of Andrault and others (2011), as Monteux and others (2016, read in their section 2.2, equations 10 and 12) fit them, the last to 140 GPa: 130 K under 10 000 bar, 820 under 100 000, 2280 under a million. Under steam it melts cooler, as its melt holds water: by 43 K times the percent of water a melt is filled with to the power 0.75, 12 times the pressure of the steam in GPa to the power 0.6 and once that pressure (Katz and others 2003, their equations 16 and 17 and Table 2, set to melts under 2 GPa and to the solidus of wet peridotite up to 11 GPa), and by no more over 10 GPa (chosen for play): 12, 35, 101, 294 and 901 K under 10, 100, 1000, 10 000 and 100 000 bar, so rock melts at 1366 K under 100 bar of steam, at 1233 under 10 000 and at 1318 under 100 000. On a body with no air the point under the star is hotter than the mean by the square root of two, so lava appears there from a mean of 990 K and covers up to the whole day side. Under thick air the heat is even, and the whole body is molten above 1400 K.
+- Rock is taken to melt at 1400 K, about where the rock of the mantle starts to melt at the surface (Hirschmann 2000), and under thick air as much hotter as its solidus is at its pressure: that of Katz and others (2003) to 10 GPa, then to 20 that of chondritic rock by Herzberg and Zhang (1996) and beyond that of Andrault and others (2011), as Monteux and others (2016, read in their section 2.2, equations 10 and 12) fit them, the last to 140 GPa: 130 K under 10 000 bar, 820 under 100 000, 2280 under a million. Under steam it melts cooler, as its melt holds water: by 43 K times the percent of water a melt is filled with to the power 0.75, 12 times the partial pressure of water in GPa to the power 0.6 and once that pressure (Katz and others 2003, their equations 16 and 17 and Table 2, set to melts under 2 GPa and to the solidus of wet peridotite up to 11 GPa), and by no more over 10 GPa (chosen for play): 12, 35, 101, 294 and 901 K under 10, 100, 1000, 10 000 and 100 000 bar, so rock melts at 1366 K under 100 bar of steam alone, at 1233 under 10 000 and at 1318 under 100 000. On a body with no air the point under the star is hotter than the mean by the square root of two, so lava appears there from a mean of 990 K and covers up to the whole day side. Under thick air the heat is even, and the whole body is molten above 1400 K.
+- Rock bears the whole air over it, and its melt holds water by the partial pressure of water, its share of the moles of the air times the whole air (`loadOf`), as Krissansen-Totton and others (2021, supporting information A.7, equation 17) take up water in a magma ocean. Beside 100 bar of carbon dioxide, 100 bar of steam are 0.71 of the moles: rock bears 200 bar, holds water as under 142 and melts at 1361 K (`oxygen.test.ts`).
+- At one partial pressure of water rock melts hotter under more air: 1303 K under 1300 bar of water alone, 1354 under four times that air. A gas heavier than water beside one mass of steam raises its share of the moles, so under a few thousand bar of steam rock can melt cooler with it, 1359 K under 100 bar of steam and 300 of carbon dioxide against 1366 alone, and over that only hotter (`oxygen.test.ts`).
+- Krissansen-Totton and others (2021, supporting information A.2) count the water, carbon dioxide and oxygen over the rock only once its magma ocean has frozen, a simplification of theirs, and leave out the bar of nitrogen they hold fixed; here every gas weighs on the rock at every time.
+- A magma ocean holds its ground at that solidus under the air its climate bears (`heldOver`, `growth.md`).
 
 ## Known wrong
 
 - Lava lies on too many bodies: more systems have a body with more than 0.02 of its ground molten than the check of rare bodies (`drawn.test.ts`) allows, a bound chosen for play. Issue #236: the module carries rocky cores to the inner edge of the gas; that this lays the lava is read, not tested.
-- Under steam the solidus is read at the pressure of the steam alone, where Krissansen-Totton and others (2021, A.2) count all the water, carbon dioxide and oxygen over the rock: Elral (seed 11) melts under 1.3 kbar of steam beneath 35.7 kbar of air (computed here). Issue #303.
 
 ## Left out
 

@@ -468,6 +468,7 @@ export interface Brine {
 export interface Tipping {
   air: number;
   carbon: number;
+  moles: number;
   pull: number;
   well: number;
   hue: number;
@@ -1452,6 +1453,29 @@ export function partialOf(
   return moleShareOf(gases, index) * air;
 }
 
+export function dryMolesOf(weights: readonly number[]): number {
+  let moles = 0;
+  for (let index = 0; index < weights.length; index++) {
+    moles += index === WATER ? 0 : weights[index] / WEIGHT_LIST[index];
+  }
+  return moles;
+}
+
+export type Beside = Pick<Tipping, "air" | "moles">;
+
+export const NO_BESIDE: Beside = { air: 0, moles: 0 };
+
+export interface Load {
+  press: number;
+  wet: number;
+}
+
+export function loadOf(steam: number, { air, moles }: Beside): Load {
+  const press = steam + air;
+  const water = steam / WEIGHT_LIST[WATER];
+  return { press, wet: moles > 0 ? (press * water) / (water + moles) : press };
+}
+
 export function molarOf(gases: readonly number[]): number {
   const moles = molesIn(gases);
   return moles > 0 ? gases.reduce((sum, share) => sum + share, 0) / moles : 0;
@@ -1769,7 +1793,7 @@ function runawayHue(hue: number): number {
 
 export function steamTipping(mass: number, radius: number, hue: number): Tipping {
   const pull = gravityOf(mass, radius);
-  return { air: 0, carbon: 0, pull, well: pull * radius, hue, deck: 0, slow: 0 };
+  return { air: 0, carbon: 0, moles: 0, pull, well: pull * radius, hue, deck: 0, slow: 0 };
 }
 
 function swellOf(well: number): number {
@@ -1790,7 +1814,7 @@ export function pullRunaway(pull: number, well: number): number {
   return (Real.pow(pull / EARTH_GRAVITY, RUNAWAY_PULL) * swellOf(well)) / EARTH_SWELL;
 }
 
-export function runawayLight(tipping: Tipping): number {
+export function runawayLight(tipping: Omit<Tipping, "moles">): number {
   const { air, carbon, pull, well, hue, deck, slow } = tipping;
   const thick = RUNAWAY_LIGHT + RUNAWAY_DECADE * Real.log10(Math.max(air, 1) / RUNAWAY_AIR);
   const humid = Math.max(RUNAWAY_STEAM, thick * (HUMP_KEPT + (1 - HUMP_KEPT) * humpOf(carbon)));
@@ -2194,10 +2218,11 @@ function reckonedClimate(given: Volatiles): Climate {
       if (beneath === undefined) {
         return Real.pow(Real.pow(ground, 4) + own, 0.25);
       }
+      const load = { press: air, wet: moleShareOf(partials, WATER) * air };
       if (lag === undefined) {
-        return deepGround(ground, beneath, partials[WATER], pull);
+        return deepGround(ground, beneath, partials[WATER], pull, load);
       }
-      return warmedGround(ground, beneath, partials[WATER], pull, lag, spareOf(lag));
+      return warmedGround(ground, beneath, partials[WATER], pull, lag, spareOf(lag), load);
     };
     let settled: ReturnType<typeof roundAt> | null = null;
     const sent = (at: number) => {
@@ -2335,7 +2360,7 @@ export function moltenOf(physics: Physics): number {
   }
   const even = smooth(4, 6, Real.log10(Math.max(physics.air, 1)));
   const noon = Math.SQRT2 * physics.heat;
-  const melts = meltingAt(physics.air, shareOf(physics, "water") * physics.air);
+  const melts = meltingAt(physics.air, partialOf(physics, WATER));
   const lit = noon <= melts ? 0 : 0.5 * (1 - Real.pow(melts / noon, 4));
   const whole = smooth(melts - 100, melts + 100, physics.heat);
   return lit + (whole - lit) * even;

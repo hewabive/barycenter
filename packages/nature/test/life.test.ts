@@ -34,6 +34,7 @@ import {
   HEAVY,
   lifeOf,
   meltingAt,
+  partialOf,
   SUN_MASS,
   WEIGHT_LIST,
   YEAR,
@@ -585,10 +586,7 @@ const WINDOWED = [
   { ...FREE_VENUS, whole: 20 * MYR },
 ];
 const windowed = WINDOWED.map((probe) => ({ probe, ...breathed(probe) }));
-const solidusUnder = ({ gases, air }: Surface) => {
-  const steam = (gases?.[WATER] ?? 0) * air;
-  return meltingAt(steam, steam);
-};
+const solidusUnder = (step: Surface) => meltingAt(step.air, partialOf(step, WATER));
 
 test("through the last magma ocean of the lone Earth and the free Venus of 3.36 oceans their books hold the ground at or above the solidus their walk reads, and not above it once its heat is spent", () => {
   for (const { probe, body } of windowed) {
@@ -632,11 +630,7 @@ const STEAM_TWIN = {
 };
 const steamTwin = breathed(STEAM_TWIN);
 const steamTwinSettled = breathed({ ...STEAM_TWIN, detail: SETTLED });
-const meltsOf = ({ heat, air, gases, water, sea }: Surface) => {
-  const steam = (gases?.[WATER] ?? 0) * air;
-  const melts = steam > 0 && water > 0 && !sea ? meltingAt(steam, steam) : meltingAt(air, steam);
-  return heat >= trim(melts);
-};
+const meltsOf = (step: Surface) => step.heat >= trim(solidusUnder(step));
 
 test("where the walk of Elral's steam twin, the lone Earth or the free Venus of 3.36 oceans holds its ground molten, its books hold melt, and where it holds it solid none but in the last magma ocean", () => {
   const rock = (body: Physics) => body.rock * body.mass;

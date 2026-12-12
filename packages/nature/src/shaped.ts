@@ -86,6 +86,7 @@ import {
   coverOf,
   DAMP_LEAST,
   type Dissolved,
+  dryMolesOf,
   EARTH_AIR,
   EARTH_MASS,
   easeOf,
@@ -102,6 +103,7 @@ import {
   ICE_DENSE,
   ICY_SHARE,
   lightAt,
+  loadOf,
   meltingAt,
   partialOf,
   READ_MOST,
@@ -143,6 +145,7 @@ import {
   trimmedLineage,
   trimmedRain,
   trimmedWinter,
+  trimUp,
 } from "./trims.ts";
 import {
   type Bands,
@@ -549,42 +552,34 @@ export function shaped(
     const given = (lacked * (1 - BRIGHT_AIR)) / 4;
     return steam > 0 && given < owedBy(steam, before.heat, gravityOf(mass, radius));
   };
-  const heldOver = (
-    time: number,
-    beneath: Beneath,
-    mass: number,
-    radius: number,
-    open: number,
-  ): Beneath => {
+  const heldOver = (time: number, beneath: Beneath): Beneath => {
     if (!magmaAt(course, time)) {
       return beneath;
     }
-    const steam = (columnOf(mass, radius) * open) / mass;
     const store = past === null ? 0 : storeAt(past.nodes, time);
-    return { ...beneath, least: Math.max(meltingAt(steam, steam), frame.foot(store, steam)) };
+    const least = (press: number, wet: number) =>
+      Math.max(meltingAt(press, wet), frame.foot(store, press, wet));
+    return { ...beneath, least };
   };
   const meltUnder = (node: Then, beneath: Beneath, radius: number, open: number): Melt | null => {
     const ferric = laidFerric(lot.redox);
     const before = books.surfaces[books.surfaces.length - 1];
     const dry = node.light < node.boil;
     const { heat: lit, air, gases } = before ?? { heat: 0, air: 0, gases: [] };
-    const vapor = (gases?.[STEAM] ?? 0) * air;
-    const inside = node.molten || (dry && lit >= meltingAt(air, vapor)) ? mantleHere() : null;
+    const vapor = partialOf({ gases, air }, STEAM);
+    const inside =
+      node.molten || (dry && lit > trimUp(meltingAt(air, vapor))) ? mantleHere() : null;
     if (inside === null) {
       return null;
     }
     const steam = (columnOf(node.mass, radius) * open) / node.mass;
     const still = node.molten ? 0 : lit;
-    const ground = dry
-      ? still
-      : steamedGround(
-          node.light,
-          tippingAt({ ...node, radius }),
-          steam,
-          beneath,
-          lagOver(node, radius, open),
-        );
-    const [press, wet] = dry ? [air, vapor] : [steam, steam];
+    const tipping = dry ? null : tippingAt({ ...node, radius });
+    const ground =
+      tipping === null
+        ? still
+        : steamedGround(node.light, tipping, steam, beneath, lagOver(node, radius, open));
+    const { press, wet } = tipping === null ? { press: air, wet: vapor } : loadOf(steam, tipping);
     const heat = Math.max(ground, meltingAt(press, wet));
     const store = past === null ? 0 : storeAt(past.nodes, node.time);
     const stored = storedIn(inside, store, press, wet).melt;
@@ -872,7 +867,7 @@ export function shaped(
       ? NO_DECK
       : deckOver(sky, light, radius, hue, before.air);
   };
-  const bornAir = (moment: Moment): Pick<Tipping, "air" | "carbon"> => {
+  const bornAir = (moment: Moment): Pick<Tipping, "air" | "carbon" | "moles"> => {
     const { time, mass, radius } = moment;
     const column = columnOf(mass, radius);
     const grown = grownShare(course, time);
@@ -886,7 +881,7 @@ export function shaped(
       holdingAt(moment),
       takenOf(column, mass),
     );
-    return { air: sumOf(stock), carbon: stock[DIOXIDE] };
+    return { air: sumOf(stock), carbon: stock[DIOXIDE], moles: dryMolesOf(stock) };
   };
   const tippingAt: Tipped = (moment) => {
     const { time, light, mass, radius, hue } = moment;
@@ -898,6 +893,7 @@ export function shaped(
         : {
             air: before.air * (1 - (gases[STEAM] ?? 0)),
             carbon: before.air * (gases[DIOXIDE] ?? 0),
+            moles: before.air * dryMolesOf(gases),
           };
     return {
       ...steamTipping(mass, radius, hue),
@@ -943,7 +939,7 @@ export function shaped(
     const gases = before.gases.map((share) => share * air);
     const cover = coverOver(mass, radius, null);
     const melt =
-      books.ledger.pool > 0 && heat >= meltingAt(air, gases[STEAM])
+      books.ledger.pool > 0 && heat >= meltingAt(air, partialOf(before, STEAM))
         ? { heat, mass: books.ledger.pool, ferric: laidFerric(lot.redox) }
         : null;
     const sea = melt === null ? seaHeld(mass, radius, before.water) : null;
@@ -1326,13 +1322,7 @@ export function shaped(
         return { climate: envelopeOf(mass, glow, site.distance, inner), bands: null, giving: 0 };
       }
       const flow = (sent ?? decay) / (4 * Math.PI * Real.pow(radius, 2));
-      const beneath = heldOver(
-        site.star.age,
-        under ?? passing(flow),
-        mass,
-        radius,
-        steaming * mass,
-      );
+      const beneath = heldOver(site.star.age, under ?? passing(flow));
       const lag = zoning ? lagOver(nodeNow, radius, steaming * mass) : undefined;
       const lagged = lag === undefined ? {} : { lag };
       let deck = NO_DECK;
@@ -1486,9 +1476,6 @@ export function shaped(
             beneath: heldOver(
               site.star.age,
               under ?? passing((sent ?? decay) / (4 * Math.PI * Real.pow(radius, 2))),
-              mass,
-              radius,
-              steaming * mass,
             ),
             ...(lag === undefined ? {} : { lag }),
           })
@@ -1538,7 +1525,7 @@ export function shaped(
       const flow = (power * node.grown) / (4 * Math.PI * Real.pow(radius, 2));
       const lag = lagOver(node, radius, node.steady ? open : 0);
       const lagged = lag === undefined ? {} : { lag };
-      const under = heldOver(node.time, beneath, node.mass, radius, open);
+      const under = heldOver(node.time, beneath);
       let deck = NO_DECK;
       const taken = takenOf(column, node.mass);
       const steam = steamOver(node, open);

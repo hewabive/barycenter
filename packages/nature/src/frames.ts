@@ -154,8 +154,8 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
         )
       : null;
   const held = mantle === null ? null : heldBy(mantle);
-  const foot = (left: number, steam: number) =>
-    held === null ? 0 : held(left, steam).heat * rockHeatAt(1, steam);
+  const foot = (left: number, press: number, steam: number) =>
+    held === null ? 0 : held(left, press, steam).heat * rockHeatAt(1, press);
   const store = impact === null ? null : { heat: impact, foot };
   const past = fluid ? null : pastOf(grownAs, given, record, detail, opening, store);
   const course: Course = finding

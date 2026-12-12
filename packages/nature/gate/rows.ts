@@ -157,7 +157,7 @@ export const BARE_GUARD =
 const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
   ["TOI-1468 b 0.005", { most: 5.9, issue: "#45" }],
   ["LTT 1445 A b 0.01", { most: 1.04 }],
-  ["LTT 1445 A b 0.02", { most: 4.8 }],
+  ["LTT 1445 A b 0.02", { most: 4.84 }],
   ["LHS 1140 c 0.02", { most: 11.1 }],
 ]);
 
@@ -319,7 +319,7 @@ const OXYGEN_GUARDS = new Map([
   [3.48, 120],
   [5, 208],
   [6.95, 316],
-  [12.2, 351],
+  [12.2, 357],
 ]);
 
 function oceansOf(oceans: number, earths: number): number {

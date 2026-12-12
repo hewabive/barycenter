@@ -18,9 +18,23 @@ import {
   storedIn,
   waterFrozen,
 } from "../src/oxygen.ts";
-import { columnOf, EARTH_AIR, EARTH_MASS, EARTH_RADIUS, meltingAt, YEAR } from "../src/physics.ts";
+import {
+  BAR,
+  columnOf,
+  dryMolesOf,
+  EARTH_AIR,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  type Load,
+  loadOf,
+  meltingAt,
+  partialOf,
+  stocked,
+  YEAR,
+} from "../src/physics.ts";
 import { EARTH_REDOX } from "../src/probe.ts";
 import { type Breathing, breathOf, CRUST_IRON, EMPTY_LEDGER, type Ledger } from "../src/redox.ts";
+import { GASES } from "../src/types.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const OCEAN_OXYGEN = (1.4e21 * 8) / 9;
@@ -28,6 +42,7 @@ const PAIR = 0.032;
 const MANTLE = 0.675 * EARTH_MASS;
 const PRESS = columnOf(EARTH_MASS, EARTH_RADIUS) / EARTH_MASS;
 const BARE: Cover = { moles: 0, weight: 0, press: PRESS };
+const WATER = GASES.indexOf("water");
 
 test("molten rock of the Earth holds the ferric iron found in peridotite at 2173 K", () => {
   for (const over of [1, 2, 3, 4, 5]) {
@@ -69,6 +84,74 @@ test("rock under steam starts to melt cooler, as its melt holds water", () => {
   for (const steam of [1e9, 3e9, 5e9, 11e9]) {
     const celsius = meltingAt(steam, steam) - 273.15;
     assert.ok(between(celsius, 900, 1160), `${steam}: ${celsius}`);
+  }
+});
+
+type Heavy = "carbon dioxide" | "nitrogen" | "oxygen";
+
+const loadUnder = (steam: number, gas: Heavy, ratio: number): Load => {
+  const weight = ratio * steam * BAR;
+  return loadOf(steam * BAR, { air: weight, moles: dryMolesOf(stocked({ [gas]: weight })) });
+};
+
+const meltsUnder = (steam: number, gas: Heavy, ratio: number) => {
+  const { press, wet } = loadUnder(steam, gas, ratio);
+  return meltingAt(press, wet);
+};
+
+test("melt under steam and other gases bears the whole air and holds water by its partial pressure, counted by moles as Krissansen-Totton and others count it", () => {
+  const alone = loadUnder(100, "carbon dioxide", 0);
+  assert.deepEqual(alone, { press: 100 * BAR, wet: 100 * BAR });
+  const mixed = loadUnder(100, "carbon dioxide", 1);
+  assert.equal(mixed.press, 200 * BAR);
+  assert.ok(Math.abs(mixed.wet / BAR - 141.9) < 0.1, `${mixed.wet / BAR}`);
+  const mixedMelts = meltingAt(mixed.press, mixed.wet);
+  assert.ok(Math.abs(mixedMelts - 1361.3) < 0.1, `${mixedMelts}`);
+  const air = 50 * BAR;
+  const gases = stocked({ nitrogen: 0.5, "carbon dioxide": 0.3, water: 0.2 });
+  const read = loadOf(gases[WATER] * air, {
+    air: air * (1 - gases[WATER]),
+    moles: air * dryMolesOf(gases),
+  });
+  assert.ok(Math.abs(read.press / air - 1) < 1e-12, `${read.press}`);
+  const partial = partialOf({ gases, air }, WATER);
+  assert.ok(Math.abs(read.wet / partial - 1) < 1e-12, `${read.wet} ${partial}`);
+});
+
+test("at a fixed partial pressure of water, rock melts hotter under more air", () => {
+  for (const wet of [100, 1300, 10000]) {
+    const melts = [1, 2, 4, 10, 30].map((times) => meltingAt(times * wet * BAR, wet * BAR));
+    for (const [at, heat] of melts.slice(1).entries()) {
+      assert.ok(heat > melts[at], `${wet} bar: ${melts}`);
+    }
+  }
+  const found = [1303.5, 1320.5, 1354.0, 1450.4, 1727.0];
+  for (const [at, times] of [1, 2, 4, 10, 30].entries()) {
+    const heat = meltingAt(times * 1300 * BAR, 1300 * BAR);
+    assert.ok(Math.abs(heat - found[at]) < 0.1, `${times}: ${heat}`);
+  }
+});
+
+test("at a fixed mass of steam, a heavier gas raises water's partial pressure, so under a few kbar of steam rock can melt cooler with it", () => {
+  for (const gas of ["carbon dioxide", "nitrogen", "oxygen"] as const) {
+    for (const ratio of [0.01, 0.3, 1, 3, 27.5]) {
+      assert.ok(loadUnder(1300, gas, ratio).wet > 1300 * BAR, `${gas} ${ratio}`);
+    }
+  }
+  const alone = meltsUnder(100, "carbon dioxide", 0);
+  assert.ok(Math.abs(alone - 1366.1) < 0.1, `${alone}`);
+  const cooler = meltsUnder(100, "carbon dioxide", 3);
+  assert.ok(Math.abs(cooler - 1359.3) < 0.1, `${cooler}`);
+  const nitrogen = meltsUnder(100, "nitrogen", 1);
+  assert.ok(Math.abs(nitrogen - 1364.1) < 0.1, `${nitrogen}`);
+  const deeper = [0, 1, 3, 10, 27.5].map((ratio) => meltsUnder(1300, "carbon dioxide", ratio));
+  const deeperFound = [1303.5, 1300.5, 1318.7, 1417.2, 1654.3];
+  for (const [at, heat] of deeper.entries()) {
+    assert.ok(Math.abs(heat - deeperFound[at]) < 0.1, `${at}: ${heat}`);
+  }
+  const deepest = meltsUnder(10000, "carbon dioxide", 0);
+  for (const ratio of [0.01, 0.1, 0.3, 1, 3, 10, 27.5]) {
+    assert.ok(meltsUnder(10000, "carbon dioxide", ratio) > deepest, `${ratio}`);
   }
 });
 
