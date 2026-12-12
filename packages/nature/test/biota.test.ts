@@ -8,11 +8,19 @@ import {
   organicBack,
   organicHeated,
   organicPaceOf,
+  organicStaying,
 } from "../src/carbon.ts";
 import { SOLID_YEARS } from "../src/disks.ts";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { kindled } from "../src/kindling.ts";
-import { breathingOf, livedOf, MAKING_NOW, ORGANIC_SHARE, omegaOf } from "../src/life.ts";
+import {
+  breathingOf,
+  livedOf,
+  MAKING_NOW,
+  ORGANIC_SHARE,
+  OXIC_LEAST,
+  omegaOf,
+} from "../src/life.ts";
 import { lotOf } from "../src/lots.ts";
 import { BURIED, methaneEaten, methaneHeld } from "../src/methane.ts";
 import {
@@ -455,7 +463,7 @@ test("oxygenic life from 3.0 billion years ago leaves the Archean air without ox
 });
 
 test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 1.8 billion years ago", {
-  todo: "burial of a fifth of the carbon that comes in stays under the gas that reduces: life.md, Known wrong",
+  todo: "its low state ends only where the gas that reduces falls to about what it buries and 1.75 the pyrite it lays, K about 1, and its gas is 1.2 to 1.9 times that, as the organic store heated gives back more as it fills: issue #71, oxygenic.md, Known wrong",
 }, () => {
   const first = (lit.vent?.past ?? []).find((step) => litOxygen(step) > 1e-5 * PAL);
   assert.ok(first !== undefined, "never over 10^-5 of today's");
@@ -497,12 +505,14 @@ test("the oxygen of an Earth oxygenic from 3.0 billion years ago is in the same 
   }
 });
 
-const breathsAt = (detail: number): Breath[] => {
-  const breaths: Breath[] = [];
-  const audit = (_: Hoard, breath: Breath | null) => {
+const walkedAt = (detail: number) => {
+  const steps: { organic: number; from: number; breath: Breath }[] = [];
+  let last = { organic: 0, from: 0 };
+  const audit = (hoard: Hoard, breath: Breath | null) => {
     if (breath !== null) {
-      breaths.push(breath);
+      steps.push({ ...last, breath });
     }
+    last = { organic: hoard.organic, from: hoard.time };
   };
   audits.push(audit);
   try {
@@ -517,8 +527,9 @@ const breathsAt = (detail: number): Breath[] => {
   } finally {
     audits.splice(audits.indexOf(audit), 1);
   }
-  return breaths;
+  return steps;
 };
+const breathsAt = (detail: number): Breath[] => walkedAt(detail).map(({ breath }) => breath);
 
 test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 1 within 5 % of their mean at detail 8 over each step, 2.94 and 1.93 billion years ago and now, as a step lays at the weathering it starts with", () => {
   const stepsOf = (breaths: Breath[]) =>
@@ -565,6 +576,49 @@ test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 
     const kept = kOf(step) / kOf(mean);
     assert.ok(near(buried, 1, 0.05), `${ago}: B ${buried}`);
     assert.ok(near(kept, 1, 0.05), `${ago}: K ${kept}`);
+  }
+});
+
+test("an Earth oxygenic from 3.0 billion years ago leaves its low state of oxygen where the gas that reduces falls to what it buries and 1.75 the pyrite it lays, its store weathered at 10^-5 of today's oxygen, within the 5 % its step holds B and K to, 2.94 and 1.93 billion years ago", () => {
+  const steps = walkedAt(1);
+  for (const ago of [2.94, 1.93]) {
+    const time = AGE - ago * GIGAYEAR;
+    const { organic, from, breath } = steps.reduce((best, each) =>
+      Math.abs(each.breath.ledger.time - time) < Math.abs(best.breath.ledger.time - time)
+        ? each
+        : best,
+    );
+    const { lived } = breath;
+    assert.ok(lived !== null, `${ago}: oxygenic`);
+    const span = breath.ledger.time - from;
+    const store = organic - breath.heated * span;
+    const making = lived.fed - reducingOf(breath.given) / 2;
+    const rateAt = (reducing: number, share: number) => {
+      const pace = organicPaceOf(share, 1 - breath.sea);
+      return livedOf(
+        making,
+        reducing,
+        organicBack(store, span, pace) / span,
+        breath.coming,
+        organicStaying(span, pace),
+        omegaOf(share),
+        (flux, again) => methaneHeld(flux, FACE, ESCAPE, share, again),
+        breath.sulfur,
+      ).rate;
+    };
+    const kept = lived.buried + PYRITE_OXYGEN * lived.pyrite;
+    let [low, high] = [0, 4 * kept];
+    assert.ok(rateAt(low, OXIC_LEAST) > 0 && rateAt(high, OXIC_LEAST) < 0, `${ago}`);
+    for (let halving = 0; halving < 60; halving++) {
+      const middle = (low + high) / 2;
+      if (rateAt(middle, OXIC_LEAST) < 0) {
+        high = middle;
+      } else {
+        low = middle;
+      }
+    }
+    assert.ok(rateAt(high, 1e-7 * OXIC_LEAST) > 0, `${ago}: a balance under 10^-5 of today's`);
+    assert.ok(near(high / kept, 1, 0.05), `${ago}: ${high / kept}`);
   }
 });
 

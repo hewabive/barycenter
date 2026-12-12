@@ -1,6 +1,6 @@
 # Life without oxygen and the organic store
 
-What life without oxygen makes, and the organic carbon life buries in the crust. When life begins, ends and makes oxygen is in [life](life.md); the evidence of both is in [evidence](evidence/life.md).
+What life without oxygen makes, and the organic carbon life buries in the crust. When life begins and ends is in [life](life.md), what oxygenic life makes in [oxygenic](oxygenic.md); the evidence of all three is in [evidence](evidence/life.md).
 Code: `packages/nature/src/methane.ts` (`methaneEaten`), `carbon.ts` (those of L5), `shaped.ts` (`stockOf`).
 Tests: `packages/nature/test/biota.test.ts`, `redox.test.ts`.
 
@@ -14,7 +14,7 @@ Tests: `packages/nature/test/biota.test.ts`, `redox.test.ts`.
 
 ### L5 Organic carbon in the crust (`organicPaceOf`, `organicHeated`, `organicBack`, `organicStaying`)
 
-- Life buries organic carbon, a carbon for two hydrogen, taken as carbon dioxide from air and sea in the balance of the step (`carbon.md` C9); oxygenic life too (`life.md` L7).
+- Life buries organic carbon, a carbon for two hydrogen, taken as carbon dioxide from air and sea in the balance of the step (`carbon.md` C9); oxygenic life too (`oxygenic.md` L7).
 - Heat gives it back, 1.25·10^12 mol a year (`HEATING`) for 1.25·10^21 mol (`ORGANIC_EARTH`) and the Earth's melt (COPSE, Lenton and others 2018, equation 8, tables 1 and 2), as carbon dioxide and all its power to the gas that reduces (Daines and others 2017, table 1), as methane, as `oxygen.md` O4 (chosen for play).
 - Oxygen weathers it, 3.75·10^12 mol a year (`OXIDATIVE`) for that store times oxygen over 0.2095 (`OXYGEN_NOW`) to the 0.5 (`OXIDATIVE_POWER`; COPSE, equation 22, table 2, after the fit of Daines and others 2017) and land over the Earth's for uplift (chosen for play), an oxygen a carbon, then to air and sea.
 - Both go as the store, the same under a lid (chosen for play); a step keeps e^(−hm), m its melt, then e^(−wt) at its oxygen (O1), and (1 − e^(−wt))/(wt) of its burial.

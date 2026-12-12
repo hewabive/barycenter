@@ -29,7 +29,7 @@ In mol a year; the code counts a second.
 
 ### M4 Life (`stockOf`)
 
-- Life gives methane at a rate (`Biota.methane`), and a living body makes it of the hydrogen its air would keep (`organic.md` L4), an oxygenic one of half of what decays (`life.md` L7). A body that holds methane by its grip (`gases.md`) holds at each step what M1 balances for it and the rate of its rock (M6), against the heavy air above its cold trap and the oxygen in it, and the hydrogen of M3 joins what is left of the gas that reduces (`oxygen.md` O12).
+- Life gives methane at a rate (`Biota.methane`), and a living body makes it of the hydrogen its air would keep (`organic.md` L4), an oxygenic one of half of what decays (`oxygenic.md` L7). A body that holds methane by its grip (`gases.md`) holds at each step what M1 balances for it and the rate of its rock (M6), against the heavy air above its cold trap and the oxygen in it, and the hydrogen of M3 joins what is left of the gas that reduces (`oxygen.md` O12).
 - The oxygen M5 burns is taken in the balance of the step (`oxygen.md` O1): what the step leaves after the gas that reduces and lava is found where it burns at that rate through the step, its share taken against the heavy air of the step before (chosen for play).
 - Beyond the frost line the drawn stock stays as it is and life adds none (`gases.md` G1; below).
 

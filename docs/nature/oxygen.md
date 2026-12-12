@@ -13,7 +13,7 @@ In mol a year of hydrogen and of oxygen.
 ### O1 Balance of a step (`breathOf`)
 
 - Kept each step (`Ledger`). Five sources reduce: melt O2, serpentine O3, crust O4, the organic store heated (`organic.md` L5) and sulfur `sulfur.md` O6, laid by a sea as sulfate or pyrite. The store takes an oxygen a carbon it weathers, at the step's oxygen (L5).
-- Air and sea oxygen takes first the reducing gas, half a molecule a hydrogen, save where oxygenic life takes it (`life.md` L7), then lava (O11), then life's methane, two for each burnt, one for each whose hydrogen escapes (`methane.md` M2, M5) as the store weathers; the rest stays, lost with the heavy air (`air-escape.md` A3). An open sea shares it (`sinks.md` O10), molten ground `sinks.md` O7 to O9.
+- Air and sea oxygen takes first the reducing gas, half a molecule a hydrogen, save where oxygenic life takes it (`oxygenic.md` L7), then lava (O11), then life's methane, two for each burnt, one for each whose hydrogen escapes (`methane.md` M2, M5) as the store weathers; the rest stays, lost with the heavy air (`air-escape.md` A3). An open sea shares it (`sinks.md` O10), molten ground `sinks.md` O7 to O9.
 - Reducing gas over that is hydrogen (O12) and rock's methane (`methane.md` M6).
 - O2, O3, `sulfur.md` O6, O11 and `organic.md` L5's land read as sea the walk's water on the ground, none under steam (Krissansen-Totton and others 2021, A.5, A.11 to A.13; Warren and Kite 2023, equation 18).
 

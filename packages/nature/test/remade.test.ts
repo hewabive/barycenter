@@ -263,7 +263,7 @@ test("the living Earth of R0 lives from 3.8 and makes oxygen from 3.0 billion ye
 });
 
 test("the living Earth of R0 weathers carbonate now within a factor of two of the 12·10^12 mol a year of rock carbon in Kasting's 24 of bicarbonate, at detail 8", {
-  todo: "without oxygen its organic store holds most of its surface carbon: issue #71, life.md, Known wrong",
+  todo: "without oxygen its organic store holds most of its surface carbon: issue #71, oxygenic.md, Known wrong",
 }, () => {
   let dissolving = 0;
   const audit: (typeof audits)[number] = (_, breath) => {
