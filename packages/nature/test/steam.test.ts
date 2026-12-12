@@ -14,6 +14,7 @@ import {
   easeOf,
   GRAVITY,
   givenOff,
+  meltingAt,
   moltenOf,
   RADIATION,
   SUN_GLOW,
@@ -396,6 +397,42 @@ test("the heat of a body warms the ground under its steam, but not past its own 
     const deep = deepGround(lit, mantle, bars * BAR, EARTH_PULL);
     const rock = 1700 * (bars > 1e4 ? 1.2 : 1.01);
     assert.ok(deep >= lit && deep <= Math.max(lit, rock), `${bars} bar: ${lit} to ${deep}`);
+  }
+});
+
+const EARLY_VENUS = 461;
+const UNDER_A_TENTH_WATT = 0.01;
+const FIT_ROOT_MEAN_SQUARE = 0.027;
+
+test("light alone holds early Venus under steam below its solidus, as Selsis and others find", () => {
+  const read: [bars: number, ground: number][] = [
+    [10, 1052.4],
+    [100, 1327.5],
+    [270, 1330.3],
+  ];
+  for (const [bars, ground] of read) {
+    const found = under(EARLY_VENUS, SUN, { water: bars }, VENUS_PULL).heat;
+    near(found, ground, UNDER_A_TENTH_WATT, `${bars} bar`);
+    const solidus = meltingAt(bars * BAR, bars * BAR);
+    assert.ok(found < solidus, `${bars} bar: ${found} K over its solidus of ${solidus} K`);
+  }
+});
+
+test("heat from below lifts the ground of early Venus under steam as Selsis and others find", {
+  todo: "under 100 and 270 bar of steam 1 and 10 W/m² from below lift the ground of early Venus 64 to 150 K less than their extended data figure 6a: issue #332, deep-water.md, Known wrong",
+}, () => {
+  const passing = (own: number): Beneath => ({ rock: 1e4, own, still: 0, stir: 0, lid: 0 });
+  const read: [bars: number, flow: number, ground: number][] = [
+    [10, 1, 1054.4],
+    [10, 10, 1075.5],
+    [100, 1, 1422.2],
+    [100, 10, 1660.2],
+    [270, 1, 1529.9],
+    [270, 10, 1840.9],
+  ];
+  for (const [bars, flow, ground] of read) {
+    const found = under(EARLY_VENUS, SUN, { water: bars }, VENUS_PULL, passing(flow)).heat;
+    near(found, ground, FIT_ROOT_MEAN_SQUARE, `${bars} bar, ${flow} W/m²`);
   }
 });
 

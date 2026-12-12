@@ -41,7 +41,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 ## Known wrong
 
-- Of the planets measured bare, two hold air given off late under a quiet star (`measured` in the [gate sheet](../generated/gate.md); E2). LTT 1445 A b with 0.02 of water holds about a bar from water its rock keeps as its magma ocean freezes under steam, which Hamano and others (2013) keep molten till the water is lost (issue #309). TOI-1468 b with 0.005 holds none to 11 bar by the step, as its gas lies frozen on its night or stands (issue #45).
+- Of the planets measured bare, two hold air given off late under a quiet star (`measured` in the [gate sheet](../generated/gate.md); E2). LTT 1445 A b with 0.02 of water holds about a bar from water its rock keeps as its magma ocean freezes under steam once the heat of its impact is spent ([growth](growth.md)), where Hamano and others (2013) keep it molten till the water is lost; the heat its rock gives after is issue #334. TOI-1468 b with 0.005 holds none to 11 bar by the step, as its gas lies frozen on its night or stands (issue #45).
 
 ## Left out
 
