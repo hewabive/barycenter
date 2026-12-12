@@ -204,7 +204,7 @@ function johnsonTargets(): StarTarget[] {
       shown: `${span[0]} to ${span[1]}`,
       bound: span,
       error: null,
-      issues: { high: DWARF_ISSUE },
+      issues: { module: { high: DWARF_ISSUE } },
       says: `stars with ${counted}, rising as the star's mass to this power from 0.2 to 2 Suns; theirs 1.0, 0.70 to 1.30 (Johnson and others 2010, table 1)`,
       covers,
       tags: DRAWN,
@@ -393,7 +393,7 @@ function dwarfTargets(): StarTarget[] {
         cool,
         (mean) => mean("montet", cool),
       ),
-      issues: { low: DWARF_ISSUE },
+      issues: { module: { low: DWARF_ISSUE } },
     },
   ];
 }

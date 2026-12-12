@@ -1,5 +1,8 @@
 # Layers and figure
 
+Code: `packages/nature/src/interior.ts` (`solidOf`, `bodyOf`, `radiusOf`, `turningOf`, `POROUS_MOST`), `figure.ts` (`limitOf`, `rateOf`, `flattenedOf`, `bulgedOf`), `physics.ts` (`roughOf`, `ROUND_ROCK`, `ROUND_ICE`), `stages.ts` (`RING_CLEAR`).
+Tests: `packages/nature/test/interior.test.ts`, `figure.test.ts`, `drawn.test.ts`, `census.sweep.ts`, `census.ts`.
+
 ## Layers
 
 - The radius follows from the mass and the shares, by the inside of the body as the next rules lay it. A solid body ends at its ground, and a body wrapped in gas where its gas presses one bar, the level at which the radii of the giants of the Sun are given. A solid body under 3·10^20 kg is loose, with up to four tenths of it holes, as asteroids lighter than about 10^20 kg are (Carry 2012). A ring whose inner edge lies within 1.05 radii of a body that is still swollen by its heat, and a moon gathered from a ring within 1.45 radii of it, are not listed until the body has shrunk off them (chosen for play).

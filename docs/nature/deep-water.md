@@ -1,6 +1,8 @@
 # Deep water under steam
 
 The heat a body gives off through its steam, and the heat its deep water takes and gives back under it. The ground the light holds is in [steam-ground](steam-ground.md).
+Code: `packages/nature/src/steam.ts` (`deepGround`, `heldGround`, `warmedGround`, `passedAt`, `approached`, `HIDDEN`), `interior.ts` (`waterHeld`, `rockHeatAt`), `shaped.ts` (`lagOver`, `heldOver`).
+Tests: `packages/nature/test/steam.test.ts`; gate `twins` (`rows.ts`).
 
 ## The heat from below
 

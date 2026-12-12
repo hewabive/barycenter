@@ -1,6 +1,8 @@
 # Caps of frost
 
 How thick the caps of a gas lie, how they spread to warmer bands and lie as seas, and their checks on Triton, Pluto, Titan, a frozen Earth and the night of a held planet. What lies on the ground as a whole is in [frost](frost.md).
+Code: `packages/nature/src/phases.ts` (`thickestCap`, `mostCap`, `liquidDense`), `stores.ts` (`filledOf`, `groupedBands`, `spansOf`), `bands.ts` (`loftiest`, `brimOf`, `carriedBy`, `rimeOf`, `storesOf`).
+Tests: `packages/nature/test/stores.test.ts`, `nights.test.ts`; gate `solar` (`rows.ts`).
 
 ## Caps
 

@@ -1,6 +1,8 @@
 # Cold planets of the empirical layout
 
 The cold planets the empirical layout draws from the mass-ratio function of Suzuki and others, with the test that holds them. The layout as a whole is in [layout](layout.md).
+Code: `packages/nature/src/cold.ts` (`coldOf`, `SUZUKI_FIT`, `COLD_LEAST`, `SNOW_PIVOT`, `COLD_APART`, `COLD_SALT`), `temperate.ts` (`lightWithin`, `rockyMassOf`), `architecture.ts` (`TRIES`, `hillStable`).
+Tests: `packages/nature/test/cold.test.ts`, `layouts.test.ts`; census `lenses-cold`, `lenses` (`census/targets.ts`).
 
 ## The cold planets of Suzuki and others
 

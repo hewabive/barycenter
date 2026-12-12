@@ -1,6 +1,8 @@
 # The layer and the ladder
 
 The zones the layer lays from fits, and the ladder of orbits whose belts, brown dwarf and small planets far out it keeps. The layout as a whole is in [layout](layout.md).
+Code: `packages/nature/src/layout.ts` (`ladderOf`, `layerOf`, `brownOf`, `APART`, `PLANET_SHARE`, `SCATTERED_SHARE`), `physics.ts` (`STAR_LEAST`), `system.ts` (`Zoned`), `packages/nature/forming/ladder.ts`, `layer.ts` (`layeredOf`).
+Tests: `packages/nature/test/layouts.test.ts`, `empirical.sweep.ts`, `drawn.test.ts`, `rows.test.ts`; forming `iron-slope`, `apart`, `heavier`, `valley`, `rv-inner` (`forming/rows.ts`).
 
 ## The layer
 

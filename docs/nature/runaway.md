@@ -1,6 +1,8 @@
 # The runaway
 
 The light at which a body runs away, by its air, its star and its pull. When a frozen body opens and when its steam condenses are in [steam](steam.md).
+Code: `packages/nature/src/physics.ts` (`runawayLight`, `pullRunaway`, `steamTipping`, `boilsAt`, `humpOf`, `swellOf`), `shaped.ts` (`tippingAt`, `bornAir`).
+Tests: `packages/nature/test/bands.test.ts`, `stub.test.ts`; gate `solar`, `venus`, `twins` (`rows.ts`).
 
 ## When a body runs away
 

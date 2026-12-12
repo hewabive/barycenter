@@ -1,6 +1,8 @@
 # Disks of young planets
 
 The disk of gas a growing planet holds until it is whole, and the moons its field lets it keep. Rings are in [rings](rings.md).
+Code: `packages/nature/src/system.ts` (`CRADLE_NEAR`, `CRADLE_REACH`, `CRADLE_HIGH`, `MOON_LARGE`), `moons.ts` (`walledOf`), `lots.ts` (`SHED_SHARE`, `SHED_MASS`, `INFLOW`), `disks.ts` (`nebulaOf`).
+Tests: `packages/nature/test/rings.test.ts`, `moons.test.ts`.
 
 ## Disks of young planets
 

@@ -1,6 +1,8 @@
 # The ground under steam
 
 The ground of a body that has run away, by the light it takes in and the gases beside its steam, and its checks against models of the whole air. The heat from below is in [deep-water](deep-water.md).
+Code: `packages/nature/src/steam.ts` (`litGround`, `thickGround`, `widenedAs`, `companyOf`, `reachedUnder`, `DILUTED`), `physics.ts` (`steamedGround`).
+Tests: `packages/nature/test/steam.test.ts`; gate `venus`, `twins` (`rows.ts`).
 
 ## The ground under steam
 

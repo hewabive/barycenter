@@ -1,6 +1,8 @@
 # The empirical layout
 
 What the empirical layout draws from fits beside the inner planets: the window of Bryson and others and the giants in AU, with the tests that hold them. Its cold planets are in [cold-planets](cold-planets.md), the layout as a whole in [layout](layout.md).
+Code: `packages/nature/src/temperate.ts` (`temperateOf`, `TEMPERATE_HEATS`, `TEMPERATE_RADII`, `TEMPERATE_LIGHTS`, `BRYSON_FIT`, `ZONE_WIDTH`), `architecture.ts` (`giantsOf`, `innerAmongOf`, `TRIES`).
+Tests: `packages/nature/test/temperate.test.ts`, `architecture.test.ts`, `layouts.test.ts`; census `hab-zone`, `stars-m-giant`, `stars-low-hot`, `stars-light-giant`, `stars-heavy-giant` (`census/targets.ts`).
 
 ## The window of Bryson and others
 

@@ -1,6 +1,8 @@
 # One envelope in the gas
 
 The gas envelope of one core in the attached phase is solved at the detailed level, as NGPPS solves it (Emsenhuber and others 2021a, their sections 2.3 to 2.5). `envelopeTrackOf` follows it in time from a given core and disk; `envelopeOf` gives one structure.
+Code: `packages/nature/src/envelope.ts` (`envelopeTrackOf`, `envelopeOf`, `GRAINS`, `grainOpacityOf`, `gasOpacityOf`, `gasStateOf`), `cores.ts` (`ENVELOPE`, `envelopeTermsOf`, `envelopeRateOf`, `envelopeAfterOf`).
+Tests: `packages/nature/test/envelope.test.ts`.
 
 No made system reads it. It is the reference that the fast form below is fitted to, by which a core takes gas ([cores](cores.md)). It holds to its own physics, and the gap from NGPPS's printed planets is issue #117.
 

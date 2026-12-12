@@ -1,6 +1,9 @@
 # The architecture of planets
 
 `innerOf` in `architecture.ts` draws a star's small planets inside 300 days by HM-C of He and Ford (2026), Run 1, on the AMD-stable orbits of He and others (2020), `giantsOf` its giants by radial velocity and `freeOf` its free planets by microlensing, carried to other stars, metals and companions, on streams of their own by zone, class and slot (`LAYER_SALT`), each marked fit, carried or unread (`groundsOf`). [layer-ladder](layer-ladder.md) reads them in its layer.
+Parts: the giants and the free planets in [giant-fits](giant-fits.md).
+Code: `packages/nature/src/architecture.ts` (`innerOf`, `groundsOf`, `innerAmongOf`, `LAYER_SALT`).
+Tests: `packages/nature/test/architecture.test.ts`, `layouts.test.ts`, `empirical.sweep.ts`, `rows.test.ts`; forming `hot` (`forming/rows.ts`); forming `mulders-m-f` (`forming/stars.ts`).
 
 ## A star and its clusters
 
@@ -19,7 +22,7 @@
 
 - A planet under 10 days (`HOT_DAYS`) of 1 to 1.7 Earth radii by the initial law is weighed by 10^(0.6 Δ), of 1.7 to 4 by 10^(1.6 Δ) (`IRON_CLASSES`), Δ its cloud's iron less the field's −0.005, as Petigura and others (2018, table 7) fit planets a star at 1 to 10 days; iron is carried outside −0.4 to 0.4 (`IRON_SPAN`), where 16 of their stars lie (their section 7.4).
 - Each weight is over its mean on the Kepler field, a bell of −0.005 and spread 0.207 (`KEPLER_IRON`; table 4), so the fit holds there; their quartiles lean poor, so the rich weigh a little low.
-- Warm super-Earths, flat in their fit, and warm sub-Neptunes, twice as many at 0.3 as at −0.3, are not weighed.
+- Warm super-Earths, flat in their fit, and warm sub-Neptunes, twice as many at 0.3 as at −0.3, are not weighed (issue #169).
 - A weight under 1 is the chance a planet is kept. Over 1 the star draws further systems, the largest weight less 1 rounded up, each weighed planet kept where it keeps the spacing with the chance of its weight less 1 over their number.
 
 - A zone round one star of a pair has the share times S_bin of Moe and Kratter (2021, figure 3): none for a companion within 1 AU, 0.15 (+0.17/−0.12) at 10 AU, all from 200 AU, straight in the log of the distance between (`PAIR_SUPPRESSION`), measured round the heavier star, carried round the lighter.
@@ -35,7 +38,7 @@
 
 - A cluster draws its unscaled periods, each log from a bell of spread 0.25 times its planets, cut at a factor of 10 (He and others 2019, footnote 2), up to 1000 times until all neighbours lie 10 mutual Hill radii apart or more on round orbits, their half-axes' ratio under 1 − 1.46 ε^(2/7), ε their masses over the star's (`OVERLAP`; Petit and others 2017, equation 77).
 - Its scale is then drawn with a density as the period to the power 0.17, up to 100 times until all neighbours so far pass both tests, else the cluster drops (He and Ford 2026, section 2.2.4 and table 1).
-- The fit spans 3 to 300 days; its law is carried, each planet marked, to 0.5 day, where the counts of Hsu and others (2019) begin (`CARRIED_LEAST`; chosen for play).
+- The fit spans 3 to 300 days; its law is carried, each planet marked, to 0.5 day, where the counts of Hsu and others (2019) begin (`CARRIED_LEAST`; chosen for play). It gives about 1.7 percent of G2V stars a planet under a day, of any mass, which no row holds; the issue names the published share it overfills (computed here; issue #155).
 
 ## Envelopes
 
@@ -53,23 +56,7 @@
 
 - `innerAmongOf` draws whole candidates, without planets of a mass given or more, beside a zone's other bodies, the first from the stream of `innerOf`, each next from its own, and keeps the first that passes, none past 100 (`TRIES`; chosen: a numerical setting), rejections counted by test; an empty one passes.
 - The test holds each part stable alone, as in the Solar System (Laskar and Petit 2017, section 5.4.1; He and others 2020, section 4.4): its deficit at most the critical, its outermost planet Hill stable with the innermost body beyond 300 days, and every planet with each body inside.
-- Two bodies are Hill stable when the pair's deficit over the outer's round momentum is under the bound of Petit and others (2018, equation 30): sufficient, not necessary, falling with the inner's mass over the outer's, so a light planet passes a giant only on round or far orbits.
-
-## Giants
-
-- `giantsOf` draws giants of 30 to 6000 Earths (`GIANT_MASSES`), their number by Poisson; the layer keeps them wherever they lie, with inner planets under 30 Earths.
-- Orbits follow the broken power law in ln a of Fulton and others (2021, equation 5 and table 1), the power −0.86 times 1 − e^−(a/3.6 AU)^1.59 (`GIANT_ORBITS`): 33.5 giants a hundred Suns at 0.03 to 30.7 AU (`GIANTS_A_STAR`, their figure 2 summed), carried, marked, to 100 AU, held by their figure 9 against imaging.
-- In the empirical layout alone it lies in AU round a star of any mass, as surveys measure it, by Montet and others (2014), Wolthoff and others (2022), Kennedy and Kenyon (2008) and Fulton and others (2021) ([empirical](empirical.md), Giants of the empirical layout); in the process layout where the star gives the Sun's light (issue #204).
-- Masses lie flat in ln M to 949 Earths, above it at 0.43 of that level, their figure 6's bin above over the mean below (`MASS_BINS`).
-- Stars with a giant inside 2.5 AU pulling over 20 m/s (`JOHNSON_COUNT`) go as their mass to the power 1 and 10 to 1.2 times their iron (`JOHNSON_POWERS`; Johnson and others 2010, equation 1), the rate over the share of drawn giants so counted, laid as the layout lays them, over a Sun's (derived here).
-- Above 1.68 Suns the mass's factor falls as the bell of Wolthoff and others (2022, equation 6), spread 0.70 Suns (`WOLTHOFF_BELL`), joined at its peak, contested by Ghezzi and others (2018); carried outside 0.2 to 3 Suns and iron −0.5 to 0.55 (`GIANT_FIT`); S_bin thins it.
-- Stretches follow the Beta law of Kipping (2013), uncapped; no lean, which no read work gives; the node even.
-- The set is drawn again until all neighbours are Hill stable, other bodies given among them, up to 100 times (`TRIES`, as above), else one giant fewer, all counted.
-
-## Free planets
-
-- `freeOf` draws planets free or beyond 10 AU (`FREE_WIDE`), as Sumi and others (2023, section 4.3) count them, by their equation 15: 2.18 (+0.52/−1.40) a star and dex at 8 Earths, falling as the mass to the power 0.96 (+0.47/−0.27) (`FREE_LAW`), from 10⁻⁶ to 0.02 Suns (`FREE_SUNS`), 21 (+23/−13) a star. No read work ties the count to the star: all draw alike (chosen for play; [targets](targets.md), T12).
-- Each dex draws a count by Poisson, each slot a mass; planets thrown out or bound beyond 10 AU fill the first slots, a free planet, never shaped, each left; more are kept.
+- Two bodies are Hill stable when the pair's deficit over the outer's round momentum is under the bound of Petit and others (2018, equation 30): sufficient, not necessary, falling with the inner's mass over the outer's, so a light planet passes a giant only on round or far orbits. It turns away a candidate round some three Suns in ten and can leave a zone with no inner planet; whether a test that also lets stable pairs pass changes the rows is not measured (issue #164).
 
 ## How close is close enough
 
@@ -78,6 +65,4 @@
 - In multis the median stretch is 0.066 and lean 2.3°, He and Ford (2026, section 3.3.3) about 0.07 and 2; by their number, 2 to 10, 1.1 to 1.9 times the laws of He and others (2020, equations 50 and 51), falling with the power −1.5.
 - Iron moves planets under 10 days within the errors of Petigura and others (2018) from −0.3 to 0.3; at 0.4 hot sub-Neptunes are 2.8 times the fit's, the weight asking 3.3, 0.94 over the field, super-Earths 0.99. S_bin is met at 10 AU.
 - In `nbody.ts` over 100 000 turns of the innermost body the layer's systems lose a body across 300 days about as rarely as the ladder's.
-- Round a Sun giants number 12.8 and 6.7 a hundred stars at 2 to 8 and 8 to 32 AU, Fulton and others (2021) 14.1 (+2.0/−1.8) and 8.9 (+3.0/−2.4); hot Jupiters 1.0 percent, Wright and others (2012) 1.2 ± 0.38.
-- In the empirical layout they are held by the star's mass to Montet and others (2014), Bryant and others (2023), Johnson and others (2010) and Wolthoff and others (2022), not to Nielsen and others (2019) ([empirical](empirical.md), Giants of the empirical layout).
 - Not held here: planets under 3 days and, round M dwarfs, their sizes; the sheets' rows: [transits](transits.md).

@@ -1,6 +1,7 @@
 # Nature
 
-The model of nature behind the generator of star systems: what it makes, by which rules and numbers, what it leaves out. Each number says where it comes from: a published work, cited by authors and year and listed in [sources.md](../sources.md), a check against known bodies, a row of the [gate](../generated/gate.md) or [solar](../generated/solar.md) sheet, "chosen for play", or "unchecked" where its origin is not yet traced. A mark at the end of a sentence covers the numbers of that sentence that have no mark of their own. Constants of nature and what follows exactly from a law need no mark.
+The model of nature behind the generator of star systems: what it makes, by which rules and numbers, what it leaves out. Each number says where it comes from: a published work, cited by authors and year and listed in [sources.md](../sources.md), a check against known bodies, a row of the [gate](../generated/gate.md) or [solar](../generated/solar.md) sheet, "chosen for play", or "unchecked" where its origin is not yet traced.
+A number "computed here" is written by hand from a run that no command repeats (issue #287). A mark at the end of a sentence covers the numbers of that sentence that have no mark of their own. Constants of nature and what follows exactly from a law need no mark.
 
 - [system](system.md): how a seed makes a system, the stub, laid once and read at an age
 - [star-life](star-life.md): mass, age, the main sequence and before it
@@ -22,6 +23,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, chains, mergers
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each, moons kept
+- [encounters-sun](encounters-sun.md): the encounters over the Sun disks of the sheet: chains kept whole, the stretch of giants, planets thrown out
 - [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets, the tie of inner planets to giants and the radii of small planets: the valley, the desert and the spread about the mass
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
@@ -32,7 +34,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [planes](planes.md): planes, leans of planets and stars, Kozai and Lidov
 - [targets](targets.md): the targets of issue #33 for giants, cold and thrown-out planets, when a target holds
 - [small-targets](small-targets.md): the targets for small planets, disks, the habitable zone and companions
-- [architecture](architecture.md): a star's inner small planets drawn from the fit to Kepler's, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing, carried to M dwarfs, A stars, iron and companions, read by the layer and the sheets
+- [architecture](architecture.md): a star's inner small planets drawn from the fit to Kepler's, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing ([giant-fits](giant-fits.md)), carried to M dwarfs, A stars, iron and companions, read by the layer and the sheets
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit
 - [composition](composition.md): the share of gas and its loss, iron and water gathered
@@ -45,8 +47,10 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [tide-heat](tide-heat.md): kneading and its yield, ice shells, loose cores
 - [core-field](core-field.md): iron cores, the field of a body
 - [section](section.md): what the cut through a body or a star shows
-- [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle, which gas is held; [evidence](evidence/gases.md)
+- [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle; [evidence](evidence/gases.md)
+- [grip](grip.md): which gas is held, by the wind of each gas inside the frost line and by grip; evidence with gases
 - [water](water.md): water outside and inside the rock, followed from birth; [evidence](evidence/water.md)
+- [water-loss](water-loss.md): water lost past the runaway, the heavy gas it drags, what the mass lost does; evidence with water
 - [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md)
 - [weathering](weathering.md): land and sea floor, where none weathers; evidence with carbon
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
@@ -54,7 +58,8 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
 - [sulfur](sulfur.md): the sulfur of melt, pyrite and sulfate; evidence with oxygen
 - [sinks](sinks.md): oxygen molten rock and the sea take, which rock takes part; evidence with oxygen
-- [methane](methane.md): held for a rate, its escape, the light that breaks it, the oxygen that burns it and what rock gives; [evidence](evidence/methane.md)
+- [methane](methane.md): held for a rate, its escape, the light that breaks it, the oxygen that burns it; [evidence](evidence/methane.md)
+- [methane-rock](methane-rock.md): the methane serpentine and buried crust give; evidence with methane
 - [vapor](vapor.md): what gas air holds, critical points, vapor of water
 - [steam](steam.md): when ice opens, when steam ends
 - [runaway](runaway.md): the light at which a body runs away
@@ -88,5 +93,7 @@ The model of nature behind the generator of star systems: what it makes, by whic
 - [life](life.md): when life begins, ends and comes back, the record a body keeps; [evidence](evidence/life.md)
 - [organic](organic.md): life without oxygen, the organic carbon of the crust; evidence with life
 - [oxygenic](oxygenic.md): oxygenic life, what it makes, what of it decays or is buried, where the low state of oxygen ends; evidence with life
-- [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given, its runs and scores; [evidence](evidence/solar-system.md)
-- [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; its metals shift the stars, its solids and thorium make bodies, the rest not yet used
+- [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given and its scores; [evidence](evidence/solar-system.md)
+- [solar-runs](solar-runs.md): the runs that spread the Solar System over what is not known of it
+- [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; its solids and thorium make bodies, the rest not yet used
+- [star-metals](star-metals.md): a star shifted for the metals of its cloud by the tracks of stellar models

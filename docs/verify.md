@@ -49,6 +49,7 @@ Commands from the root of the repository. Nothing here changes a file unless the
 - Each row carries a tag for each layout: `input` where the layout drew from its data, `held` where nothing it draws from used them, `beside` where it was made with them in sight, as the module is with every row. An `input` row is printed and never counted: its pass proves nothing.
 - The score at the head: counted rows within their bounds and the mean absolute ln of ours over theirs, each with its σ. `--compare` calls a score worse beyond noise when it has fewer rows within, or a larger miss, by more than twice the root of the sum of the squares of the two σ. A sheet without a score is scored by the present bounds, its bins merged as now, its σ the present one times the root of the ratio of disks.
 - An implementer stops only for a score worse than the last commit's beyond noise, a mend that needs a new law, or a broken conservation. Issues are opened only for findings above noise.
+- The ladder and layer sheets draw their bootstrap on the main thread after the disks, so more threads speed them little (issue #227).
 
 ## Things that mislead
 

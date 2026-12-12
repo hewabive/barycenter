@@ -1,6 +1,8 @@
 # The yield of bodies in gas
 
 How much a body wrapped in gas gives way to the tides of its moons and of its star, its checks against the giants of the Sun and what it leaves out. The paths it drives are in [moon-tides](moon-tides.md).
+Code: `packages/nature/src/tides.ts` (`tideOf`, `wavesOf`, `tidedBy`, `WAVES_FIT`, `WAVES_SPREAD`, `TIDE_BROWN`), `moons.ts` (`tideFor`).
+Tests: `packages/nature/test/moons.test.ts`, `tides.test.ts`, `spin.test.ts`.
 
 ## Yield
 

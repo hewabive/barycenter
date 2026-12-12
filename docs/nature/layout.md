@@ -1,6 +1,8 @@
 # The layout of planets
 
 Parts: the layer and the ladder in [layer-ladder](layer-ladder.md); the window of Bryson and others and the giants of the empirical layout in [empirical](empirical.md), its cold planets in [cold-planets](cold-planets.md); planes, leans and the cycles of Kozai and Lidov in [planes](planes.md); the targets of issue #33 in [targets](targets.md) and [small-targets](small-targets.md).
+Code: `packages/nature/src/layout.ts` (`MODULE_STARS`, `zonedOf`, `JACOBI`, `Ledger`, `layoutOf`, `moduleOf`), `system.ts` (`Plan`, `Zoned`, `zonesOf`, `heldOf`, `crowdedOf`), `lots.ts` (`lotOf`).
+Tests: `packages/nature/test/layouts.test.ts`, `forming.test.ts`, `centres.test.ts`, `stability.test.ts`, `ages.test.ts`, `rows.test.ts`.
 
 ## Two layouts
 

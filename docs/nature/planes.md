@@ -1,6 +1,8 @@
 # Planes and leans
 
 The plane the planets of a zone turn about, the leans of planets and stars, and the cycles of Kozai and Lidov a companion drives. The layout as a whole is in [layout](layout.md).
+Code: `packages/nature/src/system.ts` (`SWEEP_WIDE`, `HOLD_HALVINGS`, `SPIN_HOT`, `SPIN_ALIGNED`, `RIGID_GAP`, `CYCLE_WINDOW`), `moons.ts` (`MOON_REST`), `swings.ts` (`swung`, `sweptOf`), `layout.ts` (`leanedOf`, `blockOf`, `PLANE_BUDGET`, `NEAR_SPREAD`, `SCATTERED_SLANT`).
+Tests: `packages/nature/test/centres.sweep.ts`, `centres.test.ts`, `stability.test.ts`, `record.test.ts`.
 
 ## Planes and leans
 
@@ -13,3 +15,7 @@ The plane the planets of a zone turn about, the leans of planets and stars, and 
 - Its record carries the cycle from when the gas is gone. The light at a step of its past is the mean over a sixteenth of a power of ten in time either way, and the ends of its stretch those it reaches within that span, read at 64 points where the cycle is the longer (chosen for play). The mean light is what its water and air lose by; the light at the stretched end is the hottest it has been.
 - A planet whose nearest point comes to the distance at which the star tears it apart falls into the star, and one whose orbit comes to cross that of a neighbour or to leave its zone goes, with its moons, at the moment its stretch first gets there (chosen for play).
 - That moment is found once, the same at every age read: along the cycle of its orbit as laid, against its zone as laid and against the nearest neighbour on each side on the path that neighbour follows, from when it is listed as it grows ([growth](growth.md)) until it falls or goes. The limits are read at steps of a sixteenth of a power of ten in time (`SWEEP_WIDE`) from when the gas is gone, and no sooner than a year, and at each time a neighbour is listed, falls or goes, each held through its step, and the moment within a step is found to 40 halvings (`HOLD_HALVINGS`) (chosen for play).
+- The axis of a planet leans from its orbit by a draw with no cause: nine in ten by up to 0.45 radians (`MAX_TILT`), one in ten by 0.5 to 1.75 (chosen for play), whatever its mass, spin, moons, neighbours or past; no impact, resonance of spin and orbit or moon sets it (issue #21).
+- Left out of the planes: the cycles of Kozai and Lidov in triples of stars, whose outer orbit [companions](companions.md) keeps within 39 degrees; planes set again by a close giant, by the bulge of a young star or by a resonance as the disk fades; passing stars; a Kuiper belt in two parts (issue #22).
+- The lean of a planet's orbit is drawn from the planets kept at the age read, so it jumps when a neighbour is lost from its zone: Sulis of seed 16 leans 0.016 or 0.039 radians by the age it is read at (computed here). Issue #67.
+- The cycle shown at the age read can pass the limit by which the moment above keeps its planet, and a moon that melts away can leave the list late, neither reproduced; a ring moon's reach is read at the age read, not at its fall (issue #264).

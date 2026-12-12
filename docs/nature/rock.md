@@ -1,6 +1,8 @@
 # Decay and melting of rock
 
 The heat the decay in rock gives, and the heat at which rock melts at the ground. The walk that reads them is in [heat](heat.md).
+Code: `packages/nature/src/heat.ts` (`decayOf`, `radiantOf`, `DECAYS`), `cloud.ts` (`thoriumOf`), `physics.ts` (`meltingAt`, `moltenOf`, `ROCK_MELT`), `interior.ts` (`solidusRise`, `solidusFall`, `WET_FALL`), `probe.ts` (`probeOf`).
+Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `drawn.test.ts`.
 
 ## Decay
 
@@ -12,4 +14,9 @@ The heat the decay in rock gives, and the heat at which rock melts at the ground
 
 ## Known wrong
 
-- Lava lies on too many bodies: more systems have a body with more than 0.02 of its ground molten than the check of rare bodies (`drawn.test.ts`) allows, a bound chosen for play; the cause is not yet tested. Issue #201.
+- Lava lies on too many bodies: more systems have a body with more than 0.02 of its ground molten than the check of rare bodies (`drawn.test.ts`) allows, a bound chosen for play. Issue #236: the module carries rocky cores to the inner edge of the gas; that this lays the lava is read, not tested.
+- Under steam the solidus is read at the pressure of the steam alone, where Krissansen-Totton and others (2021, A.2) count all the water, carbon dioxide and oxygen over the rock: Elral (seed 11) melts under 1.3 kbar of steam beneath 35.7 kbar of air (computed here). Issue #303.
+
+## Left out
+
+- A lava world has no air of rock vapour: sodium and silicon monoxide are not among the gases of an air, as the air of rock vapour waits for the biosphere ([aims](../aims.md)). Issue #31.

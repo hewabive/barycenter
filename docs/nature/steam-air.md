@@ -1,6 +1,8 @@
 # The air of steam as drawn
 
 How the air of a body whose water stands in it as steam is drawn above its ground, and how high it stands. Its ground is in [steam-ground](steam-ground.md).
+Code: `packages/nature/src/steam.ts` (`limbOf`, `rungsOf`, `climbed`, `LIMB`), `physics.ts` (`seenRadius`), `section.ts` (`veiledSection`).
+Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`.
 
 ## What is seen
 

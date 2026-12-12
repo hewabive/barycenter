@@ -23,8 +23,13 @@ export interface Target {
   shown: string;
   bound: [number, number];
   error: Spread | null;
-  issues: { low?: number; high?: number };
+  issues: Partial<Record<LayoutName, Sides>>;
   says: string;
+}
+
+export interface Sides {
+  low?: number;
+  high?: number;
 }
 
 export interface Row extends Target {
@@ -113,8 +118,9 @@ const FREE_ISSUE = 125;
 const FULL_ISSUE = 128;
 const COLD_ISSUE = 129;
 const TIGHT_ISSUE = 130;
-const CLOSE_IN_ISSUE = 135;
+const CLOSE_IN_ISSUE = 236;
 const SPARSE_ROW = "hsu-2-32";
+const LONE_ISSUE = 159;
 const TIE_ISSUE = 162;
 const VALLEY_ISSUE = 170;
 const DESERT_ISSUE = 171;
@@ -227,7 +233,7 @@ const LINK_ROWS: {
     error: [0.048, 0.058],
     from: "Rosenthal and others 2022, table 2",
     says: "stars with a planet of 2 to 30 Earths from 0.023 to 1 AU (Rosenthal 2022: P(I), from radial velocities)",
-    issues: { high: PATH_ISSUE },
+    issues: { module: { high: PATH_ISSUE } },
   },
   {
     id: "cold-inner",
@@ -270,7 +276,7 @@ const LINK_ROWS: {
     error: [0.08, 0.08],
     from: "Zhu and Wu 2018, section 4",
     says: "of stars with a planet of 1 to 20 Earths inside 400 days, those with a giant of 0.3 Jupiters or more from 400 to 8000 days (Zhu and Wu 2018, against 0.10)",
-    issues: { low: TIE_ISSUE },
+    issues: everywhere({ low: TIE_ISSUE }),
   },
   {
     id: "super-cold",
@@ -566,28 +572,28 @@ export function targetsOf(irons: number[]): Target[] {
       id: "free-jupiters",
       theirs: 0.05,
       bound: [0, 0.25],
-      issues: { high: FLUNG_ISSUE },
+      issues: { module: { high: FLUNG_ISSUE } },
       says: "free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25)",
     },
     {
       id: "free",
       theirs: 21,
       bound: [8, 44],
-      issues: { low: FREE_ISSUE },
+      issues: { module: { low: FREE_ISSUE } },
       says: "free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44)",
     },
     {
       id: "free-slope",
       theirs: 0.96,
       bound: [0.69, 1.43],
-      issues: { low: FREE_ISSUE },
+      issues: { module: { low: FREE_ISSUE } },
       says: "their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43)",
     },
     {
       id: "chains",
       theirs: 0.05,
       bound: [0, 0.1],
-      issues: { high: CLOSE_IN_ISSUE },
+      issues: { module: { high: CLOSE_IN_ISSUE } },
       says: "chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %)",
     },
     ...[1, 2].map((index) => {
@@ -596,7 +602,7 @@ export function targetsOf(irons: number[]): Target[] {
         id: `seen-${index + 1}`,
         theirs,
         bound: factorOf(theirs),
-        issues: index === 1 ? { high: FULL_ISSUE } : {},
+        issues: index === 1 ? { module: { high: FULL_ISSUE } } : {},
         says: `seen with ${index + 1} over seen with ${index} (Fabrycky 2014: ${FABRYCKY[index]} over ${FABRYCKY[index - 1]})`,
       };
     }),
@@ -604,7 +610,7 @@ export function targetsOf(irons: number[]): Target[] {
       id: "seen-alone",
       theirs: 0.32,
       bound: [0.16, 0.64],
-      issues: { low: COLD_ISSUE },
+      issues: { module: { low: COLD_ISSUE }, layer: { low: LONE_ISSUE } },
       says: "mean stretch of planets seen alone (Xie 2016)",
     },
     {
@@ -618,21 +624,21 @@ export function targetsOf(irons: number[]): Target[] {
       id: "periods-1.5",
       theirs: 0.097,
       bound: [0.048, 0.194],
-      issues: { low: TIGHT_ISSUE },
+      issues: { module: { low: TIGHT_ISSUE } },
       says: "seen neighbours closer than 1.5 in period (Fabrycky 2014, fig. 4)",
     },
     {
       id: "periods-2",
       theirs: 0.4,
       bound: [0.2, 0.8],
-      issues: { low: TIGHT_ISSUE },
+      issues: { module: { low: TIGHT_ISSUE } },
       says: "seen neighbours closer than 2 in period (Fabrycky 2014, fig. 4)",
     },
     {
       id: "periods-2.1",
       theirs: 2,
       bound: [1, 4],
-      issues: { high: TIGHT_ISSUE },
+      issues: { module: { high: TIGHT_ISSUE } },
       says: "seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22)",
     },
     {
@@ -686,15 +692,17 @@ export function targetsOf(irons: number[]): Target[] {
           [{ weight: 1, error: HSU.errors[band][bin] }],
           "Hsu and others 2019, table 2, summed in quadrature",
         ),
-        issues:
-          id === SPARSE_ROW
-            ? { low: CLOSE_IN_ISSUE, high: CLOSE_IN_ISSUE }
-            : { high: CLOSE_IN_ISSUE },
+        issues: {
+          module:
+            id === SPARSE_ROW
+              ? { low: CLOSE_IN_ISSUE, high: CLOSE_IN_ISSUE }
+              : { high: CLOSE_IN_ISSUE },
+        },
         says: `planets of ${small} to ${large} Earth radii a star on orbits of ${short} to ${long} days (Hsu 2019, table 2, summed)`,
       });
     });
   });
-  for (const [least, most, theirs, error] of VALLEY.bins) {
+  VALLEY.bins.forEach(([least, most, theirs, error], bin) => {
     targets.push({
       id: `valley-${least}`,
       theirs,
@@ -705,10 +713,10 @@ export function targetsOf(irons: number[]): Target[] {
         [{ weight: 1, error: [error, error] }],
         "Fulton and others 2017, table 3",
       ),
-      issues: {},
+      issues: everywhere(bin < VALLEY.peak ? { high: VALLEY_ISSUE } : { low: VALLEY_ISSUE }),
       says: `planets of ${least} to ${most} Earth radii a star on orbits under ${VALLEY.days} days, each radius smeared by ${100 * VALLEY.smear} % as theirs are measured (Fulton and others 2017, table 3)`,
     });
-  }
+  });
   const [floor, peak] = [VALLEY.bins[VALLEY.floor], VALLEY.bins[VALLEY.peak]];
   const depth = floor[2] / peak[2];
   const depthError = depth * Math.hypot(floor[3] / floor[2], peak[3] / peak[2]);
@@ -722,7 +730,7 @@ export function targetsOf(irons: number[]): Target[] {
       [{ weight: 1, error: [depthError, depthError] }],
       "Fulton and others 2017, table 3, in quadrature",
     ),
-    issues: { high: VALLEY_ISSUE },
+    issues: everywhere({ high: VALLEY_ISSUE }),
     says: `the floor of the valley over the peak beyond it: valley-${floor[0]} over valley-${peak[0]} (Fulton and others 2017, table 3)`,
   });
   targets.push({
@@ -735,7 +743,7 @@ export function targetsOf(irons: number[]): Target[] {
       [{ weight: 1, error: VALLEY_FALL.error }],
       "Zhu and Dong 2021, equation 12",
     ),
-    issues: { low: VALLEY_ISSUE },
+    issues: everywhere({ low: VALLEY_ISSUE }),
     says: `how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from ${VALLEY_FIT.days[0]} to ${VALLEY_FIT.days[1]} days along which planets of ${VALLEY_FIT.sizes[0]} to ${VALLEY_FIT.sizes[1]} Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09)`,
   });
   targets.push({
@@ -748,7 +756,7 @@ export function targetsOf(irons: number[]): Target[] {
       [{ weight: 1, error: [DESERT.error, DESERT.error] }],
       "Zhu and Dong 2021, section 2.1.2",
     ),
-    issues: { high: DESERT_ISSUE },
+    issues: { module: { high: DESERT_ISSUE }, layer: { high: DESERT_ISSUE } },
     says: `planets of ${DESERT.sizes[0]} to ${DESERT.sizes[1]} Earth radii a star under ${DESERT.days} days, the hot Neptune desert, each radius smeared by ${100 * DESERT.smear} % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %)`,
   });
   for (const { id, theirs, error, says } of SCATTERS) {
@@ -758,7 +766,7 @@ export function targetsOf(irons: number[]): Target[] {
       shown: String(theirs),
       bound: factorOf(theirs),
       error: spreadOf(theirs, [{ weight: 1, error }], "Chen and Kipping 2017, table 1"),
-      issues: { low: SCATTER_ISSUE },
+      issues: everywhere({ low: SCATTER_ISSUE }),
       says: `planets ${says} on orbits under ${SCATTER_DAYS} days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as ${shownOf(100 * theirs)} %)`,
     });
   }
@@ -1096,11 +1104,13 @@ export function whereOf(row: Row, sigma: number): Where {
   return miss > 2 * Math.hypot(ours, theirs) ? "out" : "near";
 }
 
+function everywhere(sides: Sides): Target["issues"] {
+  return { module: sides, ladder: sides, layer: sides };
+}
+
 export function issueOf(row: Row, layout: LayoutName): number | undefined {
-  if (layout !== "module") {
-    return undefined;
-  }
-  return row.ours > row.bound[1] ? row.issues.high : row.issues.low;
+  const sides = row.issues[layout];
+  return row.ours > row.bound[1] ? sides?.high : sides?.low;
 }
 
 export function scoreOf(rows: Row[]): Score {

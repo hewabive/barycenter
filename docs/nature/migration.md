@@ -1,6 +1,8 @@
 # Migration
 
 A core moves through the gas of [cores](cores.md) by the torque the gas lays on it (`torqueOf`), slowed by the gap it opens; cores caught together move as [forming](forming.md) says.
+Code: `packages/nature/src/cores.ts` (`torqueOf`, `TESTED_WARMING`, `CONDUCTION`, `coolingOf`, `LINDBLAD`, `GAP`).
+Tests: `packages/nature/test/cores.test.ts`.
 
 ## The torque
 
@@ -20,4 +22,4 @@ A core moves through the gas of [cores](cores.md) by the torque the gas lays on 
 ## In a made disk
 
 - In the median disk of a Sun no core of 0.1 to 30 Earths migrates outward beyond 0.46 AU from 0.01 to 2 million years: its surface falls as r to the power 1 and more, that of Liu and others as r^(-3/8). Inside, where the gas thins to its edge, some turn outward.
-- In the median disk of a Sun at a million years a lone core of up to 1 Earth is held near its inner edge, where NGPPS holds up to 8 to 11 (Emsenhuber and others 2021a, their section 5.1.3 and Fig. 10): too few (issue #135).
+- In the median disk of a Sun at a million years a lone core of up to 1 Earth is held near its inner edge, where NGPPS holds up to 8 to 11 (Emsenhuber and others 2021a, their section 5.1.3 and Fig. 10): too few (issue #236).

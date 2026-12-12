@@ -65,6 +65,7 @@ Elsewhere:
 ## Known wrong
 
 - 10 mbar is a jump between two of the states of L1. Issue #57.
+- The Solar System's Venus sends back about 0.39 of its light (computed here), where its Bond albedo is 0.76 (Haus and others 2016): its deck of acid (L6) is not reached, and whether by its air, its shares of carbon dioxide and steam or its heat is not traced. Issue #294.
 
 ## Left out
 

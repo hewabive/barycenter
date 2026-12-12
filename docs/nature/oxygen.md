@@ -4,8 +4,8 @@ Owns: the balance of reducing gas against the oxygen of lost water in the air, m
 Parts: the sulfur of melt (O6) in [sulfur](sulfur.md); the oxygen molten rock and the sea take (O7 to O10) in [sinks](sinks.md).
 Not here: mantle redox and gas `gases.md` G6, G7; water lost `water.md`, `moist-leak.md`; heavy air lost `air-escape.md`; its warming and light `greenhouse.md` H6, H7, `albedo.md` L8; steam `steam.md`; melting rock `rock.md`; condensing `vapor.md`.
 Comparisons: `evidence/oxygen.md`. Counts: `../generated/census.md`, `oxygen-0.2` to `oxygen-10000`.
-Code: `packages/nature/src/redox.ts` (`breathOf`, `sulfurRatioOf`), `oxygen.ts`, `shaped.ts` (`breathAt`, `coverOver`, `seepAt`).
-Tests: `packages/nature/test/oxygen.test.ts`, `redox.test.ts`, `biota.test.ts` (oxygen of life); gate `venus` and `solar` ([sheet](../generated/gate.md)).
+Code: `packages/nature/src/redox.ts` (`breathOf`, `hydrogenOf`, `SERPENTINE`, `METAMORPHIC`, `DRY_OXIDISED`), `heat.ts` (`givenOf`, `ventedOxygenOf`, `reducingVentedOf`), `shaped.ts` (`breathAt`).
+Tests: `packages/nature/test/redox.test.ts`, `heat.test.ts`, `life.test.ts`; gate `solar`, `venus` (`rows.ts`).
 In mol a year of hydrogen and of oxygen.
 
 ## Rules
@@ -14,7 +14,7 @@ In mol a year of hydrogen and of oxygen.
 
 - Kept each step (`Ledger`). Five sources reduce: melt O2, serpentine O3, crust O4, the organic store heated (`organic.md` L5) and sulfur `sulfur.md` O6, laid by a sea as sulfate or pyrite. The store takes an oxygen a carbon it weathers, at the step's oxygen (L5).
 - Air and sea oxygen takes first the reducing gas, half a molecule a hydrogen, save where oxygenic life takes it (`oxygenic.md` L7), then lava (O11), then life's methane, two for each burnt, one for each whose hydrogen escapes (`methane.md` M2, M5) as the store weathers; the rest stays, lost with the heavy air (`air-escape.md` A3). An open sea shares it (`sinks.md` O10), molten ground `sinks.md` O7 to O9.
-- Reducing gas over that is hydrogen (O12) and rock's methane (`methane.md` M6).
+- Reducing gas over that is hydrogen (O12) and rock's methane (`methane-rock.md` M6).
 - The interior gains what lava (O11) and molten rock (`sinks.md` O7) take and what the reducing gas asks, the gas's whether the air pays for it or it escapes (Krissansen-Totton and others 2021, equation 70 and Text B). Each source keeps what its gas leaves: melt as O2 says, serpentine in the mantle (O3), crust in its iron (O5), the organic store as the carbon it loses (`organic.md` L5); sulfur's is not followed (`sulfur.md` O6).
 - O2, O3, `sulfur.md` O6, O11 and `organic.md` L5's land read as sea the walk's water on the ground, none under steam (Krissansen-Totton and others 2021, A.5, A.11 to A.13; Warren and Kite 2023, equation 18).
 
@@ -77,6 +77,7 @@ Elsewhere:
 - O2, O3, `sulfur.md` O6 and O11 read ice on an airless body as sea. Issue #295.
 - New crust is laid at 0.1 ferric (O5), its source melt 30 to 60 percent more (computed here). Issue #312.
 - Serpentine (O3) forms on ground above the 973 K it is stable to (Krissansen-Totton and others 2021, A.12). Issue #296.
+- One crust takes lava's oxygen at its top (O11) and gives the gas of O4 from its body, where Claire and others (2006) keep the two in boxes apart, so oxidation at the top lowers the reducing gas from below, by at most the order of the 6 bar of oxygen lava takes over the life of the free Venus of 3.36 oceans (computed here). Issue #313.
 
 ## Left out
 

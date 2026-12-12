@@ -1,6 +1,8 @@
 # Disks of young stars
 
 Parts: the lives of disks in pairs, what each star takes in and the cut of a companion in [pair-disks](pair-disks.md); jets and streams in [jets](jets.md); the gas in closed form and its heat in [disk-gas](disk-gas.md); the gas in one dimension in [disk-1d](disk-1d.md).
+Code: `packages/nature/src/disks.ts` (`nebulaOf`, `wearOf`, `gasHeight`, `stirredHeight`, `thinningOf`, `clearedBy`), `packages/client/src/haze.ts` (`profileOf`).
+Tests: `packages/nature/test/disks.test.ts`, `packages/client/test/haze.test.ts`.
 
 ## The disk
 

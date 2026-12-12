@@ -1,4 +1,4 @@
-# Evidence for `../gases.md` and `../nitrogen.md`
+# Evidence for `../gases.md`, `../grip.md` and `../nitrogen.md`
 
 Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. Bodies are lone and laid as in `heat.test.ts` at 4.567 billion years unless it says otherwise; melt, crust and gas below were run again for this page (computed here); rates between two records of a past are read between them. A test that holds a comparison is named on the page of the rules.
 

@@ -1,0 +1,40 @@
+# Water lost to space
+
+The water a solid body loses past the runaway, the heavy gas it drags and what the mass lost does, in the walk of [water](water.md). Comparisons, E4, E5 and E8: `evidence/water.md`.
+Code: `packages/nature/src/outflow.ts` (`outflowOf`, `drainedOf`, `flowOf`), `physics.ts` (`liftable`).
+Tests: `packages/nature/test/outflow.test.ts`; gate `solar`, `venus` (`rows.ts`).
+
+## Rules
+
+### W3 Water past the runaway (`outflowOf`, `liftable`)
+
+- In a body past the runaway (`runaway.md`) water is in the upper air and its hydrogen goes as fast as hard light (`star-field.md`) can lift it (Watson and others 1981), with 0.1 (`XUV_SHARE`) of that light taken, as in `composition.md` (Hamano and others 2013, Moore and others 2023; E4).
+- Oxygen goes as W4 says; what stays of it, 8/9 (`OXYGEN_IN_WATER`) of the water lost less what is dragged, goes to magma or air (`sinks.md` O7).
+- None is lifted while the gas of the disk is around the body (Bolmont and others 2017; Luger and Barnes 2015 start at ten million years). Steam of a body too light to hold it leaves by `water.md` W2 with the disk or not, as moons lose it in the disk of their planet (Bierson and Nimmo 2020).
+- Below the runaway water is kept, but for the leak (`moist-leak.md`) and the last magma ocean of a body, held as steam over it (`growth.md`), its hydrogen lifted so.
+- The ground freezes or not as its steam lets light and heat through (`steam-ground.md`, "The ground under steam"; E5).
+
+### W4 Dragging of heavy gas (`flowOf`)
+
+- The flow drags the air's oxygen, nitrogen and carbon dioxide, the 0.1 of W3 lifting all (Odert and others 2018, equations 2 and 6). Each is dragged as a heavy gas in a slow flow of atomic hydrogen of 400 K (`ALOFT`; Luger and Barnes 2015): g(m − m_H)/kT over the flow of hydrogen equals (1 − x)/b_H + Σ f′(1 − x′)/b′_H − Σ f′(x − x′)/b′ over the gases that move, itself in the first sum; x is its speed over hydrogen's, f its molecules per atom of hydrogen, b_H and b diffusion through hydrogen and another gas.
+- This is equations 4 and 5 of Odert and others (2018), after Zahnle and Kasting (1986) and Zahnle and others (1990), carried to any number of gases (derived here). A gas with x under zero stays and leaves the sums.
+- Oxygen moves as atoms, one for each two of hydrogen from water and two more for each molecule of it in the air; the others as molecules (Odert and others 2018; Krissansen-Totton and others 2021, A.9).
+- Through hydrogen, per cm and s, b is 4.8·10^17 T^0.75 for oxygen and 8.4·10^17 T^0.6 for carbon dioxide, and 7.86·10^16 T^0.776 between those two (Zahnle and Kasting 1986, as Odert and others 2018 give them); hydrogen through nitrogen 1.111 (T/300 K)^1.801 e^(36.49 K/T) cm²/s at 1 atm (Jasper and others 2014, equation 8); oxygen and carbon dioxide through nitrogen 1.32·10^-5 T^1.774 and 3.15·10^-5 T^1.57 e^(−113.6 K/T) (Marrero and Mason 1972, table 13), times the molecules there.
+- As steam runs out hydrogen passes from flow to diffusion, weighed X^4 and (2/3 − X)^4, X = 2 steam/(3 steam + 2 oxygen + nitrogen + carbon dioxide) (Krissansen-Totton and others 2021, A.9, equations 36 to 38; power 4 (`HANDOVER_POWER`) as coded, 3 printed); diffusion by 1 (`HANDOVER`; chosen for play), middle of their 10^-2 to 10^2. Diffusion (Odert and others 2018, equation 4) is at most the flow and drags nothing; the light the flow leaves goes to `air-escape.md` A1.
+- What is dragged comes from the air of the step before; nitrogen and carbon dioxide only once the last magma ocean has frozen (`water.md` W6). A step goes in parts of at most a tenth of the steam (`STEAM_STEP`) and half of a dragged gas (`DRAGGED_STEP`), the oxygen left joining the air (chosen for play).
+
+### W5 What the mass lost does
+
+- The mass lost is listed with the body. The room a planet keeps from its neighbors is drawn for the mass it was born with, so it is wider in Hill radii than drawn (chosen for play).
+- Moons are laid around the mass a body has at the first step of its past once whole, and follow its mass at each later step. A planet around a star is laid with the mass its water leaves it; that water is walked to 13 billion years (`READ_MOST`) for its moons by these rules without the climate of each step and the gas its steam drags, with a width that goes as in W1 (chosen for play).
+- Water leaves over many turns of a moon, so it keeps its stretch and its distance times the mass of the two (Veras and others 2011, equation 2), as their index (equation 15) is at most 1.3·10^-10 here, far under the 0.1 where it fails (equation 22). Its hold shrinks with the cube root of the planet's mass.
+- A moon whose far point passes 0.40 (`MOON_HOLD`) of the hold (Rosario-Franco and others 2020) is torn away at that step and circles the star on its own, as the moons of a planet drawn in are (`star-tides.md`), or is lost around a planet that circles a group of stars (chosen for play).
+
+## How close is close enough
+
+In `outflow.test.ts`: "pure steam": 0.01 of the oxygen's share, 3 percent of the water, 0.1 to 100 W/m². "steam drags": 0.01 of carbon dioxide's share, threshold light of oxygen within 15, others 4 percent. "a minor gas": 10^-6. "carbon dioxide leaves": 5 percent. "hands its hydrogen": 10^-3 a decade. "split in two": 2 percent.
+
+## Known wrong
+
+- Around red dwarfs an Earth loses 2.5 to 7 times what Moore and others (2023) find at 0.09 and 0.13 Suns, edges and start untested (E8). Issue #86.
+- The escape of steam hangs on the step: the free Venus of 3.36 oceans holds 193, 157, 140, 131 and 127 bar of steam at 56 million years at detail 1, 2, 4, 8 and 16, not settled as the step halves (computed here). Issue #308.

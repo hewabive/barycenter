@@ -1,7 +1,7 @@
 # Nitrogen
 
 Owns: the nitrogen of a solid body formed inside the frost line: what it gathers, what its magma ocean leaves in its rock, what the rock gives off.
-Not here: carbon `carbon.md`; the oxygen of its mantle and the share that has passed through melt `gases.md` G5, G6; nitrogen a wind takes `gases.md` G9, steam drags `water.md` W4, hard light takes `air-escape.md`; what lies frozen or in clathrate `frost.md`; beyond the frost line it comes with the ice, `gases.md` G1.
+Not here: carbon `carbon.md`; the oxygen of its mantle and the share that has passed through melt `gases.md` G5, G6; nitrogen a wind takes `grip.md` G9, steam drags `water-loss.md` W4, hard light takes `air-escape.md`; what lies frozen or in clathrate `frost.md`; beyond the frost line it comes with the ice, `gases.md` G1.
 Comparisons, E12 to E14: `evidence/gases.md`.
 Code: `packages/nature/src/nitrogen.ts` (`frozenNitrogen`, `nitrogenGiven`), `frames.ts` (`parted`), `shaped.ts` (`nitrogenOf`).
 Tests: `packages/nature/test/nitrogen.test.ts`; gate `solar`, `venus` (`rows.ts`).
@@ -23,7 +23,7 @@ Tests: `packages/nature/test/nitrogen.test.ts`; gate `solar`, `venus` (`rows.ts`
 
 ### N4 What leaves
 
-- To space by the wind of `gases.md` G9, with what the rock has given off by then, by the drag of steam and with the rest of the heavy air (`air-escape.md` A1), never before the magma ocean has frozen.
+- To space by the wind of `grip.md` G9, with what the rock has given off by then, by the drag of steam and with the rest of the heavy air (`air-escape.md` A1), never before the magma ocean has frozen.
 
 ## How close is close enough
 

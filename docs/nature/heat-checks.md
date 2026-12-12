@@ -1,6 +1,8 @@
 # Checks of the heat within
 
 The walk of [heat](heat.md) set against the Earth, Venus, Mars, the Moon, Mercury and the large moons of ice, its open gap on the young Earth, and what the generator page shows of it.
+Code: `packages/nature/src/heat.ts` (`warmthOf`, `dampingOf`, `sulfurOf`, `seaOf`), `field.ts` (`fieldOf`), `packages/client/src/generator.ts` (`factsOf`).
+Tests: `packages/nature/test/heat.test.ts`, `field.test.ts`.
 
 ## Checks
 

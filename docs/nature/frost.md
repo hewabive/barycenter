@@ -1,6 +1,8 @@
 # Frost of gases
 
 Parts: how thick caps lie, how they spread and seas of other gases, with their checks, in [caps](caps.md).
+Code: `packages/nature/src/stores.ts` (`lyingOf`, `sealedUnder`, `cageLeft`, `cagedIn`, `shineOf`), `phases.ts` (`hydrateVapor`, `phaseAt`, `coatOf`, `HYDRATE_HELD`), `bands.ts` (`rimedLifts`, `frostedOf`, `pinned`).
+Tests: `packages/nature/test/stores.test.ts`, `phases.test.ts`; gate `solar` (`rows.ts`).
 
 ## What lies on the ground
 

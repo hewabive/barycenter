@@ -468,7 +468,8 @@ function starPageOf(
     "| Row | Stars | Ours | σ | Theirs | Their error | Bound | Where | Tag | Issue | What is counted |",
     "| --- | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- |",
     ...rows.map((row, index) => {
-      const named = wheres[index] !== "out" ? "" : "—";
+      const issue = issueOf(row, layout);
+      const named = wheres[index] !== "out" ? "" : issue === undefined ? "—" : `#${issue}`;
       return `| \`${row.id}\` | ${row.covers.join(", ")} | ${value(row.ours)} | ${value(sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${tags[index]} | ${named} | ${row.says} |`;
     }),
     "",

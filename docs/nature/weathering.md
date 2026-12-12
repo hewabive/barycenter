@@ -1,6 +1,8 @@
 # Weathering
 
 How land and sea floor take the carbon dioxide of the air, and where none is taken, in the cycle of [carbon](carbon.md) C9. Comparisons: `evidence/carbon.md`.
+Code: `packages/nature/src/carbon.ts` (`weatheredOf`, `washedOf`, `sinksOf`, `earthlyWash`, `halfwayWash`, `CLOSED_FLOOR`), `shaped.ts` (`carbonAt`), `physics.ts` (`TRIPLE_AIR`, `CRITICAL`).
+Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 

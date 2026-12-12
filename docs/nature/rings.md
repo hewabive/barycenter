@@ -1,6 +1,8 @@
 # Rings and belts
 
 Parts: the moons a ring gathers in [ring-moons](ring-moons.md); disks of young planets in [planet-disks](planet-disks.md).
+Code: `packages/nature/src/lots.ts` (`ringOf`, `RING_SHARE_FLUID`, `RING_SHARE_SOLID`, `RING_HEAT`, `RING_WEAR`, `BREAK_YEARS`), `disks.ts` (`leftOf`, `spreadOf`), `stages.ts` (`worn`, `RING_LEAST`, `ICE_LOST`), `planets.ts` (`clearingOf`, `beltOf`), `layout.ts` (`BELT_SHARE`), `forming.ts` (`beltsOf`).
+Tests: `packages/nature/test/rings.test.ts`, `disks.test.ts`.
 
 ## Rings
 

@@ -1,5 +1,8 @@
 # Bodies wrapped in gas
 
+Code: `packages/nature/src/physics.ts` (`innerHeat`, `formedLight`, `youngRadius`, `gasAlbedo`, `tracesOf`, `RAINY_PACE`), `interior.ts` (`wrapped`, `bodyOf`, `gaseous`, `stirredBy`, `METAL_FROM`, `GREY_OPACITY`), `lots.ts` (`agingOf`).
+Tests: `packages/nature/test/interior.test.ts`, `moons.test.ts`, `drawn.test.ts`, `orders.test.ts`.
+
 ## Heat
 
 - A body is wrapped in gas when the weight of its hydrogen and helium would press more than 1000 bar on what lies under them, taken as wide as it would be bare (chosen for play). Below that it is a solid body and the gas is part of its air. A body of nothing but gas is wrapped at any size, as a giant star is, whose own weight at its surface presses far less.
@@ -15,3 +18,7 @@
 ## Upper air
 
 - The upper air of a body wrapped in gas is hydrogen and helium with methane, ammonia and water, 2.4 times as rich in them as the Sun at a Jupiter and changing with the mass to the power −1.11, as the fit of Welbanks and others (2019) to the methane of the giants of the Sun gives, so a Saturn is 9 and a Neptune 60 times as rich, and never more than 200 times, so that hydrogen and helium stay most of it (chosen for play). Each is capped by its vapor pressure at the temperature of the cloud tops. The gas that is capped is the one its clouds are made of.
+
+## Known wrong
+
+- For a planet of 4.2 Earths with 2.5 percent gas the radius saws with the heat inside between 300 and 368 K and halves near 366 K, from 4.13·10^7 to 2.07·10^7 m, so a planet under a thin envelope can widen as it cools (issue #270).

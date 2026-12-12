@@ -1,10 +1,11 @@
 # Gas of the rock
 
-Owns: the gases a solid body starts with; rock that rises and melts, its crust; the gas it gives off, how oxidized; which gas a body can hold.
-Not here: heat of the rock, lids, plates and the melt that brings up heat over 2000 K `heat.md`; carbon `carbon.md`; nitrogen `nitrogen.md`; water of the rock and which body holds steam `water.md` W2, W6, W7; sulfur and the balance of reducing gas `oxygen.md`; heavy air lost to hard light `air-escape.md`.
+Owns: the gases a solid body starts with; rock that rises and melts, its crust; the gas it gives off, how oxidized.
+Parts: which gas a body can hold, G9 and G10, in [grip](grip.md).
+Not here: heat of the rock, lids and plates `heat.md`, the melt that brings up heat over 2000 K `heat-left-out.md`; carbon `carbon.md`; nitrogen `nitrogen.md`; water of the rock and which body holds steam `water.md` W2, W6, W7; sulfur and the balance of reducing gas `oxygen.md`; heavy air lost to hard light `air-escape.md`.
 Comparisons, E1 to E11: `evidence/gases.md`. Counts: `../generated/census.md`, `barren`, `desert`, `thin`.
-Code: `packages/nature/src/heat.ts` (`cooked`: one step of the rock; `meltOf`, `columnOf`, `meltShareOf`, `givenOf`, `keptInMelt`), `physics.ts` (`holdsGas`, `gripOf`), `shaped.ts` (`stockOf`, `ventedOf`), `lots.ts` (`redoxOf`).
-Tests: `packages/nature/test/heat.test.ts`, `wind.test.ts`; gate `solar` (`rows.ts`).
+Code: `packages/nature/src/heat.ts` (`cooked`: one step of the rock; `meltOf`, `columnOf`, `meltShareOf`, `givenOf`, `keptInMelt`), `shaped.ts` (`stockOf`, `ventedOf`), `lots.ts` (`redoxOf`).
+Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 
 ## Rules
 
@@ -54,19 +55,6 @@ Tests: `packages/nature/test/heat.test.ts`, `wind.test.ts`; gate `solar` (`rows.
 
 - Under a still lid the water of melt that erupts stays in it where the air is 10 bar or more, as a degassing basalt keeps its water there (Gaillard and Scaillet 2014); all leaves below 0.1 bar; between, the share kept is 3s² − 2s³, s how far the logarithm of the pressure has gone from 0.1 to 10 bar (chosen for play). Under plates the sea floor decides (`water.md` W7).
 
-### G9 Gas held inside the frost line (`holdsGas`)
-
-- All but hydrogen, helium and steam (`water.md` W2) are held where their own wind leaves them 10^9 years (`WIND_SPAN`). An isothermal gas, at the black-body heat of the lamps then, blows off its ground at ρc(λ/2)²e^(1.5−λ) (Lehmer and others 2017, equation A8; Arnscheidt and others 2019), ρ its density there, c its speed of sound, λ a molecule's weight times the escape speed squared over 2kT.
-- It is the most there can be, as air cools. Its column is its pressure over the pull and its density its pressure over c², so the pressure drops out: it lasts 4R/(cλ³) e^(λ−1.5), R the radius (derived here; E8). Under λ 2 (`WIND_UNBOUND`), where the sonic point meets the ground, it is unbound.
-- A gas under the bound goes at once from the air and, once the last magma ocean froze, from what the rock gave off; what comes later is judged by the light of its time.
-- A body that at no step of its past holds carbon dioxide, at the hottest it has been then, keeps no such gas and its climate is not followed (chosen for play).
-
-### G10 Grip of light gas and of bodies from beyond the line (`gripOf`)
-
-- Lost when the escape speed is under 4.8 times the speed of that gas at the exobase (0.8, `LOOSE_GRIP`, of 6, `ESCAPE_MARGIN`): the Earth loses helium and Titan keeps its methane (a check against them).
-- The exobase is 1000 K (`EXOBASE`) on the Earth (a check against the Earth) and goes with the square of the balance temperature, so with the root of the light, never below it: the line between bodies that keep a gas and lose it runs where light grows with the fourth power of the escape speed, as Zahnle and Catling (2017) find. Taken at the hottest the body has been.
-- A body keeps any gas of this rule only while its escape speed is over 6 times the speed of nitrogen there. Beyond the frost line whether it kept air at all is drawn, with a chance of that ratio over 6 less 0.6, so the more likely the better it holds nitrogen (chosen for play; E9).
-
 ## How close is close enough
 
 In `heat.test.ts`, by the start of its test's name:
@@ -80,17 +68,16 @@ In `heat.test.ts`, by the start of its test's name:
 
 Elsewhere:
 
-- `wind.test.ts`: the Moon and Charon lose nitrogen, the Moon oxygen, Ceres carbon dioxide; the Moon and Mercury keep carbon dioxide, Mercury, Mars, Ganymede, Titan, Triton and Pluto nitrogen; bounds 38 to 43, within 0.5 among the three gases.
-- Gate `solar`: Mercury, the Moon, Ganymede and Europa without air, Titan 65 to 100 K. Melt of Venus and the Moon (E5, E6): none.
+- Gate `solar`: melt of Venus and the Moon (E5, E6): none.
 
 ## Known wrong
 
 - Reducing gas of an Earth with its sulfur (`oxygen.md` E1): a tenth of the 4.8·10^12 mol a year Kasting (2013) reckons for volcanoes. Issue #48.
 - Under a still lid steps a quarter as long move the mantle five Earths pass by 6 percent and the melt of an Earth at 3.16 billion years by a quarter (E11). Issue #61.
 - The Moon makes a hundred times the crust its maria hold, 10^7 km³, a hundred times as fast as they came, some 0.01 km³ a year (E5; solar sheet M5). Issue #62.
-- Beyond the frost line grip stands in for a missing rule: the past of those bodies is not walked and hard light takes nothing from them (E9). Issue #68.
 - A free Venus of 3.36 oceans melts some hundreds of km³ a year to 133 million years, about 10^24 kg in all (computed here), where its argon gives some 5, at most 10 (Wordsworth and others 2018, section 5). Issue #277.
 - The gas shown (`warmthOf`) reads the laid redox, not the books' (G6). Issue #280.
+- Under plates the crust stands for the ocean crust, all of the melt, with no continents: an Earth of the card holds 1.45·10^22 kg of it (computed here), about 2.4 times the 6·10^21 kg of the Earth's ocean crust (Kite and others 2009), as it makes 1.26 to 1.45 times the crust published a year (G4). Issue #315.
 
 ## Left out
 

@@ -1,6 +1,8 @@
 # Disks of pairs of stars
 
 How long the disks of a pair of stars live, what each star of a pair takes in, and where the tides of a companion cut a disk of gas. The gas itself is in [disk-gas](disk-gas.md).
+Code: `packages/nature/src/nebula.ts` (`tidalOf`, `TRUNCATION`, `gasDiskOf`), `system.ts` (`PAIR_CLOSE`, `PAIR_QUICK`, `PAIR_QUICK_YEARS`), `disks.ts` (`feedOf`, `inflowOf`, `lighterShare`, `CROSSING_SPLIT`).
+Tests: `packages/nature/test/nebula.test.ts`, `disks.sweep.ts`, `field.test.ts`, `disks.test.ts`.
 
 ## Life and the gas taken in
 
@@ -17,3 +19,4 @@ How long the disks of a pair of stars live, what each star of a pair takes in, a
 - Its radius is then the nearer of its cloud's and the cut, its gas the born mass times that radius over its cloud's, and its viscous time that of its radius, as a disk cut by a companion drains on its viscous time at the cut (Monin and others 2007, section 4.3, after Armitage and others 1999). Inside it holds what the whole disk would, as Armitage and others fill their cut disks at a lone disk's rate (their section 5.3); the rest is gone (derived here).
 - Past the cut its closed form spreads on, where a disk held still at its cut drains (Armitage and others 1999, their section 5.3): its surface ends at the cut while its mass and what it passes on still count what spread beyond (issue #255). The wind of its cluster takes it over an area that may reach past the cut, and its dust is drawn to the hold of a companion, not to the cut (issue #256).
 - Disks of pairs hold less: in Taurus pairs of 30 to 300 AU shine in the millimetre about 5 times under single stars and those under 30 AU 5 times under those again (Harris and others 2012), as tides take the outer disk by what falls in or what they throw out, and both stars of pairs of 30 to 4200 AU 0.54 of a power of ten under single stars of their mass (Akeson and others 2019, their section 4.4 and figure 7; computed here). A cut disk that kept its whole born mass would show none of it.
+- The forming sheets lay only lone disks, so no row or ledger of theirs sees a disk cut by a companion (issue #258).

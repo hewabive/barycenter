@@ -1,6 +1,8 @@
 # Targets of the layout for small planets
 
 The targets of issue #33 that the census counts for small planets, their spacing and iron, disks, the habitable zone and stars with a companion. When a target holds is in [targets](targets.md).
+Code: `packages/nature/census/targets.ts` (`planetRows`, `youngRows`, `innerNext`, `hillApart`, `ironShare`, `inZone`), `pairs.ts` (`pairsCount`, `pairsSheet`, `hosts`).
+Tests: `packages/nature/test/counts.test.ts`, `temperate.test.ts`; census `small-fgk`, `fgk`, `pairs-like`, `pairs-larger`, `rocky`, `hab-zone`, `hab` (`census/targets.ts`).
 
 ## How close is close enough
 
@@ -18,3 +20,4 @@ The targets of issue #33 that the census counts for small planets, their spacing
 ## Known wrong
 
 - In the empirical layout `hab-zone` over `hab` falls well under the 0.65 of the model the window draws from (`temperate.test.ts`): S_bin of Moe and Kratter (2021) and the inner edge of a pair's zone both cut the windows of companions and groups, and `hab` counts companions, which Bryson and others clean from their stars. The giants of `giantsOf`, beside which no body of the ladder but the brown dwarf is laid, turn away the window's planets that would not be Hill stable beside them. Issue #226.
+- T6 falls short in the empirical layout, most in the bins of 1 to 2 Earth radii, though the same draw meets Hsu and others (2019) on the layer's [sheet](../generated/forming-layer.md), so planets are lost after the draw (issue #220).

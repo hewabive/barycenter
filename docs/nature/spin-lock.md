@@ -1,5 +1,8 @@
 # Days and held spins
 
+Code: `packages/nature/src/spin.ts` (`caughtOf`, `keptOf`, `brakingOf`, `kaulaOf`, `triaxialOf`, `fluidLock`), `tides.ts` (`lockOf`, `roundingOf`), `layout.ts` (`tiedFrom`, `tiedReach`, `TIED_LAID`).
+Tests: `packages/nature/test/spin.test.ts`, `spin.sweep.ts`, `record.test.ts`, `world.test.ts`, `heat.sweep.ts`, `remade.test.ts`.
+
 ## One day at a time
 
 - Every body has one day at a time, the one its record gives (above), and all that reads a day reads it: what is shown, the carrying of heat between bands, the deck of cloud, the day of a season and the rain of its climate now and at each step of its past, and the field of its core. A planet turns by the momentum it has left then, with a moon or with none, until its star holds it and from then on as its resonance or its stretch asks (below); a moon turns with the day drawn for it until its planet holds it and with its month from then on; and a moon drawn for a planet that its hold does not keep is not reckoned among those that turn it. A body is shown with the day its record gives at its age, the day its climate reads, and a planet its star holds within two thousandths, as its year is shown with the mass of all that circles within it (`record.test.ts`, "a body is shown with the day its record gives at its age, the day its climate reads"); a moon held to its planet may differ more around planets that still gather or have lost more of themselves than the paths of their moons were laid with.

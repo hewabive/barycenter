@@ -1,6 +1,8 @@
 # What the heat within leaves out
 
 What the heat of [heat](heat.md) leaves out and what each gap costs on known bodies, then the gaps of the insides of stars, of fields and of bodies in gas.
+Code: `packages/nature/src/heat.ts` (`warmthOf`, `cooked`, `sulfurOf`), `interior.ts` (`interiorOf`, `turningOf`), `field.ts` (`fieldOf`, `windAt`), `stars.ts` (`withinOf`).
+Tests: `packages/nature/test/heat.test.ts`, `interior.test.ts`, `field.test.ts`, `stars.test.ts`.
 
 ## Left out
 

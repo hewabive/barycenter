@@ -1,6 +1,8 @@
 # Heat between bands
 
 How the bands spread the heat of the whole body, with its vapor, how even an air of steam is, and the checks of the bands on the Earth, Venus, Mars, Titan and others. The bands themselves are in [bands](bands.md).
+Code: `packages/nature/src/bands.ts` (`carriedOf`, `spreadHeat`, `engineOf`, `dampOf`, `moistened`, `MOLAR_HEAT`).
+Tests: `packages/nature/test/bands.test.ts`; gate `solar` (`rows.ts`).
 
 ## Heat between bands
 

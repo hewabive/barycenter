@@ -1,6 +1,8 @@
 # Planets seen in transit
 
 The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm forming` at 5 billion years, as Kepler would see them, and as many as Kepler's counts give a star; the counts are in [its sheet](../generated/forming.md).
+Code: `packages/nature/forming/seen.ts` (`seenOf`, `foundOf`, `gammaShareOf`, `KEPLER`, `VETTED`, `FABRYCKY`), `rows.ts` (`tagOf`, `valleyOf`, `scatterOf`, `linkOf`, `LAYER_INPUTS`, `LINK_ROWS`).
+Tests: `packages/nature/test/rows.test.ts`; forming `seen-alone`, `seen-together`, `periods-2.1`, `heavier`, `rv-inner`, `valley`, `desert`, `scatter-terran` (`forming/rows.ts`).
 
 - Planets up to 6000 Earths, each leaning about a node drawn at random, cross the Sun from 2000 directions a disk where the line of sight lies within the Sun's radius over the orbit of its plane.
 - Kepler finds one crossing at least 3 times with the chance of its pipeline and vetting, a gamma law in the signal set by the count of transits (Hsu and others 2019, their equation 3 and table 1, its argument the signal over β, as their table puts the steepest rise at (α − 1)β).
@@ -11,7 +13,7 @@ The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm
 - Of their seen neighbours under 4 in period 9.7 percent are closer than 1.5, nearly none here (issue #130), and 40 closer than 2: held (their figure 4). Twice as many lie at 2.0 to 2.1 as at 1.9 to 2.0: held, ours chains kept at 2:1 itself.
 - Weiss and others find neighbours 21.9 mutual Hill radii apart on the median, 93 percent 10 or more, the outer larger in 65 percent: held.
 - `pnpm forming --layout ladder` sees the planets of the ladder of [layer-ladder](layer-ladder.md) the same way, each with its own lean and node, in [its sheet](../generated/forming-ladder.md). Every row here is `beside` for the module; the ladder's tags are in [layer-ladder](layer-ladder.md).
-- Hsu and others (2019, their table 2, summed) find 0.093, 0.187 and 0.271 planets of 1 to 2 Earth radii a star at 0.5 to 8, 8 to 32 and 32 to 128 days, 0.029, 0.178 and 0.274 of 2 to 4: too many under 8 days and under 2 radii (issue #135).
+- Hsu and others (2019, their table 2, summed) find 0.093, 0.187 and 0.271 planets of 1 to 2 Earth radii a star at 0.5 to 8, 8 to 32 and 32 to 128 days, 0.029, 0.178 and 0.274 of 2 to 4: too many under 8 days and under 2 radii (issue #236).
 - `pnpm forming --layout layer` sees the planets under 30 Earths of [architecture](architecture.md) inside 300 days, each made a body from its mass as a laid body is, born on its own orbit ([composition](composition.md)), with the envelope HM-C gives it, kept or lost, and its radius ([architecture](architecture.md)), its own giants wherever they lie and the ladder's smaller bodies beyond, in [its sheet](../generated/forming-layer.md).
 - HM-C was fit to Kepler through this detection (He and Ford 2026, their section 2.3), which reckons with each star's own noise (Hsu and others 2019, their section 2.2), so its rows of Kepler are inputs there and a miss measures the carry or this eye.
 - It meets each within the factor of two but `seen-alone` and `periods-2.1`. None is a fault of this eye: a noise drawn for each star about the median, gaps in the light, stretched orbits in the crossing and the time of transit, or a larger star move no row of Kepler past its bound as HM-C draws it with the radii of its initial law; only halving the noise of every star takes `periods-1.5` past it.
@@ -30,12 +32,12 @@ The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm
 
 ## The tie to giants
 
-- Every layout is held to the share of stars with inner planets and to the tie between inner planets and cold giants, each row with the classes of its work, on true masses where radial velocities give the least:
+- Every layout is held to the share of stars with inner planets and to the tie between inner planets and cold giants, each row with the classes of its work, on true masses where radial velocities give the least (issue #163):
   - `rv-inner`, `cold-inner` and `inner-cold`: 0.276 (+0.058/−0.048) of stars with a planet of 2 to 30 Earths from 0.023 to 1 AU; 0.41 (+0.15/−0.13) of them with a giant of 30 to 6000 Earths from 0.23 to 10 AU, where 0.176 of all stars have one; and 0.42 (+0.17/−0.13) of stars with such a giant with such a planet (Rosenthal and others 2022, their table 2);
   - `cold-small-2023`: 9.3 (+7.7/−2.9) % of stars with a planet of 1 to 20 Earths and 1 to 4 Earth radii inside 100 days have a giant of 0.3 to 13 Jupiters from 1 to 10 AU (Bonomo and others 2023, their section 4.2);
   - `cold-small-2025` and `small-cold-2025`: 11.1 (+2.5/−1.8) % with the same planets but any radius and a giant of 0.5 to 20 Jupiters, against 9.8 % of all stars, and so 32 ± 11 % of stars with such a giant with such a planet (Bonomo and others 2025, their section 4.1);
   - `cold-super` and `super-cold`: 32 ± 8 % of stars with a planet of 1 to 20 Earths inside 400 days have a giant of 0.3 Jupiters or more from 400 to 8000 days, against 10 %, and so about 90 ± 20 % the other way (Zhu and Wu 2018, their sections 2 and 4).
-- Each is held within a factor of two of their value, at most 1: held for the ladder and the layer, which draw no tie, and beside the module. The works disagree: Zhu and Wu (2018) find the share the other way by Bayes, and Rosenthal and others (2022, their sections 5.1 and 5.2) count it directly, lower than Bayes gives and 2σ below theirs, so no layout meets them all.
+- Each is held within a factor of two of their value, at most 1: held for the ladder and the layer, which draw no tie, and beside the module. The works disagree: Zhu and Wu (2018) find the share the other way by Bayes, and Rosenthal and others (2022, their sections 5.1 and 5.2) count it directly, lower than Bayes gives and 2σ below theirs, so no layout meets them all (issue #162).
 - In the layer the test alone ties the two parts, and it only turns inner planets away, so it cannot give the rise Zhu and Wu (2018) and Rosenthal and others (2022) find.
 
 ## Radii
@@ -46,7 +48,8 @@ The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm
   - `desert`: 0.0061 ± 0.0007 planets a star of 2 to 8 Earth radii inside 4 days, the hot Neptune desert, ours spread by their 7 percent (Zhu and Dong 2021, their section 2.1.2 and figure 2);
   - `scatter-terran`, `scatter-neptunian` and `scatter-jovian`: the spread of the decimal logarithm of the radius about a power of the mass fit to the planets, 0.0403 (+0.0094/−0.0064) under 2.04 Earths, 0.146 (+0.017/−0.013) from there to 0.414 Jupiters and 0.0737 (+0.0046/−0.0045) to 0.08 Suns (Chen and Kipping 2017, their table 1), against ours inside 100 days (chosen for play); fewer than three planets give none.
 - Each is held within a factor of two of their value: held for the ladder, beside the module, and for the layer as its tags above.
-- The layer's radii are HM-C's. Ours are 1.2, 2.8 and 0.76 times theirs in the three bins, so the floor stands above the peak and `valley` is out at 1.2 (issue #170); the dip near 1.8 Earth radii at 10 days holds 0.82 of what lies beside it, too shallow to give its fall, 0.18 ± 0.18. Its desert holds three times theirs (issue #171). Its radii spread about the mass 2.5 times theirs under 2.04 Earths, near, within between, and a third of theirs above 0.41 Jupiters, out, as the module's, its giants taking the generator's radii.
+- The layer's radii are HM-C's. Ours are 1.2, 2.8 and 0.76 times theirs in the three bins, so the floor stands above the peak and `valley` is out at 1.2 (issue #170); the dip near 1.8 Earth radii at 10 days holds 0.82 of what lies beside it, too shallow to give its fall, 0.18 ± 0.18. Its desert holds three times theirs (issue #171). Its radii spread about the mass 2.5 times theirs under 2.04 Earths, near, within between, and a third of theirs above 0.41 Jupiters, out, as the module's, its giants taking the generator's radii (issue #172).
+- The sheets size the module's bodies by `sizeOf`, a table of mass and share of gas at one heat: a body of 2.5 Earths with 1 percent of gas is 1.40 Earth radii there and 1.82 in a made system, small planets with gas some 0.8 Earth radii too small (computed here). Issue #198.
 
 ## How close is close enough
 

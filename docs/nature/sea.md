@@ -52,6 +52,8 @@ In `world.test.ts`: no body it reads has a sea over 647 K. Cover of the Earth wi
 - 10 mbar is a jump between two states of air. Issue #57.
 - The land a sea leaves follows the rise of Flament and others (2013), 6 m a kelvin (S5). Korenaga and others (2017) have the same lift of a hotter ocean crust and offset it by a continental mantle that grows lighter into the past to 2.5 billion years ago (their equation 3.11), a clock fitted to the Earth's cratons that no published form gives for other bodies.
 - An Earth has some 6 percent of its surface dry 3 billion years ago and a tenth at 2.0 (E3): more than the under 0.04 of Flament and others (2013) before 2.5, a third of the 0.30 to 0.32 of Korenaga and others (2017) from 2.5. Issue #83.
+- A body of more ice than `ICY_SHARE` whose bands hold a sea that is open no part of the year reads as dry: Oltuis (seed 223), at 280 K under a swollen star, is a desert over its ice (issue #193).
+- A steam world whose water is all aloft keeps by rounding a film of liquid of a part in 10^16, which takes the eutectic salt, 0.2506 (S6): Sudox (seed 37) flips between that and none with the fifth digit of its age (computed here). Issue #268.
 
 ## Left out
 

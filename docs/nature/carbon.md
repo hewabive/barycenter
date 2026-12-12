@@ -2,10 +2,10 @@
 
 Owns: the carbon of a solid body formed inside the frost line, in its mantle, crust, continents, air and sea; weathering; the cycle of each step.
 Parts: weathering of land and sea floor and where none weathers (C5 to C7) in [weathering](weathering.md).
-Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; caps and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
+Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; caps `caps.md` and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
 Comparisons, E1 to E8: `evidence/carbon.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
-Code: `packages/nature/src/carbon.ts` (`carriedOf`, `returningOf`, `storedOf`, `weatheredOf`, `balancedOf`), `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `frames.ts` (`hoarded`), `shaped.ts` (`carbonAt`, `breathAt`).
-Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Code: `packages/nature/src/carbon.ts` (`CARBON_PER_WATER`, `freedOf`, `carriedOf`, `laidOf`, `partitionOf`, `balancedOf`), `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `frames.ts` (`hoarded`), `shaped.ts` (`carbonAt`, `breathAt`).
+Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, `life.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 
@@ -39,7 +39,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 
 ### C8 Air and sea (`partitionOf`, `closedPartitionOf`)
 
-- The air holds 0.78 (`AIR_MOST`) of the carbon of air and sea, less that of caps and clathrate (`frost.md`), times that carbon over itself and 10^20 mol (`OCEAN_HELD`), 5.3 times that (`ICE_HELD`) under a sea frozen over (Foley 2019, equation 25, section 3.2), for the Earth's ocean; the 10^20 grows and the 0.78 falls with the water (chosen for play; E5).
+- The air holds 0.78 (`AIR_MOST`) of the carbon of air and sea, less that of caps (`caps.md`) and clathrate (`frost.md`), times that carbon over itself and 10^20 mol (`OCEAN_HELD`), 5.3 times that (`ICE_HELD`) under a sea frozen over (Foley 2019, equation 25, section 3.2), for the Earth's ocean; the 10^20 grows and the 0.78 falls with the water (chosen for play; E5).
 - A floor over 1 GPa: the 10^20 is replaced by as much bicarbonate and carbonate as the charge its rock gave (Kite and Ford 2018, section 3.1, equation 4): the fifth of its crust (`EXTRUDED`) gives all its sodium, 0.028 of its mass, and calcium, 10 percent as lime, 4.8 mol of charge a kilogram (`CRUST_CHARGE`).
 - Left out: calcium carbonate settling, the warmth of the sea (section 4.1), the salt that balances part of the charge.
 
@@ -51,7 +51,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`, `bands.test.ts`; g
 - A step starting with its sea frozen over weathers no land under snow, so carbon dioxide builds up (Walker and others 1981); the first round opening the sea under that ice ends it open, the ice going in about 2000 years (Hoffman and others 2017).
 - Otherwise rounds that thaw over a quarter (`THAWING`) more, then freeze, end the step frozen, its carbon drawn down (chosen for play). With no warm balance a body turns between frozen and open steps; Menou (2015) finds cycles of 70 to 517 million years, warm 0.8 to 28 percent of them (E6).
 - A ground at 647 K or more gives crust and continents back to the air at once (`baked`): carbonate does not last at the ground of Venus (Gillmann and others 2022, section 2.4.2) and a Venus that had a sea gives back about 20 bar within tens of millions of years (Constantinou and others 2026). A body that gives off more than it can weather, or has no sea, builds up and heats (Foley 2015; Foley and Smye 2018).
-- Carbon dioxide fleeing the air (`air-escape.md` A3) or dragged by steam (`water.md` W4) is taken from the surface.
+- Carbon dioxide fleeing the air (`air-escape.md` A3) or dragged by steam (`water-loss.md` W4) is taken from the surface.
 - Life, which speeds land weathering two to tenfold (Graham and others 2024), enters only by its given factor (`Biota`). Left out: the chemistry of the sea, clouds of frozen carbon dioxide.
 
 ## How close is close enough

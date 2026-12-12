@@ -1,5 +1,8 @@
 # Light on a body
 
+Code: `packages/nature/src/physics.ts` (`glowFrom`, `lightAt`, `seenShare`, `shownLight`, `swingOf`, `easeOf`), `courses.ts` (`lampsOf`, `lampsAt`, `heatAt`), `packages/client/src/generator.ts` (`LAMPS`).
+Tests: `packages/nature/test/drawn.test.ts`, `moons.test.ts`, `sky.test.ts`, `steam.test.ts`.
+
 ## Light and lamps
 
 - Every body also carries the light and heat that reach it, in watts on a square meter, 1361 for the Earth (Kopp and Lean 2011): those of the star, and those of whatever it circles, which sends out what leaves its top (below). The sum sets the temperature of the body and decides whether it formed inside the frost line. Around a planet it adds next to nothing. Around a brown dwarf of 1000 K it is everything: a moon at three radii is at 408 K and one at eighty at 79 K as black bodies, where the star alone would leave both at 15 K, so the near moons are dry rock and the far ones ice.

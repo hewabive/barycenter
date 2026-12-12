@@ -1,4 +1,4 @@
-Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 973 declarations of 38 files it reaches, ee594ffbe0b5e32d: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
+Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 975 declarations of 38 files it reaches, 97b5b1201a52f191: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
 
 ## Score
 
@@ -38,7 +38,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `free-jupiters` | 0.259 | 0.0145 | 0.05 |  | 0 to 0.25 | near | beside |  | free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25) |
 | `free` | 2.46 | 0.051 | 21 |  | 8 to 44 | out | beside | #125 | free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44) |
 | `free-slope` | 0.519 | 0.0121 | 0.96 |  | 0.69 to 1.43 | out | beside | #125 | their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43) |
-| `chains` | 0.165 | 0.00741 | 0.05 |  | 0 to 0.1 | out | beside | #135 | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
+| `chains` | 0.165 | 0.00741 | 0.05 |  | 0 to 0.1 | out | beside | #236 | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
 | `seen-2` | 0.441 | 0.00511 | 0.172 |  | 0.0862 to 0.345 | out | beside | #128 | seen with 2 over seen with 1 (Fabrycky 2014: 243 over 1409) |
 | `seen-3` | 0.534 | 0.00772 | 0.35 |  | 0.175 to 0.7 | within | beside |  | seen with 3 over seen with 2 (Fabrycky 2014: 85 over 243) |
 | `seen-alone` | 0.045 | 0.00198 | 0.32 |  | 0.16 to 0.64 | out | beside | #129 | mean stretch of planets seen alone (Xie 2016) |
@@ -57,14 +57,14 @@ Each row is held to the published data: their value within a factor of two, or t
 | `small-cold-2025` | 0.821 | 0.0199 | 0.32 | ×0.656 to ×1.34, Bonomo and others 2025, section 4.1 | 0.16 to 0.64 | near | beside |  | of stars with such a giant, those with such a planet (Bonomo 2025, by Bayes from P(SP) 0.281 of Rosenthal 2022) |
 | `cold-super` | 0.109 | 0.00512 | 0.32 | ×0.75 to ×1.25, Zhu and Wu 2018, section 4 | 0.16 to 0.64 | near | beside |  | of stars with a planet of 1 to 20 Earths inside 400 days, those with a giant of 0.3 Jupiters or more from 400 to 8000 days (Zhu and Wu 2018, against 0.10) |
 | `super-cold` | 0.871 | 0.0155 | 0.9 | ×0.778 to ×1.22, Zhu and Wu 2018, section 2.2 | 0.45 to 1 | within | beside |  | of stars with such a giant, those with such a planet (Zhu and Wu 2018, by Bayes from P(SE) 0.30) |
-| `hsu-1-0.5` | 1.6 | 0.0234 | 0.093 | ×0.896 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.0465 to 0.186 | out | beside | #135 | planets of 1 to 2 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
-| `hsu-1-8` | 0.979 | 0.0145 | 0.187 | ×0.869 to ×1.19, Hsu and others 2019, table 2, summed in quadrature | 0.0935 to 0.374 | out | beside | #135 | planets of 1 to 2 Earth radii a star on orbits of 8 to 32 days (Hsu 2019, table 2, summed) |
+| `hsu-1-0.5` | 1.6 | 0.0234 | 0.093 | ×0.896 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.0465 to 0.186 | out | beside | #236 | planets of 1 to 2 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
+| `hsu-1-8` | 0.979 | 0.0145 | 0.187 | ×0.869 to ×1.19, Hsu and others 2019, table 2, summed in quadrature | 0.0935 to 0.374 | out | beside | #236 | planets of 1 to 2 Earth radii a star on orbits of 8 to 32 days (Hsu 2019, table 2, summed) |
 | `hsu-1-32` | 0.888 | 0.0145 | 0.271 | ×0.77 to ×1.29, Hsu and others 2019, table 2, summed in quadrature | 0.136 to 0.542 | near | beside |  | planets of 1 to 2 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
-| `hsu-2-0.5` | 0.41 | 0.0128 | 0.029 | ×0.838 to ×1.18, Hsu and others 2019, table 2, summed in quadrature | 0.0145 to 0.058 | out | beside | #135 | planets of 2 to 4 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
+| `hsu-2-0.5` | 0.41 | 0.0128 | 0.029 | ×0.838 to ×1.18, Hsu and others 2019, table 2, summed in quadrature | 0.0145 to 0.058 | out | beside | #236 | planets of 2 to 4 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
 | `hsu-2-8` | 0.176 | 0.00769 | 0.178 | ×0.914 to ×1.1, Hsu and others 2019, table 2, summed in quadrature | 0.089 to 0.356 | within | beside |  | planets of 2 to 4 Earth radii a star on orbits of 8 to 32 days (Hsu 2019, table 2, summed) |
-| `hsu-2-32` | 0.103 | 0.00566 | 0.274 | ×0.877 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.137 to 0.548 | out | beside | #135 | planets of 2 to 4 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
-| `valley-1.29` | 0.513 | 0.00806 | 0.08 | ×0.838 to ×1.16, Fulton and others 2017, table 3 | 0.04 to 0.16 | out | beside | — | planets of 1.29 to 1.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
-| `valley-1.59` | 0.497 | 0.0078 | 0.0334 | ×0.725 to ×1.28, Fulton and others 2017, table 3 | 0.0167 to 0.0668 | out | beside | — | planets of 1.59 to 1.77 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
+| `hsu-2-32` | 0.103 | 0.00566 | 0.274 | ×0.877 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.137 to 0.548 | out | beside | #236 | planets of 2 to 4 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
+| `valley-1.29` | 0.513 | 0.00806 | 0.08 | ×0.838 to ×1.16, Fulton and others 2017, table 3 | 0.04 to 0.16 | out | beside | #170 | planets of 1.29 to 1.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
+| `valley-1.59` | 0.497 | 0.0078 | 0.0334 | ×0.725 to ×1.28, Fulton and others 2017, table 3 | 0.0167 to 0.0668 | out | beside | #170 | planets of 1.59 to 1.77 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
 | `valley-2.19` | 0.227 | 0.00542 | 0.098 | ×0.837 to ×1.16, Fulton and others 2017, table 3 | 0.049 to 0.196 | near | beside |  | planets of 2.19 to 2.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
 | `valley` | 2.19 | 0.0554 | 0.341 | ×0.68 to ×1.32, Fulton and others 2017, table 3, in quadrature | 0.17 to 0.682 | out | beside | #170 | the floor of the valley over the peak beyond it: valley-1.59 over valley-2.19 (Fulton and others 2017, table 3) |
 | `valley-fall` | -0.01 | 0.0277 | 0.09 | ×0.778 to ×1.44, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | out | beside | #170 | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |

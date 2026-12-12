@@ -1,5 +1,8 @@
 # Orbits and the tree
 
+Code: `packages/nature/src/arranged.ts` (`PLANET_GAP`, `MOON_GAP`, `ranked`, `arranged`, `measured`), `trims.ts` (`SWITCHING`, `trimHeld`, `trimmed`), `courses.ts` (`treeOf`, `placesOf`, `anomalyOf`, `swayOf`), `moons.ts` (`CHASE_SHARE`, `TROJAN_MOONS`, `TROJAN_SWAY`), `system.ts` (`TROJAN_PLANETS`, `surveySystem`).
+Tests: `packages/nature/test/centres.test.ts`, `centres.sweep.ts`, `world.test.ts`, `sharing.sweep.ts`, `rings.test.ts`.
+
 ## The tree
 
 - When every body is made the tree is put in order of mass, so that no star circles a lighter one. A star that has shed mass may be lighter than a star listed as circling it, and the two then change places: the heavier takes the seat and the orbit of the lighter, the lighter circles it on the same oval turned half round and keeps the planets and belts that lay inside that orbit, and whatever circled the two from farther out circles the heavier. This is done from the innermost groups outward until it changes nothing, and the bodies are numbered anew, each after what it circles and in the order of its orbit. Nothing moves by it: the places at any time stay the same but for the rounding of one angle (derived). A system where no star has shed mass is left as it was.
@@ -16,6 +19,7 @@
 ## Known wrong
 
 - A pair that chases at the rim of a dense ring springs at the first break that feeds the ring ([rings](rings.md)) and is marked neither as born with its planet nor as gathered: Tashath and Kever of Elmia, seed 5 round the Sun (todos in `rings.test.ts`). Issue #213.
+- A planet at sixty degrees on the orbit of a far planet swings slower than their masses give: Mom (seed 1934), on Rirax at 60.3 AU of a star of 1.93 Suns, takes 1.116 times the year over the root of 27/4 of their share (computed here). Issue #209.
 
 ## Places and scales
 

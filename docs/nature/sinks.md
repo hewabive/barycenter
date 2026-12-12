@@ -1,6 +1,8 @@
 # Sinks of oxygen
 
 The oxygen of the air that molten rock and the sea take and give back, and which rock takes part, in the balance of [oxygen](oxygen.md) O1. Comparisons: `evidence/oxygen.md`.
+Code: `packages/nature/src/oxygen.ts` (`ferricOf`, `oxygenIn`, `oxygenShared`, `moltenIn`, `oxygenInSea`, `waterFrozen`), `redox.ts` (`pooledOf`), `shaped.ts` (`meltUnder`, `seaHeld`, `coverOver`).
+Tests: `packages/nature/test/oxygen.test.ts`, `life.test.ts`; gate `venus` (`rows.ts`).
 
 ## Rules
 

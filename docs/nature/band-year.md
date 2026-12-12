@@ -1,6 +1,8 @@
 # The year of a band
 
 How each band follows its year on land and sea, how warm and cold it gets, and how the gas of the air and the coldest band are found together. The bands themselves are in [bands](bands.md).
+Code: `packages/nature/src/bands.ts` (`pairedOf`, `seriesOf`, `floorOf`, `zonedClimate`, `nextCold`, `loneCold`).
+Tests: `packages/nature/test/bands.test.ts`, `phases.test.ts`, `sky.test.ts`; gate `solar` (`rows.ts`).
 
 ## The year of a band
 

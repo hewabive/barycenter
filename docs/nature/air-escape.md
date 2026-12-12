@@ -1,7 +1,7 @@
 # Heavy air lost to space
 
 Owns: the heavy air of a solid body formed inside the frost line, all of it but water, hydrogen and helium, lost as the hard light of its stars heats the top of its air; how that light is shared with the hydrogen.
-Not here: gas a wind of its own takes at once `gases.md` G9; hydrogen and what it drags `water.md` W3, W4; the leak past the cold trap `moist-leak.md`; hard light of a star `star-field.md`; oxygen taken by rock `oxygen.md`, `sinks.md`; nitrogen and carbon given off `nitrogen.md`, `carbon.md`; what lies on the ground `frost.md`; bodies from beyond the frost line `gases.md` G10.
+Not here: gas a wind of its own takes at once `grip.md` G9; hydrogen and what it drags `water-loss.md` W3, W4; the leak past the cold trap `moist-leak.md`; hard light of a star `star-field.md`; oxygen taken by rock `oxygen.md`, `sinks.md`; nitrogen and carbon given off `nitrogen.md`, `carbon.md`; what lies on the ground `frost.md`; bodies from beyond the frost line `gases.md` G10.
 Comparisons, E1 to E5: `evidence/air-escape.md`. Counts: `../generated/census.md`, `dioxide-0.1`, `thin`, `barren`.
 Code: `packages/nature/src/physics.ts` (`fledBetween`, `shoreOf`, `cooledOf`, `fledApart`), `water.ts` (`spareOf`), `shaped.ts` (`fleeOf`).
 Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`; gate `measured`, `solar`, `venus` (`rows.ts`).
@@ -21,7 +21,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 ### A3 Which gas and which air (`fledApart`, `fleeOf`)
 
 - The loss is taken from each heavy gas by its share of their mass in the air, as the coldest band of the step before holds them, the carbon dioxide from the carbon of the surface (`carbon.md` C9). What lies on the ground stays, and where the vapor over it comes to less than a pascal (`TRACE_AIR`) nothing leaves (chosen for play).
-- Within a step all heavy gases leave together, what A1 takes and what the steam drags (`water.md` W4), in parts of at most a tenth (`FLED_AIR_PART`) of the heavy air, with the carbon dioxide that sea and ice hold, and a fifth (`FLED_GAS_PART`) of each gas over a thousandth of that (chosen: a numerical setting).
+- Within a step all heavy gases leave together, what A1 takes and what the steam drags (`water-loss.md` W4), in parts of at most a tenth (`FLED_AIR_PART`) of the heavy air, with the carbon dioxide that sea and ice hold, and a fifth (`FLED_GAS_PART`) of each gas over a thousandth of that (chosen: a numerical setting).
 - Before each part the mix over the cold trap, and with it how much the carbon dioxide cools (A2), is read again; after it the carbon dioxide of sea and ice is shared again with the air (`carbon.md` C8). The light of the step and what the steam drags are spent once over all parts, so the air lost does not hang on the length of the step.
 - The rock fills the air again at each step (`gases.md` G5).
 
@@ -47,3 +47,4 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 - The field of a body plays no part (chosen for play). What the wind of a star wears away, at most the wind a body meets: about 10 bar over the life of Proxima b, or under 1 bar scaled from Venus (Zahnle and Catling 2017, section 6.7), two to three orders below what hard light does to air of hydrogen or steam, though perhaps the worst threat to air of carbon dioxide later on.
 - Atoms knocked out by ions of the wind or made hot by light (E4). What the young Sun and impacts take from a first air (Constantinou and others 2026, section 4.1) and what the wind of the Sun wears from Mars.
+- Escape by the whole light of a star, the insolation shoreline of Zahnle and Catling (2017): under a giant star 10^4 to 10^5 W/m² reach solid bodies (computed here), and no made body with over 1 bar of air there is checked against it.

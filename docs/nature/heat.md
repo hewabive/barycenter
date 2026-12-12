@@ -1,6 +1,8 @@
 # Heat within a solid body
 
 Parts: the decay in rock and when rock melts in [rock](rock.md); the checks against the Earth, planets and moons in [heat-checks](heat-checks.md); what is left out in [heat-left-out](heat-left-out.md).
+Code: `packages/nature/src/heat.ts` (`ROCK_MOLTEN`, `warmthOf`, `cooked`, `platesOf`, `crustHeldOf`, `LID`), `shaped.ts` (`shaped`, `surfaceAt`).
+Tests: `packages/nature/test/heat.test.ts`, `past.test.ts`, `oxygen.test.ts`.
 
 ## The walk
 

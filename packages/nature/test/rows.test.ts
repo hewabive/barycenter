@@ -4,6 +4,7 @@ import { layerOf } from "../forming/layer.ts";
 import {
   conservedOf,
   countedOf,
+  issueOf,
   type Row,
   rebuiltOf,
   rowsOf,
@@ -40,6 +41,24 @@ test("a row is out only beyond its bound by more than twice its σ, theirs and o
   assert.equal(whereOf(row(2.4, 0), 0.01), "out");
   assert.equal(whereOf(row(2.4, 0), 0.3), "near");
   assert.equal(whereOf(row(2.4, 0.2), 0.01), "near");
+});
+
+test("an out row names the issue of its own layout and side, or none", () => {
+  const row = (ours: number): Row => ({
+    id: "probe",
+    theirs: 1,
+    shown: "1",
+    bound: [0.5, 2],
+    error: null,
+    issues: { module: { high: 1 }, layer: { low: 2, high: 3 } },
+    says: "probe",
+    ours,
+  });
+  assert.equal(issueOf(row(4), "module"), 1);
+  assert.equal(issueOf(row(0.1), "module"), undefined);
+  assert.equal(issueOf(row(0.1), "layer"), 2);
+  assert.equal(issueOf(row(4), "layer"), 3);
+  assert.equal(issueOf(row(4), "ladder"), undefined);
 });
 
 test("a sheet with one row a bin is merged into the present rows: orbits by their mean, iron by its stars", () => {

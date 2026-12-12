@@ -1,6 +1,8 @@
 # The gas of a disk
 
 The disk of gas of a young star in closed form: its mass at birth, radius, viscosity, inner edge, winds, end and heat, and its checks against the lives and masses of measured disks. Its cut by a companion is in [pair-disks](pair-disks.md), its detailed level in [disk-1d](disk-1d.md).
+Code: `packages/nature/src/nebula.ts` (`gasDiskOf`, `VISCOSITY`, `SWEPT`, `INNER_WIND`, `SELF_LIFE`, `heatOf`).
+Tests: `packages/nature/test/nebula.test.ts`.
 
 ## The gas in closed form
 
@@ -21,7 +23,7 @@ The disk of gas of a young star in closed form: its mass at birth, radius, visco
 - Its heat is the greater of two (Liu and others 2019, their equations 9 and 12). Its star gives it 150 K at 1 AU, more as the light to the 2/7, less as the mass to the 1/7 and as the distance to the 3/7.
 - Its own gas, falling in, gives it 280 K at 1 AU when it passes on 10^-8 Suns a year, more as the root of that rate, as the mass to the 3/8 and the opacity of its dust to the 1/4, less as its viscosity over 10^-2 to the 1/4 and as the distance to the 9/8, its dust as opaque as the metals of its cloud (their section 5). It stands as high as the speed of sound over the speed of the orbit at that heat.
 - That holds while its grains do: Liu and others take their opacity, 0.01 cm²/g times the heat, for small grains and leave out their evaporation, for which they name Bell and Lin (1994).
-- Past the heat at which the opacity of evaporating metal grains, 2·10^81 ρ T^-24 cm²/g (Bell and Lin 1994, their appendix A), falls under that of the grains, the gas is warmed through it instead, ρ the density in the middle plane of the same steady disk (derived here from the balance of Liu and others, their appendix B). Its dust is then the hundredth at which NGPPS takes these opacities (Emsenhuber and others 2021a, their section 3.2.1).
+- Past the heat at which the opacity of evaporating metal grains, 2·10^81 ρ T^-24 cm²/g (Bell and Lin 1994, their appendix A), falls under that of the grains, the gas is warmed through it instead, ρ the density in the middle plane of the same steady disk (derived here from the balance of Liu and others, their appendix B). Its dust is then the hundredth at which NGPPS takes these opacities (Emsenhuber and others 2021a, their section 3.2.1). Those grains go at 900 to 1000 K, some 400 K under the 1314 to 1343 K at which [birth-cloud](birth-cloud.md) condenses rock (issue #142).
 - Its heat then grows only as the 2/61 power of the rest and falls as the distance to the 15/61. Molecules, which set the opacity above about 1600 K and thin the disk, are left out, the evaporating grains carried on (chosen for play).
 - Near its inner edge the heat its gas frees thins with its surface, as in a steady disk that turns freely at its edge both go as one less the root of the edge over the distance (Bell and Lin 1994, their equations 1 and 2), and NGPPS takes the heat of its own surface (Emsenhuber and others 2021a, their equations 3 and 4). So the heat of grains falls as the root of that share and that of evaporating grains as its 6/61 power (derived here): by 0.22 and 0.74 at 1.1 times the edge and 0.87 at 1 AU. Just outside the edge it rises outward.
 - Around a Sun of the Sun's light that passes on 10^-8 Suns a year, its edge at 4.7 days, it is 1120 K at 1.1 times its inner edge, its height 0.017, and 1180 K at 1.5 times, where Liu and others' law gives 8800 K and 6200 K. Ogihara and others (2010) take 1250 K at 0.05 AU and no more than about 1400 K, where silicates sublimate and the disk turns thin.

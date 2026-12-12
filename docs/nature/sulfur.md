@@ -1,6 +1,8 @@
 # Sulfur
 
 The sulfur melt gives off and a sea lays as pyrite or sulfate, and the hydrogen it counts in the balance of [oxygen](oxygen.md) O1. Comparisons: `evidence/oxygen.md`.
+Code: `packages/nature/src/redox.ts` (`sulfurOf`, `degassedSulfurOf`, `laidSulfurOf`, `pyriteOf`, `sulfurRatioOf`, `MELT_SULFUR`).
+Tests: `packages/nature/test/redox.test.ts`.
 
 ## Rules
 

@@ -1,6 +1,8 @@
 # Encounters after the gas
 
 The bodies of [forming](forming.md) as the gas ends are carried to an age by the prescriptions of Ida and others (2013), orbits not followed (`encountersOf`): neighbours cross when their time is up and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record. No made system reads it yet.
+Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`, `crossingOf`, `secularOf`), `infall.ts` (`sinkerOf`).
+Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `unsettled`, `unstirred` (`forming/rows.ts`).
 
 ## Known wrong
 
@@ -8,6 +10,8 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 - In the set 0 of Matsumura and others (2013, their sections 2 and 3.1), three round Jupiters at 3.8, 5 and 6.5 AU and eleven bodies at 0.1 to 3 AU, 43.6 percent stay, 52.7 are thrown out and none falls in, theirs 32.5, 13.9 and 52.0: the giants' stir throws out what falls in theirs (issue #248).
 - Unlike Ida and others (2013, issue #249): three giants or more none of which passes 1 stay, which their page 49 forbids; giants cross from one pair due, not two; two small bodies with no small neighbour cross only inside 2√3 Hill radii, not by their equation 52.
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
+- Encounters draw their random numbers in the order of their pairs (`spreadOf`), so one body that falls shifts the draws of every later encounter of its disk and remakes its history (issue #136).
+- Between crossings the tide of the star moves every planet in one jump to the time of the next, so a pair can pass through each other with no encounter, the heavier drawn in faster (issue #165).
 
 ## When neighbours cross
 
@@ -59,15 +63,6 @@ The bodies of [forming](forming.md) as the gas ends are carried to an age by the
 - Two giants of 0.006 Suns inside the limit of Gladman, as Ford and Rasio (2008, their table 1): with the lighter a fifth, three tenths and half of the mass, the survivor's mean stretch 0.24, 0.40 and 0.63, theirs 0.20, 0.33 and 0.62, its orbit 0.84, 0.73 and 0.59 of the inner, theirs 0.81 to 0.93, 0.74 to 0.83 and 0.57; one is thrown out in 95 percent, the heavier kept.
 - Three giants of 0.4 to 1.2 Jupiters from 3 AU, 4.4 Hill radii apart, as Chatterjee and others (2008): all cross; one is thrown out in 72 percent, theirs all; survivors' median stretch 0.54, theirs 0.38. None is left alone, where they leave one in 20 percent (issue #122).
 - Three Jupiters at 2.5 to 7.5 AU, the set 3pl-a2 of Petrovich and others (2014): of systems that cross, 78 percent throw one out and 28 merge, theirs 66 and 20; survivors' median stretch 0.64, theirs 0.44. None falls into the star, where 37 percent of theirs lose one so, Jurić and Tremaine (2008) 20 to 32 percent of their planets and Chatterjee and others (2008) 8 percent of systems (issue #122).
-
-## Over Sun disks
-
-`pnpm forming` carries the 4000 Sun disks of [forming](forming.md) to 5 billion years into [its sheet](../generated/forming.md), each count against its published value ([verify](../verify.md)), with no encounter whose orbits do not hold its energy and angular momentum (`unsettled`). The encounters cost 9.6 ms a disk on the mean, 8.4 on the median and 411 at most, after a table of radii made in 0.2 s.
-
-- Chains of three or more caught bodies of an Earth or more inside 1 AU: Izidoro and others (2021) keep at most 5 to 10 percent whole.
-- Giants of 30 Earths or more inside 5 AU: Kipping (2013) finds a mean stretch of 0.222 and 31 percent under 0.1 (his figure 3): both held.
-- Planets of 0.3 to 3 Jupiters free or beyond 10 AU: Mróz and others (2017) find 0.05 a star and at most 0.25, the law of Sumi and others 0.08; the sheet is above (issue #178).
-- Planets of 0.33 to 6660 Earths free or beyond 10 AU: Sumi and others (2023) find 21 (+23/−13) a star, falling with the mass to the power 0.96 (0.69 to 1.43); the sheet is far under both (issue #125). A made system keeps only those thrown out, as records ([layout](layout.md)).
 
 ## How close is close enough
 

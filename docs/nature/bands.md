@@ -1,6 +1,8 @@
 # Bands of climate
 
 Parts: the year of a band and its coldest band in [band-year](band-year.md); heat between bands, air of steam and the checks in [band-heat](band-heat.md); bodies held by their star in [held-bands](held-bands.md).
+Code: `packages/nature/src/bands.ts` (`lentBands`, `shapeOf`, `ringLight`, `banded`, `spannedShare`, `BANDS`), `record.ts` (`skyAt`, `leaned`, `lanternsAt`), `shaped.ts` (`swungBands`, `swungFor`).
+Tests: `packages/nature/test/bands.test.ts`, `record.test.ts`, `past.test.ts`.
 
 ## Bands and their light
 
@@ -13,6 +15,13 @@ Parts: the year of a band and its coldest band in [band-year](band-year.md); hea
 ## What is kept
 
 - With every step of the past and with the body now are kept the share of its surface under open water the whole year and the share under it for some of the year, the share its sea covers open or frozen, the share under ice the whole year, the yearly temperatures of its coldest and warmest bands, the coldest and warmest any band gets in the year, the spans of its year-round ice, on its sea where it has one and on its land otherwise, and of its year-round snow on land, each as pairs of sines of latitude from south to north or of cosines of the angle from the point under its star, a pole counting as an end where the ice holds it, the salt of its sea, whether it keeps one face to its star, and of each gas but water that lies on its ground its phase, its mass on a square meter of the whole body, how much of that is under water ice, the share of the surface it covers and the spans it lies in. With the body now is also kept, for each band, the share of the year its open sea is frozen and its land under snow, counted evenly in time. A step has a sea, for the inside below, where some band has open water all year. The water a body loses and the heat of its inside still read the temperature of the whole. A planet going through the cycles of Kozai and Lidov, with its moons, is read now and at each step of its past at the most stretched and the roundest end of its cycle, each with the light of that stretch, the stretched one first from the ice it has and the round one from what that leaves: its ice stays unless the stretched end melts it, its open water is what both ends keep open and its extremes those of both, as air and sea follow such a cycle as it goes (Way and Georgakarakos 2017) and its ends, not its mean, set where a world freezes (Bolmont and others 2016). Where the stretched end has melted ice that the round one then keeps open, its climate is found again from there. A lifeless Earth at 1.35 AU from the Sun on a still orbit freezes over as its last magma ocean ends at 32 million years, the carbon dioxide it left going into clathrate and polar ice (issue #311), and stays so; where its stretch swings up to 0.8 it opens its sea for part of the year at every step from then, at its stretched end only now, as Spiegel and others (2010, read in their abstract) find that a stretch swinging far enough melts a frozen world. Both end in the same 0.484 bar of air, the warmest band of the swinging one 71.8 K over the still one's (computed here).
+
+## Known wrong
+
+- The mean heat of a body can lie outside its own coldest and warmest bands: on hot bodies by up to about a hundred kelvin, on others within one (computed here). Issue #205.
+- A world at the edge of ice takes its climate from where the rounds of a step stop, not from the branch its past held: Vidoth (seed 503, empirical layout), at one air and light, reads a sea under ice at 196 K or ice with no sea at 223 K as its past moves by a thousandth (computed here). Issue #314.
+- A body that cycles between ice and open sea is open about half the time, as each part lasts a step at least, where Menou (2015) finds it warm 0.8 to 28 percent of a cycle (`evidence/carbon.md` E6). Issue #273.
+- Bodies under 1.1 to 2 times the Earth's light can freeze for good with their carbon dioxide caught in their coldest bands, 150 to 178 K: Vix (seed 301) from 3.58 billion years (computed here); whether the bands condense it where Turbet and others (2017) find it is not checked. Issue #274.
 
 ## Left out
 
