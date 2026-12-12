@@ -59,6 +59,7 @@ On an Earth of 0.99 bar now under the Sun, its mantle the Earth's (`EARTH_REDOX`
 - "oxygenic life from 3.0 billion years ago": oxygen under 10^-5 of now at 3.0 and 2.6 (Goldblatt and others 2006, supplementary figure 1; Catling and Zahnle 2020) and methane 10^-4 to 10^-2 at 2.7: none (before the onset), some 10^-7 of today's and some 10^-4 (computed here).
 - "... oxidizes the air": oxygen first over 10^-5 of now between 2.7 and 1.8, and 10^-4 to 0.03 of the air at 2.0 and 1.0 (Krissansen-Totton and others 2018b, table 1): not met, a test to do. "... in the same state at detail 1, 2, 4 and 8": over or under 10^-5 of now at 2.6 and 2.0, and whether it rises after 3.5: under, and never, at each.
 - "an Earth whose organic store is settled": N now, 31.5 Tmol of carbon a year coming in besides the store, weathering what it buries, r 1, 0.5 and 0.2 Tmol of oxygen a year: one balance under 10^-5 of now (5.6·10^-7), both (1.4·10^-6, 0.025), one over 5·10^-3 (0.063), their two states; the same for 7.5 and 11 coming in.
+- "oxygenic life makes nothing at 10 µbar of carbon dioxide or less ...", under the Sun's light on an open sea of 0.71: none at 3, 5 and 10 µbar, oxygenic still, and all of `MAKING_NOW` at 320, 420 and 3200, exact; 0.0761 of it at 20 µbar (L6).
 - "what oxygenic life makes and buries": r and w leave by burial, methane's hydrogen escaping and oxygen kept, with no oxygen too, to 10^-9; carbon too.
 
 In `redox.test.ts`, "weathering of the organic store": one oxygen a carbon at its step's oxygen, to 10^-9, none without oxygen.

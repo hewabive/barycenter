@@ -192,6 +192,7 @@ export interface Surface extends Bands {
 export interface Biota {
   methane: number;
   eating: boolean;
+  oxygenic: boolean;
   making: number;
   oxygen: number;
   weathering: number;

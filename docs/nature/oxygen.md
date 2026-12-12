@@ -12,10 +12,10 @@ In mol a year of hydrogen and of oxygen.
 
 ### O1 Balance of a step (`breathOf`)
 
-- Kept each step (`Ledger`). Five sources reduce: melt O2, serpentine O3, crust O4, the organic store heated (`life.md` L5) and sulfur `sulfur.md` O6, laid by a sea as sulfate or pyrite. The store takes an oxygen a carbon it weathers, at the step's oxygen (L5).
+- Kept each step (`Ledger`). Five sources reduce: melt O2, serpentine O3, crust O4, the organic store heated (`organic.md` L5) and sulfur `sulfur.md` O6, laid by a sea as sulfate or pyrite. The store takes an oxygen a carbon it weathers, at the step's oxygen (L5).
 - Air and sea oxygen takes first the reducing gas, half a molecule a hydrogen, save where oxygenic life takes it (`life.md` L7), then lava (O11), then life's methane, two for each burnt, one for each whose hydrogen escapes (`methane.md` M2, M5) as the store weathers; the rest stays, lost with the heavy air (`air-escape.md` A3). An open sea shares it (`sinks.md` O10), molten ground `sinks.md` O7 to O9.
 - Reducing gas over that is hydrogen (O12) and rock's methane (`methane.md` M6).
-- O2, O3, `sulfur.md` O6, O11 and `life.md` L5's land read as sea the walk's water on the ground, none under steam (Krissansen-Totton and others 2021, A.5, A.11 to A.13; Warren and Kite 2023, equation 18).
+- O2, O3, `sulfur.md` O6, O11 and `organic.md` L5's land read as sea the walk's water on the ground, none under steam (Krissansen-Totton and others 2021, A.5, A.11 to A.13; Warren and Kite 2023, equation 18).
 
 ### O2 Gas of the melt (`givenOf`, `ventedOxygenOf`, `reducingVentedOf`)
 
@@ -44,7 +44,7 @@ In mol a year of hydrogen and of oxygen.
 
 ### O12 Hydrogen left in the air (`hydrogenOf`)
 
-- Reducing gas left escapes as fast as hydrogen diffuses up, an Earth's 2.5·10^13 molecules a cm² a second (`ESCAPING`) times its share (Walker 1977, as Claire and others 2006, equation 9, and Catling and others 2001 give it), however the body grips it, as Ramirez and Kaltenegger (2017) take it. Life's methane escapes with it; hydrogen water frees from it joins the gas left (`methane.md` M2 to M4), save where life makes all methane (`life.md` L4).
+- Reducing gas left escapes as fast as hydrogen diffuses up, an Earth's 2.5·10^13 molecules a cm² a second (`ESCAPING`) times its share (Walker 1977, as Claire and others 2006, equation 9, and Catling and others 2001 give it), however the body grips it, as Ramirez and Kaltenegger (2017) take it. Life's methane escapes with it; hydrogen water frees from it joins the gas left (`methane.md` M2 to M4), save where life makes all methane (`organic.md` L4).
 - The rate grows with pull and the air's molecular weight, diffusion kept at the Earth's (chosen for play). Hydrogen never exceeds the heavy air it is in (`SPARE_MOST`), as the step before's coldest band holds it (chosen for play).
 - It warms by its own pairs (`greenhouse.md` H5); pairs with nitrogen and carbon dioxide are left out.
 

@@ -1,7 +1,16 @@
 import { boilOf, scorchOf, sterileOf } from "./impacts.ts";
 import type { Lot } from "./lots.ts";
 import { EARTH_MOLES, type Methane } from "./methane.ts";
-import { EARTH_LIGHT, EARTH_RADIUS, GIGAYEAR, planckShare, SUN_HEAT, YEAR } from "./physics.ts";
+import {
+  BAR,
+  EARTH_LIGHT,
+  EARTH_RADIUS,
+  GIGAYEAR,
+  planckShare,
+  SUN_HEAT,
+  WEIGHT_LIST,
+  YEAR,
+} from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { type Lived, PYRITE_OXYGEN, pyriteOf, SULFATE_HYDROGEN } from "./redox.ts";
@@ -32,6 +41,9 @@ export const REDUCED_LEAST = 0.1;
 export const FEEDING_LEAST = 4e20;
 export const FEEDING_YEARS = 1e6 * YEAR;
 export const OXIC_LEAST = 1e-5 * 0.2095;
+export const DIOXIDE_LEAST = 10e-6 * BAR;
+export const DIOXIDE_HALF = 210.8e-6 * BAR;
+export const DIOXIDE_NOW = 320e-6 * BAR;
 const METHANE = GASES.indexOf("methane");
 const DIOXIDE = GASES.indexOf("carbon dioxide");
 const OXYGEN = GASES.indexOf("oxygen");
@@ -44,6 +56,7 @@ const EARTH_FACE = 4 * Math.PI * Real.pow(EARTH_RADIUS, 2);
 const ANOXIC: Biota = {
   methane: 0,
   eating: true,
+  oxygenic: false,
   making: 0,
   oxygen: 0,
   weathering: 1,
@@ -386,14 +399,36 @@ function seenOf(heat: number): number {
 
 const SUN_SEEN = EARTH_LIGHT * seenOf(SUN_HEAT);
 
-export function makingOf(step: Pick<Surface, "wet" | "light" | "hue">): number {
-  const { light = 0, hue = 0 } = step;
-  const seen = hue > 0 ? (light * seenOf(hue)) / SUN_SEEN : 0;
-  return ((MAKING_NOW / EARTH_FACE) * step.wet * seen) / MAKING_SEA;
+function dioxidePressureOf(step: Pick<Surface, "gases" | "air">): number {
+  const gases = step.gases ?? [];
+  let moles = 0;
+  for (let index = 0; index < gases.length; index++) {
+    moles += gases[index] / WEIGHT_LIST[index];
+  }
+  return moles > 0 ? ((gases[DIOXIDE] ?? 0) / WEIGHT_LIST[DIOXIDE] / moles) * step.air : 0;
 }
 
-export function breathingOf(step: Pick<Surface, "wet" | "light" | "hue">): Biota {
-  return { ...ANOXIC, making: makingOf(step) };
+function fixingOf(dioxide: number): number {
+  const over = Math.max(0, dioxide - DIOXIDE_LEAST);
+  return over / (DIOXIDE_HALF + over);
+}
+
+const FIXING_NOW = fixingOf(DIOXIDE_NOW);
+
+function fixedOf(step: Pick<Surface, "gases" | "air">): number {
+  return Math.min(1, fixingOf(dioxidePressureOf(step)) / FIXING_NOW);
+}
+
+type Lit = Pick<Surface, "wet" | "light" | "hue" | "gases" | "air">;
+
+export function makingOf(step: Lit): number {
+  const { light = 0, hue = 0 } = step;
+  const seen = hue > 0 ? (light * seenOf(hue)) / SUN_SEEN : 0;
+  return ((MAKING_NOW / EARTH_FACE) * step.wet * seen * fixedOf(step)) / MAKING_SEA;
+}
+
+export function breathingOf(step: Lit): Biota {
+  return { ...ANOXIC, oxygenic: true, making: makingOf(step) };
 }
 
 export function omegaOf(share: number): number {

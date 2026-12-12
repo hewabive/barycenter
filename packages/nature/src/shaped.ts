@@ -732,7 +732,7 @@ export function shaped(
     land: number,
   ) => {
     const before = books.surfaces[books.surfaces.length - 1];
-    if (biota === null || !(biota.making > 0) || !before?.gases?.length) {
+    if (biota === null || !biota.oxygenic || !before?.gases?.length) {
       return null;
     }
     const face = 4 * Math.PI * Real.pow(radius, 2);

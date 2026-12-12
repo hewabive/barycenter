@@ -3,7 +3,7 @@
 Owns: the methane a solid body formed inside the frost line holds for the rate life and its rock give, in air with or without oxygen, and what its sinks do with it.
 Not here: methane drawn beyond the frost line `gases.md` G1; held or lost by grip `gases.md`; its vapor `vapor.md`; what it warms `greenhouse.md` H2; the gas that reduces and the hydrogen of the air `oxygen.md` O1, O12.
 Comparisons, E1 to E6: `evidence/methane.md`.
-Code: `packages/nature/src/methane.ts` (`methaneHeld`, `burningOf`, `firingOf`, `methaneEaten`: what life makes, `life.md` L4), `redox.ts` (`escapeOf`: the escape it shares with hydrogen; `breathOf`: the oxygen it takes; `methaneOf`: what rock gives), `shaped.ts` (`stockOf`: what a step holds; `burningFor`).
+Code: `packages/nature/src/methane.ts` (`methaneHeld`, `burningOf`, `firingOf`, `methaneEaten`: what life makes, `organic.md` L4), `redox.ts` (`escapeOf`: the escape it shares with hydrogen; `breathOf`: the oxygen it takes; `methaneOf`: what rock gives), `shaped.ts` (`stockOf`: what a step holds; `burningFor`).
 Tests: `packages/nature/test/methane.test.ts`, `biota.test.ts`, `redox.test.ts`.
 In mol a year; the code counts a second.
 
@@ -29,7 +29,7 @@ In mol a year; the code counts a second.
 
 ### M4 Life (`stockOf`)
 
-- Life gives methane at a rate (`Biota.methane`), and a living body makes it of the hydrogen its air would keep (`life.md` L4), an oxygenic one of half of what decays as Ω gives (L7). A body that holds methane by its grip (`gases.md`) holds at each step what M1 balances for it and the rate of its rock (M6), against the heavy air above its cold trap and the oxygen in it, and the hydrogen of M3 joins what is left of the gas that reduces (`oxygen.md` O12).
+- Life gives methane at a rate (`Biota.methane`), and a living body makes it of the hydrogen its air would keep (`organic.md` L4), an oxygenic one of half of what decays (`life.md` L7). A body that holds methane by its grip (`gases.md`) holds at each step what M1 balances for it and the rate of its rock (M6), against the heavy air above its cold trap and the oxygen in it, and the hydrogen of M3 joins what is left of the gas that reduces (`oxygen.md` O12).
 - The oxygen M5 burns is taken in the balance of the step (`oxygen.md` O1): what the step leaves after the gas that reduces and lava is found where it burns at that rate through the step, its share taken against the heavy air of the step before (chosen for play).
 - Beyond the frost line the drawn stock stays as it is and life adds none (`gases.md` G1; below).
 
@@ -43,7 +43,7 @@ In mol a year; the code counts a second.
 ### M6 Rock (`methaneOf`)
 
 - Serpentine (`oxygen.md` O3) gives 1/16 (`SERPENTINE_METHANE`) of the hydrogen it makes as methane: fluids of ultramafic rock hold 12 hydrogen for each methane, whose four are gone into it, the lower bound of Krissansen-Totton and others (2018b, equation 6), who call all of it, their upper bound, an overestimate; Guzmán-Marmolejo and others (2013) find about 13, as the carbon dioxide in the water bounds it. Under a still lid none, as O3.
-- Crust buried and heated (O4) gives all its gas as methane, four hydrogen to each: 0.3·10^12 mol a year for an Earth (Fiebig and others 2007, as Kasting 2013 gives it). An Earth so gives 0.375·10^12; the organic store heated gives methane too (`life.md` L5).
+- Crust buried and heated (O4) gives all its gas as methane, four hydrogen to each: 0.3·10^12 mol a year for an Earth (Fiebig and others 2007, as Kasting 2013 gives it). An Earth so gives 0.375·10^12; the organic store heated gives methane too (`organic.md` L5).
 - All stay in the gas that reduces (`oxygen.md` O1), each methane as four hydrogen: oxygen pays for them first, and what it leaves goes up as methane and hydrogen in the shares rock gave them (chosen for play). That methane joins the methane of life in M1, and M5 takes no oxygen for it again.
 
 ## How close is close enough

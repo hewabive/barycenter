@@ -17,12 +17,15 @@ import { lotOf } from "../src/lots.ts";
 import { BURIED, methaneEaten, methaneHeld } from "../src/methane.ts";
 import {
   ASTRONOMICAL_UNIT,
+  BAR,
   EARTH_AIR,
+  EARTH_LIGHT,
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
   gravityOf,
   lifeOf,
+  SUN_HEAT,
   SUN_MASS,
   starDawn,
   starHeat,
@@ -43,6 +46,7 @@ const METHANE = GASES.indexOf("methane");
 const OXYGEN = GASES.indexOf("oxygen");
 const HYDROGEN = GASES.indexOf("hydrogen");
 const DIOXIDE = GASES.indexOf("carbon dioxide");
+const NITROGEN = GASES.indexOf("nitrogen");
 
 const sun = kindled(SUN_MASS, AGE, createRandom(7));
 const shine = (time: number) => {
@@ -95,7 +99,16 @@ const late =
   (time) =>
     time < FROM
       ? null
-      : { methane: 0, eating: false, making: 0, oxygen: 0, weathering: 1, ground: null, ...biota };
+      : {
+          methane: 0,
+          eating: false,
+          oxygenic: false,
+          making: 0,
+          oxygen: 0,
+          weathering: 1,
+          ground: null,
+          ...biota,
+        };
 const shareOf = (gases: number[], gas: number) => {
   const moles = WEIGHTS.reduce((sum, weight, at) => sum + (gases[at] ?? 0) / weight, 0);
   return moles > 0 ? (gases[gas] ?? 0) / WEIGHTS[gas] / moles : 0;
@@ -105,7 +118,15 @@ const anoxic =
   (time) =>
     time < from
       ? null
-      : { methane: 0, eating: true, making: 0, oxygen: 0, weathering: 1, ground: null };
+      : {
+          methane: 0,
+          eating: true,
+          oxygenic: false,
+          making: 0,
+          oxygen: 0,
+          weathering: 1,
+          ground: null,
+        };
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const { escaping: ESCAPE } = escapeOf(
   FACE,
@@ -206,6 +227,7 @@ test("oxygen life frees stays in the air only past the gas that reduces", () => 
       : {
           methane: 0,
           eating: false,
+          oxygenic: false,
           making: 0,
           oxygen: 0.25 * (past.at(-1)?.reducing ?? 0),
           weathering: 1,
@@ -351,7 +373,15 @@ test("the organic store grows under burial, weathers with oxygen and land and is
   const living: Living = (time) =>
     time < from || time >= to
       ? null
-      : { methane: 0, eating: true, making: 0, oxygen: 0, weathering: 1, ground: null };
+      : {
+          methane: 0,
+          eating: true,
+          oxygenic: false,
+          making: 0,
+          oxygen: 0,
+          weathering: 1,
+          ground: null,
+        };
   const hoards = hoardsOf(living);
   const alive = hoards.filter(({ time }) => time > from && time < to);
   assert.ok(alive[0].organic > 0 && alive.every(({ organic }) => organic > 0));
@@ -375,9 +405,41 @@ const oxygenic =
     time < from
       ? null
       : time < lit || past.length === 0
-        ? { methane: 0, eating: true, making: 0, oxygen: 0, weathering: 1, ground: null }
+        ? {
+            methane: 0,
+            eating: true,
+            oxygenic: false,
+            making: 0,
+            oxygen: 0,
+            weathering: 1,
+            ground: null,
+          }
         : breathingOf(past[past.length - 1]);
 const PAL = 0.2095;
+
+test("oxygenic life makes nothing at 10 µbar of carbon dioxide or less, 0.076 of now at 20 µbar and as now from 320 µbar up", () => {
+  const breathing = (microbar: number) => {
+    const dioxide = microbar * 1e-6 * BAR;
+    const nitrogen = (EARTH_AIR - dioxide) * WEIGHTS[NITROGEN];
+    const carbon = dioxide * WEIGHTS[DIOXIDE];
+    const gases = GASES.map((_, at) =>
+      at === NITROGEN ? nitrogen : at === DIOXIDE ? carbon : 0,
+    ).map((mass) => mass / (nitrogen + carbon));
+    return breathingOf({ wet: 0.71, light: EARTH_LIGHT, hue: SUN_HEAT, air: EARTH_AIR, gases });
+  };
+  const now = breathing(320).making;
+  assert.ok(near(now, MAKING_NOW / (4 * Math.PI * EARTH_RADIUS ** 2), 1e-9), `${now}`);
+  for (const microbar of [3, 5, 10]) {
+    assert.equal(breathing(microbar).making, 0);
+    assert.equal(breathing(microbar).oxygenic, true);
+  }
+  const twenty = breathing(20).making / now;
+  assert.ok(near(twenty, 0.076, 0.002), `${twenty}`);
+  for (const microbar of [420, 3200]) {
+    assert.equal(breathing(microbar).making, now);
+  }
+});
+
 const lit = made(oxygenic(AGE - 3.8 * GIGAYEAR, AGE - 3.0 * GIGAYEAR));
 const litAt = (ago: number) =>
   (lit.vent?.past ?? []).findLast(({ since }) => since <= AGE - ago * GIGAYEAR) as Surface;
