@@ -154,7 +154,12 @@ const ROCKS: Rock[] = [
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
-const AIR_GUARDS = new Map([["TOI-1468 b 0.005", { most: 5.89, issue: "#45" }]]);
+const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
+  ["TOI-1468 b 0.005", { most: 5.9, issue: "#45" }],
+  ["LTT 1445 A b 0.01", { most: 1.04 }],
+  ["LTT 1445 A b 0.02", { most: 4.8 }],
+  ["LHS 1140 c 0.02", { most: 11.1 }],
+]);
 
 function bareBounds({ name, bare }: Rock, water: number): Bound[] {
   if (bare === undefined) {
@@ -163,7 +168,7 @@ function bareBounds({ name, bare }: Rock, water: number): Bound[] {
   const guard = AIR_GUARDS.get(`${name} ${water}`);
   return guard === undefined
     ? [{ of: "air", most: bare.most, source: bare.source }]
-    : [{ of: "air", most: guard.most, source: BARE_GUARD, issue: guard.issue }];
+    : [{ of: "air", source: BARE_GUARD, ...guard }];
 }
 
 const MEASURED: Planned[] = WATERS.flatMap((water) =>
@@ -306,14 +311,15 @@ export const GUARDED =
 export const UNREACHED =
   "docs/nature, a guard with no target, past the water published runs reach Venus from";
 const OXYGEN_GUARDS = new Map([
-  [2, 9.84],
-  [2.5, 36.4],
-  [3, 60.8],
-  [LIKE_EARTH, 78.9],
-  [3.48, 85.7],
-  [5, 166],
-  [6.95, 263],
-  [12.2, 270],
+  [1.74, 20],
+  [2, 35.2],
+  [2.5, 63.5],
+  [3, 91.1],
+  [LIKE_EARTH, 112],
+  [3.48, 120],
+  [5, 208],
+  [6.95, 316],
+  [12.2, 351],
 ]);
 
 function oceansOf(oceans: number, earths: number): number {

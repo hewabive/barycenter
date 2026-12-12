@@ -22,4 +22,4 @@ In `methane.test.ts`, an Earth under the Sun, without oxygen, by the start of it
 
 ## Known wrong
 
-- The card's Earth holds 2.5 times the 10 ppmv of Guzmán-Marmolejo and others (2013), [solar sheet](../generated/solar.md) E27: its crust gives twice the methane of O4 (`oxygen.md` O5), from its rock nearly twice the 0.4·10^12 mol a year of Thompson and others (2022), and light breaks it as Kasting and Brown (1998), 2.6 times slower than in their model (E3, E6). Issue #320.
+- The card's Earth holds 1.65 times the 10 ppmv of Guzmán-Marmolejo and others (2013), [solar sheet](../generated/solar.md) E27: its crust gives 1.3 times the methane of O4 (`oxygen.md` O5), from its rock 1.2 times the 0.4·10^12 mol a year of Thompson and others (2022), and light breaks it as Kasting and Brown (1998), 2.6 times slower than in their model (E3, E6). Issue #320.

@@ -76,6 +76,7 @@ export interface Breath {
   sulfur: number;
   pyrite: number;
   sinking: number;
+  fresh: number;
   lived: Lived | null;
 }
 
@@ -262,6 +263,7 @@ function burntOf(free: number, span: number, burning: ((oxygen: number) => numbe
 }
 
 export function breathOf(ledger: Ledger, step: Breathing): Breath {
+  const fresh = laidFerric(step.redox);
   const span = Math.max(0, step.time - ledger.time);
   const was = ledger.flows;
   const now = step.flows;
@@ -274,16 +276,14 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const metamorphosed =
     span > 0 && step.melt === null ? Math.max(0, now.metamorphosed - was.metamorphosed) / span : 0;
   const mixed =
-    passed > 0
-      ? (ledger.ferric * standing + CRUST_FERRIC * (passed - standing)) / passed
-      : ledger.ferric;
+    passed > 0 ? (ledger.ferric * standing + fresh * (passed - standing)) / passed : ledger.ferric;
   const iron = (passed * CRUST_IRON) / IRON_WEIGHT;
   const pool = Math.min(step.mantle, step.melt?.mass ?? 0);
   const bath = step.melt === null ? 0 : Math.min(step.mantle, pool + melted);
   const { magma, rock } = pooledOf(ledger, bath, step.mantle);
   const freeing = Math.max(0, step.freed - ledger.freed) / (2 * OXYGEN_WEIGHT);
   const held = ledger.oxygen + ledger.dissolved + magma + freeing + step.oxygen * span;
-  const ferrous = (1 - laidFerric(step.redox)) * CRUST_IRON * (FERROUS_WEIGHT / IRON_WEIGHT);
+  const ferrous = (1 - fresh) * CRUST_IRON * (FERROUS_WEIGHT / IRON_WEIGHT);
   const drying =
     step.melt === null
       ? ((1 - step.sea) * DRY_OXIDISED * ferrous * melt * 0.5) / FERROUS_WEIGHT / 2
@@ -293,16 +293,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     step.melt === null && step.sea > 0 ? laidSulfurOf(melt, step.sea, step.floor, step.air) : 0;
   const breathing = step.oxygenic ?? null;
   const unheated = {
-    ...reductantsOf(
-      step.volcanic,
-      melt,
-      0,
-      step.plates,
-      step.sea,
-      CRUST_FERRIC,
-      step.floor,
-      step.air,
-    ),
+    ...reductantsOf(step.volcanic, melt, 0, step.plates, step.sea, fresh, step.floor, step.air),
     organic: ORGANIC_HYDROGEN * heated,
   };
   const givenAt = (share: number): Reductants => ({
@@ -347,7 +338,8 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const paid = step.melt === null ? Math.min(held, wanted) : 0;
   const left = held - paid;
   const taking = Math.min(left, drying * span);
-  const sunk = (gone * CRUST_IRON * Math.max(0, ferric - CRUST_FERRIC)) / IRON_WEIGHT / 4;
+  const sunk = (gone * CRUST_IRON * ferric) / IRON_WEIGHT / 4;
+  const drawn = ((passed - standing) * CRUST_IRON * fresh) / IRON_WEIGHT / 4;
   const fed = reducing / 2;
   const free =
     breathing === null
@@ -396,7 +388,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
       oxygen: shared.aloft,
       dissolved: below - taken,
       magma: staying * bathed,
-      rock: rock + (1 - staying) * bathed + kept + sunk,
+      rock: rock + (1 - staying) * bathed + kept + sunk - drawn,
       pool,
       ferric,
       flows: now,
@@ -421,6 +413,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     sulfur,
     pyrite: lived === null ? (span > 0 ? laid / span : 0) : lived.pyrite,
     sinking: span > 0 ? gone / span : 0,
+    fresh,
     lived,
   };
 }

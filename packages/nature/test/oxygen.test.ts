@@ -20,7 +20,7 @@ import {
 } from "../src/oxygen.ts";
 import { columnOf, EARTH_AIR, EARTH_MASS, EARTH_RADIUS, meltingAt, YEAR } from "../src/physics.ts";
 import { EARTH_REDOX } from "../src/probe.ts";
-import { type Breathing, breathOf, EMPTY_LEDGER, type Ledger } from "../src/redox.ts";
+import { type Breathing, breathOf, CRUST_IRON, EMPTY_LEDGER, type Ledger } from "../src/redox.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const OCEAN_OXYGEN = (1.4e21 * 8) / 9;
@@ -258,7 +258,8 @@ test("melt made through a step takes its oxygen down with it", () => {
   const still = breathOf(EMPTY_LEDGER, step({ freed, melt })).ledger;
   assert.ok(still.oxygen > fed.oxygen && still.rock === 0);
   const solid = breathOf(EMPTY_LEDGER, step({ freed, flows })).ledger;
-  assert.ok(solid.oxygen > fed.oxygen && solid.rock === 0);
+  const laid = (flows.crust * CRUST_IRON * laidFerric(EARTH_REDOX)) / 0.055845 / 4;
+  assert.ok(solid.oxygen > fed.oxygen && Math.abs(solid.rock + laid) <= 1e-12 * laid);
 });
 
 test("water holds the oxygen the guideline of the steam tables gives", () => {
@@ -361,5 +362,22 @@ test("a mantle that has taken oxygen gives off a more oxidized gas", () => {
     const oxidized = givenOf({ ...vent, redox: raised((OCEAN_OXYGEN / PAIR) * 0.5) }, 1e3);
     assert.ok(oxidized.reducing < laid.reducing, `${redox}`);
     assert.ok(oxidized.water > laid.water && oxidized.carbon > laid.carbon, `${redox}`);
+  }
+});
+
+test("a mantle that has given oxygen gives off a more reduced gas, and one that has given all its ferric iron the most reduced it can", () => {
+  const iron = (MANTLE * 0.0626) / 0.055845;
+  for (const redox of [-2, 0, 3.5]) {
+    const lowered = (oxygen: number) => redoxHeld(redox, MANTLE, oxygen);
+    const decade = 0.25 * iron * (laidFerric(redox) - laidFerric(redox - 1));
+    assert.ok(Math.abs(lowered(-decade) - redox + 1) < 1e-9, `${redox}: ${lowered(-decade)}`);
+    const all = 0.25 * iron * laidFerric(redox);
+    const emptied = lowered(-all);
+    assert.ok(Number.isFinite(emptied) && emptied < lowered(-decade), `${redox}: ${emptied}`);
+    assert.equal(lowered(-2 * all), emptied);
+    const vent = { carbon: 1e3, redox };
+    assert.ok(
+      givenOf({ ...vent, redox: lowered(-decade) }, 1e3).reducing > givenOf(vent, 1e3).reducing,
+    );
   }
 });

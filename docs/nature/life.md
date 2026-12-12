@@ -49,6 +49,7 @@ In [evidence](evidence/life.md).
 - A step's air is made before the record's impacts: life, or oxygenic life, one ends makes its gases there, life its cyanide starts does not; record, name and look follow them. Issue #73.
 - Ultraviolet is taken at the top of the air, Rimmer and others (2018, their figure 2) at the ground under a bar of nitrogen and carbon dioxide, which their K5 of 4400 K meets: the surface opens for quiet stars to about 3650 K (the evidence).
 - Left out: the cold path of Miyakawa and others (2002), cyanide gathered by freezing, and the sulfite and phosphate the surface asks; cyanide is not followed. Every body takes the bounds Wogan and others (2023) set for the Earth.
+- Oxygen passes 10^-5 of today's in the step oxygenic life begins, while the organic store heated (`organic.md` L5) is near empty and burial starts at once, K about 1: 0.04 to 0.06 of today's at 2.94 to 2.99 billion years ago on the lone Earth of `biota.test.ts` at detail 1 to 8, and at 3.0 0.06 in run R2 and 0.04 in `tuned` (solar sheet E31, E28, E33). It falls under 10^-6 as the store fills, within about 200 million years (computed here; `evidence/oxygen.md` E10). Issue #362.
 - A growing body is quiet: no heat of growth, no giant impact before the last, none before its record, where Zahnle and others (2007) find the Earth habitable 10 to 20 million years after its last at the soonest (issue #33; the evidence).
 
 ## Left out

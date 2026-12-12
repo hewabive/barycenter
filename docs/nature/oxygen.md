@@ -32,9 +32,10 @@ In mol a year of hydrogen and of oxygen.
 
 ### O5 Iron of the crust (`breathOf`, its `settle`)
 
-- Crust is 7 percent (`CRUST_IRON`) iron (Taylor and McLennan 1995), 0.1 (`CRUST_FERRIC`) of it ferric as in ridge basalt (Bezos and Humler 2005), both as Claire and others (2006) give them.
+- Crust is 7 percent (`CRUST_IRON`) iron (Taylor and McLennan 1995), as Claire and others (2006) give it.
+- New crust is laid at the ferric share of the melt its mantle gives (`laidFerric`, `sinks.md` O7), the mantle paying that oxygen (`sinks.md` O8): their melt holds the redox of its source rock (Krissansen-Totton and others 2021, A.10), and the crust they oxidize the ferrous share of their one interior (their equations 63 and 66). The lone Earth lays 0.13 to 0.15 over its life (computed here), over the 0.1 (`CRUST_FERRIC`) of ridge basalt (Bezos and Humler 2005) Claire and others (2006) lay, kept for a body with no crust yet.
 - Each hydrogen molecule the crust gives off leaves two iron ferric, each oxygen it takes four (Claire and others 2006, equations 25 and 26). A step settles its crust held and made at the share where the ferric its gas there and lava (O11) make balances fresh crust (`SETTLE_HALVINGS`).
-- Crust lost by plates or foundering (`gases.md` G4), new crust among it, takes its iron and oxygen to the mantle at its mean (Krissansen-Totton and others 2021, A.13; Foley and Smye 2018, equations 15, 27, 28); crust only buried (O4) stays. An Earth now sinks some 10^12 of oxygen at 0.143 ferric (computed here).
+- Crust lost by plates or foundering (`gases.md` G4), new crust among it, takes its iron and oxygen to the mantle at its mean (Krissansen-Totton and others 2021, A.13; Foley and Smye 2018, equations 15, 27, 28); crust only buried (O4) stays. The lone Earth without life now sinks crust at 0.175 ferric laid at 0.146, some 0.8·10^12 of oxygen a year over what its mantle paid (computed here).
 
 ### O11 Lava on land (`DRY_OXIDISED`)
 
@@ -54,8 +55,8 @@ In `life.test.ts`, the lone Earth and free Venus of 3.36 oceans: no sea under st
 
 In `redox.test.ts`:
 
-- serpentine and metamorphism of an Earth, and of the lone Earth now (`life.test.ts`), 4 percent, fresh crust 3 to 5 times as much; hydrogen of 10^12 mol a year 1.4 to 1.7·10^-4 of the air.
-- lava on land 0.003 to 0.005 (O11); crust gas and lava as its books to the settle's width; crust sunk keeps its oxygen to 10^-12, its step's books to 10^-9; the gas that reduces leaves in its source what the air pays to 10^-12; the crust an Earth sinks takes down the oxygen of 0.5 to 1 of the 12·10^3 kg/s of ferric iron subducted (Lécuyer and Ricard 1999, as Wordsworth and others 2018 give it), the half chosen for play.
+- serpentine and metamorphism of an Earth, and of the lone Earth now (`life.test.ts`), 4 percent, crust of ridge basalt, 0.1 ferric, 3 to 5 times as much; hydrogen of 10^12 mol a year 1.4 to 1.7·10^-4 of the air.
+- lava on land 0.003 to 0.005 (O11); crust gas and lava as its books to the settle's width; crust sunk keeps its oxygen to 10^-12, its step's books to 10^-9; the gas that reduces leaves in its source what the air pays to 10^-12; new crust laid at its source's share, the mantle paying its oxygen, to 10^-12; the crust an Earth sinks takes down, over the share it was laid at, the oxygen of 0.5 to 1 of the 12·10^3 kg/s of ferric iron subducted (Lécuyer and Ricard 1999, as Wordsworth and others 2018 give it), the half chosen for play.
 
 Elsewhere:
 
@@ -67,9 +68,8 @@ Elsewhere:
 
 - Dry crust buried gives reducing gas at the Earth's wet pace (O4): nearly all O4 gives that Venus comes after 133 million years (computed here). Issue #284.
 - A lifeless Earth's melt and sulfur give off a tenth of the Earth's volcanoes' 4.8 ± 3.6·10^12 (Kasting 2013; E1), and half Holland's (2002) least sulfur, 0.3 to 1·10^12; his f (Kump and Barley 2007) is below zero in all, all volcanoes' some 0.69 (E9). Issue #48.
-- Left out: hydrogen of melt whose iron its water makes ferric as it crystallizes, at least 3·10^12 mol a year at ridges now (Worman and others 2020), a quarter of the reducing gas if added. Either way the card's Earth keeps under 10^-6 of today's oxygen at detail 1 and 8, K 0.3 to 0.4 from 2.6 billion years ago (computed here; solar sheet E31, E32); without, it buries a fifth of Holland's (2002) 10 ± 3.3·10^12 of carbon now (E10). Issue #81.
+- Left out: hydrogen of melt whose iron its water makes ferric as it crystallizes, at least 3·10^12 mol a year at ridges now (Worman and others 2020), a quarter of the reducing gas if added. Either way the card's Earth keeps under 10^-6 of today's oxygen at detail 1 and 8 from 2.6 billion years ago, K 0.5 to 0.65 without it and 0.4 to 0.5 with it (computed here; solar sheet E31, E32); without, it buries a fifth of Holland's (2002) 10 ± 3.3·10^12 of carbon now (E10). Issue #81.
 - O2, `serpentine.md` O3, `sulfur.md` O6 and O11 read ice on an airless body as sea. Issue #295.
-- New crust is laid at 0.1 ferric (O5), its source melt 30 to 60 percent more (computed here). Issue #312.
 - One crust takes lava's oxygen at its top (O11) and gives the gas of O4 from its body, where Claire and others (2006) keep the two in boxes apart, so oxidation at the top lowers the reducing gas from below, by at most the order of the 6 bar of oxygen lava takes over the life of the free Venus of 3.36 oceans (computed here). Issue #313.
 
 ## Left out

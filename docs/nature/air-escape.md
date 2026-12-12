@@ -34,14 +34,18 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 ## How close is close enough
 
 - `world.test.ts` "the hard light takes", in bar: the Earth loses under 0.1 of air a third carbon dioxide, Venus under 10, TRAPPIST-1 c and LTT 1445 A b over 100 of carbon dioxide, LHS 1140 b under 5 of nitrogen. At 60 times the hard light of now an Earth of nitrogen loses between the 48 and 1.8·10^6 kg/s of published work (E1, where they are in g/s).
-- `outflow.test.ts` "the hard light of a step": what leaves never exceeds what the light could lift. "steam rains out once": eight bodies that ran in circles do not.
+- `outflow.test.ts` "the hard light of a step": what leaves never exceeds what the light could lift. "steam rains out once": six bodies that ran in circles do not; Zedon, which ends thawed at detail 1, is a todo (issue #45).
 - `stores.test.ts` "hard light takes": what lies on the ground stays, none leaves under a pascal. "heavy air lost in one step": one step and the same step in two halves lose the same air to 2 percent over seas holding 0.8 to 52 times the carbon dioxide of the air (chosen: a numerical setting).
-- Gate `measured`: 13 planets with a ten-thousandth to a fiftieth of their mass in water, 11 with a bound (not LHS 1478 b and TRAPPIST-1 f). Their water is not known, so each is bare from at least one water: at most 1 bar (10 for LHS 3844 b) on each water that meets it; TOI-1468 b at 0.005 a guard with no target, held at the air it gives (issue #45). `solar`: Mercury and the Moon airless, measured at a ten-thousandth of their mass in water and chosen at a hundredth, beyond any published; Mars 210 to 220 K. `venus` "free 3.36 oceans": 70 to 115 bar of carbon dioxide, a partial pressure.
+- Gate `measured`: 13 planets with a ten-thousandth to a fiftieth of their mass in water, 11 with a bound (not LHS 1478 b and TRAPPIST-1 f). Their water is not known, so each is bare from at least one water: at most 1 bar (10 for LHS 3844 b) on each water that meets it.
+  - The others are guards with no target, held at the air they give: LTT 1445 A b at 0.01 and 0.02 and LHS 1140 c at 0.02 (Known wrong), TOI-1468 b at 0.005 (issue #45).
+- Gate `solar`: Mercury and the Moon airless, measured at a ten-thousandth of their mass in water and chosen at a hundredth, beyond any published; Mars 210 to 220 K. `venus` "free 3.36 oceans": 70 to 115 bar of carbon dioxide, a partial pressure.
 - TRAPPIST-1 f, whose own light is not measured, LHS 1478 b, LHS 1140 b (E3), the air of bodies like Mars (E4): none.
 
 ## Known wrong
 
-- Of the planets measured bare, two hold air given off late under a quiet star (`measured` in the [gate sheet](../generated/gate.md); E2). LTT 1445 A b with 0.02 of water holds about a bar from water its rock keeps as its magma ocean freezes under steam once the heat of its impact is spent ([growth](growth.md)), where Hamano and others (2013) keep it molten till the water is lost; the heat its rock gives after is issue #334. TOI-1468 b with 0.005 holds none to 11 bar by the step, as its gas lies frozen on its night or stands (issue #45).
+- Of the planets measured bare, three hold air given off late under a quiet star where they hold the most water (`measured` in the [gate sheet](../generated/gate.md); E2). LTT 1445 A b with 0.01 and 0.02 of water and LHS 1140 c with 0.02 hold 1.04, 4.8 and 11.1 bar from water their rock keeps as its magma ocean freezes under steam once the heat of its impact is spent ([growth](growth.md)), where Hamano and others (2013) keep it molten till the water is lost (issue #340).
+- The crust of those three, laid at the share of a mantle that took the oxygen of their steam, 0.23 to 0.40 ferric, gives a third to a ninth of the gas that reduces, and leaves their late carbon dioxide and oxygen (computed here).
+- TOI-1468 b with 0.005 holds none to 11 bar by the step, as its gas lies frozen on its night or stands (issue #45).
 
 ## Left out
 

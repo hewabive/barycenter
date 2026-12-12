@@ -214,12 +214,12 @@ export function laidFerric(redox: number): number {
 }
 
 export function redoxHeld(redox: number, mass: number, oxygen: number): number {
-  if (!(oxygen > 0 && mass > 0)) {
+  if (!(Math.abs(oxygen) > 0 && mass > 0)) {
     return redox;
   }
   const iron = (mass * MANTLE_IRON) / IRON_WEIGHT;
   const ferric = laidFerric(redox) + oxygen / (OXYGEN_PER_FERRIC * iron);
-  return redoxUnder(ferricBars(Math.min(1 - 1e-9, ferric), DEGASSING));
+  return redoxUnder(ferricBars(Math.min(1 - 1e-9, Math.max(1e-9, ferric)), DEGASSING));
 }
 
 export function oxygenIn({ heat, mass, ferric }: Melt, bars: number): number {
