@@ -463,7 +463,7 @@ test("oxygenic life from 3.0 billion years ago leaves the Archean air without ox
 });
 
 test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 1.8 billion years ago", {
-  todo: "its low state ends only where the gas that reduces falls to about what it buries and 1.75 the pyrite it lays, K about 1, and its gas is 1.0 to 1.7 times that, as the organic store heated gives back more as it fills; it passes 10^-5 of today's only at 2.94 billion years, in the step its life turns oxygenic, while that store is near empty: issue #71, issue #362, oxygenic.md and life.md, Known wrong",
+  todo: "its low state ends only where the gas that reduces falls to about what it buries and 1.75 the pyrite it lays, K about 1, and its gas is 1.0 to 1.7 times that, as the organic store heated gives all its power back as it fills; ending it from 2.3 to 1.8 billion years ago asks the store to keep 0.83 to 0.94 of that power from the gas, a share no work read gives: issue #71. It passes 10^-5 of today's only at 2.94 billion years, in the step its life turns oxygenic, while that store is near empty, as its life without oxygen buries under the 0.55 to 0.65·10^12 mol of carbon a year that would keep it under: issue #362. oxygenic.md and life.md, Known wrong",
 }, () => {
   const first = (lit.vent?.past ?? []).find((step) => litOxygen(step) > 1e-5 * PAL);
   assert.ok(first !== undefined, "never over 10^-5 of today's");
