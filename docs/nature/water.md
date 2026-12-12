@@ -53,4 +53,4 @@ Gate `venus` "free 3.36 oceans": 690 to 780 K, 70 to 115 bar of CO2; `solar` "Ea
 ## Left out
 
 - Water the core takes after it forms (the Earth may hold up to about a hundred oceans of hydrogen there, Korenaga and others 2017); how fast continents grew (E7); the heat of what falls on a growing moon (chosen for play; E3).
-- What a body swollen past its pull loses beyond what hard light lifts (Turbet and others 2020); deep water under the crust of slabs (Magni and others 2014).
+- What a body swollen past its pull loses beyond what hard light lifts (Turbet and others 2020b); deep water under the crust of slabs (Magni and others 2014).

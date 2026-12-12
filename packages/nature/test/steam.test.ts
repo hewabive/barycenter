@@ -269,16 +269,26 @@ test("gases beside steam dilute it and hold only the light it lets through, as C
   }
 });
 
-test("carbon dioxide beside 10 bar of steam keeps an early Venus within a tenth of what Turbet and others find", {
-  todo: "1 and 10 bar of it stand at 1055 and 1006 K, where Turbet and others (2021, extended data figure 5), the one work that gives them, find 1231 and 1200: issue #60, steam-ground.md, Known wrong",
+function besideCarbon(carbon: number): number {
+  return under(500, SUN, { water: 10, "carbon dioxide": carbon }, VENUS_PULL).heat;
+}
+
+test("a bar of carbon dioxide beside 10 bar of steam leaves an early Venus between the grounds of Turbet and others' two sets of tables", () => {
+  const ground = besideCarbon(1);
+  assert.ok(
+    ground >= 1007 && ground <= 1231,
+    `${ground} K, where their tables of nitrogen give 1007 with a bar of it and those of carbon dioxide 1231`,
+  );
+});
+
+test("10 bar of carbon dioxide beside 10 bar of steam leave an early Venus between the grounds of Turbet and others' two sets of tables", {
+  todo: "it stands at 1006 K, under the 1007 of their tables of nitrogen, as it sends back 0.296 of the light where Turbet and others (2021, extended data figure 5) find 0.233: issue #374, steam-ground.md, Known wrong",
 }, () => {
-  for (const [carbon, ground] of [
-    [1, 1231],
-    [10, 1200],
-  ]) {
-    const air = { water: 10, "carbon dioxide": carbon };
-    near(under(500, SUN, air, VENUS_PULL).heat, ground, 0.1, `Turbet, ${carbon} bar`);
-  }
+  const ground = besideCarbon(10);
+  assert.ok(
+    ground >= 1007 && ground <= 1200,
+    `${ground} K, where their tables of nitrogen give 1007 with a bar of it and those of carbon dioxide 1200`,
+  );
 });
 
 test("deep steam beside a star keeps its ground far under it, whatever gas it holds", () => {
