@@ -23,11 +23,11 @@ const TOLD_MOST = 20;
 
 const SAYS: Record<string, string> = {
   measured:
-    "Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the mass, star, age and light its papers give, held to its star, with the seed of the gate and the share of its mass in water after its name, read at that age.",
+    "Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the mass, star, age and light its papers give, held to its star, with the seed of the gate and the share of its mass in water after its name, read at that age. Its water is not known, so a planet measured bare is bare from at least one of these waters: each row that meets the bound carries it, and the others are guards held at the air they give.",
   solar:
     "The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 billion years under the light of their own orbit: an Earth of 4.12 oceans and no life, Mars with the oceans after its name, Mercury and the Moon with the share of their mass in water after theirs, Ganymede under the light of the Earth and under its own, Europa and Titan.",
   venus:
-    "A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion years, with the oceans of the Earth after its name, turning (free) or held to the Sun (tied).",
+    "A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion years, made with the oceans of the Earth after its name, of which its core keeps about half, as the bounds of the free rows say, turning (free) or held to the Sun (tied). Venus as measured is reached from at least one water inside the range published runs reach it from: each free row that meets it carries it, and the others are guards held at the oxygen they give.",
   twins:
     "Bodies of made systems at a threshold, laid alone by `probeOf` with all their system gave them, at their own age or at the age after the name in billions of years.",
   made: "The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md`), each body read at 4.567 billion years.",

@@ -11,6 +11,15 @@ import {
   MEASURES,
   type Row,
 } from "../gate/compare.ts";
+import {
+  BARE_GUARD,
+  boundsOf,
+  GUARDED,
+  keptOf,
+  REACHED,
+  REACHED_KEPT,
+  UNREACHED,
+} from "../gate/rows.ts";
 
 const SEA: Cell[] = ["sea world", 288, 1, 0.8, 0.0004, 0.2, 0.01, 0.6, 0.05, 2e-6];
 const GOLDEN: Golden = { sea: SEA };
@@ -111,5 +120,34 @@ test("the golden rows are whole", () => {
     for (const [name, cells] of Object.entries(rows)) {
       assert.ok(cells.length === 1 || cells.length === 1 + MEASURES.length, name);
     }
+  }
+});
+
+test("a published bound on a water not known stands on at least one row that meets it", () => {
+  const free = [...boundsOf("venus")].filter(([name]) => name.startsWith("free "));
+  const reaching = free.filter(([, bounds]) =>
+    bounds.some(({ of, source }) => of === "oxygen" && source.startsWith(REACHED)),
+  );
+  assert.ok(reaching.length > 0, "no free Venus claims Venus as measured");
+  for (const [name, bounds] of free) {
+    const kept = keptOf(Number(name.split(" ")[1]));
+    const inside = kept >= REACHED_KEPT.least && kept <= REACHED_KEPT.most;
+    const [oxygen] = bounds.filter(({ of }) => of === "oxygen");
+    const said = inside ? [REACHED, GUARDED] : [UNREACHED];
+    assert.ok(
+      said.some((source) => oxygen.source.startsWith(source)),
+      `${name}, ${kept} kept: ${oxygen.source}`,
+    );
+  }
+  const rocks = new Map<string, string[]>();
+  for (const [name, bounds] of boundsOf("measured")) {
+    const rock = name.slice(0, name.lastIndexOf(" "));
+    rocks.set(rock, [...(rocks.get(rock) ?? []), ...bounds.map(({ source }) => source)]);
+  }
+  for (const [rock, sources] of rocks) {
+    assert.ok(
+      sources.length === 0 || sources.some((source) => source !== BARE_GUARD),
+      `${rock} claims its bare air from no water`,
+    );
   }
 });

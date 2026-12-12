@@ -8,6 +8,7 @@ import {
   sketchSystem,
   surveySystem,
 } from "../src/index.ts";
+import { coredOf } from "../src/lots.ts";
 import { iceOf, openOf, partialOf } from "../src/physics.ts";
 import { type Probe, probeOf } from "../src/probe.ts";
 import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
@@ -151,13 +152,18 @@ const ROCKS: Rock[] = [
 ];
 
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
-const BARE_MOST = 3e-3;
-const BARE_AT = 1e-2;
+export const BARE_GUARD =
+  "docs/nature, a guard with no target: measured bare at a water not known, met at another";
+const AIR_GUARDS = new Map([["TOI-1468 b 0.005", { most: 5.89, issue: "#45" }]]);
 
-function bareBounds({ bare }: Rock, water: number): Bound[] {
-  return bare === undefined || (water > BARE_MOST && water !== BARE_AT)
-    ? []
-    : [{ of: "air", most: bare.most, source: bare.source }];
+function bareBounds({ name, bare }: Rock, water: number): Bound[] {
+  if (bare === undefined) {
+    return [];
+  }
+  const guard = AIR_GUARDS.get(`${name} ${water}`);
+  return guard === undefined
+    ? [{ of: "air", most: bare.most, source: bare.source }]
+    : [{ of: "air", most: guard.most, source: BARE_GUARD, issue: guard.issue }];
 }
 
 const MEASURED: Planned[] = WATERS.flatMap((water) =>
@@ -285,32 +291,53 @@ function solar(detail: number): Row[] {
 }
 
 const VENUS = { light: 1.91, earths: 0.815 };
+const VENUS_MASS = VENUS.earths * EARTH_MASS;
 const LIKE_EARTH = Number((EARTH_OCEANS * VENUS.earths).toPrecision(3));
 const OCEANS = [0.97, 1.74, 2, 2.5, 3, LIKE_EARTH, 3.48, 5, 6.95, 12.2];
 const ON_EARTH_WATER = "docs/nature, Venus as measured, on the Earth's water for its mass";
-const UNREACHED =
-  "docs/nature, a guard with no target, past the water published runs reach Venus from";
-const VENUS_BOUNDS: Bound[] = [
+const ON_EARTH_BOUNDS: Bound[] = [
   { of: "heat", least: 690, most: 780, source: ON_EARTH_WATER },
   { of: "dioxide", least: 70, most: 115, source: ON_EARTH_WATER },
-  { of: "oxygen", most: 79.1, source: UNREACHED, issue: "#47" },
 ];
-const REACHED_MOST = 2;
-const REACHED = "Venus as measured, on water Krissansen-Totton and others 2021 reach it from";
-const OXYGEN_HELD = new Map([[2, 9.94]]);
-
-function reachedBounds(oceans: number): Bound[] {
-  if (oceans > REACHED_MOST) {
-    return [];
-  }
-  const held = OXYGEN_HELD.get(oceans);
-  return held === undefined
-    ? [{ of: "oxygen", most: 1, source: REACHED }]
-    : [{ of: "oxygen", most: held, source: REACHED, issue: "#47" }];
-}
+export const REACHED_KEPT = { least: 0.07, most: 3.3 };
+export const REACHED = `Venus as measured, reached from at least one of the ${REACHED_KEPT.least} to ${REACHED_KEPT.most} oceans kept from the core that Krissansen-Totton and others 2021 reach it from`;
+export const GUARDED =
+  "docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each";
+export const UNREACHED =
+  "docs/nature, a guard with no target, past the water published runs reach Venus from";
+const OXYGEN_GUARDS = new Map([
+  [2, 9.84],
+  [2.5, 36.4],
+  [3, 60.8],
+  [LIKE_EARTH, 78.9],
+  [3.48, 85.7],
+  [5, 166],
+  [6.95, 263],
+  [12.2, 270],
+]);
 
 function oceansOf(oceans: number, earths: number): number {
   return (oceans * EARTH_OCEAN) / (earths * EARTH_MASS);
+}
+
+export function keptOf(oceans: number): number {
+  const water = oceansOf(oceans, VENUS.earths);
+  return ((water - coredOf(water, VENUS_MASS)) * VENUS_MASS) / EARTH_OCEAN;
+}
+
+function oxygenBound(oceans: number): Bound {
+  const kept = keptOf(oceans);
+  const here = `${Number(kept.toPrecision(DIGITS))} kept here`;
+  const guard = OXYGEN_GUARDS.get(oceans);
+  if (guard === undefined) {
+    return { of: "oxygen", most: 1, source: `${REACHED}, ${here}` };
+  }
+  const reached = kept >= REACHED_KEPT.least && kept <= REACHED_KEPT.most;
+  return { of: "oxygen", most: guard, source: `${reached ? GUARDED : UNREACHED}, ${here}` };
+}
+
+function freeBounds(oceans: number): Bound[] {
+  return [...(oceans === LIKE_EARTH ? ON_EARTH_BOUNDS : []), oxygenBound(oceans)];
 }
 
 const VENUSES: Planned[] = [false, true].flatMap((tied) =>
@@ -319,7 +346,7 @@ const VENUSES: Planned[] = [false, true].flatMap((tied) =>
     const row = `${tied ? "tied" : "free"} ${oceans} oceans`;
     return {
       name: row,
-      bounds: tied ? [] : oceans === LIKE_EARTH ? VENUS_BOUNDS : reachedBounds(oceans),
+      bounds: tied ? [] : freeBounds(oceans),
       lay: (detail) =>
         laidFor(`the row "${row}"`, "venus", detail, () =>
           probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED, detail }),

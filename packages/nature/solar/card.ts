@@ -813,7 +813,7 @@ export const CARD: Line[] = [
     observable: "oxygen of Venus",
     status: "C",
     runs: COUNTED,
-    source: "unchecked; #47",
+    source: "unchecked; #355",
     parts: [air("Venus", "bar", undefined, 1, "oxygen")],
   },
   {

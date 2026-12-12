@@ -36,14 +36,13 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E6 Venus (O7 to O9)
 
-- A lone planet of 0.815 Earths at 1.91 times the light of the Earth, made with 0.97 to 12.2 oceans, carbon as its water has it (`../carbon.md` C1) and a day of 24 hours through its past, loses a little under half of them and holds tens to hundreds of bar of oxygen for a while (computed here). What each holds now: rows "free" of `venus` in the gate sheet; issue #47 for those that keep oxygen.
+- A lone planet of 0.815 Earths at 1.91 times the light of the Earth, made with 0.97 to 12.2 oceans, carbon as its water has it (`../carbon.md` C1) and a day of 24 hours through its past, loses a little under half of them and holds tens to hundreds of bar of oxygen for a while (computed here). Now: rows "free" of `venus` in the gate sheet; held to its star, with no day, "tied".
 - Whether the rock melts under the steam is not decided by what is published. The ground here, the heat at which rock melts wet under it, and the column, in K (computed here):
   - 237 bar of steam with 61 of carbon dioxide, 1737 W/m², 42 million years: 1246 with 67 bar of oxygen besides; 1351; 1263 to 1312.
   - 380 with 128: 1307; 1340; 1284 to 1301.
   - 376 with 330: 1264; 1341; 1209 to 1232.
   - 262 with 33, 2182 W/m²: 1327; 1349; 1367, 3 percent more, all of it in the steam alone, 1351 here and 1387 in the column.
-- A planet held to its star has no day in its past: rows "tied" of `venus` in the gate sheet.
-- Its water is not known. Krissansen-Totton and others (2021, section C, Figure S8, Table S2) reach its air from 0.07 to 3.3 Earth oceans of up to 7.1 drawn, 57 of 61 runs from 2 or fewer (read from the figure), lava taking over 10^-3 of the oxygen its iron could.
+- Its water is not known. Krissansen-Totton and others (2021, section C, Figure S8, Table S2) reach its air from 0.07 to 3.3 Earth oceans of up to 7.1 drawn, lava taking over 10^-3 of the oxygen its iron could. Only runs reaching it are shown: their code at its medians leaves 11.6 bar of oxygen from 1.74 oceans (computed here). No core takes their oceans; a row's takes half.
 
 ## E7 Red dwarfs (O7 to O11)
 
