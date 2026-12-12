@@ -591,7 +591,7 @@ test("the interior takes the ground and the sea of each time it has passed", () 
   assert.equal(late.past[late.past.length - 1].time, AGE);
 });
 
-test("a cooling mantle takes back half an ocean and lets the continents out of the sea", () => {
+function cooledEarth() {
   const ocean = 1.4e21;
   const total = 1.81 * ocean;
   const ice = total / EARTH_MASS;
@@ -636,13 +636,28 @@ test("a cooling mantle takes back half an ocean and lets the continents out of t
       land: 1 - early.flooded - (late.flooded - early.flooded) * part,
     };
   };
+  return { ocean, wet, warmth, now, at };
+}
+
+test("a cooling mantle takes back half an ocean and lets the continents out of the sea", () => {
+  const { ocean, wet, warmth, now, at } = cooledEarth();
   assert.ok(between(at(2.5).sea / now, 1.35, 1.75), `${at(2.5).sea / now} oceans 2.5 Ga`);
   assert.ok(between(warmth.held / ocean, 0.56, 1.3), `${warmth.held / ocean} in the rock`);
   assert.ok(at(3.5).land < 0.07, `land ${at(3.5).land} 3.5 Ga`);
+  assert.ok(at(3.0).land <= 0.22, `land ${at(3.0).land} 3.0 Ga`);
   assert.ok(between(at(2.5).land, 0.035, 0.3), `land ${at(2.5).land} 2.5 Ga`);
+  assert.ok(between(at(2.0).land, 0.076, 0.323), `land ${at(2.0).land} 2.0 Ga`);
   assert.ok(between(1 - coverOf(now, EARTH_MASS, wet.radius), 0.25, 0.33), "land now");
   assert.ok(between(riseOf(1623 + 285, true), 1450, 1850), `${riseOf(1908, true)} m`);
   assert.equal(riseOf(1908, false), 0);
+});
+
+test("an Earth keeps no more land than Flament and others find with the relief and ocean of today, 0.059 3.0 billion years ago and 0.085 at 2.0", {
+  todo: "its sea rises 460 to 820 m from 2.0 to 3.0 billion years ago, where theirs rises 1450 to 1850 m in the Archean, as its mantle is too cool there: issue #77, sea.md, Known wrong",
+}, () => {
+  const { at } = cooledEarth();
+  assert.ok(at(3.0).land <= 0.059, `land ${at(3.0).land} 3.0 Ga`);
+  assert.ok(at(2.0).land <= 0.085, `land ${at(2.0).land} 2.0 Ga`);
 });
 
 test("a body that kept the gas of its rock keeps the surface of its past and ends at today's", () => {

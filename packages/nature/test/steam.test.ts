@@ -269,6 +269,18 @@ test("gases beside steam dilute it and hold only the light it lets through, as C
   }
 });
 
+test("carbon dioxide beside 10 bar of steam keeps an early Venus within a tenth of what Turbet and others find", {
+  todo: "1 and 10 bar of it stand at 1055 and 1006 K, where Turbet and others (2021, extended data figure 5), the one work that gives them, find 1231 and 1200: issue #60, steam-ground.md, Known wrong",
+}, () => {
+  for (const [carbon, ground] of [
+    [1, 1231],
+    [10, 1200],
+  ]) {
+    const air = { water: 10, "carbon dioxide": carbon };
+    near(under(500, SUN, air, VENUS_PULL).heat, ground, 0.1, `Turbet, ${carbon} bar`);
+  }
+});
+
 test("deep steam beside a star keeps its ground far under it, whatever gas it holds", () => {
   const sent = RADIATION * 831 ** 4;
   const alone = taking(sent, 4651, { water: 18800 }, 11);

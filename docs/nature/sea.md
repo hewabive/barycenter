@@ -41,7 +41,9 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 
 ## How close is close enough
 
-In `heat.test.ts`, "a cooling mantle takes back": 1.35 to 1.75 times the sea of now 2.5 billion years ago, land under 0.07 3.5 billion years ago, 0.035 to 0.3 at 2.5, 0.25 to 0.33 now; the sea 1450 to 1850 m up over a mantle 285 K hotter (Flament and others 2013).
+The land of an Earth through its past lies within what published models give, whose schools differ on why the Archean was flooded (E3): 0 to 0.16 of its surface 3.5 billion years ago, 0 to 0.22 at 3.0, 0.032 to 0.305 at 2.5 and 0.076 to 0.323 at 2.0, the least from Flament and others (2013, figure 8), whose hot crust keeps the continents low, the most from the reference cases of Korenaga and others (2017, figures 4 and 5), whose continental mantle grows lighter into the past, and Rosas and Korenaga (2021, figure 4) between.
+
+In `heat.test.ts`, "a cooling mantle takes back": 1.35 to 1.75 times the sea of now 2.5 billion years ago, land under 0.07 3.5 billion years ago, at most 0.22 at 3.0, 0.035 to 0.3 at 2.5, 0.076 to 0.323 at 2.0, 0.25 to 0.33 now; the sea 1450 to 1850 m up over a mantle 285 K hotter (Flament and others 2013); to do (#77): at most the 0.059 and 0.085 of Flament and others with the relief and ocean of today at 3.0 and 2.0.
 
 In `bands.test.ts`, "salt lowers": −1.98 °C within 0.02 and 0.981 within 0.002 at 35 g/kg, 0.6 to 0.7 at 250 g/kg, the eutectic beyond.
 
@@ -51,7 +53,7 @@ In `world.test.ts`: no body it reads has a sea over 647 K. Cover of the Earth wi
 
 - 10 mbar is a jump between two states of air. Issue #57.
 - The land a sea leaves follows the rise of Flament and others (2013), 6 m a kelvin (S5). Korenaga and others (2017) have the same lift of a hotter ocean crust and offset it by a continental mantle that grows lighter into the past to 2.5 billion years ago (their equation 3.11), a clock fitted to the Earth's cratons that no published form gives for other bodies.
-- An Earth has some 6 percent of its surface dry 3 billion years ago and a tenth at 2.0 (E3): more than the under 0.04 of Flament and others (2013) before 2.5, a third of the 0.30 to 0.32 of Korenaga and others (2017) from 2.5. Issue #83.
+- Against the case of Flament and others (2013, figure 8) nearest the model, the relief and ocean of today kept, an upper bound as more water leaves less land, an Earth has 0.013 to 0.034 more of its surface dry from 3.0 to 2.0 billion years ago: 0.072 to 0.074 at 3.0 where they find 0.059, 0.106 to 0.119 at 2.0 where they find 0.085 (E3). Its sea rises 460 to 820 m there, where theirs rises 1450 to 1850 m in the Archean, and with their rise its own sea would leave 0.031 to 0.040 dry at 3.0 (computed here): its mantle is too cool in the Archean. Issue #77.
 - A body of more ice than `ICY_SHARE` whose bands hold a sea that is open no part of the year reads as dry: Oltuis (seed 223), at 280 K under a swollen star, is a desert over its ice (issue #193).
 - A steam world whose water is all aloft keeps by rounding a film of liquid of a part in 10^16, which takes the eutectic salt, 0.2506 (S6): Sudox (seed 37) flips between that and none with the fifth digit of its age (computed here). Issue #268.
 

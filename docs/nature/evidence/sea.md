@@ -17,9 +17,10 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E3 Land of the Earth through time (S5)
 
-- A lone Earth of 4.12 oceans, the Earth of the tests of life (`biota.test.ts`) and the card's Earth have a few percent of their surface dry 4 billion years ago, some 6 percent at 3.0, about a tenth at 2.0 and a fifth to the Earth's 0.29 now (computed here, at detail 1 and 8; issue #83). The card's Earth now: row E5 of the [solar sheet](../../generated/solar.md).
-- Flament and others (2013, figure 8): less than 4 percent before 2.5 billion years, near-total flooding 3.3 to 3.5 billion years ago, about 8 percent at 2.0, and less than 7 percent in the Archean with a relief that does not change; they find the sea 1450 to 1850 m higher in the Archean.
-- Rey and others (2024): no more than 3 to 4 percent before the late Archean. Korenaga and others (2017, figure 4): about 0.03 at 3.0 and 0.30 to 0.32 from 2.5 billion years on in their reference case. Bindeman and others (2018) and Korenaga (2021): land coming out about 2.5 billion years ago.
+- The Earth of `heat.test.ts` and the lifeless Earth of the gate, of 4.12 oceans, have 0.040 of their surface dry 4 billion years ago, 0.052 to 0.055 at 3.5, 0.072 to 0.074 at 3.0, 0.089 to 0.094 at 2.5, 0.106 to 0.119 at 2.0 and 0.28 to 0.31 now (computed here, at detail 1 and 8). The card's Earth now: row E5 of the [solar sheet](../../generated/solar.md).
+- Flament and others (2013, figure 8, read off it), over an ocean that does not change: with a relief a hot crust keeps low, 0 to 0.018 at 3.0 and 0.032 to 0.040 at 2.5, near-total flooding 3.3 to 3.5 billion years ago; with the relief of today, 0.036 to 0.05 at 3.5, 0.043 to 0.059 at 3.0 and 0.05 to 0.07 at 2.5; 0.076 to 0.085 at 2.0 in all; the sea 1450 to 1850 m higher in the Archean. More water would leave less land, they say.
+- Korenaga and others (2017, figures 4 and 5, read off their drawing), in their reference cases, an ocean 50 percent larger 2.5 billion years ago and a continental mantle lighter into the past (their equation 3.11): 0 to 0.16 at 3.5, 0.005 to 0.22 at 3.0, 0.246 to 0.305 at 2.5 and 0.284 to 0.323 at 2.0. Rosas and Korenaga (2021, figure 4, read off it), on those cases with a sea floor shallowed by the heat of decay or cooling as a half-space: 0 at 3.5, 0.005 to 0.14 at 3.0, 0.10 to 0.26 at 2.5 and 0.24 to 0.32 at 2.0.
+- Rey and others (2024): no more than 3 to 4 percent before the late Archean. Bindeman and others (2018) and Korenaga (2021): land coming out about 2.5 billion years ago.
 
 ## E4 Salt (S6)
 

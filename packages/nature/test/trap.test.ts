@@ -13,7 +13,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { recordOf, standing, steadyShine } from "../src/record.ts";
-import { diffusedWater, type Seep, upperVapor } from "../src/trap.ts";
+import { diffusedWater, type Seep, TRAP_HEAT, upperVapor } from "../src/trap.ts";
 import { waterBoiling, waterVapor } from "../src/vapor.ts";
 import { walkOf } from "../src/water.ts";
 
@@ -102,6 +102,20 @@ test("the Earth now lets up about as much water as Krissansen-Totton and others 
   const now = rateOf(288, { nitrogen: 0.755 * bar, oxygen: 0.231 * bar });
   const oxygen = (0.5 * now * FACE * 1e4 * YEAR) / 6.02214e23;
   assert.ok(oxygen > 0.5e10 && oxygen < 4e10, `${oxygen} mol of oxygen a year`);
+});
+
+test("air without ozone traps water as cold as models of the whole air find, so a sea no sink drains gathers no air rich in oxygen", () => {
+  assert.ok(TRAP_HEAT >= 136 && TRAP_HEAT <= 160, `a cold trap of ${TRAP_HEAT} K`);
+  for (const ground of [288, 310]) {
+    const leak = diffusedWater({
+      ground,
+      gases: stocked({ nitrogen: bar }),
+      wet: true,
+      pull: PULL,
+    });
+    const pressed = (leak * (8 / 9) * 4.5 * GIGAYEAR * PULL) / bar;
+    assert.ok(pressed < 0.02, `${pressed} bar of oxygen over ${ground} K in 4.5 billion years`);
+  }
 });
 
 const OCEAN = 1.4e21;

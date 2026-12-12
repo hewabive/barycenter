@@ -66,5 +66,5 @@ Gate `solar`: "Earth lifeless" 285 to 325 K, 0.83 to 0.95 bar of nitrogen (#78, 
 
 - The deep is left out: the Earth holds 530 ± 210 parts in a million of carbon (Marty 2012), 20 to 52 of which cycle (E1). Issue #80.
 - An Earth's carbon dioxide 2.5 billion years ago is several times the 0.004 to 0.03 bar of Catling and Zahnle (2020), within their 0.05 to 0.15 from a soil of 2.46 (E4; [solar sheet](../generated/solar.md) E21). Issue #85.
-- Under 1 and 10 bar of carbon dioxide beside steam the ground is colder than in Turbet and others (2021). Issue #60.
+- Under 1 and 10 bar of carbon dioxide beside 10 bar of steam an early Venus is 14 and 16 percent colder than in Turbet and others (2021) (`steam-ground.md`). Issue #60.
 - The lifeless Earth of the gate holds 8 percent less carbon dioxide at its age at detail 1 than at 8, its carbon given within 1 percent and its heat within 0.2: its mantle holds 0.9 percent more water (`water.md` W7), its sea covers 1.4 points less, and the land that weathers is 5 percent more (computed here). Issue #316.

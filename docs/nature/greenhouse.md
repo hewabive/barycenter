@@ -81,7 +81,7 @@ Gate `solar`: the Earth with life 285 to 291 K, without 285 to 325 (`evidence/ca
 
 - 0.0068 bar of carbon dioxide keeps an Earth at 273 K under 0.8 of the light of the Sun now, where von Paris and others (2008) need 0.019 bar, more than the factor of two of `../aims.md` (E11). Issue #66.
 - Thin water vapor holds too much heat over a frozen world. Issue #58.
-- Carbon dioxide of 1 and 10 bar under steam warms less than Turbet and others (2021) find (`steam-ground.md`). Issue #60.
+- 1 and 10 bar of carbon dioxide beside 10 bar of steam leave an early Venus 14 and 16 percent cooler than Turbet and others (2021) find (`steam-ground.md`). Issue #60.
 
 ## Left out
 

@@ -23,7 +23,7 @@ export interface Seeped {
   left: number;
 }
 
-const TRAP_HEAT = 145;
+export const TRAP_HEAT = 145;
 const OZONE_HEAT = 210;
 const OZONE_FROM = 3e-3;
 const LIT_FROM = 10;

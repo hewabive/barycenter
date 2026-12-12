@@ -50,7 +50,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E8 Air rich in oxygen around a Sun (O1)
 
-- Krissansen-Totton and others (2021) find air as rich in oxygen as the Earth's possible around a Sun for more than about 50 oceans, or less than 0.3: from the hydrogen of the little steam that rises past a cold top of 210 K, about 0.01·10^12 mol of oxygen a year, kept where a deep sea stops the mantle melting and so every sink. Here the cold top is 145 K until the air holds oxygen (`../moist-leak.md`), so it starts no such air by itself.
+- Krissansen-Totton and others (2021) find air as rich in oxygen as the Earth's around a Sun under 0.3 oceans, from their first steam, and over about 50, whose sea stops the mantle melting and every sink, from steam rising past a cold top they take at 210 K, 0.01·10^12 mol of oxygen a year. Computed traps of air without ozone are 136 to 160 K, and theirs makes such air only above about 200 K: ours, 145 K, none (`../moist-leak.md`).
 - Lava: they draw 10^-4 to 10^-1.
 
 ## E9 Gas by the pressure it leaves at (O6, `../gases.md` G7)
