@@ -22,7 +22,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - Beyond its range the fit acts on ground over 2197 K or under 1468 K, and with more oxygen than air holds.
 - The share 1 − (p₀/p)^½ (O9) is derived here: at one heat hydrogen over steam and carbon monoxide over carbon dioxide go as the oxygen to the power −½, so gas from a rock no more oxidized than its mantle is as reduced as its mantle has it.
 - Molten share of the rock at 2000 K: 0.07 for an Earth, 0.39 for Mars, 0.03 for 3 Earths; for an Earth 0.13 at 2200 and 0.96 at 2500 (derived here; tests "a mantle is molten from its ground", "rock starts to melt deep down").
-- Solid rock takes it as lava erupts (O11) and crust sinks (O5). Lava and gas that reduces take the oxygen of at most 300 m of water on Venus, 24 bar (computed here), more under melt below FMQ−3 (Warren and Kite 2023, section 1); a mantle that turns over, thousands of bar (Zahnle and Catling 2017, section 6.4).
+- Solid rock takes it as lava erupts (O11), crust sinks (O5) and its gas leaves (O1). Lava and gas that reduces take the oxygen of at most 300 m of water on Venus, 24 bar (computed here), more under melt below FMQ−3 (Warren and Kite 2023, section 1); a mantle that turns over, thousands of bar (Zahnle and Catling 2017, section 6.4).
 
 ## E4 Pressure and dense oxygen over the melt (O7, left out)
 

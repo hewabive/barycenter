@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 61c53a83b004da42 and `packages/nature/gate/rows.ts` eb589c0ae54e6080, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 4879abd33f1e7e02 and `packages/nature/gate/rows.ts` eb589c0ae54e6080, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -138,14 +138,14 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Oltua | steam world | 2605 | 23600 | 2.52 | 5.83 | 0 | 23600 | 0 | 0 | 0 |  |
-| Oltua 2.2 | steam world | 2398 | 23100 | 3.14 | 5.83 | 0 | 23100 | 0 | 0 | 0 |  |
-| Oltua 2.34 | steam world | 2388 | 23000 | 3.16 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.346 | steam world | 2388 | 23000 | 3.16 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.347 | steam world | 2388 | 23000 | 3.16 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.35 | steam world | 2388 | 23000 | 3.17 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.366 | steam world | 2387 | 23000 | 3.17 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.369 | steam world | 2387 | 23000 | 3.17 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
-| Oltua 2.38 | steam world | 2531 | 23000 | 3.17 | 5.83 | 0 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.2 | steam world | 2398 | 23100 | 3.14 | 5.83 | 0.0000222 | 23100 | 0 | 0 | 0 |  |
+| Oltua 2.34 | steam world | 2388 | 23000 | 3.16 | 5.83 | 0.0000288 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.346 | steam world | 2388 | 23000 | 3.16 | 5.83 | 0.000029 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.347 | steam world | 2388 | 23000 | 3.16 | 5.83 | 0.0000291 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.35 | steam world | 2388 | 23000 | 3.17 | 5.83 | 0.0000292 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.366 | steam world | 2387 | 23000 | 3.17 | 5.83 | 0.0000317 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.369 | steam world | 2387 | 23000 | 3.17 | 5.83 | 0.0000319 | 23000 | 0 | 0 | 0 |  |
+| Oltua 2.38 | steam world | 2531 | 23000 | 3.17 | 5.83 | 0.0000671 | 23000 | 0 | 0 | 0 |  |
 | Kenox | ice world | 124.8 | 0.0828 | 0.0768 | 0.00000665 | 0 | 0 | 0 | 1 | 0.00597 |  |
 | Kenox 2.34 | ice world | 227.5 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Kenox 2.346 | ice world | 232.4 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -219,6 +219,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 6d677e7287f3ff1f60c84727ed5b2f58dd1dee5a86da952226e605ed2a60ae02 |
-| with ages and stars | bc4e6ed1417fd165af498cec1285f27356c5cd66fa363e0698a39af763aaa572 |
+| sketches | 411f8118c273ea1645bb2396e305eadef994c4e57bc8248d91fd51544c2a781f |
+| with ages and stars | ad22128f0b3865996fb87f4822da6310e476a195559691e052b5232f440f352d |
 | solar runs | e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee |

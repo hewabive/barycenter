@@ -6,7 +6,7 @@ Read when judging or refitting a rule of life. The living Earth's rows stand in 
 
 In `life.test.ts`, on an Earth under the Sun at 4.5 billion years:
 
-- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years, lifeless, and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16 within a million years, open by vents under ice and open water alike. "oxygenic life begins at the same time": lifeless, at 30, 2 and 0.5, within a million years at both; living, at 0.5, a few hundred million years apart, its freezes after 2.2 a step long at least (to do, issue #45; computed here).
+- "life begins at the same time however finely": at 10^3, 10, 1 and 0.3 a billion years, lifeless, and the drawn rate the origin agrees at detail 8 (`SETTLED`) and 16 within a million years, open by vents under ice and open water alike. "oxygenic life begins at the same time": lifeless, at 30, 2 and 0.5, within a million years at both; living, at 0.5, within a million years too, though a freeze a step long can part them (issue #45; computed here).
 - "a quick rate starts life soon", lifeless, at detail 8: at 10^3 within 10 million years of its last opening; at 10^-3 none in 4 billion.
 - "life ends when its water dries ...": on the first dry or hot step, exact; a frozen sea keeps life; at 10^3 it begins again in the next window's first step.
 - "life may begin on a growing body ...": it ends at the impact finishing it and begins again after the 20 million years its steam takes, exact; "an impact that melts the crust ..." ends it in its step; "life passes an impact that boils its sea ..." keeps it and draws oxygenic life again; one under the top 200 m changes nothing.

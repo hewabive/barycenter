@@ -386,14 +386,17 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const below = Math.max(0, after - shared.paid - shared.aloft);
   const taken = step.melt === null ? 0 : below;
   const staying = bath > 0 ? pool / bath : 1;
+  const vented = 0.5 * given.volcanic * span;
+  const bathed = taken + (step.melt === null ? 0 : vented);
+  const kept = (step.melt === null ? vented : 0) + 0.5 * given.serpentine * span;
   return {
     ledger: {
       time: step.time,
       freed: Math.max(ledger.freed, step.freed),
       oxygen: shared.aloft,
       dissolved: below - taken,
-      magma: staying * taken,
-      rock: rock + (1 - staying) * taken + sunk,
+      magma: staying * bathed,
+      rock: rock + (1 - staying) * bathed + kept + sunk,
       pool,
       ferric,
       flows: now,

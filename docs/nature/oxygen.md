@@ -15,16 +15,19 @@ In mol a year of hydrogen and of oxygen.
 - Kept each step (`Ledger`). Five sources reduce: melt O2, serpentine O3, crust O4, the organic store heated (`organic.md` L5) and sulfur `sulfur.md` O6, laid by a sea as sulfate or pyrite. The store takes an oxygen a carbon it weathers, at the step's oxygen (L5).
 - Air and sea oxygen takes first the reducing gas, half a molecule a hydrogen, save where oxygenic life takes it (`oxygenic.md` L7), then lava (O11), then life's methane, two for each burnt, one for each whose hydrogen escapes (`methane.md` M2, M5) as the store weathers; the rest stays, lost with the heavy air (`air-escape.md` A3). An open sea shares it (`sinks.md` O10), molten ground `sinks.md` O7 to O9.
 - Reducing gas over that is hydrogen (O12) and rock's methane (`methane.md` M6).
+- The interior gains what lava (O11) and molten rock (`sinks.md` O7) take and what the reducing gas asks, the gas's whether the air pays for it or it escapes (Krissansen-Totton and others 2021, equation 70 and Text B). Each source keeps what its gas leaves: melt as O2 says, serpentine in the mantle (O3), crust in its iron (O5), the organic store as the carbon it loses (`organic.md` L5); sulfur's is not followed (`sulfur.md` O6).
 - O2, O3, `sulfur.md` O6, O11 and `organic.md` L5's land read as sea the walk's water on the ground, none under steam (Krissansen-Totton and others 2021, A.5, A.11 to A.13; Warren and Kite 2023, equation 18).
 
 ### O2 Gas of the melt (`givenOf`, `ventedOxygenOf`, `reducingVentedOf`)
 
 - Hydrogen and carbon monoxide as `gases.md` G7 splits them, the monoxide from the mantle's carbon, not what plates bring up (chosen for play).
 - At the vent its gas is 0.76, 0.37 and 0.18 decades less oxidized at 1, 20 and 100 bar, none from 400 down, at every redox, as the monoxide over dioxide of Gaillard and others (2011, Table S1; `VENT_MONOXIDE`, `VENT_DIOXIDE`; derived here); straight in log pressure, as at 1 bar below (chosen for play). It leaves at the sea floor or the air in the surface's shares (their Figure S1), the melt below as what erupts (chosen for play; `evidence/gases.md` E15).
+- It leaves half an oxygen molecule for each hydrogen and monoxide (Krissansen-Totton and others 2021, equation 43) in its source (O1): the mantle, or over molten ground the melt, as that shares the air's (`sinks.md` O8).
 
 ### O3 Serpentine (`SERPENTINE`)
 
 - Hydrogen of rock the sea serpentinizes under plates, crust made times share under sea: 1.2·10^12 a year for the 8.9·10^13 kg (`EARTH_MELT`) an Earth makes under 0.7134 (`EARTH_SEA`) of sea, 10^7 mol a year a kilometer of ridge, both flanks, over 61 000 km (Worman and others 2016, section 5). None under a still lid (chosen for play). A sixteenth is methane (`methane.md` M6).
+- Each hydrogen leaves two iron ferric, half an oxygen molecule (Krissansen-Totton and others 2021, equation 61), kept in the mantle (O1) as their one interior keeps the oxidation of hydration (their equations 69 and 70); the choice rests on them. Which rock of the lithosphere Worman and others (2016) serpentinize, mantle or crust (O5), is unchecked.
 
 ### O4 Crust buried and heated (`METAMORPHIC`)
 
@@ -52,12 +55,12 @@ In mol a year of hydrogen and of oxygen.
 
 In `heat.test.ts`, "the gas of a mantle is more reduced": hydrogen over water 1.6 to 2.1 times at 1 bar its value at 100 (Gaillard and others 2011). "crust is heated": 0.95 to 1 of melt over a life.
 
-In `life.test.ts`, the lone Earth and free Venus of 3.36 oceans: no sea under steam over 647 K or more, a flooded sea's share up to 0.003 over; crust sunk, held and made balance to 10^-9 a step; a life's sunk at detail 1 and 8 differs no more than their walks (computed here); the Venus's crust gas as its books.
+In `life.test.ts`, the lone Earth and free Venus of 3.36 oceans: no sea under steam over 647 K or more, a flooded sea's share up to 0.003 over; crust sunk, held and made balance to 10^-9 a step; "the redox of oxygen, iron and hydrogen stays in the books", to the settle's width and 10^-9 a step; a life's sunk at detail 1 and 8 differs no more than their walks (computed here); the Venus's crust gas as its books.
 
 In `redox.test.ts`:
 
 - serpentine and metamorphism of an Earth, and of the lone Earth now (`life.test.ts`), 4 percent, fresh crust 3 to 5 times as much; hydrogen of 10^12 mol a year 1.4 to 1.7·10^-4 of the air.
-- lava on land 0.003 to 0.005 (O11); crust gas and lava as its books to the settle's width; crust sunk keeps its oxygen to 10^-12, its step's books to 10^-9; an Earth buries the oxygen of 0.5 to 1 of the 12·10^3 kg/s of ferric iron subducted (Lécuyer and Ricard 1999, as Wordsworth and others 2018 give it), the half chosen for play.
+- lava on land 0.003 to 0.005 (O11); crust gas and lava as its books to the settle's width; crust sunk keeps its oxygen to 10^-12, its step's books to 10^-9; the gas that reduces leaves in its source what the air pays to 10^-12; the crust an Earth sinks takes down the oxygen of 0.5 to 1 of the 12·10^3 kg/s of ferric iron subducted (Lécuyer and Ricard 1999, as Wordsworth and others 2018 give it), the half chosen for play.
 
 Elsewhere:
 

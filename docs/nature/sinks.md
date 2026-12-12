@@ -14,8 +14,8 @@ The oxygen of the air that molten rock and the sea take and give back, and which
 
 - The ground is molten in its last magma ocean, under its last impact's steam (`growth.md`, `magmaAt`); else, an impact's heat gone within a million years (Zahnle and others 2007), while the walk's is as hot as rock starts melting (`rock.md`, "When rock melts"): under steam at a step's start, dry the step before's.
 - Through that ocean all rock takes part, as its carbon (`carbon.md` C2); else all above where its adiabat, from the hotter of mantle and ground, meets that melting point at the pressure on its ground and of its rock alone above, wet to its foot under steam (Schaefer and others 2016, equation 16; Krissansen-Totton and others 2021, A.2 and Text D), a mantle never over 2000 K (`ROCK_MOLTEN`) nor, cooled under steam, cooler than its ground (chosen for play): shares in E3.
-- Melt a step makes (`gases.md` G3) takes part and takes its oxygen down (chosen for play). Rock that freezes keeps its oxygen; rock melting again brings the solid rock's mean (Krissansen-Totton and others 2021, in their code).
-- The oxygen of its magma and sunk crust (`oxygen.md` O5) spreads through all its rock (Krissansen-Totton and others 2021, section 2); its gas (`gases.md` G6) takes the redox at which melt at 1473 K holds that ferric (`redoxHeld`; Wordsworth and others 2018, Figure 14). The melt gives back next step the air's oxygen a step loses to space (chosen for play).
+- Melt a step makes (`gases.md` G3) takes part, with the oxygen its gas leaves (`oxygen.md` O2), and takes its oxygen down (chosen for play). Rock that freezes keeps its oxygen; rock melting again brings the solid rock's mean (Krissansen-Totton and others 2021, in their code).
+- The oxygen of its magma, sunk crust (`oxygen.md` O5) and what its gas and serpentine leave (`oxygen.md` O1) spreads through all its rock (Krissansen-Totton and others 2021, section 2); its gas (`gases.md` G6) takes the redox at which melt at 1473 K holds that ferric (`redoxHeld`; Wordsworth and others 2018, Figure 14). The melt gives back next step the air's oxygen a step loses to space (chosen for play).
 
 ### O9 Gas that reduces over a melt (`oxygenShared`)
 
@@ -35,10 +35,6 @@ In `oxygen.test.ts`, by first words:
 - "a mantle is molten from its ground": 0.07 to 0.11 of an Earth at 2000 K, 0.4 to 0.8 at 2300, all at 2700. "all the iron of the mantle": 28 to 30 oceans. "the melt of Elral's steam twin" (`life.test.ts`): what its coarse step moves, or 2·10^-3 (chosen for play).
 - "air and melt share", "rock that freezes", "a sea that boils": oxygen kept to 10^-6 and 10^-9 of what is given. "a mantle that has taken oxygen": 10^-9 of a decade.
 - "water holds the oxygen": 10^-3 of the logarithm; 1.135 ± 0.01 under 100 bar. "warm water freezes": 10^-3. "a sea as wide as seventy": 0.45 to 0.6 of the oxygen aloft.
-
-## Known wrong
-
-- Reducing gas leaves no oxidation in its source (O8), as Krissansen-Totton and others (2021, equation 70) book: about 2·10^12 now from a lifeless Earth's melt and serpentine (E1). Issue #279.
 
 ## Left out
 

@@ -1646,7 +1646,7 @@ export function shaped(
     if (carbon !== null) {
       books.hoard = carbon.hoard;
       for (const audit of audits) {
-        audit(books.hoard, breath);
+        audit(books.hoard, breath, books.ledger);
       }
     }
     if (breath !== null) {

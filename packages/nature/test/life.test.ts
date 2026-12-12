@@ -45,9 +45,12 @@ import {
   CRUST_FERRIC,
   CRUST_IRON,
   EMPTY_LEDGER,
+  type Ledger,
   metamorphicOf,
+  PYRITE_OXYGEN,
   reductantsOf,
   SETTLE_HALVINGS,
+  SULFATE_HYDROGEN,
 } from "../src/redox.ts";
 import { trim } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
@@ -78,14 +81,16 @@ const fine = probeOf({ ...EARTH, detail: SETTLED });
 const finest = probeOf({ ...EARTH, detail: 2 * SETTLED });
 const breathed = (probe: Probe) => {
   const breaths: Breath[] = [];
-  const audit = (_: Hoard, breath: Breath | null) => {
+  const starts: Ledger[] = [];
+  const audit = (_: Hoard, breath: Breath | null, start: Ledger) => {
     if (breath !== null) {
       breaths.push(breath);
+      starts.push(start);
     }
   };
   audits.push(audit);
   try {
-    return { body: probeOf(probe), breaths };
+    return { body: probeOf(probe), breaths, starts };
   } finally {
     audits.splice(audits.indexOf(audit), 1);
   }
@@ -200,9 +205,7 @@ test("oxygenic life begins at the same time however finely the past is followed,
   }
 });
 
-test("oxygenic life begins at the same time on a living Earth however finely its past is followed, from the settled detail", {
-  todo: "at a rate of 0.5 a billion years it begins at 2.849 billion years at detail 8 and 3.029 at 16, as the freeze cycles of the living Earth after its own onset at 2.2 last at least a step each: issue #45, evidence/life.md",
-}, () => {
+test("oxygenic life begins at the same time on a living Earth however finely its past is followed, from the settled detail", () => {
   const [coarse, finer] = [fine, finest].map((body) => oxygenicOf(body, 0.5));
   assert.ok(coarse !== null && finer !== null);
   const step = spanAt(pastOf(fine), coarse);
@@ -812,6 +815,53 @@ test("the gas the crust of the free Venus of 3.36 oceans gives off in each step 
       const off = Math.abs(oxidized - 2 * gas);
       assert.ok(off <= width, `${time / MYR} Myr: ${off} over ${width}`);
     }
+  }
+});
+
+test("the redox of oxygen, iron and hydrogen stays in the books of the lone Earth and the free Venus of 3.36 oceans in each step at detail 1 and 8: what air, sea, melt, mantle and crust hold moves by what lost water frees and the gas that reduces leaves unpaid, less what sulfur, the organic store, burning and weathering take, to the settle's width", () => {
+  const crustOxygenOf = (crust: number, ferric: number) =>
+    (Math.max(0, crust) * CRUST_IRON * (ferric - CRUST_FERRIC)) / IRON_WEIGHT / 4;
+  const heldOf = ({ oxygen, dissolved, magma, rock, flows, ferric }: Ledger) =>
+    oxygen + dissolved + magma + rock + crustOxygenOf(flows.crust, ferric);
+  for (const breathing of [loneCoarse, lone, freeVenus, freeVenusSettled]) {
+    let source = 0;
+    for (const [at, breath] of breathing.breaths.entries()) {
+      const start = breathing.starts[at];
+      const { ledger, given } = breath;
+      const span = ledger.time - start.time;
+      assert.equal(breath.lived, null);
+      const passed = Math.max(
+        Math.max(0, start.flows.crust) + Math.max(0, ledger.flows.melted - start.flows.melted),
+        Math.max(0, ledger.flows.crust),
+      );
+      const width = (1 - Math.min(start.ferric, CRUST_FERRIC)) / 2 ** SETTLE_HALVINGS;
+      const rate =
+        span > 0 && given.metamorphic > 0
+          ? (ledger.flows.metamorphosed - start.flows.metamorphosed) / span
+          : 0;
+      const settling =
+        (passed * CRUST_IRON * width) / IRON_WEIGHT / 4 +
+        0.5 *
+          span *
+          (metamorphicOf(rate, ledger.ferric - width) - metamorphicOf(rate, ledger.ferric + width));
+      const freed = (ledger.freed - start.freed) / (2 * 0.016);
+      const unpaid =
+        PYRITE_OXYGEN * breath.pyrite * span +
+        2 * breath.methane * span +
+        0.5 * breath.spare * span;
+      const taken =
+        0.5 * (given.sulfur + given.organic) * span +
+        0.5 * SULFATE_HYDROGEN * breath.sulfur * span +
+        (breath.burning + breath.weathered) * span;
+      const moved = heldOf(ledger) - heldOf(start);
+      const off = Math.abs(moved - (freed + unpaid - taken));
+      const scale = heldOf(ledger) + heldOf(start) + freed + unpaid + taken;
+      const allowed = settling + 1e-9 * scale;
+      assert.ok(off <= allowed, `${ledger.time / MYR} Myr: ${off} over ${allowed}`);
+      const gas = 0.5 * (given.volcanic + given.serpentine) * span;
+      source = gas > 0 ? Math.max(source, gas / allowed) : source;
+    }
+    assert.ok(source > 1e3, `${source}`);
   }
 });
 

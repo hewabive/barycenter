@@ -398,7 +398,7 @@ test("crust that sinks takes the oxygen it took down to its mantle, and none is 
   }
 });
 
-test("an Earth buries the oxygen of 0.5 to 1 of the ferric iron Lécuyer and Ricard find subducted", () => {
+test("the crust an Earth sinks takes down the oxygen of 0.5 to 1 of the ferric iron Lécuyer and Ricard find subducted", () => {
   const step = {
     ...DRY,
     plates: true,
@@ -415,10 +415,45 @@ test("an Earth buries the oxygen of 0.5 to 1 of the ferric iron Lécuyer and Ric
     ...step,
     time: 2 * SPAN,
     flows: { ...made.flows, renewed: 1, melted: 2 * MADE, metamorphosed: 2 * MADE },
-  }).ledger;
+  });
+  const sunk = crustOxygen(buried.sinking * SPAN, buried.ledger.ferric);
   const subducted = (12e3 / IRON_WEIGHT / 4) * YEAR;
-  const share = ((buried.rock / SPAN) * YEAR) / subducted;
+  const share = ((sunk / SPAN) * YEAR) / subducted;
   assert.ok(between(share, 0.5, 1), `${share}`);
+});
+
+test("the gas that reduces leaves its oxygen in its source, as much as the air pays for it: the melt's and serpentine's in the mantle, and over molten ground the melt's in the melt that gives it, to 10^-12", () => {
+  const near = (value: number, wanted: number) =>
+    Math.abs(value - wanted) <= 1e-12 * Math.abs(wanted);
+  const step = {
+    ...DRY,
+    plates: true,
+    sea: 1,
+    floor: 2e8,
+    volcanic: TERA,
+    time: SPAN,
+    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE },
+  };
+  const solid = breathOf(AIRED, step);
+  const gas = 0.5 * (solid.given.volcanic + solid.given.serpentine) * SPAN;
+  assert.ok(solid.given.volcanic > 0 && solid.given.serpentine > 0);
+  assert.equal(reducingOf(solid.given), solid.given.volcanic + solid.given.serpentine);
+  assert.equal(solid.sulfur, 0);
+  const paid = AIRED.oxygen - solid.ledger.oxygen - solid.ledger.dissolved;
+  assert.ok(near(paid, gas), `${paid / gas}`);
+  assert.equal(solid.ledger.magma, 0);
+  assert.ok(near(solid.ledger.rock, gas), `${solid.ledger.rock / gas}`);
+  const pool = 0.1 * DRY.mantle;
+  const molten = breathOf(EMPTY_LEDGER, {
+    ...step,
+    plates: false,
+    melt: { heat: 2000, mass: pool, ferric: laidFerric(EARTH_REDOX) },
+  });
+  const vented = 0.5 * molten.given.volcanic * SPAN;
+  assert.ok(vented > 0 && molten.given.serpentine === 0);
+  const { magma, rock } = molten.ledger;
+  assert.ok(near(magma + rock, vented), `${(magma + rock) / vented}`);
+  assert.ok(near(magma, (pool / (pool + MADE)) * vented), `${magma / vented}`);
 });
 
 test("crust that leaves the crust takes its oxygen to the mantle, the crust made in its step among it, and oxygen, iron and crust stay in the books", () => {

@@ -42,4 +42,4 @@ export interface Books {
   mantle: Mantle | null | undefined;
 }
 
-export const audits: ((hoard: Hoard, breath: Breath | null) => void)[] = [];
+export const audits: ((hoard: Hoard, breath: Breath | null, ledger: Ledger) => void)[] = [];
