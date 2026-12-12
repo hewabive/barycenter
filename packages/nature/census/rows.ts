@@ -1,7 +1,11 @@
+import { mixedOf } from "../src/architecture.ts";
 import { cloudOf, elementsOf, type Mixture, SUN_MIXTURE } from "../src/cloud.ts";
 import {
+  anomalyOf,
   type Body,
   classOf,
+  courseOf,
+  createRandom,
   EARTH_LIGHT,
   EARTH_MASS,
   GIGAYEAR,
@@ -10,6 +14,7 @@ import {
   moltenOf,
   openOf,
   type Physics,
+  planeOf,
   type Sketch,
   STAR_LEAST,
   shareOf,
@@ -21,11 +26,28 @@ import { rockHeatAt } from "../src/interior.ts";
 import { heldOf, moleShareOf, partialOf } from "../src/physics.ts";
 import { ironOf } from "../src/solids.ts";
 import { withinOf } from "../src/stars.ts";
-import { GASES, type Gas } from "../src/types.ts";
+import { GASES, type Gas, type Vector } from "../src/types.ts";
 import { pairsCount, pairsEmpty } from "./pairs.ts";
 import { TARGET_ROWS } from "./targets.ts";
 
+export interface Sky {
+  lean: number;
+  apart: number;
+}
+
+export interface Mate {
+  physics: Physics;
+  orbit: number;
+  apart: number;
+}
+
+export interface Sighted {
+  sky: Map<Physics, Sky>;
+  mates: Map<Physics, Mate[]>;
+}
+
 export interface Seen {
+  sighted: Sighted;
   physics: Physics;
   iron: number;
   stone: number;
@@ -45,11 +67,14 @@ interface Row {
 
 export interface BodyRow extends Row {
   holds: (seen: Seen) => boolean;
+  weighs?: (seen: Seen) => number;
 }
 
 export interface SystemRow extends Row {
   with: string | null;
 }
+
+const WEIGHT_UNIT = 1e6;
 
 export type Tally = Record<string, number>;
 
@@ -529,13 +554,81 @@ export const BODY_ROWS: BodyRow[] = [
 
 export const ROWS: Row[] = [...SYSTEM_ROWS, ...BODY_ROWS];
 
+const WEIGHTS = new Map(
+  BODY_ROWS.flatMap(({ id, weighs }) => (weighs === undefined ? [] : [[id, weighs] as const])),
+);
+
+export function countOf(id: string, tally: Tally): string {
+  return WEIGHTS.has(id)
+    ? (tally[id] / WEIGHT_UNIT).toFixed(1)
+    : String(tally[id]).replace(/\B(?=(\d{3})+$)/g, " ");
+}
+
 function childrenOf(system: Sketch, parent: number): Physics[] {
   return system.bodies
     .filter((body) => body.parent === parent && body.shared === null)
     .map(({ physics }) => physics);
 }
 
-export function seenOf(system: Sketch, body: Body, cloud: Mixture = SUN_MIXTURE): Seen {
+const SIGHT = 7;
+
+function dot(one: Vector, other: Vector): number {
+  return one.x * other.x + one.y * other.y + one.z * other.z;
+}
+
+export function sightOf(seed: number): Vector {
+  const random = createRandom(mixedOf(seed, SIGHT));
+  const up = 2 * random.next() - 1;
+  const turn = 2 * Math.PI * random.next();
+  const across = Math.sqrt(1 - up * up);
+  return { x: across * Math.cos(turn), y: up, z: across * Math.sin(turn) };
+}
+
+export function sightedOf(system: Sketch): Sighted {
+  const sight = sightOf(system.bodies[0]?.seed ?? 0);
+  const sky = new Map<Physics, Sky>();
+  for (const body of system.bodies) {
+    const facing = dot(planeOf(body), sight);
+    const place = courseOf(body, anomalyOf(body, 0), true);
+    const toward = dot(place, sight);
+    sky.set(body.physics, {
+      lean: Math.sqrt(Math.max(0, 1 - facing * facing)),
+      apart: Math.sqrt(Math.max(0, dot(place, place) - toward * toward)),
+    });
+  }
+  const mates = new Map<Physics, Mate[]>();
+  for (const body of system.bodies) {
+    if (!starborn(body.physics)) {
+      continue;
+    }
+    const below = system.bodies
+      .filter(({ parent, shared }) => parent === body.id && shared === null)
+      .map(({ physics }) => ({
+        physics,
+        orbit: physics.orbit,
+        apart: sky.get(physics)?.apart ?? physics.orbit,
+      }));
+    const above =
+      body.parent === null
+        ? []
+        : [
+            {
+              physics: system.bodies[body.parent].physics,
+              orbit: body.physics.orbit,
+              apart: sky.get(body.physics)?.apart ?? body.physics.orbit,
+            },
+          ];
+    mates.set(body.physics, [...below, ...above]);
+  }
+  return { sky, mates };
+}
+
+export function seenOf(
+  system: Sketch,
+  body: Body,
+  cloud: Mixture = SUN_MIXTURE,
+  sighted: Sighted = sightedOf(system),
+): Seen {
   const hostOf = ({ parent }: Body) => (parent === null ? null : system.bodies[parent]);
   const own = hostOf(body);
   let host = own;
@@ -544,6 +637,7 @@ export function seenOf(system: Sketch, body: Body, cloud: Mixture = SUN_MIXTURE)
   }
   const lit = own !== null && starborn(own.physics);
   return {
+    sighted,
     physics: body.physics,
     iron: cloud.iron,
     stone: ironOf(elementsOf(cloud)),
@@ -567,15 +661,21 @@ export function rowsHeldBy(seen: Seen): Set<string> {
 }
 
 export function tallyOf(seeds: number[], layout: LaidFrom = "process"): Tally {
-  const tally: Tally = { ...Object.fromEntries(ROWS.map(({ id }) => [id, 0])), ...pairsEmpty() };
+  const tally: Tally = {
+    ...Object.fromEntries(ROWS.map(({ id }) => [id, 0])),
+    ...pairsEmpty(),
+  };
   for (const seed of seeds) {
     const system = sketchSystem(seed, { star: null, layout });
     const cloud = cloudOf(seed);
-    pairsCount(system, tally);
+    const sighted = sightedOf(system);
+    pairsCount(system, tally, sighted);
     const met = new Set<string>();
     for (const body of system.bodies) {
-      for (const id of rowsHeldBy(seenOf(system, body, cloud))) {
-        tally[id] += 1;
+      const seen = seenOf(system, body, cloud, sighted);
+      for (const id of rowsHeldBy(seen)) {
+        const weighs = WEIGHTS.get(id);
+        tally[id] += weighs === undefined ? 1 : Math.round(WEIGHT_UNIT * weighs(seen));
         met.add(id);
       }
     }

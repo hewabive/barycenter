@@ -1,7 +1,7 @@
 import type { LaidFrom } from "../src/index.ts";
 import { digestOf } from "./digest.ts";
 import { pairsSheet } from "./pairs.ts";
-import { ROWS, type Tally } from "./rows.ts";
+import { countOf, ROWS, type Tally } from "./rows.ts";
 
 export const SHEETS: Record<LaidFrom, string> = {
   process: "docs/generated/census.md",
@@ -48,14 +48,10 @@ export function headOf(
   );
 }
 
-function spaced(count: number): string {
-  return String(count).replace(/\B(?=(\d{3})+$)/g, " ");
-}
-
 export function sheetOf(head: string, tally: Tally): string {
   const lines = ROWS.map(({ id, of, says }) => {
-    const base = of === null ? "" : `${spaced(tally[of])} \`${of}\``;
-    return `| \`${id}\` | ${spaced(tally[id])} | ${base} | ${says} |`;
+    const base = of === null ? "" : `${countOf(of, tally)} \`${of}\``;
+    return `| \`${id}\` | ${countOf(id, tally)} | ${base} | ${says} |`;
   });
   return [
     head,

@@ -12,10 +12,14 @@ import {
   rowsHeldBy,
   SYSTEM_ROWS,
   seenOf,
+  sightedOf,
+  sightOf,
   summed,
   tallyOf,
 } from "../census/rows.ts";
 import { headOf, seedsOf, sheetOf } from "../census/sheet.ts";
+import { ASTRONOMICAL_UNIT, STAR_LEAST, SUN_MASS, starborn, withinOf } from "../src/index.ts";
+import { holdOf } from "../src/physics.ts";
 import { sketched } from "./systems.ts";
 
 const SEEDS = [36, 81, 92, 371];
@@ -106,9 +110,8 @@ test("a body falls in one bin of a target at most, and a pair in one of each", (
       ["0.03", "0.1", "0.4", "1.3", "4.6", "16"].map((key) => `giants-sun-${key}`),
       false,
     ],
-    ["pairs", ["1", "1.5", "2", "3"].map((key) => `pairs-ratio-${key}`), true],
+    ["stars-m", ["light", "heavy"].map((key) => `stars-m-${key}`), true],
     ["pairs", ["10", "20", "wide"].map((key) => `pairs-hill-${key}`), true],
-    ["fgk", ["1", "2", "4"].map((key) => `fgk-inner-${key}`), false],
   ];
   for (const seed of SEEDS) {
     const system = sketched(seed, { star: null });
@@ -122,6 +125,67 @@ test("a body falls in one bin of a target at most, and a pair in one of each", (
       }
     }
   }
+});
+
+test("the sight of a system follows its seed and falls evenly over the sky", () => {
+  const count = 4000;
+  const sights = Array.from({ length: count }, (_, at) => sightOf(at + 1));
+  assert.deepEqual(sightOf(17), sights[16]);
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / count;
+  for (const { x, y, z } of sights) {
+    assert.ok(Math.abs(x * x + y * y + z * z - 1) < 1e-12);
+  }
+  assert.ok(Math.abs(mean(sights.map(({ y }) => y))) < 0.03);
+  assert.ok(Math.abs(mean(sights.map(({ y }) => Math.abs(y))) - 0.5) < 0.02);
+  assert.ok(Math.abs(mean(sights.map(({ y }) => Math.sqrt(1 - y * y))) - Math.PI / 4) < 0.02);
+});
+
+test("a body is seen with no more than its mass and no farther from its star on the sky than in space", () => {
+  for (const seed of SEEDS) {
+    const system = sketched(seed, { star: null });
+    const sighted = sightedOf(system);
+    assert.deepEqual(sightedOf(system).sky, sighted.sky);
+    for (const { name, parent, physics } of system.bodies) {
+      const sky = sighted.sky.get(physics);
+      assert.ok(sky !== undefined && sky.lean >= 0 && sky.lean <= 1, name);
+      if (parent !== null) {
+        assert.ok(sky.apart <= physics.orbit * (1 + physics.stretch) * (1 + 1e-9), name);
+      }
+    }
+  }
+});
+
+test("an M dwarf is surveyed for giants only when every other star leaves 30 AU round it stable, as Montet and others (2014) choose", () => {
+  assert.ok(Math.abs((30 * ASTRONOMICAL_UNIT) / holdOf(0.5, 0.5) / ASTRONOMICAL_UNIT - 250) < 25);
+  let mated = 0;
+  for (const seed of SEEDS) {
+    const system = sketched(seed, { star: null });
+    const sighted = sightedOf(system);
+    for (const body of system.bodies) {
+      const { physics } = body;
+      const suns = physics.mass / SUN_MASS;
+      if (
+        !starborn(physics) ||
+        withinOf(physics)?.stage !== "prime" ||
+        suns < 0.1 ||
+        suns >= 0.64
+      ) {
+        continue;
+      }
+      const mates = (sighted.mates.get(physics) ?? []).filter(
+        (mate) => starborn(mate.physics) && mate.physics.mass >= STAR_LEAST,
+      );
+      mated += mates.length > 0 ? 1 : 0;
+      const settled = mates.every(
+        (mate) =>
+          holdOf(mate.physics.mass / (physics.mass + mate.physics.mass), 0.5) * mate.orbit >=
+          30 * ASTRONOMICAL_UNIT,
+      );
+      const held = rowsHeldBy(seenOf(system, body, undefined, sighted));
+      assert.equal(held.has("stars-m"), settled, `seed ${seed}, ${body.name}`);
+    }
+  }
+  assert.ok(mated > 0);
 });
 
 test("the counts of parts of a set add up to those of the whole", () => {

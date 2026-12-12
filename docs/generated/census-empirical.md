@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` b44948e007ddb2ab, by the rows of `packages/nature/census` ae866c4c9e7bbb78: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` b44948e007ddb2ab, by the rows of `packages/nature/census` b98b3c4cd15a8b6d: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -93,58 +93,57 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` b44948e007dd
 | `stars-subgiant` | 13 | 1 985 `stars` | Those whose class is a subgiant of any shade. |
 | `stars-prime` | 1 702 | 1 985 `stars` | Those in their prime, on the main sequence. |
 | `suns` | 237 | 1 702 `stars-prime` | Those of 0.8 to 1.25 Suns. |
-| `suns-giant` | 13 | 237 `suns` | Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on. |
-| `suns-hot` | 0 | 237 `suns` | Those with a planet of 0.1 Jupiters to 13 on an orbit shorter than 10 days. |
+| `suns-giant` | 10 | 237 `suns` | Those with a body of M sin i under 13 Jupiters inside 2.5 AU that moves them by more than 20 m/s along the sight. |
+| `suns-hot` | 0 | 237 `suns` | Those with a body of M sin i from 0.1 to 13 Jupiters on an orbit shorter than 10 days. |
 | `suns-poor` | 124 | 237 `suns` | Those with [Fe/H] from −0.5 to 0. |
 | `suns-rich` | 20 | 237 `suns` | Those with [Fe/H] from +0.25 to +0.5. |
-| `suns-fischer` | 9 | 237 `suns` | Those with a planet on an orbit shorter than 4 years that moves them by more than 30 m/s, seen edge on. |
-| `suns-fischer-poor` | 1 | 9 `suns-fischer` | Those with [Fe/H] from −0.5 to 0. |
-| `suns-fischer-rich` | 2 | 9 `suns-fischer` | Those with [Fe/H] from +0.25 to +0.5. |
+| `suns-fischer` | 8 | 237 `suns` | Those with a body of M sin i under 13 Jupiters on an orbit shorter than 4 years that moves them by more than 30 m/s along the sight. |
+| `suns-fischer-poor` | 1 | 8 `suns-fischer` | Those with [Fe/H] from −0.5 to 0. |
+| `suns-fischer-rich` | 2 | 8 `suns-fischer` | Those with [Fe/H] from +0.25 to +0.5. |
 | `stars-light` | 568 | 1 702 `stars-prime` | Those of 0.2 to 0.6 Suns. |
-| `stars-light-giant` | 19 | 568 `stars-light` | Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on. |
-| `stars-heavy` | 176 | 1 702 `stars-prime` | Those of 1.3 to 1.9 Suns. |
-| `stars-heavy-giant` | 11 | 176 `stars-heavy` | Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on. |
-| `stars-surveyed` | 1 272 | 1 702 `stars-prime` | Those of 0.2 to 5 Suns. |
-| `stars-surveyed-dwarf` | 30 | 1 272 `stars-surveyed` | Those with a body of 13 to 80 Jupiters from 10 to 100 AU, born as a star or in the disk. |
-| `stars-imaging` | 230 | 1 272 `stars-surveyed` | Those of 1.5 to 5 Suns. |
-| `stars-imaging-far` | 2 | 230 `stars-imaging` | Those with a planet of 5 to 13 Jupiters from 10 to 100 AU. |
-| `stars-m` | 907 | 1 702 `stars-prime` | Those of 0.1 to 0.64 Suns. |
-| `stars-m-giant` | 21 | 907 `stars-m` | Those with a planet of 1 to 13 Jupiters inside 20 AU. |
+| `stars-light-giant` | 16 | 568 `stars-light` | Those with a body of M sin i under 13 Jupiters inside 2.5 AU that moves them by more than 20 m/s along the sight. |
+| `stars-heavy` | 6 | 1 985 `stars` | Those of 1.3 to 2.0 Suns whose class is a subgiant. |
+| `stars-heavy-giant` | 0 | 6 `stars-heavy` | Those with a body of M sin i under 13 Jupiters inside 2.5 AU that moves them by more than 20 m/s along the sight. |
+| `stars-surveyed` | 916 | 1 702 `stars-prime` | Those of 0.2 to 5 Suns with no other star giving a hundredth of their light or more 0.02 to 3 arcseconds from them on the sky at 45.2 parsecs. |
+| `stars-surveyed-weighed` | 2411.2 | 916 `stars-surveyed` | Those weighed each by their mass over 1.75 Suns to the power −0.85, as equation 7 of Nielsen and others (2019) weighs brown dwarfs by the mass of their star. |
+| `stars-imaging` | 173 | 916 `stars-surveyed` | Those of 1.5 to 5 Suns. |
+| `stars-m` | 540 | 1 702 `stars-prime` | Those of 0.1 to 0.64 Suns whose every other star leaves an orbit of 30 AU round them stable by Holman and Wiegert (1999) at a stretch of 0.5. |
+| `stars-m-light` | 421 | 540 `stars-m` | Those of 0.41 Suns or less. |
+| `stars-m-light-giant` | 7 | 421 `stars-m-light` | Those with a planet of 1 to 13 Jupiters inside 20 AU. |
+| `stars-m-heavy` | 119 | 540 `stars-m` | Those of over 0.41 Suns. |
+| `stars-m-heavy-giant` | 10 | 119 `stars-m-heavy` | Those with a planet of 1 to 13 Jupiters inside 20 AU. |
 | `stars-low` | 1 016 | 1 702 `stars-prime` | Those of 0.088 to 0.71 Suns. |
 | `stars-low-hot` | 7 | 1 016 `stars-low` | Those with a planet of 0.6 to 2 Jupiter radii on an orbit of 1 to 10 days. |
-| `fgk` | 527 | 1 702 `stars-prime` | Those from 3900 to 7500 K. |
-| `fgk-inner-1` | 72 | 527 `fgk` | Those with one planet of 1 Earth radius or more on orbits shorter than 100 days. |
-| `fgk-inner-2` | 99 | 527 `fgk` | Those with two or three planets of 1 Earth radius or more on orbits shorter than 100 days. |
-| `fgk-inner-4` | 23 | 527 `fgk` | Those with four or more planets of 1 Earth radius or more on orbits shorter than 100 days. |
+| `fgk` | 368 | 1 702 `stars-prime` | Those from 3900 to 7500 K with no other star giving three quarters of their light or more. |
 | `hab` | 245 | 1 702 `stars-prime` | Those from 4800 to 6300 K. |
-| `lenses` | 1 190 | 1 702 `stars-prime` | Those of 0.1 to 1.1 Suns. |
+| `hab-alone` | 87 | 245 `hab` | Those with no other star. |
+| `lenses` | 797 | 1 702 `stars-prime` | Those of 0.1 to 1.1 Suns with no body of 0.03 of their mass or more, or that they are 0.03 of, at a separation on the sky of 0.1 to 10 times 8.1 AU times their mass in Suns. |
 | `planets` | 6 438 | 17 245 `bodies` | Bodies with iron, rock or ice in them under 13 Jupiters that circle a star, brown dwarf or remnant. |
-| `giants` | 270 | 6 438 `planets` | Planets of 30 to 6000 Earths. |
-| `giants-stretch-0` | 92 | 270 `giants` | Those with a stretch from 0 to 0.1. |
-| `giants-stretch-0.1` | 107 | 270 `giants` | Those with a stretch from 0.1 to 0.3. |
-| `giants-stretch-0.3` | 46 | 270 `giants` | Those with a stretch from 0.3 to 0.5. |
-| `giants-stretch-0.5` | 25 | 270 `giants` | Those with a stretch from 0.5 to 1. |
-| `giants-sun` | 55 | 270 `giants` | Those that circle a star in `suns`. |
-| `giants-sun-0.03` | 0 | 55 `giants-sun` | Those from 0.03 to 0.105 AU. |
-| `giants-sun-0.1` | 7 | 55 `giants-sun` | Those from 0.105 to 0.37 AU. |
-| `giants-sun-0.4` | 13 | 55 `giants-sun` | Those from 0.37 to 1.3 AU. |
-| `giants-sun-1.3` | 18 | 55 `giants-sun` | Those from 1.3 to 4.6 AU. |
-| `giants-sun-4.6` | 13 | 55 `giants-sun` | Those from 4.6 to 16 AU. |
-| `giants-sun-16` | 1 | 55 `giants-sun` | Those from 16 to 30 AU. |
-| `small-fgk` | 253 | 6 438 `planets` | Planets of 1 to 4 Earth radii on orbits of 0.5 to 128 days around a star in `fgk`. |
-| `small-fgk-1-0.5` | 23 | 253 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 0.5 to 8 days. |
-| `small-fgk-1-8` | 29 | 253 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 8 to 32 days. |
-| `small-fgk-1-32` | 36 | 253 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 32 to 128 days. |
-| `small-fgk-2-0.5` | 3 | 253 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 0.5 to 8 days. |
-| `small-fgk-2-8` | 39 | 253 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 8 to 32 days. |
-| `small-fgk-2-32` | 123 | 253 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 32 to 128 days. |
-| `hab-zone` | 70 | 6 438 `planets` | Planets of 0.5 to 1.5 Earth radii around a star in `hab` whose light, the mean over their orbit, lies between the runaway greenhouse of an Earth and the maximum greenhouse of Kopparapu and others (2014). |
-| `lenses-cold` | 392 | 6 438 `planets` | Planets around a star in `lenses` of 5·10^-5 to 0.03 of its mass whose half-axis over 8.1 AU times its mass in Suns, the separation of Suzuki and others (2016), is from 0.3 to 5. |
+| `imaged` | 2 | 6 438 `planets` | Planets of 5 to 13 Jupiters from 10 to 100 AU around a star in `stars-imaging`, each counted. |
+| `dwarfs` | 29 | 17 245 `bodies` | Bodies of 13 to 80 Jupiters from 10 to 100 AU around a star in `stars-surveyed`, born as a star or in the disk, each counted. |
+| `giants` | 308 | 17 245 `bodies` | Bodies but stars of 0.075 Suns or more around a star, brown dwarf or remnant, of M sin i from 30 to 6000 Earths. |
+| `giants-stretch-0` | 118 | 308 `giants` | Those with a stretch from 0 to 0.1. |
+| `giants-stretch-0.1` | 116 | 308 `giants` | Those with a stretch from 0.1 to 0.3. |
+| `giants-stretch-0.3` | 48 | 308 `giants` | Those with a stretch from 0.3 to 0.5. |
+| `giants-stretch-0.5` | 26 | 308 `giants` | Those with a stretch from 0.5 to 1. |
+| `giants-sun` | 54 | 308 `giants` | Those that circle a star in `suns`. |
+| `giants-sun-0.03` | 0 | 54 `giants-sun` | Those from 0.03 to 0.105 AU. |
+| `giants-sun-0.1` | 6 | 54 `giants-sun` | Those from 0.105 to 0.37 AU. |
+| `giants-sun-0.4` | 11 | 54 `giants-sun` | Those from 0.37 to 1.3 AU. |
+| `giants-sun-1.3` | 19 | 54 `giants-sun` | Those from 1.3 to 4.6 AU. |
+| `giants-sun-4.6` | 13 | 54 `giants-sun` | Those from 4.6 to 16 AU. |
+| `giants-sun-16` | 2 | 54 `giants-sun` | Those from 16 to 30 AU. |
+| `small-fgk` | 199 | 6 438 `planets` | Planets of 1 to 4 Earth radii on orbits of 0.5 to 128 days around a star in `fgk`. |
+| `small-fgk-1-0.5` | 16 | 199 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 0.5 to 8 days. |
+| `small-fgk-1-8` | 21 | 199 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 8 to 32 days. |
+| `small-fgk-1-32` | 29 | 199 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 32 to 128 days. |
+| `small-fgk-2-0.5` | 2 | 199 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 0.5 to 8 days. |
+| `small-fgk-2-8` | 34 | 199 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 8 to 32 days. |
+| `small-fgk-2-32` | 97 | 199 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 32 to 128 days. |
+| `hab-zone` | 69 | 6 438 `planets` | Planets of 0.5 to 1.5 Earth radii around a star in `hab` whose light at their half-axis lies between the runaway greenhouse of an Earth and the maximum greenhouse of Kopparapu and others (2014). |
+| `hab-zone-alone` | 37 | 69 `hab-zone` | Those whose star has no other star. |
+| `lenses-cold` | 321 | 6 438 `planets` | Planets around a star in `lenses` of 5·10^-5 to 0.03 of its mass whose separation on the sky over 8.1 AU times its mass in Suns, the separation of Suzuki and others (2016), is from 0.3 to 5. |
 | `pairs` | 2 222 | 6 438 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet next inside them around their star: each pair counted by its outer planet. |
-| `pairs-ratio-1` | 230 | 2 222 `pairs` | Those whose period over that of the inner one is from 1 to 1.5. |
-| `pairs-ratio-1.5` | 781 | 2 222 `pairs` | Those whose period over that of the inner one is from 1.5 to 2. |
-| `pairs-ratio-2` | 724 | 2 222 `pairs` | Those whose period over that of the inner one is from 2 to 3. |
-| `pairs-ratio-3` | 487 | 2 222 `pairs` | Those whose period over that of the inner one is from 3 up. |
 | `pairs-hill-10` | 4 | 2 222 `pairs` | Those whose orbits lie under 10 mutual Hill radii apart. |
 | `pairs-hill-20` | 1 560 | 2 222 `pairs` | Those whose orbits lie 10 to 20 mutual Hill radii apart. |
 | `pairs-hill-wide` | 658 | 2 222 `pairs` | Those whose orbits lie 20 or more mutual Hill radii apart. |
@@ -153,37 +152,37 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` b44948e007dd
 | `inner-many` | 3 004 | 6 438 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet around their star. |
 | `inner-many-round` | 2 053 | 3 004 `inner-many` | Those with a stretch under 0.05. |
 | `inner-many-stretched` | 352 | 3 004 `inner-many` | Those with a stretch of 0.1 or more. |
-| `rocky` | 385 | 6 438 `planets` | Planets of 0.5 to 10 Earths with no gas from the disk and under 0.05 of ice. |
-| `rocky-poor` | 1 | 385 `rocky` | Those whose iron is under 0.25 of their iron and rock. |
-| `rocky-rich` | 2 | 385 `rocky` | Those whose iron is of 0.40 or more of their iron and rock. |
-| `rocky-below` | 0 | 385 `rocky` | Those whose iron share is under that of the solids of their cloud by more than 0.05 inside the sulfur line. |
-| `rocky-own` | 380 | 385 `rocky` | Those whose iron share is within 0.05 of that of the solids of their cloud inside the sulfur line. |
-| `rocky-above` | 5 | 385 `rocky` | Those whose iron share is over that of the solids of their cloud by 0.05 or more inside the sulfur line. |
-| `young-3` | 45 | 1 985 `stars` | Stars read at under 3 million years. |
-| `young-3-gas` | 24 | 45 `young-3` | Those with a disk that holds gas. |
-| `young-10` | 32 | 1 985 `stars` | Stars read at from 3 to 10 million years. |
-| `young-10-gas` | 7 | 32 `young-10` | Those with a disk that holds gas. |
+| `rocky` | 205 | 6 438 `planets` | Planets of 0.5 to 10 Earths under 2 Earth radii with no gas from the disk and under 0.05 of ice around a star in its prime of 4500 to 6500 K. |
+| `rocky-poor` | 1 | 205 `rocky` | Those whose iron is under 0.25 of their iron and rock. |
+| `rocky-rich` | 2 | 205 `rocky` | Those whose iron is of 0.40 or more of their iron and rock. |
+| `rocky-below` | 0 | 205 `rocky` | Those whose iron share is under that of the solids of their cloud by more than 0.05 inside the sulfur line. |
+| `rocky-own` | 202 | 205 `rocky` | Those whose iron share is within 0.05 of that of the solids of their cloud inside the sulfur line. |
+| `rocky-above` | 3 | 205 `rocky` | Those whose iron share is over that of the solids of their cloud by 0.05 or more inside the sulfur line. |
+| `young-3` | 36 | 1 985 `stars` | Stars of 0.13 Suns or more read at under 3 million years. |
+| `young-3-gas` | 13 | 36 `young-3` | Those with a disk that holds gas and dust and reaches in to where dust is 900 K or hotter, the square of 1500 K over 900 K times the edge where it is 1500 K. |
+| `young-10` | 29 | 1 985 `stars` | Stars of 0.85 Suns or more read at from 3 to 10 million years. |
+| `young-10-gas` | 0 | 29 `young-10` | Those with a disk that holds gas and dust and reaches in to where dust is 900 K or hotter, the square of 1500 K over 900 K times the edge where it is 1500 K. |
 
-S_bin: a star of 0.1 to 2 Suns in its prime hosts when a body under 13 Jupiters of at least 1 Earth goes round it inside its nearest companion in under 300 days. A star alone is one with no other star of at least 0.075 Suns in its system; a primary is one at least as heavy as its nearest companion of at least 0.075 Suns, by half-axis.
+S_bin: stars of 0.1 to 2 Suns in their prime, alone in their system or at least as heavy as each star of at least 0.075 Suns they circle or that circles them. A star hosts when a body under 13 Jupiters of at least 1 Earth goes round it inside its nearest companion in under 300 days.
 
-| Mass of a star alone (Suns) | Stars alone | Hosts | Rate |
-| --- | ---: | ---: | ---: |
-| 0.1 to 0.18 | 180 | 176 | 0.98 |
-| 0.18 to 0.32 | 158 | 137 | 0.87 |
-| 0.32 to 0.56 | 129 | 101 | 0.78 |
-| 0.56 to 0.8 | 76 | 60 | 0.79 |
-| 0.8 to 1 | 42 | 33 | 0.79 |
-| 1 to 1.25 | 43 | 22 | 0.51 |
-| 1.25 to 1.6 | 45 | 23 | 0.51 |
-| 1.6 to 2 | 29 | 9 | 0.31 |
+| Mass (Suns) | Stars | Hosts |
+| --- | ---: | ---: |
+| 0.1 to 0.18 | 202 | 179 |
+| 0.18 to 0.32 | 204 | 149 |
+| 0.32 to 0.56 | 186 | 107 |
+| 0.56 to 0.8 | 118 | 76 |
+| 0.8 to 1 | 70 | 44 |
+| 1 to 1.25 | 89 | 38 |
+| 1.25 to 1.6 | 97 | 34 |
+| 1.6 to 2 | 72 | 16 |
 
-S_bin of primaries is their hosts over the hosts their stars would have alone, at the rate of a star alone of their mass, with the Poisson error of their hosts; beside it the measured S_bin Moe and Kratter (2021) give.
+S_bin as Moe and Kratter (2021) define it: the share of hosts with a companion of at least 0.075 Suns in a range over that share of the stars of their masses, each bin of mass weighed by its hosts, with the Poisson error of the hosts. Within 32 AU the range is of the half-axis, as radial velocities find it; from 32 to 320 AU of the separation on the sky, as imaging finds it, and of companions in their prime only. Beside it the measured S_bin.
 
-| Half-axis of the companion (AU) | Primaries | Hosts | Hosts if alone | S_bin | Measured |
-| --- | ---: | ---: | ---: | ---: | --- |
-| 0 to 1 | 84 | 0 | 60.50 | 0.00 ± 0.02 | 0, their model |
-| 1 to 3.2 | 49 | 3 | 35.35 | 0.08 ± 0.05 | under 0.07 |
-| 3.2 to 10 | 57 | 6 | 40.58 | 0.15 ± 0.06 | 0.14 (0.06 to 0.25) |
-| 10 to 32 | 50 | 10 | 36.92 | 0.27 ± 0.09 | 0.29 (0.19 to 0.48) |
-| 32 to 100 | 45 | 13 | 28.22 | 0.46 ± 0.13 | 0.62 (0.39 to 0.85) |
-| 100 to 320 | 36 | 20 | 22.84 | 0.88 ± 0.20 | 0.87 (0.65 to 1.09) |
+| Range (AU) | By | Stars with one | Hosts with one | Hosts with one if as the stars | S_bin | Measured |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| 0 to 1 | half-axis | 60 | 0 | 33.73 | 0.00 ± 0.03 | 0, their model |
+| 1 to 3.2 | half-axis | 46 | 3 | 26.72 | 0.11 ± 0.06 | under 0.07 |
+| 3.2 to 10 | half-axis | 52 | 6 | 29.94 | 0.20 ± 0.08 | 0.14 (0.06 to 0.25) |
+| 10 to 32 | half-axis | 51 | 10 | 30.33 | 0.33 ± 0.10 | 0.29 (0.19 to 0.48) |
+| 32 to 100 | sky | 41 | 15 | 19.64 | 0.76 ± 0.20 | 0.62 (0.39 to 0.85) |
+| 100 to 320 | sky | 24 | 10 | 12.25 | 0.82 ± 0.26 | 0.87 (0.65 to 1.09) |

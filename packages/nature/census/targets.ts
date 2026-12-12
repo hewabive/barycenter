@@ -1,3 +1,4 @@
+import { rimOf } from "../src/disks.ts";
 import {
   ASTRONOMICAL_UNIT,
   BROWN_LEAST,
@@ -14,14 +15,15 @@ import {
   wrapped,
   YEAR,
 } from "../src/index.ts";
+import { holdOf } from "../src/physics.ts";
 import { withinOf } from "../src/stars.ts";
-import type { BodyRow, Seen } from "./rows.ts";
+import type { BodyRow, Mate, Seen, Sky } from "./rows.ts";
 
 const POOR = -0.2;
 const RICH = 0.2;
 const SUN_LIKE = [0.8, 1.25];
 const LIGHT_STARS = [0.2, 0.6];
-const HEAVY_STARS = [1.3, 1.9];
+const HEAVY_STARS = [1.3, 2];
 const IMAGED_STARS = [1.5, 5];
 const SURVEYED_STARS = [0.2, 5];
 const GIANT = [30, 6000];
@@ -42,9 +44,22 @@ const HOT = [0.1, 10];
 const IMAGED_MASS = [5, 13];
 const IMAGED_REACH = [10, 100];
 const DWARF_MASS = [13, 80];
+const DWARF_PIVOT = 1.75;
+const DWARF_POWER = -0.85;
+const NIELSEN_DISTANCE = 45.2;
+const NIELSEN_ANGLES = [0.02, 3];
+const NIELSEN_LIGHT = 0.01;
+const HSU_LIGHT = 0.75;
 const M_DWARFS = [0.1, 0.64];
+const M_SPLIT = 0.41;
+const SETTLED_REACH = 30;
+const SETTLED_STRETCH = 0.5;
 const WIDE_MASS = [1, 13];
 const WIDE_REACH = 20;
+const M_BINS: [string, string, boolean][] = [
+  ["light", "0.41 Suns or less", true],
+  ["heavy", "over 0.41 Suns", false],
+];
 const LOW_STARS = [0.088, 0.71];
 const JUPITER_RADII = 11.21;
 const HOT_SIZES = [0.6, 2];
@@ -53,10 +68,14 @@ const FGK = [3900, 7500];
 const HAB = [4800, 6300];
 const HAB_SIZE = [0.5, 1.5];
 const HAB_SUN = 5780;
+const ROCKY_HEAT = [4500, 6500];
+const ROCKY_SIZE = 2;
 const LENSES = [0.1, 1.1];
 const LENS_RATIOS = [5e-5, 0.03];
 const LENS_APARTS = [0.3, 5];
 const LENS_PIVOT = 8.1;
+const LENS_BINARY = 0.03;
+const LENS_SEEN = [0.1, 10];
 const RUNAWAY = [1.107, 1.332e-4, 1.58e-8, -8.308e-12, -1.931e-15];
 const MOST_GREENHOUSE = [0.356, 6.171e-5, 1.698e-9, -3.198e-12, -5.575e-16];
 const SMALL_SIZES: [string, number, number][] = [
@@ -70,17 +89,6 @@ const SMALL_PERIODS: [string, number, number][] = [
 ];
 const INNER_DAYS = 100;
 const INNER_SIZE = 1;
-const MANY: [string, string, number, number][] = [
-  ["1", "one planet", 1, 1],
-  ["2", "two or three planets", 2, 3],
-  ["4", "four or more planets", 4, Number.POSITIVE_INFINITY],
-];
-const RATIOS: [string, number, number][] = [
-  ["1", 1, 1.5],
-  ["1.5", 1.5, 2],
-  ["2", 2, 3],
-  ["3", 3, Number.POSITIVE_INFINITY],
-];
 const LIKE_SIZE = 1.14;
 const HILL_BINS: [string, string, number, number][] = [
   ["10", "under 10", 0, 10],
@@ -106,10 +114,12 @@ const STONE_BINS: [string, string, number, number][] = [
   ["own", "within 0.05 of that of the solids of their cloud", -0.05, 0.05],
   ["above", "over that of the solids of their cloud by 0.05 or more", 0.05, 1],
 ];
-const YOUNG: [string, string, number, number][] = [
-  ["3", "under 3 million years", 0, 3e6],
-  ["10", "from 3 to 10 million years", 3e6, 1e7],
+const YOUNG: [string, string, number, number, number][] = [
+  ["3", "under 3 million years", 0, 3e6, 0.13],
+  ["10", "from 3 to 10 million years", 3e6, 1e7, 0.85],
 ];
+const RIM_HEAT = 1500;
+const DUST_HEAT = 900;
 
 function within(value: number, [least, most]: number[]): boolean {
   return value >= least && value < most;
@@ -139,6 +149,51 @@ function isStar(physics: Physics): boolean {
   return starborn(physics) && physics.mass >= STAR_LEAST;
 }
 
+function skyOf({ sighted }: Seen, physics: Physics): Sky {
+  return sighted.sky.get(physics) ?? { lean: 1, apart: physics.orbit };
+}
+
+function leastOf(seen: Seen, physics: Physics): number {
+  return physics.mass * skyOf(seen, physics).lean;
+}
+
+function starMatesOf({ sighted }: Seen, star: Physics): Mate[] {
+  return (sighted.mates.get(star) ?? []).filter(({ physics }) => isStar(physics));
+}
+
+function alone(seen: Seen, star: Physics): boolean {
+  return starMatesOf(seen, star).length === 0;
+}
+
+function settled(seen: Seen): boolean {
+  const star = seen.physics;
+  return starMatesOf(seen, star).every(
+    ({ physics, orbit }) =>
+      holdOf(physics.mass / (star.mass + physics.mass), SETTLED_STRETCH) * orbit >=
+      SETTLED_REACH * ASTRONOMICAL_UNIT,
+  );
+}
+
+function hsuClear(seen: Seen, star: Physics): boolean {
+  return starMatesOf(seen, star).every(({ physics }) => physics.glow < HSU_LIGHT * star.glow);
+}
+
+function nielsenClear(seen: Seen, star: Physics): boolean {
+  return starMatesOf(seen, star).every(
+    ({ physics, apart }) =>
+      !within(apart / ASTRONOMICAL_UNIT / NIELSEN_DISTANCE, NIELSEN_ANGLES) ||
+      physics.glow < NIELSEN_LIGHT * star.glow,
+  );
+}
+
+function lensClear({ sighted }: Seen, star: Physics): boolean {
+  return (sighted.mates.get(star) ?? []).every(
+    ({ physics, apart }) =>
+      Math.min(physics.mass, star.mass) / Math.max(physics.mass, star.mass) < LENS_BINARY ||
+      !within(apart / ASTRONOMICAL_UNIT / (LENS_PIVOT * (star.mass / SUN_MASS)), LENS_SEEN),
+  );
+}
+
 function inPrime(star: Physics): boolean {
   return isStar(star) && withinOf(star)?.stage === "prime";
 }
@@ -147,38 +202,50 @@ function suns(star: Physics): boolean {
   return inPrime(star) && within(star.mass / SUN_MASS, SUN_LIKE);
 }
 
-function speedOf(planet: Physics, star: Physics): number {
+function speedOf(seen: Seen, planet: Physics, star: Physics): number {
   const pull = Math.cbrt((2 * Math.PI * GRAVITY) / planet.year);
   return (
-    (pull * planet.mass) / (star.mass + planet.mass) ** (2 / 3) / Math.sqrt(1 - planet.stretch ** 2)
+    (pull * leastOf(seen, planet)) /
+    (star.mass + planet.mass) ** (2 / 3) /
+    Math.sqrt(1 - planet.stretch ** 2)
   );
 }
 
-function isGiant(physics: Physics): boolean {
-  return isPlanet(physics) && within(earths(physics), GIANT);
+function isGiant(seen: Seen): boolean {
+  return (
+    seen.host !== null &&
+    !isStar(seen.physics) &&
+    within(leastOf(seen, seen.physics) / EARTH_MASS, GIANT)
+  );
 }
 
 function planetsOf({ children }: Seen): Physics[] {
   return children.filter(isPlanet);
 }
 
+function namedPlanetsOf(seen: Seen): Physics[] {
+  return seen.children.filter((child) => !isStar(child) && leastOf(seen, child) < BROWN_LEAST);
+}
+
+function hostAlone(seen: Seen): boolean {
+  return seen.host !== null && alone(seen, seen.host);
+}
+
 function hostIs(test: (star: Physics) => boolean): (seen: Seen) => boolean {
   return ({ host }) => host !== null && test(host);
 }
 
-function seenBy(star: Physics, speed: number, years: number): (planet: Physics) => boolean {
-  return (planet) => speedOf(planet, star) > speed && planet.year < years * YEAR;
-}
-
 function hasSeenGiant(seen: Seen): boolean {
-  const { physics } = seen;
-  return planetsOf(seen).some(
-    (planet) => reach(planet) < SEEN_REACH && speedOf(planet, physics) > SEEN_SPEED,
+  return namedPlanetsOf(seen).some(
+    (planet) => reach(planet) < SEEN_REACH && speedOf(seen, planet, seen.physics) > SEEN_SPEED,
   );
 }
 
 function hasFischerGiant(seen: Seen): boolean {
-  return planetsOf(seen).some(seenBy(seen.physics, FISCHER_SPEED, FISCHER_YEARS));
+  return namedPlanetsOf(seen).some(
+    (planet) =>
+      speedOf(seen, planet, seen.physics) > FISCHER_SPEED && planet.year < FISCHER_YEARS * YEAR,
+  );
 }
 
 function isInner(physics: Physics): boolean {
@@ -214,16 +281,30 @@ function isHab(star: Physics): boolean {
 }
 
 function inZone(planet: Physics, star: Physics): boolean {
-  const light = star.glow / SUN_GLOW / reach(planet) ** 2 / Math.sqrt(1 - planet.stretch ** 2);
+  const light = star.glow / SUN_GLOW / reach(planet) ** 2;
   return light >= edgeOf(MOST_GREENHOUSE, star.heat) && light <= edgeOf(RUNAWAY, star.heat);
 }
 
-function isLens(star: Physics): boolean {
-  return inPrime(star) && within(star.mass / SUN_MASS, LENSES);
+function isLens(seen: Seen, star: Physics): boolean {
+  return inPrime(star) && within(star.mass / SUN_MASS, LENSES) && lensClear(seen, star);
 }
 
-function lensedAround(planet: Physics, star: Physics): boolean {
-  const apart = reach(planet) / (LENS_PIVOT * (star.mass / SUN_MASS));
+function isFgk(seen: Seen, star: Physics): boolean {
+  return inPrime(star) && within(star.heat, FGK) && hsuClear(seen, star);
+}
+
+function isSurveyed(seen: Seen, star: Physics, masses: number[]): boolean {
+  return inPrime(star) && within(star.mass / SUN_MASS, masses) && nielsenClear(seen, star);
+}
+
+function hotDust(star: Physics): boolean {
+  const reach = rimOf(star.glow) * (RIM_HEAT / DUST_HEAT) ** 2;
+  return star.disks.some((disk) => disk.gas > 0 && disk.mass > 0 && disk.inner <= reach);
+}
+
+function lensedAround(seen: Seen, planet: Physics, star: Physics): boolean {
+  const apart =
+    skyOf(seen, planet).apart / ASTRONOMICAL_UNIT / (LENS_PIVOT * (star.mass / SUN_MASS));
   return within(planet.mass / star.mass, LENS_RATIOS) && within(apart, LENS_APARTS);
 }
 
@@ -283,16 +364,16 @@ const starRows: BodyRow[] = [
   {
     id: "suns-giant",
     of: "suns",
-    says: "Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on.",
+    says: "Those with a body of M sin i under 13 Jupiters inside 2.5 AU that moves them by more than 20 m/s along the sight.",
     holds: hasSeenGiant,
   },
   {
     id: "suns-hot",
     of: "suns",
-    says: "Those with a planet of 0.1 Jupiters to 13 on an orbit shorter than 10 days.",
+    says: "Those with a body of M sin i from 0.1 to 13 Jupiters on an orbit shorter than 10 days.",
     holds: (seen) =>
-      planetsOf(seen).some(
-        (planet) => planet.mass >= HOT[0] * JUPITER_MASS && days(planet) < HOT[1],
+      namedPlanetsOf(seen).some(
+        (planet) => leastOf(seen, planet) >= HOT[0] * JUPITER_MASS && days(planet) < HOT[1],
       ),
   },
   {
@@ -310,7 +391,7 @@ const starRows: BodyRow[] = [
   {
     id: "suns-fischer",
     of: "suns",
-    says: "Those with a planet on an orbit shorter than 4 years that moves them by more than 30 m/s, seen edge on.",
+    says: "Those with a body of M sin i under 13 Jupiters on an orbit shorter than 4 years that moves them by more than 30 m/s along the sight.",
     holds: hasFischerGiant,
   },
   {
@@ -334,36 +415,34 @@ const starRows: BodyRow[] = [
   {
     id: "stars-light-giant",
     of: "stars-light",
-    says: "Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on.",
+    says: "Those with a body of M sin i under 13 Jupiters inside 2.5 AU that moves them by more than 20 m/s along the sight.",
     holds: hasSeenGiant,
   },
   {
     id: "stars-heavy",
-    of: "stars-prime",
-    says: "Those of 1.3 to 1.9 Suns.",
-    holds: ({ physics }) => within(physics.mass / SUN_MASS, HEAVY_STARS),
+    of: "stars",
+    says: "Those of 1.3 to 2.0 Suns whose class is a subgiant.",
+    holds: ({ physics, kind }) =>
+      within(physics.mass / SUN_MASS, HEAVY_STARS) && kind.endsWith(" subgiant"),
   },
   {
     id: "stars-heavy-giant",
     of: "stars-heavy",
-    says: "Those with a planet inside 2.5 AU that moves them by more than 20 m/s, seen edge on.",
+    says: "Those with a body of M sin i under 13 Jupiters inside 2.5 AU that moves them by more than 20 m/s along the sight.",
     holds: hasSeenGiant,
   },
   {
     id: "stars-surveyed",
     of: "stars-prime",
-    says: "Those of 0.2 to 5 Suns.",
-    holds: ({ physics }) => within(physics.mass / SUN_MASS, SURVEYED_STARS),
+    says: "Those of 0.2 to 5 Suns with no other star giving a hundredth of their light or more 0.02 to 3 arcseconds from them on the sky at 45.2 parsecs.",
+    holds: (seen) => isSurveyed(seen, seen.physics, SURVEYED_STARS),
   },
   {
-    id: "stars-surveyed-dwarf",
+    id: "stars-surveyed-weighed",
     of: "stars-surveyed",
-    says: "Those with a body of 13 to 80 Jupiters from 10 to 100 AU, born as a star or in the disk.",
-    holds: ({ children }) =>
-      children.some(
-        (child) =>
-          within(child.mass / JUPITER_MASS, DWARF_MASS) && within(reach(child), IMAGED_REACH),
-      ),
+    says: "Those weighed each by their mass over 1.75 Suns to the power −0.85, as equation 7 of Nielsen and others (2019) weighs brown dwarfs by the mass of their star.",
+    holds: () => true,
+    weighs: ({ physics }) => (physics.mass / SUN_MASS / DWARF_PIVOT) ** DWARF_POWER,
   },
   {
     id: "stars-imaging",
@@ -372,30 +451,28 @@ const starRows: BodyRow[] = [
     holds: ({ physics }) => within(physics.mass / SUN_MASS, IMAGED_STARS),
   },
   {
-    id: "stars-imaging-far",
-    of: "stars-imaging",
-    says: "Those with a planet of 5 to 13 Jupiters from 10 to 100 AU.",
-    holds: (seen) =>
-      planetsOf(seen).some(
-        (planet) =>
-          within(planet.mass / JUPITER_MASS, IMAGED_MASS) && within(reach(planet), IMAGED_REACH),
-      ),
-  },
-  {
     id: "stars-m",
     of: "stars-prime",
-    says: "Those of 0.1 to 0.64 Suns.",
-    holds: ({ physics }) => within(physics.mass / SUN_MASS, M_DWARFS),
+    says: "Those of 0.1 to 0.64 Suns whose every other star leaves an orbit of 30 AU round them stable by Holman and Wiegert (1999) at a stretch of 0.5.",
+    holds: (seen) => within(seen.physics.mass / SUN_MASS, M_DWARFS) && settled(seen),
   },
-  {
-    id: "stars-m-giant",
-    of: "stars-m",
-    says: "Those with a planet of 1 to 13 Jupiters inside 20 AU.",
-    holds: (seen) =>
-      planetsOf(seen).some(
-        (planet) => within(planet.mass / JUPITER_MASS, WIDE_MASS) && reach(planet) < WIDE_REACH,
-      ),
-  },
+  ...M_BINS.flatMap(([key, words, light]) => [
+    {
+      id: `stars-m-${key}`,
+      of: "stars-m",
+      says: `Those of ${words}.`,
+      holds: ({ physics }: Seen) => physics.mass / SUN_MASS <= M_SPLIT === light,
+    },
+    {
+      id: `stars-m-${key}-giant`,
+      of: `stars-m-${key}`,
+      says: "Those with a planet of 1 to 13 Jupiters inside 20 AU.",
+      holds: (seen: Seen) =>
+        planetsOf(seen).some(
+          (planet) => within(planet.mass / JUPITER_MASS, WIDE_MASS) && reach(planet) < WIDE_REACH,
+        ),
+    },
+  ]),
   {
     id: "stars-low",
     of: "stars-prime",
@@ -418,18 +495,9 @@ const starRows: BodyRow[] = [
   {
     id: "fgk",
     of: "stars-prime",
-    says: "Those from 3900 to 7500 K.",
-    holds: ({ physics }) => within(physics.heat, FGK),
+    says: "Those from 3900 to 7500 K with no other star giving three quarters of their light or more.",
+    holds: (seen) => isFgk(seen, seen.physics),
   },
-  ...MANY.map(([key, words, least, most]) => ({
-    id: `fgk-inner-${key}`,
-    of: "fgk",
-    says: `Those with ${words} of 1 Earth radius or more on orbits shorter than 100 days.`,
-    holds: (seen: Seen) => {
-      const count = planetsOf(seen).filter(isInner).length;
-      return count >= least && count <= most;
-    },
-  })),
   {
     id: "hab",
     of: "stars-prime",
@@ -437,10 +505,16 @@ const starRows: BodyRow[] = [
     holds: ({ physics }) => isHab(physics),
   },
   {
+    id: "hab-alone",
+    of: "hab",
+    says: "Those with no other star.",
+    holds: (seen) => alone(seen, seen.physics),
+  },
+  {
     id: "lenses",
     of: "stars-prime",
-    says: "Those of 0.1 to 1.1 Suns.",
-    holds: ({ physics }) => isLens(physics),
+    says: "Those of 0.1 to 1.1 Suns with no body of 0.03 of their mass or more, or that they are 0.03 of, at a separation on the sky of 0.1 to 10 times 8.1 AU times their mass in Suns.",
+    holds: (seen) => isLens(seen, seen.physics),
   },
 ];
 
@@ -452,10 +526,30 @@ const planetRows: BodyRow[] = [
     holds: (seen) => seen.host !== null && isPlanet(seen.physics),
   },
   {
-    id: "giants",
+    id: "imaged",
     of: "planets",
-    says: "Planets of 30 to 6000 Earths.",
-    holds: ({ physics }) => isGiant(physics),
+    says: "Planets of 5 to 13 Jupiters from 10 to 100 AU around a star in `stars-imaging`, each counted.",
+    holds: (seen) =>
+      seen.host !== null &&
+      isSurveyed(seen, seen.host, IMAGED_STARS) &&
+      within(seen.physics.mass / JUPITER_MASS, IMAGED_MASS) &&
+      within(reach(seen.physics), IMAGED_REACH),
+  },
+  {
+    id: "dwarfs",
+    of: "bodies",
+    says: "Bodies of 13 to 80 Jupiters from 10 to 100 AU around a star in `stars-surveyed`, born as a star or in the disk, each counted.",
+    holds: (seen) =>
+      seen.host !== null &&
+      isSurveyed(seen, seen.host, SURVEYED_STARS) &&
+      within(seen.physics.mass / JUPITER_MASS, DWARF_MASS) &&
+      within(reach(seen.physics), IMAGED_REACH),
+  },
+  {
+    id: "giants",
+    of: "bodies",
+    says: "Bodies but stars of 0.075 Suns or more around a star, brown dwarf or remnant, of M sin i from 30 to 6000 Earths.",
+    holds: isGiant,
   },
   ...GIANT_STRETCHES.map(([key, least, most]) => ({
     id: `giants-stretch-${key}`,
@@ -480,7 +574,8 @@ const planetRows: BodyRow[] = [
     of: "planets",
     says: "Planets of 1 to 4 Earth radii on orbits of 0.5 to 128 days around a star in `fgk`.",
     holds: (seen) =>
-      hostIs((star) => inPrime(star) && within(star.heat, FGK))(seen) &&
+      seen.host !== null &&
+      isFgk(seen, seen.host) &&
       within(radii(seen.physics), [1, 4]) &&
       within(days(seen.physics), [0.5, 128]),
   },
@@ -496,7 +591,7 @@ const planetRows: BodyRow[] = [
   {
     id: "hab-zone",
     of: "planets",
-    says: "Planets of 0.5 to 1.5 Earth radii around a star in `hab` whose light, the mean over their orbit, lies between the runaway greenhouse of an Earth and the maximum greenhouse of Kopparapu and others (2014).",
+    says: "Planets of 0.5 to 1.5 Earth radii around a star in `hab` whose light at their half-axis lies between the runaway greenhouse of an Earth and the maximum greenhouse of Kopparapu and others (2014).",
     holds: (seen) =>
       seen.host !== null &&
       isHab(seen.host) &&
@@ -504,11 +599,17 @@ const planetRows: BodyRow[] = [
       inZone(seen.physics, seen.host),
   },
   {
+    id: "hab-zone-alone",
+    of: "hab-zone",
+    says: "Those whose star has no other star.",
+    holds: hostAlone,
+  },
+  {
     id: "lenses-cold",
     of: "planets",
-    says: "Planets around a star in `lenses` of 5·10^-5 to 0.03 of its mass whose half-axis over 8.1 AU times its mass in Suns, the separation of Suzuki and others (2016), is from 0.3 to 5.",
+    says: "Planets around a star in `lenses` of 5·10^-5 to 0.03 of its mass whose separation on the sky over 8.1 AU times its mass in Suns, the separation of Suzuki and others (2016), is from 0.3 to 5.",
     holds: (seen) =>
-      seen.host !== null && isLens(seen.host) && lensedAround(seen.physics, seen.host),
+      seen.host !== null && isLens(seen, seen.host) && lensedAround(seen, seen.physics, seen.host),
   },
   {
     id: "pairs",
@@ -516,12 +617,6 @@ const planetRows: BodyRow[] = [
     says: "Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet next inside them around their star: each pair counted by its outer planet.",
     holds: (seen) => isInner(seen.physics) && pairOf(() => true)(seen),
   },
-  ...RATIOS.map(([key, least, most]) => ({
-    id: `pairs-ratio-${key}`,
-    of: "pairs",
-    says: `Those whose period over that of the inner one is from ${least} ${most === Number.POSITIVE_INFINITY ? "up" : `to ${most}`}.`,
-    holds: pairOf((outer, inner) => within(outer.year / inner.year, [least, most])),
-  })),
   ...HILL_BINS.map(([key, words, least, most]) => ({
     id: `pairs-hill-${key}`,
     of: "pairs",
@@ -562,12 +657,14 @@ const planetRows: BodyRow[] = [
   {
     id: "rocky",
     of: "planets",
-    says: "Planets of 0.5 to 10 Earths with no gas from the disk and under 0.05 of ice.",
-    holds: ({ physics }) =>
-      !wrapped(physics) &&
-      physics.gas === 0 &&
-      physics.ice < ROCKY_ICE &&
-      within(earths(physics), ROCKY_MASS),
+    says: "Planets of 0.5 to 10 Earths under 2 Earth radii with no gas from the disk and under 0.05 of ice around a star in its prime of 4500 to 6500 K.",
+    holds: (seen) =>
+      hostIs((star) => inPrime(star) && within(star.heat, ROCKY_HEAT))(seen) &&
+      !wrapped(seen.physics) &&
+      seen.physics.gas === 0 &&
+      seen.physics.ice < ROCKY_ICE &&
+      within(earths(seen.physics), ROCKY_MASS) &&
+      radii(seen.physics) < ROCKY_SIZE,
   },
   ...IRON_BINS.map(([key, words, least, most]) => ({
     id: `rocky-${key}`,
@@ -583,18 +680,19 @@ const planetRows: BodyRow[] = [
   })),
 ];
 
-const youngRows: BodyRow[] = YOUNG.flatMap(([key, words, least, most]) => [
+const youngRows: BodyRow[] = YOUNG.flatMap(([key, words, least, most, lightest]) => [
   {
     id: `young-${key}`,
     of: "stars",
-    says: `Stars read at ${words}.`,
-    holds: ({ physics }: Seen) => within(physics.age / YEAR, [least, most]),
+    says: `Stars of ${lightest} Suns or more read at ${words}.`,
+    holds: ({ physics }: Seen) =>
+      within(physics.age / YEAR, [least, most]) && physics.mass / SUN_MASS >= lightest,
   },
   {
     id: `young-${key}-gas`,
     of: `young-${key}`,
-    says: "Those with a disk that holds gas.",
-    holds: ({ physics }: Seen) => physics.disks.some((disk) => disk.gas > 0),
+    says: "Those with a disk that holds gas and dust and reaches in to where dust is 900 K or hotter, the square of 1500 K over 900 K times the edge where it is 1500 K.",
+    holds: ({ physics }: Seen) => hotDust(physics),
   },
 ]);
 

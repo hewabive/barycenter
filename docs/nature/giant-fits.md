@@ -24,3 +24,7 @@ Tests: `packages/nature/test/architecture.test.ts`, `empirical.sweep.ts`; formin
 
 - Round a Sun giants number 12.8 and 6.7 a hundred stars at 2 to 8 and 8 to 32 AU, Fulton and others (2021) 14.1 (+2.0/−1.8) and 8.9 (+3.0/−2.4); hot Jupiters 1.0 percent, Wright and others (2012) 1.2 ± 0.38.
 - In the empirical layout they are held by the star's mass to Montet and others (2014), Bryant and others (2023), Johnson and others (2010) and Wolthoff and others (2022), not to Nielsen and others (2019) ([empirical](empirical.md), Giants of the empirical layout).
+
+## Known wrong
+
+- The masses of Fulton and others (2021) are M sin i, the least a planet may have, and `giantsOf` lays them as true masses; measured as the census measures them, on the sky, the giants of the empirical layout lower its rows of T1 and T2 ([targets](targets.md)). Issue #357.
