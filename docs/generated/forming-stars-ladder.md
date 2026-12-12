@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 1455 declarations of 75 files it reaches, 5563b18f8d33c2f9: 1200 disks round each of 10 stars of 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2 Suns with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 1459 declarations of 75 files it reaches, 13d03ac8426a1a16: 1200 disks round each of 10 stars of 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2 Suns with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, and its leans, as laid, with no tide or later life.
 
 ## Score
 

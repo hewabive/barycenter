@@ -10,6 +10,7 @@ import {
   SUN_GLOW,
   SUN_MASS,
   sentAfter,
+  starDawn,
   starHeat,
   starTurn,
   turnover,
@@ -21,6 +22,8 @@ import type { Ultraviolet } from "./types.ts";
 export type { Ultraviolet };
 
 const XRAY = [Real.pow(10, -3.13), 0.16, 2.7];
+const XRAY_SETTLING = 1e-7;
+const ACCRETING = Real.pow(10, -0.43);
 const STIRRED_TURNS = [2.33, 1.5, 0.31, 0.5];
 const STIRRED_LEAST = 0.08;
 const EUV_NEAR = [2.04, 0.681];
@@ -57,6 +60,14 @@ export const DARK: Ultraviolet = {
 export function xrayShare(rossby: number): number {
   const [full, from, fall] = XRAY;
   return full * Math.min(1, Real.pow(rossby / from, -fall));
+}
+
+function coronaShare(rossby: number, fed: boolean): number {
+  return xrayShare(rossby) * (fed ? ACCRETING : 1);
+}
+
+function settlingShare(born: number, time: number): number {
+  return time < starDawn(Math.max(born, STAR_LEAST)) ? XRAY_SETTLING : 0;
 }
 
 export function stirredTurn(mass: number): number {
@@ -101,13 +112,18 @@ function burning(life: Pick<Life, "mass" | "radius" | "glow">): boolean {
   return densityOf(life.mass, life.radius) <= DENSE_STAR[0] && life.glow > 0;
 }
 
-export function glareOf(life: Pick<Life, "mass" | "radius" | "glow">, day: number): Glare {
+export function glareOf(
+  life: Pick<Life, "mass" | "radius" | "glow">,
+  day: number,
+  least = 0,
+  fed = false,
+): Glare {
   if (!burning(life)) {
     return QUIET;
   }
   const heat = starHeat(life.glow, life.radius);
   const rossby = activeRossby(life.mass, heat, day);
-  const xray = xrayShare(rossby) * life.glow;
+  const xray = Math.max(coronaShare(rossby, fed), least) * life.glow;
   const [full, from, fall] = MAGNESIUM;
   const magnesium = full * Math.min(1, Real.pow(rossby / from, -fall)) * life.glow;
   const [hot, warm, cool] = DIMMED_HEAT;
@@ -141,11 +157,13 @@ export function glareAt(
   tied: number | null,
   metals = 0,
   own = lifeIn(Math.max(born, STAR_LEAST), metals, time),
+  fed = false,
 ): Glare {
   if (own.spent > 0) {
     return QUIET;
   }
-  return glareOf(own, tied ?? turnOf(born, time, own, luck, metals));
+  const day = tied ?? turnOf(born, time, own, luck, metals);
+  return glareOf(own, day, settlingShare(born, time), fed);
 }
 
 function litOf(born: number, time: number, glow: number, metals: number): number {
@@ -160,13 +178,14 @@ export function hardOf(
   tied: number | null = null,
   metals = 0,
   own = lifeIn(Math.max(born, STAR_LEAST), metals, time),
+  fed = false,
 ): number {
   if (own.spent > 0 || !burning(own)) {
     return 0;
   }
   const day = tied ?? turnOf(born, time, own, luck, metals);
   const rossby = activeRossby(own.mass, starHeat(own.glow, own.radius), day);
-  const xray = xrayShare(rossby) * own.glow;
+  const xray = Math.max(coronaShare(rossby, fed), settlingShare(born, time)) * own.glow;
   return (hardFrom(xray, own.radius) * litOf(born, time, glow, metals)) / own.glow;
 }
 
@@ -178,9 +197,10 @@ export function shiningGlare(
   tied: number | null = null,
   metals = 0,
   own = lifeIn(Math.max(born, STAR_LEAST), metals, time),
+  fed = false,
 ): Glare {
   const lit = litOf(born, time, glow, metals);
-  const glare = glareAt(born, time, luck, tied, metals, own);
+  const glare = glareAt(born, time, luck, tied, metals, own, fed);
   if (!(own.glow > 0) || !(lit > 0) || glare.xray <= 0) {
     return { ...QUIET, rossby: glare.rossby };
   }

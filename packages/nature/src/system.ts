@@ -2714,8 +2714,14 @@ function laid(world: number, plan: Plan): Laid {
       star,
       ...star.kin.slice(0, level).flatMap(starsOf),
     ]);
-    const centres = within.map((stars) => shineOf(stars, litOf, metals));
     const glows = within.map((stars) => glowsOf(stars, litOf, metals));
+    const laid = spans(star, hold, held);
+    const gases = laid.map((span, level) =>
+      gasDiskOf({ mass: span.centre.mass, glow: glows[level] }, cloud, gassy, spin, span.mate),
+    );
+    const centres = within.map((stars, level) =>
+      shineOf(stars, litOf, metals, (time) => time < gases[level].end),
+    );
     const fars = star.kin.map((far, level) => {
       const shine = shineOf(starsOf(far), litBy, metals);
       const reach = apartOf(star, level, centres[level], shine);
@@ -2736,16 +2742,10 @@ function laid(world: number, plan: Plan): Laid {
       ];
     };
     let inside: number | null = null;
-    for (const [level, span] of spans(star, hold, held).entries()) {
+    for (const [level, span] of laid.entries()) {
       const plane =
         span.before === null || inside === null ? (parent === null ? "system" : "equator") : inside;
-      const gas = gasDiskOf(
-        { mass: span.centre.mass, glow: glows[level] },
-        cloud,
-        gassy,
-        spin,
-        span.mate,
-      );
+      const gas = gases[level];
       const closing = Math.min(bound, quickOf(span.before), quickOf(span.next));
       const companion = star.kin.slice(level).find(stellar)?.physics.orbit ?? apart;
       const zone: Zone = {

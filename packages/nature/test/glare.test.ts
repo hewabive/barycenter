@@ -31,6 +31,28 @@ test("the X-rays of a star are saturated up to a Rossby number and fall from the
   assert.ok(ergs > 1e27 && ergs < 5e27, `the Sun sends ${ergs} erg/s of X-rays`);
 });
 
+test("a hot star sends 1e-7 of its light as X-rays before its main sequence, as Kunitomo and others (2021) take it, and next to none after", () => {
+  const hot = 3 * SUN_MASS;
+  for (const age of [0.3, 1, 2]) {
+    const share =
+      glareAt(hot, age * 1e6 * YEAR, 0.5, null).xray / lifeOf(hot, age * 1e6 * YEAR).glow;
+    assert.ok(within(share, 1e-7, 1 + 1e-9), `${share} at ${age} million years`);
+  }
+  const settled = glareAt(hot, 0.1 * GIGAYEAR, 0.5, null).xray / lifeOf(hot, 0.1 * GIGAYEAR).glow;
+  assert.ok(settled < 1e-10, `${settled} once settled`);
+  const fed = glareAt(hot, 1e6 * YEAR, 0.5, null, 0, undefined, true).xray;
+  assert.equal(fed, glareAt(hot, 1e6 * YEAR, 0.5, null).xray);
+});
+
+test("a young star sends 10^-0.43 as many X-rays while its disk feeds it, as Preibisch and others (2005) find in Orion", () => {
+  for (const suns of [0.1, 0.5, 1, 1.5]) {
+    const young = (fed: boolean) =>
+      glareAt(suns * SUN_MASS, 2e6 * YEAR, 0.5, null, 0, undefined, fed).xray;
+    const ratio = young(true) / young(false);
+    assert.ok(within(ratio, 10 ** -0.43, 1 + 1e-9), `${ratio} at ${suns} Suns`);
+  }
+});
+
 test("the hard light of a Sun follows the suns in time of Ribas and others (2005)", () => {
   for (const age of [0.1, 0.3, 0.65, 1, 1.6, 2.5, 4.57]) {
     const flux = (sun(age).hard / AU) * 1e3;

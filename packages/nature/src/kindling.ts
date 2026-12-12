@@ -66,6 +66,7 @@ export function shineOf(
   stars: Star[],
   litOf: (star: Star, time: number) => Lit | null = () => null,
   metals = 0,
+  fed: (time: number) => boolean = () => false,
 ): (time: number) => Shine {
   const kept = new Map<number, Shine>();
   return (time) => {
@@ -78,6 +79,7 @@ export function shineOf(
     }
     const sum = { glow: 0, mass: 0, heat: 0, hue: 0, hard: 0 };
     const parts: (() => Ultraviolet)[] = [];
+    const feeding = fed(time);
     for (const star of stars) {
       const born = star.physics.mass;
       if (born < STAR_LEAST) {
@@ -92,8 +94,8 @@ export function shineOf(
         sum.mass += born;
         sum.heat = Math.max(sum.heat, heat);
         sum.hue += glow * heat;
-        sum.hard += hardOf(born, time, glow, star.luck);
-        parts.push(() => shiningGlare(born, time, glow, star.luck));
+        sum.hard += hardOf(born, time, glow, star.luck, null, 0, undefined, feeding);
+        parts.push(() => shiningGlare(born, time, glow, star.luck, null, 0, undefined, feeding));
         continue;
       }
       const own = lifeIn(born, metals, time);
@@ -105,8 +107,8 @@ export function shineOf(
       sum.mass += life.mass;
       sum.heat = Math.max(sum.heat, heat);
       sum.hue += life.glow * heat;
-      sum.hard += hardOf(born, time, life.glow, star.luck, tied, metals, own);
-      parts.push(() => shiningGlare(born, time, life.glow, star.luck, tied, metals, own));
+      sum.hard += hardOf(born, time, life.glow, star.luck, tied, metals, own, feeding);
+      parts.push(() => shiningGlare(born, time, life.glow, star.luck, tied, metals, own, feeding));
     }
     let light: Ultraviolet | null = null;
     const ultraviolet = () => {

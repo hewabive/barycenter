@@ -80,7 +80,7 @@ const CLEAR_AGE = 4e6 * YEAR;
 const STAR_SEED = 7;
 const LOT_SEED = 11;
 
-function shining(mass: number, luck: number | undefined): (time: number) => Shine {
+function shining(mass: number, luck: number | undefined, clear: number): (time: number) => Shine {
   const known = new Map<number, Shine>();
   return (time) => {
     const kept = known.get(time);
@@ -94,8 +94,9 @@ function shining(mass: number, luck: number | undefined): (time: number) => Shin
       mass: life.mass,
       heat,
       hue: heat,
-      hard: hardOf(mass, time, life.glow, luck),
-      ultraviolet: () => shiningGlare(mass, time, life.glow, luck),
+      hard: hardOf(mass, time, life.glow, luck, null, 0, undefined, time < clear),
+      ultraviolet: () =>
+        shiningGlare(mass, time, life.glow, luck, null, 0, undefined, time < clear),
     };
     known.set(time, made);
     return made;
@@ -127,7 +128,8 @@ function sitedOf(probe: Probe) {
   const lean = probe.lean ?? LEAN;
   const told = probe.turn ?? DAY;
   const turn = tied ? null : typeof told === "number" ? () => told : told;
-  const shine = shining(mass, probe.luck);
+  const clear = probe.clear ?? CLEAR_AGE * Real.pow(mass / SUN_MASS, -0.5);
+  const shine = shining(mass, probe.luck, clear);
   const { glow } = shine(probe.age);
   const star = { ...kindled(mass, probe.age, createRandom(probe.seed ?? STAR_SEED)), glow };
   const orbit =
@@ -142,7 +144,7 @@ function sitedOf(probe: Probe) {
     airborne: gas >= GAS_BEARING,
     dawn: starDawn(mass),
     melts: true,
-    clear: probe.clear ?? CLEAR_AGE * Real.pow(mass / SUN_MASS, -0.5),
+    clear,
   };
   const record = recordOf(shine, probe.marked === true ? bornMarks(mass) : [course.dawn], {
     distance: () => orbit,
