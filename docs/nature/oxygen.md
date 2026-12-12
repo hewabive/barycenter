@@ -1,10 +1,10 @@
 # Oxygen and reducing gas
 
 Owns: the balance of reducing gas against the oxygen of lost water in the air, melt, rock, sea and crust of a solid body formed inside the frost line; the hydrogen left in its air.
-Parts: the sulfur of melt (O6) in [sulfur](sulfur.md); the oxygen molten rock and the sea take (O7 to O10) in [sinks](sinks.md).
+Parts: the hydrogen of serpentine (O3) in [serpentine](serpentine.md); the sulfur of melt (O6) in [sulfur](sulfur.md); the oxygen molten rock and the sea take (O7 to O10) in [sinks](sinks.md).
 Not here: mantle redox and gas `gases.md` G6, G7; water lost `water.md`, `moist-leak.md`; heavy air lost `air-escape.md`; its warming and light `greenhouse.md` H6, H7, `albedo.md` L8; steam `steam.md`; melting rock `rock.md`; condensing `vapor.md`.
 Comparisons: `evidence/oxygen.md`. Counts: `../generated/census.md`, `oxygen-0.2` to `oxygen-10000`.
-Code: `packages/nature/src/redox.ts` (`breathOf`, `hydrogenOf`, `SERPENTINE`, `METAMORPHIC`, `DRY_OXIDISED`), `heat.ts` (`givenOf`, `ventedOxygenOf`, `reducingVentedOf`), `shaped.ts` (`breathAt`).
+Code: `packages/nature/src/redox.ts` (`breathOf`, `hydrogenOf`, `METAMORPHIC`, `DRY_OXIDISED`), `heat.ts` (`givenOf`, `ventedOxygenOf`, `reducingVentedOf`), `shaped.ts` (`breathAt`).
 Tests: `packages/nature/test/redox.test.ts`, `heat.test.ts`, `life.test.ts`; gate `solar`, `venus` (`rows.ts`).
 In mol a year of hydrogen and of oxygen.
 
@@ -12,11 +12,11 @@ In mol a year of hydrogen and of oxygen.
 
 ### O1 Balance of a step (`breathOf`)
 
-- Kept each step (`Ledger`). Five sources reduce: melt O2, serpentine O3, crust O4, the organic store heated (`organic.md` L5) and sulfur `sulfur.md` O6, laid by a sea as sulfate or pyrite. The store takes an oxygen a carbon it weathers, at the step's oxygen (L5).
+- Kept each step (`Ledger`). Five sources reduce: melt O2, serpentine `serpentine.md` O3, crust O4, the organic store heated (`organic.md` L5) and sulfur `sulfur.md` O6, laid by a sea as sulfate or pyrite. The store takes an oxygen a carbon it weathers, at the step's oxygen (L5).
 - Air and sea oxygen takes first the reducing gas, half a molecule a hydrogen, save where oxygenic life takes it (`oxygenic.md` L7), then lava (O11), then life's methane, two for each burnt, one for each whose hydrogen escapes (`methane.md` M2, M5) as the store weathers; the rest stays, lost with the heavy air (`air-escape.md` A3). An open sea shares it (`sinks.md` O10), molten ground `sinks.md` O7 to O9.
 - Reducing gas over that is hydrogen (O12) and rock's methane (`methane-rock.md` M6).
-- The interior gains what lava (O11) and molten rock (`sinks.md` O7) take and what the reducing gas asks, the gas's whether the air pays for it or it escapes (Krissansen-Totton and others 2021, equation 70 and Text B). Each source keeps what its gas leaves: melt as O2 says, serpentine in the mantle (O3), crust in its iron (O5), the organic store as the carbon it loses (`organic.md` L5); sulfur's is not followed (`sulfur.md` O6).
-- O2, O3, `sulfur.md` O6, O11 and `organic.md` L5's land read as sea the walk's water on the ground, none under steam (Krissansen-Totton and others 2021, A.5, A.11 to A.13; Warren and Kite 2023, equation 18).
+- The interior gains what lava (O11) and molten rock (`sinks.md` O7) take and what the reducing gas asks, the gas's whether the air pays for it or it escapes (Krissansen-Totton and others 2021, equation 70 and Text B). Each source keeps what its gas leaves: melt as O2 says, serpentine in the mantle (`serpentine.md` O3), crust in its iron (O5), the organic store as the carbon it loses (`organic.md` L5); sulfur's is not followed (`sulfur.md` O6).
+- O2, `serpentine.md` O3, `sulfur.md` O6, O11 and `organic.md` L5's land read as sea the walk's water on the ground, none under steam (Krissansen-Totton and others 2021, A.5, A.11 to A.13; Warren and Kite 2023, equation 18).
 
 ### O2 Gas of the melt (`givenOf`, `ventedOxygenOf`, `reducingVentedOf`)
 
@@ -24,15 +24,10 @@ In mol a year of hydrogen and of oxygen.
 - At the vent its gas is 0.76, 0.37 and 0.18 decades less oxidized at 1, 20 and 100 bar, none from 400 down, at every redox, as the monoxide over dioxide of Gaillard and others (2011, Table S1; `VENT_MONOXIDE`, `VENT_DIOXIDE`; derived here); straight in log pressure, as at 1 bar below (chosen for play). It leaves at the sea floor or the air in the surface's shares (their Figure S1), the melt below as what erupts (chosen for play; `evidence/gases.md` E15).
 - It leaves half an oxygen molecule for each hydrogen and monoxide (Krissansen-Totton and others 2021, equation 43) in its source (O1): the mantle, or over molten ground the melt, as that shares the air's (`sinks.md` O8).
 
-### O3 Serpentine (`SERPENTINE`)
-
-- Hydrogen of rock the sea serpentinizes under plates, crust made times share under sea: 1.2·10^12 a year for the 8.9·10^13 kg (`EARTH_MELT`) an Earth makes under 0.7134 (`EARTH_SEA`) of sea, 10^7 mol a year a kilometer of ridge, both flanks, over 61 000 km (Worman and others 2016, section 5). None under a still lid (chosen for play). A sixteenth is methane (`methane.md` M6).
-- Each hydrogen leaves two iron ferric, half an oxygen molecule (Krissansen-Totton and others 2021, equation 61), kept in the mantle (O1) as their one interior keeps the oxidation of hydration (their equations 69 and 70); the choice rests on them. Which rock of the lithosphere Worman and others (2016) serpentinize, mantle or crust (O5), is unchecked.
-
 ### O4 Crust buried and heated (`METAMORPHIC`)
 
 - Crust carried down and heated unmelted gives it off (Kasting 2013), as plates take it down (`gases.md` G4) or a still lid buries it past where carbonate breaks down (`carbon.md` C4), as fast as made (Foley and Smye 2018, equations 15, 20 and 26, for carbon dioxide alone); none if it sinks first or the ground is molten (`sinks.md` O8).
-- A kilogram gives the Earth's (chosen for play): 1.2·10^12 for the crust an Earth makes (O3), 0.3·10^12 mol of abiotic methane a year, 0.6·10^12 of oxygen (Fiebig and others 2007, as Kasting 2013 gives it), at 0.25 (`METAMORPHIC_RATIO`) ferric to ferrous iron, its crust's now (Claire and others 2006, after Holland 1984 and Silver and Chappell 1988). All is methane (`methane.md` M6).
+- A kilogram gives the Earth's (chosen for play): 1.2·10^12 for the crust an Earth makes (`serpentine.md` O3), 0.3·10^12 mol of abiotic methane a year, 0.6·10^12 of oxygen (Fiebig and others 2007, as Kasting 2013 gives it), at 0.25 (`METAMORPHIC_RATIO`) ferric to ferrous iron, its crust's now (Claire and others 2006, after Holland 1984 and Silver and Chappell 1988). All is methane (`methane.md` M6).
 - Another ratio gives (ratio/0.25)^−1.7 (`METAMORPHIC_POWER`) times as much, its fluid taking the crust's oxidation (O5; Claire and others 2006, section 5.1.2; Catling and others 2001); the power derived here (E2).
 
 ### O5 Iron of the crust (`breathOf`, its `settle`)
@@ -74,13 +69,12 @@ Elsewhere:
 - A lifeless Earth's melt and sulfur give off a tenth of the Earth's volcanoes' 4.8 ± 3.6·10^12 (Kasting 2013; E1), and half Holland's (2002) least sulfur, 0.3 to 1·10^12; his f (Kump and Barley 2007) is below zero in all, all volcanoes' some 0.69 (E9). Issue #48.
 - Left out: hydrogen of melt whose iron its water makes ferric as it crystallizes, at least 3·10^12 mol a year at ridges now (Worman and others 2020), a quarter of the reducing gas if added. Either way the card's Earth keeps under 10^-6 of today's oxygen at detail 1 and 8, K 0.3 to 0.4 from 2.6 billion years ago (computed here; solar sheet E31, E32); without, it buries a fifth of Holland's (2002) 10 ± 3.3·10^12 of carbon now (E10). Issue #81.
 - The oxygen-rich air Krissansen-Totton and others (2021) find around a Sun over about 50 oceans or under 0.3 is not made: it starts from slow escape past a cold top of 210 K, ours 145 K (E8). Issue #49.
-- O2, O3, `sulfur.md` O6 and O11 read ice on an airless body as sea. Issue #295.
+- O2, `serpentine.md` O3, `sulfur.md` O6 and O11 read ice on an airless body as sea. Issue #295.
 - New crust is laid at 0.1 ferric (O5), its source melt 30 to 60 percent more (computed here). Issue #312.
-- Serpentine (O3) forms on ground above the 973 K it is stable to (Krissansen-Totton and others 2021, A.12). Issue #296.
 - One crust takes lava's oxygen at its top (O11) and gives the gas of O4 from its body, where Claire and others (2006) keep the two in boxes apart, so oxidation at the top lowers the reducing gas from below, by at most the order of the 6 bar of oxygen lava takes over the life of the free Venus of 3.36 oceans (computed here). Issue #313.
 
 ## Left out
 
 - Hydrogen of rock of a still lid under its sea, of water a stratosphere passes below the runaway.
-- Vent iron laid as magnetite in an anoxic sea: likely under 3·10^12 mol a year as banded iron was laid, ten times today's vents, taking 5·10^11 mol of oxygen (Holland 2006), 10^12 of hydrogen at a third an iron (Kasting 2013, after equation 5), his term with serpentine, here O3.
+- Vent iron laid as magnetite in an anoxic sea: likely under 3·10^12 mol a year as banded iron was laid, ten times today's vents, taking 5·10^11 mol of oxygen (Holland 2006), 10^12 of hydrogen at a third an iron (Kasting 2013, after equation 5), his term with serpentine, here `serpentine.md` O3.
 - Carbon monoxide and sulfur in the air; hydrogen's slower escape where hard light is too weak for it.

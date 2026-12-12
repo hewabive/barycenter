@@ -67,6 +67,12 @@ test("the ridges of an Earth turn rock to serpentine for 1.2·10^12 mol of hydro
   );
 });
 
+test("the serpentine of an Earth now lies within the published sums, 0.2 to 2.6·10^12 mol of hydrogen a year", () => {
+  const now =
+    reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, CRUST_FERRIC).serpentine / TERA;
+  assert.ok(between(now, 0.2, 2.6), `${now} Tmol H2`);
+});
+
 test("a crust as oxidized as the Earth's gives off the abiotic 0.6 Tmol of O2 equivalents a year", () => {
   const now = reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, 0.2).metamorphic / TERA;
   assert.ok(between(now, 1.15, 1.25), `${now} Tmol H2`);

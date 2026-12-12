@@ -57,6 +57,7 @@ A number "computed here" is written by hand from a run that no command repeats (
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
 - [air-escape](air-escape.md): loss under hard light; [evidence](evidence/air-escape.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
+- [serpentine](serpentine.md): the hydrogen of rock the sea serpentinizes; evidence with oxygen
 - [sulfur](sulfur.md): the sulfur of melt, pyrite and sulfate; evidence with oxygen
 - [sinks](sinks.md): oxygen molten rock and the sea take, which rock takes part; evidence with oxygen
 - [methane](methane.md): held for a rate, its escape, the light that breaks it, the oxygen that burns it; [evidence](evidence/methane.md)

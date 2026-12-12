@@ -1,10 +1,10 @@
-# Evidence for `../oxygen.md`, `../sulfur.md` and `../sinks.md`
+# Evidence for `../oxygen.md` and its parts
 
 Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. A column is one of air computed line by line here, not in the repository. What a test holds is named, not told again. The state of a body now stands in the [gate sheet](../../generated/gate.md).
 
 ## E1 Gas that reduces (O1 to O6, O12)
 
-- Serpentine: Worman and others (2020) take 10^12 mol a year and list earlier sums from 0.8·10^11 to 4.9·10^12; Kasting (2013) takes 0.4·10^12.
+- Serpentine: Worman and others (2016) reckon 1.2·10^12 mol a year made at the ridges, some 10^11 of it vented; Worman and others (2020) take 10^12 among sums of 0.8·10^11 to 4.9·10^12; Kasting (2013) 0.4 ± 0.2·10^12, as magnetite laid.
 - Metamorphism: Claire and others (2006) take 1.5·10^12 mol of oxygen, mostly methane from buried life (Kasting 2013). A crust that holds 0.143 ferric, a ratio of 0.167, gives off twice the 1.2·10^12 (O5).
 - Sulfur: 800 ppm lies within the 642 to 1388 ppm set by sulfide in the melt (Labidi and others 2013), as a mantle of 200 to 250 ppm (Palme and O'Neill 2014; McDonough and Sun 1995) still holds sulfide after the tenth that melts (used up only after 15 percent or less, Reekie and others 2019). The ridges of an Earth give off 0.7·10^11 mol a year, where (1.0 ± 0.8)·10^11 is reckoned (Kagoshima and others 2015; test "lava gives off most of its sulfur").
 - An Earth with no life as `biota.test.ts` makes it, 1 AU from the Sun: its gas that reduces falls about tenfold from 4.4 billion years ago to now, crust and serpentine giving most of it at every age; now its melt and sulfur give about a tenth of what Kasting (2013) reckons for volcanoes, below (issue #48; computed here). Row "Earth lifeless" of the gate sheet holds its air.
