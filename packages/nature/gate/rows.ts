@@ -742,48 +742,85 @@ const READ_AT = [0.005, 0.3, 9];
 const STARS = [0.2, 1, 1.8];
 const HASHED_GIGAYEAR = 3.15576e16;
 const HASHED_SUN = 1.98847e30;
+export const TIMED = 100;
+const SKETCHES_EACH = 50;
+const SURVEYS_EACH = 20;
 
-export type Stretch = "sketch 1" | "sketch 2" | "survey";
+export interface Stretch {
+  name: string;
+  of: "sketch" | "aged" | "starred";
+  from: number;
+  to: number;
+}
 
-export const STRETCHES: Stretch[] = ["sketch 1", "sketch 2", "survey"];
+function cut(of: Stretch["of"], first: number, last: number, each: number): Stretch[] {
+  return Array.from({ length: Math.ceil((last - first + 1) / each) }, (_, at) => {
+    const from = first + at * each;
+    const to = Math.min(last, from + each - 1);
+    return { name: `${of} ${from}-${to}`, of, from, to };
+  });
+}
+
+export const TIMED_STRETCH: Stretch = {
+  name: `sketch 1-${TIMED}`,
+  of: "sketch",
+  from: 1,
+  to: TIMED,
+};
+
+export const SKETCH_STRETCHES: Stretch[] = [
+  TIMED_STRETCH,
+  ...cut("sketch", TIMED + 1, SKETCHED, SKETCHES_EACH),
+];
+
+export const SURVEY_STRETCHES: Stretch[] = [
+  ...cut("aged", 1, SURVEYED, SURVEYS_EACH),
+  ...cut("starred", 1, SURVEYED, SURVEYS_EACH),
+];
+
+export const STRETCHES: Stretch[] = [...SKETCH_STRETCHES, ...SURVEY_STRETCHES];
 
 function counted(from: number, to: number): number[] {
-  return Array.from({ length: to - from }, (_, at) => from + at);
+  return Array.from({ length: to - from + 1 }, (_, at) => from + at);
 }
 
 function hashed(call: string, lay: () => Sketch): Sketch {
   return bounded(`${call} in the group hash of pnpm gate`, lay);
 }
 
-function* laid(stretch: Stretch): Generator<Sketch> {
-  if (stretch !== "survey") {
-    const [from, to] =
-      stretch === "sketch 1" ? [1, SKETCHED / 2 + 1] : [SKETCHED / 2 + 1, SKETCHED + 1];
-    for (const seed of counted(from, to)) {
-      yield hashed(`sketchSystem(${seed}, { star: null })`, () =>
-        sketchSystem(seed, { star: null }),
-      );
-    }
-    return;
-  }
-  for (const seed of counted(1, SURVEYED + 1)) {
-    for (const age of READ_AT) {
-      const plan = { star: null, age: age * HASHED_GIGAYEAR };
-      yield hashed(`surveySystem(${seed}, { star: null, age: ${plan.age} })`, () =>
-        surveySystem(seed, plan),
-      );
-    }
-  }
-  for (const seed of counted(1, SURVEYED + 1)) {
-    for (const suns of STARS) {
-      const plan = { star: suns * HASHED_SUN };
-      yield hashed(`surveySystem(${seed}, { star: ${plan.star} })`, () => surveySystem(seed, plan));
+function* laid({ of, from, to }: Stretch): Generator<() => Sketch> {
+  for (const seed of counted(from, to)) {
+    if (of === "sketch") {
+      yield () =>
+        hashed(`sketchSystem(${seed}, { star: null })`, () => sketchSystem(seed, { star: null }));
+    } else if (of === "aged") {
+      for (const age of READ_AT) {
+        const plan = { star: null, age: age * HASHED_GIGAYEAR };
+        yield () =>
+          hashed(`surveySystem(${seed}, { star: null, age: ${plan.age} })`, () =>
+            surveySystem(seed, plan),
+          );
+      }
+    } else {
+      for (const suns of STARS) {
+        const plan = { star: suns * HASHED_SUN };
+        yield () =>
+          hashed(`surveySystem(${seed}, { star: ${plan.star} })`, () => surveySystem(seed, plan));
+      }
     }
   }
 }
 
-export function* textsOf(stretch: Stretch): Generator<string> {
-  for (const { bodies } of laid(stretch)) {
-    yield JSON.stringify(bodies);
+export interface Hashed {
+  text: string;
+  seconds: number;
+}
+
+export function* textsOf(stretch: Stretch): Generator<Hashed> {
+  for (const lay of laid(stretch)) {
+    const start = performance.now();
+    const { bodies } = lay();
+    const seconds = (performance.now() - start) / 1000;
+    yield { text: JSON.stringify(bodies), seconds };
   }
 }

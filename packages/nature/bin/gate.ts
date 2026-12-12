@@ -14,11 +14,20 @@ import {
   type Move,
   type Row,
 } from "../gate/compare.ts";
-import { BODIES, type Bodied, boundsOf, STRETCHES, type Stretch, textsOf } from "../gate/rows.ts";
+import {
+  BODIES,
+  type Bodied,
+  boundsOf,
+  SKETCH_STRETCHES,
+  STRETCHES,
+  type Stretch,
+  SURVEY_STRETCHES,
+  TIMED,
+  TIMED_STRETCH,
+  textsOf,
+} from "../gate/rows.ts";
 import { checkedOf, headOf, sheetOf } from "../gate/sheet.ts";
-import { sketchSystem } from "../src/index.ts";
 import { keyNow, recorded, recordLine } from "./records.ts";
-import { bounded } from "./watch.ts";
 
 type Group = Bodied | "hash" | "time";
 
@@ -33,8 +42,9 @@ const BODIED: Bodied[] = ["measured", "solar", "venus", "twins", "made"];
 const GROUPS: Group[] = [...BODIED, "hash", "time"];
 const CONVERGING: Bodied[] = ["venus", "solar", "twins"];
 const DETAILS = [2, 4, 8, 16];
-const JOBS_MOST = 3;
-const TIMED = 100;
+const JOBS_MOST = 8;
+const JOBS = 6;
+const COSTLIEST: Stretch["of"][] = ["starred", "sketch", "aged"];
 const NAME_WIDTH = 24;
 const KIND_WIDTH = 18;
 const CELL_WIDTH = 10;
@@ -45,7 +55,7 @@ const { values } = parseArgs({
     group: { type: "string" },
     accept: { type: "boolean", default: false },
     list: { type: "boolean", default: false },
-    jobs: { type: "string", default: String(JOBS_MOST) },
+    jobs: { type: "string", default: String(JOBS) },
     part: { type: "string" },
     detail: { type: "string" },
     sheet: { type: "boolean", default: false },
@@ -86,15 +96,20 @@ interface Post {
   detail: number;
 }
 
+const spentOn = new Map<string, number>();
+
 function hire({ part, detail }: Post): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const words = ["--part", part, "--detail", String(detail)];
     const child = spawn(process.execPath, [process.argv[1], ...words], {
-      stdio: ["ignore", "pipe", "inherit"],
+      stdio: ["ignore", "pipe", "inherit", "ipc"],
     });
     const chunks: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => {
+    child.stdout?.on("data", (chunk: Buffer) => {
       chunks.push(chunk);
+    });
+    child.on("message", (spent) => {
+      spentOn.set(part, Number(spent));
     });
     child.on("error", reject);
     child.on("close", (code) => {
@@ -125,44 +140,45 @@ function write(text: string): Promise<void> {
   });
 }
 
-function timed(): number {
-  const start = performance.now();
-  for (let seed = 1; seed <= TIMED; seed++) {
-    bounded(`sketchSystem(${seed}, { star: null }) in the group time of pnpm gate`, () =>
-      sketchSystem(seed, { star: null }),
-    );
-  }
-  return (performance.now() - start) / 1000;
+function told(spent: number): Promise<void> {
+  return new Promise((resolve) => {
+    if (process.send === undefined) {
+      resolve();
+    } else {
+      process.send(spent, () => resolve());
+    }
+  });
 }
 
 async function serve(part: string): Promise<void> {
   const bodied = BODIED.find((group) => group === part);
   if (bodied !== undefined) {
     await write(JSON.stringify(BODIES[bodied](detail)));
-  } else if (part === "time") {
-    await write(String(timed()));
   } else {
-    const stretch = STRETCHES.find((each) => each === part);
+    const stretch = STRETCHES.find(({ name }) => name === part);
     if (stretch === undefined) {
       throw new Error(`There is no part ${part}.`);
     }
-    for (const text of textsOf(stretch)) {
+    let spent = 0;
+    for (const { text, seconds: laying } of textsOf(stretch)) {
+      spent += laying;
       await write(text);
     }
+    await told(spent);
   }
 }
 
 function hashed(told: Map<string, Buffer>): Row[] {
   const hash = createHash("sha256");
   const take = (parts: Stretch[]) => {
-    for (const part of parts) {
-      hash.update(told.get(part) ?? "");
+    for (const { name } of parts) {
+      hash.update(told.get(name) ?? "");
     }
     return hash.copy().digest("hex");
   };
   return [
-    { name: "sketches", cells: [take(["sketch 1", "sketch 2"])] },
-    { name: "with ages and stars", cells: [take(["survey"])] },
+    { name: "sketches", cells: [take(SKETCH_STRETCHES)] },
+    { name: "with ages and stars", cells: [take(SURVEY_STRETCHES)] },
     { name: "solar runs", cells: [createHash("sha256").update(readFileSync(SOLAR)).digest("hex")] },
   ];
 }
@@ -249,9 +265,19 @@ async function judge(): Promise<void> {
   const whole = values.group === undefined;
   const key = whole ? keyNow() : "";
   const rest = whole && values.accept ? keyNow([GOLDEN_PATH]) : "";
-  const hashParts = chosen.includes("hash") ? STRETCHES : [];
+  const longestFirst = [
+    TIMED_STRETCH,
+    ...COSTLIEST.flatMap((of) =>
+      STRETCHES.filter((stretch) => stretch.of === of && stretch !== TIMED_STRETCH),
+    ),
+  ];
+  const hashParts = chosen.includes("hash")
+    ? longestFirst
+    : chosen.includes("time")
+      ? [TIMED_STRETCH]
+      : [];
   const bodyParts = BODIED.filter((group) => chosen.includes(group));
-  const told = await hireAll([...hashParts, ...bodyParts]);
+  const told = await hireAll([...hashParts.map(({ name }) => name), ...bodyParts]);
   const golden = readGolden();
   const accepted = { ...golden };
   let moved = 0;
@@ -276,8 +302,7 @@ async function judge(): Promise<void> {
     broken += breaks.length;
   }
   if (chosen.includes("time")) {
-    const seconds = Number(String(await hire({ part: "time", detail: 1 })));
-    print(`time: ${seconds.toFixed(1)} s for ${TIMED} systems`);
+    print(`time: ${(spentOn.get(TIMED_STRETCH.name) ?? 0).toFixed(1)} s for ${TIMED} systems`);
   }
   if (values.accept && moved > 0) {
     writeGolden(accepted);

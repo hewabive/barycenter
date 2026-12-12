@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sketchSystem } from "../src/index.ts";
 import { starborn } from "../src/physics.ts";
 import { legAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
+import { sketched } from "./systems.ts";
 
 const near = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
@@ -13,7 +13,7 @@ test("made planets end in the states of their orbits and turn as those say", {
 }, () => {
   const states = new Map<number, number>();
   for (let seed = 121; seed <= 300; seed++) {
-    const system = sketchSystem(seed, { star: null });
+    const system = sketched(seed, { star: null });
     for (const body of system.bodies) {
       const { physics } = body;
       const host = body.parent === null ? null : system.bodies[body.parent];

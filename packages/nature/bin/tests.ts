@@ -1,12 +1,18 @@
-import { type ChildProcess, spawn } from "node:child_process";
-import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { TESTED } from "./tested.ts";
+import {
+  filesFound,
+  type Group,
+  groupRan,
+  groupsNamed,
+  type Ran,
+  ran,
+  ranLine,
+  stopGroups,
+} from "./spawned.ts";
 
-export interface Group {
-  threads: number;
-  kept: number;
-  files: string[];
+export interface Step {
+  name: string;
+  args: string[];
 }
 
 export const GROUPS: Group[] = [
@@ -50,18 +56,7 @@ export const GROUPS: Group[] = [
   {
     threads: 1,
     kept: 20,
-    files: [
-      "biota",
-      "card",
-      "flight",
-      "nitrogen",
-      "real",
-      "relief",
-      "rings",
-      "rows",
-      "steam",
-      "water",
-    ],
+    files: ["biota", "card", "flight", "nitrogen", "real", "relief", "rings", "rows", "steam"],
   },
   {
     threads: 1,
@@ -74,7 +69,6 @@ export const GROUPS: Group[] = [
       "life",
       "nights",
       "pairs",
-      "past",
       "phases",
       "sharing",
       "sky",
@@ -82,7 +76,7 @@ export const GROUPS: Group[] = [
       "tides",
     ],
   },
-  { threads: 1, kept: 20, files: ["field", "reach"] },
+  { threads: 1, kept: 20, files: ["field", "reach", "water"] },
   {
     threads: 1,
     kept: 20,
@@ -102,6 +96,7 @@ export const GROUPS: Group[] = [
       "methane",
       "moons",
       "outflow",
+      "past",
       "probe",
       "rain",
       "remade",
@@ -131,76 +126,45 @@ export const SLOW: string[] = [
   "world",
 ];
 
-const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const ENDING = ".test.ts";
+const HELD = ["--heap-growing-percent=30"];
 
-export interface Ran {
-  files: string[];
-  code: number;
-  seconds: number;
-}
+export const STEPS: Step[] = [
+  { name: "types", args: ["run", "typecheck"] },
+  { name: "biome", args: ["run", "lint"] },
+  { name: "docs", args: ["run", "docs"] },
+  {
+    name: "tests of the other packages",
+    args: [
+      "-r",
+      "--filter",
+      "!@barycenter/nature",
+      "--no-sort",
+      "--workspace-concurrency=6",
+      "--if-present",
+      "run",
+      "test",
+    ],
+  },
+];
 
 export function testsFound(): string[] {
-  return readdirSync(new URL("../test/", import.meta.url))
-    .filter((file) => file.endsWith(ENDING))
-    .map((file) => file.slice(0, -ENDING.length));
+  return filesFound(ENDING);
 }
 
 export function groupsFound(): Group[] {
-  const found = testsFound();
-  const named = GROUPS.flatMap(({ files }) => files);
-  const gone = [...named, ...SLOW].filter((name) => !found.includes(name));
-  if (gone.length > 0) {
-    throw new Error(`bin/tests.ts names tests that are gone: ${gone.join(", ")}.`);
-  }
-  const unnamed = found.filter((name) => !named.includes(name));
-  return GROUPS.map((group, at) =>
-    at === GROUPS.length - 1 ? { ...group, files: [...group.files, ...unnamed] } : group,
-  );
+  return groupsNamed(GROUPS, ENDING, SLOW);
 }
 
-const running: ChildProcess[] = [];
-
-export function stopGroups(): void {
-  for (const child of running) {
-    child.kill("SIGKILL");
-  }
+export function testsRan(group: Group, flags: string[] = []): Promise<Ran> {
+  return groupRan(group, ENDING, [...HELD, ...flags]);
 }
 
-export function groupRan({ threads, kept, files }: Group, flags: string[]): Promise<Ran> {
-  const start = performance.now();
-  const child = spawn(
-    process.execPath,
-    [
-      "--test",
-      "--test-isolation=none",
-      "--heap-growing-percent=30",
-      ...TESTED,
-      ...flags,
-      ...files.map((name) => `test/${name}${ENDING}`),
-    ],
-    {
-      cwd: PACKAGE,
-      env: { ...process.env, SPREAD_THREADS: String(threads), SYSTEMS_KEPT: String(kept) },
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-  running.push(child);
-  const told: Buffer[] = [];
-  child.stdout.on("data", (chunk: Buffer) => told.push(chunk));
-  child.stderr.on("data", (chunk: Buffer) => told.push(chunk));
-  return new Promise((done, fail) => {
-    child.on("error", fail);
-    child.on("close", (code) => {
-      process.stdout.write(Buffer.concat(told));
-      done({ files, code: code ?? 1, seconds: (performance.now() - start) / 1000 });
-    });
-  });
-}
-
-export function ranLine({ files, code, seconds }: Ran): string {
-  const told = code === 0 ? "passed" : "failed";
-  return `${told} in ${seconds.toFixed(0)} s: ${files.join(" ")}`;
+export async function stepRan({ name, args }: Step): Promise<Ran> {
+  const { code, seconds, told } = await ran("pnpm", args, { cwd: ROOT });
+  process.stdout.write(told);
+  return { files: [name], code, seconds, told };
 }
 
 if (import.meta.main) {
@@ -210,11 +174,11 @@ if (import.meta.main) {
       process.exit(1);
     });
   }
-  const ran = await Promise.all(
-    groupsFound().map((group) => groupRan(group, process.argv.slice(2))),
+  const ended = await Promise.all(
+    groupsFound().map((group) => testsRan(group, process.argv.slice(2))),
   );
-  for (const one of ran) {
+  for (const one of ended) {
     process.stdout.write(`${ranLine(one)}\n`);
   }
-  process.exitCode = ran.every(({ code }) => code === 0) ? 0 : 1;
+  process.exitCode = ended.every(({ code }) => code === 0) ? 0 : 1;
 }

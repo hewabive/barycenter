@@ -1,44 +1,9 @@
 import { availableParallelism } from "node:os";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { type Ended, ran, stopOnSignals } from "./spawned.ts";
-import {
-  GROUPS,
-  type Group,
-  groupRan,
-  groupsFound,
-  type Ran,
-  ranLine,
-  SLOW,
-  stopGroups,
-  testsFound,
-} from "./tests.ts";
+import { type Group, ranLine, stopGroups, stopOnSignals } from "./spawned.ts";
+import { GROUPS, groupsFound, SLOW, STEPS, stepRan, testsFound, testsRan } from "./tests.ts";
 
-interface Step {
-  name: string;
-  args: string[];
-}
-
-const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const ENDING = ".test.ts";
-const STEPS: Step[] = [
-  { name: "types", args: ["run", "typecheck"] },
-  { name: "biome", args: ["run", "lint"] },
-  { name: "docs", args: ["run", "docs"] },
-  {
-    name: "tests of the other packages",
-    args: [
-      "-r",
-      "--filter",
-      "!@barycenter/nature",
-      "--no-sort",
-      "--workspace-concurrency=6",
-      "--if-present",
-      "run",
-      "test",
-    ],
-  },
-];
 
 const { positionals } = parseArgs({ allowPositionals: true, options: {} });
 
@@ -74,12 +39,6 @@ function quickGroups(): Group[] {
     .filter(({ files }) => files.length > 0);
 }
 
-async function stepRan({ name, args }: Step): Promise<Ran> {
-  const { code, seconds, told }: Ended = await ran("pnpm", args, { cwd: ROOT });
-  process.stdout.write(told);
-  return { files: [name], code, seconds };
-}
-
 stopOnSignals("quick stopped", stopGroups);
 const start = performance.now();
 const named = positionals.map(nameOf);
@@ -91,7 +50,7 @@ const ended = await Promise.all([
     return one;
   }),
   ...groups.map(async (group) => {
-    const one = await groupRan(group, []);
+    const one = await testsRan(group);
     print(ranLine(one));
     return one;
   }),

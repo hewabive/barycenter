@@ -1,5 +1,20 @@
-import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, closeSync, openSync } from "node:fs";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { appendFileSync, closeSync, openSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { TESTED } from "./tested.ts";
+
+export interface Group {
+  threads: number;
+  kept: number;
+  files: string[];
+}
+
+export interface Ran {
+  files: string[];
+  code: number;
+  seconds: number;
+  told: Buffer;
+}
 
 export interface Ended {
   code: number;
@@ -165,4 +180,72 @@ export function stopOnSignals(said: string, also: () => void = () => undefined):
       });
     });
   }
+}
+
+const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
+const grouped: ChildProcess[] = [];
+
+export function filesFound(ending: string): string[] {
+  return readdirSync(new URL("../test/", import.meta.url))
+    .filter((file) => file.endsWith(ending))
+    .map((file) => file.slice(0, -ending.length));
+}
+
+export function groupsNamed(groups: Group[], ending: string, also: string[] = []): Group[] {
+  const found = filesFound(ending);
+  const named = groups.flatMap(({ files }) => files);
+  const gone = [...named, ...also].filter((name) => !found.includes(name));
+  if (gone.length > 0) {
+    throw new Error(`Groups name files test/<name>${ending} that are gone: ${gone.join(", ")}.`);
+  }
+  const unnamed = found.filter((name) => !named.includes(name));
+  return groups.map((group, at) =>
+    at === groups.length - 1 ? { ...group, files: [...group.files, ...unnamed] } : group,
+  );
+}
+
+export function stopGroups(): void {
+  for (const child of grouped) {
+    child.kill("SIGKILL");
+  }
+}
+
+export function groupRan(
+  { threads, kept, files }: Group,
+  ending: string,
+  flags: string[],
+): Promise<Ran> {
+  const start = performance.now();
+  const child = spawn(
+    process.execPath,
+    [
+      "--test",
+      "--test-isolation=none",
+      ...TESTED,
+      ...flags,
+      ...files.map((name) => `test/${name}${ending}`),
+    ],
+    {
+      cwd: PACKAGE,
+      env: { ...process.env, SPREAD_THREADS: String(threads), SYSTEMS_KEPT: String(kept) },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  grouped.push(child);
+  const chunks: Buffer[] = [];
+  child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+  child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk));
+  return new Promise((done, fail) => {
+    child.on("error", fail);
+    child.on("close", (code) => {
+      const told = Buffer.concat(chunks);
+      process.stdout.write(told);
+      done({ files, code: code ?? 1, seconds: (performance.now() - start) / 1000, told });
+    });
+  });
+}
+
+export function ranLine({ files, code, seconds }: Ran): string {
+  const told = code === 0 ? "passed" : "failed";
+  return `${told} in ${seconds.toFixed(0)} s: ${files.join(" ")}`;
 }

@@ -452,9 +452,9 @@ if (values.remake) {
   }
 }
 await scheduled([
-  ...(checkChoice.kept === null ? [heavyOf("check", ["check"], THREADS, 500)] : []),
-  ...(sweepsChoice.kept === null ? [heavyOf("sweeps", ["sweeps"], THREADS, 740)] : []),
-  ...(gateChoice.kept === null ? [heavyOf("gate", ["gate"], 3, 340)] : []),
+  ...(checkChoice.kept === null ? [heavyOf("check", ["check"], THREADS, 455)] : []),
+  ...(sweepsChoice.kept === null ? [heavyOf("sweeps", ["sweeps"], THREADS, 720)] : []),
+  ...(gateChoice.kept === null ? [heavyOf("gate", ["gate"], 6, 135)] : []),
   ...(values.engines ? [heavyOf("engines", ["engines"], 3, 720)] : []),
   ...(values.remake
     ? stale.flatMap((sheet) => (sheet.made === null ? [] : [remakeOf(sheet, sheet.made)]))
