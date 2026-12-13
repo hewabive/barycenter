@@ -1,8 +1,8 @@
 # Planets seen in transit
 
-The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm forming` at 5 billion years, as Kepler would see them, and as many as Kepler's counts give a star; the counts are in [its sheet](../generated/forming.md).
-Code: `packages/nature/forming/seen.ts` (`seenOf`, `foundOf`, `gammaShareOf`, `KEPLER`, `VETTED`, `FABRYCKY`), `rows.ts` (`tagOf`, `valleyOf`, `scatterOf`, `linkOf`, `LAYER_INPUTS`, `LINK_ROWS`).
-Tests: `packages/nature/test/rows.test.ts`; forming `seen-alone`, `seen-together`, `periods-2.1`, `heavier`, `rv-inner`, `valley`, `desert`, `scatter-terran` (`forming/rows.ts`).
+The planets [encounters](encounters.md) leaves round the 4000 Sun disks of `pnpm forming` at 5 billion years, as Kepler would see them, and as many as Kepler's counts give a star; the counts are in [its sheet](../generated/forming.md). The tie of inner planets to giants is in [ties](ties.md).
+Code: `packages/nature/forming/seen.ts` (`seenOf`, `foundOf`, `gammaShareOf`, `KEPLER`, `VETTED`, `FABRYCKY`), `rows.ts` (`tagOf`, `valleyOf`, `scatterOf`, `LAYER_INPUTS`).
+Tests: `packages/nature/test/rows.test.ts`; forming `seen-alone`, `seen-together`, `periods-2.1`, `heavier`, `valley`, `desert`, `scatter-terran` (`forming/rows.ts`).
 
 - Planets up to 6000 Earths, each leaning about a node drawn at random, cross the Sun from 2000 directions a disk where the line of sight lies within the Sun's radius over the orbit of its plane.
 - Kepler finds one crossing at least 3 times with the chance of its pipeline and vetting, a gamma law in the signal set by the count of transits (Hsu and others 2019, their equation 3 and table 1, its argument the signal over β, as their table puts the steepest rise at (α − 1)β).
@@ -26,19 +26,9 @@ Tests: `packages/nature/test/rows.test.ts`; forming `seen-alone`, `seen-together
 
 - The layer keeps the giants of [architecture](architecture.md) wherever they lie, each made a body with the generator's gas, and the ladder's bodies under 30 Earths beyond 300 days; inside, it draws the planets under 30 Earths of [architecture](architecture.md) given them, with the iron of the disk's cloud; its sheet counts the sets of giants and candidates rejected and the systems left with no inner planet.
 - Its inputs there: every row of Kepler's planets, `hsu`, `seen`, `periods`, `apart` and `heavier`, and of their valley, `valley-1.29` to `valley`, as HM-C was fit to their periods and radii, as they are and less a valley falling with the period to the power 0.10 (He and Ford 2026, their section 2.3.2 and equation 31); and those its giants draw from, `giants-300`, `giants-30`, every `orbit`, `iron-slope` (Johnson and others 2010), `stretch` and `round`.
-- Beside: `valley-fall`, whose power they hold fixed, and `desert`, of which their fit holds the planets from 3 days. Held: the iron rows (Fulton and others 2021, their figure 8), `hot` (Wright and others 2012), the free planets, the tie to giants and `scatter` below.
+- Beside: `valley-fall`, whose power they hold fixed, and `desert`, of which their fit holds the planets from 3 days. Held: the iron rows (Fulton and others 2021, their figure 8), `hot` (Wright and others 2012), the free planets, the tie to giants ([ties](ties.md)) and `scatter` below.
 - On [the sheet of stars](../generated/forming-stars-layer.md) its inputs are the rows of Dressing and Charbonneau (2015) of 1 to 4 Earth radii and of Hardegree-Ullman and others (2019), and those of Johnson and others (2010) and Wolthoff and others (2022) its giants draw from; Ghezzi and others (2018), Montet and others (2014) and Bryant and others (2023) are held.
 - Over 0.1 to 0.6 Suns its giants give 2.0 percent of M dwarfs one of 1 to 13 Jupiters inside 20 AU, 3.3 times under the 6.5 ± 3.0 of Montet and others, as the sheet lays them close by light, which no layout does round such stars: the empirical layout lays them in AU ([empirical](empirical.md), Giants of the empirical layout) and the process layout by the forming module (issue #228).
-
-## The tie to giants
-
-- Every layout is held to the share of stars with inner planets and to the tie between inner planets and cold giants, each row with the classes of its work, on true masses where radial velocities give the least (issue #163):
-  - `rv-inner`, `cold-inner` and `inner-cold`: 0.276 (+0.058/−0.048) of stars with a planet of 2 to 30 Earths from 0.023 to 1 AU; 0.41 (+0.15/−0.13) of them with a giant of 30 to 6000 Earths from 0.23 to 10 AU, where 0.176 of all stars have one; and 0.42 (+0.17/−0.13) of stars with such a giant with such a planet (Rosenthal and others 2022, their table 2);
-  - `cold-small-2023`: 9.3 (+7.7/−2.9) % of stars with a planet of 1 to 20 Earths and 1 to 4 Earth radii inside 100 days have a giant of 0.3 to 13 Jupiters from 1 to 10 AU (Bonomo and others 2023, their section 4.2);
-  - `cold-small-2025` and `small-cold-2025`: 11.1 (+2.5/−1.8) % with the same planets but any radius and a giant of 0.5 to 20 Jupiters, against 9.8 % of all stars, and so 32 ± 11 % of stars with such a giant with such a planet (Bonomo and others 2025, their section 4.1);
-  - `cold-super` and `super-cold`: 32 ± 8 % of stars with a planet of 1 to 20 Earths inside 400 days have a giant of 0.3 Jupiters or more from 400 to 8000 days, against 10 %, and so about 90 ± 20 % the other way (Zhu and Wu 2018, their sections 2 and 4).
-- Each is held within a factor of two of their value, at most 1: held for the ladder and the layer, which draw no tie, and beside the module. The works disagree: Zhu and Wu (2018) find the share the other way by Bayes, and Rosenthal and others (2022, their sections 5.1 and 5.2) count it directly, lower than Bayes gives and 2σ below theirs, so no layout meets them all (issue #162).
-- In the layer the test alone ties the two parts, and it only turns inner planets away, so it cannot give the rise Zhu and Wu (2018) and Rosenthal and others (2022) find.
 
 ## Radii
 

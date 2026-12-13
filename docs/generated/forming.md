@@ -1,4 +1,4 @@
-Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 977 declarations of 38 files it reaches, 88b14829502a5915: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
+Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 1017 declarations of 43 files it reaches, ea45c281225241c4: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
 
 ## Score
 
@@ -6,8 +6,8 @@ Each row is held to the published data: their value within a factor of two, or t
 
 | Score | Value | σ | What is counted |
 | --- | ---: | ---: | --- |
-| `within` | 28 | 0.984 | counted rows of 56 within their bounds |
-| `miss` | 1.06 | 0.0547 | mean over the 56 counted rows of the absolute ln of ours over theirs, a factor of 2.88 |
+| `within` | 28 | 1.08 | counted rows of 56 within their bounds |
+| `miss` | 1.06 | 0.0546 | mean over the 56 counted rows of the absolute ln of ours over theirs, a factor of 2.88 |
 | `near` | 11 |  | counted rows beyond their bounds by less than twice their σ |
 | `out` | 17 |  | counted rows beyond their bounds by more than twice their σ |
 | `input` | 0 |  | rows this layout drew from, shown and not counted |
@@ -49,14 +49,14 @@ Each row is held to the published data: their value within a factor of two, or t
 | `apart` | 27.1 | 0.106 | 21.9 |  | 10.9 to 43.8 | within | beside |  | seen neighbours, median spacing in mutual Hill radii (Weiss 2018, fig. 14) |
 | `apart-10` | 0.999 | 0.000196 | 0.93 |  | 0.465 to 1 | within | beside |  | seen neighbours 10 mutual Hill radii or more apart (Weiss 2018) |
 | `heavier` | 0.541 | 0.00639 | 0.654 |  | 0.327 to 1 | within | beside |  | seen neighbours with the outer heavier (Weiss 2018: 0.654 larger) |
-| `rv-inner` | 0.791 | 0.00625 | 0.276 | ×0.826 to ×1.21, Rosenthal and others 2022, table 2 | 0.138 to 0.552 | near | beside |  | stars with a planet of 2 to 30 Earths from 0.023 to 1 AU (Rosenthal 2022: P(I), from radial velocities) |
-| `cold-inner` | 0.2 | 0.00725 | 0.41 | ×0.683 to ×1.37, Rosenthal and others 2022, table 2 | 0.205 to 0.82 | near | beside |  | of those, stars with a giant of 30 to 6000 Earths from 0.23 to 10 AU (Rosenthal 2022: P(O|I), against P(O) 0.176) |
-| `inner-cold` | 0.779 | 0.0144 | 0.42 | ×0.69 to ×1.4, Rosenthal and others 2022, table 2 | 0.21 to 0.84 | within | beside |  | of stars with such a giant, those with such an inner planet (Rosenthal 2022: P(I|O), against P(I) 0.276) |
-| `cold-small-2023` | 0.116 | 0.00551 | 0.093 | ×0.688 to ×1.83, Bonomo and others 2023, section 4.2 | 0.0465 to 0.186 | within | beside |  | of stars with a planet of 1 to 20 Earths and 1 to 4 Earth radii inside 100 days, those with a giant of 0.3 to 13 Jupiters from 1 to 10 AU (Bonomo 2023, against 0.202 of all stars by Wittenmyer and others 2020) |
-| `cold-small-2025` | 0.0857 | 0.00487 | 0.111 | ×0.838 to ×1.23, Bonomo and others 2025, section 4.1 | 0.0555 to 0.222 | within | beside |  | of stars with a planet of 1 to 20 Earths inside 100 days, those with a giant of 0.5 to 20 Jupiters from 1 to 10 AU (Bonomo 2025, against 0.098) |
-| `small-cold-2025` | 0.775 | 0.0215 | 0.32 | ×0.656 to ×1.34, Bonomo and others 2025, section 4.1 | 0.16 to 0.64 | near | beside |  | of stars with such a giant, those with such a planet (Bonomo 2025, by Bayes from P(SP) 0.281 of Rosenthal 2022) |
-| `cold-super` | 0.109 | 0.00518 | 0.32 | ×0.75 to ×1.25, Zhu and Wu 2018, section 4 | 0.16 to 0.64 | near | beside |  | of stars with a planet of 1 to 20 Earths inside 400 days, those with a giant of 0.3 Jupiters or more from 400 to 8000 days (Zhu and Wu 2018, against 0.10) |
-| `super-cold` | 0.826 | 0.0178 | 0.9 | ×0.778 to ×1.22, Zhu and Wu 2018, section 2.2 | 0.45 to 1 | within | beside |  | of stars with such a giant, those with such a planet (Zhu and Wu 2018, by Bayes from P(SE) 0.30) |
+| `rv-inner` | 0.689 | 0.00732 | 0.276 | ×0.826 to ×1.21, Rosenthal and others 2022, table 2 | 0.138 to 0.552 | near | beside |  | stars with a planet of 2 to 30 Earths of M sin i from 0.023 to 1 AU (Rosenthal 2022: P(I), from radial velocities) |
+| `cold-inner` | 0.213 | 0.00806 | 0.41 | ×0.683 to ×1.37, Rosenthal and others 2022, table 2 | 0.205 to 0.82 | within | beside |  | of those, stars with a giant of 30 to 6000 Earths of M sin i from 0.23 to 10 AU (Rosenthal 2022: P(O|I), against P(O) 0.176) |
+| `inner-cold` | 0.744 | 0.0158 | 0.42 | ×0.69 to ×1.4, Rosenthal and others 2022, table 2 | 0.21 to 0.84 | within | beside |  | of stars with such a giant, those with such an inner planet (Rosenthal 2022: P(I|O), against P(I) 0.276) |
+| `cold-small-2023` | 0.141 | 0.007 | 0.093 | ×0.688 to ×1.83, Bonomo and others 2023, section 4.2 | 0.0465 to 0.186 | within | beside |  | of stars Kepler finds a planet of 1 to 20 Earths and 1 to 4 Earth radii crossing inside 100 days, those with a giant of 0.3 to 13 Jupiters of M sin i along the same look from 1 to 10 AU (Bonomo 2023, against 0.202 of all stars by Wittenmyer and others 2020) |
+| `cold-small-2025` | 0.0554 | 0.00448 | 0.111 | ×0.838 to ×1.23, Bonomo and others 2025, section 4.1 | 0.0555 to 0.222 | near | beside |  | of stars with a planet of 1 to 20 Earths inside 100 days and none of 20 Earths or more, 134 found crossing by Kepler and 83 of M sin i, those with a giant of 0.5 to 20 Jupiters of M sin i from 1 to 10 AU (Bonomo 2025, against 0.098) |
+| `small-cold-2025` | 0.472 | 0.0305 | 0.32 | ×0.656 to ×1.34, Bonomo and others 2025, section 4.1 | 0.16 to 0.64 | within | beside |  | of stars with such a giant, those with such a planet, by Bayes from ours of stars with a planet of 2 to 20 Earths of M sin i inside 0.5 AU, of `cold-small-2025` and of stars with such a giant (Bonomo 2025, from P(SP) 0.281 of Rosenthal 2022) |
+| `cold-super` | 0.144 | 0.00699 | 0.32 | ×0.75 to ×1.25, Zhu and Wu 2018, section 4 | 0.16 to 0.64 | near | beside |  | of stars with a super-Earth inside 400 days, 22 of 1 to 4 Earth radii found crossing by Kepler and 32 under 20 Earths of M sin i pulling them 1 m/s or more, those with a giant of 0.3 Jupiters or more of M sin i from 400 to 8000 days (Zhu and Wu 2018, against 0.10) |
+| `super-cold` | 1.33 | 0.0349 | 0.9 | ×0.778 to ×1.22, Zhu and Wu 2018, section 2.2 | 0.45 to 1 | near | beside |  | of stars with such a giant, those with such a planet, by Bayes from ours of stars with a planet of 1 Earth radius or more inside 400 days, of `cold-super` and of stars with such a giant (Zhu and Wu 2018, from P(SE) 0.30) |
 | `hsu-1-0.5` | 1.39 | 0.0236 | 0.093 | ×0.896 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.0465 to 0.186 | out | beside | #236 | planets of 1 to 2 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
 | `hsu-1-8` | 0.858 | 0.0152 | 0.187 | ×0.869 to ×1.19, Hsu and others 2019, table 2, summed in quadrature | 0.0935 to 0.374 | out | beside | #236 | planets of 1 to 2 Earth radii a star on orbits of 8 to 32 days (Hsu 2019, table 2, summed) |
 | `hsu-1-32` | 0.826 | 0.0141 | 0.271 | ×0.77 to ×1.29, Hsu and others 2019, table 2, summed in quadrature | 0.136 to 0.542 | near | beside |  | planets of 1 to 2 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
@@ -94,7 +94,7 @@ Each row is held to the published data: their value within a factor of two, or t
 - Giants cross in 11.4 % of disks, median 10.1 Myr, from 1.0 to 2821.
 - Disks with a giant of 300 Earths: 9.9 % at the gas's end, 10.6 % after; 3.30 such giants a disk that has one at the gas's end, 1.98 after.
 - Giants of 30 Earths or more beyond 30.7 AU: 11.7 a hundred stars.
-- Stars with a planet of each class of the conditional rows, whatever else they hold: Rosenthal and others 2022, inner 0.791 and outer 0.203, theirs 0.276 and 0.176; Bonomo and others 2023, small 0.874 and cold 0.126, theirs for cold 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small 0.875 and cold 0.097, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, super-Earths 0.901 and cold Jupiters 0.119, theirs 0.30 and 0.10. Masses are true masses, where radial velocities give the least.
+- Stars with a planet of each class of the tie rows, whatever else they hold, as their surveys see them: Rosenthal and others 2022, inner 0.689 and outer 0.198, theirs 0.276 and 0.176; Bonomo and others 2023, cold 0.110, theirs 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small of 2 to 20 Earths inside 0.5 AU 0.643 and cold 0.075, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, Kepler-like 0.950 and cold Jupiters 0.102, theirs 0.30 and 0.10. M sin i is the mass along the census's line of sight of each disk.
 - Chains: 2627 disks, 2232 broken, median 4.78 Myr after start.
 - Bodies of 2 to 10 Earths inside 1 AU: 2.86 a star, 3.70 at the gas's end.
 - Solids of a disk on the mean: 205.6 Earths of dust at birth, 147.4 of it laid as planetesimals; the front makes 29.1 of pebbles from the rest, of which 20.0 no core takes, into the star or its gas; 4.5 of dust no front reaches and 24.6 it leaves vapour. Pebbles refused to cores that would take more in a meeting than the front made in it: 0.003 Earths a disk, 6.3 % of disks, 0.01 % of pebbles made.

@@ -13,11 +13,11 @@ import {
   SYSTEM_ROWS,
   seenOf,
   sightedOf,
-  sightOf,
   summed,
   tallyOf,
 } from "../census/rows.ts";
 import { headOf, seedsOf, sheetOf } from "../census/sheet.ts";
+import { sightOf } from "../census/sight.ts";
 import { ASTRONOMICAL_UNIT, STAR_LEAST, SUN_MASS, starborn, withinOf } from "../src/index.ts";
 import { holdOf } from "../src/physics.ts";
 import { sketched } from "./systems.ts";

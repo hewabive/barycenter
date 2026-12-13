@@ -1,6 +1,5 @@
 import { GROWN_MOST } from "../src/disks.ts";
 import type { Zone } from "../src/drafts.ts";
-import { sizeOf } from "../src/encounters.ts";
 import { marksOf, shineOf, starOf } from "../src/kindling.ts";
 import {
   blockOf,
@@ -13,19 +12,10 @@ import {
   reachOf,
   STAR_CLEARANCE,
 } from "../src/layout.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, starDawn } from "../src/physics.ts";
+import { starDawn } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { smooth } from "../src/spans.ts";
-import {
-  type Disk,
-  type Host,
-  type Kept,
-  type Looked,
-  SUN,
-  seenOf,
-  sunOf,
-  unseen,
-} from "./seen.ts";
+import { type Disk, type Host, keptOf, type Looked, SUN, seenOf, sunOf, unseen } from "./seen.ts";
 
 const SALTS = {
   star: 0x6a09e667,
@@ -41,15 +31,6 @@ export interface Laid {
   looked: Looked[];
   cost: number;
   host: Host;
-}
-
-export function keptOf({ solids, gas, orbit, stretch, radius }: Looked): Kept {
-  return {
-    mass: (solids + gas) / EARTH_MASS,
-    orbit: orbit / ASTRONOMICAL_UNIT,
-    stretch,
-    size: (radius ?? sizeOf(solids + gas, gas)) / EARTH_RADIUS,
-  };
 }
 
 const diceOf = (seed: number) => (salt: number) => createRandom((seed + 1) ^ salt);

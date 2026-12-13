@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { sightOf } from "../census/sight.ts";
 import { layerOf } from "../forming/layer.ts";
 import {
   conservedOf,
   countedOf,
   issueOf,
+  linesOf,
   type Row,
   rebuiltOf,
   rowsOf,
@@ -13,8 +15,49 @@ import {
   valleyOf,
   whereOf,
 } from "../forming/rows.ts";
-import { DISKS, type Disk, ironsOf, type Kept } from "../forming/seen.ts";
-import { ASTRONOMICAL_UNIT, DAY, GRAVITY, SUN_MASS } from "../src/physics.ts";
+import {
+  DISKS,
+  type Disk,
+  ironsOf,
+  type Kept,
+  type Looked,
+  seenOf,
+  unseen,
+} from "../forming/seen.ts";
+import { HALVES, type Ties, untied } from "../forming/tie.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  DAY,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  GRAVITY,
+  SUN_MASS,
+} from "../src/physics.ts";
+
+function diskOf(bodies: Kept[], leans = bodies.map(() => 1), ties = untied()): Disk {
+  return {
+    iron: 0,
+    cost: 0,
+    formed: bodies,
+    fell: 0,
+    bodies,
+    ejected: [],
+    fallen: [],
+    drawn: [],
+    joined: 0,
+    events: 0,
+    unsettled: 0,
+    excess: 0,
+    cut: false,
+    crossed: undefined,
+    chain: undefined,
+    broken: undefined,
+    seen: { ...unseen(), leans, ties },
+  };
+}
+
+const near = (ours: number, theirs: number) =>
+  assert.ok(Math.abs(ours - theirs) < 1e-12, `${ours} against ${theirs}`);
 
 test("each bin of Fulton and others 2021 judged in the forming sheet has their own error within the factor of two", () => {
   const binned = targetsOf(ironsOf(DISKS)).filter(({ id }) => /^(orbit|iron)-\d/.test(id));
@@ -119,43 +162,53 @@ test("a row a layout drew from is shown and not counted; the module counts every
   assert.equal(countedOf(missing, "held"), false);
 });
 
-test("the conditional rows count stars with one class among stars with the other, held for every laid layout", () => {
-  const disk = (bodies: Kept[]): Disk => ({
-    iron: 0,
-    cost: 0,
-    formed: bodies,
-    fell: 0,
-    bodies,
-    ejected: [],
-    fallen: [],
-    drawn: [],
-    joined: 0,
-    events: 0,
-    unsettled: 0,
-    excess: 0,
-    cut: false,
-    crossed: undefined,
-    chain: undefined,
-    broken: undefined,
-    seen: {
-      counts: [0, 0, 0, 0, 0, 0],
-      singles: [0, 0],
-      multis: [0, 0],
-      ratios: [],
-      apart: [],
-      heavier: [0, 0],
-      found: [0, 0, 0],
-    },
-  });
+test("the tie rows count as their surveys measured: M sin i along the census's line of sight, Kepler's finds, the halves of each work and Bayes from three parts", () => {
   const inner: Kept = { mass: 5, orbit: 0.1, stretch: 0, size: 2 };
   const giant: Kept = { mass: 300, orbit: 3, stretch: 0.1, size: 11 };
-  const found = [disk([inner, giant]), disk([inner]), disk([inner]), disk([giant]), disk([])];
+  const tied = (ties: Partial<Ties>): Ties => ({ ...untied(), ...ties });
+  const found = [
+    diskOf(
+      [inner, giant],
+      [1, 1],
+      tied({ bonomo2023: [0.02, 0.02], bonomo2025: [0.02, 0.02], zhu: [0.01, 0.01] }),
+    ),
+    diskOf([inner], [1], tied({ bonomo2023: [0.04, 0], bonomo2025: [0.02, 0], zhu: [0.03, 0] })),
+    diskOf([inner], [0.3]),
+    diskOf([giant], [1]),
+    diskOf([inner, giant], [1, 0.05]),
+  ];
   const rows = new Map(rowsOf(found, targetsOf(ironsOf(5))).map((row) => [row.id, row.ours]));
   assert.equal(rows.get("rv-inner"), 3 / 5);
   assert.equal(rows.get("cold-inner"), 1 / 3);
   assert.equal(rows.get("inner-cold"), 1 / 2);
-  assert.equal(rows.get("cold-small-2023"), 1 / 3);
-  assert.equal(rows.get("super-cold"), 1 / 2);
+  near(rows.get("cold-small-2023") ?? 0, 1 / 3);
+  const halved = (
+    { transit, sighted }: { transit: number; sighted: number },
+    looked: number,
+    seen: number,
+  ) => (transit * looked + sighted * seen) / (transit + sighted);
+  const coldSmall = halved(HALVES.bonomo2025, 1 / 2, 1 / 4);
+  const coldSuper = halved(HALVES.zhu, 1 / 4, 1 / 3);
+  near(rows.get("cold-small-2025") ?? 0, coldSmall);
+  near(rows.get("small-cold-2025") ?? 0, (3 / 5) * coldSmall * (5 / 2));
+  near(rows.get("cold-super") ?? 0, coldSuper);
+  near(rows.get("super-cold") ?? 0, (4 / 5) * coldSuper * (5 / 2));
+  const mixed: Kept = { mass: 30, orbit: 0.2, stretch: 0, size: 5 };
+  const coldSmallOf = (lean: number) =>
+    rowsOf(
+      [
+        diskOf([inner, mixed, giant], [1, lean, 1]),
+        diskOf([inner], [1], tied({ bonomo2025: [0.02, 0] })),
+      ],
+      targetsOf(ironsOf(2)),
+    ).find(({ id }) => id === "cold-small-2025")?.ours;
+  assert.equal(coldSmallOf(1), 0);
+  near(coldSmallOf(0.5) ?? 0, halved(HALVES.bonomo2025, 0, 1 / 2));
+  assert.throws(() => rowsOf([diskOf([inner], [])], targetsOf(ironsOf(1))), /no lean/);
+  const tieLineOf = (disks: Disk[]) =>
+    linesOf(disks, false).some((line) => line.startsWith("Stars with a planet of each class"));
+  assert.ok(tieLineOf(found));
+  assert.ok(!tieLineOf([diskOf([inner], [])]));
   for (const id of ["rv-inner", "cold-inner", "inner-cold", "cold-super", "small-cold-2025"]) {
     assert.equal(tagOf("ladder", id), "held", id);
     assert.equal(tagOf("layer", id), "held", id);
@@ -163,38 +216,37 @@ test("the conditional rows count stars with one class among stars with the other
   }
 });
 
+test("Kepler's eye leans each body to the census's line of sight of its seed and ties a cold giant to the small planets it finds along the same look", () => {
+  const body = (mass: number, gas: number, orbit: number, size: number): Looked => ({
+    solids: (mass - gas) * EARTH_MASS,
+    gas: gas * EARTH_MASS,
+    orbit: orbit * ASTRONOMICAL_UNIT,
+    stretch: 0,
+    tilt: 0,
+    radius: size * EARTH_RADIUS,
+  });
+  const small = body(5, 0, 0.05, 2);
+  const giant = body(300, 280, 3, 11);
+  const seed = 17;
+  const sight = sightOf(seed);
+  const alone = seenOf([small, giant], seed);
+  for (const lean of alone.leans) {
+    near(lean, Math.sqrt(1 - sight.z ** 2));
+  }
+  for (const name of ["bonomo2023", "bonomo2025", "zhu"] as const) {
+    assert.ok(alone.ties[name][0] > 0, name);
+    assert.equal(alone.ties[name][1], alone.ties[name][0], name);
+  }
+  const mixed = seenOf([small, body(30, 3, 0.2, 5), giant], seed);
+  assert.equal(mixed.ties.bonomo2025[0], 0);
+  assert.ok(mixed.ties.bonomo2023[0] > 0);
+});
+
 test("radii are judged smeared as measured, the valley where planets are fewest, and the spread about a power of the mass", () => {
   const orbitOf = (days: number) =>
     Math.cbrt((GRAVITY * SUN_MASS * (days * DAY) ** 2) / (4 * Math.PI ** 2)) / ASTRONOMICAL_UNIT;
-  const disk = (bodies: Kept[]): Disk => ({
-    iron: 0,
-    cost: 0,
-    formed: bodies,
-    fell: 0,
-    bodies,
-    ejected: [],
-    fallen: [],
-    drawn: [],
-    joined: 0,
-    events: 0,
-    unsettled: 0,
-    excess: 0,
-    cut: false,
-    crossed: undefined,
-    chain: undefined,
-    broken: undefined,
-    seen: {
-      counts: [0, 0, 0, 0, 0, 0],
-      singles: [0, 0],
-      multis: [0, 0],
-      ratios: [],
-      apart: [],
-      heavier: [0, 0],
-      found: [0, 0, 0],
-    },
-  });
   const rowsFor = (bodies: Kept[]) =>
-    new Map(rowsOf([disk(bodies)], targetsOf(ironsOf(1))).map((row) => [row.id, row.ours]));
+    new Map(rowsOf([diskOf(bodies)], targetsOf(ironsOf(1))).map((row) => [row.id, row.ours]));
   const one = rowsFor([{ mass: 4, orbit: orbitOf(10), stretch: 0, size: 1.68 }]);
   const floor = one.get("valley-1.59") ?? 0;
   assert.ok(floor > 0.3 && floor < 0.4, `${floor}`);

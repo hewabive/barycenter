@@ -1,9 +1,21 @@
+import { sightOf } from "../census/sight.ts";
 import { type Cloud, cloudOf, metalsOf } from "../src/cloud.ts";
 import { type Planet, sizeOf } from "../src/encounters.ts";
 import { lifeIn } from "../src/metals.ts";
 import { type GasDisk, gasDiskOf } from "../src/nebula.ts";
-import { EARTH_MASS, GRAVITY, HOUR, SUN_MASS, SUN_RADIUS, starSpan, YEAR } from "../src/physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  GRAVITY,
+  HOUR,
+  SUN_MASS,
+  SUN_RADIUS,
+  starSpan,
+  YEAR,
+} from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
+import { type Ties, tieLook, untied } from "./tie.ts";
 
 export interface Kept {
   mass: number;
@@ -20,6 +32,8 @@ export interface Seen {
   apart: [number, number][];
   heavier: [number, number];
   found: [number, number, number];
+  leans: number[];
+  ties: Ties;
 }
 
 export interface Conditioning {
@@ -104,6 +118,7 @@ export const FABRYCKY = [1409, 243, 85, 28, 8, 1];
 
 const GLOW_STEPS = 400;
 const SPIN_SALT = 0x5a827999;
+const NODE_SALT = 0x6ed9eba1;
 const SEEN = { most: 6000, looks: 2000 };
 const KEPLER = {
   noise: 126.9e-6,
@@ -129,6 +144,26 @@ const LANCZOS = [
 const GAMMA = { terms: 500, close: 1e-15, least: 1e-300 };
 
 const heftOf = (planet: Looked) => planet.solids + planet.gas;
+
+export function keptOf({ solids, gas, orbit, stretch, radius }: Looked): Kept {
+  return {
+    mass: (solids + gas) / EARTH_MASS,
+    orbit: orbit / ASTRONOMICAL_UNIT,
+    stretch,
+    size: (radius ?? sizeOf(solids + gas, gas)) / EARTH_RADIUS,
+  };
+}
+
+const normalOf = (tilt: number, node: number) => [
+  Math.sin(tilt) * Math.sin(node),
+  -Math.sin(tilt) * Math.cos(node),
+  Math.cos(tilt),
+];
+
+const leanAlong = (view: number[], normal: number[]) =>
+  Math.sqrt(
+    Math.max(0, 1 - (view[0] * normal[0] + view[1] * normal[1] + view[2] * normal[2]) ** 2),
+  );
 
 function logGammaOf(value: number): number {
   const shifted = value - 1;
@@ -194,12 +229,14 @@ export function unseen(): Seen {
     apart: [],
     heavier: [0, 0],
     found: [0, 0, 0],
+    leans: [],
+    ties: untied(),
   };
 }
 
 export function seenOf(bodies: Looked[], seed: number): Seen {
   const random = createRandom(seed + 7);
-  const near = bodies.flatMap((planet) => {
+  const near = bodies.flatMap((planet, at) => {
     const period = 2 * Math.PI * Math.sqrt(planet.orbit ** 3 / (GRAVITY * SUN_MASS));
     if (heftOf(planet) > SEEN.most * EARTH_MASS || period * KEPLER.transits > KEPLER.whole) {
       return [];
@@ -208,6 +245,7 @@ export function seenOf(bodies: Looked[], seed: number): Seen {
     return [
       {
         planet,
+        at,
         first: foundOf(depth, period, planet.orbit, KEPLER.first),
         whole: foundOf(depth, period, planet.orbit, KEPLER.whole),
       },
@@ -215,14 +253,19 @@ export function seenOf(bodies: Looked[], seed: number): Seen {
   });
   const normals = near.map(({ planet }) => {
     const drawn = 2 * Math.PI * random.next();
-    const node = planet.node ?? drawn;
-    return [
-      Math.sin(planet.tilt) * Math.sin(node),
-      -Math.sin(planet.tilt) * Math.cos(node),
-      Math.cos(planet.tilt),
-    ];
+    return normalOf(planet.tilt, planet.node ?? drawn);
   });
+  const nodes = createRandom((seed + 1) ^ NODE_SALT);
+  const wholes = bodies.map((planet, at) => {
+    const index = near.findIndex((one) => one.at === at);
+    return index >= 0
+      ? normals[index]
+      : normalOf(planet.tilt, planet.node ?? 2 * Math.PI * nodes.next());
+  });
+  const kept = bodies.map(keptOf);
+  const sight = sightOf(seed);
   const seen = unseen();
+  seen.leans = wholes.map((normal) => leanAlong([sight.x, sight.y, sight.z], normal));
   const share = 1 / SEEN.looks;
   for (let look = 0; look < SEEN.looks; look++) {
     const z = 2 * random.next() - 1;
@@ -242,6 +285,13 @@ export function seenOf(bodies: Looked[], seed: number): Seen {
     const draws = crossing.map(() => random.next());
     const early = crossing.filter((_, index) => draws[index] < crossing[index].first);
     const late = crossing.filter((_, index) => draws[index] < crossing[index].whole);
+    tieLook(
+      seen.ties,
+      kept,
+      (at) => leanAlong(view, wholes[at]),
+      late.map(({ at }) => at),
+      share,
+    );
     seen.found[0] += share * crossing.length;
     seen.found[1] += share * early.length;
     seen.found[2] += share * late.length;

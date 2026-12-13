@@ -25,7 +25,8 @@ A number "computed here" is written by hand from a run that no command repeats (
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, chains, mergers
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each, moons kept
 - [encounters-sun](encounters-sun.md): the encounters over the Sun disks of the sheet: chains kept whole, the stretch of giants, planets thrown out
-- [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets, the tie of inner planets to giants and the radii of small planets: the valley, the desert and the spread about the mass
+- [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets and the radii of small planets: the valley, the desert and the spread about the mass
+- [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as its survey measured: M sin i along the census's line of sight, Kepler's finds, the halves of each work and Bayes from three parts
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
 - [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, outside 0.1 to 2 Suns or empirically, by the layer; free planets and the ledger of each zone

@@ -1,11 +1,9 @@
-import { mixedOf } from "../src/architecture.ts";
 import { cloudOf, elementsOf, type Mixture, SUN_MIXTURE } from "../src/cloud.ts";
 import {
   anomalyOf,
   type Body,
   classOf,
   courseOf,
-  createRandom,
   EARTH_LIGHT,
   EARTH_MASS,
   GIGAYEAR,
@@ -27,6 +25,7 @@ import { ironOf } from "../src/solids.ts";
 import { withinOf } from "../src/stars.ts";
 import { GASES, type Gas, type Vector } from "../src/types.ts";
 import { pairsCount, pairsEmpty } from "./pairs.ts";
+import { sightOf } from "./sight.ts";
 import { TARGET_ROWS } from "./targets.ts";
 
 export interface Sky {
@@ -566,18 +565,8 @@ function childrenOf(system: Sketch, parent: number): Physics[] {
     .map(({ physics }) => physics);
 }
 
-const SIGHT = 7;
-
 function dot(one: Vector, other: Vector): number {
   return one.x * other.x + one.y * other.y + one.z * other.z;
-}
-
-export function sightOf(seed: number): Vector {
-  const random = createRandom(mixedOf(seed, SIGHT));
-  const up = 2 * random.next() - 1;
-  const turn = 2 * Math.PI * random.next();
-  const across = Math.sqrt(1 - up * up);
-  return { x: across * Math.cos(turn), y: up, z: across * Math.sin(turn) };
 }
 
 export function sightedOf(system: Sketch): Sighted {
