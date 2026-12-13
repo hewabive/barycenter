@@ -21,7 +21,9 @@ import {
   breathingOf,
   CALCIUM_PHOSPHORUS,
   CARBON_PER_PHOSPHORUS,
+  floorPhosphorusOf,
   IRON_PHOSPHORUS,
+  ironInputOf,
   ironPhosphorusOf,
   livedOf,
   MAKING_NOW,
@@ -478,7 +480,7 @@ test("oxygenic life from 3.0 billion years ago leaves the Archean air without ox
 });
 
 test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 1.8 billion years ago", {
-  todo: "its low state ends only where the gas that reduces, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.51 to 0.63·10^12 mol of oxygen a year, and its gas is 3.4 to 9.6 times that from the onset to now, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent and its life buries 0.11 to 0.12·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md, Known wrong",
+  todo: "its low state ends only where the gas that reduces, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.51 to 0.67·10^12 mol of oxygen a year, and its gas is 3.4 to 9.0 times that from the onset to now, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent and its life buries 0.12 to 0.16·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md, Known wrong",
 }, () => {
   const first = (lit.vent?.past ?? []).find((step) => litOxygen(step) > 1e-5 * PAL);
   assert.ok(first !== undefined, "never over 10^-5 of today's");
@@ -546,7 +548,7 @@ const walkedAt = (detail: number) => {
 };
 const breathsAt = (detail: number): Breath[] => walkedAt(detail).map(({ breath }) => breath);
 
-test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 1 within 5 % of their mean at detail 8 over each step, 2.94 and 1.93 billion years ago and now, as a step lays at the weathering it starts with", () => {
+test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 1 within 5 % of their mean at detail 8 over each step, 2.94 and 1.93 billion years ago and now, as a step lays at the weathering it starts with, its sea floor at its own melt", () => {
   const stepsOf = (breaths: Breath[]) =>
     breaths.slice(1).flatMap((breath, at) =>
       breath.lived === null
@@ -615,7 +617,12 @@ const leavingAt = (ago: number) => {
       reducing,
       organic,
       marineBuriedOf(
-        { land: breath.silicate, carbonate: breath.dissolving, organic },
+        {
+          land: breath.silicate,
+          carbonate: breath.dissolving,
+          organic,
+          altered: breath.altered,
+        },
         share / OXYGEN_NOW,
       ),
       organicStaying(span, pace),
@@ -652,11 +659,13 @@ test("an Earth oxygenic from 3.0 billion years ago leaves its low state of oxyge
   leavingAt(2.94);
 });
 
+const SEA_ALTERED = 0.45e12 / YEAR;
+
 const settledOf = (share: number) => {
   let organic = 0;
   for (let turn = 0; turn < 50; turn++) {
     organic = marineBuriedOf(
-      { land: LAND_WEATHERING, carbonate: CARBONATE_WEATHERING, organic },
+      { land: LAND_WEATHERING, carbonate: CARBONATE_WEATHERING, organic, altered: SEA_ALTERED },
       share / OXYGEN_NOW,
     );
   }
@@ -725,7 +734,7 @@ test("today's weathering gives all of COPSE's phosphorus to the sea, and its 40�
   const today = { land: LAND_WEATHERING, carbonate: CARBONATE_WEATHERING, organic: OXIDATIVE };
   assert.ok(near(phosphorusOf(today), PHOSPHORUS_NOW, 1e-12), `${phosphorusOf(today)}`);
   assert.ok(near(anoxiaOf(1, 1), 1 - OXIC_NOW, 1e-3), `${anoxiaOf(1, 1)}`);
-  const production = productionOf(SEA_PHOSPHORUS_NOW, 1, 0);
+  const production = productionOf(SEA_PHOSPHORUS_NOW, 1, { land: 0, altered: 0 });
   assert.ok(near(production, 1, 1e-6), `${production}`);
   assert.ok(near(MARINE_BURIAL * production ** 2, MARINE_BURIAL, 2e-6));
 });
@@ -734,7 +743,10 @@ test("iron oxide takes Bjerrum and Canfield's 0.07 per µM of the phosphate, 2.3
   assert.equal(phosphateOf(1), 2.3);
   for (const times of [0, 0.5, 1, 4]) {
     for (const production of [0.1, 0.25, 1]) {
-      const adsorbed = ironPhosphorusOf(production, times * LAND_WEATHERING);
+      const adsorbed = ironPhosphorusOf(
+        production,
+        ironInputOf({ land: times * LAND_WEATHERING, altered: 0 }),
+      );
       const published = (0.07 * (2.3 * production) * 0.5 * (times * 2.56e12)) / YEAR;
       assert.ok(
         near(adsorbed, published, 1e-12) || adsorbed === published,
@@ -744,24 +756,57 @@ test("iron oxide takes Bjerrum and Canfield's 0.07 per µM of the phosphate, 2.3
   }
 });
 
-test("without oxygen the phosphorus sent to the sea is buried as organic and calcium phosphorus, by iron in the oxic share and by iron oxide in the anoxic share", () => {
-  for (const times of [1, 2, 4]) {
-    const weathering = {
-      land: times * LAND_WEATHERING,
-      carbonate: times * CARBONATE_WEATHERING,
-      organic: times * OXIDATIVE,
-    };
-    const sent = phosphorusOf(weathering);
-    const production = productionOf(sent, 0, weathering.land);
-    const anoxia = anoxiaOf(production, 0);
-    const buried = marineBuriedOf(weathering, 0);
-    assert.ok(near(buried, MARINE_BURIAL * production ** 2, 1e-12), `${times}: ${buried}`);
-    const kept =
-      buried / CARBON_PER_PHOSPHORUS +
-      CALCIUM_PHOSPHORUS * production ** 2 +
-      (IRON_PHOSPHORUS / OXIC_NOW) * (1 - anoxia) * production +
-      anoxia * ironPhosphorusOf(production, weathering.land);
-    assert.ok(near(kept, sent, 1e-9), `${times}: ${kept / sent}`);
+test("altered sea floor gives Syverson and others' 3.99 µmol of phosphorus for each mmol of carbon dioxide it takes, and 25 iron for each phosphorus, read from the basalt line of their figure 2c", () => {
+  for (const floor of [0, 0.1, 1, 10]) {
+    const altered = floor * SEA_ALTERED;
+    const phosphorus = floorPhosphorusOf(altered);
+    assert.ok(near(phosphorus, 3.99e-3 * altered, 1e-12) || phosphorus === 0, `${floor}`);
+    for (const times of [0, 1, 4]) {
+      const iron = ironInputOf({ land: times * LAND_WEATHERING, altered });
+      const published = (times * 2.56e12) / YEAR + 25 * 3.99e-3 * altered;
+      assert.ok(near(iron, published, 1e-12) || iron === published, `${floor} ${times}`);
+    }
+  }
+  assert.equal(floorPhosphorusOf(-SEA_ALTERED), 0);
+});
+
+test("a sea floor with no land beside it holds less phosphate than 1/(0.07·0.5·25) µM, where the iron it gives adsorbs all the phosphorus it gives, and nears it as it gives more", () => {
+  const limit = 1 / (0.07 * 0.5 * 25);
+  let last = 0;
+  for (const floor of [0.1, 1, 10, 100, 1000]) {
+    const phosphate = phosphateOf(productionOf(0, 0, { land: 0, altered: floor * SEA_ALTERED }));
+    assert.ok(phosphate > last && phosphate < limit, `${floor}: ${phosphate}`);
+    last = phosphate;
+  }
+  assert.ok(near(last, limit, 0.01), `${last}`);
+});
+
+test("without oxygen the phosphorus sent to the sea and given by the anoxic share of its altered floor is buried as organic and calcium phosphorus, by iron in the oxic share and by iron oxide in the anoxic share", () => {
+  for (const times of [0, 1, 2, 4]) {
+    for (const floor of [0, 1, 10]) {
+      const weathering = {
+        land: times * LAND_WEATHERING,
+        carbonate: times * CARBONATE_WEATHERING,
+        organic: times * OXIDATIVE,
+        altered: floor * SEA_ALTERED,
+      };
+      const sent = phosphorusOf(weathering);
+      const production = productionOf(sent, 0, weathering);
+      if (times === 0 && floor === 0) {
+        assert.equal(production, 0);
+        continue;
+      }
+      const anoxia = anoxiaOf(production, 0);
+      const buried = marineBuriedOf(weathering, 0);
+      assert.ok(near(buried, MARINE_BURIAL * production ** 2, 1e-12), `${times}: ${buried}`);
+      const kept =
+        buried / CARBON_PER_PHOSPHORUS +
+        CALCIUM_PHOSPHORUS * production ** 2 +
+        (IRON_PHOSPHORUS / OXIC_NOW) * (1 - anoxia) * production +
+        anoxia * ironPhosphorusOf(production, ironInputOf(weathering));
+      const given = sent + anoxia * floorPhosphorusOf(weathering.altered);
+      assert.ok(near(kept, given, 1e-9), `${times} ${floor}: ${kept / given}`);
+    }
   }
 });
 
@@ -779,9 +824,10 @@ test("the sea of an Earth oxygenic from 3.0 billion years ago holds 0.15 to 0.6 
       land: breath.silicate,
       carbonate: breath.dissolving,
       organic: breath.weathered,
+      altered: breath.altered,
     };
     const phosphate = phosphateOf(
-      productionOf(phosphorusOf(weathering), litOxygen(step) / OXYGEN_NOW, breath.silicate),
+      productionOf(phosphorusOf(weathering), litOxygen(step) / OXYGEN_NOW, weathering),
     );
     const ago = (AGE - breath.ledger.time) / GIGAYEAR;
     assert.ok(phosphate >= 0.15 && phosphate <= 0.6, `${ago}: ${phosphate}`);
@@ -804,7 +850,7 @@ test("carbon is kept across air, sea, crust, the organic store and methane of an
 });
 
 test("the organic store of an Earth oxygenic from 3.0 billion years ago holds over 10^21 mol now", {
-  todo: "its life buries 0.11 to 0.12·10^12 mol of carbon a year from the onset to now, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent, and its store, weathered by no oxygen, holds 1.05·10^20 mol now: no Great Oxidation, issue #71. oxygenic.md, Known wrong",
+  todo: "its life buries 0.12 to 0.16·10^12 mol of carbon a year from the onset to now, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent, and its store, weathered by no oxygen, holds 1.11·10^20 mol now: no Great Oxidation, issue #71. oxygenic.md, Known wrong",
 }, () => {
   const hoards = hoardsOf(oxygenic(AGE - 3.8 * GIGAYEAR, AGE - 3.0 * GIGAYEAR));
   const now = hoards[hoards.length - 1];

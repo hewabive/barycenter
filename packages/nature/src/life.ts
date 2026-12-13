@@ -58,6 +58,8 @@ export const PHOSPHATE_ADSORPTION = 0.07;
 export const PHOSPHATE_NOW = 2.3;
 export const IRON_OXIDIZED = 0.5;
 export const IRON_INPUT = 2.56e12 / YEAR;
+export const FLOOR_PHOSPHORUS = 3.99e-3;
+export const FLOOR_IRON = 25;
 const PRODUCTION_HALVINGS = 60;
 export const DIOXIDE_LEAST = 10e-6 * BAR;
 export const DIOXIDE_HALF = 210.8e-6 * BAR;
@@ -449,9 +451,10 @@ export interface Weathering {
   land: number;
   carbonate: number;
   organic: number;
+  altered: number;
 }
 
-export function phosphorusOf({ land, carbonate, organic }: Weathering): number {
+export function phosphorusOf({ land, carbonate, organic }: Omit<Weathering, "altered">): number {
   return (
     PHOSPHORUS_NOW *
     ((SILICATE_PHOSPHORUS * Math.max(0, land)) / LAND_WEATHERING +
@@ -468,25 +471,29 @@ export function phosphateOf(production: number): number {
   return PHOSPHATE_NOW * production;
 }
 
-export function ironPhosphorusOf(production: number, land: number): number {
+export function floorPhosphorusOf(altered: number): number {
+  return FLOOR_PHOSPHORUS * Math.max(0, altered);
+}
+
+export function ironInputOf({ land, altered }: Pick<Weathering, "land" | "altered">): number {
   return (
-    PHOSPHATE_ADSORPTION *
-    phosphateOf(production) *
-    IRON_OXIDIZED *
-    IRON_INPUT *
-    (Math.max(0, land) / LAND_WEATHERING)
+    IRON_INPUT * (Math.max(0, land) / LAND_WEATHERING) + FLOOR_IRON * floorPhosphorusOf(altered)
   );
+}
+
+export function ironPhosphorusOf(production: number, iron: number): number {
+  return PHOSPHATE_ADSORPTION * phosphateOf(production) * IRON_OXIDIZED * iron;
 }
 
 const SQUARED_PHOSPHORUS = MARINE_BURIAL / CARBON_PER_PHOSPHORUS + CALCIUM_PHOSPHORUS;
 const IRON_PHOSPHORUS_OXIC = IRON_PHOSPHORUS / OXIC_NOW;
 
-function phosphorusBuriedOf(production: number, oxygen: number, land: number): number {
+function phosphorusLeftOf(production: number, oxygen: number, iron: number, floor: number): number {
   const anoxia = anoxiaOf(production, oxygen);
   return (
     SQUARED_PHOSPHORUS * production * production +
     IRON_PHOSPHORUS_OXIC * (1 - anoxia) * production +
-    anoxia * ironPhosphorusOf(production, land)
+    anoxia * (ironPhosphorusOf(production, iron) - floor)
   );
 }
 
@@ -497,16 +504,22 @@ function rootOf(phosphorus: number, linear: number): number {
   );
 }
 
-export function productionOf(phosphorus: number, oxygen: number, land: number): number {
-  if (!(phosphorus > 0)) {
+export function productionOf(
+  phosphorus: number,
+  oxygen: number,
+  weathering: Pick<Weathering, "land" | "altered">,
+): number {
+  const floor = floorPhosphorusOf(weathering.altered);
+  if (!(phosphorus + floor > 0)) {
     return 0;
   }
-  const anoxic = ironPhosphorusOf(1, land);
-  let high = rootOf(phosphorus, Math.min(IRON_PHOSPHORUS_OXIC, anoxic));
+  const iron = ironInputOf(weathering);
+  const anoxic = ironPhosphorusOf(1, iron);
+  let high = rootOf(phosphorus + floor, Math.min(IRON_PHOSPHORUS_OXIC, anoxic));
   let low = rootOf(phosphorus, Math.max(IRON_PHOSPHORUS_OXIC, anoxic));
   for (let halving = 0; halving < PRODUCTION_HALVINGS; halving++) {
     const middle = (low + high) / 2;
-    if (phosphorusBuriedOf(middle, oxygen, land) < phosphorus) {
+    if (phosphorusLeftOf(middle, oxygen, iron, floor) < phosphorus) {
       low = middle;
     } else {
       high = middle;
@@ -516,9 +529,7 @@ export function productionOf(phosphorus: number, oxygen: number, land: number): 
 }
 
 export function marineBuriedOf(weathering: Weathering, oxygen: number): number {
-  return (
-    MARINE_BURIAL * Real.pow(productionOf(phosphorusOf(weathering), oxygen, weathering.land), 2)
-  );
+  return MARINE_BURIAL * Real.pow(productionOf(phosphorusOf(weathering), oxygen, weathering), 2);
 }
 
 export function livedOf(

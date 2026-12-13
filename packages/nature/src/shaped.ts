@@ -19,6 +19,7 @@ import {
 import { audits, type Books, type Trap } from "./books.ts";
 import {
   aloftOf,
+  alteredOf,
   balancedOf,
   CLOSED_FLOOR,
   carbonateWeatheredOf,
@@ -654,6 +655,7 @@ export function shaped(
           baked: false,
         });
     const laying = { land: before?.weathered ?? 0, sea: before?.altered ?? 0 };
+    const altered = alteredOf(laying.sea, span > 0 ? step.melted / span : 0, before?.melt ?? 0);
     const lidded = !(step.renewed > 0);
     const dissolving =
       carried === null || closed
@@ -689,6 +691,7 @@ export function shaped(
       burning,
       dissolving,
       silicate: laying.land,
+      altered,
       coming,
       heated: span > 0 ? heated / span : 0,
       weathering:
@@ -707,7 +710,7 @@ export function shaped(
               oxygenic(
                 oxygen,
                 reducing,
-                { land: laying.land, carbonate: dissolving, organic },
+                { land: laying.land, carbonate: dissolving, organic, altered },
                 sulfur,
               ),
     });

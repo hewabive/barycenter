@@ -1,6 +1,6 @@
 # Life
 
-Parts: life without oxygen and the organic carbon of the crust, L4 and L5, in [organic](organic.md); oxygenic life, what it makes and what of it decays, L6 and L7, in [oxygenic](oxygenic.md).
+Parts: life without oxygen and the organic carbon of the crust, L4 and L5, in [organic](organic.md); oxygenic life, what it makes and what of it decays, L6 and L7, in [oxygenic](oxygenic.md); the phosphorus that bounds what it buries, L9, in [phosphorus](phosphorus.md).
 
 Owns: when life may begin on a solid body, begins, ends and comes back, and its record.
 Not here: what a step keeps `heat.md`, `bands.md`; methane held `methane.md`; the gas that reduces `oxygen.md`; the look `../client.md`; the stub `system.md`.
@@ -55,4 +55,4 @@ In [evidence](evidence/life.md).
 
 ## Left out
 
-- Life in the crust but as refuge (L3), life passing between bodies, the iron life of the sea takes (Ozaki and others 2018), the phosphorus that bounds what is made, but for what it buries (`oxygenic.md` L7), ozone and the light of red dwarfs, land plants, and what life does to its ground and weathering.
+- Life in the crust but as refuge (L3), life passing between bodies, the iron life of the sea takes (Ozaki and others 2018), the phosphorus that bounds what is made, but for what it buries (`phosphorus.md` L9), ozone and the light of red dwarfs, land plants, and what life does to its ground and weathering.
