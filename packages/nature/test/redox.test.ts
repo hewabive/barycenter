@@ -13,6 +13,7 @@ import {
   degassedSulfurOf,
   EMPTY_LEDGER,
   escapeOf,
+  FERRIC_OXYGEN,
   hydrogenOf,
   laidSulfurOf,
   metamorphicOf,
@@ -385,6 +386,56 @@ test("the gas of crust heated in a step is what makes its iron ferric in the boo
   assert.ok(short.taking > 0 && short.taking * SPAN < most, `${(short.taking * SPAN) / most}`);
   assert.ok(short.given.metamorphic > ample.given.metamorphic);
   assert.ok(none.given.metamorphic > short.given.metamorphic);
+});
+
+test("iron a sea lays as oxide under oxygenic life, at the oxygen its step starts with, makes as much iron of the crust ferric, life pays a quarter oxygen for each and oxygen stays in the books; without oxygenic life none is laid", () => {
+  const making = 10 * TERA;
+  const oxide = 3 * TERA;
+  const iron = (MADE * CRUST_IRON) / IRON_WEIGHT;
+  const starting = LAVA.ledger.oxygen + LAVA.ledger.dissolved;
+  const asked: number[] = [];
+  const step = {
+    ...DRY,
+    time: 2 * SPAN,
+    flows: LAVA.ledger.flows,
+    oxide: (oxygen: number) => {
+      asked.push(oxygen);
+      return oxide;
+    },
+  };
+  const lived = breathOf(LAVA.ledger, {
+    ...step,
+    oxygenic: (
+      _oxygen: number,
+      reducing: number,
+      _organic: number,
+      _sulfur: number,
+      laid: number,
+    ) => ({
+      rate: making - FERRIC_OXYGEN * laid,
+      omega: 0,
+      flux: 0,
+      again: 0,
+      buried: 0,
+      fed: making + reducing + FERRIC_OXYGEN * laid,
+      burning: 0,
+      pyrite: 0,
+      oxide: laid,
+    }),
+  });
+  assert.deepEqual(asked, [starting]);
+  assert.equal(lived.lived?.oxide, oxide);
+  const width = (1 - LAVA.ledger.ferric) / 2 ** SETTLE_HALVINGS;
+  const gained = (lived.ledger.ferric - LAVA.ledger.ferric) * iron;
+  assert.ok(Math.abs(gained - oxide * SPAN) <= iron * width, `${gained / (oxide * SPAN)}`);
+  const held = ({ oxygen, dissolved, magma, rock, ferric }: typeof LAVA.ledger) =>
+    oxygen + dissolved + magma + rock + crustOxygen(MADE, ferric);
+  const moved = held(lived.ledger) - held(LAVA.ledger);
+  const allowed = (iron * width) / 4 + 1e-12 * held(LAVA.ledger);
+  assert.ok(Math.abs(moved - making * SPAN) <= allowed, `${moved / (making * SPAN)}`);
+  const lifeless = breathOf(LAVA.ledger, step);
+  assert.equal(lifeless.lived, null);
+  assert.ok(Math.abs(lifeless.ledger.ferric - LAVA.ledger.ferric) <= width);
 });
 
 test("crust that sinks takes the oxygen it took down to its mantle, and none is lost", () => {

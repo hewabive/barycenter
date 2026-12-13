@@ -59,7 +59,7 @@ import {
 import { EARTH_REDOX, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import { recordOf, widening } from "../src/record.ts";
-import { type Breath, escapeOf, PYRITE_OXYGEN, reducingOf } from "../src/redox.ts";
+import { type Breath, escapeOf, FERRIC_OXYGEN, PYRITE_OXYGEN, reducingOf } from "../src/redox.ts";
 import { formed } from "../src/shaped.ts";
 import type { Site } from "../src/sites.ts";
 import { type Biota, GASES, type Living, type Physics, type Surface } from "../src/types.ts";
@@ -480,7 +480,7 @@ test("oxygenic life from 3.0 billion years ago leaves the Archean air without ox
 });
 
 test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 1.8 billion years ago", {
-  todo: "its low state ends only where the gas that reduces, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.51 to 0.67·10^12 mol of oxygen a year, and its gas is 3.4 to 9.0 times that from the onset to now, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent and its life buries 0.12 to 0.16·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md, Known wrong",
+  todo: "its low state ends only where the gas that reduces with a quarter oxygen for each iron its sea lays as oxide, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.51 to 0.67·10^12 mol of oxygen a year; gas and oxide are 3.8 to 10.1 times that from the onset to now, the oxide alone over it until 2.13 to 1.93 billion years ago, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent and its life buries 0.12 to 0.16·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md, Known wrong",
 }, () => {
   const first = (lit.vent?.past ?? []).find((step) => litOxygen(step) > 1e-5 * PAL);
   assert.ok(first !== undefined, "never over 10^-5 of today's");
@@ -559,7 +559,7 @@ test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 
               to: breath.ledger.time,
               buried: breath.lived.buried,
               pyrite: breath.lived.pyrite,
-              reducing: reducingOf(breath.given),
+              reducing: reducingOf(breath.given) + 2 * FERRIC_OXYGEN * breath.lived.oxide,
             },
           ],
     );
@@ -608,13 +608,14 @@ const leavingAt = (ago: number) => {
   assert.ok(lived !== null, `${ago}: oxygenic`);
   const span = breath.ledger.time - from;
   const store = organic - breath.heated * span;
-  const making = lived.fed - reducingOf(breath.given) / 2;
+  const laid = FERRIC_OXYGEN * lived.oxide;
+  const making = lived.fed - reducingOf(breath.given) / 2 - laid;
   const livingAt = (reducing: number, share: number) => {
     const pace = organicPaceOf(share, 1 - breath.sea);
     const organic = organicBack(store, span, pace) / span;
     return livedOf(
       making,
-      reducing,
+      reducing - laid,
       organic,
       marineBuriedOf(
         {
@@ -629,6 +630,7 @@ const leavingAt = (ago: number) => {
       omegaOf(share),
       (flux, again) => methaneHeld(flux, FACE, ESCAPE, share, again),
       breath.sulfur,
+      lived.oxide,
     );
   };
   const rateAt = (reducing: number, share: number) => livingAt(reducing, share).rate;
@@ -651,11 +653,11 @@ const leavingAt = (ago: number) => {
   assert.ok(near(high / balance, 1, 0.05), `${ago}: ${high / balance}`);
 };
 
-test("an Earth oxygenic from 3.0 billion years ago leaves its low state of oxygen where the gas that reduces, half its sulfur and its store weathered at 10^-5 of today's oxygen fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, within the 5 % its step holds B and K to, 1.93 billion years ago", () => {
+test("an Earth oxygenic from 3.0 billion years ago leaves its low state of oxygen where the gas that reduces with a quarter oxygen for each iron its sea lays as oxide, half its sulfur and its store weathered at 10^-5 of today's oxygen fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, within the 5 % its step holds B and K to, 1.93 billion years ago", () => {
   leavingAt(1.93);
 });
 
-test("an Earth oxygenic from 3.0 billion years ago leaves its low state of oxygen where the gas that reduces, half its sulfur and its store weathered at 10^-5 of today's oxygen fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, within the 5 % its step holds B and K to, 2.94 billion years ago", () => {
+test("an Earth oxygenic from 3.0 billion years ago leaves its low state of oxygen where the gas that reduces with a quarter oxygen for each iron its sea lays as oxide, half its sulfur and its store weathered at 10^-5 of today's oxygen fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, within the 5 % its step holds B and K to, 2.94 billion years ago", () => {
   leavingAt(2.94);
 });
 
@@ -697,14 +699,17 @@ test("an Earth whose organic store is settled keeps oxygen under 10^-5 of now or
   assert.ok(rich.length === 1 && rich[0] > 5e-3, `${rich}`);
 });
 
-test("what oxygenic life makes and buries keeps the gas that reduces and the sulfur it lays", () => {
+test("what oxygenic life makes and buries keeps the gas that reduces, the sulfur it lays and a quarter oxygen for each iron its sea lays as oxide", () => {
   const { escaping } = escapeOf(FACE, gravityOf(EARTH_MASS, EARTH_RADIUS), [EARTH_AIR], [28.96]);
   for (const share of [0, 1e-12, 1e-8, 1e-5, 0.02, 0.2]) {
-    for (const [reducing, organic, burial, sulfur] of [
-      [10, 0, 1.4, 0],
-      [3, 8, 9.6, 0.2],
-      [0.1, 0, 2e5, 0],
-      [0.1, 0, 0.2, 1e6],
+    for (const [reducing, organic, burial, sulfur, oxide] of [
+      [10, 0, 1.4, 0, 0],
+      [3, 8, 9.6, 0.2, 0],
+      [0.1, 0, 2e5, 0, 0],
+      [0.1, 0, 0.2, 1e6, 0],
+      [3, 0, 0.15, 0.2, 3],
+      [0.1, 0, 0.2, 0, 40],
+      [0.1, 0, 2e5, 1e6, 3],
     ]) {
       let held = methaneHeld(0, FACE, escaping);
       const lived = livedOf(
@@ -719,10 +724,12 @@ test("what oxygenic life makes and buries keeps the gas that reduces and the sul
           return held;
         },
         sulfur * TERA,
+        oxide * TERA,
       );
       assert.ok(lived.pyrite >= 0 && lived.pyrite <= sulfur * TERA, `${lived.pyrite / TERA}`);
+      assert.equal(lived.oxide, oxide * TERA);
       const leaving = lived.buried + held.fled / 4 + PYRITE_OXYGEN * lived.pyrite - lived.rate;
-      const asked = (reducing + organic + 0.5 * sulfur) * TERA;
+      const asked = (reducing + organic + 0.5 * sulfur + FERRIC_OXYGEN * oxide) * TERA;
       assert.ok(near(leaving, asked, 1e-9), `${share}: ${leaving / TERA}`);
     }
   }

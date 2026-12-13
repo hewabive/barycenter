@@ -15,7 +15,7 @@ import {
 } from "./physics.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
-import { type Lived, PYRITE_OXYGEN, pyriteOf, SULFATE_HYDROGEN } from "./redox.ts";
+import { FERRIC_OXYGEN, type Lived, PYRITE_OXYGEN, pyriteOf, SULFATE_HYDROGEN } from "./redox.ts";
 import {
   type Bands,
   type Biota,
@@ -528,6 +528,11 @@ export function productionOf(
   return (low + high) / 2;
 }
 
+export function oxideOf(weathering: Weathering, oxygen: number): number {
+  const production = productionOf(phosphorusOf(weathering), oxygen, weathering);
+  return anoxiaOf(production, oxygen) * IRON_OXIDIZED * ironInputOf(weathering);
+}
+
 export function marineBuriedOf(weathering: Weathering, oxygen: number): number {
   return MARINE_BURIAL * Real.pow(productionOf(phosphorusOf(weathering), oxygen, weathering), 2);
 }
@@ -541,8 +546,9 @@ export function livedOf(
   omega: number,
   heldOf: (flux: number, again: number) => Pick<Methane, "freed" | "taking">,
   sulfur = 0,
+  oxide = 0,
 ): Lived {
-  const fed = making + reducing;
+  const fed = making + reducing + FERRIC_OXYGEN * oxide;
   const burying = Math.min(fed, Math.max(0, burial));
   const asked = fed + 0.5 * SULFATE_HYDROGEN * sulfur - burying;
   const pyrite = pyriteOf(sulfur, omega * asked);
@@ -559,6 +565,7 @@ export function livedOf(
     fed,
     burning: held.taking,
     pyrite,
+    oxide,
   };
 }
 

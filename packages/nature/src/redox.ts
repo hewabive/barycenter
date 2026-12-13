@@ -47,7 +47,10 @@ export interface Breathing {
   coming?: number;
   heated?: number;
   weathering?: ((oxygen: number) => number) | null;
-  oxygenic?: ((oxygen: number, reducing: number, organic: number, sulfur: number) => Lived) | null;
+  oxygenic?:
+    | ((oxygen: number, reducing: number, organic: number, sulfur: number, oxide: number) => Lived)
+    | null;
+  oxide?: ((oxygen: number, organic: number) => number) | null;
 }
 
 export interface Lived {
@@ -59,6 +62,7 @@ export interface Lived {
   fed: number;
   burning: number;
   pyrite: number;
+  oxide: number;
 }
 
 export interface Breath {
@@ -108,6 +112,7 @@ const VENT_PAIR = [490, 359, 227, 109, 0].map((ppm) => (ppm * 1e-6) / 0.06413 / 
 export const PYRITE_HYDROGEN = 2.5;
 export const SULFATE_HYDROGEN = 1;
 export const PYRITE_OXYGEN = (PYRITE_HYDROGEN + SULFATE_HYDROGEN) / 2;
+export const FERRIC_OXYGEN = 0.25;
 export const SETTLE_HALVINGS = 40;
 const NO_FLOWS: Flows = {
   swept: 0,
@@ -296,6 +301,11 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const sulfur =
     step.melt === null && step.sea > 0 ? laidSulfurOf(melt, step.sea, step.floor, step.air) : 0;
   const breathing = step.oxygenic ?? null;
+  const weathering = step.weathering ?? null;
+  const weatheredAt = (oxygen: number) => (weathering === null ? 0 : weathering(oxygen));
+  const starting = ledger.oxygen + ledger.dissolved;
+  const laying = breathing === null || !(iron > 0) ? null : (step.oxide ?? null);
+  const oxide = laying === null ? 0 : Math.max(0, laying(starting, weatheredAt(starting)));
   const unheated = {
     ...reductantsOf(step.volcanic, melt, 0, step.plates, step.sea, fresh, step.floor, step.air),
     organic: ORGANIC_HYDROGEN * heated,
@@ -314,7 +324,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   };
   const settle = () => {
     const rise = (share: number) =>
-      (2 * metamorphicOf(metamorphosed, share) * span + 4 * takingAt(share)) / iron;
+      (2 * metamorphicOf(metamorphosed, share) * span + 4 * takingAt(share) + oxide * span) / iron;
     if (!(iron > 0)) {
       return mixed;
     }
@@ -335,8 +345,6 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const ferric = settle();
   const given = givenAt(ferric);
   const reducing = reducingOf(given);
-  const weathering = step.weathering ?? null;
-  const weatheredAt = (oxygen: number) => (weathering === null ? 0 : weathering(oxygen));
   const gas = breathing === null ? 0.5 * reducing * span : 0;
   const wanted = wantedAt(ferric);
   const paid = step.melt === null ? Math.min(held, wanted) : 0;
@@ -349,10 +357,12 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     breathing === null
       ? null
       : oxygenLivedOf(left - taking, span, ledger.oxygen + ledger.dissolved, (oxygen) =>
-          breathing(oxygen, fed, weatheredAt(oxygen), sulfur),
+          breathing(oxygen, fed, weatheredAt(oxygen), sulfur, oxide),
         );
   const lived =
-    breathing === null || free === null ? null : breathing(free, fed, weatheredAt(free), sulfur);
+    breathing === null || free === null
+      ? null
+      : breathing(free, fed, weatheredAt(free), sulfur, oxide);
   const burning = step.burning ?? null;
   const used =
     free === null

@@ -63,6 +63,7 @@ import {
   marineBuriedOf,
   OXYGEN_NOW,
   omegaOf,
+  oxideOf,
   type Weathering,
 } from "./life.ts";
 import { grownGasOf, ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
@@ -624,7 +625,13 @@ export function shaped(
     steam: number | null = null,
     burning: ((oxygen: number) => number) | null = null,
     oxygenic:
-      | ((oxygen: number, reducing: number, weathering: Weathering, sulfur: number) => Lived)
+      | ((
+          oxygen: number,
+          reducing: number,
+          weathering: Weathering,
+          sulfur: number,
+          oxide: number,
+        ) => Lived)
       | null = null,
   ): Breath => {
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
@@ -706,12 +713,21 @@ export function shaped(
       oxygenic:
         oxygenic === null
           ? null
-          : (oxygen: number, reducing: number, organic: number, sulfur: number) =>
+          : (oxygen: number, reducing: number, organic: number, sulfur: number, oxide: number) =>
               oxygenic(
                 oxygen,
                 reducing,
                 { land: laying.land, carbonate: dissolving, organic, altered },
                 sulfur,
+                oxide,
+              ),
+      oxide:
+        oxygenic === null
+          ? null
+          : (oxygen: number, organic: number) =>
+              oxideOf(
+                { land: laying.land, carbonate: dissolving, organic, altered },
+                sharingFor(mass, radius)(oxygen).share / OXYGEN_NOW,
               ),
     });
   };
@@ -755,7 +771,13 @@ export function shaped(
     const sharing = sharingFor(mass, radius);
     const making = biota.making * face;
     const span = time - books.ledger.time;
-    return (oxygen: number, reducing: number, weathering: Weathering, sulfur: number): Lived => {
+    return (
+      oxygen: number,
+      reducing: number,
+      weathering: Weathering,
+      sulfur: number,
+      oxide: number,
+    ): Lived => {
       const { share, escaping } = sharing(oxygen);
       const staying = organicStaying(span, organicPaceOf(share, land));
       return livedOf(
@@ -768,6 +790,7 @@ export function shaped(
         (flux, again) =>
           held[METHANE] ? methaneHeld(flux, face, escaping, share, again) : NO_METHANE,
         sulfur,
+        oxide,
       );
     };
   };
