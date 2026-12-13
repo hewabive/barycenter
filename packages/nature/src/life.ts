@@ -54,6 +54,10 @@ export const CALCIUM_PHOSPHORUS = 20e9 / YEAR;
 export const OXIC_NOW = 0.997527;
 export const UPTAKE = 0.5;
 export const ANOXIA_SHARPNESS = 12;
+export const PHOSPHATE_ADSORPTION = 0.07;
+export const PHOSPHATE_NOW = 2.3;
+export const IRON_OXIDIZED = 0.5;
+export const IRON_INPUT = 2.56e12 / YEAR;
 const PRODUCTION_HALVINGS = 60;
 export const DIOXIDE_LEAST = 10e-6 * BAR;
 export const DIOXIDE_HALF = 210.8e-6 * BAR;
@@ -460,28 +464,49 @@ export function anoxiaOf(production: number, oxygen: number): number {
   return 1 / (1 + Real.exp(-ANOXIA_SHARPNESS * (UPTAKE * production - oxygen)));
 }
 
-const SQUARED_PHOSPHORUS = MARINE_BURIAL / CARBON_PER_PHOSPHORUS + CALCIUM_PHOSPHORUS;
-const IRON_PHOSPHORUS_OXIC = IRON_PHOSPHORUS / OXIC_NOW;
+export function phosphateOf(production: number): number {
+  return PHOSPHATE_NOW * production;
+}
 
-function phosphorusBuriedOf(production: number, oxygen: number): number {
+export function ironPhosphorusOf(production: number, land: number): number {
   return (
-    SQUARED_PHOSPHORUS * production * production +
-    IRON_PHOSPHORUS_OXIC * (1 - anoxiaOf(production, oxygen)) * production
+    PHOSPHATE_ADSORPTION *
+    phosphateOf(production) *
+    IRON_OXIDIZED *
+    IRON_INPUT *
+    (Math.max(0, land) / LAND_WEATHERING)
   );
 }
 
-export function productionOf(phosphorus: number, oxygen: number): number {
+const SQUARED_PHOSPHORUS = MARINE_BURIAL / CARBON_PER_PHOSPHORUS + CALCIUM_PHOSPHORUS;
+const IRON_PHOSPHORUS_OXIC = IRON_PHOSPHORUS / OXIC_NOW;
+
+function phosphorusBuriedOf(production: number, oxygen: number, land: number): number {
+  const anoxia = anoxiaOf(production, oxygen);
+  return (
+    SQUARED_PHOSPHORUS * production * production +
+    IRON_PHOSPHORUS_OXIC * (1 - anoxia) * production +
+    anoxia * ironPhosphorusOf(production, land)
+  );
+}
+
+function rootOf(phosphorus: number, linear: number): number {
+  return (
+    (Math.sqrt(Real.pow(linear, 2) + 4 * SQUARED_PHOSPHORUS * phosphorus) - linear) /
+    (2 * SQUARED_PHOSPHORUS)
+  );
+}
+
+export function productionOf(phosphorus: number, oxygen: number, land: number): number {
   if (!(phosphorus > 0)) {
     return 0;
   }
-  let high = Math.sqrt(phosphorus / SQUARED_PHOSPHORUS);
-  let low =
-    (Math.sqrt(Real.pow(IRON_PHOSPHORUS_OXIC, 2) + 4 * SQUARED_PHOSPHORUS * phosphorus) -
-      IRON_PHOSPHORUS_OXIC) /
-    (2 * SQUARED_PHOSPHORUS);
+  const anoxic = ironPhosphorusOf(1, land);
+  let high = rootOf(phosphorus, Math.min(IRON_PHOSPHORUS_OXIC, anoxic));
+  let low = rootOf(phosphorus, Math.max(IRON_PHOSPHORUS_OXIC, anoxic));
   for (let halving = 0; halving < PRODUCTION_HALVINGS; halving++) {
     const middle = (low + high) / 2;
-    if (phosphorusBuriedOf(middle, oxygen) < phosphorus) {
+    if (phosphorusBuriedOf(middle, oxygen, land) < phosphorus) {
       low = middle;
     } else {
       high = middle;
@@ -491,7 +516,9 @@ export function productionOf(phosphorus: number, oxygen: number): number {
 }
 
 export function marineBuriedOf(weathering: Weathering, oxygen: number): number {
-  return MARINE_BURIAL * Real.pow(productionOf(phosphorusOf(weathering), oxygen), 2);
+  return (
+    MARINE_BURIAL * Real.pow(productionOf(phosphorusOf(weathering), oxygen, weathering.land), 2)
+  );
 }
 
 export function livedOf(
