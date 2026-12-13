@@ -6,7 +6,7 @@ import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, SUN_MASS, YEAR } from "../
 import { type Disk, type Host, type Kept, SUN, sunOf, unseen } from "./seen.ts";
 
 const CHAIN = { least: 1, within: 1, members: 3 };
-const UNSETTLED_HELD: [suns: number, seed: number][] = [[1.4, 1019]];
+const UNSETTLED_HELD: [suns: number, seed: number][] = [[0.1, 49]];
 
 export interface Moduled {
   disk: Disk;

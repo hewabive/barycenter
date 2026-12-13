@@ -304,11 +304,14 @@ const SETTLED = 8;
 
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
   [278, "Haraa", null],
-  [52, "Zemith", null],
-  [153, "Kedoon", null],
-  [137, "Olras", null],
-  [130, "Oln", null],
-  [186, "Eldoa", null],
+  [14, "Zemith", null],
+  [153, "Sunois", null],
+  [136, "Zemix", null],
+  [130, "Rishax", null],
+  [186, "Tam", null],
+  [3, "Movem", "ice"],
+  [28, "Zerais", "ice"],
+  [354, "Norax", "ice"],
 ];
 
 function loopsOnce(seed: number, name: string, rained: "sea" | "ice" | null): void {
@@ -341,14 +344,8 @@ test("steam rains out once and never comes back, or is never a sea, as its star 
   }
 });
 
-test("steam rains out once on Zedon of seed 130, never comes back, and its sea ends frozen", {
-  todo: "its sea freezes and thaws at 233 to 263 K from step to step after 8.6 billion years, so at detail 1 its last step holds open water at 252 K where those at detail 2 and 4 are frozen, as its crust, laid at the share of its source, gives about half the methane: issue #45",
-}, () => {
-  loopsOnce(130, "Zedon", "ice");
-});
-
 test("steam that rains out early can stay a sea to 12 billion years", {
-  todo: "a world once above 1800 K seldom keeps an early sea to 12 Gyr: 3 of the 52 planets of 0.5 to 1.5 Earth radii in the habitable zone of 248 stars of 4800 to 6300 K in seeds 1 to 1500 have been above 1800 K, and only Nol of seed 1148 keeps its sea, as a living world, Vitus of seed 185 running away again: issue #331, steam.md, Known wrong",
+  todo: "a world once above 1800 K seldom keeps an early sea to 12 Gyr: Noa of seed 382 rains out at 0.012 billion years and is steam again at 0.016, at 2869 K, while Zeshais of seed 299 keeps its sea, as a living world: issue #331, steam.md, Known wrong",
 }, () => {
-  loopsOnce(185, "Vitus", "sea");
+  loopsOnce(382, "Noa", "sea");
 });

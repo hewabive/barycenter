@@ -12,7 +12,8 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
 - Encounters draw their random numbers in the order of their pairs (`spreadOf`), so one body that falls shifts the draws of every later encounter of its disk and remakes its history (issue #136).
 - Between crossings the tide of the star moves every planet in one jump to the time of the next, so a pair can pass through each other with no encounter, the heavier drawn in faster (issue #165).
-- A crossing that no stretches under 0.99 can settle, when no body fell, is left unsettled: seed 1019 of the sheet round 1.4 Suns, where five giants meet 68 times as the gas ends (todo in `forming.test.ts`). Issue #351.
+- A crossing that no stretches under 0.99 can settle, when no body fell, is left unsettled; no disk of the sheets meets it. Issue #351.
+- A crossing in which every body falls leaves the angular momentum they do not carry to no body, and is left unsettled: seed 49 round 0.1 Suns, whose gas ends at 0.054 million years, the star 0.0105 AU in radius, three seeds of 0.01 Earths inside it, 2.7·10^-5 of their momentum (todo in `forming.test.ts`). Issue #388.
 
 ## When neighbours cross
 
@@ -67,4 +68,4 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 
 ## How close is close enough
 
-- A factor of two in each bin of the published binning and a slope within the published span, as [forming](forming.md); the count of Sumi and others within its error and that of Mróz and others under their bound (chosen for play, wide until the final calibration).
+- A factor of two in each bin of the published binning and a slope within the published span, as [forming-checks](forming-checks.md); the count of Sumi and others within its error and that of Mróz and others under their bound (chosen for play, wide until the final calibration).

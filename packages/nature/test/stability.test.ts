@@ -42,30 +42,18 @@ test("a planet in its cycles loses for good, and on its record, the moons its na
   assert.ok(lost.has("Hadox") && seen.size > lost.size, [...lost].join());
 });
 
-const STIRRED_ACROSS = [2];
-
 test("made systems keep their bodies for three hundred turns when all pull on all", () => {
   for (let seed = 1; seed <= 6; seed++) {
-    if (STIRRED_ACROSS.includes(seed)) {
-      continue;
-    }
     const system = surveyed(seed, { star: null });
     const { losses } = trial(system, 300);
     assert.deepEqual(losses, [], `seed ${seed}`);
   }
 });
 
-test("a made system of the first six keeps a body stretched across its neighbours for three hundred turns", {
-  todo: "seed 2 loses Kedoon, 0.031 Earths stretched 0.990 from 0.16 to 32 AU across the orbits of six planets, which meets Eltul after 0.34 turns: issue #182, layout.md, Known wrong",
-}, () => {
-  const { losses } = trial(surveyed(2, { star: null }), 300);
-  assert.deepEqual(losses, []);
-});
-
 test("a made system keeps a body stretched across its neighbours for three hundred turns", {
-  todo: "seed 11 loses Kerais, 0.0125 Earths stretched 0.990 from 0.65 to 129 AU across the orbits of four planets, which meets Nomis after 0.31 turns: issue #182, layout.md, Known wrong",
+  todo: "seed 20 loses Tanoa, 384 Earths at 10.4 AU, which meets Molith, 1000 Earths stretched 0.990 from 1.76 to 350 AU across its orbit, after 82.7 of its turns, and Molith, which escapes after 0.16 of its own: issue #182, layout.md, Known wrong",
 }, () => {
-  const { losses } = trial(surveyed(11, { star: null }), 300);
+  const { losses } = trial(surveyed(20, { star: null }), 300);
   assert.deepEqual(losses, []);
 });
 

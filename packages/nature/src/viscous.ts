@@ -1,13 +1,5 @@
 import { type Cloud, type Mixture, metalsOf } from "./cloud.ts";
-import {
-  bornOf,
-  corotationOf,
-  heldTurnOf,
-  innerWindOf,
-  opacityOf,
-  VISCOSITY,
-  windOf,
-} from "./nebula.ts";
+import { BORN_REACH, bornOf, corotationOf, heldTurnOf, opacityOf, VISCOSITY } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
@@ -18,11 +10,21 @@ import {
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
+import {
+  farHoleOf,
+  ionizingReachOf,
+  ionizingWindOf,
+  outsideWindOf,
+  xrayShareOf,
+  xrayWindOf,
+} from "./winds.ts";
 
 export interface Shining {
   mass: number;
   glow: (time: number) => number;
   radius: (time: number) => number;
+  xray: (time: number) => number;
+  ionizing: (time: number) => number;
 }
 
 export type Profile = "similar" | "cut";
@@ -30,11 +32,12 @@ export type Profile = "similar" | "cut";
 export interface ViscousSetup {
   gas: number;
   radius: number;
-  wind: number;
+  light: number;
   inner: number;
   metals: number;
   profile: Profile;
-  inside?: number;
+  viscosity?: number;
+  sink?: (orbit: number) => number;
 }
 
 export interface ViscousDisk {
@@ -54,8 +57,9 @@ const MEGAYEAR = 1e6 * YEAR;
 const HYDROGEN = 1.008 * DALTON;
 const REACH = 1000 * ASTRONOMICAL_UNIT;
 const WEIGHT = 2.24;
-const NEUTRAL = { heat: 1e3, weight: 1.35, share: 0.14 };
-const IONIZED = { heat: 1e4, weight: 0.68, share: 0.14 };
+const SMOOTHED = 20;
+const EDGE_SURFACE = 1e-3;
+const HELD_SHARE = 1 - Real.exp(-1);
 const CLOUD_HEAT = 10;
 const FLARE = 9 / 7 - 1;
 const CUT = { at: 5.2 * ASTRONOMICAL_UNIT, power: 0.9 };
@@ -70,6 +74,7 @@ const soundOf = (heat: number, weight: number) => (BOLTZMANN * heat) / (weight *
 export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   const { cells, stepMost, stepShare, stepLeast } = GRID;
   const { inner } = setup;
+  const viscosity = setup.viscosity ?? VISCOSITY;
   const edges = Float64Array.from(
     { length: cells + 1 },
     (_, index) => inner * Real.pow(REACH / inner, index / cells),
@@ -92,16 +97,52 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   for (let index = 0; index < cells; index++) {
     surface[index] *= setup.gas / shaped;
   }
-  const hole = (NEUTRAL.share * GRAVITY * star.mass) / soundOf(NEUTRAL.heat, NEUTRAL.weight);
-  const outerRate = setup.wind / (Math.PI * (Real.pow(REACH, 2) - Real.pow(hole, 2)));
-  const ionized = (IONIZED.share * GRAVITY * star.mass) / soundOf(IONIZED.heat, IONIZED.weight);
-  const innerRate =
-    (innerWindOf(star.mass) * (setup.inside ?? 1)) / (4 * Math.PI * Real.pow(ionized, 2));
-  const sink = place.map(
-    (orbit) =>
-      (orbit >= hole ? outerRate : 0) +
-      (orbit >= ionized ? innerRate * Real.pow(orbit / ionized, -2.5) : 0),
-  );
+  const hole = farHoleOf(star.mass);
+  const smoothed = place.map((orbit) => 1 - 1 / (1 + Real.pow(orbit / hole, SMOOTHED)));
+  const shares = edges.map((edge) => xrayShareOf(star.mass, edge));
+  const ionized = ionizingReachOf(star.mass);
+  const ionizedShares = edges.map((edge) => (edge > ionized ? 1 - Math.sqrt(ionized / edge) : 0));
+  const given = setup.sink === undefined ? null : place.map(setup.sink);
+  const sink = new Float64Array(cells);
+  const winds = { xray: 0, ionizing: 0 };
+  const sinkAt = () => {
+    if (given !== null) {
+      sink.set(given);
+      return;
+    }
+    let held = 0;
+    for (let index = 0; index < cells; index++) {
+      held += surface[index] * area[index];
+    }
+    let [kept, cut, reach] = [0, edges[cells], edges[0]];
+    for (let index = 0; index < cells; index++) {
+      kept += surface[index] * area[index];
+      if (kept >= HELD_SHARE * held) {
+        cut = edges[index + 1];
+        break;
+      }
+    }
+    for (let index = cells - 1; index >= 0; index--) {
+      if (surface[index] > EDGE_SURFACE) {
+        reach = edges[index + 1];
+        break;
+      }
+    }
+    const cutShare = xrayShareOf(star.mass, cut);
+    const outside =
+      reach > hole
+        ? outsideWindOf(setup.light, reach) / (Math.PI * (reach * reach - hole * hole))
+        : 0;
+    for (let index = 0; index < cells; index++) {
+      const lower = edges[index] < cut ? shares[index] : cutShare;
+      const upper = edges[index + 1] < cut ? shares[index + 1] : cutShare;
+      sink[index] =
+        (winds.xray * Math.max(0, upper - lower) +
+          winds.ionizing * (ionizedShares[index + 1] - ionizedShares[index])) /
+          area[index] +
+        outside * smoothed[index];
+    }
+  };
   const across = Float64Array.from({ length: cells + 1 }, (_, index) => {
     const left = index === 0 ? inner : place[index - 1];
     const right = index === cells ? REACH : place[index];
@@ -125,7 +166,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
         const sound = soundOf(found, WEIGHT);
         const thick = Math.sqrt(sound) / turn[index];
         const depth = Math.max(opacityOf(found, setup.metals) * held, 1e-12);
-        const freed = (9 / 4) * held * VISCOSITY * sound * turn[index];
+        const freed = (9 / 4) * held * viscosity * sound * turn[index];
         const shone =
           flat / Real.pow(orbit, 3) +
           (0.5 * lit * (thick / orbit) * FLARE) / Real.pow(orbit, 2) +
@@ -144,10 +185,13 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   while (time < HORIZON) {
     if (steps % HEAT_EVERY === 0) {
       warm(time);
+      winds.xray = xrayWindOf(star.mass, star.xray(time));
+      winds.ionizing = ionizingWindOf(star.mass, star.ionizing(time));
     }
+    sinkAt();
     for (let index = 0; index < cells; index++) {
       flow[index] =
-        ((VISCOSITY * soundOf(heat[index], WEIGHT)) / turn[index]) * Math.sqrt(place[index]);
+        ((viscosity * soundOf(heat[index], WEIGHT)) / turn[index]) * Math.sqrt(place[index]);
     }
     const step = Math.min(stepMost, Math.max(stepLeast, stepShare * time));
     for (let index = 0; index < cells; index++) {
@@ -222,8 +266,8 @@ export function viscousDiskOf(
 ): ViscousDisk {
   return viscousOf(star, {
     gas: bornOf(star.mass, luck),
-    radius: cloud.reach,
-    wind: windOf(star.mass, cloud.crowd.light),
+    radius: cloud.reach * BORN_REACH,
+    light: cloud.crowd.light,
     inner: corotationOf(star.mass, heldTurnOf(spin)),
     metals: metalsOf(cloud),
     profile: "similar",

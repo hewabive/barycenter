@@ -101,11 +101,11 @@ test("the bound of a gas is near forty for any body and lies lower for a heavier
 });
 
 const MELTED: [seed: number, name: string][] = [
-  [57, "Tashan"],
+  [3, "Movem"],
+  [6, "Riral"],
+  [11, "Elral"],
+  [14, "Zem"],
   [61, "Rimia"],
-  [153, "Zetul"],
-  [309, "Nonox"],
-  [1031, "Zevem"],
 ];
 
 test("a planet whose ground is as hot as its mantle gives off its carbon and loses its air", () => {

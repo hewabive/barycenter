@@ -7,7 +7,7 @@ import type { Surface } from "../src/types.ts";
 import { sketched } from "./systems.ts";
 
 const READS: [seed: number, ages: number[], what: string][] = [
-  [631, [3, 7], "a companion that sheds its envelope at 3.52 billion years"],
+  [13, [3, 7], "a companion that sheds its envelope at 4.22 billion years"],
   [380, [1, 4.5], "a companion that sheds its envelope at 1.15 billion years"],
   [446, [6.5, 10], "a pair that passes gas from 4.863 to 4.877 billion years"],
   [496, [2.5, 5], "a pair that passes gas from 1.028 to 1.038 billion years"],
@@ -27,7 +27,7 @@ const close = (one: number, other: number) =>
 const near = (one: number, other: number) =>
   Math.abs(one - other) <= 1e-2 * Math.max(Math.abs(one), Math.abs(other));
 
-const DRIFTING = ["631 Ridoa"];
+const DRIFTING = ["186 Tam"];
 
 type Sketched = ReturnType<typeof sketched>;
 
@@ -163,18 +163,18 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 });
 
 test("the past of a body that loses water between two reads is the same at either", {
-  todo: "Ridoa of seed 631, at 0.228 AU, loses water from 1.0066e23 kg read at 3 billion years to 1.0227e23 at 7, and its past changes with the read: its flow at 133 thousand years is 0.0039918 and 0.0040102, 4.6e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+  todo: "Tam of seed 186, at 0.0948 AU, loses water from 1.0104e23 kg read at 3 billion years to 1.1265e23 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0081078 and 0.0081474, 4.9e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
 }, () => {
-  const [first, later] = [3, 7].map((age) => sketched(631, { star: null, age: age * GIGAYEAR }));
-  const ridoa = first.bodies.find((body) => body.name === "Ridoa");
-  assert.ok(ridoa !== undefined);
-  assert.ok(pastHeld("631, Ridoa", ridoa, [later]) > 0);
+  const [first, later] = [3, 8].map((age) => sketched(186, { star: null, age: age * GIGAYEAR }));
+  const tam = first.bodies.find((body) => body.name === "Tam");
+  assert.ok(tam !== undefined);
+  assert.ok(pastHeld("186, Tam", tam, [later]) > 0);
 });
 
 const GATHERED: [seed: number, suns: number, name: string, age: number][] = [
-  [652, 1.25, "Arshas", 3.5],
-  [652, 1.25, "Arshas", 4.5],
-  [652, 1.25, "Arshas", 5],
+  [54, 1.25, "Zemia", 3.5],
+  [54, 1.25, "Zemia", 4.5],
+  [54, 1.25, "Zemia", 5],
 ];
 
 test("a moon a ring gathered has no past from before it was gathered", () => {
@@ -222,8 +222,7 @@ test("every moon stands where it stood at a time, whatever age its system is rea
   assert.ok(moons > 60, `${moons} moons`);
 });
 
-const UNSTEPPED = ["7 Rimion"];
-const unstepped: string[] = [];
+const UNSTEPPED = ["62 Vinoon"];
 
 const HEATED: [seed: number, what: string][] = [
   [35, "moons caught around giants, most kneaded over seas under their ice"],
@@ -234,7 +233,7 @@ const HEATED: [seed: number, what: string][] = [
 ];
 
 test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", {
-  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: Surax of seed 7, a moon of Olves, by 3.8e-4 at 2.37 billion years between reads at 2.57 and 10, Vim of seed 8, a moon of Hanois, by 0.13 and its stretch by 7e-2 at 4.22 billion years between reads at 8.55 and 17.10, and Rimion of seed 7, read in the next test: issue #184, heat.md, Known wrong",
+  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: Vion of seed 62, a moon caught around Vidos, by 5.1e-3 at 1.33 billion years between reads at 5.09 and 10, and Vinoon of seed 62, read in the next test: issue #184, heat.md, Known wrong",
 }, () => {
   let moons = 0;
   let steps = 0;
@@ -284,11 +283,8 @@ test("the heat and the stretch of every held moon at a time are the same whateve
               (spent && Math.max(same.stretch, era.stretch) < ROUND) ||
               close(same.stretch, era.stretch);
             const told = `heat ${same.tide} ${era.tide}, stretch ${same.stretch} ${era.stretch}`;
-            if (UNSTEPPED.includes(`${seed} ${body.name}`) && !(heated && stretched)) {
-              unstepped.push(`${label}: ${told}`);
-            } else {
-              assert.ok(heated && stretched, `${label}: ${told}`);
-            }
+            const known = UNSTEPPED.includes(`${seed} ${body.name}`);
+            assert.ok(known || (heated && stretched), `${label}: ${told}`);
             steps += 1;
           }
         }
@@ -301,7 +297,30 @@ test("the heat and the stretch of every held moon at a time are the same whateve
 });
 
 test("a body that keeps no past of its own is warmed at a time as it was then", {
-  todo: "Rimion of seed 7, a moon of Mos its planet kneads with no past of its own, is warmed by the age it is read at, by 1.2e-2 at 2.37 billion years between reads at 2.57 and 10: issue #184, heat.md, Known wrong",
+  todo: "Vinoon of seed 62, a moon caught around Vidos and kneaded with no past of its own, is warmed by the age it is read at, by 6.9e-3 and its stretch by 3.6e-3 at 0.42 billion years between reads at 0.5 and 10: issue #184, heat.md, Known wrong",
 }, () => {
-  assert.deepEqual(unstepped, []);
+  const time = 0.5 * GIGAYEAR;
+  const read = (age: number) => sketched(62, { star: null, age });
+  const [now, later] = [read(time), read(10 * GIGAYEAR)];
+  const [vinoon, again] = [now, later].map((system) =>
+    system.bodies.find((body) => body.name === "Vinoon"),
+  );
+  assert.ok(vinoon?.parent != null && again?.parent != null);
+  const past = warmthOf(vinoon.physics, now.bodies[vinoon.parent].physics)?.past ?? [];
+  const then = warmthOf(again.physics, later.bodies[again.parent].physics)?.past ?? [];
+  const apart = past
+    .filter((era) => era.time < time * (1 - 1e-9))
+    .filter((era) => {
+      const same = then.find((other) => other.time === era.time);
+      if (same === undefined) {
+        return true;
+      }
+      const spent = Math.max(same.tide, era.tide) < WATT;
+      const heated = spent || close(same.tide, era.tide);
+      const stretched =
+        (spent && Math.max(same.stretch, era.stretch) < ROUND) || close(same.stretch, era.stretch);
+      return !(heated && stretched);
+    })
+    .map((era) => era.time / GIGAYEAR);
+  assert.deepEqual(apart, []);
 });

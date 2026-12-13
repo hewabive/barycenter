@@ -27,7 +27,8 @@ import type { Disk, Kept } from "./seen.ts";
 
 export const STARS = [0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2];
 export const STAR_DISKS = 1200;
-const DWARF_ISSUE = 166;
+const RISE_ISSUE = 166;
+const INNER_ISSUE = 389;
 
 const JUPITER_RADII = 11.21;
 const BOOTSTRAP_SEED = 1;
@@ -187,7 +188,12 @@ function johnsonTargets(): StarTarget[] {
         [{ weight: 1, error: [error, error] }],
         "Johnson and others 2010, section 6.2",
       ),
-      issues: {},
+      issues:
+        suns > 1
+          ? { module: { high: RISE_ISSUE } }
+          : suns === 1
+            ? { module: { high: INNER_ISSUE } }
+            : {},
       says: `stars with ${counted}, ours over their fit integrated over ${shown(suns - 0.3)} to ${shown(suns + 0.3)} Suns (Johnson and others 2010, section 6.2)`,
       covers,
       tags: DRAWN,
@@ -204,7 +210,7 @@ function johnsonTargets(): StarTarget[] {
       shown: `${span[0]} to ${span[1]}`,
       bound: span,
       error: null,
-      issues: { module: { high: DWARF_ISSUE } },
+      issues: { module: { high: RISE_ISSUE } },
       says: `stars with ${counted}, rising as the star's mass to this power from 0.2 to 2 Suns; theirs 1.0, 0.70 to 1.30 (Johnson and others 2010, table 1)`,
       covers,
       tags: DRAWN,
@@ -250,7 +256,7 @@ function evolvedTargets(irons: number[]): StarTarget[] {
           ],
           "Wolthoff and others 2022, equation 6, the error of its level alone",
         ),
-        issues: {},
+        issues: { module: { high: RISE_ISSUE } },
         says: `stars of ${shown(suns)} Suns with a giant of 0.8 Jupiters or more on an orbit of 89 to 3168 days, ours over their fit at the iron of our clouds, a bell in the star's mass about 1.68 Suns (Wolthoff and others 2022, equation 6), contested by Ghezzi and others 2018`,
         covers,
         tags: FALLING,
@@ -262,7 +268,7 @@ function evolvedTargets(irons: number[]): StarTarget[] {
         shown: shown(ghezzi),
         bound: factorOf(ghezzi),
         error: ghezziSpread,
-        issues: {},
+        issues: { module: { high: RISE_ISSUE } },
         says: `stars of ${shown(suns)} Suns with a giant of 0.5 Jupiters or more inside ${JOHNSON.reach} AU, the reach of Johnson and others 2010 they draw on, ours over their fit at the iron of our clouds, rising as the star's mass to 1.05 (Ghezzi and others 2018, equation 3), contested by Wolthoff and others 2022`,
         covers,
         tags: HELD,
@@ -374,15 +380,18 @@ function dwarfTargets(): StarTarget[] {
       tags: HELD,
       oursOf: (mean) => mean("mulders", [0.4]) / Math.max(mean("mulders", [1, 1.2]), 1e-12),
     },
-    fixed(
-      "bryant",
-      0.00194,
-      [0.00072, 0.00072],
-      "Bryant and others 2023, table 4",
-      "giants of 0.6 to 2 Jupiter radii a star on orbits of 1 to 10 days round stars of 0.088 to 0.71 Suns, ours the mean of 0.1 to 0.6 Suns (Bryant and others 2023, table 4)",
-      cool,
-      (mean) => mean("bryant", cool),
-    ),
+    {
+      ...fixed(
+        "bryant",
+        0.00194,
+        [0.00072, 0.00072],
+        "Bryant and others 2023, table 4",
+        "giants of 0.6 to 2 Jupiter radii a star on orbits of 1 to 10 days round stars of 0.088 to 0.71 Suns, ours the mean of 0.1 to 0.6 Suns (Bryant and others 2023, table 4)",
+        cool,
+        (mean) => mean("bryant", cool),
+      ),
+      issues: { module: { high: INNER_ISSUE } },
+    },
     {
       ...fixed(
         "montet",
@@ -393,7 +402,7 @@ function dwarfTargets(): StarTarget[] {
         cool,
         (mean) => mean("montet", cool),
       ),
-      issues: { module: { low: DWARF_ISSUE } },
+      issues: { module: { low: RISE_ISSUE } },
     },
   ];
 }

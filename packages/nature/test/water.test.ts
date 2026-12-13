@@ -150,8 +150,8 @@ const ONCE_BARE: [seed: number, name: string, light: number][] = [
   [236, "Hadox", 9331],
   [124, "Oll", 17480],
   [294, "Zelil", 27990],
-  [647, "Modox", 114300],
-  [134, "Kenor", 203700],
+  [7, "Hasham", 111550],
+  [309, "Nolion", 214910],
 ];
 
 test("steam stays with a body that binds it, however hot the top of its air", () => {

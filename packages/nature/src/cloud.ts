@@ -54,7 +54,7 @@ const ALPHA_MOST = 0.3;
 const CARBON = [0.559, 0.287, 0.061];
 const CARBON_SOFT = 0.06;
 const THORIUM = [0.671, 0.081, 0.04];
-const REACH = [37 * ASTRONOMICAL_UNIT, 0.42];
+export const REACH = [37 * ASTRONOMICAL_UNIT, 0.42];
 
 const SUN_ELEMENTS: Record<keyof Elements | "rest", [Kin, number, number][]> = {
   carbon: [["carbon", 8.43, 12.011]],

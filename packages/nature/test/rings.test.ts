@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GIGAYEAR, SUN_MASS, surveySystem } from "../src/index.ts";
-import type { Cradles, Wrecks } from "./rings.ts";
+import type { Cradles, Ringed, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
 
 test("a giant gathers its moons in a disk of its own while it takes gas", async () => {
@@ -49,18 +49,19 @@ test("a ring is the wreck of a moon: it comes late, thins and is gone", async ()
 });
 
 test("a third to two thirds of giants are ringed and a tenth to a third densely", {
-  todo: "Over seeds 1 to 60 round the Sun at 4.5 billion years 6 of 23 giants are ringed (0.26) and 4 dense (0.17); over seeds 1 to 240, 0.290 ringed and 0.105 dense: issue #252",
+  todo: "Over seeds 61 to 120 round the Sun at 4.5 billion years 12 of 48 giants are ringed (0.25) and 4 dense (0.08); over seeds 1 to 240, 0.276 ringed and 0.086 dense: issue #252",
 }, async () => {
-  const parts = await wrecksRead();
-  const giants = summed(parts, "giants");
-  const ringed = summed(parts, "ringed");
-  const dense = summed(parts, "dense");
+  const seeds = Array.from({ length: 60 }, (_, at) => at + 61);
+  const parts = await spread<Ringed>(new URL("./rings.ts", import.meta.url), "ringedOf", seeds, 3);
+  const giants = parts.reduce((total, part) => total + part.giants, 0);
+  const ringed = parts.reduce((total, part) => total + part.ringed, 0);
+  const dense = parts.reduce((total, part) => total + part.dense, 0);
   assert.ok(ringed > 0.3 * giants && ringed < 0.65 * giants, `${ringed} of ${giants} ringed`);
   assert.ok(dense > 0.1 * giants && dense < 0.35 * giants, `${dense} of ${giants} dense`);
 });
 
 const bornOrGathered = (seed: number, name: string) => {
-  const [first, next] = [1.2, 1.4].map((age) =>
+  const [first, next] = [1.95, 2].map((age) =>
     surveySystem(seed, { star: SUN_MASS, age: age * GIGAYEAR }),
   );
   const body = next.bodies.find((each) => each.name === name);
@@ -69,13 +70,13 @@ const bornOrGathered = (seed: number, name: string) => {
 };
 
 test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Aris of seed 172 round the Sun, of a pair that chases at the rim of the dense ring of Sua, springs at the first break of the ring at 1.27 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Hamion of seed 79 round the Sun, of a pair that chases at 27.4 Mm beside the dense ring of Mor, 15.3 to 22.1 Mm, springs between 1.95 and 2 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
-  assert.ok(bornOrGathered(172, "Aris"));
+  assert.ok(bornOrGathered(79, "Hamion"));
 });
 
 test("the other moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Tashas of seed 172 round the Sun, of a pair that chases at the rim of the dense ring of Sua, springs at the first break of the ring at 1.27 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Zemia of seed 79 round the Sun, of a pair that chases at 27.4 Mm beside the dense ring of Mor, 15.3 to 22.1 Mm, springs between 1.95 and 2 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
-  assert.ok(bornOrGathered(172, "Tashas"));
+  assert.ok(bornOrGathered(79, "Zemia"));
 });

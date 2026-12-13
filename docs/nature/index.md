@@ -16,13 +16,16 @@ A number "computed here" is written by hand from a run that no command repeats (
 - [young-disks](young-disks.md): the disk of dust and solids, its height
 - [pair-disks](pair-disks.md): lives of disks in pairs, gas each star takes in, the cut of a companion
 - [jets](jets.md): jets, gas falling onto a young star along its field
-- [disk-gas](disk-gas.md): the gas in closed form, its heat, its life and mass against measured disks
+- [disk-gas](disk-gas.md): the gas in closed form, its birth, viscosity, life and mass against measured disks
+- [disk-winds](disk-winds.md): the winds of X-rays, ionizing light and the cluster, and the end they set
+- [disk-heat](disk-heat.md): the heat and height of the gas in closed form
 - [disk-1d](disk-1d.md): the gas in one dimension, the detailed level
 - [cores](cores.md): one core in the gas, pebbles, planetesimals, the gas it takes, its steps
 - [core-checks](core-checks.md): one core's track against published tracks, giants by iron round made disks
 - [migration](migration.md): the torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, chains, mergers
+- [forming-checks](forming-checks.md): many cores in one disk against observed giants and NGPPS, the forming sheets
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each, moons kept
 - [encounters-sun](encounters-sun.md): the encounters over the Sun disks of the sheet: chains kept whole, the stretch of giants, planets thrown out
 - [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets and the radii of small planets: the valley, the desert and the spread about the mass

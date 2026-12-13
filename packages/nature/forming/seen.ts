@@ -1,6 +1,7 @@
 import { sightOf } from "../census/sight.ts";
 import { type Cloud, cloudOf, metalsOf } from "../src/cloud.ts";
 import { type Planet, sizeOf } from "../src/encounters.ts";
+import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import { type GasDisk, gasDiskOf } from "../src/nebula.ts";
 import {
@@ -349,7 +350,7 @@ export function sunOf(seed: number, host: Host = SUN): Sun {
     return shining;
   };
   const gas = gasDiskOf(
-    { mass: host.mass, glow },
+    { mass: host.mass, glow, ...loneWindingOf(host.mass, metals) },
     cloud,
     (seed + 0.5) / host.count,
     createRandom((seed + 1) ^ SPIN_SALT).next(),

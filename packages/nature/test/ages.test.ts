@@ -29,8 +29,8 @@ const trimmedShareOf = (...values: number[]) =>
 const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
 const sunAt = (seed: number, age: number) => ageIn(SUN_MASS, metalsAt(seed), age);
 
-const AGED_SEEDS = [...SEEDS, 21];
-const KEPT_WET = ["14 Momir"];
+const AGED_SEEDS = [...SEEDS, 21, 59];
+const KEPT_WET = ["9 Elr"];
 
 test("a system can be given the age of its star", () => {
   let icy = 0;
@@ -64,18 +64,18 @@ test("a system can be given the age of its star", () => {
 });
 
 test("a body born beyond 3.5 AU with less than a quarter of water dries out under heat", {
-  todo: "Momir of seed 14 round the Sun, at 4.74 AU, holds 0.197 of water at 519 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
+  todo: "Elr of seed 9 round the Sun, 0.525 Earths at 7.59 AU, holds 0.096 of water at 526 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
 }, () => {
-  const system = surveyed(14, { star: SUN_MASS, age: sunAt(14, 11.39 * GIGAYEAR) });
+  const system = surveyed(9, { star: SUN_MASS, age: sunAt(9, 11.39 * GIGAYEAR) });
   assert.equal(classOf(system.bodies[0].physics), "red giant");
-  const momir = system.bodies.find((body) => body.name === "Momir");
-  assert.ok(momir !== undefined);
-  const { ice, heat } = momir.physics;
+  const elr = system.bodies.find((body) => body.name === "Elr");
+  assert.ok(elr !== undefined);
+  const { ice, heat } = elr.physics;
   assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `${ice} ${heat}`);
 });
 
-const OUTWARD: string[] = [];
-const SPRUNG = ["172 Aris", "172 Tashas"];
+const OUTWARD = ["149 Noshaon", "154 Noa"];
+const SPRUNG: string[] = [];
 
 test("a system is the same at every age, less what its star and its tides took", () => {
   const outward = new Set<string>();
@@ -94,7 +94,7 @@ test("a system is the same at every age, less what its star and its tides took",
   let swallowed = 0;
   let crowded = 0;
   let kept = 0;
-  for (let seed = 153; seed <= 192; seed++) {
+  for (let seed = 125; seed <= 164; seed++) {
     const prime = at(seed, 4.5);
     const known = new Map(prime.bodies.map((body) => [body.name, body]));
     const hostOf = (system: ReturnType<typeof at>, name: string) => {
@@ -211,6 +211,19 @@ test("a system is the same at every age, less what its star and its tides took",
   assert.deepEqual([...outward], OUTWARD, "moved out by more than 1e-4 of the orbit");
 });
 
+test("the tide of a star gives a planet on a very oval orbit no angular momentum", {
+  todo: "Noshaon of seed 149 round the Sun, 0.673 Earths at 25.4 AU with a stretch of 0.9899, reads a(1-e²)M 6.9e-4 above its value at 4.5 billion years at 11.3, and Noa of seed 154, at 47.5 AU and 0.9650, 2.0e-4 at 11.42; the stretch kept to five digits spans 9.9e-4 and 2.8e-4 of it over the two reads, so the bound cannot tell a move from the trim: issue #215, star-tides.md, Known wrong",
+}, () => {
+  const at = (age: number) =>
+    surveySystem(149, { star: SUN_MASS, age: sunAt(149, age * GIGAYEAR) }).bodies;
+  const once = at(4.5).find((body) => body.name === "Noshaon");
+  const late = at(11.3);
+  const now = late.find((body) => body.name === "Noshaon");
+  assert.ok(once !== undefined && now !== undefined);
+  const wider = (girthOf(now) * late[0].physics.mass) / (girthOf(once) * SUN_MASS);
+  assert.ok(wider < 1 + 1e-4, `moved out ${wider}`);
+});
+
 test("a young star is wide and cool and settles on the main sequence", () => {
   const still = { next: () => 0.5 };
   const at = (suns: number, years: number) => kindled(suns * SUN_MASS, years * YEAR, still);
@@ -258,7 +271,7 @@ test("a young star is wide and cool and settles on the main sequence", () => {
 });
 
 const GROWING = [
-  1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 31,
+  1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 31,
 ];
 const BARED_BY_COMPANION = [17];
 

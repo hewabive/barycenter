@@ -1,4 +1,4 @@
-Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 1017 declarations of 43 files it reaches, ea45c281225241c4: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
+Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 1123 declarations of 45 files it reaches, e33bf542ef2808cf: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
 
 ## Score
 
@@ -6,72 +6,72 @@ Each row is held to the published data: their value within a factor of two, or t
 
 | Score | Value | σ | What is counted |
 | --- | ---: | ---: | --- |
-| `within` | 28 | 1.08 | counted rows of 56 within their bounds |
-| `miss` | 1.06 | 0.0546 | mean over the 56 counted rows of the absolute ln of ours over theirs, a factor of 2.88 |
+| `within` | 26 | 1.03 | counted rows of 56 within their bounds |
+| `miss` | 1.03 | 0.0353 | mean over the 56 counted rows of the absolute ln of ours over theirs, a factor of 2.8 |
 | `near` | 11 |  | counted rows beyond their bounds by less than twice their σ |
-| `out` | 17 |  | counted rows beyond their bounds by more than twice their σ |
+| `out` | 19 |  | counted rows beyond their bounds by more than twice their σ |
 | `input` | 0 |  | rows this layout drew from, shown and not counted |
 
 ## Rows
 
 | Row | Ours | σ | Theirs | Their error | Bound | Where | Tag | Issue | What is counted |
 | --- | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- |
-| `giants-300` | 14.4 | 0.805 | 16.6 | ×0.892 to ×1.26, Fulton and others 2021, figure 5, 15.9 to 84.1 %, summed in quadrature | 8.3 to 33.2 | within | beside |  | giants of 300 to 6000 Earths a hundred stars from 0.03 to 30.7 AU, ours over Fulton and others 2021, their figures 5 and 2 summed |
-| `giants-30` | 41.4 | 1.39 | 33.5 | ×0.89 to ×1.19, Fulton and others 2021, figure 2, 15.9 to 84.1 %, summed in quadrature | 16.8 to 67 | within | beside |  | giants of 30 to 6000 Earths there, ours over theirs |
-| `orbit-0` | 2.7 | 0.334 | 2.15 | ×0.835 to ×1.5, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 1.07 to 4.3 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.030 to 0.056 AU, ours over Fulton and others 2021, their figure 2 |
-| `orbit-1` | 5.99 | 0.474 | 1.6 | ×0.726 to ×1.58, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 0.8 to 3.2 | near | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.056 to 0.106 AU, ours over Fulton and others 2021, their figure 2 |
-| `orbit-2` | 4.84 | 0.422 | 1.54 | ×0.791 to ×1.71, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 0.77 to 3.08 | near | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.106 to 0.199 AU, ours over Fulton and others 2021, their figure 2 |
-| `orbit-3` | 4.29 | 0.406 | 2.7 | ×0.846 to ×1.56, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 1.35 to 5.4 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.199 to 0.373 AU, ours over Fulton and others 2021, their figure 2 |
-| `orbit-4` | 7.1 | 0.542 | 2.71 | ×0.786 to ×1.54, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 1.35 to 5.42 | near | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.373 to 0.700 AU, ours over Fulton and others 2021, their figure 2 |
-| `orbit-5` | 10.3 | 0.654 | 8.83 | ×0.864 to ×1.24, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 4.42 to 17.7 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.700 to 1.314 AU, ours over Fulton and others 2021, their figure 2 |
-| `orbit-6` | 10.7 | 0.629 | 6.54 | ×0.929 to ×1.43, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 3.27 to 13.1 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 1.314 to 2.468 AU, ours over Fulton and others 2021, their figure 2 |
-| `orbit-7` | 8.57 | 0.604 | 9.39 | ×0.837 to ×1.25, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 4.7 to 18.8 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 2.468 to 4.634 AU, ours over Fulton and others 2021, their figure 2 |
-| `orbit-8-10` | 3.73 | 0.239 | 5.91 | ×0.693 to ×1.48, Fulton and others 2021, figure 2, 15.9 to 84.1 %, summed in quadrature | 2.95 to 11.8 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 4.634 to 30.675 AU, ours over Fulton and others 2021, their figure 2, bins merged |
-| `iron-0-2` | 4.85 | 0.579 | 4.54 | ×0.741 to ×1.41, Fulton and others 2021, figure 8, 15.9 to 84.1 %, in quadrature | 2.27 to 9.08 | within | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] -0.50 to -0.05, ours over Fulton and others 2021, their figure 8, bins merged, theirs weighted by our stars in each |
-| `iron-3` | 14.9 | 1.13 | 7.47 | ×0.775 to ×1.36, Fulton and others 2021, figure 8, 15.9 to 84.1 % | 3.74 to 14.9 | within | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] -0.05 to 0.10, ours over Fulton and others 2021, their figure 8 |
-| `iron-4` | 24.4 | 2.12 | 18.2 | ×0.89 to ×1.3, Fulton and others 2021, figure 8, 15.9 to 84.1 % | 9.1 to 36.4 | within | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] 0.10 to 0.25, ours over Fulton and others 2021, their figure 8 |
-| `iron-5` | 31.4 | 3.5 | 24.9 | ×0.795 to ×1.28, Fulton and others 2021, figure 8, 15.9 to 84.1 % | 12.4 to 49.8 | within | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] 0.25 to 0.40, ours over Fulton and others 2021, their figure 8 |
-| `iron-slope` | 1.91 | 0.0615 | 1.2 to 2 | ×0.833 to ×1, Johnson and others 2010, 0.2 below; Fischer and Valenti 2005 give none above | 1.2 to 2 | within | beside |  | stars with a giant inside 2.5 AU pulling them over 20 m/s, as Johnson and others 2010 count, rising as 10 to this power of the iron; theirs from Johnson and others 2010 to Fischer and Valenti 2005, against the middle |
-| `hot` | 0.046 | 0.00319 | 0.012 | ×0.683 to ×1.32, Wright and others 2012, section 4 | 0.006 to 0.024 | out | beside | #354 | stars with a giant of 0.1 Jupiters or more on an orbit under 10 days, hot Jupiters (Wright and others 2012: 1.2 ± 0.38 % of FGK dwarfs, of least mass) |
-| `stretch` | 0.207 | 0.00852 | 0.222 |  | 0.111 to 0.444 | within | beside |  | giants of 30 Earths or more inside 5 AU, mean stretch (Kipping 2013) |
-| `round` | 0.516 | 0.0154 | 0.313 |  | 0.157 to 0.626 | within | beside |  | those with stretch under 0.1 (Kipping 2013, fig. 3: 124 of 396) |
-| `free-jupiters` | 0.293 | 0.0153 | 0.05 |  | 0 to 0.25 | out | beside | #178 | free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25) |
-| `free` | 2.49 | 0.0514 | 21 |  | 8 to 44 | out | beside | #125 | free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44) |
-| `free-slope` | 0.495 | 0.0116 | 0.96 |  | 0.69 to 1.43 | out | beside | #125 | their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43) |
-| `chains` | 0.15 | 0.00688 | 0.05 |  | 0 to 0.1 | out | beside | #236 | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
-| `seen-2` | 0.429 | 0.00495 | 0.172 |  | 0.0862 to 0.345 | out | beside | #128 | seen with 2 over seen with 1 (Fabrycky 2014: 243 over 1409) |
-| `seen-3` | 0.526 | 0.00696 | 0.35 |  | 0.175 to 0.7 | within | beside |  | seen with 3 over seen with 2 (Fabrycky 2014: 85 over 243) |
-| `seen-alone` | 0.0437 | 0.0016 | 0.32 |  | 0.16 to 0.64 | out | beside | #129 | mean stretch of planets seen alone (Xie 2016) |
-| `seen-together` | 0.0191 | 0.000425 | 0.04 |  | 0 to 0.07 | within | beside |  | mean stretch of planets seen with others (Xie 2016: under 0.07) |
-| `periods-1.5` | 0.00109 | 0.000282 | 0.097 |  | 0.048 to 0.194 | out | beside | #130 | seen neighbours closer than 1.5 in period (Fabrycky 2014, fig. 4) |
-| `periods-2` | 0.191 | 0.00619 | 0.4 |  | 0.2 to 0.8 | near | beside |  | seen neighbours closer than 2 in period (Fabrycky 2014, fig. 4) |
-| `periods-2.1` | 3.5 | 0.195 | 2 |  | 1 to 4 | within | beside |  | seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22) |
-| `apart` | 27.1 | 0.106 | 21.9 |  | 10.9 to 43.8 | within | beside |  | seen neighbours, median spacing in mutual Hill radii (Weiss 2018, fig. 14) |
-| `apart-10` | 0.999 | 0.000196 | 0.93 |  | 0.465 to 1 | within | beside |  | seen neighbours 10 mutual Hill radii or more apart (Weiss 2018) |
-| `heavier` | 0.541 | 0.00639 | 0.654 |  | 0.327 to 1 | within | beside |  | seen neighbours with the outer heavier (Weiss 2018: 0.654 larger) |
-| `rv-inner` | 0.689 | 0.00732 | 0.276 | ×0.826 to ×1.21, Rosenthal and others 2022, table 2 | 0.138 to 0.552 | near | beside |  | stars with a planet of 2 to 30 Earths of M sin i from 0.023 to 1 AU (Rosenthal 2022: P(I), from radial velocities) |
-| `cold-inner` | 0.213 | 0.00806 | 0.41 | ×0.683 to ×1.37, Rosenthal and others 2022, table 2 | 0.205 to 0.82 | within | beside |  | of those, stars with a giant of 30 to 6000 Earths of M sin i from 0.23 to 10 AU (Rosenthal 2022: P(O|I), against P(O) 0.176) |
-| `inner-cold` | 0.744 | 0.0158 | 0.42 | ×0.69 to ×1.4, Rosenthal and others 2022, table 2 | 0.21 to 0.84 | within | beside |  | of stars with such a giant, those with such an inner planet (Rosenthal 2022: P(I|O), against P(I) 0.276) |
-| `cold-small-2023` | 0.141 | 0.007 | 0.093 | ×0.688 to ×1.83, Bonomo and others 2023, section 4.2 | 0.0465 to 0.186 | within | beside |  | of stars Kepler finds a planet of 1 to 20 Earths and 1 to 4 Earth radii crossing inside 100 days, those with a giant of 0.3 to 13 Jupiters of M sin i along the same look from 1 to 10 AU (Bonomo 2023, against 0.202 of all stars by Wittenmyer and others 2020) |
-| `cold-small-2025` | 0.0554 | 0.00448 | 0.111 | ×0.838 to ×1.23, Bonomo and others 2025, section 4.1 | 0.0555 to 0.222 | near | beside |  | of stars with a planet of 1 to 20 Earths inside 100 days and none of 20 Earths or more, 134 found crossing by Kepler and 83 of M sin i, those with a giant of 0.5 to 20 Jupiters of M sin i from 1 to 10 AU (Bonomo 2025, against 0.098) |
-| `small-cold-2025` | 0.472 | 0.0305 | 0.32 | ×0.656 to ×1.34, Bonomo and others 2025, section 4.1 | 0.16 to 0.64 | within | beside |  | of stars with such a giant, those with such a planet, by Bayes from ours of stars with a planet of 2 to 20 Earths of M sin i inside 0.5 AU, of `cold-small-2025` and of stars with such a giant (Bonomo 2025, from P(SP) 0.281 of Rosenthal 2022) |
-| `cold-super` | 0.144 | 0.00699 | 0.32 | ×0.75 to ×1.25, Zhu and Wu 2018, section 4 | 0.16 to 0.64 | near | beside |  | of stars with a super-Earth inside 400 days, 22 of 1 to 4 Earth radii found crossing by Kepler and 32 under 20 Earths of M sin i pulling them 1 m/s or more, those with a giant of 0.3 Jupiters or more of M sin i from 400 to 8000 days (Zhu and Wu 2018, against 0.10) |
-| `super-cold` | 1.33 | 0.0349 | 0.9 | ×0.778 to ×1.22, Zhu and Wu 2018, section 2.2 | 0.45 to 1 | near | beside |  | of stars with such a giant, those with such a planet, by Bayes from ours of stars with a planet of 1 Earth radius or more inside 400 days, of `cold-super` and of stars with such a giant (Zhu and Wu 2018, from P(SE) 0.30) |
-| `hsu-1-0.5` | 1.39 | 0.0236 | 0.093 | ×0.896 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.0465 to 0.186 | out | beside | #236 | planets of 1 to 2 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
-| `hsu-1-8` | 0.858 | 0.0152 | 0.187 | ×0.869 to ×1.19, Hsu and others 2019, table 2, summed in quadrature | 0.0935 to 0.374 | out | beside | #236 | planets of 1 to 2 Earth radii a star on orbits of 8 to 32 days (Hsu 2019, table 2, summed) |
-| `hsu-1-32` | 0.826 | 0.0141 | 0.271 | ×0.77 to ×1.29, Hsu and others 2019, table 2, summed in quadrature | 0.136 to 0.542 | near | beside |  | planets of 1 to 2 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
-| `hsu-2-0.5` | 0.477 | 0.0143 | 0.029 | ×0.838 to ×1.18, Hsu and others 2019, table 2, summed in quadrature | 0.0145 to 0.058 | out | beside | #236 | planets of 2 to 4 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
-| `hsu-2-8` | 0.225 | 0.00818 | 0.178 | ×0.914 to ×1.1, Hsu and others 2019, table 2, summed in quadrature | 0.089 to 0.356 | within | beside |  | planets of 2 to 4 Earth radii a star on orbits of 8 to 32 days (Hsu 2019, table 2, summed) |
-| `hsu-2-32` | 0.139 | 0.00628 | 0.274 | ×0.877 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.137 to 0.548 | within | beside |  | planets of 2 to 4 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
-| `valley-1.29` | 0.43 | 0.00789 | 0.08 | ×0.838 to ×1.16, Fulton and others 2017, table 3 | 0.04 to 0.16 | out | beside | #170 | planets of 1.29 to 1.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
-| `valley-1.59` | 0.434 | 0.0075 | 0.0334 | ×0.725 to ×1.28, Fulton and others 2017, table 3 | 0.0167 to 0.0668 | out | beside | #170 | planets of 1.59 to 1.77 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
-| `valley-2.19` | 0.257 | 0.00603 | 0.098 | ×0.837 to ×1.16, Fulton and others 2017, table 3 | 0.049 to 0.196 | near | beside |  | planets of 2.19 to 2.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
-| `valley` | 1.69 | 0.0443 | 0.341 | ×0.68 to ×1.32, Fulton and others 2017, table 3, in quadrature | 0.17 to 0.682 | out | beside | #170 | the floor of the valley over the peak beyond it: valley-1.59 over valley-2.19 (Fulton and others 2017, table 3) |
-| `valley-fall` | -0.01 | 0.13 | 0.09 | ×0.778 to ×1.44, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | out | beside | #170 | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |
-| `desert` | 0.348 | 0.01 | 0.0061 | ×0.885 to ×1.11, Zhu and Dong 2021, section 2.1.2 | 0.00305 to 0.0122 | out | beside | #171 | planets of 2 to 8 Earth radii a star under 4 days, the hot Neptune desert, each radius smeared by 7.000000000000001 % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %) |
-| `scatter-terran` | 0.0279 | 0.00063 | 0.0403 | ×0.841 to ×1.23, Chen and Kipping 2017, table 1 | 0.0202 to 0.0806 | within | beside |  | planets under 2.04 Earths on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 4.03 %) |
-| `scatter-neptunian` | 0.0713 | 0.000591 | 0.146 | ×0.911 to ×1.12, Chen and Kipping 2017, table 1 | 0.073 to 0.292 | near | beside |  | planets of 2.04 Earths to 0.414 Jupiters on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 14.6 %) |
-| `scatter-jovian` | 0.017 | 0.00127 | 0.0737 | ×0.939 to ×1.06, Chen and Kipping 2017, table 1 | 0.0369 to 0.147 | out | beside | #172 | planets of 0.414 Jupiters to 0.08 Suns on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 7.37 %) |
+| `giants-300` | 21.2 | 0.934 | 16.6 | ×0.892 to ×1.26, Fulton and others 2021, figure 5, 15.9 to 84.1 %, summed in quadrature | 8.3 to 33.2 | within | beside |  | giants of 300 to 6000 Earths a hundred stars from 0.03 to 30.7 AU, ours over Fulton and others 2021, their figures 5 and 2 summed |
+| `giants-30` | 48.9 | 1.33 | 33.5 | ×0.89 to ×1.19, Fulton and others 2021, figure 2, 15.9 to 84.1 %, summed in quadrature | 16.8 to 67 | within | beside |  | giants of 30 to 6000 Earths there, ours over theirs |
+| `orbit-0` | 5.48 | 0.502 | 2.15 | ×0.835 to ×1.5, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 1.07 to 4.3 | near | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.030 to 0.056 AU, ours over Fulton and others 2021, their figure 2 |
+| `orbit-1` | 11.5 | 0.685 | 1.6 | ×0.726 to ×1.58, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 0.8 to 3.2 | out | beside | #389 | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.056 to 0.106 AU, ours over Fulton and others 2021, their figure 2 |
+| `orbit-2` | 8.02 | 0.567 | 1.54 | ×0.791 to ×1.71, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 0.77 to 3.08 | near | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.106 to 0.199 AU, ours over Fulton and others 2021, their figure 2 |
+| `orbit-3` | 4.6 | 0.43 | 2.7 | ×0.846 to ×1.56, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 1.35 to 5.4 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.199 to 0.373 AU, ours over Fulton and others 2021, their figure 2 |
+| `orbit-4` | 4.13 | 0.419 | 2.71 | ×0.786 to ×1.54, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 1.35 to 5.42 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.373 to 0.700 AU, ours over Fulton and others 2021, their figure 2 |
+| `orbit-5` | 8.45 | 0.54 | 8.83 | ×0.864 to ×1.24, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 4.42 to 17.7 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 0.700 to 1.314 AU, ours over Fulton and others 2021, their figure 2 |
+| `orbit-6` | 13.3 | 0.671 | 6.54 | ×0.929 to ×1.43, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 3.27 to 13.1 | near | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 1.314 to 2.468 AU, ours over Fulton and others 2021, their figure 2 |
+| `orbit-7` | 11.8 | 0.669 | 9.39 | ×0.837 to ×1.25, Fulton and others 2021, figure 2, 15.9 to 84.1 % | 4.7 to 18.8 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 2.468 to 4.634 AU, ours over Fulton and others 2021, their figure 2 |
+| `orbit-8-10` | 3.43 | 0.21 | 5.91 | ×0.693 to ×1.48, Fulton and others 2021, figure 2, 15.9 to 84.1 %, summed in quadrature | 2.95 to 11.8 | within | beside |  | giants of 30 to 6000 Earths a hundred stars and unit of ln a from 4.634 to 30.675 AU, ours over Fulton and others 2021, their figure 2, bins merged |
+| `iron-0-2` | 6.75 | 0.638 | 4.54 | ×0.741 to ×1.41, Fulton and others 2021, figure 8, 15.9 to 84.1 %, in quadrature | 2.27 to 9.08 | within | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] -0.50 to -0.05, ours over Fulton and others 2021, their figure 8, bins merged, theirs weighted by our stars in each |
+| `iron-3` | 21 | 1.33 | 7.47 | ×0.775 to ×1.36, Fulton and others 2021, figure 8, 15.9 to 84.1 % | 3.74 to 14.9 | near | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] -0.05 to 0.10, ours over Fulton and others 2021, their figure 8 |
+| `iron-4` | 32.5 | 2.3 | 18.2 | ×0.89 to ×1.3, Fulton and others 2021, figure 8, 15.9 to 84.1 % | 9.1 to 36.4 | within | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] 0.10 to 0.25, ours over Fulton and others 2021, their figure 8 |
+| `iron-5` | 44.1 | 3.86 | 24.9 | ×0.795 to ×1.28, Fulton and others 2021, figure 8, 15.9 to 84.1 % | 12.4 to 49.8 | within | beside |  | giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] 0.25 to 0.40, ours over Fulton and others 2021, their figure 8 |
+| `iron-slope` | 1.73 | 0.0447 | 1.2 to 2 | ×0.833 to ×1, Johnson and others 2010, 0.2 below; Fischer and Valenti 2005 give none above | 1.2 to 2 | within | beside |  | stars with a giant inside 2.5 AU pulling them over 20 m/s, as Johnson and others 2010 count, rising as 10 to this power of the iron; theirs from Johnson and others 2010 to Fischer and Valenti 2005, against the middle |
+| `hot` | 0.0877 | 0.00478 | 0.012 | ×0.683 to ×1.32, Wright and others 2012, section 4 | 0.006 to 0.024 | out | beside | #354 | stars with a giant of 0.1 Jupiters or more on an orbit under 10 days, hot Jupiters (Wright and others 2012: 1.2 ± 0.38 % of FGK dwarfs, of least mass) |
+| `stretch` | 0.162 | 0.00632 | 0.222 |  | 0.111 to 0.444 | within | beside |  | giants of 30 Earths or more inside 5 AU, mean stretch (Kipping 2013) |
+| `round` | 0.559 | 0.0136 | 0.313 |  | 0.157 to 0.626 | within | beside |  | those with stretch under 0.1 (Kipping 2013, fig. 3: 124 of 396) |
+| `free-jupiters` | 0.262 | 0.0147 | 0.05 |  | 0 to 0.25 | near | beside |  | free or beyond 10 AU, 0.3 to 3 Jupiters, a star (Mroz 2017: under 0.25) |
+| `free` | 2.7 | 0.0418 | 21 |  | 8 to 44 | out | beside | #125 | free or beyond 10 AU, 0.33 to 6660 Earths, a star (Sumi 2023: 8 to 44) |
+| `free-slope` | 0.564 | 0.0144 | 0.96 |  | 0.69 to 1.43 | out | beside | #125 | their slope in dN/dlog M (Sumi 2023: 0.69 to 1.43) |
+| `chains` | 0.216 | 0.00758 | 0.05 |  | 0 to 0.1 | out | beside | #236 | chains of three or more caught bodies inside 1 AU kept whole (Izidoro 2017, 2021: at most 10 %) |
+| `seen-2` | 0.429 | 0.00472 | 0.172 |  | 0.0862 to 0.345 | out | beside | #128 | seen with 2 over seen with 1 (Fabrycky 2014: 243 over 1409) |
+| `seen-3` | 0.457 | 0.0068 | 0.35 |  | 0.175 to 0.7 | within | beside |  | seen with 3 over seen with 2 (Fabrycky 2014: 85 over 243) |
+| `seen-alone` | 0.0326 | 0.00136 | 0.32 |  | 0.16 to 0.64 | out | beside | #129 | mean stretch of planets seen alone (Xie 2016) |
+| `seen-together` | 0.0132 | 0.000333 | 0.04 |  | 0 to 0.07 | within | beside |  | mean stretch of planets seen with others (Xie 2016: under 0.07) |
+| `periods-1.5` | 0.00247 | 0.000635 | 0.097 |  | 0.048 to 0.194 | out | beside | #130 | seen neighbours closer than 1.5 in period (Fabrycky 2014, fig. 4) |
+| `periods-2` | 0.183 | 0.00518 | 0.4 |  | 0.2 to 0.8 | out | beside | #130 | seen neighbours closer than 2 in period (Fabrycky 2014, fig. 4) |
+| `periods-2.1` | 4.29 | 0.217 | 2 |  | 1 to 4 | near | beside |  | seen at 2.0 to 2.1 over 1.9 to 2.0 in period (Fabrycky 2014, fig. 4: 44 over 22) |
+| `apart` | 27.1 | 0.143 | 21.9 |  | 10.9 to 43.8 | within | beside |  | seen neighbours, median spacing in mutual Hill radii (Weiss 2018, fig. 14) |
+| `apart-10` | 0.997 | 0.000462 | 0.93 |  | 0.465 to 1 | within | beside |  | seen neighbours 10 mutual Hill radii or more apart (Weiss 2018) |
+| `heavier` | 0.563 | 0.00533 | 0.654 |  | 0.327 to 1 | within | beside |  | seen neighbours with the outer heavier (Weiss 2018: 0.654 larger) |
+| `rv-inner` | 0.68 | 0.00803 | 0.276 | ×0.826 to ×1.21, Rosenthal and others 2022, table 2 | 0.138 to 0.552 | near | beside |  | stars with a planet of 2 to 30 Earths of M sin i from 0.023 to 1 AU (Rosenthal 2022: P(I), from radial velocities) |
+| `cold-inner` | 0.205 | 0.00719 | 0.41 | ×0.683 to ×1.37, Rosenthal and others 2022, table 2 | 0.205 to 0.82 | near | beside |  | of those, stars with a giant of 30 to 6000 Earths of M sin i from 0.23 to 10 AU (Rosenthal 2022: P(O|I), against P(O) 0.176) |
+| `inner-cold` | 0.639 | 0.0179 | 0.42 | ×0.69 to ×1.4, Rosenthal and others 2022, table 2 | 0.21 to 0.84 | within | beside |  | of stars with such a giant, those with such an inner planet (Rosenthal 2022: P(I|O), against P(I) 0.276) |
+| `cold-small-2023` | 0.132 | 0.00586 | 0.093 | ×0.688 to ×1.83, Bonomo and others 2023, section 4.2 | 0.0465 to 0.186 | within | beside |  | of stars Kepler finds a planet of 1 to 20 Earths and 1 to 4 Earth radii crossing inside 100 days, those with a giant of 0.3 to 13 Jupiters of M sin i along the same look from 1 to 10 AU (Bonomo 2023, against 0.202 of all stars by Wittenmyer and others 2020) |
+| `cold-small-2025` | 0.0608 | 0.00407 | 0.111 | ×0.838 to ×1.23, Bonomo and others 2025, section 4.1 | 0.0555 to 0.222 | within | beside |  | of stars with a planet of 1 to 20 Earths inside 100 days and none of 20 Earths or more, 134 found crossing by Kepler and 83 of M sin i, those with a giant of 0.5 to 20 Jupiters of M sin i from 1 to 10 AU (Bonomo 2025, against 0.098) |
+| `small-cold-2025` | 0.366 | 0.0216 | 0.32 | ×0.656 to ×1.34, Bonomo and others 2025, section 4.1 | 0.16 to 0.64 | within | beside |  | of stars with such a giant, those with such a planet, by Bayes from ours of stars with a planet of 2 to 20 Earths of M sin i inside 0.5 AU, of `cold-small-2025` and of stars with such a giant (Bonomo 2025, from P(SP) 0.281 of Rosenthal 2022) |
+| `cold-super` | 0.135 | 0.00568 | 0.32 | ×0.75 to ×1.25, Zhu and Wu 2018, section 4 | 0.16 to 0.64 | near | beside |  | of stars with a super-Earth inside 400 days, 22 of 1 to 4 Earth radii found crossing by Kepler and 32 under 20 Earths of M sin i pulling them 1 m/s or more, those with a giant of 0.3 Jupiters or more of M sin i from 400 to 8000 days (Zhu and Wu 2018, against 0.10) |
+| `super-cold` | 0.977 | 0.0253 | 0.9 | ×0.778 to ×1.22, Zhu and Wu 2018, section 2.2 | 0.45 to 1 | within | beside |  | of stars with such a giant, those with such a planet, by Bayes from ours of stars with a planet of 1 Earth radius or more inside 400 days, of `cold-super` and of stars with such a giant (Zhu and Wu 2018, from P(SE) 0.30) |
+| `hsu-1-0.5` | 1.76 | 0.0241 | 0.093 | ×0.896 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.0465 to 0.186 | out | beside | #236 | planets of 1 to 2 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
+| `hsu-1-8` | 0.775 | 0.0162 | 0.187 | ×0.869 to ×1.19, Hsu and others 2019, table 2, summed in quadrature | 0.0935 to 0.374 | out | beside | #236 | planets of 1 to 2 Earth radii a star on orbits of 8 to 32 days (Hsu 2019, table 2, summed) |
+| `hsu-1-32` | 0.728 | 0.0165 | 0.271 | ×0.77 to ×1.29, Hsu and others 2019, table 2, summed in quadrature | 0.136 to 0.542 | near | beside |  | planets of 1 to 2 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
+| `hsu-2-0.5` | 0.717 | 0.017 | 0.029 | ×0.838 to ×1.18, Hsu and others 2019, table 2, summed in quadrature | 0.0145 to 0.058 | out | beside | #236 | planets of 2 to 4 Earth radii a star on orbits of 0.5 to 8 days (Hsu 2019, table 2, summed) |
+| `hsu-2-8` | 0.327 | 0.0104 | 0.178 | ×0.914 to ×1.1, Hsu and others 2019, table 2, summed in quadrature | 0.089 to 0.356 | within | beside |  | planets of 2 to 4 Earth radii a star on orbits of 8 to 32 days (Hsu 2019, table 2, summed) |
+| `hsu-2-32` | 0.166 | 0.00711 | 0.274 | ×0.877 to ×1.13, Hsu and others 2019, table 2, summed in quadrature | 0.137 to 0.548 | within | beside |  | planets of 2 to 4 Earth radii a star on orbits of 32 to 128 days (Hsu 2019, table 2, summed) |
+| `valley-1.29` | 0.466 | 0.0086 | 0.08 | ×0.838 to ×1.16, Fulton and others 2017, table 3 | 0.04 to 0.16 | out | beside | #170 | planets of 1.29 to 1.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
+| `valley-1.59` | 0.414 | 0.00686 | 0.0334 | ×0.725 to ×1.28, Fulton and others 2017, table 3 | 0.0167 to 0.0668 | out | beside | #170 | planets of 1.59 to 1.77 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
+| `valley-2.19` | 0.346 | 0.00715 | 0.098 | ×0.837 to ×1.16, Fulton and others 2017, table 3 | 0.049 to 0.196 | out | beside | #389 | planets of 2.19 to 2.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
+| `valley` | 1.19 | 0.0302 | 0.341 | ×0.68 to ×1.32, Fulton and others 2017, table 3, in quadrature | 0.17 to 0.682 | out | beside | #170 | the floor of the valley over the peak beyond it: valley-1.59 over valley-2.19 (Fulton and others 2017, table 3) |
+| `valley-fall` | 0.04 | 0.0243 | 0.09 | ×0.778 to ×1.44, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | near | beside |  | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |
+| `desert` | 0.509 | 0.0116 | 0.0061 | ×0.885 to ×1.11, Zhu and Dong 2021, section 2.1.2 | 0.00305 to 0.0122 | out | beside | #171 | planets of 2 to 8 Earth radii a star under 4 days, the hot Neptune desert, each radius smeared by 7.000000000000001 % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %) |
+| `scatter-terran` | 0.0249 | 0.000317 | 0.0403 | ×0.841 to ×1.23, Chen and Kipping 2017, table 1 | 0.0202 to 0.0806 | within | beside |  | planets under 2.04 Earths on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 4.03 %) |
+| `scatter-neptunian` | 0.0597 | 0.000425 | 0.146 | ×0.911 to ×1.12, Chen and Kipping 2017, table 1 | 0.073 to 0.292 | out | beside | #172 | planets of 2.04 Earths to 0.414 Jupiters on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 14.6 %) |
+| `scatter-jovian` | 0.0191 | 0.000768 | 0.0737 | ×0.939 to ×1.06, Chen and Kipping 2017, table 1 | 0.0369 to 0.147 | out | beside | #172 | planets of 0.414 Jupiters to 0.08 Suns on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 7.37 %) |
 
 ## Conservation
 
@@ -86,24 +86,24 @@ Each row is held to the published data: their value within a factor of two, or t
 
 ## Lines
 
-- Giants in the rows of orbit, orbit-0, orbit-1, orbit-2, orbit-3, orbit-4, orbit-5, orbit-6, orbit-7, orbit-8-10: 68, 151, 122, 108, 179, 260, 270, 216, 282; in the rows of iron, iron-0-2, iron-3, iron-4, iron-5: 92, 176, 123, 77.
-- Giants of 30 to 6000 Earths a hundred stars: 10.8 from 2 to 8 AU, 3.9 from 8 to 32 AU; disks with one inside 20 AU 23.0 %.
-- Giants of 30 to 6000 Earths from 0.030 to 0.056 AU, the first bin of Fulton and others 2021: 68 in all.
-- Stars with a giant inside 2.5 AU pulling over 20 m/s: 13.4 %; counted as Fischer and Valenti 2005, inside 2.52 AU over 30 m/s, rising as 10 to 2.15 times the iron.
-- Disks with a body of 2 to 10 Earths inside 1 AU at the gas's end: 64.6 %; bodies of an Earth or more then 9.8 a disk.
-- Giants cross in 11.4 % of disks, median 10.1 Myr, from 1.0 to 2821.
-- Disks with a giant of 300 Earths: 9.9 % at the gas's end, 10.6 % after; 3.30 such giants a disk that has one at the gas's end, 1.98 after.
-- Giants of 30 Earths or more beyond 30.7 AU: 11.7 a hundred stars.
-- Stars with a planet of each class of the tie rows, whatever else they hold, as their surveys see them: Rosenthal and others 2022, inner 0.689 and outer 0.198, theirs 0.276 and 0.176; Bonomo and others 2023, cold 0.110, theirs 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small of 2 to 20 Earths inside 0.5 AU 0.643 and cold 0.075, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, Kepler-like 0.950 and cold Jupiters 0.102, theirs 0.30 and 0.10. M sin i is the mass along the census's line of sight of each disk.
-- Chains: 2627 disks, 2232 broken, median 4.78 Myr after start.
-- Bodies of 2 to 10 Earths inside 1 AU: 2.86 a star, 3.70 at the gas's end.
-- Solids of a disk on the mean: 205.6 Earths of dust at birth, 147.4 of it laid as planetesimals; the front makes 29.1 of pebbles from the rest, of which 20.0 no core takes, into the star or its gas; 4.5 of dust no front reaches and 24.6 it leaves vapour. Pebbles refused to cores that would take more in a meeting than the front made in it: 0.003 Earths a disk, 6.3 % of disks, 0.01 % of pebbles made.
-- Planets crossing the Sun: 0.516 a disk and look, found by Kepler 53.0 % in 16 months and 67.2 % in 47.
-- The valley, where planets of 1 to 4 Earth radii from 3 to 30 days are fewest against those 0.15 beside it in the natural logarithm of the radius, smoothed over 0.05: 1.50 Earth radii at 10 days, the radius falling as the period to the power -0.01, holding 0.88 of what lies beside it; Zhu and Dong 2021 give 1.9 ± 0.2 Earth radii and 0.09.
-- Seen by number: 335.8, 143.9, 75.7, 38.6, 13.6, 3.3.
-- Encounters: 39.5 a disk, most 331.
-- Thrown out 10.97, fallen 0.04, merged 25.55 a disk.
-- Drawn into the star by its tide: 1.05 a disk, 0.90 of an Earth or more, 0.54 billion years after the start on the median.
-- Fallen into the star in the gas: 14.52 a disk.
-- Bodies of an Earth or more at the gas's end inside 0.03 AU: 8334 in all, 1866 inside 0.01 AU; after, planets of 1 Earth radius or more under 0.5 days: 0.043 a star.
-- The heaviest body under 100 Earths inside 1 AU of a disk, at the 99th percentile of disks: 91.6 Earths at the gas's end, 84.2 after.
+- Giants in the rows of orbit, orbit-0, orbit-1, orbit-2, orbit-3, orbit-4, orbit-5, orbit-6, orbit-7, orbit-8-10: 138, 289, 202, 116, 104, 213, 336, 298, 259; in the rows of iron, iron-0-2, iron-3, iron-4, iron-5: 128, 248, 164, 108.
+- Giants of 30 to 6000 Earths a hundred stars: 13.3 from 2 to 8 AU, 3.8 from 8 to 32 AU; disks with one inside 20 AU 27.1 %.
+- Giants of 30 to 6000 Earths from 0.030 to 0.056 AU, the first bin of Fulton and others 2021: 138 in all.
+- Stars with a giant inside 2.5 AU pulling over 20 m/s: 18.3 %; counted as Fischer and Valenti 2005, inside 2.52 AU over 30 m/s, rising as 10 to 1.92 times the iron.
+- Disks with a body of 2 to 10 Earths inside 1 AU at the gas's end: 80.3 %; bodies of an Earth or more then 9.8 a disk.
+- Giants cross in 10.1 % of disks, median 8.1 Myr, from 1.4 to 3866.
+- Disks with a giant of 300 Earths: 13.9 % at the gas's end, 14.3 % after; 3.14 such giants a disk that has one at the gas's end, 1.99 after.
+- Giants of 30 Earths or more beyond 30.7 AU: 10.1 a hundred stars.
+- Stars with a planet of each class of the tie rows, whatever else they hold, as their surveys see them: Rosenthal and others 2022, inner 0.680 and outer 0.218, theirs 0.276 and 0.176; Bonomo and others 2023, cold 0.143, theirs 0.202 by Wittenmyer and others 2020; Bonomo and others 2025, small of 2 to 20 Earths inside 0.5 AU 0.654 and cold 0.109, theirs 0.281 by Rosenthal and others 2022 and 0.098; Zhu and Wu 2018, Kepler-like 0.984 and cold Jupiters 0.136, theirs 0.30 and 0.10. M sin i is the mass along the census's line of sight of each disk.
+- Chains: 3264 disks, 2559 broken, median 3.42 Myr after start.
+- Bodies of 2 to 10 Earths inside 1 AU: 2.87 a star, 3.97 at the gas's end.
+- Solids of a disk on the mean: 499.8 Earths of dust at birth, 344.0 of it laid as planetesimals; the front makes 39.2 of pebbles from the rest, of which 32.0 no core takes, into the star or its gas; 0.8 of dust no front reaches and 115.8 it leaves vapour. Pebbles refused to cores that would take more in a meeting than the front made in it: 0.008 Earths a disk, 1.9 % of disks, 0.02 % of pebbles made.
+- Planets crossing the Sun: 0.562 a disk and look, found by Kepler 66.4 % in 16 months and 82.0 % in 47.
+- The valley, where planets of 1 to 4 Earth radii from 3 to 30 days are fewest against those 0.15 beside it in the natural logarithm of the radius, smoothed over 0.05: 1.50 Earth radii at 10 days, the radius falling as the period to the power 0.04, holding 0.72 of what lies beside it; Zhu and Dong 2021 give 1.9 ± 0.2 Earth radii and 0.09.
+- Seen by number: 490.1, 210.0, 96.0, 46.5, 16.1, 4.5.
+- Encounters: 22.1 a disk, most 174.
+- Thrown out 9.42, fallen 0.04, merged 11.21 a disk.
+- Drawn into the star by its tide: 1.20 a disk, 1.08 of an Earth or more, 0.90 billion years after the start on the median.
+- Fallen into the star in the gas: 19.21 a disk.
+- Bodies of an Earth or more at the gas's end inside 0.03 AU: 11140 in all, 1697 inside 0.01 AU; after, planets of 1 Earth radius or more under 0.5 days: 0.073 a star.
+- The heaviest body under 100 Earths inside 1 AU of a disk, at the 99th percentile of disks: 90.5 Earths at the gas's end, 83.4 after.

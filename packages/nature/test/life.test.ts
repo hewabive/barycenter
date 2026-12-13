@@ -428,7 +428,7 @@ test("a sea under ice with plates opens, by vents alone", () => {
   assert.deepEqual([lineage.surface, lineage.vents], [0, 0.2 * GIGAYEAR]);
 });
 
-const DARK_SEEDS = [122, 126, 982, 1117, 1134];
+const DARK_SEEDS = [158, 185, 335];
 const darkSince = (past: Surface[], since: number) =>
   past.slice(past.indexOf(stepAt(past, since))).every((step) => !litOf(step));
 

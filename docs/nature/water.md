@@ -48,7 +48,7 @@ Gate `venus` "free 3.36 oceans": 690 to 780 K, 70 to 115 bar of CO2; `solar` "Ea
 - 0.007 of the rock of an Earth is 20 oceans, not a dozen (W6). Issue #87.
 - Europa keeps all its ice where 8 percent is measured (Ronnet and others 2017; E3). Issue #88.
 - The walk puts back at the surface all the water the mantle vents, and serpentine (`serpentine.md` O3) and crust buried (O4) take none from the sea, though part of that water leaves as hydrogen that escapes (O2, O12): over an Earth's life 0.14 to 0.65 oceans of it, against the 0.044 the walk loses to light (computed here). Issue #330.
-- The books and the walk can hold the water in different places: Tanoa (seed 20) boils its water as steam in the walk at 13 to 18 million years while its books hold no open water and no steam (computed here). Issue #304.
+- The books and the walk can hold the water in different places. Issue #304.
 
 ## Left out
 

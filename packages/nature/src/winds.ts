@@ -1,0 +1,159 @@
+import {
+  ASTRONOMICAL_UNIT,
+  BOLTZMANN,
+  DALTON,
+  GRAVITY,
+  LIGHT_SPEED,
+  SUN_MASS,
+  YEAR,
+} from "./physics.ts";
+import * as Real from "./real.ts";
+
+const RATE = SUN_MASS / YEAR;
+const ERG = 1e-7;
+const PLANCK = 6.626e-34;
+const LYMAN_EDGE = 2.179e-18;
+const CUMULATIVE: [suns: number, factors: number[]][] = [
+  [0.1, [-3.8337, 22.91, -55.1282, 67.8919, -45.0138, 16.2977, -3.5426]],
+  [0.3, [-1.3206, 13.0475, -53.699, 117.6027, -144.3769, 94.7854, -26.7363]],
+  [0.5, [-1.232, 10.8505, -38.6939, 71.2489, -71.4279, 37.8707, -9.3508]],
+  [1, [-0.6344, 6.3587, -26.1445, 56.4477, -67.7403, 43.9212, -13.2316]],
+];
+const PEAK_STEPS = 3500;
+const SOFT = [0.95, 1.19];
+const XRAY_SHAPE = { a: -1.947e17, b: -1.572e-4, c: -0.2866 };
+const XRAY_MEAN = [1.54, 30.31];
+const XRAY_RATE = 3.93e-8;
+export const XRAY_DIVIDED = 10;
+const OUTSIDE = { rate: 1e-7, light: 1e4, reach: 100 * ASTRONOMICAL_UNIT };
+export const FAR_HOLE = { share: 0.14, heat: 1e3, weight: 1.35 };
+const IONIZING = { rate: 1.3e-5, photons: 1e49, mass: 10 * SUN_MASS, reach: 1e13 };
+const LYMAN_HEATS = [
+  26, 27, 29, 32, 34, 35, 36, 37, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+].map((heat) => heat * 1e3);
+const LYMAN_FLUX = [
+  21.657, 21.811, 22.229, 23.077, 23.505, 23.655, 23.819, 23.941, 24.094, 24.2, 24.277, 24.352,
+  24.42, 24.477, 24.539, 24.593, 24.643, 24.7, 24.744, 24.793,
+];
+const LYMAN_SLOPE = 0.0786e-3;
+const PLANCK_TERMS = 40;
+const SQUARE_CENTIMETRE = 1e-4;
+
+function polynomialOf(factors: number[], value: number): number {
+  return factors.reduce((sum, factor) => sum * value + factor, 0);
+}
+
+const peaks = CUMULATIVE.map(([, factors]) => {
+  let [best, at] = [Number.NEGATIVE_INFINITY, 0];
+  for (let step = 0; step <= PEAK_STEPS; step++) {
+    const place = step / 1000;
+    const value = polynomialOf(factors, place);
+    if (value > best) {
+      [best, at] = [value, place];
+    }
+  }
+  return at;
+});
+
+function rowOf(mass: number): number {
+  const suns = Real.log10(mass / SUN_MASS);
+  let nearest = 0;
+  for (let row = 1; row < CUMULATIVE.length; row++) {
+    const off = Math.abs(Real.log10(CUMULATIVE[row][0]) - suns);
+    if (off < Math.abs(Real.log10(CUMULATIVE[nearest][0]) - suns)) {
+      nearest = row;
+    }
+  }
+  return nearest;
+}
+
+export function xrayShareOf(mass: number, orbit: number): number {
+  const row = rowOf(mass);
+  const place = Math.min(Math.max(0, Real.log10(orbit / ASTRONOMICAL_UNIT)), peaks[row]);
+  return Real.pow(10, polynomialOf(CUMULATIVE[row][1], place));
+}
+
+function xrayLevelOf(xray: number): number {
+  const { a, b, c } = XRAY_SHAPE;
+  const soft = SOFT[0] * Real.log10(xray / ERG) + SOFT[1];
+  return a * Real.exp(Real.pow(Real.log(soft) - b, 2) / c);
+}
+
+export function xrayMeanOf(mass: number): number {
+  return Real.pow(10, XRAY_MEAN[0] * Real.log10(mass / SUN_MASS) + XRAY_MEAN[1]) * ERG;
+}
+
+export function xrayGainOf(mass: number, xray: number): number {
+  if (!(xray > 0)) {
+    return 0;
+  }
+  return Real.pow(10, xrayLevelOf(xray) - xrayLevelOf(xrayMeanOf(mass)));
+}
+
+export function xrayWindOf(mass: number, xray: number): number {
+  return (xrayGainOf(mass, xray) * XRAY_RATE * (mass / SUN_MASS) * RATE) / XRAY_DIVIDED;
+}
+
+export function xrayLostOf(mass: number, xray: number, orbit: number): number {
+  return xrayWindOf(mass, xray) * xrayShareOf(mass, orbit);
+}
+
+export function outsideWindOf(light: number, edge: number): number {
+  return OUTSIDE.rate * RATE * (light / OUTSIDE.light) * (edge / OUTSIDE.reach);
+}
+
+export function farHoleOf(mass: number): number {
+  const { share, heat, weight } = FAR_HOLE;
+  return (share * GRAVITY * mass * weight * DALTON) / (BOLTZMANN * heat);
+}
+
+export function ionizingWindOf(mass: number, photons: number): number {
+  return (
+    IONIZING.rate *
+    RATE *
+    Math.sqrt(Math.max(0, photons) / IONIZING.photons) *
+    Math.sqrt(mass / IONIZING.mass)
+  );
+}
+
+export function ionizingReachOf(mass: number): number {
+  return (IONIZING.reach * mass) / IONIZING.mass;
+}
+
+export function blackLymanOf(heat: number): number {
+  const edge = LYMAN_EDGE / (BOLTZMANN * heat);
+  let sum = 0;
+  for (let term = 1; term <= PLANCK_TERMS; term++) {
+    sum +=
+      Real.exp(-term * edge) *
+      ((edge * edge) / term + (2 * edge) / (term * term) + 2 / (term * term * term));
+  }
+  return (
+    ((2 * Math.PI) / (LIGHT_SPEED * LIGHT_SPEED)) * Real.pow((BOLTZMANN * heat) / PLANCK, 3) * sum
+  );
+}
+
+function lymanOffOf(heat: number): number {
+  const last = LYMAN_HEATS.length - 1;
+  const offAt = (index: number) =>
+    LYMAN_FLUX[index] - Real.log10(blackLymanOf(LYMAN_HEATS[index]) * SQUARE_CENTIMETRE);
+  if (heat >= LYMAN_HEATS[last]) {
+    return 0;
+  }
+  if (heat <= LYMAN_HEATS[0]) {
+    return offAt(0) - LYMAN_SLOPE * (LYMAN_HEATS[0] - heat);
+  }
+  let index = 0;
+  while (LYMAN_HEATS[index + 1] < heat) {
+    index++;
+  }
+  const share = (heat - LYMAN_HEATS[index]) / (LYMAN_HEATS[index + 1] - LYMAN_HEATS[index]);
+  return offAt(index) + share * (offAt(index + 1) - offAt(index));
+}
+
+export function lymanOf(heat: number): number {
+  if (!(heat > 0)) {
+    return 0;
+  }
+  return blackLymanOf(heat) * Real.pow(10, lymanOffOf(heat));
+}

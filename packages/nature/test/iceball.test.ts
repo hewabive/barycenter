@@ -210,7 +210,7 @@ test("the water of a body is in its rock, or ice, sea or vapor", () => {
 const SETTLED = 8;
 
 test("a frozen world that thaws under its runaway light opens into a sea, not into steam", {
-  todo: "Elras (seed 746) opens into 844 bar of steam at 5.54 billion years at detail 8 as its light leaps past its runaway light within one step, so it stands at no threshold; seeds 1 to 3000 hold no thaw found that opens into steam at detail 8 and into a sea under 330 K at another: issue #45, steam.md, Known wrong",
+  todo: "Elras (seed 746) opens into 845 bar of steam at 5.54 billion years at detail 8, and 824 at detail 1, as its light leaps past its runaway light within one step, so it stands at no threshold; seeds 1 to 400 hold no thaw of a world all ice after 5 billion years at detail 1: issue #45, steam.md, Known wrong",
 }, () => {
   const elras = sketchSystem(746, { star: null, detail: SETTLED }).bodies.find(
     (one) => one.name === "Elras",
@@ -236,9 +236,9 @@ test("a frozen world warms as its star brightens and stays frozen whole short of
     assert.ok(body);
     return body.physics;
   };
-  const eltun = [1.35, 1.36, 1.365, 1.37].map((age) => bodyAt(647, "Eltun", age * GIGAYEAR));
-  for (let at = 1; at < eltun.length; at++) {
-    assert.ok(eltun[at].heat > eltun[at - 1].heat && eltun[at].heat < 255, `${eltun[at].heat}`);
-    assert.equal(eltun[at].bands?.ice, 1);
+  const sulix = [1.35, 1.36, 1.365, 1.37].map((age) => bodyAt(12, "Sulix", age * GIGAYEAR));
+  for (let at = 1; at < sulix.length; at++) {
+    assert.ok(sulix[at].heat > sulix[at - 1].heat && sulix[at].heat < 255, `${sulix[at].heat}`);
+    assert.equal(sulix[at].bands?.ice, 1);
   }
 });

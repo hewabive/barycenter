@@ -13,8 +13,8 @@ export interface Census {
   bright: number;
 }
 
-const SPUN_PAST_FIGURE = ["seed 1347, Vinox"];
-const INSIDE_ITS_PLANET = ["seed 1347, Viveth"];
+const SPUN_PAST_FIGURE: string[] = [];
+const INSIDE_ITS_PLANET: string[] = [];
 
 export function censusOf(seeds: number[]): Census {
   const seen = new Map<string, number>();

@@ -20,6 +20,7 @@ import {
   throughOf,
 } from "../src/forming.ts";
 import { trackOf } from "../src/infall.ts";
+import { loneWindingOf } from "../src/kindling.ts";
 import {
   DRAWS,
   diceOf,
@@ -131,7 +132,12 @@ test("bodies closer than 2√3 mutual Hill radii merge, keeping their mass and m
 
 test("the cores of one disk grow together on one planetesimal disk, each made of what it gathered", () => {
   const cloud = cloudOf(3);
-  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.6, 0.5);
+  const disk = gasDiskOf(
+    { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) },
+    cloud,
+    0.6,
+    0.5,
+  );
   const made = formingOf(disk, SUN_MASS, cloud, { luck: 3, count: 16 });
   assert.equal(made.cut, false);
   assert.equal(made.bodies.length + made.merged + made.fallen, made.seeds);
@@ -165,8 +171,8 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
   assert.equal(made.fragments.length, 0);
 });
 
-test("the lone core of disk 3624 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", () => {
-  const { cloud, gas } = sunOf(3624, SUN);
+test("the lone core of disk 3800 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", () => {
+  const { cloud, gas } = sunOf(3800, SUN);
   for (let luck = 1; luck <= 6; luck++) {
     const [usual, short] = [1, 1 / 8].map((stepShare) => {
       const [body] = formingOf(gas, SUN.mass, cloud, { luck, count: 1, stepShare }).bodies;
@@ -240,7 +246,12 @@ test("what no core took stays as belts where at least half the planetesimals are
 
 test("a companion cuts the module's disk at the zone's edges: no gas, planetesimals or seeds outside, its gas ending with the zone's", () => {
   const cloud = cloudOf(3);
-  const disk = gasDiskOf({ mass: SUN_MASS, glow: () => SUN_GLOW }, cloud, 0.6, 0.5);
+  const disk = gasDiskOf(
+    { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) },
+    cloud,
+    0.6,
+    0.5,
+  );
   assert.equal(windowOf(disk, 0, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY), disk);
   const rim = 5 * AU;
   const end = 0.5 * disk.end;
@@ -368,7 +379,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
 });
 
 test("the encounters after the gas of a disk keep its energy and angular momentum", {
-  todo: "seed 1019 round 1.4 Suns: five giants of 196 to 926 Earths from 2.5 to 16.8 AU meet 68 times as the gas ends at 2.59 million years, and two of them, at 19.9 AU stretched 0.95 and 1.80 AU stretched 0.32, find no orbits under a stretch of 0.99 that hold their energy and angular momentum: issue #351, encounters.md, Known wrong",
+  todo: "seed 49 round 0.1 Suns: its gas ends at 0.054 million years, when the star is 0.0105 AU in radius, and three seeds of 0.01 Earths at 0.0083 to 0.0098 AU cross and all fall, leaving 2.7e-5 of their angular momentum with no body kept to take it: issue #388, encounters.md, Known wrong",
 }, () => {
-  assert.equal(moduledOf(1019, hostOf(1.4, 1200)).after.unsettled, 0);
+  assert.equal(moduledOf(49, hostOf(0.1, 1200)).after.unsettled, 0);
 });

@@ -131,6 +131,8 @@ const SPARSE_ROW = "hsu-2-32";
 const LONE_ISSUE = 159;
 const TIE_ISSUE = 162;
 const VALLEY_ISSUE = 170;
+const INNER_ISSUE = 389;
+const INNER_GROUPS = 3;
 const DESERT_ISSUE = 171;
 const SCATTER_ISSUE = 172;
 const FLUNG_ISSUE = 178;
@@ -500,7 +502,7 @@ export function targetsOf(irons: number[]): Target[] {
         group.map((index) => ({ weight: 1 / group.length, error: ORBIT_ERRORS[index] })),
         group.length === 1 ? "Fulton and others 2021, figure 2, 15.9 to 84.1 %" : fig2,
       ),
-      issues: {},
+      issues: ORBIT_GROUPS.indexOf(group) < INNER_GROUPS ? { module: { high: INNER_ISSUE } } : {},
       says: `giants of 30 to 6000 Earths a hundred stars and unit of ln a from ${inner.toFixed(3)} to ${outer.toFixed(3)} AU, ours over Fulton and others 2021, their figure 2${group.length > 1 ? ", bins merged" : ""}`,
     });
   }
@@ -717,7 +719,9 @@ export function targetsOf(irons: number[]): Target[] {
         [{ weight: 1, error: [error, error] }],
         "Fulton and others 2017, table 3",
       ),
-      issues: everywhere(bin < VALLEY.peak ? { high: VALLEY_ISSUE } : { low: VALLEY_ISSUE }),
+      issues: everywhere(
+        bin < VALLEY.peak ? { high: VALLEY_ISSUE } : { low: VALLEY_ISSUE, high: INNER_ISSUE },
+      ),
       says: `planets of ${least} to ${most} Earth radii a star on orbits under ${VALLEY.days} days, each radius smeared by ${100 * VALLEY.smear} % as theirs are measured (Fulton and others 2017, table 3)`,
     });
   });

@@ -55,6 +55,7 @@ import {
   starAt,
   starOf,
   starsOf,
+  windingOf,
 } from "./kindling.ts";
 import { reliefOf } from "./landform.ts";
 import {
@@ -2715,9 +2716,16 @@ function laid(world: number, plan: Plan): Laid {
       ...star.kin.slice(0, level).flatMap(starsOf),
     ]);
     const glows = within.map((stars) => glowsOf(stars, litOf, metals));
+    const windings = within.map((stars) => windingOf(stars, litOf, metals));
     const laid = spans(star, hold, held);
     const gases = laid.map((span, level) =>
-      gasDiskOf({ mass: span.centre.mass, glow: glows[level] }, cloud, gassy, spin, span.mate),
+      gasDiskOf(
+        { mass: span.centre.mass, glow: glows[level], ...windings[level] },
+        cloud,
+        gassy,
+        spin,
+        span.mate,
+      ),
     );
     const centres = within.map((stars, level) =>
       shineOf(stars, litOf, metals, (time) => time < gases[level].end),

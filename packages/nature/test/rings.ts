@@ -95,24 +95,49 @@ export function wrecksOf(seeds: number[]): Wrecks {
         }
       }
     });
-    for (const body of looks[5].bodies) {
-      const host = body.parent === null ? null : looks[5].bodies[body.parent];
-      if (
-        host === null ||
-        !starborn(host.physics) ||
-        starborn(body.physics) ||
-        !wrapped(body.physics) ||
-        body.physics.mass < GIANT_MASSES[0] * EARTH_MASS
-      ) {
-        continue;
-      }
-      const [ring] = body.physics.disks;
-      giants += 1;
-      ringed += ring === undefined ? 0 : 1;
-      dense += ring !== undefined && ring.depth >= 0.2 ? 1 : 0;
-    }
+    const counted = ringedIn(looks[5]);
+    giants += counted.giants;
+    ringed += counted.ringed;
+    dense += counted.dense;
   }
   return { born, gone, thinned, torn, gathered, later, wrecks, giants, ringed, dense };
+}
+
+export interface Ringed {
+  giants: number;
+  ringed: number;
+  dense: number;
+}
+
+function ringedIn(look: ReturnType<typeof surveySystem>): Ringed {
+  const counted = { giants: 0, ringed: 0, dense: 0 };
+  for (const body of look.bodies) {
+    const host = body.parent === null ? null : look.bodies[body.parent];
+    if (
+      host === null ||
+      !starborn(host.physics) ||
+      starborn(body.physics) ||
+      !wrapped(body.physics) ||
+      body.physics.mass < GIANT_MASSES[0] * EARTH_MASS
+    ) {
+      continue;
+    }
+    const [ring] = body.physics.disks;
+    counted.giants += 1;
+    counted.ringed += ring === undefined ? 0 : 1;
+    counted.dense += ring !== undefined && ring.depth >= 0.2 ? 1 : 0;
+  }
+  return counted;
+}
+
+export function ringedOf(seeds: number[]): Ringed {
+  return seeds
+    .map((seed) => ringedIn(surveySystem(seed, { star: SUN_MASS, age: 4.5 * GIGAYEAR })))
+    .reduce((sum, part) => ({
+      giants: sum.giants + part.giants,
+      ringed: sum.ringed + part.ringed,
+      dense: sum.dense + part.dense,
+    }));
 }
 
 export interface Cradles {

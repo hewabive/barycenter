@@ -195,14 +195,11 @@ test("only what light gives a body swings along its path", () => {
 
 test("no solid body is colder than the sky, and one far from a white dwarf shows one temperature", () => {
   const known: [name: string, heat: number][] = [
-    ["Nolix", 21.44],
-    ["Olvea", 21.2],
-    ["Notux", 20.95],
-    ["Sushas", 20.41],
-    ["Hatuth", 18.46],
-    ["Olven", 15.8],
+    ["Hax", 6.249],
+    ["Moran", 5.592],
+    ["Olshaon", 5.531],
   ];
-  const { bodies } = sketched(3582, { star: null });
+  const { bodies } = sketched(239, { star: null });
   for (const { name, parent, physics } of bodies) {
     if (parent === null || starborn(physics) || wrapped(physics)) {
       continue;

@@ -1,4 +1,4 @@
-import { type Cloud, cloudOf, type Mixture, metalsOf } from "./cloud.ts";
+import { type Cloud, type Mixture, metalsOf, REACH } from "./cloud.ts";
 import { lobeOf } from "./pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -12,10 +12,13 @@ import {
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
+import { farHoleOf, ionizingReachOf, ionizingWindOf, outsideWindOf, xrayLostOf } from "./winds.ts";
 
 export interface Hearth {
   mass: number;
   glow: (time: number) => number;
+  xray: (time: number) => number;
+  ionizing: (time: number) => number;
 }
 
 export interface Heats {
@@ -50,20 +53,30 @@ export interface GasDisk {
 const MEGAYEAR = 1e6 * YEAR;
 const HELD_TURN = { mean: 0.67617866, spread: 0.3056733, least: 0.77 };
 export const TURN = Real.pow(10, HELD_TURN.mean) * DAY;
-const BORN = { mean: -1.49, spread: 0.35, least: 4e-3, most: 0.16 };
-export const VISCOSITY = 3e-3;
+const BORN = { mean: -0.7, spread: 0.35, least: 4e-3, most: 0.16, power: 1.9 };
 export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
-const WIND = { mean: -6, spread: 0.5, reach: 1000 * ASTRONOMICAL_UNIT };
-export const INNER_WIND = 2e-11;
-const INNER_POWER = 0.75;
-const SWEPT = {
-  radius: 40 * ASTRONOMICAL_UNIT,
-  star: -0.2,
-  reach: 0.27,
-  at: 37 * ASTRONOMICAL_UNIT,
-};
+const STALL = { peak: 1.5, flow: 2 * Real.exp(-1.5) };
+const EDGE_SURFACE = 1e-3;
+const SEARCH = { first: 1e3 * YEAR, steps: 80, rounds: 40 };
+const EULER = 0.5772156649015329;
+const INTEGRAL_TERMS = 40;
 const LIT = { heat: 150, mass: -1 / 7, glow: 2 / 7, fall: 3 / 7 };
+const HARTMANN = {
+  viscosity: 1e-2,
+  heat: 10,
+  mass: 0.5 * SUN_MASS,
+  glow: SUN_GLOW,
+  orbit: 100 * ASTRONOMICAL_UNIT,
+  radius: 10 * ASTRONOMICAL_UNIT,
+};
+export const VISCOSITY =
+  (HARTMANN.viscosity * HARTMANN.heat) /
+  (LIT.heat *
+    Real.pow(HARTMANN.mass / SUN_MASS, LIT.mass) *
+    Real.pow(HARTMANN.glow / SUN_GLOW, LIT.glow) *
+    Real.pow(HARTMANN.orbit / ASTRONOMICAL_UNIT, -LIT.fall));
+export const BORN_REACH = HARTMANN.radius / REACH[0];
 const FED = {
   heat: 280,
   rate: (1e-8 * SUN_MASS) / YEAR,
@@ -74,7 +87,6 @@ const FED = {
 };
 const OPACITY = 1e-3;
 const EVAPORATING = { opacity: 2e77, heat: -24, power: 2 / 61, fall: 15 / 61 };
-const RANKS = 4096;
 const TRUNCATION = {
   shares: [0.1, 0.2, 0.3, 0.4, 0.5],
   reynolds: [4, 5, 6],
@@ -149,7 +161,8 @@ function boundedOf(luck: number, least: number, most: number): number {
 }
 
 export function bornOf(mass: number, luck: number): number {
-  const { mean, spread, least, most } = BORN;
+  const { spread, least, most, power } = BORN;
+  const mean = BORN.mean + (power - 1) * Real.log10(mass / SUN_MASS);
   const deviate = boundedOf(
     luck,
     (Real.log10(least) - mean) / spread,
@@ -158,43 +171,10 @@ export function bornOf(mass: number, luck: number): number {
   return mass * Real.pow(10, mean + spread * deviate);
 }
 
-let lights: number[] | null = null;
-
-export function lightShareOf(light: number): number {
-  lights ??= Array.from({ length: RANKS }, (_, rank) => cloudOf(rank + 1).crowd.light).sort(
-    (left, right) => left - right,
-  );
-  let [low, high] = [0, RANKS];
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if (lights[middle] < light) {
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
-  return (low + 0.5) / (RANKS + 1);
-}
-
 export function heldTurnOf(luck: number): number {
   const { mean, spread, least } = HELD_TURN;
   const deviate = boundedOf(luck, (Real.log10(least) - mean) / spread, Number.POSITIVE_INFINITY);
   return DAY * Real.pow(10, mean + spread * deviate);
-}
-
-export function windOf(mass: number, light: number): number {
-  const { mean, spread } = WIND;
-  return (mass * Real.pow(10, mean + spread * deviateOf(lightShareOf(light)))) / YEAR;
-}
-
-export function innerWindOf(mass: number): number {
-  return ((INNER_WIND * SUN_MASS) / YEAR) * Real.pow(mass / SUN_MASS, INNER_POWER);
-}
-
-export function sweptOf(mass: number, radius: number): number {
-  return (
-    SWEPT.radius * Real.pow(mass / SUN_MASS, SWEPT.star) * Real.pow(radius / SWEPT.at, SWEPT.reach)
-  );
 }
 
 export function opacityOf(heat: number, metals: number): number {
@@ -354,6 +334,169 @@ export function tidalOf(mass: number, mate: Mate, heats: Heats): number {
   return lobe * (scale * Real.pow(mate.stretch, power) + calm);
 }
 
+export function exponentialIntegralOf(value: number): number {
+  if (value <= 1) {
+    let [term, sum] = [1, 0];
+    for (let index = 1; index <= INTEGRAL_TERMS; index++) {
+      term *= -value / index;
+      sum += term / index;
+    }
+    return -EULER - Real.log(value) - sum;
+  }
+  let fraction = value + 2 * INTEGRAL_TERMS + 1;
+  for (let index = INTEGRAL_TERMS; index >= 1; index--) {
+    fraction = value + 2 * index - 1 - (index * index) / fraction;
+  }
+  return Real.exp(-value) / fraction;
+}
+
+export interface Shed {
+  mass: number;
+  radius: number;
+  spreading: number;
+  light: number;
+}
+
+export interface Edged {
+  edge(time: number): number;
+  feed(time: number): number;
+  outside(time: number): number;
+}
+
+export function edgedOf(star: Pick<Hearth, "mass">, shed: Shed): Edged {
+  const { mass, radius, spreading, light } = shed;
+  const born = mass / (2 * spreading);
+  const span = (time: number) => 1 + Math.max(0, time) / spreading;
+  const fed = (time: number) => born / Real.pow(span(time), 1.5);
+  const hole = farHoleOf(star.mass);
+  const pull = outsideWindOf(light, radius);
+  const surfaceAt = (near: number, stretch: number) =>
+    (mass * Real.exp(-near / stretch)) /
+    (2 * Math.PI * radius * radius * near * Real.pow(stretch, 1.5));
+  const freeOf = (stretch: number) => {
+    let [low, high] = [1e-6, 1e3 * stretch];
+    if (surfaceAt(high, stretch) >= EDGE_SURFACE) {
+      return high * radius;
+    }
+    for (let round = 0; round < SEARCH.rounds; round++) {
+      const middle = Math.sqrt(low * high);
+      [low, high] = surfaceAt(middle, stretch) >= EDGE_SURFACE ? [middle, high] : [low, middle];
+    }
+    return low * radius;
+  };
+  const stalled =
+    pull > 0
+      ? Real.pow(born / ((STALL.peak / STALL.flow) * pull), 1 / 2.5)
+      : Number.POSITIVE_INFINITY;
+  const rootOf = (stretch: number) => {
+    const outward = (near: number) =>
+      (born / Real.pow(stretch, 1.5)) * ((2 * near) / stretch - 1) * Real.exp(-near / stretch) -
+      pull * near;
+    let [low, high] = [STALL.peak * stretch, 2 * STALL.peak * stretch];
+    while (outward(high) > 0) {
+      [low, high] = [high, 2 * high];
+    }
+    for (let round = 0; round < SEARCH.rounds; round++) {
+      const middle = (low + high) / 2;
+      [low, high] = outward(middle) > 0 ? [middle, high] : [low, middle];
+    }
+    return low * radius;
+  };
+  const start = { time: Number.POSITIVE_INFINITY, edge: Number.POSITIVE_INFINITY, cut: false };
+  const eaten = { from: 0, to: 0 };
+  if (Number.isFinite(stalled)) {
+    if (stalled > 1) {
+      const reach = freeOf(stalled);
+      start.time = spreading * (stalled - 1);
+      start.edge = Math.min(reach, Math.max(hole, STALL.peak * stalled * radius));
+      start.cut = reach > hole;
+    } else {
+      const reach = freeOf(1);
+      eaten.from = reach / radius;
+      eaten.to = Math.min(born / pull, eaten.from);
+      start.time =
+        (mass / pull) *
+        Math.max(0, exponentialIntegralOf(eaten.to) - exponentialIntegralOf(eaten.from));
+      start.edge = Math.max(hole, eaten.to * radius);
+      start.cut = reach > hole;
+    }
+  }
+  const eatenAt = (time: number) => {
+    const left = exponentialIntegralOf(eaten.from) + (time * pull) / mass;
+    let [low, high] = [eaten.to, eaten.from];
+    for (let round = 0; round < SEARCH.rounds; round++) {
+      const middle = (low + high) / 2;
+      [low, high] = exponentialIntegralOf(middle) > left ? [middle, high] : [low, middle];
+    }
+    return high * radius;
+  };
+  const late = { at: start.time + ((start.edge - hole) * spreading) / radius };
+  const edge = (time: number) => {
+    if (!start.cut) {
+      return freeOf(span(time));
+    }
+    if (time <= start.time) {
+      const held = stalled > 1 ? rootOf(span(time)) : eatenAt(time);
+      return Math.min(freeOf(span(time)), Math.max(hole, held));
+    }
+    return Math.max(hole, start.edge - ((time - start.time) * radius) / spreading);
+  };
+  return {
+    edge,
+    feed: (time) => {
+      if (!start.cut || time <= start.time) {
+        return fed(time);
+      }
+      const kept = fed(start.time) / start.edge;
+      if (time <= late.at) {
+        return kept * edge(time);
+      }
+      return kept * hole * Real.exp(-((time - late.at) * radius) / (spreading * hole));
+    },
+    outside: (time) => {
+      const reach = edge(time);
+      return start.cut && reach > hole ? outsideWindOf(light, reach) : 0;
+    },
+  };
+}
+
+export function innerWindAt(star: Hearth, time: number, reach: number): number {
+  const ionized = ionizingReachOf(star.mass);
+  const share = reach > ionized ? 1 - Math.sqrt(ionized / reach) : 0;
+  return (
+    xrayLostOf(star.mass, star.xray(time), reach) +
+    share * ionizingWindOf(star.mass, star.ionizing(time))
+  );
+}
+
+export function shedEndOf(star: Hearth, shed: Shed): number {
+  const edged = edgedOf(star, shed);
+  const reach = (time: number) =>
+    Math.min(shed.radius * (1 + time / shed.spreading), edged.edge(time));
+  const holds = (time: number) => edged.feed(time) > innerWindAt(star, time, reach(time));
+  const born = shed.mass / (2 * shed.spreading);
+  const blown = innerWindAt(star, 0, reach(0)) + edged.outside(0);
+  const fromBirth = shed.mass / (born + blown);
+  const timeAt = (step: number) =>
+    SEARCH.first * Real.pow(SELF_LIFE / SEARCH.first, step / SEARCH.steps);
+  if (!holds(timeAt(0))) {
+    return Math.min(SELF_LIFE, fromBirth);
+  }
+  let found = 1;
+  while (found <= SEARCH.steps && holds(timeAt(found))) {
+    found++;
+  }
+  if (found > SEARCH.steps) {
+    return SELF_LIFE;
+  }
+  let [low, high] = [timeAt(found - 1), timeAt(found)];
+  for (let round = 0; round < SEARCH.rounds; round++) {
+    const middle = Math.sqrt(low * high);
+    [low, high] = holds(middle) ? [middle, high] : [low, middle];
+  }
+  return Math.min(SELF_LIFE, Math.max(high, fromBirth));
+}
+
 export function gasDiskOf(
   star: Hearth,
   cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
@@ -364,20 +507,16 @@ export function gasDiskOf(
   const metals = metalsOf(cloud);
   const lit = heatsOf(star.mass, star.glow(SPREAD_LIT), 0, metals);
   const rim = mate === null ? Number.POSITIVE_INFINITY : tidalOf(star.mass, mate, lit);
-  const radius = Math.min(cloud.reach, rim);
+  const reach = cloud.reach * BORN_REACH;
+  const radius = Math.min(reach, rim);
   const inner = corotationOf(star.mass, heldTurnOf(spin));
   const turn = Math.sqrt((GRAVITY * star.mass) / Real.pow(radius, 3));
   const outer = heatOf(lit, radius);
   const spreading = 1 / (3 * VISCOSITY * Real.pow(heightOf(outer, radius, star.mass), 2) * turn);
   const born = bornOf(star.mass, luck);
-  const mass = radius < cloud.reach ? (born * radius) / cloud.reach : born;
+  const mass = radius < reach ? (born * radius) / reach : born;
   const fed = (span: number) => mass / (2 * spreading * Real.pow(span, 1.5));
-  const wind = windOf(star.mass, cloud.crowd.light);
-  const blown =
-    innerWindOf(star.mass) +
-    (wind * Real.pow(sweptOf(star.mass, radius), 2)) / Real.pow(WIND.reach, 2);
-  const switched = spreading * (Math.max(1, Real.pow(fed(1) / blown, 2 / 3)) - 1);
-  const end = Math.min(SELF_LIFE, Math.max(switched, mass / (fed(1) + blown)));
+  const end = shedEndOf(star, { mass, radius, spreading, light: cloud.crowd.light });
   const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
   const spread = { time: Number.NaN, span: 1, power: 1, tapered: 1 };
   const spreadAt = (time: number) => {
