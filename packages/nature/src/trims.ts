@@ -68,6 +68,8 @@ export function talliedOf(record: Tally): Partial<Surface> {
     altered: trim(record.weathered?.sea ?? 0),
     reducing: trim(record.breath === null ? 0 : reducingOf(record.breath.given)),
     freeing: trim(record.breath?.freeing ?? 0),
+    buried: trim(record.breath?.lived?.buried ?? 0),
+    coming: trim(record.breath?.coming ?? 0),
     flow: trim(record.flow),
     melt: trim(record.melt),
     cycling: record.cycling,

@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 2e1b48f40790435a and `packages/nature/gate/rows.ts` e0ea7f3e5c2817cf, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 71e1dab1ed2e8517 and `packages/nature/gate/rows.ts` e0ea7f3e5c2817cf, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -70,7 +70,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.01 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Fortune and others 2025) |
 | TRAPPIST-1 b 0.01 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.01 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
-| TRAPPIST-1 f 0.01 | living world | 292.8 | 4.96 | 1.5 | 3.42 | 0 | 0.036 | 1 | 0 | 0.000463 |  |
+| TRAPPIST-1 f 0.01 | living world | 292.8 | 4.99 | 1.54 | 3.41 | 0 | 0.0361 | 1 | 0 | 0.000356 |  |
 | LHS 3844 b 0.02 | barren world | 808.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019) |
 | GJ 486 b 0.02 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Weiner Mansfield and others 2024) |
 | TOI-1468 b 0.02 | barren world | 660.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Meier Valdés and others 2025) |
@@ -83,7 +83,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.02 | veiled world | 609 | 11.1 | 0.00712 | 5.5 | 5.58 | 0 | 0 | 0 | 0 | air at most 11.1 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
 | TRAPPIST-1 b 0.02 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.02 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
-| TRAPPIST-1 f 0.02 | living world | 292.6 | 4.98 | 1.67 | 3.27 | 0 | 0.0352 | 1 | 0 | 0.000581 |  |
+| TRAPPIST-1 f 0.02 | living world | 292.7 | 5.01 | 1.71 | 3.27 | 0 | 0.0353 | 1 | 0 | 0.000449 |  |
 
 ## solar
 
@@ -219,6 +219,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 35b1f2bc72ec0cb56358eae6276f40aec6550dccb942cf0cf2923714e0c8d0f8 |
-| with ages and stars | b9cf06bcc8aa24cead74ac6e81b88f979c979c1ebb6c6e866b5a64a296edeeab |
+| sketches | 909e8ae4a381a8eb7a8c6bef5a0ebb24a3d9b479b5d47393ec72498dcc6ef672 |
+| with ages and stars | 9468ec284656f2cc6b47b46503d073a95d13afb6052872e1319ca9685bd859a2 |
 | solar runs | e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee |

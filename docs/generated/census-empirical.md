@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 5cba4532ce065074, by the rows of `packages/nature/census` 4233fdeb20af2760: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 7fbebe65771f8333, by the rows of `packages/nature/census` 4233fdeb20af2760: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -34,15 +34,15 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 5cba4532ce06
 | `barren` | 5 274 | 9 878 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
 | `molten-some` | 212 | 9 878 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
 | `molten-half` | 109 | 9 878 `solid` | Solid bodies with half of their ground molten or more. |
-| `oxygen-0.2` | 61 | 9 878 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
+| `oxygen-0.2` | 62 | 9 878 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
 | `oxygen-1` | 56 | 9 878 `solid` | Solid bodies under more than 1 bar of oxygen. |
 | `oxygen-10` | 48 | 9 878 `solid` | Solid bodies under more than 10 bar of oxygen. |
 | `oxygen-100` | 38 | 9 878 `solid` | Solid bodies under more than 100 bar of oxygen. |
 | `oxygen-1000` | 20 | 9 878 `solid` | Solid bodies under more than 1000 bar of oxygen. |
 | `oxygen-10000` | 4 | 9 878 `solid` | Solid bodies under more than 10000 bar of oxygen. |
-| `oxygen-0.2-sea` | 0 | 61 `oxygen-0.2` | Those that are in `sea`. |
-| `methane-1` | 237 | 9 878 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
-| `methane-10` | 224 | 9 878 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
+| `oxygen-0.2-sea` | 1 | 62 `oxygen-0.2` | Those that are in `sea`. |
+| `methane-1` | 236 | 9 878 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
+| `methane-10` | 223 | 9 878 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
 | `dioxide-0.1` | 303 | 9 878 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
 | `thin` | 9 179 | 9 878 `solid` | Solid bodies under less than 10 mbar of air. |
 | `thin-100m` | 3 896 | 9 179 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
@@ -70,12 +70,12 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 5cba4532ce06
 | `living-g` | 22 | 74 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
 | `living-f` | 20 | 74 `living` | Bodies in `living` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
 | `living-hotter` | 1 | 74 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
-| `living-methane-10` | 73 | 74 `living` | Those holding more than 10 in a million of methane by mole. |
-| `living-methane-100` | 67 | 74 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
+| `living-methane-10` | 72 | 74 `living` | Those holding more than 10 in a million of methane by mole. |
+| `living-methane-100` | 66 | 74 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
 | `living-haze-due` | 29 | 74 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
-| `living-oxygen` | 0 | 74 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
+| `living-oxygen` | 1 | 74 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
 | `living-oxygenic` | 6 | 74 `living` | Those whose life makes oxygen at their age. |
-| `living-oxygenic-risen` | 0 | 6 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
+| `living-oxygenic-risen` | 1 | 6 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
 | `living-ever` | 116 | 9 878 `solid` | Solid bodies in which life began at least once. |
 | `living-again` | 65 | 116 `living-ever` | Those in which it began again after an end. |
 | `living-ended-dry` | 25 | 116 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |

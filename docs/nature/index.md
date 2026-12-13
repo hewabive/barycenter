@@ -95,7 +95,8 @@ A number "computed here" is written by hand from a run that no command repeats (
 - [spin-lock](spin-lock.md): one day per body, braking, resonances of spin, rounding
 - [life](life.md): when life begins, ends and comes back, the record a body keeps; [evidence](evidence/life.md)
 - [organic](organic.md): life without oxygen, the organic carbon of the crust; evidence with life
-- [oxygenic](oxygenic.md): oxygenic life, what it makes, what of it decays or is buried, where the low state of oxygen ends; evidence with life
+- [oxygenic](oxygenic.md): oxygenic life, what it makes, what of it decays or is buried by the phosphorus that weathers, where the low state of oxygen ends; [evidence](evidence/oxygenic.md) and with life
+- [low-oxygen](low-oxygen.md): why a living Earth keeps the low state of oxygen, the clocks tried against it; evidence with life
 - [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given and its scores; [evidence](evidence/solar-system.md)
 - [solar-runs](solar-runs.md): the runs that spread the Solar System over what is not known of it
 - [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; its solids and thorium make bodies, the rest not yet used

@@ -54,7 +54,16 @@ import {
   warmthOf,
 } from "./heat.ts";
 import { quickestOf, radiusOf, solidOf } from "./interior.ts";
-import { blowsOf, lineageOf, livedOf, livingOf, omegaOf } from "./life.ts";
+import {
+  blowsOf,
+  lineageOf,
+  livedOf,
+  livingOf,
+  marineBuriedOf,
+  OXYGEN_NOW,
+  omegaOf,
+  type Weathering,
+} from "./life.ts";
 import { grownGasOf, ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
@@ -614,13 +623,7 @@ export function shaped(
     steam: number | null = null,
     burning: ((oxygen: number) => number) | null = null,
     oxygenic:
-      | ((
-          oxygen: number,
-          reducing: number,
-          organic: number,
-          coming: number,
-          sulfur: number,
-        ) => Lived)
+      | ((oxygen: number, reducing: number, weathering: Weathering, sulfur: number) => Lived)
       | null = null,
   ): Breath => {
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
@@ -685,6 +688,7 @@ export function shaped(
       cover: coverOver(mass, radius, steam),
       burning,
       dissolving,
+      silicate: laying.land,
       coming,
       heated: span > 0 ? heated / span : 0,
       weathering:
@@ -700,7 +704,12 @@ export function shaped(
         oxygenic === null
           ? null
           : (oxygen: number, reducing: number, organic: number, sulfur: number) =>
-              oxygenic(oxygen, reducing, organic, coming, sulfur),
+              oxygenic(
+                oxygen,
+                reducing,
+                { land: laying.land, carbonate: dissolving, organic },
+                sulfur,
+              ),
     });
   };
   const sharingFor = (mass: number, radius: number) => {
@@ -743,20 +752,14 @@ export function shaped(
     const sharing = sharingFor(mass, radius);
     const making = biota.making * face;
     const span = time - books.ledger.time;
-    return (
-      oxygen: number,
-      reducing: number,
-      organic: number,
-      coming: number,
-      sulfur: number,
-    ): Lived => {
+    return (oxygen: number, reducing: number, weathering: Weathering, sulfur: number): Lived => {
       const { share, escaping } = sharing(oxygen);
       const staying = organicStaying(span, organicPaceOf(share, land));
       return livedOf(
         making,
         reducing,
-        organic,
-        coming,
+        weathering.organic,
+        marineBuriedOf(weathering, share / OXYGEN_NOW),
         staying,
         omegaOf(share),
         (flux, again) =>

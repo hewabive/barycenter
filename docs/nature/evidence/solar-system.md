@@ -34,7 +34,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 - E25, a field from 3.4 at least (unchecked); a stirred core at 3.4 and now; C.
 - E26, water lost since the start: 0 to 0.3 ocean (unchecked); under 0.5 (chosen for play); C.
 - E27, methane of a lifeless Earth: 1 to 10 ppmv (Guzmán-Marmolejo and others 2013); C.
-- E28 to E34, a living Earth beside the lifeless one: in [evidence of life](life.md).
+- E28 to E35, a living Earth beside the lifeless one: in [evidence of life](life.md).
 
 ## Moon, Mercury and the moons of Galileo
 

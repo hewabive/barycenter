@@ -356,6 +356,18 @@ function risen(least: number, most: number): Part {
   return { body: LIVING, measure, unit: "Gyr ago", least, most, of };
 }
 
+function organic(ago: number, least: number, most: number): Part {
+  const of = (read: Reader) => {
+    const past = read(LIVING).physics.vent?.past ?? [];
+    const step = past.find(({ since }) => since >= SOLAR_NOW - ago * MEGAYEAR);
+    return step === undefined || !((step.coming ?? 0) > 0)
+      ? Number.NaN
+      : (step.buried ?? 0) / (step.coming ?? 0);
+  };
+  const measure = "organic burial";
+  return { body: labelOf(LIVING, ago), measure, unit: "of the carbon coming in", least, most, of };
+}
+
 type Sea = "open" | "buried" | "none";
 
 const SEAS: [Named, Sea][] = [
@@ -735,6 +747,15 @@ export const CARD: Line[] = [
       sea(LIVING, 3000),
       sea(LIVING, 2500),
     ],
+  },
+  {
+    id: "E35",
+    observable:
+      "share of the carbon coming in a living Earth buried as organic 2.8 and 2.6 billion years ago",
+    status: "C",
+    runs: COUNTED,
+    source: "Hayes and Waldbauer 2006; Bjerrum and Canfield 2004",
+    parts: [organic(2800, 0, 0.14), organic(2600, 0, 0.14)],
   },
   {
     id: "M1",

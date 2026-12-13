@@ -180,6 +180,8 @@ export interface Surface extends Bands {
   altered?: number;
   reducing?: number;
   freeing?: number;
+  buried?: number;
+  coming?: number;
   flow?: number;
   melt?: number;
   cycling?: boolean;

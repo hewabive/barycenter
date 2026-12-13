@@ -1,3 +1,4 @@
+import { CARBONATE_WEATHERING, LAND_WEATHERING, OXIDATIVE } from "./carbon.ts";
 import { boilOf, scorchOf, sterileOf } from "./impacts.ts";
 import type { Lot } from "./lots.ts";
 import { EARTH_MOLES, type Methane } from "./methane.ts";
@@ -32,7 +33,6 @@ export const RATE_LEAST = 1e-3;
 export const RATE_MOST = 1e3;
 export const LIGHT_WINDOW = 4.4 * GIGAYEAR;
 export const MAKING_NOW = 3.75e15 / YEAR;
-export const ORGANIC_SHARE = 0.2;
 export const MAKING_SEA = 0.71;
 export const PASTEUR = 1.36e19;
 export const METHANOTROPHS = 2.73e17;
@@ -41,7 +41,20 @@ export const COLD_PLACE = 293;
 export const REDUCED_LEAST = 0.1;
 export const FEEDING_LEAST = 4e20;
 export const FEEDING_YEARS = 1e6 * YEAR;
-export const OXIC_LEAST = 1e-5 * 0.2095;
+export const OXYGEN_NOW = 0.2095;
+export const OXIC_LEAST = 1e-5 * OXYGEN_NOW;
+export const PHOSPHORUS_NOW = 42.5e9 / YEAR;
+export const SILICATE_PHOSPHORUS = 0.8;
+export const CARBONATE_PHOSPHORUS = 0.14;
+export const ORGANIC_PHOSPHORUS = 0.06;
+export const MARINE_BURIAL = 2.5e12 / YEAR;
+export const CARBON_PER_PHOSPHORUS = 250;
+export const IRON_PHOSPHORUS = 10e9 / YEAR;
+export const CALCIUM_PHOSPHORUS = 20e9 / YEAR;
+export const OXIC_NOW = 0.997527;
+export const UPTAKE = 0.5;
+export const ANOXIA_SHARPNESS = 12;
+const PRODUCTION_HALVINGS = 60;
 export const DIOXIDE_LEAST = 10e-6 * BAR;
 export const DIOXIDE_HALF = 210.8e-6 * BAR;
 export const DIOXIDE_NOW = 320e-6 * BAR;
@@ -428,18 +441,71 @@ export function omegaOf(share: number): number {
   return (PASTEUR / (PASTEUR + oxygen)) * (METHANOTROPHS / (METHANOTROPHS + oxygen));
 }
 
+export interface Weathering {
+  land: number;
+  carbonate: number;
+  organic: number;
+}
+
+export function phosphorusOf({ land, carbonate, organic }: Weathering): number {
+  return (
+    PHOSPHORUS_NOW *
+    ((SILICATE_PHOSPHORUS * Math.max(0, land)) / LAND_WEATHERING +
+      (CARBONATE_PHOSPHORUS * Math.max(0, carbonate)) / CARBONATE_WEATHERING +
+      (ORGANIC_PHOSPHORUS * Math.max(0, organic)) / OXIDATIVE)
+  );
+}
+
+export function anoxiaOf(production: number, oxygen: number): number {
+  return 1 / (1 + Real.exp(-ANOXIA_SHARPNESS * (UPTAKE * production - oxygen)));
+}
+
+const SQUARED_PHOSPHORUS = MARINE_BURIAL / CARBON_PER_PHOSPHORUS + CALCIUM_PHOSPHORUS;
+const IRON_PHOSPHORUS_OXIC = IRON_PHOSPHORUS / OXIC_NOW;
+
+function phosphorusBuriedOf(production: number, oxygen: number): number {
+  return (
+    SQUARED_PHOSPHORUS * production * production +
+    IRON_PHOSPHORUS_OXIC * (1 - anoxiaOf(production, oxygen)) * production
+  );
+}
+
+export function productionOf(phosphorus: number, oxygen: number): number {
+  if (!(phosphorus > 0)) {
+    return 0;
+  }
+  let high = Math.sqrt(phosphorus / SQUARED_PHOSPHORUS);
+  let low =
+    (Math.sqrt(Real.pow(IRON_PHOSPHORUS_OXIC, 2) + 4 * SQUARED_PHOSPHORUS * phosphorus) -
+      IRON_PHOSPHORUS_OXIC) /
+    (2 * SQUARED_PHOSPHORUS);
+  for (let halving = 0; halving < PRODUCTION_HALVINGS; halving++) {
+    const middle = (low + high) / 2;
+    if (phosphorusBuriedOf(middle, oxygen) < phosphorus) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return (low + high) / 2;
+}
+
+export function marineBuriedOf(weathering: Weathering, oxygen: number): number {
+  return MARINE_BURIAL * Real.pow(productionOf(phosphorusOf(weathering), oxygen), 2);
+}
+
 export function livedOf(
   making: number,
   reducing: number,
   organic: number,
-  coming: number,
+  burial: number,
   staying: number,
   omega: number,
   heldOf: (flux: number, again: number) => Pick<Methane, "freed" | "taking">,
   sulfur = 0,
 ): Lived {
   const fed = making + reducing;
-  const burying = Math.min(fed, ORGANIC_SHARE * (Math.max(0, coming) + organic));
+  const burying = Math.min(fed, Math.max(0, burial));
   const asked = fed + 0.5 * SULFATE_HYDROGEN * sulfur - burying;
   const pyrite = pyriteOf(sulfur, omega * asked);
   const flux = 0.5 * (omega * asked - PYRITE_OXYGEN * pyrite);

@@ -64,7 +64,7 @@
     "LHS 1140 c 0.01": ["barren world", 403.1, 0, 0, 0, 0, 0, 0, 0, 0],
     "TRAPPIST-1 b 0.01": ["barren world", 384.8, 0, 0, 0, 0, 0, 0, 0, 0],
     "TRAPPIST-1 c 0.01": ["barren world", 328.8, 0, 0, 0, 0, 0, 0, 0, 0],
-    "TRAPPIST-1 f 0.01": ["living world", 292.8, 4.96, 1.5, 3.42, 0, 0.036, 1, 0, 0.000463],
+    "TRAPPIST-1 f 0.01": ["living world", 292.8, 4.99, 1.54, 3.41, 0, 0.0361, 1, 0, 0.000356],
     "LHS 3844 b 0.02": ["barren world", 808.7, 0, 0, 0, 0, 0, 0, 0, 0],
     "GJ 486 b 0.02": ["barren world", 673.7, 0, 0, 0, 0, 0, 0, 0, 0],
     "TOI-1468 b 0.02": ["barren world", 660.3, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -77,7 +77,7 @@
     "LHS 1140 c 0.02": ["veiled world", 609, 11.1, 0.00712, 5.5, 5.58, 0, 0, 0, 0],
     "TRAPPIST-1 b 0.02": ["barren world", 384.8, 0, 0, 0, 0, 0, 0, 0, 0],
     "TRAPPIST-1 c 0.02": ["barren world", 328.8, 0, 0, 0, 0, 0, 0, 0, 0],
-    "TRAPPIST-1 f 0.02": ["living world", 292.6, 4.98, 1.67, 3.27, 0, 0.0352, 1, 0, 0.000581]
+    "TRAPPIST-1 f 0.02": ["living world", 292.7, 5.01, 1.71, 3.27, 0, 0.0353, 1, 0, 0.000449]
   },
   "solar": {
     "Earth living": ["living world", 288, 1.02, 0.806, 0.000276, 0.19, 0.02, 0.592, 0.0554, 0],
@@ -188,8 +188,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["35b1f2bc72ec0cb56358eae6276f40aec6550dccb942cf0cf2923714e0c8d0f8"],
-    "with ages and stars": ["b9cf06bcc8aa24cead74ac6e81b88f979c979c1ebb6c6e866b5a64a296edeeab"],
+    "sketches": ["909e8ae4a381a8eb7a8c6bef5a0ebb24a3d9b479b5d47393ec72498dcc6ef672"],
+    "with ages and stars": ["9468ec284656f2cc6b47b46503d073a95d13afb6052872e1319ca9685bd859a2"],
     "solar runs": ["e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee"]
   }
 }
