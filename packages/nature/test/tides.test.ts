@@ -322,6 +322,29 @@ test("moons that draw apart are never caught, and moons that cannot be caught ke
   assert.ok(Math.abs(inner / alone - 1) < 1e-6, "the heavier holds its course");
 });
 
+test("a heavy moon falling as its planet slows to its month presses the moons inside it down in turn", () => {
+  const host = { ...mars, mass: 6.7356e23, radius: 3.342e6, day: 3.1736 * HOUR, turning: 0.3445 };
+  const bearer = {
+    ...bearerOf(host, 3.0417 * MYR, 9.902e7),
+    bid: 18.529 * DAY,
+    rest: 0.36,
+    edge: 0.4,
+  };
+  const riders = [
+    { ...moonOf(2.0045e18, 5.7985e4, 7.1894e6, 1.79e-7, 1), stretch: 0.00195 },
+    { ...moonOf(7.4536e15, 8983, 8.6071e6, 4.3e-9, 2), stretch: 0.00574 },
+    { ...moonOf(2.4882e21, 5.5864e5, 1.92819e7, 3.2e-5, 3), stretch: 0.01995, led: true },
+  ];
+  const { paths } = trainOf(bearer, riders);
+  assert.ok(paths.every(({ ending }) => ending === "fell"));
+  const ends = paths.map(({ end }) => end);
+  assert.ok(ends[0] < ends[1] && ends[1] < ends[2] && ends[2] < 5 * MYR, `${ends}`);
+  for (let time = 0; time < ends[0]; time += 0.01 * MYR) {
+    const orbits = paths.map((path) => orbitAt(bearer, path, time));
+    assert.ok(0 < orbits[0] && orbits[0] < orbits[1] && orbits[1] < orbits[2], `${orbits}`);
+  }
+});
+
 test("a moon follows its planet as it loses mass and leaves where its hold no longer keeps it", () => {
   const host = { mass: 0.02 * EARTH_MASS, radius: 1.6e6, ice: 0.6 };
   const lighter = { from: GIGAYEAR, mass: 0.4 * host.mass, radius: 1.2e6, ice: 0 };

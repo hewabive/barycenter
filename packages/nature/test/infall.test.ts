@@ -283,7 +283,7 @@ test("the moons of a planet drawn into its star are torn away or go in with it",
   const gathered = before.bodies
     .filter((body) => body.parent === susham.id && body.gathered !== null)
     .map((body) => body.name);
-  assert.deepEqual(gathered, ["Armin", "Noa"]);
+  assert.deepEqual(gathered, ["Armin", "Motuth", "Noa"]);
   const swallowed = new Map(chained(11.1).bodies[0].swallowed.map((entry) => [entry.name, entry]));
   for (const name of gathered) {
     assert.equal(swallowed.get(name)?.of, "Susham", name);

@@ -405,6 +405,11 @@ interface Course {
   ending: Ending | null;
 }
 
+function paceAt(pieces: Piece[], time: number): number {
+  const value = levelAt(pieces, time);
+  return value > 0 ? pieceAt(pieces, time).slope / value : 0;
+}
+
 function courseOf(bearer: Bearer, rider: Rider, start: number, spin: number): Course {
   const { stages, tied } = bearer;
   const strands: Strand[] = [];
@@ -1173,6 +1178,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       const far = lineOf(high, outer, start);
       const ratio = far.value / near.value;
       const floor = floorOf(inner, outer, start, stop);
+      const parting = paceAt(high.pieces, start) >= paceAt(low.pieces, start);
       const crossing: Level[] = [
         { value: floor, step: null, slant: false },
         ...levels.filter(({ value }) => value > floor * (1 + CLOSE)),
@@ -1181,7 +1187,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       for (const level of crossing) {
         const closing = far.slope - level.value * near.slope;
         const pressed = level.step === null && !(ratio > level.value * (1 + CLOSE));
-        if (!(closing < 0) || (!pressed && !(ratio > level.value * (1 + CLOSE)))) {
+        if (pressed ? parting : !(closing < 0 && ratio > level.value * (1 + CLOSE))) {
           continue;
         }
         const when = pressed ? start : start - (far.value - level.value * near.value) / closing;
@@ -1255,44 +1261,6 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     );
     return { orbits, forced, heats, drives };
   };
-  const rateOf = (side: number[], time: number, values: Map<number, number>): number => {
-    const anchor = side.find((entry) => !own(entry));
-    if (anchor !== undefined) {
-      const piece = pieceAt(fixed[anchor].pieces, time);
-      const value = piece.value + piece.slope * (time - piece.from);
-      return value > 0 ? piece.slope / value : 0;
-    }
-    const sorted = [...side].sort(
-      (left, right) => (values.get(left) ?? 0) - (values.get(right) ?? 0),
-    );
-    const at = stageAt(bearer, time);
-    const stage = givingAt(bearer, at);
-    const members = sorted.map((entry) => entries[entry]);
-    const orbits = sorted.map((entry) => orbitOf(values.get(entry) ?? 0, time));
-    const led = members.findIndex((rider) => rider.led);
-    if (led >= 0 && time < bearer.tied && spinAt(time).held(time)) {
-      const rider = { ...members[led], orbit: orbits[led], born: time };
-      const { pieces } = ledFrom(bearer, rider, time, spinAt(time).store(time));
-      const { value, slope } = pieceAt(pieces, time);
-      return slope / value;
-    }
-    const signs = signsOf(bearer, members, orbits, time, spinAt(time));
-    const heft = heftOf(
-      members.map((rider, member) => ({
-        mass: rider.mass,
-        orbit: orbits[member],
-        sign: signs[member],
-      })),
-    );
-    const first = values.get(sorted[0]) ?? 1;
-    const rate =
-      (Math.sign(heft) * Real.pow(widthAt(bearer, at), POWER) * pullOf(stage, Math.abs(heft))) /
-      first;
-    const resting = sorted.some(
-      (entry) => (values.get(entry) ?? 0) >= limitsOf(bearer, at, entries[entry]).far * (1 - CLOSE),
-    );
-    return resting ? Math.min(rate, 0) : rate;
-  };
   const sidesOf = (members: number[], ties: Tie[], without: Tie | null, from: number) => {
     const side = new Set<number>([from]);
     const queue = [from];
@@ -1311,78 +1279,82 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     }
     return members.filter((entry) => side.has(entry));
   };
+  const sortedBy = (members: number[], values: Map<number, number>) =>
+    [...members].sort((left, right) => (values.get(left) ?? 0) - (values.get(right) ?? 0));
+  const aloneAt = (entry: number, time: number, values: Map<number, number>): Path => {
+    if (!own(entry)) {
+      return fixed[entry];
+    }
+    if (tied[entry] === NEVER) {
+      return free[entry - count];
+    }
+    const rider = { ...entries[entry], orbit: orbitOf(values.get(entry) ?? 0, time), born: time };
+    return rider.led
+      ? ledFrom(bearer, rider, time, spinAt(time).store(time))
+      : pathOf(bearer, rider, spinAt(time));
+  };
+  const chainOf = (sorted: number[], ties: Tie[], time: number, values: Map<number, number>) => {
+    const anchor = sorted.find((entry) => !own(entry)) ?? null;
+    const base = values.get(anchor ?? sorted[0]) ?? 1;
+    const scales = sorted.map((entry) => (values.get(entry) ?? 0) / base);
+    const riders = sorted.map((entry) => entries[entry]);
+    const passive = sorted.map((entry) =>
+      ties.some(
+        (tie) =>
+          tie.step === null &&
+          (tie.inner === entry || tie.outer === entry) &&
+          entries[entry].mass < entries[tie.inner === entry ? tie.outer : tie.inner].mass,
+      ),
+    );
+    const leg =
+      anchor === null
+        ? driveOf(bearer, riders, scales, passive, time, base, spinAt(time))
+        : scanOf(
+            bearer,
+            fixed[anchor],
+            riders,
+            scales.map((scale, at) => (own(sorted[at]) ? scale : 0)),
+            sorted.map(own),
+            time,
+          );
+    return { anchor, scales, leg };
+  };
+  const paceAlong = (side: number[], ties: Tie[], time: number, values: Map<number, number>) => {
+    const sorted = sortedBy(side, values);
+    const { pieces } =
+      sorted.length === 1
+        ? aloneAt(sorted[0], time, values)
+        : chainOf(sorted, ties, time, values).leg;
+    return paceAt(pieces, time);
+  };
   const buildOf = (
     members: number[],
     ties: Tie[],
     time: number,
     values: Map<number, number>,
   ): Unit => {
-    const sorted = [...members].sort(
-      (left, right) => (values.get(left) ?? 0) - (values.get(right) ?? 0),
-    );
-    const anchor = sorted.find((entry) => !own(entry)) ?? null;
+    const sorted = sortedBy(members, values);
     if (sorted.length === 1) {
       const [entry] = sorted;
-      const single = (path: Path): Unit => {
-        const leg = own(entry)
-          ? scanOf(bearer, path, [entries[entry]], [1], [false], Math.max(time, path.rider.born))
-          : null;
-        return {
-          members: sorted,
-          scales: [1],
-          ties: [],
-          pieces: path.pieces,
-          stop: leg?.stop ?? path.end,
-          stopping: 0,
-          ending: leg?.ending ?? path.ending,
-          anchor,
-        };
+      const path = aloneAt(entry, time, values);
+      if (path.rider.led && own(entry) && tied[entry] < NEVER) {
+        spun.push({ from: time, spin: path.spin });
+      }
+      const leg = own(entry)
+        ? scanOf(bearer, path, [entries[entry]], [1], [false], Math.max(time, path.rider.born))
+        : null;
+      return {
+        members: sorted,
+        scales: [1],
+        ties: [],
+        pieces: path.pieces,
+        stop: leg?.stop ?? path.end,
+        stopping: 0,
+        ending: leg?.ending ?? path.ending,
+        anchor: own(entry) ? null : entry,
       };
-      if (!own(entry)) {
-        return single(fixed[entry]);
-      }
-      const path = free[entry - count];
-      if (tied[entry] === NEVER) {
-        return single(path);
-      }
-      const rider = entries[entry];
-      const orbit = orbitOf(values.get(entry) ?? 0, time);
-      if (!rider.led) {
-        return single(pathOf(bearer, { ...rider, orbit, born: time }, spinAt(time)));
-      }
-      const led = { ...rider, orbit, born: time };
-      const loosed = ledFrom(bearer, led, time, spinAt(time).store(time));
-      spun.push({ from: time, spin: loosed.spin });
-      return single(loosed);
     }
-    const base = values.get(anchor ?? sorted[0]) ?? 1;
-    const scales = sorted.map((entry) => (values.get(entry) ?? 0) / base);
-    const leg =
-      anchor === null
-        ? driveOf(
-            bearer,
-            sorted.map((entry) => entries[entry]),
-            scales,
-            sorted.map((entry) =>
-              ties.some(
-                (tie) =>
-                  tie.step === null &&
-                  (tie.inner === entry || tie.outer === entry) &&
-                  entries[entry].mass < entries[tie.inner === entry ? tie.outer : tie.inner].mass,
-              ),
-            ),
-            time,
-            base,
-            spinAt(time),
-          )
-        : scanOf(
-            bearer,
-            fixed[anchor],
-            sorted.map((entry) => entries[entry]),
-            scales.map((scale, at) => (own(sorted[at]) ? scale : 0)),
-            sorted.map(own),
-            time,
-          );
+    const { anchor, scales, leg } = chainOf(sorted, ties, time, values);
     if (leader !== undefined && sorted.some((entry) => entries[entry] === leader)) {
       if (leg.strands === undefined) {
         windAlone(time, spinAt(time).store(time));
@@ -1421,9 +1393,12 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
         if (fresh.has(tie)) {
           return false;
         }
-        const inner = sidesOf(part, inside, tie, tie.inner);
-        const outer = sidesOf(part, inside, tie, tie.outer);
-        return rateOf(outer, time, values) >= rateOf(inner, time, values);
+        const [inner, outer] = [tie.inner, tie.outer].map((entry) => {
+          const side = sidesOf(part, inside, tie, entry);
+          const held = inside.filter((other) => other !== tie && side.includes(other.inner));
+          return paceAlong(side, held, time, values);
+        });
+        return outer >= inner;
       });
       if (parting !== undefined) {
         formed.push(
@@ -1603,7 +1578,12 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
     .sort((left, right) => entries[left].born - entries[right].born);
   let waiting = 0;
   let time = order.length === 0 ? NEVER : entries[order[0]].born;
-  for (let round = 0; round < ROUNDS_MOST && time < NEVER; round++) {
+  for (let round = 0; time < NEVER; round++) {
+    if (round === ROUNDS_MOST) {
+      throw new Error(
+        `The moons of a planet of ${around} kg still tie and part ${time} s after ${round} rounds.`,
+      );
+    }
     while (waiting < order.length && entries[order[waiting]].born <= time) {
       const entry = order[waiting];
       waiting += 1;
