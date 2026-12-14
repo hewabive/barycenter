@@ -43,7 +43,7 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
   - `docs/generated/`: what commands write; never edited by hand.
 - When a rule in `docs/nature/` is added or changed, each of its numbers says where it comes from, as the top of `docs/nature/index.md` explains: a published work, a check against named known bodies, or "chosen for play". A number whose origin has not been checked is marked "unchecked" and is never given a likely source.
 - A number that is a constant of the code may name it beside the value, as in "0.13 (`DILUTED`; fit to 432 columns)"; the two are then held together.
-- Cite a work in the text by its authors and year, with "and others" for more than two. Add it to `docs/sources.md` in the same commit, in its present form: authors, year, title, where it was published, what is taken from it and where.
+- Cite a work in the text by its authors and year, with "and others" for more than two. Add it to `docs/sources.md` in the same commit, in its present form: authors, year, title, where it was published, what is taken from it and the pages that cite it.
 - Counts over made systems are made only by `pnpm census`, in `docs/generated/`. Never write one in a page.
 - No history: a page says what is, never what was before or what changed. Git keeps it.
 - What is wrong and not mended stands under Known wrong on the page of its topic, with the size of the gap. It is an issue too, named on that line, in these cases only:
