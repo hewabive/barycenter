@@ -21,7 +21,7 @@ Tests: `packages/nature/test/cores.test.ts`.
 - A factor of two in where a core goes: the torque of Kanagawa and others holds to a factor of 2 to 3 (their Fig. 7).
 - The torque holds the runs of Paardekooper and others within 20 percent (their section 5.7) and the peak of their Fig. 5 within 5.
 - On the fitted disks of Bitsch and others (2015a; 2015b, their Fig. 1), with their viscosity, cores migrate outward at 2.5 to 7 AU from 4.7 to 39 Earths at half a million years, from 1.3 to 8.7 at a million and 1.2 to 7.9 at two, theirs 4.5 to 36, 1.3 to 9.1 and 1.2 to 8.8. Their zones inside 0.4 AU at birth and 1.5 AU at a million years are missing.
-- Liu and others (2019) saturate the torque with their turbulence and give no cooling: their Fig. 2a is met within 5 percent in mass when heat diffuses 9/4 as fast (read from their figure), and with their viscosity and radiative diffusion, as here, their zone needs five times their least mass, 7 to 10 Earths. Not mended (issue #102).
+- Liu and others (2019) saturate the torque with their turbulence and give no cooling: their Fig. 2a is met within 5 percent in mass when heat diffuses 9/4 as fast (read from their figure), and with their viscosity and radiative diffusion, as here, their zone needs five times their least mass, 7 to 10 Earths.
 
 ## In a made disk
 
@@ -31,4 +31,4 @@ Tests: `packages/nature/test/cores.test.ts`.
 
 ## Known wrong
 
-- Near the inner edge the torque is used past the masses it was made for. Paardekooper and others (2011) take q under h³, their runs at a tenth of it (q 1.26·10⁻⁵, h 0.05); at the edge h is 0.017, where 1.6 Earths reach it. The gap there is past the runs of Kanagawa and others too, whose h is 0.03 to 0.07 (their Table 1). Issue #404.
+- Near the inner edge the torque is used past the masses it was made for. Paardekooper and others (2011) take q under h³, their runs at a tenth of it (q 1.26·10⁻⁵, h 0.05); at the edge h is 0.017, where 1.6 Earths reach it. The gap there is past the runs of Kanagawa and others too, whose h is 0.03 to 0.07 (their Table 1), as the isolation mass of Bitsch and others (2018) is past theirs of the same heights. Issue #236.

@@ -4,7 +4,7 @@ The gas envelope of one core in the attached phase is solved at the detailed lev
 Code: `packages/nature/src/envelope.ts` (`envelopeTrackOf`, `envelopeOf`, `GRAINS`, `grainOpacityOf`, `gasOpacityOf`, `gasStateOf`), `cores.ts` (`ENVELOPE`, `envelopeTermsOf`, `envelopeRateOf`, `envelopeAfterOf`).
 Tests: `packages/nature/test/envelope.test.ts`.
 
-No made system reads it. It is the reference that the fast form below is fitted to, by which a core takes gas ([cores](cores.md)). It holds to its own physics, and the gap from NGPPS's printed planets is issue #117.
+No made system reads it. It is the reference that the fast form below is fitted to, by which a core takes gas ([cores](cores.md)). It holds to its own physics, and its gap from NGPPS's printed planets is below.
 
 ## Structure
 
@@ -51,7 +51,7 @@ No made system reads it. It is the reference that the fast form below is fitted 
   - It runs away at 0.986 Myr, against their crossover at 1.059 Myr (bound 1.25 times).
   - Its luminosity follows their figure 7 where it can be read.
 
-## The gap from NGPPS (#117)
+## The gap from NGPPS
 
 - **Example A.** Above 15 Earths of core, the envelope grows away from theirs: 1.3 times at 16 Earths, 2.4 times at 26. It runs away with a core of 26.9 Earths, against their crossover at 40 (held at 1.49 times).
 - **Giant 1 of NGPPS II** (Emsenhuber and others 2021, their figure 14) stalls at 10.4 Earths by 0.39 Myr.
@@ -71,16 +71,16 @@ No made system reads it. It is the reference that the fast form below is fitted 
   - the comparisons themselves: their figure 5 is a run apart from their figures 7 and 8, and their figure 14 comes from a run of 100 seeds whose orbit and disk are not given.
 - **Impacts.** A giant impact on the core, as in giant 1 at 0.61 Myr, sends the luminosity up and empties the quasi-static envelope. Theirs is kept.
 
-## The outer radius at close orbits (#398)
+## The outer radius at close orbits (#394)
 
 - Runaway at close orbits hangs on the outer radius. At 0.1 AU, 1000 K and 6·10^-3 kg/m³, the nebula of Lee and others (2014), a core of 10 Earths takes half its mass in gas in 0.33 Myr when bound by the smaller of the Bondi and Hill radii, as they bind it, in 1.7 by half the Hill radius and in 19 by the quarter taken here (computed here), where they find 0.82 with dust (their Fig. 7). A quarter Hill radius lies 14 times inside the Bondi radius there, and 3 times at 5 AU and 100 K.
 - Lee and others (2014, their p. 12) find the time to run away going as the outer radius to the power −1.2, and call their times hard lower limits. In 3D runs gas flows through the outer envelope and slows its cooling (Lambrechts and Lega 2017; Moldenhauer and others 2021), so the envelope held is smaller than the Hill sphere, but none times runaway at 0.03 to 0.3 AU.
-- The quarter is NGPPS's after the 3D runs of Lissauer and others (2009). No check holds it at close orbits (issue #398).
+- The quarter is NGPPS's after the 3D runs of Lissauer and others (2009). No check holds it at close orbits (issue #394).
 
 ## The fast form
 
 - A core of a made disk takes gas by a fast form of this envelope ([cores](cores.md)). The envelope gains 1/0.072 times what its cooling and its contraction radiate, less the solids the core takes, each counted in Earths a year (fitted here).
-- Cooling, while falling solids heat the envelope, falls as the envelope over the core to the power 1.36 (fitted here). Contraction rises as it to the power 6.17 (chosen for play): the tracks below stop within a few thousand years of their crossover, and fitted free the power falls to 0.6, with which a stalled core's envelope grows past it as a power of time instead of running away (issue #397).
+- Cooling, while falling solids heat the envelope, falls as the envelope over the core to the power 1.36 (fitted here). Contraction rises as it to the power 6.17 (chosen for play): the tracks below stop within a few thousand years of their crossover, and fitted free the power falls to 0.6, with which a stalled core's envelope grows past it as a power of time instead of running away (issue #399).
 - Each is e to a constant plus powers times the logarithms of the core over 10 Earths (3.76 and 6.51), the heat of the gas over 100 K (0.13 and −2.93), its density in the middle plane over 10^-9 kg/m³ (0.20 and 0.21), the distance in AU (0.55 and −1.99) and the outer radius over the Bondi radius, 1/(1 + 4R_B/R_H) for the core alone (−0.35 and 5.40; `ENVELOPE.hill`), plus a number times the square of the logarithm of the heat (−0.67 and −0.42) (`ENVELOPE`; fitted here).
 - Fitted without the outer radius, it runs away 52 tracks inside 1 AU that this envelope holds, against 4 with it; without the square of the heat, cores of 2 Suns at 0.6 to 0.8 AU that start thin run away 0.3 to 0.6 times as late (fitted here).
 - It is fitted to tracks of this envelope: 177 cores of made disks of 0.5 to 2 Suns that cross over or reach 4 Earths, from within 1.5 times their last orbit to the end of their disk, those that start under a tenth of their core weighted more; one in 16 of 7086 pieces of cores of 0.5 Earths and more in 100 more disks of 0.3 to 2 Suns; example A and giant 1. Of their points 98 in 100 lie at 50 to 1500 K, 5·10^-11 to 2·10^-4 kg/m³ and 0.02 to 35 AU: the range it is fitted on. Beyond it, it is carried unchecked.
@@ -91,7 +91,7 @@ No made system reads it. It is the reference that the fast form below is fitted 
 ## Known wrong
 
 - The fast form misses this envelope before the crossover (issue #399). Of the 32 cores inside 1 AU of the tests, 8 miss the bound: 3 run away 0.47 to 1.38 times as late from their start, and 5 at 0.11 to 0.91 AU run away by the end of their disk where this envelope holds them. Giant 1 runs away 0.110 Myr after its stall, 1.29 times as late. Of the tracks above it holds 44 that this envelope runs away, all but one beyond 1 AU, and runs away 5 that it holds.
-- Past the crossover the fast form runs straight to the cap of what the core may take, where this envelope still steps (issue #397). With it, Sun disks 1540, 2520, 3000 and 3260 of the forming sheet make giants of 1000 to 9300 Earths at 0.14 to 0.34 AU; with this envelope stepping every core of 3 Earths or more, giants of 80 to 750 Earths at 0.4 to 3.8 AU, or none (computed here).
+- Past the crossover the fast form runs straight to the cap of what the core may take, where this envelope still steps (issue #399). With it, Sun disks 1540, 2520, 3000 and 3260 of the forming sheet make giants of 1000 to 9300 Earths at 0.14 to 0.34 AU; with this envelope stepping every core of 3 Earths or more, giants of 80 to 750 Earths at 0.4 to 3.8 AU, or none (computed here).
 
 ## Cost
 

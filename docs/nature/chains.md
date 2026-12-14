@@ -49,7 +49,7 @@ Tests: `packages/nature/test/chains.test.ts`, `forming.test.ts`.
 
 ## Known wrong
 
-- A core steps past the place its torque holds it at by up to a twentieth of its orbit ([cores](cores.md)), onto a commensurability and off it, its link caught and drawn apart at once. Issue #405.
-- A swing of a chain lets a link go by the bound derived for a pair, where 9 of 20 chains followed in full swing on ("Where this holds"). Issue #406.
+- A core steps past the place its torque holds it at by up to a twentieth of its orbit ([cores](cores.md)), onto a commensurability and off it, its link caught and drawn apart at once: about one catch in 13, half of them by the length of the step (computed here). What shorter steps move is below.
+- A swing of a chain lets a link go by the bound derived for a pair, where 9 of 20 chains followed in full swung on ("Where this holds"), and no bound for a chain is known here. The whole rule takes about a fifth off the falls into the star (computed here).
 - A link that lets go leaves its members round at once. Where the torque of the waves and the corotation nearly cancel they then close again, are caught, stretch and part in turn. With steps four times shorter there are half as many catches again, while falls move by 1 ± 3 percent, mergers by less and the bodies left over an Earth by 7 ± 3 (computed here).
 - The stretch is taken in proportion to the pull at any size. Over 0.1, where the theory ends, stand bodies under 0.28 Earths beside 10 at 3:2, 1 AU out in the median disk of a Sun, and under 1.4 beside 30. Under 0.02 and 0.13 the stretch given passes the other's orbit, where they would cross or be thrown out, and they stay in their chain (computed here).

@@ -1,18 +1,18 @@
 # Encounters after the gas
 
-The bodies of [forming](forming.md) as the gas ends are carried to an age by the prescriptions of Ida and others (2013), orbits not followed (`encountersOf`): neighbours cross when their time is up and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record. No made system reads it yet.
+The bodies of [forming](forming.md) as the gas ends are carried to an age by the prescriptions of Ida and others (2013), orbits not followed (`encountersOf`): neighbours cross when their time is up and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record. [Layout](layout.md) reads it.
 Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`, `crossingOf`, `secularOf`), `infall.ts` (`sinkerOf`).
 Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `unsettled`, `unstirred` (`forming/rows.ts`).
 
 ## Known wrong
 
-- Crossing giants are read at the orbits they leave, not on their path (issue #248), so inner systems outlive crossings more than N-body runs allow, where a giant reaching inside them sends them mostly into the star (Mustill and others 2015, their section 4); the close rows of [the sheet](../generated/forming.md) rise: `hot`, `orbit-0`, `rv-inner`.
+- Crossing giants are read at the orbits they leave, not on their path, so inner systems outlive crossings more than N-body runs allow, where a giant reaching inside them sends them mostly into the star (Mustill and others 2015, their section 4). Issue #248.
 - In the set 0 of Matsumura and others (2013, their sections 2 and 3.1), three round Jupiters at 3.8, 5 and 6.5 AU and eleven bodies at 0.1 to 3 AU, 43.6 percent stay, 52.7 are thrown out and none falls in, theirs 32.5, 13.9 and 52.0: the giants' stir throws out what falls in theirs (issue #248).
-- Unlike Ida and others (2013, issue #249): three giants or more none of which passes 1 stay, which their page 49 forbids; giants cross from one pair due, not two; two small bodies with no small neighbour cross only inside 2√3 Hill radii, not by their equation 52.
+- Orbits that cross are left (issue #182): two giants alone, or two small bodies with no small neighbour, meet only inside 2√3 Hill radii between half-axes, whatever their stretch, where Ida and others (2013) give the small their equation 52. Unlike them too, three giants or more none of which passes 1 stay, which their page 49 forbids, and giants cross from one pair due, not two.
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
 - Encounters draw their random numbers in the order of their pairs (`spreadOf`), so one body that falls shifts the draws of every later encounter of its disk and remakes its history (issue #136).
 - Between crossings the tide of the star moves every planet in one jump to the time of the next, so a pair can pass through each other with no encounter, the heavier drawn in faster (issue #165).
-- A crossing that no stretches under 0.99 can settle, when no body fell, is left unsettled; no disk of the sheets meets it. Issue #351.
+- A crossing in which no body fell and no stretches under 0.99 hold is left unsettled; no disk of the sheets meets it. Issue #388.
 - A crossing in which every body falls leaves the angular momentum they do not carry to no body, and is left unsettled: seed 49 round 0.1 Suns, whose gas ends at 0.054 million years, the star 0.0105 AU in radius, three seeds of 0.01 Earths inside it, 2.7·10^-5 of their momentum (todo in `forming.test.ts`). Issue #388.
 
 ## When neighbours cross

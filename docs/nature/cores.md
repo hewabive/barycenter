@@ -1,6 +1,6 @@
 # Cores in the gas
 
-One core is followed from its seed through its star's gas until the gas ends or it reaches its inner edge (`coreTrackOf`), the rules below joined as by Johansen and others (2019). No made system reads it yet.
+One core is followed from its seed through its star's gas until the gas ends or it reaches its inner edge (`coreTrackOf`), the rules below joined as by Johansen and others (2019). Made systems read many in one disk ([forming](forming.md)).
 
 Parts: how close the track comes to published tracks and to made disks in [core-checks](core-checks.md).
 Code: `packages/nature/src/cores.ts` (`coreOf`, `coreTrackOf`, `mediumOf`, `seedOf`, `laidRadiusOf`, `condensedOf`, `isolationOf`, `captureOf`, `collisionOf`, `stirringOf`, `dampingOf`, `swarmAfterOf`, `coldOf`, `coreRadiusOf`), `nebula.ts` (`bornWithinOf`), `solids.ts` (`solidsOf`).
@@ -25,7 +25,7 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 - Pebbles drift in at (2 St v + 3ν/2r)/(1 + St²), St their Stokes number and v the headwind, half the height squared times the pressure's fall and the orbital speed; their surface is the flux over the circle and that speed (Johansen and others 2019, their equations 9 to 14).
 - A core takes them at twice the square of its reach times its turn and their surface, its reach the Hill radius times (St/0.1)^(1/3), the Hill radius above 0.1 (their equation 1; Bitsch and others 2015b, their equation 8).
 - Where pebbles stand higher than the core reaches, the rate is less by π times the reach over 2√(2π) times their height, that of the gas times √(α/St), α the turbulence (Bitsch and others 2015b, their equations 4, 9 and 10).
-- It takes no more than drift past its orbit, a core taking a share of that flux (Izidoro and others 2021, their equation 17). Where the pressure of the gas peaks, at about 1.44 times r_in in Sun disks (derived here), pebbles stop, and the Stokes number of Lambrechts and Johansen, which needs St ≲ 1 and no such peak (their section 2.7), grows without bound: a core there takes all that reaches it (issue #150).
+- It takes no more than drift past its orbit, a core taking a share of that flux (Izidoro and others 2021, their equation 17). Where the pressure of the gas peaks, at about 1.44 times r_in in Sun disks (derived here), pebbles stop, and the Stokes number of Lambrechts and Johansen, which needs St ≲ 1 and no such peak (their section 2.7), grows without bound: a core there takes all that reaches it.
 - It takes no more pebbles at the isolation mass of Bitsch and others (2018, their equations 10 and 11): 25 Earths round a Sun at a height of 0.05, turbulence 10^-3 and the pressure falling as r^-2.5, scaled with the star, as their runs are in its share. Their fit holds for heights 0.03 to 0.07 and turbulence 2·10^-4 to 6·10^-3.
 
 ## Planetesimals
@@ -43,7 +43,7 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 ## Gas
 
 - A core takes gas as fast as its envelope cools and contracts, by the fast form fitted to the envelope solved at the detailed level ([envelopes](envelopes.md)). The envelope crosses over when it is as heavy as the core.
-- It takes no more than enters its Hill sphere, 0.29 Σr²Ωq^(4/3)/h², less by 1 + 0.034 K in its gap ([migration](migration.md)) (Tanigawa and Tanaka 2016, their equations 8 and 9), nor more than the disk carries in, 3πνΣ (their equation 5 without its fall toward the disk's edge; chosen for play), up to twice theirs at 15 to 20 AU before 2 Myr (computed here; issue #396).
+- It takes no more than enters its Hill sphere, 0.29 Σr²Ωq^(4/3)/h², less by 1 + 0.034 K in its gap ([migration](migration.md)) (Tanigawa and Tanaka 2016, their equations 8 and 9), nor more than the disk carries in, 3πνΣ (their equation 5 without its fall toward the disk's edge; chosen for play), up to twice theirs at 15 to 20 AU before 2 Myr (computed here; issue #354).
 
 ## Steps
 
@@ -58,4 +58,4 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 ## Known wrong
 
 - The gas a giant takes hangs on the step: the lone core of Sun disk 3800 of the forming sheet, its seed laid by luck 6, stops at the inner edge of the gas with 45 Earths of gas at the usual step and 13 at an eighth of it, as where it stands within the last hundredths of an AU, and when it gets there, set how fast it takes gas; that of Sun disk 2000, luck 2, ends at 0.48 AU with 136 and 66, by no cause yet found (computed here). Issue #354.
-- The fast envelope misses its reference before the crossover in 8 of 32 tested cores inside 1 AU (issue #399), and past it runs to the cap where its reference steps on, making giants of thousands of Earths close in (issue #397; [envelopes](envelopes.md)).
+- The fast envelope misses its reference before the crossover in 8 of 32 tested cores inside 1 AU, and past it runs to the cap where its reference steps on, making giants of thousands of Earths close in (issue #399; [envelopes](envelopes.md)).
