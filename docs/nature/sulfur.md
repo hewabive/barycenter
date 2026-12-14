@@ -25,7 +25,7 @@ In `redox.test.ts`:
 
 ## Known wrong
 
-- An Earth lays all its volcanoes' sulfur as pyrite at every age, and would at today's oxygen, where Holland (2002) lays about half of new sulfur so, Canfield (2004) about 0.3 of all now (E10): its sea keeps no sulfate. Issue #82.
+- An Earth lays all its volcanoes' sulfur as pyrite at every age, and would at today's oxygen, where Holland (2002) lays about half of new sulfur so, Canfield (2004) about 0.3 of all now (E10): its sea keeps no sulfate. That pyrite takes under a tenth of its gas that reduces (`evidence/oxygen.md` E10).
 
 ## Left out
 

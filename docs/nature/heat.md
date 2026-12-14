@@ -13,7 +13,7 @@ Tests: `packages/nature/test/heat.test.ts`, `past.test.ts`, `oxygen.test.ts`.
 ## Known wrong
 
 - A body that keeps no past of its own is cooked under its ground of now at every time of its walk, while its tide takes the ground each pull carries, so the heat a moon its planet kneads had then can hang on the age its system is read at: Ridon of seed 35 by about 7·10^-3 to 10^-2 (todo in `past.test.ts`). Issue #184.
-- Rock gets no hotter than 2000 K (`ROCK_MOLTEN`) where a magma ocean would form: Elral (seed 11; issue #364) holds it there at every step its walk holds its ground molten (computed here). Issue #302.
+- Rock gets no hotter than 2000 K (`ROCK_MOLTEN`) where a magma ocean would form, so the free Venus of 2 oceans keeps its rock at 1978 to 1987 K through its first 100 million years ([growth](growth.md)). Issue #339.
 - The walk's rock melts (`gases.md` G3) under the rock of its lid alone, and under none beneath plates, where rock bears the air and sea over it too (`rock.md`): its solidus would stand 1.2 K higher under 92 bar of air, 2.5 under 190, 5 under 4 km of sea and 931 under the 121 kbar of the steam twin of `life.test.ts` (computed here). Issue #363.
 - The adiabat jumps with the density of rock where it changes phase, and the melt with it: an Earth's dry mantle melts 0.15 of itself at 2220 K, 0.69 at 2230 (`sinks.md` O8; computed here). Issue #306.
 - The early past of a body that loses water between two reads hangs on the age it is read at: Rion of seed 89, at 0.0773 AU, has a flow at 133 thousand years of 0.0028369 read at 3 billion years and 0.0028549 read at 8, 6.3·10^-3 apart, and at 100 million years 0.0012272 and 0.0012534, 2.1·10^-2 apart (computed here; todo in `past.test.ts`). Issue #344.

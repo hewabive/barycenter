@@ -23,7 +23,7 @@ Tests: `packages/nature/test/biota.test.ts`, `redox.test.ts`.
 ## Known wrong
 
 - The air keeps no hydrogen, where the sea of Ozaki and others (2018), taking it at 0.013 cm a second, leaves 2·10^-5 bar at 20 Tmol a year (computed here).
-- Heat gives the store back at the pace of the melt, which on the lone Earth of `biota.test.ts` is about 2.5 times its present 2.5 billion years ago (computed here), where Daines and others (2017) take metamorphism to follow the heat flow and land, about 1.2 times the present: issue #372.
+- Heat gives the store back at the pace of the melt, which on the lone Earth of `biota.test.ts` is about 2.5 times its present 2.5 billion years ago (computed here), where Daines and others (2017) take metamorphism to follow the heat flow and land, about 1.2 times the present. The low state of oxygen would stand with none of that gas ([low-oxygen](low-oxygen.md)).
 - The store takes its share of what a step's balance removes, met to 10^-3 of what the step gives and weathers (`carbon.md` C9), not of the burial: hydrogen buried and twice the carbon stored may differ more (not measured).
 
 ## Left out

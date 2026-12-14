@@ -26,7 +26,7 @@ The rule's numbers, computed here:
 ## The living Earth (E28 to E35)
 
 - Each run lays the card's Earth anew, life planted at `LIFE_AGO`, oxygenic at `OXYGENIC_AGO` (`../solar-system.md`). Its rows, all C, check what that life makes, ages in billions of years ago.
-- E28, methane at 3.0 and 2.7: 10^-4 to 10^-2 of the air (Krissansen-Totton and others 2018b, table 1); the same. Each run: row E28 of the [solar sheet](../../generated/solar.md); 0.5 percent less crust gas (`../oxygen.md` O4) moves each run's by 0.17 percent or less (computed here). Issue #285. All eight hold it.
+- E28, methane at 3.0 and 2.7: 10^-4 to 10^-2 of the air (Krissansen-Totton and others 2018b, table 1); the same. Each run: row E28 of the [solar sheet](../../generated/solar.md); 0.5 percent less crust gas (`../oxygen.md` O4) moves each run's by 0.17 percent or less (computed here). All eight hold it.
 - E29, hydrogen at 2.7: under 10^-4 (Krissansen-Totton and others 2018b, table 1); under 10^-2 bar (Catling and Zahnle 2020).
 - E30, carbon dioxide at 2.69 and 2.46: 0.003 to 0.015 and 0.05 to 0.15 bar from soils (Catling and Zahnle 2020, table 1); 0.001 to 1 bar, as E21 (chosen for play).
 - E31, oxygen at 3.0 and 2.6: under 10^-5 of today's (Goldblatt and others 2006, supplementary figure 1; under 10^-6, Catling and Zahnle 2020); the same. Each run: row E31 of the solar sheet; all eight hold under it, 6.1 to 9.1·10^-8 of today's at 3.0.
@@ -34,7 +34,7 @@ The rule's numbers, computed here:
 - E33, when oxygen first rises over 10^-5 of today's, on the living Earth's past: 2.43 (unchecked); 2.7 to 1.8 (chosen for play). At detail 8 six runs read 4.51, the oxygen of the magma ocean under steam before life (issue #390; computed here).
 - E34, ground and sea at 3.5, 3.0 and 2.5, as E20: 273 to 313 K and open (unchecked); 268 to 325 K and open (chosen for play).
 - E35, the share of the carbon coming in buried as organic at 2.8 and 2.6, over the step that spans each: 0.14 from 3.8 to 2.8 (Hayes and Waldbauer 2006, section 6d) and 0 to 0.1, about 0.07, over most of the Archean (Bjerrum and Canfield 2004, paragraphs 18 to 20); 0 to 0.14, the two together, never moved.
-- E35 in each run: row E35 of the solar sheet; at most 0.0083 in the seven runs with land, R0 0.0070 and 0.0073 and `tuned` 0.0056 and 0.0059 at 2.8 and 2.6, and 0.020 and 0.022 in R2, all sea, fed by its floor alone (`../phosphorus.md` L9), all under the about 0.07 of Bjerrum and Canfield (2004) (`../oxygenic.md`, Known wrong; computed here; issue #385).
+- E35 in each run: row E35 of the solar sheet; at most 0.0083 in the seven runs with land, R0 0.0070 and 0.0073 and `tuned` 0.0056 and 0.0059 at 2.8 and 2.6, and 0.020 and 0.022 in R2, all sea, fed by its floor alone (`../phosphorus.md` L9), all under the about 0.07 of Bjerrum and Canfield (2004) (`../oxygenic.md`, Known wrong; computed here; issue #71).
 - E35 now is not scored: L7 buries what COPSE's sea buries, 2.5 of its 5·10^12 mol a year, without the 2.5 its land plants bury (Lenton and others 2018, section 2.4.3), so no published share of all burial meets it.
 
 ## What life makes (`biota.test.ts`, `redox.test.ts`)

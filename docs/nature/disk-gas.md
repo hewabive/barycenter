@@ -17,7 +17,7 @@ Tests: `packages/nature/test/nebula.test.ts`.
 - Andrews and others (2010) derive a viscosity of 0.0005 to 0.08 from what disks in Ophiuchus pass on and how they lie, with no trend with the star (their table 6). Alexander and Armitage (2006) take a viscous time falling as the star's mass as a choice, not taken here.
 - Its gas is then the similarity solution Hartmann and others (1998, their equations 33 to 36) give: its mass falls as one over the root of one plus the age over the viscous time, and what it loses falls onto its star.
 - Its inner edge is the orbit that turns with its star while the star holds its disk. That turn is drawn for each star from a stream of its own, log-normal about 4.7 days, 0.31 of a power of ten wide and none under 0.77 days, from the stars of NGC 2264 with disks (Emsenhuber and others 2021, their section 3.5, after Venuti and others 2017), alike at every mass (Burn and others 2021, their section 2.3.3). A made system reads its end and what it passes on, not its edge.
-- The day a made Sun has then ([star-day](star-day.md)) is 2.5 days on the mean at a million years and 1.8 at three, 0.16 of a power of ten wide, so the two turns differ. Not mended (issue #158).
+- The day a made Sun has then ([star-day](star-day.md)) is 2.5 days on the mean at a million years and 1.8 at three, 0.16 of a power of ten wide, so the two turns differ.
 - Its surface thins to nought at that edge by one less the root of the edge over the distance (Emsenhuber and others 2021a, their equation 13), the rest raised to keep its mass (derived here).
 - Its winds end it ([disk-winds](disk-winds.md)), and none lasts past ten million years, beyond which Winter and others (2020) take it that the star ends its disk.
 

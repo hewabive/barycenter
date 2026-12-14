@@ -40,4 +40,5 @@ In `oxygen.test.ts`, by first words:
 
 ## Left out
 
-- Oxygen a crust under the sea takes, melt holds as molecules or the metal of a core takes: unmeasured.
+- Oxygen melt holds as molecules or the metal of a core takes: unmeasured.
+- Oxygen the basalt of the sea floor takes, some 10^12 mol a year on the Earth now, mostly as sulfate (Daines and others 2017, table 1): on a world with no land only the gas that reduces takes free oxygen.

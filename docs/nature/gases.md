@@ -75,9 +75,9 @@ Elsewhere:
 - Reducing gas of an Earth with its sulfur (`oxygen.md` E1): a tenth of the 4.8·10^12 mol a year Kasting (2013) reckons for volcanoes. Issue #48.
 - Under a still lid steps a quarter as long move the mantle five Earths pass by 6 percent and the melt of an Earth at 3.16 billion years by a quarter (E11). Issue #61.
 - The Moon makes a hundred times the crust its maria hold, 10^7 km³, a hundred times as fast as they came, some 0.01 km³ a year (E5; solar sheet M5). Issue #62.
-- A free Venus of 3.36 oceans melts some hundreds of km³ a year to 133 million years, about 10^24 kg in all (computed here), where its argon gives some 5, at most 10 (Wordsworth and others 2018, section 5). Issue #277.
+- A free Venus of 3.36 oceans melts some hundreds of km³ a year to 133 million years, about 10^24 kg in all (computed here), where its argon gives some 5, at most 10 (Wordsworth and others 2018, section 5). Issue #339.
 - The gas shown (`warmthOf`) reads the laid redox, not the books' (G6). Issue #280.
-- Under plates the crust stands for the ocean crust, all of the melt, with no continents: an Earth of the card holds 1.45·10^22 kg of it (computed here), about 2.4 times the 6·10^21 kg of the Earth's ocean crust (Kite and others 2009), as it makes 1.26 to 1.45 times the crust published a year (G4). Issue #315.
+- Under plates the crust stands for the ocean crust, all of the melt, with no continents: an Earth of the card holds 1.45·10^22 kg of it (computed here), about 2.4 times the 6·10^21 kg of the Earth's ocean crust (Kite and others 2009), as it makes 1.26 to 1.45 times the crust published a year (G4); it is 9.9 km thick, under the 12 above.
 
 ## Left out
 

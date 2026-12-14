@@ -21,9 +21,9 @@ Tests: `packages/nature/test/solar.test.ts`, `remade.test.ts`, `card.test.ts`; g
 ## Start
 
 - The Earth, the Moon and Venus start molten at the last giant impact of the Earth, 60 million years after the first solids, and walk from there under the steam of their magma. Mercury and Mars start molten at 10 million years, the giants and their moons, Triton, Pluto and Charon whole at 4 million (unchecked).
-- Water is what stands outside the core over the last magma ocean, carbon and nitrogen what cycles (`carbon.md` C1), the deep left out (issue #80); none goes into the core.
+- Water is what stands outside the core over the last magma ocean, carbon and nitrogen what cycles (`carbon.md` C1), the deep left out; none goes into the core.
 - The Earth holds 3.1 oceans of 1.4·10^21 kg (Korenaga and others 2017), from the hydrogen of the silicate Earth in table 1 of Krijt and others (2023), and 1.73·10^20 kg of carbon and 5.37·10^18 kg of nitrogen, those of its surface and of its mantle as the ridges sample it (Marty 2012, table 1).
-- Venus holds the Earth's water, carbon and nitrogen for its mass, 0.815 of the Earth's, under the 1.1·10^19 kg of nitrogen in its air (Johnson and Goldblatt 2015; issue #63).
+- Venus holds the Earth's water, carbon and nitrogen for its mass, 0.815 of the Earth's, under the 1.1·10^19 kg of nitrogen in its air (Johnson and Goldblatt 2015; issue #78).
 - Mars holds 137 parts in a million of water (McCubbin and Barnes 2019; unchecked) and the Earth's carbon and nitrogen for that water, its own being unknown.
 - Carbon given as a mass is not cut by the cap of a drawn body.
 

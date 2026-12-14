@@ -12,5 +12,6 @@ Tests: `packages/nature/test/stub.test.ts`, `ages.test.ts`, `record.test.ts`, `s
 ## Known wrong
 
 - The time a star sheds its envelope is reckoned twice: as the age less the time spent since, for the passage of the star, and as the end of its stage among the marks of the records it lights (`bornMarks`). The two miss each other by 1 to 4 units in the last place, so that passage is not on a mark of those records: the companion that lights Zex of seed 380. Issue #214.
-- The stub takes the Earth's shares of gas by number, 0.78, 0.21 and 4.2·10^-4, as shares by mass, `HELIUM_SHARE` is a share by number used as one by mass, and two tables of molar mass stand, `WEIGHTS` and `MOLAR` (issue #328).
-- A system costs more than its physics needs: each function the language leaves to engines is reckoned in its own kernel at about twice the time of the engine's a call, and the envelopes of forming cores, the interiors of bodies and the stretches are its hot paths (issue #218).
+- The stub takes the Earth's shares of gas by number, 0.78, 0.21 and 4.2·10^-4, as shares by mass, `HELIUM_SHARE`, 0.14, is a share by number used as one by mass, where 0.25 would be it (derived), and two tables of molar mass stand, `WEIGHTS` and `MOLAR`.
+- A system costs more than its physics needs: each function the language leaves to engines is reckoned in its own kernel at about twice the time of the engine's a call, and the envelopes of forming cores, the interiors of bodies and the stretches are its hot paths.
+- A system read past 20 billion years can throw, as seeds 27 and 97 do in `coreAt`; the past of a body is laid to 13 (`READ_MOST`) and the client reads no age past it. The cause is not traced.
