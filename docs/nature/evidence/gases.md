@@ -35,7 +35,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E6 Venus (G2 to G5)
 
 - Some hundreds of km³ a year at first, falling to within the published range now, its rock near 2000 K from 0.25 to 1 billion years (computed here). The card's Venus: rows V9 and V10 of the solar sheet.
-- Now 0.15 to 4 km³ a year by the three works Constantinou and others (2026, section 4) gather; 0.5 to 3 on the mean over the last 500 million years in the models of Gillmann and Tackley (2014, section 3.2); a vent changed its shape within eight months as Magellan watched (Herrick and Hensley 2023, from the abstract).
+- Now 0.15 to 4 km³ a year by the three works Constantinou and others (2026, section 4) gather; 0.5 to 3 on the mean over the last 500 million years in the models of Gillmann and Tackley (2014, section 3.2); a vent grew from 2.2 to 4.0 km² within eight months as Magellan watched (Herrick and Hensley 2023).
 
 ## E7 Io (G2, G5)
 

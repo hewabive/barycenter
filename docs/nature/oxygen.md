@@ -27,7 +27,7 @@ In mol a year of hydrogen and of oxygen.
 ### O4 Crust buried and heated (`METAMORPHIC`)
 
 - Crust carried down and heated unmelted gives it off (Kasting 2013), as plates take it down (`gases.md` G4) or a still lid buries it past where carbonate breaks down (`carbon.md` C4), as fast as made (Foley and Smye 2018, equations 15, 20 and 26, for carbon dioxide alone); none if it sinks first or the ground is molten (`sinks.md` O8).
-- A kilogram gives the Earth's (chosen for play): 1.2·10^12 for the crust an Earth makes (`serpentine.md` O3), 0.3·10^12 mol of abiotic methane a year, 0.6·10^12 of oxygen (Fiebig and others 2007, as Kasting 2013 gives it), at 0.25 (`METAMORPHIC_RATIO`) ferric to ferrous iron, its crust's now (Claire and others 2006, after Holland 1984 and Silver and Chappell 1988). All is methane (`methane.md` M6).
+- A kilogram gives the Earth's (chosen for play): 1.2·10^12 for the crust an Earth makes (`serpentine.md` O3), 0.3·10^12 mol of abiotic methane a year, 0.6·10^12 of oxygen (Fiebig and others 2007, as Kasting 2013 gives it), at 0.25 (`METAMORPHIC_RATIO`) ferric to ferrous iron, its crust's now (Claire and others 2006, after Silver and Chappell 1988 and the 0.22 Holland 1984, page 52, takes for basaltic melt at 1200 °C). All is methane (`methane.md` M6).
 - Another ratio gives (ratio/0.25)^−1.7 (`METAMORPHIC_POWER`) times as much, its fluid taking the crust's oxidation (O5; Claire and others 2006, section 5.1.2; Catling and others 2001); the power derived here (E2).
 
 ### O5 Iron of the crust (`breathOf`, its `settle`)
@@ -43,7 +43,7 @@ In mol a year of hydrogen and of oxygen.
 
 ### O12 Hydrogen left in the air (`hydrogenOf`)
 
-- Reducing gas left escapes as fast as hydrogen diffuses up, an Earth's 2.5·10^13 molecules a cm² a second (`ESCAPING`) times its share (Walker 1977, as Claire and others 2006, equation 9, and Catling and others 2001 give it), however the body grips it, as Ramirez and Kaltenegger (2017) take it. Life's methane escapes with it; hydrogen water frees from it joins the gas left (`methane.md` M2 to M4), save where life makes all methane (`organic.md` L4).
+- Reducing gas left escapes as fast as hydrogen diffuses up, an Earth's 2.5·10^13 molecules a cm² a second (`ESCAPING`) times its share (Walker 1977, equation 4-46; Claire and others 2006, equation 9), however the body grips it, as Ramirez and Kaltenegger (2017) take it. Life's methane escapes with it; hydrogen water frees from it joins the gas left (`methane.md` M2 to M4), save where life makes all methane (`organic.md` L4).
 - The rate grows with pull and the air's molecular weight, diffusion kept at the Earth's (chosen for play). Hydrogen never exceeds the heavy air it is in (`SPARE_MOST`), as the step before's coldest band holds it (chosen for play).
 - It warms by its own pairs (`greenhouse.md` H5); pairs with nitrogen and carbon dioxide are left out.
 
@@ -76,4 +76,4 @@ Elsewhere:
 
 - Hydrogen of rock of a still lid under its sea, of water a stratosphere passes below the runaway.
 - Vent iron laid as magnetite in an anoxic sea: likely under 3·10^12 mol a year as banded iron was laid, ten times today's vents, taking 5·10^11 mol of oxygen (Holland 2006), 10^12 of hydrogen at a third an iron (Kasting 2013, after equation 5), his term with serpentine, here `serpentine.md` O3.
-- Carbon monoxide and sulfur in the air; hydrogen's slower escape where hard light is too weak for it.
+- Carbon monoxide and sulfur in the air; hydrogen's slower escape where hard light is too weak for it: today's lifts at most some 1.3·10^13 mol of oxygen a year of it from an Earth (Holland 1984, page 92; derived here).
