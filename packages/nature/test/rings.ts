@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { GIANT_MASSES } from "../src/architecture.ts";
+import { GROWN_MOST } from "../src/disks.ts";
 import { GIGAYEAR, SUN_MASS, sketchSystem, starborn, surveySystem, wrapped } from "../src/index.ts";
 import { EARTH_MASS, hillOf, YEAR } from "../src/physics.ts";
 import { sketched, surveyed } from "./systems.ts";
@@ -17,7 +18,7 @@ export interface Wrecks {
   dense: number;
 }
 
-const SPRUNG: string[] = [];
+const SPRUNG = ["52 Elshaa", "52 Keraon"];
 
 export function wrecksOf(seeds: number[]): Wrecks {
   const ages = [0.4, 0.8, 1.4, 2.2, 3.2, 4.5, 6.5, 9];
@@ -215,10 +216,9 @@ export function cradlesOf(seeds: number[]): Cradles {
 }
 
 export function nestedOf(seeds: number[]): number[] {
-  return [3e6, 3e7, null].map((years) => {
+  return [3e6 * YEAR, 3e7 * YEAR, GROWN_MOST, null].map((age) => {
     let count = 0;
     for (const seed of seeds) {
-      const age = years === null ? null : years * YEAR;
       const { bodies } = sketchSystem(seed, { star: null, age });
       for (const body of bodies) {
         const moon = body.parent === null ? null : bodies[body.parent];

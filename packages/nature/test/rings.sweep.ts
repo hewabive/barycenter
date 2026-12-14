@@ -10,6 +10,9 @@ test("a moon keeps no moon of its own for long, and one that still has it holds 
     seeds,
     3,
   );
-  const found = [0, 1, 2].map((at) => parts.reduce((sum, part) => sum + part[at], 0));
-  assert.ok(found[2] < 3 && found[2] <= found[1], `found ${found}`);
+  const found = [0, 1, 2, 3].map((at) => parts.reduce((sum, part) => sum + part[at], 0));
+  assert.ok(
+    found[3] < 3 && found[3] <= found[2],
+    `found ${found} at 3, 30 and 100 million years and now: no new moon of a moon after the bodies are grown (growth.md)`,
+  );
 });

@@ -29,6 +29,7 @@ export const STARS = [0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2];
 export const STAR_DISKS = 1200;
 const RISE_ISSUE = 166;
 const INNER_ISSUE = 389;
+const COLD_GIANTS_ISSUE = 394;
 
 const JUPITER_RADII = 11.21;
 const BOOTSTRAP_SEED = 1;
@@ -165,7 +166,7 @@ function fultonTargets(): StarTarget[] {
         })),
         `Fulton and others 2021, figure 7, 15.9 to 84.1 %${group.length > 1 ? ", summed in quadrature" : ""}`,
       ),
-      issues: {},
+      issues: { module: { low: COLD_GIANTS_ISSUE } },
       says: `giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of ${shown(least)} to ${shown(most)} Suns, ours over Fulton and others 2021, their figure 7${group.length > 1 ? ", bins merged" : ""}`,
       covers,
       tags: HELD,

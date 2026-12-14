@@ -8,7 +8,7 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation and
 ## How close is close enough
 
 - A factor of two in where each kind of planet starts and what it weighs: the torque of Kanagawa and others holds to a factor of 2 to 3, and Bitsch and others (2015b) start their cold giants at 13 to 20 AU, Johansen and others at 20 to 30.
-- Their disk is tested (equations 41 and 42, viscosity 0.01, turbulence 10^-4, Stokes number 0.01, pebbles 0.02 of the gas); at Stokes 0.1 a core of 0.01 Earths keeps within 3 percent of the orbit of their equation 24 up to 3 Earths.
+- Their disk is tested (equations 41 and 42, viscosity 0.01, turbulence 10^-4, in the gap too as their equation 36 takes it (`gapViscosity`), Stokes number 0.01, pebbles 0.02 of the gas); at Stokes 0.1 a core of 0.01 Earths keeps within 3 percent of the orbit of their equation 24 up to 3 Earths.
 - From 0.9 million years they make super-Earths inside about 5 AU, gas giants from 5 to about 30 AU and ice planets of 0.1 to 2 Earths beyond (their Fig. 6); the track 1.4 to 5.9 Earths from 6 AU in, giants from 7 to 25 AU and 0.5 to 2.4 Earths from 35 AU out: within the factor.
 - Their giants take up to about 1000 Earths of gas, the track's 300. Not mended (issue #102).
 - The isolation mass is that of Bitsch and others (2018) to a percent. The capture radius meets Ormel and Kobayashi (2012, their Fig. 12) within 2 percent, held to 5.

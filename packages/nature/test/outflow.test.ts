@@ -303,15 +303,15 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
 const SETTLED = 8;
 
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
-  [278, "Haraa", null],
+  [204, "Oltuon", null],
   [14, "Zemith", null],
   [153, "Sunois", null],
   [136, "Zemix", null],
-  [130, "Rishax", null],
-  [186, "Tam", null],
+  [130, "Moon", null],
+  [183, "Vinor", null],
   [3, "Movem", "ice"],
   [28, "Zerais", "ice"],
-  [354, "Norax", "ice"],
+  [54, "Vidol", "ice"],
 ];
 
 function loopsOnce(seed: number, name: string, rained: "sea" | "ice" | null): void {
@@ -345,7 +345,7 @@ test("steam rains out once and never comes back, or is never a sea, as its star 
 });
 
 test("steam that rains out early can stay a sea to 12 billion years", {
-  todo: "a world once above 1800 K seldom keeps an early sea to 12 Gyr: Noa of seed 382 rains out at 0.012 billion years and is steam again at 0.016, at 2869 K, while Zeshais of seed 299 keeps its sea, as a living world: issue #331, steam.md, Known wrong",
+  todo: "a world once above 1800 K seldom keeps an early sea to 12 Gyr: Noa of seed 382 holds a sea under 0.2 bar from 1.3 to 3.1 million years, is steam at 2053 K at 37.9, and has no sea after, a snowball world at 12 billion years: issue #331, steam.md, Known wrong",
 }, () => {
   loopsOnce(382, "Noa", "sea");
 });

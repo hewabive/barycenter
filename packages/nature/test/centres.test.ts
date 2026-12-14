@@ -4,7 +4,7 @@ import { centreOf, clearOf, holdOf, hubOf, nestOf, poleOf, swayOf } from "../src
 import { sharing, sketched } from "./systems.ts";
 
 test("neighbours round the first star keep their orbits apart, few of them stretched or tilted", {
-  todo: "the module keeps 61 pairs of neighbours whose orbits cross in 41 of seeds 1 to 150, 275 bodies round a first star stretched above 0.15 and 255 leaning more than 0.15 radians: issue #182, layout.md, Known wrong",
+  todo: "the module keeps 48 pairs of neighbours whose orbits cross in 39 of seeds 1 to 150, 252 bodies round a first star stretched above 0.15 and 253 leaning more than 0.15 radians: issue #182, layout.md, Known wrong",
 }, () => {
   const crossed: number[] = [];
   let stirred = 0;

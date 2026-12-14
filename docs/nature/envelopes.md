@@ -1,6 +1,6 @@
 # One envelope in the gas
 
-The gas envelope of one core in the attached phase is solved at the detailed level, as NGPPS solves it (Emsenhuber and others 2021a, their sections 2.3 to 2.5). `envelopeTrackOf` follows it in time from a given core and disk; `envelopeOf` gives one structure.
+The gas envelope of one core in the attached phase is solved at the detailed level, as NGPPS solves it (Emsenhuber and others 2021a, their sections 2.3 to 2.5). `envelopeTrackOf` follows it in time from a given core and disk, from the envelope the core's glow holds or a given one; `envelopeOf` gives one structure.
 Code: `packages/nature/src/envelope.ts` (`envelopeTrackOf`, `envelopeOf`, `GRAINS`, `grainOpacityOf`, `gasOpacityOf`, `gasStateOf`), `cores.ts` (`ENVELOPE`, `envelopeTermsOf`, `envelopeRateOf`, `envelopeAfterOf`).
 Tests: `packages/nature/test/envelope.test.ts`.
 
@@ -71,14 +71,27 @@ No made system reads it. It is the reference that the fast form below is fitted 
   - the comparisons themselves: their figure 5 is a run apart from their figures 7 and 8, and their figure 14 comes from a run of 100 seeds whose orbit and disk are not given.
 - **Impacts.** A giant impact on the core, as in giant 1 at 0.61 Myr, sends the luminosity up and empties the quasi-static envelope. Theirs is kept.
 
+## The outer radius at close orbits (#398)
+
+- Runaway at close orbits hangs on the outer radius. At 0.1 AU, 1000 K and 6·10^-3 kg/m³, the nebula of Lee and others (2014), a core of 10 Earths takes half its mass in gas in 0.33 Myr when bound by the smaller of the Bondi and Hill radii, as they bind it, in 1.7 by half the Hill radius and in 19 by the quarter taken here (computed here), where they find 0.82 with dust (their Fig. 7). A quarter Hill radius lies 14 times inside the Bondi radius there, and 3 times at 5 AU and 100 K.
+- Lee and others (2014, their p. 12) find the time to run away going as the outer radius to the power −1.2, and call their times hard lower limits. In 3D runs gas flows through the outer envelope and slows its cooling (Lambrechts and Lega 2017; Moldenhauer and others 2021), so the envelope held is smaller than the Hill sphere, but none times runaway at 0.03 to 0.3 AU.
+- The quarter is NGPPS's after the 3D runs of Lissauer and others (2009). No check holds it at close orbits (issue #398).
+
 ## The fast form
 
-- A core of a made disk takes gas by a fast form of this envelope ([cores](cores.md)). The envelope gains 1/0.081 times what its cooling and its contraction radiate, less the solids the core takes, each counted in Earths a year (fitted here).
-- Cooling, while falling solids heat the envelope, falls as the envelope over the core to the power 1.72. Contraction, which runs away, rises as it to the power 6.17. Each goes as powers of the core over 10 Earths (4.62 and 2.44), the heat of the gas over 100 K (−0.55 and −2.36), its density in the middle plane over 10^-9 kg/m³ (−0.03 and 0.28) and the distance in AU (0.89 and −0.87), times a constant of its own (`ENVELOPE`; fitted here).
-- It is fitted to 128 tracks of this envelope: 27 cores of made Sun disks at 0.3 to 7.2 AU, 81 of them made 2.5 times as heavy and as fast, held 1.5 million years longer with no more solids, or both, 18 at 7 to 10 AU, example A and giant 1. It holds from 0.3 to 10 AU and from 60 to 1300 K, and is carried beyond unchecked.
+- A core of a made disk takes gas by a fast form of this envelope ([cores](cores.md)). The envelope gains 1/0.072 times what its cooling and its contraction radiate, less the solids the core takes, each counted in Earths a year (fitted here).
+- Cooling, while falling solids heat the envelope, falls as the envelope over the core to the power 1.36 (fitted here). Contraction rises as it to the power 6.17 (chosen for play): the tracks below stop within a few thousand years of their crossover, and fitted free the power falls to 0.6, with which a stalled core's envelope grows past it as a power of time instead of running away (issue #397).
+- Each is e to a constant plus powers times the logarithms of the core over 10 Earths (3.76 and 6.51), the heat of the gas over 100 K (0.13 and −2.93), its density in the middle plane over 10^-9 kg/m³ (0.20 and 0.21), the distance in AU (0.55 and −1.99) and the outer radius over the Bondi radius, 1/(1 + 4R_B/R_H) for the core alone (−0.35 and 5.40; `ENVELOPE.hill`), plus a number times the square of the logarithm of the heat (−0.67 and −0.42) (`ENVELOPE`; fitted here).
+- Fitted without the outer radius, it runs away 52 tracks inside 1 AU that this envelope holds, against 4 with it; without the square of the heat, cores of 2 Suns at 0.6 to 0.8 AU that start thin run away 0.3 to 0.6 times as late (fitted here).
+- It is fitted to tracks of this envelope: 177 cores of made disks of 0.5 to 2 Suns that cross over or reach 4 Earths, from within 1.5 times their last orbit to the end of their disk, those that start under a tenth of their core weighted more; one in 16 of 7086 pieces of cores of 0.5 Earths and more in 100 more disks of 0.3 to 2 Suns; example A and giant 1. Of their points 98 in 100 lie at 50 to 1500 K, 5·10^-11 to 2·10^-4 kg/m³ and 0.02 to 35 AU: the range it is fitted on. Beyond it, it is carried unchecked.
 - Each step of the core solves it implicitly from the last, with the solids the core takes at their mean over the step, never under 10^-8 of the core (chosen for play), to 4·10^-15 of its logarithm, keeping of the two ends found the one nearer the root (chosen for play).
-- It follows this envelope within 1.57 times in mass, the median over the tracks of the root mean square of the logarithm. Of the 49 tracks that cross over here, it crosses over 0.93 to 1.61 times as late, 39 within 1.25 times, with a core 0.85 to 1.06 times this one's. It misses none, and crosses over in two that do not, near their ends.
-- Example A crosses over at 0.954 million years against 0.986 here, and giant 1 0.074 million years after its stall against 0.085: held to 1.25 times, the bound of example A against NGPPS (chosen for play).
+- It follows this envelope within 1.39 times in mass, the median over the 7265 tracks of the root mean square of the logarithm, 1.29 inside 1 AU. Of the 106 tracks where both cross over, it does within 1.25 times in the age of the disk in 104; of the 21 of them that start under a tenth of their core, within 1.25 times from the start in 20.
+- Example A crosses over at 1.011 Myr against 0.986 here: held to 1.25 times, the bound of example A against NGPPS (chosen for play). The same bound holds 24 cores of made disks inside 1 AU in the tests: each runs away within 1.25 times as late from its start as here, or neither does by the end of its disk.
+
+## Known wrong
+
+- The fast form misses this envelope before the crossover (issue #399). Of the 32 cores inside 1 AU of the tests, 8 miss the bound: 3 run away 0.47 to 1.38 times as late from their start, and 5 at 0.11 to 0.91 AU run away by the end of their disk where this envelope holds them. Giant 1 runs away 0.110 Myr after its stall, 1.29 times as late. Of the tracks above it holds 44 that this envelope runs away, all but one beyond 1 AU, and runs away 5 that it holds.
+- Past the crossover the fast form runs straight to the cap of what the core may take, where this envelope still steps (issue #397). With it, Sun disks 1540, 2520, 3000 and 3260 of the forming sheet make giants of 1000 to 9300 Earths at 0.14 to 0.34 AU; with this envelope stepping every core of 3 Earths or more, giants of 80 to 750 Earths at 0.4 to 3.8 AU, or none (computed here).
 
 ## Cost
 

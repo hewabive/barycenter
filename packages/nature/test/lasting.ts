@@ -24,6 +24,9 @@ interface Seen {
   mass: number;
   ice: number;
   drawn: boolean;
+  orbit: number;
+  stretch: number;
+  disked: boolean;
 }
 
 interface Taken {
@@ -64,6 +67,9 @@ function seenIn(system: Sketch, age: number): Read {
       mass: physics.mass,
       ice: physics.ice,
       drawn: body.drawn !== null,
+      orbit: physics.orbit,
+      stretch: physics.stretch,
+      disked: body.slanted?.by === "disk",
     });
     for (const { name, of, since } of body.swallowed) {
       taken.set(name, { name, of, by: body.name, fell: age - since, since });
@@ -100,8 +106,31 @@ function lostByRule(body: Seen, before: Read, after: Read, ended: () => boolean)
   return (
     body.cycling ||
     siblings.some(({ cycling, drawn }) => cycling || drawn) ||
-    massesMoved(before, after)
+    massesMoved(before, after) ||
+    crossedAsGasWent(body, before, after)
   );
+}
+
+function crossedAsGasWent(body: Seen, before: Read, after: Read): boolean {
+  const others = [...before.bodies.values()].filter((other) => other.name !== body.name);
+  const kin = others.filter(({ host }) => host === body.host);
+  const gasWent =
+    body.disked &&
+    ![...after.bodies.values()].some(({ host, disked }) => host === body.host && disked);
+  const [near, far] = [body.orbit * (1 - body.stretch), body.orbit * (1 + body.stretch)];
+  const crossed = kin.some(
+    ({ orbit, stretch }) => orbit * (1 - stretch) < far && orbit * (1 + stretch) > near,
+  );
+  const above = body.host === null ? null : (before.bodies.get(body.host)?.host ?? null);
+  const companion = others.some(
+    (other) =>
+      other.star &&
+      other.name !== body.host &&
+      ((other.host === body.host && other.orbit * (1 - other.stretch) > far) ||
+        other.name === above ||
+        (above !== null && other.host === above)),
+  );
+  return gasWent && crossed && companion && !after.taken.has(body.name);
 }
 
 export function lastedOf(seed: number, star: number | null): Lasting {

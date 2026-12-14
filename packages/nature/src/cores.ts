@@ -49,6 +49,7 @@ export interface Medium {
   end: number;
   viscosity: number;
   turbulence: number;
+  gapViscosity?: number;
   bare?: boolean;
   fill(place: Place, orbit: number, time: number): void;
   solidsIn?(inner: number, outer: number): number;
@@ -103,13 +104,14 @@ const ISOLATION = { share: (25 * EARTH_MASS) / SUN_MASS, height: 0.05, turbulenc
 const GAP = { torque: 0.04, capture: 0.034, corotation: 20 };
 const CAPTURE = 0.29;
 const ENVELOPE = {
-  cooling: [-13.656, 4.621, 1.721, -0.554, -0.029, 0.894],
-  contracting: [-4.694, 2.438, 6.171, -2.363, 0.283, -0.866],
-  solids: Real.exp(-2.519),
+  cooling: [-13.138, 3.764, 1.362, 0.127, 0.201, 0.546, -0.352, -0.673],
+  contracting: [1.719, 6.511, 6.171, -2.933, 0.214, -1.99, 5.397, -0.424],
+  solids: Real.exp(-2.629),
   core: 10 * EARTH_MASS,
   share: 0.1,
   heat: 100,
   density: 1e-9,
+  hill: 1 / 4,
   least: 1e-8,
   rounds: 200,
   close: 4e-15,
@@ -364,21 +366,32 @@ export function envelopeTermsOf(
   heat: number,
   density: number,
   orbit: number,
+  star: number,
   held: number,
 ): EnvelopeTerms {
-  const [scale, byCore, , byHeat, byDensity, byOrbit] = ENVELOPE.cooling;
-  const [high, byCoreHigh, , byHeatHigh, byDensityHigh, byOrbitHigh] = ENVELOPE.contracting;
+  const [scale, byCore, , byHeat, byDensity, byOrbit, byOuter, bySquare] = ENVELOPE.cooling;
+  const [high, byCoreHigh, , byHeatHigh, byDensityHigh, byOrbitHigh, byOuterHigh, bySquareHigh] =
+    ENVELOPE.contracting;
   const earths = Real.log(core / ENVELOPE.core);
-  const [warmth, thickness, distance] = [
+  const bondi = (GRAVITY * core * GAS_WEIGHT * DALTON) / (BOLTZMANN * heat);
+  const hill = orbit * Real.cbrt(core / (3 * star));
+  const [warmth, thickness, distance, outer] = [
     Real.log(heat / ENVELOPE.heat),
     Real.log(density / ENVELOPE.density),
     Real.log(orbit / ASTRONOMICAL_UNIT),
+    -Real.log(1 + bondi / (ENVELOPE.hill * hill)),
   ];
   return {
     core,
     cooling:
       (Real.exp(
-        scale + byCore * earths + byHeat * warmth + byDensity * thickness + byOrbit * distance,
+        scale +
+          byCore * earths +
+          byHeat * warmth +
+          byDensity * thickness +
+          byOrbit * distance +
+          byOuter * outer +
+          bySquare * warmth * warmth,
       ) *
         EARTH_MASS) /
       YEAR,
@@ -388,7 +401,9 @@ export function envelopeTermsOf(
           byCoreHigh * earths +
           byHeatHigh * warmth +
           byDensityHigh * thickness +
-          byOrbitHigh * distance,
+          byOrbitHigh * distance +
+          byOuterHigh * outer +
+          bySquareHigh * warmth * warmth,
       ) *
         EARTH_MASS) /
       YEAR,
@@ -668,7 +683,7 @@ export function coldOf(place: Place, orbit: number, star: number, solids: number
 }
 
 export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
-  const { star, viscosity, turbulence } = medium;
+  const { star, viscosity, turbulence, gapViscosity = viscosity } = medium;
   const place = emptyPlace();
   const isolating = (isolationShareOf(turbulence) * star) / Real.pow(ISOLATION.height, 3);
   const ratesOf = (state: CoreState): CoreRates => {
@@ -680,7 +695,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const thin = height * height;
     const fall = pressureFallOf(place.surfaceFall, place.heatFall);
     const ratio = mass / star;
-    const gapped = (ratio * ratio) / (thin * thin * height * turbulence);
+    const gapped = (ratio * ratio) / (thin * thin * height * gapViscosity);
     const spread = viscosity * thin * orbit * orbit * turn;
     const { lindblad, corotation } =
       medium.torqueAt?.(place) ??
@@ -817,6 +832,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       place.heat,
       surface / (Math.sqrt(2 * Math.PI) * height * orbit),
       orbit,
+      star,
       Math.min(captured, inflow),
     );
     const isolation = isolating * thin * height * (1 + (fall - 2.5) / 6);

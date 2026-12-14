@@ -9,13 +9,12 @@ import {
   overlapOf,
 } from "../src/architecture.ts";
 import { GROWN_MOST } from "../src/disks.ts";
-import { BROWN_LEAST, jacobiOf, standingsOf, starborn, surveySystem } from "../src/index.ts";
+import { BROWN_LEAST, jacobiOf, standingsOf, starborn } from "../src/index.ts";
 import { EARTH_MASS, SUN_MASS } from "../src/physics.ts";
 import type { Body } from "../src/types.ts";
 import { surveyed } from "./systems.ts";
 
 const LEAN = [0.96, 2.269];
-const LEANING_PUFFED = ["121 Zedor", "128 Vidom"];
 const LAID_BY_THE_LAYER = [
   144, 145, 147, 154, 177, 196, 210, 211, 212, 215, 216, 220, 237, 259, 268, 280, 305, 320, 321,
   322, 327, 328, 343, 351, 353, 360, 362, 379, 384, 428, 434, 459, 482, 497, 506, 512, 540, 541,
@@ -118,8 +117,7 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
       assert.ok(led || gap > 4.99 / dried, `${label}: ${gap}`);
       if (laplace > 1.05) {
         level += lean < 1e-3 ? 1 : 0;
-        const puffed = LEANING_PUFFED.includes(`${seed} ${body.name}`);
-        assert.ok(fed || puffed || outsideBand(lean), `${label}: ${lean}`);
+        assert.ok(fed || outsideBand(lean), `${label}: ${lean}`);
       }
       const sharers = system.bodies.filter((other) => other.shared?.with === id);
       assert.ok(sharers.length === 0 || hold < 0.07, `${label}: ${hold}`);
@@ -128,15 +126,4 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
   assert.ok(planets > 600 && moons > 600, `${planets} planets, ${moons} moons`);
   assert.ok(tested > 50 && spaced > 50, `${tested} pairs held by Hill, ${spaced} by spacing`);
   assert.ok(level > 0.25 * moons, `${level} of ${moons}`);
-});
-
-test("a moon of a puffy planet beyond its Laplace radius keeps out of the band of the moons caught there", {
-  todo: "seed 128 Vidom, a moon of Motua, a planet of 6.71 Earths with 0.12 of gas and 4.17 Earth radii, leans 1.06 radians at 1.10 Laplace radii at 0.72 billion years: issue #207, moons.md, Known wrong",
-}, () => {
-  const system = surveySystem(128, { star: null });
-  const standings = standingsOf(system, jacobiOf(system));
-  const moon = system.bodies.find(({ name }) => name === "Vidom");
-  assert.ok(moon !== undefined);
-  const { lean, laplace } = standings[moon.id];
-  assert.ok(laplace <= 1.05 || outsideBand(lean), `${lean} at ${laplace}`);
 });

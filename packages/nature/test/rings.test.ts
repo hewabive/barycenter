@@ -49,7 +49,7 @@ test("a ring is the wreck of a moon: it comes late, thins and is gone", async ()
 });
 
 test("a third to two thirds of giants are ringed and a tenth to a third densely", {
-  todo: "Over seeds 61 to 120 round the Sun at 4.5 billion years 12 of 48 giants are ringed (0.25) and 4 dense (0.08); over seeds 1 to 240, 0.276 ringed and 0.086 dense: issue #252",
+  todo: "Over seeds 61 to 120 round the Sun at 4.5 billion years 7 of 29 giants are ringed (0.24) and 2 dense (0.07); over seeds 1 to 240, 0.301 ringed and 0.118 dense: issue #252",
 }, async () => {
   const seeds = Array.from({ length: 60 }, (_, at) => at + 61);
   const parts = await spread<Ringed>(new URL("./rings.ts", import.meta.url), "ringedOf", seeds, 3);
@@ -61,7 +61,7 @@ test("a third to two thirds of giants are ringed and a tenth to a third densely"
 });
 
 const bornOrGathered = (seed: number, name: string) => {
-  const [first, next] = [1.95, 2].map((age) =>
+  const [first, next] = [2.04, 2.05].map((age) =>
     surveySystem(seed, { star: SUN_MASS, age: age * GIGAYEAR }),
   );
   const body = next.bodies.find((each) => each.name === name);
@@ -70,13 +70,13 @@ const bornOrGathered = (seed: number, name: string) => {
 };
 
 test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Hamion of seed 79 round the Sun, of a pair that chases at 27.4 Mm beside the dense ring of Mor, 15.3 to 22.1 Mm, springs between 1.95 and 2 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Elshaa of seed 52 round the Sun, of a pair that chases at 30.4 Mm beside the dense ring of Zelir, 16.5 to 24.4 Mm, springs between 2.04 and 2.05 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
-  assert.ok(bornOrGathered(79, "Hamion"));
+  assert.ok(bornOrGathered(52, "Elshaa"));
 });
 
 test("the other moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Zemia of seed 79 round the Sun, of a pair that chases at 27.4 Mm beside the dense ring of Mor, 15.3 to 22.1 Mm, springs between 1.95 and 2 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Keraon of seed 52 round the Sun, of a pair that chases at 30.4 Mm beside the dense ring of Zelir, 16.5 to 24.4 Mm, springs between 2.04 and 2.05 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
-  assert.ok(bornOrGathered(79, "Zemia"));
+  assert.ok(bornOrGathered(52, "Keraon"));
 });

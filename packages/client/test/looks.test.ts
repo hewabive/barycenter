@@ -131,7 +131,7 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
   assert.deepEqual(spansOf([-0.5, 0.4]), [-0.5, 0.4, 3, 3]);
   assert.deepEqual(spansOf([]), [3, 3, 3, 3]);
   assert.deepEqual(spansOf([-1, -0.9, -0.1, 0.1, 0.9, 1]), [-9, -0.9, 0.9, 9]);
-  const iced = named(178, "Olmim");
+  const iced = named(5, "Kem", 2.5);
   const capped = rimeOf(iced);
   assert.equal(capped.facing, false);
   assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9);
@@ -143,7 +143,7 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
 });
 
 test("open water facing its star is drawn as an eye", () => {
-  const eye = rimeOf(named(6, "Elrar"));
+  const eye = rimeOf(named(11, "Noven"));
   assert.equal(eye.facing, true);
   assert.ok(eye.sea[0] === -9 && eye.sea[1] > 0 && eye.sea[2] === 3, `${eye.sea}`);
 });

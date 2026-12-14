@@ -138,6 +138,7 @@ const SCATTER_ISSUE = 172;
 const FLUNG_ISSUE = 178;
 const PATH_ISSUE = 248;
 const EDGE_GAS_ISSUE = 354;
+const COLD_GIANTS_ISSUE = 394;
 const HSU = {
   periods: [0.5, 8, 32, 128],
   sizes: [1, 2, 4],
@@ -267,6 +268,7 @@ const LINK_ROWS: {
     error: [0.018, 0.025],
     from: "Bonomo and others 2025, section 4.1",
     says: "of stars with a planet of 1 to 20 Earths inside 100 days and none of 20 Earths or more, 134 found crossing by Kepler and 83 of M sin i, those with a giant of 0.5 to 20 Jupiters of M sin i from 1 to 10 AU (Bonomo 2025, against 0.098)",
+    issues: { module: { low: COLD_GIANTS_ISSUE } },
   },
   {
     id: "small-cold-2025",
@@ -502,7 +504,10 @@ export function targetsOf(irons: number[]): Target[] {
         group.map((index) => ({ weight: 1 / group.length, error: ORBIT_ERRORS[index] })),
         group.length === 1 ? "Fulton and others 2021, figure 2, 15.9 to 84.1 %" : fig2,
       ),
-      issues: ORBIT_GROUPS.indexOf(group) < INNER_GROUPS ? { module: { high: INNER_ISSUE } } : {},
+      issues:
+        ORBIT_GROUPS.indexOf(group) < INNER_GROUPS
+          ? { module: { high: INNER_ISSUE } }
+          : { module: { low: COLD_GIANTS_ISSUE } },
       says: `giants of 30 to 6000 Earths a hundred stars and unit of ln a from ${inner.toFixed(3)} to ${outer.toFixed(3)} AU, ours over Fulton and others 2021, their figure 2${group.length > 1 ? ", bins merged" : ""}`,
     });
   }
@@ -529,7 +534,7 @@ export function targetsOf(irons: number[]): Target[] {
         })),
         `Fulton and others 2021, figure 8, 15.9 to 84.1 %${group.length > 1 ? ", in quadrature" : ""}`,
       ),
-      issues: {},
+      issues: { module: { low: COLD_GIANTS_ISSUE } },
       says: `giants of 100 to 6000 Earths at 1 to 5 AU a hundred stars of [Fe/H] ${least.toFixed(2)} to ${most.toFixed(2)}, ours over Fulton and others 2021, their figure 8${group.length > 1 ? ", bins merged, theirs weighted by our stars in each" : ""}`,
     });
   }
@@ -564,14 +569,14 @@ export function targetsOf(irons: number[]): Target[] {
       id: "stretch",
       theirs: 0.222,
       bound: [0.111, 0.444],
-      issues: {},
+      issues: { module: { low: COLD_GIANTS_ISSUE } },
       says: "giants of 30 Earths or more inside 5 AU, mean stretch (Kipping 2013)",
     },
     {
       id: "round",
       theirs: 124 / 396,
       bound: [62 / 396, 248 / 396],
-      issues: {},
+      issues: { module: { high: COLD_GIANTS_ISSUE } },
       says: "those with stretch under 0.1 (Kipping 2013, fig. 3: 124 of 396)",
     },
     {

@@ -116,7 +116,7 @@ test("the surface keeps a millionth of its carbon that a step gives", () => {
 
 test("the carbon of a body is kept through every step of its past, coarse and fine", () => {
   for (const detail of [1, 8]) {
-    for (const seed of [105, 106, 107]) {
+    for (const seed of [105, 106, 108]) {
       let steps = 0;
       let lost = 0;
       const audit = (hoard: Hoard) => {

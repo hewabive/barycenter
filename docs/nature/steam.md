@@ -15,7 +15,7 @@ Tests: `packages/nature/test/iceball.test.ts`, `bands.test.ts`, `steam.test.ts`,
 
 ## Known wrong
 
-- A made world once above 1800 K seldom keeps to 12 billion years a sea its steam rained out early: Noa (seed 382) rains out at 12 million years and is steam again at 16, while Zeshais (seed 299) rains out early and keeps its sea, a living world (todo in `outflow.test.ts`). Issue #331.
+- A made world once above 1800 K seldom keeps to 12 billion years a sea its steam rained out early: Noa (seed 382) holds a sea under 0.2 bar from 1.3 to 3.1 million years, is steam at 2053 K at 37.9 million years and has no sea after, a snowball world at 12 billion years (todo in `outflow.test.ts`). Issue #331.
 - A frozen body can open straight into a runaway within one step under its threshold, where the bands should thaw it into sea; the lifeless Earth of `probeOf` (`living` none) does not, its sea open at 275 K at 4.5 billion years at detail 1 to 8 (issue #45; computed here).
 - The test to do of it in `iceball.test.ts` reads Elras (seed 746), which opens into steam with no sea as the light on it leaps past its runaway light within one step of its past: it runs away above its threshold and does not show the fault (issue #45).
 - That a frozen body stays frozen past its runaway light has no example at a settled detail: a body that shows it needs the runaway light kept with each step, a later step of structure.

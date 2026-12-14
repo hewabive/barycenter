@@ -37,7 +37,11 @@ export function sharesOf(seeds: number[]): Shares {
       assert.equal(body.physics.year, lead.physics.year, label);
       assert.ok(body.physics.mass <= lead.physics.mass, label);
       const chasing = shared.sway > Math.PI / 2;
-      const part = (body.physics.mass + lead.physics.mass) / host.physics.mass;
+      const circled = system.bodies
+        .filter((other) => other.parent === host.id && starborn(other.physics))
+        .filter((other) => other.physics.orbit < body.physics.orbit)
+        .reduce((sum, other) => sum + other.physics.mass, host.physics.mass);
+      const part = (body.physics.mass + lead.physics.mass) / circled;
       assert.ok(part < (chasing ? 1 / 1200 : 1 / 27), `${label}: light enough to last`);
       assert.ok(shared.chase > 2 * body.physics.year && shared.year > body.year, label);
       const others = system.bodies.filter((other) => other.shared?.with === lead.id);

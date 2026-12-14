@@ -27,7 +27,7 @@ const close = (one: number, other: number) =>
 const near = (one: number, other: number) =>
   Math.abs(one - other) <= 1e-2 * Math.max(Math.abs(one), Math.abs(other));
 
-const DRIFTING = ["186 Tam"];
+const DRIFTING: string[] = [];
 
 type Sketched = ReturnType<typeof sketched>;
 
@@ -163,18 +163,18 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 });
 
 test("the past of a body that loses water between two reads is the same at either", {
-  todo: "Tam of seed 186, at 0.0948 AU, loses water from 1.0104e23 kg read at 3 billion years to 1.1265e23 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0081078 and 0.0081474, 4.9e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+  todo: "Rion of seed 89, at 0.0773 AU, holds 1.1341e22 kg of water read at 3 billion years and 2.1345e21 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0028369 and 0.0028549, 6.3e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
 }, () => {
-  const [first, later] = [3, 8].map((age) => sketched(186, { star: null, age: age * GIGAYEAR }));
-  const tam = first.bodies.find((body) => body.name === "Tam");
-  assert.ok(tam !== undefined);
-  assert.ok(pastHeld("186, Tam", tam, [later]) > 0);
+  const [first, later] = [3, 8].map((age) => sketched(89, { star: null, age: age * GIGAYEAR }));
+  const rion = first.bodies.find((body) => body.name === "Rion");
+  assert.ok(rion !== undefined);
+  assert.ok(pastHeld("89, Rion", rion, [later]) > 0);
 });
 
 const GATHERED: [seed: number, suns: number, name: string, age: number][] = [
-  [54, 1.25, "Zemia", 3.5],
-  [54, 1.25, "Zemia", 4.5],
-  [54, 1.25, "Zemia", 5],
+  [53, 1.25, "Ridos", 3.5],
+  [53, 1.25, "Ridos", 4.5],
+  [53, 1.25, "Ridos", 5],
 ];
 
 test("a moon a ring gathered has no past from before it was gathered", () => {
@@ -222,7 +222,7 @@ test("every moon stands where it stood at a time, whatever age its system is rea
   assert.ok(moons > 60, `${moons} moons`);
 });
 
-const UNSTEPPED = ["62 Vinoon"];
+const UNSTEPPED = ["35 Ridon"];
 
 const HEATED: [seed: number, what: string][] = [
   [35, "moons caught around giants, most kneaded over seas under their ice"],
@@ -233,7 +233,7 @@ const HEATED: [seed: number, what: string][] = [
 ];
 
 test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", {
-  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: Vion of seed 62, a moon caught around Vidos, by 5.1e-3 at 1.33 billion years between reads at 5.09 and 10, and Vinoon of seed 62, read in the next test: issue #184, heat.md, Known wrong",
+  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: Elm of seed 62, one of the moons caught around a giant there, by 5.2e-3 when read at 0.5 billion years and later, and Ridon of seed 35, read in the next test: issue #184, heat.md, Known wrong",
 }, () => {
   let moons = 0;
   let steps = 0;
@@ -297,16 +297,16 @@ test("the heat and the stretch of every held moon at a time are the same whateve
 });
 
 test("a body that keeps no past of its own is warmed at a time as it was then", {
-  todo: "Vinoon of seed 62, a moon caught around Vidos and kneaded with no past of its own, is warmed by the age it is read at, by 6.9e-3 and its stretch by 3.6e-3 at 0.42 billion years between reads at 0.5 and 10: issue #184, heat.md, Known wrong",
+  todo: "Ridon of seed 35, a moon of Suvem kneaded with no past of its own, is warmed by the age it is read at, by 6.8e-3 to 1.0e-2 and its stretch by 3.4e-3 to 5.2e-3 at 1 to 1.78 billion years between reads at 3.01 and 10: issue #184, heat.md, Known wrong",
 }, () => {
-  const time = 0.5 * GIGAYEAR;
-  const read = (age: number) => sketched(62, { star: null, age });
-  const [now, later] = [read(time), read(10 * GIGAYEAR)];
-  const [vinoon, again] = [now, later].map((system) =>
-    system.bodies.find((body) => body.name === "Vinoon"),
+  const now = sketched(35, { star: null });
+  const later = sketched(35, { star: null, age: 10 * GIGAYEAR });
+  const time = now.bodies[0].physics.age;
+  const [ridon, again] = [now, later].map((system) =>
+    system.bodies.find((body) => body.name === "Ridon"),
   );
-  assert.ok(vinoon?.parent != null && again?.parent != null);
-  const past = warmthOf(vinoon.physics, now.bodies[vinoon.parent].physics)?.past ?? [];
+  assert.ok(ridon?.parent != null && again?.parent != null);
+  const past = warmthOf(ridon.physics, now.bodies[ridon.parent].physics)?.past ?? [];
   const then = warmthOf(again.physics, later.bodies[again.parent].physics)?.past ?? [];
   const apart = past
     .filter((era) => era.time < time * (1 - 1e-9))

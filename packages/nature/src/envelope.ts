@@ -25,6 +25,7 @@ export interface EnvelopeSetup {
   core(time: number): CoreAt;
   nebula(time: number): Nebula;
   grains?: Grains;
+  envelope?: number;
 }
 
 export interface StaticSetup {
@@ -885,22 +886,29 @@ export function envelopeTrackOf(setup: EnvelopeSetup): EnvelopeTrack {
   let boundary = boundaryAt(time);
   const first = setup.core(time);
   const glow = (GRAVITY * first.mass * Math.max(first.rate, 0)) / boundary.coreRadius;
-  const started = rootOf(
-    (logEnvelope: number) => {
-      const held = heldOf(boundary.core + Real.exp(logEnvelope), glow, boundary);
-      structures += held?.calls ?? 0;
-      return held === undefined ? Number.NaN : Real.log(glow) - Real.log(held.luminosity);
-    },
-    Real.log(1e-4 * boundary.core),
-    1,
-    1e-8,
-  );
+  const guess =
+    setup.envelope === undefined
+      ? glow
+      : (GRAVITY * first.mass * setup.envelope) / (boundary.coreRadius * time);
+  const started =
+    setup.envelope === undefined
+      ? rootOf(
+          (logEnvelope: number) => {
+            const held = heldOf(boundary.core + Real.exp(logEnvelope), glow, boundary);
+            structures += held?.calls ?? 0;
+            return held === undefined ? Number.NaN : Real.log(glow) - Real.log(held.luminosity);
+          },
+          Real.log(1e-4 * boundary.core),
+          1,
+          1e-8,
+        )
+      : { at: Real.log(setup.envelope), calls: 0 };
   const empty = { nodes: [], crossover: undefined, detached: undefined, steps: 0, structures };
-  if (started === undefined || !(glow > 0)) {
+  if (started === undefined || !(guess > 0)) {
     return empty;
   }
   let envelope = Real.exp(started.at);
-  const held = heldOf(boundary.core + envelope, glow, boundary);
+  const held = heldOf(boundary.core + envelope, guess, boundary);
   if (held === undefined) {
     return empty;
   }

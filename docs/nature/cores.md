@@ -18,7 +18,7 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 - Planetesimals and pebbles share one dust, on 1024 cells even in the logarithm from the inner edge to 40 radii of the gas (`DUST_GRID`; chosen for play). Planetesimals take the dust where they lie, what they hold beyond it from the nearest dust outward, as solids drift in and the front moves out, and any rest from the nearest inward (derived here). Laid whole at birth as NGPPS lays them, they leave pebbles only the dust beyond them (derived here); planetesimals that form from the flux of pebbles are not made.
 - A disk whose inner edge a companion sets beyond 40 radii of its gas holds no dust on these cells and makes no pebbles (derived here).
 - So planetesimals and gas have two radii. Gas is seen 2.5 times as wide as dust in Lupus on the median, 1.5 to 8, by 68 percent of light (Sanchis and others 2021), up to 4 by the depth of the gas alone (Trapman and others 2019); here the two are drawn apart: the radius planetesimals are laid at is 10 times that of the gas at birth on the median (computed here), so they take the dust the front of pebbles would sweep while the gas still holds it, and the middle draw of a Sun's disk passes 10^-27 Earths of pebbles a year at 10 AU at a million years. Not mended (issue #131).
-- The turbulence that stirs pebbles and opens gaps is 3·10^-4 (`TURBULENCE`; Pinte and others 2016), and the viscosity that moves the gas and saturates the torque 4.3·10^-3 (`VISCOSITY`; [disk-gas](disk-gas.md)), one value for both as NGPPS takes its 2·10^-3 (Emsenhuber and others 2021a, their section 5.1.1), kept apart as by Johansen and others.
+- The turbulence that stirs pebbles is 3·10^-4 (`TURBULENCE`; Pinte and others 2016). The viscosity that moves the gas, saturates the torque and opens a core's gap is 4.3·10^-3 (`VISCOSITY`; [disk-gas](disk-gas.md)), one α as in Kanagawa and others (2018), Tanigawa and Tanaka (2016) and NGPPS (Emsenhuber and others 2021a, their section 5.1.1).
 
 ## Pebbles
 
@@ -43,7 +43,7 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 ## Gas
 
 - A core takes gas as fast as its envelope cools and contracts, by the fast form fitted to the envelope solved at the detailed level ([envelopes](envelopes.md)). The envelope crosses over when it is as heavy as the core.
-- It takes no more than enters its Hill sphere, 0.29 Σr²Ωq^(4/3)/h², less by 1 + 0.034 K in its gap ([migration](migration.md)) (Tanigawa and Tanaka 2016, their equations 8 and 9), nor more than the disk carries in, 3πνΣ (their equation 5 without its fall near the disk's edge; chosen for play).
+- It takes no more than enters its Hill sphere, 0.29 Σr²Ωq^(4/3)/h², less by 1 + 0.034 K in its gap ([migration](migration.md)) (Tanigawa and Tanaka 2016, their equations 8 and 9), nor more than the disk carries in, 3πνΣ (their equation 5 without its fall toward the disk's edge; chosen for play), up to twice theirs at 15 to 20 AU before 2 Myr (computed here; issue #396).
 
 ## Steps
 
@@ -58,3 +58,4 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 ## Known wrong
 
 - The gas a giant takes hangs on the step: the lone core of Sun disk 3800 of the forming sheet, its seed laid by luck 6, stops at the inner edge of the gas with 45 Earths of gas at the usual step and 13 at an eighth of it, as where it stands within the last hundredths of an AU, and when it gets there, set how fast it takes gas; that of Sun disk 2000, luck 2, ends at 0.48 AU with 136 and 66, by no cause yet found (computed here). Issue #354.
+- The fast envelope misses its reference before the crossover in 8 of 32 tested cores inside 1 AU (issue #399), and past it runs to the cap where its reference steps on, making giants of thousands of Earths close in (issue #397; [envelopes](envelopes.md)).

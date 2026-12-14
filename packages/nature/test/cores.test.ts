@@ -57,12 +57,13 @@ const johansenHeight = (orbit: number) =>
 const johansenTorque = -(1.36 + 0.62 * johansenSurface + 0.43 * JOHANSEN.heat);
 
 function johansenDisk(stokes: number, share: number): Medium {
-  const viscosity = 0.01;
+  const [viscosity, turbulence] = [0.01, 1e-4];
   return {
     star: SUN_MASS,
     end: JOHANSEN.span,
     viscosity,
-    turbulence: 1e-4,
+    turbulence,
+    gapViscosity: turbulence,
     fill: (place, orbit, time) => {
       const height = johansenHeight(orbit);
       place.height = height;

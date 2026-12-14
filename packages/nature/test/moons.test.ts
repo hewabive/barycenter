@@ -383,7 +383,7 @@ const litMoons = (seed: number) => {
 
 test("a moon of a planet under steam gets no more than what leaves the top of its planet's air", () => {
   const hidden: string[] = [];
-  for (const seed of [13, 34, 105, 53]) {
+  for (const seed of [13, 53, 85, 100, 105, 108]) {
     for (const { name, host, share, gets, slack } of litMoons(seed)) {
       if (host.limb === undefined) {
         continue;
@@ -396,7 +396,7 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
       }
     }
   }
-  for (const name of ["Rimion", "Vith", "Haran", "Ellir", "Olves", "Vilir", "Nomix", "Olmir"]) {
+  for (const name of ["Rimion", "Olmir", "Sumix", "Olral", "Vilir", "Nomix", "Vishas"]) {
     assert.ok(
       hidden.includes(name),
       `${name} circles a ground a hundred times brighter than its top`,
@@ -406,7 +406,7 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
 
 test("Rimion and Olmir, moons of planets under steam, are made with their mass", () => {
   for (const [seed, name, mass] of [
-    [13, "Rimion", 2.5783e21],
+    [13, "Rimion", 2.5977e21],
     [53, "Olmir", 5.0514e21],
   ] as const) {
     const moon = sketched(seed, { star: null }).bodies.find((body) => body.name === name);
@@ -429,14 +429,14 @@ test("a moon of a planet without air is lit by its planet's ground", () => {
       lit.push(name);
     }
   }
-  assert.deepEqual(lit.sort(), ["Oldos", "Olmir", "Vishax"]);
+  assert.deepEqual(lit.sort(), ["Norath", "Olmir", "Vishax"]);
 });
 
 test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", {
-  todo: "Hadom of seed 42 gets 0.50 of what the ground of Zemis gives at 15.2 K, a heat its interior holds; moons of such planets get 0.50 to 2.5 of it over seeds 1 to 120: issue #391, moons.md, Known wrong",
+  todo: "Zemis of seed 42 gets 0.50 of what the ground of Rishath gives at 15.2 K, a heat its interior holds; moons of such planets get 0.45 to 2.5 of it over seeds 1 to 120: issue #391, moons.md, Known wrong",
 }, () => {
-  const hadom = litMoons(42).find(({ name }) => name === "Hadom");
-  assert.ok(hadom !== undefined && hadom.host.air === 0);
-  const ground = givenOff(hadom.host.heat) * hadom.share;
-  assert.ok(Math.abs(hadom.gets - ground) <= hadom.slack + 1e-4 * ground);
+  const zemis = litMoons(42).find(({ name }) => name === "Zemis");
+  assert.ok(zemis !== undefined && zemis.host.air === 0);
+  const ground = givenOff(zemis.host.heat) * zemis.share;
+  assert.ok(Math.abs(zemis.gets - ground) <= zemis.slack + 1e-4 * ground);
 });

@@ -579,26 +579,26 @@ test("water under steam gains the heat that passes into it, however the time is 
 });
 
 test("an icy world its giant star boils keeps its deep water cold", () => {
-  const vilimAt = (age: number) => {
-    const system = sketchSystem(1911, { star: null, age: age * GIGAYEAR });
-    const body = system.bodies.find(({ name }) => name === "Vilim");
+  const hamiaAt = (age: number) => {
+    const system = sketchSystem(150, { star: null, age: age * GIGAYEAR });
+    const body = system.bodies.find(({ name }) => name === "Hamia");
     assert.ok(body);
     return body.physics;
   };
-  const heats = [1.299, 1.2995, 1.3, 1.3005, 1.301].map((age) => {
-    const vilim = vilimAt(age);
-    assert.equal(classOf(vilim), "steam world");
-    assert.ok(vilim.air > 2.1e10, `${age}, ${vilim.air}`);
-    return vilim.heat;
+  const heats = [1.925, 1.9255, 1.926, 1.9265, 1.927].map((age) => {
+    const hamia = hamiaAt(age);
+    assert.equal(classOf(hamia), "steam world");
+    assert.ok(hamia.air > 2.1e10, `${age}, ${hamia.air}`);
+    return hamia.heat;
   });
-  assert.ok(heats[0] > 695 && heats[0] < 715, `${heats[0]}`);
+  assert.ok(heats[0] > 710 && heats[0] < 730, `${heats[0]}`);
   for (let at = 1; at < heats.length; at++) {
     assert.ok(heats[at] >= heats[at - 1] && heats[at] < heats[0] + 5, `${heats}`);
   }
-  for (const age of [1.296, 1.2965, 1.297, 1.2975, 1.303, 1.305]) {
-    const vilim = vilimAt(age);
-    assert.equal(classOf(vilim), "ice world", `${age}`);
-    assert.ok(vilim.air < 100 && vilim.heat < 255, `${age}, ${vilim.heat} K`);
+  for (const age of [1.921, 1.9215, 1.922, 1.9225, 1.93, 1.932]) {
+    const hamia = hamiaAt(age);
+    assert.equal(classOf(hamia), "ice world", `${age}`);
+    assert.ok(hamia.air < 100 && hamia.heat < 255, `${age}, ${hamia.heat} K`);
   }
 });
 
@@ -654,7 +654,7 @@ test("the water of a world that ran away after it froze warms by what its rock g
 test("a step of the past of a steam world is what the world read at that time is", () => {
   for (const [seed, name, gigayears] of [
     [583, "Rilis", 0.1],
-    [12, "Harar", 3.162],
+    [12, "Modol", 3.162],
     [845, "Ketur", 0.75],
     [995, "Rimix", 0.562],
   ] as const) {
