@@ -128,6 +128,35 @@ test("a cited work must be in the sources", () => {
   ]);
 });
 
+test("an entry of the sources names a page that cites its work, and not the folder alone", () => {
+  const entries = [
+    ["Hu and Thomas 2022", "Ice, `nature/`."],
+    ["Kite and others 2009", "Crust, `nature/air.md`."],
+    ["Barr and Bruck Syal 2017", "Blows, `nature/sea.md`."],
+    ["Siler, Roe and Armour 2018", "Clouds, `nature/air.md`, and rain, `nature/`."],
+    ["Johnstone and others 2021a", "Light, `nature/air.md`."],
+    ["Thomas 2022", "Snow, `nature/sea.md`."],
+  ];
+  const pages: Page[] = [
+    {
+      path: "docs/sources.md",
+      text: entries.map(([work, at]) => `- **${work}.** ${at}`).join("\n"),
+    },
+    { path: "docs/nature/air.md", text: "(Hu and Thomas 2022; Kite and others 2009)" },
+    { path: "docs/nature/sea.md", text: "Siler and others (2018) and Thomas (2022)" },
+    { path: "docs/generated/census.md", text: "(Johnstone and others 2021a)" },
+  ];
+  assert.deepEqual(
+    judged(pages, KNOWN, LIMITS).place.map(({ line, says }) => `${line} ${says}`),
+    [
+      "1 Hu and Thomas 2022: cited on docs/nature/air.md",
+      "3 Barr and Bruck Syal 2017: cited on no page",
+      "4 Siler, Roe and Armour 2018: cited on docs/nature/sea.md",
+      "5 Johnstone and others 2021a: cited on no page",
+    ],
+  );
+});
+
 test("a count over made systems is found and one of a published sample is not", () => {
   const counts = [
     "Over 1500 made systems one in ten.",

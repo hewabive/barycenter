@@ -57,6 +57,10 @@ export const RULES = {
     says: "a work cited in docs/nature is not in docs/sources.md",
     mend: "add the work to docs/sources.md, or cite it as it stands there",
   },
+  place: {
+    says: "an entry of docs/sources.md names no page that cites its work, or only the folder",
+    mend: "name the pages that cite the work, as `nature/air.md`, or drop what nothing rests on",
+  },
   count: {
     says: "a count over made systems stands in docs/nature",
     mend: "let pnpm census count it in docs/generated/census.md, and leave it out of the page",
@@ -89,12 +93,16 @@ export const RATCHETS = RULE_NAMES.filter(
 );
 
 const INDEX = "docs/nature/index.md";
+const SOURCES = "docs/sources.md";
+const GENERATED = "docs/generated/";
 const AROUND = 40;
 const SAME = 1e-9;
 
 const LINK = /\]\(([^()\s]+)\)/g;
 const TICKED = /`([^`\n]+)`/g;
 const FENCED = /^```[^\n]*\n[\s\S]*?^```/gm;
+const ENTRY = /^- \*\*(.+?)\.\*\*/;
+const BARE_FOLDER = "`nature/`";
 const PAGE_NAME = /^[\w./-]+\.md$/;
 const FILE_NAME = /^[\w./-]+\.(?:ts|json|html|css)$/;
 const FOLDER_NAME = /^(?:packages|docs)(?:\/[\w.-]+)+\/?$/;
@@ -289,6 +297,11 @@ function shortened(work: string): string {
   return work.replace(/^([^,]+), .+ and (?!others\b).+ (\S+)$/, "$1 and others $2");
 }
 
+function readingsOf(work: string): string[] {
+  const words = shortened(work).split(" ");
+  return words.slice(0, -1).map((_, from) => words.slice(from).join(" "));
+}
+
 function waysToRead(authors: string): string[] {
   const names = authors.replace(/['’]s$/, "").split(", ");
   const ways = names.map((_, from) => names.slice(from).join(", "));
@@ -306,6 +319,71 @@ function unlistedWorks(page: Page, { works }: Known): Find[] {
         says: `${authors} ${year}`,
       })),
   );
+}
+
+interface Entry {
+  work: string;
+  line: number;
+  named: string[];
+  bare: boolean;
+}
+
+function entriesIn({ text }: Page): Entry[] {
+  return text.split("\n").flatMap((line, at) => {
+    const work = ENTRY.exec(line)?.[1];
+    const named = [...line.matchAll(TICKED)]
+      .filter(({ 1: name }) => PAGE_NAME.test(name))
+      .map(({ 1: name }) => posix.join("docs", name));
+    return work === undefined
+      ? []
+      : [{ work, line: at + 1, named, bare: line.includes(BARE_FOLDER) }];
+  });
+}
+
+function citingIn(works: string[], pages: Page[]): Map<string, Set<string>> {
+  const readings = new Map<string, string[]>();
+  for (const work of works) {
+    for (const reading of readingsOf(work)) {
+      readings.set(reading, [...(readings.get(reading) ?? []), work]);
+    }
+  }
+  const citing = new Map(works.map((work) => [work, new Set<string>()]));
+  for (const page of pages) {
+    for (const { authors, years } of citedIn(page)) {
+      for (const year of years) {
+        const said = waysToRead(authors)
+          .map((way) => shortened(`${way} ${year}`))
+          .find((way) => readings.has(way));
+        const found = said === undefined ? [] : (readings.get(said) ?? []);
+        const whole = found.filter((work) => shortened(work) === said);
+        for (const work of whole.length > 0 ? whole : found) {
+          citing.get(work)?.add(page.path);
+        }
+      }
+    }
+  }
+  return citing;
+}
+
+function unplacedWorks(pages: Page[]): Find[] {
+  const sources = pages.find(({ path }) => path === SOURCES);
+  const entries = sources === undefined ? [] : entriesIn(sources);
+  const citing = citingIn(
+    entries.map(({ work }) => work),
+    pages.filter(({ path }) => path !== SOURCES && !path.startsWith(GENERATED)),
+  );
+  return entries.flatMap(({ work, line, named, bare }) => {
+    const cited = [...(citing.get(work) ?? [])];
+    return !bare && named.some((path) => cited.includes(path))
+      ? []
+      : [
+          {
+            path: SOURCES,
+            line,
+            says: `${work}: cited on ${cited.length > 0 ? cited.join(", ") : "no page"}`,
+          },
+        ];
+  });
 }
 
 function tooLong({ path, text }: Page, { pageBytes }: Limits): Find[] {
@@ -338,11 +416,10 @@ function notIndexed(pages: Page[]): Find[] {
 }
 
 export function worksIn(sources: string): Set<string> {
-  const works = [...sources.matchAll(/^- \*\*(.+?)\.\*\*/gm)].map(({ 1: work }) => shortened(work));
   return new Set(
-    works.flatMap((work) => {
-      const words = work.split(" ");
-      return words.slice(0, -1).map((_, from) => words.slice(from).join(" "));
+    sources.split("\n").flatMap((line) => {
+      const work = ENTRY.exec(line)?.[1];
+      return work === undefined ? [] : readingsOf(work);
     }),
   );
 }
@@ -371,6 +448,7 @@ export function judged(pages: Page[], known: Known, limits: Limits): Found {
     name: texts.flatMap((page) => unknownNames(page, known)),
     value: texts.flatMap((page) => wrongValues(page, known)),
     citation: nature.flatMap((page) => unlistedWorks(page, known)),
+    place: unplacedWorks(texts),
     count: nature.flatMap((page) => findsOf(page, COUNTED)),
     history: nature.flatMap((page) => findsOf(page, HISTORY)),
     chosen: marks.flatMap((page) => findsOf(page, CHOSEN)),
