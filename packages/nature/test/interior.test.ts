@@ -56,6 +56,27 @@ test("rock, iron and water worlds are as wide as published models make them", ()
   }
 });
 
+test("a body widens with its mass as the ice or the rock at its centre turns denser", () => {
+  for (const [shares, turns] of [
+    [icy(0, 1), 0.213e9],
+    [icy(0, 1), 0.6708e9],
+    [rocky(0), 23.83e9],
+  ] as const) {
+    let [low, high] = [1e20, 1e26];
+    for (let cut = 0; cut < 60; cut++) {
+      const middle = Math.sqrt(low * high);
+      [low, high] = solidOf(middle, shares).centre < turns ? [middle, high] : [low, middle];
+    }
+    const radii = Array.from(
+      { length: 201 },
+      (_, at) => solidOf(low * (1 + (at - 50) * 1e-5), shares).radius,
+    );
+    for (const [at, radius] of radii.slice(1).entries()) {
+      assert.ok(radius > radii[at], `${turns} Pa, ${at}: ${radii[at]} to ${radius}`);
+    }
+  }
+});
+
 test("the solid bodies of the Sun come out at their size", () => {
   const bodies: [name: string, mass: number, shares: ReturnType<typeof icy>, radius: number][] = [
     ["Venus", 4.86731e24, rocky(0.325), 6.0518e6],

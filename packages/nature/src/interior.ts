@@ -585,10 +585,10 @@ function shot(centre: number, parts: Part[], top: number): Shot {
   const reach = Math.sqrt(centre - top);
   let part = parts[0];
   let seat = 0;
-  let phase = phaseAt(part, centre);
+  let depth = reach * Math.sqrt(START);
+  let phase = phaseAt(part, centre - depth * depth);
   let now = part.phases[phase];
   let dense = read(now, centre);
-  let depth = reach * Math.sqrt(START);
   let radius = (depth * Math.sqrt(3 / (2 * Math.PI * GRAVITY))) / dense;
   let mass = (4 / 3) * Math.PI * dense * Real.pow(radius, 3);
   let turning = 0.4 * mass * Real.pow(radius, 2);
