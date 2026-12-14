@@ -46,9 +46,13 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 - Cite a work in the text by its authors and year, with "and others" for more than two. Add it to `docs/sources.md` in the same commit, in its present form: authors, year, title, where it was published, what is taken from it and where.
 - Counts over made systems are made only by `pnpm census`, in `docs/generated/`. Never write one in a page.
 - No history: a page says what is, never what was before or what changed. Git keeps it.
-- What is wrong and not mended is an issue; the page of its topic names the issue and the size of the gap.
+- What is wrong and not mended stands under Known wrong on the page of its topic, with the size of the gap. It is an issue too, named on that line, in these cases only:
+  - the gap is beyond the tolerance of the page;
+  - behavior is broken: a crash, a lost conservation, or an answer that hangs on the step, the order of work or the age read by more than the page allows;
+  - a test holds it as a todo.
+- One cause is one issue, however many places show it.
 - How close is close enough stands on the page of its topic with its source, and is wide where the model is young.
-- A step has one aim. What is found beside it goes to the open flaws and is not mended in that step.
+- A step has one aim. What is found beside it goes to Known wrong, and to an issue by the rule above, and is not mended in that step.
 - `pnpm run docs` holds this form: links, sizes, names of code, citations, counts and history. Its limits and the numbers allowed now are in `packages/nature/docs/limits.json`. A number only falls: `pnpm run docs --accept` lowers it, and it is never raised to pass. It only tells how many numbers are "chosen for play" or "unchecked": a new number is marked honestly, not left unmarked to keep them low.
 - Do not add other documents unless the user asks.
 

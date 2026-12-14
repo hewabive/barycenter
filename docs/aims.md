@@ -33,6 +33,6 @@ What the project wants, and how an agent judges its own work. The rules of the g
 
 ## How to work
 
-- One aim per step. What is found beside the step goes to the list of open flaws, not into the step.
+- One aim per step. What is found beside the step is written down by the rules of `AGENTS.md`, not mended in the step.
 - Test a cause before writing it down. Say what was not tested.
 - A test that guards a published fact or a conservation law is not loosened to pass.
