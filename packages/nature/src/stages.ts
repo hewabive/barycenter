@@ -1,7 +1,7 @@
 import { diskOf, leftOf } from "./disks.ts";
 import { radiusOf } from "./interior.ts";
-import { type Lot, RING_HEAT } from "./lots.ts";
-import { yearOf } from "./physics.ts";
+import { type Lot, RING_HEAT, SUBMOON_REST } from "./lots.ts";
+import { hillOf, yearOf } from "./physics.ts";
 import * as Real from "./real.ts";
 import { smooth } from "./spans.ts";
 import type { Beneath } from "./steam.ts";
@@ -102,19 +102,27 @@ export function worn(
   share: number,
   age: number,
   torn: Feed[],
+  around: number,
 ): Physics {
   const [rim] = lot.rim;
+  const { orbit, stretch, mass: own } = physics;
+  const hold = SUBMOON_REST * hillOf(orbit * (1 - stretch), own, around);
   const whole = smooth(MOON_FROM, 1, share);
   const worst = hottest.get(physics) ?? physics.heat;
   const lasting =
     rim !== undefined &&
     whole > 0 &&
     rim.inner >= RING_CLEAR * physics.radius &&
+    rim.inner < hold &&
     worst <= (rim.ice > RING_ICY ? ICE_LOST : RING_HEAT);
   if (!lasting) {
     return physics.disks.length === 0 ? physics : { ...physics, disks: [] };
   }
-  const year = yearOf(rim.outer, physics.mass);
+  const outer = Math.min(rim.outer, hold);
+  const within =
+    (Real.pow(outer, 2) - Real.pow(rim.inner, 2)) /
+    (Real.pow(rim.outer, 2) - Real.pow(rim.inner, 2));
+  const year = yearOf(outer, physics.mass);
   const broken = lot.breaks.map((at): Feed => ({ at, mass: rim.mass, wreck: "break" }));
   const fed = [...broken, ...torn].filter(({ at }) => at <= age);
   const mass = fed.reduce(
@@ -125,8 +133,8 @@ export function worn(
     (latest, feed) => (latest === null || feed.at > latest.at ? feed : latest),
     null,
   );
-  const disk = diskOf(rim.inner, rim.outer, rim.ice, {
-    mass: mass * whole,
+  const disk = diskOf(rim.inner, outer, rim.ice, {
+    mass: mass * whole * within,
     since: age - (last?.at ?? 0),
     lasts: lot.wear,
     wreck: last?.wreck ?? null,

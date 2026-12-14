@@ -1,12 +1,18 @@
-import { type Encounters, encountersOf, massOf, type Planet, sizeOf } from "../src/encounters.ts";
+import {
+  type Encounters,
+  encountersOf,
+  massOf,
+  type Planet,
+  sizeOf,
+  unheldIn,
+} from "../src/encounters.ts";
 import { type Forming, formingOf } from "../src/forming.ts";
 import { trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, SUN_MASS, YEAR } from "../src/physics.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, YEAR } from "../src/physics.ts";
 import { type Disk, type Host, type Kept, SUN, sunOf, unseen } from "./seen.ts";
 
 const CHAIN = { least: 1, within: 1, members: 3 };
-const UNSETTLED_HELD: [suns: number, seed: number][] = [[0.1, 49]];
 
 export interface Moduled {
   disk: Disk;
@@ -42,12 +48,6 @@ function chainOf(made: Forming): number[] {
   return best.length >= CHAIN.members ? best : [];
 }
 
-function heldUnsettled(seed: number, host: Host): boolean {
-  return UNSETTLED_HELD.some(
-    ([suns, held]) => held === seed && Math.abs(host.mass / (suns * SUN_MASS) - 1) < 1e-9,
-  );
-}
-
 export function moduledOf(seed: number, host: Host = SUN): Moduled {
   const { cloud, metals, gas } = sunOf(seed, host);
   const luck = seed + 1;
@@ -79,7 +79,8 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
     drawn: after.drawn.map(({ planet, time }) => ({ ...keptOf(planet), time: time / YEAR })),
     joined: after.encounters.reduce((sum, { joined }) => sum + joined.length, 0),
     events: after.encounters.length,
-    unsettled: heldUnsettled(seed, host) ? 0 : after.unsettled,
+    unsettled: unheldIn(after.encounters).length,
+    uncrossed: after.uncrossed,
     unstirred: after.unstirred,
     excess: (made.budget.held + made.budget.vapour) / made.budget.began - 1,
     solids: {

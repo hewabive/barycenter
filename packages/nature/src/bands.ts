@@ -244,6 +244,7 @@ const MOVING = 0.01;
 export const VAPOR_STILL = 170;
 const FROZEN_LEAST = 0.95;
 const SCANT = 1e-9;
+const FILM_LEAST = 1e-12;
 const EXCHANGED = 5e-3;
 const SENSED = 0.1;
 const VOLATILE = 1e-2;
@@ -745,6 +746,10 @@ export function freezingOf(salt: number): number {
 
 export function activityOf(salt: number): number {
   return Real.exp(-FUSION * (1 / freezingOf(salt) - 1 / FREEZING));
+}
+
+export function fallenOf(water: number, steam: number): number {
+  return water - steam > FILM_LEAST * water ? water - steam : 0;
 }
 
 export function saltinessOf(salt: number, liquid: number): number {
@@ -2146,7 +2151,7 @@ function banded(
   const bright = climate.bright ?? BRIGHT_AIR;
   const area = 4 * Math.PI * Real.pow(place.radius, 2);
   const steam = ((climate.gases[WATER] ?? 0) * air * area) / given.pull;
-  const liquid = Math.max(0, place.water - steam);
+  const liquid = fallenOf(place.water, steam);
   const deck = given.deck ?? 0;
   const wettable = thick && light < boilsAt(given) && mean < CRITICAL;
   const sea = wettable ? coverOf(liquid, place.mass, place.radius, place.rise) : 0;

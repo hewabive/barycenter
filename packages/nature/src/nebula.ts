@@ -276,12 +276,45 @@ export function corotationOf(mass: number, turn = TURN): number {
   return Real.cbrt((GRAVITY * mass * turn * turn) / (4 * Math.PI * Math.PI));
 }
 
+const risenOf = (share: number) => (share > 1 ? share : 0);
+
 function beyondOf(near: number, share: number): number {
-  return Real.exp(-near) - 2 * Math.sqrt(Math.PI * share) * cumulativeOf(-Math.sqrt(2 * near));
+  const risen = risenOf(share);
+  if (risen === 0) {
+    return Real.exp(-near) - 2 * Math.sqrt(Math.PI * share) * cumulativeOf(-Math.sqrt(2 * near));
+  }
+  let fraction = near + 2 * INTEGRAL_TERMS + 0.5;
+  for (let index = INTEGRAL_TERMS; index >= 1; index--) {
+    fraction = near + 2 * index - 1.5 - (index * (index - 0.5)) / fraction;
+  }
+  return Real.exp(risen - near) * (1 - Math.sqrt(share * near) / fraction);
 }
 
-export function taperedOf(share: number): number {
-  return beyondOf(share, share);
+function surfacingOf(
+  { mass, radius, spreading }: Pick<GasDisk, "mass" | "radius" | "spreading">,
+  inner: number,
+): GasDisk["surfaceAt"] {
+  const spread = { time: Number.NaN, span: 1, power: 1, risen: 0, tapered: 1 };
+  const spreadAt = (time: number) => {
+    if (time !== spread.time) {
+      spread.time = time;
+      spread.span = 1 + Math.max(0, time) / spreading;
+      spread.power = Real.pow(spread.span, 1.5);
+      const share = inner / (radius * spread.span);
+      spread.risen = risenOf(share);
+      spread.tapered = beyondOf(share, share);
+    }
+    return spread;
+  };
+  return (orbit, time) => {
+    const { span, power, risen, tapered } = spreadAt(time);
+    const near = orbit / radius;
+    return (
+      ((mass * Real.exp(risen - near / span)) /
+        (2 * Math.PI * Real.pow(radius, 2) * near * power)) *
+      ((1 - Math.sqrt(inner / orbit)) / tapered)
+    );
+  };
 }
 
 export function bornWithinOf(disk: GasDisk, orbit: number): number {
@@ -292,7 +325,7 @@ export function bornWithinOf(disk: GasDisk, orbit: number): number {
     return disk.mass;
   }
   const share = disk.inner / disk.radius;
-  return disk.mass * (1 - beyondOf(orbit / disk.radius, share) / taperedOf(share));
+  return disk.mass * (1 - beyondOf(orbit / disk.radius, share) / beyondOf(share, share));
 }
 
 export function heightOf(heat: number, orbit: number, mass: number): number {
@@ -518,16 +551,7 @@ export function gasDiskOf(
   const fed = (span: number) => mass / (2 * spreading * Real.pow(span, 1.5));
   const end = shedEndOf(star, { mass, radius, spreading, light: cloud.crowd.light });
   const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
-  const spread = { time: Number.NaN, span: 1, power: 1, tapered: 1 };
-  const spreadAt = (time: number) => {
-    if (time !== spread.time) {
-      spread.time = time;
-      spread.span = stretched(time);
-      spread.power = Real.pow(spread.span, 1.5);
-      spread.tapered = taperedOf(inner / (radius * spread.span));
-    }
-    return spread;
-  };
+  const surfaceAt = surfacingOf({ mass, radius, spreading }, inner);
   const feedAt = (time: number) => (time < end ? fed(stretched(time)) : 0);
   const heater = heaterOf(star.mass, metals, VISCOSITY, inner);
   const heatsAt = (time: number) => heater(star.glow(time), feedAt(time));
@@ -541,17 +565,8 @@ export function gasDiskOf(
     end,
     massAt: (time) => (time < end ? mass / Math.sqrt(stretched(time)) : 0),
     feedAt,
-    surfaceAt: (orbit, time) => {
-      if (time >= end || orbit <= inner || orbit > rim) {
-        return 0;
-      }
-      const { span, power, tapered } = spreadAt(time);
-      const near = orbit / radius;
-      return (
-        ((mass * Real.exp(-near / span)) / (2 * Math.PI * Real.pow(radius, 2) * near * power)) *
-        ((1 - Math.sqrt(inner / orbit)) / tapered)
-      );
-    },
+    surfaceAt: (orbit, time) =>
+      time >= end || orbit <= inner || orbit > rim ? 0 : surfaceAt(orbit, time),
     surfaceFallAt: (orbit, time) => {
       const root = Math.sqrt(inner / Math.max(orbit, inner));
       return 1 + orbit / (radius * stretched(time)) - (root < 1 ? root / (2 * (1 - root)) : 0);
@@ -562,9 +577,9 @@ export function gasDiskOf(
   };
 }
 
-const thinningOf = (edge: number, orbit: number) => {
+const thinningFallOf = (edge: number, orbit: number) => {
   const root = Math.sqrt(edge / Math.max(orbit, edge));
-  return { left: 1 - root, fall: root < 1 ? root / (2 * (1 - root)) : 0 };
+  return root < 1 ? root / (2 * (1 - root)) : 0;
 };
 
 export function windowOf(disk: GasDisk, near: number, far: number, closing: number): GasDisk {
@@ -574,15 +589,7 @@ export function windowOf(disk: GasDisk, near: number, far: number, closing: numb
   if (inner === disk.inner && rim === disk.rim && end === disk.end) {
     return disk;
   }
-  const last = { time: Number.NaN, kept: 1 };
-  const kept = (time: number) => {
-    if (time !== last.time) {
-      const span = disk.radius * (1 + Math.max(0, time) / disk.spreading);
-      last.time = time;
-      last.kept = taperedOf(disk.inner / span) / taperedOf(inner / span);
-    }
-    return last.kept;
-  };
+  const surfaceAt = inner === disk.inner ? disk.surfaceAt : surfacingOf(disk, inner);
   return {
     ...disk,
     inner,
@@ -590,19 +597,11 @@ export function windowOf(disk: GasDisk, near: number, far: number, closing: numb
     end,
     massAt: (time) => (time < end ? disk.massAt(time) : 0),
     feedAt: (time) => (time < end ? disk.feedAt(time) : 0),
-    surfaceAt: (orbit, time) => {
-      if (time >= end || orbit <= inner || orbit > rim) {
-        return 0;
-      }
-      const surface = disk.surfaceAt(orbit, time);
-      return inner === disk.inner
-        ? surface
-        : (surface * thinningOf(inner, orbit).left * kept(time)) /
-            thinningOf(disk.inner, orbit).left;
-    },
+    surfaceAt: (orbit, time) =>
+      time >= end || orbit <= inner || orbit > rim ? 0 : surfaceAt(orbit, time),
     surfaceFallAt: (orbit, time) =>
       disk.surfaceFallAt(orbit, time) +
-      thinningOf(disk.inner, orbit).fall -
-      thinningOf(inner, orbit).fall,
+      thinningFallOf(disk.inner, orbit) -
+      thinningFallOf(inner, orbit),
   };
 }

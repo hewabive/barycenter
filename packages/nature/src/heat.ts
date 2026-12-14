@@ -1503,7 +1503,10 @@ export function warmthOf(
     sweeping: stone?.sweeping ?? 0,
     metamorphosing: stone?.metamorphosing ?? 0,
     beneath: stone?.beneath ?? null,
-    given: vent === undefined || stone === null ? null : givenOf(vent, stone.venting),
+    given:
+      vent === undefined || stone === null
+        ? null
+        : givenOf({ carbon: vent.carbon, redox: vent.redoxNow }, stone.venting),
     past: (stone?.past ?? []).map((era) => ({
       ...era,
       given: vent === undefined ? null : givenOf(vent, era.venting),

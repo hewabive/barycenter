@@ -18,7 +18,7 @@ Tests: `packages/nature/test/nebula.test.ts`.
 - Its gas is then the similarity solution Hartmann and others (1998, their equations 33 to 36) give: its mass falls as one over the root of one plus the age over the viscous time, and what it loses falls onto its star.
 - Its inner edge is the orbit that turns with its star while the star holds its disk. That turn is drawn for each star from a stream of its own, log-normal about 4.7 days, 0.31 of a power of ten wide and none under 0.77 days, from the stars of NGC 2264 with disks (Emsenhuber and others 2021, their section 3.5, after Venuti and others 2017), alike at every mass (Burn and others 2021, their section 2.3.3). A made system reads its end and what it passes on, not its edge.
 - The day a made Sun has then ([star-day](star-day.md)) is 2.5 days on the mean at a million years and 1.8 at three, 0.16 of a power of ten wide, so the two turns differ.
-- Its surface thins to nought at that edge by one less the root of the edge over the distance (Emsenhuber and others 2021a, their equation 13), the rest raised to keep its mass (derived here).
+- Its surface thins to nought at that edge by one less the root of the edge over the distance (Emsenhuber and others 2021a, their equation 13), the rest raised to keep its mass (derived here). The share past an edge of more than one radius is found from the continued fraction of the incomplete gamma function of a half, scaled by the fall of the gas to that edge (`beyondOf`; derived here), as a difference of two tails leaves no digits there.
 - Its winds end it ([disk-winds](disk-winds.md)), and none lasts past ten million years, beyond which Winter and others (2020) take it that the star ends its disk.
 
 ## Its life and mass

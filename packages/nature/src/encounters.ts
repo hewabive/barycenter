@@ -57,7 +57,7 @@ export interface Encounters {
   fallen: Planet[];
   drawn: Drawn[];
   encounters: Encounter[];
-  unsettled: number;
+  uncrossed: number;
   unstirred: number;
 }
 
@@ -83,6 +83,7 @@ const STRETCH_MOST = 0.99;
 const SPREAD_MOST = 40;
 const HALVINGS = 80;
 const SETTLED = 1e-12;
+const HELD = 1e-9;
 const EVENTS_MOST = 400;
 const LAPLACE_POINTS = 512;
 const SWEEPS = 60;
@@ -548,6 +549,26 @@ const plus = (one: Totals, two: Totals): Totals => ({
   momentum: one.momentum + two.momentum,
 });
 
+export function unheldIn(encounters: Encounter[]): Encounter[] {
+  return encounters.filter(({ before, after, out, star, heat }) => {
+    const held = plus(plus(after, out), plus(star, { ...NONE, energy: heat }));
+    return (["mass", "energy", "momentum"] as const).some(
+      (kind) => !(Math.abs(before[kind] - held[kind]) <= HELD * Math.abs(before[kind])),
+    );
+  });
+}
+
+type Place = Pick<Planet, "orbit" | "stretch" | "tilt">;
+
+const placesOf = (planets: Planet[]): Place[] =>
+  planets.map(({ orbit, stretch, tilt }) => ({ orbit, stretch, tilt }));
+
+function putBack(planets: Planet[], places: Place[]): void {
+  for (const [index, planet] of planets.entries()) {
+    Object.assign(planet, places[index]);
+  }
+}
+
 export interface Grown {
   bodies: Pick<Formed, "solids" | "gas" | "gathered" | "seeds" | "orbit">[];
   end: number;
@@ -573,7 +594,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   const fallen: Planet[] = [];
   const drawn: Drawn[] = [];
   const encounters: Encounter[] = [];
-  let unsettled = 0;
+  const uncrossed = new Set<string>();
   let unstirred = 0;
   let time = forming.end;
   const { track } = setup;
@@ -641,7 +662,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     kept: Planet[],
     lost: { out: Planet[]; down: Planet[]; slack: Planet | undefined; joined: Joining[] },
     fresh: Planet[] = kept,
-  ) => {
+  ): boolean => {
     const surface = setup.surfaceAt(time);
     let out = NONE;
     let onto = NONE;
@@ -663,23 +684,25 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       const freed = momentum - totalsOf(kept, star).momentum;
       out = plus(out, { mass: massOf(lost.slack), energy: 0, momentum: freed });
       thrown.push(lost.slack);
+    } else if (kept.length === 0) {
+      onto = plus(onto, { mass: 0, energy: 0, momentum });
     } else {
-      const drawn = kept.map(({ orbit, stretch, tilt }) => ({ orbit, stretch, tilt }));
+      const drawn = placesOf(kept);
       if (!settle(kept, energy, momentum, star)) {
-        if (lost.down.length > 0 && kept.length > 0 && energy < 0) {
-          for (const [index, planet] of kept.entries()) {
-            Object.assign(planet, drawn[index]);
-          }
-          const factor = totalsOf(kept, star).energy / energy;
-          for (const planet of kept) {
-            planet.orbit *= factor;
-          }
-          const spun = momentum - totalsOf(kept, star).momentum;
-          onto = plus(onto, { mass: 0, energy: 0, momentum: spun });
-        } else {
-          unsettled++;
+        if (lost.down.length === 0 || energy >= 0) {
+          return false;
         }
+        putBack(kept, drawn);
+        const factor = totalsOf(kept, star).energy / energy;
+        for (const planet of kept) {
+          planet.orbit *= factor;
+        }
+        const spun = momentum - totalsOf(kept, star).momentum;
+        onto = plus(onto, { mass: 0, energy: 0, momentum: spun });
       }
+    }
+    if (kept.length === 0) {
+      onto = plus(onto, { mass: 0, energy, momentum: 0 });
     }
     for (const planet of fresh) {
       since.set(planet.id, time);
@@ -704,7 +727,10 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     planets = [...planets.filter(({ id }) => !gone.has(id)), ...kept].sort(
       (one, two) => one.orbit - two.orbit,
     );
+    return true;
   };
+  const arrangedOf = (low: Planet, high: Planet) =>
+    `${low.id}:${high.id}:${since.get(low.id)}:${since.get(high.id)}`;
   const zoneOf = (giant: Planet) => {
     const hill = Real.cbrt(massOf(giant) / (3 * star)) * giant.orbit;
     return [
@@ -743,6 +769,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         (giant.orbit * (1 + giant.stretch) >= near && giant.orbit * (1 - giant.stretch) <= far),
     );
     const before = totalsOf(group, star);
+    const places = placesOf(group);
     const joined: Joining[] = [];
     let kept: Planet[];
     let slack: Planet | undefined;
@@ -839,12 +866,12 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       field,
       planets.filter((planet) => !giants.includes(planet)),
     );
-    close(true, [...group, ...down], group, plus(before, totalsOf(down, star)), kept, {
-      out: [],
-      down,
-      slack,
-      joined,
-    });
+    const total = plus(before, totalsOf(down, star));
+    const lost = { out: [], down, slack, joined };
+    if (!close(true, [...group, ...down], group, total, kept, lost)) {
+      putBack(group, places);
+      uncrossed.add(arrangedOf(low, high));
+    }
   };
   const smallCross = (pair: Planet[], giants: Set<Planet>) => {
     let [first, last] = pair.map((planet) => planets.indexOf(planet)).sort((one, two) => one - two);
@@ -868,6 +895,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     const crossing = planets.slice(first, last + 1);
     const group = [planets[first - 1], ...crossing, planets[last + 1]].filter(small);
     const before = totalsOf(group, star);
+    const places = placesOf(group);
     const ranked = [...crossing].sort((one, two) => massOf(two) - massOf(one));
     const [heaviest, second] = ranked;
     const excited = new Map(
@@ -905,7 +933,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
           break;
         }
       }
-      const states = kept.map(({ orbit, stretch, tilt }) => ({ orbit, stretch, tilt }));
+      const drawn = placesOf(kept);
       const { planet, joining } = joinOf(chosen[0], chosen[1], next, star, random);
       const merged = [...kept.filter((one) => one !== chosen[0] && one !== chosen[1]), planet];
       const lost = down.reduce((sum, one) => plus(sum, fallOf(one, star, surface)), NONE);
@@ -921,12 +949,13 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         joined.push(joining);
         kept = merged;
       } else {
-        for (const [index, one] of kept.entries()) {
-          Object.assign(one, states[index]);
-        }
+        putBack(kept, drawn);
       }
     }
-    close(false, group, [], before, kept, { out: [], down, slack, joined });
+    if (!close(false, group, [], before, kept, { out: [], down, slack, joined })) {
+      putBack(group, places);
+      uncrossed.add(arrangedOf(low, high));
+    }
   };
   const stirred = new Set<string>();
   const stir = (giants: Planet[]) => {
@@ -934,7 +963,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       const zone = zoneOf(giant);
       const reached = planets.filter((planet) => !giants.includes(planet) && inZone(planet, zone));
       for (const planet of reached) {
-        const key = `${giant.id}:${planet.id}:${since.get(giant.id)}:${since.get(planet.id)}`;
+        const key = arrangedOf(giant, planet);
         if (stirred.has(key)) {
           continue;
         }
@@ -958,14 +987,12 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
           );
           continue;
         }
-        const states = touched.map(({ orbit, stretch, tilt }) => ({ orbit, stretch, tilt }));
+        const places = placesOf(touched);
         planet.stretch = stretch;
         planet.tilt = stretch / 2;
         planet.orbit /= 1 - stretch;
         if (!settle([giant, planet], before.energy, before.momentum, star)) {
-          for (const [index, one] of touched.entries()) {
-            Object.assign(one, states[index]);
-          }
+          putBack(touched, places);
           stirred.add(key);
           unstirred++;
           continue;
@@ -979,7 +1006,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
           { out: [], down: [], slack: undefined, joined: [] },
           [planet],
         );
-        stirred.add(`${giant.id}:${planet.id}:${since.get(giant.id)}:${since.get(planet.id)}`);
+        stirred.add(arrangedOf(giant, planet));
       }
     }
   };
@@ -991,7 +1018,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     const consider = (low: Planet, high: Planet, alone: boolean, among: boolean) => {
       const start = Math.max(since.get(low.id) ?? 0, since.get(high.id) ?? 0);
       const crossing = crossingOf(low, high, star);
-      if (alone && crossing > 0) {
+      if ((alone && crossing > 0) || uncrossed.has(arrangedOf(low, high))) {
         return;
       }
       const at = Math.max(time, start + crossing * spreadOf(low, high, start));
@@ -1029,5 +1056,13 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     }
   }
   while (drawnBy(age)) {}
-  return { bodies: planets, ejected, fallen, drawn, encounters, unsettled, unstirred };
+  return {
+    bodies: planets,
+    ejected,
+    fallen,
+    drawn,
+    encounters,
+    uncrossed: uncrossed.size,
+    unstirred,
+  };
 }

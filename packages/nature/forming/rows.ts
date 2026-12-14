@@ -1257,6 +1257,15 @@ export function conservedOf(found: Disk[]): Conserved[] {
       count: found.filter((disk) => disk.cut).length,
       says: "disks that reach their limit of steps before their gas ends",
     },
+    ...(found.some(({ uncrossed }) => uncrossed !== undefined)
+      ? [
+          {
+            id: "uncrossed",
+            count: found.filter(({ uncrossed }) => (uncrossed ?? 0) > 0).length,
+            says: `disks with a crossing that leaves its bodies as they were, since no orbits of theirs hold its energy and angular momentum: ${found.reduce((sum, { uncrossed }) => sum + (uncrossed ?? 0), 0)} crossings`,
+          },
+        ]
+      : []),
     ...(found.some(({ unstirred }) => unstirred !== undefined)
       ? [
           {

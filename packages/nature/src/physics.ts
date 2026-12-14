@@ -2501,7 +2501,7 @@ export function floodedOf(physics: Physics): number {
   if (bands === undefined || wrapped(physics)) {
     return seaCover(physics);
   }
-  return bands.open > 0 || physics.ice < ICY_SHARE ? bands.flooded : 0;
+  return bands.wet > 0 || physics.ice < ICY_SHARE ? bands.flooded : 0;
 }
 
 export function iceOf(physics: Physics): number {

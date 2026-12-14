@@ -41,7 +41,7 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 
 ### G6 Oxygen of the mantle (`redoxOf`, `REDOX`)
 
-- Each body inside the frost line draws it from its own stream, evenly 2 decades below to 4 above the iron–wüstite buffer, the span Ortenzi and others (2020, Figure 1) follow (chosen for play). Its gas later reads the ferric iron its books add (`sinks.md` O8, `oxygen.md` O1; Wordsworth and others 2018; Krissansen-Totton and others 2021, equations 16 and 19).
+- Each body inside the frost line draws it from its own stream, evenly 2 decades below to 4 above the iron–wüstite buffer, the span Ortenzi and others (2020, Figure 1) follow (chosen for play). Its gas later reads, and the generator shows (`redoxNow`), the ferric iron its books add (`sinks.md` O8, `oxygen.md` O1; Wordsworth and others 2018; Krissansen-Totton and others 2021, equations 16 and 19).
 - The Earth's mantle melts lie at the quartz–fayalite–magnetite buffer (Cottrell and Kelley 2011), 3.5 above the iron–wüstite one at 1473 K (Wogan and Catling 2020; Hirschmann 2021).
 
 ### G7 Gas split by that oxygen (`givenOf`)
@@ -76,7 +76,6 @@ Elsewhere:
 - Under a still lid steps a quarter as long move the mantle five Earths pass by 6 percent and the melt of an Earth at 3.16 billion years by a quarter (E11). Issue #61.
 - The Moon makes a hundred times the crust its maria hold, 10^7 km³, a hundred times as fast as they came, some 0.01 km³ a year (E5; solar sheet M5). Issue #62.
 - A free Venus of 3.36 oceans melts some hundreds of km³ a year to 133 million years, about 10^24 kg in all (computed here), where its argon gives some 5, at most 10 (Wordsworth and others 2018, section 5). Issue #339.
-- The gas shown (`warmthOf`) reads the laid redox, not the books' (G6). Issue #280.
 - Under plates the crust stands for the ocean crust, all of the melt, with no continents: an Earth of the card holds 1.45·10^22 kg of it (computed here), about 2.4 times the 6·10^21 kg of the Earth's ocean crust (Kite and others 2009), as it makes 1.26 to 1.45 times the crust published a year (G4); it is 9.9 km thick, under the 12 above.
 
 ## Left out

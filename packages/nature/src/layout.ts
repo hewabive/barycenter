@@ -14,7 +14,13 @@ import { metalsOf } from "./cloud.ts";
 import { coldOf } from "./cold.ts";
 import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
 import type { Zone } from "./drafts.ts";
-import { type Encounters, encountersOf, massOf, type Planet } from "./encounters.ts";
+import {
+  type EncounterSetup,
+  type Encounters,
+  encountersOf,
+  massOf,
+  type Planet,
+} from "./encounters.ts";
 import { type Belt, type Forming, formingOf } from "./forming.ts";
 import { trackOf } from "./infall.ts";
 import { type Lot, leftBy, lotOf, type Made } from "./lots.ts";
@@ -290,28 +296,28 @@ export function leaningOf(random: Random): Leaning {
 }
 
 export function leanedOf(
-  kept: Leaner[],
+  laid: Leaner[],
   grown: number,
   laidBlock: Plane | undefined,
   scattered: boolean,
   around: number | null,
 ): { leaned: Leaned[]; giant: number } {
-  if (kept.length < 2 || grown === 0) {
-    return { leaned: kept.map(() => ({ lean: 0, turn: 0, by: "disk" })), giant: -1 };
+  if (laid.length < 2 || grown === 0) {
+    return { leaned: laid.map(() => ({ lean: 0, turn: 0, by: "disk" })), giant: -1 };
   }
-  const heft = kept.reduce((sum, { physics }) => sum + physics.mass, 0);
+  const heft = laid.reduce((sum, { physics }) => sum + physics.mass, 0);
   const budget =
     PLANE_BUDGET *
-    Math.min(...kept.slice(1).map((outer, at) => touching(kept[at].physics, outer.physics)));
-  const giant = kept.findIndex(({ physics }) => physics.mass >= GIANT_LEAST);
+    Math.min(...laid.slice(1).map((outer, at) => touching(laid[at].physics, outer.physics)));
+  const giant = laid.findIndex(({ physics }) => physics.mass >= GIANT_LEAST);
   const block =
     scattered || giant < 1 || laidBlock === undefined
       ? null
       : { ...laidBlock, slant: grown * laidBlock.slant };
   const reach =
-    around === null || scattered ? Number.POSITIVE_INFINITY : kept[0].physics.orbit / around;
+    around === null || scattered ? Number.POSITIVE_INFINITY : laid[0].physics.orbit / around;
   const near = reach < NEAR_REACH;
-  const poles = kept.map(({ physics, pitch, leaning, own: given }, at) => {
+  const poles = laid.map(({ physics, pitch, leaning, own: given }, at) => {
     const { scatter, close } = leaning;
     const turn = given?.node ?? leaning.turn;
     const shared = Real.acos(
@@ -328,7 +334,7 @@ export function leanedOf(
   const spin = normalize(
     poles.reduce(
       (sum, pole, at) => {
-        const moment = momentOf(kept[at].physics);
+        const moment = momentOf(laid[at].physics);
         return {
           x: sum.x + moment * pole.x,
           y: sum.y + moment * pole.y,
@@ -751,6 +757,23 @@ export function raisedOf(zone: Zone, made: Forming, after: Encounters): Raised[]
   });
 }
 
+export function hostingOf({
+  centre: { mass },
+  stars,
+  pair,
+  cloud,
+}: Pick<Zone, "centre" | "stars" | "pair" | "cloud">): Pick<
+  EncounterSetup,
+  "star" | "surfaceAt" | "track"
+> {
+  const metals = metalsOf(cloud);
+  return {
+    star: mass,
+    surfaceAt: (time) => Math.max(...stars.map((star) => lifeIn(star, metals, time).radius)),
+    ...(pair ? {} : { track: trackOf(mass, null, metals) }),
+  };
+}
+
 function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   const { world } = dice;
   const mass = zone.centre.mass;
@@ -758,21 +781,15 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   if (!(gas.rim > gas.inner)) {
     return null;
   }
-  const key = [world, dice.zone, mass, prime, gas.inner, gas.rim, gas.end].join(" ");
+  const stars = zone.stars.join("+");
+  const key = [world, dice.zone, stars, prime, gas.inner, gas.rim, gas.end].join(" ");
   const known = runs.get(key);
   if (known !== undefined) {
     return known;
   }
-  const metals = metalsOf(zone.cloud);
   const luck = zonedOf(world, dice.zone, ZONE_DRAWS.module);
   const made = formingOf(gas, mass, zone.cloud, { luck });
-  const after = encountersOf(made, {
-    star: mass,
-    age: prime,
-    luck,
-    surfaceAt: (time) => lifeIn(mass, metals, time).radius,
-    track: trackOf(mass, null, metals),
-  });
+  const after = encountersOf(made, { ...hostingOf(zone), age: prime, luck });
   const run: Run = {
     formed: solidsIn(made.bodies),
     belts: made.belts.map((belt) => ({ ...belt, gathered: [] })),

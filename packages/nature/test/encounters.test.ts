@@ -12,6 +12,8 @@ import {
   massOf,
   type Planet,
   secularOf,
+  totalsOf,
+  unheldIn,
 } from "../src/encounters.ts";
 import { trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
@@ -84,8 +86,8 @@ test("the time to cross follows Zhou and others 2007, scaled by the period at th
 
 const balanced = (runs: Encounters[]) => {
   let events = 0;
-  for (const { encounters, ejected, fallen, unsettled } of runs) {
-    assert.equal(unsettled, 0);
+  for (const { encounters, ejected, fallen } of runs) {
+    assert.deepEqual(unheldIn(encounters), []);
     assert.equal(
       encounters.reduce((sum, { ejected: out }) => sum + out.length, 0),
       ejected.length,
@@ -123,6 +125,38 @@ test("mass, energy and angular momentum balance on every encounter, with what le
     return bodies.sort((one, two) => one.orbit - two.orbit);
   });
   assert.ok(balanced(runs) > 200);
+});
+
+const UNCROSSED = [
+  { luck: 292943, laid: "271@1.16 780@1.4 262@1.83 1010@2.21 382@2.94" },
+  { luck: 35968, laid: "623@0.571 245@0.731 1070@0.881 795@1.18 949@1.53 1190@2.03 339@2.73" },
+  { luck: 76368, laid: "538@0.527 714@0.668 1150@0.864 734@1.16 1140@1.5 261@2.02 550@2.44" },
+];
+
+test("a crossing of giants that no orbits can settle leaves them on the orbits they had", () => {
+  for (const { luck, laid } of UNCROSSED) {
+    const bodies = laid.split(" ").map((body) => {
+      const [earths, orbit] = body.split("@").map(Number);
+      return giant(earths * EARTH_MASS, orbit * AU);
+    });
+    const run = encountersOf(
+      { bodies, end: 0 },
+      { star: SUN_MASS, age: AGE, luck, surfaceAt: () => SUN_RADIUS },
+    );
+    assert.equal(run.uncrossed, 1, `luck ${luck}`);
+    assert.ok(balanced([run]) > 0);
+    const left = totalsOf(run.bodies, SUN_MASS);
+    for (const { out, star, heat } of run.encounters) {
+      left.mass += out.mass + star.mass;
+      left.energy += out.energy + star.energy + heat;
+      left.momentum += out.momentum + star.momentum;
+    }
+    const round = bodies.map((body, id) => ({ ...body, id, stretch: 0, tilt: 0 }));
+    const start = totalsOf(round, SUN_MASS);
+    for (const kind of ["mass", "energy", "momentum"] as const) {
+      assert.ok(Math.abs(left[kind] / start[kind] - 1) < 1e-8, `luck ${luck}, ${kind}`);
+    }
+  }
 });
 
 test("every encounter after the gas holds energy and angular momentum on made Sun disks", () => {

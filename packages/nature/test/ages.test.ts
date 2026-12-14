@@ -209,6 +209,23 @@ test("a system is the same at every age, less what its star and its tides took",
   assert.deepEqual([...outward], OUTWARD, "moved out past the trim of their stretch");
 });
 
+test("a planet lost from its zone changes the lean of no other", () => {
+  let lost = 0;
+  for (const seed of SEEDS) {
+    const [young, old] = [1, 12.5].map((age) =>
+      surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) }).bodies.filter(
+        ({ slanted }) => slanted !== null && slanted.by !== "cycles",
+      ),
+    );
+    const then = new Map(young.map(({ name, slanted }) => [name, slanted]));
+    for (const { name, slanted } of old) {
+      assert.deepEqual(slanted, then.get(name) ?? slanted, `seed ${seed}, ${name}`);
+    }
+    lost += young.length - old.length;
+  }
+  assert.ok(lost > 0, `${lost}`);
+});
+
 test("the tide of a star gives a planet on a very oval orbit no angular momentum past the trim of its stretch", () => {
   const at = (age: number) =>
     surveySystem(130, { star: SUN_MASS, age: sunAt(130, age * GIGAYEAR) }).bodies;

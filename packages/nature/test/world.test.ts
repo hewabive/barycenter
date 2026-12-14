@@ -88,7 +88,6 @@ test("a system has one star at its root and others around it", () => {
 });
 
 const PUFFED = ["seed 10, Vinoa", "seed 10, Taa"];
-const WIDE_RINGED = ["seed 24, Aris"];
 
 test("the physics of every body holds together", () => {
   for (const { label: world, system } of sketches()) {
@@ -136,8 +135,7 @@ test("the physics of every body holds together", () => {
         } else if (body.parent !== null && !starborn(physics)) {
           const pull = system.bodies[body.parent].physics.mass;
           assert.ok(disk.outer < rocheOf(physics.radius, density, 900), label);
-          const near = disk.outer < 0.34 * hillOf(physics.orbit, physics.mass, pull);
-          assert.ok(near || WIDE_RINGED.includes(label), label);
+          assert.ok(disk.outer < 0.34 * hillOf(physics.orbit, physics.mass, pull), label);
           assert.ok(disk.depth < 1e3, `${label}: ${disk.depth}`);
           assert.ok(disk.gas === 0 && (disk.depth >= 2e-3 || !grown), label);
           const deep = disk.height * Math.sqrt(disk.inner * disk.outer);
@@ -191,15 +189,14 @@ test("Vinoa of seed 10 is denser than 50 kg/m³", {
   const density = densityOf(vinoa.physics.mass, vinoa.physics.radius);
   assert.ok(density > 50, `${density}`);
 });
-test("the ring of a body lies within 0.34 of its Hill radius where it circles now", {
-  todo: "Aris of seed 24, 0.0158 Earths at 0.0299 AU round a star of 0.701 Suns, holds a ring to 4.934e6 m, past 0.34 of its Hill radius, 4.301e6 m: issue #342, rings.md, Known wrong",
-}, () => {
+test("the ring of a body its star drew in ends at 0.33 of its Hill radius where it circles now", () => {
   const system = sketched(24, { star: null });
   const aris = system.bodies.find((body) => body.name === "Aris");
   assert.ok(aris !== undefined && aris.parent !== null);
-  const { orbit, mass, disks } = aris.physics;
-  const pull = system.bodies[aris.parent].physics.mass;
-  assert.ok(disks.every((disk) => disk.outer < 0.34 * hillOf(orbit, mass, pull)));
+  const { orbit, stretch, mass, disks } = aris.physics;
+  const hold = hillOf(orbit * (1 - stretch), mass, system.bodies[aris.parent].physics.mass);
+  assert.equal(disks.length, 1);
+  assert.ok(Math.abs(disks[0].outer / (0.33 * hold) - 1) < 1e-3, `${disks[0].outer / hold}`);
 });
 
 const BELTED: string[] = [];

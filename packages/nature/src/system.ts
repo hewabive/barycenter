@@ -1018,7 +1018,7 @@ function laid(world: number, plan: Plan): Laid {
         ? moon.physics
         : { ...moon.physics, pulls: moved.pulls, laid: site.stretch };
     const still = left(first) || (stood === site.orbit && !pulling);
-    const fresh = worn(still ? kept : shaped(lot, moved), lot, 1, prime, []);
+    const fresh = worn(still ? kept : shaped(lot, moved), lot, 1, prime, [], around.mass);
     const physics = beside === null ? fresh : { ...fresh, year: beside, day: beside, lock: 1 };
     const chasing = moon.shared === null ? moon.apart : moon.shared.lead.apart;
     const sprung = chasing ? sway.since : 0;
@@ -1189,7 +1189,7 @@ function laid(world: number, plan: Plan): Laid {
       const past = stand.past === null ? null : { ...stand.past, lent: site.lent };
       const setting = { ...stand, lent: stand.lent + warmth, record: told(stand.record), past };
       const place = { ...site, ...setting, around: host.physics, orbit, pulls: pullsAt?.(age) };
-      const made = worn(shaped(lot, place, share), lot, share, age, []);
+      const made = worn(shaped(lot, place, share), lot, share, age, [], host.physics.mass);
       if (!remains(made)) {
         draft.absent = true;
         return;
@@ -1361,7 +1361,7 @@ function laid(world: number, plan: Plan): Laid {
           tied: false,
           detail,
         };
-        draft.physics = worn(shaped(moon.lot, here), moon.lot, 1, moment, []);
+        draft.physics = worn(shaped(moon.lot, here), moon.lot, 1, moment, [], here.around.mass);
         draft.absent = !remains(draft.physics);
         draft.beat = beatOf(draft.physics, ground.centre, setting.distance);
         draft.setting = setting;
@@ -1472,7 +1472,9 @@ function laid(world: number, plan: Plan): Laid {
         const { main } = trackFor(zone.sun);
         const reach = NODE_REACH * Math.max(age, prime);
         const until = Math.min(still, reach > main ? NODE_REACH * READ_MOST : main);
-        return sinker.first(until, (at) => boundAt(at.time, at.orbit))?.time ?? still;
+        const bound = sinker.first(until, (at) => boundAt(at.time, at.orbit));
+        const falls = still <= READ_MOST && sinker.at(still).fell !== null;
+        return bound?.time ?? (falls ? Number.POSITIVE_INFINITY : still);
       };
       const gaseous = wrapped({ mass, ...sharesOf(lot.gas, lot.damp, lot.metal) });
       const leastAt = (time: number): number => {
@@ -1539,7 +1541,7 @@ function laid(world: number, plan: Plan): Laid {
         });
         const told = (braking?.slips ?? []).reduce(
           (record, slip) => changedAt(record, slip.from, "slips", {}),
-          changedAt(free, from, "held", { lock: lockAt }),
+          Number.isFinite(from) ? changedAt(free, from, "held", { lock: lockAt }) : free,
         );
         return spin === null ? told : turning(told, lot, spin, month);
       };
@@ -1916,7 +1918,14 @@ function laid(world: number, plan: Plan): Laid {
           detail,
           ...(bound ? { pulls: kneadsAt(age) } : {}),
         };
-        draft.physics = worn(shaped(lot, here, share, fed), lot, share, age, turned.torn(age));
+        draft.physics = worn(
+          shaped(lot, here, share, fed),
+          lot,
+          share,
+          age,
+          turned.torn(age),
+          here.around.mass,
+        );
         draft.tide = wrapped(draft.physics) ? (tided?.(draft.physics.day) ?? tide) : null;
         draft.held = !bound && turned.held(age) ? turned.lead : null;
         const stirred = smooth(zone.airy, GROWN_MOST, age);
@@ -1994,6 +2003,7 @@ function laid(world: number, plan: Plan): Laid {
           draft.share,
           age,
           turned.torn(age),
+          here.around.mass,
         );
         draft.beat = beatOf(draft.physics, here.star, here.distance);
         draft.setting = {
@@ -2582,7 +2592,7 @@ function laid(world: number, plan: Plan): Laid {
         }
       }
       const { lead } = sway;
-      draft.physics = worn(draft.physics, lot, 1, prime, turned.torn(prime));
+      draft.physics = worn(draft.physics, lot, 1, prime, turned.torn(prime), star.mass);
       draft.tide = tided?.(draft.physics.day) ?? tide;
       if (lead !== null) {
         turned.held = (age) => sway.at(age).get(lead)?.held === true;
@@ -2603,7 +2613,7 @@ function laid(world: number, plan: Plan): Laid {
           record: turning(flowing ? facingOf(site.record) : site.record, twin, slowed),
         });
         const own = faced({ ...stood, course, record });
-        const made = worn(shaped(twin, own), twin, 1, prime, []);
+        const made = worn(shaped(twin, own), twin, 1, prime, [], star.mass);
         const other = {
           ...made,
           year: planet.year,
@@ -2628,7 +2638,7 @@ function laid(world: number, plan: Plan): Laid {
         sharer.aged = (age) => {
           sharer.absent = age < GROWN_MOST;
           const own = faced(here);
-          const fresh = worn(shaped(twin, own), twin, 1, age, []);
+          const fresh = worn(shaped(twin, own), twin, 1, age, [], here.around.mass);
           const { year } = draft.physics;
           const day = here.tied ? year / (fresh.lock ?? 1) : fresh.day;
           sharer.physics = { ...fresh, year, day };
@@ -2759,6 +2769,7 @@ function laid(world: number, plan: Plan): Laid {
       const zone: Zone = {
         scattered: false,
         centre: span.centre,
+        stars: within[level].map(({ physics }) => physics.mass),
         around: id,
         inner: span.inner,
         floor: span.before === null ? FLOOR_SHARE * span.inner : span.inner,
@@ -3674,11 +3685,11 @@ function laid(world: number, plan: Plan): Laid {
     axes.set(star, { regime: tilts.next(), size: tilts.next(), turn: bearing() });
   }
   const bents = new Map<number, Bent>();
-  const bend = (zone: Zone, kept: Draft[]) => {
-    const ids = kept.map((draft) => index.get(draft) ?? -1);
+  const bend = (zone: Zone, laid: Row[]) => {
+    const ids = laid.map(({ draft }) => index.get(draft) ?? -1);
     const { leaned, giant } = leanedOf(
-      kept.map((draft) => ({
-        physics: draft.physics,
+      laid.map(({ draft, orbit, stretch, mass }) => ({
+        physics: { mass, orbit, stretch },
         pitch: draft.pitch,
         leaning: leans.get(draft) ?? { turn: 0, scatter: 0, close: 0 },
         ...(draft.own === undefined ? {} : { own: draft.own }),
@@ -3686,9 +3697,12 @@ function laid(world: number, plan: Plan): Laid {
       smooth(zone.airy, GROWN_MOST, age),
       blocks.get(zone),
       zone.scattered,
-      zone.sun === null ? null : drafts[zone.around].physics.radius,
+      zone.sun === null ? null : zone.centre.radius,
     );
     for (const [at, id] of ids.entries()) {
+      if (!kept(drafts[id]) || cycles.has(id)) {
+        continue;
+      }
       const { lean, turn, by } = leaned[at];
       bents.set(id, { lean, turn, base: zone.plane, by, of: by === "inside" ? ids[giant] : null });
     }
@@ -3698,15 +3712,8 @@ function laid(world: number, plan: Plan): Laid {
       bend(
         zone,
         post.rows[level]
-          .map(({ draft }) => draft)
-          .filter(
-            (draft) =>
-              kept(draft) &&
-              draft.shared === null &&
-              draft.pitch !== null &&
-              !cycles.has(index.get(draft) ?? -1),
-          )
-          .sort((left, right) => left.physics.orbit - right.physics.orbit),
+          .filter(({ draft }) => draft.shared === null && draft.pitch !== null)
+          .sort((left, right) => left.orbit - right.orbit),
       );
     }
   }
@@ -4036,7 +4043,8 @@ function laid(world: number, plan: Plan): Laid {
       sun = drafts[sun].parent;
     }
     const star = sun === null ? -1 : seats[sun];
-    if (fell !== null && star >= 0) {
+    const listed = draft.path?.from ?? Number.NEGATIVE_INFINITY;
+    if (fell !== null && fell > listed && star >= 0) {
       const from = draft.freed?.from ?? draft.parent;
       bodies[star].swallowed.push({
         name: names[at],
@@ -4093,7 +4101,7 @@ function laid(world: number, plan: Plan): Laid {
     }
     const phase = career.phase(age);
     const { passages } = bodies[seat];
-    const ended = age - phase.spent;
+    const ended = career.plain ? wholeIn(star.physics.mass, metals) : age - phase.spent;
     const bared = passages.some(
       ({ until }) => until !== null && Math.abs(until / ended - 1) < 1e-6,
     );

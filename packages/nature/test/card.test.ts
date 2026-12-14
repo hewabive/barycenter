@@ -74,7 +74,7 @@ test("the first oxygen of a living Earth is read from the start of its life, not
     ({ since: SOLAR_NOW - ago * MEGAYEAR, gases }) as Surface;
   const [first] = lineOf("E33").parts;
   const readFrom = (past: Surface[]) => {
-    const vent = { carbon: 0, held: 0, redox: 0, ferric: 0, past };
+    const vent = { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0, past };
     return first.of(() => seenOf({ ...stubbed, vent }));
   };
   const ocean = stepAt(LIFE_AGO + 700, breathed);

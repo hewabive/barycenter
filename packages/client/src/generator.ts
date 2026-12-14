@@ -955,7 +955,7 @@ function factsOf(body: Body): Fact[] {
                   ] satisfies Fact,
                   ...(warmth.given === null || physics.vent === undefined
                     ? []
-                    : [["Gas given off", ventedOf(warmth, physics.vent.redox)] satisfies Fact]),
+                    : [["Gas given off", ventedOf(warmth, physics.vent.redoxNow)] satisfies Fact]),
                   ...((reduced) =>
                     reduced === null ? [] : [["Gas that reduces", reduced] satisfies Fact])(
                     reducingOf(physics, warmth),

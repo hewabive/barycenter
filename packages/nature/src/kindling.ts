@@ -229,7 +229,7 @@ export function bornMarks(born: number, first = 0, metals = 0): number[] {
     ...(first === 0 ? [starDawn(born)] : []),
     ...ends.slice(first).flatMap((end, index) => {
       const start = ends[first + index - 1] ?? 0;
-      return MARKS.map((share) => start + (end - start) * share);
+      return MARKS.map((share) => (share === 1 ? end : start + (end - start) * share));
     }),
   ];
 }

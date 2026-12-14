@@ -352,8 +352,6 @@ test("a body is shown with the day its record gives at its age, the day its clim
   assert.ok(moved > 40, `${moved} turn otherwise than at birth`);
 });
 
-const HELD_AFTER_SWALLOWED = ["13 Sul", "34 Olves"];
-
 const heldDaysOf = (seed: number, name: string) => {
   const system = sketched(seed, { star: null, age: 5e7 * YEAR });
   const record = recordFor(system, name);
@@ -368,10 +366,6 @@ test("the day of a planet runs into the day its star holds it at, but for a heav
   for (let seed = 1; seed <= 60; seed++) {
     const system = sketched(seed, { star: null, age: 5e7 * YEAR });
     for (const body of planets(system.bodies)) {
-      const named = `${seed} ${body.name}`;
-      if (HELD_AFTER_SWALLOWED.includes(named)) {
-        continue;
-      }
       const record = recordFor(system, body.name);
       const held = record?.legs.find(({ what }) => what === "held")?.from ?? 0;
       if (record === null || held < 6e7 * YEAR || held > 12.5 * GIGAYEAR) {
@@ -390,18 +384,31 @@ test("the day of a planet runs into the day its star holds it at, but for a heav
   assert.ok(joined > 25 && heavy < 0.2 * joined, `${joined} ${heavy}`);
 });
 
-test("the day of a planet its star swallows runs into the day its star holds it at", {
-  todo: "Sul of seed 13, 0.447 Earths swallowed by its star of 1.23 Suns at 4.08 billion years, is held at 5.75 in its record read at 50 million years, with a day of 612.3 days just before and 508.4 at the hold: issue #202, star-tides.md, Known wrong",
-}, () => {
-  const [eve, then] = heldDaysOf(13, "Sul");
-  assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
-});
-
-test("the day of a planet swallowed with its moons runs into the day its star holds it at", {
-  todo: "Olves of seed 34, which has five moons at 50 million years, swallowed by its star of 1.33 Suns at 3.24 billion years, is held at 9.58 in its record read at 50 million years, with a day of 778.6 days just before and 659.7 at the hold: issue #202, star-tides.md, Known wrong",
-}, () => {
-  const [eve, then] = heldDaysOf(34, "Olves");
-  assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
+test("no record holds a planet after its star has swallowed it", () => {
+  let swallowed = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const young = sketched(seed, { star: null, age: 5e7 * YEAR });
+    const held = planets(young.bodies).flatMap(({ name }) => {
+      const from = recordFor(young, name)?.legs.find(({ what }) => what === "held")?.from;
+      return from === undefined || from < GIGAYEAR || from > 12.5 * GIGAYEAR
+        ? []
+        : [{ name, from }];
+    });
+    if (held.length === 0) {
+      continue;
+    }
+    const late = sketched(seed, { star: null, age: 12.5 * GIGAYEAR });
+    const falls = new Map(
+      late.bodies.flatMap(({ swallowed }) =>
+        swallowed.map(({ name, since }) => [name, 12.5 * GIGAYEAR - since] as const),
+      ),
+    );
+    for (const { name, from } of held) {
+      assert.ok(from < (falls.get(name) ?? Number.POSITIVE_INFINITY), `seed ${seed}, ${name}`);
+    }
+    swallowed += falls.size;
+  }
+  assert.ok(swallowed > 0);
 });
 
 test("the day of a planet still growing slows toward the day its star holds it at", {
@@ -522,9 +529,7 @@ test("a companion lights what it lights as it swells, sheds its envelope and dra
   assert.ok(close(wide, now, 1e-3), `${wide / now}`);
 });
 
-test("the record of a body marks the time a star of its system sheds its envelope", {
-  todo: "Ela of seed 380 sheds at 28421276966896704 s, and the record of Zex marks it at 28421276966896700, 1 ulp apart: issue #214, system.md, Known wrong",
-}, () => {
+test("the record of a body marks the time a star of its system sheds its envelope", () => {
   const system = sketched(380, { star: null });
   const record = recordFor(system, "Zex");
   assert.ok(record !== null);

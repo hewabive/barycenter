@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { audits } from "../src/books.ts";
 import { EARTH_OCEAN, type Hoard } from "../src/carbon.ts";
 import { shiningGlare } from "../src/glare.ts";
-import { platesOf } from "../src/heat.ts";
+import { givenOf, platesOf, warmthOf } from "../src/heat.ts";
 import { boilOf, scorchOf, sterileOf } from "../src/impacts.ts";
 import {
   COLD_PLACE,
@@ -26,6 +26,7 @@ import {
   ventsNeed,
   windowOf,
 } from "../src/life.ts";
+import { redoxHeld } from "../src/oxygen.ts";
 import {
   CRITICAL,
   EARTH_LIGHT,
@@ -39,7 +40,7 @@ import {
   WEIGHT_LIST,
   YEAR,
 } from "../src/physics.ts";
-import { type Probe, probeOf } from "../src/probe.ts";
+import { EARTH_REDOX, type Probe, probeOf } from "../src/probe.ts";
 import { createRandom } from "../src/random.ts";
 import {
   type Breath,
@@ -677,6 +678,22 @@ test("the crust the lone Earth carries down now gives off the 1.2·10^12 mol a y
     (last.flows.metamorphosed - before.flows.metamorphosed) / (last.time - before.time);
   const given = (reductantsOf(0, 0, carried, true, 0, 0.2).metamorphic * YEAR) / 1e12;
   assert.ok(Math.abs(given / 1.2 - 1) < 0.04, `${given}`);
+});
+
+test("the gas a mantle is shown to give reads the redox the oxygen its magma and crust took left it", () => {
+  const { body, breaths } = freeVenus;
+  const { magma, rock } = breaths[breaths.length - 1].ledger;
+  const held = redoxHeld(EARTH_REDOX, body.rock * body.mass, magma + rock);
+  const { vent } = body;
+  assert.ok(vent !== undefined && vent.redox === EARTH_REDOX);
+  assert.ok(held > EARTH_REDOX + 0.1, `${held}`);
+  assert.ok(Math.abs(vent.redoxNow - held) < 1e-2, `${vent.redoxNow} ${held}`);
+  const warmth = warmthOf(body, null);
+  assert.ok(warmth !== null && warmth.given !== null);
+  assert.deepEqual(
+    warmth.given,
+    givenOf({ carbon: vent.carbon, redox: vent.redoxNow }, warmth.venting),
+  );
 });
 
 const loneCoarse = breathed({ ...EARTH, living: () => null });

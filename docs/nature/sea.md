@@ -11,7 +11,7 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 ### S1 When there is a sea (`seaCover`)
 
 - A body not wrapped in gas has one when liquid water is left outside its rock after what stands in the air as vapor, 10^-5 (`DAMP_LEAST`) of its mass or more (unchecked), under 10 mbar (`TRIPLE_AIR`) of air or more, between 273 K (`MELTING`) and 647 (`CRITICAL`), above which water is no liquid at any pressure. Below it the steam over the sea is as dense as the water there boils at, so the sea does not boil away.
-- This is the sea of the whole body, by its mean temperature. With bands (`bands.md`) the share a sea could cover is the same, none once the light is past the runaway (`runaway.md`) or the mean is over 647 K, with the freezing point of S6 for its ice; they find where its water is open and when, and its name, its relief and its looks read them: open where some band keeps it all year; a frozen sea where none does but water stands under ice, unless 0.1 (`ICY_SHARE`) or more of its mass is water, whose ice is then its crust (chosen for play).
+- This is the sea of the whole body, by its mean temperature. With bands (`bands.md`) the share a sea could cover is the same, none once the light is past the runaway (`runaway.md`) or the mean is over 647 K, with the freezing point of S6 for its ice; they find where its water is open and when, and its name, its relief and its looks read them: open where some band keeps it all year; a frozen sea where none does but water stands under ice, unless 0.1 (`ICY_SHARE`) or more of its mass is water and none of it opens in any part of the year, whose ice is then its crust (chosen for play).
 
 ### S2 Names (`classOf`)
 
@@ -36,7 +36,7 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 
 ### S6 Salt (`SEA_SALT`, `saltinessOf`, `freezingOf`, `activityOf`)
 
-- A body is given 35 g of salt for every 965 g of water it gathers, the 35 g/kg of the sea now (Olson and others 2022), shared between its sea and the water in its rock. Salt stays when water is lost, so a sea drying away grows briny, up to the 250.6 g/kg at which seawater meets ice and salt together at −36.2 °C (`EUTECTIC`; Vancoppenolle and others 2019), and lays down salt beyond.
+- A body is given 35 g of salt for every 965 g of water it gathers, the 35 g/kg of the sea now (Olson and others 2022), shared between its sea and the water in its rock. Liquid under 10^-12 (`FILM_LEAST`) of the water of a body is none, as rounding leaves it (derived here). Salt stays when water is lost, so a sea drying away grows briny, up to the 250.6 g/kg at which seawater meets ice and salt together at −36.2 °C (`EUTECTIC`; Vancoppenolle and others 2019), and lays down salt beyond.
 - The freezing point follows the liquidus Vancoppenolle and others (2019) fit to seawater (`LIQUIDUS`), −1.98 °C at 35 g/kg, where Fofonoff and Millard (1983) give −1.92 °C; the activity of the water follows from it by the heat of melting, 0.981 at 35 g/kg.
 
 ## How close is close enough
@@ -54,8 +54,6 @@ In `world.test.ts`: no body it reads has a sea over 647 K. Cover of the Earth wi
 - 10 mbar is a jump between two states of air. Issue #57.
 - The land a sea leaves follows the rise of Flament and others (2013), 6 m a kelvin (S5). Korenaga and others (2017) have the same lift of a hotter ocean crust and offset it by a continental mantle that grows lighter into the past to 2.5 billion years ago (their equation 3.11), a clock fitted to the Earth's cratons that no published form gives for other bodies.
 - Against the case of Flament and others (2013, figure 8) nearest the model, the relief and ocean of today kept, an upper bound as more water leaves less land, an Earth has 0.013 to 0.034 more of its surface dry from 3.0 to 2.0 billion years ago: 0.072 to 0.074 at 3.0 where they find 0.059, 0.106 to 0.119 at 2.0 where they find 0.085 (E3). Its sea rises 460 to 820 m there, where theirs rises 1450 to 1850 m in the Archean, and with their rise its own sea would leave 0.031 to 0.040 dry at 3.0 (computed here): its mantle is too cool in the Archean. Issue #77.
-- A body of more ice than `ICY_SHARE` whose sea is open for only part of the year reads as dry, as `floodedOf` asks for water open the whole year.
-- A steam world whose water is all aloft keeps by rounding a film of liquid of a part in 10^16, which takes the eutectic salt, 0.2506 (S6): Nomith (seed 22) flips between that and none with the fifth digit of its age of 9.8146 billion years (computed here). Issue #268.
 
 ## Left out
 

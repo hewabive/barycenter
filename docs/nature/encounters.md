@@ -2,7 +2,7 @@
 
 The bodies of [forming](forming.md) as the gas ends are carried to an age by the prescriptions of Ida and others (2013), orbits not followed (`encountersOf`): neighbours cross when their time is up and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record. [Layout](layout.md) reads it.
 Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`, `crossingOf`, `secularOf`), `infall.ts` (`sinkerOf`).
-Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `unsettled`, `unstirred` (`forming/rows.ts`).
+Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `unsettled`, `uncrossed`, `unstirred` (`forming/rows.ts`).
 
 ## Known wrong
 
@@ -12,8 +12,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
 - Encounters draw their random numbers in the order of their pairs (`spreadOf`), so one body that falls shifts the draws of every later encounter of its disk and remakes its history (issue #136).
 - Between crossings the tide of the star moves every planet in one jump to the time of the next, so a pair can pass through each other with no encounter, the heavier drawn in faster (issue #165).
-- A crossing in which no body fell and no stretches under 0.99 hold is left unsettled; no disk of the sheets meets it. Issue #388.
-- A crossing in which every body falls leaves the angular momentum they do not carry to no body, and is left unsettled: seed 49 round 0.1 Suns, whose gas ends at 0.054 million years, the star 0.0105 AU in radius, three seeds of 0.01 Earths inside it, 2.7·10^-5 of their momentum (todo in `forming.test.ts`). Issue #388.
+- Seeds stand inside a star still swollen as its gas ends, since the inner edge of the gas is drawn from the star's turn alone: seed 49 round 0.1 Suns, whose gas ends at 0.054 million years, the star 0.0105 AU in radius, has three seeds of 0.01 Earths inside it.
 
 ## When neighbours cross
 
@@ -31,7 +30,8 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - Farther off it feels all the disk's giants by the theory of Laplace and Lagrange to lowest order (Minton and Malhotra 2011, their equations 2, 3 and 34 to 39), their pericentres drawn at random: the stretch they force reaches at most the sum over their modes of each forcing over how far its rate is from the body's own (Matsumura and others 2013, their section 3.2; Carrera and others 2016, their appendix A).
 - Its stretch reaches at most its own plus twice the forced one, its own turning not followed (derived here). If its nearest point then comes inside the star's radius it falls in, where Matsumura and others (2013, their section 2) and Veras and Armitage (2005) lose a body; else it keeps its orbit. Bodies struck into a giant, 1.6 percent in Matsumura and others (2013), at most 0.2 in Carrera and others (2016, their table 3), are left out.
 - After each crossing the orbits kept are scaled together to hold the energy less what was thrown out, fell or became heat; a body thrown out takes the angular momentum left, else the orbits spread by rank or their stretches move together until it is held (derived here). A body that falls takes its energy and the angular momentum of a path grazing the star ([star-life](star-life.md)).
-- If none can hold it and a body fell, the orbits kept take their drawn stretches scaled to the energy and the star's spin the rest, as from a body falling in (derived here); else the encounter is unsettled.
+- If none can hold it and a body fell, the orbits kept take their drawn stretches scaled to the energy and the star's spin the rest, as from a body falling in (derived here). If every body falls, the star takes what they leave.
+- Else the bodies keep the orbits they had, and the pair does not meet again until either changes, counted on the sheet (`uncrossed`; derived here).
 - Where raising the stretches together cannot shed enough, as when a crossing calms a body stretched near 1 or a round giant takes up what a body it stirs outward gains, every stretch rises by one share of its lack to 0.99 (`STRETCH_MOST`), its tilt by half that (chosen for play).
 
 ## What a crossing of small bodies does

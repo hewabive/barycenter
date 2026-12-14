@@ -130,7 +130,15 @@ import {
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { type Ends, gainOf, legAt, spunAs, starlightAt } from "./record.ts";
-import { type Breath, breathOf, EMPTY_LEDGER, escapeOf, hydrogenOf, type Lived } from "./redox.ts";
+import {
+  type Breath,
+  breathOf,
+  EMPTY_LEDGER,
+  escapeOf,
+  hydrogenOf,
+  type Ledger,
+  type Lived,
+} from "./redox.ts";
 import { type Site, turningAs } from "./sites.ts";
 import {
   hottest,
@@ -612,6 +620,8 @@ export function shaped(
   };
   const steamOver = (node: Then, open: number): number | null =>
     node.light >= node.boil ? open : null;
+  const redoxIn = ({ magma, rock }: Ledger): number =>
+    redoxHeld(lot.redox, whole.rock * lot.mass, magma + rock);
   const breathAt = (
     time: number,
     node: Pick<Then, "freed">,
@@ -675,11 +685,7 @@ export function shaped(
       carried === null
         ? 0
         : (carried.given + heated) / span + returningOf(laying, carried, lidded) + dissolving;
-    const redox = redoxHeld(
-      lot.redox,
-      whole.rock * lot.mass,
-      books.ledger.magma + books.ledger.rock,
-    );
+    const redox = redoxIn(books.ledger);
     return breathOf(books.ledger, {
       time,
       flows,
@@ -1972,6 +1978,7 @@ export function shaped(
       carbon: trim(made.giving * DIOXIDE_WEIGHT),
       held,
       redox: trim(lot.redox),
+      redoxNow: trim(redoxIn((books.closing ?? books).ledger)),
       ferric: trim((books.closing ?? books).ledger.ferric),
       past: marched === null ? [] : [...books.surfaces, now],
     };

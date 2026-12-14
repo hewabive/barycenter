@@ -234,6 +234,7 @@ export interface Vent {
   carbon: number;
   held: number;
   redox: number;
+  redoxNow: number;
   ferric: number;
   past: Surface[];
 }

@@ -3,8 +3,10 @@ import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN } from "../forming/seen.ts";
 import { GIANT_ORBITS, innerEdgeOf, suppressionOf } from "../src/architecture.ts";
+import { metalsOf } from "../src/cloud.ts";
 import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
+import { encountersOf } from "../src/encounters.ts";
 import {
   ASTRONOMICAL_UNIT,
   EARTH_MASS,
@@ -18,7 +20,18 @@ import {
   surveySystem,
   zonesOf,
 } from "../src/index.ts";
-import { diceOf, type LaidFrom, layoutOf, type Placed } from "../src/layout.ts";
+import { trackOf } from "../src/infall.ts";
+import {
+  diceOf,
+  hostingOf,
+  type LaidFrom,
+  layoutOf,
+  leanedOf,
+  type Placed,
+} from "../src/layout.ts";
+import { lifeIn, wholeIn } from "../src/metals.ts";
+import { momentOf } from "../src/planets.ts";
+import { createRandom } from "../src/random.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
 import { coinedOf } from "./systems.ts";
 
@@ -38,6 +51,113 @@ function placedIn(zone: Zone, seed: number, from: LaidFrom): Placed[] {
 
 const starsOf = ({ bodies }: Sketch) =>
   bodies.filter(({ physics }) => starborn(physics)).map(({ physics }) => physics);
+
+const groupOf = (seed: number, suns: number[]): Zone => {
+  const whole = suns.reduce((sum, one) => sum + one, 0);
+  const zone = zoneOf(seed, hostOf(whole, 1));
+  return { ...zone, stars: suns.map((one) => one * SUN_MASS), pair: suns.length > 1 };
+};
+
+const lonelyOf = (zone: Zone, age: number, orbit = ASTRONOMICAL_UNIT) => {
+  const earth = { solids: EARTH_MASS, gas: 0, gathered: [EARTH_MASS], seeds: 1, orbit };
+  return encountersOf({ bodies: [earth], end: zone.gas.end }, { ...hostingOf(zone), age, luck: 1 });
+};
+
+test("a pair of 0.9 Suns each keeps an Earth at 1 AU that nothing meets as long as its stars last, and one star of their mass takes it", () => {
+  const pair = groupOf(1, [0.9, 0.9]);
+  const whole = wholeIn(0.9 * SUN_MASS, metalsOf(pair.cloud));
+  for (const share of [0.01, 0.1, 0.5, 0.9, 0.99, 1]) {
+    const { bodies, drawn, encounters } = lonelyOf(pair, share * whole);
+    assert.deepEqual(
+      bodies.map(({ orbit, stretch }) => [orbit, stretch]),
+      [[ASTRONOMICAL_UNIT, 0]],
+      `${share}`,
+    );
+    assert.deepEqual([drawn, encounters], [[], []]);
+  }
+  assert.equal(lonelyOf(groupOf(1, [1.8]), 0.5 * whole).drawn.length, 1);
+});
+
+test("a body round a group falls onto the widest of its stars, each as wide as its own mass makes it", () => {
+  const group = groupOf(2, [1.1, 0.6, 0.2]);
+  const metals = metalsOf(group.cloud);
+  const { star, surfaceAt, track } = hostingOf(group);
+  assert.ok(Math.abs(star / SUN_MASS - 1.9) < 1e-12 && track === undefined);
+  const main = wholeIn(1.1 * SUN_MASS, metals);
+  for (const share of [0.001, 0.1, 0.5, 0.95]) {
+    const time = share * main;
+    const wide = Math.max(...group.stars.map((one) => lifeIn(one, metals, time).radius));
+    assert.equal(surfaceAt(time), wide);
+  }
+});
+
+test("the encounters round a lone star are those on its own track", () => {
+  const zone = zoneOf(3, SUN);
+  const { mass } = zone.centre;
+  const metals = metalsOf(zone.cloud);
+  const bodies = Array.from({ length: 9 }, (_, at) => ({
+    solids: (1 + (at % 3)) * EARTH_MASS,
+    gas: 0,
+    gathered: [(1 + (at % 3)) * EARTH_MASS],
+    seeds: 1,
+    orbit: 0.02 * 1.12 ** at * ASTRONOMICAL_UNIT,
+  }));
+  const grown = { bodies, end: zone.gas.end };
+  const own = encountersOf(grown, {
+    star: mass,
+    surfaceAt: (time) => lifeIn(mass, metals, time).radius,
+    track: trackOf(mass, null, metals),
+    age: SUN.age,
+    luck: 5,
+  });
+  assert.ok(own.encounters.length > 0);
+  assert.deepEqual(encountersOf(grown, { ...hostingOf(zone), age: SUN.age, luck: 5 }), own);
+});
+
+test("a group is laid by its own stars and not by one star of their mass", () => {
+  const within = (suns: number[]) =>
+    placedIn(groupOf(4, suns), 4, "process")
+      .filter(({ kind, orbit }) => kind === "module" && orbit < ASTRONOMICAL_UNIT)
+      .map(({ orbit }) => orbit);
+  const lone = within([1.8]);
+  const pair = within([0.9, 0.9]);
+  assert.ok(pair.length > lone.length, `${pair} ${lone}`);
+});
+
+test("the bodies laid past a hole of 31 radii of the gas round a pair have a mass, and their ledger balances", () => {
+  const round = zonesOf(sketchSystem(795, { star: null })).find(({ pair }) => pair);
+  assert.ok(round !== undefined && round.by === "module" && round.ledger !== null);
+  const { formed, kept, cut, freed, lost } = round.ledger;
+  assert.ok(formed > 0.1 * EARTH_MASS, `${formed}`);
+  assert.ok(Math.abs((kept + cut + freed + lost) / formed - 1) < 1e-9, `${kept} ${cut} ${lost}`);
+});
+
+test("the planets laid in a zone lean about its plane so that they turn about it as a whole", () => {
+  const random = createRandom(17);
+  const block = { slant: 0.2, node: 1 };
+  for (let draw = 0; draw < 60; draw++) {
+    const heavy = draw % 3 === 0;
+    const laid = Array.from({ length: 2 + (draw % 6) }, (_, at) => ({
+      physics: {
+        mass: (heavy && at === 2 ? 300 : 1 + 9 * random.next()) * EARTH_MASS,
+        orbit: 0.1 * 1.7 ** at * ASTRONOMICAL_UNIT,
+        stretch: 0.1 * random.next(),
+      },
+      pitch: random.next(),
+      leaning: { turn: 2 * Math.PI * random.next(), scatter: random.next(), close: random.next() },
+    }));
+    const { leaned } = leanedOf(laid, 1, heavy ? block : undefined, draw % 5 === 0, null);
+    const sway = { x: 0, z: 0, whole: 0 };
+    for (const [at, { lean, turn }] of leaned.entries()) {
+      const moment = momentOf(laid[at].physics);
+      sway.x += moment * Math.sin(lean) * Math.cos(turn);
+      sway.z -= moment * Math.sin(lean) * Math.sin(turn);
+      sway.whole += moment;
+    }
+    assert.ok(leaned.some(({ lean }) => lean > 1e-4));
+    assert.ok(Math.hypot(sway.x, sway.z) < 1e-7 * sway.whole, `draw ${draw}`);
+  }
+});
 
 test("an empirical system lays every zone by the layer and none by the module", () => {
   for (const seed of SEEDS) {

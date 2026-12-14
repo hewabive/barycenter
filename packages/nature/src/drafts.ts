@@ -141,6 +141,7 @@ export interface Span {
 export interface Zone {
   scattered: boolean;
   centre: Physics;
+  stars: number[];
   around: number;
   inner: number;
   floor: number;

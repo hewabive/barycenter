@@ -7,6 +7,7 @@ import {
   deckingOf,
   deckOf,
   type Frost,
+  fallenOf,
   freezingOf,
   iceAlbedo,
   type Lantern,
@@ -18,6 +19,7 @@ import { rockHeatAt, solidOf } from "../src/interior.ts";
 import { heldBy, mantleOf } from "../src/oxygen.ts";
 import {
   ASTRONOMICAL_UNIT,
+  CRITICAL,
   columnOf,
   condensesAt,
   DAY,
@@ -27,6 +29,7 @@ import {
   EARTH_LIGHT,
   EARTH_MASS,
   EARTH_RADIUS,
+  GIGAYEAR,
   meltingAt,
   runawayLight,
   SUN_GLOW,
@@ -39,6 +42,7 @@ import {
 import { recordOf, standing } from "../src/record.ts";
 import { iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
 import { type Course, drainedAt, type Grown, lackedHeat, pastOf, walkOf } from "../src/water.ts";
+import { sketched } from "./systems.ts";
 
 const near = (found: number, wanted: number, within: number, label: string) =>
   assert.ok(Math.abs(found - wanted) <= within, `${label} ${found}`);
@@ -551,6 +555,26 @@ const eyed = (nitrogen: number, carbon: number, light = 1200) =>
     },
     null,
   );
+
+test("water all aloft leaves no film of brine, whatever rounding keeps of it", () => {
+  for (const water of [1e15, 3.3e18, 1.4e21, 7.7e23]) {
+    for (const ulps of [-4, -1, 0, 1, 4]) {
+      assert.equal(fallenOf(water, water * (1 + ulps * Number.EPSILON)), 0);
+    }
+    near(fallenOf(water, 0.999 * water) / water, 1e-3, 1e-12, `a thousandth of ${water}`);
+  }
+  let steamy = 0;
+  for (const age of [9.8144, 9.8145, 9.8146, 9.8147, 9.8148]) {
+    const { bodies } = sketched(22, { star: null, age: age * GIGAYEAR });
+    for (const { name, physics } of bodies) {
+      if (physics.bands !== undefined && physics.air > 0 && physics.heat > CRITICAL) {
+        assert.equal(physics.bands.salt, 0, `${name} at ${age}`);
+        steamy += 1;
+      }
+    }
+  }
+  assert.ok(steamy > 0);
+});
 
 test("thin wet air evens a sea held to its star as Ding and Pierrehumbert find", () => {
   const { climate, bands } = eyed(0.03, 0.01);

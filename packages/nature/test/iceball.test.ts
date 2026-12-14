@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BANDS, FROZEN_OVER, iceAlbedo, vaporOpening, zonedClimate } from "../src/bands.ts";
 import { iceballHeats, vaporHeat, vaporSent } from "../src/iceball.ts";
-import { GIGAYEAR, sketchSystem, starborn } from "../src/index.ts";
+import { createSystem, GIGAYEAR, sketchSystem, starborn } from "../src/index.ts";
 import {
   DAY,
   EARTH_MASS,
   EARTH_RADIUS,
+  floodedOf,
   gravityOf,
   ICE_DENSE,
   SUN_HEAT,
@@ -208,6 +209,18 @@ test("the water of a body is in its rock, or ice, sea or vapor", () => {
 });
 
 const SETTLED = 8;
+
+test("a body of much ice is flooded where its water opens in any part of the year, and dry where in none", () => {
+  const [, { physics }] = createSystem(1).bodies;
+  const { bands } = physics;
+  assert.ok(bands !== undefined);
+  const icy = (ice: number, open: number, wet: number) =>
+    floodedOf({ ...physics, ice, bands: { ...bands, open, wet, flooded: 0.9 } });
+  assert.equal(icy(0.2, 0, 0.4), 0.9);
+  assert.equal(icy(0.2, 0.3, 0.4), 0.9);
+  assert.equal(icy(0.2, 0, 0), 0);
+  assert.equal(icy(0.05, 0, 0), 0.9);
+});
 
 test("a frozen world that thaws under its runaway light opens into a sea, not into steam", {
   todo: "Elras (seed 746) opens into 845 bar of steam at 5.54 billion years at detail 8, and 824 at detail 1, as its light leaps past its runaway light within one step, so it stands at no threshold; seeds 1 to 400 hold no thaw of a world all ice after 5 billion years at detail 1: issue #45, steam.md, Known wrong",

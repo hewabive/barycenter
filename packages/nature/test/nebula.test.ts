@@ -6,6 +6,7 @@ import { lifeIn } from "../src/metals.ts";
 import {
   BORN_REACH,
   bornOf,
+  bornWithinOf,
   corotationOf,
   cumulativeOf,
   deviateOf,
@@ -21,6 +22,7 @@ import {
   SPREAD_LIT,
   tidalOf,
   VISCOSITY,
+  windowOf,
 } from "../src/nebula.ts";
 import { lobeOf } from "../src/pairs.ts";
 import {
@@ -69,6 +71,35 @@ test("the deviate of a share is that of a bell", () => {
   near(deviateOf(0.001349898), -3, 1e-6, "three below");
   near(deviateOf(0.99), 2.326348, 1e-6, "far above");
   near(deviateOf(0.3) + deviateOf(0.7), 0, 1e-12, "even");
+});
+
+test("the gas past a hole of one to a thousand radii holds the mass its disk says, at birth and later", () => {
+  const disk = gasDiskOf(sunny, cloudOf(3), 0.6, 0.5);
+  const open = Number.POSITIVE_INFINITY;
+  for (const holes of [1, 1.01, 2, 5, 10, 20, 30, 35, 40, 100, 300, 700, 800, 1000]) {
+    const edge = holes * disk.radius;
+    const ring = windowOf(disk, edge, open, open);
+    for (const time of [0, 0.02 * disk.end, 0.9 * disk.end]) {
+      const wide = disk.radius * (1 + time / disk.spreading);
+      const heldTo = (far: number) => {
+        const steps = 4000;
+        let sum = 0;
+        for (let step = 0; step < steps; step++) {
+          const root = (far * (step + 0.5)) / steps;
+          const orbit = edge + root * root * wide;
+          const strip = (2 * root * wide * far) / steps;
+          sum += 2 * Math.PI * orbit * ring.surfaceAt(orbit, time) * strip;
+        }
+        return sum;
+      };
+      near(heldTo(6.5) / ring.massAt(time), 1, 1e-5, `${holes} radii at ${time / MEGAYEAR}`);
+      if (time === 0) {
+        const within = bornWithinOf(ring, edge + 0.49 * wide) / disk.mass;
+        near(heldTo(0.7) / disk.mass, within, 1e-5, `within 0.49 of ${holes} radii`);
+        assert.ok(within > 0.05 && within < 0.5, `${within}`);
+      }
+    }
+  }
 });
 
 test("disks are born as heavy as what falls onto young stars asks, steeper than the mass of their star", () => {

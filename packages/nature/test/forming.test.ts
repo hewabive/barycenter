@@ -5,7 +5,7 @@ import { moduledOf } from "../forming/module.ts";
 import { hostOf, SUN, sunOf } from "../forming/seen.ts";
 import { cloudOf, metalsOf } from "../src/cloud.ts";
 import { mediumOf } from "../src/cores.ts";
-import { encountersOf, massOf } from "../src/encounters.ts";
+import { encountersOf, massOf, unheldIn } from "../src/encounters.ts";
 import {
   adiabaticOf,
   apartOf,
@@ -274,7 +274,7 @@ test("a disk cut by the tides of its companion keeps its solids, and its bodies 
       surfaceAt: (time) => lifeIn(SUN_MASS, metals, time).radius,
       track: trackOf(SUN_MASS, null, metals),
     });
-    assert.equal(after.unsettled, 0, label);
+    assert.deepEqual(unheldIn(after.encounters), [], label);
   }
 });
 
@@ -413,8 +413,8 @@ test("a body the encounters merge takes the water its parts gathered and the bir
   assert.ok(merged > 5 && wet > 2, `${merged} ${wet}`);
 });
 
-test("the encounters after the gas of a disk keep its energy and angular momentum", {
-  todo: "seed 49 round 0.1 Suns: its gas ends at 0.054 million years, when the star is 0.0105 AU in radius, and three seeds of 0.01 Earths at 0.0083 to 0.0098 AU cross and all fall, leaving 2.7e-5 of their angular momentum with no body kept to take it: issue #388, encounters.md, Known wrong",
-}, () => {
-  assert.equal(moduledOf(49, hostOf(0.1, 1200)).after.unsettled, 0);
+test("a crossing in which every body falls gives the star the energy and angular momentum they leave", () => {
+  const { encounters } = moduledOf(49, hostOf(0.1, 1200)).after;
+  assert.ok(encounters.some(({ after, fallen }) => after.mass === 0 && fallen.length > 1));
+  assert.deepEqual(unheldIn(encounters), []);
 });

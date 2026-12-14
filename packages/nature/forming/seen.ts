@@ -72,6 +72,7 @@ export interface Disk {
   joined: number;
   events: number;
   unsettled: number;
+  uncrossed?: number;
   unstirred?: number;
   excess: number;
   solids?: Ledger;

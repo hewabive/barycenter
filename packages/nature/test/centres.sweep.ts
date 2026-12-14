@@ -4,6 +4,7 @@ import {
   angleBetween,
   type Body,
   clearOf,
+  GIGAYEAR,
   holdOf,
   hubOf,
   midplaneOf,
@@ -13,6 +14,7 @@ import {
   positionOf,
   type Sketch,
   SUN_MASS,
+  sketchSystem,
   starborn,
   swayOf,
   weightOf,
@@ -121,39 +123,6 @@ test("bodies balance about shared centres, and stars stand in nested groups that
         );
       }
     }
-    for (const host of born) {
-      const planets = system.bodies.filter(
-        (body) => body.parent === host.id && body.slanted !== null && body.slanted.by !== "cycles",
-      );
-      const kin = born.filter((other) => other.parent === host.id);
-      const inside = (body: Body) =>
-        kin
-          .filter((other) => other.physics.orbit < body.physics.orbit)
-          .reduce<Body | null>(
-            (last, other) =>
-              last === null || other.physics.orbit > last.physics.orbit ? other : last,
-            null,
-          );
-      for (const lead of new Set(planets.map(inside))) {
-        const zone = planets.filter((body) => inside(body) === lead);
-        const base = lead !== null ? planeOf(lead) : midplaneOf(host);
-        const spin = zone.reduce(
-          (sum, body) => {
-            const { mass, orbit, stretch } = body.physics;
-            const moment = mass * Math.sqrt(orbit * (1 - stretch ** 2));
-            const up = planeOf(body);
-            return { x: sum.x + moment * up.x, y: sum.y + moment * up.y, z: sum.z + moment * up.z };
-          },
-          { x: 0, y: 0, z: 0 },
-        );
-        const size = Math.hypot(spin.x, spin.y, spin.z);
-        const along = (spin.x * base.x + spin.y * base.y + spin.z * base.z) / size;
-        assert.ok(
-          along > 1 - 1e-6,
-          `seed ${seed}, ${host.name}: the planets of a zone turn about its plane as a whole`,
-        );
-      }
-    }
   }
   const [single, pair, triple, more] = stars;
   assert.ok(single > 220 && single < 330, `systems of one star ${single}`);
@@ -166,6 +135,27 @@ test("bodies balance about shared centres, and stars stand in nested groups that
   assert.ok(around > 30, `planets around a pair ${around}`);
   assert.ok(double > 5, `double planets ${double}`);
   assert.ok(swayed > 0, `stars swayed by a brown dwarf ${swayed}`);
+});
+
+test("a planet kept from one age to another keeps its lean, whatever its zone has lost between", () => {
+  let [kept, lost] = [0, 0];
+  for (let seed = 1; seed <= 40; seed++) {
+    const [young, old] = [1, 9].map((age) =>
+      sketchSystem(seed, { star: null, age: age * GIGAYEAR }).bodies.filter(
+        ({ slanted }) => slanted !== null && slanted.by !== "cycles",
+      ),
+    );
+    const then = new Map(young.map(({ name, slanted }) => [name, slanted]));
+    for (const { name, slanted } of old) {
+      const before = then.get(name);
+      if (before !== undefined) {
+        assert.deepEqual(slanted, before, `seed ${seed}, ${name}`);
+        kept += 1;
+      }
+    }
+    lost += young.length - old.length;
+  }
+  assert.ok(kept > 160 && lost > 8, `${kept} kept and ${lost} lost`);
 });
 
 const leaning: Sketch[] = [];

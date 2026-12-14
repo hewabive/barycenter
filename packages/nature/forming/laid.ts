@@ -43,6 +43,7 @@ export function zoneOf(seed: number, host: Host): Zone {
   return {
     scattered: false,
     centre,
+    stars: [centre.mass],
     around: 0,
     inner,
     floor: FLOOR_SHARE * inner,

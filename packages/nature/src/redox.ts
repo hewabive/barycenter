@@ -477,7 +477,13 @@ export function givingOf(physics: Physics, warmth: Warmth): Reductants | null {
   const water = Math.max(0, physics.ice * physics.mass - vent.held);
   const floor = sea > 0 ? (gravityOf(physics.mass, physics.radius) * water) / (sea * face) : 0;
   return reductantsOf(
-    reducingVentedOf(vent, warmth.venting, sea, floor, physics.air),
+    reducingVentedOf(
+      { carbon: vent.carbon, redox: vent.redoxNow },
+      warmth.venting,
+      sea,
+      floor,
+      physics.air,
+    ),
     warmth.magma,
     warmth.metamorphosing,
     warmth.plates,
