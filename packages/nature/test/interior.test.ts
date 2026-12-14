@@ -77,6 +77,14 @@ test("a body widens with its mass as the ice or the rock at its centre turns den
   }
 });
 
+test("a system is made whose ice moon is of the mass at which the ice at its centre turns denser", () => {
+  for (const age of [0.01, 0.3, 4.5]) {
+    const { bodies } = sketched(241, { star: SUN_MASS, age: age * GIGAYEAR });
+    assert.ok(bodies.some(({ name }) => name === "Havea"));
+    assert.ok(bodies.every(({ physics }) => physics.radius > 0 && Number.isFinite(physics.heat)));
+  }
+});
+
 test("the solid bodies of the Sun come out at their size", () => {
   const bodies: [name: string, mass: number, shares: ReturnType<typeof icy>, radius: number][] = [
     ["Venus", 4.86731e24, rocky(0.325), 6.0518e6],
@@ -333,14 +341,14 @@ test("the inside of a body in gas is read back from what the system keeps of it"
 
 test("a steam world read just after the last step of its past cools with its white dwarf", () => {
   const groundAt = (gigayears: number) => {
-    const { bodies } = sketched(200, { star: SUN_MASS, age: gigayears * GIGAYEAR });
+    const { bodies } = sketched(221, { star: 1.5 * SUN_MASS, age: gigayears * GIGAYEAR });
     for (const { name, physics } of bodies) {
       assert.ok(Number.isFinite(physics.heat) && physics.heat > 0, `${name} ${physics.heat}`);
     }
-    const steamy = bodies.find(({ name }) => name === "Tashaon");
+    const steamy = bodies.find(({ name }) => name === "Noshas");
     assert.ok(steamy !== undefined && steamy.physics.air > 0);
     return steamy.physics.heat;
   };
-  const [before, read, after] = [8.21165, 8.211661, 8.21167].map(groundAt);
+  const [before, read, after] = [2.388496, 2.388499, 2.388501].map(groundAt);
   assert.ok(before > read && read > after, `${before} ${read} ${after}`);
 });

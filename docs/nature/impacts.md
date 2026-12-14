@@ -13,4 +13,4 @@ Tests: `packages/nature/test/impacts.test.ts`.
 
 ## Known wrong
 
-- A moon torn from its planet between two reads has its past of impacts remade from its later orbit, as a lone body: Keras of seed 155, torn from Artur between the reads, has 181.2 craters read at 1 billion years and 179.3 read at 2 (computed here). Issue #188.
+- A moon torn from its planet between two reads has its past of impacts remade from its later orbit, as a lone body: Hadoa of seed 6 round the Sun, torn from Zeraa between the reads, has 186.5 craters read at 9.5 billion years and 179.8 read at 9.925 (computed here). Issue #188.

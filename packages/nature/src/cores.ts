@@ -102,6 +102,8 @@ const NUDGED_LOG = Real.log(NUDGED);
 const HILL_STOKES = 0.1;
 const ISOLATION = { share: (25 * EARTH_MASS) / SUN_MASS, height: 0.05, turbulence: 1e-3 };
 const GAP = { torque: 0.04, capture: 0.034, corotation: 20 };
+const ROUNDING = 0.78;
+const WEAKENING = { turned: 2.02, low: 2.25, power: 1.2, high: 2.84, half: 0.5, least: 0.01 };
 const CAPTURE = 0.29;
 const ENVELOPE = {
   cooling: [-13.138, 3.764, 1.362, 0.127, 0.201, 0.546, -0.352, -0.673],
@@ -186,7 +188,10 @@ export interface CoreRates {
   cooling: number;
   contracting: number;
   held: number;
+  round: { lindblad: number; corotation: number; height: number };
   drift: number;
+  slope: number;
+  rounding: number;
   isolation: number;
   heat: number;
   capture: number;
@@ -211,8 +216,10 @@ export interface Core {
   crossover: number | undefined;
   feeding: number;
   held: boolean;
+  stretch: number;
   ended: "gas" | "edge";
   refresh(): void;
+  stretchTo(stretch: number): void;
   settle(): void;
   spanOf(): number;
   step(span: number): void;
@@ -228,7 +235,10 @@ const restingRates = (): CoreRates => ({
   cooling: 0,
   contracting: 0,
   held: 0,
+  round: { lindblad: 0, corotation: 0, height: 1 },
   drift: 0,
+  slope: 0,
+  rounding: 0,
   isolation: Number.POSITIVE_INFINITY,
   heat: 0,
   capture: 0,
@@ -350,6 +360,30 @@ export function torqueOf(place: Place, ratio: number, viscous: number, cooling: 
       Math.sqrt((1 - lostStirred) * (1 - lostCooled)) * (rise - fall / effective)) *
     (ideal / effective);
   return { lindblad, corotation: barotropic + entropic };
+}
+
+export function weakenedOf(
+  { lindblad, corotation, height }: CoreRates["round"],
+  stretch: number,
+): { drift: number; slope: number } {
+  if (stretch === 0) {
+    return { drift: lindblad + corotation, slope: 0 };
+  }
+  const { turned, low, power, high, half, least } = WEAKENING;
+  const share = stretch / height;
+  const [beside, beyond] = [(share / turned) * (share / turned), (share / high) * (share / high)];
+  const against = beside * beside;
+  const [slow, fast] = [Real.pow(share / low, power), beyond * beyond * beyond];
+  const whole = 1 + slow + fast;
+  const fading = stretch / (half * height + least);
+  const held = corotation * Real.exp(-fading);
+  return {
+    drift: (lindblad * (1 - against)) / whole + held,
+    slope:
+      (-lindblad * (4 * against * whole + (1 - against) * (power * slow + 6 * fast))) /
+        (whole * whole) -
+      fading * held,
+  };
 }
 
 export interface EnvelopeTerms {
@@ -700,9 +734,15 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const { lindblad, corotation } =
       medium.torqueAt?.(place) ??
       torqueOf(place, ratio, viscosity * thin, coolingOf(place, orbit, star));
-    const torque =
-      (lindblad + corotation * Real.exp(-gapped / GAP.corotation)) / (1 + GAP.torque * gapped);
-    const drift = (2 * torque * ratio * surface * orbit * orbit * orbit * turn) / (star * thin);
+    const wave =
+      (ratio * surface * orbit * orbit * turn) / (star * thin * (1 + GAP.torque * gapped));
+    const round = {
+      lindblad: 2 * lindblad * wave * orbit,
+      corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * orbit,
+      height,
+    };
+    const { drift, slope } = weakenedOf(round, growing.stretch);
+    const rounding = (ROUNDING * wave) / thin;
     let pebbles = 0;
     if (growing.isolated === undefined && flux > 0) {
       const headwind = 0.5 * thin * fall * orbit * turn;
@@ -855,7 +895,10 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       cooling: surface > 0 ? terms.cooling : 0,
       contracting: terms.contracting,
       held: terms.held,
+      round,
       drift,
+      slope,
+      rounding,
       isolation,
       heat: place.heat,
       capture,
@@ -937,9 +980,14 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     crossover: undefined,
     feeding: 0,
     held: false,
+    stretch: 0,
     ended: "gas",
     refresh: () => {
       growing.rates = ratesOf(growing.state);
+    },
+    stretchTo: (stretch) => {
+      growing.stretch = stretch;
+      growing.rates = { ...growing.rates, ...weakenedOf(growing.rates.round, stretch) };
     },
     settle: () => {
       const now = growing.state;

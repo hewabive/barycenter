@@ -429,14 +429,14 @@ test("a moon of a planet without air is lit by its planet's ground", () => {
       lit.push(name);
     }
   }
-  assert.deepEqual(lit.sort(), ["Norath", "Olmir", "Vishax"]);
+  assert.deepEqual(lit.sort(), ["Armith", "Norath", "Olmir", "Vishax"]);
 });
 
 test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", {
-  todo: "Zemis of seed 42 gets 0.50 of what the ground of Rishath gives at 15.2 K, a heat its interior holds; moons of such planets get 0.45 to 2.5 of it over seeds 1 to 120: issue #391, moons.md, Known wrong",
+  todo: "Kenox of seed 42 gets 0.50 of what the ground of Modom gives at 15.2 K, a heat its interior holds; moons of such planets get 0.42 to 2.5 of it over seeds 1 to 120: issue #391, moons.md, Known wrong",
 }, () => {
-  const zemis = litMoons(42).find(({ name }) => name === "Zemis");
-  assert.ok(zemis !== undefined && zemis.host.air === 0);
-  const ground = givenOff(zemis.host.heat) * zemis.share;
-  assert.ok(Math.abs(zemis.gets - ground) <= zemis.slack + 1e-4 * ground);
+  const kenox = litMoons(42).find(({ name }) => name === "Kenox");
+  assert.ok(kenox !== undefined && kenox.host.air === 0);
+  const ground = givenOff(kenox.host.heat) * kenox.share;
+  assert.ok(Math.abs(kenox.gets - ground) <= kenox.slack + 1e-4 * ground);
 });

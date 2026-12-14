@@ -87,7 +87,8 @@ test("a system has one star at its root and others around it", () => {
   }
 });
 
-const PUFFED = ["seed 10, Hanor"];
+const PUFFED = ["seed 10, Vinoa", "seed 10, Taa"];
+const WIDE_RINGED = ["seed 24, Aris"];
 
 test("the physics of every body holds together", () => {
   for (const { label: world, system } of sketches()) {
@@ -135,7 +136,8 @@ test("the physics of every body holds together", () => {
         } else if (body.parent !== null && !starborn(physics)) {
           const pull = system.bodies[body.parent].physics.mass;
           assert.ok(disk.outer < rocheOf(physics.radius, density, 900), label);
-          assert.ok(disk.outer < 0.34 * hillOf(physics.orbit, physics.mass, pull), label);
+          const near = disk.outer < 0.34 * hillOf(physics.orbit, physics.mass, pull);
+          assert.ok(near || WIDE_RINGED.includes(label), label);
           assert.ok(disk.depth < 1e3, `${label}: ${disk.depth}`);
           assert.ok(disk.gas === 0 && (disk.depth >= 2e-3 || !grown), label);
           const deep = disk.height * Math.sqrt(disk.inner * disk.outer);
@@ -181,22 +183,22 @@ test("the physics of every body holds together", () => {
   }
 });
 
-test("Hanor of seed 10 is denser than 50 kg/m³", {
-  todo: "at 8 million years, 5.16 Earths with 0.15 of gas, it is 9.8 Earth radii wide and 30.5 kg/m³: issue #400, gas-bodies.md, Known wrong",
+test("Vinoa of seed 10 is denser than 50 kg/m³", {
+  todo: "at 8 million years, 5.29 Earths with 0.17 of gas, it is 9.9 Earth radii wide and 30.3 kg/m³: issue #400, gas-bodies.md, Known wrong",
 }, () => {
-  const hanor = sketched(10, { star: null }).bodies.find((body) => body.name === "Hanor");
-  assert.ok(hanor !== undefined);
-  const density = densityOf(hanor.physics.mass, hanor.physics.radius);
+  const vinoa = sketched(10, { star: null }).bodies.find((body) => body.name === "Vinoa");
+  assert.ok(vinoa !== undefined);
+  const density = densityOf(vinoa.physics.mass, vinoa.physics.radius);
   assert.ok(density > 50, `${density}`);
 });
 test("the ring of a body lies within 0.34 of its Hill radius where it circles now", {
-  todo: "Kelis of seed 454, 0.0158 Earths at 0.0251 AU round a star of 0.453 Suns, holds a ring to 4.386e6 m, past 0.34 of its Hill radius, 4.174e6 m: issue #342, rings.md, Known wrong",
+  todo: "Aris of seed 24, 0.0158 Earths at 0.0299 AU round a star of 0.701 Suns, holds a ring to 4.934e6 m, past 0.34 of its Hill radius, 4.301e6 m: issue #342, rings.md, Known wrong",
 }, () => {
-  const system = sketched(454, { star: null });
-  const kelis = system.bodies.find((body) => body.name === "Kelis");
-  assert.ok(kelis !== undefined && kelis.parent !== null);
-  const { orbit, mass, disks } = kelis.physics;
-  const pull = system.bodies[kelis.parent].physics.mass;
+  const system = sketched(24, { star: null });
+  const aris = system.bodies.find((body) => body.name === "Aris");
+  assert.ok(aris !== undefined && aris.parent !== null);
+  const { orbit, mass, disks } = aris.physics;
+  const pull = system.bodies[aris.parent].physics.mass;
   assert.ok(disks.every((disk) => disk.outer < 0.34 * hillOf(orbit, mass, pull)));
 });
 
@@ -582,9 +584,7 @@ test("tides have taken the moons they could reach and left a planet turning with
   assert.ok(kept > 80, `${kept} planets with moons gained no angular momentum`);
 });
 
-test("few moons circle faster than their planet turns", {
-  todo: "over seeds 1 to 200, 300 of 1486 moons circle faster than the turn, over the fifth, 297.2; 295 of the 300 circle planets in gas, 263 of them planets their star holds: issue #183, moons.md, Known wrong",
-}, async () => {
+test("few moons circle faster than their planet turns", async () => {
   const parts = await takenBy();
   const sum = (key: Counted) => parts.reduce((total, part) => total + part[key], 0);
   const near = sum("near");

@@ -1,7 +1,7 @@
 # Migration
 
-A core moves through the gas of [cores](cores.md) by the torque the gas lays on it (`torqueOf`), slowed by the gap it opens; cores caught together move as [forming](forming.md) says.
-Code: `packages/nature/src/cores.ts` (`torqueOf`, `TESTED_WARMING`, `CONDUCTION`, `coolingOf`, `LINDBLAD`, `GAP`).
+A core moves through the gas of [cores](cores.md) by the torque the gas lays on it (`torqueOf`), slowed by the gap it opens; cores caught together move as [chains](chains.md) says.
+Code: `packages/nature/src/cores.ts` (`torqueOf`, `TESTED_WARMING`, `CONDUCTION`, `coolingOf`, `LINDBLAD`, `GAP`, `weakenedOf`, `WEAKENING`).
 Tests: `packages/nature/test/cores.test.ts`.
 
 ## The torque
@@ -11,6 +11,10 @@ Tests: `packages/nature/test/cores.test.ts`.
 - Heat diffuses as radiation, 16γ(γ−1)σT⁴/(3κρ²H²Ω²) (`CONDUCTION`), ρ the midplane gas and κ its opacity as in its heat, of grains (Liu and others 2019) and past them of their evaporation (Bell and Lin 1994), as in NGPPS (Emsenhuber and others 2021a). Paardekooper and others print a quarter of it (their equation 34).
 - The orbit changes at twice the torque over the mass, the distance and the turn, the torque in units of (q/h)²Σr⁴Ω², q the mass and h the height in shares of the star and the distance.
 - A gap slows it: the corotation part falls as e to the −K/20 and the whole torque by 1 + 0.04 K, K = q²/(h⁵α) (Kanagawa and others 2018, their equation 27, which their section 6 expects to hold where the gas keeps its heat), α the viscosity that moves the gas ([disk-gas](disk-gas.md)), the one α by which they move the gas and open the gap (their section 2 and equation 11), within their runs, 10^-3 to 10^-2 (their Table 1).
+- A stretched orbit feels less of it. With ε the stretch and ê = ε/h, the Lindblad part is taken over [1 + (ê/2.25)^1.2 + (ê/2.84)⁶]/[1 − (ê/2.02)⁴] (Cresswell and Nelson 2008, their equation 13) and the corotation part times exp(−ε/(h/2 + 0.01)) (Fendyke and Nelson 2014, their equations 8 and 10), as Emsenhuber and others (2021a, their equations 84 and 87 to 89) take them both (`WEAKENING`). Orbits carry no tilt in the gas here, so their factors of tilt are 1.
+- Emsenhuber and others print 1/2 for the power 1.2, against the work they take it from and Izidoro and others (2017, their equation 8; 2021, their equation A.5), who repeat it.
+- The first is a fit to the whole torque on one body of 10 Earths in one disk, h of 0.05, at stretches to 0.3, and turns the torque outward above 2.02 h, as here; the second to bodies of 5 and 10 Earths, h of 0.03 to 0.1, at stretches to 0.3.
+- Past 2.02 heights the Lindblad part turns outward and dies away as ê^(−2). It is carried as printed. Only cores in a chain stretch ([chains](chains.md)); one alone in the gas is round.
 
 ## How close is close enough
 
@@ -23,4 +27,8 @@ Tests: `packages/nature/test/cores.test.ts`.
 
 - In the median disk of a Sun no core of 0.1 to 30 Earths migrates outward beyond 0.46 AU from 0.01 to 2 million years: its surface falls as r to the power 1 and more, that of Liu and others as r^(-3/8). Inside, where the gas thins to its edge, some turn outward.
 - A core's torque reads the gas of the disk as if the core took none of it, though the cores inside it see what it takes ([cores](cores.md)). Tanigawa and Tanaka (2016, their section 4.3 and equations 21 to 25) drive a giant by the gas left beside its gap, a fifth of the disk's at a Jupiter mass and a height of 0.05, and find it barely moves while it grows. Giants that end inside 0.37 AU in Sun disks come in as cores and move by 8 % or less in orbit as giants (computed here). Not mended (issue #395).
-- In the median disk of a Sun at a million years a lone core of up to 1 Earth is held near its inner edge, where NGPPS holds up to 8 to 11 (Emsenhuber and others 2021a, their section 5.1.3 and Fig. 10): too few (issue #236).
+- In the median disk of a Sun at a million years a lone core of up to 4 Earths is held near its inner edge, at 1.2 times r_in, where NGPPS holds up to 8 to 11 (Emsenhuber and others 2021a, their section 5.1.3 and Fig. 10): the gap takes the corotation part as e to the −K/20 (above), and without it a core of up to 16 would be held (computed here). Issue #236.
+
+## Known wrong
+
+- Near the inner edge the torque is used past the masses it was made for. Paardekooper and others (2011) take q under h³, their runs at a tenth of it (q 1.26·10⁻⁵, h 0.05); at the edge h is 0.017, where 1.6 Earths reach it. The gap there is past the runs of Kanagawa and others too, whose h is 0.03 to 0.07 (their Table 1). Issue #404.

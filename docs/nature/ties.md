@@ -35,6 +35,6 @@ Tests: `packages/nature/test/rows.test.ts`; forming `rv-inner`, `cold-inner`, `i
 
 - The works disagree: Zhu and Wu (2018) find the share the other way by Bayes, and Rosenthal and others (2022, their sections 5.1 and 5.2) count it directly, lower than Bayes gives and 2σ below theirs, so no layout meets them all (issue #162).
 - `cold-super` lies under half theirs on every sheet (issue #162).
-- In the module the Bayes estimate of `super-cold` is a third above 1, a share no stars can have: its parts conflict, as their method would find in our disks, for the module gives planets Kepler can find round three times their 30 % of stars (issue #162), beside its other gaps of inner planets (issues #248 and #354).
-- `rv-inner` lies at more than twice theirs in the module, near (issue #248), and `cold-small-2025` at half theirs, near.
+- In the module the Bayes estimate of `super-cold` lies within its bounds only as two gaps cancel: the module gives planets Kepler can find round three times their 30 % of stars (issues #162, #248 and #354) and cold giants round a third of their 10 % (issue #394).
+- In the module `rv-inner` lies at three times theirs (issue #248), `cold-inner` and `cold-small-2023` at a fifth and `cold-small-2025` at a fourteenth (issue #394).
 - In the layer the test alone ties the two parts, and it only turns inner planets away, so it cannot give the rise Zhu and Wu (2018) and Rosenthal and others (2022) find.

@@ -247,6 +247,7 @@ const LINK_ROWS: {
     error: [0.13, 0.15],
     from: "Rosenthal and others 2022, table 2",
     says: "of those, stars with a giant of 30 to 6000 Earths of M sin i from 0.23 to 10 AU (Rosenthal 2022: P(O|I), against P(O) 0.176)",
+    issues: { module: { low: COLD_GIANTS_ISSUE } },
   },
   {
     id: "inner-cold",
@@ -261,6 +262,7 @@ const LINK_ROWS: {
     error: [0.029, 0.077],
     from: "Bonomo and others 2023, section 4.2",
     says: "of stars Kepler finds a planet of 1 to 20 Earths and 1 to 4 Earth radii crossing inside 100 days, those with a giant of 0.3 to 13 Jupiters of M sin i along the same look from 1 to 10 AU (Bonomo 2023, against 0.202 of all stars by Wittenmyer and others 2020)",
+    issues: { module: { low: COLD_GIANTS_ISSUE } },
   },
   {
     id: "cold-small-2025",

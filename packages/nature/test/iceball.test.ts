@@ -180,7 +180,7 @@ test("the water of a body is in its rock, or ice, sea or vapor", () => {
   let seen = 0;
   for (const seed of [
     20, 30, 37, 38, 43, 567, 570, 583, 589, 592, 593, 599, 602, 606, 620, 637, 638, 641, 650, 654,
-    672, 680, 681, 684, 688, 708, 710, 712, 719, 730, 734, 735, 737, 739,
+    672, 680, 681, 684, 688, 708, 710, 712, 719, 730, 734, 735, 737, 739, 740, 742, 743,
   ]) {
     const system = sketched(seed, { star: null });
     for (const { name, parent, physics } of system.bodies) {
@@ -236,9 +236,9 @@ test("a frozen world warms as its star brightens and stays frozen whole short of
     assert.ok(body);
     return body.physics;
   };
-  const olth = [1.35, 1.36, 1.365, 1.37].map((age) => bodyAt(29, "Olth", age * GIGAYEAR));
-  for (let at = 1; at < olth.length; at++) {
-    assert.ok(olth[at].heat > olth[at - 1].heat && olth[at].heat < 255, `${olth[at].heat}`);
-    assert.equal(olth[at].bands?.ice, 1);
+  const nolia = [1.35, 1.36, 1.365, 1.37].map((age) => bodyAt(34, "Nolia", age * GIGAYEAR));
+  for (let at = 1; at < nolia.length; at++) {
+    assert.ok(nolia[at].heat > nolia[at - 1].heat && nolia[at].heat < 255, `${nolia[at].heat}`);
+    assert.equal(nolia[at].bands?.ice, 1);
   }
 });

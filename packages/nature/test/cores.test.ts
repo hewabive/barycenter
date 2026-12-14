@@ -20,6 +20,7 @@ import {
   stirringOf,
   swarmAfterOf,
   torqueOf,
+  weakenedOf,
 } from "../src/cores.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { BORN_REACH, gasDiskOf } from "../src/nebula.ts";
@@ -406,6 +407,25 @@ test("with equal diffusion of heat and motion the corotation torque peaks as in 
   assert.ok(peak.saturation > 0.2 && peak.saturation < 0.45, `at ${peak.saturation}`);
   const after = curve.find((point) => point.saturation < 0.75);
   assert.ok(after !== undefined && Math.abs(after.torque / 2.0 - 1) < 0.15, `${after?.torque}`);
+});
+
+test("a stretched orbit weakens the torque as Emsenhuber and others 2021a print it, the part of the waves turning at 2.02 heights, with the first power as Izidoro and others 2017 print it (their equation 8)", () => {
+  const near = (value: number, expected: number, share: number) =>
+    Math.abs(value / expected - 1) <= share;
+  const height = 0.04;
+  const waves = { lindblad: -1, corotation: 0, height };
+  const held = { lindblad: 0, corotation: 1, height };
+  const still = weakenedOf({ lindblad: -3, corotation: 2, height }, 0);
+  assert.ok(still.drift === -1 && still.slope === 0);
+  assert.ok(Math.abs(weakenedOf(waves, 2.02 * height).drift) < 1e-12);
+  assert.ok(weakenedOf(waves, 2 * height).drift < 0 && weakenedOf(waves, 2.1 * height).drift > 0);
+  assert.ok(near(weakenedOf(held, 0.03).drift, Math.exp(-1), 1e-12));
+  for (const stretch of [0.01, 0.05, 0.12]) {
+    for (const round of [waves, held]) {
+      const [low, high] = [1 - 1e-5, 1 + 1e-5].map((by) => weakenedOf(round, by * stretch).drift);
+      assert.ok(near(weakenedOf(round, stretch).slope, (high - low) / 2e-5, 1e-6), `${stretch}`);
+    }
+  }
 });
 
 test("the torque opens the zone of outward migration of Liu and others 2019, their Fig. 2a", () => {

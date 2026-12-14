@@ -33,5 +33,5 @@ Tests: `packages/nature/test/forming.test.ts`; the [sheet](../generated/forming.
 
 ## Known wrong
 
-- Giants beyond 1 AU are too few. On the Sun sheet `orbit-7` and `orbit-8-10` lie at a quarter and an eighth of the rates of Fulton and others (2021), `iron-0-2` at 0.22, and the mean stretch of giants inside 5 AU at a third of that of Kipping (2013) (`stretch`, `round`); `cold-small-2025` lies at a twelfth of the share of Bonomo and others (2025). Issue #394.
-- On the sheet of stars `mass-0.3-0.7`, `mass-0.9-1.1` and `mass-1.1-1.3` lie at a fifth to a quarter of theirs. The fall follows the outer radius of the detailed envelope, a quarter of the Hill radius, which binds beyond 1 AU too ([envelopes](envelopes.md)). Issue #394.
+- Giants beyond 1 AU are too few. On the Sun sheet `orbit-7` and `orbit-8-10` lie at a quarter and a ninth of the rates of Fulton and others (2021), `iron-0-2` at a quarter, near, and the mean stretch of giants inside 5 AU at two fifths of that of Kipping (2013) (`stretch`, `round`). Beside small inner planets `cold-inner` lies at a fifth of the share of Rosenthal and others (2022), `cold-small-2023` at a fifth of that of Bonomo and others (2023) and `cold-small-2025` at a fourteenth of that of Bonomo and others (2025). Issue #394.
+- On the sheet of stars `mass-0.3-0.7` and `mass-0.9-1.1` lie at a fifth and a quarter of theirs and `mass-1.1-1.3` at 0.31, near. The fall follows the outer radius of the detailed envelope, a quarter of the Hill radius, which binds beyond 1 AU too ([envelopes](envelopes.md)). Issue #394.

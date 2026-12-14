@@ -11,6 +11,6 @@ Tests: `packages/nature/test/rings.test.ts`, `disks.test.ts`.
 
 ## Known wrong
 
-- A pair that chases at the rim of a dense ring ([orbits](orbits.md)) springs at the first break that feeds the ring but is not gathered from it, so it comes as bodies neither born with their planet nor gathered: Elshaa and Keraon of Zelir, seed 52 round the Sun (todos in `rings.test.ts`). Issue #213.
+- A pair that chases at the rim of a dense ring ([orbits](orbits.md)) springs at the first break that feeds the ring but is not gathered from it, so it comes as bodies neither born with their planet nor gathered: Taver and Elshax of Ell, seed 79 (todos in `rings.test.ts`). Issue #213.
 - The share of giants that have a ring, and of those with a dense one, has no source: the test holds them to a band set by the output it was written on, and they sit on its floor. Issue #252.
-- A ring keeps the span it was capped to at the orbit where its lot was laid, so a body that circles nearer holds a ring past the share of its Hill radius a ring keeps where it circles: Kelis of seed 454, 0.0158 Earths at 0.0251 AU, holds a ring to 4.386·10^6 m, 5 percent past that share (computed here; todo in `world.test.ts`). Issue #342.
+- A ring keeps the span it was capped to at the orbit where its lot was laid, so a body that circles nearer holds a ring past the share of its Hill radius a ring keeps where it circles: Aris of seed 24, 0.0158 Earths at 0.0299 AU, holds a ring to 4.934·10^6 m, 15 percent past that share (computed here; todo in `world.test.ts`). Issue #342.

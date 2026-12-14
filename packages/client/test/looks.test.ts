@@ -73,7 +73,7 @@ test("a star is drawn by what its life has made of it", () => {
 });
 
 test("a ring breaks into narrower and fainter bands as it thins", () => {
-  const ringed = surveySystem(2, { star: null }).bodies.find(
+  const ringed = surveySystem(3, { star: null }).bodies.find(
     (body) => body.parent !== null && body.physics.disks.some((disk) => disk.lasts > 0),
   );
   assert.ok(ringed !== undefined);
@@ -116,11 +116,8 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
   assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.25);
 });
 
-const named = (seed: number, name: string, age: number | null = null) => {
-  const system = sketchSystem(seed, {
-    star: null,
-    age: age === null ? null : age * GIGAYEAR,
-  });
+const named = (seed: number, name: string) => {
+  const system = sketchSystem(seed, { star: null });
   const body = system.bodies.find((each) => each.name === name);
   assert.ok(body?.physics.bands !== undefined, name);
   return body.physics;
@@ -131,7 +128,7 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
   assert.deepEqual(spansOf([-0.5, 0.4]), [-0.5, 0.4, 3, 3]);
   assert.deepEqual(spansOf([]), [3, 3, 3, 3]);
   assert.deepEqual(spansOf([-1, -0.9, -0.1, 0.1, 0.9, 1]), [-9, -0.9, 0.9, 9]);
-  const iced = named(5, "Kem", 2.5);
+  const iced = named(487, "Olon");
   const capped = rimeOf(iced);
   assert.equal(capped.facing, false);
   assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9);
@@ -143,7 +140,7 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
 });
 
 test("open water facing its star is drawn as an eye", () => {
-  const eye = rimeOf(named(11, "Noven"));
+  const eye = rimeOf(named(21, "Armia"));
   assert.equal(eye.facing, true);
   assert.ok(eye.sea[0] === -9 && eye.sea[1] > 0 && eye.sea[2] === 3, `${eye.sea}`);
 });

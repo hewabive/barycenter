@@ -1,0 +1,330 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  growthsOf,
+  type Linked,
+  restingOf,
+  steadinessOf,
+  stretchesOf,
+  yieldingOf,
+} from "../src/chains.ts";
+import { weakenedOf } from "../src/cores.ts";
+import { GRAVITY, SUN_MASS } from "../src/physics.ts";
+import type { Step } from "../src/resonance.ts";
+
+const near = (value: number, expected: number, share: number) =>
+  Math.abs(value / expected - 1) <= share;
+const stepOf = (fast: number): Step => ({ fast, slow: fast - 1 });
+const UNIT = Math.cbrt(GRAVITY * SUN_MASS);
+const TURN = 2 * Math.PI;
+
+interface Body {
+  share: number;
+  pace: number;
+  rounding: number;
+}
+
+const membersOf = (bodies: Body[], fasts: number[]): Linked[] => {
+  let orbit = UNIT;
+  return bodies.map(({ share, pace, rounding }, index) => {
+    orbit *= index > 0 ? (fasts[index - 1] / (fasts[index - 1] - 1)) ** (2 / 3) : 1;
+    return {
+      mass: share * SUN_MASS,
+      orbit,
+      pace: pace / TURN,
+      slope: 0,
+      rounding: rounding / TURN,
+    };
+  });
+};
+
+const pairOf = (share: number, rounding: number) => {
+  const outer = 1.31e-5 / (1 + share);
+  return membersOf(
+    [
+      { share: 1.31e-5 - outer, pace: -2e-7, rounding: 1e-4 / rounding },
+      { share: outer, pace: -1e-6, rounding: 1e-4 },
+    ],
+    [3],
+  );
+};
+
+const restedOf = (shares: number[], fasts: number[], eased: number) =>
+  membersOf(
+    shares.map((share, index) => {
+      const pace = index === 0 ? 0 : (-1e-6 * share) / Math.max(...shares);
+      return { share, pace, rounding: -eased * pace };
+    }),
+    fasts,
+  );
+
+const laplaceOf = (order: number, ratio: number, points = 4096) => {
+  let sum = 0;
+  for (let point = 0; point < points; point++) {
+    const angle = (2 * Math.PI * point) / points;
+    sum += Math.cos(order * angle) / Math.sqrt(1 - 2 * ratio * Math.cos(angle) + ratio * ratio);
+  }
+  return (2 * sum) / points;
+};
+
+const pullsOf = (fast: number): [number, number] => {
+  const ratio = ((fast - 1) / fast) ** (2 / 3);
+  const step = 1e-5;
+  const steepOf = (order: number) =>
+    (ratio * (laplaceOf(order, ratio + step) - laplaceOf(order, ratio - step))) / (2 * step);
+  const indirect = fast === 2 ? 2 * ratio : 0;
+  return [
+    -(2 * fast * laplaceOf(fast, ratio) + steepOf(fast)) / 2,
+    ((2 * fast - 1) * laplaceOf(fast - 1, ratio) + steepOf(fast - 1)) / 2 - indirect,
+  ];
+};
+
+function swungOf(
+  members: Linked[],
+  fasts: number[],
+  time: number,
+  paceAt = (index: number, _: number) => members[index].pace,
+) {
+  const count = members.length;
+  const pulls = fasts.map(pullsOf);
+  const weights = members.map(({ mass, orbit }) => mass * Math.sqrt(orbit));
+  const common =
+    members.reduce((sum, { pace }, index) => sum + weights[index] * pace, 0) /
+    weights.reduce((sum, weight) => sum + weight, 0);
+  const rateOf = (state: number[]) => {
+    const rate = state.map(() => 0);
+    const orbits = members.map((_, index) => Math.exp(state[2 * count + index]));
+    const turns = orbits.map((orbit) => orbit ** -1.5);
+    for (const [index, { rounding }] of members.entries()) {
+      const [along, across] = [state[index], state[count + index]];
+      rate[index] = -rounding * along;
+      rate[count + index] = -rounding * across;
+      const square = along * along + across * across;
+      rate[2 * count + index] = paceAt(index, Math.sqrt(square)) - common - 2 * rounding * square;
+    }
+    for (const [link, fast] of fasts.entries()) {
+      const phase = state[3 * count + link];
+      const [cosine, sine] = [Math.cos(phase), Math.sin(phase)];
+      const [one, two] = pulls[link];
+      const beyond =
+        (turns[link] * (orbits[link] / orbits[link + 1]) * members[link + 1].mass) / SUN_MASS;
+      const inside = (turns[link + 1] * members[link].mass) / SUN_MASS;
+      const torque =
+        -one * (state[link] * sine - state[count + link] * cosine) -
+        two * (state[link + 1] * sine - state[count + link + 1] * cosine);
+      rate[link] -= beyond * one * sine;
+      rate[count + link] += beyond * one * cosine;
+      rate[link + 1] -= inside * two * sine;
+      rate[count + link + 1] += inside * two * cosine;
+      rate[2 * count + link] -= 2 * (fast - 1) * beyond * torque;
+      rate[2 * count + link + 1] += 2 * fast * inside * torque;
+      rate[3 * count + link] = fast * turns[link + 1] - (fast - 1) * turns[link];
+    }
+    return rate;
+  };
+  const stretches =
+    restingOf(members, fasts.map(stepOf), SUN_MASS)?.stretches ?? members.map(() => 0);
+  let state = [
+    ...stretches.map((stretch, index) => (index % 2 === 0 ? stretch : -stretch)),
+    ...members.map(() => 0),
+    ...members.map(({ orbit }) => Math.log(orbit / UNIT)),
+    ...fasts.map((_, link) => Math.PI * link),
+  ];
+  const span = 20;
+  const apart: number[][] = [];
+  for (let now = 0; now < time; now += span) {
+    const move = (rate: number[], part: number) =>
+      state.map((value, index) => value + part * span * rate[index]);
+    const first = rateOf(state);
+    const second = rateOf(move(first, 0.5));
+    const third = rateOf(move(second, 0.5));
+    const fourth = rateOf(move(third, 1));
+    state = state.map(
+      (value, index) =>
+        value + (span / 6) * (first[index] + 2 * second[index] + 2 * third[index] + fourth[index]),
+    );
+    apart.push(fasts.map((_, link) => state[2 * count + link + 1] - state[2 * count + link]));
+  }
+  const widthAt = (from: number) => {
+    const seen = apart.slice(from / span, from / span + 2000);
+    return Math.max(
+      ...fasts.map(
+        (_, link) =>
+          Math.max(...seen.map((ratios) => ratios[link])) -
+          Math.min(...seen.map((ratios) => ratios[link])),
+      ),
+    );
+  };
+  const opened = fasts.map((_, link) => apart[apart.length - 1][link] - apart[0][link]);
+  return { widthAt, opened };
+}
+
+test("a chain drawn off at its outer link holds while the member between can pass the pull, and yields there past it, as its averaged motion shows", () => {
+  const fasts = [4, 4];
+  const steps = fasts.map(stepOf);
+  for (const { outward, rests, yields } of [
+    { outward: 3e-7, rests: true, yields: undefined },
+    { outward: 4.25e-7, rests: true, yields: 1 },
+    { outward: 6e-7, rests: false, yields: 1 },
+  ]) {
+    const members = membersOf(
+      [
+        { share: 6e-6, pace: 0, rounding: 2e-4 },
+        { share: 4e-6, pace: -1.5e-6, rounding: 1e-4 },
+        { share: 3e-6, pace: outward, rounding: 1e-4 },
+      ],
+      fasts,
+    );
+    assert.equal(restingOf(members, steps, SUN_MASS) !== undefined, rests);
+    assert.equal(yieldingOf(members, steps, SUN_MASS), yields);
+    const { opened } = swungOf(members, fasts, 1e6);
+    assert.deepEqual(
+      opened.map((change) => change > 0.01),
+      [false, yields === 1],
+    );
+  }
+  const pairAt = (inner: number, outer: number) =>
+    membersOf(
+      [
+        { share: 6e-6, pace: inner, rounding: 2e-4 },
+        { share: 3e-6, pace: outer, rounding: 1e-4 },
+      ],
+      [4],
+    );
+  assert.equal(yieldingOf(pairAt(0, -1e-6), [stepOf(4)], SUN_MASS), undefined);
+  assert.equal(yieldingOf(pairAt(-1e-6, 0), [stepOf(4)], SUN_MASS), 0);
+});
+test("the stretches of a pair stand as its Laplace coefficients say for every step a core is caught at (Deck and Batygin 2015, their equation 11)", () => {
+  for (const fast of [2, 3, 4, 5, 6, 7, 8]) {
+    const bodies = [
+      { share: 4e-6, pace: 0, rounding: 1e-4 },
+      { share: 5e-6, pace: -1e-6, rounding: 1e-4 },
+    ];
+    const resting = restingOf(membersOf(bodies, [fast]), [stepOf(fast)], SUN_MASS);
+    const [inner, outer] = resting?.stretches ?? [];
+    const [one, two] = pullsOf(fast);
+    const expected = 0.8 * ((fast - 1) / fast) ** (1 / 3) * Math.abs(two / one);
+    assert.ok(near(outer / inner, expected, 0.06), `${fast}: ${outer / inner} ${expected}`);
+  }
+});
+
+test("a light body moving out to a heavy one rests, swings and leaves where Goldreich and Schlichting 2014 print it (their equations 24, 26 and 28)", () => {
+  const [eased, moved] = [1e5, 1e7];
+  for (const slow of [1, 2, 3, 5]) {
+    const restingAt = (share: number) =>
+      restingOf(
+        membersOf(
+          [
+            { share: 1e-12, pace: TURN / (1.5 * moved), rounding: TURN / eased },
+            { share, pace: 0, rounding: 0 },
+          ],
+          [slow + 1],
+        ),
+        [stepOf(slow + 1)],
+        SUN_MASS,
+      );
+    const stretch = restingAt(1e-5)?.stretches[0] ?? 0;
+    assert.ok(near(stretch, Math.sqrt(eased / (3 * (slow + 1) * moved)), 1e-4), `${stretch}`);
+    const swinging = (eased / moved) ** 1.5 / (Math.sqrt(3) * (slow + 1) ** 1.5 * 0.8);
+    const growthAt = (share: number) => restingAt(share)?.modes[0].growth ?? 0;
+    assert.ok(growthAt(0.95 * swinging) > 0 && growthAt(1.1 * swinging) < 0, `${slow}`);
+    const nearnessAt = (share: number) => restingAt(share)?.modes[0].nearness ?? 0;
+    const leaving = (slow * swinging) / 8;
+    assert.ok(nearnessAt(0.95 * leaving) < 1 / 8 && nearnessAt(1.1 * leaving) > 1 / 8, `${slow}`);
+  }
+});
+
+test("a pair at 3:2 swings ever wider where Deck and Batygin 2015 find it does (their Figs. 8 to 11)", () => {
+  const third = 10 ** -0.5;
+  for (const [share, rounding, leaves] of [
+    [third, 0.1, false],
+    [third, 0.5, true],
+    [third, 1, true],
+    [third, 3, true],
+    [third, 10, false],
+    [0.1, 1, true],
+    [1, 1, false],
+    [3, 1, false],
+  ] as const) {
+    const [growth] = growthsOf(pairOf(share, rounding), [stepOf(3)], SUN_MASS);
+    assert.equal(growth > 0, leaves, `${share} ${rounding}`);
+  }
+});
+
+test("a pair swings wider at the rate its averaged motion shows, and a chain wider or calmer within a quarter of it, holding a pair that alone would leave", () => {
+  const steps = [stepOf(4), stepOf(4)];
+  const pair = pairOf(10 ** -0.5, 1);
+  const growing = restedOf([4e-6, 2e-6, 8e-6], [3, 5], 300);
+  const calm = restedOf([1e-5, 3e-6, 6e-6], [4, 4], 200);
+  for (const { members, fasts, from, share } of [
+    { members: pair, fasts: [3], from: 2e5, share: 0.02 },
+    { members: growing, fasts: [3, 5], from: 2.4e6, share: 0.25 },
+    { members: calm, fasts: [4, 4], from: 2.4e6, share: 0.25 },
+  ]) {
+    const modes = restingOf(members, fasts.map(stepOf), SUN_MASS)?.modes ?? [];
+    const widest = Math.max(...modes.map(({ growth }) => growth));
+    const span = 4e5;
+    const { widthAt } = swungOf(members, fasts, from + span + 4e4);
+    const seen = Math.log(widthAt(from + span) / widthAt(from)) / span;
+    assert.ok(near(seen, widest, share), `${fasts}: ${seen} ${widest}`);
+  }
+  assert.deepEqual(growthsOf(calm, steps, SUN_MASS), [0, 0]);
+  const [, inner, outer] = calm;
+  const [alone] = growthsOf([{ ...inner, pace: 0 }, outer], steps.slice(1), SUN_MASS);
+  assert.ok(alone > 0, `${alone}`);
+});
+
+test("a chain whose paces weaken with its stretch settles at one stretch from round or wide, and swings as its averaged motion shows", () => {
+  for (const { lindblad, corotation, height, grows } of [
+    { lindblad: [-5e-7, -2e-6], corotation: [0, 1e-6], height: 0.03, grows: false },
+    { lindblad: [0, -2e-6], corotation: [0, 5e-7], height: 0.02, grows: true },
+  ]) {
+    const bodies = [
+      { share: 3e-6, pace: 0, rounding: 3e-5 },
+      { share: 1e-5, pace: 0, rounding: 1e-4 },
+    ];
+    const drawn = membersOf(bodies, [3]).map((member, index) => ({
+      ...member,
+      round: {
+        lindblad: (lindblad[index] / TURN) * member.orbit,
+        corotation: (corotation[index] / TURN) * member.orbit,
+        height,
+      },
+      stretch: 0,
+    }));
+    const settled = stretchesOf(drawn, [stepOf(3)], SUN_MASS);
+    const wide = drawn.map((member) => ({ ...member, stretch: 0.3 }));
+    const eased = stretchesOf(wide, [stepOf(3)], SUN_MASS);
+    const weakAt = (index: number, stretch: number) => {
+      const { drift, slope } = weakenedOf(drawn[index].round, stretch);
+      return { pace: drift / drawn[index].orbit, slope: slope / drawn[index].orbit };
+    };
+    const members = drawn.map((member, index) => ({ ...member, ...weakAt(index, settled[index]) }));
+    const resting = restingOf(members, [stepOf(3)], SUN_MASS);
+    for (const [index, stretch] of settled.entries()) {
+      assert.ok(near(eased[index], stretch, 1e-9), `${eased[index]} ${stretch}`);
+      assert.ok(near(resting?.stretches[index] ?? 0, stretch, 1e-9), `${stretch}`);
+    }
+    const growth = resting?.modes[0].growth ?? 0;
+    assert.equal(growth > 0, grows);
+    const { widthAt } = swungOf(members, [3], 1e6, (index, stretch) => weakAt(index, stretch).pace);
+    const seen = Math.log(widthAt(8e5) / widthAt(4e5)) / 4e5;
+    assert.ok(near(seen, growth, 0.05), `${seen} ${growth}`);
+  }
+});
+
+test("a chain is steady up to the masses Goldberg and others 2022 print, and a pair at any (their equation 6)", () => {
+  const steadyAt = (share: number, count: number, fast: number) => {
+    const bodies = Array.from({ length: count }, () => ({ share, pace: 0, rounding: 0 }));
+    const fasts = Array.from({ length: count - 1 }, () => fast);
+    return steadinessOf(membersOf(bodies, fasts), fasts.map(stepOf), SUN_MASS);
+  };
+  for (const count of [3, 4, 6]) {
+    for (const fast of [3, 4, 5, 6, 7]) {
+      const most = 0.2 * ((fast - 1) / fast) ** (1.5 * count) * fast ** 1.2 * (fast - 1) ** -6.2;
+      assert.ok(steadyAt(most, count, fast) >= 1, `${count} ${fast}`);
+      assert.ok(steadyAt(1.2 * most, count, fast) < 1, `${count} ${fast}`);
+    }
+  }
+  assert.equal(steadyAt(1e-3, 2, 5), Number.POSITIVE_INFINITY);
+});

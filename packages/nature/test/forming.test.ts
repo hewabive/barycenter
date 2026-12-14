@@ -186,8 +186,8 @@ test("the lone core of disk 3800 eats within 15 percent of what it eats at steps
   }
 });
 
-test("one ulp of the star's mass changes no body, merger or capture of disks 3624, 3800, 1500 and 650, and moves masses and orbits by at most a millionth", () => {
-  for (const disk of [3624, 3800, 1500, 650]) {
+test("one ulp of the star's mass changes no body, merger or capture of disks 3624, 3800, 1500, 650, 1841 and 2365, and moves masses and orbits by at most a millionth", () => {
+  for (const disk of [3624, 3800, 1500, 650, 1841, 2365]) {
     const { cloud, gas } = sunOf(disk, SUN);
     const [one, two] = [SUN.mass, SUN.mass * (1 + Number.EPSILON)].map((star) =>
       formingOf(gas, star, cloud, { luck: disk + 1 }),

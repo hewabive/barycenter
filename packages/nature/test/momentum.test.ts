@@ -397,8 +397,8 @@ test("a moon its planet holds and its star draws in takes the moons inside it do
 test("the planets and heavy moons of made systems hold between them what they held when young", () => {
   let read = 0;
   for (const [seed, name] of [
-    [6, "Hadoa"],
-    [6, "Kemith"],
+    [3, "Tatuis"],
+    [4, "Haraon"],
     [9, "Modon"],
     [17, "Sushath"],
   ] as const) {

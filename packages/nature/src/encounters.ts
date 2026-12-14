@@ -16,6 +16,8 @@ export interface Planet {
   tilt: number;
 }
 
+export type Neighbour = Pick<Planet, "solids" | "gas" | "orbit" | "stretch">;
+
 export interface Totals {
   mass: number;
   energy: number;
@@ -288,7 +290,7 @@ export function sizeOf(mass: number, gas: number): number {
   return Real.exp(at(low) * (1 - along) + at(low + 1) * along);
 }
 
-export const massOf = (planet: Planet) => planet.solids + planet.gas;
+export const massOf = (planet: Pick<Planet, "solids" | "gas">) => planet.solids + planet.gas;
 const radiusOfPlanet = (planet: Planet) => sizeOf(massOf(planet), planet.gas);
 
 export function pulledOf(planet: Planet) {
@@ -342,7 +344,7 @@ export function giantOf(planet: Planet, star: number): boolean {
   );
 }
 
-export function crossingOf(low: Planet, high: Planet, star: number): number {
+export function crossingOf(low: Neighbour, high: Neighbour, star: number): number {
   const apart = Math.abs(high.orbit - low.orbit);
   const mean = Math.sqrt(low.orbit * high.orbit);
   const masses = massOf(low) + massOf(high);

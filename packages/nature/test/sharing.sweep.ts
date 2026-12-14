@@ -30,9 +30,7 @@ test("giants keep moons at the points ahead of and behind their moons", async ()
   assert.ok(moons > 0, `moons at the points ahead of and behind a moon ${moons}`);
 });
 
-test("giants keep more than 150 moons at the points ahead of and behind their moons over seeds 1201 to 1880", {
-  todo: "over seeds 1201 to 1880, 148 moons lie at sixty degrees from a moon, under the 150 the test was set to from the output it was written on, as the envelope fit to close orbits leaves fewer giants: issue #252, orbits.md, Known wrong",
-}, async () => {
+test("giants keep more than 150 moons at the points ahead of and behind their moons over seeds 1201 to 1880", async () => {
   const moons = sumOf(await sharedOnce(), "moons");
   assert.ok(moons > 150, `moons at the points ahead of and behind a moon ${moons}`);
 });

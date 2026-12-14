@@ -579,26 +579,26 @@ test("water under steam gains the heat that passes into it, however the time is 
 });
 
 test("an icy world its giant star boils keeps its deep water cold", () => {
-  const hamiaAt = (age: number) => {
-    const system = sketchSystem(150, { star: null, age: age * GIGAYEAR });
-    const body = system.bodies.find(({ name }) => name === "Hamia");
+  const talilAt = (age: number) => {
+    const system = sketchSystem(126, { star: null, age: age * GIGAYEAR });
+    const body = system.bodies.find(({ name }) => name === "Talil");
     assert.ok(body);
     return body.physics;
   };
-  const heats = [1.925, 1.9255, 1.926, 1.9265, 1.927].map((age) => {
-    const hamia = hamiaAt(age);
-    assert.equal(classOf(hamia), "steam world");
-    assert.ok(hamia.air > 2.1e10, `${age}, ${hamia.air}`);
-    return hamia.heat;
+  const heats = [1.48, 1.481, 1.482, 1.483, 1.484].map((age) => {
+    const talil = talilAt(age);
+    assert.equal(classOf(talil), "steam world");
+    assert.ok(talil.air > 2.1e10, `${age}, ${talil.air}`);
+    return talil.heat;
   });
-  assert.ok(heats[0] > 710 && heats[0] < 730, `${heats[0]}`);
+  assert.ok(heats[0] > 970 && heats[0] < 990, `${heats[0]}`);
   for (let at = 1; at < heats.length; at++) {
     assert.ok(heats[at] >= heats[at - 1] && heats[at] < heats[0] + 5, `${heats}`);
   }
-  for (const age of [1.921, 1.9215, 1.922, 1.9225, 1.93, 1.932]) {
-    const hamia = hamiaAt(age);
-    assert.equal(classOf(hamia), "ice world", `${age}`);
-    assert.ok(hamia.air < 100 && hamia.heat < 255, `${age}, ${hamia.heat} K`);
+  for (const age of [1.4778, 1.478, 1.4782, 1.4784, 1.4855, 1.4875]) {
+    const talil = talilAt(age);
+    assert.equal(classOf(talil), "ice world", `${age}`);
+    assert.ok(talil.air < 100 && talil.heat < 255, `${age}, ${talil.heat} K`);
   }
 });
 
@@ -617,7 +617,7 @@ test("steam outlasts its light by the time its water takes to give back its heat
   };
   assert.equal(kindAt(0.103), "steam world");
   assert.equal(kindAt(0.104), "steam world");
-  assert.equal(kindAt(0.106), "ocean world");
+  assert.equal(kindAt(0.106), "sea world");
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", () => {
@@ -654,7 +654,7 @@ test("the water of a world that ran away after it froze warms by what its rock g
 test("a step of the past of a steam world is what the world read at that time is", () => {
   for (const [seed, name, gigayears] of [
     [583, "Rilis", 0.1],
-    [12, "Modol", 3.162],
+    [130, "Vimion", 3.162],
     [845, "Ketur", 0.75],
     [995, "Rimix", 0.562],
   ] as const) {

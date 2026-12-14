@@ -545,10 +545,10 @@ test("a forecast ends at the ground", () => {
 });
 
 test("a forecast follows a ship out of the hold of a moon and round its planet", () => {
-  const system = surveyed(120, { star: null });
+  const system = surveyed(1, { star: null });
   const rails = railsOf(system);
   const fly = createFlyer(rails);
-  const planet = system.bodies.findIndex((body) => body.name === "Momin");
+  const planet = system.bodies.findIndex((body) => body.name === "Arshas");
   const moon = system.bodies.find((body) => body.parent === planet);
   assert.ok(planet > 0 && moon !== undefined);
   const state = circling(rails, system, moon.id, 2e5, 0);

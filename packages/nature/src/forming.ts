@@ -1,5 +1,7 @@
+import { growthsOf, type Linked, steadinessOf, stretchesOf, yieldingOf } from "./chains.ts";
 import { type Mixture, metalsOf } from "./cloud.ts";
 import { type Core, type CoreState, coreOf, type Medium, mediumOf, zoneOf } from "./cores.ts";
+import { crossingOf } from "./encounters.ts";
 import { lifeIn } from "./metals.ts";
 import { type GasDisk, heatOf } from "./nebula.ts";
 import {
@@ -95,6 +97,8 @@ interface Entry {
   near: number;
   far: number;
   outer: Step | null;
+  loose: number;
+  crossed: number;
   before: CoreState;
 }
 
@@ -109,6 +113,10 @@ const STABLE = 2 * Math.sqrt(3);
 const FIRST = STEPS.filter((step) => orderOf(step) === 1);
 const GRID = { from: 0.5, to: 2, cells: 512 };
 const SYNC = { time: 0.25, first: 1e3 * YEAR, drift: 0.05, closing: 0.25 };
+const STILL = { lindblad: 0, corotation: 0, height: 1 };
+const GROWTHS = 5;
+const PASSED = 1e-6;
+const REACHED = 1 - 1e-9;
 const STEPS_MOST = 4000;
 const YOUNGEST = 1e4 * YEAR;
 const FRAGMENTS = { toomre: 1, cooling: 3, opacity: 5e-5, adiabatic: 7 / 5, step: 1.02 };
@@ -334,7 +342,9 @@ export function formingOf(
       near: 0,
       far: Number.POSITIVE_INFINITY,
       outer: null,
-      before: core.state,
+      loose: 0,
+      crossed: 0,
+      before: { ...core.state },
     };
   });
   let merged = 0;
@@ -358,6 +368,18 @@ export function formingOf(
     drift: entry.core.rates.drift,
     frozen: frozen(entry),
   });
+  const linkedOf = (entry: Entry): Linked => {
+    const { drift, slope, rounding } = entry.core.rates;
+    const { orbit } = entry.core.state;
+    const still = frozen(entry);
+    return {
+      mass: massOf(entry),
+      orbit,
+      pace: still ? 0 : drift / orbit,
+      slope: still ? 0 : slope / orbit,
+      rounding: still ? 0 : rounding,
+    };
+  };
   const enter = (entry: Entry) => {
     passing = entry.passing;
     fed = entry.fed;
@@ -383,9 +405,9 @@ export function formingOf(
       }
     }
   };
-  const groupsOf = () => {
+  const groupsOf = (among = entries) => {
     const groups: Entry[][] = [];
-    for (const entry of entries) {
+    for (const entry of among) {
       const last = groups[groups.length - 1];
       if (last !== undefined && last[last.length - 1].outer !== null) {
         last.push(entry);
@@ -395,6 +417,7 @@ export function formingOf(
     }
     return groups;
   };
+  const linksOf = (group: Entry[]) => group.slice(0, -1).map(({ outer }) => outer as Step);
   const shift = (group: Entry[], anchor: number) => {
     let orbit = anchor;
     for (const [index, entry] of group.entries()) {
@@ -441,12 +464,113 @@ export function formingOf(
       near: low.near,
       far: high.far,
       outer: null,
-      before: core.state,
+      loose: 0,
+      crossed: 0,
+      before: { ...core.state },
     };
     enter(entry);
     core.refresh();
     merged++;
     return entry;
+  };
+  const join = (index: number) => {
+    const joined = merge(entries[index], entries[index + 1]);
+    if (index > 0) {
+      entries[index - 1].outer = null;
+      entries[index - 1].crossed = 0;
+    }
+    entries.splice(index, 2, joined);
+  };
+  const rest = (group: Entry[]) => {
+    const stretches = stretchesOf(
+      group.map((entry) => ({
+        ...linkedOf(entry),
+        round: frozen(entry) ? STILL : entry.core.rates.round,
+        stretch: entry.core.stretch,
+      })),
+      linksOf(group),
+      star,
+    );
+    for (const [index, { core }] of group.entries()) {
+      core.stretchTo(stretches[index]);
+    }
+  };
+  const cut = (group: Entry[], link: number) => {
+    const low = group[link];
+    const [inner, outer] = [group.slice(0, link + 1), group.slice(link + 1)].map((part) =>
+      paceOf(part.map(memberOf)),
+    );
+    const share = inner >= outer ? 1 - PASSED : 1 + PASSED;
+    low.outer = null;
+    low.loose = 0;
+    for (const { core, before } of entries.slice(entries.indexOf(low) + 1)) {
+      core.state.orbit *= share;
+      before.orbit *= share;
+    }
+  };
+  const settle = () => {
+    const waiting = groupsOf();
+    for (let group = waiting.pop(); group !== undefined; group = waiting.pop()) {
+      rest(group);
+      const link = yieldingOf(group.map(linkedOf), linksOf(group), star);
+      if (link !== undefined) {
+        cut(group, link);
+        waiting.push(group.slice(0, link + 1), group.slice(link + 1));
+      }
+    }
+  };
+  const looseningOf = (groups: Entry[][]) => {
+    const growths = new Map<Entry, number>();
+    for (const group of groups) {
+      const found = growthsOf(group.map(linkedOf), linksOf(group), star);
+      const calm = found.every((growth) => growth === 0);
+      for (const [index, growth] of found.entries()) {
+        if (growth > 0) {
+          growths.set(group[index], growth);
+        } else if (calm) {
+          group[index].loose = 0;
+        }
+      }
+    }
+    return growths;
+  };
+  const loosen = (groups: Entry[][], growths: Map<Entry, number>, span: number) => {
+    for (const group of groups) {
+      for (const [index, low] of group.entries()) {
+        low.loose += (growths.get(low) ?? 0) * span;
+        if (low.loose >= GROWTHS * REACHED) {
+          cut(group, index);
+        }
+      }
+    }
+  };
+  const crossingsOf = () => {
+    const crossings = new Map<Entry, number>();
+    const still = entries.filter(frozen);
+    const steady = new Set(
+      groupsOf(still)
+        .filter((chain) => steadinessOf(chain.map(linkedOf), linksOf(chain), star) >= 1)
+        .flatMap((chain) => chain.slice(0, -1)),
+    );
+    for (const [index, high] of still.slice(1).entries()) {
+      const low = still[index];
+      if (steady.has(low)) {
+        low.crossed = 0;
+      } else {
+        const [one, two] = [low, high].map(({ core: { state } }) => ({ ...state, stretch: 0 }));
+        crossings.set(low, Math.max(1, crossingOf(one, two, star)));
+      }
+    }
+    return crossings;
+  };
+  const cross = (crossings: Map<Entry, number>, span: number) => {
+    for (let index = entries.length - 2; index >= 0; index--) {
+      const low = entries[index];
+      low.crossed += span / (crossings.get(low) ?? Number.POSITIVE_INFINITY);
+      if (low.crossed >= REACHED) {
+        join(index);
+      }
+    }
   };
   const meet = (span: number) => {
     let index = 0;
@@ -461,7 +585,7 @@ export function formingOf(
             if (before >= ratio && now < ratio) {
               const partner = (entry: Entry) => ({
                 mass: massOf(entry),
-                stretch: 0,
+                stretch: entry.core.stretch,
                 orbit: entry.core.state.orbit,
                 pace: 0,
               });
@@ -475,6 +599,7 @@ export function formingOf(
               const chance = slow <= 1 ? chanceOf(step, partner(low), partner(high), star, 0) : 0;
               if (drawOf(low.id, high.id, step) < chance) {
                 low.outer = step;
+                low.loose = 0;
                 caught++;
                 const group = groupsOf().find((members) => members.includes(low)) as Entry[];
                 shift(group, group[0].core.state.orbit);
@@ -489,11 +614,7 @@ export function formingOf(
         }
       }
       if (apartOf(memberOf(low), memberOf(high), star) < STABLE) {
-        const joined = merge(low, high);
-        if (index > 0) {
-          entries[index - 1].outer = null;
-        }
-        entries.splice(index, 2, joined);
+        join(index);
         index = Math.max(0, index - 1);
         continue;
       }
@@ -572,6 +693,7 @@ export function formingOf(
       entry.fed = flowing[index];
     }
     split();
+    settle();
     let sync = Math.min(disk.end - time, SYNC.time * Math.max(time, SYNC.first));
     const paces = new Map<Entry, number>();
     const groups = groupsOf();
@@ -601,6 +723,14 @@ export function formingOf(
           (SYNC.closing * (high.core.state.orbit - low.core.state.orbit)) / closing,
         );
       }
+    }
+    const growths = looseningOf(groups);
+    for (const [{ loose }, growth] of growths) {
+      sync = Math.min(sync, (GROWTHS - loose) / growth);
+    }
+    const crossings = crossingsOf();
+    for (const [{ crossed }, crossing] of crossings) {
+      sync = Math.min(sync, (1 - crossed) * crossing);
     }
     const turn = base.turnAfter?.(time, time + sync) ?? Number.POSITIVE_INFINITY;
     if (turn > time) {
@@ -637,6 +767,7 @@ export function formingOf(
         shift(group, group[0].before.orbit * Real.exp(pace * sync));
       }
     }
+    loosen(groups, growths, sync);
     time = target;
     const front = base.frontAt?.(time);
     let making = 0;
@@ -651,6 +782,7 @@ export function formingOf(
       enter(entry);
       entry.core.refresh();
     }
+    cross(crossings, sync);
     meet(sync);
     if (entries.length > 0 && entries[0].core.state.orbit < edge) {
       const surface = lifeIn(star, metals, Math.max(time, YOUNGEST)).radius;

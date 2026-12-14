@@ -63,6 +63,7 @@ export const GROUPS: Group[] = [
     kept: 20,
     files: [
       "carbon",
+      "chains",
       "cloud",
       "counts",
       "figure",
