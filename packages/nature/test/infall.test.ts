@@ -16,6 +16,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
+import { girthRoomOf } from "./systems.ts";
 
 const sun = trackOf(SUN_MASS);
 const widest = lifeOf(SUN_MASS, starLife(SUN_MASS)).swell;
@@ -77,6 +78,40 @@ test("an oval orbit rounds as the tide draws it in, and the star gains what the 
   const total = gains.reduce((sum, gain) => sum + gain.spin, 0);
   const whole = 6 * JUPITER_MASS * Math.sqrt(GRAVITY * SUN_MASS * 1.13 * ASTRONOMICAL_UNIT * 0.84);
   assert.ok(Math.abs(total / whole - 1) < 1e-9, `${total} of ${whole}`);
+});
+
+const gainedOf = (
+  suns: number,
+  body: ReturnType<typeof jupiters>,
+  orbit: number,
+  stretch: number,
+) => {
+  const track = trackOf(suns * SUN_MASS);
+  const planet = sinkerOf(track, body, orbit * ASTRONOMICAL_UNIT, stretch);
+  const girthAt = (age: number) => {
+    const { orbit: at, stretch: oval, fell } = planet.at(age);
+    return fell === null ? at * (1 - oval ** 2) : 0;
+  };
+  const ages = Array.from({ length: 400 }, (_, at) => ((at + 1) / 400) * track.end);
+  return Math.max(...ages.map(girthAt)) / girthAt(0) - 1;
+};
+
+test("the tide of a Sun gives an orbit of any stretch no angular momentum", () => {
+  for (const body of [earths(1), jupiters(1)]) {
+    for (const stretch of [0.8, 0.85, 0.9, 0.95, 0.99]) {
+      for (const orbit of [0.1, 0.3, 1, 3, 10, 40]) {
+        const gained = gainedOf(1, body, orbit, stretch);
+        assert.ok(gained <= 1e-12, `${gained} at ${orbit} AU on a stretch of ${stretch}`);
+      }
+    }
+  }
+});
+
+test("the tide of a star of two Suns gives a Jupiter on an oval orbit no angular momentum past the trim of its stretch", {
+  todo: "a(1-e²) of a Jupiter laid at 0.1 AU with a stretch of 0.85 rises by 7.8e-4 before it falls into its star, as the dynamical tide rounds an orbit above a stretch of 0.835 faster than it shrinks it: issue #181, star-tides.md, Known wrong",
+}, () => {
+  const gained = gainedOf(2, jupiters(1), 0.1, 0.85);
+  assert.ok(gained < girthRoomOf(0.85, 0.85), `${gained}`);
 });
 
 test("a star turns faster for what it swallowed and brakes again on the main sequence", () => {

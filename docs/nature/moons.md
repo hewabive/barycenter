@@ -25,7 +25,7 @@ Tests: `packages/nature/test/moons.test.ts`, `mix.test.ts`, `world.test.ts`, `st
 
 ## Known wrong
 
-- A planet its star holds keeps the moons drawn for a body in gas wherever gas from the disk wraps it: tides do not bring down moons of 10^17 to 10^21 kg within the age of their system, so such planets carry more than six moons for a hundred on others, and most that circle faster than their planet turns (todo in `world.test.ts`). Issue #183.
+- A planet its star holds keeps the moons drawn for a body in gas wherever gas from the disk wraps it: tides do not bring down moons of 10^17 to 10^21 kg within the age of their system, and most of these circle faster than their planet turns. How many such a planet is drawn has no source (above).
 - The frost line of a planet's cradle, its glow as a lamp and whether its ring lasts read its ground, not its top. Issue #293.
 - A moon of a cold planet without air whose interior holds most of its heat is not lit by what its ground gives: Kenox (seed 42) gets 0.50 of it under Modom at 15.2 K, Noras (seed 101) 2.5 times it under Moshais at 17.1 K, and the records of the moons of Ardoth (seed 21) give 1.29 to 1.35 times the light of their bodies (computed here; todo in `moons.test.ts`). Issue #391.
 - The hold of a moon counts a stretch of 0.02 (`MOON_STRETCH`), where caught moons are 0.04 to 0.06 oval, so it is 2 to 4 percent too wide for them; the cap on a moon's read stretch (`spaceOf`) can pass its room by about 1 percent, read along straight lines; a pressed pair keeps its ratio while its stretches round (computed here).

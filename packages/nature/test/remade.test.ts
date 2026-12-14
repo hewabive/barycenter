@@ -169,6 +169,18 @@ test("a row is held in six runs or more, fragile in two to five, failed below", 
   );
 });
 
+test("a row any run may reach is held by one run and fails with none", () => {
+  const card = ["one", "none"].map((id): Line => ({ ...lineOf(id, "C", () => 0), anyRun: true }));
+  const scores = scored(card, toldOf({ one: 1, none: 0 }, { one: 0, none: 9 }), false);
+  assert.deepEqual(
+    scores.map(({ verdict, passes, tuned }) => [verdict, passes, tuned]),
+    [
+      ["held", 1, false],
+      ["fails", 0, true],
+    ],
+  );
+});
+
 test("a joint row passes in a run only where all its parts pass", () => {
   const parts = [0.5, 2].map((value) => ({
     body: "Earth",

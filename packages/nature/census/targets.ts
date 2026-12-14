@@ -17,7 +17,7 @@ import {
 } from "../src/index.ts";
 import { holdOf } from "../src/physics.ts";
 import { withinOf } from "../src/stars.ts";
-import type { BodyRow, Mate, Seen, Sky } from "./rows.ts";
+import type { BodyRow, Mate, Seen, Sky, Tally } from "./rows.ts";
 
 const POOR = -0.2;
 const RICH = 0.2;
@@ -697,3 +697,75 @@ const youngRows: BodyRow[] = YOUNG.flatMap(([key, words, least, most, lightest])
 ]);
 
 export const TARGET_ROWS: BodyRow[] = [...starRows, ...planetRows, ...youngRows];
+
+const IRON_STEP = 1e-3;
+const IRON_KEY = "iron:";
+
+type Irons = [iron: number, stars: number][];
+
+interface MetalRow {
+  id: string;
+  says: string;
+  measured: string;
+  of: (irons: Irons) => number;
+}
+
+function starsIn(irons: Irons): number {
+  return irons.reduce((sum, [, stars]) => sum + stars, 0);
+}
+
+function meanIron(irons: Irons): number {
+  return irons.reduce((sum, [iron, stars]) => sum + iron * stars, 0) / starsIn(irons);
+}
+
+function medianIron(irons: Irons): number {
+  const middle = starsIn(irons) / 2;
+  let passed = 0;
+  return (
+    irons.find(([, stars]) => {
+      passed += stars;
+      return passed >= middle;
+    })?.[0] ?? Number.NaN
+  );
+}
+
+function spreadIron(irons: Irons): number {
+  const mean = meanIron(irons);
+  const off = irons.reduce((sum, [iron, stars]) => sum + stars * (iron - mean) ** 2, 0);
+  return Math.sqrt(off / starsIn(irons));
+}
+
+export const METAL_ROWS: MetalRow[] = [
+  { id: "metals-mean", says: "Their mean.", measured: "−0.04 to −0.02", of: meanIron },
+  { id: "metals-median", says: "Their median.", measured: "−0.02 to −0.01", of: medianIron },
+  {
+    id: "metals-spread",
+    says: "The root of the mean square of what each is off their mean.",
+    measured: "0.19 to 0.21",
+    of: spreadIron,
+  },
+];
+
+export function metalsCount({ iron }: Seen, tally: Tally): void {
+  const key = `${IRON_KEY}${Math.round(iron / IRON_STEP)}`;
+  tally[key] = (tally[key] ?? 0) + 1;
+}
+
+export function metalsSheet(tally: Tally): string[] {
+  const irons = Object.entries(tally)
+    .filter(([key]) => key.startsWith(IRON_KEY))
+    .map(([key, stars]): Irons[number] => [Number(key.slice(IRON_KEY.length)) * IRON_STEP, stars])
+    .sort(([left], [right]) => left - right);
+  const rows = METAL_ROWS.map(
+    ({ id, says, measured, of }) =>
+      `| \`${id}\` | ${of(irons).toFixed(3).replace("-", "−")} | ${measured} | ${says} |`,
+  );
+  return [
+    "Metals: [Fe/H] of the bodies in `stars`, the iron of the cloud of their system, each star counted once, to the nearest 0.001. Beside it what Casagrande and others (2011, their table 1) find for the stars near the Sun.",
+    "",
+    "| Row | Value | Measured | What it is |",
+    "| --- | ---: | ---: | --- |",
+    ...rows,
+    "",
+  ];
+}

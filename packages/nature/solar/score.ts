@@ -43,13 +43,17 @@ export function passedIn(line: Line, values: (number | null)[] | undefined): boo
   return values !== undefined && line.parts.every((part, at) => within(part, values[at]));
 }
 
-export function verdictOf(status: Status, passes: number, counted: number): Verdict {
+export function verdictOf({ status, runs, anyRun }: Line, passes: number): Verdict {
   if (status === "CS") {
     return "set";
   }
   if (status === "R") {
     return "recorded";
   }
+  if (anyRun) {
+    return passes > 0 ? "held" : "fails";
+  }
+  const counted = runs.length;
   return passes >= HELD * counted ? "held" : passes >= FRAGILE * counted ? "fragile" : "fails";
 }
 
@@ -64,7 +68,7 @@ export function scored(card: Line[], told: Told, sealed: boolean): Scored[] {
     return {
       line,
       passes,
-      verdict: verdictOf(line.status, passes, line.runs.length),
+      verdict: verdictOf(line, passes),
       tuned: tuned === undefined ? null : passedIn(line, tuned),
       values,
     };

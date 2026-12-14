@@ -65,7 +65,6 @@ In `methane.test.ts`, an Earth under the Sun, without oxygen unless named, by th
 - Escape asking more oxygen than a step holds leaves none; the air at its end takes that carbon from water too (given methane).
 
 - Methane is held over ground of any heat, where hot air would turn it to carbon monoxide: a hot steam world keeps it (gate `twins`, "Norath 0.98").
-- The burning of methane that a test gives a rate (`Biota.methane`) builds its air from shares and from pressures in pascals together (`burningFor`), so its oxygen is off by about the pressure of the air in pascals at low oxygen; the bodies the generator makes find their oxygen by another path (issue #72).
 
 ## Left out
 

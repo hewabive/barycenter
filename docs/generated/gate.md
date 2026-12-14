@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` e3a19c06622b7890 and `packages/nature/gate/rows.ts` e0ea7f3e5c2817cf, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 3c4b963f4b4686c2 and `packages/nature/gate/rows.ts` db4ae56719ccbc37, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -106,7 +106,7 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 
 ## venus
 
-A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion years, made with the oceans of the Earth after its name, of which its core keeps about half, as the bounds of the free rows say, turning (free) or held to the Sun (tied). Venus as measured is reached from at least one water inside the range published runs reach it from: each free row that meets it carries it, and the others are guards held at the oxygen they give.
+A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion years, made with the oceans of the Earth after its name, of which its core keeps about half, as the bounds of the free rows say, turning once in a day (free). Venus as measured is reached from at least one water inside the range published runs reach it from: each free row that meets it carries it, and the others are guards held at the oxygen they give.
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -120,16 +120,6 @@ A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion
 | free 5 oceans | veiled world | 746.3 | 366 | 1.52 | 156 | 208 | 0 | 0 | 0 | 0 | oxygen at most 208 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 2.49 kept here) |
 | free 6.95 oceans | veiled world | 747.7 | 534 | 2.11 | 216 | 316 | 0 | 0 | 0 | 0 | oxygen at most 316 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 3.47 kept here) |
 | free 12.2 oceans | veiled world | 742.9 | 657 | 2.99 | 303 | 351 | 0 | 0 | 0 | 0 | oxygen at most 357 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 6.14 kept here) |
-| tied 0.97 oceans | veiled world | 556.2 | 34.6 | 0.33 | 34.3 | 0 | 0 | 0 | 0 | 0 |  |
-| tied 1.74 oceans | veiled world | 612.8 | 79.7 | 0.57 | 59.1 | 20 | 0 | 0 | 0 | 0 |  |
-| tied 2 oceans | veiled world | 647.7 | 102 | 0.641 | 66.4 | 35.2 | 0 | 0 | 0 | 0 |  |
-| tied 2.5 oceans | veiled world | 705.6 | 145 | 0.785 | 81.1 | 63.5 | 0 | 0 | 0 | 0 |  |
-| tied 3 oceans | veiled world | 740.9 | 188 | 0.93 | 96.1 | 91.1 | 0 | 0 | 0 | 0 |  |
-| tied 3.36 oceans | veiled world | 742.5 | 220 | 1.04 | 107 | 112 | 0 | 0 | 0 | 0 |  |
-| tied 3.48 oceans | veiled world | 743.1 | 231 | 1.07 | 110 | 120 | 0 | 0 | 0 | 0 |  |
-| tied 5 oceans | veiled world | 746.3 | 366 | 1.52 | 156 | 208 | 0 | 0 | 0 | 0 |  |
-| tied 6.95 oceans | veiled world | 747.7 | 534 | 2.11 | 216 | 316 | 0 | 0 | 0 | 0 |  |
-| tied 12.2 oceans | veiled world | 742.9 | 657 | 2.99 | 303 | 351 | 0 | 0 | 0 | 0 |  |
 
 ## twins
 

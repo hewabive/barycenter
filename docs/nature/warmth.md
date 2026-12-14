@@ -54,7 +54,7 @@ In `sky.test.ts`, by the start of its test's name:
 - "gases hold the heat": the heat of a body counts as as much light would, to 10^-4; bands under 0.3 and 3 bar warmed by their own heat within 0.7 K of those warmed by as much light. "steam passes the heat": the heat counts once, to 10^-9 under 10 bar of steam. "only what light gives": no swing of a body warmed by itself.
 - "no solid body is colder": none under the sky; five bodies far from a white dwarf at 26.65, 21.76, 19.99, 16.93 and 13.54 K within a thousandth, in their mean and in their bands (E5).
 
-In `steam.test.ts`: "hot ground under thick dry air" within 2 percent of the 1272 K of Cmiel and others (2025; E1), within 10 percent of eight columns of 1000 bar under 300 to 10^5 W/m² (around a Sun, 3400 and 7000 K; the 847 K at 300 W/m² is that of 3000 bar, 774 at 1000), and no ground past its star at 1 to 10^4 bar; "air sends out from its top": the light it takes in and the heat that passes it, to 10^-9, under 10 to 10^5 bar of steam, 90 bar of carbon dioxide and an air of the Earth.
+In `steam.test.ts`: "hot ground under thick dry air" within 2 percent of the 1272 K of Cmiel and others (2025; E1), within 10 percent of seven columns of 1000 bar under 10^3 to 10^5 W/m² (around a Sun, 3400 and 7000 K), and no ground past its star at 1 to 10^4 bar; "ground at 300 W/m²", a todo, within 10 percent of the 774 K of our column of 1000 bar (E1); "air sends out from its top": the light it takes in and the heat that passes it, to 10^-9, under 10 to 10^5 bar of steam, 90 bar of carbon dioxide and an air of the Earth.
 
 Elsewhere:
 
@@ -64,7 +64,7 @@ Elsewhere:
 ## Known wrong
 
 - 10 mbar of air is a jump between two states. Issue #57.
-- Dry carbon dioxide is warmer than our columns: by 27, 42 and 30 percent under 10, 30 and 100 bar and 1000 W/m², and by 18 to 31 around four stars of 2600 to 5772 K under 1000 bar and 300 W/m² (E1), more than the 13 percent by which those columns lie below the 722 K of Cmiel and others (2025) at Venus. Issue #64, under which a test holds 1000 bar to the wrong column.
+- Dry carbon dioxide is warmer than our columns: by 27, 42 and 30 percent under 10, 30 and 100 bar and 1000 W/m², and by 18 to 31 around four stars of 2600 to 5772 K under 1000 bar and 300 W/m² (E1), more than the 13 percent by which those columns lie below the 722 K of Cmiel and others (2025) at Venus. Todo in `steam.test.ts`: 914 K under 1000 bar and 300 W/m² round a Sun, where our column has 774. Issue #64.
 
 ## Left out
 

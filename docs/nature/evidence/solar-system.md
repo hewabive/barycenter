@@ -1,14 +1,14 @@
 # Evidence for `../solar-system.md`
 
-The score card of the Solar System made again: a line a row, with its id, what is observed, its value and source, the tolerance it is scored by and its status. `CARD` in `packages/nature/solar/card.ts` holds the same rows; `pnpm solar` scores them into `docs/generated/solar.md`, where the results stand.
+The score card of the Solar System made again: a line a row, with its id, what is observed, its value and source, its tolerance and its status. `CARD` in `packages/nature/solar/card.ts` holds the same rows; `pnpm solar` scores them into `docs/generated/solar.md`.
 
 ## How to read it
 
-- Status: CS, a check whose value set or chose a number of the model, so a pass is a regression and never evidence; C, a check seen in the pages of nature but not set on; H, held out, never compared and written only by `pnpm solar --sealed` to a file no agent opens; R, recorded and not scored; N, not represented, with its reason.
-- A row passes in a run when each of its parts lies inside its tolerance; a joint row is one of several parts. It is held when it passes in 6 to 8 of the runs R0 to R7, fragile in 2 to 5 and failed in 0 or 1. The run `tuned` is shown beside them and never counted.
-- Tolerances are wide, as a young model asks (chosen for play), and taken from the notes the card was drawn up in. A value marked unchecked was not read from a published work.
-- Bodies are read at 4567 million years, each laid alone by `remadeBody` in `remade.ts` as [solar-system](../solar-system.md) says, their moving read over the last thousand years, the Moon in mean radii of the Earth; the moons of Jupiter and Saturn are read with their planet, and all see the Sun at the distance of their planet.
-- A row of the past reads its body laid at that age, as a body is laid once and read at an age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
+- Status: CS, a check whose value set or chose a number of the model, so a pass is a regression and never evidence; C, a check seen but not set on; H, held out, never compared and written only by `pnpm solar --sealed` to a file no agent opens; R, recorded and not scored; N, not represented, and why.
+- A row passes in a run when each of its parts lies inside its tolerance; a joint row is one of several parts. It is held when it passes in 6 to 8 of the runs R0 to R7, fragile in 2 to 5 and failed in 0 or 1. A row read in any run is held when one passes, else failed. `tuned` is shown beside them, never counted.
+- Tolerances are wide, as a young model asks (chosen for play). A value marked unchecked was not read from a published work.
+- Bodies are read at 4567 million years, each laid alone by `remadeBody` ([solar-system](../solar-system.md)), their moving over the last thousand years, the Moon in mean radii of the Earth; the moons of Jupiter and Saturn are read with their planet, and all see the Sun at the distance of their planet.
+- A row of the past reads its body laid at that age (`../system.md`). Ages are in billions of years ago, a part with no bounds says yes or no.
 
 ## Earth
 
@@ -60,12 +60,13 @@ The score card of the Solar System made again: a line a row, with its id, what i
 - V1, its carbon dioxide: 92 to 93 bar (unchecked); 30 to 300 bar (chosen for play); CS.
 - V2, its mean ground: 737 K (unchecked); 650 to 850 K (chosen for play); CS.
 - V3, its nitrogen: 1.1·10^19 kg, about 3.2 bar (Johnson and Goldblatt 2015); 1 to 8 bar (chosen for play); C; the model holds about a third, issue #78.
-- V4, its oxygen: under 3 ppmv (unchecked); under 1 bar (chosen for play); C; the model makes too much, issue #355.
+- V4, its oxygen: under 3 ppmv (unchecked); under 1 bar (chosen for play) in any run, as Krissansen-Totton and others (2021) reach Venus from at least one water; C.
 - V5, its steam: 30 ppmv (unchecked); under 0.05 bar (chosen for play); C.
 - V6, water lost: deuterium 150 ± 30 times the Earth's share, at least 0.15 percent of an ocean (unchecked); 0.003 ocean or more lost and under a tenth of the water outside the rock left (chosen for play); H.
 - V7, its field: none (unchecked); no stirred core; C.
 - V9, its crust: 8 to 25 km (James and others 2013); 5 to 80 km (chosen for play); C.
 - V10, its lava: 0.1 to 10 km³ a year (unchecked), its magma taken as basalt of 3000 kg/m³ (chosen for play); 0.01 to 100 (chosen for play); C.
+- V11, its Bond albedo: 0.76 (Haus and others 2016); 0.68 to 0.84 (chosen for play) in any run, as oxygen thins its deck of acid (`../albedo.md`); C.
 
 ## Mars
 

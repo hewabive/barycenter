@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` f1e702f82e9c527e, by the rows of `packages/nature/census` 4233fdeb20af2760: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 05b2561232ab913e, by the rows of `packages/nature/census` 46067ba0a98e65e8: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -162,6 +162,14 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` f1e702f82e9c
 | `young-3-gas` | 17 | 36 `young-3` | Those with a disk that holds gas and dust and reaches in to where dust is 900 K or hotter, the square of 1500 K over 900 K times the edge where it is 1500 K. |
 | `young-10` | 29 | 1 985 `stars` | Stars of 0.85 Suns or more read at from 3 to 10 million years. |
 | `young-10-gas` | 0 | 29 `young-10` | Those with a disk that holds gas and dust and reaches in to where dust is 900 K or hotter, the square of 1500 K over 900 K times the edge where it is 1500 K. |
+
+Metals: [Fe/H] of the bodies in `stars`, the iron of the cloud of their system, each star counted once, to the nearest 0.001. Beside it what Casagrande and others (2011, their table 1) find for the stars near the Sun.
+
+| Row | Value | Measured | What it is |
+| --- | ---: | ---: | --- |
+| `metals-mean` | −0.060 | −0.04 to −0.02 | Their mean. |
+| `metals-median` | −0.051 | −0.02 to −0.01 | Their median. |
+| `metals-spread` | 0.223 | 0.19 to 0.21 | The root of the mean square of what each is off their mean. |
 
 S_bin: stars of 0.1 to 2 Suns in their prime, alone in their system or at least as heavy as each star of at least 0.075 Suns they circle or that circles them. A star hosts when a body under 13 Jupiters of at least 1 Earth goes round it inside its nearest companion in under 300 days.
 

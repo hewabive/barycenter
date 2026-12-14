@@ -11,10 +11,11 @@ import {
   seenOf,
 } from "../solar/card.ts";
 import { chosenOf, valuesOf } from "../solar/score.ts";
-import { EARTH_RADIUS, HOUR, YEAR } from "../src/physics.ts";
-import { pairedAt, remadeBody, SOLAR_NOW } from "../src/remade.ts";
+import { EARTH_RADIUS, HOUR, heldHeat, YEAR } from "../src/physics.ts";
+import { LIFE_AGO, MEGAYEAR, pairedAt, remadeBody, SOLAR_NOW } from "../src/remade.ts";
 import { RUNS } from "../src/solar.ts";
 import { createSystem } from "../src/stub.ts";
+import { GASES, type Surface } from "../src/types.ts";
 
 const stubbed = createSystem(1).bodies[1].physics;
 const earth = seenOf(stubbed);
@@ -64,6 +65,29 @@ test("giants, Mercury, Mars and the Moon read by probes fall inside their rows",
       inside(part, part.of(read), id);
     }
   }
+});
+
+test("the first oxygen of a living Earth is read from the start of its life, not from the magma ocean before it", () => {
+  const breathed = GASES.map((gas) => (gas === "oxygen" ? 1 : 0));
+  const choked = GASES.map((gas) => (gas === "nitrogen" ? 1 : 0));
+  const stepAt = (ago: number, gases: number[]) =>
+    ({ since: SOLAR_NOW - ago * MEGAYEAR, gases }) as Surface;
+  const [first] = lineOf("E33").parts;
+  const readFrom = (past: Surface[]) => {
+    const vent = { carbon: 0, held: 0, redox: 0, ferric: 0, past };
+    return first.of(() => seenOf({ ...stubbed, vent }));
+  };
+  const ocean = stepAt(LIFE_AGO + 700, breathed);
+  const before = stepAt(LIFE_AGO - 700, choked);
+  assert.ok(Math.abs(readFrom([ocean, before, stepAt(2400, breathed)]) - 2.4) < 1e-9);
+  assert.ok(Number.isNaN(readFrom([ocean, before])));
+});
+
+test("the share of the Sun's light a body sends back is what it does not give off as heat", () => {
+  const [albedo] = lineOf("V11").parts;
+  const radiant = heldHeat((1361 * (1 - 0.3)) / 4);
+  const seen = seenOf({ ...stubbed, light: 1361, radiant });
+  assert.ok(Math.abs(albedo.of(() => seen) - 0.3) < 1e-9);
 });
 
 test("the day of the Earth and the Moon on its path read what remade.ts makes of R0", () => {

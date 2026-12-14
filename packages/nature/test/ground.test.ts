@@ -27,13 +27,22 @@ import { flatOf } from "../src/interior.ts";
 import { scatter } from "../src/sphere.ts";
 import { surveyed } from "./systems.ts";
 
-const system = surveyed(3, { star: null });
-const rails = railsOf(system);
-const solid = system.bodies.filter(landable);
-const pocked = solid.filter((body) => body.relief.craters > 0.5);
-const moon = pocked.reduce((best, body) =>
-  body.physics.radius > best.physics.radius ? body : best,
-);
+const laidOf = () => {
+  const system = surveyed(3, { star: null });
+  const solid = system.bodies.filter(landable);
+  const pocked = solid.filter((body) => body.relief.craters > 0.5);
+  const moon = pocked.reduce((best, body) =>
+    body.physics.radius > best.physics.radius ? body : best,
+  );
+  return { system, rails: railsOf(system), solid, moon };
+};
+
+let laidMade: ReturnType<typeof laidOf> | null = null;
+
+const laidRead = () => {
+  laidMade ??= laidOf();
+  return laidMade;
+};
 
 const beside = (
   centre: { x: number; y: number; z: number },
@@ -48,6 +57,7 @@ const beside = (
 };
 
 test("a patch of ground is the ground at every point in it, at any size and grain", () => {
+  const { solid, moon } = laidRead();
   const random = createRandom(11);
   const centres = scatter(12, random);
   for (const body of [moon, solid[0]]) {
@@ -67,6 +77,7 @@ test("a patch of ground is the ground at every point in it, at any size and grai
 });
 
 test("the finest tiles of a body have cells of half a meter to a meter", () => {
+  const { solid } = laidRead();
   for (const body of solid) {
     const { radius } = body.physics;
     const cell = (radius * Math.PI) / (2 * TILE_CELLS * 2 ** depthOf(radius));
@@ -77,6 +88,7 @@ test("the finest tiles of a body have cells of half a meter to a meter", () => {
 });
 
 test("the frame of a body turns once a day about its pole and back again", () => {
+  const { solid } = laidRead();
   const into = new Float64Array(3);
   const back = new Float64Array(3);
   for (const body of solid) {
@@ -98,6 +110,7 @@ test("the frame of a body turns once a day about its pole and back again", () =>
 });
 
 test("the surface of a round solid body stays under its ceiling and a gas body has none", () => {
+  const { system } = laidRead();
   const crust = crustOf(system);
   const points = scatter(200, createRandom(3));
   for (const body of system.bodies) {
@@ -122,6 +135,7 @@ test("the surface of a round solid body stays under its ceiling and a gas body h
 });
 
 const placed = (time: number) => {
+  const { rails } = laidRead();
   const at = new Float64Array(3 * rails.count);
   const speed = new Float64Array(3 * rails.count);
   rails.place(time, at, speed);
@@ -148,6 +162,7 @@ const over = (
 };
 
 test("a ship set down stands on the ground and turns with it", () => {
+  const { system, moon } = laidRead();
   const lander = createLander(system);
   const slip = new Float64Array(3);
   for (const toward of scatter(6, createRandom(8))) {
@@ -165,6 +180,7 @@ test("a ship set down stands on the ground and turns with it", () => {
 });
 
 test("a falling ship meets the ground where the relief stands", () => {
+  const { system, rails, moon } = laidRead();
   const crust = crustOf(system);
   const fly = createFlyer(rails, crust);
   const plain = createFlyer(rails);
@@ -194,6 +210,7 @@ test("a falling ship meets the ground where the relief stands", () => {
 });
 
 test("a rover keeps to the ground, climbs gentle slopes and is held by steep ones", () => {
+  const { system, moon } = laidRead();
   const crust = crustOf(system);
   const { radius, mass } = moon.physics;
   const pull = 6.674e-11 * mass;

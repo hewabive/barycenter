@@ -18,8 +18,6 @@ export interface Wrecks {
   dense: number;
 }
 
-const SPRUNG = ["52 Elshaa", "52 Keraon"];
-
 export function wrecksOf(seeds: number[]): Wrecks {
   const ages = [0.4, 0.8, 1.4, 2.2, 3.2, 4.5, 6.5, 9];
   let born = 0;
@@ -80,10 +78,6 @@ export function wrecksOf(seeds: number[]): Wrecks {
     looks.forEach((look, at) => {
       for (const body of look.bodies) {
         const label = `seed ${seed}, ${body.name} at ${ages[at]}`;
-        if (SPRUNG.includes(`${seed} ${body.name}`)) {
-          known.add(body.name);
-          continue;
-        }
         gathered += known.has(body.name) ? 0 : 1;
         assert.ok(known.has(body.name) || body.gathered !== null, `${label}: new from a ring`);
         known.add(body.name);

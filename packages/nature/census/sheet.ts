@@ -2,6 +2,7 @@ import type { LaidFrom } from "../src/index.ts";
 import { digestOf } from "./digest.ts";
 import { pairsSheet } from "./pairs.ts";
 import { countOf, ROWS, type Tally } from "./rows.ts";
+import { metalsSheet } from "./targets.ts";
 
 export const SHEETS: Record<LaidFrom, string> = {
   process: "docs/generated/census.md",
@@ -60,6 +61,7 @@ export function sheetOf(head: string, tally: Tally): string {
     "| --- | ---: | ---: | --- |",
     ...lines,
     "",
+    ...metalsSheet(tally),
     ...pairsSheet(tally),
   ].join("\n");
 }

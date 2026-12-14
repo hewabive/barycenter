@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  type Body,
   bowlOf,
   createRandom,
   elevationAt,
@@ -17,13 +18,20 @@ import { scatter } from "../src/sphere.ts";
 import { surveyed } from "./systems.ts";
 
 const seeds = [1, 2, 4, 6, 7, 10, 11, 12, 16, 21, 24, 26, 36, 73, 81, 102, 138, 305, 344, 2161];
-const bodies = seeds.flatMap((seed) => surveyed(seed, { star: null }).bodies);
-const pocked = bodies.filter((body) => body.relief.craters > 0.5);
+
+let bodiesMade: Body[] | null = null;
+
+const bodiesRead = () => {
+  bodiesMade ??= seeds.flatMap((seed) => surveyed(seed, { star: null }).bodies);
+  return bodiesMade;
+};
+
+const pockedRead = () => bodiesRead().filter((body) => body.relief.craters > 0.5);
 
 test("a bare body keeps the craters struck in it and air, a sea and gas leave none", () => {
-  assert.ok(pocked.length >= 10);
+  assert.ok(pockedRead().length >= 10);
   const thin: string[] = [];
-  for (const body of bodies) {
+  for (const body of bodiesRead()) {
     const { physics, relief } = body;
     assert.ok(relief.craters >= 0 && relief.craters <= 1);
     if (wrapped(physics)) {
@@ -64,7 +72,7 @@ test("a bare body keeps the craters struck in it and air, a sea and gas leave no
 });
 
 test("craters are fixed by the seed and the place and are absent where none are kept", () => {
-  const body = pocked[0];
+  const body = pockedRead()[0];
   const { cover, bowl } = pitsOf(body);
   const grain = GROUND_GRAIN / body.physics.radius;
   const points = scatter(600, createRandom(9));
@@ -82,7 +90,7 @@ test("craters are fixed by the seed and the place and are absent where none are 
 
 test("the ground has no step where the lattice of craters changes cell", () => {
   const random = createRandom(21);
-  for (const body of pocked.slice(0, 4)) {
+  for (const body of pockedRead().slice(0, 4)) {
     const radius = body.physics.radius;
     const points = scatter(400, random);
     for (const at of points) {
@@ -99,7 +107,7 @@ test("the ground has no step where the lattice of craters changes cell", () => {
 });
 
 test("a coarser grain drops small craters and keeps large ones", () => {
-  const body = pocked[1];
+  const body = pockedRead()[1];
   const { cover, bowl } = pitsOf(body);
   const points = scatter(500, createRandom(33));
   const fine = 1e-6;
@@ -117,7 +125,9 @@ test("a coarser grain drops small craters and keeps large ones", () => {
 });
 
 test("ground without craters follows the relief within its fine detail", () => {
-  const smooth = bodies.find(({ physics, relief }) => !wrapped(physics) && relief.craters === 0);
+  const smooth = bodiesRead().find(
+    ({ physics, relief }) => !wrapped(physics) && relief.craters === 0,
+  );
   assert.ok(smooth !== undefined);
   const { height, sea } = smooth.relief;
   for (const at of scatter(300, createRandom(4))) {
@@ -128,6 +138,7 @@ test("ground without craters follows the relief within its fine detail", () => {
 });
 
 test("a small body digs bowls and a heavy one flat floors", () => {
+  const pocked = pockedRead();
   const small = pocked.find((body) => body.physics.radius < 5e4);
   const large = pocked.find((body) => body.physics.radius > 1e6);
   assert.ok(small !== undefined && large !== undefined);

@@ -18,6 +18,7 @@ import {
 } from "../census/rows.ts";
 import { headOf, seedsOf, sheetOf } from "../census/sheet.ts";
 import { sightOf } from "../census/sight.ts";
+import { metalsCount, metalsSheet } from "../census/targets.ts";
 import { ASTRONOMICAL_UNIT, STAR_LEAST, SUN_MASS, starborn, withinOf } from "../src/index.ts";
 import { holdOf } from "../src/physics.ts";
 import { sketched } from "./systems.ts";
@@ -210,5 +211,33 @@ test("the sheet says what it was made from and each number with what it is of", 
   const empirical = headOf({ code: "ab", rows: "cd" }, "first", 1500, "empirical");
   assert.match(empirical, /^Made by `pnpm census --layout empirical` .* empirical layout\.$/);
   assert.ok(lines.some((line) => line.startsWith("| `solid` | 7 | 12 345 `bodies` | ")));
-  assert.equal(lines.length, ROWS.length + 5 + pairsSheet(tally).length);
+  assert.equal(
+    lines.length,
+    ROWS.length + 5 + metalsSheet(tally).length + pairsSheet(tally).length,
+  );
+});
+
+test("the metals of the stars of a census have the mean, the median and the spread of the stars counted", () => {
+  const [seed] = SEEDS;
+  const system = sketched(seed, { star: null });
+  const star = seenOf(system, system.bodies[0]);
+  const countedAt = (irons: number[]) => {
+    const tally = {};
+    for (const iron of irons) {
+      metalsCount({ ...star, iron }, tally);
+    }
+    return tally;
+  };
+  const values = (irons: number[]) =>
+    metalsSheet(countedAt(irons))
+      .filter((line) => line.startsWith("| `metals-"))
+      .map((line) => line.split(" | ")[1]);
+  assert.deepEqual(values([0.1, -0.3, 0.2]), ["0.000", "0.100", "0.216"]);
+  assert.deepEqual(values([-0.3, -0.1, -0.1, 0.1, 0.1]), ["−0.060", "−0.100", "0.150"]);
+  const whole = tallyOf(SEEDS.slice(0, 2));
+  const counted = Object.keys(whole).filter((key) => key.startsWith("iron:"));
+  assert.equal(
+    counted.reduce((sum, key) => sum + whole[key], 0),
+    whole.stars,
+  );
 });

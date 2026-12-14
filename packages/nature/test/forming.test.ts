@@ -11,6 +11,7 @@ import {
   apartOf,
   beltsOf,
   boundaryOf,
+  type Forming,
   formingOf,
   fragmentOf,
   fragmentsOf,
@@ -244,6 +245,39 @@ test("what no core took stays as belts where at least half the planetesimals are
   assert.equal(belts[1].gathered[0] + belts[1].gathered[1], 1.5);
 });
 
+const keepsItsSolids = ({ budget, cut }: Forming, label: string) => {
+  const kept = (budget.held + budget.vapour) / budget.began;
+  assert.equal(cut, false, label);
+  assert.ok(near(kept, 1, 1e-6), `${label}: ${kept} of its solids`);
+};
+
+test("a disk cut by the tides of its companion keeps its solids, and its bodies settle", () => {
+  const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
+  for (const [seed, orbit] of [
+    [3, 20],
+    [5, 50],
+    [9, 100],
+  ]) {
+    const label = `seed ${seed}, a companion at ${orbit} AU`;
+    const cloud = cloudOf(seed);
+    const mate = { mass: 0.5 * SUN_MASS, orbit: orbit * AU, stretch: 0.2 };
+    const disk = gasDiskOf(star, cloud, 0.5, 0.5, mate);
+    assert.ok(disk.rim < 0.5 * mate.orbit, `${label}: cut at ${disk.rim / AU} AU`);
+    const made = formingOf(disk, SUN_MASS, cloud, { luck: seed + 1 });
+    assert.ok(made.bodies.length > 0, label);
+    keepsItsSolids(made, label);
+    const metals = metalsOf(cloud);
+    const after = encountersOf(made, {
+      star: SUN_MASS,
+      age: SUN.age,
+      luck: seed + 1,
+      surfaceAt: (time) => lifeIn(SUN_MASS, metals, time).radius,
+      track: trackOf(SUN_MASS, null, metals),
+    });
+    assert.equal(after.unsettled, 0, label);
+  }
+});
+
 test("a companion cuts the module's disk at the zone's edges: no gas, planetesimals or seeds outside, its gas ending with the zone's", () => {
   const cloud = cloudOf(3);
   const disk = gasDiskOf(
@@ -269,6 +303,7 @@ test("a companion cuts the module's disk at the zone's edges: no gas, planetesim
   const made = formingOf(cut, SUN_MASS, cloud, { luck: 3, count: 16 });
   assert.equal(made.end, end);
   assert.ok(made.seeds < 16 && made.bodies.every(({ born }) => born <= rim), `${made.seeds}`);
+  keepsItsSolids(made, "cut at 5 AU");
   const near1 = AU;
   const ring = windowOf(disk, near1, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
   assert.equal(ring.inner, near1);

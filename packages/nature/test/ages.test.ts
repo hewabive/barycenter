@@ -17,13 +17,10 @@ import {
 import { kindled } from "../src/kindling.ts";
 import { ageIn, lifeIn } from "../src/metals.ts";
 import { frostOf, lifeOf, mainOf, SUN_RADIUS, starDawn, starSpan, YEAR } from "../src/physics.ts";
-import { TRIM_DIGITS } from "../src/trims.ts";
 import type { Body } from "../src/types.ts";
-import { closestOf, SEEDS, surveyed } from "./systems.ts";
+import { closestOf, girthRoomOf, SEEDS, surveyed, trimmedOf } from "./systems.ts";
 
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
-const trimmedOf = (value: number) =>
-  value === 0 ? 0 : 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) + 1 - TRIM_DIGITS);
 const trimmedShareOf = (...values: number[]) =>
   values.reduce((sum, value) => sum + trimmedOf(value) / Math.abs(value), 0);
 const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
@@ -195,7 +192,7 @@ test("a system is the same at every age, less what its star and its tides took",
         const now = late.bodies.find((body) => body.name === once.name);
         if (now !== undefined) {
           const wider = (girthOf(now) * sun.mass) / (girthOf(once) * SUN_MASS);
-          if (!(wider < 1 + 1e-4)) {
+          if (!(wider < 1 + girthRoomOf(once.physics.stretch, now.physics.stretch))) {
             outward.add(`${seed} ${once.name}`);
           }
           assert.ok(wider > 1 - 1e-3 || now.drawn !== null, `${label}, ${once.name} drawn in`);
@@ -209,12 +206,10 @@ test("a system is the same at every age, less what its star and its tides took",
     crowded > 0 && crowded < 0.2 * kept,
     `${crowded} crowded out by a lighter star or a drawn planet`,
   );
-  assert.deepEqual([...outward], OUTWARD, "moved out by more than 1e-4 of the orbit");
+  assert.deepEqual([...outward], OUTWARD, "moved out past the trim of their stretch");
 });
 
-test("the tide of a star gives a planet on a very oval orbit no angular momentum", {
-  todo: "Vitua of seed 130 round the Sun, 0.405 Earths at 81.7 AU with a stretch of 0.98426, reads a(1-e²)M 3.0e-4 above its value at 4.5 billion years at 11.42; the stretch kept to five digits spans 3.1e-4 of it over the two reads, so the bound cannot tell a move from the trim: issue #215, star-tides.md, Known wrong",
-}, () => {
+test("the tide of a star gives a planet on a very oval orbit no angular momentum past the trim of its stretch", () => {
   const at = (age: number) =>
     surveySystem(130, { star: SUN_MASS, age: sunAt(130, age * GIGAYEAR) }).bodies;
   const once = at(4.5).find((body) => body.name === "Vitua");
@@ -222,7 +217,8 @@ test("the tide of a star gives a planet on a very oval orbit no angular momentum
   const now = late.find((body) => body.name === "Vitua");
   assert.ok(once !== undefined && now !== undefined);
   const wider = (girthOf(now) * late[0].physics.mass) / (girthOf(once) * SUN_MASS);
-  assert.ok(wider < 1 + 1e-4, `moved out ${wider}`);
+  const room = girthRoomOf(once.physics.stretch, now.physics.stretch);
+  assert.ok(wider < 1 + room, `moved out ${wider}, the trim spans ${room}`);
 });
 
 test("a young star is wide and cool and settles on the main sequence", () => {

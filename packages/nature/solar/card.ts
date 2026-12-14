@@ -5,6 +5,7 @@ import { type Interior, interiorOf } from "../src/interior.ts";
 import {
   EARTH_RADIUS,
   floodedOf,
+  givenOff,
   HOUR,
   heldOf,
   moleShareOf,
@@ -13,6 +14,7 @@ import {
 } from "../src/physics.ts";
 import {
   hostOf,
+  LIFE_AGO,
   livingEarthOf,
   MEGAYEAR,
   type Paired,
@@ -53,6 +55,7 @@ export interface Line {
   observable: string;
   status: Status;
   runs: RunName[];
+  anyRun?: true;
   source: string;
   parts: Part[];
 }
@@ -179,6 +182,12 @@ function airOf(physics: Physics, unit: Unit, gas?: Gas): number {
 function air(body: Seat, unit: Unit, least?: number, most?: number, gas?: Gas, ago = 0): Part {
   const read = ({ physics }: Seen) => airOf(physics, unit, gas);
   return part(body, gas ?? "air", unit, bounded(least, most), read, ago);
+}
+
+function sentBack(body: Named, least: number, most: number): Part {
+  const read = ({ physics: { light, radiant, heat } }: Seen) =>
+    1 - (4 * givenOff(radiant ?? heat)) / light;
+  return part(body, "Bond albedo", "", { least, most }, read);
 }
 
 function above(upper: Named, lower: Named): Part {
@@ -349,7 +358,10 @@ function oxygenIn({ gases = [] }: Surface): number {
 function risen(least: number, most: number): Part {
   const of = (read: Reader) => {
     const past = read(LIVING).physics.vent?.past ?? [];
-    const first = past.find((step) => oxygenIn(step) > SCANT * TODAY_OXYGEN);
+    const first = past.find(
+      (step) =>
+        step.since >= SOLAR_NOW - LIFE_AGO * MEGAYEAR && oxygenIn(step) > SCANT * TODAY_OXYGEN,
+    );
     return first === undefined ? Number.NaN : (SOLAR_NOW - first.since) / MEGAYEAR / GIGA;
   };
   const measure = "first oxygen over 10^-5 of today's";
@@ -831,10 +843,11 @@ export const CARD: Line[] = [
   },
   {
     id: "V4",
-    observable: "oxygen of Venus",
+    observable: "oxygen of Venus in any run",
     status: "C",
     runs: COUNTED,
-    source: "unchecked; #355",
+    anyRun: true,
+    source: "Krissansen-Totton and others 2021",
     parts: [air("Venus", "bar", undefined, 1, "oxygen")],
   },
   {
@@ -899,6 +912,15 @@ export const CARD: Line[] = [
     runs: COUNTED,
     source: "unchecked",
     parts: [part("Venus", "lava", "km³ a year", { least: 0.01, most: 100 }, lavaOf)],
+  },
+  {
+    id: "V11",
+    observable: "Bond albedo of Venus in any run",
+    status: "C",
+    runs: COUNTED,
+    anyRun: true,
+    source: "Haus and others 2016",
+    parts: [sentBack("Venus", 0.68, 0.84)],
   },
   {
     id: "A1",

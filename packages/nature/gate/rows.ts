@@ -346,20 +346,18 @@ function freeBounds(oceans: number): Bound[] {
   return [...(oceans === LIKE_EARTH ? ON_EARTH_BOUNDS : []), oxygenBound(oceans)];
 }
 
-const VENUSES: Planned[] = [false, true].flatMap((tied) =>
-  OCEANS.map((oceans) => {
-    const water = oceansOf(oceans, VENUS.earths);
-    const row = `${tied ? "tied" : "free"} ${oceans} oceans`;
-    return {
-      name: row,
-      bounds: tied ? [] : freeBounds(oceans),
-      lay: (detail) =>
-        laidFor(`the row "${row}"`, "venus", detail, () =>
-          probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, tied, seed: SEED, detail }),
-        ),
-    };
-  }),
-);
+const VENUSES: Planned[] = OCEANS.map((oceans) => {
+  const water = oceansOf(oceans, VENUS.earths);
+  const row = `free ${oceans} oceans`;
+  return {
+    name: row,
+    bounds: freeBounds(oceans),
+    lay: (detail) =>
+      laidFor(`the row "${row}"`, "venus", detail, () =>
+        probeOf({ ...VENUS, suns: 1, age: SOLAR_AGE, water, seed: SEED, detail }),
+      ),
+  };
+});
 
 function venus(detail: number): Row[] {
   return VENUSES.map((planned) => rowOf(planned, detail));

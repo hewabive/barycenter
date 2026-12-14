@@ -26,7 +26,7 @@ import { withinOf } from "../src/stars.ts";
 import { GASES, type Gas, type Vector } from "../src/types.ts";
 import { pairsCount, pairsEmpty } from "./pairs.ts";
 import { sightOf } from "./sight.ts";
-import { TARGET_ROWS } from "./targets.ts";
+import { metalsCount, TARGET_ROWS } from "./targets.ts";
 
 export interface Sky {
   lean: number;
@@ -658,7 +658,11 @@ export function tallyOf(seeds: number[], layout: LaidFrom = "process"): Tally {
     const met = new Set<string>();
     for (const body of system.bodies) {
       const seen = seenOf(system, body, cloud, sighted);
-      for (const id of rowsHeldBy(seen)) {
+      const held = rowsHeldBy(seen);
+      if (held.has("stars")) {
+        metalsCount(seen, tally);
+      }
+      for (const id of held) {
         const weighs = WEIGHTS.get(id);
         tally[id] += weighs === undefined ? 1 : Math.round(WEIGHT_UNIT * weighs(seen));
         met.add(id);

@@ -136,6 +136,7 @@ test("a count over made systems is found and one of a published sample is not", 
     "Of 23 648 bodies 165 change",
     "With those rules 5 systems lose a body",
     "they cross in 42 of seeds 1 to 150",
+    "Over the seeds of the census they have the mean −0.03",
   ];
   for (const text of counts) {
     assert.equal(times("count", text), 1, text);

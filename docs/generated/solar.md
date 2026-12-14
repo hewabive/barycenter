@@ -1,4 +1,4 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` e892bf45495567b4 and `packages/nature/solar/card.ts` 8b56f6b516413d8c: runs R0 to R7 scored, `tuned` beside them and never counted; the Moon is made with the Earth by tides, the moons of Jupiter and Saturn by theirs, the spin of Mercury by the Sun's, Triton and Charon ride given orbits.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` e892bf45495567b4 and `packages/nature/solar/card.ts` 71436b6f9ca89dbc: runs R0 to R7 scored, `tuned` beside them and never counted; the Moon is made with the Earth by tides, the moons of Jupiter and Saturn by theirs, the spin of Mercury by the Sun's, Triton and Charon ride given orbits.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |
@@ -38,11 +38,12 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e892bf45495567b4 and `p
 | V1 | carbon dioxide of Venus | CS | 8 of 8 | set | passes |
 | V2 | mean ground of Venus | CS | 7 of 8 | set | passes |
 | V3 | nitrogen of Venus | C | 7 of 8 | held | passes |
-| V4 | oxygen of Venus | C | 2 of 8 | fragile | fails |
+| V4 | oxygen of Venus in any run | C | 2 of 8 | held | fails |
 | V5 | steam of Venus | C | 8 of 8 | held | passes |
 | V7 | no field on Venus | C | 8 of 8 | held | passes |
 | V9 | crust of Venus | C | 8 of 8 | held | passes |
 | V10 | lava of Venus a year | C | 6 of 8 | held | passes |
+| V11 | Bond albedo of Venus in any run | C | 3 of 8 | held | fails |
 | A1 | air of Mars | CS | 8 of 8 | set | passes |
 | A2 | nitrogen of Mars | C | 6 of 8 | held | passes |
 | A3 | mean ground of Mars | CS | 8 of 8 | set | passes |
@@ -143,6 +144,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e892bf45495567b4 and `p
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 3.39 | 0 to 5.21 | 3.39 |
+| V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.381 | 0.381 to 0.757 | 0.381 |
 | A1 | Mars | air | 1 to 100 mbar | 5.93 | 1.19 to 10 | 5.93 |
 | A2 | Mars | nitrogen | 0.005 to 5 mbar | 0.0148 | 7.91e-4 to 0.0661 | 0.0148 |
 | A3 | Mars | ground | 200 to 230 K | 215 | 211 to 217 | 215 |

@@ -12,6 +12,7 @@ import {
 } from "../src/index.ts";
 import { densityOf } from "../src/physics.ts";
 import { tornAt } from "../src/tides.ts";
+import { TRIM_DIGITS } from "../src/trims.ts";
 
 export const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -40,6 +41,22 @@ export function closestOf(host: Physics, moon: Physics): number {
     densityOf(moon.mass, moon.radius),
   );
   return Math.max(torn, host.radius + moon.radius);
+}
+
+export function trimmedOf(value: number): number {
+  return value === 0 ? 0 : 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) + 1 - TRIM_DIGITS);
+}
+
+const GIRTH_ROOM = 1e-4;
+
+export function girthRoomOf(...stretches: number[]): number {
+  const spans = stretches.map(
+    (stretch) => (2 * stretch * trimmedOf(stretch)) / (1 - stretch * stretch),
+  );
+  return Math.max(
+    GIRTH_ROOM,
+    spans.reduce((sum, span) => sum + span, 0),
+  );
 }
 
 export function sharing(system: Sketch, body: Body): boolean {

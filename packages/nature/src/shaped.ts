@@ -800,14 +800,9 @@ export function shaped(
       return null;
     }
     const face = 4 * Math.PI * Real.pow(radius, 2);
-    const pull = gravityOf(mass, radius);
-    const pressing = (OXYGEN_PAIR * columnOf(mass, radius)) / mass;
-    const heavy = before.filter((_, index) => HEAVY[index]);
-    heavy[HEAVY_METHANE] = 0;
+    const sharing = sharingFor(mass, radius);
     return (oxygen: number) => {
-      heavy[HEAVY_OXYGEN] = oxygen * pressing;
-      const { moles, escaping } = escapeOf(face, pull, heavy, HEAVY_WEIGHTS);
-      const share = moles > 0 ? heavy[HEAVY_OXYGEN] / WEIGHT_LIST[OXYGEN] / moles : 0;
+      const { share, escaping } = sharing(oxygen);
       return methaneHeld(biota.methane, face, escaping, share).taking;
     };
   };
