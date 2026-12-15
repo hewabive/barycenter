@@ -182,7 +182,7 @@ test("the physics of every body holds together", () => {
 });
 
 test("Vinoa of seed 10 is denser than 50 kg/m³", {
-  todo: "at 8 million years, 5.29 Earths with 0.17 of gas, it is 9.9 Earth radii wide and 30.3 kg/m³: issue #400, gas-bodies.md, Known wrong",
+  todo: "at 8 million years, 5.26 Earths with 0.17 of gas, it is 9.8 Earth radii wide and 30.4 kg/m³: issue #400, gas-bodies.md, Known wrong",
 }, () => {
   const vinoa = sketched(10, { star: null }).bodies.find((body) => body.name === "Vinoa");
   assert.ok(vinoa !== undefined);
@@ -190,11 +190,11 @@ test("Vinoa of seed 10 is denser than 50 kg/m³", {
   assert.ok(density > 50, `${density}`);
 });
 test("the ring of a body its star drew in ends at 0.33 of its Hill radius where it circles now", () => {
-  const system = sketched(24, { star: null });
-  const aris = system.bodies.find((body) => body.name === "Aris");
-  assert.ok(aris !== undefined && aris.parent !== null);
-  const { orbit, stretch, mass, disks } = aris.physics;
-  const hold = hillOf(orbit * (1 - stretch), mass, system.bodies[aris.parent].physics.mass);
+  const system = sketched(166, { star: null });
+  const arven = system.bodies.find((body) => body.name === "Arven");
+  assert.ok(arven !== undefined && arven.parent !== null);
+  const { orbit, stretch, mass, disks } = arven.physics;
+  const hold = hillOf(orbit * (1 - stretch), mass, system.bodies[arven.parent].physics.mass);
   assert.equal(disks.length, 1);
   assert.ok(Math.abs(disks[0].outer / (0.33 * hold) - 1) < 1e-3, `${disks[0].outer / hold}`);
 });
@@ -274,17 +274,17 @@ test("the drawn scale keeps the order and the nesting of the real one", () => {
 });
 
 test("a planet is drawn clear of a belt it lies on the edge of", () => {
-  const system = sketched(610, { star: null });
+  const system = sketched(2, { star: null });
   const root = system.bodies[0];
-  const rin = system.bodies.find((body) => body.name === "Rin");
-  assert.ok(rin !== undefined);
+  const noraon = system.bodies.find((body) => body.name === "Noraon");
+  assert.ok(noraon !== undefined);
   root.disks.forEach((lane, index) => {
     const belt = root.physics.disks[index];
-    const inside = rin.physics.orbit < belt.inner;
+    const inside = noraon.physics.orbit < belt.inner;
     assert.ok(
       inside
-        ? rin.orbit * (1 + rin.physics.stretch) + rin.radius < lane.inner
-        : rin.orbit * (1 - rin.physics.stretch) - rin.radius > lane.outer,
+        ? noraon.orbit * (1 + noraon.physics.stretch) + noraon.radius < lane.inner
+        : noraon.orbit * (1 - noraon.physics.stretch) - noraon.radius > lane.outer,
     );
   });
 });

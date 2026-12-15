@@ -552,8 +552,8 @@ test("heavy air lost in one step is lost alike in two halves, with the sea givin
 
 test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
   for (const [seed, name, heat] of [
-    [190, "Elsham", 68.5],
-    [247, "Elral", 66],
+    [355, "Talir", 68.5],
+    [207, "Vivel", 65.6],
   ] as const) {
     const body = sketchSystem(seed, { star: null }).bodies.find((each) => each.name === name);
     assert.ok(body !== undefined);

@@ -397,10 +397,10 @@ test("a moon its planet holds and its star draws in takes the moons inside it do
 test("the planets and heavy moons of made systems hold between them what they held when young", () => {
   let read = 0;
   for (const [seed, name] of [
-    [3, "Tatuis"],
-    [4, "Haraon"],
+    [3, "Vishal"],
+    [5, "Elmia"],
     [9, "Modon"],
-    [17, "Sushath"],
+    [12, "Taveis"],
   ] as const) {
     const totals = [0.05, 0.4, 2].map((age) => {
       const system = sketched(seed, { star: null, age: age * GIGAYEAR });

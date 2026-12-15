@@ -163,12 +163,12 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 });
 
 test("the past of a body that loses water between two reads is the same at either", {
-  todo: "Sudoon of seed 81, at 0.0819 AU, holds 1.9167e22 kg of water read at 3 billion years and 2.9624e21 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0050689 and 0.0050948, 5.1e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+  todo: "Ollith of seed 72, at 0.348 AU, holds 1.5334e22 kg of water read at 3 billion years and 1.9109e21 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0030746 and 0.0030855, 3.5e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
 }, () => {
-  const [first, later] = [3, 8].map((age) => sketched(81, { star: null, age: age * GIGAYEAR }));
-  const sudoon = first.bodies.find((body) => body.name === "Sudoon");
-  assert.ok(sudoon !== undefined);
-  assert.ok(pastHeld("81, Sudoon", sudoon, [later]) > 0);
+  const [first, later] = [3, 8].map((age) => sketched(72, { star: null, age: age * GIGAYEAR }));
+  const ollith = first.bodies.find((body) => body.name === "Ollith");
+  assert.ok(ollith !== undefined);
+  assert.ok(pastHeld("72, Ollith", ollith, [later]) > 0);
 });
 
 const GATHERED: [seed: number, suns: number, name: string, age: number][] = [
@@ -221,7 +221,7 @@ test("every moon stands where it stood at a time, whatever age its system is rea
   assert.ok(moons > 60, `${moons} moons`);
 });
 
-const UNSTEPPED = ["35 Vir"];
+const UNSTEPPED = ["7 Olves"];
 
 const HEATED: [seed: number, what: string][] = [
   [35, "moons caught around giants, most kneaded over seas under their ice"],
@@ -232,7 +232,7 @@ const HEATED: [seed: number, what: string][] = [
 ];
 
 test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", {
-  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: Eltul of seed 62, one of the moons caught around a giant there, by 2.0 and 2.4 kW at 1 billion years when read at 5.09 and 10.2, and Vir of seed 35, read in the next test: issue #184, heat.md, Known wrong",
+  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: Han of seed 7, a moon of Surax, by 1.7e-4 to 5.0e-4 of it at 0.56 to 2.37 billion years when read at 2.57 and 10, and Olves of seed 7, read in the next test: issue #184, heat.md, Known wrong",
 }, () => {
   let moons = 0;
   let steps = 0;
@@ -296,16 +296,16 @@ test("the heat and the stretch of every held moon at a time are the same whateve
 });
 
 test("a body that keeps no past of its own is warmed at a time as it was then", {
-  todo: "Vir of seed 35, a moon of Elram kneaded with no past of its own, is warmed by the age it is read at, by 1.9e-4 to 9.1e-4 of it and its stretch by 0.8e-4 to 3.6e-4 at 0.42 to 1 billion years between reads at 3.01 and 10: issue #184, heat.md, Known wrong",
+  todo: "Olves of seed 7, a moon of Rimion kneaded with no past of its own, is warmed by the age it is read at, by 1.1e-3 of it and its stretch by 5.5e-4 at 2.37 billion years between reads at 2.57 and 10: issue #184, heat.md, Known wrong",
 }, () => {
-  const now = sketched(35, { star: null });
-  const later = sketched(35, { star: null, age: 10 * GIGAYEAR });
+  const now = sketched(7, { star: null });
+  const later = sketched(7, { star: null, age: 10 * GIGAYEAR });
   const time = now.bodies[0].physics.age;
-  const [vir, again] = [now, later].map((system) =>
-    system.bodies.find((body) => body.name === "Vir"),
+  const [olves, again] = [now, later].map((system) =>
+    system.bodies.find((body) => body.name === "Olves"),
   );
-  assert.ok(vir?.parent != null && again?.parent != null);
-  const past = warmthOf(vir.physics, now.bodies[vir.parent].physics)?.past ?? [];
+  assert.ok(olves?.parent != null && again?.parent != null);
+  const past = warmthOf(olves.physics, now.bodies[olves.parent].physics)?.past ?? [];
   const then = warmthOf(again.physics, later.bodies[again.parent].physics)?.past ?? [];
   const apart = past
     .filter((era) => era.time < time * (1 - 1e-9))

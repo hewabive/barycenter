@@ -3,7 +3,7 @@
 How close the track of one core comes to published tracks and to the giants of stars counted by their iron, by the rules of [cores](cores.md).
 
 Code: `packages/nature/src/cores.ts` (`coreTrackOf`, `mediumOf`), `packages/nature/forming/rows.ts`.
-Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation and capture); rows `iron-slope` and `hot` of [the sheet](../generated/forming.md).
+Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, capture and the width of a rocky core); rows `iron-slope` and `hot` of [the sheet](../generated/forming.md).
 
 ## How close is close enough
 
@@ -11,6 +11,7 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation and
 - Their disk is tested (equations 41 and 42, viscosity 0.01, turbulence 10^-4, in the gap too as their equation 36 takes it (`gapViscosity`), Stokes number 0.01, pebbles 0.02 of the gas); at Stokes 0.1 a core of 0.01 Earths keeps within 3 percent of the orbit of their equation 24 up to 3 Earths.
 - From 0.9 million years they make super-Earths inside about 5 AU, gas giants from 5 to about 30 AU and ice planets of 0.1 to 2 Earths beyond (their Fig. 6); the track 1.4 to 5.9 Earths from 6 AU in, giants from 7 to 25 AU and 0.5 to 2.4 Earths from 35 AU out: within the factor.
 - Their giants take up to about 1000 Earths of gas, the track's 300. Not mended (issue #102).
+- A rocky core takes the mass 6.41 Earths and radius 3.19 Earth radii of the fit of Seager and others (2007, their equation 23 and Table 4; `CORE_FIT`) printed in their row of iron 0.675, whose row of iron 0.3 prints 2.84: the two are exchanged in print. Their pure iron and perovskite, 0.3 and 0.7 of the mass, summed by volume make 0.965, 1.541 and 1.854 Earth radii at 1, 5 and 10 Earths; 3.19 makes 0.970, 1.533 and 1.832, and 2.84 makes 0.863, 1.364 and 1.631 (computed here). Held to 2 percent at 1 to 10 Earths (chosen for play).
 - The isolation mass is that of Bitsch and others (2018) to a percent. The capture radius meets Ormel and Kobayashi (2012, their Fig. 12) within 2 percent, held to 5.
 - The times to 0.03 to 0.9 Earths of Fortier and others (2013, their Fig. 3, at 6 AU, gas 2.4·10^-11 g/cm³ as their equation 56 needs, their text 10^-9) are held to a factor of 2, as their balanced and followed stretches differ. Planetesimals of 1 km starting cold reach 0.1 Earths in 1.0·10^5 years, theirs 2.7·10^5. Not mended (issue #107).
 - The example planet of NGPPS (Emsenhuber and others 2021a, their Fig. 8, in place at 9.55 AU) has 0.087 Earths at 10^4 years, 1 at 0.48 million years and a capture radius then 9 times its core; the track gives 0.074, 0.42 million years and 12, held to 0.05 to 0.15, 0.24 to 1 and 4.5 to 18.
@@ -18,6 +19,10 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation and
 ## In a made disk
 
 - Round a Sun with the first cloud's disk and metals, 0.03 Suns over 32 AU, pebbles bring 2.0·10^-6 Earths a year past 10 AU at a million years, 26 times less than Lambrechts and Johansen (2014, their equation 14) for its gas and dust there, β 330 g/cm² and Z₀ 0.0091, at Stokes 0.0085, the gas 0.047 of r high (`mediumOf`; measured here).
-- Giants rise with the iron as 10 to 2.0 times it by Fischer and Valenti (2005), with no error, and to 1.2, 1.0 to 1.4, by Johnson and others (2010), who fit the star's mass too: held for the cores of a disk grown together by `iron-slope` in [the sheet](../generated/forming.md), not for lone seeds, 16 at birth from 0.1 to 40 AU as NGPPS places embryos.
+- Giants rise with the iron as 10 to 2.0 times it by Fischer and Valenti (2005), with no error, and to 1.2, 1.0 to 1.4, by Johnson and others (2010), who fit the star's mass too: counted for the cores of a disk grown together by `iron-slope` in [the sheet](../generated/forming.md), not for lone seeds, 16 at birth from 0.1 to 40 AU as NGPPS places embryos.
 - NGPPS has 300 Earths round a fifth of Suns (Emsenhuber and others 2021), in six bins of iron from −0.6 to 0.5 in 0, 0, 8, 19, 43 and 48 percent (their Fig. 26), and one embryo in 19 ends with 2 to 10 Earths; lone seeds are held to neither.
 - In NGPPS and Wright and others (2012) about 1 percent of Suns have a giant inside 0.1 AU, a share the cores of a disk grown together meet within a factor of two ([forming](forming.md), `hot`).
+
+## Known wrong
+
+- `iron-slope` lies at 2.17 on the sheet, above the 2.0 of Fischer and Valenti (2005) by 2.5 times its σ. Issue #429.

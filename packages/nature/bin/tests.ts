@@ -39,6 +39,7 @@ export const GROUPS: Group[] = [
     threads: 1,
     kept: 200,
     files: [
+      "boiling",
       "consistency",
       "envelope",
       "heat",

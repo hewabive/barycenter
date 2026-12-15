@@ -55,14 +55,11 @@ test("a bare body keeps the craters struck in it and air, a sea and gas leave no
     }
   }
   assert.deepEqual(thin, [
-    "Kelir few",
-    "Vidois few",
-    "Ritur few",
+    "Olral few",
     "Rishaa few",
     "Sulion few",
     "Kelim few",
-    "Notuon spared",
-    "Olmir spared",
+    "Novex spared",
     "Oldor unborn",
     "Arlis spared",
     "Noshan spared",

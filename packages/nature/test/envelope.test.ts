@@ -348,16 +348,26 @@ const INNER_CORES: { held: InnerCore[]; missed: InnerCore[] } = JSON.parse(
 );
 
 const INNER_FAULTS: Record<number, string> = {
-  0.09345: "its fast envelope runs away 0.47 times as late from its start",
-  0.1612:
-    "its fast envelope runs away 0.79999 times as late from its start, at the edge of the bound",
-  0.7165: "its fast envelope runs away 1.38 times as late from its start",
-  0.1061: "its fast envelope runs away at 2.71 million years and its detailed one not by 3.22",
-  0.6456: "its fast envelope runs away at 5.01 million years and its detailed one not by 7.22",
-  0.3116: "its fast envelope runs away at 5.84 million years and its detailed one not by 5.98",
+  0.09345:
+    "its fast envelope runs away 0.43 times as late from its start: issue #399, envelopes.md",
+  0.1612: "its fast envelope runs away 0.74 times as late from its start: issue #399, envelopes.md",
+  0.7165: "its fast envelope runs away 1.34 times as late from its start: issue #399, envelopes.md",
+  0.1061:
+    "its fast envelope runs away at 2.71 million years and its detailed one not by 3.22: issue #399, envelopes.md",
+  0.3116:
+    "its fast envelope runs away at 5.85 million years and its detailed one not by 5.98: issue #399, envelopes.md",
+  0.9051:
+    "its fast envelope runs away at 7.22 million years, as its disk ends, and its detailed one not: issue #399, envelopes.md",
+  0.1: "its fast envelope runs away 0.79 times as late from its start: issue #399, envelopes.md",
+  0.1375: "its fast envelope runs away 0.77 times as late from its start: issue #399, envelopes.md",
+  0.6456:
+    "the track of its detailed envelope ends at its start without a verdict, its step shrunk to 3e-6 years as its core grows 7 Earths in a thousand years: issue #424, envelopes.md",
   0.5816:
-    "its fast envelope runs away at 6.72 million years, as its disk ends, and its detailed one not",
-  0.9051: "its fast envelope runs away at 7.20 million years and its detailed one not by 7.22",
+    "the track of its detailed envelope stops 490 years from its start, where the growth of its core falls 45 times, and reads its last step of 4e-5 years as running away: issue #424, envelopes.md",
+  0.02421:
+    "its detailed envelope holds no structure with the 0.021 Earths of gas the module gives it at its start, and its track is empty: issue #423, cores.md",
+  0.04215:
+    "its detailed envelope holds no structure with the 1.66 Earths of gas the module gives it at its start, and its track is empty: issue #423, cores.md",
 };
 
 const runsAwayAsDetailed = ({ star, orbit, core, medium, envelope }: InnerCore) => {
@@ -375,6 +385,12 @@ const runsAwayAsDetailed = ({ star, orbit, core, medium, envelope }: InnerCore) 
   });
   const fast = fastCrossoverOf(core, nebula, orbit * AU, star * SUN_MASS, envelope);
   const detailed = track.crossover?.time ?? track.detached;
+  const ended = (track.nodes.at(-1)?.time ?? 0) / MEGAYEAR;
+  const end = core[core.length - 1][0];
+  assert.ok(
+    detailed !== undefined || ended >= end * (1 - 1e-6),
+    `${orbit} AU: the detailed track ends at ${ended} Myr of ${end} without a verdict`,
+  );
   if (detailed === undefined) {
     assert.equal(fast, Number.POSITIVE_INFINITY, `${orbit} AU: the fast one at ${fast} Myr`);
   } else {
@@ -394,7 +410,7 @@ for (const core of INNER_CORES.missed) {
   test(
     `the fast envelope of a core of ${mass} Earths at ${core.orbit} AU round ${core.star} Suns runs away within 1.25 times of the detailed one, or neither does by the end of its disk`,
     {
-      todo: `${INNER_FAULTS[core.orbit]}: issue #399, envelopes.md, Known wrong`,
+      todo: `${INNER_FAULTS[core.orbit]}, Known wrong`,
     },
     () => runsAwayAsDetailed(core),
   );

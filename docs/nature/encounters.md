@@ -10,7 +10,6 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - In the set 0 of Matsumura and others (2013, their sections 2 and 3.1), three round Jupiters at 3.8, 5 and 6.5 AU and eleven bodies at 0.1 to 3 AU, 43.6 percent stay, 52.7 are thrown out and none falls in, theirs 32.5, 13.9 and 52.0: the giants' stir throws out what falls in theirs (issue #248).
 - Orbits that cross are left (issue #182): two giants alone, or two small bodies with no small neighbour, meet only inside 2√3 Hill radii between half-axes, whatever their stretch, where Ida and others (2013) give the small their equation 52. Unlike them too, three giants or more none of which passes 1 stay, which their page 49 forbids, and giants cross from one pair due, not two.
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
-- Encounters draw their random numbers in the order of their pairs (`spreadOf`), so one body that falls shifts the draws of every later encounter of its disk and remakes its history (issue #136).
 - Between crossings the tide of the star moves every planet in one jump to the time of the next, so a pair can pass through each other with no encounter, the heavier drawn in faster (issue #165).
 - Seeds stand inside a star still swollen as its gas ends, since the inner edge of the gas is drawn from the star's turn alone: seed 49 round 0.1 Suns, whose gas ends at 0.054 million years, the star 0.0105 AU in radius, has three seeds of 0.01 Earths inside it.
 
@@ -20,6 +19,8 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - Neighbours cross after the time of their equations 52 and 53, the fit of Zhou and others (2007, their equations 3 and 4) to the spacing in mutual Hill radii, mean mass and stretches, in years near 1 AU, here in periods of the mean orbit (derived here), from the last change of either, drawn once a pair and arrangement with a spread of 0.43 in its logarithm (Petit and others 2020, their section 5).
 - Neighbours closer than 2√3 mutual Hill radii cross at once (their equation 1). Two giants alone cross only so, as Jupiter and Saturn keep apart; three or more after their time (their appendix A3), with the giants whose paths reach the pair when it takes the stretches of their equation 46 with a draw of 1.
 - Bodies that are not giants cross so with their small neighbours (their appendix A3, 2-b); two with no small neighbour beside only inside the limit. A giant stirs a small body whose path reaches within 3.5 of its Hill radii, once for each change of either (their step 6).
+
+- Each pair draws from a stream keyed to its two bodies and to how often each has changed (`drawsOf`, `mergedId`), so a body added or gone moves only the encounters it has part in.
 
 ## What a crossing of giants does
 

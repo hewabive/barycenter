@@ -1,3 +1,4 @@
+import { mixedOf } from "./architecture.ts";
 import type { Formed } from "./forming.ts";
 import { type Sinker, sinkerOf, type Track } from "./infall.ts";
 import { radiusOf, wrapped } from "./interior.ts";
@@ -87,6 +88,8 @@ const HELD = 1e-9;
 const EVENTS_MOST = 400;
 const LAPLACE_POINTS = 512;
 const SWEEPS = 60;
+const MERGED = 1048576;
+const DRAWS = { spread: 1, giants: 2, small: 3, stir: 4 };
 
 let sizes: Float64Array | undefined;
 let turns: { once: Float64Array; twice: Float64Array } | undefined;
@@ -478,10 +481,14 @@ export function settle(planets: Planet[], energy: number, momentum: number, star
   );
 }
 
+export function mergedId(one: number, two: number): number {
+  const merges = Math.floor(one / MERGED) + Math.floor(two / MERGED) + 1;
+  return merges * MERGED + Math.min(one % MERGED, two % MERGED);
+}
+
 export function joinOf(
   one: Planet,
   two: Planet,
-  id: number,
   star: number,
   random: Random,
 ): { planet: Planet; joining: Joining } {
@@ -516,6 +523,7 @@ export function joinOf(
     Math.min(1, (held1 * Real.cos(inner.tilt) + held2 * Real.cos(outer.tilt)) / (held1 + held2)),
   );
   const reach = radiusOfPlanet(inner) + radiusOfPlanet(outer);
+  const id = mergedId(inner.id, outer.id);
   const planet: Planet = {
     id,
     solids: inner.solids + outer.solids,
@@ -576,7 +584,6 @@ export interface Grown {
 
 export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters {
   const { star, age } = setup;
-  const random = createRandom(setup.luck);
   let planets: Planet[] = forming.bodies.map((body, id) => ({
     id,
     solids: body.solids,
@@ -587,9 +594,8 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     stretch: 0,
     tilt: 0,
   }));
-  let next = planets.length;
   const since = new Map<number, number>(planets.map(({ id }) => [id, forming.end]));
-  const spreads = new Map<string, number>();
+  const changes = new Map<number, number>();
   const ejected: Planet[] = [];
   const fallen: Planet[] = [];
   const drawn: Drawn[] = [];
@@ -638,15 +644,19 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     drawn.push(first);
     return true;
   };
-  const spreadOf = (low: Planet, high: Planet, start: number) => {
-    const key = `${low.id}:${high.id}:${start}`;
-    let found = spreads.get(key);
-    if (found === undefined) {
-      found = Real.pow(10, CROSSING.spread * normalOf(random));
-      spreads.set(key, found);
-    }
-    return found;
-  };
+  const drawsOf = (purpose: number, low: Planet, high: Planet): Random =>
+    createRandom(
+      mixedOf(
+        setup.luck,
+        purpose,
+        low.id,
+        high.id,
+        changes.get(low.id) ?? 0,
+        changes.get(high.id) ?? 0,
+      ),
+    );
+  const spreadOf = (low: Planet, high: Planet) =>
+    Real.pow(10, CROSSING.spread * normalOf(drawsOf(DRAWS.spread, low, high)));
   const excitedOf = (planet: Planet, by: Planet, draw: number) =>
     (massOf(by) * draw * escapeOf(planet, by, planet.orbit, star)) / (massOf(planet) + massOf(by));
   const thrownOf = (planet: Planet): Totals => ({
@@ -706,6 +716,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     }
     for (const planet of fresh) {
       since.set(planet.id, time);
+      changes.set(planet.id, (changes.get(planet.id) ?? 0) + 1);
     }
     encounters.push({
       time,
@@ -730,7 +741,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     return true;
   };
   const arrangedOf = (low: Planet, high: Planet) =>
-    `${low.id}:${high.id}:${since.get(low.id)}:${since.get(high.id)}`;
+    `${low.id}:${high.id}:${changes.get(low.id) ?? 0}:${changes.get(high.id) ?? 0}`;
   const zoneOf = (giant: Planet) => {
     const hill = Real.cbrt(massOf(giant) / (3 * star)) * giant.orbit;
     return [
@@ -740,7 +751,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   };
   const inZone = (planet: Planet, [near, far]: number[]) =>
     planet.orbit * (1 + planet.stretch) >= near && planet.orbit * (1 - planet.stretch) <= far;
-  const sweptOf = (field: Planet[], small: Planet[]): Planet[] => {
+  const sweptOf = (field: Planet[], small: Planet[], random: Random): Planet[] => {
     const zones = field.map(zoneOf);
     const apart = small.filter((planet) => !zones.some((zone) => inZone(planet, zone)));
     if (apart.length === 0) {
@@ -758,6 +769,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     );
   };
   const giantsCross = (giants: Planet[], low: Planet, high: Planet) => {
+    const random = drawsOf(DRAWS.giants, low, high);
     const [near, far] = [
       low.orbit * (1 - excitedOf(low, high, 1)),
       high.orbit * (1 + excitedOf(high, low, 1)),
@@ -776,7 +788,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     if (group.length >= 3 && random.next() < JOINING) {
       const pick = Math.floor(random.next() * group.length);
       const other = (pick + 1 + Math.floor(random.next() * (group.length - 1))) % group.length;
-      const { planet, joining } = joinOf(group[pick], group[other], next++, star, random);
+      const { planet, joining } = joinOf(group[pick], group[other], star, random);
       joined.push(joining);
       kept = [...group.filter((_, index) => index !== pick && index !== other), planet];
     } else {
@@ -865,6 +877,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
     const down = sweptOf(
       field,
       planets.filter((planet) => !giants.includes(planet)),
+      random,
     );
     const total = plus(before, totalsOf(down, star));
     const lost = { out: [], down, slack, joined };
@@ -876,6 +889,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
   const smallCross = (pair: Planet[], giants: Set<Planet>) => {
     let [first, last] = pair.map((planet) => planets.indexOf(planet)).sort((one, two) => one - two);
     const [low, high] = [planets[first], planets[last]];
+    const random = drawsOf(DRAWS.small, low, high);
     const reach = [
       low.orbit * (1 - excitedOf(low, high, 1)),
       high.orbit * (1 + excitedOf(high, low, 1)),
@@ -934,7 +948,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         }
       }
       const drawn = placesOf(kept);
-      const { planet, joining } = joinOf(chosen[0], chosen[1], next, star, random);
+      const { planet, joining } = joinOf(chosen[0], chosen[1], star, random);
       const merged = [...kept.filter((one) => one !== chosen[0] && one !== chosen[1]), planet];
       const lost = down.reduce((sum, one) => plus(sum, fallOf(one, star, surface)), NONE);
       if (
@@ -945,7 +959,6 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
           star,
         )
       ) {
-        next++;
         joined.push(joining);
         kept = merged;
       } else {
@@ -969,7 +982,8 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
         }
         const touched = [giant, planet];
         const before = totalsOf(touched, star);
-        const stretch = excitedOf(planet, giant, rayleighOf(random));
+        const draw = rayleighOf(drawsOf(DRAWS.stir, giant, planet));
+        const stretch = excitedOf(planet, giant, draw);
         if (stretch > 1) {
           close(
             true,
@@ -1021,7 +1035,7 @@ export function encountersOf(forming: Grown, setup: EncounterSetup): Encounters 
       if ((alone && crossing > 0) || uncrossed.has(arrangedOf(low, high))) {
         return;
       }
-      const at = Math.max(time, start + crossing * spreadOf(low, high, start));
+      const at = Math.max(time, start + crossing * spreadOf(low, high));
       if (first === undefined || at < first.at) {
         first = { at, low, high, giants: among };
       }

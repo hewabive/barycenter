@@ -565,3 +565,30 @@ test("Mimas and Tethys meeting on oval paths are caught by their slant, round on
   ]);
   assert.ok(io.locks.length > 0 && !io.locks[0].slant, "Io and Europa by their stretch");
 });
+
+test("moons that meet inside the floor of a tie are laid on, and two held in step stay so", () => {
+  const host: Turner = {
+    mass: 2.316e25,
+    radius: 2.394e7,
+    day: 11.117 * HOUR,
+    ice: 0.413,
+    tide: 9.13e-5,
+    turning: 0.25,
+  };
+  const bearer = {
+    ...bearerOf(host, NEVER, 3.336e9),
+    bid: 617.4 * DAY,
+    rest: 0.36,
+    edge: 0.4,
+    bulge: (rate: number) => 6.865e20 * rate ** 2,
+  };
+  const riders = [
+    { ...moonOf(2.12e19, 1.66e5, 1.264e8, 3.1e-6, 3), born: 9.21 * MYR, stretch: 0 },
+    { ...moonOf(4.59e18, 1.07e5, 8.53e7, 8.42e-7, 4), born: 44.4 * MYR, stretch: 0 },
+    { ...moonOf(1.08e18, 6.64e4, 5.96e7, 3.15e-7, 5), born: 103 * MYR, stretch: 0 },
+    { ...moonOf(3.79e17, 4.69e4, 5.06e7, 1.57e-7, 6), born: 170 * MYR, stretch: 0 },
+  ];
+  const { paths } = trainOf(bearer, riders);
+  const [held, later] = [5, 12].map((time) => ratioAt(bearer, paths, 2, 1, time * GIGAYEAR));
+  assert.ok(Math.abs(later / held - 1) < 1e-3, `${held} ${later}`);
+});

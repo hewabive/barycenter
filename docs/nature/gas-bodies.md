@@ -22,4 +22,4 @@ Tests: `packages/nature/test/interior.test.ts`, `moons.test.ts`, `drawn.test.ts`
 ## Known wrong
 
 - For a planet of 4.2 Earths with 2.5 percent gas the radius saws with the heat inside between 300 and 368 K and halves near 366 K, from 4.13·10^7 to 2.07·10^7 m, so a planet under a thin envelope can widen as it cools (issue #349).
-- Young gas dwarfs may be too wide (issue #400; computed here): Vinoa of seed 10, 5.29 Earths with 0.17 of gas, is 9.9 Earth radii at 8 million years, 30.3 kg/m³, under the 50 the tests hold other bodies to (unchecked).
+- Young gas dwarfs may be too wide (issue #400; computed here): Vinoa of seed 10, 5.26 Earths with 0.17 of gas, is 9.8 Earth radii at 8 million years, 30.4 kg/m³, under the 50 the tests hold other bodies to (unchecked).

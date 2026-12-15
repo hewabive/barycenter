@@ -345,11 +345,12 @@ export function grownGasOf(gas: number, mass: number, whole: number): number {
 
 export interface Made {
   gas: number;
+  shed?: boolean;
   water?: number;
 }
 
 export function lotOf(
-  mass: number,
+  whole: number,
   site: Site,
   random: Random,
   locked: boolean,
@@ -363,8 +364,8 @@ export function lotOf(
     4 * Math.PI * Real.pow(then.distance, 2) * (lightAt(then.star.glow, then.distance) + then.lent);
   const young = balanceHeat(lit, then.distance, 0);
   const vigor = random.next();
-  const inner = innerHeat(mass, site.star.age, vigor);
-  const typical = gasShare(mass);
+  const inner = innerHeat(whole, site.star.age, vigor);
+  const typical = gasShare(whole);
   const odds = (typical / (1 - typical)) * decades(random, -0.3, 0.3);
   const gathered = odds / (1 + odds);
   const beyond = (born ?? then.distance) > frostOf(lit) * (caught ? 1 : iceReachOf(site.around));
@@ -382,7 +383,7 @@ export function lotOf(
   random.next();
   random.next();
   const alloy = ironOf(elementsOf(site.cloud ?? SUN_MIXTURE));
-  const cored = beyond ? 0 : coredOf(delivered, mass);
+  const cored = beyond ? 0 : coredOf(delivered, whole);
   const damp = delivered - cored;
   const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
   const keptOf = (share: number) =>
@@ -390,13 +391,17 @@ export function lotOf(
       0,
       share -
         strippedShare(
-          mass,
-          radiusOf(mass, sharesOf(share, damp, metal), inner, young),
+          whole,
+          radiusOf(whole, sharesOf(share, damp, metal), inner, young),
           site.hard ?? starSent(then.star.mass, 0.5, site.star.metals),
           then.distance,
         ),
     );
-  const gas = wrap ?? keptOf(made?.gas ?? gathered);
+  const brought = wrap ?? made?.gas ?? gathered;
+  const kept = wrap !== undefined || made?.shed === true ? brought : keptOf(brought);
+  const gone = made === undefined ? 0 : brought - kept;
+  const mass = whole * (1 - gone);
+  const gas = kept / (1 - gone);
   const core = { mass, vigor, gas, damp, metal, beyond, sulfur: sulfurOf(young) };
   const frame = framed(core, site);
   const luck = random.next();

@@ -123,21 +123,22 @@ const BOOTSTRAP = { draws: 400, seed: 1 };
 const MISS_MOST = Math.log(1000);
 const KEPT_WITHIN = 1e-6;
 const FREE_ISSUE = 125;
-const FULL_ISSUE = 128;
-const COLD_ISSUE = 129;
+const FULL_ISSUE = 236;
+const COLD_ISSUE = 130;
 const TIGHT_ISSUE = 130;
 const CLOSE_IN_ISSUE = 236;
 const SPARSE_ROW = "hsu-2-32";
 const LONE_ISSUE = 159;
-const TIE_ISSUE = 162;
+const TIE_ISSUE = 394;
 const VALLEY_ISSUE = 170;
 const INNER_ISSUE = 389;
 const INNER_GROUPS = 3;
-const DESERT_ISSUE = 171;
-const SCATTER_ISSUE = 172;
-const FLUNG_ISSUE = 178;
-const PATH_ISSUE = 248;
+const DESERT_ISSUE = 170;
+const SCATTER_ISSUE = 198;
+const FLUNG_ISSUE = 122;
+const PATH_ISSUE = 236;
 const EDGE_GAS_ISSUE = 354;
+const IRON_SLOPE_ISSUE = 429;
 const COLD_GIANTS_ISSUE = 394;
 const HSU = {
   periods: [0.5, 8, 32, 128],
@@ -550,7 +551,7 @@ export function targetsOf(irons: number[]): Target[] {
       up: 0,
       from: `Johnson and others 2010, ${SLOPE.below} below; Fischer and Valenti 2005 give none above`,
     },
-    issues: {},
+    issues: { module: { high: IRON_SLOPE_ISSUE } },
     says: `stars with a giant inside ${SURVEYED.reach} AU pulling them over ${SURVEYED.pull} m/s, as Johnson and others 2010 count, rising as 10 to this power of the iron; theirs from Johnson and others 2010 to Fischer and Valenti 2005, against the middle`,
   });
   targets.push({

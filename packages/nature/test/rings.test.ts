@@ -59,7 +59,7 @@ test("some giants are ringed, and some densely", async () => {
 });
 
 const bornOrGathered = (seed: number, name: string) => {
-  const [first, next] = [1.983, 1.984].map((age) =>
+  const [first, next] = [1.109, 1.111].map((age) =>
     surveySystem(seed, { star: null, age: age * GIGAYEAR }),
   );
   const body = next.bodies.find((each) => each.name === name);
@@ -68,13 +68,13 @@ const bornOrGathered = (seed: number, name: string) => {
 };
 
 test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Taver of seed 79, of a pair that chases at 29.4 Mm beside the dense ring of Ell, 17.2 to 23.7 Mm, springs between 1.983 and 1.984 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Noven of seed 137, of a pair that chases at 43.3 Mm beside the ring of Riliis, 29.6 to 36.6 Mm, springs between 1.109 and 1.111 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
-  assert.ok(bornOrGathered(79, "Taver"));
+  assert.ok(bornOrGathered(137, "Noven"));
 });
 
 test("the other moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Elshax of seed 79, of a pair that chases at 29.4 Mm beside the dense ring of Ell, 17.2 to 23.7 Mm, springs between 1.983 and 1.984 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "Elsham of seed 137, of a pair that chases at 43.3 Mm beside the ring of Riliis, 29.6 to 36.6 Mm, springs between 1.109 and 1.111 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
-  assert.ok(bornOrGathered(79, "Elshax"));
+  assert.ok(bornOrGathered(137, "Elsham"));
 });

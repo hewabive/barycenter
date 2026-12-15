@@ -29,6 +29,7 @@ import {
   BOLTZMANN,
   DALTON,
   EARTH_MASS,
+  EARTH_RADIUS,
   GAS_WEIGHT,
   GRAVITY,
   SUN_GLOW,
@@ -40,6 +41,25 @@ import { solidsOf } from "../src/solids.ts";
 const AU = ASTRONOMICAL_UNIT;
 const MEGAYEAR = 1e6 * YEAR;
 const turnOf = (orbit: number) => Math.sqrt((GRAVITY * SUN_MASS) / orbit ** 3);
+
+const SEAGER = {
+  iron: { mass: 5.8, radius: 2.52, bend: [-0.20949, 0.0804, 0.394] },
+  rock: { mass: 10.55, radius: 3.9, bend: [-0.209594, 0.0799, 0.413] },
+};
+
+function seagerOf(mass: number, { mass: unit, radius, bend }: typeof SEAGER.iron): number {
+  const [first, down, power] = bend;
+  const scaled = mass / unit;
+  return radius * 10 ** (first + Math.log10(scaled) / 3 - down * scaled ** power);
+}
+
+test("a rocky core is as wide as its iron and rock beside each other", () => {
+  for (const mass of [1, 3, 5, 10]) {
+    const volume = 0.3 * seagerOf(mass, SEAGER.iron) ** 3 + 0.7 * seagerOf(mass, SEAGER.rock) ** 3;
+    const ratio = coreRadiusOf(mass * EARTH_MASS, false) / (EARTH_RADIUS * Math.cbrt(volume));
+    assert.ok(Math.abs(ratio - 1) < 0.02, `${mass}: ${ratio}`);
+  }
+});
 
 const JOHANSEN = { heat: 3 / 7, sound: 650, start: 1e-7, fall: 10, span: 3 * MEGAYEAR };
 const johansenSurface = 1.5 - JOHANSEN.heat;

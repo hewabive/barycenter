@@ -26,8 +26,7 @@ const trimmedShareOf = (...values: number[]) =>
 const metalsAt = (seed: number) => metalsOf(cloudOf(seed));
 const sunAt = (seed: number, age: number) => ageIn(SUN_MASS, metalsAt(seed), age);
 
-const AGED_SEEDS = [...SEEDS, 21, 59, 101];
-const KEPT_WET = ["9 Momil"];
+const AGED_SEEDS = [...SEEDS, 21, 59, 101, 136];
 
 test("a system can be given the age of its star", () => {
   let icy = 0;
@@ -48,9 +47,7 @@ test("a system can be given the age of its star", () => {
         const { ice, heat } = body.physics;
         icy += ice > 0.25 ? 1 : 0;
         dried += ice < 1e-3 ? 1 : 0;
-        if (!KEPT_WET.includes(`${seed} ${body.name}`)) {
-          assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `seed ${seed}, ${body.name}`);
-        }
+        assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `seed ${seed}, ${body.name}`);
         const frozen = classOf(body.physics).startsWith("ice ");
         assert.ok(wrapped(body.physics) || frozen === (ice > 0.25 && heat < 273));
       }
@@ -61,13 +58,13 @@ test("a system can be given the age of its star", () => {
 });
 
 test("a body born beyond 3.5 AU with less than a quarter of water dries out under heat", {
-  todo: "Momil of seed 9 round the Sun, 0.215 Earths at 9.87 AU, holds 0.089 of water at 411 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
+  todo: "Rivel of seed 11 round the Sun, 0.140 Earths at 11.5 AU, holds 0.215 of water at 483 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
 }, () => {
-  const system = surveyed(9, { star: SUN_MASS, age: sunAt(9, 11.39 * GIGAYEAR) });
+  const system = surveyed(11, { star: SUN_MASS, age: sunAt(11, 11.39 * GIGAYEAR) });
   assert.equal(classOf(system.bodies[0].physics), "red giant");
-  const momil = system.bodies.find((body) => body.name === "Momil");
-  assert.ok(momil !== undefined);
-  const { ice, heat } = momil.physics;
+  const rivel = system.bodies.find((body) => body.name === "Rivel");
+  assert.ok(rivel !== undefined);
+  const { ice, heat } = rivel.physics;
   assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `${ice} ${heat}`);
 });
 
@@ -228,10 +225,10 @@ test("a planet lost from its zone changes the lean of no other", () => {
 
 test("the tide of a star gives a planet on a very oval orbit no angular momentum past the trim of its stretch", () => {
   const at = (age: number) =>
-    surveySystem(130, { star: SUN_MASS, age: sunAt(130, age * GIGAYEAR) }).bodies;
-  const once = at(4.5).find((body) => body.name === "Vitua");
+    surveySystem(98, { star: SUN_MASS, age: sunAt(98, age * GIGAYEAR) }).bodies;
+  const once = at(4.5).find((body) => body.name === "Ridoon");
   const late = at(11.42);
-  const now = late.find((body) => body.name === "Vitua");
+  const now = late.find((body) => body.name === "Ridoon");
   assert.ok(once !== undefined && now !== undefined);
   const wider = (girthOf(now) * late[0].physics.mass) / (girthOf(once) * SUN_MASS);
   const room = girthRoomOf(once.physics.stretch, now.physics.stretch);

@@ -58,4 +58,4 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 ## Known wrong
 
 - The gas a giant takes hangs on the step: the lone core of Sun disk 3800 of the forming sheet, its seed laid by luck 6, stops at the inner edge of the gas with 45 Earths of gas at the usual step and 13 at an eighth of it, as where it stands within the last hundredths of an AU, and when it gets there, set how fast it takes gas; that of Sun disk 2000, luck 2, ends at 0.48 AU with 136 and 66, by no cause yet found (computed here). Issue #354.
-- The fast envelope misses its reference before the crossover in 8 of 32 tested cores inside 1 AU, and past it runs to the cap where its reference steps on, making giants of thousands of Earths close in (issue #399; [envelopes](envelopes.md)).
+- The fast envelope misses its reference before the crossover in 8 of the 28 tested cores inside 1 AU whose tracks both reach a verdict, and past it runs to the cap where its reference steps on (issue #399; [envelopes](envelopes.md)).

@@ -106,9 +106,9 @@ const ROUNDING = 0.78;
 const WEAKENING = { turned: 2.02, low: 2.25, power: 1.2, high: 2.84, half: 0.5, least: 0.01 };
 const CAPTURE = 0.29;
 const ENVELOPE = {
-  cooling: [-13.138, 3.764, 1.362, 0.127, 0.201, 0.546, -0.352, -0.673],
-  contracting: [1.719, 6.511, 6.171, -2.933, 0.214, -1.99, 5.397, -0.424],
-  solids: Real.exp(-2.629),
+  cooling: [-13.139, 3.771, 1.362, 0.125, 0.202, 0.546, -0.35, -0.67],
+  contracting: [1.718, 6.503, 6.171, -2.936, 0.214, -1.983, 5.4, -0.422],
+  solids: Real.exp(-2.626),
   core: 10 * EARTH_MASS,
   share: 0.1,
   heat: 100,
@@ -151,7 +151,7 @@ const PLANETESIMALS = {
 };
 const DRAG = { coefficient: 1, friction: 1.211, reynolds: 20, crossing: 2e-19 };
 const ENVELOPE_OPACITY = 1e-3;
-const CORE_FIT = { bend: [-0.20945, 0.0804, 0.394], rocky: [6.41, 2.84], icy: [6.88, 4.02] };
+const CORE_FIT = { bend: [-0.20945, 0.0804, 0.394], rocky: [6.41, 3.19], icy: [6.88, 4.02] };
 const SOLIDS_GRID = { from: 1e-4, to: 4, cells: 512 };
 const DUST_GRID = { reach: 40, cells: 1024 };
 const CONDENSED: [number, number][] = [

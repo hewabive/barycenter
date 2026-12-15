@@ -12,5 +12,5 @@ Tests: `packages/nature/test/rings.test.ts`, `disks.test.ts`.
 
 ## Known wrong
 
-- A pair that chases at the rim of a dense ring ([orbits](orbits.md)) springs at the first break that feeds the ring but is not gathered from it, so it comes as bodies neither born with their planet nor gathered: Taver and Elshax of Ell, seed 79 (todos in `rings.test.ts`). Issue #213.
+- A pair that chases at the rim of a dense ring ([orbits](orbits.md)) springs at the first break that feeds the ring but is not gathered from it, so it comes as bodies neither born with their planet nor gathered: Noven and Elsham of Riliis, seed 137 (todos in `rings.test.ts`). Issue #213.
 - The share of giants that have a ring, and of those with a dense one, has no source: the test holds only that both are made (`rings.test.ts`).

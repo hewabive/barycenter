@@ -47,6 +47,7 @@ import {
   SUN_MASS,
 } from "../src/physics.ts";
 import { coefficientsOf } from "../src/resonance.ts";
+import { agedOf, clearedOf } from "../src/shedding.ts";
 import { FREEZING, solidsOf } from "../src/solids.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -343,14 +344,18 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       placed.push(step.value);
     }
     const luck = zonedOf(seed, 0, ZONE_DRAWS.module);
-    const made = formingOf(zone.gas, mass, zone.cloud, { luck });
-    const after = encountersOf(made, {
+    const disk = windowOf(zone.gas, zone.inner, Number.POSITIVE_INFINITY, zone.airy);
+    const formed = formingOf(disk, mass, zone.cloud, { luck });
+    const place = { star: mass, metals, disk, hardAt: (time: number) => zone.shine(time).hard };
+    const made = { ...formed, bodies: clearedOf(formed.bodies, place, SUN.age) };
+    const met = encountersOf(made, {
       star: mass,
       age: SUN.age,
       luck,
       surfaceAt: (time) => lifeIn(mass, metals, time).radius,
       track: trackOf(mass, null, metals),
     });
+    const after = agedOf(made.bodies, met, place, SUN.age);
     const icy = FREEZING.map((heat) => solidsOf(zone.cloud, heat).water);
     const parts = new Map(
       made.bodies.map((body, id) => [
@@ -392,7 +397,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
       const lotWith = (given: Made) =>
         leftBy(
           lotOf(
-            body.mass,
+            massOf(planet),
             body.site,
             ownOf(body.seed, DRAWS.lot),
             false,
@@ -403,10 +408,11 @@ test("a body the encounters merge takes the water its parts gathered and the bir
           ),
         );
       const gas = planet.gas / massOf(planet);
-      assert.deepEqual(body.lot, lotWith({ gas, water }));
+      const shed = planet.gas < planet.solids;
+      assert.deepEqual(body.lot, lotWith({ gas, shed, water }));
       if (water > 0.01) {
         wet++;
-        assert.notEqual(body.lot.damp, lotWith({ gas }).damp);
+        assert.notEqual(body.lot.damp, lotWith({ gas, shed }).damp);
       }
     }
   }

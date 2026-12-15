@@ -14,7 +14,7 @@ export interface CoreAt {
   rate: number;
 }
 
-export type Grains = number | { opacity: number; below: number };
+export type Grains = number | { opacity: number; below: number } | "gas";
 
 export interface EnvelopeSetup {
   star: number;
@@ -108,7 +108,7 @@ const TRACK = {
   least: 1e-9,
   most: 20000,
 };
-const SOLVE = { inner: 1e-8, outer: 1e-7, rounds: 80, newton: 8, nudge: 1e-5, leap: 0.5 };
+export const SOLVE = { inner: 1e-8, outer: 1e-7, rounds: 80, newton: 8, nudge: 1e-5, leap: 0.5 };
 const SCAN = { least: 1e-7, most: 100, stride: 0.1 * Math.LN10, halvings: 30 };
 
 const thermalOf = (mass: number, heat: number) =>
@@ -143,20 +143,56 @@ interface Mixture {
   energy: number;
 }
 
-function mixtureOf(density: number, heat: number, molecule: Molecule): Mixture {
+interface Warmed {
+  thermal: number;
+  parted: number;
+  hydrogenIon: number;
+  heliumIon: number;
+  heliumTwice: number;
+  inner: number;
+  room: number[];
+}
+
+function warmedOf(heat: number): Warmed {
+  const molecule = moleculeOf(heat);
+  const thermal = BOLTZMANN * heat;
+  const free = thermalOf(ELECTRON, heat);
+  const kinds: [number, number][] = [
+    [2 * HYDROGEN, molecule.states],
+    [HYDROGEN, 4],
+    [HYDROGEN, 2],
+    [HELIUM_ATOM, 1],
+    [HELIUM_ATOM, 2],
+    [HELIUM_ATOM, 1],
+    [ELECTRON, 2],
+  ];
+  return {
+    thermal,
+    parted:
+      (thermalOf(HYDROGEN, heat) / Real.pow(2, 1.5)) *
+      (16 / molecule.states) *
+      Real.exp(-BINDING / thermal),
+    hydrogenIon: free * Real.exp(-IONIZING[0] / thermal),
+    heliumIon: 4 * free * Real.exp(-IONIZING[1] / thermal),
+    heliumTwice: free * Real.exp(-IONIZING[2] / thermal),
+    inner: molecule.energy,
+    room: kinds.map(([mass, states]) => thermalOf(mass, heat) * states),
+  };
+}
+
+function mixtureOf(density: number, warmed: Warmed): Mixture {
+  const { thermal, parted, hydrogenIon, heliumIon, heliumTwice, inner, room } = warmed;
   const nuclei = ((1 - HELIUM) * density) / HYDROGEN;
   const heliums = (HELIUM * density) / HELIUM_ATOM;
-  const thermal = BOLTZMANN * heat;
-  const parted =
-    (thermalOf(HYDROGEN, heat) / Real.pow(2, 1.5)) *
-    (16 / molecule.states) *
-    Real.exp(-BINDING / thermal);
-  const free = thermalOf(ELECTRON, heat);
-  const [hydrogenIon, heliumIon, heliumTwice] = [
-    free * Real.exp(-IONIZING[0] / thermal),
-    4 * free * Real.exp(-IONIZING[1] / thermal),
-    free * Real.exp(-IONIZING[2] / thermal),
-  ];
+  const chargeOf = (electrons: number) => {
+    const ionized = hydrogenIon / electrons;
+    const once = heliumIon / electrons;
+    const twice = heliumTwice / electrons;
+    const open = 1 + ionized;
+    const atoms = (2 * nuclei) / (open + Math.sqrt(open * open + (8 * nuclei) / parted));
+    const neutral = heliums / (1 + once + once * twice);
+    return atoms * ionized + neutral * once + 2 * (neutral * once * twice);
+  };
   const split = (electrons: number) => {
     const ionized = electrons > 0 ? hydrogenIon / electrons : 0;
     const once = electrons > 0 ? heliumIon / electrons : 0;
@@ -179,8 +215,7 @@ function mixtureOf(density: number, heat: number, molecule: Molecule): Mixture {
     for (let round = 0; round < 70; round++) {
       const middle = 0.5 * (low + high);
       const trial = Real.exp(middle);
-      const parts = split(trial);
-      if (parts.protons + parts.single + 2 * parts.double > trial) {
+      if (chargeOf(trial) > trial) {
         low = middle;
       } else {
         high = middle;
@@ -189,25 +224,19 @@ function mixtureOf(density: number, heat: number, molecule: Molecule): Mixture {
     electrons = Real.exp(0.5 * (low + high));
   }
   const parts = split(electrons);
-  const species: [number, number, number, number][] = [
-    [parts.molecules, 2 * HYDROGEN, molecule.states, molecule.energy],
-    [parts.atoms, HYDROGEN, 4, 0],
-    [parts.protons, HYDROGEN, 2, 0],
-    [parts.neutral, HELIUM_ATOM, 1, 0],
-    [parts.single, HELIUM_ATOM, 2, 0],
-    [parts.double, HELIUM_ATOM, 1, 0],
-    [electrons, ELECTRON, 2, 0],
-  ];
+  const { molecules, atoms, protons, neutral, single, double } = parts;
+  const species = [molecules, atoms, protons, neutral, single, double, electrons];
   let [count, entropy] = [0, 0];
-  for (const [number, mass, states, inner] of species) {
+  for (let kind = 0; kind < species.length; kind++) {
+    const number = species[kind];
     if (number > 0) {
       count += number;
-      entropy += number * (Real.log((thermalOf(mass, heat) * states) / number) + 2.5 + inner);
+      entropy += number * (Real.log(room[kind] / number) + 2.5 + (kind === 0 ? inner : 0));
     }
   }
   const stored =
     1.5 * thermal * count +
-    parts.molecules * molecule.energy * thermal +
+    parts.molecules * inner * thermal +
     parts.atoms * (BINDING / 2) +
     parts.protons * (BINDING / 2 + IONIZING[0]) +
     parts.single * IONIZING[1] +
@@ -240,21 +269,21 @@ function tableOf(): Table {
   const energy = new Float64Array(size);
   for (let row = 0; row < heats; row++) {
     const heat = Real.pow(10, heatFrom + row * heatStep);
-    const molecule = moleculeOf(heat);
+    const warmed = warmedOf(heat);
     let guess = pressureFrom * Math.LN10 + Real.log((2.3 * HYDROGEN) / (BOLTZMANN * heat));
     for (let column = 0; column < pressures; column++) {
       const wanted = (pressureFrom + column * pressureStep) * Math.LN10;
       let found = guess;
-      let mixture = mixtureOf(Real.exp(found), heat, molecule);
+      let mixture = mixtureOf(Real.exp(found), warmed);
       for (let round = 0; round < 40; round++) {
         const miss = Real.log(mixture.pressure) - wanted;
         if (Math.abs(miss) < 1e-12) {
           break;
         }
-        const nudged = mixtureOf(Real.exp(found + 1e-6), heat, molecule);
+        const nudged = mixtureOf(Real.exp(found + 1e-6), warmed);
         const slope = (Real.log(nudged.pressure) - Real.log(mixture.pressure)) / 1e-6;
         found -= miss / Math.max(slope, 0.1);
-        mixture = mixtureOf(Real.exp(found), heat, molecule);
+        mixture = mixtureOf(Real.exp(found), warmed);
       }
       const index = row * pressures + column;
       density[index] = found;
@@ -304,13 +333,13 @@ function denseOf(): (pressure: number, heat: number) => GasState | undefined {
   const columns = density[0].length;
   const energies = density.map((row, line) => {
     const start = Real.pow(10, fine * heat[line][0]);
-    const molecule = moleculeOf(start);
+    const warmed = warmedOf(start);
     let low = Real.log(Real.pow(10, pressure.from) * ((2.3 * HYDROGEN) / (BOLTZMANN * start)));
     for (let round = 0; round < 60; round++) {
-      const trial = mixtureOf(Real.exp(low), start, molecule);
+      const trial = mixtureOf(Real.exp(low), warmed);
       low += Real.log(Real.pow(10, pressure.from)) - Real.log(trial.pressure);
     }
-    const out = [mixtureOf(Real.exp(low), start, molecule).energy];
+    const out = [mixtureOf(Real.exp(low), warmed).energy];
     for (let at = 1; at < columns; at++) {
       const [before, after] = [
         Real.pow(10, pressure.from + (at - 1) * pressure.step),
@@ -360,9 +389,9 @@ interface Looked {
 
 const opacities = new Map<string, Float64Array>();
 
-function opacityTableOf(grains: Grains): Float64Array {
+export function opacityTableOf(grains: Grains): Float64Array {
   table ??= tableOf();
-  const key = typeof grains === "number" ? `${grains}` : `${grains.opacity}<${grains.below}`;
+  const key = typeof grains === "object" ? `${grains.opacity}<${grains.below}` : `${grains}`;
   let found = opacities.get(key);
   if (found === undefined) {
     const { heats, pressures, density } = table;
@@ -384,7 +413,12 @@ function opacityTableOf(grains: Grains): Float64Array {
   return found;
 }
 
-function lookUp(pressure: number, heat: number, opacity: Float64Array, out: Looked): void {
+function lookUp(
+  pressure: number,
+  heat: number,
+  opacity: Float64Array | undefined,
+  out: Looked,
+): void {
   table ??= tableOf();
   const { heats, pressures } = table;
   const [heatFrom, , heatStep] = GRID.heat;
@@ -411,19 +445,23 @@ function lookUp(pressure: number, heat: number, opacity: Float64Array, out: Look
   out.density = Real.exp(blend(table.density));
   out.adiabatic = blend(table.adiabatic);
   out.energy = blend(table.energy);
-  out.opacity = Real.exp(blend(opacity));
+  out.opacity = opacity === undefined ? 0 : Real.exp(blend(opacity));
 }
 
 export function gasStateOf(pressure: number, heat: number): GasState {
   const out = { density: 0, adiabatic: 0, energy: 0, opacity: 0 };
-  lookUp(pressure, heat, opacityTableOf(GRAINS), out);
+  lookUp(pressure, heat, undefined, out);
   return { density: out.density, adiabatic: out.adiabatic, energy: out.energy };
 }
 
 const lawOf = ([scale, byDensity, byHeat]: number[], density: number, heat: number) =>
   scale * Real.pow(density, byDensity) * Real.pow(heat, byHeat);
 
-export function grainOpacityOf(density: number, heat: number, grains: Grains = GRAINS): number {
+export function grainOpacityOf(
+  density: number,
+  heat: number,
+  grains: Exclude<Grains, "gas"> = GRAINS,
+): number {
   const dense = density * 1e-3;
   const law = (part: number[]) => lawOf(part, dense, heat);
   const { ice, thawing, metal, melting, molecules, ions, free, electrons } = BELL_LIN;
@@ -461,10 +499,11 @@ export function envelopeOpacityOf(
   heat: number,
   grains: Grains = GRAINS,
 ): number {
-  return Math.max(grainOpacityOf(density, heat, grains), gasOpacityOf(pressure, heat));
+  const gas = gasOpacityOf(pressure, heat);
+  return grains === "gas" ? gas : Math.max(grainOpacityOf(density, heat, grains), gas);
 }
 
-interface Boundary {
+export interface Boundary {
   star: number;
   orbit: number;
   core: number;
@@ -476,9 +515,20 @@ interface Boundary {
   grains: Grains;
   opacity: Float64Array;
   hill: boolean;
+  reach?: number;
 }
 
-interface Built {
+export interface Turn {
+  radius: number;
+  gas: number;
+  energy: number;
+  pressure: number;
+  heat: number;
+  lift: number;
+  warmth: number;
+}
+
+export interface Built {
   envelope: number;
   energy: number;
   reached: boolean;
@@ -486,19 +536,24 @@ interface Built {
   radius: number;
   pressure: number;
   heat: number;
+  warmth?: number;
+  turn?: Turn;
 }
 
 function outerRadiusOf(total: number, boundary: Boundary): number {
+  if (boundary.reach !== undefined) {
+    return boundary.reach;
+  }
   const bondi = (GRAVITY * total) / boundary.sound;
   const hill = boundary.orbit * Real.cbrt(total / (3 * boundary.star));
   return 1 / (1 / (BOUNDARY.bondi * bondi) + (boundary.hill ? 1 / (BOUNDARY.hill * hill) : 0));
 }
 
-const SIZE = 4;
+const SIZE = 5;
 const looked: Looked = { density: 0, adiabatic: 0, energy: 0, opacity: 0 };
 const [k1, k2, k3, k4, trial, probe] = [0, 1, 2, 3, 4, 5].map(() => new Float64Array(SIZE));
 
-function builtOf(total: number, luminosity: number, boundary: Boundary): Built {
+export function builtOf(total: number, luminosity: number, boundary: Boundary): Built {
   const { core, coreRadius, opacity } = boundary;
   const radius = outerRadiusOf(total, boundary);
   const wanted = total - core;
@@ -530,6 +585,7 @@ function builtOf(total: number, luminosity: number, boundary: Boundary): Built {
     out[1] = gained;
     out[2] = Math.min(radiative, looked.adiabatic);
     out[3] = ((-GRAVITY * inside) / place + looked.energy) * gained;
+    out[4] = heat * gained;
     return true;
   };
   const advance = (from: Float64Array, at: number, span: number, to: Float64Array): boolean => {
@@ -569,10 +625,26 @@ function builtOf(total: number, luminosity: number, boundary: Boundary): Built {
     pressure: 0,
     heat: 0,
   });
-  const state = Float64Array.of(radius, 0, Real.log(surfaceHeat), 0);
+  const state = Float64Array.of(radius, 0, Real.log(surfaceHeat), 0, 0);
   const next = new Float64Array(SIZE);
   let level = Real.log(boundary.pressure);
   let reached = level;
+  let turn: Turn | undefined;
+  const stirs = (at: number, from: Float64Array) =>
+    slopes(at, from, probe) && probe[2] >= looked.adiabatic;
+  const turnAt = (at: number, from: Float64Array): Turn => {
+    const pressure = Real.exp(at);
+    lookUp(pressure, Real.exp(from[2]), opacity, looked);
+    return {
+      radius: from[0],
+      gas: from[1],
+      energy: from[3],
+      pressure,
+      heat: Real.exp(from[2]),
+      warmth: from[4],
+      lift: looked.energy + pressure / looked.density - (GRAVITY * (total - from[1])) / from[0],
+    };
+  };
   for (let round = 0; round < 100000; round++) {
     if (!slopes(level, state, probe)) {
       return failed(state[0]);
@@ -586,6 +658,21 @@ function builtOf(total: number, luminosity: number, boundary: Boundary): Built {
     );
     if (!advance(state, level, span, next)) {
       return failed(place);
+    }
+    if (boundary.reach !== undefined && turn === undefined && stirs(level + span, next)) {
+      let [low, high] = stirs(level, state) ? [0, 0] : [0, span];
+      for (let pass = 0; pass < 40; pass++) {
+        const middle = 0.5 * (low + high);
+        if (!advance(state, level, middle, next)) {
+          return failed(place);
+        }
+        [low, high] = stirs(level + middle, next) ? [low, middle] : [middle, high];
+      }
+      advance(state, level, high, next);
+      turn = turnAt(level + high, next);
+      advance(state, level, span, next);
+    } else if (turn !== undefined && !stirs(level + span, next)) {
+      turn = undefined;
     }
     if (next[0] > coreRadius) {
       state.set(next);
@@ -613,21 +700,24 @@ function builtOf(total: number, luminosity: number, boundary: Boundary): Built {
     return {
       envelope: next[1],
       energy: next[3],
+      warmth: next[4],
       reached: true,
       short: 0,
       radius,
       pressure: Real.exp(reached),
       heat: Real.exp(next[2]),
+      turn: turn !== undefined && turn.radius > coreRadius ? turn : turnAt(reached, next),
     };
   }
   return failed(state[0]);
 }
 
-function rootOf(
+export function rootOf(
   missOf: (at: number) => number,
   start: number,
   stride: number,
   tolerance: number,
+  kept: "last" | "across" = "last",
 ): { at: number; calls: number } | undefined {
   let calls = 1;
   let [low, high] = [start, start];
@@ -665,7 +755,7 @@ function rootOf(
     const miss = missOf(at);
     calls += 1;
     if (Math.abs(high - low) < tolerance || miss === 0) {
-      return { at, calls };
+      return { at: kept === "across" && miss < 0 === lowMiss < 0 && miss !== 0 ? high : at, calls };
     }
     if (miss < 0 === lowMiss < 0) {
       [low, lowMiss] = [at, miss];
@@ -681,16 +771,21 @@ function rootOf(
       side = 1;
     }
   }
-  return { at: 0.5 * (low + high), calls };
+  return { at: kept === "across" ? high : 0.5 * (low + high), calls };
 }
 
-interface Held {
+export interface Held {
   luminosity: number;
   built: Built;
   calls: number;
 }
 
-function heldOf(total: number, guess: number, boundary: Boundary): Held | undefined {
+export function heldOf(
+  total: number,
+  guess: number,
+  boundary: Boundary,
+  close = SOLVE.inner,
+): Held | undefined {
   const wanted = total - boundary.core;
   const missOf = (logLuminosity: number) => {
     const built = builtOf(total, Real.exp(logLuminosity), boundary);
@@ -698,7 +793,7 @@ function heldOf(total: number, guess: number, boundary: Boundary): Held | undefi
       ? (wanted - built.envelope) / wanted
       : -boundary.core / wanted - 1 - built.short;
   };
-  const found = rootOf(missOf, Real.log(guess), 0.25, SOLVE.inner);
+  const found = rootOf(missOf, Real.log(guess), 0.25, close);
   if (found === undefined) {
     return undefined;
   }

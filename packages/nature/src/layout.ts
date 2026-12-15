@@ -53,6 +53,7 @@ import {
 } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
+import { agedOf, clearedOf } from "./shedding.ts";
 import type { Site } from "./sites.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { amid, between } from "./spans.ts";
@@ -787,9 +788,13 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   if (known !== undefined) {
     return known;
   }
+  const metals = metalsOf(zone.cloud);
   const luck = zonedOf(world, dice.zone, ZONE_DRAWS.module);
-  const made = formingOf(gas, mass, zone.cloud, { luck });
-  const after = encountersOf(made, { ...hostingOf(zone), age: prime, luck });
+  const formed = formingOf(gas, mass, zone.cloud, { luck });
+  const place = { star: mass, metals, disk: gas, hardAt: (time: number) => zone.shine(time).hard };
+  const made = { ...formed, bodies: clearedOf(formed.bodies, place, prime) };
+  const met = encountersOf(made, { ...hostingOf(zone), age: prime, luck });
+  const after = agedOf(made.bodies, met, place, prime);
   const run: Run = {
     formed: solidsIn(made.bodies),
     belts: made.belts.map((belt) => ({ ...belt, gathered: [] })),
@@ -813,7 +818,7 @@ function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed
   return {
     kind,
     orbit,
-    mass,
+    mass: lot.mass,
     dwarf,
     tied,
     laid,
@@ -900,7 +905,11 @@ function* moduleOf(
       own: { slant: planet.tilt, node: nodeOf(world, dice.zone, planet.id) },
       seed: mixedOf(moduled, planet.id),
       born,
-      made: { gas: planet.gas / massOf(planet), ...(water === undefined ? {} : { water }) },
+      made: {
+        gas: planet.gas / massOf(planet),
+        shed: planet.gas < planet.solids,
+        ...(water === undefined ? {} : { water }),
+      },
       dwarf: false,
     }))
     .filter(within);

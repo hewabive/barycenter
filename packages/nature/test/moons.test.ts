@@ -396,7 +396,7 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
       }
     }
   }
-  for (const name of ["Rimion", "Olmir", "Sumix", "Olral", "Vilir", "Nomix", "Vishas"]) {
+  for (const name of ["Nomia", "Olmir", "Sumix", "Olral", "Vilir", "Nomix", "Vishas"]) {
     assert.ok(
       hidden.includes(name),
       `${name} circles a ground a hundred times brighter than its top`,
@@ -404,9 +404,9 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
   }
 });
 
-test("Rimion and Olmir, moons of planets under steam, are made with their mass", () => {
+test("Nomia and Olmir, moons of planets under steam, are made with their mass", () => {
   for (const [seed, name, mass] of [
-    [13, "Rimion", 2.5977e21],
+    [13, "Nomia", 2.6415e22],
     [53, "Olmir", 5.0514e21],
   ] as const) {
     const moon = sketched(seed, { star: null }).bodies.find((body) => body.name === name);
@@ -429,14 +429,14 @@ test("a moon of a planet without air is lit by its planet's ground", () => {
       lit.push(name);
     }
   }
-  assert.deepEqual(lit.sort(), ["Armith", "Norath", "Olmir", "Vishax"]);
+  assert.deepEqual(lit.sort(), ["Norath", "Novex", "Vishax"]);
 });
 
 test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", {
-  todo: "Kenox of seed 42 gets 0.50 of what the ground of Modom gives at 15.2 K, a heat its interior holds; moons of such planets get 0.42 to 2.5 of it over seeds 1 to 120: issue #391, moons.md, Known wrong",
+  todo: "Zeshath of seed 12 gets 0.54 of what the ground of Olon gives at 17.9 K, a heat its interior holds; moons of such planets get 0.54 to 3.5 of it over seeds 1 to 120: issue #391, moons.md, Known wrong",
 }, () => {
-  const kenox = litMoons(42).find(({ name }) => name === "Kenox");
-  assert.ok(kenox !== undefined && kenox.host.air === 0);
-  const ground = givenOff(kenox.host.heat) * kenox.share;
-  assert.ok(Math.abs(kenox.gets - ground) <= kenox.slack + 1e-4 * ground);
+  const zeshath = litMoons(12).find(({ name }) => name === "Zeshath");
+  assert.ok(zeshath !== undefined && zeshath.host.air === 0);
+  const ground = givenOff(zeshath.host.heat) * zeshath.share;
+  assert.ok(Math.abs(zeshath.gets - ground) <= zeshath.slack + 1e-4 * ground);
 });

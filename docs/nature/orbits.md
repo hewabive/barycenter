@@ -18,7 +18,7 @@ Tests: `packages/nature/test/centres.test.ts`, `centres.sweep.ts`, `world.test.t
 
 ## Known wrong
 
-- A pair that chases at the rim of a dense ring springs at the first break that feeds the ring ([rings](rings.md)) and is marked neither as born with its planet nor as gathered: Taver and Elshax of Ell, seed 79 (todos in `rings.test.ts`). Issue #213.
+- A pair that chases at the rim of a dense ring springs at the first break that feeds the ring ([rings](rings.md)) and is marked neither as born with its planet nor as gathered: Noven and Elsham of Riliis, seed 137 (todos in `rings.test.ts`). Issue #213.
 - The number of moons at sixty degrees from a moon has no source: the sweep holds only that such moons are made (`sharing.sweep.ts`).
 
 ## Places and scales

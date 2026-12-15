@@ -305,14 +305,14 @@ const SETTLED = 8;
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
   [204, "Oltuon", null],
   [14, "Zem", null],
-  [153, "Hatuth", null],
+  [185, "Norath", null],
   [136, "Zemix", null],
-  [130, "Vimion", null],
+  [12, "Oltua", null],
   [47, "Artus", null],
-  [28, "Zerais", "ice"],
-  [87, "Olshais", "ice"],
-  [109, "Momin", "ice"],
-  [2, "Zenois", "sea"],
+  [2, "Sudois", "ice"],
+  [76, "Tashaa", "ice"],
+  [116, "Sudos", "ice"],
+  [253, "Olshais", "sea"],
 ];
 
 function loopsOnce(seed: number, name: string, rained: "sea" | "ice" | null): void {
@@ -346,7 +346,7 @@ test("steam rains out once and never comes back, or is never a sea, as its star 
 });
 
 test("a sea that early steam rained out stays to 12 billion years", {
-  todo: "a world once above 1800 K seldom keeps an early sea to 12 Gyr: Kenol of seed 85 holds a sea under 0.1 bar at 8.5 million years, is steam at 751 K at 93 and at 1403 K at 633, and is an ice world at 12 billion years: issue #331, steam.md, Known wrong",
+  todo: "a world once above 1800 K seldom keeps an early sea to 12 Gyr: Kenol of seed 85 holds a sea under 0.1 bar at 8.5 million years, is steam at 1154 K at 100 and at 1401 K at 633, and is an ice world at 12 billion years: issue #331, steam.md, Known wrong",
 }, () => {
   loopsOnce(85, "Kenol", "sea");
 });

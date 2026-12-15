@@ -10,6 +10,7 @@ import {
   keptOf,
   laplaceOf,
   massOf,
+  mergedId,
   type Planet,
   secularOf,
   totalsOf,
@@ -128,9 +129,9 @@ test("mass, energy and angular momentum balance on every encounter, with what le
 });
 
 const UNCROSSED = [
-  { luck: 292943, laid: "271@1.16 780@1.4 262@1.83 1010@2.21 382@2.94" },
-  { luck: 35968, laid: "623@0.571 245@0.731 1070@0.881 795@1.18 949@1.53 1190@2.03 339@2.73" },
-  { luck: 76368, laid: "538@0.527 714@0.668 1150@0.864 734@1.16 1140@1.5 261@2.02 550@2.44" },
+  { luck: 559193, laid: "710@0.854 318@1.1 224@1.35 438@1.62 620@2.02" },
+  { luck: 73221, laid: "211@0.826 972@0.962 776@1.23 509@1.54 361@1.88 837@2.25 650@2.84" },
+  { luck: 259081, laid: "346@0.723 648@0.864 473@1.07 644@1.3 1170@1.61 203@2.09 506@2.43" },
 ];
 
 test("a crossing of giants that no orbits can settle leaves them on the orbits they had", () => {
@@ -169,8 +170,8 @@ const PASSED = [
   {
     metals: -0.218,
     end: 5.14e6,
-    luck: 646,
-    pair: [6, 2],
+    luck: 33,
+    pair: [mergedId(0, 1), 2],
     bodies: [
       [0.0503627, 2.5849e-7, 0.00927641],
       [0.229844, 1.15279e-5, 0.0101401],
@@ -183,8 +184,8 @@ const PASSED = [
   {
     metals: -0.2006,
     end: 3.12e6,
-    luck: 1903,
-    pair: [0, 20],
+    luck: 65,
+    pair: [0, mergedId(1, 2)],
     bodies: [
       [0.024336, 2.16402e-7, 0.00858638],
       [1.31215, 0.00343721, 0.0104017],
@@ -265,6 +266,38 @@ test("chains of eight small planets break after the gas as Izidoro and others 20
     2,
     "median mass grows threefold",
   );
+});
+
+test("bodies added far away leave the encounters of the others as they were", () => {
+  const random = createRandom(31);
+  let [near, far] = [0, 0];
+  for (let luck = 1; luck <= 40; luck++) {
+    const inner = [
+      ...[0.1, 0.12, 0.145, 0.17, 0.205, 0.25].map((orbit) =>
+        rocky((1 + 7 * random.next()) * EARTH_MASS, orbit * AU),
+      ),
+      giant(JUPITER_MASS, 20 * AU),
+    ];
+    const outer = [100, 108, 117].map((orbit) => rocky(5 * EARTH_MASS, orbit * AU));
+    const [alone, beside] = [inner, [...inner, ...outer]].map((bodies) =>
+      encountersOf(
+        { bodies, end: 0 },
+        { star: SUN_MASS, age: AGE, luck, surfaceAt: () => SUN_RADIUS },
+      ),
+    );
+    const added = new Set(outer.map((_, at) => inner.length + at));
+    const own = beside.encounters.filter(({ bodies, joined }) => {
+      const strange = bodies.some((id) => added.has(id));
+      for (const { into } of strange ? joined : []) {
+        added.add(into);
+      }
+      return !strange;
+    });
+    assert.deepEqual(own, alone.encounters, `luck ${luck}`);
+    near += own.length;
+    far += beside.encounters.length - own.length;
+  }
+  assert.ok(near > 40 && far > 0, `${near} ${far}`);
 });
 
 test("a giant stirs the embryos within 3.5 of its Hill radii as the gas ends, throwing most out", () => {

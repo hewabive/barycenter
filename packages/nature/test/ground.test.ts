@@ -204,7 +204,8 @@ test("a falling ship meets the ground where the relief stands", () => {
     const fallen = Math.hypot(state[3], state[4], state[5]);
     assert.ok(Math.abs(far - ground) < 0.6 * (fallen + 5), `${far - ground} m off`);
     apart = Math.max(apart, Math.abs(blind.time - flight.time));
-    assert.ok(Math.abs(ground - radius) < ceilingOf(moon) - radius);
+    const room = ceilingOf(moon) - radius;
+    assert.ok(ground > crust.squash[moon.id] * radius - room && ground < radius + room);
   }
   assert.ok(apart > 1);
 });

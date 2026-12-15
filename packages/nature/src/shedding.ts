@@ -1,0 +1,164 @@
+import { type Around, boiledOf, type Warm } from "./boiling.ts";
+import { coreRadiusOf } from "./cores.ts";
+import type { Encounters } from "./encounters.ts";
+import { lifeIn } from "./metals.ts";
+import { type GasDisk, gasOpacityOf, heatOf, heightOf } from "./nebula.ts";
+import { balanceHeat, DALTON, GAS_WEIGHT, SUN_MASS, YEAR } from "./physics.ts";
+import * as Real from "./real.ts";
+import { FREEZING } from "./solids.ts";
+
+export interface Lost {
+  burst: number;
+  flowed: number;
+}
+
+export interface Enveloped {
+  solids: number;
+  gas: number;
+  orbit: number;
+  gathered: number[];
+  warm?: Warm;
+  lost?: Lost;
+}
+
+export interface Place {
+  star: number;
+  metals: number;
+  disk: GasDisk;
+  hardAt: (time: number) => number;
+}
+
+const SETTLED = 1e7 * YEAR;
+const YOUNGEST = 1e4 * YEAR;
+const RAYS = 48;
+const CLEAR = 1e26 * GAS_WEIGHT * DALTON;
+const FADING = { time: 1.6e5 * YEAR, mass: 0.9 };
+const GROUND = 2.25;
+const FAINT = { gas: 1e-9, disk: 1e-12 };
+const WET = 150;
+const SOWN = 0;
+
+export const fadingOf = (star: number) => FADING.time * Real.pow(star / SUN_MASS, FADING.mass);
+
+export function clearingOf(
+  { star, metals, disk, hardAt }: Place,
+  orbit: number,
+): (time: number) => Around {
+  const fading = fadingOf(star);
+  const last = disk.end * (1 - 1e-9);
+  const heats = disk.heatsAt(last);
+  const densityAt = (at: number) =>
+    disk.surfaceAt(at, last) /
+    (Math.sqrt(2 * Math.PI) * heightOf(heatOf(heats, at), at, star) * at);
+  const touched = disk.surfaceAt(orbit, last) > 0 ? orbit : GROUND * disk.inner;
+  const dense = densityAt(touched);
+  const step = Real.log(touched / disk.inner) / RAYS;
+  let [depth, column] = [0, 0];
+  for (let ray = 0; ray < RAYS; ray++) {
+    const at = disk.inner * Real.exp((ray + 0.5) * step);
+    const passed = densityAt(at) * at * step;
+    column += passed;
+    depth += passed * gasOpacityOf(heatOf(heats, at), densityAt(at), metals);
+  }
+  return (time) => {
+    const left = time <= disk.end ? 1 : Real.exp(-(time - disk.end) / fading);
+    const shaded = depth * left;
+    const thinned = {
+      ...heats,
+      lit: heats.lit * Real.pow(-Real.expm1(-shaded), 0.25),
+      fed: heats.fed * Math.sqrt(left),
+      evaporating: heats.evaporating * left,
+    };
+    const then = Math.max(time, YOUNGEST);
+    const direct = balanceHeat(lifeIn(star, metals, then).glow, orbit, 0);
+    return {
+      heat: Real.pow(
+        Real.pow(heatOf(thinned, touched), 4) + Real.pow(direct, 4) * Real.exp(-shaded),
+        0.25,
+      ),
+      density: left > FAINT.disk ? dense * left : 0,
+      hard: column * left > CLEAR ? 0 : hardAt(then) / (4 * Math.PI * orbit * orbit),
+    };
+  };
+}
+
+function icyOf({ gathered }: Enveloped): boolean {
+  let [wet, all] = [0, 0];
+  for (const [band, mass] of gathered.entries()) {
+    wet += FREEZING[band] <= WET ? mass : 0;
+    all += mass;
+  }
+  return wet > 0.5 * all;
+}
+
+function shedOf<Body extends Enveloped>(body: Body, place: Place, from: number, to: number): Body {
+  const { solids, gas, orbit, warm, lost } = body;
+  if (gas >= solids || gas <= FAINT.gas * solids || from >= to) {
+    return body;
+  }
+  const boiled = boiledOf(
+    { core: solids, radius: coreRadiusOf(solids, icyOf(body)), gas },
+    {
+      from,
+      to,
+      around: clearingOf(place, orbit),
+      fading: fadingOf(place.star),
+      begun: SOWN,
+      ...(warm === undefined ? {} : { warm }),
+    },
+  );
+  return {
+    ...body,
+    gas: boiled.gas,
+    ...(boiled.warm === undefined ? {} : { warm: boiled.warm }),
+    lost: {
+      burst: (lost?.burst ?? 0) + boiled.burst,
+      flowed: (lost?.flowed ?? 0) + gas - boiled.gas - boiled.burst,
+    },
+  };
+}
+
+export function clearedOf<Body extends Enveloped>(
+  bodies: Body[],
+  place: Place,
+  age = Number.POSITIVE_INFINITY,
+): Body[] {
+  const { end } = place.disk;
+  return bodies.map((body) => shedOf(body, place, end, Math.min(age, end + SETTLED)));
+}
+
+export function agedOf(
+  cleared: Enveloped[],
+  after: Encounters,
+  place: Place,
+  age: number,
+): Encounters {
+  const origins = new Map(
+    cleared.map(({ warm, lost, solids, gas }, id) => [id, { warm, lost, mass: solids + gas }]),
+  );
+  for (const { joined } of after.encounters) {
+    for (const { from, into } of joined) {
+      const [one, two] = from.map((id) => origins.get(id));
+      if (one !== undefined && two !== undefined) {
+        const { warm } = one.mass >= two.mass ? one : two;
+        const lost = {
+          burst: (one.lost?.burst ?? 0) + (two.lost?.burst ?? 0),
+          flowed: (one.lost?.flowed ?? 0) + (two.lost?.flowed ?? 0),
+        };
+        origins.set(into, { warm, lost, mass: one.mass + two.mass });
+      }
+    }
+  }
+  const from = place.disk.end + SETTLED;
+  return {
+    ...after,
+    bodies: after.bodies.map((planet) => {
+      const origin = origins.get(planet.id);
+      if (origin?.warm === undefined) {
+        return shedOf(planet, place, from, age);
+      }
+      const { warm, lost } = origin;
+      return shedOf({ ...planet, warm, ...(lost === undefined ? {} : { lost }) }, place, from, age);
+    }),
+  };
+}

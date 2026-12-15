@@ -49,12 +49,16 @@ export function mixesOf(seeds: number[]): Mixes {
         assert.ok(moon.mass > 0.9 * WHOLE_LEAST * planet.mass, `${label}: too light for a mix`);
         seen.whole += 1;
       } else {
-        const share = bornWet(moon) / bornWet(planet);
-        const blur = LOST_ROUNDING / (bornWet(planet) * planet.rock);
-        assert.ok(
-          Math.abs(share / MOON_KEPT.water - 1) < 1e-3 + blur,
-          `${label}: ${share} of the water`,
-        );
+        if (bornWet(planet) === 0) {
+          assert.equal(bornWet(moon), 0, `${label}: water of a dry planet`);
+        } else {
+          const share = bornWet(moon) / bornWet(planet);
+          const blur = LOST_ROUNDING / (bornWet(planet) * planet.rock);
+          assert.ok(
+            Math.abs(share / MOON_KEPT.water - 1) < 1e-3 + blur,
+            `${label}: ${share} of the water`,
+          );
+        }
         assert.ok(Math.abs(moon.iron / MOON_KEPT.metal - 1) < 0.03, `${label}: ${moon.iron} metal`);
         assert.equal(moon.vent?.redox, planet.vent?.redox, label);
         if (beyond) {

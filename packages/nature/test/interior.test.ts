@@ -79,8 +79,8 @@ test("a body widens with its mass as the ice or the rock at its centre turns den
 
 test("a system is made whose ice moon is of the mass at which the ice at its centre turns denser", () => {
   for (const age of [0.01, 0.3, 4.5]) {
-    const { bodies } = sketched(241, { star: SUN_MASS, age: age * GIGAYEAR });
-    assert.ok(bodies.some(({ name }) => name === "Havea"));
+    const { bodies } = sketched(220, { star: SUN_MASS, age: age * GIGAYEAR });
+    assert.ok(bodies.some(({ name }) => name === "Vilin"));
     assert.ok(bodies.every(({ physics }) => physics.radius > 0 && Number.isFinite(physics.heat)));
   }
 });

@@ -24,6 +24,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [core-checks](core-checks.md): one core's track against published tracks, giants by iron round made disks
 - [migration](migration.md): the torque on a core, how heat and gaps change it
 - [envelopes](envelopes.md): one core's gas envelope solved at the detailed level, the fast form fitted to it, its checks and its gap from NGPPS
+- [envelope-loss](envelope-loss.md): the gas a small planet loses as its disk clears and under hard light, in one outflow, fast and detailed
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, mergers
 - [chains](chains.md): cores caught in resonance in the gas: when a chain catches, stretches, lets go, and crosses without gas
 - [forming-checks](forming-checks.md): many cores in one disk against observed giants and NGPPS, the forming sheets
