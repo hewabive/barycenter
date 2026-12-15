@@ -9,9 +9,9 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 
 ## Commits
 
-- Commit directly to `main`. There are no feature branches and no pull requests.
+- Commit directly to `main`. There are no feature branches and no pull requests. The one exception is a temporary branch `ci/<name>`, pushed only to run the checks in GitHub Actions (`docs/verify.md`): it is never merged and is deleted when its run ends.
 - Commit after each completed step, and only when `pnpm check` passes.
-- Do not push unless the user asks.
+- Do not push to `main` unless the user asks; a branch `ci/<name>` may be pushed to run the checks.
 - Write commit messages in English: an imperative subject of at most 72 characters, and a body only when the reason for the change is not obvious.
 - Do not add git hooks. Following these rules is the agent's responsibility.
 

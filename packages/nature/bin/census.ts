@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { summed, type Tally, tallyOf } from "../census/rows.ts";
 import {
@@ -14,8 +15,20 @@ import {
 import { LAID_FROM, type LaidFrom } from "../src/index.ts";
 import { bounded } from "./watch.ts";
 
+interface Share {
+  at: number;
+  of: number;
+}
+
+interface Shared extends Share {
+  head: string;
+  tally: Tally;
+}
+
 const PARTS = 4;
 const SYSTEMS = 1500;
+const WHOLE: Share = { at: 0, of: 1 };
+const SHARE = /^(\d+)\/(\d+)$/;
 
 const { values } = parseArgs({
   options: {
@@ -27,6 +40,10 @@ const { values } = parseArgs({
     print: { type: "boolean", default: false },
     check: { type: "boolean", default: false },
     part: { type: "string" },
+    parts: { type: "string", default: String(PARTS) },
+    share: { type: "string" },
+    into: { type: "string" },
+    from: { type: "string" },
   },
 });
 
@@ -39,11 +56,16 @@ if (
   laidFrom === undefined ||
   !(Number.isInteger(systems) && systems >= 1) ||
   !(Number.isInteger(jobs) && jobs >= 1 && jobs <= PARTS) ||
-  (values.both && (values.layout !== undefined || values.print || values.part !== undefined))
+  (values.both && (values.layout !== undefined || values.print || values.part !== undefined)) ||
+  (values.share === undefined) !== (values.into === undefined) ||
+  ((values.share !== undefined || values.from !== undefined) &&
+    (values.both || values.print || values.check || values.part !== undefined)) ||
+  (values.share !== undefined && values.from !== undefined)
 ) {
   throw new Error(
     `Use --set ${Object.keys(SETS).join("|")} --layout ${LAID_FROM.join("|")} --systems 1.. ` +
-      `--jobs 1..${PARTS} [--print] [--check], each optional, or --both in place of --layout.`,
+      `--jobs 1..${PARTS} [--print] [--check], each optional, or --both in place of --layout; ` +
+      "--share k/n --into <file> counts a share into a file, --from <folder> makes the sheet of the shares there.",
   );
 }
 const set: Chosen = chosen;
@@ -57,7 +79,7 @@ function print(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
-function hire(part: number, layout: LaidFrom): Promise<Tally> {
+function hire(part: number, parts: number, layout: LaidFrom): Promise<Tally> {
   const told = [
     "--set",
     set,
@@ -67,6 +89,8 @@ function hire(part: number, layout: LaidFrom): Promise<Tally> {
     String(systems),
     "--part",
     String(part),
+    "--parts",
+    String(parts),
   ];
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [process.argv[1], ...told], {
@@ -87,12 +111,12 @@ function hire(part: number, layout: LaidFrom): Promise<Tally> {
   });
 }
 
-async function counted(layout: LaidFrom): Promise<Tally> {
-  const waiting = Array.from({ length: PARTS }, (_, part) => part);
+async function counted(layout: LaidFrom, { at, of }: Share): Promise<Tally> {
+  const waiting = Array.from({ length: PARTS }, (_, part) => at + of * part);
   const tallies: Tally[] = [];
   const work = async () => {
     for (let part = waiting.shift(); part !== undefined; part = waiting.shift()) {
-      tallies.push(await hire(part, layout));
+      tallies.push(await hire(part, of * PARTS, layout));
     }
   };
   await Promise.all(Array.from({ length: jobs }, work));
@@ -113,9 +137,62 @@ function check(head: string, layout: LaidFrom): void {
   process.exitCode = 1;
 }
 
+function shareNamed(said: string): Share {
+  const found = SHARE.exec(said);
+  const [at, of] = found === null ? [0, 0] : [Number(found[1]), Number(found[2])];
+  if (!(of >= 1 && at < of)) {
+    throw new Error("Use --share k/n with 0 <= k < n.");
+  }
+  return { at, of };
+}
+
+function pathOf(said: string): string {
+  return resolve(process.env.INIT_CWD ?? process.cwd(), said);
+}
+
+async function shareInto(
+  head: string,
+  layout: LaidFrom,
+  share: Share,
+  into: string,
+): Promise<void> {
+  const start = performance.now();
+  const tally = await counted(layout, share);
+  if (headOf(sourceNow(), set, systems, layout) !== head) {
+    throw new Error("The code changed while its systems were counted; nothing is written.");
+  }
+  const shared: Shared = { head, ...share, tally };
+  writeFileSync(into, `${JSON.stringify(shared)}\n`);
+  print(
+    `Share ${share.at} of ${share.of} of ${SHEETS[layout]} in ${into}: ${((performance.now() - start) / 1000).toFixed(0)} s`,
+  );
+}
+
+function composedOf(head: string, folder: string): Tally {
+  const shares = readdirSync(folder)
+    .map((name) => JSON.parse(readFileSync(join(folder, name), "utf8")) as Shared)
+    .sort((one, two) => one.at - two.at);
+  const of = shares[0]?.of ?? 0;
+  if (shares.some((share) => share.head !== head)) {
+    throw new Error(`A share in ${folder} was counted by other code or for another sheet.`);
+  }
+  if (
+    of === 0 ||
+    shares.length !== of ||
+    shares.some((share, index) => share.of !== of || share.at !== index)
+  ) {
+    throw new Error(`${folder} does not hold each share of 0 to n - 1 of one n once.`);
+  }
+  return summed(shares.map(({ tally }) => tally));
+}
+
 async function make(head: string, layout: LaidFrom): Promise<void> {
   const start = performance.now();
-  const page = pageOf(head, await counted(layout));
+  const tally =
+    values.from === undefined
+      ? await counted(layout, WHOLE)
+      : composedOf(head, pathOf(values.from));
+  const page = pageOf(head, tally);
   if (values.print) {
     process.stdout.write(page);
     return;
@@ -131,7 +208,8 @@ async function make(head: string, layout: LaidFrom): Promise<void> {
 if (values.part !== undefined) {
   const layout = laidFrom;
   const part = Number(values.part);
-  const seeds = seedsOf(set, systems).filter((_, at) => at % PARTS === part);
+  const parts = Number(values.parts);
+  const seeds = seedsOf(set, systems).filter((_, at) => at % parts === part);
   const tallies = seeds.map((seed) =>
     bounded(
       `sketchSystem(${seed}, { star: null, layout: "${layout}" }) counted by pnpm census`,
@@ -145,6 +223,8 @@ if (values.part !== undefined) {
     for (const [at, layout] of layouts.entries()) {
       check(heads[at], layout);
     }
+  } else if (values.share !== undefined && values.into !== undefined) {
+    await shareInto(heads[0], laidFrom, shareNamed(values.share), pathOf(values.into));
   } else {
     await Promise.all(layouts.map((layout, at) => make(heads[at], layout)));
   }

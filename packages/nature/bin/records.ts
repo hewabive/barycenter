@@ -85,6 +85,7 @@ export function recorded(
   command: string,
   seconds: number,
   log: string,
+  commit: string = commitNow(),
 ): void {
   mkdirSync(RECORDS, { recursive: true });
   const ended = `${command}: exit 0 after ${seconds.toFixed(0)} s`;
@@ -93,7 +94,7 @@ export function recorded(
     kind,
     key,
     command,
-    commit: commitNow(),
+    commit,
     at: new Date().toISOString(),
     seconds,
   };

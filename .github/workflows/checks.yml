@@ -1,0 +1,135 @@
+name: Checks
+
+on:
+  push:
+    branches: ["ci/**"]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Kinds to run among check, sweeps, gate, census and forming; all when empty"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE: 24.22.0
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      share: ${{ steps.plan.outputs.share }}
+      compose: ${{ steps.plan.outputs.compose }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+      - id: plan
+        env:
+          ONLY: ${{ inputs.only }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: node packages/nature/bin/jobs.ts --plan >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    if: needs.plan.outputs.run != '[]'
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.plan.outputs.run) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+          if-no-files-found: error
+
+  share:
+    needs: plan
+    if: needs.plan.outputs.share != '[]'
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.plan.outputs.share) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}-data
+          path: ${{ runner.temp }}/data
+          retention-days: 1
+          if-no-files-found: error
+
+  compose:
+    needs: [plan, share]
+    if: ${{ !cancelled() && needs.plan.outputs.compose != '[]' }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.plan.outputs.compose) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ matrix.name }}-share-*-data
+          path: ${{ runner.temp }}/data
+          merge-multiple: true
+      - name: Run
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+          if-no-files-found: error

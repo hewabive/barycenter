@@ -13,6 +13,7 @@
     "check": "node packages/nature/bin/check.ts",
     "quick": "node packages/nature/bin/quick.ts",
     "verify": "node packages/nature/bin/verify.ts",
+    "actions": "node packages/nature/bin/actions.ts",
     "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",

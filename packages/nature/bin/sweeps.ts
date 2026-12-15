@@ -4,12 +4,13 @@ import {
   type Group,
   groupRan,
   groupsNamed,
+  type Ran,
   ranLine,
   stopGroups,
   stopOnSignals,
 } from "./spawned.ts";
 
-const LANES: Group[] = [
+export const LANES: Group[] = [
   { threads: 1, kept: 400, files: ["centres", "heat", "spin", "stability"] },
   { threads: 3, kept: 20, files: ["census"] },
   { threads: 2, kept: 20, files: ["lasting"] },
@@ -20,23 +21,31 @@ const LANES: Group[] = [
 ];
 const ENDING = ".sweep.ts";
 
-stopOnSignals("sweeps stopped", stopGroups);
-const start = performance.now();
-const key = sweepsKeyNow();
-const ended = await Promise.all(
-  groupsNamed(LANES, ENDING).map((lane) => groupRan(lane, ENDING, [])),
-);
-const lines = ended.map(ranLine);
-process.stdout.write(`${lines.join("\n")}\n`);
-const code = ended.every((one) => one.code === 0) ? 0 : 1;
-const seconds = (performance.now() - start) / 1000;
-process.stdout.write(`\nsweeps ${code === 0 ? "passed" : "failed"} in ${seconds.toFixed(0)} s\n`);
-if (code === 0) {
-  const unchanged = sweepsKeyNow() === key;
-  if (unchanged) {
-    const told = [...ended.map((one) => one.told.toString()), ...lines].join("\n");
-    recorded("sweeps", key, "pnpm sweeps", seconds, told);
-  }
-  process.stdout.write(`${recordLine("sweeps", key, unchanged)}\n`);
+export function lanesFound(): Group[] {
+  return groupsNamed(LANES, ENDING);
 }
-process.exitCode = code;
+
+export function laneRan(lane: Group): Promise<Ran> {
+  return groupRan(lane, ENDING, []);
+}
+
+if (import.meta.main) {
+  stopOnSignals("sweeps stopped", stopGroups);
+  const start = performance.now();
+  const key = sweepsKeyNow();
+  const ended = await Promise.all(lanesFound().map(laneRan));
+  const lines = ended.map(ranLine);
+  process.stdout.write(`${lines.join("\n")}\n`);
+  const code = ended.every((one) => one.code === 0) ? 0 : 1;
+  const seconds = (performance.now() - start) / 1000;
+  process.stdout.write(`\nsweeps ${code === 0 ? "passed" : "failed"} in ${seconds.toFixed(0)} s\n`);
+  if (code === 0) {
+    const unchanged = sweepsKeyNow() === key;
+    if (unchanged) {
+      const told = [...ended.map((one) => one.told.toString()), ...lines].join("\n");
+      recorded("sweeps", key, "pnpm sweeps", seconds, told);
+    }
+    process.stdout.write(`${recordLine("sweeps", key, unchanged)}\n`);
+  }
+  process.exitCode = code;
+}

@@ -1,8 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { deserialize, serialize } from "node:v8";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { diskOf } from "../forming/disks.ts";
 import { ladderOf } from "../forming/ladder.ts";
@@ -43,7 +45,19 @@ interface Laying {
   cost: string;
 }
 
+interface Share {
+  at: number;
+  of: number;
+}
+
+interface Shared extends Share {
+  head: string;
+  disks: Disk[][];
+}
+
 const CONSERVED = ["unsettled", "created", "cut"];
+const WHOLE: Share = { at: 0, of: 1 };
+const SHARE = /^(\d+)\/(\d+)$/;
 
 const LAYOUTS: Record<LayoutName, Laying> = {
   module: {
@@ -140,14 +154,25 @@ function bySeed<T>(parts: T[][], count: number): T[] {
   );
 }
 
+function countOf({ at, of }: Share, count: number): number {
+  return Math.max(0, Math.ceil((count - at) / of));
+}
+
 async function inParts<T>(
   layout: LayoutName,
   stars: boolean,
-  parts: number,
-  here: () => T,
+  { at, of }: Share,
+  jobs: number,
+  here: (part: number, parts: number) => T,
 ): Promise<T[]> {
-  const workers = Array.from({ length: parts - 1 }, (_, index) =>
-    watchedWorker(new URL(import.meta.url), { part: index + 1, parts, layout, stars }),
+  const parts = of * jobs;
+  const workers = Array.from({ length: jobs - 1 }, (_, index) =>
+    watchedWorker(new URL(import.meta.url), {
+      part: at + of * (index + 1),
+      parts,
+      layout,
+      stars,
+    }),
   );
   const together = Promise.all(
     workers.map(
@@ -160,7 +185,7 @@ async function inParts<T>(
   );
   together.catch(() => undefined);
   try {
-    const mine = here();
+    const mine = here(at, parts);
     return [mine, ...(await together)];
   } catch (error) {
     await Promise.all(workers.map((worker) => worker.terminate()));
@@ -168,16 +193,21 @@ async function inParts<T>(
   }
 }
 
-async function made(layout: LayoutName, parts: number): Promise<Disk[]> {
-  return bySeed(await inParts(layout, false, parts, () => partOf(0, parts, layout)), DISKS);
+async function made(layout: LayoutName, share: Share, jobs: number): Promise<Disk[]> {
+  const parts = await inParts(layout, false, share, jobs, (part, parts) =>
+    partOf(part, parts, layout),
+  );
+  return bySeed(parts, countOf(share, DISKS));
 }
 
-async function starsMade(layout: LayoutName, parts: number): Promise<Disk[][]> {
-  const made = await inParts(layout, true, parts, () => starPartOf(0, parts, layout));
+async function starsMade(layout: LayoutName, share: Share, jobs: number): Promise<Disk[][]> {
+  const made = await inParts(layout, true, share, jobs, (part, parts) =>
+    starPartOf(part, parts, layout),
+  );
   return STARS.map((_, at) =>
     bySeed(
       made.map((part) => part[at]),
-      STAR_DISKS,
+      countOf(share, STAR_DISKS),
     ),
   );
 }
@@ -394,9 +424,7 @@ function compare(head: string, sha: string, layout: LayoutName, against: LayoutN
   }
 }
 
-async function make(head: string, layout: LayoutName, parts: number): Promise<void> {
-  const start = performance.now();
-  const disks = await made(layout, parts);
+function write(head: string, layout: LayoutName, disks: Disk[], start: number): void {
   const judged = judgedOf(disks, layout);
   const conserved = conservedOf(disks);
   const sheet = pageOf(head, layout, judged, conserved, linesOf(disks, LAYOUTS[layout].forms));
@@ -488,9 +516,7 @@ function starPageOf(
   ].join("\n");
 }
 
-async function makeStars(head: string, layout: LayoutName, parts: number): Promise<void> {
-  const start = performance.now();
-  const disks = await starsMade(layout, parts);
+function writeStars(head: string, layout: LayoutName, disks: Disk[][], start: number): void {
   const judged = starJudgedOf(disks, layout);
   const all = disks.flat();
   const conserved = conservedOf(all);
@@ -532,6 +558,65 @@ async function makeStars(head: string, layout: LayoutName, parts: number): Promi
   print(`${LAYOUTS[layout].stars}: ${((performance.now() - start) / 1000).toFixed(0)} s`);
 }
 
+function shareNamed(said: string): Share {
+  const found = SHARE.exec(said);
+  const [at, of] = found === null ? [0, 0] : [Number(found[1]), Number(found[2])];
+  if (!(of >= 1 && at < of)) {
+    throw new Error("Use --share k/n with 0 <= k < n.");
+  }
+  return { at, of };
+}
+
+function pathOf(said: string): string {
+  return resolve(process.env.INIT_CWD ?? process.cwd(), said);
+}
+
+async function shareInto(
+  head: string,
+  layout: LayoutName,
+  stars: boolean,
+  share: Share,
+  jobs: number,
+  into: string,
+): Promise<void> {
+  const start = performance.now();
+  const disks = stars ? await starsMade(layout, share, jobs) : [await made(layout, share, jobs)];
+  if (headNow(layout, stars) !== head) {
+    throw new Error("The code changed while its disks were made; nothing is written.");
+  }
+  const shared: Shared = { head, ...share, disks };
+  writeFileSync(into, serialize(shared));
+  const count = disks.reduce((sum, one) => sum + one.length, 0);
+  print(
+    `Share ${share.at} of ${share.of}, ${count} disks of ${stars ? LAYOUTS[layout].stars : LAYOUTS[layout].shown}, in ${into}: ${((performance.now() - start) / 1000).toFixed(0)} s`,
+  );
+}
+
+function composedOf(head: string, stars: boolean, folder: string): Disk[][] {
+  const shares = readdirSync(folder)
+    .sort()
+    .map((name) => deserialize(readFileSync(join(folder, name))) as Shared)
+    .sort((one, two) => one.at - two.at);
+  const of = shares[0]?.of ?? 0;
+  if (shares.some((share) => share.head !== head)) {
+    throw new Error(`A share in ${folder} was made by other code than the present.`);
+  }
+  if (
+    of === 0 ||
+    shares.length !== of ||
+    shares.some((share, index) => share.of !== of || share.at !== index)
+  ) {
+    throw new Error(`${folder} does not hold each share of 0 to n - 1 of one n once.`);
+  }
+  const count = stars ? STAR_DISKS : DISKS;
+  return shares[0].disks.map((_, host) =>
+    bySeed(
+      shares.map(({ disks }) => disks[host]),
+      count,
+    ),
+  );
+}
+
 function isLayout(name: string): name is LayoutName {
   return Object.hasOwn(LAYOUTS, name);
 }
@@ -560,9 +645,20 @@ if (!isMainThread) {
       layout: { type: "string", default: "module" },
       stars: { type: "boolean", default: false },
       jobs: { type: "string", default: String(availableParallelism()) },
+      share: { type: "string" },
+      into: { type: "string" },
+      from: { type: "string" },
     },
   });
   const layout = layoutNamed(values.layout);
+  const making = !values.check && values.compare === undefined;
+  if (
+    (values.share === undefined) !== (values.into === undefined) ||
+    (values.share !== undefined && values.from !== undefined) ||
+    (!making && (values.share !== undefined || values.from !== undefined))
+  ) {
+    throw new Error("Use --share k/n with --into <file>, or --from <folder>, to make a sheet.");
+  }
   const jobs = Number(values.jobs);
   if (!(Number.isInteger(jobs) && jobs >= 1)) {
     throw new Error("Use --jobs with a whole number of 1 or more.");
@@ -575,9 +671,27 @@ if (!isMainThread) {
       throw new Error("--compare takes the sheet of Sun disks only.");
     }
     compare(head, values.compare, layout, layoutNamed(values.against ?? layout));
-  } else if (values.stars) {
-    await makeStars(head, layout, jobs);
+  } else if (values.share !== undefined && values.into !== undefined) {
+    await shareInto(
+      head,
+      layout,
+      values.stars,
+      shareNamed(values.share),
+      jobs,
+      pathOf(values.into),
+    );
   } else {
-    await make(head, layout, jobs);
+    const start = performance.now();
+    const disks =
+      values.from !== undefined
+        ? composedOf(head, values.stars, pathOf(values.from))
+        : values.stars
+          ? await starsMade(layout, WHOLE, jobs)
+          : [await made(layout, WHOLE, jobs)];
+    if (values.stars) {
+      writeStars(head, layout, disks, start);
+    } else {
+      write(head, layout, disks[0], start);
+    }
   }
 }
