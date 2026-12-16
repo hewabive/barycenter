@@ -16,7 +16,6 @@ import {
   type LayoutName,
   type Row,
   type Score,
-  type Spread,
   scoreOf,
   slopeOf,
   spreadOf,
@@ -25,11 +24,29 @@ import {
 } from "./rows.ts";
 import type { Disk, Kept } from "./seen.ts";
 
-export const STARS = [0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 2];
+export interface Reading {
+  suns: number;
+  stage?: number;
+}
+
+export const STAGES = { turn: 1, climb: 2, core: 3 };
+const STAGE_NAMES = ["", "subgiant", "RGB", "HB"];
+const MAIN = [0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4];
+const TURNED = [1.6, 2];
+const CLIMBING = [1.6];
+const BURNING = [1.6, 2, 2.5, 3, 4];
+export const READINGS: Reading[] = [
+  ...MAIN.map((suns) => ({ suns })),
+  ...TURNED.map((suns) => ({ suns, stage: STAGES.turn })),
+  ...CLIMBING.map((suns) => ({ suns, stage: STAGES.climb })),
+  ...BURNING.map((suns) => ({ suns, stage: STAGES.core })),
+];
 export const STAR_DISKS = 1200;
 const RISE_ISSUE = 166;
 const INNER_ISSUE = 389;
 const COLD_GIANTS_ISSUE = 394;
+const MULDERS_ISSUE = 436;
+const BROWN_ISSUE = 438;
 
 const JUPITER_RADII = 11.21;
 const BOOTSTRAP_SEED = 1;
@@ -50,7 +67,22 @@ const JOHNSON = {
   reach: 2.5,
   pull: 20,
 };
-const WOLTHOFF = { level: 0.128, error: 0.027, middle: 1.68, width: 0.7, iron: 1.38 };
+const WOLTHOFF = {
+  level: 0.128,
+  error: 0.027,
+  middle: 1.68,
+  width: 0.7,
+  iron: 1.38,
+  most: 30,
+  climbing: 19,
+  burning: 29,
+  masses: [1.6, 2, 2.5, 3],
+};
+const CATALOGUED = 24;
+const REFFERT = { theirs: 0, most: 0.016, pull: 30, years: 4, jupiters: 30, low: 83, high: 36 };
+const GRETHER = { theirs: 0.001, span: [0, 0.003] as [number, number], years: 5 };
+const KIEFER = { theirs: 0.017, error: 0.005, days: 10000, least: 13.5, most: 90 };
+const BROWN = { least: 13, most: 80 };
 const GHEZZI = {
   level: 0.085,
   levelError: [0.01, 0.008],
@@ -69,14 +101,17 @@ type Field =
   | "hardegree"
   | "mulders"
   | "bryant"
-  | "montet";
+  | "montet"
+  | "reffert"
+  | "grether"
+  | "kiefer";
 
 type Tally = Record<Field, number>;
 
-type Mean = (field: Field, suns: number[]) => number;
+type Mean = (field: Field, readings: Reading[]) => number;
 
 export interface StarTarget extends Target {
-  covers: number[];
+  covers: Reading[];
   tags: Record<LayoutName, Tag>;
   oursOf: (mean: Mean, slope: () => number) => number;
 }
@@ -122,10 +157,20 @@ function tallyOf(disk: Disk, suns: number): Tally {
   return {
     fulton: count(({ mass, orbit }) => mass >= 100 && mass < 6000 && orbit >= 1 && orbit < 5),
     johnson: any(
-      (body) => body.orbit < JOHNSON.reach && pullOf(body, suns) > JOHNSON.pull && body.mass >= 30,
+      (body) =>
+        body.orbit < JOHNSON.reach &&
+        pullOf(body, suns) > JOHNSON.pull &&
+        body.mass >= 30 &&
+        jupitersOf(body.mass) <= CATALOGUED,
     ),
-    wolthoff: any(({ mass }, days) => jupitersOf(mass) >= 0.8 && days >= 89 && days <= 3168),
-    ghezzi: any(({ mass, orbit }) => jupitersOf(mass) >= 0.5 && orbit < JOHNSON.reach),
+    wolthoff: any(
+      ({ mass }, days) =>
+        jupitersOf(mass) >= 0.8 && jupitersOf(mass) <= WOLTHOFF.most && days >= 89 && days <= 3168,
+    ),
+    ghezzi: any(
+      ({ mass, orbit }) =>
+        jupitersOf(mass) >= 0.5 && jupitersOf(mass) <= CATALOGUED && orbit < JOHNSON.reach,
+    ),
     dressing: count(({ size }, days) => size >= 1 && size < 4 && days >= 0.5 && days < 200),
     dressingLarge: count(({ size }, days) => size >= 3 && size < 4 && days >= 0.5 && days < 200),
     hardegree: count(({ size }, days) => size >= 0.5 && size < 2.5 && days >= 0.5 && days < 10),
@@ -135,6 +180,22 @@ function tallyOf(disk: Disk, suns: number): Tally {
         size >= 0.6 * JUPITER_RADII && size <= 2 * JUPITER_RADII && days >= 1 && days <= 10,
     ),
     montet: any(({ mass, orbit }) => jupitersOf(mass) >= 1 && jupitersOf(mass) < 13 && orbit < 20),
+    reffert: any(
+      (body, days) =>
+        pullOf(body, suns) > REFFERT.pull &&
+        days < (REFFERT.years * YEAR) / DAY &&
+        jupitersOf(body.mass) <= REFFERT.jupiters,
+    ),
+    grether: any(
+      ({ mass }, days) =>
+        jupitersOf(mass) >= BROWN.least &&
+        jupitersOf(mass) < BROWN.most &&
+        days < (GRETHER.years * YEAR) / DAY,
+    ),
+    kiefer: any(
+      ({ mass }, days) =>
+        jupitersOf(mass) >= KIEFER.least && jupitersOf(mass) < KIEFER.most && days < KIEFER.days,
+    ),
   };
 }
 
@@ -145,11 +206,29 @@ const meanOf = (values: number[]) =>
 
 const named = (suns: number[]) => suns.map((one) => shown(one)).join(", ");
 
+function readingOf(suns: number, stage?: number): Reading {
+  const found = READINGS.find((one) => one.suns === suns && one.stage === stage);
+  if (found === undefined) {
+    throw new Error(`No reading of ${suns} Suns at stage ${stage}.`);
+  }
+  return found;
+}
+
+const mains = (suns: number[]) => suns.map((one) => readingOf(one));
+
+export const readingNamed = ({ suns, stage }: Reading) =>
+  stage === undefined ? shown(suns) : `${shown(suns)} ${STAGE_NAMES[stage]}`;
+
+const johnsonReadings = () => [
+  ...mains(MAIN.filter((suns) => suns >= 0.2)),
+  ...TURNED.map((suns) => readingOf(suns, STAGES.turn)),
+];
+
 function fultonTargets(): StarTarget[] {
   return FULTON.groups.map((group) => {
     const theirs = meanOf(group.map((index) => FULTON.values[index]));
     const [least, most] = [FULTON.bins[group[0]], FULTON.bins[(group.at(-1) ?? 0) + 1]];
-    const covers = STARS.filter((suns) => suns > least && suns < most);
+    const covers = mains(MAIN.filter((suns) => suns > least && suns < most));
     return {
       id: `mass-${shown(least)}-${shown(most)}`,
       theirs,
@@ -176,9 +255,10 @@ function fultonTargets(): StarTarget[] {
 }
 
 function johnsonTargets(): StarTarget[] {
-  const counted = `a giant inside ${JOHNSON.reach} AU pulling its star over ${JOHNSON.pull} m/s, seen edge on`;
+  const counted = `a giant of 30 Earths to ${CATALOGUED} Jupiters inside ${JOHNSON.reach} AU pulling its star over ${JOHNSON.pull} m/s, seen edge on`;
   const bins = JOHNSON.bins.map(({ suns, theirs, error }): StarTarget => {
-    const covers = [suns];
+    const turned = TURNED.includes(suns);
+    const covers = [turned ? readingOf(suns, STAGES.turn) : readingOf(suns)];
     return {
       id: `johnson-${shown(suns)}`,
       theirs,
@@ -195,13 +275,13 @@ function johnsonTargets(): StarTarget[] {
           : suns === 1
             ? { module: { high: INNER_ISSUE } }
             : {},
-      says: `stars with ${counted}, ours over their fit integrated over ${shown(suns - 0.3)} to ${shown(suns + 0.3)} Suns (Johnson and others 2010, section 6.2)`,
+      says: `stars with ${counted}, ours${turned ? " read as subgiants" : ""} over their fit integrated over ${shown(suns - 0.3)} to ${shown(suns + 0.3)} Suns (Johnson and others 2010, section 6.2)`,
       covers,
       tags: DRAWN,
       oursOf: (mean) => mean("johnson", covers),
     };
   });
-  const covers = STARS.filter((suns) => suns >= 0.2);
+  const covers = johnsonReadings();
   const { theirs, span } = JOHNSON.slope;
   return [
     ...bins,
@@ -212,7 +292,7 @@ function johnsonTargets(): StarTarget[] {
       bound: span,
       error: null,
       issues: { module: { high: RISE_ISSUE } },
-      says: `stars with ${counted}, rising as the star's mass to this power from 0.2 to 2 Suns; theirs 1.0, 0.70 to 1.30 (Johnson and others 2010, table 1)`,
+      says: `stars with ${counted}, rising as the star's mass to this power from 0.2 to 2 Suns, those of 1.6 and 2 Suns read as subgiants; theirs 1.0, 0.70 to 1.30 (Johnson and others 2010, table 1)`,
       covers,
       tags: DRAWN,
       oursOf: (_, slope) => slope(),
@@ -220,69 +300,131 @@ function johnsonTargets(): StarTarget[] {
   ];
 }
 
-function evolvedTargets(irons: number[]): StarTarget[] {
-  return [1.6, 2].flatMap((suns): StarTarget[] => {
-    const covers = [suns];
+function wolthoffTargets(irons: number[]): StarTarget[] {
+  return WOLTHOFF.masses.map((suns): StarTarget => {
     const bell = Math.exp(-0.5 * ((suns - WOLTHOFF.middle) / WOLTHOFF.width) ** 2);
-    const wolthoff = meanOf(
+    const theirs = meanOf(
       irons.map((iron) => WOLTHOFF.level * bell * 10 ** (WOLTHOFF.iron * iron)),
     );
-    const ghezzi = meanOf(
+    const burning = readingOf(suns, STAGES.core);
+    const climbing = CLIMBING.includes(suns) ? readingOf(suns, STAGES.climb) : null;
+    const share =
+      climbing === null ? 0 : WOLTHOFF.climbing / (WOLTHOFF.climbing + WOLTHOFF.burning);
+    return {
+      id: `wolthoff-${shown(suns)}`,
+      theirs,
+      shown: shown(theirs),
+      bound: factorOf(theirs),
+      error: spreadOf(
+        theirs,
+        [
+          {
+            weight: 1,
+            error: [
+              theirs * (WOLTHOFF.error / WOLTHOFF.level),
+              theirs * (WOLTHOFF.error / WOLTHOFF.level),
+            ],
+          },
+        ],
+        "Wolthoff and others 2022, equation 6, the error of its level alone",
+      ),
+      issues: { module: { high: RISE_ISSUE } },
+      says: `giants of ${shown(suns)} Suns${climbing === null ? " burning helium" : `, ${WOLTHOFF.climbing} of ${WOLTHOFF.climbing + WOLTHOFF.burning} on the red giant branch and the rest burning helium as the stars of 1.5 to 1.75 Suns of Wolthoff and others 2022, figure 3`}, with a companion of 0.8 to ${WOLTHOFF.most} Jupiters on an orbit of 89 to 3168 days, ours over their fit at the iron of our clouds, a bell in the star's mass about 1.68 Suns (Wolthoff and others 2022, equation 6)${suns <= 2 ? ", contested by Ghezzi and others 2018" : ""}`,
+      covers: climbing === null ? [burning] : [climbing, burning],
+      tags: FALLING,
+      oursOf: (mean) =>
+        climbing === null
+          ? mean("wolthoff", [burning])
+          : share * mean("wolthoff", [climbing]) + (1 - share) * mean("wolthoff", [burning]),
+    };
+  });
+}
+
+function ghezziTargets(irons: number[]): StarTarget[] {
+  return TURNED.map((suns): StarTarget => {
+    const covers = [readingOf(suns, STAGES.turn)];
+    const theirs = meanOf(
       irons.map((iron) => GHEZZI.level * suns ** GHEZZI.power * 10 ** (GHEZZI.iron * iron)),
     );
     const [down, up] = [0, 1].map((side) =>
       Math.hypot(GHEZZI.levelError[side] / GHEZZI.level, GHEZZI.powerError[side] * Math.log(suns)),
     );
-    const ghezziSpread: Spread = {
-      down,
-      up,
-      from: "Ghezzi and others 2018, equation 3, its level and power in quadrature",
+    return {
+      id: `ghezzi-${shown(suns)}`,
+      theirs,
+      shown: shown(theirs),
+      bound: factorOf(theirs),
+      error: {
+        down,
+        up,
+        from: "Ghezzi and others 2018, equation 3, its level and power in quadrature",
+      },
+      issues: { module: { high: RISE_ISSUE } },
+      says: `subgiants of ${shown(suns)} Suns with a giant of 0.5 to ${CATALOGUED} Jupiters inside ${JOHNSON.reach} AU, the reach of Johnson and others 2010 they draw on, ours over their fit at the iron of our clouds, rising as the star's mass to 1.05 (Ghezzi and others 2018, equation 3), contested by Wolthoff and others 2022`,
+      covers,
+      tags: HELD,
+      oursOf: (mean) => mean("ghezzi", covers),
     };
-    return [
-      {
-        id: `wolthoff-${shown(suns)}`,
-        theirs: wolthoff,
-        shown: shown(wolthoff),
-        bound: factorOf(wolthoff),
-        error: spreadOf(
-          wolthoff,
-          [
-            {
-              weight: 1,
-              error: [
-                wolthoff * (WOLTHOFF.error / WOLTHOFF.level),
-                wolthoff * (WOLTHOFF.error / WOLTHOFF.level),
-              ],
-            },
-          ],
-          "Wolthoff and others 2022, equation 6, the error of its level alone",
-        ),
-        issues: { module: { high: RISE_ISSUE } },
-        says: `stars of ${shown(suns)} Suns with a giant of 0.8 Jupiters or more on an orbit of 89 to 3168 days, ours over their fit at the iron of our clouds, a bell in the star's mass about 1.68 Suns (Wolthoff and others 2022, equation 6), contested by Ghezzi and others 2018`,
-        covers,
-        tags: FALLING,
-        oursOf: (mean) => mean("wolthoff", covers),
-      },
-      {
-        id: `ghezzi-${shown(suns)}`,
-        theirs: ghezzi,
-        shown: shown(ghezzi),
-        bound: factorOf(ghezzi),
-        error: ghezziSpread,
-        issues: { module: { high: RISE_ISSUE } },
-        says: `stars of ${shown(suns)} Suns with a giant of 0.5 Jupiters or more inside ${JOHNSON.reach} AU, the reach of Johnson and others 2010 they draw on, ours over their fit at the iron of our clouds, rising as the star's mass to 1.05 (Ghezzi and others 2018, equation 3), contested by Wolthoff and others 2022`,
-        covers,
-        tags: HELD,
-        oursOf: (mean) => mean("ghezzi", covers),
-      },
-    ];
   });
 }
 
+function reffertTarget(): StarTarget {
+  const [low, high] = [3, 4].map((suns) => readingOf(suns, STAGES.core));
+  return {
+    id: "reffert-2.7-5",
+    theirs: REFFERT.theirs,
+    shown: `0, under ${REFFERT.most}`,
+    bound: [REFFERT.theirs, REFFERT.most],
+    error: null,
+    issues: { module: { high: RISE_ISSUE } },
+    says: `giants of 2.7 to 5 Suns burning helium with a companion of up to ${REFFERT.jupiters} Jupiters pulling its star over ${REFFERT.pull} m/s on an orbit under ${REFFERT.years} years, seen edge on, ours the mean of 3 and 4 Suns weighed ${REFFERT.low} to ${REFFERT.high} as their stars under and over 3.5 Suns; theirs none in ${REFFERT.low + REFFERT.high} stars, under 1.6 % at 68.3 % (Reffert and others 2015, section 5.1)`,
+    covers: [low, high],
+    tags: HELD,
+    oursOf: (mean) =>
+      (REFFERT.low * mean("reffert", [low]) + REFFERT.high * mean("reffert", [high])) /
+      (REFFERT.low + REFFERT.high),
+  };
+}
+
+function brownTargets(): StarTarget[] {
+  const sunLike = mains([0.8, 1, 1.2]);
+  const wide = mains([0.8, 1, 1.2, 1.4]);
+  return [
+    {
+      id: "grether-brown",
+      theirs: GRETHER.theirs,
+      shown: shown(GRETHER.theirs),
+      bound: GRETHER.span,
+      error: null,
+      issues: { module: { high: BROWN_ISSUE } },
+      says: `Sun-like stars, F7 to K3 on the main sequence, with a companion of ${BROWN.least} to ${BROWN.most} Jupiters on an orbit under ${GRETHER.years} years, ours the mean of 0.8, 1 and 1.2 Suns; theirs 0.1 +0.2 −0.1 % in their sample within 50 pc, none of 464 stars within 25 pc (Grether and Lineweaver 2006, section 3)`,
+      covers: sunLike,
+      tags: HELD,
+      oursOf: (mean) => mean("grether", sunLike),
+    },
+    {
+      id: "kiefer-brown",
+      theirs: KIEFER.theirs,
+      shown: shown(KIEFER.theirs),
+      bound: factorOf(KIEFER.theirs),
+      error: spreadOf(
+        KIEFER.theirs,
+        [{ weight: 1, error: [KIEFER.error, KIEFER.error] }],
+        "Kiefer and others 2019, section 8.1",
+      ),
+      issues: { module: { high: BROWN_ISSUE } },
+      says: `FGK stars of B − V 0.35 to 1 on the main sequence with a companion of ${KIEFER.least} to ${KIEFER.most} Jupiters on an orbit under ${KIEFER.days} days, ours the mean of 0.8 to 1.4 Suns; theirs the 35 of their 44 candidates whose mass lies among brown dwarfs, to 90 Jupiters, in 2950 stars within 60 pc, a least share of 1.7 ± 0.5 % (Kiefer and others 2019, sections 1 and 8.1)`,
+      covers: wide,
+      tags: HELD,
+      oursOf: (mean) => mean("kiefer", wide),
+    },
+  ];
+}
+
 function dwarfTargets(): StarTarget[] {
-  const both = [0.4, 0.6];
-  const late = [0.2, 0.4];
-  const cool = [0.1, 0.2, 0.4, 0.6];
+  const both = mains([0.4, 0.6]);
+  const late = mains([0.2, 0.4]);
+  const cool = mains([0.1, 0.2, 0.4, 0.6]);
   const typed = [
     {
       type: "m3",
@@ -312,7 +454,7 @@ function dwarfTargets(): StarTarget[] {
     error: [number, number],
     from: string,
     says: string,
-    covers: number[],
+    covers: Reading[],
     oursOf: StarTarget["oursOf"],
     tags: Record<LayoutName, Tag> = HELD,
   ): StarTarget => ({
@@ -364,8 +506,8 @@ function dwarfTargets(): StarTarget[] {
         error as [number, number],
         "Hardegree-Ullman and others 2019, table 1",
         `the same round ${shownType}, ours the mean of ${named(covers)} Suns by the median mass of their stars of the type (Hardegree-Ullman and others 2019, tables 3 and 4)`,
-        covers,
-        (mean) => mean("hardegree", covers),
+        mains(covers),
+        (mean) => mean("hardegree", mains(covers)),
         DWARFS,
       ),
     ),
@@ -375,11 +517,12 @@ function dwarfTargets(): StarTarget[] {
       shown: shown(1 / 0.35),
       bound: factorOf(1 / 0.35),
       error: null,
-      issues: {},
+      issues: { module: { low: MULDERS_ISSUE } },
       says: "planets of 1 to 4 Earth radii a star inside 50 days round M stars over F stars, theirs of a median 0.35 and 1.08 Suns by the factor 0.35 that sets the M stars on the F (Mulders and others 2015a, section 4), ours 0.4 Suns over the mean of 1 and 1.2",
-      covers: [0.4, 1, 1.2],
+      covers: mains([0.4, 1, 1.2]),
       tags: HELD,
-      oursOf: (mean) => mean("mulders", [0.4]) / Math.max(mean("mulders", [1, 1.2]), 1e-12),
+      oursOf: (mean) =>
+        mean("mulders", mains([0.4])) / Math.max(mean("mulders", mains([1, 1.2])), 1e-12),
     },
     {
       ...fixed(
@@ -409,15 +552,23 @@ function dwarfTargets(): StarTarget[] {
 }
 
 export function starTargetsOf(irons: number[]): StarTarget[] {
-  return [...fultonTargets(), ...johnsonTargets(), ...evolvedTargets(irons), ...dwarfTargets()];
+  return [
+    ...fultonTargets(),
+    ...johnsonTargets(),
+    ...wolthoffTargets(irons),
+    ...ghezziTargets(irons),
+    reffertTarget(),
+    ...brownTargets(),
+    ...dwarfTargets(),
+  ];
 }
 
 function rowsFrom(targets: StarTarget[], tallies: Tally[][], picks: number[][]): StarRow[] {
   const means = new Map<string, number>();
-  const mean: Mean = (field, suns) =>
+  const mean: Mean = (field, readings) =>
     meanOf(
-      suns.map((one) => {
-        const at = STARS.indexOf(one);
+      readings.map((one) => {
+        const at = READINGS.indexOf(one);
         const key = `${field} ${at}`;
         const known = means.get(key);
         if (known !== undefined) {
@@ -433,12 +584,10 @@ function rowsFrom(targets: StarTarget[], tallies: Tally[][], picks: number[][]):
     if (fitted === undefined) {
       const lifts: number[] = [];
       const hosts: boolean[] = [];
-      for (const [at, suns] of STARS.entries()) {
-        if (suns < 0.2) {
-          continue;
-        }
+      for (const reading of johnsonReadings()) {
+        const at = READINGS.indexOf(reading);
         for (const index of picks[at]) {
-          lifts.push(Math.log(suns));
+          lifts.push(Math.log(reading.suns));
           hosts.push(tallies[at][index].johnson > 0);
         }
       }
@@ -450,8 +599,8 @@ function rowsFrom(targets: StarTarget[], tallies: Tally[][], picks: number[][]):
 }
 
 export function starJudgedOf(made: Disk[][], layout: LayoutName): StarJudged {
-  const tallies = made.map((disks, at) => disks.map((disk) => tallyOf(disk, STARS[at])));
-  const targets = starTargetsOf(made[STARS.indexOf(1)].map(({ iron }) => iron));
+  const tallies = made.map((disks, at) => disks.map((disk) => tallyOf(disk, READINGS[at].suns)));
+  const targets = starTargetsOf(made[READINGS.indexOf(readingOf(1))].map(({ iron }) => iron));
   const all = made.map((disks) => disks.map((_, index) => index));
   const rows = rowsFrom(targets, tallies, all);
   const tags = rows.map(({ tags: own }) => own[layout]);
@@ -480,13 +629,13 @@ export function starJudgedOf(made: Disk[][], layout: LayoutName): StarJudged {
 export function starLinesOf(made: Disk[][], ages: number[]): string[] {
   const percent = (value: number) => (100 * value).toFixed(1);
   return [
-    ...STARS.map((suns, at) => {
+    ...READINGS.map(({ suns, stage }, at) => {
       const disks = made[at];
       const tallies = disks.map((disk) => tallyOf(disk, suns));
       const share = (test: (disk: Disk) => boolean) => disks.filter(test).length / disks.length;
       const perDisk = (pick: (disk: Disk) => number) =>
         (disks.reduce((sum, disk) => sum + pick(disk), 0) / disks.length).toFixed(2);
-      return `${shown(suns)} Suns, ${disks.length} disks at ${(ages[at] / YEAR / 1e9).toFixed(2)} billion years: a giant of 300 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 300)))} %, of 30 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 30)))} %; counted as Johnson and others 2010 ${percent(meanOf(tallies.map(({ johnson }) => johnson)))} %; bodies ${perDisk(({ bodies }) => bodies.length)} a disk, of 1 to 4 Earth radii inside 200 days ${perDisk((disk) => tallyOf(disk, suns).dressing)}.`;
+      return `${shown(suns)} Suns${stage === undefined ? "" : `, ${STAGE_NAMES[stage]} stars`}, ${disks.length} disks at ${(ages[at] / YEAR / 1e9).toFixed(2)} billion years${stage === undefined ? "" : " on the mean"}: a giant of 300 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 300)))} %, of 30 Earths round ${percent(share(({ bodies }) => bodies.some(({ mass }) => mass >= 30)))} %; counted as Johnson and others 2010 ${percent(meanOf(tallies.map(({ johnson }) => johnson)))} %; bodies ${perDisk(({ bodies }) => bodies.length)} a disk, of 1 to 4 Earth radii inside 200 days ${perDisk((disk) => tallyOf(disk, suns).dressing)}.`;
     }),
   ];
 }

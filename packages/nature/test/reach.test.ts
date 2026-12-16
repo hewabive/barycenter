@@ -5,8 +5,8 @@ import { formingReach, type Reach, sweepsReach } from "../bin/reach.ts";
 import { diskOf } from "../forming/disks.ts";
 import { ladderOf } from "../forming/ladder.ts";
 import { layerOf } from "../forming/layer.ts";
-import { type Disk, type Host, hostOf } from "../forming/seen.ts";
-import { STAR_DISKS } from "../forming/stars.ts";
+import { type Disk, type Host, hostOf, stagedOf } from "../forming/seen.ts";
+import { STAGES, STAR_DISKS } from "../forming/stars.ts";
 import { sketchSystem, surveySystem } from "../src/index.ts";
 
 interface Covered {
@@ -18,6 +18,7 @@ const NATURE = new URL("../", import.meta.url).href;
 const MADE = /^(?:src|forming)\//;
 const SEEDS = [0, 1, 2];
 const SUNS = [0.2, 1.4];
+const BURNING = 2;
 const WORLD = 3;
 const LAYOUTS: [string, (seed: number, host?: Host) => Disk][] = [
   ["disks", diskOf],
@@ -67,7 +68,10 @@ test("the head of each forming sheet hashes every function its disks run, and th
         }
       });
       assert.deepEqual(outside(sun, formingReach(adapter, false)), [], name);
-      const hosts = SUNS.map((suns) => hostOf(suns, STAR_DISKS));
+      const hosts = [
+        ...SUNS.map((suns) => hostOf(suns, STAR_DISKS)),
+        stagedOf(BURNING, STAGES.core, STAR_DISKS),
+      ];
       const stars = await ranIn(session, () => {
         for (const [seed, host] of hosts.entries()) {
           made(seed, host);

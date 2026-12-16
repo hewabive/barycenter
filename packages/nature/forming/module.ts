@@ -12,7 +12,7 @@ import { trackOf } from "../src/infall.ts";
 import { lifeIn } from "../src/metals.ts";
 import { ASTRONOMICAL_UNIT, EARTH_MASS, EARTH_RADIUS, YEAR } from "../src/physics.ts";
 import { agedOf, clearedOf } from "../src/shedding.ts";
-import { type Disk, type Host, type Kept, SUN, sunOf, unseen } from "./seen.ts";
+import { type Disk, type Host, hostAgeOf, type Kept, SUN, sunOf, unseen } from "./seen.ts";
 
 const MIDDLING = 0.5;
 const CHAIN = { least: 1, within: 1, members: 3 };
@@ -53,6 +53,7 @@ function chainOf(made: Forming): number[] {
 
 export function moduledOf(seed: number, host: Host = SUN): Moduled {
   const { cloud, metals, gas } = sunOf(seed, host);
+  const age = hostAgeOf(seed, host);
   const luck = seed + 1;
   const made = formingOf(gas, host.mass, cloud, { luck });
   const place = {
@@ -62,19 +63,19 @@ export function moduledOf(seed: number, host: Host = SUN): Moduled {
     hardAt: (time: number) =>
       hardOf(host.mass, time, lifeIn(host.mass, metals, time).glow, MIDDLING, null, metals),
   };
-  const cleared = clearedOf(made.bodies, place, host.age);
+  const cleared = clearedOf(made.bodies, place, age);
   const start = performance.now();
   const met = encountersOf(
     { ...made, bodies: cleared },
     {
       star: host.mass,
-      age: host.age,
+      age,
       luck,
       surfaceAt: (time) => lifeIn(host.mass, metals, time).radius,
       track: trackOf(host.mass, null, metals),
     },
   );
-  const after = agedOf(cleared, met, place, host.age);
+  const after = agedOf(cleared, met, place, age);
   const cost = performance.now() - start;
   const chain = chainOf(made);
   const touched = after.encounters.find(({ bodies }) => bodies.some((id) => chain.includes(id)));

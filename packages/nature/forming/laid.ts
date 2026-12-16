@@ -15,7 +15,17 @@ import {
 import { starDawn } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { smooth } from "../src/spans.ts";
-import { type Disk, type Host, keptOf, type Looked, SUN, seenOf, sunOf, unseen } from "./seen.ts";
+import {
+  type Disk,
+  type Host,
+  hostAgeOf,
+  keptOf,
+  type Looked,
+  SUN,
+  seenOf,
+  sunOf,
+  unseen,
+} from "./seen.ts";
 
 const SALTS = {
   star: 0x6a09e667,
@@ -37,7 +47,7 @@ const diceOf = (seed: number) => (salt: number) => createRandom((seed + 1) ^ sal
 
 export function zoneOf(seed: number, host: Host): Zone {
   const { cloud, metals, gas } = sunOf(seed, host);
-  const sun = { ...starOf(host.mass, host.age, diceOf(seed)(SALTS.star)), tilt: 0 };
+  const sun = { ...starOf(host.mass, hostAgeOf(seed, host), diceOf(seed)(SALTS.star)), tilt: 0 };
   const centre = sun.physics;
   const inner = Math.max(INNER_EDGE * reachOf(centre.glow), STAR_CLEARANCE * centre.radius);
   return {
@@ -69,6 +79,7 @@ export function zoneOf(seed: number, host: Host): Zone {
 export function laidOf(seed: number, host: Host = SUN): Laid {
   const dice = diceOf(seed);
   const zone = zoneOf(seed, host);
+  const age = hostAgeOf(seed, host);
   const start = performance.now();
   const laying = ladderOf(
     zone,
@@ -79,7 +90,7 @@ export function laidOf(seed: number, host: Host = SUN): Laid {
       world: seed,
       zone: 0,
     },
-    host.age,
+    age,
     DETAIL,
   );
   const placed: Placed[] = [];
@@ -104,7 +115,7 @@ export function laidOf(seed: number, host: Host = SUN): Laid {
     .sort((one, two) => one.physics.orbit - two.physics.orbit);
   const { leaned } = leanedOf(
     leaners,
-    smooth(zone.airy, GROWN_MOST, host.age),
+    smooth(zone.airy, GROWN_MOST, age),
     block,
     placing.value.scattered,
     zone.centre.radius,

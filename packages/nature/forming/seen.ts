@@ -2,7 +2,7 @@ import { sightOf } from "../census/sight.ts";
 import { type Cloud, cloudOf, metalsOf } from "../src/cloud.ts";
 import { type Planet, sizeOf } from "../src/encounters.ts";
 import { loneWindingOf } from "../src/kindling.ts";
-import { lifeIn } from "../src/metals.ts";
+import { lifeIn, stagesIn } from "../src/metals.ts";
 import { type GasDisk, gasDiskOf } from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -101,9 +101,11 @@ export interface Host {
   age: number;
   count: number;
   looked: boolean;
+  stage?: number;
 }
 
 export const DISKS = 4000;
+const STAGE_MIDDLE = 0.5;
 export const AGE = 5e9 * YEAR;
 export const SUN: Host = { mass: SUN_MASS, age: AGE, count: DISKS, looked: true };
 
@@ -115,6 +117,19 @@ export function hostOf(suns: number, count: number): Host {
     count,
     looked: false,
   };
+}
+
+export function stagedOf(suns: number, stage: number, count: number): Host {
+  return { ...hostOf(suns, count), stage };
+}
+
+export function hostAgeOf(seed: number, host: Host): number {
+  if (host.stage === undefined) {
+    return host.age;
+  }
+  const ends = stagesIn(host.mass, metalsOf(cloudOf(seed + 1)));
+  const from = host.stage === 0 ? 0 : ends[host.stage - 1];
+  return from + STAGE_MIDDLE * (ends[host.stage] - from);
 }
 export const FABRYCKY = [1409, 243, 85, 28, 8, 1];
 

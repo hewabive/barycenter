@@ -27,8 +27,23 @@ import {
   tagOf,
   whereOf,
 } from "../forming/rows.ts";
-import { DISKS, type Disk, type Host, hostOf, ironsOf } from "../forming/seen.ts";
-import { STAR_DISKS, STARS, type StarJudged, starJudgedOf, starLinesOf } from "../forming/stars.ts";
+import {
+  DISKS,
+  type Disk,
+  type Host,
+  hostAgeOf,
+  hostOf,
+  ironsOf,
+  stagedOf,
+} from "../forming/seen.ts";
+import {
+  READINGS,
+  readingNamed,
+  STAR_DISKS,
+  type StarJudged,
+  starJudgedOf,
+  starLinesOf,
+} from "../forming/stars.ts";
 import { formingReach } from "./reach.ts";
 import { bounded, watchedWorker } from "./watch.ts";
 
@@ -70,7 +85,7 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     command: "pnpm forming",
     made: "formed in their gas and carried by the encounters after it to 5 billion years",
     round:
-      "formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years",
+      "formed in their gas and carried by the encounters after it to the age at which the star has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals",
     cost: "Encounters cost",
   },
   ladder: {
@@ -83,7 +98,7 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     command: "pnpm forming --layout ladder",
     made: "each laid by the ladder of `ladderOf` round a Sun of 5 billion years and its leans, as laid, with no tide or later life",
     round:
-      "each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, and its leans, as laid, with no tide or later life",
+      "each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, and its leans, as laid, with no tide or later life",
     cost: "Laying costs",
   },
   layer: {
@@ -96,7 +111,7 @@ const LAYOUTS: Record<LayoutName, Laying> = {
     command: "pnpm forming --layout layer",
     made: "each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `ladderOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round a Sun of 5 billion years with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life; the inner planets under 10 days and the giants are weighed by their cloud's iron; the planets free or beyond 10 AU follow Sumi and others 2023 in each power of ten of mass, free planets drawn by their law where the layer's bodies beyond 10 AU are fewer, which are so inputs here",
     round:
-      "each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `ladderOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life. The inner planets take the fit to stars of F2 to late K, their share of hosts by the colour of the star, their number of clusters raised round M dwarfs by a law fitted to the rows of Dressing and Charbonneau 2015 and Hardegree-Ullman and others 2019, which are so inputs here, and those under 10 days weighed by their cloud's iron; round A stars the share of hosts is the FGK line carried. The giants lie by the law of Fulton and others 2021 where the star gives the Sun's light, as many as keep the share Johnson and others 2010 count following their fit in the star's mass and iron, falling past 1.68 Suns as Wolthoff and others 2022, contested, which are so inputs here. The planets free or beyond 10 AU follow Sumi and others 2023 round every star alike, free planets drawn by their law where the layer's bodies beyond 10 AU are fewer",
+      "each with the inner planets `innerAmongOf` draws inside 300 days beside the giants `giantsOf` draws beyond them and the bodies under 30 Earths the ladder of `ladderOf` lays there, each inner planet made a body by `lotOf` as a laid body is, born on its own orbit, with the envelope of He and Ford 2026 kept or lost by their loss and the radius HM-C gives it, and each giant made a body by `lotOf` with the generator's own gas, round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, with their leans, the ladder's as laid and the giants' in the plane, with no tide or later life. The inner planets take the fit to stars of F2 to late K, their share of hosts by the colour of the star, their number of clusters raised round M dwarfs by a law fitted to the rows of Dressing and Charbonneau 2015 and Hardegree-Ullman and others 2019, which are so inputs here, and those under 10 days weighed by their cloud's iron; round A stars the share of hosts is the FGK line carried. The giants lie by the law of Fulton and others 2021 where the star gives the Sun's light, as many as keep the share Johnson and others 2010 count following their fit in the star's mass and iron, falling past 1.68 Suns as Wolthoff and others 2022, contested, which are so inputs here. The planets free or beyond 10 AU follow Sumi and others 2023 round every star alike, free planets drawn by their law where the layer's bodies beyond 10 AU are fewer",
     cost: "Laying costs",
   },
 };
@@ -111,13 +126,15 @@ function sheetOf(layout: LayoutName, stars = false): URL {
   return new URL(stars ? LAYOUTS[layout].stars : LAYOUTS[layout].shown, ROOT);
 }
 
-const HOSTS = STARS.map((suns) => hostOf(suns, STAR_DISKS));
+const HOSTS = READINGS.map(({ suns, stage }) =>
+  stage === undefined ? hostOf(suns, STAR_DISKS) : stagedOf(suns, stage, STAR_DISKS),
+);
 
 function headNow(layout: LayoutName, stars = false): string {
   const { head, declarations, files } = formingReach(LAYOUTS[layout].adapter, stars);
   const command = `${LAYOUTS[layout].command}${stars ? " --stars" : ""}`;
   const what = stars
-    ? `${STAR_DISKS} disks round each of ${STARS.length} stars of ${STARS.join(", ")} Suns with their clouds' metals, ${LAYOUTS[layout].round}.`
+    ? `${STAR_DISKS} disks round each of ${READINGS.length} readings of stars, ${READINGS.map(readingNamed).join(", ")} Suns, with their clouds' metals, ${LAYOUTS[layout].round}.`
     : `${DISKS} Sun disks with their clouds' metals, ${LAYOUTS[layout].made}.`;
   return (
     `Made by \`${command}\` from \`packages/nature/bin/forming.ts\` and the ${declarations} ` +
@@ -140,8 +157,9 @@ function starPartOf(part: number, parts: number, layout: LayoutName): Disk[][] {
     Array.from({ length: STAR_DISKS }, (_, seed) => seed)
       .filter((seed) => seed % parts === part)
       .map((seed) =>
-        bounded(`the disk of seed ${seed} round ${STARS[at]} Suns in ${command}`, () =>
-          LAYOUTS[layout].diskOf(seed, host),
+        bounded(
+          `the disk of seed ${seed} round ${readingNamed(READINGS[at])} Suns in ${command}`,
+          () => LAYOUTS[layout].diskOf(seed, host),
         ),
       ),
   );
@@ -204,7 +222,7 @@ async function starsMade(layout: LayoutName, share: Share, jobs: number): Promis
   const made = await inParts(layout, true, share, jobs, (part, parts) =>
     starPartOf(part, parts, layout),
   );
-  return STARS.map((_, at) =>
+  return READINGS.map((_, at) =>
     bySeed(
       made.map((part) => part[at]),
       countOf(share, STAR_DISKS),
@@ -481,7 +499,7 @@ function starPageOf(
     "",
     "## Score",
     "",
-    `Each row is held to published data by the mass of the star, as the rows of the sheet of Sun disks are: their value within a factor of two, or their published span; out when beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks of each star combined in ln with their error where they give one, and near when beyond by less. A row counts the bodies round the stars it names, the mean of them where it names several, standing for a bin of the stars of its work by their masses. Masses are true masses, where radial velocities give the least, and a planet is seen by its own radius, with no eye of a survey. Each row is tagged for this layout as on the sheet of Sun disks: input where the layout drew from its data, not counted; held where nothing it draws from used its data; beside where it was made with them in sight. An out row names its open issue, or — if there is none.`,
+    `Each row is held to published data by the mass of the star, as the rows of the sheet of Sun disks are: their value within a factor of two, or their published span; out when beyond its bound by more than twice its σ, the σ of ours by a bootstrap of ${DRAWS} draws of the disks of each star combined in ln with their error where they give one, and near when beyond by less. A row counts the bodies round the readings of stars it names, a star on its main sequence or as a subgiant, a red giant or a giant burning helium, the mean of them where it names several, standing for a bin of the stars of its work by their masses and stages, and counts the companions its work counts. Masses are true masses, where radial velocities give the least, and a planet is seen by its own radius, with no eye of a survey. Each row is tagged for this layout as on the sheet of Sun disks: input where the layout drew from its data, not counted; held where nothing it draws from used its data; beside where it was made with them in sight. An out row names its open issue, or — if there is none.`,
     "",
     "| Score | Value | σ | What is counted |",
     "| --- | ---: | ---: | --- |",
@@ -498,7 +516,7 @@ function starPageOf(
     ...rows.map((row, index) => {
       const issue = issueOf(row, layout);
       const named = wheres[index] !== "out" ? "" : issue === undefined ? "—" : `#${issue}`;
-      return `| \`${row.id}\` | ${row.covers.join(", ")} | ${value(row.ours)} | ${value(sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${tags[index]} | ${named} | ${row.says} |`;
+      return `| \`${row.id}\` | ${row.covers.map(readingNamed).join(", ")} | ${value(row.ours)} | ${value(sigmas[index])} | ${row.shown} | ${errorShown(row)} | ${shown(row.bound[0])} to ${shown(row.bound[1])} | ${wheres[index]} | ${tags[index]} | ${named} | ${row.says} |`;
     }),
     "",
     "## Conservation",
@@ -523,7 +541,13 @@ function writeStars(head: string, layout: LayoutName, disks: Disk[][], start: nu
   const lines = [
     ...starLinesOf(
       disks,
-      HOSTS.map(({ age }) => age),
+      HOSTS.map(
+        (host) =>
+          Array.from({ length: STAR_DISKS }, (_, seed) => hostAgeOf(seed, host)).reduce(
+            (sum, age) => sum + age,
+            0,
+          ) / STAR_DISKS,
+      ),
     ),
     ...linesOf(all, false).filter(
       (line) => line.startsWith("Inner systems") || line.startsWith("Systems left"),

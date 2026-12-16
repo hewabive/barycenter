@@ -1146,8 +1146,11 @@ export function scoreOf(rows: Row[]): Score {
   return {
     within: rows.filter((row) => missOf(row) === 0).length,
     miss: mean(
-      rows.map(({ ours, theirs }) =>
-        Math.min(MISS_MOST, Math.abs(Math.log(Math.max(ours, 0) / theirs))),
+      rows.map((row) =>
+        Math.min(
+          MISS_MOST,
+          row.theirs > 0 ? Math.abs(Math.log(Math.max(row.ours, 0) / row.theirs)) : missOf(row),
+        ),
       ),
     ),
   };
