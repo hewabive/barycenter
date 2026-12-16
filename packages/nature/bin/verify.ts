@@ -20,12 +20,12 @@ import { sweepsKeyNow } from "./reach.ts";
 import {
   checkKeyNow,
   commitNow,
-  commitsSince,
   fromActions,
   type Kept,
   keptOf,
   keyNow,
   RECORDS,
+  sweepsStanding,
 } from "./records.ts";
 import { ran, stopOnSignals } from "./spawned.ts";
 import { testsFound } from "./tests.ts";
@@ -92,7 +92,6 @@ const BUDGET = join(RECORDS, "verify.json");
 const THREADS = 8;
 const AT_ONCE = 2;
 const LIGHT_AT_ONCE = 4;
-const SWEEPS_BEHIND = 10;
 const FOLDERS = ["src", "census", "test"];
 const CHANGE =
   "{ git diff HEAD --binary -- . ':(exclude)docs/generated'; git ls-files --others --exclude-standard -z -- . ':(exclude)docs/generated' | xargs -0 -r sha1sum; } | sha1sum";
@@ -247,19 +246,7 @@ function sweepsOf(key: string): Choice {
   if (values.sweeps || values.fresh) {
     return { kept: null, line: `runs: ${values.sweeps ? "--sweeps" : "--fresh"}` };
   }
-  const kept = keptOf("sweeps", key);
-  if (kept === null) {
-    return { kept: null, line: `runs: their reach ${key} has no passing record` };
-  }
-  const behind = commitsSince(kept.passed.commit);
-  if (behind === null || behind >= SWEEPS_BEHIND) {
-    const why = behind === null ? "is not behind HEAD" : `is ${behind} commits back`;
-    return { kept: null, line: `runs: the commit of their last pass ${why}` };
-  }
-  return {
-    kept,
-    line: `skipped: their reach ${key} passed at ${dated(kept.passed.at)} UTC on ${kept.passed.commit.slice(0, 8)}, ${behind} commits back`,
-  };
+  return sweepsStanding(key);
 }
 
 const key = keyNow();

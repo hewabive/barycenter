@@ -3,9 +3,11 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
+import { cpus } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { reachOf, sweepsKeyNow } from "./reach.ts";
@@ -18,7 +20,7 @@ export const KINDS = ["check", "sweeps", "gate", "census", "forming", "examples"
 
 export type Kind = (typeof KINDS)[number];
 
-export const STAGES = ["find", "found", "run", "share", "compose"] as const;
+export const STAGES = ["find", "first", "found", "then", "last", "compose"] as const;
 
 export type Stage = (typeof STAGES)[number];
 
@@ -27,33 +29,50 @@ interface Folders {
   data: string;
 }
 
+export interface Unit {
+  name: string;
+  kind: Kind;
+  reads: boolean;
+  shared: boolean;
+  seconds: number;
+  sheets: string[];
+  tasks: (folders: Folders) => Promise<Ran>[];
+}
+
 export interface Job {
   name: string;
   kind: Kind;
   stage: Stage;
-  sheets: string[];
-  tasks: (folders: Folders) => Promise<Ran>[];
+  seconds: number;
+  units: Unit[];
 }
 
 export interface Result {
   name: string;
   kind: Kind;
+  stage: Stage;
   code: number;
   seconds: number;
   node: string;
+  cpu: string;
   key: string[];
   check: string[];
   sweeps: string[];
   ran: { files: string[]; code: number; seconds: number }[];
+  units: Record<string, number>;
   made: string[];
 }
 
-interface Sheet {
+export interface Sheet {
   name: string;
   kind: Kind;
   path: string;
   args: string[];
-  shares: number;
+}
+
+export interface Costs {
+  runs: number[];
+  seconds: Record<string, number[]>;
 }
 
 export const SHEETS: Sheet[] = [
@@ -62,62 +81,61 @@ export const SHEETS: Sheet[] = [
     kind: "forming",
     path: "docs/generated/forming-stars.md",
     args: ["forming", "--stars"],
-    shares: 12,
   },
-  {
-    name: "forming",
-    kind: "forming",
-    path: "docs/generated/forming.md",
-    args: ["forming"],
-    shares: 4,
-  },
+  { name: "forming", kind: "forming", path: "docs/generated/forming.md", args: ["forming"] },
   {
     name: "census",
     kind: "census",
     path: "docs/generated/census.md",
     args: ["census", "--layout", "process"],
-    shares: 2,
   },
   {
     name: "census-empirical",
     kind: "census",
     path: "docs/generated/census-empirical.md",
     args: ["census", "--layout", "empirical"],
-    shares: 2,
   },
   {
     name: "forming-ladder",
     kind: "forming",
     path: "docs/generated/forming-ladder.md",
     args: ["forming", "--layout", "ladder"],
-    shares: 1,
   },
   {
     name: "forming-layer",
     kind: "forming",
     path: "docs/generated/forming-layer.md",
     args: ["forming", "--layout", "layer"],
-    shares: 1,
   },
   {
     name: "forming-stars-ladder",
     kind: "forming",
     path: "docs/generated/forming-stars-ladder.md",
     args: ["forming", "--layout", "ladder", "--stars"],
-    shares: 1,
   },
   {
     name: "forming-stars-layer",
     kind: "forming",
     path: "docs/generated/forming-stars-layer.md",
     args: ["forming", "--layout", "layer", "--stars"],
-    shares: 1,
   },
 ];
 
+export const COSTS_PATH = "docs/generated/costs.json";
+export const SETUP = "setup";
+export const SHARED = /^(.+)-share-(\d+)-of-(\d+)$/;
+const SLOTS = 20;
+const SHARE_SECONDS = 240;
+const EXAMPLES_SECONDS = 90;
+const FIRST_LEAST = 2;
+const SETUP_SECONDS = 20;
+const KEPT_RUNS = 4;
 const ONLY = /^Only: (.*)$/m;
-const EXAMPLES_SHARES = 20;
+const LEFT = /^Left: (.*)$/m;
+const NUMBERED = /^(check|sweeps)-(\d+)$/;
+const STEPS_UNIT = "check-steps";
 const EXAMPLES = "packages/nature/bin/examples.ts";
+const READER = new URL("../test/examples.ts", import.meta.url).href;
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
@@ -138,127 +156,273 @@ function examplesRan(name: string, args: string[]): Promise<Ran> {
   );
 }
 
-function shareOf(sheet: Sheet, at: number): string {
-  return `${sheet.name}-share-${at}`;
+function summed(values: number[]): number {
+  return values.reduce((sum, value) => sum + value, 0);
 }
 
-function wholeJobs(): Job[] {
-  const whole = SHEETS.filter(({ shares }) => shares === 1);
-  return KINDS.flatMap((kind) => {
-    const sheets = whole.filter((sheet) => sheet.kind === kind);
-    return sheets.length === 0
-      ? []
-      : [
-          {
-            name: `${kind}-sheets`,
-            kind,
-            stage: "run",
-            sheets: sheets.map(({ path }) => path),
-            tasks: () => sheets.map(({ name, args }) => pnpmRan(name, args)),
-          },
-        ];
-  });
+export function costsNow(): Costs {
+  const path = join(ROOT, COSTS_PATH);
+  return existsSync(path)
+    ? (JSON.parse(readFileSync(path, "utf8")) as Costs)
+    : { runs: [], seconds: {} };
 }
 
-function sharedJobs(sheet: Sheet): Job[] {
-  const { name, kind, path, args, shares } = sheet;
+function costOf(costs: Costs, name: string, unknown: number): number {
+  const kept = costs.seconds[name] ?? [];
+  return kept.length === 0 ? unknown : summed(kept) / kept.length;
+}
+
+export function costsAfter(costs: Costs, id: number, measured: Map<string, number>): Costs {
+  const seconds = { ...costs.seconds };
+  for (const [name, value] of measured) {
+    seconds[name] = [Math.round(value), ...(seconds[name] ?? [])].slice(0, KEPT_RUNS);
+  }
+  const sorted = Object.fromEntries(
+    Object.keys(seconds)
+      .sort()
+      .map((name) => [name, seconds[name]]),
+  );
+  return {
+    runs: [id, ...costs.runs.filter((one) => one !== id)].slice(0, KEPT_RUNS),
+    seconds: sorted,
+  };
+}
+
+function shareUnit(sheet: Sheet | null, at: number, of: number, seconds: number): Unit {
+  const name = `${sheet?.name ?? "examples"}-share-${at}-of-${of}`;
+  const into = (data: string) => join(data, `${name}.share`);
+  return {
+    name,
+    kind: sheet?.kind ?? "examples",
+    reads: false,
+    shared: true,
+    seconds,
+    sheets: [],
+    tasks: ({ data }) => [
+      sheet === null
+        ? examplesRan(name, ["--share", `${at}/${of}`, "--into", into(data)])
+        : pnpmRan(name, [...sheet.args, "--share", `${at}/${of}`, "--into", into(data)]),
+    ],
+  };
+}
+
+function wholeUnit(sheet: Sheet, seconds: number): Unit {
+  return {
+    name: sheet.name,
+    kind: sheet.kind,
+    reads: false,
+    shared: false,
+    seconds,
+    sheets: [sheet.path],
+    tasks: () => [pnpmRan(sheet.name, sheet.args)],
+  };
+}
+
+function sheetUnits(sheet: Sheet, costs: Costs): Unit[] {
+  const seconds = costOf(costs, sheet.name, SHARE_SECONDS);
+  const shares = Math.max(1, Math.ceil(seconds / SHARE_SECONDS));
+  return shares === 1
+    ? [wholeUnit(sheet, seconds)]
+    : Array.from({ length: shares }, (_, at) => shareUnit(sheet, at, shares, seconds / shares));
+}
+
+function readsExamples(files: string[]): boolean {
+  const entries = files.map((name) => new URL(`../test/${name}.sweep.ts`, import.meta.url));
+  return reachOf(entries).kept.has(READER);
+}
+
+function checkUnits(costs: Costs): Unit[] {
   return [
-    ...Array.from(
-      { length: shares },
-      (_, at): Job => ({
-        name: shareOf(sheet, at),
-        kind,
-        stage: "share",
-        sheets: [],
-        tasks: ({ data }) => [
-          pnpmRan(shareOf(sheet, at), [
-            ...args,
-            "--share",
-            `${at}/${shares}`,
-            "--into",
-            join(data, `${shareOf(sheet, at)}.share`),
-          ]),
-        ],
-      }),
-    ),
-    {
-      name,
-      kind,
-      stage: "compose",
-      sheets: [path],
-      tasks: ({ data }) => [pnpmRan(name, [...args, "--from", data])],
-    },
-  ];
-}
-
-function examplesJobs(): Job[] {
-  const named = (at: number) => `examples-share-${at}`;
-  return [
-    ...Array.from(
-      { length: EXAMPLES_SHARES },
-      (_, at): Job => ({
-        name: named(at),
-        kind: "examples",
-        stage: "find",
-        sheets: [],
-        tasks: ({ data }) => [
-          examplesRan(named(at), [
-            "--share",
-            `${at}/${EXAMPLES_SHARES}`,
-            "--into",
-            join(data, `${named(at)}.share`),
-          ]),
-        ],
-      }),
-    ),
-    {
-      name: "examples",
-      kind: "examples",
-      stage: "found",
-      sheets: [EXAMPLES_PATH],
-      tasks: ({ data }) => [examplesRan("examples", ["--from", data, "--write"])],
-    },
-  ];
-}
-
-export function jobsOf(): Job[] {
-  return [
-    ...examplesJobs(),
-    ...SHEETS.filter(({ shares }) => shares > 1).flatMap(sharedJobs),
-    ...lanesFound().map(
-      (lane, at): Job => ({
-        name: `sweeps-${at + 1}`,
-        kind: "sweeps",
-        stage: "run",
-        sheets: [],
-        tasks: () => [laneRan(lane)],
-      }),
-    ),
     ...groupsFound().map(
-      (group, at): Job => ({
+      (group, at): Unit => ({
         name: `check-${at + 1}`,
         kind: "check",
-        stage: "run",
+        reads: true,
+        shared: false,
+        seconds: costOf(costs, `check-${at + 1}`, SHARE_SECONDS),
         sheets: [],
         tasks: () => [testsRan(group)],
       }),
     ),
     {
-      name: "gate",
-      kind: "gate",
-      stage: "run",
-      sheets: [],
-      tasks: ({ out }) => [pnpmRan("gate", ["gate", "--found", join(out, "found.json")])],
-    },
-    ...wholeJobs(),
-    {
-      name: "check-steps",
+      name: STEPS_UNIT,
       kind: "check",
-      stage: "run",
+      reads: true,
+      shared: false,
+      seconds: costOf(costs, STEPS_UNIT, SHARE_SECONDS),
       sheets: [],
       tasks: () => STEPS.map(stepRan),
     },
   ];
+}
+
+function sweepUnits(costs: Costs): Unit[] {
+  return lanesFound().map(
+    (lane, at): Unit => ({
+      name: `sweeps-${at + 1}`,
+      kind: "sweeps",
+      reads: readsExamples(lane.files),
+      shared: false,
+      seconds: costOf(costs, `sweeps-${at + 1}`, SHARE_SECONDS),
+      sheets: [],
+      tasks: () => [laneRan(lane)],
+    }),
+  );
+}
+
+function gateUnit(costs: Costs): Unit {
+  return {
+    name: "gate",
+    kind: "gate",
+    reads: true,
+    shared: false,
+    seconds: costOf(costs, "gate", SHARE_SECONDS),
+    sheets: [],
+    tasks: ({ out }) => [pnpmRan("gate", ["gate", "--found", join(out, "found.json")])],
+  };
+}
+
+function composeJob(sheet: Sheet | null): Job {
+  const name = sheet?.name ?? "examples";
+  return {
+    name,
+    kind: sheet?.kind ?? "examples",
+    stage: sheet === null ? "found" : "compose",
+    seconds: 0,
+    units: [
+      {
+        name,
+        kind: sheet?.kind ?? "examples",
+        reads: false,
+        shared: false,
+        seconds: 0,
+        sheets: [sheet?.path ?? EXAMPLES_PATH],
+        tasks: ({ data }) => [
+          sheet === null
+            ? examplesRan(name, ["--from", data, "--write"])
+            : pnpmRan(name, [...sheet.args, "--from", data]),
+        ],
+      },
+    ],
+  };
+}
+
+function examplesJobs(costs: Costs): Job[] {
+  const seconds = costOf(costs, "examples", (SLOTS - FIRST_LEAST) * EXAMPLES_SECONDS);
+  const shares = Math.min(SLOTS - FIRST_LEAST, Math.max(1, Math.ceil(seconds / EXAMPLES_SECONDS)));
+  return [
+    ...Array.from({ length: shares }, (_, at): Job => {
+      const unit = shareUnit(null, at, shares, seconds / shares);
+      return {
+        name: unit.name,
+        kind: "examples",
+        stage: "find",
+        seconds: unit.seconds,
+        units: [unit],
+      };
+    }),
+    composeJob(null),
+  ];
+}
+
+function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[] {
+  return [
+    ...(kinds.includes("check") ? checkUnits(costs) : []),
+    ...(kinds.includes("sweeps") && !left.has("sweeps") ? sweepUnits(costs) : []),
+    ...(kinds.includes("gate") ? [gateUnit(costs)] : []),
+    ...SHEETS.filter(({ name, kind }) => kinds.includes(kind) && !left.has(name)).flatMap((sheet) =>
+      sheetUnits(sheet, costs),
+    ),
+  ];
+}
+
+function packed(units: Unit[], setup: number): Omit<Job, "stage">[] {
+  const bins: Unit[][] = [];
+  for (const unit of [...units].sort((one, two) => two.seconds - one.seconds)) {
+    const bin = unit.shared
+      ? undefined
+      : bins.find(
+          ([head, ...rest]) =>
+            !head.shared &&
+            head.kind === unit.kind &&
+            head.reads === unit.reads &&
+            summed([head, ...rest, unit].map(({ seconds }) => seconds)) <= SHARE_SECONDS,
+        );
+    if (bin === undefined) {
+      bins.push([unit]);
+    } else {
+      bin.push(unit);
+    }
+  }
+  return bins.map((units) => ({
+    name: units.map(({ name }) => name).join("+"),
+    kind: units[0].kind,
+    seconds: setup + summed(units.map(({ seconds }) => seconds)),
+    units,
+  }));
+}
+
+export function planOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Job[] {
+  const examples = kinds.includes("examples") ? examplesJobs(costs) : [];
+  const finding = examples.filter(({ stage }) => stage === "find").length;
+  const units = unitsOf(kinds, left, costs);
+  const jobs = packed(units, costOf(costs, SETUP, SETUP_SECONDS)).sort(
+    (one, two) => two.seconds - one.seconds,
+  );
+  const first = jobs
+    .filter(({ units }) => units.every(({ reads, shared }) => !shared && (finding === 0 || !reads)))
+    .slice(0, SLOTS - Math.max(finding, 1));
+  const rest = jobs.filter((job) => !first.includes(job));
+  const then = rest.slice(0, SLOTS - first.length - 1);
+  const staged = (stage: Stage) => (job: Omit<Job, "stage">) => ({ ...job, stage });
+  return [
+    ...examples,
+    ...first.map(staged("first")),
+    ...then.map(staged("then")),
+    ...rest.slice(then.length).map(staged("last")),
+    ...SHEETS.filter(({ name }) => units.some((unit) => SHARED.exec(unit.name)?.[1] === name)).map(
+      composeJob,
+    ),
+  ];
+}
+
+function unitNamed(name: string): Unit {
+  const shared = SHARED.exec(name);
+  const numbered = NUMBERED.exec(name);
+  const sheet = SHEETS.find((one) => one.name === (shared?.[1] ?? name));
+  const none: Costs = { runs: [], seconds: {} };
+  if (shared !== null && (sheet !== undefined || shared[1] === "examples")) {
+    return shareUnit(sheet ?? null, Number(shared[2]), Number(shared[3]), 0);
+  }
+  if (numbered !== null) {
+    const units = numbered[1] === "check" ? checkUnits(none) : sweepUnits(none);
+    const found = units.find((unit) => unit.name === name);
+    if (found !== undefined) {
+      return found;
+    }
+  }
+  if (name === STEPS_UNIT) {
+    return checkUnits(none).find((unit) => unit.name === name) as Unit;
+  }
+  if (name === "gate") {
+    return gateUnit(none);
+  }
+  if (sheet !== undefined) {
+    return wholeUnit(sheet, 0);
+  }
+  throw new Error(`No unit is named ${name}.`);
+}
+
+function jobNamed(name: string, stage: Stage): Job {
+  if (stage === "compose" || stage === "found") {
+    const sheet = SHEETS.find((one) => one.name === name);
+    if (sheet === undefined && name !== "examples") {
+      throw new Error(`No sheet is named ${name}.`);
+    }
+    return composeJob(sheet ?? null);
+  }
+  const units = name.split("+").map(unitNamed);
+  return { name, kind: units[0].kind, stage, seconds: 0, units };
 }
 
 export function examplesStale(): boolean {
@@ -289,13 +453,23 @@ export function onlyOf(message: string): string {
   return ONLY.exec(message)?.[1] ?? "";
 }
 
-function plan(kinds: Kind[]): void {
-  const chosen = jobsOf().filter(({ kind }) => kinds.includes(kind));
+export function leftOf(message: string): Set<string> {
+  return new Set(
+    (LEFT.exec(message)?.[1] ?? "")
+      .split(/[\s,]+/)
+      .map((word) => word.trim())
+      .filter((word) => word !== ""),
+  );
+}
+
+function plan(kinds: Kind[], left: ReadonlySet<string>): void {
+  const jobs = planOf(kinds, left, costsNow());
   for (const stage of STAGES) {
     print(
-      `${stage}=${JSON.stringify(chosen.filter((job) => job.stage === stage).map(({ name }) => name))}`,
+      `${stage}=${JSON.stringify(jobs.filter((job) => job.stage === stage).map(({ name }) => name))}`,
     );
   }
+  print(`apart=${jobs.some(({ stage }) => stage === "find")}`);
 }
 
 function copied(from: string, into: string): boolean {
@@ -307,18 +481,33 @@ function copied(from: string, into: string): boolean {
   return true;
 }
 
-async function run(job: Job, { out, data }: Folders, examples?: string): Promise<number> {
+async function run(
+  job: Job,
+  { out, data }: Folders,
+  examples: string | undefined,
+  apart: boolean,
+): Promise<number> {
   mkdirSync(out, { recursive: true });
   mkdirSync(data, { recursive: true });
   if (examples !== undefined && existsSync(examples)) {
     copyFileSync(examples, join(ROOT, EXAMPLES_PATH));
     print(`${EXAMPLES_PATH}: taken from the examples job`);
   }
+  if (apart) {
+    rmSync(join(ROOT, EXAMPLES_PATH), { force: true });
+    print(`${EXAMPLES_PATH}: removed, as the examples are made beside this job`);
+  }
   const since = Date.now();
   const entries = [entriesNow()];
   const sweeps = [sweepsKeyNow()];
   const start = performance.now();
-  const ended = await Promise.all(job.tasks({ out, data }));
+  const ended: Ran[] = [];
+  const units: Record<string, number> = {};
+  for (const unit of job.units) {
+    const begun = performance.now();
+    ended.push(...(await Promise.all(unit.tasks({ out, data }))));
+    units[unit.name] = (performance.now() - begun) / 1000;
+  }
   const seconds = (performance.now() - start) / 1000;
   entries.push(entriesNow());
   sweeps.push(sweepsKeyNow());
@@ -326,11 +515,13 @@ async function run(job: Job, { out, data }: Folders, examples?: string): Promise
   const lines = ended.map(ranLine);
   print(lines.join("\n"));
   const code = ended.every((one) => one.code === 0) ? 0 : 1;
-  const made = job.sheets.filter((path) => {
-    const file = join(ROOT, path);
-    return existsSync(file) && statSync(file).mtimeMs >= since && copied(file, join(out, "made"));
-  });
-  if (job.kind === "gate") {
+  const made = job.units
+    .flatMap(({ sheets }) => sheets)
+    .filter((path) => {
+      const file = join(ROOT, path);
+      return existsSync(file) && statSync(file).mtimeMs >= since && copied(file, join(out, "made"));
+    });
+  if (job.units.some(({ kind }) => kind === "gate")) {
     for (const ending of ["json", "log"]) {
       copied(join(RECORDS, `gate-${key[1]}.${ending}`), join(out, "records"));
     }
@@ -340,13 +531,16 @@ async function run(job: Job, { out, data }: Folders, examples?: string): Promise
   const result: Result = {
     name: job.name,
     kind: job.kind,
+    stage: job.stage,
     code,
     seconds,
     node: process.version,
+    cpu: cpus()[0]?.model.trim() ?? "unknown",
     key,
     check: entries.map((one) => keyOf(one, "check")),
     sweeps,
     ran: ended.map(({ files, code, seconds }) => ({ files, code, seconds })),
+    units,
     made,
   };
   writeFileSync(join(out, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
@@ -358,24 +552,31 @@ if (import.meta.main) {
     options: {
       plan: { type: "boolean", default: false },
       run: { type: "string" },
+      stage: { type: "string" },
       out: { type: "string" },
       data: { type: "string" },
       examples: { type: "string" },
+      apart: { type: "boolean", default: false },
     },
   });
+  const stage = STAGES.find((one) => one === values.stage);
   if (values.plan) {
     const asked = process.env.ONLY ?? "";
-    plan(kindsOf(asked === "" ? onlyOf(process.env.MESSAGE ?? "") : asked));
-  } else if (values.run !== undefined && values.out !== undefined && values.data !== undefined) {
-    const job = jobsOf().find(({ name }) => name === values.run);
-    if (job === undefined) {
-      throw new Error(`No job is named ${values.run}.`);
-    }
+    const message = process.env.MESSAGE ?? "";
+    const only = asked === "" ? onlyOf(message) : asked;
+    plan(kindsOf(only), only === "" ? leftOf(message) : new Set());
+  } else if (
+    values.run !== undefined &&
+    stage !== undefined &&
+    values.out !== undefined &&
+    values.data !== undefined
+  ) {
     const folders = { out: resolve(values.out), data: resolve(values.data) };
-    process.exitCode = await run(job, folders, values.examples);
+    const job = jobNamed(values.run, stage);
+    process.exitCode = await run(job, folders, values.examples, values.apart);
   } else {
     throw new Error(
-      "Use --plan, or --run <job> --out <folder> --data <folder> [--examples <file>].",
+      `Use --plan, or --run <job> --stage ${STAGES.join("|")} --out <folder> --data <folder> [--examples <file>] [--apart].`,
     );
   }
 }

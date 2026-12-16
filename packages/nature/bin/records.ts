@@ -40,9 +40,15 @@ export interface Kept {
   log: string;
 }
 
+export interface Standing {
+  kept: Kept | null;
+  line: string;
+}
+
 export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const RECORDS = join(ROOT, ".records");
 const KEPT = 10;
+const SWEEPS_BEHIND = 10;
 const UNKEYED = /^docs\/generated\/|\.md$/;
 const ENDED = /: exit 0 after \d+ s\n$/;
 const ACTIONS = / of GitHub Actions$/;
@@ -168,6 +174,23 @@ export function keptOf(kind: Kind, key: string): Kept | null {
   } catch {
     return null;
   }
+}
+
+export function sweepsStanding(key: string): Standing {
+  const kept = keptOf("sweeps", key);
+  if (kept === null) {
+    return { kept: null, line: `runs: their reach ${key} has no passing record` };
+  }
+  const behind = commitsSince(kept.passed.commit);
+  if (behind === null || behind >= SWEEPS_BEHIND) {
+    const why = behind === null ? "is not behind HEAD" : `is ${behind} commits back`;
+    return { kept: null, line: `runs: the commit of their last pass ${why}` };
+  }
+  const at = kept.passed.at.slice(0, 16).replace("T", " ");
+  return {
+    kept,
+    line: `skipped: their reach ${key} passed at ${at} UTC on ${kept.passed.commit.slice(0, 8)}, ${behind} commits back`,
+  };
 }
 
 export function fromActions({ command }: Passed): boolean {

@@ -16,7 +16,20 @@ import { setTimeout as paused } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { acceptedOf, type Golden } from "../gate/compare.ts";
 import { type GateFound, goldenText } from "./golden.ts";
-import { type Job, jobsOf, type Kind, kindsOf, type Result } from "./jobs.ts";
+import {
+  COSTS_PATH,
+  costsAfter,
+  costsNow,
+  type Job,
+  type Kind,
+  kindsOf,
+  planOf,
+  type Result,
+  SETUP,
+  SHARED,
+  SHEETS,
+  STAGES,
+} from "./jobs.ts";
 import { sweepsKeyNow } from "./reach.ts";
 import {
   type Entries,
@@ -29,7 +42,9 @@ import {
   type Passed,
   ROOT,
   recorded,
+  sweepsStanding,
 } from "./records.ts";
+import { ran } from "./spawned.ts";
 
 interface Taken {
   parent: string;
@@ -84,6 +99,16 @@ interface Listed {
   headSha: string;
 }
 
+interface Left {
+  name: string;
+  why: string;
+}
+
+interface Row {
+  start: number;
+  cells: string[];
+}
+
 const WORKFLOW = ".github/workflows/checks.yml";
 const PINNED = /^ {2}NODE: ([\d.]+)$/m;
 const NAMED = /^[\w.-]+$/;
@@ -94,6 +119,7 @@ const DOWNLOAD_TRIES = 4;
 const DOWNLOAD_PAUSE = 10000;
 const WATCHED_EVERY = 30;
 const STEP = "Run";
+const UNSHOWN = ["plan", "paced"];
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/gm;
 const GATE_LINE = /^ {2}(moved|out of bounds): /;
 const SHEET = "packages/nature/bin/gate.ts";
@@ -152,13 +178,33 @@ function treeNow(): Taken {
   }
 }
 
-function committed(taken: Taken, branch: string, only: string): Snapshot {
+async function leftNow(kinds: Kind[]): Promise<Left[]> {
+  const sheets = SHEETS.filter(({ kind }) => kinds.includes(kind));
+  const checked = await Promise.all(
+    sheets.map(({ args }) => ran("pnpm", [...args, "--check"], { cwd: ROOT })),
+  );
+  const current = sheets.flatMap((sheet, at) => {
+    const { code, told } = checked[at];
+    const said = told.toString().trim().split("\n").at(-1) ?? "";
+    return code === 0
+      ? [{ name: sheet.name, why: `${sheet.path}: current, as --check says: ${said}` }]
+      : [];
+  });
+  const sweeps = kinds.includes("sweeps") ? sweepsStanding(sweepsKeyNow()) : null;
+  return [
+    ...current,
+    ...(sweeps?.kept == null ? [] : [{ name: "sweeps", why: `sweeps: ${sweeps.line}` }]),
+  ];
+}
+
+function committed(taken: Taken, branch: string, only: string, left: Left[]): Snapshot {
   const message = [
     `Run the checks of ${branch} in GitHub Actions`,
     "",
     `A snapshot of a worktree on ${taken.parent.slice(0, 12)}, pushed by pnpm actions only to`,
     `run ${WORKFLOW}. It is never merged and is deleted when its run ends.`,
     ...(only === "" ? [] : ["", `Only: ${only}`]),
+    ...(left.length === 0 ? [] : ["", `Left: ${left.map(({ name }) => name).join(", ")}`]),
     "",
     TRAILER,
     "",
@@ -464,14 +510,76 @@ function gatePlaced(jobs: string, key: string, id: number, parent: string): stri
   return `gate recorded for pnpm verify as ${key.slice(0, 8)} in .records`;
 }
 
-function rowOf(cells: string[]): string {
+function rowOf(cells: string[], width: number): string {
   const [name, ...rest] = cells;
-  return [name.padEnd(26), ...rest.map((cell) => cell.padStart(10))].join("").trimEnd();
+  const [cpu, ...times] = rest.reverse();
+  return [name.padEnd(width), ...times.reverse().map((cell) => cell.padStart(8)), `  ${cpu}`]
+    .join("")
+    .trimEnd();
+}
+
+function planLines(planned: Job[]): string[] {
+  return STAGES.flatMap((stage) => {
+    const jobs = planned.filter((job) => job.stage === stage);
+    const shown = jobs.map(({ name, seconds }) =>
+      seconds > 0 ? `${name} ${seconds.toFixed(0)} s` : name,
+    );
+    return jobs.length === 0 ? [] : [`  ${stage}, ${jobs.length}: ${shown.join(", ")}`];
+  });
+}
+
+function measuredOf(results: { job: Worked; result: Result | null }[]): Map<string, number> {
+  const measured = new Map<string, number>();
+  const shares = new Map<string, { of: number; seconds: number[] }>();
+  for (const { result } of results) {
+    if (
+      result === null ||
+      result.code !== 0 ||
+      result.stage === "compose" ||
+      result.stage === "found"
+    ) {
+      continue;
+    }
+    for (const [name, seconds] of Object.entries(result.units)) {
+      const shared = SHARED.exec(name);
+      if (shared === null) {
+        measured.set(name, seconds);
+      } else {
+        const one = shares.get(shared[1]) ?? { of: Number(shared[3]), seconds: [] };
+        one.seconds.push(seconds);
+        shares.set(shared[1], one);
+      }
+    }
+  }
+  for (const [name, { of, seconds }] of shares) {
+    if (seconds.length === of) {
+      measured.set(
+        name,
+        seconds.reduce((sum, one) => sum + one, 0),
+      );
+    }
+  }
+  const setups = results.flatMap(({ job }) => {
+    const step = job.steps.find((one) => one.name === STEP);
+    const seconds = step === undefined ? "" : secondsOf(job.startedAt, step.startedAt);
+    return seconds === "" ? [] : [Number(seconds)];
+  });
+  if (setups.length > 0) {
+    measured.set(SETUP, setups.reduce((sum, one) => sum + one, 0) / setups.length);
+  }
+  return measured;
 }
 
 const kinds: Kind[] = kindsOf(values.only);
 const only = values.only.trim() === "" ? "" : kinds.join(", ");
 const accepting = namesOf(values.accept, kinds);
+const left = only === "" ? await leftNow(kinds) : [];
+const costs = costsNow();
+const planned = planOf(kinds, new Set(left.map(({ name }) => name)), costs);
+const leftLines = [
+  ...(left.length === 0 ? [] : ["left out, current for the tree pushed:"]),
+  ...left.map(({ why }) => `  ${why}`),
+];
 said("gh", ["auth", "status"]);
 if (!existsSync(join(ROOT, WORKFLOW))) {
   throw new Error(`${WORKFLOW} is missing from this tree.`);
@@ -492,7 +600,7 @@ const branch = `ci/${name}`;
 if (said("git", ["ls-remote", "--heads", "origin", `refs/heads/${branch}`]) !== "") {
   throw new Error(`${branch} stands on origin already: give another --name.`);
 }
-const final = committed(taken, branch, only);
+const final = committed(taken, branch, only, left);
 print(`folder ${out}`);
 print(`snapshot ${final.commit.slice(0, 12)} of the worktree on ${final.parent.slice(0, 12)}`);
 print(
@@ -500,6 +608,10 @@ print(
     ? "it changes nothing beside HEAD"
     : `it pushes these changes beside HEAD:\n${final.changed.map((line) => `  ${line}`).join("\n")}`,
 );
+print(`plan, by the costs of ${COSTS_PATH}:`);
+for (const line of [...planLines(planned), ...leftLines]) {
+  print(line);
+}
 if (pinned === undefined || `v${pinned}` !== process.version) {
   print(
     `Node here is ${process.version}, ${WORKFLOW} pins ${pinned ?? "none"}: no record can be placed`,
@@ -558,23 +670,47 @@ try {
     .split("\n")
     .filter((one) => one !== "" && !one.endsWith(DATA));
   await Promise.all(artifacts.map((one) => downloaded(id as number, one, join(jobs, one))));
-  const ran = view.jobs.filter(
-    ({ name: one, conclusion }) => one !== "plan" && conclusion !== "skipped",
+  const worked = view.jobs.filter(
+    ({ name: one, conclusion }) => !UNSHOWN.includes(one) && conclusion !== "skipped",
   );
-  const results = ran.map((job) => ({ job, result: resultOf(jobs, job.name) }));
-  const ends = ran.map(({ completedAt }) => Date.parse(completedAt));
+  const results = worked.map((job) => ({ job, result: resultOf(jobs, job.name) }));
+  const ends = view.jobs.map(({ completedAt }) => Date.parse(completedAt)).filter((end) => end > 0);
   const wall =
     (Math.max(Date.parse(view.createdAt), ...ends) - Date.parse(view.createdAt)) / SECOND;
-  const rows = results.map(({ job, result }) => {
-    const step = job.steps.find((one) => one.name === STEP);
-    return rowOf([
-      job.name,
-      result === null ? job.conclusion : String(result.code),
-      result === null ? "" : result.seconds.toFixed(0),
-      secondsOf(job.startedAt, job.completedAt),
-      step === undefined ? "" : secondsOf(job.startedAt, step.startedAt),
-    ]);
-  });
+  const width = Math.max(4, ...results.map(({ job }) => job.name.length)) + 2;
+  const rows = results
+    .map(({ job, result }): Row => {
+      const step = job.steps.find((one) => one.name === STEP);
+      return {
+        start: Date.parse(job.startedAt),
+        cells: [
+          job.name,
+          result === null ? job.conclusion : String(result.code),
+          secondsOf(view.createdAt, job.startedAt),
+          secondsOf(view.createdAt, job.completedAt),
+          result === null ? "" : result.seconds.toFixed(0),
+          secondsOf(job.startedAt, job.completedAt),
+          step === undefined ? "" : secondsOf(job.startedAt, step.startedAt),
+          result?.cpu ?? "",
+        ],
+      };
+    })
+    .sort((one, two) => one.start - two.start)
+    .map(({ cells }) => rowOf(cells, width));
+  const measured = measuredOf(results);
+  if (values.write && measured.size > 0) {
+    writeFileSync(
+      join(ROOT, COSTS_PATH),
+      `${JSON.stringify(costsAfter(costs, id, measured), null, 2)}\n`,
+    );
+  }
+  const costLines =
+    measured.size === 0
+      ? []
+      : [
+          `costs measured: ${[...measured].map(([name, seconds]) => `${name} ${seconds.toFixed(0)}`).join(", ")}`,
+          values.write ? `written into ${COSTS_PATH}` : `--write keeps them in ${COSTS_PATH}`,
+        ];
   const made: Made[] = results.flatMap(({ job, result }) =>
     (result?.made ?? []).map((path) => ({
       job: job.name,
@@ -599,7 +735,6 @@ try {
     values.accept === undefined
       ? null
       : acceptedOfRun(found, accepting, gateResult, entries, final.tree);
-  const planned = jobsOf().filter(({ kind }) => kinds.includes(kind));
   const ofKind = (kind: Kind) => planned.filter((job) => job.kind === kind);
   const records = [
     ...(kinds.includes("check")
@@ -615,7 +750,7 @@ try {
           ),
         ]
       : []),
-    ...(kinds.includes("sweeps")
+    ...(ofKind("sweeps").length > 0
       ? [
           placed(
             "sweeps",
@@ -654,21 +789,26 @@ try {
         (result === null && job.conclusion !== "success" && job.conclusion !== "skipped")),
   );
   const refused = accepted?.refused === true ? ["--accept"] : [];
-  const missing = planned.filter(({ name: one }) => !ran.some((job) => job.name === one));
+  const missing = planned.filter(({ name: one }) => !worked.some((job) => job.name === one));
   const summary = [
     `run ${view.url}: ${view.conclusion}, ${(wall / 60).toFixed(1)} minutes from its start to its last job's end`,
     `branch ${branch}, commit ${final.commit.slice(0, 12)} on ${final.parent.slice(0, 12)}`,
     `keys of the tree pushed for records: check ${final.check}, gate ${final.key}, of the sweeps: ${final.sweeps}`,
     "",
-    rowOf(["job", "exit", "seconds", "wall", "setup"]),
+    rowOf(["job", "exit", "start", "end", "seconds", "wall", "setup", "cpu"], width),
     ...rows,
-    "seconds: of its commands; wall: of the job on its runner; setup: before its commands",
+    "start, end: from the start of the run; seconds: of its commands; wall: of the job on its runner; setup: before its commands",
+    "",
+    "plan:",
+    ...planLines(planned),
+    ...leftLines,
     "",
     ...gateLines(jobs, found),
     ...(accepted?.told ?? []),
     ...madeLines,
     ...(values.write && made.length > 0 ? ["made files written here"] : []),
     ...records,
+    ...costLines,
     ...here,
     ...(missing.length > 0 ? [`not run: ${missing.map(({ name: one }) => one).join(", ")}`] : []),
     `folder ${out}`,
