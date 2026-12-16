@@ -57,7 +57,8 @@ export const ANOXIA_SHARPNESS = 12;
 export const PHOSPHATE_ADSORPTION = 0.07;
 export const PHOSPHATE_NOW = 2.3;
 export const IRON_OXIDIZED = 0.5;
-export const IRON_INPUT = 2.56e12 / YEAR;
+export const IRON_INPUT = 4.9e12 / YEAR;
+export const VENT_IRON = 0.17e12 / YEAR;
 export const FLOOR_PHOSPHORUS = 3.99e-3;
 export const FLOOR_IRON = 25;
 const PRODUCTION_HALVINGS = 60;
@@ -451,6 +452,7 @@ export interface Weathering {
   carbonate: number;
   organic: number;
   altered: number;
+  ridge: number;
   face: number;
 }
 
@@ -479,9 +481,15 @@ export function floorPhosphorusOf(altered: number): number {
   return FLOOR_PHOSPHORUS * Math.max(0, altered);
 }
 
-export function ironInputOf({ land, altered }: Pick<Weathering, "land" | "altered">): number {
+export function ironInputOf({
+  land,
+  altered,
+  ridge,
+}: Pick<Weathering, "land" | "altered" | "ridge">): number {
   return (
-    IRON_INPUT * (Math.max(0, land) / LAND_WEATHERING) + FLOOR_IRON * floorPhosphorusOf(altered)
+    IRON_INPUT * (Math.max(0, land) / LAND_WEATHERING) +
+    VENT_IRON * Math.max(0, ridge) +
+    FLOOR_IRON * floorPhosphorusOf(altered)
   );
 }
 
@@ -511,7 +519,7 @@ function rootOf(phosphorus: number, linear: number): number {
 export function productionOf(
   phosphorus: number,
   oxygen: number,
-  weathering: Pick<Weathering, "land" | "altered" | "face">,
+  weathering: Pick<Weathering, "land" | "altered" | "ridge" | "face">,
 ): number {
   const faces = facesOf(weathering.face);
   const sent = phosphorus / faces;

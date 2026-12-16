@@ -44,6 +44,7 @@ export interface Breathing {
   dissolving?: number;
   silicate?: number;
   altered?: number;
+  ridge?: number;
   coming?: number;
   heated?: number;
   weathering?: ((oxygen: number) => number) | null;
@@ -78,6 +79,7 @@ export interface Breath {
   dissolving: number;
   silicate: number;
   altered: number;
+  ridge: number;
   coming: number;
   heated: number;
   weathered: number;
@@ -423,6 +425,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     dissolving: step.dissolving ?? 0,
     silicate: step.silicate ?? 0,
     altered: step.altered ?? 0,
+    ridge: step.ridge ?? 0,
     coming: step.coming ?? 0,
     heated,
     weathered,

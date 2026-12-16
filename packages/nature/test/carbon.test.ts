@@ -336,6 +336,7 @@ function tradeOf(size: number): Record<string, number> {
     carbonate: carbonateWeatheredOf(store, earthly()),
     organic: size * OXIDATIVE,
     altered: open.sea,
+    ridge: size,
     face,
   };
   return {

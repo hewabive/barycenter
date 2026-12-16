@@ -26,6 +26,8 @@ import {
   carriedOf,
   closedPartitionOf,
   DIOXIDE_WEIGHT,
+  EARTH_MELT,
+  EARTH_SEA,
   earthlyWash,
   type Hoarding,
   halfwayWash,
@@ -680,6 +682,7 @@ export function shaped(
     const laying = found === null ? start : halfwayWeathered({ ...start, sea: paced }, found);
     const altered = found === null ? paced : laying.sea;
     const lidded = !(step.renewed > 0);
+    const ridge = span > 0 && !lidded ? ((step.melted / span) * sea) / (EARTH_MELT * EARTH_SEA) : 0;
     const dissolving =
       carried === null || closed
         ? 0
@@ -711,6 +714,7 @@ export function shaped(
       dissolving,
       silicate: laying.land,
       altered,
+      ridge,
       coming,
       heated: span > 0 ? heated / span : 0,
       weathering:
@@ -729,7 +733,7 @@ export function shaped(
               oxygenic(
                 oxygen,
                 reducing,
-                { land: laying.land, carbonate: dissolving, organic, altered, face },
+                { land: laying.land, carbonate: dissolving, organic, altered, ridge, face },
                 sulfur,
                 oxide,
               ),
@@ -738,7 +742,7 @@ export function shaped(
           ? null
           : (oxygen: number, organic: number) =>
               oxideOf(
-                { land: laying.land, carbonate: dissolving, organic, altered, face },
+                { land: laying.land, carbonate: dissolving, organic, altered, ridge, face },
                 sharingFor(mass, radius)(oxygen).share / OXYGEN_NOW,
               ),
     });
