@@ -1,4 +1,4 @@
-Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 1285 declarations of 49 files it reaches, 4c4798d809ce27ac: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
+Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 1315 declarations of 49 files it reaches, 6694cc18eb41c0b2: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
 
 ## Score
 

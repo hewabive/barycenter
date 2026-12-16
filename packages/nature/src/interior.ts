@@ -72,18 +72,19 @@ interface Squeeze {
   slope: number;
 }
 
-interface Phase {
+interface Lazy {
+  table: Float64Array;
+  fill: ((index: number) => number) | null;
+  low: Float64Array | null;
+  high: Float64Array | null;
+  share: number;
+}
+
+interface Phase extends Lazy {
   matter: Matter;
   form: Form;
   from: number;
   unit: number;
-  table: Float64Array;
-  fill: ((index: number) => number) | null;
-}
-
-interface Lazy {
-  table: Float64Array;
-  fill: (index: number) => number;
 }
 
 interface Part {
@@ -261,15 +262,26 @@ function lazily(unit: number, most: number, curve: Curve): Lazy {
   return {
     table: new Float64Array(countOf(unit, most)).fill(Number.NaN),
     fill: (index) => curve(unit * Real.expm1(index / RATE)),
+    low: null,
+    high: null,
+    share: 0,
   };
 }
 
 function entryOf(phase: Phase, index: number): number {
   const value = phase.table[index];
-  if (!Number.isNaN(value) || phase.fill === null) {
+  if (!Number.isNaN(value)) {
     return value;
   }
-  const made = phase.fill(index);
+  const { low, high, fill } = phase;
+  let made: number;
+  if (low !== null && high !== null) {
+    made = Real.exp(low[index] + (high[index] - low[index]) * phase.share);
+  } else if (fill !== null) {
+    made = fill(index);
+  } else {
+    return value;
+  }
   phase.table[index] = made;
   return made;
 }
@@ -281,14 +293,25 @@ function read(phase: Phase, pressure: number): number {
   return low + (entryOf(phase, index + 1) - low) * (place - index);
 }
 
+function phaseOf(matter: Matter, form: Form, from: number, unit: number, lazy: Lazy): Phase {
+  const { table, fill, low, high, share } = lazy;
+  return { matter, form, from, unit, table, fill, low, high, share };
+}
+
 function solid(matter: Matter, form: Form, from: number, curve: Curve): Phase {
   const table = tabled(SOLID_UNIT, SOLID_MOST, curve);
-  return { matter, form, from, unit: SOLID_UNIT, table, fill: null };
+  return phaseOf(matter, form, from, SOLID_UNIT, {
+    table,
+    fill: null,
+    low: null,
+    high: null,
+    share: 0,
+  });
 }
 
 function blended(curve: Curve): Phase {
   const unit = SOLID_UNIT;
-  return { matter: "blend", form: "blend", from: 0, unit, ...lazily(unit, SOLID_MOST, curve) };
+  return phaseOf("blend", "blend", 0, unit, lazily(unit, SOLID_MOST, curve));
 }
 
 type Hard = "iron" | "rock" | "ice";
@@ -425,7 +448,10 @@ function adiabat(traced: Adiabats, unit: number, most: number, place: number): L
   const [low, high] = [rows[row], rows[row + 1]];
   return {
     table: new Float64Array(low.length).fill(Number.NaN),
-    fill: (index) => Real.exp(low[index] + (high[index] - low[index]) * (place - row)),
+    fill: null,
+    low,
+    high,
+    share: place - row,
   };
 }
 
@@ -453,8 +479,8 @@ function gaseous(own: number, lit: number, gravity: number): Air {
   const place = rowAt(HYDROGEN_ADIABATS, foot, shine(foot));
   const deep = adiabat(HYDROGEN_ADIABATS, GAS_UNIT, GAS_MOST, place);
   const phases: Phase[] = [
-    { matter: "gas", form: "stirred", from: foot > SKY ? foot : 0, unit: GAS_UNIT, ...deep },
-    { matter: "metal", form: "metal", from: METAL_FROM, unit: GAS_UNIT, ...deep },
+    phaseOf("gas", "stirred", foot > SKY ? foot : 0, GAS_UNIT, deep),
+    phaseOf("metal", "metal", METAL_FROM, GAS_UNIT, deep),
   ];
   const heat = (pascals: number) =>
     pascals < foot ? shine(pascals) : warmAt(HYDROGEN_ADIABATS, place, pascals);
@@ -469,7 +495,7 @@ function gaseous(own: number, lit: number, gravity: number): Air {
     (pascals) => (dense * (pascals / foot) * footing) / shine(Math.min(pascals, foot)),
   );
   return {
-    phases: [{ matter: "gas", form: "still", from: 0, unit: GAS_UNIT, ...thin }, ...phases],
+    phases: [phaseOf("gas", "still", 0, GAS_UNIT, thin), ...phases],
     skin: shine(SKY),
     heat,
   };
@@ -484,7 +510,7 @@ function steamed(joint: number, kelvin: number): Steam {
   const place = rowAt(WATER_ADIABATS, joint, kelvin);
   const water = adiabat(WATER_ADIABATS, SOLID_UNIT, SOLID_MOST, place);
   return {
-    phases: [{ matter: "ice", form: "water", from: 0, unit: SOLID_UNIT, ...water }],
+    phases: [phaseOf("ice", "water", 0, SOLID_UNIT, water)],
     heat: (pascals) => warmAt(WATER_ADIABATS, place, pascals),
   };
 }
@@ -536,6 +562,11 @@ interface Shot {
 const reached = new Float64Array(4);
 const standing = new Float64Array(5);
 
+function fourthOf(x: number): number {
+  const square = x * x;
+  return square * square;
+}
+
 function advance(now: Phase, centre: number, span: number): void {
   const depth = standing[0];
   const radius = standing[1];
@@ -546,29 +577,29 @@ function advance(now: Phase, centre: number, span: number): void {
   const far = depth + span;
   const middle = read(now, centre - half * half);
   const farDense = read(now, centre - far * far);
-  const swell1 = (2 * depth * Real.pow(radius, 2)) / (GRAVITY * mass * dense);
-  const gain1 = (8 * Math.PI * depth * Real.pow(radius, 4)) / (GRAVITY * mass);
+  const swell1 = (2 * depth * (radius * radius)) / (GRAVITY * mass * dense);
+  const gain1 = (8 * Math.PI * depth * fourthOf(radius)) / (GRAVITY * mass);
   const radius2 = radius + (span / 2) * swell1;
   const mass2 = mass + (span / 2) * gain1;
-  const swell2 = (2 * half * Real.pow(radius2, 2)) / (GRAVITY * mass2 * middle);
-  const gain2 = (8 * Math.PI * half * Real.pow(radius2, 4)) / (GRAVITY * mass2);
+  const swell2 = (2 * half * (radius2 * radius2)) / (GRAVITY * mass2 * middle);
+  const gain2 = (8 * Math.PI * half * fourthOf(radius2)) / (GRAVITY * mass2);
   const radius3 = radius + (span / 2) * swell2;
   const mass3 = mass + (span / 2) * gain2;
-  const swell3 = (2 * half * Real.pow(radius3, 2)) / (GRAVITY * mass3 * middle);
-  const gain3 = (8 * Math.PI * half * Real.pow(radius3, 4)) / (GRAVITY * mass3);
+  const swell3 = (2 * half * (radius3 * radius3)) / (GRAVITY * mass3 * middle);
+  const gain3 = (8 * Math.PI * half * fourthOf(radius3)) / (GRAVITY * mass3);
   const radius4 = radius + span * swell3;
   const mass4 = mass + span * gain3;
-  const swell4 = (2 * far * Real.pow(radius4, 2)) / (GRAVITY * mass4 * farDense);
-  const gain4 = (8 * Math.PI * far * Real.pow(radius4, 4)) / (GRAVITY * mass4);
+  const swell4 = (2 * far * (radius4 * radius4)) / (GRAVITY * mass4 * farDense);
+  const gain4 = (8 * Math.PI * far * fourthOf(radius4)) / (GRAVITY * mass4);
   reached[0] = radius + (span / 6) * (swell1 + 2 * swell2 + 2 * swell3 + swell4);
   reached[1] = mass + (span / 6) * (gain1 + 2 * gain2 + 2 * gain3 + gain4);
   reached[2] =
     turning +
     (span / 9) *
-      (gain1 * Real.pow(radius, 2) +
-        2 * gain2 * Real.pow(radius2, 2) +
-        2 * gain3 * Real.pow(radius3, 2) +
-        gain4 * Real.pow(radius4, 2));
+      (gain1 * (radius * radius) +
+        2 * gain2 * (radius2 * radius2) +
+        2 * gain3 * (radius3 * radius3) +
+        gain4 * (radius4 * radius4));
   reached[3] = farDense;
 }
 
@@ -610,7 +641,8 @@ function shot(centre: number, parts: Part[], top: number): Shot {
     standing[3] = turning;
     standing[4] = dense;
     advance(now, centre, span);
-    const high = centre - Real.pow(depth + span, 2);
+    const reaching = depth + span;
+    const high = centre - reaching * reaching;
     const held = (GRAVITY * reached[1] * reached[3]) / (high * reached[0]);
     if (now.matter === "gas" && high < LOOSE_UNDER && !(held >= LOOSE)) {
       break;

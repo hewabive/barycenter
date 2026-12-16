@@ -480,16 +480,40 @@ export function grainOpacityOf(
   return 0.1 * Math.max(dust, gas);
 }
 
-export function gasOpacityOf(pressure: number, heat: number): number {
-  const [c1, c2, c3, c4, c5, , c7] = FREEDMAN.low;
-  const [c8, c9, c10, c11, c12] = heat < FREEDMAN.switch ? FREEDMAN.cold : FREEDMAN.hot;
+const [
+  FREEDMAN_RISE,
+  FREEDMAN_FROM,
+  FREEDMAN_DIP,
+  FREEDMAN_SHIFT,
+  FREEDMAN_CENTRE,
+  ,
+  FREEDMAN_LOW,
+] = FREEDMAN.low;
+const FREEDMAN_SWITCH = FREEDMAN.switch;
+let opacityHeat = Number.NaN;
+let opacityRise = 0;
+let opacityBend = 0;
+let opacityHigh = 0;
+let opacitySlope = 0;
+
+function opacityHeatOf(heat: number): void {
+  const [c8, c9, c10, c11, c12] = heat < FREEDMAN_SWITCH ? FREEDMAN.cold : FREEDMAN.hot;
   const byHeat = Real.log10(heat);
+  opacityRise = FREEDMAN_RISE * Real.atan(byHeat - FREEDMAN_FROM);
+  opacityBend = Real.exp(Real.pow(byHeat - FREEDMAN_CENTRE, 2));
+  opacityHigh = c8 + c9 * byHeat + c10 * byHeat * byHeat;
+  opacitySlope = c11 + c12 * byHeat;
+  opacityHeat = heat;
+}
+
+export function gasOpacityOf(pressure: number, heat: number): number {
+  if (heat !== opacityHeat) {
+    opacityHeatOf(heat);
+  }
   const byPressure = Real.log10(pressure * 10);
   const low =
-    c1 * Real.atan(byHeat - c2) -
-    (c3 / (byPressure + c4)) * Real.exp(Real.pow(byHeat - c5, 2)) +
-    c7;
-  const high = c8 + c9 * byHeat + c10 * byHeat * byHeat + byPressure * (c11 + c12 * byHeat);
+    opacityRise - (FREEDMAN_DIP / (byPressure + FREEDMAN_SHIFT)) * opacityBend + FREEDMAN_LOW;
+  const high = opacityHigh + byPressure * opacitySlope;
   return 0.1 * (Real.pow(10, low) + Real.pow(10, high));
 }
 

@@ -268,11 +268,20 @@ const isotherm: Isotherm = {
   byDensity: new Float64Array(INVERSE * depths),
 };
 
-function invertedOf(from: Float64Array, to: Float64Array, out: Float64Array): number {
+const invertedCount = (from: Float64Array) =>
+  Math.min(INVERSE * depths, Math.ceil((from[depths - 1] - from[0]) / PRESSURE_STEP) + 2);
+
+function invertedOf(
+  from: Float64Array,
+  to: Float64Array,
+  out: Float64Array,
+  first: number,
+  until: number,
+  cursor: number,
+): number {
   const last = depths - 1;
-  const count = Math.min(INVERSE * depths, Math.ceil((from[last] - from[0]) / PRESSURE_STEP) + 2);
-  let at = 0;
-  for (let index = 0; index < count; index++) {
+  let at = cursor;
+  for (let index = first; index < until; index++) {
     const value = from[0] + index * PRESSURE_STEP;
     while (at < last - 1 && from[at + 1] <= value) {
       at++;
@@ -280,8 +289,13 @@ function invertedOf(from: Float64Array, to: Float64Array, out: Float64Array): nu
     const share = (value - from[at]) / (from[at + 1] - from[at]);
     out[index] = to[at] + share * (to[at + 1] - to[at]);
   }
-  return count;
+  return at;
 }
+
+let liftsFilled = 0;
+let liftsCursor = 0;
+let densitiesFilled = 0;
+let densitiesCursor = 0;
 
 function isothermAt(heat: number): Isotherm {
   if (heat === isotherm.heat) {
@@ -289,9 +303,12 @@ function isothermAt(heat: number): Isotherm {
   }
   blendedOf(heat, "lift");
   blendedOf(heat, "density");
-  const { lift, density, byLift, byDensity } = isotherm;
-  isotherm.lifts = invertedOf(lift, density, byLift.density);
-  isotherm.densities = invertedOf(density, lift, byDensity);
+  isotherm.lifts = invertedCount(isotherm.lift);
+  isotherm.densities = invertedCount(isotherm.density);
+  liftsFilled = 0;
+  liftsCursor = 0;
+  densitiesFilled = 0;
+  densitiesCursor = 0;
   isotherm.heat = heat;
   return isotherm;
 }
@@ -299,7 +316,8 @@ function isothermAt(heat: number): Isotherm {
 function worthOf(curve: Isotherm): Isotherm {
   if (curve.worthHeat !== curve.heat) {
     blendedOf(curve.heat, "energy");
-    invertedOf(curve.lift, curve.energy, curve.byLift.energy);
+    const count = invertedCount(curve.lift);
+    invertedOf(curve.lift, curve.energy, curve.byLift.energy, 0, count, 0);
     curve.worthHeat = curve.heat;
   }
   return curve;
@@ -320,23 +338,71 @@ function blendedOf(heat: number, key: keyof Isotherms): void {
   }
 }
 
-function readAlong(values: Float64Array, count: number, from: number, value: number): number {
-  const place = Math.min(count - 1.000001, Math.max(0, (value - from) / PRESSURE_STEP));
-  const at = Math.floor(place);
+const lowestOf = (count: number, from: number, value: number) =>
+  Math.floor(Math.min(count - 1.000001, Math.max(0, (value - from) / PRESSURE_STEP)));
+
+function readAt(values: Float64Array, at: number, from: number, value: number): number {
   const slope = (values[at + 1] - values[at]) / PRESSURE_STEP;
   return values[at] + (value - from - at * PRESSURE_STEP) * slope;
 }
 
-const densityAt = (curve: Isotherm, lift: number) =>
-  readAlong(curve.byLift.density, curve.lifts, curve.lift[0], lift);
-const energyAt = (curve: Isotherm, lift: number) =>
-  readAlong(curve.byLift.energy, curve.lifts, curve.lift[0], lift);
-const liftAt = (curve: Isotherm, density: number) =>
-  readAlong(curve.byDensity, curve.densities, curve.density[0], density);
+const AHEAD = 32;
 
-function thinnedOf(curve: Isotherm, dense: number, deep: number): number {
-  const top = liftAt(curve, dense);
-  return dense + densityAt(curve, top - deep) - densityAt(curve, top);
+function densityAt(curve: Isotherm, lift: number): number {
+  const from = curve.lift[0];
+  const at = lowestOf(curve.lifts, from, lift);
+  if (at + 2 > liftsFilled) {
+    const until = Math.min(curve.lifts, at + 2 + AHEAD);
+    const out = curve.byLift.density;
+    liftsCursor = invertedOf(curve.lift, curve.density, out, liftsFilled, until, liftsCursor);
+    liftsFilled = until;
+  }
+  return readAt(curve.byLift.density, at, from, lift);
+}
+
+const energyAt = (curve: Isotherm, lift: number) =>
+  readAt(curve.byLift.energy, lowestOf(curve.lifts, curve.lift[0], lift), curve.lift[0], lift);
+
+function liftAt(curve: Isotherm, density: number): number {
+  const from = curve.density[0];
+  const at = lowestOf(curve.densities, from, density);
+  if (at + 2 > densitiesFilled) {
+    const until = Math.min(curve.densities, at + 2 + AHEAD);
+    const out = curve.byDensity;
+    densitiesCursor = invertedOf(
+      curve.density,
+      curve.lift,
+      out,
+      densitiesFilled,
+      until,
+      densitiesCursor,
+    );
+    densitiesFilled = until;
+  }
+  return readAt(curve.byDensity, at, from, density);
+}
+
+let toppedHeat = Number.NaN;
+let toppedDensity = Number.NaN;
+let toppedDense = 0;
+let toppedLift = 0;
+let toppedBase = 0;
+let toppedFloor = Number.NaN;
+
+function toppedAt(curve: Isotherm, density: number): void {
+  if (curve.heat !== toppedHeat || density !== toppedDensity) {
+    toppedDense = Real.log(density);
+    toppedLift = liftAt(curve, toppedDense);
+    toppedBase = densityAt(curve, toppedLift);
+    toppedFloor = Number.NaN;
+    toppedHeat = curve.heat;
+    toppedDensity = density;
+  }
+}
+
+function thinnedOf(curve: Isotherm, density: number, deep: number): number {
+  toppedAt(curve, density);
+  return toppedDense + densityAt(curve, toppedLift - deep) - toppedBase;
 }
 
 function layerOf(
@@ -349,9 +415,10 @@ function layerOf(
   worthy = false,
 ): Layer {
   const deep = bondi * (1 / reach - 1 / outer);
-  const dense = Real.log(density);
-  const top = liftAt(curve, dense);
-  const base = densityAt(curve, top);
+  toppedAt(curve, density);
+  const dense = toppedDense;
+  const top = toppedLift;
+  const base = toppedBase;
   out.held = dense + densityAt(curve, top - Math.max(0, deep)) - base;
   out.energy = Number.NaN;
   if (!(deep > 0)) {
@@ -359,7 +426,10 @@ function layerOf(
     out.energy = 0;
     return out;
   }
-  const span = Math.min(deep, top - liftAt(curve, base - DEEP));
+  if (Number.isNaN(toppedFloor)) {
+    toppedFloor = liftAt(curve, base - DEEP);
+  }
+  const span = Math.min(deep, top - toppedFloor);
   let sum = 0;
   for (let at = 0; at < SPOTS.length; at++) {
     const place = 1 / (1 / reach - (span * SPOTS[at]) / bondi);
@@ -418,7 +488,9 @@ function fillTo(row: Row, at: number): void {
   const { low, share } = row;
   const until = Math.min(columns, at + 8);
   for (let index = row.filled; index < until; index++) {
-    const [thin, light, worth] = [pressure[low + index], lift[low + index], energy[low + index]];
+    const thin = pressure[low + index];
+    const light = lift[low + index];
+    const worth = energy[low + index];
     row.pressure[index] = thin + share * (pressure[low + columns + index] - thin);
     row.lift[index] = light + share * (lift[low + columns + index] - light);
     row.energy[index] = worth + share * (energy[low + columns + index] - worth);
@@ -643,7 +715,7 @@ export function boiledOf(body: Wrapped, boiling: Boiling): Boiled {
   const layer: Layer = { mass: 0, held: 0, energy: 0 };
   const curveOf = () => isothermAt(around.heat);
   const logHeldAt = (reach: number, mass: number, outer: number) =>
-    thinnedOf(curveOf(), Real.log(row.top.density), bondiOf(mass) * (1 / reach - 1 / outer));
+    thinnedOf(curveOf(), row.top.density, bondiOf(mass) * (1 / reach - 1 / outer));
   const heldAt = (reach: number, mass: number, outer: number) =>
     Real.exp(logHeldAt(reach, mass, outer));
   const wholeAt = (reach: number, mass: number, outer: number) =>

@@ -446,19 +446,41 @@ export function envelopeTermsOf(
   };
 }
 
+const [, COOLING_BY_CORE, COOLING_FALL] = ENVELOPE.cooling;
+const [, CONTRACTING_BY_CORE, CONTRACTING_RISE] = ENVELOPE.contracting;
+const ENVELOPE_LEAST = ENVELOPE.least;
+const ENVELOPE_SHARE = ENVELOPE.share;
+const ENVELOPE_SOLIDS = ENVELOPE.solids;
+
+function grownRateOf(
+  cooled: number,
+  contracted: number,
+  envelope: number,
+  core: number,
+  solids: number,
+  held: number,
+): number {
+  const share = Math.max(envelope, ENVELOPE_LEAST * core) / core;
+  const radiated =
+    cooled * Real.pow(share / ENVELOPE_SHARE, -COOLING_FALL) +
+    contracted * Real.pow(share, CONTRACTING_RISE);
+  return Math.min((radiated - solids) / ENVELOPE_SOLIDS, held);
+}
+
 export function envelopeRateOf(terms: EnvelopeTerms, envelope: number, core = terms.core): number {
   const { cooling, contracting, solids, held } = terms;
   if (!(cooling > 0) || !(core > 0)) {
     return 0;
   }
   const grown = core / terms.core;
-  const share = Math.max(envelope, ENVELOPE.least * core) / core;
-  const [, byCore, fall] = ENVELOPE.cooling;
-  const [, byCoreHigh, rise] = ENVELOPE.contracting;
-  const radiated =
-    cooling * Real.pow(grown, byCore) * Real.pow(share / ENVELOPE.share, -fall) +
-    contracting * Real.pow(grown, byCoreHigh) * Real.pow(share, rise);
-  return Math.min((radiated - solids) / ENVELOPE.solids, held);
+  return grownRateOf(
+    cooling * Real.pow(grown, COOLING_BY_CORE),
+    contracting * Real.pow(grown, CONTRACTING_BY_CORE),
+    envelope,
+    core,
+    solids,
+    held,
+  );
 }
 
 export function envelopeAfterOf(
@@ -473,9 +495,13 @@ export function envelopeAfterOf(
     return envelope;
   }
   const most = from + span * Math.max(0, terms.held);
+  const grown = core / terms.core;
+  const cooled = terms.cooling * Real.pow(grown, COOLING_BY_CORE);
+  const contracted = terms.contracting * Real.pow(grown, CONTRACTING_BY_CORE);
+  const { solids, held } = terms;
   const missOf = (level: number) => {
     const mass = Real.exp(level);
-    return mass - from - span * envelopeRateOf(terms, mass, core);
+    return mass - from - span * grownRateOf(cooled, contracted, mass, core, solids, held);
   };
   const start = Real.log(from);
   let [low, high] = [start, start];
