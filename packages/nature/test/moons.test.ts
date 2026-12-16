@@ -33,6 +33,7 @@ import { formed } from "../src/shaped.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
 import { bornAt, type Course } from "../src/water.ts";
+import { type Example, examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const MILLION = 1e6 * YEAR;
@@ -381,26 +382,23 @@ const litMoons = (seed: number) => {
   });
 };
 
+const litOf = ({ body, system, label }: Example) => {
+  const host = system.bodies.find(({ id }) => id === body.parent);
+  assert.ok(host !== undefined, label);
+  const { physics } = body;
+  const share = (host.physics.radius / physics.orbit) ** 2;
+  const gets = physics.light - host.physics.light;
+  const slack = keptOf(physics.light) + keptOf(host.physics.light);
+  return { host: host.physics, share, gets, slack };
+};
+
 test("a moon of a planet under steam gets no more than what leaves the top of its planet's air", () => {
-  const hidden: string[] = [];
-  for (const seed of [13, 53, 85, 100, 105, 108]) {
-    for (const { name, host, share, gets, slack } of litMoons(seed)) {
-      if (host.limb === undefined) {
-        continue;
-      }
-      assert.ok(host.radiant !== undefined, `${name}: its planet sends out nothing`);
-      const sent = givenOff(host.radiant) * share;
-      assert.ok(gets <= sent + slack, `${name} gets ${gets} W/m² where its planet sends ${sent}`);
-      if (givenOff(host.heat) > 100 * givenOff(host.radiant)) {
-        hidden.push(name);
-      }
-    }
-  }
-  for (const name of ["Nomia", "Olmir", "Sumix", "Olral", "Vilir", "Nomix", "Vishas"]) {
-    assert.ok(
-      hidden.includes(name),
-      `${name} circles a ground a hundred times brighter than its top`,
-    );
+  for (const example of [...examplesOf("underSteam"), ...examplesOf("hiddenUnderSteam")]) {
+    const { label } = example;
+    const { host, share, gets, slack } = litOf(example);
+    assert.ok(host.radiant !== undefined, `${label}: its planet sends out nothing`);
+    const sent = givenOff(host.radiant) * share;
+    assert.ok(gets <= sent + slack, `${label} gets ${gets} W/m² where its planet sends ${sent}`);
   }
 });
 
@@ -433,10 +431,12 @@ test("a moon of a planet without air is lit by its planet's ground", () => {
 });
 
 test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", {
-  todo: "Zeshath of seed 12 gets 0.54 of what the ground of Olon gives at 17.9 K, a heat its interior holds; moons of such planets get 0.54 to 3.5 of it over seeds 1 to 120: issue #391, moons.md, Known wrong",
+  todo: "moons of planets without air whose interior holds their heat get 0.54 to 3.5 of what their ground gives: issue #391, moons.md, Known wrong",
 }, () => {
-  const zeshath = litMoons(12).find(({ name }) => name === "Zeshath");
-  assert.ok(zeshath !== undefined && zeshath.host.air === 0);
-  const ground = givenOff(zeshath.host.heat) * zeshath.share;
-  assert.ok(Math.abs(zeshath.gets - ground) <= zeshath.slack + 1e-4 * ground);
+  for (const example of examplesOf("innerLit")) {
+    const { label } = example;
+    const { host, share, gets, slack } = litOf(example);
+    const ground = givenOff(host.heat) * share;
+    assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${label} ${gets} for ${ground}`);
+  }
 });

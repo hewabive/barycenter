@@ -38,7 +38,7 @@ Tests: `packages/nature/test/water.test.ts`, `past.test.ts`; gate `solar`, `venu
 
 ## How close is close enough
 
-In `water.test.ts` by the start of its test's name: "steam is held where a wind": 34.6 ± 0.1, the wind's within 12 percent at 260 to 350 K, eight bodies. "the water of a solid body": 10^-4 of its water at every age. "steam stays with a body": ten named worlds. "a sea and the cloud": at most 2 turns in a row.
+In `water.test.ts` by the start of its test's name: "steam is held where a wind": 34.6 ± 0.1, the wind's within 12 percent at 260 to 350 K, eight bodies. "the water of a solid body": 10^-4 of its water at every age. "steam stays with a body": the ten worlds its pick finds, two to each half decade of light. "a sea and the cloud": at most 2 turns in a row.
 
 Gate `venus` "free 3.36 oceans": 690 to 780 K, 70 to 115 bar of CO2; `solar` "Earth lifeless" 285 to 325 K; airless rows. `KEPT_FROZEN` is held only by these rows. No test: exchange, still lid (E7), dwarfs (E8), a giant's moons (E3).
 

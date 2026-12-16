@@ -1,0 +1,132 @@
+import { type Body, type Plan, type Sketch, starborn } from "../src/index.ts";
+import { wrapped } from "../src/interior.ts";
+import {
+  BOLTZMANN,
+  classOf,
+  DALTON,
+  escapeOf,
+  givenOff,
+  ICE_DENSE,
+  MELTING,
+  RADIATION,
+} from "../src/physics.ts";
+import { GASES, type Surface } from "../src/types.ts";
+
+export interface Pick {
+  plan: Plan;
+  most: number;
+  count: number;
+  where: (body: Body, system: Sketch) => boolean;
+  rungOf?: (body: Body) => number;
+  rungs?: number;
+}
+
+const STEAM = 18.015 * DALTON;
+const WATER = GASES.indexOf("water");
+const STEAM_BOUND = 34;
+const RUNAWAY_PAST = 1800;
+const DEEP = 10;
+const STEAMY = 300;
+const STEAM_WORLD = "steam world";
+const HIDDEN = 100;
+const RUNGS = 5;
+
+const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
+
+const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
+
+const brightOf = ({ physics }: Body) => (physics.light / (4 * RADIATION)) ** 0.25;
+
+const boundOf = (body: Body) =>
+  (escapeOf(body.physics.mass, body.physics.radius) ** 2 * STEAM) /
+  (2 * BOLTZMANN * brightOf(body));
+
+const layerOf = ({ physics }: Body) =>
+  (physics.ice * physics.mass - (physics.vent?.held ?? 0)) /
+  (ICE_DENSE * 4 * Math.PI * physics.radius ** 2);
+
+const steamy = ({ sea, air, gases, heat }: Surface) =>
+  !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
+
+const hostOf = (body: Body, { bodies }: Sketch) => bodies.find(({ id }) => id === body.parent);
+
+const litMoon = (body: Body, system: Sketch) => {
+  const host = hostOf(body, system);
+  return host !== undefined && host.physics.glow === 0 && body.physics.glow === 0;
+};
+
+const airless = (body: Body, system: Sketch) => {
+  const host = hostOf(body, system);
+  return litMoon(body, system) && host?.physics.air === 0;
+};
+
+const warmWithin = (body: Body, system: Sketch) => {
+  const host = hostOf(body, system);
+  return host !== undefined && givenOff(host.physics.heat) > 2 * givenOff(brightOf(host));
+};
+
+export function steamStepOf(body: Body): Surface {
+  const steps = pastOf(body).filter(steamy);
+  return steps[Math.floor(steps.length / 2)];
+}
+
+export const PICKS = {
+  steamBound: {
+    plan: { star: null },
+    most: 400,
+    count: 2,
+    rungs: RUNGS,
+    where: (body) =>
+      solid(body) &&
+      body.physics.light > RUNAWAY_PAST &&
+      boundOf(body) > STEAM_BOUND &&
+      layerOf(body) > DEEP,
+    rungOf: (body) =>
+      Math.min(RUNGS - 1, Math.floor(2 * Math.log10(body.physics.light / RUNAWAY_PAST))),
+  },
+  clouded: {
+    plan: { star: null },
+    most: 300,
+    count: 3,
+    where: (body) =>
+      solid(body) &&
+      pastOf(body).some(({ flooded }) => flooded > 0) &&
+      pastOf(body).filter(({ open }) => open > 0).length > 2,
+  },
+  steamPast: {
+    plan: { star: null },
+    most: 1000,
+    count: 4,
+    where: (body) =>
+      solid(body) && classOf(body.physics) === STEAM_WORLD && pastOf(body).some(steamy),
+  },
+  underSteam: {
+    plan: { star: null },
+    most: 300,
+    count: 12,
+    where: (body, system) =>
+      litMoon(body, system) && hostOf(body, system)?.physics.limb !== undefined,
+  },
+  hiddenUnderSteam: {
+    plan: { star: null },
+    most: 300,
+    count: 7,
+    where: (body, system) => {
+      const host = hostOf(body, system)?.physics;
+      return (
+        litMoon(body, system) &&
+        host?.limb !== undefined &&
+        host.radiant !== undefined &&
+        givenOff(host.heat) > HIDDEN * givenOff(host.radiant)
+      );
+    },
+  },
+  innerLit: {
+    plan: { star: null },
+    most: 300,
+    count: 3,
+    where: (body, system) => airless(body, system) && warmWithin(body, system),
+  },
+} satisfies Record<string, Pick>;
+
+export type Picked = keyof typeof PICKS;

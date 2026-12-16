@@ -38,6 +38,8 @@ import {
   warmedGround,
 } from "../src/steam.ts";
 import { GASES, type Gas, type Surface } from "../src/types.ts";
+import { examplesOf } from "./examples.ts";
+import { steamStepOf } from "./picks.ts";
 
 const BAR = 1e5;
 const EARTH_PULL = 9.81;
@@ -658,23 +660,13 @@ test("the water of a world that ran away after it froze warms by what its rock g
 });
 
 test("a step of the past of a steam world is what the world read at that time is", () => {
-  for (const [seed, name, gigayears] of [
-    [583, "Rilis", 0.1],
-    [12, "Oltua", 3.162],
-    [845, "Ketur", 0.75],
-    [995, "Rimix", 0.562],
-  ] as const) {
-    const bodyAt = (age?: number) => {
-      const system = sketchSystem(seed, age === undefined ? { star: null } : { star: null, age });
-      const body = system.bodies.find((one) => one.name === name);
-      assert.ok(body);
-      return body.physics;
-    };
-    const apart = ({ since }: Surface) => Math.abs(since - gigayears * GIGAYEAR);
-    const past = bodyAt().vent?.past ?? [];
-    const step = past.reduce((near, one) => (apart(one) < apart(near) ? one : near));
-    const read = bodyAt(step.since);
-    const said = `${name} ${step.heat} ${read.heat}, ${step.air} ${read.air}`;
+  for (const { seed, name, body, label } of examplesOf("steamPast")) {
+    const step = steamStepOf(body);
+    const read = sketchSystem(seed, { star: null, age: step.since }).bodies.find(
+      (one) => one.name === name,
+    )?.physics;
+    assert.ok(read !== undefined, `${label} at ${step.since / GIGAYEAR}`);
+    const said = `${label} ${step.heat} ${read.heat}, ${step.air} ${read.air}`;
     assert.ok(Math.abs(read.heat / step.heat - 1) < 2e-3, said);
     assert.ok(Math.abs(read.air / step.air - 1) < 5e-3, said);
   }

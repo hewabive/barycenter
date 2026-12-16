@@ -24,6 +24,7 @@ import {
 import type { Body, Physics } from "../src/types.ts";
 import { iceVaporOf, WATER_TRIPLE, waterVapor } from "../src/vapor.ts";
 import { BARE_ICE } from "../src/water.ts";
+import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const STEAM = 18.015 * DALTON;
@@ -141,24 +142,8 @@ test("the water of a solid body is in its rock, outside it or lost, at every age
   assert.ok(dry > 15, `${dry} bodies too light for steam`);
 });
 
-const ONCE_BARE: [seed: number, name: string, light: number][] = [
-  [204, "Elveis", 1836],
-  [37, "Vishan", 3638],
-  [204, "Oltuon", 5166],
-  [294, "Moshax", 7633],
-  [38, "Arveth", 8543],
-  [236, "Hadox", 9331],
-  [124, "Oll", 17480],
-  [294, "Zelil", 27990],
-  [7, "Hasham", 60730],
-  [34, "Tadom", 205220],
-];
-
 test("steam stays with a body that binds it, however hot the top of its air", () => {
-  for (const [seed, name, light] of ONCE_BARE) {
-    const body = sketched(seed, { star: null }).bodies.find((each) => each.name === name);
-    const label = `seed ${seed}, ${name}`;
-    assert.ok(body !== undefined && Math.abs(body.physics.light / light - 1) < 0.01, label);
+  for (const { body, label } of examplesOf("steamBound")) {
     const { physics } = body;
     assert.equal(classOf(physics), "steam world", label);
     const steam = shareOf(physics, "water") * physics.air;
@@ -167,16 +152,9 @@ test("steam stays with a body that binds it, however hot the top of its air", ()
   }
 });
 
-const ONCE_ALTERNATING: [seed: number, name: string][] = [
-  [25, "Oltul"],
-  [156, "Tarar"],
-  [169, "Arlin"],
-];
-
 test("a sea and the cloud over it are found together and do not come and go by turns", () => {
-  for (const [seed, name] of ONCE_ALTERNATING) {
-    const { bodies } = sketched(seed, { star: null });
-    const past = bodies.find((body) => body.name === name)?.physics.vent?.past ?? [];
+  for (const { body, label } of examplesOf("clouded")) {
+    const past = body.physics.vent?.past ?? [];
     let turns = 0;
     let most = 0;
     past.forEach(({ open, flooded }, at) => {
@@ -186,7 +164,6 @@ test("a sea and the cloud over it are found together and do not come and go by t
       turns = turned ? turns + 1 : 0;
       most = Math.max(most, turns);
     });
-    assert.ok(past.filter(({ open }) => open > 0).length > 2, `seed ${seed}, ${name}`);
-    assert.ok(most < 3, `seed ${seed}, ${name} turns ${most} times in a row`);
+    assert.ok(most < 3, `${label} turns ${most} times in a row`);
   }
 });

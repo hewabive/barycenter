@@ -1,0 +1,43 @@
+{
+  "head": "6d8f6d1ca2cb7e56",
+  "picks": {
+    "steamBound": [
+      [6, "Oldom"],
+      [7, "Hasham"],
+      [7, "Ketun"],
+      [8, "Ell"],
+      [10, "Oldoth"],
+      [11, "Tadom"],
+      [11, "Moves"],
+      [14, "Zem"],
+      [14, "Arlir"],
+      [21, "Olmix"]
+    ],
+    "clouded": [[2, "Sudois"], [25, "Oltul"], [37, "Vishan"]],
+    "steamPast": [[12, "Oltua"], [13, "Tavel"], [13, "Morax"], [14, "Zem"]],
+    "underSteam": [
+      [13, "Nomia"],
+      [34, "Sulin"],
+      [34, "Ellir"],
+      [34, "Sul"],
+      [34, "Oltun"],
+      [34, "Nodoth"],
+      [34, "Moshar"],
+      [53, "Olmir"],
+      [72, "Rivex"],
+      [72, "Nomia"],
+      [72, "Momim"],
+      [72, "Nodoth"]
+    ],
+    "hiddenUnderSteam": [
+      [13, "Nomia"],
+      [34, "Sulin"],
+      [34, "Ellir"],
+      [34, "Sul"],
+      [34, "Oltun"],
+      [53, "Olmir"],
+      [72, "Nomia"]
+    ],
+    "innerLit": [[1, "Olmion"], [2, "Sutur"], [3, "Morath"]]
+  }
+}

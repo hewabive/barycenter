@@ -17,6 +17,7 @@
     "census": "node bin/census.ts",
     "forming": "node bin/forming.ts",
     "solar": "node bin/solar.ts",
+    "examples": "node bin/examples.ts",
     "engines": "node bin/engines.ts"
   }
 }
