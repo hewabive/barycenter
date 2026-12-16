@@ -1,5 +1,5 @@
 {
-  "head": "de8a3574059baa2a",
+  "head": "6bbbeffb1927481d",
   "picks": {
     "steamBound": [
       [6, "Oldom"],
@@ -39,6 +39,8 @@
       [72, "Momim"]
     ],
     "frozenFromLife": [[236, "Olmir"], [236, "Kevem"], [254, "Viven"]],
+    "buriedFrozen": [[116, "Nox"]],
+    "moonHeld": [[39, "Tados"], [177, "Rimia"]],
     "polarCapped": [[757, "Nodol"]],
     "bare": [[1, "Keras"]],
     "eyed": [[2, "Ritul"]],

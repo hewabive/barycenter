@@ -101,8 +101,7 @@ const ROOMY = [8, 10];
 const WEDGE_MOST = 0.75;
 const SPREAD_MOST = 3;
 const PLANET_LEAST = 1e-3 * EARTH_MASS;
-const MODULE_STARS = [0.1, 2];
-const MODULE_ALONE = 5;
+const MODULE_STARS = [0.1, 5];
 const RUNS_KEPT = 16;
 const PARSEC = 3.0857e16;
 const JACOBI = [1.7 * PARSEC, 2 * SUN_MASS];
@@ -1087,8 +1086,8 @@ export function* layoutOf(
   from: LaidFrom = "process",
 ): Generator<Placed, Zoning, number> {
   const suns = zone.centre.mass / SUN_MASS;
-  const reach = zone.pair ? MODULE_STARS[1] : MODULE_ALONE;
-  const served = from === "process" && suns >= MODULE_STARS[0] && suns <= reach;
+  const heaviest = Math.max(...zone.stars) / SUN_MASS;
+  const served = from === "process" && suns >= MODULE_STARS[0] && heaviest <= MODULE_STARS[1];
   const layout = served
     ? yield* moduleOf(zone, dice, prime, detail)
     : yield* layerOf(zone, dice, prime, detail, from);

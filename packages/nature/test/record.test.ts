@@ -37,6 +37,7 @@ import { sweptOf, swung } from "../src/swings.ts";
 import { recordFor } from "../src/system.ts";
 import { type Body, GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
+import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const AGE = 4.5 * GIGAYEAR;
@@ -319,7 +320,11 @@ test("the record of a body at its age is the body as it is made", () => {
 test("a body is shown with the day its record gives at its age, the day its climate reads", () => {
   const apart = { spun: 0, held: 0, paired: 0 };
   let moved = 0;
-  for (let seed = 31; seed <= 70; seed++) {
+  const seeds = new Set([
+    ...Array.from({ length: 40 }, (_, at) => at + 31),
+    ...examplesOf("moonHeld").map(({ seed }) => seed),
+  ]);
+  for (const seed of seeds) {
     for (const years of [null, 5e7, 2e9, 9e9]) {
       const plan = { star: null, ...(years && { age: years * YEAR }) };
       const system = sketched(seed, plan);

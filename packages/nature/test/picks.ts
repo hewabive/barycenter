@@ -36,11 +36,35 @@ const HIDDEN = 100;
 const RUNGS = 5;
 const SMALL_CAPS = 0.1;
 const EYE_ICE = 0.5;
-const MODULE_REACH = { least: 0.1, group: 2, alone: 5 };
+const MODULE_REACH = { least: 0.1, most: 5 };
 
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 
 const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
+
+const BURIED_STEPS = 10;
+
+const buriedSteps = (body: Body) => {
+  const past = pastOf(body);
+  const formed = past.findIndex(({ stores }) => stores.some(({ phase }) => phase === "clathrate"));
+  return formed < 0 ? 0 : past.length - formed;
+};
+
+const MOON_LOSS = 1e-4;
+
+const moonHeld = (body: Body, { bodies }: Sketch) => {
+  const { parent, physics, shared } = body;
+  if (
+    parent === null ||
+    shared !== null ||
+    starborn(physics) ||
+    !starborn(bodies[parent].physics)
+  ) {
+    return false;
+  }
+  const lead = bodies.find((moon) => moon.parent === body.id && moon.physics.year === physics.day);
+  return lead !== undefined && lead.physics.lost / lead.physics.mass < MOON_LOSS;
+};
 
 const brightOf = ({ physics }: Body) => (physics.light / (4 * RADIATION)) ** 0.25;
 
@@ -56,13 +80,13 @@ const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
 
 const outsideModule = (system: Sketch) => {
-  const zones = zonesOf(system).map(({ pair, centre }) => ({ pair, suns: centre.mass / SUN_MASS }));
+  const zones = zonesOf(system).map(({ centre, stars }) => ({
+    suns: centre.mass / SUN_MASS,
+    heaviest: Math.max(...stars) / SUN_MASS,
+  }));
   return (
-    zones.some(({ suns }) => suns > MODULE_REACH.group) &&
-    zones.every(
-      ({ pair, suns }) =>
-        suns < MODULE_REACH.least || suns > (pair ? MODULE_REACH.group : MODULE_REACH.alone),
-    )
+    zones.some(({ heaviest }) => heaviest > MODULE_REACH.most) &&
+    zones.every(({ suns, heaviest }) => suns < MODULE_REACH.least || heaviest > MODULE_REACH.most)
   );
 };
 
@@ -177,6 +201,19 @@ export const PICKS = {
       const since = body.physics.biota?.since ?? null;
       return since !== null && darkSince(pastOf(body), since);
     },
+  },
+  buriedFrozen: {
+    plan: { star: null },
+    most: 1000,
+    count: 1,
+    where: (body) =>
+      solid(body) && body.physics.bands?.open === 0 && buriedSteps(body) > BURIED_STEPS,
+  },
+  moonHeld: {
+    plan: { star: null },
+    most: 1000,
+    count: 2,
+    where: moonHeld,
   },
   polarCapped: {
     plan: { star: null },

@@ -360,9 +360,10 @@ test("the empirical layout lays the giants of stars of every mass in AU, the pro
         }
       }
       if (suns > 2) {
-        const group = groupOf(seed, [suns - 1, 1]);
+        const group = groupOf(seed, [3 * suns, 1]);
         const [low, high] = span(Math.sqrt(group.centre.glow / SUN_GLOW) * ASTRONOMICAL_UNIT);
         for (const { kind, orbit } of placedIn(group, seed, "process")) {
+          assert.ok(kind !== "module", where);
           assert.ok(kind !== "giant" || (orbit >= low && orbit < high), where);
         }
       }

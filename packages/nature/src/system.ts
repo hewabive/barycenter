@@ -348,6 +348,7 @@ export interface Zoned {
   by: "module" | "layer";
   pair: boolean;
   centre: { mass: number; orbit: number };
+  stars: number[];
   companion: number | null;
   free: Freed;
   ledger: Ledger | null;
@@ -1372,7 +1373,7 @@ function laid(world: number, plan: Plan): Laid {
   let trojans = rare.next() < TROJAN_PLANETS;
 
   const laidZones: Array<
-    Pick<Zoned, "pair" | "centre" | "companion"> & { id: number; layout: Zoning }
+    Pick<Zoned, "pair" | "centre" | "stars" | "companion"> & { id: number; layout: Zoning }
   > = [];
   const lay = (zone: Zone): { belts: Disk[]; row: Row[] } => {
     const star = zone.centre;
@@ -2655,7 +2656,8 @@ function laid(world: number, plan: Plan): Laid {
     }
     const layout = placing.value;
     const centre = { mass: star.mass, orbit: star.orbit };
-    laidZones.push({ id: zone.around, pair: zone.pair, centre, companion: zone.companion, layout });
+    const { pair, stars, companion } = zone;
+    laidZones.push({ id: zone.around, pair, centre, stars, companion, layout });
     zone.scattered = layout.scattered;
     for (const at of layout.belted) {
       belted.add(row[at].draft);
@@ -4160,11 +4162,12 @@ function laid(world: number, plan: Plan): Laid {
     heat: trim(heat),
     forced: finished[near].physics.stretch,
   }));
-  const zones = laidZones.map(({ id, pair, centre, companion, layout }) => ({
+  const zones = laidZones.map(({ id, pair, centre, stars, companion, layout }) => ({
     star: names[id],
     by: layout.by,
     pair,
     centre,
+    stars,
     companion,
     free: layout.free,
     ledger: layout.ledger,

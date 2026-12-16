@@ -12,7 +12,6 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   fledApart,
-  GIGAYEAR,
   gravityOf,
   SUN_HEAT,
   stocked,
@@ -20,7 +19,6 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { sealedUnder } from "../src/stores.ts";
-import { sketchSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Store } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
@@ -594,19 +592,17 @@ test("a body under the light of a Sun at 1 AU keeps no store", () => {
 });
 
 test("what a frozen world buried stays below", () => {
-  const named = (seed: number, name: string, age?: number) => {
-    const found = sketchSystem(seed, {
-      star: null,
-      ...(age === undefined ? {} : { age: age * GIGAYEAR }),
-    }).bodies.find((each) => each.name === name && each.physics.vent !== undefined);
-    assert.ok(found?.physics.vent !== undefined && found.physics.bands !== undefined, name);
-    return { physics: found.physics, past: found.physics.vent.past, bands: found.physics.bands };
-  };
   const buriedIn = (stores: Store[]) =>
     stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
-  const frozen = named(336, "Eldoon");
-  const formed = frozen.past.findIndex((step) => buriedIn(step.stores) > 0);
-  const buried = frozen.past.slice(formed).map((step) => buriedIn(step.stores));
-  assert.ok(formed > 0 && buried.length > 10 && Math.min(...buried) > 1e6, `${buried.length}`);
-  assert.equal(frozen.bands.open, 0);
+  for (const { body, label } of examplesOf("buriedFrozen")) {
+    const { bands, vent } = body.physics;
+    assert.ok(vent !== undefined && bands !== undefined, label);
+    const formed = vent.past.findIndex((step) => buriedIn(step.stores) > 0);
+    const buried = vent.past.slice(formed).map((step) => buriedIn(step.stores));
+    assert.ok(
+      formed > 0 && buried.length > 10 && Math.min(...buried) > 1e6,
+      `${label}: ${buried.length}`,
+    );
+    assert.equal(bands.open, 0, label);
+  }
 });

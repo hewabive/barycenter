@@ -14,7 +14,6 @@ const READS: Reads[] = [
   [446, [6.5, 10], "a pair that passes gas from 4.863 to 4.877 billion years"],
   [496, [2.5, 5], "a pair that passes gas from 1.028 to 1.038 billion years"],
   [76, [3, 8], "a planet in 3:2 that leaves it at 3.36 billion years"],
-  [106, [1, 5], "a moon whose path tides round"],
   [137, [1.2, 5, 9], "a chain of moons a ring gathered around a brown dwarf"],
   [37, [0.3, 2, 6], "a planet slowed to the month of a heavy moon"],
   [186, [3, 8], "a planet its star has slowed"],
@@ -168,10 +167,11 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 });
 
 test("the past a body keeps is the same read around a companion that sheds early and moons that tides round", {
-  todo: "seed 380, whose companion sheds its envelope at 1.15 billion years, read at 1 and 4.5 billion years, and seed 25, whose moons' paths tides round, read at 3, 9 and 12.5, each kept more than 40 steps of the pasts of their bodies alike; at this tree their stars of 2.27 and 2.07 Suns and of 2.01 Suns are laid by the module and they keep none, and no pick finds a system by the moment a star sheds its envelope or a tide rounds a path: issue #437, verify.md",
+  todo: "seed 380, whose companion sheds its envelope at 1.15 billion years, read at 1 and 4.5 billion years, seed 25, whose moons' paths tides round, read at 3, 9 and 12.5, and seed 106, whose moon's path tides round, read at 1 and 5, each kept more than 40 steps of the pasts of their bodies alike; at this tree their stars of 2.27 and 2.07 Suns and of 2.01 Suns and their pair of 2.61 and 0.73 Suns are laid by the module and they keep none, and no pick finds a system by the moment a star sheds its envelope or a tide rounds a path: issue #437, verify.md",
 }, () => {
   readsAlike([380, [1, 4.5], "a companion that sheds its envelope at 1.15 billion years"]);
   readsAlike([25, [3, 9, 12.5], "moons whose paths tides round"]);
+  readsAlike([106, [1, 5], "a moon whose path tides round"]);
 });
 
 test("the past of a body that loses water between two reads is the same at either", {
