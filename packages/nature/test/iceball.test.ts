@@ -181,7 +181,8 @@ test("the water of a body is in its rock, or ice, sea or vapor", () => {
   let seen = 0;
   for (const seed of [
     20, 30, 37, 38, 43, 567, 570, 583, 589, 592, 593, 599, 602, 606, 620, 637, 638, 641, 650, 654,
-    672, 680, 681, 684, 688, 708, 710, 712, 719, 730, 734, 735, 737, 739, 740, 742, 743,
+    672, 680, 681, 684, 688, 708, 710, 712, 719, 730, 734, 735, 737, 739, 740, 742, 743, 744, 745,
+    746, 747, 748, 749, 750,
   ]) {
     const system = sketched(seed, { star: null });
     for (const { name, parent, physics } of system.bodies) {

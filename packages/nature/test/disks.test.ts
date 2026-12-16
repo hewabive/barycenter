@@ -257,7 +257,9 @@ test("a young star takes in gas while its disk reaches it, less with every year"
   assert.equal(inflowOf(star(1, []), []), 0);
 });
 
-test("a body too light to clear its orbit lies in a belt and grows slowly far out", () => {
+test("a body too light to clear its orbit lies in a belt and grows slowly far out", {
+  todo: "Rivex of seed 38 round Vimil, 2.25 Suns, 0.028 Earths at 178 AU at 400 million years, lay in a belt more than 0.4 ice, had under half that mass at 20 million years, when the belt held more than 10 times its mass at 400; at this tree Vimil is laid by the module and Rivex is gone, and no pick finds a body by two reads of its growth: issue #437, verify.md",
+}, () => {
   const at = (age: number) => sketchSystem(38, { star: null, age: age * MYR }).bodies;
   const old = at(400);
   const far = old.find((body) => body.name === "Rivex");

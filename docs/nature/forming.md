@@ -1,6 +1,6 @@
 # Many cores in one disk
 
-All the seeds of one disk grow together through its gas (`formingOf`), each by the rules of [cores](cores.md), on one disk of planetesimals and one flow of pebbles, until the gas ends. It returns the bodies then, each with the solids it took by the heat at which they condensed, the fragments the disk breaks into and the belts no core took. The generator lays every zone round 0.1 to 2 Suns by it alone ([layout](layout.md)).
+All the seeds of one disk grow together through its gas (`formingOf`), each by the rules of [cores](cores.md), on one disk of planetesimals and one flow of pebbles, until the gas ends. It returns the bodies then, each with the solids it took by the heat at which they condensed, the fragments the disk breaks into and the belts no core took. The generator lays every zone round 0.1 to 2 Suns, and round a single star of up to 5, by it alone ([layout](layout.md)).
 Code: `packages/nature/src/forming.ts` (`formingOf`), `packages/nature/forming/module.ts`.
 Tests: `packages/nature/test/forming.test.ts`; the [sheet](../generated/forming.md).
 Its checks against observed planets and NGPPS are in [forming-checks](forming-checks.md).

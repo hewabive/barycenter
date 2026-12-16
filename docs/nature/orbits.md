@@ -18,7 +18,7 @@ Tests: `packages/nature/test/centres.test.ts`, `centres.sweep.ts`, `world.test.t
 
 ## Known wrong
 
-- A pair that chases at the rim of a dense ring springs at the first break that feeds the ring ([rings](rings.md)) and is marked neither as born with its planet nor as gathered: Armix of Olx, seed 25, and Via of Zemim, seed 500, are not bodies at a tenth of their age while their planets are (computed here; todo in `rings.test.ts` over the pick `chasingAtRim`). Issue #213.
+- A pair that chases at the rim of a dense ring springs at the first break that feeds the ring ([rings](rings.md)) and is marked neither as born with its planet nor as gathered: Hanoon of Ardon, seed 604, and Via of Zemim, seed 500, are not bodies at a tenth of their age while their planets are (computed here; todo in `rings.test.ts` over the pick `chasingAtRim`). Issue #213.
 - A moon sixty degrees from another, lost when its lead passes the reach at which a moon keeps its companions, is a body again once its planet's hold widens: Arshar of seed 24, sixty degrees from Vil round Eltul, is a body at 6 billion years and not at 7, as Vil moves from 0.0434 to 0.0443 of Eltul's Hill radius, and is one again from 10.4, after its star has shed to 0.70 Suns and Eltul has moved from 3.44 to 4.34 AU, where Vil lies at 0.0328 (computed here; todo in `lasting.sweep.ts`). Issue #440.
 - The number of moons at sixty degrees from a moon has no source: the sweep holds only that such moons are made (`sharing.sweep.ts`).
 

@@ -36,7 +36,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as its survey measured: M sin i along the census's line of sight, Kepler's finds, the halves of each work and Bayes from three parts
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
-- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, outside 0.1 to 2 Suns or empirically, by the layer; free planets and the ledger of each zone
+- [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, round a group over 2 Suns, a star over 5 or a centre under 0.1, or empirically, by the layer; free planets and the ledger of each zone
 - [layer-ladder](layer-ladder.md): the layer, the ladder, its belts
 - [empirical](empirical.md): the window of Bryson and others, the giants in AU
 - [cold-planets](cold-planets.md): the cold planets of the empirical layout

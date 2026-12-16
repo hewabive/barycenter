@@ -303,10 +303,8 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
 const SETTLED = 8;
 
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
-  [204, "Oltuon", null],
   [14, "Zem", null],
   [185, "Norath", null],
-  [136, "Zemix", null],
   [12, "Oltua", null],
   [47, "Artus", null],
   [76, "Tashaa", "ice"],
@@ -350,8 +348,15 @@ test("steam rains out once as ice and never melts again as its star brightens", 
   loopsOnce(2, "Sudois", "ice");
 });
 
+test("steam that never rains out is never a sea as its star brightens", {
+  todo: "Oltuon of seed 204 round Mos, born of 2.86 Suns, and Zemix of seed 136 round Kemil, born of 2.03, read at 12 billion years, were each once over 1800 K and never held a sea; at this tree both stars are laid by the module and neither world is made, and no pick finds a body by the moment its steam would rain out: issue #437, verify.md",
+}, () => {
+  loopsOnce(204, "Oltuon", null);
+  loopsOnce(136, "Zemix", null);
+});
+
 test("a sea that early steam rained out stays to 12 billion years", {
-  todo: "a world once above 1800 K seldom keeps an early sea to 12 Gyr: Kenol of seed 85 holds a sea under 0.1 bar at 3.1 million years, is steam at 752 K at 93 and at 1403 K at 633, and is an ice world at 12 billion years: issue #331, steam.md, Known wrong",
+  todo: "a world once above 1800 K seldom keeps an early sea to 12 Gyr: Kenol of seed 85 held a sea under 0.1 bar at 3.1 million years, was steam at 752 K at 93 and at 1403 K at 633, and an ice world at 12 billion years: issue #331, steam.md, Known wrong; at this tree Taveon, 2.51 Suns, is laid by the module and Kenol is gone, and no pick finds a body by the moment its steam rains out: issue #437, verify.md",
 }, () => {
   loopsOnce(85, "Kenol", "sea");
 });

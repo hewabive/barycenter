@@ -33,10 +33,10 @@ import { lifeIn, wholeIn } from "../src/metals.ts";
 import { momentOf } from "../src/planets.ts";
 import { createRandom } from "../src/random.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
+import { examplesOf } from "./examples.ts";
 import { coinedOf } from "./systems.ts";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
-const UNMODULED = [31, 33, 37];
 
 const LADDER_MOST = 30 * EARTH_MASS;
 
@@ -204,7 +204,7 @@ test("the same seed in the two layouts keeps its stars and zones and lays its pl
     );
     assert.notDeepEqual(drawn.bodies, made.bodies, `seed ${seed}`);
   }
-  for (const seed of UNMODULED) {
+  for (const { seed } of examplesOf("beyondModule")) {
     const [made, drawn] = (["process", "empirical"] as const).map((layout) =>
       sketchSystem(seed, { star: null, layout }),
     );
@@ -322,8 +322,9 @@ test("the empirical layout lays the giants of stars of every mass in AU, the pro
         }
       }
       if (suns > 2) {
-        const [low, high] = span(Math.sqrt(zone.centre.glow / SUN_GLOW) * ASTRONOMICAL_UNIT);
-        for (const { kind, orbit } of placedIn(zone, seed, "process")) {
+        const group = groupOf(seed, [suns - 1, 1]);
+        const [low, high] = span(Math.sqrt(group.centre.glow / SUN_GLOW) * ASTRONOMICAL_UNIT);
+        for (const { kind, orbit } of placedIn(group, seed, "process")) {
           assert.ok(kind !== "giant" || (orbit >= low && orbit < high), where);
         }
       }

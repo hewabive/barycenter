@@ -1,4 +1,4 @@
-import { type Body, type Plan, type Sketch, starborn } from "../src/index.ts";
+import { type Body, type Plan, type Sketch, starborn, zonesOf } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
 import { litOf } from "../src/life.ts";
 import {
@@ -36,6 +36,7 @@ const HIDDEN = 100;
 const RUNGS = 5;
 const SMALL_CAPS = 0.1;
 const EYE_ICE = 0.5;
+const MODULE_REACH = { least: 0.1, group: 2, alone: 5 };
 
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 
@@ -53,6 +54,17 @@ const layerOf = ({ physics }: Body) =>
 
 const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
+
+const outsideModule = (system: Sketch) => {
+  const zones = zonesOf(system).map(({ pair, centre }) => ({ pair, suns: centre.mass / SUN_MASS }));
+  return (
+    zones.some(({ suns }) => suns > MODULE_REACH.group) &&
+    zones.every(
+      ({ pair, suns }) =>
+        suns < MODULE_REACH.least || suns > (pair ? MODULE_REACH.group : MODULE_REACH.alone),
+    )
+  );
+};
 
 const hostOf = (body: Body, { bodies }: Sketch) => bodies.find(({ id }) => id === body.parent);
 
@@ -229,6 +241,15 @@ export const PICKS = {
         starborn(host.physics)
       );
     },
+  },
+  beyondModule: {
+    plan: { star: null },
+    most: 300,
+    count: 3,
+    where: (body, system) =>
+      body.parent === null &&
+      outsideModule(system) &&
+      system.bodies.some(({ physics }) => !starborn(physics)),
   },
   innerLit: {
     plan: { star: null },
