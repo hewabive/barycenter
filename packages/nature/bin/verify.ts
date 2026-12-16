@@ -4,8 +4,28 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import {
+  GROWN,
+  GROWN_SECONDS,
+  momentNow,
+  percentOf,
+  type Share,
+  STEAL_VOID,
+  shareLine,
+  shareOf,
+  voided,
+} from "./machine.ts";
+import { type Probe, probed, probeLine } from "./probe.ts";
 import { sweepsKeyNow } from "./reach.ts";
-import { commitNow, commitsSince, type Kept, keptOf, keyNow, RECORDS } from "./records.ts";
+import {
+  commitNow,
+  commitsSince,
+  fromActions,
+  type Kept,
+  keptOf,
+  keyNow,
+  RECORDS,
+} from "./records.ts";
 import { ran, stopOnSignals } from "./spawned.ts";
 import { testsFound } from "./tests.ts";
 
@@ -32,6 +52,7 @@ interface Done {
   code: number;
   seconds: number;
   peak: number;
+  share: Share | null;
 }
 
 interface Remade {
@@ -42,9 +63,21 @@ interface Remade {
 
 interface Timed {
   seconds: number;
+  probes?: number;
   peak: number;
   commit: string;
   at: string;
+}
+
+interface Row {
+  name: string;
+  exit: string;
+  seconds: number;
+  probes: number | null;
+  share: Share | null;
+  peak: string;
+  note: string;
+  compared: boolean;
 }
 
 interface Choice {
@@ -59,8 +92,6 @@ const THREADS = 8;
 const AT_ONCE = 2;
 const LIGHT_AT_ONCE = 4;
 const SWEEPS_BEHIND = 10;
-const GROWN = 0.05;
-const GROWN_SECONDS = 2;
 const FOLDERS = ["src", "census", "test"];
 const CHANGE =
   "{ git diff HEAD --binary -- . ':(exclude)docs/generated'; git ls-files --others --exclude-standard -z -- . ':(exclude)docs/generated' | xargs -0 -r sha1sum; } | sha1sum";
@@ -69,6 +100,7 @@ const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of boun
 const GATE_LINE = /^ {2}(moved|out of bounds): /;
 const GATE_TIMED = /^time: [\d.]+ s for \d+ systems$/m;
 const GATE_ACCEPTED = /^accepted: \d+ moves$/m;
+const GATE_SLOWER = /^ {2}\S+ .* over 5 %$/;
 const GROUP_PASSED = /passed in \d+ s: ([\w ]+)$/gm;
 const GROUP_FAILED = /failed in \d+ s: /;
 
@@ -252,14 +284,18 @@ const logs =
     : resolve(process.env.INIT_CWD ?? process.cwd(), values.logs);
 mkdirSync(logs, { recursive: true });
 
-async function pnpm(name: string, args: string[]): Promise<number> {
+async function pnpm(name: string, args: string[], threads: number): Promise<number> {
   print(`${since()}  started ${name}: pnpm ${args.join(" ")}`);
+  const start = momentNow();
   const { code, seconds, peak } = await ran("pnpm", args, {
     cwd: ROOT,
     log: join(logs, `${name}.log`),
   });
-  done.push({ name, code, seconds, peak });
-  print(`${since()}  ${code === 0 ? "passed" : "failed"} ${name} in ${seconds.toFixed(0)} s`);
+  const share = shareOf(start, momentNow(), threads);
+  done.push({ name, code, seconds, peak, share });
+  print(
+    `${since()}  ${code === 0 ? "passed" : "failed"} ${name} in ${seconds.toFixed(0)} s; ${shareLine(share)}`,
+  );
   return code;
 }
 
@@ -342,9 +378,9 @@ function remakeOf(sheet: Sheet, made: NonNullable<Sheet["made"]>): Heavy {
     seconds: made.seconds,
     run: async (jobs) => {
       const before = textOf(sheet.path);
-      await pnpm(`${sheet.name}-remake`, [...sheet.args, "--jobs", String(jobs)]);
+      await pnpm(`${sheet.name}-remake`, [...sheet.args, "--jobs", String(jobs)], jobs);
       remade.push({ sheet, jobs, moved: movedOf(before, textOf(sheet.path)) });
-      await pnpm(`${sheet.name}-recheck`, [...sheet.args, "--check"]);
+      await pnpm(`${sheet.name}-recheck`, [...sheet.args, "--check"], 1);
     },
   };
 }
@@ -355,8 +391,8 @@ function heavyOf(name: string, args: string[], threads: number, seconds: number)
     least: threads,
     most: threads,
     seconds,
-    run: async () => {
-      await pnpm(name, args);
+    run: async (jobs) => {
+      await pnpm(name, args, jobs);
     },
   };
 }
@@ -381,12 +417,14 @@ function gateLines(): string[] {
   const moves = groups.reduce((sum, { moves }) => sum + moves, 0);
   const out = groups.reduce((sum, { out }) => sum + out, 0);
   const listed = lines.filter((line) => GATE_LINE.test(line));
+  const slower = codeOf("gate") === null ? [] : lines.filter((line) => GATE_SLOWER.test(line));
   return [
     `gate: ${moves} moves, ${out} out of bounds${GATE_ACCEPTED.test(lines.join("\n")) ? ", accepted" : ""}`,
     ...listed.slice(0, MOVES_SHOWN),
     ...(listed.length > MOVES_SHOWN
       ? [`  and ${listed.length - MOVES_SHOWN} more in gate.log`]
       : []),
+    ...slower.map((line) => `  group seconds: ${line.trim()}`),
   ];
 }
 
@@ -398,23 +436,30 @@ function budgetOf(): Record<string, Timed> {
   }
 }
 
-function rowOf(name: string, exit: string, seconds: number, peak: string, note: string): string {
-  const last = budget[name];
+function growthOf(now: number, was: number | undefined): number | null {
+  return was === undefined || !(was > 0) ? null : now / was - 1;
+}
+
+function rowOf({ name, exit, seconds, probes, share, peak, note, compared }: Row): string {
+  const last = compared ? budget[name] : undefined;
+  const byProbes = probes !== null && last?.probes !== undefined;
+  const change = byProbes ? growthOf(probes, last?.probes) : growthOf(seconds, last?.seconds);
   const grown = last === undefined ? 0 : seconds - last.seconds;
-  const change =
-    last === undefined || last.seconds === 0
-      ? ""
-      : `${((100 * grown) / last.seconds).toFixed(0)} %`;
-  const over =
-    note === "" && last !== undefined && grown > GROWN * last.seconds && grown > GROWN_SECONDS;
+  const lost = voided(share);
+  const over = note === "" && !lost && change !== null && change > GROWN && grown > GROWN_SECONDS;
+  const told = lost ? `void: steal over ${percentOf(STEAL_VOID)}` : over ? "over 5 %" : note;
   return [
     name.padEnd(28),
     exit.padStart(5),
     seconds.toFixed(0).padStart(9),
     (last === undefined ? "" : last.seconds.toFixed(0)).padStart(9),
-    change.padStart(8),
+    (probes === null ? "" : probes.toFixed(1)).padStart(8),
+    (last?.probes === undefined ? "" : last.probes.toFixed(1)).padStart(8),
+    (change === null ? "" : `${(100 * change).toFixed(0)} %${byProbes ? " p" : ""}`).padStart(9),
+    (share === null ? "" : percentOf(share.steal)).padStart(8),
+    (share === null ? "" : `${share.busy.toFixed(1)}/${share.threads}`).padStart(9),
     peak.padStart(9),
-    `  ${over ? "over 5 %" : note}`,
+    `  ${told}`,
   ]
     .join("")
     .trimEnd();
@@ -439,19 +484,19 @@ for (const [name, choice] of [
 }
 
 await inTurns(
-  SHEETS.map((sheet) => () => pnpm(`${sheet.name}-check`, [...sheet.args, "--check"])),
+  SHEETS.map((sheet) => () => pnpm(`${sheet.name}-check`, [...sheet.args, "--check"], 1)),
   LIGHT_AT_ONCE,
 );
 const stale = SHEETS.filter((sheet) => codeOf(`${sheet.name}-check`) !== 0);
 if (values.remake) {
   for (const sheet of stale.filter(({ made }) => made === null)) {
     const was = textOf(sheet.path);
-    await pnpm(`${sheet.name}-remake`, sheet.args);
+    await pnpm(`${sheet.name}-remake`, sheet.args, 1);
     remade.push({ sheet, jobs: 0, moved: movedOf(was, textOf(sheet.path)) });
-    await pnpm(`${sheet.name}-recheck`, [...sheet.args, "--check"]);
+    await pnpm(`${sheet.name}-recheck`, [...sheet.args, "--check"], 1);
   }
 }
-await scheduled([
+const heavies = [
   ...(checkChoice.kept === null ? [heavyOf("check", ["check"], THREADS, 455)] : []),
   ...(sweepsChoice.kept === null ? [heavyOf("sweeps", ["sweeps"], THREADS, 720)] : []),
   ...(gateChoice.kept === null ? [heavyOf("gate", ["gate"], 6, 135)] : []),
@@ -459,8 +504,30 @@ await scheduled([
   ...(values.remake
     ? stale.flatMap((sheet) => (sheet.made === null ? [] : [remakeOf(sheet, sheet.made)]))
     : []),
-]);
-await pnpm("docs", ["run", "docs"]);
+];
+const probes: { when: string; probe: Probe }[] = [];
+const probeNow = async (when: string) => {
+  try {
+    const one = await probed();
+    probes.push({ when, probe: one });
+    print(`${since()}  ${when}: ${probeLine(one)}`);
+  } catch (error) {
+    print(`${since()}  ${when}: failed, ${error instanceof Error ? error.message : error}`);
+  }
+};
+if (heavies.length > 0) {
+  await probeNow("probe before");
+}
+await scheduled(heavies);
+if (heavies.length > 0) {
+  await probeNow("probe after");
+}
+const probeSeconds =
+  probes.length === 0
+    ? null
+    : probes.reduce((sum, { probe }) => sum + probe.seconds, 0) / probes.length;
+const probesOf = (seconds: number) => (probeSeconds === null ? null : seconds / probeSeconds);
+await pnpm("docs", ["run", "docs"], 1);
 
 const after = sha1s();
 const changed = after.some((sha1, at) => sha1 !== before[at]);
@@ -491,20 +558,40 @@ const summary = [
   ...gateLines(),
   ...(values.engines ? [] : ["engines: not run; --engines runs them"]),
   "",
-  `${"command".padEnd(28)}${"exit".padStart(5)}${"seconds".padStart(9)}${"last".padStart(9)}${"change".padStart(8)}${"peak MB".padStart(9)}`,
-  ...done.map(({ name, code, seconds, peak }) =>
-    rowOf(name, String(code), seconds, peak > 0 ? peak.toFixed(0) : "", ""),
+  ...(probes.length === 0
+    ? ["probe: not run, as no heavy command ran"]
+    : probes.map(({ when, probe }) => `${when}: ${probeLine(probe)}`)),
+  "",
+  `${"command".padEnd(28)}${"exit".padStart(5)}${"seconds".padStart(9)}${"last".padStart(9)}${"probes".padStart(8)}${"last".padStart(8)}${"change".padStart(9)}${"steal".padStart(8)}${"busy".padStart(9)}${"peak MB".padStart(9)}`,
+  ...done.map(({ name, code, seconds, peak, share }) =>
+    rowOf({
+      name,
+      exit: String(code),
+      seconds,
+      probes: probesOf(seconds),
+      share,
+      peak: peak > 0 ? peak.toFixed(0) : "",
+      note: "",
+      compared: true,
+    }),
   ),
   ...reused.map(({ name, kept }) =>
-    rowOf(
+    rowOf({
       name,
-      "0",
-      kept.passed.seconds,
-      "",
-      `${name === "sweeps" ? "skipped" : "reused"}, record ${kept.passed.key.slice(0, 8)} of ${dated(kept.passed.at)} UTC`,
-    ),
+      exit: "0",
+      seconds: kept.passed.seconds,
+      probes: null,
+      share: null,
+      peak: "",
+      note: fromActions(kept.passed)
+        ? `${name === "sweeps" ? "skipped" : "reused"}, ${kept.passed.command}: not a cost`
+        : `${name === "sweeps" ? "skipped" : "reused"}, record ${kept.passed.key.slice(0, 8)} of ${dated(kept.passed.at)} UTC`,
+      compared: !fromActions(kept.passed),
+    }),
   ),
-  `last: the seconds of the last passing verify that ran each, verify.json in ${RECORDS}`,
+  `last: the seconds and probes of the last passing verify that ran each, verify.json in ${RECORDS}`,
+  "probes: the seconds over the mean probe; change: of probes, marked p, where both runs have them, else of seconds",
+  `steal: its share of all jiffies while the command ran; busy: processors busy on average over the threads it used; void: steal over ${percentOf(STEAL_VOID)}, its time not kept`,
   "",
   ...(remade.length === 0
     ? [
@@ -524,7 +611,12 @@ if (failed.length === 0) {
   const at = new Date().toISOString();
   const now = commitNow();
   const timed = Object.fromEntries(
-    done.map(({ name, seconds, peak }) => [name, { seconds, peak, commit: now, at }]),
+    done
+      .filter(({ share }) => !voided(share))
+      .map(({ name, seconds, peak }) => {
+        const probes = probesOf(seconds);
+        return [name, { seconds, ...(probes === null ? {} : { probes }), peak, commit: now, at }];
+      }),
   );
   mkdirSync(RECORDS, { recursive: true });
   writeFileSync(BUDGET, `${JSON.stringify({ ...budget, ...timed }, null, 2)}\n`);

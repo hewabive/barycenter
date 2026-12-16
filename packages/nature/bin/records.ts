@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { STEAL_VOID } from "./machine.ts";
 
 export type Kind = "check" | "gate" | "sweeps";
 
@@ -21,7 +22,11 @@ export interface Passed {
   commit: string;
   at: string;
   seconds: number;
+  groups?: Record<string, number>;
+  steal?: number;
 }
+
+export type Timing = Pick<Passed, "groups" | "steal">;
 
 export interface Kept {
   passed: Passed;
@@ -33,6 +38,7 @@ export const RECORDS = join(ROOT, ".records");
 const KEPT = 10;
 const UNKEYED = /^docs\/generated\/|\.md$/;
 const ENDED = /: exit 0 after \d+ s\n$/;
+const ACTIONS = / of GitHub Actions$/;
 
 export function digestOf(bytes: Buffer | string): string {
   return createHash("sha1").update(bytes).digest("hex");
@@ -86,6 +92,7 @@ export function recorded(
   seconds: number,
   log: string,
   commit: string = commitNow(),
+  timing: Timing = {},
 ): void {
   mkdirSync(RECORDS, { recursive: true });
   const ended = `${command}: exit 0 after ${seconds.toFixed(0)} s`;
@@ -97,6 +104,7 @@ export function recorded(
     commit,
     at: new Date().toISOString(),
     seconds,
+    ...timing,
   };
   writeFileSync(fileOf(kind, key, "json"), `${JSON.stringify(passed, null, 2)}\n`);
   pruned(kind);
@@ -116,6 +124,35 @@ export function keptOf(kind: Kind, key: string): Kept | null {
   } catch {
     return null;
   }
+}
+
+export function fromActions({ command }: Passed): boolean {
+  return ACTIONS.test(command);
+}
+
+export function lastTimedOf(kind: Kind): Passed | null {
+  if (!existsSync(RECORDS)) {
+    return null;
+  }
+  const found = readdirSync(RECORDS)
+    .filter((name) => name.startsWith(`${kind}-`) && name.endsWith(".json"))
+    .flatMap((name) => {
+      try {
+        return [JSON.parse(readFileSync(join(RECORDS, name), "utf8")) as Passed];
+      } catch {
+        return [];
+      }
+    })
+    .filter(
+      (passed) =>
+        passed.kind === kind &&
+        passed.groups !== undefined &&
+        passed.steal !== undefined &&
+        passed.steal <= STEAL_VOID &&
+        !fromActions(passed),
+    )
+    .sort((one, two) => two.at.localeCompare(one.at));
+  return found[0] ?? null;
 }
 
 export function recordLine(kind: Kind, key: string, unchanged: boolean): string {

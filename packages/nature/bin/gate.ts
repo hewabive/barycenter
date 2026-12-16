@@ -27,7 +27,18 @@ import {
   textsOf,
 } from "../gate/rows.ts";
 import { checkedOf, headOf, sheetOf } from "../gate/sheet.ts";
-import { keyNow, recorded, recordLine } from "./records.ts";
+import {
+  GROWN,
+  GROWN_SECONDS,
+  momentNow,
+  percentOf,
+  type Share,
+  STEAL_VOID,
+  shareLine,
+  shareOf,
+  voided,
+} from "./machine.ts";
+import { keyNow, lastTimedOf, recorded, recordLine, type Timing } from "./records.ts";
 
 type Group = Bodied | "hash" | "time";
 
@@ -49,6 +60,8 @@ const NAME_WIDTH = 24;
 const KIND_WIDTH = 18;
 const CELL_WIDTH = 10;
 const DETAIL_WIDTH = 8;
+const GROUP_WIDTH = 12;
+const SECONDS_WIDTH = 10;
 
 const { values } = parseArgs({
   options: {
@@ -97,8 +110,10 @@ interface Post {
 }
 
 const spentOn = new Map<string, number>();
+const tookOn = new Map<string, number>();
 
 function hire({ part, detail }: Post): Promise<Buffer> {
+  const start = performance.now();
   return new Promise((resolve, reject) => {
     const words = ["--part", part, "--detail", String(detail)];
     const child = spawn(process.execPath, [process.argv[1], ...words], {
@@ -113,6 +128,7 @@ function hire({ part, detail }: Post): Promise<Buffer> {
     });
     child.on("error", reject);
     child.on("close", (code) => {
+      tookOn.set(part, (performance.now() - start) / 1000);
       if (code === 0) {
         resolve(Buffer.concat(chunks));
       } else {
@@ -250,18 +266,70 @@ function checkSheet(): void {
   }
 }
 
-function kept(start: number, key: string, rest: string, accepted: boolean): void {
+function kept(start: number, key: string, rest: string, accepted: boolean, timing: Timing): void {
   const unchanged = accepted ? keyNow([GOLDEN_PATH]) === rest : keyNow() === key;
   const ended = keyNow();
   if (unchanged) {
     const command = `pnpm gate${accepted ? " --accept" : ""}`;
-    recorded("gate", ended, command, (performance.now() - start) / 1000, printed.join("\n"));
+    const seconds = (performance.now() - start) / 1000;
+    recorded("gate", ended, command, seconds, printed.join("\n"), undefined, timing);
   }
   print(recordLine("gate", ended, unchanged));
 }
 
+function groupSecondsOf(chosen: Group[], hashParts: Stretch[]): Record<string, number> {
+  const tookOf = (part: string) => tookOn.get(part) ?? 0;
+  return Object.fromEntries(
+    chosen.map((group) => [
+      group,
+      group === "hash"
+        ? hashParts.reduce((sum, { name }) => sum + tookOf(name), 0)
+        : group === "time"
+          ? (spentOn.get(TIMED_STRETCH.name) ?? 0)
+          : tookOf(group),
+    ]),
+  );
+}
+
+function timesTold(groups: Record<string, number>, share: Share | null, whole: boolean): void {
+  const last = whole ? lastTimedOf("gate") : null;
+  print(
+    !whole
+      ? "seconds of each group, set beside no other: a run of some groups shares the machine less"
+      : last === null
+        ? "seconds of each group, beside no passing local gate in .records that kept them"
+        : `seconds of each group, beside the last passing local gate, record ${last.key.slice(0, 8)} of ${last.at.slice(0, 16).replace("T", " ")} UTC:`,
+  );
+  const lost = voided(share);
+  for (const [group, seconds] of Object.entries(groups)) {
+    const was = last?.groups?.[group];
+    const grown = was === undefined ? null : seconds - was;
+    const change = grown === null || was === undefined || !(was > 0) ? null : grown / was;
+    const over =
+      !lost && change !== null && grown !== null && change > GROWN && grown > GROWN_SECONDS;
+    print(
+      [
+        `  ${group.padEnd(GROUP_WIDTH)}`,
+        seconds.toFixed(1).padStart(SECONDS_WIDTH),
+        (was === undefined ? "" : was.toFixed(1)).padStart(SECONDS_WIDTH),
+        (change === null ? "" : `${(100 * change).toFixed(0)} %`).padStart(SECONDS_WIDTH),
+        over ? "  over 5 %" : "",
+      ]
+        .join("")
+        .trimEnd(),
+    );
+  }
+  print(
+    "  hash: the seconds of its workers summed; time: those laying the stretch; each other: its worker's",
+  );
+  print(
+    `machine: ${shareLine(share)}${lost ? `; its times are void, steal over ${percentOf(STEAL_VOID)}` : ""}`,
+  );
+}
+
 async function judge(): Promise<void> {
   const start = performance.now();
+  const moment = momentNow();
   const whole = values.group === undefined;
   const key = whole ? keyNow() : "";
   const rest = whole && values.accept ? keyNow([GOLDEN_PATH]) : "";
@@ -278,6 +346,7 @@ async function judge(): Promise<void> {
       : [];
   const bodyParts = BODIED.filter((group) => chosen.includes(group));
   const told = await hireAll([...hashParts.map(({ name }) => name), ...bodyParts]);
+  const share = shareOf(moment, momentNow(), Math.min(jobs, hashParts.length + bodyParts.length));
   const golden = readGolden();
   const accepted = { ...golden };
   let moved = 0;
@@ -304,6 +373,8 @@ async function judge(): Promise<void> {
   if (chosen.includes("time")) {
     print(`time: ${(spentOn.get(TIMED_STRETCH.name) ?? 0).toFixed(1)} s for ${TIMED} systems`);
   }
+  const groups = groupSecondsOf(chosen, hashParts);
+  timesTold(groups, share, whole);
   if (values.accept && moved > 0) {
     writeGolden(accepted);
     print(`accepted: ${moved} moves`);
@@ -314,7 +385,10 @@ async function judge(): Promise<void> {
   if (broken > 0 || (moved > 0 && !values.accept)) {
     process.exitCode = 1;
   } else if (whole) {
-    kept(start, key, rest, values.accept && moved > 0);
+    kept(start, key, rest, values.accept && moved > 0, {
+      groups,
+      ...(share === null ? {} : { steal: share.steal }),
+    });
   }
 }
 
