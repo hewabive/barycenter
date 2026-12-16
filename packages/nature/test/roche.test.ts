@@ -55,7 +55,7 @@ test("gas that leaves the tip swings past the other star to one side", () => {
 });
 
 test("a star that has just thrown off its envelope stands in a shell that grows and fades", () => {
-  const ended = 0.494938;
+  const ended = 0.495002;
   const fresh = surveySystem(21, { star: null, age: ended * GIGAYEAR });
   const dwarf = fresh.bodies.find((body) => body.shell !== null);
   assert.ok(dwarf !== undefined && dwarf.shell !== null);

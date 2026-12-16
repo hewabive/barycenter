@@ -103,7 +103,7 @@ test("the bound of a gas is near forty for any body and lies lower for a heavier
 const MELTED: [seed: number, name: string][] = [
   [6, "Riral"],
   [14, "Rirais"],
-  [20, "Tanoa"],
+  [55, "Arvem"],
   [60, "Rituth"],
   [64, "Arlis"],
 ];

@@ -4,7 +4,7 @@ import { mainIn, settledIn } from "./metals.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
 import * as Real from "./real.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
-import { mainShape, type Shape, type Star, withinOf } from "./stars.ts";
+import { dawnShape, mainShape, type Shape, type Star, settlingOf, withinOf } from "./stars.ts";
 import {
   type Beneath,
   companyOf,
@@ -59,13 +59,13 @@ const SPAN_FIT = [1315, 2498.6, 160.75, 0.035266, 0.34263];
 const SPAN_HOOK = [19.118, 4.9038, 0.047358, 1.3631, 0.8074];
 const SPAN_SHARE = 0.95;
 const DAWN = [4e7 * YEAR, 1.4, 2.5];
+const DAWN_TRACKED = 1.4;
 const DAWN_LEAST = 1e5 * YEAR;
 const DAWN_SWELL = 0.55;
 const DAWN_HEAT = [4300, 0.16];
 const DAWN_WARMING = 1.175;
 const DAWN_HEAVY = 1.5;
-const DAWN_RADIATIVE = 1.02;
-const DAWN_STEADY = [1, 3];
+const HERBIG_HEAT = 7000;
 const GLOW_LIGHT = [
   [2.028, -0.976],
   [4.572, -0.102],
@@ -542,7 +542,9 @@ function spanOf(mass: number): number {
 
 export function starDawn(mass: number): number {
   const suns = mass / SUN_MASS;
-  return DAWN[0] * Real.pow(suns, -(suns < 1 ? DAWN[1] : DAWN[2]));
+  return suns > DAWN_TRACKED
+    ? settlingOf(mass)
+    : DAWN[0] * Real.pow(suns, -(suns < 1 ? DAWN[1] : DAWN[2]));
 }
 
 export interface Life {
@@ -880,26 +882,38 @@ export function lateStagesOf(born: number): LateStages {
   return { first, spans: [turn, climb, core, last], stages };
 }
 
-export function lifeOf(born: number, age: number): Life {
+function dawningOf(
+  born: number,
+  age: number,
+  dawn: number,
+  first: Pick<Life, "radius" | "glow">,
+): Pick<Life, "radius" | "glow"> {
   const suns = born / SUN_MASS;
+  if (suns > DAWN_TRACKED) {
+    const { radius, glow } = dawnShape(born, Math.max(0, age) / dawn);
+    return {
+      radius: first.radius * Real.pow(10, radius),
+      glow: first.glow * Real.pow(10, glow),
+    };
+  }
+  const early = Math.max(0, dawn / Math.max(age, DAWN_LEAST) - 1);
+  const wide = Real.cbrt(1 + DAWN_SWELL * early);
+  const settled = starHeat(first.glow, first.radius);
+  const track = (DAWN_HEAT[0] * Real.pow(suns, DAWN_HEAT[1])) / settled;
+  const cool = Math.min(1, Math.max(track, Real.pow(wide, -DAWN_WARMING)));
+  return {
+    radius: first.radius * wide,
+    glow: first.glow * (Real.pow(wide, 2) * Real.pow(cool, 4)),
+  };
+}
+
+export function lifeOf(born: number, age: number): Life {
   const main = stagesOf(born)[0];
   const dawn = starDawn(born);
   if (age < dawn) {
     const first = mainOf(born, dawn);
-    const early = Math.max(0, dawn / Math.max(age, DAWN_LEAST) - 1);
-    const wide = Real.cbrt(1 + DAWN_SWELL * early);
-    const settled = starHeat(first.glow, first.radius);
-    const track = (DAWN_HEAT[0] * Real.pow(suns, DAWN_HEAT[1])) / settled;
-    const cool = Math.min(1, Math.max(track, Real.pow(wide, -DAWN_WARMING)));
-    const steady = smooth(DAWN_STEADY[0], DAWN_STEADY[1], suns);
-    return {
-      mass: born,
-      radius: first.radius * wide,
-      glow: first.glow * Math.max(steady, Real.pow(wide, 2) * Real.pow(cool, 4)),
-      swell: first.radius,
-      peak: first.glow,
-      spent: 0,
-    };
+    const now = dawningOf(born, age, dawn, first);
+    return { mass: born, ...now, swell: first.radius, peak: first.glow, spent: 0 };
   }
   if (age <= main) {
     return { mass: born, ...mainOf(born, age), spent: 0 };
@@ -2604,10 +2618,7 @@ export function classOf(physics: Physics): string {
       if (suns < DAWN_HEAVY) {
         return "T Tauri star";
       }
-      const hayashi = DAWN_HEAT[0] * Real.pow(suns, DAWN_HEAT[1]);
-      return physics.heat > DAWN_RADIATIVE * hayashi
-        ? "Herbig star"
-        : "intermediate-mass T Tauri star";
+      return physics.heat > HERBIG_HEAT ? "Herbig star" : "intermediate-mass T Tauri star";
     }
     if (size < STAR_SIZES[1]) {
       return shade === "red" ? "red dwarf" : `${shade} star`;

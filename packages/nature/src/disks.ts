@@ -149,6 +149,10 @@ function circling(owner: Fed, disk: Disk, bodies: readonly Fed[]): Fed[] {
   );
 }
 
+export function crossingShare(mine: number, rest: number): number {
+  return mine <= rest ? lighterShare(mine, rest) : 1 - lighterShare(rest, mine);
+}
+
 function lighterShare(lighter: number, heavier: number): number {
   const ratio = Real.pow(CROSSING_SPLIT[0] + CROSSING_SPLIT[1] * (lighter / heavier), -1);
   return ratio / (1 + ratio);
@@ -178,7 +182,7 @@ export function feedOf(star: Fed, bodies: readonly Fed[]): Feed {
   const crossing = shared.disk.feed ?? 0;
   const mine = star.physics.mass;
   const rest = group - mine;
-  const share = mine <= rest ? lighterShare(mine, rest) : 1 - lighterShare(rest, mine);
+  const share = crossingShare(mine, rest);
   const near =
     star.id === owner.id
       ? [...inside].sort((left, right) => left.physics.orbit - right.physics.orbit)[0]

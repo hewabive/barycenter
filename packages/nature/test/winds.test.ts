@@ -1,12 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ASTRONOMICAL_UNIT, SUN_MASS, SUN_RADIUS, YEAR } from "../src/physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  GRAVITY,
+  SUN_GLOW,
+  SUN_MASS,
+  SUN_RADIUS,
+  YEAR,
+} from "../src/physics.ts";
 import {
   blackLymanOf,
+  fallFarOf,
   farHoleOf,
+  farShareOf,
   ionizingWindOf,
   lymanOf,
+  OWN_LEAST,
   outsideWindOf,
+  ownShareOf,
+  ownWindOf,
   xrayGainOf,
   xrayLostOf,
   xrayMeanOf,
@@ -65,4 +77,44 @@ test("the ionizing light of a photosphere is that Sternberg and others 2003 comp
   );
   assert.ok(fluxOf(20527) < Math.log10(blackLymanOf(20527) * 1e-4) - 1.5);
   assert.ok(photonsOf(5772, SUN_RADIUS) < 35, "the photosphere of a Sun sends next to none");
+});
+
+test("the wind of the light of its star is that Komaki and others 2021 fit, and sums to the rate of their abstract", () => {
+  for (const [suns, light, share] of [
+    [0.5, 30.9, 1],
+    [0.7, 31.3, 0.85],
+    [1, 31.7, 0.89],
+    [1.7, 32.3, 1.02],
+    [3, 32.9, 0.34],
+    [7, 36.5, 1.7],
+  ]) {
+    const rate = ownWindOf(suns * SUN_MASS, 10 ** light * ERG) / RATE;
+    near(rate / (7.3e-9 * suns * suns), share, 0.01, `${suns} Suns`);
+  }
+  const far = 10 ** 31.7 * ERG;
+  const whole = ownWindOf(SUN_MASS, far);
+  near(ownWindOf(SUN_MASS, 10 * far) / whole, 10 ** 0.518, 1e-12, "their equation 11");
+  const bound = (GRAVITY * SUN_MASS) / 1e8;
+  const flux =
+    (whole * (ownShareOf(SUN_MASS, 1.01 * bound) - ownShareOf(SUN_MASS, 0.99 * bound))) /
+    (Math.PI * bound * bound * (1.01 ** 2 - 0.99 ** 2));
+  near(Math.log10(flux / 10), -12.6, 0.005, "their table 2 at G M over (10 km/s)^2");
+  assert.equal(ownShareOf(SUN_MASS, 0.1 * bound), 0);
+  assert.equal(ownShareOf(SUN_MASS, 20 * bound), 1);
+  assert.equal(ownShareOf(SUN_MASS, 100 * bound), 1);
+});
+
+test("no wind of the light of its star is taken under the lightest star of Komaki and others", () => {
+  near(OWN_LEAST / SUN_MASS, 0.5, 0, "half a Sun");
+  assert.ok(ownWindOf(OWN_LEAST, 1e24) > 0);
+  assert.equal(ownWindOf(0.999 * OWN_LEAST, 1e24), 0);
+  assert.equal(ownWindOf(SUN_MASS, 0), 0);
+});
+
+test("the far ultraviolet light of a star is that of its photosphere, of its stirring and of what falls onto it", () => {
+  near(farShareOf(3000), 10 ** -3.3, 1e-15, "a cool star's stirring");
+  near(farShareOf(7342), 0.01, 5e-4, "a star of 7342 K");
+  near(farShareOf(20000), 0.63, 0.01, "a star of 20 000 K");
+  const fall = fallFarOf(1e-8 * RATE, SUN_MASS / SUN_RADIUS);
+  near(fall / SUN_GLOW, 0.01, 1e-4, "10^-8 Suns a year onto a Sun");
 });

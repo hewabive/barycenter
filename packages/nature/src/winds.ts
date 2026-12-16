@@ -37,6 +37,24 @@ const LYMAN_FLUX = [
 ];
 const LYMAN_SLOPE = 0.0786e-3;
 const PLANCK_TERMS = 40;
+const OWN: [suns: number, light: number, thousandths: number[]][] = [
+  [0.5, 30.9, [1060, -1050, -236, 570, -1620, -12700]],
+  [0.7, 31.3, [693, -950, -38, 678, -1670, -12600]],
+  [1, 31.7, [131, -465, 451, 376, -1670, -12600]],
+  [1.7, 32.3, [1370, -1410, -1420, 1300, -1060, -12600]],
+  [3, 32.9, [33, -786, 786, 557, -1580, -13100]],
+  [7, 36.5, [594, -1000, 234, 513, -1850, -12100]],
+];
+export const OWN_LEAST = 0.5 * SUN_MASS;
+const OWN_POWER = 0.518;
+const OWN_SPEED = 1e4;
+const OWN_REACH = [0.1, 20];
+const OWN_STEPS = 400;
+const FACE = 10;
+const FAR_HEATS = [3500, 50000];
+const FAR_SHARE = [177.14306, -4452.9922, 46546.37, -258939.74, 808484.59, -1343172, 927492.51];
+const FAR_STIRRED = Real.pow(10, -3.3);
+const FAR_FALL = 0.04 * 0.8;
 const SQUARE_CENTIMETRE = 1e-4;
 
 function polynomialOf(factors: number[], value: number): number {
@@ -96,6 +114,67 @@ export function xrayWindOf(mass: number, xray: number): number {
 
 export function xrayLostOf(mass: number, xray: number, orbit: number): number {
   return xrayWindOf(mass, xray) * xrayShareOf(mass, orbit);
+}
+
+const ownStride = Real.log(OWN_REACH[1] / OWN_REACH[0]) / OWN_STEPS;
+
+const ownRows = OWN.map(([suns, light, thousandths]) => {
+  const taken = [0];
+  for (let step = 0; step < OWN_STEPS; step++) {
+    const place = OWN_REACH[0] * Real.exp((step + 0.5) * ownStride);
+    const flux = FACE * Real.pow(10, polynomialOf(thousandths, Real.log10(place)) / 1000);
+    taken.push(taken[step] + 2 * Math.PI * place * place * flux * ownStride);
+  }
+  return { suns, light, taken };
+});
+
+function ownOf(mass: number): (read: (row: (typeof ownRows)[number]) => number) => number {
+  const suns = mass / SUN_MASS;
+  const found = ownRows.findIndex((row) => row.suns >= suns);
+  const above = found < 0 ? ownRows.length - 1 : Math.max(1, found);
+  const [light, heavy] = [ownRows[above - 1], ownRows[above]];
+  const part = Math.max(
+    0,
+    Math.min(1, Real.log(suns / light.suns) / Real.log(heavy.suns / light.suns)),
+  );
+  return (read) => read(light) + (read(heavy) - read(light)) * part;
+}
+
+export function ownShareOf(mass: number, orbit: number): number {
+  const place = (orbit * OWN_SPEED * OWN_SPEED) / (GRAVITY * mass);
+  if (place <= OWN_REACH[0]) {
+    return 0;
+  }
+  const step = Math.min(OWN_STEPS, Real.log(place / OWN_REACH[0]) / ownStride);
+  const below = Math.min(OWN_STEPS - 1, Math.floor(step));
+  return Real.exp(
+    ownOf(mass)(({ taken }) => {
+      const inside = taken[below] + (taken[below + 1] - taken[below]) * (step - below);
+      return Real.log(inside / taken[OWN_STEPS]);
+    }),
+  );
+}
+
+export function ownWindOf(mass: number, far: number): number {
+  if (mass < OWN_LEAST || !(far > 0)) {
+    return 0;
+  }
+  const read = ownOf(mass);
+  const bound = (GRAVITY * mass) / (OWN_SPEED * OWN_SPEED);
+  const whole = Real.exp(read(({ taken }) => Real.log(taken[OWN_STEPS])));
+  const light = read((row) => row.light);
+  return whole * bound * bound * Real.pow(far / (Real.pow(10, light) * ERG), OWN_POWER);
+}
+
+export function farShareOf(heat: number): number {
+  const [least, most] = FAR_HEATS;
+  return !(heat >= least)
+    ? FAR_STIRRED
+    : FAR_STIRRED + Real.pow(10, polynomialOf(FAR_SHARE, Real.log10(Math.min(heat, most))));
+}
+
+export function fallFarOf(feed: number, depth: number): number {
+  return FAR_FALL * GRAVITY * feed * depth;
 }
 
 export function outsideWindOf(light: number, edge: number): number {

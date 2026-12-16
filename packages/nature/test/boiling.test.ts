@@ -178,8 +178,8 @@ test("a giant and a bare core pass the clearing of the disk as they are", () => 
 });
 
 test("an envelope starts no older than its planet, and the gas it cannot hold so young leaves at once", () => {
-  const host = hostOf(1, 4);
-  const { metals, gas: disk } = sunOf(3, host);
+  const host = hostOf(1, 8);
+  const { metals, gas: disk } = sunOf(7, host);
   const place = { star: host.mass, metals, disk, hardAt: () => 0 };
   const mass = 1.2 * EARTH_MASS;
   const body = { core: mass, radius: fortneyOf(1.2), gas: 0.04 * mass };

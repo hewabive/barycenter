@@ -24,6 +24,16 @@ const TIMES = { prime: [0.35, 0.5, 0.75], helium: [0.2, 0.4, 0.6, 0.8] };
 const OUTERMOST = [0.99, 0.9, 1.1];
 const THROUGHOUT = 0.999;
 const DEEP = 0.05;
+const CONTRACTING_FROM = 1.4;
+const BIRTHLINE = [
+  [1.5, 4.105, 8.01],
+  [2, 3.882, 8.579],
+  [2.5, 4.204, 11.41],
+  [3, 4.571, 16.13],
+  [4, 7.715, 122],
+  [5, 6.905, 559.3],
+];
+const BORN_SETTLED = 8;
 const TURNING_MOST = 0.4;
 const MAIN_TOLERANCE = 0.003;
 
@@ -144,23 +154,71 @@ function kept(track: Point[], from: number, to: number, share: (point: number) =
   return [...picked].sort((left, right) => left - right);
 }
 
+function bornOf(suns: number): [number, number] {
+  const found = Math.max(
+    1,
+    BIRTHLINE.findIndex(([mass]) => mass >= suns),
+  );
+  const [light, heavy] = [BIRTHLINE[found - 1], BIRTHLINE[found]];
+  const part = Math.log(suns / light[0]) / Math.log(heavy[0] / light[0]);
+  const [radius, glow] = [1, 2].map(
+    (cell) => Math.log10(light[cell]) + Math.log10(heavy[cell] / light[cell]) * part,
+  );
+  return [radius, glow];
+}
+
+function entryOf(track: Point[], suns: number): number {
+  const [radius, glow] = bornOf(suns);
+  let least = Number.POSITIVE_INFINITY;
+  let entry = 0;
+  for (let point = BORN; point < SETTLED; point++) {
+    const [from, to] = [track[point - 1], track[point]];
+    const [wider, brighter] = [to.log_R - from.log_R, to.log_L - from.log_L];
+    const along = (radius - from.log_R) * wider + (glow - from.log_L) * brighter;
+    const share = Math.max(0, Math.min(1, along / (wider ** 2 + brighter ** 2)));
+    const far = Math.hypot(
+      from.log_R + wider * share - radius,
+      from.log_L + brighter * share - glow,
+    );
+    if (far < least) {
+      least = far;
+      entry = from.star_age + (to.star_age - from.star_age) * share;
+    }
+  }
+  return entry / track[SETTLED - 1].star_age;
+}
+
+function entered(folder: string, suns: number): number {
+  const heaviest = BIRTHLINE[BIRTHLINE.length - 1][0];
+  if (suns < BIRTHLINE[0][0]) {
+    return 0;
+  }
+  const entry = entryOf(trackOf(folder, Math.min(suns, heaviest)), Math.min(suns, heaviest));
+  const late = Math.log(suns / heaviest) / Math.log(BORN_SETTLED / heaviest);
+  return Math.round((entry + (1 - entry) * Math.max(0, Math.min(1, late))) / FINE);
+}
+
 function reduced(folder: string, suns: number) {
   const track = trackOf(folder, suns);
   const at = (point: number) => track[point - 1];
   const settled = at(SETTLED);
   const midway = at(MIDWAY);
+  const gone = (point: number) => Math.log10(at(point).star_age / settled.star_age);
+  const lit = (point: number) => [at(point).log_R - settled.log_R, at(point).log_L - settled.log_L];
   const young = between(BORN, SETTLED, STEPS.young).map((point) =>
-    whole([Math.log10(at(point).star_age / settled.star_age), ...insideOf(track, point, suns)]),
+    whole([gone(point), ...insideOf(track, point, suns)]),
   );
+  const dawn =
+    suns < CONTRACTING_FROM
+      ? []
+      : kept(track, BORN, SETTLED, gone).map((point) => whole([gone(point), ...lit(point)]));
   const span = at(SPENT).star_age - settled.star_age;
   const share = (point: number) => (at(point).star_age - settled.star_age) / span;
   const prime = timed(track, SETTLED, SPENT, STEPS.prime, TIMES.prime).map((point) =>
     whole([share(point), ...insideOf(track, point, suns)]),
   );
   const main = kept(track, SETTLED, SPENT, share)
-    .map((point) =>
-      whole([share(point), at(point).log_R - settled.log_R, at(point).log_L - settled.log_L]),
-    )
+    .map((point) => whole([share(point), ...lit(point)]))
     .filter((row, index, rows) => index === 0 || row[0] > rows[index - 1][0]);
   const placed = (points: number[]) => {
     const [from, to] = [at(points[0]).star_age, at(points[points.length - 1]).star_age];
@@ -186,7 +244,8 @@ function reduced(folder: string, suns: number) {
         ];
   const cold = track.length < COLD ? null : insideOf(track, COLD, suns);
   const ember = cold === null ? null : whole([at(COLD).star_mass, cold[4], cold[5], cold[7]]);
-  return { suns, young, prime, main, late, ember };
+  const [settling] = whole([Math.log10(settled.star_age)]);
+  return { suns, settling, entry: entered(folder, suns), dawn, young, prime, main, late, ember };
 }
 
 const tracks = MASSES.map((suns) => reduced(values.tracks ?? "", suns));
@@ -200,8 +259,11 @@ writeFileSync(
   stars: [
 ${tracks
   .map(
-    ({ suns, young, prime, main, late }) => `    {
+    ({ suns, settling, entry, dawn, young, prime, main, late }) => `    {
       suns: ${suns},
+      settling: ${settling},
+      entry: ${entry},
+      dawn: ${listed(dawn)},
       young: ${listed(young)},
       prime: ${listed(prime)},
       main: ${listed(main)},

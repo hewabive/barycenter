@@ -173,7 +173,7 @@ test("what falls onto stars above 0.3 Suns at 2.5 million years lies between the
 });
 
 test("what falls onto the smallest stars and its rise with the mass of the star are as Manara and others 2017 fit", {
-  todo: "issue #100: stars of 0.1 to 0.2 Suns take about 7.3 times their single fit and 11 times their broken one, and it rises as the mass to the 1.13, not their 2.3 ± 0.3",
+  todo: "issue #100: stars of 0.1 to 0.2 Suns take about 7.3 times their single fit and 11 times their broken one, and it rises as the mass to the 1.23, not their 2.3 ± 0.3",
 }, () => {
   const middle = medianOf(
     disks.filter(({ suns }) => suns >= 0.1 && suns < 0.2).map(({ suns }) => suns),
@@ -257,8 +257,24 @@ test("disks end as Haisch and others and Mamajek count them, to three million ye
   }
 });
 
+test("no more than a twentieth of stars over two Suns keep their gas five million years, as Mamajek counts their dust", () => {
+  for (const suns of [2, 3, 5]) {
+    const mass = suns * SUN_MASS;
+    const star = {
+      mass,
+      glow: (time: number) => lifeIn(mass, 0, Math.max(time, 1e4 * YEAR)).glow,
+      ...loneWindingOf(mass),
+    };
+    const kept = Array.from(
+      { length: 200 },
+      (_, seed) => gasDiskOf(star, cloudOf(seed + 1), random.next(), 0.5).end,
+    ).filter((end) => end > 5 * MEGAYEAR).length;
+    assert.ok(kept <= 10, `${suns} Suns: ${kept} of 200`);
+  }
+});
+
 test("lives hardly follow the mass of the star from a tenth of a Sun to three", {
-  todo: "issue #99: disks of 1 to 3 Suns live about 4.5 times those of 0.1 to 0.5 Suns, where Kennedy and Kenyon (2009) find shorter lives above a Sun",
+  todo: "issue #100: disks of 1 to 3 Suns live about 3.7 times those of 0.1 to 0.5 Suns, which end too soon",
 }, () => {
   const ended = (from: number, to: number) =>
     medianOf(disks.filter(({ suns }) => suns >= from && suns < to).map(({ disk }) => disk.end));
@@ -266,7 +282,7 @@ test("lives hardly follow the mass of the star from a tenth of a Sun to three", 
     Math.log10(ended(1, 3) / ended(0.1, 0.5)),
     0,
     0.3,
-    "lives hardly follow the mass, up to the rise of issue #99",
+    "lives hardly follow the mass, up to the rise of issue #100",
   );
 });
 

@@ -12,13 +12,22 @@ import {
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
-import { farHoleOf, ionizingReachOf, ionizingWindOf, outsideWindOf, xrayLostOf } from "./winds.ts";
+import {
+  farHoleOf,
+  ionizingReachOf,
+  ionizingWindOf,
+  outsideWindOf,
+  ownShareOf,
+  ownWindOf,
+  xrayLostOf,
+} from "./winds.ts";
 
 export interface Hearth {
   mass: number;
   glow: (time: number) => number;
   xray: (time: number) => number;
   ionizing: (time: number) => number;
+  far: (time: number, feed: number) => number;
 }
 
 export interface Heats {
@@ -493,22 +502,25 @@ export function edgedOf(star: Pick<Hearth, "mass">, shed: Shed): Edged {
   };
 }
 
-export function innerWindAt(star: Hearth, time: number, reach: number): number {
-  const ionized = ionizingReachOf(star.mass);
+export function innerWindAt(star: Hearth, time: number, reach: number, feed: number): number {
+  const { mass } = star;
+  const ionized = ionizingReachOf(mass);
   const share = reach > ionized ? 1 - Math.sqrt(ionized / reach) : 0;
-  return (
-    xrayLostOf(star.mass, star.xray(time), reach) +
-    share * ionizingWindOf(star.mass, star.ionizing(time))
-  );
+  const hard =
+    xrayLostOf(mass, star.xray(time), reach) + share * ionizingWindOf(mass, star.ionizing(time));
+  return Math.max(hard, ownWindOf(mass, star.far(time, feed)) * ownShareOf(mass, reach));
 }
 
 export function shedEndOf(star: Hearth, shed: Shed): number {
   const edged = edgedOf(star, shed);
   const reach = (time: number) =>
     Math.min(shed.radius * (1 + time / shed.spreading), edged.edge(time));
-  const holds = (time: number) => edged.feed(time) > innerWindAt(star, time, reach(time));
+  const holds = (time: number) => {
+    const feed = edged.feed(time);
+    return feed > innerWindAt(star, time, reach(time), feed);
+  };
   const born = shed.mass / (2 * shed.spreading);
-  const blown = innerWindAt(star, 0, reach(0)) + edged.outside(0);
+  const blown = innerWindAt(star, 0, reach(0), born) + edged.outside(0);
   const fromBirth = shed.mass / (born + blown);
   const timeAt = (step: number) =>
     SEARCH.first * Real.pow(SELF_LIFE / SEARCH.first, step / SEARCH.steps);

@@ -10,6 +10,7 @@ import {
   starRadius,
   starSpan,
   starStages,
+  YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { STAR_TRACKS } from "./tracks.ts";
@@ -120,24 +121,54 @@ function shapeAlong(rows: number[][], key: number): Shape {
   return { radius, glow, widest, brightest };
 }
 
-function bracketOf(suns: number): [(typeof stars)[number], (typeof stars)[number]] {
+interface Bracket {
+  light: (typeof stars)[number];
+  heavy: (typeof stars)[number];
+  part: number;
+}
+
+function bracketOf(mass: number): Bracket {
+  const suns = mass / SUN_MASS;
   const found = stars.findIndex((track) => track.suns >= suns);
   const above = found < 0 ? stars.length - 1 : Math.max(1, found);
-  return [stars[above - 1], stars[above]];
-}
-
-export function mainKnots(mass: number): number[] {
-  const [light, heavy] = bracketOf(mass / SUN_MASS);
-  return [...light.main, ...heavy.main].map(([key]) => key * fine);
-}
-
-export function mainShape(mass: number, share: number): Shape {
-  const suns = mass / SUN_MASS;
-  const [light, heavy] = bracketOf(suns);
+  const [light, heavy] = [stars[above - 1], stars[above]];
   const part = Math.max(
     0,
     Math.min(1, Real.log(suns / light.suns) / Real.log(heavy.suns / light.suns)),
   );
+  return { light, heavy, part };
+}
+
+export function settlingOf(mass: number): number {
+  const { light, heavy, part } = bracketOf(mass);
+  const years = (light.settling + (heavy.settling - light.settling) * part) * fine;
+  const entry = (light.entry + (heavy.entry - light.entry) * part) * fine;
+  return Real.pow(10, years) * (1 - entry) * YEAR;
+}
+
+function goneFrom(entry: number, share: number): number {
+  return Real.log10(entry * fine + (1 - entry * fine) * share);
+}
+
+export function goneOf(mass: number, share: number): number {
+  const { light, heavy, part } = bracketOf(mass);
+  return goneFrom(light.entry + (heavy.entry - light.entry) * part, share);
+}
+
+export function dawnShape(mass: number, share: number): Pick<Shape, "radius" | "glow"> {
+  const { light, heavy, part } = bracketOf(mass);
+  const read = ({ dawn, entry }: typeof light) => along(dawn, goneFrom(entry, share) / fine);
+  const [radius, glow] = mixed(read(light), read(heavy), part);
+  return { radius: radius * fine, glow: glow * fine };
+}
+
+export function mainKnots(mass: number): number[] {
+  const { light, heavy } = bracketOf(mass);
+  return [...light.main, ...heavy.main].map(([key]) => key * fine);
+}
+
+export function mainShape(mass: number, share: number): Shape {
+  const { light, heavy, part } = bracketOf(mass);
   const key = Math.max(0, Math.min(1, share)) / fine;
   const [low, high] = [shapeAlong(light.main, key), shapeAlong(heavy.main, key)];
   const mix = (from: number, to: number) => (from + (to - from) * part) * fine;
@@ -220,9 +251,9 @@ export function withinOf(shown: Star): Within | null {
   const passed = (star.age - climbed) / (relit - climbed);
   const dawn = starDawn(star.mass);
   const burnt = (star.age - dawn) / (starSpan(star.mass) - dawn);
-  const read = ({ young: early, prime, late: after }: (typeof stars)[number]) =>
+  const read = ({ entry, young: early, prime, late: after }: (typeof stars)[number]) =>
     young
-      ? along(early, Real.log10(star.age / starDawn(star.mass)) / fine)
+      ? along(early, goneFrom(entry, star.age / dawn) / fine)
       : late
         ? nearest(
             after,

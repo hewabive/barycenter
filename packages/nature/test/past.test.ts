@@ -163,12 +163,12 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
 });
 
 test("the past of a body that loses water between two reads is the same at either", {
-  todo: "Ollith of seed 72, at 0.348 AU, holds 1.5334e22 kg of water read at 3 billion years and 1.9109e21 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0030746 and 0.0030855, 3.5e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+  todo: "Rives of seed 72, at 0.348 AU, holds 1.5334e22 kg of water read at 3 billion years and 1.9109e21 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0030746 and 0.0030855, 3.5e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
 }, () => {
   const [first, later] = [3, 8].map((age) => sketched(72, { star: null, age: age * GIGAYEAR }));
-  const ollith = first.bodies.find((body) => body.name === "Ollith");
-  assert.ok(ollith !== undefined);
-  assert.ok(pastHeld("72, Ollith", ollith, [later]) > 0);
+  const rives = first.bodies.find((body) => body.name === "Rives");
+  assert.ok(rives !== undefined);
+  assert.ok(pastHeld("72, Rives", rives, [later]) > 0);
 });
 
 const GATHERED: [seed: number, suns: number, name: string, age: number][] = [

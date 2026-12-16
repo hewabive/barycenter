@@ -28,7 +28,7 @@ const shining = (suns: number) => {
 const sun = shining(1);
 
 test("single disks as Picogna and Ercolano 2026 run them live as long as theirs, within half again", () => {
-  const glowing = { ...sun, xray: () => 2.29e30 * 1e-7, ionizing: () => 0 };
+  const glowing = { ...sun, xray: () => 2.29e30 * 1e-7, ionizing: () => 0, far: () => 0 };
   for (const [reach, theirs] of [
     [5, 2.65],
     [20, 4.11],

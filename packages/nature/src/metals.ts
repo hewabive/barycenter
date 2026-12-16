@@ -15,7 +15,7 @@ import {
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { METAL_SHIFTS } from "./shifts.ts";
-import { mainKnots } from "./stars.ts";
+import { goneOf, mainKnots } from "./stars.ts";
 
 export interface MetalStar {
   mass: number;
@@ -163,7 +163,7 @@ function trackFor(born: number, metals: number): MetalTrack {
   const stageOf = (age: number) => ends.findIndex((end, index) => index > 0 && age <= end) - 1;
   const placeOf = (age: number): Place => {
     if (age < dawn) {
-      return { clock: age, shifts: between([...YOUNG, 0], Real.log10(age / dawn)) };
+      return { clock: age, shifts: between([...YOUNG, 0], goneOf(born, age / dawn)) };
     }
     const stage = stageOf(age);
     if (stage < 0) {

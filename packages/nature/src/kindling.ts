@@ -1,3 +1,4 @@
+import { crossingShare } from "./disks.ts";
 import { DARK, hardOf, joined, shiningGlare } from "./glare.ts";
 import { radiusOf } from "./interior.ts";
 import { lifeIn, stagesIn } from "./metals.ts";
@@ -20,7 +21,7 @@ import type { Random } from "./random.ts";
 import type { Shine } from "./record.ts";
 import { amid } from "./spans.ts";
 import type { Physics, Ultraviolet } from "./types.ts";
-import { lymanOf } from "./winds.ts";
+import { fallFarOf, farShareOf, lymanOf } from "./winds.ts";
 
 export interface Star {
   physics: Physics;
@@ -157,6 +158,33 @@ export function glowsOf(
 export interface Winding {
   xray: (time: number) => number;
   ionizing: (time: number) => number;
+  far: (time: number, feed: number) => number;
+}
+
+interface Blown {
+  xray: number;
+  ionizing: number;
+  far: number;
+  depth: number;
+}
+
+function blownBy(xray: number, glow: number, radius: number, heat: number): Omit<Blown, "depth"> {
+  return {
+    xray,
+    ionizing: 4 * Math.PI * radius * radius * lymanOf(heat),
+    far: glow * farShareOf(heat),
+  };
+}
+
+function windingFrom(at: (time: number) => Blown): Winding {
+  return {
+    xray: (time) => at(time).xray,
+    ionizing: (time) => at(time).ionizing,
+    far: (time, feed) => {
+      const { far, depth } = at(time);
+      return far + fallFarOf(feed, depth);
+    },
+  };
 }
 
 export function windingOf(
@@ -164,8 +192,9 @@ export function windingOf(
   litOf: (star: Star, time: number) => Lit | null = () => null,
   metals = 0,
 ): Winding {
-  const kept = new Map<number, { xray: number; ionizing: number }>();
-  const at = (time: number) => {
+  const kept = new Map<number, Blown>();
+  const weighed = stars.reduce((sum, star) => sum + star.physics.mass, 0);
+  return windingFrom((time) => {
     const known = kept.get(time);
     if (known !== undefined) {
       return known;
@@ -173,7 +202,14 @@ export function windingOf(
     if (kept.size >= SHINES_KEPT) {
       kept.clear();
     }
-    const sum = { xray: 0, ionizing: 0 };
+    const sum = { xray: 0, ionizing: 0, far: 0, depth: 0 };
+    const add = (born: number, radius: number, blown: Omit<Blown, "depth">) => {
+      sum.xray += blown.xray;
+      sum.ionizing += blown.ionizing;
+      sum.far += blown.far;
+      const share = stars.length > 1 ? crossingShare(born, weighed - born) : 1;
+      sum.depth += radius > 0 ? (share * born) / radius : 0;
+    };
     for (const star of stars) {
       const born = star.physics.mass;
       if (born < STAR_LEAST) {
@@ -184,34 +220,29 @@ export function windingOf(
         const now = innerHeat(born, star.physics.age, star.vigor);
         const radius = Math.max(star.physics.radius, youngRadius(born, time));
         const glow = glowOf(radius, then);
-        sum.xray += shiningGlare(born, time, glow, star.luck, null, 0, undefined, true).xray;
-        sum.ionizing += 4 * Math.PI * radius * radius * lymanOf((star.physics.heat * then) / now);
+        const { xray } = shiningGlare(born, time, glow, star.luck, null, 0, undefined, true);
+        add(born, radius, blownBy(xray, glow, radius, (star.physics.heat * then) / now));
         continue;
       }
       const own = lifeIn(born, metals, time);
-      const life = litOf(star, time) ?? own;
+      const { glow, radius } = litOf(star, time) ?? own;
       const { lock, year } = star.physics;
       const tied = lock === undefined ? null : year;
-      sum.xray += shiningGlare(born, time, life.glow, star.luck, tied, metals, own, true).xray;
-      sum.ionizing +=
-        4 * Math.PI * life.radius * life.radius * lymanOf(starHeat(life.glow, life.radius));
+      const { xray } = shiningGlare(born, time, glow, star.luck, tied, metals, own, true);
+      add(born, radius, blownBy(xray, glow, radius, starHeat(glow, radius)));
     }
     kept.set(time, sum);
     return sum;
-  };
-  return { xray: (time) => at(time).xray, ionizing: (time) => at(time).ionizing };
+  });
 }
 
 export function loneWindingOf(mass: number, metals = 0): Winding {
-  const lone = (time: number) => lifeIn(mass, metals, time);
-  return {
-    xray: (time) =>
-      shiningGlare(mass, time, lone(time).glow, 0.5, null, metals, lone(time), true).xray,
-    ionizing: (time) => {
-      const { glow, radius } = lone(time);
-      return 4 * Math.PI * radius * radius * lymanOf(starHeat(glow, radius));
-    },
-  };
+  return windingFrom((time) => {
+    const own = lifeIn(mass, metals, time);
+    const { glow, radius } = own;
+    const { xray } = shiningGlare(mass, time, glow, 0.5, null, metals, own, true);
+    return { ...blownBy(xray, glow, radius, starHeat(glow, radius)), depth: mass / radius };
+  });
 }
 
 export function starsOf(star: Star): Star[] {

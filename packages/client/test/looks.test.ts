@@ -140,7 +140,7 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
 });
 
 test("open water facing its star is drawn as an eye", () => {
-  const eye = rimeOf(named(69, "Taliis"));
+  const eye = rimeOf(named(69, "Elvea"));
   assert.equal(eye.facing, true);
   assert.ok(eye.sea[0] === -9 && eye.sea[1] > 0 && eye.sea[2] === 3, `${eye.sea}`);
 });

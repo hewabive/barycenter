@@ -16,7 +16,17 @@ import {
 } from "../src/index.ts";
 import { kindled } from "../src/kindling.ts";
 import { ageIn, lifeIn } from "../src/metals.ts";
-import { frostOf, lifeOf, mainOf, SUN_RADIUS, starDawn, starSpan, YEAR } from "../src/physics.ts";
+import {
+  frostOf,
+  lifeOf,
+  mainOf,
+  SUN_RADIUS,
+  starDawn,
+  starHeat,
+  starSpan,
+  YEAR,
+} from "../src/physics.ts";
+import { withinOf } from "../src/stars.ts";
 import type { Body } from "../src/types.ts";
 import { closestOf, girthRoomOf, SEEDS, surveyed, trimmedOf } from "./systems.ts";
 
@@ -248,16 +258,17 @@ test("a young star is wide and cool and settles on the main sequence", () => {
   assert.ok(dim.glow > 0.4 * SUN_GLOW && dim.glow < 0.5 * SUN_GLOW);
   assert.equal(classOf(at(1, 2e7)), "orange star");
   assert.ok(sun.day < at(1, 1e8).day && at(1, 1e8).day < at(1, 4.5e9).day);
-  assert.equal(classOf(at(3, 5e5)), "Herbig star");
+  assert.equal(classOf(at(3, 5e5)), "intermediate-mass T Tauri star");
+  assert.equal(classOf(at(3, 1.2e6)), "Herbig star");
   const middle = at(1.9, 2e5);
   assert.equal(classOf(middle), "intermediate-mass T Tauri star");
-  const fed = { ...at(1.9, 3e6), disks: [{ gas: 1 } as never] };
+  const fed = { ...at(1.9, 7e6), disks: [{ gas: 1 } as never] };
   assert.equal(classOf(fed), "Herbig star");
   assert.ok(!/Tauri|Herbig/.test(classOf({ ...fed, disks: [] })));
   assert.equal(classOf(at(0.1, 1e8)), "T Tauri star");
   assert.equal(classOf(at(0.1, 5e8)), "red dwarf");
   assert.ok(Math.abs(at(0.1, 1e6).radius / SUN_RADIUS - 1) < 0.1);
-  for (const suns of [0.08, 0.1, 0.3, 0.6, 1, 1.5, 2.5, 5, 9, 20, 60]) {
+  for (const suns of [0.08, 0.1, 0.3, 0.6, 1, 1.4]) {
     const mass = suns * SUN_MASS;
     const dawn = starDawn(mass);
     assert.ok(dawn < 0.5 * starSpan(mass), `${suns} suns settle in ${dawn / YEAR} years`);
@@ -272,13 +283,71 @@ test("a young star is wide and cool and settles on the main sequence", () => {
       const label = `${suns} suns at step ${step}`;
       assert.ok(now.radius <= before.radius * (1 + 1e-12), label);
       assert.ok(now.radius >= settled.radius && now.mass === mass && now.spent === 0, label);
-      assert.ok(now.glow > (suns < 3 ? 0.25 : 1 - 1e-12) * settled.glow, label);
+      assert.ok(now.glow > 0.25 * settled.glow, label);
       assert.ok(now.swell === settled.radius && now.peak === settled.glow, label);
       before = now;
     }
   }
   assert.ok(Math.abs(starDawn(SUN_MASS) / (4e7 * YEAR) - 1) < 1e-9);
   assert.ok(starDawn(0.1 * SUN_MASS) > 0.9 * GIGAYEAR && starDawn(0.1 * SUN_MASS) < 1.1 * GIGAYEAR);
+});
+
+const KUNITOMO = [
+  [1.5, 0.1, 3.744, 6.725, 4812],
+  [1.5, 1, 2.529, 3.16, 4844],
+  [1.5, 10, 2.06, 5.017, 6023],
+  [2, 0.1, 3.67, 7.78, 5032],
+  [2, 1, 2.82, 4.96, 5135],
+  [2, 3.162, 2.59, 5.81, 5573],
+  [2.5, 1, 3.45, 9.3, 5435],
+  [2.5, 3.162, 2.49, 53.43, 9896],
+  [3, 0.5012, 5.28, 27.59, 5762],
+  [3, 1, 5.03, 62.72, 7246],
+  [3, 1.995, 2.32, 85.44, 11520],
+  [4, 0.1, 6.66, 176.8, 8165],
+  [4, 0.3162, 4, 371.8, 12680],
+  [5, 0.1, 4.21, 875.8, 15320],
+];
+
+test("a star over 1.4 Suns contracts as the tracks of Kunitomo and others do from the birthline", () => {
+  for (const [suns, myr, radius, glow, heat] of KUNITOMO) {
+    const life = lifeOf(suns * SUN_MASS, myr * 1e6 * YEAR);
+    const label = `${suns} Suns at ${myr} million years`;
+    const near = (value: number, wanted: number, off: number) =>
+      assert.ok(
+        Math.abs(Math.log(value / wanted)) < Math.log(off),
+        `${label}: ${value}, ${wanted}`,
+      );
+    near(life.radius / SUN_RADIUS, radius, 1.1);
+    near(life.glow / SUN_GLOW, glow, 1.3);
+    near(starHeat(life.glow, life.radius), heat, 1.07);
+  }
+});
+
+test("two accounts of one young star over 1.4 Suns keep one clock and meet its main sequence", () => {
+  const seam = [1.4, 1.4 + 1e-9].map((suns) => starDawn(suns * SUN_MASS) / YEAR / 1e6);
+  assert.ok(Math.abs(seam[0] - 17.25) < 0.01 && Math.abs(seam[1] - 16.99) < 0.01, `${seam}`);
+  for (const suns of [1.45, 1.6, 2, 2.5, 3.4, 5, 6.2, 9, 20, 60]) {
+    const mass = suns * SUN_MASS;
+    const dawn = starDawn(mass);
+    assert.ok(dawn < 0.5 * starSpan(mass) && (suns < 8 ? dawn > 0 : dawn === 0), `${suns}`);
+    const settled = mainOf(mass, dawn);
+    const late = lifeOf(mass, dawn * (1 - 1e-9));
+    assert.ok(Math.abs(late.radius / settled.radius - 1) < 1e-3, `${suns} Suns end their youth`);
+    assert.ok(Math.abs(late.glow / settled.glow - 1) < 1e-3, `${suns} Suns end their youth`);
+    for (let step = 0; step < 60 && dawn > 0; step++) {
+      const age = (dawn * step) / 60;
+      const life = lifeOf(mass, age);
+      const label = `${suns} Suns at step ${step}`;
+      assert.ok(life.radius > settled.radius && life.mass === mass && life.spent === 0, label);
+      assert.ok(life.swell === settled.radius && life.peak === settled.glow, label);
+      const within = withinOf({ ...life, age });
+      const heat = starHeat(life.glow, life.radius);
+      assert.equal(within?.stage, "young", label);
+      assert.ok(within.wrap < 0.1 || heat < 6100, `${label}: ${within.wrap} stirred at ${heat}`);
+      assert.ok(within.wrap > 0.005 || heat > 5500, `${label}: ${within.wrap} stirred at ${heat}`);
+    }
+  }
 });
 
 const GROWING = [

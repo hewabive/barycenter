@@ -25,4 +25,4 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, ca
 
 ## Known wrong
 
-- `iron-slope` lies at 2.17 on the sheet, above the 2.0 of Fischer and Valenti (2005) by 2.5 times its σ. Issue #429.
+- `iron-slope` lies at 2.25 on the sheet, above the 2.0 of Fischer and Valenti (2005) by 3.3 times its σ. Issue #429.

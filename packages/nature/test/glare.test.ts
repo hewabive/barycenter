@@ -33,15 +33,16 @@ test("the X-rays of a star are saturated up to a Rossby number and fall from the
 
 test("a hot star sends 1e-7 of its light as X-rays before its main sequence, as Kunitomo and others (2021) take it, and next to none after", () => {
   const hot = 3 * SUN_MASS;
-  for (const age of [0.3, 1, 2]) {
-    const share =
-      glareAt(hot, age * 1e6 * YEAR, 0.5, null).xray / lifeOf(hot, age * 1e6 * YEAR).glow;
-    assert.ok(within(share, 1e-7, 1 + 1e-9), `${share} at ${age} million years`);
+  const shareAt = (age: number) =>
+    glareAt(hot, age * 1e6 * YEAR, 0.5, null).xray / lifeOf(hot, age * 1e6 * YEAR).glow;
+  assert.ok(within(shareAt(0.3), 10 ** -3.13, 1.01), `${shareAt(0.3)} while it is stirred`);
+  for (const age of [1.2, 2]) {
+    assert.ok(within(shareAt(age), 1e-7, 1 + 1e-9), `${shareAt(age)} at ${age} million years`);
   }
   const settled = glareAt(hot, 0.1 * GIGAYEAR, 0.5, null).xray / lifeOf(hot, 0.1 * GIGAYEAR).glow;
   assert.ok(settled < 1e-10, `${settled} once settled`);
-  const fed = glareAt(hot, 1e6 * YEAR, 0.5, null, 0, undefined, true).xray;
-  assert.equal(fed, glareAt(hot, 1e6 * YEAR, 0.5, null).xray);
+  const fed = glareAt(hot, 2e6 * YEAR, 0.5, null, 0, undefined, true).xray;
+  assert.equal(fed, glareAt(hot, 2e6 * YEAR, 0.5, null).xray);
 });
 
 test("a young star sends 10^-0.43 as many X-rays while its disk feeds it, as Preibisch and others (2005) find in Orion", () => {

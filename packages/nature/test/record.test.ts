@@ -702,18 +702,18 @@ test("a stretch that swings far enough warms the warmest band of a frozen world 
 
 test("the cycles of a planet reach its moons along their past", () => {
   const system = sketchSystem(2253, { star: null });
-  const rimion = system.bodies.find(({ name }) => name === "Rimion");
-  assert.ok(rimion !== undefined && rimion.slanted?.by === "cycles");
-  const { age, stretch, light } = rimion.physics;
-  const record = recordFor(system, "Rimion");
+  const hanos = system.bodies.find(({ name }) => name === "Hanos");
+  assert.ok(hanos !== undefined && hanos.slanted?.by === "cycles");
+  const { age, stretch, light } = hanos.physics;
+  const record = recordFor(system, "Hanos");
   const leg = record === null ? null : legAt(record, age);
   assert.ok(record !== null && leg !== null && leg.what === "swings" && leg.swing !== null);
   assert.ok(Math.abs(leg.swing.oval(age) - stretch) < 0.02, `${leg.swing.oval(age)} ${stretch}`);
   const { least, most } = leg.swing.ends(age);
-  assert.ok(close(most, rimion.slanted.widest ?? 0, 1e-3) && least < 0.2, `${least} ${most}`);
+  assert.ok(close(most, hanos.slanted.widest ?? 0, 1e-3) && least < 0.2, `${least} ${most}`);
   const mean = starlightAt(record, age) / light;
   assert.ok(mean > 1.015 && mean < 1.065, `its mean light is ${mean} of that of its orbit now`);
-  const moons = system.bodies.filter(({ parent }) => parent === rimion.id);
+  const moons = system.bodies.filter(({ parent }) => parent === hanos.id);
   for (const { name, physics } of moons) {
     const own = recordFor(system, name);
     assert.ok(own !== null && legAt(own, age).swing !== null, name);

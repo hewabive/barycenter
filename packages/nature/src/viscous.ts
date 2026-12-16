@@ -15,6 +15,8 @@ import {
   ionizingReachOf,
   ionizingWindOf,
   outsideWindOf,
+  ownShareOf,
+  ownWindOf,
   xrayShareOf,
   xrayWindOf,
 } from "./winds.ts";
@@ -25,6 +27,7 @@ export interface Shining {
   radius: (time: number) => number;
   xray: (time: number) => number;
   ionizing: (time: number) => number;
+  far: (time: number, feed: number) => number;
 }
 
 export type Profile = "similar" | "cut";
@@ -102,9 +105,10 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
   const shares = edges.map((edge) => xrayShareOf(star.mass, edge));
   const ionized = ionizingReachOf(star.mass);
   const ionizedShares = edges.map((edge) => (edge > ionized ? 1 - Math.sqrt(ionized / edge) : 0));
+  const ownShares = edges.map((edge) => ownShareOf(star.mass, edge));
   const given = setup.sink === undefined ? null : place.map(setup.sink);
   const sink = new Float64Array(cells);
-  const winds = { xray: 0, ionizing: 0 };
+  const winds = { xray: 0, ionizing: 0, own: 0 };
   const sinkAt = () => {
     if (given !== null) {
       sink.set(given);
@@ -136,11 +140,11 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
     for (let index = 0; index < cells; index++) {
       const lower = edges[index] < cut ? shares[index] : cutShare;
       const upper = edges[index + 1] < cut ? shares[index + 1] : cutShare;
-      sink[index] =
-        (winds.xray * Math.max(0, upper - lower) +
-          winds.ionizing * (ionizedShares[index + 1] - ionizedShares[index])) /
-          area[index] +
-        outside * smoothed[index];
+      const hard =
+        winds.xray * Math.max(0, upper - lower) +
+        winds.ionizing * (ionizedShares[index + 1] - ionizedShares[index]);
+      const own = winds.own * (ownShares[index + 1] - ownShares[index]);
+      sink[index] = Math.max(hard, own) / area[index] + outside * smoothed[index];
     }
   };
   const across = Float64Array.from({ length: cells + 1 }, (_, index) => {
@@ -187,6 +191,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
       warm(time);
       winds.xray = xrayWindOf(star.mass, star.xray(time));
       winds.ionizing = ionizingWindOf(star.mass, star.ionizing(time));
+      winds.own = ownWindOf(star.mass, star.far(time, feeds[steps]));
     }
     sinkAt();
     for (let index = 0; index < cells; index++) {
