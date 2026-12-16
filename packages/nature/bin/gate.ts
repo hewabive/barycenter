@@ -6,7 +6,6 @@ import {
   acceptedOf,
   type Break,
   brokenBy,
-  type Cell,
   changeOf,
   compared,
   type Golden,
@@ -27,6 +26,7 @@ import {
   textsOf,
 } from "../gate/rows.ts";
 import { checkedOf, headOf, sheetOf } from "../gate/sheet.ts";
+import { type GateFound, goldenText, type Judged } from "./golden.ts";
 import {
   GROWN,
   GROWN_SECONDS,
@@ -38,12 +38,11 @@ import {
   shareOf,
   voided,
 } from "./machine.ts";
-import { keyNow, lastTimedOf, recorded, recordLine, type Timing } from "./records.ts";
+import { GOLDEN_PATH, keyNow, lastTimedOf, recorded, recordLine, type Timing } from "./records.ts";
 
 type Group = Bodied | "hash" | "time";
 
 const GOLDEN = new URL("../gate/golden.json", import.meta.url);
-const GOLDEN_PATH = "packages/nature/gate/golden.json";
 const ROWS = new URL("../gate/rows.ts", import.meta.url);
 const SHEET = new URL("../../../docs/generated/gate.md", import.meta.url);
 const SHEET_SHOWN = "docs/generated/gate.md";
@@ -73,10 +72,11 @@ const { values } = parseArgs({
     detail: { type: "string" },
     sheet: { type: "boolean", default: false },
     check: { type: "boolean", default: false },
+    found: { type: "string" },
   },
 });
 
-const others = [values.accept, values.list, values.group, values.part, values.detail];
+const others = [values.accept, values.list, values.group, values.part, values.detail, values.found];
 if (values.check && !values.sheet) {
   throw new Error("Use --check with --sheet.");
 }
@@ -90,9 +90,11 @@ const finer = values.detail !== undefined && values.part === undefined;
 const groups = finer ? CONVERGING : GROUPS;
 const chosen = groups.filter((group) => values.group === undefined || values.group === group);
 const askedWell = chosen.length > 0 && jobs >= 1 && jobs <= JOBS_MOST;
-if (!askedWell || (finer && (values.accept || !DETAILS.includes(detail)))) {
+const foundWell = values.found === undefined || (values.group === undefined && !finer);
+if (!askedWell || !foundWell || (finer && (values.accept || !DETAILS.includes(detail)))) {
   throw new Error(
     `Use --group ${GROUPS.join("|")} --jobs 1..${JOBS_MOST} [--list] [--accept], each optional, ` +
+      "or --found <file> with no --group, " +
       `or --detail ${DETAILS.join("|")} with --group ${CONVERGING.join("|")} and --jobs.`,
   );
 }
@@ -227,13 +229,7 @@ function readGolden(): Record<string, Golden> {
 }
 
 function writeGolden(golden: Record<string, Golden>): void {
-  const cells = (row: Cell[]) => `[${row.map((cell) => JSON.stringify(cell)).join(", ")}]`;
-  const groups = GROUPS.flatMap((group) => {
-    const rows = Object.entries(golden[group] ?? {});
-    const lines = rows.map(([name, row]) => `    ${JSON.stringify(name)}: ${cells(row)}`);
-    return lines.length === 0 ? [] : [`  ${JSON.stringify(group)}: {\n${lines.join(",\n")}\n  }`];
-  });
-  writeFileSync(GOLDEN, `{\n${groups.join(",\n")}\n}\n`);
+  writeFileSync(GOLDEN, goldenText(golden, GROUPS));
 }
 
 function digestOf(file: URL): string {
@@ -349,6 +345,7 @@ async function judge(): Promise<void> {
   const share = shareOf(moment, momentNow(), Math.min(jobs, hashParts.length + bodyParts.length));
   const golden = readGolden();
   const accepted = { ...golden };
+  const judged: Judged[] = [];
   let moved = 0;
   let broken = 0;
   for (const group of chosen.filter((each) => each !== "time")) {
@@ -367,6 +364,12 @@ async function judge(): Promise<void> {
       print(line);
     }
     accepted[group] = acceptedOf(rows, golden[group] ?? {});
+    judged.push({
+      group,
+      rows: rows.map(({ name, cells }) => ({ name, cells })),
+      moves,
+      out: breaks.length,
+    });
     moved += moves.length;
     broken += breaks.length;
   }
@@ -375,6 +378,11 @@ async function judge(): Promise<void> {
   }
   const groups = groupSecondsOf(chosen, hashParts);
   timesTold(groups, share, whole);
+  if (values.found !== undefined) {
+    const seconds = (performance.now() - start) / 1000;
+    const found: GateFound = { groups: GROUPS, judged, printed: [...printed], seconds };
+    writeFileSync(values.found, `${JSON.stringify(found)}\n`);
+  }
   if (values.accept && moved > 0) {
     writeGolden(accepted);
     print(`accepted: ${moved} moves`);

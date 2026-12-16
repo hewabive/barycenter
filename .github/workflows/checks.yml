@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Kinds to run among check, sweeps, gate, census and forming; all when empty"
+        description: "Kinds to run among check, sweeps, gate, census, forming and examples; all when empty, examples only when stale"
         required: false
         default: ""
 
@@ -25,6 +25,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      find: ${{ steps.plan.outputs.find }}
+      found: ${{ steps.plan.outputs.found }}
       run: ${{ steps.plan.outputs.run }}
       share: ${{ steps.plan.outputs.share }}
       compose: ${{ steps.plan.outputs.compose }}
@@ -39,9 +41,70 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: node packages/nature/bin/jobs.ts --plan >> "$GITHUB_OUTPUT"
 
-  run:
+  find:
     needs: plan
-    if: needs.plan.outputs.run != '[]'
+    if: needs.plan.outputs.find != '[]'
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.plan.outputs.find) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+      - name: Run
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}-data
+          path: ${{ runner.temp }}/data
+          retention-days: 1
+          if-no-files-found: error
+
+  found:
+    needs: [plan, find]
+    if: ${{ !cancelled() && needs.plan.outputs.found != '[]' }}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.plan.outputs.found) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ matrix.name }}-share-*-data
+          path: ${{ runner.temp }}/data
+          merge-multiple: true
+      - name: Run
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+          if-no-files-found: error
+
+  run:
+    needs: [plan, found]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.run != '[]' }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -57,8 +120,13 @@ jobs:
           node-version: ${{ env.NODE }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - if: needs.found.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: examples
+          path: ${{ runner.temp }}/examples
       - name: Run
-        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data"
+        run: node packages/nature/bin/jobs.ts --run "${{ matrix.name }}" --out "$RUNNER_TEMP/out" --data "$RUNNER_TEMP/data" --examples "$RUNNER_TEMP/examples/made/examples.json"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -68,8 +136,8 @@ jobs:
           if-no-files-found: error
 
   share:
-    needs: plan
-    if: needs.plan.outputs.share != '[]'
+    needs: [plan, found]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.share != '[]' }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120

@@ -14,16 +14,44 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { setTimeout as paused } from "node:timers/promises";
 import { parseArgs } from "node:util";
-import { type Job, jobsOf, KINDS, type Kind, kindsOf, type Result } from "./jobs.ts";
+import { acceptedOf, type Golden } from "../gate/compare.ts";
+import { type GateFound, goldenText } from "./golden.ts";
+import { type Job, jobsOf, type Kind, kindsOf, type Result } from "./jobs.ts";
 import { sweepsKeyNow } from "./reach.ts";
-import { keyNow, type Passed, ROOT, recorded } from "./records.ts";
+import {
+  type Entries,
+  EXAMPLES_PATH,
+  entriesNow,
+  entryOf,
+  GOLDEN_PATH,
+  keyNow,
+  keyOf,
+  type Passed,
+  ROOT,
+  recorded,
+} from "./records.ts";
 
 interface Taken {
   parent: string;
   tree: string;
   changed: string[];
+  entries: Entries;
   key: string;
+  check: string;
   sweeps: string;
+}
+
+interface Made {
+  job: string;
+  path: string;
+  text: string;
+}
+
+interface Accepted {
+  golden: string | null;
+  moves: number;
+  refused: boolean;
+  told: string[];
 }
 
 interface Snapshot extends Taken {
@@ -67,6 +95,8 @@ const DOWNLOAD_PAUSE = 10000;
 const WATCHED_EVERY = 30;
 const STEP = "Run";
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/gm;
+const GATE_LINE = /^ {2}(moved|out of bounds): /;
+const SHEET = "packages/nature/bin/gate.ts";
 const DATA = "-data";
 const STOPPED = 130;
 const SECOND = 1000;
@@ -76,6 +106,7 @@ const { values } = parseArgs({
     name: { type: "string" },
     only: { type: "string", default: "" },
     write: { type: "boolean", default: false },
+    accept: { type: "string" },
     out: { type: "string" },
   },
 });
@@ -107,14 +138,15 @@ function treeNow(): Taken {
     copyFileSync(own, index);
   }
   try {
-    const key = keyNow();
+    const entries = entriesNow();
     const sweeps = sweepsKeyNow();
     said("git", ["add", "-A", "--", "."], undefined, { GIT_INDEX_FILE: index });
     const tree = said("git", ["write-tree"], undefined, { GIT_INDEX_FILE: index });
     const changed = said("git", ["diff-tree", "-r", "--name-status", "--no-renames", parent, tree])
       .split("\n")
       .filter((line) => line !== "");
-    return { parent, tree, changed, key, sweeps };
+    const [key, check] = [keyOf(entries), keyOf(entries, "check")];
+    return { parent, tree, changed, entries, key, check, sweeps };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
@@ -221,13 +253,28 @@ function comparedOf(made: string, path: string): string {
     return "the same bytes as here";
   }
   const [one, two] = [made, here].map((text) => text.split("\n"));
-  const other = Array.from({ length: Math.max(one.length, two.length) }, (_, at) => at)
-    .slice(1)
-    .filter((at) => one[at] !== two[at]).length;
+  const lines = Array.from({ length: Math.max(one.length, two.length) }, (_, at) => at);
+  if (path.endsWith(EXAMPLES_PATH)) {
+    return `differs from here: ${lines.filter((at) => one[at] !== two[at]).length} lines differ`;
+  }
+  const other = lines.slice(1).filter((at) => one[at] !== two[at]).length;
   return `differs from here: its head ${one[0] === two[0] ? "kept" : "moved"}, ${other} other lines differ`;
 }
 
-function gateLines(jobs: string): string[] {
+function gateFoundOf(jobs: string): GateFound | null {
+  const path = join(jobs, "gate", "found.json");
+  return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as GateFound) : null;
+}
+
+function gateLines(jobs: string, found: GateFound | null): string[] {
+  if (found !== null) {
+    const moves = found.judged.reduce((sum, { moves }) => sum + moves.length, 0);
+    const out = found.judged.reduce((sum, { out }) => sum + out, 0);
+    return [
+      `gate: ${moves} moves, ${out} out of bounds in ${found.judged.length} groups`,
+      ...found.printed.filter((line) => GATE_LINE.test(line)),
+    ];
+  }
   const path = join(jobs, "gate", "log.txt");
   if (!existsSync(path)) {
     return [];
@@ -239,6 +286,133 @@ function gateLines(jobs: string): string[] {
   const moves = groups.reduce((sum, found) => sum + Number(found[2]), 0);
   const out = groups.reduce((sum, found) => sum + Number(found[3]), 0);
   return [`gate: ${moves} moves, ${out} out of bounds in ${groups.length} groups`];
+}
+
+function namesOf(said: string | undefined, kinds: Kind[]): string[] {
+  if (said === undefined) {
+    return [];
+  }
+  if (!kinds.includes("gate")) {
+    throw new Error("--accept needs the gate: name it in --only, or leave --only out.");
+  }
+  const golden = JSON.parse(readFileSync(join(ROOT, GOLDEN_PATH), "utf8")) as Record<
+    string,
+    Golden
+  >;
+  const known = new Set([
+    ...Object.keys(golden),
+    ...Object.values(golden).flatMap((rows) => Object.keys(rows)),
+  ]);
+  const names = said
+    .split(",")
+    .map((one) => one.trim())
+    .filter((one) => one !== "");
+  const unknown = names.filter((one) => !known.has(one));
+  if (names.length === 0 || unknown.length > 0) {
+    throw new Error(
+      `Name with --accept groups or rows of ${GOLDEN_PATH}, between commas: ${unknown.join(", ")}`,
+    );
+  }
+  return names;
+}
+
+function blobOf(tree: string, path: string): string {
+  const { status, stdout } = spawnSync("git", ["cat-file", "blob", `${tree}:${path}`], {
+    cwd: ROOT,
+    encoding: "utf8",
+    maxBuffer: 1 << 26,
+  });
+  if (status !== 0) {
+    throw new Error(`${path} is missing from the tree pushed.`);
+  }
+  return stdout;
+}
+
+function acceptedOfRun(
+  found: GateFound | null,
+  names: string[],
+  result: Result | null,
+  entries: Entries,
+  tree: string,
+): Accepted {
+  const refused = (why: string): Accepted => ({
+    golden: null,
+    moves: 0,
+    refused: true,
+    told: [`gate: nothing accepted, as ${why}`],
+  });
+  if (found === null) {
+    return refused("the gate reported nothing it found");
+  }
+  const pushed = keyOf(entries);
+  if (result === null || result.key.some((one) => one !== pushed)) {
+    return refused(`the gate did not judge the tree pushed, key ${pushed.slice(0, 8)}`);
+  }
+  const out = found.judged.reduce((sum, { out }) => sum + out, 0);
+  if (out > 0) {
+    return refused(`${out} rows lie out of bounds`);
+  }
+  const moved = found.judged.flatMap(({ group, moves }) =>
+    [...new Set(moves.map(({ row }) => row))].map((row) => ({ group, row })),
+  );
+  const unnamed = moved.filter(({ group, row }) => !names.includes(group) && !names.includes(row));
+  if (unnamed.length > 0) {
+    return refused(
+      `these rows moved and --accept names neither them nor their group: ${unnamed.map(({ group, row }) => `${group} ${row}`).join(", ")}`,
+    );
+  }
+  const moves = found.judged.reduce((sum, { moves }) => sum + moves.length, 0);
+  if (moves === 0) {
+    return {
+      golden: null,
+      moves: 0,
+      refused: false,
+      told: ["gate: nothing moved, nothing to accept"],
+    };
+  }
+  const was = blobOf(tree, GOLDEN_PATH);
+  if (readFileSync(join(ROOT, GOLDEN_PATH), "utf8") !== was) {
+    return refused(`${GOLDEN_PATH} changed here since the tree was pushed`);
+  }
+  const golden = JSON.parse(was) as Record<string, Golden>;
+  const accepted = { ...golden };
+  for (const { group, rows } of found.judged) {
+    accepted[group] = acceptedOf(rows, golden[group] ?? {});
+  }
+  const written = goldenText(accepted, found.groups);
+  writeFileSync(join(ROOT, GOLDEN_PATH), written);
+  const sheet = spawnSync(process.execPath, [join(ROOT, SHEET), "--sheet"], {
+    cwd: ROOT,
+    encoding: "utf8",
+  });
+  const rows = moved.map(({ group, row }) => `${group} ${row}`).join(", ");
+  return {
+    golden: written,
+    moves,
+    refused: false,
+    told: [
+      `gate: accepted ${moves} moves into ${GOLDEN_PATH}: ${rows}`,
+      sheet.status === 0
+        ? sheet.stdout.trim()
+        : `pnpm gate --sheet failed: ${sheet.stderr.trim()}; run it before pnpm verify`,
+    ],
+  };
+}
+
+function acceptPlaced(
+  found: GateFound,
+  accepted: Accepted,
+  entries: Entries,
+  id: number,
+  parent: string,
+): string {
+  const after = new Map(entries);
+  after.set(GOLDEN_PATH, entryOf(GOLDEN_PATH, Buffer.from(accepted.golden ?? "")));
+  const key = keyOf(after);
+  const log = [...found.printed, `accepted: ${accepted.moves} moves`].join("\n");
+  const command = `pnpm gate --accept, run ${id} of GitHub Actions`;
+  recorded("gate", key, command, found.seconds, log, parent);
+  return `gate recorded for pnpm verify as ${key.slice(0, 8)} in .records, with the moves accepted`;
 }
 
 function placed(
@@ -296,7 +470,8 @@ function rowOf(cells: string[]): string {
 }
 
 const kinds: Kind[] = kindsOf(values.only);
-const only = kinds.length === KINDS.length ? "" : kinds.join(", ");
+const only = values.only.trim() === "" ? "" : kinds.join(", ");
+const accepting = namesOf(values.accept, kinds);
 said("gh", ["auth", "status"]);
 if (!existsSync(join(ROOT, WORKFLOW))) {
   throw new Error(`${WORKFLOW} is missing from this tree.`);
@@ -373,7 +548,7 @@ try {
   const view = JSON.parse(
     said("gh", ["run", "view", String(id), "--json", "url,conclusion,createdAt,jobs"]),
   ) as Viewed;
-  const names = said("gh", [
+  const artifacts = said("gh", [
     "api",
     `repos/{owner}/{repo}/actions/runs/${id}/artifacts`,
     "--paginate",
@@ -382,7 +557,7 @@ try {
   ])
     .split("\n")
     .filter((one) => one !== "" && !one.endsWith(DATA));
-  await Promise.all(names.map((one) => downloaded(id as number, one, join(jobs, one))));
+  await Promise.all(artifacts.map((one) => downloaded(id as number, one, join(jobs, one))));
   const ran = view.jobs.filter(
     ({ name: one, conclusion }) => one !== "plan" && conclusion !== "skipped",
   );
@@ -400,27 +575,45 @@ try {
       step === undefined ? "" : secondsOf(job.startedAt, step.startedAt),
     ]);
   });
-  const sheets = results.flatMap(({ job, result }) =>
-    (result?.made ?? []).map((file) => ({
+  const made: Made[] = results.flatMap(({ job, result }) =>
+    (result?.made ?? []).map((path) => ({
       job: job.name,
-      file,
-      text: readFileSync(join(jobs, job.name, "made", file), "utf8"),
+      path,
+      text: readFileSync(join(jobs, job.name, "made", basename(path)), "utf8"),
     })),
   );
-  const sheetLines = sheets.map(
-    ({ file, text }) =>
-      `docs/generated/${file}: ${comparedOf(text, join(ROOT, "docs/generated", file))}`,
-  );
+  const madeLines = made.map(({ path, text }) => `${path}: ${comparedOf(text, join(ROOT, path))}`);
   if (values.write) {
-    for (const { file, text } of sheets) {
-      writeFileSync(join(ROOT, "docs/generated", file), text);
+    for (const { path, text } of made) {
+      writeFileSync(join(ROOT, path), text);
     }
   }
+  const examples = made.find(({ path }) => path === EXAMPLES_PATH);
+  const entries = new Map(final.entries);
+  if (examples !== undefined) {
+    entries.set(EXAMPLES_PATH, entryOf(EXAMPLES_PATH, Buffer.from(examples.text)));
+  }
+  const found = kinds.includes("gate") ? gateFoundOf(jobs) : null;
+  const gateResult = resultOf(jobs, "gate");
+  const accepted =
+    values.accept === undefined
+      ? null
+      : acceptedOfRun(found, accepting, gateResult, entries, final.tree);
   const planned = jobsOf().filter(({ kind }) => kinds.includes(kind));
   const ofKind = (kind: Kind) => planned.filter((job) => job.kind === kind);
   const records = [
     ...(kinds.includes("check")
-      ? [placed("check", ofKind("check"), jobs, final.key, ({ key }) => key, id, final.parent)]
+      ? [
+          placed(
+            "check",
+            ofKind("check"),
+            jobs,
+            keyOf(entries, "check"),
+            ({ check }) => check,
+            id,
+            final.parent,
+          ),
+        ]
       : []),
     ...(kinds.includes("sweeps")
       ? [
@@ -435,37 +628,58 @@ try {
           ),
         ]
       : []),
-    ...(kinds.includes("gate") ? [gatePlaced(jobs, final.key, id, final.parent)] : []),
+    ...(!kinds.includes("gate")
+      ? []
+      : found !== null && accepted?.golden != null
+        ? [acceptPlaced(found, accepted, entries, id, final.parent)]
+        : [gatePlaced(jobs, keyOf(entries), id, final.parent)]),
   ];
+  const standing = new Map(entries);
+  if (accepted?.golden != null) {
+    standing.set(GOLDEN_PATH, entryOf(GOLDEN_PATH, Buffer.from(accepted.golden)));
+  }
+  const recording = kinds.some((kind) => kind === "check" || kind === "gate");
+  const here =
+    !recording || keyNow() === keyOf(standing)
+      ? []
+      : [
+          examples !== undefined && !values.write
+            ? "the worktree lacks the examples made, which the records count: --write puts them here"
+            : "the worktree is not the tree the records stand for: it changed during the run",
+        ];
   const failed = results.filter(
     ({ job, result }) =>
-      (result !== null && result.code !== 0) ||
-      (result === null && job.conclusion !== "success" && job.conclusion !== "skipped"),
+      !(job.name === "gate" && accepted?.golden != null) &&
+      ((result !== null && result.code !== 0) ||
+        (result === null && job.conclusion !== "success" && job.conclusion !== "skipped")),
   );
+  const refused = accepted?.refused === true ? ["--accept"] : [];
   const missing = planned.filter(({ name: one }) => !ran.some((job) => job.name === one));
   const summary = [
     `run ${view.url}: ${view.conclusion}, ${(wall / 60).toFixed(1)} minutes from its start to its last job's end`,
     `branch ${branch}, commit ${final.commit.slice(0, 12)} on ${final.parent.slice(0, 12)}`,
-    `key of this tree for records: ${final.key}, of the sweeps: ${final.sweeps}`,
+    `keys of the tree pushed for records: check ${final.check}, gate ${final.key}, of the sweeps: ${final.sweeps}`,
     "",
     rowOf(["job", "exit", "seconds", "wall", "setup"]),
     ...rows,
     "seconds: of its commands; wall: of the job on its runner; setup: before its commands",
     "",
-    ...gateLines(jobs),
-    ...sheetLines,
-    ...(values.write && sheets.length > 0 ? ["made sheets written into docs/generated"] : []),
+    ...gateLines(jobs, found),
+    ...(accepted?.told ?? []),
+    ...madeLines,
+    ...(values.write && made.length > 0 ? ["made files written here"] : []),
     ...records,
+    ...here,
     ...(missing.length > 0 ? [`not run: ${missing.map(({ name: one }) => one).join(", ")}`] : []),
     `folder ${out}`,
-    `actions ${failed.length === 0 && missing.length === 0 ? "passed" : "failed"}${failed.length === 0 ? "" : `: ${failed.map(({ job }) => job.name).join(", ")}`}`,
+    `actions ${failed.length === 0 && missing.length === 0 && refused.length === 0 ? "passed" : "failed"}${failed.length + refused.length === 0 ? "" : `: ${[...failed.map(({ job }) => job.name), ...refused].join(", ")}`}`,
   ];
   writeFileSync(join(out, "summary.txt"), `${summary.join("\n")}\n`);
   print("");
   for (const line of summary) {
     print(line);
   }
-  process.exitCode = failed.length === 0 && missing.length === 0 ? 0 : 1;
+  process.exitCode = failed.length === 0 && missing.length === 0 && refused.length === 0 ? 0 : 1;
 } finally {
   removed();
 }

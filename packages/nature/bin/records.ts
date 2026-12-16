@@ -28,6 +28,13 @@ export interface Passed {
 
 export type Timing = Pick<Passed, "groups" | "steal">;
 
+export interface Entry {
+  digest: string;
+  form: string;
+}
+
+export type Entries = Map<string, Entry>;
+
 export interface Kept {
   passed: Passed;
   log: string;
@@ -39,6 +46,8 @@ const KEPT = 10;
 const UNKEYED = /^docs\/generated\/|\.md$/;
 const ENDED = /: exit 0 after \d+ s\n$/;
 const ACTIONS = / of GitHub Actions$/;
+export const GOLDEN_PATH = "packages/nature/gate/golden.json";
+export const EXAMPLES_PATH = "packages/nature/test/examples.json";
 
 export function digestOf(bytes: Buffer | string): string {
   return createHash("sha1").update(bytes).digest("hex");
@@ -48,14 +57,49 @@ function said(args: string[]): string {
   return spawnSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).stdout;
 }
 
-export function keyNow(unkeyed: string[] = []): string {
+function formOf(bytes: Buffer): string {
+  try {
+    const golden = JSON.parse(bytes.toString("utf8")) as Record<string, Record<string, unknown[]>>;
+    const lengths = Object.values(golden).flatMap((rows) =>
+      Object.values(rows).map((cells) => cells.length),
+    );
+    const sizes = [...new Set(lengths)].sort((one, two) => one - two);
+    return `form ${digestOf(JSON.stringify([Object.keys(golden), sizes]))}`;
+  } catch {
+    return digestOf(bytes);
+  }
+}
+
+export function entryOf(path: string, bytes: Buffer): Entry {
+  const digest = digestOf(bytes);
+  return { digest, form: path === GOLDEN_PATH ? formOf(bytes) : digest };
+}
+
+export function entriesNow(): Entries {
   const listed = said(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]);
   const paths = [...new Set(listed.split("\0"))]
-    .filter((path) => path !== "" && !UNKEYED.test(path) && !unkeyed.includes(path))
-    .filter((path) => existsSync(join(ROOT, path)))
-    .sort();
-  const lines = paths.map((path) => `${path} ${digestOf(readFileSync(join(ROOT, path)))}`);
+    .filter((path) => path !== "" && !UNKEYED.test(path))
+    .filter((path) => existsSync(join(ROOT, path)));
+  return new Map(paths.map((path) => [path, entryOf(path, readFileSync(join(ROOT, path)))]));
+}
+
+export function keyOf(entries: Entries, of: Kind = "gate", unkeyed: string[] = []): string {
+  const lines = [...entries.keys()]
+    .filter((path) => !unkeyed.includes(path))
+    .sort()
+    .map((path) => {
+      const { digest, form } = entries.get(path) as Entry;
+      return `${path} ${of === "check" ? form : digest}`;
+    });
   return digestOf([`node ${process.version}`, ...lines].join("\n"));
+}
+
+export function keyNow(unkeyed: string[] = []): string {
+  return keyOf(entriesNow(), "gate", unkeyed);
+}
+
+export function checkKeyNow(): string {
+  return keyOf(entriesNow(), "check");
 }
 
 export function commitNow(): string {

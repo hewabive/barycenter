@@ -1,10 +1,10 @@
-import { keyNow, recorded, recordLine } from "./records.ts";
+import { checkKeyNow, recorded, recordLine } from "./records.ts";
 import { ranLine, stopGroups, stopOnSignals } from "./spawned.ts";
 import { groupsFound, STEPS, stepRan, testsRan } from "./tests.ts";
 
 stopOnSignals("check stopped", stopGroups);
 const start = performance.now();
-const key = keyNow();
+const key = checkKeyNow();
 const ended = await Promise.all([
   ...STEPS.map(async (step) => {
     const one = await stepRan(step);
@@ -21,7 +21,7 @@ const code = ended.every((one) => one.code === 0) ? 0 : 1;
 const seconds = (performance.now() - start) / 1000;
 process.stdout.write(`\ncheck ${code === 0 ? "passed" : "failed"} in ${seconds.toFixed(0)} s\n`);
 if (code === 0) {
-  const unchanged = keyNow() === key;
+  const unchanged = checkKeyNow() === key;
   if (unchanged) {
     const told = [...ended.map((one) => one.told.toString()), ...lines].join("\n");
     recorded("check", key, "pnpm check", seconds, told);

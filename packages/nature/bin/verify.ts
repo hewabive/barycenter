@@ -18,6 +18,7 @@ import {
 import { type Probe, probed, probeLine } from "./probe.ts";
 import { sweepsKeyNow } from "./reach.ts";
 import {
+  checkKeyNow,
   commitNow,
   commitsSince,
   fromActions,
@@ -262,11 +263,12 @@ function sweepsOf(key: string): Choice {
 }
 
 const key = keyNow();
-const checkChoice = reuseOf("check", key, checkHeld);
+const checkKey = checkKeyNow();
+const checkChoice = reuseOf("check", checkKey, checkHeld);
 const gateChoice = reuseOf("gate", key, gateHeld);
 const sweepsChoice = sweepsOf(sweepsKeyNow());
 const choices = [
-  `key of this tree for records: ${key}`,
+  `keys of this tree for records: check ${checkKey}, gate ${key}`,
   `check ${checkChoice.line}`,
   `gate ${gateChoice.line}`,
   `sweeps ${sweepsChoice.line}`,

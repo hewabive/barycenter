@@ -1,17 +1,26 @@
-import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { sweepsKeyNow } from "./reach.ts";
-import { keyNow, RECORDS, ROOT } from "./records.ts";
+import { reachOf, sweepsKeyNow } from "./reach.ts";
+import { EXAMPLES_PATH, entriesNow, keyOf, RECORDS, ROOT } from "./records.ts";
 import { type Ran, ran, ranLine } from "./spawned.ts";
 import { laneRan, lanesFound } from "./sweeps.ts";
 import { groupsFound, STEPS, stepRan, testsRan } from "./tests.ts";
 
-export const KINDS = ["check", "sweeps", "gate", "census", "forming"] as const;
+export const KINDS = ["check", "sweeps", "gate", "census", "forming", "examples"] as const;
 
 export type Kind = (typeof KINDS)[number];
 
-export type Stage = "run" | "share" | "compose";
+export const STAGES = ["find", "found", "run", "share", "compose"] as const;
+
+export type Stage = (typeof STAGES)[number];
 
 interface Folders {
   out: string;
@@ -33,6 +42,7 @@ export interface Result {
   seconds: number;
   node: string;
   key: string[];
+  check: string[];
   sweeps: string[];
   ran: { files: string[]; code: number; seconds: number }[];
   made: string[];
@@ -106,6 +116,8 @@ export const SHEETS: Sheet[] = [
 ];
 
 const ONLY = /^Only: (.*)$/m;
+const EXAMPLES_SHARES = 20;
+const EXAMPLES = "packages/nature/bin/examples.ts";
 
 function print(line: string): void {
   process.stdout.write(`${line}\n`);
@@ -118,6 +130,12 @@ function pnpmRan(name: string, args: string[]): Promise<Ran> {
     seconds,
     told,
   }));
+}
+
+function examplesRan(name: string, args: string[]): Promise<Ran> {
+  return ran(process.execPath, [EXAMPLES, ...args], { cwd: ROOT, shown: true }).then(
+    ({ code, seconds, told }) => ({ files: [name], code, seconds, told }),
+  );
 }
 
 function shareOf(sheet: Sheet, at: number): string {
@@ -173,8 +191,39 @@ function sharedJobs(sheet: Sheet): Job[] {
   ];
 }
 
+function examplesJobs(): Job[] {
+  const named = (at: number) => `examples-share-${at}`;
+  return [
+    ...Array.from(
+      { length: EXAMPLES_SHARES },
+      (_, at): Job => ({
+        name: named(at),
+        kind: "examples",
+        stage: "find",
+        sheets: [],
+        tasks: ({ data }) => [
+          examplesRan(named(at), [
+            "--share",
+            `${at}/${EXAMPLES_SHARES}`,
+            "--into",
+            join(data, `${named(at)}.share`),
+          ]),
+        ],
+      }),
+    ),
+    {
+      name: "examples",
+      kind: "examples",
+      stage: "found",
+      sheets: [EXAMPLES_PATH],
+      tasks: ({ data }) => [examplesRan("examples", ["--from", data, "--write"])],
+    },
+  ];
+}
+
 export function jobsOf(): Job[] {
   return [
+    ...examplesJobs(),
     ...SHEETS.filter(({ shares }) => shares > 1).flatMap(sharedJobs),
     ...lanesFound().map(
       (lane, at): Job => ({
@@ -199,7 +248,7 @@ export function jobsOf(): Job[] {
       kind: "gate",
       stage: "run",
       sheets: [],
-      tasks: () => [pnpmRan("gate", ["gate"])],
+      tasks: ({ out }) => [pnpmRan("gate", ["gate", "--found", join(out, "found.json")])],
     },
     ...wholeJobs(),
     {
@@ -212,6 +261,14 @@ export function jobsOf(): Job[] {
   ];
 }
 
+export function examplesStale(): boolean {
+  const path = join(ROOT, EXAMPLES_PATH);
+  const kept = existsSync(path)
+    ? (JSON.parse(readFileSync(path, "utf8")) as { head: string })
+    : null;
+  return reachOf([new URL("../test/examples.ts", import.meta.url)]).head !== kept?.head;
+}
+
 export function kindsOf(said: string): Kind[] {
   const named = said
     .split(/[\s,]+/)
@@ -221,7 +278,11 @@ export function kindsOf(said: string): Kind[] {
   if (kinds.length < named.length) {
     throw new Error(`Name kinds among ${KINDS.join(", ")}: ${said}`);
   }
-  return kinds.length === 0 ? [...KINDS] : kinds;
+  if (kinds.length > 0) {
+    return kinds;
+  }
+  const stale = examplesStale();
+  return KINDS.filter((kind) => kind !== "examples" || stale);
 }
 
 export function onlyOf(message: string): string {
@@ -230,40 +291,45 @@ export function onlyOf(message: string): string {
 
 function plan(kinds: Kind[]): void {
   const chosen = jobsOf().filter(({ kind }) => kinds.includes(kind));
-  for (const stage of ["run", "share", "compose"] as const) {
+  for (const stage of STAGES) {
     print(
       `${stage}=${JSON.stringify(chosen.filter((job) => job.stage === stage).map(({ name }) => name))}`,
     );
   }
 }
 
-function copied(from: string, into: string): string[] {
+function copied(from: string, into: string): boolean {
   if (!existsSync(from)) {
-    return [];
+    return false;
   }
   mkdirSync(into, { recursive: true });
   copyFileSync(from, join(into, basename(from)));
-  return [basename(from)];
+  return true;
 }
 
-async function run(job: Job, { out, data }: Folders): Promise<number> {
+async function run(job: Job, { out, data }: Folders, examples?: string): Promise<number> {
   mkdirSync(out, { recursive: true });
   mkdirSync(data, { recursive: true });
+  if (examples !== undefined && existsSync(examples)) {
+    copyFileSync(examples, join(ROOT, EXAMPLES_PATH));
+    print(`${EXAMPLES_PATH}: taken from the examples job`);
+  }
   const since = Date.now();
-  const key = [keyNow()];
+  const entries = [entriesNow()];
   const sweeps = [sweepsKeyNow()];
   const start = performance.now();
   const ended = await Promise.all(job.tasks({ out, data }));
   const seconds = (performance.now() - start) / 1000;
-  key.push(keyNow());
+  entries.push(entriesNow());
   sweeps.push(sweepsKeyNow());
+  const key = entries.map((one) => keyOf(one));
   const lines = ended.map(ranLine);
   print(lines.join("\n"));
   const code = ended.every((one) => one.code === 0) ? 0 : 1;
-  const made = job.sheets
-    .map((path) => join(ROOT, path))
-    .filter((path) => existsSync(path) && statSync(path).mtimeMs >= since)
-    .flatMap((path) => copied(path, join(out, "made")));
+  const made = job.sheets.filter((path) => {
+    const file = join(ROOT, path);
+    return existsSync(file) && statSync(file).mtimeMs >= since && copied(file, join(out, "made"));
+  });
   if (job.kind === "gate") {
     for (const ending of ["json", "log"]) {
       copied(join(RECORDS, `gate-${key[1]}.${ending}`), join(out, "records"));
@@ -278,6 +344,7 @@ async function run(job: Job, { out, data }: Folders): Promise<number> {
     seconds,
     node: process.version,
     key,
+    check: entries.map((one) => keyOf(one, "check")),
     sweeps,
     ran: ended.map(({ files, code, seconds }) => ({ files, code, seconds })),
     made,
@@ -293,6 +360,7 @@ if (import.meta.main) {
       run: { type: "string" },
       out: { type: "string" },
       data: { type: "string" },
+      examples: { type: "string" },
     },
   });
   if (values.plan) {
@@ -303,8 +371,11 @@ if (import.meta.main) {
     if (job === undefined) {
       throw new Error(`No job is named ${values.run}.`);
     }
-    process.exitCode = await run(job, { out: resolve(values.out), data: resolve(values.data) });
+    const folders = { out: resolve(values.out), data: resolve(values.data) };
+    process.exitCode = await run(job, folders, values.examples);
   } else {
-    throw new Error("Use --plan, or --run <job> --out <folder> --data <folder>.");
+    throw new Error(
+      "Use --plan, or --run <job> --out <folder> --data <folder> [--examples <file>].",
+    );
   }
 }
