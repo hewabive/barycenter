@@ -1,6 +1,6 @@
 # The cloud a system forms from
 
-Modules built for systems that form from their cloud. A made system reads its metals for its stars, its solids for the iron of its bodies (`composition.md`) and its thorium for their decay (`rock.md`); the rest, as water, is not read yet.
+Modules built for systems that form from their cloud. A made system reads its metals for its stars, its solids for the iron of its bodies (`composition.md`) and its thorium for their decay (`rock.md`); the rest, as water and the make of their rock beyond its iron (`phosphorus.md`, `sinks.md`), is not read yet.
 Parts: the stars shifted for their metals in [star-metals](star-metals.md).
 Code: `packages/nature/src/cloud.ts` (`cloudOf`, `alphaOf`, `thoriumOf`, `passOf`, `cutBy`, `lightSpan`), `solids.ts` (`solidsOf`, `condensed`, `ironOf`), `embryos.ts` (`embryoWater`).
 Tests: `packages/nature/test/cloud.test.ts`, `solids.test.ts`, `embryos.test.ts`.

@@ -26,6 +26,7 @@ In `redox.test.ts`:
 ## Known wrong
 
 - An Earth lays all its volcanoes' sulfur as pyrite at every age, and would at today's oxygen, where Holland (2002) lays about half of new sulfur so, Canfield (2004) about 0.3 of all now (E10): its sea keeps no sulfate. That pyrite takes under a tenth of its gas that reduces (`evidence/oxygen.md` E10).
+- Melt holds the Earth's 800 ppm of sulfur whatever its mantle: what ridge basalt dissolves at sulfide saturation, which rises with the FeO of the melt, so that basalts of Mars, of twice the Earth's FeO, dissolve three to four times as much (Gaillard and Scaillet 2009, section 4). At 0.5 and 1.5 times, K (`low-oxygen.md`) of the lone Earth from 2.6 billion years ago is 0.6 and 1.4 times its own at detail 1, B the same (computed here).
 
 ## Left out
 
