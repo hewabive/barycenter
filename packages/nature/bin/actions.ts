@@ -62,6 +62,8 @@ const NAMED = /^[\w.-]+$/;
 const TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>";
 const FOUND_TRIES = 40;
 const FOUND_PAUSE = 3000;
+const DOWNLOAD_TRIES = 4;
+const DOWNLOAD_PAUSE = 10000;
 const WATCHED_EVERY = 30;
 const STEP = "Run";
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/gm;
@@ -180,17 +182,29 @@ function secondsOf(from: string, to: string): string {
   return start > 0 && end >= start ? ((end - start) / SECOND).toFixed(0) : "";
 }
 
-function downloaded(id: number, name: string, into: string): Promise<void> {
+function fetched(id: number, name: string, into: string): Promise<boolean> {
   return new Promise((done, fail) => {
     const child = spawn("gh", ["run", "download", String(id), "-n", name, "-D", into], {
       cwd: ROOT,
       stdio: "ignore",
     });
     child.on("error", fail);
-    child.on("close", (code) =>
-      code === 0 ? done() : fail(new Error(`gh could not download ${name} of run ${id}.`)),
-    );
+    child.on("close", (code) => done(code === 0));
   });
+}
+
+async function downloaded(id: number, name: string, into: string): Promise<void> {
+  for (let tried = 1; tried <= DOWNLOAD_TRIES; tried += 1) {
+    if (await fetched(id, name, into)) {
+      return;
+    }
+    rmSync(into, { recursive: true, force: true });
+    if (tried < DOWNLOAD_TRIES) {
+      print(`gh could not download ${name} of run ${id}; trying again`);
+      await paused(DOWNLOAD_PAUSE);
+    }
+  }
+  throw new Error(`gh could not download ${name} of run ${id} in ${DOWNLOAD_TRIES} tries.`);
 }
 
 function resultOf(jobs: string, name: string): Result | null {
