@@ -367,21 +367,6 @@ test("a Uranus as yielding as measured moves Miranda and Ariel as fast as publis
 
 const keptOf = (value: number) => 0.5 * 10 ** (Math.floor(Math.log10(Math.abs(value))) - 4);
 
-const litMoons = (seed: number) => {
-  const { bodies } = sketched(seed, { star: null });
-  return bodies.flatMap((moon) => {
-    const host = bodies.find(({ id }) => id === moon.parent);
-    if (host === undefined || host.physics.glow > 0 || moon.physics.glow > 0) {
-      return [];
-    }
-    const { physics } = moon;
-    const share = (host.physics.radius / physics.orbit) ** 2;
-    const gets = physics.light - host.physics.light;
-    const slack = keptOf(physics.light) + keptOf(host.physics.light);
-    return [{ name: moon.name, physics, host: host.physics, share, gets, slack }];
-  });
-};
-
 const litOf = ({ body, system, label }: Example) => {
   const host = system.bodies.find(({ id }) => id === body.parent);
   assert.ok(host !== undefined, label);
@@ -413,27 +398,24 @@ test("Nomia and Olmir, moons of planets under steam, are made with their mass", 
   }
 });
 
+const HELD_LIT = ["seed 3, Elran", "seed 3, Elves"];
+
 test("a moon of a planet without air is lit by its planet's ground", () => {
-  const lit: string[] = [];
-  for (const seed of [37, 102, 108]) {
-    for (const { name, host, share, gets, slack } of litMoons(seed)) {
-      if (host.air > 0) {
-        continue;
-      }
-      assert.equal(host.radiant, undefined);
-      assert.equal(glowFrom(host), glowOf(host.radius, host.heat));
-      const ground = givenOff(host.heat) * share;
-      assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${name} ${gets} for ${ground}`);
-      lit.push(name);
-    }
+  for (const example of examplesOf("airlessLit").filter(({ label }) => !HELD_LIT.includes(label))) {
+    const { label } = example;
+    const { host, share, gets, slack } = litOf(example);
+    assert.equal(host.radiant, undefined, label);
+    assert.equal(glowFrom(host), glowOf(host.radius, host.heat), label);
+    const ground = givenOff(host.heat) * share;
+    assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${label} ${gets} for ${ground}`);
   }
-  assert.deepEqual(lit.sort(), ["Norath", "Novex", "Vishax"]);
 });
 
 test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", {
   todo: "moons of planets without air whose interior holds their heat get 0.54 to 3.5 of what their ground gives: issue #391, moons.md, Known wrong",
 }, () => {
-  for (const example of examplesOf("innerLit")) {
+  const held = examplesOf("airlessLit").filter(({ label }) => HELD_LIT.includes(label));
+  for (const example of [...examplesOf("innerLit"), ...held]) {
     const { label } = example;
     const { host, share, gets, slack } = litOf(example);
     const ground = givenOff(host.heat) * share;

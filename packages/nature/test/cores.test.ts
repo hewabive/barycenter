@@ -32,6 +32,7 @@ import {
   EARTH_RADIUS,
   GAS_WEIGHT,
   GRAVITY,
+  JUPITER_MASS,
   SUN_GLOW,
   SUN_MASS,
   YEAR,
@@ -178,6 +179,89 @@ test("a core takes no more pebbles or gas than the disk carries past it", () => 
       `ending from ${start} AU`,
     );
   }
+});
+
+test("a giant in its gap takes x/(1 + x) of the gas that reaches it, four fifths at a Jupiter, most below 5 and under half above 10 at 5 AU round a Sun at a height of 0.05, as Tanaka and others 2020 give it (their equations 27 and 30)", () => {
+  const [height, viscosity, surface, orbit] = [0.05, 1e-3, 1000, 5 * AU];
+  const flatOf = (blown: number): Medium => ({
+    star: SUN_MASS,
+    end: 10 * MEGAYEAR,
+    viscosity,
+    turbulence: viscosity,
+    fill: (place) => {
+      place.height = height;
+      place.surface = surface;
+      place.heat = 100;
+      place.surfaceFall = 1;
+      place.heatFall = 0.5;
+      place.flux = 0;
+      place.stokes = 0;
+      place.solids = 0;
+      place.blown = blown;
+    },
+  });
+  const turn = turnOf(orbit);
+  const spread = viscosity * height ** 2 * orbit ** 2 * turn;
+  const shareOf = (jupiters: number, blown: number) => {
+    const mass = jupiters * JUPITER_MASS;
+    const ratio = mass / SUN_MASS;
+    const depth = 1 + (0.04 * ratio ** 2) / (height ** 5 * viscosity);
+    const entering = (0.29 * ratio ** (4 / 3) * orbit ** 2 * turn) / (height ** 2 * depth);
+    const x = entering / (3 * Math.PI * spread);
+    const reaching = 3 * Math.PI * spread * surface * (1 - blown);
+    const { rates } = coreOf({ mass, orbit, time: MEGAYEAR, edge: 0.1 * AU }, flatOf(blown));
+    assert.ok(Math.abs(rates.inflow / reaching - 1) < 1e-12, `${jupiters} Jupiters: ${blown}`);
+    assert.ok(
+      Math.abs(rates.held / ((x / (1 + x)) * reaching) - 1) < 1e-12,
+      `${jupiters} Jupiters: ${rates.held} against ${(x / (1 + x)) * reaching}`,
+    );
+    return rates.held / reaching;
+  };
+  assert.ok(shareOf(5, 0) > 0.5 && shareOf(10, 0) < 0.5, `${shareOf(5, 0)} ${shareOf(10, 0)}`);
+  assert.ok(shareOf(1, 0) > 0.75 && shareOf(1, 0) < 0.85, `${shareOf(1, 0)}`);
+  assert.ok(Math.abs(shareOf(20, 0.5) / shareOf(20, 0) - 1) < 1e-12);
+});
+
+test("a giant deep in its gap is driven by the gas beside it less what it takes and the winds take, a fifth of the disk's at a Jupiter at 5 AU round a Sun at a height of 0.05, and a small core by the disk's, as Tanaka and others 2020 give it (their equations 8, 25 and 26)", () => {
+  const [height, viscosity, surface, orbit] = [0.05, 1e-3, 1000, 5 * AU];
+  const pushedOf = (blown: number): Medium => ({
+    star: SUN_MASS,
+    end: 10 * MEGAYEAR,
+    viscosity,
+    turbulence: viscosity,
+    torqueAt: () => ({ lindblad: -1, corotation: 0 }),
+    fill: (place) => {
+      place.height = height;
+      place.surface = surface;
+      place.heat = 100;
+      place.surfaceFall = 1;
+      place.heatFall = 0.5;
+      place.flux = 0;
+      place.stokes = 0;
+      place.solids = 0;
+      place.blown = blown;
+    },
+  });
+  const turn = turnOf(orbit);
+  const carried = 3 * Math.PI * viscosity * height ** 2 * orbit ** 2 * turn * surface;
+  const seenOf = (mass: number, blown: number) => {
+    const ratio = mass / SUN_MASS;
+    const opened = 1 + (0.04 * ratio ** 2) / (height ** 5 * viscosity);
+    const { rates } = coreOf({ mass, orbit, time: MEGAYEAR, edge: 0.1 * AU }, pushedOf(blown));
+    const unthinned =
+      (-2 * ratio * surface * orbit ** 3 * turn) / (SUN_MASS * height ** 2 * opened);
+    const seen = rates.drift / unthinned;
+    const told = 1 - (1 - 1 / opened) * (blown + Math.max(0, rates.gas) / carried);
+    assert.ok(Math.abs(seen / told - 1) < 1e-12, `${mass / EARTH_MASS} Earths: ${seen} ${told}`);
+    return { seen, held: rates.held / ((1 - blown) * carried) };
+  };
+  const jupiter = seenOf(JUPITER_MASS, 0);
+  assert.ok(Math.abs(jupiter.seen / (1 - jupiter.held) - 1) < 0.05, `${jupiter.seen}`);
+  assert.ok(jupiter.seen > 0.18 && jupiter.seen < 0.22, `${jupiter.seen}`);
+  const blown = seenOf(JUPITER_MASS, 0.5);
+  assert.ok(Math.abs(blown.seen / (0.5 * jupiter.seen) - 1) < 0.05, `${blown.seen}`);
+  const small = seenOf(EARTH_MASS, 0.5);
+  assert.ok(Math.abs(small.seen - 1) < 2e-3, `${small.seen}`);
 });
 
 test("a core where the pressure of the gas peaks takes no more pebbles than drift to it", () => {

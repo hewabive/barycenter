@@ -534,7 +534,7 @@ function dwarfTargets(): StarTarget[] {
         cool,
         (mean) => mean("bryant", cool),
       ),
-      issues: { module: { high: INNER_ISSUE } },
+      issues: { module: { high: INNER_ISSUE, low: RISE_ISSUE } },
     },
     {
       ...fixed(

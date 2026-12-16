@@ -14,7 +14,7 @@ export interface Census {
 }
 
 const SPUN_PAST_FIGURE: string[] = [];
-const INSIDE_ITS_PLANET: string[] = [];
+export const INSIDE_ITS_PLANET = ["seed 1355, Kenoa"];
 
 export function censusOf(seeds: number[]): Census {
   const seen = new Map<string, number>();

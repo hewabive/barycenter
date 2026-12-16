@@ -9,8 +9,8 @@ const OWN_ISSUES = [223];
 const WINDOW = Array.from({ length: 40 }, (_, at) => at + 1);
 const lastingIn = (name: string, seeds: number[]) =>
   spread<Lasting[]>(new URL("./lasting.ts", import.meta.url), name, seeds, 3);
-const HELD_FALLING = ["seed 20 own star, Taral"];
-const heldOf = (failure: string) => HELD_FALLING.some((held) => failure.startsWith(`${held} `));
+const HELD = ["seed 24 own star, Arshar"];
+const heldOf = (failure: string) => HELD.some((held) => failure.startsWith(`${held} `));
 
 test("a body read at one age is at every later one a body, swallowed, freed, gathered or lost by a rule, it falls at one time whatever age it is read at, and the list of what a star swallowed names only bodies that were", async () => {
   const parts = [
@@ -25,10 +25,10 @@ test("a body read at one age is at every later one a body, swallowed, freed, gat
   assert.ok(sumOf("falls") > 0 && sumOf("swung") > 0, told);
 });
 
-test("a moon sixty degrees from another goes into its star with its planet", {
-  todo: "Taral of seed 20, sixty degrees behind Eltua round Talir, is traced round Talir after Talir falls into Nodoon at 3.39678 billion years with its other moons, and is neither swallowed nor a body: issue #433, star-tides.md, Known wrong",
+test("a moon that lost its place sixty degrees from another does not come back", {
+  todo: "a moon sixty degrees from another is lost when its lead passes the reach at which a moon keeps its companions and is a body again when its planet's hold widens: issue #440, orbits.md, Known wrong",
 }, async () => {
-  const failures = (await lastingIn("lastingOf", [20])).flat().flatMap((part) => part.failures);
+  const failures = (await lastingIn("lastingOf", [24])).flat().flatMap((part) => part.failures);
   assert.deepEqual(failures.filter(heldOf), []);
 });
 

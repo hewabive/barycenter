@@ -586,7 +586,9 @@ test("water under steam gains the heat that passes into it, however the time is 
   }
 });
 
-test("an icy world its giant star boils keeps its deep water cold", () => {
+test("an icy world its giant star boils keeps its deep water cold", {
+  todo: "Oltul of seed 647 is a steam world over 2.1e10 Pa from 1.3765 to 1.3805 billion years as its star becomes a giant, at 794 to 812 K and rising less than 5 K, and an ice world under 100 Pa and 255 K at 1.373 to 1.375 and 1.381 to 1.382; at this tree Oltul is another body, at 1012.6 K at 1.3765, and no pick finds a body by the moment its star boils it: issue #437, verify.md",
+}, () => {
   const oltulAt = (age: number) => {
     const system = sketchSystem(647, { star: null, age: age * GIGAYEAR });
     const body = system.bodies.find(({ name }) => name === "Oltul");

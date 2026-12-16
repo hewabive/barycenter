@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GIGAYEAR, surveySystem } from "../src/index.ts";
+import { surveySystem } from "../src/index.ts";
+import { type Example, examplesOf } from "./examples.ts";
 import type { Cradles, Ringed, Wrecks } from "./rings.ts";
 import { spread } from "./spread.ts";
 
@@ -58,23 +59,25 @@ test("some giants are ringed, and some densely", async () => {
   assert.ok(dense > 0, `${dense} of ${ringed} ringed densely`);
 });
 
-const bornOrGathered = (seed: number, name: string) => {
-  const [first, next] = [1.109, 1.111].map((age) =>
-    surveySystem(seed, { star: null, age: age * GIGAYEAR }),
+const BORN_READS = [0.01, 0.1, 0.3];
+
+const bornOrGathered = ({ seed, name, body, system }: Example) => {
+  const host = system.bodies.find(({ id }) => id === body.parent)?.name;
+  return (
+    body.gathered !== null ||
+    BORN_READS.every((share) => {
+      const { bodies } = surveySystem(seed, { star: null, age: share * body.physics.age });
+      return (
+        !bodies.some((each) => each.name === host) || bodies.some((each) => each.name === name)
+      );
+    })
   );
-  const body = next.bodies.find((each) => each.name === name);
-  assert.ok(body !== undefined);
-  return first.bodies.some((each) => each.name === name) || body.gathered !== null;
 };
 
 test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Noven of seed 137, of a pair that chases at 43.3 Mm beside the ring of Riliis, 29.6 to 36.6 Mm, springs between 1.109 and 1.111 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
+  todo: "a pair that chases at the rim of a dense ring springs after its planet and is marked neither as born with it nor as gathered: issue #213, rings.md and orbits.md, Known wrong",
 }, () => {
-  assert.ok(bornOrGathered(137, "Noven"));
-});
-
-test("the other moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "Elsham of seed 137, of a pair that chases at 43.3 Mm beside the ring of Riliis, 29.6 to 36.6 Mm, springs between 1.109 and 1.111 billion years with gathered null: issue #213, rings.md and orbits.md, Known wrong",
-}, () => {
-  assert.ok(bornOrGathered(137, "Elsham"));
+  for (const example of examplesOf("chasingAtRim")) {
+    assert.ok(bornOrGathered(example), example.label);
+  }
 });

@@ -1,7 +1,7 @@
 # Migration
 
 A core moves through the gas of [cores](cores.md) by the torque the gas lays on it (`torqueOf`), slowed by the gap it opens; cores caught together move as [chains](chains.md) says.
-Code: `packages/nature/src/cores.ts` (`torqueOf`, `TESTED_WARMING`, `CONDUCTION`, `coolingOf`, `LINDBLAD`, `GAP`, `weakenedOf`, `WEAKENING`).
+Code: `packages/nature/src/cores.ts` (`coreOf`, `torqueOf`, `TESTED_WARMING`, `CONDUCTION`, `coolingOf`, `LINDBLAD`, `GAP`, `weakenedOf`, `WEAKENING`).
 Tests: `packages/nature/test/cores.test.ts`.
 
 ## The torque
@@ -11,6 +11,10 @@ Tests: `packages/nature/test/cores.test.ts`.
 - Heat diffuses as radiation, 16γ(γ−1)σT⁴/(3κρ²H²Ω²) (`CONDUCTION`), ρ the midplane gas and κ its opacity as in its heat, of grains (Liu and others 2019) and past them of their evaporation (Bell and Lin 1994), as in NGPPS (Emsenhuber and others 2021a). Paardekooper and others print a quarter of it (their equation 34).
 - The orbit changes at twice the torque over the mass, the distance and the turn, the torque in units of (q/h)²Σr⁴Ω², q the mass and h the height in shares of the star and the distance.
 - A gap slows it: the corotation part falls as e to the −K/20 and the whole torque by 1 + 0.04 K, K = q²/(h⁵α) (Kanagawa and others 2018, their equation 27, which their section 6 expects to hold where the gas keeps its heat), α the viscosity that moves the gas ([disk-gas](disk-gas.md)), the one α by which they move the gas and open the gap (their section 2 and equation 11), within their runs, 10^-3 to 10^-2 (their Table 1).
+- The torque reads the gas beside the gap less what the core takes and what the winds take outside it, Σ_out = (Ṁ_d − Ṁ_w − Ṁ_p)/3πν, Ṁ_d − Ṁ_w the gas that reaches it ([core-gas](core-gas.md)) and Ṁ_p what it takes (Tanaka and others 2020, their equations 7, 8 and 25; Tanigawa and Tanaka 2016, their appendix B).
+- Deep in its gap a giant that takes x/(1 + x) of what reaches it so feels Σ_out of 1/(1 + x) of it, a fifth at a Jupiter round a Sun at 5 AU and a height of 0.05 (their equation 26), as Tanigawa and Tanaka (2016, their section 4.3) and Ida and others (2018, their section 3 and the run of their section 4 that takes it) drive it.
+- Ṁ_p is the gas the core takes at the time, never less than none.
+- The torque goes from the disk's surface to Σ_out by the share of the gap's depth, 0.04 K/(1 + 0.04 K), so a core before its gap keeps its torque, as the surface of the disk is not thinned by the winds before a gap opens ([disk-end](disk-end.md)) (chosen for play). At a Jupiter round a Sun at 5 AU, a height of 0.05 and α of 10^-3 the share is 0.99, and Σ_out read so lies 3 percent above theirs (computed here).
 - A stretched orbit feels less of it. With ε the stretch and ê = ε/h, the Lindblad part is taken over [1 + (ê/2.25)^1.2 + (ê/2.84)⁶]/[1 − (ê/2.02)⁴] (Cresswell and Nelson 2008, their equation 13) and the corotation part times exp(−ε/(h/2 + 0.01)) (Fendyke and Nelson 2014, their equations 8 and 10), as Emsenhuber and others (2021a, their equations 84 and 87 to 89) take them both (`WEAKENING`). Orbits carry no tilt in the gas here, so their factors of tilt are 1.
 - Emsenhuber and others print 1/2 for the power 1.2, against the work they take it from and Izidoro and others (2017, their equation 8; 2021, their equation A.5), who repeat it.
 - The first is a fit to the whole torque on one body of 10 Earths in one disk, h of 0.05, at stretches to 0.3, and turns the torque outward above 2.02 h, as here; the second to bodies of 5 and 10 Earths, h of 0.03 to 0.1, at stretches to 0.3.
@@ -26,7 +30,6 @@ Tests: `packages/nature/test/cores.test.ts`.
 ## In a made disk
 
 - In the median disk of a Sun no core of 0.1 to 30 Earths migrates outward beyond 0.46 AU from 0.01 to 2 million years: its surface falls as r to the power 1 and more, that of Liu and others as r^(-3/8). Inside, where the gas thins to its edge, some turn outward.
-- A core's torque reads the gas of the disk as if the core took none of it, though the cores inside it see what it takes ([cores](cores.md)). Tanigawa and Tanaka (2016, their section 4.3 and equations 21 to 25) drive a giant by the gas left beside its gap, a fifth of the disk's at a Jupiter mass and a height of 0.05, and find it barely moves while it grows. Giants that end inside 0.37 AU in Sun disks come in as cores and move by 8 % or less in orbit as giants (computed here). Not mended (issue #395).
 - In the median disk of a Sun at a million years a lone core of up to 4 Earths is held near its inner edge, at 1.2 times r_in, where NGPPS holds up to 8 to 11 (Emsenhuber and others 2021a, their section 5.1.3 and Fig. 10): the gap takes the corotation part as e to the −K/20 (above), and without it a core of up to 16 would be held (computed here). Issue #236.
 
 ## Known wrong

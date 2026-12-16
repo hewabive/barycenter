@@ -6,10 +6,13 @@ import {
   classOf,
   DALTON,
   escapeOf,
+  floodedOf,
+  GIGAYEAR,
   givenOff,
   ICE_DENSE,
   MELTING,
   RADIATION,
+  SUN_MASS,
 } from "../src/physics.ts";
 import { GASES, type Surface } from "../src/types.ts";
 
@@ -31,6 +34,8 @@ const STEAMY = 300;
 const STEAM_WORLD = "steam world";
 const HIDDEN = 100;
 const RUNGS = 5;
+const SMALL_CAPS = 0.1;
+const EYE_ICE = 0.5;
 
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 
@@ -50,6 +55,31 @@ const steamy = ({ sea, air, gases, heat }: Surface) =>
   !sea && air > STEAMY && (gases?.[WATER] ?? 0) >= 0.5 && heat >= MELTING;
 
 const hostOf = (body: Body, { bodies }: Sketch) => bodies.find(({ id }) => id === body.parent);
+
+const polarCapped = (body: Body) => {
+  const { bands } = body.physics;
+  return (
+    solid(body) &&
+    bands !== undefined &&
+    !bands.facing &&
+    floodedOf(body.physics) > 0 &&
+    bands.edges.length === 4 &&
+    bands.edges[0] === -1 &&
+    bands.edges[3] === 1 &&
+    bands.ice < SMALL_CAPS
+  );
+};
+
+const eyed = (body: Body) => {
+  const { bands } = body.physics;
+  return (
+    solid(body) &&
+    bands?.facing === true &&
+    floodedOf(body.physics) > 0 &&
+    bands.open > 0 &&
+    bands.ice > EYE_ICE
+  );
+};
 
 const litMoon = (body: Body, system: Sketch) => {
   const host = hostOf(body, system);
@@ -134,6 +164,70 @@ export const PICKS = {
     where: (body) => {
       const since = body.physics.biota?.since ?? null;
       return since !== null && darkSince(pastOf(body), since);
+    },
+  },
+  polarCapped: {
+    plan: { star: null },
+    most: 1000,
+    count: 1,
+    where: polarCapped,
+  },
+  bare: {
+    plan: { star: null },
+    most: 300,
+    count: 1,
+    where: (body) => solid(body) && body.physics.bands !== undefined && body.physics.ice === 0,
+  },
+  eyed: {
+    plan: { star: null },
+    most: 1000,
+    count: 1,
+    where: eyed,
+  },
+  airlessLit: {
+    plan: { star: null },
+    most: 300,
+    count: 3,
+    where: (body, system) => airless(body, system) && !warmWithin(body, system),
+  },
+  nitrogenSea: {
+    plan: { star: null },
+    most: 1000,
+    count: 2,
+    where: (body) =>
+      solid(body) &&
+      (body.physics.bands?.stores.some(
+        ({ gas, phase }) => gas === "nitrogen" && phase === "liquid",
+      ) ??
+        false),
+  },
+  ringGathered: {
+    plan: { star: SUN_MASS, age: 4.5 * GIGAYEAR },
+    most: 2000,
+    count: 1,
+    where: (body) => body.gathered !== null && (body.physics.vent?.past.length ?? 0) > 1,
+  },
+  chasingAtRim: {
+    plan: { star: null },
+    most: 1000,
+    count: 2,
+    where: (body, system) =>
+      body.shared !== null &&
+      body.shared.sway > Math.PI / 2 &&
+      (hostOf(body, system)?.physics.disks.length ?? 0) > 0,
+  },
+  sharedPlanet: {
+    plan: { star: null },
+    most: 2000,
+    count: 1,
+    where: (body, system) => {
+      const host = hostOf(body, system);
+      return (
+        body.shared !== null &&
+        body.shared.sway <= Math.PI / 2 &&
+        host !== undefined &&
+        starborn(host.physics)
+      );
     },
   },
   innerLit: {

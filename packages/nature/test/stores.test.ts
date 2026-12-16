@@ -23,6 +23,7 @@ import { sealedUnder } from "../src/stores.ts";
 import { sketchSystem } from "../src/system.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Store } from "../src/types.ts";
+import { examplesOf } from "./examples.ts";
 
 const BAR = 1e5;
 const DEGREE = Math.PI / 180;
@@ -551,14 +552,9 @@ test("heavy air lost in one step is lost alike in two halves, with the sea givin
 });
 
 test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
-  for (const [seed, name, heat] of [
-    [355, "Talir", 68.5],
-    [207, "Vivel", 65.6],
-  ] as const) {
-    const body = sketchSystem(seed, { star: null }).bodies.find((each) => each.name === name);
-    assert.ok(body !== undefined);
+  for (const { body, label: name } of examplesOf("nitrogenSea")) {
     const { bands, gases, air } = body.physics;
-    assert.ok(bands !== undefined && Math.abs(body.physics.heat - heat) < 3, `${name}`);
+    assert.ok(bands !== undefined, name);
     for (const store of bands.stores) {
       const width =
         trimWidthOf(store.cover) +

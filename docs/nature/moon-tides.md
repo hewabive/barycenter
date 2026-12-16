@@ -21,3 +21,7 @@ Tests: `packages/nature/test/momentum.test.ts`, `tides.test.ts`, `past.test.ts`,
 - A moon within 1.45 radii of its planet when it is born is never listed, and one that never comes within them is never missing, though between two readings a planet may be wider than the last. A moon a ring makes, and the two at the rim of a ring, which its first break makes, are there only while they are.
 - A moon that tides carry across the Laplace radius, or that the radius passes as its planet comes to turn slower and bulges less, takes the plane of the side it is on, and around a planet lying on its side a moon inside that radius is pushed no farther than nine tenths of what it was when the moon was born, where the orbits that do not last begin (Tremaine and others 2009).
 - A planet's spin and its moons' tides are reckoned before its cycles of Kozai and Lidov strip moons ([planes](planes.md)), so they count a moon after it is gone; a planet its cycle sends into its star goes before its moons are checked; moons that share an orbit, and moons round a star that took mass, are checked only at the stretch of the age read (issue #104).
+
+## Known wrong
+
+- Small moons, laid from 1.9 of their planet's radii ([moons](moons.md)), can lie inside the radius at which the planet tears them: Kenoa of seed 1355, a lump of ice of 3.5·10^15 kg and 919 kg/m³ read at 86 million years, circles Arlis, an ice world of 2756 kg/m³, at 2.07 of its radii, 0.9962 of the radius at which Arlis tears it (computed here; todo in `census.sweep.ts`). Issue #441.

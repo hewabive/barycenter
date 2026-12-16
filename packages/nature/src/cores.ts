@@ -37,6 +37,7 @@ export interface Place {
   size: number;
   bulk: number;
   opacity: number;
+  blown: number;
 }
 
 export interface Torque {
@@ -101,7 +102,7 @@ const NUDGED = 1 + SWARM_NUDGE;
 const NUDGED_LOG = Real.log(NUDGED);
 const HILL_STOKES = 0.1;
 const ISOLATION = { share: (25 * EARTH_MASS) / SUN_MASS, height: 0.05, turbulence: 1e-3 };
-const GAP = { torque: 0.04, capture: 0.034, corotation: 20 };
+const GAP = { depth: 0.04, corotation: 20 };
 const ROUNDING = 0.78;
 const WEAKENING = { turned: 2.02, low: 2.25, power: 1.2, high: 2.84, half: 0.5, least: 0.01 };
 const CAPTURE = 0.29;
@@ -267,6 +268,7 @@ export const emptyPlace = (): Place => ({
   size: 0,
   bulk: 0,
   opacity: 0,
+  blown: 0,
 });
 
 export const seedOf = (orbit: number, edge: number): Seed => ({
@@ -756,18 +758,12 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const fall = pressureFallOf(place.surfaceFall, place.heatFall);
     const ratio = mass / star;
     const gapped = (ratio * ratio) / (thin * thin * height * gapViscosity);
+    const opened = 1 + GAP.depth * gapped;
     const spread = viscosity * thin * orbit * orbit * turn;
     const { lindblad, corotation } =
       medium.torqueAt?.(place) ??
       torqueOf(place, ratio, viscosity * thin, coolingOf(place, orbit, star));
-    const wave =
-      (ratio * surface * orbit * orbit * turn) / (star * thin * (1 + GAP.torque * gapped));
-    const round = {
-      lindblad: 2 * lindblad * wave * orbit,
-      corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * orbit,
-      height,
-    };
-    const { drift, slope } = weakenedOf(round, growing.stretch);
+    const wave = (ratio * surface * orbit * orbit * turn) / (star * thin * opened);
     const rounding = (ROUNDING * wave) / thin;
     let pebbles = 0;
     if (growing.isolated === undefined && flux > 0) {
@@ -888,10 +884,10 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
         (pullAlong(squares[0], squares[1] * NUDGED, 1) - pull[1]) / NUDGED_LOG,
       ];
     }
-    const captured =
-      (CAPTURE * ratio * Real.cbrt(ratio) * orbit * orbit * turn * surface) /
-      (thin * (1 + GAP.capture * gapped));
-    const inflow = 3 * Math.PI * spread * surface;
+    const reaching = (CAPTURE * ratio * Real.cbrt(ratio) * orbit * orbit * turn) / (thin * opened);
+    const passing = 3 * Math.PI * spread;
+    const carried = passing * surface;
+    const inflow = carried * Math.max(0, 1 - place.blown);
     const terms = envelopeTermsOf(
       state.solids,
       0,
@@ -899,7 +895,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       surface / (Math.sqrt(2 * Math.PI) * height * orbit),
       orbit,
       star,
-      Math.min(captured, inflow),
+      (reaching / (reaching + passing)) * inflow,
     );
     const isolation = isolating * thin * height * (1 + (fall - 2.5) / 6);
     const eaten = planetesimals > pebbles;
@@ -911,12 +907,21 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       : 0;
     growing.feeding = solids;
     terms.solids = solids;
+    const gas = surface > 0 ? envelopeRateOf(terms, state.gas) : 0;
+    const deep = (GAP.depth * gapped) / opened;
+    const seen = carried > 0 ? 1 - deep * (place.blown + Math.max(0, gas) / carried) : 1;
+    const round = {
+      lindblad: 2 * lindblad * wave * seen * orbit,
+      corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * seen * orbit,
+      height,
+    };
+    const { drift, slope } = weakenedOf(round, growing.stretch);
     return {
       flux,
       inflow,
       solids,
       pebbles: eaten ? 0 : pebbles,
-      gas: surface > 0 ? envelopeRateOf(terms, state.gas) : 0,
+      gas,
       core: state.solids,
       cooling: surface > 0 ? terms.cooling : 0,
       contracting: terms.contracting,
@@ -1336,6 +1341,7 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
       place.height = heightOf(place.heat, orbit, star);
       place.surface = disk.surfaceAt(orbit, time);
       place.surfaceFall = disk.surfaceFallAt(orbit, time);
+      place.blown = place.surface > 0 ? disk.blownAt(orbit, time) : 0;
       const density = place.surface / (Math.sqrt(2 * Math.PI) * place.height * orbit);
       place.opacity = gasOpacityOf(place.heat, density, metals);
       const local = dustOf(place.heat);

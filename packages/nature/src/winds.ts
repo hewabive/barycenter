@@ -85,10 +85,16 @@ function rowOf(mass: number): number {
   return nearest;
 }
 
-export function xrayShareOf(mass: number, orbit: number): number {
+export function xrayShareFor(mass: number): (orbit: number) => number {
   const row = rowOf(mass);
-  const place = Math.min(Math.max(0, Real.log10(orbit / ASTRONOMICAL_UNIT)), peaks[row]);
-  return Real.pow(10, polynomialOf(CUMULATIVE[row][1], place));
+  return (orbit) => {
+    const place = Math.min(Math.max(0, Real.log10(orbit / ASTRONOMICAL_UNIT)), peaks[row]);
+    return Real.pow(10, polynomialOf(CUMULATIVE[row][1], place));
+  };
+}
+
+export function xrayShareOf(mass: number, orbit: number): number {
+  return xrayShareFor(mass)(orbit);
 }
 
 function xrayLevelOf(xray: number): number {
@@ -140,19 +146,26 @@ function ownOf(mass: number): (read: (row: (typeof ownRows)[number]) => number) 
   return (read) => read(light) + (read(heavy) - read(light)) * part;
 }
 
+export function ownShareFor(mass: number): (orbit: number) => number {
+  const read = ownOf(mass);
+  return (orbit) => {
+    const place = (orbit * OWN_SPEED * OWN_SPEED) / (GRAVITY * mass);
+    if (place <= OWN_REACH[0]) {
+      return 0;
+    }
+    const step = Math.min(OWN_STEPS, Real.log(place / OWN_REACH[0]) / ownStride);
+    const below = Math.min(OWN_STEPS - 1, Math.floor(step));
+    return Real.exp(
+      read(({ taken }) => {
+        const inside = taken[below] + (taken[below + 1] - taken[below]) * (step - below);
+        return Real.log(inside / taken[OWN_STEPS]);
+      }),
+    );
+  };
+}
+
 export function ownShareOf(mass: number, orbit: number): number {
-  const place = (orbit * OWN_SPEED * OWN_SPEED) / (GRAVITY * mass);
-  if (place <= OWN_REACH[0]) {
-    return 0;
-  }
-  const step = Math.min(OWN_STEPS, Real.log(place / OWN_REACH[0]) / ownStride);
-  const below = Math.min(OWN_STEPS - 1, Math.floor(step));
-  return Real.exp(
-    ownOf(mass)(({ taken }) => {
-      const inside = taken[below] + (taken[below + 1] - taken[below]) * (step - below);
-      return Real.log(inside / taken[OWN_STEPS]);
-    }),
-  );
+  return ownShareFor(mass)(orbit);
 }
 
 export function ownWindOf(mass: number, far: number): number {

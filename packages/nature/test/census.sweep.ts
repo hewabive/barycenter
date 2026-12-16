@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Census } from "./census.ts";
+import { surveySystem } from "../src/index.ts";
+import { type Census, INSIDE_ITS_PLANET } from "./census.ts";
 import { spread } from "./spread.ts";
+import { closestOf } from "./systems.ts";
 
 test("systems with no home hold stars at every time of life", async () => {
   const count = 1400;
@@ -32,4 +34,21 @@ test("systems with no home hold stars at every time of life", async () => {
   assert.ok(bright > 0, "no planet beyond the frost line of a heavy star");
   assert.ok(seen.has("T Tauri star"), `no young star among ${count} systems`);
   assert.ok(gassy > 0.008 * count && gassy < 0.04 * count, `${gassy} systems with a disk of gas`);
+});
+
+test("a small moon is laid outside the radius at which its planet tears it", {
+  todo: "small moons are laid from 1.9 of their planet's radii, inside the radius at which a planet of rock tears a lump of ice: issue #441, moon-tides.md, Known wrong",
+}, () => {
+  for (const held of INSIDE_ITS_PLANET) {
+    const [, seed, name] = /^seed (\d+), (.+)$/.exec(held) ?? [];
+    const { bodies } = surveySystem(Number(seed), { star: null });
+    const moon = bodies.find((body) => body.name === name);
+    assert.ok(moon !== undefined && moon.parent !== null, held);
+    const host = bodies[moon.parent].physics;
+    const near = moon.physics.orbit * (1 - moon.physics.stretch);
+    assert.ok(
+      near > closestOf(host, moon.physics),
+      `${held}: ${near / closestOf(host, moon.physics)}`,
+    );
+  }
 });

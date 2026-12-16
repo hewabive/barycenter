@@ -43,7 +43,7 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 ## Gas
 
 - A core takes gas as fast as its envelope cools and contracts, by the fast form fitted to the envelope solved at the detailed level ([envelopes](envelopes.md)). The envelope crosses over when it is as heavy as the core.
-- It takes no more than enters its Hill sphere, 0.29 Σr²Ωq^(4/3)/h², less by 1 + 0.034 K in its gap ([migration](migration.md)) (Tanigawa and Tanaka 2016, their equations 8 and 9), nor more than the disk carries in, 3πνΣ (their equation 5 without its fall toward the disk's edge; chosen for play), up to twice theirs at 15 to 20 AU before 2 Myr (computed here; issue #354).
+- It takes no faster than its share of the gas that reaches it past its gap ([core-gas](core-gas.md)).
 
 ## Steps
 
@@ -57,5 +57,4 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 
 ## Known wrong
 
-- The gas a giant takes hangs on the step: the lone core of Sun disk 3800 of the forming sheet, its seed laid by luck 6, stops at the inner edge of the gas with 45 Earths of gas at the usual step and 13 at an eighth of it, as where it stands within the last hundredths of an AU, and when it gets there, set how fast it takes gas; that of Sun disk 2000, luck 2, ends at 0.48 AU with 136 and 66, by no cause yet found (computed here). Issue #354.
 - The fast envelope misses its reference before the crossover in 8 of the 28 tested cores inside 1 AU whose tracks both reach a verdict, and past it runs to the cap where its reference steps on (issue #399; [envelopes](envelopes.md)).

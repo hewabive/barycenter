@@ -17,9 +17,12 @@ import {
   ionizingReachOf,
   ionizingWindOf,
   outsideWindOf,
+  ownShareFor,
   ownShareOf,
   ownWindOf,
   xrayLostOf,
+  xrayShareFor,
+  xrayWindOf,
 } from "./winds.ts";
 
 export interface Hearth {
@@ -54,6 +57,7 @@ export interface GasDisk {
   feedAt(time: number): number;
   surfaceAt(orbit: number, time: number): number;
   surfaceFallAt(orbit: number, time: number): number;
+  blownAt(orbit: number, time: number): number;
   heatsAt(time: number): Heats;
   heatAt(orbit: number, time: number): number;
   heightAt(orbit: number, time: number): number;
@@ -502,10 +506,17 @@ export function edgedOf(star: Pick<Hearth, "mass">, shed: Shed): Edged {
   };
 }
 
+const ionizedWithin = (mass: number, reach: number) => {
+  const ionized = ionizingReachOf(mass);
+  return reach > ionized ? 1 - Math.sqrt(ionized / reach) : 0;
+};
+
+const searchedAt = (step: number) =>
+  SEARCH.first * Real.pow(SELF_LIFE / SEARCH.first, step / SEARCH.steps);
+
 export function innerWindAt(star: Hearth, time: number, reach: number, feed: number): number {
   const { mass } = star;
-  const ionized = ionizingReachOf(mass);
-  const share = reach > ionized ? 1 - Math.sqrt(ionized / reach) : 0;
+  const share = ionizedWithin(mass, reach);
   const hard =
     xrayLostOf(mass, star.xray(time), reach) + share * ionizingWindOf(mass, star.ionizing(time));
   return Math.max(hard, ownWindOf(mass, star.far(time, feed)) * ownShareOf(mass, reach));
@@ -522,24 +533,59 @@ export function shedEndOf(star: Hearth, shed: Shed): number {
   const born = shed.mass / (2 * shed.spreading);
   const blown = innerWindAt(star, 0, reach(0), born) + edged.outside(0);
   const fromBirth = shed.mass / (born + blown);
-  const timeAt = (step: number) =>
-    SEARCH.first * Real.pow(SELF_LIFE / SEARCH.first, step / SEARCH.steps);
-  if (!holds(timeAt(0))) {
+  if (!holds(searchedAt(0))) {
     return Math.min(SELF_LIFE, fromBirth);
   }
   let found = 1;
-  while (found <= SEARCH.steps && holds(timeAt(found))) {
+  while (found <= SEARCH.steps && holds(searchedAt(found))) {
     found++;
   }
   if (found > SEARCH.steps) {
     return SELF_LIFE;
   }
-  let [low, high] = [timeAt(found - 1), timeAt(found)];
+  let [low, high] = [searchedAt(found - 1), searchedAt(found)];
   for (let round = 0; round < SEARCH.rounds; round++) {
     const middle = Math.sqrt(low * high);
     [low, high] = holds(middle) ? [middle, high] : [low, middle];
   }
   return Math.min(SELF_LIFE, Math.max(high, fromBirth));
+}
+
+export function blownOf(star: Hearth, shed: Shed): (orbit: number, time: number) => number {
+  const { mass } = star;
+  const edged = edgedOf(star, shed);
+  const [xrayShare, ownShare] = [xrayShareFor(mass), ownShareFor(mass)];
+  const nodes = SEARCH.steps + 1;
+  const [reaches, xrays, ionizings, owns, hards, blowns] = Array.from(
+    { length: 6 },
+    () => new Float64Array(nodes),
+  );
+  for (let step = 0; step < nodes; step++) {
+    const time = searchedAt(step);
+    const reach = Math.min(shed.radius * (1 + time / shed.spreading), edged.edge(time));
+    reaches[step] = reach;
+    xrays[step] = xrayWindOf(mass, star.xray(time));
+    ionizings[step] = ionizingWindOf(mass, star.ionizing(time));
+    owns[step] = ownWindOf(mass, star.far(time, edged.feed(time)));
+    hards[step] = xrays[step] * xrayShare(reach) + ionizings[step] * ionizedWithin(mass, reach);
+    blowns[step] = owns[step] * ownShare(reach);
+  }
+  const stride = Real.log(SELF_LIFE / SEARCH.first) / SEARCH.steps;
+  return (orbit, time) => {
+    const at = Math.min(
+      SEARCH.steps,
+      Math.max(0, Real.log(Math.max(time, SEARCH.first) / SEARCH.first) / stride),
+    );
+    const step = Math.min(SEARCH.steps - 1, Math.floor(at));
+    const part = at - step;
+    const read = (row: Float64Array) => row[step] + (row[step + 1] - row[step]) * part;
+    if (orbit >= read(reaches)) {
+      return 0;
+    }
+    const hard =
+      read(hards) - read(xrays) * xrayShare(orbit) - read(ionizings) * ionizedWithin(mass, orbit);
+    return Math.max(0, hard, read(blowns) - read(owns) * ownShare(orbit));
+  };
 }
 
 export function gasDiskOf(
@@ -561,10 +607,12 @@ export function gasDiskOf(
   const born = bornOf(star.mass, luck);
   const mass = radius < reach ? (born * radius) / reach : born;
   const fed = (span: number) => mass / (2 * spreading * Real.pow(span, 1.5));
-  const end = shedEndOf(star, { mass, radius, spreading, light: cloud.crowd.light });
+  const shed = { mass, radius, spreading, light: cloud.crowd.light };
+  const end = shedEndOf(star, shed);
   const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
   const surfaceAt = surfacingOf({ mass, radius, spreading }, inner);
   const feedAt = (time: number) => (time < end ? fed(stretched(time)) : 0);
+  let blowing: ((orbit: number, time: number) => number) | undefined;
   const heater = heaterOf(star.mass, metals, VISCOSITY, inner);
   const heatsAt = (time: number) => heater(star.glow(time), feedAt(time));
   const heatAt = (orbit: number, time: number) => heatOf(heatsAt(time), orbit);
@@ -582,6 +630,14 @@ export function gasDiskOf(
     surfaceFallAt: (orbit, time) => {
       const root = Math.sqrt(inner / Math.max(orbit, inner));
       return 1 + orbit / (radius * stretched(time)) - (root < 1 ? root / (2 * (1 - root)) : 0);
+    },
+    blownAt: (orbit, time) => {
+      const feed = feedAt(time);
+      if (!(feed > 0)) {
+        return 0;
+      }
+      blowing ??= blownOf(star, shed);
+      return Math.min(1, blowing(orbit, time) / feed);
     },
     heatsAt,
     heatAt,

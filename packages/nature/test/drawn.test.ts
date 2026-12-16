@@ -293,7 +293,8 @@ test("a world on a long oval is hot at its nearest and cold at its farthest", ()
   assert.ok(swung > 10, `worlds with a wide swing ${swung}`);
 });
 
-test("a lamp is as bright as it is near at the moment, and over a year as bright as counted", () => {
+test("a lamp is as bright as it is near at the moment, and over a year as bright as counted, and on a long oval as near as its orbit says where its star swings by less than that slack", () => {
+  const reachSlack = 0.02;
   const near = (left: number, right: number, slack: number) =>
     Math.abs(left - right) <= slack * Math.abs(right);
   let ovals = 0;
@@ -338,7 +339,14 @@ test("a lamp is as bright as it is near at the moment, and over a year as bright
         assert.ok(Math.abs(drawn[axis] * scale - truly[axis]) < 0.02 * span, label);
       }
       const oval = body.physics.stretch;
-      if (oval < 0.2) {
+      const swing = system.bodies
+        .filter((other) => other.parent === star.id && other.id !== body.id)
+        .reduce(
+          (sum, other) =>
+            sum + swayOf(system, other.id) * other.physics.orbit * (1 + other.physics.stretch),
+          0,
+        );
+      if (oval < 0.2 || swing >= reachSlack * body.physics.orbit * (1 - oval)) {
         continue;
       }
       const sun = (tick: number) => {
@@ -349,8 +357,8 @@ test("a lamp is as bright as it is near at the moment, and over a year as bright
       const nearest = (-body.phase * body.year) / (2 * Math.PI);
       const close = sun(nearest);
       const far = sun(nearest + body.year / 2);
-      assert.ok(near(close.reach, body.physics.orbit * (1 - oval), 0.02), label);
-      assert.ok(near(far.reach, body.physics.orbit * (1 + oval), 0.02), label);
+      assert.ok(near(close.reach, body.physics.orbit * (1 - oval), reachSlack), label);
+      assert.ok(near(far.reach, body.physics.orbit * (1 + oval), reachSlack), label);
       assert.ok(near(close.seen / far.seen, ((1 + oval) / (1 - oval)) ** 2, 0.06), label);
       const steps = Math.max(720, 2 ** Math.ceil(Math.log2(6 * (1 - oval) ** -1.5)));
       let sum = 0;

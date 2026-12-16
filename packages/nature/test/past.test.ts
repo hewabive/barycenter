@@ -4,6 +4,7 @@ import { warmthOf } from "../src/heat.ts";
 import { GIGAYEAR, SUN_MASS, starborn } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
 import type { Surface } from "../src/types.ts";
+import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const READS: [seed: number, ages: number[], what: string][] = [
@@ -171,19 +172,19 @@ test("the past of a body that loses water between two reads is the same at eithe
   assert.ok(pastHeld("72, Rives", rives, [later]) > 0);
 });
 
-const GATHERED: [seed: number, suns: number, name: string, age: number][] = [
-  [54, 1, "Zemia", 4.5],
-  [54, 1, "Zemia", 5],
-];
+const GATHERED_AGES = [4.5, 5];
 
 test("a moon a ring gathered has no past from before it was gathered", () => {
-  for (const [seed, suns, name, age] of GATHERED) {
-    const { bodies } = sketched(seed, { star: suns * SUN_MASS, age: age * GIGAYEAR });
-    const body = bodies.find((each) => each.name === name);
-    const past = body?.physics.vent?.past ?? [];
-    assert.ok(body !== undefined && body.gathered !== null && past.length > 1, `${seed}, ${name}`);
-    const born = body.physics.age - body.gathered.since;
-    assert.ok(past[0].since > (1 - 1e-4) * born, `${seed}: ${name} before it was gathered`);
+  for (const { seed, name } of examplesOf("ringGathered")) {
+    for (const age of GATHERED_AGES) {
+      const { bodies } = sketched(seed, { star: SUN_MASS, age: age * GIGAYEAR });
+      const body = bodies.find((each) => each.name === name);
+      const past = body?.physics.vent?.past ?? [];
+      const label = `${seed}, ${name} at ${age}`;
+      assert.ok(body !== undefined && body.gathered !== null && past.length > 1, label);
+      const born = body.physics.age - body.gathered.since;
+      assert.ok(past[0].since > (1 - 1e-4) * born, `${label}: before it was gathered`);
+    }
   }
 });
 

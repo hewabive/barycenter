@@ -1,19 +1,19 @@
 {
-  "head": "8b8a9195f266ba38",
+  "head": "8cd3b3c7e0ca714e",
   "picks": {
     "steamBound": [
       [6, "Oldom"],
       [7, "Hasham"],
       [7, "Ketun"],
       [8, "Ell"],
+      [8, "Molin"],
       [10, "Oldoth"],
       [11, "Tadom"],
       [11, "Moves"],
       [14, "Zem"],
-      [14, "Arlir"],
-      [21, "Olmix"]
+      [14, "Arlir"]
     ],
-    "clouded": [[2, "Sudois"], [25, "Oltul"], [37, "Vishan"]],
+    "clouded": [[25, "Oltul"], [37, "Vishan"], [37, "Rituis"]],
     "steamPast": [[12, "Oltua"], [13, "Tavel"], [13, "Morax"], [14, "Zem"]],
     "underSteam": [
       [13, "Nomia"],
@@ -38,7 +38,15 @@
       [53, "Olmir"],
       [72, "Nomia"]
     ],
-    "frozenFromLife": [[158, "Elshax"], [254, "Vimim"], [289, "Kemith"]],
-    "innerLit": [[1, "Olmion"], [2, "Sutur"], [3, "Morath"]]
+    "frozenFromLife": [[158, "Elshax"], [254, "Viven"], [289, "Kemith"]],
+    "polarCapped": [[757, "Nodol"]],
+    "bare": [[1, "Keras"]],
+    "eyed": [[2, "Ritul"]],
+    "airlessLit": [[3, "Artur"], [3, "Elran"], [3, "Elves"]],
+    "nitrogenSea": [[12, "Sulix"], [19, "Keshath"]],
+    "ringGathered": [[1012, "Olnor"]],
+    "chasingAtRim": [[25, "Armix"], [500, "Via"]],
+    "sharedPlanet": [[18, "Zedon"]],
+    "innerLit": [[1, "Olmion"], [2, "Noraon"], [3, "Morath"]]
   }
 }

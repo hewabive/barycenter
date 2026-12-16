@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { examplesOf } from "./examples.ts";
 import type { Shares } from "./sharing.ts";
 import { spread } from "./spread.ts";
 
@@ -14,7 +15,8 @@ const sumOf = (parts: Shares[], key: keyof Shares) =>
   parts.reduce((total, part) => total + part[key], 0);
 
 test("bodies that share an orbit keep apart and trade places", async () => {
-  const parts = [...(await sharedOnce()), ...(await sharesIn(seedsOf(2721, 2760)))];
+  const picked = [...new Set(examplesOf("sharedPlanet").map(({ seed }) => seed))];
+  const parts = [...(await sharedOnce()), ...(await sharesIn([...seedsOf(2721, 2760), ...picked]))];
   const chases = sumOf(parts, "chases");
   const rimmed = sumOf(parts, "rimmed");
   const moons = sumOf(parts, "moons");

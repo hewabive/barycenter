@@ -8,9 +8,9 @@ import {
   kindled,
   type Physics,
   SUN_MASS,
-  sketchSystem,
   surveySystem,
 } from "@barycenter/nature";
+import { examplesOf } from "../../nature/test/examples.ts";
 import {
   cellsOf,
   flameOf,
@@ -116,31 +116,31 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
   assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.25);
 });
 
-const named = (seed: number, name: string) => {
-  const system = sketchSystem(seed, { star: null });
-  const body = system.bodies.find((each) => each.name === name);
-  assert.ok(body?.physics.bands !== undefined, name);
-  return body.physics;
-};
-
 test("ice is drawn over the spans of its bands, around a pole, in a belt or away from its star", () => {
   assert.deepEqual(spansOf([-1, -0.9, 0.92, 1]), [-9, -0.9, 0.92, 9]);
   assert.deepEqual(spansOf([-0.5, 0.4]), [-0.5, 0.4, 3, 3]);
   assert.deepEqual(spansOf([]), [3, 3, 3, 3]);
   assert.deepEqual(spansOf([-1, -0.9, -0.1, 0.1, 0.9, 1]), [-9, -0.9, 0.9, 9]);
-  const iced = named(950, "Elras");
-  const capped = rimeOf(iced);
-  assert.equal(capped.facing, false);
-  assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9);
-  assert.ok(capped.share >= (iced.bands?.ice ?? 1) && capped.share < 0.2, `${capped.share}`);
-  assert.ok(capped.thaw[0] > -0.9 && capped.thaw[1] < 0.9 && capped.thaw[0] < capped.thaw[1]);
-  const bare = rimeOf(named(25, "Motuon"));
-  assert.equal(bare.share, 0);
-  assert.deepEqual(bare.thaw, [-2, 2]);
+  for (const { body, label } of examplesOf("polarCapped")) {
+    const capped = rimeOf(body.physics);
+    assert.equal(capped.facing, false, label);
+    assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9, label);
+    const share = `${label}: ${capped.share}`;
+    assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) && capped.share < 0.2, share);
+    const [south, north] = capped.thaw;
+    assert.ok(south > -0.9 && north < 0.9 && south < north, `${label}: ${capped.thaw}`);
+  }
+  for (const { body, label } of examplesOf("bare")) {
+    const bare = rimeOf(body.physics);
+    assert.equal(bare.share, 0, label);
+    assert.deepEqual(bare.thaw, [-2, 2], label);
+  }
 });
 
 test("open water facing its star is drawn as an eye", () => {
-  const eye = rimeOf(named(69, "Elvea"));
-  assert.equal(eye.facing, true);
-  assert.ok(eye.sea[0] === -9 && eye.sea[1] > 0 && eye.sea[2] === 3, `${eye.sea}`);
+  for (const { body, label } of examplesOf("eyed")) {
+    const eye = rimeOf(body.physics);
+    assert.equal(eye.facing, true, label);
+    assert.ok(eye.sea[0] === -9 && eye.sea[1] > 0 && eye.sea[2] === 3, `${label}: ${eye.sea}`);
+  }
 });
