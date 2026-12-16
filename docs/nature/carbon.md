@@ -26,7 +26,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 
 - The mantle gives off the carbon of all rock that rises through the depth where it melts (`gases.md` G3), all but the share left by a partition of 10^-4 (`CARBON_PARTITION`) between rock and melt (Foley and Smye 2018, equation 24).
 - Plates go down as fast as they renew the ground; 0.27 (`ARC_SHARE`) of what goes down comes back through arcs (Plank and Manning 2019, box 1), the rest goes into the mantle (Foley 2015). On the plates lies the carbonate the sea floor weathers and 0.41 of what land weathers, which settles on the deep floor.
-- The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt over the Earth's (COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB), so it stays 0.75 billion years at the Earth's melt.
+- The other 0.59 (`SHELF_SHARE`) waits on continents and shelves and comes back at 6.65·10^12 mol a year (`STORE_GIVING`) times what they keep over 5.0·10^21 mol (`STORE_EARTH`) and the melt on each square meter over the Earth's (`facesOf`; COPSE, Lenton and others 2018, equation 7 and tables 1 and 2, the values of GEOCARB), so it stays 0.75 billion years at the Earth's melt.
 - The 0.59 is chosen for play so that an Earth gives off from its mantle the 2.2·10^12 mol a year of ridges, arcs and plumes (Hayes and Waldbauer 2006, section 3; E1).
 - Between two steps mantle, plates and lid move carbon, and carbonate laid in a span goes down within it, at the pace the heat of that span sets.
 - Of what a step lays at a steady pace, arcs and shelves give back within it 1 − (1 − e^(−k))/k of what they would give back of it in all, k their pace times the span, and its shelves hold over the span (k − 1 + e^(−k))/k² of what they take in it on average. The balance of the step (C9) counts that return at the weathering the step ends with; the carbon coming in, against which burial is held (`oxygenic.md` L7), set before that weathering, counts it and that store at the weathering of the last step, with oxygenic life at the mean of `phosphorus.md` L9 (`returningOf`, `storedOf`).
@@ -39,7 +39,8 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 
 ### C8 Air and sea (`partitionOf`, `closedPartitionOf`)
 
-- The air holds 0.78 (`AIR_MOST`) of the carbon of air and sea, less that of caps (`caps.md`) and clathrate (`frost.md`), times that carbon over itself and 10^20 mol (`OCEAN_HELD`), 5.3 times that (`ICE_HELD`) under a sea frozen over (Foley 2019, equation 25, section 3.2), for the Earth's ocean; the 10^20 grows and the 0.78 falls with the water (chosen for play; E5).
+- The air holds 0.78 (`AIR_MOST`) of the carbon of air and sea, less that of caps (`caps.md`) and clathrate (`frost.md`), times that carbon over itself and 10^20 mol (`OCEAN_HELD`), 5.3 times that (`ICE_HELD`) under a sea frozen over (Foley 2019, equation 25, section 3.2), for the Earth's ocean.
+- The 10^20 grows with the water (chosen for play; E5). The 0.78 is what is left aloft of much carbon: what the sea takes for each mole of the air grows with the weight of the water on each square meter over the Earth's, by Henry's law, whatever the surface (derived here).
 - A floor over 1 GPa: the 10^20 is replaced by as much bicarbonate and carbonate as the charge its rock gave (Kite and Ford 2018, section 3.1, equation 4): the fifth of its crust (`EXTRUDED`) gives all its sodium, 0.028 of its mass, and calcium, 10 percent as lime, 4.8 mol of charge a kilogram (`CRUST_CHARGE`).
 - Left out: calcium carbonate settling, the warmth of the sea (section 4.1), the salt that balances part of the charge.
 
@@ -66,5 +67,6 @@ Gate `solar`: "Earth lifeless" 285 to 325 K, 0.83 to 0.95 bar of nitrogen (#78, 
 
 - The deep is left out: the Earth holds 530 ± 210 parts in a million of carbon (Marty 2012), 20 to 52 of which cycle (E1).
 - An Earth's carbon dioxide 2.5 billion years ago is several times the 0.004 to 0.03 bar of Catling and Zahnle (2020), within their 0.05 to 0.15 from a soil of 2.46 (E4; [solar sheet](../generated/solar.md) E21).
+- The 10^20 mol of C8 follows the water, where at little carbon what a sea holds for each mole of the air should follow the depth as well. On a body of two Earths the rule of the 0.78 in its place moves the carbon dioxide from 7.20 to 7.21 mbar, and on open bodies of half to eight Earths at the light of the Earth the ground by under 0.1 K (computed here).
 - Under 10 bar of carbon dioxide beside 10 bar of steam an early Venus sends back 0.296 of the light, where Turbet and others (2021) find 0.233 (`steam-ground.md`). Issue #374.
 - The lifeless Earth of the gate holds 8 percent less carbon dioxide at its age at detail 1 than at 8, its carbon given within 1 percent and its heat within 0.2: its mantle holds 0.9 percent more water (`water.md` W7), its sea covers 1.4 points less, and the land that weathers is 5 percent more (computed here). Issue #316.

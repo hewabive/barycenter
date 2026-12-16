@@ -19,20 +19,32 @@ import {
   freedOf,
   type Hoard,
   laidOf,
+  OXIDATIVE,
+  organicHeated,
   partitionOf,
   sinksOf,
   type Weathered,
   weatheredOf,
 } from "../src/carbon.ts";
 import { sketchSystem } from "../src/index.ts";
-import { EARTH_MASS, EARTH_RADIUS, GIGAYEAR, gravityOf, partialOf, YEAR } from "../src/physics.ts";
+import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
+import {
+  EARTH_FACE,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  GIGAYEAR,
+  gravityOf,
+  partialOf,
+  YEAR,
+} from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { GASES } from "../src/types.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const near = (value: number, wanted: number) =>
   Math.abs(value - wanted) <= 1e-12 * Math.max(Math.abs(value), Math.abs(wanted));
-const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
+const FACE = EARTH_FACE;
+const PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
 const TERA = 1e12 / YEAR;
 const NO_FLOWS = {
   swept: 0,
@@ -74,14 +86,14 @@ test("weathering runs into the supply of fresh rock", () => {
 });
 
 test("the sea holds about fifty parts of the carbon at the Earth's air for each the air holds", () => {
-  const sea = partitionOf(EARTH_OCEAN, false);
+  const sea = partitionOf(EARTH_OCEAN, false, FACE, PULL);
   const surface = 2.5e18;
   const air = aloftOf(surface, sea);
   assert.ok(between(air, 4.5e16, 5.5e16), `${air} mol aloft`);
   assert.ok(between((surface - air) / air, 40, 65), `${(surface - air) / air}`);
   assert.ok(aloftOf(1e23, sea) / 1e23 > 0.75, "most of a thick air stays aloft");
-  assert.ok(aloftOf(1e19, partitionOf(EARTH_OCEAN, true)) < aloftOf(1e19, sea));
-  assert.equal(aloftOf(1e19, partitionOf(0, false)), 1e19);
+  assert.ok(aloftOf(1e19, partitionOf(EARTH_OCEAN, true, FACE, PULL)) < aloftOf(1e19, sea));
+  assert.equal(aloftOf(1e19, partitionOf(0, false, FACE, PULL)), 1e19);
 });
 
 test("the surface keeps what it is given when nothing weathers and settles where it does", () => {
@@ -163,6 +175,7 @@ test("carbon leaves the mantle as it melts and comes back down with the plates",
     flows: { ...NO_FLOWS, swept: 0.2, renewed: 5 },
     closed: false,
     baked: false,
+    face: FACE,
   };
   const carried = carriedOf(hoard, moment);
   assert.ok(between(carried.given, 2e21, 2.1e21), `${carried.given}`);
@@ -198,6 +211,7 @@ test("carbonate laid on land waits on continents and shelves and comes back at t
     flows: { ...NO_FLOWS, renewed: 0.01, melted: EARTH_MELT * span },
     closed: false,
     baked: false,
+    face: FACE,
   };
   const carried = carriedOf(hoard, moment);
   const returned = (hoard.store - carried.store) / (span / YEAR) / 1e12;
@@ -260,6 +274,7 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
     flows: NO_FLOWS,
     closed: true,
     baked: false,
+    face: FACE,
   };
   const carried = carriedOf(hoard, moment);
   assert.ok(
@@ -269,20 +284,85 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
 });
 
 test("a sea too deep to trade with its rock holds carbon by the charge its crust gave up", () => {
-  const face = FACE;
-  const ocean = 1.3e8 * face;
-  const crust = 50e3 * 3000 * face;
-  const sea = closedPartitionOf(ocean, crust);
+  const ocean = 1.3e8 * FACE;
+  const crust = 50e3 * 3000 * FACE;
+  const sea = closedPartitionOf(ocean, crust, FACE, PULL);
   const charge = sea.held / ocean;
   assert.ok(between(charge, 1.0, 1.2), `${charge} Eq/kg over 50 km of crust under 100 km of sea`);
-  const perKilometre = ((sea.held / face / (50 / 5)) * 0.04401 * 9.81) / 1e5;
+  const perKilometre = ((sea.held / FACE / (50 / 5)) * 0.04401 * 9.81) / 1e5;
   assert.ok(perKilometre < 70, `${perKilometre} bar for each km of leached crust`);
   assert.ok(aloftOf(0.1 * sea.held, sea) < 0.01 * aloftOf(5 * sea.held, sea));
   assert.ok(
     aloftOf(5 * sea.held, sea) < 0.1 * 5 * sea.held,
     "the sea keeps most of what it cannot charge",
   );
-  assert.equal(closedPartitionOf(0, crust).held, 0);
+  assert.equal(closedPartitionOf(0, crust, FACE, PULL).held, 0);
+});
+
+function tradeOf(size: number): Record<string, number> {
+  const face = size * FACE;
+  const melt = size * EARTH_MELT;
+  const span = 5e7 * YEAR;
+  const store = size * 5e21;
+  const organic = size * 1.25e21;
+  const floorOf = (lidded: boolean) =>
+    weatheredOf(sinksOf(earthly(), EARTH_SEA, melt, face, lidded), EARTH_DIOXIDE, EARTH_HEAT);
+  const [open, lidded] = [false, true].map(floorOf);
+  const carried = carriedOf(
+    {
+      time: 0,
+      gathered: 0,
+      mantle: 0,
+      crust: 0,
+      store,
+      surface: 0,
+      fled: 0,
+      organic,
+      methane: 0,
+      flows: NO_FLOWS,
+    },
+    {
+      time: span,
+      gathered: 0,
+      freed: 0,
+      flows: { ...NO_FLOWS, melted: melt * span },
+      closed: false,
+      baked: false,
+      face,
+    },
+  );
+  const weathering = {
+    land: open.land,
+    carbonate: carbonateWeatheredOf(store, earthly()),
+    organic: size * OXIDATIVE,
+    altered: open.sea,
+    face,
+  };
+  return {
+    land: open.land,
+    floor: open.sea,
+    "land under a lid": lidded.land,
+    "floor under a lid": lidded.sea,
+    "store given back": store - carried.store,
+    "organic heated": organicHeated(organic, melt * span, face),
+    carbonate: weathering.carbonate,
+    phosphorus: phosphorusOf(weathering),
+    iron: ironInputOf(weathering),
+    "burial with oxygen": marineBuriedOf(weathering, 1),
+    "burial without": marineBuriedOf(weathering, 1e-6),
+    "oxide with oxygen": oxideOf(weathering, 1),
+    "oxide without": oxideOf(weathering, 1e-6),
+    "carbon in the air": aloftOf(size * 3e18, partitionOf(size * EARTH_OCEAN, false, face, PULL)),
+  };
+}
+
+test("a body of half and of twice the Earth's surface, as warm, as wet and with as much melt on each square meter, weathers, sends, buries and keeps half and twice as much", () => {
+  const earth = tradeOf(1);
+  for (const size of [0.5, 2]) {
+    for (const [flux, value] of Object.entries(tradeOf(size))) {
+      assert.ok(near(value, size * earth[flux]), `${flux} at ${size}: ${value / earth[flux]}`);
+    }
+  }
 });
 
 const lifelessAt = (detail: number) =>

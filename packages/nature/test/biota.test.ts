@@ -5,6 +5,7 @@ import {
   CARBONATE_WEATHERING,
   EARTH_LAND,
   EARTH_MELT,
+  facesOf,
   type Hoard,
   LAND_WEATHERING,
   OXIDATIVE,
@@ -44,6 +45,7 @@ import {
   ASTRONOMICAL_UNIT,
   BAR,
   EARTH_AIR,
+  EARTH_FACE,
   EARTH_LIGHT,
   EARTH_MASS,
   EARTH_RADIUS,
@@ -152,7 +154,7 @@ const anoxic =
           weathering: 1,
           ground: null,
         };
-const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
+const FACE = EARTH_FACE;
 const { escaping: ESCAPE } = escapeOf(
   FACE,
   gravityOf(EARTH_MASS, EARTH_RADIUS),
@@ -166,6 +168,7 @@ const before = (physics: Physics): Surface[] =>
   (physics.vent?.past ?? []).filter(({ since }) => since < FROM);
 
 const bare = made(() => null);
+const BARE_FACE = 4 * Math.PI * bare.radius ** 2;
 
 test("a body with no life, or with life that gives nothing, is made the same", () => {
   const seen: (Surface | null)[] = [];
@@ -391,7 +394,7 @@ test("the organic store grows under burial, weathers with oxygen and land and is
   assert.ok(now > 2.33 && now < 7.78, `${now} Tmol a year`);
   assert.equal(organicPaceOf(0, EARTH_LAND), 0);
   assert.equal(organicPaceOf(0.2095, 0), 0);
-  const heatedNow = organicHeated(1.25e21, EARTH_MELT * YEAR) / 1e12;
+  const heatedNow = organicHeated(1.25e21, EARTH_MELT * YEAR, FACE) / 1e12;
   assert.ok(heatedNow > 0.67 && heatedNow < 2.22, `${heatedNow} Tmol a year`);
   const from = AGE - 3.8 * GIGAYEAR;
   const to = AGE - 2.5 * GIGAYEAR;
@@ -418,7 +421,9 @@ test("the organic store grows under burial, weathers with oxygen and land and is
   for (let index = 1; index < after.length; index++) {
     const melted = after[index].flows.melted - after[index - 1].flows.melted;
     const kept = after[index].organic / after[index - 1].organic;
-    const heated = Math.exp(-(1.25e12 / 1.25e21) * (melted / (EARTH_MELT * YEAR)));
+    const heated = Math.exp(
+      -(1.25e12 / 1.25e21) * (melted / (facesOf(BARE_FACE) * EARTH_MELT * YEAR)),
+    );
     assert.ok(near(kept, heated, 1e-6), `${after[index].time / GIGAYEAR}: ${kept} ${heated}`);
     assert.equal(after[index].methane, 0);
   }
@@ -480,7 +485,7 @@ test("oxygenic life from 3.0 billion years ago leaves the Archean air without ox
 });
 
 test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 1.8 billion years ago", {
-  todo: "its low state ends only where the gas that reduces with a quarter oxygen for each iron its sea lays as oxide, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.51 to 0.67·10^12 mol of oxygen a year; gas and oxide are 3.8 to 10.1 times that from the onset to now, the oxide alone over it until 2.15 to 2.08 billion years ago, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent and its life buries 0.12 to 0.15·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md, Known wrong",
+  todo: "its low state ends only where the gas that reduces with a quarter oxygen for each iron its sea lays as oxide, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.51 to 0.67·10^12 mol of oxygen a year; gas and oxide are 3.8 to 10.1 times that from the onset to now, the oxide alone over it until 2.16 to 2.09 billion years ago, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent and its life buries 0.12 to 0.15·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md, Known wrong",
 }, () => {
   const first = (lit.vent?.past ?? []).find((step) => litOxygen(step) > 1e-5 * PAL);
   assert.ok(first !== undefined, "never over 10^-5 of today's");
@@ -640,6 +645,7 @@ const leavingAt = (ago: number) => {
           carbonate: breath.dissolving,
           organic,
           altered: breath.altered,
+          face: BARE_FACE,
         },
         share / OXYGEN_NOW,
       ),
@@ -684,7 +690,13 @@ const settledOf = (share: number) => {
   let organic = 0;
   for (let turn = 0; turn < 50; turn++) {
     organic = marineBuriedOf(
-      { land: LAND_WEATHERING, carbonate: CARBONATE_WEATHERING, organic, altered: SEA_ALTERED },
+      {
+        land: LAND_WEATHERING,
+        carbonate: CARBONATE_WEATHERING,
+        organic,
+        altered: SEA_ALTERED,
+        face: FACE,
+      },
       share / OXYGEN_NOW,
     );
   }
@@ -758,7 +770,7 @@ test("today's weathering gives all of COPSE's phosphorus to the sea, and its 40�
   const today = { land: LAND_WEATHERING, carbonate: CARBONATE_WEATHERING, organic: OXIDATIVE };
   assert.ok(near(phosphorusOf(today), PHOSPHORUS_NOW, 1e-12), `${phosphorusOf(today)}`);
   assert.ok(near(anoxiaOf(1, 1), 1 - OXIC_NOW, 1e-3), `${anoxiaOf(1, 1)}`);
-  const production = productionOf(SEA_PHOSPHORUS_NOW, 1, { land: 0, altered: 0 });
+  const production = productionOf(SEA_PHOSPHORUS_NOW, 1, { land: 0, altered: 0, face: FACE });
   assert.ok(near(production, 1, 1e-6), `${production}`);
   assert.ok(near(MARINE_BURIAL * production ** 2, MARINE_BURIAL, 2e-6));
 });
@@ -798,7 +810,9 @@ test("a sea floor with no land beside it holds less phosphate than 1/(0.07·0.5�
   const limit = 1 / (0.07 * 0.5 * 25);
   let last = 0;
   for (const floor of [0.1, 1, 10, 100, 1000]) {
-    const phosphate = phosphateOf(productionOf(0, 0, { land: 0, altered: floor * SEA_ALTERED }));
+    const phosphate = phosphateOf(
+      productionOf(0, 0, { land: 0, altered: floor * SEA_ALTERED, face: FACE }),
+    );
     assert.ok(phosphate > last && phosphate < limit, `${floor}: ${phosphate}`);
     last = phosphate;
   }
@@ -813,6 +827,7 @@ test("without oxygen the phosphorus sent to the sea and given by the anoxic shar
         carbonate: times * CARBONATE_WEATHERING,
         organic: times * OXIDATIVE,
         altered: floor * SEA_ALTERED,
+        face: FACE,
       };
       const sent = phosphorusOf(weathering);
       const production = productionOf(sent, 0, weathering);
@@ -849,6 +864,7 @@ test("the sea of an Earth oxygenic from 3.0 billion years ago holds 0.15 to 0.6 
       carbonate: breath.dissolving,
       organic: breath.weathered,
       altered: breath.altered,
+      face: BARE_FACE,
     };
     const phosphate = phosphateOf(
       productionOf(phosphorusOf(weathering), litOxygen(step) / OXYGEN_NOW, weathering),
@@ -874,7 +890,7 @@ test("carbon is kept across air, sea, crust, the organic store and methane of an
 });
 
 test("the organic store of an Earth oxygenic from 3.0 billion years ago holds over 10^21 mol now", {
-  todo: "its life buries 0.12 to 0.15·10^12 mol of carbon a year from the onset to now, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent, and its store, weathered by no oxygen, holds 1.11·10^20 mol now: no Great Oxidation, issue #71. oxygenic.md, Known wrong",
+  todo: "its life buries 0.12 to 0.15·10^12 mol of carbon a year from the onset to now, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent, and its store, weathered by no oxygen, holds 1.10·10^20 mol now: no Great Oxidation, issue #71. oxygenic.md, Known wrong",
 }, () => {
   const hoards = hoardsOf(oxygenic(AGE - 3.8 * GIGAYEAR, AGE - 3.0 * GIGAYEAR));
   const now = hoards[hoards.length - 1];

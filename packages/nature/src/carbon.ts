@@ -1,6 +1,14 @@
 import { ERUPTED, type Flows } from "./heat.ts";
 import { TRAPPED } from "./nitrogen.ts";
-import { type Brine, EARTH_AIR, YEAR } from "./physics.ts";
+import {
+  type Brine,
+  EARTH_AIR,
+  EARTH_FACE,
+  EARTH_MASS,
+  EARTH_RADIUS,
+  gravityOf,
+  YEAR,
+} from "./physics.ts";
 import { rainfallOf } from "./rain.ts";
 import * as Real from "./real.ts";
 
@@ -24,6 +32,7 @@ export interface Moment {
   flows: Flows;
   closed: boolean;
   baked: boolean;
+  face: number;
 }
 
 export interface Carried {
@@ -137,10 +146,15 @@ const CRUST_SODIUM = 0.028 / 0.02299;
 const CRUST_CALCIUM = 0.1 / 0.05608;
 const CRUST_CHARGE = CRUST_SODIUM + 2 * CRUST_CALCIUM;
 const EARTH_PORE = DEEP_EARTH + PORE_WARMER;
+const EARTH_PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
 const BALANCE_STEPS = 40;
 const BALANCE_EXACT = 1e-3;
 const BALANCE_DEEPEST = 1e-12;
 const BALANCE_SLOPE = 0.6;
+
+export function facesOf(face: number): number {
+  return face / EARTH_FACE;
+}
 
 export function shiftedFlows(flows: Flows, from: Flows): Flows {
   return {
@@ -175,7 +189,7 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
     };
   }
   const step = shiftedFlows(moment.flows, hoard.flows);
-  const piling = STORE_PACE * Math.max(0, step.melted);
+  const piling = (STORE_PACE * Math.max(0, step.melted)) / facesOf(moment.face);
   const stored = hoard.store * Real.exp(-piling);
   const unstored = moment.baked ? stored : 0;
   const vented = -mantle * Real.expm1(-Math.max(0, step.swept));
@@ -208,8 +222,8 @@ export function organicPaceOf(share: number, land: number): number {
   return (OXIDATIVE * exposed * Real.pow(oxygen, OXIDATIVE_POWER)) / ORGANIC_EARTH;
 }
 
-export function organicHeated(organic: number, melted: number): number {
-  return organic * -Real.expm1(-HEATED_PACE * Math.max(0, melted));
+export function organicHeated(organic: number, melted: number, face: number): number {
+  return organic * -Real.expm1((-HEATED_PACE * Math.max(0, melted)) / facesOf(face));
 }
 
 export function organicBack(organic: number, span: number, pace: number): number {
@@ -328,10 +342,11 @@ export function sinksOf(
   face: number,
   lidded: boolean,
 ): Sinks {
-  const spread = Real.pow(melt / EARTH_MELT, SPREAD_POWER);
+  const faces = facesOf(face);
+  const spread = faces * Real.pow(melt / (EARTH_MELT * faces), SPREAD_POWER);
   const land = wash.land;
   return {
-    land: LAND_WEATHERING / EARTH_WASH,
+    land: (LAND_WEATHERING * faces) / EARTH_WASH,
     wash,
     sea: (SEA_WEATHERING * spread * sea) / EARTH_SEA,
     supply: lidded ? ERUPTED * BASALT_DEMAND * melt : land * face * EROSION * REGOLITH * CATIONS,
@@ -371,25 +386,36 @@ export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): Weathe
     : { land: 0, sea: 0 };
 }
 
-function mostOf(liquid: number): number {
-  return 1 / (1 + ((1 / AIR_MOST - 1) * liquid) / EARTH_OCEAN);
+function mostOf(liquid: number, face: number, pull: number): number {
+  const deep = (liquid * pull) / (facesOf(face) * EARTH_PULL);
+  return 1 / (1 + ((1 / AIR_MOST - 1) * deep) / EARTH_OCEAN);
 }
 
-export function partitionOf(liquid: number, frozen: boolean): Partition {
+export function partitionOf(
+  liquid: number,
+  frozen: boolean,
+  face: number,
+  pull: number,
+): Partition {
   if (!(liquid > 0)) {
     return { most: 1, held: 0 };
   }
   return {
-    most: mostOf(liquid),
+    most: mostOf(liquid, face, pull),
     held: ((OCEAN_HELD * liquid) / EARTH_OCEAN) * (frozen ? ICE_HELD : 1),
   };
 }
 
-export function closedPartitionOf(liquid: number, crust: number): Partition {
+export function closedPartitionOf(
+  liquid: number,
+  crust: number,
+  face: number,
+  pull: number,
+): Partition {
   if (!(liquid > 0)) {
     return { most: 1, held: 0 };
   }
-  return { most: mostOf(liquid), held: CRUST_CHARGE * EXTRUDED * Math.max(0, crust) };
+  return { most: mostOf(liquid, face, pull), held: CRUST_CHARGE * EXTRUDED * Math.max(0, crust) };
 }
 
 export function aloftOf(surface: number, partition: Partition): number {

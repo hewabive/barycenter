@@ -1,5 +1,5 @@
 {
-  "head": "ddbb9e2952954bbd",
+  "head": "0fefb8dc83b6b7e4",
   "picks": {
     "steamBound": [
       [6, "Oldom"],
@@ -38,6 +38,7 @@
       [53, "Olmir"],
       [72, "Nomia"]
     ],
+    "frozenFromLife": [[158, "Elshax"], [254, "Vimim"], [289, "Kemith"]],
     "innerLit": [[1, "Olmion"], [2, "Sutur"], [3, "Morath"]]
   }
 }

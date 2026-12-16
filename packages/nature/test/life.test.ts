@@ -55,7 +55,8 @@ import {
 } from "../src/redox.ts";
 import { trim } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
-import { sketched } from "./systems.ts";
+import { examplesOf } from "./examples.ts";
+import { darkSince } from "./picks.ts";
 
 const MYR = GIGAYEAR / 1000;
 const EARTH = { suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1 };
@@ -429,10 +430,6 @@ test("a sea under ice with plates opens, by vents alone", () => {
   assert.deepEqual([lineage.surface, lineage.vents], [0, 0.2 * GIGAYEAR]);
 });
 
-const DARK_SEEDS = [158, 254, 335];
-const darkSince = (past: Surface[], since: number) =>
-  past.slice(past.indexOf(stepAt(past, since))).every((step) => !litOf(step));
-
 test("oxygenic life does not begin in a sea frozen over from the start of life to its age", () => {
   const dim = probeOf({ ...EARTH, light: 0.4 });
   const past = pastOf(dim);
@@ -442,17 +439,9 @@ test("oxygenic life does not begin in a sea frozen over from the start of life t
   const quickest = originOf(past, lastOf(past), drawn(RATE_MOST), drawn(RATE_MOST));
   assert.ok(quickest.since !== null && darkSince(past, quickest.since), `${quickest.since}`);
   assert.equal(quickest.oxygenic, null);
-  const dark = DARK_SEEDS.flatMap((seed) =>
-    sketched(seed, { star: null }).bodies.flatMap(({ name, physics }) => {
-      const from = physics.biota?.since ?? null;
-      return from !== null && darkSince(pastOf(physics), from)
-        ? [{ name: `${name} of seed ${seed}`, oxygenic: physics.biota?.oxygenic ?? null }]
-        : [];
-    }),
-  );
-  assert.ok(dark.length >= DARK_SEEDS.length, `${dark.length} bodies frozen over from life`);
-  for (const { name, oxygenic } of dark) {
-    assert.equal(oxygenic, null, `${name}: ${oxygenic}`);
+  for (const { body, label } of examplesOf("frozenFromLife")) {
+    const oxygenic = body.physics.biota?.oxygenic ?? null;
+    assert.equal(oxygenic, null, `${label}: ${oxygenic}`);
   }
 });
 

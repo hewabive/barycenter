@@ -1,5 +1,6 @@
 import { type Body, type Plan, type Sketch, starborn } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
+import { litOf } from "../src/life.ts";
 import {
   BOLTZMANN,
   classOf,
@@ -65,6 +66,11 @@ const warmWithin = (body: Body, system: Sketch) => {
   return host !== undefined && givenOff(host.physics.heat) > 2 * givenOff(brightOf(host));
 };
 
+export function darkSince(past: Surface[], since: number): boolean {
+  const from = past.findLast((step) => step.since <= since) ?? past[0];
+  return past.slice(past.indexOf(from)).every((step) => !litOf(step));
+}
+
 export function steamStepOf(body: Body): Surface {
   const steps = pastOf(body).filter(steamy);
   return steps[Math.floor(steps.length / 2)];
@@ -119,6 +125,15 @@ export const PICKS = {
         host.radiant !== undefined &&
         givenOff(host.heat) > HIDDEN * givenOff(host.radiant)
       );
+    },
+  },
+  frozenFromLife: {
+    plan: { star: null },
+    most: 1000,
+    count: 3,
+    where: (body) => {
+      const since = body.physics.biota?.since ?? null;
+      return since !== null && darkSince(pastOf(body), since);
     },
   },
   innerLit: {

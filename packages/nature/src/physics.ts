@@ -24,6 +24,7 @@ export const SUN_GLOW = 3.828e26;
 export const SUN_HEAT = 5772;
 export const EARTH_MASS = 5.972e24;
 export const EARTH_RADIUS = 6.371e6;
+export const EARTH_FACE = 4 * Math.PI * Real.pow(EARTH_RADIUS, 2);
 export const EARTH_AIR = 101325;
 export const EARTH_GRAVITY = 9.81;
 export const JUPITER_MASS = 1.898e27;
@@ -269,7 +270,7 @@ const THICKEST_CRUST = 70e3;
 const LOADED = (ISOSTASY.mantle - ISOSTASY.water) / (ISOSTASY.mantle - ISOSTASY.granite);
 const CRUST_ROOT =
   (OCEAN_CRUST * (ISOSTASY.mantle - ISOSTASY.basalt)) / (ISOSTASY.mantle - ISOSTASY.granite);
-const EARTH_LAYER = EARTH_BASINS / (4 * Math.PI * Real.pow(EARTH_RADIUS, 2));
+const EARTH_LAYER = EARTH_BASINS / EARTH_FACE;
 export const HALF_BASINS = EARTH_LAYER / 2;
 const EARTH_SEA = basinsCover(EARTH_LAYER);
 const CONTINENT_VOLUME = (1 - EARTH_SEA) * (LOADED * (EARTH_LAYER / EARTH_SEA) + CRUST_ROOT);

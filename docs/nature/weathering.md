@@ -1,7 +1,7 @@
 # Weathering
 
 How land and sea floor take the carbon dioxide of the air, and where none is taken, in the cycle of [carbon](carbon.md) C9. Comparisons: `evidence/carbon.md`.
-Code: `packages/nature/src/carbon.ts` (`weatheredOf`, `washedOf`, `sinksOf`, `earthlyWash`, `halfwayWash`, `CLOSED_FLOOR`), `shaped.ts` (`carbonAt`), `physics.ts` (`TRIPLE_AIR`, `CRITICAL`).
+Code: `packages/nature/src/carbon.ts` (`weatheredOf`, `washedOf`, `sinksOf`, `facesOf`, `earthlyWash`, `halfwayWash`, `CLOSED_FLOOR`), `shaped.ts` (`carbonAt`), `physics.ts` (`TRIPLE_AIR`, `CRITICAL`).
 Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -9,6 +9,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `ven
 ### C5 Land weathering (`weatheredOf`, `washedOf`)
 
 - 6.15·10^12 mol a year on the Earth (`LAND_WEATHERING`), the 6.6·10^12 its volcanoes give off less what its floor takes (Krissansen-Totton and Catling 2017, tables 1 and 2), in proportion to its land's runoff over its whole surface (Krissansen-Totton and others 2018a scale it by land), times the partial pressure of carbon dioxide by moles over the Earth's (`EARTH_DIOXIDE`) to the power 0.33 (`CARBON_POWER`; Krissansen-Totton and Catling 2017, equation 2) and e to the warmth above the Earth's, 287.9 K (`EARTH_HEAT`), over 58 K (`FOLDING`, unchecked).
+- It grows with the surface of the body over the Earth's (`facesOf`), so a square meter weathers alike on each, as Graham and Pierrehumbert (2020, table 1, equations 38 to 40) and Foley (2015, equations 9, 10 and 13) reckon it and Rushby and others (2018, equations 2 and 4, table 1) scale it with the radius squared. Oosterloo and others (2021, equations B.6 and B.8) put the surface on the supply of fresh rock alone, so part of the carbon dioxide they find rising with mass is that (derived here).
 - Each band adds the runoff of its land times the share of the year free of snow; a river carries runoff times a concentration that falls off past e² times 0.03 m a year (`WASH_LIMIT`; Maher and Chamberlain 2014, equation 3, Damköhler coefficient of section S6), so climate feels warmth mostly through runoff (Graham and Pierrehumbert 2020).
 - Within a step the runoff of each band grows as the rain of the whole body with its warmth, from the bands of the last step, then halfway to those found (`carbon.md` C9); a body that never rained weathers as the Earth's land would with its share free of snow (chosen for play).
 - About the Earth's warmth runoff grows by 1.2 percent a kelvin (derived here), so between half and twice its carbon dioxide land weathers e times more for each 35 K (E3).
@@ -16,7 +17,8 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `ven
 
 ### C6 Sea floor (`weatheredOf`)
 
-- 0.45·10^12 mol a year on the Earth (`SEA_WEATHERING`; Krissansen-Totton and Catling 2017, table 1), times the melt over the Earth's to the power 0.47 (`SPREAD_POWER`), e to 75 kJ/mol (`BASALT_ENERGY`) over the gas constant times (1/Earth's pores − 1/its own) and the partial pressure ratio of carbon dioxide (C5) to the power 0.2 (`SEA_CARBON_POWER`): their 0.27 over the 1.34 decades by which the pH of the pores falls for each decade (Krissansen-Totton and others 2018a, equation S22).
+- 0.45·10^12 mol a year on the Earth (`SEA_WEATHERING`; Krissansen-Totton and Catling 2017, table 1), times the surface over the Earth's and the melt on each square meter over the Earth's to the power 0.47 (`SPREAD_POWER`), e to 75 kJ/mol (`BASALT_ENERGY`) over the gas constant times (1/Earth's pores − 1/its own) and the partial pressure ratio of carbon dioxide (C5) to the power 0.2 (`SEA_CARBON_POWER`): their 0.27 over the 1.34 decades by which the pH of the pores falls for each decade (Krissansen-Totton and others 2018a, equation S22).
+- So a body of twice the surface with as much melt on each square meter, opening twice the sea floor at the same pace, takes twice as much, whatever the power (derived here).
 - Deep sea: 1.02 K warmer (`DEEP_SLOPE`) for each kelvin of ground (Krissansen-Totton and Catling 2017, equation 12), never under 270 K (`DEEP_LEAST`; Foley 2019, equation 23), 274 K on the Earth (`DEEP_EARTH`, unchecked); pores 9 K warmer (`PORE_WARMER`; Krissansen-Totton and Catling 2017).
 
 ### C7 Where nothing weathers
@@ -28,4 +30,10 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `ven
 
 In `carbon.test.ts`, by the start of its test's name: "the Earth weathers": 6.5 to 6.7·10^12 in all, floor 0.44 to 0.46, at twice the carbon dioxide 1.2 to 1.3 times. "weathering runs into": supply of plates 9000 to 9300·10^12.
 
+In `carbon.test.ts`, "a body of half and of twice the Earth's surface": as warm, as wet and with as much melt on each square meter it weathers land, sea floor and carbonate, gives its stores back, sends phosphorus and iron, lays oxide, buries and keeps carbon aloft half and twice as much, to 10^-12.
+
 In `rain.test.ts`, "land weathers by its runoff": 6 to 6.3·10^12, e-folding 22 to 45 K.
+
+## Known wrong
+
+- That the 0.47 of C6 holds on a body of another size is not checked: Krissansen-Totton and Catling (2017, equation 13) fit it to one Earth, between 0 and 1. Twice the surface with the melt of one Earth takes 1.44 times as much by it, where 0 would give 2 and 1 would give 1 (derived here).

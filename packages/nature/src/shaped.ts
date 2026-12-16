@@ -654,6 +654,7 @@ export function shaped(
         ? (-books.hoard.mantle * Real.expm1(-Math.max(0, step.swept)) * DIOXIDE_WEIGHT) / span
         : 0;
     const water = span > 0 ? Math.max(0, step.vented) / span : 0;
+    const face = 4 * Math.PI * Real.pow(radius, 2);
     const lying = open - (steam ?? 0);
     const sea = coverOf(lying, mass, radius, rise);
     const floor =
@@ -662,7 +663,7 @@ export function shaped(
     const air = before?.air ?? 0;
     const closed = (steam === null ? floor : air) > CLOSED_FLOOR;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
-    const heated = span > 0 ? organicHeated(books.hoard.organic, step.melted) : 0;
+    const heated = span > 0 ? organicHeated(books.hoard.organic, step.melted, face) : 0;
     const carried = !(span > 0)
       ? null
       : carriedOf(books.hoard, {
@@ -672,6 +673,7 @@ export function shaped(
           flows,
           closed,
           baked: false,
+          face,
         });
     const start = { land: before?.weathered ?? 0, sea: before?.altered ?? 0 };
     const paced = alteredOf(start.sea, span > 0 ? step.melted / span : 0, before?.melt ?? 0);
@@ -727,7 +729,7 @@ export function shaped(
               oxygenic(
                 oxygen,
                 reducing,
-                { land: laying.land, carbonate: dissolving, organic, altered },
+                { land: laying.land, carbonate: dissolving, organic, altered, face },
                 sulfur,
                 oxide,
               ),
@@ -736,7 +738,7 @@ export function shaped(
           ? null
           : (oxygen: number, organic: number) =>
               oxideOf(
-                { land: laying.land, carbonate: dissolving, organic, altered },
+                { land: laying.land, carbonate: dissolving, organic, altered, face },
                 sharingFor(mass, radius)(oxygen).share / OXYGEN_NOW,
               ),
     });
@@ -1034,7 +1036,8 @@ export function shaped(
     const boiling = at.light >= at.boil;
     const liquid = !boiling && open >= DAMP_LEAST * at.mass ? open : 0;
     const sea = coverOf(liquid, at.mass, at.radius, rise);
-    const floor = sea > 0 ? (gravityOf(at.mass, at.radius) * liquid) / (sea * face) : 0;
+    const pull = gravityOf(at.mass, at.radius);
+    const floor = sea > 0 ? (pull * liquid) / (sea * face) : 0;
     const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
     const free = (amount: number) => Math.max(0, amount - (buried * at.mass) / DIOXIDE_WEIGHT);
     const steamed = boiling ? climateFor(pressed(books.hoard.surface)) : null;
@@ -1047,11 +1050,12 @@ export function shaped(
       flows,
       closed,
       baked: ground >= CRITICAL,
+      face,
     });
     const wettable = !closed && liquid > 0;
     const partition = closed
-      ? closedPartitionOf(liquid, flows.crust)
-      : partitionOf(liquid, last !== undefined && last.flooded > 0 && last.open <= 0);
+      ? closedPartitionOf(liquid, flows.crust, face, pull)
+      : partitionOf(liquid, last !== undefined && last.flooded > 0 && last.open <= 0, face, pull);
     const step = shiftedFlows(flows, books.hoard.flows);
     const abiotic = sinksOf(
       washFor(1 - sea),

@@ -1,4 +1,4 @@
-import { EARTH_AIR, EARTH_GRAVITY, EARTH_RADIUS, YEAR } from "./physics.ts";
+import { EARTH_AIR, EARTH_FACE, EARTH_GRAVITY, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 
 export interface Methane {
@@ -11,7 +11,6 @@ export interface Methane {
   taking: number;
 }
 
-const EARTH_FACE = 4 * Math.PI * Real.pow(EARTH_RADIUS, 2);
 export const EARTH_MOLES = (EARTH_AIR * EARTH_FACE) / EARTH_GRAVITY / 0.02896;
 const BURNING_MOST = 11.8e12 / YEAR / EARTH_FACE;
 const BURNING_HALF = 5.6e-4;

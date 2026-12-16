@@ -1,11 +1,11 @@
-import { CARBONATE_WEATHERING, LAND_WEATHERING, OXIDATIVE } from "./carbon.ts";
+import { CARBONATE_WEATHERING, facesOf, LAND_WEATHERING, OXIDATIVE } from "./carbon.ts";
 import { boilOf, scorchOf, sterileOf } from "./impacts.ts";
 import type { Lot } from "./lots.ts";
 import { EARTH_MOLES, type Methane } from "./methane.ts";
 import {
   BAR,
+  EARTH_FACE,
   EARTH_LIGHT,
-  EARTH_RADIUS,
   GIGAYEAR,
   moleShareOf,
   partialOf,
@@ -71,7 +71,6 @@ const LIGHT_SALT = 0x6c1f3a95;
 const SEEN_FROM = 4e-7;
 const SEEN_TO = 7e-7;
 const SEEN_SLICES = 12;
-const EARTH_FACE = 4 * Math.PI * Real.pow(EARTH_RADIUS, 2);
 
 const ANOXIC: Biota = {
   methane: 0,
@@ -452,9 +451,14 @@ export interface Weathering {
   carbonate: number;
   organic: number;
   altered: number;
+  face: number;
 }
 
-export function phosphorusOf({ land, carbonate, organic }: Omit<Weathering, "altered">): number {
+export function phosphorusOf({
+  land,
+  carbonate,
+  organic,
+}: Pick<Weathering, "land" | "carbonate" | "organic">): number {
   return (
     PHOSPHORUS_NOW *
     ((SILICATE_PHOSPHORUS * Math.max(0, land)) / LAND_WEATHERING +
@@ -507,19 +511,21 @@ function rootOf(phosphorus: number, linear: number): number {
 export function productionOf(
   phosphorus: number,
   oxygen: number,
-  weathering: Pick<Weathering, "land" | "altered">,
+  weathering: Pick<Weathering, "land" | "altered" | "face">,
 ): number {
-  const floor = floorPhosphorusOf(weathering.altered);
-  if (!(phosphorus + floor > 0)) {
+  const faces = facesOf(weathering.face);
+  const sent = phosphorus / faces;
+  const floor = floorPhosphorusOf(weathering.altered) / faces;
+  if (!(sent + floor > 0)) {
     return 0;
   }
-  const iron = ironInputOf(weathering);
+  const iron = ironInputOf(weathering) / faces;
   const anoxic = ironPhosphorusOf(1, iron);
-  let high = rootOf(phosphorus + floor, Math.min(IRON_PHOSPHORUS_OXIC, anoxic));
-  let low = rootOf(phosphorus, Math.max(IRON_PHOSPHORUS_OXIC, anoxic));
+  let high = rootOf(sent + floor, Math.min(IRON_PHOSPHORUS_OXIC, anoxic));
+  let low = rootOf(sent, Math.max(IRON_PHOSPHORUS_OXIC, anoxic));
   for (let halving = 0; halving < PRODUCTION_HALVINGS; halving++) {
     const middle = (low + high) / 2;
-    if (phosphorusLeftOf(middle, oxygen, iron, floor) < phosphorus) {
+    if (phosphorusLeftOf(middle, oxygen, iron, floor) < sent) {
       low = middle;
     } else {
       high = middle;
@@ -534,7 +540,8 @@ export function oxideOf(weathering: Weathering, oxygen: number): number {
 }
 
 export function marineBuriedOf(weathering: Weathering, oxygen: number): number {
-  return MARINE_BURIAL * Real.pow(productionOf(phosphorusOf(weathering), oxygen, weathering), 2);
+  const production = productionOf(phosphorusOf(weathering), oxygen, weathering);
+  return MARINE_BURIAL * facesOf(weathering.face) * Real.pow(production, 2);
 }
 
 export function livedOf(

@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 6a6440d99addf707 and `packages/nature/gate/rows.ts` db4ae56719ccbc37, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 78ed06c060bbb696 and `packages/nature/gate/rows.ts` db4ae56719ccbc37, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -152,10 +152,10 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Moliis | steam world | 1973 | 18400 | 1.13 | 0.0142 | 4700 | 13700 | 0 | 0 | 0 |  |
 | Nomion | steam world | 1993 | 54100 | 1.53 | 0.028 | 8500 | 45600 | 0 | 0 | 0 |  |
 | Vivem | veiled world | 1564 | 8500 | 0.331 | 56.4 | 4300 | 4150 | 0 | 0 | 0 |  |
-| Elves | living world | 344.7 | 5.69 | 3.19 | 2.11 | 0 | 0.381 | 1 | 0 | 0.00131 |  |
+| Elves | living world | 351.9 | 6.51 | 3.31 | 2.68 | 0 | 0.517 | 1 | 0 | 0.00152 |  |
 | Hashal | veiled world | 2055 | 134000 | 24.1 | 1620 | 100000 | 32700 | 0 | 0 | 0 |  |
-| Rimith | living world | 238.9 | 0.893 | 0.264 | 0.628 | 0 | 0.000842 | 0.165 | 0.835 | 0.000124 |  |
-| Nomir | ice world | 159.5 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| Rimith | living world | 254.5 | 1.48 | 0.459 | 1.02 | 0 | 0.00292 | 0.222 | 0.778 | 0.000201 |  |
+| Nomir | snowball world | 151.3 | 0.0198 | 0.0198 | 0 | 0 | 0 | 0 | 1 | 0.0000149 |  |
 | Hadoon | ice world | 207.9 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Suis | living world | 327.7 | 5.04 | 1.07 | 3.76 | 0 | 0.217 | 1 | 0 | 0.000486 |  |
 | Arras | ice world | 225.6 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | ceccbc60dda2e7e163a6d33c4a389e2b75711dc86553d310524c1063597e1e09 |
-| with ages and stars | a506b0df5e31ff7c48f9fb12f6567304aaf8d02d699a2942f2a8e97497134376 |
+| sketches | 06d193f504e292e542f40da0ae125a2582d0732d7fc0b2c3603c84c597a3adcf |
+| with ages and stars | 50cec26d113d8dccc80f779095457bdea7f4b09b41b55632c81b34d278a9d9d2 |
 | solar runs | e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee |
