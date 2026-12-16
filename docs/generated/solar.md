@@ -112,13 +112,13 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e892bf45495567b4 and `p
 | E26 | Earth | water lost | at most 0.5 oceans | 0.129 | 0.0335 to 0.175 | 0.0945 |
 | E27 | Earth | methane | 1 to 10 ppm | 16.5 | 16.3 to 25.5 | 16.4 |
 | E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 873 | 853 to 1230 | 864 |
-| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 737 | 716 to 1030 | 727 |
+| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 736 | 715 to 1030 | 725 |
 | E29 | living Earth, 2.7 Gyr ago | hydrogen | at most 0.01 bar | 0 | 0 | 0 |
 | E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0942 | 0.0553 to 0.14 | 0.107 |
-| E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0668 | 0.0352 to 0.113 | 0.0756 |
+| E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0668 | 0.0352 to 0.113 | 0.0757 |
 | E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 8.29e-8 | 6.08e-8 to 9.07e-8 | 8.15e-8 |
-| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 9.98e-8 | 7.39e-8 to 1.10e-7 | 9.79e-8 |
-| E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.24e-7 | 8.93e-8 to 1.47e-7 | 1.22e-7 |
+| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 1.00e-7 | 7.40e-8 to 1.10e-7 | 9.82e-8 |
+| E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.25e-7 | 8.94e-8 to 1.47e-7 | 1.22e-7 |
 | E32 | living Earth, 1 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.85e-7 | 1.27e-7 to 2.44e-7 | 1.72e-7 |
 | E33 | living Earth | first oxygen over 10^-5 of today's | 1.8 to 2.7 Gyr ago | none | none | none |
 | E34 | living Earth, 3.5 Gyr ago | ground | 268 to 325 K | 301 | 296 to 310 | 302 |
@@ -127,8 +127,8 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` e892bf45495567b4 and `p
 | E34 | living Earth, 3.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E34 | living Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E34 | living Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
-| E35 | living Earth, 2.8 Gyr ago | organic burial | 0 to 0.14 of the carbon coming in | 0.00702 | 0.00682 to 0.0197 | 0.00557 |
-| E35 | living Earth, 2.6 Gyr ago | organic burial | 0 to 0.14 of the carbon coming in | 0.00731 | 0.00713 to 0.0222 | 0.00587 |
+| E35 | living Earth, 2.8 Gyr ago | organic burial | 0 to 0.14 of the carbon coming in | 0.00696 | 0.00677 to 0.02 | 0.00556 |
+| E35 | living Earth, 2.6 Gyr ago | organic burial | 0 to 0.14 of the carbon coming in | 0.00727 | 0.00712 to 0.0225 | 0.00586 |
 | M1 | Moon | heat flow | 5 to 30 mW/m² | 11.8 | 11.8 to 11.8 | 11.8 |
 | M2 | Moon | air | at most 1.00e-9 bar | 0 | 0 | 0 |
 | M3 | Moon, 4 Gyr ago | core stirred | yes | 0 | 0 | 0 |

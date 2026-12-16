@@ -29,6 +29,7 @@ import {
   earthlyWash,
   type Hoarding,
   halfwayWash,
+  halfwayWeathered,
   laidOf,
   lastingOf,
   organicBack,
@@ -643,6 +644,7 @@ export function shaped(
           oxide: number,
         ) => Lived)
       | null = null,
+    found: Weathered | null = null,
   ): Breath => {
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
     const step = shiftedFlows(flows, books.ledger.flows);
@@ -671,8 +673,10 @@ export function shaped(
           closed,
           baked: false,
         });
-    const laying = { land: before?.weathered ?? 0, sea: before?.altered ?? 0 };
-    const altered = alteredOf(laying.sea, span > 0 ? step.melted / span : 0, before?.melt ?? 0);
+    const start = { land: before?.weathered ?? 0, sea: before?.altered ?? 0 };
+    const paced = alteredOf(start.sea, span > 0 ? step.melted / span : 0, before?.melt ?? 0);
+    const laying = found === null ? start : halfwayWeathered({ ...start, sea: paced }, found);
+    const altered = found === null ? paced : laying.sea;
     const lidded = !(step.renewed > 0);
     const dissolving =
       carried === null || closed
@@ -1338,6 +1342,7 @@ export function shaped(
     const biota = zoning ? biotaAt(site.star.age) : null;
     const airOf = (
       radius: number,
+      found: Weathered | null = null,
     ): {
       climate: Climate;
       bands: Bands | null;
@@ -1382,6 +1387,7 @@ export function shaped(
               steam,
               burningFor(biota, holding, mass, radius),
               breathingFor(biota, holding, mass, radius, site.star.age, land),
+              found,
             );
       const airing = airingOf(books.closing, mass, radius, land);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
@@ -1492,6 +1498,9 @@ export function shaped(
       radius = over(aloft);
       aired = airOf(radius);
     }
+    if (books.closing?.lived && aired.weathered !== undefined) {
+      aired = airOf(radius, aired.weathered);
+    }
     const { climate, bands, winter, rain, giving, weathered, cycling } = aired;
     const { bright } = climate;
     const lag = lagOver(nodeNow, radius, steaming * mass);
@@ -1549,7 +1558,7 @@ export function shaped(
     const host = Math.max(0, node.light - node.lent - node.fall);
     const span = node.time - books.ledger.time;
     const melted = shiftedFlows(flows, books.ledger.flows).melted;
-    const readOn = (radius: number) => {
+    const readOn = (radius: number, found: Weathered | null = null) => {
       const at = { ...node, radius };
       const column = columnOf(node.mass, radius);
       const flow = (power * node.grown) / (4 * Math.PI * Real.pow(radius, 2));
@@ -1575,6 +1584,7 @@ export function shaped(
             steam,
             burningFor(biota, held, node.mass, radius),
             breathingFor(biota, held, node.mass, radius, node.time, land),
+            found,
           );
       const airing = airingOf(breath, node.mass, radius, land);
       const stockAt = (dioxide: number | null, leaving: number[] | null = null) =>
@@ -1656,6 +1666,10 @@ export function shaped(
     if (Math.abs(aloft - steamed) > WIDTH_LOST * node.mass) {
       trap.frost = kept;
       read = readOn(widthUnder(node, aloft));
+    }
+    if (read.breath?.lived && read.carbon !== null) {
+      trap.frost = kept;
+      read = readOn(read.place.radius, read.carbon.weathered);
     }
     const { zoned, given, carbon, fled: leaving, cycling, swung } = read;
     const { place, column, flow, lag, breath, stockAt } = read;

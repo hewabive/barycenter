@@ -480,7 +480,7 @@ test("oxygenic life from 3.0 billion years ago leaves the Archean air without ox
 });
 
 test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 1.8 billion years ago", {
-  todo: "its low state ends only where the gas that reduces with a quarter oxygen for each iron its sea lays as oxide, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.51 to 0.67·10^12 mol of oxygen a year; gas and oxide are 3.8 to 10.1 times that from the onset to now, the oxide alone over it until 2.13 to 1.93 billion years ago, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent and its life buries 0.12 to 0.16·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md, Known wrong",
+  todo: "its low state ends only where the gas that reduces with a quarter oxygen for each iron its sea lays as oxide, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.51 to 0.67·10^12 mol of oxygen a year; gas and oxide are 3.8 to 10.1 times that from the onset to now, the oxide alone over it until 2.15 to 2.08 billion years ago, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent and its life buries 0.12 to 0.15·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md, Known wrong",
 }, () => {
   const first = (lit.vent?.past ?? []).find((step) => litOxygen(step) > 1e-5 * PAL);
   assert.ok(first !== undefined, "never over 10^-5 of today's");
@@ -548,7 +548,7 @@ const walkedAt = (detail: number) => {
 };
 const breathsAt = (detail: number): Breath[] => walkedAt(detail).map(({ breath }) => breath);
 
-test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 1 within 5 % of their mean at detail 8 over each step, 2.94 and 1.93 billion years ago and now, as a step lays at the weathering it starts with, its sea floor at its own melt", () => {
+test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 1 within 5 % of their mean at detail 8 over each step, 2.94 and 1.93 billion years ago and now, as a step lays halfway between the weathering it starts and ends with, its sea floor at its own melt", () => {
   const stepsOf = (breaths: Breath[]) =>
     breaths.slice(1).flatMap((breath, at) =>
       breath.lived === null
@@ -593,6 +593,23 @@ test("an Earth oxygenic from 3.0 billion years ago buries and keeps K at detail 
     const kept = kOf(step) / kOf(mean);
     assert.ok(near(buried, 1, 0.05), `${ago}: B ${buried}`);
     assert.ok(near(kept, 1, 0.05), `${ago}: K ${kept}`);
+  }
+});
+
+test("a step with oxygenic life lays halfway between the weathering of land it starts and ends with, and one without at what it starts with", () => {
+  const past = lit.vent?.past ?? [];
+  const steps = breathsAt(1).flatMap((breath) => {
+    const at = past.findIndex(({ since }) => near(since, breath.ledger.time, 1e-4));
+    const [before, after] = [past[at - 1]?.weathered, past[at]?.weathered];
+    return before === undefined || after === undefined || before === after
+      ? []
+      : [{ breath, before, after }];
+  });
+  const lived = steps.filter(({ breath }) => breath.lived !== null);
+  assert.ok(lived.length > 10 && lived.length < steps.length, `${lived.length}`);
+  for (const { breath, before, after } of steps) {
+    const laid = breath.lived === null ? before : (before + after) / 2;
+    assert.ok(near(breath.silicate, laid, 1e-3), `${breath.silicate / laid}`);
   }
 });
 
@@ -857,7 +874,7 @@ test("carbon is kept across air, sea, crust, the organic store and methane of an
 });
 
 test("the organic store of an Earth oxygenic from 3.0 billion years ago holds over 10^21 mol now", {
-  todo: "its life buries 0.12 to 0.16·10^12 mol of carbon a year from the onset to now, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent, and its store, weathered by no oxygen, holds 1.11·10^20 mol now: no Great Oxidation, issue #71. oxygenic.md, Known wrong",
+  todo: "its life buries 0.12 to 0.15·10^12 mol of carbon a year from the onset to now, as iron oxide takes 0.95 to 0.98 of the phosphorus its anoxic sea is sent, and its store, weathered by no oxygen, holds 1.11·10^20 mol now: no Great Oxidation, issue #71. oxygenic.md, Known wrong",
 }, () => {
   const hoards = hoardsOf(oxygenic(AGE - 3.8 * GIGAYEAR, AGE - 3.0 * GIGAYEAR));
   const now = hoards[hoards.length - 1];

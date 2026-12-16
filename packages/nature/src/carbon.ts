@@ -343,6 +343,10 @@ export function alteredOf(altered: number, melt: number, before: number): number
   return before > 0 ? altered * Real.pow(Math.max(0, melt) / before, SPREAD_POWER) : altered;
 }
 
+export function halfwayWeathered(from: Weathered, to: Weathered): Weathered {
+  return { land: (from.land + to.land) / 2, sea: (from.sea + to.sea) / 2 };
+}
+
 export function weatheredOf(sinks: Sinks, dioxide: number, heat: number): Weathered {
   const pressed = Math.max(0, dioxide) / EARTH_DIOXIDE;
   const land =
