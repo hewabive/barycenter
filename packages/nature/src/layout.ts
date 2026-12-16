@@ -26,7 +26,7 @@ import { trackOf } from "./infall.ts";
 import { type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { lifeIn } from "./metals.ts";
 import { type Braced, looseOf, type Room, type Seat } from "./moons.ts";
-import { windowOf } from "./nebula.ts";
+import { type GasDisk, windowOf } from "./nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BROWN_LEAST,
@@ -53,7 +53,7 @@ import {
 } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
-import { agedOf, clearedOf } from "./shedding.ts";
+import { agedOf, clearedOf, type Place } from "./shedding.ts";
 import type { Site } from "./sites.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { amid, between } from "./spans.ts";
@@ -776,6 +776,16 @@ export function hostingOf({
   };
 }
 
+export function placeOf(zone: Pick<Zone, "centre" | "cloud" | "shine">, disk: GasDisk): Place {
+  return {
+    star: zone.centre.mass,
+    metals: metalsOf(zone.cloud),
+    disk,
+    hardAt: (time) => zone.shine(time).hard,
+    glowAt: (time) => zone.shine(time).glow,
+  };
+}
+
 function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   const { world } = dice;
   const mass = zone.centre.mass;
@@ -789,10 +799,9 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   if (known !== undefined) {
     return known;
   }
-  const metals = metalsOf(zone.cloud);
   const luck = zonedOf(world, dice.zone, ZONE_DRAWS.module);
   const formed = formingOf(gas, mass, zone.cloud, { luck });
-  const place = { star: mass, metals, disk: gas, hardAt: (time: number) => zone.shine(time).hard };
+  const place = placeOf(zone, gas);
   const made = { ...formed, bodies: clearedOf(formed.bodies, place, prime) };
   const met = encountersOf(made, { ...hostingOf(zone), age: prime, luck });
   const after = agedOf(made.bodies, met, place, prime);

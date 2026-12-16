@@ -1,8 +1,8 @@
 # Gas lost after the disk
 
 A small planet loses gas twice: as the gas of its disk goes, and then over its life under the hard light of its star. Both are one outflow on one store of heat, the envelope's and the core's, as Rogers and others (2024) solve it; counted as two losses they would spend that heat twice. Owen and Wu (2016) let the disk go at once and Ginzburg and others (2018) drive the later loss by the heat of the core; Rogers and others (2024, their sections 4.2 and 4.5) join the two.
-Code: `packages/nature/src/boiling.ts` (`boiledOf`, the fast form), `unbound.ts` (`outflowTrackOf`, the detailed form), `shedding.ts` (`clearingOf`, `clearedOf`, `agedOf`, `fadingOf`).
-Tests: `packages/nature/test/boiling.test.ts`.
+Code: `packages/nature/src/boiling.ts` (`boiledOf`, the fast form), `unbound.ts` (`outflowTrackOf`, the detailed form), `shedding.ts` (`clearingOf`, `clearedOf`, `agedOf`, `fadingOf`), `layout.ts` (`placeOf`).
+Tests: `packages/nature/test/boiling.test.ts`, `layouts.test.ts`.
 
 A body of the forming module ([forming](forming.md)) with less gas than solids passes it: for 10 million years from the end of its disk (`SETTLED`; chosen for play), then, after the encounters, to the age its system is laid at. A giant, with more gas than solids, passes as it is ([composition](composition.md)). What is lost leaves the mass of the body, booked as what leaves at once and what flows after; its solids stay.
 
@@ -31,7 +31,7 @@ A body of the forming module ([forming](forming.md)) with less gas than solids p
 in thousand years. At 0.1 AU it is 1.5 to 2.5 times slower. Rogers and others (2024) take 10^4 to 10^6 years, 10^5 as usual, and find what a planet keeps set by its cooling time over this pace (their section 4.3).
 
 - The density of the middle plane where the planet stands is that of the disk just before its end, times e^(-t/τ). A planet inside the inner edge of the gas is touched by the gas at 2.25 times that edge (`GROUND`; chosen for play).
-- The planet is warmed by the dust of the disk as long as it hides the star, and by the star as it clears: T⁴ = T_disk⁴ + T_star⁴ e^(-τ_m), τ_m the depth of the middle plane from the inner edge to the planet at the opacity of gas without dust, the light of the dust falling as (1 − e^(-τ_m))^(1/4) (after Rogers and others 2024, their equation 38; the last factor derived here).
+- The planet is warmed by the dust of the disk as long as it hides the star, and by the star as it clears: T⁴ = T_disk⁴ + T_star⁴ e^(-τ_m), T_star from the light of every star the zone circles, each on its own track, τ_m the depth of the middle plane from the inner edge to the planet at the opacity of gas without dust, the light of the dust falling as (1 − e^(-τ_m))^(1/4) (after Rogers and others 2024, their equation 38; the last factor derived here).
 
 ## Hard light
 

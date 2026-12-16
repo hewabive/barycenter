@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 13cceee1dc315af7, by the rows of `packages/nature/census` 46067ba0a98e65e8: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 021d9cd50a7ce8c6, by the rows of `packages/nature/census` 46067ba0a98e65e8: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |

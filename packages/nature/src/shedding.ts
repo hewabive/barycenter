@@ -26,6 +26,7 @@ export interface Place {
   metals: number;
   disk: GasDisk;
   hardAt: (time: number) => number;
+  glowAt?: (time: number) => number;
 }
 
 const SETTLED = 1e7 * YEAR;
@@ -41,7 +42,7 @@ const SOWN = 0;
 export const fadingOf = (star: number) => FADING.time * Real.pow(star / SUN_MASS, FADING.mass);
 
 export function clearingOf(
-  { star, metals, disk, hardAt }: Place,
+  { star, metals, disk, hardAt, glowAt }: Place,
   orbit: number,
 ): (time: number) => Around {
   const fading = fadingOf(star);
@@ -70,7 +71,7 @@ export function clearingOf(
       evaporating: heats.evaporating * left,
     };
     const then = Math.max(time, YOUNGEST);
-    const direct = balanceHeat(lifeIn(star, metals, then).glow, orbit, 0);
+    const direct = balanceHeat(glowAt?.(then) ?? lifeIn(star, metals, then).glow, orbit, 0);
     return {
       heat: Real.pow(
         Real.pow(heatOf(thinned, touched), 4) + Real.pow(direct, 4) * Real.exp(-shaded),

@@ -21,6 +21,7 @@ import {
   zonesOf,
 } from "../src/index.ts";
 import { trackOf } from "../src/infall.ts";
+import { shineOf, starAt } from "../src/kindling.ts";
 import {
   diceOf,
   hostingOf,
@@ -28,10 +29,13 @@ import {
   layoutOf,
   leanedOf,
   type Placed,
+  placeOf,
 } from "../src/layout.ts";
 import { lifeIn, wholeIn } from "../src/metals.ts";
+import { balanceHeat } from "../src/physics.ts";
 import { momentOf } from "../src/planets.ts";
 import { createRandom } from "../src/random.ts";
+import { clearingOf } from "../src/shedding.ts";
 import { heldBy, lightAt, lightWithin, rockyMassOf } from "../src/temperate.ts";
 import { examplesOf } from "./examples.ts";
 import { coinedOf } from "./systems.ts";
@@ -89,6 +93,40 @@ test("a body round a group falls onto the widest of its stars, each as wide as i
     const wide = Math.max(...group.stars.map((one) => lifeIn(one, metals, time).radius));
     assert.equal(surfaceAt(time), wide);
   }
+});
+
+test("a body losing its gas round a group is lit by the light of its stars, each on its own track, and not by one star of their mass", () => {
+  const suns = [1.1, 0.6, 0.2];
+  const laid = groupOf(2, suns);
+  const metals = metalsOf(laid.cloud);
+  const stars = suns.map((one) => ({
+    physics: starAt(one * SUN_MASS, 0, 0.5, 0.5),
+    kin: [],
+    slant: 0,
+    tilt: null,
+    weight: one * SUN_MASS,
+    glow: 0,
+    vigor: 0.5,
+    luck: 0.5,
+  }));
+  const group = { ...laid, shine: shineOf(stars, undefined, metals) };
+  const place = placeOf(group, group.gas);
+  const around = clearingOf(place, ASTRONOMICAL_UNIT);
+  const main = wholeIn(1.1 * SUN_MASS, metals);
+  const glowOf = (time: number) =>
+    suns.reduce((sum, one) => sum + lifeIn(one * SUN_MASS, metals, time).glow, 0);
+  for (const share of [0.01, 0.1, 0.5, 0.95]) {
+    const time = share * main;
+    assert.equal(place.glowAt?.(time), glowOf(time), `${share}`);
+    const lit = balanceHeat(glowOf(time), ASTRONOMICAL_UNIT, 0);
+    assert.ok(
+      Math.abs(around(time).heat / lit - 1) < 1e-3,
+      `${share}: ${around(time).heat} K for ${lit}`,
+    );
+  }
+  const late = 0.95 * main;
+  const whole = lifeIn(1.9 * SUN_MASS, metals, late).glow;
+  assert.ok(whole < 0.1 * glowOf(late), `${whole} ${glowOf(late)}`);
 });
 
 test("the encounters round a lone star are those on its own track", () => {
