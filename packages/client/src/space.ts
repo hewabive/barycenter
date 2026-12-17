@@ -1088,13 +1088,17 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       const bared = nearest.filter(({ look }) => look.halo === 0);
       const slope = Math.tan((camera.fov * Math.PI) / 360);
       mist.lens.set(slope * camera.aspect, slope);
+      const poleOf = ({ look }: (typeof nearest)[number]) =>
+        axis.set(0, 1, 0).applyQuaternion(look.frame.getWorldQuaternion(stance));
       mist.screens.forEach((screen, at) => {
         const found = nearest[at];
         if (found === undefined) {
           screen.set(0, 0, 0, 0);
         } else {
           seat.copy(found.place).applyMatrix4(camera.matrixWorldInverse);
-          screen.set(seat.x, seat.y, seat.z, found.look.body.radius);
+          screen.set(seat.x, seat.y, seat.z, found.look.ball);
+          poleOf(found).transformDirection(camera.matrixWorldInverse);
+          mist.screenPoles[at].set(axis.x, axis.y, axis.z, 1 / found.look.flat - 1);
         }
       });
       for (const haze of hazes) {
@@ -1109,13 +1113,16 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
           around.mesh.worldToLocal(shaded.copy(camera.position));
           haze.faint.value = around.passing(seat, shaded);
         }
+        haze.mesh.getWorldQuaternion(across).invert();
         haze.screens.forEach((screen, at) => {
           const found = nearest[at];
           if (found === undefined) {
             screen.set(0, 0, 0, 0);
           } else {
             haze.mesh.worldToLocal(seat.copy(found.place));
-            screen.set(seat.x, seat.y, seat.z, found.look.body.radius);
+            screen.set(seat.x, seat.y, seat.z, found.look.ball);
+            poleOf(found).applyQuaternion(across);
+            haze.screenPoles[at].set(axis.x, axis.y, axis.z, 1 / found.look.flat - 1);
           }
         });
         haze.bubbles.forEach((bubble, at) => {

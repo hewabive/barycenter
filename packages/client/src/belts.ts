@@ -121,6 +121,7 @@ export interface Haze {
   blockerPoles: Vector4[];
   lopsided: Vector4;
   screens: Vector4[];
+  screenPoles: Vector4[];
   bubbles: Vector4[];
   reach: number;
   shroud: Shroud;
@@ -135,6 +136,7 @@ export interface Mist {
   target: WebGLRenderTarget;
   mesh: Mesh;
   screens: Vector4[];
+  screenPoles: Vector4[];
   lens: Vector2;
   grid: Vector2;
   fit(width: number, height: number): void;
@@ -395,6 +397,7 @@ export function createHaze(
   });
   const eye = new Vector3();
   const screens = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 0, 0, 0));
+  const screenPoles = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 1, 0, 0));
   const bubbles = Array.from({ length: BUBBLE_ROOM }, () => new Vector4(0, 0, 0, 0));
   const wide = profile.outer / Math.cos(Math.PI / HAZE_SIDES);
   const { lane, disk } = layers[0];
@@ -453,6 +456,7 @@ export function createHaze(
           ),
         },
         screens: { value: screens },
+        screenPoles: { value: screenPoles },
         bubbles: { value: bubbles },
         shine: { value: lamp.shine },
         dust: { value: new Color(DUST) },
@@ -482,6 +486,7 @@ export function createHaze(
     blockerPoles,
     lopsided,
     screens,
+    screenPoles,
     bubbles,
     reach: Math.hypot(wide, shade.top),
     shroud: { lanes: tables, span, hull, eye },
@@ -512,6 +517,7 @@ export function createHaze(
 export function createMist(): Mist {
   const target = new WebGLRenderTarget(1, 1, { depthBuffer: false });
   const screens = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 0, 0, 0));
+  const screenPoles = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 1, 0, 0));
   const lens = new Vector2(1, 1);
   const grid = new Vector2(1, 1);
   const geometry = new BufferGeometry();
@@ -529,6 +535,7 @@ export function createMist(): Mist {
         grid: { value: grid },
         lens: { value: lens },
         screens: { value: screens },
+        screenPoles: { value: screenPoles },
       },
       transparent: true,
       premultipliedAlpha: true,
@@ -541,6 +548,7 @@ export function createMist(): Mist {
     target,
     mesh,
     screens,
+    screenPoles,
     lens,
     grid,
     fit(width, height) {

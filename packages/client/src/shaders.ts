@@ -273,6 +273,11 @@ const STREAK_GAIN = 0.3;
 const STREAK_SHADE = 0.4;
 const STREAK_FINE = [0.3, 0.6];
 const MIST_RIM = 4;
+const ROUNDED = `
+vec3 rounded(vec3 at, vec4 pole) {
+  return at + pole.w * dot(at, pole.xyz) * pole.xyz;
+}
+`;
 const HAZE_CLEAR = 0.01;
 const HAZE_NEAR = 0.3;
 const HAZE_LONG = 0.25;
@@ -1966,6 +1971,7 @@ uniform vec3 hull;
 uniform float hot;
 uniform int count;
 uniform vec4 screens[${SCREEN_ROOM}];
+uniform vec4 screenPoles[${SCREEN_ROOM}];
 uniform vec4 bubbles[${BUBBLE_ROOM}];
 uniform vec3 shine;
 uniform vec3 dust;
@@ -1979,7 +1985,7 @@ uniform float faint;
 uniform vec4 blockers[${BLOCKER_ROOM}];
 uniform vec4 blockerPoles[${BLOCKER_ROOM}];
 uniform vec4 lopsided;
-
+${ROUNDED}
 float lopsidedReach(vec2 spot) {
   float reach = length(spot);
   if (lopsided.x <= 0.0) {
@@ -2122,12 +2128,15 @@ void main() {
   }
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
     vec4 screen = screens[index];
-    vec3 toward = eye - screen.xyz;
-    float near = dot(toward, ray);
+    vec4 pole = screenPoles[index];
+    vec3 toward = rounded(eye - screen.xyz, pole);
+    vec3 sight = rounded(ray, pole);
+    float steep = dot(sight, sight);
+    float near = dot(toward, sight);
     float inside = dot(toward, toward) - screen.w * screen.w;
-    float hit = near * near - inside;
+    float hit = near * near - steep * inside;
     if (screen.w > 0.0 && hit > 0.0) {
-      float met = -near - sqrt(hit);
+      float met = (-near - sqrt(hit)) / steep;
       to = met > 0.0 ? min(to, met) : inside < 0.0 ? 0.0 : to;
     }
   }
@@ -2302,19 +2311,23 @@ uniform sampler2D mist;
 uniform vec2 grid;
 uniform vec2 lens;
 uniform vec4 screens[${SCREEN_ROOM}];
+uniform vec4 screenPoles[${SCREEN_ROOM}];
 varying vec2 vAt;
-
+${ROUNDED}
 int metAt(vec2 at) {
   vec3 ray = normalize(vec3((2.0 * at - 1.0) * lens, -1.0));
   int found = -1;
   float first = 1e30;
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
     vec4 screen = screens[index];
-    float along = dot(screen.xyz, ray);
-    float inside = dot(screen.xyz, screen.xyz) - screen.w * screen.w;
-    float hit = along * along - inside;
+    vec3 middle = rounded(screen.xyz, screenPoles[index]);
+    vec3 sight = rounded(ray, screenPoles[index]);
+    float steep = dot(sight, sight);
+    float along = dot(middle, sight);
+    float inside = dot(middle, middle) - screen.w * screen.w;
+    float hit = along * along - steep * inside;
     if (screen.w > 0.0 && hit > 0.0) {
-      float met = along - sqrt(hit);
+      float met = (along - sqrt(hit)) / steep;
       float stop = met > 0.0 ? met : inside < 0.0 ? 0.0 : 1e30;
       if (stop < first) {
         first = stop;
@@ -2331,9 +2344,11 @@ bool rimmed(vec2 at) {
   bool found = false;
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
     vec4 screen = screens[index];
-    float along = dot(screen.xyz, ray);
-    float apart = dot(screen.xyz, screen.xyz);
-    float aside = sqrt(max(apart - along * along, 0.0));
+    vec3 middle = rounded(screen.xyz, screenPoles[index]);
+    vec3 sight = rounded(ray, screenPoles[index]);
+    float along = dot(middle, sight);
+    float apart = dot(middle, middle);
+    float aside = sqrt(max(apart - along * along / dot(sight, sight), 0.0));
     found = found || (screen.w > 0.0 && along > 0.0 && abs(aside - screen.w) < slack * sqrt(apart));
   }
   return found;
