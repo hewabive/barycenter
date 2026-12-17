@@ -14,6 +14,7 @@ import {
   conservedOf,
   countedOf,
   DRAWS,
+  drawnOf,
   issueOf,
   type Judged,
   judgedOf,
@@ -41,6 +42,7 @@ import {
   readingNamed,
   STAR_DISKS,
   type StarJudged,
+  starDrawnOf,
   starJudgedOf,
   starLinesOf,
 } from "../forming/stars.ts";
@@ -68,6 +70,13 @@ interface Share {
 interface Shared extends Share {
   head: string;
   disks: Disk[][];
+}
+
+interface Drawing {
+  from: number;
+  to: number;
+  disks: Disk[][];
+  stars: boolean;
 }
 
 const CONSERVED = ["unsettled", "created", "cut"];
@@ -176,22 +185,8 @@ function countOf({ at, of }: Share, count: number): number {
   return Math.max(0, Math.ceil((count - at) / of));
 }
 
-async function inParts<T>(
-  layout: LayoutName,
-  stars: boolean,
-  { at, of }: Share,
-  jobs: number,
-  here: (part: number, parts: number) => T,
-): Promise<T[]> {
-  const parts = of * jobs;
-  const workers = Array.from({ length: jobs - 1 }, (_, index) =>
-    watchedWorker(new URL(import.meta.url), {
-      part: at + of * (index + 1),
-      parts,
-      layout,
-      stars,
-    }),
-  );
+async function spread<T>(given: unknown[], here: () => T): Promise<T[]> {
+  const workers = given.map((data) => watchedWorker(new URL(import.meta.url), data));
   const together = Promise.all(
     workers.map(
       (worker) =>
@@ -203,12 +198,50 @@ async function inParts<T>(
   );
   together.catch(() => undefined);
   try {
-    const mine = here(at, parts);
+    const mine = here();
     return [mine, ...(await together)];
   } catch (error) {
     await Promise.all(workers.map((worker) => worker.terminate()));
     throw error;
   }
+}
+
+function inParts<T>(
+  layout: LayoutName,
+  stars: boolean,
+  { at, of }: Share,
+  jobs: number,
+  here: (part: number, parts: number) => T,
+): Promise<T[]> {
+  const parts = of * jobs;
+  return spread(
+    Array.from({ length: jobs - 1 }, (_, index) => ({
+      part: at + of * (index + 1),
+      parts,
+      layout,
+      stars,
+    })),
+    () => here(at, parts),
+  );
+}
+
+function drawsOf({ from, to, disks, stars }: Drawing): number[][] {
+  return stars ? starDrawnOf(disks, from, to) : drawnOf(disks[0], from, to);
+}
+
+async function drawn(disks: Disk[][], stars: boolean, jobs: number): Promise<number[][]> {
+  const edge = (part: number) => Math.floor((part * DRAWS) / jobs);
+  const drawing = (part: number): Drawing => ({
+    from: edge(part),
+    to: edge(part + 1),
+    disks,
+    stars,
+  });
+  const parts = await spread(
+    Array.from({ length: jobs - 1 }, (_, index) => ({ drawing: drawing(index + 1) })),
+    () => drawsOf(drawing(0)),
+  );
+  return parts.flat();
 }
 
 async function made(layout: LayoutName, share: Share, jobs: number): Promise<Disk[]> {
@@ -442,8 +475,14 @@ function compare(head: string, sha: string, layout: LayoutName, against: LayoutN
   }
 }
 
-function write(head: string, layout: LayoutName, disks: Disk[], start: number): void {
-  const judged = judgedOf(disks, layout);
+async function write(
+  head: string,
+  layout: LayoutName,
+  disks: Disk[],
+  start: number,
+  jobs: number,
+): Promise<void> {
+  const judged = judgedOf(disks, layout, await drawn([disks], false, jobs));
   const conserved = conservedOf(disks);
   const sheet = pageOf(head, layout, judged, conserved, linesOf(disks, LAYOUTS[layout].forms));
   if (headNow(layout) !== head) {
@@ -534,8 +573,14 @@ function starPageOf(
   ].join("\n");
 }
 
-function writeStars(head: string, layout: LayoutName, disks: Disk[][], start: number): void {
-  const judged = starJudgedOf(disks, layout);
+async function writeStars(
+  head: string,
+  layout: LayoutName,
+  disks: Disk[][],
+  start: number,
+  jobs: number,
+): Promise<void> {
+  const judged = starJudgedOf(disks, layout, await drawn(disks, true, jobs));
   const all = disks.flat();
   const conserved = conservedOf(all);
   const lines = [
@@ -653,13 +698,15 @@ function layoutNamed(name: string): LayoutName {
 }
 
 if (!isMainThread) {
-  const { part, parts, layout, stars } = workerData as {
-    part: number;
-    parts: number;
-    layout: LayoutName;
-    stars: boolean;
-  };
-  parentPort?.postMessage(stars ? starPartOf(part, parts, layout) : partOf(part, parts, layout));
+  const given = workerData as
+    | { drawing: Drawing }
+    | { part: number; parts: number; layout: LayoutName; stars: boolean };
+  if ("drawing" in given) {
+    parentPort?.postMessage(drawsOf(given.drawing));
+  } else {
+    const { part, parts, layout, stars } = given;
+    parentPort?.postMessage(stars ? starPartOf(part, parts, layout) : partOf(part, parts, layout));
+  }
 } else {
   const { values } = parseArgs({
     options: {
@@ -713,9 +760,9 @@ if (!isMainThread) {
           ? await starsMade(layout, WHOLE, jobs)
           : [await made(layout, WHOLE, jobs)];
     if (values.stars) {
-      writeStars(head, layout, disks, start);
+      await writeStars(head, layout, disks, start, jobs);
     } else {
-      write(head, layout, disks[0], start);
+      await write(head, layout, disks[0], start, jobs);
     }
   }
 }

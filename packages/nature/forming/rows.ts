@@ -1179,23 +1179,32 @@ export function countedOf(row: Row, tag: Tag): boolean {
   return tag !== "input" && Number.isFinite(row.ours);
 }
 
-export function judgedOf(found: Disk[], layout: LayoutName): Judged {
+export function drawnOf(found: Disk[], from: number, to: number): number[][] {
+  const targets = targetsOf(found.map(({ iron }) => iron));
+  const random = createRandom(BOOTSTRAP.seed);
+  for (let passed = 0; passed < from * found.length; passed++) {
+    random.next();
+  }
+  return Array.from({ length: to - from }, () =>
+    rowsOf(
+      found.map(() => found[Math.floor(random.next() * found.length)]),
+      targets,
+    ).map(({ ours }) => ours),
+  );
+}
+
+export function judgedOf(found: Disk[], layout: LayoutName, drawn: number[][]): Judged {
   const targets = targetsOf(found.map(({ iron }) => iron));
   const rows = rowsOf(found, targets);
   const tags = rows.map(({ id }) => tagOf(layout, id));
   const counted = (some: Row[]) => some.filter((_, index) => countedOf(rows[index], tags[index]));
-  const random = createRandom(BOOTSTRAP.seed);
-  const drawn = Array.from({ length: BOOTSTRAP.draws }, () =>
-    rowsOf(
-      found.map(() => found[Math.floor(random.next() * found.length)]),
-      targets,
-    ),
+  const scores = drawn.map((ours) =>
+    scoreOf(counted(rows.map((row, index) => ({ ...row, ours: ours[index] })))),
   );
-  const scores = drawn.map((one) => scoreOf(counted(one)));
   return {
     rows,
     tags,
-    sigmas: rows.map((_, index) => deviationOf(drawn.map((one) => one[index].ours))),
+    sigmas: rows.map((_, index) => deviationOf(drawn.map((ours) => ours[index]))),
     score: scoreOf(counted(rows)),
     spread: {
       within: deviationOf(scores.map(({ within }) => within)),

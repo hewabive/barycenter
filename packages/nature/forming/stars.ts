@@ -10,7 +10,6 @@ import {
 import { createRandom } from "../src/random.ts";
 import {
   countedOf,
-  DRAWS,
   deviationOf,
   factorOf,
   type LayoutName,
@@ -598,26 +597,41 @@ function rowsFrom(targets: StarTarget[], tallies: Tally[][], picks: number[][]):
   return targets.map((target) => ({ ...target, ours: target.oursOf(mean, slope) }));
 }
 
-export function starJudgedOf(made: Disk[][], layout: LayoutName): StarJudged {
-  const tallies = made.map((disks, at) => disks.map((disk) => tallyOf(disk, READINGS[at].suns)));
-  const targets = starTargetsOf(made[READINGS.indexOf(readingOf(1))].map(({ iron }) => iron));
-  const all = made.map((disks) => disks.map((_, index) => index));
-  const rows = rowsFrom(targets, tallies, all);
-  const tags = rows.map(({ tags: own }) => own[layout]);
-  const counted = (some: Row[]) => some.filter((_, index) => countedOf(rows[index], tags[index]));
+const talliesOf = (made: Disk[][]) =>
+  made.map((disks, at) => disks.map((disk) => tallyOf(disk, READINGS[at].suns)));
+
+const madeTargetsOf = (made: Disk[][]) =>
+  starTargetsOf(made[READINGS.indexOf(readingOf(1))].map(({ iron }) => iron));
+
+export function starDrawnOf(made: Disk[][], from: number, to: number): number[][] {
+  const tallies = talliesOf(made);
+  const targets = madeTargetsOf(made);
   const random = createRandom(BOOTSTRAP_SEED);
-  const drawn = Array.from({ length: DRAWS }, () =>
+  const each = made.reduce((sum, disks) => sum + disks.length, 0);
+  for (let passed = 0; passed < from * each; passed++) {
+    random.next();
+  }
+  return Array.from({ length: to - from }, () =>
     rowsFrom(
       targets,
       tallies,
       made.map((disks) => disks.map(() => Math.floor(random.next() * disks.length))),
-    ),
+    ).map(({ ours }) => ours),
   );
-  const scores = drawn.map((one) => scoreOf(counted(one)));
+}
+
+export function starJudgedOf(made: Disk[][], layout: LayoutName, drawn: number[][]): StarJudged {
+  const all = made.map((disks) => disks.map((_, index) => index));
+  const rows = rowsFrom(madeTargetsOf(made), talliesOf(made), all);
+  const tags = rows.map(({ tags: own }) => own[layout]);
+  const counted = (some: Row[]) => some.filter((_, index) => countedOf(rows[index], tags[index]));
+  const scores = drawn.map((ours) =>
+    scoreOf(counted(rows.map((row, index) => ({ ...row, ours: ours[index] })))),
+  );
   return {
     rows,
     tags,
-    sigmas: rows.map((_, index) => deviationOf(drawn.map((one) => one[index].ours))),
+    sigmas: rows.map((_, index) => deviationOf(drawn.map((ours) => ours[index]))),
     score: scoreOf(counted(rows)),
     spread: {
       within: deviationOf(scores.map(({ within }) => within)),
