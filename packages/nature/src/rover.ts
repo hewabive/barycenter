@@ -116,9 +116,14 @@ export function drive(
     const pushing = eager * rover.speed >= 0 ? ROVER.drive * eager * spent : ROVER.drive * eager;
     const braking =
       wheel.brake || eager === 0 ? -Math.sign(rover.speed) * (wheel.brake ? hold : 0) : 0;
-    const traction = Math.max(-hold, Math.min(hold, pushing + braking));
+    const rest = downhill - ROVER.roll * gravity * Math.sign(rover.speed);
+    const wanted = Math.max(-hold, Math.min(hold, pushing + braking));
+    const next = rover.speed + step * (wanted + rest);
+    const held = (Math.sign(next) * ROVER.swiftest - rover.speed) / step - rest;
+    const traction =
+      Math.abs(next) > ROVER.swiftest ? Math.max(-hold, Math.min(hold, held)) : wanted;
     const before = rover.speed;
-    rover.speed += step * (traction + downhill - ROVER.roll * gravity * Math.sign(rover.speed));
+    rover.speed += step * (traction + rest);
     const idle = eager === 0 && Math.abs(downhill) <= hold;
     if (idle && (before * rover.speed <= 0 || Math.abs(rover.speed) < step * hold)) {
       rover.speed = 0;
