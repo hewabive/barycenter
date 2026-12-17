@@ -2,7 +2,7 @@ import { wrapped } from "./interior.ts";
 import { EARTH_MASS, floodedOf, ICY_SHARE } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
-import { cratersOf, elevationAt, heightOf } from "./relief.ts";
+import { cratersOf, elevationAt, fieldMostOf, heightOf } from "./relief.ts";
 import { smooth } from "./spans.ts";
 import { scatter } from "./sphere.ts";
 import type { Physics, Relief } from "./types.ts";
@@ -55,5 +55,6 @@ export function reliefOf(
     .sort((left, right) => left - right);
   const level = (share: number) =>
     heights[Math.min(heights.length - 1, Math.floor(share * heights.length))];
-  return { ...dry, sea: level(cover), peak: level(cover + HIGH_SHARE * (1 - cover)) };
+  const sea = cover < 1 ? level(cover) : fieldMostOf(dry);
+  return { ...dry, sea, peak: level(cover + HIGH_SHARE * (1 - cover)) };
 }

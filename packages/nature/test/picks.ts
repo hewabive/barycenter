@@ -982,6 +982,12 @@ export const PICKS = {
       body.physics.heat >= MELTING &&
       body.physics.heat < MELTING + FREEZING_EDGE,
   },
+  wholeSea: {
+    plan: { star: null },
+    most: 100,
+    count: 2,
+    where: (body) => solid(body) && floodedOf(body.physics) >= 1,
+  },
   aloft: {
     plan: { star: null },
     most: 300,

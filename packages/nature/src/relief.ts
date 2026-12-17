@@ -58,6 +58,7 @@ const STAND_PULL = 92000;
 const STAND_CAP = 0.05;
 const STAND_STILL = 0.15;
 const STAND_ICE = 0.4;
+const NOISE_MOST = 1.5;
 const PIT_AIR = [3, 5];
 const PIT_STIR = 0.85;
 const PIT_SEED = 83;
@@ -332,6 +333,17 @@ export function heightOf(physics: Solid, lively: number): number {
     (STAND_PULL * mix(1, STAND_ICE, icyOf(physics)) * stirred) /
     gravityOf(physics.mass, physics.radius);
   return Math.round(Math.min(STAND_CAP * physics.radius, raised));
+}
+
+function weightsOf(octaves: number, fall: number): number {
+  return (1 - Real.pow(fall, octaves)) / (1 - fall);
+}
+
+export function fieldMostOf(relief: Pick<Relief, "ridge">): number {
+  const shape = RELIEF_SHAPE;
+  const grained = Real.pow(2, -shape.octaves) / (1 - GRAIN_SHAPE.fall);
+  const crests = weightsOf(shape.ridgeOctaves, 0.5) / shape.ridgeWeight;
+  return NOISE_MOST * (weightsOf(shape.octaves, 0.5) + grained) + relief.ridge * crests;
 }
 
 export function cratersOf(physics: Physics, lively: number, seed: number): number {

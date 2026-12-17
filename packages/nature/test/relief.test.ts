@@ -27,6 +27,8 @@ const bodiesRead = () => {
   return bodiesMade;
 };
 
+const DROWNED_POINTS = 20000;
+
 const pockedRead = () => bodiesRead().filter((body) => body.relief.craters > 0.5);
 
 const thinlyStruck = (body: Body, label: string): void => {
@@ -135,4 +137,14 @@ test("a small body digs bowls and a heavy one flat floors", () => {
   assert.ok(small !== undefined && large !== undefined);
   assert.ok(bowlOf(small.physics) > PIT_SHAPE.most);
   assert.ok(bowlOf(large.physics) < 0.02);
+});
+
+test("a sea the core lays over the whole body leaves no land at any point", async (t) => {
+  for (const { body, label } of examplesOf("wholeSea")) {
+    await t.test(label, () => {
+      const points = scatter(DROWNED_POINTS, createRandom(body.seed));
+      const highest = Math.max(...points.map((at) => groundAt(body, at)));
+      assert.ok(highest < 0, `${label} rises ${highest} m over its sea`);
+    });
+  }
 });

@@ -1,5 +1,5 @@
 {
-  "head": "630b468615e68943",
+  "head": "ad91b464d1a32497",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -79,6 +79,7 @@
     "moonedBeside": [[1, "Havex"]],
     "pairLit": [[1, "Keras"]],
     "freezingSea": [[487, "Arshas"]],
+    "wholeSea": [[6, "Ritun"], [6, "Ketuon"]],
     "aloft": [[6, "Oldom"]],
     "meltedGround": [[2, "Sudois"], [6, "Riral"], [13, "Vidon"]],
     "rainedFromSteam": [[2, "Sudois", [0.55297845373891, 0.5584917617237009, 0.5623257287705957]]],
