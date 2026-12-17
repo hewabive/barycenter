@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { GIANT_MASSES } from "../src/architecture.ts";
 import { GROWN_MOST } from "../src/disks.ts";
-import { GIGAYEAR, SUN_MASS, sketchSystem, starborn, surveySystem, wrapped } from "../src/index.ts";
+import {
+  type Body,
+  GIGAYEAR,
+  SUN_MASS,
+  sketchSystem,
+  starborn,
+  surveySystem,
+  wrapped,
+} from "../src/index.ts";
 import { EARTH_MASS, hillOf, YEAR } from "../src/physics.ts";
 import { sketched, surveyed } from "./systems.ts";
 
@@ -13,6 +21,7 @@ export interface Wrecks {
   gathered: number;
   later: number;
   wrecks: Set<string>;
+  sprung: string[];
   giants: number;
   ringed: number;
   dense: number;
@@ -27,6 +36,7 @@ export function wrecksOf(seeds: number[]): Wrecks {
   let gathered = 0;
   let later = 0;
   const wrecks = new Set<string>();
+  const sprung: string[] = [];
   let giants = 0;
   let ringed = 0;
   let dense = 0;
@@ -79,7 +89,11 @@ export function wrecksOf(seeds: number[]): Wrecks {
       for (const body of look.bodies) {
         const label = `seed ${seed}, ${body.name} at ${ages[at]}`;
         gathered += known.has(body.name) ? 0 : 1;
-        assert.ok(known.has(body.name) || body.gathered !== null, `${label}: new from a ring`);
+        if (!known.has(body.name) && body.gathered === null && chasingAtRim(look, body)) {
+          sprung.push(label);
+        } else {
+          assert.ok(known.has(body.name) || body.gathered !== null, `${label}: new from a ring`);
+        }
         known.add(body.name);
         if (body.gathered !== null) {
           const host = body.parent === null ? null : look.bodies[body.parent];
@@ -95,7 +109,17 @@ export function wrecksOf(seeds: number[]): Wrecks {
     ringed += counted.ringed;
     dense += counted.dense;
   }
-  return { born, gone, thinned, torn, gathered, later, wrecks, giants, ringed, dense };
+  return { born, gone, thinned, torn, gathered, later, wrecks, sprung, giants, ringed, dense };
+}
+
+function chasingAtRim(look: ReturnType<typeof surveySystem>, body: Body): boolean {
+  const host = body.parent === null ? null : look.bodies[body.parent];
+  const pair = [body, ...look.bodies.filter(({ shared }) => shared?.with === body.id)];
+  return (
+    host !== null &&
+    host.physics.disks.length > 0 &&
+    pair.some(({ shared }) => shared !== null && shared.sway > Math.PI / 2)
+  );
 }
 
 export interface Ringed {

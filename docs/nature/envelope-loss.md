@@ -50,3 +50,4 @@ in thousand years. At 0.1 AU it is 1.5 to 2.5 times slower. Rogers and others (2
 
 - Above 1500 K the fast form keeps less than half what the detailed one does: 0.39 times at 12 Earths and 2000 K, and none where the detailed one keeps 6.3·10^-4 of 7.3 Earths at 1750 K and 1.5·10^-4 of 12 Earths at 2300 K, from 25 to 52 percent of gas in a disk that goes in 1.6·10^5 years (computed here). Up to 1500 K it keeps 0.90 to 1.33 times as much. Issue #426.
 - Most small bodies of the module start with more gas than the detailed envelope holds in contact with their disk, so most of it leaves at once: 0.86 to 0.95 of it for the 12 bodies above (computed here). Issue #423.
+- Where a disk has left no gas round a planet, the detailed form keeps its whole envelope, its boundary undefined at zero density, where the fast form bursts all of it: all 0.04 of 1.2 Earths at 0.2 AU round disk 7 of a Sun when it ends (computed here). Only tests read the detailed form. Issue #455.

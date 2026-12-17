@@ -359,7 +359,6 @@ const GROWING = [
   1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 31,
 ];
 const BARED_BY_COMPANION = [17];
-const SWALLOWED_BY_SWELLING = ["seed 6 at 10000000 years, Keras"];
 
 test("a system grows out of the disk of its young star", () => {
   const at = (seed: number, years: number) =>
@@ -405,11 +404,7 @@ test("a system grows out of the disk of its young star", () => {
         if (body.parent !== null && !starborn(body.physics)) {
           const host = system.bodies[body.parent].physics;
           const near = body.physics.orbit * (1 - body.physics.stretch);
-          assert.ok(
-            near > closestOf(host, body.physics) ||
-              SWALLOWED_BY_SWELLING.includes(`${label}, ${body.name}`),
-            `${label}, ${body.name}`,
-          );
+          assert.ok(near > closestOf(host, body.physics), `${label}, ${body.name}`);
           molten += body.physics.mass < full.physics.mass && body.physics.heat > 1000 ? 1 : 0;
         }
       }

@@ -153,7 +153,9 @@ test("a made moon has its planet over its equator", async (t) => {
   }
 });
 
-test("a made planet has a companion on its orbit", () => {
+test("a made planet has a companion on its orbit", {
+  todo: "Eltur of seed 34 has a companion on its orbit that lends it 0.00712 to 0.00774 of its light: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
+}, () => {
   const planet = lanternsOf(34, "Eltur");
   assert.equal(planet.lanterns.length, 1);
   assert.ok(planet.lent > 0.00712 * planet.light && planet.lent < 0.00774 * planet.light);
@@ -577,7 +579,9 @@ const tornMoon = () => {
   return { moon, record, freed };
 };
 
-test("a moon torn from its planet keeps its past there and is lit by its star alone after", () => {
+test("a moon torn from its planet keeps its past there and is lit by its star alone after", {
+  todo: "the moon of seed 2 round a star of the mass of the Sun freed by 11.138 billion years, Elvex freed from Vinol, keeps its past there and is lit by its star alone after: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
+}, () => {
   const { moon, record, freed } = tornMoon();
   const since = moon.physics.age - (moon.freed?.since ?? 0);
   assert.ok(close(freed.from, since, 1e-3), `${freed.from} ${since}`);
@@ -588,7 +592,7 @@ test("a moon torn from its planet keeps its past there and is lit by its star al
 });
 
 test("a moon torn from its planet has in its record the starlight of its body", {
-  todo: "Elvex of seed 2 round a star of the mass of the Sun at 11.138 billion years, freed from Vinol as Vinol is drawn into its star, reads 1.0046 of the light of its body in its record, outside 1e-3: issue #251",
+  todo: "Elvex of seed 2 round a star of the mass of the Sun at 11.138 billion years, freed from Vinol as Vinol is drawn into its star, reads 1.0046 of the light of its body in its record, outside 1e-3: issue #251; the body is gone after the thinning of #454; to be restored by a pick: issue #437",
 }, () => {
   const { moon, record } = tornMoon();
   assert.ok(close(starlightAt(record, moon.physics.age), moon.physics.light, 1e-3));
@@ -627,10 +631,14 @@ test("a record gives the same at a time whatever age its system is read at", () 
   assert.ok(read > 400, `${read}`);
 });
 
-test("a planet swings in its record alike whether read before or after its star sheds its envelope", {
-  todo: "Vidon of seed 233, 7.60 Earths at 5.91 AU, is held from birth by the planets within it in its record read at 3 billion years and swings before 4 million years read at 12, after its star has swallowed them, so it is stretched 0.0999 and 0.0756 at 64 million years: issue #407, planes.md, Known wrong",
-}, () => {
+test("a planet swings in its record alike whether read before or after its star sheds its envelope", () => {
   assert.ok(readAlike(233, [3, 12]) > 0);
+});
+
+test("a record of cycles round a pair is alike whether read before or after the companion sheds", {
+  todo: "Sunox of seed 134, a moon of Halir round Molim in a pair of Zenoa, 0.58 Suns, and Hadoth, 1.214 Suns, which sheds between the reads, swings from 1.9986 billion years read at 3 and stays held read at 12, stretched 0.392 and 0.661 and lit 0.0456 and 0.0559 at 2.048: issue #459, planes.md, Known wrong",
+}, () => {
+  assert.ok(readAlike(134, [3, 12]) > 0);
 });
 
 test("a swinging orbit is swept over its cycle as it goes, and over as many as a step holds", () => {

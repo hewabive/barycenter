@@ -24,4 +24,5 @@ Tests: `packages/nature/test/momentum.test.ts`, `tides.test.ts`, `past.test.ts`,
 
 ## Known wrong
 
-- Small moons, laid from 1.9 of their planet's radii ([moons](moons.md)), can lie inside the radius at which the planet tears them: Kenoa of seed 1355, a lump of ice of 3.5·10^15 kg and 919 kg/m³ read at 86 million years, circles Arlis, an ice world of 2756 kg/m³, at 2.07 of its radii, 0.9962 of the radius at which Arlis tears it (computed here; todo in `census.sweep.ts`). Issue #441.
+- Small moons, laid from 1.9 of their planet's radii ([moons](moons.md)), can lie inside the radius at which the planet tears them, as a lump of ice round a planet of rock. None of the systems of `census.sweep.ts` holds one, and its census holds every moon outside that radius (`census.ts`). Issue #441.
+- The check that a planet and its heavy moons keep the momentum they held when young does not count what the star takes: Eltuon of seed 3, 0.2 Earths at 0.443 AU, and its moon Vidox hold 1.9 % less at 2 billion years than at 0.05, as evenly as the star takes its spin, where the check allows 1 % (computed here). Issue #457.

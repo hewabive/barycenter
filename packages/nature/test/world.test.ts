@@ -87,7 +87,7 @@ test("a system has one star at its root and others around it", () => {
   }
 });
 
-const PUFFED = ["seed 10, Vinoa", "seed 10, Taa"];
+const PUFFED = ["seed 10, Kemis"];
 
 test("the physics of every body holds together", () => {
   for (const { label: world, system } of sketches()) {
@@ -181,12 +181,12 @@ test("the physics of every body holds together", () => {
   }
 });
 
-test("Vinoa of seed 10 is denser than 50 kg/m³", {
-  todo: "at 8 million years, 5.26 Earths with 0.17 of gas, it is 9.8 Earth radii wide and 30.4 kg/m³: issue #400, gas-bodies.md, Known wrong",
+test("Kemis of seed 10 is denser than 50 kg/m³", {
+  todo: "at 8 million years, 7.73 Earths with 0.18 of gas, it is 11.2 Earth radii wide and 30.7 kg/m³: issue #400, gas-bodies.md, Known wrong",
 }, () => {
-  const vinoa = sketched(10, { star: null }).bodies.find((body) => body.name === "Vinoa");
-  assert.ok(vinoa !== undefined);
-  const density = densityOf(vinoa.physics.mass, vinoa.physics.radius);
+  const kemis = sketched(10, { star: null }).bodies.find((body) => body.name === "Kemis");
+  assert.ok(kemis !== undefined);
+  const density = densityOf(kemis.physics.mass, kemis.physics.radius);
   assert.ok(density > 50, `${density}`);
 });
 test("the ring of a body its star drew in ends at 0.33 of its Hill radius where it circles now", {

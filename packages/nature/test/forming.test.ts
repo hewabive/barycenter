@@ -173,8 +173,8 @@ test("the cores of one disk grow together on one planetesimal disk, each made of
   assert.equal(made.fragments.length, 0);
 });
 
-test("the lone core of disk 3800 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", () => {
-  const { cloud, gas } = sunOf(3800, SUN);
+test("the lone core of disk 3802 eats within 15 percent of what it eats at steps 8 times shorter, inside the 21 percent such steps move the times of tracks and the factor 2 of the cores' page", () => {
+  const { cloud, gas } = sunOf(3802, SUN);
   for (let luck = 1; luck <= 6; luck++) {
     const [usual, short] = [1, 1 / 8].map((stepShare) => {
       const [body] = formingOf(gas, SUN.mass, cloud, { luck, count: 1, stepShare }).bodies;

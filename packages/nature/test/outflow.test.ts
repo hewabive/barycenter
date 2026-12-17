@@ -305,8 +305,8 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
 const SETTLED = 8;
 
 const SEA_LOST: Record<string, string> = {
-  "seed 49, Zemith":
-    "a world once above 1800 K seldom keeps an early sea to 12 Gyr: issue #331, steam.md, Known wrong",
+  "seed 40, Elshath":
+    "Elshath of seed 40 round a star of 2.5 Suns rains out a sea at 486 million years, loses it to ice at 495 and runs away again at 500, from then on between ice and 8.0e5 bar of steam: issue #331, steam.md, Known wrong",
 };
 
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
@@ -318,6 +318,19 @@ const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][]
   [116, "Sudos", "ice"],
   [253, "Olshais", "sea"],
 ];
+
+const GONE =
+  "the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md";
+const CHANGED =
+  "after the thinning of #454 the body is no longer above 1800 K; to be restored by a pick: issue #437, verify.md";
+const ONCE_GONE: Record<string, string> = {
+  "seed 14, Zem": `Zem of seed 14, once above 1800 K, never holds a sea: ${CHANGED}`,
+  "seed 185, Norath": `Norath of seed 185, once above 1800 K, never holds a sea: ${GONE}`,
+  "seed 12, Oltua": `Oltua of seed 12, once above 1800 K, never holds a sea: ${CHANGED}`,
+  "seed 47, Artus": `Artus of seed 47, once above 1800 K, never holds a sea: ${GONE}`,
+  "seed 253, Olshais": `Olshais of seed 253, once above 1800 K, rains out a sea before half a billion years and keeps it under more than a bar to 12 billion years: after the thinning of #454 it keeps its sea but under 0.95 to 1.0 bar from 0.60 billion years; to be restored by a pick: issue #437, verify.md`,
+  "seed 116, Sudos": `Sudos of seed 116, once above 1800 K, rains out as ice before half a billion years and never melts: ${GONE}`,
+};
 
 function loopsOnce(body: Body | undefined, label: string, rained: "sea" | "ice" | null): void {
   const past = body?.physics.vent?.past ?? [];
@@ -348,7 +361,8 @@ function loopsListed(seed: number, name: string, rained: "sea" | "ice" | null): 
 
 test("steam rains out once and never comes back, or is never a sea, as its star brightens", async (t) => {
   for (const [seed, name, rained] of ONCE_LOOPING) {
-    await t.test(`seed ${seed}, ${name}`, () => {
+    const label = `seed ${seed}, ${name}`;
+    await t.test(label, { todo: ONCE_GONE[label] }, () => {
       loopsListed(seed, name, rained);
     });
   }

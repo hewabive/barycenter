@@ -29,12 +29,12 @@ const wrecksRead = () => {
   return wrecksMade;
 };
 
-const summed = (parts: Wrecks[], key: Exclude<keyof Wrecks, "wrecks">) =>
+const summed = (parts: Wrecks[], key: Exclude<keyof Wrecks, "wrecks" | "sprung">) =>
   parts.reduce((total, part) => total + part[key], 0);
 
 test("a ring is the wreck of a moon: it comes late, thins and is gone", async () => {
   const parts = await wrecksRead();
-  const sum = (key: Exclude<keyof Wrecks, "wrecks">) => summed(parts, key);
+  const sum = (key: Exclude<keyof Wrecks, "wrecks" | "sprung">) => summed(parts, key);
   const born = sum("born");
   const gone = sum("gone");
   const thinned = sum("thinned");
@@ -76,8 +76,10 @@ const bornOrGathered = ({ seed, name, body, system }: Example) => {
 
 test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
   todo: "a pair that chases at the rim of a dense ring springs after its planet and is marked neither as born with it nor as gathered: issue #213, rings.md and orbits.md, Known wrong",
-}, () => {
+}, async () => {
   for (const example of examplesOf("chasingAtRim")) {
     assert.ok(bornOrGathered(example), example.label);
   }
+  const sprung = (await wrecksRead()).flatMap((part) => part.sprung);
+  assert.deepEqual(sprung, []);
 });

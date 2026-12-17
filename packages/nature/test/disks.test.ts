@@ -260,8 +260,8 @@ test("a young star takes in gas while its disk reaches it, less with every year"
 });
 
 const LEFTOVER_LATE: Record<string, string> = {
-  "seed 3, Tatuis":
-    "a body the forming module lays grows by the ladder's rule while its disk comes only as the module ends: issue #444",
+  "seed 2, Virar":
+    "Virar of seed 2 round a star of 2.5 Suns grows at 29.1 AU from 0.025 Earths at 10 million years to 0.245 at 100 with no belt round it, and its belt of 0.21 Earths is there by 200: a body the forming module lays grows by the ladder's rule while its disk comes only as the module ends: issue #444",
 };
 
 test("a body too light to clear its orbit lies in a belt and grows slowly far out", async (t) => {

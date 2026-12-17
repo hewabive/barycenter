@@ -74,6 +74,8 @@ const PAST_STEPS = 40;
 const ROUNDED_FIRST = GIGAYEAR;
 const ROUNDED = 0.5;
 const MELT_BEFORE = 0.0035 * GIGAYEAR;
+const GROWN = 1e-3;
+const OWN_LIGHT = 0.9;
 const MELTED = 0.5;
 const OVAL = 0.5;
 export const FALL_EVE = 1e-3;
@@ -256,6 +258,29 @@ function rounded(body: Body, system: Sketch): boolean {
   return born > 0 && body.physics.stretch < ROUNDED * born;
 }
 
+function grownMelt(body: Body, seed: number): boolean {
+  const from = meltOf(body);
+  if (from === null || from <= 0) {
+    return false;
+  }
+  const melted = from + MELT_BEFORE;
+  const [before, at] = [from, melted].map(
+    (age) =>
+      laidAt(seed, BIG_LATE, age).bodies.find(({ name }) => name === body.name)?.physics.mass,
+  );
+  return before !== undefined && at !== undefined && Math.abs(before / at - 1) < GROWN;
+}
+
+function ownStarLit(body: Body, system: Sketch): boolean {
+  const record = recordFor(system, body.name);
+  return (
+    record !== null &&
+    pastOf(body).every(
+      ({ since, light }) => light === undefined || lentAt(record, since) <= (1 - OWN_LIGHT) * light,
+    )
+  );
+}
+
 function meltOf(body: Body): number | null {
   const past = pastOf(body);
   const molten = past.map((step) =>
@@ -402,7 +427,7 @@ export const PICKS = {
   },
   gatheredFalling: {
     plan: SUN_PRIME,
-    most: 30,
+    most: 200,
     count: 1,
     where: (body, system, seed) => gatheredFallOf(body, system, seed) !== null,
     momentsOf: (body, system, seed) => [gatheredFallOf(body, system, seed) ?? 0],
@@ -498,7 +523,7 @@ export const PICKS = {
     plan: BIG_LATE,
     most: 200,
     count: 1,
-    where: (body) => solid(body) && meltOf(body) !== null,
+    where: (body, _system, seed) => solid(body) && grownMelt(body, seed),
     momentsOf: (body) => [meltOf(body) ?? 0],
   },
   bigBoiled: {
@@ -519,9 +544,16 @@ export const PICKS = {
     plan: WILD_LATE,
     most: 400,
     count: 2,
-    where: (body) => {
+    where: (body, system) => {
       const last = lastStepOf(body);
-      return solid(body) && rainedOut(body) && last !== undefined && !last.sea && last.ice > 0;
+      return (
+        solid(body) &&
+        rainedOut(body) &&
+        last !== undefined &&
+        !last.sea &&
+        last.ice > 0 &&
+        ownStarLit(body, system)
+      );
     },
   },
   rainedSea: {

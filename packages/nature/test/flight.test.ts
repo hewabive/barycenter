@@ -544,7 +544,9 @@ test("a forecast ends at the ground", () => {
   assert.notEqual(createForecast(rails, fly, flight, [], null, 9, forecast).times, forecast.times);
 });
 
-test("a forecast follows a ship out of the hold of a moon and round its planet", () => {
+test("a forecast follows a ship out of the hold of a moon and round its planet", {
+  todo: "a forecast follows a ship out of the hold of the moon of Eldois of seed 1 and round Eldois: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
+}, () => {
   const system = surveyed(1, { star: null });
   const rails = railsOf(system);
   const fly = createFlyer(rails);

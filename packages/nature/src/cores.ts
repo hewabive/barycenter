@@ -37,7 +37,6 @@ export interface Place {
   size: number;
   bulk: number;
   opacity: number;
-  blown: number;
 }
 
 export interface Torque {
@@ -268,7 +267,6 @@ export const emptyPlace = (): Place => ({
   size: 0,
   bulk: 0,
   opacity: 0,
-  blown: 0,
 });
 
 export const seedOf = (orbit: number, edge: number): Seed => ({
@@ -887,7 +885,6 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const reaching = (CAPTURE * ratio * Real.cbrt(ratio) * orbit * orbit * turn) / (thin * opened);
     const passing = 3 * Math.PI * spread;
     const carried = passing * surface;
-    const inflow = carried * Math.max(0, 1 - place.blown);
     const terms = envelopeTermsOf(
       state.solids,
       0,
@@ -895,7 +892,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
       surface / (Math.sqrt(2 * Math.PI) * height * orbit),
       orbit,
       star,
-      (reaching / (reaching + passing)) * inflow,
+      (reaching / (reaching + passing)) * carried,
     );
     const isolation = isolating * thin * height * (1 + (fall - 2.5) / 6);
     const eaten = planetesimals > pebbles;
@@ -909,7 +906,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     terms.solids = solids;
     const gas = surface > 0 ? envelopeRateOf(terms, state.gas) : 0;
     const deep = (GAP.depth * gapped) / opened;
-    const seen = carried > 0 ? 1 - deep * (place.blown + Math.max(0, gas) / carried) : 1;
+    const seen = carried > 0 ? 1 - (deep * Math.max(0, gas)) / carried : 1;
     const round = {
       lindblad: 2 * lindblad * wave * seen * orbit,
       corotation: 2 * corotation * Real.exp(-gapped / GAP.corotation) * wave * seen * orbit,
@@ -918,7 +915,7 @@ export function coreOf(seed: Seed, medium: Medium, stepShare = 1): Core {
     const { drift, slope } = weakenedOf(round, growing.stretch);
     return {
       flux,
-      inflow,
+      inflow: carried,
       solids,
       pebbles: eaten ? 0 : pebbles,
       gas,
@@ -1341,7 +1338,6 @@ export function mediumOf(disk: GasDisk, star: number, mixture: Mixture): Medium 
       place.height = heightOf(place.heat, orbit, star);
       place.surface = disk.surfaceAt(orbit, time);
       place.surfaceFall = disk.surfaceFallAt(orbit, time);
-      place.blown = place.surface > 0 ? disk.blownAt(orbit, time) : 0;
       const density = place.surface / (Math.sqrt(2 * Math.PI) * place.height * orbit);
       place.opacity = gasOpacityOf(place.heat, density, metals);
       const local = dustOf(place.heat);

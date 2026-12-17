@@ -1,7 +1,7 @@
 # The winds of a disk
 
 The winds that end the gas of a disk: the X-rays of its stars, the ionizing light of a hot star, the far ultraviolet light of its stars and that of its cluster. The end they set in closed form and the lives of disks are in [disk-end](disk-end.md), the detailed level in [disk-1d](disk-1d.md), the gas they keep from a giant in [core-gas](core-gas.md).
-Code: `packages/nature/src/winds.ts` (`xrayWindOf`, `xrayShareOf`, `xrayShareFor`, `xrayGainOf`, `XRAY_DIVIDED`, `outsideWindOf`, `farHoleOf`, `ionizingWindOf`, `lymanOf`, `ownWindOf`, `ownShareOf`, `ownShareFor`, `farShareOf`, `fallFarOf`), `nebula.ts` (`innerWindAt`, `blownOf`), `kindling.ts` (`windingOf`), `viscous.ts` (`viscousOf`).
+Code: `packages/nature/src/winds.ts` (`xrayWindOf`, `xrayShareOf`, `xrayShareFor`, `xrayGainOf`, `XRAY_DIVIDED`, `outsideWindOf`, `farHoleOf`, `ionizingWindOf`, `lymanOf`, `ownWindOf`, `ownShareOf`, `ownShareFor`, `farShareOf`, `fallFarOf`), `nebula.ts` (`innerWindAt`, `thinningOf`), `kindling.ts` (`windingOf`), `viscous.ts` (`viscousOf`).
 Tests: `packages/nature/test/winds.test.ts`, `viscous.test.ts`, `nebula.test.ts`.
 
 ## The X-rays of its stars

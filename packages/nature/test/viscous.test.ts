@@ -3,10 +3,10 @@ import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
 import { loneWindingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
-import { bornOf, corotationOf, gasDiskOf, SELF_LIFE } from "../src/nebula.ts";
+import { bornOf, corotationOf, type GasDisk, gasDiskOf, SELF_LIFE } from "../src/nebula.ts";
 import { ASTRONOMICAL_UNIT, BOLTZMANN, DALTON, GRAVITY, SUN_MASS, YEAR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
-import { viscousDiskOf, viscousOf } from "../src/viscous.ts";
+import { type ViscousDisk, viscousDiskOf, viscousOf } from "../src/viscous.ts";
 import { farHoleOf } from "../src/winds.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
@@ -14,6 +14,9 @@ const AU = ASTRONOMICAL_UNIT;
 const RATE = SUN_MASS / YEAR;
 const HALF_AGAIN = 1.5;
 const SWEPT_FIT = 1.64;
+const FED_FIT = 1.7;
+const HELD_FIT = 1.6;
+const SPREAD_KEPT = 0.85;
 
 const shining = (suns: number) => {
   const mass = suns * SUN_MASS;
@@ -108,7 +111,7 @@ test("a disk's life hardly follows the radius it is born with under a bright clu
   );
 });
 
-test("the closed form ends a disk within 1.64 times the level of one dimension, on the root mean square of the logarithm", () => {
+const paired = (() => {
   const random = createRandom(11);
   const born = () => {
     const luck = 3.954 * random.next();
@@ -116,16 +119,62 @@ test("the closed form ends a disk within 1.64 times the level of one dimension, 
       ? (2.1335 - 0.3 * luck) ** (-1 / 0.3)
       : (2.4623 - 2.6 * (luck - 3.008)) ** (-1 / 1.3);
   };
+  let made: { closed: GasDisk; level: ViscousDisk }[] | undefined;
+  return () => {
+    made ??= Array.from({ length: 1000 }, (_, seed) => {
+      const star = shining(Math.max(0.1, Math.min(3, born())));
+      const cloud = cloudOf(seed + 1);
+      const luck = random.next();
+      return {
+        closed: gasDiskOf(star, cloud, luck, 0.5),
+        level: viscousDiskOf(star, cloud, luck, 0.5),
+      };
+    });
+    return made;
+  };
+})();
+const middleOf = (values: number[]) =>
+  [...values].sort((left, right) => left - right)[Math.floor(values.length / 2)];
+const pairedLogs = (
+  read: (disk: { feedAt(time: number): number; massAt(time: number): number }) => number,
+) =>
+  paired().flatMap(({ closed, level }) => {
+    const [ours, theirs] = [read(closed), read(level)];
+    return ours > 0 && theirs > 0 ? [Math.log10(ours / theirs)] : [];
+  });
+
+test("the closed form ends a disk within 1.64 times the level of one dimension, on the root mean square of the logarithm", () => {
   let sum = 0;
-  const count = 1000;
-  for (let seed = 0; seed < count; seed++) {
-    const star = shining(Math.max(0.1, Math.min(3, born())));
-    const cloud = cloudOf(seed + 1);
-    const luck = random.next();
-    const closed = gasDiskOf(star, cloud, luck, 0.5).end;
-    const level = Math.min(SELF_LIFE, viscousDiskOf(star, cloud, luck, 0.5).end);
-    sum += Math.log10(closed / level) ** 2;
+  for (const { closed, level } of paired()) {
+    sum += Math.log10(closed.end / Math.min(SELF_LIFE, level.end)) ** 2;
   }
-  const spread = Math.sqrt(sum / count);
+  const spread = Math.sqrt(sum / paired().length);
   assert.ok(spread < Math.log10(SWEPT_FIT), `${10 ** spread} times`);
+});
+
+test("what the closed form feeds its star at a million years is within 1.7 times the level of one dimension on the median, as its winds starve it", () => {
+  const ratios = pairedLogs((disk) => disk.feedAt(MEGAYEAR));
+  assert.ok(ratios.length > 400, `${ratios.length}`);
+  const ratio = 10 ** middleOf(ratios);
+  assert.ok(ratio < FED_FIT && ratio > 1 / FED_FIT, `${ratio} times`);
+});
+
+test("what the closed form holds at two million years is within 1.6 times the level of one dimension on the median, as its winds take it", () => {
+  const ratios = pairedLogs((disk) => disk.massAt(2 * MEGAYEAR));
+  assert.ok(ratios.length > 200, `${ratios.length}`);
+  const ratio = 10 ** middleOf(ratios);
+  assert.ok(ratio < HELD_FIT && ratio > 1 / HELD_FIT, `${ratio} times`);
+});
+
+test("what the closed form feeds stars at a million years spreads at least 0.85 as wide as the level of one dimension, from the 16th to the 84th percentile", () => {
+  const widthOf = (feeds: number[]) => {
+    const sorted = feeds
+      .filter((feed) => feed > 0)
+      .map(Math.log10)
+      .sort((left, right) => left - right);
+    return sorted[Math.floor(0.84 * sorted.length)] - sorted[Math.floor(0.16 * sorted.length)];
+  };
+  const ours = widthOf(paired().map(({ closed }) => closed.feedAt(MEGAYEAR)));
+  const theirs = widthOf(paired().map(({ level }) => level.feedAt(MEGAYEAR)));
+  assert.ok(ours > SPREAD_KEPT * theirs, `${ours / theirs} of its width`);
 });

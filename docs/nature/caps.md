@@ -18,4 +18,4 @@ Tests: `packages/nature/test/stores.test.ts`, `nights.test.ts`; gate `solar` (`r
 
 ## Known wrong
 
-- The air over a sea of nitrogen may hold more than twenty times the nitrogen of the sea, against which a todo of `stores.test.ts` stands (unchecked): Zenor of seed 4 holds 20.6 times, at 124.6 K, 1.6 K under the critical point of nitrogen (`POINTS`), as against 1.7 times for Sulix of seed 12. Issue #445.
+- The air over a sea of nitrogen may hold more than twenty times the nitrogen of the sea, against which a todo of `stores.test.ts` stands (unchecked): Rirar of seed 19, 0.44 Earths at 0.44 AU round a star of 0.13 Suns, holds 128.7 times, at 95.5 K under 3.9 bar, as against 10.2 times for Ritun of seed 6 (computed here). Issue #445.

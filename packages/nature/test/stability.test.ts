@@ -53,9 +53,9 @@ test("made systems keep their bodies for three hundred turns when all pull on al
 });
 
 test("a made system keeps a body stretched across its neighbours for three hundred turns", {
-  todo: "seed 7 loses Vin, 3.04 Earths stretched 0.990 from 0.0448 to 8.92 AU, which meets Mos, 4.32 Earths at 0.0943 AU, after 0.056 of its turns: issue #182, layout.md, Known wrong",
+  todo: "seed 20 loses Arraon, 1212 Earths stretched 0.990 from 0.0503 to 10.0 AU across Tanoa, 2981 Earths at 1.03 AU, which escapes after 0.60 of its turns: issue #182, layout.md, Known wrong",
 }, () => {
-  const { losses } = trial(surveyed(7, { star: null }), 300);
+  const { losses } = trial(surveyed(20, { star: null }), 300);
   assert.deepEqual(losses, []);
 });
 

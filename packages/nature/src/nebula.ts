@@ -56,8 +56,9 @@ export interface GasDisk {
   massAt(time: number): number;
   feedAt(time: number): number;
   surfaceAt(orbit: number, time: number): number;
+  lostAt(time: number): number;
+  surfaceFrom(inner: number): (orbit: number, time: number) => number;
   surfaceFallAt(orbit: number, time: number): number;
-  blownAt(orbit: number, time: number): number;
   heatsAt(time: number): Heats;
   heatAt(orbit: number, time: number): number;
   heightAt(orbit: number, time: number): number;
@@ -72,6 +73,8 @@ export const SELF_LIFE = 10 * MEGAYEAR;
 const STALL = { peak: 1.5, flow: 2 * Real.exp(-1.5) };
 const EDGE_SURFACE = 1e-3;
 const SEARCH = { first: 1e3 * YEAR, steps: 80, rounds: 40 };
+const RINGS = 24;
+const DRAINED_MOST = 40;
 const EULER = 0.5772156649015329;
 const INTEGRAL_TERMS = 40;
 const LIT = { heat: 150, mass: -1 / 7, glow: 2 / 7, fall: 3 / 7 };
@@ -406,6 +409,7 @@ export interface Shed {
 export interface Edged {
   edge(time: number): number;
   feed(time: number): number;
+  passed(time: number): number;
   outside(time: number): number;
 }
 
@@ -499,6 +503,22 @@ export function edgedOf(star: Pick<Hearth, "mass">, shed: Shed): Edged {
       }
       return kept * hole * Real.exp(-((time - late.at) * radius) / (spreading * hole));
     },
+    passed: (time) => {
+      const freely = (at: number) => mass * (1 - 1 / Math.sqrt(span(at)));
+      if (!start.cut || time <= start.time) {
+        return freely(time);
+      }
+      const kept = fed(start.time) / start.edge;
+      const shrinking = Math.min(time, late.at) - start.time;
+      const held =
+        freely(start.time) +
+        kept * (start.edge * shrinking - (radius * shrinking * shrinking) / (2 * spreading));
+      if (time <= late.at) {
+        return held;
+      }
+      const drain = (spreading * hole) / radius;
+      return held + kept * hole * drain * -Real.expm1(-(time - late.at) / drain);
+    },
     outside: (time) => {
       const reach = edge(time);
       return start.cut && reach > hole ? outsideWindOf(light, reach) : 0;
@@ -551,40 +571,230 @@ export function shedEndOf(star: Hearth, shed: Shed): number {
   return Math.min(SELF_LIFE, Math.max(high, fromBirth));
 }
 
-export function blownOf(star: Hearth, shed: Shed): (orbit: number, time: number) => number {
+const erfcOf = (value: number) => 2 * cumulativeOf(-Math.SQRT2 * value);
+const drainedOf = (lag: number, past: number) =>
+  past > 0 && lag < DRAINED_MOST * past ? erfcOf(Math.sqrt(lag / past)) : 0;
+
+interface Thinning {
+  end: number;
+  feedAt(time: number): number;
+  massAt(time: number): number;
+  lostAt(time: number): number;
+  surfaceOf(shape: GasDisk["surfaceAt"], edge: number): GasDisk["surfaceAt"];
+  keptFallAt(orbit: number, time: number): number;
+}
+
+function thinningOf(star: Hearth, shed: Shed, inner: number): Thinning {
   const { mass } = star;
+  const { radius, spreading } = shed;
   const edged = edgedOf(star, shed);
-  const [xrayShare, ownShare] = [xrayShareFor(mass), ownShareFor(mass)];
-  const nodes = SEARCH.steps + 1;
-  const [reaches, xrays, ionizings, owns, hards, blowns] = Array.from(
-    { length: 6 },
-    () => new Float64Array(nodes),
-  );
-  for (let step = 0; step < nodes; step++) {
-    const time = searchedAt(step);
-    const reach = Math.min(shed.radius * (1 + time / shed.spreading), edged.edge(time));
-    reaches[step] = reach;
-    xrays[step] = xrayWindOf(mass, star.xray(time));
-    ionizings[step] = ionizingWindOf(mass, star.ionizing(time));
-    owns[step] = ownWindOf(mass, star.far(time, edged.feed(time)));
-    hards[step] = xrays[step] * xrayShare(reach) + ionizings[step] * ionizedWithin(mass, reach);
-    blowns[step] = owns[step] * ownShare(reach);
+  const shedEnd = Math.min(SELF_LIFE, shedEndOf(star, shed));
+  let nodes = 2;
+  while (nodes < SEARCH.steps + 2 && searchedAt(nodes - 2) < shedEnd) {
+    nodes++;
   }
-  const stride = Real.log(SELF_LIFE / SEARCH.first) / SEARCH.steps;
-  return (orbit, time) => {
-    const at = Math.min(
-      SEARCH.steps,
-      Math.max(0, Real.log(Math.max(time, SEARCH.first) / SEARCH.first) / stride),
-    );
-    const step = Math.min(SEARCH.steps - 1, Math.floor(at));
-    const part = at - step;
-    const read = (row: Float64Array) => row[step] + (row[step + 1] - row[step]) * part;
-    if (orbit >= read(reaches)) {
-      return 0;
+  const times = Float64Array.from({ length: nodes }, (_, node) =>
+    node === 0 ? 0 : searchedAt(node - 1),
+  );
+  const windAt = (node: number) => times[Math.max(1, node)];
+  const reaches = times.map((_, node) =>
+    Math.min(radius * (1 + windAt(node) / spreading), edged.edge(windAt(node))),
+  );
+  const far = Math.max(inner, ...reaches);
+  const stride = Real.log(far / inner) / RINGS;
+  const rings = RINGS + 1;
+  const edges = Float64Array.from({ length: rings }, (_, ring) => inner * Real.exp(ring * stride));
+  const lags = edges.map(
+    (edge, ring) => (spreading * (ring === 0 ? edge : edge / Real.exp(0.5 * stride))) / radius,
+  );
+  const [xrayShare, ownShare] = [xrayShareFor(mass), ownShareFor(mass)];
+  const xrayShares = edges.map(xrayShare);
+  const ionizedShares = edges.map((edge) => ionizedWithin(mass, edge));
+  const ownShares = edges.map(ownShare);
+  const weights = new Float64Array(nodes * rings);
+  const blowing = new Float64Array(nodes);
+  const firsts = new Int32Array(rings).fill(nodes);
+  for (let node = 0; node < nodes; node++) {
+    const time = windAt(node);
+    const reach = reaches[node];
+    const xray = xrayWindOf(mass, star.xray(time));
+    const ionizing = ionizingWindOf(mass, star.ionizing(time));
+    const own = ownWindOf(mass, star.far(time, edged.feed(time)));
+    const hard = xray * xrayShare(reach) + ionizing * ionizedWithin(mass, reach);
+    const owned = own * ownShare(reach);
+    const isHard = hard >= owned;
+    let prior = 0;
+    for (let ring = 0; ring < rings; ring++) {
+      const now =
+        edges[ring] >= reach
+          ? Math.max(hard, owned)
+          : isHard
+            ? xray * xrayShares[ring] + ionizing * ionizedShares[ring]
+            : own * ownShares[ring];
+      const weight = now - prior;
+      weights[node * rings + ring] = weight;
+      if (weight !== 0 && node < firsts[ring]) {
+        firsts[ring] = node;
+      }
+      prior = now;
     }
-    const hard =
-      read(hards) - read(xrays) * xrayShare(orbit) - read(ionizings) * ionizedWithin(mass, orbit);
-    return Math.max(0, hard, read(blowns) - read(owns) * ownShare(orbit));
+    blowing[node] = prior + edged.outside(time);
+  }
+  const responses = new Float64Array(nodes * rings);
+  const drains = new Float64Array(nodes * rings);
+  for (let node = 1; node < nodes; node++) {
+    const now = times[node];
+    let sum = 0;
+    for (let ring = 0; ring < rings; ring++) {
+      const first = firsts[ring];
+      if (first <= node) {
+        const lag = lags[ring];
+        for (let past = Math.max(0, first - 1); past < node; past++) {
+          drains[past * rings + ring] = drainedOf(lag, now - times[past]);
+        }
+        let response = 0;
+        for (let source = first; source <= node; source++) {
+          const weight = weights[source * rings + ring];
+          if (weight === 0) {
+            continue;
+          }
+          const from = drains[Math.max(0, source - 1) * rings + ring];
+          const after = source + 1 < node ? drains[(source + 1) * rings + ring] : 0;
+          response += 0.5 * weight * (from - (source === node ? 0 : after));
+        }
+        sum += response;
+      }
+      responses[node * rings + ring] = sum;
+    }
+  }
+  const lost = new Float64Array(nodes);
+  const drained = new Float64Array(nodes);
+  const lastRing = rings - 1;
+  for (let node = 1; node < nodes; node++) {
+    const span = times[node] - times[node - 1];
+    lost[node] = lost[node - 1] + 0.5 * (blowing[node - 1] + blowing[node]) * span;
+    drained[node] =
+      drained[node - 1] +
+      0.5 * (responses[(node - 1) * rings + lastRing] + responses[node * rings + lastRing]) * span;
+  }
+  const placed = { time: Number.NaN, node: 1, share: 0 };
+  const placeAt = (time: number) => {
+    if (time !== placed.time) {
+      placed.time = time;
+      let node = placed.node;
+      while (node > 1 && times[node - 1] > time) {
+        node--;
+      }
+      while (node < nodes - 1 && times[node] < time) {
+        node++;
+      }
+      placed.node = node;
+      placed.share = Math.max(
+        0,
+        Math.min(1, (time - times[node - 1]) / (times[node] - times[node - 1])),
+      );
+    }
+    return placed;
+  };
+  const responseAt = (time: number, ring: number) => {
+    const { node, share } = placeAt(time);
+    const low = responses[(node - 1) * rings + ring];
+    return low + share * (responses[node * rings + ring] - low);
+  };
+  const starved = { time: Number.NaN, value: 0 };
+  const thinnedAt = (time: number) => {
+    if (time !== starved.time) {
+      starved.time = time;
+      starved.value = edged.feed(time) - responseAt(time, lastRing);
+    }
+    return starved.value;
+  };
+  const lostAt = (time: number) => {
+    const { node, share } = placeAt(time);
+    const span = times[node] - times[node - 1];
+    return lost[node - 1] + share * span * 0.5 * (blowing[node - 1] + blowing[node]);
+  };
+  const budgetAt = (time: number) => {
+    const { node, share } = placeAt(time);
+    const low = responses[(node - 1) * rings + lastRing];
+    const passing = share * (times[node] - times[node - 1]);
+    const drainedThen =
+      drained[node - 1] +
+      passing * (low + 0.5 * share * (responses[node * rings + lastRing] - low));
+    return shed.mass - edged.passed(time) + drainedThen - lostAt(time);
+  };
+  const firstOf = (failing: (time: number) => boolean) => {
+    for (let node = 1; node < nodes && times[node - 1] < shedEnd; node++) {
+      let [low, high] = [times[node - 1], Math.min(times[node], shedEnd)];
+      if (failing(high)) {
+        for (let round = 0; round < SEARCH.rounds; round++) {
+          const middle = 0.5 * (low + high);
+          [low, high] = failing(middle) ? [low, middle] : [middle, high];
+        }
+        return high;
+      }
+    }
+    return shedEnd;
+  };
+  const opened = firstOf((time) => thinnedAt(time) <= 0);
+  const [keptThen, lostThen] = [budgetAt(opened), lostAt(opened)];
+  const feedAt = (time: number) => (time < opened ? thinnedAt(time) : 0);
+  const massAt = (time: number) =>
+    time < opened ? budgetAt(time) : keptThen - (lostAt(time) - lostThen);
+  const ringOf = (orbit: number) =>
+    stride > 0 ? Math.min(RINGS, Math.max(0, Real.log(orbit / inner) / stride)) : RINGS;
+  const insideAt = (at: number, time: number) => {
+    const ring = Math.min(RINGS - 1, Math.floor(at));
+    const low = responseAt(time, ring);
+    return low + (at - ring) * (responseAt(time, ring + 1) - low);
+  };
+  const flowOf = (at: number, time: number) => Math.max(0, thinnedAt(time) + insideAt(at, time));
+  const flowAt = (orbit: number, time: number) => flowOf(ringOf(orbit), time);
+  const surfaceOf = (shape: GasDisk["surfaceAt"], edge: number) => {
+    const scale = { time: Number.NaN, value: 0 };
+    const scaleAt = (time: number) => {
+      if (time !== scale.time) {
+        scale.time = time;
+        const base = edged.feed(time);
+        const starved = (orbit: number) =>
+          orbit * orbit * shape(orbit, time) * (base - flowAt(orbit, time));
+        let held = 0;
+        for (let ring = ringOf(edge); ring < RINGS; ring = Math.floor(ring) + 1) {
+          const [low, high] = [
+            Math.max(edge, edges[Math.floor(ring)]),
+            edges[Math.floor(ring) + 1],
+          ];
+          const span = Real.log(high / low);
+          held += (starved(low) + 4 * starved(Math.sqrt(low * high)) + starved(high)) * (span / 6);
+        }
+        const whole = base * (shed.mass / Math.sqrt(1 + Math.max(0, time) / spreading));
+        const kept = whole - 2 * Math.PI * held;
+        scale.value = kept > 0 ? massAt(time) / kept : 0;
+      }
+      return scale.value;
+    };
+    return (orbit: number, time: number) =>
+      shape(orbit, time) * flowAt(orbit, time) * scaleAt(time);
+  };
+  const end = firstOf((time) => massAt(time) <= 0);
+  return {
+    end,
+    feedAt,
+    massAt,
+    lostAt,
+    surfaceOf,
+    keptFallAt: (orbit, time) => {
+      const at = ringOf(orbit);
+      const flow = flowOf(at, time);
+      if (!(flow > 0) || !(stride > 0)) {
+        return 0;
+      }
+      if (at <= 0 || at >= RINGS) {
+        return 0;
+      }
+      const ring = Math.floor(at);
+      return -(responseAt(time, ring + 1) - responseAt(time, ring)) / (stride * flow);
+    },
   };
 }
 
@@ -606,13 +816,14 @@ export function gasDiskOf(
   const spreading = 1 / (3 * VISCOSITY * Real.pow(heightOf(outer, radius, star.mass), 2) * turn);
   const born = bornOf(star.mass, luck);
   const mass = radius < reach ? (born * radius) / reach : born;
-  const fed = (span: number) => mass / (2 * spreading * Real.pow(span, 1.5));
   const shed = { mass, radius, spreading, light: cloud.crowd.light };
-  const end = shedEndOf(star, shed);
+  const thinning = thinningOf(star, shed, inner);
+  const { end } = thinning;
+  const surfaceFrom = (edge: number) =>
+    thinning.surfaceOf(surfacingOf({ mass, radius, spreading }, edge), edge);
+  const surfaceAt = surfaceFrom(inner);
   const stretched = (time: number) => 1 + Math.max(0, time) / spreading;
-  const surfaceAt = surfacingOf({ mass, radius, spreading }, inner);
-  const feedAt = (time: number) => (time < end ? fed(stretched(time)) : 0);
-  let blowing: ((orbit: number, time: number) => number) | undefined;
+  const feedAt = (time: number) => (time < end ? thinning.feedAt(time) : 0);
   const heater = heaterOf(star.mass, metals, VISCOSITY, inner);
   const heatsAt = (time: number) => heater(star.glow(time), feedAt(time));
   const heatAt = (orbit: number, time: number) => heatOf(heatsAt(time), orbit);
@@ -623,21 +834,20 @@ export function gasDiskOf(
     rim,
     spreading,
     end,
-    massAt: (time) => (time < end ? mass / Math.sqrt(stretched(time)) : 0),
+    massAt: (time) => (time < end ? thinning.massAt(time) : 0),
     feedAt,
+    lostAt: (time) => thinning.lostAt(Math.min(time, end)),
     surfaceAt: (orbit, time) =>
       time >= end || orbit <= inner || orbit > rim ? 0 : surfaceAt(orbit, time),
+    surfaceFrom: (edge) => (edge === inner ? surfaceAt : surfaceFrom(edge)),
     surfaceFallAt: (orbit, time) => {
       const root = Math.sqrt(inner / Math.max(orbit, inner));
-      return 1 + orbit / (radius * stretched(time)) - (root < 1 ? root / (2 * (1 - root)) : 0);
-    },
-    blownAt: (orbit, time) => {
-      const feed = feedAt(time);
-      if (!(feed > 0)) {
-        return 0;
-      }
-      blowing ??= blownOf(star, shed);
-      return Math.min(1, blowing(orbit, time) / feed);
+      return (
+        1 +
+        orbit / (radius * stretched(time)) -
+        (root < 1 ? root / (2 * (1 - root)) : 0) +
+        (time < end ? thinning.keptFallAt(orbit, time) : 0)
+      );
     },
     heatsAt,
     heatAt,
@@ -657,7 +867,7 @@ export function windowOf(disk: GasDisk, near: number, far: number, closing: numb
   if (inner === disk.inner && rim === disk.rim && end === disk.end) {
     return disk;
   }
-  const surfaceAt = inner === disk.inner ? disk.surfaceAt : surfacingOf(disk, inner);
+  const surfaceAt = inner === disk.inner ? disk.surfaceAt : disk.surfaceFrom(inner);
   return {
     ...disk,
     inner,
@@ -665,6 +875,7 @@ export function windowOf(disk: GasDisk, near: number, far: number, closing: numb
     end,
     massAt: (time) => (time < end ? disk.massAt(time) : 0),
     feedAt: (time) => (time < end ? disk.feedAt(time) : 0),
+    lostAt: (time) => disk.lostAt(Math.min(time, end)),
     surfaceAt: (orbit, time) =>
       time >= end || orbit <= inner || orbit > rim ? 0 : surfaceAt(orbit, time),
     surfaceFallAt: (orbit, time) =>

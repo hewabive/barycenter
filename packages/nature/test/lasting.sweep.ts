@@ -34,10 +34,10 @@ test("a moon that lost its place sixty degrees from another does not come back",
 
 test("a moon is a body while its planet is wide, as it was before and is after", () => {
   for (const age of [0.0025, 0.003, 0.004]) {
-    const { bodies } = sketchSystem(2, { star: SUN_MASS, age: age * GIGAYEAR });
+    const { bodies } = sketchSystem(5, { star: SUN_MASS, age: age * GIGAYEAR });
     assert.ok(
-      bodies.some(({ name }) => name === "Momim"),
-      `Momim at ${age} billion years`,
+      bodies.some(({ name }) => name === "Keshais"),
+      `Keshais at ${age} billion years`,
     );
   }
 });

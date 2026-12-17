@@ -183,7 +183,7 @@ test("a core takes no more pebbles or gas than the disk carries past it", () => 
 
 test("a giant in its gap takes x/(1 + x) of the gas that reaches it, four fifths at a Jupiter, most below 5 and under half above 10 at 5 AU round a Sun at a height of 0.05, as Tanaka and others 2020 give it (their equations 27 and 30)", () => {
   const [height, viscosity, surface, orbit] = [0.05, 1e-3, 1000, 5 * AU];
-  const flatOf = (blown: number): Medium => ({
+  const flat: Medium = {
     star: SUN_MASS,
     end: 10 * MEGAYEAR,
     viscosity,
@@ -197,34 +197,32 @@ test("a giant in its gap takes x/(1 + x) of the gas that reaches it, four fifths
       place.flux = 0;
       place.stokes = 0;
       place.solids = 0;
-      place.blown = blown;
     },
-  });
+  };
   const turn = turnOf(orbit);
   const spread = viscosity * height ** 2 * orbit ** 2 * turn;
-  const shareOf = (jupiters: number, blown: number) => {
+  const shareOf = (jupiters: number) => {
     const mass = jupiters * JUPITER_MASS;
     const ratio = mass / SUN_MASS;
     const depth = 1 + (0.04 * ratio ** 2) / (height ** 5 * viscosity);
     const entering = (0.29 * ratio ** (4 / 3) * orbit ** 2 * turn) / (height ** 2 * depth);
     const x = entering / (3 * Math.PI * spread);
-    const reaching = 3 * Math.PI * spread * surface * (1 - blown);
-    const { rates } = coreOf({ mass, orbit, time: MEGAYEAR, edge: 0.1 * AU }, flatOf(blown));
-    assert.ok(Math.abs(rates.inflow / reaching - 1) < 1e-12, `${jupiters} Jupiters: ${blown}`);
+    const reaching = 3 * Math.PI * spread * surface;
+    const { rates } = coreOf({ mass, orbit, time: MEGAYEAR, edge: 0.1 * AU }, flat);
+    assert.ok(Math.abs(rates.inflow / reaching - 1) < 1e-12, `${jupiters} Jupiters`);
     assert.ok(
       Math.abs(rates.held / ((x / (1 + x)) * reaching) - 1) < 1e-12,
       `${jupiters} Jupiters: ${rates.held} against ${(x / (1 + x)) * reaching}`,
     );
     return rates.held / reaching;
   };
-  assert.ok(shareOf(5, 0) > 0.5 && shareOf(10, 0) < 0.5, `${shareOf(5, 0)} ${shareOf(10, 0)}`);
-  assert.ok(shareOf(1, 0) > 0.75 && shareOf(1, 0) < 0.85, `${shareOf(1, 0)}`);
-  assert.ok(Math.abs(shareOf(20, 0.5) / shareOf(20, 0) - 1) < 1e-12);
+  assert.ok(shareOf(5) > 0.5 && shareOf(10) < 0.5, `${shareOf(5)} ${shareOf(10)}`);
+  assert.ok(shareOf(1) > 0.75 && shareOf(1) < 0.85, `${shareOf(1)}`);
 });
 
-test("a giant deep in its gap is driven by the gas beside it less what it takes and the winds take, a fifth of the disk's at a Jupiter at 5 AU round a Sun at a height of 0.05, and a small core by the disk's, as Tanaka and others 2020 give it (their equations 8, 25 and 26)", () => {
+test("a giant deep in its gap is driven by the gas beside it less what it takes, a fifth of the disk's at a Jupiter at 5 AU round a Sun at a height of 0.05, and a small core by the disk's, as Tanaka and others 2020 give it (their equations 8, 25 and 26)", () => {
   const [height, viscosity, surface, orbit] = [0.05, 1e-3, 1000, 5 * AU];
-  const pushedOf = (blown: number): Medium => ({
+  const pushed: Medium = {
     star: SUN_MASS,
     end: 10 * MEGAYEAR,
     viscosity,
@@ -239,29 +237,56 @@ test("a giant deep in its gap is driven by the gas beside it less what it takes 
       place.flux = 0;
       place.stokes = 0;
       place.solids = 0;
-      place.blown = blown;
     },
-  });
+  };
   const turn = turnOf(orbit);
   const carried = 3 * Math.PI * viscosity * height ** 2 * orbit ** 2 * turn * surface;
-  const seenOf = (mass: number, blown: number) => {
+  const seenOf = (mass: number) => {
     const ratio = mass / SUN_MASS;
     const opened = 1 + (0.04 * ratio ** 2) / (height ** 5 * viscosity);
-    const { rates } = coreOf({ mass, orbit, time: MEGAYEAR, edge: 0.1 * AU }, pushedOf(blown));
+    const { rates } = coreOf({ mass, orbit, time: MEGAYEAR, edge: 0.1 * AU }, pushed);
     const unthinned =
       (-2 * ratio * surface * orbit ** 3 * turn) / (SUN_MASS * height ** 2 * opened);
     const seen = rates.drift / unthinned;
-    const told = 1 - (1 - 1 / opened) * (blown + Math.max(0, rates.gas) / carried);
+    const told = 1 - (1 - 1 / opened) * (Math.max(0, rates.gas) / carried);
     assert.ok(Math.abs(seen / told - 1) < 1e-12, `${mass / EARTH_MASS} Earths: ${seen} ${told}`);
-    return { seen, held: rates.held / ((1 - blown) * carried) };
+    return { seen, held: rates.held / carried };
   };
-  const jupiter = seenOf(JUPITER_MASS, 0);
+  const jupiter = seenOf(JUPITER_MASS);
   assert.ok(Math.abs(jupiter.seen / (1 - jupiter.held) - 1) < 0.05, `${jupiter.seen}`);
   assert.ok(jupiter.seen > 0.18 && jupiter.seen < 0.22, `${jupiter.seen}`);
-  const blown = seenOf(JUPITER_MASS, 0.5);
-  assert.ok(Math.abs(blown.seen / (0.5 * jupiter.seen) - 1) < 0.05, `${blown.seen}`);
-  const small = seenOf(EARTH_MASS, 0.5);
+  const small = seenOf(EARTH_MASS);
   assert.ok(Math.abs(small.seen - 1) < 2e-3, `${small.seen}`);
+});
+
+test("the winds outside a core take their gas from it once, in the surface of its disk, as Tanaka and others 2020 give it (their equations 20 and 25)", () => {
+  const star = { mass: SUN_MASS, glow: () => SUN_GLOW, ...loneWindingOf(SUN_MASS) };
+  const calm = { ...star, xray: () => 0, ionizing: () => 0, far: () => 0 };
+  const cloud = cloudOf(5);
+  const still = { ...cloud, crowd: { ...cloud.crowd, light: 0 } };
+  const disk = gasDiskOf(star, cloud, 0.5, 0.5);
+  const windless = gasDiskOf(calm, still, 0.5, 0.5);
+  const time = 0.8 * disk.end;
+  assert.ok(disk.lostAt(time) > 0.05 * disk.mass && windless.lostAt(time) === 0);
+  for (const orbit of [2 * AU, 5 * AU]) {
+    const place = emptyPlace();
+    const medium = mediumOf(disk, SUN_MASS, cloud);
+    medium.fill(place, orbit, time);
+    const carried =
+      3 *
+      Math.PI *
+      medium.viscosity *
+      place.height ** 2 *
+      orbit ** 2 *
+      turnOf(orbit) *
+      place.surface;
+    const { rates } = coreOf({ mass: EARTH_MASS, orbit, time, edge: 0.1 * AU }, medium);
+    assert.equal(place.surface, disk.surfaceAt(orbit, time));
+    assert.ok(Math.abs(rates.inflow / carried - 1) < 1e-12, `${orbit / AU} AU`);
+    const thinned = disk.surfaceAt(orbit, time) / disk.massAt(time);
+    const whole = windless.surfaceAt(orbit, time) / windless.massAt(time);
+    assert.ok(thinned < whole, `${orbit / AU} AU: ${thinned / whole}`);
+  }
 });
 
 test("a core where the pressure of the gas peaks takes no more pebbles than drift to it", () => {
