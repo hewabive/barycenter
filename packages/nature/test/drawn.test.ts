@@ -210,13 +210,14 @@ test("light is drawn on a scale that keeps what is brighter brighter", () => {
       if (host.parent !== null) {
         assert.ok(body.physics.light >= host.physics.light, label);
       }
-      if (host.parent !== null && host.physics.heat > 900) {
+      const sent = host.physics.radiant ?? host.physics.heat;
+      if (host.parent !== null && sent > 900) {
         assert.ok(
           lamps.some((lamp) => lamp.source === host.id),
           label,
         );
         const near = body.physics.orbit < 20 * host.physics.radius;
-        const fiery = glowOf(1, host.physics.heat) > 4e5 * Math.PI * host.physics.light;
+        const fiery = glowOf(1, sent) > 4e5 * Math.PI * host.physics.light;
         if (near && fiery) {
           assert.ok(body.physics.light > 100 * host.physics.light, label);
           assert.ok(body.physics.heat > 100, `${label}: ${body.physics.heat}`);
@@ -313,11 +314,12 @@ test("a lamp is as bright as it is near at the moment, and over a year as bright
       );
       const here = positionOf(system, body.id, 777, true);
       for (const lamp of now) {
-        const { heat, radius } = system.bodies[lamp.source].physics;
+        const { heat, radiant, radius } = system.bodies[lamp.source].physics;
         const there = positionOf(system, lamp.source, 777, true);
         const apart = Math.hypot(there.x - here.x, there.y - here.y, there.z - here.z);
         assert.ok(near(lamp.reach, apart, 1e-9), label);
-        assert.ok(near(lamp.seen, seenGlow(heat) * (radius / apart) ** 2, 1e-9), label);
+        const shone = seenGlow(radiant ?? heat) * (radius / apart) ** 2;
+        assert.ok(near(lamp.seen, shone, 1e-9), label);
         lent += lamp.source === star.id ? 0 : 1;
       }
       const heavy = system.bodies.some(

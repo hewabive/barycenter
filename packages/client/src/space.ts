@@ -71,7 +71,7 @@ import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
 import type { Layer } from "./haze.ts";
-import { holeOf } from "./looks.ts";
+import { holeOf, shiningOf } from "./looks.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
@@ -430,8 +430,9 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       .sort((left, right) => right.physics.orbit - left.physics.orbit)[0]?.id ?? null;
   const belts = rooted.flatMap((owner) =>
     strewn(owner).map(({ disk, index, lane }) => {
-      const { heat, radius } = owner.body.physics;
-      const seen = seenGlow(heat) * ((2 * radius) / (disk.inner + disk.outer)) ** 2;
+      const { radius } = owner.body.physics;
+      const seen =
+        seenGlow(shiningOf(owner.body.physics)) * ((2 * radius) / (disk.inner + disk.outer)) ** 2;
       const shine = tintOf(owner.body).multiplyScalar(shownLight([seen], 0).lamps[0]);
       const circling = system.bodies
         .filter((body) => body.parent === owner.body.id && !starborn(body.physics))
@@ -446,13 +447,14 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
     }),
   );
   const hazes = rooted.flatMap((owner) => {
-    const { heat, radius, mass, glow } = owner.body.physics;
+    const { radius, mass, glow } = owner.body.physics;
+    const shining = shiningOf(owner.body.physics);
     const hubs = new Map<number | null, Layer[]>();
     for (const { disk, lane } of strewn(owner)) {
       const hub = insideOf(owner, disk, true);
       hubs.set(hub, [...(hubs.get(hub) ?? []), { lane, disk, thinned: 0 }]);
     }
-    const seen = seenGlow(heat);
+    const seen = seenGlow(shining);
     const lit = (far: number) => seen * (radius / far) ** 2;
     return [...hubs].flatMap(([about, layers]) => {
       layers.sort((left, right) => left.disk.inner - right.disk.inner);
@@ -483,7 +485,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
           girth: owner.body.radius,
           shine: tintOf(owner.body),
           level: (far) => dustLight(lit(far)),
-          ember: (far) => shownLight([lit(far)], heat * Math.sqrt(radius / (2 * far))).glow,
+          ember: (far) => shownLight([lit(far)], shining * Math.sqrt(radius / (2 * far))).glow,
         },
         coarse.matches,
       );

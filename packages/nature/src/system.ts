@@ -133,7 +133,6 @@ import {
   GIGAYEAR,
   GRAVITY,
   glowFrom,
-  glowOf,
   hillOf,
   holdOf,
   LIGHT_SPEED,
@@ -1774,7 +1773,7 @@ function laid(world: number, plan: Plan): Laid {
       const place = row.length;
       if (airborne) {
         draft.strew = (age) => {
-          const { mass, radius, glow, heat, disks } = draft.physics;
+          const { mass, radius, glow, disks } = draft.physics;
           if (age >= done) {
             return;
           }
@@ -1797,7 +1796,7 @@ function laid(world: number, plan: Plan): Laid {
             outer: reach,
             reach,
             centre: mass,
-            frost: frostOf(Math.max(glow, glowOf(radius, heat))),
+            frost: frostOf(Math.max(glow, glowFrom(draft.physics))),
             age: (age * GROWN_MOST) / done,
             airy: GROWN_MOST,
             stations,

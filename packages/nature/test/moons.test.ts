@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { treeOf } from "../src/courses.ts";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
@@ -23,6 +24,7 @@ import {
   SUN_GLOW,
   SUN_HEAT,
   SUN_MASS,
+  seenGlow,
   starDawn,
   starHeat,
   YEAR,
@@ -434,6 +436,20 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
     assert.ok(host.radiant !== undefined, `${label}: its planet sends out nothing`);
     const sent = givenOff(host.radiant) * share;
     assert.ok(gets <= sent + slack, `${label} gets ${gets} W/m² where its planet sends ${sent}`);
+  }
+});
+
+test("a planet under steam is a lamp to its moons by what leaves the top of its air: light.md", () => {
+  for (const example of [...examplesOf("underSteam"), ...examplesOf("hiddenUnderSteam")]) {
+    const { body, system, label } = example;
+    const { radiant, radius } = litOf(example).host;
+    assert.ok(radiant !== undefined, `${label}: its planet sends out nothing`);
+    const candle = treeOf(system).candles[body.parent ?? -1];
+    const sent = seenGlow(radiant) * radius ** 2;
+    assert.ok(
+      Math.abs(candle - sent) <= 1e-12 * sent,
+      `${label}: its planet is a lamp of ${candle} where its top sends ${sent}`,
+    );
   }
 });
 

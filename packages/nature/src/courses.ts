@@ -100,7 +100,7 @@ export function treeOf(system: Sketch): Tree {
     return { children, shares };
   });
   const candles = system.bodies.map(
-    ({ physics }) => seenGlow(physics.heat) * Real.pow(physics.radius, 2),
+    ({ physics }) => seenGlow(physics.radiant ?? physics.heat) * Real.pow(physics.radius, 2),
   );
   const tree = { weights, families, sharers, candles };
   trees.set(system.bodies, tree);
