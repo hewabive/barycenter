@@ -810,7 +810,17 @@ const LIVING: Skin = {
 };
 
 const ICE: Skin = {
-  palette: [0, 0, 0xa4bdcd, 0xccdce5, 0xe8f1f5, 0xe8f1f5, 0xf4f8fa, 0x8a5a44, 0x3f6a8c],
+  palette: [
+    SEA.palette[0],
+    SEA.palette[1],
+    0xa4bdcd,
+    0xccdce5,
+    0xe8f1f5,
+    0xe8f1f5,
+    0xf4f8fa,
+    0x8a5a44,
+    0x3f6a8c,
+  ],
   low: -0.5,
   span: 1,
   lift: 0,
@@ -904,6 +914,7 @@ export interface Rime {
   winter: [sea: number, land: number][];
   thaw: [from: number, to: number];
   facing: boolean;
+  afloat: number;
   share: number;
 }
 
@@ -911,8 +922,9 @@ function thawOf(winter: [number, number][]): [from: number, to: number] {
   const middle = (band: number) => -1 + ((band + 0.5) * 2) / BANDS;
   let best: [number, number] = [0, -1];
   let start = -1;
+  const seasonal = (share: number) => share > 0 && share < 1;
   winter.forEach(([sea, land], band) => {
-    if (sea > 0 || land > 0) {
+    if (seasonal(sea) || seasonal(land)) {
       start = -1;
       return;
     }
@@ -957,13 +969,15 @@ export function rimeOf(physics: Physics): Rime {
     seaWinter[band] ?? 0,
     landWinter[band] ?? 0,
   ]);
+  const afloat = flooded * covered(sea, seaWinter);
   return {
     sea: spansOf(sea),
     land: spansOf(land),
     winter: shares,
     thaw: thawOf(shares),
     facing: bands?.facing ?? false,
-    share: flooded * covered(sea, seaWinter) + (1 - flooded) * covered(land, landWinter),
+    afloat,
+    share: afloat + (1 - flooded) * covered(land, landWinter),
   };
 }
 

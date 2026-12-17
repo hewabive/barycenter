@@ -179,6 +179,7 @@ const JET_TURN = 1800;
 const FLOW_LIFE = 300;
 const BAND_STEPS = 1024;
 const BAND_LEAST = 0.05;
+const RISE_LEAST = 0.1;
 const WAKE_SHIFT = 3;
 const RING_STEPS = 512;
 const RING_EDGE = 0.004;
@@ -971,7 +972,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const melt = new Vector2();
     const rime = rimeOf(body.physics);
     const clime = new Vector4(
-      rime.share > 0 ? (skin?.frosted ?? 0) : 0,
+      rime.share > 0 ? 1 : 0,
       skin?.lift ?? 0,
       skin?.snowy ?? 0,
       wet ? 1 : 0,
@@ -1032,10 +1033,11 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             melt: { value: melt },
             ramp: {
               value: wet
-                ? new Vector2(0, body.relief.peak - (body.relief.sea ?? 0))
+                ? new Vector2(0, Math.max(RISE_LEAST, body.relief.peak - (body.relief.sea ?? 0)))
                 : new Vector2(skin.low, skin.span),
             },
             clime: { value: clime },
+            frosted: { value: skin.frosted },
             held: { value: new Vector4(...rime.sea) },
             snowed: { value: new Vector4(...rime.land) },
             winters: { value: winters },
@@ -1204,7 +1206,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     } else if (skin !== null) {
       tone.copy(palette[3]).lerp(palette[4], 0.5);
       tone.lerp(palette[1], 0.8 * floodedOf(body.physics));
-      tone.lerp(palette[6], skin.frosted * rime.share);
+      tone.lerp(palette[6], rime.afloat + skin.frosted * (rime.share - rime.afloat));
       tone.lerp(new Color(skin.fog), Math.max(skin.shroud, 0.3 * skin.clouds));
     }
 

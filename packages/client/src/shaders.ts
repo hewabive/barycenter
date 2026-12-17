@@ -736,6 +736,7 @@ const SOLID_UNIFORMS = `
 uniform vec2 melt;
 uniform vec2 ramp;
 uniform vec4 clime;
+uniform float frosted;
 uniform vec4 marks;
 uniform vec2 deck;
 uniform float relish;
@@ -762,7 +763,7 @@ const SOLID = `
   float cold = 0.0;
   if (clime.x > 0.0) {
     float line = dot(at, toward);
-    float chill = clime.y * rise + ${real(ICE_JITTER)} * other;
+    float chill = clime.y * max(rise, 0.0) + ${real(ICE_JITTER)} * other;
     vec2 seasonal = vec2(0.0);
     if (line <= thaw.x || line >= thaw.y) {
       vec2 winter = texture2D(winters, vec2(0.5 * line + 0.5, 0.5)).rg;
@@ -776,8 +777,8 @@ const SOLID = `
       );
       seasonal = smoothstep(dapple - ${real(WINTER_EDGE)}, dapple + ${real(WINTER_EDGE)}, winter);
     }
-    iced = clime.x * max(smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(held, line) + chill), seasonal.x);
-    cold = clime.x * max(smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(snowed, line) + chill), seasonal.y);
+    iced = max(smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(held, line) + chill), seasonal.x);
+    cold = frosted * max(smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(snowed, line) + chill), seasonal.y);
   }
   vec3 land = mix(palette[2], palette[3], smoothstep(0.0, 0.45, rise));
   float patchy = smoothstep(0.0, 0.5, other) * mix(1.0, 1.0 - smoothstep(0.5, 0.75, abs(at.y)), marks.y);

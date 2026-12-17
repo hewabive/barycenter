@@ -19,7 +19,9 @@ import {
   holeOf,
   hoopOf,
   livelyOf,
+  type Rime,
   rimeOf,
+  skinOf,
   spansOf,
 } from "../src/looks.ts";
 
@@ -116,6 +118,8 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
   assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.25);
 });
 
+const seasonal = ({ winter }: Rime) => winter.flat().some((share) => share > 0 && share < 1);
+
 test("ice is drawn over the spans of its bands, around a pole, in a belt or away from its star", () => {
   assert.deepEqual(spansOf([-1, -0.9, 0.92, 1]), [-9, -0.9, 0.92, 9]);
   assert.deepEqual(spansOf([-0.5, 0.4]), [-0.5, 0.4, 3, 3]);
@@ -128,7 +132,8 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     const share = `${label}: ${capped.share}`;
     assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) && capped.share < 0.2, share);
     const [south, north] = capped.thaw;
-    assert.ok(south > -0.9 && north < 0.9 && south < north, `${label}: ${capped.thaw}`);
+    const thawed = seasonal(capped) ? south > -0.9 && north < 0.9 && south < north : south === -2;
+    assert.ok(thawed && (seasonal(capped) || north === 2), `${label}: ${capped.thaw}`);
   }
   for (const { body, label } of examplesOf("bare")) {
     const bare = rimeOf(body.physics);
@@ -142,5 +147,19 @@ test("open water facing its star is drawn as an eye", () => {
     const eye = rimeOf(body.physics);
     assert.equal(eye.facing, true, label);
     assert.ok(eye.sea[0] === -9 && eye.sea[1] > 0 && eye.sea[2] === 3, `${label}: ${eye.sea}`);
+  }
+});
+
+test("the sea of an eye is water, and ice that lies all the year is left to the spans", () => {
+  for (const { body, label } of examplesOf("eyed")) {
+    const eye = rimeOf(body.physics);
+    const water = skinOf(body, [0]).palette.slice(0, 2);
+    assert.ok(
+      water.every((shade) => shade > 0),
+      `${label}: ${water}`,
+    );
+    if (!seasonal(eye)) {
+      assert.deepEqual(eye.thaw, [-2, 2], label);
+    }
   }
 });
