@@ -7,4 +7,4 @@ Tests: `packages/nature/test/phases.test.ts`, `stores.test.ts`, `trap.test.ts`, 
 
 ## Known wrong
 
-- A gas held at its vapor pressure is capped at its height of scale times that pressure as the weight of its column (`mixedOf`), where the weight is that times its molar mass over the air's: water in air weighs 1.54 times too much, frost of carbon dioxide in nitrogen 0.63 times, and the greenhouse of water and methane (`HUMIDITY`) is set on this reading (computed here). Issue #326.
+- A gas held at its vapor pressure is capped at its height of scale times that pressure as the weight of its column (`mixedOf`), where the weight is that times its molar mass over the air's: water in air weighs 1.54 times too much, frost of carbon dioxide in nitrogen 0.63 times, and nitrogen over its sea under 2 to 3 percent of methane by mass presses 0.986 to 0.980 times its vapor (todo in `stores.test.ts`); the greenhouse of water and methane (`HUMIDITY`) is set on this reading (computed here). Issue #326.

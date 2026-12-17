@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BANDS, type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
-import { condensingAt, hydrateVapor, thickestCap, vaporOf } from "../src/phases.ts";
+import { condensingAt, hydrateVapor, POINTS, thickestCap, vaporOf } from "../src/phases.ts";
 import {
   ASTRONOMICAL_UNIT,
   type Brine,
@@ -13,6 +13,7 @@ import {
   EARTH_RADIUS,
   fledApart,
   gravityOf,
+  partialOf,
   SUN_HEAT,
   stocked,
   sumOf,
@@ -20,9 +21,8 @@ import {
 } from "../src/physics.ts";
 import { sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
-import { type Body, GASES, type Gas, type Store } from "../src/types.ts";
-import { examplesOf } from "./examples.ts";
-import { sketched } from "./systems.ts";
+import { GASES, type Gas, type Store } from "../src/types.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 
 const BAR = 1e5;
 const DEGREE = Math.PI / 180;
@@ -569,25 +569,39 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", () 
   }
 });
 
-const RICH_AIR =
-  "Tashan of seed 203, 4.06 Earths at 1.55 AU round Tanol, 0.49 Suns, at 99.2 K under 2.65 bar of air, 0.99 of it nitrogen, holds 25.2 times the nitrogen of its sea in its air: issue #445, caps.md, Known wrong";
+const PARTIAL_TRIMMED = 3 * trimWidthOf(1);
 
-test("the air over a sea of nitrogen holds less than twenty times the nitrogen of the sea", async (t) => {
-  const seaOf = ({ physics }: Body) =>
-    physics.bands?.stores.find(({ gas, phase }) => gas === "nitrogen" && phase === "liquid");
-  const tashan = sketched(203, { star: null }).bodies.find(({ name }) => name === "Tashan");
-  assert.ok(tashan !== undefined);
-  const seas = [
-    ...examplesOf("nitrogenSea").map(({ body, label }) => ({ body, label, todo: undefined })),
-    { body: tashan, label: "seed 203, Tashan", todo: RICH_AIR },
-  ];
-  for (const { body, label: name, todo } of seas) {
-    const sea = seaOf(body);
-    assert.ok(sea !== undefined, `${name} holds a sea of nitrogen`);
-    await t.test(name, { todo }, () => {
-      const { gases, air } = body.physics;
-      const aloft = (gases[GASES.indexOf("nitrogen")] ?? 0) * air;
-      assert.ok(aloft < sea.column * 20, `${name}: ${aloft / sea.column}`);
+const LIGHT_AIR =
+  "the partial pressure of nitrogen over its sea is under the vapor of its coldest band by the share of lighter gases in its air, as the vapor caps the weight of a gas and not its pressure: issue #326, vapor.md, Known wrong";
+
+test("a sea of nitrogen stands where the vapor of its coldest band is its partial pressure, below its critical point", async (t) => {
+  const seas = examplesOf("nitrogenSea");
+  const todoOf = todosOn(
+    seas.map(({ label }) => label),
+    { "seed 2, Talith": LIGHT_AIR, "seed 3, Elrax": LIGHT_AIR },
+  );
+  const points = POINTS.nitrogen;
+  assert.ok(points !== null);
+  const [critical] = points.critical;
+  for (const { body, label } of seas) {
+    const { bands } = body.physics;
+    const sea = bands?.stores.find(({ gas, phase }) => gas === "nitrogen" && phase === "liquid");
+    assert.ok(bands !== undefined && sea !== undefined, `${label} holds a sea of nitrogen`);
+    const { cold } = bands;
+    const [least, most] = [-1, 1].map((side) =>
+      vaporOf("nitrogen", cold + side * trimWidthOf(cold)),
+    );
+    const partial = partialOf(body.physics, GASES.indexOf("nitrogen"));
+    assert.ok(cold < critical, `${label}: its coldest band at ${cold} K`);
+    assert.ok(
+      partial * (1 - PARTIAL_TRIMMED) <= most,
+      `${label}: ${partial} Pa of nitrogen over ${most} Pa, its vapor at ${cold} K`,
+    );
+    await t.test(label, { todo: todoOf(label) }, () => {
+      assert.ok(
+        least <= partial * (1 + PARTIAL_TRIMMED),
+        `${label}: ${partial} Pa of nitrogen under ${least} Pa, its vapor at ${cold} K`,
+      );
     });
   }
 });
