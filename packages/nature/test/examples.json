@@ -1,5 +1,5 @@
 {
-  "head": "3c3783ac2dec29e3",
+  "head": "630b468615e68943",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -73,6 +73,7 @@
     "beyondModule": [[113, "Halir"], [218, "Rishal"], [239, "Ketus"]],
     "innerLit": [[1, "Artuon"], [3, "Harax"], [5, "Ollix"]],
     "thinlyStruck": [[9, "Elmith"], [18, "Tadoon"], [344, "Olshal"]],
+    "shakenLoose": [[11, "Rishaon", [0.2]]],
     "freedMoon": [[246, "Tadox"], [514, "Nodol"], [619, "Elmim"], [625, "Arl"]],
     "mooned": [[1, "Havex"]],
     "moonedBeside": [[1, "Havex"]],

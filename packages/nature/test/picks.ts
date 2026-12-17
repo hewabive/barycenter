@@ -96,6 +96,7 @@ const PAST_STEPS = 40;
 const ROUNDED_FIRST = GIGAYEAR;
 const ROUNDED = 0.5;
 const MELT_BEFORE = 0.0035 * GIGAYEAR;
+export const SHAKEN_FROM = 0.2 * GIGAYEAR;
 const GROWN = 1e-3;
 const OWN_LIGHT = 0.9;
 const MELTED = 0.5;
@@ -200,6 +201,25 @@ function laidAt(seed: number, plan: Plan, age: number): Sketch {
   const system = laidNow.get(key) ?? sketchSystem(seed, { ...plan, age });
   laidNow.set(key, system);
   return system;
+}
+
+export function shakenLooseOf(planet: Body, { bodies }: Sketch, seed: number): string[] {
+  const before = laidAt(seed, SUN_PRIME, SHAKEN_FROM).bodies;
+  const then = before.find(({ name }) => name === planet.name);
+  const listed = new Set(bodies.flatMap(({ swallowed }) => swallowed.map(({ name }) => name)));
+  return before
+    .filter(({ name, parent, shared }) => {
+      if (then === undefined || parent !== then.id || shared === null) {
+        return false;
+      }
+      const lead = before.find(({ id }) => id === shared.with)?.name;
+      return (
+        !listed.has(name) &&
+        !bodies.some((body) => body.name === name) &&
+        bodies.some((body) => body.name === lead && body.parent === planet.id)
+      );
+    })
+    .map(({ name }) => name);
 }
 
 const heavyMoonsOf = (body: Body, { bodies }: Sketch) =>
@@ -913,6 +933,14 @@ export const PICKS = {
     rungs: STRUCK_KINDS,
     where: thinlyStruck,
     rungOf: struckKindOf,
+  },
+  shakenLoose: {
+    plan: SUN_PRIME,
+    most: 40,
+    count: 1,
+    where: (body, system, seed) =>
+      onRoot(body, system) && shakenLooseOf(body, system, seed).length > 0,
+    momentsOf: () => [SHAKEN_FROM],
   },
   freedMoon: {
     plan: { star: null },

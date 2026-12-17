@@ -15,9 +15,9 @@ import {
   starTurn,
   YEAR,
 } from "../src/physics.ts";
-import { sketchSystem } from "../src/system.ts";
+import { orbitThen, sketchSystem } from "../src/system.ts";
 import { examplesOf, todosOn } from "./examples.ts";
-import { fallOf, PICKS, tornFallingOf } from "./picks.ts";
+import { fallOf, PICKS, shakenLooseOf, tornFallingOf } from "./picks.ts";
 import { girthRoomOf } from "./systems.ts";
 
 const sun = trackOf(SUN_MASS);
@@ -196,6 +196,21 @@ test("a planet is drawn into its giant star and left in its list", async (t) => 
       const taken = later.bodies[0].swallowed.find((entry) => entry.name === name);
       assert.ok(taken !== undefined && taken.of === null);
       assert.ok(Math.abs(taken.since - (LATER - drawn.drawn.falls)) < 1e-3 * GIGAYEAR);
+    });
+  }
+});
+
+test("a moon shaken loose from sixty degrees is traced while it is a body and not once it is lost", async (t) => {
+  for (const { seed, body: planet, system, moments, label } of examplesOf("shakenLoose")) {
+    await t.test(label, () => {
+      const [before] = moments;
+      const { age } = planet.physics;
+      const shaken = shakenLooseOf(planet, system, seed);
+      assert.ok(shaken.length > 0);
+      for (const name of shaken) {
+        assert.ok(orbitThen(system, name, before) !== null, `${name} at ${before / GIGAYEAR}`);
+        assert.equal(orbitThen(system, name, age), null, `${name} at ${age / GIGAYEAR}`);
+      }
     });
   }
 });

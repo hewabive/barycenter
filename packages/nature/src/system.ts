@@ -1276,7 +1276,17 @@ function laid(world: number, plan: Plan): Laid {
           age,
           ({ orbit, stretch, time }) => SHARE_REST * share * orbit * (1 - stretch) < farAt(time),
         );
-        draft.gone = mark !== null && mark.time < endedAt(host);
+        if (mark === null || mark.time >= endedAt(host)) {
+          return;
+        }
+        const { trace, aboard } = draft;
+        const lost = mark.time;
+        draft.gone = true;
+        draft.fell = null;
+        if (trace !== undefined) {
+          draft.trace = (then) => (then < lost ? trace(then) : null);
+        }
+        draft.aboard = aboard === null ? null : (then) => then < lost && aboard(then);
       };
       return;
     }
