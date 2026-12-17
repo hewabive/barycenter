@@ -12,6 +12,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "./physics.ts";
+import { RANDOM_STEP } from "./random.ts";
 import * as Real from "./real.ts";
 import {
   farHoleOf,
@@ -182,12 +183,12 @@ function boundedOf(luck: number, least: number, most: number): number {
 }
 
 export function bornOf(mass: number, luck: number): number {
-  if (!(luck > 0 && luck < 1)) {
+  if (!(luck >= 0 && luck < 1)) {
     throw new RangeError(`a disk is drawn at a luck of ${luck}, outside 0 to 1`);
   }
   const { spread, power } = BORN;
   const mean = BORN.mean + (power - 1) * Real.log10(mass / SUN_MASS);
-  return mass * Real.pow(10, mean + spread * deviateOf(luck));
+  return mass * Real.pow(10, mean + spread * deviateOf(Math.max(luck, RANDOM_STEP / 2)));
 }
 
 export function heldTurnOf(luck: number): number {

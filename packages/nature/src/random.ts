@@ -1,3 +1,5 @@
+export const RANDOM_STEP = 1 / 4294967296;
+
 export interface Random {
   next(): number;
 }
@@ -10,7 +12,7 @@ export function createRandom(seed: number): Random {
       let mixed = state;
       mixed = Math.imul(mixed ^ (mixed >>> 15), mixed | 1);
       mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
-      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+      return ((mixed ^ (mixed >>> 14)) >>> 0) * RANDOM_STEP;
     },
   };
 }

@@ -36,7 +36,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { createRandom } from "../src/random.ts";
+import { createRandom, RANDOM_STEP } from "../src/random.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const AU = ASTRONOMICAL_UNIT;
@@ -126,11 +126,13 @@ test("disks are drawn as heavy as what falls onto young stars asks, steeper than
   }
 });
 
-test("a disk is drawn only at a luck between 0 and 1", () => {
-  for (const luck of [0, 1, 1.0625, Number.NaN]) {
+test("a disk is drawn only at a luck from 0 to under 1, and a luck of 0 as the middle of the first step of the random", () => {
+  for (const luck of [-RANDOM_STEP, 1, 1.0625, Number.NaN]) {
     assert.throws(() => bornOf(SUN_MASS, luck), RangeError, `${luck}`);
   }
-  assert.ok(bornOf(SUN_MASS, Number.MIN_VALUE) > 0, "the least draw holds gas");
+  assert.equal(bornOf(SUN_MASS, 0), bornOf(SUN_MASS, RANDOM_STEP / 2));
+  assert.ok(bornOf(SUN_MASS, 0) > 0, "the least draw holds gas");
+  assert.ok(bornOf(SUN_MASS, Number.MIN_VALUE) > 0);
 });
 
 test("no disk is born with a ring whose Toomre parameter is under 1: what is drawn above that breaks where it cools fast and goes onto its star", () => {
