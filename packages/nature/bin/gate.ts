@@ -27,6 +27,7 @@ import {
 } from "../gate/rows.ts";
 import { checkedOf, headOf, sheetOf } from "../gate/sheet.ts";
 import { type GateFound, goldenText, type Judged } from "./golden.ts";
+import { gateKeyNow, gateRestNow } from "./keys.ts";
 import {
   GROWN,
   GROWN_SECONDS,
@@ -38,7 +39,7 @@ import {
   shareOf,
   voided,
 } from "./machine.ts";
-import { GOLDEN_PATH, keyNow, lastTimedOf, recorded, recordLine, type Timing } from "./records.ts";
+import { lastTimedOf, recorded, recordLine, type Timing } from "./records.ts";
 
 type Group = Bodied | "hash" | "time";
 
@@ -263,8 +264,8 @@ function checkSheet(): void {
 }
 
 function kept(start: number, key: string, rest: string, accepted: boolean, timing: Timing): void {
-  const unchanged = accepted ? keyNow([GOLDEN_PATH]) === rest : keyNow() === key;
-  const ended = keyNow();
+  const unchanged = accepted ? gateRestNow() === rest : gateKeyNow() === key;
+  const ended = gateKeyNow();
   if (unchanged) {
     const command = `pnpm gate${accepted ? " --accept" : ""}`;
     const seconds = (performance.now() - start) / 1000;
@@ -327,8 +328,8 @@ async function judge(): Promise<void> {
   const start = performance.now();
   const moment = momentNow();
   const whole = values.group === undefined;
-  const key = whole ? keyNow() : "";
-  const rest = whole && values.accept ? keyNow([GOLDEN_PATH]) : "";
+  const key = whole ? gateKeyNow() : "";
+  const rest = whole && values.accept ? gateRestNow() : "";
   const longestFirst = [
     TIMED_STRETCH,
     ...COSTLIEST.flatMap((of) =>

@@ -10,11 +10,12 @@ import {
 import { cpus } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { GATE, type Keyed, keyedOf, type Reaching, treeNow } from "./keys.ts";
 import { reachOf, sweepsKeyNow } from "./reach.ts";
-import { EXAMPLES_PATH, entriesNow, keyOf, RECORDS, ROOT } from "./records.ts";
+import { EXAMPLES_PATH, RECORDS, ROOT } from "./records.ts";
 import { type Ran, ran, ranLine } from "./spawned.ts";
 import { laneRan, lanesFound } from "./sweeps.ts";
-import { groupsFound, STEPS, stepRan, testsRan } from "./tests.ts";
+import { type CheckUnit, checkUnitsNow, gateRan } from "./units.ts";
 
 export const KINDS = ["check", "sweeps", "gate", "census", "forming", "examples"] as const;
 
@@ -36,7 +37,8 @@ export interface Unit {
   shared: boolean;
   seconds: number;
   sheets: string[];
-  tasks: (folders: Folders) => Promise<Ran>[];
+  keyed?: Reaching;
+  tasks: (folders: Folders, keyed: Keyed | null) => Promise<Ran>[];
 }
 
 export interface Job {
@@ -55,8 +57,8 @@ export interface Result {
   seconds: number;
   node: string;
   cpu: string;
-  key: string[];
-  check: string[];
+  keys: Record<string, string[]>;
+  codes: Record<string, number>;
   sweeps: string[];
   ran: { files: string[]; code: number; seconds: number }[];
   units: Record<string, number>;
@@ -129,11 +131,11 @@ const SHARE_SECONDS = 240;
 const EXAMPLES_SECONDS = 90;
 const FIRST_LEAST = 2;
 const SETUP_SECONDS = 20;
+const LIGHT_SECONDS = 30;
 const KEPT_RUNS = 4;
 const ONLY = /^Only: (.*)$/m;
 const LEFT = /^Left: (.*)$/m;
-const NUMBERED = /^(check|sweeps)-(\d+)$/;
-const STEPS_UNIT = "check-steps";
+const NUMBERED = /^sweeps-(\d+)$/;
 const EXAMPLES = "packages/nature/bin/examples.ts";
 const READER = new URL("../test/examples.ts", import.meta.url).href;
 
@@ -231,29 +233,24 @@ function readsExamples(files: string[]): boolean {
   return reachOf(entries).kept.has(READER);
 }
 
+function checkUnitOf(unit: CheckUnit, costs: Costs, reads: boolean): Unit {
+  return {
+    name: unit.name,
+    kind: "check",
+    reads,
+    shared: false,
+    seconds: costOf(costs, unit.name, unit.light ? LIGHT_SECONDS : SHARE_SECONDS),
+    sheets: [],
+    keyed: unit,
+    tasks: (_, keyed) => [unit.run(keyed ?? keyedOf(unit, treeNow()))],
+  };
+}
+
 function checkUnits(costs: Costs): Unit[] {
-  return [
-    ...groupsFound().map(
-      (group, at): Unit => ({
-        name: `check-${at + 1}`,
-        kind: "check",
-        reads: true,
-        shared: false,
-        seconds: costOf(costs, `check-${at + 1}`, SHARE_SECONDS),
-        sheets: [],
-        tasks: () => [testsRan(group)],
-      }),
-    ),
-    {
-      name: STEPS_UNIT,
-      kind: "check",
-      reads: true,
-      shared: false,
-      seconds: costOf(costs, STEPS_UNIT, SHARE_SECONDS),
-      sheets: [],
-      tasks: () => STEPS.map(stepRan),
-    },
-  ];
+  const tree = treeNow();
+  return checkUnitsNow(tree).map((unit) =>
+    checkUnitOf(unit, costs, unit.filesOf(tree).includes(EXAMPLES_PATH)),
+  );
 }
 
 function sweepUnits(costs: Costs): Unit[] {
@@ -272,13 +269,16 @@ function sweepUnits(costs: Costs): Unit[] {
 
 function gateUnit(costs: Costs): Unit {
   return {
-    name: "gate",
+    name: GATE.name,
     kind: "gate",
-    reads: true,
+    reads: GATE.filesOf(treeNow()).includes(EXAMPLES_PATH),
     shared: false,
-    seconds: costOf(costs, "gate", SHARE_SECONDS),
+    seconds: costOf(costs, GATE.name, SHARE_SECONDS),
     sheets: [],
-    tasks: ({ out }) => [pnpmRan("gate", ["gate", "--found", join(out, "found.json")])],
+    keyed: GATE,
+    tasks: ({ out }, keyed) => [
+      gateRan(keyed ?? keyedOf(GATE, treeNow()), ["--found", join(out, "found.json")]),
+    ],
   };
 }
 
@@ -327,9 +327,9 @@ function examplesJobs(costs: Costs): Job[] {
 
 function unitsOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): Unit[] {
   return [
-    ...(kinds.includes("check") ? checkUnits(costs) : []),
+    ...(kinds.includes("check") ? checkUnits(costs).filter(({ name }) => !left.has(name)) : []),
     ...(kinds.includes("sweeps") && !left.has("sweeps") ? sweepUnits(costs) : []),
-    ...(kinds.includes("gate") ? [gateUnit(costs)] : []),
+    ...(kinds.includes("gate") && !left.has(GATE.name) ? [gateUnit(costs)] : []),
     ...SHEETS.filter(({ name, kind }) => kinds.includes(kind) && !left.has(name)).flatMap((sheet) =>
       sheetUnits(sheet, costs),
     ),
@@ -394,17 +394,13 @@ function unitNamed(name: string): Unit {
   if (shared !== null && (sheet !== undefined || shared[1] === "examples")) {
     return shareUnit(sheet ?? null, Number(shared[2]), Number(shared[3]), 0);
   }
-  if (numbered !== null) {
-    const units = numbered[1] === "check" ? checkUnits(none) : sweepUnits(none);
-    const found = units.find((unit) => unit.name === name);
-    if (found !== undefined) {
-      return found;
-    }
+  const found = (numbered === null ? checkUnits(none) : sweepUnits(none)).find(
+    (unit) => unit.name === name,
+  );
+  if (found !== undefined) {
+    return found;
   }
-  if (name === STEPS_UNIT) {
-    return checkUnits(none).find((unit) => unit.name === name) as Unit;
-  }
-  if (name === "gate") {
+  if (name === GATE.name) {
     return gateUnit(none);
   }
   if (sheet !== undefined) {
@@ -498,20 +494,33 @@ async function run(
     print(`${EXAMPLES_PATH}: removed, as the examples are made beside this job`);
   }
   const since = Date.now();
-  const entries = [entriesNow()];
+  const reaching = job.units.flatMap(({ keyed }) => (keyed === undefined ? [] : [keyed]));
+  const keyedNow = () => {
+    const tree = treeNow();
+    return new Map(reaching.map((one) => [one.name, keyedOf(one, tree)]));
+  };
+  const first = keyedNow();
   const sweeps = [sweepsKeyNow()];
   const start = performance.now();
   const ended: Ran[] = [];
   const units: Record<string, number> = {};
+  const codes: Record<string, number> = {};
+  mkdirSync(join(out, "units"), { recursive: true });
   for (const unit of job.units) {
     const begun = performance.now();
-    ended.push(...(await Promise.all(unit.tasks({ out, data }))));
+    const done = await Promise.all(unit.tasks({ out, data }, first.get(unit.name) ?? null));
+    ended.push(...done);
     units[unit.name] = (performance.now() - begun) / 1000;
+    codes[unit.name] = done.every((one) => one.code === 0) ? 0 : 1;
+    const told = [...done.map((one) => one.told.toString().trimEnd()), ...done.map(ranLine)];
+    writeFileSync(join(out, "units", `${unit.name}.txt`), `${told.join("\n")}\n`);
   }
   const seconds = (performance.now() - start) / 1000;
-  entries.push(entriesNow());
+  const last = keyedNow();
   sweeps.push(sweepsKeyNow());
-  const key = entries.map((one) => keyOf(one));
+  const keys = Object.fromEntries(
+    reaching.map(({ name }) => [name, [first, last].map((one) => one.get(name)?.key ?? "")]),
+  );
   const lines = ended.map(ranLine);
   print(lines.join("\n"));
   const code = ended.every((one) => one.code === 0) ? 0 : 1;
@@ -521,9 +530,10 @@ async function run(
       const file = join(ROOT, path);
       return existsSync(file) && statSync(file).mtimeMs >= since && copied(file, join(out, "made"));
     });
-  if (job.units.some(({ kind }) => kind === "gate")) {
+  const gateKey = keys[GATE.name]?.[1];
+  if (gateKey !== undefined) {
     for (const ending of ["json", "log"]) {
-      copied(join(RECORDS, `gate-${key[1]}.${ending}`), join(out, "records"));
+      copied(join(RECORDS, `gate-${gateKey}.${ending}`), join(out, "records"));
     }
   }
   const told = [...ended.map((one) => one.told.toString()), ...lines].join("\n");
@@ -536,8 +546,8 @@ async function run(
     seconds,
     node: process.version,
     cpu: cpus()[0]?.model.trim() ?? "unknown",
-    key,
-    check: entries.map((one) => keyOf(one, "check")),
+    keys,
+    codes,
     sweeps,
     ran: ended.map(({ files, code, seconds }) => ({ files, code, seconds })),
     units,

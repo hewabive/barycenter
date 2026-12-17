@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { GATE, keyedOf, treeNow } from "./keys.ts";
 import {
   GROWN,
   GROWN_SECONDS,
@@ -18,17 +19,17 @@ import {
 import { type Probe, probed, probeLine } from "./probe.ts";
 import { sweepsKeyNow } from "./reach.ts";
 import {
-  checkKeyNow,
+  checkStanding,
   commitNow,
   fromActions,
+  gateStanding,
   type Kept,
-  keptOf,
-  keyNow,
   RECORDS,
+  type Standing,
   sweepsStanding,
 } from "./records.ts";
 import { ran, stopOnSignals } from "./spawned.ts";
-import { testsFound } from "./tests.ts";
+import { checkUnitsNow } from "./units.ts";
 
 interface Threads {
   least: number;
@@ -81,9 +82,9 @@ interface Row {
   compared: boolean;
 }
 
-interface Choice {
-  kept: Kept | null;
-  line: string;
+interface Reused {
+  name: string;
+  kept: Kept;
 }
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -98,11 +99,8 @@ const CHANGE =
 const MOVES_SHOWN = 20;
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/;
 const GATE_LINE = /^ {2}(moved|out of bounds): /;
-const GATE_TIMED = /^time: [\d.]+ s for \d+ systems$/m;
 const GATE_ACCEPTED = /^accepted: \d+ moves$/m;
 const GATE_SLOWER = /^ {2}\S+ .* over 5 %$/;
-const GROUP_PASSED = /passed in \d+ s: ([\w ]+)$/gm;
-const GROUP_FAILED = /failed in \d+ s: /;
 
 const census = (seconds: number) => ({ least: 4, most: 4, seconds, jobs: true });
 const forming = (seconds: number) => ({ least: 2, most: THREADS, seconds, jobs: true });
@@ -200,63 +198,37 @@ function sha1s(): string[] {
   return [...FOLDERS.map(sha1Of), changeOf()];
 }
 
-function checkHeld(log: string): boolean {
-  const passed = new Set([...log.matchAll(GROUP_PASSED)].flatMap(([, files]) => files.split(" ")));
-  return !GROUP_FAILED.test(log) && testsFound().every((file) => passed.has(file));
-}
-
-function gateHeld(log: string): boolean {
-  const groups = log.split("\n").flatMap((line) => {
-    const found = GATE_GROUP.exec(line);
-    return found === null ? [] : [{ moves: Number(found[2]), out: Number(found[3]) }];
-  });
-  const accepted = GATE_ACCEPTED.test(log);
-  return (
-    groups.length > 0 &&
-    GATE_TIMED.test(log) &&
-    groups.every(({ moves, out }) => out === 0 && (moves === 0 || accepted))
-  );
-}
-
 function dated(at: string): string {
   return at.slice(0, 16).replace("T", " ");
 }
 
-function reusedLine({ passed }: Kept): string {
-  return `reused: ${passed.command} passed on this tree, record ${passed.key.slice(0, 8)} of ${dated(passed.at)} UTC, ${passed.seconds.toFixed(0)} s`;
+function chosen(standing: () => Standing): Standing {
+  return values.fresh ? { kept: null, line: "runs: --fresh" } : standing();
 }
 
-function reuseOf(kind: "check" | "gate", key: string, held: (log: string) => boolean): Choice {
-  if (values.fresh) {
-    return { kept: null, line: "runs: --fresh" };
-  }
-  const kept = keptOf(kind, key);
-  if (kept === null) {
-    return {
-      kept: null,
-      line: `runs: no passing record of this tree; pnpm ${kind} on it writes one`,
-    };
-  }
-  return held(kept.log)
-    ? { kept, line: reusedLine(kept) }
-    : { kept: null, line: `runs: its record ${key.slice(0, 8)} has a log that does not hold` };
-}
-
-function sweepsOf(key: string): Choice {
+function sweepsOf(key: string): Standing {
   if (values.sweeps || values.fresh) {
     return { kept: null, line: `runs: ${values.sweeps ? "--sweeps" : "--fresh"}` };
   }
   return sweepsStanding(key);
 }
 
-const key = keyNow();
-const checkKey = checkKeyNow();
-const checkChoice = reuseOf("check", checkKey, checkHeld);
-const gateChoice = reuseOf("gate", key, gateHeld);
+const tree = treeNow();
+const units = checkUnitsNow(tree);
+const unitChoices = units.map((unit) => {
+  const { key } = keyedOf(unit, tree);
+  return { unit, choice: chosen(() => checkStanding(unit.name, key, unit.passes)) };
+});
+const staleUnits = unitChoices
+  .filter(({ choice }) => choice.kept === null)
+  .map(({ unit }) => unit.name);
+const gateChoice = chosen(() => gateStanding(keyedOf(GATE, tree).key));
 const sweepsChoice = sweepsOf(sweepsKeyNow());
+const checkReused: Reused[] = unitChoices.flatMap(({ unit, choice }) =>
+  choice.kept === null ? [] : [{ name: unit.name, kept: choice.kept }],
+);
 const choices = [
-  `keys of this tree for records: check ${checkKey}, gate ${key}`,
-  `check ${checkChoice.line}`,
+  ...unitChoices.map(({ unit, choice }) => `${unit.name} ${choice.line}`),
   `gate ${gateChoice.line}`,
   `sweeps ${sweepsChoice.line}`,
 ];
@@ -463,13 +435,11 @@ for (const line of choices) {
 const commit = said(["log", "-1", "--format=%h %s"]);
 const treeBefore = treeOf();
 const before = sha1s();
-for (const [name, choice] of [
-  ["check", checkChoice],
-  ["gate", gateChoice],
-] as const) {
-  if (choice.kept !== null) {
-    writeFileSync(join(logs, `${name}.log`), choice.kept.log);
-  }
+for (const { name, kept } of [
+  ...checkReused,
+  ...(gateChoice.kept === null ? [] : [{ name: "gate", kept: gateChoice.kept }]),
+]) {
+  writeFileSync(join(logs, `${name}.log`), kept.log);
 }
 
 await inTurns(
@@ -486,7 +456,7 @@ if (values.remake) {
   }
 }
 const heavies = [
-  ...(checkChoice.kept === null ? [heavyOf("check", ["check"], THREADS, 455)] : []),
+  ...(staleUnits.length > 0 ? [heavyOf("check", ["check", ...staleUnits], THREADS, 455)] : []),
   ...(sweepsChoice.kept === null ? [heavyOf("sweeps", ["sweeps"], THREADS, 720)] : []),
   ...(gateChoice.kept === null ? [heavyOf("gate", ["gate"], 6, 135)] : []),
   ...(values.engines ? [heavyOf("engines", ["engines"], 3, 720)] : []),
@@ -529,11 +499,13 @@ const failed = [
   ).map((sheet) => sheet.name),
   ...(changed ? ["the code changed while it ran"] : []),
 ];
-const reused = [
-  { name: "check", choice: checkChoice },
-  { name: "gate", choice: gateChoice },
-  { name: "sweeps", choice: sweepsChoice },
-].flatMap(({ name, choice }) => (choice.kept === null ? [] : [{ name, kept: choice.kept }]));
+const reused: Reused[] = [
+  ...checkReused,
+  ...[
+    { name: "gate", choice: gateChoice },
+    { name: "sweeps", choice: sweepsChoice },
+  ].flatMap(({ name, choice }) => (choice.kept === null ? [] : [{ name, kept: choice.kept }])),
+];
 const minutes = ((performance.now() - start) / 60000).toFixed(1);
 const summary = [
   `commit ${commit}`,

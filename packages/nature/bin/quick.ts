@@ -1,9 +1,9 @@
 import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
+import { keyedOf, treeNow } from "./keys.ts";
 import { type Group, ranLine, stopGroups, stopOnSignals } from "./spawned.ts";
-import { GROUPS, groupsFound, SLOW, STEPS, stepRan, testsFound, testsRan } from "./tests.ts";
-
-const ENDING = ".test.ts";
+import { DOCS, ENDING, GROUPS, groupsFound, SLOW, stepRan, testsFound, testsRan } from "./tests.ts";
+import { checkUnitsNow } from "./units.ts";
 
 const { positionals } = parseArgs({ allowPositionals: true, options: {} });
 
@@ -43,9 +43,15 @@ stopOnSignals("quick stopped", stopGroups);
 const start = performance.now();
 const named = positionals.map(nameOf);
 const groups = named.length > 0 ? [namedGroup(named)] : quickGroups();
+const tree = treeNow();
+const light = checkUnitsNow(tree).filter((unit) => unit.light);
 const ended = await Promise.all([
-  ...STEPS.map(async (step) => {
-    const one = await stepRan(step);
+  stepRan(DOCS).then((one) => {
+    print(ranLine(one));
+    return one;
+  }),
+  ...light.map(async (unit) => {
+    const one = await unit.run(keyedOf(unit, tree));
     print(ranLine(one));
     return one;
   }),

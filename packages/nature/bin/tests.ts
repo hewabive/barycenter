@@ -129,27 +129,9 @@ export const SLOW: string[] = [
 ];
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
-const ENDING = ".test.ts";
-const HELD = ["--heap-growing-percent=30"];
-
-export const STEPS: Step[] = [
-  { name: "types", args: ["run", "typecheck"] },
-  { name: "biome", args: ["run", "lint"] },
-  { name: "docs", args: ["run", "docs"] },
-  {
-    name: "tests of the other packages",
-    args: [
-      "-r",
-      "--filter",
-      "!@barycenter/nature",
-      "--no-sort",
-      "--workspace-concurrency=6",
-      "--if-present",
-      "run",
-      "test",
-    ],
-  },
-];
+export const ENDING = ".test.ts";
+export const HELD = ["--heap-growing-percent=30"];
+export const DOCS: Step = { name: "docs", args: ["run", "docs"] };
 
 export function testsFound(): string[] {
   return filesFound(ENDING);

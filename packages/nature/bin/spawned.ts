@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, openSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { TESTED } from "./tested.ts";
+import { guardedEnv, TESTED } from "./tested.ts";
 
 export interface Group {
   threads: number;
@@ -27,6 +27,7 @@ interface Asked {
   cwd: string;
   log?: string;
   shown?: boolean;
+  env?: NodeJS.ProcessEnv;
 }
 
 interface Seen {
@@ -57,7 +58,7 @@ function sampled(): void {
 export function ran(
   command: string,
   args: string[],
-  { cwd, log, shown = false }: Asked,
+  { cwd, log, shown = false, env = process.env }: Asked,
 ): Promise<Ended> {
   if (stopping) {
     return new Promise(() => undefined);
@@ -65,7 +66,7 @@ export function ran(
   const start = performance.now();
   const file = log === undefined ? null : openSync(log, "w");
   const out = file ?? "pipe";
-  const child = spawn(command, args, { cwd, detached: true, stdio: ["ignore", out, out] });
+  const child = spawn(command, args, { cwd, env, detached: true, stdio: ["ignore", out, out] });
   if (child.pid !== undefined) {
     leaders.add(child.pid);
     sampler ??= setInterval(sampled, SAMPLED).unref();
@@ -214,6 +215,7 @@ export function groupRan(
   { threads, kept, files }: Group,
   ending: string,
   flags: string[],
+  guard: NodeJS.ProcessEnv = {},
 ): Promise<Ran> {
   const start = performance.now();
   const child = spawn(
@@ -227,7 +229,12 @@ export function groupRan(
     ],
     {
       cwd: PACKAGE,
-      env: { ...process.env, SPREAD_THREADS: String(threads), SYSTEMS_KEPT: String(kept) },
+      env: guardedEnv({
+        ...process.env,
+        ...guard,
+        SPREAD_THREADS: String(threads),
+        SYSTEMS_KEPT: String(kept),
+      }),
       stdio: ["ignore", "pipe", "pipe"],
     },
   );

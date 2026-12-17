@@ -13,10 +13,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STEAL_VOID } from "./machine.ts";
 
-export type Kind = "check" | "gate" | "sweeps";
-
 export interface Passed {
-  kind: Kind;
+  kind: string;
   key: string;
   command: string;
   commit: string;
@@ -27,13 +25,6 @@ export interface Passed {
 }
 
 export type Timing = Pick<Passed, "groups" | "steal">;
-
-export interface Entry {
-  digest: string;
-  form: string;
-}
-
-export type Entries = Map<string, Entry>;
 
 export interface Kept {
   passed: Passed;
@@ -49,8 +40,12 @@ export const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const RECORDS = join(ROOT, ".records");
 const KEPT = 10;
 const SWEEPS_BEHIND = 10;
-const UNKEYED = /^docs\/generated\/|\.md$/;
 const ENDED = /: exit 0 after \d+ s\n$/;
+const GROUP_PASSED = /passed in \d+ s: ([\w -]+)$/gm;
+const GROUP_FAILED = /failed in \d+ s: /;
+const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/;
+const GATE_TIMED = /^time: [\d.]+ s for \d+ systems$/m;
+const GATE_ACCEPTED = /^accepted: \d+ moves$/m;
 const ACTIONS = / of GitHub Actions$/;
 export const GOLDEN_PATH = "packages/nature/gate/golden.json";
 export const EXAMPLES_PATH = "packages/nature/test/examples.json";
@@ -61,51 +56,6 @@ export function digestOf(bytes: Buffer | string): string {
 
 function said(args: string[]): string {
   return spawnSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 26 }).stdout;
-}
-
-function formOf(bytes: Buffer): string {
-  try {
-    const golden = JSON.parse(bytes.toString("utf8")) as Record<string, Record<string, unknown[]>>;
-    const lengths = Object.values(golden).flatMap((rows) =>
-      Object.values(rows).map((cells) => cells.length),
-    );
-    const sizes = [...new Set(lengths)].sort((one, two) => one - two);
-    return `form ${digestOf(JSON.stringify([Object.keys(golden), sizes]))}`;
-  } catch {
-    return digestOf(bytes);
-  }
-}
-
-export function entryOf(path: string, bytes: Buffer): Entry {
-  const digest = digestOf(bytes);
-  return { digest, form: path === GOLDEN_PATH ? formOf(bytes) : digest };
-}
-
-export function entriesNow(): Entries {
-  const listed = said(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]);
-  const paths = [...new Set(listed.split("\0"))]
-    .filter((path) => path !== "" && !UNKEYED.test(path))
-    .filter((path) => existsSync(join(ROOT, path)));
-  return new Map(paths.map((path) => [path, entryOf(path, readFileSync(join(ROOT, path)))]));
-}
-
-export function keyOf(entries: Entries, of: Kind = "gate", unkeyed: string[] = []): string {
-  const lines = [...entries.keys()]
-    .filter((path) => !unkeyed.includes(path))
-    .sort()
-    .map((path) => {
-      const { digest, form } = entries.get(path) as Entry;
-      return `${path} ${of === "check" ? form : digest}`;
-    });
-  return digestOf([`node ${process.version}`, ...lines].join("\n"));
-}
-
-export function keyNow(unkeyed: string[] = []): string {
-  return keyOf(entriesNow(), "gate", unkeyed);
-}
-
-export function checkKeyNow(): string {
-  return keyOf(entriesNow(), "check");
 }
 
 export function commitNow(): string {
@@ -120,11 +70,11 @@ export function commitsSince(commit: string): number | null {
   return status === 0 ? Number(stdout.trim()) : null;
 }
 
-function fileOf(kind: Kind, key: string, ending: "json" | "log"): string {
+function fileOf(kind: string, key: string, ending: "json" | "log"): string {
   return join(RECORDS, `${kind}-${key}.${ending}`);
 }
 
-function pruned(kind: Kind): void {
+function pruned(kind: string): void {
   const kept = readdirSync(RECORDS)
     .filter((name) => name.startsWith(`${kind}-`) && name.endsWith(".json"))
     .map((name) => ({ name, time: statSync(join(RECORDS, name)).mtimeMs }))
@@ -136,7 +86,7 @@ function pruned(kind: Kind): void {
 }
 
 export function recorded(
-  kind: Kind,
+  kind: string,
   key: string,
   command: string,
   seconds: number,
@@ -160,7 +110,7 @@ export function recorded(
   pruned(kind);
 }
 
-export function keptOf(kind: Kind, key: string): Kept | null {
+export function keptOf(kind: string, key: string): Kept | null {
   const [json, log] = [fileOf(kind, key, "json"), fileOf(kind, key, "log")];
   if (!existsSync(json) || !existsSync(log)) {
     return null;
@@ -186,18 +136,64 @@ export function sweepsStanding(key: string): Standing {
     const why = behind === null ? "is not behind HEAD" : `is ${behind} commits back`;
     return { kept: null, line: `runs: the commit of their last pass ${why}` };
   }
-  const at = kept.passed.at.slice(0, 16).replace("T", " ");
+  const at = dated(kept.passed.at);
   return {
     kept,
     line: `skipped: their reach ${key} passed at ${at} UTC on ${kept.passed.commit.slice(0, 8)}, ${behind} commits back`,
   };
 }
 
+function dated(at: string): string {
+  return at.slice(0, 16).replace("T", " ");
+}
+
+function reusedLine({ passed }: Kept): string {
+  return `reused: ${passed.command} passed on its key ${passed.key.slice(0, 8)} at ${dated(passed.at)} UTC, ${passed.seconds.toFixed(0)} s`;
+}
+
+function standingOf(kind: string, key: string, held: (log: string) => boolean): Standing {
+  const kept = keptOf(kind, key);
+  if (kept === null) {
+    return { kept: null, line: `runs: its key ${key.slice(0, 8)} has no passing record` };
+  }
+  return held(kept.log)
+    ? { kept, line: reusedLine(kept) }
+    : { kept: null, line: `runs: its record ${key.slice(0, 8)} has a log that does not hold` };
+}
+
+export function checkHeld(log: string, passes: string[]): boolean {
+  const passed = new Set(
+    [...log.matchAll(GROUP_PASSED)].flatMap(([, files]) => files.trim().split(" ")),
+  );
+  return !GROUP_FAILED.test(log) && passes.every((name) => passed.has(name));
+}
+
+export function checkStanding(name: string, key: string, passes: string[]): Standing {
+  return standingOf(name, key, (log) => checkHeld(log, passes));
+}
+
+export function gateHeld(log: string): boolean {
+  const groups = log.split("\n").flatMap((line) => {
+    const found = GATE_GROUP.exec(line);
+    return found === null ? [] : [{ moves: Number(found[2]), out: Number(found[3]) }];
+  });
+  const accepted = GATE_ACCEPTED.test(log);
+  return (
+    groups.length > 0 &&
+    GATE_TIMED.test(log) &&
+    groups.every(({ moves, out }) => out === 0 && (moves === 0 || accepted))
+  );
+}
+
+export function gateStanding(key: string): Standing {
+  return standingOf("gate", key, gateHeld);
+}
+
 export function fromActions({ command }: Passed): boolean {
   return ACTIONS.test(command);
 }
 
-export function lastTimedOf(kind: Kind): Passed | null {
+export function lastTimedOf(kind: string): Passed | null {
   if (!existsSync(RECORDS)) {
     return null;
   }
@@ -222,7 +218,7 @@ export function lastTimedOf(kind: Kind): Passed | null {
   return found[0] ?? null;
 }
 
-export function recordLine(kind: Kind, key: string, unchanged: boolean): string {
+export function recordLine(kind: string, key: string, unchanged: boolean): string {
   return unchanged
     ? `${kind} recorded for pnpm verify as ${key.slice(0, 8)} in .records`
     : `${kind} not recorded: the tree changed while it ran`;

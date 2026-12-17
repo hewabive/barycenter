@@ -30,29 +30,28 @@ import {
   SHEETS,
   STAGES,
 } from "./jobs.ts";
+import { GATE, keyedOf, treeNow } from "./keys.ts";
 import { sweepsKeyNow } from "./reach.ts";
 import {
-  type Entries,
+  checkStanding,
   EXAMPLES_PATH,
-  entriesNow,
-  entryOf,
   GOLDEN_PATH,
-  keyNow,
-  keyOf,
+  gateStanding,
   type Passed,
   ROOT,
   recorded,
   sweepsStanding,
 } from "./records.ts";
 import { ran } from "./spawned.ts";
+import { checkUnitsNow } from "./units.ts";
+
+type Keys = Map<string, string>;
 
 interface Taken {
   parent: string;
   tree: string;
   changed: string[];
-  entries: Entries;
-  key: string;
-  check: string;
+  keys: Keys;
   sweeps: string;
 }
 
@@ -155,7 +154,18 @@ function said(command: string, args: string[], input?: string, env?: NodeJS.Proc
   return stdout.trim();
 }
 
-function treeNow(): Taken {
+function keysNow(overrides: ReadonlyMap<string, Buffer> = new Map()): Keys {
+  const tree = treeNow(overrides);
+  return new Map(
+    [...checkUnitsNow(tree), GATE].map((unit) => [unit.name, keyedOf(unit, tree).key]),
+  );
+}
+
+function sameKeys(one: Keys, two: Keys): boolean {
+  return one.size === two.size && [...one].every(([name, key]) => two.get(name) === key);
+}
+
+function takenNow(): Taken {
   const parent = said("git", ["rev-parse", "HEAD"]);
   const scratch = mkdtempSync(join(tmpdir(), "actions-index-"));
   const index = join(scratch, "index");
@@ -164,21 +174,35 @@ function treeNow(): Taken {
     copyFileSync(own, index);
   }
   try {
-    const entries = entriesNow();
+    const keys = keysNow();
     const sweeps = sweepsKeyNow();
     said("git", ["add", "-A", "--", "."], undefined, { GIT_INDEX_FILE: index });
     const tree = said("git", ["write-tree"], undefined, { GIT_INDEX_FILE: index });
     const changed = said("git", ["diff-tree", "-r", "--name-status", "--no-renames", parent, tree])
       .split("\n")
       .filter((line) => line !== "");
-    const [key, check] = [keyOf(entries), keyOf(entries, "check")];
-    return { parent, tree, changed, entries, key, check, sweeps };
+    return { parent, tree, changed, keys, sweeps };
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
 
-async function leftNow(kinds: Kind[]): Promise<Left[]> {
+function standingLeft(kinds: Kind[], accepting: boolean): Left[] {
+  const keys = keysNow();
+  const units = kinds.includes("check") ? checkUnitsNow() : [];
+  const checks = units.flatMap(({ name, passes }) => {
+    const { kept, line } = checkStanding(name, keys.get(name) ?? "", passes);
+    return kept === null ? [] : [{ name, why: `${name}: ${line}` }];
+  });
+  const gate =
+    kinds.includes("gate") && !accepting ? gateStanding(keys.get(GATE.name) ?? "") : null;
+  return [
+    ...checks,
+    ...(gate?.kept == null ? [] : [{ name: GATE.name, why: `${GATE.name}: ${gate.line}` }]),
+  ];
+}
+
+async function leftNow(kinds: Kind[], accepting: boolean): Promise<Left[]> {
   const sheets = SHEETS.filter(({ kind }) => kinds.includes(kind));
   const checked = await Promise.all(
     sheets.map(({ args }) => ran("pnpm", [...args, "--check"], { cwd: ROOT })),
@@ -192,6 +216,7 @@ async function leftNow(kinds: Kind[]): Promise<Left[]> {
   });
   const sweeps = kinds.includes("sweeps") ? sweepsStanding(sweepsKeyNow()) : null;
   return [
+    ...standingLeft(kinds, accepting),
     ...current,
     ...(sweeps?.kept == null ? [] : [{ name: "sweeps", why: `sweeps: ${sweeps.line}` }]),
   ];
@@ -210,7 +235,7 @@ function committed(taken: Taken, branch: string, only: string, left: Left[]): Sn
     "",
   ].join("\n");
   const commit = said("git", ["commit-tree", taken.tree, "-p", taken.parent, "-F", "-"], message);
-  if (keyNow() !== taken.key || sweepsKeyNow() !== taken.sweeps) {
+  if (!sameKeys(keysNow(), taken.keys) || sweepsKeyNow() !== taken.sweeps) {
     throw new Error("The tree changed while it was taken; nothing is pushed.");
   }
   return { ...taken, commit };
@@ -378,7 +403,7 @@ function acceptedOfRun(
   found: GateFound | null,
   names: string[],
   result: Result | null,
-  entries: Entries,
+  pushed: string,
   tree: string,
 ): Accepted {
   const refused = (why: string): Accepted => ({
@@ -390,8 +415,7 @@ function acceptedOfRun(
   if (found === null) {
     return refused("the gate reported nothing it found");
   }
-  const pushed = keyOf(entries);
-  if (result === null || result.key.some((one) => one !== pushed)) {
+  if (result === null || (result.keys[GATE.name] ?? [""]).some((one) => one !== pushed)) {
     return refused(`the gate did not judge the tree pushed, key ${pushed.slice(0, 8)}`);
   }
   const out = found.judged.reduce((sum, { out }) => sum + out, 0);
@@ -448,28 +472,61 @@ function acceptedOfRun(
 function acceptPlaced(
   found: GateFound,
   accepted: Accepted,
-  entries: Entries,
+  key: string,
   id: number,
   parent: string,
 ): string {
-  const after = new Map(entries);
-  after.set(GOLDEN_PATH, entryOf(GOLDEN_PATH, Buffer.from(accepted.golden ?? "")));
-  const key = keyOf(after);
   const log = [...found.printed, `accepted: ${accepted.moves} moves`].join("\n");
   const command = `pnpm gate --accept, run ${id} of GitHub Actions`;
   recorded("gate", key, command, found.seconds, log, parent);
   return `gate recorded for pnpm verify as ${key.slice(0, 8)} in .records, with the moves accepted`;
 }
 
-function placed(
-  kind: "check" | "sweeps",
+function checkPlaced(
+  planned: Job[],
+  jobs: string,
+  keys: Keys,
+  moved: ReadonlySet<string>,
+  id: number,
+  parent: string,
+): string[] {
+  return planned.flatMap((job) =>
+    job.units.map(({ name }) => {
+      const result = resultOf(jobs, job.name);
+      const key = keys.get(name) ?? "";
+      const ran = result?.keys[name] ?? [];
+      const why =
+        result === null
+          ? `its job ${job.name} did not report`
+          : result.codes[name] !== 0
+            ? "it failed"
+            : result.node !== process.version
+              ? `it ran on Node ${result.node}, this is ${process.version}`
+              : moved.has(name)
+                ? "the worktree changed what it reaches during the run"
+                : ran.length === 0 || ran.some((one) => one !== key)
+                  ? `its key there is not this tree's ${key.slice(0, 8)}`
+                  : null;
+      if (why !== null || result === null) {
+        return `${name}: no record, as ${why}`;
+      }
+      const log = readFileSync(join(jobs, job.name, "units", `${name}.txt`), "utf8");
+      const command = `pnpm check, run ${id} of GitHub Actions`;
+      recorded(name, key, command, result.units[name] ?? result.seconds, log, parent);
+      return `${name} recorded for pnpm verify as ${key.slice(0, 8)} in .records`;
+    }),
+  );
+}
+
+function sweepsPlaced(
   expected: Job[],
   jobs: string,
   key: string,
-  keysOf: (result: Result) => string[],
   id: number,
   parent: string,
 ): string {
+  const kind = "sweeps";
+  const keysOf = ({ sweeps }: Result) => sweeps;
   const results = expected.map(({ name }) => ({ name, result: resultOf(jobs, name) }));
   const missing = results.filter(({ result }) => result === null).map(({ name }) => name);
   const found = results.flatMap(({ result }) => (result === null ? [] : [result]));
@@ -573,7 +630,7 @@ function measuredOf(results: { job: Worked; result: Result | null }[]): Map<stri
 const kinds: Kind[] = kindsOf(values.only);
 const only = values.only.trim() === "" ? "" : kinds.join(", ");
 const accepting = namesOf(values.accept, kinds);
-const left = only === "" ? await leftNow(kinds) : [];
+const left = only === "" ? await leftNow(kinds, values.accept !== undefined) : [];
 const costs = costsNow();
 const planned = planOf(kinds, new Set(left.map(({ name }) => name)), costs);
 const leftLines = [
@@ -591,7 +648,16 @@ const out =
     : resolve(process.env.INIT_CWD ?? process.cwd(), values.out);
 const jobs = join(out, "jobs");
 mkdirSync(jobs, { recursive: true });
-const taken = treeNow();
+if (planned.length === 0) {
+  for (const line of [
+    "nothing to run: every unit asked stands for the tree as it is",
+    ...leftLines,
+  ]) {
+    print(line);
+  }
+  process.exit(0);
+}
+const taken = takenNow();
 const name = values.name ?? taken.tree.slice(0, 12);
 if (!NAMED.test(name)) {
   throw new Error("Use --name with letters, digits, dots, dashes or underscores.");
@@ -719,68 +785,69 @@ try {
     })),
   );
   const madeLines = made.map(({ path, text }) => `${path}: ${comparedOf(text, join(ROOT, path))}`);
+  const examples = made.find(({ path }) => path === EXAMPLES_PATH);
+  const overrides = new Map(
+    examples === undefined ? [] : [[EXAMPLES_PATH, Buffer.from(examples.text)]],
+  );
+  const here = keysNow();
+  const moved = new Set(
+    [...final.keys].filter(([one, key]) => here.get(one) !== key).map(([one]) => one),
+  );
+  const expected = examples === undefined ? final.keys : keysNow(overrides);
   if (values.write) {
     for (const { path, text } of made) {
       writeFileSync(join(ROOT, path), text);
     }
   }
-  const examples = made.find(({ path }) => path === EXAMPLES_PATH);
-  const entries = new Map(final.entries);
-  if (examples !== undefined) {
-    entries.set(EXAMPLES_PATH, entryOf(EXAMPLES_PATH, Buffer.from(examples.text)));
-  }
   const found = kinds.includes("gate") ? gateFoundOf(jobs) : null;
-  const gateResult = resultOf(jobs, "gate");
+  const gateResult = resultOf(jobs, GATE.name);
+  const gateKey = expected.get(GATE.name) ?? "";
   const accepted =
     values.accept === undefined
       ? null
-      : acceptedOfRun(found, accepting, gateResult, entries, final.tree);
+      : moved.has(GATE.name)
+        ? {
+            golden: null,
+            moves: 0,
+            refused: true,
+            told: [
+              "gate: nothing accepted, as the worktree changed what it reaches during the run",
+            ],
+          }
+        : acceptedOfRun(found, accepting, gateResult, gateKey, final.tree);
+  const acceptedKey =
+    accepted?.golden == null
+      ? gateKey
+      : keyedOf(GATE, treeNow(new Map([...overrides, [GOLDEN_PATH, Buffer.from(accepted.golden)]])))
+          .key;
   const ofKind = (kind: Kind) => planned.filter((job) => job.kind === kind);
+  const gating = ofKind("gate").length > 0;
   const records = [
-    ...(kinds.includes("check")
-      ? [
-          placed(
-            "check",
-            ofKind("check"),
-            jobs,
-            keyOf(entries, "check"),
-            ({ check }) => check,
-            id,
-            final.parent,
-          ),
-        ]
-      : []),
+    ...checkPlaced(ofKind("check"), jobs, expected, moved, id, final.parent),
     ...(ofKind("sweeps").length > 0
-      ? [
-          placed(
-            "sweeps",
-            ofKind("sweeps"),
-            jobs,
-            final.sweeps,
-            ({ sweeps }) => sweeps,
-            id,
-            final.parent,
-          ),
-        ]
+      ? [sweepsPlaced(ofKind("sweeps"), jobs, final.sweeps, id, final.parent)]
       : []),
-    ...(!kinds.includes("gate")
+    ...(!gating
       ? []
       : found !== null && accepted?.golden != null
-        ? [acceptPlaced(found, accepted, entries, id, final.parent)]
-        : [gatePlaced(jobs, keyOf(entries), id, final.parent)]),
+        ? [acceptPlaced(found, accepted, acceptedKey, id, final.parent)]
+        : moved.has(GATE.name)
+          ? ["gate: no record, as the worktree changed what it reaches during the run"]
+          : [gatePlaced(jobs, gateKey, id, final.parent)]),
   ];
-  const standing = new Map(entries);
-  if (accepted?.golden != null) {
-    standing.set(GOLDEN_PATH, entryOf(GOLDEN_PATH, Buffer.from(accepted.golden)));
-  }
-  const recording = kinds.some((kind) => kind === "check" || kind === "gate");
-  const here =
-    !recording || keyNow() === keyOf(standing)
+  const standing = new Map([...expected, [GATE.name, acceptedKey]]);
+  const recordedNames = [...ofKind("check").flatMap((job) => job.units), ...ofKind("gate")].map(
+    ({ name: one }) => one,
+  );
+  const now = keysNow();
+  const away = recordedNames.filter((one) => now.get(one) !== standing.get(one));
+  const herewith =
+    away.length === 0
       ? []
       : [
           examples !== undefined && !values.write
-            ? "the worktree lacks the examples made, which the records count: --write puts them here"
-            : "the worktree is not the tree the records stand for: it changed during the run",
+            ? `the worktree lacks the examples made, which the keys of ${away.join(", ")} count: --write puts them here`
+            : `the worktree is not the tree the records of ${away.join(", ")} stand for: it changed during the run`,
         ];
   const failed = results.filter(
     ({ job, result }) =>
@@ -793,7 +860,7 @@ try {
   const summary = [
     `run ${view.url}: ${view.conclusion}, ${(wall / 60).toFixed(1)} minutes from its start to its last job's end`,
     `branch ${branch}, commit ${final.commit.slice(0, 12)} on ${final.parent.slice(0, 12)}`,
-    `keys of the tree pushed for records: check ${final.check}, gate ${final.key}, of the sweeps: ${final.sweeps}`,
+    `keys of the tree pushed for records: ${[...final.keys].map(([one, key]) => `${one} ${key.slice(0, 8)}`).join(", ")}, of the sweeps ${final.sweeps}`,
     "",
     rowOf(["job", "exit", "start", "end", "seconds", "wall", "setup", "cpu"], width),
     ...rows,
@@ -809,7 +876,7 @@ try {
     ...(values.write && made.length > 0 ? ["made files written here"] : []),
     ...records,
     ...costLines,
-    ...here,
+    ...herewith,
     ...(missing.length > 0 ? [`not run: ${missing.map(({ name: one }) => one).join(", ")}`] : []),
     `folder ${out}`,
     `actions ${failed.length === 0 && missing.length === 0 && refused.length === 0 ? "passed" : "failed"}${failed.length + refused.length === 0 ? "" : `: ${[...failed.map(({ job }) => job.name), ...refused].join(", ")}`}`,
