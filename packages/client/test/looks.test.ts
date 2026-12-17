@@ -130,7 +130,7 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     assert.equal(capped.facing, false, label);
     assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9, label);
     const share = `${label}: ${capped.share}`;
-    assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) && capped.share < 0.2, share);
+    assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) - 1e-4 && capped.share < 0.2, share);
     const [south, north] = capped.thaw;
     const thawed = seasonal(capped) ? south > -0.9 && north < 0.9 && south < north : south === -2;
     assert.ok(thawed && (seasonal(capped) || north === 2), `${label}: ${capped.thaw}`);
@@ -160,6 +160,8 @@ test("the sea of an eye is water, and ice that lies all the year is left to the 
     );
     if (!seasonal(eye)) {
       assert.deepEqual(eye.thaw, [-2, 2], label);
+      const ice = body.physics.bands?.ice ?? 0;
+      assert.ok(Math.abs(eye.share - ice) < 1e-4, `${label}: ${eye.share} against ${ice}`);
     }
   }
 });

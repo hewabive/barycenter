@@ -959,12 +959,21 @@ export function rimeOf(physics: Physics): Rime {
   const land = bands?.snow ?? [];
   const seaWinter = flooded === 0 ? [] : (winter?.sea ?? []);
   const landWinter = winter?.land ?? [];
-  const spanned = (spans: number[]) =>
-    spans.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0) / 2;
-  const mean = (shares: number[]) =>
-    shares.length === 0 ? 0 : shares.reduce((sum, share) => sum + share, 0) / shares.length;
+  const width = 2 / BANDS;
+  const insideOf = (spans: number[], band: number) => {
+    const from = -1 + band * width;
+    let inside = 0;
+    for (let at = 0; at + 1 < spans.length; at += 2) {
+      inside += Math.max(0, Math.min(from + width, spans[at + 1]) - Math.max(from, spans[at]));
+    }
+    return inside / width;
+  };
   const covered = (spans: number[], shares: number[]) =>
-    spanned(spans) + (1 - spanned(spans)) * mean(shares);
+    Array.from({ length: BANDS }, (_, band) => {
+      const inside = insideOf(spans, band);
+      const share = shares[band] ?? 0;
+      return inside + (1 - inside) * (share < 1 ? share : 0);
+    }).reduce((sum, share) => sum + share, 0) / BANDS;
   const shares = Array.from({ length: BANDS }, (_, band): [number, number] => [
     seaWinter[band] ?? 0,
     landWinter[band] ?? 0,
