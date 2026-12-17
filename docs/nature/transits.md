@@ -24,11 +24,11 @@ Tests: `packages/nature/test/rows.test.ts`; forming `seen-alone`, `seen-together
 
 ## The layer's tags
 
-- The layer keeps the giants of [architecture](architecture.md) wherever they lie, each made a body with the generator's gas, and the ladder's bodies under 30 Earths beyond 300 days; inside, it draws the planets under 30 Earths of [architecture](architecture.md) given them, with the iron of the disk's cloud; its sheet counts the sets of giants and candidates rejected and the systems left with no inner planet.
+- The layer keeps the giants of [architecture](architecture.md) wherever they lie, laid in AU round every star as the empirical layout lays them, each made a body with the generator's gas, and the ladder's bodies under 30 Earths beyond 300 days; inside, it draws the planets under 30 Earths of [architecture](architecture.md) given them, with the iron of the disk's cloud; its sheet counts the sets of giants and candidates rejected and the systems left with no inner planet.
 - Its inputs there: every row of Kepler's planets, `hsu`, `seen`, `periods`, `apart` and `heavier`, and of their valley, `valley-1.29` to `valley`, as HM-C was fit to their periods and radii, as they are and less a valley falling with the period to the power 0.10 (He and Ford 2026, their section 2.3.2 and equation 31); and those its giants draw from, `giants-300`, `giants-30`, every `orbit`, `iron-slope` (Johnson and others 2010), `stretch` and `round`.
 - Beside: `valley-fall`, whose power they hold fixed, and `desert`, of which their fit holds the planets from 3 days. Held: the iron rows (Fulton and others 2021, their figure 8), `hot` (Wright and others 2012), the free planets, the tie to giants ([ties](ties.md)) and `scatter` below.
 - On [the sheet of stars](../generated/forming-stars-layer.md) its inputs are the rows of Dressing and Charbonneau (2015) of 1 to 4 Earth radii and of Hardegree-Ullman and others (2019), and those of Johnson and others (2010) and Wolthoff and others (2022) its giants draw from; Ghezzi and others (2018), Reffert and others (2015), Montet and others (2014), Bryant and others (2023), Grether and Lineweaver (2006) and Kiefer and others (2019) are held.
-- Over 0.1 to 0.6 Suns its giants give 2.0 percent of M dwarfs one of 1 to 13 Jupiters inside 20 AU, 3.3 times under the 6.5 ± 3.0 of Montet and others, as the sheet lays them close by light, which no layout does round such stars: the empirical layout lays them in AU ([empirical](empirical.md), Giants of the empirical layout) and the process layout by the forming module (issue #228).
+- Over 0.1 to 0.6 Suns its giants give 3.5 percent of M dwarfs one of 1 to 13 Jupiters inside 20 AU, within the factor of two of the 6.5 ± 3.0 of Montet and others, and 0.06 percent one of 0.6 to 2 Jupiter radii at 1 to 10 days, 3.1 times under the 0.19 of Bryant and others, near their bound.
 
 ## Radii
 
@@ -45,3 +45,7 @@ Tests: `packages/nature/test/rows.test.ts`; forming `seen-alone`, `seen-together
 ## How close is close enough
 
 - A factor of two in each bin of the published binning, as [encounters](encounters.md) (chosen for play, wide until the final calibration).
+
+## Known wrong
+
+- The layer sheet keeps the ladder's bodies under 30 Earths beyond 300 days beside giants drawn without them, which no layout lays: the empirical layout keeps of the ladder only its belts and its brown dwarf, and draws its giants to clear the dwarf alone ([layer-ladder](layer-ladder.md)). Drawn to clear the ladder's bodies, as the layer of the process layout draws them by light, the giants are pushed inside them, and the rows within fall from 13 to 6 of 19 on the Sun sheet and from 10 to 5 of 14 on the sheet of stars (computed here). Issue #228.

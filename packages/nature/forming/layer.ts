@@ -6,9 +6,9 @@ import {
   type GiantDraw,
   giantsOf,
   innerAmongOf,
-  PERIOD_SPAN,
+  innerEdgeOf,
 } from "../src/architecture.ts";
-import { DAY, EARTH_MASS, GRAVITY } from "../src/physics.ts";
+import { EARTH_MASS } from "../src/physics.ts";
 import { bodiedOf, freedOf, grownOf } from "./bodied.ts";
 import { asLaid, type Laid, laidOf } from "./laid.ts";
 import { type Disk, type Host, SUN } from "./seen.ts";
@@ -25,10 +25,10 @@ export function layeredOf(seed: number, host: Host = SUN): Layered {
   const laid = laidOf(seed, host);
   const start = performance.now();
   const { mass, heat, glow } = laid.zone.centre;
-  const edge = Math.cbrt((GRAVITY * mass * (PERIOD_SPAN[1] * DAY) ** 2) / (4 * Math.PI ** 2));
+  const edge = innerEdgeOf(mass);
   const star = { mass, heat, glow, iron: laid.zone.cloud.iron };
   const least = GIANT_MASSES[0] * EARTH_MASS;
-  const giants = giantsOf(star, seed, ZONE);
+  const giants = giantsOf(star, seed, ZONE, [], "au");
   const small = laid.looked.filter(
     ({ orbit, solids, gas }) => orbit > edge && solids + gas < least,
   );
