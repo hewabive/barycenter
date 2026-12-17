@@ -31,7 +31,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [forming](forming.md): many cores in one disk, seeds, shared planetesimals and pebbles, mergers
 - [chains](chains.md): cores caught in resonance in the gas: when a chain catches, stretches, lets go, and crosses without gas
 - [forming-checks](forming-checks.md): many cores in one disk against observed giants and NGPPS, the forming sheets
-- [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each, moons kept
+- [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each
 - [encounters-sun](encounters-sun.md): the encounters over the Sun disks of the sheet: chains kept whole, the stretch of giants, planets thrown out
 - [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets and the radii of small planets: the valley, the desert and the spread about the mass
 - [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as its survey measured: M sin i along the census's line of sight, Kepler's finds, the halves of each work and Bayes from three parts
@@ -93,7 +93,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [rain](rain.md): rain, runoff and the classes of climate
 - [moons](moons.md): which are born, what they are made of, their first orbits
 - [giant-impacts](giant-impacts.md): what an impact leaves, how planets are finished, their spin
-- [moon-tides](moon-tides.md): paths, momentum of a planet and its moon, losses
+- [moon-tides](moon-tides.md): paths, momentum of a planet and its moon, losses, moons a scattered giant keeps
 - [gas-yield](gas-yield.md): the yield of bodies in gas to their moons and their star
 - [moon-resonances](moon-resonances.md): order, capture
 - [caught-moons](caught-moons.md): where caught moons lie, their heat, when they leave

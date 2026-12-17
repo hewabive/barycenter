@@ -46,6 +46,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 - Of the planets measured bare, three hold air given off late under a quiet star where they hold the most water (`measured` in the [gate sheet](../generated/gate.md); E2). LTT 1445 A b with 0.01 and 0.02 of water and LHS 1140 c with 0.02 hold 1.04, 4.84 and 11.1 bar from water their rock keeps as its magma ocean freezes under steam once the heat of its impact is spent ([growth](growth.md)), where Hamano and others (2013) keep it molten till the water is lost (issue #339).
 - The crust of those three, laid at the share of a mantle that took the oxygen of their steam, 0.23 to 0.40 ferric, gives a third to a ninth of the gas that reduces, and leaves their late carbon dioxide and oxygen (computed here).
 - TOI-1468 b with 0.005 holds none to 11 bar by the step, as its gas lies frozen on its night or stands (issue #45).
+- The Mars of the gate is in its bound, 210 to 220 K, for a wrong reason: its ice is read as a sea, whose floor holds its air at 999.4 Pa, just under the 10 mbar below which none weathers ([weathering](weathering.md)); without that sea its air swings between 9 and 25 mbar and it reads 199 K. No carbon dioxide is lost to space, where Hu and others (2015) find 138 to 382 mbar sputtered from Mars and 3.2 to 36 lost by light, against the 25 mbar it ends with (computed here). Issue #419.
 
 ## Left out
 

@@ -1,6 +1,6 @@
 # Encounters after the gas
 
-The bodies of [forming](forming.md) as the gas ends are carried to an age by the prescriptions of Ida and others (2013), orbits not followed (`encountersOf`): neighbours cross when their time is up and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record. [Layout](layout.md) reads it.
+The bodies of [forming](forming.md) as the gas ends are carried to an age by the prescriptions of Ida and others (2013), orbits not followed (`encountersOf`): neighbours cross when their time is up and throw out, merge, fall or scatter, and between crossings the tide of the Sun draws planets in, each a record; the moons a giant keeps are in [moon-tides](moon-tides.md). [Layout](layout.md) reads it.
 Code: `packages/nature/src/encounters.ts` (`encountersOf`, `STRETCH_MOST`, `sizeOf`, `keptOf`, `crossingOf`, `secularOf`), `infall.ts` (`sinkerOf`).
 Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `unsettled`, `uncrossed`, `unstirred` (`forming/rows.ts`).
 
@@ -12,6 +12,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
 - Between crossings the tide of the star moves every planet in one jump to the time of the next, so a pair can pass through each other with no encounter, the heavier drawn in faster (issue #165).
 - Seeds stand inside a star still swollen as its gas ends, since the inner edge of the gas is drawn from the star's turn alone: as the gas ends round 0.1 Suns at 0.050 million years, the star 0.0109 AU in radius and the edge 0.0079 AU, four seeds of 0.01 Earths lie in it (computed here).
+- Crossings after the gas read none of the planetesimals the module leaves, which Ida and others (2013, their appendix A3) assume few: in zones with no giant they weigh twice the bodies on the median, and holding off the crossings of bodies they outweigh throws out 0.16 to 0.84 as many (computed here). Issue #428.
 
 ## When neighbours cross
 
@@ -49,10 +50,6 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 ## The record
 
 - Each encounter holds its time, the bodies touched, the giants scattered, those thrown out and fallen, each merger with its speed and heat, the mass, energy and angular momentum of those touched, kept, thrown out and fallen, and the heat; a merged body keeps its solids, gas and what it gathered by the heat it condensed at ([giant-impacts](giant-impacts.md)).
-
-## Moons
-
-- A moon stays with a scattered giant by its distance in Hill radii (`keptOf`): 0.54 at 0.01, 0.29 at 0.04, 0.12 at 0.1 and 0.02 at 0.35, between them by the logarithm of the distance, as Hong and others (2018, their figure 5) find over 1 to 100 million years, the planet kept or thrown out (their abstract); over their ten distances 17 percent stay (their table 1).
 
 ## Checks
 

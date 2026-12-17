@@ -94,3 +94,8 @@ How the browser client draws bodies, systems and the game, and how it is built a
 - The seat token is kept in the browser's local storage, so reloading the page returns to the same seat.
 - In development the client runs on Vite at port 5183 and connects through its proxy to the game server on port 8787. Vite listens on 0.0.0.0 and proxies WebSocket connections on `/socket` to the game server, which stays on localhost.
 - The generator, the flight and the atlas need no game server and are published on GitHub Pages at `https://hewabive.github.io/barycenter/`. A workflow builds them on every push to `main` with the Vite mode `pages`, which leaves the strategy page out, and deploys the result. The client is built with relative paths, so the same files work at the root of the game server and under the path of the repository.
+
+## Known wrong
+
+- Air is drawn by its pressure and the skin of its ground, not by the depth to which the core has it scatter light (`nature/albedo.md` L2): 14 mbar over an open sea at 0.78 g, a 34th of the depth of the Earth's, has the full blue rim of the Earth, and 14 bar of hydrogen at 0.43 g, 84 times that depth, a deck of fog of 43 percent with its ice seen through (computed here). Issue #451.
+- Rust is drawn by the pressure of the air alone, and the core keeps no oxidized ground: the Mars of run R0, under 5.8 mbar, is drawn as gray bare rock and 5 percent desert, where its oxidized dust makes it red, and any body under 30 mbar of any gas, hydrogen too, is half rusty desert (computed here). Issue #452.
