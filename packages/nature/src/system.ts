@@ -339,6 +339,7 @@ interface Laid {
   anchor: Anchor;
   traces: Map<string, (time: number) => number | null>;
   records: Map<string, Chronicle>;
+  spinning: Map<string, Spin>;
   steps: Stepped[];
   zones: Zoned[];
 }
@@ -366,6 +367,7 @@ export interface Stepped {
 
 const traced = new WeakMap<Body[], Map<string, (time: number) => number | null>>();
 const recorded = new WeakMap<Body[], Map<string, Chronicle>>();
+const spun = new WeakMap<Body[], Map<string, Spin>>();
 const locked = new WeakMap<Body[], Stepped[]>();
 const zonings = new WeakMap<Body[], Zoned[]>();
 
@@ -2134,6 +2136,7 @@ function laid(world: number, plan: Plan): Laid {
       if (sway.lead !== null) {
         const { lead, month } = sway;
         record = recordNow(held, sway.spin, (time) => month(lead, time));
+        draft.spin = sway.spin;
         here = { ...here, record };
         draft.setting = draft.setting && { ...draft.setting, record };
       }
@@ -4148,6 +4151,9 @@ function laid(world: number, plan: Plan): Laid {
       setting === null ? [] : [[names[at], setting.record] as const],
     ),
   );
+  const spinning = new Map(
+    drafts.flatMap(({ spin }, at) => (spin === undefined ? [] : [[names[at], spin] as const])),
+  );
   const finished = rounded(
     bodies,
     pulling,
@@ -4172,7 +4178,7 @@ function laid(world: number, plan: Plan): Laid {
     free: layout.free,
     ledger: layout.ledger,
   }));
-  return { bodies: ranked(fed(finished)), anchor, traces, records, steps, zones };
+  return { bodies: ranked(fed(finished)), anchor, traces, records, spinning, steps, zones };
 }
 
 interface LaidOnce {
@@ -4204,20 +4210,22 @@ function laidFor(world: number, plan: Plan, survey: boolean): Laid {
 }
 
 export function sketchSystem(world: number, plan: Plan): Sketch {
-  const { bodies, anchor, traces, records, steps, zones } = laidFor(world, plan, false);
+  const { bodies, anchor, traces, records, spinning, steps, zones } = laidFor(world, plan, false);
   const sketch = { bodies: arranged(bodies, anchor) };
   traced.set(sketch.bodies, traces);
   recorded.set(sketch.bodies, records);
+  spun.set(sketch.bodies, spinning);
   locked.set(sketch.bodies, steps);
   zonings.set(sketch.bodies, zones);
   return sketch;
 }
 
 export function surveySystem(world: number, plan: Plan): Survey {
-  const { bodies, anchor, traces, records, steps, zones } = laidFor(world, plan, true);
+  const { bodies, anchor, traces, records, spinning, steps, zones } = laidFor(world, plan, true);
   const survey = { bodies: measured(bodies, anchor.radius), unit: anchor.radius };
   traced.set(survey.bodies, traces);
   recorded.set(survey.bodies, records);
+  spun.set(survey.bodies, spinning);
   locked.set(survey.bodies, steps);
   zonings.set(survey.bodies, zones);
   return survey;
@@ -4229,6 +4237,10 @@ export function orbitThen(system: Sketch, name: string, time: number): number | 
 
 export function recordFor(system: Sketch, name: string): Chronicle | null {
   return recorded.get(system.bodies)?.get(name) ?? null;
+}
+
+export function spinFor(system: Sketch, name: string): Spin | null {
+  return spun.get(system.bodies)?.get(name) ?? null;
 }
 
 export function zonesOf(system: Sketch): Zoned[] {

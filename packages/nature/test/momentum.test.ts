@@ -6,6 +6,7 @@ import { framesOf, type Spin, stageAt } from "../src/momentum.ts";
 import { DAY, EARTH_MASS, EARTH_RADIUS, GIGAYEAR, GRAVITY, HOUR, YEAR } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { drawStruck, stirredSpin, unitOf } from "../src/strike.ts";
+import { spinFor } from "../src/system.ts";
 import {
   aloneOf,
   type Bearer,
@@ -87,6 +88,17 @@ const swingAt = (bearer: Bearer, path: Path, time: number): number => {
 const paceOf = (bearer: Bearer, spin: Spin, time: number) =>
   spin.rate(time) / framesOf(bearer)[stageAt(bearer, time)].pace;
 
+const drainedOver = (spin: Spin, from: number, to: number): number => {
+  const marks = [from, ...spin.marks.filter((mark) => mark > from && mark < to), to];
+  return marks.slice(1).reduce((sum, mark, piece) => {
+    const part = (mark - marks[piece]) / PARTS;
+    return Array.from({ length: PARTS }).reduce<number>(
+      (inner, _, at) => inner + part * spin.drain(marks[piece] + (at + 0.5) * part),
+      sum,
+    );
+  }, 0);
+};
+
 const missed = (
   bearer: Bearer,
   spin: Spin,
@@ -112,14 +124,7 @@ const missed = (
     if (time >= bearer.tied || stageAt(bearer, before) !== stage || left) {
       continue;
     }
-    const marks = [before, ...spin.marks.filter((mark) => mark > before && mark < time), time];
-    const drained = marks.slice(1).reduce((sum, mark, piece) => {
-      const part = (mark - marks[piece]) / PARTS;
-      return Array.from({ length: PARTS }).reduce<number>(
-        (inner, _, at) => inner + part * spin.drain(marks[piece] + (at + 0.5) * part),
-        sum,
-      );
-    }, 0);
+    const drained = drainedOver(spin, before, time);
     const held = framesOf(bearer)[stage].unit * fullOf(bearer.turning);
     const kept = ends.length > 0 ? Math.min(held, total(before)) : total(before);
     const gained = (total(time) + drained) / kept - 1;
@@ -395,13 +400,16 @@ test("a moon its planet holds and its star draws in takes the moons inside it do
   }
 });
 
-test("the planets and heavy moons of made systems hold between them what they held when young", async (t) => {
+test("the planets and heavy moons of made systems hold between them what they held when young, less what their star took", async (t) => {
   for (const { seed, name, label } of examplesOf("moonKept")) {
     await t.test(label, () => {
-      const totals = [0.05, 0.4, 2].map((age) => {
-        const system = sketched(seed, { star: null, age: age * GIGAYEAR });
+      const ages = [0.05, 0.4, 2].map((age) => age * GIGAYEAR);
+      const totals = ages.map((age) => {
+        const system = sketched(seed, { star: null, age });
         const body = system.bodies.find((each) => each.name === name);
-        assert.ok(body !== undefined, `${seed} ${name} at ${age}`);
+        assert.ok(body !== undefined, `${seed} ${name} at ${age / GIGAYEAR}`);
+        const spin = spinFor(system, name);
+        assert.ok(spin !== null, `${seed} ${name} at ${age / GIGAYEAR}: no spin its moons turn`);
         const { physics } = body;
         const { mass, radius } = physics;
         const turning = turningOf(physics);
@@ -415,7 +423,7 @@ test("the planets and heavy moons of made systems hold between them what they he
             sum +
             ((moon.mass * mass) / (moon.mass + mass)) *
               Math.sqrt(GRAVITY * (moon.mass + mass) * moon.orbit),
-          mass * radius ** 2 * pace * storeOf(rate, turning),
+          mass * radius ** 2 * pace * storeOf(rate, turning) + drainedOver(spin, ages[0], age),
         );
       });
       for (const total of totals) {

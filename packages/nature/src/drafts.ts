@@ -2,6 +2,7 @@ import type { Cloud } from "./cloud.ts";
 import type { Drift, Sinker } from "./infall.ts";
 import type { Star } from "./kindling.ts";
 import type { LaidBy } from "./layout.ts";
+import type { Spin } from "./momentum.ts";
 import type { GasDisk, Mate } from "./nebula.ts";
 import type { Phase, Turn } from "./pairs.ts";
 import { yearOf } from "./physics.ts";
@@ -64,6 +65,7 @@ export interface Draft {
   narrowest?: (time: number) => number;
   widths?: Width[];
   rider?: Rider;
+  spin?: Spin;
   pulls?: (age: number) => Pull[];
   path?: Path;
   lost?: Lost;
