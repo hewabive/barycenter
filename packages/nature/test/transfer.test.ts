@@ -126,7 +126,7 @@ const KICKED_NEAR: Record<string, string> = {
 
 const WAY_LOST: Record<string, string> = {
   "seed 1: Havex, its moon Artuon and Arshax":
-    "the way from Havex of seed 1 to Arshax ends unsettled, 1.42e11 m off at 1520 m/s, with no trouble given: issue #469, architecture.md, Known wrong",
+    "the way from Havex of seed 1 to Arshax ends unsettled, 1.42e11 m off at 1520 m/s, with no trouble given: issue #469, architecture.md",
 };
 
 test("a way to a moon is found, and the engine flies the ship past it at the height asked: architecture.md", async (t) => {

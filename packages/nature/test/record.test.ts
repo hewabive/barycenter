@@ -469,7 +469,7 @@ test("the day of a planet still growing slows toward the day its star holds it a
   await t.test(
     "seed 60, Talir",
     {
-      todo: "Talir of seed 60, read at 50 million years, keeps a day of 0.363 days to its hold at 0.093 million years, then 7.14: issue #203, star-tides.md, Known wrong",
+      todo: "Talir of seed 60, read at 50 million years, keeps a day of 0.363 days to its hold at 0.093 million years, then 7.14: issue #203, star-tides.md",
     },
     () => {
       const [eve, then] = heldDaysOf(held);
@@ -484,7 +484,7 @@ test("the day of a planet of more than an Earth still growing slows toward the d
   await t.test(
     "seed 104, Mor",
     {
-      todo: "Mor of seed 104, 1.79 Earths still growing when read at 50 million years, keeps a day of 0.138 days to its hold at 73.26 million years, then 25.2: issue #203, star-tides.md, Known wrong",
+      todo: "Mor of seed 104, 1.79 Earths still growing when read at 50 million years, keeps a day of 0.138 days to its hold at 73.26 million years, then 25.2: issue #203, star-tides.md",
     },
     () => {
       const [eve, then] = heldDaysOf(held);
@@ -634,7 +634,7 @@ test("a moon torn from its planet keeps its past there and is lit by its star al
 
 const TORN_LIGHT: Record<string, string> = {
   "seed 625, Arl":
-    "Arl of seed 625, a moon torn from its planet, reads 0.99885 of the light of its body in its record at 5.949 billion years, outside 1e-3: issue #251, star-tides.md, Known wrong",
+    "Arl of seed 625, a moon torn from its planet, reads 0.99885 of the light of its body in its record at 5.949 billion years, outside 1e-3: issue #251, star-tides.md",
 };
 
 test("a moon torn from its planet has in its record the starlight of its body", async (t) => {

@@ -19,10 +19,3 @@ Tests: `packages/nature/test/cold.test.ts`, `layouts.test.ts`; census `lenses-co
 ## How close is close enough
 
 - `cold.test.ts` holds the cold draw to the function: its mean is the function summed over the span, the window cut out; the planets drawn and given up keep it within four of its Poisson errors, and those kept lie within what the 68 percent span of A allows; a planet drawn alone takes q, below and above the break, and s by the powers within four binomial errors; all drawn keep their shares within what the 68 percent spans of n, p and m allow.
-
-## Known wrong
-
-- No fit lays bound planets under 30 Earths beyond s of 5, 40.5 AU round a Sun, nor bodies under q of 10^-6 beyond 300 days, 0.33 Earths round a Sun, so a Mars is not drawn there; the giants of stars outside the masses their fits hold for are carried there ([architecture](architecture.md), Giants). Issue #219.
-- The cold planets are drawn beyond what Suzuki and others (2016) measured. Under q of 5·10^-5, the least of their planets, to 10^-6 the function is carried on p alone, 0.6 (+0.5/−0.4); round a Sun 30 Earths is q of 9·10^-5, under the break, so every cold planet rests on p and all under 17 Earths on the carried part. Issue #219.
-- Their lenses are late M to G dwarfs, about 0.6 Suns on the median (their sections 6.1 and 6.5); the same q and the same s in snow lines are carried to every centre, from brown dwarfs to the heaviest stars and remnants. Round a centre over 1.13 Suns, 300 days lies under s of 0.1, the least their grid reaches (computed here). Issue #219.
-- s of Suzuki and others (2016) is a separation on the sky, and is laid here as a half-axis; read on the sky, as the census reads it for T14 ([targets](targets.md)), the cold planets lie closer in than drawn, fewer at s of 0.3 to 5. Issue #358.

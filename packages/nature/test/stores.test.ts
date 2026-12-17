@@ -572,7 +572,7 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", () 
 const PARTIAL_TRIMMED = 3 * trimWidthOf(1);
 
 const LIGHT_AIR =
-  "the partial pressure of nitrogen over its sea is under the vapor of its coldest band by the share of lighter gases in its air, as the vapor caps the weight of a gas and not its pressure: issue #326, vapor.md, Known wrong";
+  "the partial pressure of nitrogen over its sea is under the vapor of its coldest band by the share of lighter gases in its air, as the vapor caps the weight of a gas and not its pressure: issue #326, vapor.md";
 
 test("a sea of nitrogen stands where the vapor of its coldest band is its partial pressure, below its critical point", async (t) => {
   const seas = examplesOf("nitrogenSea");

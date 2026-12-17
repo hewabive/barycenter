@@ -37,17 +37,13 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 - `outflow.test.ts` "the hard light of a step": what leaves never exceeds what the light could lift. "steam rains out once": the three worlds of the pick `rainedIce`, whose light over their past comes at least 0.9 (`OWN_LIGHT`; chosen for play) from their own star, rain out once as ice and stay frozen at detail 1; the other bodies of its list are gone with the thinning of issue #454 and stand as todos of issue #437.
 - `stores.test.ts` "hard light takes": what lies on the ground stays, none leaves under a pascal. "heavy air lost in one step": one step and the same step in two halves lose the same air to 2 percent over seas holding 0.8 to 52 times the carbon dioxide of the air (chosen: a numerical setting).
 - Gate `measured`: 13 planets with a ten-thousandth to a fiftieth of their mass in water, 11 with a bound (not LHS 1478 b and TRAPPIST-1 f). Their water is not known, so each is bare from at least one water: at most 1 bar (10 for LHS 3844 b) on each water that meets it.
-  - The others are guards with no target, held at the air they give: LTT 1445 A b at 0.01 and 0.02 and LHS 1140 c at 0.02 (Known wrong), TOI-1468 b at 0.005 (issue #45).
+  - The others are guards with no target, held at the air they give: LTT 1445 A b at 0.01 and 0.02 and LHS 1140 c at 0.02 (issue #339), TOI-1468 b at 0.005 (issue #45).
 - Gate `solar`: Mercury and the Moon airless, measured at a ten-thousandth of their mass in water and chosen at a hundredth, beyond any published; Mars 210 to 220 K. `venus` "free 3.36 oceans": 70 to 115 bar of carbon dioxide, a partial pressure.
 - TRAPPIST-1 f, whose own light is not measured, LHS 1478 b, LHS 1140 b (E3), the air of bodies like Mars (E4): none.
 
 ## Known wrong
 
-- Of the planets measured bare, three hold air given off late under a quiet star where they hold the most water (`measured` in the [gate sheet](../generated/gate.md); E2). LTT 1445 A b with 0.01 and 0.02 of water and LHS 1140 c with 0.02 hold 1.04, 4.84 and 11.1 bar from water their rock keeps as its magma ocean freezes under steam once the heat of its impact is spent ([growth](growth.md)), where Hamano and others (2013) keep it molten till the water is lost (issue #339).
-- The crust of those three, laid at the share of a mantle that took the oxygen of their steam, 0.23 to 0.40 ferric, gives a third to a ninth of the gas that reduces, and leaves their late carbon dioxide and oxygen (computed here).
-- TOI-1468 b with 0.005 holds none to 11 bar by the step, as its gas lies frozen on its night or stands (issue #45).
-- The Mars of the gate is in its bound, 210 to 220 K, for a wrong reason: its ice is read as a sea, whose floor holds its air at 999.4 Pa, just under the 10 mbar below which none weathers ([weathering](weathering.md)); without that sea its air swings between 9 and 25 mbar and it reads 199 K. No carbon dioxide is lost to space, where Hu and others (2015) find 138 to 382 mbar sputtered from Mars and 3.2 to 36 lost by light, against the 25 mbar it ends with (computed here). Issue #419.
-
+- The crust of the planets measured bare that hold air given off late, LTT 1445 A b with 0.01 and 0.02 of water and LHS 1140 c with 0.02 (`measured` in the [gate sheet](../generated/gate.md); E2), laid at the share of a mantle that took the oxygen of their steam, 0.23 to 0.40 ferric, gives a third to a ninth of the gas that reduces, and leaves their late carbon dioxide and oxygen (computed here).
 ## Left out
 
 - The field of a body plays no part (chosen for play). What the wind of a star wears away, at most the wind a body meets: about 10 bar over the life of Proxima b, or under 1 bar scaled from Venus (Zahnle and Catling 2017, section 6.7), two to three orders below what hard light does to air of hydrogen or steam, though perhaps the worst threat to air of carbon dioxide later on.

@@ -34,7 +34,7 @@ The rule's numbers, computed here:
 - E33, when oxygen first rises over 10^-5 of today's, on the living Earth's past from the start of its life on: 2.43 (unchecked); 2.7 to 1.8 (chosen for play). The magma ocean under steam holds more than that before life, from the ferric iron of its melt (`../sinks.md` O7, O9).
 - E34, ground and sea at 3.5, 3.0 and 2.5, as E20: 273 to 313 K and open (unchecked); 268 to 325 K and open (chosen for play).
 - E35, the share of the carbon coming in buried as organic at 2.8 and 2.6, over the step that spans each: 0.14 from 3.8 to 2.8 (Hayes and Waldbauer 2006, section 6d) and 0 to 0.1, about 0.07, over most of the Archean (Bjerrum and Canfield 2004, paragraphs 18 to 20); 0 to 0.14, the two together, never moved.
-- E35 in each run: row E35 of the solar sheet; at most 0.0028 in the seven runs with land, R0 0.0024 and 0.0025 and `tuned` 0.0020 and 0.0021 at 2.8 and 2.6, and 0.013 and 0.015 in R2, all sea, fed by its floor alone (`../phosphorus.md` L9), all under the about 0.07 of Bjerrum and Canfield (2004) (`../oxygenic.md`, Known wrong; computed here; issue #71).
+- E35 in each run: row E35 of the solar sheet; at most 0.0028 in the seven runs with land, R0 0.0024 and 0.0025 and `tuned` 0.0020 and 0.0021 at 2.8 and 2.6, and 0.013 and 0.015 in R2, all sea, fed by its floor alone (`../phosphorus.md` L9), all under the about 0.07 of Bjerrum and Canfield (2004) (`../oxygenic.md`; computed here; issue #71).
 - E35 now is not scored: L7 buries what COPSE's sea buries, 2.5 of its 5·10^12 mol a year, without the 2.5 its land plants bury (Lenton and others 2018, section 2.4.3), so no published share of all burial meets it.
 
 ## What life makes (`biota.test.ts`, `redox.test.ts`)

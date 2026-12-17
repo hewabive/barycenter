@@ -27,7 +27,5 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 
 ## Known wrong
 
-- The closed form ends a disk at the first age its winds outweigh what it passes on. Round stars from 3 Suns, whose far ultraviolet light grows a hundredfold in 0.4 million years or less, some 0.05 to 0.1 Suns of gas may still lie in it then, and the wind eats them from outside in: the closed form gives 0.65, 0.70 and 0.69 of the life in one dimension at 3, 4 and 5 Suns, 1.68, 1.55 and 1.54 times apart on the root mean square, the first past the 1.64 above, and 0.53 and 0.31 of it at 10 and 20 (computed here, 400 and 100 disks each). Issue #414.
 - At 3 Suns how many bodies at 4.5 to 18 AU the longer life of one dimension takes when the gas ends, and how many giants it adds after their encounters, is unchecked: no test or script holds that run.
-- Disks of 1 to 3 Suns live 4.7 times those of 0.1 to 0.5 Suns on the median (`nebula.test.ts`, a todo), and fewer disks keep gas than Mamajek counts, 0.20 at 3 million years against 0.30: most of both is the short life of disks of 0.1 to 0.3 Suns, 59 disks in a hundred, of which 7 in a hundred keep gas then (computed here). Issue #100.
 - Once a gap opens the wind of a disk with a hole (Picogna and others 2019, their section 3.2) is not taken: one dimension ends a disk when no gas is left, the closed form at the end above, with what gas is left beyond its cavity then.

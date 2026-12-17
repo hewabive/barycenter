@@ -76,16 +76,6 @@ Made systems read its gas and opacity alone, for the gas small planets lose ([en
 - It follows this envelope within 1.42 times in mass, the median over the 6911 tracks of the root mean square of the logarithm, 1.32 inside 1 AU. Of the 107 tracks where both cross over, it does within 1.25 times in the age of the disk in 104; of the 21 of them that start under a tenth of their core, within 1.25 times from the start in 20.
 - Example A crosses over at 1.011 Myr against 0.986 here: held to 1.25 times, the bound of example A against NGPPS (chosen for play). The same bound holds 20 cores of made disks inside 1 AU in the tests: each runs away within 1.25 times as late from its start as here, or neither does by the end of its disk.
 
-## Known wrong
-
-- The fast form misses this envelope before the crossover (issue #399):
-  - Of the 28 tested cores inside 1 AU whose tracks both reach a verdict, 8 miss the bound: 5 run away 0.43 to 1.34 times as late from their start, 3 at 0.11 to 0.91 AU by their disk's end where this envelope holds them.
-  - It knows no radius of the core; this envelope runs away later as a rocky core widens, smoothly over 2.70 to 3.30 Earth radii at 6.41 Earths (computed here).
-  - Giant 1 runs away 1.29 times as late from its stall. Of the tracks above it holds 49 that this envelope runs away, all but one beyond 1 AU, and runs away 4 that it holds.
-- With the module's gas at their start this envelope holds nothing for 357 tracks inside 1 AU, which leave the fit, and 2 cores of the tests (issue #423).
-- Where a core's solids come in fast or stop at once, the step shrinks to nothing and the track ends early without a verdict: 231 tracks above, counted as not running away, and 2 cores of the tests (issue #424).
-- Past the crossover the fast form runs straight to the cap of what the core may take, where this envelope still steps (issue #399). With it, Sun disks 1540, 2520, 3000 and 3260 of the forming sheet make giants of 1000 to 9300 Earths at 0.14 to 0.34 AU; with this envelope stepping every core of 3 Earths or more, giants of 80 to 750 Earths at 0.4 to 3.8 AU, or none (computed here).
-
 ## Cost
 
 Example A from 10^4 years to its runaway takes 2 to 5 s (about 4000 steps), giant 1 to 0.6 Myr about 9 s, the tables of gas and opacity 1 s once.

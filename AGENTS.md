@@ -19,6 +19,7 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 
 - Read `docs/aims.md` for what is wanted and how close is close enough, and `docs/verify.md` for the commands that check it.
 - Read the pages of your topic in `docs/nature/`, which `docs/nature/index.md` lists, and the pages they name. Do not read the folder whole.
+- Read the open issues that carry the labels of those pages, as `gh issue list --label page:steam-air`: they hold what is wrong there and not mended.
 - Read a cited work in full before relying on it, in the folder papers at the root of the repository when it is there; its index lists what it holds and how to read it. The folder is local and ignored by git: never commit it, and cite works in pages as `docs/sources.md` does, never by their path.
 
 ## Code
@@ -47,13 +48,15 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 - Counts over made systems are made only by `pnpm census`, in `docs/generated/`. Never write one in a page.
 - No body of a made system is named in a page, by its name or its seed: a redraw takes it away and nothing checks the page. A page states a gap by what the model is given, such as a mass, an age or a make-up, or names the test or pick that finds the body. The body, with the commit it was found on, goes in the issue. Bodies of the real sky are named.
 - No history: a page says what is, never what was before or what changed. Git keeps it.
-- What is wrong and not mended stands under Known wrong on the page of its topic, with the size of the gap. It is an issue too, named on that line, in these cases only:
+- What is wrong and not mended is an issue, with the size of the gap, in these cases only:
   - the gap is beyond the tolerance of the page;
   - behavior is broken: a crash, a lost conservation, or an answer that hangs on the step, the order of work or the age read by more than the page allows;
   - a test holds it as a todo.
+- An open issue carries a label `page:<stem>` for each page of its topic, the stem being the name of the file without `.md`, as `page:steam-air` or `page:client`; a page of `docs/nature/evidence/` takes the label of its topic, and `docs/nature/architecture.md` takes `page:nature/architecture`. A page with no label yet gets one, and a page renamed renames its label. Issues are filed beside the work, so the label, not a line on the page, ties them to it.
+- What is wrong and not mended and needs no issue stands under Known wrong on the page of its topic, with the size of the gap. A line there names no issue.
 - One cause is one issue, however many places show it.
 - How close is close enough stands on the page of its topic with its source, and is wide where the model is young.
-- A step has one aim. What is found beside it goes to Known wrong, and to an issue by the rule above, and is not mended in that step.
+- A step has one aim. What is found beside it goes to an issue with the labels of its pages, or under Known wrong when it needs none, by the rules above, and is not mended in that step.
 - `pnpm run docs` holds this form: links, sizes, names of code, citations, counts and history. Its limits and the numbers allowed now are in `packages/nature/docs/limits.json`. A number only falls: `pnpm run docs --accept` lowers it, and it is never raised to pass. It only tells how many numbers are "chosen for play" or "unchecked": a new number is marked honestly, not left unmarked to keep them low.
 - Do not add other documents unless the user asks.
 

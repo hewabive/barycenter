@@ -34,15 +34,3 @@ Tests: `packages/nature/test/layouts.test.ts`, `forming.test.ts`, `centres.test.
 ## Free planets
 
 - A zone of the module keeps as records, not bodies, the masses of the planets its encounters threw out or left beyond the Jacobi radius (`zonesOf`), and draws none. A zone of the layer round one star keeps those `freeOf` draws by Sumi and others (2023) beside its bound bodies; one round a group draws none.
-
-## Known wrong
-
-- In the process layout the layer, not the module, lays the zones round a centre under 0.1 Suns and round a star or a group whose heaviest star is over 5, past the bounds the inputs of the module are held to (above), mixing the ladder with planets drawn from fits in one system ([layer-ladder](layer-ladder.md)). Issue #204.
-- The module's giants round stars with a companion at 10 to 100 AU are far rarer than S_bin of Moe and Kratter (2021) asks, who find it alike for planets of every mass. Issue #238.
-- A companion does not stir the planetesimals of its star, which keep the stirring of a star alone. Issue #254.
-- Bodies the module's encounters scatter onto orbits of a stretch of 0.7 to 0.99 are kept where they lie inside the zone, though such orbits pass and more encounters would end them. Issue #182.
-- Bodies the module leaves on orbits that cross those of their neighbours are kept so in many systems (todo in `centres.test.ts`), though such orbits meet and more encounters would end them. Issue #182.
-- Many bodies round a first star have a stretch above 0.15 or lean more than 0.15 radians from the plane of the system, where the same todo asks few. Issue #182.
-- Bodies the module leaves stretched are lost when every body pulls on every other, each a body stretched 0.4 or more or its neighbour, as `pnpm stability` counts ([architecture](../architecture.md), Stability): a todo of `stability.test.ts` holds a system that loses a body of 0.250 Earths stretched 0.970 from 0.349 to 22.9 AU across a neighbour of 1.76 Earths at 0.949 AU, as it meets it (computed here), and the check that follows the first five systems for three hundred turns shows no loss, as the answer of a trial hangs on how many turns it is asked for. Issues #182 and #216.
-- A body the encounters merged is beyond the frost line or inside it by its birth place alone, whatever water its parts gathered, so a body beyond it may be dry and one inside it wet, and that line decides how much of its water goes into its core and which gases it gives off. A body beyond the line is not walked ([water](water.md) W1), so no heat dries it, even under a red giant. Issue #210.
-- A belt of the module can lie on the orbit of a planet beside it, as only what the cores feed on thins its cells and no planet clears them; its size where found is in issue #180.

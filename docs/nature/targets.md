@@ -34,9 +34,4 @@ Tests: `packages/nature/test/counts.test.ts`; census `giants-sun`, `suns-giant`,
 
 ## Known wrong
 
-- T5 falls short in the empirical layout: the law of Fulton and others (2021) laid in AU and carried past 30.7 AU gives stars of 1.6 and 2 Suns a planet of 5 to 13 Jupiters from 10 to 100 AU about a sixth as often as the 8.9 (5.3 to 13.9) percent of Nielsen and others (2019), and fewer above (computed here). Issue #231.
-- T5's planets fall short in the process layout too, about a third of the share of Nielsen and others (2019): the module makes few planets of 5 to 13 Jupiters from 10 to 100 AU round stars of 1.5 to 5 Suns (issue #394).
-- T15 falls short in the light bin in both layouts, outside the factor of two. The module makes few giants round M dwarfs (issue #166); the empirical layout gives its light M dwarfs fewer than Montet's share and its heavy ones more, steeper with the star than they find (issue #359).
-- T16 in the empirical layout counts planets under 30 Earths of the inner draw ([architecture](architecture.md)) whose envelopes swell them to 0.6 Jupiter radii or more on orbits of 1 to 10 days, which Bryant and others (2023) count among their giants; they lift the row over theirs. Issue #233.
-- T14 falls short in the process layout, at about a nineteenth of the 0.79 of Suzuki and others (2016): the module lays few planets of 5·10^-5 of their star or more at s of 0.3 to 5 (issue #229). In the empirical layout it lies at half of theirs, just within the factor of two: `giantsOf`, after counts by radial velocity, lays far fewer planets of 30 Earths or more there than their function gives, 0.62 a lone Sun to q of 0.03 (computed here).
 - T12 has no row in the census: planets thrown out are counted only by `free` and `free-slope` on the [forming sheet](../generated/forming.md).

@@ -163,7 +163,7 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
 const READS_TODO: Record<number, [name: string, todo: string]> = {
   186: [
     "Eldoa",
-    "the past of Eldoa of seed 186 changes with the read: its flow at 133 thousand years is 0.0040218 read at 3 billion years and 0.0040028 at 8, 4.7e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+    "the past of Eldoa of seed 186 changes with the read: its flow at 133 thousand years is 0.0040218 read at 3 billion years and 0.0040028 at 8, 4.7e-3 apart where 1e-4 is held: issue #344, heat.md",
   ],
 };
 
@@ -217,7 +217,7 @@ test("the past a body keeps is the same read around a companion that sheds early
 
 const WATER_LOST = {
   "seed 14, Zem":
-    "Zem of seed 14, at 0.091 AU, holds 2.1424e22 kg of water read at 3 billion years and 6.8352e20 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0068825 and 0.0069264, 6.4e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+    "Zem of seed 14, at 0.091 AU, holds 2.1424e22 kg of water read at 3 billion years and 6.8352e20 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0068825 and 0.0069264, 6.4e-3 apart where 1e-4 is held: issue #344, heat.md",
 };
 
 test("the past of a body that loses water between two reads is the same at either", async (t) => {
@@ -348,7 +348,7 @@ test("the heat and the stretch of every held moon at a time are the same whateve
   await t.test(
     "held moons that keep no past of their own",
     {
-      todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: of the caught moons of seed 62 read at 5.09 and 10 billion years, Vinoon by 6.4e10 and 1.6e10 W at 10 million years: issue #184, heat.md, Known wrong",
+      todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: of the caught moons of seed 62 read at 5.09 and 10 billion years, Vinoon by 6.4e10 and 1.6e10 W at 10 million years: issue #184, heat.md",
     },
     () => {
       for (const { label, body, eras, again, system } of held) {
@@ -403,7 +403,7 @@ test("the tide of a held moon that keeps a past of its own is the same at a time
   await t.test(
     "seed 15, Zelil",
     {
-      todo: "Zelil of seed 15, a moon of Vishar that keeps a past of its own, is kneaded by 2.9e12 W at 0.0178 billion years read at 0.5 and by 2.5e12 read at 10, 0.14 apart: issue #460, heat.md, Known wrong",
+      todo: "Zelil of seed 15, a moon of Vishar that keeps a past of its own, is kneaded by 2.9e12 W at 0.0178 billion years read at 0.5 and by 2.5e12 read at 10, 0.14 apart: issue #460, heat.md",
     },
     () => {
       for (const era of eras) {
@@ -445,7 +445,7 @@ test("a body that keeps no past of its own is warmed at a time as it was then", 
   await t.test(
     "seed 39, Vimia",
     {
-      todo: "Vimia of seed 39, a moon of Rilim kneaded with no past of its own, is warmed by the age it is read at, by 2.2e-4 of it and its stretch by 1.0e-4 at 3.16 billion years between reads at 4.30 and 10: issue #184, heat.md, Known wrong",
+      todo: "Vimia of seed 39, a moon of Rilim kneaded with no past of its own, is warmed by the age it is read at, by 2.2e-4 of it and its stretch by 1.0e-4 at 3.16 billion years between reads at 4.30 and 10: issue #184, heat.md",
     },
     () => {
       const apart = eras

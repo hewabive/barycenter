@@ -46,9 +46,3 @@ in thousand years. At 0.1 AU it is 1.5 to 2.5 times slower. Rogers and others (2
 - Small planets at the light of the Earth lie outside the grid of Rogers and others (2024), which reaches down to 600 K and 2 Earths; there the detailed form alone holds the fast one.
 - A step a quarter as long moves the gas those 12 bodies keep by 1.4 percent at most (computed here); half the step moves it by under 5 percent in the tests.
 - The books close: gas before is gas after and gas lost, and the solids do not move (tested).
-
-## Known wrong
-
-- Above 1500 K the fast form keeps less than half what the detailed one does: 0.39 times at 12 Earths and 2000 K, and none where the detailed one keeps 6.3·10^-4 of 7.3 Earths at 1750 K and 1.5·10^-4 of 12 Earths at 2300 K, from 25 to 52 percent of gas in a disk that goes in 1.6·10^5 years (computed here). Up to 1500 K it keeps 0.90 to 1.33 times as much. Issue #426.
-- Most small bodies of the module start with more gas than the detailed envelope holds in contact with their disk, so most of it leaves at once: 0.86 to 0.95 of it for the 12 bodies above (computed here). Issue #423.
-- Round stars of 0.4 Suns the loss as the disk clears takes nearly all the gas of planets of 2 to 20 Earths at 5.5 to 200 days, a share of 0.0025 left on the median of the 0.125 they hold as the gas ends, and they end as bare rock of 1.4 to 1.8 Earth radii: planets of 2 to 3 Earth radii there are a thirteenth of the 0.76 a star of Dressing and Charbonneau (2015, their table 4), and of 3 to 4 Earth radii at 0.5 to 200 days a fourteenth of their 0.097 (their table 5; computed here). Issue #463.

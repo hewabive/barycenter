@@ -16,10 +16,6 @@ Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `d
 - Krissansen-Totton and others (2021, supporting information A.2) count the water, carbon dioxide and oxygen over the rock only once its magma ocean has frozen, a simplification of theirs, and leave out the bar of nitrogen they hold fixed; here every gas weighs on the rock at every time.
 - A magma ocean holds its ground at that solidus under the air its climate bears (`heldOver`, `growth.md`).
 
-## Known wrong
-
-- Lava lies on too many bodies: more systems have a body with more than 0.02 of its ground molten than the check of rare bodies (`drawn.test.ts`) allows, a bound chosen for play. Issue #236: the module carries rocky cores to the inner edge of the gas; that this lays the lava is read, not tested.
-
 ## Left out
 
 - A lava world has no air of rock vapour: sodium and silicon monoxide are not among the gases of an air, as the air of rock vapour waits for the biosphere ([aims](../aims.md)). Issue #31.

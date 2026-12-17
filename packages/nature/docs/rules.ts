@@ -69,6 +69,10 @@ export const RULES = {
     says: "a page of docs names a body of a made system by its seed",
     mend: "state the gap by what the model is given, or name the test or pick that finds the body, and put the body in the issue",
   },
+  known: {
+    says: "a line under Known wrong names an issue",
+    mend: "give the issue the label page:<stem> of the page and take the line out; Known wrong holds only what has no issue",
+  },
   history: {
     says: "a page of docs/nature tells what was before",
     mend: "say what is now; git keeps what was",
@@ -163,6 +167,9 @@ const HISTORY = new RegExp(
   ].join("|"),
   "gi",
 );
+const KNOWN_WRONG = /^(#+) Known wrong\s*$/;
+const HEADING = /^(#+) /;
+const ISSUE = /(?<![\w/&])#\d+\b/g;
 const CHOSEN = /\bchosen for play\b/gi;
 const UNCHECKED = /\bunchecked\b/gi;
 
@@ -406,6 +413,22 @@ function unplacedWorks(pages: Page[]): Find[] {
   });
 }
 
+function knownLines(text: string): string[] {
+  let within = 0;
+  return text.split("\n").map((line) => {
+    const heading = HEADING.exec(line)?.[1].length;
+    if (heading !== undefined && (within === 0 || heading <= within)) {
+      within = KNOWN_WRONG.test(line) ? heading : 0;
+      return "";
+    }
+    return within > 0 ? line : "";
+  });
+}
+
+function issuesUnderKnown({ path, text }: Page): Find[] {
+  return findsOf({ path, text: knownLines(text).join("\n") }, ISSUE);
+}
+
 function tooLong({ path, text }: Page, { pageBytes }: Limits): Find[] {
   const bytes = Buffer.byteLength(text);
   return bytes > pageBytes ? [{ path, line: 1, says: `${bytes} bytes, over ${pageBytes}` }] : [];
@@ -474,6 +497,7 @@ export function judged(pages: Page[], known: Known, limits: Limits): Found {
       ...texts.filter(written).flatMap((page) => findsOf(page, SEEDED)),
       ...nature.flatMap((page) => findsOf(page, SEEDS_SPANNED)),
     ],
+    known: texts.filter(written).flatMap(issuesUnderKnown),
     history: nature.flatMap((page) => findsOf(page, HISTORY)),
     chosen: marks.flatMap((page) => findsOf(page, CHOSEN)),
     unchecked: marks.flatMap((page) => findsOf(page, UNCHECKED)),

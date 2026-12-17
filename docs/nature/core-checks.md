@@ -22,7 +22,3 @@ Tests: `packages/nature/test/cores.test.ts` (the published tracks, isolation, ca
 - Giants rise with the iron as 10 to 2.0 times it by Fischer and Valenti (2005), with no error, and to 1.2, 1.0 to 1.4, by Johnson and others (2010), who fit the star's mass too: counted for the cores of a disk grown together by `iron-slope` in [the sheet](../generated/forming.md), not for lone seeds, 16 at birth from 0.1 to 40 AU as NGPPS places embryos.
 - NGPPS has 300 Earths round a fifth of Suns (Emsenhuber and others 2021), in six bins of iron from −0.6 to 0.5 in 0, 0, 8, 19, 43 and 48 percent (their Fig. 26), and one embryo in 19 ends with 2 to 10 Earths; lone seeds are held to neither.
 - In NGPPS and Wright and others (2012) about 1 percent of Suns have a giant inside 0.1 AU, a share the cores of a disk grown together meet within a factor of two ([forming](forming.md), `hot`).
-
-## Known wrong
-
-- `iron-slope` lies at 2.25 on the sheet, above the 2.0 of Fischer and Valenti (2005) by 3.3 times its σ. Issue #429.

@@ -93,7 +93,7 @@ test("a body born beyond 3.5 AU with less than a quarter of water dries out unde
   await t.test(
     "seed 9, Vituon",
     {
-      todo: "Vituon of seed 9 round the Sun, 0.260 Earths at 8.88 AU, holds 0.183 of water at 525 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
+      todo: "Vituon of seed 9 round the Sun, 0.260 Earths at 8.88 AU, holds 0.183 of water at 525 K under its red giant at 11.39 billion years: issue #210, layout.md",
     },
     () => {
       const { ice, heat } = vituon.physics;
@@ -536,7 +536,7 @@ test("a system grows out of the disk of its young star", async (t) => {
   await t.test(
     "no moon of the young systems lies inside the reach at which its planet tears it",
     {
-      todo: "Eltum of seed 31 circles at 5.21e7 m inside Sutun, 5.83 Earths with 0.024 of gas, 2.56e7 m wide at 1.5 million years and 5.47e7 at 2: the radius of a gas dwarf flips between two values: issue #349, layers.md, Known wrong",
+      todo: "Eltum of seed 31 circles at 5.21e7 m inside Sutun, 5.83 Earths with 0.024 of gas, 2.56e7 m wide at 1.5 million years and 5.47e7 at 2: the radius of a gas dwarf flips between two values: issue #349, layers.md",
     },
     () => {
       assert.deepEqual(buried, []);

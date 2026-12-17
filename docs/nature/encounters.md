@@ -6,14 +6,8 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 
 ## Known wrong
 
-- Crossing giants are read at the orbits they leave, not on their path, so inner systems outlive crossings more than N-body runs allow, where a giant reaching inside them sends them mostly into the star (Mustill and others 2015, their section 4). Issue #248.
-- In the set 0 of Matsumura and others (2013, their sections 2 and 3.1), three round Jupiters at 3.8, 5 and 6.5 AU and eleven bodies at 0.1 to 3 AU, 43.6 percent stay, 52.7 are thrown out and none falls in, theirs 32.5, 13.9 and 52.0: the giants' stir throws out what falls in theirs (issue #248).
-- Orbits that cross are left (issue #182): two giants alone, or two small bodies with no small neighbour, meet only inside 2√3 Hill radii between half-axes, whatever their stretch, where Ida and others (2013) give the small their equation 52. Unlike them too, three giants or more none of which passes 1 stay, which their page 49 forbids, and giants cross from one pair due, not two.
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
-- Between crossings the tide of the star moves every planet in one jump to the time of the next, so a pair can pass through each other with no encounter, the heavier drawn in faster (issue #165).
 - Seeds stand inside a star still swollen as its gas ends, since the inner edge of the gas is drawn from the star's turn alone: as the gas ends round 0.1 Suns at 0.050 million years, the star 0.0109 AU in radius and the edge 0.0079 AU, four seeds of 0.01 Earths lie in it (computed here).
-- Crossings after the gas read none of the planetesimals the module leaves, which Ida and others (2013, their appendix A3) assume few: in zones with no giant they weigh twice the bodies on the median, and holding off the crossings of bodies they outweigh throws out 0.16 to 0.84 as many (computed here). Issue #428.
-
 ## When neighbours cross
 
 - A giant is over 30 Earths with an escape speed above its speed round the star (Ida and others 2013, their equation 51). Radii are by [layers](layers.md), a table of seven masses by seven shares of gas (`sizeOf`), solids of the Earth's iron share, 0.32, and no ice, which would move the escape speed by a twentieth (derived here).

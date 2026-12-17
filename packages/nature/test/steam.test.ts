@@ -228,7 +228,7 @@ test("hot ground under thick dry air shines out by the light its air lets in, as
 });
 
 test("ground at 300 W/m² under 1000 bar of dry carbon dioxide is that of a column of ours", {
-  todo: "it stands at 914 K where the column has 774: issue #64, warmth.md, Known wrong",
+  todo: "it stands at 914 K where the column has 774: issue #64, warmth.md",
 }, () => {
   const found = taking(300, SUN_HEAT, { "carbon dioxide": 1000 });
   near(found, 774, 0.1, "a column of ours, 300 W/m²");
@@ -299,7 +299,7 @@ test("a bar of carbon dioxide beside 10 bar of steam leaves an early Venus betwe
 });
 
 test("10 bar of carbon dioxide beside 10 bar of steam leave an early Venus between the grounds of Turbet and others' two sets of tables", {
-  todo: "it stands at 1006 K, under the 1007 of their tables of nitrogen, as it sends back 0.296 of the light where Turbet and others (2021, extended data figure 5) find 0.233: issue #374, steam-ground.md, Known wrong",
+  todo: "it stands at 1006 K, under the 1007 of their tables of nitrogen, as it sends back 0.296 of the light where Turbet and others (2021, extended data figure 5) find 0.233: issue #374, steam-ground.md",
 }, () => {
   const ground = besideCarbon(10);
   assert.ok(
@@ -458,7 +458,7 @@ test("light alone holds early Venus under steam below its solidus, as Selsis and
 });
 
 test("heat from below lifts the ground of early Venus under steam as Selsis and others find", {
-  todo: "under 100 and 270 bar of steam 1 and 10 W/m² from below lift the ground of early Venus 64 to 150 K less than their extended data figure 6a: issue #332, deep-water.md, Known wrong",
+  todo: "under 100 and 270 bar of steam 1 and 10 W/m² from below lift the ground of early Venus 64 to 150 K less than their extended data figure 6a: issue #332, deep-water.md",
 }, () => {
   const passing = (own: number): Beneath => ({ rock: 1e4, own, still: 0, stir: 0, lid: 0 });
   const read: [bars: number, flow: number, ground: number][] = [
@@ -599,7 +599,7 @@ const COLUMN_TAKES = 0.15;
 
 const BOILED_LATE: Record<string, string> = {
   "seed 57, Nonoa":
-    "Nonoa of seed 57 round a star of 2.5 Suns is ice at 0.57763 billion years and steam from 0.57985 to 0.58042 in its past read at 12, while read at 0.57927 it is already a sea world at 349 K and read at 0.58042 a snowball again: its past records its boiling and its freezing up to a step late: issue #458, steam.md, Known wrong",
+    "Nonoa of seed 57 round a star of 2.5 Suns is ice at 0.57763 billion years and steam from 0.57985 to 0.58042 in its past read at 12, while read at 0.57927 it is already a sea world at 349 K and read at 0.58042 a snowball again: its past records its boiling and its freezing up to a step late: issue #458, steam.md",
 };
 
 test("an icy world its giant star boils keeps its deep water cold", async (t) => {
@@ -750,7 +750,7 @@ test("a step of the past of a steam world is what the world read at that time is
 
 const MELTED_LATE: Record<string, string> = {
   "seed 49, Talia":
-    "Talia of seed 49 round a star of 2.5 Suns is solid at 0.64680 billion years and molten at 0.65269 in its past read at 12, while read at 0.64919, 3.5 million years before that step, it is already molten 0.34 at 1343 K: its past records the start of its melt up to a step late: issue #458, steam.md, Known wrong",
+    "Talia of seed 49 round a star of 2.5 Suns is solid at 0.64680 billion years and molten at 0.65269 in its past read at 12, while read at 0.64919, 3.5 million years before that step, it is already molten 0.34 at 1343 K: its past records the start of its melt up to a step late: issue #458, steam.md",
 };
 
 test("the ground of a world that ran away warms at each read as its star brightens and melts only late: steam-ground.md", async (t) => {

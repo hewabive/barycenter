@@ -44,10 +44,7 @@ Gate `venus` "free 3.36 oceans": 690 to 780 K, 70 to 115 bar of CO2; `solar` "Ea
 
 ## Known wrong
 
-- The carbon dioxide of an Earth now and 2.5 billion years ago hangs on `WET_STEP` by 5 and 1 percent (E1). Issue #316.
 - 0.007 of the rock of an Earth is 20 oceans (computed here), where Cowan and Abbot (2014) write both that share and a dozen oceans (W6): 1.7 times apart, within the factor of two of a lone check (`../aims.md`).
-- Europa keeps all its ice where 8 percent is measured (Ronnet and others 2017; E3). Issue #88.
-- The walk puts back at the surface all the water the mantle vents, and serpentine (`serpentine.md` O3) and crust buried (O4) take none from the sea, though part of that water leaves as hydrogen that escapes (O2, O12): over an Earth's life 0.14 to 0.65 oceans of it, against the 0.044 the walk loses to light (computed here). Issue #330.
 ## Left out
 
 - Water the core takes after it forms (the Earth may hold up to about a hundred oceans of hydrogen there, Korenaga and others 2017); how fast continents grew (E7); the heat of what falls on a growing moon (chosen for play; E3).

@@ -36,7 +36,6 @@ Tests: `packages/nature/test/winds.test.ts`, `viscous.test.ts`, `nebula.test.ts`
 ## Known wrong
 
 - The tenth is backed by hydrodynamics only round a Sun (Sellek and others 2024); round other stars it is a convention.
-- Each star sends one level of X-rays for its mass and age, where young stars spread 0.5 to 0.7 of a power of ten ([star-field](star-field.md)). Issue #110.
 - Stars over a Sun take the row of A of a Sun; the wind of the cluster does not follow the mass of the star.
 - The curve for a log g of 4.0 serves every star; Sternberg and others (2003, their section 4) find the models of Lanz and Hubeny up to 0.5 of a power of ten higher below 30 000 K. The strong winds of O stars (Hollenbach and others 1994, their sections 4 and 5) are left out.
 - The ionizing light of a young star of a Sun's kind comes from its chromosphere and the gas falling onto it, estimated at 2.5·10^41 to 10^43 photons a second and poorly measured (Alexander and others 2014, their section 3.1); the model gives its photosphere's alone, under 10^35, so a Sun's disk loses nothing to it, where their equation 4 gives 1.6·10^-10 Suns a year at 10^41.

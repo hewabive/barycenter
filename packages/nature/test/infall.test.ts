@@ -110,7 +110,7 @@ test("the tide of a Sun gives an orbit of any stretch no angular momentum", () =
 });
 
 test("the tide of a star of two Suns gives a Jupiter on an oval orbit no angular momentum past the trim of its stretch", {
-  todo: "a(1-e²) of a Jupiter laid at 0.1 AU with a stretch of 0.85 rises by 7.8e-4 before it falls into its star, as the dynamical tide rounds an orbit above a stretch of 0.835 faster than it shrinks it: issue #181, star-tides.md, Known wrong",
+  todo: "a(1-e²) of a Jupiter laid at 0.1 AU with a stretch of 0.85 rises by 7.8e-4 before it falls into its star, as the dynamical tide rounds an orbit above a stretch of 0.835 faster than it shrinks it: issue #181, star-tides.md",
 }, () => {
   const gained = gainedOf(2, jupiters(1), 0.1, 0.85);
   assert.ok(gained < girthRoomOf(0.85, 0.85), `${gained}`);
@@ -258,7 +258,7 @@ const LATE = 0.0234 * GIGAYEAR;
 
 const TORN_LATE: Record<string, string> = {
   "seed 2, Elves":
-    "Ollis, the outer moon of Sudois of seed 2, reaches 0.44 of the hold of Sudois at the eve of its fall into its red giant at 11.1429 billion years, past the 0.40 beyond which a moon is torn away, and is freed only as Sudois falls: issue #466, star-tides.md, Known wrong",
+    "Ollis, the outer moon of Sudois of seed 2, reaches 0.44 of the hold of Sudois at the eve of its fall into its red giant at 11.1429 billion years, past the 0.40 beyond which a moon is torn away, and is freed only as Sudois falls: issue #466, star-tides.md",
 };
 
 test("the moons of a planet drawn into its star are torn away or go in with it", async (t) => {

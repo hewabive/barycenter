@@ -23,7 +23,3 @@ Tests: `packages/nature/test/wind.test.ts`; gate `solar` (`rows.ts`).
 
 - `wind.test.ts`: the Moon and Charon lose nitrogen, the Moon oxygen, Ceres carbon dioxide; the Moon and Mercury keep carbon dioxide, Mercury, Mars, Ganymede, Titan, Triton and Pluto nitrogen; bounds 38 to 43, within 0.5 among the three gases.
 - Gate `solar`: Mercury, the Moon, Ganymede and Europa without air, Titan 65 to 100 K.
-
-## Known wrong
-
-- Beyond the frost line grip stands in for a missing rule: the past of those bodies is not walked and hard light takes nothing from them (E9). Issue #68.

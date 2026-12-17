@@ -66,7 +66,7 @@ test("a made system keeps a body stretched across its neighbours for three hundr
   await t.test(
     "seed 6, Sumiis",
     {
-      todo: "seed 6 loses Sumiis, 0.250 Earths stretched 0.970 from 0.349 to 22.9 AU across Keras, 1.76 Earths at 0.949 AU, which it meets after 1.80 of its turns: issue #182, layout.md, Known wrong",
+      todo: "seed 6 loses Sumiis, 0.250 Earths stretched 0.970 from 0.349 to 22.9 AU across Keras, 1.76 Earths at 0.949 AU, which it meets after 1.80 of its turns: issue #182, layout.md",
     },
     () => {
       const { losses } = trial(system, 300);

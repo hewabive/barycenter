@@ -151,7 +151,7 @@ function meltedLoses(body: Physics | undefined, label: string): void {
 
 const STEAM_KEPT: Record<string, string> = {
   "seed 2, Sudois":
-    "Sudois of seed 2 loses 2.36e22 kg of water from the most it held, where hard light lifts 3.82e22 at the least: frozen from 626 million years under 13 Pa of air 93 to 99.5 percent steam, it keeps its water: issue #470, moist-leak.md, Known wrong",
+    "Sudois of seed 2 loses 2.36e22 kg of water from the most it held, where hard light lifts 3.82e22 at the least: frozen from 626 million years under 13 Pa of air 93 to 99.5 percent steam, it keeps its water: issue #470, moist-leak.md",
 };
 
 test("a planet whose ground is as hot as its mantle gives off its carbon, keeps no gas its wind takes and loses steam as hard light lifts it: grip.md, water-loss.md", async (t) => {

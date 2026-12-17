@@ -230,6 +230,36 @@ test("what was before is found and the order of events is not", () => {
   }
 });
 
+test("a line under Known wrong names no issue, and a page names one elsewhere", () => {
+  const page = [
+    "# Air",
+    "",
+    "- Thin air is held at 0.13 (issue #12); see [air](air.md#3).",
+    "",
+    "## Known wrong",
+    "",
+    "- Thin air is too warm by 10 K. Issue #14.",
+    "  - Read at 1 bar (issues #15 and #16).",
+    "- Thick air is too cold by 3 K.",
+    "",
+    "### Kept",
+    "",
+    "- At 2 bar (#17).",
+    "",
+    "## Left out",
+    "",
+    "- Ice, issue #18.",
+  ].join("\n");
+  assert.deepEqual(
+    foundIn(page).known.map(({ line }) => line),
+    [7, 8, 8, 13],
+  );
+  assert.equal(
+    judged([{ path: "docs/generated/census.md", text: page }], KNOWN, LIMITS).known.length,
+    0,
+  );
+});
+
 test("the marks of numbers without a published origin are counted", () => {
   const { chosen, unchecked } = countsOf(
     foundIn("5 (chosen for play) and 6 (unchecked), 7 (Unchecked)"),

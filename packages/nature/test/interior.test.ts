@@ -347,7 +347,7 @@ const DWARF_READS = [-3e-6, 1e-9, 2e-6].map((offset) => offset * GIGAYEAR);
 
 const COOLED_LATE: Record<string, string> = {
   "seed 57, Zelix":
-    "Zelix of seed 57, under 1087 bar of steam, holds 784.91 K at 1 and 2000 years after its star becomes a white dwarf at 0.67651 billion years, as its light falls from 80.76 to 80.02 W/m², and is a snowball of 109 K at 10,000: issue #468, steam.md, Known wrong",
+    "Zelix of seed 57, under 1087 bar of steam, holds 784.91 K at 1 and 2000 years after its star becomes a white dwarf at 0.67651 billion years, as its light falls from 80.76 to 80.02 W/m², and is a snowball of 109 K at 10,000: issue #468, steam.md",
 };
 
 test("a steam world read just after the last step of its past cools with its white dwarf", async (t) => {

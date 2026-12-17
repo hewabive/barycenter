@@ -61,11 +61,6 @@ Elsewhere:
 - `world.test.ts` "the air of a body": pressures of the Earth and Venus within 5 percent, of Titan within 0.1 bar. Warmth of known bodies: `greenhouse.md`.
 - Else 10 percent in temperature and a factor of two in pressure (`../aims.md`). The spread for hot dry air is wide: a Venus of carbon dioxide with 50 parts in a million of water lies at 626 K in our columns, at 722 in Cmiel and others (2025) and here (E2). The convergence of T6, the heat of known bodies (E4) and the worlds under hydrogen (E5): none.
 
-## Known wrong
-
-- 10 mbar of air is a jump between two states. Issue #57.
-- Dry carbon dioxide is warmer than our columns: by 27, 42 and 30 percent under 10, 30 and 100 bar and 1000 W/m², and by 18 to 31 around four stars of 2600 to 5772 K under 1000 bar and 300 W/m² (E1), more than the 13 percent by which those columns lie below the 722 K of Cmiel and others (2025) at Venus. Todo in `steam.test.ts`: 914 K under 1000 bar and 300 W/m² round a Sun, where our column has 774. Issue #64.
-
 ## Left out
 
 - T₀ is held at its value now, as the model keeps no date of a system. It was 2.72548 K times one plus the redshift, about 7.4 K ten billion years ago (unchecked), so a far body with little rock is too cold in its past.

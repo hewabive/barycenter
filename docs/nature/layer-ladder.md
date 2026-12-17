@@ -21,8 +21,3 @@ Tests: `packages/nature/test/layouts.test.ts`, `empirical.sweep.ts`, `drawn.test
 - A zone with a giant is scattered three times in four, as at least half and more likely three quarters of systems with giants once were (Raymond and others 2010; Veras and Raymond 2012): its heaviest planet stays, each other one half the time, no belt is left and six in ten are stirred (chosen for play).
 - Neighbours keep a gap of six Hill radii of the two together at least (chosen for play), as Jupiter and Saturn keep six and a half: the outer one is made rounder, then moved outward with all beyond it, given eight to ten radii (chosen for play), up to three times the ladder (chosen for play); a planet that may not move is made lighter until it fits, or is not made.
 - `pnpm forming --layout ladder` lays it round the 4000 Sun disks of [forming](forming.md) by `ladderOf`, a Sun of 5 billion years at the centre (chosen for play), with the leans of [planes](planes.md) and no tide or later life, to the rows of [its sheet](../generated/forming-ladder.md).
-
-## Known wrong
-
-- In the process layout the zones of the layer, round a centre under 0.1 Suns or a star or a group whose heaviest star is over 5, mix the ladder with planets drawn from fits in one system, which [aims](../aims.md) keeps apart: [forming](forming.md) is not run for them. Issue #204.
-- In the empirical layout not every body is drawn from a fit: each zone keeps the belts and the brown dwarf of the ladder, which are rules of play. Issue #219.

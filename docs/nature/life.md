@@ -46,13 +46,9 @@ In [evidence](evidence/life.md).
 ## Known wrong
 
 - The rate is the same in every sea, star and time; Spiegel and Turner (2012) note it may change. A sea frozen over keeps liquid however cold and is dark however warm: ice has no thickness here; thin ice and refugia (Campbell and others 2011) are left out.
-- A step's air is made before the record's impacts: life, or oxygenic life, one ends makes its gases there, life its cyanide starts does not; record, name and look follow them; how far that moves their air is not measured. Issue #73.
 - Ultraviolet is taken at the top of the air, Rimmer and others (2018, their figure 2) at the ground under a bar of nitrogen and carbon dioxide, which their K5 of 4400 K meets: the surface opens for quiet stars to about 3650 K (the evidence).
 - Left out: the cold path of Miyakawa and others (2002), cyanide gathered by freezing, and the sulfite and phosphate the surface asks; cyanide is not followed. Every body takes the bounds Wogan and others (2023) set for the Earth.
-- Oxygen stays at some 10^-7 of today's from the onset of oxygenic life to the age, 0.8 to 2.1·10^-7 on the lone Earth of `biota.test.ts` at detail 1, 2, 4 and 8 and 0.9 to 2.9·10^-7 on the card's Earth in R0 at detail 1 and 8, as iron oxide takes most of the phosphorus of its anoxic sea (`oxygenic.md` L7; computed here): no Great Oxidation, issue #71, in [low-oxygen](low-oxygen.md).
 - Life without oxygen buries 0.42 to 0.50·10^12 mol of carbon a year before the onset (`organic.md` L4; computed here). Published burial spans 0.04 to 1.8, a net making of 2 to 9·10^13 mol a year times 0.2 to 2 percent (Kharecha and others 2005), and about 0.8 in Kasting (2013, section 4.1); the iron life of the sea, which would bury more, is left out.
-- A growing body is quiet: no heat of growth, no giant impact before the last, none before its record, where Zahnle and others (2007) find the Earth habitable 10 to 20 million years after its last at the soonest (issue #33; the evidence).
-
 ## Left out
 
 - Life in the crust but as refuge (L3), life passing between bodies, the iron life of the sea takes (Ozaki and others 2018), the phosphorus that bounds what is made, but for what it buries (`phosphorus.md` L9), ozone and the light of red dwarfs, land plants, and what life does to its ground and weathering.

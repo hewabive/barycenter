@@ -45,7 +45,3 @@ Tests: `packages/nature/test/rows.test.ts`; forming `seen-alone`, `seen-together
 ## How close is close enough
 
 - A factor of two in each bin of the published binning, as [encounters](encounters.md) (chosen for play, wide until the final calibration).
-
-## Known wrong
-
-- The layer sheet keeps the ladder's bodies under 30 Earths beyond 300 days beside giants drawn without them, which no layout lays: the empirical layout keeps of the ladder only its belts and its brown dwarf, and draws its giants to clear the dwarf alone ([layer-ladder](layer-ladder.md)). Drawn to clear the ladder's bodies, as the layer of the process layout draws them by light, the giants are pushed inside them, and the rows within fall from 13 to 6 of 19 on the Sun sheet and from 10 to 5 of 14 on the sheet of stars (computed here). Issue #228.

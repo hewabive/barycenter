@@ -654,7 +654,7 @@ test("a cooling mantle takes back half an ocean and lets the continents out of t
 });
 
 test("an Earth keeps no more land than Flament and others find with the relief and ocean of today, 0.059 3.0 billion years ago and 0.085 at 2.0", {
-  todo: "its sea rises 460 to 820 m from 2.0 to 3.0 billion years ago, where theirs rises 1450 to 1850 m in the Archean, as its mantle is too cool there: issue #77, sea.md, Known wrong",
+  todo: "its sea rises 460 to 820 m from 2.0 to 3.0 billion years ago, where theirs rises 1450 to 1850 m in the Archean, as its mantle is too cool there: issue #77, sea.md",
 }, () => {
   const { at } = cooledEarth();
   assert.ok(at(3.0).land <= 0.059, `land ${at(3.0).land} 3.0 Ga`);

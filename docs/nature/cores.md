@@ -55,7 +55,3 @@ Tests: `packages/nature/test/cores.test.ts`, `forming.test.ts` (the length of a 
 - Steps sixteen times shorter move the times of the tracks of Fortier and others and of NGPPS in [core-checks](core-checks.md) by at most 21 percent (measured here).
 - Steps eight times shorter move what the lone core of the Sun disk 3802 of [the sheet](../generated/forming.md) eats of planetesimals, its seed laid by luck 1 to 6, by at most 15 percent (tested), a bound inside those 21 percent and the factor 2 of [core-checks](core-checks.md).
 - One part in 2^52 of the star's mass changes no body, merger or capture of the Sun disks 3624, 3800, 1500 and 650 of the sheet and moves their masses and orbits by at most a millionth (tested), as each step takes its zone in closed form and its envelope to the last few bits.
-
-## Known wrong
-
-- The fast envelope misses its reference before the crossover in 8 of the 28 tested cores inside 1 AU whose tracks both reach a verdict, and past it runs to the cap where its reference steps on (issue #399; [envelopes](envelopes.md)).

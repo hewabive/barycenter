@@ -323,7 +323,7 @@ test("the fast envelope of a core runs away within 1.25 times of the detailed on
 });
 
 test("the fast envelope of a core runs away within 1.25 times of the detailed one from the stall of giant 1", {
-  todo: "it runs away 1.29 times as late from its stall: issue #399, envelopes.md, Known wrong",
+  todo: "it runs away 1.29 times as late from its stall: issue #399, envelopes.md",
 }, () => {
   const crossover = fastCrossoverOf(
     GIANT_ONE_CORE,
@@ -418,7 +418,7 @@ for (const core of INNER_CORES.missed) {
   test(
     `the fast envelope of a core of ${mass} Earths at ${core.orbit} AU round ${core.star} Suns runs away within 1.25 times of the detailed one, or neither does by the end of its disk`,
     {
-      todo: `${INNER_FAULTS[core.orbit]}, Known wrong`,
+      todo: INNER_FAULTS[core.orbit],
     },
     () => runsAwayAsDetailed(core),
   );

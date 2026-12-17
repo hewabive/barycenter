@@ -23,7 +23,5 @@ Tests: `packages/nature/test/steam.test.ts`; gate `venus`, `twins` (`rows.ts`).
 
 ## Known wrong
 
-- 10 bar of steam with 10 of carbon dioxide on an early Venus send back 0.296 of the light, where Turbet and others (2021) find 0.233, some 22 K of the ground at 1006 K (computed here). Issue #374.
 - Oxygen beside steam is taken as nitrogen, as no published column of steam with dense oxygen is known: on the free Venus rows at detail 1 after their last magma ocean, 33 to 133 bar of it beside 49 to 214 bar of steam lower the ground 13 to 67 K, the 2 oceans standing at 1138 K at 31.6 million years where without it they would stand at 1159 (computed here).
-- A body under steam keeps melt to take oxygen only inside its window (`meltUnder`), while a dry body keeps it wherever its ground stands above its solidus (`sinks.md` O8); Krissansen-Totton and others (2021, their supporting information A.8) keep a magma ocean, and return to one, while the ground stands above its solidus. After their window the ground of the free Venus rows stands at 1086 to 1223 K through 42 million years and cools after, under its wet solidus (computed here), so nothing moves yet. Issue #339.
 - The oxygen of the free Venus rows hangs on the detail of their past: 35.2 bar at detail 1 against 37.8 at 8 for 2 oceans, and 112 against 118 for 3.36 (computed here), as their melt is read at the ends of a step.

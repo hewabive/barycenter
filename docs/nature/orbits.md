@@ -18,8 +18,6 @@ Tests: `packages/nature/test/centres.test.ts`, `centres.sweep.ts`, `world.test.t
 
 ## Known wrong
 
-- A pair that chases at the rim of a dense ring springs at the first break that feeds the ring ([rings](rings.md)) and is marked neither as born with its planet nor as gathered (todo in `rings.test.ts` over the pick `chasingAtRim`). Issue #213.
-- A moon sixty degrees from another, lost when its lead passes the reach at which a moon keeps its companions, can be a body again once its planet's hold widens, as nothing keeps it lost. A test in `lasting.sweep.ts` holds that none shows in the seeds it reads, and the cause is not mended. Issue #440.
 - The number of moons at sixty degrees from a moon has no source: the sweep holds only that such moons are made (`sharing.sweep.ts`).
 
 ## Places and scales

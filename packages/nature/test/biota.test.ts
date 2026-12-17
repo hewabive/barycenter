@@ -485,7 +485,7 @@ test("oxygenic life from 3.0 billion years ago leaves the Archean air without ox
 });
 
 test("oxygenic life from 3.0 billion years ago oxidizes the air between 2.7 and 1.8 billion years ago", {
-  todo: "its low state ends only where the gas that reduces with a quarter oxygen for each iron its sea lays as oxide, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.43 to 0.57·10^12 mol of oxygen a year; gas and oxide are 4.7 to 12.5 times that from the onset to now, the oxide alone 1.1 to 2.2 times, as iron oxide takes 0.98 to 0.99 of the phosphorus its anoxic sea is sent and its life buries 0.04 to 0.05·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md, Known wrong",
+  todo: "its low state ends only where the gas that reduces with a quarter oxygen for each iron its sea lays as oxide, half its sulfur and its store weathered fall to what it buries, 1.75 the pyrite it lays and the methane that escapes, 0.43 to 0.57·10^12 mol of oxygen a year; gas and oxide are 4.7 to 12.5 times that from the onset to now, the oxide alone 1.1 to 2.2 times, as iron oxide takes 0.98 to 0.99 of the phosphorus its anoxic sea is sent and its life buries 0.04 to 0.05·10^12 mol of carbon a year: issue #71. low-oxygen.md and oxygenic.md",
 }, () => {
   const first = (lit.vent?.past ?? []).find((step) => litOxygen(step) > 1e-5 * PAL);
   assert.ok(first !== undefined, "never over 10^-5 of today's");
@@ -902,7 +902,7 @@ test("carbon is kept across air, sea, crust, the organic store and methane of an
 });
 
 test("the organic store of an Earth oxygenic from 3.0 billion years ago holds over 10^21 mol now", {
-  todo: "its life buries 0.04 to 0.05·10^12 mol of carbon a year from the onset to now, as iron oxide takes 0.98 to 0.99 of the phosphorus its anoxic sea is sent, and its store, weathered by no oxygen, holds 3.92·10^19 mol now: no Great Oxidation, issue #71. oxygenic.md, Known wrong",
+  todo: "its life buries 0.04 to 0.05·10^12 mol of carbon a year from the onset to now, as iron oxide takes 0.98 to 0.99 of the phosphorus its anoxic sea is sent, and its store, weathered by no oxygen, holds 3.92·10^19 mol now: no Great Oxidation, issue #71. oxygenic.md",
 }, () => {
   const hoards = hoardsOf(oxygenic(AGE - 3.8 * GIGAYEAR, AGE - 3.0 * GIGAYEAR));
   const now = hoards[hoards.length - 1];

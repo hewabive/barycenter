@@ -31,7 +31,3 @@ Tests: `packages/nature/test/cores.test.ts`.
 
 - In the median disk of a Sun no core of 0.1 to 30 Earths migrates outward beyond 0.46 AU from 0.01 to 2 million years: its surface falls as r to the power 1 and more, that of Liu and others as r^(-3/8). Inside, where the gas thins to its edge, some turn outward.
 - In the median disk of a Sun at a million years a lone core of up to 4 Earths is held near its inner edge, at 1.2 times r_in, where NGPPS holds up to 8 to 11 (Emsenhuber and others 2021a, their section 5.1.3 and Fig. 10): the gap takes the corotation part as e to the −K/20 (above), and without it a core of up to 16 would be held (computed here). Issue #236.
-
-## Known wrong
-
-- Near the inner edge the torque is used past the masses it was made for. Paardekooper and others (2011) take q under h³, their runs at a tenth of it (q 1.26·10⁻⁵, h 0.05); at the edge h is 0.017, where 1.6 Earths reach it. The gap there is past the runs of Kanagawa and others too, whose h is 0.03 to 0.07 (their Table 1), as the isolation mass of Bitsch and others (2018) is past theirs of the same heights. Issue #236.

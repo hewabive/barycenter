@@ -499,7 +499,7 @@ test("a moon of a planet without air whose interior holds its heat is lit by its
   await t.test(
     "moons of planets that hold their heat",
     {
-      todo: "moons of planets without air whose interior holds their heat get 0.64 to 0.88 of what their ground gives: issue #391, moons.md, Known wrong",
+      todo: "moons of planets without air whose interior holds their heat get 0.64 to 0.88 of what their ground gives: issue #391, moons.md",
     },
     () => {
       for (const example of lit) {

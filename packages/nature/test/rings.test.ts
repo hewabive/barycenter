@@ -80,7 +80,7 @@ test("a moon of a pair that chases at the rim of a ring is born with its planet 
   await t.test(
     "pairs that chase at the rim",
     {
-      todo: "a pair that chases at the rim of a dense ring springs after its planet and is marked neither as born with it nor as gathered: issue #213, rings.md and orbits.md, Known wrong",
+      todo: "a pair that chases at the rim of a dense ring springs after its planet and is marked neither as born with it nor as gathered: issue #213, rings.md and orbits.md",
     },
     () => {
       for (const example of chasing) {

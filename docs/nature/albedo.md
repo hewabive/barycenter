@@ -64,7 +64,6 @@ Elsewhere:
 
 ## Known wrong
 
-- 10 mbar is a jump between two of the states of L1. Issue #57.
 - The Solar System's Venus sends back 0.38 of its light in run R0 (row V11 of the [solar sheet](../generated/solar.md)), where its Bond albedo is 0.76 (Haus and others 2016): the run keeps 248 bar of oxygen beside 80 of carbon dioxide, and the deck of acid (L6) counts only in the share of carbon dioxide, 0.24. In the share measured, 0.965, the rule gives about 0.74 (derived here). A run that keeps no oxygen meets it.
 
 ## Left out

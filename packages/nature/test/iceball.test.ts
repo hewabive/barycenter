@@ -239,7 +239,7 @@ test("a body of much ice is flooded where its water opens in any part of the yea
 
 const THAWED_HOT = {
   "seed 586, Talith":
-    "Talith of seed 586, 0.18 Earths, frozen whole with no air at 211.7 K at 7.50 billion years, is a sea at 367.8 K under 14.1 bar at 9.45, its next step and the age it is read at, above the 330 K the test holds: issue #45, steam.md, Known wrong",
+    "Talith of seed 586, 0.18 Earths, frozen whole with no air at 211.7 K at 7.50 billion years, is a sea at 367.8 K under 14.1 bar at 9.45, its next step and the age it is read at, above the 330 K the test holds: issue #45, steam.md",
 };
 
 test("a frozen world that thaws under its runaway light opens into a sea, not into steam", async (t) => {
