@@ -1972,6 +1972,8 @@ uniform float hot;
 uniform int count;
 uniform vec4 screens[${SCREEN_ROOM}];
 uniform vec4 screenPoles[${SCREEN_ROOM}];
+uniform float wraps[${SCREEN_ROOM}];
+uniform float behind;
 uniform vec4 bubbles[${BUBBLE_ROOM}];
 uniform vec3 shine;
 uniform vec3 dust;
@@ -2126,6 +2128,7 @@ void main() {
   } else if (aside > hull.x * hull.x) {
     discard;
   }
+  float part = 1e30;
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
     vec4 screen = screens[index];
     vec4 pole = screenPoles[index];
@@ -2133,12 +2136,21 @@ void main() {
     vec3 sight = rounded(ray, pole);
     float steep = dot(sight, sight);
     float near = dot(toward, sight);
-    float inside = dot(toward, toward) - screen.w * screen.w;
+    float apart = dot(toward, toward);
+    float inside = apart - screen.w * screen.w;
     float hit = near * near - steep * inside;
     if (screen.w > 0.0 && hit > 0.0) {
       float met = (-near - sqrt(hit)) / steep;
       to = met > 0.0 ? min(to, met) : inside < 0.0 ? 0.0 : to;
     }
+    if (wraps[index] > 0.0 && apart - near * near / steep < wraps[index] * wraps[index]) {
+      part = min(part, max(-near / steep, 0.0));
+    }
+  }
+  if (behind > 0.5) {
+    from = max(from, part);
+  } else {
+    to = min(to, part);
   }
   vec2 entered = eye.xz + from * ray.xz;
   vec2 left = eye.xz + to * ray.xz;
@@ -2307,11 +2319,14 @@ void main() {
 `;
 
 export const MIST_FRAGMENT = `
+uniform mat4 projectionMatrix;
 uniform sampler2D mist;
 uniform vec2 grid;
 uniform vec2 lens;
 uniform vec4 screens[${SCREEN_ROOM}];
 uniform vec4 screenPoles[${SCREEN_ROOM}];
+uniform float wraps[${SCREEN_ROOM}];
+uniform float behind;
 varying vec2 vAt;
 ${ROUNDED}
 int metAt(vec2 at) {
@@ -2338,6 +2353,30 @@ int metAt(vec2 at) {
   return found;
 }
 
+vec3 partedAt(vec2 at) {
+  vec3 ray = normalize(vec3((2.0 * at - 1.0) * lens, -1.0));
+  float found = -1.0;
+  float first = 1e30;
+  float past = 1e30;
+  for (int index = 0; index < ${SCREEN_ROOM}; index++) {
+    vec3 middle = rounded(screens[index].xyz, screenPoles[index]);
+    vec3 sight = rounded(ray, screenPoles[index]);
+    float steep = dot(sight, sight);
+    float along = dot(middle, sight);
+    float part = max(along / steep, 0.0);
+    if (wraps[index] > 0.0 && dot(middle, middle) - along * along / steep < wraps[index] * wraps[index] && part < first) {
+      first = part;
+      past = part + screens[index].w;
+      found = float(index);
+    }
+  }
+  return vec3(found, first, past);
+}
+
+int sideAt(vec2 at) {
+  return (metAt(at) + 1) * ${SCREEN_ROOM + 1} + int(partedAt(at).x) + 1;
+}
+
 bool rimmed(vec2 at) {
   vec3 ray = normalize(vec3((2.0 * at - 1.0) * lens, -1.0));
   float slack = ${real(MIST_RIM)} * lens.y / grid.y;
@@ -2350,6 +2389,7 @@ bool rimmed(vec2 at) {
     float apart = dot(middle, middle);
     float aside = sqrt(max(apart - along * along / dot(sight, sight), 0.0));
     found = found || (screen.w > 0.0 && along > 0.0 && abs(aside - screen.w) < slack * sqrt(apart));
+    found = found || (wraps[index] > 0.0 && abs(aside - wraps[index]) < slack * sqrt(apart));
   }
   return found;
 }
@@ -2360,7 +2400,7 @@ void main() {
     vec2 cell = vAt * grid - 0.5;
     vec2 base = floor(cell);
     vec2 part = cell - base;
-    int mine = metAt(vAt);
+    int mine = sideAt(vAt);
     vec4 alike = vec4(0.0);
     float weight = 0.0;
     for (int corner = 0; corner < 4; corner++) {
@@ -2368,7 +2408,7 @@ void main() {
       vec2 at = (base + side + 0.5) / grid;
       vec2 shares = mix(1.0 - part, part, side);
       float share = shares.x * shares.y;
-      if (metAt(at) == mine) {
+      if (sideAt(at) == mine) {
         alike += share * texture2D(mist, at);
         weight += share;
       }
@@ -2379,6 +2419,9 @@ void main() {
   gl_FragColor = vec4(found.rgb * found.rgb, found.a);
   #include <colorspace_fragment>
   gl_FragColor.rgb = max(gl_FragColor.rgb + grain / 255.0 * step(1e-4, found.a + found.r + found.g + found.b), 0.0);
+  float part = behind > 0.5 ? partedAt(vAt).z : 0.0;
+  vec4 clip = projectionMatrix * vec4(normalize(vec3((2.0 * vAt - 1.0) * lens, -1.0)) * max(part, 1e-9), 1.0);
+  gl_FragDepth = part < 1e29 ? clamp(0.5 + 0.5 * clip.z / clip.w, 0.0, 1.0) : 1.0;
 }
 `;
 

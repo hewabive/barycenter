@@ -194,7 +194,9 @@ const TRACK_GONE = 5;
 const TRACK_FULL = 12;
 const TRACK_SHADE = 0.55;
 const HAZE_ORDER = 0.25;
+const HAZE_BEHIND = -0.5;
 const MIST_LAYER = 1;
+const COCOON_LAYER = 2;
 const BELT_ORDER = 0.3;
 const SWARM_HELD = [-4.5, -3.5];
 const SWARM_LEAN = 0.3;
@@ -707,14 +709,15 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
     );
     cocoon.mesh.quaternion.copy(own.mesh.quaternion);
     cocoon.mesh.renderOrder = HAZE_ORDER - 0.1;
-    cocoon.mesh.layers.set(MIST_LAYER);
+    cocoon.mesh.layers.set(COCOON_LAYER);
     world.add(cocoon.mesh);
     return { cocoon, own, reach: COCOON_REACH * inner };
   })();
   const mist = hazes.length > 0 ? createMist() : null;
   if (mist !== null) {
-    mist.mesh.renderOrder = HAZE_ORDER;
-    scene.add(mist.mesh);
+    mist.ahead.mesh.renderOrder = HAZE_ORDER;
+    mist.behind.mesh.renderOrder = HAZE_BEHIND;
+    scene.add(mist.ahead.mesh, mist.behind.mesh);
   }
   const veiled = Math.max(
     0,
@@ -1090,6 +1093,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       mist.lens.set(slope * camera.aspect, slope);
       const poleOf = ({ look }: (typeof nearest)[number]) =>
         axis.set(0, 1, 0).applyQuaternion(look.frame.getWorldQuaternion(stance));
+      mist.behind.mesh.visible = nearest.some(({ look }) => look.wrap > 0);
       mist.screens.forEach((screen, at) => {
         const found = nearest[at];
         if (found === undefined) {
@@ -1100,6 +1104,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
           poleOf(found).transformDirection(camera.matrixWorldInverse);
           mist.screenPoles[at].set(axis.x, axis.y, axis.z, 1 / found.look.flat - 1);
         }
+        mist.wraps[at] = found?.look.wrap ?? 0;
       });
       for (const haze of hazes) {
         haze.turn(shown, (2 * slope) / mist.grid.y);
@@ -1124,6 +1129,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
             poleOf(found).applyQuaternion(across);
             haze.screenPoles[at].set(axis.x, axis.y, axis.z, 1 / found.look.flat - 1);
           }
+          haze.wraps[at] = found?.look.wrap ?? 0;
         });
         haze.bubbles.forEach((bubble, at) => {
           const found = bared[at];
@@ -1365,8 +1371,19 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       const veil = renderer.getClearAlpha();
       scene.background = null;
       renderer.setClearAlpha(0);
-      renderer.setRenderTarget(mist.target);
       camera.layers.set(MIST_LAYER);
+      if (mist.behind.mesh.visible) {
+        for (const haze of hazes) {
+          haze.behind.value = 1;
+        }
+        renderer.setRenderTarget(mist.behind.target);
+        renderer.render(scene, camera);
+        for (const haze of hazes) {
+          haze.behind.value = 0;
+        }
+      }
+      camera.layers.enable(COCOON_LAYER);
+      renderer.setRenderTarget(mist.ahead.target);
       renderer.render(scene, camera);
       camera.layers.set(0);
       renderer.setRenderTarget(null);

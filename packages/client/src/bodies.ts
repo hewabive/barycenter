@@ -112,6 +112,7 @@ export interface Look {
   girth: number;
   ball: number;
   flat: number;
+  wrap: number;
   halo: number;
   screens: Vector4[];
   poles: Vector4[];
@@ -169,6 +170,8 @@ interface Storm {
 
 const SHELL_SCALE = 1.04;
 const FRINGE_SLACK = 1.001;
+const RING_SLACK = 0.02;
+const RING_ORDER = 0.2;
 const FLARE_REACH = 3;
 const LUMP_SWELL = 1.75;
 const CLOUD_TURN = 2400;
@@ -826,6 +829,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       girth,
       ball: girth,
       flat: 1,
+      wrap: 0,
       halo: girth * FLARE_REACH,
       screens,
       poles,
@@ -893,6 +897,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       girth,
       ball: girth,
       flat: 1,
+      wrap: 0,
       halo: 0,
       screens: [],
       poles: [],
@@ -1097,9 +1102,11 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     frame.add(globe);
 
     const parts: Mesh<IcosahedronGeometry | RingGeometry, ShaderMaterial>[] = [globe];
+    let aired = 0;
     if (giant !== null) {
       const edge = fringeOf(body.physics, giant.air);
       const reach = (1 + edge.top) * FRINGE_SLACK;
+      aired = reach;
       const eye = new Vector3();
       const fringe = new Mesh(
         ball,
@@ -1149,6 +1156,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         }),
       );
       shell.scale.copy(globe.scale).multiplyScalar(SHELL_SCALE);
+      aired = SHELL_SCALE;
       shell.visible = false;
       shown.push(shell);
       frame.add(shell);
@@ -1160,7 +1168,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     let opened: Cutaway | null = null;
     if (grit !== null) {
       const ring = new Mesh(
-        new RingGeometry(reach.x * 0.98, reach.y * 1.02, 128, 1).rotateX(-Math.PI / 2),
+        new RingGeometry(reach.x * (1 - RING_SLACK), reach.y * (1 + RING_SLACK), 128, 1).rotateX(
+          -Math.PI / 2,
+        ),
         new ShaderMaterial({
           vertexShader: RING_VERTEX,
           fragmentShader: RING_FRAGMENT,
@@ -1180,7 +1190,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         }),
       );
       ring.scale.setScalar(body.radius);
-      ring.renderOrder = 1;
+      ring.renderOrder = RING_ORDER;
       frame.add(ring);
       parts.push(ring);
     }
@@ -1207,6 +1217,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
           ? girth * Math.min(lump.y, lump.z, lump.w) * (1 - LUMP_SWELL * lump.x)
           : body.radius,
       flat: lump.x > 0 ? 1 : flat,
+      wrap: Math.max(aired * girth, grit === null ? 0 : reach.y * (1 + RING_SLACK) * body.radius),
       halo: 0,
       screens: [],
       poles: [],

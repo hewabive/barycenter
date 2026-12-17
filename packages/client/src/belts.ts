@@ -122,6 +122,8 @@ export interface Haze {
   lopsided: Vector4;
   screens: Vector4[];
   screenPoles: Vector4[];
+  wraps: number[];
+  behind: { value: number };
   bubbles: Vector4[];
   reach: number;
   shroud: Shroud;
@@ -132,11 +134,17 @@ export interface Haze {
   turn(tick: number, pitch: number): void;
 }
 
-export interface Mist {
+export interface Veil {
   target: WebGLRenderTarget;
   mesh: Mesh;
+}
+
+export interface Mist {
+  ahead: Veil;
+  behind: Veil;
   screens: Vector4[];
   screenPoles: Vector4[];
+  wraps: number[];
   lens: Vector2;
   grid: Vector2;
   fit(width: number, height: number): void;
@@ -398,6 +406,8 @@ export function createHaze(
   const eye = new Vector3();
   const screens = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 0, 0, 0));
   const screenPoles = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 1, 0, 0));
+  const wraps = Array.from({ length: SCREEN_ROOM }, () => 0);
+  const behind = { value: 0 };
   const bubbles = Array.from({ length: BUBBLE_ROOM }, () => new Vector4(0, 0, 0, 0));
   const wide = profile.outer / Math.cos(Math.PI / HAZE_SIDES);
   const { lane, disk } = layers[0];
@@ -457,6 +467,8 @@ export function createHaze(
         },
         screens: { value: screens },
         screenPoles: { value: screenPoles },
+        wraps: { value: wraps },
+        behind,
         bubbles: { value: bubbles },
         shine: { value: lamp.shine },
         dust: { value: new Color(DUST) },
@@ -487,6 +499,8 @@ export function createHaze(
     lopsided,
     screens,
     screenPoles,
+    wraps,
+    behind,
     bubbles,
     reach: Math.hypot(wide, shade.top),
     shroud: { lanes: tables, span, hull, eye },
@@ -515,9 +529,9 @@ export function createHaze(
 }
 
 export function createMist(): Mist {
-  const target = new WebGLRenderTarget(1, 1, { depthBuffer: false });
   const screens = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 0, 0, 0));
   const screenPoles = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 1, 0, 0));
+  const wraps = Array.from({ length: SCREEN_ROOM }, () => 0);
   const lens = new Vector2(1, 1);
   const grid = new Vector2(1, 1);
   const geometry = new BufferGeometry();
@@ -525,36 +539,46 @@ export function createMist(): Mist {
     "position",
     new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3),
   );
-  const mesh = new Mesh(
-    geometry,
-    new ShaderMaterial({
-      vertexShader: MIST_VERTEX,
-      fragmentShader: MIST_FRAGMENT,
-      uniforms: {
-        mist: { value: target.texture },
-        grid: { value: grid },
-        lens: { value: lens },
-        screens: { value: screens },
-        screenPoles: { value: screenPoles },
-      },
-      transparent: true,
-      premultipliedAlpha: true,
-      depthTest: false,
-      depthWrite: false,
-    }),
-  );
-  mesh.frustumCulled = false;
+  const veil = (behind: boolean): Veil => {
+    const target = new WebGLRenderTarget(1, 1, { depthBuffer: false });
+    const mesh = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        vertexShader: MIST_VERTEX,
+        fragmentShader: MIST_FRAGMENT,
+        uniforms: {
+          mist: { value: target.texture },
+          grid: { value: grid },
+          lens: { value: lens },
+          screens: { value: screens },
+          screenPoles: { value: screenPoles },
+          wraps: { value: wraps },
+          behind: { value: behind ? 1 : 0 },
+        },
+        transparent: true,
+        premultipliedAlpha: true,
+        depthTest: behind,
+        depthWrite: false,
+      }),
+    );
+    mesh.frustumCulled = false;
+    return { target, mesh };
+  };
+  const ahead = veil(false);
+  const behind = veil(true);
   return {
-    target,
-    mesh,
+    ahead,
+    behind,
     screens,
     screenPoles,
+    wraps,
     lens,
     grid,
     fit(width, height) {
       const wide = Math.max(1, Math.ceil(width / MIST_PIXELS));
       const high = Math.max(1, Math.ceil(height / MIST_PIXELS));
-      target.setSize(wide, high);
+      ahead.target.setSize(wide, high);
+      behind.target.setSize(wide, high);
       grid.set(wide, high);
     },
   };
