@@ -159,6 +159,10 @@ export function familyOf(physics: Physics): Family {
   return physics.mass >= STAR_LEAST ? "star" : wrapped(physics) ? "fluid" : "solid";
 }
 
+export function shiningOf(physics: Physics): number {
+  return physics.radiant ?? physics.heat;
+}
+
 export function emberOf(kelvin: number, tinge = 0): [number, number, number] {
   const shone = (wave: number, heat: number) => wave ** -5 / (Math.exp(WIEN / (wave * heat)) - 1);
   const hue = Math.max(EMBER_HUE[0], Math.min(EMBER_HUE[1] * kelvin, EMBER_HUE[2]));

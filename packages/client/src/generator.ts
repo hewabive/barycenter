@@ -100,6 +100,7 @@ import {
   livelyOf,
   recipeOf,
   SHADOW,
+  shiningOf,
   shownOf,
 } from "./looks.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
@@ -761,7 +762,7 @@ function factsOf(body: Body): Fact[] {
     ({ radius }, index, layers) =>
       radius - (layers[index - 1]?.radius ?? 0) >= THIN_SHELL * physics.radius,
   );
-  const glow = (LUMENS * seenGlow(physics.heat)) / Math.PI;
+  const glow = (LUMENS * seenGlow(shiningOf(physics))) / Math.PI;
   const warmer = physics.light > 0 ? 1 - lightAt(sun.physics.glow, reach) / physics.light : 0;
   const sway = swayOf(system, body.id);
   const { shared } = body;

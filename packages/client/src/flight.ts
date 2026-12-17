@@ -52,6 +52,7 @@ import { CRAFT_REACH, createCraft } from "./craft.ts";
 import { button, el, required, write } from "./dom.ts";
 import { type Glyph, glyph } from "./glyphs.ts";
 import { createLever } from "./lever.ts";
+import { shiningOf } from "./looks.ts";
 import { BALL_SIZE, type Bearing, createNavball } from "./navball.ts";
 import {
   dayOf,
@@ -328,7 +329,7 @@ const footed = (crust: Crust): Crust => ({
 const fly = createFlyer(rails, footed(lander.crust));
 const at = new Float64Array(3 * rails.count);
 const speed = new Float64Array(3 * rails.count);
-const candles = bodies.map(({ physics }) => seenGlow(physics.heat) * physics.radius ** 2);
+const candles = bodies.map((body) => seenGlow(shiningOf(body.physics)) * body.physics.radius ** 2);
 
 const engine = { thrust: 1e5, exhaust: 4500, dry: 4000, tank: 16000, endless: false };
 const held = { x: 1, y: 0, z: 0 };

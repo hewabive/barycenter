@@ -70,6 +70,7 @@ import {
   SHADOW,
   SUN_CELLS,
   seasonOf,
+  shiningOf,
   skinOf,
   spansOf,
   WAVES,
@@ -698,7 +699,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     if (familyOf(source.physics) === "star") {
       return new Color(flameOf(source).tint).lerp(new Color(0xffffff), SHINE_PALE);
     }
-    const [red, green, blue] = emberOf(source.physics.heat);
+    const [red, green, blue] = emberOf(shiningOf(source.physics));
     return new Color(red, green, blue).lerp(new Color(0xffffff), DIM_PALE);
   };
 
