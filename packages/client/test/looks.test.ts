@@ -10,7 +10,7 @@ import {
   SUN_MASS,
   surveySystem,
 } from "@barycenter/nature";
-import { examplesOf } from "../../nature/test/examples.ts";
+import { examplesOf, todosOn } from "../../nature/test/examples.ts";
 import {
   cellsOf,
   depthsOf,
@@ -132,8 +132,13 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
   assert.deepEqual(spansOf([-0.5, 0.4]), [-0.5, 0.4, 3, 3]);
   assert.deepEqual(spansOf([]), [3, 3, 3, 3]);
   assert.deepEqual(spansOf([-1, -0.9, -0.1, 0.1, 0.9, 1]), [-9, -0.9, 0.9, 9]);
-  for (const { body, label } of examplesOf("polarCapped")) {
-    await t.test(label, { todo: THAWED_ON_NO_LAND[label] }, () => {
+  const polar = examplesOf("polarCapped");
+  const thawedOnNoLand = todosOn(
+    polar.map(({ label }) => label),
+    THAWED_ON_NO_LAND,
+  );
+  for (const { body, label } of polar) {
+    await t.test(label, { todo: thawedOnNoLand(label) }, () => {
       const capped = rimeOf(body.physics);
       assert.equal(capped.facing, false, label);
       assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9, label);

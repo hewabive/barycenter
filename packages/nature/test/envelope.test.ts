@@ -405,6 +405,14 @@ test("the fast envelope of a core inside 1 AU runs away within 1.25 times of the
   }
 });
 
+test("each core inside 1 AU whose fast envelope misses names its fault", () => {
+  const orbits = (list: number[]) => [...list].sort((one, two) => one - two);
+  assert.deepEqual(
+    orbits(INNER_CORES.missed.map(({ orbit }) => orbit)),
+    orbits(Object.keys(INNER_FAULTS).map(Number)),
+  );
+});
+
 for (const core of INNER_CORES.missed) {
   const mass = core.core[core.core.length - 1][1];
   test(

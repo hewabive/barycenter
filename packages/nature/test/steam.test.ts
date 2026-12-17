@@ -43,7 +43,7 @@ import {
 } from "../src/steam.ts";
 import { GASES, type Gas, type Surface } from "../src/types.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS, steamStepOf } from "./picks.ts";
 
 const BAR = 1e5;
@@ -600,8 +600,13 @@ const BOILED_LATE: Record<string, string> = {
 
 test("an icy world its giant star boils keeps its deep water cold", async (t) => {
   const { star } = PICKS.bigBoiled.plan;
-  for (const { seed, name, body, moments, label } of examplesOf("bigBoiled")) {
-    await t.test(label, { todo: BOILED_LATE[label] }, () => {
+  const boiledLate = examplesOf("bigBoiled");
+  const boiledLateOf = todosOn(
+    boiledLate.map(({ label }) => label),
+    BOILED_LATE,
+  );
+  for (const { seed, name, body, moments, label } of boiledLate) {
+    await t.test(label, { todo: boiledLateOf(label) }, () => {
       const [boiled, steaming, frozen] = moments;
       const oltulAt = (age: number) => {
         const system = sketchSystem(seed, { star, age });
@@ -727,8 +732,13 @@ const MELTED_LATE: Record<string, string> = {
 
 test("the ground of a world that ran away warms at each read as its star brightens and melts only late: steam-ground.md", async (t) => {
   const { star } = PICKS.bigMelting.plan;
-  for (const { seed, name, moments, label } of examplesOf("bigMelting")) {
-    await t.test(label, { todo: MELTED_LATE[label] }, () => {
+  const melting = examplesOf("bigMelting");
+  const meltedLate = todosOn(
+    melting.map(({ label }) => label),
+    MELTED_LATE,
+  );
+  for (const { seed, name, moments, label } of melting) {
+    await t.test(label, { todo: meltedLate(label) }, () => {
       const [from] = moments;
       const ages = [0, 0.001, 0.002, 0.003, 0.0035].map((after) => from + after * GIGAYEAR);
       const grounds = ages.map((age) => {

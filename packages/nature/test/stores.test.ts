@@ -20,7 +20,7 @@ import {
 } from "../src/physics.ts";
 import { sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
-import { GASES, type Gas, type Store } from "../src/types.ts";
+import { type Body, GASES, type Gas, type Store } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
@@ -573,6 +573,8 @@ const RICH_AIR =
   "Tashan of seed 203, 4.06 Earths at 1.55 AU round Tanol, 0.49 Suns, at 99.2 K under 2.65 bar of air, 0.99 of it nitrogen, holds 25.2 times the nitrogen of its sea in its air: issue #445, caps.md, Known wrong";
 
 test("the air over a sea of nitrogen holds less than twenty times the nitrogen of the sea", async (t) => {
+  const seaOf = ({ physics }: Body) =>
+    physics.bands?.stores.find(({ gas, phase }) => gas === "nitrogen" && phase === "liquid");
   const tashan = sketched(203, { star: null }).bodies.find(({ name }) => name === "Tashan");
   assert.ok(tashan !== undefined);
   const seas = [
@@ -580,10 +582,10 @@ test("the air over a sea of nitrogen holds less than twenty times the nitrogen o
     { body: tashan, label: "seed 203, Tashan", todo: RICH_AIR },
   ];
   for (const { body, label: name, todo } of seas) {
+    const sea = seaOf(body);
+    assert.ok(sea !== undefined, `${name} holds a sea of nitrogen`);
     await t.test(name, { todo }, () => {
-      const { bands, gases, air } = body.physics;
-      const sea = bands?.stores.find((store) => store.gas === "nitrogen");
-      assert.ok(sea !== undefined, name);
+      const { gases, air } = body.physics;
       const aloft = (gases[GASES.indexOf("nitrogen")] ?? 0) * air;
       assert.ok(aloft < sea.column * 20, `${name}: ${aloft / sea.column}`);
     });

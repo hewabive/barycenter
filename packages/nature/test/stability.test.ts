@@ -52,11 +52,27 @@ test("made systems keep their bodies for three hundred turns when all pull on al
   }
 });
 
-test("a made system keeps a body stretched across its neighbours for three hundred turns", {
-  todo: "seed 6 loses Sumiis, 0.250 Earths stretched 0.970 from 0.349 to 22.9 AU across Keras, 1.76 Earths at 0.949 AU, which it meets after 1.80 of its turns: issue #182, layout.md, Known wrong",
-}, () => {
-  const { losses } = trial(surveyed(6, { star: null }), 300);
-  assert.deepEqual(losses, []);
+test("a made system keeps a body stretched across its neighbours for three hundred turns", async (t) => {
+  const system = surveyed(6, { star: null });
+  const [sumiis, keras] = ["Sumiis", "Keras"].map((name) =>
+    system.bodies.find((body) => body.name === name),
+  );
+  assert.ok(sumiis !== undefined && keras !== undefined);
+  const { orbit, stretch } = sumiis.physics;
+  assert.ok(
+    orbit * (1 - stretch) < keras.physics.orbit && orbit * (1 + stretch) > keras.physics.orbit,
+    "Sumiis of seed 6 is stretched across Keras",
+  );
+  await t.test(
+    "seed 6, Sumiis",
+    {
+      todo: "seed 6 loses Sumiis, 0.250 Earths stretched 0.970 from 0.349 to 22.9 AU across Keras, 1.76 Earths at 0.949 AU, which it meets after 1.80 of its turns: issue #182, layout.md, Known wrong",
+    },
+    () => {
+      const { losses } = trial(system, 300);
+      assert.deepEqual(losses, []);
+    },
+  );
 });
 
 const UP = { x: 0, y: 0, z: 1 };

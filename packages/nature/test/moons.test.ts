@@ -423,14 +423,29 @@ test("a moon of a planet without air is lit by its planet's ground", () => {
   }
 });
 
-test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", {
-  todo: "moons of planets without air whose interior holds their heat get 0.64 to 0.88 of what their ground gives: issue #391, moons.md, Known wrong",
-}, () => {
+test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", async (t) => {
   const held = examplesOf("airlessLit").filter(({ label }) => HELD_LIT.includes(label));
-  for (const example of [...examplesOf("innerLit"), ...held]) {
-    const { label } = example;
-    const { host, share, gets, slack } = litOf(example);
-    const ground = givenOff(host.heat) * share;
-    assert.ok(Math.abs(gets - ground) <= slack + 1e-4 * ground, `${label} ${gets} for ${ground}`);
-  }
+  assert.deepEqual(
+    held.map(({ label }) => label),
+    HELD_LIT,
+    "the moons of planets without air that hold their heat are among the airless lit",
+  );
+  const lit = [...examplesOf("innerLit"), ...held];
+  await t.test(
+    "moons of planets that hold their heat",
+    {
+      todo: "moons of planets without air whose interior holds their heat get 0.64 to 0.88 of what their ground gives: issue #391, moons.md, Known wrong",
+    },
+    () => {
+      for (const example of lit) {
+        const { label } = example;
+        const { host, share, gets, slack } = litOf(example);
+        const ground = givenOff(host.heat) * share;
+        assert.ok(
+          Math.abs(gets - ground) <= slack + 1e-4 * ground,
+          `${label} ${gets} for ${ground}`,
+        );
+      }
+    },
+  );
 });

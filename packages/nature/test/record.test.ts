@@ -38,7 +38,7 @@ import { sweptOf, swung } from "../src/swings.ts";
 import { recordFor } from "../src/system.ts";
 import { type Body, GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { pairedOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
@@ -384,13 +384,17 @@ test("a body is shown with the day its record gives at its age, the day its clim
   assert.ok(moved > 40, `${moved} turn otherwise than at birth`);
 });
 
-const heldDaysOf = (seed: number, name: string) => {
+const heldOf = (seed: number, name: string) => {
   const system = sketched(seed, { star: null, age: 5e7 * YEAR });
   const record = recordFor(system, name);
   assert.ok(record !== null, `seed ${seed}, ${name}`);
-  const held = record.legs.find(({ what }) => what === "held")?.from ?? 0;
-  return [held * (1 - 1e-9), held].map((time) => skyAt(record, time, YEAR).day);
+  const held = record.legs.find(({ what }) => what === "held")?.from;
+  assert.ok(held !== undefined, `seed ${seed}, ${name} is held by its star`);
+  return { record, held, mass: system.bodies.find((body) => body.name === name)?.physics.mass };
 };
+
+const heldDaysOf = ({ record, held }: ReturnType<typeof heldOf>) =>
+  [held * (1 - 1e-9), held].map((time) => skyAt(record, time, YEAR).day);
 
 test("the day of a planet runs into the day its star holds it at, but for a heavy moon", () => {
   let joined = 0;
@@ -443,18 +447,33 @@ test("no record holds a planet after its star has swallowed it", () => {
   assert.ok(swallowed > 0);
 });
 
-test("the day of a planet still growing slows toward the day its star holds it at", {
-  todo: "Talir of seed 60, read at 50 million years, keeps a day of 0.363 days to its hold at 0.093 million years, then 7.14: issue #203, star-tides.md, Known wrong",
-}, () => {
-  const [eve, then] = heldDaysOf(60, "Talir");
-  assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
+test("the day of a planet still growing slows toward the day its star holds it at", async (t) => {
+  const held = heldOf(60, "Talir");
+  await t.test(
+    "seed 60, Talir",
+    {
+      todo: "Talir of seed 60, read at 50 million years, keeps a day of 0.363 days to its hold at 0.093 million years, then 7.14: issue #203, star-tides.md, Known wrong",
+    },
+    () => {
+      const [eve, then] = heldDaysOf(held);
+      assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
+    },
+  );
 });
 
-test("the day of a planet of more than an Earth still growing slows toward the day its star holds it at", {
-  todo: "Mor of seed 104, 1.79 Earths still growing when read at 50 million years, keeps a day of 0.138 days to its hold at 73.26 million years, then 25.2: issue #203, star-tides.md, Known wrong",
-}, () => {
-  const [eve, then] = heldDaysOf(104, "Mor");
-  assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
+test("the day of a planet of more than an Earth still growing slows toward the day its star holds it at", async (t) => {
+  const held = heldOf(104, "Mor");
+  assert.ok((held.mass ?? 0) > EARTH_MASS, `seed 104, Mor of ${held.mass}`);
+  await t.test(
+    "seed 104, Mor",
+    {
+      todo: "Mor of seed 104, 1.79 Earths still growing when read at 50 million years, keeps a day of 0.138 days to its hold at 73.26 million years, then 25.2: issue #203, star-tides.md, Known wrong",
+    },
+    () => {
+      const [eve, then] = heldDaysOf(held);
+      assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
+    },
+  );
 });
 
 test("each step of a climate reads the day of its time", () => {
@@ -602,8 +621,13 @@ const TORN_LIGHT: Record<string, string> = {
 };
 
 test("a moon torn from its planet has in its record the starlight of its body", async (t) => {
-  for (const { moon, record, label } of tornMoons()) {
-    await t.test(label, { todo: TORN_LIGHT[label] }, () => {
+  const torn = tornMoons();
+  const tornLight = todosOn(
+    torn.map(({ label }) => label),
+    TORN_LIGHT,
+  );
+  for (const { moon, record, label } of torn) {
+    await t.test(label, { todo: tornLight(label) }, () => {
       const read = starlightAt(record, moon.physics.age);
       assert.ok(
         close(read, moon.physics.light, 1e-3),
@@ -751,8 +775,13 @@ const GAINED_LITTLE: Record<string, string> = {
 };
 
 test("the cycles of a planet reach its moons along their past, swinging through the stretch it was laid with: planes.md, as the cycles keep the root of one less the stretch squared times the cosine of the lean", async (t) => {
-  for (const { system, body: hanos, label } of examplesOf("bigCycledMoons")) {
-    await t.test(label, { todo: GAINED_LITTLE[label] }, () => {
+  const cycledMoons = examplesOf("bigCycledMoons");
+  const gainedLittle = todosOn(
+    cycledMoons.map(({ label }) => label),
+    GAINED_LITTLE,
+  );
+  for (const { system, body: hanos, label } of cycledMoons) {
+    await t.test(label, { todo: gainedLittle(label) }, () => {
       assert.ok(hanos.slanted?.by === "cycles");
       const { age, stretch, light } = hanos.physics;
       const record = recordFor(system, hanos.name);

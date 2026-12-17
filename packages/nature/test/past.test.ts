@@ -4,7 +4,7 @@ import { warmthOf } from "../src/heat.ts";
 import { GIGAYEAR, starborn } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
 import type { Surface } from "../src/types.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
@@ -160,14 +160,29 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
   return struckBodies;
 };
 
-const READS_TODO: Record<number, string> = {
-  186: "the past of Eldoa of seed 186 changes with the read: its flow at 133 thousand years is 0.0040218 read at 3 billion years and 0.0040028 at 8, 4.7e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+const READS_TODO: Record<number, [name: string, todo: string]> = {
+  186: [
+    "Eldoa",
+    "the past of Eldoa of seed 186 changes with the read: its flow at 133 thousand years is 0.0040218 read at 3 billion years and 0.0040028 at 8, 4.7e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+  ],
 };
 
 test("the past a body keeps, with its bands of climate, is the same at whatever age its system is read", async (t) => {
   let struckBodies = 0;
+  const seeds = READS.map(([seed]) => seed);
+  for (const seed of Object.keys(READS_TODO).map(Number)) {
+    assert.ok(seeds.includes(seed), `seed ${seed} has a todo and is no entry: verify.md`);
+  }
   for (const reads of READS) {
-    await t.test(`seed ${reads[0]}, ${reads[2]}`, { todo: READS_TODO[reads[0]] }, () => {
+    const [seed, ages, what] = reads;
+    const owed = READS_TODO[seed];
+    for (const age of owed === undefined ? [] : ages) {
+      const { bodies } = sketched(seed, { star: null, age: age * GIGAYEAR });
+      const body = bodies.find(({ name }) => name === owed[0]);
+      const past = body?.physics.vent?.past ?? [];
+      assert.ok(past.length > 1, `seed ${seed}, ${owed[0]} keeps a past read at ${age}`);
+    }
+    await t.test(`seed ${seed}, ${what}`, { todo: owed?.[1] }, () => {
       struckBodies += readsAlike(reads);
     });
   }
@@ -200,13 +215,23 @@ test("the past a body keeps is the same read around a companion that sheds early
   }
 });
 
-test("the past of a body that loses water between two reads is the same at either", {
-  todo: "Notuon of seed 186, at 0.180 AU, holds 2.3365e22 kg of water read at 3 billion years and 6.2315e20 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0037446 and 0.0037556, 2.9e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
-}, () => {
-  const [first, later] = [3, 8].map((age) => sketched(186, { star: null, age: age * GIGAYEAR }));
-  const notuon = first.bodies.find((body) => body.name === "Notuon");
-  assert.ok(notuon !== undefined);
-  assert.ok(pastHeld("186, Notuon", notuon, [later]) > 0);
+const WATER_LOST = {
+  "seed 14, Zem":
+    "Zem of seed 14, at 0.091 AU, holds 2.1424e22 kg of water read at 3 billion years and 6.8352e20 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0068825 and 0.0069264, 6.4e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+};
+
+test("the past of a body that loses water between two reads is the same at either", async (t) => {
+  const losing = examplesOf("waterLost");
+  const todoOf = todosOn(
+    losing.map(({ label }) => label),
+    WATER_LOST,
+  );
+  for (const { seed, label, body } of losing) {
+    const later = sketched(seed, { star: null, age: 8 * GIGAYEAR });
+    await t.test(label, { todo: todoOf(label) }, () => {
+      assert.ok(pastHeld(label, body, [later]) > 0);
+    });
+  }
 });
 
 test("a moon a ring gathered has no past from before it was gathered", () => {
@@ -267,11 +292,17 @@ const HEATED: [seed: number, what: string][] = [
   [8, "a moon its planet kneads, with no past of its own"],
 ];
 
-test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", {
-  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: of the caught moons of seed 62 read at 5.09 and 10 billion years, Vinoon by 6.4e10 and 1.6e10 W at 10 million years: issue #184, heat.md, Known wrong",
-}, () => {
+test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", async (t) => {
+  type Read = ReturnType<typeof sketched>;
+  type Era = NonNullable<ReturnType<typeof warmthOf>>["past"][number];
+  const held: {
+    label: string;
+    body: Read["bodies"][number];
+    eras: Era[];
+    again: Read["bodies"][number];
+    system: Read;
+  }[] = [];
   let moons = 0;
-  let steps = 0;
   for (const [seed, what] of HEATED) {
     const own = sketched(seed, { star: null }).bodies[0].physics.age;
     for (const time of [own, 0.5 * GIGAYEAR]) {
@@ -288,7 +319,9 @@ test("the heat and the stretch of every held moon at a time are the same whateve
           continue;
         }
         const label = `${seed}, ${what}: ${body.name} read at ${time / GIGAYEAR}`;
-        const past = warmthOf(body.physics, now.bodies[body.parent].physics)?.past ?? [];
+        const eras = (warmthOf(body.physics, now.bodies[body.parent].physics)?.past ?? []).filter(
+          (era) => era.time < time * (1 - 1e-9),
+        );
         for (const system of later) {
           const again = system.bodies.find((other) => other.name === body.name);
           if (
@@ -299,44 +332,58 @@ test("the heat and the stretch of every held moon at a time are the same whateve
           ) {
             continue;
           }
-          const kept = again.physics.pulls ?? [];
-          assert.deepEqual(
-            kept.slice(0, pulls.length).map(({ ground, ...pull }) => pull),
-            pulls.map(({ ground, ...pull }) => pull),
-            `${label}: its tidal past`,
-          );
-          pulls.forEach((pull, at) => {
-            const ground = kept[at]?.ground;
-            assert.ok(
-              pull.ground === ground || (pull.ground !== undefined && ground !== undefined),
-              `${label}: ground`,
-            );
-          });
-          const then = warmthOf(again.physics, system.bodies[again.parent].physics)?.past ?? [];
-          for (const era of past.filter((era) => era.time < time * (1 - 1e-9))) {
-            const same = then.find((other) => other.time === era.time);
-            assert.ok(same !== undefined, `${label}: ${era.time / GIGAYEAR} missing`);
-            const spent = Math.max(same.tide, era.tide) < WATT;
-            const heated = spent || close(same.tide, era.tide);
-            const stretched =
-              (spent && Math.max(same.stretch, era.stretch) < ROUND) ||
-              close(same.stretch, era.stretch);
-            const told = `heat ${same.tide} ${era.tide}, stretch ${same.stretch} ${era.stretch}`;
-            assert.ok(heated && stretched, `${label}: ${told}`);
-            steps += 1;
-          }
+          held.push({ label, body, eras, again, system });
         }
         moons += 1;
       }
     }
   }
+  const steps = held.reduce((sum, { eras }) => sum + eras.length, 0);
   assert.ok(moons > 30, `${moons} moons`);
   assert.ok(steps > 1000, `${steps} steps`);
+  assert.ok(
+    held.some(({ label }) => label.startsWith("62, ") && label.includes(": Vinoon read at")),
+    "Vinoon of seed 62 is a held moon read again",
+  );
+  await t.test(
+    "held moons that keep no past of their own",
+    {
+      todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: of the caught moons of seed 62 read at 5.09 and 10 billion years, Vinoon by 6.4e10 and 1.6e10 W at 10 million years: issue #184, heat.md, Known wrong",
+    },
+    () => {
+      for (const { label, body, eras, again, system } of held) {
+        const { pulls = [] } = body.physics;
+        const kept = again.physics.pulls ?? [];
+        assert.deepEqual(
+          kept.slice(0, pulls.length).map(({ ground, ...pull }) => pull),
+          pulls.map(({ ground, ...pull }) => pull),
+          `${label}: its tidal past`,
+        );
+        pulls.forEach((pull, at) => {
+          const ground = kept[at]?.ground;
+          assert.ok(
+            pull.ground === ground || (pull.ground !== undefined && ground !== undefined),
+            `${label}: ground`,
+          );
+        });
+        const then = warmthOf(again.physics, system.bodies[again.parent ?? 0].physics)?.past ?? [];
+        for (const era of eras) {
+          const same = then.find((other) => other.time === era.time);
+          assert.ok(same !== undefined, `${label}: ${era.time / GIGAYEAR} missing`);
+          const spent = Math.max(same.tide, era.tide) < WATT;
+          const heated = spent || close(same.tide, era.tide);
+          const stretched =
+            (spent && Math.max(same.stretch, era.stretch) < ROUND) ||
+            close(same.stretch, era.stretch);
+          const told = `heat ${same.tide} ${era.tide}, stretch ${same.stretch} ${era.stretch}`;
+          assert.ok(heated && stretched, `${label}: ${told}`);
+        }
+      }
+    },
+  );
 });
 
-test("the tide of a held moon that keeps a past of its own is the same at a time whatever age its system is read at", {
-  todo: "Zelil of seed 15, a moon of Vishar that keeps a past of its own, is kneaded by 2.9e12 W at 0.0178 billion years read at 0.5 and by 2.5e12 read at 10, 0.14 apart: issue #460, heat.md, Known wrong",
-}, () => {
+test("the tide of a held moon that keeps a past of its own is the same at a time whatever age its system is read at", async (t) => {
   const [now, later] = [0.5 * GIGAYEAR, 10 * GIGAYEAR].map((age) =>
     sketched(15, { star: null, age }),
   );
@@ -344,26 +391,38 @@ test("the tide of a held moon that keeps a past of its own is the same at a time
     system.bodies.find((body) => body.name === "Zelil"),
   );
   assert.ok(zelil?.parent != null && again?.parent != null);
-  const past = warmthOf(zelil.physics, now.bodies[zelil.parent].physics)?.past ?? [];
-  const then = warmthOf(again.physics, later.bodies[again.parent].physics)?.past ?? [];
+  const hosts = [now.bodies[zelil.parent], later.bodies[again.parent]];
+  assert.ok(
+    hosts.every(({ name }) => name === "Vishar") && (zelil.physics.vent?.past.length ?? 0) > 1,
+    "Zelil of seed 15 is a moon of Vishar that keeps a past of its own",
+  );
+  const past = warmthOf(zelil.physics, hosts[0].physics)?.past ?? [];
+  const then = warmthOf(again.physics, hosts[1].physics)?.past ?? [];
   const eras = past.filter((era) => era.time < 0.5 * GIGAYEAR * (1 - 1e-9));
   assert.ok(eras.length > 0);
-  for (const era of eras) {
-    const same = then.find((other) => other.time === era.time);
-    assert.ok(same !== undefined, `${era.time / GIGAYEAR} missing`);
-    const spent = Math.max(same.tide, era.tide) < WATT;
-    const stretched =
-      (spent && Math.max(same.stretch, era.stretch) < ROUND) || close(same.stretch, era.stretch);
-    assert.ok(
-      (spent || close(same.tide, era.tide)) && stretched,
-      `${era.time / GIGAYEAR}: ${same.tide} ${era.tide}, ${same.stretch} ${era.stretch}`,
-    );
-  }
+  await t.test(
+    "seed 15, Zelil",
+    {
+      todo: "Zelil of seed 15, a moon of Vishar that keeps a past of its own, is kneaded by 2.9e12 W at 0.0178 billion years read at 0.5 and by 2.5e12 read at 10, 0.14 apart: issue #460, heat.md, Known wrong",
+    },
+    () => {
+      for (const era of eras) {
+        const same = then.find((other) => other.time === era.time);
+        assert.ok(same !== undefined, `${era.time / GIGAYEAR} missing`);
+        const spent = Math.max(same.tide, era.tide) < WATT;
+        const stretched =
+          (spent && Math.max(same.stretch, era.stretch) < ROUND) ||
+          close(same.stretch, era.stretch);
+        assert.ok(
+          (spent || close(same.tide, era.tide)) && stretched,
+          `${era.time / GIGAYEAR}: ${same.tide} ${era.tide}, ${same.stretch} ${era.stretch}`,
+        );
+      }
+    },
+  );
 });
 
-test("a body that keeps no past of its own is warmed at a time as it was then", {
-  todo: "Vimia of seed 39, a moon of Rilim kneaded with no past of its own, is warmed by the age it is read at, by 2.2e-4 of it and its stretch by 1.0e-4 at 3.16 billion years between reads at 4.30 and 10: issue #184, heat.md, Known wrong",
-}, () => {
+test("a body that keeps no past of its own is warmed at a time as it was then", async (t) => {
   const now = sketched(39, { star: null });
   const later = sketched(39, { star: null, age: 10 * GIGAYEAR });
   const time = now.bodies[0].physics.age;
@@ -371,21 +430,39 @@ test("a body that keeps no past of its own is warmed at a time as it was then", 
     system.bodies.find((body) => body.name === "Vimia"),
   );
   assert.ok(vimia?.parent != null && again?.parent != null);
-  const past = warmthOf(vimia.physics, now.bodies[vimia.parent].physics)?.past ?? [];
-  const then = warmthOf(again.physics, later.bodies[again.parent].physics)?.past ?? [];
-  const apart = past
-    .filter((era) => era.time < time * (1 - 1e-9))
-    .filter((era) => {
-      const same = then.find((other) => other.time === era.time);
-      if (same === undefined) {
-        return true;
-      }
-      const spent = Math.max(same.tide, era.tide) < WATT;
-      const heated = spent || close(same.tide, era.tide);
-      const stretched =
-        (spent && Math.max(same.stretch, era.stretch) < ROUND) || close(same.stretch, era.stretch);
-      return !(heated && stretched);
-    })
-    .map((era) => era.time / GIGAYEAR);
-  assert.deepEqual(apart, []);
+  const hosts = [now.bodies[vimia.parent], later.bodies[again.parent]];
+  assert.ok(
+    hosts.every(({ name }) => name === "Rilim") &&
+      [vimia, again].every(
+        ({ physics }) => physics.pulls !== undefined && !physics.vent?.past.length,
+      ),
+    "Vimia of seed 39 is a moon of Rilim kneaded with no past of its own",
+  );
+  const past = warmthOf(vimia.physics, hosts[0].physics)?.past ?? [];
+  const then = warmthOf(again.physics, hosts[1].physics)?.past ?? [];
+  const eras = past.filter((era) => era.time < time * (1 - 1e-9));
+  assert.ok(eras.length > 0);
+  await t.test(
+    "seed 39, Vimia",
+    {
+      todo: "Vimia of seed 39, a moon of Rilim kneaded with no past of its own, is warmed by the age it is read at, by 2.2e-4 of it and its stretch by 1.0e-4 at 3.16 billion years between reads at 4.30 and 10: issue #184, heat.md, Known wrong",
+    },
+    () => {
+      const apart = eras
+        .filter((era) => {
+          const same = then.find((other) => other.time === era.time);
+          if (same === undefined) {
+            return true;
+          }
+          const spent = Math.max(same.tide, era.tide) < WATT;
+          const heated = spent || close(same.tide, era.tide);
+          const stretched =
+            (spent && Math.max(same.stretch, era.stretch) < ROUND) ||
+            close(same.stretch, era.stretch);
+          return !(heated && stretched);
+        })
+        .map((era) => era.time / GIGAYEAR);
+      assert.deepEqual(apart, []);
+    },
+  );
 });

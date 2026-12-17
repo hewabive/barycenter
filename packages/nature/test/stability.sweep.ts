@@ -34,20 +34,21 @@ const orbitingOf = ({ physics }: Body) => ({ ...physics, lean: 0, node: 0 });
 
 const outsideBand = (lean: number) => lean < LEAN[0] + 1e-3 || lean > LEAN[1] - 1e-3;
 
+const SWEPT = [
+  ...Array.from({ length: 140 }, (_, at) => at + 1),
+  181,
+  244,
+  324,
+  ...LAID_BY_THE_LAYER,
+];
+
 test("neighbors keep the room of the rule that laid them and moons stay well inside the hold of their host", () => {
   let planets = 0;
   let moons = 0;
   let level = 0;
   let tested = 0;
   let spaced = 0;
-  const seeds = [
-    ...Array.from({ length: 140 }, (_, at) => at + 1),
-    181,
-    244,
-    324,
-    ...LAID_BY_THE_LAYER,
-  ];
-  for (const seed of seeds) {
+  for (const seed of SWEPT) {
     const system = surveyed(seed, { star: null });
     const jacobi = jacobiOf(system);
     const standings = standingsOf(system, jacobi);
@@ -128,13 +129,29 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
   assert.ok(level > 0.25 * moons, `${level} of ${moons}`);
 });
 
-test("a moon whose planet shrinks under it keeps out of the band of the moons caught beyond its Laplace radius", {
-  todo: "Ritua of seed 128, born inside the Laplace radius of its planet as it shrinks, keeps out of the band: the body is gone after the bound of #100 at birth; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  const system = surveyed(128, { star: null });
-  const standings = standingsOf(system, jacobiOf(system));
-  const moon = system.bodies.find(({ name }) => name === "Ritua");
-  assert.ok(moon !== undefined);
-  const { lean, laplace } = standings[moon.id];
-  assert.ok(laplace <= 1.05 || outsideBand(lean), `${lean} at ${laplace}`);
+test("a moon whose planet shrinks under it keeps out of the band of the moons caught beyond its Laplace radius", () => {
+  let shrunk = 0;
+  for (const seed of SWEPT) {
+    const system = surveyed(seed, { star: null });
+    const standings = standingsOf(system, jacobiOf(system));
+    for (const moon of system.bodies) {
+      const { parent, physics, gathered, shared } = moon;
+      const parted =
+        moon.freed !== null || system.bodies.some(({ freed }) => freed?.from === moon.name);
+      if (parent === null || starborn(physics) || gathered !== null || shared !== null || parted) {
+        continue;
+      }
+      const host = system.bodies[parent];
+      const sun = host.parent === null ? null : system.bodies[host.parent];
+      if (starborn(host.physics) || sun === null || !starborn(sun.physics)) {
+        continue;
+      }
+      const { lean, laplace } = standings[moon.id];
+      if (host.physics.gas > 0 && laplace > 1.05) {
+        shrunk += 1;
+        assert.ok(outsideBand(lean), `seed ${seed}, ${moon.name}: ${lean} at ${laplace}`);
+      }
+    }
+  }
+  assert.ok(shrunk > 0, `${shrunk}`);
 });

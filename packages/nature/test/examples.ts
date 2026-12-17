@@ -127,3 +127,11 @@ export function examplesOf(picked: Picked): Example[] {
   }
   return examples;
 }
+
+export function todosOn(labels: string[], todos: Record<string, string>) {
+  const lost = Object.keys(todos).filter((label) => !labels.includes(label));
+  if (lost.length > 0) {
+    throw new Error(`${lost.join("; ")} has a todo and is no entry: look for its fault, verify.md`);
+  }
+  return (label: string): string | undefined => todos[label];
+}

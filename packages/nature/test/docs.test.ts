@@ -173,6 +173,46 @@ test("a count over made systems is found and one of a published sample is not", 
   assert.equal(times("count", "9 of the 43 planets Raymond and others find in 46 groups"), 0);
 });
 
+test("a body of a made system named by its seed is found, and seeds that name no body are not", () => {
+  const named = [
+    "Vimia of seed 39 by up to",
+    "Talil (seed 160), 0.41",
+    "Sudois (seed 2, at detail 8)",
+    "seed 5's moon",
+    "up to seed 80",
+    "a test on seed 24, where",
+    "a todo pins seed 6, which",
+    "seed 49 round 0.1 Suns",
+    "Nos, seed 5 round a Sun",
+    "in 42 of seeds 1 to 150",
+    "as seeds 27 and 97 do",
+  ];
+  for (const text of named) {
+    assert.equal(times("seed", text), 1, text);
+  }
+  const plain = [
+    "100 seeds of 0.01 Earths",
+    "from the seed of the world",
+    "a slow Sun, seed 2.",
+    "with 10 or 20 seeds",
+    "Seeds stand inside a star",
+    "whose place from seed 1 is k",
+  ];
+  for (const text of plain) {
+    assert.equal(times("seed", text), 0, text);
+  }
+  const elsewhere: [path: string, text: string, found: number][] = [
+    ["docs/verify.md", "the sketches of seeds 1 to 100 in one process", 0],
+    ["docs/verify.md", "the systems of seeds 1 to 1500", 0],
+    ["docs/verify.md", "a todo reads Elras of seed 746", 1],
+    ["docs/generated/census.md", "Vimia of seed 39", 0],
+    ["README.md", "pnpm match --seed 1", 0],
+  ];
+  for (const [path, text, found] of elsewhere) {
+    assert.equal(judged([{ path, text }], KNOWN, LIMITS).seed.length, found, `${path}: ${text}`);
+  }
+});
+
 test("what was before is found and the order of events is not", () => {
   const history = [
     "Before, the light was spent twice.",

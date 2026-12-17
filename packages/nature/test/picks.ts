@@ -1,3 +1,5 @@
+import { iceAlbedo } from "../src/bands.ts";
+import { warmthOf } from "../src/heat.ts";
 import {
   type Body,
   type Plan,
@@ -14,10 +16,12 @@ import {
   CRITICAL,
   classOf,
   DALTON,
+  EARTH_MASS,
   escapeOf,
   floodedOf,
   GIGAYEAR,
   givenOff,
+  gravityOf,
   ICE_DENSE,
   MELTING,
   moltenOf,
@@ -66,6 +70,18 @@ const BIG_PRIME: Plan = { star: BIG };
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
 const WILD_KEPT: Plan = { star: null, age: 2 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
+const WILD_THIRD: Plan = { star: null, age: 3 * GIGAYEAR };
+const WILD_EARLY: Plan = { star: null, age: 0.6 * GIGAYEAR };
+const WATER_READ = 8 * GIGAYEAR;
+const WATER_LOST = 1e-3;
+const WARMING_READS = [0.75, 0.85, 0.94].map((age) => age * GIGAYEAR);
+const FROZEN_HEAT = 255;
+const STAR_SHARE = 0.9;
+const TAKEN_RISE = 1e-3;
+const VAPOR_HELD = 34.6;
+const VAPOR_REST = 1000;
+const DWARF_EARTHS = 3;
+const THAWED_SINCE = 5 * GIGAYEAR;
 const GATHERED_LATER = 0.5 * GIGAYEAR;
 const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
 const HEAVY_MOON = 5e-3;
@@ -488,6 +504,77 @@ export function darkSince(past: Surface[], since: number): boolean {
 export function steamStepOf(body: Body): Surface {
   const steps = pastOf(body).filter(steamy);
   return steps[Math.floor(steps.length / 2)];
+}
+
+const waterOf = ({ physics }: Body) => physics.ice * physics.mass;
+
+function lostWater(body: Body, seed: number): boolean {
+  const later = laidAt(seed, WILD_THIRD, WATER_READ).bodies.find(({ name }) => name === body.name);
+  return (
+    later !== undefined &&
+    pastOf(later).length > 1 &&
+    waterOf(later) < (1 - WATER_LOST) * waterOf(body)
+  );
+}
+
+function takenBy(body: Body, { bodies }: Sketch): number | null {
+  if (body.parent === null) {
+    return null;
+  }
+  const host = bodies[body.parent].physics;
+  const flow = warmthOf(body.physics, host)?.flow ?? 0;
+  const [, brightestIce] = iceAlbedo(host.heat);
+  const taken = (body.physics.light * (1 - brightestIce)) / 4 + flow;
+  return 1 - flow / givenOff(body.physics.heat) >= STAR_SHARE ? taken : null;
+}
+
+function warmedByStar(body: Body, system: Sketch, seed: number): boolean {
+  const frozen = (one: Body) => one.physics.bands?.ice === 1 && one.physics.heat < FROZEN_HEAT;
+  let taken = takenBy(body, system);
+  if (!onRoot(body, system) || !solid(body) || !frozen(body) || taken === null) {
+    return false;
+  }
+  for (const age of WARMING_READS) {
+    const then = laidAt(seed, WILD_EARLY, age);
+    const again = then.bodies.find(({ name }) => name === body.name);
+    const now = again === undefined ? null : takenBy(again, then);
+    if (now === null || now < (1 + TAKEN_RISE) * taken) {
+      return false;
+    }
+    taken = now;
+  }
+  return true;
+}
+
+function vaporHeld(body: Body): boolean {
+  const { parent, physics } = body;
+  const { air, gases, bands, mass, radius, gas } = physics;
+  if (parent === null || starborn(physics) || gas > 0 || bands === undefined) {
+    return false;
+  }
+  const layer = layerOf(body);
+  const rest = layer - ((gases[WATER] ?? 0) * air) / gravityOf(mass, radius) / ICE_DENSE;
+  return boundOf(body) > VAPOR_HELD && rest >= 1e-3 * layer && rest >= VAPOR_REST;
+}
+
+export function thawOf(body: Body): number {
+  const past = pastOf(body);
+  return past.findIndex(
+    (step, at) => at > 0 && past[at - 1].ice === 1 && step.ice < 1 && step.since > THAWED_SINCE,
+  );
+}
+
+function frozenAtLeast(body: Body): boolean {
+  const past = pastOf(body);
+  return past.some(
+    (step, at) =>
+      at > 0 &&
+      at + 1 < past.length &&
+      (step.light ?? 0) < (past[at - 1].light ?? 0) &&
+      (step.light ?? 0) <= (past[at + 1].light ?? 0) &&
+      past[at - 1].sea &&
+      !step.sea,
+  );
 }
 
 export const PICKS = {
@@ -930,6 +1017,51 @@ export const PICKS = {
     most: 100,
     count: 1,
     where: (body) => solid(body) && rainedOut(body),
+  },
+  waterLost: {
+    plan: WILD_THIRD,
+    most: 200,
+    count: 1,
+    where: (body, _, seed) => solid(body) && pastOf(body).length > 1 && lostWater(body, seed),
+  },
+  youngGasDwarf: {
+    plan: WILD_YOUNG,
+    most: 300,
+    count: 10,
+    where: ({ physics }) =>
+      !starborn(physics) &&
+      classOf(physics) === "gas dwarf" &&
+      physics.mass > DWARF_EARTHS * EARTH_MASS,
+  },
+  warmedByStar: {
+    plan: WILD_EARLY,
+    most: 300,
+    count: 1,
+    where: (body, system, seed) => warmedByStar(body, system, seed),
+  },
+  vaporHeld: {
+    plan: WILD_OWN,
+    most: 300,
+    count: 101,
+    where: vaporHeld,
+  },
+  thawedLate: {
+    plan: WILD_OWN,
+    most: 900,
+    count: 3,
+    where: (body) => solid(body) && thawOf(body) > 0,
+  },
+  frozenAtLeast: {
+    plan: WILD_OWN,
+    most: 300,
+    count: 2,
+    where: (body) => solid(body) && frozenAtLeast(body),
+  },
+  carbonBooked: {
+    plan: WILD_OWN,
+    most: 300,
+    count: 2,
+    where: (body) => solid(body) && (body.physics.vent?.carbon ?? 0) > 0,
   },
 } satisfies Record<string, Pick>;
 

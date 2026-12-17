@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BANDS, FROZEN_OVER, iceAlbedo, vaporOpening, zonedClimate } from "../src/bands.ts";
 import { iceballHeats, vaporHeat, vaporSent } from "../src/iceball.ts";
-import { createSystem, GIGAYEAR, sketchSystem, starborn } from "../src/index.ts";
+import { createSystem, GIGAYEAR, starborn } from "../src/index.ts";
 import {
   DAY,
   EARTH_MASS,
@@ -17,6 +17,8 @@ import {
 import type { Physics } from "../src/types.ts";
 import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
+import { examplesOf, todosOn } from "./examples.ts";
+import { thawOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
 const BAR = 1e5;
@@ -177,8 +179,20 @@ const holdsVapor = ({ mass, radius, light }: Physics) => {
   return (6.6743e-11 * mass * 18.015 * 1.66054e-27) / (radius * 1.380649e-23 * black) > 34.6;
 };
 
-test("the water of a body is in its rock, or ice, sea or vapor", async (t) => {
-  let seen = 0;
+const restUnderVapor = ({ air, gases, mass, radius }: Physics, layer: number) =>
+  layer - ((gases[STEAM] ?? 0) * air) / gravityOf(mass, radius) / ICE_DENSE;
+
+const showsWaterUnderVapor = (said: string, physics: Physics) => {
+  const { air, bands, mass, radius } = physics;
+  assert.ok(bands !== undefined, said);
+  const rest = restUnderVapor(physics, layerOf(physics));
+  const sheet = 2 * Math.sqrt((2 * BAR * radius) / (ICE_DENSE * gravityOf(mass, radius)));
+  const shown = bands.flooded > 0 || bands.ice >= 0.95 || (bands.ice > 0 && rest < sheet);
+  assert.ok(shown, said);
+  assert.ok(rest < 1e4 || air >= 1000 || bands.warm < 273.2, said);
+};
+
+test("the water of a body is in its rock, or ice, sea or vapor", () => {
   for (const seed of [
     20, 30, 37, 38, 43, 567, 570, 583, 589, 592, 593, 599, 602, 606, 620, 637, 638, 641, 650, 654,
     672, 680, 681, 684, 688, 708, 710, 712, 719, 730, 734, 735, 737, 739, 740, 742, 743, 744, 745,
@@ -186,7 +200,7 @@ test("the water of a body is in its rock, or ice, sea or vapor", async (t) => {
   ]) {
     const system = sketched(seed, { star: null });
     for (const { name, parent, physics } of system.bodies) {
-      const { air, gases, bands, mass, radius, gas } = physics;
+      const { bands, mass, radius, gas } = physics;
       if (parent === null || starborn(physics) || gas > 0 || bands === undefined) {
         continue;
       }
@@ -194,30 +208,22 @@ test("the water of a body is in its rock, or ice, sea or vapor", async (t) => {
       const said = `${seed} ${name} ${layer} m, ${physics.heat} K, ice ${bands.ice}`;
       const whole = (physics.ice * mass) / (ICE_DENSE * 4 * Math.PI * radius ** 2);
       assert.ok(layer >= -1e-4 * whole, said);
-      const vapor = ((gases[STEAM] ?? 0) * air) / gravityOf(mass, radius) / ICE_DENSE;
-      const rest = layer - vapor;
+      const rest = restUnderVapor(physics, layer);
       if (!holdsVapor(physics) || rest < 1e-3 * layer || rest < 1000) {
         continue;
       }
-      seen += 1;
-      const sheet = 2 * Math.sqrt((2 * BAR * radius) / (ICE_DENSE * gravityOf(mass, radius)));
-      const shown = bands.flooded > 0 || bands.ice >= 0.95 || (bands.ice > 0 && rest < sheet);
-      assert.ok(shown, said);
-      assert.ok(rest < 1e4 || air >= 1000 || bands.warm < 273.2, said);
+      showsWaterUnderVapor(said, physics);
     }
   }
-  await t.test(
-    "over a hundred bodies of the seeds read hold their water under its vapor",
-    {
-      todo: "the seeds read hold over 100 bodies whose water lies under its vapor: after the bound of #100 at birth they hold 94; to be restored by a pick: issue #437, verify.md",
-    },
-    () => {
-      assert.ok(seen > 100, `${seen}`);
-    },
-  );
 });
 
-const SETTLED = 8;
+test("over a hundred bodies that hold their water under its vapor show it as ice, sea or flood", () => {
+  const held = examplesOf("vaporHeld");
+  assert.ok(held.length > 100, `${held.length}`);
+  for (const { label, body } of held) {
+    showsWaterUnderVapor(`${label}, ${body.physics.heat} K`, body.physics);
+  }
+});
 
 test("a body of much ice is flooded where its water opens in any part of the year, and dry where in none", () => {
   const [, { physics }] = createSystem(1).bodies;
@@ -231,38 +237,47 @@ test("a body of much ice is flooded where its water opens in any part of the yea
   assert.equal(icy(0.05, 0, 0), 0.9);
 });
 
-test("a frozen world that thaws under its runaway light opens into a sea, not into steam", {
-  todo: "Elras (seed 746) opens into 845 bar of steam at 5.54 billion years at detail 8, and 824 at detail 1, as its light leaps past its runaway light within one step, so it stands at no threshold; seeds 1 to 400 hold no thaw of a world all ice after 5 billion years at detail 1: issue #45, steam.md, Known wrong",
-}, () => {
-  const elras = sketchSystem(746, { star: null, detail: SETTLED }).bodies.find(
-    (one) => one.name === "Elras",
+const THAWED_HOT = {
+  "seed 586, Talith":
+    "Talith of seed 586, 0.18 Earths, frozen whole with no air at 211.7 K at 7.50 billion years, is a sea at 367.8 K under 14.1 bar at 9.45, its next step and the age it is read at, above the 330 K the test holds: issue #45, steam.md, Known wrong",
+};
+
+test("a frozen world that thaws under its runaway light opens into a sea, not into steam", async (t) => {
+  const thawed = examplesOf("thawedLate");
+  const todoOf = todosOn(
+    thawed.map(({ label }) => label),
+    THAWED_HOT,
   );
-  const past = elras?.physics.vent?.past ?? [];
-  const at = past.findIndex(
-    (step, index) =>
-      index > 0 && past[index - 1].ice === 1 && step.ice < 1 && step.since > 5 * GIGAYEAR,
-  );
-  assert.ok(at > 0, "no thaw");
-  const [frozen, thawed] = [past[at - 1], past[at]];
-  assert.ok(frozen.heat < 273.15 && !frozen.sea, `${frozen.heat}`);
-  assert.ok(
-    thawed.sea && thawed.heat < 330,
-    `${thawed.since / GIGAYEAR}: ${thawed.heat} K, ${thawed.air} Pa`,
-  );
+  for (const { label, body } of thawed) {
+    const past = body.physics.vent?.past ?? [];
+    const at = thawOf(body);
+    assert.ok(at > 0, `${label}: no thaw`);
+    const [frozen, opened] = [past[at - 1], past[at]];
+    await t.test(label, { todo: todoOf(label) }, () => {
+      assert.ok(frozen.heat < 273.15 && !frozen.sea, `${frozen.heat}`);
+      assert.ok(
+        opened.sea && opened.heat < 330,
+        `${opened.since / GIGAYEAR}: ${opened.heat} K, ${opened.air} Pa`,
+      );
+    });
+  }
 });
 
-test("a frozen world warms as its star brightens and stays frozen whole short of the melt of its own ice", {
-  todo: "Eltun of seed 240, a frozen world, warms from 0.6 to 0.94 billion years as its star brightens and stays frozen whole below 255 K: after the bound of #100 at birth it is another body, at 47 K; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  const bodyAt = (seed: number, name: string, age?: number) => {
-    const system = sketched(seed, age === undefined ? { star: null } : { star: null, age });
-    const body = system.bodies.find((one) => one.name === name);
-    assert.ok(body);
-    return body.physics;
-  };
-  const eltun = [0.6, 0.75, 0.85, 0.94].map((age) => bodyAt(240, "Eltun", age * GIGAYEAR));
-  for (let at = 1; at < eltun.length; at++) {
-    assert.ok(eltun[at].heat > eltun[at - 1].heat && eltun[at].heat < 255, `${eltun[at].heat}`);
-    assert.equal(eltun[at].bands?.ice, 1);
+test("a frozen world warms as its star brightens and stays frozen whole short of the melt of its own ice", () => {
+  for (const { seed, name, label, body } of examplesOf("warmedByStar")) {
+    const reads = [body.physics];
+    for (const age of [0.75, 0.85, 0.94]) {
+      const later = sketched(seed, { star: null, age: age * GIGAYEAR }).bodies;
+      const again = later.find((one) => one.name === name);
+      assert.ok(again !== undefined, `${label} at ${age}`);
+      reads.push(again.physics);
+    }
+    for (let at = 1; at < reads.length; at++) {
+      assert.ok(
+        reads[at].heat > reads[at - 1].heat && reads[at].heat < 255,
+        `${label}: ${reads[at].heat}`,
+      );
+      assert.equal(reads[at].bands?.ice, 1, label);
+    }
   }
 });

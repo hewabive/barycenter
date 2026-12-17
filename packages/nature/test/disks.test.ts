@@ -29,7 +29,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -266,8 +266,13 @@ const LEFTOVER_LATE: Record<string, string> = {
 
 test("a body too light to clear its orbit lies in a belt and grows slowly far out", async (t) => {
   const { star } = PICKS.bigInBelt.plan;
-  for (const { seed, name, label } of examplesOf("bigInBelt")) {
-    await t.test(label, { todo: LEFTOVER_LATE[label] }, () => {
+  const belted = examplesOf("bigInBelt");
+  const leftoverLate = todosOn(
+    belted.map(({ label }) => label),
+    LEFTOVER_LATE,
+  );
+  for (const { seed, name, label } of belted) {
+    await t.test(label, { todo: leftoverLate(label) }, () => {
       const at = (age: number) => sketchSystem(seed, { star, age: age * MYR }).bodies;
       const old = at(400);
       const far = old.find((body) => body.name === name);

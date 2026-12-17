@@ -84,15 +84,22 @@ test("a system can be given the age of its star", async (t) => {
   );
 });
 
-test("a body born beyond 3.5 AU with less than a quarter of water dries out under heat", {
-  todo: "Vituon of seed 9 round the Sun, 0.260 Earths at 8.88 AU, holds 0.183 of water at 525 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
-}, () => {
+test("a body born beyond 3.5 AU with less than a quarter of water dries out under heat", async (t) => {
   const system = surveyed(9, { star: SUN_MASS, age: sunAt(9, 11.39 * GIGAYEAR) });
   assert.equal(classOf(system.bodies[0].physics), "red giant");
   const vituon = system.bodies.find((body) => body.name === "Vituon");
-  assert.ok(vituon !== undefined);
-  const { ice, heat } = vituon.physics;
-  assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `${ice} ${heat}`);
+  assert.ok(vituon !== undefined && vituon.parent === 0);
+  assert.ok(vituon.physics.orbit > 3.5 * ASTRONOMICAL_UNIT, "Vituon of seed 9 lies beyond 3.5 AU");
+  await t.test(
+    "seed 9, Vituon",
+    {
+      todo: "Vituon of seed 9 round the Sun, 0.260 Earths at 8.88 AU, holds 0.183 of water at 525 K under its red giant at 11.39 billion years: issue #210, layout.md, Known wrong",
+    },
+    () => {
+      const { ice, heat } = vituon.physics;
+      assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `${ice} ${heat}`);
+    },
+  );
 });
 
 const LOOKED = [...Array.from({ length: 40 }, (_, at) => at + 11), 174];
@@ -519,6 +526,12 @@ test("a system grows out of the disk of its young star", async (t) => {
   assert.ok(
     heavy > 8,
     `${heavy} disks of ${GROWING.length} as heavy as a quarter of a hundredth of a Sun`,
+  );
+  const sutun = at(31, 2e6).bodies;
+  const eltum = sutun.find((body) => body.name === "Eltum");
+  assert.ok(
+    eltum?.parent != null && sutun[eltum.parent].name === "Sutun",
+    "Eltum of seed 31 circles Sutun at 2 million years",
   );
   await t.test(
     "no moon of the young systems lies inside the reach at which its planet tears it",

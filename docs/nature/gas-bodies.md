@@ -23,4 +23,4 @@ Tests: `packages/nature/test/interior.test.ts`, `moons.test.ts`, `drawn.test.ts`
 
 - For a planet of 4.2 Earths with 2.5 percent gas the radius saws with the heat inside between 300 and 368 K and halves near 366 K, from 4.13·10^7 to 2.07·10^7 m, so a planet under a thin envelope can widen as it cools (issue #349).
 - A brown dwarf of 16.5 Jupiters is 8 to 16 percent narrower at 3 to 30 million years than Baraffe and others (2002) from 0.012 to 0.02 Suns (computed here).
-- Young gas dwarfs may be too wide (issue #400): the tests hold bodies above 50 kg/m³ (unchecked), and no body of the seeds of `world.test.ts` falls under it (computed here; a test there), the cause not mended.
+- Young gas dwarfs may be too wide (issue #400): the tests hold bodies above 50 kg/m³ (unchecked), and one that `youngGasDwarf` picks falls under it (todo in `world.test.ts`); not mended.

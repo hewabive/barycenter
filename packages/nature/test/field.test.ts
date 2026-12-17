@@ -309,16 +309,25 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   assert.ok(count > 30 && between(middle, 3, 10), `${count} stars, ${middle} days`);
 });
 
-test("few young stars over a Sun with disks turn in under 2.5 days, as Venuti and others find in NGC 2264", {
-  todo: "issue #415: at two million years the middle one of 1 to 1.4 Suns turns in 1.8 days and of 1.4 to 2.5 Suns in 1.0, where Venuti and others (2017) find 5 and 3 days",
-}, () => {
-  for (const [least, most] of [
+test("few young stars over a Sun with disks turn in under 2.5 days, as Venuti and others find in NGC 2264", async (t) => {
+  const bins = [
     [1, 1.4],
     [1.4, 4],
-  ]) {
-    const { count, middle } = turningOf(least, most);
-    assert.ok(count > 10 && middle > 2.5, `${least} to ${most} Suns: ${count}, ${middle} days`);
+  ].map(([least, most]) => ({ least, most, ...turningOf(least, most) }));
+  for (const { least, most, count } of bins) {
+    assert.ok(count > 10, `${least} to ${most} Suns: ${count}`);
   }
+  await t.test(
+    "young stars of 1 to 4 Suns",
+    {
+      todo: "issue #415: at two million years the middle one of 1 to 1.4 Suns turns in 1.8 days and of 1.4 to 2.5 Suns in 1.0, where Venuti and others (2017) find 5 and 3 days",
+    },
+    () => {
+      for (const { least, most, count, middle } of bins) {
+        assert.ok(count > 10 && middle > 2.5, `${least} to ${most} Suns: ${count}, ${middle} days`);
+      }
+    },
+  );
 });
 
 test("both stars of a pair take gas from the disk around them, the lighter more", () => {

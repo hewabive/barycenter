@@ -45,6 +45,7 @@ import {
   yearOf,
 } from "../src/physics.ts";
 import { lockOf } from "../src/tides.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { spread } from "./spread.ts";
 import { SEEDS, sharing, sketched, sketches, spent } from "./systems.ts";
 import type { Taken } from "./world.ts";
@@ -178,13 +179,23 @@ test("the physics of every body holds together", () => {
   }
 });
 
-test("Kemis of seed 10 is denser than 50 kg/m³", {
-  todo: "at 8 million years, 7.73 Earths with 0.18 of gas, it is 11.2 Earth radii wide and 30.7 kg/m³: issue #400, gas-bodies.md, Known wrong",
-}, () => {
-  const kemis = sketched(10, { star: null }).bodies.find((body) => body.name === "Kemis");
-  assert.ok(kemis !== undefined);
-  const density = densityOf(kemis.physics.mass, kemis.physics.radius);
-  assert.ok(density > 50, `${density}`);
+const YOUNG_WIDE = {
+  "seed 66, Halion":
+    "at 10 million years, 6.12 Earths with 0.101 of gas, it is 10.4 Earth radii wide and 30.0 kg/m³: issue #400, gas-bodies.md, Known wrong",
+};
+
+test("a young gas dwarf of more than 3 Earths is denser than 50 kg/m³", async (t) => {
+  const dwarfs = examplesOf("youngGasDwarf");
+  const todoOf = todosOn(
+    dwarfs.map(({ label }) => label),
+    YOUNG_WIDE,
+  );
+  for (const { label, body } of dwarfs) {
+    await t.test(label, { todo: todoOf(label) }, () => {
+      const density = densityOf(body.physics.mass, body.physics.radius);
+      assert.ok(density > 50, `${density}`);
+    });
+  }
 });
 test("the ring of a body its star drew in ends at 0.33 of its Hill radius where it circles now", {
   todo: "Arven of seed 166, drawn in by its star, keeps one ring that ends at 0.33 of its Hill radius at its nearest point now; at this tree it has no ring, and no body on its star, drawn in, with a ring now whose ring read at a tenth, a quarter or half its age reached past 0.33 of its Hill radius now is made in seeds 1 to 833: issue #437, verify.md",

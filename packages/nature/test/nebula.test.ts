@@ -229,15 +229,21 @@ test("what falls onto stars of 0.15 Suns and up rises with their mass as Testi a
   assert.ok(rise > 1.2 - 0.4 && rise < 1.3 + 0.4, `${rise}`);
 });
 
-test("what falls onto the smallest stars is as Manara and others 2017 fit", {
-  todo: "issue #100: stars of 0.1 to 0.2 Suns take about 3.9 times their single fit and 5.9 times their broken one",
-}, () => {
-  const middle = medianOf(
-    disks.filter(({ suns }) => suns >= 0.1 && suns < 0.2).map(({ suns }) => suns),
+test("what falls onto the smallest stars is as Manara and others 2017 fit", async (t) => {
+  const smallest = disks.filter(({ suns }) => suns >= 0.1 && suns < 0.2);
+  assert.ok(smallest.length > 0, "stars of 0.1 to 0.2 Suns");
+  await t.test(
+    "stars of 0.1 to 0.2 Suns",
+    {
+      todo: "issue #100: stars of 0.1 to 0.2 Suns take about 3.9 times their single fit and 5.9 times their broken one",
+    },
+    () => {
+      const middle = medianOf(smallest.map(({ suns }) => suns));
+      const [low, high] = manaraOf(middle);
+      const median = medianOf(ratesAt(2.5 * MEGAYEAR, 0.1, 0.2));
+      assert.ok(median > low - 0.35 && median < high + 0.35, `${median}`);
+    },
   );
-  const [low, high] = manaraOf(middle);
-  const median = medianOf(ratesAt(2.5 * MEGAYEAR, 0.1, 0.2));
-  assert.ok(median > low - 0.35 && median < high + 0.35, `${median}`);
 });
 
 test("the gas a disk loses falls onto its star or is blown away, and its surface holds its mass", () => {
@@ -321,16 +327,26 @@ test("no more than a twentieth of stars over two Suns keep their gas five millio
   }
 });
 
-test("lives hardly follow the mass of the star from a tenth of a Sun to three", {
-  todo: "issue #100: disks of 1 to 3 Suns live about 4.7 times those of 0.1 to 0.5 Suns, which end too soon",
-}, () => {
-  const ended = (from: number, to: number) =>
-    medianOf(disks.filter(({ suns }) => suns >= from && suns < to).map(({ disk }) => disk.end));
-  near(
-    Math.log10(ended(1, 3) / ended(0.1, 0.5)),
-    0,
-    0.3,
-    "lives hardly follow the mass, up to the rise of issue #100",
+test("lives hardly follow the mass of the star from a tenth of a Sun to three", async (t) => {
+  const [light, heavy] = [
+    [0.1, 0.5],
+    [1, 3],
+  ].map(([from, to]) => disks.filter(({ suns }) => suns >= from && suns < to));
+  assert.ok(light.length > 0 && heavy.length > 0, `${light.length} and ${heavy.length} stars`);
+  await t.test(
+    "stars of 0.1 to 0.5 and of 1 to 3 Suns",
+    {
+      todo: "issue #100: disks of 1 to 3 Suns live about 4.7 times those of 0.1 to 0.5 Suns, which end too soon",
+    },
+    () => {
+      const ended = (list: typeof disks) => medianOf(list.map(({ disk }) => disk.end));
+      near(
+        Math.log10(ended(heavy) / ended(light)),
+        0,
+        0.3,
+        "lives hardly follow the mass, up to the rise of issue #100",
+      );
+    },
   );
 });
 

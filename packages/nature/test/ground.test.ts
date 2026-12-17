@@ -210,35 +210,43 @@ test("a falling ship meets the ground where the relief stands", () => {
   assert.ok(apart > 1);
 });
 
-test("a rover keeps to the ground, climbs gentle slopes and is held by steep ones", {
-  todo: "the rover on Kedoon of seed 3, at 3.67 m/s², runs 31.6 m/s after 29 seconds of a downhill of 128 m at full throttle, past its 22 m/s and 5 more: its pull along the slope is bound by rolling drag alone: issue #467, architecture.md",
-}, () => {
+test("a rover keeps to the ground, climbs gentle slopes and is held by steep ones", async (t) => {
   const { system, moon } = laidRead();
-  const crust = crustOf(system);
-  const { radius, mass } = moon.physics;
-  const pull = 6.674e-11 * mass;
-  const start = scatter(9, createRandom(5))[4];
-  const rover = createRover(crust, radius, moon.id, start, { x: 0, y: 1, z: 0 });
-  const from = { ...rover.at };
-  for (let second = 0; second < 30; second++) {
-    drive(crust, radius, pull, rover, { throttle: 1, turn: 0, brake: false }, 1);
-    assert.ok(Math.abs(Math.hypot(rover.at.x, rover.at.y, rover.at.z) - 1) < 1e-12);
-    const tangent =
-      rover.ahead.x * rover.at.x + rover.ahead.y * rover.at.y + rover.ahead.z * rover.at.z;
-    assert.ok(Math.abs(tangent) < 1e-9);
-    assert.equal(rover.height, crust.rise(moon.id, rover.at.x, rover.at.y, rover.at.z));
-    assert.ok(Math.abs(rover.speed) <= ROVER.swiftest + 5);
-  }
-  const gone = radius * Math.hypot(rover.at.x - from.x, rover.at.y - from.y, rover.at.z - from.z);
-  assert.ok(gone > 20 && gone < 30 * (ROVER.swiftest + 5), `${gone} m`);
-  for (let second = 0; second < 60; second++) {
-    drive(crust, radius, pull, rover, { throttle: 0, turn: 0, brake: true }, 1);
-  }
-  if (Math.abs(rover.slope) < ROVER.grip) {
-    assert.equal(rover.speed, 0);
-  }
-  const turned = { ...rover.ahead };
-  drive(crust, radius, pull, rover, { throttle: 0, turn: 1, brake: false }, 1);
-  const cosine = turned.x * rover.ahead.x + turned.y * rover.ahead.y + turned.z * rover.ahead.z;
-  assert.ok(Math.abs(Math.acos(cosine) - ROVER.pivot) < 0.02);
+  assert.equal(moon.name, "Kedoon", "the rover drives on Kedoon of seed 3");
+  await t.test(
+    "seed 3, Kedoon",
+    {
+      todo: "the rover on Kedoon of seed 3, at 3.67 m/s², runs 31.6 m/s after 29 seconds of a downhill of 128 m at full throttle, past its 22 m/s and 5 more: its pull along the slope is bound by rolling drag alone: issue #467, architecture.md",
+    },
+    () => {
+      const crust = crustOf(system);
+      const { radius, mass } = moon.physics;
+      const pull = 6.674e-11 * mass;
+      const start = scatter(9, createRandom(5))[4];
+      const rover = createRover(crust, radius, moon.id, start, { x: 0, y: 1, z: 0 });
+      const from = { ...rover.at };
+      for (let second = 0; second < 30; second++) {
+        drive(crust, radius, pull, rover, { throttle: 1, turn: 0, brake: false }, 1);
+        assert.ok(Math.abs(Math.hypot(rover.at.x, rover.at.y, rover.at.z) - 1) < 1e-12);
+        const tangent =
+          rover.ahead.x * rover.at.x + rover.ahead.y * rover.at.y + rover.ahead.z * rover.at.z;
+        assert.ok(Math.abs(tangent) < 1e-9);
+        assert.equal(rover.height, crust.rise(moon.id, rover.at.x, rover.at.y, rover.at.z));
+        assert.ok(Math.abs(rover.speed) <= ROVER.swiftest + 5);
+      }
+      const gone =
+        radius * Math.hypot(rover.at.x - from.x, rover.at.y - from.y, rover.at.z - from.z);
+      assert.ok(gone > 20 && gone < 30 * (ROVER.swiftest + 5), `${gone} m`);
+      for (let second = 0; second < 60; second++) {
+        drive(crust, radius, pull, rover, { throttle: 0, turn: 0, brake: true }, 1);
+      }
+      if (Math.abs(rover.slope) < ROVER.grip) {
+        assert.equal(rover.speed, 0);
+      }
+      const turned = { ...rover.ahead };
+      drive(crust, radius, pull, rover, { throttle: 0, turn: 1, brake: false }, 1);
+      const cosine = turned.x * rover.ahead.x + turned.y * rover.ahead.y + turned.z * rover.ahead.z;
+      assert.ok(Math.abs(Math.acos(cosine) - ROVER.pivot) < 0.02);
+    },
+  );
 });

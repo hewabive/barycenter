@@ -26,7 +26,7 @@ import { sketchSystem } from "../src/system.ts";
 import type { Body } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, walkOf } from "../src/water.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const OCEAN = 1.4e21;
@@ -366,13 +366,19 @@ test("steam rains out once under the light at which it condenses and never comes
       loopsListed(seed, name, rained);
     });
   }
-  for (const { body, label } of examplesOf("steamGoneWild")) {
-    await t.test(label, { todo: SEA_LOST[label] }, () => {
+  const gone = examplesOf("steamGoneWild");
+  const settled = examplesOf("rainedSeaSettled");
+  const seaLost = todosOn(
+    [...gone, ...settled, ...examplesOf("rainedSea")].map(({ label }) => label),
+    SEA_LOST,
+  );
+  for (const { body, label } of gone) {
+    await t.test(label, { todo: seaLost(label) }, () => {
       loopsOnce(body, label, null);
     });
   }
-  for (const { body, label } of examplesOf("rainedSeaSettled")) {
-    await t.test(label, { todo: SEA_LOST[label] }, () => {
+  for (const { body, label } of settled) {
+    await t.test(label, { todo: seaLost(label) }, () => {
       loopsOnce(body, label, "sea");
     });
   }
@@ -395,8 +401,15 @@ test("steam that never rains out is never a sea as its star brightens", async (t
 });
 
 test("a sea that early steam rained out stays to 12 billion years", async (t) => {
-  for (const { body, label } of examplesOf("rainedSea")) {
-    await t.test(label, { todo: SEA_LOST[label] }, () => {
+  const rained = examplesOf("rainedSea");
+  const seaLost = todosOn(
+    [...examplesOf("steamGoneWild"), ...examplesOf("rainedSeaSettled"), ...rained].map(
+      ({ label }) => label,
+    ),
+    SEA_LOST,
+  );
+  for (const { body, label } of rained) {
+    await t.test(label, { todo: seaLost(label) }, () => {
       loopsOnce(body, label, "sea");
     });
   }

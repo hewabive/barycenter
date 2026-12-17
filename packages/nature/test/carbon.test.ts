@@ -39,6 +39,7 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import { GASES } from "../src/types.ts";
+import { examplesOf } from "./examples.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const near = (value: number, wanted: number) =>
@@ -159,10 +160,8 @@ test("the carbon of a body is kept through every step of its past, coarse and fi
   keptCarbonOf([105]);
 });
 
-test("the carbon of the bodies of seeds 106 and 108 is kept through every step of their past, coarse and fine", {
-  todo: "seeds 106 and 108 hold bodies whose carbon is kept through their past at detail 1 and 8: after the bound of #100 at birth they hold none whose carbon is booked; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  keptCarbonOf([106, 108]);
+test("the carbon of the bodies whose carbon is booked is kept through every step of their past, coarse and fine", () => {
+  keptCarbonOf([...new Set(examplesOf("carbonBooked").map(({ seed }) => seed))]);
 });
 
 test("carbon leaves the mantle as it melts and comes back down with the plates", () => {

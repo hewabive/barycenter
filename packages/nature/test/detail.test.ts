@@ -68,16 +68,16 @@ test("a system kept for the next call is of the detail asked", () => {
   }
 });
 
-test("a young star's least of light falls on a step of the past at every detail", {
-  todo: "Suis of seed 114, whose young star's least of light falls on a step of its past, is of one class at detail 1 and 2 and within 2 percent in heat: the body is gone after the bound of #100 at birth; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  const [plain, fine] = [1, 2].map(
-    (detail) =>
-      sketchSystem(114, { star: null, detail }).bodies.find(({ name }) => name === "Suis")?.physics,
-  );
-  assert.ok(plain !== undefined && fine !== undefined);
-  assert.equal(classOf(plain), classOf(fine));
-  assert.ok(Math.abs(plain.heat / fine.heat - 1) < 0.02, `${plain.heat} ${fine.heat}`);
+test("a young star's least of light falls on a step of the past at every detail", () => {
+  for (const { seed, name, label, body } of examplesOf("frozenAtLeast")) {
+    const plain = body.physics;
+    const fine = sketchSystem(seed, { star: null, detail: 2 }).bodies.find(
+      (one) => one.name === name,
+    )?.physics;
+    assert.ok(fine !== undefined, label);
+    assert.equal(classOf(plain), classOf(fine), label);
+    assert.ok(Math.abs(plain.heat / fine.heat - 1) < 0.02, `${label}: ${plain.heat} ${fine.heat}`);
+  }
 });
 
 test("a step of the past falls where the light crosses the limit at which steam condenses", () => {

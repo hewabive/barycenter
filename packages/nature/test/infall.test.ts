@@ -16,7 +16,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { fallOf, PICKS, tornFallingOf } from "./picks.ts";
 import { girthRoomOf } from "./systems.ts";
 
@@ -247,8 +247,13 @@ const TORN_LATE: Record<string, string> = {
 };
 
 test("the moons of a planet drawn into its star are torn away or go in with it", async (t) => {
-  for (const { seed, body: star, moments, label } of examplesOf("tornFalling")) {
-    await t.test(label, { todo: TORN_LATE[label] }, () => {
+  const falling = examplesOf("tornFalling");
+  const tornLate = todosOn(
+    falling.map(({ label }) => label),
+    TORN_LATE,
+  );
+  for (const { seed, body: star, moments, label } of falling) {
+    await t.test(label, { todo: tornLate(label) }, () => {
       const [eve] = moments;
       const falling = tornFallingOf(star);
       assert.ok(falling !== undefined);

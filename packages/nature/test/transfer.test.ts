@@ -17,7 +17,7 @@ import {
   railsOf,
   seek,
 } from "../src/index.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { besideOf, PICKS } from "./picks.ts";
 import { surveyed } from "./systems.ts";
 
@@ -189,14 +189,16 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
     sudden.extend(64);
   }
   const other = approachOf(sudden, rails, moon, way.kick.time);
-  await t.test(`${label}: the push given at once misses`, { todo: KICKED_NEAR[label] }, () => {
+  const kickedNear = todosOn([label], KICKED_NEAR);
+  await t.test(`${label}: the push given at once misses`, { todo: kickedNear(label) }, () => {
     assert.ok(other !== null && Math.abs(other.gap - wanted) > 1e6, `${other?.gap} for ${wanted}`);
   });
 });
 
 test("a way to another planet leaves the hold of the first and passes the second as asked", async (t) => {
   const { rails, parked, planet, beside, label } = scene();
-  await t.test(label, { todo: WAY_LOST[label] }, async (u) => {
+  const wayLost = todosOn([label], WAY_LOST);
+  await t.test(label, { todo: wayLost(label) }, async (u) => {
     const fly = createFlyer(rails);
     const { way } = found(
       seek({

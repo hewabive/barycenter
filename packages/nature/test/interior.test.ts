@@ -22,7 +22,7 @@ import {
   starHeat,
   youngRadius,
 } from "../src/physics.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
@@ -352,8 +352,13 @@ const COOLED_LATE: Record<string, string> = {
 
 test("a steam world read just after the last step of its past cools with its white dwarf", async (t) => {
   const { star } = PICKS.steamDwarfed.plan;
-  for (const { seed, name, moments, label } of examplesOf("steamDwarfed")) {
-    await t.test(label, { todo: COOLED_LATE[label] }, () => {
+  const dwarfed = examplesOf("steamDwarfed");
+  const cooledLate = todosOn(
+    dwarfed.map(({ label }) => label),
+    COOLED_LATE,
+  );
+  for (const { seed, name, moments, label } of dwarfed) {
+    await t.test(label, { todo: cooledLate(label) }, () => {
       const [born] = moments;
       const groundAt = (offset: number) => {
         const { bodies } = sketched(seed, { star, age: born + offset });

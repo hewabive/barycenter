@@ -74,12 +74,19 @@ const bornOrGathered = ({ seed, name, body, system }: Example) => {
   );
 };
 
-test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", {
-  todo: "a pair that chases at the rim of a dense ring springs after its planet and is marked neither as born with it nor as gathered: issue #213, rings.md and orbits.md, Known wrong",
-}, async () => {
-  for (const example of examplesOf("chasingAtRim")) {
-    assert.ok(bornOrGathered(example), example.label);
-  }
+test("a moon of a pair that chases at the rim of a ring is born with its planet or gathered", async (t) => {
+  const chasing = examplesOf("chasingAtRim");
   const sprung = (await wrecksRead()).flatMap((part) => part.sprung);
-  assert.deepEqual(sprung, []);
+  await t.test(
+    "pairs that chase at the rim",
+    {
+      todo: "a pair that chases at the rim of a dense ring springs after its planet and is marked neither as born with it nor as gathered: issue #213, rings.md and orbits.md, Known wrong",
+    },
+    () => {
+      for (const example of chasing) {
+        assert.ok(bornOrGathered(example), example.label);
+      }
+      assert.deepEqual(sprung, []);
+    },
+  );
 });

@@ -16,7 +16,7 @@ import {
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
 import { GASES, type Gas, type Physics } from "../src/types.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 
 const WEIGHTS: Partial<Record<Gas, number>> = {
   nitrogen: 28.014,
@@ -162,8 +162,13 @@ test("a planet whose ground is as hot as its mantle gives off its carbon, keeps 
       meltedLoses(bodies.find((each) => each.name === name)?.physics, label);
     });
   }
-  for (const { body, label } of examplesOf("meltedGround")) {
-    await t.test(label, { todo: STEAM_KEPT[label] }, () => {
+  const melted = examplesOf("meltedGround");
+  const steamKept = todosOn(
+    melted.map(({ label }) => label),
+    STEAM_KEPT,
+  );
+  for (const { body, label } of melted) {
+    await t.test(label, { todo: steamKept(label) }, () => {
       meltedLoses(body.physics, label);
     });
   }
