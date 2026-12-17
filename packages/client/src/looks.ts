@@ -1036,7 +1036,7 @@ export function rimeOf(physics: Physics): Rime {
   const sea = bands === undefined || flooded === 0 ? [] : bands.edges;
   const land = bands?.snow ?? [];
   const seaWinter = flooded === 0 ? [] : (winter?.sea ?? []);
-  const landWinter = winter?.land ?? [];
+  const landWinter = flooded === 1 ? [] : (winter?.land ?? []);
   const width = 2 / BANDS;
   const insideOf = (spans: number[], band: number) => {
     const from = -1 + band * width;
