@@ -15,6 +15,7 @@ import {
   GRAVITY,
   givenOff,
   gravityOf,
+  lightAt,
   meltingAt,
   moltenOf,
   RADIATION,
@@ -25,7 +26,10 @@ import {
   stocked,
   swingOf,
   WEIGHT_LIST,
+  YEAR,
 } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
+import * as Real from "../src/real.ts";
 import { sectionOf } from "../src/section.ts";
 import {
   type Beneath,
@@ -41,7 +45,7 @@ import {
   passedAt,
   warmedGround,
 } from "../src/steam.ts";
-import { GASES, type Gas, type Surface } from "../src/types.ts";
+import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS, steamStepOf } from "./picks.ts";
@@ -677,6 +681,25 @@ test("steam outlasts its light by the time its water takes to give back its heat
       assert.equal(kindAt(rained), "ocean world", `${label} at ${rained / GIGAYEAR}`);
     });
   }
+});
+
+test("a body read over its magma ocean is steam, whatever the last bit of the light it is read under", () => {
+  const born = 1e7 * YEAR;
+  const reads = [1.01, 1.02, 1.05, 1.1, 1.2].flatMap((share) =>
+    [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((ulps) => {
+      const age = share * born;
+      const orbit = 0.93 * (1 + ulps * Number.EPSILON);
+      const physics = probeOf({ suns: 1, earths: 1, water: 1e-3, lent: 3, born, age, orbit });
+      return { physics, label: `${age / (1e6 * YEAR)} million years, ${ulps} ulps out` };
+    }),
+  );
+  for (const { physics, label } of reads) {
+    assert.ok((physics.whole?.frozen ?? 0) > physics.age, label);
+    assert.equal(classOf(physics), "steam world", `${label}: ${physics.heat} K`);
+  }
+  const back = ({ orbit, light }: Physics) =>
+    lightAt(4 * Math.PI * Real.pow(orbit, 2) * light, orbit);
+  assert.ok(reads.some(({ physics }) => back(physics) < physics.light));
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", {

@@ -463,7 +463,7 @@ export function walkOf(
     boiled = !bared && (over || magma(time) || (cooling && lasting(lacked, mass, radius)));
     limit = cooling ? light + lacked / (time - before) : boil;
     arose = !boiled ? null : steamed ? arose : time > freezing ? aroseBy(time, boil) : before;
-    return boiled ? Math.min(boil, light) : boil;
+    return boiled && !over ? 0 : boil;
   };
   const freezeAt = (end: number) => {
     freezing = end;

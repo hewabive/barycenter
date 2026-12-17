@@ -728,21 +728,36 @@ test("a swinging orbit is swept over its cycle as it goes, and over as many as a
 
 const SWUNG = { done: 3e7 * YEAR, airborne: false, dawn: 3e7 * YEAR, steam: 2e6 * YEAR };
 
+const FROZEN_BY = 3.3e7 * YEAR;
+
 const swinging = (orbit: number, most: number) => {
   const sun = kindled(SUN_MASS, AGE, createRandom(7));
   const shine = shining(SUN_MASS);
   const mean = 0.5 * most;
-  const record = recordOf(
-    shine,
-    [],
-    path({
-      distance: () => orbit * (1 - mean ** 2) ** 0.25,
-      stretch: () => mean,
-      year: () => yearOf(orbit, SUN_MASS),
-      spin: null,
-      swing: most === 0 ? null : { oval: () => 0, ends: () => ({ least: 0, most }) },
-    }),
-  );
+  const still = path({
+    distance: () => orbit,
+    stretch: () => 0,
+    year: () => yearOf(orbit, SUN_MASS),
+    spin: null,
+  });
+  const swings = path({
+    distance: () => orbit * (1 - mean ** 2) ** 0.25,
+    stretch: () => mean,
+    year: () => yearOf(orbit, SUN_MASS),
+    spin: null,
+    swing: { oval: () => 0, ends: () => ({ least: 0, most }) },
+  });
+  const record =
+    most === 0
+      ? recordOf(shine, [], still)
+      : {
+          shine,
+          marks: [FROZEN_BY],
+          legs: [
+            { ...still, from: 0, what: "laid" as const },
+            { ...swings, from: FROZEN_BY, what: "swings" as const },
+          ],
+        };
   const site = {
     star: { ...sun, glow: shine(AGE).glow },
     distance: orbit,
@@ -766,6 +781,7 @@ test("a stretch that swings far enough thaws a frozen world, as Spiegel and othe
     ({ wet, since }) => wet === 0 && since > frozenAt(SWUNG),
   )?.since;
   assert.ok(frozen !== undefined, "the calm world freezes after its last magma ocean");
+  assert.ok(frozen < FROZEN_BY, "and before the stretch starts to swing");
   const thawed = ({ vent }: typeof calm) =>
     (vent?.past ?? []).filter(({ wet, since }) => wet > 0 && since >= frozen).length;
   assert.ok(calm.bands !== undefined && calm.bands.wet === 0 && calm.bands.ice > 0.99);

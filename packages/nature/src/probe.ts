@@ -33,6 +33,7 @@ export interface Probe {
   suns: number;
   age: number;
   light?: number;
+  lent?: number;
   earths: number;
   water?: number;
   kept?: number;
@@ -138,6 +139,7 @@ function sitedOf(probe: Probe) {
       : probe.orbit * ASTRONOMICAL_UNIT;
   const grown = WHOLE_AGE * probe.earths * Math.sqrt(yearOf(orbit, mass + heft) / YEAR);
   const year = yearOf(orbit, mass);
+  const lent = probe.lent ?? 0;
   const course: Course = {
     done: probe.born ?? probe.whole ?? Math.min(WHOLE_LATEST, grown),
     ...(probe.born === undefined ? {} : { born: probe.born }),
@@ -155,7 +157,7 @@ function sitedOf(probe: Probe) {
     lean: () => lean,
     lock: tied ? () => 1 : null,
     kept: false,
-    beacons: [],
+    beacons: lent > 0 ? [{ glow: () => 4 * Math.PI * lent, far: () => 1, slant: 0 }] : [],
     swing: null,
   });
   const site: Site = {
@@ -163,7 +165,7 @@ function sitedOf(probe: Probe) {
     distance: orbit,
     around: star,
     orbit,
-    lent: 0,
+    lent,
     stretch,
     tied,
     detail: detailOf(probe),
