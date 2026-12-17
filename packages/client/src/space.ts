@@ -66,12 +66,13 @@ import {
   diskFrameOf,
 } from "./belts.ts";
 import { createLooks, type Look, type Paint } from "./bodies.ts";
-import { type Cutaway, createNotes, type Note, notesOf, roomFor } from "./cutaway.ts";
+import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
 import type { Layer } from "./haze.ts";
 import { holeOf } from "./looks.ts";
+import { createNotes, roomFor } from "./notes.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
   LENS_ROOM,
