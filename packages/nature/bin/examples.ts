@@ -3,6 +3,8 @@ import { availableParallelism } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { isMainThread, parentPort, type Worker } from "node:worker_threads";
+import type { Plan } from "../src/index.ts";
+import { GIGAYEAR, SUN_MASS } from "../src/physics.ts";
 import {
   EXAMPLES,
   type Found,
@@ -16,6 +18,7 @@ import {
   takerOf,
 } from "../test/examples.ts";
 import { PICKS, type Pick, type Picked } from "../test/picks.ts";
+import { type LaneSeen, weighedOf, weighingLines } from "./picked.ts";
 import { reachOf } from "./reach.ts";
 import { bounded, watchedWorker } from "./watch.ts";
 
@@ -29,6 +32,11 @@ interface Told extends Task {
   seconds: number;
 }
 
+interface Tally {
+  read: number;
+  bodies: number;
+}
+
 interface Lane {
   key: string;
   picks: Picked[];
@@ -37,12 +45,21 @@ interface Lane {
   merged: number;
   waiting: Map<number, Found>;
   over: boolean;
+  laid: number;
+  seconds: number;
+  tallies: Map<Picked, Tally>;
 }
 
 interface Laid {
   key: string;
   extent: number;
+  seconds: number;
   found: [seed: number, found: Found][];
+}
+
+interface Scanned {
+  lanes: Lane[];
+  takers: Takers;
 }
 
 interface Share {
@@ -94,8 +111,12 @@ function lanesOf(): Lane[] {
       merged: 1,
       waiting: new Map(),
       over: false,
+      laid: 0,
+      seconds: 0,
+      tallies: new Map(),
     };
     lane.picks.push(picked);
+    lane.tallies.set(picked, { read: 0, bodies: 0 });
     lane.most = Math.max(lane.most, most);
     lanes.set(key, lane);
   }
@@ -124,7 +145,11 @@ function offered(lane: Lane, takers: Takers, seed: number, found: Found): void {
   for (let ready = lane.waiting.get(lane.merged); ready; ready = lane.waiting.get(lane.merged)) {
     lane.waiting.delete(lane.merged);
     for (const picked of lane.picks) {
-      takers[picked].offer(lane.merged, ready[picked] ?? []);
+      const told = ready[picked];
+      const tally = lane.tallies.get(picked) as Tally;
+      tally.read += told === undefined ? 0 : 1;
+      tally.bodies += told?.length ?? 0;
+      takers[picked].offer(lane.merged, told ?? []);
     }
     lane.merged += 1;
   }
@@ -175,8 +200,11 @@ async function scanned(threads: number, lanes: Lane[], takers: Takers): Promise<
     lane.next += 1;
     return { key: lane.key, seed: lane.next - 1 };
   };
-  await laid(threads, next, ({ key, seed, found }) => {
-    offered(lanes.find((one) => one.key === key) as Lane, takers, seed, found);
+  await laid(threads, next, ({ key, seed, found, seconds }) => {
+    const lane = lanes.find((one) => one.key === key) as Lane;
+    lane.laid += 1;
+    lane.seconds += seconds;
+    offered(lane, takers, seed, found);
   });
 }
 
@@ -207,14 +235,15 @@ async function shareLaid(said: string, into: string, threads: number, kept: Kept
     head: headNow(),
     share: at,
     shares,
-    lanes: lanes.map(({ lane, extent }) => ({
-      key: lane.key,
-      extent,
-      found: heard
-        .filter(({ key }) => key === lane.key)
-        .sort((one, two) => one.seed - two.seed)
-        .map(({ seed, found }) => [seed, found]),
-    })),
+    lanes: lanes.map(({ lane, extent }) => {
+      const own = heard.filter(({ key }) => key === lane.key);
+      return {
+        key: lane.key,
+        extent,
+        seconds: own.reduce((sum, { seconds }) => sum + seconds, 0),
+        found: own.sort((one, two) => one.seed - two.seed).map(({ seed, found }) => [seed, found]),
+      };
+    }),
   };
   writeFileSync(into, `${JSON.stringify(share)}\n`);
   for (const { lane, extent } of lanes) {
@@ -251,7 +280,7 @@ function sharesIn(folder: string, head: string): Share[] {
   return read;
 }
 
-async function composed(folder: string, threads: number, kept: Kept): Promise<Takers> {
+async function composed(folder: string, threads: number, kept: Kept): Promise<Scanned> {
   const read = sharesIn(folder, headNow());
   const lanes = lanesOf();
   const takers = takersOf();
@@ -263,6 +292,8 @@ async function composed(folder: string, threads: number, kept: Kept): Promise<Ta
       if (part === undefined || part.extent !== extent) {
         throw new Error(`Share ${share}/${shares} did not lay ${lane.key} to seed ${extent}.`);
       }
+      lane.laid += part.found.length;
+      lane.seconds += part.seconds;
       for (const [seed, found] of part.found) {
         bySeed.set(seed, found);
       }
@@ -285,7 +316,7 @@ async function composed(folder: string, threads: number, kept: Kept): Promise<Ta
     process.stdout.write(`${key}: the shares end at seed ${from - 1}, laid on here to ${to}\n`);
   }
   process.stdout.write(`composed from ${read.length} shares in ${folder}\n`);
-  return takers;
+  return { lanes, takers };
 }
 
 function written(head: string, picks: Record<string, Listed>): string {
@@ -309,10 +340,36 @@ function written(head: string, picks: Record<string, Listed>): string {
   return `{\n  "head": ${JSON.stringify(head)},\n  "picks": {\n${lines.join("\n")}\n  }\n}\n`;
 }
 
-async function scannedAll(threads: number): Promise<Takers> {
+async function scannedAll(threads: number): Promise<Scanned> {
+  const lanes = lanesOf();
   const takers = takersOf();
-  await scanned(threads, lanesOf(), takers);
-  return takers;
+  await scanned(threads, lanes, takers);
+  return { lanes, takers };
+}
+
+function laneName({ star, age, detail = 1, layout }: Plan): string {
+  const mass = star === null ? null : Number((star / SUN_MASS).toFixed(2));
+  const suns = mass === null ? "wild" : `${mass} ${mass === 1 ? "Sun" : "Suns"}`;
+  const at = age == null ? "its own age" : `${Number((age / GIGAYEAR).toFixed(3))} Gyr`;
+  return `${suns} at ${at}${detail === 1 ? "" : `, detail ${detail}`}${layout === undefined ? "" : `, ${layout}`}`;
+}
+
+function seenOf({ lanes, takers }: Scanned): LaneSeen[] {
+  return lanes.map((lane) => ({
+    name: laneName(PICKS[lane.picks[0]].plan),
+    laid: lane.laid,
+    seconds: lane.seconds,
+    picks: lane.picks.map((picked) => {
+      const { read, bodies } = lane.tallies.get(picked) as Tally;
+      return {
+        name: picked,
+        most: PICKS[picked].most,
+        read,
+        bodies,
+        last: takers[picked].full() ? (takers[picked].listed.at(-1)?.[0] ?? null) : null,
+      };
+    }),
+  }));
 }
 
 async function main(): Promise<void> {
@@ -356,10 +413,11 @@ async function main(): Promise<void> {
     return;
   }
   const start = performance.now();
-  const takers =
+  const scan =
     values.from === undefined
       ? await scannedAll(threads)
       : await composed(here(values.from), threads, before);
+  const { takers } = scan;
   const seconds = (performance.now() - start) / 1000;
   let lacking = 0;
   for (const picked of PICKED) {
@@ -371,6 +429,9 @@ async function main(): Promise<void> {
     const shown = listed.map(([seed, name]) => `${name} ${seed}`).join(", ");
     const lacked = short > 0 ? `, lacks ${takers[picked].lacking().join(" ")}` : "";
     process.stdout.write(`${picked} (${moved}${lacked}): ${shown}\n`);
+  }
+  for (const line of weighingLines(weighedOf(seenOf(scan)))) {
+    process.stdout.write(`${line}\n`);
   }
   process.stdout.write(`found in ${seconds.toFixed(0)} s on ${values.threads} threads\n`);
   if (lacking > 0) {

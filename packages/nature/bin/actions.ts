@@ -31,6 +31,7 @@ import {
   STAGES,
 } from "./jobs.ts";
 import { GATE, keyedOf, treeNow } from "./keys.ts";
+import { flaggedIn } from "./picked.ts";
 import { sweepsKeyNow } from "./reach.ts";
 import {
   checkStanding,
@@ -330,6 +331,11 @@ function comparedOf(made: string, path: string): string {
   }
   const other = lines.slice(1).filter((at) => one[at] !== two[at]).length;
   return `differs from here: its head ${one[0] === two[0] ? "kept" : "moved"}, ${other} other lines differ`;
+}
+
+function weighedLines(jobs: string): string[] {
+  const path = join(jobs, "examples", "log.txt");
+  return existsSync(path) ? flaggedIn(readFileSync(path, "utf8")) : [];
 }
 
 function gateFoundOf(jobs: string): GateFound | null {
@@ -873,6 +879,7 @@ try {
     ...gateLines(jobs, found),
     ...(accepted?.told ?? []),
     ...madeLines,
+    ...weighedLines(jobs),
     ...(values.write && made.length > 0 ? ["made files written here"] : []),
     ...records,
     ...costLines,

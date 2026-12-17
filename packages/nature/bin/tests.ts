@@ -99,6 +99,7 @@ export const GROUPS: Group[] = [
       "moons",
       "outflow",
       "past",
+      "picked",
       "probe",
       "rain",
       "remade",
