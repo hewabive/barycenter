@@ -65,6 +65,8 @@ const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
 const WILD_KEPT: Plan = { star: null, age: 2 * GIGAYEAR };
+const WILD_OWN: Plan = { star: null };
+const GATHERED_LATER = 0.5 * GIGAYEAR;
 const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
 const HEAVY_MOON = 5e-3;
 const LENT = 0.5;
@@ -320,6 +322,10 @@ function boiledOf(body: Body): number[] | null {
 }
 
 const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
+
+const gatheredWithPast = (body: Body) => body.gathered !== null && pastOf(body).length > 1;
+
+const ownAgeOf = ({ bodies }: Sketch) => bodies[0].physics.age;
 
 const BURIED_STEPS = 10;
 
@@ -764,10 +770,16 @@ export const PICKS = {
         false),
   },
   ringGathered: {
-    plan: SUN_PRIME,
+    plan: WILD_OWN,
     most: 2000,
     count: 1,
-    where: (body) => body.gathered !== null && (body.physics.vent?.past.length ?? 0) > 1,
+    where: (body, system, seed) => {
+      const later = laidAt(seed, WILD_OWN, ownAgeOf(system) + GATHERED_LATER).bodies.find(
+        ({ name }) => name === body.name,
+      );
+      return gatheredWithPast(body) && later !== undefined && gatheredWithPast(later);
+    },
+    momentsOf: (_, system) => [ownAgeOf(system), ownAgeOf(system) + GATHERED_LATER],
   },
   chasingAtRim: {
     plan: { star: null },
@@ -794,7 +806,7 @@ export const PICKS = {
   },
   beyondModule: {
     plan: { star: null },
-    most: 300,
+    most: 700,
     count: 3,
     where: (body, system) =>
       body.parent === null &&

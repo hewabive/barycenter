@@ -1,5 +1,5 @@
 {
-  "head": "59269d1c6f670092",
+  "head": "991e6b1ab7658189",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -67,7 +67,7 @@
     "eyed": [[47, "Sushax"]],
     "airlessLit": [[2, "Zenoa"], [3, "Armix"], [3, "Riram"]],
     "nitrogenSea": [[2, "Talith"], [3, "Elrax"]],
-    "ringGathered": [[725, "Halion"]],
+    "ringGathered": [[329, "Vilia", [0.36337135614702154, 0.8633713561470215]]],
     "chasingAtRim": [[149, "Elvem"], [198, "Nomion"]],
     "sharedPlanet": [[18, "Zedon"]],
     "beyondModule": [[113, "Halir"], [218, "Rishal"], [239, "Ketus"]],
