@@ -1,4 +1,5 @@
 import type { Lantern, Sky } from "./bands.ts";
+import { trim } from "./digits.ts";
 import { hardOf, shiningGlare, type Ultraviolet } from "./glare.ts";
 import { lightAt } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -168,7 +169,7 @@ export function skyAt(record: Chronicle, time: number, alone: number): Sky {
     beacons,
   } = legAt(record, time);
   const year = yearAt(time);
-  const lock = lockAt?.(time) ?? null;
+  const lock = lockAt === null ? null : trim(lockAt(time));
   const lean = lock === null ? leanAt(time) : 0;
   const lanterns = lanternsAt(beacons, time, lock === 1 ? Math.PI / 2 : lean);
   return {

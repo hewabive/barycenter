@@ -1,5 +1,5 @@
 import type { Weathered } from "./carbon.ts";
-import { toDigits, toDigitsDown, toDigitsUp } from "./digits.ts";
+import { TRIM_DIGITS, toDigits, toDigitsDown, toDigitsUp, trim } from "./digits.ts";
 import * as Real from "./real.ts";
 import { type Breath, reducingOf } from "./redox.ts";
 import type {
@@ -16,9 +16,8 @@ import type {
 
 export const SWITCHING = 1e-4;
 
-export const TRIM_DIGITS = 5;
+export { TRIM_DIGITS, trim };
 
-export const trim = (value: number) => toDigits(value, TRIM_DIGITS);
 export const trimUp = (value: number) => toDigitsUp(value, TRIM_DIGITS);
 export const trimDown = (value: number) => toDigitsDown(value, TRIM_DIGITS);
 const LIGHT_DIGITS = 3;

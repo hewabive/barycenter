@@ -34,8 +34,10 @@ import {
   widening,
 } from "../src/record.ts";
 import { formed } from "../src/shaped.ts";
+import { fluidLock } from "../src/spin.ts";
 import { sweptOf, swung } from "../src/swings.ts";
 import { recordFor } from "../src/system.ts";
+import { trim } from "../src/trims.ts";
 import { type Body, GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
 import { examplesOf, todosOn } from "./examples.ts";
@@ -208,6 +210,21 @@ test("an event opens a leg of a record and what it leaves alone goes on", () => 
     ["held", "held"],
   );
   assert.equal(skyAt(again, before, YEAR).facing, true);
+});
+
+test("a planet in gas held just past one turn to its year faces its star in its record as in its body: spin-lock.md", () => {
+  const laid = recordOf(shining(SUN_MASS), [], path());
+  const near = fluidLock(0.0015);
+  assert.ok(near > 1 && trim(near) === 1, `a lock of ${near} is one turn in its body`);
+  const held = changedAt(laid, GIGAYEAR, "held", { lock: () => near, stretch: () => 0.0015 });
+  const sky = skyAt(held, GIGAYEAR, YEAR);
+  assert.equal(sky.facing, true);
+  assert.equal(sky.day, YEAR);
+  const far = fluidLock(0.05);
+  const swinging = changedAt(laid, GIGAYEAR, "held", { lock: () => far, stretch: () => 0.05 });
+  const turning = skyAt(swinging, GIGAYEAR, YEAR);
+  assert.equal(turning.facing, false);
+  assert.equal(turning.day, YEAR / trim(far));
 });
 
 test("a body with no spin of its own turns with its month, or else with its orbit", () => {

@@ -1,5 +1,7 @@
 import * as Real from "./real.ts";
 
+export const TRIM_DIGITS = 5;
+
 const POWERS: number[] = [1];
 for (let at = 1; at <= 22; at++) {
   POWERS.push(POWERS[at - 1] * 10);
@@ -36,3 +38,5 @@ export function toDigitsDown(value: number, digits: number): number {
 function stepOf(value: number, digits: number): number {
   return Real.pow(10, Math.floor(Real.log10(Math.abs(value))) - digits + 1);
 }
+
+export const trim = (value: number) => toDigits(value, TRIM_DIGITS);
