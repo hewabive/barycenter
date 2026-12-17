@@ -27,5 +27,5 @@ Tests: `packages/nature/test/spin.test.ts`, `spin.sweep.ts`, `record.test.ts`, `
 
 ## Known wrong
 
-- A fluid planet locked on a nearly round orbit turns at 1 + 6e² of its year (`fluidLock`), which its physics trims to 1:1 while its bands read it as turning, not facing its star: Rilin of seed 291, a steam world of 1.44 Earths at 0.051 AU with a stretch of 0.0015, has a lock of 1.0000137 in its record and 1 in its physics, and its bands do not face its star (computed here; todo in `spin.sweep.ts`). Issue #439.
+- A fluid planet locked on a nearly round orbit turns at 1 + 6e² of its year (`fluidLock`), which its physics trims to 1:1 while its bands may read it as turning, not facing its star. No planet of the seeds of `spin.sweep.ts` shows it (computed here; a test there), and the cause is not mended. Issue #439.
 - Planets the module lays are braked rounder and so are seldom caught above 1:1, but at the same stretch they are also caught less often: from 0.02 to 0.08 less often than the lighter and faster planets [architecture](architecture.md) draws inside 300 days. Whether that is the chance of Makarov (2012) reading their size and year is not checked. The share of planets in 3:2 has no source: `spin.sweep.ts` holds only that some are made and fewer in 2:1.

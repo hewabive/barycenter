@@ -21,4 +21,4 @@ Tests: `packages/nature/test/interior.test.ts`, `figure.test.ts`, `drawn.test.ts
 
 ## Known wrong
 
-- The radius of a gas dwarf can flip between two values a degree of its inner heat apart, so a moon can lie inside its planet at its own age. Issue #349.
+- The radius of a gas dwarf can flip between two values a degree of its inner heat apart, so a moon can lie inside its planet at its own age: Eltum of seed 31 lies inside Sutun, 2.56·10^7 m wide at 1.5 million years and 5.47·10^7 at 2 (computed here; todo in `ages.test.ts`). Issue #349.

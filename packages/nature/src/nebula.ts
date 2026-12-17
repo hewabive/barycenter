@@ -7,6 +7,7 @@ import {
   DAY,
   GAS_WEIGHT,
   GRAVITY,
+  RADIATION,
   SUN_GLOW,
   SUN_MASS,
   YEAR,
@@ -48,6 +49,8 @@ export interface Mate {
 
 export interface GasDisk {
   mass: number;
+  spilled: number;
+  fragments: Fragment[];
   radius: number;
   inner: number;
   rim: number;
@@ -67,7 +70,9 @@ export interface GasDisk {
 const MEGAYEAR = 1e6 * YEAR;
 const HELD_TURN = { mean: 0.67617866, spread: 0.3056733, least: 0.77 };
 export const TURN = Real.pow(10, HELD_TURN.mean) * DAY;
-const BORN = { mean: -0.7, spread: 0.35, least: 4e-3, most: 0.16, power: 1.9 };
+const BORN = { mean: -0.7, spread: 0.35, power: 1.9 };
+export const TOOMRE = { least: 1, step: 1.02, settled: 1e-9 };
+const FRAGMENTS = { cooling: 3, opacity: 5e-5, adiabatic: 7 / 5 };
 export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
 const STALL = { peak: 1.5, flow: 2 * Real.exp(-1.5) };
@@ -177,14 +182,12 @@ function boundedOf(luck: number, least: number, most: number): number {
 }
 
 export function bornOf(mass: number, luck: number): number {
-  const { spread, least, most, power } = BORN;
+  if (!(luck > 0 && luck < 1)) {
+    throw new RangeError(`a disk is drawn at a luck of ${luck}, outside 0 to 1`);
+  }
+  const { spread, power } = BORN;
   const mean = BORN.mean + (power - 1) * Real.log10(mass / SUN_MASS);
-  const deviate = boundedOf(
-    luck,
-    (Real.log10(least) - mean) / spread,
-    (Real.log10(most) - mean) / spread,
-  );
-  return mass * Real.pow(10, mean + spread * deviate);
+  return mass * Real.pow(10, mean + spread * deviateOf(luck));
 }
 
 export function heldTurnOf(luck: number): number {
@@ -346,6 +349,45 @@ export function bornWithinOf(disk: GasDisk, orbit: number): number {
 
 export function heightOf(heat: number, orbit: number, mass: number): number {
   return Math.sqrt((BOLTZMANN * heat * orbit) / (GAS_WEIGHT * DALTON * GRAVITY * mass));
+}
+
+export interface Ring {
+  orbit: number;
+  surface: number;
+  heat: number;
+}
+
+export function toomreOf({ orbit, surface, heat }: Ring, star: number): number {
+  const turn = Math.sqrt((GRAVITY * star) / Real.pow(orbit, 3));
+  const sound = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON));
+  return (sound * turn) / (Math.PI * GRAVITY * surface);
+}
+
+export interface Fragment {
+  orbit: number;
+  mass: number;
+}
+
+export function fragmentOf(ring: Ring, star: number): Fragment | undefined {
+  const { orbit, surface, heat } = ring;
+  const turn = Math.sqrt((GRAVITY * star) / Real.pow(orbit, 3));
+  const sound = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON));
+  const depth = (FRAGMENTS.opacity * heat * heat * surface) / 2;
+  const { adiabatic } = FRAGMENTS;
+  const cooling =
+    ((3 * adiabatic * surface * sound * sound) / (32 * (adiabatic - 1))) *
+    ((1 / depth + depth) / (RADIATION * Real.pow(heat, 4)));
+  if (toomreOf(ring, star) > TOOMRE.least || turn * cooling > FRAGMENTS.cooling) {
+    return undefined;
+  }
+  return { orbit, mass: surface * Real.pow((2 * Math.PI * sound) / turn, 2) };
+}
+
+export function fragmentsOf(rings: Ring[], star: number): Fragment[] {
+  const found = rings.map((ring) => fragmentOf(ring, star));
+  return found.flatMap((fragment, index) =>
+    fragment !== undefined && found[index - 1] === undefined ? [fragment] : [],
+  );
 }
 
 interface Place {
@@ -798,13 +840,73 @@ function thinningOf(star: Hearth, shed: Shed, inner: number): Thinning {
   };
 }
 
-export function gasDiskOf(
-  star: Hearth,
-  cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
+export interface Born {
+  mass: number;
+  spilled: number;
+  fragments: Fragment[];
+  radius: number;
+  inner: number;
+  rim: number;
+  spreading: number;
+  metals: number;
+}
+
+type Laid = Omit<Born, "mass" | "spilled" | "fragments">;
+
+function stableOf(
+  star: Pick<Hearth, "mass" | "glow">,
+  { radius, inner, rim, spreading, metals }: Laid,
+  drawn: number,
+): Pick<Born, "mass" | "fragments"> {
+  const glow = star.glow(0);
+  const heater = heaterOf(star.mass, metals, VISCOSITY, inner);
+  const shape = surfacingOf({ mass: 1, radius, spreading }, inner);
+  const orbits: number[] = [];
+  for (let orbit = inner; orbit < 2 * radius; orbit *= TOOMRE.step) {
+    if (orbit > inner && orbit <= rim) {
+      orbits.push(orbit);
+    }
+  }
+  const shapes = orbits.map((orbit) => shape(orbit, 0));
+  const ringsOf = (mass: number): Ring[] => {
+    const heats = heater(glow, mass / (2 * spreading));
+    return orbits.map((orbit, index) => ({
+      orbit,
+      surface: mass * shapes[index],
+      heat: heatOf(heats, orbit),
+    }));
+  };
+  const leastOf = (rings: Ring[]) =>
+    rings.reduce((least, ring) => Math.min(least, toomreOf(ring, star.mass)), Infinity);
+  const lit = heater(glow, 0);
+  let held =
+    drawn *
+    leastOf(
+      orbits.map((orbit, index) => ({
+        orbit,
+        surface: drawn * shapes[index],
+        heat: heatOf(lit, orbit),
+      })),
+    );
+  while (drawn > held) {
+    const next = held * leastOf(ringsOf(held));
+    if (!(next > held * (1 + TOOMRE.settled))) {
+      const fragments = fragmentsOf(ringsOf(drawn), star.mass);
+      const broken = fragments.reduce((sum, { mass }) => sum + mass, 0);
+      return { mass: Math.min(held * (1 - TOOMRE.settled), drawn - broken), fragments };
+    }
+    held = next;
+  }
+  return { mass: drawn, fragments: [] };
+}
+
+export function bornDiskOf(
+  star: Pick<Hearth, "mass" | "glow">,
+  cloud: Pick<Cloud, "reach"> & Mixture,
   luck: number,
   spin: number,
   mate: Mate | null = null,
-): GasDisk {
+): Born {
   const metals = metalsOf(cloud);
   const lit = heatsOf(star.mass, star.glow(SPREAD_LIT), 0, metals);
   const rim = mate === null ? Number.POSITIVE_INFINITY : tidalOf(star.mass, mate, lit);
@@ -815,7 +917,27 @@ export function gasDiskOf(
   const outer = heatOf(lit, radius);
   const spreading = 1 / (3 * VISCOSITY * Real.pow(heightOf(outer, radius, star.mass), 2) * turn);
   const born = bornOf(star.mass, luck);
-  const mass = radius < reach ? (born * radius) / reach : born;
+  const drawn = radius < reach ? (born * radius) / reach : born;
+  const laid = { radius, inner, rim, spreading, metals };
+  const { mass, fragments } = stableOf(star, laid, drawn);
+  const broken = fragments.reduce((sum, fragment) => sum + fragment.mass, 0);
+  return { ...laid, mass, fragments, spilled: drawn - mass - broken };
+}
+
+export function gasDiskOf(
+  star: Hearth,
+  cloud: Pick<Cloud, "reach" | "crowd"> & Mixture,
+  luck: number,
+  spin: number,
+  mate: Mate | null = null,
+): GasDisk {
+  const { mass, spilled, fragments, radius, inner, rim, spreading, metals } = bornDiskOf(
+    star,
+    cloud,
+    luck,
+    spin,
+    mate,
+  );
   const shed = { mass, radius, spreading, light: cloud.crowd.light };
   const thinning = thinningOf(star, shed, inner);
   const { end } = thinning;
@@ -829,6 +951,8 @@ export function gasDiskOf(
   const heatAt = (orbit: number, time: number) => heatOf(heatsAt(time), orbit);
   return {
     mass,
+    spilled,
+    fragments,
     radius,
     inner,
     rim,

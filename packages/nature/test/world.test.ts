@@ -87,8 +87,6 @@ test("a system has one star at its root and others around it", () => {
   }
 });
 
-const PUFFED = ["seed 10, Kemis"];
-
 test("the physics of every body holds together", () => {
   for (const { label: world, system } of sketches()) {
     for (const body of system.bodies) {
@@ -109,8 +107,7 @@ test("the physics of every body holds together", () => {
       assert.ok(
         spent(physics) ||
           swollen ||
-          (density > (PUFFED.includes(label) ? 0 : 50) &&
-            density < (physics.glow > 0 ? 200000 : 20000)),
+          (density > 50 && density < (physics.glow > 0 ? 200000 : 20000)),
         `${label}: ${density}`,
       );
       assert.equal(physics.glow > 0, wrapped(physics), label);

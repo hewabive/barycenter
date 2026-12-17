@@ -13,8 +13,6 @@ import {
   boundaryOf,
   type Forming,
   formingOf,
-  fragmentOf,
-  fragmentsOf,
   joinedOf,
   paceOf,
   seedsOf,
@@ -34,7 +32,14 @@ import {
 } from "../src/layout.ts";
 import { leftBy, lotOf, type Made } from "../src/lots.ts";
 import { lifeIn } from "../src/metals.ts";
-import { bornWithinOf, corotationOf, gasDiskOf, windowOf } from "../src/nebula.ts";
+import {
+  bornWithinOf,
+  corotationOf,
+  fragmentOf,
+  fragmentsOf,
+  gasDiskOf,
+  windowOf,
+} from "../src/nebula.ts";
 import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,

@@ -161,7 +161,7 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
 };
 
 const READS_TODO: Record<number, string> = {
-  186: "Notuon of seed 186, 0.31 Earths at 0.18 AU, holds 2.3365e22 kg of water read at 3 billion years and 6.2315e20 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0037446 and 0.0037556, 2.9e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
+  186: "the past of Eldoa of seed 186 changes with the read: its flow at 133 thousand years is 0.0040218 read at 3 billion years and 0.0040028 at 8, 4.7e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
 };
 
 test("the past a body keeps, with its bands of climate, is the same at whatever age its system is read", async (t) => {
@@ -270,7 +270,7 @@ const HEATED: [seed: number, what: string][] = [
 ];
 
 test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", {
-  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: of the moons of Elvel of seed 62 read at 5.09 and 10 billion years, Zeral by 7.8e3 and 2.0e8 W at 4.217 billion years and Tanois by 1.1e11 and 7.1e9 at 7 million years: issue #184, heat.md, Known wrong",
+  todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: of the caught moons of seed 62 read at 5.09 and 10 billion years, Vinoon by 6.4e10 and 1.6e10 W at 10 million years: issue #184, heat.md, Known wrong",
 }, () => {
   let moons = 0;
   let steps = 0;
@@ -337,16 +337,16 @@ test("the heat and the stretch of every held moon at a time are the same whateve
 });
 
 test("the tide of a held moon that keeps a past of its own is the same at a time whatever age its system is read at", {
-  todo: "Rituth of seed 8, a moon of Hanois that keeps a past of its own, is kneaded by 4.1e10 W at 0.237 billion years read at 0.5 and by 6.9e10 read at 10, 0.69 apart, and stretched 0.1322 and 0.1298: issue #460, heat.md, Known wrong",
+  todo: "Zelil of seed 15, a moon of Vishar that keeps a past of its own, is kneaded by 2.9e12 W at 0.0178 billion years read at 0.5 and by 2.5e12 read at 10, 0.14 apart: issue #460, heat.md, Known wrong",
 }, () => {
   const [now, later] = [0.5 * GIGAYEAR, 10 * GIGAYEAR].map((age) =>
-    sketched(8, { star: null, age }),
+    sketched(15, { star: null, age }),
   );
-  const [rituth, again] = [now, later].map((system) =>
-    system.bodies.find((body) => body.name === "Rituth"),
+  const [zelil, again] = [now, later].map((system) =>
+    system.bodies.find((body) => body.name === "Zelil"),
   );
-  assert.ok(rituth?.parent != null && again?.parent != null);
-  const past = warmthOf(rituth.physics, now.bodies[rituth.parent].physics)?.past ?? [];
+  assert.ok(zelil?.parent != null && again?.parent != null);
+  const past = warmthOf(zelil.physics, now.bodies[zelil.parent].physics)?.past ?? [];
   const then = warmthOf(again.physics, later.bodies[again.parent].physics)?.past ?? [];
   const eras = past.filter((era) => era.time < 0.5 * GIGAYEAR * (1 - 1e-9));
   assert.ok(eras.length > 0);

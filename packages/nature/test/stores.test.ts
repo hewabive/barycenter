@@ -570,14 +570,14 @@ test("seas of nitrogen lie on the worlds that were found to hold its vapor", () 
 });
 
 const RICH_AIR =
-  "Rirar of seed 19, 0.44 Earths at 0.44 AU round Viis, 0.13 Suns, at 95.5 K under 3.9 bar of air, 0.98 of it nitrogen, holds 128.7 times the nitrogen of its sea in its air: issue #445, caps.md, Known wrong";
+  "Tashan of seed 203, 4.06 Earths at 1.55 AU round Tanol, 0.49 Suns, at 99.2 K under 2.65 bar of air, 0.99 of it nitrogen, holds 25.2 times the nitrogen of its sea in its air: issue #445, caps.md, Known wrong";
 
 test("the air over a sea of nitrogen holds less than twenty times the nitrogen of the sea", async (t) => {
-  const rirar = sketched(19, { star: null }).bodies.find(({ name }) => name === "Rirar");
-  assert.ok(rirar !== undefined);
+  const tashan = sketched(203, { star: null }).bodies.find(({ name }) => name === "Tashan");
+  assert.ok(tashan !== undefined);
   const seas = [
     ...examplesOf("nitrogenSea").map(({ body, label }) => ({ body, label, todo: undefined })),
-    { body: rirar, label: "seed 19, Rirar", todo: RICH_AIR },
+    { body: tashan, label: "seed 203, Tashan", todo: RICH_AIR },
   ];
   for (const { body, label: name, todo } of seas) {
     await t.test(name, { todo }, () => {

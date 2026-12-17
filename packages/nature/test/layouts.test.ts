@@ -56,9 +56,13 @@ function placedIn(zone: Zone, seed: number, from: LaidFrom): Placed[] {
 const starsOf = ({ bodies }: Sketch) =>
   bodies.filter(({ physics }) => starborn(physics)).map(({ physics }) => physics);
 
-const groupOf = (seed: number, suns: number[]): Zone => {
+const middleOf = (suns: number, seed: number) => hostOf(suns, 2 * seed + 1);
+
+const heavyOf = (suns: number, seed: number) => hostOf(suns, seed + 1);
+
+const groupOf = (seed: number, suns: number[], drawn = middleOf): Zone => {
   const whole = suns.reduce((sum, one) => sum + one, 0);
-  const zone = zoneOf(seed, hostOf(whole, 1));
+  const zone = zoneOf(seed, drawn(whole, seed));
   return { ...zone, stars: suns.map((one) => one * SUN_MASS), pair: suns.length > 1 };
 };
 
@@ -154,7 +158,7 @@ test("the encounters round a lone star are those on its own track", () => {
 
 test("a group is laid by its own stars and not by one star of their mass", () => {
   const within = (suns: number[]) =>
-    placedIn(groupOf(4, suns), 4, "process")
+    placedIn(groupOf(4, suns, heavyOf), 4, "process")
       .filter(({ kind, orbit }) => kind === "module" && orbit < ASTRONOMICAL_UNIT)
       .map(({ orbit }) => orbit);
   const lone = within([1.8]);
@@ -305,7 +309,7 @@ test("round a star of 3900 to 6300 K the empirical layout draws the window of Br
 test("the empirical layout keeps of the ladder only its brown dwarf and lays each fit in its own span", () => {
   const zones = [
     ...[1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({ seed, zone: zoneOf(seed, SUN) })),
-    ...[0.08, 0.3, 2.5, 3].map((suns) => ({ seed: 1, zone: zoneOf(1, hostOf(suns, 1)) })),
+    ...[0.08, 0.3, 2.5, 3].map((suns) => ({ seed: 1, zone: zoneOf(1, middleOf(suns, 1)) })),
   ];
   const windowMasses = [0.5, 2.5].map((radius) => rockyMassOf(radius * EARTH_RADIUS));
   let cold = 0;
@@ -350,7 +354,7 @@ test("the empirical layout lays the giants of stars of every mass in AU, the pro
   let planets = 0;
   for (const suns of [0.1, 0.3, 0.6, 1.6, 2.5]) {
     for (const seed of [4, 5, 6]) {
-      const zone = zoneOf(seed, hostOf(suns, 1));
+      const zone = zoneOf(seed, middleOf(suns, seed));
       const where = `seed ${seed}, ${suns} Suns`;
       const [least, most] = span(ASTRONOMICAL_UNIT);
       for (const { kind, orbit } of placedIn(zone, seed, "empirical")) {

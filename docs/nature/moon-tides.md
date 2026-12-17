@@ -25,4 +25,4 @@ Tests: `packages/nature/test/momentum.test.ts`, `tides.test.ts`, `past.test.ts`,
 ## Known wrong
 
 - Small moons, laid from 1.9 of their planet's radii ([moons](moons.md)), can lie inside the radius at which the planet tears them, as a lump of ice round a planet of rock. None of the systems of `census.sweep.ts` holds one, and its census holds every moon outside that radius (`census.ts`). Issue #441.
-- The check that a planet and its heavy moons keep the momentum they held when young does not count what the star takes: Eltuon of seed 3, 0.2 Earths at 0.443 AU, and its moon Vidox hold 1.9 % less at 2 billion years than at 0.05, as evenly as the star takes its spin, where the check allows 1 % (computed here). Issue #457.
+- The check that a planet and its heavy moons keep the momentum they held when young does not count what the star takes, where the check allows 1 %. No planet the pick `moonKept` can find up to seed 100 loses more than that to its star (computed here; the test reads its picks), and the cause is not mended. Issue #457.

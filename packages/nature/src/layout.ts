@@ -786,6 +786,11 @@ export function placeOf(zone: Pick<Zone, "centre" | "cloud" | "shine">, disk: Ga
 }
 
 function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
+  if (!Number.isFinite(zone.gas.mass) || !Number.isFinite(zone.gas.end)) {
+    throw new RangeError(
+      `the module is given a disk of ${zone.gas.mass} kg ending at ${zone.gas.end} s`,
+    );
+  }
   const { world } = dice;
   const mass = zone.centre.mass;
   const gas = windowOf(zone.gas, zone.inner, Number.POSITIVE_INFINITY, zone.airy);

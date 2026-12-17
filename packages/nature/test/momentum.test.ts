@@ -395,14 +395,9 @@ test("a moon its planet holds and its star draws in takes the moons inside it do
   }
 });
 
-const TAKEN_BY_STAR: Record<string, string> = {
-  "seed 3, Eltuon":
-    "Eltuon of seed 3, 0.2 Earths at 0.443 AU, and its moon Vidox hold 9.717e33, 9.685e33 and 9.537e33 kg m²/s at 0.05, 0.4 and 2 billion years, 1.9 % less at the last, as evenly as the star takes its spin, which the claim does not count: issue #457, moon-tides.md",
-};
-
 test("the planets and heavy moons of made systems hold between them what they held when young", async (t) => {
   for (const { seed, name, label } of examplesOf("moonKept")) {
-    await t.test(label, { todo: TAKEN_BY_STAR[label] }, () => {
+    await t.test(label, () => {
       const totals = [0.05, 0.4, 2].map((age) => {
         const system = sketched(seed, { star: null, age: age * GIGAYEAR });
         const body = system.bodies.find((each) => each.name === name);

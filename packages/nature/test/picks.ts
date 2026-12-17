@@ -818,7 +818,7 @@ export const PICKS = {
   freedMoon: {
     plan: { star: null },
     most: 1000,
-    count: 1,
+    count: 4,
     where: (body, system) =>
       body.freed !== null &&
       (recordFor(system, body.name)?.legs.some(({ what }) => what === "freed") ?? false),
@@ -846,7 +846,7 @@ export const PICKS = {
   },
   freezingSea: {
     plan: { star: null },
-    most: 300,
+    most: 1000,
     count: 1,
     where: (body) =>
       solid(body) &&

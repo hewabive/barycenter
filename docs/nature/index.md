@@ -16,7 +16,8 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [young-disks](young-disks.md): the disk of dust and solids, its height
 - [pair-disks](pair-disks.md): lives of disks in pairs, gas each star takes in, the cut of a companion
 - [jets](jets.md): jets, gas falling onto a young star along its field
-- [disk-gas](disk-gas.md): the gas in closed form, its birth, viscosity, life and mass against measured disks
+- [disk-birth](disk-birth.md): the mass and radius of the gas at birth, the bound of its stability, fragments and what passes onto the star
+- [disk-gas](disk-gas.md): the gas in closed form, its viscosity, life and mass against measured disks
 - [disk-winds](disk-winds.md): the winds of X-rays, ionizing light and the far ultraviolet light of its stars and its cluster
 - [disk-end](disk-end.md): the end the winds set in closed form, and the lives of disks against those measured
 - [disk-heat](disk-heat.md): the heat and height of the gas in closed form

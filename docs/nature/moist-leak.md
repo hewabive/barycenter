@@ -18,4 +18,5 @@ Tests: `packages/nature/test/trap.test.ts`.
 
 ## Known wrong
 
+- Under an air of nearly pure steam over ice the leak is reckoned as if a gas that does not condense trapped the water: Sudois of seed 2, frozen from 626 million years under 13 Pa of air 93 to 99.5 percent steam, keeps its water, and loses 2.36·10^22 kg from the most it held where hard light lifts 3.82·10^22 at the least (computed here; todo in `wind.test.ts`). Issue #470.
 - The trap of air without ozone stays at 145 K as its nitrogen thins, where Wordsworth and Pierrehumbert (2014, figure 3a, read off it) find 136 K under the nitrogen of the Earth, 152 under 0.17 of it and 190, at the top of their air, under 0.007, their share of carbon dioxide rising meanwhile. Under so little the 10 Pa above ends the climb here too, and the loss of such an Earth, above, is 1.7 times the least they reckon.

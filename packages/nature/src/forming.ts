@@ -3,18 +3,8 @@ import { type Mixture, metalsOf } from "./cloud.ts";
 import { type Core, type CoreState, coreOf, type Medium, mediumOf, zoneOf } from "./cores.ts";
 import { crossingOf } from "./encounters.ts";
 import { lifeIn } from "./metals.ts";
-import { type GasDisk, heatOf } from "./nebula.ts";
-import {
-  ASTRONOMICAL_UNIT,
-  BOLTZMANN,
-  DALTON,
-  EARTH_MASS,
-  GAS_WEIGHT,
-  GRAVITY,
-  RADIATION,
-  SUN_MASS,
-  YEAR,
-} from "./physics.ts";
+import { type Fragment, type GasDisk, heatOf } from "./nebula.ts";
+import { ASTRONOMICAL_UNIT, EARTH_MASS, GRAVITY, SUN_MASS, YEAR } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
 import {
@@ -39,11 +29,6 @@ export interface Formed {
   isolated: number | undefined;
   crossover: number | undefined;
   outer: Step | null;
-}
-
-export interface Fragment {
-  orbit: number;
-  mass: number;
 }
 
 export interface Belt {
@@ -119,7 +104,6 @@ const PASSED = 1e-6;
 const REACHED = 1 - 1e-9;
 const STEPS_MOST = 4000;
 const YOUNGEST = 1e4 * YEAR;
-const FRAGMENTS = { toomre: 1, cooling: 3, opacity: 5e-5, adiabatic: 7 / 5, step: 1.02 };
 const BELT = 0.5;
 
 export const bandOf = (heat: number) =>
@@ -202,35 +186,6 @@ export function adiabaticOf(
       Real.pow(star / masses, 4 / 3) *
       Real.pow(step.slow, -2 / 9)) /
     Real.pow(Math.sqrt(3) * Math.abs(coefficientsOf(step.fast)[0]), 4 / 3)
-  );
-}
-
-export interface Ring {
-  orbit: number;
-  surface: number;
-  heat: number;
-}
-
-export function fragmentOf(ring: Ring, star: number): Fragment | undefined {
-  const { orbit, surface, heat } = ring;
-  const turn = Math.sqrt((GRAVITY * star) / Real.pow(orbit, 3));
-  const sound = Math.sqrt((BOLTZMANN * heat) / (GAS_WEIGHT * DALTON));
-  const toomre = (sound * turn) / (Math.PI * GRAVITY * surface);
-  const depth = (FRAGMENTS.opacity * heat * heat * surface) / 2;
-  const { adiabatic } = FRAGMENTS;
-  const cooling =
-    ((3 * adiabatic * surface * sound * sound) / (32 * (adiabatic - 1))) *
-    ((1 / depth + depth) / (RADIATION * Real.pow(heat, 4)));
-  if (toomre > FRAGMENTS.toomre || turn * cooling > FRAGMENTS.cooling) {
-    return undefined;
-  }
-  return { orbit, mass: surface * Real.pow((2 * Math.PI * sound) / turn, 2) };
-}
-
-export function fragmentsOf(rings: Ring[], star: number): Fragment[] {
-  const found = rings.map((ring) => fragmentOf(ring, star));
-  return found.flatMap((fragment, index) =>
-    fragment !== undefined && found[index - 1] === undefined ? [fragment] : [],
   );
 }
 
@@ -806,16 +761,12 @@ export function formingOf(
       outer,
     }),
   );
-  const rings: Ring[] = [];
-  for (let orbit = edge; orbit < 2 * disk.radius; orbit *= FRAGMENTS.step) {
-    rings.push({ orbit, surface: disk.surfaceAt(orbit, 0), heat: disk.heatAt(orbit, 0) });
-  }
   const left = laid.map((mass, cell) => mass * kept[cell]);
   const passed = Math.max(0, made - took);
   const unreached = base.leftBeyond?.(swept) ?? 0;
   return {
     bodies,
-    fragments: fragmentsOf(rings, star),
+    fragments: disk.fragments,
     belts: beltsOf(bounds, laid, left, (orbit) => bandOf(heatOf(born, orbit))),
     seeds: orbits.length,
     merged,

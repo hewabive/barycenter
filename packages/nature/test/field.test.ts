@@ -9,6 +9,7 @@ import {
   DAY,
   EARTH_MASS,
   GIGAYEAR,
+  GRAVITY,
   glowOf,
   innerHeat,
   JUPITER_MASS,
@@ -288,11 +289,15 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   const fall = alone(system);
   assert.ok(fall !== null);
   const { mass, radius, day } = star.physics;
-  assert.ok(near((fall.rate * YEAR) / SUN_MASS, 1.0e-7, 0.05), `rate ${fall.rate}`);
+  assert.ok(near((fall.rate * YEAR) / SUN_MASS, 2.2e-7, 0.05), `rate ${fall.rate}`);
   assert.ok(between(fall.edge / radius, 3, 9), `edge ${fall.edge / radius}`);
   assert.ok(near(day, yearOf(fall.edge, mass), 1e-3), `day ${day / DAY}`);
   assert.ok(between(day / DAY, 3, 10), `day ${day / DAY}`);
-  assert.ok(between(fall.light / SUN_GLOW, 0.5, 1.2), `light ${fall.light / SUN_GLOW}`);
+  const landed = ((GRAVITY * mass * fall.rate) / radius) * (1 - radius / fall.edge);
+  assert.ok(
+    near(fall.light, landed, 1e-9),
+    `light ${fall.light / SUN_GLOW} of ${landed / SUN_GLOW}`,
+  );
   assert.ok(between(fall.speed, 2e5, 4e5) && between(fall.spots, 0.001, 0.1), `${fall.spots}`);
   assert.equal(alone(young(1, 0.05)), null);
   assert.equal(alone(sketched(1, { star: null }).bodies), null);
@@ -305,7 +310,7 @@ test("the field of a young star stops its disk, and the gas falls in from there"
 });
 
 test("few young stars over a Sun with disks turn in under 2.5 days, as Venuti and others find in NGC 2264", {
-  todo: "issue #415: at two million years the middle one of 1 to 1.4 Suns turns in 1.9 days and of 1.4 to 2.5 Suns in 1.4, where Venuti and others (2017) find 5 and 3 days",
+  todo: "issue #415: at two million years the middle one of 1 to 1.4 Suns turns in 1.8 days and of 1.4 to 2.5 Suns in 1.0, where Venuti and others (2017) find 5 and 3 days",
 }, () => {
   for (const [least, most] of [
     [1, 1.4],

@@ -309,12 +309,10 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
 const SETTLED = 8;
 
 const SEA_LOST: Record<string, string> = {
-  "seed 13, Rinoa":
-    "Rinoa of seed 13, read at detail 8, rains out a sea at 8.5 million years and loses it to ice at 10 under its dimming young star, warms to 655 K at 4.04 billion years and is a barren world at 12: issue #331, steam.md, Known wrong",
-  "seed 14, Arrath":
-    "Arrath of seed 14 rains out a sea at 8.5 million years while it still grows, and its steam comes back by 75 million years with ten times the water; the claim takes no account of growth, and Arrath does not carry the time it was whole: issue #437, verify.md",
-  "seed 40, Elshath":
-    "Elshath of seed 40 round a star of 2.5 Suns rains out a sea at 486 million years, loses it to ice at 495 and runs away again at 500, from then on between ice and 8.0e5 bar of steam: issue #331, steam.md, Known wrong",
+  "seed 2, Sudois":
+    "Sudois of seed 2, read at detail 8, round a red dwarf of 0.19 Suns, rains out a sea at 562 million years under 1.1 bar and loses it to ice by 626, its air down to 1.3e-4 bar: issue #331, steam.md, Known wrong",
+  "seed 42, Zemis":
+    "Zemis of seed 42, round a red dwarf beside a star of 2.5 Suns, rains out a sea at 53.8 million years under 38.9 bar and loses it to ice by 75, its air down to 2.4e-5 bar: issue #331, steam.md, Known wrong",
 };
 
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [

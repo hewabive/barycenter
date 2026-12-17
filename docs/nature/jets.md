@@ -11,5 +11,5 @@ Tests: `packages/nature/test/field.test.ts`, `packages/client/test/belts.test.ts
 
 ## Known wrong
 
-- Young stars over a Sun turn too fast while their disks feed them: at two million years the middle one of 1 to 1.4 Suns in 1.9 days and of 1.4 to 2.5 Suns in 1.4 (computed here, 13 and 27 stars), where Venuti and others (2017, their sections 4.2 and 4.3) find 5 and 3 days in NGC 2264, with disks and without, and very few with disks under 2.5 (`field.test.ts`, a todo). Issue #415.
+- Young stars over a Sun turn too fast while their disks feed them: at two million years the middle one of 1 to 1.4 Suns in 1.8 days and of 1.4 to 2.5 Suns in 1.0 (computed here, 17 and 22 stars), where Venuti and others (2017, their sections 4.2 and 4.3) find 5 and 3 days in NGC 2264, with disks and without, and very few with disks under 2.5 (`field.test.ts`, a todo). Issue #415.
 - Their disks end at 3.2 and 2.1 of their radii, where those days ask 6.0 and 3.5: the dipole of a young star fades to 0.1 kG at its poles as its still core grows ([star-field](star-field.md)), which these stars reach by two million years, down to the field of a settled star, 0.19 kG at the equator (computed here).

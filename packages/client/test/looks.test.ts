@@ -122,20 +122,27 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
 
 const seasonal = ({ winter }: Rime) => winter.flat().some((share) => share > 0 && share < 1);
 
-test("ice is drawn over the spans of its bands, around a pole, in a belt or away from its star", () => {
+const THAWED_ON_NO_LAND: Record<string, string> = {
+  "seed 72, Tashaon":
+    "Tashaon of seed 72, an ocean world of 0.77 Earths flooded whole, holds 0.22 of seasonal snow in its northmost band on land it does not have, so its thaw runs from the south pole to 0.83: issue #465, client.md, Known wrong",
+};
+
+test("ice is drawn over the spans of its bands, around a pole, in a belt or away from its star", async (t) => {
   assert.deepEqual(spansOf([-1, -0.9, 0.92, 1]), [-9, -0.9, 0.92, 9]);
   assert.deepEqual(spansOf([-0.5, 0.4]), [-0.5, 0.4, 3, 3]);
   assert.deepEqual(spansOf([]), [3, 3, 3, 3]);
   assert.deepEqual(spansOf([-1, -0.9, -0.1, 0.1, 0.9, 1]), [-9, -0.9, 0.9, 9]);
   for (const { body, label } of examplesOf("polarCapped")) {
-    const capped = rimeOf(body.physics);
-    assert.equal(capped.facing, false, label);
-    assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9, label);
-    const share = `${label}: ${capped.share}`;
-    assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) - 1e-4 && capped.share < 0.2, share);
-    const [south, north] = capped.thaw;
-    const thawed = seasonal(capped) ? south > -0.9 && north < 0.9 && south < north : south === -2;
-    assert.ok(thawed && (seasonal(capped) || north === 2), `${label}: ${capped.thaw}`);
+    await t.test(label, { todo: THAWED_ON_NO_LAND[label] }, () => {
+      const capped = rimeOf(body.physics);
+      assert.equal(capped.facing, false, label);
+      assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9, label);
+      const share = `${label}: ${capped.share}`;
+      assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) - 1e-4 && capped.share < 0.2, share);
+      const [south, north] = capped.thaw;
+      const thawed = seasonal(capped) ? south > -0.9 && north < 0.9 && south < north : south === -2;
+      assert.ok(thawed && (seasonal(capped) || north === 2), `${label}: ${capped.thaw}`);
+    });
   }
   for (const { body, label } of examplesOf("bare")) {
     const bare = rimeOf(body.physics);

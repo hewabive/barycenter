@@ -31,6 +31,6 @@ Its checks against observed planets and NGPPS are in [forming-checks](forming-ch
 
 ## What is left
 
-- A ring of the disk at birth breaks into a fragment where its Toomre parameter, c_s Ω/(πGΣ), is under 1 and it cools in less than 3/Ω, with the opacity of grains of the interstellar medium, 5×10⁻⁵ m²/kg times the heat squared (Kratter and others 2010, their equations 1, 2 and 10); at the least of their heats this holds from 70 AU round a star of 1.5 Suns, as their equation 16 (`fragmentsOf`).
+- A ring of the disk as drawn at birth, before it is laid at the bound of its stability ([disk-birth](disk-birth.md)), breaks into a fragment where its Toomre parameter, c_s Ω/(πGΣ), is under 1 and it cools in less than 3/Ω, with the opacity of grains of the interstellar medium, 5×10⁻⁵ m²/kg times the heat squared (Kratter and others 2010, their equations 1, 2 and 10); at the least of their heats this holds from 70 AU round a star of 1.5 Suns, as their equation 16 (`fragmentsOf`).
 - The fragment's first mass is Σ(2πH)², 13 Jupiters there (their equations 5 and 6); it grows past 13 Jupiters, they show, to a brown dwarf or a star ([companions](companions.md)), which the module does not follow. One fragment is kept for each span of rings that breaks (chosen for play: they give no count).
 - What no core took of the planetesimals stays where at least half of what was laid is left (chosen for play), each run of such cells one belt, with its solids by the heat at which they condensed (`beltsOf`).

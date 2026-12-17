@@ -594,8 +594,8 @@ test("water under steam gains the heat that passes into it, however the time is 
 const COLUMN_TAKES = 0.15;
 
 const BOILED_LATE: Record<string, string> = {
-  "seed 34, Olshar":
-    "Olshar of seed 34 round a star of 2.5 Suns is ice at 0.60342 billion years and steam at 0.60862 in its past read at 12, while read at 0.6075 it is already steam under 1920 bar: its past records its boiling up to a step of 5.2 million years late: issue #458, steam.md, Known wrong",
+  "seed 57, Nonoa":
+    "Nonoa of seed 57 round a star of 2.5 Suns is ice at 0.57763 billion years and steam from 0.57985 to 0.58042 in its past read at 12, while read at 0.57927 it is already a sea world at 349 K and read at 0.58042 a snowball again: its past records its boiling and its freezing up to a step late: issue #458, steam.md, Known wrong",
 };
 
 test("an icy world its giant star boils keeps its deep water cold", async (t) => {
@@ -675,7 +675,7 @@ test("steam outlasts its light by the time its water takes to give back its heat
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", {
-  todo: "Zeliis of seed 1022 round Hashan, 2.65 Suns, and Rives of seed 1726 round Norais, 2.42 Suns, steam worlds of 0.33 and 0.46 Earths, each ran away after its last sea and over more than 4 steps after gained heat in its water within 0.85 to 1.15 of what its rock gave, the first step under 700 K; at this tree both stars are laid by the module and neither world is made, and no steam world whose first step after its last sea is not steam is made in seeds 1 to 400 round a star of 2.5 Suns read at its prime: issue #437, verify.md",
+  todo: "Zeliis of seed 1022 round Hashan, 2.65 Suns, and Rives of seed 1726 round Norais, 2.42 Suns, steam worlds of 0.33 and 0.46 Earths, each ran away after its last sea and over more than 4 steps after gained heat in its water within 0.85 to 1.15 of what its rock gave, the first step under 700 K; after the bound of #100 at birth Zeliis is not made and Rives, 0.13 Earths, keeps no sea in its past: issue #437, verify.md",
 }, () => {
   for (const [seed, name] of [
     [1022, "Zeliis"],
@@ -721,8 +721,8 @@ test("a step of the past of a steam world is what the world read at that time is
 });
 
 const MELTED_LATE: Record<string, string> = {
-  "seed 57, Hatul":
-    "Hatul of seed 57 round a star of 2.5 Suns is solid at 0.66416 billion years and molten 0.85 at 0.67034 in its past read at 12, while read at 0.66684, 3.5 million years before that step, it is already molten 0.001 at 1280 K: its past records the start of its melt up to a step late: issue #458, steam.md, Known wrong",
+  "seed 49, Talia":
+    "Talia of seed 49 round a star of 2.5 Suns is solid at 0.64680 billion years and molten at 0.65269 in its past read at 12, while read at 0.64919, 3.5 million years before that step, it is already molten 0.34 at 1343 K: its past records the start of its melt up to a step late: issue #458, steam.md, Known wrong",
 };
 
 test("the ground of a world that ran away warms at each read as its star brightens and melts only late: steam-ground.md", async (t) => {

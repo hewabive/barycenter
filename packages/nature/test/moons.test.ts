@@ -388,32 +388,29 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
   }
 });
 
+const madeWithMass = ({ mass, lost, radius, light, ice }: Physics, label: string) => {
+  const made = mass + lost;
+  const bare = (light / (4 * RADIATION)) ** 0.25;
+  if (bare > BARE_ICE && !holdsSteam(made, radius, bare)) {
+    assert.equal(ice, 0, `${label} keeps ${ice} of water outside its rock at ${bare} K`);
+    return;
+  }
+  assert.ok(Math.abs(mass / made - 1) < 1e-3, `${label} ${mass} of ${made}`);
+};
+
 test("a moon of a planet under steam is made with its mass, less the water it cannot hold: water.md", async (t) => {
   for (const { body, label } of examplesOf("underSteam")) {
-    await t.test(label, () => {
-      const { mass, lost, radius, light, ice } = body.physics;
-      const made = mass + lost;
-      const bare = (light / (4 * RADIATION)) ** 0.25;
-      if (bare > BARE_ICE && !holdsSteam(made, radius, bare)) {
-        assert.equal(ice, 0, `${label} keeps ${ice} of water outside its rock at ${bare} K`);
-        return;
-      }
-      assert.ok(Math.abs(mass / made - 1) < 1e-3, `${label} ${mass} of ${made}`);
-    });
+    await t.test(label, () => madeWithMass(body.physics, label));
   }
 });
 
-test("a moon of a planet under steam round a star of 2 to 5 Suns is made with its mass", async (t) => {
+test("a moon of a planet under steam round a star of 2 to 5 Suns is made with its mass, less the water it cannot hold: water.md", async (t) => {
   for (const { body, label } of examplesOf("bigUnderSteam")) {
-    await t.test(label, () => {
-      const { mass, lost } = body.physics;
-      const made = mass + lost;
-      assert.ok(Math.abs(mass / made - 1) < 1e-3, `${label} ${mass} of ${made}`);
-    });
+    await t.test(label, () => madeWithMass(body.physics, label));
   }
 });
 
-const HELD_LIT = ["seed 2, Kedoon", "seed 3, Elran"];
+const HELD_LIT = ["seed 2, Zenoa", "seed 3, Riram"];
 
 test("a moon of a planet without air is lit by its planet's ground", () => {
   for (const example of examplesOf("airlessLit").filter(({ label }) => !HELD_LIT.includes(label))) {
@@ -427,7 +424,7 @@ test("a moon of a planet without air is lit by its planet's ground", () => {
 });
 
 test("a moon of a planet without air whose interior holds its heat is lit by its planet's ground", {
-  todo: "moons of planets without air whose interior holds their heat get 0.59 to 1.06 of what their ground gives: issue #391, moons.md, Known wrong",
+  todo: "moons of planets without air whose interior holds their heat get 0.64 to 0.88 of what their ground gives: issue #391, moons.md, Known wrong",
 }, () => {
   const held = examplesOf("airlessLit").filter(({ label }) => HELD_LIT.includes(label));
   for (const example of [...examplesOf("innerLit"), ...held]) {
