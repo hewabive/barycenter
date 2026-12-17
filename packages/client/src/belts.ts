@@ -6,6 +6,7 @@ import {
   type Lane,
   type Ridge,
   TIME_POWER,
+  type Vector,
 } from "@barycenter/nature";
 import {
   AdditiveBlending,
@@ -24,6 +25,7 @@ import {
   Mesh,
   type PixelFormat,
   Points,
+  Quaternion,
   RedFormat,
   RGBAFormat,
   ShaderMaterial,
@@ -177,6 +179,11 @@ const SWARM_CAMPED = 100;
 const SWARM_NARROW = 0.02;
 const SWARM_TAIL = 0.9;
 const SWARM_HEAD = 0.45;
+const TURNING_AXIS = new Vector3(0, -1, 0);
+
+export function diskFrameOf(pole: Vector): Quaternion {
+  return new Quaternion().setFromUnitVectors(TURNING_AXIS, new Vector3(pole.x, pole.y, pole.z));
+}
 
 export function createBelt(
   lane: Lane,

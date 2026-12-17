@@ -63,6 +63,7 @@ import {
   createJet,
   createMist,
   createSwarm,
+  diskFrameOf,
 } from "./belts.ts";
 import { createLooks, type Look, type Paint } from "./bodies.ts";
 import { type Cutaway, createNotes, type Note, notesOf, roomFor } from "./cutaway.ts";
@@ -413,13 +414,8 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       disk.lasts === 0 ? [{ disk, index, lane: body.disks[index] }] : [],
     );
   const rooted = looks.filter((owner) => strewn(owner).length > 0);
-  const leanOf = (owner: Look, hub: number | null) => {
-    const pole = hub === null ? midplaneOf(owner.body) : planeOf(system.bodies[hub]);
-    return new Quaternion().setFromUnitVectors(
-      new Vector3(0, 1, 0),
-      new Vector3(pole.x, pole.y, pole.z),
-    );
-  };
+  const leanOf = (owner: Look, hub: number | null) =>
+    diskFrameOf(hub === null ? midplaneOf(owner.body) : planeOf(system.bodies[hub]));
   const insideOf = (owner: Look, disk: Disk, suns: boolean) =>
     system.bodies
       .filter(

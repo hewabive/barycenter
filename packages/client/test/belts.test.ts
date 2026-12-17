@@ -3,13 +3,16 @@ import { test } from "node:test";
 import {
   ASTRONOMICAL_UNIT,
   clearedBy,
+  courseOf,
   type Disk,
   EARTH_MASS,
+  planeOf,
   SUN_MASS,
+  sketchSystem,
   TIME_POWER,
 } from "@barycenter/nature";
-import { Color, DataUtils, type ShaderMaterial } from "three";
-import { createBelt, createHaze, createJet, createSwarm } from "../src/belts.ts";
+import { Color, DataUtils, type ShaderMaterial, Vector3 } from "three";
+import { createBelt, createHaze, createJet, createSwarm, diskFrameOf } from "../src/belts.ts";
 import { HAZE_COLUMNS } from "../src/haze.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -93,6 +96,26 @@ test("the streaks of a layer turn once in the year of their distance and are new
   const near = read(column - 60);
   const far = read(column + 60);
   assert.ok(near[2] > later[2] && far[2] <= later[2]);
+});
+
+test("a turn that grows in the frame of a disk goes round its pole as the planets of its plane do", () => {
+  const planets = sketchSystem(1, { star: null }).bodies.filter((body) => body.parent !== null);
+  const tilted = planets.flatMap((body) =>
+    [0.4, 1.9, 3].map((slant, at) => ({ ...body, slant, node: body.node + at })),
+  );
+  assert.ok(planets.length > 3);
+  for (const body of [...planets, ...tilted]) {
+    const frame = diskFrameOf(planeOf(body));
+    const turned = (angle: number) =>
+      new Vector3(Math.cos(angle), 0, Math.sin(angle)).applyQuaternion(frame);
+    const course = (anomaly: number) => {
+      const { x, y, z } = courseOf(body, anomaly);
+      return new Vector3(x, y, z);
+    };
+    const drawn = turned(1).cross(turned(1.01)).normalize();
+    const gone = course(1).cross(course(1.01)).normalize();
+    assert.ok(drawn.dot(gone) > 0.999, `${body.name} at ${body.slant}: ${drawn.dot(gone)}`);
+  }
 });
 
 test("a planet in a lane of a disk has a swarm, and a heavy one holds two camps on its orbit", () => {
