@@ -104,6 +104,9 @@ export function outflowTrackOf(setup: OutflowSetup): OutflowTrack {
   let time = setup.start;
   const firstHeat = setup.heat(time);
   const outside = setup.density(time);
+  if (!(outside > 0)) {
+    return { nodes: [], steps: 0, structures, ended: "bare", burst: setup.envelope };
+  }
   const age = setup.start - setup.begun;
   const wideOf = (total: number) =>
     Math.min(sonicOf(firstHeat, total), setup.wide ?? Number.POSITIVE_INFINITY);
