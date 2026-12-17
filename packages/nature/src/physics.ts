@@ -204,7 +204,7 @@ export const ICY_SHARE = 0.1;
 const EARTH_OCEAN = 1.4e21;
 const HELD_ROUNDED = 1e-3;
 const EARTH_BASINS = 1.335e18;
-const HYPSOMETRY = [
+export const HYPSOMETRY = [
   [-10804, 1],
   [-7616, 0.99957],
   [-6346, 0.99794],

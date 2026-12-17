@@ -4,16 +4,31 @@ import {
   type Body,
   bowlOf,
   createRandom,
+  EARTH_CONTINENTS,
+  EARTH_MASS,
+  EARTH_RADIUS,
   elevationAt,
   GROUND_GRAIN,
+  gravityOf,
   groundAt,
+  HEIGHT_SHARES,
+  type Heights,
+  heightsOf,
+  type Laid,
+  laidOf,
   normalize,
   PIT_SHAPE,
   pitsAt,
   pitsOf,
+  platedOf,
   seaCover,
+  spreadOf,
+  type Top,
+  warmthOf,
   wrapped,
 } from "../src/index.ts";
+import { hostOf, remadeOf, SOLAR_NOW } from "../src/remade.ts";
+import { type Named, RUNS } from "../src/solar.ts";
 import { scatter } from "../src/sphere.ts";
 import { examplesOf } from "./examples.ts";
 import { surveyed } from "./systems.ts";
@@ -147,4 +162,144 @@ test("a sea the core lays over the whole body leaves no land at any point", asyn
       assert.ok(highest < 0, `${label} rises ${highest} m over its sea`);
     });
   }
+});
+
+const MEASURED: Record<string, [top: Top, deviation: number | null, middle: number | null]> = {
+  Earth: ["plates", 2.52, 8.08],
+  Venus: ["lid", 0.91, 3.85],
+  Mercury: ["lid", 1.0, 3.9],
+  Moon: ["lid", 2.33, 9.1],
+  Mars: ["lid", 2.85, 10.1],
+  Europa: ["shell", 0.32, null],
+  Titan: ["shell", 0.26, 0.99],
+  Triton: ["shell", 0.34, 1.32],
+  Pluto: ["shell", 1.29, 5.18],
+  Charon: ["ice", 2.53, 9.75],
+};
+const WITHIN: Record<Top, number> = { plates: 1.05, lid: 2, ice: 3.5, shell: 3.5, sea: 1 };
+const IO_MOUNTAINS = 6300;
+const ENCELADUS = 0.53;
+
+let solarMade: Record<string, Heights> | null = null;
+
+const solarRead = () => {
+  if (solarMade === null) {
+    const made = remadeOf(RUNS.R0, SOLAR_NOW, 1);
+    solarMade = Object.fromEntries(
+      (Object.keys(made) as Named[]).flatMap((name) => {
+        const host = hostOf(RUNS.R0, name);
+        const physics = made[name];
+        const laid = laidOf(physics, warmthOf(physics, host === null ? null : made[host]));
+        return laid === null ? [] : [[name, heightsOf(laid)]];
+      }),
+    );
+  }
+  return solarMade;
+};
+
+const laidAt = (given: Partial<Laid>): Laid => ({
+  mass: EARTH_MASS,
+  radius: EARTH_RADIUS,
+  water: 0,
+  flooded: 0,
+  blended: false,
+  plates: false,
+  continents: EARTH_CONTINENTS,
+  piped: 0,
+  roof: null,
+  ...given,
+});
+
+const meanOf = (heights: number[]) =>
+  heights.slice(1).reduce((sum, high, at) => {
+    const width = HEIGHT_SHARES[at + 1] - HEIGHT_SHARES[at];
+    return sum + (width * (high + heights[at])) / 2;
+  }, 0);
+
+test("the heights of every kind fall with the share of area above and lie about the mean", () => {
+  const icy = { water: 1e22, radius: 1.5e6, mass: 1.2e23 };
+  for (const laid of [
+    laidAt({ plates: true, flooded: 0.7, water: 1.4e21 }),
+    laidAt({}),
+    laidAt({ piped: 0.9 }),
+    laidAt(icy),
+    laidAt({ ...icy, roof: 2e4 }),
+    laidAt({ water: 1e23, flooded: 1 }),
+  ]) {
+    const { heights } = heightsOf(laid);
+    assert.equal(heights.length, HEIGHT_SHARES.length);
+    for (let at = 1; at < heights.length; at++) {
+      assert.ok(heights[at] <= heights[at - 1]);
+    }
+    assert.ok(Math.abs(meanOf(heights)) < 1e-6 * Math.max(1, heights[0]));
+  }
+});
+
+test("the kind of top goes by the water over the rock, the plates, the sea and the ice", () => {
+  assert.equal(heightsOf(laidAt({ plates: true, flooded: 0.7, water: 1.4e21 })).top, "plates");
+  assert.equal(heightsOf(laidAt({ water: 1.4e21, flooded: 0.9 })).top, "sea");
+  assert.equal(heightsOf(laidAt({ water: 1e19 })).top, "lid");
+  assert.equal(heightsOf(laidAt({ water: 1e22 })).top, "ice");
+  assert.equal(heightsOf(laidAt({ water: 1e22, roof: 3e4 })).top, "shell");
+  assert.equal(heightsOf(laidAt({ water: 1e18, blended: true })).top, "ice");
+  assert.ok(heightsOf(laidAt({ water: 1e23, flooded: 1 })).heights.every((height) => height === 0));
+});
+
+test("relief held by strength stands as one over the pull, and melt and a thin shell lower it", () => {
+  const near = spreadOf(heightsOf(laidAt({})).heights).deviation;
+  const far = spreadOf(heightsOf(laidAt({ radius: EARTH_RADIUS * Math.SQRT2 })).heights).deviation;
+  assert.ok(Math.abs(far / near - 2) < 1e-9);
+  const piped = spreadOf(heightsOf(laidAt({ piped: 0.75 })).heights).deviation;
+  assert.ok(Math.abs(piped / near - 0.25) < 1e-9);
+  const shell = heightsOf(laidAt({ water: 1e22, roof: 1e4 })).heights;
+  assert.ok(shell[0] <= 0.07 * 1e4 + 1e-9 && shell[0] > 0);
+});
+
+test("the plated curve keeps the drop from the summit to the foot of the continents whatever their share", () => {
+  const pull = gravityOf(EARTH_MASS, EARTH_RADIUS);
+  const dropOf = (share: number) => {
+    const heights = platedOf(pull, share);
+    return heights[0] - heights[HEIGHT_SHARES.indexOf(share)];
+  };
+  const earth = dropOf(EARTH_CONTINENTS);
+  for (const share of [0.3, 0.6]) {
+    assert.ok(Math.abs(dropOf(share) - earth) < 1, `${share}`);
+  }
+  assert.ok(Math.abs(spreadOf(platedOf(pull, EARTH_CONTINENTS)).deviation - 2520) < 10);
+});
+
+test("the bodies of the Solar run take their measured kind of top and spread of heights, within the factor of their kind", () => {
+  for (const [name, [top, deviation, middle]] of Object.entries(MEASURED)) {
+    const made = solarRead()[name];
+    assert.equal(made.top, top, name);
+    const spread = spreadOf(made.heights);
+    for (const [model, measured] of [
+      [spread.deviation, deviation],
+      [spread.middle, middle],
+    ] as const) {
+      if (measured !== null) {
+        const factor = Math.max(model / (measured * 1e3), (measured * 1e3) / model);
+        assert.ok(factor <= WITHIN[top], `${name}: ${Math.round(model)} m against ${measured} km`);
+      }
+    }
+  }
+});
+
+test("Io, whose melt carries most of its heat, keeps its plains below the height of its mountains", () => {
+  const { top, heights } = solarRead().Io;
+  assert.equal(top, "lid");
+  assert.ok(heights[HEIGHT_SHARES.indexOf(0.025)] < IO_MOUNTAINS);
+});
+
+test("Ganymede and Callisto lie on seas under ice", () => {
+  assert.equal(solarRead().Ganymede.top, "shell");
+  assert.equal(solarRead().Callisto.top, "shell");
+});
+
+test("Enceladus lies on a sea under ice, as smooth as measured within the factor of its kind", {
+  todo: "issue #479, relief.md",
+}, () => {
+  const { top, heights } = solarRead().Enceladus;
+  assert.equal(top, "shell");
+  assert.ok(spreadOf(heights).deviation <= WITHIN.shell * ENCELADUS * 1e3);
 });

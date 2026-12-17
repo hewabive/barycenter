@@ -96,6 +96,19 @@ export {
   warmthOf,
 } from "./heat.ts";
 export {
+  EARTH_CONTINENTS,
+  HEIGHT_SHARES,
+  type Heights,
+  heightsOf,
+  type Laid,
+  laidOf,
+  platedOf,
+  type Spread,
+  spreadOf,
+  type Top,
+  topOf,
+} from "./heights.ts";
+export {
   bulgeOf,
   type Form,
   flatOf,

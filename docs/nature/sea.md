@@ -1,7 +1,7 @@
 # Sea and salt
 
 Owns: when a solid body has a sea, the share of its surface it covers, the land it leaves, its salt; the names a sea or its ice gives a body.
-Not here: the water outside its rock `water.md`; vapor of water `vapor.md`; which bands keep open water and when ice opens `bands.md`, `ice.md`; runaway and steam `runaway.md`, `steam.md`; relief of a body on its map `../client.md`.
+Not here: the water outside its rock `water.md`; vapor of water `vapor.md`; which bands keep open water and when ice opens `bands.md`, `ice.md`; runaway and steam `runaway.md`, `steam.md`; the heights of its surface `relief.md`; relief of a body on its map `../client.md`.
 Comparisons, E1 to E4: `evidence/sea.md`. Counts: `../generated/census.md`, `sea`, `ocean`, `eyeball`, `frozen-sea`, `snowball`.
 Code: `packages/nature/src/physics.ts` (`seaCover`, `coverOf`, `basinsCover`, `keptAbove`, `landAbove`, `classOf`), `heat.ts` (`riseOf`), `bands.ts` (`freezingOf`, `activityOf`, `saltinessOf`).
 Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; gate `solar` (`rows.ts`).

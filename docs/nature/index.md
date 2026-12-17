@@ -82,6 +82,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [albedo](albedo.md): light sent back, scattering, cloud of acid, light oxygen takes; [evidence](evidence/albedo.md)
 - [greenhouse](greenhouse.md): what each gas holds, and its checks; [evidence](evidence/greenhouse.md)
 - [sea](sea.md): when there is sea, the land it leaves, salt; [evidence](evidence/sea.md)
+- [relief](relief.md): the heights of the surface by the kind of its top, against the Solar System
 - [bands](bands.md): bands by latitude or angle from the star, their light, what is kept
 - [band-year](band-year.md): the year of a band, the coldest band
 - [band-heat](band-heat.md): heat between bands, air of steam, checks
