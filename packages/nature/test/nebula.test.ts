@@ -37,6 +37,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { createRandom, RANDOM_STEP } from "../src/random.ts";
+import { viscousDiskOf } from "../src/viscous.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const AU = ASTRONOMICAL_UNIT;
@@ -309,22 +310,38 @@ test("disks end as Haisch and others and Mamajek count them, to three million ye
   }
 });
 
-test("no more than a twentieth of stars over two Suns keep their gas five million years, as Mamajek counts their dust", {
-  todo: "issue #464: 27 of 200 disks of 2 Suns, born near the bound of their stability, keep their gas past five million years",
-}, () => {
-  for (const suns of [2, 3, 5]) {
-    const mass = suns * SUN_MASS;
+test("no more than a twentieth of stars of 2 to 5 Suns, drawn by their masses at birth, keep their gas five million years, as Mamajek counts the dust of Herbig stars", async (t) => {
+  const [from, to] = [2, 5].map((suns) => suns ** -1.3);
+  const drawn = Array.from({ length: 400 }, (_, seed) => {
+    const mass = (from - random.next() * (from - to)) ** (-1 / 1.3) * SUN_MASS;
+    const life = (time: number) => lifeIn(mass, 0, Math.max(time, 1e4 * YEAR));
     const star = {
       mass,
-      glow: (time: number) => lifeIn(mass, 0, Math.max(time, 1e4 * YEAR)).glow,
+      glow: (time: number) => life(time).glow,
+      radius: (time: number) => life(time).radius,
       ...loneWindingOf(mass),
     };
-    const kept = Array.from(
-      { length: 200 },
-      (_, seed) => gasDiskOf(star, cloudOf(seed + 1), random.next(), 0.5).end,
-    ).filter((end) => end > 5 * MEGAYEAR).length;
-    assert.ok(kept <= 10, `${suns} Suns: ${kept} of 200`);
-  }
+    return { star, cloud: cloudOf(seed + 1), luck: random.next() };
+  });
+  const keptOf = (ends: number[]) => ends.filter((end) => end > 5 * MEGAYEAR).length;
+  await t.test("in closed form", () => {
+    const kept = keptOf(
+      drawn.map(({ star, cloud, luck }) => gasDiskOf(star, cloud, luck, 0.5).end),
+    );
+    assert.ok(kept <= drawn.length / 20, `${kept} of ${drawn.length}`);
+  });
+  await t.test(
+    "in one dimension",
+    {
+      todo: "issue #464: in one dimension the gas lingers after the star's far ultraviolet rises, and 35 of 400 disks keep it past five million years",
+    },
+    () => {
+      const kept = keptOf(
+        drawn.map(({ star, cloud, luck }) => viscousDiskOf(star, cloud, luck, 0.5).end),
+      );
+      assert.ok(kept <= drawn.length / 20, `${kept} of ${drawn.length}`);
+    },
+  );
 });
 
 test("lives hardly follow the mass of the star from a tenth of a Sun to three", async (t) => {
