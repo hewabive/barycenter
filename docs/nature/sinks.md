@@ -43,7 +43,6 @@ In `oxygen.test.ts`, by first words:
 - Every mantle holds the Earth's 6.26 percent of iron (O7), and its serpentine (`serpentine.md` O3), crust heated and crust (`oxygen.md` O4, O5) and the iron its sea takes (`phosphorus.md` L9) are the Earth's, whatever its star. Spaargaren and others (2023, table 2) map the stars near the Sun to mantles of 3.17 to 7.57 percent iron at 2σ, the Earth's core taking the same share of it: a published map, not taken here.
   - Magnesium follows iron in the cloud here (`birth-cloud.md`), so that map would leave the Earth's iron to every cloud of the Sun's iron or more and give about 0.71 times at −0.5 (derived here). Putirka and Rarick (2019, figure 2a) find 2 to 12 percent FeO as cores take more or less of it, which no draw here holds.
   - At 0.51 and 1.21 times, all these together, B of the lone Earth at detail 1 is 2.7 to 2.8 and 0.74 times its own and K (`low-oxygen.md`) from 2.6 billion years ago 2.1 to 2.2 and 0.81 to 0.83 times; the probe Earth with drawn life holds 90 and 232 ppm of methane, against 190 (computed here).
-  - At 0.51 times Viver of seed 934, whose air after its magma ocean is the oxygen of its lost water, opens its vents to life 3.05 billion years later, that oxygen staying in its air as much longer (computed here).
 
 ## Left out
 

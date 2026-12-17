@@ -97,4 +97,4 @@ How the browser client draws bodies, systems and the game, and how it is built a
 
 ## Known wrong
 
-- A world flooded whole is drawn with seasonal snow on land it does not have: the thaw of its ice reads the land shares of its winter whatever land there is, while its share of ice weighs them by it. Tashaon of seed 72, an ocean world flooded whole, holds 0.22 of seasonal snow in its northmost band, so its thaw runs from the south pole to 0.83 where no ice is seasonal (computed here; a todo in `looks.test.ts`). Issue #465.
+- A world flooded whole is drawn with seasonal snow on land it does not have: the thaw of its ice reads the land shares of its winter whatever land there is, while its share of ice weighs them by it. The ocean world of the pick `polarCapped`, flooded whole, holds 0.22 of seasonal snow in its northmost band, so its thaw runs from the south pole to 0.83 where no ice is seasonal (computed here; a todo in `looks.test.ts`). Issue #465.

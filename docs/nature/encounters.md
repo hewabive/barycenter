@@ -11,7 +11,7 @@ Tests: `packages/nature/test/encounters.test.ts`, `forming.test.ts`; forming `un
 - Orbits that cross are left (issue #182): two giants alone, or two small bodies with no small neighbour, meet only inside 2√3 Hill radii between half-axes, whatever their stretch, where Ida and others (2013) give the small their equation 52. Unlike them too, three giants or more none of which passes 1 stay, which their page 49 forbids, and giants cross from one pair due, not two.
 - A body a giant at 0.99 (`STRETCH_MOST`) should stir stays as it was if no orbits of the two hold the energy and angular momentum, counted on the sheet (`unstirred`).
 - Between crossings the tide of the star moves every planet in one jump to the time of the next, so a pair can pass through each other with no encounter, the heavier drawn in faster (issue #165).
-- Seeds stand inside a star still swollen as its gas ends, since the inner edge of the gas is drawn from the star's turn alone: seed 49 round 0.1 Suns, whose gas ends at 0.054 million years, the star 0.0105 AU in radius, has three seeds of 0.01 Earths inside it.
+- Seeds stand inside a star still swollen as its gas ends, since the inner edge of the gas is drawn from the star's turn alone: as the gas ends round 0.1 Suns at 0.050 million years, the star 0.0109 AU in radius and the edge 0.0079 AU, four seeds of 0.01 Earths lie in it (computed here).
 
 ## When neighbours cross
 

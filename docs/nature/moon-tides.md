@@ -25,4 +25,4 @@ Tests: `packages/nature/test/momentum.test.ts`, `tides.test.ts`, `past.test.ts`,
 ## Known wrong
 
 - Small moons, laid from 1.9 of their planet's radii ([moons](moons.md)), can lie inside the radius at which the planet tears them, as a lump of ice round a planet of rock. None of the systems of `census.sweep.ts` holds one, and its census holds every moon outside that radius (`census.ts`). Issue #441.
-- The check that a planet and its heavy moons keep the momentum they held when young does not count what the star takes, where the check allows 1 %. No planet the pick `moonKept` can find up to seed 100 loses more than that to its star (computed here; the test reads its picks), and the cause is not mended. Issue #457.
+- The check that a planet and its heavy moons keep the momentum they held when young does not count what the star takes, where the check allows 1 %. The test reads the picks of `moonKept` and holds that no planet they find loses more than that to its star, and the cause is not mended. Issue #457.

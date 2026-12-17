@@ -18,4 +18,4 @@ Tests: `packages/nature/test/stores.test.ts`, `nights.test.ts`; gate `solar` (`r
 
 ## Known wrong
 
-- The air over a sea of nitrogen may hold more than twenty times the nitrogen of the sea, against which a todo of `stores.test.ts` stands (unchecked): Tashan of seed 203, 4.06 Earths at 1.55 AU round a star of 0.49 Suns, holds 25.2 times, at 99.2 K under 2.65 bar, as against 2.8 and 7.0 times for Talith of seed 2 and Elrax of seed 3 (computed here). Issue #445.
+- The air over a sea of nitrogen may hold more than twenty times the nitrogen of the sea, against which a todo of `stores.test.ts` stands (unchecked): a world of 4.06 Earths at 1.55 AU round a star of 0.49 Suns holds 25.2 times, at 99.2 K under 2.65 bar, as against 2.8 and 7.0 times for the worlds of the pick `nitrogenSea` (computed here). Issue #445.

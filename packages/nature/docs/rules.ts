@@ -65,6 +65,10 @@ export const RULES = {
     says: "a count over made systems stands in docs/nature",
     mend: "let pnpm census count it in docs/generated/census.md, and leave it out of the page",
   },
+  seed: {
+    says: "a page of docs names a body of a made system by its seed",
+    mend: "state the gap by what the model is given, or name the test or pick that finds the body, and put the body in the issue",
+  },
   history: {
     says: "a page of docs/nature tells what was before",
     mend: "say what is now; git keeps what was",
@@ -134,6 +138,18 @@ const COUNTED = new RegExp(
   ].join("|"),
   "gi",
 );
+const SEEDED = new RegExp(
+  [
+    "\\bof seed \\d",
+    "\\(seed \\d",
+    "\\bseed \\d+['’]s\\b",
+    "\\bup to seed \\d",
+    "\\b(?:on|pins) seed \\d",
+    "\\bseed \\d+ round\\b",
+  ].join("|"),
+  "gi",
+);
+const SEEDS_SPANNED = /\bseeds \d+ (?:to|and) \d/gi;
 const PAST = "\\b(?:did|held|were|was|had|ran|came|fell|turned)\\b";
 const CLAUSE = "(?:[^.;]|\\.\\d)";
 const HISTORY = new RegExp(
@@ -152,6 +168,10 @@ const UNCHECKED = /\bunchecked\b/gi;
 
 function inNature({ path }: Page): boolean {
   return path.startsWith("docs/nature/");
+}
+
+function written({ path }: Page): boolean {
+  return path.startsWith("docs/") && !path.startsWith(GENERATED);
 }
 
 function lineAt(text: string, at: number): number {
@@ -450,6 +470,10 @@ export function judged(pages: Page[], known: Known, limits: Limits): Found {
     citation: nature.flatMap((page) => unlistedWorks(page, known)),
     place: unplacedWorks(texts),
     count: nature.flatMap((page) => findsOf(page, COUNTED)),
+    seed: [
+      ...texts.filter(written).flatMap((page) => findsOf(page, SEEDED)),
+      ...nature.flatMap((page) => findsOf(page, SEEDS_SPANNED)),
+    ],
     history: nature.flatMap((page) => findsOf(page, HISTORY)),
     chosen: marks.flatMap((page) => findsOf(page, CHOSEN)),
     unchecked: marks.flatMap((page) => findsOf(page, UNCHECKED)),

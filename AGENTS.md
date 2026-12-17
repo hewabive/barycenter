@@ -45,6 +45,7 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 - A number that is a constant of the code may name it beside the value, as in "0.13 (`DILUTED`; fit to 432 columns)"; the two are then held together.
 - Cite a work in the text by its authors and year, with "and others" for more than two. Add it to `docs/sources.md` in the same commit, in its present form: authors, year, title, where it was published, what is taken from it and the pages that cite it.
 - Counts over made systems are made only by `pnpm census`, in `docs/generated/`. Never write one in a page.
+- No body of a made system is named in a page, by its name or its seed: a redraw takes it away and nothing checks the page. A page states a gap by what the model is given, such as a mass, an age or a make-up, or names the test or pick that finds the body. The body, with the commit it was found on, goes in the issue. Bodies of the real sky are named.
 - No history: a page says what is, never what was before or what changed. Git keeps it.
 - What is wrong and not mended stands under Known wrong on the page of its topic, with the size of the gap. It is an issue too, named on that line, in these cases only:
   - the gap is beyond the tolerance of the page;

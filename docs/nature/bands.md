@@ -19,7 +19,7 @@ Tests: `packages/nature/test/bands.test.ts`, `record.test.ts`, `past.test.ts`.
 ## Known wrong
 
 - The mean heat of a body can lie outside its own coldest and warmest bands: on hot bodies by up to about a hundred kelvin, on others within one (computed here). Issue #205.
-- A world at the edge of ice takes its climate from where the rounds of a step stop, not from the branch its past held: Vidoth (seed 503, empirical layout), at one air and light, reads a sea under ice at 196 K or ice with no sea at 223 K as its past moves by a thousandth (computed here). Issue #314.
+- A world at the edge of ice takes its climate from where the rounds of a step stop, not from the branch its past held: at one air and light it can read a sea under ice or ice with no sea as its past moves by a thousandth; its size where found is in issue #314.
 - A body that cycles between ice and open sea is open about half the time, as each part lasts a step at least, where Menou (2015) finds it warm 0.8 to 28 percent of a cycle (`evidence/carbon.md` E6). Issue #273.
 - Bodies under 1.1 to 2 times the Earth's light can freeze for good with their carbon dioxide caught in their coldest bands; whether the bands condense it where Turbet and others (2017) find it is not checked. Issue #45.
 

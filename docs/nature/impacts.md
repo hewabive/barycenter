@@ -13,4 +13,4 @@ Tests: `packages/nature/test/impacts.test.ts`.
 
 ## Known wrong
 
-- A moon torn from its planet between two reads has its past of impacts remade from its later orbit, as a lone body: Elvex of seed 2 round the Sun, torn from Vinol between the reads, has 67.0 craters read at 11 billion years and 57.6 read at 11.138 (computed here). Issue #188.
+- A moon torn from its planet between two reads has its past of impacts remade from its later orbit, as a lone body, so that a later read gives it fewer craters; its size where found is in issue #188.
