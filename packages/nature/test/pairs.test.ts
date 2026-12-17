@@ -17,6 +17,7 @@ import {
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { surveySystem } from "../src/system.ts";
+import type { Body } from "../src/types.ts";
 import { spread } from "./spread.ts";
 
 const pair = (first: number, second: number, orbit: number, stretch = 0) =>
@@ -240,7 +241,7 @@ test("the stars of a system never gain mass together and none comes back", async
   assert.ok(passed > 20, `${passed} passages met`);
 });
 
-test("the twins of seed 325 are both still there when the first has swollen", () => {
+test("the twins of seed 325 are both still there when the first has swollen, and the giver writes down the gas that leaves them", () => {
   const at = (age: number) =>
     surveySystem(325, { star: null, age: age * GIGAYEAR }).bodies.filter((body) =>
       starborn(body.physics),
@@ -249,6 +250,12 @@ test("the twins of seed 325 are both still there when the first has swollen", ()
   assert.equal(young.length, 2);
   assert.ok(young.every((body) => body.physics.day === young[1].physics.year));
   const whole = young.reduce((sum, body) => sum + body.physics.mass, 0);
+  const keptIn = (stars: Body[]) =>
+    stars.reduce(
+      (sum, { physics, passages }) =>
+        passages.reduce((held, { lost }) => held + (lost ?? 0), sum + physics.mass),
+      0,
+    );
   const passing = at(8.6);
   const giver = passing.find((body) => body.passages.some(({ kind }) => kind === "gave"));
   const taker = passing.find((body) => body.passages.some(({ kind }) => kind === "took"));
@@ -258,11 +265,16 @@ test("the twins of seed 325 are both still there when the first has swollen", ()
   assert.ok(giver.passages[0].until === null && giver.passages[0].rate > 0);
   assert.equal(giver.physics.day, giver.physics.year);
   assert.ok(taker.physics.mass > giver.physics.mass);
+  const going = keptIn(passing);
+  assert.ok(Math.abs(going / whole - 1) < 1e-3, `${going} held and gone of ${whole} while passing`);
   const done = at(8.75);
   assert.deepEqual(done.map((body) => body.name).sort(), young.map((body) => body.name).sort());
   const left = done.reduce((sum, body) => sum + body.physics.mass, 0);
   const lost = whole - left;
   const gave = done.flatMap((body) => body.passages).find(({ kind }) => kind === "gave");
   assert.ok(gave !== undefined && Math.abs(lost / (0.5 * gave.mass) - 1) < 1e-3, `lost ${lost}`);
+  assert.ok(gave.lost !== undefined && Math.abs(gave.lost / lost - 1) < 1e-3, `gone ${gave.lost}`);
+  const ended = keptIn(done);
+  assert.ok(Math.abs(ended / whole - 1) < 1e-3, `${ended} held and gone of ${whole}`);
   assert.ok(done.some((body) => classOf(body.physics) === "white dwarf"));
 });

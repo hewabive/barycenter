@@ -1242,7 +1242,7 @@ function factsOf(body: Body): Fact[] {
           : `fills ${share(body.lobe)} of the width it may have beside ${mate.name}`,
       ],
       ...body.passages.map((passage): Fact => {
-        const { kind, mass, from, until, since, rate } = passage;
+        const { kind, mass, from, until, since, rate, lost } = passage;
         const other = passage.with ?? "its companions";
         if (kind === "shed") {
           const close = passage.with === null ? "" : ` · ${other} was inside it and came out near`;
@@ -1252,15 +1252,16 @@ function factsOf(body: Body): Fact[] {
           ];
         }
         const way = kind === "gave" ? "to" : "from";
+        const gone = lost === undefined ? "" : ` · ${massOf(lost)} of it left the pair`;
         if (until === null) {
           return [
             kind === "gave" ? "Gives gas" : "Takes gas",
-            `${yearly(rate)} ${way} ${other} · ${massOf(mass)} since ${when(from)}, ${lived(since)} ago`,
+            `${yearly(rate)} ${way} ${other} · ${massOf(mass)} since ${when(from)}, ${lived(since)} ago${gone}`,
           ];
         }
         return [
           kind === "gave" ? "Gave gas" : "Took gas",
-          `${massOf(mass)} ${way} ${other} · from ${when(from)} for ${lived(until - from)}, ended ${lived(since - (until - from))} ago`,
+          `${massOf(mass)} ${way} ${other} · from ${when(from)} for ${lived(until - from)}, ended ${lived(since - (until - from))} ago${gone}`,
         ];
       }),
     );

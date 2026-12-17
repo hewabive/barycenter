@@ -4083,14 +4083,17 @@ function laid(world: number, plan: Plan): Laid {
       const going = turn.until > age;
       const left = going ? (bond?.stars[turn.seat]?.mass ?? turn.had) : turn.had - turn.mass;
       const share = mine ? 1 : turn.kept / turn.mass;
+      const given = turn.had - left;
+      const gone = mine ? { lost: trim((1 - turn.kept / turn.mass) * given) } : {};
       return [
         {
           kind: mine ? "gave" : "took",
           with: beside,
-          mass: trim(share * (turn.had - left)),
+          mass: trim(share * given),
           ...told,
           until: going ? null : turn.until,
           rate: going ? trim(share * (bond?.flow?.rate ?? 0)) : 0,
+          ...gone,
         },
       ];
     });

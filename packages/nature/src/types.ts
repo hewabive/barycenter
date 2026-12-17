@@ -320,6 +320,7 @@ export interface Passage {
   until: number | null;
   since: number;
   rate: number;
+  lost?: number;
 }
 
 export interface Gathered {
