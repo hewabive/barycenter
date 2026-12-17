@@ -7,6 +7,7 @@ import {
   rockHeatAt,
   wrapped,
 } from "./interior.ts";
+import { waterFrozen } from "./oxygen.ts";
 import {
   DENSE_STAR,
   densityOf,
@@ -22,6 +23,7 @@ import {
 import * as Real from "./real.ts";
 import { type Within, withinOf } from "./stars.ts";
 import type { Limb, Physics } from "./types.ts";
+import { WATER_TRIPLE } from "./vapor.ts";
 
 export type Stuff =
   | Matter
@@ -69,6 +71,13 @@ interface Polytrope {
 }
 
 const UNDER_ICE = 270;
+const ICED_SEA_MOST = 375;
+const COLD_FORMS: (Form | null)[] = ["Ih", "II"];
+const WET_FORMS: [pressure: number, form: Form][] = [
+  [208.566e6, "III"],
+  [350.1e6, "V"],
+  [632.4e6, "VI"],
+];
 const MOLTEN = 0.5;
 const POLY_MOST = 4.5;
 const POLY_STEP = 0.004;
@@ -244,6 +253,52 @@ function split(zones: Zone[], at: number, change: (zone: Zone) => Partial<Zone>)
   });
 }
 
+function radiusAt(zones: Zone[], pressure: number): number | null {
+  for (let index = zones.length - 1; index >= 0; index--) {
+    const { inner, outer, pressure: foot } = zones[index];
+    const top = zones[index + 1]?.pressure ?? 0;
+    if (foot !== null && pressure >= top && pressure <= foot) {
+      const share = foot > top ? (foot - pressure) / (foot - top) : 0;
+      return Math.sqrt(inner * inner + share * (outer * outer - inner * inner));
+    }
+  }
+  return null;
+}
+
+function opened(zones: Zone[], heat: number): Zone[] {
+  const bed = zones.findLast(({ stuff }) => stuff !== "ice" && stuff !== "sea")?.outer ?? 0;
+  const frozen = heat > ICED_SEA_MOST ? null : radiusAt(zones, waterFrozen(heat));
+  const floor = Math.max(bed, frozen ?? bed);
+  return split(zones, floor, () => ({})).map((each) =>
+    each.stuff === "ice" && each.inner >= floor
+      ? { ...each, stuff: "sea", form: null, solid: false, stirred: true, heat, top: heat }
+      : each,
+  );
+}
+
+function wetted(zones: Zone[]): Zone[] {
+  const base = zones.find(({ stuff }) => stuff === "sea")?.inner;
+  if (base === undefined) {
+    return zones;
+  }
+  const under = (each: Zone) =>
+    each.stuff === "ice" && each.outer <= base && COLD_FORMS.includes(each.form);
+  const cut = WET_FORMS.reduce((each, [pressure]) => {
+    const at = radiusAt(each, pressure);
+    return at !== null && each.some((zone) => under(zone) && at > zone.inner && at < zone.outer)
+      ? split(each, at, () => ({}))
+      : each;
+  }, zones);
+  return cut.map((each, index) => {
+    if (!under(each)) {
+      return each;
+    }
+    const middle = ((each.pressure ?? 0) + (cut[index + 1]?.pressure ?? 0)) / 2;
+    const form = WET_FORMS.findLast(([pressure]) => middle >= pressure)?.[1] ?? WET_FORMS[0][1];
+    return { ...each, form };
+  });
+}
+
 function joined(zones: Zone[]): Zone[] {
   return zones.reduce<Zone[]>((kept, next) => {
     const last = kept[kept.length - 1];
@@ -351,16 +406,8 @@ function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null)
   if (outermost !== undefined && outermost.top === null) {
     zones[zones.length - 1] = { ...outermost, top: physics.heat };
   }
-  const surface = zones[zones.length - 1];
-  if (surface?.stuff === "ice" && openOf(physics) > 0) {
-    zones[zones.length - 1] = {
-      ...surface,
-      stuff: "sea",
-      form: null,
-      solid: false,
-      stirred: true,
-      heat: physics.heat,
-    };
+  if (zones[zones.length - 1]?.stuff === "ice" && openOf(physics) > 0) {
+    zones = opened(zones, Math.max(physics.heat, WATER_TRIPLE[0]));
   }
   if (sea !== null && iced) {
     zones = zones.map((each) =>
@@ -369,7 +416,7 @@ function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null)
         : each,
     );
   }
-  return { radius: physics.radius, zones: joined(zones), fires: [] };
+  return { radius: physics.radius, zones: joined(wetted(zones)), fires: [] };
 }
 
 function veiledSection(physics: Physics, limb: Limb, under: Section): Section {

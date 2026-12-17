@@ -38,6 +38,8 @@ const TINTS: Record<string, number> = {
   blend: 0x8b7b69,
   "ice Ih": 0xe6f2fc,
   "ice II": 0xcde3f4,
+  "ice III": 0xd9ebf8,
+  "ice V": 0xc0dbf0,
   "ice VI": 0xb3d3ec,
   "ice VII": 0x99c2e3,
   "ice X": 0x83b1d8,

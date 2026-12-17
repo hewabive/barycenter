@@ -36,6 +36,8 @@ export type Form =
   | "lower"
   | "Ih"
   | "II"
+  | "III"
+  | "V"
   | "VI"
   | "VII"
   | "X"

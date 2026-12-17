@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { radiusOf } from "../src/interior.ts";
+import { waterFrozen } from "../src/oxygen.ts";
 import { EARTH_MASS, GIGAYEAR, JUPITER_MASS, lifeOf, SUN_MASS, starHeat } from "../src/physics.ts";
 import { type Section, sectionOf } from "../src/section.ts";
 import { createSystem } from "../src/stub.ts";
@@ -90,16 +91,53 @@ test("the Earth is cut into a solid and a molten core, a mantle that turns over 
   assert.ok(lid !== undefined && between(lid.outer - lid.inner, 5e4, 1.5e5), "lid");
 });
 
-test("Ganymede keeps a sea between its ice and the ice that pressure makes", () => {
+test("Ganymede keeps a sea between its ice and the ice that meets water under it", () => {
   const { zones } = cut(made(1.48148e23, 0.06, 0.45, 110));
   const order = zones.map(({ stuff, form }) => (form === null ? stuff : `${stuff} ${form}`));
   const sea = order.indexOf("sea");
   assert.ok(sea > 0, order.join(", "));
   assert.equal(order[sea + 1], "ice Ih");
+  assert.equal(order[sea - 1], "ice V");
   assert.ok(
     order.slice(0, sea).some((name) => name === "ice VI"),
     order.join(", "),
   );
+});
+
+test("an open sea ends where water as warm as its ground meets its ice, never on ice II", async (t) => {
+  const under = (heat: number, ice = 0.5) => {
+    const { zones } = cut({ ...made(0.45 * EARTH_MASS, 0.1, ice, heat), air: 1e5 });
+    const sea = zones.findIndex(({ stuff }) => stuff === "sea");
+    assert.equal(sea, zones.length - 1, `${heat} K: the sea is on top`);
+    const [floor, ground] = [zones[sea], zones[sea - 1]];
+    return { foot: floor.pressure ?? 0, below: `${ground.stuff} ${ground.form}`, zones };
+  };
+  for (const [heat, frozen] of [
+    [300, 996.1e6],
+    [351, 2101.1e6],
+  ]) {
+    await t.test(`a sea at ${heat} K`, () => {
+      const { foot, below } = under(heat);
+      assert.ok(Math.abs(foot / waterFrozen(heat) - 1) < 1e-9, `${foot}`);
+      assert.ok(Math.abs(foot / frozen - 1) < 1e-3, `${foot}`);
+      assert.equal(below, "ice VI");
+    });
+  }
+  await t.test("a cold sea", () => {
+    const { foot, below } = under(275);
+    assert.ok(foot > 632.4e6 && foot < 670.8e6, `${foot}`);
+    assert.equal(below, "ice VI");
+  });
+  await t.test("a sea over 375 K", () => {
+    const { below, zones } = under(376);
+    assert.equal(below, "rock transition");
+    assert.ok(zones.every(({ stuff }) => stuff !== "ice"));
+  });
+  await t.test("a sea of little water", () => {
+    const { foot, below } = under(300, 0.02);
+    assert.ok(foot < waterFrozen(300), `${foot}`);
+    assert.equal(below.split(" ")[0], "rock");
+  });
 });
 
 test("Jupiter has a metal of hydrogen under its gas and a core of heavier stuff", () => {
