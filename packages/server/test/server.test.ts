@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { sketchSystem } from "@barycenter/nature";
 import { type ClientMessage, PROTOCOL, type ServerMessage } from "@barycenter/protocol";
+import { examplesOf } from "../../nature/test/examples.ts";
 import { type RunningServer, type ServerOptions, startServer } from "../src/index.ts";
 import { encode } from "../src/server.ts";
 
@@ -112,7 +113,7 @@ test("a client joins, runs time and receives one view per tick", async () => {
   }
 });
 
-test("what nature says of a body keeps its digits on the wire", async (t) => {
+test("what nature says of a body keeps its digits on the wire", async () => {
   const server = await startServer(base);
   try {
     const client = await connect(server);
@@ -120,7 +121,8 @@ test("what nature says of a body keeps its digits on the wire", async (t) => {
     const welcome = await client.next("welcome");
     const { outline } = welcome;
     let rained = 0;
-    for (const seed of [1, 2, 3, 4, 6, 31, 36]) {
+    const fine = examplesOf("rainFine").map(({ seed }) => seed);
+    for (const seed of [1, 2, 3, 4, 6, 31, 36, ...fine]) {
       const { bodies } = sketchSystem(seed, { star: null });
       const system = { ...outline.system, bodies };
       const sent = encode({ ...welcome, outline: { ...outline, system } });
@@ -131,15 +133,7 @@ test("what nature says of a body keeps its digits on the wire", async (t) => {
         rained += fall.some((depth) => depth > 0 && depth < 1e-4) ? 1 : 0;
       }
     }
-    await t.test(
-      "a rain under a ten-thousandth is among them",
-      {
-        todo: "seeds 1, 2, 3, 4, 6, 31 and 36 hold a body whose rain falls in a depth under a ten-thousandth: after the thinning of #454 none does; to be restored by a pick: issue #437, verify.md",
-      },
-      () => {
-        assert.ok(rained > 0);
-      },
-    );
+    assert.ok(rained > 0, "a rain under a ten-thousandth is among them");
     client.close();
   } finally {
     await server.close();

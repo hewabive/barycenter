@@ -16,9 +16,10 @@ const READS: Reads[] = [
   [496, [2.5, 5], "a pair that passes gas from 1.028 to 1.038 billion years"],
   [76, [3, 8], "a planet in 3:2 that leaves it at 3.36 billion years"],
   [137, [1.2, 5, 9], "a chain of moons a ring gathered around a brown dwarf"],
-  [37, [0.3, 2, 6], "a planet slowed to the month of a heavy moon"],
   [186, [3, 8], "a planet its star has slowed"],
 ];
+
+const SLOWED_READS = [0.3, 2, 6];
 
 const WATT = 1;
 const ROUND = 1e-12;
@@ -161,7 +162,6 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
 
 const READS_TODO: Record<number, string> = {
   186: "Notuon of seed 186, 0.31 Earths at 0.18 AU, holds 2.3365e22 kg of water read at 3 billion years and 6.2315e20 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0037446 and 0.0037556, 2.9e-3 apart where 1e-4 is held: issue #344, heat.md, Known wrong",
-  37: "the past of the bodies of seed 37, where a planet is slowed to the month of a heavy moon, is the same read at 0.3, 2 and 6 billion years: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
 };
 
 test("the past a body keeps, with its bands of climate, is the same at whatever age its system is read", async (t) => {
@@ -169,6 +169,11 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
   for (const reads of READS) {
     await t.test(`seed ${reads[0]}, ${reads[2]}`, { todo: READS_TODO[reads[0]] }, () => {
       struckBodies += readsAlike(reads);
+    });
+  }
+  for (const { seed, label } of examplesOf("slowedWithPast")) {
+    await t.test(`${label}, a planet slowed to the month of its moon`, () => {
+      struckBodies += readsAlike([seed, SLOWED_READS, "a planet slowed to the month of its moon"]);
     });
   }
   assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);

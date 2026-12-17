@@ -13,10 +13,12 @@ import {
   glowOf,
   HOUR,
   hillOf,
+  holdsSteam,
   innerHeat,
   JUPITER_MASS,
   lifeOf,
   lightAt,
+  RADIATION,
   SUN_GLOW,
   SUN_HEAT,
   SUN_MASS,
@@ -32,9 +34,8 @@ import { heatsOf } from "../src/resonance.ts";
 import { formed } from "../src/shaped.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
-import { bornAt, type Course } from "../src/water.ts";
+import { BARE_ICE, bornAt, type Course } from "../src/water.ts";
 import { type Example, examplesOf } from "./examples.ts";
-import { sketched } from "./systems.ts";
 
 const MILLION = 1e6 * YEAR;
 const AGE = 4.57 * GIGAYEAR;
@@ -387,16 +388,19 @@ test("a moon of a planet under steam gets no more than what leaves the top of it
   }
 });
 
-const madeWith = (seed: number, name: string, mass: number) => {
-  const moon = sketched(seed, { star: null }).bodies.find((body) => body.name === name);
-  assert.ok(moon !== undefined, `${name} is made`);
-  assert.ok(Math.abs(moon.physics.mass / mass - 1) < 1e-3, `${name} ${moon.physics.mass}`);
-};
-
-test("Nomia, a moon of a planet under steam, is made with its mass", {
-  todo: "Nomia of seed 13, a moon of a planet under steam, is made with its mass of 2.6415e22 kg: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  madeWith(13, "Nomia", 2.6415e22);
+test("a moon of a planet under steam is made with its mass, less the water it cannot hold: water.md", async (t) => {
+  for (const { body, label } of examplesOf("underSteam")) {
+    await t.test(label, () => {
+      const { mass, lost, radius, light, ice } = body.physics;
+      const made = mass + lost;
+      const bare = (light / (4 * RADIATION)) ** 0.25;
+      if (bare > BARE_ICE && !holdsSteam(made, radius, bare)) {
+        assert.equal(ice, 0, `${label} keeps ${ice} of water outside its rock at ${bare} K`);
+        return;
+      }
+      assert.ok(Math.abs(mass / made - 1) < 1e-3, `${label} ${mass} of ${made}`);
+    });
+  }
 });
 
 test("a moon of a planet under steam round a star of 2 to 5 Suns is made with its mass", async (t) => {

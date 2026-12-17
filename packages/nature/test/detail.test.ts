@@ -15,6 +15,8 @@ import { probeOf } from "../src/probe.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { GASES } from "../src/types.ts";
 import { detailOf, nodesTo, walkOf } from "../src/water.ts";
+import { examplesOf } from "./examples.ts";
+import { PICKS } from "./picks.ts";
 
 const SEED = 25;
 const MARS = { suns: 1, age: 4.567 * GIGAYEAR, light: 0.431, earths: 0.107, water: 1e-4 };
@@ -109,13 +111,19 @@ test("a step of the past falls where the light crosses the limit at which steam 
   assert.ok(nearest < 1e-3, `${nearest}`);
 });
 
-test("a sea at the edge of freezing settles at a coarse step and keeps its carbon dioxide steady", {
-  todo: "Norath of seed 410114, a sea at the edge of freezing, settles at a coarse step and keeps its carbon dioxide steady: after the thinning of #454 it is a hot ice giant; to be restored by a pick: issue #437, verify.md",
-}, () => {
+test("a sea at the edge of freezing settles at a coarse step and keeps its carbon dioxide steady", async (t) => {
+  for (const { seed, name, label } of examplesOf("freezingSea")) {
+    await t.test(label, () => {
+      settlesAtEdge(seed, name);
+    });
+  }
+});
+
+function settlesAtEdge(seed: number, name: string): void {
   const dioxide = GASES.indexOf("carbon dioxide");
   const [coarse, fine] = [1, 2].map((detail) => {
-    const body = sketchSystem(410114, { star: null, detail }).bodies.find(
-      ({ name }) => name === "Norath",
+    const body = sketchSystem(seed, { ...PICKS.freezingSea.plan, detail }).bodies.find(
+      (each) => each.name === name,
     );
     assert.ok(body !== undefined);
     return body.physics;
@@ -135,4 +143,4 @@ test("a sea at the edge of freezing settles at a coarse step and keeps its carbo
       assert.ok(run < 4, `detail ${physics.detail ?? 1}, step ${at}`);
     }
   }
-});
+}

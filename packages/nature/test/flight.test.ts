@@ -20,6 +20,8 @@ import {
   starborn,
   weightOf,
 } from "../src/index.ts";
+import { examplesOf } from "./examples.ts";
+import { PICKS } from "./picks.ts";
 import { surveyed } from "./systems.ts";
 
 const EARTH_PULL = 3.986e14;
@@ -544,13 +546,19 @@ test("a forecast ends at the ground", () => {
   assert.notEqual(createForecast(rails, fly, flight, [], null, 9, forecast).times, forecast.times);
 });
 
-test("a forecast follows a ship out of the hold of a moon and round its planet", {
-  todo: "a forecast follows a ship out of the hold of the moon of Eldois of seed 1 and round Eldois: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  const system = surveyed(1, { star: null });
+test("a forecast follows a ship out of the hold of a moon and round its planet", async (t) => {
+  for (const { seed, name, label } of examplesOf("mooned")) {
+    await t.test(label, () => {
+      outOfMoon(seed, name);
+    });
+  }
+});
+
+function outOfMoon(seed: number, name: string): void {
+  const system = surveyed(seed, PICKS.mooned.plan);
   const rails = railsOf(system);
   const fly = createFlyer(rails);
-  const planet = system.bodies.findIndex((body) => body.name === "Eldois");
+  const planet = system.bodies.findIndex((body) => body.name === name);
   const moon = system.bodies.find((body) => body.parent === planet);
   assert.ok(planet > 0 && moon !== undefined);
   const state = circling(rails, system, moon.id, 2e5, 0);
@@ -575,7 +583,7 @@ test("a forecast follows a ship out of the hold of a moon and round its planet",
   const { nearest } = passesOf(leaving, rails.count, moon.id, leaving.times[out]);
   assert.ok(nearest === null || nearest.gap > rails.radii[moon.id]);
   assert.ok(leaving.times[leaving.count - 1] > 5 * 86400);
-});
+}
 
 test("between a planet and its star a ship hangs where the formula says, and not for long", () => {
   const system = surveyed(500, { star: null });

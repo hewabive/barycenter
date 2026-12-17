@@ -6,6 +6,7 @@ import {
   ASTRONOMICAL_UNIT,
   BOLTZMANN,
   classOf,
+  condensesAt,
   DALTON,
   EARTH_MASS,
   EARTH_RADIUS,
@@ -14,13 +15,16 @@ import {
   gravityOf,
   lifeOf,
   liftable,
+  MELTING,
   SUN_MASS,
+  TRIPLE_AIR,
   YEAR,
   yearOf,
 } from "../src/physics.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { sketchSystem } from "../src/system.ts";
 import type { Body } from "../src/types.ts";
+import { waterVapor } from "../src/vapor.ts";
 import { type Escape, spareOf, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 
@@ -305,49 +309,48 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
 const SETTLED = 8;
 
 const SEA_LOST: Record<string, string> = {
+  "seed 13, Rinoa":
+    "Rinoa of seed 13, read at detail 8, rains out a sea at 8.5 million years and loses it to ice at 10 under its dimming young star, warms to 655 K at 4.04 billion years and is a barren world at 12: issue #331, steam.md, Known wrong",
+  "seed 14, Arrath":
+    "Arrath of seed 14 rains out a sea at 8.5 million years while it still grows, and its steam comes back by 75 million years with ten times the water; the claim takes no account of growth, and Arrath does not carry the time it was whole: issue #437, verify.md",
   "seed 40, Elshath":
     "Elshath of seed 40 round a star of 2.5 Suns rains out a sea at 486 million years, loses it to ice at 495 and runs away again at 500, from then on between ice and 8.0e5 bar of steam: issue #331, steam.md, Known wrong",
 };
 
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
-  [14, "Zem", null],
-  [185, "Norath", null],
-  [12, "Oltua", null],
-  [47, "Artus", null],
   [76, "Tashaa", "ice"],
-  [116, "Sudos", "ice"],
-  [253, "Olshais", "sea"],
 ];
 
-const GONE =
-  "the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md";
-const CHANGED =
-  "after the thinning of #454 the body is no longer above 1800 K; to be restored by a pick: issue #437, verify.md";
-const ONCE_GONE: Record<string, string> = {
-  "seed 14, Zem": `Zem of seed 14, once above 1800 K, never holds a sea: ${CHANGED}`,
-  "seed 185, Norath": `Norath of seed 185, once above 1800 K, never holds a sea: ${GONE}`,
-  "seed 12, Oltua": `Oltua of seed 12, once above 1800 K, never holds a sea: ${CHANGED}`,
-  "seed 47, Artus": `Artus of seed 47, once above 1800 K, never holds a sea: ${GONE}`,
-  "seed 253, Olshais": `Olshais of seed 253, once above 1800 K, rains out a sea before half a billion years and keeps it under more than a bar to 12 billion years: after the thinning of #454 it keeps its sea but under 0.95 to 1.0 bar from 0.60 billion years; to be restored by a pick: issue #437, verify.md`,
-  "seed 116, Sudos": `Sudos of seed 116, once above 1800 K, rains out as ice before half a billion years and never melts: ${GONE}`,
-};
+const SEA_ROUNDING = 1e-4;
 
 function loopsOnce(body: Body | undefined, label: string, rained: "sea" | "ice" | null): void {
   const past = body?.physics.vent?.past ?? [];
   assert.ok(body !== undefined && past.some(({ heat }) => heat > 1800), label);
   const first = past.findIndex(({ sea }) => sea);
   if (rained === null) {
-    assert.equal(first, -1, `${label} holds a sea at ${past[first]?.since}`);
+    const whole = body.physics.whole?.frozen ?? 0;
+    const after = past.find(({ sea, since }) => sea && since >= whole);
+    assert.equal(after, undefined, `${label} holds a sea at ${after?.since}, whole at ${whole}`);
     return;
   }
-  assert.ok(first > 0 && past[first].since < 0.5 * GIGAYEAR, label);
+  assert.ok(first > 0, label);
+  const { light, hue, since: rainedAt } = past[first];
+  const limit = condensesAt(body.physics.mass + body.physics.lost, body.physics.radius, hue ?? 0);
+  assert.ok(
+    (light ?? Number.POSITIVE_INFINITY) < limit,
+    `${label} rains out at ${rainedAt / GIGAYEAR} under ${light} W/m², where steam condenses under ${limit}`,
+  );
   const later = past.slice(first);
   if (rained === "ice") {
     assert.ok(later.every(({ heat }) => heat < 647) && !later[later.length - 1].sea, label);
     return;
   }
-  for (const { sea, air, since } of later) {
-    assert.ok(sea && air > 1e5, `${label} at ${since / GIGAYEAR}`);
+  for (const { sea, air, heat, since } of later) {
+    const boils = waterVapor(heat) * (1 - SEA_ROUNDING);
+    assert.ok(
+      sea && (heat < MELTING || (air >= TRIPLE_AIR && air >= boils)),
+      `${label} at ${since / GIGAYEAR}: ${air} Pa over ${heat} K`,
+    );
   }
   assert.ok(["ocean world", "eyeball world"].includes(classOf(body.physics)), label);
 }
@@ -359,11 +362,20 @@ function loopsListed(seed: number, name: string, rained: "sea" | "ice" | null): 
   loopsOnce(body, `seed ${seed}, ${name}`, rained);
 }
 
-test("steam rains out once and never comes back, or is never a sea, as its star brightens", async (t) => {
+test("steam rains out once under the light at which it condenses and never comes back, or is never a sea once whole, as its star brightens: sea.md, steam.md, growth.md", async (t) => {
   for (const [seed, name, rained] of ONCE_LOOPING) {
-    const label = `seed ${seed}, ${name}`;
-    await t.test(label, { todo: ONCE_GONE[label] }, () => {
+    await t.test(`seed ${seed}, ${name}`, () => {
       loopsListed(seed, name, rained);
+    });
+  }
+  for (const { body, label } of examplesOf("steamGoneWild")) {
+    await t.test(label, { todo: SEA_LOST[label] }, () => {
+      loopsOnce(body, label, null);
+    });
+  }
+  for (const { body, label } of examplesOf("rainedSeaSettled")) {
+    await t.test(label, { todo: SEA_LOST[label] }, () => {
+      loopsOnce(body, label, "sea");
     });
   }
 });

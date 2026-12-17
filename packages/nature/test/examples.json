@@ -1,5 +1,5 @@
 {
-  "head": "56278f70d243e5c1",
+  "head": "8269f17425300f83",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.135716254752852]]],
     "tornFalling": [[3, "Moram", [7.832065906210393]]],
@@ -18,7 +18,7 @@
     "bigMelting": [[57, "Hatul", [0.6668422053231939]]],
     "bigBoiled": [[34, "Olshar", [0.608618504435995, 0.6137832699619772, 0.6165716096324462]]],
     "ovalDrawn": [[16, "Tamia"]],
-    "rainedIce": [[29, "Elmix"], [29, "Arr"]],
+    "rainedIce": [[29, "Elmix"], [29, "Arr"], [76, "Tashaa"]],
     "rainedSea": [[40, "Elshath"]],
     "steamGone": [[18, "Modol"], [18, "Ellia"]],
     "steamBound": [
@@ -61,6 +61,7 @@
     "frozenFromLife": [[185, "Hatum"], [254, "Arlion"], [302, "Talia"]],
     "buriedFrozen": [[29, "Arr"]],
     "moonHeld": [[39, "Tados"], [177, "Rimia"]],
+    "slowedWithPast": [[39, "Tados"]],
     "polarCapped": [[72, "Movea"]],
     "bare": [[1, "Keras"]],
     "eyed": [[47, "Armis"]],
@@ -70,6 +71,22 @@
     "chasingAtRim": [[650, "Sushas"], [687, "Tan"]],
     "sharedPlanet": [[18, "Zedon"]],
     "beyondModule": [[113, "Halir"], [218, "Rishal"], [239, "Ketus"]],
-    "innerLit": [[2, "Zever"], [5, "Elmia"], [7, "Vin"]]
+    "innerLit": [[2, "Zever"], [5, "Elmia"], [7, "Vin"]],
+    "thinlyStruck": [[9, "Elmith"], [18, "Zerax"], [498, "Sutua"]],
+    "freedMoon": [[223, "Kevex"]],
+    "mooned": [[2, "Elvex"]],
+    "moonedBeside": [[2, "Elvex"]],
+    "pairLit": [[1, "Keras"]],
+    "freezingSea": [[32, "Mos"]],
+    "aloft": [[6, "Tanoon"]],
+    "meltedGround": [[13, "Armion"], [13, "Tavel"], [13, "Rimion"]],
+    "rainedFromSteam": [
+      [13, "Sudoa", [0.01488276299112801, 0.01503168567807351, 0.015181875792141952]]
+    ],
+    "rainFine": [[11, "Riram"]],
+    "steamLimb": [[2, "Eltul"]],
+    "steamDwarfed": [[41, "Susham", [0.5989010395962596]]],
+    "steamGoneWild": [[14, "Arrath"], [15, "Ollis"], [24, "Sutun"], [28, "Nodom"]],
+    "rainedSeaSettled": [[13, "Rinoa"]]
   }
 }

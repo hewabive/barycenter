@@ -11,6 +11,7 @@ import { wrapped } from "../src/interior.ts";
 import { litOf } from "../src/life.ts";
 import {
   BOLTZMANN,
+  CRITICAL,
   classOf,
   DALTON,
   escapeOf,
@@ -27,8 +28,9 @@ import {
 import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
+import { trim } from "../src/trims.ts";
 import { GASES, type Surface } from "../src/types.ts";
-import { trimmedOf } from "./systems.ts";
+import { spent, trimmedOf } from "./systems.ts";
 
 export interface Pick {
   plan: Plan;
@@ -56,6 +58,8 @@ const MODULE_REACH = { least: 0.1, most: 5 };
 const SUN_PRIME: Plan = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
 const SUN_LATE: Plan = { star: SUN_MASS, age: 12.5 * GIGAYEAR };
 const WILD_LATE: Plan = { star: null, age: 12 * GIGAYEAR };
+const WILD_SETTLED: Plan = { ...WILD_LATE, detail: 8 };
+const WILD_YOUNG: Plan = { star: null, age: 0.01 * GIGAYEAR };
 const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
@@ -79,6 +83,16 @@ const OWN_LIGHT = 0.9;
 const MELTED = 0.5;
 const OVAL = 0.5;
 export const FALL_EVE = 1e-3;
+const THIN_CRATERS = 0.4;
+const BARE_HEAT = 600;
+const BARE_MASS = 1e23;
+const MANTLE_HOT = 2000;
+const WALKED = 20;
+const FREEZING_EDGE = 5;
+const RAIN_FINE = 1e-4;
+const UNBORN = 0;
+const SPARED = 1;
+const STRUCK_KINDS = 3;
 
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
 
@@ -397,6 +411,69 @@ const warmWithin = (body: Body, system: Sketch) => {
   return host !== undefined && givenOff(host.physics.heat) > 2 * givenOff(brightOf(host));
 };
 
+const bareSmall = ({ physics }: Body) =>
+  physics.air === 0 && physics.heat < BARE_HEAT && physics.mass < BARE_MASS && physics.ice === 0;
+
+function struckKindOf({ physics }: Body): number {
+  const { craters, since } = physics.impacts ?? { craters: 0, since: 0 };
+  return physics.age < since ? UNBORN : craters === 0 ? SPARED : SPARED + 1;
+}
+
+const thinlyStruck = (body: Body) =>
+  solid(body) && bareSmall(body) && body.relief.craters <= THIN_CRATERS;
+
+const firstMoonOf = (body: Body, { bodies }: Sketch) =>
+  bodies.find((moon) => moon.parent === body.id);
+
+export const besideOf = (body: Body, { bodies }: Sketch) =>
+  bodies
+    .filter(
+      (other) => other.parent === body.parent && other.id !== body.id && !starborn(other.physics),
+    )
+    .sort(
+      (one, two) =>
+        Math.abs(one.physics.orbit - body.physics.orbit) -
+        Math.abs(two.physics.orbit - body.physics.orbit),
+    )[0];
+
+const starsIn = ({ bodies }: Sketch) => bodies.filter(({ physics }) => starborn(physics));
+
+function rainedFromSteam(body: Body): number[] | null {
+  const past = pastOf(body);
+  const rained = past.findIndex(
+    (step, at) => at > 1 && step.sea && steamy(past[at - 1]) && steamy(past[at - 2]),
+  );
+  return rained < 0 ? null : past.slice(rained - 2, rained + 1).map(({ since }) => since);
+}
+
+function dwarfedOf(body: Body, system: Sketch): number | null {
+  const sun = sunOf(body, system);
+  const record = recordFor(system, body.name);
+  if (
+    !solid(body) ||
+    sun === undefined ||
+    sun.id !== body.parent ||
+    starsIn(system).length !== 1 ||
+    !spent(sun.physics) ||
+    record === null
+  ) {
+    return null;
+  }
+  const marks = record.marks.filter((mark) => mark < body.physics.age);
+  const last = Math.max(...marks);
+  const step = pastOf(body).find(({ since }) => since === trim(last));
+  return step !== undefined && steamy(step) ? last : null;
+}
+
+export function pairedOf(body: Body, system: Sketch): Body | undefined {
+  const host = hostOf(body, system);
+  const stars = starsIn(system);
+  if (host === undefined || starborn(body.physics) || stars.length !== 2) {
+    return undefined;
+  }
+  return stars.includes(host) ? stars.find((star) => star !== host) : undefined;
+}
+
 export function darkSince(past: Surface[], since: number): boolean {
   const from = past.findLast((step) => step.since <= since) ?? past[0];
   return past.slice(past.indexOf(from)).every((step) => !litOf(step));
@@ -543,7 +620,7 @@ export const PICKS = {
   rainedIce: {
     plan: WILD_LATE,
     most: 400,
-    count: 2,
+    count: 3,
     where: (body, system) => {
       const last = lastStepOf(body);
       return (
@@ -643,6 +720,14 @@ export const PICKS = {
     count: 2,
     where: moonHeld,
   },
+  slowedWithPast: {
+    plan: { star: null },
+    most: 1000,
+    count: 1,
+    where: (body, system) =>
+      moonHeld(body, system) &&
+      system.bodies.some(({ physics }) => (physics.vent?.past.length ?? 0) > 0),
+  },
   polarCapped: {
     plan: { star: null },
     most: 1000,
@@ -721,6 +806,118 @@ export const PICKS = {
     most: 300,
     count: 3,
     where: (body, system) => airless(body, system) && warmWithin(body, system),
+  },
+  thinlyStruck: {
+    plan: { star: null },
+    most: 1000,
+    count: 1,
+    rungs: STRUCK_KINDS,
+    where: thinlyStruck,
+    rungOf: struckKindOf,
+  },
+  freedMoon: {
+    plan: { star: null },
+    most: 1000,
+    count: 1,
+    where: (body, system) =>
+      body.freed !== null &&
+      (recordFor(system, body.name)?.legs.some(({ what }) => what === "freed") ?? false),
+  },
+  mooned: {
+    plan: { star: null },
+    most: 300,
+    count: 1,
+    where: (body, system) => onRoot(body, system) && firstMoonOf(body, system) !== undefined,
+  },
+  moonedBeside: {
+    plan: { star: null },
+    most: 300,
+    count: 1,
+    where: (body, system) =>
+      onRoot(body, system) &&
+      firstMoonOf(body, system) !== undefined &&
+      besideOf(body, system) !== undefined,
+  },
+  pairLit: {
+    plan: { star: null },
+    most: 300,
+    count: 1,
+    where: (body, system) => pairedOf(body, system) !== undefined,
+  },
+  freezingSea: {
+    plan: { star: null },
+    most: 300,
+    count: 1,
+    where: (body) =>
+      solid(body) &&
+      body.physics.bands !== undefined &&
+      floodedOf(body.physics) > 0 &&
+      body.physics.heat >= MELTING &&
+      body.physics.heat < MELTING + FREEZING_EDGE,
+  },
+  aloft: {
+    plan: { star: null },
+    most: 300,
+    count: 1,
+    where: ({ physics }) =>
+      physics.bands !== undefined && physics.air > 0 && physics.heat > CRITICAL,
+  },
+  meltedGround: {
+    plan: { star: null },
+    most: 300,
+    count: 3,
+    where: (body, system) => {
+      const past = pastOf(body);
+      return (
+        onRoot(body, system) &&
+        solid(body) &&
+        past.length > WALKED &&
+        past.some(({ heat }) => heat > MANTLE_HOT)
+      );
+    },
+  },
+  rainedFromSteam: {
+    plan: { star: null },
+    most: 300,
+    count: 1,
+    where: (body) => solid(body) && rainedFromSteam(body) !== null,
+    momentsOf: (body) => rainedFromSteam(body) ?? [],
+  },
+  rainFine: {
+    plan: { star: null },
+    most: 300,
+    count: 1,
+    where: ({ physics }) =>
+      (physics.rain?.fall ?? []).some((depth) => depth > 0 && depth < RAIN_FINE),
+  },
+  steamLimb: {
+    plan: WILD_YOUNG,
+    most: 100,
+    count: 1,
+    where: (body) =>
+      solid(body) && body.physics.limb !== undefined && classOf(body.physics) === STEAM_WORLD,
+  },
+  steamDwarfed: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 1,
+    where: (body, system) => dwarfedOf(body, system) !== null,
+    momentsOf: (body, system) => [dwarfedOf(body, system) ?? 0],
+  },
+  steamGoneWild: {
+    plan: WILD_LATE,
+    most: 400,
+    count: 4,
+    where: (body) => {
+      const last = lastStepOf(body);
+      return solid(body) && hotPast(body) && last !== undefined && !last.sea && last.ice === 0;
+    },
+  },
+  rainedSeaSettled: {
+    plan: WILD_SETTLED,
+    most: 100,
+    count: 1,
+    where: (body) => solid(body) && rainedOut(body),
   },
 } satisfies Record<string, Pick>;
 

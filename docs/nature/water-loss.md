@@ -2,7 +2,7 @@
 
 The water a solid body loses past the runaway, the heavy gas it drags and what the mass lost does, in the walk of [water](water.md). Comparisons, E4, E5 and E8: `evidence/water.md`.
 Code: `packages/nature/src/outflow.ts` (`outflowOf`, `drainedOf`, `flowOf`), `physics.ts` (`liftable`).
-Tests: `packages/nature/test/outflow.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Tests: `packages/nature/test/outflow.test.ts`, `wind.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 
@@ -21,6 +21,7 @@ Tests: `packages/nature/test/outflow.test.ts`; gate `solar`, `venus` (`rows.ts`)
 - Oxygen moves as atoms, one for each two of hydrogen from water and two more for each molecule of it in the air; the others as molecules (Odert and others 2018; Krissansen-Totton and others 2021, A.9).
 - Through hydrogen, per cm and s, b is 4.8·10^17 T^0.75 for oxygen and 8.4·10^17 T^0.6 for carbon dioxide, and 7.86·10^16 T^0.776 between those two (Zahnle and Kasting 1986, as Odert and others 2018 give them); hydrogen through nitrogen 1.111 (T/300 K)^1.801 e^(36.49 K/T) cm²/s at 1 atm (Jasper and others 2014, equation 8); oxygen and carbon dioxide through nitrogen 1.32·10^-5 T^1.774 and 3.15·10^-5 T^1.57 e^(−113.6 K/T) (Marrero and Mason 1972, table 13), times the molecules there.
 - As steam runs out hydrogen passes from flow to diffusion, weighed X^4 and (2/3 − X)^4, X = 2 steam/(3 steam + 2 oxygen + nitrogen + carbon dioxide) (Krissansen-Totton and others 2021, A.9, equations 36 to 38; power 4 (`HANDOVER_POWER`) as coded, 3 printed); diffusion by 1 (`HANDOVER`; chosen for play), middle of their 10^-2 to 10^2. Diffusion (Odert and others 2018, equation 4) is at most the flow and drags nothing; the light the flow leaves goes to `air-escape.md` A1.
+- So from the most water a body held on, what it loses lies between what hard light lifts times the share of steam in its air and 9 times that, the mass of water per mass of hydrogen lost, 18/2, as hydrogen takes the energy alone or with all it drags (derived here). The tests read the light at the two ends of each step, the least for the first and the most for the second.
 - What is dragged comes from the air of the step before; nitrogen and carbon dioxide only once the last magma ocean has frozen (`water.md` W6). A step goes in parts of at most a tenth of the steam (`STEAM_STEP`) and half of a dragged gas (`DRAGGED_STEP`), the oxygen left joining the air (chosen for play).
 
 ### W5 What the mass lost does

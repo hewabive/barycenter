@@ -15,6 +15,7 @@ import {
   wrapped,
 } from "../src/index.ts";
 import { scatter } from "../src/sphere.ts";
+import { examplesOf } from "./examples.ts";
 import { surveyed } from "./systems.ts";
 
 const seeds = [1, 2, 4, 6, 7, 10, 11, 12, 16, 21, 24, 26, 36, 73, 81, 102, 138, 305, 344, 2161];
@@ -28,9 +29,16 @@ const bodiesRead = () => {
 
 const pockedRead = () => bodiesRead().filter((body) => body.relief.craters > 0.5);
 
+const thinlyStruck = (body: Body, label: string): void => {
+  const { craters } = body.physics.impacts ?? { craters: 0 };
+  assert.ok(body.relief.craters <= 1e3 * craters + 5e-4, `${label} has ${body.relief.craters}`);
+  if (body.relief.craters <= 0.4) {
+    assert.ok(craters < 1.2e-3, `${label} has ${body.relief.craters}, struck ${craters}`);
+  }
+};
+
 test("a bare body keeps the craters struck in it and air, a sea and gas leave none", async (t) => {
   assert.ok(pockedRead().length >= 10);
-  const thin: string[] = [];
   for (const body of bodiesRead()) {
     const { physics, relief } = body;
     assert.ok(relief.craters >= 0 && relief.craters <= 1);
@@ -44,36 +52,14 @@ test("a bare body keeps the craters struck in it and air, a sea and gas leave no
       assert.equal(relief.craters, 0);
     }
     if (physics.air === 0 && physics.heat < 600 && physics.mass < 1e23 && physics.ice === 0) {
-      const { craters, since } = physics.impacts ?? { craters: 0, since: 0 };
-      assert.ok(relief.craters <= 1e3 * craters + 5e-4, `${body.name} has ${relief.craters}`);
-      if (relief.craters <= 0.4) {
-        assert.ok(craters < 1.2e-3, `${body.name} has ${relief.craters}`);
-        thin.push(
-          `${body.name} ${physics.age < since ? "unborn" : craters === 0 ? "spared" : "few"}`,
-        );
-      }
+      thinlyStruck(body, body.name);
     }
   }
-  await t.test(
-    "the thinly struck bodies of the seeds read",
-    {
-      todo: "the bare bodies with few craters of the seeds read are Zedos, Novex, Arlis, Noshan, Rirath and Talith spared, Rishaa, Sulion and Kelim struck few times and Oldor unborn: the bodies are gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-    },
-    () => {
-      assert.deepEqual(thin, [
-        "Zedos spared",
-        "Rishaa few",
-        "Sulion few",
-        "Kelim few",
-        "Novex spared",
-        "Oldor unborn",
-        "Arlis spared",
-        "Noshan spared",
-        "Rirath spared",
-        "Talith spared",
-      ]);
-    },
-  );
+  for (const { body, label } of examplesOf("thinlyStruck")) {
+    await t.test(label, () => {
+      thinlyStruck(body, label);
+    });
+  }
 });
 
 test("craters are fixed by the seed and the place and are absent where none are kept", () => {

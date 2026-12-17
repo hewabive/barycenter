@@ -8,12 +8,15 @@ import {
   escapeOf,
   GIGAYEAR,
   GRAVITY,
+  HEAVY,
   holdsGas,
+  liftable,
+  RADIATION,
   SUN_GLOW,
-  shareOf,
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
-import type { Gas } from "../src/types.ts";
+import { GASES, type Gas, type Physics } from "../src/types.ts";
+import { examplesOf } from "./examples.ts";
 
 const WEIGHTS: Partial<Record<Gas, number>> = {
   nitrogen: 28.014,
@@ -101,32 +104,62 @@ test("the bound of a gas is near forty for any body and lies lower for a heavier
 });
 
 const MELTED: [seed: number, name: string][] = [
-  [6, "Riral"],
-  [14, "Rirais"],
   [55, "Arvem"],
   [60, "Rituth"],
-  [64, "Arlis"],
 ];
 
-const MELTED_GONE: Record<string, string> = {
-  "seed 6, Riral":
-    "Riral of seed 6, once as hot at its ground as its mantle, gives off its carbon and loses its air: after the thinning of #454 it is never above 1725 K; to be restored by a pick: issue #437, verify.md",
-  "seed 14, Rirais":
-    "Rirais of seed 14, once as hot at its ground as its mantle, gives off its carbon and loses its air: after the thinning of #454 it is never above 1427 K; to be restored by a pick: issue #437, verify.md",
-  "seed 64, Arlis":
-    "Arlis of seed 64, once as hot at its ground as its mantle, gives off its carbon and loses its air: after the thinning of #454 it is never above 1400 K; to be restored by a pick: issue #437, verify.md",
-};
+const WATER = GASES.indexOf("water");
+const WATER_PER_HYDROGEN = 9;
 
-test("a planet whose ground is as hot as its mantle gives off its carbon and loses its air", async (t) => {
+function steamLiftedOf({ mass, lost, radius, vent }: Physics) {
+  const past = vent?.past ?? [];
+  const born = mass + lost;
+  const peak = past.reduce((most, step, at) => (step.water > past[most].water ? at : most), 0);
+  let least = 0;
+  let most = 0;
+  for (let at = peak + 1; at < past.length; at++) {
+    const ends = [past[at - 1], past[at]];
+    const span = ends[1].since - ends[0].since;
+    const hard = ends.map(({ ultraviolet }) => ultraviolet?.hard ?? 0);
+    const steam = Math.min(...ends.map(({ gases }) => gases?.[WATER] ?? 0));
+    least += steam * liftable(born, radius, Math.min(...hard) * span);
+    most += WATER_PER_HYDROGEN * liftable(born, radius, Math.max(...hard) * span);
+  }
+  return { dropped: (past[peak]?.water ?? 0) - (past.at(-1)?.water ?? 0), least, most };
+}
+
+function meltedLoses(body: Physics | undefined, label: string): void {
+  assert.ok(body?.vent !== undefined && body.vent.past.length > 20, label);
+  assert.ok(Number.isFinite(body.vent.carbon), `${label} gives off ${body.vent.carbon}`);
+  assert.ok(Math.max(...body.vent.past.map(({ heat }) => heat)) > 2000, label);
+  const bare = (body.light / (4 * RADIATION)) ** 0.25;
+  for (const [at, gas] of GASES.entries()) {
+    if (HEAVY[at] && !holdsGas(body.mass + body.lost, body.radius, bare, gas)) {
+      assert.equal(
+        body.air * (body.gases[at] ?? 0),
+        0,
+        `${label}: ${gas} its wind takes at ${bare} K`,
+      );
+    }
+  }
+  const { dropped, least, most } = steamLiftedOf(body);
+  assert.ok(
+    dropped >= least && dropped <= most,
+    `${label}: ${dropped} kg of water lost since the most it held, where hard light lifts ${least} to ${most}`,
+  );
+}
+
+test("a planet whose ground is as hot as its mantle gives off its carbon, keeps no gas its wind takes and loses steam as hard light lifts it: grip.md, water-loss.md", async (t) => {
   for (const [seed, name] of MELTED) {
     const label = `seed ${seed}, ${name}`;
-    await t.test(label, { todo: MELTED_GONE[label] }, () => {
+    await t.test(label, () => {
       const { bodies } = sketchSystem(seed, { star: null });
-      const body = bodies.find((each) => each.name === name)?.physics;
-      assert.ok(body?.vent !== undefined && body.vent.past.length > 20, label);
-      assert.ok(Number.isFinite(body.vent.carbon), `${label} gives off ${body.vent.carbon}`);
-      assert.ok(Math.max(...body.vent.past.map(({ heat }) => heat)) > 2000, label);
-      assert.equal(body.air, 0, `${label}: ${shareOf(body, "nitrogen") * body.air} of nitrogen`);
+      meltedLoses(bodies.find((each) => each.name === name)?.physics, label);
+    });
+  }
+  for (const { body, label } of examplesOf("meltedGround")) {
+    await t.test(label, () => {
+      meltedLoses(body.physics, label);
     });
   }
 });

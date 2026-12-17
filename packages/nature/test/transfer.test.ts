@@ -17,6 +17,8 @@ import {
   railsOf,
   seek,
 } from "../src/index.ts";
+import { examplesOf } from "./examples.ts";
+import { besideOf, PICKS } from "./picks.ts";
 import { surveyed } from "./systems.ts";
 
 const EARTH_PULL = 3.986e14;
@@ -71,33 +73,55 @@ test("a way between two places in a given time is the one a ship then flies", ()
   assert.equal(lambert(EARTH_PULL, [7e6, 0, 0], [-1.4e7, 0, 0], 9000, [0, 0, 1]), null);
 });
 
-function sceneOf(seed: number) {
-  const system = surveyed(seed, { star: null });
+const PARKED_MASS = 2e4;
+const ABOVE_HOHMANN = 1.1;
+
+function sceneOf() {
+  const [{ seed, body, system: sketch }] = examplesOf("moonedBeside");
+  const system = surveyed(seed, PICKS.moonedBeside.plan);
   const rails = railsOf(system);
   const named = (name: string): number => {
-    const body = system.bodies.find((each) => each.name === name);
-    assert.ok(body !== undefined);
-    return body.id;
+    const found = system.bodies.find((each) => each.name === name);
+    assert.ok(found !== undefined);
+    return found.id;
   };
-  const parked = (body: number, time = 0): Flight => {
-    const height = Math.max(2e5, 0.05 * rails.radii[body]);
-    return createFlight(time, [...circling(rails, system, body, height, time), 2e4]);
+  const heightOf = (id: number) => Math.max(2e5, 0.05 * rails.radii[id]);
+  const parked = (id: number, time = 0): Flight =>
+    createFlight(time, [...circling(rails, system, id, heightOf(id), time), PARKED_MASS]);
+  const moon = sketch.bodies.find((each) => each.parent === body.id);
+  const beside = besideOf(body, sketch);
+  assert.ok(moon !== undefined && beside !== undefined);
+  return {
+    rails,
+    parked,
+    heightOf,
+    planet: named(body.name),
+    moon: named(moon.name),
+    beside: named(beside.name),
+    moonOrbit: moon.physics,
+    label: `seed ${seed}: ${body.name}, its moon ${moon.name} and ${beside.name}`,
   };
-  return { rails, named, parked };
 }
-const { rails, named, parked } = sceneOf(46);
+
+let sceneMade: ReturnType<typeof sceneOf> | null = null;
+const scene = () => {
+  sceneMade ??= sceneOf();
+  return sceneMade;
+};
 const drive: Drive = { force: 1e5, exhaust: 4500, dry: 4000, endless: false };
 const MOON_START = 4e5;
 const PLANET_START = 3.6e7;
 const blank: Kick = { time: 600, along: 0, north: 0, out: 0, about: null, drive };
 
-test("a way to a moon is found, and the engine flies the ship past it at the height asked", {
-  todo: "a way from Haraon of seed 46 to its moon Kenoon is found, and the engine flies the ship past it at the height asked: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  const { rails, named, parked } = sceneOf(46);
+const hohmannOf = (pull: number, from: number, to: number) =>
+  Math.sqrt(pull / from) * Math.abs(Math.sqrt((2 * to) / (from + to)) - 1);
+
+const rocketSpanOf = (cost: number) =>
+  ((PARKED_MASS * drive.exhaust) / drive.force) * (1 - Math.exp(-cost / drive.exhaust));
+
+test("a way to a moon is found, and the engine flies the ship past it at the height asked: architecture.md", () => {
+  const { rails, parked, heightOf, planet, moon, moonOrbit, label } = scene();
   const fly = createFlyer(rails);
-  const planet = named("Haraon");
-  const moon = named("Kenoon");
   const flight = parked(planet, MOON_START);
   const kick = { ...blank, time: MOON_START + 600 };
   const { way, trouble } = found(
@@ -107,15 +131,24 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
   assert.ok(way?.settled);
   const wanted = rails.radii[moon] + 1e5;
   assert.ok(Math.abs(way.approach.gap - wanted) < 1e3);
-  assert.ok(way.cost > 3300 && way.cost < 3610);
+  const nearest = moonOrbit.orbit * (1 - moonOrbit.stretch) - rails.domains[moon];
+  const least = hohmannOf(rails.pulls[planet], rails.radii[planet] + heightOf(planet), nearest);
+  assert.ok(
+    way.cost >= least && way.cost <= ABOVE_HOHMANN * least,
+    `${label}: ${way.cost} m/s where the transfer of Hohmann takes ${least}`,
+  );
 
   const forecast = createForecast(rails, fly, flight, [way.kick], null, 4000);
   while (!forecast.done) {
     forecast.extend(64);
   }
   const size = Math.hypot(...forecast.pushes);
-  const span = burnFor(drive, 2e4, size);
-  assert.ok(span > 460 && span < 505);
+  const span = burnFor(drive, PARKED_MASS, size);
+  const rocket = rocketSpanOf(way.cost);
+  assert.ok(
+    Math.abs(span / rocket - 1) < 1e-3,
+    `${label}: ${span} s where the rocket takes ${rocket}`,
+  );
   const burn: Burn = {
     ...drive,
     heading: "hold",
@@ -149,38 +182,43 @@ test("a way to a moon is found, and the engine flies the ship past it at the hei
   assert.ok(other !== null && Math.abs(other.gap - wanted) > 1e6);
 });
 
-test("a way to another planet leaves the hold of the first and passes the second as asked", {
-  todo: "a way from Haraon of seed 46 to Haveon leaves the hold of the first and passes the second as asked: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-}, () => {
+test("a way to another planet leaves the hold of the first and passes the second as asked", async (t) => {
+  const { rails, parked, planet, beside, label } = scene();
   const fly = createFlyer(rails);
-  const planet = named("Haveon");
   const { way } = found(
     seek({
       rails,
       fly,
-      flight: parked(named("Haraon"), PLANET_START),
+      flight: parked(planet, PLANET_START),
       plan: [],
       kick: { ...blank, time: PLANET_START + 600 },
-      target: planet,
+      target: beside,
       height: 1e6,
     }),
   );
   assert.ok(way?.settled);
-  assert.ok(Math.abs(way.approach.gap - rails.radii[planet] - 1e6) < 5e3);
-  assert.ok(way.cost > 4830 && way.cost < 5440);
-  assert.ok(way.approach.time - way.kick.time > 100 * 86400);
+  assert.ok(Math.abs(way.approach.gap - rails.radii[beside] - 1e6) < 5e3);
+  await t.test(
+    `${label}: its cost and its time`,
+    {
+      todo: "the way to another planet costs 4830 to 5440 m/s and takes more than 100 days, bounds read off Haraon of seed 46 with no source, and no law of Hohmann holds between planets on oval orbits: issue #437, verify.md",
+    },
+    () => {
+      const days = (way.approach.time - way.kick.time) / 86400;
+      assert.ok(way.cost > 4830 && way.cost < 5440, `${way.cost} m/s`);
+      assert.ok(days > 100, `${days} days`);
+    },
+  );
 });
 
-test("a way down to the body a moon circles is found from the moon", {
-  todo: "a way down from Kenoon of seed 46 to Haraon, the planet it circles, is found: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-}, () => {
+test("a way down to the body a moon circles is found from the moon", () => {
+  const { rails, parked, planet, moon } = scene();
   const fly = createFlyer(rails);
-  const planet = named("Haraon");
   const { way } = found(
     seek({
       rails,
       fly,
-      flight: parked(named("Kenoon")),
+      flight: parked(moon),
       plan: [],
       kick: { ...blank, time: 8000 },
       target: planet,
@@ -192,11 +230,9 @@ test("a way down to the body a moon circles is found from the moon", {
   assert.ok(way.cost < 1200);
 });
 
-test("no way is sought to the body the ship circles, nor from a moon to another planet", {
-  todo: "no way is sought to Haraon of seed 46 from its orbit, nor from its moon Kenoon to another planet: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-}, () => {
+test("no way is sought to the body the ship circles, nor from a moon to another planet", () => {
+  const { rails, parked, planet, moon, beside } = scene();
   const fly = createFlyer(rails);
-  const planet = named("Haraon");
   const same = found(
     seek({
       rails,
@@ -214,10 +250,10 @@ test("no way is sought to the body the ship circles, nor from a moon to another 
     seek({
       rails,
       fly,
-      flight: parked(named("Kenoon")),
+      flight: parked(moon),
       plan: [],
       kick: blank,
-      target: named("Haveon"),
+      target: beside,
       height: 1e6,
     }),
   );

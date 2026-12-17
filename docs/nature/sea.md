@@ -11,6 +11,7 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 ### S1 When there is a sea (`seaCover`)
 
 - A body not wrapped in gas has one when liquid water is left outside its rock after what stands in the air as vapor, 10^-5 (`DAMP_LEAST`) of its mass or more (unchecked), under 10 mbar (`TRIPLE_AIR`) of air or more, between 273 K (`MELTING`) and 647 (`CRITICAL`), above which water is no liquid at any pressure. Below it the steam over the sea is as dense as the water there boils at, so the sea does not boil away.
+- Each step of a past that holds a sea over a mean above freezing stands under that much air or more and at least the vapor pressure of water at its ground, as the tests hold it within 10^-4 (chosen for play).
 - This is the sea of the whole body, by its mean temperature. With bands (`bands.md`) the share a sea could cover is the same, none once the light is past the runaway (`runaway.md`) or the mean is over 647 K, with the freezing point of S6 for its ice; they find where its water is open and when, and its name, its relief and its looks read them: open where some band keeps it all year; a frozen sea where none does but water stands under ice, unless 0.1 (`ICY_SHARE`) or more of its mass is water and none of it opens in any part of the year, whose ice is then its crust (chosen for play).
 
 ### S2 Names (`classOf`)

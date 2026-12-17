@@ -5,7 +5,7 @@ Parts: water lost past the runaway, what it drags and what the mass lost does, W
 Not here: water gathered and what a core takes `composition.md`; when a body runs away `runaway.md` and when steam ends `steam.md`; the leak past the cold trap `moist-leak.md`; heavy air lost `air-escape.md`; oxygen left `oxygen.md`; melt `gases.md`; when there is sea `sea.md`.
 Comparisons, E1 to E8: `evidence/water.md`. Counts: `../generated/census.md`, `steam`, `sea` and `zone`.
 Code: `packages/nature/src/water.ts` (`walkOf`, `pastOf`), `physics.ts` (`holdsSteam`), `heat.ts` (`subductedOf`, `keptInMelt`), `shaped.ts` (`shaped`, the pass).
-Tests: `packages/nature/test/water.test.ts`, `past.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Tests: `packages/nature/test/water.test.ts`, `past.test.ts`, `moons.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 

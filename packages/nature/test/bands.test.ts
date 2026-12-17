@@ -42,6 +42,8 @@ import {
 import { recordOf, standing } from "../src/record.ts";
 import { iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
 import { type Course, drainedAt, type Grown, lackedHeat, pastOf, walkOf } from "../src/water.ts";
+import { examplesOf } from "./examples.ts";
+import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
 const near = (found: number, wanted: number, within: number, label: string) =>
@@ -527,6 +529,8 @@ test("the heat the impact that finishes a body leaves is spent on the light its 
   }
 });
 
+const ALOFT_MOVES = [-2e-5, -1e-5, 0, 1e-5, 2e-5];
+
 const eyed = (nitrogen: number, carbon: number, light = 1200) =>
   zonedClimate(
     {
@@ -563,25 +567,22 @@ test("water all aloft leaves no film of brine, whatever rounding keeps of it", a
     }
     near(fallenOf(water, 0.999 * water) / water, 1e-3, 1e-12, `a thousandth of ${water}`);
   }
-  await t.test(
-    "seed 22 at 9.8144 to 9.8148 billion years",
-    {
-      todo: "seed 22 read at 9.8144 to 9.8148 billion years holds a world whose water is all aloft above the critical point: after the thinning of #454 it holds none; to be restored by a pick: issue #437, verify.md",
-    },
-    () => {
+  for (const { seed, body, label } of examplesOf("aloft")) {
+    await t.test(`${label}, its age moved in the fifth digit`, () => {
       let steamy = 0;
-      for (const age of [9.8144, 9.8145, 9.8146, 9.8147, 9.8148]) {
-        const { bodies } = sketched(22, { star: null, age: age * GIGAYEAR });
+      for (const moved of ALOFT_MOVES) {
+        const age = body.physics.age * (1 + moved);
+        const { bodies } = sketched(seed, { ...PICKS.aloft.plan, age });
         for (const { name, physics } of bodies) {
           if (physics.bands !== undefined && physics.air > 0 && physics.heat > CRITICAL) {
-            assert.equal(physics.bands.salt, 0, `${name} at ${age}`);
+            assert.equal(physics.bands.salt, 0, `${name} at ${age / GIGAYEAR}`);
             steamy += 1;
           }
         }
       }
       assert.ok(steamy > 0);
-    },
-  );
+    });
+  }
 });
 
 test("thin wet air evens a sea held to its star as Ding and Pierrehumbert find", () => {

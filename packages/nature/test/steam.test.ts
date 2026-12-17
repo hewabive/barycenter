@@ -24,6 +24,7 @@ import {
   steamTipping,
   stocked,
   swingOf,
+  WEIGHT_LIST,
 } from "../src/physics.ts";
 import { sectionOf } from "../src/section.ts";
 import {
@@ -650,9 +651,6 @@ test("an icy world its giant star boils keeps its deep water cold", async (t) =>
   }
 });
 
-const GONE =
-  "the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md";
-
 test("steam outlasts its light by the time its water takes to give back its heat", async (t) => {
   for (const bars of [10000, 30000, 100000]) {
     const steam = bars * BAR;
@@ -660,23 +658,20 @@ test("steam outlasts its light by the time its water takes to give back its heat
     const years = owed / 80 / WARM_YEAR;
     assert.ok(years > 6e4 && years < 1e6, `${bars} bar, ${years} years`);
   }
-  await t.test(
-    "seed 19, Ris",
-    {
-      todo: `Ris of seed 19 is a steam world at 71.5 and 71.8 million years and an ocean world at 72: ${GONE}`,
-    },
-    () => {
+  for (const { seed, name, moments, label } of examplesOf("rainedFromSteam")) {
+    await t.test(label, () => {
       const kindAt = (age: number) => {
-        const system = sketchSystem(19, { star: null, age: age * GIGAYEAR });
-        const body = system.bodies.find(({ name }) => name === "Ris");
+        const system = sketchSystem(seed, { ...PICKS.rainedFromSteam.plan, age });
+        const body = system.bodies.find((each) => each.name === name);
         assert.ok(body);
         return classOf(body.physics);
       };
-      assert.equal(kindAt(0.0715), "steam world");
-      assert.equal(kindAt(0.0718), "steam world");
-      assert.equal(kindAt(0.072), "ocean world");
-    },
-  );
+      const [steaming, last, rained] = moments;
+      assert.equal(kindAt(steaming), "steam world", `${label} at ${steaming / GIGAYEAR}`);
+      assert.equal(kindAt(last), "steam world", `${label} at ${last / GIGAYEAR}`);
+      assert.equal(kindAt(rained), "ocean world", `${label} at ${rained / GIGAYEAR}`);
+    });
+  }
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", {
@@ -899,6 +894,8 @@ test("oxygen takes light from what its air and dry ground send back, as its colu
   }
 });
 
+const LIMB_AIR = 1e4;
+
 const COLD: Beneath = { rock: 1900, own: 0, still: 0, stir: 0, lid: 0 };
 
 function raised(earths: number, radii: number, bar: number, light: number, hue: number) {
@@ -944,20 +941,28 @@ test("steam reaches 0.1 bar as high as its own warmth holds it up, under what st
   assert.equal(limbOf({ ...bare, gases, air: 0.05 * BAR, beneath: COLD }), null);
 });
 
-test("a steam world is drawn to the top of its steam and cut with it", {
-  todo: "Olveth of seed 13 at 10 million years, a steam world of 0.77 Earth radii under steam to 0.85 to 0.95, is drawn to the top of its steam and cut with it: after the thinning of #454 it is 0.68 Earth radii under steam to 1.06; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  const { bodies, unit } = surveySystem(13, { star: null, age: 0.01 * GIGAYEAR });
-  const body = bodies.find(({ name }) => name === "Olveth");
-  const limb = body?.physics.limb;
-  assert.ok(body !== undefined && limb !== undefined);
-  const ground = body.physics.radius / EARTH_RADIUS;
-  const top = limb.radius / EARTH_RADIUS;
-  assert.ok(Math.abs(ground - 0.77) < 0.005 && top > 0.85 && top < 0.95, `${ground} ${top}`);
-  assert.ok(Math.abs((body.radius * unit) / limb.radius - 1) < 1e-9, `${body.radius}`);
-  const section = sectionOf(body.physics, null);
-  const last = section?.zones[section.zones.length - 1];
-  assert.equal(section?.radius, limb.radius);
-  assert.ok(last?.stuff === "steam" && last.outer === limb.radius);
-  assert.ok(Math.abs(last.inner / body.physics.radius - 1) < 1e-9);
+test("a steam world is drawn to the top of its steam, which lies where steam-air.md holds it, and cut with it", async (t) => {
+  for (const { seed, name, label } of examplesOf("steamLimb")) {
+    await t.test(label, () => {
+      const { bodies, unit } = surveySystem(seed, PICKS.steamLimb.plan);
+      const body = bodies.find((each) => each.name === name);
+      const limb = body?.physics.limb;
+      assert.ok(body !== undefined && limb !== undefined);
+      const { mass, radius, air, heat, gases = [] } = body.physics;
+      const moles = gases.reduce((sum, share, at) => sum + share / WEIGHT_LIST[at], 0);
+      const weight = gases.reduce((sum, share) => sum + share, 0) / moles;
+      const tall = (warmth: number) => {
+        const span = ((BOLTZMANN * warmth) / (weight * DALTON)) * Math.log(air / LIMB_AIR);
+        return 1 / (1 / radius - span / (GRAVITY * mass));
+      };
+      const [low, high] = [tall(limb.heat), tall(heat)];
+      assert.ok(limb.radius > low && limb.radius < high, `${low} ${limb.radius} ${high}`);
+      assert.ok(Math.abs((body.radius * unit) / limb.radius - 1) < 1e-9, `${body.radius}`);
+      const section = sectionOf(body.physics, null);
+      const last = section?.zones[section.zones.length - 1];
+      assert.equal(section?.radius, limb.radius);
+      assert.ok(last?.stuff === "steam" && last.outer === limb.radius);
+      assert.ok(Math.abs(last.inner / body.physics.radius - 1) < 1e-9);
+    });
+  }
 });

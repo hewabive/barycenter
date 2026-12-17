@@ -39,6 +39,7 @@ import { recordFor } from "../src/system.ts";
 import { type Body, GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
+import { pairedOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
 const AGE = 4.5 * GIGAYEAR;
@@ -135,12 +136,10 @@ const lanternsIn = (system: ReturnType<typeof sketchSystem>, name: string) => {
   const body = system.bodies.find((each) => each.name === name);
   const record = recordFor(system, name);
   assert.ok(body !== undefined && record !== null);
-  const { lanterns, lean } = skyAt(record, body.physics.age, YEAR);
+  const { lanterns, lean, facing } = skyAt(record, body.physics.age, YEAR);
   const lent = lentAt(record, body.physics.age);
-  return { lanterns: lanterns ?? [], lean, lent, light: body.physics.light };
+  return { lanterns: lanterns ?? [], lean, facing, lent, light: body.physics.light };
 };
-
-const lanternsOf = (seed: number, name: string) => lanternsIn(sketched(seed, { star: null }), name);
 
 test("a made moon has its planet over its equator", async (t) => {
   for (const { system, name, label } of examplesOf("bigPlanetLit")) {
@@ -153,13 +152,27 @@ test("a made moon has its planet over its equator", async (t) => {
   }
 });
 
-test("a made planet has a companion on its orbit", {
-  todo: "Eltur of seed 34 has a companion on its orbit that lends it 0.00712 to 0.00774 of its light: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  const planet = lanternsOf(34, "Eltur");
-  assert.equal(planet.lanterns.length, 1);
-  assert.ok(planet.lent > 0.00712 * planet.light && planet.lent < 0.00774 * planet.light);
-  assert.ok(planet.lanterns[0].lean > 1.2 && planet.lanterns[0].lean < planet.lean);
+const legendreOf = (angle: number) => 1.5 * Math.cos(angle) ** 2 - 0.5;
+
+test("a made planet has a companion on its orbit, lit as light.md counts it and leaned as bands.md mixes leans", async (t) => {
+  for (const { system, body, name, label } of examplesOf("pairLit")) {
+    await t.test(label, () => {
+      const planet = lanternsIn(system, name);
+      const host = system.bodies[body.parent ?? 0];
+      const companion = pairedOf(body, system);
+      assert.ok(companion !== undefined);
+      assert.equal(planet.lanterns.length, 1);
+      const { orbit, stretch } = companion.parent === host.id ? companion.physics : host.physics;
+      const given = lightAt(companion.physics.glow, orbit * (1 - stretch ** 2) ** 0.25);
+      assert.ok(close(planet.lent, given, 1e-3), `${label} is lent ${planet.lent} of ${given}`);
+      const own = planet.facing ? Math.PI / 2 : planet.lean;
+      const [lantern] = planet.lanterns;
+      assert.ok(
+        Math.abs(legendreOf(lantern.lean)) <= Math.abs(legendreOf(own)) + 1e-9,
+        `${label} leans ${own}, its companion at ${lantern.lean}`,
+      );
+    });
+  }
 });
 
 test("a body stands wider as what it circles sheds mass", () => {
@@ -569,33 +582,40 @@ test("the record of a body marks the time a star of its system sheds its envelop
   assert.ok(record.marks.includes(firstShedOf(system)));
 });
 
-const tornMoon = () => {
-  const system = sketchSystem(2, { star: SUN_MASS, age: 11.138 * GIGAYEAR });
-  const moon = system.bodies.find(({ freed }) => freed !== null);
-  assert.ok(moon !== undefined);
-  const record = recordFor(system, moon.name);
-  const freed = record?.legs.find(({ what }) => what === "freed");
-  assert.ok(record !== null && freed !== undefined);
-  return { moon, record, freed };
-};
+const tornMoons = () =>
+  examplesOf("freedMoon").map(({ system, body: moon, label }) => {
+    const record = recordFor(system, moon.name);
+    const freed = record?.legs.find(({ what }) => what === "freed");
+    assert.ok(record !== null && freed !== undefined, label);
+    return { moon, record, freed, label };
+  });
 
-test("a moon torn from its planet keeps its past there and is lit by its star alone after", {
-  todo: "the moon of seed 2 round a star of the mass of the Sun freed by 11.138 billion years, Elvex freed from Vinol, keeps its past there and is lit by its star alone after: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  const { moon, record, freed } = tornMoon();
-  const since = moon.physics.age - (moon.freed?.since ?? 0);
-  assert.ok(close(freed.from, since, 1e-3), `${freed.from} ${since}`);
-  const before = legAt(record, freed.from * 0.99);
-  assert.equal(before.beacons.length, freed.beacons.length + 1);
-  const edge = Math.sqrt(0.4 ** 3 / 3) * freed.year(freed.from);
-  assert.ok((before.month?.(freed.from * 0.99) ?? edge) < 1.01 * edge);
+test("a moon torn from its planet keeps its past there and is lit by its star alone after", async (t) => {
+  for (const { moon, record, freed, label } of tornMoons()) {
+    await t.test(label, () => {
+      const since = moon.physics.age - (moon.freed?.since ?? 0);
+      assert.ok(close(freed.from, since, 1e-3), `${freed.from} ${since}`);
+      const before = legAt(record, freed.from * 0.99);
+      assert.equal(before.beacons.length, freed.beacons.length + 1);
+      const edge = Math.sqrt(0.4 ** 3 / 3) * freed.year(freed.from);
+      assert.ok((before.month?.(freed.from * 0.99) ?? edge) < 1.01 * edge);
+    });
+  }
 });
 
-test("a moon torn from its planet has in its record the starlight of its body", {
-  todo: "Elvex of seed 2 round a star of the mass of the Sun at 11.138 billion years, freed from Vinol as Vinol is drawn into its star, reads 1.0046 of the light of its body in its record, outside 1e-3: issue #251; the body is gone after the thinning of #454; to be restored by a pick: issue #437",
-}, () => {
-  const { moon, record } = tornMoon();
-  assert.ok(close(starlightAt(record, moon.physics.age), moon.physics.light, 1e-3));
+const TORN_LIGHT =
+  "Kevex of seed 223, freed from Ridos, reads 1.0046 of the light of its body in its record, outside 1e-3: issue #251";
+
+test("a moon torn from its planet has in its record the starlight of its body", async (t) => {
+  for (const { moon, record, label } of tornMoons()) {
+    await t.test(label, { todo: TORN_LIGHT }, () => {
+      const read = starlightAt(record, moon.physics.age);
+      assert.ok(
+        close(read, moon.physics.light, 1e-3),
+        `${label} reads ${read / moon.physics.light}`,
+      );
+    });
+  }
 });
 
 const READS: [seed: number, ages: [number, number]][] = [

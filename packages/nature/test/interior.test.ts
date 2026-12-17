@@ -22,6 +22,8 @@ import {
   starHeat,
   youngRadius,
 } from "../src/physics.ts";
+import { examplesOf } from "./examples.ts";
+import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
 const within = (value: number, wanted: number, share: number) =>
@@ -341,18 +343,25 @@ test("the inside of a body in gas is read back from what the system keeps of it"
   assert.ok(seen > 10, `bodies in gas ${seen}`);
 });
 
-test("a steam world read just after the last step of its past cools with its white dwarf", {
-  todo: "Noshas of seed 221 round a star of 1.5 Suns, a steam world read just after the last step of its past at 2.3885 billion years, cools with its white dwarf: the body is gone after the thinning of #454; to be restored by a pick: issue #437, verify.md",
-}, () => {
-  const groundAt = (gigayears: number) => {
-    const { bodies } = sketched(221, { star: 1.5 * SUN_MASS, age: gigayears * GIGAYEAR });
-    for (const { name, physics } of bodies) {
-      assert.ok(Number.isFinite(physics.heat) && physics.heat > 0, `${name} ${physics.heat}`);
-    }
-    const steamy = bodies.find(({ name }) => name === "Noshas");
-    assert.ok(steamy !== undefined && steamy.physics.air > 0);
-    return steamy.physics.heat;
-  };
-  const [before, read, after] = [2.388496, 2.388499, 2.388501].map(groundAt);
-  assert.ok(before > read && read > after, `${before} ${read} ${after}`);
+const DWARF_READS = [-3e-6, 1e-9, 2e-6].map((offset) => offset * GIGAYEAR);
+
+test("a steam world read just after the last step of its past cools with its white dwarf", async (t) => {
+  const { star } = PICKS.steamDwarfed.plan;
+  for (const { seed, name, moments, label } of examplesOf("steamDwarfed")) {
+    await t.test(label, () => {
+      const [born] = moments;
+      const groundAt = (offset: number) => {
+        const { bodies } = sketched(seed, { star, age: born + offset });
+        for (const each of bodies) {
+          const { heat } = each.physics;
+          assert.ok(Number.isFinite(heat) && heat > 0, `${each.name} ${heat}`);
+        }
+        const steamy = bodies.find((each) => each.name === name);
+        assert.ok(steamy !== undefined && steamy.physics.air > 0);
+        return steamy.physics.heat;
+      };
+      const [before, read, after] = DWARF_READS.map(groundAt);
+      assert.ok(before > read && read > after, `${before} ${read} ${after}`);
+    });
+  }
 });
