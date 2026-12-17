@@ -1038,6 +1038,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             },
             clime: { value: clime },
             frosted: { value: skin.frosted },
+            seaLevel: { value: body.relief.sea ?? 0 },
             held: { value: new Vector4(...rime.sea) },
             snowed: { value: new Vector4(...rime.land) },
             winters: { value: winters },

@@ -737,6 +737,7 @@ uniform vec2 melt;
 uniform vec2 ramp;
 uniform vec4 clime;
 uniform float frosted;
+uniform float seaLevel;
 uniform vec4 marks;
 uniform vec2 deck;
 uniform float relish;
@@ -755,7 +756,7 @@ const SOLID = `
   vec4 ground = survey(at);
   float sunk = marks.w * dot(ground.rgb, at);
   float height = ground.a + sunk;
-  float other = survey(at.zxy).a;
+  float other = survey(at.zxy).a + seaLevel;
   float edge = fwidth(height) + 1e-4;
   slope = ground.rgb - at * sunk;
   float rise = (height - ramp.x) / ramp.y;
@@ -797,7 +798,7 @@ const SOLID = `
     float local = mix(melt.x, melt.y, noon);
     float level = ${real(LAVA_FLOOR)} + ${real(LAVA_SPAN)} * local;
     float sunk = 1.0 - smoothstep(-0.03, 0.03, rise - level);
-    float churn = survey(at.yzx).a;
+    float churn = survey(at.yzx).a + seaLevel;
     vec2 plates = vec2(churn * 3.0 + 0.5, other * 3.0);
     vec2 seams = abs(fract(plates) - 0.5) / (fwidth(plates) + 0.02);
     float crack = 1.0 - smoothstep(0.4, 1.6, min(seams.x, seams.y));
@@ -815,7 +816,7 @@ const SOLID = `
     vec3 back = spun(at, -2.0 * drift);
     vec4 low = survey(vec3(-back.z, back.x, -back.y));
     float belt = 0.2 * cos(at.y * 5.2) - 0.08;
-    float mass = high.a + 0.6 * low.a + 0.02 * (high.r + low.g) + belt;
+    float mass = high.a + 0.6 * low.a + 1.6 * seaLevel + 0.02 * (high.r + low.g) + belt;
     float thick = smoothstep(0.2, 1.0, mass);
     cover = max(0.9 * deck.x * thick, deck.y);
     murk = 0.2 * deck.y * (1.0 - smoothstep(-0.4, 0.8, mass));
