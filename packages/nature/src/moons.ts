@@ -388,6 +388,10 @@ export function moonsOf(
     const birth = fluid || caught || bearing === null ? null : debrisOf(bearing.beyond);
     const moon = { ...kin(mass, place, caught, birth), stray: true };
     const { orbit, stretch } = moon.physics;
+    const grain = densityOf(moon.physics.mass, moon.physics.radius);
+    if (orbit * (1 - stretch) <= tornAt(host.radius, densityOf(host.mass, host.radius), grain)) {
+      continue;
+    }
     const seat = seats.at(-1);
     const own = { mass, orbit, far: orbit * (1 + stretch) };
     if (seat === undefined || clearOf(seat, own, stretch)) {

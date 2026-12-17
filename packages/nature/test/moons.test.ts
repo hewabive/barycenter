@@ -3,10 +3,11 @@ import { test } from "node:test";
 import { hardOf, shiningGlare } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
-import { glowingOf } from "../src/moons.ts";
+import { glowingOf, moonsOf } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
   densityOf,
+  EARTH_MASS,
   GIGAYEAR,
   givenOff,
   glowFrom,
@@ -283,6 +284,54 @@ test("the ring a young Saturn is left gathers icy moons near the masses and plac
         assert.ok(link.orbit > SATURN_MOONS[1][1] || after > 5 * MILLION, label);
       }
     }
+  }
+});
+
+const strayOf = (earths: number, seed: number) => {
+  const distance = 5 * ASTRONOMICAL_UNIT;
+  const planet = formed(
+    earths * EARTH_MASS,
+    siteOf(sun, distance, distance, 2),
+    createRandom(seed),
+  );
+  const dice = {
+    random: createRandom(1000 + seed),
+    turns: createRandom(2000 + seed),
+    rare: createRandom(3000 + seed),
+  };
+  const record = recordFor(distance);
+  return moonsOf(
+    planet,
+    sun,
+    sun,
+    distance,
+    0,
+    record,
+    0,
+    false,
+    AGE,
+    dice,
+    courseOf(2),
+    1,
+    undefined,
+  )
+    .filter(({ stray }) => stray)
+    .map(({ physics }) => ({ planet, physics, label: `${earths} Earths, seed ${seed}` }));
+};
+
+test("a small moon of ice is laid outside the radius at which its planet of rock and ice tears it: moon-tides.md", () => {
+  const strays = [1, 0.3].flatMap((earths) =>
+    Array.from({ length: 40 }, (_, at) => strayOf(earths, at + 1)).flat(),
+  );
+  assert.ok(strays.length >= 5, `${strays.length} small moons`);
+  for (const { planet, physics, label } of strays) {
+    const near = physics.orbit * (1 - physics.stretch);
+    const dense = densityOf(planet.mass, planet.radius);
+    const torn = tornAt(planet.radius, dense, densityOf(physics.mass, physics.radius));
+    assert.ok(
+      near > torn,
+      `${label}: ${near / planet.radius} radii, torn within ${torn / planet.radius}`,
+    );
   }
 });
 

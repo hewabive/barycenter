@@ -1,8 +1,8 @@
 # Tides of moons
 
 Parts: the yield of a body wrapped in gas, to its moons and to its star, with its checks, in [gas-yield](gas-yield.md).
-Code: `packages/nature/src/tides.ts` (`pathOf`, `pullOf`, `yieldOf`, `tornAt`, `fateOf`, `PLUNGE`), `momentum.ts` (`spinOf`, `framesOf`, `marched`, `HELD_STEP`), `system.ts` (`MOON_CLEAR`, `HOLD_HALVINGS`, `spinFor`), `encounters.ts` (`keptOf`).
-Tests: `packages/nature/test/momentum.test.ts`, `tides.test.ts`, `past.test.ts`, `lasting.sweep.ts`, `world.test.ts`, `remade.test.ts`, `encounters.test.ts`.
+Code: `packages/nature/src/tides.ts` (`pathOf`, `pullOf`, `yieldOf`, `tornAt`, `fateOf`, `PLUNGE`), `moons.ts` (`moonsOf`), `momentum.ts` (`spinOf`, `framesOf`, `marched`, `HELD_STEP`), `system.ts` (`MOON_CLEAR`, `HOLD_HALVINGS`, `spinFor`), `encounters.ts` (`keptOf`).
+Tests: `packages/nature/test/momentum.test.ts`, `moons.test.ts`, `tides.test.ts`, `past.test.ts`, `lasting.sweep.ts`, `world.test.ts`, `remade.test.ts`, `encounters.test.ts`.
 
 ## Paths and yield
 
@@ -16,6 +16,7 @@ Tests: `packages/nature/test/momentum.test.ts`, `tides.test.ts`, `past.test.ts`,
 ## Moons lost
 
 - A planet held by its star turns too slowly for any moon, so from the age at which it is held all its moons are drawn in (Barnes and O'Brien 2002), and a moon of a moon is drawn in from the start. A moon is torn at 1.44 radii of the planet times the cube root of the density of the planet over its own, where a round moon fills its own hold (Tiscareno 2013), and reaches the planet whole where that is under 1.02 radii (chosen for play). It is no longer listed from then on. The moons of a planet in the cycles of Kozai and Lidov are lost as its stretch grows ([planes](planes.md)).
+- A small moon ([moons](moons.md)) whose nearest point would lie within the radius at which its planet tears it is not made, and the draws of the other moons stay the same (`moons.test.ts`).
 - A moon stays with a giant scattered by its neighbours ([encounters](encounters.md)) by its distance in Hill radii (`keptOf`): 0.54 at 0.01, 0.29 at 0.04, 0.12 at 0.1 and 0.02 at 0.35, between them by the logarithm of the distance, as Hong and others (2018, their figure 5) find over 1 to 100 million years, the planet kept or thrown out (their abstract); over their ten distances 17 percent stay (their table 1).
 - A moon is buried at the first time its nearest point, where tides have brought it, lies within 1.45 (`MOON_CLEAR`; chosen for play) radii of its planet, and is lost from then on: no later age lists it or gives its orbit, though its path, and what it gives its planet, go on to the distance at which it is torn (above). So no age reads a moon that falls within that distance, and none comes back as its planet shrinks.
 - The radius of a planet wrapped in gas is read eight times a power of ten from when it is whole to 13 billion years, each reading standing until the next and the first before it, and that of a solid planet or a moon is the one it is laid with (chosen for play). The time is sought at those readings and eight times a power of ten from when the moon is born, and found to 40 halvings (`HOLD_HALVINGS`) within the step, the same at every age read.
@@ -25,5 +26,4 @@ Tests: `packages/nature/test/momentum.test.ts`, `tides.test.ts`, `past.test.ts`,
 
 ## Known wrong
 
-- Small moons, laid from 1.9 of their planet's radii ([moons](moons.md)), can lie inside the radius at which the planet tears them, as a lump of ice round a planet of rock. None of the systems of `census.sweep.ts` holds one, and its census holds every moon outside that radius (`census.ts`). Issue #441.
 - A moon buried at its birth is never listed, yet its path goes on, presses and ties the listed moons and can set the spin of its planet. One born within 1.45 radii of a planet still swollen can move out for ever: one of 1.7·10^21 kg ties a listed moon in 2:1 from 2.9 to 70 million years and leaves its two listed moons 2 to 3 percent farther out at 4.5 billion years; elsewhere such a path puts a listed moon twice as far out and the day of its planet 7.6 percent off (computed here). Issue #422.
