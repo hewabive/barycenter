@@ -2613,8 +2613,8 @@ void main() {
       float warmth = pow(inner / wide, 0.75);
       vec3 hue = mix(cool, hot, clamp((warmth - cold) / max(1.0 - cold, 1e-3), 0.0, 1.0));
       float bend = atan(at.z, at.x);
-      float arms = 0.78 + 0.22 * sin(2.0 * bend + 7.0 * log(wide) + turn)
-        + 0.08 * sin(9.0 * bend + 23.0 * log(wide) + 2.3 * turn);
+      float arms = 0.78 + 0.22 * sin(2.0 * bend - 7.0 * log(wide) + turn)
+        + 0.08 * sin(9.0 * bend - 23.0 * log(wide) + 2.3 * turn);
       vec2 off = at.xz - spot.xz;
       float glint = spot.w * exp(-dot(off, off) / 0.012);
       sum += (hue * (0.3 + 0.7 * pow(inner / wide, 1.2)) * arms + hot * glint) * dense * rim * pace;
