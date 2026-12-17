@@ -3,6 +3,7 @@ import "./generator.css";
 import {
   ASTRONOMICAL_UNIT,
   aliveOf,
+  BANDS,
   type Body,
   balanceHeat,
   classOf,
@@ -445,6 +446,41 @@ const rainFacts = (physics: Physics): Fact[] => {
     ...(land > 0 ? [["Climates of its land", climates.join(" · ")] satisfies Fact] : []),
   ];
 };
+const gatheredOf = (spans: number[], gap: number) => {
+  const gathered: number[] = [];
+  for (let at = 0; at + 1 < spans.length; at += 2) {
+    if (gathered.length > 0 && spans[at] - gathered[gathered.length - 1] < gap) {
+      gathered[gathered.length - 1] = spans[at + 1];
+    } else {
+      gathered.push(spans[at], spans[at + 1]);
+    }
+  }
+  return gathered;
+};
+const widthOf = (spans: number[]) =>
+  spans.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0);
+const storeFacts = (physics: Physics): Fact[] => {
+  const { bands } = physics;
+  if (bands === undefined) {
+    return [];
+  }
+  const pull = gravityOf(physics.mass, physics.radius);
+  const under = bands.facing ? " from the point under its star" : "";
+  return bands.stores.map((store): Fact => {
+    const named = `${store.gas[0].toUpperCase()}${store.gas.slice(1)}`;
+    const weight = `as heavy as ${figure((store.column * pull) / EARTH_AIR)} bar over all of it`;
+    if (store.phase === "clathrate") {
+      return [`${named} in clathrate`, `held in the ground · ${weight}`];
+    }
+    const gathered = gatheredOf(store.spans, 2 / BANDS);
+    const low = widthOf(gathered) - widthOf(store.spans) > 1e-3 ? ", in its lowest ground" : "";
+    const where = spannedOf(gathered, bands.facing);
+    return [
+      store.phase === "liquid" ? `Sea of ${store.gas}` : `${named} ice`,
+      `covers ${share(store.cover)}${where === "" ? "" : ` · ${where}${under}${low}`} · ${weight}`,
+    ];
+  });
+};
 const climateFacts = (physics: Physics): Fact[] => {
   const { bands } = physics;
   if (bands === undefined) {
@@ -462,9 +498,11 @@ const climateFacts = (physics: Physics): Fact[] => {
       ? ""
       : ` · ${figure(bands.low)} to ${figure(bands.high)} K over the seasons`;
   const past = waterPast(physics.vent?.past ?? []);
+  const stores = storeFacts(physics);
+  const water = stores.length > 0;
   return [
     [
-      "Sea",
+      water ? "Sea of water" : "Sea",
       flooded === 0
         ? "none"
         : open > 0
@@ -472,7 +510,7 @@ const climateFacts = (physics: Physics): Fact[] => {
           : `covers ${share(flooded)}, frozen over${wet > 0 ? ` · open part of the year on ${share(wet)} of the surface` : ""}`,
     ],
     [
-      "Ice the year round",
+      water ? "Water ice the year round" : "Ice the year round",
       ice <= 0
         ? "none"
         : ice >= 0.999
@@ -483,6 +521,7 @@ const climateFacts = (physics: Physics): Fact[] => {
                 : ` · ${seaIce || landSnow}`
             }${under}`,
     ],
+    ...stores,
     [
       facing ? "From under its star" : "From pole to pole",
       `${figure(bands.cold)} to ${figure(bands.warm)} K a year${seasons}`,

@@ -13,11 +13,13 @@ import {
 import { examplesOf } from "../../nature/test/examples.ts";
 import {
   cellsOf,
+  depthsOf,
   flameOf,
   flatnessOf,
   fringeOf,
   holeOf,
   hoopOf,
+  layersOf,
   livelyOf,
   type Rime,
   rimeOf,
@@ -139,6 +141,23 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     const bare = rimeOf(body.physics);
     assert.equal(bare.share, 0, label);
     assert.deepEqual(bare.thaw, [-2, 2], label);
+  }
+});
+
+test("a sea of nitrogen is drawn over the bands it floods, in their lowest ground", () => {
+  for (const { body, label } of examplesOf("nitrogenSea")) {
+    const sea = layersOf(body.physics, 4).find((layer) => layer.liquid && layer.gas === "nitrogen");
+    const store = body.physics.bands?.stores.find(
+      ({ gas, phase }) => gas === "nitrogen" && phase === "liquid",
+    );
+    assert.ok(sea !== undefined && store !== undefined, label);
+    const mean = sea.shares.reduce((sum, share) => sum + share, 0) / sea.shares.length;
+    assert.ok(Math.abs(mean - store.cover) < 1e-4, `${label}: ${mean} against ${store.cover}`);
+    const depths = depthsOf(body, 17);
+    assert.ok(
+      depths.every((depth, at) => at === 0 || depth >= depths[at - 1]),
+      label,
+    );
   }
 });
 

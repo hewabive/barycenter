@@ -5,6 +5,7 @@ import {
   createRandom,
   densityOf,
   EARTH_MASS,
+  elevationAt,
   flatOf,
   floodedOf,
   type Gas,
@@ -22,6 +23,7 @@ import {
   SUN_MASS,
   SUN_RADIUS,
   scaleHeight,
+  scatter,
   shareOf,
   shownLight,
   starSize,
@@ -907,6 +909,78 @@ const NO_SPAN = 3;
 const POLE_SPAN = 9;
 
 export type Spans = [from: number, to: number, from: number, to: number];
+
+export interface Layer {
+  gas: Gas;
+  spans: Spans;
+  shares: number[];
+  tone: number;
+  liquid: boolean;
+  cover: number;
+}
+
+const LAID_TONES: Record<Gas, [ice: number, liquid: number]> = {
+  hydrogen: [0xf4f6f8, 0x10161c],
+  helium: [0xf4f6f8, 0x10161c],
+  methane: [0xefe6e2, 0x16120e],
+  ammonia: [0xf2f0e8, 0x181b1c],
+  water: [0xf4f8fa, 0x081a2c],
+  nitrogen: [0xf2ede4, 0x0e1622],
+  oxygen: [0xc4d8f2, 0x1c3150],
+  "carbon dioxide": [0xf6f6f4, 0x121820],
+};
+
+const DEPTH_SAMPLES = 512;
+
+const LAID_ORDER: Gas[] = [
+  "water",
+  "ammonia",
+  "carbon dioxide",
+  "methane",
+  "oxygen",
+  "nitrogen",
+  "helium",
+  "hydrogen",
+];
+
+function bandSharesOf(spans: number[]): number[] {
+  const width = 2 / BANDS;
+  return Array.from({ length: BANDS }, (_, band) => {
+    const from = -1 + band * width;
+    let covered = 0;
+    for (let at = 0; at + 1 < spans.length; at += 2) {
+      covered += Math.max(0, Math.min(from + width, spans[at + 1]) - Math.max(from, spans[at]));
+    }
+    return covered / width;
+  });
+}
+
+export function depthsOf(body: Body, count: number): number[] {
+  const heights = scatter(DEPTH_SAMPLES, createRandom(body.seed + 73))
+    .map((at) => elevationAt(body.seed, body.relief, at) - (body.relief.sea ?? 0))
+    .sort((one, other) => one - other);
+  return Array.from(
+    { length: count },
+    (_, step) => heights[Math.round((step / (count - 1)) * (heights.length - 1))],
+  );
+}
+
+export function layersOf(physics: Physics, room: number): Layer[] {
+  const stores = physics.bands === undefined || wrapped(physics) ? [] : physics.bands.stores;
+  return stores
+    .filter((store) => store.phase !== "clathrate" && store.cover > 0 && store.spans.length > 1)
+    .sort((one, other) => other.cover - one.cover)
+    .slice(0, room)
+    .sort((one, other) => LAID_ORDER.indexOf(one.gas) - LAID_ORDER.indexOf(other.gas))
+    .map((store) => ({
+      gas: store.gas,
+      spans: spansOf(store.spans),
+      shares: bandSharesOf(store.spans),
+      tone: LAID_TONES[store.gas][store.phase === "liquid" ? 1 : 0],
+      liquid: store.phase === "liquid",
+      cover: store.cover,
+    }));
+}
 
 export interface Rime {
   sea: Spans;

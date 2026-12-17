@@ -1,4 +1,5 @@
 import {
+  BANDS,
   type Body,
   createRandom,
   floodedOf,
@@ -52,6 +53,7 @@ import {
 import { type Cutaway, createCutaway } from "./cutaway.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
 import {
+  depthsOf,
   emberOf,
   familyOf,
   flameOf,
@@ -62,12 +64,14 @@ import {
   type Hoop,
   holeOf,
   hoopOf,
+  layersOf,
   type Rime,
   rimeOf,
   SHADOW,
   SUN_CELLS,
   seasonOf,
   skinOf,
+  spansOf,
   WAVES,
   WIEN,
 } from "./looks.ts";
@@ -76,6 +80,7 @@ import {
   BAKE_FRAGMENT,
   BAKE_VERTEX,
   bodyFragment,
+  DEPTH_ROOM,
   EXPOSURE,
   FLARE_FRAGMENT,
   FLARE_VERTEX,
@@ -87,6 +92,7 @@ import {
   GRAIN_BAKE_FRAGMENT,
   GRAIN_CELLS,
   LAMP_ROOM,
+  LAYER_ROOM,
   LIMB,
   LIMB_DEPTH,
   LUMP_VERTEX,
@@ -971,6 +977,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const embers = new Vector4();
     const melt = new Vector2();
     const rime = rimeOf(body.physics);
+    const layers = layersOf(body.physics, LAYER_ROOM);
     const clime = new Vector4(
       rime.share > 0 ? 1 : 0,
       skin?.lift ?? 0,
@@ -1039,6 +1046,35 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             clime: { value: clime },
             frosted: { value: skin.frosted },
             seaLevel: { value: body.relief.sea ?? 0 },
+            layers: {
+              value: Array.from(
+                { length: LAYER_ROOM },
+                (_, at) => new Vector4(...(layers[at]?.spans ?? spansOf([]))),
+              ),
+            },
+            layerShares: {
+              value: Array.from(
+                { length: BANDS },
+                (_, band) =>
+                  new Vector4(
+                    ...Array.from(
+                      { length: LAYER_ROOM },
+                      (__, at) => layers[at]?.shares[band] ?? 0,
+                    ),
+                  ),
+              ),
+            },
+            depths: {
+              value: layers.some((layer) => layer.liquid)
+                ? depthsOf(body, DEPTH_ROOM)
+                : Array.from({ length: DEPTH_ROOM }, () => 0),
+            },
+            layerTones: {
+              value: Array.from({ length: LAYER_ROOM }, (_, at) => {
+                const shade = new Color(layers[at]?.tone ?? 0);
+                return new Vector4(shade.r, shade.g, shade.b, layers[at]?.liquid ? 1 : 0);
+              }),
+            },
             held: { value: new Vector4(...rime.sea) },
             snowed: { value: new Vector4(...rime.land) },
             winters: { value: winters },
@@ -1208,6 +1244,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       tone.copy(palette[3]).lerp(palette[4], 0.5);
       tone.lerp(palette[1], 0.8 * floodedOf(body.physics));
       tone.lerp(palette[6], rime.afloat + skin.frosted * (rime.share - rime.afloat));
+      for (const layer of layers) {
+        tone.lerp(new Color(layer.tone), layer.cover);
+      }
       tone.lerp(new Color(skin.fog), Math.max(skin.shroud, 0.3 * skin.clouds));
     }
 

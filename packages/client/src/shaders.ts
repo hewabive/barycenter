@@ -1,4 +1,4 @@
-import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
+import { BANDS, ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
@@ -289,6 +289,8 @@ const HAZE_EMBER = "vec3(1.0, 0.42, 0.14)";
 export const STORM_ROOM = 8;
 export const LAMP_ROOM = 2;
 export const PALETTE_ROOM = 9;
+export const LAYER_ROOM = 4;
+export const DEPTH_ROOM = 17;
 export const REGION_ROOM = 16;
 export const MEMBER_ROOM = 6;
 export const SPOT_ROOM = REGION_ROOM * MEMBER_ROOM;
@@ -738,6 +740,10 @@ uniform vec2 ramp;
 uniform vec4 clime;
 uniform float frosted;
 uniform float seaLevel;
+uniform vec4 layers[${LAYER_ROOM}];
+uniform vec4 layerTones[${LAYER_ROOM}];
+uniform vec4 layerShares[${BANDS}];
+uniform float depths[${DEPTH_ROOM}];
 uniform vec4 marks;
 uniform vec2 deck;
 uniform float relish;
@@ -762,8 +768,8 @@ const SOLID = `
   float rise = (height - ramp.x) / ramp.y;
   float iced = 0.0;
   float cold = 0.0;
+  float line = dot(at, toward);
   if (clime.x > 0.0) {
-    float line = dot(at, toward);
     float chill = clime.y * max(rise, 0.0) + ${real(ICE_JITTER)} * other;
     vec2 seasonal = vec2(0.0);
     if (line <= thaw.x || line >= thaw.y) {
@@ -792,6 +798,22 @@ const SOLID = `
   water = mix(water, palette[6] * 0.9, iced * 0.9);
   wet = clime.w * (1.0 - smoothstep(-edge, edge, height));
   albedo = mix(land, water, wet);
+  float slot = clamp((0.5 * line + 0.5) * ${real(BANDS)} - 0.5, 0.0, ${real(BANDS - 1)});
+  int below = int(floor(slot));
+  vec4 shares = mix(layerShares[below], layerShares[min(below + 1, ${BANDS - 1})], slot - float(below));
+  for (int index = 0; index < ${LAYER_ROOM}; index++) {
+    vec4 tone = layerTones[index];
+    float laid = smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(layers[index], line) + ${real(ICE_JITTER)} * other);
+    if (tone.a > 0.5) {
+      float share = shares[index];
+      float place = share * ${real(DEPTH_ROOM - 1)};
+      int step = min(int(place), ${DEPTH_ROOM - 2});
+      float level = mix(depths[step], depths[step + 1], place - float(step));
+      laid = share <= 0.0 ? 0.0 : share >= 1.0 ? 1.0 : smoothstep(-edge, edge, level - height);
+    }
+    albedo = mix(albedo, tone.rgb, laid);
+    wet = mix(wet, tone.a, laid);
+  }
   bump = relish;
   if (melt.y > 0.0) {
     float noon = pow(clamp(dot(round, sun), 0.0, 1.0), 0.25);
