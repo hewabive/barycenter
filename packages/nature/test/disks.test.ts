@@ -29,6 +29,8 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { sketchSystem } from "../src/system.ts";
+import { examplesOf } from "./examples.ts";
+import { PICKS } from "./picks.ts";
 
 const AU = ASTRONOMICAL_UNIT;
 const MYR = 1e6 * YEAR;
@@ -257,20 +259,28 @@ test("a young star takes in gas while its disk reaches it, less with every year"
   assert.equal(inflowOf(star(1, []), []), 0);
 });
 
-test("a body too light to clear its orbit lies in a belt and grows slowly far out", {
-  todo: "Rivex of seed 38 round Vimil, 2.25 Suns, 0.028 Earths at 178 AU at 400 million years, lay in a belt more than 0.4 ice, had under half that mass at 20 million years, when the belt held more than 10 times its mass at 400; at this tree Vimil is laid by the module and Rivex is gone, and no pick finds a body by two reads of its growth: issue #437, verify.md",
-}, () => {
-  const at = (age: number) => sketchSystem(38, { star: null, age: age * MYR }).bodies;
-  const old = at(400);
-  const far = old.find((body) => body.name === "Rivex");
-  assert.ok(far !== undefined);
-  const { orbit, mass } = far.physics;
-  const around = old[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
-  assert.ok(around !== undefined && around.ice > 0.4, "a belt of ice around it");
-  const young = at(20).find((body) => body.name === "Rivex");
-  assert.ok(young !== undefined && young.physics.mass < 0.5 * mass, "still growing at 20 Myr");
-  const ring = at(20)[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
-  assert.ok(ring !== undefined && ring.mass > 10 * around.mass, "the leftover is still there");
+const LEFTOVER_LATE: Record<string, string> = {
+  "seed 3, Tatuis":
+    "a body the forming module lays grows by the ladder's rule while its disk comes only as the module ends: issue #444",
+};
+
+test("a body too light to clear its orbit lies in a belt and grows slowly far out", async (t) => {
+  const { star } = PICKS.bigInBelt.plan;
+  for (const { seed, name, label } of examplesOf("bigInBelt")) {
+    await t.test(label, { todo: LEFTOVER_LATE[label] }, () => {
+      const at = (age: number) => sketchSystem(seed, { star, age: age * MYR }).bodies;
+      const old = at(400);
+      const far = old.find((body) => body.name === name);
+      assert.ok(far !== undefined);
+      const { orbit, mass } = far.physics;
+      const around = old[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
+      assert.ok(around !== undefined && around.ice > 0.4, "a belt of ice around it");
+      const young = at(20).find((body) => body.name === name);
+      assert.ok(young !== undefined && young.physics.mass < 0.5 * mass, "still growing at 20 Myr");
+      const ring = at(20)[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
+      assert.ok(ring !== undefined && ring.mass > 10 * around.mass, "the leftover is still there");
+    });
+  }
 });
 
 test("a rocky planet is finished by an impact whose ring of rubble fades within a hundred million years", () => {

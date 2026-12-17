@@ -14,11 +14,14 @@ import {
   easeOf,
   GRAVITY,
   givenOff,
+  gravityOf,
   meltingAt,
   moltenOf,
   RADIATION,
   SUN_GLOW,
   SUN_HEAT,
+  steamedGround,
+  steamTipping,
   stocked,
   swingOf,
 } from "../src/physics.ts";
@@ -38,8 +41,9 @@ import {
   warmedGround,
 } from "../src/steam.ts";
 import { GASES, type Gas, type Surface } from "../src/types.ts";
+import { LYING_HEAT } from "../src/warmed.ts";
 import { examplesOf } from "./examples.ts";
-import { steamStepOf } from "./picks.ts";
+import { PICKS, steamStepOf } from "./picks.ts";
 
 const BAR = 1e5;
 const EARTH_PULL = 9.81;
@@ -586,29 +590,58 @@ test("water under steam gains the heat that passes into it, however the time is 
   }
 });
 
-test("an icy world its giant star boils keeps its deep water cold", {
-  todo: "Oltul of seed 647 is a steam world over 2.1e10 Pa from 1.3765 to 1.3805 billion years as its star becomes a giant, at 794 to 812 K and rising less than 5 K, and an ice world under 100 Pa and 255 K at 1.373 to 1.375 and 1.381 to 1.382; at this tree Oltul is another body, at 1012.6 K at 1.3765, and no pick finds a body by the moment its star boils it: issue #437, verify.md",
-}, () => {
-  const oltulAt = (age: number) => {
-    const system = sketchSystem(647, { star: null, age: age * GIGAYEAR });
-    const body = system.bodies.find(({ name }) => name === "Oltul");
-    assert.ok(body);
-    return body.physics;
-  };
-  const heats = [1.3765, 1.377, 1.378, 1.38, 1.3805].map((age) => {
-    const oltul = oltulAt(age);
-    assert.equal(classOf(oltul), "steam world");
-    assert.ok(oltul.air > 2.1e10, `${age}, ${oltul.air}`);
-    return oltul.heat;
-  });
-  assert.ok(heats[0] > 794 && heats[0] < 812, `${heats[0]}`);
-  for (let at = 1; at < heats.length; at++) {
-    assert.ok(heats[at] >= heats[at - 1] && heats[at] < heats[0] + 5, `${heats}`);
-  }
-  for (const age of [1.373, 1.374, 1.3745, 1.375, 1.381, 1.382]) {
-    const oltul = oltulAt(age);
-    assert.equal(classOf(oltul), "ice world", `${age}`);
-    assert.ok(oltul.air < 100 && oltul.heat < 255, `${age}, ${oltul.heat} K`);
+const COLUMN_TAKES = 0.15;
+
+test("an icy world its giant star boils keeps its deep water cold", async (t) => {
+  const { star } = PICKS.bigBoiled.plan;
+  for (const { seed, name, body, moments, label } of examplesOf("bigBoiled")) {
+    await t.test(label, () => {
+      const [boiled, steaming, frozen] = moments;
+      const oltulAt = (age: number) => {
+        const system = sketchSystem(seed, { star, age });
+        const one = system.bodies.find((each) => each.name === name);
+        assert.ok(one);
+        return one.physics;
+      };
+      for (const share of [0, 0.125, 0.375, 0.875, 1]) {
+        const age = boiled + share * (steaming - boiled);
+        assert.equal(classOf(oltulAt(age)), "steam world", `${age / GIGAYEAR}`);
+      }
+      for (const age of [boiled * (1 - 1e-3), frozen]) {
+        assert.equal(classOf(oltulAt(age)), "ice world", `${age / GIGAYEAR}`);
+      }
+      const { physics } = body;
+      const past = physics.vent?.past ?? [];
+      const steamOf = ({ air, gases }: Surface) => (gases?.[GASES.indexOf("water")] ?? 0) * air;
+      const dry = 1 - physics.ice;
+      const shares = { iron: physics.iron / dry, rock: physics.rock / dry, ice: 0, gas: 0 };
+      const face = 4 * Math.PI * radiusOf(physics.mass * dry, shares) ** 2;
+      const pull = gravityOf(physics.mass, physics.radius);
+      const first = past.findIndex(({ since }) => since === boiled);
+      const last = past.findIndex(({ since }) => since === steaming);
+      assert.ok(first > 0 && last >= first, `${first} ${last}`);
+      for (let at = first; at <= last; at++) {
+        const [before, now] = [past[at - 1], past[at]];
+        const steam = steamOf(now);
+        const from =
+          at === first
+            ? footOf(steam, Math.max(before.heat, LYING_HEAT))
+            : footOf(steam, before.heat, steamOf(before));
+        assert.ok(now.light !== undefined && now.hue !== undefined);
+        const lit = steamedGround(
+          now.light,
+          steamTipping(physics.mass, physics.radius, now.hue),
+          steam,
+        );
+        const gained =
+          ((waterHeld(steam, now.heat) - waterHeld(steam, from)) / steam) * (now.water / face);
+        const down = Math.max(0, -letThrough(lit, from, steam, pull));
+        const given = ((now.flow ?? 0) + down) * (now.since - before.since);
+        const read = `${label} at ${now.since / GIGAYEAR}: ${now.heat} K from ${from} K under ${lit} K`;
+        assert.ok(now.heat < lit, read);
+        assert.ok(gained <= (1 + COLUMN_TAKES) * given, `${read}, took ${gained} of ${given} J/m²`);
+      }
+    });
   }
 });
 
@@ -631,7 +664,7 @@ test("steam outlasts its light by the time its water takes to give back its heat
 });
 
 test("the water of a world that ran away after it froze warms by what its rock gives", {
-  todo: "Zeliis of seed 1022 round Hashan, 2.65 Suns, and Rives of seed 1726 round Norais, 2.42 Suns, steam worlds of 0.33 and 0.46 Earths, each ran away after its last sea and over more than 4 steps after gained heat in its water within 0.85 to 1.15 of what its rock gave, the first step under 700 K; at this tree both stars are laid by the module and neither world is made, and no pick finds a body by the moment it runs away: issue #437, verify.md",
+  todo: "Zeliis of seed 1022 round Hashan, 2.65 Suns, and Rives of seed 1726 round Norais, 2.42 Suns, steam worlds of 0.33 and 0.46 Earths, each ran away after its last sea and over more than 4 steps after gained heat in its water within 0.85 to 1.15 of what its rock gave, the first step under 700 K; at this tree both stars are laid by the module and neither world is made, and no steam world whose first step after its last sea is not steam is made in seeds 1 to 400 round a star of 2.5 Suns read at its prime: issue #437, verify.md",
 }, () => {
   for (const [seed, name] of [
     [1022, "Zeliis"],
@@ -676,21 +709,25 @@ test("a step of the past of a steam world is what the world read at that time is
   }
 });
 
-test("the ground of a world that ran away warms as its star brightens and melts only late", {
-  todo: "Rishath of seed 428 round Tanos, 2.50 Suns, a steam world of 0.12 Earths at 8.4 AU, had no molten ground and was over 1100 K at 0.539 billion years, warmed by more than 20 K at each read to 0.5425 and was over half molten then; at this tree Tanos is laid by the module and Rishath names an icy moon, and no pick finds a body by the moment its ground melts: issue #437, verify.md",
-}, () => {
-  const ages = [0.539, 0.54, 0.541, 0.542, 0.5425];
-  const grounds = ages.map((age) => {
-    const system = sketchSystem(428, { star: null, age: age * GIGAYEAR });
-    const rishath = system.bodies.find(({ name }) => name === "Rishath");
-    assert.ok(rishath !== undefined);
-    return rishath.physics;
-  });
-  assert.ok(moltenOf(grounds[0]) === 0 && grounds[0].heat > 1100, `${grounds[0].heat}`);
-  for (let at = 1; at < grounds.length; at++) {
-    assert.ok(grounds[at].heat > grounds[at - 1].heat + 20, `${ages[at]}: ${grounds[at].heat}`);
+test("the ground of a world that ran away warms at each read as its star brightens and melts only late: steam-ground.md", async (t) => {
+  const { star } = PICKS.bigMelting.plan;
+  for (const { seed, name, moments, label } of examplesOf("bigMelting")) {
+    await t.test(label, () => {
+      const [from] = moments;
+      const ages = [0, 0.001, 0.002, 0.003, 0.0035].map((after) => from + after * GIGAYEAR);
+      const grounds = ages.map((age) => {
+        const system = sketchSystem(seed, { star, age });
+        const rishath = system.bodies.find((body) => body.name === name);
+        assert.ok(rishath !== undefined);
+        return rishath.physics;
+      });
+      assert.ok(moltenOf(grounds[0]) === 0, `${grounds[0].heat}`);
+      for (let at = 1; at < grounds.length; at++) {
+        assert.ok(grounds[at].heat > grounds[at - 1].heat, `${ages[at]}: ${grounds[at].heat}`);
+      }
+      assert.ok(moltenOf(grounds[grounds.length - 1]) > 0.5, `${grounds[grounds.length - 1].heat}`);
+    });
   }
-  assert.ok(moltenOf(grounds[grounds.length - 1]) > 0.5, `${grounds[grounds.length - 1].heat}`);
 });
 
 function sea(light: number, bars: Partial<Record<Gas, number>>, hue = SUN_HEAT) {

@@ -28,6 +28,7 @@ import {
 } from "../src/physics.ts";
 import { withinOf } from "../src/stars.ts";
 import type { Body } from "../src/types.ts";
+import { examplesOf } from "./examples.ts";
 import { closestOf, girthRoomOf, SEEDS, surveyed, trimmedOf } from "./systems.ts";
 
 const girthOf = ({ physics }: Body) => physics.orbit * (1 - physics.stretch ** 2);
@@ -233,18 +234,20 @@ test("a planet lost from its zone changes the lean of no other", () => {
   assert.ok(lost > 0, `${lost}`);
 });
 
-test("the tide of a star gives a planet on a very oval orbit no angular momentum past the trim of its stretch", {
-  todo: "Ridoon of seed 98 round a Sun, read at 4.5 and 11.42 billion years, gains no more girth times its star's mass than the trim of its two stretches; at this tree it is gone, and no pick finds a body read at two ages: issue #437, verify.md",
-}, () => {
-  const at = (age: number) =>
-    surveySystem(98, { star: SUN_MASS, age: sunAt(98, age * GIGAYEAR) }).bodies;
-  const once = at(4.5).find((body) => body.name === "Ridoon");
-  const late = at(11.42);
-  const now = late.find((body) => body.name === "Ridoon");
-  assert.ok(once !== undefined && now !== undefined);
-  const wider = (girthOf(now) * late[0].physics.mass) / (girthOf(once) * SUN_MASS);
-  const room = girthRoomOf(once.physics.stretch, now.physics.stretch);
-  assert.ok(wider < 1 + room, `moved out ${wider}, the trim spans ${room}`);
+test("the tide of a star gives a planet on a very oval orbit no angular momentum past the trim of its stretch", async (t) => {
+  for (const { seed, name, label } of examplesOf("ovalDrawn")) {
+    await t.test(label, () => {
+      const at = (age: number) =>
+        surveySystem(seed, { star: SUN_MASS, age: sunAt(seed, age * GIGAYEAR) }).bodies;
+      const once = at(4.5).find((body) => body.name === name);
+      const late = at(11.42);
+      const now = late.find((body) => body.name === name);
+      assert.ok(once !== undefined && now !== undefined);
+      const wider = (girthOf(now) * late[0].physics.mass) / (girthOf(once) * SUN_MASS);
+      const room = girthRoomOf(once.physics.stretch, now.physics.stretch);
+      assert.ok(wider < 1 + room, `moved out ${wider}, the trim spans ${room}`);
+    });
+  }
 });
 
 test("a young star is wide and cool and settles on the main sequence", () => {

@@ -1,4 +1,12 @@
-import { type Body, type Plan, type Sketch, starborn, zonesOf } from "../src/index.ts";
+import {
+  type Body,
+  type Plan,
+  type Sketch,
+  type Swallowed,
+  sketchSystem,
+  starborn,
+  zonesOf,
+} from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
 import { litOf } from "../src/life.ts";
 import {
@@ -11,18 +19,25 @@ import {
   givenOff,
   ICE_DENSE,
   MELTING,
+  moltenOf,
   RADIATION,
   SUN_MASS,
+  YEAR,
 } from "../src/physics.ts";
+import { clearingOf } from "../src/planets.ts";
+import { legAt, lentAt, skyAt } from "../src/record.ts";
+import { recordFor } from "../src/system.ts";
 import { GASES, type Surface } from "../src/types.ts";
+import { trimmedOf } from "./systems.ts";
 
 export interface Pick {
   plan: Plan;
   most: number;
   count: number;
-  where: (body: Body, system: Sketch) => boolean;
+  where: (body: Body, system: Sketch, seed: number) => boolean;
   rungOf?: (body: Body) => number;
   rungs?: number;
+  momentsOf?: (body: Body, system: Sketch, seed: number) => number[];
 }
 
 const STEAM = 18.015 * DALTON;
@@ -38,7 +53,232 @@ const SMALL_CAPS = 0.1;
 const EYE_ICE = 0.5;
 const MODULE_REACH = { least: 0.1, most: 5 };
 
+const SUN_PRIME: Plan = { star: SUN_MASS, age: 4.5 * GIGAYEAR };
+const SUN_LATE: Plan = { star: SUN_MASS, age: 12.5 * GIGAYEAR };
+const WILD_LATE: Plan = { star: null, age: 12 * GIGAYEAR };
+const BIG = 2.5 * SUN_MASS;
+const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
+const BIG_PRIME: Plan = { star: BIG };
+const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
+const WILD_KEPT: Plan = { star: null, age: 2 * GIGAYEAR };
+const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
+const HEAVY_MOON = 5e-3;
+const LENT = 0.5;
+const LEANING = 0.2;
+const HOT = 1800;
+const OVAL_HOST = 0.1;
+const STRUCK_STEPS = 20;
+const YOUNG_READ = 0.01 * GIGAYEAR;
+const SHED_BEFORE = 0.15 * GIGAYEAR;
+const PAST_STEPS = 40;
+const ROUNDED_FIRST = GIGAYEAR;
+const ROUNDED = 0.5;
+const MELT_BEFORE = 0.0035 * GIGAYEAR;
+const MELTED = 0.5;
+const OVAL = 0.5;
+export const FALL_EVE = 1e-3;
+
 const solid = ({ physics }: Body) => !starborn(physics) && !wrapped(physics);
+
+const root = (body: Body) => body.parent === null && starborn(body.physics);
+
+export const fallOf = (star: Body, { since }: Swallowed) => star.physics.age - since;
+
+const fallenPlanets = (star: Body) => star.swallowed.filter(({ of }) => of === null);
+
+export interface Falling {
+  planet: Swallowed;
+  torn: Swallowed[];
+  kept: Swallowed[];
+}
+
+export function fallingOf(star: Body): Falling[] {
+  return fallenPlanets(star).map((planet) => {
+    const moons = star.swallowed.filter(({ of }) => of === planet.name);
+    return {
+      planet,
+      torn: moons
+        .filter(({ since }) => since < planet.since)
+        .sort((one, two) => two.since - one.since),
+      kept: moons.filter(({ since }) => since >= planet.since),
+    };
+  });
+}
+
+export const tornFallingOf = (star: Body) =>
+  fallingOf(star).find(({ torn, kept }) => torn.length > 0 && kept.length > 0);
+
+const gatheredOf = (body: Body, { bodies }: Sketch) =>
+  bodies
+    .filter((moon) => moon.parent === body.id && moon.gathered !== null)
+    .map(({ name }) => name);
+
+export function gatheredFallOf(body: Body, system: Sketch, seed: number): number | null {
+  const gathered = gatheredOf(body, system);
+  if (!onRoot(body, system) || gathered.length === 0) {
+    return null;
+  }
+  const [star] = sketchSystem(seed, SUN_LATE).bodies;
+  const fallen = star.swallowed.filter(
+    ({ name, of }) =>
+      (name === body.name && of === null) || (gathered.includes(name) && of === body.name),
+  );
+  if (fallen.length !== gathered.length + 1) {
+    return null;
+  }
+  return eveOf(
+    star,
+    fallen.map(({ since }) => since),
+  );
+}
+
+const eveOf = (star: Body, sinces: number[]) => {
+  const first = Math.max(...sinces);
+  return star.physics.age - first - 2 * trimmedOf(first);
+};
+
+export function tornEveOf(star: Body, { planet, kept }: Falling): number {
+  return eveOf(star, [planet.since, ...kept.map(({ since }) => since)]);
+}
+
+const onRoot = (body: Body, { bodies }: Sketch) =>
+  body.parent !== null && root(bodies[body.parent]) && !starborn(body.physics);
+
+const hotPast = (body: Body) => pastOf(body).some(({ heat }) => heat > HOT);
+
+const rainedOut = (body: Body) => {
+  const past = pastOf(body);
+  const hot = past.findIndex(({ heat }) => heat > HOT);
+  return hot >= 0 && past.slice(hot).some(({ sea }) => sea);
+};
+
+const lastStepOf = (body: Body) => pastOf(body).at(-1);
+
+let laidSeed = -1;
+const laidNow = new Map<string, Sketch>();
+
+function laidAt(seed: number, plan: Plan, age: number): Sketch {
+  if (seed !== laidSeed) {
+    laidNow.clear();
+    laidSeed = seed;
+  }
+  const key = `${plan.star} ${age}`;
+  const system = laidNow.get(key) ?? sketchSystem(seed, { ...plan, age });
+  laidNow.set(key, system);
+  return system;
+}
+
+const heavyMoonsOf = (body: Body, { bodies }: Sketch) =>
+  bodies
+    .filter((moon) => moon.parent === body.id && moon.physics.mass > HEAVY_MOON * body.physics.mass)
+    .map(({ name }) => name);
+
+function keptMoon(body: Body, system: Sketch, seed: number): boolean {
+  if (!onRoot(body, system)) {
+    return false;
+  }
+  let kept = heavyMoonsOf(body, system);
+  for (const age of KEPT_AGES) {
+    if (kept.length === 0) {
+      return false;
+    }
+    const then = laidAt(seed, WILD_KEPT, age);
+    const planet = then.bodies.find(({ name }) => name === body.name);
+    const heavy = planet === undefined ? [] : heavyMoonsOf(planet, then);
+    kept = kept.filter((name) => heavy.includes(name));
+  }
+  return kept.length > 0;
+}
+
+function planetLit(body: Body, system: Sketch): boolean {
+  const host = hostOf(body, system);
+  const record = recordFor(system, body.name);
+  if (host === undefined || starborn(host.physics) || starborn(body.physics) || record === null) {
+    return false;
+  }
+  const { age, light } = body.physics;
+  return lentAt(record, age) > LENT * light && skyAt(record, age, YEAR).lean > LEANING;
+}
+
+const inBeltOf = (body: Body, { bodies }: Sketch) => {
+  const { orbit } = body.physics;
+  return bodies[0].physics.disks.find((disk) => disk.inner < orbit && disk.outer > orbit);
+};
+
+const cycled = (body: Body) => body.slanted?.by === "cycles";
+
+const tooLight = (body: Body, system: Sketch) =>
+  body.physics.mass < clearingOf(body.physics.orbit, system.bodies[0].physics.mass);
+
+const shedOf = ({ passages }: Body) => passages.find(({ kind }) => kind === "shed")?.from ?? null;
+
+function companionShedOf({ bodies }: Sketch, after = 0): number | null {
+  const sheds = bodies
+    .filter((star) => star.parent !== null && starborn(star.physics))
+    .map(shedOf)
+    .filter((at): at is number => at !== null && at > after);
+  return sheds.length === 0 ? null : Math.min(...sheds);
+}
+
+function sunOf(body: Body, { bodies }: Sketch): Body | undefined {
+  let sun = body.parent === null ? undefined : bodies[body.parent];
+  while (sun !== undefined && !starborn(sun.physics)) {
+    sun = sun.parent === null ? undefined : bodies[sun.parent];
+  }
+  return sun;
+}
+
+function companionLit(body: Body, system: Sketch): boolean {
+  const at = companionShedOf(system, GIGAYEAR);
+  const sun = sunOf(body, system);
+  const record = recordFor(system, body.name);
+  return (
+    at !== null &&
+    !starborn(body.physics) &&
+    sun !== undefined &&
+    sun.id === body.parent &&
+    shedOf(sun) !== at &&
+    record !== null &&
+    legAt(record, at).beacons.length === 1
+  );
+}
+
+const pastsBefore = ({ bodies }: Sketch, age: number) =>
+  bodies.reduce((sum, body) => sum + pastOf(body).filter(({ since }) => since < age).length, 0);
+
+function rounded(body: Body, system: Sketch): boolean {
+  const host = hostOf(body, system);
+  const record = recordFor(system, body.name);
+  if (host === undefined || starborn(host.physics) || starborn(body.physics) || record === null) {
+    return false;
+  }
+  const born = record.legs[0].stretch(0);
+  return born > 0 && body.physics.stretch < ROUNDED * born;
+}
+
+function meltOf(body: Body): number | null {
+  const past = pastOf(body);
+  const molten = past.map((step) =>
+    moltenOf({ ...body.physics, heat: step.heat, air: step.air, gases: step.gases ?? [] }),
+  );
+  const melted = molten.findIndex((share) => share > MELTED);
+  const before = melted - 1;
+  return melted > 0 && molten[before] === 0 && steamy(past[before])
+    ? past[melted].since - MELT_BEFORE
+    : null;
+}
+
+function boiledOf(body: Body): number[] | null {
+  const past = pastOf(body);
+  const boiled = past.findIndex(
+    (step, at) => at > 0 && steamy(step) && past[at - 1].ice > 0 && !past[at - 1].sea,
+  );
+  const ended = past.findIndex((step, at) => at > boiled && !steamy(step));
+  const frozen = past[ended];
+  return boiled > 0 && ended > boiled && frozen.ice > 0 && !frozen.sea
+    ? [past[boiled].since, past[ended - 1].since, frozen.since]
+    : null;
+}
 
 const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
 
@@ -143,6 +383,162 @@ export function steamStepOf(body: Body): Surface {
 }
 
 export const PICKS = {
+  fallenPlanet: {
+    plan: SUN_LATE,
+    most: 100,
+    count: 1,
+    where: (body) => root(body) && fallenPlanets(body).length > 0,
+    momentsOf: (body) => [fallOf(body, fallenPlanets(body)[0]) * (1 - FALL_EVE)],
+  },
+  tornFalling: {
+    plan: SUN_LATE,
+    most: 200,
+    count: 1,
+    where: (body) => root(body) && tornFallingOf(body) !== undefined,
+    momentsOf: (body) => {
+      const falling = tornFallingOf(body);
+      return falling === undefined ? [] : [tornEveOf(body, falling)];
+    },
+  },
+  gatheredFalling: {
+    plan: SUN_PRIME,
+    most: 30,
+    count: 1,
+    where: (body, system, seed) => gatheredFallOf(body, system, seed) !== null,
+    momentsOf: (body, system, seed) => [gatheredFallOf(body, system, seed) ?? 0],
+  },
+  moonKept: {
+    plan: WILD_KEPT,
+    most: 100,
+    count: 4,
+    where: keptMoon,
+  },
+  bigUnderSteam: {
+    plan: BIG_PRIME,
+    most: 200,
+    count: 1,
+    where: (body, system) =>
+      litMoon(body, system) && hostOf(body, system)?.physics.limb !== undefined,
+  },
+  bigPlanetLit: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 1,
+    where: planetLit,
+  },
+  bigCycledMoons: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 1,
+    where: (body, system) =>
+      cycled(body) && system.bodies.filter(({ parent }) => parent === body.id).length > 2,
+  },
+  bigCycledEarly: {
+    plan: BIG_PRIME,
+    most: 200,
+    count: 2,
+    where: (body) => cycled(body) && body.slanted?.period === null,
+  },
+  bigInBelt: {
+    plan: BIG_YOUNG,
+    most: 200,
+    count: 1,
+    where: (body, system) =>
+      onRoot(body, system) && tooLight(body, system) && inBeltOf(body, system) !== undefined,
+  },
+  bigLosing: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 2,
+    where: (body) =>
+      solid(body) &&
+      body.physics.ice > 0 &&
+      body.physics.lost > 0 &&
+      pastOf(body).filter(({ thrown }) => (thrown ?? 0) > 0).length > STRUCK_STEPS,
+  },
+  bigOvalMoon: {
+    plan: BIG_PRIME,
+    most: 200,
+    count: 1,
+    where: (body, system, seed) => {
+      const host = hostOf(body, system);
+      if (host === undefined || !onRoot(host, system) || host.physics.stretch <= OVAL_HOST) {
+        return false;
+      }
+      const young = laidAt(seed, BIG_PRIME, YOUNG_READ);
+      const then = young.bodies.find(({ name }) => name === body.name);
+      return then !== undefined && young.bodies[then.parent ?? 0].name === host.name;
+    },
+  },
+  bigCompanionLit: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 1,
+    where: companionLit,
+    momentsOf: (_, system) => [companionShedOf(system, GIGAYEAR) ?? 0],
+  },
+  bigShedCompanion: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 1,
+    where: (body, system) => {
+      const shed = companionShedOf(system);
+      return root(body) && shed !== null && pastsBefore(system, shed - SHED_BEFORE) > PAST_STEPS;
+    },
+    momentsOf: (_, system) => [(companionShedOf(system) ?? 0) - SHED_BEFORE],
+  },
+  bigRounded: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 2,
+    where: (body, system) =>
+      rounded(body, system) && pastsBefore(system, ROUNDED_FIRST) > PAST_STEPS,
+  },
+  bigMelting: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 1,
+    where: (body) => solid(body) && meltOf(body) !== null,
+    momentsOf: (body) => [meltOf(body) ?? 0],
+  },
+  bigBoiled: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 1,
+    where: (body) => solid(body) && boiledOf(body) !== null,
+    momentsOf: (body) => boiledOf(body) ?? [],
+  },
+  ovalDrawn: {
+    plan: SUN_LATE,
+    most: 200,
+    count: 1,
+    where: (body, system) =>
+      onRoot(body, system) && body.physics.stretch > OVAL && body.drawn !== null,
+  },
+  rainedIce: {
+    plan: WILD_LATE,
+    most: 400,
+    count: 2,
+    where: (body) => {
+      const last = lastStepOf(body);
+      return solid(body) && rainedOut(body) && last !== undefined && !last.sea && last.ice > 0;
+    },
+  },
+  rainedSea: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 1,
+    where: (body) => solid(body) && rainedOut(body),
+  },
+  steamGone: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 2,
+    where: (body) => {
+      const last = lastStepOf(body);
+      return solid(body) && hotPast(body) && last !== undefined && !last.sea && last.ice === 0;
+    },
+  },
   steamBound: {
     plan: { star: null },
     most: 400,
@@ -251,7 +647,7 @@ export const PICKS = {
         false),
   },
   ringGathered: {
-    plan: { star: SUN_MASS, age: 4.5 * GIGAYEAR },
+    plan: SUN_PRIME,
     most: 2000,
     count: 1,
     where: (body) => body.gathered !== null && (body.physics.vent?.past.length ?? 0) > 1,

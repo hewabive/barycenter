@@ -19,6 +19,7 @@ import {
   trainOf,
 } from "../src/tides.ts";
 import { lengthOf } from "../src/vector.ts";
+import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const NEVER = Number.POSITIVE_INFINITY;
@@ -394,40 +395,32 @@ test("a moon its planet holds and its star draws in takes the moons inside it do
   }
 });
 
-test("the planets and heavy moons of made systems hold between them what they held when young", {
-  todo: "Vishal of seed 3, Elmia of 5, Modon of 9 and Taveis of 12 each keep a moon of over 5e-3 of their mass at 0.05, 0.4 and 2 billion years and hold the momentum of their spin and moons to 1 percent between them; at this tree Elmia is gone, and no pick finds a body that keeps its moon over three ages: issue #437, verify.md",
-}, () => {
-  let read = 0;
-  for (const [seed, name] of [
-    [3, "Vishal"],
-    [5, "Elmia"],
-    [9, "Modon"],
-    [12, "Taveis"],
-  ] as const) {
-    const totals = [0.05, 0.4, 2].map((age) => {
-      const system = sketched(seed, { star: null, age: age * GIGAYEAR });
-      const body = system.bodies.find((each) => each.name === name);
-      assert.ok(body !== undefined, `${seed} ${name} at ${age}`);
-      const { physics } = body;
-      const { mass, radius } = physics;
-      const turning = turningOf(physics);
-      const pace = Math.sqrt((GRAVITY * mass) / radius ** 3);
-      const rate = (2 * Math.PI) / physics.day / pace;
-      assert.ok(rate <= limitOf(turning) * (1 + 1e-3));
-      const moons = system.bodies.filter(({ parent }) => parent === body.id);
-      assert.ok(moons.some((moon) => moon.physics.mass > 5e-3 * mass));
-      return moons.reduce(
-        (sum, { physics: moon }) =>
-          sum +
-          ((moon.mass * mass) / (moon.mass + mass)) *
-            Math.sqrt(GRAVITY * (moon.mass + mass) * moon.orbit),
-        mass * radius ** 2 * pace * storeOf(rate, turning),
-      );
+test("the planets and heavy moons of made systems hold between them what they held when young", async (t) => {
+  for (const { seed, name, label } of examplesOf("moonKept")) {
+    await t.test(label, () => {
+      const totals = [0.05, 0.4, 2].map((age) => {
+        const system = sketched(seed, { star: null, age: age * GIGAYEAR });
+        const body = system.bodies.find((each) => each.name === name);
+        assert.ok(body !== undefined, `${seed} ${name} at ${age}`);
+        const { physics } = body;
+        const { mass, radius } = physics;
+        const turning = turningOf(physics);
+        const pace = Math.sqrt((GRAVITY * mass) / radius ** 3);
+        const rate = (2 * Math.PI) / physics.day / pace;
+        assert.ok(rate <= limitOf(turning) * (1 + 1e-3));
+        const moons = system.bodies.filter(({ parent }) => parent === body.id);
+        assert.ok(moons.some((moon) => moon.physics.mass > 5e-3 * mass));
+        return moons.reduce(
+          (sum, { physics: moon }) =>
+            sum +
+            ((moon.mass * mass) / (moon.mass + mass)) *
+              Math.sqrt(GRAVITY * (moon.mass + mass) * moon.orbit),
+          mass * radius ** 2 * pace * storeOf(rate, turning),
+        );
+      });
+      for (const total of totals) {
+        assert.ok(Math.abs(total / totals[0] - 1) < 0.01, `${seed}: ${totals}`);
+      }
     });
-    for (const total of totals) {
-      assert.ok(Math.abs(total / totals[0] - 1) < 0.01, `${seed}: ${totals}`);
-      read += 1;
-    }
   }
-  assert.equal(read, 12);
 });

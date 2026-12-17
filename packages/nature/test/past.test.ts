@@ -5,6 +5,7 @@ import { GIGAYEAR, SUN_MASS, starborn } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
 import type { Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
+import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
 type Reads = [seed: number, ages: number[], what: string];
@@ -121,8 +122,8 @@ const pastHeld = (named: string, body: Sketched["bodies"][number], later: Sketch
   return held;
 };
 
-const readsAlike = ([seed, ages, what]: Reads): number => {
-  const [first, ...later] = ages.map((age) => sketched(seed, { star: null, age: age * GIGAYEAR }));
+const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): number => {
+  const [first, ...later] = ages.map((age) => sketched(seed, { star, age: age * GIGAYEAR }));
   let struckBodies = 0;
   let kept = 0;
   for (const body of first.bodies) {
@@ -166,12 +167,25 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
   assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);
 });
 
-test("the past a body keeps is the same read around a companion that sheds early and moons that tides round", {
-  todo: "seed 380, whose companion sheds its envelope at 1.15 billion years, read at 1 and 4.5 billion years, seed 25, whose moons' paths tides round, read at 3, 9 and 12.5, and seed 106, whose moon's path tides round, read at 1 and 5, each kept more than 40 steps of the pasts of their bodies alike; at this tree their stars of 2.27 and 2.07 Suns and of 2.01 Suns and their pair of 2.61 and 0.73 Suns are laid by the module and they keep none, and no pick finds a system by the moment a star sheds its envelope or a tide rounds a path: issue #437, verify.md",
-}, () => {
-  readsAlike([380, [1, 4.5], "a companion that sheds its envelope at 1.15 billion years"]);
-  readsAlike([25, [3, 9, 12.5], "moons whose paths tides round"]);
-  readsAlike([106, [1, 5], "a moon whose path tides round"]);
+const SHED_READ = 3.5;
+const ROUNDED_READS = [
+  [3, 9, 12.5],
+  [1, 5],
+];
+
+test("the past a body keeps is the same read around a companion that sheds early and moons that tides round", async (t) => {
+  const { star } = PICKS.bigShedCompanion.plan;
+  for (const { seed, moments, label } of examplesOf("bigShedCompanion")) {
+    await t.test(label, () => {
+      const [before] = moments.map((moment) => moment / GIGAYEAR);
+      readsAlike([seed, [before, before + SHED_READ], "a companion that sheds its envelope"], star);
+    });
+  }
+  for (const [at, { seed, label }] of examplesOf("bigRounded").entries()) {
+    await t.test(label, () => {
+      readsAlike([seed, ROUNDED_READS[at], "moons whose paths tides round"], star);
+    });
+  }
 });
 
 test("the past of a body that loses water between two reads is the same at either", {

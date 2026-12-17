@@ -33,14 +33,16 @@ import {
 } from "../src/physics.ts";
 import { createRandom } from "../src/random.ts";
 import { sketchSystem } from "../src/system.ts";
+import { examplesOf } from "./examples.ts";
+import { PICKS } from "./picks.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const ROUND = 1e-12;
-type Losing = [seed: number, ages: number[], name: string];
+type Losing = [seed: number, ages: number[], name: string, star: number | null];
 
-const LOSING: Losing[] = [
-  [38, [1, 4], "Vinoon"],
-  [100, [6.5, 10], "Molir"],
+const LOSING_READS = [
+  [1, 4],
+  [6.5, 10],
 ];
 const SUN = fluxOf(
   { rubble: SUN_RUBBLE, inner: SUN_BELT, outer: SUN_KUIPER, giant: JUPITER_MASS },
@@ -211,12 +213,11 @@ test("the mass thrown off in each step is its own, exact to 1e-12 of itself", ()
   assert.ok(Math.abs(one.impacts.thrown - sum) <= ROUND * sum, `${one.impacts.thrown} ${sum}`);
 });
 
-function throwsAlike([seed, ages, name]: Losing): void {
+function throwsAlike([seed, ages, name, star]: Losing): void {
   const [first, later] = ages.map(
     (age) =>
-      sketchSystem(seed, { star: null, age: age * GIGAYEAR }).bodies.find(
-        (body) => body.name === name,
-      )?.physics,
+      sketchSystem(seed, { star, age: age * GIGAYEAR }).bodies.find((body) => body.name === name)
+        ?.physics,
   );
   assert.ok(first !== undefined && later !== undefined, `${seed} ${name}`);
   assert.ok(later.lost >= first.lost, `${name} lost ${first.lost} then ${later.lost}`);
@@ -231,10 +232,13 @@ function throwsAlike([seed, ages, name]: Losing): void {
   }
 }
 
-test("a body that keeps losing its water throws off the same in each step at whatever age it is read", {
-  todo: "Vinoon of seed 38 round Vimil, 2.25 Suns, a world of 1.65 Earths at 9.8 AU read at 1 and 4 billion years, and Molir of seed 100 round Olshas, 2.43 Suns, a world of 0.043 Earths read at 6.5 and 10, each lost no less at the later read, was struck in more than 20 steps and threw off the same in each at both reads; at this tree both stars are laid by the module, Vinoon is gone and Molir names a gas giant, and no pick finds a body by two reads of its loss: issue #437, verify.md",
-}, () => {
-  for (const losing of LOSING) {
-    throwsAlike(losing);
+test("a body that keeps losing its water throws off the same in each step at whatever age it is read", async (t) => {
+  const { star } = PICKS.bigLosing.plan;
+  for (const { seed, name, label } of examplesOf("bigLosing")) {
+    for (const ages of LOSING_READS) {
+      await t.test(`${label} at ${ages.join(" and ")}`, () => {
+        throwsAlike([seed, ages, name, star]);
+      });
+    }
   }
 });

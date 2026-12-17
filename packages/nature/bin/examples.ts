@@ -291,7 +291,11 @@ async function composed(folder: string, threads: number, kept: Kept): Promise<Ta
 function written(head: string, picks: Record<string, Listed>): string {
   const lines = Object.entries(picks).map(([picked, listed], at, all) => {
     const end = at === all.length - 1 ? "" : ",";
-    const each = listed.map(([seed, name]) => `[${seed}, ${JSON.stringify(name)}]`);
+    const each = listed.map(([seed, name, moments]) =>
+      moments === undefined
+        ? `[${seed}, ${JSON.stringify(name)}]`
+        : `[${seed}, ${JSON.stringify(name)}, ${JSON.stringify(moments).replaceAll(",", ", ")}]`,
+    );
     const one = `    ${JSON.stringify(picked)}: [${each.join(", ")}]${end}`;
     if (one.length <= LINE) {
       return one;

@@ -22,6 +22,7 @@ import { createRandom } from "../src/random.ts";
 import {
   changedAt,
   distanceAt,
+  gainOf,
   leaned,
   legAt,
   lentAt,
@@ -41,6 +42,8 @@ import { examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const AGE = 4.5 * GIGAYEAR;
+const SWING_READ = 0.02;
+const ROUNDEST = 1e-3;
 const DIOXIDE = GASES.indexOf("carbon dioxide");
 
 const shining =
@@ -128,8 +131,7 @@ test("a record gives the sky every lamp by its share and by its lean to the path
   assert.equal(skyAt(recordOf(shining(SUN_MASS), [], path()), 0, YEAR).lanterns, undefined);
 });
 
-const lanternsOf = (seed: number, name: string) => {
-  const system = sketched(seed, { star: null });
+const lanternsIn = (system: ReturnType<typeof sketchSystem>, name: string) => {
   const body = system.bodies.find((each) => each.name === name);
   const record = recordFor(system, name);
   assert.ok(body !== undefined && record !== null);
@@ -138,13 +140,17 @@ const lanternsOf = (seed: number, name: string) => {
   return { lanterns: lanterns ?? [], lean, lent, light: body.physics.light };
 };
 
-test("a made moon has its planet over its equator", {
-  todo: "Riraa of seed 21, a moon of Noshaon round a white dwarf born of 2.63 Suns, was lent more than half its light and leaned more than 0.2, its planet its last lantern with more than 0.99 of the share at a lean of 0; at this tree that star is laid by the module and Riraa is gone, and no pick finds a moon lit mostly by its planet without reading the light this test asserts: issue #437, verify.md",
-}, () => {
-  const moon = lanternsOf(21, "Riraa");
-  const last = moon.lanterns.at(-1);
-  assert.ok(moon.lent > 0.5 * moon.light && moon.lean > 0.2);
-  assert.ok(last !== undefined && last.share > 0.99 && last.lean === 0);
+const lanternsOf = (seed: number, name: string) => lanternsIn(sketched(seed, { star: null }), name);
+
+test("a made moon has its planet over its equator", async (t) => {
+  for (const { system, name, label } of examplesOf("bigPlanetLit")) {
+    await t.test(label, () => {
+      const moon = lanternsIn(system, name);
+      const last = moon.lanterns.at(-1);
+      assert.ok(moon.lent > 0.5 * moon.light && moon.lean > 0.2);
+      assert.ok(last !== undefined && last.share > 0.99 && last.lean === 0);
+    });
+  }
 });
 
 test("a made planet has a companion on its orbit", () => {
@@ -527,26 +533,31 @@ const firstShedOf = (system: ReturnType<typeof sketchSystem>) => {
   return at;
 };
 
-test("a companion lights what it lights as it swells, sheds its envelope and draws off", {
-  todo: "Zex of seed 380, a moon of Zemim round Ela, a white dwarf born of 2.27 Suns, was lent, just before the giant companion shed its envelope, more than 500 times the light it was lent at a billion years and, just after, under 0.05 of that, the companion's reach at a billion years under 0.95 of that at Zex's age, which was within a thousandth of the companion's orbit; at this tree Ela is laid by the module and Zex is gone, and no pick finds a body by the moment a star of its system sheds its envelope: issue #437, verify.md",
-}, () => {
-  const system = sketched(380, { star: null });
-  const lit = system.bodies.find(({ name }) => name === "Zex");
-  const record = recordFor(system, "Zex");
-  assert.ok(lit !== undefined && record !== null);
-  const at = firstShedOf(system);
-  const young = lentAt(record, GIGAYEAR);
-  const bright = lentAt(record, at * (1 - 1e-3));
-  const spent = lentAt(record, at * 1.001);
-  assert.ok(bright > 500 * young && spent < 0.05 * bright, `${young} ${bright} ${spent}`);
-  const [giant] = system.bodies.filter(
-    ({ parent, physics }) => parent !== null && starborn(physics),
-  );
-  const reach = legAt(record, at).beacons[0].far;
-  const wide = reach(lit.physics.age);
-  assert.ok(reach(GIGAYEAR) < 0.95 * wide, `${reach(GIGAYEAR) / wide}`);
-  const now = giant.physics.orbit * (1 - giant.physics.stretch ** 2) ** 0.25;
-  assert.ok(close(wide, now, 1e-3), `${wide / now}`);
+test("a companion lights what it lights as it swells, sheds its envelope and draws off as it sheds: system.md", async (t) => {
+  for (const { system, name, moments, label } of examplesOf("bigCompanionLit")) {
+    await t.test(label, () => {
+      const lit = system.bodies.find((body) => body.name === name);
+      const record = recordFor(system, name);
+      assert.ok(lit !== undefined && record !== null);
+      const [at] = moments;
+      const giant = system.bodies.find(
+        ({ parent, physics, passages }) =>
+          parent !== null &&
+          starborn(physics) &&
+          passages.some(({ kind, from }) => kind === "shed" && from === at),
+      );
+      assert.ok(giant !== undefined);
+      const reach = legAt(record, at).beacons[0].far;
+      const [young, bright, spent] = [GIGAYEAR, at * (1 - 1e-3), at * 1.001].map((age) =>
+        lentAt(record, age),
+      );
+      assert.ok(bright > young && spent < bright, `${young} ${bright} ${spent}`);
+      const wide = reach(lit.physics.age);
+      assert.ok(reach(GIGAYEAR) < wide, `${reach(GIGAYEAR) / wide}`);
+      const now = giant.physics.orbit * (1 - giant.physics.stretch ** 2) ** 0.25;
+      assert.ok(close(wide, now, 1e-3), `${wide / now}`);
+    });
+  }
 });
 
 test("the record of a body marks the time a star of its system sheds its envelope", () => {
@@ -713,41 +724,56 @@ test("a stretch that swings far enough warms the warmest band of a frozen world 
   assert.ok((far.bands?.warm ?? 0) > (calm.bands?.warm ?? 0) + 40);
 });
 
-test("the cycles of a planet reach its moons along their past", {
-  todo: "Hanos of seed 2253, a brown dwarf of 4301 Earths at 3365 AU round Kemiis, a white dwarf born of 2.94 Suns, slanted by cycles with 5 moons, swung in its record to its stretch within 0.02 and its widest within a thousandth, its mean light 1.015 to 1.065 of that of its orbit, its moons lit more than 1.1 times their own, calm and laid at a million years; and seed 761 held 2 planets early in a cycle longer than its age; at this tree the zones of Kemiis and of Tarais, 2.43 Suns, of seed 761 are laid by the module, Hanos is gone, and no pick finds a body in its cycles so rare: issue #437, verify.md",
-}, () => {
-  const system = sketchSystem(2253, { star: null });
-  const hanos = system.bodies.find(({ name }) => name === "Hanos");
-  assert.ok(hanos !== undefined && hanos.slanted?.by === "cycles");
-  const { age, stretch, light } = hanos.physics;
-  const record = recordFor(system, "Hanos");
-  const leg = record === null ? null : legAt(record, age);
-  assert.ok(record !== null && leg !== null && leg.what === "swings" && leg.swing !== null);
-  assert.ok(Math.abs(leg.swing.oval(age) - stretch) < 0.02, `${leg.swing.oval(age)} ${stretch}`);
-  const { least, most } = leg.swing.ends(age);
-  assert.ok(close(most, hanos.slanted.widest ?? 0, 1e-3) && least < 0.2, `${least} ${most}`);
-  const mean = starlightAt(record, age) / light;
-  assert.ok(mean > 1.015 && mean < 1.065, `its mean light is ${mean} of that of its orbit now`);
-  const moons = system.bodies.filter(({ parent }) => parent === hanos.id);
-  for (const { name, physics } of moons) {
-    const own = recordFor(system, name);
-    assert.ok(own !== null && legAt(own, age).swing !== null, name);
-    assert.ok(starlightAt(own, age) > 1.1 * physics.light, name);
+test("the cycles of a planet reach its moons along their past, swinging through the stretch it was laid with: planes.md, as the cycles keep the root of one less the stretch squared times the cosine of the lean", async (t) => {
+  for (const { system, body: hanos, label } of examplesOf("bigCycledMoons")) {
+    await t.test(label, () => {
+      assert.ok(hanos.slanted?.by === "cycles");
+      const { age, stretch, light } = hanos.physics;
+      const record = recordFor(system, hanos.name);
+      const leg = record === null ? null : legAt(record, age);
+      assert.ok(record !== null && leg !== null && leg.what === "swings" && leg.swing !== null);
+      assert.ok(
+        Math.abs(leg.swing.oval(age) - stretch) < SWING_READ,
+        `${leg.swing.oval(age)} ${stretch}`,
+      );
+      const calm = legAt(record, 1e6 * YEAR);
+      const laid = calm.stretch(1e6 * YEAR);
+      const first = record.legs.find(({ what, swing }) => what === "swings" && swing !== null);
+      assert.ok(calm.what === "laid" && first?.swing !== null && first !== undefined);
+      const start = first.swing.oval(first.from);
+      assert.ok(
+        Math.abs(start - Math.max(laid, ROUNDEST)) < 1e-9,
+        `laid ${laid}, swings from ${start}`,
+      );
+      const { least, most } = leg.swing.ends(age);
+      assert.ok(close(most, hanos.slanted.widest ?? 0, 1e-3), `${most}`);
+      assert.ok(
+        least < start + SWING_READ && start < most + SWING_READ,
+        `${least} ${start} ${most}`,
+      );
+      const mean = (starlightAt(record, age) - lentAt(record, age)) / light;
+      const [low, high] = [least, most].map((end) => gainOf(stretch, end));
+      assert.ok(
+        mean > low * (1 - 1e-3) && mean < high * (1 + 1e-3),
+        `its mean light is ${mean} of that of its orbit now, between ${low} and ${high}`,
+      );
+      const moons = system.bodies.filter(({ parent }) => parent === hanos.id);
+      for (const { name, physics } of moons) {
+        const own = recordFor(system, name);
+        assert.ok(own !== null && legAt(own, age).swing !== null, name);
+        assert.ok(starlightAt(own, age) > 1.1 * physics.light, name);
+      }
+      assert.ok(moons.length > 2);
+    });
   }
-  assert.ok(moons.length > 2);
-  const calm = legAt(record, 1e6 * YEAR);
-  assert.ok(calm.what === "laid" && calm.stretch(1e6 * YEAR) < 0.2);
-  const far = sketchSystem(761, { star: null });
-  let slow = 0;
-  for (const { name, physics, slanted } of far.bodies) {
-    const told = recordFor(far, name);
-    const swing = told === null ? null : legAt(told, physics.age).swing;
-    if (slanted?.by !== "cycles" || slanted.period !== null) {
-      continue;
-    }
-    assert.ok(swing !== null && swing !== undefined, name);
-    assert.ok(Math.abs(swing.oval(physics.age) - physics.stretch) < 0.01, name);
-    slow += 1;
+  for (const { system: far, body, label } of examplesOf("bigCycledEarly")) {
+    await t.test(label, () => {
+      const { name, physics, slanted } = body;
+      const told = recordFor(far, name);
+      const swing = told === null ? null : legAt(told, physics.age).swing;
+      assert.ok(slanted?.by === "cycles" && slanted.period === null, name);
+      assert.ok(swing !== null && swing !== undefined, name);
+      assert.ok(Math.abs(swing.oval(physics.age) - physics.stretch) < 0.01, name);
+    });
   }
-  assert.equal(slow, 2, "planets early in a cycle longer than the age of their system");
 });

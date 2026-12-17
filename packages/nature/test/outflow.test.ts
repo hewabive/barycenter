@@ -20,7 +20,9 @@ import {
 } from "../src/physics.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { sketchSystem } from "../src/system.ts";
+import type { Body } from "../src/types.ts";
 import { type Escape, spareOf, walkOf } from "../src/water.ts";
+import { examplesOf } from "./examples.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const OCEAN = 1.4e21;
@@ -302,6 +304,11 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
 
 const SETTLED = 8;
 
+const SEA_LOST: Record<string, string> = {
+  "seed 49, Zemith":
+    "a world once above 1800 K seldom keeps an early sea to 12 Gyr: issue #331, steam.md, Known wrong",
+};
+
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [
   [14, "Zem", null],
   [185, "Norath", null],
@@ -312,12 +319,8 @@ const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][]
   [253, "Olshais", "sea"],
 ];
 
-function loopsOnce(seed: number, name: string, rained: "sea" | "ice" | null): void {
-  const detail = rained === "sea" ? SETTLED : 1;
-  const system = sketchSystem(seed, { star: null, age: 12 * GIGAYEAR, detail });
-  const body = system.bodies.find((each) => each.name === name);
+function loopsOnce(body: Body | undefined, label: string, rained: "sea" | "ice" | null): void {
   const past = body?.physics.vent?.past ?? [];
-  const label = `seed ${seed}, ${name}`;
   assert.ok(body !== undefined && past.some(({ heat }) => heat > 1800), label);
   const first = past.findIndex(({ sea }) => sea);
   if (rained === null) {
@@ -336,27 +339,41 @@ function loopsOnce(seed: number, name: string, rained: "sea" | "ice" | null): vo
   assert.ok(["ocean world", "eyeball world"].includes(classOf(body.physics)), label);
 }
 
-test("steam rains out once and never comes back, or is never a sea, as its star brightens", () => {
+function loopsListed(seed: number, name: string, rained: "sea" | "ice" | null): void {
+  const detail = rained === "sea" ? SETTLED : 1;
+  const system = sketchSystem(seed, { star: null, age: 12 * GIGAYEAR, detail });
+  const body = system.bodies.find((each) => each.name === name);
+  loopsOnce(body, `seed ${seed}, ${name}`, rained);
+}
+
+test("steam rains out once and never comes back, or is never a sea, as its star brightens", async (t) => {
   for (const [seed, name, rained] of ONCE_LOOPING) {
-    loopsOnce(seed, name, rained);
+    await t.test(`seed ${seed}, ${name}`, () => {
+      loopsListed(seed, name, rained);
+    });
   }
 });
 
-test("steam rains out once as ice and never melts again as its star brightens", {
-  todo: "Sudois of seed 2, read at 12 billion years, is once over 1800 K, holds its first sea before 0.5 billion years and only ice under 647 K after; at this tree it is never over 1800 K, and no pick finds a body by the moment its steam rains out: issue #437, verify.md",
-}, () => {
-  loopsOnce(2, "Sudois", "ice");
+test("steam rains out once as ice and never melts again as its star brightens", async (t) => {
+  for (const { body, label } of examplesOf("rainedIce")) {
+    await t.test(label, () => {
+      loopsOnce(body, label, "ice");
+    });
+  }
 });
 
-test("steam that never rains out is never a sea as its star brightens", {
-  todo: "Oltuon of seed 204 round Mos, born of 2.86 Suns, and Zemix of seed 136 round Kemil, born of 2.03, read at 12 billion years, were each once over 1800 K and never held a sea; at this tree both stars are laid by the module and neither world is made, and no pick finds a body by the moment its steam would rain out: issue #437, verify.md",
-}, () => {
-  loopsOnce(204, "Oltuon", null);
-  loopsOnce(136, "Zemix", null);
+test("steam that never rains out is never a sea as its star brightens", async (t) => {
+  for (const { body, label } of examplesOf("steamGone")) {
+    await t.test(label, () => {
+      loopsOnce(body, label, null);
+    });
+  }
 });
 
-test("a sea that early steam rained out stays to 12 billion years", {
-  todo: "a world once above 1800 K seldom keeps an early sea to 12 Gyr: Kenol of seed 85 held a sea under 0.1 bar at 3.1 million years, was steam at 752 K at 93 and at 1403 K at 633, and an ice world at 12 billion years: issue #331, steam.md, Known wrong; at this tree Taveon, 2.51 Suns, is laid by the module and Kenol is gone, and no pick finds a body by the moment its steam rains out: issue #437, verify.md",
-}, () => {
-  loopsOnce(85, "Kenol", "sea");
+test("a sea that early steam rained out stays to 12 billion years", async (t) => {
+  for (const { body, label } of examplesOf("rainedSea")) {
+    await t.test(label, { todo: SEA_LOST[label] }, () => {
+      loopsOnce(body, label, "sea");
+    });
+  }
 });

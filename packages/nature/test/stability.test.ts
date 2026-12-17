@@ -17,7 +17,7 @@ import { orbitThen } from "../src/system.ts";
 import { surveyed } from "./systems.ts";
 
 test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", {
-  todo: "Modor of seed 1317, a gas dwarf of 9.9 Earths at 14.8 AU round Ketur, slanted by cycles at 1.2 billion years, held each moon inside 0.361 of its hold at 14 reads from 0.002 to 1.2 billion years and lost Hadox for good and on its record; at this tree Ketur, born of 2.92 Suns, is laid by the module and Modor is gone, and no pick finds a planet by the moments its cycles strip its moons: issue #437, verify.md",
+  todo: "Modor of seed 1317, a gas dwarf of 9.9 Earths at 14.8 AU round Ketur, slanted by cycles at 1.2 billion years, held each moon inside 0.361 of its hold at 14 reads from 0.002 to 1.2 billion years and lost Hadox for good and on its record; at this tree Ketur, born of 2.92 Suns, is laid by the module and Modor is gone, and no planet on its star slanted by cycles at 1.2 billion years that has lost a moon it had at 2 million years is made in seeds 1 to 200 round a star of 2.5 Suns: issue #437, verify.md",
 }, () => {
   const ages = [0.002, 0.0025, 0.003, 0.006, 0.008, 0.01, 0.03, 0.1, 0.3, 0.5, 0.85, 0.913, 1, 1.2];
   const late = surveyed(1317, { star: null, age: 1.2 * GIGAYEAR });

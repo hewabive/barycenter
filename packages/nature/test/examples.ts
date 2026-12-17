@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
 import { type Body, type Plan, type Sketch, sketchSystem } from "../src/index.ts";
+import { GIGAYEAR } from "../src/physics.ts";
 import { PICKS, type Pick, type Picked } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
 export const EXAMPLES = new URL("examples.json", import.meta.url);
 
-export type Listed = [seed: number, name: string][];
+export type Entry = [seed: number, name: string] | [seed: number, name: string, moments: number[]];
+
+export type Listed = Entry[];
 
 export interface Kept {
   head: string;
@@ -18,13 +21,16 @@ export interface Example {
   body: Body;
   system: Sketch;
   label: string;
+  moments: number[];
 }
 
-export type Found = Record<string, [name: string, rung: number][]>;
+export type Told = [name: string, rung: number, moments: number[] | null];
+
+export type Found = Record<string, Told[]>;
 
 export interface Taker {
   listed: Listed;
-  offer: (seed: number, found: [name: string, rung: number][]) => void;
+  offer: (seed: number, found: Told[]) => void;
   full: () => boolean;
   lacking: () => number[];
 }
@@ -35,12 +41,21 @@ export function keyOf(plan: Plan): string {
   return `${plan.star} ${plan.age} ${plan.detail ?? 1} ${plan.layout ?? "process"}`;
 }
 
-function rungIn(pick: Pick, body: Body, system: Sketch): number | null {
-  if (!pick.where(body, system)) {
+function rungIn(pick: Pick, body: Body, system: Sketch, seed: number): number | null {
+  if (!pick.where(body, system, seed)) {
     return null;
   }
   const rung = pick.rungOf?.(body) ?? 0;
   return Number.isInteger(rung) && rung >= 0 && rung < (pick.rungs ?? 1) ? rung : null;
+}
+
+function toldOf(pick: Pick, body: Body, system: Sketch, seed: number): Told | null {
+  const rung = rungIn(pick, body, system, seed);
+  if (rung === null) {
+    return null;
+  }
+  const moments = pick.momentsOf?.(body, system, seed).map((moment) => moment / GIGAYEAR) ?? null;
+  return [body.name, rung, moments];
 }
 
 export function foundIn(key: string, seed: number): Found {
@@ -51,9 +66,9 @@ export function foundIn(key: string, seed: number): Found {
       .filter((picked) => seed <= PICKS[picked].most)
       .map((picked) => [
         picked,
-        system.bodies.flatMap((body): [string, number][] => {
-          const rung = rungIn(PICKS[picked], body, system);
-          return rung === null ? [] : [[body.name, rung]];
+        system.bodies.flatMap((body): Told[] => {
+          const told = toldOf(PICKS[picked], body, system, seed);
+          return told === null ? [] : [told];
         }),
       ]),
   );
@@ -65,10 +80,10 @@ export function takerOf(pick: Pick): Taker {
   return {
     listed,
     offer: (seed, found) => {
-      for (const [name, rung] of found) {
+      for (const [name, rung, moments] of found) {
         if (taken[rung] < pick.count) {
           taken[rung] += 1;
-          listed.push([seed, name]);
+          listed.push(moments === null ? [seed, name] : [seed, name, moments]);
         }
       }
     },
@@ -92,16 +107,20 @@ export function examplesOf(picked: Picked): Example[] {
     throw new Error(`${picked} has no examples: ${told}`);
   }
   const taker = takerOf(pick);
-  const examples = listed.map(([seed, name]) => {
+  const examples = listed.map(([seed, name, kept]) => {
     const system = sketched(seed, pick.plan);
     const body = system.bodies.find((each) => each.name === name);
     const label = `seed ${seed}, ${name}`;
-    const rung = body === undefined ? null : rungIn(pick, body, system);
-    if (body === undefined || rung === null) {
+    const found = body === undefined ? null : toldOf(pick, body, system, seed);
+    if (body === undefined || found === null) {
       throw new Error(`${label} is no longer one that ${picked} picks: ${told}`);
     }
-    taker.offer(seed, [[name, rung]]);
-    return { seed, name, body, system, label };
+    if (JSON.stringify(found[2] ?? undefined) !== JSON.stringify(kept)) {
+      throw new Error(`${label} is no longer at the moments of ${picked}: ${told}`);
+    }
+    taker.offer(seed, [found]);
+    const moments = pick.momentsOf?.(body, system, seed) ?? [];
+    return { seed, name, body, system, label, moments };
   });
   if (!taker.full() || taker.listed.length !== listed.length) {
     throw new Error(`${picked} lists ${listed.length}, not ${pick.count} of each rung: ${told}`);

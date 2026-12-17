@@ -397,10 +397,14 @@ test("Nomia, a moon of a planet under steam, is made with its mass", () => {
   madeWith(13, "Nomia", 2.6415e22);
 });
 
-test("Olmir, a moon of a planet under steam, is made with its mass", {
-  todo: "Olmir of seed 53, a moon of Elth, 1.69 Earths round Tanon, 2.04 Suns, was made with 5.0514e21 kg; at this tree Tanon is laid by the module and Olmir names a steam world of 0.36 Earths, and a pick cannot hold a mass written by hand: issue #437, verify.md",
-}, () => {
-  madeWith(53, "Olmir", 5.0514e21);
+test("a moon of a planet under steam round a star of 2 to 5 Suns is made with its mass", async (t) => {
+  for (const { body, label } of examplesOf("bigUnderSteam")) {
+    await t.test(label, () => {
+      const { mass, lost } = body.physics;
+      const made = mass + lost;
+      assert.ok(Math.abs(mass / made - 1) < 1e-3, `${label} ${mass} of ${made}`);
+    });
+  }
 });
 
 const HELD_LIT = ["seed 3, Elran", "seed 3, Elves"];

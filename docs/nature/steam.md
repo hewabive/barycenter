@@ -15,7 +15,7 @@ Tests: `packages/nature/test/iceball.test.ts`, `bands.test.ts`, `steam.test.ts`,
 
 ## Known wrong
 
-- A made world once above 1800 K seldom keeps to 12 billion years a sea its steam rained out early, where Olshais (seed 253) keeps its sea from 158 million years on; its todo in `outflow.test.ts` names a world that is not made and waits for a pick by the moment its steam rains out (issue #437). Issue #331.
+- A made world once above 1800 K seldom keeps to 12 billion years a sea its steam rained out early, where Olshais (seed 253) keeps its sea from 158 million years on; its todo in `outflow.test.ts` stands on the world the pick `rainedSea` finds round a star of 2.5 Suns, which does not keep the sea its steam rained out. Issue #331.
 - A frozen body can open straight into a runaway within one step under its threshold, where the bands should thaw it into sea; the lifeless Earth of `probeOf` (`living` none) does not, its sea open at 275 K at 4.5 billion years at detail 1 to 8 (issue #45; computed here).
 - The test to do of it in `iceball.test.ts` reads Elras (seed 746), which opens into steam with no sea as the light on it leaps past its runaway light within one step of its past: it runs away above its threshold and does not show the fault (issue #45).
 - That a frozen body stays frozen past its runaway light has no example at a settled detail: a body that shows it needs the runaway light kept with each step, a later step of structure.

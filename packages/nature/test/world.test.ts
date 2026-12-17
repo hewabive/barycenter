@@ -190,7 +190,7 @@ test("Vinoa of seed 10 is denser than 50 kg/m³", {
   assert.ok(density > 50, `${density}`);
 });
 test("the ring of a body its star drew in ends at 0.33 of its Hill radius where it circles now", {
-  todo: "Arven of seed 166, drawn in by its star, keeps one ring that ends at 0.33 of its Hill radius at its nearest point now; at this tree it has no ring, and no pick finds a body by where it circled before: issue #437, verify.md",
+  todo: "Arven of seed 166, drawn in by its star, keeps one ring that ends at 0.33 of its Hill radius at its nearest point now; at this tree it has no ring, and no body on its star, drawn in, with a ring now whose ring read at a tenth, a quarter or half its age reached past 0.33 of its Hill radius now is made in seeds 1 to 833: issue #437, verify.md",
 }, () => {
   const system = sketched(166, { star: null });
   const arven = system.bodies.find((body) => body.name === "Arven");
