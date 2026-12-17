@@ -837,6 +837,14 @@ function factsOf(body: Body): Fact[] {
   } else if (family === "star") {
     facts.push(
       ["Temperature", `${figure(physics.heat, 4)} K`],
+      ...(physics.metals === undefined
+        ? []
+        : [
+            [
+              "Metals",
+              `${physics.metals < 0 ? "−" : "+"}${figure(Math.abs(physics.metals))} dex against the Sun · ${figure(10 ** physics.metals)} times its share`,
+            ] satisfies Fact,
+          ]),
       ["Light", `${figure(physics.glow / SUN_GLOW)} suns`],
       ["Frost line", lengthOf(frostOf(physics.glow))],
       ["Light of the Earth at", lengthOf(ASTRONOMICAL_UNIT * Math.sqrt(physics.glow / SUN_GLOW))],
@@ -928,6 +936,14 @@ function factsOf(body: Body): Fact[] {
             ["Moment of inertia", `${figure(inside.turning)} of its mass times its radius squared`],
           ] satisfies Fact[])),
       ["Temperature", `${figure(physics.heat)} K · ${figure(physics.heat - 273.15)} °C`],
+      ...(physics.radiant === undefined
+        ? []
+        : [
+            [
+              "Sends its heat out at",
+              `${figure(physics.radiant)} K · ${figure(Math.abs(physics.heat - physics.radiant))} K ${physics.heat >= physics.radiant ? "under" : "over"} its ground`,
+            ] satisfies Fact,
+          ]),
       [
         "Over its year",
         physics.hottest - physics.coldest < 1
