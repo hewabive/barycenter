@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  activityOf,
   BANDS,
   type Decking,
   deckingOf,
   deckOf,
   type Frost,
   fallenOf,
-  freezingOf,
   iceAlbedo,
   type Lantern,
   lentBands,
@@ -40,7 +38,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { recordOf, standing } from "../src/record.ts";
-import { iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
+import { activityOf, freezingOf, iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
 import { type Course, drainedAt, type Grown, lackedHeat, pastOf, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";

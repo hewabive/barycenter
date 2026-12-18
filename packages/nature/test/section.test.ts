@@ -105,8 +105,8 @@ test("Ganymede keeps a sea between its ice and the ice that meets water under it
 });
 
 test("an open sea ends where water as warm as its ground meets its ice, never on ice II", async (t) => {
-  const under = (heat: number, ice = 0.5) => {
-    const { zones } = cut({ ...made(0.45 * EARTH_MASS, 0.1, ice, heat), air: 1e5 });
+  const under = (heat: number, ice = 0.5, air = 1e5) => {
+    const { zones } = cut({ ...made(0.45 * EARTH_MASS, 0.1, ice, heat), air });
     const sea = zones.findIndex(({ stuff }) => stuff === "sea");
     assert.equal(sea, zones.length - 1, `${heat} K: the sea is on top`);
     const [floor, ground] = [zones[sea], zones[sea - 1]];
@@ -129,7 +129,7 @@ test("an open sea ends where water as warm as its ground meets its ice, never on
     assert.equal(below, "ice VI");
   });
   await t.test("a sea over 375 K", () => {
-    const { below, zones } = under(376);
+    const { below, zones } = under(376, 0.5, 2e5);
     assert.equal(below, "rock transition");
     assert.ok(zones.every(({ stuff }) => stuff !== "ice"));
   });

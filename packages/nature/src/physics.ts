@@ -16,7 +16,7 @@ import {
   warmedGround,
 } from "./steam.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
-import { WATER_CRITICAL, waterVapor } from "./vapor.ts";
+import { activityOf, freezingOf, WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
 export const SUN_MASS = 1.989e30;
 export const SUN_RADIUS = 6.957e8;
@@ -191,8 +191,9 @@ const WIND_UNBOUND = 2;
 export const MELTING = 273;
 export const ICE_DENSE = 930;
 export const ICE_CONDUCT = 651;
-export const TRIPLE_AIR = 1000;
+export const THICK_AIR = 1000;
 export const TRACE_AIR = 1;
+const SEA_ROUNDING = 1e-4;
 const FLED_AIR_PART = 0.1;
 const FLED_GAS_PART = 0.2;
 const FLED_GAS_LEAST = 1e-3;
@@ -452,6 +453,7 @@ export interface Volatiles {
   rimed?: number;
   shine?: number;
   brine?: Brine;
+  salt?: number;
   exact?: number;
   deck?: number;
   slow?: number;
@@ -1781,6 +1783,7 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.brine?.total);
   putKeyMaybe(given.brine?.most);
   putKeyMaybe(given.brine?.held);
+  putKeyMaybe(given.salt);
   putKeyMaybe(given.exact);
   putKeyMaybe(given.deck);
   putKeyMaybe(given.slow);
@@ -1912,7 +1915,7 @@ export function steamedGround(
 }
 
 function evenly(given: Volatiles, dry: number): boolean {
-  return dry >= TRIPLE_AIR && given.stock[WATER] >= given.pool;
+  return dry >= THICK_AIR && given.stock[WATER] >= given.pool;
 }
 
 function mixedOf(given: Pick<Volatiles, "stock" | "wet">, cold: number): number[] {
@@ -2181,8 +2184,8 @@ function reckonedClimate(given: Volatiles): Climate {
     const roundAt = (heat: number) => {
       const partials = partialsAt(heat);
       const air = sumOf(partials);
-      const thick = air > TRIPLE_AIR;
-      const taken = thick ? oxygenTaken(partials, given.pull, hue) : 0;
+      const thick = air > THICK_AIR;
+      const taken = oxygenTaken(partials, given.pull, hue);
       const bright = thick
         ? dimmed(brightOf(partials, air, given.pull, hue, heat, boiled), taken * veilOf(partials))
         : given.frozen
@@ -2237,9 +2240,8 @@ function reckonedClimate(given: Volatiles): Climate {
     const sea =
       !boiled &&
       given.stock[WATER] - partials[WATER] >= given.pool &&
-      air >= TRIPLE_AIR &&
-      heat >= MELTING &&
-      heat < CRITICAL;
+      air >= THICK_AIR &&
+      liquidAt(heat, air, given.salt ?? 0);
     const settledAir = air;
     const settledHeat = heat;
     const spareOf = (lag: Lag) =>
@@ -2277,7 +2279,7 @@ function reckonedClimate(given: Volatiles): Climate {
       );
     };
     const ground = warmedFrom(settledHeat);
-    const shine = settledAir > TRIPLE_AIR ? 1 : (given.shine ?? 1);
+    const shine = settledAir > THICK_AIR ? 1 : (given.shine ?? 1);
     const { beneath, lag } = given;
     const steamed = boiled && beneath !== undefined;
     const through = steamed
@@ -2455,6 +2457,20 @@ export function coverOf(liquid: number, mass: number, radius: number, rise = 0):
   return liquid >= DAMP_LEAST * mass ? pooledOver(liquid, mass, radius, rise) : 0;
 }
 
+export function wetted(climate: Pick<Climate, "air" | "heat">): boolean {
+  return climate.air >= THICK_AIR && climate.heat < CRITICAL;
+}
+
+export function seaLaid(
+  climate: Pick<Climate, "air" | "heat">,
+  liquid: number,
+  mass: number,
+  radius: number,
+  rise = 0,
+): number {
+  return wetted(climate) ? coverOf(liquid, mass, radius, rise) : 0;
+}
+
 export function pooledOver(liquid: number, mass: number, radius: number, rise = 0): number {
   const layer =
     ((liquid * EARTH_BASINS) / (EARTH_OCEAN * 4 * Math.PI * Real.pow(radius, 2))) *
@@ -2508,19 +2524,27 @@ function basinsCover(layer: number): number {
   return Math.min(1, under + slope * rise);
 }
 
+export function liquidAt(heat: number, air: number, salt: number): boolean {
+  return (
+    heat >= freezingOf(salt) &&
+    heat < CRITICAL &&
+    activityOf(salt) * waterVapor(heat) * (1 - SEA_ROUNDING) <= air
+  );
+}
+
 export function seaCover(
   physics: Pick<
     Physics,
     "mass" | "radius" | "iron" | "rock" | "ice" | "gas" | "heat" | "air" | "gases"
   > &
-    Partial<Pick<Physics, "vent">>,
+    Partial<Pick<Physics, "vent" | "bands">>,
 ): number {
-  if (physics.air < TRIPLE_AIR || wrapped(physics)) {
+  if (physics.air < THICK_AIR || wrapped(physics)) {
     return 0;
   }
   const vapor = (shareOf(physics, "water") * physics.air) / columnOf(physics.mass, physics.radius);
   const liquid = physics.ice - vapor - heldOf(physics);
-  if (physics.heat < MELTING || physics.heat >= CRITICAL) {
+  if (!liquidAt(physics.heat, physics.air, physics.bands?.salt ?? 0)) {
     return 0;
   }
   return coverOf(liquid * physics.mass, physics.mass, physics.radius);

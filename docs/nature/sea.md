@@ -3,16 +3,18 @@
 Owns: when a solid body has a sea, the share of its surface it covers, the land it leaves, its salt; the names a sea or its ice gives a body.
 Not here: the water outside its rock `water.md`; vapor of water `vapor.md`; which bands keep open water and when ice opens `bands.md`, `ice.md`; runaway and steam `runaway.md`, `steam.md`; the heights of its surface `relief.md`; relief of a body on its map `../client.md`.
 Comparisons, E1 to E4: `evidence/sea.md`. Counts: `../generated/census.md`, `sea`, `ocean`, `eyeball`, `frozen-sea`, `snowball`.
-Code: `packages/nature/src/physics.ts` (`seaCover`, `coverOf`, `basinsCover`, `keptAbove`, `landAbove`, `classOf`), `heat.ts` (`riseOf`), `bands.ts` (`freezingOf`, `activityOf`, `saltinessOf`).
+Code: `packages/nature/src/physics.ts` (`seaCover`, `liquidAt`, `seaLaid`, `coverOf`, `basinsCover`, `keptAbove`, `landAbove`, `classOf`), `heat.ts` (`riseOf`), `vapor.ts` (`freezingOf`, `activityOf`, `saltinessOf`).
 Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; gate `solar` (`rows.ts`).
 
 ## Rules
 
 ### S1 When there is a sea (`seaCover`)
 
-- A body not wrapped in gas has one when liquid water is left outside its rock after what stands in the air as vapor, 10^-5 (`DAMP_LEAST`) of its mass or more (unchecked), under 10 mbar (`TRIPLE_AIR`) of air or more, between 273 K (`MELTING`) and 647 (`CRITICAL`), above which water is no liquid at any pressure. Below it the steam over the sea is as dense as the water there boils at, so the sea does not boil away.
+- A body not wrapped in gas has one when liquid water is left outside its rock after what stands in the air as vapor, 10^-5 (`DAMP_LEAST`) of its mass or more (unchecked), under 10 mbar (`THICK_AIR`) of air or more (chosen for play, `warmth.md` T1), with a mean at which its brine is liquid (`liquidAt`).
+- Its brine is liquid at or over its freezing point (S6), under 647 K (`CRITICAL`), above which water is no liquid at any pressure, and with its vapor, its activity times that of water, no more than the air within 10^-4 (`SEA_ROUNDING`; chosen for play), so that it does not boil (Haberle and others 2001; Rivera-Valentín and others 2020, read in the preprint).
 - Each step of a past that holds a sea over a mean above freezing stands under that much air or more and at least the vapor pressure of water at its ground, as the tests hold it within 10^-4 (chosen for play).
-- This is the sea of the whole body, by its mean temperature. With bands (`bands.md`) the share a sea could cover is the same, none once the light is past the runaway (`runaway.md`) or the mean is over 647 K, with the freezing point of S6 for its ice; they find where its water is open and when, and its name, its relief and its looks read them: open where some band keeps it all year; a frozen sea where none does but water stands under ice, unless 0.1 (`ICY_SHARE`) or more of its mass is water and none of it opens in any part of the year, whose ice is then its crust (chosen for play).
+- This is the sea of the whole body, by its mean temperature. With bands (`bands.md`) the share a sea could cover is the same (`seaLaid`), none once the light is past the runaway (`runaway.md`) or the mean is over 647 K, with the freezing point of S6 for its ice and, for its warmth, the boiling point at the pressure of the air over the activity of its water (Rivera-Valentín and others 2020).
+- The bands find where its water is open and when, and its name, its relief and its looks read them: open where some band keeps it all year; a frozen sea where none does but water stands under ice, unless 0.1 (`ICY_SHARE`) or more of its mass is water and none of it opens in any part of the year, whose ice is then its crust (chosen for play).
 
 ### S2 Names (`classOf`)
 

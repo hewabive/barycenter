@@ -17,7 +17,7 @@ import {
   liftable,
   MELTING,
   SUN_MASS,
-  TRIPLE_AIR,
+  THICK_AIR,
   YEAR,
   yearOf,
 } from "../src/physics.ts";
@@ -347,7 +347,7 @@ function loopsOnce(body: Body | undefined, label: string, rained: "sea" | "ice" 
   for (const { sea, air, heat, since } of later) {
     const boils = waterVapor(heat) * (1 - SEA_ROUNDING);
     assert.ok(
-      sea && (heat < MELTING || (air >= TRIPLE_AIR && air >= boils)),
+      sea && (heat < MELTING || (air >= THICK_AIR && air >= boils)),
       `${label} at ${since / GIGAYEAR}: ${air} Pa over ${heat} K`,
     );
   }

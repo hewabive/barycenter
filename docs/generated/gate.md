@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 75092f1df9891456 and `packages/nature/gate/rows.ts` 828cd648c1c12c66, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 0ba12e8a9956f2f1 and `packages/nature/gate/rows.ts` 828cd648c1c12c66, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -57,7 +57,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.005 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Fortune and others 2025) |
 | TRAPPIST-1 b 0.005 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.005 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
-| TRAPPIST-1 f 0.005 | eyeball world | 249 | 2.05 | 0.778 | 1.27 | 0 | 0.00186 | 0.171 | 0.757 | 0.00000835 |  |
+| TRAPPIST-1 f 0.005 | living world | 249.6 | 1.89 | 0.472 | 1.42 | 0 | 0.00205 | 0.174 | 0.746 | 0.0000822 |  |
 | LHS 3844 b 0.01 | barren world | 808.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019) |
 | GJ 486 b 0.01 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Weiner Mansfield and others 2024) |
 | TOI-1468 b 0.01 | barren world | 660.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Meier Valdés and others 2025) |
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | b91473a56501633ed15ec2926d9441c5c6e651bf51664f43604d6df2c8bad199 |
-| with ages and stars | 9e85cad751d152da006287bfda72c04319e6d72593b908895fa583319fb4e68b |
+| sketches | 2a04eea34ec6fb3c205ddb299e63d9417f590956edbc9cfd7499962014bb3bd1 |
+| with ages and stars | 5fd773b0e5f1a7791ec8e487f5c4ee9042428725394245010d04f25da03cf914 |
 | solar runs | 0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596 |

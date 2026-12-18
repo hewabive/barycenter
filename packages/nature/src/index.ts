@@ -1,5 +1,5 @@
 export { ORBIT_POWER, TIME_POWER } from "./arranged.ts";
-export { activityOf, BANDS, freezingOf } from "./bands.ts";
+export { BANDS } from "./bands.ts";
 export { FLAWS, type Flaw, type Found, flawsOf, flawsOfBody, groundedOf } from "./consistency.ts";
 export {
   anomalyOf,
@@ -326,4 +326,5 @@ export {
   type Winter,
   type Wreck,
 } from "./types.ts";
+export { activityOf, freezingOf } from "./vapor.ts";
 export { angleBetween, cross, dot, normalize, slerp, subtract } from "./vector.ts";

@@ -6,7 +6,6 @@ import {
   BRIGHT_ICE,
   boilsAt,
   type Climate,
-  CRITICAL,
   climateOf,
   coverOf,
   DAMP_LEAST,
@@ -34,9 +33,10 @@ import {
   ROCK_STORE,
   SEA_DEPTH,
   type Sent,
+  seaLaid,
   smooth,
   sumOf,
-  TRIPLE_AIR,
+  THICK_AIR,
   type Volatiles,
   WATER_STORE,
 } from "./physics.ts";
@@ -55,7 +55,16 @@ import {
   spansOf,
 } from "./stores.ts";
 import { type Bands, GASES, type Gas, type Rain, type Store, type Winter } from "./types.ts";
-import { ICE_VAPOR, latentOf, waterBoiling, waterVapor } from "./vapor.ts";
+import {
+  activityOf,
+  FREEZING,
+  freezingOf,
+  ICE_VAPOR,
+  latentOf,
+  saltinessOf,
+  waterBoiling,
+  waterVapor,
+} from "./vapor.ts";
 
 export interface Lantern {
   share: number;
@@ -164,6 +173,7 @@ const DECK_TURN = 5 * DAY;
 const DECK_TURNS = 4;
 const DECK_DAYS = [3 * DAY, 64 * DAY];
 const DECK_AIR = [1e3, 2.5e4];
+const BRIM_VAPOR = 1000;
 const SPLIT = 14388;
 const MASKING = [3e5, 1e6];
 export const CARRIED = 0.32;
@@ -193,10 +203,6 @@ const ENGINE_POWER = 0.6;
 const ENGINE_PACE = 0.7;
 const EARTH_ENGINE = 19.75;
 const EARTH_ENGINE_LIGHT = 203;
-const FREEZING = 273.15;
-const LIQUIDUS = [-18.7, -0.519, -0.00535];
-const EUTECTIC = [236.95, 0.2506];
-const FUSION = 722.7;
 export const SEA_SALT = 35 / 965;
 const GAS_CONSTANT = 8.314;
 const MOLAR: Record<Gas, [heat: number, weight: number]> = {
@@ -720,40 +726,8 @@ function veilOf(brighter: number): number {
   return Real.pow(Math.max(0, clear - brighter) / clear, 2);
 }
 
-export function freezingOf(salt: number): number {
-  const grams = 1000 * salt;
-  if (grams <= 0) {
-    return FREEZING;
-  }
-  if (salt >= EUTECTIC[1]) {
-    return EUTECTIC[0];
-  }
-  const first = LIQUIDUS[0];
-  const second = LIQUIDUS[1];
-  const third = LIQUIDUS[2];
-  let below = grams / first;
-  for (let step = 0; step < 30; step++) {
-    const value = first * below + second * Real.pow(below, 2) + third * Real.pow(below, 3) - grams;
-    const slope = first + 2 * second * below + 3 * third * Real.pow(below, 2);
-    const change = value / slope;
-    below -= change;
-    if (Math.abs(change) < 1e-9) {
-      break;
-    }
-  }
-  return Math.max(EUTECTIC[0], FREEZING + below);
-}
-
-export function activityOf(salt: number): number {
-  return Real.exp(-FUSION * (1 / freezingOf(salt) - 1 / FREEZING));
-}
-
 export function fallenOf(water: number, steam: number): number {
   return water - steam > FILM_LEAST * water ? water - steam : 0;
-}
-
-export function saltinessOf(salt: number, liquid: number): number {
-  return liquid > 0 && salt > 0 ? Math.min(EUTECTIC[1], salt / (salt + liquid)) : 0;
 }
 
 export const MOLAR_HEAT = GASES.map((gas) => MOLAR[gas][0]);
@@ -2048,7 +2022,7 @@ function brimOf(lying: Lying[], upper: Lying | null, groups: number[][]): number
     }
     const edge = groups[reached - 1];
     const heat = edge.reduce((sum, band) => sum + steady[band], 0) / edge.length;
-    if (vaporOf(each.gas, heat) >= TRIPLE_AIR) {
+    if (vaporOf(each.gas, heat) >= BRIM_VAPOR) {
       warmest = Math.max(warmest, heat);
     }
   }
@@ -2145,7 +2119,7 @@ function banded(
   const { sky } = place;
   const { count } = shape;
   const air = climate.air;
-  const thick = air >= TRIPLE_AIR;
+  const thick = air >= THICK_AIR;
   const mean = climate.heat;
   const light = place.host + place.lent + place.fall;
   const bright = climate.bright ?? BRIGHT_AIR;
@@ -2153,21 +2127,21 @@ function banded(
   const steam = ((climate.gases[WATER] ?? 0) * air * area) / given.pull;
   const liquid = fallenOf(place.water, steam);
   const deck = given.deck ?? 0;
-  const wettable = thick && light < boilsAt(given) && mean < CRITICAL;
-  const sea = wettable ? coverOf(liquid, place.mass, place.radius, place.rise) : 0;
+  const sea =
+    light < boilsAt(given) ? seaLaid(climate, liquid, place.mass, place.radius, place.rise) : 0;
   const land = 1 - sea;
-  const boiling = sea > 0 ? waterBoiling(air) : Number.POSITIVE_INFINITY;
+  const salt = saltinessOf(place.salt, liquid);
+  const melting = freezingOf(salt);
+  const boiling = sea > 0 ? waterBoiling(air / activityOf(salt)) : Number.POSITIVE_INFINITY;
   const shut = !thick && given.iced !== undefined;
   const icy = place.water >= ICY_SHARE * place.mass;
   const capping = !thick && !shut && liquid > 0 && !icy;
   const snowy =
     sea > 0 || (!thick && !capping && coverOf(place.water, place.mass, place.radius) > 0);
-  const salt = saltinessOf(place.salt, liquid);
-  const melting = freezingOf(salt);
   const year = Math.max(sky.year, 1);
   const turn = (2 * Math.PI) / year;
   const ground = ROCK_STORE * Math.sqrt((ROCK_CREEP * year) / Math.PI);
-  const airStore = thick ? (airHeatOf(climate.gases) * air) / given.pull : 0;
+  const airStore = (airHeatOf(climate.gases) * air) / given.pull;
   const landStore = airStore + ground;
   const depth = sea > 0 ? liquid / (1000 * sea * area) : 0;
   const seaStore = airStore + WATER_STORE * Math.min(SEA_DEPTH, depth);
@@ -2187,9 +2161,7 @@ function banded(
   }
   zenith = lit > 0 ? zenith / lit : 0;
   const over =
-    thick && sea > 0
-      ? Math.max(0, BRIGHT_AIR + deck - bright) * openOf(frost.sea, frost.cover, annual)
-      : 0;
+    sea > 0 ? Math.max(0, BRIGHT_AIR + deck - bright) * openOf(frost.sea, frost.cover, annual) : 0;
   let under = 0;
   for (let band = 0; band < BANDS; band++) {
     under += annual[band] * shape.mean[band];
@@ -2587,9 +2559,7 @@ function banded(
     };
   }
   const decked =
-    thick && sea > 0
-      ? Math.max(0, BRIGHT_AIR + deck - bright) * openOf(seaIce, seaCover, annualLight)
-      : 0;
+    sea > 0 ? Math.max(0, BRIGHT_AIR + deck - bright) * openOf(seaIce, seaCover, annualLight) : 0;
   return {
     bands: {
       open,
@@ -2856,21 +2826,21 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: b
     lightAt(given.glow, given.distance) < boilsAt(given);
   if (shut && before.shut === true && !given.frozen && water > sheetMost(mass, radius)) {
     const still = solvedOf({ ...given, iced }, place, before, rained);
-    if (still.climate.air < TRIPLE_AIR && still.frozen) {
+    if (still.climate.air < THICK_AIR && still.frozen) {
       return still;
     }
   }
   const found = solvedOf(given, place, before, rained);
   const dry = sumOf(given.stock) - given.stock[WATER];
-  if (!found.covering && !(shut && !found.frozen && dry < TRIPLE_AIR)) {
+  if (!found.covering && !(shut && !found.frozen && dry < THICK_AIR)) {
     return found;
   }
   const over = solvedOf({ ...given, iced, cold: found.cold }, place, before, rained);
-  if (over.climate.air < TRIPLE_AIR) {
+  if (over.climate.air < THICK_AIR) {
     return over.frozen ? over : found;
   }
   const aloft = solvedOf({ ...given, cold: over.cold }, place, before, rained);
-  return aloft.climate.air < TRIPLE_AIR ? found : aloft;
+  return aloft.climate.air < THICK_AIR ? found : aloft;
 }
 
 function solvedOf(
@@ -2893,6 +2863,7 @@ function solvedOf(
       const climate = climateOf({
         ...given,
         ...(place.flow === undefined ? {} : { flow: place.flow }),
+        salt: saltinessOf(place.salt, place.water),
         rise: at,
         rimed,
         shine: shineOf(frost.rime),
@@ -2912,7 +2883,7 @@ function solvedOf(
       const read = banded(climate, given, place, frost, shape, side, exempt, rained, cold, again);
       if (read !== null) {
         cold = turn >= COLD_TURNS || boxed(between) ? cold : found;
-        const thin = climate.air < TRIPLE_AIR;
+        const thin = climate.air < THICK_AIR;
         const used = thin ? rimed : at;
         const miss = (exempt || thin ? read.rimed : read.rise) - used;
         return { at: used, climate, read, miss, cold };

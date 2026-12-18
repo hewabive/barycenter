@@ -11,7 +11,8 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 ### T1 Pressure (`climateOf`)
 
 - The sum of what stays in the air, each gas pressing with the weight of its column. A gas counted by its share of the molecules weighs that share times its weight over that of the air: the 278 parts in a million of carbon dioxide of the Earth before industry (Forster and others 2021) are 4.2·10^-4 bar of its air.
-- Under 1 Pa (`TRACE_AIR`) of all its gases a body has no air. Over 10 mbar (`TRIPLE_AIR`) it counts as thick, at or under it as thin (`albedo.md` L1).
+- Under 1 Pa (`TRACE_AIR`) of all its gases a body has no air. Over 10 mbar (`THICK_AIR`) its climate is read as thick, at or under it as thin (chosen for play). Thick, its water lies as a sea in its basins, frozen or open (`sea.md` S1), its bands share heat and rain (`band-year.md`), its ground sends back 0.3 (`albedo.md` L1), its frost shines as a black body (T2) and a frozen sea keeps its air moist (`vapor.md`). Thin, its water lies as ice where it gathers (`ice.md`) and each band keeps its own balance.
+- No published work read puts a change at 10 mbar. Liquid water holds between the freezing of its brine and its boiling at the pressure of the air (Haberle and others 2001; Rivera-Valentín and others 2020, read in the preprint), a window that shuts at the triple point of the brine, 6.11 mbar for pure water (Haberle and others 2001) and 519 Pa for a sea of 35 g/kg (derived here from `sea.md` S6). Near it water at 0 °C loses 530 W/m² to evaporation under 10 mbar (Ingersoll 1970, table 1) and freezes over before it sublimes (Hecht 2002). Ice that never melts is not touched by it.
 
 ### T2 Balance (`reckonedClimate`, `bareClimate`)
 

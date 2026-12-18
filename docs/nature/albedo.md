@@ -10,7 +10,7 @@ Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`; gate `solar`, `ven
 
 ### L1 Ground and thin air
 
-- Under thick air (over 10 mbar, `TRIPLE_AIR`) 0.3 (`BRIGHT_AIR`), under thin air 0.25 (`BRIGHT_DUST`) from its dust, with none 0.12 (`BRIGHT_ROCK`) from bare rock, as the Earth, Mars and the Moon do (a check against them), the Earth with its ice, which its bands add or take away (`bands.md`, `ice.md`). A frozen body, with over 0.1 (`ICY_SHARE`) of its mass ice and far enough from its star (`frozen` in `shaped.ts`), sends back 0.55 (`BRIGHT_ICE`; unchecked) under thin air or none.
+- Under thick air (over 10 mbar, `THICK_AIR`; chosen for play, `warmth.md` T1) 0.3 (`BRIGHT_AIR`), under thin air 0.25 (`BRIGHT_DUST`) from its dust, with none 0.12 (`BRIGHT_ROCK`) from bare rock, as the Earth, Mars and the Moon do (a check against them), the Earth with its ice, which its bands add or take away (`bands.md`, `ice.md`). A frozen body, with over 0.1 (`ICY_SHARE`) of its mass ice and far enough from its star (`frozen` in `shaped.ts`), sends back 0.55 (`BRIGHT_ICE`; unchecked) under thin air or none.
 - Frost of gases on the ground adds to it (`frost.md`). At most 0.95 (`BRIGHT_MOST`) is sent back, a cap that acts on the sum with frost (unchecked).
 
 ### L2 Depth of an air (`SCATTERING`)
@@ -48,7 +48,7 @@ Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`; gate `solar`, `ven
 ### L8 Light that oxygen takes in (`oxygenTaken`, `OXYGEN_TAKEN`)
 
 - Oxygen takes in light as its molecules collide, from 0.34 to 1.4 µm (HITRAN sets of 2024, Karman and others 2019): at most 0.456 of what a black body as hot as the star sends out there, 0.175 of all its light at 2500 K, 0.274 at 3400 and 0.364 for a Sun, times x^1.4/(1 + x^1.4), x being its pressure over 3.6 bar, its pressure counted times the root of the pull of the Earth over that of the body (fitted here to the light a column of oxygen over a ground of 0.3 takes in from 2500 to 7000 K and 0.2 to 100 bar, within 0.006 of the most and 0.019 along the pressure). Its lines are left out.
-- What it takes beyond the 0.21 bar of the Earth (chosen for play, as the 0.3 holds that) is not sent back. It warms the air and not the ground, but over open water (`greenhouse.md` H7). What dry ground sends back is times one less that share; a sea keeps the 0.3 of its cloud and ground, so there it is taken only from what the air scatters; under steam that has run away it is taken as far as what lies under is seen through the steam (L7; chosen for play). Only thick air has it.
+- What it takes beyond the 0.21 bar of the Earth (chosen for play, as the 0.3 holds that) is not sent back. It warms the air and not the ground, but over open water (`greenhouse.md` H7). What dry ground sends back is times one less that share; a sea keeps the 0.3 of its cloud and ground, so there it is taken only from what the air scatters; under steam that has run away it is taken as far as what lies under is seen through the steam (L7; chosen for play). Thin air holds far too little oxygen to take any.
 
 ## How close is close enough
 

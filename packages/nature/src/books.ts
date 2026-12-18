@@ -12,6 +12,7 @@ export interface Trap {
   sunk: number;
   coldAt: number;
   washing: Wash | null;
+  sinking: Wash | null;
 }
 
 interface Standing {

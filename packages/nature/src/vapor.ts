@@ -10,6 +10,10 @@ const LATENT_HEAT = 33.91;
 export const ICE_VAPOR = [9.550426, 5723.265, 3.53068, 0.00728332];
 export const WATER_TRIPLE: [heat: number, pressure: number] = [273.16, 611.657];
 export const WATER_CRITICAL: [heat: number, pressure: number] = [647.096, 22.064e6];
+export const FREEZING = 273.15;
+const LIQUIDUS = [-18.7, -0.519, -0.00535];
+const EUTECTIC = [236.95, 0.2506];
+const FUSION = 722.7;
 const WARM_VAPOR = [
   [-7.85951783, 1],
   [1.84408259, 1.5],
@@ -91,4 +95,36 @@ export function waterBoiling(pressure: number): number {
     }
   }
   return (low + high) / 2;
+}
+
+export function freezingOf(salt: number): number {
+  const grams = 1000 * salt;
+  if (grams <= 0) {
+    return FREEZING;
+  }
+  if (salt >= EUTECTIC[1]) {
+    return EUTECTIC[0];
+  }
+  const first = LIQUIDUS[0];
+  const second = LIQUIDUS[1];
+  const third = LIQUIDUS[2];
+  let below = grams / first;
+  for (let step = 0; step < 30; step++) {
+    const value = first * below + second * Real.pow(below, 2) + third * Real.pow(below, 3) - grams;
+    const slope = first + 2 * second * below + 3 * third * Real.pow(below, 2);
+    const change = value / slope;
+    below -= change;
+    if (Math.abs(change) < 1e-9) {
+      break;
+    }
+  }
+  return Math.max(EUTECTIC[0], FREEZING + below);
+}
+
+export function activityOf(salt: number): number {
+  return Real.exp(-FUSION * (1 / freezingOf(salt) - 1 / FREEZING));
+}
+
+export function saltinessOf(salt: number, liquid: number): number {
+  return liquid > 0 && salt > 0 ? Math.min(EUTECTIC[1], salt / (salt + liquid)) : 0;
 }
