@@ -1,5 +1,5 @@
 import { crossingShare } from "./disks.ts";
-import { DARK, hardOf, joined, shiningGlare } from "./glare.ts";
+import { DARK, hardOf, joined, shiningGlare, windOf } from "./glare.ts";
 import { radiusOf } from "./interior.ts";
 import { lifeIn, stagesIn } from "./metals.ts";
 import {
@@ -79,7 +79,7 @@ export function shineOf(
     if (kept.size >= SHINES_KEPT) {
       kept.clear();
     }
-    const sum = { glow: 0, mass: 0, heat: 0, hue: 0, hard: 0 };
+    const sum = { glow: 0, mass: 0, heat: 0, hue: 0, hard: 0, wind: 0 };
     const parts: (() => Ultraviolet)[] = [];
     const feeding = fed(time);
     for (const star of stars) {
@@ -97,6 +97,7 @@ export function shineOf(
         sum.heat = Math.max(sum.heat, heat);
         sum.hue += glow * heat;
         sum.hard += hardOf(born, time, glow, star.luck, null, 0, undefined, feeding);
+        sum.wind += windOf(born, time, glow, star.luck, null, 0, undefined, feeding);
         parts.push(() => shiningGlare(born, time, glow, star.luck, null, 0, undefined, feeding));
         continue;
       }
@@ -110,6 +111,7 @@ export function shineOf(
       sum.heat = Math.max(sum.heat, heat);
       sum.hue += life.glow * heat;
       sum.hard += hardOf(born, time, life.glow, star.luck, tied, metals, own, feeding);
+      sum.wind += windOf(born, time, life.glow, star.luck, tied, metals, own, feeding);
       parts.push(() => shiningGlare(born, time, life.glow, star.luck, tied, metals, own, feeding));
     }
     let light: Ultraviolet | null = null;

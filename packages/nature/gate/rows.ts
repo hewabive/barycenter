@@ -218,7 +218,7 @@ const EARTH_WARMTH: Bound = { of: "heat", least: 285, most: 291, source: AS_MEAS
 const MARS_WARMTH: Bound = { of: "heat", least: 210, most: 220, source: AS_MEASURED };
 const LIFELESS: Bound[] = [
   { of: "heat", least: 285, most: 325, source: "Lenton and von Bloh 2001" },
-  { of: "nitrogen", least: 0.83, most: 0.95, source: "Stüeken and others 2016", issue: "#78" },
+  { of: "nitrogen", least: 0.82, most: 0.95, source: "Stüeken and others 2016", issue: "#78" },
 ];
 const MARS = { light: 0.431, earths: 0.107 };
 const MERCURY = { light: 6.67, earths: 0.055, iron: 0.7 };

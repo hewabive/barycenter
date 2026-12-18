@@ -1,5 +1,5 @@
 {
-  "head": "62a9b8d2697a9fdd",
+  "head": "bd5313ab1b54357f",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -205,7 +205,7 @@
       [34, "Sudoon"],
       [34, "Olran"]
     ],
-    "thawedLate": [[151, "Vinox"], [427, "Olth"], [586, "Talith"]],
+    "thawedLate": [[151, "Vinox"], [382, "Vidoth"], [427, "Olth"], [586, "Talith"]],
     "frozenAtLeast": [[130, "Rishax"], [151, "Vinox"]],
     "carbonBooked": [[2, "Zenois"], [3, "Artua"]]
   }

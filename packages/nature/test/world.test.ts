@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zonedClimate } from "../src/bands.ts";
 import { GROWN_MOST } from "../src/disks.ts";
-import { hardOf, starSent } from "../src/glare.ts";
+import { hardOf, starSent, windOf } from "../src/glare.ts";
 import {
   ASTRONOMICAL_UNIT,
   centreOf,
@@ -41,6 +41,7 @@ import {
   rocheOf,
   seenRadius,
   starSpan,
+  wornBetween,
   YEAR,
   yearOf,
 } from "../src/physics.ts";
@@ -568,6 +569,35 @@ test("the hard light takes the heavy air of the rocky planets of red dwarfs and 
     rate(60) > 48 && rate(60) < 1.8e6,
     `${rate(60)} kg/s at 60 times the hard light of now`,
   );
+});
+
+test("the wind of the Sun wears from Mars the air it meets and from Venus less", () => {
+  const now = 4.567 * GIGAYEAR;
+  const wind = (time: number) => windOf(SUN_MASS, time, lifeOf(SUN_MASS, time).glow);
+  const mars = { mass: 0.107 * EARTH_MASS, radius: 0.532 * EARTH_RADIUS, orbit: 1.524 };
+  const venus = { mass: 0.815 * EARTH_MASS, radius: 0.949 * EARTH_RADIUS, orbit: 0.723 };
+  const worn = (planet: typeof mars, from: number, to: number) =>
+    wornBetween(wind, from, to, planet.orbit * ASTRONOMICAL_UNIT, planet);
+  const met = (planet: typeof mars) =>
+    (wind(now) * planet.radius ** 2) / (4 * (planet.orbit * ASTRONOMICAL_UNIT) ** 2);
+  const span = 1e6 * YEAR;
+  const grams = (planet: typeof mars) => (1000 * worn(planet, now - span, now)) / span;
+  assert.ok(grams(mars) > 40 && grams(mars) < 640, `Mars loses ${grams(mars)} g/s`);
+  assert.ok(grams(venus) > 37 && grams(venus) < 600, `Venus loses ${grams(venus)} g/s`);
+  const kept = (planet: typeof mars) => grams(planet) / (1000 * met(planet));
+  const ratio = kept(venus) / kept(mars);
+  assert.ok(
+    ratio > 0.035 && ratio < 0.14,
+    `Venus loses ${ratio} of what Mars does of the wind met`,
+  );
+  const steps = 16;
+  let sum = 0;
+  for (let step = 0; step < steps; step++) {
+    const at = (part: number) => 0.767 * GIGAYEAR * (now / (0.767 * GIGAYEAR)) ** part;
+    sum += worn(mars, at(step / steps), at((step + 1) / steps));
+  }
+  const millibar = (1000 * sum * columnOf(mars.mass, mars.radius)) / mars.mass / EARTH_AIR;
+  assert.ok(millibar > 1 && millibar < 600, `Mars loses ${millibar} mbar since 3.8 billion years`);
 });
 
 let taken: Promise<Taken[]> | null = null;

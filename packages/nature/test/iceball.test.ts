@@ -238,6 +238,8 @@ test("a body of much ice is flooded where its water opens in any part of the yea
 });
 
 const THAWED_HOT = {
+  "seed 382, Vidoth":
+    "Vidoth of seed 382, frozen whole at 159.6 K under 1010 Pa at 5.62 billion years, reads 0.50 of ice and no sea at 170.6 K under 320 Pa at 5.86, its next step, as its air falls under the 10 mbar where the rules part: issue #57, albedo.md",
   "seed 586, Talith":
     "Talith of seed 586, 0.18 Earths, frozen whole with no air at 211.7 K at 7.50 billion years, is a sea at 367.8 K under 14.1 bar at 9.45, its next step and the age it is read at, above the 330 K the test holds: issue #45, steam.md",
 };

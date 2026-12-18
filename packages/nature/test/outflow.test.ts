@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hardOf } from "../src/glare.ts";
+import { hardOf, windOf } from "../src/glare.ts";
 import { type Drained, drainedOf, flowOf, type Mixed, outflowOf, UNMIXED } from "../src/outflow.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -237,6 +237,7 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
       heat: 3400,
       hue: 3400,
       hard: hardOf(born, time, glow),
+      wind: windOf(born, time, glow),
       ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
     };
   };

@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 627d64a6fa64592e and `packages/nature/gate/rows.ts` db4ae56719ccbc37, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 1fc11f4bd742ff1f and `packages/nature/gate/rows.ts` 828cd648c1c12c66, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -92,9 +92,9 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.02 | 0.592 | 0.0554 | 0 | heat 285 to 291 K (docs/nature, as the Solar System is measured); air 0.9 to 1.1 bar (docs/nature, as the Solar System is measured) |
-| Earth lifeless | sea world | 289.7 | 0.853 | 0.831 | 0.000312 | 0 | 0.0215 | 0.598 | 0.0335 | 0.000014 | heat 285 to 325 K (Lenton and von Bloh 2001); nitrogen 0.83 to 0.95 bar (Stüeken and others 2016, #78) |
-| Mars 0.07 oceans | desert world | 217 | 0.00999 | 0.0000204 | 0.00997 | 0 | 0 | 0 | 0.0823 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
-| Mars 0.3 oceans | desert world | 217 | 0.01 | 0.0000761 | 0.00992 | 0 | 0 | 0 | 0.26 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
+| Earth lifeless | sea world | 289.7 | 0.853 | 0.831 | 0.000312 | 0 | 0.0215 | 0.598 | 0.0335 | 0.000014 | heat 285 to 325 K (Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
+| Mars 0.07 oceans | desert world | 216.1 | 0.00781 | 0.00000909 | 0.0078 | 0 | 0 | 0 | 0.0823 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
+| Mars 0.3 oceans | desert world | 216.5 | 0.00879 | 0.0000376 | 0.00875 | 0 | 0 | 0 | 0.26 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (docs/nature, as the Solar System is measured) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
 | Moon 0.0001 | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (docs/nature, as the Solar System is measured) |
@@ -151,11 +151,11 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Hal 0.1 | steam world | 2658 | 18800 | 0.418 | 0.0152 | 0.000189 | 18800 | 0 | 0 | 0 |  |
 | Moliis | steam world | 1973 | 18400 | 1.13 | 0.0142 | 4700 | 13700 | 0 | 0 | 0 |  |
 | Nomion | steam world | 1993 | 54100 | 1.53 | 0.028 | 8500 | 45600 | 0 | 0 | 0 |  |
-| Vivem | veiled world | 1564 | 8500 | 0.331 | 56.4 | 4300 | 4150 | 0 | 0 | 0 |  |
+| Vivem | veiled world | 1564 | 8490 | 0.238 | 56.4 | 4290 | 4150 | 0 | 0 | 0 |  |
 | Elves | living world | 351.9 | 6.51 | 3.31 | 2.68 | 0 | 0.517 | 1 | 0 | 0.00155 |  |
 | Hashal | veiled world | 2055 | 134000 | 24.1 | 1620 | 100000 | 32700 | 0 | 0 | 0 |  |
 | Rimith | living world | 254.5 | 1.48 | 0.459 | 1.02 | 0 | 0.00292 | 0.222 | 0.778 | 0.000201 |  |
-| Nomir | snowball world | 151.3 | 0.0198 | 0.0198 | 0 | 0 | 0 | 0 | 1 | 0.0000149 |  |
+| Nomir | ice world | 159.5 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Hadoon | ice world | 207.9 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
 | Suis | living world | 327.7 | 5.04 | 1.07 | 3.76 | 0 | 0.217 | 1 | 0 | 0.000486 |  |
 | Arras | ice world | 225.6 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -170,7 +170,7 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | R0 Venus | veiled world | 758.2 | 329 | 1.03 | 80.2 | 248 | 0 | 0 | 0 | 0 |  |
 | R0 Earth | sea world | 290.7 | 0.999 | 0.976 | 0.000386 | 0 | 0.0228 | 0.661 | 0.0626 | 0.0000165 |  |
 | R0 Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Mars | desert world | 215.5 | 0.00593 | 0.0000148 | 0.00592 | 0 | 0 | 0 | 0.111 | 0 |  |
+| R0 Mars | barren world | 213.1 | 0.00286 | 0.00000181 | 0.00286 | 0 | 0 | 0 | 0.111 | 0 |  |
 | R0 Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -188,7 +188,7 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | tuned Venus | veiled world | 758.2 | 329 | 1.03 | 80.2 | 248 | 0 | 0 | 0 | 0 |  |
 | tuned Earth | sea world | 289.9 | 0.861 | 0.839 | 0.000344 | 0 | 0.0218 | 0.599 | 0.0624 | 0.0000141 |  |
 | tuned Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Mars | desert world | 215.5 | 0.00593 | 0.0000148 | 0.00592 | 0 | 0 | 0 | 0.111 | 0 |  |
+| tuned Mars | barren world | 213.1 | 0.00286 | 0.00000181 | 0.00286 | 0 | 0 | 0 | 0.111 | 0 |  |
 | tuned Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 7915a74183925822ee2ce79f50512e51a9adfc7f7bc283aad9759000af94f4d4 |
-| with ages and stars | a56df91a796df7a79b56a18a5cee7387afb2311c486998d8ef6ba1ffd9b5b483 |
+| sketches | b91473a56501633ed15ec2926d9441c5c6e651bf51664f43604d6df2c8bad199 |
+| with ages and stars | 9e85cad751d152da006287bfda72c04319e6d72593b908895fa583319fb4e68b |
 | solar runs | e892bf45495567b43705c527e12aed2a1b7701ca4210043736f93ca5bbfd0cee |

@@ -9,6 +9,7 @@ import {
   STAR_LEAST,
   SUN_GLOW,
   SUN_MASS,
+  SUN_RADIUS,
   sentAfter,
   starDawn,
   starHeat,
@@ -42,6 +43,8 @@ const BANDS = [
 const DIMMED_HEAT = [7200, 5772, 3400];
 export const FLARE_ENERGIES = [1e25, 1e27];
 const FLARES = [4.5 / YEAR, 1e27, 0.2, 2, 0.95];
+const WIND = [(2e-14 * SUN_MASS) / YEAR, 0.77];
+const SUN_SWIRL = 2;
 
 export interface Glare extends Ultraviolet {
   rossby: number;
@@ -170,6 +173,23 @@ function litOf(born: number, time: number, glow: number, metals: number): number
   return time > spanIn(born, metals) ? Math.min(glow, mainIn(born, metals, time).glow) : glow;
 }
 
+function xrayOf(
+  born: number,
+  time: number,
+  luck: number,
+  tied: number | null,
+  metals: number,
+  own: Life,
+  fed: boolean,
+): number {
+  if (own.spent > 0 || !burning(own)) {
+    return 0;
+  }
+  const day = tied ?? turnOf(born, time, own, luck, metals);
+  const rossby = activeRossby(own.mass, starHeat(own.glow, own.radius), day);
+  return Math.max(coronaShare(rossby, fed), settlingShare(born, time)) * own.glow;
+}
+
 export function hardOf(
   born: number,
   time: number,
@@ -180,13 +200,29 @@ export function hardOf(
   own = lifeIn(Math.max(born, STAR_LEAST), metals, time),
   fed = false,
 ): number {
-  if (own.spent > 0 || !burning(own)) {
-    return 0;
-  }
-  const day = tied ?? turnOf(born, time, own, luck, metals);
-  const rossby = activeRossby(own.mass, starHeat(own.glow, own.radius), day);
-  const xray = Math.max(coronaShare(rossby, fed), settlingShare(born, time)) * own.glow;
-  return (hardFrom(xray, own.radius) * litOf(born, time, glow, metals)) / own.glow;
+  const xray = xrayOf(born, time, luck, tied, metals, own, fed);
+  return xray > 0 ? (hardFrom(xray, own.radius) * litOf(born, time, glow, metals)) / own.glow : 0;
+}
+
+export function windFrom(xray: number, radius: number): number {
+  const [loss, power] = WIND;
+  const wide = Real.pow(radius / SUN_RADIUS, 2);
+  const lit = xray / (xrayShare(SUN_SWIRL) * SUN_GLOW * wide);
+  return lit > 0 ? loss * wide * Real.pow(lit, power) : 0;
+}
+
+export function windOf(
+  born: number,
+  time: number,
+  glow: number,
+  luck = 0.5,
+  tied: number | null = null,
+  metals = 0,
+  own = lifeIn(Math.max(born, STAR_LEAST), metals, time),
+  fed = false,
+): number {
+  const xray = xrayOf(born, time, luck, tied, metals, own, fed);
+  return xray > 0 ? (windFrom(xray, own.radius) * litOf(born, time, glow, metals)) / own.glow : 0;
 }
 
 export function shiningGlare(

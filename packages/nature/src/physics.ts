@@ -291,6 +291,7 @@ const SHORE_POWER = 4;
 const SHORE_STEEP = 4;
 const SHORE_COOLED = 6.5;
 const SHORE_COOLING = [1e-3, 1];
+const WORN_ESCAPE = 5.03e3;
 const RUNAWAY_AIR = 1e5;
 const RUNAWAY_LIGHT = 4 * 400;
 const RUNAWAY_DECADE = 4 * 50;
@@ -1404,6 +1405,24 @@ export function fledBetween(
   const middle = Math.sqrt(from * to);
   const dose = (Real.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
   return liftable(body.mass, body.radius, dose);
+}
+
+export function wornBetween(
+  wind: (time: number) => number,
+  from: number,
+  to: number,
+  distance: number,
+  body: { mass: number; radius: number },
+): number {
+  if (!(to > from) || !(from > 0)) {
+    return 0;
+  }
+  const met = Real.pow(body.radius, 2) / (4 * Real.pow(distance, 2));
+  const share = Math.min(1, Real.pow(WORN_ESCAPE / escapeOf(body.mass, body.radius), SHORE_POWER));
+  const driven = (time: number) => wind(time) * time;
+  const middle = Math.sqrt(from * to);
+  const blown = (Real.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
+  return met * share * blown;
 }
 
 export function cooledOf(stock: number[]): number {

@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 8f9fa07e9155c2a5, by the rows of `packages/nature/census` 46067ba0a98e65e8: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 03ac56f09683d147, by the rows of `packages/nature/census` 46067ba0a98e65e8: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -17,7 +17,7 @@ Made by `pnpm census` from `packages/nature/src` 8f9fa07e9155c2a5, by the rows o
 | `sea-f` | 28 | 383 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
 | `sea-hotter` | 15 | 383 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `frozen-sea` | 1 | 20 241 `solid` | Solid bodies whose class is frozen sea world. |
-| `snowball` | 198 | 20 241 `solid` | Solid bodies whose class is snowball world. |
+| `snowball` | 196 | 20 241 `solid` | Solid bodies whose class is snowball world. |
 | `steam` | 2 115 | 20 241 `solid` | Solid bodies whose class is steam world, steam body or steam lump. |
 | `steam-m` | 875 | 2 115 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
 | `steam-k` | 469 | 2 115 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
@@ -29,29 +29,29 @@ Made by `pnpm census` from `packages/nature/src` 8f9fa07e9155c2a5, by the rows o
 | `steam-unwalked` | 1 760 | 2 087 `steam-bar` | Those whose climate is not followed through a past. |
 | `veiled` | 428 | 20 241 `solid` | Solid bodies whose class is veiled world. |
 | `lava` | 604 | 20 241 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
-| `ice` | 9 244 | 20 241 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
-| `desert` | 397 | 20 241 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
-| `barren` | 6 871 | 20 241 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
+| `ice` | 9 246 | 20 241 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
+| `desert` | 386 | 20 241 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
+| `barren` | 6 882 | 20 241 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
 | `molten-some` | 2 652 | 20 241 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
 | `molten-half` | 2 017 | 20 241 `solid` | Solid bodies with half of their ground molten or more. |
 | `oxygen-0.2` | 132 | 20 241 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
 | `oxygen-1` | 121 | 20 241 `solid` | Solid bodies under more than 1 bar of oxygen. |
-| `oxygen-10` | 113 | 20 241 `solid` | Solid bodies under more than 10 bar of oxygen. |
-| `oxygen-100` | 98 | 20 241 `solid` | Solid bodies under more than 100 bar of oxygen. |
+| `oxygen-10` | 112 | 20 241 `solid` | Solid bodies under more than 10 bar of oxygen. |
+| `oxygen-100` | 97 | 20 241 `solid` | Solid bodies under more than 100 bar of oxygen. |
 | `oxygen-1000` | 71 | 20 241 `solid` | Solid bodies under more than 1000 bar of oxygen. |
 | `oxygen-10000` | 16 | 20 241 `solid` | Solid bodies under more than 10000 bar of oxygen. |
 | `oxygen-0.2-sea` | 0 | 132 `oxygen-0.2` | Those that are in `sea`. |
-| `methane-1` | 342 | 20 241 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
-| `methane-10` | 320 | 20 241 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
+| `methane-1` | 333 | 20 241 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
+| `methane-10` | 313 | 20 241 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
 | `dioxide-0.1` | 1 479 | 20 241 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
-| `thin` | 15 188 | 20 241 `solid` | Solid bodies under less than 10 mbar of air. |
-| `thin-100m` | 7 822 | 15 188 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-100m-iced` | 7 740 | 7 822 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
-| `thin-100m-warm` | 21 | 7 822 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-1km` | 7 772 | 15 188 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-1km-iced` | 7 733 | 7 772 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-1km-warm` | 5 | 7 772 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-10km` | 7 123 | 15 188 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin` | 15 197 | 20 241 `solid` | Solid bodies under less than 10 mbar of air. |
+| `thin-100m` | 7 824 | 15 197 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-100m-iced` | 7 740 | 7 824 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
+| `thin-100m-warm` | 21 | 7 824 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-1km` | 7 774 | 15 197 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-1km-iced` | 7 733 | 7 774 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-1km-warm` | 5 | 7 774 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-10km` | 7 123 | 15 197 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
 | `thin-10km-iced` | 7 117 | 7 123 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
 | `thin-10km-warm` | 0 | 7 123 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `walked` | 4 247 | 20 241 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
@@ -76,10 +76,10 @@ Made by `pnpm census` from `packages/nature/src` 8f9fa07e9155c2a5, by the rows o
 | `living-oxygen` | 0 | 34 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
 | `living-oxygenic` | 5 | 34 `living` | Those whose life makes oxygen at their age. |
 | `living-oxygenic-risen` | 0 | 5 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
-| `living-ever` | 55 | 20 241 `solid` | Solid bodies in which life began at least once. |
-| `living-again` | 18 | 55 `living-ever` | Those in which it began again after an end. |
-| `living-ended-dry` | 16 | 55 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
-| `living-ended-hot` | 4 | 55 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
+| `living-ever` | 54 | 20 241 `solid` | Solid bodies in which life began at least once. |
+| `living-again` | 18 | 54 `living-ever` | Those in which it began again after an end. |
+| `living-ended-dry` | 15 | 54 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
+| `living-ended-hot` | 4 | 54 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
 | `window` | 138 | 20 241 `solid` | Solid bodies whose window to life was ever open, by the surface or by vents. |
 | `window-surface` | 0 | 138 `window` | Those open by the surface alone. |
 | `window-vents` | 127 | 138 `window` | Those open by vents alone. |

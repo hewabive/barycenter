@@ -32,7 +32,7 @@ In `nitrogen.test.ts`, by the start of its test's name:
 - "nitrogen comes with carbon": 41.5 to 42.5 kg of carbon for each of nitrogen.
 - "a magma ocean as oxidized": with 2 airs of nitrogen 0.08 to 0.15 of an air kept in the rock of an Earth, where Kurokawa and others (2022) find about 0.1; over 0.4 of it in a reduced one; nothing made or lost to 10^-9.
 
-Gate `solar` "Earth lifeless" ([sheet](../generated/gate.md)): 0.84 to 0.95 bar of nitrogen, held at 0.83 by issue #78, the 1.08 to 1.22 times its first air that a planet with plates and no life holds after 4.5 billion years when that air is the Earth's (Stüeken and others 2016, section 3.2.1 and figure A7, the low end with the metamorphism of continents five times faster or slower), times the 0.78 bar of the Earth. Of Venus (E14), of the mantle of the Earth, of bodies that freeze reduced: none.
+Gate `solar` "Earth lifeless" ([sheet](../generated/gate.md)): 0.84 to 0.95 bar of nitrogen, held at 0.82 by issue #78, the 1.08 to 1.22 times its first air that a planet with plates and no life holds after 4.5 billion years when that air is the Earth's (Stüeken and others 2016, section 3.2.1 and figure A7, the low end with the metamorphism of continents five times faster or slower), times the 0.78 bar of the Earth. Of Venus (E14), of the mantle of the Earth, of bodies that freeze reduced: none.
 
 ## Known wrong
 

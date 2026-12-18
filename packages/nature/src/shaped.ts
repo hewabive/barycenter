@@ -128,6 +128,7 @@ import {
   TRIPLE_AIR,
   type Volatiles,
   WEIGHT_LIST,
+  wornBetween,
   yearOf,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
@@ -367,7 +368,7 @@ export function shaped(
   const frame = frameOf(lot, site, share, fed);
   const { detail, born, drawn, framing, grown, holdingAt, course, whole, record } = frame;
   const { light, glow, bare, worst, inner, fluid } = framing;
-  const { skyThen, swingThen, swinging, sky, grownAs, clearing, hard, litAt } = frame;
+  const { skyThen, swingThen, swinging, sky, grownAs, clearing, hard, wind, litAt } = frame;
   const { opening, past, cooled, bornFrost, airy, holding, water, frozenHeld } = frame;
   const { parts, fromBlend, decay, hue, hoarded, parted, freedShare, freezing } = frame;
   const trap: Trap = {
@@ -864,10 +865,14 @@ export function shaped(
       dragged[NITROGEN] += step.carried.nitrogen * pressed;
       dragged[DIOXIDE] += step.carried.carbon * pressed;
     }
+    let worn = 0;
+    for (const { escape: step } of steps) {
+      worn += wornBetween(wind, Math.max(step.from, clearing), step.to, step.distance, step);
+    }
     let last = { cooled: Number.NaN, lost: 0 };
     const lostAt = (cooled: number) => {
       if (cooled !== last.cooled) {
-        let lost = 0;
+        let lost = worn;
         for (const { escape: step } of steps) {
           const { mass: whole, radius, distance } = step;
           const from = Math.max(step.from, clearing);
