@@ -64,7 +64,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md)
 - [weathering](weathering.md): land and sea floor, where none weathers; evidence with carbon
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
-- [air-escape](air-escape.md): loss under hard light; [evidence](evidence/air-escape.md)
+- [air-escape](air-escape.md): loss under hard light, wind and atoms made hot by light; [evidence](evidence/air-escape.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
 - [serpentine](serpentine.md): the hydrogen of rock the sea serpentinizes; evidence with oxygen
 - [sulfur](sulfur.md): the sulfur of melt, pyrite and sulfate; evidence with oxygen
@@ -88,7 +88,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [band-year](band-year.md): the year of a band, the coldest band
 - [band-heat](band-heat.md): heat between bands, air of steam, checks
 - [held-bands](held-bands.md): bodies held by their star, their nights
-- [frost](frost.md): gas that lies on the ground, clathrate, its light, frost of a season
+- [frost](frost.md): gas that lies on the ground, clathrate, carbon dioxide held in dry ground, its light, frost of a season
 - [caps](caps.md): caps and glaciers, their spread, seas of other gases, checks
 - [ice](ice.md): frozen sea, snow, ice without air, its colour
 - [cloud-deck](cloud-deck.md): cloud under the star of a slow body

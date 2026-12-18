@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` ff28034c315cc047 and `packages/nature/gate/rows.ts` 828cd648c1c12c66, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` db7828b0ceacb175 and `packages/nature/gate/rows.ts` 828cd648c1c12c66, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -93,7 +93,7 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.0201 | 0.614 | 0.0404 | 0 | heat 285 to 291 K (docs/nature, as the Solar System is measured); air 0.9 to 1.1 bar (docs/nature, as the Solar System is measured) |
 | Earth lifeless | sea world | 289.3 | 0.85 | 0.828 | 0.000268 | 0 | 0.021 | 0.619 | 0.0251 | 0.0000139 | heat 285 to 325 K (Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
-| Mars 0.07 oceans | desert world | 217.3 | 0.029 | 0.0000222 | 0.029 | 0.00000538 | 0 | 0 | 0.082 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
+| Mars 0.07 oceans | barren world | 210.8 | 0.000907 | 0 | 0.000907 | 0 | 0 | 0 | 0.082 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
 | Mars 0.3 oceans | snowball world | 215.5 | 0.0000509 | 0.00000631 | 0 | 0 | 0.0000446 | 0 | 1 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (docs/nature, as the Solar System is measured) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
@@ -170,7 +170,7 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | R0 Venus | veiled world | 758.2 | 329 | 1.03 | 80.2 | 248 | 0 | 0 | 0 | 0 |  |
 | R0 Earth | sea world | 290.5 | 0.997 | 0.974 | 0.000351 | 0 | 0.0225 | 0.676 | 0.0517 | 0.0000165 |  |
 | R0 Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Mars | desert world | 214.6 | 0.015 | 0.0000158 | 0.015 | 0.00000924 | 0 | 0 | 0.11 | 0 |  |
+| R0 Mars | barren world | 210.6 | 0.000167 | 0 | 0.000167 | 0 | 0 | 0 | 0.11 | 0 |  |
 | R0 Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -188,7 +188,7 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | tuned Venus | veiled world | 758.2 | 329 | 1.03 | 80.2 | 248 | 0 | 0 | 0 | 0 |  |
 | tuned Earth | sea world | 289.6 | 0.859 | 0.837 | 0.000312 | 0 | 0.0214 | 0.619 | 0.0471 | 0.000014 |  |
 | tuned Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Mars | desert world | 214.6 | 0.015 | 0.0000158 | 0.015 | 0.00000924 | 0 | 0 | 0.11 | 0 |  |
+| tuned Mars | barren world | 210.6 | 0.000167 | 0 | 0.000167 | 0 | 0 | 0 | 0.11 | 0 |  |
 | tuned Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | ad6b7b56b2e2866a051c0f729b6cb490a7ebc440b0b01bc654ada4122031b76e |
-| with ages and stars | f11503a685f0d39eb0625ceec833fa7aad88278c3afbc9be07ef1e55ef482e52 |
+| sketches | 9a0efc08c7743191fac212a613cf7fb92086ddd1ad3b9fd21f3dea1ee870d651 |
+| with ages and stars | d908f876c44239f0b0c1324bfe48c7d3481124228df53b11eb396fa4494ffb37 |
 | solar runs | 0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596 |

@@ -19,6 +19,7 @@ import {
 } from "./bands.ts";
 import { audits, type Books, type Trap } from "./books.ts";
 import {
+  adsorbingOf,
   aloftOf,
   alteredOf,
   balancedOf,
@@ -50,6 +51,7 @@ import {
   weatheredOf,
 } from "./carbon.ts";
 import { frameOf } from "./frames.ts";
+import { SUN_IONIZING } from "./glare.ts";
 import {
   type Flows,
   type Ground,
@@ -91,6 +93,7 @@ import {
 } from "./oxygen.ts";
 import { HYDRATE_HELD } from "./phases.ts";
 import {
+  ADSORBED_POWER,
   aloftIn,
   BRIGHT_AIR,
   balanceHeat,
@@ -122,6 +125,7 @@ import {
   meltingAt,
   partialOf,
   READ_MOST,
+  recombinedBetween,
   steamedGround,
   steamTipping,
   sumOf,
@@ -385,6 +389,7 @@ export function shaped(
   const { detail, born, drawn, framing, grown, holdingAt, course, whole, record } = frame;
   const { light, glow, bare, worst, inner, fluid } = framing;
   const { skyThen, swingThen, swinging, sky, grownAs, clearing, hard, wind, litAt } = frame;
+  const ionized = (time: number) => frame.ionizing(time) / SUN_IONIZING;
   const { opening, past, cooled, bornFrost, airy, holding, water, frozenHeld } = frame;
   const { parts, fromBlend, decay, hue, hoarded, parted, freedShare, freezing } = frame;
   const trap: Trap = {
@@ -961,8 +966,14 @@ export function shaped(
       dragged[DIOXIDE] += step.carried.carbon * pressed;
     }
     let worn = 0;
+    const recombined = stock.map(() => 0);
     for (const { escape: step } of steps) {
-      worn += wornBetween(wind, Math.max(step.from, clearing), step.to, step.distance, step);
+      const from = Math.max(step.from, clearing);
+      worn += wornBetween(wind, from, step.to, step.distance, step);
+      const freed = recombinedBetween(ionized, from, step.to, step.distance, step);
+      for (let index = 0; index < freed.length; index++) {
+        recombined[index] += freed[index] * pressed;
+      }
     }
     let last = { cooled: Number.NaN, lost: 0 };
     const lostAt = (cooled: number) => {
@@ -980,7 +991,7 @@ export function shaped(
     };
     const aloftOf = (now: number[]) =>
       trap.cold === undefined ? now : aloftIn(now, trap.cold, trap.wet);
-    return fledApart(stock, { aloftOf, lostAt, dragged }, dissolved);
+    return fledApart(stock, { aloftOf, lostAt, dragged, recombined }, dissolved);
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
@@ -1159,9 +1170,18 @@ export function shaped(
       face,
     });
     const wettable = !closed && liquid > 0;
-    const partition = closed
-      ? closedPartitionOf(pooled, flows.crust, face, pull)
-      : partitionOf(pooled, last !== undefined && last.flooded > 0 && last.open <= 0, face, pull);
+    const adsorbing = last === undefined ? 0 : adsorbingOf(ground, pull, 1 - last.flooded);
+    const partition = {
+      ...(closed
+        ? closedPartitionOf(pooled, flows.crust, face, pull)
+        : partitionOf(
+            pooled,
+            last !== undefined && last.flooded > 0 && last.open <= 0,
+            face,
+            pull,
+          )),
+      bound: adsorbing * Real.pow(pressed(1), ADSORBED_POWER - 1),
+    };
     const step = shiftedFlows(flows, books.hoard.flows);
     const melt = carried.span > 0 ? step.melted / carried.span : 0;
     const lidded = !(step.renewed > 0);
@@ -1231,6 +1251,7 @@ export function shaped(
         total: pressed(free(left)),
         most: partition.most,
         held: pressed(partition.held),
+        bound: adsorbing,
       },
       giving: carried.span > 0 ? (carried.given + laid.back) / carried.span : 0,
       fled: leaving,

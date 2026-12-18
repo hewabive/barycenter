@@ -1,5 +1,5 @@
 import { CARBON_PER_WATER } from "./carbon.ts";
-import { hardOf, shiningGlare, starSent, windOf } from "./glare.ts";
+import { hardOf, ionizingOf, shiningGlare, starSent, windOf } from "./glare.ts";
 import { SULFUR_EARTH } from "./heat.ts";
 import { bornMarks, kindled } from "./kindling.ts";
 import { GAS_BEARING } from "./layout.ts";
@@ -96,6 +96,7 @@ function shining(mass: number, luck: number | undefined, clear: number): (time: 
       heat,
       hue: heat,
       hard: hardOf(mass, time, life.glow, luck, null, 0, undefined, time < clear),
+      ionizing: ionizingOf(mass, time, life.glow, luck, null, 0, undefined, time < clear),
       wind: windOf(mass, time, life.glow, luck, null, 0, undefined, time < clear),
       ultraviolet: () =>
         shiningGlare(mass, time, life.glow, luck, null, 0, undefined, time < clear),

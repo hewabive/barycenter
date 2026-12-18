@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { treeOf } from "../src/courses.ts";
-import { hardOf, shiningGlare, windOf } from "../src/glare.ts";
+import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
 import { glowingOf, moonsOf } from "../src/moons.ts";
@@ -54,6 +54,7 @@ const shine = (time: number) => {
     heat: starHeat(life.glow, life.radius),
     hue: SUN_HEAT,
     hard: hardOf(SUN_MASS, time, life.glow),
+    ionizing: ionizingOf(SUN_MASS, time, life.glow),
     wind: windOf(SUN_MASS, time, life.glow),
     ultraviolet: () => shiningGlare(SUN_MASS, time, life.glow),
   };

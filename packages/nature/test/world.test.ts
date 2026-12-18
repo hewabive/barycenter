@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zonedClimate } from "../src/bands.ts";
 import { GROWN_MOST } from "../src/disks.ts";
-import { hardOf, starSent, windOf } from "../src/glare.ts";
+import { hardOf, ionizingOf, SUN_IONIZING, starSent, windOf } from "../src/glare.ts";
 import {
   ASTRONOMICAL_UNIT,
   centreOf,
@@ -32,12 +32,14 @@ import {
   wrapped,
 } from "../src/index.ts";
 import {
+  DALTON,
   DAY,
   densityOf,
   fledBetween,
   hillOf,
   lifeOf,
   mainOf,
+  recombinedBetween,
   rocheOf,
   seenRadius,
   starSpan,
@@ -47,6 +49,7 @@ import {
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { lockOf } from "../src/tides.ts";
+import { GASES } from "../src/types.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { spread } from "./spread.ts";
 import { SEEDS, sharing, sketched, sketches, spent } from "./systems.ts";
@@ -600,6 +603,39 @@ test("the wind of the Sun wears from Mars the air it meets and from Venus less",
   }
   const millibar = (1000 * sum * columnOf(mars.mass, mars.radius)) / mars.mass / EARTH_AIR;
   assert.ok(millibar > 1 && millibar < 600, `Mars loses ${millibar} mbar since 3.8 billion years`);
+});
+
+test("light makes atoms hot that leave Mars, none from Venus and the Earth", () => {
+  const now = 4.567 * GIGAYEAR;
+  const ionized = (time: number) =>
+    ionizingOf(SUN_MASS, time, lifeOf(SUN_MASS, time).glow) / SUN_IONIZING;
+  const mars = { mass: 0.107 * EARTH_MASS, radius: 0.532 * EARTH_RADIUS, orbit: 1.524 };
+  const venus = { mass: 0.815 * EARTH_MASS, radius: 0.949 * EARTH_RADIUS, orbit: 0.723 };
+  const earth = { mass: EARTH_MASS, radius: EARTH_RADIUS, orbit: 1 };
+  const freed = (planet: typeof mars, from: number, to: number) =>
+    recombinedBetween(ionized, from, to, planet.orbit * ASTRONOMICAL_UNIT, planet);
+  const oxygen = GASES.indexOf("oxygen");
+  const carbon = GASES.indexOf("carbon dioxide");
+  const span = 1e6 * YEAR;
+  const atoms = freed(mars, now - span, now)[oxygen] / (16 * DALTON) / span;
+  assert.ok(atoms > 1.9e25 && atoms < 9.6e25, `Mars loses ${atoms} atoms of oxygen a second`);
+  for (const planet of [venus, earth]) {
+    assert.deepEqual(
+      freed(planet, now - span, now),
+      GASES.map(() => 0),
+    );
+  }
+  const steps = 16;
+  let sum = 0;
+  for (let step = 0; step < steps; step++) {
+    const at = (part: number) => 0.767 * GIGAYEAR * (now / (0.767 * GIGAYEAR)) ** part;
+    sum += freed(mars, at(step / steps), at((step + 1) / steps))[carbon];
+  }
+  const millibar = (1000 * sum * columnOf(mars.mass, mars.radius)) / mars.mass / EARTH_AIR;
+  assert.ok(
+    millibar > 3.2 && millibar < 36,
+    `Mars loses ${millibar} mbar of carbon dioxide since 3.8 billion years`,
+  );
 });
 
 let taken: Promise<Taken[]> | null = null;

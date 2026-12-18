@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { BANDS } from "../src/bands.ts";
 import { audits } from "../src/books.ts";
 import {
+  adsorbingOf,
   aloftOf,
   balancedOf,
   carbonateWeatheredOf,
@@ -29,6 +30,7 @@ import {
 import { sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
 import {
+  ADSORBED_POWER,
   EARTH_FACE,
   EARTH_MASS,
   EARTH_RADIUS,
@@ -95,6 +97,29 @@ test("the sea holds about fifty parts of the carbon at the Earth's air for each 
   assert.ok(aloftOf(1e23, sea) / 1e23 > 0.75, "most of a thick air stays aloft");
   assert.ok(aloftOf(1e19, partitionOf(EARTH_OCEAN, true, FACE, PULL)) < aloftOf(1e19, sea));
   assert.equal(aloftOf(1e19, partitionOf(0, false, FACE, PULL)), 1e19);
+});
+
+test("the ground of a Mars holds about fifty millibar under its air, gives it back as it warms and keeps every mole", () => {
+  const pull = gravityOf(0.107 * EARTH_MASS, 0.532 * EARTH_RADIUS);
+  const heldAt = (heat: number, air: number, dry = 1) =>
+    adsorbingOf(heat, pull, dry) * air ** ADSORBED_POWER;
+  const mars = heldAt(212, 650) / 100;
+  assert.ok(between(mars, 40, 60), `${mars} mbar under 6.5 mbar at 212 K`);
+  assert.ok(heldAt(230, 650) < heldAt(212, 650) && heldAt(212, 650) < heldAt(190, 650));
+  assert.equal(heldAt(212, 650, 0), 0);
+  for (const [surface, held] of [
+    [5e3, 0],
+    [1e2, 0],
+    [3e4, 2e4],
+    [1e-3, 0],
+  ]) {
+    const partition = { most: 0.9, held, bound: adsorbingOf(212, pull, 1) };
+    const air = aloftOf(surface, partition);
+    const sea = held > 0 ? (air + Math.sqrt(air * air + 4 * 0.9 * air * held)) / 1.8 - air : 0;
+    const kept = air + sea + partition.bound * air ** ADSORBED_POWER;
+    assert.ok(Math.abs(kept / surface - 1) < 1e-9, `${surface}: ${kept}`);
+    assert.ok(air < aloftOf(surface, { ...partition, bound: 0 }), `${surface}`);
+  }
 });
 
 test("the surface keeps what it is given when nothing weathers and settles where it does", () => {

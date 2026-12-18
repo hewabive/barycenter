@@ -194,6 +194,7 @@ export const ICE_DENSE = 930;
 export const ICE_CONDUCT = 651;
 export const THICK_AIR = 1000;
 export const TRACE_AIR = 1;
+export const ADSORBED_POWER = 0.275;
 const SEA_ROUNDING = 1e-4;
 const FLED_AIR_PART = 0.1;
 const FLED_GAS_PART = 0.2;
@@ -276,6 +277,17 @@ const SHORE_STEEP = 4;
 const SHORE_COOLED = 6.5;
 const SHORE_COOLING = [1e-3, 1];
 const WORN_ESCAPE = 5.03e3;
+const RECOMBINED = 4.3e25;
+const RECOMBINED_CARBON = 0.02;
+const RECOMBINING: [energy: number, share: number][] = [
+  [6.96, 0.22],
+  [5.0, 0.42],
+  [3.02, 0.31],
+  [0.8, 0.05],
+];
+const ELECTRON_VOLT = 1.602e-19;
+const MARS_RADIUS = 3.3895e6;
+const MARS_ORBIT = 1.524 * ASTRONOMICAL_UNIT;
 const RUNAWAY_AIR = 1e5;
 const RUNAWAY_LIGHT = 4 * 400;
 const RUNAWAY_DECADE = 4 * 50;
@@ -452,6 +464,7 @@ export interface Brine {
   total: number;
   most: number;
   held: number;
+  bound: number;
 }
 
 export interface Tipping {
@@ -1270,6 +1283,17 @@ export function escapeOf(mass: number, radius: number): number {
   return Math.sqrt((2 * GRAVITY * mass) / radius);
 }
 
+function recombiningOf(speed: number): number {
+  const leaving = (WEIGHTS.oxygen / 4) * DALTON * Real.pow(speed, 2);
+  let atoms = 0;
+  for (const [energy, share] of RECOMBINING) {
+    atoms += energy * ELECTRON_VOLT > 2 * leaving ? 2 * share : 0;
+  }
+  return atoms;
+}
+
+const MARS_RECOMBINING = recombiningOf(WORN_ESCAPE);
+
 export function gasShare(mass: number): number {
   const earths = mass / EARTH_MASS;
   return GAS_MOST * Real.pow(smooth(Real.log(GAS_FROM), Real.log(GAS_FULL), Real.log(earths)), 2);
@@ -1392,6 +1416,28 @@ export function fledBetween(
   const middle = Math.sqrt(from * to);
   const dose = (Real.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
   return liftable(body.mass, body.radius, dose);
+}
+
+export function recombinedBetween(
+  ionized: (time: number) => number,
+  from: number,
+  to: number,
+  distance: number,
+  body: { mass: number; radius: number },
+): number[] {
+  const lost = new Array<number>(GAS_COUNT).fill(0);
+  if (!(to > from) || !(from > 0)) {
+    return lost;
+  }
+  const share = recombiningOf(escapeOf(body.mass, body.radius)) / MARS_RECOMBINING;
+  const met = Real.pow(body.radius / MARS_RADIUS, 2) * Real.pow(MARS_ORBIT / distance, 2);
+  const driven = (time: number) => ionized(time) * time;
+  const middle = Math.sqrt(from * to);
+  const lit = (Real.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
+  const atoms = RECOMBINED * share * met * lit;
+  lost[OXYGEN] = (atoms * WEIGHTS.oxygen * DALTON) / 2;
+  lost[CARBON] = atoms * RECOMBINED_CARBON * WEIGHTS["carbon dioxide"] * DALTON;
+  return lost;
 }
 
 export function wornBetween(
@@ -1768,6 +1814,7 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.brine?.total);
   putKeyMaybe(given.brine?.most);
   putKeyMaybe(given.brine?.held);
+  putKeyMaybe(given.brine?.bound);
   putKeyMaybe(given.salt);
   putKeyMaybe(given.exact);
   putKeyMaybe(given.deck);
@@ -1934,6 +1981,7 @@ export interface Fleeing {
   aloftOf: (stock: number[]) => number[];
   lostAt: (cooled: number) => number;
   dragged: number[];
+  recombined: number[];
 }
 
 function partOf(now: number[], want: number[], carbon: number | null, body: number): number {
@@ -1949,7 +1997,7 @@ function partOf(now: number[], want: number[], carbon: number | null, body: numb
 
 export function fledApart(
   stock: number[],
-  { aloftOf, lostAt, dragged }: Fleeing,
+  { aloftOf, lostAt, dragged, recombined }: Fleeing,
   dissolved: Dissolved | null = null,
 ): number[] {
   const now = [...stock];
@@ -1964,9 +2012,15 @@ export function fledApart(
     }
     const aloft = aloftOf(now);
     const heavy = heavyOf(aloft);
-    const lost = heavy >= TRACE_AIR ? (rest * lostAt(cooledOf(aloft))) / heavy : 0;
+    const cooled = cooledOf(aloft);
+    const lost = heavy >= TRACE_AIR ? (rest * lostAt(cooled)) / heavy : 0;
+    const lit = heavy >= TRACE_AIR ? rest * cooled : 0;
+    const freed = (index: number, amount: number) =>
+      index === CARBON ? lit * recombined[index] : Math.min(amount, lit * recombined[index]);
     const want = now.map((amount, index) =>
-      HEAVY[index] && amount > 0 ? lost * aloft[index] + rest * dragged[index] : 0,
+      HEAVY[index] && amount > 0
+        ? lost * aloft[index] + rest * dragged[index] + freed(index, amount)
+        : 0,
     );
     if (!(sumOf(want) > 0)) {
       break;
@@ -1997,12 +2051,13 @@ export function groundOf({ stock, brine }: Volatiles, index: number, partial: nu
   if (index !== CARBON || brine === undefined) {
     return stock[index] - partial;
   }
-  const { total, most, held } = brine;
+  const { total, most, held, bound } = brine;
   const both =
     held > 0
       ? (partial + Math.sqrt(partial * partial + 4 * most * partial * held)) / (2 * most)
       : partial;
-  return Math.max(0, total - both);
+  const adsorbed = bound > 0 && partial > 0 ? bound * Real.pow(partial, ADSORBED_POWER) : 0;
+  return Math.max(0, total - both - adsorbed);
 }
 
 export function holdsAny(given: Volatiles, climate: Climate, from: number, to: number): boolean {

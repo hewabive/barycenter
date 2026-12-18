@@ -1,9 +1,9 @@
 # Heavy air lost to space
 
-Owns: the heavy air of a solid body formed inside the frost line, all of it but water, hydrogen and helium, lost as the hard light of its stars heats the top of its air and as their wind wears it; how that light is shared with the hydrogen.
+Owns: the heavy air of a solid body formed inside the frost line, all of it but water, hydrogen and helium, lost as the hard light of its stars heats the top of its air, as their wind wears it and as their ionizing light makes atoms hot; how that light is shared with the hydrogen.
 Not here: gas a wind of its own takes at once `grip.md` G9; hydrogen and what it drags `water-loss.md` W3, W4; the leak past the cold trap `moist-leak.md`; hard light and wind of a star `star-field.md`; oxygen taken by rock `oxygen.md`, `sinks.md`; nitrogen and carbon given off `nitrogen.md`, `carbon.md`; what lies on the ground `frost.md`; bodies from beyond the frost line `gases.md` G10.
-Comparisons, E1 to E6: `evidence/air-escape.md`. Counts: `../generated/census.md`, `dioxide-0.1`, `thin`, `barren`.
-Code: `packages/nature/src/physics.ts` (`fledBetween`, `shoreOf`, `cooledOf`, `fledApart`, `wornBetween`), `glare.ts` (`windOf`), `water.ts` (`spareOf`), `shaped.ts` (`fleeOf`).
+Comparisons, E1 to E7: `evidence/air-escape.md`. Counts: `../generated/census.md`, `dioxide-0.1`, `thin`, `barren`.
+Code: `packages/nature/src/physics.ts` (`fledBetween`, `shoreOf`, `cooledOf`, `fledApart`, `wornBetween`, `recombinedBetween`), `glare.ts` (`windOf`, `ionizingOf`), `water.ts` (`spareOf`), `shaped.ts` (`fleeOf`).
 Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`; gate `measured`, `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -38,11 +38,19 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 - Their own rates, 300 g/s met by Mars and 4000 by Venus, are R²/d² of the wind, 4 times their equation, and their text names no wider obstacle; the rule keeps the equation, by which Mars meets 70 g/s now and Venus 990 (computed here). By their rates Venus loses 0.07 of what Mars does of the wind met, by the rule 0.056 (a check against Venus).
 - The field of a body plays no part, and a moon meets the wind as if its planet did not hold it off (chosen for play).
 
+### A6 Light makes atoms hot (`recombinedBetween`)
+
+- Over the span of A1, ions of oxygen that meet electrons send atoms off a body: 4.3·10^25 oxygen atoms a second from Mars now (`RECOMBINED`), the mean of the modern era Lillis and others (2017, section 4.4) find from MAVEN, with bounds of 1.9 and 9.6·10^25, and a fiftieth as many atoms of carbon (`RECOMBINED_CARBON`), the 10^24 against 5·10^25 of Gronoff and others (2020, Table 3).
+- It grows straight with the ionizing light of its stars over the Sun's now (`star-field.md`) and as πR² of the body (Cravens and others 2017, equation 17), the light falling as the square of the distance; straight is the lowest growth Lillis and others (2017, Table 4) extrapolate.
+- A recombination gives its two atoms 6.96, 5.00, 3.02 or 0.80 eV, 0.22, 0.42, 0.31 and 0.05 of the time (`RECOMBINING`; Cravens and others 2017, equation 1), half each. The loss is that of Mars times the atoms it sends over the escape energy of oxygen, over Mars's 1.28 (computed here): none from Venus or the Earth, as Cravens and others (2017) find.
+- It takes the share of carbon dioxide among the heavy gases by number, of which the ions are made, within the parts of A3 and none under a pascal; oxygen only as free oxygen and no more than the air holds, and carbon as carbon dioxide, as the model keeps no carbon monoxide (both chosen for play).
+
 ## How close is close enough
 
 - `world.test.ts` "the hard light takes", in bar: the Earth loses under 0.1 of air a third carbon dioxide, Venus under 10, TRAPPIST-1 c and LTT 1445 A b over 100 of carbon dioxide, LHS 1140 b under 5 of nitrogen. At 60 times the hard light of now an Earth of nitrogen loses between the 48 and 1.8·10^6 kg/s of published work (E1, where they are in g/s).
 - `world.test.ts` "the wind of the Sun wears": Mars loses 40 to 640 g/s now and Venus 37 to 600, within the factor 4 of A5 of the 160 and 150 g/s of oxygen ions measured (Zahnle and Catling 2017, section 6.7); Venus 0.035 to 0.14 of what Mars does of the wind met, twice either way of 0.07. Mars loses 70 g/s, a third of the 130 of ions and 80 sputtered of Jakosky and others (2018).
 - The same: Mars 1 to 600 mbar since 3.8 billion years, the span published for ions and sputtering since about 4 (E6), wide as the published works part by a hundred times. A5 gives 5, at its low end with Lammer and others (2013, Table 4), 1 to 150; Hu and others (2015) give 138 to 382 and Jakosky and others (2018, Table 2) 567, 27 to 110 times A5.
+- `world.test.ts` "light makes atoms hot": Mars loses 1.9 to 9.6·10^25 oxygen atoms a second now, the span of Lillis and others (2017), and by its carbon 3.2 to 36 mbar of carbon dioxide since 3.8 billion years, that of Hu and others (2015) for growth to the first to third power of the light; A6 gives 4.3·10^25 and 4.2 (computed here). Venus and the Earth lose none.
 - `outflow.test.ts` "the hard light of a step": what leaves never exceeds what the light could lift. "steam rains out once": the three worlds of the pick `rainedIce`, whose light over their past comes at least 0.9 (`OWN_LIGHT`; chosen for play) from their own star, rain out once as ice and stay frozen at detail 1; the other bodies of its list are gone with the thinning of issue #454 and stand as todos of issue #437.
 - `stores.test.ts` "hard light takes": what lies on the ground stays, none leaves under a pascal. "heavy air lost in one step": one step and the same step in two halves lose the same air to 2 percent over seas holding 0.8 to 52 times the carbon dioxide of the air (chosen: a numerical setting).
 - Gate `measured`: 13 planets with a ten-thousandth to a fiftieth of their mass in water, 11 with a bound (not LHS 1478 b and TRAPPIST-1 f). Their water is not known, so each is bare from at least one water: at most 1 bar (10 for LHS 3844 b) on each water that meets it.
@@ -53,9 +61,9 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 ## Known wrong
 
 - The crust of the planets measured bare that hold air given off late, LTT 1445 A b with 0.01 and 0.02 of water and LHS 1140 c with 0.02 (`measured` in the [gate sheet](../generated/gate.md); E2), laid at the share of a mantle that took the oxygen of their steam, 0.23 to 0.40 ferric, gives a third to a ninth of the gas that reduces, and leaves their late carbon dioxide and oxygen (computed here).
+- Oxygen made hot by light leaves only free oxygen (A6), and the air of a Mars holds none: A6 would take 88 mbar of oxygen from Mars over 4 billion years under the Sun of middle luck (computed here), where Lillis and others (2017, Table 4) give 114 to 2250 and Jakosky and others (2018, Table 2) 68 to 460 mbar as carbon dioxide, drawn from it or from water.
+
 ## Left out
 
-- Atoms made hot by light, freed as ions meet electrons. Oxygen leaves Mars so at 5·10^25 atoms/s, ten times what ions and sputtering take (Jakosky and others 2018); it grows as the ionizing light and R², and none leaves Venus or the Earth, whose escape energy is over what the recombination gives (Cravens and others 2017). It takes oxygen alone, which the air of the model never loses alone, so it is not followed.
-- Carbon leaves Mars so at 10^24 atoms/s (Gronoff and others 2020, Table 3), 3.2 to 36 mbar of carbon dioxide since 3.8 billion years by a fit to Mars (Hu and others 2015); no law of it for other bodies is held.
 - What the young Sun and impacts take from a first air (Constantinou and others 2026, section 4.1).
 - Escape by the whole light of a star, the insolation shoreline of Zahnle and Catling (2017): under a giant star 10^4 to 10^5 W/m² reach solid bodies (computed here), and no made body with over 1 bar of air there is checked against it.

@@ -59,6 +59,7 @@ const shining =
       heat: 5772,
       hue: 5772,
       hard: 0,
+      ionizing: 0,
       wind: 0,
       ultraviolet: darkness,
     };

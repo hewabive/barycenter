@@ -15,7 +15,7 @@ import {
   organicStaying,
 } from "../src/carbon.ts";
 import { SOLID_YEARS } from "../src/disks.ts";
-import { hardOf, shiningGlare, windOf } from "../src/glare.ts";
+import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
 import { kindled } from "../src/kindling.ts";
 import {
   anoxiaOf,
@@ -85,6 +85,7 @@ const shine = (time: number) => {
     heat,
     hue: heat,
     hard: hardOf(SUN_MASS, time, life.glow),
+    ionizing: ionizingOf(SUN_MASS, time, life.glow),
     wind: windOf(SUN_MASS, time, life.glow),
     ultraviolet: () => shiningGlare(SUN_MASS, time, life.glow),
   };

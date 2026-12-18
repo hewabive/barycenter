@@ -83,7 +83,7 @@ export function activeRossby(mass: number, heat: number, day: number): number {
   return day / Math.max(turnover(heat), stirredTurn(mass));
 }
 
-export function hardFrom(xray: number, radius: number): number {
+export function ionizingFrom(xray: number, radius: number): number {
   const surface = 4 * Math.PI * Real.pow(radius, 2);
   const flux = xray / surface / FLUX_UNIT;
   if (!(flux > 0)) {
@@ -91,7 +91,12 @@ export function hardFrom(xray: number, radius: number): number {
   }
   const near = Real.pow(10, EUV_NEAR[0] + EUV_NEAR[1] * Real.log10(flux));
   const far = Real.pow(10, EUV_FAR[0] + EUV_FAR[1] * Real.log10(near));
-  return xray + (near + far) * FLUX_UNIT * surface;
+  return (near + far) * FLUX_UNIT * surface;
+}
+
+export function hardFrom(xray: number, radius: number): number {
+  const ionizing = ionizingFrom(xray, radius);
+  return ionizing > 0 ? xray + ionizing : 0;
 }
 
 export function lymanFrom(xray: number, radius: number): number {
@@ -203,6 +208,24 @@ export function hardOf(
   const xray = xrayOf(born, time, luck, tied, metals, own, fed);
   return xray > 0 ? (hardFrom(xray, own.radius) * litOf(born, time, glow, metals)) / own.glow : 0;
 }
+
+export function ionizingOf(
+  born: number,
+  time: number,
+  glow: number,
+  luck = 0.5,
+  tied: number | null = null,
+  metals = 0,
+  own = lifeIn(Math.max(born, STAR_LEAST), metals, time),
+  fed = false,
+): number {
+  const xray = xrayOf(born, time, luck, tied, metals, own, fed);
+  return xray > 0
+    ? (ionizingFrom(xray, own.radius) * litOf(born, time, glow, metals)) / own.glow
+    : 0;
+}
+
+export const SUN_IONIZING = ionizingFrom(xrayShare(SUN_SWIRL) * SUN_GLOW, SUN_RADIUS);
 
 export function windFrom(xray: number, radius: number): number {
   const [loss, power] = WIND;

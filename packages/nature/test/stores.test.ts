@@ -491,7 +491,7 @@ test("a sea holds the carbon its air is in balance with, and the caps the rest",
     water: 1.4e21,
     laid: true,
   };
-  const world = settled({ ...asked, brine: { total, most, held } }, chilled(asked));
+  const world = settled({ ...asked, brine: { total, most, held, bound: 0 } }, chilled(asked));
   const pressed = aloftIn(world, "carbon dioxide");
   const pull = gravityOf(EARTH_MASS, EARTH_RADIUS);
   const lying = (storeIn(world, "carbon dioxide")?.column ?? 0) * pull;
@@ -508,6 +508,7 @@ test("hard light takes what is in the air and leaves what lies on the ground", (
     aloftOf,
     lostAt: () => 1e4,
     dragged: stock.map(() => 0),
+    recombined: stock.map(() => 0),
   });
   const vapor = (now: number[]) =>
     now.map((amount, index) => (index === carbon ? Math.min(amount, 1e3) : amount));
@@ -538,6 +539,7 @@ test("heavy air lost in one step is lost alike in two halves, with the sea givin
       dragged: stocked({ oxygen: 1e4, nitrogen: 2e3, "carbon dioxide": 1e3 }).map(
         (amount) => share * amount,
       ),
+      recombined: stocked({ oxygen: 4e4, "carbon dioxide": 2e3 }).map((amount) => share * amount),
     };
     const shares = fledApart(stock, fleeing, { total, aloftOf });
     const gone = stock.map((amount, index) => shares[index] * amount);

@@ -1,6 +1,6 @@
 import type { Lantern, Sky } from "./bands.ts";
 import { trim } from "./digits.ts";
-import { hardOf, shiningGlare, type Ultraviolet, windOf } from "./glare.ts";
+import { hardOf, ionizingOf, shiningGlare, type Ultraviolet, windOf } from "./glare.ts";
 import { lightAt } from "./physics.ts";
 import * as Real from "./real.ts";
 
@@ -10,6 +10,7 @@ export interface Shine {
   heat: number;
   hue: number;
   hard: number;
+  ionizing: number;
   wind: number;
   ultraviolet: () => Ultraviolet;
 }
@@ -210,6 +211,7 @@ export function steadyShine(
       heat,
       hue: heat,
       hard: hardOf(mass, time, glow, 0.5, null, metals),
+      ionizing: ionizingOf(mass, time, glow, 0.5, null, metals),
       wind: windOf(mass, time, glow, 0.5, null, metals),
       ultraviolet: () => shiningGlare(mass, time, glow, 0.5, null, metals),
     };

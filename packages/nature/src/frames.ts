@@ -71,6 +71,7 @@ export interface Frame {
   grownAs: Grown;
   clearing: number;
   hard: (time: number) => number;
+  ionizing: (time: number) => number;
   wind: (time: number) => number;
   litAt: (time: number, distance: number) => Ultraviolet;
   opening: Opening | null;
@@ -139,6 +140,7 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
     age: site.star.age,
   };
   const hard = (time: number) => record.shine(time).hard;
+  const ionizing = (time: number) => record.shine(time).ionizing;
   const wind = (time: number) => record.shine(time).wind;
   const litAt = (time: number, distance: number): Ultraviolet =>
     trimmedLight(record.shine(time).ultraviolet(), distance);
@@ -213,6 +215,7 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
     grownAs,
     clearing,
     hard,
+    ionizing,
     wind,
     litAt,
     opening,

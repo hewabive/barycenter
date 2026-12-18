@@ -1,6 +1,7 @@
 import { ERUPTED, type Flows } from "./heat.ts";
 import { TRAPPED } from "./nitrogen.ts";
 import {
+  ADSORBED_POWER,
   type Brine,
   EARTH_AIR,
   EARTH_FACE,
@@ -88,6 +89,7 @@ export interface Laid {
 export interface Partition {
   most: number;
   held: number;
+  bound: number;
 }
 
 export const CARBON_WEIGHT = 0.012011;
@@ -104,6 +106,11 @@ export const EARTH_SEA = 0.7134;
 export const EARTH_MELT = 8.9e13 / YEAR;
 export const EARTH_OCEAN = 1.4e21;
 const ARC_SHARE = 0.27;
+const ADSORBED = 2.38e6;
+const ADSORBED_HEAT = 35;
+const ADSORBED_ROUNDS = 80;
+const ADSORBED_EXACT = 1e-12;
+const BAR = 1e5;
 export const LAND_WEATHERING = 6.15e12 / YEAR;
 const STORE_GIVING = 6.65e12 / YEAR;
 const STORE_EARTH = 5.0e21;
@@ -403,11 +410,12 @@ export function partitionOf(
   pull: number,
 ): Partition {
   if (!(liquid > 0)) {
-    return { most: 1, held: 0 };
+    return { most: 1, held: 0, bound: 0 };
   }
   return {
     most: mostOf(liquid, face, pull),
     held: ((OCEAN_HELD * liquid) / EARTH_OCEAN) * (frozen ? ICE_HELD : 1),
+    bound: 0,
   };
 }
 
@@ -418,15 +426,49 @@ export function closedPartitionOf(
   pull: number,
 ): Partition {
   if (!(liquid > 0)) {
-    return { most: 1, held: 0 };
+    return { most: 1, held: 0, bound: 0 };
   }
-  return { most: mostOf(liquid, face, pull), held: CRUST_CHARGE * EXTRUDED * Math.max(0, crust) };
+  return {
+    most: mostOf(liquid, face, pull),
+    held: CRUST_CHARGE * EXTRUDED * Math.max(0, crust),
+    bound: 0,
+  };
+}
+
+export function adsorbingOf(heat: number, pull: number, dry: number): number {
+  return (
+    (pull * ADSORBED * Math.max(0, dry) * Real.exp(-heat / ADSORBED_HEAT)) /
+    Real.pow(BAR, ADSORBED_POWER)
+  );
 }
 
 export function aloftOf(surface: number, partition: Partition): number {
-  return partition.held > 0
-    ? (partition.most * surface * surface) / (surface + partition.held)
-    : surface;
+  const { most, held, bound } = partition;
+  const wet = held > 0 ? (most * surface * surface) / (surface + held) : surface;
+  if (!(bound > 0) || !(wet > 0)) {
+    return wet;
+  }
+  let low = 0;
+  let high = Math.min(wet, Real.pow(surface / bound, 1 / ADSORBED_POWER));
+  let aloft = high;
+  for (let round = 0; round < ADSORBED_ROUNDS; round++) {
+    const root = held > 0 ? Math.sqrt(aloft * aloft + 4 * most * aloft * held) : aloft;
+    const both = held > 0 ? (aloft + root) / (2 * most) : aloft;
+    const sticking = bound * Real.pow(aloft, ADSORBED_POWER);
+    const miss = both + sticking - surface;
+    if (Math.abs(miss) <= ADSORBED_EXACT * surface) {
+      break;
+    }
+    if (miss > 0) {
+      high = aloft;
+    } else {
+      low = aloft;
+    }
+    const steep = held > 0 ? (1 + (aloft + 2 * most * held) / root) / (2 * most) : 1;
+    const next = aloft - miss / (steep + (ADSORBED_POWER * sticking) / aloft);
+    aloft = next > low && next < high ? next : low > 0 ? Math.sqrt(low * high) : high / 2;
+  }
+  return aloft;
 }
 
 export function balancedOf(

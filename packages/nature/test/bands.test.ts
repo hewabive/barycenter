@@ -410,6 +410,7 @@ test("steam rains out under the water condensation limit of Turbet and others, w
       heat: SUN_HEAT,
       hue: SUN_HEAT,
       hard: 0,
+      ionizing: 0,
       wind: 0,
       ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
     });
@@ -486,6 +487,7 @@ const lightAt = (light: number) =>
       heat: SUN_HEAT,
       hue: SUN_HEAT,
       hard: 0,
+      ionizing: 0,
       wind: 0,
       ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
     }),
