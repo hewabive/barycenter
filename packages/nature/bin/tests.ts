@@ -57,7 +57,18 @@ export const GROUPS: Group[] = [
   {
     threads: 1,
     kept: 20,
-    files: ["biota", "card", "flight", "nitrogen", "real", "relief", "rings", "rows", "steam"],
+    files: [
+      "biota",
+      "card",
+      "flight",
+      "nitrogen",
+      "real",
+      "relief",
+      "rings",
+      "rows",
+      "skeleton",
+      "steam",
+    ],
   },
   {
     threads: 1,

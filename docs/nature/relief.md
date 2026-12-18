@@ -1,7 +1,7 @@
 # Relief
 
 Owns: the heights of the surface of a solid body, by the share of its area above each, about its mean radius; the kind of its top.
-Not here: how much of the surface a sea covers `sea.md`; where each height lies and how it is drawn `../client.md`; craters `impacts.md`.
+Not here: how much of the surface a sea covers `sea.md`; the heights of each band and where the continents lie `skeleton.md`; where each height lies and how it is drawn `../client.md`; craters `impacts.md`.
 Code: `packages/nature/src/heights.ts` (`heightsOf`, `topOf`, `laidOf`, `platedOf`, `spreadOf`), `physics.ts` (`HYPSOMETRY`).
 Tests: `packages/nature/test/relief.test.ts`.
 

@@ -246,6 +246,17 @@ export { createRover, drive, ROVER, type Rover, type Wheel } from "./rover.ts";
 export { type Fire, type Fuel, type Section, type Stuff, sectionOf, type Zone } from "./section.ts";
 export { formed } from "./shaped.ts";
 export type { Site } from "./sites.ts";
+export {
+  CONTINENT_RATIO,
+  CONTINENTS,
+  type Continent,
+  continentsOf,
+  LOW_DEGREES,
+  lensOf,
+  lowOf,
+  type Skeleton,
+  skeletonOf,
+} from "./skeleton.ts";
 export { RUNS, type RunName } from "./solar.ts";
 export { circumcenter, hullFaces, type Side, scatter, sidesOf } from "./sphere.ts";
 export {
