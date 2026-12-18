@@ -16,8 +16,9 @@ const made = (name: string, most: number, read: number, bodies: number, last: nu
 
 const lane = (name: string, laid: number, seconds: number, picks: PickSeen[]): LaneSeen => ({
   name,
-  laid,
-  seconds,
+  star: name,
+  first: { laid, seconds },
+  after: { laid: 0, seconds: 0 },
   picks,
 });
 
@@ -62,6 +63,39 @@ test("a pick alone in its lane costs the lane to its last body", () => {
   assert.equal(weighed([alone], "lone").added, 8 * 5);
   assert.equal(weighed([shared, alone], "lone").share, 40 / 290);
   assert.equal(weighedOf([shared, alone]).seconds, 290);
+});
+
+test("a seed another plan of its star needs costs a pick the seconds of its plan after another", () => {
+  const own: LaneSeen = {
+    name: "own",
+    star: "wild",
+    first: { laid: 20, seconds: 40 },
+    after: { laid: 30, seconds: 6 },
+    picks: [made("near", 100, 40, 4, 10), made("far", 100, 40, 1, 40)],
+  };
+  const late = { ...lane("late", 25, 10, [made("late", 50, 25, 2, 25)]), star: "wild" };
+  const sun = lane("sun", 100, 200, [made("sun", 200, 100, 1, 100)]);
+  assert.equal(weighed([own, late, sun], "far").added, (25 - 10) * 0.2 + (40 - 25) * 2);
+  assert.equal(weighed([own, sun], "far").added, (40 - 10) * 2);
+  assert.equal(weighed([own, { ...late, star: "sun" }], "far").added, (40 - 10) * 2);
+  assert.equal(
+    weighed([own, { ...late, picks: [made("late", 50, 50, 0, null)] }], "far").added,
+    30 * 0.2,
+  );
+  assert.equal(weighed([own, late, sun], "late").added, 25 * 0.4);
+  assert.equal(weighedOf([own, late, sun]).seconds, 40 + 6 + 10 + 200);
+});
+
+test("a plan that laid no seed of a kind is weighed there at its mean seconds a seed", () => {
+  const first = lane("first", 10, 20, [made("first", 100, 10, 1, 10)]);
+  const late = { ...lane("late", 30, 3, [made("late", 100, 30, 9, 30)]), star: "first" };
+  assert.equal(weighed([first, late], "first").added, 10 * 2);
+  const after: LaneSeen = {
+    ...first,
+    first: { laid: 0, seconds: 0 },
+    after: { laid: 10, seconds: 5 },
+  };
+  assert.equal(weighed([after], "first").added, 10 * 0.5);
 });
 
 test("a pick that lacks needs its lane to its most and is flagged", () => {

@@ -13,10 +13,16 @@ export interface PickSeen {
   last: number | null;
 }
 
-export interface LaneSeen {
-  name: string;
+export interface Spent {
   laid: number;
   seconds: number;
+}
+
+export interface LaneSeen {
+  name: string;
+  star: string;
+  first: Spent;
+  after: Spent;
   picks: PickSeen[];
 }
 
@@ -37,14 +43,31 @@ export interface Weighing {
 
 const neededOf = ({ last, most }: PickSeen) => last ?? most;
 
-export const eachOf = ({ laid, seconds }: LaneSeen) => (laid === 0 ? 0 : seconds / laid);
+const reachOf = ({ picks }: LaneSeen) => Math.max(0, ...picks.map(neededOf));
+
+export const spentOf = ({ first, after }: LaneSeen): Spent => ({
+  laid: first.laid + after.laid,
+  seconds: first.seconds + after.seconds,
+});
+
+const meanOf = ({ laid, seconds }: Spent) => (laid === 0 ? 0 : seconds / laid);
+
+export const eachOf = (lane: LaneSeen, spent: Spent) =>
+  meanOf(spent.laid === 0 ? spentOf(lane) : spent);
 
 export function weighedOf(lanes: LaneSeen[]): Weighing {
-  const seconds = lanes.reduce((sum, lane) => sum + lane.seconds, 0);
-  const picks = lanes.flatMap((lane) =>
-    lane.picks.map((pick): Weighed => {
+  const seconds = lanes.reduce((sum, lane) => sum + spentOf(lane).seconds, 0);
+  const picks = lanes.flatMap((lane) => {
+    const beside = Math.max(
+      0,
+      ...lanes.filter((one) => one !== lane && one.star === lane.star).map(reachOf),
+    );
+    return lane.picks.map((pick): Weighed => {
       const others = Math.max(0, ...lane.picks.filter((one) => one !== pick).map(neededOf));
-      const added = eachOf(lane) * Math.max(0, neededOf(pick) - others);
+      const needed = neededOf(pick);
+      const shared = Math.max(0, Math.min(needed, beside) - others);
+      const alone = Math.max(0, needed - Math.max(others, beside));
+      const added = shared * eachOf(lane, lane.after) + alone * eachOf(lane, lane.first);
       const margin = pick.last === null ? null : pick.most / pick.last;
       const share = seconds === 0 ? 0 : added / seconds;
       return {
@@ -56,8 +79,8 @@ export function weighedOf(lanes: LaneSeen[]): Weighing {
         share,
         flagged: share > ADDED_SHARE || margin === null || margin < MARGIN_LEAST,
       };
-    }),
-  );
+    });
+  });
   return { seconds, lanes, picks };
 }
 
@@ -86,6 +109,15 @@ const cellsOf = (pick: Weighed) => [
   pick.added.toFixed(0),
 ];
 
+function laneLine(lane: LaneSeen): string {
+  const { laid, seconds } = spentOf(lane);
+  return (
+    `  ${lane.name}: ${laid} seeds, ${seconds.toFixed(0)} s; ` +
+    `${lane.first.laid} first of its star at ${eachOf(lane, lane.first).toFixed(2)} s a seed, ` +
+    `${lane.after.laid} after another at ${eachOf(lane, lane.after).toFixed(2)} s`
+  );
+}
+
 export function weighingLines({ seconds, lanes, picks }: Weighing): string[] {
   const width = Math.max(4, ...picks.map(({ name }) => name.length)) + 2;
   const cells = (row: string[]) =>
@@ -99,7 +131,7 @@ export function weighingLines({ seconds, lanes, picks }: Weighing): string[] {
     `cost and margin of each pick, in ${seconds.toFixed(0)} s of threads; flagged when it adds ` +
       `over ${percent(ADDED_SHARE)} of them or its margin is under ${MARGIN_LEAST}:`,
     ...lanes.flatMap((lane) => [
-      `  ${lane.name}: ${lane.laid} seeds, ${lane.seconds.toFixed(0)} s, ${eachOf(lane).toFixed(2)} s a seed`,
+      laneLine(lane),
       head,
       ...picks
         .filter((pick) => pick.lane === lane.name)

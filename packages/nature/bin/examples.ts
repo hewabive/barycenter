@@ -18,18 +18,24 @@ import {
   takerOf,
 } from "../test/examples.ts";
 import { PICKS, type Pick, type Picked } from "../test/picks.ts";
-import { type LaneSeen, weighedOf, weighingLines } from "./picked.ts";
+import { type LaneSeen, type Spent, weighedOf, weighingLines } from "./picked.ts";
 import { reachOf } from "./reach.ts";
 import { bounded, watchedWorker } from "./watch.ts";
 
 interface Task {
-  key: string;
   seed: number;
+  keys: string[];
 }
 
-interface Told extends Task {
+interface Part {
+  key: string;
   found: Found;
   seconds: number;
+}
+
+interface Told {
+  seed: number;
+  parts: Part[];
 }
 
 interface Tally {
@@ -39,21 +45,25 @@ interface Tally {
 
 interface Lane {
   key: string;
+  star: string;
   picks: Picked[];
   most: number;
   next: number;
   merged: number;
   waiting: Map<number, Found>;
   over: boolean;
-  laid: number;
-  seconds: number;
+  first: Spent;
+  after: Spent;
+  found: [seed: number, found: Found][];
+  slowest: number;
   tallies: Map<Picked, Tally>;
 }
 
 interface Laid {
   key: string;
   extent: number;
-  seconds: number;
+  first: Spent;
+  after: Spent;
   found: [seed: number, found: Found][];
 }
 
@@ -105,14 +115,17 @@ function lanesOf(): Lane[] {
     const key = keyOf(plan);
     const lane: Lane = lanes.get(key) ?? {
       key,
+      star: String(plan.star),
       picks: [],
       most: 0,
       next: 1,
       merged: 1,
       waiting: new Map(),
       over: false,
-      laid: 0,
-      seconds: 0,
+      first: { laid: 0, seconds: 0 },
+      after: { laid: 0, seconds: 0 },
+      found: [],
+      slowest: 0,
       tallies: new Map(),
     };
     lane.picks.push(picked);
@@ -121,6 +134,32 @@ function lanesOf(): Lane[] {
     lanes.set(key, lane);
   }
   return [...lanes.values()];
+}
+
+function taskOf(seed: number, laying: Lane[]): Task {
+  const stars = [...new Set(laying.map(({ star }) => star))];
+  const keys = stars.flatMap((star) => {
+    const own = laying.filter((lane) => lane.star === star);
+    const from = seed % own.length;
+    return [...own.slice(from), ...own.slice(0, from)].map(({ key }) => key);
+  });
+  return { seed, keys };
+}
+
+function spentWith(spent: Spent, more: Spent): void {
+  spent.laid += more.laid;
+  spent.seconds += more.seconds;
+}
+
+function spentOn(lanes: Lane[], { parts }: Told): [lane: Lane, part: Part][] {
+  const laneOf = (key: string) => lanes.find((lane) => lane.key === key) as Lane;
+  return parts.map((part, place) => {
+    const lane = laneOf(part.key);
+    const after = parts.slice(0, place).some(({ key }) => laneOf(key).star === lane.star);
+    spentWith(after ? lane.after : lane.first, { laid: 1, seconds: part.seconds });
+    lane.slowest = Math.max(lane.slowest, part.seconds);
+    return [lane, part];
+  });
 }
 
 function takersOf(): Takers {
@@ -193,18 +232,21 @@ async function laid(
 
 async function scanned(threads: number, lanes: Lane[], takers: Takers): Promise<void> {
   const next = (): Task | null => {
-    const lane = lanes.find((one) => !one.over && one.next <= one.most);
-    if (lane === undefined) {
+    const open = lanes.filter((lane) => !lane.over && lane.next <= lane.most);
+    if (open.length === 0) {
       return null;
     }
-    lane.next += 1;
-    return { key: lane.key, seed: lane.next - 1 };
+    const seed = Math.min(...open.map((lane) => lane.next));
+    const laying = open.filter((lane) => lane.next === seed);
+    for (const lane of laying) {
+      lane.next += 1;
+    }
+    return taskOf(seed, laying);
   };
-  await laid(threads, next, ({ key, seed, found, seconds }) => {
-    const lane = lanes.find((one) => one.key === key) as Lane;
-    lane.laid += 1;
-    lane.seconds += seconds;
-    offered(lane, takers, seed, found);
+  await laid(threads, next, (told) => {
+    for (const [lane, { found }] of spentOn(lanes, told)) {
+      offered(lane, takers, told.seed, found);
+    }
   });
 }
 
@@ -219,39 +261,39 @@ function sharedOf(said: string): [at: number, shares: number] {
 async function shareLaid(said: string, into: string, threads: number, kept: Kept): Promise<void> {
   const [at, shares] = sharedOf(said);
   const start = performance.now();
-  const lanes = lanesOf().map((lane) => ({ lane, extent: extentOf(lane, kept) }));
-  const tasks = lanes.flatMap(({ lane, extent }) =>
-    Array.from({ length: extent }, (_, place) => place + 1)
-      .filter((seed) => (seed - 1) % shares === at)
-      .map((seed): Task => ({ key: lane.key, seed })),
-  );
-  const heard: Told[] = [];
+  const lanes = lanesOf();
+  const extents = lanes.map((lane) => extentOf(lane, kept));
+  const reaching = (seed: number) => lanes.filter((_, place) => extents[place] >= seed);
+  const tasks = Array.from({ length: Math.max(0, ...extents) }, (_, place) => place + 1)
+    .filter((seed) => (seed - 1) % shares === at)
+    .map((seed) => taskOf(seed, reaching(seed)));
   await laid(
     threads,
     () => tasks.shift() ?? null,
-    (told) => heard.push(told),
+    (told) => {
+      for (const [lane, { found }] of spentOn(lanes, told)) {
+        lane.found.push([told.seed, found]);
+      }
+    },
   );
   const share: Share = {
     head: headNow(),
     share: at,
     shares,
-    lanes: lanes.map(({ lane, extent }) => {
-      const own = heard.filter(({ key }) => key === lane.key);
-      return {
-        key: lane.key,
-        extent,
-        seconds: own.reduce((sum, { seconds }) => sum + seconds, 0),
-        found: own.sort((one, two) => one.seed - two.seed).map(({ seed, found }) => [seed, found]),
-      };
-    }),
+    lanes: lanes.map(({ key, first, after, found }, place) => ({
+      key,
+      extent: extents[place],
+      first,
+      after,
+      found: found.sort(([one], [two]) => one - two),
+    })),
   };
   writeFileSync(into, `${JSON.stringify(share)}\n`);
-  for (const { lane, extent } of lanes) {
-    const own = heard.filter(({ key }) => key === lane.key).map(({ seconds }) => seconds);
-    const spent = own.reduce((sum, seconds) => sum + seconds, 0);
+  for (const [place, { key, first, after, found, slowest }] of lanes.entries()) {
     process.stdout.write(
-      `${lane.key}: ${own.length} seeds of 1 to ${extent} in ${spent.toFixed(0)} s of threads, ` +
-        `the slowest ${Math.max(0, ...own).toFixed(1)} s\n`,
+      `${key}: ${found.length} seeds of 1 to ${extents[place]} in ` +
+        `${(first.seconds + after.seconds).toFixed(0)} s of threads, ` +
+        `${after.laid} after another plan of its star, the slowest ${slowest.toFixed(1)} s\n`,
     );
   }
   const seconds = (performance.now() - start) / 1000;
@@ -292,8 +334,8 @@ async function composed(folder: string, threads: number, kept: Kept): Promise<Sc
       if (part === undefined || part.extent !== extent) {
         throw new Error(`Share ${share}/${shares} did not lay ${lane.key} to seed ${extent}.`);
       }
-      lane.laid += part.found.length;
-      lane.seconds += part.seconds;
+      spentWith(lane.first, part.first);
+      spentWith(lane.after, part.after);
       for (const [seed, found] of part.found) {
         bySeed.set(seed, found);
       }
@@ -357,8 +399,9 @@ function laneName({ star, age, detail = 1, layout }: Plan): string {
 function seenOf({ lanes, takers }: Scanned): LaneSeen[] {
   return lanes.map((lane) => ({
     name: laneName(PICKS[lane.picks[0]].plan),
-    laid: lane.laid,
-    seconds: lane.seconds,
+    star: lane.star,
+    first: lane.first,
+    after: lane.after,
     picks: lane.picks.map((picked) => {
       const { read, bodies } = lane.tallies.get(picked) as Tally;
       return {
@@ -447,11 +490,15 @@ async function main(): Promise<void> {
 }
 
 if (!isMainThread) {
-  parentPort?.on("message", ({ key, seed }: Task) => {
-    const start = performance.now();
-    const found = bounded(`seed ${seed} of the examples laid as ${key}`, () => foundIn(key, seed));
-    const seconds = (performance.now() - start) / 1000;
-    parentPort?.postMessage({ key, seed, found, seconds } satisfies Told);
+  parentPort?.on("message", ({ seed, keys }: Task) => {
+    const parts = keys.map((key): Part => {
+      const start = performance.now();
+      const found = bounded(`seed ${seed} of the examples laid as ${key}`, () =>
+        foundIn(key, seed),
+      );
+      return { key, found, seconds: (performance.now() - start) / 1000 };
+    });
+    parentPort?.postMessage({ seed, parts } satisfies Told);
   });
 } else if (import.meta.main) {
   await main();
