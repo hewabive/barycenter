@@ -1,11 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Given, type Named, RUNS, type Run, type RunName } from "../src/solar.ts";
+import { hardOf, windOf } from "../src/glare.ts";
+import { GIGAYEAR, lifeOf, SUN_MASS } from "../src/physics.ts";
+import {
+  type Given,
+  type Named,
+  RUNS,
+  type Run,
+  type RunName,
+  SUN_LUCK,
+  type SunClass,
+} from "../src/solar.ts";
 
 const EARTH_KG = 5.97217e24;
 const GRAVITY_KM = 6.6743e-20;
 const AU_KM = 149597870.7;
 const PART = 1e-3;
+const CLASSES: SunClass[] = ["slow", "middle", "fast"];
+const AGES = [0.001, 0.01, 0.03, 0.1, 0.15, 0.62, 1, 4.567];
+const APART = [0.1, 0.15, 0.62, 1];
 
 const NAMES: Named[] = [
   "Mercury",
@@ -180,4 +193,22 @@ test("moons go around the planet they belong to", () => {
     Pluto: "Sun",
     Charon: "Pluto",
   });
+});
+
+test("the slow Sun sends the least hard light and wind at every age and the fast the most, as Tu and others (2015) order them", () => {
+  for (const age of AGES) {
+    const time = age * GIGAYEAR;
+    const { glow } = lifeOf(SUN_MASS, time);
+    const [slow, middle, fast] = CLASSES.map((sun) => ({
+      hard: hardOf(SUN_MASS, time, glow, SUN_LUCK[sun]),
+      wind: windOf(SUN_MASS, time, glow, SUN_LUCK[sun]),
+    }));
+    for (const kind of ["hard", "wind"] as const) {
+      const told = `${kind} at ${age} billion years: ${slow[kind]}, ${middle[kind]}, ${fast[kind]}`;
+      assert.ok(slow[kind] <= middle[kind] && middle[kind] <= fast[kind], told);
+      if (APART.includes(age)) {
+        assert.ok(slow[kind] < middle[kind] && middle[kind] < fast[kind], told);
+      }
+    }
+  }
 });

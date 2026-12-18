@@ -107,7 +107,7 @@ export interface Run {
 }
 
 export const SUN = { suns: 1, age: 4567 };
-export const SUN_LUCK: Record<SunClass, number> = { slow: 0, middle: 0.5, fast: 1 };
+export const SUN_LUCK: Record<SunClass, number> = { slow: 1, middle: 0.5, fast: 0 };
 
 const EARTH: Kilograms = 5.97217e24;
 const MARS: Kilograms = 0.641691e24;
