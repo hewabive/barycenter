@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { swept } from "../bin/swept.ts";
 import type { Census } from "./census.ts";
 import { spread } from "./spread.ts";
 
-test("systems with no home hold stars at every time of life", async () => {
+test("systems with no home hold stars at every time of life", async (t) => {
   const count = 1400;
   const seeds = Array.from({ length: count }, (_, at) => at + 1);
-  const parts = await spread<Census>(new URL("./census.ts", import.meta.url), "censusOf", seeds, 3);
+  const parts = await swept(seeds, (some) =>
+    spread<Census>(new URL("./census.ts", import.meta.url), "censusOf", some, 3),
+  );
+  if (parts === null) {
+    t.skip("a share of the seeds, held to the counts where the shares are composed");
+    return;
+  }
   const seen = new Map<string, number>();
   for (const part of parts) {
     for (const [kind, times] of part.seen) {

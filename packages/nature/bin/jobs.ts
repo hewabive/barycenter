@@ -14,7 +14,7 @@ import { GATE, type Keyed, keyedOf, type Reaching, treeNow } from "./keys.ts";
 import { reachOf, sweepsKeyNow } from "./reach.ts";
 import { EXAMPLES_PATH, RECORDS, ROOT } from "./records.ts";
 import { type Ran, ran, ranLine } from "./spawned.ts";
-import { laneRan, lanesFound } from "./sweeps.ts";
+import { type Lane, laneComposedRan, laneRan, laneShareRan, lanesFound } from "./sweeps.ts";
 import { type CheckUnit, checkUnitsNow, gateRan } from "./units.ts";
 
 export const KINDS = ["check", "sweeps", "gate", "census", "forming", "examples"] as const;
@@ -253,18 +253,56 @@ function checkUnits(costs: Costs): Unit[] {
   );
 }
 
+function laneNamed(at: number): string {
+  return `sweeps-${at + 1}`;
+}
+
+function laneOf(name: string): Lane | undefined {
+  const numbered = NUMBERED.exec(name);
+  return numbered === null ? undefined : lanesFound()[Number(numbered[1]) - 1];
+}
+
+function laneShareUnit(
+  lane: Lane,
+  of: string,
+  [at, shares]: [number, number],
+  seconds: number,
+  reads: boolean,
+): Unit {
+  const name = `${of}-share-${at}-of-${shares}`;
+  return {
+    name,
+    kind: "sweeps",
+    reads,
+    shared: true,
+    seconds,
+    sheets: [],
+    tasks: ({ data }) => [laneShareRan(lane, at, shares, join(data, `${name}.share`))],
+  };
+}
+
 function sweepUnits(costs: Costs): Unit[] {
-  return lanesFound().map(
-    (lane, at): Unit => ({
-      name: `sweeps-${at + 1}`,
-      kind: "sweeps",
-      reads: readsExamples(lane.files),
-      shared: false,
-      seconds: costOf(costs, `sweeps-${at + 1}`, SHARE_SECONDS),
-      sheets: [],
-      tasks: () => [laneRan(lane)],
-    }),
-  );
+  return lanesFound().flatMap((lane, at): Unit[] => {
+    const name = laneNamed(at);
+    const reads = readsExamples(lane.files);
+    const seconds = costOf(costs, name, SHARE_SECONDS);
+    const shares = lane.cut === true ? Math.max(1, Math.ceil(seconds / SHARE_SECONDS)) : 1;
+    return shares === 1
+      ? [
+          {
+            name,
+            kind: "sweeps",
+            reads,
+            shared: false,
+            seconds,
+            sheets: [],
+            tasks: () => [laneRan(lane)],
+          },
+        ]
+      : Array.from({ length: shares }, (_, share) =>
+          laneShareUnit(lane, name, [share, shares], seconds / shares, reads),
+        );
+  });
 }
 
 function gateUnit(costs: Costs): Unit {
@@ -302,6 +340,26 @@ function composeJob(sheet: Sheet | null): Job {
             ? examplesRan(name, ["--from", data, "--write"])
             : pnpmRan(name, [...sheet.args, "--from", data]),
         ],
+      },
+    ],
+  };
+}
+
+function laneComposeJob(lane: Lane, name: string): Job {
+  return {
+    name,
+    kind: "sweeps",
+    stage: "compose",
+    seconds: 0,
+    units: [
+      {
+        name,
+        kind: "sweeps",
+        reads: false,
+        shared: false,
+        seconds: 0,
+        sheets: [],
+        tasks: ({ data }) => [laneComposedRan(lane, data)],
       },
     ],
   };
@@ -383,6 +441,11 @@ export function planOf(kinds: Kind[], left: ReadonlySet<string>, costs: Costs): 
     ...SHEETS.filter(({ name }) => units.some((unit) => SHARED.exec(unit.name)?.[1] === name)).map(
       composeJob,
     ),
+    ...lanesFound().flatMap((lane, at) =>
+      units.some((unit) => SHARED.exec(unit.name)?.[1] === laneNamed(at))
+        ? [laneComposeJob(lane, laneNamed(at))]
+        : [],
+    ),
   ];
 }
 
@@ -393,6 +456,10 @@ function unitNamed(name: string): Unit {
   const none: Costs = { runs: [], seconds: {} };
   if (shared !== null && (sheet !== undefined || shared[1] === "examples")) {
     return shareUnit(sheet ?? null, Number(shared[2]), Number(shared[3]), 0);
+  }
+  const lane = shared === null ? undefined : laneOf(shared[1]);
+  if (shared !== null && lane !== undefined) {
+    return laneShareUnit(lane, shared[1], [Number(shared[2]), Number(shared[3])], 0, false);
   }
   const found = (numbered === null ? checkUnits(none) : sweepUnits(none)).find(
     (unit) => unit.name === name,
@@ -410,6 +477,10 @@ function unitNamed(name: string): Unit {
 }
 
 function jobNamed(name: string, stage: Stage): Job {
+  const lane = stage === "compose" ? laneOf(name) : undefined;
+  if (lane !== undefined) {
+    return laneComposeJob(lane, name);
+  }
   if (stage === "compose" || stage === "found") {
     const sheet = SHEETS.find((one) => one.name === name);
     if (sheet === undefined && name !== "examples") {
