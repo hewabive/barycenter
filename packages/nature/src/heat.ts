@@ -82,6 +82,11 @@ export interface Flows {
   metamorphosed: number;
 }
 
+export interface Ground {
+  plates: boolean;
+  piped: number;
+}
+
 export type Reckoning = (
   time: number,
   degassed: number,
@@ -90,6 +95,7 @@ export type Reckoning = (
   rise: number,
   power: number,
   beneath: Beneath,
+  ground: Ground,
 ) => Surface;
 
 export interface Warmth {
@@ -1045,14 +1051,16 @@ function cooked(
   const stepsMost = STEPS_MOST * detail;
   const longest = age / (STEPS * detail);
   for (let step = 0; step < stepsMost && time < age; step++) {
+    const power = lost + melt + kindled + kneadedOf(tide);
     const surface = reckon(
       time,
       1 - Real.exp(-processed / mantle),
       damp,
       { ...flows, crust },
       riseOf(rock, moving),
-      lost + melt + kindled + kneadedOf(tide),
+      power,
       beneathOf(rock, deep, stirAt(rock), (melt + kindled + kneadedOf(tide)) / face),
+      { plates: moving, piped: power > 0 ? Math.min(1, Math.max(0, melt) / power) : 0 },
     );
     if (!walking || surface.since !== since) {
       since = surface.since;

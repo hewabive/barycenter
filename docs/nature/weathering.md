@@ -1,7 +1,7 @@
 # Weathering
 
 How land and sea floor take the carbon dioxide of the air, and where none is taken, in the cycle of [carbon](carbon.md) C9. Comparisons: `evidence/carbon.md`.
-Code: `packages/nature/src/carbon.ts` (`weatheredOf`, `washedOf`, `sinksOf`, `facesOf`, `earthlyWash`, `halfwayWash`, `CLOSED_FLOOR`), `shaped.ts` (`carbonAt`), `physics.ts` (`wetted`, `seaLaid`, `THICK_AIR`, `CRITICAL`).
+Code: `packages/nature/src/carbon.ts` (`weatheredOf`, `washedOf`, `sinksOf`, `facesOf`, `halfwayWash`, `EARTH_WASH`, `CLOSED_FLOOR`), `shaped.ts` (`carbonAt`, `breathAt`), `pour.ts` (`seaLaid`), `physics.ts` (`wetted`, `THICK_AIR`, `CRITICAL`).
 Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -10,8 +10,9 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `ven
 
 - 6.15·10^12 mol a year on the Earth (`LAND_WEATHERING`), the 6.6·10^12 its volcanoes give off less what its floor takes (Krissansen-Totton and Catling 2017, tables 1 and 2), in proportion to its land's runoff over its whole surface (Krissansen-Totton and others 2018a scale it by land), times the partial pressure of carbon dioxide by moles over the Earth's (`EARTH_DIOXIDE`) to the power 0.33 (`CARBON_POWER`; Krissansen-Totton and Catling 2017, equation 2) and e to the warmth above the Earth's, 287.9 K (`EARTH_HEAT`), over 58 K (`FOLDING`, unchecked).
 - It grows with the surface of the body over the Earth's (`facesOf`), so a square meter weathers alike on each, as Graham and Pierrehumbert (2020, table 1, equations 38 to 40) and Foley (2015, equations 9, 10 and 13) reckon it and Rushby and others (2018, equations 2 and 4, table 1) scale it with the radius squared. Oosterloo and others (2021, equations B.6 and B.8) put the surface on the supply of fresh rock alone, so part of the carbon dioxide they find rising with mass is that (derived here).
-- Each band adds the runoff of its land times the share of the year free of snow; a river carries runoff times a concentration that falls off past e² times 0.03 m a year (`WASH_LIMIT`; Maher and Chamberlain 2014, equation 3, Damköhler coefficient of section S6), so climate feels warmth mostly through runoff (Graham and Pierrehumbert 2020).
-- Within a step the runoff of each band grows as the rain of the whole body with its warmth, from the bands of the last step, then halfway to those found (`carbon.md` C9). A climate with no rain, or none yet, gives no runoff; only the carbonate of `carbon.md` C3 weathers as the Earth's land would, with its share free of snow, after a step with no rain (chosen for play).
+- Each band adds the runoff of its own land (`band-year.md`) times the share of the year free of snow; a river carries runoff times a concentration that falls off past e² times 0.03 m a year (`WASH_LIMIT`; Maher and Chamberlain 2014, equation 3, Damköhler coefficient of section S6), so climate feels warmth mostly through runoff (Graham and Pierrehumbert 2020).
+- The Earth's wash (`EARTH_WASH`) is fit so that the Earth given as data, on its own land by band (`EARTH_BED`, `skeleton.md`) under the Sun with 420 parts in a million of carbon dioxide, weathers the 6.15·10^12 (a fit to the Earth; `rain.test.ts`).
+- Within a step the runoff of each band grows as the rain of the whole body with its warmth, from the bands of the last step, then halfway to those found (`carbon.md` C9). A climate with no rain, or none yet, gives no runoff, and its land weathers nothing, carbonate (`carbon.md` C3) included.
 - About the Earth's warmth runoff grows by 1.2 percent a kelvin (derived here), so between half and twice its carbon dioxide land weathers e times more for each 35 K (E3).
 - No faster than it can be worn down, 10 mm a year (`EROSION`) of regolith of 2500 kg/m³ (`REGOLITH`) whose 0.08 of magnesium, calcium, sodium and potassium weigh 32 g/mol, the most Foley (2015, table 2) takes, and nears that as his equation 14 does.
 
@@ -24,8 +25,8 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `ven
 ### C7 Where nothing weathers
 
 - Under a still lid land and floor together no faster than the fifth of the melt that erupts (`ERUPTED`) takes up 5.8 mol of carbon dioxide a kilogram (`BASALT_DEMAND`; Foley 2019, equation 22).
-- Each sink is read at the air the balance tries: the floor under the share of the surface its climate would flood there (`seaLaid`, `sea.md` S1), the land under the rest with the runoff of its climate. So none weathers (`wetted`) under 10 mbar (`THICK_AIR`; chosen for play, `warmth.md` T1), where its climate lays no sea and has no rain, at 647 K or more (`CRITICAL`) or under steam.
-- None is traded while over 10^9 Pa (`CLOSED_FLOOR`) presses the rock, at its sea's floor or, under steam, its air: Kite and Ford (2018, section 2.4) stop volcanism and trade by the weight of water; it keeps its carbon.
+- Each sink is read at the air the balance tries: the floor under the share of the surface its climate would flood there (`seaLaid`, `sea.md` S3), after a step that laid a sea, the land of each band with the runoff of its climate. So none weathers (`wetted`) under 10 mbar (`THICK_AIR`; chosen for play, `warmth.md` T1), where its climate lays no sea and has no rain, at 647 K or more (`CRITICAL`) or under steam.
+- None is traded while over 10^9 Pa (`CLOSED_FLOOR`) presses the rock, under its water (`carbon.md` C8) or, under steam, its air: Kite and Ford (2018, section 2.4) stop volcanism and trade by the weight of water; it keeps its carbon.
 
 ## How close is close enough
 

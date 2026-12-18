@@ -17,7 +17,6 @@ import { radiusOf, wrapped } from "../src/interior.ts";
 import {
   ASTRONOMICAL_UNIT,
   balanceHeat,
-  coverOf,
   DAY,
   EARTH_MASS,
   GIGAYEAR,
@@ -28,7 +27,9 @@ import {
   starborn,
   YEAR,
 } from "../src/physics.ts";
+import { coverOf } from "../src/pour.ts";
 import { heatsOf } from "../src/resonance.ts";
+import { EARTH_BED } from "../src/skeleton.ts";
 import { createSystem } from "../src/stub.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
 import type { Physics, Surface } from "../src/types.ts";
@@ -612,7 +613,7 @@ function cooledEarth() {
       return last;
     }
     const rock = last === undefined ? 0.36 * ocean : held;
-    const sea = coverOf(total - rock, EARTH_MASS, wet.radius, rise);
+    const sea = coverOf(total - rock, EARTH_MASS, wet.radius, EARTH_BED, rise);
     surfaces.push({
       since,
       heat: 288,
@@ -648,7 +649,7 @@ test("a cooling mantle takes back half an ocean and lets the continents out of t
   assert.ok(at(3.0).land <= 0.22, `land ${at(3.0).land} 3.0 Ga`);
   assert.ok(between(at(2.5).land, 0.035, 0.3), `land ${at(2.5).land} 2.5 Ga`);
   assert.ok(between(at(2.0).land, 0.076, 0.323), `land ${at(2.0).land} 2.0 Ga`);
-  assert.ok(between(1 - coverOf(now, EARTH_MASS, wet.radius), 0.25, 0.33), "land now");
+  assert.ok(between(1 - coverOf(now, EARTH_MASS, wet.radius, EARTH_BED), 0.25, 0.33), "land now");
   assert.ok(between(riseOf(1623 + 285, true), 1450, 1850), `${riseOf(1908, true)} m`);
   assert.equal(riseOf(1908, false), 0);
 });

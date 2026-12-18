@@ -19,6 +19,7 @@ import {
   sumOf,
   YEAR,
 } from "../src/physics.ts";
+import { rockBedOf } from "../src/pour.ts";
 import { sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Store } from "../src/types.ts";
@@ -82,6 +83,7 @@ const worldOf = (asked: World, before: Frost | null = null): Zoned => {
       radius,
       water,
       salt: SEA_SALT * water,
+      bed: rockBedOf(mass, radius, true, 0),
       flow,
     },
     before,
@@ -349,7 +351,7 @@ test("Titan keeps its air, with seas of methane at its poles", () => {
   assert.ok(Math.abs(share - 0.0565) < 0.0018, `${share}`);
   const sea = storeIn(titan, "methane");
   assert.ok(sea !== undefined && sea.phase === "liquid", `${sea?.phase}`);
-  assert.ok(sea.cover > 0.005 && sea.cover < 0.1, `${sea.cover}`);
+  assert.ok(sea.cover > 0.005 && sea.cover <= 2 / BANDS + 1e-9, `${sea.cover}`);
   assert.ok(sea.spans[0] === -1 && sea.spans[sea.spans.length - 1] === 1, `${sea.spans}`);
   assert.ok(sea.spans.every((edge) => Math.abs(edge) > 0.8));
   assert.ok(Math.abs(spannedIn(sea) - sea.cover) < 1e-9, `${sea.spans} ${sea.cover}`);

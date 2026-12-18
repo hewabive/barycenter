@@ -1,4 +1,4 @@
-import { BANDS, spannedShare } from "./bands.ts";
+import { BANDS, coveredShare, spannedShare } from "./bands.ts";
 import { warmthOf } from "./heat.ts";
 import { wrapped } from "./interior.ts";
 import {
@@ -65,10 +65,19 @@ function spansHold(physics: Physics): boolean {
   if (winter !== undefined && (!shares(winter.sea) || !shares(winter.land))) {
     return false;
   }
-  const drawn =
-    bands.flooded > 0
+  const land = physics.rain?.land;
+  const drawn = !(bands.flooded > 0)
+    ? spannedShare(bands.edges)
+    : land === undefined || land.length !== BANDS
       ? bands.flooded * spannedShare(bands.edges) + (1 - bands.flooded) * spannedShare(bands.snow)
-      : spannedShare(bands.edges);
+      : land.reduce(
+          (sum, share, band) =>
+            sum +
+            ((1 - share) * coveredShare(bands.edges, band) +
+              share * coveredShare(bands.snow, band)) /
+              BANDS,
+          0,
+        );
   return Math.abs(drawn - bands.ice) <= SPANNED;
 }
 

@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 0ba12e8a9956f2f1 and `packages/nature/gate/rows.ts` 828cd648c1c12c66, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 83091f0a19eaa30d and `packages/nature/gate/rows.ts` 828cd648c1c12c66, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -57,7 +57,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.005 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Fortune and others 2025) |
 | TRAPPIST-1 b 0.005 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.005 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
-| TRAPPIST-1 f 0.005 | living world | 249.6 | 1.89 | 0.472 | 1.42 | 0 | 0.00205 | 0.174 | 0.746 | 0.0000822 |  |
+| TRAPPIST-1 f 0.005 | sea world | 286.3 | 4.28 | 0.9 | 3.36 | 0 | 0.0256 | 0.616 | 0 | 0.0000172 |  |
 | LHS 3844 b 0.01 | barren world | 808.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019) |
 | GJ 486 b 0.01 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Weiner Mansfield and others 2024) |
 | TOI-1468 b 0.01 | barren world | 660.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Meier Valdés and others 2025) |
@@ -91,10 +91,10 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.02 | 0.592 | 0.0554 | 0 | heat 285 to 291 K (docs/nature, as the Solar System is measured); air 0.9 to 1.1 bar (docs/nature, as the Solar System is measured) |
-| Earth lifeless | sea world | 289.7 | 0.853 | 0.831 | 0.000312 | 0 | 0.0215 | 0.598 | 0.0335 | 0.000014 | heat 285 to 325 K (Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
-| Mars 0.07 oceans | desert world | 216.1 | 0.00781 | 0.00000909 | 0.0078 | 0 | 0 | 0 | 0.0823 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
-| Mars 0.3 oceans | desert world | 216.5 | 0.00879 | 0.0000376 | 0.00875 | 0 | 0 | 0 | 0.26 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
+| Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.0201 | 0.614 | 0.0404 | 0 | heat 285 to 291 K (docs/nature, as the Solar System is measured); air 0.9 to 1.1 bar (docs/nature, as the Solar System is measured) |
+| Earth lifeless | sea world | 289.3 | 0.85 | 0.828 | 0.000268 | 0 | 0.021 | 0.619 | 0.0251 | 0.0000139 | heat 285 to 325 K (Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
+| Mars 0.07 oceans | desert world | 215.4 | 0.00627 | 0.0000129 | 0.00626 | 0 | 0 | 0 | 0.0823 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
+| Mars 0.3 oceans | desert world | 215.5 | 0.00654 | 0.0000302 | 0.00651 | 0 | 0 | 0 | 0.26 | 0 | heat 210 to 220 K (docs/nature, as the Solar System is measured) |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (docs/nature, as the Solar System is measured) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
 | Moon 0.0001 | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (docs/nature, as the Solar System is measured) |
@@ -168,9 +168,9 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | R0 Mercury | barren world | 433.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Venus | veiled world | 758.2 | 329 | 1.03 | 80.2 | 248 | 0 | 0 | 0 | 0 |  |
-| R0 Earth | sea world | 290.7 | 0.999 | 0.976 | 0.000386 | 0 | 0.0228 | 0.661 | 0.0626 | 0.0000165 |  |
+| R0 Earth | sea world | 290.5 | 0.997 | 0.974 | 0.000351 | 0 | 0.0225 | 0.676 | 0.0517 | 0.0000165 |  |
 | R0 Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Mars | barren world | 213.1 | 0.00286 | 0.00000181 | 0.00286 | 0 | 0 | 0 | 0.111 | 0 |  |
+| R0 Mars | desert world | 215.8 | 0.00655 | 0.0000114 | 0.00654 | 0 | 0 | 0 | 0.111 | 0 |  |
 | R0 Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -186,9 +186,9 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | R0 Charon | ice body | 36.36 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Mercury | barren world | 433.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Venus | veiled world | 758.2 | 329 | 1.03 | 80.2 | 248 | 0 | 0 | 0 | 0 |  |
-| tuned Earth | sea world | 289.9 | 0.861 | 0.839 | 0.000344 | 0 | 0.0218 | 0.599 | 0.0624 | 0.0000141 |  |
+| tuned Earth | sea world | 289.6 | 0.859 | 0.837 | 0.000312 | 0 | 0.0214 | 0.619 | 0.0471 | 0.000014 |  |
 | tuned Moon | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Mars | barren world | 213.1 | 0.00286 | 0.00000181 | 0.00286 | 0 | 0 | 0 | 0.111 | 0 |  |
+| tuned Mars | desert world | 215.8 | 0.00655 | 0.0000114 | 0.00654 | 0 | 0 | 0 | 0.111 | 0 |  |
 | tuned Jupiter | gas giant | 124.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Io | barren world | 118.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Europa | ice world | 100.8 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 2a04eea34ec6fb3c205ddb299e63d9417f590956edbc9cfd7499962014bb3bd1 |
-| with ages and stars | 5fd773b0e5f1a7791ec8e487f5c4ee9042428725394245010d04f25da03cf914 |
+| sketches | dc3b65cf295ea321829e73fa9b3be6e32c97912a8d29de99913d96bd1712bc2f |
+| with ages and stars | bea72cffee291c5c73b885bd2a48acdad1db102fa00e97a68e18b2a3dd83dd59 |
 | solar runs | 0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596 |

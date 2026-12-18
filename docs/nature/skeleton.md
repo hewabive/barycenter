@@ -1,14 +1,14 @@
 # Skeleton
 
-Owns: where the continents of a body with plates lie at any age, the large relief of a still lid, and from them the heights of each band of latitude, which add up to the heights of the whole body.
-Not here: the heights of the whole body and the kind of its top `relief.md`; the bands `bands.md`; the sea poured into the bands, which nothing reads yet; the map drawn from it `../client.md`.
-Code: `packages/nature/src/skeleton.ts` (`skeletonOf`, `continentsOf`, `lowOf`, `lensOf`).
+Owns: where the continents of a body with plates lie at any age, the large relief of a still lid, and from them the heights of each band of latitude.
+Not here: the heights of the whole body and the kind of its top `relief.md`; the bands `bands.md`; the sea poured into them `sea.md`; the map drawn from it `../client.md`.
+Code: `packages/nature/src/skeleton.ts` (`skeletonOf`, `bedOf`, `continentsOf`, `lowOf`, `lensOf`).
 Tests: `packages/nature/test/skeleton.test.ts`.
 
 ## Rules
 
-- The skeleton hangs on the seed of a body and its age alone, so it is the same at an age whatever step, order or age the system is read at. It changes with age without a jump.
-- Each band of [bands](bands.md), 18 of equal area about the spin axis or about the star for a body held by it, holds the share of its area above each of the 51 heights of the whole body ([relief](relief.md)). The bands add up by area to the whole body at each of those heights, and between them as the heights are read straight from one to the next.
+- The skeleton hangs on the seed of a body (`skeletonSeedOf`) and its age alone, so it is the same whatever step, order or age the system is read at. It changes with age without a jump.
+- Each band of [bands](bands.md), 18 of equal area about the spin axis, or for a body held by its star about a fixed point of its equator (`poleOf`; chosen for play), holds the share of its area above each of the 51 heights of the whole body ([relief](relief.md)). The bands add up by area to the whole body at each height, and straight between heights. A body that becomes held turns its bands and their land.
 
 ### Plates
 
@@ -32,7 +32,7 @@ Tests: `packages/nature/test/skeleton.test.ts`.
 
 ### Ice and sea
 
-- Ice, ice over a sea and a sea keep every band on the heights of the whole body: no spectrum of an icy body is held.
+- Ice, ice over a sea and a sea keep every band on the heights of the whole body: no icy spectrum is held.
 
 ## Checks
 

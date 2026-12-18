@@ -4,7 +4,7 @@ Owns: the carbon of a solid body formed inside the frost line, in its mantle, cr
 Parts: weathering of land and sea floor and where none weathers (C5 to C7) in [weathering](weathering.md).
 Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; caps `caps.md` and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
 Comparisons, E1 to E8: `evidence/carbon.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
-Code: `packages/nature/src/carbon.ts` (`CARBON_PER_WATER`, `freedOf`, `carriedOf`, `laidOf`, `partitionOf`, `balancedOf`), `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `frames.ts` (`hoarded`), `shaped.ts` (`carbonAt`, `breathAt`).
+Code: `packages/nature/src/carbon.ts` (`CARBON_PER_WATER`, `freedOf`, `carriedOf`, `laidOf`, `partitionOf`, `balancedOf`), `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `frames.ts` (`hoarded`), `shaped.ts` (`carbonAt`, `breathAt`), `pour.ts` (`pressOn`).
 Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, `life.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -39,8 +39,10 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 
 ### C8 Air and sea (`partitionOf`, `closedPartitionOf`)
 
-- The air holds 0.78 (`AIR_MOST`) of the carbon of air and sea, less that of caps (`caps.md`) and clathrate (`frost.md`), times that carbon over itself and 10^20 mol (`OCEAN_HELD`), 5.3 times that (`ICE_HELD`) under a sea frozen over (Foley 2019, equation 25, section 3.2), for the Earth's ocean.
+- The air holds 0.78 (`AIR_MOST`) of the carbon of air and sea, less that of caps (`caps.md`) and clathrate (`frost.md`), times that carbon over itself and 10^20 mol (`OCEAN_HELD`), 5.3 times that (`ICE_HELD`) under a sea frozen over (Foley 2019, equation 25, section 3.2), for the Earth's ocean. Only a sea its own step lays holds carbon ([sea](sea.md) S3): water that lies as ice holds none.
+- A step whose first read floods otherwise than the step before is read again with the sea of that first read ([sea](sea.md) S3). Where the carbon its water then holds or gives up carries its air back across 10 mbar (`THICK_AIR`; chosen for play, `warmth.md` T1), the second read floods otherwise than the sea it was read with: the switch at 10 mbar gives such a step no state that agrees with itself. The step keeps the second read, so its breath and its carbon read a sea its climate does not lay, or none where it lays one.
 - The 10^20 grows with the water (chosen for play; E5). The 0.78 is what is left aloft of much carbon: what the sea takes for each mole of the air grows with the weight of the water on each square meter over the Earth's, by Henry's law, whatever the surface (derived here).
+- The floor bears the weight of all the water outside the rock, liquid or frozen, poured into the heights of the body as a sea would be (`pressOn`) whether a sea is laid or not, as rock bears what lies on it whatever its phase (derived here).
 - A floor over 1 GPa: the 10^20 is replaced by as much bicarbonate and carbonate as the charge its rock gave (Kite and Ford 2018, section 3.1, equation 4): the fifth of its crust (`EXTRUDED`) gives all its sodium, 0.028 of its mass, and calcium, 10 percent as lime, 4.8 mol of charge a kilogram (`CRUST_CHARGE`).
 - Left out: calcium carbonate settling, the warmth of the sea (section 4.1), the salt that balances part of the charge.
 

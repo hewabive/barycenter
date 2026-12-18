@@ -20,6 +20,7 @@ import {
   swingOf,
   YEAR,
 } from "../src/physics.ts";
+import { EARTH_BED } from "../src/skeleton.ts";
 import type { Beneath } from "../src/steam.ts";
 import type { Gas } from "../src/types.ts";
 import { sketched } from "./systems.ts";
@@ -74,6 +75,7 @@ const bandsOf = (asked: Asked): Zoned =>
       radius: EARTH_RADIUS,
       water: 0,
       salt: 0,
+      bed: EARTH_BED,
       flow: asked.flow ?? 0,
     },
     null,

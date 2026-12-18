@@ -3,7 +3,7 @@
 Owns: when a solid body has a sea, the share of its surface it covers, the land it leaves, its salt; the names a sea or its ice gives a body.
 Not here: the water outside its rock `water.md`; vapor of water `vapor.md`; which bands keep open water and when ice opens `bands.md`, `ice.md`; runaway and steam `runaway.md`, `steam.md`; the heights of its surface `relief.md`; relief of a body on its map `../client.md`.
 Comparisons, E1 to E4: `evidence/sea.md`. Counts: `../generated/census.md`, `sea`, `ocean`, `eyeball`, `frozen-sea`, `snowball`.
-Code: `packages/nature/src/physics.ts` (`seaCover`, `liquidAt`, `seaLaid`, `coverOf`, `basinsCover`, `keptAbove`, `landAbove`, `classOf`), `heat.ts` (`riseOf`), `vapor.ts` (`freezingOf`, `activityOf`, `saltinessOf`).
+Code: `packages/nature/src/pour.ts` (`pouredOf`, `seaLaid`, `coverOf`, `keptAbove`, `earthFlooded`), `physics.ts` (`seaCover`, `liquidAt`, `classOf`), `skeleton.ts` (`bedOf`, `EARTH_BED`), `shaped.ts` (`laidOver`), `heat.ts` (`riseOf`), `vapor.ts` (`freezingOf`, `activityOf`, `saltinessOf`).
 Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; gate `solar` (`rows.ts`).
 
 ## Rules
@@ -13,7 +13,7 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 - A body not wrapped in gas has one when liquid water is left outside its rock after what stands in the air as vapor, 10^-5 (`DAMP_LEAST`) of its mass or more (unchecked), under 10 mbar (`THICK_AIR`) of air or more (chosen for play, `warmth.md` T1), with a mean at which its brine is liquid (`liquidAt`).
 - Its brine is liquid at or over its freezing point (S6), under 647 K (`CRITICAL`), above which water is no liquid at any pressure, and with its vapor, its activity times that of water, no more than the air within 10^-4 (`SEA_ROUNDING`; chosen for play), so that it does not boil (Haberle and others 2001; Rivera-Valentín and others 2020, read in the preprint).
 - Each step of a past that holds a sea over a mean above freezing stands under that much air or more and at least the vapor pressure of water at its ground, as the tests hold it within 10^-4 (chosen for play).
-- This is the sea of the whole body, by its mean temperature. With bands (`bands.md`) the share a sea could cover is the same (`seaLaid`), none once the light is past the runaway (`runaway.md`) or the mean is over 647 K, with the freezing point of S6 for its ice and, for its warmth, the boiling point at the pressure of the air over the activity of its water (Rivera-Valentín and others 2020).
+- This is the sea of the whole body, by its mean temperature. A body read without bands pours it onto the rock of a still lid (chosen for play), as nothing read then tells its plates. With bands (`bands.md`) the share a sea could cover is poured as in S3 (`seaLaid`), none once the light is past the runaway (`runaway.md`) or the mean is over 647 K, with the freezing point of S6 for its ice and, for its warmth, the boiling point at the pressure of the air over the activity of its water (Rivera-Valentín and others 2020).
 - The bands find where its water is open and when, and its name, its relief and its looks read them: open where some band keeps it all year; a frozen sea where none does but water stands under ice, unless 0.1 (`ICY_SHARE`) or more of its mass is water and none of it opens in any part of the year, whose ice is then its crust (chosen for play).
 
 ### S2 Names (`classOf`)
@@ -21,21 +21,24 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 - Air over 3 mbar (`STEAMY_AIR`) that is half steam or more over ground above freezing: a steam world.
 - A frozen sea with ice over 0.999 (`WHOLE_ICE`) of the body: a snowball world, else a frozen sea world. One that keeps a face to its star with open water and ice: an eyeball world. A sea that covers over 0.9: an ocean world, else a sea world. No sea and 0.5 (`MOSTLY_ICE`) or more under ice the year round, or 0.1 (`ICY_SHARE`) of its mass water below freezing: an ice world (chosen for play).
 
-### S3 Cover of the basins of the Earth (`basinsCover`, `HYPSOMETRY`)
+### S3 The pour (`pouredOf`)
 
-- A sea covers the share of the surface that the water outside the rock would flood in the basins of the Earth, deepened by the gravity of the Earth over that of the body. Every depth goes as one over the gravity, as the thickest crust and deepest basins do in Cowan and Abbot (2014), who take that from Kite and others (2009).
-- The share of the surface of the Earth above each height is that of ETOPO1 by the top of its ice (Eakins and Sharman 2012), kept at 49 heights so that the share it floods stays within 0.003 of the full table. Water fills the basins at the 1.4·10^21 kg (`EARTH_OCEAN`) the oceans of the Earth hold (Korenaga and others 2017) in the 1.335·10^18 m³ (`EARTH_BASINS`) of ETOPO1 (Eakins and Sharman 2010).
+- A sea lies by volume in the heights of its body (`relief.md`): the water outside the rock at 1048.7 kg/m³ (`POURED_DENSE`), the 1.4·10^21 kg (`EARTH_OCEAN`) the oceans of the Earth hold (Korenaga and others 2017) over the 1.335·10^18 m³ (`EARTH_BASINS`) of its basins in ETOPO1 (Eakins and Sharman 2010; derived here), fills the curve of heights from its deepest point up and covers the share below its level. The level is solved on the 51 heights of the curve, read straight between them.
+- The curve is that of the rock, with plates or a still lid as the walk finds it (`relief.md`). Each band takes its land from the skeleton of the body at the share left dry (`skeleton.md`), so the bands hold that share by area.
+- Every walked body, the Earths of the gate and of the solar runs among them, takes the skeleton of its own seed. The Earth given as data, the stub's and that of the tests that lay today's Earth, takes the land of each band from ETOPO1, scaled to its continents (`EARTH_BED`; the checks of `skeleton.md`).
+- The 2617 m (`EARTH_LAYER`) the ocean of the Earth makes over its surface, poured on the curve of the Earth, floods 0.7097 of it (`earthFlooded`; derived here), where ETOPO1 has 0.709 (E1).
+- In the walk a step pours its water only where its own climate lays a sea: a step whose climate floods otherwise than the step before is read again with its own sea (`laidOver`), so water never melted stays ice where it lies (`ice.md`) and no sink reads a sea it has not laid (`carbon.md`, `weathering.md`). The carbon a sea holds reads the same sea; a step that has no such sea agreeing with its climate is ruled in [carbon](carbon.md) C8.
 
 ### S4 More water than the ocean of the Earth (`keptAbove`)
 
 - Published work is split on whether relief is held as water grows (E2). The model follows Cowan and Abbot (2014, section 2.4; chosen for play): continents keep the volume they have on the Earth and float, with water, granite, ocean crust and mantle of 1000, 2900, 3000 and 3300 kg/m³ (`ISOSTASY`) and ocean crust 6 km (`OCEAN_CRUST`) thick.
-- A continent is 5.75 times as thick as the sea beside it is deep and 4.5 km more, 25.6 km on the Earth, where it covers the 0.287 the sea leaves, and covers less as it thickens. It flows under its own weight beyond 70 km (`THICKEST_CRUST`), as the plateau of Tibet does, so the basins hold a sea at most 11.4 km deep (their equations 6 and 10); more water covers all.
-- Every body has the relief of the Earth and keeps its continents so, though one without plates has no ocean floor and no continents to shape it so (chosen for play).
+- A continent is 5.75 times as thick as the sea beside it is deep and 4.5 km more, 25.7 km on the Earth, where it covers the 0.290 the pour of S3 leaves (`earthFlooded`), and covers less as it thickens. It flows under its own weight beyond 70 km (`THICKEST_CRUST`), as the plateau of Tibet does, so the basins hold a sea at most 11.4 km deep (their equations 6 and 10); more water covers all.
+- It holds for a body with plates whose water, as a layer under the pull of the Earth, is deeper than that of the Earth. A still lid keeps the relief of its curve, as it has no ocean floor and no continents to float.
 
 ### S5 A hotter mantle raises the sea (`riseOf`)
 
 - Under plates a mantle hotter than the 1623 K (`EARTH_MANTLE`) of the Earth makes a thicker ocean crust that floats higher (Flament and others 2013): the shore stands 6 m (`SEA_RISING`) higher on the relief for each kelvin above it than the water alone puts it, that height going as one over the gravity; 5.4 to 6.2 m a kelvin in Flament and others (2013), derived here from 1450 to 1850 m over mantles 270 to 300 K hotter in the Archean, for continents grown early. A cooler mantle lowers nothing (chosen for play).
-- They reckon this over an ocean the size of today's; here it comes on top of the larger sea of a younger mantle (`water.md` W7), and the extra water does not float the continents higher, as the shore is moved on the relief itself.
+- They reckon this over an ocean the size of today's; here it comes on top of the larger sea of a younger mantle (`water.md` W7), and the extra water does not float the continents higher, as the shore is moved on the curve after the pour of S3 and S4.
 
 ### S6 Salt (`SEA_SALT`, `saltinessOf`, `freezingOf`, `activityOf`)
 

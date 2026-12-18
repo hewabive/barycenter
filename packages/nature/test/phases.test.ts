@@ -16,6 +16,7 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
+import { rockBedOf } from "../src/pour.ts";
 import { GASES, type Gas } from "../src/types.ts";
 
 const BAR = 1e5;
@@ -193,6 +194,7 @@ const frozen = (
       radius,
       water: 1.4e21 * mass,
       salt: SEA_SALT * 1.4e21,
+      bed: rockBedOf(mass * EARTH_MASS, radius, false, 0),
     },
     null,
   );

@@ -2,6 +2,7 @@ import { vaporHeat } from "./iceball.ts";
 import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { mainIn, settledIn } from "./metals.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
+import { coverOf, rockBedOf } from "./pour.ts";
 import * as Real from "./real.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import { dawnShape, mainShape, type Shape, type Star, settlingOf, withinOf } from "./stars.ts";
@@ -205,6 +206,7 @@ export const ICY_SHARE = 0.1;
 const EARTH_OCEAN = 1.4e21;
 const HELD_ROUNDED = 1e-3;
 const EARTH_BASINS = 1.335e18;
+export const POURED_DENSE = EARTH_OCEAN / EARTH_BASINS;
 export const HYPSOMETRY = [
   [-10804, 1],
   [-7616, 0.99957],
@@ -256,27 +258,8 @@ export const HYPSOMETRY = [
   [5402, 0.00035],
   [8334, 0],
 ];
-const BASINS = (() => {
-  const sums = [0];
-  for (let at = 1; at < HYPSOMETRY.length; at++) {
-    const [low, above] = HYPSOMETRY[at - 1];
-    const [high, below] = HYPSOMETRY[at];
-    sums.push(sums[at - 1] + (high - low) * (1 - (above + below) / 2));
-  }
-  return sums;
-})();
-const ISOSTASY = { water: 1000, granite: 2900, basalt: 3000, mantle: 3300 };
-const OCEAN_CRUST = 6e3;
-const THICKEST_CRUST = 70e3;
-const LOADED = (ISOSTASY.mantle - ISOSTASY.water) / (ISOSTASY.mantle - ISOSTASY.granite);
-const CRUST_ROOT =
-  (OCEAN_CRUST * (ISOSTASY.mantle - ISOSTASY.basalt)) / (ISOSTASY.mantle - ISOSTASY.granite);
-const EARTH_LAYER = EARTH_BASINS / EARTH_FACE;
+export const EARTH_LAYER = EARTH_BASINS / EARTH_FACE;
 export const HALF_BASINS = EARTH_LAYER / 2;
-const EARTH_SEA = basinsCover(EARTH_LAYER);
-const CONTINENT_VOLUME = (1 - EARTH_SEA) * (LOADED * (EARTH_LAYER / EARTH_SEA) + CRUST_ROOT);
-const KEPT_LAYER =
-  ((THICKEST_CRUST - CRUST_ROOT) / LOADED) * (1 - CONTINENT_VOLUME / THICKEST_CRUST);
 const WHOLE_ICE = 0.999;
 const MOSTLY_ICE = 0.5;
 const HUMIDITY: Partial<Record<Gas, number>> = { water: 0.6, methane: 0.515 };
@@ -2453,75 +2436,8 @@ export function heldOf(
   return held >= (1 - HELD_ROUNDED) * physics.ice ? physics.ice : held;
 }
 
-export function coverOf(liquid: number, mass: number, radius: number, rise = 0): number {
-  return liquid >= DAMP_LEAST * mass ? pooledOver(liquid, mass, radius, rise) : 0;
-}
-
 export function wetted(climate: Pick<Climate, "air" | "heat">): boolean {
   return climate.air >= THICK_AIR && climate.heat < CRITICAL;
-}
-
-export function seaLaid(
-  climate: Pick<Climate, "air" | "heat">,
-  liquid: number,
-  mass: number,
-  radius: number,
-  rise = 0,
-): number {
-  return wetted(climate) ? coverOf(liquid, mass, radius, rise) : 0;
-}
-
-export function pooledOver(liquid: number, mass: number, radius: number, rise = 0): number {
-  const layer =
-    ((liquid * EARTH_BASINS) / (EARTH_OCEAN * 4 * Math.PI * Real.pow(radius, 2))) *
-    (gravityOf(mass, radius) / gravityOf(EARTH_MASS, EARTH_RADIUS));
-  const sea = layer > EARTH_LAYER ? keptAbove(layer) : basinsCover(layer);
-  return rise > 0 && sea < 1 ? 1 - landAbove(levelOf(1 - sea) + rise) : sea;
-}
-
-function levelOf(land: number): number {
-  const at = HYPSOMETRY.findIndex(([, above]) => above <= land);
-  if (at <= 0) {
-    return HYPSOMETRY[Math.max(0, at)][0];
-  }
-  const [low, above] = HYPSOMETRY[at - 1];
-  const [high, below] = HYPSOMETRY[at];
-  return low + ((high - low) * (above - land)) / (above - below);
-}
-
-function landAbove(height: number): number {
-  const at = HYPSOMETRY.findIndex(([level]) => level > height);
-  if (at <= 0) {
-    return at < 0 ? 0 : 1;
-  }
-  const [low, above] = HYPSOMETRY[at - 1];
-  const [high, below] = HYPSOMETRY[at];
-  return above + ((below - above) * (height - low)) / (high - low);
-}
-
-function keptAbove(layer: number): number {
-  if (layer >= KEPT_LAYER) {
-    return 1;
-  }
-  const linear = CRUST_ROOT - CONTINENT_VOLUME - LOADED * layer;
-  const depth =
-    (Math.sqrt(linear * linear + 4 * LOADED * CRUST_ROOT * layer) - linear) / (2 * LOADED);
-  return 1 - CONTINENT_VOLUME / (LOADED * depth + CRUST_ROOT);
-}
-
-function basinsCover(layer: number): number {
-  const at = BASINS.findIndex((filled) => filled > layer);
-  if (at < 0) {
-    return 1;
-  }
-  const [low, above] = HYPSOMETRY[at - 1];
-  const [high, below] = HYPSOMETRY[at];
-  const under = 1 - above;
-  const slope = (above - below) / (high - low);
-  const left = layer - BASINS[at - 1];
-  const rise =
-    slope === 0 ? left / under : (Math.sqrt(under * under + 2 * slope * left) - under) / slope;
-  return Math.min(1, under + slope * rise);
 }
 
 export function liquidAt(heat: number, air: number, salt: number): boolean {
@@ -2547,7 +2463,12 @@ export function seaCover(
   if (!liquidAt(physics.heat, physics.air, physics.bands?.salt ?? 0)) {
     return 0;
   }
-  return coverOf(liquid * physics.mass, physics.mass, physics.radius);
+  return coverOf(
+    liquid * physics.mass,
+    physics.mass,
+    physics.radius,
+    rockBedOf(physics.mass, physics.radius, false, 0),
+  );
 }
 
 export function openOf(physics: Physics): number {

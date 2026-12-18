@@ -29,7 +29,6 @@ import {
   DIOXIDE_WEIGHT,
   EARTH_MELT,
   EARTH_SEA,
-  earthlyWash,
   type Hoarding,
   halfwayWash,
   halfwayWeathered,
@@ -53,6 +52,7 @@ import {
 import { frameOf } from "./frames.ts";
 import {
   type Flows,
+  type Ground,
   ROCK_MOLTEN,
   reducingVentedOf,
   riseOf,
@@ -99,7 +99,6 @@ import {
   CRITICAL,
   climateOf,
   columnOf,
-  coverOf,
   DAMP_LEAST,
   type Dissolved,
   dryMolesOf,
@@ -123,7 +122,6 @@ import {
   meltingAt,
   partialOf,
   READ_MOST,
-  seaLaid,
   steamedGround,
   steamTipping,
   sumOf,
@@ -135,6 +133,7 @@ import {
   wornBetween,
   yearOf,
 } from "./physics.ts";
+import { type Bed, DRY, type Poured, pouredOf, pressOn, rockBedOf, seaLaid } from "./pour.ts";
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { type Ends, gainOf, legAt, spunAs, starlightAt } from "./record.ts";
@@ -148,6 +147,7 @@ import {
   type Lived,
 } from "./redox.ts";
 import { type Site, turningAs } from "./sites.ts";
+import { bedOf, poleOf, skeletonSeedOf } from "./skeleton.ts";
 import {
   hottest,
   ICE_LOST,
@@ -233,7 +233,14 @@ const OPENING_HALVINGS = 8;
 const THAWING = 0.25;
 const ROUNDS_MOST = 6;
 const WASH_AGREE = 0.02;
-const UNWASHED: Wash = { land: 1, runoff: [], bare: [], heat: 0, taken: 0 };
+const UNPLATED: Ground = { plates: false, piped: 0 };
+const UNWASHED: Wash = {
+  land: new Array<number>(BANDS).fill(1),
+  runoff: [],
+  bare: [],
+  heat: 0,
+  taken: 0,
+};
 const COLD_AGREE = 0.02;
 const BALANCE_CLIMATE = 1e-5;
 const DIOXIDE = GASES.indexOf("carbon dioxide");
@@ -279,7 +286,7 @@ function steamIn({ gases, air }: Pick<Climate, "gases" | "air">): number {
 function washOf(zoned: Zoned): Wash {
   const { rain, frost } = zoned;
   return {
-    land: 1 - zoned.bands.flooded,
+    land: rain?.land ?? new Array<number>(BANDS).fill(1 - zoned.bands.flooded),
     runoff: rain?.runoff ?? new Array<number>(BANDS).fill(0),
     bare: frost.snow.map((snow) => Math.max(0, 1 - snow)),
     heat: zoned.climate.heat,
@@ -386,6 +393,7 @@ export function shaped(
   };
   const passing = (own: number): Beneath => ({ rock: ROCK_MOLTEN, own, still: 0, stir: 0, lid: 0 });
   let burying = NOT_BURYING;
+  let flooding: boolean | null = null;
   const stockOf = (
     column: number,
     ice: number,
@@ -506,6 +514,12 @@ export function shaped(
     walked: false,
     closing: null,
     mantle: undefined,
+  };
+  const bedSeed = skeletonSeedOf(lot.vigor);
+  let bedNow: Bed | null = null;
+  const bedAt = (mass: number, radius: number, time: number, ground: Ground, facing: boolean) => {
+    bedNow = bedOf(mass, radius, ground.plates, ground.piped, bedSeed, time, poleOf(facing));
+    return bedNow;
   };
   const stony = lot.mass * (whole.iron + whole.rock);
   const widthOf = (grown: number, lying: number) => {
@@ -631,6 +645,19 @@ export function shaped(
     node.light >= node.boil ? open : null;
   const redoxIn = ({ magma, rock }: Ledger): number =>
     redoxHeld(lot.redox, whole.rock * lot.mass, magma + rock);
+  const laidBefore = (): boolean => {
+    const before = books.surfaces[books.surfaces.length - 1];
+    return before !== undefined && before.flooded > 0;
+  };
+  const laidOver = (
+    liquid: number,
+    mass: number,
+    radius: number,
+    bed: Bed,
+    rise: number,
+  ): Poured => {
+    return (flooding ?? laidBefore()) ? pouredOf(liquid, mass, radius, bed, rise) : DRY;
+  };
   const breathAt = (
     time: number,
     node: Pick<Then, "freed">,
@@ -639,6 +666,7 @@ export function shaped(
     radius: number,
     open: number,
     rise: number,
+    bed: Bed,
     oxygen = 0,
     melt: Melt | null = null,
     steam: number | null = null,
@@ -664,12 +692,12 @@ export function shaped(
     const water = span > 0 ? Math.max(0, step.vented) / span : 0;
     const face = 4 * Math.PI * Real.pow(radius, 2);
     const lying = open - (steam ?? 0);
-    const sea = coverOf(lying, mass, radius, rise);
+    const sea = laidOver(lying, mass, radius, bed, rise).flooded;
     const floor =
       sea > 0 ? (gravityOf(mass, radius) * lying) / (sea * 4 * Math.PI * Real.pow(radius, 2)) : 0;
     const before = books.surfaces[books.surfaces.length - 1];
     const air = before?.air ?? 0;
-    const closed = (steam === null ? floor : air) > CLOSED_FLOOR;
+    const closed = (steam === null ? pressOn(lying, mass, radius, bed, rise) : air) > CLOSED_FLOOR;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
     const heated = span > 0 ? organicHeated(books.hoard.organic, step.melted, face) : 0;
     const carried = !(span > 0)
@@ -690,12 +718,9 @@ export function shaped(
     const lidded = !(step.renewed > 0);
     const ridge = span > 0 && !lidded ? ((step.melted / span) * sea) / (EARTH_MELT * EARTH_SEA) : 0;
     const dissolving =
-      carried === null || closed
+      carried === null || closed || trap.washing === null
         ? 0
-        : carbonateWeatheredOf(storedOf(books.hoard.store, laying, carried, lidded), {
-            ...(trap.washing ?? earthlyWash(1 - sea, thawedOf(trap.frost), BANDS)),
-            land: 1 - sea,
-          });
+        : carbonateWeatheredOf(storedOf(books.hoard.store, laying, carried, lidded), trap.washing);
     const coming =
       carried === null
         ? 0
@@ -1040,6 +1065,7 @@ export function shaped(
     wash: Wash,
     fleeing: (dioxide: number, dissolved: Dissolved) => number[],
     rise: number,
+    bed: Bed,
     biotic: number,
     buried: number,
     buryingAt: ((dioxide: number) => Burying) | null,
@@ -1050,9 +1076,9 @@ export function shaped(
     const column = columnOf(at.mass, at.radius);
     const boiling = at.light >= at.boil;
     const liquid = !boiling && open >= DAMP_LEAST * at.mass ? open : 0;
-    const sea = coverOf(liquid, at.mass, at.radius, rise);
     const pull = gravityOf(at.mass, at.radius);
-    const floor = sea > 0 ? (pull * liquid) / (sea * face) : 0;
+    const floor = pressOn(liquid, at.mass, at.radius, bed, rise);
+    const pooled = (flooding ?? laidBefore()) ? liquid : 0;
     const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
     const free = (amount: number) => Math.max(0, amount - (buried * at.mass) / DIOXIDE_WEIGHT);
     const steamed = boiling ? climateFor(pressed(books.hoard.surface)) : null;
@@ -1069,8 +1095,8 @@ export function shaped(
     });
     const wettable = !closed && liquid > 0;
     const partition = closed
-      ? closedPartitionOf(liquid, flows.crust, face, pull)
-      : partitionOf(liquid, last !== undefined && last.flooded > 0 && last.open <= 0, face, pull);
+      ? closedPartitionOf(pooled, flows.crust, face, pull)
+      : partitionOf(pooled, last !== undefined && last.flooded > 0 && last.open <= 0, face, pull);
     const step = shiftedFlows(flows, books.hoard.flows);
     const melt = carried.span > 0 ? step.melted / carried.span : 0;
     const lidded = !(step.renewed > 0);
@@ -1079,8 +1105,9 @@ export function shaped(
         return null;
       }
       const steam = (partialOf(climate, STEAM) * face) / pull;
-      const flooded = seaLaid(climate, fallenOf(liquid, steam), at.mass, at.radius, rise);
-      const abiotic = sinksOf({ ...wash, land: 1 - flooded }, flooded, melt, face, lidded);
+      const laid = seaLaid(climate, fallenOf(liquid, steam), at.mass, at.radius, bed, rise);
+      const land = laid.lands ?? new Array<number>(BANDS).fill(1 - laid.flooded);
+      const abiotic = sinksOf({ ...wash, land }, laid.flooded, melt, face, lidded);
       return biotic === 1 ? abiotic : { ...abiotic, land: abiotic.land * biotic };
     };
     let weathered: Weathered = { land: 0, sea: 0 };
@@ -1193,6 +1220,7 @@ export function shaped(
               wash ?? UNWASHED,
               fleeing,
               place.rise ?? 0,
+              place.bed,
               biotic,
               buried,
               buryingAt,
@@ -1329,6 +1357,7 @@ export function shaped(
     rise = 0,
     sent: number | null = null,
     under: Beneath | null = null,
+    ground: Ground = UNPLATED,
   ) => {
     const lost = water - gone > WIDTH_LOST * 1e-9 * born ? gone : Math.max(gone, water);
     const mass = born - lost;
@@ -1388,7 +1417,8 @@ export function shaped(
           ? null
           : walk.nodes[walk.nodes.length - 1];
       const steam = closing === null ? null : steamOver(closing, open * mass);
-      const land = 1 - coverOf(open * mass - (steam ?? 0), mass, radius, rise);
+      const bed = bedAt(mass, radius, site.star.age, ground, sky.facing);
+      const land = 1 - laidOver(open * mass - (steam ?? 0), mass, radius, bed, rise).flooded;
       books.closing =
         flows === null || closing === null
           ? null
@@ -1400,6 +1430,7 @@ export function shaped(
               radius,
               open * mass,
               rise,
+              bed,
               biota?.oxygen ?? 0,
               meltUnder(closing, beneath, radius, open * mass),
               steam,
@@ -1452,6 +1483,7 @@ export function shaped(
         steady: steaming > 0,
         water: open * mass,
         salt: ice > 0 ? (SEA_SALT * water * open) / ice : 0,
+        bed,
         rise,
         flow,
         ...(biota === null || biota.ground === null ? {} : { ground: biota.ground }),
@@ -1563,6 +1595,7 @@ export function shaped(
     rise: number,
     power: number,
     beneath: Beneath,
+    ground: Ground,
   ): Surface => {
     releaseBy(node.time);
     const biota = biotaAt(node.time);
@@ -1586,7 +1619,8 @@ export function shaped(
       let deck = NO_DECK;
       const taken = takenOf(column, node.mass);
       const steam = steamOver(node, open);
-      const land = 1 - coverOf(open - (steam ?? 0), node.mass, radius, rise);
+      const bed = bedAt(node.mass, radius, node.time, ground, overhead.facing);
+      const land = 1 - laidOver(open - (steam ?? 0), node.mass, radius, bed, rise).flooded;
       const breath = lot.beyond
         ? null
         : breathAt(
@@ -1597,6 +1631,7 @@ export function shaped(
             radius,
             open,
             rise,
+            bed,
             biota?.oxygen ?? 0,
             meltUnder(node, under, radius, open),
             steam,
@@ -1644,6 +1679,7 @@ export function shaped(
         steady: node.steady,
         water: open,
         salt: node.water > 0 ? (node.salt * open) / node.water : 0,
+        bed,
         rise,
         flow,
         ...(biota === null || biota.ground === null ? {} : { ground: biota.ground }),
@@ -1685,10 +1721,17 @@ export function shaped(
       trap.frost = kept;
       read = readOn(widthUnder(node, aloft));
     }
+    const floods = read.swung.bands.flooded > 0;
+    if (floods !== laidBefore()) {
+      trap.frost = kept;
+      flooding = floods;
+      read = readOn(read.place.radius);
+    }
     if (read.breath?.lived && read.carbon !== null) {
       trap.frost = kept;
       read = readOn(read.place.radius, read.carbon.weathered);
     }
+    flooding = null;
     const { zoned, given, carbon, fled: leaving, cycling, swung } = read;
     const { place, column, flow, lag, breath, stockAt } = read;
     const { radius } = place;
@@ -1825,7 +1868,9 @@ export function shaped(
         ? () => 0
         : () => {
             const open = Math.max(0, node.water - held);
-            return breathAt(next, node, flows, node.mass, books.stood.radius, open, rise).sink;
+            const { radius } = books.stood;
+            const bed = bedNow ?? rockBedOf(node.mass, radius, false, 0);
+            return breathAt(next, node, flows, node.mass, radius, open, rise, bed).sink;
           };
     walk.to(time, held, beneath);
   };
@@ -1837,6 +1882,7 @@ export function shaped(
     rise: number,
     power: number,
     beneath: Beneath,
+    ground: Ground,
   ): Surface => {
     const lived = walk.times[Math.max(0, walk.times.length - 2)];
     books.degassing = degassed;
@@ -1849,7 +1895,7 @@ export function shaped(
     );
     const node = walk.nodes[walk.nodes.length - 1];
     if (books.surfaces[books.surfaces.length - 1]?.since !== trim(node.time)) {
-      books.surfaces.push(surfaceAt(node, degassed, flows, rise, power, beneath));
+      books.surfaces.push(surfaceAt(node, degassed, flows, rise, power, beneath, ground));
       books.laidAt = node.time;
       walk.ahead();
     }
@@ -2027,6 +2073,12 @@ export function shaped(
       riseNow,
       power,
       beneath,
+      marched === null
+        ? UNPLATED
+        : {
+            plates: marched.plates,
+            piped: power !== null && power > 0 ? Math.min(1, Math.max(0, marched.melt) / power) : 0,
+          },
     );
   const under = marched?.beneath ?? null;
   const powerOf = ({ flow }: Pick<Warmth, "flow">, radius: number) =>

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   BANDS,
+  coveredShare,
   type Decking,
   deckingOf,
   deckOf,
@@ -37,7 +38,9 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
+import { type Bed, rockBedOf } from "../src/pour.ts";
 import { recordOf, standing } from "../src/record.ts";
+import { EARTH_BED } from "../src/skeleton.ts";
 import { activityOf, freezingOf, iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
 import { type Course, drainedAt, type Grown, lackedHeat, pastOf, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
@@ -73,6 +76,8 @@ interface Earthly {
   boil?: number;
   lent?: number;
   lanterns?: Lantern[];
+  bed?: Bed;
+  rained?: boolean;
 }
 
 const earth = (asked: Earthly = {}, before: Frost | null = null) => {
@@ -112,8 +117,10 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
       radius: EARTH_RADIUS,
       water: OCEAN,
       salt: SEA_SALT * OCEAN,
+      bed: asked.bed ?? EARTH_BED,
     },
     before,
+    asked.rained ?? false,
   );
 };
 
@@ -121,7 +128,7 @@ const middle = (band: number) => -1 + ((band + 0.5) * 2) / BANDS;
 const degrees = (sine: number) => Math.asin(sine) / DEGREE;
 
 test("the Earth comes out in bands as the reanalysis has it, with its ice within 6 of 72 degrees", () => {
-  const { climate, bands, profile } = earth();
+  const { climate, bands, profile, rain } = earth({ rained: true });
   assert.ok(Math.abs(climate.heat - 288) < 1, `${climate.heat}`);
   const second =
     2.5 *
@@ -145,9 +152,14 @@ test("the Earth comes out in bands as the reanalysis has it, with its ice within
   for (const edge of bands.edges.slice(1, 3)) {
     assert.ok(Math.abs(degrees(edge)) > 66 && Math.abs(degrees(edge)) < 76, `${degrees(edge)}`);
   }
-  const spanned = (spans: number[]) =>
-    spans.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0) / 2;
-  const drawn = bands.flooded * spanned(bands.edges) + (1 - bands.flooded) * spanned(bands.snow);
+  assert.ok(rain !== null && rain.land.length === BANDS);
+  const drawn = rain.land.reduce(
+    (sum, land, band) =>
+      sum +
+      ((1 - land) * coveredShare(bands.edges, band) + land * coveredShare(bands.snow, band)) /
+        BANDS,
+    0,
+  );
   assert.ok(Math.abs(drawn - bands.ice) < 1e-9, `${drawn} ${bands.ice}`);
   assert.ok(bands.ice > 0.02 && bands.ice < 0.08, `${bands.ice}`);
   const swing = (band: number) => (profile.high[band] - profile.low[band]) / 2;
@@ -212,6 +224,7 @@ test("a frozen Earth thaws under the carbon dioxide Turbet and others find, its 
         radius: EARTH_RADIUS,
         water: OCEAN,
         salt: SEA_SALT * OCEAN,
+        bed: EARTH_BED,
       },
       before,
     );
@@ -556,6 +569,7 @@ const eyed = (nitrogen: number, carbon: number, light = 1200) =>
       radius: EARTH_RADIUS,
       water: 10 * OCEAN,
       salt: 0,
+      bed: rockBedOf(EARTH_MASS, EARTH_RADIUS, false, 0),
     },
     null,
   );
@@ -645,6 +659,7 @@ test("Venus stays even from pole to equator, Titan nearly and Mars does not", ()
       radius: 6.052e6,
       water: 0,
       salt: 0,
+      bed: rockBedOf(4.87e24, 6.052e6, false, 0),
     },
     null,
   );
@@ -679,6 +694,7 @@ test("Venus stays even from pole to equator, Titan nearly and Mars does not", ()
       radius: 2.575e6,
       water: 6e22,
       salt: SEA_SALT * 6e22,
+      bed: rockBedOf(1.345e23, 2.575e6, false, 0),
     },
     null,
   );
@@ -710,6 +726,7 @@ test("Venus stays even from pole to equator, Titan nearly and Mars does not", ()
       radius: 3.39e6,
       water: 1e16,
       salt: 0,
+      bed: rockBedOf(6.42e23, 3.39e6, false, 0),
     },
     null,
   );
@@ -765,6 +782,7 @@ const dry = (asked: Dry) => {
       radius,
       water,
       salt: SEA_SALT * water,
+      bed: rockBedOf(mass, radius, false, 0),
     },
     null,
   );
@@ -877,14 +895,16 @@ test("a world lit by the planet it circles is warmest at its equator, its halves
 });
 
 test("a planet with a far companion over a steep orbit keeps both its halves alike", () => {
+  const bed = rockBedOf(EARTH_MASS, EARTH_RADIUS, true, 0);
   for (const lean of [10, 60, 83]) {
     const { profile, bands } = earth({
       light: 0.9,
       lean,
       lent: 0.25,
       lanterns: [{ share: 1, lean: lean * DEGREE }],
+      bed,
     });
-    const alone = earth({ light: 0.9, lean });
+    const alone = earth({ light: 0.9, lean, bed });
     const apart = ({ heat }: { heat: number[] }) => Math.abs(heat[0] - heat[BANDS - 1]);
     assert.ok(apart(profile) <= apart(alone.profile) + 0.5, `${apart(profile)} at ${lean}`);
     const spans = bands.edges.map((edge) => Math.abs(edge)).sort((left, right) => left - right);

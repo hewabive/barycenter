@@ -11,6 +11,7 @@ import {
   gravityOf,
   stocked,
 } from "../src/physics.ts";
+import { rockBedOf } from "../src/pour.ts";
 import { GASES, type Gas } from "../src/types.ts";
 
 const BAR = 1e5;
@@ -52,6 +53,7 @@ const held = (asked: Held): Zoned => {
       radius,
       water: asked.water ?? 0,
       salt: SEA_SALT * (asked.water ?? 0),
+      bed: rockBedOf(mass, radius, false, 0),
       flow: asked.flow ?? 0,
     },
     null,

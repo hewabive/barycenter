@@ -22,6 +22,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { cellWidthOf, climateSharesOf, koppenOf, rainfallOf } from "../src/rain.ts";
+import { EARTH_BED } from "../src/skeleton.ts";
 import { latentOf } from "../src/vapor.ts";
 
 const bar = EARTH_AIR;
@@ -71,6 +72,7 @@ const planet = (asked: Asked = {}) => {
       radius: EARTH_RADIUS,
       water,
       salt: SEA_SALT * water,
+      bed: EARTH_BED,
     },
     null,
     true,
@@ -156,7 +158,7 @@ test("land weathers by its runoff, and about the Earth by e for each 34 K, as Kr
   const land = (zoned: Zoned) => {
     assert.ok(zoned.rain !== null);
     const wash: Wash = {
-      land: 1 - zoned.bands.flooded,
+      land: zoned.rain.land,
       runoff: zoned.rain.runoff,
       bare: zoned.frost.snow.map((snow) => 1 - snow),
       heat: zoned.climate.heat,

@@ -247,7 +247,7 @@ test("carbonate weathers on land at the pace of COPSE, by its store and the runo
   const earth = carbonateWeatheredOf(5e21, earthly()) / TERA;
   assert.ok(between(earth, 7.99, 8.01), `${earth} Tmol a year`);
   assert.ok(near(carbonateWeatheredOf(2.5e21, earthly()), earth * TERA * 0.5));
-  const wider = { ...earthly(), land: 2 * EARTH_LAND };
+  const wider = { ...earthly(), land: earthly().land.map(() => 2 * EARTH_LAND) };
   assert.ok(near(carbonateWeatheredOf(5e21, wider), earth * TERA * 2));
   const wetter = { ...earthly(), runoff: earthly().runoff.map((runoff) => 3 * runoff) };
   assert.ok(near(carbonateWeatheredOf(5e21, wetter), earth * TERA * 3));

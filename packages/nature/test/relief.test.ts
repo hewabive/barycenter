@@ -237,7 +237,7 @@ test("the heights of every kind fall with the share of area above and lie about 
 
 test("the kind of top goes by the water over the rock, the plates, the sea and the ice", () => {
   assert.equal(heightsOf(laidAt({ plates: true, flooded: 0.7, water: 1.4e21 })).top, "plates");
-  assert.equal(heightsOf(laidAt({ water: 1.4e21, flooded: 0.9 })).top, "sea");
+  assert.equal(heightsOf(laidAt({ water: 1.5e21, flooded: 0.9 })).top, "sea");
   assert.equal(heightsOf(laidAt({ water: 1e19 })).top, "lid");
   assert.equal(heightsOf(laidAt({ water: 1e22 })).top, "ice");
   assert.equal(heightsOf(laidAt({ water: 1e22, roof: 3e4 })).top, "shell");

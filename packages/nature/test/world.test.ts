@@ -45,6 +45,7 @@ import {
   YEAR,
   yearOf,
 } from "../src/physics.ts";
+import { rockBedOf } from "../src/pour.ts";
 import { lockOf } from "../src/tides.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { spread } from "./spread.ts";
@@ -441,6 +442,7 @@ test("the air of a body follows from what it keeps and how warm it is", () => {
       radius: 3.39e6,
       water: 1e16,
       salt: 0,
+      bed: rockBedOf(6.42e23, 3.39e6, false, 0),
     },
     null,
   ).climate;

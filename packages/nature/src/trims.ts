@@ -100,6 +100,7 @@ export function trimmedRain(rain: Rain): Rain {
     hottest: kept(rain.hottest),
     coldest: kept(rain.coldest),
     iced: kept(rain.iced),
+    land: kept(rain.land),
   };
 }
 

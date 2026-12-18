@@ -9,6 +9,7 @@ import {
   HYPSOMETRY,
   heldOf,
   ICE_DENSE,
+  POURED_DENSE,
   shareOf,
 } from "./physics.ts";
 import * as Real from "./real.ts";
@@ -29,8 +30,6 @@ const ICE_STRENGTH = 1e6;
 const ICE_HELD = 0.71;
 const SPREAD_ENDS = 4.5;
 const WATER_DENSE = 1000;
-const FLOATING = 1 - ICE_DENSE / WATER_DENSE;
-const EARTH_PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
 const NORMAL_STEP = 1e-3;
 const NORMAL_SPAN = 8;
 
@@ -114,25 +113,27 @@ export function platedOf(pull: number, continents: number): number[] {
         : EARTH_CONTINENTS + ((share - land) * (1 - EARTH_CONTINENTS)) / (1 - land),
     ),
   );
-  return centred(earthly).map((height) => (height * EARTH_PULL) / pull);
+  const earth = gravityOf(EARTH_MASS, EARTH_RADIUS);
+  return centred(earthly).map((height) => (height * earth) / pull);
 }
 
 function levelOf(deviation: number): number[] {
   return ONE_LEVEL.map((z) => z * deviation);
 }
 
-function lidOf(pull: number, piped: number): number[] {
+export function lidOf(pull: number, piped: number): number[] {
   const melted = Math.min(1, Math.max(0, piped));
   return levelOf(((ROCK_HELD * ROCK_STRENGTH) / (CRUST_DENSE * pull)) * (1 - melted));
 }
 
-function icyOf(pull: number, roof: number | null): number[] {
+export function icyOf(pull: number, roof: number | null): number[] {
   const held = (ICE_HELD * ICE_STRENGTH) / (ICE_DENSE * pull);
-  return levelOf(roof === null ? held : Math.min(held, (FLOATING * roof) / SPREAD_ENDS));
+  const floating = 1 - ICE_DENSE / WATER_DENSE;
+  return levelOf(roof === null ? held : Math.min(held, (floating * roof) / SPREAD_ENDS));
 }
 
 export function topOf(laid: Laid, rock: number[]): Top {
-  const dense = laid.flooded > 0 ? WATER_DENSE : ICE_DENSE;
+  const dense = laid.flooded > 0 ? POURED_DENSE : ICE_DENSE;
   const layer = laid.water / (dense * 4 * Math.PI * laid.radius * laid.radius);
   if (!laid.blended && layer < rock[0]) {
     return laid.plates ? "plates" : "lid";

@@ -431,6 +431,13 @@ const rainFacts = (physics: Physics): Fact[] => {
     return [["Rain", "none"]];
   }
   const land = 1 - bands.flooded;
+  const landed = rain.land.reduce((sum, share) => sum + share, 0);
+  const drained =
+    landed > 0
+      ? (rain.land.reduce((sum, share, band) => sum + share * rain.runoff[band], 0) * YEAR) /
+        1000 /
+        landed
+      : 0;
   const least = (Math.min(...rain.fall) * YEAR) / 1000;
   const most = (Math.max(...rain.fall) * YEAR) / 1000;
   const shares = climateSharesOf(rain);
@@ -441,7 +448,7 @@ const rainFacts = (physics: Physics): Fact[] => {
     [
       "Rain",
       `${figure(fall)} m a year on average, ${figure(least)} to ${figure(most)} m between its bands${
-        land > 0 ? ` · ${figure(yearly(rain.runoff))} m a year runs off its land` : ""
+        land > 0 && landed > 0 ? ` · ${figure(drained)} m a year runs off its land` : ""
       }`,
     ],
     ...(land > 0 ? [["Climates of its land", climates.join(" · ")] satisfies Fact] : []),

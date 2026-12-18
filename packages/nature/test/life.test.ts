@@ -101,6 +101,27 @@ const lone = breathed({ ...EARTH, detail: SETTLED, living: () => null });
 const lifeless = lone.body;
 const loneFinest = breathed({ ...EARTH, detail: 2 * SETTLED, living: () => null });
 const lifelessFinest = loneFinest.body;
+const DRY_MARS = {
+  suns: 1,
+  age: 4.567 * GIGAYEAR,
+  light: 0.431,
+  earths: 0.107,
+  water: (0.07 * EARTH_OCEAN) / (0.107 * EARTH_MASS),
+  vigor: 0.7,
+};
+
+test("ice lying on the dry ground of a Mars under thin air is read as no sea by its breath in any step after the last that laid one", () => {
+  const { body, breaths, starts } = breathed(DRY_MARS);
+  const past = body.vent?.past ?? [];
+  const lastWet = Math.max(...past.filter(({ flooded }) => flooded > 0).map(({ since }) => since));
+  const after = breaths.filter((_, at) => starts[at].time > lastWet);
+  assert.ok(after.length >= 10, `${after.length} breaths`);
+  assert.ok(
+    after.every(({ sea }) => sea === 0),
+    after.map(({ sea }) => sea).join(", "),
+  );
+});
+
 const FREE_VENUS = {
   suns: 1,
   age: 4.567 * GIGAYEAR,

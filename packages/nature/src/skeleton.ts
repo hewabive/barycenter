@@ -2,7 +2,8 @@ import { mixedOf } from "./architecture.ts";
 import { BANDS } from "./bands.ts";
 import { EARTH_CONTINENTS, HEIGHT_SHARES, heightsOf, type Laid, type Top } from "./heights.ts";
 import { cumulativeOf } from "./nebula.ts";
-import { YEAR } from "./physics.ts";
+import { EARTH_MASS, EARTH_RADIUS, YEAR } from "./physics.ts";
+import { type Bed, rockBedOf } from "./pour.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { putKey, recallOf, sealKey, startKey } from "./recall.ts";
@@ -29,8 +30,13 @@ const LIDS_KEPT = 4096;
 const CYCLES_KEY = 0x5c1e;
 const START_KEY = 0x5c1f;
 const LOW_KEY = 0x5c20;
+const SKELETON_SALT = 0x59f111f1;
 const NORTH: Vector = { x: 0, y: 0, z: 1 };
 const ACROSS: Vector = { x: 1, y: 0, z: 0 };
+export const EARTH_LAND_BANDS = [
+  0.483, 0.006, 0.029, 0.067, 0.194, 0.24, 0.23, 0.215, 0.242, 0.217, 0.239, 0.274, 0.354, 0.417,
+  0.428, 0.521, 0.591, 0.471,
+];
 
 export interface Continent {
   at: Vector;
@@ -498,3 +504,45 @@ export function skeletonOf(laid: Laid, seed: number, age: number, pole: Vector =
     top === "lid" ? lidAbove(seed, axis) : Array.from({ length: BANDS }, () => [...HEIGHT_SHARES]);
   return { top, heights, above, crust: null, continents: [] };
 }
+
+export function skeletonSeedOf(vigor: number): number {
+  return (Math.floor(vigor * 0x7fffffff) ^ SKELETON_SALT) >>> 0;
+}
+
+export function poleOf(facing: boolean): Vector {
+  return facing ? ACROSS : NORTH;
+}
+
+export function bedOf(
+  mass: number,
+  radius: number,
+  plates: boolean,
+  piped: number,
+  seed: number,
+  age: number,
+  pole: Vector = NORTH,
+): Bed {
+  const axis = normalize(pole);
+  const made = [seed, age, axis.x, axis.y, axis.z];
+  if (!plates) {
+    return rockBedOf(mass, radius, false, piped, lidAbove(seed, axis), made);
+  }
+  const land = Math.min(1, Math.max(0, EARTH_CONTINENTS));
+  const crust = coveredOf(continentsOf(seed, age, land), axis, land);
+  return rockBedOf(mass, radius, true, piped, platedAbove(crust, land), made);
+}
+
+const EARTH_LAND_MEAN =
+  EARTH_LAND_BANDS.reduce((sum, share) => sum + share, 0) / EARTH_LAND_BANDS.length;
+
+export const EARTH_BED: Bed = rockBedOf(
+  EARTH_MASS,
+  EARTH_RADIUS,
+  true,
+  0,
+  platedAbove(
+    EARTH_LAND_BANDS.map((share) => (share * EARTH_CONTINENTS) / EARTH_LAND_MEAN),
+    EARTH_CONTINENTS,
+  ),
+  [Number.NaN],
+);

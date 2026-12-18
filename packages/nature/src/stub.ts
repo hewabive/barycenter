@@ -20,6 +20,7 @@ import {
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
 import * as Real from "./real.ts";
+import { EARTH_BED } from "./skeleton.ts";
 import { SYSTEM_SALT } from "./system.ts";
 import { trimmed } from "./trims.ts";
 import type { Body, Physics, StarSystem } from "./types.ts";
@@ -65,6 +66,7 @@ function earthlike(sun: Physics): Physics {
       radius: EARTH_RADIUS,
       water: EARTH_OCEAN,
       salt: SEA_SALT * EARTH_OCEAN,
+      bed: EARTH_BED,
     },
     null,
     true,

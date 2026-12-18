@@ -164,6 +164,7 @@ export interface Rain {
   hottest: number[];
   coldest: number[];
   iced: number[];
+  land: number[];
 }
 
 export interface Surface extends Bands {

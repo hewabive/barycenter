@@ -49,7 +49,7 @@ export interface Carried {
 }
 
 export interface Wash {
-  land: number;
+  land: number[];
   runoff: number[];
   bare: number[];
   heat: number;
@@ -121,7 +121,7 @@ const SEA_WEATHERING = 0.45e12 / YEAR;
 const CARBON_POWER = 0.33;
 const FOLDING = 58;
 const WASH_LIMIT = (Real.pow(Math.E, 2) * 0.03 * 1000) / YEAR;
-export const EARTH_WASH = 8.9194e-7;
+export const EARTH_WASH = 8.3713e-7;
 const EARTH_TAKEN = 237.91;
 const EARTH_WASHED = EARTH_WASH / (EARTH_LAND * EARTH_THAWED);
 const EARTH_RUNOFF = (WASH_LIMIT * EARTH_WASHED) / (WASH_LIMIT - EARTH_WASHED);
@@ -291,17 +291,17 @@ export function washedOf(wash: Wash, heat: number): number {
   let sum = 0;
   for (let band = 0; band < wash.runoff.length; band++) {
     const runoff = scale * wash.runoff[band];
-    sum += (wash.bare[band] * runoff * WASH_LIMIT) / (runoff + WASH_LIMIT);
+    sum += (wash.land[band] * wash.bare[band] * runoff * WASH_LIMIT) / (runoff + WASH_LIMIT);
   }
-  return wash.runoff.length > 0 ? (wash.land * sum) / wash.runoff.length : 0;
+  return wash.runoff.length > 0 ? sum / wash.runoff.length : 0;
 }
 
 export function drainedOf(wash: Wash): number {
   let sum = 0;
   for (let band = 0; band < wash.runoff.length; band++) {
-    sum += wash.bare[band] * wash.runoff[band];
+    sum += wash.land[band] * wash.bare[band] * wash.runoff[band];
   }
-  return wash.runoff.length > 0 ? (wash.land * sum) / wash.runoff.length : 0;
+  return wash.runoff.length > 0 ? sum / wash.runoff.length : 0;
 }
 
 export function carbonateWeatheredOf(store: number, wash: Wash): number {
@@ -311,13 +311,17 @@ export function carbonateWeatheredOf(store: number, wash: Wash): number {
 }
 
 export function halfwayWash(used: Wash, found: Wash): Wash {
-  if (used.runoff.length !== found.runoff.length || used.bare.length !== found.bare.length) {
+  if (
+    used.runoff.length !== found.runoff.length ||
+    used.bare.length !== found.bare.length ||
+    used.land.length !== found.land.length
+  ) {
     return found;
   }
   const before = rainfallOf(found.heat, found.taken);
   const scale = before > 0 ? rainfallOf(used.heat, found.taken) / before : 0;
   return {
-    land: (used.land + found.land) / 2,
+    land: found.land.map((land, band) => (land + used.land[band]) / 2),
     runoff: found.runoff.map((runoff, band) => (scale * runoff + used.runoff[band]) / 2),
     bare: found.bare.map((bare, band) => (bare + used.bare[band]) / 2),
     heat: used.heat,
@@ -327,7 +331,7 @@ export function halfwayWash(used: Wash, found: Wash): Wash {
 
 export function earthlyWash(land: number, thawed: number, count: number): Wash {
   return {
-    land,
+    land: new Array<number>(count).fill(land),
     runoff: new Array<number>(count).fill(EARTH_RUNOFF),
     bare: new Array<number>(count).fill(thawed),
     heat: EARTH_HEAT,
@@ -344,7 +348,8 @@ export function sinksOf(
 ): Sinks {
   const faces = facesOf(face);
   const spread = faces * Real.pow(melt / (EARTH_MELT * faces), SPREAD_POWER);
-  const land = wash.land;
+  const land =
+    wash.land.length > 0 ? wash.land.reduce((sum, share) => sum + share, 0) / wash.land.length : 0;
   return {
     land: (LAND_WEATHERING * faces) / EARTH_WASH,
     wash,

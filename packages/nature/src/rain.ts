@@ -11,8 +11,8 @@ export interface Moist {
   open: number[];
   bare: number[];
   iced: number[];
-  land: number;
-  sea: number;
+  land: number[];
+  sea: number[];
   air: number;
   weight: number;
   warmth: number;
@@ -161,10 +161,11 @@ export function rainOf(moist: Moist): Rain {
     hottest: moist.hottest,
     coldest: moist.coldest,
     iced: moist.iced,
+    land: moist.land,
   });
   const { land, sea } = moist;
-  const opens = moist.open.some((open) => open > 0);
-  if (!(sea > 0) || !opens) {
+  const opens = moist.open.some((open, band) => open > 0 && sea[band] > 0);
+  if (!opens) {
     return dry();
   }
   const taken = moist.taken.reduce((sum, light) => sum + light, 0) / count;
@@ -181,7 +182,7 @@ export function rainOf(moist: Moist): Rain {
   const most = moist.heat.map((heat, band) => moist.taken[band] / latentOf(heat));
   const fallsAt = (scale: number) => {
     const wetted = wet.map((each, band) => Math.min(scale * each, most[band]));
-    const given = wetted.map((each, band) => sea * each * moist.open[band]);
+    const given = wetted.map((each, band) => sea[band] * each * moist.open[band]);
     let exported = 0;
     let carried = 0;
     divergence.forEach((each, band) => {
@@ -192,14 +193,15 @@ export function rainOf(moist: Moist): Rain {
     return divergence.map((each, band) =>
       fallIn(
         given[band] - (each > 0 ? Math.min(each, given[band]) : ratio * each),
-        land,
+        land[band],
         wetted[band] * moist.bare[band],
       ),
     );
   };
   const meanOf = (falls: number[]) => falls.reduce((sum, fall) => sum + fall, 0) / count;
   const reach = moist.heat.reduce(
-    (sum, _, band) => sum + wet[band] * (sea * moist.open[band] + land * moist.bare[band]),
+    (sum, _, band) =>
+      sum + wet[band] * (sea[band] * moist.open[band] + land[band] * moist.bare[band]),
     0,
   );
   let before = 0;
@@ -238,6 +240,7 @@ export function rainOf(moist: Moist): Rain {
     hottest: moist.hottest,
     coldest: moist.coldest,
     iced: moist.iced,
+    land,
   };
 }
 
@@ -269,11 +272,14 @@ export function climatesOf(rain: Rain): Koppen[] {
 
 export function climateSharesOf(rain: Rain): Record<Koppen, number> {
   const shares = Object.fromEntries(KOPPEN.map((kind) => [kind, 0])) as Record<Koppen, number>;
-  const count = rain.fall.length;
+  const land = rain.land.reduce((sum, share) => sum + share, 0);
+  if (!(land > 0)) {
+    return shares;
+  }
   climatesOf(rain).forEach((kind, band) => {
     const iced = Math.min(1, Math.max(0, rain.iced[band]));
-    shares.EF += iced / count;
-    shares[kind] += (1 - iced) / count;
+    shares.EF += (rain.land[band] * iced) / land;
+    shares[kind] += (rain.land[band] * (1 - iced)) / land;
   });
   return shares;
 }
