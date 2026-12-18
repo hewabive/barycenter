@@ -501,10 +501,17 @@ export function walkOf(
     const most = SPENT_PART * (store?.heat ?? 0);
     let from = before;
     let reach = width;
+    const moves = (span: number) => from + span > from;
     while (time > from) {
-      let span = Math.min(time - from, width, 2 * reach);
+      const part = Math.min(time - from, width, 2 * reach);
+      let span = moves(part) ? part : time - from;
       let drain = drainsAt(from + span / 2);
-      while (drain(0) < Number.POSITIVE_INFINITY && drain(stored) * span > most && most > 0) {
+      while (
+        drain(0) < Number.POSITIVE_INFINITY &&
+        drain(stored) * span > most &&
+        most > 0 &&
+        moves(span / 2)
+      ) {
         span /= 2;
         drain = drainsAt(from + span / 2);
       }

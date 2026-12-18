@@ -14,6 +14,7 @@ import {
   SEA_SALT,
   zonedClimate,
 } from "../src/bands.ts";
+import { sketchSystem } from "../src/index.ts";
 import { rockHeatAt, solidOf } from "../src/interior.ts";
 import { heldBy, mantleOf } from "../src/oxygen.ts";
 import {
@@ -42,7 +43,15 @@ import { type Bed, rockBedOf } from "../src/pour.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
 import { activityOf, freezingOf, iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
-import { type Course, drainedAt, type Grown, lackedHeat, pastOf, walkOf } from "../src/water.ts";
+import {
+  type Course,
+  drainedAt,
+  type Grown,
+  lackedHeat,
+  nodesTo,
+  pastOf,
+  walkOf,
+} from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
@@ -467,33 +476,35 @@ test("steam rains out under the water condensation limit of Turbet and others, w
   assert.ok(earth({ light: 1400 / 1361 }).bands.open > 0.5);
 });
 
+const lightAt = (light: number) =>
+  recordOf(
+    () => ({
+      glow: 4 * Math.PI * ASTRONOMICAL_UNIT ** 2 * light,
+      mass: SUN_MASS,
+      heat: SUN_HEAT,
+      hue: SUN_HEAT,
+      hard: 0,
+      wind: 0,
+      ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
+    }),
+    [],
+    standing(ASTRONOMICAL_UNIT, YEAR),
+  );
+
+const STRUCK: Grown = {
+  whole: EARTH_MASS,
+  mass: EARTH_MASS,
+  radius: EARTH_RADIUS,
+  ice: 1e-3,
+  room: 0,
+  age: 1e9 * YEAR,
+};
+
+const STRUCK_COURSE: Course = { done: 1e6 * YEAR, airborne: false, dawn: 0, melts: true };
+
 test("the heat the impact that finishes a body leaves is spent on the light its steam lacks and on what the steam lets through over its magma, and its magma ocean freezes when that heat is spent", () => {
-  const distance = ASTRONOMICAL_UNIT;
-  const recordAt = (light: number) =>
-    recordOf(
-      () => ({
-        glow: 4 * Math.PI * distance ** 2 * light,
-        mass: SUN_MASS,
-        heat: SUN_HEAT,
-        hue: SUN_HEAT,
-        hard: 0,
-        wind: 0,
-        ultraviolet: () => ({ hard: 0, far: 0, c: 0, b: 0, a: 0, flares: [] }),
-      }),
-      [],
-      standing(distance, YEAR),
-    );
-  const body: Grown = {
-    whole: EARTH_MASS,
-    mass: EARTH_MASS,
-    radius: EARTH_RADIUS,
-    ice: 1e-3,
-    room: 0,
-    age: 1e9 * YEAR,
-  };
-  const course: Course = { done: 1e6 * YEAR, airborne: false, dawn: 0, melts: true };
   const face = 4 * Math.PI * EARTH_RADIUS ** 2;
-  const steam = columnOf(EARTH_MASS, EARTH_RADIUS) * body.ice;
+  const steam = columnOf(EARTH_MASS, EARTH_RADIUS) * STRUCK.ice;
   const mantle = mantleOf(solidOf(EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
   assert.ok(mantle !== null);
   const held = heldBy(mantle);
@@ -506,8 +517,16 @@ test("the heat the impact that finishes a body leaves is spent on the light its 
   assert.ok(meltingAt(steam, steam) > 1000);
   const store = 1e31;
   assert.ok(drained(1000, store) > 10 * lacked, `${drained(1000, store)}`);
-  const level = pastOf(body, course, recordAt(1000), 1, null, { heat: store, foot: () => 0 });
-  near((level.frozen - course.done) / (store / (face * lacked)), 1, 1e-9, "spent at the lack");
+  const level = pastOf(STRUCK, STRUCK_COURSE, lightAt(1000), 1, null, {
+    heat: store,
+    foot: () => 0,
+  });
+  near(
+    (level.frozen - STRUCK_COURSE.done) / (store / (face * lacked)),
+    1,
+    1e-9,
+    "spent at the lack",
+  );
   let left = store;
   let spent = 0;
   while (left > 0) {
@@ -517,12 +536,14 @@ test("the heat the impact that finishes a body leaves is spent on the light its 
     left -= half * span;
     spent += span;
   }
-  const walked = pastOf(body, course, recordAt(1000), 1, null, { heat: store, foot });
-  near((walked.frozen - course.done) / spent, 1, 1e-2, "spent over the magma");
+  const walked = pastOf(STRUCK, STRUCK_COURSE, lightAt(1000), 1, null, { heat: store, foot });
+  near((walked.frozen - STRUCK_COURSE.done) / spent, 1, 1e-2, "spent over the magma");
   assert.ok(walked.frozen < level.frozen);
-  const inside = walked.nodes.filter(({ time }) => time > course.done && time <= walked.frozen);
+  const inside = walked.nodes.filter(
+    ({ time }) => time > STRUCK_COURSE.done && time <= walked.frozen,
+  );
   assert.ok(inside.length > 0);
-  let before = walked.nodes.find(({ time }) => time === course.done);
+  let before = walked.nodes.find(({ time }) => time === STRUCK_COURSE.done);
   assert.ok(before !== undefined && before.store === store);
   for (const node of inside) {
     assert.ok(node.molten && node.store < before.store, `${node.time / YEAR}`);
@@ -533,13 +554,34 @@ test("the heat the impact that finishes a body leaves is spent on the light its 
   const after = walked.nodes.find(({ time }) => time > walked.frozen);
   assert.ok(after !== undefined && !after.molten && after.store === 0);
   const empty = { heat: 0, foot };
-  assert.equal(pastOf(body, course, recordAt(1000), 1, null, empty).frozen, course.done);
+  assert.equal(
+    pastOf(STRUCK, STRUCK_COURSE, lightAt(1000), 1, null, empty).frozen,
+    STRUCK_COURSE.done,
+  );
   assert.equal(drained(1800, 0), 0);
   for (const given of [empty, { heat: store, foot }]) {
-    const hot = pastOf(body, course, recordAt(1800), 1, null, given);
+    const hot = pastOf(STRUCK, STRUCK_COURSE, lightAt(1800), 1, null, given);
     assert.equal(hot.frozen, Number.POSITIVE_INFINITY);
-    assert.ok(hot.nodes.filter(({ time }) => time > course.done).every((node) => node.molten));
+    assert.ok(
+      hot.nodes.filter(({ time }) => time > STRUCK_COURSE.done).every((node) => node.molten),
+    );
   }
+});
+
+test("a body read one unit of the last place of its time after a step of its past spends the heat of its impact over that unit at the lack, and a system so read is laid", () => {
+  const age = 0.7498942093324559 * GIGAYEAR;
+  const step = nodesTo(age, 1).findLast((time) => time < age);
+  assert.ok(step !== undefined && age - step <= Number.EPSILON * age, `${step}`);
+  const lack =
+    4 * Math.PI * EARTH_RADIUS ** 2 * lackedHeat(1000, EARTH_MASS, EARTH_RADIUS, SUN_HEAT);
+  const store = 2 * lack * age;
+  const level = { heat: store, foot: () => 0 };
+  const past = pastOf({ ...STRUCK, age }, STRUCK_COURSE, lightAt(1000), 1, null, level);
+  const [before, last] = past.nodes.slice(-2);
+  assert.deepEqual([before.time, last.time], [step, age]);
+  assert.ok(last.molten && past.frozen === Number.POSITIVE_INFINITY);
+  near(last.store / (store - lack * (age - STRUCK_COURSE.done)), 1, 1e-9, "spent at the lack");
+  assert.ok(sketchSystem(6, { star: null, age }).bodies.length > 0);
 });
 
 const ALOFT_MOVES = [-2e-5, -1e-5, 0, 1e-5, 2e-5];
