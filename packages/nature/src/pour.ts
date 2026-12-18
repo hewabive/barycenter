@@ -1,6 +1,7 @@
 import { EARTH_CONTINENTS, HEIGHT_SHARES, icyOf, lidOf, platedOf } from "./heights.ts";
 import {
   type Climate,
+  CRITICAL,
   DAMP_LEAST,
   EARTH_LAYER,
   EARTH_MASS,
@@ -8,7 +9,6 @@ import {
   gravityOf,
   ICE_DENSE,
   POURED_DENSE,
-  wetted,
 } from "./physics.ts";
 import * as Real from "./real.ts";
 
@@ -216,12 +216,13 @@ export function pressOn(water: number, mass: number, radius: number, bed: Bed, r
 }
 
 export function seaLaid(
-  climate: Pick<Climate, "air" | "heat">,
+  laid: boolean,
+  climate: Pick<Climate, "heat">,
   liquid: number,
   mass: number,
   radius: number,
   bed: Bed,
   rise = 0,
 ): Poured {
-  return wetted(climate) ? pouredOf(liquid, mass, radius, bed, rise) : DRY;
+  return laid && climate.heat < CRITICAL ? pouredOf(liquid, mass, radius, bed, rise) : DRY;
 }

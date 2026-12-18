@@ -970,7 +970,7 @@ export function radiusOf(mass: number, shares: Shares, inner = 0, lit = 0): numb
 }
 
 type Made = Pick<Physics, "mass" | "radius" | "heat" | "glow"> &
-  Partial<Pick<Physics, "air" | "gases" | "vent">> &
+  Partial<Pick<Physics, "air" | "gases" | "vent" | "bands">> &
   Shares;
 
 function groundedShares(physics: Made): { mass: number; shares: Shares } {
@@ -983,6 +983,7 @@ function groundedShares(physics: Made): { mass: number; shares: Shares } {
     air !== undefined &&
     gases !== undefined &&
     physics.heat > THAWED &&
+    !((physics.bands?.flooded ?? 0) > 0) &&
     !(seaCover({ ...physics, air, gases }) > 0);
   if (!(aloft > 0) && !soaked && !(held > 0)) {
     return { mass: physics.mass, shares: physics };

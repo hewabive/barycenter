@@ -26,6 +26,7 @@ interface Held {
   flow?: number;
   cold?: number;
   boil?: number;
+  laid?: boolean;
   stock: Partial<Record<Gas, number>>;
 }
 
@@ -43,6 +44,7 @@ const held = (asked: Held): Zoned => {
       frozen: false,
       ...(asked.cold === undefined ? {} : { cold: asked.cold }),
       ...(asked.boil === undefined ? {} : { boil: asked.boil }),
+      ...(asked.laid === undefined ? {} : { laid: asked.laid }),
     },
     {
       sky: { lean: 0, stretch: 0, year: asked.day * DAY, day: asked.day * DAY, facing: true },
@@ -113,6 +115,7 @@ test("nitrogen holds back the collapse of carbon dioxide as Taniguchi and others
       day,
       boil: 1e9,
       water: 1.4e21,
+      laid: true,
       stock: { nitrogen: nitrogen * BAR, "carbon dioxide": carbon * BAR, water: 260 * BAR },
     });
   const kept = (...asked: Parameters<typeof at>) =>

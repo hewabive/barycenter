@@ -56,7 +56,6 @@ import {
 import { trim } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
-import { darkSince } from "./picks.ts";
 
 const MYR = GIGAYEAR / 1000;
 const EARTH = { suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1 };
@@ -451,15 +450,20 @@ test("a sea under ice with plates opens, by vents alone", () => {
   assert.deepEqual([lineage.surface, lineage.vents], [0, 0.2 * GIGAYEAR]);
 });
 
-test("oxygenic life does not begin in a sea frozen over from the start of life to its age", () => {
+test("oxygenic life does not begin in a sea frozen over from the start of life to its end", () => {
   const dim = probeOf({ ...EARTH, light: 0.4 });
   const past = pastOf(dim);
-  const since = dim.biota?.since ?? null;
-  assert.ok(since !== null && darkSince(past, since), `${since}`);
-  assert.equal(dim.biota?.oxygenic, null);
+  const laid = past.find((step) => step.laid === true)?.since ?? null;
+  assert.ok(laid !== null);
+  const darkTo = (end: number) =>
+    past.filter((step) => step.since >= laid && step.since <= end).every((step) => !litOf(step));
   const quickest = originOf(past, lastOf(past), drawn(RATE_MOST), drawn(RATE_MOST));
-  assert.ok(quickest.since !== null && darkSince(past, quickest.since), `${quickest.since}`);
-  assert.equal(quickest.oxygenic, null);
+  for (const lineage of [dim.biota ?? null, quickest]) {
+    assert.ok(lineage !== null && lineage.origins >= 1);
+    const end = lineage.ended ?? lastOf(past);
+    assert.ok(darkTo(end), `${laid} to ${end}`);
+    assert.equal(lineage.oxygenic, null);
+  }
   for (const { body, label } of examplesOf("frozenFromLife")) {
     const oxygenic = body.physics.biota?.oxygenic ?? null;
     assert.equal(oxygenic, null, `${label}: ${oxygenic}`);

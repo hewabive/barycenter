@@ -444,6 +444,8 @@ export interface Volatiles {
   well?: number;
   beneath?: Beneath;
   lag?: Lag;
+  laid?: boolean;
+  leaving?: boolean;
 }
 
 export interface Brine {
@@ -1781,6 +1783,9 @@ export function putVolatiles(given: Volatiles): void {
   putKeyMaybe(given.lag?.span);
   putKeyMaybe(given.lag?.limit);
   putKeyMaybe(given.lag?.mass);
+  putKeyFlag(given.laid !== undefined);
+  putKeyFlag(given.laid === true);
+  putKeyFlag(given.leaving === true);
 }
 
 export function climateOf(given: Volatiles): Climate {
@@ -1897,8 +1902,8 @@ export function steamedGround(
   }).heat;
 }
 
-function evenly(given: Volatiles, dry: number): boolean {
-  return dry >= THICK_AIR && given.stock[WATER] >= given.pool;
+function evenly(given: Volatiles): boolean {
+  return given.laid === true && given.stock[WATER] >= given.pool;
 }
 
 function mixedOf(given: Pick<Volatiles, "stock" | "wet">, cold: number): number[] {
@@ -2004,8 +2009,7 @@ export function holdsAny(given: Volatiles, climate: Climate, from: number, to: n
   if (climate.air === 0) {
     return sumOf(mixedOf(given, Math.max(from, to))) >= TRACE_AIR;
   }
-  const dry = climate.air * (1 - (climate.gases[WATER] ?? 0));
-  const even = evenly(given, dry);
+  const even = evenly(given);
   const cold = Math.min(from, to);
   for (let index = 0; index < GAS_COUNT; index++) {
     const stock = given.stock[index];
@@ -2154,7 +2158,7 @@ function reckonedClimate(given: Volatiles): Climate {
       const wet = given.stock[WATER];
       if (boiled) {
         partials[WATER] = wet;
-      } else if (pooled || evenly(given, dry)) {
+      } else if (pooled || evenly(given)) {
         partials[WATER] = Math.min(wet, HUMIDITIES[WATER] * seaVapor(heat));
       } else if (held === undefined && cold > heat && wet > 0) {
         partials[WATER] = Math.min(wet, HUMIDITIES[WATER] * vaporAt(WATER, heat));
@@ -2223,7 +2227,7 @@ function reckonedClimate(given: Volatiles): Climate {
     const sea =
       !boiled &&
       given.stock[WATER] - partials[WATER] >= given.pool &&
-      air >= THICK_AIR &&
+      given.laid !== false &&
       liquidAt(heat, air, given.salt ?? 0);
     const settledAir = air;
     const settledHeat = heat;
@@ -2436,10 +2440,6 @@ export function heldOf(
   return held >= (1 - HELD_ROUNDED) * physics.ice ? physics.ice : held;
 }
 
-export function wetted(climate: Pick<Climate, "air" | "heat">): boolean {
-  return climate.air >= THICK_AIR && climate.heat < CRITICAL;
-}
-
 export function liquidAt(heat: number, air: number, salt: number): boolean {
   return (
     heat >= freezingOf(salt) &&
@@ -2455,12 +2455,16 @@ export function seaCover(
   > &
     Partial<Pick<Physics, "vent" | "bands">>,
 ): number {
-  if (physics.air < THICK_AIR || wrapped(physics)) {
+  if (wrapped(physics)) {
     return 0;
+  }
+  const { bands } = physics;
+  if (bands !== undefined) {
+    return bands.open > 0 ? bands.flooded : 0;
   }
   const vapor = (shareOf(physics, "water") * physics.air) / columnOf(physics.mass, physics.radius);
   const liquid = physics.ice - vapor - heldOf(physics);
-  if (!liquidAt(physics.heat, physics.air, physics.bands?.salt ?? 0)) {
+  if (!liquidAt(physics.heat, physics.air, 0)) {
     return 0;
   }
   return coverOf(

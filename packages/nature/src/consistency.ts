@@ -8,6 +8,7 @@ import {
   holdsSteam,
   moltenOf,
   openOf,
+  seaCover,
   shareOf,
   starborn,
 } from "./physics.ts";
@@ -21,6 +22,8 @@ export const FLAWS = [
   "a solid lid on molten ground",
   "ice on molten ground",
   "a sea world with no sea in section",
+  "open water in its bands with no sea in section",
+  "a sea cover that is not the open water of its bands",
   "a sea in section with no open water in its bands",
   "a frozen sea with no ice on top of its section",
   "a sea under ice below a ground above melting",
@@ -112,6 +115,12 @@ export function flawsOfBody(body: Pick<Body, "physics" | "relief">, host: Physic
   }
   if (OPEN_NAMES.includes(kind) && top?.stuff !== "sea") {
     flaws.push("a sea world with no sea in section");
+  }
+  if (open > 0 && top?.stuff !== "sea") {
+    flaws.push("open water in its bands with no sea in section");
+  }
+  if (seaCover(physics) > 0 !== open > 0) {
+    flaws.push("a sea cover that is not the open water of its bands");
   }
   if (top?.stuff === "sea" && open === 0) {
     flaws.push("a sea in section with no open water in its bands");

@@ -129,7 +129,6 @@ import {
   type Tipping,
   type Volatiles,
   WEIGHT_LIST,
-  wetted,
   wornBetween,
   yearOf,
 } from "./physics.ts";
@@ -186,7 +185,7 @@ import {
   type Whole,
   type Winter,
 } from "./types.ts";
-import { saltinessOf } from "./vapor.ts";
+import { FREEZING, saltinessOf, waterVapor } from "./vapor.ts";
 import { LYING_HEAT, WARM_CLOSE, warmedOf } from "./warmed.ts";
 import {
   BARE_ICE,
@@ -310,6 +309,7 @@ function atEnd(
     {
       ...given,
       glow: given.glow + (gain - 1) * 4 * Math.PI * Real.pow(given.distance, 2) * place.host,
+      leaving: false,
     },
     { ...place, host: place.host * gain, sky: { ...place.sky, stretch } },
     frost,
@@ -323,7 +323,12 @@ function litBy(
 ): Zoned {
   const { host, lent, fall } = place;
   const shone = { host: gain * host, lent: gain * lent, fall: gain * fall };
-  const closed = { ...given, glow: gain * given.glow, boil: Number.POSITIVE_INFINITY };
+  const closed = {
+    ...given,
+    glow: gain * given.glow,
+    boil: Number.POSITIVE_INFINITY,
+    leaving: false,
+  };
   return zonedClimate(closed, { ...place, ...shone }, frost);
 }
 
@@ -393,7 +398,9 @@ export function shaped(
   };
   const passing = (own: number): Beneath => ({ rock: ROCK_MOLTEN, own, still: 0, stir: 0, lid: 0 });
   let burying = NOT_BURYING;
-  let flooding: boolean | null = null;
+  let laidSea: boolean | null | undefined = null;
+  let frozenThrough: boolean | null = null;
+  let uncaged = false;
   const stockOf = (
     column: number,
     ice: number,
@@ -645,9 +652,67 @@ export function shaped(
     node.light >= node.boil ? open : null;
   const redoxIn = ({ magma, rock }: Ledger): number =>
     redoxHeld(lot.redox, whole.rock * lot.mass, magma + rock);
-  const laidBefore = (): boolean => {
+  const heldSea = (steaming: boolean): boolean | undefined => {
     const before = books.surfaces[books.surfaces.length - 1];
-    return before !== undefined && before.flooded > 0;
+    if (before === undefined) {
+      return undefined;
+    }
+    const rained =
+      before.heat >= FREEZING &&
+      partialOf({ gases: before.gases ?? [], air: before.air }, STEAM) >= waterVapor(FREEZING);
+    return !steaming && (before.laid === true || rained);
+  };
+  const seaNow = (): boolean =>
+    laidSea === null ? books.surfaces[books.surfaces.length - 1]?.laid === true : laidSea === true;
+  const throughNow = (): boolean =>
+    frozenThrough ?? books.surfaces[books.surfaces.length - 1]?.through === true;
+  const laidGiven = (): Pick<Volatiles, "laid" | "leaving"> =>
+    laidSea === null || laidSea === undefined
+      ? {}
+      : { laid: laidSea, leaving: laidSea && throughNow() };
+  const turnedSea = (zoned: Zoned, turned: boolean): boolean | null => {
+    if (laidSea === undefined) {
+      return zoned.laid;
+    }
+    if (laidSea === true && !(zoned.bands.flooded > 0)) {
+      return false;
+    }
+    return !turned && laidSea === false && zoned.melts ? true : null;
+  };
+  const layWater = <Read>(first: Read, zonedIn: (read: Read) => Zoned, again: () => Read): Read => {
+    let read = first;
+    const carried = laidSea === true;
+    for (let turned = false; ; turned = true) {
+      const next = turnedSea(zonedIn(read), turned);
+      const used = laidSea === true;
+      laidSea = next ?? laidSea;
+      if (next === null || next === used) {
+        break;
+      }
+      read = again();
+    }
+    if (laidSea === true && zonedIn(read).through !== throughNow()) {
+      const unfrozen = read;
+      const unfrozenFrost = trap.frost;
+      frozenThrough = zonedIn(read).through;
+      read = again();
+      if (frozenThrough && !zonedIn(read).through) {
+        frozenThrough = false;
+        trap.frost = unfrozenFrost;
+        read = unfrozen;
+      }
+    }
+    if (carried && laidSea === true && throughNow() && zonedIn(read).dries) {
+      laidSea = false;
+      uncaged = true;
+      read = again();
+      if (zonedIn(read).melts) {
+        laidSea = true;
+        uncaged = false;
+        read = again();
+      }
+    }
+    return read;
   };
   const laidOver = (
     liquid: number,
@@ -656,7 +721,7 @@ export function shaped(
     bed: Bed,
     rise: number,
   ): Poured => {
-    return (flooding ?? laidBefore()) ? pouredOf(liquid, mass, radius, bed, rise) : DRY;
+    return seaNow() ? pouredOf(liquid, mass, radius, bed, rise) : DRY;
   };
   const breathAt = (
     time: number,
@@ -1078,7 +1143,7 @@ export function shaped(
     const liquid = !boiling && open >= DAMP_LEAST * at.mass ? open : 0;
     const pull = gravityOf(at.mass, at.radius);
     const floor = pressOn(liquid, at.mass, at.radius, bed, rise);
-    const pooled = (flooding ?? laidBefore()) ? liquid : 0;
+    const pooled = seaNow() && !throughNow() ? liquid : 0;
     const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
     const free = (amount: number) => Math.max(0, amount - (buried * at.mass) / DIOXIDE_WEIGHT);
     const steamed = boiling ? climateFor(pressed(books.hoard.surface)) : null;
@@ -1101,11 +1166,11 @@ export function shaped(
     const melt = carried.span > 0 ? step.melted / carried.span : 0;
     const lidded = !(step.renewed > 0);
     const sinksAt = (climate: Climate): Sinks | null => {
-      if (!wetted(climate)) {
+      if (!seaNow() || throughNow() || climate.heat >= CRITICAL) {
         return null;
       }
       const steam = (partialOf(climate, STEAM) * face) / pull;
-      const laid = seaLaid(climate, fallenOf(liquid, steam), at.mass, at.radius, bed, rise);
+      const laid = seaLaid(true, climate, fallenOf(liquid, steam), at.mass, at.radius, bed, rise);
       const land = laid.lands ?? new Array<number>(BANDS).fill(1 - laid.flooded);
       const abiotic = sinksOf({ ...wash, land }, laid.flooded, melt, face, lidded);
       return biotic === 1 ? abiotic : { ...abiotic, land: abiotic.land * biotic };
@@ -1203,6 +1268,7 @@ export function shaped(
     ) => {
       const ground = Math.min(books.surfaces[books.surfaces.length - 1]?.heat ?? 0, coldest ?? 0);
       const kept =
+        !uncaged &&
         trap.sunk > 0 &&
         wettest === null &&
         at.light < at.boil &&
@@ -1398,6 +1464,7 @@ export function shaped(
       giving: number;
       weathered?: Weathered;
       cycling?: boolean;
+      zoned?: Zoned;
     } => {
       const column = columnOf(mass, radius);
       if (fluid) {
@@ -1467,6 +1534,7 @@ export function shaped(
         ...(boilNow === undefined ? {} : { boil: boilNow }),
         well: gravityOf(mass, radius) * radius,
         ...(steamy ? { beneath, ...lagged } : {}),
+        ...laidGiven(),
       });
       if (!zoning) {
         const given = { ...volatilesOf(null, fleeing(null)), flow };
@@ -1538,9 +1606,12 @@ export function shaped(
         giving: carbon?.giving ?? 0,
         ...(carbon === null ? {} : { weathered: carbon.weathered }),
         cycling,
+        zoned,
       };
     };
     const steamed = steamy ? steaming : 0;
+    const kept = trap.frost;
+    laidSea = zoning && !fluid ? heldSea(steamy) : null;
     let radius = over(steamed);
     let aired = airOf(radius);
     const aloft = fluid ? 0 : steamIn(aired.climate) / columnOf(mass, radius);
@@ -1548,9 +1619,25 @@ export function shaped(
       radius = over(aloft);
       aired = airOf(radius);
     }
+    const zonedNow = aired.zoned;
+    if (zonedNow !== undefined) {
+      aired = layWater(
+        aired,
+        (read) => read.zoned ?? zonedNow,
+        () => {
+          trap.frost = kept;
+          return airOf(radius);
+        },
+      );
+    }
     if (books.closing?.lived && aired.weathered !== undefined) {
       aired = airOf(radius, aired.weathered);
     }
+    const laidNow = laidSea === true;
+    const throughKept = laidNow && throughNow();
+    laidSea = null;
+    frozenThrough = null;
+    uncaged = false;
     const { climate, bands, winter, rain, giving, weathered, cycling } = aired;
     const { bright } = climate;
     const lag = lagOver(nodeNow, radius, steaming * mass);
@@ -1586,6 +1673,8 @@ export function shaped(
       weathered: weathered ?? null,
       cycling: cycling ?? false,
       steady: steaming > 0,
+      laid: laidNow,
+      through: throughKept,
     };
   };
   const surfaceAt = (
@@ -1668,6 +1757,7 @@ export function shaped(
         boil: node.boil,
         well: gravityOf(node.mass, radius) * radius,
         ...(node.light >= node.boil ? { beneath: under, ...lagged } : {}),
+        ...laidGiven(),
       });
       const place: Place = {
         sky: overhead,
@@ -1713,6 +1803,7 @@ export function shaped(
       return { ...solved, place, column, flow, lag, breath, stockAt };
     };
     const kept = trap.frost;
+    laidSea = heldSea(node.light >= node.boil);
     const steamed = node.light >= node.boil && node.steady ? open : 0;
     const airless = !node.steady && !held.includes(true);
     let read = readOn(airless ? node.radius : widthUnder(node, steamed));
@@ -1721,17 +1812,24 @@ export function shaped(
       trap.frost = kept;
       read = readOn(widthUnder(node, aloft));
     }
-    const floods = read.swung.bands.flooded > 0;
-    if (floods !== laidBefore()) {
-      trap.frost = kept;
-      flooding = floods;
-      read = readOn(read.place.radius);
-    }
+    const width = read.place.radius;
+    read = layWater(
+      read,
+      (one) => one.zoned,
+      () => {
+        trap.frost = kept;
+        return readOn(width);
+      },
+    );
     if (read.breath?.lived && read.carbon !== null) {
       trap.frost = kept;
       read = readOn(read.place.radius, read.carbon.weathered);
     }
-    flooding = null;
+    const laidNow = laidSea === true;
+    const throughKept = laidNow && throughNow();
+    laidSea = null;
+    frozenThrough = null;
+    uncaged = false;
     const { zoned, given, carbon, fled: leaving, cycling, swung } = read;
     const { place, column, flow, lag, breath, stockAt } = read;
     const { radius } = place;
@@ -1796,6 +1894,8 @@ export function shaped(
         cycling,
       }),
       ultraviolet: litAt(node.time, node.distance),
+      ...(laidNow ? { laid: true } : {}),
+      ...(throughKept ? { through: true } : {}),
       ...trimmedBands(swung.bands),
     };
   };
@@ -2051,6 +2151,8 @@ export function shaped(
         cycling: made.cycling,
       }),
       ultraviolet: litAt(site.star.age, site.distance),
+      ...(made.laid ? { laid: true } : {}),
+      ...(made.through ? { through: true } : {}),
       ...bands,
     };
     return {

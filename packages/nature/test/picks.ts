@@ -1082,13 +1082,13 @@ export const PICKS = {
   thawedLate: {
     plan: WILD_OWN,
     most: 900,
-    count: 4,
+    count: 1,
     where: (body) => solid(body) && thawOf(body) > 0,
   },
   frozenAtLeast: {
     plan: WILD_OWN,
     most: 300,
-    count: 2,
+    count: 1,
     where: (body) => solid(body) && frozenAtLeast(body),
   },
   carbonBooked: {

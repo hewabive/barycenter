@@ -3,17 +3,17 @@
 Owns: when a solid body has a sea, the share of its surface it covers, the land it leaves, its salt; the names a sea or its ice gives a body.
 Not here: the water outside its rock `water.md`; vapor of water `vapor.md`; which bands keep open water and when ice opens `bands.md`, `ice.md`; runaway and steam `runaway.md`, `steam.md`; the heights of its surface `relief.md`; relief of a body on its map `../client.md`.
 Comparisons, E1 to E4: `evidence/sea.md`. Counts: `../generated/census.md`, `sea`, `ocean`, `eyeball`, `frozen-sea`, `snowball`.
-Code: `packages/nature/src/pour.ts` (`pouredOf`, `seaLaid`, `coverOf`, `keptAbove`, `earthFlooded`), `physics.ts` (`seaCover`, `liquidAt`, `classOf`), `skeleton.ts` (`bedOf`, `EARTH_BED`), `shaped.ts` (`laidOver`), `heat.ts` (`riseOf`), `vapor.ts` (`freezingOf`, `activityOf`, `saltinessOf`).
+Code: `packages/nature/src/pour.ts` (`pouredOf`, `seaLaid`, `coverOf`, `keptAbove`, `earthFlooded`), `physics.ts` (`seaCover`, `liquidAt`, `classOf`), `skeleton.ts` (`bedOf`, `EARTH_BED`), `shaped.ts` (`laidOver`, `layWater`, `heldSea`), `heat.ts` (`riseOf`), `vapor.ts` (`freezingOf`, `activityOf`, `saltinessOf`).
 Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; gate `solar` (`rows.ts`).
 
 ## Rules
 
 ### S1 When there is a sea (`seaCover`)
 
-- A body not wrapped in gas has one when liquid water is left outside its rock after what stands in the air as vapor, 10^-5 (`DAMP_LEAST`) of its mass or more (unchecked), under 10 mbar (`THICK_AIR`) of air or more (chosen for play, `warmth.md` T1), with a mean at which its brine is liquid (`liquidAt`).
+- A body not wrapped in gas and read with bands has one where they flood it and keep some of it open (S7). Read without, it has one when liquid water is left outside its rock after what stands in the air as vapor, 10^-5 (`DAMP_LEAST`) of its mass or more (unchecked), with a mean at which its brine is liquid (`liquidAt`).
 - Its brine is liquid at or over its freezing point (S6), under 647 K (`CRITICAL`), above which water is no liquid at any pressure, and with its vapor, its activity times that of water, no more than the air within 10^-4 (`SEA_ROUNDING`; chosen for play), so that it does not boil (Haberle and others 2001; Rivera-Valentín and others 2020, read in the preprint).
-- Each step of a past that holds a sea over a mean above freezing stands under that much air or more and at least the vapor pressure of water at its ground, as the tests hold it within 10^-4 (chosen for play).
-- This is the sea of the whole body, by its mean temperature. A body read without bands pours it onto the rock of a still lid (chosen for play), as nothing read then tells its plates. With bands (`bands.md`) the share a sea could cover is poured as in S3 (`seaLaid`), none once the light is past the runaway (`runaway.md`) or the mean is over 647 K, with the freezing point of S6 for its ice and, for its warmth, the boiling point at the pressure of the air over the activity of its water (Rivera-Valentín and others 2020).
+- Each step of a past that holds a sea over a mean above freezing stands under at least the vapor pressure of water at its ground, as the tests hold it within 10^-4 (chosen for play).
+- Read without bands, it is poured onto the rock of a still lid (chosen for play), as nothing read then tells its plates. With bands (`bands.md`) the share a sea laid by S7 could cover is poured as in S3 (`seaLaid`), none once the light is past the runaway (`runaway.md`) or the mean is over 647 K, with the freezing point of S6 for its ice and, for its warmth, the boiling point at the pressure of the air over the activity of its water (Rivera-Valentín and others 2020).
 - The bands find where its water is open and when, and its name, its relief and its looks read them: open where some band keeps it all year; a frozen sea where none does but water stands under ice, unless 0.1 (`ICY_SHARE`) or more of its mass is water and none of it opens in any part of the year, whose ice is then its crust (chosen for play).
 
 ### S2 Names (`classOf`)
@@ -27,7 +27,7 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 - The curve is that of the rock, with plates or a still lid as the walk finds it (`relief.md`). Each band takes its land from the skeleton of the body at the share left dry (`skeleton.md`), so the bands hold that share by area.
 - Every walked body, the Earths of the gate and of the solar runs among them, takes the skeleton of its own seed. The Earth given as data, the stub's and that of the tests that lay today's Earth, takes the land of each band from ETOPO1, scaled to its continents (`EARTH_BED`; the checks of `skeleton.md`).
 - The 2617 m (`EARTH_LAYER`) the ocean of the Earth makes over its surface, poured on the curve of the Earth, floods 0.7097 of it (`earthFlooded`; derived here), where ETOPO1 has 0.709 (E1).
-- In the walk a step pours its water only where its own climate lays a sea: a step whose climate floods otherwise than the step before is read again with its own sea (`laidOver`), so water never melted stays ice where it lies (`ice.md`) and no sink reads a sea it has not laid (`carbon.md`, `weathering.md`). The carbon a sea holds reads the same sea; a step that has no such sea agreeing with its climate is ruled in [carbon](carbon.md) C8.
+- In the walk a step pours its water only where it lies as a sea (S7, `laidOver`), so no sink reads a sea not laid (`carbon.md`, `weathering.md`).
 
 ### S4 More water than the ocean of the Earth (`keptAbove`)
 
@@ -44,6 +44,19 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 
 - A body is given 35 g of salt for every 965 g of water it gathers, the 35 g/kg of the sea now (Olson and others 2022), shared between its sea and the water in its rock. Liquid under 10^-12 (`FILM_LEAST`) of the water of a body is none, as rounding leaves it (derived here). Salt stays when water is lost, so a sea drying away grows briny, up to the 250.6 g/kg at which seawater meets ice and salt together at −36.2 °C (`EUTECTIC`; Vancoppenolle and others 2019), and lays down salt beyond.
 - The freezing point follows the liquidus Vancoppenolle and others (2019) fit to seawater (`LIQUIDUS`), −1.98 °C at 35 g/kg, where Fofonoff and Millard (1983) give −1.92 °C; the activity of the water follows from it by the heat of melting, 0.981 at 35 g/kg.
+
+### S7 Where its water lies (`layWater`, `laid`)
+
+- Water outside the rock lies as a sea or as ice where it keeps (`ice.md`): one state for the whole body, as a sea poured by volume has one level (S3). Each step carries it, and it changes only at these events, never at a pressure of the air:
+  - Steam rains out: the step before had 611 Pa or more of steam, the vapor of water at its freezing, over ground at 273.15 K or more, and this step is past no runaway (`runaway.md`); steam that condenses on ground between freezing and boiling is liquid (Haberle and others 2001).
+  - Ice melts beyond its caps: more water than the caps of `ice.md` hold, or ice over the whole body, under air of at least the triple point of its brine, its activity times the vapor of water at its freezing (S6), 611 Pa fresh and 519 at 35 g/kg, with its warmest band at that freezing or above, read with the ice where it lay the step before: in its caps, or over the whole body if it covered it then. Under less, melt boils away (Ingersoll 1970) or freezes under its own crust (Hecht 2002).
+  - The sea freezes through: no band keeps liquid, and as ice over its share it is no deeper than 651 W/m (`ICE_CONDUCT`) times the logarithm of its freezing over its warmest band of sea, over the heat of its inside (Turbet and Forget 2019, equation 2).
+    - It holds no carbon and weathers no floor ([carbon](carbon.md) C8), as sea ice keeps out salt and gas.
+    - If its ice moves (`capsOf`, `ice.md`), the sea leaves for where ice keeps, and what it sealed beneath it comes back ([frost](frost.md)): Turbet and Forget (2019) find a cold sea on Mars frozen through within 10^4 years and its ice gone to the cold ground within about 10^5 Mars years, and Kreslavsky and Head (2002) one 0.5 km deep frozen through in 2,000 to 7,500 years and its bare ice gone in 10^5 to 10^6. Ice that does not move stays in its basins.
+    - A veneer over the ice, which slows its loss to 10 cm in a million years under a metre (Kreslavsky and Head 2002), is not followed.
+  - The sea is lost: a step floods nothing, by escape, steam, rock or clathrate.
+- A body read with no past, or the first step of a walk, lays a sea where that read keeps liquid in some band, the rain-out of its birth. Bodies born icy follow the same rule.
+- A step takes one event at most, then only the loss. Where an event leads to a state that does not hold itself, the step keeps the order of [carbon](carbon.md) C8 (chosen for play): a sea does not freeze through where the carbon it would give up opens it again, as freezing stops once that warms it over melting, and keeps its carbon; a sea frozen through does not leave where the ground and sealed carbon its leaving bares would melt its ice back first.
 
 ## How close is close enough
 

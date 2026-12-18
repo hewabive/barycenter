@@ -106,6 +106,7 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
       }),
       pool: bar,
       frozen: false,
+      laid: true,
       ...(asked.deck === undefined ? {} : { deck: asked.deck }),
       ...(asked.slow === undefined ? {} : { slow: asked.slow }),
       ...(asked.boil === undefined ? {} : { boil: asked.boil }),
@@ -223,6 +224,7 @@ test("a frozen Earth thaws under the carbon dioxide Turbet and others find, its 
         stock: stocked({ nitrogen: 1e5, "carbon dioxide": carbon * 1e5, water: 2.6e7 }),
         pool: bar,
         frozen: false,
+        laid: true,
       },
       {
         sky: { lean: 23.5 * DEGREE, stretch: 0, year: YEAR, day: DAY, facing: false },

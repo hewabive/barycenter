@@ -1,7 +1,7 @@
 # Weathering
 
 How land and sea floor take the carbon dioxide of the air, and where none is taken, in the cycle of [carbon](carbon.md) C9. Comparisons: `evidence/carbon.md`.
-Code: `packages/nature/src/carbon.ts` (`weatheredOf`, `washedOf`, `sinksOf`, `facesOf`, `halfwayWash`, `EARTH_WASH`, `CLOSED_FLOOR`), `shaped.ts` (`carbonAt`, `breathAt`), `pour.ts` (`seaLaid`), `physics.ts` (`wetted`, `THICK_AIR`, `CRITICAL`).
+Code: `packages/nature/src/carbon.ts` (`weatheredOf`, `washedOf`, `sinksOf`, `facesOf`, `halfwayWash`, `EARTH_WASH`, `CLOSED_FLOOR`), `shaped.ts` (`carbonAt`, `breathAt`), `pour.ts` (`seaLaid`), `physics.ts` (`CRITICAL`).
 Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -25,7 +25,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `ven
 ### C7 Where nothing weathers
 
 - Under a still lid land and floor together no faster than the fifth of the melt that erupts (`ERUPTED`) takes up 5.8 mol of carbon dioxide a kilogram (`BASALT_DEMAND`; Foley 2019, equation 22).
-- Each sink is read at the air the balance tries: the floor under the share of the surface its climate would flood there (`seaLaid`, `sea.md` S3), after a step that laid a sea, the land of each band with the runoff of its climate. So none weathers (`wetted`) under 10 mbar (`THICK_AIR`; chosen for play, `warmth.md` T1), where its climate lays no sea and has no rain, at 647 K or more (`CRITICAL`) or under steam.
+- Each sink is read at the air the balance tries, where the water lies as a sea (`sea.md` S7): the floor under the share of the surface its climate would flood there (`seaLaid`, `sea.md` S3), the land of each band with the runoff of its climate. So none weathers where the water lies as ice, as its climate has no rain, under a sea frozen through, at 647 K or more (`CRITICAL`) or under steam.
 - None is traded while over 10^9 Pa (`CLOSED_FLOOR`) presses the rock, under its water (`carbon.md` C8) or, under steam, its air: Kite and Ford (2018, section 2.4) stop volcanism and trade by the weight of water; it keeps its carbon.
 
 ## How close is close enough

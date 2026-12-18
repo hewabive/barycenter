@@ -1,5 +1,5 @@
 {
-  "head": "b6cfcf2a0a73f82b",
+  "head": "5892684ca3478f67",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -33,7 +33,7 @@
       [13, "Nonom"],
       [32, "Momis"]
     ],
-    "clouded": [[72, "Tashaon"], [116, "Noran"], [143, "Sulith"]],
+    "clouded": [[72, "Tashaon"], [87, "Hanon"], [116, "Noran"]],
     "steamPast": [[13, "Vidon"], [13, "Nonom"], [13, "Armion"], [14, "Zem"]],
     "underSteam": [
       [13, "Havex"],
@@ -58,8 +58,8 @@
       [121, "Moliis"],
       [181, "Olvem"]
     ],
-    "frozenFromLife": [[116, "Noran"], [185, "Suth"], [289, "Olram"]],
-    "buriedFrozen": [[143, "Sulith"]],
+    "frozenFromLife": [[2, "Sudois"], [139, "Virath"], [172, "Tashax"]],
+    "buriedFrozen": [[87, "Hanon"]],
     "moonHeld": [[39, "Tados"], [177, "Rimia"]],
     "slowedWithPast": [[39, "Tados"]],
     "polarCapped": [[72, "Tashaon"]],
@@ -205,8 +205,8 @@
       [34, "Sudoon"],
       [34, "Olran"]
     ],
-    "thawedLate": [[151, "Vinox"], [382, "Vidoth"], [427, "Olth"], [586, "Talith"]],
-    "frozenAtLeast": [[130, "Rishax"], [151, "Vinox"]],
+    "thawedLate": [[413, "Riveth"]],
+    "frozenAtLeast": [[130, "Rishax"]],
     "carbonBooked": [[2, "Zenois"], [3, "Artua"]]
   }
 }

@@ -190,6 +190,8 @@ export interface Surface extends Bands {
   ultraviolet?: Ultraviolet;
   thrown?: number;
   struck?: number;
+  laid?: boolean;
+  through?: boolean;
 }
 
 export interface Biota {

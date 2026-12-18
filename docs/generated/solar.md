@@ -145,17 +145,17 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 3.39 | 0 to 7.44 | 3.39 |
 | V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.381 | 0.38 to 0.758 | 0.381 |
-| A1 | Mars | air | 1 to 100 mbar | 6.55 | 0 to 7.84 | 6.55 |
-| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0.0114 | 0 to 0.051 | 0.0114 |
-| A3 | Mars | ground | 200 to 230 K | 216 | 211 to 218 | 216 |
-| A7 | Mars | in the rock | 10 to 99 percent | 15.6 | 15.6 to 16.6 | 15.6 |
+| A1 | Mars | air | 1 to 100 mbar | 15 | 0 to 25.6 | 15 |
+| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0.0158 | 0 to 0.0749 | 0.0158 |
+| A3 | Mars | ground | 200 to 230 K | 215 | 213 to 218 | 215 |
+| A7 | Mars | in the rock | 10 to 99 percent | 16.4 | 16.4 to 17.4 | 16.4 |
 | A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
 | A9 | Mars, 3.5 Gyr ago | core stirred | no | 1 | 1 | 1 |
 | A10 | Mars | heat flow | 10 to 40 mW/m² | 25 | 19.7 to 25 | 25 |
 | A11 | Mars | core | 1650 to 2010 km | 1670 | 1670 to 1670 | 1670 |
 | A11 | Mars | moment of inertia | 0.328 to 0.4 MR² | 0.354 | 0.354 to 0.354 | 0.354 |
 | A12 | Mars | erupts | yes | 0 | 0 | 0 |
-| A13 | Mars, 3.8 to 3.6 Gyr ago | warmest ground | 273 K or more | 200 | 200 to 202 | 200 |
+| A13 | Mars, 3.8 to 3.6 Gyr ago | warmest ground | 273 K or more | 200 | 199 to 202 | 200 |
 | H1 | Mercury | dipole | 2.80e+18 to 2.80e+20 A m² | 2.32e+20 | 2.32e+20 | 2.32e+20 |
 | H2 | Mercury | held spin | 1.5 to 1.5 turns a year | 2 | 1.5 to 2 | 2 |
 | H3 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
@@ -192,7 +192,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
 | X2 | Venus over Titan | air | 1 times or more | 3.29e+8 | 3.91e+7 to 4.80e+8 | 3.29e+8 |
 | X2 | Titan over Earth | air | 1 times or more | 0 | 0 | 0 |
-| X2 | Earth over Mars | air | 1 times or more | 152 | 127 to 9.35e+5 | 131 |
+| X2 | Earth over Mars | air | 1 times or more | 66.5 | 39.1 to 9.95e+5 | 57.3 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |

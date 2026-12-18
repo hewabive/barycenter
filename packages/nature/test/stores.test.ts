@@ -45,6 +45,7 @@ interface World {
   wet?: number | null;
   sunk?: number;
   brine?: Brine;
+  laid?: boolean;
 }
 
 const worldOf = (asked: World, before: Frost | null = null): Zoned => {
@@ -67,6 +68,7 @@ const worldOf = (asked: World, before: Frost | null = null): Zoned => {
       wet: asked.wet,
       ...(asked.sunk === undefined ? {} : { sunk: asked.sunk }),
       ...(asked.brine === undefined ? {} : { brine: asked.brine }),
+      ...(asked.laid === undefined ? {} : { laid: asked.laid }),
     },
     {
       sky: {
@@ -155,6 +157,7 @@ test("caps of carbon dioxide fill to what Turbet and others find and then boil o
           water: 7e19,
           flow,
           cold,
+          laid: true,
         },
         frost,
       );
@@ -189,6 +192,7 @@ test("full caps over a strong heat flow shrink as the air thickens, as Turbet an
         water: 7e19,
         flow: 0.1,
         cold,
+        laid: true,
       },
       frost,
     );
@@ -211,6 +215,7 @@ test("under a deep frozen sea what the caps cannot hold sinks and nothing thaws"
     lean: 23.5,
     stock: { nitrogen: BAR, "carbon dioxide": 50 * BAR },
     water: 1.4e21,
+    laid: true,
   };
   const world = settled(asked, chilled(asked));
   const store = storeIn(world, "carbon dioxide");
@@ -484,6 +489,7 @@ test("a sea holds the carbon its air is in balance with, and the caps the rest",
     lean: 23.5,
     stock: { nitrogen: BAR, "carbon dioxide": aloft },
     water: 1.4e21,
+    laid: true,
   };
   const world = settled({ ...asked, brine: { total, most, held } }, chilled(asked));
   const pressed = aloftIn(world, "carbon dioxide");
