@@ -60,7 +60,7 @@ In `redox.test.ts`:
 
 Elsewhere:
 
-- Gate `venus`, in partial pressures: Venus as measured, at most 1 bar of oxygen, from at least one free row whose water kept from the core lies in the 0.07 to 3.3 oceans Krissansen-Totton and others (2021) reach it from (E6); each row that meets it carries the bound. Their Figure S8 holds only the runs that reach Venus: their code at the medians of its ranges leaves 11.6 bar from 1.74 oceans (E6).
+- Gate `venus`, in partial pressures: Venus as measured, at most 2·10^-4 bar of oxygen, the 10^15 kg, about 0.2 mbar, under which Krissansen-Totton and others (2021, their Text C) count a run as Venus, from at least one free row whose water kept from the core lies in the 0.07 to 3.3 oceans Krissansen-Totton and others (2021) reach it from (E6); each row that meets it carries the bound. Their Figure S8 holds only the runs that reach Venus: their code at the medians of its ranges leaves 11.6 bar from 1.74 oceans (E6).
 - The other free rows are guards with no target, held at the oxygen they give, as no published work reaches Venus from each water: lava and gas that reduces take at most the oxygen of 300 m of water, 500 under ground molten in a runaway (Warren and Kite 2023, sections 1, 3), ions some 10^12 years a bar (Gillmann and others 2022, section 2.3.1; computed here). "free 3.36 oceans" (`evidence/carbon.md` E9): 690 to 780 K; 70 to 115 bar of carbon dioxide.
 - An Earth's reducing gas, none: Kasting (2013) allows 1.2 to 8.4·10^12 from volcanoes. Its past hydrogen, none: at most 10^-2 bar 3.0 to 2.7 billion years ago (Catling and Zahnle 2020). Red dwarfs' oxygen, none.
 

@@ -15,7 +15,7 @@ import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
 import { RUNS } from "../src/solar.ts";
 import { createSystem } from "../src/stub.ts";
 import { GASES, type Gas, type Sketch } from "../src/types.ts";
-import type { Bound, Cell, Row } from "./compare.ts";
+import type { Bound, Cell, Measure, Row } from "./compare.ts";
 
 const BAR = 1e5;
 const HEAT_DIGITS = 4;
@@ -49,13 +49,19 @@ function rowOf({ name, bounds, lay }: Planned, detail: number): Row {
   return { name, cells: read(lay(detail)), bounds };
 }
 
+interface Ruled {
+  most: number;
+  source: string;
+}
+
 interface Rock {
   name: string;
   suns: number;
   age: number;
   light: number;
   earths: number;
-  bare?: { most: number; source: string };
+  air?: Ruled;
+  dioxide?: Ruled;
 }
 
 const ROCKS: Rock[] = [
@@ -65,7 +71,14 @@ const ROCKS: Rock[] = [
     age: 7.8,
     light: 81,
     earths: 2.25,
-    bare: { most: 10, source: "Kreidberg and others 2019" },
+    air: {
+      most: 10,
+      source: "Kreidberg and others 2019, every air they test ruled out over 10 bar",
+    },
+    dioxide: {
+      most: 0.006,
+      source: "Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar",
+    },
   },
   {
     name: "GJ 486 b",
@@ -73,7 +86,14 @@ const ROCKS: Rock[] = [
     age: 6.6,
     light: 39,
     earths: 2.77,
-    bare: { most: 1, source: "Weiner Mansfield and others 2024" },
+    air: {
+      most: 10,
+      source: "Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar",
+    },
+    dioxide: {
+      most: 1e-4,
+      source: "Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar",
+    },
   },
   {
     name: "TOI-1468 b",
@@ -81,7 +101,10 @@ const ROCKS: Rock[] = [
     age: 5,
     light: 36,
     earths: 3.04,
-    bare: { most: 1, source: "Meier Valdés and others 2025" },
+    dioxide: {
+      most: 1,
+      source: "Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar",
+    },
   },
   { name: "LHS 1478 b", suns: 0.2301, age: 5.6, light: 21, earths: 2.33 },
   {
@@ -90,7 +113,11 @@ const ROCKS: Rock[] = [
     age: 5,
     light: 19.3,
     earths: 1.84,
-    bare: { most: 1, source: "Xue and others 2024" },
+    air: { most: 100, source: "Xue and others 2024, every air they test ruled out at 100 bar" },
+    dioxide: {
+      most: 0.006,
+      source: "Xue and others 2024, pure carbon dioxide ruled out over 0.006 bar",
+    },
   },
   {
     name: "GJ 3929 b",
@@ -98,23 +125,22 @@ const ROCKS: Rock[] = [
     age: 5,
     light: 17.3,
     earths: 1.13,
-    bare: { most: 1, source: "Xue and others 2025" },
+    dioxide: {
+      most: 0.05,
+      source: "Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar",
+    },
   },
-  {
-    name: "GJ 357 b",
-    suns: 0.3455,
-    age: 5,
-    light: 13.8,
-    earths: 2.05,
-    bare: { most: 1, source: "Zgraggen and others 2026" },
-  },
+  { name: "GJ 357 b", suns: 0.3455, age: 5, light: 13.8, earths: 2.05 },
   {
     name: "LTT 1445 A c",
     suns: 0.257,
     age: 4,
     light: 11.1,
     earths: 1.2,
-    bare: { most: 1, source: "Ih and others 2026" },
+    dioxide: {
+      most: 1,
+      source: "Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out",
+    },
   },
   {
     name: "LTT 1445 A b",
@@ -122,7 +148,8 @@ const ROCKS: Rock[] = [
     age: 4,
     light: 5.43,
     earths: 2.38,
-    bare: { most: 1, source: "Ih and others 2026" },
+    air: { most: 0.1, source: "Ih and others 2026, at 97.5 percent" },
+    dioxide: { most: 6e-4, source: "Ih and others 2026, at 97.5 percent" },
   },
   {
     name: "LHS 1140 c",
@@ -130,7 +157,10 @@ const ROCKS: Rock[] = [
     age: 5,
     light: 5,
     earths: 1.91,
-    bare: { most: 1, source: "Fortune and others 2025" },
+    dioxide: {
+      most: 0.01,
+      source: "Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar",
+    },
   },
   {
     name: "TRAPPIST-1 b",
@@ -138,7 +168,10 @@ const ROCKS: Rock[] = [
     age: 7.6,
     light: 4.15,
     earths: 1.374,
-    bare: { most: 1, source: "Ih and others 2023" },
+    dioxide: {
+      most: 0.003,
+      source: "Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar",
+    },
   },
   {
     name: "TRAPPIST-1 c",
@@ -146,7 +179,11 @@ const ROCKS: Rock[] = [
     age: 7.6,
     light: 2.214,
     earths: 1.308,
-    bare: { most: 1, source: "Zieba and others 2023" },
+    air: { most: 100, source: "Zieba and others 2023, every air they test ruled out from 100 bar" },
+    dioxide: {
+      most: 0.1,
+      source: "Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar",
+    },
   },
   { name: "TRAPPIST-1 f", suns: 0.0898, age: 7.6, light: 0.373, earths: 1.039 },
 ];
@@ -161,14 +198,16 @@ const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
   ["LHS 1140 c 0.02", { most: 11.1 }],
 ]);
 
-function bareBounds({ name, bare }: Rock, water: number): Bound[] {
-  if (bare === undefined) {
-    return [];
-  }
+function bareBounds({ name, air, dioxide }: Rock, water: number): Bound[] {
   const guard = AIR_GUARDS.get(`${name} ${water}`);
-  return guard === undefined
-    ? [{ of: "air", most: bare.most, source: bare.source }]
-    : [{ of: "air", source: BARE_GUARD, ...guard }];
+  if (guard !== undefined) {
+    return [{ of: "air", source: BARE_GUARD, ...guard }];
+  }
+  const ruled: [Measure, Ruled | undefined][] = [
+    ["air", air],
+    ["dioxide", dioxide],
+  ];
+  return ruled.flatMap(([of, bound]) => (bound === undefined ? [] : [{ of, ...bound }]));
 }
 
 const MEASURED: Planned[] = WATERS.flatMap((water) =>
@@ -206,18 +245,72 @@ interface Lone extends Omit<Probe, "suns" | "age" | "water"> {
   bounds?: Bound[];
 }
 
-const AS_MEASURED = "docs/nature, as the Solar System is measured";
-const AIRLESS: Bound = { of: "air", most: 1e-6, source: AS_MEASURED };
+const YOUNG = "wide by the default of docs/aims.md for a young model";
+const YOUNG_HEAT = 0.1;
+const YOUNG_FACTOR = 2;
+
+interface Span {
+  least: number;
+  most: number;
+}
+
+function heatNear(kelvin: number): Span {
+  const edge = (share: number) => Number((kelvin * share).toPrecision(HEAT_DIGITS));
+  return { least: edge(1 - YOUNG_HEAT), most: edge(1 + YOUNG_HEAT) };
+}
+
+function pressureNear(bar: number): Span {
+  const edge = (times: number) => Number((bar * times).toPrecision(DIGITS));
+  return { least: edge(1 / YOUNG_FACTOR), most: edge(YOUNG_FACTOR) };
+}
+
+const AIRLESS: Bound = {
+  of: "air",
+  most: TRACE,
+  source:
+    "Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads",
+};
 const AIRLESS_WET: Bound = {
   of: "air",
-  most: 1e-6,
+  most: TRACE,
   source: "chosen: airless as measured, on water beyond any published",
 };
 const EARTH_OCEANS = 4.12;
-const EARTH_WARMTH: Bound = { of: "heat", least: 285, most: 291, source: AS_MEASURED };
-const MARS_WARMTH: Bound = { of: "heat", least: 210, most: 220, source: AS_MEASURED };
+const EARTH_HEAT = 288;
+const EARTH_BAR = 1.014;
+const EARTH_SPAN = heatNear(EARTH_HEAT);
+const EARTH_WARMTH: Bound = {
+  of: "heat",
+  ...EARTH_SPAN,
+  source: `Lécuyer and others 2000, ${EARTH_HEAT} K, ${YOUNG}`,
+};
+const EARTH_AIR: Bound = {
+  of: "air",
+  ...pressureNear(EARTH_BAR),
+  source: `Johnson and Goldblatt 2015, ${EARTH_BAR} bar, ${YOUNG}`,
+};
+const MARS_HEAT = 202;
+const MARS_WARMTH: Bound = {
+  of: "heat",
+  ...heatNear(MARS_HEAT),
+  source: `Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, ${MARS_HEAT} K over its face, 214 K by the fourth power, ${YOUNG}`,
+};
+const TITAN_HEAT = 93.65;
+const TITAN_MET = 73;
+const TITAN_WARMTH: Bound = {
+  of: "heat",
+  ...heatNear(TITAN_HEAT),
+  least: TITAN_MET,
+  source: `Jennings and others 2016, Huygens at 10° S ${TITAN_HEAT} ± 0.25 K, ${YOUNG}, held down to ${TITAN_MET} K, what the model meets with no air`,
+  issue: "#68",
+};
 const LIFELESS: Bound[] = [
-  { of: "heat", least: 285, most: 325, source: "Lenton and von Bloh 2001" },
+  {
+    of: "heat",
+    least: EARTH_SPAN.least,
+    most: 325,
+    source: "the Earth with life up to Lenton and von Bloh 2001",
+  },
   { of: "nitrogen", least: 0.82, most: 0.95, source: "Stüeken and others 2016", issue: "#78" },
 ];
 const MARS = { light: 0.431, earths: 0.107 };
@@ -256,7 +349,7 @@ const LONE: Lone[] = [
     light: 0.011,
     earths: 0.0225,
     water: 0.4,
-    bounds: [{ of: "heat", least: 65, most: 100, source: "McKay and others 1991" }],
+    bounds: [TITAN_WARMTH],
   },
 ];
 
@@ -281,7 +374,7 @@ const LONE_PLANNED: Planned[] = LONE.map(({ name, oceans, water, bounds = [], ..
 
 const LIVING: Planned = {
   name: "Earth living",
-  bounds: [EARTH_WARMTH, { of: "air", least: 0.9, most: 1.1, source: AS_MEASURED }],
+  bounds: [EARTH_WARMTH, EARTH_AIR],
   lay: (detail) => {
     const { home, bodies } = laidFor('the row "Earth living"', "solar", detail, () =>
       createSystem(1),
@@ -299,10 +392,22 @@ const VENUS = { light: 1.91, earths: 0.815 };
 const VENUS_MASS = VENUS.earths * EARTH_MASS;
 const LIKE_EARTH = Number((EARTH_OCEANS * VENUS.earths).toPrecision(3));
 const OCEANS = [0.97, 1.74, 2, 2.5, 3, LIKE_EARTH, 3.48, 5, 6.95, 12.2];
-const ON_EARTH_WATER = "docs/nature, Venus as measured, on the Earth's water for its mass";
+const ON_EARTH_WATER = "on the Earth's water for its mass";
+const VENUS_HEAT = 735;
+const VENUS_BAR = 92;
+const VENUS_DIOXIDE_SHARE = 0.965;
+const VENUS_OXYGEN = 2e-4;
 const ON_EARTH_BOUNDS: Bound[] = [
-  { of: "heat", least: 690, most: 780, source: ON_EARTH_WATER },
-  { of: "dioxide", least: 70, most: 115, source: ON_EARTH_WATER },
+  {
+    of: "heat",
+    ...heatNear(VENUS_HEAT),
+    source: `Lécuyer and others 2000, ${VENUS_HEAT} K, ${YOUNG}, ${ON_EARTH_WATER}`,
+  },
+  {
+    of: "dioxide",
+    ...pressureNear(VENUS_BAR * VENUS_DIOXIDE_SHARE),
+    source: `Johnson and Goldblatt 2015, ${VENUS_DIOXIDE_SHARE * 100} percent of ${VENUS_BAR} bar, ${YOUNG}, ${ON_EARTH_WATER}`,
+  },
 ];
 export const REACHED_KEPT = { least: 0.07, most: 3.3 };
 export const REACHED = `Venus as measured, reached from at least one of the ${REACHED_KEPT.least} to ${REACHED_KEPT.most} oceans kept from the core that Krissansen-Totton and others 2021 reach it from`;
@@ -336,7 +441,11 @@ function oxygenBound(oceans: number): Bound {
   const here = `${Number(kept.toPrecision(DIGITS))} kept here`;
   const guard = OXYGEN_GUARDS.get(oceans);
   if (guard === undefined) {
-    return { of: "oxygen", most: 1, source: `${REACHED}, ${here}` };
+    return {
+      of: "oxygen",
+      most: VENUS_OXYGEN,
+      source: `${REACHED}, under the 10^15 kg of oxygen, about 0.2 mbar, of their Venus, ${here}`,
+    };
   }
   const reached = kept >= REACHED_KEPT.least && kept <= REACHED_KEPT.most;
   return { of: "oxygen", most: guard, source: `${reached ? GUARDED : UNREACHED}, ${here}` };

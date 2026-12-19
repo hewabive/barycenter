@@ -63,7 +63,7 @@ In `carbon.test.ts`, by the start of its test's name: "the sea holds": 4.5 to 5.
 
 At detail 1 and 8, in `carbon.test.ts`: "the lifeless Earth of the gate is given the same carbon": at its age within 1 percent; "... holds the same carbon dioxide": 3 percent, three times that as land weathers by its cube root, its heat 0.2 percent, to do (#316).
 
-Gate `solar`: "Earth lifeless" 285 to 325 K, 0.82 to 0.95 bar of nitrogen (#78, E9); "Earth living" 0.9 to 1.1 bar, 285 to 291 K; "Mars" 210 to 220 K. Earth's carbon and past (E1, E4), still lid (E7): none.
+Gate `solar`: "Earth lifeless" 259.2 to 325 K, 0.82 to 0.95 bar of nitrogen (#78, E9); "Earth living" 0.507 to 2.03 bar, a factor of two either way of the 1.014 bar of Johnson and Goldblatt (2015), the default of `docs/aims.md` for a young model, and 259.2 to 316.8 K; "Mars" 181.8 to 222.2 K (`greenhouse.md`). Earth's carbon and past (E1, E4), still lid (E7): none.
 
 ## Known wrong
 

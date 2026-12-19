@@ -22,4 +22,4 @@ Tests: `packages/nature/test/wind.test.ts`; gate `solar` (`rows.ts`).
 ## How close is close enough
 
 - `wind.test.ts`: the Moon and Charon lose nitrogen, the Moon oxygen, Ceres carbon dioxide; the Moon and Mercury keep carbon dioxide, Mercury, Mars, Ganymede, Titan, Triton and Pluto nitrogen; bounds 38 to 43, within 0.5 among the three gases.
-- Gate `solar`: Mercury, the Moon, Ganymede and Europa without air, Titan 65 to 100 K.
+- Gate `solar`: Mercury, the Moon, Ganymede and Europa without air, at most the 10^-6 bar the gate reads, as each holds under 10^-10 bar: Mercury under 10^-12 from Mariner 10, the Moon about 2·10^5 atoms per cm³ at night and Europa 10^7.5 (Stern 1999), Ganymede about 10^15 molecules of water per cm² (Roth and others 2021), at the temperatures they give (computed here); Titan 73 to 103 K, held down by issue #68 (`greenhouse.md`).
