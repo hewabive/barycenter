@@ -121,6 +121,7 @@ export interface Decking {
 
 export interface Zoned {
   climate: Climate;
+  shift: number;
   bands: Bands;
   winter: Winter;
   frost: Frost;
@@ -188,6 +189,8 @@ const SPREAD_CLOSE = 1e-2;
 const SENT_LEAST = 0.02;
 const INVERSE_CLOSE = 1e-4;
 const INVERSE_ROUNDS = 20;
+const BRACKET_ROUNDS = 64;
+const RELAX_ROUNDS = 400;
 const MOST = 0.5;
 const CARRY_POWERS = [0.4, -0.8, -1.2];
 const [CARRY_COLUMN, CARRY_TURN, CARRY_WIDTH] = CARRY_POWERS;
@@ -776,6 +779,7 @@ interface Damp {
 }
 
 const spreadHeats = new Float64Array(BANDS);
+const spreadStart = new Float64Array(BANDS);
 const spreadEnergy = new Float64Array(BANDS);
 const spreadSteep = new Float64Array(BANDS);
 const spreadSlopes = new Float64Array(BANDS);
@@ -784,7 +788,6 @@ const spreadKept = new Float64Array(BANDS);
 const spreadPush = new Float64Array(BANDS);
 const spreadGoal = new Float64Array(BANDS);
 const spreadEased = new Float64Array(BANDS);
-const evenPush = new Float64Array(BANDS).fill(1);
 const dryLinks = new Float64Array(BANDS + 1);
 const shared = new Float64Array(BANDS);
 let energyAt = 0;
@@ -819,6 +822,7 @@ interface Spreading {
   mean: number;
   slope: number;
   absorbed: number;
+  flow: number;
   sent: Sent | undefined;
   damp: Damp | null;
   engine: boolean;
@@ -851,17 +855,17 @@ function engineOf(light: number): number {
   return (apart / warm) * light;
 }
 
-function emit({ mean, slope, absorbed, sent }: Spreading, band: number): void {
+function emit({ mean, slope, absorbed, flow, sent }: Spreading, band: number): void {
   const heat = spreadHeats[band];
   if (sent === undefined) {
-    spreadSent[band] = absorbed + slope * (heat - mean);
+    spreadSent[band] = absorbed + flow + slope * (heat - mean);
     return;
   }
   spreadSent[band] = sent.light(heat);
   spreadSlopes[band] = Math.max(SENT_LEAST * slope, sent.slope(heat));
 }
 
-function spreadFrom({ mean, slope, absorbed, damp }: Spreading): void {
+function spreadFrom({ mean, slope, absorbed, damp, sent }: Spreading): void {
   energyAt = mean;
   steepAt = 1;
   if (damp !== null) {
@@ -871,7 +875,12 @@ function spreadFrom({ mean, slope, absorbed, damp }: Spreading): void {
   spreadEnergy.fill(energyAt);
   spreadSteep.fill(steepAt);
   spreadSlopes.fill(slope);
-  spreadSent.fill(absorbed);
+  spreadSent.fill(sent === undefined ? absorbed : sent.light(mean));
+}
+
+function wholeOf({ mean, absorbed, flow, sent }: Spreading): number {
+  const balance = sent === undefined ? absorbed + flow : sent.light(mean);
+  return absorbed > 0 ? Math.max(0, balance - flow) / absorbed : 0;
 }
 
 function settle(given: Spreading, band: number, goal: number): void {
@@ -894,44 +903,241 @@ function settle(given: Spreading, band: number, goal: number): void {
   emit(given, band);
 }
 
+function lightOf({ mean, slope, absorbed, flow, sent }: Spreading, heat: number): number {
+  return sent === undefined ? absorbed + flow + slope * (heat - mean) : sent.light(heat);
+}
+
+function heatSending(given: Spreading, light: number): number {
+  let low = given.mean;
+  let high = given.mean;
+  for (let turn = 0; turn < BRACKET_ROUNDS && lightOf(given, low) > light; turn++) {
+    low /= 2;
+  }
+  for (let turn = 0; turn < BRACKET_ROUNDS && lightOf(given, high) < light; turn++) {
+    high *= 2;
+  }
+  for (let turn = 0; turn < BRACKET_ROUNDS && high - low > INVERSE_CLOSE; turn++) {
+    const middle = (low + high) / 2;
+    if (lightOf(given, middle) < light) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return (low + high) / 2;
+}
+
+function energize(damp: Damp | null, heat: number): void {
+  if (damp === null) {
+    energyAt = heat;
+    steepAt = 1;
+  } else {
+    moistened(damp, heat);
+  }
+}
+
+function lackOf(given: Spreading, band: number, supply: number, heat: number): number {
+  const below = band > 0 ? links[band] * (energyAt - spreadEnergy[band - 1]) : 0;
+  const above = band < BANDS - 1 ? links[band + 1] * (energyAt - spreadEnergy[band + 1]) : 0;
+  return supply - lightOf(given, heat) - below - above;
+}
+
+function tiltOf({ slope, sent }: Spreading, heat: number): number {
+  return sent === undefined ? slope : Math.max(SENT_LEAST * slope, sent.slope(heat));
+}
+
+function fallOf(given: Spreading, band: number, heat: number): number {
+  return tiltOf(given, heat) + (links[band] + links[band + 1]) * steepAt;
+}
+
+function closedBands(given: Spreading, whole: number): boolean {
+  for (let band = 0; band < BANDS; band++) {
+    const heat = spreadHeats[band];
+    energize(given.damp, heat);
+    const lack = lackOf(given, band, forced[band] * whole + given.flow, heat);
+    if (!(Math.abs(lack) <= SPREAD_CLOSE * fallOf(given, band, heat))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function rootWithin(
+  lack: (at: number) => number,
+  fall: (at: number) => number,
+  low: number,
+  high: number,
+  start: number,
+  boiling: number,
+): number {
+  let under = low;
+  let over = high;
+  let at = Math.max(under, Math.min(over, start));
+  for (let turn = 0; turn < BRACKET_ROUNDS && over - under > INVERSE_CLOSE; turn++) {
+    const missing = lack(at);
+    if (missing > 0) {
+      under = at;
+    } else {
+      over = at;
+    }
+    const step = at + missing / fall(at);
+    const crosses = (at - boiling) * (step - boiling) < 0;
+    const next = step > under && step < over && !crosses ? step : (under + over) / 2;
+    if (Math.abs(next - at) <= INVERSE_CLOSE) {
+      return next;
+    }
+    at = next;
+  }
+  return at;
+}
+
+function placeBand(given: Spreading, band: number, heat: number): void {
+  energize(given.damp, heat);
+  spreadHeats[band] = heat;
+  spreadEnergy[band] = energyAt;
+  spreadSteep[band] = steepAt;
+  emit(given, band);
+}
+
+function relaxBands(given: Spreading, whole: number, stir: () => void): void {
+  let least = Number.POSITIVE_INFINITY;
+  let most = Number.NEGATIVE_INFINITY;
+  let supplied = 0;
+  for (let band = 0; band < BANDS; band++) {
+    const supply = forced[band] * whole + given.flow;
+    least = Math.min(least, supply);
+    most = Math.max(most, supply);
+    supplied += supply / BANDS;
+  }
+  const low = heatSending(given, least);
+  const high = heatSending(given, most);
+  const boiling = given.damp === null ? Number.POSITIVE_INFINITY : waterBoiling(given.damp.bound);
+  for (let band = 0; band < BANDS; band++) {
+    placeBand(given, band, heatSending(given, forced[band] * whole + given.flow));
+  }
+  for (let round = 0; round < RELAX_ROUNDS && !closedBands(given, whole); round++) {
+    for (let turn = 0; turn < 2 * BANDS; turn++) {
+      const band = turn < BANDS ? turn : 2 * BANDS - 1 - turn;
+      const supply = forced[band] * whole + given.flow;
+      const lack = (heat: number) => {
+        energize(given.damp, heat);
+        return lackOf(given, band, supply, heat);
+      };
+      const fall = (heat: number) => {
+        energize(given.damp, heat);
+        return fallOf(given, band, heat);
+      };
+      placeBand(given, band, rootWithin(lack, fall, low, high, spreadHeats[band], boiling));
+    }
+    spreadStart.set(spreadHeats);
+    const shifted = (shift: number, band: number) =>
+      Math.max(low, Math.min(high, spreadStart[band] + shift));
+    let lowest = Number.POSITIVE_INFINITY;
+    let highest = Number.NEGATIVE_INFINITY;
+    for (let band = 0; band < BANDS; band++) {
+      lowest = Math.min(lowest, spreadStart[band]);
+      highest = Math.max(highest, spreadStart[band]);
+    }
+    const shift = rootWithin(
+      (at) => {
+        let sent = 0;
+        for (let band = 0; band < BANDS; band++) {
+          sent += lightOf(given, shifted(at, band)) / BANDS;
+        }
+        return supplied - sent;
+      },
+      (at) => {
+        let tilt = 0;
+        for (let band = 0; band < BANDS; band++) {
+          tilt += tiltOf(given, shifted(at, band)) / BANDS;
+        }
+        return tilt;
+      },
+      low - highest,
+      high - lowest,
+      0,
+      Number.POSITIVE_INFINITY,
+    );
+    for (let band = 0; band < BANDS; band++) {
+      placeBand(given, band, shifted(shift, band));
+    }
+    stir();
+  }
+}
+
+function linkFaces(transport: number): void {
+  links[0] = 0;
+  links[BANDS] = 0;
+  for (let face = 1; face < BANDS; face++) {
+    links[face] = (transport * faces[face]) / (WIDTH * WIDTH);
+  }
+}
+
+export interface Spread {
+  forced: readonly number[];
+  mean: number;
+  slope: number;
+  flow: number;
+  sent: Sent;
+  gases: number[];
+  air: number;
+  transport: number;
+}
+
+export function spreadBands(given: Spread): number[] {
+  forced.set(given.forced);
+  linkFaces(given.transport);
+  spreadHeat({
+    mean: given.mean,
+    slope: given.slope,
+    absorbed: meanOf(forced),
+    flow: given.flow,
+    sent: given.sent,
+    damp: dampOf(given.gases, given.air, given.mean, STEAMED),
+    engine: true,
+  });
+  return listOf(spreadHeats);
+}
+
 function spreadHeat(given: Spreading): void {
-  const { mean, damp } = given;
+  const { flow, damp } = given;
+  const whole = wholeOf(given);
   spreadFrom(given);
   dryLinks.set(links);
   const light = given.engine ? takenBetween(ENGINE_LINES[0], ENGINE_LINES[1]) : 0;
-  let stirred = given.engine && light > 0 ? Real.pow(light / EARTH_ENGINE_LIGHT, ENGINE_POWER) : 1;
-  for (let round = 0; round < SPREAD_ROUNDS; round++) {
-    if (round > 0 && given.engine && light > 0) {
+  const first = given.engine && light > 0 ? Real.pow(light / EARTH_ENGINE_LIGHT, ENGINE_POWER) : 1;
+  let stirred = first;
+  const stir = (again: boolean) => {
+    if (again && given.engine && light > 0) {
       const goal = Real.pow(engineOf(light) / EARTH_ENGINE, ENGINE_POWER);
       stirred = Real.pow(stirred, 1 - ENGINE_PACE) * Real.pow(goal, ENGINE_PACE);
     }
     for (let face = 1; face < BANDS; face++) {
       links[face] = dryLinks[face] * stirred;
     }
+  };
+  for (let round = 0; round < SPREAD_ROUNDS; round++) {
+    stir(round > 0);
     for (let band = 0; band < BANDS; band++) {
       const held = spreadSlopes[band] / spreadSteep[band];
       spreadKept[band] = held;
-      spreadPush[band] = forced[band] - spreadSent[band] + held * spreadEnergy[band];
+      spreadPush[band] = forced[band] * whole + flow - spreadSent[band] + held * spreadEnergy[band];
     }
     solve(links, spreadKept, null, spreadPush, null, spreadGoal, null);
-    solve(links, spreadKept, null, evenPush, null, spreadEased, null);
-    let over = 0;
-    let eased = 0;
-    for (let band = 0; band < BANDS; band++) {
-      const steep = spreadSteep[band];
-      over += spreadHeats[band] - mean + (spreadGoal[band] - spreadEnergy[band]) / steep;
-      eased += spreadEased[band] / steep;
-    }
-    const offset = over / eased;
     let moved = 0;
     for (let band = 0; band < BANDS; band++) {
       const before = spreadHeats[band];
-      settle(given, band, spreadGoal[band] - offset * spreadEased[band]);
+      settle(given, band, spreadGoal[band]);
       moved = Math.max(moved, Math.abs(spreadHeats[band] - before));
     }
     if (moved <= SPREAD_CLOSE) {
       break;
     }
+  }
+  if (!closedBands(given, whole)) {
+    stirred = first;
+    stir(false);
+    relaxBands(given, whole, () => stir(true));
   }
   if (damp === null) {
     return;
@@ -1555,6 +1761,7 @@ interface Read {
   bands: Bands;
   winter: Winter;
   frost: Frost;
+  heat: number;
   rise: number;
   profile: Profile;
   moist: Moist | null;
@@ -2226,16 +2433,12 @@ function banded(
   let floor = floorAir;
   if (banding) {
     const turning = DAY / Math.max(1, sky.day);
-    const transport = carriedOf(climate.gases, air, given.pull, place.radius, turning);
-    links[0] = 0;
-    links[BANDS] = 0;
-    for (let face = 1; face < BANDS; face++) {
-      links[face] = (transport * faces[face]) / (WIDTH * WIDTH);
-    }
+    linkFaces(carriedOf(climate.gases, air, given.pull, place.radius, turning));
     const spreading: Spreading = {
       mean,
       slope,
       absorbed,
+      flow,
       sent: climate.sent,
       damp: sea > 0 ? dampOf(climate.gases, air, mean, sky.facing ? STEAMED_NIGHT : STEAMED) : null,
       engine: !sky.facing,
@@ -2243,10 +2446,12 @@ function banded(
     if (nightward === null) {
       spreadHeat(spreading);
     } else {
+      const sharing = { ...spreading, ...nightward };
+      const whole = wholeOf(sharing);
       for (let band = 0; band < BANDS; band++) {
-        shared[band] = forced[band] + flow;
+        shared[band] = forced[band] * whole + flow;
       }
-      shareHeat({ ...spreading, ...nightward });
+      shareHeat(sharing);
     }
     let dark = Number.POSITIVE_INFINITY;
     for (let band = 0; band < BANDS; band++) {
@@ -2281,7 +2486,8 @@ function banded(
   }
   const shell = liquid / (ICE_DENSE * area);
   const closed = given.wet === null || (given.wet === undefined && given.frozen);
-  const sealed = closed && sealedUnder(shell, Math.min(mean, trap), flow, given.pull);
+  const spread = banding ? meanOf(steady) : mean;
+  const sealed = closed && sealedUnder(shell, Math.min(spread, trap), flow, given.pull);
   const lying = lyingOf(given, climate, trap, flow, sealed);
   const upper = loftiest(lying, rime);
   const groups = lying.length > 0 ? groupedBands(steady, sky.facing) : [];
@@ -2328,6 +2534,7 @@ function banded(
     const least = thick ? floor : heldHeat(warming * absorbing[band] * dim + own);
     basement[band] = Math.max(floor, Math.min(steady[band], least));
   }
+  const average = banding ? meanOf(steady) : mean;
   if (upper !== null && upper.partial > MOST * air) {
     for (let band = 0; band < BANDS; band++) {
       ceiling[band] = laid[band] >= LAID ? steady[band] : ceiling[band];
@@ -2571,7 +2778,7 @@ function banded(
       air,
       weight: molarOf(climate.gases) / 1000,
       warmth: airHeatOf(climate.gases),
-      mean,
+      mean: average,
       spin: Math.max(sky.day, 1),
       facing: sky.facing,
       ground,
@@ -2643,6 +2850,7 @@ function banded(
       shut: covered,
       rime: coat === null ? null : { ...coat, lift: rimed },
     },
+    heat: average,
     rise: rise + rimed - offset + decked,
     rimed,
     profile: { heat: listOf(steady), low: lows, high: highs, albedo: listOf(albedos) },
@@ -2657,6 +2865,10 @@ function banded(
     through,
     dries,
   };
+}
+
+function meanOf(values: Float64Array): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
 function highestOf(values: Float64Array): number {
@@ -2962,7 +3174,8 @@ function solvedOf(
     }
   };
   const done = (found: ReturnType<typeof reckon>) => ({
-    climate: found.climate,
+    climate: { ...found.climate, heat: found.read.heat },
+    shift: found.read.heat - found.climate.heat,
     bands: found.read.bands,
     winter: found.read.winter,
     frost: found.read.frost,

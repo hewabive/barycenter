@@ -447,6 +447,7 @@ export interface Volatiles {
   rise?: number;
   rimed?: number;
   shine?: number;
+  shift?: number;
   brine?: Brine;
   salt?: number;
   exact?: number;
@@ -1839,7 +1840,8 @@ export function climateOf(given: Volatiles): Climate {
   startKey();
   putVolatiles(given);
   const key = sealKey();
-  return climates.find(key) ?? climates.keep(key, reckonedClimate(given));
+  const found = climates.find(key) ?? climates.keep(key, reckonedClimate(given));
+  return given.shift === undefined ? found : { ...found, heat: found.heat + given.shift };
 }
 
 function humpOf(carbon: number): number {
@@ -2079,7 +2081,7 @@ export function holdsAny(given: Volatiles, climate: Climate, from: number, to: n
   return false;
 }
 
-function sentAround(mean: number, sent: (heat: number) => number): Sent {
+export function sentAround(mean: number, sent: (heat: number) => number): Sent {
   const last = SENT_AT.length - 1;
   let heats = NONE;
   let lights = NONE;

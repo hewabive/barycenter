@@ -12,6 +12,7 @@ import {
   type Lantern,
   lentBands,
   SEA_SALT,
+  spreadBands,
   zonedClimate,
 } from "../src/bands.ts";
 import { sketchSystem } from "../src/index.ts";
@@ -35,6 +36,7 @@ import {
   SUN_GLOW,
   SUN_HEAT,
   SUN_MASS,
+  sentAround,
   steamTipping,
   stocked,
   YEAR,
@@ -649,9 +651,118 @@ test("thin wet air evens a sea held to its star as Ding and Pierrehumbert find",
   const { climate, bands } = eyed(0.03, 0.01);
   assert.ok(Math.abs(climate.heat - 276) < 3, `${climate.heat}`);
   assert.ok(Math.abs(bands.warm - bands.cold - 34) < 10, `${bands.cold} ${bands.warm}`);
-  const thick = eyed(1, 3e-4);
+  const thick = eyed(1, 2e-3);
   assert.ok(Math.abs(thick.climate.heat - 276) < 3, `${thick.climate.heat}`);
   assert.ok(thick.bands.warm - thick.bands.cold > 1.5 * (bands.warm - bands.cold));
+});
+
+const SENT_NODES = [
+  0.05, 0.1, 0.2, 0.35, 0.5, 0.6, 0.68, 0.76, 0.83, 0.89, 0.95, 1, 1.05, 1.11, 1.18, 1.27, 1.4,
+];
+
+interface BandRead {
+  heat: number;
+  sent: number[];
+  taken: number[];
+  flow: number;
+  gases: number[];
+  air: number;
+  transport: number;
+}
+
+const HELIUM: BandRead = {
+  heat: 158.01,
+  sent: [
+    8.126e-7, 5.413e-5, 3.228e-3, 0.0717, 0.4419, 1.0624, 1.9032, 3.1573, 4.6801, 6.3641, 8.4517,
+    10.5364, 12.9648, 16.3683, 20.1357, 24.3772, 30.4378,
+  ],
+  taken: [18.212, 27.291, 34.772, 40.856, 45.797, 49.699, 52.606, 54.537, 55.501],
+  flow: 0.0721,
+  gases: stocked({
+    helium: 0.7955,
+    nitrogen: 0.1162,
+    "carbon dioxide": 0.0751,
+    methane: 0.01264,
+    ammonia: 5.8e-4,
+  }),
+  air: 8.6845e6,
+  transport: 1.8647,
+};
+
+const NEAR_BOILING: BandRead = {
+  heat: 247.63,
+  sent: [
+    1.119e-3, 0.01804, 0.2889, 2.711, 11.284, 23.317, 38.132, 55.805, 76.374, 97.385, 120.814,
+    141.715, 163.435, 190.041, 221.134, 260.322, 314.598,
+  ],
+  taken: [41.084, 71.878, 91.423, 106.052, 117.323, 125.903, 132.134, 136.203, 138.214],
+  flow: 0.0329,
+  gases: stocked({
+    nitrogen: 0.4871,
+    "carbon dioxide": 0.2733,
+    water: 0.21,
+    methane: 0.02785,
+    ammonia: 1.74e-3,
+  }),
+  air: 1054.4,
+  transport: 0.024225,
+};
+
+const spreadRead = (read: BandRead) => {
+  const curve = sentAround(read.heat, (heat) => {
+    const at = heat / read.heat;
+    const low = Math.max(
+      0,
+      SENT_NODES.findLastIndex((node) => node <= at),
+    );
+    const high = Math.min(SENT_NODES.length - 1, low + 1);
+    const part = high === low ? 0 : (at - SENT_NODES[low]) / (SENT_NODES[high] - SENT_NODES[low]);
+    return read.sent[low] + part * (read.sent[high] - read.sent[low]);
+  });
+  const taken = [...read.taken, ...read.taken.toReversed()];
+  const absorbed = taken.reduce((sum, light) => sum + light, 0) / taken.length;
+  const heats = spreadBands({
+    forced: taken,
+    mean: read.heat,
+    slope: curve.slope(read.heat),
+    flow: read.flow,
+    sent: curve,
+    gases: read.gases,
+    air: read.air,
+    transport: read.transport,
+  });
+  const balance = curve.light(read.heat);
+  const whole = (balance - read.flow) / absorbed;
+  const supplies = taken.map((light) => light * whole + read.flow);
+  const sent = heats.map((heat) => curve.light(heat));
+  const mean = sent.reduce((sum, light) => sum + light, 0) / sent.length;
+  assert.ok(Math.abs(mean - balance) <= 1e-3 * balance, `${mean} ${balance}`);
+  assert.ok(Math.max(...sent) <= (1 + 1e-3) * Math.max(...supplies), `${Math.max(...sent)}`);
+  assert.ok(Math.min(...sent) >= (1 - 1e-3) * Math.min(...supplies), `${Math.min(...sent)}`);
+  return { curve, heats, absorbed, balance };
+};
+
+test("bands that send back a quarter of the light they take close by energy beside the heat of the settle", () => {
+  const { curve, heats, absorbed, balance } = spreadRead(HELIUM);
+  assert.ok(balance < 0.3 * absorbed);
+  let bend = 0;
+  for (let step = 0; step < 96; step++) {
+    const low = HELIUM.heat * (0.5 + (1.5 * step) / 96);
+    const high = HELIUM.heat * (0.5 + (1.5 * (step + 1)) / 96);
+    bend = Math.max(bend, Math.abs(curve.slope(high) - curve.slope(low)) / (high - low));
+  }
+  const reach = curve.slope(HELIUM.heat) / bend;
+  for (const heat of heats) {
+    assert.ok(
+      Math.abs(heat - HELIUM.heat) <= reach,
+      `${heat} beyond ${HELIUM.heat} by more than ${reach}`,
+    );
+  }
+});
+
+test("bands of a sea under 10 mbar close by energy short of boiling, none sending more than the most light a band takes in nor less than the least", () => {
+  const { heats } = spreadRead(NEAR_BOILING);
+  assert.ok(Math.max(...heats) < waterBoiling(NEAR_BOILING.air));
 });
 
 test("a world under little but steam is even to a tenth of a kelvin and its sea does not boil", () => {

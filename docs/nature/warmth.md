@@ -21,6 +21,7 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 - The light is that of its stars over the whole surface, less what is sent back (`albedo.md`).
 - Gases hold the heat of a body as they hold its light, and nothing of the sky, as a body in a bath as warm as itself stays so under any air (derived). Under runaway steam that heat passes by the rule of `deep-water.md` and is not counted with the light as well.
 - It is reckoned first as over a sea, and without one if no sea comes of that (`sea.md` S1). A body that has run away is reckoned only under its steam.
+- Under thick air this is the temperature of the whole, on which its bands close (`band-heat.md`), and the heat of the body that the rest of the model reads is the mean of its bands over its area, below it where the bands differ.
 - What leaves its top, the light it takes in and the heat it gives off, under runaway steam what the steam lets through at its ground (`deep-water.md`), is kept as the heat at which it radiates (`radiant`) and lights what circles it (`light.md`). A body without air keeps none: its ground is that heat. The Earth radiates at 254.5 K, 237.7 W/m², where 238.5 W/m² is measured (Goldblatt and others 2013).
 
 ### T3 The heat of a body (`warmedOf`)

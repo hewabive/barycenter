@@ -9,6 +9,7 @@ export interface Trap {
   frost: Frost | null;
   cold: number | undefined;
   wet: number | null | undefined;
+  shift: number;
   sunk: number;
   coldAt: number;
   washing: Wash | null;

@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` db7828b0ceacb175 and `packages/nature/gate/rows.ts` 828cd648c1c12c66, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` ad3e45a98d4ddf08 and `packages/nature/gate/rows.ts` b8552c703b4c46b4, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -47,7 +47,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | TRAPPIST-1 f 0.003 | veiled world | 338.3 | 716 | 2.74 | 367 | 346 | 0.31 | 0 | 0 | 0 |  |
 | LHS 3844 b 0.005 | barren world | 808.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019) |
 | GJ 486 b 0.005 | barren world | 673.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Weiner Mansfield and others 2024) |
-| TOI-1468 b 0.005 | desert world | 985.7 | 5.9 | 0.0367 | 5.86 | 0 | 0 | 0 | 0 | 0.000326 | air at most 5.9 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another, #45) |
+| TOI-1468 b 0.005 | desert world | 955.5 | 5.78 | 0.0348 | 5.75 | 0 | 0 | 0 | 0 | 0.000307 | air at most 5.9 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another, #45) |
 | LHS 1478 b 0.005 | barren world | 577.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 1132 b 0.005 | barren world | 565 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Xue and others 2024) |
 | GJ 3929 b 0.005 | barren world | 549.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Xue and others 2025) |
@@ -66,7 +66,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 3929 b 0.01 | barren world | 549.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Xue and others 2025) |
 | GJ 357 b 0.01 | barren world | 519.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zgraggen and others 2026) |
 | LTT 1445 A c 0.01 | barren world | 492.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2026) |
-| LTT 1445 A b 0.01 | desert world | 479.4 | 1.04 | 0.0195 | 1.02 | 0 | 0 | 0 | 0 | 0 | air at most 1.04 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
+| LTT 1445 A b 0.01 | desert world | 453.7 | 1.23 | 0.0176 | 0.966 | 0.248 | 0 | 0 | 0 | 0 | air at most 1.23 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
 | LHS 1140 c 0.01 | barren world | 403.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Fortune and others 2025) |
 | TRAPPIST-1 b 0.01 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.01 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
@@ -79,7 +79,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 3929 b 0.02 | barren world | 549.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Xue and others 2025) |
 | GJ 357 b 0.02 | barren world | 519.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zgraggen and others 2026) |
 | LTT 1445 A c 0.02 | barren world | 492.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2026) |
-| LTT 1445 A b 0.02 | desert world | 508.2 | 4.8 | 0.012 | 0.738 | 4.05 | 0 | 0 | 0 | 0 | air at most 4.84 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
+| LTT 1445 A b 0.02 | desert world | 508.2 | 4.8 | 0.012 | 0.738 | 4.05 | 0 | 0 | 0 | 0 | air at most 4.89 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
 | LHS 1140 c 0.02 | veiled world | 609 | 11.1 | 0.00712 | 5.5 | 5.58 | 0 | 0 | 0 | 0 | air at most 11.1 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
 | TRAPPIST-1 b 0.02 | barren world | 384.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Ih and others 2023) |
 | TRAPPIST-1 c 0.02 | barren world | 328.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 1 bar (Zieba and others 2023) |
@@ -143,7 +143,7 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Kenox 2.35 | ocean world | 279.2 | 0.00569 | 0 | 0 | 0 | 0.00569 | 0.488 | 0.195 | 0 |  |
 | Kenox 2.369 | steam world | 809.1 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Kenox 2.38 | steam world | 810 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
-| Norath | sea world | 277.5 | 0.123 | 0.041 | 0.0682 | 0 | 0.0132 | 0.424 | 0.262 | 0.000034 |  |
+| Norath | sea world | 279.1 | 0.141 | 0.0419 | 0.0835 | 0 | 0.0153 | 0.481 | 0.25 | 0.0000397 |  |
 | Norath 0.98 | steam world | 1223 | 85.4 | 0.0294 | 5.12 | 0 | 80.2 | 0 | 0 | 0.000758 |  |
 | Norath 1.1 | steam world | 1309 | 80.8 | 0.0314 | 5.89 | 2.67 | 72.2 | 0 | 0 | 0 |  |
 | Norath 1.15 | steam world | 1397 | 79.4 | 0.0326 | 6.28 | 5.01 | 68.1 | 0 | 0 | 0 |  |
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 9a0efc08c7743191fac212a613cf7fb92086ddd1ad3b9fd21f3dea1ee870d651 |
-| with ages and stars | d908f876c44239f0b0c1324bfe48c7d3481124228df53b11eb396fa4494ffb37 |
+| sketches | 49ce3d793f8c111beba120bf7e07cf12940dac43713d6723a4f88ee1c4e7bad7 |
+| with ages and stars | cdcaaf8ae7e1cce4fce776db154c20c43366afabb263901d397f18c86fba22a9 |
 | solar runs | 0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596 |

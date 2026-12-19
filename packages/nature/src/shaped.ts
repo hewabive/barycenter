@@ -234,6 +234,8 @@ const LAGGING = 0.01;
 const DECK_HALVINGS = 5;
 const OPENING_HALVINGS = 8;
 const THAWING = 0.25;
+const LAID_HOLDS = 1e-3;
+const LAYINGS_MOST = 4;
 const ROUNDS_MOST = 6;
 const WASH_AGREE = 0.02;
 const UNPLATED: Ground = { plates: false, piped: 0 };
@@ -259,6 +261,11 @@ const HEAVY_WEIGHTS = WEIGHT_LIST.filter((_, index) => HEAVY[index]);
 const HEAVY_OXYGEN = GASES.filter((_, index) => HEAVY[index]).indexOf("oxygen");
 const HEAVY_METHANE = GASES.filter((_, index) => HEAVY[index]).indexOf("methane");
 const EARTH_DEGASSED = 0.25;
+
+function layingHolds(found: Weathered, laid: Weathered): boolean {
+  const holds = (was: number, now: number) => Math.abs(now - was) <= LAID_HOLDS * Math.abs(was);
+  return holds(found.land, laid.land) && holds(found.sea, laid.sea);
+}
 
 function cagedIn(bands: Bands): number {
   return bands.stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
@@ -396,6 +403,7 @@ export function shaped(
     frost: bornFrost,
     cold: undefined,
     wet: undefined,
+    shift: 0,
     sunk: 0,
     coldAt: 0,
     washing: null,
@@ -684,7 +692,12 @@ export function shaped(
     }
     return !turned && laidSea === false && zoned.melts ? true : null;
   };
-  const layWater = <Read>(first: Read, zonedIn: (read: Read) => Zoned, again: () => Read): Read => {
+  const layWater = <Read>(
+    first: Read,
+    zonedIn: (read: Read) => Zoned,
+    laidIn: (read: Read) => Weathered | null,
+    again: (found: Weathered | null) => Read,
+  ): Read => {
     let read = first;
     const carried = laidSea === true;
     for (let turned = false; ; turned = true) {
@@ -694,13 +707,13 @@ export function shaped(
       if (next === null || next === used) {
         break;
       }
-      read = again();
+      read = again(null);
     }
     if (laidSea === true && zonedIn(read).through !== throughNow()) {
       const unfrozen = read;
       const unfrozenFrost = trap.frost;
       frozenThrough = zonedIn(read).through;
-      read = again();
+      read = again(null);
       if (frozenThrough && !zonedIn(read).through) {
         frozenThrough = false;
         trap.frost = unfrozenFrost;
@@ -710,12 +723,21 @@ export function shaped(
     if (carried && laidSea === true && throughNow() && zonedIn(read).dries) {
       laidSea = false;
       uncaged = true;
-      read = again();
+      read = again(null);
       if (zonedIn(read).melts) {
         laidSea = true;
         uncaged = false;
-        read = again();
+        read = again(null);
       }
+    }
+    let found: Weathered | null = null;
+    for (let laying = 0; laying < LAYINGS_MOST; laying++) {
+      const laid = laidIn(read);
+      if (laid === null || (found !== null && layingHolds(found, laid))) {
+        break;
+      }
+      found = laid;
+      read = again(found);
     }
     return read;
   };
@@ -1125,8 +1147,9 @@ export function shaped(
         ...(coldest === undefined ? {} : { cold: coldest }),
         wet: wettest,
         ...lifted,
+        shift: trap.shift,
         exact: BALANCE_CLIMATE,
-        ...(hint === undefined ? {} : { hint }),
+        ...(hint === undefined ? {} : { hint: hint - trap.shift }),
       });
       hint = climate.heat;
       return climate;
@@ -1645,14 +1668,12 @@ export function shaped(
       aired = layWater(
         aired,
         (read) => read.zoned ?? zonedNow,
-        () => {
+        (read) => (books.closing?.lived && read.weathered !== undefined ? read.weathered : null),
+        (found) => {
           trap.frost = kept;
-          return airOf(radius);
+          return airOf(radius, found);
         },
       );
-    }
-    if (books.closing?.lived && aired.weathered !== undefined) {
-      aired = airOf(radius, aired.weathered);
     }
     const laidNow = laidSea === true;
     const throughKept = laidNow && throughNow();
@@ -1837,15 +1858,12 @@ export function shaped(
     read = layWater(
       read,
       (one) => one.zoned,
-      () => {
+      (one) => (one.breath?.lived && one.carbon !== null ? one.carbon.weathered : null),
+      (found) => {
         trap.frost = kept;
-        return readOn(width);
+        return readOn(width, found);
       },
     );
-    if (read.breath?.lived && read.carbon !== null) {
-      trap.frost = kept;
-      read = readOn(read.place.radius, read.carbon.weathered);
-    }
     const laidNow = laidSea === true;
     const throughKept = laidNow && throughNow();
     laidSea = null;
@@ -1880,6 +1898,7 @@ export function shaped(
     trap.frost = swung.frost;
     trap.cold = zoned.cold;
     trap.wet = zoned.wet;
+    trap.shift = zoned.shift;
     trap.sunk = (cagedIn(swung.bands) * 4 * Math.PI * Real.pow(radius, 2)) / node.mass;
     trap.coldAt = node.time;
     trap.washing = zoned.rain === null ? null : washOf(zoned);
@@ -1892,7 +1911,7 @@ export function shaped(
     const { climate } = zoned;
     if (lag !== undefined && node.arose !== null && node.arose > freezing) {
       const { lag: _, ...settling } = given;
-      const { heat } = climateOf(settling);
+      const { heat } = climateOf({ ...settling, shift: zoned.shift });
       if (Math.abs(heat - climate.heat) > LAGGING * heat) {
         walk.warming();
       }
