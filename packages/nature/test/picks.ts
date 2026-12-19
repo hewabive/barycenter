@@ -100,6 +100,9 @@ export const SHAKEN_FROM = 0.2 * GIGAYEAR;
 const GROWN = 1e-3;
 const OWN_LIGHT = 0.9;
 const MELTED = 0.5;
+const STEAM_SEA_AIR = 1e6;
+const STEAM_SEA_SHARE = 0.15;
+const STEAM_SEA_HEAT = 373;
 const OVAL = 0.5;
 export const FALL_EVE = 1e-3;
 const THIN_CRATERS = 0.4;
@@ -581,6 +584,20 @@ export function thawOf(body: Body): number {
   const past = pastOf(body);
   return past.findIndex(
     (step, at) => at > 0 && past[at - 1].ice === 1 && step.ice < 1 && step.since > THAWED_SINCE,
+  );
+}
+
+function heldSteamSea(body: Body): boolean {
+  return (
+    body.physics.bands?.facing === true &&
+    pastOf(body).some(
+      (step) =>
+        step.laid === true &&
+        step.sea &&
+        step.heat > STEAM_SEA_HEAT &&
+        step.air > STEAM_SEA_AIR &&
+        (step.gases?.[WATER] ?? 0) > STEAM_SEA_SHARE,
+    )
   );
 }
 
@@ -1084,6 +1101,12 @@ export const PICKS = {
     most: 900,
     count: 1,
     where: (body) => solid(body) && thawOf(body) > 0,
+  },
+  heldSteamSea: {
+    plan: WILD_OWN,
+    most: 900,
+    count: 3,
+    where: (body) => solid(body) && heldSteamSea(body),
   },
   frozenAtLeast: {
     plan: WILD_OWN,

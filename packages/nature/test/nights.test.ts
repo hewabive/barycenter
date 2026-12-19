@@ -27,6 +27,7 @@ interface Held {
   cold?: number;
   boil?: number;
   laid?: boolean;
+  lent?: number;
   stock: Partial<Record<Gas, number>>;
 }
 
@@ -49,7 +50,7 @@ const held = (asked: Held): Zoned => {
     {
       sky: { lean: 0, stretch: 0, year: asked.day * DAY, day: asked.day * DAY, facing: true },
       host: asked.light,
-      lent: 0,
+      lent: asked.lent ?? 0,
       fall: 0,
       mass,
       radius,
@@ -70,6 +71,24 @@ const OUTER = {
   g: { light: 0.258 * 1361, day: 12.35, mass: 1.321, radius: 1.129 },
   h: { light: 0.165 * 1361, day: 18.77, mass: 0.326, radius: 0.755 },
 };
+
+test("a companion far fainter than the host warms a thin night by no more than its own light", () => {
+  for (const share of [3, 10]) {
+    for (const pressure of [0.005, 0.009]) {
+      const asked = { light: share * 1361, day: 4, hue: 3000, stock: { nitrogen: pressure * BAR } };
+      const alone = held(asked);
+      const lent = 1e-6 * asked.light;
+      const lit = held({ ...asked, lent });
+      const said = `${share} Earths, ${pressure} bar: ${alone.climate.air} and ${lit.climate.air} Pa, nights ${alone.bands.cold} and ${lit.bands.cold} K`;
+      assert.ok(Math.abs(lit.climate.air - alone.climate.air) <= 1e-3 * alone.climate.air, said);
+      const warmed = 5.670374e-8 * (lit.bands.cold ** 4 - alone.bands.cold ** 4);
+      assert.ok(Math.abs(warmed) <= lent, `${said}: ${warmed} of ${lent} W/m²`);
+    }
+  }
+  assert.ok(
+    held({ light: 3 * 1361, day: 4, hue: 3000, stock: { nitrogen: 900 } }).climate.air > 899,
+  );
+});
 
 test("carbon dioxide air collapses on a night side at the pressures Wordsworth finds", () => {
   const published = [

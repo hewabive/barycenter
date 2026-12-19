@@ -108,14 +108,14 @@ test("a black ground in the dark is as warm as the sky and its own heat hold it"
   }
 });
 
-test("the bands of a body without air send out on the mean what its mean does, with its heat once", () => {
+test("the bands of a body without air send out on the mean the light they take, with its heat once", () => {
   for (const flow of [0, 0.0286, 5]) {
     for (const light of [1e-6, 0.05, 1361]) {
       for (const lean of [0, 0.4, 1.5]) {
         for (const stretch of [0, 0.5, 0.93]) {
           const { climate, profile, bands } = bandsOf({ light, flow, lean, stretch });
           const label = `${light} W/m², ${flow}, lean ${lean}, stretch ${stretch}`;
-          close(evenly(profile.heat.map(givenOff)), givenOff(climate.heat), 1e-6, label);
+          close(evenly(profile.heat.map(givenOff)), (light * (1 - ROCK)) / 4 + flow, 1e-6, label);
           const least = heldHeat(flow) * (1 - 1e-12);
           assert.ok(bands.low >= least && bands.cold >= least, `${label}: ${bands.low}`);
           assert.ok(bands.cold <= climate.heat && climate.heat <= bands.warm * (1 + 1e-12), label);
@@ -125,7 +125,7 @@ test("the bands of a body without air send out on the mean what its mean does, w
   }
   const night = bandsOf({ light: 1000, flow: 2, facing: true });
   close(night.bands.cold, heldHeat(2), 1e-9, "the night of a locked body");
-  close(evenly(night.profile.heat.map(givenOff)), givenOff(night.climate.heat), 1e-9, "locked");
+  close(evenly(night.profile.heat.map(givenOff)), (1000 * (1 - ROCK)) / 4 + 2, 1e-9, "locked");
 });
 
 test("gases hold the heat of a body as they hold its light, and not that of the sky", () => {

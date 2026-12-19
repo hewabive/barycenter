@@ -1,6 +1,6 @@
 # Bands of climate
 
-Parts: the year of a band and its coldest band in [band-year](band-year.md); heat between bands, air of steam and the checks in [band-heat](band-heat.md); bodies held by their star in [held-bands](held-bands.md).
+Parts: the year of a band and its coldest band in [band-year](band-year.md); heat between bands, air of steam and how close in [band-heat](band-heat.md), with its checks in [evidence](evidence/band-heat.md); bodies held by their star in [held-bands](held-bands.md).
 Code: `packages/nature/src/bands.ts` (`lentBands`, `shapeOf`, `ringLight`, `banded`, `spannedShare`, `BANDS`), `record.ts` (`skyAt`, `leaned`, `lanternsAt`), `shaped.ts` (`swungBands`, `swungFor`).
 Tests: `packages/nature/test/bands.test.ts`, `record.test.ts`, `past.test.ts`.
 

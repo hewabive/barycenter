@@ -145,9 +145,9 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 3.39 | 0 to 7.44 | 3.39 |
 | V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.381 | 0.38 to 0.758 | 0.381 |
-| A1 | Mars | air | 1 to 100 mbar | 0.167 | 0.0113 to 0.854 | 0.167 |
-| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 to 1.70e-6 | 0 |
-| A3 | Mars | ground | 200 to 230 K | 211 | 211 to 211 | 211 |
+| A1 | Mars | air | 1 to 100 mbar | 0.156 | 0.0118 to 0.802 | 0.156 |
+| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 to 1.68e-6 | 0 |
+| A3 | Mars | ground | 200 to 230 K | 210 | 210 to 210 | 210 |
 | A7 | Mars | in the rock | 10 to 99 percent | 16.4 | 16.4 to 17.4 | 16.4 |
 | A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
 | A9 | Mars, 3.5 Gyr ago | core stirred | no | 1 | 1 | 1 |
@@ -155,7 +155,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | A11 | Mars | core | 1650 to 2010 km | 1670 | 1670 to 1670 | 1670 |
 | A11 | Mars | moment of inertia | 0.328 to 0.4 MR² | 0.354 | 0.354 to 0.354 | 0.354 |
 | A12 | Mars | erupts | yes | 0 | 0 | 0 |
-| A13 | Mars, 3.8 to 3.6 Gyr ago | warmest ground | 273 K or more | 195 | 195 to 203 | 195 |
+| A13 | Mars, 3.8 to 3.6 Gyr ago | warmest ground | 273 K or more | 194 | 194 to 202 | 194 |
 | H1 | Mercury | dipole | 2.80e+18 to 2.80e+20 A m² | 2.32e+20 | 2.32e+20 | 2.32e+20 |
 | H2 | Mercury | held spin | 1.5 to 1.5 turns a year | 2 | 1.5 to 2 | 2 |
 | H3 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
@@ -169,7 +169,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | J5 | Io | tide heat | 2.00e+13 to 4.00e+14 W | 1.23e+13 | 1.23e+13 to 1.31e+13 | 1.23e+13 |
 | J6 | Io | caught with Europa at 2:1 | yes | 1 | 1 | 1 |
 | J6 | Europa | caught with Ganymede at 2:1 | yes | 1 | 1 | 1 |
-| J8 | Europa | ice over its sea | 10 to 70 km | 58.2 | 56.2 to 58.2 | 58.2 |
+| J8 | Europa | ice over its sea | 10 to 70 km | 58.7 | 56.7 to 58.7 | 58.7 |
 | J9 | Ganymede | core stirred | yes | 1 | 1 | 1 |
 | J10 | Callisto | moment of inertia | 0.33 to 0.37 MR² | 0.291 | 0.291 to 0.291 | 0.291 |
 | J11 | Io | air | at most 1.00e-6 bar | 0 | 0 | 0 |
@@ -179,8 +179,8 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | S1 | Saturn | own heat | 1 to 5.6 W/m² | 2.19 | 2.19 | 2.19 |
 | S2 | Saturn | 1 bar | 114 to 154 K | 144 | 144 | 144 |
 | S3 | Saturn | field | 0.07 to 0.63 G | 1.34 | 1.34 | 1.34 |
-| S5 | Titan | air | 0.5 to 4 bar | 0 | 0 | 0 |
-| S5 | Titan | ground | 85 to 105 K | 73.8 | 73.8 | 73.8 |
+| S5 | Titan | air | 0.5 to 4 bar | 0.00982 | 0.00982 to 0.00982 | 0.00982 |
+| S5 | Titan | ground | 85 to 105 K | 76 | 76 to 76 | 76 |
 | S7 | Titan | moving out | 1.1 to 110 cm a year | 0.115 | 0.115 to 0.117 | 0.115 |
 | U1 | Uranus | own heat | 0 to 0.3 W/m² | 0.0306 | 0.0306 | 0.0306 |
 | N1 | Neptune | own heat | 0.143 to 1.29 W/m² | 1.13 | 1.13 | 1.13 |
@@ -190,9 +190,9 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | U3 | Neptune | field | 0.0467 to 0.42 G | 0.695 | 0.695 | 0.695 |
 | T1 | Triton | air | 0.2 to 10 Pa | 0 | 0 | 0 |
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
-| X2 | Venus over Titan | air | 1 times or more | 3.29e+8 | 3.91e+7 to 4.80e+8 | 3.29e+8 |
-| X2 | Titan over Earth | air | 1 times or more | 0 | 0 | 0 |
-| X2 | Earth over Mars | air | 1 times or more | 5970 | 1170 to 88100 | 5140 |
+| X2 | Venus over Titan | air | 1 times or more | 33500 | 3980 to 48900 | 33500 |
+| X2 | Titan over Earth | air | 1 times or more | 0.00985 | 0.00641 to 0.0138 | 0.0114 |
+| X2 | Earth over Mars | air | 1 times or more | 6390 | 1250 to 84500 | 5500 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |

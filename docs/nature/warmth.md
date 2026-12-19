@@ -11,7 +11,7 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 ### T1 Pressure (`climateOf`)
 
 - The sum of what stays in the air, each gas pressing with the weight of its column. A gas counted by its share of the molecules weighs that share times its weight over that of the air: the 278 parts in a million of carbon dioxide of the Earth before industry (Forster and others 2021) are 4.2·10^-4 bar of its air.
-- Under 1 Pa (`TRACE_AIR`) of all its gases a body has no air. Over 10 mbar (`THICK_AIR`) its climate is read as thick, at or under it as thin (chosen for play). Thick, its bands share heat and rain (`band-year.md`), its ground sends back 0.3 (`albedo.md` L1) and its frost shines as a black body (T2). Thin, each band keeps its own balance. Where its water lies, as a sea or as ice, is not read from it but from its past (`sea.md` S7).
+- Under 1 Pa (`TRACE_AIR`) of all its gases a body has no air. Its bands share heat and rain at any pressure of its air (`band-heat.md`, `rain.md`). Over 10 mbar (`THICK_AIR`) its light is read as under thick air, at or under it as under thin (chosen for play): thick, its ground sends back 0.3 (`albedo.md` L1) and its frost shines as a black body (T2). Where its water lies, as a sea or as ice, is not read from it but from its past (`sea.md` S7).
 - No published work read puts a change at 10 mbar. Liquid water holds between the freezing of its brine and its boiling at the pressure of the air (Haberle and others 2001; Rivera-Valentín and others 2020, read in the preprint), a window that shuts at the triple point of the brine, 6.11 mbar for pure water (Haberle and others 2001) and 519 Pa for a sea of 35 g/kg (derived here from `sea.md` S6). Near it water at 0 °C loses 530 W/m² to evaporation under 10 mbar (Ingersoll 1970, table 1) and freezes over before it sublimes (Hecht 2002). Ice that never melts is not touched by it.
 
 ### T2 Balance (`reckonedClimate`, `bareClimate`)
@@ -21,7 +21,7 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 - The light is that of its stars over the whole surface, less what is sent back (`albedo.md`).
 - Gases hold the heat of a body as they hold its light, and nothing of the sky, as a body in a bath as warm as itself stays so under any air (derived). Under runaway steam that heat passes by the rule of `deep-water.md` and is not counted with the light as well.
 - It is reckoned first as over a sea, and without one if no sea comes of that (`sea.md` S1). A body that has run away is reckoned only under its steam.
-- Under thick air this is the temperature of the whole, on which its bands close (`band-heat.md`), and the heat of the body that the rest of the model reads is the mean of its bands over its area, below it where the bands differ.
+- This is the temperature of the whole, on which the bands of a body with air close (`band-heat.md`), and the heat of every body that the rest of the model reads is the mean of its bands over its area, below it where the bands differ.
 - What leaves its top, the light it takes in and the heat it gives off, under runaway steam what the steam lets through at its ground (`deep-water.md`), is kept as the heat at which it radiates (`radiant`) and lights what circles it (`light.md`). A body without air keeps none: its ground is that heat. The Earth radiates at 254.5 K, 237.7 W/m², where 238.5 W/m² is measured (Goldblatt and others 2013).
 
 ### T3 The heat of a body (`warmedOf`)
@@ -52,7 +52,7 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 
 In `sky.test.ts`, by the start of its test's name:
 
-- "a black ground in the dark": bodies without air, the sky and their heat to 10^-9 and better. "the bands of a body without air": what bands send out on the mean is what the mean does, to 10^-6.
+- "a black ground in the dark": bodies without air, the sky and their heat to 10^-9 and better. "the bands of a body without air": what bands send out on the mean is the light they take and the heat of the body once, to 10^-6, and the mean of the bands lies between the coldest and the warmest.
 - "gases hold the heat": the heat of a body counts as as much light would, to 10^-4; bands under 0.3 and 3 bar warmed by their own heat within 0.7 K of those warmed by as much light. "steam passes the heat": the heat counts once, to 10^-9 under 10 bar of steam. "only what light gives": no swing of a body warmed by itself.
 - "no solid body is colder": none under the sky; five bodies far from a white dwarf at 26.65, 21.76, 19.99, 16.93 and 13.54 K within a thousandth, in their mean and in their bands (E5).
 

@@ -1,10 +1,11 @@
-import { givenOff, heldHeat } from "./physics.ts";
+import { givenOff, heldHeat, RADIATION, type Sent } from "./physics.ts";
 import * as Real from "./real.ts";
-import { ICE_VAPOR, iceVaporOf } from "./vapor.ts";
+import { ICE_VAPOR, iceVaporOf, latentOf, vaporLog, WATER_TRIPLE } from "./vapor.ts";
 
 export interface Iceball {
   taken: ArrayLike<number>;
-  gain: number;
+  sent: Sent;
+  shining: ArrayLike<number>;
   radius: number;
   pull: number;
   turning: number;
@@ -21,6 +22,9 @@ const HALVINGS = 40;
 const FROST_TURNS = 6;
 const FROST_CLOSE = 1e-7;
 const VAPOR_LEAST = 1e-6;
+const SENDING_ROUNDS = 60;
+const SENDING_CLOSE = 1e-9;
+const [TRIPLE_HEAT, TRIPLE_VAPOR] = WATER_TRIPLE;
 
 const [, ICE_COLD, ICE_LOG, ICE_LINEAR] = ICE_VAPOR;
 
@@ -44,6 +48,16 @@ export function vaporSent(heat: number): number {
   return Math.min(bare, fittedSent(at) + fittedSlope(at) * (heat - at));
 }
 
+export function vaporSlope(heat: number): number {
+  const [least, most] = SENT_SPAN;
+  const bare = 4 * RADIATION * Real.pow(heat, 3);
+  if (heat <= least) {
+    return bare;
+  }
+  const at = Math.min(heat, most);
+  return fittedSent(at) + fittedSlope(at) * (heat - at) < givenOff(heat) ? fittedSlope(at) : bare;
+}
+
 export function vaporHeat(sent: number): number {
   const [least, most] = SENT_SPAN;
   let heat = heldHeat(sent);
@@ -57,14 +71,20 @@ export function vaporHeat(sent: number): number {
 }
 
 function sublimed(heat: number): number {
-  return STEAM_GAS * (ICE_COLD + heat * (ICE_LOG - heat * ICE_LINEAR));
+  return heat < TRIPLE_HEAT
+    ? STEAM_GAS * (ICE_COLD + heat * (ICE_LOG - heat * ICE_LINEAR))
+    : latentOf(heat);
+}
+
+function vaporOver(heat: number): number {
+  return heat < TRIPLE_HEAT ? iceVaporOf(heat) : Real.exp(vaporLog(heat));
 }
 
 function frostAt(pressure: number, near: number): number {
   const goal = Real.log(pressure);
-  let heat = near;
+  let heat = pressure < TRIPLE_VAPOR ? Math.min(near, TRIPLE_HEAT) : Math.max(near, TRIPLE_HEAT);
   for (let turn = 0; turn < FROST_TURNS; turn++) {
-    const off = Real.log(iceVaporOf(heat)) - goal;
+    const off = Real.log(vaporOver(heat)) - goal;
     const next = heat - (off * STEAM_GAS * heat * heat) / sublimed(heat);
     if (Math.abs(next - heat) <= FROST_CLOSE * heat) {
       return next;
@@ -74,8 +94,46 @@ function frostAt(pressure: number, near: number): number {
   return heat;
 }
 
+export function peakOf(sent: Sent, low: number, high: number): number {
+  for (let turn = 0; turn < SENDING_ROUNDS && high - low > SENDING_CLOSE * high; turn++) {
+    const middle = (low + high) / 2;
+    if (sent.slope(middle) > 0) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
+}
+
+function heatSending(sent: Sent, glow: number, light: number): number {
+  let low = heldHeat(light / glow);
+  let high = low;
+  for (let turn = 0; turn < SENDING_ROUNDS && glow * sent.light(low) > light; turn++) {
+    low /= 2;
+  }
+  for (let turn = 0; turn < SENDING_ROUNDS && glow * sent.light(high) < light; turn++) {
+    if (!(sent.slope(high) > 0)) {
+      return peakOf(sent, Math.min(low, high / 2), high);
+    }
+    high *= 2;
+  }
+  let heat = (low + high) / 2;
+  for (let turn = 0; turn < SENDING_ROUNDS && high - low > SENDING_CLOSE * high; turn++) {
+    const miss = glow * sent.light(heat) - light;
+    if (miss > 0) {
+      high = heat;
+    } else {
+      low = heat;
+    }
+    const step = heat - miss / (glow * sent.slope(heat));
+    heat = step > low && step < high ? step : (low + high) / 2;
+  }
+  return heat;
+}
+
 export function iceballHeats(given: Iceball, out: Float64Array): void {
-  const { taken, gain, radius, pull, turning, facing } = given;
+  const { taken, sent, shining, radius, pull, turning, facing } = given;
   const bands = taken.length;
   const width = 2 / bands;
   const count = facing ? bands : bands / 2;
@@ -85,7 +143,12 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
     const at = indexOf(step);
     return facing ? taken[at] : (taken[at] + taken[bands - 1 - at]) / 2;
   };
-  const lone = (step: number) => gain * vaporHeat(takenAt(step));
+  const glowAt = (step: number) => {
+    const at = indexOf(step);
+    return facing ? shining[at] : (shining[at] + shining[bands - 1 - at]) / 2;
+  };
+  const sentAt = (step: number, heat: number) => glowAt(step) * sent.light(heat);
+  const lone = (step: number) => heatSending(sent, glowAt(step), takenAt(step));
   const keep = (step: number, heat: number) => {
     out[indexOf(step)] = heat;
     if (!facing) {
@@ -93,12 +156,14 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
     }
   };
   let sum = 0;
+  let glow = 0;
   let warmest = 0;
   for (let step = 0; step < count; step++) {
     sum += takenAt(step) / count;
+    glow += glowAt(step) / count;
     warmest = Math.max(warmest, lone(step));
   }
-  if (iceVaporOf(warmest) < VAPOR_LEAST) {
+  if (vaporOver(warmest) < VAPOR_LEAST) {
     for (let step = 0; step < count; step++) {
       keep(step, lone(step));
     }
@@ -108,13 +173,13 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
   const ekman = 4 * turning * Math.sqrt(turning / EDDY);
   const marched = (first: number, kept: boolean): number => {
     let heat = first;
-    let pressure = iceVaporOf(heat);
+    let pressure = vaporOver(heat);
     let carried = 0;
     for (let step = 0; step < count; step++) {
       if (kept) {
         keep(step, heat);
       }
-      carried += area * (takenAt(step) - vaporSent(heat / gain));
+      carried += area * (takenAt(step) - sentAt(step, heat));
       if (step === count - 1) {
         break;
       }
@@ -139,7 +204,7 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
     }
     return carried;
   };
-  const even = gain * vaporHeat(sum);
+  const even = heatSending(sent, glow, sum);
   let low = Math.min(even, lone(0));
   let high = Math.max(even, lone(0));
   for (let halving = 0; halving < HALVINGS; halving++) {

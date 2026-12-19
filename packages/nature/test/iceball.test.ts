@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BANDS, FROZEN_OVER, iceAlbedo, vaporOpening, zonedClimate } from "../src/bands.ts";
-import { iceballHeats, vaporHeat, vaporSent } from "../src/iceball.ts";
+import { iceballHeats, vaporHeat, vaporSent, vaporSlope } from "../src/iceball.ts";
 import { createSystem, GIGAYEAR, starborn } from "../src/index.ts";
 import {
   DAY,
@@ -18,7 +18,7 @@ import { rockBedOf } from "../src/pour.ts";
 import type { Physics } from "../src/types.ts";
 import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { thawOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
@@ -26,12 +26,15 @@ const BAR = 1e5;
 const OCEAN = 1.4e21;
 const STEAM = GASES.indexOf("water");
 
+const VAPOR = { light: vaporSent, slope: vaporSlope };
+const LIT = new Float64Array(BANDS).fill(1);
+
 const line = (band: number) => -1 + ((band + 0.5) * 2) / BANDS;
 
 function heldIce(light: number, radius = EARTH_RADIUS, pull = 9.81): Float64Array {
   const taken = Array.from({ length: BANDS }, (_, band) => light * Math.max(0, line(band)));
   const heats = new Float64Array(BANDS);
-  iceballHeats({ taken, gain: 1, radius, pull, turning: 0, facing: true }, heats);
+  iceballHeats({ taken, sent: VAPOR, shining: LIT, radius, pull, turning: 0, facing: true }, heats);
   return heats;
 }
 
@@ -42,7 +45,10 @@ function turningIce(light: number, day: number): Float64Array {
   );
   const heats = new Float64Array(BANDS);
   const turning = (2 * Math.PI) / day;
-  iceballHeats({ taken, gain: 1, radius: EARTH_RADIUS, pull: 9.81, turning, facing: false }, heats);
+  iceballHeats(
+    { taken, sent: VAPOR, shining: LIT, radius: EARTH_RADIUS, pull: 9.81, turning, facing: false },
+    heats,
+  );
   return heats;
 }
 
@@ -56,6 +62,44 @@ test("vapor evens a world held to its star or stays by its source, as Ding and P
   assert.ok(night > 211 && night < 225, `${night}`);
   const varied = 1 - iceVaporOf(night) / iceVaporOf(noon);
   assert.ok(varied > 0.9 && varied < 0.98, `${varied}`);
+});
+
+const MOST_SENT = 283;
+const MOST_AT = 600;
+
+const peaked = {
+  light: (heat: number) => MOST_SENT * (1 - ((heat - MOST_AT) / MOST_AT) ** 2),
+  slope: (heat: number) => (-2 * MOST_SENT * (heat - MOST_AT)) / MOST_AT ** 2,
+};
+
+test("a band under steam that takes more than its curve sends at any heat stands where the curve sends the most and the vapor carries the rest", () => {
+  const taken = Array.from({ length: BANDS }, (_, band) => 800 * Math.max(0, line(band)));
+  const took = taken.reduce((sum, light) => sum + light / BANDS, 0);
+  assert.ok(Math.max(...taken) > 2 * MOST_SENT && took < MOST_SENT);
+  const heats = new Float64Array(BANDS);
+  const turning = (2 * Math.PI) / (30 * DAY);
+  iceballHeats(
+    { taken, sent: peaked, shining: LIT, radius: 3.18e6, pull: 3.58, turning, facing: true },
+    heats,
+  );
+  for (const heat of heats) {
+    assert.ok(Number.isFinite(heat) && heat > 0 && heat <= MOST_AT, `${heat}`);
+  }
+  const sent = heats.reduce((sum, heat) => sum + peaked.light(heat) / BANDS, 0);
+  assert.ok(Math.abs(sent / took - 1) < 1e-3, `${sent} of ${took}`);
+});
+
+test("a held sea under deep steam is laid with every step finite and its heat within its bands", () => {
+  for (const { label, body } of examplesOf("heldSteamSea")) {
+    const { physics } = body;
+    for (const step of physics.vent?.past ?? []) {
+      assert.ok(Number.isFinite(step.heat) && Number.isFinite(step.air), `${label}: ${step.since}`);
+    }
+    assert.ok(physics.bands !== undefined, label);
+    const { cold, warm } = physics.bands;
+    assert.ok(Number.isFinite(cold) && Number.isFinite(warm) && cold <= physics.heat, label);
+    assert.ok(physics.heat <= warm, label);
+  }
 });
 
 test("the heat vapor carries over ice is neither made nor lost", () => {
@@ -221,20 +265,11 @@ test("the water of a body is in its rock, or ice, sea or vapor", () => {
   }
 });
 
-const HELD_WARM = {
-  "seed 2, Sudois":
-    "Sudois of seed 2, its sea laid by rain-out at 0.56 billion years and frozen over under 228 Pa of steam, holds more than 10 km of ice under a warmest band at 273.2 K or more, below the triple point, and reads 261.6 K where the iceball read 239.0 K: a laid frozen sea under thin air has neither the iceball nor shared heat: issue #57, band-heat.md",
-};
-
 test("over a hundred bodies that hold their water under its vapor show it as ice, sea or flood", async (t) => {
   const held = examplesOf("vaporHeld");
   assert.ok(held.length > 100, `${held.length}`);
-  const todoOf = todosOn(
-    held.map(({ label }) => label),
-    HELD_WARM,
-  );
   for (const { label, body } of held) {
-    await t.test(label, { todo: todoOf(label) }, () => {
+    await t.test(label, () => {
       showsWaterUnderVapor(`${label}, ${body.physics.heat} K`, body.physics);
     });
   }
@@ -252,23 +287,14 @@ test("a body of much ice is flooded where its water opens in any part of the yea
   assert.equal(icy(0.05, 0, 0), 0.9);
 });
 
-const THAWED_HOT = {
-  "seed 413, Riveth":
-    "Riveth of seed 413, frozen at 206.6 K under 1.6 Pa of steam at 5.62 billion years, gives way only as snow on its land at 5.86, its laid sea frozen and shut; over seeds 1 to 900 no frozen world thaws late into water or into steam, the late thaws having come from the 10 mbar where the rules parted, so the claim waits on the heat of laid frozen seas and the light of ice: issue #57, band-heat.md, albedo.md",
-};
-
 test("a frozen world that thaws under its runaway light opens into a sea, not into steam", async (t) => {
   const thawed = examplesOf("thawedLate");
-  const todoOf = todosOn(
-    thawed.map(({ label }) => label),
-    THAWED_HOT,
-  );
   for (const { label, body } of thawed) {
     const past = body.physics.vent?.past ?? [];
     const at = thawOf(body);
     assert.ok(at > 0, `${label}: no thaw`);
     const [frozen, opened] = [past[at - 1], past[at]];
-    await t.test(label, { todo: todoOf(label) }, () => {
+    await t.test(label, () => {
       assert.ok(frozen.heat < 273.15 && !frozen.sea, `${frozen.heat}`);
       assert.ok(
         opened.sea && opened.heat < 330,

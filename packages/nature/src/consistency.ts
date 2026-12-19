@@ -32,6 +32,7 @@ export const FLAWS = [
   "a sea level with no sea in its bands",
   "a sea in its bands with no sea level",
   "ice edges that do not hold its ice",
+  "a heat outside its coldest and warmest band",
 ] as const;
 
 export type Flaw = (typeof FLAWS)[number];
@@ -45,6 +46,7 @@ const MELTING = 273.16;
 const MOLTEN = 0.5;
 const STEAMY = 0.5;
 const ROUNDED = 3e-4;
+const TRIMMED = 1e-4;
 const SPANNED = 2e-3;
 const OPEN_NAMES = ["sea world", "ocean world", "living world", "eyeball world"];
 
@@ -145,6 +147,13 @@ export function flawsOfBody(body: Pick<Body, "physics" | "relief">, host: Physic
   }
   if (!spansHold(physics)) {
     flaws.push("ice edges that do not hold its ice");
+  }
+  const { bands } = physics;
+  if (
+    bands !== undefined &&
+    (physics.heat < bands.cold * (1 - TRIMMED) || physics.heat > bands.warm * (1 + TRIMMED))
+  ) {
+    flaws.push("a heat outside its coldest and warmest band");
   }
   return flaws;
 }

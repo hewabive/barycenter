@@ -708,6 +708,19 @@ const NEAR_BOILING: BandRead = {
   transport: 0.024225,
 };
 
+const PEAKED: BandRead = {
+  heat: 177.85,
+  sent: [
+    1.7e-5, 1.007e-3, 0.04343, 0.6357, 3.053, 6.62, 11.16, 17.64, 25.16, 33.08, 42.32, 50.91, 52.82,
+    52.25, 51.49, 50.54, 49.63,
+  ],
+  taken: [21.37, 33.176, 42.243, 49.486, 55.319, 59.903, 63.309, 65.568, 66.695],
+  flow: 0.1274,
+  gases: stocked({ nitrogen: 0.0139, "carbon dioxide": 0.9861 }),
+  air: 8.845e6,
+  transport: 0.3047,
+};
+
 const spreadRead = (read: BandRead) => {
   const curve = sentAround(read.heat, (heat) => {
     const at = heat / read.heat;
@@ -758,6 +771,22 @@ test("bands that send back a quarter of the light they take close by energy besi
       `${heat} beyond ${HELIUM.heat} by more than ${reach}`,
     );
   }
+});
+
+test("bands that take in more than their curve sends at any heat close by energy, their links carrying the rest", () => {
+  const { curve, heats } = spreadRead(PEAKED);
+  let top = 0;
+  let peak = PEAKED.heat;
+  for (let step = 0; step <= 96; step++) {
+    const heat = PEAKED.heat * (0.5 + step / 96);
+    if (curve.light(heat) > top) {
+      top = curve.light(heat);
+      peak = heat;
+    }
+  }
+  assert.ok(top < Math.max(...PEAKED.taken), `${top}`);
+  assert.ok(heats.every(Number.isFinite), `${heats}`);
+  assert.ok(Math.max(...heats) > peak, `${Math.max(...heats)} at a peak of ${peak}`);
 });
 
 test("bands of a sea under 10 mbar close by energy short of boiling, none sending more than the most light a band takes in nor less than the least", () => {

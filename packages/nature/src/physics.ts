@@ -1,4 +1,4 @@
-import { vaporHeat } from "./iceball.ts";
+import { vaporHeat, vaporSent, vaporSlope } from "./iceball.ts";
 import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { mainIn, settledIn } from "./metals.ts";
 import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
@@ -2159,6 +2159,10 @@ function icedClimate(given: Volatiles, iced: number): Climate {
     dark: heldHeat(flow),
     bright: iced,
     slope: 4 * RADIATION * Real.pow(heat, 3),
+    sent: {
+      light: (at) => vaporSent((at * bare) / heat),
+      slope: (at) => (vaporSlope((at * bare) / heat) * bare) / heat,
+    },
     ...(aired ? { radiant: heldHeat(lit + flow) } : {}),
   };
 }

@@ -1,5 +1,5 @@
 {
-  "head": "b5a8a900ca308352",
+  "head": "c128fc565c18020a",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -78,7 +78,7 @@
     "mooned": [[1, "Havex"]],
     "moonedBeside": [[1, "Havex"]],
     "pairLit": [[1, "Keras"]],
-    "freezingSea": [[487, "Arshas"]],
+    "freezingSea": [[314, "Rishas"]],
     "wholeSea": [[6, "Ritun"], [6, "Ketuon"]],
     "aloft": [[6, "Oldom"]],
     "meltedGround": [[2, "Sudois"], [6, "Riral"], [13, "Vidon"]],
@@ -206,7 +206,8 @@
       [34, "Olran"]
     ],
     "thawedLate": [[413, "Riveth"]],
+    "heldSteamSea": [[234, "Visham"], [371, "Sum"], [427, "Olth"]],
     "frozenAtLeast": [[130, "Rishax"]],
-    "carbonBooked": [[2, "Zenois"], [3, "Artua"]]
+    "carbonBooked": [[2, "Zenois"], [5, "Rituis"]]
   }
 }

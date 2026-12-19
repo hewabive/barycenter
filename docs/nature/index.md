@@ -86,7 +86,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [skeleton](skeleton.md): continents that gather and drift, the low relief of a still lid, the heights of each band
 - [bands](bands.md): bands by latitude or angle from the star, their light, what is kept
 - [band-year](band-year.md): the year of a band, the coldest band
-- [band-heat](band-heat.md): heat between bands, air of steam, checks
+- [band-heat](band-heat.md): heat between bands, air of steam, how close; [evidence](evidence/band-heat.md)
 - [held-bands](held-bands.md): bodies held by their star, their nights
 - [frost](frost.md): gas that lies on the ground, clathrate, carbon dioxide held in dry ground, its light, frost of a season
 - [caps](caps.md): caps and glaciers, their spread, seas of other gases, checks

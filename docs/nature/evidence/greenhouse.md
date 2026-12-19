@@ -4,7 +4,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E1 Bodies of the Sun (H2, H4, H9)
 
-- Given the stock of each and their pull the rules give 288 K and 1.0 bar for the Earth, 730 K and 92 bar for Venus, 216 K and 6.3 mbar for Mars and 94 K and 1.49 bar with 5.0 percent of methane for Titan, by the bands of the last two (computed here), where they are 288 K, 737 K, 202 K over the face and year of Mars, 214 K by the fourth root of the mean of the fourth power (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it), and 94 K.
+- Given the stock of each and their pull the rules give 288 K and 1.0 bar for the Earth, 730 K and 92 bar for Venus, 215 K over its bands and 6.3 mbar for Mars and 94 K and 1.49 bar with 5.0 percent of methane for Titan, by the bands of the last two (computed here), where they are 288 K, 737 K, 202 K over the face and year of Mars, 214 K by the fourth root of the mean of the fourth power (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it), and 94 K.
 - A doubling of carbon dioxide warms the Earth by 2.2 K (computed here), near the 2.3 K that Stevens and Kluft (2023) find for a clear sky at a fixed humidity, as here the light sent back, the humidity and the clouds stay as they are.
 
 ## E2 Nitrogen through the lines of water (H3)
