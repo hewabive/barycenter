@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BANDS } from "../src/bands.ts";
 import { audits } from "../src/books.ts";
 import {
   adsorbingOf,
@@ -27,6 +26,7 @@ import {
   type Weathered,
   weatheredOf,
 } from "../src/carbon.ts";
+import { BANDS } from "../src/grid.ts";
 import { sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
 import {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BANDS, FROZEN_OVER, iceAlbedo, vaporOpening, zonedClimate } from "../src/bands.ts";
+import { FROZEN_OVER, iceAlbedo, vaporOpening, zonedClimate } from "../src/bands.ts";
+import { BANDS, MIDDLES, WEIGHTS } from "../src/grid.ts";
 import { iceballHeats, vaporHeat, vaporSent, vaporSlope } from "../src/iceball.ts";
 import { createSystem, GIGAYEAR, starborn } from "../src/index.ts";
 import {
@@ -29,20 +30,15 @@ const STEAM = GASES.indexOf("water");
 const VAPOR = { light: vaporSent, slope: vaporSlope };
 const LIT = new Float64Array(BANDS).fill(1);
 
-const line = (band: number) => -1 + ((band + 0.5) * 2) / BANDS;
-
 function heldIce(light: number, radius = EARTH_RADIUS, pull = 9.81): Float64Array {
-  const taken = Array.from({ length: BANDS }, (_, band) => light * Math.max(0, line(band)));
+  const taken = Array.from(MIDDLES, (line) => light * Math.max(0, line));
   const heats = new Float64Array(BANDS);
   iceballHeats({ taken, sent: VAPOR, shining: LIT, radius, pull, turning: 0, facing: true }, heats);
   return heats;
 }
 
 function turningIce(light: number, day: number): Float64Array {
-  const taken = Array.from(
-    { length: BANDS },
-    (_, band) => (light * Math.sqrt(1 - line(band) ** 2)) / Math.PI,
-  );
+  const taken = Array.from(MIDDLES, (line) => (light * Math.sqrt(1 - line ** 2)) / Math.PI);
   const heats = new Float64Array(BANDS);
   const turning = (2 * Math.PI) / day;
   iceballHeats(
@@ -73,8 +69,8 @@ const peaked = {
 };
 
 test("a band under steam that takes more than its curve sends at any heat stands where the curve sends the most and the vapor carries the rest", () => {
-  const taken = Array.from({ length: BANDS }, (_, band) => 800 * Math.max(0, line(band)));
-  const took = taken.reduce((sum, light) => sum + light / BANDS, 0);
+  const taken = Array.from(MIDDLES, (line) => 800 * Math.max(0, line));
+  const took = taken.reduce((sum, light, band) => sum + light * WEIGHTS[band], 0);
   assert.ok(Math.max(...taken) > 2 * MOST_SENT && took < MOST_SENT);
   const heats = new Float64Array(BANDS);
   const turning = (2 * Math.PI) / (30 * DAY);
@@ -85,7 +81,7 @@ test("a band under steam that takes more than its curve sends at any heat stands
   for (const heat of heats) {
     assert.ok(Number.isFinite(heat) && heat > 0 && heat <= MOST_AT, `${heat}`);
   }
-  const sent = heats.reduce((sum, heat) => sum + peaked.light(heat) / BANDS, 0);
+  const sent = heats.reduce((sum, heat, band) => sum + peaked.light(heat) * WEIGHTS[band], 0);
   assert.ok(Math.abs(sent / took - 1) < 1e-3, `${sent} of ${took}`);
 });
 
@@ -105,7 +101,7 @@ test("a held sea under deep steam is laid with every step finite and its heat wi
 test("the heat vapor carries over ice is neither made nor lost", () => {
   for (const light of [1112, 712, 360, 100]) {
     for (const heats of [heldIce(light), turningIce(light, DAY), turningIce(light, 10 * DAY)]) {
-      const sent = heats.reduce((sum, heat) => sum + vaporSent(heat) / BANDS, 0);
+      const sent = heats.reduce((sum, heat, band) => sum + vaporSent(heat) * WEIGHTS[band], 0);
       const taken = light / 4;
       assert.ok(Math.abs(sent / taken - 1) < 0.035, `${light} W/m²: ${sent} of ${taken}`);
     }

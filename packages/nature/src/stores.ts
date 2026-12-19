@@ -1,3 +1,4 @@
+import { CUTS, SIZES, WIDTHS } from "./grid.ts";
 import {
   HYDRATE_HELD,
   hydrateVapor,
@@ -142,24 +143,28 @@ export function filledOf(
   { column, most, phase, sinks }: Pick<Lying, "column" | "most" | "phase" | "sinks">,
 ): Filled {
   const shares = new Array<number>(groups.length * groups[0].length).fill(0);
+  const room = groups.map(
+    (group) => most * (group.reduce((sum, band) => sum + SIZES[band], 0) / group.length),
+  );
   let left = column * groups.length;
-  const inner = phase === "ice" && most > 0 ? Math.min(1, Math.max(LEAST_COVER, left / most)) : 1;
+  const inner =
+    phase === "ice" && most > 0 ? Math.min(1, Math.max(LEAST_COVER, left / room[0])) : 1;
   const lay = (group: number[], share: number) => {
     for (const band of group) {
       shares[band] = share;
     }
   };
-  const stays = phase === "liquid" && sinks > 0 ? 0 : most;
+  const stays = phase === "liquid" && sinks > 0 ? 0 : room[0];
   const under = Math.min(sinks, Math.max(0, left - stays) / groups.length);
   left -= under * groups.length;
   lay(groups[0], stays === 0 && left <= 0 ? 0 : inner);
-  left -= most;
+  left -= room[0];
   let full = 1;
   let part = 0;
   while (full < groups.length && left > 0 && part === 0) {
-    const share = Math.min(1, left / most);
+    const share = Math.min(1, left / room[full]);
     lay(groups[full], share);
-    left -= most;
+    left -= room[full];
     if (share < 1) {
       part = share;
     } else {
@@ -171,7 +176,6 @@ export function filledOf(
 
 export function spansOf(shares: ArrayLike<number>): number[] {
   const count = shares.length;
-  const width = 2 / count;
   const spans: number[] = [];
   for (let band = 0; band < count; band++) {
     const share = shares[band];
@@ -180,10 +184,11 @@ export function spansOf(shares: ArrayLike<number>): number[] {
     }
     const below = band === 0 || shares[band - 1] >= share;
     const above = band === count - 1 || shares[band + 1] >= share;
-    const low = -1 + band * width;
+    const width = WIDTHS[band];
+    const low = CUTS[band];
     const spare = (1 - share) * width;
     const from = below ? low : above ? low + spare : low + spare / 2;
-    const to = above && !below ? -1 + (band + 1) * width : from + share * width;
+    const to = above && !below ? CUTS[band + 1] : from + share * width;
     if (spans.length > 0 && Math.abs(spans[spans.length - 1] - from) < 1e-9) {
       spans[spans.length - 1] = to;
     } else {
@@ -197,6 +202,7 @@ export function shineOf(rime: { shares: number[]; shine: number } | null): numbe
   if (rime === null) {
     return 1;
   }
-  const covered = rime.shares.reduce((sum, share) => sum + share, 0) / rime.shares.length;
+  const covered =
+    rime.shares.reduce((sum, share, band) => sum + share * SIZES[band], 0) / rime.shares.length;
   return 1 - covered * (1 - rime.shine);
 }

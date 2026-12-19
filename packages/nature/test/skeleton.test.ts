@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { CUTS, WEIGHTS } from "../src/grid.ts";
 import {
   BANDS,
   CONTINENT_RATIO,
@@ -127,7 +128,7 @@ test("the curve of every band adds up by area to the curve of the whole body at 
         const { heights, above } = skeletonOf(laid, 11, age * MEGAYEAR, pole);
         assert.equal(above.length, BANDS);
         HEIGHT_SHARES.forEach((share, at) => {
-          const whole = above.reduce((sum, band) => sum + band[at], 0) / BANDS;
+          const whole = above.reduce((sum, band, index) => sum + band[at] * WEIGHTS[index], 0);
           assert.ok(Math.abs(whole - share) < 1e-12, `${name} at ${share}: ${whole}`);
         });
         for (const band of above) {
@@ -410,8 +411,7 @@ test("the bands of a still lid show its low degrees and stay as they are through
   const low = lowOf(9);
   const points = lattice(36000);
   young.above.forEach((band, at) => {
-    const floor = -1 + (2 * at) / BANDS;
-    const inside = points.filter((point) => point.z >= floor && point.z < floor + 2 / BANDS);
+    const inside = points.filter((point) => point.z >= CUTS[at] && point.z < CUTS[at + 1]);
     const fieldMean = meanOf(inside.map(low)) * deviation;
     const bandMean = band
       .slice(1)

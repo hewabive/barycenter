@@ -1,5 +1,5 @@
 import { mixedOf } from "./architecture.ts";
-import { BANDS } from "./bands.ts";
+import { BANDS, PLACES, placeAt, remapped, SIZES } from "./grid.ts";
 import { EARTH_CONTINENTS, HEIGHT_SHARES, heightsOf, type Laid, type Top } from "./heights.ts";
 import { cumulativeOf } from "./nebula.ts";
 import { EARTH_MASS, EARTH_RADIUS, YEAR } from "./physics.ts";
@@ -293,29 +293,29 @@ export function lensOf(first: number, second: number, between: number): number {
   );
 }
 
-const EDGES = Array.from({ length: BANDS + 1 }, (_, at) => Real.acos(-1 + (2 * at) / BANDS));
+const EDGES = Array.from(PLACES, (place) => Real.acos(-1 + (2 * place) / BANDS));
 
 function coveredOf(continents: Continent[], pole: Vector, land: number): number[] {
-  const band = (4 * Math.PI) / BANDS;
+  const areas = Array.from(SIZES, (size) => (4 * Math.PI * size) / BANDS);
   const covered = new Array<number>(BANDS).fill(0);
   for (const { at, reach } of continents) {
     const between = apart(at, pole);
     const above = EDGES.map((edge) => lensOf(edge, reach, between));
     for (let at = 0; at < BANDS; at++) {
-      covered[at] += Math.max(0, above[at] - above[at + 1]) / band;
+      covered[at] += Math.max(0, above[at] - above[at + 1]) / areas[at];
     }
   }
-  const whole = covered.reduce((sum, share) => sum + share, 0) / BANDS;
+  const whole = covered.reduce((sum, share, at) => sum + share * SIZES[at], 0) / BANDS;
   if (whole <= 0) {
     return covered.map(() => land);
   }
   const crust = covered.map((share) => (share * land) / whole);
   for (let round = 0; round < BANDS; round++) {
-    const over = crust.reduce((sum, share) => sum + Math.max(0, share - 1), 0);
+    const over = crust.reduce((sum, share, at) => sum + Math.max(0, share - 1) * SIZES[at], 0);
     if (over <= 0) {
       break;
     }
-    const room = crust.reduce((sum, share) => sum + (share < 1 ? share : 0), 0);
+    const room = crust.reduce((sum, share, at) => sum + (share < 1 ? share * SIZES[at] : 0), 0);
     for (let at = 0; at < BANDS; at++) {
       crust[at] = crust[at] >= 1 ? 1 : crust[at] + (over * crust[at]) / room;
     }
@@ -420,7 +420,7 @@ function lidMade(seed: number, pole: Vector): number[][] {
     let squares = 0;
     for (let at = 0; at < count; at++) {
       const row = at % BAND_ROWS;
-      const z = -1 + ((band + (row + 0.5) / BAND_ROWS) * 2) / BANDS;
+      const z = -1 + (placeAt(band, (row + 0.5) / BAND_ROWS) * 2) / BANDS;
       const across = Math.sqrt(1 - z * z);
       const [cosine, sine] = [across * RING[at][0], across * RING[at][1]];
       const value = lowAt(
@@ -444,7 +444,9 @@ function lidMade(seed: number, pole: Vector): number[][] {
     ...levels.map((level) => cumulativeOf((mean - level) / deviation)),
     1,
   ]);
-  const whole = shares[0].map((_, at) => shares.reduce((sum, band) => sum + band[at], 0) / BANDS);
+  const whole = shares[0].map(
+    (_, at) => shares.reduce((sum, band, index) => sum + band[at] * SIZES[index], 0) / BANDS,
+  );
   return shares.map((band) =>
     HEIGHT_SHARES.map((node) => {
       if (node <= 0) {
@@ -541,7 +543,7 @@ export const EARTH_BED: Bed = rockBedOf(
   true,
   0,
   platedAbove(
-    EARTH_LAND_BANDS.map((share) => (share * EARTH_CONTINENTS) / EARTH_LAND_MEAN),
+    remapped(EARTH_LAND_BANDS).map((share) => (share * EARTH_CONTINENTS) / EARTH_LAND_MEAN),
     EARTH_CONTINENTS,
   ),
   [Number.NaN],

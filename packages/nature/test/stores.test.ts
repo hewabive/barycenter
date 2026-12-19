@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BANDS, type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
+import { type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
+import { BANDS, MIDDLES, WEIGHTS } from "../src/grid.ts";
 import { condensingAt, hydrateVapor, POINTS, thickestCap, vaporOf } from "../src/phases.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -356,7 +357,8 @@ test("Titan keeps its air, with seas of methane at its poles", () => {
   assert.ok(Math.abs(share - 0.0565) < 0.0018, `${share}`);
   const sea = storeIn(titan, "methane");
   assert.ok(sea !== undefined && sea.phase === "liquid", `${sea?.phase}`);
-  assert.ok(sea.cover > 0.005 && sea.cover <= 2 / BANDS + 1e-9, `${sea.cover}`);
+  const poles = WEIGHTS[0] + WEIGHTS[BANDS - 1];
+  assert.ok(sea.cover > 0.005 && sea.cover <= poles + 1e-9, `${sea.cover}`);
   assert.ok(sea.spans[0] === -1 && sea.spans[sea.spans.length - 1] === 1, `${sea.spans}`);
   assert.ok(sea.spans.every((edge) => Math.abs(edge) > 0.8));
   assert.ok(Math.abs(spannedIn(sea) - sea.cover) < 1e-9, `${sea.spans} ${sea.cover}`);
@@ -383,7 +385,7 @@ test("the frost of Mars comes in winter to its poles and no cap of it lasts the 
   assert.ok(Math.abs(aloftIn(mars, "carbon dioxide") - 608) < 1);
   assert.equal(storeIn(mars, "carbon dioxide"), undefined);
   mars.profile.low.forEach((low, band) => {
-    const latitude = Math.asin(Math.abs(-1 + (band + 0.5) / 9)) / DEGREE;
+    const latitude = Math.asin(Math.abs(MIDDLES[band])) / DEGREE;
     const frosts = low < 148.5;
     assert.ok(latitude > 45 || !frosts, `${latitude}: ${low}`);
     assert.ok(latitude < 65 || frosts, `${latitude}: ${low}`);

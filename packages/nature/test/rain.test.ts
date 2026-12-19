@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BANDS, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
+import { SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
 import {
   EARTH_DIOXIDE,
   EARTH_MELT,
@@ -9,6 +9,7 @@ import {
   type Wash,
   weatheredOf,
 } from "../src/carbon.ts";
+import { BANDS, MIDDLES, WEIGHTS } from "../src/grid.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -79,8 +80,9 @@ const planet = (asked: Asked = {}) => {
   );
 };
 
-const latitude = (band: number) => Math.asin(-1 + ((band + 0.5) * 2) / BANDS) / DEGREE;
-const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const latitude = (band: number) => Math.asin(MIDDLES[band]) / DEGREE;
+const mean = (values: number[]) =>
+  values.reduce((sum, value, band) => sum + value * WEIGHTS[band], 0);
 const metres = (rain: number) => (rain * YEAR) / 1000;
 
 test("the Earth rains about a metre a year, most at its equator and least in its dry belts", () => {

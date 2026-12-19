@@ -1,3 +1,4 @@
+import { SIZES } from "./grid.ts";
 import { ERUPTED, type Flows } from "./heat.ts";
 import { TRAPPED } from "./nitrogen.ts";
 import {
@@ -298,7 +299,9 @@ export function washedOf(wash: Wash, heat: number): number {
   let sum = 0;
   for (let band = 0; band < wash.runoff.length; band++) {
     const runoff = scale * wash.runoff[band];
-    sum += (wash.land[band] * wash.bare[band] * runoff * WASH_LIMIT) / (runoff + WASH_LIMIT);
+    sum +=
+      (wash.land[band] * SIZES[band] * wash.bare[band] * runoff * WASH_LIMIT) /
+      (runoff + WASH_LIMIT);
   }
   return wash.runoff.length > 0 ? sum / wash.runoff.length : 0;
 }
@@ -306,7 +309,7 @@ export function washedOf(wash: Wash, heat: number): number {
 export function drainedOf(wash: Wash): number {
   let sum = 0;
   for (let band = 0; band < wash.runoff.length; band++) {
-    sum += wash.land[band] * wash.bare[band] * wash.runoff[band];
+    sum += wash.land[band] * SIZES[band] * wash.bare[band] * wash.runoff[band];
   }
   return wash.runoff.length > 0 ? sum / wash.runoff.length : 0;
 }
@@ -356,7 +359,9 @@ export function sinksOf(
   const faces = facesOf(face);
   const spread = faces * Real.pow(melt / (EARTH_MELT * faces), SPREAD_POWER);
   const land =
-    wash.land.length > 0 ? wash.land.reduce((sum, share) => sum + share, 0) / wash.land.length : 0;
+    wash.land.length > 0
+      ? wash.land.reduce((sum, share, band) => sum + share * SIZES[band], 0) / wash.land.length
+      : 0;
   return {
     land: (LAND_WEATHERING * faces) / EARTH_WASH,
     wash,

@@ -1,4 +1,5 @@
-import { BANDS, coveredShare, spannedShare } from "./bands.ts";
+import { coveredShare, spannedShare } from "./bands.ts";
+import { BANDS, SIZES } from "./grid.ts";
 import { warmthOf } from "./heat.ts";
 import { wrapped } from "./interior.ts";
 import {
@@ -78,8 +79,9 @@ function spansHold(physics: Physics): boolean {
       : land.reduce(
           (sum, share, band) =>
             sum +
-            ((1 - share) * coveredShare(bands.edges, band) +
-              share * coveredShare(bands.snow, band)) /
+            (((1 - share) * coveredShare(bands.edges, band) +
+              share * coveredShare(bands.snow, band)) *
+              SIZES[band]) /
               BANDS,
           0,
         );

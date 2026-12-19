@@ -1,3 +1,4 @@
+import { CUTS, SIZES } from "./grid.ts";
 import { DAY, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import type { Rain } from "./types.ts";
@@ -99,7 +100,6 @@ export function cellWidthOf(spin: number): number {
 
 function fluxesOf(moist: Moist, heats: number[], sigma: number): number[] {
   const count = heats.length;
-  const width = 2 / count;
   const humidity = (heat: number) =>
     Math.min(
       1,
@@ -114,7 +114,7 @@ function fluxesOf(moist: Moist, heats: number[], sigma: number): number[] {
     const below = heats[face - 1];
     const above = heats[face];
     const carried = moist.links[face] * (below - above);
-    const x = -1 + face * width;
+    const x = CUTS[face];
     const off = moist.facing ? (1 - x) / 2 : x;
     const cell = Real.exp(-(off * off) / (sigma * sigma));
     const latent = (latents[face - 1] + latents[face]) / 2;
@@ -142,7 +142,7 @@ export function divergenceOf(moist: Moist, seasonal = true): number[] {
       flux[face] += each / times.length;
     });
   }
-  return moist.heat.map((_, band) => flux[band + 1] - flux[band]);
+  return moist.heat.map((_, band) => (flux[band + 1] - flux[band]) / SIZES[band]);
 }
 
 function bowenOf(heat: number, air: number, weight: number, warmth: number): number {
@@ -168,7 +168,7 @@ export function rainOf(moist: Moist): Rain {
   if (!opens) {
     return dry();
   }
-  const taken = moist.taken.reduce((sum, light) => sum + light, 0) / count;
+  const taken = moist.taken.reduce((sum, light, band) => sum + light * SIZES[band], 0) / count;
   const goal = rainfallOf(moist.mean, taken);
   if (!(goal > 0)) {
     return dry();
@@ -186,8 +186,8 @@ export function rainOf(moist: Moist): Rain {
     let exported = 0;
     let carried = 0;
     divergence.forEach((each, band) => {
-      exported += Math.max(0, each);
-      carried += Math.max(0, Math.min(each, given[band]));
+      exported += Math.max(0, each) * SIZES[band];
+      carried += Math.max(0, Math.min(each, given[band])) * SIZES[band];
     });
     const ratio = exported > 0 ? carried / exported : 1;
     return divergence.map((each, band) =>
@@ -198,10 +198,12 @@ export function rainOf(moist: Moist): Rain {
       ),
     );
   };
-  const meanOf = (falls: number[]) => falls.reduce((sum, fall) => sum + fall, 0) / count;
+  const meanOf = (falls: number[]) =>
+    falls.reduce((sum, fall, band) => sum + fall * SIZES[band], 0) / count;
   const reach = moist.heat.reduce(
     (sum, _, band) =>
-      sum + wet[band] * (sea[band] * moist.open[band] + land[band] * moist.bare[band]),
+      sum +
+      wet[band] * SIZES[band] * (sea[band] * moist.open[band] + land[band] * moist.bare[band]),
     0,
   );
   let before = 0;
@@ -272,14 +274,14 @@ export function climatesOf(rain: Rain): Koppen[] {
 
 export function climateSharesOf(rain: Rain): Record<Koppen, number> {
   const shares = Object.fromEntries(KOPPEN.map((kind) => [kind, 0])) as Record<Koppen, number>;
-  const land = rain.land.reduce((sum, share) => sum + share, 0);
+  const land = rain.land.reduce((sum, share, band) => sum + share * SIZES[band], 0);
   if (!(land > 0)) {
     return shares;
   }
   climatesOf(rain).forEach((kind, band) => {
     const iced = Math.min(1, Math.max(0, rain.iced[band]));
-    shares.EF += (rain.land[band] * iced) / land;
-    shares[kind] += (rain.land[band] * (1 - iced)) / land;
+    shares.EF += (rain.land[band] * SIZES[band] * iced) / land;
+    shares[kind] += (rain.land[band] * SIZES[band] * (1 - iced)) / land;
   });
   return shares;
 }

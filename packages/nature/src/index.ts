@@ -1,5 +1,4 @@
 export { ORBIT_POWER, TIME_POWER } from "./arranged.ts";
-export { BANDS } from "./bands.ts";
 export { FLAWS, type Flaw, type Found, flawsOf, flawsOfBody, groundedOf } from "./consistency.ts";
 export {
   anomalyOf,
@@ -72,6 +71,7 @@ export {
   STANDARD_GRAVITY,
 } from "./flight.ts";
 export { activeRossby, FLARE_ENERGIES, type Glare, glareOf, xrayShare } from "./glare.ts";
+export { BANDS } from "./grid.ts";
 export {
   type Berth,
   type Crust,

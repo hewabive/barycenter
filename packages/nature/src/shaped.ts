@@ -1,5 +1,4 @@
 import {
-  BANDS,
   type Deck,
   deckingOf,
   FROZEN_OVER,
@@ -52,6 +51,7 @@ import {
 } from "./carbon.ts";
 import { frameOf } from "./frames.ts";
 import { SUN_IONIZING } from "./glare.ts";
+import { BANDS } from "./grid.ts";
 import {
   type Flows,
   type Ground,

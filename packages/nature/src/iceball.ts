@@ -1,3 +1,4 @@
+import { faceAt, MIDDLES, SIZES } from "./grid.ts";
 import { givenOff, heldHeat, RADIATION, type Sent } from "./physics.ts";
 import * as Real from "./real.ts";
 import { ICE_VAPOR, iceVaporOf, latentOf, vaporLog, WATER_TRIPLE } from "./vapor.ts";
@@ -135,9 +136,7 @@ function heatSending(sent: Sent, glow: number, light: number): number {
 export function iceballHeats(given: Iceball, out: Float64Array): void {
   const { taken, sent, shining, radius, pull, turning, facing } = given;
   const bands = taken.length;
-  const width = 2 / bands;
   const count = facing ? bands : bands / 2;
-  const line = (at: number) => -1 + (at + 0.5) * width;
   const indexOf = (step: number) => (facing ? bands - 1 - step : bands / 2 + step);
   const takenAt = (step: number) => {
     const at = indexOf(step);
@@ -159,8 +158,9 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
   let glow = 0;
   let warmest = 0;
   for (let step = 0; step < count; step++) {
-    sum += takenAt(step) / count;
-    glow += glowAt(step) / count;
+    const size = SIZES[indexOf(step)];
+    sum += (takenAt(step) * size) / count;
+    glow += (glowAt(step) * size) / count;
     warmest = Math.max(warmest, lone(step));
   }
   if (vaporOver(warmest) < VAPOR_LEAST) {
@@ -169,7 +169,7 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
     }
     return;
   }
-  const area = (4 * Math.PI * Real.pow(radius, 2)) / bands;
+  const sphere = 4 * Math.PI * Real.pow(radius, 2);
   const ekman = 4 * turning * Math.sqrt(turning / EDDY);
   const marched = (first: number, kept: boolean): number => {
     let heat = first;
@@ -179,13 +179,13 @@ export function iceballHeats(given: Iceball, out: Float64Array): void {
       if (kept) {
         keep(step, heat);
       }
-      carried += area * (takenAt(step) - sentAt(step, heat));
+      carried += ((sphere * SIZES[indexOf(step)]) / bands) * (takenAt(step) - sentAt(step, heat));
       if (step === count - 1) {
         break;
       }
-      const here = line(indexOf(step));
-      const there = line(indexOf(step + 1));
-      const face = (here + there) / 2;
+      const here = MIDDLES[indexOf(step)];
+      const there = MIDDLES[indexOf(step + 1)];
+      const face = faceAt(MIDDLES, facing ? indexOf(step) : indexOf(step + 1));
       const apart = radius * Math.abs(Real.asin(there) - Real.asin(here));
       const mass = carried / (sublimed(heat) * 2 * Math.PI * radius * Math.sqrt(1 - face * face));
       const drag = (DRAG * Real.pow(pull, 3)) / Real.pow(STEAM_GAS * heat, 2);

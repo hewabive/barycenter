@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  BANDS,
   coveredShare,
   type Decking,
   deckingOf,
@@ -15,6 +14,7 @@ import {
   spreadBands,
   zonedClimate,
 } from "../src/bands.ts";
+import { BANDS, CUTS, MIDDLES, WEIGHTS } from "../src/grid.ts";
 import { sketchSystem } from "../src/index.ts";
 import { rockHeatAt, solidOf } from "../src/interior.ts";
 import { heldBy, mantleOf } from "../src/oxygen.ts";
@@ -136,7 +136,6 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
   );
 };
 
-const middle = (band: number) => -1 + ((band + 0.5) * 2) / BANDS;
 const degrees = (sine: number) => Math.asin(sine) / DEGREE;
 
 test("the Earth comes out in bands as the reanalysis has it, with its ice within 6 of 72 degrees", () => {
@@ -145,16 +144,20 @@ test("the Earth comes out in bands as the reanalysis has it, with its ice within
   const second =
     2.5 *
     profile.heat.reduce(
-      (sum, heat, band) => sum + (heat * (1.5 * middle(band) ** 2 - 0.5) * 2) / BANDS,
+      (sum, heat, band) => sum + heat * (1.5 * MIDDLES[band] ** 2 - 0.5) * 2 * WEIGHTS[band],
       0,
     );
   assert.ok(second > -31 && second < -25, `the second Legendre part ${second}`);
   const belt = (from: number, to: number) => {
-    const inside = profile.heat.filter((_, band) => {
-      const at = Math.abs(degrees(middle(band)));
+    const inside = Array.from(MIDDLES, (line) => {
+      const at = Math.abs(degrees(line));
       return at >= from && at < to;
     });
-    return inside.reduce((sum, heat) => sum + heat, 0) / inside.length;
+    const area = WEIGHTS.reduce((sum, weight, band) => sum + (inside[band] ? weight : 0), 0);
+    return (
+      profile.heat.reduce((sum, heat, band) => sum + (inside[band] ? heat * WEIGHTS[band] : 0), 0) /
+      area
+    );
   };
   assert.ok(Math.abs(belt(0, 10) - 299.5) < 2, `${belt(0, 10)}`);
   assert.ok(Math.abs(belt(30, 50) - 286) < 2, `${belt(30, 50)}`);
@@ -168,8 +171,8 @@ test("the Earth comes out in bands as the reanalysis has it, with its ice within
   const drawn = rain.land.reduce(
     (sum, land, band) =>
       sum +
-      ((1 - land) * coveredShare(bands.edges, band) + land * coveredShare(bands.snow, band)) /
-        BANDS,
+      ((1 - land) * coveredShare(bands.edges, band) + land * coveredShare(bands.snow, band)) *
+        WEIGHTS[band],
     0,
   );
   assert.ok(Math.abs(drawn - bands.ice) < 1e-9, `${drawn} ${bands.ice}`);
@@ -184,7 +187,8 @@ test("the Earth comes out in bands as the reanalysis has it, with its ice within
 
 test("land trades heat with the sea beside it, so its winters at 30 to 40 degrees stay short", () => {
   const { winter, profile } = earth();
-  const north = (latitude: number) => Math.floor(((Math.sin(latitude * DEGREE) + 1) * BANDS) / 2);
+  const north = (latitude: number) =>
+    CUTS.findLastIndex((cut) => cut <= Math.sin(latitude * DEGREE));
   assert.equal(winter.land[north(30)], 0);
   assert.ok(winter.land[north(38)] <= 0.25, `${winter.land[north(38)]}`);
   const equator = (profile.high[BANDS / 2] - profile.low[BANDS / 2]) / 2;
@@ -1036,12 +1040,12 @@ test("the light a lamp lends falls alike on both halves, as its mean over a year
   for (const tilt of [0, 5, 23.44, 45, 54.7, 70, 83, 90, 97, 140]) {
     const lean = tilt * DEGREE;
     const lit = lentBands({ ...lampSky, lanterns: [{ share: 1, lean }] });
-    const whole = lit.reduce((sum, light) => sum + light, 0) / BANDS;
+    const whole = lit.reduce((sum, light, band) => sum + light * WEIGHTS[band], 0);
     assert.ok(Math.abs(whole - 1) < 1e-12, `${whole} at ${tilt}`);
     const turned = legendre(Math.cos(lean));
     lit.forEach((light, band) => {
       assert.ok(Math.abs(light - lit[BANDS - 1 - band]) < 1e-12, `${tilt} ${band}`);
-      const series = legendre(middle(band)).reduce(
+      const series = legendre(MIDDLES[band]).reduce(
         (sum, part, at) => sum - weights[at] * turned[at] * part,
         1,
       );
