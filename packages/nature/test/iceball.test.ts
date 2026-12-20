@@ -5,6 +5,7 @@ import { BANDS, MIDDLES, WEIGHTS } from "../src/grid.ts";
 import { iceballHeats, vaporHeat, vaporSent, vaporSlope } from "../src/iceball.ts";
 import { createSystem, GIGAYEAR, starborn } from "../src/index.ts";
 import {
+  classOf,
   DAY,
   EARTH_MASS,
   EARTH_RADIUS,
@@ -292,32 +293,62 @@ test("a body keeps the branch its past held and leaves it only where that branch
 });
 
 const MARS_EARTHS = 0.107;
+const MARS_WARMTH = [181.8, 222.2];
+const wetMarses = new Map<number, Physics>();
 
-test("a Mars whose frozen sea leaves holds its water in caps, not as ice over the whole body", async (t) => {
+const wetMarsAt = (detail: number): Physics => {
+  const kept = wetMarses.get(detail);
+  if (kept !== undefined) {
+    return kept;
+  }
+  const made = probeOf({
+    light: 0.431,
+    earths: MARS_EARTHS,
+    suns: 1,
+    age: 4.567 * GIGAYEAR,
+    vigor: 0.7,
+    detail,
+    water: (0.3 * OCEAN) / (MARS_EARTHS * EARTH_MASS),
+  });
+  wetMarses.set(detail, made);
+  return made;
+};
+
+const cagedOf = (stores: { phase: string; column: number }[] | undefined) =>
+  stores?.find(({ phase }) => phase === "clathrate")?.column ?? 0;
+
+test("a Mars whose frozen sea's ice moves reads that leaving on its caps, so its water never lies as ice over the whole body", async (t) => {
   for (const detail of [1, 2]) {
     await t.test(`detail ${detail}`, () => {
-      const { vent } = probeOf({
-        light: 0.431,
-        earths: MARS_EARTHS,
-        suns: 1,
-        age: 4.567 * GIGAYEAR,
-        vigor: 0.7,
-        detail,
-        water: (0.3 * OCEAN) / (MARS_EARTHS * EARTH_MASS),
-      });
-      const past = vent?.past ?? [];
-      const at = past.findIndex(
-        (step, index) => index > 0 && past[index - 1].laid === true && step.laid !== true,
+      const past = wetMarsAt(detail).vent?.past ?? [];
+      const laid = past.findIndex((step) => step.laid === true);
+      assert.ok(laid >= 0, "no sea laid");
+      assert.ok(
+        past.some((step) => step.laid === true && step.open === 0 && step.ice > 0.999),
+        "no sea frozen over",
       );
-      assert.ok(at > 0, "no frozen sea leaves");
-      const [frozen, left] = [past[at - 1], past[at]];
-      assert.ok(frozen.open === 0 && frozen.ice > 0.999, `${frozen.open}, ${frozen.ice}`);
-      const when = `${left.since / GIGAYEAR}`;
-      assert.ok(left.flooded === 0 && left.water > 0, when);
-      assert.ok(left.ice > 0 && left.ice < 0.5, `${when}: ice ${left.ice}`);
-      assert.deepEqual([left.edges[0], left.edges.at(-1)], [-1, 1], `${when}: ${left.edges}`);
+      for (const step of past.slice(laid)) {
+        const when = `${step.since / GIGAYEAR}`;
+        assert.ok(step.laid === true || step.ice < 0.999, `${when}: ice ${step.ice}`);
+      }
     });
   }
+});
+
+test("a frozen sea whose ice moves gives up its store only until its ice melts back, so a Mars of 0.3 oceans reads alike at detail 1 and 2", () => {
+  const [coarse, fine] = [1, 2].map(wetMarsAt);
+  const said = `${classOf(coarse)} ${coarse.heat} K ${coarse.air} Pa, ${classOf(fine)} ${fine.heat} K ${fine.air} Pa`;
+  for (const { bands, vent } of [coarse, fine]) {
+    const most = Math.max(...(vent?.past ?? []).map((step) => cagedOf(step.stores)));
+    const left = cagedOf(bands?.stores);
+    assert.ok(most > 0 && left > 0.5 * most && left < most, `store ${left} of ${most} kg/m²`);
+  }
+  assert.equal(classOf(fine), classOf(coarse), said);
+  for (const { heat } of [coarse, fine]) {
+    assert.ok(heat >= MARS_WARMTH[0] && heat <= MARS_WARMTH[1], said);
+  }
+  assert.ok(Math.abs(fine.heat - coarse.heat) <= 0.02 * coarse.heat, said);
+  assert.ok(Math.max(fine.air / coarse.air, coarse.air / fine.air) <= 1.2, said);
 });
 
 const layerOf = ({ ice, mass, radius, vent }: Physics) =>

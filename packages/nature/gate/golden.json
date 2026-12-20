@@ -83,7 +83,7 @@
     "Earth living": ["living world", 288, 1.02, 0.806, 0.000276, 0.19, 0.0201, 0.614, 0.0404, 0],
     "Earth lifeless": ["sea world", 289.3, 0.85, 0.828, 0.000268, 0, 0.021, 0.619, 0.0251, 0.0000139],
     "Mars 0.07 oceans": ["barren world", 210.8, 0.000907, 0, 0.000907, 0, 0, 0, 0.082, 0],
-    "Mars 0.3 oceans": ["snowball world", 216.5, 1.68, 0.0000835, 1.68, 0, 0.000118, 0, 1, 0.0000174],
+    "Mars 0.3 oceans": ["snowball world", 216.3, 1.44, 0.0000964, 1.44, 0, 0.000116, 0, 1, 0.0000645],
     "Mercury 0.0001": ["barren world", 433.2, 0, 0, 0, 0, 0, 0, 0, 0],
     "Mercury 0.01": ["barren world", 433.2, 0, 0, 0, 0, 0, 0, 0, 0],
     "Moon 0.0001": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -178,8 +178,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["30dac7f38e225e5c43ad8bae4f8b5b77ffe76b0cca3f976f4199be4ef199ec54"],
-    "with ages and stars": ["5f957bde71e115ff384d28c4eac5b8ecaf044d0e8856011903165db8ad82e11b"],
+    "sketches": ["fa9d55b6591a55be94415a14975338a8b04796d55403721e09b80b4b70ab73a0"],
+    "with ages and stars": ["e48f035c7a71587bc04c200a21cb596d967fe1923b48d1ca861da50d5fb1707a"],
     "solar runs": ["0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596"]
   }
 }

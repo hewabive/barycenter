@@ -233,6 +233,8 @@ const RESIDUE = 1e-12;
 const LAGGING = 0.01;
 const DECK_HALVINGS = 5;
 const OPENING_HALVINGS = 8;
+const BARING_STEPS = 8;
+const BARING_HALVINGS = 8;
 const THAWING = 0.25;
 const LAID_HOLDS = 1e-3;
 const LAYINGS_MOST = 4;
@@ -414,7 +416,7 @@ export function shaped(
   let burying = NOT_BURYING;
   let laidSea: boolean | null | undefined = null;
   let frozenThrough: boolean | null = null;
-  let uncaged = false;
+  let laidBare: number | null = null;
   const stockOf = (
     column: number,
     ice: number,
@@ -723,11 +725,38 @@ export function shaped(
     }
     if (carried && laidSea === true && throughNow() && zonedIn(read).dries) {
       laidSea = false;
-      uncaged = true;
-      read = again(null);
-      if (zonedIn(read).melts) {
+      const baring = (share: number) => {
+        laidBare = share;
+        return again(null);
+      };
+      let left = baring(0);
+      let kept = 0;
+      let melted = zonedIn(left).melts ? 0 : Number.POSITIVE_INFINITY;
+      for (let step = 1; step <= BARING_STEPS && melted > 1 && trap.sunk > 0; step++) {
+        const share = step / BARING_STEPS;
+        const tried = baring(share);
+        if (zonedIn(tried).melts) {
+          melted = share;
+        } else {
+          kept = share;
+          left = tried;
+        }
+      }
+      if (melted > 1) {
+        laidBare = 1;
+        read = left;
+      } else {
+        for (let halving = 0; halving < BARING_HALVINGS && melted > 0; halving++) {
+          const middle = (kept + melted) / 2;
+          if (zonedIn(baring(middle)).melts) {
+            melted = middle;
+          } else {
+            kept = middle;
+          }
+        }
+        laidBare = melted;
         laidSea = true;
-        uncaged = false;
+        frozenThrough = false;
         read = again(null);
       }
     }
@@ -1313,12 +1342,13 @@ export function shaped(
     ) => {
       const ground = Math.min(books.surfaces[books.surfaces.length - 1]?.heat ?? 0, coldest ?? 0);
       const kept =
-        !uncaged &&
         trap.sunk > 0 &&
         wettest === null &&
         at.light < at.boil &&
         sealedUnder(layer, ground, place.flow ?? 0, pull);
-      const buried = kept ? Math.min(trap.sunk, (HYDRATE_HELD * open) / at.mass) : 0;
+      const buried = kept
+        ? (1 - (laidBare ?? 0)) * Math.min(trap.sunk, (HYDRATE_HELD * open) / at.mass)
+        : 0;
       const carbon =
         flows === null || lot.beyond
           ? null
@@ -1671,7 +1701,7 @@ export function shaped(
         (read) => read.zoned ?? zonedNow,
         (read) => (books.closing?.lived && read.weathered !== undefined ? read.weathered : null),
         (found) => {
-          trap.frost = uncaged ? null : kept;
+          trap.frost = laidBare === null ? kept : null;
           return airOf(radius, found);
         },
       );
@@ -1680,7 +1710,7 @@ export function shaped(
     const throughKept = laidNow && throughNow();
     laidSea = null;
     frozenThrough = null;
-    uncaged = false;
+    laidBare = null;
     const { climate, bands, winter, rain, giving, weathered, cycling } = aired;
     const { bright } = climate;
     const lag = lagOver(nodeNow, radius, steaming * mass);
@@ -1861,7 +1891,7 @@ export function shaped(
       (one) => one.zoned,
       (one) => (one.breath?.lived && one.carbon !== null ? one.carbon.weathered : null),
       (found) => {
-        trap.frost = uncaged ? null : kept;
+        trap.frost = laidBare === null ? kept : null;
         return readOn(width, found);
       },
     );
@@ -1869,7 +1899,7 @@ export function shaped(
     const throughKept = laidNow && throughNow();
     laidSea = null;
     frozenThrough = null;
-    uncaged = false;
+    laidBare = null;
     const { zoned, given, carbon, fled: leaving, cycling, swung } = read;
     const { place, column, flow, lag, breath, stockAt } = read;
     const { radius } = place;
