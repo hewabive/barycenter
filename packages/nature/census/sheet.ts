@@ -1,4 +1,5 @@
 import type { LaidFrom } from "../src/index.ts";
+import { settledSheet } from "./detailed.ts";
 import { digestOf } from "./digest.ts";
 import { flawsSheet } from "./flaws.ts";
 import { pairsSheet } from "./pairs.ts";
@@ -64,6 +65,6 @@ export function sheetOf(head: string, tally: Tally, layout: LaidFrom): string {
     "",
     ...metalsSheet(tally),
     ...pairsSheet(tally),
-    ...(layout === "process" ? flawsSheet(tally) : []),
+    ...(layout === "process" ? [...flawsSheet(tally), ...settledSheet(tally)] : []),
   ].join("\n");
 }

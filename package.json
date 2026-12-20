@@ -16,6 +16,7 @@
     "actions": "node packages/nature/bin/actions.ts",
     "probe": "node packages/nature/bin/probe.ts",
     "price": "node packages/nature/bin/price.ts",
+    "compare": "node packages/nature/bin/compare.ts",
     "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",

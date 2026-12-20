@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { settledEmpty, settledSheet } from "../census/detailed.ts";
 import { digestOf } from "../census/digest.ts";
 import { flawedKey, flawsEmpty, flawsSheet, solidKey, systemsKey } from "../census/flaws.ts";
 import { pairsSheet } from "../census/pairs.ts";
@@ -17,6 +18,7 @@ import {
   summed,
   tallyOf,
 } from "../census/rows.ts";
+import { airApart, keyedOf, movedOf, type Read, setsOf, unsettledOf } from "../census/settled.ts";
 import { headOf, seedsOf, sheetOf } from "../census/sheet.ts";
 import { sightOf } from "../census/sight.ts";
 import { metalsCount, metalsSheet } from "../census/targets.ts";
@@ -219,12 +221,13 @@ test("the sheet says what it was made from and each number with what it is of", 
   const flawed = {
     ...tally,
     ...flawsEmpty(),
+    ...settledEmpty(),
     [systemsKey("own")]: 1500,
     [solidKey("own")]: 20241,
     [systemsKey("young")]: 1000,
   };
   const laid = sheetOf(head, flawed, "process").split("\n");
-  assert.equal(laid.length, lines.length + flawsSheet(flawed).length);
+  assert.equal(laid.length, lines.length + flawsSheet(flawed).length + settledSheet(flawed).length);
   assert.ok(laid.includes("| its own age | 1 500 | 20 241 | 0 |"));
   assert.ok(laid.includes("| 0.03 billion years | 1 000 | 0 | 0 |"));
   assert.equal(flawed[flawedKey("young")], 0);
@@ -253,4 +256,56 @@ test("the metals of the stars of a census have the mean, the median and the spre
     counted.reduce((sum, key) => sum + whole[key], 0),
     whole.stars,
   );
+});
+
+test("a body is unsettled when the next detail does not halve its gap in heat beyond 5 K, or moves its class or loses it", () => {
+  const read = (name: string, kind: string, heat: number, air = 1e5): Read => ({
+    seed: 7,
+    name,
+    kind,
+    heat,
+    air,
+  });
+  const first = keyedOf([
+    read("Halved", "ice world", 200),
+    read("Kept", "ice world", 200),
+    read("Faint", "desert world", 300),
+    read("Turned", "ice world", 100),
+    read("Turning", "ice world", 100),
+    read("Lost", "ice world", 100),
+    read("Early", "ice world", 100),
+  ]);
+  const second = keyedOf([
+    read("Halved", "ice world", 220),
+    read("Kept", "ice world", 220),
+    read("Faint", "desert world", 300.001),
+    read("Turned", "snowball world", 100),
+    read("Turning", "ice world", 100),
+    read("Lost", "ice world", 100),
+    read("Late", "ice world", 100),
+  ]);
+  const third = keyedOf([
+    read("Halved", "ice world", 229),
+    read("Kept", "ice world", 231),
+    read("Faint", "desert world", 300.5),
+    read("Turned", "snowball world", 100),
+    read("Turning", "desert world", 100),
+  ]);
+  const sets = setsOf([first, second, third]);
+  const names = (keys: Set<string> | null) => [...(keys ?? [])].map((key) => key.split(" ")[1]);
+  assert.deepEqual(names(sets.bodies), ["Halved", "Kept", "Faint", "Turned", "Turning", "Lost"]);
+  assert.deepEqual(names(sets.lone), ["Early", "Late"]);
+  assert.deepEqual(names(sets.heat), ["Halved", "Kept"]);
+  assert.deepEqual(names(sets.class), ["Turned"]);
+  assert.deepEqual(names(sets.unsettled), ["Kept", "Turning", "Lost"]);
+  assert.equal(setsOf([first, second]).unsettled, null);
+  const faint = first.get("7 Faint") as Read;
+  assert.equal(unsettledOf(faint, faint, undefined), true);
+  assert.equal(airApart(read("A", "", 0, 1e5), read("A", "", 0, 2.1e5)), true);
+  assert.equal(airApart(read("A", "", 0, 0.5), read("A", "", 0, 1.5)), false);
+  assert.equal(airApart(read("A", "", 0, 0), read("A", "", 0, 3)), true);
+  assert.deepEqual(movedOf(new Set(["a", "b"]), new Set(["b", "c"])), {
+    entered: ["c"],
+    left: ["a"],
+  });
 });

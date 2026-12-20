@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 4f03fbfeb4f386fb, by the rows of `packages/nature/census` f7751329408c123c: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 4f03fbfeb4f386fb, by the rows of `packages/nature/census` 0081ca1f29625a1d: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -201,3 +201,13 @@ Flaws: solid bodies whose parts disagree with each other by `flawsOf`, the flaws
 | --- | ---: | ---: | ---: |
 | its own age | 1 500 | 20 241 | 0 |
 | 0.03 billion years | 1 000 | 13 357 | 0 |
+
+Detail: the solid bodies of the first 200 systems, each made again at details 2 and 4 right after detail 1, its answer at each read by the name of the body (issue #45). An answer that hangs on the length of a step is a fault of the model.
+
+| Row | Number | Of | What is counted |
+| --- | ---: | ---: | --- |
+| `detail-bodies` | 2 736 |  | Solid bodies found by their name in their system at detail 1 and at 2. |
+| `detail-lone` | 1 |  | Solid bodies found at detail 1 or at 2 but not at both. |
+| `detail-heat` | 145 | 2 736 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
+| `detail-class` | 15 | 2 736 `detail-bodies` | Those of another class at detail 2 than at 1. |
+| `detail-unsettled` | 77 | 2 736 `detail-bodies` | Those whose heat at detail 4 is more than 5 K from that at 2 and further from it than 0.5 of the gap between 1 and 2, or whose class at 4 is not that at 2, or that are not found at 4. |
