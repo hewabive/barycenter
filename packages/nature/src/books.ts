@@ -14,6 +14,9 @@ export interface Trap {
   coldAt: number;
   washing: Wash | null;
   sinking: Wash | null;
+  laid: boolean | undefined;
+  through: boolean;
+  bare: number | null;
 }
 
 interface Standing {
@@ -42,6 +45,7 @@ export interface Books {
   walked: boolean;
   closing: Breath | null;
   mantle: Mantle | null | undefined;
+  trap: Trap;
 }
 
 export const audits: ((hoard: Hoard, breath: Breath | null, ledger: Ledger) => void)[] = [];
