@@ -1874,6 +1874,7 @@ interface Read {
   wet: number | null;
   frozen: boolean;
   covering: boolean;
+  stuck: boolean;
   melts: boolean;
   through: boolean;
   dries: boolean;
@@ -2663,14 +2664,17 @@ function banded(
     : null;
   const warmest = highestOf(steady);
   const holding = place.steady === true;
-  const covering =
-    laidSea || covered || liquid < DAMP_LEAST * place.mass
-      ? false
-      : capped === null
-        ? holding && icy && !(given.frozen && warmest < VAPOR_STILL)
-        : (holding && liquid > capped.room) ||
-          (capped.mobile < MOVING * liquid &&
-            coverOf(liquid, place.mass, place.radius, place.bed, place.rise) >= LAID);
+  const loose = laidSea || covered || liquid < DAMP_LEAST * place.mass;
+  const stuck =
+    !loose &&
+    capped !== null &&
+    capped.mobile < MOVING * liquid &&
+    coverOf(liquid, place.mass, place.radius, place.bed, place.rise) >= LAID;
+  const covering = loose
+    ? false
+    : capped === null
+      ? holding && icy && !(given.frozen && warmest < VAPOR_STILL)
+      : (holding && liquid > capped.room) || stuck;
   const coupled = banding && sea > 0 && land > 0;
   for (let band = 0; band < BANDS; band++) {
     const both = coupled && lands[band] > 0 && seas[band] > 0;
@@ -2957,6 +2961,7 @@ function banded(
       ? sea > 0 && !(wet > 0)
       : liquid > 0 && !covering && (capped === null ? warmest < FREEZING : liquid <= capped.room),
     covering,
+    stuck,
     melts: !laidSea && !steaming && damp && beyond && opens,
     through,
     dries,
@@ -3206,6 +3211,15 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: b
     frozenOver(before) &&
     lightAt(given.glow, given.distance) < boilsAt(given);
   const laid = given.laid === true;
+  if (
+    steady === true &&
+    !laid &&
+    !given.frozen &&
+    !place.sky.facing &&
+    water >= DAMP_LEAST * mass
+  ) {
+    return branchedOf(given, place, before, rained, shut);
+  }
   if (!laid && shut && before.shut === true && !given.frozen && water > sheetMost(mass, radius)) {
     const still = solvedOf({ ...given, iced }, place, before, rained);
     if (still.frozen) {
@@ -3224,12 +3238,37 @@ function zonedOf(given: Volatiles, place: Place, before: Frost | null, rained: b
   return over.frozen ? over : found;
 }
 
+function branchedOf(
+  given: Volatiles,
+  place: Place,
+  before: Frost | null,
+  rained: boolean,
+  shut: boolean,
+): Zoned {
+  const { mass, radius, water } = place;
+  const iced = { ...given, iced: iceAlbedo(given.hue)[0] };
+  if (shut) {
+    const still = solvedOf(iced, place, before, rained);
+    return still.frozen ? still : solvedOf(given, place, before, rained);
+  }
+  const found = solvedOf(given, place, before, rained);
+  const capped = water <= sheetMost(mass, radius) && water < ICY_SHARE * mass;
+  const warm = capped
+    ? found.melts || !(found.stuck || frozenOver(found.frost))
+    : (found.melts && !(found.covering && water >= ICY_SHARE * mass)) || !found.covering;
+  if (warm) {
+    return found;
+  }
+  const over = solvedOf({ ...iced, cold: found.cold }, place, before, rained);
+  return over.frozen ? over : found;
+}
+
 function solvedOf(
   given: Volatiles,
   place: Place,
   before: Frost | null,
   rained: boolean,
-): Zoned & Pick<Read, "covering"> {
+): Zoned & Pick<Read, "covering" | "stuck"> {
   const shape = shapeOf(place.sky);
   const side = place.lent > 0 ? lentBands(place.sky) : UNLENT;
   const facing = place.sky.facing;
@@ -3289,6 +3328,7 @@ function solvedOf(
     frozen: found.read.frozen,
     laid: given.laid === true,
     covering: found.read.covering,
+    stuck: found.read.stuck,
     melts: found.read.melts,
     through: found.read.through,
     dries: found.read.dries,

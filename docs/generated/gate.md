@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 6cd1dd993856a015 and `packages/nature/gate/rows.ts` 98f7a38835e54250, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 5aaab75500454cfc and `packages/nature/gate/rows.ts` 98f7a38835e54250, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -94,7 +94,7 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 | Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.0201 | 0.614 | 0.0404 | 0 | heat 259.2 to 316.8 K (Lécuyer and others 2000, 288 K, wide by the default of docs/aims.md for a young model); air 0.507 to 2.03 bar (Johnson and Goldblatt 2015, 1.014 bar, wide by the default of docs/aims.md for a young model) |
 | Earth lifeless | sea world | 289.3 | 0.85 | 0.828 | 0.000268 | 0 | 0.021 | 0.619 | 0.0251 | 0.0000139 | heat 259.2 to 325 K (the Earth with life up to Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
 | Mars 0.07 oceans | barren world | 210.8 | 0.000907 | 0 | 0.000907 | 0 | 0 | 0 | 0.082 | 0 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
-| Mars 0.3 oceans | snowball world | 218.7 | 2.13 | 0.0000804 | 2.13 | 0 | 0.000148 | 0 | 1 | 0.0000229 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
+| Mars 0.3 oceans | snowball world | 216.5 | 1.68 | 0.0000835 | 1.68 | 0 | 0.000118 | 0 | 1 | 0.0000174 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
 | Moon 0.0001 | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | f57bec8bfad38c34daaae7417ab9bcfee7d946b4c19e79b16988692350d93dd1 |
-| with ages and stars | edc7445ae8a7c2d0e775413c7c2e7a0f9d66305bc067f871c044ec38e24ca906 |
+| sketches | 05c602526adb24e433836e9a6f1775d0d3a59dea49985e40511a12b5490a7906 |
+| with ages and stars | 70e9807af53e6fc4086e350995dcfd8b511ef3a8c0be06582c150e6b98cc924a |
 | solar runs | 0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596 |

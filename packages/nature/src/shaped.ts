@@ -1671,7 +1671,7 @@ export function shaped(
         (read) => read.zoned ?? zonedNow,
         (read) => (books.closing?.lived && read.weathered !== undefined ? read.weathered : null),
         (found) => {
-          trap.frost = kept;
+          trap.frost = uncaged ? null : kept;
           return airOf(radius, found);
         },
       );
@@ -1861,7 +1861,7 @@ export function shaped(
       (one) => one.zoned,
       (one) => (one.breath?.lived && one.carbon !== null ? one.carbon.weathered : null),
       (found) => {
-        trap.frost = kept;
+        trap.frost = uncaged ? null : kept;
         return readOn(width, found);
       },
     );

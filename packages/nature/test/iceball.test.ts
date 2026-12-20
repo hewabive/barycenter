@@ -16,6 +16,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
+import { probeOf } from "../src/probe.ts";
 import type { Physics } from "../src/types.ts";
 import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
@@ -213,6 +214,110 @@ test("cold ground holds what a sheet can of a little water, and more lies over t
   assert.equal(much.bands.ice, 1);
   assert.ok(much.bands.warm < 245, `${much.bands.warm}`);
   assert.ok(little.frozen && much.frozen);
+});
+
+const OPEN_FROST = {
+  sea: new Array<number>(BANDS).fill(0),
+  cover: new Array<number>(BANDS).fill(0),
+  snow: new Array<number>(BANDS).fill(0),
+  veil: 1,
+  rime: null,
+};
+
+function marsAt(light: number, carbon: number, frozenOver: boolean) {
+  const mass = 0.107 * EARTH_MASS;
+  const radius = 3.39e6;
+  const pull = gravityOf(mass, radius);
+  const water = 0.3 * OCEAN;
+  const host = light * 1361;
+  return zonedClimate(
+    {
+      glow: 4 * Math.PI * host,
+      distance: 1,
+      pull,
+      hue: SUN_HEAT,
+      stock: stocked({
+        nitrogen: 0.002 * BAR,
+        "carbon dioxide": carbon * BAR,
+        water: (water * pull) / (4 * Math.PI * radius ** 2),
+      }),
+      pool: BAR / 100,
+      frozen: false,
+      boil: Number.POSITIVE_INFINITY,
+      well: pull * radius,
+      wet: null,
+      laid: false,
+    },
+    {
+      sky: { lean: 0.44, stretch: 0, year: 1.88 * YEAR, day: DAY, facing: false },
+      host,
+      lent: 0,
+      fall: 0,
+      mass,
+      radius,
+      steady: true,
+      water,
+      salt: 0,
+      bed: rockBedOf(mass, radius, false, 0),
+      flow: 0.03,
+    },
+    frozenOver ? FROZEN_OVER : OPEN_FROST,
+  );
+}
+
+const turnsOf = (branches: boolean[]) =>
+  branches.filter((branch, at) => at > 0 && branch !== branches[at - 1]).length;
+
+test("a body keeps the branch its past held and leaves it only where that branch ends", () => {
+  const carbons = [0, 0.5, 1, 1.5, 2, 3, 5, 10, 30];
+  const frozen = carbons.map((carbon) => marsAt(0.431, carbon, true));
+  const open = carbons.map((carbon) => marsAt(0.431, carbon, false));
+  for (const [at, carbon] of carbons.entries()) {
+    assert.equal(frozen[at].bands.ice, 1, `frozen over under ${carbon} bar`);
+    assert.ok(frozen[at].climate.air < 0.05 * BAR, `${carbon} bar: ${frozen[at].climate.air} Pa`);
+    assert.ok(open[at].bands.ice < 1, `open under ${carbon} bar: ${open[at].bands.ice}`);
+    assert.ok(at === 0 || open[at].climate.heat > open[at - 1].climate.heat, `${carbon} bar`);
+  }
+  assert.equal(turnsOf(open.map((read) => read.melts)), 1);
+  const lights = [0.3, 0.5, 0.7, 0.9, 1.1, 1.3];
+  const held = lights.map((light) => marsAt(light, 1, true));
+  const warm = lights.map((light) => marsAt(light, 1, false));
+  const iced = held.map((read) => read.bands.ice === 1);
+  assert.equal(turnsOf(iced), 1);
+  const turn = iced.indexOf(false);
+  assert.ok(turn > 1, `${turn}`);
+  assert.ok(held[turn].melts && held[turn - 1].bands.warm < 273.15, `${held[turn - 1].bands.warm}`);
+  assert.ok(warm.every((read) => read.bands.ice < 1));
+  assert.ok(held[1].climate.heat < warm[1].climate.heat - 30, `${held[1].climate.heat}`);
+});
+
+const MARS_EARTHS = 0.107;
+
+test("a Mars whose frozen sea leaves holds its water in caps, not as ice over the whole body", async (t) => {
+  for (const detail of [1, 2]) {
+    await t.test(`detail ${detail}`, () => {
+      const { vent } = probeOf({
+        light: 0.431,
+        earths: MARS_EARTHS,
+        suns: 1,
+        age: 4.567 * GIGAYEAR,
+        vigor: 0.7,
+        detail,
+        water: (0.3 * OCEAN) / (MARS_EARTHS * EARTH_MASS),
+      });
+      const past = vent?.past ?? [];
+      const at = past.findIndex(
+        (step, index) => index > 0 && past[index - 1].laid === true && step.laid !== true,
+      );
+      assert.ok(at > 0, "no frozen sea leaves");
+      const [frozen, left] = [past[at - 1], past[at]];
+      assert.ok(frozen.open === 0 && frozen.ice > 0.999, `${frozen.open}, ${frozen.ice}`);
+      const when = `${left.since / GIGAYEAR}`;
+      assert.ok(left.flooded === 0 && left.water > 0, when);
+      assert.ok(left.ice > 0 && left.ice < 0.5, `${when}: ice ${left.ice}`);
+      assert.deepEqual([left.edges[0], left.edges.at(-1)], [-1, 1], `${when}: ${left.edges}`);
+    });
+  }
 });
 
 const layerOf = ({ ice, mass, radius, vent }: Physics) =>
