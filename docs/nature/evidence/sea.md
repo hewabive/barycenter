@@ -4,7 +4,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E1 Cover (S3, S4)
 
-- The ocean of the Earth poured on its curve covers 0.710 of it, where ETOPO1 has 0.709 (a check against the Earth). A tenth of that ocean covers 0.335, as its floor lies mostly 4 to 6 km down, half of it 0.590 (computed here).
+- The ocean of the Earth poured on its curve covers 0.710 of it, where ETOPO1 has 0.709 (a check against the Earth). Poured on the Earth given as data, it leaves each band the land of ETOPO1 its rows gather within 0.004 (computed here; `skeleton.test.ts`). A tenth of that ocean covers 0.335, as its floor lies mostly 4 to 6 km down, half of it 0.590 (computed here).
 - A floor that rises as water is taken off it, each column floating as Cowan and Abbot (2014) balance them, still holds that water against the same shore, so the basins of the Earth stand for any sea up to its own.
 - With continents that float an Earth keeps 0.25 of its surface dry with 1.25 oceans outside its rock, 0.18 with 2, 0.13 with 3, and 0.106 with the 3.89 oceans its basins hold at most, where Cowan and Abbot find 3.7 oceans with a tenth of land; more water covers it all (computed here).
 

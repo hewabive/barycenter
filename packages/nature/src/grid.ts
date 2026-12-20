@@ -1,3 +1,4 @@
+import * as Real from "./real.ts";
 import type { Physics } from "./types.ts";
 
 export const BANDS = 18;
@@ -77,19 +78,60 @@ export function profileAt(physics: Physics, line: number): Profile {
   };
 }
 
-export function remapped(values: readonly number[]): number[] {
-  const count = values.length;
-  const placeOf = (at: number) => at * (BANDS / count);
-  return Array.from({ length: BANDS }, (_, band) => {
-    let sum = 0;
-    for (let at = 0; at < count; at++) {
-      const overlap =
-        Math.min(PLACES[band + 1], placeOf(at + 1)) - Math.max(PLACES[band], placeOf(at));
-      sum += overlap > 0 ? overlap * values[at] : 0;
+export const ROW_DEGREES = 0.5;
+export const ROWS = 180 / ROW_DEGREES;
+const NORTH_CUTS = Array.from({ length: ROWS / 2 + 1 }, (_, cut) =>
+  cut === ROWS / 2 ? 1 : Real.sin((cut * ROW_DEGREES * Math.PI) / 180),
+);
+export const ROW_CUTS = Float64Array.from({ length: ROWS + 1 }, (_, cut) =>
+  cut < ROWS / 2 ? -NORTH_CUTS[ROWS / 2 - cut] : NORTH_CUTS[cut - ROWS / 2],
+);
+export const ROW_WEIGHTS = Float64Array.from(
+  { length: ROWS },
+  (_, row) => (ROW_CUTS[row + 1] - ROW_CUTS[row]) / 2,
+);
+
+export type Links = [part: number, share: number][][];
+
+export function linksOf(from: ArrayLike<number>, to: ArrayLike<number>): Links {
+  return Array.from({ length: to.length - 1 }, (_, band) => {
+    const [low, high] = [to[band], to[band + 1]];
+    const parts: [number, number][] = [];
+    for (let part = 0; part + 1 < from.length; part++) {
+      const overlap = Math.min(high, from[part + 1]) - Math.max(low, from[part]);
+      if (overlap > 0) {
+        parts.push([part, overlap / (high - low)]);
+      }
     }
-    return sum / SIZES[band];
+    return parts;
   });
 }
+
+export function gatheredBy(links: Links, values: ArrayLike<number>): number[] {
+  return links.map((parts) => {
+    let sum = 0;
+    for (const [part, share] of parts) {
+      sum += share * values[part];
+    }
+    return sum;
+  });
+}
+
+export function curvesGatheredBy(links: Links, curves: readonly ArrayLike<number>[]): number[][] {
+  const length = curves[0].length;
+  return links.map((parts) => {
+    const sums = new Array<number>(length).fill(0);
+    for (const [part, share] of parts) {
+      const curve = curves[part];
+      for (let at = 0; at < length; at++) {
+        sums[at] += share * curve[at];
+      }
+    }
+    return sums;
+  });
+}
+
+export const ROW_LINKS = linksOf(ROW_CUTS, CUTS);
 
 if (
   BANDS % 2 !== 0 ||

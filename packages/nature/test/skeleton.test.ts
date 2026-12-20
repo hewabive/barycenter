@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BANDS, CUTS, WEIGHTS } from "../src/grid.ts";
+import { EARTH_OCEAN } from "../src/carbon.ts";
+import {
+  BANDS,
+  CUTS,
+  gatheredBy,
+  linksOf,
+  ROW_CUTS,
+  ROW_DEGREES,
+  ROW_LINKS,
+  ROW_WEIGHTS,
+  ROWS,
+  WEIGHTS,
+} from "../src/grid.ts";
 import {
   CONTINENT_RATIO,
   CONTINENTS,
@@ -20,6 +32,8 @@ import {
   type Vector,
   YEAR,
 } from "../src/index.ts";
+import { pouredOf } from "../src/pour.ts";
+import { EARTH_BED, EARTH_LAND_ROWS } from "../src/skeleton.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
 const FASTEST = 10;
@@ -33,10 +47,17 @@ const GATHERED = 0.75;
 const BRIEF = 50;
 const SPAN = 4500;
 const EARTH_LAND = 0.29;
-const EARTH_BANDS = [
-  0.483, 0.006, 0.029, 0.067, 0.194, 0.24, 0.23, 0.215, 0.242, 0.217, 0.239, 0.274, 0.354, 0.417,
-  0.428, 0.521, 0.591, 0.471,
-];
+const CHECK_BANDS = 18;
+const CHECK_CUTS = Array.from(
+  { length: CHECK_BANDS + 1 },
+  (_, cut) => -1 + (2 * cut) / CHECK_BANDS,
+);
+const TROPICAL_BANDS = [6, 12];
+const CHECK_LINKS = linksOf(ROW_CUTS, CHECK_CUTS);
+const checkedOf = (rows: ArrayLike<number>) => gatheredBy(CHECK_LINKS, rows);
+const EARTH_BANDS = checkedOf(EARTH_LAND_ROWS);
+const LAND_WITHIN = 1e-3;
+const BED_WITHIN = 4e-3;
 const EARTH_CONTINENT_SHARES = [0.337, 0.198, 0.14, 0.12, 0.093, 0.051];
 const RANK_WITHIN = [0.01, 0.99];
 const PHANEROZOIC = { tropics: 0.155, wetBelts: 0.135, polar: 0.179, latitude: 36.4 };
@@ -312,35 +333,55 @@ test("the land of the Earth by band lies within the spread the plated skeleton m
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     for (let age = 0; age <= SPAN; age += 25) {
       const { crust } = skeletonOf(PLATED, seed, age * MEGAYEAR);
-      assert.ok(crust !== null);
-      const land = crust.map((share) => (share * EARTH_LAND) / EARTH_CONTINENTS);
+      assert.ok(crust !== null && crust.length === ROWS);
+      const land = checkedOf(crust).map((share) => (share * EARTH_LAND) / EARTH_CONTINENTS);
       const mean = meanOf(land);
       spreads.push(Math.sqrt(meanOf(land.map((share) => (share - mean) * (share - mean)))));
-      polar.push((land[0] + land[BANDS - 1]) / 2);
-      tropical.push(meanOf(land.slice(6, 12)));
+      polar.push((land[0] + land[CHECK_BANDS - 1]) / 2);
+      tropical.push(meanOf(land.slice(...TROPICAL_BANDS)));
     }
   }
+  const earthLand = EARTH_LAND_ROWS.reduce((sum, share, row) => sum + share * ROW_WEIGHTS[row], 0);
+  assert.ok(Math.abs(earthLand - EARTH_LAND) < LAND_WITHIN, `${earthLand}`);
   const earthMean = meanOf(EARTH_BANDS);
   const earthSpread = Math.sqrt(
     meanOf(EARTH_BANDS.map((share) => (share - earthMean) * (share - earthMean))),
   );
   for (const [name, model, earth] of [
     ["spread", spreads, earthSpread],
-    ["polar", polar, (EARTH_BANDS[0] + EARTH_BANDS[BANDS - 1]) / 2],
-    ["tropical", tropical, meanOf(EARTH_BANDS.slice(6, 12))],
+    ["polar", polar, (EARTH_BANDS[0] + EARTH_BANDS[CHECK_BANDS - 1]) / 2],
+    ["tropical", tropical, meanOf(EARTH_BANDS.slice(...TROPICAL_BANDS))],
   ] as const) {
     const rank = rankOf(model, earth);
     assert.ok(rank >= RANK_WITHIN[0] && rank <= RANK_WITHIN[1], `${name} ranks ${rank}`);
   }
 });
 
+test("the Earth given as data holds the land of its rows in each band under its ocean", () => {
+  const { lands } = pouredOf(EARTH_OCEAN, EARTH_MASS, EARTH_RADIUS, EARTH_BED);
+  assert.ok(lands !== null && lands.length === BANDS);
+  const measured = gatheredBy(ROW_LINKS, EARTH_LAND_ROWS);
+  lands.forEach((land, band) => {
+    assert.ok(
+      Math.abs(land - measured[band]) < BED_WITHIN,
+      `${band}: ${land} against ${measured[band]}`,
+    );
+  });
+  const whole = HEIGHT_SHARES.map((_, at) =>
+    (EARTH_BED.above ?? []).reduce((sum, band, index) => sum + band[at] * WEIGHTS[index], 0),
+  );
+  whole.forEach((share, at) => {
+    assert.ok(Math.abs(share - HEIGHT_SHARES[at]) < 1e-12, `${HEIGHT_SHARES[at]}: ${share}`);
+  });
+});
+
 test("over 500 million years the plated skeleton spreads its crust by latitude as the Earth did through the Phanerozoic", () => {
-  const edges = Array.from({ length: 180 / BELT + 1 }, (_, at) => (at * BELT * Math.PI) / 180);
-  const middles = edges.slice(1).map((edge) => 90 - (edge * 180) / Math.PI + BELT / 2);
+  const belts = 180 / BELT;
+  const beltRows = BELT / ROW_DEGREES;
+  const middles = Array.from({ length: belts }, (_, belt) => 90 - BELT * belt - BELT / 2);
   const tropics = [8, 9];
   const wetBelts = [4, 13];
   const polar = [0, 1, 2, 15, 16, 17];
-  const north: Vector = { x: 0, y: 0, z: 1 };
   const windows: Record<keyof typeof PHANEROZOIC, number[]> = {
     tropics: [],
     wetBelts: [],
@@ -350,26 +391,24 @@ test("over 500 million years the plated skeleton spreads its crust by latitude a
   const per = PHANEROZOIC_WINDOW / BELT;
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     const states = Array.from({ length: SPAN / BELT + 1 }, (_, at) => {
-      const belts = new Array<number>(edges.length - 1).fill(0);
-      for (const { at: place, reach } of continentsOf(
-        seed,
-        at * BELT * MEGAYEAR,
-        EARTH_CONTINENTS,
-      )) {
-        const above = edges.map((edge) => lensOf(edge, reach, apart(place, north)));
-        belts.forEach((_, belt) => {
-          belts[belt] += above[belt + 1] - above[belt];
-        });
-      }
-      const whole = belts.reduce((sum, area) => sum + area, 0);
+      const { crust } = skeletonOf(PLATED, seed, at * BELT * MEGAYEAR);
+      assert.ok(crust !== null);
+      const areas = Array.from({ length: belts }, (_, belt) => {
+        let area = 0;
+        for (let row = ROWS - (belt + 1) * beltRows; row < ROWS - belt * beltRows; row++) {
+          area += crust[row] * ROW_WEIGHTS[row];
+        }
+        return area;
+      });
+      const whole = areas.reduce((sum, area) => sum + area, 0);
       const shareOf = (chosen: number[]) =>
-        chosen.reduce((sum, belt) => sum + belts[belt], 0) / whole;
+        chosen.reduce((sum, belt) => sum + areas[belt], 0) / whole;
       return {
         tropics: shareOf(tropics),
         wetBelts: shareOf(wetBelts),
         polar: shareOf(polar),
         latitude:
-          belts.reduce((sum, area, belt) => sum + area * Math.abs(middles[belt]), 0) / whole,
+          areas.reduce((sum, area, belt) => sum + area * Math.abs(middles[belt]), 0) / whole,
       };
     });
     for (let start = 0; start + per <= states.length; start += WINDOW_STEP / BELT) {

@@ -25,7 +25,7 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 
 - A sea lies by volume in the heights of its body (`relief.md`): the water outside the rock at 1048.7 kg/m³ (`POURED_DENSE`), the 1.4·10^21 kg (`EARTH_OCEAN`) the oceans of the Earth hold (Korenaga and others 2017) over the 1.335·10^18 m³ (`EARTH_BASINS`) of its basins in ETOPO1 (Eakins and Sharman 2010; derived here), fills the curve of heights from its deepest point up and covers the share below its level. The level is solved on the 51 heights of the curve, read straight between them.
 - The curve is that of the rock, with plates or a still lid as the walk finds it (`relief.md`). Each band takes its land from the skeleton of the body at the share left dry (`skeleton.md`), so the bands hold that share by area.
-- Every walked body, the Earths of the gate and of the solar runs among them, takes the skeleton of its own seed. The Earth given as data, the stub's and that of the tests that lay today's Earth, takes the land of each band from ETOPO1, scaled to its continents (`EARTH_BED`; the checks of `skeleton.md`).
+- Every walked body, the Earths of the gate and of the solar runs among them, takes the skeleton of its own seed. The Earth given as data, the stub's and that of the tests that lay today's Earth, lays the land of each row of ETOPO1 (`skeleton.md`) up to the first height over its dry share (`EARTH_BED`; E1).
 - The 2617 m (`EARTH_LAYER`) the ocean of the Earth makes over its surface, poured on the curve of the Earth, floods 0.7097 of it (`earthFlooded`; derived here), where ETOPO1 has 0.709 (E1).
 - In the walk a step pours its water only where it lies as a sea (S7, `laidOver`), so no sink reads a sea not laid (`carbon.md`, `weathering.md`).
 

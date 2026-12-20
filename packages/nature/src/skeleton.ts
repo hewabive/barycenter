@@ -1,9 +1,18 @@
 import { mixedOf } from "./architecture.ts";
-import { BANDS, PLACES, placeAt, remapped, SIZES } from "./grid.ts";
+import {
+  BANDS,
+  curvesGatheredBy,
+  gatheredBy,
+  ROW_CUTS,
+  ROW_DEGREES,
+  ROW_LINKS,
+  ROW_WEIGHTS,
+  ROWS,
+} from "./grid.ts";
 import { EARTH_CONTINENTS, HEIGHT_SHARES, heightsOf, type Laid, type Top } from "./heights.ts";
 import { cumulativeOf } from "./nebula.ts";
 import { EARTH_MASS, EARTH_RADIUS, YEAR } from "./physics.ts";
-import { type Bed, rockBedOf } from "./pour.ts";
+import { type Bed, earthFlooded, rockBedOf } from "./pour.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { putKey, recallOf, sealKey, startKey } from "./recall.ts";
@@ -20,8 +29,7 @@ const GIRDLE = [70 * DEGREE, 120 * DEGREE];
 const CORE_AWAY = [0, 20 * DEGREE];
 const TURN = Math.PI / 2;
 export const LOW_DEGREES = [0.174, 0.2025, 0.1205, 0.062];
-const BAND_ROWS = 3;
-const BAND_COLUMNS = 12;
+const ROW_COLUMNS = 2 * LOW_DEGREES.length + 1;
 const PROTO_MOST = 6;
 const PROTO_STEPS = 48;
 const SPREAD_PASSES = 32;
@@ -33,10 +41,27 @@ const LOW_KEY = 0x5c20;
 const SKELETON_SALT = 0x59f111f1;
 const NORTH: Vector = { x: 0, y: 0, z: 1 };
 const ACROSS: Vector = { x: 1, y: 0, z: 0 };
-export const EARTH_LAND_BANDS = [
-  0.483, 0.006, 0.029, 0.067, 0.194, 0.24, 0.23, 0.215, 0.242, 0.217, 0.239, 0.274, 0.354, 0.417,
-  0.428, 0.521, 0.591, 0.471,
+const EARTH_LAND_THOUSANDTHS = [
+  1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000,
+  1000, 1000, 999, 986, 964, 950, 922, 891, 864, 840, 806, 791, 772, 744, 712, 686, 644, 627, 604,
+  570, 553, 539, 526, 486, 412, 360, 324, 287, 260, 223, 163, 85, 33, 14, 9, 9, 5, 4, 2, 2, 1, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 7, 17, 16, 13, 11, 11, 17, 21, 18, 17, 18, 21, 24, 23, 24, 25, 24,
+  23, 29, 32, 32, 34, 33, 33, 35, 40, 41, 40, 43, 39, 37, 39, 40, 51, 68, 76, 78, 76, 75, 79, 80,
+  92, 111, 136, 147, 156, 167, 182, 194, 198, 202, 204, 206, 211, 215, 218, 220, 220, 219, 220, 227,
+  236, 241, 243, 245, 252, 253, 252, 251, 247, 240, 234, 234, 236, 239, 245, 241, 243, 241, 236,
+  231, 224, 219, 213, 207, 207, 202, 193, 191, 192, 199, 209, 210, 226, 236, 240, 243, 240, 239,
+  240, 241, 240, 244, 251, 262, 255, 242, 242, 239, 233, 220, 219, 229, 221, 213, 211, 208, 202,
+  204, 208, 220, 233, 230, 232, 241, 245, 251, 255, 253, 246, 244, 243, 237, 226, 216, 222, 226,
+  233, 245, 252, 257, 261, 263, 270, 282, 291, 298, 317, 307, 312, 315, 317, 327, 334, 346, 360,
+  362, 365, 366, 363, 363, 370, 388, 389, 394, 403, 408, 411, 413, 413, 424, 439, 448, 434, 426,
+  421, 413, 404, 403, 406, 423, 430, 416, 419, 426, 420, 421, 420, 420, 428, 441, 456, 461, 456,
+  457, 455, 465, 481, 482, 491, 500, 508, 511, 518, 527, 530, 547, 555, 561, 566, 567, 577, 593,
+  594, 604, 608, 607, 606, 589, 571, 560, 551, 541, 546, 547, 544, 533, 535, 546, 564, 581, 626,
+  655, 669, 689, 705, 708, 719, 732, 744, 765, 771, 784, 779, 770, 760, 741, 701, 673, 635, 572,
+  500, 465, 418, 392, 375, 339, 302, 250, 203, 237, 289, 262, 240, 227, 200, 204, 230, 244, 227,
+  245, 243, 235, 213, 185, 146, 108, 50, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
+export const EARTH_LAND_ROWS = EARTH_LAND_THOUSANDTHS.map((share) => share / 1000);
 
 export interface Continent {
   at: Vector;
@@ -262,65 +287,92 @@ function placesOf(seed: number, age: number): Vector[] {
   return away.map((at, place) => along(at, following[place], share));
 }
 
-export function lensOf(first: number, second: number, between: number): number {
-  if (first <= 0 || second <= 0) {
+interface Cap {
+  reach: number;
+  cos: number;
+  sin: number;
+  area: number;
+}
+
+function capAt(reach: number): Cap {
+  const cos = Real.cos(reach);
+  return { reach, cos, sin: Real.sin(reach), area: 2 * Math.PI * (1 - cos) };
+}
+
+function lensWith(first: Cap, second: Cap, between: number, cosine: number, sine: number): number {
+  if (first.reach <= 0 || second.reach <= 0) {
     return 0;
   }
-  const capOf = (reach: number) => 2 * Math.PI * (1 - Real.cos(reach));
-  if (between >= first + second) {
+  if (between >= first.reach + second.reach) {
     return 0;
   }
-  if (between + second <= first) {
-    return capOf(second);
+  if (between + second.reach <= first.reach) {
+    return second.area;
   }
-  if (between + first <= second) {
-    return capOf(first);
+  if (between + first.reach <= second.reach) {
+    return first.area;
   }
-  if (between >= 2 * Math.PI - first - second) {
-    return capOf(first) + capOf(second) - 4 * Math.PI;
+  if (between >= 2 * Math.PI - first.reach - second.reach) {
+    return first.area + second.area - 4 * Math.PI;
   }
-  const cosine = Real.cos(between);
-  const sine = Real.sin(between);
-  const [firstCos, firstSin] = [Real.cos(first), Real.sin(first)];
-  const [secondCos, secondSin] = [Real.cos(second), Real.sin(second)];
   const clamp = (value: number) => Math.max(-1, Math.min(1, value));
-  const firstHalf = Real.acos(clamp((secondCos - cosine * firstCos) / (sine * firstSin)));
-  const secondHalf = Real.acos(clamp((firstCos - cosine * secondCos) / (sine * secondSin)));
-  const corner = Real.acos(clamp((cosine - firstCos * secondCos) / (firstSin * secondSin)));
+  const firstHalf = Real.acos(clamp((second.cos - cosine * first.cos) / (sine * first.sin)));
+  const secondHalf = Real.acos(clamp((first.cos - cosine * second.cos) / (sine * second.sin)));
+  const corner = Real.acos(clamp((cosine - first.cos * second.cos) / (first.sin * second.sin)));
   return Math.max(
     0,
-    2 * Math.PI - 2 * firstCos * firstHalf - 2 * secondCos * secondHalf - 2 * corner,
+    2 * Math.PI - 2 * first.cos * firstHalf - 2 * second.cos * secondHalf - 2 * corner,
   );
 }
 
-const EDGES = Array.from(PLACES, (place) => Real.acos(-1 + (2 * place) / BANDS));
+export function lensOf(first: number, second: number, between: number): number {
+  return lensWith(capAt(first), capAt(second), between, Real.cos(between), Real.sin(between));
+}
 
-function coveredOf(continents: Continent[], pole: Vector, land: number): number[] {
-  const areas = Array.from(SIZES, (size) => (4 * Math.PI * size) / BANDS);
-  const covered = new Array<number>(BANDS).fill(0);
-  for (const { at, reach } of continents) {
-    const between = apart(at, pole);
-    const above = EDGES.map((edge) => lensOf(edge, reach, between));
-    for (let at = 0; at < BANDS; at++) {
-      covered[at] += Math.max(0, above[at] - above[at + 1]) / areas[at];
-    }
-  }
-  const whole = covered.reduce((sum, share, at) => sum + share * SIZES[at], 0) / BANDS;
+const ROW_EDGES = Array.from(ROW_CUTS, (_, cut) => capAt((ROWS - cut) * ROW_DEGREES * DEGREE));
+const ROW_AREAS = Array.from(ROW_WEIGHTS, (weight) => 4 * Math.PI * weight);
+
+function filledOf(covered: number[], land: number): number[] {
+  const whole = covered.reduce((sum, share, row) => sum + share * ROW_WEIGHTS[row], 0);
   if (whole <= 0) {
     return covered.map(() => land);
   }
   const crust = covered.map((share) => (share * land) / whole);
-  for (let round = 0; round < BANDS; round++) {
-    const over = crust.reduce((sum, share, at) => sum + Math.max(0, share - 1) * SIZES[at], 0);
+  for (let round = 0; round < ROWS; round++) {
+    const over = crust.reduce(
+      (sum, share, row) => sum + Math.max(0, share - 1) * ROW_WEIGHTS[row],
+      0,
+    );
     if (over <= 0) {
       break;
     }
-    const room = crust.reduce((sum, share, at) => sum + (share < 1 ? share * SIZES[at] : 0), 0);
-    for (let at = 0; at < BANDS; at++) {
-      crust[at] = crust[at] >= 1 ? 1 : crust[at] + (over * crust[at]) / room;
+    const room = crust.reduce(
+      (sum, share, row) => sum + (share < 1 ? share * ROW_WEIGHTS[row] : 0),
+      0,
+    );
+    const bare = crust.reduce((sum, share, row) => sum + (share < 1 ? ROW_WEIGHTS[row] : 0), 0);
+    for (let row = 0; row < ROWS; row++) {
+      crust[row] =
+        crust[row] >= 1 ? 1 : room > 0 ? crust[row] + (over * crust[row]) / room : over / bare;
     }
   }
   return crust;
+}
+
+function coveredOf(continents: Continent[], pole: Vector, land: number): number[] {
+  const covered = new Array<number>(ROWS).fill(0);
+  for (const { at, reach } of continents) {
+    const between = apart(at, pole);
+    const cap = capAt(reach);
+    const [cosine, sine] = [Real.cos(between), Real.sin(between)];
+    let above = lensWith(ROW_EDGES[0], cap, between, cosine, sine);
+    for (let row = 0; row < ROWS; row++) {
+      const next = lensWith(ROW_EDGES[row + 1], cap, between, cosine, sine);
+      covered[row] += Math.max(0, above - next) / ROW_AREAS[row];
+      above = next;
+    }
+  }
+  return filledOf(covered, land);
 }
 
 function platedAbove(crust: number[], land: number): number[][] {
@@ -405,8 +457,8 @@ export function lowOf(seed: number): (at: Vector) => number {
   return ({ x, y, z }) => lowAt(terms, x, y, z);
 }
 
-const RING = Array.from({ length: BAND_ROWS * BAND_COLUMNS }, (_, at) => {
-  const turn = (2 * Math.PI * (at + 0.5)) / (BAND_ROWS * BAND_COLUMNS);
+const RING = Array.from({ length: ROW_COLUMNS }, (_, at) => {
+  const turn = (2 * Math.PI * (at + 0.5)) / ROW_COLUMNS;
   return [Real.cos(turn), Real.sin(turn)];
 });
 
@@ -414,15 +466,13 @@ function lidMade(seed: number, pole: Vector): number[][] {
   const terms = termsOf(wavesOf(seed));
   const [first, second] = basisOf(pole);
   const rest = 1 - LOW_DEGREES.reduce((sum, share) => sum + share, 0);
-  const count = BAND_ROWS * BAND_COLUMNS;
-  const bands = Array.from({ length: BANDS }, (_, band) => {
+  const rows = Array.from({ length: ROWS }, (_, row) => {
+    const z = (ROW_CUTS[row] + ROW_CUTS[row + 1]) / 2;
+    const across = Math.sqrt(1 - z * z);
     let sum = 0;
     let squares = 0;
-    for (let at = 0; at < count; at++) {
-      const row = at % BAND_ROWS;
-      const z = -1 + (placeAt(band, (row + 0.5) / BAND_ROWS) * 2) / BANDS;
-      const across = Math.sqrt(1 - z * z);
-      const [cosine, sine] = [across * RING[at][0], across * RING[at][1]];
+    for (const [ringCos, ringSin] of RING) {
+      const [cosine, sine] = [across * ringCos, across * ringSin];
       const value = lowAt(
         terms,
         cosine * first.x + sine * second.x + z * pole.x,
@@ -432,21 +482,25 @@ function lidMade(seed: number, pole: Vector): number[][] {
       sum += value;
       squares += value * value;
     }
-    const mean = sum / count;
-    return { mean, deviation: Math.sqrt(Math.max(0, squares / count - mean * mean) + rest) };
+    const mean = sum / ROW_COLUMNS;
+    return {
+      mean,
+      deviation: Math.sqrt(Math.max(0, squares / ROW_COLUMNS - mean * mean) + rest),
+    };
   });
   const levels = Array.from(
     { length: PROTO_STEPS + 1 },
     (_, at) => PROTO_MOST - (2 * PROTO_MOST * at) / PROTO_STEPS,
   );
-  const shares = bands.map(({ mean, deviation }) => [
+  const rowShares = rows.map(({ mean, deviation }) => [
     0,
     ...levels.map((level) => cumulativeOf((mean - level) / deviation)),
     1,
   ]);
-  const whole = shares[0].map(
-    (_, at) => shares.reduce((sum, band, index) => sum + band[at] * SIZES[index], 0) / BANDS,
+  const whole = rowShares[0].map((_, at) =>
+    rowShares.reduce((sum, row, index) => sum + row[at] * ROW_WEIGHTS[index], 0),
   );
+  const shares = curvesGatheredBy(ROW_LINKS, rowShares);
   return shares.map((band) =>
     HEIGHT_SHARES.map((node) => {
       if (node <= 0) {
@@ -500,7 +554,13 @@ export function skeletonOf(laid: Laid, seed: number, age: number, pole: Vector =
     const land = Math.min(1, Math.max(0, laid.continents));
     const continents = continentsOf(seed, age, land);
     const crust = coveredOf(continents, axis, land);
-    return { top, heights, above: platedAbove(crust, land), crust, continents };
+    return {
+      top,
+      heights,
+      above: platedAbove(gatheredBy(ROW_LINKS, crust), land),
+      crust,
+      continents,
+    };
   }
   const above =
     top === "lid" ? lidAbove(seed, axis) : Array.from({ length: BANDS }, () => [...HEIGHT_SHARES]);
@@ -531,20 +591,27 @@ export function bedOf(
   }
   const land = Math.min(1, Math.max(0, EARTH_CONTINENTS));
   const crust = coveredOf(continentsOf(seed, age, land), axis, land);
-  return rockBedOf(mass, radius, true, piped, platedAbove(crust, land), made);
+  return rockBedOf(
+    mass,
+    radius,
+    true,
+    piped,
+    platedAbove(gatheredBy(ROW_LINKS, crust), land),
+    made,
+  );
 }
 
-const EARTH_LAND_MEAN =
-  EARTH_LAND_BANDS.reduce((sum, share) => sum + share, 0) / EARTH_LAND_BANDS.length;
+if (EARTH_LAND_ROWS.length !== ROWS) {
+  throw new RangeError("The land of the Earth must stand on the rows of the skeleton.");
+}
+
+const EARTH_SHORE = HEIGHT_SHARES.find((node) => node >= 1 - earthFlooded()) ?? 1;
 
 export const EARTH_BED: Bed = rockBedOf(
   EARTH_MASS,
   EARTH_RADIUS,
   true,
   0,
-  platedAbove(
-    remapped(EARTH_LAND_BANDS).map((share) => (share * EARTH_CONTINENTS) / EARTH_LAND_MEAN),
-    EARTH_CONTINENTS,
-  ),
+  platedAbove(gatheredBy(ROW_LINKS, filledOf(EARTH_LAND_ROWS, EARTH_SHORE)), EARTH_SHORE),
   [Number.NaN],
 );
