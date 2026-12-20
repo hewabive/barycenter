@@ -645,32 +645,39 @@ export function rowsHeldBy(seen: Seen): Set<string> {
   return held;
 }
 
-export function tallyOf(seeds: number[], layout: LaidFrom = "process"): Tally {
-  const tally: Tally = {
+export function emptyTally(): Tally {
+  return {
     ...Object.fromEntries(ROWS.map(({ id }) => [id, 0])),
     ...pairsEmpty(),
   };
+}
+
+export function countedInto(system: Sketch, seed: number, tally: Tally): void {
+  const cloud = cloudOf(seed);
+  const sighted = sightedOf(system);
+  pairsCount(system, tally, sighted);
+  const met = new Set<string>();
+  for (const body of system.bodies) {
+    const seen = seenOf(system, body, cloud, sighted);
+    const held = rowsHeldBy(seen);
+    if (held.has("stars")) {
+      metalsCount(seen, tally);
+    }
+    for (const id of held) {
+      const weighs = WEIGHTS.get(id);
+      tally[id] += weighs === undefined ? 1 : Math.round(WEIGHT_UNIT * weighs(seen));
+      met.add(id);
+    }
+  }
+  for (const row of SYSTEM_ROWS) {
+    tally[row.id] += row.with === null || met.has(row.with) ? 1 : 0;
+  }
+}
+
+export function tallyOf(seeds: number[], layout: LaidFrom = "process"): Tally {
+  const tally = emptyTally();
   for (const seed of seeds) {
-    const system = sketchSystem(seed, { star: null, layout });
-    const cloud = cloudOf(seed);
-    const sighted = sightedOf(system);
-    pairsCount(system, tally, sighted);
-    const met = new Set<string>();
-    for (const body of system.bodies) {
-      const seen = seenOf(system, body, cloud, sighted);
-      const held = rowsHeldBy(seen);
-      if (held.has("stars")) {
-        metalsCount(seen, tally);
-      }
-      for (const id of held) {
-        const weighs = WEIGHTS.get(id);
-        tally[id] += weighs === undefined ? 1 : Math.round(WEIGHT_UNIT * weighs(seen));
-        met.add(id);
-      }
-    }
-    for (const row of SYSTEM_ROWS) {
-      tally[row.id] += row.with === null || met.has(row.with) ? 1 : 0;
-    }
+    countedInto(sketchSystem(seed, { star: null, layout }), seed, tally);
   }
   return tally;
 }

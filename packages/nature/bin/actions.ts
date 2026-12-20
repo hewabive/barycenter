@@ -124,6 +124,8 @@ const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of boun
 const GATE_LINE = /^ {2}(moved|out of bounds): /;
 const SHEET = "packages/nature/bin/gate.ts";
 const DATA = "-data";
+const FLAWED = /^flawed: .*$/gm;
+const CENSUS = "census";
 const STOPPED = 130;
 const SECOND = 1000;
 
@@ -331,6 +333,15 @@ function comparedOf(made: string, path: string): string {
   }
   const other = lines.slice(1).filter((at) => one[at] !== two[at]).length;
   return `differs from here: its head ${one[0] === two[0] ? "kept" : "moved"}, ${other} other lines differ`;
+}
+
+function flawedLines(jobs: string, names: string[]): string[] {
+  return names.flatMap((name) => {
+    const path = join(jobs, name, "log.txt");
+    return existsSync(path)
+      ? [...readFileSync(path, "utf8").matchAll(FLAWED)].map(([line]) => `${name}: ${line}`)
+      : [];
+  });
 }
 
 function weighedLines(jobs: string): string[] {
@@ -879,6 +890,10 @@ try {
     ...gateLines(jobs, found),
     ...(accepted?.told ?? []),
     ...madeLines,
+    ...flawedLines(
+      jobs,
+      results.map(({ job }) => job.name).filter((one) => (SHARED.exec(one)?.[1] ?? one) === CENSUS),
+    ),
     ...weighedLines(jobs),
     ...(values.write && made.length > 0 ? ["made files written here"] : []),
     ...records,

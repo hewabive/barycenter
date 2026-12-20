@@ -1,5 +1,6 @@
 import type { LaidFrom } from "../src/index.ts";
 import { digestOf } from "./digest.ts";
+import { flawsSheet } from "./flaws.ts";
 import { pairsSheet } from "./pairs.ts";
 import { countOf, ROWS, type Tally } from "./rows.ts";
 import { metalsSheet } from "./targets.ts";
@@ -49,7 +50,7 @@ export function headOf(
   );
 }
 
-export function sheetOf(head: string, tally: Tally): string {
+export function sheetOf(head: string, tally: Tally, layout: LaidFrom): string {
   const lines = ROWS.map(({ id, of, says }) => {
     const base = of === null ? "" : `${countOf(of, tally)} \`${of}\``;
     return `| \`${id}\` | ${countOf(id, tally)} | ${base} | ${says} |`;
@@ -63,5 +64,6 @@ export function sheetOf(head: string, tally: Tally): string {
     "",
     ...metalsSheet(tally),
     ...pairsSheet(tally),
+    ...(layout === "process" ? flawsSheet(tally) : []),
   ].join("\n");
 }

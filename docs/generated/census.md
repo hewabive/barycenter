@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 4f03fbfeb4f386fb, by the rows of `packages/nature/census` 46067ba0a98e65e8: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 4f03fbfeb4f386fb, by the rows of `packages/nature/census` f7751329408c123c: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -194,3 +194,10 @@ S_bin as Moe and Kratter (2021) define it: the share of hosts with a companion o
 | 10 to 32 | half-axis | 51 | 29 | 34.53 | 0.84 ± 0.16 | 0.29 (0.19 to 0.48) |
 | 32 to 100 | sky | 34 | 27 | 25.56 | 1.06 ± 0.20 | 0.62 (0.39 to 0.85) |
 | 100 to 320 | sky | 27 | 21 | 21.14 | 0.99 ± 0.22 | 0.87 (0.65 to 1.09) |
+
+Flaws: solid bodies whose parts disagree with each other by `flawsOf`, the flaws `pnpm consistency` finds, in each system above at its own age and in the first 1 000 made again at 0.03 billion years. A flaw fails the census, naming its seed, body and flaw, and no sheet is written, so each count of flawed bodies here is 0.
+
+| Read at | Systems | Solid bodies | Flawed |
+| --- | ---: | ---: | ---: |
+| its own age | 1 500 | 20 241 | 0 |
+| 0.03 billion years | 1 000 | 13 357 | 0 |

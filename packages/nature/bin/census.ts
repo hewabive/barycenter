@@ -2,7 +2,9 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { summed, type Tally, tallyOf } from "../census/rows.ts";
+import { type Counted, countedAll, countedOf } from "../census/counted.ts";
+import { flawedOf } from "../census/flaws.ts";
+import { summed, type Tally } from "../census/rows.ts";
 import {
   type Chosen,
   headOf,
@@ -79,7 +81,7 @@ function print(line: string): void {
   process.stdout.write(`${line}\n`);
 }
 
-function hire(part: number, parts: number, layout: LaidFrom): Promise<Tally> {
+function hire(part: number, parts: number, layout: LaidFrom): Promise<Counted> {
   const told = [
     "--set",
     set,
@@ -103,7 +105,7 @@ function hire(part: number, parts: number, layout: LaidFrom): Promise<Tally> {
     child.on("error", reject);
     child.on("close", (code) => {
       if (code === 0) {
-        resolve(JSON.parse(String(Buffer.concat(chunks))) as Tally);
+        resolve(JSON.parse(String(Buffer.concat(chunks))) as Counted);
       } else {
         reject(new Error(`The worker on part ${part} stopped with code ${code}.`));
       }
@@ -113,14 +115,28 @@ function hire(part: number, parts: number, layout: LaidFrom): Promise<Tally> {
 
 async function counted(layout: LaidFrom, { at, of }: Share): Promise<Tally> {
   const waiting = Array.from({ length: PARTS }, (_, part) => at + of * part);
-  const tallies: Tally[] = [];
+  const parts: Counted[] = [];
   const work = async () => {
     for (let part = waiting.shift(); part !== undefined; part = waiting.shift()) {
-      tallies.push(await hire(part, of * PARTS, layout));
+      parts.push(await hire(part, of * PARTS, layout));
     }
   };
   await Promise.all(Array.from({ length: jobs }, work));
-  return summed(tallies);
+  const { tally, flaws } = countedAll(parts);
+  unflawed(tally, flaws);
+  return tally;
+}
+
+function unflawed(tally: Tally, flaws: string[]): void {
+  for (const flaw of flaws) {
+    print(`flawed: ${flaw}`);
+  }
+  const flawed = flawedOf(tally);
+  if (flaws.length > 0 || flawed > 0) {
+    throw new Error(
+      `${flawed} readings of solid bodies are flawed, each flaw named above by its seed and body; nothing is written.`,
+    );
+  }
 }
 
 function check(head: string, layout: LaidFrom): void {
@@ -192,7 +208,8 @@ async function make(head: string, layout: LaidFrom): Promise<void> {
     values.from === undefined
       ? await counted(layout, WHOLE)
       : composedOf(head, pathOf(values.from));
-  const page = pageOf(head, tally);
+  unflawed(tally, []);
+  const page = pageOf(head, tally, layout);
   if (values.print) {
     process.stdout.write(page);
     return;
@@ -209,14 +226,16 @@ if (values.part !== undefined) {
   const layout = laidFrom;
   const part = Number(values.part);
   const parts = Number(values.parts);
-  const seeds = seedsOf(set, systems).filter((_, at) => at % parts === part);
-  const tallies = seeds.map((seed) =>
+  const placed = seedsOf(set, systems).flatMap((seed, at) =>
+    at % parts === part ? [{ seed, at }] : [],
+  );
+  const each = placed.map(({ seed, at }) =>
     bounded(
       `sketchSystem(${seed}, { star: null, layout: "${layout}" }) counted by pnpm census`,
-      () => tallyOf([seed], layout),
+      () => countedOf(seed, at, layout),
     ),
   );
-  process.stdout.write(JSON.stringify(summed(tallies)));
+  process.stdout.write(JSON.stringify(countedAll(each)));
 } else {
   const heads = layouts.map((layout) => headOf(sourceNow(), set, systems, layout));
   if (values.check) {

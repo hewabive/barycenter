@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { digestOf } from "../census/digest.ts";
+import { flawedKey, flawsEmpty, flawsSheet, solidKey, systemsKey } from "../census/flaws.ts";
 import { pairsSheet } from "../census/pairs.ts";
 import {
   BODY_ROWS,
@@ -202,7 +203,7 @@ test("the sheet says what it was made from and each number with what it is of", 
   assert.deepEqual(seedsOf("document", 3), [13, 7932, 15851]);
   const head = headOf({ code: "ab", rows: "cd" }, "first", 1500, "process");
   const tally = Object.fromEntries(ROWS.map(({ id }) => [id, id === "bodies" ? 12345 : 7]));
-  const lines = sheetOf(head, tally).split("\n");
+  const lines = sheetOf(head, tally, "empirical").split("\n");
   assert.equal(lines[0], head);
   assert.match(
     head,
@@ -215,6 +216,18 @@ test("the sheet says what it was made from and each number with what it is of", 
     lines.length,
     ROWS.length + 5 + metalsSheet(tally).length + pairsSheet(tally).length,
   );
+  const flawed = {
+    ...tally,
+    ...flawsEmpty(),
+    [systemsKey("own")]: 1500,
+    [solidKey("own")]: 20241,
+    [systemsKey("young")]: 1000,
+  };
+  const laid = sheetOf(head, flawed, "process").split("\n");
+  assert.equal(laid.length, lines.length + flawsSheet(flawed).length);
+  assert.ok(laid.includes("| its own age | 1 500 | 20 241 | 0 |"));
+  assert.ok(laid.includes("| 0.03 billion years | 1 000 | 0 | 0 |"));
+  assert.equal(flawed[flawedKey("young")], 0);
 });
 
 test("the metals of the stars of a census have the mean, the median and the spread of the stars counted", () => {
