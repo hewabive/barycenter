@@ -71,7 +71,15 @@ export {
   STANDARD_GRAVITY,
 } from "./flight.ts";
 export { activeRossby, FLARE_ENERGIES, type Glare, glareOf, xrayShare } from "./glare.ts";
-export { BANDS } from "./grid.ts";
+export {
+  CUTS,
+  coveredShare,
+  MIDDLES,
+  type Profile,
+  profileAt,
+  WEIGHTS,
+  WIDTHS,
+} from "./grid.ts";
 export {
   type Berth,
   type Crust,

@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  BANDS,
   type Body,
   createRandom,
   GIGAYEAR,
   JUPITER_MASS,
   kindled,
+  MIDDLES,
   type Physics,
+  profileAt,
   SUN_MASS,
   surveySystem,
+  WEIGHTS,
 } from "@barycenter/nature";
 import { examplesOf } from "../../nature/test/examples.ts";
 import {
@@ -135,7 +137,7 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     const share = `${label}: ${capped.share}`;
     assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) - 1e-4 && capped.share < 0.2, share);
     const { winter } = body.physics;
-    assert.ok(winter !== undefined && winter.lands.length === BANDS, label);
+    assert.ok(winter !== undefined && winter.lands.length === WEIGHTS.length, label);
     const lasting = rimeOf({ ...body.physics, winter: { ...winter, sea: [], land: [] } }).share;
     const ice = body.physics.bands?.ice ?? 1;
     assert.ok(Math.abs(lasting - ice) < 1e-4, `${label}: ${lasting} against ${ice}`);
@@ -157,7 +159,12 @@ test("a sea of nitrogen is drawn over the bands it floods, in their lowest groun
       ({ gas, phase }) => gas === "nitrogen" && phase === "liquid",
     );
     assert.ok(sea !== undefined && store !== undefined, label);
-    const mean = sea.shares.reduce((sum, share) => sum + share, 0) / sea.shares.length;
+    assert.equal(body.physics.bands?.stores[sea.store], store, label);
+    const mean = WEIGHTS.reduce(
+      (sum, weight, band) =>
+        sum + weight * profileAt(body.physics, MIDDLES[band]).stores[sea.store],
+      0,
+    );
     assert.ok(Math.abs(mean - store.cover) < 1e-4, `${label}: ${mean} against ${store.cover}`);
     const depths = depthsOf(body, 17);
     assert.ok(

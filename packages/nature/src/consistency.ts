@@ -1,5 +1,5 @@
-import { coveredShare, spannedShare } from "./bands.ts";
-import { BANDS, SIZES } from "./grid.ts";
+import { spannedShare } from "./bands.ts";
+import { BANDS, coveredShare, SIZES } from "./grid.ts";
 import { warmthOf } from "./heat.ts";
 import { wrapped } from "./interior.ts";
 import {

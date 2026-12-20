@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CUTS, WEIGHTS } from "../src/grid.ts";
+import { BANDS, CUTS, WEIGHTS } from "../src/grid.ts";
 import {
-  BANDS,
   CONTINENT_RATIO,
   CONTINENTS,
   type Continent,

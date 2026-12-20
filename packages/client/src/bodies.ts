@@ -1,5 +1,4 @@
 import {
-  BANDS,
   type Body,
   createRandom,
   floodedOf,
@@ -20,6 +19,7 @@ import {
   CubeTexture,
   type Data3DTexture,
   DataTexture,
+  DataUtils,
   DoubleSide,
   Float32BufferAttribute,
   Group,
@@ -38,6 +38,7 @@ import {
   Quaternion,
   RedFormat,
   RepeatWrapping,
+  RGBAFormat,
   RingGeometry,
   Scene,
   ShaderMaterial,
@@ -64,8 +65,10 @@ import {
   type Hoop,
   holeOf,
   hoopOf,
+  type Layer,
   layersOf,
-  type Rime,
+  PROFILE_TEXELS,
+  profileOf,
   rimeOf,
   SHADOW,
   SUN_CELLS,
@@ -412,16 +415,15 @@ function gritOf(body: Body, hoop: Hoop): DataTexture {
   return grit;
 }
 
-function wintersOf(rime: Rime): DataTexture {
-  const data = new Uint8Array(rime.winter.length * 4);
-  rime.winter.forEach(([sea, land], band) => {
-    data.set([255 * sea, 255 * land, 0, 255], band * 4);
-  });
-  const winters = new DataTexture(data, rime.winter.length, 1);
-  winters.minFilter = LinearFilter;
-  winters.magFilter = LinearFilter;
-  winters.needsUpdate = true;
-  return winters;
+function profileTextureOf(body: Body, layers: Layer[]): DataTexture {
+  const data = Uint16Array.from(profileOf(body.physics, layers), (value) =>
+    DataUtils.toHalfFloat(value),
+  );
+  const profile = new DataTexture(data, PROFILE_TEXELS, 2, RGBAFormat, HalfFloatType);
+  profile.minFilter = LinearFilter;
+  profile.magFilter = LinearFilter;
+  profile.needsUpdate = true;
+  return profile;
 }
 
 function stormsOf(body: Body, giant: Giant, bands: Band[]): Storm[] {
@@ -985,7 +987,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       skin?.snowy ?? 0,
       wet ? 1 : 0,
     );
-    const winters = skin === null ? null : wintersOf(rime);
+    const profile = skin === null ? null : profileTextureOf(body, layers);
     const toward = new Vector3(0, 1, 0);
     const beam = new Color(0, 0, 0);
     const gleam = new Color(0, 0, 0);
@@ -1053,18 +1055,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 (_, at) => new Vector4(...(layers[at]?.spans ?? spansOf([]))),
               ),
             },
-            layerShares: {
-              value: Array.from(
-                { length: BANDS },
-                (_, band) =>
-                  new Vector4(
-                    ...Array.from(
-                      { length: LAYER_ROOM },
-                      (__, at) => layers[at]?.shares[band] ?? 0,
-                    ),
-                  ),
-              ),
-            },
             depths: {
               value: layers.some((layer) => layer.liquid)
                 ? depthsOf(body, DEPTH_ROOM)
@@ -1078,7 +1068,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             },
             held: { value: new Vector4(...rime.sea) },
             snowed: { value: new Vector4(...rime.land) },
-            winters: { value: winters },
+            profile: { value: profile },
             thaw: { value: new Vector2(...rime.thaw) },
             toward: { value: toward },
             marks: {
@@ -1351,7 +1341,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         release();
         grit?.dispose();
         bands?.dispose();
-        winters?.dispose();
+        profile?.dispose();
         for (const part of parts) {
           part.material.dispose();
           if (part.geometry !== ball) {

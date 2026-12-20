@@ -1,4 +1,4 @@
-import { BANDS, ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
+import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
@@ -742,14 +742,13 @@ uniform float frosted;
 uniform float seaLevel;
 uniform vec4 layers[${LAYER_ROOM}];
 uniform vec4 layerTones[${LAYER_ROOM}];
-uniform vec4 layerShares[${BANDS}];
 uniform float depths[${DEPTH_ROOM}];
 uniform vec4 marks;
 uniform vec2 deck;
 uniform float relish;
 uniform vec4 held;
 uniform vec4 snowed;
-uniform sampler2D winters;
+uniform sampler2D profile;
 uniform vec2 thaw;
 uniform vec3 toward;
 
@@ -769,11 +768,12 @@ const SOLID = `
   float iced = 0.0;
   float cold = 0.0;
   float line = dot(at, toward);
+  float northward = asin(clamp(line, -1.0, 1.0)) * ${real(1 / Math.PI)} + 0.5;
   if (clime.x > 0.0) {
     float chill = clime.y * max(rise, 0.0) + ${real(ICE_JITTER)} * other;
     vec2 seasonal = vec2(0.0);
     if (line <= thaw.x || line >= thaw.y) {
-      vec2 winter = texture2D(winters, vec2(0.5 * line + 0.5, 0.5)).rg;
+      vec2 winter = texture2D(profile, vec2(northward, 0.25)).rg;
       vec2 dapple = clamp(
         vec2(
           ${real(SEA_DAPPLE[0])} + ${real(SEA_DAPPLE[1])} * smoothstep(0.0, 0.22, -height),
@@ -798,14 +798,11 @@ const SOLID = `
   water = mix(water, palette[6] * 0.9, iced * 0.9);
   wet = clime.w * (1.0 - smoothstep(-edge, edge, height));
   albedo = mix(land, water, wet);
-  float slot = clamp((0.5 * line + 0.5) * ${real(BANDS)} - 0.5, 0.0, ${real(BANDS - 1)});
-  int below = int(floor(slot));
-  vec4 shares = mix(layerShares[below], layerShares[min(below + 1, ${BANDS - 1})], slot - float(below));
   for (int index = 0; index < ${LAYER_ROOM}; index++) {
     vec4 tone = layerTones[index];
     float laid = smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(layers[index], line) + ${real(ICE_JITTER)} * other);
     if (tone.a > 0.5) {
-      float share = shares[index];
+      float share = texture2D(profile, vec2(northward, 0.75))[index];
       float place = share * ${real(DEPTH_ROOM - 1)};
       int step = min(int(place), ${DEPTH_ROOM - 2});
       float level = mix(depths[step], depths[step + 1], place - float(step));

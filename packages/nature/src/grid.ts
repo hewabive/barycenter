@@ -1,3 +1,5 @@
+import type { Physics } from "./types.ts";
+
 export const BANDS = 18;
 export const MEAN_WIDTH = 2 / BANDS;
 export const PLACES = Float64Array.from({ length: BANDS + 1 }, (_, cut) => cut);
@@ -37,6 +39,42 @@ export function lineAt(values: ArrayLike<number>, line: number): number {
   const from = placeAt(band, 0.5);
   const part = (place - from) / (placeAt(band + 1, 0.5) - from);
   return values[band] + part * (values[band + 1] - values[band]);
+}
+
+export function coveredShare(spans: number[], band: number): number {
+  const from = CUTS[band];
+  const width = WIDTHS[band];
+  let share = 0;
+  for (let at = 0; at + 1 < spans.length; at += 2) {
+    share += Math.max(0, Math.min(from + width, spans[at + 1]) - Math.max(from, spans[at]));
+  }
+  return share / width;
+}
+
+export interface Profile {
+  frozen: number;
+  snowed: number;
+  stores: number[];
+}
+
+function shareAt(values: ArrayLike<number> | undefined, line: number): number {
+  return values === undefined || values.length !== BANDS
+    ? 0
+    : Math.min(1, Math.max(0, lineAt(values, line)));
+}
+
+export function profileAt(physics: Physics, line: number): Profile {
+  const { winter, bands } = physics;
+  return {
+    frozen: shareAt(winter?.sea, line),
+    snowed: shareAt(winter?.land, line),
+    stores: (bands?.stores ?? []).map(({ spans }) =>
+      shareAt(
+        Array.from(SIZES, (_, band) => coveredShare(spans, band)),
+        line,
+      ),
+    ),
+  };
 }
 
 export function remapped(values: readonly number[]): number[] {

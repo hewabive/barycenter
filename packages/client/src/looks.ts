@@ -1,7 +1,7 @@
 import {
   aliveOf,
-  BANDS,
   type Body,
+  coveredShare,
   createRandom,
   densityOf,
   EARTH_MASS,
@@ -12,9 +12,11 @@ import {
   groundFlat,
   HOUR,
   holeRadius,
+  MIDDLES,
   moltenOf,
   openOf,
   type Physics,
+  profileAt,
   ROCK_MELT,
   roughOf,
   type Shown,
@@ -28,6 +30,7 @@ import {
   shownLight,
   starSize,
   turnover,
+  WEIGHTS,
   wrapped,
 } from "@barycenter/nature";
 import { Color } from "three";
@@ -917,7 +920,7 @@ export type Spans = [from: number, to: number, from: number, to: number];
 export interface Layer {
   gas: Gas;
   spans: Spans;
-  shares: number[];
+  store: number;
   tone: number;
   liquid: boolean;
   cover: number;
@@ -947,18 +950,6 @@ const LAID_ORDER: Gas[] = [
   "hydrogen",
 ];
 
-function bandSharesOf(spans: number[]): number[] {
-  const width = 2 / BANDS;
-  return Array.from({ length: BANDS }, (_, band) => {
-    const from = -1 + band * width;
-    let covered = 0;
-    for (let at = 0; at + 1 < spans.length; at += 2) {
-      covered += Math.max(0, Math.min(from + width, spans[at + 1]) - Math.max(from, spans[at]));
-    }
-    return covered / width;
-  });
-}
-
 export function depthsOf(body: Body, count: number): number[] {
   const heights = scatter(DEPTH_SAMPLES, createRandom(body.seed + 73))
     .map((at) => elevationAt(body.seed, body.relief, at) - (body.relief.sea ?? 0))
@@ -972,14 +963,15 @@ export function depthsOf(body: Body, count: number): number[] {
 export function layersOf(physics: Physics, room: number): Layer[] {
   const stores = physics.bands === undefined || wrapped(physics) ? [] : physics.bands.stores;
   return stores
-    .filter((store) => store.phase !== "clathrate" && store.cover > 0 && store.spans.length > 1)
-    .sort((one, other) => other.cover - one.cover)
+    .map((store, at) => ({ store, at }))
+    .filter(({ store }) => store.phase !== "clathrate" && store.cover > 0 && store.spans.length > 1)
+    .sort((one, other) => other.store.cover - one.store.cover)
     .slice(0, room)
-    .sort((one, other) => LAID_ORDER.indexOf(one.gas) - LAID_ORDER.indexOf(other.gas))
-    .map((store) => ({
+    .sort((one, other) => LAID_ORDER.indexOf(one.store.gas) - LAID_ORDER.indexOf(other.store.gas))
+    .map(({ store, at }) => ({
       gas: store.gas,
       spans: spansOf(store.spans),
-      shares: bandSharesOf(store.spans),
+      store: at,
       tone: LAID_TONES[store.gas][store.phase === "liquid" ? 1 : 0],
       liquid: store.phase === "liquid",
       cover: store.cover,
@@ -997,7 +989,6 @@ export interface Rime {
 }
 
 function thawOf(winter: [number, number][]): [from: number, to: number] {
-  const middle = (band: number) => -1 + ((band + 0.5) * 2) / BANDS;
   let best: [number, number] = [0, -1];
   let start = -1;
   const seasonal = (share: number) => share > 0 && share < 1;
@@ -1014,7 +1005,10 @@ function thawOf(winter: [number, number][]): [from: number, to: number] {
   if (best[1] < best[0]) {
     return [0, 0];
   }
-  return [best[0] === 0 ? -2 : middle(best[0]), best[1] === BANDS - 1 ? 2 : middle(best[1])];
+  return [
+    best[0] === 0 ? -2 : MIDDLES[best[0]],
+    best[1] === winter.length - 1 ? 2 : MIDDLES[best[1]],
+  ];
 }
 
 export function spansOf(edges: number[]): Spans {
@@ -1037,31 +1031,22 @@ export function rimeOf(physics: Physics): Rime {
   const land = bands?.snow ?? [];
   const seaWinter = flooded === 0 ? [] : (winter?.sea ?? []);
   const landWinter = flooded === 1 ? [] : (winter?.land ?? []);
-  const width = 2 / BANDS;
-  const insideOf = (spans: number[], band: number) => {
-    const from = -1 + band * width;
-    let inside = 0;
-    for (let at = 0; at + 1 < spans.length; at += 2) {
-      inside += Math.max(0, Math.min(from + width, spans[at + 1]) - Math.max(from, spans[at]));
-    }
-    return inside / width;
-  };
   const coveredIn = (spans: number[], shares: number[], band: number) => {
-    const inside = insideOf(spans, band);
+    const inside = coveredShare(spans, band);
     const share = shares[band] ?? 0;
     return inside + (1 - inside) * (share < 1 ? share : 0);
   };
   const landIn = (band: number) => winter?.lands[band] ?? 1 - flooded;
-  const shares = Array.from({ length: BANDS }, (_, band): [number, number] => [
+  const shares = Array.from(WEIGHTS, (_, band): [number, number] => [
     seaWinter[band] ?? 0,
     landWinter[band] ?? 0,
   ]);
   let afloat = 0;
   let ashore = 0;
-  for (let band = 0; band < BANDS; band++) {
-    afloat += ((1 - landIn(band)) * coveredIn(sea, seaWinter, band)) / BANDS;
-    ashore += (landIn(band) * coveredIn(land, landWinter, band)) / BANDS;
-  }
+  WEIGHTS.forEach((weight, band) => {
+    afloat += weight * (1 - landIn(band)) * coveredIn(sea, seaWinter, band);
+    ashore += weight * landIn(band) * coveredIn(land, landWinter, band);
+  });
   return {
     sea: spansOf(sea),
     land: spansOf(land),
@@ -1071,6 +1056,29 @@ export function rimeOf(physics: Physics): Rime {
     afloat,
     share: afloat + ashore,
   };
+}
+
+export const PROFILE_TEXELS = 720;
+const CHANNELS = 4;
+
+export function profileOf(physics: Physics, layers: Layer[]): number[] {
+  const flooded = floodedOf(physics);
+  const read = Array.from({ length: PROFILE_TEXELS }, (_, texel) =>
+    profileAt(physics, Math.sin(Math.PI * ((texel + 0.5) / PROFILE_TEXELS - 0.5))),
+  );
+  return [
+    ...read.flatMap(({ frozen, snowed }) => [
+      flooded === 0 ? 0 : frozen,
+      flooded === 1 ? 0 : snowed,
+      0,
+      1,
+    ]),
+    ...read.flatMap(({ stores }) =>
+      Array.from({ length: CHANNELS }, (_, at) =>
+        layers[at] === undefined ? 0 : stores[layers[at].store],
+      ),
+    ),
+  ];
 }
 
 function skinShares(physics: Physics) {

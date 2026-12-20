@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  coveredShare,
   type Decking,
   deckingOf,
   deckOf,
@@ -15,7 +14,7 @@ import {
   spreadBands,
   zonedClimate,
 } from "../src/bands.ts";
-import { BANDS, CUTS, MIDDLES, WEIGHTS } from "../src/grid.ts";
+import { BANDS, CUTS, coveredShare, MIDDLES, profileAt, WEIGHTS } from "../src/grid.ts";
 import { sketchSystem } from "../src/index.ts";
 import { rockHeatAt, solidOf } from "../src/interior.ts";
 import { heldBy, mantleOf } from "../src/oxygen.ts";
@@ -45,6 +44,7 @@ import {
 import { type Bed, rockBedOf } from "../src/pour.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
+import type { Physics } from "../src/types.ts";
 import { activityOf, freezingOf, iceVaporOf, waterBoiling, waterVapor } from "../src/vapor.ts";
 import {
   type Course,
@@ -138,6 +138,32 @@ const earth = (asked: Earthly = {}, before: Frost | null = null) => {
 };
 
 const degrees = (sine: number) => Math.asin(sine) / DEGREE;
+
+test("a band field is read straight between the middles of the bands and carried past the end ones, a share held within 0 and 1", () => {
+  const sea = Array.from(MIDDLES, (line) => 0.5 + 0.4 * line);
+  const land = Array.from(MIDDLES, (_, band) =>
+    band === BANDS - 1 ? 0.9 : band === BANDS - 2 ? 0.5 : 0,
+  );
+  const spans = [0.5, 1];
+  const physics = {
+    winter: { sea, land },
+    bands: { stores: [{ gas: "nitrogen", phase: "liquid", column: 1, cover: 0.25, spans }] },
+  } as unknown as Physics;
+  for (const line of [-1, -0.97, ...MIDDLES, CUTS[5], 0.3, 1]) {
+    const { frozen } = profileAt(physics, line);
+    assert.ok(Math.abs(frozen - (0.5 + 0.4 * line)) < 1e-12, `${line}: ${frozen}`);
+  }
+  MIDDLES.forEach((line, band) => {
+    const { snowed, stores } = profileAt(physics, line);
+    assert.ok(Math.abs(snowed - land[band]) < 1e-12, `${band}: ${snowed}`);
+    assert.ok(Math.abs(stores[0] - coveredShare(spans, band)) < 1e-12, `${band}: ${stores}`);
+  });
+  assert.ok(Math.abs(profileAt(physics, CUTS[BANDS - 1]).snowed - 0.7) < 1e-12);
+  const pole = profileAt(physics, 1);
+  assert.ok(Math.abs(pole.frozen - 0.9) < 1e-12, `${pole.frozen}`);
+  assert.deepEqual([pole.snowed, pole.stores], [1, [1]]);
+  assert.deepEqual(profileAt({} as Physics, 0), { frozen: 0, snowed: 0, stores: [] });
+});
 
 test("the Earth comes out in bands as the reanalysis has it, with its ice within 6 of 72 degrees", () => {
   const { climate, bands, profile, rain } = earth({ rained: true });

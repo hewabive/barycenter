@@ -2,6 +2,7 @@ import { toDigits } from "./digits.ts";
 import {
   BANDS,
   CUTS,
+  coveredShare,
   faceAt,
   lineAt,
   MEAN_WIDTH,
@@ -1833,16 +1834,6 @@ function spansBelow(values: number[]): number[] {
     found.push(1);
   }
   return found;
-}
-
-export function coveredShare(spans: number[], band: number): number {
-  const from = CUTS[band];
-  const width = WIDTHS[band];
-  let share = 0;
-  for (let at = 0; at + 1 < spans.length; at += 2) {
-    share += Math.max(0, Math.min(from + width, spans[at + 1]) - Math.max(from, spans[at]));
-  }
-  return share / width;
 }
 
 export function spannedShare(spans: number[]): number {

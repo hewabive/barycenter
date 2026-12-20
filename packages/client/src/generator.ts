@@ -3,9 +3,9 @@ import "./generator.css";
 import {
   ASTRONOMICAL_UNIT,
   aliveOf,
-  BANDS,
   type Body,
   balanceHeat,
+  CUTS,
   classOf,
   climateSharesOf,
   cloudsOf,
@@ -75,6 +75,8 @@ import {
   turnover,
   type Ultraviolet,
   type Warmth,
+  WEIGHTS,
+  WIDTHS,
   type Wreck,
   warmthOf,
   withinOf,
@@ -425,16 +427,20 @@ const rainFacts = (physics: Physics): Fact[] => {
     return [];
   }
   const yearly = (values: number[]) =>
-    (values.reduce((sum, value) => sum + value, 0) * YEAR) / 1000 / values.length;
+    (values.reduce((sum, value, band) => sum + value * WEIGHTS[band], 0) * YEAR) / 1000;
   const fall = yearly(rain.fall);
   if (!(fall > 0)) {
     return [["Rain", "none"]];
   }
   const land = 1 - bands.flooded;
-  const landed = rain.land.reduce((sum, share) => sum + share, 0);
+  const landed = rain.land.reduce((sum, share, band) => sum + share * WEIGHTS[band], 0);
   const drained =
     landed > 0
-      ? (rain.land.reduce((sum, share, band) => sum + share * rain.runoff[band], 0) * YEAR) /
+      ? (rain.land.reduce(
+          (sum, share, band) => sum + share * WEIGHTS[band] * rain.runoff[band],
+          0,
+        ) *
+          YEAR) /
         1000 /
         landed
       : 0;
@@ -454,10 +460,18 @@ const rainFacts = (physics: Physics): Fact[] => {
     ...(land > 0 ? [["Climates of its land", climates.join(" · ")] satisfies Fact] : []),
   ];
 };
-const gatheredOf = (spans: number[], gap: number) => {
+const widthAt = (line: number) => {
+  let band = 0;
+  while (band < WIDTHS.length - 1 && CUTS[band + 1] <= line) {
+    band++;
+  }
+  return WIDTHS[band];
+};
+const gatheredOf = (spans: number[]) => {
   const gathered: number[] = [];
   for (let at = 0; at + 1 < spans.length; at += 2) {
-    if (gathered.length > 0 && spans[at] - gathered[gathered.length - 1] < gap) {
+    const last = gathered[gathered.length - 1];
+    if (gathered.length > 0 && spans[at] - last < widthAt(last)) {
       gathered[gathered.length - 1] = spans[at + 1];
     } else {
       gathered.push(spans[at], spans[at + 1]);
@@ -480,7 +494,7 @@ const storeFacts = (physics: Physics): Fact[] => {
     if (store.phase === "clathrate") {
       return [`${named} in clathrate`, `held in the ground · ${weight}`];
     }
-    const gathered = gatheredOf(store.spans, 2 / BANDS);
+    const gathered = gatheredOf(store.spans);
     const low = widthOf(gathered) - widthOf(store.spans) > 1e-3 ? ", in its lowest ground" : "";
     const where = spannedOf(gathered, bands.facing);
     return [
