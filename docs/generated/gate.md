@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` c16aeac25b43db6c and `packages/nature/gate/rows.ts` 98f7a38835e54250, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` aa419a18ea00e84e and `packages/nature/gate/rows.ts` 22eee982a0b5172d, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -57,7 +57,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.005 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.005 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.005 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
-| TRAPPIST-1 f 0.005 | sea world | 286.3 | 4.28 | 0.9 | 3.36 | 0 | 0.0256 | 0.616 | 0 | 0.0000172 |  |
+| TRAPPIST-1 f 0.005 | sea world | 287.2 | 4.62 | 0.945 | 3.43 | 0.223 | 0.0286 | 0.617 | 0 | 0 |  |
 | LHS 3844 b 0.01 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.01 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
 | TOI-1468 b 0.01 | barren world | 393.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
@@ -79,7 +79,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 3929 b 0.02 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
 | GJ 357 b 0.02 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.02 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
-| LTT 1445 A b 0.02 | veiled world | 505.4 | 23.4 | 0.00764 | 0.731 | 22.7 | 0 | 0 | 0 | 0 | air at most 23.4 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
+| LTT 1445 A b 0.02 | veiled world | 484.9 | 26.1 | 0.00167 | 0.4 | 25.7 | 0 | 0 | 0 | 0 | air at most 26.1 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
 | LHS 1140 c 0.02 | barren world | 246 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 11.1 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
 | TRAPPIST-1 b 0.02 | barren world | 234 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.02 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
@@ -111,15 +111,15 @@ A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | free 0.97 oceans | veiled world | 556.2 | 34.6 | 0.33 | 34.3 | 0 | 0 | 0 | 0 | 0 | oxygen at most 0.0002 bar (Venus as measured, reached from at least one of the 0.07 to 3.3 oceans kept from the core that Krissansen-Totton and others 2021 reach it from, under the 10^15 kg of oxygen, about 0.2 mbar, of their Venus, 0.483 kept here) |
-| free 1.74 oceans | veiled world | 612.8 | 79.7 | 0.57 | 59.1 | 20 | 0 | 0 | 0 | 0 | oxygen at most 20 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.866 kept here) |
-| free 2 oceans | veiled world | 647.7 | 102 | 0.641 | 66.4 | 35.2 | 0 | 0 | 0 | 0 | oxygen at most 35.2 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.995 kept here) |
-| free 2.5 oceans | veiled world | 705.6 | 145 | 0.785 | 81.1 | 63.5 | 0 | 0 | 0 | 0 | oxygen at most 63.5 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.24 kept here) |
-| free 3 oceans | veiled world | 740.9 | 188 | 0.93 | 96.1 | 91.1 | 0 | 0 | 0 | 0 | oxygen at most 91.1 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.49 kept here) |
-| free 3.36 oceans | veiled world | 742.5 | 220 | 1.04 | 107 | 112 | 0 | 0 | 0 | 0 | heat 661.5 to 808.5 K (Lécuyer and others 2000, 735 K, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); dioxide 44.4 to 178 bar (Johnson and Goldblatt 2015, 96.5 percent of 92 bar, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); oxygen at most 112 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.67 kept here) |
-| free 3.48 oceans | veiled world | 743.1 | 231 | 1.07 | 110 | 120 | 0 | 0 | 0 | 0 | oxygen at most 120 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.73 kept here) |
-| free 5 oceans | veiled world | 746.3 | 366 | 1.52 | 156 | 208 | 0 | 0 | 0 | 0 | oxygen at most 208 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 2.49 kept here) |
-| free 6.95 oceans | veiled world | 747.7 | 534 | 2.11 | 216 | 316 | 0 | 0 | 0 | 0 | oxygen at most 316 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 3.47 kept here) |
-| free 12.2 oceans | veiled world | 742.9 | 657 | 2.99 | 303 | 351 | 0 | 0 | 0 | 0 | oxygen at most 357 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 6.14 kept here) |
+| free 1.74 oceans | veiled world | 612.8 | 79.7 | 0.57 | 59.1 | 20 | 0 | 0 | 0 | 0 | oxygen at most 22.2 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.866 kept here) |
+| free 2 oceans | veiled world | 647.7 | 102 | 0.641 | 66.4 | 35.2 | 0 | 0 | 0 | 0 | oxygen at most 37.3 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.995 kept here) |
+| free 2.5 oceans | veiled world | 705.6 | 145 | 0.785 | 81.1 | 63.5 | 0 | 0 | 0 | 0 | oxygen at most 65.9 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.24 kept here) |
+| free 3 oceans | veiled world | 740.9 | 188 | 0.93 | 96.1 | 91.1 | 0 | 0 | 0 | 0 | oxygen at most 94.2 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.49 kept here) |
+| free 3.36 oceans | veiled world | 742.5 | 220 | 1.04 | 107 | 112 | 0 | 0 | 0 | 0 | heat 661.5 to 808.5 K (Lécuyer and others 2000, 735 K, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); dioxide 44.4 to 178 bar (Johnson and Goldblatt 2015, 96.5 percent of 92 bar, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); oxygen at most 115 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.67 kept here) |
+| free 3.48 oceans | veiled world | 743.1 | 231 | 1.07 | 110 | 120 | 0 | 0 | 0 | 0 | oxygen at most 123 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.73 kept here) |
+| free 5 oceans | veiled world | 746.3 | 366 | 1.52 | 156 | 208 | 0 | 0 | 0 | 0 | oxygen at most 212 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 2.49 kept here) |
+| free 6.95 oceans | veiled world | 747.7 | 534 | 2.11 | 216 | 316 | 0 | 0 | 0 | 0 | oxygen at most 321 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 3.47 kept here) |
+| free 12.2 oceans | veiled world | 742.9 | 657 | 2.99 | 303 | 351 | 0 | 0 | 0 | 0 | oxygen at most 375 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 6.14 kept here) |
 
 ## twins
 
@@ -149,13 +149,13 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Norath 1.15 | steam world | 1397 | 79.4 | 0.0326 | 6.28 | 5.01 | 68.1 | 0 | 0 | 0 |  |
 | Hal 0.01 | steam world | 3153 | 19600 | 0.427 | 0.0155 | 0 | 19600 | 0 | 0 | 0 |  |
 | Hal 0.1 | steam world | 2658 | 18800 | 0.418 | 0.0152 | 0.000189 | 18800 | 0 | 0 | 0 |  |
-| Moliis | steam world | 1973 | 18400 | 1.13 | 0.0142 | 4700 | 13700 | 0 | 0 | 0 |  |
-| Nomion | steam world | 1993 | 54100 | 1.53 | 0.028 | 8500 | 45600 | 0 | 0 | 0 |  |
-| Vivem | veiled world | 1564 | 8490 | 0.238 | 56.4 | 4290 | 4150 | 0 | 0 | 0 |  |
+| Moliis | steam world | 1996 | 19700 | 1.1 | 0.00794 | 4710 | 15000 | 0 | 0 | 0 |  |
+| Nomion | steam world | 1990 | 57300 | 1.5 | 0.0151 | 8210 | 49100 | 0 | 0 | 0 |  |
+| Vivem | steam world | 1831 | 15500 | 0.262 | 0.00434 | 3480 | 12000 | 0 | 0 | 0 |  |
 | Elves | living world | 351.9 | 6.51 | 3.31 | 2.68 | 0 | 0.517 | 1 | 0 | 0.00155 |  |
 | Hashal | veiled world | 2055 | 134000 | 24.1 | 1620 | 100000 | 32700 | 0 | 0 | 0 |  |
 | Rimith | living world | 254.5 | 1.48 | 0.459 | 1.02 | 0 | 0.00292 | 0.222 | 0.778 | 0.000201 |  |
-| Nomir | snowball world | 126.5 | 0.00691 | 0.0069 | 0 | 0 | 0 | 0 | 1 | 0.00000518 |  |
+| Nomir | snowball world | 125.2 | 0.0393 | 0.0393 | 0 | 0 | 0 | 0 | 1 | 0.0000295 |  |
 | Hadoon | snowball world | 218.3 | 0.0000734 | 0 | 0.00000841 | 0 | 0.000065 | 0 | 1 | 0 |  |
 | Suis | living world | 327.7 | 5.04 | 1.07 | 3.76 | 0 | 0.217 | 1 | 0 | 0.000486 |  |
 | Arras | eyeball world | 240.6 | 0.0336 | 0.000672 | 0.0314 | 0 | 0.00144 | 0.323 | 0.677 | 0 |  |
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 630003090e5250c286d29ec4073710ffcefb9a20dff4c7447f4f552367c062d1 |
-| with ages and stars | f7b88b7085aef63fa1fabd51c7364c83e4e20baee8a5bd08636177490c1540cd |
+| sketches | ae70c075873373016cab10201c651e497a787d5deb0da9f2b2acba36a1c82e43 |
+| with ages and stars | 99815a642bf86f653ac202272122757a13e5e4178b697113cd2b2368211334c5 |
 | solar runs | 0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596 |

@@ -172,7 +172,7 @@ import { shaped } from "./shaped.ts";
 import { facingOf, groundOf, type Posted, ridden, type Site, stillOf, turningAs } from "./sites.ts";
 import { between, decades, smooth } from "./spans.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
-import { bornOf, bornWidth, MOON_FROM, stagesOf, worn } from "./stages.ts";
+import { bornOf, bornWidth, stagesOf, worn } from "./stages.ts";
 import {
   apseAt,
   fullTurn,
@@ -229,7 +229,17 @@ import type {
 } from "./types.ts";
 import { angleBetween, cross, dot, normalize, slerp } from "./vector.ts";
 import { rounded, warmedOf } from "./warmed.ts";
-import { bornAt, type Course, detailOf, grownShare, sentOf, WHOLE } from "./water.ts";
+import {
+  BORN_SHARE,
+  bornAt,
+  type Course,
+  detailOf,
+  followerOf,
+  grownShare,
+  MOON_FROM,
+  sentOf,
+  WHOLE,
+} from "./water.ts";
 
 export interface Plan {
   star: number | null;
@@ -296,7 +306,6 @@ const MOON_LARGE = 3;
 const MOON_CLEAR = 1.45;
 const SHOWN_STEPS = 8;
 export const MOON_HOLD = 0.4;
-const BORN_SHARE = 0.05;
 const TIGHT = 0.15;
 const YOUTH_SALT = 0x3c6ef35f;
 const PAIR_SALT = 0x1f83d9ab;
@@ -1189,7 +1198,13 @@ function laid(world: number, plan: Plan): Laid {
       }
       const warmth = lightAt(glowFrom(host.physics), orbit);
       const past = stand.past === null ? null : { ...stand.past, lent: site.lent };
-      const setting = { ...stand, lent: stand.lent + warmth, record: told(stand.record), past };
+      const setting = {
+        ...stand,
+        lent: stand.lent + warmth,
+        record: told(stand.record),
+        past,
+        course: stand.course === undefined ? undefined : followerOf(stand.course),
+      };
       const place = { ...site, ...setting, around: host.physics, orbit, pulls: pullsAt?.(age) };
       const made = worn(shaped(lot, place, share), lot, share, age, [], host.physics.mass);
       if (!remains(made)) {
@@ -1363,7 +1378,7 @@ function laid(world: number, plan: Plan): Laid {
           lent: ground.lent,
           record,
           past,
-          course: moon.site.course,
+          course: moon.site.course === undefined ? undefined : followerOf(moon.site.course),
         };
         const here = {
           ...setting,

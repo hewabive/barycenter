@@ -10,7 +10,6 @@ import * as Real from "./real.ts";
 import { type Chronicle, legAt, type Swinging, skyAt } from "./record.ts";
 import { type Site, stillOf } from "./sites.ts";
 import { smooth } from "./spans.ts";
-import { MOON_FROM } from "./stages.ts";
 import { trimmedLight } from "./trims.ts";
 import { GASES, type Gas, type Ultraviolet } from "./types.ts";
 import {
@@ -19,13 +18,18 @@ import {
   frozenAt,
   type Grown,
   IMPACT_KEPT,
+  MOON_FROM,
   type Opening,
   type Past,
   pastOf,
   ROCK_WATER_MOST,
   type Then,
   WHOLE,
+  type Width,
 } from "./water.ts";
+
+export const WIDTH_LOST = 1e-3;
+const WIDTH_STEP = 0.25;
 
 interface Holder {
   mass: number;
@@ -62,7 +66,10 @@ export interface Frame {
   grown: number;
   holdingAt: (holder: Holder) => boolean[];
   course: Course;
-  whole: Shares;
+  makeupAt: (grown: number) => Shares;
+  rockAt: (grown: number) => number;
+  widthOf: Width;
+  widthHeld: Width;
   record: Chronicle;
   skyThen: (time: number) => Sky;
   swingThen: (time: number) => Swinging | null;
@@ -87,8 +94,8 @@ export interface Frame {
   decay: number;
   hue: number;
   hoarded: number;
-  parted: Nitrogen;
-  freedShare: number;
+  partedAt: (grown: number) => Nitrogen;
+  freedAt: (grown: number) => number;
   freezing: number;
   foot: Foot;
 }
@@ -122,6 +129,46 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
   };
   const given = site.course ?? WHOLE;
   const whole = sharesOf(lot.gas, lot.damp, lot.metal);
+  const makeupAt = (grown: number) =>
+    sharesOf(grownGasOf(lot.gas, lot.mass * grown, lot.mass), lot.damp, lot.metal);
+  const rockAt = (grown: number) => makeupAt(grown).rock * lot.mass * grown;
+  const wholeRadius = radiusOf(lot.mass, whole);
+  const stoneless = whole.iron + whole.rock === 0;
+  const widths = new Map<string, number>();
+  const wideAt = (share: number, wet: number) => {
+    const key = `${share} ${wet}`;
+    const known = widths.get(key);
+    if (known !== undefined) {
+      return known;
+    }
+    const { iron, rock, ice: held } = makeupAt(share);
+    const dry = iron + rock;
+    const ice = stoneless ? held : wet * dry;
+    const wide = Real.log(radiusOf(lot.mass * share * (dry + ice), { iron, rock, ice, gas: 0 }));
+    widths.set(key, wide);
+    return wide;
+  };
+  const widthOf = (grown: number, lying: number) => {
+    const held = makeupAt(grown);
+    const stony = lot.mass * (held.iron + held.rock);
+    const wet = stoneless ? 0 : WIDTH_LOST * Math.round(lying / (WIDTH_LOST * stony * grown));
+    if (grown === 1) {
+      return Real.exp(wideAt(1, wet));
+    }
+    const place = -Real.log10(grown) / WIDTH_STEP;
+    const at = Math.max(1, Math.round(place));
+    const [larger, middle, smaller] = [at - 1, at, at + 1].map((step) =>
+      wideAt(Real.pow(10, -WIDTH_STEP * step), wet),
+    );
+    const off = place - at;
+    const bend = (smaller + larger) / 2 - middle;
+    return Real.exp(middle + off * ((smaller - larger) / 2 + off * bend));
+  };
+  const widthHeld = (grown: number, lying: number) =>
+    grown === 1 && whole.ice * lot.mass - lying <= WIDTH_LOST * lot.mass
+      ? wholeRadius
+      : widthOf(grown, lying);
+  const grownWidth = (grown: number) => widthHeld(grown, makeupAt(grown).ice * lot.mass * grown);
   const circling = yearOf(site.orbit, site.around.mass + born);
   const record = site.record ?? stillOf(site, circling, lot.free);
   const skyThen = (time: number) => skyAt(record, time, circling);
@@ -134,8 +181,9 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
   const grownAs: Grown = {
     whole: lot.mass,
     mass: lot.mass,
-    radius: radiusOf(lot.mass, whole),
-    ice: whole.ice,
+    radius: wholeRadius,
+    iceAt: (grown) => makeupAt(grown).ice,
+    widthAt: widthHeld,
     room: lot.beyond ? 0 : ROCK_WATER_MOST * whole.rock * lot.mass,
     age: site.star.age,
   };
@@ -180,23 +228,29 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
   const frozenHeld = Math.min(water, past?.nodes.at(-1)?.held ?? 0);
   const parts = Object.values(lot.blend).reduce((sum, part) => sum + part, 0);
   const fromBlend = GASES.map((kind) => Object.hasOwn(lot.blend, kind));
-  const decay = whole.rock * lot.mass * (lot.decay ?? 1) * decayOf(site.star.age, lot.thorium);
+  const decay = rockAt(share) * (lot.decay ?? 1) * decayOf(site.star.age, lot.thorium);
   const hue = record.shine(site.star.age).hue;
   const carbonMost = lot.uncapped ? Number.POSITIVE_INFINITY : CARBON_KEPT * born;
   const hoarded =
     lot.beyond || fluid ? 0 : Math.min(lot.carbon * water, carbonMost) / CARBON_WEIGHT;
-  const parted = frozenNitrogen(
-    hoarded * CARBON_WEIGHT * lot.nitrogen,
-    whole.rock * lot.mass,
-    4 * Math.PI * Real.pow(grownAs.radius, 2),
-    gravityOf(lot.mass, grownAs.radius),
-    lot.redox,
-  );
-  const freedShare = freedOf(
-    whole.rock * lot.mass,
-    4 * Math.PI * Real.pow(grownAs.radius, 2),
-    gravityOf(lot.mass, grownAs.radius),
-  );
+  const partedAt = (grown: number) => {
+    const radius = grownWidth(grown);
+    return frozenNitrogen(
+      (hoarded * CARBON_WEIGHT * lot.nitrogen * grown) / share,
+      rockAt(grown),
+      4 * Math.PI * Real.pow(radius, 2),
+      gravityOf(lot.mass * grown, radius),
+      lot.redox,
+    );
+  };
+  const freedAt = (grown: number) => {
+    const radius = grownWidth(grown);
+    return freedOf(
+      rockAt(grown),
+      4 * Math.PI * Real.pow(radius, 2),
+      gravityOf(lot.mass * grown, radius),
+    );
+  };
   const freezing = frozenAt(course);
   return {
     detail,
@@ -206,7 +260,10 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
     grown,
     holdingAt,
     course,
-    whole,
+    makeupAt,
+    rockAt,
+    widthOf,
+    widthHeld,
     record,
     skyThen,
     swingThen,
@@ -231,8 +288,8 @@ export function frameOf(lot: Lot, site: Site, share: number, fed: number): Frame
     decay,
     hue,
     hoarded,
-    parted,
-    freedShare,
+    partedAt,
+    freedAt,
     freezing,
     foot,
   };

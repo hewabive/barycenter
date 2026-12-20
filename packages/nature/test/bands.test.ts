@@ -42,6 +42,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { type Bed, rockBedOf } from "../src/pour.ts";
+import * as Real from "../src/real.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
 import type { Physics } from "../src/types.ts";
@@ -53,6 +54,7 @@ import {
   lackedHeat,
   nodesTo,
   pastOf,
+  WIDTH_POWER,
   walkOf,
 } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
@@ -483,7 +485,8 @@ test("steam rains out under the water condensation limit of Turbet and others, w
     whole: EARTH_MASS,
     mass: EARTH_MASS,
     radius: EARTH_RADIUS,
-    ice: 1e-3,
+    iceAt: () => 1e-3,
+    widthAt: (grown) => EARTH_RADIUS * Real.pow(grown, WIDTH_POWER),
     room: 0,
     age: 6e9 * YEAR,
   };
@@ -557,7 +560,8 @@ const STRUCK: Grown = {
   whole: EARTH_MASS,
   mass: EARTH_MASS,
   radius: EARTH_RADIUS,
-  ice: 1e-3,
+  iceAt: () => 1e-3,
+  widthAt: (grown) => EARTH_RADIUS * Real.pow(grown, WIDTH_POWER),
   room: 0,
   age: 1e9 * YEAR,
 };
@@ -566,7 +570,7 @@ const STRUCK_COURSE: Course = { done: 1e6 * YEAR, airborne: false, dawn: 0, melt
 
 test("the heat the impact that finishes a body leaves is spent on the light its steam lacks and on what the steam lets through over its magma, and its magma ocean freezes when that heat is spent", () => {
   const face = 4 * Math.PI * EARTH_RADIUS ** 2;
-  const steam = columnOf(EARTH_MASS, EARTH_RADIUS) * STRUCK.ice;
+  const steam = columnOf(EARTH_MASS, EARTH_RADIUS) * STRUCK.iceAt(1);
   const mantle = mantleOf(solidOf(EARTH_MASS, { iron: 0.325, rock: 0.675, ice: 0 }).layers);
   assert.ok(mantle !== null);
   const held = heldBy(mantle);

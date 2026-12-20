@@ -3,7 +3,7 @@
 Owns: the nitrogen of a solid body formed inside the frost line: what it gathers, what its magma ocean leaves in its rock, what the rock gives off.
 Not here: carbon `carbon.md`; the oxygen of its mantle and the share that has passed through melt `gases.md` G5, G6; nitrogen a wind takes `grip.md` G9, steam drags `water-loss.md` W4, hard light takes `air-escape.md`; what lies frozen or in clathrate `frost.md`; beyond the frost line it comes with the ice, `gases.md` G1.
 Comparisons, E12 to E14: `evidence/gases.md`.
-Code: `packages/nature/src/nitrogen.ts` (`frozenNitrogen`, `nitrogenGiven`), `frames.ts` (`parted`), `shaped.ts` (`nitrogenOf`).
+Code: `packages/nature/src/nitrogen.ts` (`frozenNitrogen`, `nitrogenGiven`), `frames.ts` (`partedAt`), `shaped.ts` (`nitrogenOf`).
 Tests: `packages/nature/test/nitrogen.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -14,7 +14,8 @@ Tests: `packages/nature/test/nitrogen.test.ts`; gate `solar`, `venus` (`rows.ts`
 
 ### N2 Magma ocean (`frozenNitrogen`)
 
-- When the magma ocean after the last impact freezes its nitrogen parts between air and rock, reckoned for the body as it is whole. The rock keeps the 0.3 (`TRAPPED`) of melt a fast-freezing magma ocean traps, holding 10^(−0.6934 Δ − 1.7002) (`SOLUBLE`) over the root of the pressure of nitrogen in atmospheres, plus 0.2 (`DISSOLVED`), parts in a million for each atmosphere of nitrogen over it, Δ being the decades of oxygen above the iron–wüstite buffer; the rest is air (Kurokawa and others 2022, equations 1 and A1, section 2.2.1).
+- When the magma ocean after the last impact freezes its nitrogen parts between air and rock, reckoned at each step for the body as far as it has grown by then: the nitrogen, rock, face and pull it has then, with the water it gathered laid on it ([growth](growth.md)).
+- The rock keeps the 0.3 (`TRAPPED`) of melt a fast-freezing magma ocean traps, holding 10^(−0.6934 Δ − 1.7002) (`SOLUBLE`) over the root of the pressure of nitrogen in atmospheres, plus 0.2 (`DISSOLVED`), parts in a million for each atmosphere of nitrogen over it, Δ being the decades of oxygen above the iron–wüstite buffer; the rest is air (Kurokawa and others 2022, equations 1 and A1, section 2.2.1).
 - Δ is 4.5 decades (`MAGMA_BELOW`) below the oxygen drawn for the mantle (`gases.md` G6), so the Earth's freezes at 1 below, the oxidized case they take for the Earth, and never more than 3.5 decades below the buffer, their reduced case (`MAGMA_LEAST`; chosen for play), so half the bodies freeze reduced.
 
 ### N3 What the rock gives off (`nitrogenGiven`)

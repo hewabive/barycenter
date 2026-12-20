@@ -140,7 +140,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | V2 | Venus | ground | 650 to 850 K | 758 | 577 to 798 | 758 |
 | V3 | Venus | nitrogen | 1 to 8 bar | 1.03 | 0.731 to 1.62 | 1.03 |
 | V4 | Venus | oxygen | at most 1 bar | 248 | 0 to 332 | 248 |
-| V5 | Venus | water | at most 0.05 bar | 6.06e-10 | 8.24e-11 to 9.39e-10 | 6.06e-10 |
+| V5 | Venus | water | at most 0.05 bar | 6.06e-10 | 8.24e-11 to 9.31e-10 | 6.06e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 3.39 | 0 to 7.44 | 3.39 |

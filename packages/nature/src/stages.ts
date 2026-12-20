@@ -7,13 +7,12 @@ import { smooth } from "./spans.ts";
 import type { Beneath } from "./steam.ts";
 import type { Feed, Stage } from "./tides.ts";
 import type { Bands, Physics } from "./types.ts";
-import { type Then, WIDTH_POWER } from "./water.ts";
+import { MOON_FROM, type Then, WIDTH_POWER } from "./water.ts";
 
 export const ICE_LOST = 200;
 export const RING_ICY = 0.5;
 export const RING_CLEAR = 1.05;
 const RING_LEAST = 2e-3;
-export const MOON_FROM = 0.6;
 const STAGE_LEAST = 1e-6;
 
 export const hottest = new WeakMap<Physics, number>();

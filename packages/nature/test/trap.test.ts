@@ -126,7 +126,8 @@ function drained(seep: (held: number) => Seep, span: number) {
     whole: EARTH_MASS,
     mass: EARTH_MASS,
     radius: EARTH_RADIUS,
-    ice: (2 * OCEAN) / EARTH_MASS,
+    iceAt: () => (2 * OCEAN) / EARTH_MASS,
+    widthAt: () => EARTH_RADIUS,
     room: 0,
     age: span,
   };

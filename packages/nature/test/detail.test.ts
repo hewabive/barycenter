@@ -20,8 +20,8 @@ import { PICKS } from "./picks.ts";
 
 const SEED = 25;
 const MARS = { suns: 1, age: 4.567 * GIGAYEAR, light: 0.431, earths: 0.107, water: 1e-4 };
-const heatsOf = ({ bodies }: ReturnType<typeof surveySystem>) =>
-  bodies.map(({ physics }) => physics.heat);
+const readsOf = ({ bodies }: ReturnType<typeof surveySystem>) =>
+  bodies.map(({ physics }) => [physics.heat, physics.air]);
 
 test("a finer past meets the moments of a coarser one and those between", () => {
   const [coarse, fine] = [1, 4].map((detail) => nodesTo(GIGAYEAR, detail));
@@ -57,7 +57,7 @@ test("every body of a detailed system but its stars carries the detail", () => {
 test("a system kept for the next call is of the detail asked", () => {
   const fine = surveySystem(SEED, { star: null, detail: 2 });
   const plain = surveySystem(SEED, { star: null });
-  assert.notDeepEqual(heatsOf(fine), heatsOf(plain));
+  assert.notDeepEqual(readsOf(fine), readsOf(plain));
   for (const [asked, unlike] of [
     [1, 2],
     [2, 1],
@@ -99,7 +99,8 @@ test("a step of the past falls where the light crosses the limit at which steam 
       whole: EARTH_MASS,
       mass: EARTH_MASS,
       radius: EARTH_RADIUS,
-      ice: 1e-3,
+      iceAt: () => 1e-3,
+      widthAt: () => EARTH_RADIUS,
       room: 0,
       age: 1e9 * YEAR,
     },

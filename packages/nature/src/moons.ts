@@ -56,7 +56,7 @@ import {
   tornAt,
 } from "./tides.ts";
 import type { Physics } from "./types.ts";
-import { type Course, sentOf } from "./water.ts";
+import { type Course, followerOf, sentOf } from "./water.ts";
 
 interface Dice {
   random: Random;
@@ -231,6 +231,7 @@ export function moonsOf(
   const fluid = wrapped(host);
   const earths = host.mass / EARTH_MASS;
   const glowAt = glowingOf(host, course.done, record);
+  const moonCourse = followerOf(course);
   const siteAt = (mass: number, orbit: number, stretch: number): Posted => {
     const warmed = lent + lightAt(glowFrom(host), orbit);
     const month = yearOf(orbit, host.mass + mass);
@@ -290,7 +291,7 @@ export function moonsOf(
     const drawn = lotOf(mass, laid, by.random, false, caught);
     const lot = bearing === null || birth === null ? drawn : brokenOff(drawn, bearing, birth, laid);
     const site = { ...laid, record: spunAs(laid.record, turningAs(lot.free)) };
-    const loose = shaped(lot, site);
+    const loose = shaped(lot, { ...site, course: moonCourse });
     const spun = { ...loose, tide: tideFor(loose), turning: turningOf(loose) };
     const locking = lockOf(spun, host.mass, orbit);
     const physics = locking > age ? loose : bornAs({ ...loose, day: loose.year, lock: 1 }, loose);
@@ -305,7 +306,7 @@ export function moonsOf(
       false,
       age,
       by,
-      course,
+      moonCourse,
       detail,
       cloud,
       lot,
@@ -329,7 +330,7 @@ export function moonsOf(
     const site = siteAt(mass, lead.physics.orbit, lead.physics.stretch);
     const { year } = lead.physics;
     const lot = lotOf(mass, site, rare, true);
-    const physics = { ...shaped(lot, site), year, day: year, lock: 1 };
+    const physics = { ...shaped(lot, { ...site, course: moonCourse }), year, day: year, lock: 1 };
     return {
       locking: 0,
       physics,
@@ -418,7 +419,7 @@ export function moonsOf(
     const lot = lotOf(heavy, site, rare, true);
     const lead: Kin = {
       locking: 0,
-      physics: shaped(lot, site),
+      physics: shaped(lot, { ...site, course: moonCourse }),
       lot,
       site,
       slant: null,

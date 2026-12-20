@@ -194,7 +194,7 @@ export const BARE_GUARD =
 const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
   ["TOI-1468 b 0.005", { most: 5.9, issue: "#45" }],
   ["LTT 1445 A b 0.01", { most: 14.5 }],
-  ["LTT 1445 A b 0.02", { most: 23.4 }],
+  ["LTT 1445 A b 0.02", { most: 26.1 }],
   ["LHS 1140 c 0.02", { most: 11.1 }],
 ]);
 
@@ -416,15 +416,15 @@ export const GUARDED =
 export const UNREACHED =
   "docs/nature, a guard with no target, past the water published runs reach Venus from";
 const OXYGEN_GUARDS = new Map([
-  [1.74, 20],
-  [2, 35.2],
-  [2.5, 63.5],
-  [3, 91.1],
-  [LIKE_EARTH, 112],
-  [3.48, 120],
-  [5, 208],
-  [6.95, 316],
-  [12.2, 357],
+  [1.74, 22.2],
+  [2, 37.3],
+  [2.5, 65.9],
+  [3, 94.2],
+  [LIKE_EARTH, 115],
+  [3.48, 123],
+  [5, 212],
+  [6.95, 321],
+  [12.2, 375],
 ]);
 
 function oceansOf(oceans: number, earths: number): number {

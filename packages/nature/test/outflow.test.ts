@@ -20,11 +20,12 @@ import {
   YEAR,
   yearOf,
 } from "../src/physics.ts";
+import * as Real from "../src/real.ts";
 import { recordOf, standing } from "../src/record.ts";
 import { sketchSystem } from "../src/system.ts";
 import type { Body } from "../src/types.ts";
 import { waterVapor } from "../src/vapor.ts";
-import { type Escape, spareOf, walkOf } from "../src/water.ts";
+import { type Escape, spareOf, WIDTH_POWER, walkOf } from "../src/water.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
@@ -252,7 +253,15 @@ test("the hard light of a step is spent once, on the hydrogen first and on the h
     [0.1, 0.52, 0.01, 0.1],
   ]) {
     const [mass, radius] = of(earths, radii);
-    const body = { whole: mass, mass, radius, ice, room: 0, age: 5 * GIGAYEAR };
+    const body = {
+      whole: mass,
+      mass,
+      radius,
+      iceAt: () => ice,
+      widthAt: (grown: number) => radius * Real.pow(grown, WIDTH_POWER),
+      room: 0,
+      age: 5 * GIGAYEAR,
+    };
     const course = {
       done: 1e7 * YEAR,
       airborne: false,

@@ -23,6 +23,7 @@ import {
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
+import { smooth } from "./spans.ts";
 import { type Beneath, letThrough } from "./steam.ts";
 import { type Seep, seepedOf } from "./trap.ts";
 
@@ -34,13 +35,15 @@ export interface Course {
   steam?: number;
   melts?: boolean;
   clear?: number;
+  host?: Course;
 }
 
 export interface Grown {
   whole: number;
   mass: number;
   radius: number;
-  ice: number;
+  iceAt: (grown: number) => number;
+  widthAt: Width;
   room: number;
   age: number;
 }
@@ -123,6 +126,8 @@ export const BARE_ICE = 260;
 export const KEPT_FROZEN = 0.2;
 export const ROCK_WATER_MOST = 7e-3;
 export const IMPACT_KEPT = 0.2;
+export const MOON_FROM = 0.6;
+export const BORN_SHARE = 0.05;
 
 export function frozenAt(course: Course): number {
   return course.done + (course.steam ?? 0);
@@ -182,7 +187,33 @@ export function storeAt(nodes: Then[], time: number): number {
   return from.store + ((to.store - from.store) * (time - from.time)) / (to.time - from.time);
 }
 
+function reachedAt(course: Course, share: number): number {
+  if (course.host !== undefined) {
+    const part = 0.5 - Real.sin(Real.asin(1 - 2 * share) / 3);
+    return reachedAt(course.host, MOON_FROM + (1 - MOON_FROM) * part);
+  }
+  return Math.max(course.born ?? 0, course.done * (course.airborne ? Real.cbrt(share) : share));
+}
+
+function growthMarks(course: Course, detail: number): number[] {
+  const marks: number[] = [];
+  if (course.host === undefined) {
+    return marks;
+  }
+  for (let step = 1; Real.pow(10, -step / (NODES * detail)) >= BORN_SHARE; step++) {
+    marks.push(reachedAt(course, Real.pow(10, -step / (NODES * detail))));
+  }
+  return marks;
+}
+
+export function followerOf(host: Course): Course {
+  return { ...host, host, born: reachedAt(host, MOON_FROM) };
+}
+
 export function grownShare(course: Course, time: number): number {
+  if (course.host !== undefined) {
+    return smooth(MOON_FROM, 1, grownShare(course.host, time));
+  }
   if (time >= course.done) {
     return 1;
   }
@@ -191,7 +222,7 @@ export function grownShare(course: Course, time: number): number {
 }
 
 function feedOf(course: Course, whole: number, time: number): number {
-  if (time >= course.done) {
+  if (time >= course.done || course.host !== undefined) {
     return 0;
   }
   const part = Math.max(0, time / course.done);
@@ -375,32 +406,41 @@ export function walkOf(
   let stored = store?.heat ?? 0;
   const nodes: Then[] = [];
   const clear = course.clear ?? 0;
-  const marks = [...record.marks, course.done, ...(store === null ? [freezing] : [])];
+  const marks = [
+    ...record.marks,
+    course.done,
+    ...growthMarks(course, detail),
+    ...(store === null ? [freezing] : []),
+  ];
   const times = nodesTo(body.age, detail, marks).filter((time) => time > before);
   const marked = marks.filter((mark) => mark > FIRST);
   const magma = (time: number) => time > course.done && time <= freezing;
   const hard = (time: number) => record.shine(time).hard;
-  const at = (time: number) => {
+  const gatheredAt = (time: number) => {
+    const grown = grownShare(course, time);
+    return body.iceAt(grown) * body.whole * grown;
+  };
+  const litAt = (time: number) => {
     const shine = record.shine(time);
     const distance = distanceAt(record, time);
-    const mass = Math.max(body.whole * grownShare(course, time), 1e-6 * body.whole);
-    const radius = body.radius * Real.pow(mass / body.mass, WIDTH_POWER);
     const lent = lentAt(record, time);
     const starlit = shine.glow / (4 * Math.PI * Real.pow(distance, 2)) + lent;
-    const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
-    const light = starlit + fall;
     const peak = peakAt(record, time);
     const peaked = peak === 1 ? starlit : peak * (starlit - lent) + lent;
-    const heat = Real.pow(peaked / (4 * RADIATION), 0.25);
+    return { shine, distance, lent, starlit, peaked };
+  };
+  const at = (time: number) => {
+    const lit = litAt(time);
+    const mass = Math.max(body.whole * grownShare(course, time), 1e-6 * body.whole);
+    const radius = body.widthAt(mass / body.whole, Math.max(0, gatheredAt(time) - walk.lost));
+    const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
+    const heat = Real.pow(lit.peaked / (4 * RADIATION), 0.25);
     const steady = holdsSteam(mass, radius, heat);
     return {
-      shine,
-      distance,
+      ...lit,
       mass,
       radius,
-      light,
-      peaked,
-      lent,
+      light: lit.starlit + fall,
       fall,
       heat,
       steady,
@@ -417,7 +457,7 @@ export function walkOf(
     }
   }
   times.sort((left, right) => left - right);
-  let hottest = at(course.dawn).peaked;
+  let hottest = litAt(course.dawn).peaked;
   let boiled = false;
   let limit = 0;
   let arose: number | null = null;
@@ -478,7 +518,7 @@ export function walkOf(
     if (freezing < Number.POSITIVE_INFINITY || time < course.done) {
       return;
     }
-    const bare = Math.max(0, body.ice * body.whole * grownShare(course, time) - walk.lost);
+    const bare = Math.max(0, gatheredAt(time) - walk.lost);
     const drainsAt = (moment: number) => {
       const state = at(moment);
       const { mass, radius, light, shine, bared } = state;
@@ -561,7 +601,7 @@ export function walkOf(
         const middle = Math.sqrt(before * time);
         const now = at(middle);
         const { distance, mass, radius, light, peaked, bared } = now;
-        const gathered = body.ice * body.whole * grownShare(course, time);
+        const gathered = gatheredAt(time);
         const kept = Math.max(0, gathered - walk.lost);
         const bare = Math.max(0, kept - Math.min(rock, kept));
         const then = at(time);
@@ -727,7 +767,8 @@ export function walkOf(
 }
 
 export function bornAt(course: Course, born: number): Course {
-  return { ...course, done: born, dawn: Math.max(course.dawn, born), born, steam: 0 };
+  const { host: _, ...own } = course;
+  return { ...own, done: born, dawn: Math.max(course.dawn, born), born, steam: 0 };
 }
 
 export const WHOLE: Course = { done: 0, airborne: false, dawn: 0 };

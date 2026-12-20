@@ -603,7 +603,7 @@ const solidusUnder = (step: Surface) => meltingAt(step.air, partialOf(step, WATE
 
 test("through the last magma ocean of the lone Earth and the free Venus of 3.36 oceans their books hold the ground at or above the solidus their walk reads, and not above it once its heat is spent", () => {
   for (const { probe, body } of windowed) {
-    const frozen = body.whole?.frozen ?? 0;
+    const frozen = trim(body.whole?.frozen ?? 0);
     const past = pastOf(body);
     const inside = past.filter(({ since }) => since > probe.whole && since <= frozen);
     assert.ok(frozen > probe.whole && inside.length > 0, `${frozen / MYR} Myr`);
@@ -619,7 +619,7 @@ test("through the last magma ocean of the lone Earth and the free Venus of 3.36 
 
 test("over the last magma ocean of the free Venus of 3.36 oceans its books hold its whole rock molten while the heat of the impact covers it, and less as it is spent", () => {
   const { probe, body, breaths } = windowed[1];
-  const frozen = body.whole?.frozen ?? 0;
+  const frozen = trim(body.whole?.frozen ?? 0);
   const whole = body.rock * body.mass;
   const pools = stepsOf({ body, breaths })
     .filter(({ at, past }) => past[at].since > probe.whole && past[at].since <= frozen)

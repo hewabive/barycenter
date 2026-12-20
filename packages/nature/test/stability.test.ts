@@ -53,20 +53,20 @@ test("made systems keep their bodies for three hundred turns when all pull on al
 });
 
 test("a made system keeps a body stretched across its neighbours for three hundred turns", async (t) => {
-  const system = surveyed(6, { star: null });
-  const [sumiis, keras] = ["Sumiis", "Keras"].map((name) =>
+  const system = surveyed(14, { star: null });
+  const [motux, elras] = ["Motux", "Elras"].map((name) =>
     system.bodies.find((body) => body.name === name),
   );
-  assert.ok(sumiis !== undefined && keras !== undefined);
-  const { orbit, stretch } = sumiis.physics;
+  assert.ok(motux !== undefined && elras !== undefined);
+  const { orbit, stretch } = motux.physics;
   assert.ok(
-    orbit * (1 - stretch) < keras.physics.orbit && orbit * (1 + stretch) > keras.physics.orbit,
-    "Sumiis of seed 6 is stretched across Keras",
+    orbit * (1 - stretch) < elras.physics.orbit && orbit * (1 + stretch) > elras.physics.orbit,
+    "Motux of seed 14 is stretched across Elras",
   );
   await t.test(
-    "seed 6, Sumiis",
+    "seed 14, Motux",
     {
-      todo: "seed 6 loses Sumiis, 0.250 Earths stretched 0.970 from 0.349 to 22.9 AU across Keras, 1.76 Earths at 0.949 AU, which it meets after 1.80 of its turns: issue #182, layout.md",
+      todo: "seed 14 loses Motux, 0.063 Earths stretched 0.971 from 2.86 to 193 AU across Elras, 6.26 Earths at 4.40 AU, which it meets after 0.91 of its turns: issue #182, layout.md",
     },
     () => {
       const { losses } = trial(system, 300);
