@@ -146,7 +146,7 @@ export function trimmedLineage(lineage: Lineage): Lineage {
 export function trimmedWinter(winter: Winter): Winter {
   const kept = (shares: number[]) =>
     shares.some((share) => share > 0) ? shares.map((share) => Math.round(100 * share) / 100) : [];
-  return { sea: kept(winter.sea), land: kept(winter.land) };
+  return { sea: kept(winter.sea), land: kept(winter.land), lands: winter.lands.map(trim) };
 }
 
 export function trimmed(physics: Physics): Physics {

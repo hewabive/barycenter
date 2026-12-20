@@ -1046,17 +1046,22 @@ export function rimeOf(physics: Physics): Rime {
     }
     return inside / width;
   };
-  const covered = (spans: number[], shares: number[]) =>
-    Array.from({ length: BANDS }, (_, band) => {
-      const inside = insideOf(spans, band);
-      const share = shares[band] ?? 0;
-      return inside + (1 - inside) * (share < 1 ? share : 0);
-    }).reduce((sum, share) => sum + share, 0) / BANDS;
+  const coveredIn = (spans: number[], shares: number[], band: number) => {
+    const inside = insideOf(spans, band);
+    const share = shares[band] ?? 0;
+    return inside + (1 - inside) * (share < 1 ? share : 0);
+  };
+  const landIn = (band: number) => winter?.lands[band] ?? 1 - flooded;
   const shares = Array.from({ length: BANDS }, (_, band): [number, number] => [
     seaWinter[band] ?? 0,
     landWinter[band] ?? 0,
   ]);
-  const afloat = flooded * covered(sea, seaWinter);
+  let afloat = 0;
+  let ashore = 0;
+  for (let band = 0; band < BANDS; band++) {
+    afloat += ((1 - landIn(band)) * coveredIn(sea, seaWinter, band)) / BANDS;
+    ashore += (landIn(band) * coveredIn(land, landWinter, band)) / BANDS;
+  }
   return {
     sea: spansOf(sea),
     land: spansOf(land),
@@ -1064,7 +1069,7 @@ export function rimeOf(physics: Physics): Rime {
     thaw: thawOf(shares),
     facing: bands?.facing ?? false,
     afloat,
-    share: afloat + (1 - flooded) * covered(land, landWinter),
+    share: afloat + ashore,
   };
 }
 

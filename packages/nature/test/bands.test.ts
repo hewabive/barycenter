@@ -11,6 +11,7 @@ import {
   type Lantern,
   lentBands,
   SEA_SALT,
+  spannedShare,
   spreadBands,
   zonedClimate,
 } from "../src/bands.ts";
@@ -183,6 +184,31 @@ test("the Earth comes out in bands as the reanalysis has it, with its ice within
     `${swing(BANDS / 2)} ${swing(BANDS - 1)}`,
   );
   assert.ok(Math.abs(bands.salt - 0.035) < 1e-4);
+});
+
+test("a body with a sea keeps the land of each band without its rain, and its ice spans add up to its ice over that land", () => {
+  const rained = earth({ rained: true });
+  const { bands, winter, rain } = earth();
+  assert.equal(rain, null);
+  assert.ok(rained.rain !== null);
+  assert.deepEqual(winter.lands, rained.rain.land);
+  const mean = winter.lands.reduce((sum, land, band) => sum + land * WEIGHTS[band], 0);
+  assert.ok(Math.abs(mean - (1 - bands.flooded)) < 1e-9, `${mean} ${bands.flooded}`);
+  assert.ok(
+    Math.max(...winter.lands) - Math.min(...winter.lands) > 0.3,
+    `${Math.min(...winter.lands)} to ${Math.max(...winter.lands)}`,
+  );
+  const drawn = winter.lands.reduce(
+    (sum, land, band) =>
+      sum +
+      ((1 - land) * coveredShare(bands.edges, band) + land * coveredShare(bands.snow, band)) *
+        WEIGHTS[band],
+    0,
+  );
+  assert.ok(Math.abs(drawn - bands.ice) < 1e-9, `${drawn} ${bands.ice}`);
+  const even =
+    bands.flooded * spannedShare(bands.edges) + (1 - bands.flooded) * spannedShare(bands.snow);
+  assert.ok(Math.abs(even - bands.ice) > 2e-3, `${even} ${bands.ice}`);
 });
 
 test("land trades heat with the sea beside it, so its winters at 30 to 40 degrees stay short", () => {

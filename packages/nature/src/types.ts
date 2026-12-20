@@ -154,6 +154,7 @@ export interface Store {
 export interface Winter {
   sea: number[];
   land: number[];
+  lands: number[];
 }
 
 export interface Rain {

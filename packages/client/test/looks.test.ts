@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  BANDS,
   type Body,
   createRandom,
   GIGAYEAR,
@@ -133,6 +134,11 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9, label);
     const share = `${label}: ${capped.share}`;
     assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) - 1e-4 && capped.share < 0.2, share);
+    const { winter } = body.physics;
+    assert.ok(winter !== undefined && winter.lands.length === BANDS, label);
+    const lasting = rimeOf({ ...body.physics, winter: { ...winter, sea: [], land: [] } }).share;
+    const ice = body.physics.bands?.ice ?? 1;
+    assert.ok(Math.abs(lasting - ice) < 1e-4, `${label}: ${lasting} against ${ice}`);
     const [south, north] = capped.thaw;
     const thawed = seasonal(capped) ? south > -0.9 && north < 0.9 && south < north : south === -2;
     assert.ok(thawed && (seasonal(capped) || north === 2), `${label}: ${capped.thaw}`);

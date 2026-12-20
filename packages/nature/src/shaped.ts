@@ -379,6 +379,7 @@ function swungBands(reading: Reading, { least, most }: Ends): Swung {
     winter: {
       sea: either(low.winter.sea, high.winter.sea),
       land: either(low.winter.land, high.winter.land),
+      lands: melted ? high.winter.lands : low.winter.lands,
     },
     frost: low.frost,
   };

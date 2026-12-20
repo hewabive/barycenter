@@ -68,23 +68,27 @@ function spansHold(physics: Physics): boolean {
   if (!formed(bands.edges) || !formed(bands.snow)) {
     return false;
   }
-  if (winter !== undefined && (!shares(winter.sea) || !shares(winter.land))) {
+  if (
+    winter !== undefined &&
+    (!shares(winter.sea) || !shares(winter.land) || !shares(winter.lands))
+  ) {
     return false;
   }
-  const land = physics.rain?.land;
-  const drawn = !(bands.flooded > 0)
-    ? spannedShare(bands.edges)
-    : land === undefined || land.length !== BANDS
-      ? bands.flooded * spannedShare(bands.edges) + (1 - bands.flooded) * spannedShare(bands.snow)
-      : land.reduce(
-          (sum, share, band) =>
-            sum +
-            (((1 - share) * coveredShare(bands.edges, band) +
-              share * coveredShare(bands.snow, band)) *
-              SIZES[band]) /
-              BANDS,
-          0,
-        );
+  if (!(bands.flooded > 0)) {
+    return Math.abs(spannedShare(bands.edges) - bands.ice) <= SPANNED;
+  }
+  const lands = winter?.lands ?? [];
+  if (lands.length !== BANDS) {
+    return false;
+  }
+  const drawn = lands.reduce(
+    (sum, share, band) =>
+      sum +
+      (((1 - share) * coveredShare(bands.edges, band) + share * coveredShare(bands.snow, band)) *
+        SIZES[band]) /
+        BANDS,
+    0,
+  );
   return Math.abs(drawn - bands.ice) <= SPANNED;
 }
 

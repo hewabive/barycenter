@@ -2945,6 +2945,7 @@ function banded(
     winter: {
       sea: sea > 0 ? listOf(seaWinter) : [],
       land: snowy ? listOf(landWinter) : [],
+      lands: sea > 0 ? [...lands] : [],
     },
     frost: {
       sea: seaIce,
