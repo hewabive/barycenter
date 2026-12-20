@@ -139,8 +139,8 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | V1 | Venus | carbon dioxide | 30 to 300 bar | 80.2 | 38 to 148 | 80.2 |
 | V2 | Venus | ground | 650 to 850 K | 758 | 577 to 798 | 758 |
 | V3 | Venus | nitrogen | 1 to 8 bar | 1.03 | 0.731 to 1.62 | 1.03 |
-| V4 | Venus | oxygen | at most 1 bar | 248 | 0 to 331 | 248 |
-| V5 | Venus | water | at most 0.05 bar | 6.06e-10 | 8.24e-11 to 9.38e-10 | 6.06e-10 |
+| V4 | Venus | oxygen | at most 1 bar | 248 | 0 to 332 | 248 |
+| V5 | Venus | water | at most 0.05 bar | 6.06e-10 | 8.24e-11 to 9.39e-10 | 6.06e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 3.39 | 0 to 7.44 | 3.39 |
@@ -190,7 +190,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | U3 | Neptune | field | 0.0467 to 0.42 G | 0.695 | 0.695 | 0.695 |
 | T1 | Triton | air | 0.2 to 10 Pa | 0 | 0 | 0 |
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
-| X2 | Venus over Titan | air | 1 times or more | 33500 | 3980 to 48900 | 33500 |
+| X2 | Venus over Titan | air | 1 times or more | 33500 | 3980 to 49000 | 33500 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00985 | 0.00641 to 0.0138 | 0.0114 |
 | X2 | Earth over Mars | air | 1 times or more | 6390 | 1250 to 84500 | 5500 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |

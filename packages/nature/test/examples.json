@@ -1,5 +1,5 @@
 {
-  "head": "d7c52484f4da4d15",
+  "head": "8a32a3ec969eb91c",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -88,7 +88,7 @@
     "steamDwarfed": [[57, "Zelix", [0.6765101870233861]]],
     "steamGoneWild": [[6, "Riral"], [14, "Zem"], [15, "Zelil"], [24, "Rirath"]],
     "rainedSeaSettled": [[2, "Sudois"]],
-    "waterLost": [[14, "Zem"]],
+    "waterLost": [[6, "Riral"], [14, "Zem"]],
     "youngGasDwarf": [
       [7, "Rimion"],
       [39, "Kenox"],

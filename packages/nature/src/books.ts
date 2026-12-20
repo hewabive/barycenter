@@ -42,8 +42,6 @@ export interface Books {
   reading: Lit | null;
   degassing: number;
   sinkAhead: () => number;
-  walked: boolean;
-  closing: Breath | null;
   mantle: Mantle | null | undefined;
   trap: Trap;
 }

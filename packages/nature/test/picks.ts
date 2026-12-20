@@ -1072,7 +1072,7 @@ export const PICKS = {
   waterLost: {
     plan: WILD_THIRD,
     most: 200,
-    count: 1,
+    count: 2,
     where: (body, _, seed) => solid(body) && pastOf(body).length > 1 && lostWater(body, seed),
   },
   youngGasDwarf: {

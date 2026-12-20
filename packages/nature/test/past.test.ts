@@ -163,7 +163,7 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
 const READS_TODO: Record<number, [name: string, todo: string]> = {
   186: [
     "Eldoa",
-    "the past of Eldoa of seed 186 changes with the read: its flow at 133 thousand years is 0.0040218 read at 3 billion years and 0.0040028 at 8, 4.7e-3 apart where 1e-4 is held: issue #344, heat.md",
+    "the past of Eldoa of seed 186 changes with the read: its flow at 133 thousand years is 0.0067891 read at 3 billion years and 0.0068212 at 8, 4.7e-3 apart where 1e-4 is held: issue #344, heat.md",
   ],
 };
 
@@ -217,7 +217,7 @@ test("the past a body keeps is the same read around a companion that sheds early
 
 const WATER_LOST = {
   "seed 14, Zem":
-    "Zem of seed 14, at 0.091 AU, holds 2.1424e22 kg of water read at 3 billion years and 6.8352e20 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0068825 and 0.0069264, 6.4e-3 apart where 1e-4 is held: issue #344, heat.md",
+    "Zem of seed 14, at 0.091 AU, holds 2.1431e22 kg of water read at 3 billion years and 6.8348e20 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0094892 and 0.0095496, 6.4e-3 apart where 1e-4 is held: issue #344, heat.md",
 };
 
 test("the past of a body that loses water between two reads is the same at either", async (t) => {
