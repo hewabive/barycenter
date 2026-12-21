@@ -1,4 +1,4 @@
-import type { Fire, Section, Zone } from "@barycenter/nature";
+import { type Fire, GASES, type Gas, type Section, type Zone } from "@barycenter/nature";
 import {
   CircleGeometry,
   Color,
@@ -9,7 +9,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { emberOf } from "./looks.ts";
+import { emberOf, leadOf } from "./looks.ts";
 import { figure } from "./readout.ts";
 import { CUT_FRAGMENT, CUT_REACH, CUT_VERTEX, FIRE_ROOM, ZONE_ROOM } from "./shaders.ts";
 
@@ -68,6 +68,7 @@ const LIFT = (22 * Math.PI) / 180;
 const DIAGONAL = Math.SQRT1_2;
 const KILOMETERS_MOST = 1e8;
 const THIN = 0.03;
+const TOLD_GAS = 0.01;
 const SAME_HEAT = 0.03;
 const CELL_PACE = 0.04;
 
@@ -242,7 +243,16 @@ const pressText = (pascals: number) =>
       ? `${figure(pascals / 1e6, 3)} MPa`
       : `${figure(pascals / 1e3, 3)} kPa`;
 
-function nameOf(zone: Zone, section: Section, wrapped: boolean): string {
+function airText(gases: readonly number[]): string {
+  const told = GASES.map((gas, index): [gas: Gas, part: number] => [gas, gases[index] ?? 0])
+    .filter(([, part]) => part >= TOLD_GAS)
+    .sort((left, right) => right[1] - left[1]);
+  return told.length === 0 || (told.length === 1 && told[0][0] === "water")
+    ? "its water as air"
+    : told.map(([gas, part]) => `${gas} ${figure(100 * part, 2)}%`).join(" · ");
+}
+
+function nameOf(zone: Zone, section: Section, wrapped: boolean, gases: readonly number[]): string {
   const { zones, radius } = section;
   const has = (test: (other: Zone) => boolean) => zones.some(test);
   const dwarf = has(({ stuff }) => stuff === "carbon" || stuff === "neon");
@@ -285,8 +295,10 @@ function nameOf(zone: Zone, section: Section, wrapped: boolean): string {
       return zone.outer >= radius ? "Sea" : "Sea under ice";
     case "water":
       return "Hot water";
-    case "steam":
-      return "Steam";
+    case "steam": {
+      const lead = leadOf(gases);
+      return lead === null || lead === "water" ? "Steam" : `Air of ${lead}`;
+    }
     case "metal":
       return "Metallic hydrogen";
     case "gas":
@@ -316,7 +328,7 @@ function nameOf(zone: Zone, section: Section, wrapped: boolean): string {
   }
 }
 
-function matterOf(zone: Zone, wrapped: boolean, dwarf: boolean): string {
+function matterOf(zone: Zone, wrapped: boolean, dwarf: boolean, gases: readonly number[]): string {
   if (dwarf && (zone.stuff === "hydrogen" || zone.stuff === "helium")) {
     return zone.stuff === "hydrogen"
       ? "a thin skin of hydrogen"
@@ -345,7 +357,7 @@ function matterOf(zone: Zone, wrapped: boolean, dwarf: boolean): string {
     case "water":
       return "hot water under pressure, stirred";
     case "steam":
-      return "its water as air, up to 0.1 bar";
+      return `${airText(gases)}, up to 0.1 bar`;
     case "metal":
       return "hydrogen pressed into a metal, stirred";
     case "gas":
@@ -396,13 +408,19 @@ function fireOf(fire: Fire, radius: number): Note {
   };
 }
 
-export function notesOf(section: Section, wrapped: boolean, tone: Color, star: boolean): Note[] {
+export function notesOf(
+  section: Section,
+  wrapped: boolean,
+  tone: Color,
+  star: boolean,
+  gases: readonly number[],
+): Note[] {
   const { radius } = section;
   const tints = tintsOf(section, tone, star);
   const dwarf = section.zones.some(({ stuff }) => stuff === "carbon" || stuff === "neon");
   const merged: { zone: Zone; title: string; index: number }[] = [];
   section.zones.forEach((zone, index) => {
-    const title = nameOf(zone, section, wrapped);
+    const title = nameOf(zone, section, wrapped, gases);
     const last = merged[merged.length - 1];
     if (last !== undefined && last.title === title) {
       last.zone = {
@@ -434,7 +452,7 @@ export function notesOf(section: Section, wrapped: boolean, tone: Color, star: b
     return {
       reach: (zone.inner + zone.outer) / 2 / radius,
       title,
-      detail: [matterOf(zone, wrapped, dwarf), parts.join(" · ")],
+      detail: [matterOf(zone, wrapped, dwarf, gases), parts.join(" · ")],
       tint: `#${tints[index].high.getHexString()}`,
     };
   });

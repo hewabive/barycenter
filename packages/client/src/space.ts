@@ -846,7 +846,13 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
                 tint: "#666666",
               },
             ]
-          : notesOf(section, !starborn(physics) && wrappedIn(physics), look.tone, look.halo > 0),
+          : notesOf(
+              section,
+              !starborn(physics) && wrappedIn(physics),
+              look.tone,
+              look.halo > 0,
+              physics.gases,
+            ),
     };
     stale = true;
   };

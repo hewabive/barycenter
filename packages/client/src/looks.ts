@@ -9,6 +9,7 @@ import {
   elevationAt,
   flatOf,
   floodedOf,
+  GASES,
   type Gas,
   groundFlat,
   HOUR,
@@ -861,9 +862,15 @@ const FOGS: [gas: Gas, shade: number, weight: number][] = [
   ["water", 0xf2f4f6, 1],
   ["hydrogen", 0xc9d6e2, 1],
   ["nitrogen", 0xdfe6ee, 0.3],
+  ["oxygen", 0x75b2d9, 1],
 ];
 
-function fogOf(physics: Physics): number {
+export function leadOf(gases: readonly number[]): Gas | null {
+  const most = Math.max(0, ...gases);
+  return most > 0 ? GASES[gases.indexOf(most)] : null;
+}
+
+export function fogOf(physics: Physics): number {
   const shade = new Color(0);
   let whole = 0;
   for (const [gas, tint, weight] of FOGS) {

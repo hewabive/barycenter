@@ -4,6 +4,8 @@ import {
   type Body,
   createRandom,
   elevationAt,
+  GASES,
+  type Gas,
   GIGAYEAR,
   JUPITER_MASS,
   kindled,
@@ -22,6 +24,7 @@ import {
   depthsOf,
   flameOf,
   flatnessOf,
+  fogOf,
   fringeOf,
   holeOf,
   hoopOf,
@@ -124,6 +127,21 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
     assert.ok(faint > 0.005 && faint < 0.011, `ends at ${faint}`);
   }
   assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.25);
+});
+
+test("the fog of thick oxygen is blue, whatever little of other gas is in it", () => {
+  const shade = (shares: Partial<Record<Gas, number>>) => {
+    const fog = fogOf({ gases: GASES.map((gas) => shares[gas] ?? 0) } as unknown as Physics);
+    return [16, 8, 0].map((place) => (fog >> place) & 255);
+  };
+  const pure = shade({ oxygen: 1 });
+  const mixed = shade({ oxygen: 0.95, "carbon dioxide": 0.038, water: 0.012 });
+  for (const [red, green, blue] of [pure, mixed]) {
+    assert.ok(blue > green && green > red && blue > 1.5 * red, `${red} ${green} ${blue}`);
+  }
+  assert.ok(pure.every((part, at) => Math.abs(part - mixed[at]) < 12));
+  const [red, , blue] = shade({ "carbon dioxide": 1 });
+  assert.ok(red > blue);
 });
 
 const seasonal = ({ winter }: Rime) => winter.flat().some((share) => share > 0 && share < 1);

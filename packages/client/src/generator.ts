@@ -818,7 +818,7 @@ function factsOf(body: Body): Fact[] {
         ? `${figure(physics.radius / SUN_RADIUS)} suns · ${figure(physics.radius / 1000)} km`
         : limb === undefined
           ? `${figure(physics.radius / EARTH_RADIUS)} earths · ${figure(physics.radius / 1000)} km`
-          : `${figure(limb.radius / EARTH_RADIUS)} earths · ${figure(limb.radius / 1000)} km to 0.1 bar of its steam · ${figure(physics.radius / EARTH_RADIUS)} earths · ${figure(physics.radius / 1000)} km to its ground`,
+          : `${figure(limb.radius / EARTH_RADIUS)} earths · ${figure(limb.radius / 1000)} km to 0.1 bar of its air · ${figure(physics.radius / EARTH_RADIUS)} earths · ${figure(physics.radius / 1000)} km to its ground`,
     ],
     ["Density", `${figure(density)} kg/m³`],
     ["Gravity", `${figure(gravityOf(physics.mass, physics.radius) / EARTH_GRAVITY)} g`],
