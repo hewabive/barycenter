@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   type Body,
   createRandom,
+  elevationAt,
   GIGAYEAR,
   JUPITER_MASS,
   kindled,
@@ -15,6 +16,8 @@ import {
 } from "@barycenter/nature";
 import { examplesOf } from "../../nature/test/examples.ts";
 import {
+  type Brim,
+  brimOf,
   cellsOf,
   depthsOf,
   flameOf,
@@ -22,12 +25,12 @@ import {
   fringeOf,
   holeOf,
   hoopOf,
+  ICE_JITTER,
   layersOf,
   livelyOf,
   type Rime,
   rimeOf,
   skinOf,
-  spansOf,
 } from "../src/looks.ts";
 
 const star = (suns: number, age: number) =>
@@ -126,14 +129,10 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
 const seasonal = ({ winter }: Rime) => winter.flat().some((share) => share > 0 && share < 1);
 
 test("ice is drawn over the spans of its bands, around a pole, in a belt or away from its star", () => {
-  assert.deepEqual(spansOf([-1, -0.9, 0.92, 1]), [-9, -0.9, 0.92, 9]);
-  assert.deepEqual(spansOf([-0.5, 0.4]), [-0.5, 0.4, 3, 3]);
-  assert.deepEqual(spansOf([]), [3, 3, 3, 3]);
-  assert.deepEqual(spansOf([-1, -0.9, -0.1, 0.1, 0.9, 1]), [-9, -0.9, 0.9, 9]);
   for (const { body, label } of examplesOf("polarCapped")) {
     const capped = rimeOf(body.physics);
     assert.equal(capped.facing, false, label);
-    assert.ok(capped.sea[0] === -9 && capped.sea[3] === 9 && capped.land[0] === -9, label);
+    assert.ok(capped.sea[0] === -1 && capped.sea[3] === 1 && capped.land[0] === -1, label);
     const share = `${label}: ${capped.share}`;
     assert.ok(capped.share >= (body.physics.bands?.ice ?? 1) - 1e-4 && capped.share < 0.2, share);
     const { winter } = body.physics;
@@ -149,6 +148,68 @@ test("ice is drawn over the spans of its bands, around a pole, in a belt or away
     const bare = rimeOf(body.physics);
     assert.equal(bare.share, 0, label);
     assert.deepEqual(bare.thaw, [-2, 2], label);
+  }
+});
+
+const REACHES = Array.from({ length: 65 }, (_, step) => 1e-6 * 2e6 ** (step / 64));
+const TURNS = 24;
+
+function eased(wide: number, inward: number): number {
+  const part = Math.max(0, Math.min(1, (inward + wide) / (2 * wide)));
+  return part * part * (3 - 2 * part);
+}
+
+function tonedAt({ spans, softs, steeps }: Brim, line: number, other: number, fuzz: number) {
+  const past = spans.map((edge, at) => {
+    const stray = (at % 2 === 0 ? 1 : -1) * softs[at] * ICE_JITTER * other;
+    return eased(Math.max(softs[at], fuzz * (steeps[at] + fuzz / 2)), line - edge + stray);
+  });
+  return Math.max(0, Math.min(1, past[0] - past[1] + past[2] - past[3]));
+}
+
+function drawnOver(body: Body, edges: number[], facing: boolean, fuzz: number): number {
+  const brim = brimOf(body, edges, facing ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 });
+  const lines = [-1, ...edges, 1]
+    .flatMap((edge) => [edge, ...REACHES.flatMap((reach) => [edge - reach, edge + reach])])
+    .filter((line) => Math.abs(line) <= 1)
+    .sort((one, other) => one - other);
+  let drawn = 0;
+  for (let ring = 1; ring < lines.length; ring++) {
+    const line = (lines[ring - 1] + lines[ring]) / 2;
+    const weight = (lines[ring] - lines[ring - 1]) / (2 * TURNS);
+    for (let turn = 0; weight > 0 && turn < TURNS; turn++) {
+      const angle = (2 * Math.PI * (turn + 0.5)) / TURNS;
+      const along = Math.sqrt(1 - line ** 2) * Math.cos(angle);
+      const z = Math.sqrt(1 - line ** 2) * Math.sin(angle);
+      const [x, y] = facing ? [line, along] : [along, line];
+      const other = elevationAt(body.seed, body.relief, { x: z, y: x, z: y });
+      drawn += weight * tonedAt(brim, line, other, fuzz);
+    }
+  }
+  return drawn;
+}
+
+test("a cap is drawn over the share of its body the core gives it, however narrow", () => {
+  for (const { body, label } of [...examplesOf("nitrogenSea"), ...examplesOf("bare")]) {
+    for (const width of [1e-4, 1e-3, 0.01, 0.0899, 0.0901, 0.3]) {
+      const [from, to] = [width - 1, 1 - width];
+      const shapes: [edges: number[], facing: boolean, fuzz: number][] = [
+        [[-1, from], true, 0],
+        [[-1, from], true, 0.02],
+        [[-0.06, width - 0.06], true, 0],
+        [[-0.06, width - 0.06], true, 0.003],
+        [[-1, to], true, 0],
+        [[-1, from, to, 1], false, 0],
+        [[-1, from, to, 1], false, 0.003],
+        [[-0.5, width - 0.5, 0.5 - width, 0.5], false, 0],
+      ];
+      for (const [edges, facing, fuzz] of shapes) {
+        const cover = edges.reduce((sum, edge, at) => sum + (at % 2 === 0 ? -edge : edge), 0) / 2;
+        const drawn = drawnOver(body, edges, facing, fuzz);
+        const told = `${label}: ${drawn} for ${cover} over ${edges} at ${fuzz}`;
+        assert.ok(Math.abs(drawn / cover - 1) < 0.07, told);
+      }
+    }
   }
 });
 
@@ -178,7 +239,7 @@ test("open water facing its star is drawn as an eye", () => {
   for (const { body, label } of examplesOf("eyed")) {
     const eye = rimeOf(body.physics);
     assert.equal(eye.facing, true, label);
-    assert.ok(eye.sea[0] === -9 && eye.sea[1] > 0 && eye.sea[2] === 3, `${label}: ${eye.sea}`);
+    assert.ok(eye.sea[0] === -1 && eye.sea[1] > 0 && eye.sea.length === 2, `${label}: ${eye.sea}`);
   }
 });
 

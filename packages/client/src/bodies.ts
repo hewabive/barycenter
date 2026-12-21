@@ -54,6 +54,7 @@ import {
 import { type Cutaway, createCutaway } from "./cutaway.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
 import {
+  brimOf,
   depthsOf,
   emberOf,
   familyOf,
@@ -75,7 +76,6 @@ import {
   seasonOf,
   shiningOf,
   skinOf,
-  spansOf,
   WAVES,
   WIEN,
 } from "./looks.ts";
@@ -208,6 +208,7 @@ const RING_GLEAM = 0.25;
 const RING_FADE = 0.3;
 const WARM_STEP = 0.5;
 const GLARE_STEP = 0.02;
+const EVENED_WITHIN = Math.cos(0.05);
 const DISC_STEPS = 16;
 const RIBBON_STEPS = 48;
 const RIBBON_ROWS = 3;
@@ -989,6 +990,28 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     );
     const profile = skin === null ? null : profileTextureOf(body, layers);
     const toward = new Vector3(0, 1, 0);
+    const evened = toward.clone();
+    const quads = (count: number) => Array.from({ length: count }, () => new Vector4());
+    const rims = [
+      { edges: rime.sea, into: quads(3) },
+      { edges: rime.land, into: quads(3) },
+    ];
+    const laid = quads(3 * LAYER_ROOM);
+    for (let at = 0; at < LAYER_ROOM; at++) {
+      rims.push({ edges: layers[at]?.edges ?? [], into: laid.slice(3 * at, 3 * at + 3) });
+    }
+    const even = () => {
+      for (const { edges, into } of rims) {
+        const { spans, softs, steeps } = brimOf(body, edges, toward);
+        into[0].set(...spans);
+        into[1].set(...softs);
+        into[2].set(...steeps);
+      }
+      evened.copy(toward);
+    };
+    if (skin !== null) {
+      even();
+    }
     const beam = new Color(0, 0, 0);
     const gleam = new Color(0, 0, 0);
     const ember = new Color(0, 0, 0);
@@ -1049,12 +1072,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             clime: { value: clime },
             frosted: { value: skin.frosted },
             seaLevel: { value: body.relief.sea ?? 0 },
-            layers: {
-              value: Array.from(
-                { length: LAYER_ROOM },
-                (_, at) => new Vector4(...(layers[at]?.spans ?? spansOf([]))),
-              ),
-            },
+            layers: { value: laid },
             depths: {
               value: layers.some((layer) => layer.liquid)
                 ? depthsOf(body, DEPTH_ROOM)
@@ -1066,8 +1084,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 return new Vector4(shade.r, shade.g, shade.b, layers[at]?.liquid ? 1 : 0);
               }),
             },
-            held: { value: new Vector4(...rime.sea) },
-            snowed: { value: new Vector4(...rime.land) },
+            held: { value: rims[0].into },
+            snowed: { value: rims[1].into },
             profile: { value: profile },
             thaw: { value: new Vector2(...rime.thaw) },
             toward: { value: toward },
@@ -1287,6 +1305,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         }
         if (rime.facing && sunny.lengthSq() > 0.25) {
           toward.copy(sunny).normalize();
+          if (toward.dot(evened) < EVENED_WITHIN) {
+            even();
+          }
         }
         if (giant === null) {
           return;

@@ -1,5 +1,6 @@
 import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
+import { ICE_JITTER } from "./looks.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
 const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
@@ -727,8 +728,6 @@ ${GRIT_SCALES.map(
 #endif
 `;
 
-const ICE_EDGE = 0.045;
-const ICE_JITTER = 0.05;
 const SEA_DAPPLE = [0.3, 0.6];
 const LAND_DAPPLE = [0.8, 0.5];
 const DAPPLE_JITTER = 0.2;
@@ -740,20 +739,23 @@ uniform vec2 ramp;
 uniform vec4 clime;
 uniform float frosted;
 uniform float seaLevel;
-uniform vec4 layers[${LAYER_ROOM}];
+uniform vec4 layers[${3 * LAYER_ROOM}];
 uniform vec4 layerTones[${LAYER_ROOM}];
 uniform float depths[${DEPTH_ROOM}];
 uniform vec4 marks;
 uniform vec2 deck;
 uniform float relish;
-uniform vec4 held;
-uniform vec4 snowed;
+uniform vec4 held[3];
+uniform vec4 snowed[3];
 uniform sampler2D profile;
 uniform vec2 thaw;
 uniform vec3 toward;
 
-float spanned(vec4 spans, float line) {
-  return max(min(line - spans.x, spans.y - line), min(line - spans.z, spans.w - line));
+float spanned(vec4 spans, vec4 softs, vec4 steeps, float line, float stray, float fuzz) {
+  vec4 inward = line - spans + vec4(1.0, -1.0, 1.0, -1.0) * softs * stray;
+  vec4 wide = max(softs, fuzz * (steeps + 0.5 * fuzz));
+  vec4 past = smoothstep(-wide, wide, inward);
+  return clamp(past.x - past.y + past.z - past.w, 0.0, 1.0);
 }
 `;
 
@@ -769,8 +771,10 @@ const SOLID = `
   float cold = 0.0;
   float line = dot(at, toward);
   float northward = asin(clamp(line, -1.0, 1.0)) * ${real(1 / Math.PI)} + 0.5;
+  float fuzz = ${real(Math.SQRT1_2)} * length(fwidth(at));
+  float stray = ${real(ICE_JITTER)} * other;
   if (clime.x > 0.0) {
-    float chill = clime.y * max(rise, 0.0) + ${real(ICE_JITTER)} * other;
+    float chill = clime.y * max(rise, 0.0) + stray;
     vec2 seasonal = vec2(0.0);
     if (line <= thaw.x || line >= thaw.y) {
       vec2 winter = texture2D(profile, vec2(northward, 0.25)).rg;
@@ -784,8 +788,8 @@ const SOLID = `
       );
       seasonal = smoothstep(dapple - ${real(WINTER_EDGE)}, dapple + ${real(WINTER_EDGE)}, winter);
     }
-    iced = max(smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(held, line) + chill), seasonal.x);
-    cold = frosted * max(smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(snowed, line) + chill), seasonal.y);
+    iced = max(spanned(held[0], held[1], held[2], line, chill, fuzz), seasonal.x);
+    cold = frosted * max(spanned(snowed[0], snowed[1], snowed[2], line, chill, fuzz), seasonal.y);
   }
   vec3 land = mix(palette[2], palette[3], smoothstep(0.0, 0.45, rise));
   float patchy = smoothstep(0.0, 0.5, other) * mix(1.0, 1.0 - smoothstep(0.5, 0.75, abs(at.y)), marks.y);
@@ -800,7 +804,7 @@ const SOLID = `
   albedo = mix(land, water, wet);
   for (int index = 0; index < ${LAYER_ROOM}; index++) {
     vec4 tone = layerTones[index];
-    float laid = smoothstep(-${real(ICE_EDGE)}, ${real(ICE_EDGE)}, spanned(layers[index], line) + ${real(ICE_JITTER)} * other);
+    float laid = spanned(layers[3 * index], layers[3 * index + 1], layers[3 * index + 2], line, stray, fuzz);
     if (tone.a > 0.5) {
       float share = texture2D(profile, vec2(northward, 0.75))[index];
       float place = share * ${real(DEPTH_ROOM - 1)};

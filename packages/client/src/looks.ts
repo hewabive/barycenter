@@ -3,6 +3,7 @@ import {
   type Body,
   coveredShare,
   createRandom,
+  cross,
   densityOf,
   EARTH_MASS,
   elevationAt,
@@ -14,6 +15,7 @@ import {
   holeRadius,
   MIDDLES,
   moltenOf,
+  normalize,
   openOf,
   type Physics,
   profileAt,
@@ -30,6 +32,7 @@ import {
   shownLight,
   starSize,
   turnover,
+  type Vector,
   WEIGHTS,
   wrapped,
 } from "@barycenter/nature";
@@ -140,6 +143,8 @@ const MELT_SPAN = [ROCK_MELT - 100, ROCK_MELT + 400];
 const NIGHT_SHARE = 0.35;
 const LAVA_MOST = 2600;
 const LUMP_DEPTH = 0.2;
+const ICE_EDGE = 0.045;
+export const ICE_JITTER = 0.05 / ICE_EDGE;
 
 function smooth(from: number, to: number, value: number): number {
   const share = Math.max(0, Math.min(1, (value - from) / (to - from)));
@@ -794,7 +799,7 @@ const SEA: Skin = {
   palette: [0x081a2c, 0x173d58, 0x6b5a48, 0x8a7458, 0x9a8468, 0x7d6a5a, 0xdfe3e6, 0xb09a70, 0],
   low: 0,
   span: 0.5,
-  lift: 0.06,
+  lift: 0.06 / ICE_EDGE,
   snowy: 1,
   frosted: 1,
   patch: 0.5,
@@ -913,13 +918,14 @@ function ground(skin: Skin, change: (shade: number) => number): Skin {
 }
 
 const NO_SPAN = 3;
-const POLE_SPAN = 9;
+const SOFT_LEAST = 1e-6;
+const RIM_SAMPLES = 64;
 
-export type Spans = [from: number, to: number, from: number, to: number];
+type Quad = [number, number, number, number];
 
 export interface Layer {
   gas: Gas;
-  spans: Spans;
+  edges: number[];
   store: number;
   tone: number;
   liquid: boolean;
@@ -970,7 +976,7 @@ export function layersOf(physics: Physics, room: number): Layer[] {
     .sort((one, other) => LAID_ORDER.indexOf(one.store.gas) - LAID_ORDER.indexOf(other.store.gas))
     .map(({ store, at }) => ({
       gas: store.gas,
-      spans: spansOf(store.spans),
+      edges: outerOf(store.spans),
       store: at,
       tone: LAID_TONES[store.gas][store.phase === "liquid" ? 1 : 0],
       liquid: store.phase === "liquid",
@@ -979,8 +985,8 @@ export function layersOf(physics: Physics, room: number): Layer[] {
 }
 
 export interface Rime {
-  sea: Spans;
-  land: Spans;
+  sea: number[];
+  land: number[];
   winter: [sea: number, land: number][];
   thaw: [from: number, to: number];
   facing: boolean;
@@ -1011,17 +1017,65 @@ function thawOf(winter: [number, number][]): [from: number, to: number] {
   ];
 }
 
-export function spansOf(edges: number[]): Spans {
-  const pairs: [number, number][] = [];
-  for (let at = 0; at + 1 < edges.length; at += 2) {
-    pairs.push([edges[at], edges[at + 1]]);
+function outerOf(edges: number[]): number[] {
+  return edges.length > 4 ? [...edges.slice(0, 2), ...edges.slice(-2)] : edges;
+}
+
+export interface Brim {
+  spans: Quad;
+  softs: Quad;
+  steeps: Quad;
+}
+
+export const BARE_BRIM: Brim = {
+  spans: [NO_SPAN, NO_SPAN, NO_SPAN, NO_SPAN],
+  softs: [ICE_EDGE, ICE_EDGE, ICE_EDGE, ICE_EDGE],
+  steeps: [0, 0, 0, 0],
+};
+
+function strayAlong({ seed, relief }: Body, toward: Vector, line: number): number {
+  const helper = Math.abs(toward.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+  const first = normalize(cross(helper, toward));
+  const second = cross(toward, first);
+  const level = Math.sqrt(1 - line ** 2);
+  let sum = 0;
+  for (let turn = 0; turn < RIM_SAMPLES; turn++) {
+    const angle = (2 * Math.PI * turn) / RIM_SAMPLES;
+    const [along, aside] = [level * Math.cos(angle), level * Math.sin(angle)];
+    const x = line * toward.x + along * first.x + aside * second.x;
+    const y = line * toward.y + along * first.y + aside * second.y;
+    const z = line * toward.z + along * first.z + aside * second.z;
+    sum += elevationAt(seed, relief, { x: z, y: x, z: y });
   }
-  const ended = (edge: number) => (edge <= -1 ? -POLE_SPAN : edge >= 1 ? POLE_SPAN : edge);
-  const kept = pairs.length > 2 ? [pairs[0], pairs[pairs.length - 1]] : pairs;
-  const [first, second] = [kept[0], kept[1]].map((pair): [number, number] =>
-    pair === undefined ? [NO_SPAN, NO_SPAN] : [ended(pair[0]), ended(pair[1])],
-  );
-  return [...first, ...second];
+  return sum / RIM_SAMPLES;
+}
+
+export function brimOf(body: Body, edges: number[], toward: Vector): Brim {
+  const brim: Brim = {
+    spans: [...BARE_BRIM.spans],
+    softs: [...BARE_BRIM.softs],
+    steeps: [...BARE_BRIM.steeps],
+  };
+  edges.forEach((edge, at) => {
+    if (Math.abs(edge) < 1) {
+      const room = Math.min(edge - (edges[at - 1] ?? -1), (edges[at + 1] ?? 1) - edge);
+      const soft = Math.max(SOFT_LEAST, Math.min(ICE_EDGE, room / 2));
+      const outward = at % 2 === 0 ? 1 : -1;
+      brim.spans[at] = edge + outward * ICE_JITTER * soft * strayAlong(body, toward, edge);
+      brim.softs[at] = soft;
+      brim.steeps[at] = Math.sqrt(1 - edge ** 2);
+    }
+  });
+  edges.forEach((edge, at) => {
+    if (Math.abs(edge) >= 1) {
+      const other = at % 2 === 0 ? at + 1 : at - 1;
+      const across = Math.abs(edges[other]) >= 1 ? edges[other] : brim.spans[other];
+      brim.spans[at] = 2 * edge - across;
+      brim.softs[at] = brim.softs[other];
+      brim.steeps[at] = brim.steeps[other];
+    }
+  });
+  return brim;
 }
 
 export function rimeOf(physics: Physics): Rime {
@@ -1048,8 +1102,8 @@ export function rimeOf(physics: Physics): Rime {
     ashore += weight * landIn(band) * coveredIn(land, landWinter, band);
   });
   return {
-    sea: spansOf(sea),
-    land: spansOf(land),
+    sea: outerOf(sea),
+    land: outerOf(land),
     winter: shares,
     thaw: thawOf(shares),
     facing: bands?.facing ?? false,
