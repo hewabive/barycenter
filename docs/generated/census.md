@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 904cb3c104b07687, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 4eaa200ed9287870, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -29,8 +29,8 @@ Made by `pnpm census` from `packages/nature/src` 904cb3c104b07687, by the rows o
 | `steam-unwalked` | 1 800 | 2 130 `steam-bar` | Those whose climate is not followed through a past. |
 | `veiled` | 428 | 20 232 `solid` | Solid bodies whose class is veiled world. |
 | `lava` | 304 | 20 232 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
-| `ice` | 9 488 | 20 232 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
-| `desert` | 359 | 20 232 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
+| `ice` | 9 487 | 20 232 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
+| `desert` | 360 | 20 232 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
 | `barren` | 6 985 | 20 232 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
 | `molten-some` | 2 399 | 20 232 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
 | `molten-half` | 2 055 | 20 232 `solid` | Solid bodies with half of their ground molten or more. |
@@ -44,16 +44,16 @@ Made by `pnpm census` from `packages/nature/src` 904cb3c104b07687, by the rows o
 | `methane-1` | 347 | 20 232 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 306 | 20 232 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
 | `dioxide-0.1` | 1 341 | 20 232 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
-| `thin` | 15 163 | 20 232 `solid` | Solid bodies under less than 10 mbar of air. |
-| `thin-100m` | 7 958 | 15 163 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-100m-iced` | 7 870 | 7 958 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
-| `thin-100m-warm` | 29 | 7 958 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-1km` | 7 908 | 15 163 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-1km-iced` | 7 855 | 7 908 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-1km-warm` | 11 | 7 908 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-10km` | 7 265 | 15 163 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-10km-iced` | 7 245 | 7 265 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-10km-warm` | 9 | 7 265 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin` | 15 164 | 20 232 `solid` | Solid bodies under less than 10 mbar of air. |
+| `thin-100m` | 7 959 | 15 164 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-100m-iced` | 7 871 | 7 959 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
+| `thin-100m-warm` | 29 | 7 959 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-1km` | 7 909 | 15 164 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-1km-iced` | 7 856 | 7 909 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-1km-warm` | 11 | 7 909 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-10km` | 7 266 | 15 164 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-10km-iced` | 7 246 | 7 266 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-10km-warm` | 9 | 7 266 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `walked` | 4 359 | 20 232 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
 | `zone` | 507 | 20 232 `solid` | Solid bodies of 0.1 to 10 Earths with 10^-5 of their mass or more as water outside their rock, between the runaway greenhouse for their mass and the maximum greenhouse of Kopparapu and others (2014) of a star on the main sequence of 2600 to 7200 K. |
 | `zone-open` | 154 | 507 `zone` | Those with 10 mbar of air or more and open water, below 330 K. |
@@ -208,7 +208,7 @@ Detail: the solid bodies of the first 200 systems, each made again at details 2 
 | --- | ---: | ---: | --- |
 | `detail-bodies` | 2 734 |  | Solid bodies found by their name in their system at detail 1 and at 2. |
 | `detail-lone` | 1 |  | Solid bodies found at detail 1 or at 2 but not at both. |
-| `detail-heat` | 151 | 2 734 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
+| `detail-heat` | 152 | 2 734 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
 | `detail-class` | 7 | 2 734 `detail-bodies` | Those of another class at detail 2 than at 1. |
 | `detail-unsettled` | 50 | 2 734 `detail-bodies` | Those whose heat at detail 4 is more than 5 K from that at 2 and further from it than 0.5 of the gap between 1 and 2, or whose class at 4 is not that at 2, or that are not found at 4. |
 
@@ -216,26 +216,26 @@ Unconverged: the results of each solver (`SOLVERS` in `src/solve.ts`) that ran o
 
 | Solver | detail 1, 1 500 systems | detail 1, first 200 | detail 2, first 200 | detail 4, first 200 |
 | --- | ---: | ---: | ---: | ---: |
-| `rounds` | 444 | 36 | 45 | 77 |
+| `rounds` | 441 | 36 | 45 | 77 |
 | `laying` | 0 | 0 | 0 | 0 |
 | `width` | 899 | 125 | 125 | 124 |
 | `walk-width` | 0 | 0 | 0 | 0 |
 | `crossing` | 0 | 0 | 0 | 0 |
 | `event` | 7 | 1 | 0 | 0 |
-| `settle` | 641 105 | 20 393 | 30 886 | 70 430 |
+| `settle` | 646 742 | 20 393 | 30 886 | 70 430 |
 | `sending` | 0 | 0 | 0 | 0 |
 | `root` | 0 | 0 | 0 | 0 |
 | `relax` | 19 | 10 | 8 | 6 |
 | `stirring` | 0 | 0 | 0 | 0 |
 | `sharing` | 9 608 | 352 | 409 | 690 |
-| `cold-trap` | 3 695 | 442 | 467 | 697 |
-| `rime` | 2 561 | 159 | 268 | 451 |
-| `rise` | 516 | 12 | 57 | 55 |
+| `cold-trap` | 3 600 | 443 | 469 | 699 |
+| `rime` | 2 570 | 159 | 268 | 451 |
+| `rise` | 501 | 12 | 57 | 55 |
 | `reach` | 0 | 0 | 0 | 0 |
 | `loss-heat` | 919 | 116 | 212 | 352 |
 | `orbit` | 0 | 0 | 0 | 0 |
 | `vapor-heat` | 0 | 0 | 0 | 0 |
-| `frost` | 2 744 | 0 | 0 | 0 |
+| `frost` | 976 | 0 | 0 | 0 |
 | `peak` | 0 | 0 | 0 | 0 |
 | `ice-sending` | 0 | 0 | 0 | 0 |
 | `shooting` | 0 | 0 | 0 | 0 |

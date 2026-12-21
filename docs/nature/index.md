@@ -90,7 +90,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [held-bands](held-bands.md): bodies held by their star, their nights
 - [frost](frost.md): gas that lies on the ground, clathrate, carbon dioxide held in dry ground, its light, frost of a season
 - [caps](caps.md): caps and glaciers, their spread, seas of other gases, checks
-- [ice](ice.md): frozen sea, snow, ice without air, its colour
+- [ice](ice.md): frozen sea, snow, ice without air, its colour; evidence with band-heat
 - [cloud-deck](cloud-deck.md): cloud under the star of a slow body
 - [rain](rain.md): rain, runoff and the classes of climate
 - [moons](moons.md): which are born, what they are made of, their first orbits

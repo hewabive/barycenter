@@ -16,4 +16,5 @@ Tests: `packages/nature/test/iceball.test.ts`, `bands.test.ts`, `steam.test.ts`,
 
 ## Known wrong
 
+- Under nothing but its own vapor the bands, with snow where vapor settles (`ice.md`), open 1.1 to 3.7 percent above the light at which a body beyond the frost line opens by the colour of its star (above), at 2396 W/m² around a Sun (computed here), so such a body opens that much early.
 - That a frozen body stays frozen past its runaway light has no example at a settled detail: a body that shows it needs the runaway light kept with each step, a later step of structure.

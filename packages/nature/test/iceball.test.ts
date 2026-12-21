@@ -4,6 +4,7 @@ import { FROZEN_OVER, iceAlbedo, vaporOpening, zonedClimate } from "../src/bands
 import { BANDS, MIDDLES, WEIGHTS } from "../src/grid.ts";
 import { iceballHeats, vaporHeat, vaporSent, vaporSlope } from "../src/iceball.ts";
 import { createSystem, GIGAYEAR, starborn } from "../src/index.ts";
+import { vaporOf } from "../src/phases.ts";
 import {
   classOf,
   DAY,
@@ -194,11 +195,12 @@ test("a frozen world opens at the light Yang and others find, less of it around 
   assert.ok(held < 0.6 * orange, `held to its star ${held}`);
 });
 
-test("ice under its own vapor opens where its light holds it at 273 K and no sooner", () => {
+test("ice under its own vapor opens no sooner than its light holds bare ice at 273 K, its snow where vapor settles holding it a little longer", () => {
   const [ice] = iceAlbedo(SUN_HEAT);
   const opens = opensAt({ nitrogen: 0, carbon: 0, laid: false });
-  assert.ok(Math.abs(opens / ((4 * 269.5) / (1 - ice)) - 1) < 0.02, `${opens}`);
-  assert.ok(Math.abs(opens / vaporOpening(0, 0, SUN_HEAT) - 1) < 0.02);
+  const bare = (4 * 269.5) / (1 - ice);
+  assert.ok(opens > bare && opens / bare - 1 < 0.04, `${opens}`);
+  assert.ok(Math.abs(opens / vaporOpening(0, 0, SUN_HEAT) - 1) < 0.04, `${opens}`);
   assert.equal(vaporOpening(0, 5000, SUN_HEAT), 5000);
   const shut = icedOver(opens - 100, { nitrogen: 0, carbon: 0, laid: false });
   assert.equal(shut.bands.ice, 1);
@@ -274,8 +276,20 @@ test("a body keeps the branch its past held and leaves it only where that branch
   const frozen = carbons.map((carbon) => marsAt(0.431, carbon, true));
   const open = carbons.map((carbon) => marsAt(0.431, carbon, false));
   for (const [at, carbon] of carbons.entries()) {
-    assert.equal(frozen[at].bands.ice, 1, `frozen over under ${carbon} bar`);
-    assert.ok(frozen[at].climate.air < 0.05 * BAR, `${carbon} bar: ${frozen[at].climate.air} Pa`);
+    const { bands, climate } = frozen[at];
+    assert.equal(bands.ice, 1, `frozen over under ${carbon} bar`);
+    const capped = bands.stores.some(
+      (store) => store.gas === "carbon dioxide" && store.phase === "ice",
+    );
+    const capAir = 1.02 * vaporOf("carbon dioxide", bands.cold);
+    assert.ok(
+      !capped || climate.air <= capAir,
+      `${carbon} bar: ${climate.air} Pa over a cap, 2 percent chosen for play over ${capAir}`,
+    );
+    assert.ok(
+      at === 0 || climate.air >= frozen[at - 1].climate.air,
+      `${carbon} bar: ${climate.air} Pa`,
+    );
     assert.ok(open[at].bands.ice < 1, `open under ${carbon} bar: ${open[at].bands.ice}`);
     assert.ok(at === 0 || open[at].climate.heat > open[at - 1].climate.heat, `${carbon} bar`);
   }

@@ -7,6 +7,7 @@ import {
   frostedRise,
   type Lifted,
   loneCold,
+  MARGIN,
   type Margins,
   NO_DECK,
   type Place,
@@ -286,7 +287,6 @@ const LAID_HOLDS = 1e-3;
 const LAYINGS_MOST = 4;
 const ROUNDS_MOST = 12;
 const WIDTH_READS = 1;
-const MARGIN = 0.05;
 const WASH_AGREE = 1e-3;
 const UNPLATED: Ground = { plates: false, piped: 0 };
 const UNWASHED: Wash = {

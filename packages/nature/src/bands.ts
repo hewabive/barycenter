@@ -121,6 +121,7 @@ export interface Frost {
   veil: number;
   rime: Rime | null;
   shut?: boolean;
+  settling?: number[];
 }
 
 export interface Rime {
@@ -212,6 +213,7 @@ const STEAMED = 0.97;
 const STEAMED_NIGHT = 0.99;
 const SPREAD_ROUNDS = 30;
 const SPREAD_CLOSE = 1e-2;
+export const MARGIN = 0.05;
 const SENT_LEAST = 0.02;
 const INVERSE_CLOSE = 1e-4;
 const INVERSE_ROUNDS = 20;
@@ -727,10 +729,11 @@ function icedLift(
   cover: number,
   snow: number,
   grounded: boolean,
+  snowed = 1,
 ): number {
   return (
-    sea * (ice * seaLifts[band] + cover * coverLifts[band]) +
-    (1 - sea) * snow * snowLifts[band] +
+    sea * (ice * seaLifts[band] + snowed * cover * coverLifts[band]) +
+    (1 - sea) * snowed * snow * snowLifts[band] +
     (grounded ? (1 - sea) * (1 - snow) * groundLifts[band] : 0)
   );
 }
@@ -743,6 +746,7 @@ function rimedLift(
   snow: number,
   grounded: boolean,
   wet: boolean,
+  snowed = 1,
 ): number {
   const overSea = rimeSeaLifts[band];
   const overLand = rimeLandLifts[band];
@@ -750,10 +754,10 @@ function rimedLift(
   return (
     sea *
       (ice * over(seaLifts[band], overSea) +
-        cover * over(coverLifts[band], overSea) +
+        cover * over(snowed * coverLifts[band], overSea) +
         (1 - ice - cover) * over(0, overSea)) +
     (1 - sea) *
-      (snow * over(snowLifts[band], overLand) +
+      (snow * over(snowed * snowLifts[band], overLand) +
         (1 - snow) * over(grounded ? groundLifts[band] : 0, overLand))
   );
 }
@@ -2440,6 +2444,45 @@ function storesOf(
   return stores;
 }
 
+const settled = new Float64Array(BANDS);
+
+function settledOf(
+  climate: Climate,
+  banding: boolean,
+  shut: boolean,
+  absorbed: number,
+  flow: number,
+  slope: number,
+): void {
+  if (!banding && !shut) {
+    settled.fill(0);
+    return;
+  }
+  const { sent, heat } = climate;
+  const whole = wholeAt(
+    sent === undefined ? absorbed + flow : meanOf(shining) * sent.light(heat),
+    absorbed,
+    flow,
+  );
+  const margins: number[] = [];
+  for (let band = 0; band < BANDS; band++) {
+    const taken = forced[band] * whole + flow;
+    const glow = sent === undefined ? 1 : shining[band];
+    const out = banding
+      ? spreadSent[band]
+      : sent === undefined
+        ? absorbed + flow + slope * (steady[band] - heat)
+        : glow * sent.light(steady[band]);
+    const steep = banding
+      ? spreadSlopes[band]
+      : Math.max(SENT_LEAST * slope, sent === undefined ? slope : glow * sent.slope(steady[band]));
+    margins.push((taken - out) / steep + MARGIN);
+  }
+  for (let band = 0; band < BANDS; band++) {
+    settled[band] = shareBelow(margins, band);
+  }
+}
+
 function banded(
   climate: Climate,
   given: Volatiles,
@@ -2490,7 +2533,8 @@ function banded(
   const seaStore = airStore + WATER_STORE * Math.min(SEA_DEPTH, depth);
   const carbon = (climate.gases[CARBON] ?? 0) * air;
   const brighter = Math.max(bright, BRIGHT_AIR) - BRIGHT_AIR;
-  const masked = thick ? 1 - smooth(MASKING[0], MASKING[1], carbon) : 0;
+  const snowing = covered && !exempt;
+  const masked = thick || snowing ? 1 - smooth(MASKING[0], MASKING[1], carbon) : 0;
   const kept = exempt ? 0 : masked;
   const veil = kept * veilOf(brighter);
   const offset = veil * EARTH_ICE;
@@ -2518,99 +2562,113 @@ function banded(
   if (rime !== null) {
     rimedLifts(shape, zenith, bright, thick, masked, rime.bright);
   }
-  let absorbed = 0;
-  for (let band = 0; band < BANDS; band++) {
-    const ice = frost.sea[band];
-    const cover = frost.cover[band];
-    const snow = frost.snow[band];
-    const iced = icedLift(band, seas[band], ice, cover, snow, grounded);
-    const share = rime?.shares[band] ?? 0;
-    const albedo =
-      bright -
-      offset +
-      decks[band] +
-      (thick ? ZENITH * (shape.zenith[band] - zenith) : 0) +
-      (rime === null || share === 0
-        ? iced
-        : (1 - share) * iced +
-          share * rimedLift(band, seas[band], ice, cover, snow, grounded, rime.wet));
-    albedos[band] = Math.max(0, Math.min(0.95, albedo));
-    absorbing[band] = 1 - albedos[band];
-    forced[band] = absorbing[band] * annual[band];
-    absorbed += (forced[band] * SIZES[band]) / BANDS;
-  }
   const floorAir = air > 0 ? floorOf(climate.gases, air) : 0;
   const shine = thick ? 1 : shineOf(rime);
   const flow = place.flow ?? 0;
   const own = shine * givenOff(climate.dark);
   const shown = shine * givenOff(mean) - own;
-  const warming = absorbed > 0 && shown > 0 ? shown / absorbed : 1;
-  for (let band = 0; band < BANDS; band++) {
-    const peak = (place.host * shape.peak[band] + place.lent * side[band] + place.fall) / 4;
-    ceiling[band] = heldHeat(warming * absorbing[band] * peak + own);
-  }
   const slope = climate.slope ?? 4 * RADIATION * Real.pow(mean, 3);
   const sloped = slope > 0 && Number.isFinite(slope);
   const banding = sloped && air > 0 && !shut;
-  const nightward = sky.facing ? nightwardOf(climate, given.pull, place.radius, absorbed) : null;
-  for (let band = 0; band < BANDS; band++) {
-    shining[band] = thick || rime === null ? 1 : 1 - rime.shares[band] * (1 - rime.shine);
-  }
+  let absorbed = 0;
+  let warming = 1;
   let floor = floorAir;
-  if (banding) {
-    const turning = DAY / Math.max(1, sky.day);
-    linkFaces(carriedOf(climate.gases, air, given.pull, place.radius, turning));
-    const spreading: Spreading = {
-      mean,
-      slope,
-      absorbed,
-      flow,
-      sent: climate.sent,
-      damp:
-        sea > 0 || (covered && mean < melting)
-          ? dampOf(climate.gases, air, mean, sky.facing ? STEAMED_NIGHT : STEAMED)
-          : null,
-      engine: !sky.facing,
-    };
-    if (nightward === null) {
-      spreadHeat(spreading);
-    } else {
-      const sharing = { ...spreading, ...nightward };
-      const whole = wholeOf(sharing);
+  const heatsOver = (settled: Float64Array): void => {
+    absorbed = 0;
+    for (let band = 0; band < BANDS; band++) {
+      const ice = frost.sea[band];
+      const cover = frost.cover[band];
+      const snow = frost.snow[band];
+      const snowed = settled[band];
+      const iced = icedLift(band, seas[band], ice, cover, snow, grounded, snowed);
+      const share = rime?.shares[band] ?? 0;
+      const albedo =
+        bright -
+        offset +
+        decks[band] +
+        (thick ? ZENITH * (shape.zenith[band] - zenith) : 0) +
+        (rime === null || share === 0
+          ? iced
+          : (1 - share) * iced +
+            share * rimedLift(band, seas[band], ice, cover, snow, grounded, rime.wet, snowed));
+      albedos[band] = Math.max(0, Math.min(0.95, albedo));
+      absorbing[band] = 1 - albedos[band];
+      forced[band] = absorbing[band] * annual[band];
+      absorbed += (forced[band] * SIZES[band]) / BANDS;
+    }
+    warming = absorbed > 0 && shown > 0 ? shown / absorbed : 1;
+    for (let band = 0; band < BANDS; band++) {
+      const peak = (place.host * shape.peak[band] + place.lent * side[band] + place.fall) / 4;
+      ceiling[band] = heldHeat(warming * absorbing[band] * peak + own);
+    }
+    const nightward = sky.facing ? nightwardOf(climate, given.pull, place.radius, absorbed) : null;
+    for (let band = 0; band < BANDS; band++) {
+      shining[band] = thick || rime === null ? 1 : 1 - rime.shares[band] * (1 - rime.shine);
+    }
+    floor = floorAir;
+    if (banding) {
+      const turning = DAY / Math.max(1, sky.day);
+      linkFaces(carriedOf(climate.gases, air, given.pull, place.radius, turning));
+      const spreading: Spreading = {
+        mean,
+        slope,
+        absorbed,
+        flow,
+        sent: climate.sent,
+        damp:
+          sea > 0 || (covered && mean < melting)
+            ? dampOf(climate.gases, air, mean, sky.facing ? STEAMED_NIGHT : STEAMED)
+            : null,
+        engine: !sky.facing,
+      };
+      if (nightward === null) {
+        spreadHeat(spreading);
+      } else {
+        const sharing = { ...spreading, ...nightward };
+        const whole = wholeOf(sharing);
+        for (let band = 0; band < BANDS; band++) {
+          shared[band] = forced[band] * whole + flow;
+        }
+        shareHeat(sharing);
+      }
+      let dark = Number.POSITIVE_INFINITY;
+      for (let band = 0; band < BANDS; band++) {
+        steady[band] = spreadHeats[band];
+        base[band] = spreadSlopes[band];
+        dark = Math.min(dark, steady[band] - spreadSent[band] / spreadSlopes[band]);
+      }
+      floor = Math.max(floor, dark);
+    } else if (shut) {
+      const { sent = sentLinear(mean, slope, absorbed + flow) } = climate;
+      const glows = climate.sent === undefined ? UNSHINING : shining;
+      const whole = wholeAt(meanOf(glows) * sent.light(mean), absorbed, flow);
       for (let band = 0; band < BANDS; band++) {
         shared[band] = forced[band] * whole + flow;
+        gained[band] = warming * forced[band] + own;
       }
-      shareHeat(sharing);
+      const turning = (2 * Math.PI) / Math.max(1, sky.day);
+      const { radius } = place;
+      const { pull } = given;
+      const facing = sky.facing;
+      iceballHeats({ taken: shared, sent, shining: glows, radius, pull, turning, facing }, steady);
+    } else {
+      for (let band = 0; band < BANDS; band++) {
+        gained[band] = warming * forced[band] + own;
+        shining[band] = rime === null ? 1 : 1 - rime.shares[band] * (1 - rime.shine);
+      }
+      for (let band = 0; band < BANDS; band++) {
+        steady[band] = sloped ? heldHeat(gained[band] / shining[band]) : mean;
+      }
     }
-    let dark = Number.POSITIVE_INFINITY;
-    for (let band = 0; band < BANDS; band++) {
-      steady[band] = spreadHeats[band];
-      base[band] = spreadSlopes[band];
-      dark = Math.min(dark, steady[band] - spreadSent[band] / spreadSlopes[band]);
-    }
-    floor = Math.max(floor, dark);
-  } else if (shut) {
-    const { sent = sentLinear(mean, slope, absorbed + flow) } = climate;
-    const glows = climate.sent === undefined ? UNSHINING : shining;
-    const whole = wholeAt(meanOf(glows) * sent.light(mean), absorbed, flow);
-    for (let band = 0; band < BANDS; band++) {
-      shared[band] = forced[band] * whole + flow;
-      gained[band] = warming * forced[band] + own;
-    }
-    const turning = (2 * Math.PI) / Math.max(1, sky.day);
-    const { radius } = place;
-    const { pull } = given;
-    const facing = sky.facing;
-    iceballHeats({ taken: shared, sent, shining: glows, radius, pull, turning, facing }, steady);
+  };
+  if (snowing) {
+    settled.fill(0);
+    heatsOver(settled);
+    settledOf(climate, banding, shut, absorbed, flow, slope);
   } else {
-    for (let band = 0; band < BANDS; band++) {
-      gained[band] = warming * forced[band] + own;
-      shining[band] = rime === null ? 1 : 1 - rime.shares[band] * (1 - rime.shine);
-    }
-    for (let band = 0; band < BANDS; band++) {
-      steady[band] = sloped ? heldHeat(gained[band] / shining[band]) : mean;
-    }
+    settled.fill(1);
   }
+  heatsOver(settled);
   const shell = liquid / (ICE_DENSE * area);
   const closed = given.wet === null || (given.wet === undefined && given.frozen);
   const sealed = closed && sealedUnder(shell, Math.min(meanOf(steady), trap), flow, given.pull);
@@ -2876,7 +2934,8 @@ function banded(
     const ice = seaIce[band];
     const cover = seaCover[band];
     const snow = snowIce[band];
-    const iced = icedLift(band, seas[band], ice, cover, snow, grounded);
+    const snowed = settled[band];
+    const iced = icedLift(band, seas[band], ice, cover, snow, grounded, snowed);
     rise += shine * SIZES[band] * iced;
     if (coat !== null) {
       const share = coat.shares[band];
@@ -2884,7 +2943,7 @@ function banded(
         shine *
         SIZES[band] *
         share *
-        (rimedLift(band, seas[band], ice, cover, snow, grounded, coat.wet) - iced);
+        (rimedLift(band, seas[band], ice, cover, snow, grounded, coat.wet, snowed) - iced);
     }
   }
   rise = lit > 0 ? rise / lit : 0;
@@ -2996,8 +3055,9 @@ function banded(
       sea: seaIce,
       cover: covered ? FROZEN_OVER.cover : seaCover,
       snow: snowIce,
-      veil: covered && !thick ? FROZEN_OVER.veil : veil,
+      veil: covered && !thick && !snowing ? FROZEN_OVER.veil : veil,
       shut: covered,
+      ...(snowing ? { settling: listOf(settled) } : {}),
       rime: coat === null ? null : { ...coat, lift: rimed },
     },
     heat: average,
@@ -3062,6 +3122,7 @@ function frostedOf(given: Volatiles, place: Place, frost: Frost, shape: Shape): 
         frost.cover[band],
         frost.snow[band],
         grounded,
+        frost.settling?.[band] ?? 1,
       );
   }
   const decked = sea > 0 ? (given.deck ?? 0) * openOf(frost.sea, frost.cover, shape.mean) : 0;
@@ -3139,6 +3200,10 @@ function putFrost(frost: Frost | null): void {
     putKeys(frost.cover);
     putKeys(frost.snow);
     putKey(frost.veil);
+    putKeyFlag(frost.settling !== undefined);
+    if (frost.settling !== undefined) {
+      putKeys(frost.settling);
+    }
     putKeyFlag(frost.rime !== null);
     if (frost.rime !== null) {
       putKey(GASES.indexOf(frost.rime.gas));
@@ -3332,6 +3397,7 @@ function solvedOf(
   const facing = place.sky.facing;
   let frost = before !== null && !facing ? before : bare();
   const exempt = given.frozen;
+  const snowing = !exempt && given.laid !== true && given.iced !== undefined;
   const rise = frostedOf(given, place, frost, shape);
   let cold = given.cold ?? Number.POSITIVE_INFINITY;
   interface Reckoned {
@@ -3370,7 +3436,7 @@ function solvedOf(
       const read = banded(climate, given, place, frost, shape, side, exempt, rained, cold, again);
       if (read !== null) {
         cold = turn >= COLD_TURNS || boxed(between) ? cold : found;
-        const thin = climate.air < THICK_AIR;
+        const thin = climate.air < THICK_AIR && !snowing;
         const used = thin ? rimed : at;
         const miss = (exempt || thin ? read.rimed : read.rise) - used;
         return { at: used, climate, read, miss, cold, capped };

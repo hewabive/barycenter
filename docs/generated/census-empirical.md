@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 904cb3c104b07687, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 4eaa200ed9287870, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -43,7 +43,7 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 904cb3c104b0
 | `oxygen-0.2-sea` | 0 | 64 `oxygen-0.2` | Those that are in `sea`. |
 | `methane-1` | 238 | 9 894 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 225 | 9 894 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
-| `dioxide-0.1` | 283 | 9 894 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
+| `dioxide-0.1` | 284 | 9 894 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
 | `thin` | 9 224 | 9 894 `solid` | Solid bodies under less than 10 mbar of air. |
 | `thin-100m` | 3 384 | 9 224 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
 | `thin-100m-iced` | 3 307 | 3 384 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
@@ -205,15 +205,15 @@ Unconverged: the results of each solver (`SOLVERS` in `src/solve.ts`) that ran o
 | `walk-width` | 0 |
 | `crossing` | 0 |
 | `event` | 5 |
-| `settle` | 1 964 764 |
+| `settle` | 1 964 738 |
 | `sending` | 0 |
 | `root` | 0 |
 | `relax` | 164 |
 | `stirring` | 0 |
 | `sharing` | 425 |
-| `cold-trap` | 3 420 |
-| `rime` | 1 325 |
-| `rise` | 1 612 |
+| `cold-trap` | 3 401 |
+| `rime` | 1 319 |
+| `rise` | 1 604 |
 | `reach` | 0 |
 | `loss-heat` | 401 |
 | `orbit` | 0 |
