@@ -15,7 +15,9 @@ Tests: `packages/nature/test/water.test.ts`, `past.test.ts`, `moons.test.ts`; ga
 - Steps of an eighth of a power of ten (`NODES`) from 100 000 years (`FIRST`); besides, when each star it circles settles, at half, 0.9, 0.99 and the end of each later stage, at the marks of its record (`record.ts`), for a moon at each eighth of a power of ten of the mass it grows to, down to a twentieth ([growth](growth.md)), and at each least of its stars' light a hundredth (`LEAST_DEPTH`) under a step to each side (chosen: a numerical setting).
 - After a step at which a body whose climate is followed holds a sea, open or under ice, the next comes at most 2.5·10^8 years (`WET_STEP`) later, the span between two moments above cut evenly (chosen for play; E1).
 - `NODES`, `WET_STEP`, `WARMING_LEAST`, the least part of a step cut at an event (`eventFloor`) and the heat's steps (`heat.md`) are finer by the plan's `detail`, 1 unless told, which a body keeps and is read at; these pages are of detail 1.
-- Light at a step is that of every lamp (`light.md`) at its stars' warmth then; the orbit widens as its center sheds mass, and the light of what falls on a body gathering gas is added. A body's radius at a step is the width its climate stands on, that of the make-up it holds then with the water it keeps laid on it (`deep-water.md`); a body of ice alone keeps the width of the ice it has gathered. A body that wears its water away in stages (`stages.ts`) narrows as its mass to the power 1/3.7 (`WIDTH_POWER`), the fit of Zeng and others (2016) to rocky planets.
+- Light at a step is that of every lamp (`light.md`) at its stars' warmth then; the orbit widens as its center sheds mass, and the light of what falls on a body gathering gas is added. A body's radius at a step is the width its climate stands on, that of the make-up it holds then with the water it keeps laid on it (`deep-water.md`); a body of ice alone keeps the width of the ice it has gathered.
+- A step's width stands on the water the body holds through it: at its middle and its end, the water gathered by then less what earlier steps lost and the share of the step's own loss fallen by then, the loss taken straight in time and found again on the widths it gives until they agree, at most 4 times (`WIDTH_TRIES`; chosen for play).
+- Where the width of the water the step starts with loses it, and the width that loss leaves keeps it, as when only the narrower holds its steam (W2), no width agrees: the step loses only what brings it to where the two meet, halved to 10^-6 of its bare water (`JUMP_CLOSE`; chosen for play), its escape and freed oxygen in that part, and ends as the body that keeps its water. A body that wears its water away in stages (`stages.ts`) narrows as its mass to the power 1/3.7 (`WIDTH_POWER`), the fit of Zeng and others (2016) to rocky planets.
 
 ### W2 Which bodies hold steam (`holdsSteam`)
 
@@ -45,6 +47,7 @@ Gate `venus` "free 3.36 oceans": 661.5 to 808.5 K, 44.4 to 178 bar of CO2; `sola
 ## Known wrong
 
 - 0.007 of the rock of an Earth is 20 oceans (computed here), where Cowan and Abbot (2014) write both that share and a dozen oceans (W6): 1.7 times apart, within the factor of two of a lone check (`../aims.md`).
+- The water the mantle holds at an Earth's age hangs on the step (W7, `damp` in `heat.ts`): the lifeless Earth of the gate (`probeOf`, 4.12 oceans) holds 1.4 percent more there at detail 1 than at 8, which moves its carbon dioxide within the 3 percent of its test.
 ## Left out
 
 - Water the core takes after it forms (the Earth may hold up to about a hundred oceans of hydrogen there, Korenaga and others 2017); how fast continents grew (E7); the heat of what falls on a growing moon (chosen for play; E3).

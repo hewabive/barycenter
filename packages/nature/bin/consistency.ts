@@ -7,6 +7,9 @@ import {
   flawsOf,
   GIGAYEAR,
   groundedOf,
+  missesOf,
+  SOLVERS,
+  type Solver,
   sketchSystem,
   YEAR,
 } from "../src/index.ts";
@@ -22,6 +25,7 @@ interface Verdict {
   solids: number;
   young: number;
   seen: Seen[];
+  missed: Solver[];
 }
 
 const YOUNG = 1e8 * YEAR;
@@ -58,7 +62,7 @@ function share(part: number, whole: number): string {
 }
 
 function judge(seed: number): Verdict {
-  const system = sketchSystem(seed, { star: null, age });
+  const { made: system, misses } = missesOf(() => sketchSystem(seed, { star: null, age }));
   const found = flawsOf(system);
   const solids = system.bodies.filter((body) => groundedOf(body.physics));
   const seen = solids
@@ -69,7 +73,7 @@ function judge(seed: number): Verdict {
     }))
     .filter((each) => each.flaws.length > 0);
   const young = solids.filter((body) => body.physics.age < YOUNG).length;
-  return { seed, solids: solids.length, young, seen };
+  return { seed, solids: solids.length, young, seen, missed: misses };
 }
 
 function report(verdicts: Verdict[]): void {
@@ -96,10 +100,32 @@ function report(verdicts: Verdict[]): void {
       );
     }
   }
+  print("");
+  print(`${"unconverged solver".padEnd(48)}${cell("results", 8)}${cell("systems", 9)}`);
+  for (const solver of SOLVERS) {
+    const hit = verdicts.filter((verdict) => verdict.missed.includes(solver));
+    const results = verdicts.reduce(
+      (sum, verdict) => sum + verdict.missed.filter((each) => each === solver).length,
+      0,
+    );
+    if (results > 0) {
+      print(`${solver.padEnd(48)}${cell(results, 8)}${cell(hit.length, 9)}`);
+    }
+  }
   if (values.list) {
     for (const verdict of verdicts) {
       for (const each of verdict.seen) {
         print(`seed ${verdict.seed}: ${each.name}, ${each.flaws.join("; ")}`);
+      }
+    }
+    for (const verdict of verdicts) {
+      const counts = SOLVERS.map(
+        (solver) => [solver, verdict.missed.filter((each) => each === solver).length] as const,
+      ).filter(([, count]) => count > 0);
+      if (counts.length > 0) {
+        print(
+          `seed ${verdict.seed} unconverged: ${counts.map(([solver, count]) => `${solver} ${count}`).join(", ")}`,
+        );
       }
     }
   }

@@ -2,6 +2,7 @@ import type { LaidFrom } from "../src/index.ts";
 import { settledSheet } from "./detailed.ts";
 import { digestOf } from "./digest.ts";
 import { flawsSheet } from "./flaws.ts";
+import { missedSheet } from "./missed.ts";
 import { pairsSheet } from "./pairs.ts";
 import { countOf, ROWS, type Tally } from "./rows.ts";
 import { metalsSheet } from "./targets.ts";
@@ -66,5 +67,6 @@ export function sheetOf(head: string, tally: Tally, layout: LaidFrom): string {
     ...metalsSheet(tally),
     ...pairsSheet(tally),
     ...(layout === "process" ? [...flawsSheet(tally), ...settledSheet(tally)] : []),
+    ...missedSheet(tally, layout === "process"),
   ].join("\n");
 }

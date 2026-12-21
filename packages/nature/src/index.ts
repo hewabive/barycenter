@@ -266,6 +266,7 @@ export {
   skeletonOf,
 } from "./skeleton.ts";
 export { RUNS, type RunName } from "./solar.ts";
+export { missesOf, SOLVERS, type Solver } from "./solve.ts";
 export { circumcenter, hullFaces, type Side, scatter, sidesOf } from "./sphere.ts";
 export {
   CAUSES,

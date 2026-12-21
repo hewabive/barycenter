@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flawsOf, GIGAYEAR } from "../src/index.ts";
+import { flawsOf, GIGAYEAR, missesOf, sketchSystem } from "../src/index.ts";
 import { sketched } from "./systems.ts";
 
 test("the parts of every solid body agree with each other at every age", () => {
@@ -28,4 +28,22 @@ test("a planet gives the moon an impact strikes from it no more water than it ho
       .map(({ body }) => `seed ${seed}, ${system.bodies[body].name}`);
     assert.deepEqual(found, []);
   }
+});
+
+test("the record of solvers that did not converge changes no answer, and a stored result counts again", () => {
+  const physicsOf = (seed: number) =>
+    JSON.stringify(sketchSystem(seed, { star: null }).bodies.map(({ physics }) => physics));
+  for (let seed = 1; seed <= 40; seed++) {
+    const plain = physicsOf(seed);
+    const first = missesOf(() => physicsOf(seed));
+    if (first.misses.length === 0) {
+      continue;
+    }
+    const again = missesOf(() => physicsOf(seed));
+    assert.equal(first.made, plain, `seed ${seed}: the physics read with the record on`);
+    assert.equal(again.made, plain, `seed ${seed}: the physics read again`);
+    assert.deepEqual(again.misses, first.misses, `seed ${seed}: the record read again`);
+    return;
+  }
+  assert.fail("no system of seeds 1 to 40 has a solver that did not converge");
 });

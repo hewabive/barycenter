@@ -1,5 +1,5 @@
 {
-  "head": "26b8e2325d082d9f",
+  "head": "7ef8ba3e1336e833",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -58,8 +58,8 @@
       [121, "Moliis"],
       [181, "Olvem"]
     ],
-    "frozenFromLife": [[2, "Sudois"], [110, "Olsham"], [139, "Virath"]],
-    "buriedFrozen": [[116, "Zeshal"]],
+    "frozenFromLife": [[2, "Sudois"], [139, "Virath"], [172, "Tashax"]],
+    "buriedFrozen": [[87, "Hanon"]],
     "moonHeld": [[39, "Tados"], [177, "Rimia"]],
     "slowedWithPast": [[39, "Tados"]],
     "polarCapped": [[72, "Tashaon"]],
@@ -83,7 +83,7 @@
     "aloft": [[6, "Oldom"]],
     "meltedGround": [[2, "Sudois"], [6, "Riral"], [13, "Vidon"]],
     "rainedFromSteam": [
-      [2, "Sudois", [0.5099176172370089, 0.5149873257287706, 0.5151774397972116]]
+      [2, "Sudois", [0.5099176172370089, 0.5149873257287706, 0.5153358681875793]]
     ],
     "rainFine": [[6, "Ritun"]],
     "steamLimb": [[2, "Sudois"]],
@@ -202,10 +202,10 @@
       [27, "Zenoth"],
       [28, "Hamis"],
       [29, "Rinon"],
+      [29, "Vis"],
       [29, "Zemis"],
       [29, "Olnox"],
-      [31, "Keshax"],
-      [33, "Arlix"]
+      [31, "Keshax"]
     ],
     "thawedLate": [[413, "Riveth"]],
     "heldSteamSea": [[234, "Vinon"], [234, "Visham"], [371, "Sum"]],

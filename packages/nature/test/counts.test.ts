@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { settledEmpty, settledSheet } from "../census/detailed.ts";
 import { digestOf } from "../census/digest.ts";
 import { flawedKey, flawsEmpty, flawsSheet, solidKey, systemsKey } from "../census/flaws.ts";
+import { missedEmpty, missedKey, missedSheet } from "../census/missed.ts";
 import { pairsSheet } from "../census/pairs.ts";
 import {
   BODY_ROWS,
@@ -204,7 +205,12 @@ test("the sheet says what it was made from and each number with what it is of", 
   assert.deepEqual(seedsOf("first", 3), [1, 2, 3]);
   assert.deepEqual(seedsOf("document", 3), [13, 7932, 15851]);
   const head = headOf({ code: "ab", rows: "cd" }, "first", 1500, "process");
-  const tally = Object.fromEntries(ROWS.map(({ id }) => [id, id === "bodies" ? 12345 : 7]));
+  const tally = {
+    ...Object.fromEntries(ROWS.map(({ id }) => [id, id === "bodies" ? 12345 : 7])),
+    ...missedEmpty(false),
+    [missedKey("all", "systems")]: 1500,
+    [missedKey("all", "settle")]: 3,
+  };
   const lines = sheetOf(head, tally, "empirical").split("\n");
   assert.equal(lines[0], head);
   assert.match(
@@ -216,18 +222,31 @@ test("the sheet says what it was made from and each number with what it is of", 
   assert.ok(lines.some((line) => line.startsWith("| `solid` | 7 | 12 345 `bodies` | ")));
   assert.equal(
     lines.length,
-    ROWS.length + 5 + metalsSheet(tally).length + pairsSheet(tally).length,
+    ROWS.length +
+      5 +
+      metalsSheet(tally).length +
+      pairsSheet(tally).length +
+      missedSheet(tally, false).length,
   );
+  assert.ok(lines.includes("| `settle` | 3 |"));
   const flawed = {
     ...tally,
     ...flawsEmpty(),
     ...settledEmpty(),
+    ...missedEmpty(true),
     [systemsKey("own")]: 1500,
     [solidKey("own")]: 20241,
     [systemsKey("young")]: 1000,
   };
   const laid = sheetOf(head, flawed, "process").split("\n");
-  assert.equal(laid.length, lines.length + flawsSheet(flawed).length + settledSheet(flawed).length);
+  assert.equal(
+    laid.length,
+    lines.length +
+      flawsSheet(flawed).length +
+      settledSheet(flawed).length +
+      missedSheet(flawed, true).length -
+      missedSheet(tally, false).length,
+  );
   assert.ok(laid.includes("| its own age | 1 500 | 20 241 | 0 |"));
   assert.ok(laid.includes("| 0.03 billion years | 1 000 | 0 | 0 |"));
   assert.equal(flawed[flawedKey("young")], 0);

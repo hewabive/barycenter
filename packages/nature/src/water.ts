@@ -23,6 +23,7 @@ import {
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { type Chronicle, distanceAt, lentAt, peakAt, type Shine } from "./record.ts";
+import { bracketedRoot, fixedPoint } from "./solve.ts";
 import { smooth } from "./spans.ts";
 import { type Beneath, letThrough } from "./steam.ts";
 import { type Seep, seepedOf } from "./trap.ts";
@@ -130,6 +131,8 @@ const EVENT_PARTS = 16;
 export const EVENT_HALVINGS = 6;
 const NODE_SLACK = 1e-9;
 const HALVINGS = 20;
+const WIDTH_TRIES = 4;
+const JUMP_CLOSE = 1e-6;
 const LACKED_PARTS = 8;
 const SPENT_PART = 1 / 64;
 const SPENT_HALVINGS = 40;
@@ -456,10 +459,10 @@ export function walkOf(
     const peaked = peak === 1 ? starlit : peak * (starlit - lent) + lent;
     return { shine, distance, lent, starlit, peaked };
   };
-  const at = (time: number) => {
+  const at = (time: number, lost = walk.lost) => {
     const lit = litAt(time);
     const mass = Math.max(body.whole * grownShare(course, time), 1e-6 * body.whole);
-    const radius = body.widthAt(mass / body.whole, Math.max(0, gatheredAt(time) - walk.lost));
+    const radius = body.widthAt(mass / body.whole, Math.max(0, gatheredAt(time) - lost));
     const fall = course.airborne ? fallingLight(mass, radius, feedOf(course, body.whole, time)) : 0;
     const heat = Real.pow(lit.peaked / (4 * RADIATION), 0.25);
     const steady = holdsSteam(mass, radius, heat);
@@ -626,76 +629,123 @@ export function walkOf(
         }
         const time = times[nodes.length];
         const middle = Math.sqrt(before * time);
-        const now = at(middle);
-        const { distance, mass, radius, light, peaked, bared } = now;
+        const share = (middle - before) / (time - before);
+        const lostBefore = walk.lost;
+        const begun = { boiled, limit, arose, freed };
         const gathered = gatheredAt(time);
-        const kept = Math.max(0, gathered - walk.lost);
+        const kept = Math.max(0, gathered - lostBefore);
         const bare = Math.max(0, kept - Math.min(rock, kept));
-        const then = at(time);
+        const nowAt = (loss: number) => at(middle, lostBefore + share * loss);
+        const thenAt = (loss: number) => at(time, lostBefore + loss);
         hottest = Math.max(
           hottest,
-          middle >= course.dawn ? peaked : 0,
-          time >= course.dawn ? then.peaked : 0,
+          middle >= course.dawn ? nowAt(0).peaked : 0,
+          time >= course.dawn ? thenAt(0).peaked : 0,
         );
-        const from = Math.max(before, clear);
-        const doseBetween = (start: number, to: number) =>
-          sentBetween(hard, start, to) / (4 * Math.PI * Real.pow(distance, 2));
-        const fled: Escape = {
-          from,
-          to: time,
-          mass,
-          radius,
-          distance,
-          most: liftable(mass, radius, doseBetween(from, time)),
-          spent: 0,
-          share: 0,
-          carried: UNMIXED,
+        const stepped = (loss: number) => {
+          ({ boiled, limit, arose, freed } = begun);
+          walk.lost = lostBefore;
+          const now = nowAt(loss);
+          const then = thenAt(loss);
+          const { distance, mass, radius, light, bared } = now;
+          const from = Math.max(before, clear);
+          const doseBetween = (start: number, to: number) =>
+            sentBetween(hard, start, to) / (4 * Math.PI * Real.pow(distance, 2));
+          const fled: Escape = {
+            from,
+            to: time,
+            mass,
+            radius,
+            distance,
+            most: liftable(mass, radius, doseBetween(from, time)),
+            spent: 0,
+            share: 0,
+            carried: UNMIXED,
+          };
+          const liftedBy = (start: number, to: number, seep: Seep | null = null) => {
+            const opened = Math.max(start, clear);
+            const span = to - opened;
+            if (!(span > 0)) {
+              return 0;
+            }
+            const dose = doseBetween(opened, to);
+            if (seep === null) {
+              const followed = before >= course.done;
+              const air = followed ? mixing() : UNMIXED;
+              const drained = drainedOf(mass, radius, dose, span, bare, air, followed);
+              fled.spent = drained.lifted;
+              fled.share = drained.share;
+              fled.carried = drained.carried;
+              freed += drained.left;
+              return drained.water;
+            }
+            const flow = outflowOf(mass, radius, dose, span, bare, UNMIXED);
+            const lifted = seepedOf(seep, flow.water, flow.left, span);
+            const water = Math.max(0, Math.min(bare, lifted.water));
+            const part = flow.water > 0 ? Math.min(1, water / flow.water) : 0;
+            fled.spent = part * flow.lifted;
+            freed += lifted.left * water;
+            return water;
+          };
+          const steamed = boiled;
+          const boiling = light >= boilOf(middle, now);
+          let molten = magma(time);
+          if (bared || then.bared) {
+            walk.lost += bare;
+          } else if (boiling) {
+            if (!molten && beneath !== undefined) {
+              const foot = widthOf?.(grownShare(course, middle), kept - bare) ?? radius;
+              const left = mass - walk.lost;
+              const steam = (columnOf(left, foot) * bare) / left;
+              const under = sightOf(middle, { ...now, mass: left, radius: foot });
+              const ground = steamedGround(light, under, steam, beneath);
+              const { press, wet } = loadOf(steam, under);
+              molten = ground >= meltingAt(press, wet);
+            }
+            walk.lost += liftedBy(before, time);
+          } else {
+            const seep = before >= freezing && !steamed ? seeping(mass, radius) : null;
+            walk.lost += seep === null ? 0 : liftedBy(before, time, seep);
+          }
+          return { loss: walk.lost - lostBefore, now, then, fled, molten };
         };
-        const liftedBy = (start: number, to: number, seep: Seep | null = null) => {
-          const opened = Math.max(start, clear);
-          const span = to - opened;
-          if (!(span > 0)) {
-            return 0;
-          }
-          const dose = doseBetween(opened, to);
-          if (seep === null) {
-            const followed = before >= course.done;
-            const air = followed ? mixing() : UNMIXED;
-            const drained = drainedOf(mass, radius, dose, span, bare, air, followed);
-            fled.spent = drained.lifted;
-            fled.share = drained.share;
-            fled.carried = drained.carried;
-            freed += drained.left;
-            return drained.water;
-          }
-          const flow = outflowOf(mass, radius, dose, span, bare, UNMIXED);
-          const lifted = seepedOf(seep, flow.water, flow.left, span);
-          const water = Math.max(0, Math.min(bare, lifted.water));
-          const part = flow.water > 0 ? Math.min(1, water / flow.water) : 0;
-          fled.spent = part * flow.lifted;
-          freed += lifted.left * water;
-          return water;
+        const widthsHeld = ({ loss, now, then }: ReturnType<typeof stepped>) =>
+          nowAt(loss).radius === now.radius && thenAt(loss).radius === then.radius;
+        const jumped = () => {
+          const { under, over } = bracketedRoot(
+            (tried) => stepped(tried).loss - tried,
+            0,
+            bare,
+            JUMP_CLOSE * bare,
+            "walk-width",
+          );
+          const losing = stepped(under);
+          const part = losing.loss > 0 ? under / losing.loss : 0;
+          const freeing = part * (freed - begun.freed);
+          const { spent, share, carried } = losing.fled;
+          const fled: Escape = {
+            ...losing.fled,
+            spent: part * spent,
+            share: part * share,
+            carried: {
+              oxygen: part * carried.oxygen,
+              nitrogen: part * carried.nitrogen,
+              carbon: part * carried.carbon,
+            },
+          };
+          const keeping = stepped(over);
+          walk.lost = lostBefore + under;
+          freed = begun.freed + freeing;
+          return { ...keeping, loss: under, fled };
         };
-        const steamed = boiled;
-        const boiling = light >= boilOf(middle, now);
-        let molten = magma(time);
-        if (bared || then.bared) {
-          walk.lost += bare;
-        } else if (boiling) {
-          if (!molten && beneath !== undefined) {
-            const foot = widthOf?.(grownShare(course, middle), kept - bare) ?? radius;
-            const left = mass - walk.lost;
-            const steam = (columnOf(left, foot) * bare) / left;
-            const under = sightOf(middle, { ...now, mass: left, radius: foot });
-            const ground = steamedGround(light, under, steam, beneath);
-            const { press, wet } = loadOf(steam, under);
-            molten = ground >= meltingAt(press, wet);
-          }
-          walk.lost += liftedBy(before, time);
-        } else {
-          const seep = before >= freezing && !steamed ? seeping(mass, radius) : null;
-          walk.lost += seep === null ? 0 : liftedBy(before, time, seep);
-        }
+        const widths = fixedPoint(
+          stepped(0),
+          ({ loss }) => stepped(loss),
+          widthsHeld,
+          WIDTH_TRIES,
+          null,
+        );
+        const { then, fled, molten } = widths.converged ? widths.value : jumped();
         const water = Math.max(0, gathered - walk.lost);
         if (!frozen && time >= freezing) {
           frozen = true;

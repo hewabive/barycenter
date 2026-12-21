@@ -1,3 +1,6 @@
+import * as Real from "./real.ts";
+import { bracketedRoot } from "./solve.ts";
+
 export const CROSSING_STEPS = 8;
 export const CROSSING_HALVINGS = 8;
 
@@ -69,13 +72,22 @@ export function crossingOf<Read>(
     return null;
   }
   let after: Tried<number, Read> = found;
-  for (let halving = 0; halving < CROSSING_HALVINGS; halving++) {
-    const tried = triedAt((before.state + after.state) / 2);
-    if (turned(tried.read)) {
-      after = tried;
-    } else {
+  const toward = Math.sign(after.state - before.state);
+  bracketedRoot(
+    (at) => {
+      const tried = triedAt(at);
+      if (turned(tried.read)) {
+        after = tried;
+        return -toward;
+      }
       before = tried;
-    }
-  }
+      return toward;
+    },
+    Math.min(before.state, after.state),
+    Math.max(before.state, after.state),
+    Math.abs(after.state - before.state) / (Real.pow(2, CROSSING_HALVINGS) - 1),
+    "crossing",
+    { most: CROSSING_HALVINGS },
+  );
   return { before, after };
 }

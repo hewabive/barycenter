@@ -54,6 +54,14 @@ import { type Moist, rainOf } from "./rain.ts";
 import * as Real from "./real.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
 import {
+  bracketedRoot,
+  fixedPoint,
+  missesAgain,
+  missesSince,
+  missMark,
+  type Solver,
+} from "./solve.ts";
+import {
   coldestBands,
   filledOf,
   groupedBands,
@@ -132,6 +140,12 @@ export interface Decking {
   air: number;
 }
 
+export interface Margins {
+  melt: number;
+  through: number;
+  open: number;
+}
+
 export interface Zoned {
   climate: Climate;
   shift: number;
@@ -148,6 +162,7 @@ export interface Zoned {
   melts: boolean;
   through: boolean;
   dries: boolean;
+  margins: Margins;
 }
 
 interface Shape {
@@ -251,7 +266,11 @@ const ACROSS = [
   [0.6612093865, 0.360761573],
   [0.9324695142, 0.1713244924],
 ];
-const SPREAD_STEPS = 32;
+const REACH_CLOSE = 1e-9;
+const LOSS_ROUNDS = 8;
+const LOSS_CLOSE = 1e-12;
+const ORBIT_ROUNDS = 50;
+const ORBIT_CLOSE = 1e-12;
 const ROOM_STEPS = 64;
 const MONTH = 1 / 12;
 const MONTH_STEPS = 36;
@@ -295,7 +314,7 @@ const ZONED_KEPT = 4096;
 const WATER = GASES.indexOf("water");
 const CARBON = GASES.indexOf("carbon dioxide");
 
-const shapes = new Map<string, Shape>();
+const shapes = new Map<string, { shape: Shape; log: Solver[] | null }>();
 const zonings = recallOf<Zoned>(ZONED_KEPT);
 const faces = Float64Array.from(CUTS, (x) => 1 - x * x);
 
@@ -309,31 +328,37 @@ function daily(x: number, rise: number): number {
 }
 
 function eccentricOf(mean: number, stretch: number): number {
-  let anomaly = stretch < 0.8 ? mean : Math.PI;
-  for (let step = 0; step < 50; step++) {
-    const change =
-      (anomaly - stretch * Real.sin(anomaly) - mean) / (1 - stretch * Real.cos(anomaly));
-    anomaly -= change;
-    if (Math.abs(change) < 1e-12) {
-      break;
-    }
-  }
-  return anomaly;
+  return fixedPoint(
+    { anomaly: stretch < 0.8 ? mean : Math.PI, change: Number.POSITIVE_INFINITY },
+    ({ anomaly }) => {
+      const change =
+        (anomaly - stretch * Real.sin(anomaly) - mean) / (1 - stretch * Real.cos(anomaly));
+      return { anomaly: anomaly - change, change };
+    },
+    ({ change }) => Math.abs(change) < ORBIT_CLOSE,
+    ORBIT_ROUNDS,
+    "orbit",
+  ).value.anomaly;
 }
 
-const skies = new Map<number, { facing: boolean; lean: number; shape: Shape }[]>();
+const skies = new Map<
+  number,
+  { facing: boolean; lean: number; shape: Shape; log: Solver[] | null }[]
+>();
 
 function shapeOf(sky: Sky): Shape {
   const kept = skies.get(sky.stretch);
   if (kept !== undefined) {
     for (const entry of kept) {
       if (entry.facing === sky.facing && entry.lean === sky.lean) {
+        missesAgain(entry.log);
         return entry.shape;
       }
     }
   }
+  missMark();
   const shape = shapeFor(sky);
-  const entry = { facing: sky.facing, lean: sky.lean, shape };
+  const entry = { facing: sky.facing, lean: sky.lean, shape, log: missesSince() };
   if (kept !== undefined) {
     kept.push(entry);
   } else {
@@ -351,8 +376,10 @@ function shapeFor(sky: Sky): Shape {
   const key = `${sky.facing ? 1 : 0} ${lean} ${stretch}`;
   const known = shapes.get(key);
   if (known !== undefined) {
-    return known;
+    missesAgain(known.log);
+    return known.shape;
   }
+  missMark();
   const rounds = stretch < 0.1 ? 2 : stretch < 0.3 ? 8 : stretch < 0.6 ? 16 : 32;
   const count = Math.max(
     4 * rounds,
@@ -442,7 +469,7 @@ function shapeFor(sky: Sky): Shape {
   if (shapes.size >= SHAPES_KEPT) {
     shapes.clear();
   }
-  shapes.set(key, shape);
+  shapes.set(key, { shape, log: missesSince() });
   return shape;
 }
 
@@ -903,35 +930,38 @@ function wholeAt(balance: number, absorbed: number, flow: number): number {
 }
 
 function settle(given: Spreading, band: number, goal: number): void {
-  let heat = spreadHeats[band];
   let steep = spreadSteep[band];
-  let miss = spreadEnergy[band] - goal;
-  let under = 0;
-  let over = Number.POSITIVE_INFINITY;
-  for (let turn = 0; turn < INVERSE_ROUNDS && Math.abs(miss) > INVERSE_CLOSE * steep; turn++) {
-    if (miss < 0) {
-      under = Math.max(under, heat);
-    } else {
-      over = Math.min(over, heat);
-    }
-    const step = Math.max(heat / 2, heat - miss / steep);
-    heat =
-      step > under && step < over
-        ? step
-        : over < Number.POSITIVE_INFINITY
-          ? (under + over) / 2
-          : 2 * heat;
-    if (given.damp === null) {
-      energyAt = heat;
-    } else {
-      moistened(given.damp, heat);
-    }
-    miss = energyAt - goal;
-    steep = steepAt;
-    spreadEnergy[band] = energyAt;
-    spreadSteep[band] = steepAt;
-  }
-  spreadHeats[band] = heat;
+  let last = Number.NaN;
+  let lastLack = Number.NaN;
+  const slopeAt = (heat: number, lack: number) => {
+    const secant = (lastLack - lack) / (heat - last);
+    last = heat;
+    lastLack = lack;
+    return secant > 0 && Number.isFinite(secant) ? secant : steep;
+  };
+  spreadHeats[band] = bracketedRoot(
+    (heat) => {
+      if (given.damp === null) {
+        energyAt = heat;
+      } else {
+        moistened(given.damp, heat);
+      }
+      steep = steepAt;
+      spreadEnergy[band] = energyAt;
+      spreadSteep[band] = steepAt;
+      return goal - energyAt;
+    },
+    0,
+    Number.POSITIVE_INFINITY,
+    INVERSE_CLOSE,
+    "settle",
+    {
+      start: spreadHeats[band],
+      known: goal - spreadEnergy[band],
+      step: (heat, lack) => Math.max(heat / 2, heat + lack / slopeAt(heat, lack)),
+      most: INVERSE_ROUNDS,
+    },
+  ).tried;
   emit(given, band);
 }
 
@@ -946,26 +976,33 @@ function lightOf(
 }
 
 function heatSending(given: Spreading, band: number, light: number): number {
-  let low = given.mean;
-  let high = given.mean;
-  for (let turn = 0; turn < BRACKET_ROUNDS && lightOf(given, band, low) > light; turn++) {
-    low /= 2;
+  const { sent } = given;
+  const flat = (heat: number) => sent !== undefined && !(sent.slope(heat) > 0);
+  const low = fixedPoint(
+    given.mean,
+    (heat) => heat / 2,
+    (heat) => !(lightOf(given, band, heat) > light),
+    BRACKET_ROUNDS,
+    "sending",
+  ).value;
+  const high = fixedPoint(
+    given.mean,
+    (heat) => 2 * heat,
+    (heat) => !(lightOf(given, band, heat) < light) || flat(heat),
+    BRACKET_ROUNDS,
+    "sending",
+  ).value;
+  if (sent !== undefined && lightOf(given, band, high) < light && flat(high)) {
+    return peakOf(sent, Math.min(low, high / 2), high);
   }
-  for (let turn = 0; turn < BRACKET_ROUNDS && lightOf(given, band, high) < light; turn++) {
-    if (given.sent !== undefined && !(given.sent.slope(high) > 0)) {
-      return peakOf(given.sent, Math.min(low, high / 2), high);
-    }
-    high *= 2;
-  }
-  for (let turn = 0; turn < BRACKET_ROUNDS && high - low > INVERSE_CLOSE; turn++) {
-    const middle = (low + high) / 2;
-    if (lightOf(given, band, middle) < light) {
-      low = middle;
-    } else {
-      high = middle;
-    }
-  }
-  return (low + high) / 2;
+  return bracketedRoot(
+    (heat) => (lightOf(given, band, heat) < light ? 1 : -1),
+    low,
+    high,
+    INVERSE_CLOSE,
+    "sending",
+    { most: BRACKET_ROUNDS },
+  ).value;
 }
 
 function energize(damp: Damp | null, heat: number): void {
@@ -1015,25 +1052,14 @@ function rootWithin(
   start: number,
   boiling: number,
 ): number {
-  let under = low;
-  let over = high;
-  let at = Math.max(under, Math.min(over, start));
-  for (let turn = 0; turn < BRACKET_ROUNDS && over - under > INVERSE_CLOSE; turn++) {
-    const missing = lack(at);
-    if (missing > 0) {
-      under = at;
-    } else {
-      over = at;
-    }
-    const step = at + missing / fall(at);
-    const crosses = (at - boiling) * (step - boiling) < 0;
-    const next = step > under && step < over && !crosses ? step : (under + over) / 2;
-    if (Math.abs(next - at) <= INVERSE_CLOSE) {
-      return next;
-    }
-    at = next;
-  }
-  return at;
+  return bracketedRoot(lack, low, high, INVERSE_CLOSE, "root", {
+    start,
+    most: BRACKET_ROUNDS,
+    step: (at, missing) => {
+      const step = at + missing / fall(at);
+      return (at - boiling) * (step - boiling) < 0 ? Number.NaN : step;
+    },
+  }).value;
 }
 
 function placeBand(given: Spreading, band: number, heat: number): void {
@@ -1064,7 +1090,7 @@ function relaxBands(given: Spreading, whole: number): void {
   for (let band = 0; band < BANDS; band++) {
     placeBand(given, band, heatSending(given, band, forced[band] * whole + given.flow));
   }
-  for (let round = 0; round < RELAX_ROUNDS && !closedBands(given, whole); round++) {
+  const sweep = () => {
     for (let turn = 0; turn < 2 * BANDS; turn++) {
       const band = turn < BANDS ? turn : 2 * BANDS - 1 - turn;
       const supply = forced[band] * whole + given.flow;
@@ -1110,7 +1136,9 @@ function relaxBands(given: Spreading, whole: number): void {
     for (let band = 0; band < BANDS; band++) {
       placeBand(given, band, shifted(shift, band));
     }
-  }
+    return null;
+  };
+  fixedPoint(null, sweep, () => closedBands(given, whole), RELAX_ROUNDS, "relax");
 }
 
 function linkFaces(transport: number): void {
@@ -1152,24 +1180,28 @@ function bandsAt(given: Spreading, whole: number, stirring: number): void {
   for (let face = 1; face < BANDS; face++) {
     links[face] = dryLinks[face] * stirring;
   }
-  for (let round = 0; round < SPREAD_ROUNDS; round++) {
-    for (let band = 0; band < BANDS; band++) {
-      const held = spreadSlopes[band] / spreadSteep[band];
-      spreadKept[band] = held;
-      spreadPush[band] =
-        forced[band] * whole + given.flow - spreadSent[band] + held * spreadEnergy[band];
-    }
-    solve(links, spreadKept, null, spreadPush, null, spreadGoal, null);
-    let moved = 0;
-    for (let band = 0; band < BANDS; band++) {
-      const before = spreadHeats[band];
-      settle(given, band, spreadGoal[band]);
-      moved = Math.max(moved, Math.abs(spreadHeats[band] - before));
-    }
-    if (moved <= SPREAD_CLOSE) {
-      break;
-    }
-  }
+  fixedPoint(
+    Number.POSITIVE_INFINITY,
+    () => {
+      for (let band = 0; band < BANDS; band++) {
+        const held = spreadSlopes[band] / spreadSteep[band];
+        spreadKept[band] = held;
+        spreadPush[band] =
+          forced[band] * whole + given.flow - spreadSent[band] + held * spreadEnergy[band];
+      }
+      solve(links, spreadKept, null, spreadPush, null, spreadGoal, null);
+      let moved = 0;
+      for (let band = 0; band < BANDS; band++) {
+        const before = spreadHeats[band];
+        settle(given, band, spreadGoal[band]);
+        moved = Math.max(moved, Math.abs(spreadHeats[band] - before));
+      }
+      return moved;
+    },
+    (moved) => moved <= SPREAD_CLOSE,
+    SPREAD_ROUNDS,
+    null,
+  );
   if (!closedBands(given, whole)) {
     relaxBands(given, whole);
   }
@@ -1181,49 +1213,53 @@ function stirredAt(given: Spreading, whole: number, light: number): void {
     const goal = engineOf(light) / EARTH_ENGINE;
     return goal > 0 ? ENGINE_POWER * Real.log(goal) - at : Number.NEGATIVE_INFINITY;
   };
-  let at = ENGINE_POWER * Real.log(light / EARTH_ENGINE_LIGHT);
-  let miss = missOf(at);
-  if (!Number.isFinite(miss)) {
+  const first = ENGINE_POWER * Real.log(light / EARTH_ENGINE_LIGHT);
+  const begun = missOf(first);
+  if (!Number.isFinite(begun)) {
     return;
   }
-  let other = at;
-  let otherMiss = miss;
-  for (let turn = 0; turn < BRACKET_ROUNDS && Math.abs(miss) > STIR_CLOSE; turn++) {
-    const next = at + miss;
-    const nextMiss = missOf(next);
-    other = at;
-    otherMiss = miss;
-    at = next;
-    miss = nextMiss;
-    if (!(nextMiss * otherMiss > 0)) {
-      break;
-    }
+  const marched = fixedPoint(
+    { at: first, miss: begun, other: first, otherMiss: begun },
+    ({ at, miss }) => ({ at: at + miss, miss: missOf(at + miss), other: at, otherMiss: miss }),
+    ({ miss, otherMiss }, before) =>
+      Math.abs(miss) <= STIR_CLOSE || (before !== null && !(miss * otherMiss > 0)),
+    BRACKET_ROUNDS,
+    "stirring",
+  ).value;
+  const { at, miss } = marched;
+  if (!(miss * marched.otherMiss < 0) || Math.abs(miss) <= STIR_CLOSE) {
+    return;
   }
+  let { other, otherMiss } = marched;
+  let last = at;
+  let lastMiss = miss;
   let side = 0;
-  for (
-    let turn = 0;
-    turn < STIR_ROUNDS &&
-    miss * otherMiss < 0 &&
-    Math.abs(miss) > STIR_CLOSE &&
-    Math.abs(at - other) > STIR_CLOSE;
-    turn++
-  ) {
-    const finite = Number.isFinite(miss) && Number.isFinite(otherMiss);
-    const next = finite ? (other * miss - at * otherMiss) / (miss - otherMiss) : (at + other) / 2;
-    const nextMiss = missOf(next);
-    if (nextMiss * miss > 0) {
-      at = next;
-      miss = nextMiss;
-      otherMiss = side === -1 ? otherMiss / 2 : otherMiss;
-      side = -1;
-    } else {
-      other = at;
-      otherMiss = miss;
-      at = next;
-      miss = nextMiss;
-      side = 1;
-    }
-  }
+  const lackOf = (stirring: number) => {
+    const lack = missOf(stirring);
+    return Math.abs(lack) <= STIR_CLOSE ? 0 : lack;
+  };
+  bracketedRoot(lackOf, Math.min(at, other), Math.max(at, other), STIR_CLOSE, "stirring", {
+    start: at,
+    known: miss,
+    most: STIR_ROUNDS,
+    step: (now, nowMiss) => {
+      if (now !== last) {
+        if (nowMiss * lastMiss > 0) {
+          otherMiss = side === -1 ? otherMiss / 2 : otherMiss;
+          side = -1;
+        } else {
+          other = last;
+          otherMiss = lastMiss;
+          side = 1;
+        }
+        last = now;
+        lastMiss = nowMiss;
+      }
+      return Number.isFinite(nowMiss) && Number.isFinite(otherMiss)
+        ? (other * nowMiss - now * otherMiss) / (nowMiss - otherMiss)
+        : (now + other) / 2;
+    },
+  });
 }
 
 function spreadHeat(given: Spreading): void {
@@ -1289,7 +1325,7 @@ function shareHeat(given: Shared): void {
   let common = spreadEnergy[0];
   let pace = plain * slope;
   let grounded = reach;
-  for (let round = 0; round < SHARE_ROUNDS; round++) {
+  const round = () => {
     let own = 0;
     let tied = 0;
     for (let band = 0; band < BANDS; band++) {
@@ -1324,10 +1360,9 @@ function shareHeat(given: Shared): void {
       ratio > SHARE_EVEN ? held : Math.max(SHARE_LEAST * held, Math.min(SHARE_MOST * held, eased));
     const settled = Math.abs(next - pace) <= SHARE_CLOSE * pace;
     pace = next;
-    if (moved <= SPREAD_CLOSE && settled) {
-      break;
-    }
-  }
+    return moved <= SPREAD_CLOSE && settled;
+  };
+  fixedPoint(false, round, (settled) => settled, SHARE_ROUNDS, "sharing");
   sharedLinks();
 }
 
@@ -1607,16 +1642,7 @@ function cappedOf(
     return { spans: [], room, mobile: water };
   }
   if (held(reach) > goal) {
-    let from = 0;
-    let to = reach;
-    for (let step = 0; step < SPREAD_STEPS; step++) {
-      reach = (from + to) / 2;
-      if (held(reach) > goal) {
-        to = reach;
-      } else {
-        from = reach;
-      }
-    }
+    reach = bracketedRoot((at) => (held(at) > goal ? -1 : 1), 0, reach, REACH_CLOSE, "reach").tried;
   }
   const start = Real.sin(Math.max(below, middle - reach));
   const end = Real.sin(Math.min(above, middle + reach));
@@ -1640,12 +1666,17 @@ function lossHeat(lost: number): number {
   const linear = ICE_LINEAR;
   const start = SUBLIMATION;
   const goal = Real.log(lost);
-  let heat = cold / Math.max(1, start + (log - 0.5) * Real.log(150) - linear * 150 - goal);
-  for (let step = 0; step < 8; step++) {
-    const miss = start - cold / heat + (log - 0.5) * Real.log(heat) - linear * heat - goal;
-    heat = Math.max(1, heat - miss / (cold / Real.pow(heat, 2) + (log - 0.5) / heat - linear));
-  }
-  return heat;
+  const first = cold / Math.max(1, start + (log - 0.5) * Real.log(150) - linear * 150 - goal);
+  return fixedPoint(
+    first,
+    (heat) => {
+      const miss = start - cold / heat + (log - 0.5) * Real.log(heat) - linear * heat - goal;
+      return Math.max(1, heat - miss / (cold / Real.pow(heat, 2) + (log - 0.5) / heat - linear));
+    },
+    (heat, before) => before !== null && Math.abs(heat - before) <= LOSS_CLOSE * heat,
+    LOSS_ROUNDS,
+    "loss-heat",
+  ).value;
 }
 
 const columnHeats = new Float64Array(SAMPLES_MOST);
@@ -1878,6 +1909,7 @@ interface Read {
   melts: boolean;
   through: boolean;
   dries: boolean;
+  margins: Margins;
 }
 
 const annual = new Float64Array(BANDS);
@@ -2779,6 +2811,7 @@ function banded(
   const snowIce = new Array<number>(BANDS).fill(0);
   const iced = new Array<number>(BANDS).fill(0);
   let open = 0;
+  let openMost = Number.NEGATIVE_INFINITY;
   let wet = 0;
   let frozen = 0;
   for (let band = 0; band < BANDS; band++) {
@@ -2797,6 +2830,15 @@ function banded(
       seaCover[band] = Math.min(perennial, permanent);
       seaIce[band] = perennial - seaCover[band] + (1 - perennial) * seaCold[band];
       open += (seas[band] * (1 - shareBelow(openMargins, band)) * SIZES[band]) / BANDS;
+      openMost =
+        seas[band] > 0
+          ? Math.max(
+              openMost,
+              lowOf(openMargins, band),
+              openMargins[band],
+              highOf(openMargins, band),
+            )
+          : openMost;
       wet += (seas[band] * (1 - perennial) * SIZES[band]) / BANDS;
       frozen += (seas[band] * perennial * SIZES[band]) / BANDS;
     } else {
@@ -2888,7 +2930,8 @@ function banded(
   const decked =
     sea > 0 ? Math.max(0, BRIGHT_AIR + deck - bright) * openOf(seaIce, seaCover, annualLight) : 0;
   const damp = liquid >= DAMP_LEAST * place.mass;
-  const opens = air >= activityOf(salt) * waterVapor(melting) && warmest >= melting;
+  const vaporHeld = air >= activityOf(salt) * waterVapor(melting);
+  const opens = vaporHeld && warmest >= melting;
   const beyond = capped === null || covering || liquid > capped.room;
   const frozenSea = laidSea && sea > 0 && !(wet > 0);
   let warmestSea = Number.NEGATIVE_INFINITY;
@@ -2901,6 +2944,13 @@ function banded(
       ? shell / sea <=
         (ICE_CONDUCT * Math.max(0, Real.log(melting / Math.min(warmestSea, melting)))) / flow
       : warmestSea < melting);
+  const throughBy = !frozenSea
+    ? Number.NEGATIVE_INFINITY
+    : !(flow > 0)
+      ? melting - warmestSea
+      : shell === 0
+        ? Number.POSITIVE_INFINITY
+        : melting * Real.exp(-(shell / sea) * (flow / ICE_CONDUCT)) - warmestSea;
   const dries =
     through &&
     given.leaving === true &&
@@ -2965,6 +3015,14 @@ function banded(
     melts: !laidSea && !steaming && damp && beyond && opens,
     through,
     dries,
+    margins: {
+      melt:
+        !laidSea && !steaming && damp && beyond && vaporHeld
+          ? warmest - melting
+          : Number.NEGATIVE_INFINITY,
+      through: throughBy,
+      open: openMost,
+    },
   };
 }
 
@@ -3276,10 +3334,18 @@ function solvedOf(
   const exempt = given.frozen;
   const rise = frostedOf(given, place, frost, shape);
   let cold = given.cold ?? Number.POSITIVE_INFINITY;
-  const reckon = (at: number, rimed: number, hint?: number) => {
+  interface Reckoned {
+    at: number;
+    climate: Climate;
+    read: Read;
+    miss: number;
+    cold: number;
+    capped: boolean;
+  }
+  const reckon = (at: number, rimed: number, hint?: number): Reckoned => {
     let near = hint;
     const between: Between = { under: null, over: null, last: null };
-    for (let turn = 0; ; turn++) {
+    const turnOf = (_: Reckoned | null, turn: number): Reckoned | null => {
       const climate = climateOf({
         ...given,
         ...(place.flow === undefined ? {} : { flow: place.flow }),
@@ -3291,14 +3357,15 @@ function solvedOf(
         ...(near === undefined ? {} : { hint: near }),
       });
       let found = cold;
+      let capped = false;
       const again = (coldest: number) => {
         found = coldest;
-        return (
-          turn < COLD_TURNS &&
+        const apart =
           !boxed(between) &&
           Math.abs(found - cold) > COLD_CLOSE * found &&
-          holdsAny(given, climate, cold, found)
-        );
+          holdsAny(given, climate, cold, found);
+        capped = apart && turn >= COLD_TURNS;
+        return apart && turn < COLD_TURNS;
       };
       const read = banded(climate, given, place, frost, shape, side, exempt, rained, cold, again);
       if (read !== null) {
@@ -3306,15 +3373,23 @@ function solvedOf(
         const thin = climate.air < THICK_AIR;
         const used = thin ? rimed : at;
         const miss = (exempt || thin ? read.rimed : read.rise) - used;
-        return { at: used, climate, read, miss, cold };
+        return { at: used, climate, read, miss, cold, capped };
       }
       cold = Number.isFinite(cold)
         ? nextCold({ cold, miss: found - cold }, between, facing ? CAREFUL : QUICK)
         : found;
       near = climate.heat;
-    }
+      return null;
+    };
+    return fixedPoint(
+      null,
+      turnOf,
+      (now) => now !== null && !now.capped,
+      COLD_TURNS + 1,
+      "cold-trap",
+    ).value as Reckoned;
   };
-  const done = (found: ReturnType<typeof reckon>) => ({
+  const done = (found: Reckoned) => ({
     climate: { ...found.climate, heat: found.read.heat },
     shift: found.read.heat - found.climate.heat,
     bands: found.read.bands,
@@ -3332,54 +3407,80 @@ function solvedOf(
     melts: found.read.melts,
     through: found.read.through,
     dries: found.read.dries,
+    margins: found.read.margins,
   });
-  let last = reckon(rise, frost.rime?.lift ?? 0);
-  for (let round = 0; round < RIME_ROUNDS && apartIn(frost.rime, last.read.frost.rime); round++) {
-    frost = last.read.frost;
-    const near = last.at + last.miss;
-    last = reckon(near, near, last.climate.heat);
+  const rimed = fixedPoint(
+    reckon(rise, frost.rime?.lift ?? 0),
+    (last) => {
+      frost = last.read.frost;
+      const near = last.at + last.miss;
+      return reckon(near, near, last.climate.heat);
+    },
+    (last) => !apartIn(frost.rime, last.read.frost.rime),
+    RIME_ROUNDS,
+    "rime",
+  ).value;
+  if (Math.abs(rimed.miss) <= SETTLED) {
+    return done(rimed);
   }
-  if (Math.abs(last.miss) <= SETTLED) {
-    return done(last);
-  }
-  const ahead = Math.sign(last.miss);
+  const ahead = Math.sign(rimed.miss);
   let reach = 1;
-  let other: ReturnType<typeof reckon> | null = null;
-  for (let round = 0; round < ROUNDS && other === null; round++) {
-    frost = last.read.frost;
-    const near = Math.max(RISES[0], Math.min(RISES[1], last.at + reach * last.miss));
-    const next = reckon(near, near, last.climate.heat);
-    if (Math.abs(next.miss) <= SETTLED) {
-      return done(next);
-    }
-    if (Math.sign(next.miss) !== ahead) {
-      other = next;
-    } else {
-      reach = Math.abs(next.miss) > 0.5 * Math.abs(last.miss) ? 2 * reach : reach;
-      if (next.at === last.at) {
-        return done(next);
+  interface Marching {
+    last: Reckoned;
+    other: Reckoned | null;
+    ended: boolean;
+  }
+  const marched = fixedPoint<Marching>(
+    { last: rimed, other: null, ended: false },
+    ({ last }) => {
+      frost = last.read.frost;
+      const near = Math.max(RISES[0], Math.min(RISES[1], last.at + reach * last.miss));
+      const next = reckon(near, near, last.climate.heat);
+      if (Math.abs(next.miss) <= SETTLED) {
+        return { last: next, other: null, ended: true };
       }
-      last = next;
-    }
+      if (Math.sign(next.miss) !== ahead) {
+        return { last, other: next, ended: false };
+      }
+      reach = Math.abs(next.miss) > 0.5 * Math.abs(last.miss) ? 2 * reach : reach;
+      return { last: next, other: null, ended: next.at === last.at };
+    },
+    ({ other, ended }) => ended || other !== null,
+    ROUNDS,
+    "rise",
+  ).value;
+  if (marched.other === null) {
+    return done(marched.last);
   }
-  if (other === null) {
-    return done(last);
-  }
-  let near = last;
-  let far = other;
-  for (let round = 0; round < ROUNDS; round++) {
-    const weight = near.miss / (near.miss - far.miss);
-    const middle = near.at + Math.max(0.1, Math.min(0.9, weight)) * (far.at - near.at);
-    frost = near.read.frost;
-    const tried = reckon(middle, middle, near.climate.heat);
-    if (Math.abs(tried.miss) <= SETTLED || Math.abs(far.at - near.at) <= SETTLED) {
-      return done(Math.abs(tried.miss) <= Math.abs(near.miss) ? tried : near);
-    }
-    if (Math.sign(tried.miss) === ahead) {
-      near = tried;
-    } else {
-      far = tried;
-    }
-  }
-  return done(near);
+  let near = marched.last;
+  let far = marched.other;
+  let latest = near;
+  const root = bracketedRoot(
+    (at) => {
+      frost = near.read.frost;
+      latest = reckon(at, at, near.climate.heat);
+      return Math.abs(latest.miss) <= SETTLED ? 0 : latest.miss;
+    },
+    Math.min(near.at, far.at),
+    Math.max(near.at, far.at),
+    SETTLED,
+    "rise",
+    {
+      start: near.at,
+      known: near.miss,
+      most: ROUNDS,
+      step: (at) => {
+        if (at !== near.at) {
+          if (Math.sign(latest.miss) === ahead) {
+            near = latest;
+          } else {
+            far = latest;
+          }
+        }
+        const weight = near.miss / (near.miss - far.miss);
+        return near.at + Math.max(0.1, Math.min(0.9, weight)) * (far.at - near.at);
+      },
+    },
+  );
+  return done(root.converged && Math.abs(latest.miss) <= Math.abs(near.miss) ? latest : near);
 }

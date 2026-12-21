@@ -419,9 +419,7 @@ test("the lifeless Earth of the gate is given the same carbon at its age at deta
   assert.ok(given <= 0.01, `${given}`);
 });
 
-test("the lifeless Earth of the gate holds the same carbon dioxide at its age at detail 1 and 8, within 3 %, three times the 1 % of its carbon as land weathers by its cube root, its heat within 0.2 %", {
-  todo: "issue #316: the water the mantle holds (water.md W7) hangs on the step and moves the land that weathers",
-}, () => {
+test("the lifeless Earth of the gate holds the same carbon dioxide at its age at detail 1 and 8, within 3 %, three times the 1 % of its carbon as land weathers by its cube root, its heat within 0.2 %", () => {
   const heat = apart(lifelessCoarse.heat, lifelessFine.heat);
   assert.ok(heat <= 0.002, `heat ${heat}`);
   const dioxide = GASES.indexOf("carbon dioxide");
