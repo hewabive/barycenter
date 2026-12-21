@@ -598,8 +598,8 @@ test("water under steam gains the heat that passes into it, however the time is 
 const COLUMN_TAKES = 0.15;
 
 const BOILED_LATE: Record<string, string> = {
-  "seed 57, Nonoa":
-    "Nonoa of seed 57 round a star of 2.5 Suns is ice at 0.57763 billion years and steam from 0.57985 to 0.58042 in its past read at 12, while read at 0.57927 it is already a sea world at 349 K and read at 0.58042 a snowball again: its past records its boiling and its freezing up to a step late: issue #458, steam.md",
+  "seed 90, Kevem":
+    "Kevem of seed 90 round a star of 2.5 Suns is steam from 1.034094 to 1.041667 billion years in its past read at 12, while read at 1.034094 it is a desert world at 376 K, steam by 1.0343, and read at 1.041667, where its star ends, a snowball at 78 K where its past keeps steam at 304 K: its past dates its boiling up to 0.2 million years before its reads and keeps its steam over the end of its star: issue #458, steam.md",
 };
 
 test("an icy world its giant star boils keeps its deep water cold", async (t) => {
@@ -735,19 +735,10 @@ test("the water of a world that ran away after it froze warms by what its rock g
   }
 });
 
-const FINISHED_DAY: Record<string, string> = {
-  "seed 13, Armion":
-    "Armion of seed 13 is finished at 0.060382 billion years, and the step of its past on that day reads 1682.1 K where a read on that day gives 2725.7 K, under the same air: the step holds it before its impact, the read after: issue #516, heat.md",
-};
-
 test("a step of the past of a steam world is what the world read at that time is", async (t) => {
   const steamed = examplesOf("steamPast");
-  const finished = todosOn(
-    steamed.map(({ label }) => label),
-    FINISHED_DAY,
-  );
   for (const { seed, name, body, label } of steamed) {
-    await t.test(label, { todo: finished(label) }, () => {
+    await t.test(label, () => {
       const step = steamStepOf(body);
       const read = sketchSystem(seed, { star: null, age: step.since }).bodies.find(
         (one) => one.name === name,

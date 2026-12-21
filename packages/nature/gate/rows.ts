@@ -192,7 +192,8 @@ const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
 const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
-  ["TOI-1468 b 0.005", { most: 5.9, issue: "#45" }],
+  ["TOI-1468 b 0.005", { most: 5.9, issue: "#517" }],
+  ["TOI-1468 b 0.02", { most: 18.5, issue: "#517" }],
   ["LTT 1445 A b 0.01", { most: 14.5 }],
   ["LTT 1445 A b 0.02", { most: 26.1 }],
   ["LHS 1140 c 0.02", { most: 11.1 }],

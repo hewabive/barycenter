@@ -1,5 +1,5 @@
 {
-  "head": "01f690478b024c7b",
+  "head": "26b8e2325d082d9f",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -15,8 +15,8 @@
     "bigCompanionLit": [[39, "Hashax", [1.3244384895420869]]],
     "bigShedCompanion": [[1, "Rimix", [1.7945701287360143]]],
     "bigRounded": [[28, "Arshais"], [29, "Olran"]],
-    "bigMelting": [[200, "Motul", [0.48518821292775666]]],
-    "bigBoiled": [[57, "Nonoa", [0.5798479087452472, 0.5804182509505703, 0.5862167300380228]]],
+    "bigMelting": [[57, "Nonoa", [0.6668422053231939]]],
+    "bigBoiled": [[90, "Kevem", [1.0340937896070976, 1.0416666666666667, 1.0421736375158428]]],
     "ovalDrawn": [[12, "Susham"]],
     "rainedIce": [[2, "Sudois"], [54, "Vishax"], [76, "Tashaa"]],
     "rainedSea": [[42, "Zemis"]],
@@ -33,7 +33,7 @@
       [13, "Nonom"],
       [32, "Momis"]
     ],
-    "clouded": [[72, "Tashaon"], [87, "Hanon"], [109, "Tax"]],
+    "clouded": [[2, "Sudois"], [54, "Vishax"], [72, "Tashaon"]],
     "steamPast": [[13, "Vidon"], [13, "Nonom"], [13, "Armion"], [14, "Zem"]],
     "underSteam": [
       [13, "Havex"],
@@ -58,7 +58,7 @@
       [121, "Moliis"],
       [181, "Olvem"]
     ],
-    "frozenFromLife": [[110, "Olsham"], [139, "Virath"], [172, "Tashax"]],
+    "frozenFromLife": [[2, "Sudois"], [110, "Olsham"], [139, "Virath"]],
     "buriedFrozen": [[116, "Zeshal"]],
     "moonHeld": [[39, "Tados"], [177, "Rimia"]],
     "slowedWithPast": [[39, "Tados"]],
@@ -83,12 +83,12 @@
     "aloft": [[6, "Oldom"]],
     "meltedGround": [[2, "Sudois"], [6, "Riral"], [13, "Vidon"]],
     "rainedFromSteam": [
-      [2, "Sudois", [0.5099176172370089, 0.5149873257287706, 0.5201520912547528]]
+      [2, "Sudois", [0.5099176172370089, 0.5149873257287706, 0.5151774397972116]]
     ],
     "rainFine": [[6, "Ritun"]],
     "steamLimb": [[2, "Sudois"]],
     "steamDwarfed": [[57, "Zelix", [0.6765101870233861]]],
-    "steamGoneWild": [[6, "Riral"], [14, "Zem"], [15, "Zelil"], [24, "Rirath"]],
+    "steamGoneWild": [[6, "Riral"], [14, "Zem"], [15, "Zelil"], [22, "Rinox"]],
     "rainedSeaSettled": [[2, "Sudois"]],
     "waterLost": [[6, "Riral"], [14, "Zem"]],
     "youngGasDwarf": [
@@ -209,7 +209,7 @@
     ],
     "thawedLate": [[413, "Riveth"]],
     "heldSteamSea": [[234, "Vinon"], [234, "Visham"], [371, "Sum"]],
-    "frozenAtLeast": [[130, "Rishax"]],
+    "frozenAtLeast": [[16, "Hasham"]],
     "carbonBooked": [[2, "Zenois"], [5, "Rituis"]]
   }
 }

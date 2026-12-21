@@ -184,11 +184,14 @@ test("a body with no life, or with life that gives nothing, is made the same", (
   const steps = past.length - 1;
   assert.equal(seen[0], null);
   assert.ok(seen.length > steps, `${seen.length} readings`);
-  seen.forEach((last, at) => {
-    if (at > 0) {
-      assert.deepEqual(last, past[Math.min(at, steps) - 1]);
-    }
-  });
+  let reached = -1;
+  for (const last of seen.slice(1)) {
+    const at = past.findIndex((step) => step.since === last?.since);
+    assert.ok(at >= reached && at <= reached + 1 && at < steps, `${at} after ${reached}`);
+    assert.deepEqual(last, past[at]);
+    reached = at;
+  }
+  assert.equal(reached, steps - 1);
 });
 
 test("life reads every step before it, and at the age the whole past", () => {

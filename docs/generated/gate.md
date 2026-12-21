@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` eb0e92d0ff70e0f0 and `packages/nature/gate/rows.ts` 22eee982a0b5172d, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` d702901c005d074b and `packages/nature/gate/rows.ts` a5455864837333ae, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -47,7 +47,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | TRAPPIST-1 f 0.003 | veiled world | 338.3 | 716 | 2.74 | 367 | 346 | 0.31 | 0 | 0 | 0 |  |
 | LHS 3844 b 0.005 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.005 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
-| TOI-1468 b 0.005 | barren world | 393.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 5.9 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another, #45) |
+| TOI-1468 b 0.005 | barren world | 393.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 5.9 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another, #517) |
 | LHS 1478 b 0.005 | barren world | 345.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 1132 b 0.005 | barren world | 337.9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Xue and others 2024, every air they test ruled out at 100 bar); dioxide at most 0.006 bar (Xue and others 2024, pure carbon dioxide ruled out over 0.006 bar) |
 | GJ 3929 b 0.005 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
@@ -57,7 +57,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.005 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.005 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.005 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
-| TRAPPIST-1 f 0.005 | sea world | 287.2 | 4.62 | 0.945 | 3.43 | 0.223 | 0.0286 | 0.617 | 0 | 0 |  |
+| TRAPPIST-1 f 0.005 | sea world | 291.6 | 5.31 | 0.917 | 3.39 | 0.969 | 0.0354 | 0.616 | 0 | 0 |  |
 | LHS 3844 b 0.01 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.01 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
 | TOI-1468 b 0.01 | barren world | 393.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
@@ -66,14 +66,14 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 3929 b 0.01 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
 | GJ 357 b 0.01 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.01 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
-| LTT 1445 A b 0.01 | veiled world | 442.2 | 14.5 | 0.000847 | 0.0681 | 14.4 | 0 | 0 | 0 | 0 | air at most 14.5 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
+| LTT 1445 A b 0.01 | veiled world | 442.6 | 14.4 | 0.00108 | 0.0697 | 14.3 | 0 | 0 | 0 | 0 | air at most 14.5 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another) |
 | LHS 1140 c 0.01 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.01 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.01 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
 | TRAPPIST-1 f 0.01 | living world | 292.8 | 4.99 | 1.54 | 3.41 | 0 | 0.0361 | 1 | 0 | 0.000356 |  |
 | LHS 3844 b 0.02 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.02 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
-| TOI-1468 b 0.02 | barren world | 393.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
+| TOI-1468 b 0.02 | veiled world | 1074 | 18.5 | 0.152 | 18.3 | 0 | 0 | 0 | 0 | 0.000937 | air at most 18.5 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another, #517) |
 | LHS 1478 b 0.02 | barren world | 345.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 1132 b 0.02 | barren world | 337.9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Xue and others 2024, every air they test ruled out at 100 bar); dioxide at most 0.006 bar (Xue and others 2024, pure carbon dioxide ruled out over 0.006 bar) |
 | GJ 3929 b 0.02 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
@@ -155,10 +155,10 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Elves | living world | 351.9 | 6.51 | 3.31 | 2.68 | 0 | 0.517 | 1 | 0 | 0.00155 |  |
 | Hashal | veiled world | 2055 | 134000 | 24.1 | 1620 | 100000 | 32700 | 0 | 0 | 0 |  |
 | Rimith | living world | 254.5 | 1.48 | 0.459 | 1.02 | 0 | 0.00292 | 0.222 | 0.778 | 0.000201 |  |
-| Nomir | snowball world | 125.2 | 0.0393 | 0.0393 | 0 | 0 | 0 | 0 | 1 | 0.0000295 |  |
+| Nomir | snowball world | 150.2 | 0.00001 | 0 | 0.00000993 | 0 | 0 | 0 | 1 | 0 |  |
 | Hadoon | snowball world | 218.3 | 0.0000734 | 0 | 0.00000841 | 0 | 0.000065 | 0 | 1 | 0 |  |
 | Suis | living world | 327.7 | 5.04 | 1.07 | 3.76 | 0 | 0.217 | 1 | 0 | 0.000486 |  |
-| Arras | eyeball world | 240.6 | 0.0336 | 0.000672 | 0.0314 | 0 | 0.00144 | 0.323 | 0.677 | 0 |  |
+| Arras | eyeball world | 233.7 | 0.081 | 0.000406 | 0.00653 | 0.0732 | 0.000787 | 0.269 | 0.731 | 0 |  |
 
 ## made
 
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | d8818e44f7ac81868f014234e5d2ce57801224836a461a5b029bc68c010f2d4b |
-| with ages and stars | f60caafddbfe2a513d55cf4f3b6a28e49ecc7f011409ff17386a43fdad64437f |
+| sketches | 1eac1f9a12d3c83b9ca54dd3b8f1131d07e537de7a507f60329e9e0a30472b4b |
+| with ages and stars | ad4a6529884455263399397bcd17574e062a0e6dcd71cf981ef05032bc8878fe |
 | solar runs | 0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596 |

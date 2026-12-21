@@ -111,15 +111,15 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | E25 | Earth | core stirred | yes | 1 | 1 | 1 |
 | E26 | Earth | water lost | at most 0.5 oceans | 0.129 | 0.0826 to 0.175 | 0.0945 |
 | E27 | Earth | methane | 1 to 10 ppm | 16.5 | 16.2 to 25.5 | 16.3 |
-| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 943 | 909 to 1300 | 942 |
+| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 943 | 906 to 1300 | 942 |
 | E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 785 | 749 to 1060 | 780 |
 | E29 | living Earth, 2.7 Gyr ago | hydrogen | at most 0.01 bar | 0 | 0 | 0 |
 | E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0886 | 0.0529 to 0.142 | 0.102 |
 | E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0659 | 0.0349 to 0.114 | 0.0728 |
-| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 7.75e-8 | 5.76e-8 to 8.75e-8 | 7.57e-8 |
-| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 9.44e-8 | 7.24e-8 to 1.07e-7 | 9.27e-8 |
+| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 7.75e-8 | 5.76e-8 to 8.79e-8 | 7.57e-8 |
+| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 9.44e-8 | 7.24e-8 to 1.08e-7 | 9.27e-8 |
 | E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.17e-7 | 8.68e-8 to 1.45e-7 | 1.14e-7 |
-| E32 | living Earth, 1 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.74e-7 | 1.23e-7 to 2.39e-7 | 1.60e-7 |
+| E32 | living Earth, 1 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.74e-7 | 1.23e-7 to 2.40e-7 | 1.60e-7 |
 | E33 | living Earth | first oxygen over 10^-5 of today's | 1.8 to 2.7 Gyr ago | none | none | none |
 | E34 | living Earth, 3.5 Gyr ago | ground | 268 to 325 K | 301 | 295 to 310 | 301 |
 | E34 | living Earth, 3 Gyr ago | ground | 268 to 325 K | 297 | 292 to 308 | 297 |
@@ -138,9 +138,9 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` 0f6eeb9ae61be46c and `p
 | M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
 | V1 | Venus | carbon dioxide | 30 to 300 bar | 80.2 | 38 to 148 | 80.2 |
 | V2 | Venus | ground | 650 to 850 K | 758 | 577 to 798 | 758 |
-| V3 | Venus | nitrogen | 1 to 8 bar | 1.03 | 0.731 to 1.62 | 1.03 |
+| V3 | Venus | nitrogen | 1 to 8 bar | 1.03 | 0.73 to 1.62 | 1.03 |
 | V4 | Venus | oxygen | at most 1 bar | 248 | 0 to 332 | 248 |
-| V5 | Venus | water | at most 0.05 bar | 6.06e-10 | 8.24e-11 to 9.31e-10 | 6.06e-10 |
+| V5 | Venus | water | at most 0.05 bar | 6.03e-10 | 8.54e-11 to 9.13e-10 | 6.03e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 3.39 | 0 to 7.44 | 3.39 |

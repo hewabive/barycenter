@@ -53,7 +53,7 @@ import {
   SETTLE_HALVINGS,
   SULFATE_HYDROGEN,
 } from "../src/redox.ts";
-import { trim } from "../src/trims.ts";
+import { trim, trimDown } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 
@@ -643,7 +643,7 @@ const STEAM_TWIN = {
 };
 const steamTwin = breathed(STEAM_TWIN);
 const steamTwinSettled = breathed({ ...STEAM_TWIN, detail: SETTLED });
-const meltsOf = (step: Surface) => step.heat >= trim(solidusUnder(step));
+const meltsOf = (step: Surface) => step.heat >= trimDown(solidusUnder(step));
 
 test("where the walk of Elral's steam twin, the lone Earth or the free Venus of 3.36 oceans holds its ground molten, its books hold melt, and where it holds it solid none but in the last magma ocean", () => {
   const rock = (body: Physics) => body.rock * body.mass;

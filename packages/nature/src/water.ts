@@ -101,11 +101,33 @@ export interface Walk extends Past {
   wet: () => void;
   warming: () => void;
   ahead: () => void;
+  mark: () => WalkMark;
+  back: (mark: WalkMark) => void;
+}
+
+export interface WalkMark {
+  before: number;
+  rock: number;
+  frozen: boolean;
+  freed: number;
+  freezing: number;
+  stored: number;
+  hottest: number;
+  boiled: boolean;
+  limit: number;
+  arose: number | null;
+  lost: number;
+  ended: number;
+  nodes: number;
+  times: number[];
+  marked: number[];
 }
 
 const FIRST = 1e5 * YEAR;
 const NODES = 8;
 const WET_STEP = 2.5e8 * YEAR;
+const EVENT_PARTS = 16;
+export const EVENT_HALVINGS = 6;
 const NODE_SLACK = 1e-9;
 const HALVINGS = 20;
 const LACKED_PARTS = 8;
@@ -129,12 +151,17 @@ export const IMPACT_KEPT = 0.2;
 export const MOON_FROM = 0.6;
 export const BORN_SHARE = 0.05;
 
+export function eventFloor(span: number, detail: number): number {
+  return Math.min(WET_STEP / (EVENT_PARTS * detail), span / EVENT_PARTS);
+}
+
 export function frozenAt(course: Course): number {
   return course.done + (course.steam ?? 0);
 }
 
 export function magmaAt(course: Course, time: number): boolean {
-  return time > course.done && time <= frozenAt(course);
+  const frozen = frozenAt(course);
+  return time >= course.done && time <= frozen && frozen > course.done;
 }
 
 export function lackedHeat(light: number, mass: number, radius: number, hue: number): number {
@@ -414,7 +441,7 @@ export function walkOf(
   ];
   const times = nodesTo(body.age, detail, marks).filter((time) => time > before);
   const marked = marks.filter((mark) => mark > FIRST);
-  const magma = (time: number) => time > course.done && time <= freezing;
+  const magma = (time: number) => time >= course.done && time <= freezing && freezing > course.done;
   const hard = (time: number) => record.shine(time).hard;
   const gatheredAt = (time: number) => {
     const grown = grownShare(course, time);
@@ -727,6 +754,31 @@ export function walkOf(
       if (fine < next) {
         times.splice(nodes.length, 0, fine);
       }
+    },
+    mark: () => ({
+      before,
+      rock,
+      frozen,
+      freed,
+      freezing,
+      stored,
+      hottest,
+      boiled,
+      limit,
+      arose,
+      lost: walk.lost,
+      ended: walk.frozen,
+      nodes: nodes.length,
+      times: [...times],
+      marked: [...marked],
+    }),
+    back: (mark) => {
+      ({ before, rock, frozen, freed, freezing, stored, hottest, boiled, limit, arose } = mark);
+      walk.lost = mark.lost;
+      walk.frozen = mark.ended;
+      nodes.length = mark.nodes;
+      times.splice(0, times.length, ...mark.times);
+      marked.splice(0, marked.length, ...mark.marked);
     },
     ahead: () => {
       const last = nodes[nodes.length - 1]?.time;

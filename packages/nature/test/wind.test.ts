@@ -153,8 +153,6 @@ function meltedLoses(body: Physics | undefined, label: string): void {
 const MELTED_COOL: Record<string, string> = {
   "seed 55, Arvem":
     "a held body whose day side is molten reports the mean of its bands, and its interior reads that mean and does not see the melt, so the heat of its past stays under that of its mantle: issue #503, heat.md and held-bands.md",
-  "seed 60, Rituth":
-    "a held body whose day side is molten reports the mean of its bands, and its interior reads that mean and does not see the melt, so the heat of its past stays under that of its mantle: issue #503, heat.md and held-bands.md",
 };
 
 const STEAM_KEPT: Record<string, string> = {

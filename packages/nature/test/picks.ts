@@ -603,15 +603,21 @@ function heldSteamSea(body: Body): boolean {
 
 function frozenAtLeast(body: Body): boolean {
   const past = pastOf(body);
-  return past.some(
-    (step, at) =>
-      at > 0 &&
-      at + 1 < past.length &&
-      (step.light ?? 0) < (past[at - 1].light ?? 0) &&
-      (step.light ?? 0) <= (past[at + 1].light ?? 0) &&
-      past[at - 1].sea &&
-      !step.sea,
-  );
+  const lit = (step: Surface) => step.light ?? 0;
+  return past.some((step, at) => {
+    if (!(at > 0 && at + 1 < past.length && lit(step) <= lit(past[at + 1]))) {
+      return false;
+    }
+    for (let back = at; back > 0 && lit(past[back]) < lit(past[back - 1]); back--) {
+      if (past[back].sea) {
+        return false;
+      }
+      if (past[back - 1].sea) {
+        return true;
+      }
+    }
+    return false;
+  });
 }
 
 export const PICKS = {

@@ -55,6 +55,7 @@ import { BANDS } from "./grid.ts";
 import {
   type Flows,
   type Ground,
+  platesOf,
   ROCK_MOLTEN,
   reducingVentedOf,
   riseOf,
@@ -195,6 +196,8 @@ import { FREEZING, saltinessOf, waterVapor } from "./vapor.ts";
 import { LYING_HEAT, WARM_CLOSE, warmedOf } from "./warmed.ts";
 import {
   BARE_ICE,
+  EVENT_HALVINGS,
+  eventFloor,
   frozenAt,
   grownShare,
   type Lasting,
@@ -207,6 +210,7 @@ import {
   storeAt,
   type Then,
   type Tipped,
+  type WalkMark,
   walkOf,
 } from "./water.ts";
 
@@ -226,6 +230,38 @@ interface Burying {
 }
 
 type WaterEvent = "kept" | "melt" | "loss" | "freeze" | "thaw" | "leaving";
+
+interface Drove {
+  time: number;
+  degassed: number;
+  flows: Flows;
+}
+
+function flowsBetween(from: Flows, to: Flows, share: number): Flows {
+  const between = (start: number, end: number) => start + share * (end - start);
+  return {
+    swept: between(from.swept, to.swept),
+    renewed: between(from.renewed, to.renewed),
+    buried: between(from.buried, to.buried),
+    sunk: between(from.sunk, to.sunk),
+    melted: between(from.melted, to.melted),
+    vented: between(from.vented, to.vented),
+    crust: between(from.crust, to.crust),
+    metamorphosed: between(from.metamorphosed, to.metamorphosed),
+  };
+}
+
+function sameDrive(one: Drive, other: Drive): boolean {
+  return (
+    one.degassed === other.degassed &&
+    one.flows === other.flows &&
+    one.rise === other.rise &&
+    one.power === other.power &&
+    one.beneath === other.beneath &&
+    one.ground.plates === other.ground.plates &&
+    one.ground.piped === other.ground.piped
+  );
+}
 
 interface Lying {
   laid: boolean;
@@ -354,6 +390,8 @@ interface Drive {
   beneath: Beneath | null;
   ground: Ground;
 }
+
+type Driving = Drive & { flows: Flows; mantle: number };
 
 interface Makeup {
   mass: number;
@@ -1694,6 +1732,12 @@ export function shaped(
       return { ...solved, place, column, flow, under, lag, breath, stockAt, bed };
     };
   type Read = ReturnType<ReturnType<typeof readOn>>;
+  interface Taken {
+    node: Then;
+    drive: Driving;
+    at: At;
+    read: Read;
+  }
   const laidIn = (read: Read): Weathered | null =>
     read.breath?.lived && read.carbon !== null ? read.carbon.weathered : null;
   const waterOn = (
@@ -1848,20 +1892,6 @@ export function shaped(
         walk.warming();
       }
     }
-  };
-  const surfaceAt = (
-    node: Then,
-    degassed: number,
-    flows: Flows,
-    rise: number,
-    power: number,
-    beneath: Beneath,
-    ground: Ground,
-  ): Surface => {
-    const { at, read } = stepOf(node, { degassed, flows, rise, power, beneath, ground });
-    const surface = surfaceOf(node, at, read, flows);
-    commit(node, at, read, degassed);
-    return surface;
   };
   const keptOf = (at: At, read: Read, makeup: Makeup, surface: Surface | null): Kept => {
     const { climate, rain } = read.zoned;
@@ -2033,7 +2063,10 @@ export function shaped(
     return keptOf(at, waterOn(read, first, radius, released), makeup, null);
   };
   const ageOf = (node: Then, drive: Drive, flows: Flows): Kept => {
-    const { at, read } = stepOf(node, drive);
+    const { at, read } =
+      aged !== null && aged.node === node && sameDrive(aged.drive, drive)
+        ? aged
+        : stepOf(node, drive);
     const { mass } = node;
     const after = (share: number) => (share * born) / mass;
     const makeup = {
@@ -2121,6 +2154,133 @@ export function shaped(
           };
     walk.to(time, held, beneath);
   };
+  let drove: Drove | null = null;
+  let regimeNow: number | null = null;
+  const regimeOf = ({ node, at, read }: Pick<Taken, "node" | "at" | "read">): number => {
+    const laid = read.trap.laid === true;
+    const { flooded, open } = read.swung.bands;
+    return (
+      (laid ? 1 : 0) +
+      (laid && read.trap.through ? 2 : 0) +
+      (flooded > 0 ? 4 : 0) +
+      (open > 0 ? 8 : 0) +
+      (at.open >= DAMP_LEAST * at.mass && node.light >= node.boil ? 16 : 0)
+    );
+  };
+  const driveAt = (time: number, aimed: number, now: Driving): Driving => {
+    const before = books.surfaces[books.surfaces.length - 1];
+    const plates = before === undefined ? now.ground.plates : platesOf(before);
+    const plated =
+      plates === now.ground.plates
+        ? now
+        : {
+            ...now,
+            rise: riseOf(now.mantle, plates),
+            ground: { ...now.ground, plates },
+          };
+    if (drove === null || !(time < aimed) || !(aimed > drove.time)) {
+      return plated;
+    }
+    const share = Math.max(0, (time - drove.time) / (aimed - drove.time));
+    return {
+      ...plated,
+      degassed: drove.degassed + share * (now.degassed - drove.degassed),
+      flows: flowsBetween(drove.flows, now.flows, share),
+    };
+  };
+  const walkOne = (time: number, held: number, drive: Driving): Then => {
+    books.degassing = drive.degassed;
+    walkTo(time, held, drive.flows, drive.rise, drive.beneath ?? undefined);
+    return walk.nodes[walk.nodes.length - 1];
+  };
+  const triedAt = (time: number, held: number, drive: Driving): Taken => {
+    const node = walkOne(time, held, drive);
+    return { node, drive, ...stepOf(node, drive) };
+  };
+  const committed = ({ node, at, read, drive }: Taken) => {
+    const surface = surfaceOf(node, at, read, drive.flows);
+    commit(node, at, read, drive.degassed);
+    books.surfaces.push(surface);
+    books.laidAt = node.time;
+    walk.ahead();
+    drove = { time: node.time, degassed: drive.degassed, flows: drive.flows };
+    regimeNow = regimeOf({ node, at, read });
+  };
+  const locate = (
+    mark: WalkMark,
+    start: number,
+    end: number,
+    floor: number,
+    held: number,
+    aimed: number,
+    now: Driving,
+  ): number | null => {
+    const kept = { degassing: books.degassing, sinkAhead: books.sinkAhead };
+    const turned = (time: number) => {
+      walk.back(mark);
+      walk.times.splice(walk.nodes.length, 0, time);
+      return regimeOf(triedAt(time, held, driveAt(time, aimed, now))) !== regimeNow;
+    };
+    let low = start;
+    let high = end;
+    for (let halving = 0; halving < EVENT_HALVINGS && high - low > floor; halving++) {
+      const middle = (low + high) / 2;
+      if (turned(middle)) {
+        high = middle;
+      } else {
+        low = middle;
+      }
+    }
+    walk.back(mark);
+    books.degassing = kept.degassing;
+    books.sinkAhead = kept.sinkAhead;
+    const dated = trim(high);
+    return high < end && dated !== trim(start) && dated !== trim(end) ? high : null;
+  };
+  const advance = (
+    target: number,
+    held: number,
+    aimed: number,
+    now: Driving,
+    last: boolean,
+  ): Taken | null => {
+    let kept: { end: number; floor: number } | null = null;
+    let located: number | null = null;
+    const passed = new Set(walk.times.slice(walk.nodes.length).filter((time) => time < aimed));
+    while (walk.nodes.length < walk.times.length && walk.times[walk.nodes.length] <= target) {
+      const time = walk.times[walk.nodes.length];
+      const start = walk.nodes[walk.nodes.length - 1]?.time;
+      const drive = driveAt(time, aimed, now);
+      const mark = walk.mark();
+      const node = walkOne(time, held, drive);
+      const ending = last && time === aimed;
+      if (
+        passed.has(time) ||
+        (!ending && books.surfaces[books.surfaces.length - 1]?.since === trim(node.time))
+      ) {
+        continue;
+      }
+      let tried = { node, drive, ...stepOf(node, drive) };
+      if (time !== located && start !== undefined && regimeNow !== null) {
+        if (regimeOf(tried) !== regimeNow) {
+          const floor: number = kept?.end === time ? kept.floor : eventFloor(time - start, detail);
+          const event = locate(mark, start, time, floor, held, aimed, now);
+          if (event !== null) {
+            kept = { end: time, floor };
+            located = event;
+            walk.times.splice(walk.nodes.length, 0, event);
+            continue;
+          }
+          tried = { ...tried, node: walkOne(time, held, drive) };
+        }
+      }
+      if (ending) {
+        return tried;
+      }
+      committed(tried);
+    }
+    return null;
+  };
   const reckon = (
     time: number,
     degassed: number,
@@ -2132,20 +2292,10 @@ export function shaped(
     ground: Ground,
   ): Surface => {
     const lived = walk.times[Math.max(0, walk.times.length - 2)];
-    books.degassing = degassed;
-    walkTo(
-      Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]),
-      held,
-      flows,
-      rise,
-      beneath,
-    );
-    const node = walk.nodes[walk.nodes.length - 1];
-    if (books.surfaces[books.surfaces.length - 1]?.since !== trim(node.time)) {
-      books.surfaces.push(surfaceAt(node, degassed, flows, rise, power, beneath, ground));
-      books.laidAt = node.time;
-      walk.ahead();
-    }
+    const target = Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]);
+    const aimed = walk.times.findLast((each) => each <= target) ?? target;
+    const now = { degassed, flows, rise, power, beneath, ground, mantle: beneath.rock };
+    advance(target, held, aimed, now, false);
     return books.surfaces[books.surfaces.length - 1];
   };
   const mantleHere = (): Mantle | null => {
@@ -2256,15 +2406,39 @@ export function shaped(
           walk.times.length === 0 ? undefined : reckon,
           stopsOf(walk.times),
         );
-  if (marched !== null) {
-    walkTo(
-      site.star.age,
-      marched.held,
-      marched.flows,
-      marched.mantle === null ? 0 : riseOf(marched.mantle, marched.plates),
-      marched.beneath ?? undefined,
-    );
-  }
+  const riseNow = marched?.mantle == null ? 0 : riseOf(marched.mantle, marched.plates);
+  const under = marched?.beneath ?? null;
+  const powerOf = ({ flow }: Pick<Warmth, "flow">, radius: number) =>
+    flow * 4 * Math.PI * Real.pow(radius, 2);
+  const power = marched === null || laid === null ? null : powerOf(marched, laid.radius);
+  const driveOf = (degassed: number, power: number | null, beneath: Beneath | null): Drive => ({
+    degassed,
+    flows: marched?.flows ?? null,
+    rise: riseNow,
+    power: power ?? decay,
+    beneath,
+    ground:
+      marched === null
+        ? UNPLATED
+        : {
+            plates: marched.plates,
+            piped: power !== null && power > 0 ? Math.min(1, Math.max(0, marched.melt) / power) : 0,
+          },
+  });
+  const aged =
+    marched === null
+      ? null
+      : advance(
+          site.star.age,
+          marched.held,
+          site.star.age,
+          {
+            ...driveOf(marched.degassed, power, under),
+            flows: marched.flows,
+            mantle: marched.mantle ?? 0,
+          },
+          true,
+        );
   const lostNow = marched === null ? lostFirst : Math.min(water, walk.lost);
   const heldNow = Math.min(water - lostNow, marched === null ? frozenHeld : marched.held);
   const walked = walk.nodes.at(-1);
@@ -2283,31 +2457,12 @@ export function shaped(
       past: made.surface === null ? [] : [...books.surfaces, made.surface],
     };
   };
-  const riseNow = marched?.mantle == null ? 0 : riseOf(marched.mantle, marched.plates);
   const settling = (degassed: number, power: number | null, beneath: Beneath | null): Kept => {
-    const drive = {
-      degassed,
-      flows: marched?.flows ?? null,
-      rise: riseNow,
-      power: power ?? decay,
-      beneath,
-      ground:
-        marched === null
-          ? UNPLATED
-          : {
-              plates: marched.plates,
-              piped:
-                power !== null && power > 0 ? Math.min(1, Math.max(0, marched.melt) / power) : 0,
-            },
-    };
+    const drive = driveOf(degassed, power, beneath);
     return marched === null || walked === undefined
       ? keptFrom(drive)
       : ageOf(walked, drive, marched.flows);
   };
-  const under = marched?.beneath ?? null;
-  const powerOf = ({ flow }: Pick<Warmth, "flow">, radius: number) =>
-    flow * 4 * Math.PI * Real.pow(radius, 2);
-  const power = marched === null || laid === null ? null : powerOf(marched, laid.radius);
   const airless =
     marched === null &&
     !fluid &&
