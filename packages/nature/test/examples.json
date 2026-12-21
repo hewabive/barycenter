@@ -1,5 +1,5 @@
 {
-  "head": "aa9a3cf26cdde487",
+  "head": "01f690478b024c7b",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -59,7 +59,7 @@
       [181, "Olvem"]
     ],
     "frozenFromLife": [[110, "Olsham"], [139, "Virath"], [172, "Tashax"]],
-    "buriedFrozen": [[87, "Hanon"]],
+    "buriedFrozen": [[116, "Zeshal"]],
     "moonHeld": [[39, "Tados"], [177, "Rimia"]],
     "slowedWithPast": [[39, "Tados"]],
     "polarCapped": [[72, "Tashaon"]],

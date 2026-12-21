@@ -45,7 +45,7 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
 - A body is given 35 g of salt for every 965 g of water it gathers, the 35 g/kg of the sea now (Olson and others 2022), shared between its sea and the water in its rock. Liquid under 10^-12 (`FILM_LEAST`) of the water of a body is none, as rounding leaves it (derived here). Salt stays when water is lost, so a sea drying away grows briny, up to the 250.6 g/kg at which seawater meets ice and salt together at −36.2 °C (`EUTECTIC`; Vancoppenolle and others 2019), and lays down salt beyond.
 - The freezing point follows the liquidus Vancoppenolle and others (2019) fit to seawater (`LIQUIDUS`), −1.98 °C at 35 g/kg, where Fofonoff and Millard (1983) give −1.92 °C; the activity of the water follows from it by the heat of melting, 0.981 at 35 g/kg.
 
-### S7 Where its water lies (`layWater`, `laid`)
+### S7 Where its water lies (`layWater`, `settledOf`, `laid`)
 
 - Water outside the rock lies as a sea or as ice where it keeps (`ice.md`): one state for the whole body, as a sea poured by volume has one level (S3). Each step carries it, and it changes only at these events, never at a pressure of the air:
   - Steam rains out: the step before had 611 Pa or more of steam, the vapor of water at its freezing, over ground at 273.15 K or more, and this step is past no runaway (`runaway.md`); steam that condenses on ground between freezing and boiling is liquid (Haberle and others 2001).
@@ -56,7 +56,7 @@ Tests: `packages/nature/test/heat.test.ts`, `bands.test.ts`, `world.test.ts`; ga
     - A veneer over the ice, which slows its loss to 10 cm in a million years under a metre (Kreslavsky and Head 2002), is not followed.
   - The sea is lost: a step floods nothing, by escape, steam, rock or clathrate.
 - A body read with no past, or the first step of a walk, lays a sea where that read keeps liquid in some band, the rain-out of its birth. Bodies born icy follow the same rule.
-- A step takes one event at most, then only the loss. Where an event leads to a state that does not hold itself, the step keeps the order of [carbon](carbon.md) C8 (chosen for play): a sea does not freeze through where the carbon it would give up opens it again, as freezing stops once that warms it over melting, and keeps its carbon; a sea frozen through stops leaving where what it has bared melts its ice back ([frost](frost.md)).
+- A step takes one event, then only the loss; a second waits for the next step. It keeps one only where its new state holds (chosen for play): a melted sea floods some band, a sea frozen through keeps none liquid, a thawed one does. Else it stays, the order of [carbon](carbon.md) C8: a sea does not freeze through where the carbon it would give up opens it again; a leaving stops where what it bares melts the ice back ([frost](frost.md)).
 
 ## How close is close enough
 

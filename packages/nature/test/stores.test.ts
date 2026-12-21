@@ -631,24 +631,14 @@ test("a body under the light of a Sun at 1 AU keeps no store", () => {
   assert.equal(earth.frost.rime, null);
 });
 
-const BURIED_KEPT: Record<string, string> = {
-  "seed 87, Hanon":
-    "the moist term of the held transport reads under a thin air a day whose saturated vapor is near the air itself, holds the night at the frost of the carbon dioxide given off and keeps it aloft, where it thins and its clathrate gives way: issue #511, held-bands.md and frost.md",
-};
-
 test("what a frozen world buried stays below", async (t) => {
   const buriedIn = (stores: Store[]) =>
     stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
-  const frozen = examplesOf("buriedFrozen");
-  const buriedKept = todosOn(
-    frozen.map(({ label }) => label),
-    BURIED_KEPT,
-  );
-  for (const { body, label } of frozen) {
+  for (const { body, label } of examplesOf("buriedFrozen")) {
     const { bands, vent } = body.physics;
     assert.ok(vent !== undefined && bands !== undefined, label);
     assert.equal(bands.open, 0, label);
-    await t.test(label, { todo: buriedKept(label) }, () => {
+    await t.test(label, () => {
       const formed = vent.past.findIndex((step) => buriedIn(step.stores) > 0);
       const buried = vent.past.slice(formed).map((step) => buriedIn(step.stores));
       const lost = buried.indexOf(0);
