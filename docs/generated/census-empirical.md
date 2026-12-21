@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 0058fff29feece64, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 95c0e503828270be, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -199,20 +199,20 @@ Unconverged: the results of each solver (`SOLVERS` in `src/solve.ts`) that ran o
 
 | Solver | detail 1, 1 500 systems |
 | --- | ---: |
-| `rounds` | 1 141 |
+| `rounds` | 1 140 |
 | `laying` | 2 |
 | `width` | 2 |
 | `walk-width` | 0 |
 | `crossing` | 0 |
 | `event` | 6 |
-| `settle` | 2 007 216 |
+| `settle` | 1 984 778 |
 | `sending` | 0 |
 | `root` | 0 |
 | `relax` | 215 |
 | `stirring` | 0 |
 | `sharing` | 427 |
-| `cold-trap` | 2 658 |
-| `rime` | 1 278 |
+| `cold-trap` | 2 663 |
+| `rime` | 1 267 |
 | `rise` | 1 483 |
 | `reach` | 0 |
 | `loss-heat` | 401 |

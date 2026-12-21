@@ -307,6 +307,7 @@ const SETTLED = 2e-4;
 const RISES = [-0.05, 0.7];
 const SEASONS_STRETCH = 0.99;
 const SEASONS_STEEP = 6;
+const SEASONS_ROUNDS_MOST = 32;
 const SAMPLES_MOST = Real.pow(
   2,
   Math.ceil(Real.log2(SEASONS_STEEP * Real.pow(1 - SEASONS_STRETCH, -1.5))),
@@ -382,7 +383,7 @@ function shapeFor(sky: Sky): Shape {
     return known.shape;
   }
   missMark();
-  const rounds = stretch < 0.1 ? 2 : stretch < 0.3 ? 8 : stretch < 0.6 ? 16 : 32;
+  const rounds = stretch < 0.1 ? 2 : stretch < 0.3 ? 8 : stretch < 0.6 ? 16 : SEASONS_ROUNDS_MOST;
   const count = Math.max(
     4 * rounds,
     Real.pow(2, Math.ceil(Real.log2(SEASONS_STEEP * Real.pow(1 - stretch, -1.5)))),
@@ -2014,10 +2015,7 @@ function seriesOf(
   taken: Float64Array,
   series: Float64Array,
 ): void {
-  const { count, rounds } = shape;
-  for (let sample = 0; sample < count; sample++) {
-    series.set(middle, sample * BANDS);
-  }
+  const { rounds } = shape;
   for (let round = 1; round <= rounds; round++) {
     const row = (round - 1) * BANDS;
     for (let band = 0; band < BANDS; band++) {
@@ -2037,20 +2035,121 @@ function seriesOf(
         swingIm[band] = (pushIm[band] * re - pushRe[band] * im) / size;
       }
     }
-    const wave = (round - 1) * count;
-    for (let sample = 0; sample < count; sample++) {
-      const cos = shape.cos[wave + sample];
-      const sin = shape.sin[wave + sample];
-      const at = sample * BANDS;
+    swingsRe.set(swingRe, row);
+    swingsIm.set(swingIm, row);
+  }
+  seriesFrom(shape, swingsRe, swingsIm, middle, basement, ceiling, series);
+}
+
+const swingsRe = new Float64Array(SEASONS_ROUNDS_MOST * BANDS);
+const swingsIm = new Float64Array(SEASONS_ROUNDS_MOST * BANDS);
+const seaSwingsRe = new Float64Array(SEASONS_ROUNDS_MOST * BANDS);
+const seaSwingsIm = new Float64Array(SEASONS_ROUNDS_MOST * BANDS);
+const spectrumRe = new Float64Array(2 * SEASONS_ROUNDS_MOST * BANDS);
+const spectrumIm = new Float64Array(2 * SEASONS_ROUNDS_MOST * BANDS);
+const floors = new Float64Array(BANDS);
+const reversals = new Map<number, Int32Array>();
+
+function reversalOf(width: number): Int32Array {
+  const known = reversals.get(width);
+  if (known !== undefined) {
+    return known;
+  }
+  const reversal = Int32Array.from({ length: width }, (_, index) => {
+    let turned = 0;
+    for (let bit = 1, mirror = width >> 1; bit < width; bit <<= 1, mirror >>= 1) {
+      turned |= index & bit ? mirror : 0;
+    }
+    return turned;
+  });
+  reversals.set(width, reversal);
+  return reversal;
+}
+
+function seriesFrom(
+  shape: Shape,
+  re: Float64Array,
+  im: Float64Array,
+  middle: Float64Array,
+  lows: Float64Array,
+  highs: Float64Array,
+  series: Float64Array,
+): void {
+  const { count, rounds } = shape;
+  const width = 2 * rounds;
+  const stride = count / width;
+  const order = reversalOf(width);
+  for (let first = 0; first < stride; first += 2) {
+    spectrumRe.fill(0, 0, BANDS);
+    spectrumIm.fill(0, 0, BANDS);
+    for (let round = 1; round <= rounds; round++) {
+      const at = (round - 1) * count + first;
+      const cos = shape.cos[at];
+      const sin = shape.sin[at];
+      const nextCos = shape.cos[at + 1];
+      const nextSin = shape.sin[at + 1];
+      const row = (round - 1) * BANDS;
+      const up = order[round] * BANDS;
+      const down = order[width - round] * BANDS;
+      if (round === rounds) {
+        for (let band = 0; band < BANDS; band++) {
+          const waveRe = re[row + band];
+          const waveIm = im[row + band];
+          spectrumRe[up + band] = waveRe * cos - waveIm * sin;
+          spectrumIm[up + band] = waveRe * nextCos - waveIm * nextSin;
+        }
+        continue;
+      }
       for (let band = 0; band < BANDS; band++) {
-        series[at + band] += swingRe[band] * cos - swingIm[band] * sin;
+        const waveRe = re[row + band];
+        const waveIm = im[row + band];
+        const hereRe = (waveRe * cos - waveIm * sin) / 2;
+        const hereIm = (waveRe * sin + waveIm * cos) / 2;
+        const nextRe = (waveRe * nextCos - waveIm * nextSin) / 2;
+        const nextIm = (waveRe * nextSin + waveIm * nextCos) / 2;
+        spectrumRe[up + band] = hereRe - nextIm;
+        spectrumIm[up + band] = hereIm + nextRe;
+        spectrumRe[down + band] = hereRe + nextIm;
+        spectrumIm[down + band] = nextRe - hereIm;
       }
     }
-  }
-  for (let sample = 0; sample < count; sample++) {
-    const at = sample * BANDS;
-    for (let band = 0; band < BANDS; band++) {
-      series[at + band] = Math.max(basement[band], Math.min(ceiling[band], series[at + band]));
+    for (let size = 2; size <= width; size *= 2) {
+      const half = size / 2;
+      const step = (width / size) * stride;
+      for (let part = 0; part < half; part++) {
+        const cos = shape.cos[part * step] / 2;
+        const sin = shape.sin[part * step] / 2;
+        for (let start = part; start < width; start += size) {
+          const low = start * BANDS;
+          const high = (start + half) * BANDS;
+          for (let band = 0; band < BANDS; band++) {
+            const farRe = spectrumRe[high + band];
+            const farIm = spectrumIm[high + band];
+            const turnedRe = farRe * cos - farIm * sin;
+            const turnedIm = farRe * sin + farIm * cos;
+            const nearRe = spectrumRe[low + band];
+            const nearIm = spectrumIm[low + band];
+            spectrumRe[low + band] = nearRe + turnedRe;
+            spectrumIm[low + band] = nearIm + turnedIm;
+            spectrumRe[high + band] = nearRe - turnedRe;
+            spectrumIm[high + band] = nearIm - turnedIm;
+          }
+        }
+      }
+    }
+    for (let place = 0; place < width; place++) {
+      const from = place * BANDS;
+      const into = (first + stride * place) * BANDS;
+      for (let band = 0; band < BANDS; band++) {
+        series[into + band] = Math.max(
+          lows[band],
+          Math.min(highs[band], middle[band] + spectrumRe[from + band]),
+        );
+        series[into + BANDS + band] = Math.max(
+          lows[band],
+          Math.min(highs[band], middle[band] + spectrumIm[from + band]),
+        );
+      }
     }
   }
 }
@@ -2164,11 +2263,7 @@ function pairedOf(
   exchange: [toSea: Float64Array, toLand: Float64Array],
   out: [land: Float64Array, sea: Float64Array],
 ): void {
-  const { count, rounds } = shape;
-  for (let sample = 0; sample < count; sample++) {
-    out[0].set(middles[0], sample * BANDS);
-    out[1].set(middles[1], sample * BANDS);
-  }
+  const { rounds } = shape;
   for (let round = 1; round <= rounds; round++) {
     const row = (round - 1) * BANDS;
     for (let band = 0; band < BANDS; band++) {
@@ -2182,22 +2277,16 @@ function pairedOf(
       seaKept[band] = round * turn * stores[1][band];
     }
     solvePaired(exchange[0], exchange[1]);
-    const wave = (round - 1) * count;
-    for (let sample = 0; sample < count; sample++) {
-      const cos = shape.cos[wave + sample];
-      const sin = shape.sin[wave + sample];
-      const at = sample * BANDS;
-      for (let band = 0; band < BANDS; band++) {
-        out[0][at + band] += pairSwing[band * 4] * cos - pairSwing[band * 4 + 1] * sin;
-        out[1][at + band] += pairSwing[band * 4 + 2] * cos - pairSwing[band * 4 + 3] * sin;
-      }
+    for (let band = 0; band < BANDS; band++) {
+      swingsRe[row + band] = pairSwing[band * 4];
+      swingsIm[row + band] = pairSwing[band * 4 + 1];
+      seaSwingsRe[row + band] = pairSwing[band * 4 + 2];
+      seaSwingsIm[row + band] = pairSwing[band * 4 + 3];
     }
   }
-  for (let at = 0; at < count * BANDS; at++) {
-    const top = ceiling[at % BANDS];
-    out[0][at] = Math.max(floor, Math.min(top, out[0][at]));
-    out[1][at] = Math.max(floor, Math.min(top, out[1][at]));
-  }
+  floors.fill(floor);
+  seriesFrom(shape, swingsRe, swingsIm, middles[0], floors, ceiling, out[0]);
+  seriesFrom(shape, seaSwingsRe, seaSwingsIm, middles[1], floors, ceiling, out[1]);
 }
 
 const pinnedKept = new Float64Array(BANDS);

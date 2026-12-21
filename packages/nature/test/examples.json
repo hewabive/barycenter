@@ -1,5 +1,5 @@
 {
-  "head": "e9c40dbee7b2748c",
+  "head": "cb6cd50e79c714a2",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -18,7 +18,7 @@
     "bigMelting": [[57, "Nonoa", [0.6668422053231939]]],
     "bigBoiled": [[90, "Kevem", [1.0340937896070976, 1.0416666666666667, 1.0421736375158428]]],
     "ovalDrawn": [[12, "Susham"]],
-    "rainedIce": [[2, "Sudois"], [54, "Vishax"], [76, "Tashaa"]],
+    "rainedIce": [[2, "Sudois"], [76, "Tashaa"], [87, "Hanon"]],
     "rainedSea": [[42, "Zemis"]],
     "steamGone": [[18, "Keshais"], [34, "Nolia"]],
     "steamBound": [
