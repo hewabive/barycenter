@@ -1,23 +1,23 @@
-Made by `pnpm census` from `packages/nature/src` 4eaa200ed9287870, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 0058fff29feece64, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
 | `systems` | 1 500 |  | Systems made, each read at its own age. |
-| `systems-sea` | 336 | 1 500 `systems` | Systems that hold a body counted in `sea`. |
+| `systems-sea` | 335 | 1 500 `systems` | Systems that hold a body counted in `sea`. |
 | `bodies` | 25 398 |  | Bodies of those systems, stars, brown dwarfs and remnants among them. |
 | `gas` | 3 009 | 25 398 `bodies` | Bodies with iron, rock or ice in them whose gas from the disk presses on what lies under it with 1000 bar or more: gas giants, ice giants and gas dwarfs, hot or not. |
 | `solid` | 20 232 | 25 398 `bodies` | Bodies with iron, rock or ice in them that are not in `gas`: planets, moons and lumps. |
 | `moons` | 8 904 | 20 232 `solid` | Solid bodies that circle a body with iron, rock or ice in it. |
-| `sea` | 402 | 20 232 `solid` | Solid bodies with open water now: those whose class is ocean, sea, eyeball or living world. |
-| `ocean` | 294 | 402 `sea` | Those whose class is ocean world. |
-| `eyeball` | 78 | 402 `sea` | Those whose class is eyeball world. |
-| `sea-m` | 292 | 402 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
-| `sea-k` | 51 | 402 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
-| `sea-g` | 17 | 402 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
-| `sea-f` | 28 | 402 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
-| `sea-hotter` | 14 | 402 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
+| `sea` | 401 | 20 232 `solid` | Solid bodies with open water now: those whose class is ocean, sea, eyeball or living world. |
+| `ocean` | 294 | 401 `sea` | Those whose class is ocean world. |
+| `eyeball` | 77 | 401 `sea` | Those whose class is eyeball world. |
+| `sea-m` | 291 | 401 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `sea-k` | 51 | 401 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `sea-g` | 17 | 401 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `sea-f` | 28 | 401 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `sea-hotter` | 14 | 401 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `frozen-sea` | 0 | 20 232 `solid` | Solid bodies whose class is frozen sea world. |
-| `snowball` | 105 | 20 232 `solid` | Solid bodies whose class is snowball world. |
+| `snowball` | 106 | 20 232 `solid` | Solid bodies whose class is snowball world. |
 | `steam` | 2 161 | 20 232 `solid` | Solid bodies whose class is steam world, steam body or steam lump. |
 | `steam-m` | 909 | 2 161 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
 | `steam-k` | 480 | 2 161 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
@@ -44,23 +44,23 @@ Made by `pnpm census` from `packages/nature/src` 4eaa200ed9287870, by the rows o
 | `methane-1` | 347 | 20 232 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
 | `methane-10` | 306 | 20 232 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
 | `dioxide-0.1` | 1 341 | 20 232 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
-| `thin` | 15 164 | 20 232 `solid` | Solid bodies under less than 10 mbar of air. |
-| `thin-100m` | 7 959 | 15 164 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-100m-iced` | 7 871 | 7 959 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
-| `thin-100m-warm` | 29 | 7 959 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-1km` | 7 909 | 15 164 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-1km-iced` | 7 856 | 7 909 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-1km-warm` | 11 | 7 909 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-10km` | 7 266 | 15 164 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-10km-iced` | 7 246 | 7 266 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-10km-warm` | 9 | 7 266 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin` | 15 162 | 20 232 `solid` | Solid bodies under less than 10 mbar of air. |
+| `thin-100m` | 7 957 | 15 162 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-100m-iced` | 7 871 | 7 957 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
+| `thin-100m-warm` | 28 | 7 957 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-1km` | 7 907 | 15 162 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-1km-iced` | 7 856 | 7 907 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-1km-warm` | 10 | 7 907 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-10km` | 7 265 | 15 162 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-10km-iced` | 7 246 | 7 265 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-10km-warm` | 9 | 7 265 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `walked` | 4 359 | 20 232 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
 | `zone` | 507 | 20 232 `solid` | Solid bodies of 0.1 to 10 Earths with 10^-5 of their mass or more as water outside their rock, between the runaway greenhouse for their mass and the maximum greenhouse of Kopparapu and others (2014) of a star on the main sequence of 2600 to 7200 K. |
 | `zone-open` | 154 | 507 `zone` | Those with 10 mbar of air or more and open water, below 330 K. |
 | `zone-hot` | 124 | 507 `zone` | Those with 10 mbar of air or more at 330 K or more. |
 | `zone-cycling` | 0 | 507 `zone` | Those with 10 mbar of air or more and no open water, below 330 K, whose last step of the past takes turns between frozen and open. |
-| `zone-frozen` | 87 | 507 `zone` | Those with 10 mbar of air or more and no open water, below 330 K, that do not cycle. |
-| `zone-thin` | 142 | 507 `zone` | Those under less than 10 mbar of air. |
+| `zone-frozen` | 89 | 507 `zone` | Those with 10 mbar of air or more and no open water, below 330 K, that do not cycle. |
+| `zone-thin` | 140 | 507 `zone` | Those under less than 10 mbar of air. |
 | `braked` | 6 771 | 20 232 `solid` | Solid bodies that circle a star, brown dwarf or remnant and whose spin it has braked to a whole or half number of turns an orbit. |
 | `braked-1` | 6 580 | 6 771 `braked` | Those that turn once an orbit. |
 | `braked-3:2` | 166 | 6 771 `braked` | Those that turn three times in two orbits. |
@@ -208,29 +208,29 @@ Detail: the solid bodies of the first 200 systems, each made again at details 2 
 | --- | ---: | ---: | --- |
 | `detail-bodies` | 2 734 |  | Solid bodies found by their name in their system at detail 1 and at 2. |
 | `detail-lone` | 1 |  | Solid bodies found at detail 1 or at 2 but not at both. |
-| `detail-heat` | 152 | 2 734 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
-| `detail-class` | 7 | 2 734 `detail-bodies` | Those of another class at detail 2 than at 1. |
-| `detail-unsettled` | 50 | 2 734 `detail-bodies` | Those whose heat at detail 4 is more than 5 K from that at 2 and further from it than 0.5 of the gap between 1 and 2, or whose class at 4 is not that at 2, or that are not found at 4. |
+| `detail-heat` | 153 | 2 734 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
+| `detail-class` | 8 | 2 734 `detail-bodies` | Those of another class at detail 2 than at 1. |
+| `detail-unsettled` | 49 | 2 734 `detail-bodies` | Those whose heat at detail 4 is more than 5 K from that at 2 and further from it than 0.5 of the gap between 1 and 2, or whose class at 4 is not that at 2, or that are not found at 4. |
 
 Unconverged: the results of each solver (`SOLVERS` in `src/solve.ts`) that ran out of rounds before their tolerance while the systems were laid, at detail 1 for every system and at details 1, 2, 4 for the first 200. A result taken from a store counts again. The count is a record: no answer reads it.
 
 | Solver | detail 1, 1 500 systems | detail 1, first 200 | detail 2, first 200 | detail 4, first 200 |
 | --- | ---: | ---: | ---: | ---: |
-| `rounds` | 441 | 36 | 45 | 77 |
+| `rounds` | 431 | 38 | 41 | 71 |
 | `laying` | 0 | 0 | 0 | 0 |
 | `width` | 899 | 125 | 125 | 124 |
 | `walk-width` | 0 | 0 | 0 | 0 |
 | `crossing` | 0 | 0 | 0 | 0 |
 | `event` | 7 | 1 | 0 | 0 |
-| `settle` | 646 742 | 20 393 | 30 886 | 70 430 |
+| `settle` | 656 456 | 20 339 | 26 457 | 65 040 |
 | `sending` | 0 | 0 | 0 | 0 |
 | `root` | 0 | 0 | 0 | 0 |
 | `relax` | 19 | 10 | 8 | 6 |
 | `stirring` | 0 | 0 | 0 | 0 |
-| `sharing` | 9 608 | 352 | 409 | 690 |
-| `cold-trap` | 3 600 | 443 | 469 | 699 |
-| `rime` | 2 570 | 159 | 268 | 451 |
-| `rise` | 501 | 12 | 57 | 55 |
+| `sharing` | 9 860 | 352 | 409 | 690 |
+| `cold-trap` | 3 796 | 462 | 484 | 711 |
+| `rime` | 2 652 | 159 | 277 | 422 |
+| `rise` | 527 | 27 | 54 | 71 |
 | `reach` | 0 | 0 | 0 | 0 |
 | `loss-heat` | 919 | 116 | 212 | 352 |
 | `orbit` | 0 | 0 | 0 | 0 |

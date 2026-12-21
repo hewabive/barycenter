@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` ca636557fdf3e5df and `packages/nature/gate/rows.ts` a5455864837333ae, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 66c483ae014e4d2a and `packages/nature/gate/rows.ts` a5455864837333ae, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -57,7 +57,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.005 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.005 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.005 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
-| TRAPPIST-1 f 0.005 | sea world | 289.9 | 5.07 | 0.918 | 3.35 | 0.762 | 0.0325 | 0.616 | 0 | 0 |  |
+| TRAPPIST-1 f 0.005 | sea world | 291.6 | 5.46 | 0.914 | 3.24 | 1.27 | 0.0347 | 0.616 | 0 | 0 |  |
 | LHS 3844 b 0.01 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.01 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
 | TOI-1468 b 0.01 | barren world | 393.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 32a792fbf43424eb5fa663fa0cf8f871b0a485a1457e976fc9bedfa59241c339 |
-| with ages and stars | cb8ef2793443fdf1a2e4da6f91bfbc3fdc288ea5086f502d4dff165580a6dce9 |
+| sketches | eebccc986e92b1c8caf1f6933dbb1e508a4b9289ef0ac0a08793a21ca4541c7f |
+| with ages and stars | 33b87979b84ea80fb78ea9fca726b7e4d652eade244adaa5e0ba7a2cd22f7ec5 |
 | solar runs | 0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596 |

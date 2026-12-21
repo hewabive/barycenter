@@ -2952,18 +2952,14 @@ function banded(
   if (rained && banding) {
     const [ground, hottest, coldest] = monthsOf(shape, onLand);
     const every = Math.max(1, Math.round(count / SEASONS_KEPT));
-    const seasons: number[][] = [];
+    const seasons: [land: number[], sea: number[]][] = [];
+    const overSea = sea > 0 ? water : onLand;
     for (let sample = 0; sample < count; sample += every) {
       const at = sample * BANDS;
-      const season: number[] = [];
-      for (let band = 0; band < BANDS; band++) {
-        season.push(
-          sea > 0
-            ? lands[band] * onLand[at + band] + seas[band] * water[at + band]
-            : onLand[at + band],
-        );
-      }
-      seasons.push(season);
+      seasons.push([
+        listOf(onLand.subarray(at, at + BANDS)),
+        listOf(overSea.subarray(at, at + BANDS)),
+      ]);
     }
     moist = {
       heat: listOf(steady),

@@ -22,7 +22,14 @@ import {
   stocked,
   YEAR,
 } from "../src/physics.ts";
-import { cellWidthOf, climateSharesOf, koppenOf, rainfallOf } from "../src/rain.ts";
+import {
+  cellWidthOf,
+  climateSharesOf,
+  fallsOf,
+  koppenOf,
+  landEvaporationOf,
+  rainfallOf,
+} from "../src/rain.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
 import { latentOf } from "../src/vapor.ts";
 
@@ -117,6 +124,43 @@ test("the cell carries more of the heat the slower a body turns", () => {
   const eighth = cellWidthOf(8 * DAY);
   assert.ok(eighth > 0.75 && eighth < 0.9, `${eighth}`);
   assert.ok(cellWidthOf(DAY / 12) < 0.1);
+});
+
+test("the bands make and lose no water as they carry it, on 18 and 72 bands", () => {
+  const equalArea = Array.from({ length: 18 }, () => 1);
+  const equalLatitude = Array.from(
+    { length: 72 },
+    (_, band) =>
+      (Math.sin(((band + 1) * Math.PI) / 72 - Math.PI / 2) -
+        Math.sin((band * Math.PI) / 72 - Math.PI / 2)) *
+      36,
+  );
+  for (const sizes of [equalArea, equalLatitude]) {
+    for (const net of [-0.4, 0, 0.4]) {
+      const count = sizes.length;
+      const middle = (band: number) => (band + 0.5) / count;
+      const given = sizes.map((_, band) => (2 + Math.cos(6 * middle(band))) / DAY / 1000);
+      const divergence = sizes.map(
+        (_, band) => ((3 * Math.sin(9 * middle(band)) + net) * given[band]) / 2,
+      );
+      const land = sizes.map((_, band) => 0.8 * middle(band) ** 2);
+      const potential = given.map((each) => 1.5 * each);
+      const falls = fallsOf(divergence, given, land, potential, sizes);
+      const sum = (values: number[]) =>
+        values.reduce((total, value, band) => total + value * sizes[band], 0);
+      const evaporated =
+        sum(given) +
+        sum(falls.map((fall, band) => land[band] * landEvaporationOf(fall, potential[band])));
+      assert.ok(
+        Math.abs(sum(falls) / evaporated - 1) < 1e-4,
+        `${count} bands, net ${net}: ${sum(falls)} rained of ${evaporated}`,
+      );
+      assert.ok(
+        divergence.some((each, band) => each > given[band]),
+        "a band sends more than its sea gives",
+      );
+    }
+  }
 });
 
 test("a body held to its star rains under its star and hardly on its night side", () => {

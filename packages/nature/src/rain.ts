@@ -6,7 +6,7 @@ import { latentOf, waterVapor } from "./vapor.ts";
 
 export interface Moist {
   heat: number[];
-  seasons: number[][];
+  seasons: [land: number[], sea: number[]][];
   links: number[];
   taken: number[];
   open: number[];
@@ -62,7 +62,7 @@ function evaporatedOf(dryness: number): [share: number, slope: number] {
   return [share, (share * growth) / 2];
 }
 
-function landEvaporationOf(fall: number, potential: number): number {
+export function landEvaporationOf(fall: number, potential: number): number {
   return fall > 0 ? fall * evaporatedOf(potential / fall)[0] : 0;
 }
 
@@ -98,17 +98,23 @@ export function cellWidthOf(spin: number): number {
   return CELL_WIDTH * Real.pow(spin / DAY, CELL_POWER);
 }
 
-function fluxesOf(moist: Moist, heats: number[], sigma: number): number[] {
+function humidityOf(moist: Moist, heat: number): number {
+  return Math.min(
+    1,
+    (STEAM_WEIGHT / moist.weight) * Math.min(1, (HUMID * waterVapor(heat)) / moist.air),
+  );
+}
+
+function energyOf(moist: Moist, heat: number): number {
+  return moist.warmth * heat + latentOf(heat) * humidityOf(moist, heat);
+}
+
+function fluxesOf(moist: Moist, heats: number[], sigma: number, top: number): number[] {
   const count = heats.length;
-  const humidity = (heat: number) =>
-    Math.min(
-      1,
-      (STEAM_WEIGHT / moist.weight) * Math.min(1, (HUMID * waterVapor(heat)) / moist.air),
-    );
+  const humidity = (heat: number) => humidityOf(moist, heat);
   const latents = heats.map(latentOf);
   const wets = heats.map(humidity);
   const energy = heats.map((heat, band) => moist.warmth * heat + latents[band] * wets[band]);
-  const top = CELL_TOP * Math.max(...energy);
   const flux = new Array<number>(count + 1).fill(0);
   for (let face = 1; face < count; face++) {
     const below = heats[face - 1];
@@ -135,14 +141,58 @@ function fluxesOf(moist: Moist, heats: number[], sigma: number): number[] {
 export function divergenceOf(moist: Moist, seasonal = true): number[] {
   const count = moist.heat.length;
   const sigma = cellWidthOf(moist.spin);
-  const times = seasonal && moist.seasons.length > 0 ? moist.seasons : [moist.heat];
-  const flux = new Array<number>(count + 1).fill(0);
-  for (const heats of times) {
-    fluxesOf(moist, heats, sigma).forEach((each, face) => {
-      flux[face] += each / times.length;
+  const times: [number[], number[]][] =
+    seasonal && moist.seasons.length > 0 ? moist.seasons : [[moist.heat, moist.heat]];
+  const shares = [moist.land, moist.sea];
+  const kinds = shares.map((each) => each.some((share) => share > 0));
+  const fluxes = shares.map(() => new Array<number>(count + 1).fill(0));
+  for (const fields of times) {
+    let most = Number.NEGATIVE_INFINITY;
+    fields.forEach((heats, kind) => {
+      for (let band = 0; band < count && kinds[kind]; band++) {
+        most = Math.max(most, energyOf(moist, heats[band]));
+      }
+    });
+    fields.forEach((heats, kind) => {
+      if (kinds[kind]) {
+        fluxesOf(moist, heats, sigma, CELL_TOP * most).forEach((each, face) => {
+          fluxes[kind][face] += each / times.length;
+        });
+      }
     });
   }
-  return moist.heat.map((_, band) => (flux[band + 1] - flux[band]) / SIZES[band]);
+  return moist.heat.map(
+    (_, band) =>
+      shares.reduce(
+        (sum, share, kind) => sum + share[band] * (fluxes[kind][band + 1] - fluxes[kind][band]),
+        0,
+      ) / SIZES[band],
+  );
+}
+
+export function fallsOf(
+  divergence: number[],
+  given: number[],
+  land: number[],
+  potential: number[],
+  sizes: ArrayLike<number>,
+): number[] {
+  let taken = 0;
+  let sent = 0;
+  divergence.forEach((each, band) => {
+    taken += Math.max(0, -each) * sizes[band];
+    sent += Math.max(0, Math.min(each, given[band])) * sizes[band];
+  });
+  const carried = Math.min(taken, sent);
+  const into = taken > 0 ? carried / taken : 0;
+  const out = sent > 0 ? carried / sent : 0;
+  return divergence.map((each, band) =>
+    fallIn(
+      given[band] - (each > 0 ? out * Math.min(each, given[band]) : into * each),
+      land[band],
+      potential[band],
+    ),
+  );
 }
 
 function bowenOf(heat: number, air: number, weight: number, warmth: number): number {
@@ -182,20 +232,12 @@ export function rainOf(moist: Moist): Rain {
   const most = moist.heat.map((heat, band) => moist.taken[band] / latentOf(heat));
   const fallsAt = (scale: number) => {
     const wetted = wet.map((each, band) => Math.min(scale * each, most[band]));
-    const given = wetted.map((each, band) => sea[band] * each * moist.open[band]);
-    let exported = 0;
-    let carried = 0;
-    divergence.forEach((each, band) => {
-      exported += Math.max(0, each) * SIZES[band];
-      carried += Math.max(0, Math.min(each, given[band])) * SIZES[band];
-    });
-    const ratio = exported > 0 ? carried / exported : 1;
-    return divergence.map((each, band) =>
-      fallIn(
-        given[band] - (each > 0 ? Math.min(each, given[band]) : ratio * each),
-        land[band],
-        wetted[band] * moist.bare[band],
-      ),
+    return fallsOf(
+      divergence,
+      wetted.map((each, band) => sea[band] * each * moist.open[band]),
+      land,
+      wetted.map((each, band) => each * moist.bare[band]),
+      SIZES,
     );
   };
   const meanOf = (falls: number[]) =>

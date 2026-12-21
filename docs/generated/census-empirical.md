@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` 4eaa200ed9287870, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 0058fff29feece64, by the rows of `packages/nature/census` d6a1fbc86ae21f07: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -77,9 +77,9 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` 4eaa200ed928
 | `living-oxygenic` | 5 | 75 `living` | Those whose life makes oxygen at their age. |
 | `living-oxygenic-risen` | 0 | 5 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
 | `living-ever` | 109 | 9 894 `solid` | Solid bodies in which life began at least once. |
-| `living-again` | 51 | 109 `living-ever` | Those in which it began again after an end. |
-| `living-ended-dry` | 9 | 109 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
-| `living-ended-hot` | 12 | 109 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
+| `living-again` | 50 | 109 `living-ever` | Those in which it began again after an end. |
+| `living-ended-dry` | 10 | 109 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
+| `living-ended-hot` | 11 | 109 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
 | `window` | 200 | 9 894 `solid` | Solid bodies whose window to life was ever open, by the surface or by vents. |
 | `window-surface` | 0 | 200 `window` | Those open by the surface alone. |
 | `window-vents` | 127 | 200 `window` | Those open by vents alone. |
@@ -199,21 +199,21 @@ Unconverged: the results of each solver (`SOLVERS` in `src/solve.ts`) that ran o
 
 | Solver | detail 1, 1 500 systems |
 | --- | ---: |
-| `rounds` | 1 203 |
-| `laying` | 0 |
+| `rounds` | 1 141 |
+| `laying` | 2 |
 | `width` | 2 |
 | `walk-width` | 0 |
 | `crossing` | 0 |
-| `event` | 5 |
-| `settle` | 1 964 738 |
+| `event` | 6 |
+| `settle` | 2 007 216 |
 | `sending` | 0 |
 | `root` | 0 |
-| `relax` | 164 |
+| `relax` | 215 |
 | `stirring` | 0 |
-| `sharing` | 425 |
-| `cold-trap` | 3 401 |
-| `rime` | 1 319 |
-| `rise` | 1 604 |
+| `sharing` | 427 |
+| `cold-trap` | 2 658 |
+| `rime` | 1 278 |
+| `rise` | 1 483 |
 | `reach` | 0 |
 | `loss-heat` | 401 |
 | `orbit` | 0 |
