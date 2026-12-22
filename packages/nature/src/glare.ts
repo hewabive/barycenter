@@ -13,6 +13,7 @@ import {
   SUN_MASS,
   SUN_RADIUS,
   sentAfter,
+  smooth,
   starDawn,
   starHeat,
   starTurn,
@@ -34,14 +35,17 @@ const FLUX_UNIT = 1e-3;
 const SENTS_KEPT = 4096;
 const LYMAN = [3.97, 0.375];
 const LYMAN_SHARE = 0.83;
+const LYMAN_DWARF = [Real.pow(10, -3.58), 0.21, 1.26];
+const LYMAN_HANDED = [0.5, 0.8];
 const MAGNESIUM = [Real.pow(10, -3.99), 0.2, 1.86];
+const NEAR_LAYER = 1.4;
 const BANDS = [
   [100e-9, 200e-9, 0.833, 0.833],
-  [200e-9, 280e-9, 0.885, 0.844],
-  [280e-9, 315e-9, 0.943, 0.849],
-  [315e-9, 400e-9, 0.967, 0.927],
+  [200e-9, 280e-9, 0.885, 0.815],
+  [280e-9, 315e-9, 0.943, 0.835],
+  [315e-9, 400e-9, 0.967, 0.91],
 ];
-const DIMMED_HEAT = [7200, 5772, 3400];
+const DIMMED_HEAT = [7200, 5772, 3800];
 export const FLARE_ENERGIES = [1e25, 1e27];
 const FLARES = [4.5 / YEAR, 1e27, 0.2, 2, 0.95];
 const WIND = [(2e-14 * SUN_MASS) / YEAR, 0.77];
@@ -100,6 +104,10 @@ export function lymanFrom(xray: number, radius: number): number {
   return flux > 0 ? Real.pow(10, LYMAN[0] + LYMAN[1] * Real.log10(flux)) * FLUX_UNIT * surface : 0;
 }
 
+function lineShare([full, from, fall]: number[], rossby: number): number {
+  return full * Math.min(1, Real.pow(rossby / from, -fall));
+}
+
 export function flaresOf(glow: number, xray: number): number[] {
   const [rate, energy, lit, slope, power] = FLARES;
   const stirred = Real.pow(xray / glow / XRAY[0], power);
@@ -128,8 +136,12 @@ export function glareOf(
   const { mass, age, metals } = life;
   const rossby = activeRossby({ mass, heat, age, metals }, day);
   const xray = Math.max(coronaShare(rossby, fed), least) * life.glow;
-  const [full, from, fall] = MAGNESIUM;
-  const magnesium = full * Math.min(1, Real.pow(rossby / from, -fall)) * life.glow;
+  const layer = (0.5 + NEAR_LAYER) * lineShare(MAGNESIUM, rossby) * life.glow;
+  const [light, heavy] = LYMAN_HANDED;
+  const handed = smooth(light, heavy, mass / SUN_MASS);
+  const lyman =
+    handed * lymanFrom(xray, life.radius) +
+    (1 - handed) * lineShare(LYMAN_DWARF, rossby) * life.glow;
   const [hot, warm, cool] = DIMMED_HEAT;
   const cooled = Math.max(0, Math.min(1, (warm - heat) / (warm - cool)));
   const heated = Math.max(0, Math.min(1, (heat - warm) / (hot - warm)));
@@ -141,9 +153,9 @@ export function glareOf(
     rossby,
     xray,
     hard: hardFrom(xray, life.radius),
-    far: far + lymanFrom(xray, life.radius) / LYMAN_SHARE,
-    c: c + magnesium / 2,
-    b: b + magnesium / 2,
+    far: far + lyman / LYMAN_SHARE,
+    c: c + layer,
+    b: b + layer,
     a,
     flares: flaresOf(life.glow, xray),
   };

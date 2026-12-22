@@ -420,7 +420,7 @@ test("a flooded world opens only by vents, and only with plates", () => {
 });
 
 test("a world of a quiet red dwarf with land opens only by vents, its flares too few", () => {
-  const mass = 0.45 * SUN_MASS;
+  const mass = 0.3 * SUN_MASS;
   const age = 4.5 * GIGAYEAR;
   const { glow } = lifeOf(mass, age);
   const glare = shiningGlare(mass, age, glow);

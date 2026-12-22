@@ -204,6 +204,57 @@ test("a star of other metals turns by its own track and brakes as a giant once i
   }
 });
 
+const RED_DWARFS: [
+  name: string,
+  suns: number,
+  radii: number,
+  light: number,
+  days: number,
+  c: number,
+  b: number,
+  far: number,
+][] = [
+  ["Proxima", 0.123, 0.147, 0.5997, 88.977, 33.1, 13.6, 180.0],
+  ["GJ 1214", 0.181, 0.204, 1.343, 125, 16.1, 25.0, 28.7],
+  ["GJ 1132", 0.194, 0.215, 1.67, 129.15, 9.6, 17.0, 36.2],
+  ["GJ 581", 0.307, 0.31, 4.56, 132.5, 10.9, 37.0, 15.2],
+  ["GJ 667C", 0.327, 0.337, 5.51, 103.9, 25.1, 85.7, 77.6],
+  ["GJ 876", 0.346, 0.372, 5.01, 87.3, 15.2, 20.9, 31.4],
+  ["GJ 436", 0.425, 0.432, 9.42, 44.09, 20.2, 49.7, 31.5],
+  ["GJ 832", 0.441, 0.442, 10.6, 45.7, 41.6, 147.1, 53.0],
+  ["GJ 176", 0.485, 0.474, 13.46, 39.3, 41.0, 87.1, 42.1],
+];
+
+test("nine red dwarfs send, turning in their own days, the ultraviolet the Hubble telescope saw", () => {
+  const gaps = RED_DWARFS.map(([name, suns, radii, light, days, c, b, far]) => {
+    const glow = light * 1e24;
+    const star = { mass: suns * SUN_MASS, radius: radii * SUN_RADIUS, glow };
+    const sent = glareOf(star, days * DAY);
+    const own = [sent.c / c, sent.b / b, sent.far / far].map((gap) => (1e6 * gap) / glow);
+    own.forEach((gap, index) => {
+      const band = ["200 to 280 nm", "280 to 315 nm", "under 200 nm"][index];
+      assert.ok(within(gap, 1, 2.7), `${name}: ${gap} times from ${band}`);
+    });
+    return own.map(Math.log);
+  });
+  for (const index of [0, 1, 2]) {
+    const wide = Math.sqrt(gaps.reduce((sum, own) => sum + own[index] ** 2, 0) / gaps.length);
+    assert.ok(wide < Math.log(1.75), `${Math.exp(wide)} times in the root mean`);
+  }
+});
+
+test("a red dwarf at its full level sends the light below 280 nm of the two liveliest the Hubble telescope saw", () => {
+  const glow = 0.0038 * SUN_GLOW;
+  const star = { mass: 0.17 * SUN_MASS, radius: 0.2 * SUN_RADIUS, glow };
+  const full = (1e6 * glareOf(star, DAY).c) / glow;
+  for (const [name, seen] of [
+    ["GJ 729", 198],
+    ["LHS 2686", 170],
+  ] as const) {
+    assert.ok(within(full, seen, 1.5), `${full} against ${seen} of ${name}`);
+  }
+});
+
 test("the ultraviolet of a Sun follows Claire and others (2012), and that of red dwarfs is far weaker", () => {
   const at = (age: number) => {
     const glare = sun(age);
@@ -229,8 +280,8 @@ test("the ultraviolet of a Sun follows Claire and others (2012), and that of red
   };
   const quiet = young / earthLike(0.31, 0.3, 0.012, 130);
   assert.ok(quiet > 100 && quiet < 1000, `a quiet red dwarf sends ${quiet} times less`);
-  const active = earthLike(0.42, 0.43, 0.024, 2.23) / 0.9;
-  assert.ok(within(active, 0.094, 2), `AD Leo sends ${active} W/m² below 280 nm`);
+  const calm = (0.9 * earthLike(0.426, 0.43, 0.0227, 2.2399)) / 0.094;
+  assert.ok(calm > 1 && calm < 3, `AD Leo sends ${calm} times what its calmest spectra show`);
 });
 
 test("flares come as often as measured on the Sun and on saturated red dwarfs", () => {
