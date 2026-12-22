@@ -15,12 +15,14 @@ import {
   GRAVITY,
   givenOff,
   gravityOf,
+  hiddenShare,
   lightAt,
   meltingAt,
   moltenOf,
   RADIATION,
   SUN_GLOW,
   SUN_HEAT,
+  seenRadius,
   steamedGround,
   steamTipping,
   stocked,
@@ -37,12 +39,14 @@ import {
   condensedFoot,
   deepGround,
   footOf,
+  heatHeld,
   type Lag,
   letThrough,
   limbOf,
   litGround,
   owedBy,
   passedAt,
+  rungsOf,
   upperAirOf,
   warmedGround,
 } from "../src/steam.ts";
@@ -412,9 +416,13 @@ test("the upper air of a body stands on its own weight, higher over a hot ground
   const { pressure, lift, scale } = upperAirOf(hot);
   const fallen = lift / Real.log(hot.air / pressure);
   assert.ok(fallen > scale && fallen < (scale * 735) / 230, `${lift} ${scale}`);
-  const steamy = { ...hot, limb: { radius: 1.1 * EARTH_RADIUS, heat: 300 } };
+  const steamy = { ...hot, limb: { radius: 1.1 * EARTH_RADIUS, heat: 300, boiled: false } };
   const above = upperAirOf(steamy);
-  assert.ok(above.radius === 1.1 * EARTH_RADIUS && above.pressure < 1e4, `${above.pressure}`);
+  const hidden = hiddenShare(steamy);
+  assert.ok(hidden > 0.9 && hidden < 1, `${hidden}`);
+  near(above.radius, (1 + 0.1 * hidden) * EARTH_RADIUS, 1e-12, "the radius it is drawn at");
+  assert.ok(above.pressure < 1e4, `${above.pressure}`);
+  assert.ok(above.radius + above.lift > 1.1 * EARTH_RADIUS, `${above.lift}`);
 });
 
 test("a trace of steam warms no more than a trace, and more of it warms more, at any light", () => {
@@ -959,7 +967,8 @@ function raised(earths: number, radii: number, bar: number, light: number, hue: 
   const gases = stocked({ water: 1 });
   const sent = (light * EARTH_LIGHT * 0.75) / 4;
   const heat = under(4 * sent, hue, { water: bar }).heat;
-  const limb = limbOf({ mass, radius, air: bar * BAR, gases, heat, sent, hue, beneath: COLD });
+  const air = bar * BAR;
+  const limb = limbOf({ mass, radius, air, gases, heat, sent, hue, boiled: true, beneath: COLD });
   assert.ok(limb !== null);
   return { limb, radius, mass, heat, height: (limb.radius - radius) / EARTH_RADIUS };
 }
@@ -991,9 +1000,111 @@ test("steam reaches 0.1 bar as high as its own warmth holds it up, under what st
     const { limb, radius } = raised(earths, radii, bar, 4, 5800);
     assert.ok(limb.radius > radius && limb.radius < 20 * radius, `${earths}: ${limb.radius}`);
   }
-  const bare = { mass: EARTH_MASS, radius: EARTH_RADIUS, hue: SUN, heat: 900, sent: 300 };
+  const bare = {
+    mass: EARTH_MASS,
+    radius: EARTH_RADIUS,
+    hue: SUN,
+    heat: 900,
+    sent: 300,
+    boiled: true,
+  };
   const gases = stocked({ water: 1 });
   assert.equal(limbOf({ ...bare, gases, air: 0.05 * BAR, beneath: COLD }), null);
+});
+
+test("the heat of a gas follows its vibrations, as the tables of Chase have it", () => {
+  const tables: [gas: Gas, share: number, heats: number[]][] = [
+    ["hydrogen", 0.031, [28.849, 29.26, 30.205, 32.298, 34.28]],
+    ["methane", 0.001, [35.708, 46.342, 71.795, 86.556, 94.399]],
+    ["ammonia", 0.018, [35.701, 42.048, 56.491, 66.564, 72.833]],
+    ["water", 0.02, [33.596, 35.226, 41.268, 47.09, 51.18]],
+    ["nitrogen", 0.012, [29.125, 29.58, 32.697, 34.843, 35.971]],
+    ["oxygen", 0.031, [29.385, 31.091, 34.87, 36.544, 37.741]],
+    ["carbon dioxide", 0.012, [37.221, 44.627, 54.308, 58.379, 60.35]],
+  ];
+  const molar = 8.314462618;
+  for (const [gas, share, heats] of tables) {
+    [300, 500, 1000, 1500, 2000].forEach((heat, at) => {
+      const found = heatHeld(stocked({ [gas]: 1 }), heat) * molar;
+      near(found, heats[at], share, `${gas} at ${heat} K`);
+    });
+  }
+  assert.equal(heatHeld(stocked({ helium: 1 }), 700), 2.5);
+});
+
+const VENUS = {
+  mass: (8.8694 * 6.052e6 ** 2) / GRAVITY,
+  radius: 6.052e6,
+  air: 92.16 * BAR,
+  gases: stocked({ "carbon dioxide": 0.9777, nitrogen: 0.0223 }),
+  heat: 730.9,
+  sent: (0.24 * 2601.3) / 4,
+  hue: SUN,
+  boiled: false,
+  beneath: COLD,
+};
+
+test("the air of Venus stands as high and as warm as Seiff and others measured it", () => {
+  const limb = limbOf(VENUS);
+  assert.ok(limb !== null && !limb.boiled);
+  const height = (limb.radius - VENUS.radius) / 1000;
+  for (const measured of [64.41, 64.6]) {
+    assert.ok(Math.abs(height - measured) < 1, `${height} km for ${measured}`);
+  }
+  const rungs = rungsOf(VENUS);
+  const at = (bars: number) =>
+    rungs.reduce((near, rung) =>
+      Math.abs(Math.log(rung.pressure / bars / BAR)) <
+      Math.abs(Math.log(near.pressure / bars / BAR))
+        ? rung
+        : near,
+    ).heat;
+  near(at(10), 499, 0.02, "10 bar");
+  near(at(1), 347, 0.06, "1 bar");
+  near(limb.heat, 247, 0.03, "0.1 bar");
+});
+
+test("mixed air passes smoothly from dry gas to steam as its share of steam grows", () => {
+  const bare = { mass: EARTH_MASS, radius: EARTH_RADIUS, hue: SUN, sent: 300, beneath: COLD };
+  for (const [bars, heat] of [
+    [30, 900],
+    [300, 1600],
+    [3000, 2400],
+  ]) {
+    const height = (wet: number) => {
+      const gases = stocked({ water: wet, "carbon dioxide": 1 - wet });
+      const limb = limbOf({ ...bare, air: bars * BAR, gases, heat, boiled: true });
+      assert.ok(limb !== null);
+      return limb.radius - EARTH_RADIUS;
+    };
+    const steps = 64;
+    const heights = Array.from({ length: steps + 1 }, (_, at) => height(at / steps));
+    const span = heights[steps] - heights[0];
+    assert.ok(span > 0, `${bars} bar: ${span}`);
+    heights.slice(1).forEach((next, at) => {
+      const risen = (next - heights[at]) / span;
+      assert.ok(risen > 0 && risen < 0.1, `${bars} bar, ${at} of ${steps}: ${risen}`);
+    });
+    near(height(1e-9), heights[0], 1e-3, `${bars} bar, a trace of steam`);
+    near(height(1 - 1e-9), heights[steps], 1e-6, `${bars} bar, a trace of gas`);
+  }
+});
+
+test("a body is drawn no wider at once as its air or the steam in it passes 0.1 bar", () => {
+  const bare = { mass: 0.8 * EARTH_MASS, radius: 0.94 * EARTH_RADIUS };
+  const drawn = (oxygen: number, steam: number, heat: number) => {
+    const air = (oxygen + steam) * BAR;
+    const gases = stocked({ oxygen: oxygen / (oxygen + steam), water: steam / (oxygen + steam) });
+    const sky = { hue: SUN, sent: 300, boiled: true, beneath: COLD };
+    const limb = limbOf({ ...bare, ...sky, air, gases, heat }) ?? undefined;
+    assert.equal(limb?.boiled ?? false, steam > 0.1);
+    return seenRadius({ ...bare, air, gases, ...(limb === undefined ? {} : { limb }) });
+  };
+  const [dry, wet] = [drawn(5600, 0.0999, 1500), drawn(5600, 0.1001, 1500)];
+  assert.ok(dry > 1.01 * bare.radius, `${dry}`);
+  assert.ok(Math.abs(wet - dry) < 100, `${wet - dry} m as steam passes 0.1 bar`);
+  const thin = drawn(0.1001, 0, 288) - drawn(0.0999, 0, 288);
+  assert.ok(thin >= 0 && thin < 10, `${thin} m as air passes 0.1 bar`);
 });
 
 test("a steam world is drawn to the top of its steam, which lies where steam-air.md holds it, and cut with it", async (t) => {
@@ -1016,7 +1127,7 @@ test("a steam world is drawn to the top of its steam, which lies where steam-air
       const section = sectionOf(body.physics, null);
       const last = section?.zones[section.zones.length - 1];
       assert.equal(section?.radius, limb.radius);
-      assert.ok(last?.stuff === "steam" && last.outer === limb.radius);
+      assert.ok(last?.stuff === "air" && last.outer === limb.radius);
       assert.ok(Math.abs(last.inner / body.physics.radius - 1) < 1e-9);
     });
   }

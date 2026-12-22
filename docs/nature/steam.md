@@ -1,6 +1,6 @@
 # Steam
 
-Parts: the light at which a body runs away in [runaway](runaway.md); the ground under steam and its checks in [steam-ground](steam-ground.md); the heat from below and of deep water in [deep-water](deep-water.md); the air of steam as drawn in [steam-air](steam-air.md).
+Parts: the light at which a body runs away in [runaway](runaway.md); the ground under steam and its checks in [steam-ground](steam-ground.md); the heat from below and of deep water in [deep-water](deep-water.md); thick air as drawn in [steam-air](steam-air.md).
 Code: `packages/nature/src/water.ts` (`HALVINGS`, `CROSSING_SLACK`, `COOLING_STEP`, `lackedHeat`, `walkOf`, `magmaAt`), `physics.ts` (`condensesAt`, `CONDENSING`), `shaped.ts` (`openingAt`, `openedAt`, `litBy`, `lastingOver`), `settle.ts` (`crossingOf`), `bands.ts` (`vaporOpening`), `steam.ts` (`owedBy`).
 Tests: `packages/nature/test/iceball.test.ts`, `bands.test.ts`, `steam.test.ts`, `outflow.test.ts`, `detail.test.ts`; gate `venus`, `twins` (`rows.ts`).
 

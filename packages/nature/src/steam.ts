@@ -13,7 +13,7 @@ import {
   WEIGHT_LIST,
 } from "./physics.ts";
 import * as Real from "./real.ts";
-import { GASES, type Limb, type Physics } from "./types.ts";
+import { GASES, type Gas, type Limb, type Physics } from "./types.ts";
 import { WATER_CRITICAL } from "./vapor.ts";
 
 const HUES = [2600, 3000, 3400, 4400, 5800, 7000];
@@ -110,6 +110,18 @@ const TWO_ATOMS = 3.5;
 const LIMB_LEVELS = 64;
 const LIMB_TURNS = 24;
 const WATER = GASES.indexOf("water");
+const WAVE_HEAT = 1.4387769;
+const VIBRATIONS: Record<Gas, [still: number, waves: number[]]> = {
+  hydrogen: [3.5, [4158.5]],
+  helium: [2.5, []],
+  methane: [4, [2917, 1534, 1534, 3019, 3019, 3019, 1306, 1306, 1306]],
+  ammonia: [4, [3337, 950, 3444, 3444, 1627, 1627]],
+  water: [4, [3657, 1595, 3756]],
+  nitrogen: [3.5, [2329.9]],
+  oxygen: [3.5, [1556.2]],
+  "carbon dioxide": [3.5, [667, 667, 1333, 2349]],
+};
+const HELD = GASES.map((gas) => VIBRATIONS[gas]);
 
 const LOG_SENT = SENT.map(Real.log);
 const LOG_PRESSED = PRESSED.map(Real.log);
@@ -477,18 +489,55 @@ export interface Veil {
   heat: number;
   sent: number;
   hue: number;
+  boiled: boolean;
   beneath: Beneath;
   lag?: Lag;
 }
 
-interface Rung {
+export interface Rung {
   pressure: number;
   heat: number;
   swell: number;
   dense: boolean;
 }
 
-function rungsOf(veil: Veil): Rung[] {
+export function heatHeld(gases: number[], heat: number): number {
+  let held = 0;
+  let moles = 0;
+  for (let index = 0; index < gases.length; index++) {
+    const part = gases[index] / WEIGHT_LIST[index];
+    if (part > 0) {
+      const [still, waves] = HELD[index];
+      let each = still;
+      for (const wave of waves) {
+        const step = (WAVE_HEAT * wave) / heat;
+        each += (Real.pow(step, 2) * Real.exp(-step)) / Real.pow(Real.expm1(-step), 2);
+      }
+      held += part * each;
+      moles += part;
+    }
+  }
+  return held / moles;
+}
+
+function driedOf(gases: number[], heat: number, step: number): number[] {
+  const dry = gases.map((share, index) => (index === WATER ? 0 : share));
+  if (!dry.some((share) => share > 0)) {
+    return [];
+  }
+  const cooled = (from: number, span: number) => {
+    const middle = from * Real.exp(-span / (2 * heatHeld(dry, from)));
+    return from * Real.exp(-span / heatHeld(dry, middle));
+  };
+  let at = cooled(heat, step / 2);
+  return Array.from({ length: LIMB_LEVELS }, () => {
+    const share = Real.pow(at / heat, 4);
+    at = cooled(at, step);
+    return share;
+  });
+}
+
+export function rungsOf(veil: Veil): Rung[] {
   const { mass, radius, air, gases, heat, sent, hue, beneath, lag } = veil;
   const wet = gases[WATER] ?? 0;
   const pull = (GRAVITY * mass) / Real.pow(radius, 2);
@@ -496,13 +545,13 @@ function rungsOf(veil: Veil): Rung[] {
   const flow = passedAt(beneath, rockHeatAt(beneath.rock, air), heat);
   const litAt = (pressure: number) => {
     const beside = { weight: company.weight * pressure, moles: company.moles * pressure };
-    return litGround(sent, wet * pressure, pull, hue, beside);
+    return sent > 0 ? litGround(sent, wet * pressure, pull, hue, beside) : 0;
   };
   const steamAt = (pressure: number) => {
     const steam = wet * pressure;
     const lit = litAt(pressure);
     const end = heatedGround(lit, flow, steam, pull);
-    if (lag === undefined) {
+    if (lag === undefined || !(steam > 0)) {
       return end;
     }
     const held = (at: number) => waterHeld(steam, at) / pull;
@@ -517,12 +566,11 @@ function rungsOf(veil: Veil): Rung[] {
   }
   const vapor = BOLTZMANN / (WEIGHT_LIST[WATER] * DALTON);
   const step = Real.log(air / LIMB) / LIMB_LEVELS;
+  const dried = driedOf(gases, heat, step);
   return Array.from({ length: LIMB_LEVELS }, (_, level) => {
     const pressure = air * Real.exp(-(level + 0.5) * step);
-    const laid = Real.pow(
-      Math.max(0, Real.pow(steamAt(pressure), 4) + (spare * pressure) / air),
-      0.25,
-    );
+    const spared = (spare * wet * pressure) / air + spare * (1 - wet) * (dried[level] ?? 0);
+    const laid = Real.pow(Math.max(0, Real.pow(steamAt(pressure), 4) + spared), 0.25);
     const warm = Math.min(most, laid);
     const dense = pressure >= WATER_DENSE_FROM;
     const thick = dense ? pressure / waterDense(pressure, warm) : vapor * warm;
@@ -560,18 +608,19 @@ export function upperAirOf(physics: Physics): UpperAir {
   const warm = limb?.heat ?? heat;
   const cool = Math.min(warm, radiant ?? warm);
   const radius = seenRadius(physics);
-  const swell = BOLTZMANN / (molarOf(gases) * DALTON * gravityOf(mass, radius));
+  const foot = limb?.radius ?? radius;
+  const swell = BOLTZMANN / (molarOf(gases) * DALTON * gravityOf(mass, foot));
   return {
     radius,
     pressure: (limb === undefined ? air : LIMB) * Real.pow(cool / warm, TWO_ATOMS),
-    lift: TWO_ATOMS * swell * (warm - cool),
+    lift: TWO_ATOMS * swell * (warm - cool) + foot - radius,
     scale: swell * cool,
   };
 }
 
 export function limbOf(veil: Veil): Limb | null {
   const { mass, radius, air, gases } = veil;
-  if (!((gases[WATER] ?? 0) * air > LIMB)) {
+  if (!(air > LIMB)) {
     return null;
   }
   const rungs = rungsOf(veil);
@@ -589,5 +638,6 @@ export function limbOf(veil: Veil): Limb | null {
       shallow = middle;
     }
   }
-  return { radius: found.radius, heat: found.heat };
+  const boiled = veil.boiled && (gases[WATER] ?? 0) * air > LIMB;
+  return { radius: found.radius, heat: found.heat, boiled };
 }

@@ -29,7 +29,7 @@ export type Stuff =
   | Matter
   | "sea"
   | "water"
-  | "steam"
+  | "air"
   | "hydrogen"
   | "helium"
   | "carbon"
@@ -421,8 +421,8 @@ function solidSection(physics: Physics, inside: Interior, warmth: Warmth | null)
 
 function veiledSection(physics: Physics, limb: Limb, under: Section): Section {
   const { radius, air, heat } = physics;
-  const steam = zone("steam", radius, limb.radius, { pressure: air, heat, top: limb.heat });
-  return { ...under, radius: limb.radius, zones: [...under.zones, steam] };
+  const over = zone("air", radius, limb.radius, { pressure: air, heat, top: limb.heat });
+  return { ...under, radius: limb.radius, zones: [...under.zones, over] };
 }
 
 function fluidSection(physics: Physics, inside: Interior): Section {

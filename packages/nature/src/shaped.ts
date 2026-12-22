@@ -1956,13 +1956,14 @@ export function shaped(
       winter: read.swung.winter,
       rain: rain ?? undefined,
       limb:
-        steamy && bright !== undefined
+        bright !== undefined
           ? limbOf({
               ...climate,
               mass: makeup.mass,
               radius,
               sent: (at.light * (1 - bright)) / 4,
               hue: at.hue,
+              boiled: steamy,
               beneath: read.under,
               ...(read.lag === undefined ? {} : { lag: read.lag }),
             })

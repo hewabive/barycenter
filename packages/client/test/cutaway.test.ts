@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  classOf,
+  EARTH_MASS,
+  EARTH_RADIUS,
   type Form,
   GASES,
   type Gas,
+  type Physics,
   type Section,
   type Stuff,
   type Zone,
@@ -81,7 +85,7 @@ test("the air of the cut is named by the gas that leads it, as steam only where 
     fires: [],
     zones: [
       {
-        stuff: "steam",
+        stuff: "air",
         form: null,
         inner: 0.97 * RADIUS,
         outer: RADIUS,
@@ -115,4 +119,54 @@ test("the air of the cut is named by the gas that leads it, as steam only where 
     "Air of oxygen",
     "oxygen 95% · carbon dioxide 3.8% · water 1.1%, up to 0.1 bar",
   ]);
+  const under = (parts: Partial<Record<Gas, number>>) =>
+    classOf({
+      mass: EARTH_MASS,
+      radius: EARTH_RADIUS,
+      heat: 700,
+      ice: 0,
+      gas: 0,
+      air: 5.9e8,
+      gases: GASES.map((gas) => parts[gas] ?? 0),
+      disks: [],
+    } as unknown as Physics);
+  for (const gas of GASES.filter((each) => each !== "water")) {
+    const parts = { [gas]: 0.6, water: 0.4 };
+    assert.equal(`Air of ${under(parts)}`, `${told(parts)[0]} world`);
+  }
+  assert.equal(under({ water: 1 }), "steam world");
+});
+
+test("depth in the cut is counted from the ground, not from the top of its air", () => {
+  const ground = 0.997 * RADIUS;
+  const zoneOf = (stuff: Stuff, inner: number, outer: number): Zone => ({
+    stuff,
+    form: null,
+    inner,
+    outer,
+    solid: stuff === "rock",
+    stirred: stuff !== "rock",
+    pressure: 1e5,
+    heat: 300,
+    top: 288,
+  });
+  const airy: Section = {
+    radius: RADIUS,
+    fires: [],
+    zones: [
+      zoneOf("rock", 0, ground - 4000),
+      zoneOf("sea", ground - 4000, ground),
+      zoneOf("air", ground, RADIUS),
+    ],
+  };
+  const gases = GASES.map((gas) => (gas === "nitrogen" ? 1 : 0));
+  const notes = notesOf(airy, false, new Color(0.6, 0.5, 0.4), false, gases, SKY);
+  assert.deepEqual(
+    notes.map(({ title, detail }) => [title, detail[1].split(" · ")[0]]),
+    [
+      ["Air of nitrogen", "51.9 km thick, over the ground"],
+      ["Sea", "the top 4 km"],
+      ["Upper mantle", "below 4 km to the centre"],
+    ],
+  );
 });

@@ -15,7 +15,7 @@ import {
   wrapped,
   YEAR,
 } from "../src/index.ts";
-import { holdOf } from "../src/physics.ts";
+import { holdOf, transitRadius } from "../src/physics.ts";
 import { withinOf } from "../src/stars.ts";
 import type { BodyRow, Mate, Seen, Sky, Tally } from "./rows.ts";
 
@@ -137,8 +137,8 @@ function reach({ orbit }: Physics): number {
   return orbit / ASTRONOMICAL_UNIT;
 }
 
-function radii({ radius }: Physics): number {
-  return radius / EARTH_RADIUS;
+function radii(physics: Physics): number {
+  return transitRadius(physics) / EARTH_RADIUS;
 }
 
 function isPlanet(physics: Physics): boolean {
@@ -627,13 +627,13 @@ const planetRows: BodyRow[] = [
     id: "pairs-like",
     of: "pairs",
     says: "Those whose outer planet is under 1.14 times as wide as the inner one.",
-    holds: pairOf((outer, inner) => outer.radius < LIKE_SIZE * inner.radius),
+    holds: pairOf((outer, inner) => radii(outer) < LIKE_SIZE * radii(inner)),
   },
   {
     id: "pairs-larger",
     of: "pairs",
     says: "Those whose outer planet is the larger.",
-    holds: pairOf((outer, inner) => outer.radius > inner.radius),
+    holds: pairOf((outer, inner) => radii(outer) > radii(inner)),
   },
   {
     id: "inner-many",

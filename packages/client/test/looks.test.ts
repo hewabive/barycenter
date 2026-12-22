@@ -297,8 +297,9 @@ test("deep air takes its color from what its gases take in, and the acid over ho
   near(pure, [0.177, 0.443, 0.696], 1e-9);
   near(shade({ oxygen: 0.95, "carbon dioxide": 0.038, water: 0.012 }), pure, 0.03);
   near(shade({ water: 1 }), white, 1e-9);
-  const steam = { limb: { radius: 1.01 * EARTH_RADIUS, heat: 400 } };
+  const steam = { limb: { radius: 1.01 * EARTH_RADIUS, heat: 400, boiled: true } };
   near(shade({ water: 1 }, steam), [0.038, 0.107, 0.498], 1e-9);
+  near(shade({ water: 1 }, { limb: { ...steam.limb, boiled: false } }), white, 1e-9);
   const [red, green, blue] = shade({ nitrogen: 0.9, methane: 0.1 }, { air: 1.5e5 });
   assert.ok(red > 1.4 * green && green > 1.4 * blue, `${red} ${green} ${blue}`);
   near(shade({ "carbon dioxide": 1 }, { heat: 735 }), [0.9, 0.87, 0.81], 0.01);

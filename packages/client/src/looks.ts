@@ -26,6 +26,7 @@ import {
   profileAt,
   ROCK_MELT,
   roughOf,
+  SENT_BACK,
   type Shown,
   STAR_LEAST,
   SUN_HEAT,
@@ -140,7 +141,6 @@ export interface Skin {
 export const WIEN = 14388;
 export const WAVES = [0.61, 0.55, 0.465];
 const SCATTER_SEEN = [0.525, 1.02, 2.4];
-const SENT_BACK = 0.5;
 const SMOG_DEPTH = 3;
 const ACID_DEPTH = 3;
 const DARK: Ember = [0, 0, 0, 0];
@@ -1224,7 +1224,7 @@ export function fogOf(physics: Physics): Color {
   if (!(whole > 0)) {
     return new Color(1, 1, 1);
   }
-  const steam = limb === undefined ? 0 : depths[GASES.indexOf("water")];
+  const steam = limb?.boiled === true ? depths[GASES.indexOf("water")] : 0;
   const oxygen = depths[GASES.indexOf("oxygen")] * shareOf(physics, "oxygen");
   const acid = acidOf(physics);
   const [red, green, blue] = SCATTER_SEEN.map((seen, at) => {

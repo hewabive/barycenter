@@ -104,6 +104,7 @@ export interface Whole {
 export interface Limb {
   radius: number;
   heat: number;
+  boiled: boolean;
 }
 
 export interface Pull {

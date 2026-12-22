@@ -704,7 +704,7 @@ export const PICKS = {
     most: 200,
     count: 1,
     where: (body, system) =>
-      litMoon(body, system) && hostOf(body, system)?.physics.limb !== undefined,
+      litMoon(body, system) && hostOf(body, system)?.physics.limb?.boiled === true,
   },
   bigPlanetLit: {
     plan: BIG_LATE,
@@ -887,7 +887,7 @@ export const PICKS = {
     most: 300,
     count: 12,
     where: (body, system) =>
-      litMoon(body, system) && hostOf(body, system)?.physics.limb !== undefined,
+      litMoon(body, system) && hostOf(body, system)?.physics.limb?.boiled === true,
   },
   hiddenUnderSteam: {
     plan: { star: null },
@@ -897,7 +897,7 @@ export const PICKS = {
       const host = hostOf(body, system)?.physics;
       return (
         litMoon(body, system) &&
-        host?.limb !== undefined &&
+        host?.limb?.boiled === true &&
         host.radiant !== undefined &&
         givenOff(host.heat) > HIDDEN * givenOff(host.radiant)
       );
@@ -1143,7 +1143,7 @@ export const PICKS = {
     most: 100,
     count: 1,
     where: (body) =>
-      solid(body) && body.physics.limb !== undefined && classOf(body.physics) === STEAM_WORLD,
+      solid(body) && body.physics.limb?.boiled === true && classOf(body.physics) === STEAM_WORLD,
   },
   steamDwarfed: {
     plan: BIG_LATE,

@@ -388,6 +388,7 @@ const LINED = GASES.map((gas) => LINES[gas] ?? null);
 const LINED_GAIN = LINED.map((lines) => (lines === null ? 0 : lines[0]));
 const LINED_POWER = LINED.map((lines) => (lines === null ? 0 : lines[1]));
 const SCATTERS = GASES.map((gas) => SCATTERING[gas]);
+export const SENT_BACK = 0.5;
 const CARBON_ONSET = 8.6e-6;
 const CARBON_LOG = 0.0536;
 const CARBON_THICK: [gain: number, power: number] = [1.38, 0.5501];
@@ -1653,8 +1654,25 @@ export function cooledOf(stock: number[]): number {
   return moles > 0 ? stock[CARBON] / WEIGHTS["carbon dioxide"] / moles : 0;
 }
 
-export function seenRadius({ radius, limb }: Pick<Physics, "radius" | "limb">): number {
+export function hiddenShare({
+  air,
+  gases,
+  mass,
+  radius,
+}: Pick<Physics, "air" | "gases" | "mass" | "radius">): number {
+  const partials = gases.map((share) => share * air);
+  return -Real.expm1(-SENT_BACK * scatterDepth(partials, gravityOf(mass, radius)));
+}
+
+export function transitRadius({ radius, limb }: Pick<Physics, "radius" | "limb">): number {
   return limb?.radius ?? radius;
+}
+
+export function seenRadius(
+  physics: Pick<Physics, "radius" | "limb" | "air" | "gases" | "mass">,
+): number {
+  const { radius, limb } = physics;
+  return limb === undefined ? radius : radius + (limb.radius - radius) * hiddenShare(physics);
 }
 
 export function heavyOf(stock: number[]): number {

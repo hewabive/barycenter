@@ -124,7 +124,7 @@ function tintsOf(
   };
   return zones.map((zone) => {
     const base =
-      zone.stuff === "steam" ? sky.clone() : new Color(TINTS[keyOf(zone, stirredRock)] ?? 0x888888);
+      zone.stuff === "air" ? sky.clone() : new Color(TINTS[keyOf(zone, stirredRock)] ?? 0x888888);
     if (zone.stuff === "gas") {
       base.lerp(tone, GAS_TONE);
     }
@@ -140,9 +140,16 @@ export function createCutaway(
   globe: Object3D,
   wedge: { value: Vector3 },
   section: Section,
-  options: { lump: Vector4; seed: number; tone: Color; star: boolean; sky: Color },
+  options: {
+    lump: Vector4;
+    seed: number;
+    tone: Color;
+    star: boolean;
+    sky: Color;
+    radius: number;
+  },
 ): Cutaway {
-  const { radius } = section;
+  const { radius } = options;
   const tints = tintsOf(section, options.tone, options.star, options.sky);
   const zones = Array.from({ length: ZONE_ROOM }, (_, index) => {
     const zone = section.zones[Math.min(index, section.zones.length - 1)];
@@ -257,8 +264,13 @@ function airText(gases: readonly number[]): string {
     : told.map(([gas, part]) => `${gas} ${figure(100 * part, 2)}%`).join(" · ");
 }
 
+function groundOf({ zones, radius }: Section): number {
+  return zones.findLast(({ stuff }) => stuff !== "air")?.outer ?? radius;
+}
+
 function nameOf(zone: Zone, section: Section, wrapped: boolean, gases: readonly number[]): string {
-  const { zones, radius } = section;
+  const { zones } = section;
+  const radius = groundOf(section);
   const has = (test: (other: Zone) => boolean) => zones.some(test);
   const dwarf = has(({ stuff }) => stuff === "carbon" || stuff === "neon");
   switch (zone.stuff) {
@@ -300,7 +312,7 @@ function nameOf(zone: Zone, section: Section, wrapped: boolean, gases: readonly 
       return zone.outer >= radius ? "Sea" : "Sea under ice";
     case "water":
       return "Hot water";
-    case "steam": {
+    case "air": {
       const lead = leadOf(gases);
       return lead === null || lead === "water" ? "Steam" : `Air of ${lead}`;
     }
@@ -361,7 +373,7 @@ function matterOf(zone: Zone, wrapped: boolean, dwarf: boolean, gases: readonly 
       return "liquid water";
     case "water":
       return "hot water under pressure, stirred";
-    case "steam":
+    case "air":
       return `${airText(gases)}, up to 0.1 bar`;
     case "metal":
       return "hydrogen pressed into a metal, stirred";
@@ -395,6 +407,10 @@ function spanText(inner: number, outer: number, radius: number): string {
   return `${part(inner / radius)}–${part(outer / radius)} of the radius`;
 }
 
+function airSpan({ inner, outer }: Zone): string {
+  return `${figure((outer - inner) / 1000, 3)} km thick, over the ground`;
+}
+
 function fireOf(fire: Fire, radius: number): Note {
   const shell = fire.inner > 0;
   const title =
@@ -422,6 +438,7 @@ export function notesOf(
   sky: Color,
 ): Note[] {
   const { radius } = section;
+  const ground = groundOf(section);
   const tints = tintsOf(section, tone, star, sky);
   const dwarf = section.zones.some(({ stuff }) => stuff === "carbon" || stuff === "neon");
   const merged: { zone: Zone; title: string; index: number }[] = [];
@@ -441,7 +458,7 @@ export function notesOf(
     }
   });
   const zones = merged.map(({ zone, title, index }): Note => {
-    const parts = [spanText(zone.inner, zone.outer, radius)];
+    const parts = [zone.stuff === "air" ? airSpan(zone) : spanText(zone.inner, zone.outer, ground)];
     const [hot, cool] = [zone.heat, zone.top];
     if (hot !== null && cool !== null) {
       parts.push(

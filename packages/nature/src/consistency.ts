@@ -98,7 +98,7 @@ export function flawsOfBody(body: Pick<Body, "physics" | "relief">, host: Physic
     return [];
   }
   const flaws: Flaw[] = [];
-  const zones = (sectionOf(physics, host)?.zones ?? []).filter(({ stuff }) => stuff !== "steam");
+  const zones = (sectionOf(physics, host)?.zones ?? []).filter(({ stuff }) => stuff !== "air");
   const top = zones[zones.length - 1];
   const rock = zones.filter((zone) => zone.stuff === "rock");
   const ground = rock[rock.length - 1];

@@ -86,8 +86,8 @@ export function stopsOf(times: number[]): (time: number) => number {
   };
 }
 
-export function trimmedLimb({ radius, heat }: Limb): Limb {
-  return { radius: trim(radius), heat: trim(heat) };
+export function trimmedLimb({ radius, heat, boiled }: Limb): Limb {
+  return { radius: trim(radius), heat: trim(heat), boiled };
 }
 
 export function trimmedRain(rain: Rain): Rain {

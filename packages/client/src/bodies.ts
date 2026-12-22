@@ -8,6 +8,7 @@ import {
   type Section,
   type Sketch,
   seenGlow,
+  seenRadius,
   shownLight,
 } from "@barycenter/nature";
 import {
@@ -877,6 +878,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 tone: tint,
                 star: true,
                 sky: tint,
+                radius: section.radius,
               });
         flare.material.visible = opened === null;
         plumes.material.visible = opened === null;
@@ -1384,6 +1386,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 tone,
                 star: false,
                 sky: fogOf(body.physics),
+                radius: seenRadius(body.physics),
               });
         for (const part of hidden) {
           part.material.visible = opened === null;

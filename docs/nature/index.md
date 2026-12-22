@@ -76,7 +76,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [runaway](runaway.md): the light at which a body runs away
 - [steam-ground](steam-ground.md): ground under steam, its checks
 - [deep-water](deep-water.md): heat from below through steam, the heat of deep water
-- [steam-air](steam-air.md): the air of steam as drawn
+- [steam-air](steam-air.md): thick air as drawn, how high it stands, its adiabat
 - [moist-leak](moist-leak.md): water lost past the cold trap
 - [warmth](warmth.md): pressure, balance, heat of the body and the sky, hot ground that shines out; [evidence](evidence/warmth.md)
 - [albedo](albedo.md): light sent back, scattering, cloud of acid, light oxygen takes; [evidence](evidence/albedo.md)
