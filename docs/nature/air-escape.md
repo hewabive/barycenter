@@ -34,7 +34,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 ### A4 The light of a step is spent once, on hydrogen first (`spareOf`)
 
-- The heavy air loses the lesser of A1 and of what hydrogen leaves of the most the light could lift, 0.1πR³/(GM) of the dose less what hydrogen took. Steam (`water.md` W4) takes the share of the light its flow has and, of the rest, the part that the rate of its diffusion is of the fastest it could be; the leak past a cold trap (`moist-leak.md`) that part alone. This rule has what is left, (1 − that share) times A1, all of it once the steam is gone.
+- The heavy air loses the lesser of A1 and of what hydrogen leaves of the most the light could lift, 0.1πR³/(GM) of the dose less what hydrogen took. Steam (`water.md` W4) takes the share of the light its flow has and, of the rest, the part that the rate of its diffusion is of the fastest it could be; so does the leak past a cold trap (`moist-leak.md`). This rule has what is left, (1 − that share) times A1, all of it once the steam is gone.
 - Both take the light of one span, with the mass, radius and orbit of its middle.
 
 ### A5 The wind of a star wears the air (`wornBetween`)

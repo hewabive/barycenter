@@ -7,6 +7,11 @@ export interface Mixed {
   carbon: number;
 }
 
+export interface Upper {
+  water: number;
+  mixed: Mixed;
+}
+
 export interface Outflow {
   water: number;
   left: number;
@@ -23,6 +28,10 @@ export interface Drained {
 }
 
 export const UNMIXED: Mixed = { oxygen: 0, nitrogen: 0, carbon: 0 };
+
+export function partOf({ oxygen, nitrogen, carbon }: Mixed, part: number): Mixed {
+  return { oxygen: part * oxygen, nitrogen: part * nitrogen, carbon: part * carbon };
+}
 
 const CARRIED = ["oxygen", "nitrogen", "carbon"] as const;
 const WEIGHTS = [16, 28, 44];
@@ -131,6 +140,27 @@ export function flowOf(lifted: number, pull: number, parts: number[]): Flow {
   }
 }
 
+export function upperOf(water: number, oxygen: number, nitrogen: number, carbon: number): Upper {
+  return {
+    water: STEAM * water,
+    mixed: {
+      oxygen: MOLECULES[0] * oxygen,
+      nitrogen: MOLECULES[1] * nitrogen,
+      carbon: MOLECULES[2] * carbon,
+    },
+  };
+}
+
+function partsOf({ water, mixed }: Upper): number[] {
+  const moles = water / STEAM;
+  const [oxygen, nitrogen, carbon] = CARRIED.map((gas, at) => mixed[gas] / MOLECULES[at]);
+  return [0.5 + oxygen / moles, nitrogen / (2 * moles), carbon / (2 * moles)];
+}
+
+export function diffusedWater(pull: number, upper: Upper): number {
+  return upper.water > 0 ? diffusing(pull, partsOf(upper)) * DALTON * WATER_PER_HYDROGEN : 0;
+}
+
 function diffusing(pull: number, parts: number[]): number {
   let weight = 0;
   let held = 0;
@@ -165,7 +195,7 @@ export function outflowOf(
   const face = 4 * Math.PI * Real.pow(radius, 2) * span;
   const most = liftable(mass, radius, dose);
   const [oxygen, nitrogen, carbon] = CARRIED.map((gas, at) => mixed[gas] / MOLECULES[at]);
-  const parts = [0.5 + oxygen / moles, nitrogen / (2 * moles), carbon / (2 * moles)];
+  const parts = partsOf({ water, mixed });
   const flowing = flowingOf(moles, oxygen, nitrogen, carbon);
   const { flux, shares } = flowOf(most / face, pull, parts);
   const diffused = Math.min(flux, diffusing(pull, parts)) * DALTON * face;

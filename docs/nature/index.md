@@ -78,7 +78,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [steam-ground](steam-ground.md): ground under steam, its checks
 - [deep-water](deep-water.md): heat from below through steam, the heat of deep water
 - [steam-air](steam-air.md): thick air as drawn, how high it stands, its adiabat
-- [moist-leak](moist-leak.md): water lost past the cold trap or as H2
+- [moist-leak](moist-leak.md): leaks below the runaway; [evidence](evidence/moist-leak.md)
 - [warmth](warmth.md): pressure, balance, heat of the body and the sky, hot ground that shines out; [evidence](evidence/warmth.md)
 - [albedo](albedo.md): light sent back, scattering, cloud of acid, light oxygen takes, rust; [evidence](evidence/albedo.md)
 - [greenhouse](greenhouse.md): what each gas holds, and its checks; [evidence](evidence/greenhouse.md)

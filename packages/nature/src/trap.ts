@@ -1,41 +1,34 @@
 import { dryOf, MOLAR_GRAMS, MOLAR_HEAT } from "./bands.ts";
-import { EARTH_AIR, sumOf } from "./physics.ts";
+import { type Outflow, type Upper, upperOf } from "./outflow.ts";
+import { sumOf } from "./physics.ts";
 import * as Real from "./real.ts";
 import { GASES } from "./types.ts";
 import { latentOf, vaporLog, WATER_CRITICAL, waterVapor } from "./vapor.ts";
 
-export interface Drier {
+export interface Lower {
   ground: number;
   gases: number[];
   wet: boolean;
-  pull: number;
 }
 
 export interface Seep {
   air: number;
   held: number;
   taken: () => number;
-  lost: (oxygen: number) => number;
-}
-
-export interface Seeped {
-  water: number;
-  left: number;
+  above: (oxygen: number) => Upper;
 }
 
 export const TRAP_HEAT = 145;
-const OZONE_HEAT = 210;
-const OZONE_FROM = 3e-3;
+const OZONE_TRAP = [
+  { oxygen: 6e-8, heat: TRAP_HEAT },
+  { oxygen: 7.5e-5, heat: 163 },
+  { oxygen: 2.1e-4, heat: 181 },
+  { oxygen: 8.5e-4, heat: 191 },
+];
 const LIT_FROM = 10;
 const TRAP_STEPS = 16;
-const HOMOPAUSE = 300;
-const DIFFUSED = [1.87e-10, 2.072];
-const CARBON_DIFFUSED = [9.24e-9, 1.5, 307.9];
 const STEAM_WEIGHT = 0.018015;
 const GAS_CONSTANT = 8.314;
-const AVOGADRO = 6.02214e23;
-const BOLTZMANN = 1.380649e-23;
-const OXYGEN_IN_WATER = 8 / 9;
 const CONDENSED_TURNS = 30;
 const SEEP_TURNS = 40;
 const SEEP_CLOSE = 1e-6;
@@ -45,12 +38,15 @@ const WATER = GASES.indexOf("water");
 const OXYGEN = GASES.indexOf("oxygen");
 const CARBON = GASES.indexOf("carbon dioxide");
 
-const [AIR_GAIN, AIR_POWER] = DIFFUSED;
-const [CARBON_GAIN, CARBON_POWER, CARBON_FALL] = CARBON_DIFFUSED;
-const PER_AREA = EARTH_AIR / (BOLTZMANN * HOMOPAUSE);
-const AIR_MIXED = AIR_GAIN * Real.pow(HOMOPAUSE, AIR_POWER) * PER_AREA;
-const CARBON_MIXED =
-  CARBON_GAIN * Real.pow(HOMOPAUSE, CARBON_POWER) * Real.exp(-CARBON_FALL / HOMOPAUSE) * PER_AREA;
+export function trapOf(oxygen: number): number {
+  const at = OZONE_TRAP.findIndex((knot) => oxygen <= knot.oxygen);
+  if (at <= 0) {
+    return OZONE_TRAP[at < 0 ? OZONE_TRAP.length - 1 : 0].heat;
+  }
+  const [less, more] = [OZONE_TRAP[at - 1], OZONE_TRAP[at]];
+  const along = Real.log(oxygen / less.oxygen) / Real.log(more.oxygen / less.oxygen);
+  return less.heat + along * (more.heat - less.heat);
+}
 
 export function upperVapor(
   ground: number,
@@ -116,29 +112,30 @@ function condensedAt(ground: number, trap: number, vapor: number, power: number)
   return (low + high) / 2;
 }
 
-export function diffusedWater({ ground, gases, wet, pull }: Drier): number {
+export function upperAir({ ground, gases, wet }: Lower): Upper {
   const air = sumOf(gases) - gases[WATER];
   if (!(air > 0)) {
-    return Number.POSITIVE_INFINITY;
+    return upperOf(1, 0, 0, 0);
   }
   const { weight, warmth } = dryOf(gases);
-  const heavier = weight - STEAM_WEIGHT;
-  if (heavier <= 0) {
-    return 0;
+  if (weight <= STEAM_WEIGHT) {
+    return upperOf(0, 0, 0, 0);
   }
   const moles = air / weight / 1000;
   const shareOf = (index: number) => gases[index] / MOLAR_GRAMS[index] / moles;
-  const trap = shareOf(OXYGEN) >= OZONE_FROM ? OZONE_HEAT : TRAP_HEAT;
+  const oxygen = shareOf(OXYGEN);
   const carbon = shareOf(CARBON);
-  const mixed = carbon * CARBON_MIXED + (1 - carbon) * AIR_MIXED;
-  const apart = (heavier * pull) / (GAS_CONSTANT * HOMOPAUSE);
-  const led = (share: number) => (mixed * share * apart * STEAM_WEIGHT) / AVOGADRO;
+  const trap = trapOf(oxygen);
+  const led = (share: number) => {
+    const dry = 1 - share;
+    return upperOf(share, dry * oxygen, dry * Math.max(0, 1 - oxygen - carbon), dry * carbon);
+  };
   if (wet) {
     return led(upperVapor(ground, trap, air, weight, warmth));
   }
   const steam = shareOf(WATER);
   if (!(steam > 0)) {
-    return 0;
+    return led(0);
   }
   const power = ((warmth * weight) / GAS_CONSTANT + steam * MOLAR_HEAT[WATER]) / (1 + steam);
   const partial = (air + gases[WATER]) / (1 + steam);
@@ -150,11 +147,8 @@ export function diffusedWater({ ground, gases, wet, pull }: Drier): number {
   );
 }
 
-export function seepedOf(seep: Seep, most: number, dragged: number, span: number): Seeped {
-  const gainOf = (oxygen: number): Seeped => {
-    const water = seep.lost(oxygen) * span;
-    return water < most ? { water, left: OXYGEN_IN_WATER } : { water: most, left: dragged };
-  };
+export function seepedOf(seep: Seep, flowing: (upper: Upper) => Outflow, span: number): Outflow {
+  const gainOf = (oxygen: number) => flowing(seep.above(oxygen));
   let found = gainOf(seep.held);
   if (found.water <= SEEP_LEAST * seep.air) {
     return found;

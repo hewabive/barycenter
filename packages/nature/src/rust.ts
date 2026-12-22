@@ -1,6 +1,7 @@
+import { diffusedWater } from "./outflow.ts";
 import { EARTH_OXYGEN, gravityOf, ROCK_MELT, THICK_AIR } from "./physics.ts";
 import * as Real from "./real.ts";
-import { diffusedWater } from "./trap.ts";
+import { upperAir } from "./trap.ts";
 import { GASES, type Physics, type Surface } from "./types.ts";
 
 const DUST_GRAIN = 1.5e-6;
@@ -57,7 +58,8 @@ function steamedOxygen({ air, gases, heat }: Surface, pull: number): number {
     return 0;
   }
   const partials = gases.map((share) => share * air);
-  return diffusedWater({ ground: heat, gases: partials, wet: false, pull }) / STEAM_WEIGHT / 2;
+  const upper = upperAir({ ground: heat, gases: partials, wet: false });
+  return diffusedWater(pull, upper) / STEAM_WEIGHT / 2;
 }
 
 export function leftOxygen(surface: Surface, pull: number): number {

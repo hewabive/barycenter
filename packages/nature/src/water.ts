@@ -1,5 +1,5 @@
 import { SEA_SALT } from "./bands.ts";
-import { drainedOf, type Mixed, outflowOf, UNMIXED } from "./outflow.ts";
+import { drainedOf, type Mixed, outflowOf, partOf, UNMIXED, type Upper } from "./outflow.ts";
 import {
   type Beside,
   BRIGHT_AIR,
@@ -717,13 +717,16 @@ export function walkOf(
               freed += drained.left;
               return drained.water;
             }
-            const flow = outflowOf(mass, radius, dose, span, bare, UNMIXED);
-            const lifted = seepedOf(seep, flow.water, flow.left, span);
-            const water = Math.max(0, Math.min(bare, lifted.water));
-            const part = flow.water > 0 ? Math.min(1, water / flow.water) : 0;
+            const flowing = ({ water, mixed }: Upper) =>
+              outflowOf(mass, radius, dose, span, water, mixed);
+            const flow = seepedOf(seep, flowing, span);
+            const part = flow.water > bare ? bare / flow.water : 1;
+            const most = liftable(mass, radius, dose);
             fled.spent = part * flow.lifted;
-            freed += lifted.left * water;
-            return water;
+            fled.share = most > 0 ? fled.spent / most : 0;
+            fled.carried = partOf(flow.carried, part);
+            freed += part * flow.left * flow.water;
+            return part * flow.water;
           };
           const steamed = boiled;
           const boiling = light >= boilOf(middle, now);
@@ -765,11 +768,7 @@ export function walkOf(
             ...losing.fled,
             spent: part * spent,
             share: part * share,
-            carried: {
-              oxygen: part * carried.oxygen,
-              nitrogen: part * carried.nitrogen,
-              carbon: part * carried.carbon,
-            },
+            carried: partOf(carried, part),
           };
           const keeping = stepped(over);
           walk.lost = lostBefore + under;

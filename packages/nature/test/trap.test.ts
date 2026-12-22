@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { diffusedWater, upperOf } from "../src/outflow.ts";
 import {
   ASTRONOMICAL_UNIT,
   columnOf,
@@ -14,7 +15,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { recordOf, standing, steadyShine } from "../src/record.ts";
-import { diffusedWater, type Seep, TRAP_HEAT, upperVapor } from "../src/trap.ts";
+import { type Seep, TRAP_HEAT, trapOf, upperAir, upperVapor } from "../src/trap.ts";
 import { waterBoiling, waterVapor } from "../src/vapor.ts";
 import { walkOf } from "../src/water.ts";
 
@@ -30,8 +31,10 @@ const within = (value: number, goal: number, share: number) =>
   value >= goal / (1 + share) && value <= goal * (1 + share);
 const upper = (ground: number, trap: number, air: number, [weight, warmth]: number[]) =>
   upperVapor(ground, trap, air * bar, weight, warmth);
+const leakOf = (ground: number, gases: Parameters<typeof stocked>[0]) =>
+  diffusedWater(PULL, upperAir({ ground, gases: stocked(gases), wet: true }));
 const rateOf = (ground: number, gases: Parameters<typeof stocked>[0]) =>
-  diffusedWater({ ground, gases: stocked(gases), wet: true, pull: PULL }) / MOLECULE / 1e4;
+  leakOf(ground, gases) / MOLECULE / 1e4;
 
 test("the vapor of water is that of the steam tables from ice clouds to the critical point", () => {
   const table = [
@@ -99,22 +102,44 @@ test("the cold trap fails just above the line of Wordsworth and Pierrehumbert an
   assert.ok(rateOf(315, { nitrogen: bar }) < 1e6);
 });
 
-test("the Earth now lets up about as much water as Krissansen-Totton and others reckon", () => {
-  const now = rateOf(288, { nitrogen: 0.755 * bar, oxygen: 0.231 * bar });
-  const oxygen = (0.5 * now * FACE * 1e4 * YEAR) / 6.02214e23;
+const EARTH_NOW = { nitrogen: 0.755 * bar, oxygen: 0.231 * bar };
+
+test("the Earth now lets up about as much water as Kasting and Catling and others reckon", () => {
+  const { water, mixed } = upperAir({ ground: 288, gases: stocked(EARTH_NOW), wet: true });
+  const dry = mixed.oxygen / 32 + mixed.nitrogen / 28;
+  const parts = (1e6 * (water / 18)) / (water / 18 + dry);
+  assert.ok(parts > 2.5 && parts < 4.5, `${parts} parts in a million`);
+  const oxygen = (0.5 * rateOf(288, EARTH_NOW) * FACE * 1e4 * YEAR) / 6.02214e23;
   assert.ok(oxygen > 0.5e10 && oxygen < 4e10, `${oxygen} mol of oxygen a year`);
+});
+
+test("the cold trap warms with oxygen as the models of the whole air find, and nowhere at once", () => {
+  for (const [oxygen, parts, share] of [
+    [7.5e-5, 0.024, 0.1],
+    [2.1e-4, 0.75, 0.1],
+    [8.5e-4, 4.3, 0.1],
+    [1e-2, 7.6, 1],
+    [0.21, 2.7, 0.6],
+    [0.21, 3.8, 0.2],
+  ]) {
+    const found = 1e6 * upper(288, trapOf(oxygen), 1, [0.02897, 1005]);
+    assert.ok(within(found, parts, share), `${oxygen} of oxygen: ${found} against ${parts}`);
+  }
+  for (const oxygen of [0, 4.5e-9, 6e-8]) {
+    assert.equal(trapOf(oxygen), TRAP_HEAT);
+  }
+  let before = trapOf(1e-9);
+  for (let oxygen = 1e-9; oxygen < 1; oxygen *= 1.1) {
+    const now = trapOf(oxygen);
+    assert.ok(now >= before && now - before < 2, `${before} to ${now} K at ${oxygen}`);
+    before = now;
+  }
 });
 
 test("air without ozone traps water as cold as models of the whole air find, so a sea no sink drains gathers no air rich in oxygen", () => {
   assert.ok(TRAP_HEAT >= 136 && TRAP_HEAT <= 160, `a cold trap of ${TRAP_HEAT} K`);
   for (const ground of [288, 310]) {
-    const leak = diffusedWater({
-      ground,
-      gases: stocked({ nitrogen: bar }),
-      wet: true,
-      pull: PULL,
-    });
-    const pressed = (leak * (8 / 9) * 4.5 * GIGAYEAR * PULL) / bar;
+    const pressed = (leakOf(ground, { nitrogen: bar }) * (8 / 9) * 4.5 * GIGAYEAR * PULL) / bar;
     assert.ok(pressed < 0.02, `${pressed} bar of oxygen over ${ground} K in 4.5 billion years`);
   }
 });
@@ -164,16 +189,14 @@ const seepFor =
     air: (nitrogen * FACE) / PULL,
     held,
     taken: () => taken,
-    lost: (oxygen) =>
-      FACE *
-      diffusedWater({
+    above: (oxygen) =>
+      upperAir({
         ground: 288,
         gases: stocked({
           nitrogen,
           oxygen: (oxygen * columnOf(EARTH_MASS, EARTH_RADIUS)) / EARTH_MASS,
         }),
         wet: true,
-        pull: PULL,
       }),
   });
 
@@ -186,11 +209,24 @@ test("an Earth poor in nitrogen whose rock takes all its oxygen loses a quarter 
   assert.ok(sealed.lost < 1e-6 * OCEAN, `${sealed.lost}`);
 });
 
-test("the oxygen lost water leaves shuts the cold trap again at about 0.15 bar", () => {
+test("the oxygen lost water leaves shuts the cold trap again, at about 0.15 bar with the 210 K Wordsworth and Pierrehumbert take", () => {
   const taken = (5e9 * 1e4 * FACE * 0.031998) / 6.02214e23;
-  const { lost, held } = drained(seepFor(0.007 * bar, taken), 4 * GIGAYEAR);
-  const pressed = (held * columnOf(EARTH_MASS, EARTH_RADIUS)) / EARTH_MASS / bar;
-  assert.ok(pressed > 0.09 && pressed < 0.25, `${pressed} bar of oxygen`);
-  const leaves = (lost * (8 / 9)) / (4 * GIGAYEAR * taken);
-  assert.ok(leaves > 0.95 && leaves < 1.2, `${leaves} of what the rock takes`);
+  const thin = seepFor(0.007 * bar, taken);
+  const pressed = (oxygen: number) =>
+    (oxygen * columnOf(EARTH_MASS, EARTH_RADIUS)) / EARTH_MASS / bar;
+  const published = (held: number): Seep => ({
+    ...thin(held),
+    above: (oxygen) => {
+      const share = upper(288, 210, 0.007 + pressed(oxygen), OXYGEN);
+      return upperOf(share, 1 - share, 0, 0);
+    },
+  });
+  const [taking, ours] = [published, thin].map((seep) => {
+    const { lost, held } = drained(seep, 4 * GIGAYEAR);
+    const leaves = (lost * (8 / 9)) / (4 * GIGAYEAR * taken);
+    assert.ok(leaves > 0.95 && leaves < 1.2, `${leaves} of what the rock takes`);
+    return pressed(held);
+  });
+  assert.ok(taking > 0.09 && taking < 0.25, `${taking} bar of oxygen under a trap of 210 K`);
+  assert.ok(ours > 0.02 && ours < taking, `${ours} bar of oxygen, a guard with no published bound`);
 });

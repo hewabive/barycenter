@@ -171,7 +171,7 @@ import {
 } from "./stages.ts";
 import { type Beneath, footOf, type Lag, limbOf, owedBy } from "./steam.ts";
 import { sealedUnder } from "./stores.ts";
-import { diffusedWater } from "./trap.ts";
+import { upperAir } from "./trap.ts";
 import {
   SWITCHING,
   stopsOf,
@@ -1243,8 +1243,6 @@ export function shaped(
       return null;
     }
     const { air, heat } = before;
-    const pull = gravityOf(mass, radius);
-    const face = 4 * Math.PI * Real.pow(radius, 2);
     const column = columnOf(mass, radius);
     const gases = before.gases.map((share) => share * air);
     const cover = coverOver(mass, radius, null);
@@ -1258,10 +1256,10 @@ export function shaped(
       air: ((air - gases[STEAM]) * mass) / column,
       held: (books.ledger.oxygen + books.ledger.dissolved + books.ledger.magma) * OXYGEN_PAIR,
       taken: () => books.sinkAhead() * OXYGEN_PAIR,
-      lost: (oxygen) => {
+      above: (oxygen) => {
         const { aloft } = oxygenShared(oxygen / OXYGEN_PAIR, cover, melt, sea, 0);
         gases[OXYGEN] = rest + (aloft * OXYGEN_PAIR * column) / mass;
-        return face * diffusedWater({ ground: heat, gases, wet: before.flooded > 0, pull });
+        return upperAir({ ground: heat, gases, wet: before.flooded > 0 });
       },
     };
   };
