@@ -67,7 +67,7 @@ import {
   createSwarm,
   diskFrameOf,
 } from "./belts.ts";
-import { createLooks, type Look, type Paint } from "./bodies.ts";
+import { createLooks, type Lent, type Look, type Paint } from "./bodies.ts";
 import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
@@ -77,10 +77,12 @@ import type { Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, polesOf } from "./heaven.ts";
 import { fogOf, holeOf, lumaOf, shiningOf } from "./looks.ts";
 import { createNotes, roomFor } from "./notes.ts";
-import { createCamera, overcast, unhidden } from "./optics.ts";
+import { brightOf, createCamera, lentBy, overcast, unhidden } from "./optics.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
+  LAMP_ROOM,
   LENS_ROOM,
+  LENT_ROOM,
   POINT_FRAGMENT,
   POINT_VERTEX,
   SCREEN_ROOM,
@@ -238,6 +240,7 @@ const METERED = [0.005, 0.1];
 const METER_TURN = Math.PI / 3;
 const METER_USUAL = 0.3;
 const METER_DARK = 0.25;
+const LENT_LEAST = 0.02;
 const HOOD = [Math.cos((75 * Math.PI) / 180), Math.cos((40 * Math.PI) / 180)];
 
 function eased(share: number): number {
@@ -357,6 +360,7 @@ export function createSpace(
   const glares = lit.map((list) => list.map((lamp) => lamp.seen));
   const clears = looks.map(() => 0);
   const bares = lit.map((list) => list.map(() => 1));
+  const lends: Lent[][] = lit.map(() => []);
   const homeId = "home" in system ? system.home : null;
   const home = homeId === null ? null : looks[homeId];
   home?.refine(fine);
@@ -1039,6 +1043,7 @@ export function createSpace(
   const axis = new Vector3();
   const seat = new Vector3();
   const shaded = new Vector3();
+  const shone = new Color();
   const stance = new Quaternion();
   const rays = [new Vector3(), new Vector3()];
   const facing = new Vector3();
@@ -1096,10 +1101,11 @@ export function createSpace(
       )
       .map(screenOf),
   );
-  const kindred = looks.map(({ body }) =>
+  const kindred = looks.map(({ body, halo }) =>
     looks
       .filter(
         (other) =>
+          halo === 0 &&
           other.body.id !== body.id &&
           other.halo === 0 &&
           (other.body.id === body.parent ||
@@ -1110,6 +1116,27 @@ export function createSpace(
       )
       .map(screenOf),
   );
+  const phaseOf = (look: Look, at: number, toward: Vector3): number => {
+    const { id } = look.body;
+    const source = lit[id][at]?.source;
+    return source === undefined
+      ? 0
+      : bares[id][at] *
+          sentShare(toward.angleTo(beside.copy(places[source]).sub(places[id])), look.soil);
+  };
+  const lend = (look: Look) => {
+    const { id } = look.body;
+    const kin = lentBy(screenOf(look), kindred[id], ({ look: other }, toward) => {
+      const sent = new Color(0, 0, 0);
+      other.shines.slice(0, LAMP_ROOM).forEach((shine, at) => {
+        sent.add(shone.copy(shine).multiplyScalar(phaseOf(other, at, toward)));
+      });
+      sent.multiply(other.tone);
+      return sources[id].includes(other.body.id) ? sent : sent.add(other.ember);
+    });
+    lends[id] = kin.filter((one) => brightOf(one) > LENT_LEAST * look.dusk).slice(0, LENT_ROOM);
+    look.lend(lends[id]);
+  };
   const overshadow = (look: Look) => {
     const { id } = look.body;
     const own = screenOf(look);
@@ -1153,11 +1180,10 @@ export function createSpace(
       const place = places[index];
       facing.copy(camera.position).sub(place).normalize();
       const phase = shines.map((_, at) => {
-        const source = lit[index][at]?.source;
-        return source === undefined
-          ? 0
-          : bares[index][at] *
-              sentShare(facing.angleTo(beside.copy(places[source]).sub(place)), look.soil);
+        const other = lends[index][at - LAMP_ROOM];
+        return other === undefined
+          ? phaseOf(look, at, facing)
+          : sentShare(facing.angleTo(other.ray), look.soil);
       });
       const of = (channel: "r" | "g" | "b") =>
         ember[channel] +
@@ -1385,6 +1411,9 @@ export function createSpace(
       }
     }
     waking?.refine(rough);
+    if (gaze.measured) {
+      looks.forEach(lend);
+    }
     camera.updateMatrixWorld();
     if (mist !== null) {
       const nearest = looks

@@ -124,6 +124,7 @@ import {
   HEAP_FRAGMENT,
   LAMP_ROOM,
   LAYER_ROOM,
+  LENT_ROOM,
   LIMB,
   LIMB_DEPTH,
   LUMP_VERTEX,
@@ -168,6 +169,7 @@ export interface Look {
   relief(): CubeTexture;
   bare(next: boolean): void;
   light(rays: Vector3[], chart: number, tick: number): void;
+  lend(lent: Lent[]): void;
   warm(heat: number, glare: number[]): boolean;
   measure(on: boolean): void;
   refine(size: number): void;
@@ -175,6 +177,12 @@ export interface Look {
   restore(): void;
   cut(section: Section | null): Cutaway | null;
   dispose(): void;
+}
+
+export interface Lent {
+  ray: Vector3;
+  span: number;
+  light: Color;
 }
 
 export type Paint = Record<string, { value: unknown }>;
@@ -252,6 +260,7 @@ const PROMINENCE_DRIFT = 0.00004;
 const STORM_LEAST = 1e-6;
 const VENT_FACED = 0.83;
 const NOWHERE = new Vector3();
+const UNLENT: Lent = { ray: NOWHERE, span: 0, light: new Color(0, 0, 0) };
 
 function sightOf(camera: Camera, globe: Mesh): Sight | null {
   if (!(camera instanceof PerspectiveCamera)) {
@@ -1009,6 +1018,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         ember.copy(on ? truly : shown);
         aura();
       },
+      lend() {},
       light(_rays, _chart, tick) {
         const one = beat(tick * pace);
         const two = beat(tick * pace + 0.5);
@@ -1084,6 +1094,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       relief: () => blank,
       bare() {},
       light() {},
+      lend() {},
       warm: () => false,
       measure() {},
       refine(wanted) {
@@ -1111,9 +1122,10 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const seen = lamps.map((lamp) => lamp.seen);
     const giant = family === "fluid" ? giantOf(body, seen, spare) : null;
     const skin = giant === null ? skinOf(body, seen, spare) : null;
-    const suns = Array.from({ length: LAMP_ROOM }, () => new Vector3());
+    const suns = Array.from({ length: LAMP_ROOM + LENT_ROOM }, () => new Vector3());
     const shines = suns.map(() => new Color(0, 0, 0));
     const bulbs = suns.map(() => new Vector4());
+    const spans = suns.map(() => 0);
     const casters = Array.from({ length: CAST_ROOM }, () => new Vector4());
     const dusk = { value: 0 };
     const wet = body.relief.sea !== null;
@@ -1231,6 +1243,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       suns: { value: suns },
       shines: { value: shines },
       bulbs: { value: bulbs },
+      spans: { value: spans },
       casters: { value: casters },
       dusk,
       chart: { value: 0 },
@@ -1372,6 +1385,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             suns: uniforms.suns,
             shines: uniforms.shines,
             bulbs: uniforms.bulbs,
+            spans: uniforms.spans,
             casters: uniforms.casters,
             girth: uniforms.girth,
             dusk,
@@ -1406,6 +1420,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             suns: uniforms.suns,
             shines: uniforms.shines,
             bulbs: uniforms.bulbs,
+            spans: uniforms.spans,
             casters: uniforms.casters,
             girth: uniforms.girth,
             dusk,
@@ -1542,10 +1557,18 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         }
         relit();
       },
+      lend(lent) {
+        for (let at = 0; at < LENT_ROOM; at++) {
+          const { ray, span, light } = lent[at] ?? UNLENT;
+          suns[LAMP_ROOM + at].copy(ray);
+          shines[LAMP_ROOM + at].copy(light);
+          spans[LAMP_ROOM + at] = span;
+        }
+      },
       light(rays, chart, tick) {
-        suns.forEach((sun, at) => {
-          sun.copy(rays[at] ?? NOWHERE);
-        });
+        for (let at = 0; at < LAMP_ROOM; at++) {
+          suns[at].copy(rays[at] ?? NOWHERE);
+        }
         uniforms.chart.value = chart;
         if (grit !== null || rime.facing || led.x + led.y > 0) {
           sunny.copy(suns[0]).applyQuaternion(frame.getWorldQuaternion(upright).invert());
