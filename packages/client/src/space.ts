@@ -75,7 +75,7 @@ import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
 import { createGauge } from "./gauge.ts";
-import { DRAWN, exposedBy, type Gaze, sentShare } from "./gaze.ts";
+import { DRAWN, exposedBy, type Gaze, sentShare, shownBy } from "./gaze.ts";
 import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, polesOf } from "./heaven.ts";
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
@@ -910,8 +910,9 @@ export function createSpace(
   const poles = { value: polesOf(createRandom(system.bodies[0].seed)) };
   let heaven: (Points | Mesh)[] = [];
   const measuring: ShaderMaterial[] = [];
-  const see = (next: Gaze) => {
-    const measured = next.measured && shooting !== null;
+  const see = (asked: Gaze) => {
+    const next = shownBy(asked, measurable);
+    const { measured } = next;
     if (measured !== gaze.measured) {
       if (measuring.length === 0) {
         world.traverse((part) => {
@@ -983,8 +984,13 @@ export function createSpace(
       points.visible = measured;
       scene.background = new Color(measured ? 0x000000 : SKY);
       tinge();
+      if (opened !== null) {
+        opened.look.cut(null);
+        opened = null;
+        reopen();
+      }
     }
-    gaze = { ...next, measured };
+    gaze = next;
     for (const sky of skies) {
       sky.visible = !(measured && gaze.counted);
     }

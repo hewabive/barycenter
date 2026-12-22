@@ -92,7 +92,16 @@ import {
   runOf,
 } from "./choice.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
-import { DRAWN, type Gaze, gazeOf, gazeQuery, REALISTIC, STOPS_LEAST, STOPS_MOST } from "./gaze.ts";
+import {
+  DRAWN,
+  type Gaze,
+  gazeOf,
+  gazeQuery,
+  REALISTIC,
+  STOPS_LEAST,
+  STOPS_MOST,
+  shownBy,
+} from "./gaze.ts";
 import {
   cloudsNamed,
   DENSE_STAR,
@@ -1633,7 +1642,7 @@ const noted = () => {
   write(lacking, notes.filter((note) => note !== null).join(". "));
 };
 const gazed = () => {
-  const measured = gaze.measured && choice.real && space.measurable;
+  const { measured } = shownBy(gaze, space.measurable);
   realistic.disabled = !space.measurable;
   realistic.title = !choice.real
     ? "Only on the real scale: show the system as a camera would see it"

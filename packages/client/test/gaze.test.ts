@@ -11,6 +11,7 @@ import {
   REALISTIC,
   STOPS_MOST,
   sentShare,
+  shownBy,
   soilOf,
   soilShare,
 } from "../src/gaze.ts";
@@ -33,6 +34,14 @@ test("every switch of the view goes to the address and back", () => {
   assert.deepEqual(gazeOf(`?${gazeQuery(slow)}`), slow);
   assert.equal(gazeOf("?view=real&stops=400").stops, STOPS_MOST);
   assert.equal(gazeOf("?view=real&stops=wide").stops, 0);
+});
+
+test("a realistic view that cannot be shown is the plain one whole, names and orbits too", () => {
+  const slow = { ...REALISTIC, stops: 2.5 };
+  assert.deepEqual(shownBy(slow, false), DRAWN);
+  assert.deepEqual(shownBy(slow, true), slow);
+  const bare = { ...DRAWN, names: false };
+  assert.deepEqual(shownBy(bare, false), bare);
 });
 
 test("a white card that faces the lamp of the body in focus reads one", () => {
