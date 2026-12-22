@@ -39,6 +39,7 @@ const HALVINGS = 44;
 const TURNS = 8;
 const LATEST = 20 * GIGAYEAR;
 const AFTER = 1e-12;
+const CALM = { wave: 0, spared: 1 };
 
 export interface Phase extends Life {
   seed: number;
@@ -127,6 +128,7 @@ interface Base {
   weight: number;
   from: number;
   wave: number;
+  spared: number;
 }
 
 type Reader = (age: number) => Link;
@@ -295,14 +297,53 @@ function compact(actor: Actor | null): actor is Actor & { left: Left } {
   return actor !== null && actor.left !== null && actor.left.ending !== "core";
 }
 
+function endOf(actor: Actor | null): number | null {
+  if (actor === null || actor.dim !== null || compact(actor)) {
+    return null;
+  }
+  return actor.clock.shift + wholeIn(actor.clock.seed, actor.clock.metals);
+}
+
 function detached(actors: [Actor, Actor | null], base: Base): Reader {
+  const ends = actors
+    .map(endOf)
+    .filter((end) => end !== null)
+    .filter((end) => end > base.from)
+    .sort((left, right) => left - right);
+  const sheds = [...new Set(ends)];
+  const bases = [base];
+  const baseAt = (age: number) => {
+    const passed = sheds.filter((end) => end <= age).length;
+    while (bases.length <= passed) {
+      const end = sheds[bases.length - 1];
+      const before = linkOf(actors, bases[bases.length - 1], end * (1 - AFTER));
+      bases.push(carriedFrom(before, actors, end));
+    }
+    return bases[passed];
+  };
   let last: { age: number; link: Link } | null = null;
   return (age) => {
     if (last === null || last.age !== age) {
-      last = { age, link: linkOf(actors, base, age) };
+      last = { age, link: linkOf(actors, baseAt(age), age) };
     }
     return last.link;
   };
+}
+
+function carriedFrom(before: Link, actors: [Actor, Actor | null], from: number): Base {
+  const { stars, orbit, stretch } = before;
+  const weight = stars.reduce((sum, star) => sum + (star?.mass ?? 0), 0);
+  const base = { orbit, stretch, weight, from, ...CALM };
+  const [first, second] = actors.map((actor) => actor && phaseOf(actor, from * (1 + AFTER)));
+  return first && second ? { ...base, spared: sparedBy([first, second], base) } : base;
+}
+
+function sparedBy([first, second]: [Phase, Phase], base: Base): number {
+  const near = (base.orbit * (1 - base.stretch) * base.weight) / (first.mass + second.mass);
+  const filled = (star: Phase, other: Phase) =>
+    star.ending === null ? star.swell / (lobeOf(star.mass / other.mass) * near) : 0;
+  const fill = Math.max(filled(first, second), filled(second, first));
+  return 1 - smooth(ROUNDING[0], ROUNDING[1], fill);
 }
 
 function linkOf(actors: [Actor, Actor | null], base: Base, age: number): Link {
@@ -313,9 +354,8 @@ function linkOf(actors: [Actor, Actor | null], base: Base, age: number): Link {
   const second = phaseOf(actors[1], age);
   const wide = base.weight / (first.mass + second.mass);
   const shares = [lobeOf(first.mass / second.mass), lobeOf(second.mass / first.mass)];
-  const near = base.orbit * (1 - base.stretch) * wide;
-  const fill = Math.max(first.swell / shares[0], second.swell / shares[1]) / near;
-  const stretch = base.stretch * (1 - smooth(ROUNDING[0], ROUNDING[1], fill));
+  const stretch =
+    base.spared > 0 ? (base.stretch * sparedBy([first, second], base)) / base.spared : 0;
   const even = (base.orbit * wide * (1 - Real.pow(base.stretch, 2))) / (1 - Real.pow(stretch, 2));
   const orbit =
     base.wave > 0
@@ -494,7 +534,13 @@ export function pairOf(
   const turns: Turn[] = [];
   const marks: number[] = [];
   const edges: number[] = [];
-  let base: Base = { orbit, stretch, weight: first.born + second.born, from: 0, wave: 0 };
+  let base: Base = {
+    orbit,
+    stretch,
+    weight: first.born + second.born,
+    from: 0,
+    ...CALM,
+  };
   let from = 0;
   let split = Number.POSITIVE_INFINITY;
   const live = (actor: Actor | null): actor is Actor =>
@@ -539,7 +585,13 @@ export function pairOf(
       };
       actors[seat] = { ...actor, extra: 0, wide: remnant.radius, bright: prior.peak, left };
       const weight = after.stars[0].mass + (after.stars[1]?.mass ?? 0);
-      base = { orbit: before.orbit / (2 * (1 - quick)), stretch, weight, from: age, wave: 0 };
+      base = {
+        orbit: before.orbit / (2 * (1 - quick)),
+        stretch,
+        weight,
+        from: age,
+        ...CALM,
+      };
       marks.push(age);
       return true;
     });
@@ -561,6 +613,7 @@ export function pairOf(
         acts.push((age) => {
           const phase = phaseOf(actor, age);
           actors[seat] = bared(actor, phase, phase.mass, age);
+          base = carriedFrom(read(age), [actors[0], actors[1]], age);
           marks.push(age);
           return true;
         });
@@ -682,7 +735,7 @@ export function pairOf(
             stretch: 0,
             weight: gave.mass + took.mass,
             from: until,
-            wave: 0,
+            ...CALM,
           };
           marks.push(age, until);
           from = until * (1 + AFTER);
@@ -703,7 +756,13 @@ export function pairOf(
         if (fits) {
           actors[seat] = bared(actor, donor, core, age);
           turns.push(turnOf("shed", seat, age, donor.mass, cover));
-          base = { orbit: close, stretch: 0, weight: core + taker.mass, from: age, wave: 0 };
+          base = {
+            orbit: close,
+            stretch: 0,
+            weight: core + taker.mass,
+            from: age,
+            ...CALM,
+          };
         } else {
           const sum = whole * (1 - MERGED_SHED);
           const gone = seat === 1 ? donor.mass : taker.mass;
@@ -775,15 +834,7 @@ export function pairOf(
     const pair: [Actor, Actor | null] = [actors[0], actors[1]];
     eras.push({ from, read: detached(pair, { ...base, from, wave: waveOf(pair) }) });
   }
-  for (const actor of actors) {
-    if (
-      actor !== null &&
-      actor.dim === null &&
-      (actor.left === null || actor.left.ending === "core")
-    ) {
-      marks.push(actor.clock.shift + wholeIn(actor.clock.seed, metals));
-    }
-  }
+  marks.push(...actors.map(endOf).filter((end) => end !== null));
   let last: { age: number; bond: Bond } | null = null;
   return {
     at(age) {

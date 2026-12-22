@@ -120,6 +120,74 @@ test("no mass appears: the two only pass it or lose it", () => {
   }
 });
 
+const quiet = [
+  [1.233, 0.478, 9.326, 0.549],
+  [1.5, 1.45, 14, 0.6],
+  [1.2, 1.2, 9, 0.5],
+  [3, 2.9, 20, 0.7],
+  [2, 0.1, 12, 0.6],
+  [30, 25, 60, 0.4],
+].map(([first, second, apart, stretch]) => ({
+  first,
+  second,
+  orbit: (apart * ASTRONOMICAL_UNIT) / SUN_RADIUS,
+  stretch,
+}));
+
+test("an orbit a swelling star rounded stays as round when the star sheds its envelope, and widens by the mass lost", () => {
+  let rounded = 0;
+  for (const { first, second, orbit, stretch } of quiet) {
+    const twins = pair(first, second, orbit, stretch);
+    const name = `${first} and ${second}`;
+    assert.equal(twins.turns.length, 0, name);
+    for (const suns of [first, second].filter((each) => each > 0.6)) {
+      const end = starLife(suns * SUN_MASS);
+      const before = twins.at(end * (1 - 1e-9));
+      const after = twins.at(end * (1 + 1e-9));
+      const lost = weigh(twins, end * (1 - 1e-9)) / weigh(twins, end * (1 + 1e-9));
+      assert.ok(lost > 1, name);
+      assert.ok(Math.abs(after.stretch - before.stretch) < 1e-4 * stretch, `${name}: ${suns}`);
+      assert.ok(Math.abs(after.orbit / before.orbit / lost - 1) < 1e-4, `${name}: ${suns}`);
+      rounded += before.stretch < 0.97 * stretch ? 1 : 0;
+    }
+  }
+  assert.ok(rounded >= 5, `${rounded} ends of stars that had rounded their orbit`);
+});
+
+test("the orbit of two stars that never touch only rounds, and its girth goes by their mass alone", () => {
+  for (const { first, second, orbit, stretch } of quiet) {
+    const twins = pair(first, second, orbit, stretch);
+    const last = 1.2 * Math.max(...[first, second].map((suns) => starLife(suns * SUN_MASS)));
+    const girthAt = (age: number) => {
+      const bond = twins.at(age);
+      return bond.orbit * (1 - bond.stretch ** 2) * weigh(twins, age);
+    };
+    const born = girthAt(0);
+    let before = stretch;
+    for (let step = 1; step <= 3000; step++) {
+      const age = (step / 3000) * Math.min(last, 19 * GIGAYEAR);
+      const bond = twins.at(age);
+      assert.ok(bond.stretch <= before * (1 + 1e-9), `${first} and ${second}: step ${step}`);
+      assert.ok(Math.abs(girthAt(age) / born - 1) < 1e-9, `${first} and ${second}: step ${step}`);
+      before = bond.stretch;
+    }
+  }
+});
+
+test("the orbit after a star has ended is the same whichever ages were read before", () => {
+  for (const { first, second, orbit, stretch } of quiet) {
+    const ends = [first, second].map((suns) => starLife(suns * SUN_MASS));
+    const ages = [1.001, 1.01, 1.3].flatMap((part) => ends.map((end) => part * end));
+    const walked = pair(first, second, orbit, stretch);
+    for (let step = 1; step <= 200; step++) {
+      walked.at((step / 200) * Math.max(...ages));
+    }
+    for (const age of ages) {
+      assert.deepEqual(pair(first, second, orbit, stretch).at(age), walked.at(age));
+    }
+  }
+});
+
 test("a light companion goes through the envelope of a wide giant and comes out near", () => {
   const twins = pair(1.5, 0.3, 150);
   const [shed] = twins.turns;
