@@ -25,3 +25,17 @@ Days of those of 21 to 75 Jupiters, each mass and each luck alike (computed here
 
 - Those of Upper Scorpius turn slower than the younger ones of σ Orionis. The authors lay no weight on it, as the shortest days may be missing there, and take its age as 5 to 12 million years.
 - With one middle day for every mass, 1.74 at a million years, one of 20 Jupiters would still turn in 0.16 days at a billion years and its slowest tenth in 0.84 (computed here), where every day measured in the field is under 0.42 (Bouvier and others 2014, their section 2.2).
+
+## Hot stars
+
+Mean speed of the equator in km/s over every luck (computed here), against Zorec and Royer (2012, their Table 7), by the share of the main sequence passed.
+
+| Suns | Share passed           | Measured           | Ours               |
+| ---- | ---------------------- | ------------------ | ------------------ |
+| 2    | 0.07, 0.33, 0.62, 0.90 | 147, 179, 188, 176 | 178, 178, 175, 155 |
+| 2.5  | 0.07, 0.36, 0.62, 0.90 | 182, 231, 195, 167 | 212, 210, 209, 187 |
+| 3    | 0.07, 0.29, 0.62, 0.90 | 249, 290, 229, 192 | 240, 239, 240, 214 |
+
+- The mean speeds measured go from the first age to the last to 1.20, 0.92 and 0.77 of what they were, by way of a rise of a sixth to a quarter in the first third. A star that turns as one body slows as it widens, so that rise is not made.
+- Of young stars, with a gravity over 10^4.15 cm/s² at the pole, 49, 49 and 84 in a hundred turn at under half their critical speed at 2 to 4, 4 to 8 and 8 to 15 Suns (computed here, masses drawn as stars are born), where Huang and others (2010, their section 5) find 37, 53 and 84. The first is high as the stars Zorec and Royer measure near 2 Suns are slower than those of Huang and others.
+- Of the same stars, 2.9 in a hundred turn at over nine tenths of it and 0.7 at under a tenth (computed here), where Huang and others find 1.3 and 6.

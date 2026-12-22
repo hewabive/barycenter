@@ -6,6 +6,7 @@ import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
 import { coverOf, rockBedOf } from "./pour.ts";
 import * as Real from "./real.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
+import { amid } from "./spans.ts";
 import { dawnShape, mainShape, type Shape, type Star, settlingOf, withinOf } from "./stars.ts";
 import {
   type Beneath,
@@ -144,6 +145,23 @@ const SPIN_COOL = 2.85;
 const SPIN_DOWN = [5.9, 15.4, 0.1, 4.4];
 const SPIN_FAST = [0.12, 1.5, 0.1];
 const SPIN_SLOW = [1, 0.25, 0.383];
+const HOT_FROM = [1.7, 2];
+const HOT_SPEEDS = [
+  {
+    suns: 1.8,
+    tenths: [0.176, 0.281, 0.331, 0.371, 0.408, 0.444, 0.481, 0.523, 0.573, 0.646, 0.874],
+  },
+  {
+    suns: 2.1,
+    tenths: [0.17, 0.284, 0.339, 0.383, 0.423, 0.463, 0.504, 0.55, 0.605, 0.685, 0.935],
+  },
+  {
+    suns: 3,
+    tenths: [0.045, 0.283, 0.381, 0.454, 0.516, 0.573, 0.628, 0.683, 0.742, 0.809, 0.911],
+  },
+  { suns: 5.7, tenths: [0.01, 0.146, 0.248, 0.332, 0.407, 0.478, 0.548, 0.621, 0.7, 0.796, 0.955] },
+  { suns: 9, tenths: [0.004, 0.055, 0.11, 0.166, 0.222, 0.28, 0.339, 0.402, 0.469, 0.546, 0.656] },
+];
 const SPIN_YOUNGEST = 1e4 * YEAR;
 const SPIN_OLDEST = 1e11 * YEAR;
 const SPIN_ROUNDS = 48;
@@ -1036,7 +1054,7 @@ function fittedDay(
   const taken = gains.filter((gain) => gain.at <= age);
   const aged = brakedFor(born, heat, luck, taken, age, metals);
   if (age < dawn) {
-    const steady = starDay(born, heat, aged, luck);
+    const steady = starDay(born, heat, aged, luck, metals);
     return (steady * life.radius) / mainIn(born, metals, age).radius;
   }
   const now = starHeat(life.glow, life.radius);
@@ -1208,7 +1226,7 @@ function freeDay(
     return inertiaOf(born, metals, at, { ...seen, mass: whole }) * fastestOf(whole, seen.radius);
   };
   let held = Math.min(
-    (2 * Math.PI * settled * whole) / floorDay(luck),
+    (2 * Math.PI * settled * whole) / settledDay(born, metals, luck),
     first * Real.pow(whole, 1.5),
   );
   let from = dawn;
@@ -1229,7 +1247,7 @@ function freeDay(
   pass(age);
   const day = (2 * Math.PI * inertiaOf(born, metals, age, { ...life, mass: whole })) / held;
   const bared = Math.max(0, Math.min(1, (1 - life.mass / born) / BARED_SHARE));
-  return bared > 0 ? day * Real.pow(floorDay(luck) / day, bared) : day;
+  return bared > 0 ? day * Real.pow(settledDay(born, metals, luck) / day, bared) : day;
 }
 
 export function turnover(heat: number): number {
@@ -1282,16 +1300,40 @@ export function rossbyOf(mass: number, heat: number, age: number): number {
   return left * Real.pow(slow / left, smooth(0, 1, (age / down - 1) / span));
 }
 
-export function starDay(mass: number, heat: number, age: number, luck: number): number {
-  return Math.max(brakedDay(mass, heat, age, luck), floorDay(luck));
+export function starDay(mass: number, heat: number, age: number, luck: number, metals = 0): number {
+  return Math.max(brakedDay(mass, heat, age, luck), settledDay(mass, metals, luck));
 }
 
 function brakedDay(mass: number, heat: number, age: number, luck: number): number {
   return rossbyOf(mass, heat, age) * turnover(heat) * (0.75 + 0.5 * luck);
 }
 
-function floorDay(luck: number): number {
-  return DAY * (0.4 + 1.1 * luck);
+function hotSpeed(suns: number, luck: number): number {
+  const place = 10 * (1 - luck);
+  const tenth = Math.min(9, Math.floor(place));
+  const speeds = HOT_SPEEDS.map(({ tenths }) =>
+    amid(tenths[tenth], tenths[tenth + 1], place - tenth),
+  );
+  const next = HOT_SPEEDS.findIndex((group) => suns <= group.suns);
+  if (next <= 0) {
+    return speeds[next < 0 ? speeds.length - 1 : 0];
+  }
+  const [light, heavy] = [HOT_SPEEDS[next - 1].suns, HOT_SPEEDS[next].suns];
+  return amid(speeds[next - 1], speeds[next], Real.log(suns / light) / Real.log(heavy / light));
+}
+
+function settledDay(born: number, metals: number, luck: number): number {
+  const suns = born / SUN_MASS;
+  const [from, to] = HOT_FROM;
+  const plain = DAY * (0.4 + 1.1 * luck);
+  if (suns <= from) {
+    return plain;
+  }
+  const speed = hotSpeed(suns, luck);
+  const { radius } = mainIn(born, metals, settledIn(born, metals).dawn);
+  const turning = (speed * (3 - Real.pow(speed, 2))) / 2;
+  const seen = (2 * Math.PI) / (turning * fastestOf(born, radius));
+  return blended(plain, seen, (suns - from) / (to - from));
 }
 
 function slowedBy(mass: number, pace: number): number {
@@ -1366,7 +1408,7 @@ function brakedFor(
     const dwarf = { mass: born, ...mainIn(born, metals, gain.at) };
     const turning =
       turningAt({ ...dwarf, age: gain.at, metals }) * born * Real.pow(dwarf.radius, 2);
-    const day = starDay(born, heat, clock, luck);
+    const day = starDay(born, heat, clock, luck, metals);
     const shortest = (2 * Math.PI) / fastestOf(born, dwarf.radius);
     const spun = Math.max(shortest, spunUp(day, gain.spin, turning));
     const youth = youthOf(born, heat, spun, luck);

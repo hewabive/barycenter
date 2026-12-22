@@ -73,6 +73,7 @@ const DIPOLE_MEAN = 1.38;
 const SHELL = [257 * GAUSS, 0.06, 1.4];
 const SHELL_MEAN = [61, 0.7, 2900 * GAUSS];
 const SHELL_LEAST = 1e-7;
+const SHELL_WARMEST = 7000;
 const YOUNG = [1500 * GAUSS, 100 * GAUSS, 0.4];
 const YOUNG_LEAN = [10, 10, 50];
 const FOSSIL_MASS = [1.5, 3.8];
@@ -219,7 +220,10 @@ function starField(physics: Physics): Field | null {
   }
   const swirl = physics.day / stirringOf(physics);
   const [full, from, fall] = SHELL;
-  const stirred = (full * Math.min(1, Real.pow(swirl / from, -fall))) / DIPOLE_MEAN;
+  const stirred =
+    physics.heat > SHELL_WARMEST
+      ? 0
+      : (full * Math.min(1, Real.pow(swirl / from, -fall))) / DIPOLE_MEAN;
   const young =
     physics.age < starDawn(physics.mass) &&
     physics.radius > mainIn(physics.mass, physics.metals ?? 0, physics.age).radius;

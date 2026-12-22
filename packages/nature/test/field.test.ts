@@ -182,6 +182,10 @@ test("a hot star has a field one time in fourteen, kept from its birth, and a co
   const kept = hot.flatMap((field) => (field === null ? [] : [field]));
   assert.ok(between(kept.length / hot.length, 0.05, 0.1), `share ${kept.length / hot.length}`);
   assert.ok(kept.every(({ source }) => source === "frozen"));
+  const swift = draws.map((vigor) =>
+    fieldOf({ ...star(3, 0.1 * GIGAYEAR, vigor), day: 0.4 * DAY }, null),
+  );
+  assert.deepEqual(swift, hot, "no more often, nor stronger, where it turns fast");
   const poles = kept.map(({ surface }) => 2 * surface).sort((left, right) => left - right);
   assert.ok(poles[0] >= 330 * GAUSS && poles[poles.length - 1] <= 18100 * GAUSS);
   assert.ok(between(poles[poles.length >> 1], 1500 * GAUSS, 4000 * GAUSS), `median ${poles[0]}`);

@@ -330,6 +330,77 @@ test("brown dwarfs turn as those of 4 and 8 million years and those of the field
   }
 });
 
+const equatorOf = (share: number) => 2 * Math.sin(Math.asin(Math.min(1, share)) / 3);
+
+test("young stars of 2 to 15 Suns turn at the shares of their critical speed measured by mass", () => {
+  const groups: [from: number, to: number, measured: number][] = [
+    [2, 4, 0.37],
+    [4, 8, 0.53],
+    [8, 15, 0.84],
+  ];
+  const [masses, parts, lucks] = [8, 10, 20];
+  for (const [from, to, measured] of groups) {
+    let [slow, all] = [0, 0];
+    for (let step = 0; step < masses * parts * lucks; step++) {
+      const suns = from * (to / from) ** (((step % masses) + 0.5) / masses);
+      const part = ((Math.floor(step / masses) % parts) + 0.5) / parts;
+      const luck = (Math.floor(step / masses / parts) + 0.5) / lucks;
+      const { main, dawn } = settledIn(suns * SUN_MASS, 0);
+      const { life, share } = paceAt(suns, 0, Math.max(dawn, part * main), luck);
+      if ((100 * GRAVITY * life.mass) / life.radius ** 2 > 10 ** 4.15) {
+        const weight = suns ** -3.85;
+        all += weight;
+        slow += equatorOf(share) < 0.5 ? weight : 0;
+      }
+    }
+    assert.ok(Math.abs(slow / all - measured) < 0.15, `${from} to ${to}: ${slow / all}`);
+  }
+});
+
+test("stars of 2 to 3 Suns turn at the mean speeds measured along the main sequence", () => {
+  const measured: [suns: number, rows: [part: number, speed: number][]][] = [
+    [
+      2,
+      [
+        [0.07, 147],
+        [0.33, 179],
+        [0.62, 188],
+        [0.9, 176],
+      ],
+    ],
+    [
+      2.5,
+      [
+        [0.07, 182],
+        [0.36, 231],
+        [0.62, 195],
+        [0.9, 167],
+      ],
+    ],
+    [
+      3,
+      [
+        [0.07, 249],
+        [0.29, 290],
+        [0.62, 229],
+        [0.9, 192],
+      ],
+    ],
+  ];
+  for (const [suns, rows] of measured) {
+    const { main } = settledIn(suns * SUN_MASS, 0);
+    for (const [part, speed] of rows) {
+      let own = 0;
+      for (let luck = 0.0125; luck < 1; luck += 0.025) {
+        const { life, day, share } = paceAt(suns, 0, part * main, luck);
+        const wide = life.radius / (1 - equatorOf(share) ** 2 / 3);
+        own += (0.025 * 2 * Math.PI * wide) / day / 1000;
+      }
+      assert.ok(near(own, speed, 0.25), `${suns} at ${part}: ${own} for ${speed}`);
+    }
+  }
+});
+
 test("the table of tracks is in order and every star of a made system can be read from it", () => {
   const { stars, embers } = STAR_TRACKS;
   const rising = (keys: number[]) =>
