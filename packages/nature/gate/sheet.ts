@@ -23,7 +23,7 @@ const TOLD_MOST = 20;
 
 const SAYS: Record<string, string> = {
   measured:
-    "Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the mass, star, age and light its papers give, held to its star, with the seed of the gate and the share of its mass in water after its name, read at that age. Its water is not known, so a planet measured bare is bare from at least one of these waters: each row that meets the bound carries it, and the others are guards held at the air they give.",
+    "Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the mass, star, age and light its papers give, held to its star, with the seed of the gate and the share of its mass in water after its name, read at that age. Its water is not known, so a planet measured bare is bare from at least one of these waters: each row that meets the bound carries it, and the others are guards held at the air they give. Nor is the luck of its star, that of its first day: the rows `LTT 1445Ab fast` lay the same planet round a star of luck 0.25, where the others have the middle star.",
   solar:
     "The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 billion years under the light of their own orbit: an Earth of 4.12 oceans and no life, Mars with the oceans after its name, Mercury and the Moon with the share of their mass in water after theirs, Ganymede under the light of the Earth and under its own, Europa and Titan.",
   venus:

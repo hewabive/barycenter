@@ -11,7 +11,6 @@ import {
   SUN_HEAT,
   SUN_MASS,
   SUN_RADIUS,
-  spunDown,
   starStages,
   starTurn,
   turnover,
@@ -152,24 +151,33 @@ test("the middle star of each span of mass sends the X-rays its day gives, in th
   }
 });
 
-test("a red dwarf stirred all through stays fast and saturated until it spins down as Pass and others (2024) find", () => {
-  const day = (suns: number, age: number) => {
+test("a red dwarf stirred all through sends its full X-rays for billions of years, as long as Pass and others (2024) find within 1.75 times, and little after", () => {
+  const at = (suns: number, age: number, freed: number) => {
     const born = suns * SUN_MASS;
     const time = age * GIGAYEAR;
-    return starTurn(born, time, lifeOf(born, time), 0.5) / DAY;
+    const own = lifeOf(born, time);
+    const day = starTurn(born, time, own, 0.5, [], undefined, 0, freed * 1e6 * YEAR);
+    const { xray, hard } = glareAt(born, time, 0.5, day);
+    return { days: day / DAY, share: xray / own.glow, hard: hard / own.glow };
   };
-  assert.ok(day(0.25, 0.6) < 2.1, `${day(0.25, 0.6)} days at 600 million years`);
-  assert.ok(day(0.25, 1.5) > 2 && day(0.25, 1.5) < 10, `${day(0.25, 1.5)} days at 1.5 billion`);
-  for (const suns of [0.1, 0.2, 0.3]) {
-    const down = spunDown(suns * SUN_MASS) / GIGAYEAR;
-    assert.ok(within(down, 5.9 - 15.4 * Math.max(suns, 0.1), 1.001));
-    const before = glareAt(suns * SUN_MASS, 0.9 * down * GIGAYEAR, 0.5, null);
-    const after = glareAt(suns * SUN_MASS, 1.3 * down * GIGAYEAR, 0.5, null);
-    const glow = (age: number) => lifeOf(suns * SUN_MASS, age * down * GIGAYEAR).glow;
-    assert.ok(within(before.xray / glow(0.9), 10 ** -3.13, 1.001), `${suns} Suns before`);
-    const fall = Math.log10(before.hard / glow(0.9) / (after.hard / glow(1.3)));
+  for (const [suns, freed] of [
+    [0.1, 0.23],
+    [0.15, 0.53],
+    [0.2, 1.1],
+    [0.25, 1.22],
+    [0.3, 1.49],
+  ]) {
+    let [low, high] = [0.05, 13];
+    for (let halving = 0; halving < 30; halving++) {
+      const age = Math.sqrt(low * high);
+      [low, high] = at(suns, age, freed).share > 0.99 * 10 ** -3.13 ? [age, high] : [low, age];
+    }
+    assert.ok(within(low, 5.9 - 15.4 * suns, 1.75), `${suns} Suns are quiet from ${low}`);
+    const [before, after] = [0.9, 2].map((times) => at(suns, times * low, freed));
+    assert.ok(within(before.share, 10 ** -3.13, 1.001), `${suns} Suns before`);
+    const fall = Math.log10(before.hard / after.hard);
     assert.ok(fall > 1 && fall < 3, `${suns} Suns: the hard light falls ${fall} decades`);
-    assert.ok(day(suns, 1.3 * down) > 30, `${suns} Suns turn in ${day(suns, 1.3 * down)} days`);
+    assert.ok(before.days < 21 && after.days > 30, `${suns}: ${before.days}, ${after.days} days`);
   }
 });
 

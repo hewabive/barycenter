@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { letGoOf, startOf, stirringOf, WALKED } from "../src/braking.ts";
+import { CORED, letGoOf, startOf, stirringOf, WALKED } from "../src/braking.ts";
 import {
   DAY,
   fastestOf,
@@ -228,6 +228,61 @@ test("slow, middle and fast starters turn as the 5, 50 and 95 percent of cluster
   assert.deepEqual(missesOf(arms.flat(), 1.5), SPREAD_MISSES);
 });
 
+const LIGHT_DISKS = [
+  [0.1, 0.23],
+  [0.15, 0.53],
+  [0.2, 1.1],
+  [0.25, 1.22],
+  [0.3, 1.49],
+];
+
+const LIGHT_SPREADS: [age: number, slow: number, middle: number, fast: number][] = [
+  [2, 16.8, 7, 0.78],
+  [40, 2.2, 0.88, 0.28],
+  [150, 2.2, 0.65, 0.28],
+  [551, 15.4, 3.8, 0.55],
+  [651, 22.7, 1.6, 0.3],
+];
+
+const LIGHT_MISSES = [
+  "slow at 2",
+  "slow at 551",
+  "slow at 651",
+  "middle at 2",
+  "middle at 551",
+  "middle at 651",
+  "fast at 40",
+  "fast at 150",
+  "fast at 551",
+];
+
+test("red dwarfs of a quarter of a Sun turn as the 5, 50 and 95 percent of clusters do, but for the misses named", () => {
+  const freed = 1.22 * MEGAYEAR;
+  const gaps = [SLOW, MIDDLE, FAST].flatMap((luck, arm) =>
+    LIGHT_SPREADS.map(([age, ...days]) => ({
+      label: `${["slow", "middle", "fast"][arm]} at ${age}`,
+      gap: Math.log(dayOf(0.25, age, luck, [], freed) / days[arm]),
+    })),
+  );
+  const wide = rootMean(gaps.map(({ gap }) => gap));
+  assert.ok(wide < Math.log(2), `${Math.exp(wide)} times`);
+  assert.deepEqual(missesOf(gaps, 1.5), LIGHT_MISSES);
+});
+
+test("a red dwarf stirred all through turns slower from four billion years on than one with a core, as Lu and others (2024) find", () => {
+  for (const [suns, freed] of LIGHT_DISKS.filter(([suns]) => suns >= 0.2)) {
+    for (const [age, days] of [
+      [4000, 85],
+      [6000, 100],
+      [10000, 120],
+    ]) {
+      const own = dayOf(suns, age, MIDDLE, [], freed * MEGAYEAR);
+      assert.ok(Math.abs(Math.log(own / days)) < Math.log(1.35), `${suns} at ${age}: ${own} days`);
+      assert.ok(own > 1.5 * dayOf(0.4, age, MIDDLE, [], 1.89 * MEGAYEAR), `${suns} at ${age}`);
+    }
+  }
+});
+
 test("slow, middle and fast stars turn as the clusters of each age do, but for the misses named", async (t) => {
   const sun = (2 * Math.PI) / 2.87e-6 / DAY;
   const arms: [name: string, luck: number, column: 2 | 3 | 4][] = [
@@ -283,7 +338,7 @@ test("a star keeps its first day while its disk lasts and lets go of it without 
         assert.equal(held, Math.max(first, least), `${suns} Suns, ${luck} at ${age}`);
       }
     }
-    for (const suns of [0.4, 0.7, 1, 1.25]) {
+    for (const suns of [0.1, 0.3, 0.4, 0.7, 1, 1.25]) {
       const [before, after] = [5, 5.001].map((age) => dayOf(suns, age, luck, [], freed));
       assert.ok(Math.abs(after / before - 1) < 2e-3, `${suns} Suns, ${luck}: ${after / before}`);
     }
@@ -313,7 +368,7 @@ test("a day read is the same whatever ages were read before it", () => {
 });
 
 test("no star walks past the turning at which it holds together, and one that takes spin brakes back", () => {
-  for (const suns of [0.4, 0.8, 1.2]) {
+  for (const suns of [0.1, 0.4, 0.8, 1.2]) {
     for (const luck of [0.999, MIDDLE, 0.001]) {
       for (const age of [1, 10, 30, 100, 1000]) {
         const { mass, radius } = lifeOf(suns * SUN_MASS, age * MEGAYEAR);
@@ -343,8 +398,8 @@ test("a star not yet settled takes longer to stir than its temperature tells, an
   assert.equal(at(20, 0.05), 1);
 });
 
-test("the walk gives way to the fits at both ends of its masses without a jump", () => {
-  for (const edge of WALKED) {
+test("the walk gives way to the fits over a Sun, and to the wind of a star stirred all through under one, without a jump", () => {
+  for (const edge of [...CORED, ...WALKED]) {
     for (const age of [50, 600, 3000]) {
       const [under, over] = [edge - 1e-5, edge + 1e-5].map((suns) => dayOf(suns, age));
       assert.ok(Math.abs(over / under - 1) < 0.01, `${edge} Suns at ${age}: ${over / under}`);

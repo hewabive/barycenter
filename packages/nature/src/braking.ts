@@ -21,7 +21,11 @@ const SUN_PACE = 2.67e-6;
 const STARTS = { swift: 0.82, middle: 4.76, slow: 13.4, deviate: 1.645 };
 const LUCK_LEAST = 1e-6;
 const LET_GO = { time: 13.5, power: -0.5, most: 15 };
-export const WALKED = [0.35, 0.4, 1.25, 1.35];
+export const WALKED = [1.25, 1.35];
+export const CORED = [0.35, 0.4];
+const CORELESS = 2.25;
+const STIRRED_TURNS = [2.33, 1.5, 0.31, 0.5];
+const STIRRED_LEAST = 0.08;
 const GRIP = { scale: 11, reach: 1.3, fleeing: 0.0506, power: 0.2177 };
 const DIPOLE = { field: 1.35, fall: 1.32 };
 const LOSS = { rate: 1.4e-14, wide: 2, heavy: 0.649, fall: 1.76 };
@@ -79,9 +83,14 @@ export function letGoOf(luck: number): number {
 }
 
 export function walkedShare(mass: number): number {
-  const suns = mass / SUN_MASS;
-  const [from, full, last, past] = WALKED;
-  return smooth(from, full, suns) * (1 - smooth(last, past, suns));
+  const [last, past] = WALKED;
+  return 1 - smooth(last, past, mass / SUN_MASS);
+}
+
+export function stirredTurn(mass: number): number {
+  const [base, slope, bend, most] = STIRRED_TURNS;
+  const suns = Math.max(STIRRED_LEAST, mass / SUN_MASS);
+  return suns > most ? 0 : DAY * Real.pow(10, base - slope * suns + bend * Real.pow(suns, 2));
 }
 
 function layerOf(wrap: number, floor: number): { turning: number; crossing: number } {
@@ -127,9 +136,15 @@ function layerOf(wrap: number, floor: number): { turning: number; crossing: numb
   return pass(Real.exp(loose), true);
 }
 
+interface Wind {
+  turn: number;
+  more: number;
+}
+
 interface Course {
   main: number;
   stirring: number;
+  wind: Wind;
   frame: (index: number) => Frame;
   indexOf: (at: number) => number;
 }
@@ -170,7 +185,7 @@ function courseFor(born: number, metals: number): Course {
     };
   };
   const settled = insideAt(dawn);
-  const [, , last] = WALKED;
+  const [last] = WALKED;
   const stirring =
     suns > last
       ? courseOf(last * SUN_MASS, metals).stirring
@@ -203,6 +218,11 @@ function courseFor(born: number, metals: number): Course {
       escape: (Real.pow(fleeing * 100, 2) * 2 * GRAVITY * born) / radius,
     };
   };
+  const [from, to] = CORED;
+  const wind = {
+    turn: stirredTurn(born),
+    more: CORELESS + (1 - CORELESS) * smooth(from, to, suns),
+  };
   const { early, coarse, fine, share } = PACES;
   const times = [FIRST * YEAR];
   const timeOf = (index: number) => {
@@ -217,6 +237,7 @@ function courseFor(born: number, metals: number): Course {
   return {
     main,
     stirring,
+    wind,
     frame: (index) => {
       for (let next = frames.length; next <= index; next++) {
         frames.push(madeAt(timeOf(next)));
@@ -257,11 +278,11 @@ function framedAt(from: Frame, to: Frame, at: number): Frame {
   };
 }
 
-function dragOf(frame: Frame, pace: number): number {
+function dragOf(frame: Frame, { turn, more }: Wind, pace: number): number {
   const { fall } = DIPOLE;
   const { power } = GRIP;
   const { from, scale, limit, rise, steep } = QUICK;
-  const own = (2 * Math.PI) / (pace * frame.turnover);
+  const own = (2 * Math.PI) / (pace * Math.max(frame.turnover, turn));
   const sunny = (2 * Math.PI) / (SUN_PACE * turnover(SUN_HEAT));
   const rossby = Math.max(FULL_ROSSBY, own / sunny);
   if (rossby > 1) {
@@ -275,7 +296,8 @@ function dragOf(frame: Frame, pace: number): number {
         Real.pow(limit - Math.min(near, 1), QUICK.fall) *
         Real.exp(rise * Real.pow(near, steep));
   return (
-    (frame.grip *
+    ((rossby > FULL_ROSSBY ? more : 1) *
+      frame.grip *
       Real.pow(rossby, -4 * power * fall - (1 - 2 * power) * LOSS.fall) *
       Real.pow(flung, 1 - 2 * power)) /
     Real.pow(frame.escape + Real.pow(100 * frame.radius * pace, 2), power)
@@ -307,7 +329,7 @@ function walkFor(born: number, metals: number, start: number, freed: number, gai
     const held = until <= freed;
     const growth = to.at > from.at ? (to.inner - from.inner) / (to.at - from.at) : 0;
     const slopesAt = (frame: Frame, shell: number, core: number) => {
-      const drag = held ? 0 : dragOf(frame, shell);
+      const drag = held ? 0 : dragOf(frame, course.wind, shell);
       if (!frame.split) {
         return { shell: -drag * shell, core: 0, rate: drag / (frame.shell + frame.core) };
       }

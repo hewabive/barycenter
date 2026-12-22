@@ -9,8 +9,41 @@ Tests: `packages/nature/test/stars.test.ts`.
 
 ## Red dwarfs
 
-- One of 0.1 Suns turns in 1.7 days at a hundred million years, as Rebull and others (2016) find those of the Pleiades turning fast, in a day at a billion, and in 7.7 days at four, 78 at five and 121 at twelve. One of 0.2 Suns turns in 4.6 days at two billion years, 35 at three and 86 at five (computed here).
+Slow, middle and fast are the lucks 0.95, 0.5 and 0.05, let go by their disks at the middle life of the made ones at their mass ([star-braking](../star-braking.md)). Ours are computed here.
+
+Days at a quarter of a Sun, against the 95, 50 and 5 percent of clusters (Johnstone and others 2021a).
+
+| Million years | Measured           | Ours            |
+| ------------- | ------------------ | --------------- |
+| 2             | 16.8, 7.0 and 0.78 | 10.7, 3.7, 0.62 |
+| 40            | 2.2, 0.88 and 0.28 | 3.1, 0.97, 0.15 |
+| 150           | 2.2, 0.65 and 0.28 | 2.6, 0.78, 0.11 |
+| 551           | 15.4, 3.8 and 0.55 | 6.6, 1.9, 0.17  |
+| 651           | 22.7, 1.6 and 0.30 | 8.8, 2.5, 0.21  |
+
+- At the age of Praesepe the middle star turns in 1.4 and 4.6 days at 0.2 and 0.3 Suns, where Pass and others (2022, read off their Figure 5) find about 0.7 and 2.
+- Full X-rays of the middle star end at 5.0, 3.0, 1.8, 1.2 and 0.9 billion years at 0.1, 0.15, 0.2, 0.25 and 0.3 Suns, where Pass and others (2024, their equation 2) give 4.4, 3.6, 2.8, 2.1 and 1.3. A full torque 0.65 times as strong would give 8.6, 5.1, 2.9, 2.1 and 1.5 and turn the middle star of a quarter of a Sun at 551 million years in a fifth of its day.
+- With ages spread evenly over eight billion years, 31 in a hundred of 0.1 to 0.25 Suns turn in under 10 days, 36 in 10 to 70 and 33 slower. Newton and others (2016, their table 5) find 74, 11 and 28 stars there, fewer of the slow ones being seen to turn.
 - Medina and others (2022, read from the abstract and in part) find a mean age of 2.0 billion years for those of 0.1 to 0.3 Suns that turn in under 10 days, 5.6 for those of 10 to 90 and 12.9 for those slower.
+
+Three old stars, day and X-rays over all their light in powers of ten.
+
+| Star             | Suns  | Billion years | Measured               | Slow     | Middle   | Fast      |
+| ---------------- | ----- | ------------- | ---------------------- | -------- | -------- | --------- |
+| Proxima          | 0.123 | 4.8 ± 1       | 83 days, −3.8          | 61, −4.4 | 41, −3.9 | 5.7, −3.1 |
+| TRAPPIST-1       | 0.09  | 7.6 ± 2.2     | 3.3 days, −3.7 to −3.4 | 93, −4.8 | 75, −4.5 | 59, −4.2  |
+| the same, at 5.4 |       |               |                        | 67, −4.4 | 38, −3.7 | 9.2, −3.1 |
+| Teegarden's Star | 0.09  | about 10      | 100 days               | 112      | 98       | 87        |
+
+- Proxima is as Ribas and others (2016) give it. The other two are as Pass and others (2025, their section 2.2) give them, with the X-rays of TRAPPIST-1 from Bolmont and others (2017). The mass of Teegarden's Star is taken as that of TRAPPIST-1 (unchecked), at 9.8 billion years.
+- Pass and others (2025) name a likely cause for TRAPPIST-1: the air of so cool a star is too neutral for the field to hold it well, so its wind brakes it less. It is not made here, as no work held gives its size.
+
+What the middle star does to a planet: LTT 1445 A b, measured bare, around 0.257 Suns at 4 billion years, with 0.0001 to 0.02 of its mass in water (computed here).
+
+- The gate tells its star no disk, so the middle one is let go at 5.6 million years and its full X-rays end at 0.87 billion, where Pass and others (2024) give 1.9. The planet keeps 8.0, 3.9 and 4.4 bar at 0.005, 0.01 and 0.02 of water and is bare at less.
+- It is bare at every water once the full X-rays last 1.2 billion years: around the middle star let go at 1.2 million years, as the made ones are, and around one of luck 0.25 told no disk. Let go at 3 million years the middle star leaves it air again.
+- So the gate holds those three rows by guards at what the model meets, and the published 0.1 bar of air and 6·10^-4 of carbon dioxide (Ih and others 2026) at every water around a star of luck 0.25. Whoever mends the middle star takes the guards out.
+- Its measured day of about 90 (Ih and others 2026, their appendix B) gives no luck, since its age is not measured: they only take it as over about 1 billion years. The walk reaches that day at 6.7, 6.0, 5.6 and 5.0 billion for the lucks 0.05, 0.25, 0.5 and 0.95. The X-rays of the star were not read.
 
 ## Brown dwarfs
 

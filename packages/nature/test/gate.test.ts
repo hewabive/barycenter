@@ -146,7 +146,7 @@ test("a published bound on a water not known stands on at least one row that mee
   }
   for (const [rock, sources] of rocks) {
     assert.ok(
-      sources.length === 0 || sources.some((source) => source !== BARE_GUARD),
+      sources.length === 0 || sources.some((source) => !source.startsWith(BARE_GUARD)),
       `${rock} claims its bare air from no water`,
     );
   }

@@ -9,7 +9,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [star-shares](star-shares.md): names of stars, the shares of stages met
 - [star-inside](star-inside.md): tracks of cores, shells and inertia
 - [star-day](star-day.md): its day, by age, heat and planets taken; [evidence](evidence/star-day.md)
-- [star-braking](star-braking.md): a star's first day, disk, wind and core from 0.35 to 1.35 Suns
+- [star-braking](star-braking.md): a star's first day, disk, wind and core up to 1.35 Suns
 - [star-field](star-field.md): its field, wind, ultraviolet light and flares
 - [star-tides](star-tides.md): planets drawn in, what a star takes and loses
 - [growth](growth.md): when a body is whole, what a young system leaves out

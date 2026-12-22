@@ -1,4 +1,4 @@
-import { type Stirred, stirringOf } from "./braking.ts";
+import { type Stirred, stirredTurn, stirringOf } from "./braking.ts";
 import { lifeIn, mainIn, spanIn } from "./metals.ts";
 import {
   DAY,
@@ -28,8 +28,6 @@ const SUN_TURNS = 14.45;
 const XRAY = [Real.pow(10, -3.13), (0.13 * SUN_TURNS * DAY) / turnover(SUN_HEAT), 2.7];
 const XRAY_SETTLING = 1e-7;
 const ACCRETING = Real.pow(10, -0.43);
-const STIRRED_TURNS = [2.33, 1.5, 0.31, 0.5];
-const STIRRED_LEAST = 0.08;
 const EUV_NEAR = [2.04, 0.681];
 const EUV_FAR = [-0.341, 0.92];
 const FLUX_UNIT = 1e-3;
@@ -74,12 +72,6 @@ function coronaShare(rossby: number, fed: boolean): number {
 
 function settlingShare(born: number, time: number): number {
   return time < starDawn(Math.max(born, STAR_LEAST)) ? XRAY_SETTLING : 0;
-}
-
-export function stirredTurn(mass: number): number {
-  const [base, slope, bend, most] = STIRRED_TURNS;
-  const suns = Math.max(STIRRED_LEAST, mass / SUN_MASS);
-  return suns > most ? 0 : DAY * Real.pow(10, base - slope * suns + bend * Real.pow(suns, 2));
 }
 
 export function activeRossby(star: Stirred, day: number): number {

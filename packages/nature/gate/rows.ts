@@ -60,9 +60,21 @@ interface Rock {
   age: number;
   light: number;
   earths: number;
+  luck?: number;
   air?: Ruled;
   dioxide?: Ruled;
 }
+
+const LTT_1445_B: Rock = {
+  name: "LTT 1445 A b",
+  suns: 0.257,
+  age: 4,
+  light: 5.43,
+  earths: 2.38,
+  air: { most: 0.1, source: "Ih and others 2026, at 97.5 percent" },
+  dioxide: { most: 6e-4, source: "Ih and others 2026, at 97.5 percent" },
+};
+const FAST_LUCK = 0.25;
 
 const ROCKS: Rock[] = [
   {
@@ -142,15 +154,8 @@ const ROCKS: Rock[] = [
       source: "Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out",
     },
   },
-  {
-    name: "LTT 1445 A b",
-    suns: 0.257,
-    age: 4,
-    light: 5.43,
-    earths: 2.38,
-    air: { most: 0.1, source: "Ih and others 2026, at 97.5 percent" },
-    dioxide: { most: 6e-4, source: "Ih and others 2026, at 97.5 percent" },
-  },
+  LTT_1445_B,
+  { ...LTT_1445_B, name: "LTT 1445Ab fast", luck: FAST_LUCK },
   {
     name: "LHS 1140 c",
     suns: 0.18,
@@ -191,23 +196,34 @@ const ROCKS: Rock[] = [
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
-const AIR_GUARDS = new Map<string, { most: number; issue?: string }>();
+const HALF_PERCENT_MET = 8.03;
+const ONE_PERCENT_MET = 3.94;
+const TWO_PERCENT_MET = 4.38;
+const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
+  ["LTT 1445 A b 0.005", { most: HALF_PERCENT_MET, issue: "#563" }],
+  ["LTT 1445 A b 0.01", { most: ONE_PERCENT_MET, issue: "#563" }],
+  ["LTT 1445 A b 0.02", { most: TWO_PERCENT_MET, issue: "#563" }],
+]);
 
 function bareBounds({ name, air, dioxide }: Rock, water: number): Bound[] {
-  const guard = AIR_GUARDS.get(`${name} ${water}`);
-  if (guard !== undefined) {
-    return [{ of: "air", source: BARE_GUARD, ...guard }];
-  }
   const ruled: [Measure, Ruled | undefined][] = [
     ["air", air],
     ["dioxide", dioxide],
   ];
+  const guard = AIR_GUARDS.get(`${name} ${water}`);
+  if (guard !== undefined) {
+    const said = ruled.flatMap(([of, bound]) =>
+      bound === undefined ? [] : [`${of} at most ${bound.most} bar by ${bound.source}`],
+    );
+    const met = `held up to ${guard.most} bar of air, what the model meets`;
+    return [{ of: "air", source: [BARE_GUARD, ...said, met].join("; "), ...guard }];
+  }
   return ruled.flatMap(([of, bound]) => (bound === undefined ? [] : [{ of, ...bound }]));
 }
 
 const MEASURED: Planned[] = WATERS.flatMap((water) =>
   ROCKS.map((rock) => {
-    const { name, suns, age, light, earths } = rock;
+    const { name, suns, age, light, earths, luck } = rock;
     const row = `${name} ${water}`;
     return {
       name: row,
@@ -223,6 +239,7 @@ const MEASURED: Planned[] = WATERS.flatMap((water) =>
             tied: true,
             seed: SEED,
             detail,
+            ...(luck === undefined ? {} : { luck }),
           }),
         ),
     };

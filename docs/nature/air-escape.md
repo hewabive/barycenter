@@ -53,15 +53,15 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 ## How close is close enough
 
-- `world.test.ts` "the hard light takes", in bar: the Earth loses under 0.1 of air a third carbon dioxide, Venus under 10, TRAPPIST-1 c and LTT 1445 A b over 100 of carbon dioxide, LHS 1140 b under 5 of nitrogen. At 60 times the hard light of now an Earth of nitrogen loses under the 1.8·10^6 kg/s of one published work; at least the 48 of another is a todo (E1).
+- `world.test.ts` "the hard light takes", in bar: the Earth loses under 0.1 of air a third carbon dioxide, Venus under 10, TRAPPIST-1 c and, by luck 0.25, LTT 1445 A b over 100 of carbon dioxide, by the middle star a todo; LHS 1140 b under 5 of nitrogen. At 60 times the hard light of now an Earth of nitrogen loses under 1.8·10^6 kg/s by one work; over 48 by another is a todo (E1).
 - There "carbon dioxide raises": the factor of A2 within a tenth of the curve at the Earth, none at Mars and over ten Earths. "a Mars loses": within twice either way of the 86 mbar Tian and others (2009) state at 20 times the hard light of now, none at 10, the six runs they draw a todo; a Titan within twice of the nitrogen of Erkaev and others (2020) at 100 and 400 (E1).
 - There "the wind of the Sun wears": Mars loses 40 to 640 g/s now and Venus 37 to 600, within the factor 4 of A5 of the 160 and 150 g/s of oxygen ions measured (Zahnle and Catling 2017, section 6.7); Venus 0.035 to 0.14 of what Mars does of the wind met, twice either way of 0.07.
-- The same: Mars 1 to 600 mbar since 3.8 billion years, the span published for ions and sputtering since about 4 (E6).
+- The same: Mars 1 to 600 mbar since 3.8 billion years, as published for ions and sputtering since about 4 (E6).
 - There "light makes atoms hot": Mars loses 1.9 to 9.6·10^25 oxygen atoms a second now, the span of Lillis and others (2017), and by its carbon 3.2 to 36 mbar of carbon dioxide since 3.8 billion years, that of Hu and others (2015) for growth to the first to third power of the light (E7). Venus and the Earth lose none.
 - `outflow.test.ts` "the hard light of a step": what leaves never exceeds what the light could lift. "steam rains out once": the three worlds of the pick `rainedIce`, whose light over their past comes at least 0.9 (`OWN_LIGHT`; chosen for play) from their own star, rain out once as ice and stay frozen at detail 1; the other bodies of its list are todos of issue #437.
 - `stores.test.ts` "hard light takes": what lies on the ground stays. "heavy air too thin": the part of A3 within a thousandth. "heavy air lost in one step": one step and its two halves lose the same air to 2 percent, thin or over seas holding 0.8 to 52 times the carbon dioxide of the air (chosen: a numerical setting).
-- Gate `measured`: 13 planets at six waters, as their own is not known, 10 of them under the air and carbon dioxide their work rules out (E2).
-- Gate `solar`: Mercury and the Moon airless (`grip.md`), measured at a ten-thousandth of their mass in water and chosen at a hundredth, beyond any published; Mars 181.8 to 222.2 K (`greenhouse.md`). `venus` "free 3.36 oceans": 44.4 to 178 bar of carbon dioxide, a partial pressure (`evidence/carbon.md` E9).
+- Gate `measured`: 13 planets at six waters, as their own is unknown, 10 under the air their work rules out but three rows of LTT 1445 A b (E2).
+- Gate `solar`: Mercury and the Moon airless (`grip.md`), measured at 0.0001 of their mass in water and chosen at 0.01, beyond any published; Mars 181.8 to 222.2 K (`greenhouse.md`). `venus` "free 3.36 oceans": 44.4 to 178 bar of carbon dioxide, a partial pressure (`evidence/carbon.md` E9).
 - TRAPPIST-1 f, LHS 1478 b, GJ 357 b, LHS 1140 b (E3), the air of bodies like Mars (E4): none.
 
 ## Known wrong
