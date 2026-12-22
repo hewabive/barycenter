@@ -1,5 +1,7 @@
 import { ASTRONOMICAL_UNIT, DAY, HOUR, YEAR } from "@barycenter/nature";
 
+const BAR = 1e5;
+
 export function figure(value: number, digits = 4): string {
   if (value === 0) {
     return "0";
@@ -56,6 +58,10 @@ export function forceOf(force: number): string {
     return `${figure(force / 1e6)} MN`;
   }
   return force >= 1000 ? `${figure(force / 1000)} kN` : `${figure(force)} N`;
+}
+
+export function pressureOf(pascals: number, told: (value: number) => string = figure): string {
+  return `${told(pascals / BAR)} bar`;
 }
 
 export function rateOf(warp: number): string {

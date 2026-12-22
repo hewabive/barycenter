@@ -11,7 +11,6 @@ import {
   cloudsOf,
   DAY,
   densityOf,
-  EARTH_AIR,
   EARTH_GRAVITY,
   EARTH_LIGHT,
   EARTH_MASS,
@@ -105,6 +104,7 @@ import {
   shiningOf,
   shownOf,
 } from "./looks.ts";
+import { pressureOf } from "./readout.ts";
 import { type Shot, shotOf, shotQuery } from "./shot.ts";
 import { createSpace } from "./space.ts";
 
@@ -490,7 +490,7 @@ const storeFacts = (physics: Physics): Fact[] => {
   const under = bands.facing ? " from the point under its star" : "";
   return bands.stores.map((store): Fact => {
     const named = `${store.gas[0].toUpperCase()}${store.gas.slice(1)}`;
-    const weight = `as heavy as ${figure((store.column * pull) / EARTH_AIR)} bar over all of it`;
+    const weight = `as heavy as ${pressureOf(store.column * pull, figure)} over all of it`;
     if (store.phase === "clathrate") {
       return [`${named} in clathrate`, `held in the ground · ${weight}`];
     }
@@ -1077,7 +1077,7 @@ function factsOf(body: Body): Fact[] {
         family === "fluid"
           ? "all the way down"
           : physics.air > 0
-            ? `${figure(physics.air / EARTH_AIR)} bar`
+            ? pressureOf(physics.air, figure)
             : "none",
       ],
       [
