@@ -112,6 +112,10 @@ export interface Lamp {
   shine: Color;
   level(far: number): number;
   ember(far: number): number;
+  star: Color;
+  sent(far: number): number;
+  burning: Color;
+  burn(far: number, thick: number): number;
 }
 
 export interface Haze {
@@ -129,6 +133,9 @@ export interface Haze {
   shroud: Shroud;
   spirals: Vector4[];
   faint: { value: number };
+  shines: Color[];
+  peak: number;
+  deep: number;
   passed(at: Vector3): number;
   passing(from: Vector3, eye: Vector3): number;
   turn(tick: number, pitch: number): void;
@@ -147,7 +154,7 @@ export interface Mist {
   wraps: number[];
   lens: Vector2;
   grid: Vector2;
-  fit(width: number, height: number): void;
+  fit(width: number, height: number, sharp?: boolean): void;
 }
 
 const ROCK = 0x8a8076;
@@ -165,6 +172,7 @@ const HAZE_COARSE = 0.7;
 const SKINNED = 0.3;
 const EMBER_LEAST = 0.004;
 const HULL_LEAST = 1e-12;
+const BURNT_LEAST = 1e-9;
 const MIST_PIXELS = 2;
 const STREAK_SEEDS = 64;
 const ARC_LEAST = 0.6;
@@ -386,21 +394,29 @@ export function createHaze(
   ridges: Ridge[],
   lamp: Lamp,
   sparse: boolean,
+  least = HAZE_LEAST,
 ): Haze | null {
   const profile = profileOf(layers, ridges);
-  if (profile.dense.every((seen) => seen < HAZE_LEAST)) {
+  if (profile.dense.every((seen) => seen < least)) {
     return null;
   }
   const shade = shadeOf(profile, LAMP_HEIGHT * lamp.girth);
   const lanes: number[] = [];
   const tones: number[] = [];
   let hot = 0;
+  let peak = 0;
+  let deep = 0;
   profile.dense.forEach((seen, column) => {
     const far = profile.far[column];
     const ember = lamp.ember(far);
     lanes.push(Math.log(Math.max(seen, 1e-13)), Math.log(profile.tall[column]), lamp.level(far));
     lanes.push(profile.fine[column]);
-    tones.push(profile.ice[column], ember, Math.log(Math.max(shade.hull[column], HULL_LEAST)), 0);
+    const burnt = lamp.burn(far, profile.fine[column]);
+    tones.push(profile.ice[column], ember, Math.log(Math.max(shade.hull[column], HULL_LEAST)));
+    tones.push(Math.log(Math.max(burnt, BURNT_LEAST)));
+    const slant = Math.min(1, seen / profile.tall[column]);
+    peak = Math.max(peak, slant * (lamp.sent(far) + burnt));
+    deep = Math.max(deep, slant);
     hot = ember > EMBER_LEAST ? (column + 1) / (HAZE_COLUMNS - 1) : hot;
   });
   const eye = new Vector3();
@@ -447,6 +463,7 @@ export function createHaze(
   const blockers = Array.from({ length: BLOCKER_ROOM }, () => new Vector4(0, 0, 0, 0));
   const blockerPoles = Array.from({ length: BLOCKER_ROOM }, () => new Vector4(0, 1, 0, 0));
   const lopsided = new Vector4(0, 1, 0, 1);
+  const shines = blockers.map((_, index) => (index === 0 ? lamp.star.clone() : new Color(0, 0, 0)));
   const mesh = new Mesh(
     new CylinderGeometry(wide, wide, 2 * shade.top, HAZE_SIDES, 1),
     new ShaderMaterial({
@@ -482,6 +499,8 @@ export function createHaze(
         blockers: { value: blockers },
         blockerPoles: { value: blockerPoles },
         lopsided: { value: lopsided },
+        shines: { value: shines },
+        burning: { value: lamp.burning },
       },
       transparent: true,
       premultipliedAlpha: true,
@@ -506,6 +525,9 @@ export function createHaze(
     shroud: { lanes: tables, span, hull, eye },
     spirals,
     faint,
+    shines,
+    peak,
+    deep,
     passed: (at) => Math.exp(-shadowAt(profile, shade, Math.hypot(at.x, at.z), at.y)),
     passing: (from, at) => passingOf(profile, shade.top, from, at),
     turn(tick, texel) {
@@ -528,7 +550,7 @@ export function createHaze(
   };
 }
 
-export function createMist(): Mist {
+export function createMist(measured: boolean): Mist {
   const screens = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 0, 0, 0));
   const screenPoles = Array.from({ length: SCREEN_ROOM }, () => new Vector4(0, 1, 0, 0));
   const wraps = Array.from({ length: SCREEN_ROOM }, () => 0);
@@ -540,12 +562,16 @@ export function createMist(): Mist {
     new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3),
   );
   const veil = (behind: boolean): Veil => {
-    const target = new WebGLRenderTarget(1, 1, { depthBuffer: false });
+    const target = new WebGLRenderTarget(1, 1, {
+      depthBuffer: false,
+      ...(measured ? { type: HalfFloatType } : {}),
+    });
     const mesh = new Mesh(
       geometry,
       new ShaderMaterial({
         vertexShader: MIST_VERTEX,
         fragmentShader: MIST_FRAGMENT,
+        defines: measured ? { MEASURED: "" } : {},
         uniforms: {
           mist: { value: target.texture },
           grid: { value: grid },
@@ -574,9 +600,10 @@ export function createMist(): Mist {
     wraps,
     lens,
     grid,
-    fit(width, height) {
-      const wide = Math.max(1, Math.ceil(width / MIST_PIXELS));
-      const high = Math.max(1, Math.ceil(height / MIST_PIXELS));
+    fit(width, height, sharp = false) {
+      const texel = sharp ? 1 : MIST_PIXELS;
+      const wide = Math.max(1, Math.ceil(width / texel));
+      const high = Math.max(1, Math.ceil(height / texel));
       ahead.target.setSize(wide, high);
       behind.target.setSize(wide, high);
       grid.set(wide, high);

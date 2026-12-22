@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { Disk } from "@barycenter/nature";
 import {
   above,
+  armOf,
   between,
   HAZE_COLUMNS,
   type Layer,
@@ -229,4 +230,12 @@ test("a thin layer hides what lies far behind it, whatever the slant of the line
       }
     }
   }
+});
+
+test("the arm of a planet is as bright as in the models of Dong and Fung, and a light planet has none", () => {
+  const giant = 1.898e27 / 1.989e30;
+  assert.ok(Math.abs(armOf(giant, 0.05) - 1.5) < 0.05, `${armOf(giant, 0.05)}`);
+  assert.ok(Math.abs(armOf(giant, 0.1) - 1) < 0.05, `${armOf(giant, 0.1)}`);
+  assert.equal(armOf(3e-6, 0.05), 0);
+  assert.equal(armOf(10 * giant, 0.05), armOf(3 * giant, 0.05));
 });
