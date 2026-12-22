@@ -129,6 +129,21 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
   assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.25);
 });
 
+test("a cap of thin frost is drawn by the part of a coat the core counts its light by", () => {
+  const coats = (phase: string, column: number) => {
+    const spans = [-1, -0.99, 0.99, 1];
+    const store = { gas: "carbon dioxide", phase, column, cover: 0.01, spans };
+    const physics = { bands: { stores: [store] }, gases: GASES.map(() => 0) };
+    return layersOf(physics as unknown as Physics, 4).map(({ coat }) => coat);
+  };
+  assert.deepEqual(coats("ice", 1), [1]);
+  assert.deepEqual(coats("liquid", 1e-9), [1]);
+  const [half] = coats("ice", 0.0075);
+  assert.ok(Math.abs(half - 0.5) < 1e-12, `${half}`);
+  const [film] = coats("ice", 6.2e-6);
+  assert.ok(film > 0 && film < 1e-3, `${film}`);
+});
+
 test("the fog of thick oxygen is blue, whatever little of other gas is in it", () => {
   const shade = (shares: Partial<Record<Gas, number>>) => {
     const fog = fogOf({ gases: GASES.map((gas) => shares[gas] ?? 0) } as unknown as Physics);

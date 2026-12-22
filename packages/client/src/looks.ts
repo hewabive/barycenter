@@ -1,6 +1,7 @@
 import {
   aliveOf,
   type Body,
+  coatedShare,
   coveredShare,
   createRandom,
   cross,
@@ -937,6 +938,7 @@ export interface Layer {
   tone: number;
   liquid: boolean;
   cover: number;
+  coat: number;
 }
 
 const LAID_TONES: Record<Gas, [ice: number, liquid: number]> = {
@@ -988,6 +990,7 @@ export function layersOf(physics: Physics, room: number): Layer[] {
       tone: LAID_TONES[store.gas][store.phase === "liquid" ? 1 : 0],
       liquid: store.phase === "liquid",
       cover: store.cover,
+      coat: store.phase === "liquid" ? 1 : coatedShare(store.gas, store.column / store.cover),
     }));
 }
 

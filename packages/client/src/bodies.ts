@@ -1084,6 +1084,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 return new Vector4(shade.r, shade.g, shade.b, layers[at]?.liquid ? 1 : 0);
               }),
             },
+            coats: {
+              value: Array.from({ length: LAYER_ROOM }, (_, at) => layers[at]?.coat ?? 0),
+            },
             held: { value: rims[0].into },
             snowed: { value: rims[1].into },
             profile: { value: profile },
@@ -1254,7 +1257,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       tone.lerp(palette[1], 0.8 * floodedOf(body.physics));
       tone.lerp(palette[6], rime.afloat + skin.frosted * (rime.share - rime.afloat));
       for (const layer of layers) {
-        tone.lerp(new Color(layer.tone), layer.cover);
+        tone.lerp(new Color(layer.tone), layer.cover * layer.coat);
       }
       tone.lerp(new Color(skin.fog), Math.max(skin.shroud, 0.3 * skin.clouds));
     }

@@ -741,6 +741,7 @@ uniform float frosted;
 uniform float seaLevel;
 uniform vec4 layers[${3 * LAYER_ROOM}];
 uniform vec4 layerTones[${LAYER_ROOM}];
+uniform float coats[${LAYER_ROOM}];
 uniform float depths[${DEPTH_ROOM}];
 uniform vec4 marks;
 uniform vec2 deck;
@@ -812,6 +813,7 @@ const SOLID = `
       float level = mix(depths[step], depths[step + 1], place - float(step));
       laid = share <= 0.0 ? 0.0 : share >= 1.0 ? 1.0 : smoothstep(-edge, edge, level - height);
     }
+    laid *= coats[index];
     albedo = mix(albedo, tone.rgb, laid);
     wet = mix(wet, tone.a, laid);
   }
