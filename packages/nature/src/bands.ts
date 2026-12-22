@@ -1891,6 +1891,10 @@ function bare(): Frost {
   };
 }
 
+export function rimeOnly({ rime }: Frost): Frost | null {
+  return rime === null ? null : { ...bare(), rime };
+}
+
 export interface Profile {
   heat: number[];
   low: number[];

@@ -13,32 +13,32 @@
       "cause": "#517: Olx, seed 193, ends with the gas its night has stored since its last pulse, and that pulse falls in another step at each detail. #556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #574: Oltus, seed 145, a moon that grows as its ground sinks through 260 K, keeps or loses all the ice of the step in which it does so"
     },
     "detail-unsettled": {
-      "most": 42,
-      "cause": "#517: Modos, seed 83, Sulir, seed 127, and Olx, seed 193, end with the gas their night has stored since its last pulse, and that pulse falls in another step at each detail. #548: a step takes its loss from all the gas given in it, so the late gas of Talith, seed 181, stays from the step in which light sinks under the start of the flow, another at each detail. #45: Nodom, seed 155, has a ground of 2987, 2931, 2902 and 2890 K at details 1, 2, 4 and 8, each step half the one before, and crosses the line of the count. #273: Nomix, seed 191, whose frozen sea thaws and freezes again by turns, ends barren at details 1 and 2 and frozen over at 4. #518: the sea of Hanon, seed 87, leaves for its caps at one read, by its age at detail 4 and not at details 1 and 2"
+      "most": 41,
+      "cause": "#517: Modos, seed 83, Sulir, seed 127, and Olx, seed 193, end with the gas their night has stored since its last pulse, and that pulse falls in another step at each detail. #548: a step takes its loss from all the gas given in it, so the late gas of Talith, seed 181, stays from the step in which light sinks under the start of the flow, another at each detail. #45: Nodom, seed 155, has a ground of 2987, 2931, 2902 and 2890 K at details 1, 2, 4 and 8, each step half the one before, and crosses the line of the count. #518: the sea of Hanon, seed 87, leaves for its caps at one read, by its age at detail 4 and not at details 1 and 2"
     },
     "detail-turned-1": {
-      "most": 3,
-      "cause": "#273: Nomix, seed 191, keeps carbon in its mantle that comes out later, so its frozen sea thaws under what its caps free and freezes again by turns"
+      "most": 2,
+      "cause": "Hasham, seed 16, lays a sea near 4 million years that is frozen in the next step and gone in the one after, not traced, and Harar, seed 65, does the same"
     },
     "detail-spiked-other-1": {
-      "most": 86,
-      "cause": "#273: Nomix, seed 191, keeps carbon in its mantle that comes out later, so its frozen sea thaws under what its caps free and freezes again by turns. #556: Arraa, seed 121, keeps or loses its oxygen by the length of a step, and stands 10.4 K over the next step where it stood 2 K under it. #203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Riral and Oll, seed 6, Zem, seed 14, Rishaa, seed 34, Rituth, seed 60, Arlis, seed 64, Ardos, seed 83, Tamix, seed 121, Nolion, seed 131, Halix, seed 137, Suveth, seed 161, Tadois and Talith, seed 181"
+      "most": 84,
+      "cause": "#556: Arraa, seed 121, keeps or loses its oxygen by the length of a step, and stands 10.4 K over the next step where it stood 2 K under it. #203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Riral and Oll, seed 6, Zem, seed 14, Rishaa, seed 34, Rituth, seed 60, Arlis, seed 64, Ardos, seed 83, Tamix, seed 121, Nolion, seed 131, Halix, seed 137, Suveth, seed 161, Tadois and Talith, seed 181"
     },
     "detail-turned-2": {
-      "most": 5,
-      "cause": "#273: Nomix, seed 191, keeps carbon in its mantle that comes out later, so its frozen sea thaws under what its caps free and freezes again by turns"
+      "most": 4,
+      "cause": "#530: Hais, seed 17, held at the edge of freezing over, turns as escape takes its air by the cold trap of the step before and its cap gives it back. #314: Sulith, seed 143, turns at the edge of its ice near 65 million years, not traced. Hanon, seed 87, turns near 180 million years, not traced. Hasham, seed 16, lays a sea near 4 million years that is frozen in the next step and gone in the one after, not traced"
     },
     "detail-spiked-other-2": {
-      "most": 96,
-      "cause": "#273: Nomix, seed 191, keeps carbon in its mantle that comes out later, so its frozen sea thaws under what its caps free and freezes again by turns. #203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Oll, seed 6, Rishaa, seed 34, Zetus, seed 55, Ardos, seed 83, Tamix, seed 121, Nolion, seed 131, Halix, seed 137, Talith, seed 181, Arvea, seed 191, and Nonom, seed 194. #57: the air of Vishax, seed 54, falls to a hundredth of a bar for one step"
+      "most": 95,
+      "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Oll, seed 6, Rishaa, seed 34, Zetus, seed 55, Ardos, seed 83, Tamix, seed 121, Nolion, seed 131, Halix, seed 137, Talith, seed 181, Arvea, seed 191, and Nonom, seed 194. #57: the air of Vishax, seed 54, falls to a hundredth of a bar for one step"
     },
     "detail-turned-4": {
-      "most": 4,
-      "cause": "#273: Nomix, seed 191, keeps carbon in its mantle that comes out later, so its frozen sea thaws under what its caps free and freezes again by turns"
+      "most": 3,
+      "cause": "#530: Hais, seed 17, held at the edge of freezing over, turns as escape takes its air by the cold trap of the step before and its cap gives it back. #314: Sulith, seed 143, turns at the edge of its ice near 65 million years, not traced. Hanon, seed 87, turns near 180 million years, not traced"
     },
     "detail-spiked-other-4": {
-      "most": 88,
-      "cause": "#273: Nomix, seed 191, keeps carbon in its mantle that comes out later, so its frozen sea thaws under what its caps free and freezes again by turns. #203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Oll, seed 6, Rishaa, seed 34, Arlis, seed 64, Ardos, seed 83, Tamix, seed 121, and Nolion, seed 131. #57: the air of Vishax, seed 54, falls to a hundredth of a bar for one step"
+      "most": 87,
+      "cause": "#203: a planet is held right after its last blow, so the step of the blow or of the hold stands beside another of the same light and is no longer told as the blow's: Oll, seed 6, Rishaa, seed 34, Arlis, seed 64, Ardos, seed 83, Tamix, seed 121, and Nolion, seed 131. #57: the air of Vishax, seed 54, falls to a hundredth of a bar for one step"
     }
   }
 }

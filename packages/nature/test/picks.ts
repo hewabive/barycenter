@@ -39,7 +39,7 @@ import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
 import { recordFor } from "../src/system.ts";
 import { trim } from "../src/trims.ts";
-import { GASES, type Surface } from "../src/types.ts";
+import { GASES, type Physics, type Surface } from "../src/types.ts";
 import { spent, trimmedOf } from "./systems.ts";
 
 export interface Pick {
@@ -669,6 +669,19 @@ function frozenToFloor(body: Body): boolean {
   return pastOf(body).some(({ flooded, through }) => flooded > 0 && through === true);
 }
 
+export const frozenDioxide = ({ stores }: Surface): number =>
+  stores.find(({ gas, phase }) => gas === "carbon dioxide" && phase === "ice")?.column ?? 0;
+
+export function leftUnderFrost({ mass, radius, vent }: Physics): number {
+  const pull = gravityOf(mass, radius);
+  const past = vent?.past ?? [];
+  return past.findIndex(({ laid, ice }, at) => {
+    const before = past[at - 1];
+    const left = laid !== true && ice > 0 && before?.laid === true;
+    return left && pull * frozenDioxide(before) > before.air;
+  });
+}
+
 function frozenAtLeast(body: Body): boolean {
   const past = pastOf(body);
   const lit = (step: Surface) => step.light ?? 0;
@@ -1284,6 +1297,12 @@ export const PICKS = {
     most: 300,
     count: 2,
     where: (body) => solid(body) && frozenToFloor(body),
+  },
+  seaLeftUnderFrost: {
+    plan: WILD_OWN,
+    most: 300,
+    count: 3,
+    where: (body) => solid(body) && leftUnderFrost(body.physics) > 0,
   },
   frozenAtLeast: {
     plan: WILD_OWN,

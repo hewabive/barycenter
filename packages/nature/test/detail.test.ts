@@ -16,7 +16,7 @@ import { recordOf, standing } from "../src/record.ts";
 import { GASES } from "../src/types.ts";
 import { detailOf, nodesTo, walkOf } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
-import { PICKS } from "./picks.ts";
+import { frozenDioxide, leftUnderFrost, PICKS } from "./picks.ts";
 
 const SEED = 25;
 const MARS = { suns: 1, age: 4.567 * GIGAYEAR, light: 0.431, earths: 0.107, water: 1e-4 };
@@ -114,6 +114,37 @@ test("a step of the past falls where the light crosses the limit at which steam 
   }
   const nearest = Math.min(...walk.nodes.map(({ time }) => Math.abs(time / crossing - 1)));
   assert.ok(nearest < 1e-3, `${nearest}`);
+});
+
+test("a frozen sea under more frozen carbon dioxide than its air holds leaves for its caps with that frost still lying, never opens again and ends alike at every detail", async (t) => {
+  for (const { seed, name, label } of examplesOf("seaLeftUnderFrost")) {
+    const ends = [1, 2, 4].map((detail) => {
+      const body = sketchSystem(seed, { ...PICKS.seaLeftUnderFrost.plan, detail }).bodies.find(
+        (each) => each.name === name,
+      );
+      assert.ok(body !== undefined, label);
+      return { detail, physics: body.physics };
+    });
+    for (const { detail, physics } of ends) {
+      await t.test(`${label} at detail ${detail}`, () => {
+        const past = physics.vent?.past ?? [];
+        const left = leftUnderFrost(physics);
+        assert.ok(left > 0, "its sea does not leave from under its frost");
+        const laid = past.slice(past.slice(0, left).findLastIndex((step) => !step.laid) + 1, left);
+        const frozen = laid.slice(laid.findIndex((step) => step.open === 0));
+        const opened = [...frozen, ...past.slice(left)].find((step) => step.open > 0);
+        assert.equal(opened, undefined, `open again at ${(opened?.since ?? 0) / GIGAYEAR}`);
+        const [before, after] = [frozenDioxide(past[left - 1]), frozenDioxide(past[left])];
+        assert.ok(after > 0.5 * before, `${after} of ${before} kg/m² still frozen`);
+      });
+    }
+    const [coarse, ...finer] = ends.map(({ physics }) => physics);
+    for (const fine of finer) {
+      const said = `${label}: ${classOf(coarse)} ${coarse.heat} K, ${classOf(fine)} ${fine.heat} K`;
+      assert.equal(classOf(fine), classOf(coarse), said);
+      assert.ok(Math.abs(fine.heat - coarse.heat) < 1, said);
+    }
+  }
 });
 
 test("a sea at the edge of freezing settles at a coarse step and keeps its carbon dioxide steady", async (t) => {

@@ -11,6 +11,7 @@ import {
   type Margins,
   NO_DECK,
   type Place,
+  rimeOnly,
   SEA_SALT,
   type Sky,
   thawedOf,
@@ -1801,15 +1802,17 @@ export function shaped(
     first: Read,
     width: number,
     past: Trap,
-  ): Read =>
-    layWater(
+  ): Read => {
+    const leaving = rimeOnly(first.swung.frost);
+    return layWater(
       first,
       past,
       (one) => one.zoned,
       laidIn,
       (found, state) =>
-        read(width, found, { ...state, frost: state.bare === null ? past.frost : null }),
+        read(width, found, { ...state, frost: state.bare === null ? past.frost : leaving }),
     );
+  };
   const atOf = (node: Then): At => {
     const left = node.water - node.held;
     const open = left > RESIDUE * node.water ? left : 0;
