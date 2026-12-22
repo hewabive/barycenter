@@ -86,6 +86,8 @@ test("a moon of a planet in gas lies in the plane of its side of the Laplace rad
   assert.ok(inside > 4 && beyond > 4, `${inside} inside, ${beyond} beyond`);
 });
 
+const CROSSING_PLACES = 6;
+
 test("a made system keeps a body stretched across its neighbours for three hundred turns", async (t) => {
   const system = surveyed(14, { star: null });
   const [motux, elras] = ["Motux", "Elras"].map((name) =>
@@ -100,11 +102,15 @@ test("a made system keeps a body stretched across its neighbours for three hundr
   await t.test(
     "seed 14, Motux",
     {
-      todo: "seed 14 loses Motux, 0.063 Earths stretched 0.971 from 2.86 to 193 AU across Elras, 6.26 Earths at 4.40 AU, which it meets after 0.91 of its turns: issue #182, layout.md",
+      todo: "seed 14 loses Motux, 0.063 Earths stretched 0.971 from 2.88 to 193 AU across Elras, 6.24 Earths at 4.41 AU, which it meets within 3 of its turns from three of six places along its orbit: issue #182, layout.md",
     },
     () => {
-      const { losses } = trial(system, 300);
-      assert.deepEqual(losses, []);
+      for (let place = 0; place < CROSSING_PLACES; place++) {
+        const phase = motux.phase + (2 * Math.PI * place) / CROSSING_PLACES;
+        const bodies = system.bodies.map((body) => (body === motux ? { ...body, phase } : body));
+        const { losses } = trial({ ...system, bodies }, 300);
+        assert.deepEqual(losses, [], `from place ${place}`);
+      }
     },
   );
 });

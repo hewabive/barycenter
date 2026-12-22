@@ -5,7 +5,7 @@
       "cause": "the first count held"
     },
     "detail-heat": {
-      "most": 151,
+      "most": 147,
       "cause": "the first count held"
     },
     "detail-class": {
@@ -13,11 +13,11 @@
       "cause": "the first count held"
     },
     "detail-unsettled": {
-      "most": 53,
-      "cause": "#504 and #45: Arrath of seed 121 is 4 to 21 K nearer to its reads at details 2 and 4 than before, and its gaps no longer shrink"
+      "most": 43,
+      "cause": "#45: what the first count held, less the bodies that have settled since"
     },
     "detail-turned-1": {
-      "most": 4,
+      "most": 3,
       "cause": "the first count held"
     },
     "detail-spiked-other-1": {
@@ -25,20 +25,20 @@
       "cause": "#504: the star of Nol, seed 181, turns faster while young, so its air goes at 316 million years; the giant of Sunois, seed 37, sends less hard light, so its last trace of air goes at 777 million years (#345)"
     },
     "detail-turned-2": {
-      "most": 7,
-      "cause": "the first count held"
-    },
-    "detail-spiked-other-2": {
-      "most": 101,
-      "cause": "#504: the star of Nol, seed 181, turns faster while young, so its air goes at 316 million years"
-    },
-    "detail-turned-4": {
       "most": 5,
       "cause": "the first count held"
     },
+    "detail-spiked-other-2": {
+      "most": 105,
+      "cause": "#482: a star of 0.35 to 1.35 Suns turns by its walk, so its hard light comes sooner or later than before: Zex, seed 13, loses its water before its impact at 89 million years and is dry at the step before it; Suver, seed 62, keeps its water until its impact; Zelir, seed 62, and Arraa, seed 121, build up more oxygen, which goes in one step; the air of Zeshal, seed 116, stands over the 1 Pa floor for one step (#483)"
+    },
+    "detail-turned-4": {
+      "most": 4,
+      "cause": "the first count held"
+    },
     "detail-spiked-other-4": {
-      "most": 97,
-      "cause": "#504: the giant of Sunois, seed 37, sends less hard light, so its last trace of air goes at 777 million years (#345)"
+      "most": 100,
+      "cause": "#482: a star of 0.35 to 1.35 Suns turns by its walk, so its hard light comes sooner or later than before: Zex, seed 13, loses its water before its impact at 89 million years and is dry at the step before it; Suver, seed 62, and Nol, seed 181, keep their water until their impacts; Zelir, seed 62, builds up more oxygen, which goes in one step; Halix, seed 137, an ice giant before, is bare rock and reads 13 to 15 K apart; #483: a trace of air of Suran, seed 67, stands over the 1 Pa floor for one step"
     }
   }
 }

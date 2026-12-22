@@ -345,20 +345,10 @@ test("the inside of a body in gas is read back from what the system keeps of it"
 
 const DWARF_READS = [-3e-6, 1e-9, 2e-6].map((offset) => offset * GIGAYEAR);
 
-const COOLED_LATE: Record<string, string> = {
-  "seed 57, Zelix":
-    "Zelix of seed 57, under 1087 bar of steam, holds 784.91 K at 1 and 2000 years after its star becomes a white dwarf at 0.67651 billion years, as its light falls from 80.76 to 80.02 W/m², and is a snowball of 109 K at 10,000: issue #468, steam.md",
-};
-
 test("a steam world read just after the last step of its past cools with its white dwarf", async (t) => {
   const { star } = PICKS.steamDwarfed.plan;
-  const dwarfed = examplesOf("steamDwarfed");
-  const cooledLate = todosOn(
-    dwarfed.map(({ label }) => label),
-    COOLED_LATE,
-  );
-  for (const { seed, name, moments, label } of dwarfed) {
-    await t.test(label, { todo: cooledLate(label) }, () => {
+  for (const { seed, name, moments, label } of examplesOf("steamDwarfed")) {
+    await t.test(label, () => {
       const [born] = moments;
       const groundAt = (offset: number) => {
         const { bodies } = sketched(seed, { star, age: born + offset });
@@ -372,6 +362,32 @@ test("a steam world read just after the last step of its past cools with its whi
       };
       const [before, read, after] = DWARF_READS.map(groundAt);
       assert.ok(before > read && read > after, `${before} ${read} ${after}`);
+    });
+  }
+});
+
+const COOLING_READS = [1e-9, 3e-8].map((offset) => offset * GIGAYEAR);
+
+const COOLED_LATE: Record<string, string> = {
+  "seed 57, Suliis":
+    "Suliis of seed 57 holds 387.14 K at 1 year and 387.12 at 30 after its star becomes a white dwarf at 0.67651 billion years, under the same 12.583 bar, and 108.18 K under 0.0099 bar at 40, where the light it lacks takes the heat of all its steam in some 20: issue #468, steam.md",
+};
+
+test("a steam world rains out its steam while it cools under its white dwarf", async (t) => {
+  const { star } = PICKS.steamDwarfed.plan;
+  const dwarfed = examplesOf("steamDwarfed");
+  const cooledLate = todosOn(
+    dwarfed.map(({ label }) => label),
+    COOLED_LATE,
+  );
+  for (const { seed, name, moments, label } of dwarfed) {
+    const [first, last] = COOLING_READS.map((offset) => {
+      const { bodies } = sketched(seed, { star, age: moments[0] + offset });
+      return bodies.find((each) => each.name === name)?.physics.air;
+    });
+    assert.ok(first !== undefined && last !== undefined && first > 1e5, label);
+    await t.test(label, { todo: cooledLate(label) }, () => {
+      assert.ok(last < first / 2, `${first} ${last}`);
     });
   }
 });

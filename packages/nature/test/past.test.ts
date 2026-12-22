@@ -222,8 +222,8 @@ test("the past a body keeps is the same read around a companion that sheds early
 });
 
 const WATER_LOST = {
-  "seed 14, Zem":
-    "Zem of seed 14, at 0.091 AU, holds 2.1431e22 kg of water read at 3 billion years and 6.8348e20 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0094892 and 0.0095496, 6.4e-3 apart where 1e-4 is held: issue #344, heat.md",
+  "seed 15, Zelil":
+    "Zelil of seed 15, a moon of Vishar, holds 1.1990e22 kg of water read at 3 billion years and 2.5556e21 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0057141 and 0.0057391, 4.4e-3 apart where 1e-4 is held: issue #344, heat.md",
 };
 
 test("the past of a body that loses water between two reads is the same at either", async (t) => {
