@@ -660,6 +660,10 @@ function heldSteamSea(body: Body): boolean {
   );
 }
 
+function frozenToFloor(body: Body): boolean {
+  return pastOf(body).some(({ flooded, through }) => flooded > 0 && through === true);
+}
+
 function frozenAtLeast(body: Body): boolean {
   const past = pastOf(body);
   const lit = (step: Surface) => step.light ?? 0;
@@ -1269,6 +1273,12 @@ export const PICKS = {
     most: 900,
     count: 3,
     where: (body) => solid(body) && heldSteamSea(body),
+  },
+  frozenToFloor: {
+    plan: WILD_OWN,
+    most: 300,
+    count: 2,
+    where: (body) => solid(body) && frozenToFloor(body),
   },
   frozenAtLeast: {
     plan: WILD_OWN,

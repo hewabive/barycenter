@@ -250,7 +250,7 @@ const SEA_RISING = 6;
 const HYDRATED_DEPTH = [3e3, 6e3];
 const CRUST_SOAKED = 0.05 * 3000 * 3e3;
 const CRUST_SOAKING = 1250 / (1e6 * YEAR);
-const PLATES_HOTTEST = 550;
+export const PLATES_HOTTEST = 550;
 const STEAM_WEIGHT = 0.018015;
 const DIOXIDE_WEIGHT = 0.04401;
 const CARBON_PARTITION = 1e-4;
@@ -318,8 +318,12 @@ export function subductedOf(mantle: number): number {
   return Math.min(1, Math.max(0, SUBDUCTED[0] + SUBDUCTED[1] * (EARTH_MANTLE - mantle)));
 }
 
-export function platesOf(surface: Pick<Surface, "flooded" | "heat">): boolean {
-  return surface.flooded > 0 && surface.heat < PLATES_HOTTEST;
+function wetsGround(surface: Pick<Surface, "flooded" | "through">): boolean {
+  return surface.flooded > 0 && surface.through !== true;
+}
+
+export function platesOf(surface: Pick<Surface, "flooded" | "heat" | "through">): boolean {
+  return wetsGround(surface) && surface.heat < PLATES_HOTTEST;
 }
 
 export function givenOf(
@@ -1337,7 +1341,7 @@ function cooked(
       if (!midway) {
         const melting = upwelling + (overflow > 0 ? overflow / share : 0);
         const rising = ERUPTED * Math.min(melting, magma / DRAINING);
-        const flooded = Math.max(0, surface.flooded);
+        const flooded = wetsGround(surface) ? surface.flooded : 0;
         const floor = flooded > 0 ? (pull * Math.max(0, surface.water)) / (flooded * face) : 0;
         const drawn = share > 0 ? share / (WATER_PARTITION + share * (1 - WATER_PARTITION)) : 0;
         const column = Math.max(0, onsetOf(rock - depleted) / (top * pull) - (moving ? 0 : lid));

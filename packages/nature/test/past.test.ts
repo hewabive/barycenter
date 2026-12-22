@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { airlessHeat, calmOf, warmthOf } from "../src/heat.ts";
+import { CLOSED_FLOOR } from "../src/carbon.ts";
+import { airlessHeat, calmOf, PLATES_HOTTEST, platesOf, warmthOf } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
 import {
   BRIGHT_ICE,
   BRIGHT_ROCK,
   GIGAYEAR,
+  gravityOf,
   heldHeat,
   ICY_SHARE,
   starborn,
@@ -953,6 +955,31 @@ test("the rock of a steam world that keeps no past is as hot as where its climat
       );
     });
   }
+});
+
+test("plates, the crust that binds water and the carbon read one state of the sea at every step of the past, liquid at the rock or frozen to its floor", () => {
+  const met = { frozen: 0, liquid: 0 };
+  for (const { body, label } of examplesOf("frozenToFloor")) {
+    const { mass, radius, vent } = body.physics;
+    const face = 4 * Math.PI * radius ** 2;
+    const past = vent?.past ?? [];
+    for (const [at, step] of past.entries()) {
+      if (!(step.flooded > 0)) {
+        continue;
+      }
+      const liquid = step.through !== true;
+      const told = `${label} at ${step.since / GIGAYEAR} billion years`;
+      const floor = (gravityOf(mass, radius) * step.water) / (step.flooded * face);
+      const dioxide = step.air * (step.gases?.[GASES.indexOf("carbon dioxide")] ?? 0);
+      const altering = dioxide > 0 && floor < CLOSED_FLOOR && (step.melt ?? 0) > 0;
+      met[liquid ? "liquid" : "frozen"] += 1;
+      assert.equal(platesOf(step), liquid && step.heat < PLATES_HOTTEST, told);
+      assert.equal((step.altered ?? 0) > 0, liquid && altering, `${told}: ${step.altered}`);
+      const bound = (past[at + 1]?.held ?? step.held) - step.held;
+      assert.ok(liquid || bound <= 0, `${told}: ${bound} kg bound`);
+    }
+  }
+  assert.ok(met.frozen > 0 && met.liquid > 0, JSON.stringify(met));
 });
 
 const ALTERNATING: Record<number, string> = {
