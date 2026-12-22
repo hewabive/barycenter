@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { luxOfMagnitude, magnitudesOf, starsOfSky, starsWithin } from "../src/heaven.ts";
+import { createRandom } from "@barycenter/nature";
+import { luxOfMagnitude, magnitudesOf, polesOf, starsOfSky, starsWithin } from "../src/heaven.ts";
 
 test("the sky holds the stars counted at its poles", () => {
   const counted = [2.3, 5.46, 13.1];
@@ -22,4 +23,13 @@ test("the stars drawn follow the count from the brightest to the faintest", () =
     assert.ok(Math.abs(within / starsOfSky(mark) - 1) < 0.01, `${mark}: ${within}`);
   }
   assert.ok(Math.abs(luxOfMagnitude(-26.76) / 127_000 - 1) < 0.05);
+});
+
+test("the center of the Galaxy lies in its plane, and one seed gives one sky", () => {
+  for (const seed of [1, 2, 3]) {
+    const [north, center] = polesOf(createRandom(seed));
+    assert.ok(Math.abs(north.dot(center)) < 1e-12);
+    assert.ok(Math.abs(north.length() - 1) < 1e-12 && Math.abs(center.length() - 1) < 1e-12);
+    assert.deepEqual(polesOf(createRandom(seed)), [north, center]);
+  }
 });
