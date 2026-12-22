@@ -39,6 +39,8 @@ export interface Camera {
   target: WebGLRenderTarget;
   blazes: Vector4[];
   lights: Vector3[];
+  covers: Vector4[];
+  bared: number[];
   fit(width: number, height: number): void;
   develop(camera: PerspectiveCamera, glass: boolean): void;
   dispose(): void;
@@ -69,6 +71,8 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
   spread.blending = AdditiveBlending;
   const blazes = Array.from({ length: BLAZE_ROOM }, () => new Vector4());
   const lights = blazes.map(() => new Vector3());
+  const covers = blazes.map(() => new Vector4());
+  const bared = blazes.map(() => 1);
   const develop = pass(DEVELOP_FRAGMENT, {
     scene: { value: target.texture },
     glow: { value: null },
@@ -80,6 +84,8 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
     spikes: { value: new Vector3() },
     blazes: { value: blazes },
     blazeTints: { value: lights },
+    covers: { value: covers },
+    bared: { value: bared },
   });
   const glass = createLens(Math.tan((field * Math.PI) / 360));
   develop.uniforms.spikes.value.fromArray(glass.spikes);
@@ -146,6 +152,8 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
     target,
     blazes,
     lights,
+    covers,
+    bared,
     fit(width, height) {
       const dense = renderer.getPixelRatio();
       const size = new Vector2(Math.floor(width * dense), Math.floor(height * dense));
@@ -236,7 +244,7 @@ export function unhidden<Found extends Screen>(
   ball: number,
   screens: Found[],
   poleOf: (screen: Found) => Vector3,
-): { share: number; toward: Vector3 } {
+): { share: number; toward: Vector3; cover: Found | null } {
   const toward = star.clone().sub(eye);
   const gap = toward.length();
   toward.divideScalar(gap);
@@ -254,10 +262,10 @@ export function unhidden<Found extends Screen>(
       const pole = poleOf(screen).clone();
       const steep = 1 / screen.look.flat - 1;
       const rounded = (from: Vector3) => from.clone().addScaledVector(pole, steep * from.dot(pole));
-      return { rounded, heart: rounded(middle), ball: screen.ball };
+      return { screen, rounded, heart: rounded(middle), ball: screen.ball, hidden: 0 };
     });
   if (near.length === 0) {
-    return { share: 1, toward };
+    return { share: 1, toward, cover: null };
   }
   const side = new Vector3(1, 0, 0);
   if (Math.abs(toward.x) > 0.9) {
@@ -273,16 +281,24 @@ export function unhidden<Found extends Screen>(
       .clone()
       .addScaledVector(side, out * Math.cos(at * GOLDEN))
       .addScaledVector(over, out * Math.sin(at * GOLDEN));
-    const free = near.every(({ rounded, heart, ball: reach }) => {
+    const before = near.filter(({ rounded, heart, ball: reach }) => {
       const sight = rounded(ray);
       const steep = sight.lengthSq();
       const along = heart.dot(sight);
-      return along <= 0 || heart.lengthSq() - along ** 2 / steep > reach ** 2;
+      return along > 0 && heart.lengthSq() - along ** 2 / steep <= reach ** 2;
     });
-    if (free) {
+    for (const one of before) {
+      one.hidden += 1;
+    }
+    if (before.length === 0) {
       open += 1;
       sum.add(ray);
     }
   }
-  return { share: open / RAYS, toward: open > 0 ? sum.normalize() : toward };
+  const cover = near.reduce((most, one) => (one.hidden > most.hidden ? one : most));
+  return {
+    share: open / RAYS,
+    toward: open > 0 ? sum.normalize() : toward,
+    cover: cover.hidden > 0 ? cover.screen : null,
+  };
 }

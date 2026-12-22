@@ -1154,8 +1154,19 @@ export function createSpace(
         blaze.set(0, 0, 0, 0);
         return;
       }
-      beside.copy(one.open.toward).transformDirection(camera.matrixWorldInverse);
-      blaze.set(beside.x, beside.y, beside.z, one.wide * Math.sqrt(one.open.share));
+      const { cover, share: bare } = one.open;
+      beside.copy(places[one.look.body.id]).sub(camera.position);
+      beside.transformDirection(camera.matrixWorldInverse);
+      blaze.set(beside.x, beside.y, beside.z, one.wide);
+      shooting.bared[at] = bare;
+      if (cover === null) {
+        shooting.covers[at].set(0, 0, 0, 0);
+      } else {
+        beside.copy(cover.place).sub(camera.position);
+        const reach = Math.min(1, cover.ball / beside.length());
+        beside.transformDirection(camera.matrixWorldInverse);
+        shooting.covers[at].set(beside.x, beside.y, beside.z, reach);
+      }
       const { ember } = one.look;
       shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light);
     });

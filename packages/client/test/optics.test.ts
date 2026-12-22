@@ -20,6 +20,15 @@ test("a star is seen by the share of its disc nothing covers", () => {
   assert.ok(half.toward.x < -0.003 && half.toward.x > -0.006);
 });
 
+test("of two bodies before a star the one that hides more is told", () => {
+  const small = { place: new Vector3(0.05, 0, -10), ball: 0.02, look: { flat: 1 } };
+  const large = { place: new Vector3(-0.02, 0, -10), ball: 0.06, look: { flat: 1 } };
+  const aside = { place: new Vector3(3, 0, -10), ball: 0.5, look: { flat: 1 } };
+  assert.equal(unhidden(eye, star, 1, [small, large, aside], upright).cover, large);
+  assert.equal(unhidden(eye, star, 1, [aside], upright).cover, null);
+  assert.equal(unhidden(eye, star, 1, [], upright).cover, null);
+});
+
 test("a flattened body hides less above its poles", () => {
   const over = (flat: number) =>
     unhidden(eye, star, 1, [{ place: new Vector3(0, 1, -10), ball: 1, look: { flat } }], upright)
