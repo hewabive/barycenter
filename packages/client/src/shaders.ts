@@ -2917,6 +2917,9 @@ float grained(float cosine, float fine) {
 vec3 bathed(vec3 at, vec3 ray, float fine) {
   vec3 sum = vec3(0.0);
   for (int index = 0; index < ${BLOCKER_ROOM}; index++) {
+    if (index > 0 && blockers[index].w <= 0.0) {
+      break;
+    }
     vec3 toward = at - blockers[index].xyz;
     float far = max(dot(toward, toward), 1e-24);
     sum += shines[index] * openPast(index, toward) / far * grained(-dot(toward, ray) * inversesqrt(far), fine);
@@ -3061,6 +3064,9 @@ void main() {
   float part = 1e30;
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
     vec4 screen = screens[index];
+    if (screen.w <= 0.0) {
+      break;
+    }
     vec4 pole = screenPoles[index];
     vec3 toward = rounded(eye - screen.xyz, pole);
     vec3 sight = rounded(ray, pole);
@@ -3069,7 +3075,7 @@ void main() {
     float apart = dot(toward, toward);
     float inside = apart - screen.w * screen.w;
     float hit = near * near - steep * inside;
-    if (screen.w > 0.0 && hit > 0.0) {
+    if (hit > 0.0) {
       float met = (-near - sqrt(hit)) / steep;
       to = met > 0.0 ? min(to, met) : inside < 0.0 ? 0.0 : to;
     }
@@ -3252,11 +3258,22 @@ void main() {
 `;
 
 export const MIST_VERTEX = `
+uniform vec4 frame;
 varying vec2 vAt;
 
 void main() {
-  vAt = 0.5 * position.xy + 0.5;
-  gl_Position = vec4(position.xy, 0.0, 1.0);
+  vAt = mix(frame.xy, frame.zw, 0.5 * position.xy + 0.5);
+  gl_Position = vec4(2.0 * vAt - 1.0, 0.0, 1.0);
+}
+`;
+
+export const PRESSED_FRAGMENT = `
+uniform sampler2D from;
+varying vec2 vAt;
+
+void main() {
+  vec4 found = texture2D(from, vAt);
+  gl_FragColor = vec4(found.rgb / (1.0 + found.rgb), found.a);
 }
 `;
 
@@ -3268,7 +3285,6 @@ uniform vec2 lens;
 uniform vec4 screens[${SCREEN_ROOM}];
 uniform vec4 screenPoles[${SCREEN_ROOM}];
 uniform float wraps[${SCREEN_ROOM}];
-uniform float behind;
 varying vec2 vAt;
 ${ROUNDED}
 int metAt(vec2 at) {
@@ -3277,13 +3293,16 @@ int metAt(vec2 at) {
   float first = 1e30;
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
     vec4 screen = screens[index];
+    if (screen.w <= 0.0) {
+      break;
+    }
     vec3 middle = rounded(screen.xyz, screenPoles[index]);
     vec3 sight = rounded(ray, screenPoles[index]);
     float steep = dot(sight, sight);
     float along = dot(middle, sight);
     float inside = dot(middle, middle) - screen.w * screen.w;
     float hit = along * along - steep * inside;
-    if (screen.w > 0.0 && hit > 0.0) {
+    if (hit > 0.0) {
       float met = (along - sqrt(hit)) / steep;
       float stop = met > 0.0 ? met : inside < 0.0 ? 0.0 : 1e30;
       if (stop < first) {
@@ -3301,6 +3320,9 @@ vec3 partedAt(vec2 at) {
   float first = 1e30;
   float past = 1e30;
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
+    if (screens[index].w <= 0.0) {
+      break;
+    }
     vec3 middle = rounded(screens[index].xyz, screenPoles[index]);
     vec3 sight = rounded(ray, screenPoles[index]);
     float steep = dot(sight, sight);
@@ -3315,31 +3337,6 @@ vec3 partedAt(vec2 at) {
   return vec3(found, first, past);
 }
 
-vec4 mistAt(vec2 at) {
-  vec4 found = texture2D(mist, at);
-#ifdef MEASURED
-  found.rgb /= 1.0 + found.rgb;
-#endif
-  return found;
-}
-
-vec4 smoothed(vec2 at) {
-#ifdef MEASURED
-  vec2 cell = at * grid - 0.5;
-  vec2 base = floor(cell);
-  vec2 part = cell - base;
-  vec2 low = (base + 0.5) / grid;
-  vec2 high = (base + 1.5) / grid;
-  return mix(
-    mix(mistAt(low), mistAt(vec2(high.x, low.y)), part.x),
-    mix(mistAt(vec2(low.x, high.y)), mistAt(high), part.x),
-    part.y
-  );
-#else
-  return texture2D(mist, at);
-#endif
-}
-
 int sideAt(vec2 at) {
   return (metAt(at) + 1) * ${SCREEN_ROOM + 1} + int(partedAt(at).x) + 1;
 }
@@ -3350,19 +3347,22 @@ bool rimmed(vec2 at) {
   bool found = false;
   for (int index = 0; index < ${SCREEN_ROOM}; index++) {
     vec4 screen = screens[index];
+    if (screen.w <= 0.0) {
+      break;
+    }
     vec3 middle = rounded(screen.xyz, screenPoles[index]);
     vec3 sight = rounded(ray, screenPoles[index]);
     float along = dot(middle, sight);
     float apart = dot(middle, middle);
     float aside = sqrt(max(apart - along * along / dot(sight, sight), 0.0));
-    found = found || (screen.w > 0.0 && along > 0.0 && abs(aside - screen.w) < slack * sqrt(apart));
+    found = found || (along > 0.0 && abs(aside - screen.w) < slack * sqrt(apart));
     found = found || (wraps[index] > 0.0 && abs(aside - wraps[index]) < slack * sqrt(apart));
   }
   return found;
 }
 
 void main() {
-  vec4 found = smoothed(vAt);
+  vec4 found = texture2D(mist, vAt);
   if (rimmed(vAt)) {
     vec2 cell = vAt * grid - 0.5;
     vec2 base = floor(cell);
@@ -3376,11 +3376,14 @@ void main() {
       vec2 shares = mix(1.0 - part, part, side);
       float share = shares.x * shares.y;
       if (sideAt(at) == mine) {
-        alike += share * mistAt(at);
+        alike += share * textureLod(mist, at, 0.0);
         weight += share;
       }
     }
     found = weight > 1e-3 ? alike / weight : found;
+  }
+  if (found.r + found.g + found.b + found.a <= 0.0) {
+    discard;
   }
 #ifdef MEASURED
   gl_FragColor = vec4(found.rgb / max(1.0 - found.rgb, 1e-4), found.a);
@@ -3390,9 +3393,11 @@ void main() {
   #include <colorspace_fragment>
   gl_FragColor.rgb = max(gl_FragColor.rgb + grain / 255.0 * step(1e-4, found.a + found.r + found.g + found.b), 0.0);
 #endif
-  float part = behind > 0.5 ? partedAt(vAt).z : 0.0;
+#ifdef BEHIND
+  float part = partedAt(vAt).z;
   vec4 clip = projectionMatrix * vec4(normalize(vec3((2.0 * vAt - 1.0) * lens, -1.0)) * max(part, 1e-9), 1.0);
   gl_FragDepth = part < 1e29 ? clamp(0.5 + 0.5 * clip.z / clip.w, 0.0, 1.0) : 1.0;
+#endif
 }
 `;
 

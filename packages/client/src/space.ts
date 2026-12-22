@@ -66,6 +66,7 @@ import {
   createMist,
   createSwarm,
   diskFrameOf,
+  frameOver,
   type Mist,
 } from "./belts.ts";
 import { createLooks, type Lent, type Look, type Paint } from "./bodies.ts";
@@ -249,6 +250,7 @@ const HAZE_SHOWN = 5e-5;
 const HAZE_HIDES = 1e-3;
 const BURIED = 0.01;
 const SETTLED = 200;
+const SCREEN_LEAST = 0.25;
 const HOOD = [Math.cos((75 * Math.PI) / 180), Math.cos((40 * Math.PI) / 180)];
 
 function eased(share: number): number {
@@ -1515,11 +1517,33 @@ export function createSpace(
       const bared = nearest.filter(({ look }) => look.halo === 0);
       const slope = Math.tan((camera.fov * Math.PI) / 360);
       mist.lens.set(slope * camera.aspect, slope);
-      const poleOf = ({ look }: (typeof nearest)[number]) =>
+      const texel = (2 * slope) / mist.grid.y;
+      const cutting = looks
+        .map((look, index) => ({
+          look,
+          place: places[index],
+          wide:
+            Math.max(look.ball, look.wrap) /
+            Math.max(places[index].distanceTo(camera.position), 1e-9),
+        }))
+        .filter(({ look, place, wide }) => {
+          if (wide < SCREEN_LEAST * texel) {
+            return false;
+          }
+          seat.copy(place).applyMatrix4(camera.matrixWorldInverse);
+          const girth = Math.max(look.ball, look.wrap) + 2 * texel * seat.length();
+          return [mist.lens.x, mist.lens.y].every(
+            (side, way) =>
+              Math.abs(way === 0 ? seat.x : seat.y) + side * seat.z < girth * Math.hypot(1, side),
+          );
+        })
+        .sort((left, right) => right.wide - left.wide)
+        .slice(0, SCREEN_ROOM);
+      const poleOf = ({ look }: (typeof cutting)[number]) =>
         axis.set(0, 1, 0).applyQuaternion(look.frame.getWorldQuaternion(stance));
-      mist.behind.mesh.visible = nearest.some(({ look }) => look.wrap > 0);
+      mist.behind.mesh.visible = cutting.some(({ look }) => look.wrap > 0);
       mist.screens.forEach((screen, at) => {
-        const found = nearest[at];
+        const found = cutting[at];
         if (found === undefined) {
           screen.set(0, 0, 0, 0);
         } else {
@@ -1531,7 +1555,7 @@ export function createSpace(
         mist.wraps[at] = found?.look.wrap ?? 0;
       });
       for (const haze of driftsNow()) {
-        haze.turn(shown, (2 * slope) / mist.grid.y);
+        haze.turn(shown, texel);
         haze.mesh.worldToLocal(haze.eye.copy(camera.position));
         haze.jet?.turn(shown, haze.eye.length());
         haze.funnels?.turn(shown);
@@ -1544,7 +1568,7 @@ export function createSpace(
         }
         haze.mesh.getWorldQuaternion(across).invert();
         haze.screens.forEach((screen, at) => {
-          const found = nearest[at];
+          const found = cutting[at];
           if (found === undefined) {
             screen.set(0, 0, 0, 0);
           } else {
@@ -1801,6 +1825,25 @@ export function createSpace(
     if (mist?.ahead.mesh.visible) {
       const backdrop = scene.background;
       const veil = renderer.getClearAlpha();
+      const spread = driftsNow().filter(({ mesh }) => mesh.visible);
+      if (cradle !== null && !gaze.measured) {
+        mist.frame.set(0, 0, 1, 1);
+      } else {
+        mist.frame.copy(
+          frameOver(
+            spread.map(({ mesh }) => mesh),
+            spread.map(({ lopsided }) => (gaze.measured ? 1 + lopsided.x : 1)),
+            camera,
+          ),
+        );
+        const [across, up] = [2 / mist.grid.x, 2 / mist.grid.y];
+        mist.frame.set(
+          Math.max(0, mist.frame.x - across),
+          Math.max(0, mist.frame.y - up),
+          Math.min(1, mist.frame.z + across),
+          Math.min(1, mist.frame.w + up),
+        );
+      }
       scene.background = null;
       renderer.setClearAlpha(0);
       camera.layers.set(MIST_LAYER);
@@ -1813,10 +1856,12 @@ export function createSpace(
         for (const haze of driftsNow()) {
           haze.behind.value = 0;
         }
+        mist.press(renderer, mist.behind);
       }
       camera.layers.enable(COCOON_LAYER);
       renderer.setRenderTarget(mist.ahead.target);
       renderer.render(scene, camera);
+      mist.press(renderer, mist.ahead);
       camera.layers.set(0);
       renderer.setRenderTarget(null);
       renderer.setClearAlpha(veil);
