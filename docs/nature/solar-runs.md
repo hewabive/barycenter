@@ -21,14 +21,14 @@ Tests: `packages/nature/test/solar.test.ts`; the [solar sheet](../generated/sola
 - Mars holds the carbon of its own water in each run: 31 parts in a million of its rock in R0, 19 in R1 and 73 in R2.
 - Its air at detail 1 and 2, in mbar, with half and twice that carbon, the factor Yoshizaki and McDonough (2020) name at least (computed here); it has 6.1 (unchecked):
 
-| Runs | half | as given | twice |
-|---|---|---|---|
-| R0, R7 | none, 0.03 | 0.14, 0.85 | 3.4, 12 |
-| R1 | none | 0.02, 0.01 | 0.37, 0.39 |
-| R2 | 0.30, 1.7 | 6.8, 18 | 42, 100 |
-| R3, R5 | 0.82, 0.85 | 11, 12 | 1900, 2000 |
-| R4 | none | 0.15, 0.16 | 3.5, 3.7 |
-| R6 | none | none, 0.07 | 0.07, 2.1 |
+| Runs   | half       | as given   | twice      |
+| ------ | ---------- | ---------- | ---------- |
+| R0, R7 | none, 0.03 | 0.14, 0.85 | 3.4, 12    |
+| R1     | none       | 0.02, 0.01 | 0.37, 0.39 |
+| R2     | 0.30, 1.7  | 6.8, 18    | 42, 100    |
+| R3, R5 | 0.82, 0.85 | 11, 12     | 1900, 2000 |
+| R4     | none       | 0.15, 0.16 | 3.5, 3.7   |
+| R6     | none       | none, 0.07 | 0.07, 2.1  |
 
 - Twice the carbon leaves 2 bar under a slow Sun, as its light sinks under the start of the flow ([air-escape](air-escape.md) A2) before it has taken the first air. At 2.45 times the loss past that start, what the runs for a Mars ask (Known wrong there), 74 to 92 mbar would stay, and with the carbon as given the air of R0 and R3 changes by under a tenth (computed here).
 - The answer hangs on the detail: R0 ends with 0.14, 0.85, 1.8, 2.0 and 2.1 mbar at detail 1, 2, 4, 8 and 16 (computed here). Light sinks under the start 0.83 billion years in, but a step takes its loss from all the gas it ends with. The step from 0.75 to 1 billion years so takes the 29 mbar the rock gave in it, and leaves half the free gas there would be; the ground holds gas by the 0.275th power of its pressure (`frost.md`), so half the gas is a fourteenth of the air.

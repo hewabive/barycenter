@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` a641678a711dc2a6, by the rows of `packages/nature/census` 998f5cf0698aecbd: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` 9a53f1ea3c71420a, by the rows of `packages/nature/census` 998f5cf0698aecbd: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -9,59 +9,59 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` a641678a711d
 | `solid` | 9 970 | 17 358 `bodies` | Bodies with iron, rock or ice in them that are not in `gas`: planets, moons and lumps. |
 | `moons` | 8 689 | 9 970 `solid` | Solid bodies that circle a body with iron, rock or ice in it. |
 | `sea` | 59 | 9 970 `solid` | Solid bodies with open water now: those whose class is ocean, sea, eyeball or living world. |
-| `ocean` | 32 | 59 `sea` | Those whose class is ocean world. |
+| `ocean` | 33 | 59 `sea` | Those whose class is ocean world. |
 | `eyeball` | 0 | 59 `sea` | Those whose class is eyeball world. |
-| `sea-m` | 13 | 59 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
-| `sea-k` | 14 | 59 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `sea-m` | 12 | 59 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `sea-k` | 15 | 59 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
 | `sea-g` | 11 | 59 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
 | `sea-f` | 21 | 59 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
 | `sea-hotter` | 0 | 59 `sea` | Bodies in `sea` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `frozen-sea` | 2 | 9 970 `solid` | Solid bodies whose class is frozen sea world. |
 | `snowball` | 103 | 9 970 `solid` | Solid bodies whose class is snowball world. |
-| `steam` | 117 | 9 970 `solid` | Solid bodies whose class is steam world, steam body or steam lump. |
-| `steam-m` | 25 | 117 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
-| `steam-k` | 24 | 117 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
-| `steam-g` | 13 | 117 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
-| `steam-f` | 23 | 117 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
-| `steam-hotter` | 32 | 117 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
-| `steam-bar` | 109 | 117 `steam` | Bodies in `steam` under more than 1 bar of air. |
-| `steam-mantle` | 13 | 109 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air. |
-| `steam-unwalked` | 14 | 109 `steam-bar` | Those whose climate is not followed through a past. |
+| `steam` | 116 | 9 970 `solid` | Solid bodies whose class is steam world, steam body or steam lump. |
+| `steam-m` | 25 | 116 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant under 3900 K, themselves or with their planet. |
+| `steam-k` | 23 | 116 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 3900 to 5300 K, themselves or with their planet. |
+| `steam-g` | 13 | 116 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 5300 to 6000 K, themselves or with their planet. |
+| `steam-f` | 24 | 116 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant from 6000 to 7500 K, themselves or with their planet. |
+| `steam-hotter` | 31 | 116 `steam` | Bodies in `steam` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
+| `steam-bar` | 108 | 116 `steam` | Bodies in `steam` under more than 1 bar of air. |
+| `steam-mantle` | 13 | 108 `steam-bar` | Those within 1 K of the ground over a mantle of 2000 K (`rockHeatAt`) at the pressure of their air. |
+| `steam-unwalked` | 14 | 108 `steam-bar` | Those whose climate is not followed through a past. |
 | `veiled` | 70 | 9 970 `solid` | Solid bodies under more than 10 atmospheres of air whose class is named by the gas that leads it by mass, or is veiled world. |
-| `lava` | 30 | 9 970 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
+| `lava` | 32 | 9 970 `solid` | Solid bodies whose class is lava world, lava body or lava lump. |
 | `ice` | 3 479 | 9 970 `solid` | Solid bodies whose class is ice world, ice body or ice lump. |
-| `desert` | 160 | 9 970 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
-| `barren` | 5 950 | 9 970 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
-| `molten-some` | 152 | 9 970 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
-| `molten-half` | 108 | 9 970 `solid` | Solid bodies with half of their ground molten or more. |
-| `oxygen-0.2` | 53 | 9 970 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
-| `oxygen-1` | 47 | 9 970 `solid` | Solid bodies under more than 1 bar of oxygen. |
-| `oxygen-10` | 42 | 9 970 `solid` | Solid bodies under more than 10 bar of oxygen. |
+| `desert` | 173 | 9 970 `solid` | Solid bodies whose class is desert world, desert body or desert lump. |
+| `barren` | 5 936 | 9 970 `solid` | Solid bodies whose class is barren world, barren body or barren lump. |
+| `molten-some` | 154 | 9 970 `solid` | Solid bodies with some of their ground molten (`moltenOf` over 0). |
+| `molten-half` | 107 | 9 970 `solid` | Solid bodies with half of their ground molten or more. |
+| `oxygen-0.2` | 54 | 9 970 `solid` | Solid bodies under more than 0.2 bar of oxygen. |
+| `oxygen-1` | 48 | 9 970 `solid` | Solid bodies under more than 1 bar of oxygen. |
+| `oxygen-10` | 43 | 9 970 `solid` | Solid bodies under more than 10 bar of oxygen. |
 | `oxygen-100` | 37 | 9 970 `solid` | Solid bodies under more than 100 bar of oxygen. |
 | `oxygen-1000` | 21 | 9 970 `solid` | Solid bodies under more than 1000 bar of oxygen. |
 | `oxygen-10000` | 4 | 9 970 `solid` | Solid bodies under more than 10000 bar of oxygen. |
-| `oxygen-0.2-sea` | 0 | 53 `oxygen-0.2` | Those that are in `sea`. |
-| `methane-1` | 214 | 9 970 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
-| `methane-10` | 202 | 9 970 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
-| `dioxide-0.1` | 252 | 9 970 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
-| `capped` | 37 | 9 970 `solid` | Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks. |
-| `thin` | 9 346 | 9 970 `solid` | Solid bodies under less than 10 mbar of air. |
-| `thin-100m` | 3 432 | 9 346 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-100m-iced` | 3 347 | 3 432 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
-| `thin-100m-warm` | 2 | 3 432 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-1km` | 3 389 | 9 346 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-1km-iced` | 3 338 | 3 389 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-1km-warm` | 0 | 3 389 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
-| `thin-10km` | 2 824 | 9 346 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
-| `thin-10km-iced` | 2 819 | 2 824 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
-| `thin-10km-warm` | 0 | 2 824 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `oxygen-0.2-sea` | 0 | 54 `oxygen-0.2` | Those that are in `sea`. |
+| `methane-1` | 228 | 9 970 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 1 in a million of methane by mole, from their rock and the life in it. |
+| `methane-10` | 216 | 9 970 `solid` | Solid bodies whose rock gave gas that reduces, holding more than 10 in a million of methane by mole, from their rock and the life in it. |
+| `dioxide-0.1` | 259 | 9 970 `solid` | Solid bodies under more than 0.1 bar of carbon dioxide. |
+| `capped` | 38 | 9 970 `solid` | Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks. |
+| `thin` | 9 330 | 9 970 `solid` | Solid bodies under less than 10 mbar of air. |
+| `thin-100m` | 3 425 | 9 330 `thin` | Those with more than 100 m of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-100m-iced` | 3 346 | 3 425 `thin-100m` | Those of them with ice over 0.95 of their face or more. |
+| `thin-100m-warm` | 2 | 3 425 `thin-100m` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-1km` | 3 384 | 9 330 `thin` | Those with more than 1 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-1km-iced` | 3 337 | 3 384 `thin-1km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-1km-warm` | 0 | 3 384 `thin-1km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
+| `thin-10km` | 2 823 | 9 330 `thin` | Those with more than 10 km of water outside their rock, laid over them as ice of 917 kg/m³. |
+| `thin-10km-iced` | 2 818 | 2 823 `thin-10km` | Those of them with ice over 0.95 of their face or more. |
+| `thin-10km-warm` | 0 | 2 823 `thin-10km` | Those of them whose warmest band is over 273.15 K in the mean of the year. |
 | `walked` | 1 285 | 9 970 `solid` | Solid bodies whose climate is followed through a past of one step or more; that of the others is found at the age read alone. |
 | `zone` | 86 | 9 970 `solid` | Solid bodies of 0.1 to 10 Earths with 10^-5 of their mass or more as water outside their rock, between the runaway greenhouse for their mass and the maximum greenhouse of Kopparapu and others (2014) of a star on the main sequence of 2600 to 7200 K. |
-| `zone-open` | 30 | 86 `zone` | Those with 10 mbar of air or more and open water, below 330 K. |
+| `zone-open` | 29 | 86 `zone` | Those with 10 mbar of air or more and open water, below 330 K. |
 | `zone-hot` | 4 | 86 `zone` | Those with 10 mbar of air or more at 330 K or more. |
 | `zone-cycling` | 0 | 86 `zone` | Those with 10 mbar of air or more and no open water, below 330 K, whose last step of the past takes turns between frozen and open. |
-| `zone-frozen` | 34 | 86 `zone` | Those with 10 mbar of air or more and no open water, below 330 K, that do not cycle. |
-| `zone-thin` | 18 | 86 `zone` | Those under less than 10 mbar of air. |
+| `zone-frozen` | 39 | 86 `zone` | Those with 10 mbar of air or more and no open water, below 330 K, that do not cycle. |
+| `zone-thin` | 14 | 86 `zone` | Those under less than 10 mbar of air. |
 | `braked` | 505 | 9 970 `solid` | Solid bodies that circle a star, brown dwarf or remnant and whose spin it has braked to a whole or half number of turns an orbit. |
 | `braked-1` | 451 | 505 `braked` | Those that turn once an orbit. |
 | `braked-3:2` | 30 | 505 `braked` | Those that turn three times in two orbits. |
@@ -73,19 +73,19 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` a641678a711d
 | `living-hotter` | 0 | 73 `living` | Bodies in `living` that go round a star, brown dwarf or remnant of 7500 K or more, themselves or with their planet. |
 | `living-methane-10` | 64 | 73 `living` | Those holding more than 10 in a million of methane by mole. |
 | `living-methane-100` | 59 | 73 `living` | Those holding more than 100 in a million of methane by mole, the least of the Archean. |
-| `living-haze-due` | 36 | 73 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
+| `living-haze-due` | 35 | 73 `living` | Those whose methane is at least a tenth of their carbon dioxide by mole, where haze would form; haze is not made. |
 | `living-oxygen` | 1 | 73 `living` | Those whose oxygen is over 10^-5 of the Earth's now, 0.2095 by mole, from life or not. |
 | `living-oxygenic` | 5 | 73 `living` | Those whose life makes oxygen at their age. |
 | `living-oxygenic-risen` | 0 | 5 `living-oxygenic` | Those whose oxygen is over 10^-5 of the Earth's now. |
-| `living-ever` | 108 | 9 970 `solid` | Solid bodies in which life began at least once. |
-| `living-again` | 51 | 108 `living-ever` | Those in which it began again after an end. |
-| `living-ended-dry` | 10 | 108 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
-| `living-ended-hot` | 10 | 108 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
-| `window` | 199 | 9 970 `solid` | Solid bodies whose window to life was ever open, by the surface or by vents. |
-| `window-surface` | 0 | 199 `window` | Those open by the surface alone. |
-| `window-vents` | 127 | 199 `window` | Those open by vents alone. |
-| `window-both` | 72 | 199 `window` | Those open by both, at one time or another. |
-| `habitable-lifeless` | 41 | 9 970 `solid` | Solid bodies with a billion years or more open to life under 395 K in which life never began. |
+| `living-ever` | 109 | 9 970 `solid` | Solid bodies in which life began at least once. |
+| `living-again` | 52 | 109 `living-ever` | Those in which it began again after an end. |
+| `living-ended-dry` | 9 | 109 `living-ever` | Those not alive at their age whose life last ended as their sea dried away. |
+| `living-ended-hot` | 12 | 109 `living-ever` | Those not alive at their age whose life last ended as their coldest band passed 395 K. |
+| `window` | 200 | 9 970 `solid` | Solid bodies whose window to life was ever open, by the surface or by vents. |
+| `window-surface` | 0 | 200 `window` | Those open by the surface alone. |
+| `window-vents` | 126 | 200 `window` | Those open by vents alone. |
+| `window-both` | 74 | 200 `window` | Those open by both, at one time or another. |
+| `habitable-lifeless` | 42 | 9 970 `solid` | Solid bodies with a billion years or more open to life under 395 K in which life never began. |
 | `stars` | 1 985 | 17 358 `bodies` | Bodies born as stars of 0.075 Suns or more, remnants among them. |
 | `stars-poor` | 433 | 1 985 `stars` | Those with [Fe/H] under −0.2, the iron of the cloud of their system. |
 | `stars-rich` | 210 | 1 985 `stars` | Those with [Fe/H] of +0.2 or more. |
@@ -200,23 +200,23 @@ Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran 
 
 | Solver | detail 1, 1 500 systems |
 | --- | ---: |
-| `rounds` | 72 |
-| `laying` | 0 |
+| `rounds` | 77 |
+| `laying` | 2 |
 | `width` | 2 |
 | `walk-width` | 0 |
 | `crossing` | 0 |
-| `event` | 5 |
-| `settle` | 49 |
+| `event` | 4 |
+| `settle` | 47 |
 | `sending` | 0 |
 | `root` | 0 |
 | `relax` | 4 |
 | `stirring` | 0 |
-| `sharing` | 81 |
-| `cold-trap` | 169 |
-| `rime` | 144 |
-| `rise` | 53 |
+| `sharing` | 83 |
+| `cold-trap` | 172 |
+| `rime` | 141 |
+| `rise` | 57 |
 | `reach` | 0 |
-| `loss-heat` | 38 |
+| `loss-heat` | 37 |
 | `orbit` | 0 |
 | `vapor-heat` | 0 |
 | `frost` | 0 |
