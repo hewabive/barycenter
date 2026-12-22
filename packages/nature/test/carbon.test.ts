@@ -11,9 +11,7 @@ import {
   EARTH_DIOXIDE,
   EARTH_HEAT,
   EARTH_LAND,
-  EARTH_MELT,
   EARTH_OCEAN,
-  EARTH_SEA,
   EARTH_THAWED,
   earthlyWash,
   freedOf,
@@ -34,7 +32,9 @@ import {
   ADSORBED_POWER,
   EARTH_FACE,
   EARTH_MASS,
+  EARTH_MELT,
   EARTH_RADIUS,
+  EARTH_SEA,
   GIGAYEAR,
   gravityOf,
   partialOf,
@@ -61,6 +61,7 @@ const NO_FLOWS = {
   vented: 0,
   crust: 0,
   metamorphosed: 0,
+  serpentinized: 0,
 };
 const both = (weathered: Weathered) => weathered.land + weathered.sea;
 const earthly = (thawed = EARTH_THAWED) => earthlyWash(EARTH_LAND, thawed, BANDS);

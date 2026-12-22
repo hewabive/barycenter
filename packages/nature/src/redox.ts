@@ -1,8 +1,7 @@
-import { EARTH_MELT, EARTH_SEA } from "./carbon.ts";
 import { ERUPTED, type Flows, reducingVentedOf, ventedAlong, type Warmth } from "./heat.ts";
 import { weightOf } from "./interior.ts";
 import { type Cover, laidFerric, type Melt, oxygenShared, type Sea } from "./oxygen.ts";
-import { EARTH_GRAVITY, YEAR } from "./physics.ts";
+import { EARTH_GRAVITY, EARTH_MELT, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import type { Physics } from "./types.ts";
 
@@ -32,7 +31,6 @@ export interface Breathing {
   freed: number;
   volcanic: number;
   redox: number;
-  plates: boolean;
   sea: number;
   floor: number;
   air: number;
@@ -97,7 +95,6 @@ const FERROUS_WEIGHT = 0.071844;
 const ESCAPING = 2.5e17 / 6.02214076e23;
 const AIR_WEIGHT = 28.96;
 const SPARE_MOST = 1;
-const SERPENTINE = 1.2e12 / YEAR / (EARTH_MELT * EARTH_SEA);
 const METAMORPHIC = (2 * 0.6e12) / YEAR / EARTH_MELT;
 const METAMORPHIC_RATIO = 0.25;
 const SERPENTINE_METHANE = 1 / 16;
@@ -127,6 +124,7 @@ const NO_FLOWS: Flows = {
   vented: 0,
   crust: 0,
   metamorphosed: 0,
+  serpentinized: 0,
 };
 
 export const EMPTY_LEDGER: Ledger = {
@@ -172,7 +170,7 @@ export function reductantsOf(
   volcanic: number,
   melt: number,
   metamorphosed: number,
-  plates: boolean,
+  serpentinized: number,
   sea: number,
   ferric: number,
   floor = 0,
@@ -180,7 +178,7 @@ export function reductantsOf(
 ): Reductants {
   return {
     volcanic,
-    serpentine: plates ? SERPENTINE * melt * sea : 0,
+    serpentine: serpentinized * sea,
     metamorphic: metamorphicOf(metamorphosed, ferric),
     sulfur: ERUPTED * melt * (sea * sulfurOf(floor) + (1 - sea) * sulfurOf(air)),
     organic: 0,
@@ -288,6 +286,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const gone = passed - crust;
   const metamorphosed =
     span > 0 && step.melt === null ? Math.max(0, now.metamorphosed - was.metamorphosed) / span : 0;
+  const serpentinized = span > 0 ? Math.max(0, now.serpentinized - was.serpentinized) / span : 0;
   const mixed =
     passed > 0 ? (ledger.ferric * standing + fresh * (passed - standing)) / passed : ledger.ferric;
   const iron = (passed * CRUST_IRON) / IRON_WEIGHT;
@@ -311,7 +310,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const laying = breathing === null || !(iron > 0) ? null : (step.oxide ?? null);
   const oxide = laying === null ? 0 : Math.max(0, laying(starting, weatheredAt(starting)));
   const unheated = {
-    ...reductantsOf(step.volcanic, melt, 0, step.plates, step.sea, fresh, step.floor, step.air),
+    ...reductantsOf(step.volcanic, melt, 0, serpentinized, step.sea, fresh, step.floor, step.air),
     organic: ORGANIC_HYDROGEN * heated,
   };
   const givenAt = (share: number): Reductants => ({
@@ -491,7 +490,7 @@ export function givingOf(physics: Physics, warmth: Warmth): Reductants | null {
     ),
     warmth.magma,
     warmth.metamorphosing,
-    warmth.plates,
+    warmth.serpentinizing,
     sea,
     vent.ferric,
     floor,

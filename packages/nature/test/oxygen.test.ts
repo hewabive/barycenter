@@ -284,7 +284,6 @@ const step = (given: Partial<Breathing>): Breathing => ({
   freed: 0,
   volcanic: 0,
   redox: EARTH_REDOX,
-  plates: false,
   sea: 0,
   floor: 0,
   air: EARTH_AIR,

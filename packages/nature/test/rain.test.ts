@@ -1,14 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
-import {
-  EARTH_DIOXIDE,
-  EARTH_MELT,
-  EARTH_SEA,
-  sinksOf,
-  type Wash,
-  weatheredOf,
-} from "../src/carbon.ts";
+import { EARTH_DIOXIDE, sinksOf, type Wash, weatheredOf } from "../src/carbon.ts";
 import { BANDS, MIDDLES, WEIGHTS } from "../src/grid.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -16,7 +9,9 @@ import {
   EARTH_AIR,
   EARTH_GRAVITY,
   EARTH_MASS,
+  EARTH_MELT,
   EARTH_RADIUS,
+  EARTH_SEA,
   SUN_GLOW,
   SUN_HEAT,
   stocked,

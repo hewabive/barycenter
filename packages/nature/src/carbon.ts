@@ -7,7 +7,9 @@ import {
   EARTH_AIR,
   EARTH_FACE,
   EARTH_MASS,
+  EARTH_MELT,
   EARTH_RADIUS,
+  EARTH_SEA,
   gravityOf,
   YEAR,
 } from "./physics.ts";
@@ -104,8 +106,6 @@ export const EARTH_DIOXIDE = 4.2e-4 * EARTH_AIR;
 export const EARTH_HEAT = 287.9;
 export const EARTH_LAND = 1 - 0.7134;
 export const EARTH_THAWED = 1 - 0.1028;
-export const EARTH_SEA = 0.7134;
-export const EARTH_MELT = 8.9e13 / YEAR;
 export const EARTH_OCEAN = 1.4e21;
 const ARC_SHARE = 0.27;
 const ADSORBED = 2.38e6;
@@ -182,6 +182,7 @@ export function shiftedFlows(flows: Flows, from: Flows): Flows {
     vented: flows.vented - from.vented,
     crust: flows.crust,
     metamorphosed: flows.metamorphosed - from.metamorphosed,
+    serpentinized: flows.serpentinized - from.serpentinized,
   };
 }
 

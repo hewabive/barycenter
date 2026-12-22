@@ -695,7 +695,7 @@ test("the crust the lone Earth carries down now gives off the 1.2·10^12 mol a y
   const [before, last] = lone.breaths.slice(-2).map(({ ledger }) => ledger);
   const carried =
     (last.flows.metamorphosed - before.flows.metamorphosed) / (last.time - before.time);
-  const given = (reductantsOf(0, 0, carried, true, 0, 0.2).metamorphic * YEAR) / 1e12;
+  const given = (reductantsOf(0, 0, carried, 0, 0, 0.2).metamorphic * YEAR) / 1e12;
   assert.ok(Math.abs(given / 1.2 - 1) < 0.04, `${given}`);
 });
 

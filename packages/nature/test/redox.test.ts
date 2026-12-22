@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EARTH_MELT, EARTH_SEA } from "../src/carbon.ts";
 import { ERUPTED } from "../src/heat.ts";
 import { methaneHeld } from "../src/methane.ts";
 import { laidFerric } from "../src/oxygen.ts";
-import { EARTH_AIR, EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
+import {
+  EARTH_AIR,
+  EARTH_GRAVITY,
+  EARTH_MASS,
+  EARTH_MELT,
+  EARTH_RADIUS,
+  EARTH_SEA,
+  gravityOf,
+  YEAR,
+} from "../src/physics.ts";
 import { EARTH_REDOX } from "../src/probe.ts";
 import {
   breathOf,
@@ -26,6 +34,8 @@ import {
   sulfurOf,
   sulfurRatioOf,
 } from "../src/redox.ts";
+import { SEAFLOOR, serpentinizedOf } from "../src/seabed.ts";
+import { EARTH_OPENED } from "./ridges.ts";
 
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
@@ -38,11 +48,11 @@ const LAVA_FERROUS = ((1 - FRESH) * CRUST_IRON) / IRON_WEIGHT;
 const crustOxygen = (crust: number, ferric: number) =>
   (crust * CRUST_IRON * ferric) / IRON_WEIGHT / 4;
 const SPAN = 1e6 * YEAR;
+const GREEN = serpentinizedOf(EARTH_MELT, EARTH_OPENED, SEAFLOOR, EARTH_GRAVITY);
 const DRY = {
   freed: 0,
   volcanic: 0,
   redox: EARTH_REDOX,
-  plates: false,
   sea: 0,
   floor: 0,
   air: EARTH_AIR,
@@ -61,34 +71,30 @@ const LAVA = breathOf(AIRED, {
 });
 
 test("the ridges of an Earth turn rock to serpentine for 1.2·10^12 mol of hydrogen a year", () => {
-  const plated = reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, CRUST_FERRIC);
+  const plated = reductantsOf(0, EARTH_MELT, EARTH_MELT, GREEN, EARTH_SEA, CRUST_FERRIC);
   assert.ok(between(plated.serpentine / TERA, 1.15, 1.25), `${plated.serpentine / TERA}`);
-  assert.equal(
-    reductantsOf(0, EARTH_MELT, EARTH_MELT, false, EARTH_SEA, CRUST_FERRIC).serpentine,
-    0,
-  );
+  assert.equal(reductantsOf(0, EARTH_MELT, EARTH_MELT, 0, EARTH_SEA, CRUST_FERRIC).serpentine, 0);
 });
 
 test("the serpentine of an Earth now lies within the published sums, 0.2 to 2.6·10^12 mol of hydrogen a year", () => {
   const now =
-    reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, CRUST_FERRIC).serpentine / TERA;
+    reductantsOf(0, EARTH_MELT, EARTH_MELT, GREEN, EARTH_SEA, CRUST_FERRIC).serpentine / TERA;
   assert.ok(between(now, 0.2, 2.6), `${now} Tmol H2`);
 });
 
 test("a crust as oxidized as the Earth's gives off the abiotic 0.6 Tmol of O2 equivalents a year", () => {
-  const now = reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, 0.2).metamorphic / TERA;
+  const now = reductantsOf(0, EARTH_MELT, EARTH_MELT, GREEN, EARTH_SEA, 0.2).metamorphic / TERA;
   assert.ok(between(now, 1.15, 1.25), `${now} Tmol H2`);
   const fresh =
-    reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, CRUST_FERRIC).metamorphic / TERA;
+    reductantsOf(0, EARTH_MELT, EARTH_MELT, GREEN, EARTH_SEA, CRUST_FERRIC).metamorphic / TERA;
   assert.ok(between(fresh / now, 3, 5), `${fresh / now}`);
-  const spent = reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, 0.6).metamorphic / TERA;
+  const spent = reductantsOf(0, EARTH_MELT, EARTH_MELT, GREEN, EARTH_SEA, 0.6).metamorphic / TERA;
   assert.ok(spent < 0.1 * now, `${spent}`);
 });
 
 test("crust gives off the gas of metamorphism as it is carried down, not as it melts, and none while the ground is molten", () => {
   const step = {
     ...DRY,
-    plates: true,
     time: SPAN,
     flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE, metamorphosed: MADE },
   };
@@ -141,14 +147,18 @@ test("hydrogen given off at 10^12 mol a year holds 1.5·10^-4 of the air of an E
 
 test("oxygen left by lost water stays in the air only past the gas that reduces", () => {
   const span = 1e8 * YEAR;
-  const flows = { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 };
+  const flows = {
+    ...EMPTY_LEDGER.flows,
+    melted: EARTH_MELT * span,
+    crust: 1e22,
+    serpentinized: GREEN * span,
+  };
   const step = {
     time: span,
     flows,
     freed: 0,
     volcanic: TERA,
     redox: EARTH_REDOX,
-    plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
     air: EARTH_AIR,
@@ -180,11 +190,11 @@ test("the hydrogen rock gives as methane is not counted again as hydrogen, and o
       melted: EARTH_MELT * span,
       crust: 1e22,
       metamorphosed: EARTH_MELT * span,
+      serpentinized: GREEN * span,
     },
     freed: 0,
     volcanic: TERA,
     redox: EARTH_REDOX,
-    plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
     air: EARTH_AIR,
@@ -212,11 +222,15 @@ test("methane burnt takes two oxygen for each after the gas that reduces, never 
   const span = 1e8 * YEAR;
   const step = {
     time: span,
-    flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
+    flows: {
+      ...EMPTY_LEDGER.flows,
+      melted: EARTH_MELT * span,
+      crust: 1e22,
+      serpentinized: GREEN * span,
+    },
     freed: OCEAN_OXYGEN,
     volcanic: TERA,
     redox: EARTH_REDOX,
-    plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
     air: EARTH_AIR,
@@ -249,11 +263,15 @@ test("weathering of the organic store takes one oxygen for each carbon at the ox
   const span = 1e8 * YEAR;
   const step = {
     time: span,
-    flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
+    flows: {
+      ...EMPTY_LEDGER.flows,
+      melted: EARTH_MELT * span,
+      crust: 1e22,
+      serpentinized: GREEN * span,
+    },
     freed: OCEAN_OXYGEN,
     volcanic: TERA,
     redox: EARTH_REDOX,
-    plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
     air: EARTH_AIR,
@@ -283,11 +301,15 @@ test("the sulfur of volcanoes ends as pyrite while the gas that reduces is left 
   const span = 1e8 * YEAR;
   const step = {
     time: span,
-    flows: { ...EMPTY_LEDGER.flows, melted: EARTH_MELT * span, crust: 1e22 },
+    flows: {
+      ...EMPTY_LEDGER.flows,
+      melted: EARTH_MELT * span,
+      crust: 1e22,
+      serpentinized: GREEN * span,
+    },
     freed: 0,
     volcanic: TERA,
     redox: EARTH_REDOX,
-    plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
     air: EARTH_AIR,
@@ -461,7 +483,6 @@ test("crust that sinks takes the oxygen it took down to its mantle, and none is 
 test("the crust an Earth sinks takes down the oxygen of 0.5 to 1 of the ferric iron Lécuyer and Ricard find subducted", () => {
   const step = {
     ...DRY,
-    plates: true,
     sea: EARTH_SEA,
     floor: 4e7,
     volcanic: TERA,
@@ -469,12 +490,24 @@ test("the crust an Earth sinks takes down the oxygen of 0.5 to 1 of the ferric i
   const made = breathOf(EMPTY_LEDGER, {
     ...step,
     time: SPAN,
-    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE, metamorphosed: MADE },
+    flows: {
+      ...EMPTY_LEDGER.flows,
+      melted: MADE,
+      crust: MADE,
+      metamorphosed: MADE,
+      serpentinized: GREEN * SPAN,
+    },
   }).ledger;
   const buried = breathOf(made, {
     ...step,
     time: 2 * SPAN,
-    flows: { ...made.flows, renewed: 1, melted: 2 * MADE, metamorphosed: 2 * MADE },
+    flows: {
+      ...made.flows,
+      renewed: 1,
+      melted: 2 * MADE,
+      metamorphosed: 2 * MADE,
+      serpentinized: 2 * GREEN * SPAN,
+    },
   });
   const gone = buried.sinking * SPAN;
   const sunk = crustOxygen(gone, buried.ledger.ferric) - crustOxygen(gone, FRESH);
@@ -488,12 +521,11 @@ test("the gas that reduces leaves its oxygen in its source, as much as the air p
     Math.abs(value - wanted) <= 1e-12 * Math.abs(wanted);
   const step = {
     ...DRY,
-    plates: true,
     sea: 1,
     floor: 2e8,
     volcanic: TERA,
     time: SPAN,
-    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE },
+    flows: { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE, serpentinized: GREEN * SPAN },
   };
   const solid = breathOf(AIRED, step);
   const gas = 0.5 * (solid.given.volcanic + solid.given.serpentine) * SPAN;
@@ -508,7 +540,7 @@ test("the gas that reduces leaves its oxygen in its source, as much as the air p
   const pool = 0.1 * DRY.mantle;
   const molten = breathOf(EMPTY_LEDGER, {
     ...step,
-    plates: false,
+    flows: { ...step.flows, serpentinized: 0 },
     melt: { heat: 2000, mass: pool, ferric: laidFerric(EARTH_REDOX) },
   });
   const vented = 0.5 * molten.given.volcanic * SPAN;

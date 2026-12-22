@@ -4,7 +4,6 @@ import { audits } from "../src/books.ts";
 import {
   CARBONATE_WEATHERING,
   EARTH_LAND,
-  EARTH_MELT,
   facesOf,
   type Hoard,
   LAND_WEATHERING,
@@ -48,6 +47,7 @@ import {
   EARTH_FACE,
   EARTH_LIGHT,
   EARTH_MASS,
+  EARTH_MELT,
   EARTH_RADIUS,
   GIGAYEAR,
   gravityOf,

@@ -1,10 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EARTH_MELT, EARTH_SEA } from "../src/carbon.ts";
 import { burningOf, methaneHeld } from "../src/methane.ts";
-import { EARTH_AIR, EARTH_MASS, EARTH_RADIUS, gravityOf, YEAR } from "../src/physics.ts";
+import {
+  EARTH_AIR,
+  EARTH_GRAVITY,
+  EARTH_MASS,
+  EARTH_MELT,
+  EARTH_RADIUS,
+  EARTH_SEA,
+  gravityOf,
+  YEAR,
+} from "../src/physics.ts";
 import { escapeOf, hydrogenOf, methaneOf, reductantsOf } from "../src/redox.ts";
+import { SEAFLOOR, serpentinizedOf } from "../src/seabed.ts";
+import { EARTH_OPENED } from "./ridges.ts";
 
+const GREEN = serpentinizedOf(EARTH_MELT, EARTH_OPENED, SEAFLOOR, EARTH_GRAVITY);
 const between = (value: number, low: number, high: number) => value >= low && value <= high;
 const FACE = 4 * Math.PI * EARTH_RADIUS ** 2;
 const PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
@@ -36,11 +47,11 @@ test("the methane of serpentine holds parts in a million between the two models"
 });
 
 test("the rock of a lifeless Earth gives the methane of hydrothermal fields and holds 1 to 10 ppmv within a factor of two", () => {
-  const rock = methaneOf(reductantsOf(0, EARTH_MELT, EARTH_MELT, true, EARTH_SEA, 0.2)) / TERA;
+  const rock = methaneOf(reductantsOf(0, EARTH_MELT, EARTH_MELT, GREEN, EARTH_SEA, 0.2)) / TERA;
   assert.ok(between(rock, 0.015, 0.4), `${rock} Tmol a year`);
   const parts = shareAt(rock) * 1e6;
   assert.ok(between(parts, 0.5, 20), `${parts} ppmv`);
-  const lidded = methaneOf(reductantsOf(0, EARTH_MELT, EARTH_MELT, false, EARTH_SEA, 0.2)) / TERA;
+  const lidded = methaneOf(reductantsOf(0, EARTH_MELT, EARTH_MELT, 0, EARTH_SEA, 0.2)) / TERA;
   assert.ok(between(lidded, 0.29, 0.31), `${lidded} Tmol a year under a still lid`);
 });
 

@@ -39,6 +39,7 @@ import {
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
+import { CRUST_DENSE, SEAFLOOR, SOAKED_DENSE, serpentinizedOf, soakedTo } from "./seabed.ts";
 import { type Beneath, passedAt } from "./steam.ts";
 import { type Damping, ICE_STIFF, PULL_FIRST, PULL_NODES, yieldOf } from "./tides.ts";
 import { GASES, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
@@ -93,6 +94,7 @@ export interface Flows {
   vented: number;
   crust: number;
   metamorphosed: number;
+  serpentinized: number;
 }
 
 export interface Ground {
@@ -135,6 +137,7 @@ export interface Warmth {
   flows: Flows;
   sweeping: number;
   metamorphosing: number;
+  serpentinizing: number;
   beneath: Beneath | null;
   past: Era[];
 }
@@ -228,7 +231,6 @@ const MELT_LATENT = 6e5;
 export const ERUPTED = 0.2;
 const DRAINING = 0.2;
 const PARTITION = 0.002;
-const CRUST_DENSE = 2900;
 const DEPLETED = 150;
 const DEPLETING = 0.2;
 const MELT_DEPTHS = Math.round(SOLIDUS_MOST / MELT_STEP);
@@ -244,14 +246,12 @@ const VENT_BARS = [1, 20, 100, 400, 2000];
 const VENT_MONOXIDE = [486, 338, 280, 226, 226];
 const VENT_DIOXIDE = [2455, 2684, 2755, 2735, 2735];
 const WATER_PARTITION = 0.01;
-const SEAFLOOR = 4e7;
 const RIDGE_VENTING = 0.9;
-const HYDRATED = 0.05 * 3000;
+const HYDRATED = 0.05 * SOAKED_DENSE;
 const SUBDUCTED = [0.34, 0.0017];
 const EARTH_MANTLE = 1623;
 const SEA_RISING = 6;
-const HYDRATED_DEPTH = [3e3, 6e3];
-const CRUST_SOAKED = 0.05 * 3000 * 3e3;
+const CRUST_SOAKED = HYDRATED * 3e3;
 const CRUST_SOAKING = 1250 / (1e6 * YEAR);
 export const PLATES_HOTTEST = 550;
 const STEAM_WEIGHT = 0.018015;
@@ -1100,6 +1100,7 @@ interface Cooked {
   flows: Flows;
   sweeping: number;
   metamorphosing: number;
+  serpentinizing: number;
   degassed: number;
   rate: number;
   magma: number;
@@ -1292,6 +1293,7 @@ function cooked(
   let waterThen = 0;
   let sweeping = 0;
   let metamorphosing = 0;
+  let serpentinizing = 0;
   let shell = Math.min(cast.deep, LID_FIRST);
   const flows: Flows = {
     swept: 0,
@@ -1303,6 +1305,7 @@ function cooked(
     vented: 0,
     crust: 0,
     metamorphosed: 0,
+    serpentinized: 0,
   };
   const room = ROCK_WATER_MOST * mantle;
   const top = denseAt("rock", 0);
@@ -1457,12 +1460,9 @@ function cooked(
           ? Math.min(1, (RIDGE_VENTING * SEAFLOOR) / Math.max(floor, 1))
           : ERUPTED * (1 - keptInMelt(air));
         const draining = (reached * drawn * vented) / mantle;
-        const [hydrated, hydratedMost] = HYDRATED_DEPTH;
+        const opened = renewal * face;
         const soaking = moving
-          ? ((face * flooded * UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2)) *
-            HYDRATED *
-            subductedOf(rock) *
-            Math.min(hydratedMost, (hydrated * floor) / SEAFLOOR)
+          ? opened * flooded * HYDRATED * subductedOf(rock) * soakedTo(floor)
           : flooded > 0 && bound < CRUST_SOAKED * face
             ? CRUST_SOAKING * face * flooded
             : 0;
@@ -1488,6 +1488,7 @@ function cooked(
             : 0;
         ({ rock, stored, state, shell, crust, enriched } = start);
         metamorphosing = moving ? renewal * crust : burying > 0 ? magma : 0;
+        serpentinizing = moving ? serpentinizedOf(magma, opened, floor, pull) : 0;
         flows.swept += sweeping * span;
         flows.renewed += renewal * span;
         flows.buried += burying * span;
@@ -1496,6 +1497,7 @@ function cooked(
         flows.drawn += ((reached * drawn) / mantle) * damp * span;
         flows.vented += draining * damp * span;
         flows.metamorphosed += moving ? 0 : metamorphosing * span;
+        flows.serpentinized += serpentinizing * span;
         if (walking && dampThen > 0) {
           const settled = draining > 0 ? soaking / draining : 0;
           const next =
@@ -1604,6 +1606,7 @@ function cooked(
   return {
     flows: { ...flows, crust },
     metamorphosing,
+    serpentinizing,
     beneath: beneathOf(rock, deep, stirAt(rock), (melt + kindled + kneadedOf(tide)) / face),
     sweeping,
     degassed: 1 - Real.exp(-processed / mantle),
@@ -1925,9 +1928,11 @@ export function warmthOf(
       vented: 0,
       crust: 0,
       metamorphosed: 0,
+      serpentinized: 0,
     },
     sweeping: stone?.sweeping ?? 0,
     metamorphosing: stone?.metamorphosing ?? 0,
+    serpentinizing: stone?.serpentinizing ?? 0,
     beneath: stone?.beneath ?? null,
     given:
       vent === undefined || stone === null

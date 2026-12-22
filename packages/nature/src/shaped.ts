@@ -30,8 +30,6 @@ import {
   carriedOf,
   closedPartitionOf,
   DIOXIDE_WEIGHT,
-  EARTH_MELT,
-  EARTH_SEA,
   type Hoarding,
   halfwayWash,
   halfwayWeathered,
@@ -114,6 +112,8 @@ import {
   dryMolesOf,
   EARTH_AIR,
   EARTH_MASS,
+  EARTH_MELT,
+  EARTH_SEA,
   easeOf,
   envelopeOf,
   fledApart,
@@ -257,6 +257,7 @@ function flowsBetween(from: Flows, to: Flows, share: number): Flows {
     vented: between(from.vented, to.vented),
     crust: between(from.crust, to.crust),
     metamorphosed: between(from.metamorphosed, to.metamorphosed),
+    serpentinized: between(from.serpentinized, to.serpentinized),
   };
 }
 
@@ -639,6 +640,7 @@ export function shaped(
         vented: 0,
         crust: 0,
         metamorphosed: 0,
+        serpentinized: 0,
       },
     },
     ledger: EMPTY_LEDGER,
@@ -973,7 +975,6 @@ export function shaped(
       freed: node.freed,
       volcanic: reducingVentedOf({ carbon, redox }, water, sea, floor, air),
       redox,
-      plates: step.renewed > 0,
       sea,
       floor,
       air,
