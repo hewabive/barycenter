@@ -511,7 +511,7 @@ test("a cold giant takes in the realistic view the color its gas and clouds send
     const drawn = giantOf(body, [0, 0]);
     return { drawn, told: reckonedOf(drawn, { ...body.physics, ...change }) };
   };
-  const blue = dress("Neptune").told;
+  const blue = dress("Uranus").told;
   const [red, green, most] = meanOf(blue).toArray();
   assert.ok(red < 0.5 * most && red < green && green < most, `${[red, green, most]}`);
   assert.ok(blue.marked < 0.05 && blue.streak < 0.05, `${blue.marked}`);
