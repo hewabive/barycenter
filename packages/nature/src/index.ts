@@ -192,6 +192,7 @@ export {
   type Life,
   LUMENS,
   laplaceOf,
+  leadOf,
   lifeOf,
   lightAt,
   moltenOf,

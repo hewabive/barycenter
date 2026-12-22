@@ -1501,6 +1501,11 @@ export function shareOf(physics: Pick<Physics, "gases">, gas: Gas): number {
   return physics.gases[GASES.indexOf(gas)] ?? 0;
 }
 
+export function leadOf(gases: readonly number[]): Gas | null {
+  const most = Math.max(0, ...gases);
+  return most > 0 ? GASES[gases.indexOf(most)] : null;
+}
+
 function molesIn(gases: readonly number[]): number {
   let moles = 0;
   for (let index = 0; index < gases.length; index++) {
@@ -2698,7 +2703,8 @@ export function classOf(physics: Physics): string {
     return `steam ${size}`;
   }
   if (physics.air > 10 * EARTH_AIR) {
-    return "veiled world";
+    const lead = leadOf(physics.gases);
+    return lead === null || lead === "water" ? "veiled world" : `${lead} world`;
   }
   if (physics.heat > 1000) {
     return `lava ${size}`;

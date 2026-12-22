@@ -179,6 +179,8 @@ const STARS: [string, string, number, number][] = [
   ["hotter", "of 7500 K or more", 7500, Number.POSITIVE_INFINITY],
 ];
 
+const LEADS = GASES.filter((gas) => gas !== "water");
+
 function byStar(of: string, what: string): BodyRow[] {
   return STARS.map(([type, words, least, most]) => ({
     id: `${of}-${type}`,
@@ -329,8 +331,8 @@ export const BODY_ROWS: BodyRow[] = [
   {
     id: "veiled",
     of: "solid",
-    says: "Solid bodies whose class is veiled world.",
-    holds: named("veiled"),
+    says: "Solid bodies under more than 10 atmospheres of air whose class is named by the gas that leads it by mass, or is veiled world.",
+    holds: named("veiled", ...LEADS),
   },
   {
     id: "lava",

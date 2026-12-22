@@ -1,4 +1,4 @@
-import { type Fire, GASES, type Gas, type Section, type Zone } from "@barycenter/nature";
+import { type Fire, GASES, type Gas, leadOf, type Section, type Zone } from "@barycenter/nature";
 import {
   CircleGeometry,
   Color,
@@ -9,7 +9,7 @@ import {
   Vector3,
   Vector4,
 } from "three";
-import { emberOf, leadOf } from "./looks.ts";
+import { emberOf } from "./looks.ts";
 import { figure } from "./readout.ts";
 import { CUT_FRAGMENT, CUT_REACH, CUT_VERTEX, FIRE_ROOM, ZONE_ROOM } from "./shaders.ts";
 

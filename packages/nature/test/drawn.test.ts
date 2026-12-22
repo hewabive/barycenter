@@ -10,6 +10,7 @@ import {
   EARTH_MASS,
   EARTH_SEEN,
   elevationAt,
+  GASES,
   GIGAYEAR,
   glowOf,
   heatAt,
@@ -418,6 +419,18 @@ test("small bodies are loose and not round, and rock melts where it is hot", () 
   assert.equal(classOf({ ...steamy, gases: stocked({ water: 1 }) }), "steam world");
   assert.equal(classOf({ ...steamy, gases: stocked({ "carbon dioxide": 1 }) }), "desert world");
   assert.equal(classOf(body(EARTH_MASS, 0.4, 600)), "barren world");
+  const thick = body(EARTH_MASS, 0.4, 700, 11 * EARTH_AIR);
+  for (const gas of GASES.filter((each) => each !== "water")) {
+    const mixed = stocked({
+      [gas]: 0.45,
+      water: 0.4,
+      [gas === "helium" ? "oxygen" : "helium"]: 0.15,
+    });
+    assert.equal(classOf({ ...thick, gases: mixed }), `${gas} world`);
+  }
+  const wet = stocked({ water: 0.4, nitrogen: 0.35, oxygen: 0.25 });
+  assert.equal(classOf({ ...thick, gases: wet }), "veiled world");
+  assert.equal(classOf({ ...thick, gases: stocked({ water: 0.5, oxygen: 0.5 }) }), "steam world");
 });
 
 test("a centre too light to be a star is a brown dwarf with small worlds close to it", () => {

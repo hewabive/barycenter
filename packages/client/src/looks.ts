@@ -867,11 +867,6 @@ const SMOG_SHADE = [0.69, 0.38, 0.1];
 const ACID_SHADE = [0.9, 0.87, 0.81];
 const DECK_WHITE = 0.9;
 
-export function leadOf(gases: readonly number[]): Gas | null {
-  const most = Math.max(0, ...gases);
-  return most > 0 ? GASES[gases.indexOf(most)] : null;
-}
-
 function merged(from: Skin, to: Skin, share: number): Skin {
   if (share <= 0) {
     return from;
