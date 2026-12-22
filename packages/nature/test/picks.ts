@@ -811,7 +811,7 @@ export const PICKS = {
   bigBoiled: {
     plan: BIG_LATE,
     most: 200,
-    count: 3,
+    count: 4,
     where: (body) => solid(body) && boiledOf(body) !== null,
     momentsOf: (body) => boiledOf(body) ?? [],
   },

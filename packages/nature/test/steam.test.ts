@@ -631,6 +631,8 @@ test("water under steam gains the heat that passes into it, however the time is 
 const COLUMN_TAKES = 0.15;
 
 const BOILED_LATE: Record<string, string> = {
+  "seed 42, Arsham":
+    "Arsham of seed 42 round a star of 2.5 Suns, boiled by a companion that swells, is steam from 6.119138 to 6.174905 billion years in its past read at 12, while read at 6.177123, where that past has it frozen at 261 K, it is steam at 295 K still; the test also asks an ice world before and after, which this body, with ice over a hundredth of it, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
   "seed 43, Rilir":
     "Rilir of seed 43 round a star of 2.5 Suns is steam from 0.642079 to 0.649208 billion years in its past read at 12, while read at 0.641437 it is steam at 704 K already and read at 0.649208 a desert world at 302 K where its past keeps steam at 714 K: its past dates its boiling after its reads and keeps its steam past them; the test also asks an ice world before and after, which this body, a desert near 300 K with a trace of ice, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
   "seed 90, Ellis":
