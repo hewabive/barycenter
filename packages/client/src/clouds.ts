@@ -42,7 +42,7 @@ interface Curve {
   ice: number;
 }
 
-const CURVES: Partial<Record<Gas, Curve>> = {
+export const CURVES: Partial<Record<Gas, Curve>> = {
   water: { weight: 18, triple: [273.16, 611.657], critical: [647.096, 22.064e6], ice: 22.43 },
   methane: { weight: 16, triple: [90.6941, 11696], critical: [190.564, 4.5992e6], ice: 13 },
   ammonia: { weight: 17, triple: [195.492, 6054.38], critical: [405.56, 1.13634e7], ice: 19.35 },

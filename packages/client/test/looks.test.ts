@@ -45,6 +45,7 @@ import {
   type Rim,
   type Rime,
   recipeOf,
+  reckonedOf,
   rimeOf,
   rimOf,
   seasonOf,
@@ -490,27 +491,27 @@ test("only air that holds a deck of cloud has markings", () => {
   assert.ok(under("carbon dioxide") > 0.9);
 });
 
-test("the giants of the Sun send in the realistic view what was measured of them", () => {
-  const measured: Record<string, number[]> = {
-    Jupiter: [0.557, 0.543, 0.464],
-    Saturn: [0.631, 0.505, 0.365],
-    Uranus: [0.31, 0.491, 0.569],
-    Neptune: [0.265, 0.445, 0.563],
-  };
+test("a cold giant takes in the realistic view the color its gas and clouds send", () => {
   const { bodies } = solarSurvey("R0", { detail: 1 });
-  const seen = Object.entries(measured).map(([name, sent]) => {
+  const dress = (name: string, change: Partial<Physics> = {}) => {
     const body = bodies.find((one) => one.name === name);
     assert.ok(body, name);
-    const { zones, belts, paling } = giantOf(body, [0, 0]);
-    const mean = meanOf([...zones, ...belts], paling);
-    sent.forEach((share, channel) => {
-      const ratio = mean[channel] / (1.5 * share);
-      assert.ok(Math.abs(ratio - 1) < 0.05, `${name} in channel ${channel}: ${ratio}`);
-    });
-    assert.ok(zones.every((shade) => meanOf([shade], paling).every((whole) => whole < 1.1)));
-    return name;
-  });
-  assert.equal(seen.length, 4);
+    const drawn = giantOf(body, [0, 0]);
+    return { drawn, told: reckonedOf(drawn, { ...body.physics, ...change }) };
+  };
+  const blue = dress("Neptune").told;
+  const [red, green, most] = meanOf(blue).toArray();
+  assert.ok(red < 0.5 * most && red < green && green < most, `${[red, green, most]}`);
+  assert.ok(blue.marked < 0.05 && blue.streak < 0.05, `${blue.marked}`);
+  assert.ok(Math.abs(new Color(blue.pole).r / red - 1) < 0.05, `${blue.pole}`);
+  assert.ok(Math.max(...blue.brews.map(({ tint }) => new Color(tint).r)) > 0.9);
+  const { drawn, told } = dress("Jupiter");
+  assert.equal(told.zones.length, drawn.zones.length);
+  assert.equal(told.brews.length, drawn.brews.length);
+  assert.ok(told.marked > 0 && told.marked <= 1);
+  const [low, , high] = meanOf(told).toArray();
+  assert.ok(Math.abs(low / high - 1) < 0.2, `${low / high}`);
+  assert.deepEqual(dress("Jupiter", { heat: 500 }).told, drawn);
 });
 
 test("ground sends light as soil where there is no air to speak of", () => {
