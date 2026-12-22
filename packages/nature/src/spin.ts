@@ -43,8 +43,9 @@ export interface Braking {
   at(time: number): Spell;
   next(time: number): number;
   still(until: number): boolean;
-  tideAt(lock: number, stretch: number): number;
 }
+
+type Lying = Pick<Pull, "orbit" | "around"> & { stretch: number };
 
 interface Kaula {
   from: number;
@@ -384,15 +385,20 @@ export function brakingOf(body: Braked): Braking {
     still(until) {
       return spells.length === 1 || until <= from;
     },
-    tideAt: (lock, oval) => (fluid ? fluidTide(oval) : kneadingOf(lock, kaulaOf(oval))),
   };
+}
+
+function roundedBy({ orbit, around, stretch }: Lying, next: Lying | undefined): number {
+  const girth = orbit * (1 - Real.pow(stretch, 2));
+  const fallen = Real.pow(stretch, 2) - Real.pow(next?.stretch ?? stretch, 2);
+  return ((GRAVITY * around) / (2 * girth)) * Math.max(0, fallen);
 }
 
 export function kneadsOf(
   braking: Braking,
   from: number,
   age: number,
-  lies: (time: number) => (Pick<Pull, "orbit" | "around"> & { stretch: number }) | null,
+  lies: (time: number) => Lying | null,
   every: boolean,
   trim: (value: number) => number,
 ): Pull[] {
@@ -400,39 +406,41 @@ export function kneadsOf(
     return [];
   }
   const times = [from];
-  for (let step = 0, end = 0; end < age && end < READ_MOST; step++) {
+  for (let step = 0, end = 0, past = false; !past && end < READ_MOST; step++) {
+    past = end >= age;
     end = Math.min(READ_MOST, PULL_FIRST * Real.pow(10, step / PULL_NODES));
     if (end > from) {
       times.push(end);
     }
   }
-  const last = times[times.length - 1];
-  const spells = braking.spells.filter(({ time }, at) => {
-    const beside = [braking.spells[at - 1]?.time, braking.spells[at + 1]?.time];
-    return time > from && time < last && beside.includes(time);
-  });
-  const rows = [...times.map((time) => ({ ...braking.at(time), time })), ...spells].sort(
-    (left, right) => left.time - right.time,
-  );
-  const table: Pull[] = [];
-  for (const { time, stretch, lock, tide } of rows) {
-    const lying = lies(time);
+  const last = times.find((time) => time >= age) ?? READ_MOST;
+  const slips = braking.slips.map((slip) => slip.from).filter((time) => time > from);
+  const rows: (Lying & { time: number })[] = [];
+  for (const time of [...times, ...slips].sort((left, right) => left - right)) {
+    const lying = time > times[times.length - 1] ? null : lies(time);
     if (lying === null) {
       break;
     }
-    const { orbit, around, stretch: oval } = lying;
-    table.push({
-      since: trim(time),
-      orbit: trim(orbit),
-      around: trim(around),
-      heat: 0,
-      tide: trim(Math.abs(oval - stretch) < ROUND_LEAST ? tide : braking.tideAt(lock, oval)),
-    });
+    rows.push({ ...lying, time });
   }
+  let owed = 0;
+  const table = rows.flatMap((row, at): Pull[] => {
+    const next = rows[at + 1];
+    const since = trim(row.time);
+    const span = next === undefined ? 0 : trim(next.time) - since;
+    owed += roundedBy(row, next);
+    const rounding = span > 0 ? trim(owed / span) : 0;
+    owed = span > 0 ? 0 : owed;
+    const { orbit, around, stretch } = row;
+    const lying = { orbit: trim(orbit), around: trim(around), stretch: trim(stretch) };
+    return row.time > last ? [] : [{ since, ...lying, heat: 0, rounding }];
+  });
   const same = (left: Pull | undefined, right: Pull | undefined) =>
     left !== undefined &&
     (right === undefined ||
-      (left.orbit === right.orbit && left.around === right.around && left.tide === right.tide));
+      (left.orbit === right.orbit &&
+        left.around === right.around &&
+        left.rounding === right.rounding));
   return every
     ? table
     : table.filter((pull, at) => !(same(table[at - 1], pull) && same(pull, table[at + 1])));

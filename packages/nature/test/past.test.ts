@@ -454,11 +454,6 @@ const HEATED: [seed: number, what: string][] = [
   [5, "a planet its star holds, its sea open at one read and frozen over at the other"],
 ];
 
-const HEATED_TODO: Record<string, string> = {
-  "with none and other air at a read":
-    "a held body that keeps no past and has other air than steam at one read is followed under the air and the ground of that read, so Kem of seed 5 is kneaded at 133 million years by 2.1994e13 W read at 0.5 billion years and by 2.2001e13 at 10: issue #184, rock.md",
-};
-
 const ROCK_TODO: Record<string, string> = {
   "with none and other air at a read":
     "a held body that keeps no past and has other air than steam at one read is followed under the air and the ground of that read, so the rock of Kem of seed 5 gives off 0.371 W/m2 at 133 million years read at 0.5 billion years and 0.159 at 10: issue #184, rock.md",
@@ -578,7 +573,7 @@ test("the heat and the stretch of every held moon at a time are the same whateve
   ] as const) {
     const reads = gaps.filter((one) => one.kind === kind && one.apart.length > 0);
     assert.ok(reads.length > least, `${reads.length} reads of held moons ${kind}`);
-    await t.test(`held moons ${kind}`, { todo: HEATED_TODO[kind] }, () => {
+    await t.test(`held moons ${kind}`, () => {
       const { gap, told } = widest(reads.flatMap(({ apart }) => apart));
       assert.ok(gap <= 1, `${gap} of the bound, ${told}`);
     });

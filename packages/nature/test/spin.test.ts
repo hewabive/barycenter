@@ -23,14 +23,18 @@ import {
   kaulaOf,
   keptOf,
   kneadingOf,
+  kneadsOf,
   LOCK_DRAWS,
   triaxialOf,
   tugOf,
 } from "../src/spin.ts";
 import { roundingOf, yieldOf } from "../src/tides.ts";
+import { trim } from "../src/trims.ts";
 
 const near = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
+
+const DIGITS = 5e-5;
 
 const MERCURY = {
   mass: 3.3e23,
@@ -209,6 +213,40 @@ test("the tide of a braked body takes its orbit in as fast as it heats it, and l
   assert.ok(near(then.stretch, 0.03 * Math.exp(-0.5), 0.02), `${then.stretch}`);
 });
 
+test("the table of a braked planet gives what its orbit gives up, the same at whatever age it is read", () => {
+  const close = earthAt(0.06, 0.3 * SUN_MASS);
+  let slipped = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const body = solid(close, 0.12, drawn(seed));
+    const braking = brakingOf(body);
+    const lies = (time: number) => ({ ...braking.at(time), around: close.around });
+    const tableAt = (age: number) => kneadsOf(braking, body.from, age, lies, false, trim);
+    const whole = tableAt(10 * GIGAYEAR);
+    const unit = (GRAVITY * close.around) / (2 * close.orbit * (1 - 0.12 ** 2));
+    let given = 0;
+    whole.forEach(({ since, stretch = 0, rounding = 0 }, at) => {
+      const left = braking.at(Math.max(since, body.from)).stretch;
+      const [before, after] = [1 - DIGITS, 1 + DIGITS].map(
+        (part) => braking.at(Math.max(since * part, body.from)).stretch,
+      );
+      assert.ok(
+        stretch >= after * (1 - DIGITS) && stretch <= before * (1 + DIGITS),
+        `${seed}: ${stretch} ${left}`,
+      );
+      const wanted = unit * (0.12 ** 2 - left ** 2);
+      assert.ok(Math.abs(given - wanted) <= 2e-4 * unit * 0.12 ** 2, `${seed}: ${given} ${wanted}`);
+      given += rounding * ((whole[at + 1]?.since ?? since) - since);
+    });
+    for (const age of [0.002, 0.03, 0.4, 4.5].map((time) => time * GIGAYEAR)) {
+      const table = tableAt(age);
+      assert.ok(table.length > 1 && table[table.length - 1].since >= age);
+      assert.deepEqual(table, whole.slice(0, table.length), `${seed} read at ${age / GIGAYEAR}`);
+    }
+    slipped += braking.slips.length > 0 ? 1 : 0;
+  }
+  assert.ok(slipped > 10, `${slipped}`);
+});
+
 test("a planet in gas rounds by what it yields turning as its star holds it, not as it was born", () => {
   const body = { mass: JUPITER_MASS, radius: 8e7, around: SUN_MASS, orbit: 7e9 };
   const held = {
@@ -241,7 +279,8 @@ test("a braked planet is kneaded until its star is swallowed, and its system is 
       );
     }
     return bodies.flatMap((body) =>
-      body.parent !== null && (body.physics.pulls ?? []).some(({ tide }) => tide !== undefined)
+      body.parent !== null &&
+      (body.physics.pulls ?? []).some(({ rounding }) => rounding !== undefined)
         ? [{ body, host: bodies[body.parent].physics }]
         : [],
     );

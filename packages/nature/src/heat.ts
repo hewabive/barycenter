@@ -116,6 +116,7 @@ export interface Warmth {
   rate: number;
   decay: number;
   tide: number;
+  kneaded: number;
   stretch: number;
   flow: number;
   melt: number;
@@ -438,7 +439,9 @@ interface Kneaded {
 }
 
 interface Tidal {
-  step: (time: number, flow: number, surface: Surface) => number;
+  within: (time: number, span: number, surface: Surface, most: number) => number;
+  step: (time: number, flow: number, surface: Surface, span: number) => number;
+  over: (time: number, span: number) => number;
   now: () => Kneaded;
 }
 
@@ -494,11 +497,67 @@ function pullingOf(pulls: Pull[]): (time: number) => Pull | null {
               hue: here.steamed.hue,
             },
           }),
-      ...(here.tide === undefined || next.tide === undefined
+      ...(here.stretch === undefined || next.stretch === undefined
         ? {}
-        : { tide: between(here.tide, next.tide) }),
+        : {
+            stretch: Math.sqrt(between(Real.pow(here.stretch, 2), Real.pow(next.stretch, 2))),
+          }),
+      ...(here.rounding === undefined ? {} : { rounding: here.rounding }),
     };
   };
+}
+
+interface Rounding {
+  over: (time: number, span: number) => number;
+  within: (time: number, span: number, most: number) => number;
+}
+
+function roundingBy(pulls: Pull[]): Rounding {
+  let at = 0;
+  const seek = (time: number) => {
+    while (at > 0 && pulls[at].since > time) {
+      at -= 1;
+    }
+    while (at + 1 < pulls.length && pulls[at + 1].since <= time) {
+      at += 1;
+    }
+  };
+  const powerOf = (row: number) => pulls[row].rounding ?? 0;
+  const endOf = (row: number) => pulls[row + 1]?.since ?? Number.POSITIVE_INFINITY;
+  return {
+    over(time, span) {
+      seek(time);
+      if (!(span > 0)) {
+        return time < pulls[0].since ? 0 : powerOf(at);
+      }
+      let given = 0;
+      for (let row = at; row < pulls.length && pulls[row].since < time + span; row++) {
+        const lasting = Math.min(time + span, endOf(row)) - Math.max(time, pulls[row].since);
+        given += powerOf(row) * Math.max(0, lasting);
+      }
+      return given / span;
+    },
+    within(time, span, most) {
+      seek(time);
+      let left = most;
+      for (let row = at; row < pulls.length && pulls[row].since < time + span; row++) {
+        const from = Math.max(time, pulls[row].since);
+        const given = powerOf(row) * Math.max(0, Math.min(time + span, endOf(row)) - from);
+        if (given > left) {
+          return from + left / powerOf(row) - time;
+        }
+        left -= given;
+      }
+      return span;
+    },
+  };
+}
+
+function sharedOut(kneaded: Kneaded, given: number): Kneaded {
+  const { rock, core, shell } = kneaded;
+  const whole = rock + core + shell;
+  const part = whole > 0 ? given / whole : 0;
+  return { ...kneaded, rock: rock * part, core: core * part, shell: shell * part };
 }
 
 export function strewnOver(pulls: Pull[], age: number, trim: (value: number) => number): Pull[] {
@@ -510,13 +569,14 @@ export function strewnOver(pulls: Pull[], age: number, trim: (value: number) => 
     const since = trim(end);
     const then = kept.has(since) ? null : pullAt(since);
     if (then !== null) {
-      const { orbit, around, heat, tide } = then;
+      const { orbit, around, heat, stretch, rounding } = then;
       added.push({
         since,
         orbit: trim(orbit),
         around: trim(around),
         heat: trim(heat),
-        ...(tide === undefined ? {} : { tide: trim(tide) }),
+        ...(stretch === undefined ? {} : { stretch: trim(stretch) }),
+        ...(rounding === undefined ? {} : { rounding }),
       });
     }
   }
@@ -638,7 +698,7 @@ function tidalOf(
   const pulls =
     physics.pulls ??
     (host === null ? [] : [{ since: 0, orbit: physics.orbit, around: host.mass, heat: 0 }]);
-  const forcing = pulls.some(({ heat, tide = 0 }) => heat > 0 || tide > 0);
+  const forcing = pulls.some(({ heat, rounding = 0 }) => heat > 0 || rounding > 0);
   if (host === null || physics.lock === undefined || !(laid > 0 || kept > 0 || forcing)) {
     return null;
   }
@@ -646,16 +706,34 @@ function tidalOf(
   const mouldAt = mouldsOf(physics, layers, now, steady);
   const radiant = radiantOf(physics);
   const prior = new Float64Array([Real.pow(laid, 2), Number.NaN]);
-  let state: Kneaded = { ...UNKNEADED, stretch: pulls[0]?.tide === undefined ? laid : 0 };
+  let kneadedMass = physics.mass;
+  const rounding = pulls[0]?.rounding === undefined ? null : roundingBy(pulls);
+  let state: Kneaded = { ...UNKNEADED, stretch: rounding === null ? laid : 0 };
+  const ovalAt = (time: number) =>
+    rounding === null || time >= physics.age ? physics.stretch : (pullAt(time) ?? pulls[0]).stretch;
+  let oval = ovalAt(0);
   return {
-    now: () => state,
-    step: (time, flow, surface) => {
-      const then = pullAt(time);
+    now: () => (rounding === null || oval === undefined ? state : { ...state, stretch: oval }),
+    within: (time, span, surface, most) =>
+      rounding === null ? span : rounding.within(time, span, most / mouldAt(surface).mass),
+    over: (time, span) => {
+      if (rounding !== null) {
+        state = sharedOut(state, kneadedMass * rounding.over(time, span));
+        oval = ovalAt(time + span);
+      }
+      return state.rock;
+    },
+    step: (time, flow, surface, ahead) => {
+      const paid = rounding?.over(time, ahead) ?? null;
+      oval = ovalAt(time);
+      const then = pullAt(time) ?? (paid === null || paid === 0 ? null : pulls[0]);
       if (then === null) {
         return 0;
       }
       const { mass, radius, cold, reach, face, pull, ice, under, loose, fluid, hard } =
         mouldAt(surface);
+      const given = paid === null ? null : paid * mass;
+      kneadedMass = mass;
       const span = Math.max(0, time - (Number.isNaN(prior[1]) ? pulls[0].since : prior[1]));
       prior[1] = time;
       const squared = prior[0];
@@ -671,11 +749,11 @@ function tidalOf(
       const core = loose * Real.pow(turn, 5);
       const strain = (SHELL_STRAIN * fluid * Real.pow(turn, 2) * radius) / pull;
       const inertia = mass * Real.pow(turn, 2) * Real.pow(then.orbit, 2);
-      const laidTide = then.tide;
-      const room = laidTide === undefined ? Real.pow(Math.min(then.most ?? 1, 1), 2) : laidTide;
+      const room =
+        given === null ? Real.pow(Math.min(then.most ?? 1, 1), 2) : Number.POSITIVE_INFINITY;
       const relaxed = (own: number) => {
-        if (laidTide !== undefined) {
-          return laidTide;
+        if (given !== null) {
+          return given / own;
         }
         const damping = own + (then.heat > 0 ? (then.rest ?? 0) : 0);
         if (!(damping > 0)) {
@@ -743,8 +821,8 @@ function tidalOf(
         kneaded = { ...UNKNEADED, rock: yielding * Real.pow(stretch, 2), stretch };
       }
       prior[0] = Real.pow(kneaded.stretch, 2);
-      state = kneaded;
-      return kneaded.rock;
+      state = given === null ? kneaded : sharedOut(kneaded, given);
+      return state.rock;
     },
   };
 }
@@ -1018,6 +1096,7 @@ interface Stone {
 }
 
 interface Cooked {
+  kneaded: number;
   flows: Flows;
   sweeping: number;
   metamorphosing: number;
@@ -1204,6 +1283,7 @@ function cooked(
   let air = 0;
   let damp = 0;
   let venting = 0;
+  let kneaded = 0;
   let bound = 0;
   let since = Number.NaN;
   let bearing: Surface | null = null;
@@ -1295,6 +1375,16 @@ function cooked(
     }
     const until = Math.min(nodes[end] ?? age, stops(time), age);
     const start = { rock, stored, state, shell, crust, enriched };
+    const holding = mantle * ROCK_HEAT * 0.5 * (1 + lift);
+    const widest = Math.min(
+      until - time,
+      Math.max(time, SPAN_FROM) * spanShare,
+      until < age ? age : longest,
+    );
+    const ahead =
+      tide === null || rock >= ROCK_MOLTEN
+        ? widest
+        : tide.within(time, widest, surface, pace * rock * holding);
     let span = 0;
     let kneading = 0;
     for (const midway of [true, false]) {
@@ -1323,7 +1413,10 @@ function cooked(
       passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
       const decay = mantle * stone.decay * decayOf(midway ? time : time + span / 2, stone.thorium);
       kindled = decay * enriched;
-      kneading = midway ? (tide?.step(time, lost + melt + kindled, surface) ?? 0) : kneading;
+      kneading =
+        (midway
+          ? tide?.step(time, lost + melt + kindled, surface, ahead)
+          : tide?.over(time, span)) ?? 0;
       const gained = decay - kindled + kneading + passed;
       const balanced = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
       const lid = moving ? balanced : Math.min(deep, shell);
@@ -1340,17 +1433,15 @@ function cooked(
       magma = upwelling * share;
       const carried = ROCK_HEAT * drop + MELT_LATENT;
       const piped = moving ? 0 : magma * carried;
-      const warming = (gained - lost - piped) / (mantle * ROCK_HEAT * 0.5 * (1 + lift));
+      const warming = (gained - lost - piped) / holding;
       span = midway
         ? Math.min(
-            until - time,
-            Math.max(time, SPAN_FROM) * spanShare,
-            until < age ? age : longest,
+            ahead,
             warming > 0 && rock >= ROCK_MOLTEN ? age : pace * Math.abs(rock / (warming || 1e-30)),
             cored ? pace * Math.abs((core * held * state.top) / (passed || 1e-30)) : age,
           )
         : span;
-      const capping = ((ROCK_MOLTEN - start.rock) / span) * (mantle * ROCK_HEAT * 0.5 * (1 + lift));
+      const capping = ((ROCK_MOLTEN - start.rock) / span) * holding;
       const spare = gained - lost - piped - capping;
       const overflow = !moving && share > 0 && spare > 0 ? spare / carried : 0;
       magma += overflow;
@@ -1418,6 +1509,7 @@ function cooked(
         }
         rate = (Real.exp(-processed / mantle) * rising) / mantle;
         processed += rising * span;
+        kneaded += (kneading + kneadedOf(tide)) * span;
       }
       const length = midway ? span / 2 : span;
       if (magma > 0 || renewal > 0) {
@@ -1519,6 +1611,7 @@ function cooked(
     magma,
     plates: moving,
     turned,
+    kneaded,
     past,
     mantle: rock,
     held: damp,
@@ -1796,7 +1889,7 @@ export function warmthOf(
           reckon !== undefined,
           detailOf(physics),
         );
-  const rocky = tidal?.step(physics.age, stone?.lost ?? decay, steady) ?? 0;
+  const rocky = tidal?.step(physics.age, stone?.lost ?? decay, steady, 0) ?? 0;
   const now = tidal?.now() ?? null;
   const lost = (stone?.lost ?? decay + rocky) / face;
   const { vent } = physics;
@@ -1807,6 +1900,7 @@ export function warmthOf(
     rate: stone?.rate ?? 0,
     decay,
     tide: rocky + kneaded,
+    kneaded: stone?.kneaded ?? 0,
     stretch: now?.stretch ?? physics.stretch,
     flow: lost + kneaded / face,
     melt: stone?.melt ?? 0,

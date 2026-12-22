@@ -119,7 +119,8 @@ export interface Pull {
   water?: number;
   held?: number;
   steamed?: { light: number; hue: number };
-  tide?: number;
+  stretch?: number;
+  rounding?: number;
 }
 
 export interface Impacts {

@@ -21,6 +21,7 @@ import {
   DAY,
   EARTH_MASS,
   GIGAYEAR,
+  GRAVITY,
   JUPITER_MASS,
   openOf,
   SUN_GLOW,
@@ -214,19 +215,85 @@ test("Io is heated by its tide as measured and molten rock carries the heat up",
 test("a planet its star kneaded hard while young has its own heat of now and not of then", () => {
   const dwarf = { ...sun, mass: 1.75e29 };
   const pull = { orbit: 1.14e9, around: dwarf.mass, heat: 0 };
+  const rounding = (GRAVITY * dwarf.mass * 0.19 ** 2) / (2 * pull.orbit * (1 - 0.19 ** 2)) / 1e13;
   const braked: Physics = {
     ...made(3.4 * EARTH_MASS, 0.3, 0, 487, 9.6 * GIGAYEAR),
     orbit: pull.orbit,
     lock: 1,
     laid: 0.19,
     pulls: [
-      { ...pull, since: 1e9, tide: 0.047 },
-      { ...pull, since: 1e13, tide: 0 },
+      { ...pull, since: 1e9, rounding },
+      { ...pull, since: 1e13, rounding: 0 },
     ],
   };
   const warmth = warmthOf(braked, dwarf);
   assert.ok(warmth && Math.max(...warmth.past.map(({ flow }) => flow)) > 1e5, "then");
   assert.ok(between(warmth.flow * face(braked), warmth.decay, 5 * warmth.decay), `${warmth.flow}`);
+});
+
+test("a braked planet is given the heat its orbit gives up, however short the spell and long the step", () => {
+  const dwarf = { ...sun, mass: 0.3 * SUN_MASS };
+  const orbit = 0.0137 * ASTRONOMICAL_UNIT;
+  const pull = { orbit, around: dwarf.mass, heat: 0 };
+  const spell = 3e3 * YEAR;
+  const starts = [8.1e6, 8.2e6, 9e6, 3e7, 1e8, 1.1e8, 2e9].map((time) => time * YEAR);
+  for (const given of [1e5, 1e6, 4e7]) {
+    for (const detail of [1, 4]) {
+      const braked: Physics = {
+        ...made(EARTH_MASS, 0.3, 0, 400),
+        orbit,
+        lock: 1,
+        detail,
+        pulls: starts.flatMap((since) => [
+          { ...pull, since, rounding: given / spell },
+          { ...pull, since: since + spell, rounding: 0 },
+        ]),
+      };
+      const paid = (warmthOf(braked, dwarf)?.kneaded ?? 0) / braked.mass;
+      const wanted = starts.length * given;
+      assert.ok(Math.abs(paid / wanted - 1) < 1e-9, `${given} at detail ${detail}: ${paid}`);
+    }
+  }
+  const degassedAt = (detail: number) =>
+    warmthOf(
+      {
+        ...made(0.06 * EARTH_MASS, 0.3, 0, 400),
+        orbit,
+        lock: 1,
+        detail,
+        pulls: [
+          { ...pull, since: starts[0], rounding: 5e6 / spell },
+          { ...pull, since: starts[0] + spell, rounding: 0 },
+        ],
+      },
+      dwarf,
+    )?.degassed ?? 0;
+  const [coarse, fine] = [degassedAt(1), degassedAt(4)];
+  assert.ok(fine > 0.8 && Math.abs(coarse - fine) < 2e-3, `${coarse} ${fine} degassed`);
+});
+
+test("braked planets that lost their ice are given in all what their orbits gave up, at detail 1 and 4, though not when (issue #561)", () => {
+  let [heated, iced] = [0, 0];
+  for (const detail of [1, 4]) {
+    for (const seed of [1, 2]) {
+      const { bodies } = sketched(seed, { star: null, detail });
+      for (const { name, parent, physics } of bodies) {
+        const { pulls = [], age, mass, ice, lost } = physics;
+        if (parent === null || pulls[0]?.rounding === undefined || ice > 0) {
+          continue;
+        }
+        const given = pulls.reduce((sum, { since, rounding = 0 }, at) => {
+          const end = Math.min(age, pulls[at + 1]?.since ?? age);
+          return sum + rounding * Math.max(0, end - since);
+        }, 0);
+        const paid = (warmthOf(physics, bodies[parent].physics)?.kneaded ?? 0) / mass;
+        assert.ok(Math.abs(paid - given) <= 1e-9 * given, `${seed} ${name}: ${paid} of ${given}`);
+        heated += given > 1e5 ? 1 : 0;
+        iced += given > 1e5 && lost > 0.05 * mass ? 1 : 0;
+      }
+    }
+  }
+  assert.ok(heated >= 8 && iced >= 4, `${heated} heated, ${iced} of them lost their ice`);
 });
 
 test("seas lie under the ice of the large cold moons about as deep as published", () => {
