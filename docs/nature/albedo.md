@@ -4,13 +4,14 @@ Owns: the share of the light of its stars a solid body sends back, from its grou
 Not here: the balance `warmth.md`; ice and snow in the bands `ice.md`, `bands.md`; frost `frost.md`; the deck of cloud over a sea of a slow body `cloud-deck.md`; gas bodies `gas-bodies.md`; the light taken in aloft, what it does to the ground `greenhouse.md` H7.
 Comparisons, E1 to E5: `evidence/albedo.md`.
 Code: `packages/nature/src/physics.ts` (`brightOf`, `acidShare`, `scatterDepth`, `scatteredOf`, `overOf`, `tintOf`, `oxygenTaken`, `pairsTaking`, `throughSteam`, `reckonedClimate`), `rust.ts` (`rustOf`, `COAT_OXYGEN`).
-Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`, `rust.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`, `rust.test.ts`, `bands.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 
 ### L1 Ground and thin air
 
 - Under thick air (over 10 mbar, `THICK_AIR`; chosen for play, `warmth.md` T1) 0.3 (`BRIGHT_AIR`), under thin air 0.25 (`BRIGHT_DUST`) from its dust, with none 0.12 (`BRIGHT_ROCK`) from bare rock, as the Earth, Mars and the Moon do (a check against them), the Earth with its ice, which its bands add or take away, as they do the snow over ice covering a body with no sea, at any air (`bands.md`, `ice.md`). A frozen body, with over 0.1 (`ICY_SHARE`) of its mass ice and far enough from its star (`frozen` in `shaped.ts`), sends back 0.55 (`BRIGHT_ICE`; unchecked) under thin air or none.
+- A body with a sea (`seaLit`) sends back that 0.3 under thin air and none too, and its bands add its ice and snow. For the cloud of an open sea under thin air that is chosen for play. In `bands.test.ts`, "a sea frozen over": over a whole body, with no air, 100 and 900 Pa, it sends back within a quarter of what snow adds to ice of what ice with no sea does, as snow lies elsewhere on the two, and stands within 1 percent of the heat of the light it takes in.
 - Frost of gases on the ground adds to it (`frost.md`). At most 0.95 (`BRIGHT_MOST`) is sent back, a cap that acts on the sum with frost (unchecked).
 
 ### L2 Depth of an air (`SCATTERING`)

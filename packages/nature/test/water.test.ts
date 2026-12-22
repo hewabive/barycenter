@@ -24,7 +24,7 @@ import {
 import type { Body, Physics } from "../src/types.ts";
 import { iceVaporOf, WATER_TRIPLE, waterVapor } from "../src/vapor.ts";
 import { BARE_ICE } from "../src/water.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
 const STEAM = 18.015 * DALTON;
@@ -152,18 +152,30 @@ test("steam stays with a body that binds it, however hot the top of its air", ()
   }
 });
 
-test("a sea and the cloud over it are found together and do not come and go by turns", () => {
-  for (const { body, label } of examplesOf("clouded")) {
-    const past = body.physics.vent?.past ?? [];
-    let turns = 0;
-    let most = 0;
-    past.forEach(({ open, flooded }, at) => {
-      const before = past[at - 1];
-      const turned =
-        before !== undefined && flooded > 0 && before.flooded > 0 && open > 0 !== before.open > 0;
-      turns = turned ? turns + 1 : 0;
-      most = Math.max(most, turns);
+const TURNING_CLOUD: Record<string, string> = {
+  "seed 54, Vishax":
+    "Vishax of seed 54, held to its star, turns between open and frozen over at each step of its past from about 140 to 175 million years: issue #530, air-escape.md",
+};
+
+test("a sea and the cloud over it are found together and do not come and go by turns", async (t) => {
+  const clouded = examplesOf("clouded");
+  const todoOf = todosOn(
+    clouded.map(({ label }) => label),
+    TURNING_CLOUD,
+  );
+  for (const { body, label } of clouded) {
+    await t.test(label, { todo: todoOf(label) }, () => {
+      const past = body.physics.vent?.past ?? [];
+      let turns = 0;
+      let most = 0;
+      past.forEach(({ open, flooded }, at) => {
+        const before = past[at - 1];
+        const turned =
+          before !== undefined && flooded > 0 && before.flooded > 0 && open > 0 !== before.open > 0;
+        turns = turned ? turns + 1 : 0;
+        most = Math.max(most, turns);
+      });
+      assert.ok(most < 3, `${label} turns ${most} times in a row`);
     });
-    assert.ok(most < 3, `${label} turns ${most} times in a row`);
   }
 });

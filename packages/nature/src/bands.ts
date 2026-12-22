@@ -44,6 +44,7 @@ import {
   ROCK_STORE,
   SEA_DEPTH,
   type Sent,
+  seaLit,
   smooth,
   THICK_AIR,
   type Volatiles,
@@ -2594,6 +2595,7 @@ function banded(
   const air = climate.air;
   const thick = air >= THICK_AIR;
   const laidSea = given.laid === true;
+  const clouded = thick || seaLit(given);
   const mean = climate.heat;
   const light = place.host + place.lent + place.fall;
   const bright = climate.bright ?? BRIGHT_AIR;
@@ -2628,7 +2630,7 @@ function banded(
   const carbon = (climate.gases[CARBON] ?? 0) * air;
   const brighter = Math.max(bright, BRIGHT_AIR) - BRIGHT_AIR;
   const snowing = covered && !exempt;
-  const masked = thick || snowing ? 1 - smooth(MASKING[0], MASKING[1], carbon) : 0;
+  const masked = clouded || snowing ? 1 - smooth(MASKING[0], MASKING[1], carbon) : 0;
   const kept = exempt ? 0 : masked;
   const veil = kept * veilOf(brighter);
   const offset = veil * EARTH_ICE;
@@ -2654,7 +2656,7 @@ function banded(
   liftsOf(shape, zenith, brighter, given.hue, kept, place.ground);
   const { rime } = frost;
   if (rime !== null) {
-    rimedLifts(shape, zenith, bright, thick, masked, rime.bright);
+    rimedLifts(shape, zenith, bright, clouded, masked, rime.bright);
   }
   const floorAir = air > 0 ? floorOf(climate.gases, air) : 0;
   const shine = thick ? 1 : shineOf(rime);
@@ -2680,7 +2682,7 @@ function banded(
         bright -
         offset +
         decks[band] +
-        (thick ? ZENITH * (shape.zenith[band] - zenith) : 0) +
+        (clouded ? ZENITH * (shape.zenith[band] - zenith) : 0) +
         (rime === null || share === 0
           ? iced
           : (1 - share) * iced +
@@ -2868,7 +2870,7 @@ function banded(
   if (sea > 0) {
     for (let band = 0; band < BANDS; band++) {
       const albedo =
-        bright - offset + decks[band] + (thick ? ZENITH * (shape.zenith[band] - zenith) : 0);
+        bright - offset + decks[band] + (clouded ? ZENITH * (shape.zenith[band] - zenith) : 0);
       bared[band] = 1 - Math.max(0, Math.min(0.95, albedo));
       const held = banding
         ? base[band] + links[band] / SIZES[band] + links[band + 1] / SIZES[band]
@@ -3017,7 +3019,7 @@ function banded(
   const overWater = overWaterOf(place.water, place.mass, place.radius, place.bed);
   const coat = rimeOf(upper, laid, place.radius, overWater);
   if (coat !== null) {
-    rimedLifts(shape, zenith, bright, thick, masked, coat.bright);
+    rimedLifts(shape, zenith, bright, clouded, masked, coat.bright);
   }
   for (let band = 0; band < BANDS; band++) {
     low = Math.min(low, lows[band]);
@@ -3526,7 +3528,7 @@ function solvedOf(
       const read = banded(climate, given, place, frost, shape, side, exempt, rained, cold, again);
       if (read !== null) {
         cold = turn >= COLD_TURNS || boxed(between) ? cold : found;
-        const thin = climate.air < THICK_AIR && !snowing;
+        const thin = climate.air < THICK_AIR && !snowing && !seaLit(given);
         const used = thin ? rimed : at;
         const miss = (exempt || thin ? read.rimed : read.rise) - used;
         return { at: used, climate, read, miss, cold, capped };

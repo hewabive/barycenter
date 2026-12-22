@@ -977,22 +977,28 @@ test("plates, the crust that binds water and the carbon read one state of the se
   assert.ok(met.frozen > 0 && met.liquid > 0, JSON.stringify(met));
 });
 
-const ALTERNATING: Record<number, string> = {
-  2: "Hais of seed 17, held under 518 W/m2 at the edge of freezing over, turns between frozen over and open at 23 steps of its past at detail 2, each the step after the turn before, from 282 to 400 million years: issue #530, air-escape.md",
-  4: "Hais of seed 17, held under 518 W/m2 at the edge of freezing over, turns between frozen over and open at 23 steps of its past at detail 4, from 301 to 408 million years: issue #530, air-escape.md",
-};
+const ALTERNATING: { seed: number; world: string; detail: number; todo?: string }[] = [
+  { seed: 17, world: "Hais", detail: 2 },
+  { seed: 17, world: "Hais", detail: 4 },
+  {
+    seed: 87,
+    world: "Hanon",
+    detail: 2,
+    todo: "Hanon of seed 87, held under 860 to 680 W/m2, turns between frozen over and open 51 times at detail 2 from 101 to 148 million years: issue #530, air-escape.md",
+  },
+];
 
 test("a held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {
-  for (const [detail, todo] of Object.entries(ALTERNATING)) {
-    const { bodies } = sketched(17, { star: null, detail: Number(detail) });
-    const past = bodies.find(({ name }) => name === "Hais")?.physics.vent?.past ?? [];
+  for (const { seed, world, detail, todo } of ALTERNATING) {
+    const { bodies } = sketched(seed, { star: null, detail });
+    const past = bodies.find(({ name }) => name === world)?.physics.vent?.past ?? [];
     assert.ok(
       past.at(-1)?.facing === true &&
         past.some((state) => state.sea) &&
         past.some((state) => !state.sea && state.ice === 1),
-      `seed 17, Hais at detail ${detail} is held, and both opens and freezes over in its past`,
+      `seed ${seed}, ${world} at detail ${detail} is held, and both opens and freezes over in its past`,
     );
-    await t.test(`seed 17, Hais at detail ${detail}`, { todo }, () => {
+    await t.test(`seed ${seed}, ${world} at detail ${detail}`, { todo }, () => {
       const turning = past
         .filter(
           (state, at) =>

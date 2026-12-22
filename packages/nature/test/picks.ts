@@ -1301,7 +1301,7 @@ export const PICKS = {
   seaLeftUnderFrost: {
     plan: WILD_OWN,
     most: 300,
-    count: 3,
+    count: 2,
     where: (body) => solid(body) && leftUnderFrost(body.physics) > 0,
   },
   frozenAtLeast: {

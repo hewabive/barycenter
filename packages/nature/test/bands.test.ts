@@ -4,6 +4,7 @@ import {
   type Decking,
   deckingOf,
   deckOf,
+  FROZEN_OVER,
   type Frost,
   fallenOf,
   iceAlbedo,
@@ -1097,6 +1098,81 @@ test("an airless body keeps no ice where a billion years would take a metre, nor
   assert.equal(far.bands.ice, 0);
   const between = dry({ layer: 100, air: false, distance: 5.2, day: 16.69, lean: 3 });
   assert.ok(between.bands.ice > 0 && between.bands.ice < 0.05, `${between.bands.ice}`);
+});
+
+interface Lone {
+  distance: number;
+  nitrogen: number;
+  mass?: number;
+  radius?: number;
+  layer?: number;
+  sea?: boolean;
+}
+
+const lone = (asked: Lone) => {
+  const { distance, nitrogen, sea = true, layer = 1500, mass = 6.42e23, radius = 3.39e6 } = asked;
+  const area = 4 * Math.PI * radius ** 2;
+  const pull = (6.674e-11 * mass) / radius ** 2;
+  const water = layer * area * 1000;
+  const read = zonedClimate(
+    {
+      glow: SUN_GLOW,
+      distance: distance * ASTRONOMICAL_UNIT,
+      pull,
+      hue: SUN_HEAT,
+      stock: stocked({
+        ...(nitrogen > 0 ? { nitrogen } : {}),
+        water: (water * pull) / area,
+      }),
+      pool: bar,
+      frozen: false,
+      laid: sea,
+    },
+    {
+      sky: { lean: 25 * DEGREE, stretch: 0, year: distance ** 1.5 * YEAR, day: DAY, facing: false },
+      host: 1361 / distance ** 2,
+      lent: 0,
+      fall: 0,
+      mass,
+      radius,
+      water,
+      salt: SEA_SALT * water,
+      flow: 0.03,
+      steady: true,
+      bed: rockBedOf(mass, radius, false, 0),
+    },
+    sea ? null : FROZEN_OVER,
+  );
+  const sent = read.profile.albedo.reduce((sum, share) => sum + share, 0) / BANDS;
+  return { read, sent, heat: read.climate.heat };
+};
+
+test("a sea frozen over sends back the light of its ice at any air, as ice over a whole body does, within a quarter of what snow adds to ice, and stands at the heat of the light it takes in", () => {
+  const [ice, snow] = iceAlbedo(SUN_HEAT);
+  for (const nitrogen of [0, 100, 900]) {
+    const sea = lone({ distance: 1.7, nitrogen, layer: 6000 });
+    const whole = lone({ distance: 1.7, nitrogen, layer: 6000, sea: false });
+    assert.equal(sea.read.bands.open, 0);
+    assert.ok(sea.read.bands.flooded > 0.999 && whole.read.bands.flooded === 0);
+    near(sea.sent, whole.sent, (snow - ice) / 4, `the light sent back under ${nitrogen} Pa`);
+    const due = whole.heat * (sea.read.taken / whole.read.taken) ** 0.25;
+    near(sea.heat, due, 0.01 * due, `the heat under ${nitrogen} Pa`);
+  }
+});
+
+test("a body with a sea crosses 10 mbar of air with no jump in the light it sends back or its heat", () => {
+  const earths = { mass: EARTH_MASS, radius: EARTH_RADIUS };
+  for (const body of [
+    { distance: 1.7 },
+    { distance: 1.04, ...earths },
+    { distance: 1.1, ...earths },
+  ]) {
+    const under = lone({ ...body, nitrogen: 980 });
+    const over = lone({ ...body, nitrogen: 1020 });
+    assert.ok(under.read.climate.air < 1000 && over.read.climate.air > 1000);
+    near(under.sent, over.sent, 1e-3, `the light sent back at ${body.distance}`);
+    near(under.heat, over.heat, 0.1, `the heat at ${body.distance}`);
+  }
 });
 
 test("the vapor over ice is that of Murphy and Koop", () => {

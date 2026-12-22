@@ -2516,12 +2516,17 @@ export function sentAround(mean: number, sent: (heat: number) => number): Sent {
   return { light: (heat) => read(heat, false), slope: (heat) => read(heat, true) };
 }
 
+export function seaLit({ laid, frozen }: Volatiles): boolean {
+  return laid === true && !frozen;
+}
+
 function bareClimate(given: Volatiles): Climate {
   const flow = given.flow ?? 0;
-  const bright = given.frozen ? BRIGHT_ICE : BRIGHT_ROCK;
+  const lying = seaLit(given);
+  const bright = given.frozen ? BRIGHT_ICE : lying ? BRIGHT_AIR : BRIGHT_ROCK;
+  const lifted = (lying ? given.rise : given.rimed) ?? 0;
   const shine = given.shine ?? 1;
-  const lit =
-    (lightAt(given.glow, given.distance) * (1 - bright - (given.rimed ?? 0))) / (4 * shine);
+  const lit = (lightAt(given.glow, given.distance) * (1 - bright - lifted)) / (4 * shine);
   const heat = heldHeat(lit + flow / shine);
   const dark = heldHeat(flow / shine);
   return { air: 0, gases: [], heat, dark, bright, slope: 4 * RADIATION * Real.pow(heat, 3) };
@@ -2568,6 +2573,7 @@ function reckonedClimate(given: Volatiles): Climate {
   const own = flow / RADIATION;
   const cold = given.cold ?? Number.POSITIVE_INFINITY;
   const mixed = given.cold === undefined ? null : mixedOf(given, cold);
+  const lying = seaLit(given);
   const settle = (pooled: boolean, boiled = false) => {
     const veilOf = (partials: number[]) =>
       boiled ? throughSteam((partials[WATER] * EARTH_GRAVITY) / given.pull) : 1;
@@ -2625,8 +2631,10 @@ function reckonedClimate(given: Volatiles): Climate {
         ? dimmed(brightOf(partials, air, given.pull, hue, heat, boiled), taken * veilOf(partials))
         : given.frozen
           ? BRIGHT_ICE
-          : BRIGHT_DUST;
-      const lifted = (thick ? given.rise : given.rimed) ?? 0;
+          : lying
+            ? BRIGHT_AIR
+            : BRIGHT_DUST;
+      const lifted = (thick || lying ? given.rise : given.rimed) ?? 0;
       const albedo = Math.min(BRIGHT_MOST, bright + lifted);
       const shine = thick ? 1 : (given.shine ?? 1);
       const inner = own / shine;
