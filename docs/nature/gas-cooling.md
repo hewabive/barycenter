@@ -1,7 +1,7 @@
 # How gas cools
 
-Code: `packages/nature/src/quiet.ts` (`quietOf`, `litOf`, `opacityOf`), `opacities.ts` (`GAS_OPACITIES`), `adiabats.ts` (`HYDROGEN_ADIABATS`), `interior.ts` (`gaseous`, `settled`).
-Tests: `packages/nature/test/interior.test.ts`.
+Code: `packages/nature/src/quiet.ts` (`quietOf`, `litOf`, `opacityOf`), `opacities.ts` (`GAS_OPACITIES`), `adiabats.ts` (`HYDROGEN_ADIABATS`), `interior.ts` (`gaseous`, `settled`), `cooled.ts` (`ownHeat`, `trackHeat`), `coolings.ts` (`GAS_COOLINGS`), and `packages/nature/bin/cooling.ts`, the full track.
+Tests: `packages/nature/test/interior.test.ts`, `cooling.test.ts`.
 
 ## The still layer
 
@@ -16,6 +16,23 @@ Tests: `packages/nature/test/interior.test.ts`.
 - At the own heat and pull of the profiles of Marley and others (2021), without a star, the gas is at one bar 2 to 10 percent cooler than theirs from 200 to 500 K, within 11 from 600 to 1200 K and 7 to 16 cooler at 1600 and 2000 K (computed here). No number is set on them.
 - At the heats and pulls measured, Jupiter, Saturn, Uranus and Neptune have 158, 130, 82 and 80 K at one bar (computed here), where Parmentier and others (2015) find 163, 131, 85 and 77 with the same ratios. Their adiabat gives the layer's Jupiter 157 K, so the rest is likely the mean opacity: the table of 2014 here, a fit to older ones there. That is inferred, not tried.
 - Against the giants themselves the layer is too cold: Jupiter as the model lays it has 156 K at one bar where 165 ± 5 K is measured, and Saturn 127 where 134 ± 4 is (Lindal 1992). The likely source is the metals of the Sun in the opacity: the air of Jupiter holds 2.4 times as many and that of Saturn 9 ([gas-bodies](gas-bodies.md)), and gas richer in them lets less heat through. That is inferred, not tried. No opacity is set on Jupiter to close it: that would warm every body in gas, and Uranus and Neptune, richer still, stand too warm as it is.
+
+## The track of a planet
+
+- A planet in gas under 0.1 Jupiters cools along a track of its own, by its mass, gas, ice and light and the time since it was whole. Up to 0.3 Jupiters (`RAINY_MASS`) it passes, as a fourth power, smoothly with the logarithm of the mass, to the giants' law of [gas-bodies](gas-bodies.md) (unchecked). With the gas usual for its mass a body is wider and brighter the heavier it is all across that join, under 1, 30 and 1000 Earth lights at 0.03, 1 and 5 billion years.
+- The full track (`ladderOf`, `cooledOf`) takes the body the model lays (`envelopedOf`) at heats from inside falling from 1500 to 2 K. Its light and the pull on its still layer are both taken at one bar: how fast that layer warms inward hangs on the light over the mass. From each heat to the next it gives up the fall in entropy at the foot of its gas times the warmth of that gas, and the heat of its solids.
+- It shines that and the decay in its rock away, and never cools past the heat at which it shines just that decay. It starts with the light of a planet just whole ([gas-bodies](gas-bodies.md)).
+- Its iron gives up 840 J and its rock 1200 for each kilogram and kelvin (Tang and others 2025, their table 1), over 1.6 times the fall at the foot of the gas: rock is on average 1.5 to 1.8 times as warm as at its top, from 2 to 20 Earths. Its ice gives up 6000 for each kelvin at that foot, where the adiabats of its table give 4600 to 6700 (computed here).
+- The code reads the heat from a table of such tracks (`GAS_COOLINGS`, made by `bin/coolings.ts`), smooth in all it is read by, from 0.09 Earths up. For a planet that holds its gas as it is whole it is 0.9 percent off the full track in the median and 4.9 at nine in ten, the width laid with it 0.1 and 1.6 (computed here: 400 draws between its nodes, at 21 ages each).
+- It rounds the corners of a track. A cold planet of up to 2 Earths, with 0.02 to 0.1 of gas and lit to 75 to 130 K, keeps its width nearly still while its own heat falls, and then narrows fast, some 3 to 30 million years after it is whole. There it is laid up to 33 percent too wide, and at three times that age within 6. A loose planet just whole is up to 10 percent off in its first million years, and one near the most gas it can hold, over 5 Earths with more than half of it gas, up to 3.8 times as wide (computed here).
+- The activity of a planet, as Uranus has almost none and Neptune much, scales its heat as it scales that of giants, growing over its first 3 million years (`MOODY`; chosen for play). The track alone gives Uranus 0.6 and Neptune 0.4 of the heat measured from inside them (computed here; Irwin and others 2025; Pearl and Conrath 1991).
+
+## Where the track holds
+
+- `cooling.test.ts` holds the full track within 10 percent of the widths Tang and others (2025) print at a billion years, for 3 to 20 Earths of solids, 1 to 20 percent of gas and 1 to 1000 Earth lights. Over their 126 widths for 2 to 20 Earths it is 2 to 8 percent narrower, 4.4 in the median (computed here). Their widths stand apart from those of Lopez and Fortney (2014) for the same planets by 13 percent in the median at 10 Earth lights and 18 at 1000 (computed here).
+- The model holds gas up to a share of the mass: 0.22, 0.10, 0.02 and 0.005 at 1 Earth lit to 342, 625, 992 and 1444 K, 0.64, 0.43 and 0.23 at 3 Earths from 625 K up, 0.97 and 0.61 at 5 Earths from 992 K up, and 0.98 or more at 10. The last widths held are 0.14 to 0.41 of GM/c_s², far past the twentieth at which Owen and Wu (2016) see a planet stop boiling off (computed here): beyond it is no planet that holds its gas.
+- Past that share no width holds at any heat from inside, so the full track has no answer. The table gives such a planet the heat of the most gas held at the nodes beside it, which is no computed value, and the body is laid at the nearest width and marked as not held ([gas-bodies](gas-bodies.md)). A planet lighter than the 0.09 Earths at which the table begins reads the track of one that heavy. The census counts both.
+- The clock takes the light and the gas of the age read as if they had always been so. Against a track that follows its star, the heat is then within 3 percent, the width within 0.5 and the field at 0.1 AU within 4, round a Sun up to 9 billion years, and nearer round 0.2 and 1.8 Suns. For a planet that lost half its gas at 100 million years they are 5 and 1.3 percent off 50 million years later (computed here).
 
 ## Known wrong
 

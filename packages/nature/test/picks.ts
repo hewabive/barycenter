@@ -1053,7 +1053,7 @@ export const PICKS = {
   },
   shakenLoose: {
     plan: SUN_PRIME,
-    most: 40,
+    most: 120,
     count: 1,
     where: (body, system, seed) =>
       onRoot(body, system) && shakenLooseOf(body, system, seed).length > 0,
@@ -1220,7 +1220,7 @@ export const PICKS = {
   youngGasDwarf: {
     plan: WILD_YOUNG,
     most: 300,
-    count: 11,
+    count: 36,
     where: ({ physics }) =>
       !starborn(physics) &&
       classOf(physics) === "gas dwarf" &&

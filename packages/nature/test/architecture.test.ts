@@ -57,7 +57,7 @@ import {
 } from "../src/architecture.ts";
 import { radiusOf, wrapped } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
-import { grownGasOf, lotOf, sharesOf } from "../src/lots.ts";
+import { coolingOf, grownGasOf, lotOf, sharesOf } from "../src/lots.ts";
 import {
   ASTRONOMICAL_UNIT,
   balanceHeat,
@@ -67,7 +67,6 @@ import {
   GIGAYEAR,
   GRAVITY,
   gasAlbedo,
-  innerHeat,
   JUPITER_MASS,
   SUN_GLOW,
   SUN_MASS,
@@ -516,7 +515,12 @@ test("a body given the radius of the fit takes the gas that makes it as wide, no
     assert.equal(lot.mass, mass);
     const shares = sharesOf(lot.gas, lot.damp, lot.metal);
     const shone = balanceHeat(sun.glow, orbit, gasAlbedo(mass));
-    const width = radiusOf(mass, shares, innerHeat(mass, LOSS.span, lot.vigor), shone);
+    const width = radiusOf(
+      mass,
+      shares,
+      coolingOf({ mass, vigor: lot.vigor, ...shares })(LOSS.span, shone),
+      shone,
+    );
     return { gas: lot.gas, width: width / EARTH_RADIUS, fluid: wrapped({ mass, ...shares }) };
   };
   for (const [earths, wide] of [

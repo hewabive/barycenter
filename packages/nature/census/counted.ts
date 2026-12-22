@@ -12,6 +12,7 @@ import { flawsCount, flawsEmpty, YOUNG_SYSTEMS, youngOf } from "./flaws.ts";
 import { missedCount, missedEmpty } from "./missed.ts";
 import { countedInto, emptyTally, summed, type Tally } from "./rows.ts";
 import { DETAIL_SYSTEMS, DETAILS, keyedOf, readsOf, setsOf } from "./settled.ts";
+import { trackedCount, trackedEmpty } from "./tracked.ts";
 import { type Found, turnedCount, turnedEmpty, turnedOf } from "./turned.ts";
 
 export interface Counted {
@@ -25,10 +26,11 @@ const WATCH = { classOf, starborn, wrapped, GIGAYEAR };
 export function countedOf(seed: number, at: number, layout: LaidFrom): Counted {
   const { made: system, misses } = missesOf(() => sketchSystem(seed, { star: null, layout }));
   const detailed = layout === "process" && at < DETAIL_SYSTEMS;
-  const tally = { ...emptyTally(), ...missedEmpty(layout === "process") };
+  const tally = { ...emptyTally(), ...missedEmpty(layout === "process"), ...trackedEmpty() };
   const flaws: string[] = [];
   const found: Found[] = [];
   countedInto(system, seed, tally);
+  trackedCount(system, tally);
   missedCount(misses, "all", tally);
   if (layout === "process") {
     Object.assign(tally, flawsEmpty(), settledEmpty(), turnedEmpty());

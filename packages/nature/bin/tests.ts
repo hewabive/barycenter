@@ -98,6 +98,7 @@ export const GROUPS: Group[] = [
       "architecture",
       "bands",
       "cold",
+      "cooling",
       "cores",
       "detail",
       "disks",

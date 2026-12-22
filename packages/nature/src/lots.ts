@@ -1,5 +1,6 @@
 import { CARBON_PER_WATER, CARBON_SPREAD } from "./carbon.ts";
 import { elementsOf, SUN_MIXTURE, thoriumOf } from "./cloud.ts";
+import { ownHeat } from "./cooled.ts";
 import { diskOf, ICE_GRAIN, ROCK_GRAIN } from "./disks.ts";
 import { breakOf, paceOf, rateOf, storeOf } from "./figure.ts";
 import { starSent } from "./glare.ts";
@@ -205,6 +206,11 @@ export function agingOf(body: Aging, whole: number, lit = 0): (age: number) => n
   };
 }
 
+export function coolingOf(body: Aging, whole = 0, now = 0): (age: number, lit: number) => number {
+  const aging = whole > 0 ? agingOf(body, whole, now) : (age: number) => age;
+  return (age, lit) => ownHeat(body, lit, { aged: aging(age), since: Math.max(0, age - whole) });
+}
+
 export function framed(
   lot: Pick<Lot, "mass" | "vigor" | "gas" | "damp" | "metal" | "beyond">,
   site: Site,
@@ -236,7 +242,9 @@ export function framed(
     fluid && whole !== undefined
       ? agingOf({ mass, vigor: lot.vigor, ...soaked }, whole, shone)(site.star.age)
       : site.star.age;
-  const inner = innerHeat(mass, aged, lot.vigor);
+  const inner = fluid
+    ? coolingOf({ mass, vigor: lot.vigor, ...soaked }, whole, shone)(site.star.age, shone)
+    : innerHeat(mass, aged, lot.vigor);
   const sized = radiusOf(mass, { iron, rock, ice, gas }, inner, shone);
   const radius = fluid ? Math.max(sized, youngRadius(mass, aged)) : sized;
   return { light, glow, bare, worst, inner, iron, rock, ice, radius, fluid };
@@ -406,7 +414,6 @@ export function lotOf(
     4 * Math.PI * Real.pow(then.distance, 2) * (lightAt(then.star.glow, then.distance) + then.lent);
   const young = balanceHeat(lit, then.distance, 0);
   const vigor = random.next();
-  const inner = innerHeat(whole, site.star.age, vigor);
   const typical = gasShare(whole);
   const odds = (typical / (1 - typical)) * decades(random, -0.3, 0.3);
   const gathered = odds / (1 + odds);
@@ -428,17 +435,17 @@ export function lotOf(
   const cored = beyond ? 0 : coredOf(delivered, whole);
   const damp = delivered - cored;
   const metal = ((1 - delivered) * alloy + cored) / (1 - damp);
-  const keptOf = (share: number) =>
-    Math.max(
-      0,
-      share -
-        strippedShare(
-          whole,
-          radiusOf(whole, sharesOf(share, damp, metal), inner, young),
-          site.hard ?? starSent(then.star.mass, 0.5, site.star.metals),
-          then.distance,
-        ),
+  const keptOf = (share: number) => {
+    const shares = sharesOf(share, damp, metal);
+    const inner = coolingOf({ mass: whole, vigor, ...shares })(site.star.age, young);
+    const lost = strippedShare(
+      whole,
+      radiusOf(whole, shares, inner, young),
+      site.hard ?? starSent(then.star.mass, 0.5, site.star.metals),
+      then.distance,
     );
+    return Math.max(0, share - lost);
+  };
   const filledBy = ({ radius, age, most }: Fitted) => {
     const least = FILLING.clear * leastWrap(whole, sharesOf(0, damp, metal));
     const glow =
@@ -447,10 +454,13 @@ export function lotOf(
       Real.pow(site.distance, 2) *
       (lightAt(site.star.glow, site.distance) + site.lent);
     const shone = balanceHeat(glow, site.distance, gasAlbedo(whole));
-    const settled = innerHeat(whole, age, vigor);
     return filledTo(
       radius,
-      (share) => radiusOf(whole, sharesOf(share, damp, metal), settled, shone),
+      (share) => {
+        const shares = sharesOf(share, damp, metal);
+        const inner = coolingOf({ mass: whole, vigor, ...shares })(age, shone);
+        return radiusOf(whole, shares, inner, shone);
+      },
       [least, most],
     );
   };

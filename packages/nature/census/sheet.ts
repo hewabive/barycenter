@@ -6,6 +6,7 @@ import { missedSheet } from "./missed.ts";
 import { pairsSheet } from "./pairs.ts";
 import { countOf, ROWS, type Tally } from "./rows.ts";
 import { metalsSheet } from "./targets.ts";
+import { trackedSheet } from "./tracked.ts";
 import { type Found, turnedSheet } from "./turned.ts";
 
 export const SHEETS: Record<LaidFrom, string> = {
@@ -67,6 +68,7 @@ export function sheetOf(head: string, tally: Tally, layout: LaidFrom, found: Fou
     "",
     ...metalsSheet(tally),
     ...pairsSheet(tally),
+    ...trackedSheet(tally),
     ...(layout === "process"
       ? [...flawsSheet(tally), ...settledSheet(tally), ...turnedSheet(tally, found)]
       : []),

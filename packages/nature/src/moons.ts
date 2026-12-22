@@ -5,6 +5,7 @@ import { bulgeOf, turningOf, wrapped } from "./interior.ts";
 import {
   agingOf,
   brokenOff,
+  coolingOf,
   doubleOdds,
   framed,
   ICY_MOONS,
@@ -26,7 +27,6 @@ import {
   hillOf,
   holdOf,
   ICY_SHARE,
-  innerHeat,
   laplaceOf,
   lightAt,
   rocheOf,
@@ -196,16 +196,17 @@ export function glowingOf(
   const shone = Real.pow(lit, 0.25);
   const aging = agingOf(host, done, shone);
   const agedAt = (time: number) => (fluid ? aging(time) : time);
+  const warmth = coolingOf(host, done, shone);
   const known = new Map<number, number>();
   return (time) => {
     const found = known.get(time);
     if (found !== undefined) {
       return found;
     }
-    const since = agedAt(Math.max(time, done));
-    const width = Math.max(host.radius, youngRadius(host.mass, since));
-    const kept = fluid ? glowOf(width, innerHeat(host.mass, since, host.vigor)) : 0;
+    const since = Math.max(time, done);
+    const width = Math.max(host.radius, youngRadius(host.mass, agedAt(since)));
     const sun = record === null ? 1 : starlightAt(record, time) / sunned;
+    const kept = fluid ? glowOf(width, warmth(since, Real.pow(sun * lit, 0.25))) : 0;
     const glow = sun * glowOf(host.radius, shone) + kept;
     known.set(time, glow);
     return glow;

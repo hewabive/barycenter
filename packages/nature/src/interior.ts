@@ -999,8 +999,15 @@ function stirredBy(lit: number, mass: number): number {
   return heavy * gain * bare * Real.exp(-Real.pow(Real.log10(flux / unit) - peak, 2) / width);
 }
 
-function ownOf(inner: number, lit: number, mass: number): number {
+export function ownOf(inner: number, lit: number, mass: number): number {
   return Real.pow(Real.pow(inner, 4) + Real.pow(stirredBy(lit, mass), 4), 0.25);
+}
+
+export function envelopedOf(mass: number, shares: Shares, inner: number, lit: number): Interior {
+  const under = solidOf(mass * (1 - shares.gas), shares);
+  const found = settled(mass, shares, ownOf(inner, lit, mass), lit, under);
+  const { joint: _, share: __, ...interior } = found;
+  return interior;
 }
 
 export function bodyOf(mass: number, shares: Shares, inner = 0, lit = 0): Interior {
@@ -1008,12 +1015,9 @@ export function bodyOf(mass: number, shares: Shares, inner = 0, lit = 0): Interi
     return solidOf(mass * (1 - shares.gas), shares);
   }
   const { iron, rock, ice, gas } = shares;
-  return remembered(`gas ${mass} ${iron} ${rock} ${ice} ${gas} ${inner} ${lit}`, () => {
-    const own = ownOf(inner, lit, mass);
-    const found = settled(mass, shares, own, lit, solidOf(mass * (1 - gas), shares));
-    const { joint: _, share: __, ...interior } = found;
-    return interior;
-  });
+  return remembered(`gas ${mass} ${iron} ${rock} ${ice} ${gas} ${inner} ${lit}`, () =>
+    envelopedOf(mass, shares, inner, lit),
+  );
 }
 
 export function radiusOf(mass: number, shares: Shares, inner = 0, lit = 0): number {

@@ -170,7 +170,7 @@ const COOLING_HEAT = 107;
 export const COOLING_AGE = 4.5 * GIGAYEAR;
 const COOLING_PACE = 0.3;
 const RAINY_PACE = 0.267;
-const RAINY_MASS = [0.1, 0.3, 1];
+export const RAINY_MASS = [0.1, 0.3, 1];
 const CONVECTIVE_BINDING = 3 / 7;
 const FORMED_LIGHT = [1.2e-5 * SUN_GLOW, 1.3];
 const FORMED_SMALL = [42 * 3.35e17, 10 * EARTH_MASS, 2.1];
@@ -1468,10 +1468,12 @@ export function dustLight(seen: number): number {
   return Math.min(DUST_MOST, Real.pow(seen / EARTH_SEEN, DUST_POWER));
 }
 
+export function moodOf(mass: number, vigor: number): number {
+  return 1 + (0.75 * vigor - 0.45) * (1 - smooth(-1, 0.5, Real.log10(mass / JUPITER_MASS)));
+}
+
 function coolingOf(mass: number, vigor: number): { heat: number; pace: number } {
   const jupiters = mass / JUPITER_MASS;
-  const steady = smooth(-1, 0.5, Real.log10(jupiters));
-  const mood = 1 + (0.75 * vigor - 0.45) * (1 - steady);
   const [heavy, dwarf, steep] = COOLING_HEAVY;
   const grown =
     jupiters < 1
@@ -1481,7 +1483,7 @@ function coolingOf(mass: number, vigor: number): { heat: number; pace: number } 
   const scale = Real.log10(jupiters);
   const rain = smooth(dry, rainiest, scale) * (1 - smooth(rainiest, wet, scale));
   return {
-    heat: COOLING_HEAT * grown * mood,
+    heat: COOLING_HEAT * grown * moodOf(mass, vigor),
     pace: COOLING_PACE - (COOLING_PACE - RAINY_PACE) * rain,
   };
 }

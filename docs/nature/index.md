@@ -51,7 +51,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [composition](composition.md): the share of gas and its loss, iron and water gathered
 - [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
-- [gas-cooling](gas-cooling.md): its still layer
+- [gas-cooling](gas-cooling.md): its still layer and tracks
 - [heat](heat.md): the walk from birth, what each step keeps
 - [rock](rock.md): decay, melt, ground of bodies not followed
 - [heat-checks](heat-checks.md): the walk against the Earth, planets and moons

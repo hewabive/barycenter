@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sinkerOf, trackOf } from "../src/infall.ts";
+import { wholeIn } from "../src/metals.ts";
 import { SHARE_REST } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -240,7 +241,8 @@ test("a moon shaken loose from sixty degrees is lost at one time, whatever age i
     await t.test(label, () => {
       const [before] = moments;
       const { age } = planet.physics;
-      const ended = starLife(SUN_MASS) * SHED;
+      const { metals = 0 } = system.bodies[0].physics;
+      const ended = wholeIn(SUN_MASS, metals) * SHED;
       const later = [2 * age, ended].map((read) => sketchSystem(seed, { star, age: read }));
       assert.ok(later[1].bodies[0].physics.mass < 0.6 * SUN_MASS, "its star has shed");
       for (const name of shakenLooseOf(planet, system, seed)) {

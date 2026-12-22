@@ -61,6 +61,7 @@ Commands from the root of the repository. Nothing here changes a file unless the
 ## What each is for
 
 - `pnpm quick` is for iteration and never stands in for `pnpm check` or `pnpm verify` before a commit. A step of physics ends with `pnpm gate` and then `pnpm check` on its final files, one after the other, as their peaks of 4.53 and 9.10 GB together pass 13 GB of the 15 of the machine, and `pnpm verify` reuses them; it runs `pnpm verify` before it is committed, with `--remake` when it moved a sheet. Say which rows of the gate moved and why, with the cause tested.
+- A change of what the tracks of cooling are laid with (`bin/cooling.ts` in `packages/nature`, the adiabats, the still layer, how the solids or the gas of a planet are laid, its light as it is whole) is followed by `node bin/coolings.ts` there, about 11 minutes on one core, which writes `src/coolings.ts`. Without it `cooling.test.ts` fails: it makes one track in 97 again and asks for the same digits, and names the row that moved. A change that reaches only a few tracks can pass between them, so run it after any such change.
 - A step of structure (documents, packages, functions) must leave the `hash` group of the gate unmoved: it is the proof that nothing changed.
 - A step of the generator runs `pnpm compare` against its base before it hands over, and says which bodies changed class and which entered or left the sets of #45 and the unsettled.
 - Bounds in the gate are facts and are never loosened to pass; a bound that names an issue is what the model meets today.

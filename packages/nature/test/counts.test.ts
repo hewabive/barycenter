@@ -25,6 +25,13 @@ import { headOf, seedsOf, sheetOf } from "../census/sheet.ts";
 import { sightOf } from "../census/sight.ts";
 import { metalsCount, metalsSheet } from "../census/targets.ts";
 import {
+  trackedCount,
+  trackedEmpty,
+  trackedKey,
+  trackedSheet,
+  untrackedOf,
+} from "../census/tracked.ts";
+import {
   spikedKey,
   spikesOf,
   stateOf,
@@ -38,6 +45,7 @@ import {
 } from "../census/turned.ts";
 import {
   ASTRONOMICAL_UNIT,
+  EARTH_MASS,
   GIGAYEAR,
   type Physics,
   STAR_LEAST,
@@ -230,6 +238,7 @@ test("the sheet says what it was made from and each number with what it is of", 
   const tally = {
     ...Object.fromEntries(ROWS.map(({ id }) => [id, id === "bodies" ? 12345 : 7])),
     ...missedEmpty(false),
+    ...trackedEmpty(),
     [missedKey("all", "systems")]: 1500,
     [missedKey("all", "settle")]: 3,
   };
@@ -248,6 +257,7 @@ test("the sheet says what it was made from and each number with what it is of", 
       5 +
       metalsSheet(tally).length +
       pairsSheet(tally).length +
+      trackedSheet(tally).length +
       missedSheet(tally, false).length,
   );
   assert.ok(lines.includes("| `settle` | 3 |"));
@@ -274,6 +284,25 @@ test("the sheet says what it was made from and each number with what it is of", 
   assert.ok(laid.includes("| its own age | 1 500 | 20 241 | 0 |"));
   assert.ok(laid.includes("| 0.03 billion years | 1 000 | 0 | 0 |"));
   assert.equal(flawed[flawedKey("young")], 0);
+});
+
+test("a planet in gas past the table of tracks is counted by the side it lies on", () => {
+  const planet = (earths: number, gas: number, lit: number) =>
+    untrackedOf({ mass: earths * EARTH_MASS, gas, ice: 0, lit });
+  assert.deepEqual(planet(5, 0.05, 300), []);
+  assert.deepEqual(planet(0.06, 0.0005, 60), ["light"]);
+  assert.deepEqual(planet(3, 0.8, 900), ["full"]);
+  assert.deepEqual(planet(0.06, 0.5, 300), ["light", "full"]);
+  assert.deepEqual(planet(60, 0.9, 900), []);
+  const tally = trackedEmpty();
+  for (const seed of SEEDS) {
+    trackedCount(sketched(seed, { star: null }), tally);
+  }
+  const gassy = tallyOf(SEEDS).gas;
+  assert.ok(tally[trackedKey("read")] > 0 && tally[trackedKey("read")] <= gassy);
+  assert.ok(tally[trackedKey("light")] <= tally[trackedKey("read")]);
+  assert.ok(tally[trackedKey("full")] <= tally[trackedKey("read")]);
+  assert.equal(trackedSheet(tally).filter((line) => /^\| .* \| \d+ \|$/.test(line)).length, 3);
 });
 
 test("the metals of the stars of a census have the mean, the median and the spread of the stars counted", () => {
