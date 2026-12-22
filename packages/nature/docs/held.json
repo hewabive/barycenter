@@ -1,44 +1,44 @@
 {
   "held": {
     "detail-lone": {
-      "most": 1,
-      "cause": "first held at C0"
+      "most": 0,
+      "cause": "the first count held"
     },
     "detail-heat": {
-      "most": 153,
-      "cause": "first held at C0"
+      "most": 151,
+      "cause": "the first count held"
     },
     "detail-class": {
-      "most": 8,
-      "cause": "first held at C0"
+      "most": 7,
+      "cause": "the first count held"
     },
     "detail-unsettled": {
-      "most": 52,
-      "cause": "first held at C0"
+      "most": 53,
+      "cause": "#504 and #45: Arrath of seed 121 is 4 to 21 K nearer to its reads at details 2 and 4 than before, and its gaps no longer shrink"
     },
     "detail-turned-1": {
       "most": 4,
-      "cause": "first held at C0"
+      "cause": "the first count held"
     },
     "detail-spiked-other-1": {
-      "most": 83,
-      "cause": "first held at C0"
+      "most": 85,
+      "cause": "#504: the star of Nol, seed 181, turns faster while young, so its air goes at 316 million years; the giant of Sunois, seed 37, sends less hard light, so its last trace of air goes at 777 million years (#345)"
     },
     "detail-turned-2": {
       "most": 7,
-      "cause": "first held at C0"
+      "cause": "the first count held"
     },
     "detail-spiked-other-2": {
-      "most": 100,
-      "cause": "first held at C0"
+      "most": 101,
+      "cause": "#504: the star of Nol, seed 181, turns faster while young, so its air goes at 316 million years"
     },
     "detail-turned-4": {
       "most": 5,
-      "cause": "first held at C0"
+      "cause": "the first count held"
     },
     "detail-spiked-other-4": {
-      "most": 96,
-      "cause": "first held at C0"
+      "most": 97,
+      "cause": "#504: the giant of Sunois, seed 37, sends less hard light, so its last trace of air goes at 777 million years (#345)"
     }
   }
 }

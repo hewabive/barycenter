@@ -1,5 +1,5 @@
 {
-  "head": "0a7b985b19beb335",
+  "head": "f5dc4507582a407f",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -8,7 +8,9 @@
     "bigUnderSteam": [[13, "Surais"]],
     "bigPlanetLit": [[2, "Vinol"]],
     "bigCycledMoons": [[69, "Molith"]],
-    "bigCycledEarly": [[39, "Sunol"], [93, "Kelir"]],
+    "releasedCycler": [[69, "Tam", [1.9846802826534449]]],
+    "cycledLostMoon": [[69, "Molith", [0.3]]],
+    "bigCycledEarly": [[39, "Sunol"], [73, "Zeshath"]],
     "bigInBelt": [[11, "Tamis"]],
     "bigLosing": [[1, "Noram"], [1, "Molith"]],
     "bigOvalMoon": [[9, "Motun"]],
@@ -18,7 +20,8 @@
     "bigMelting": [[57, "Nonoa", [0.6668422053231939]]],
     "bigBoiled": [
       [43, "Rilir", [0.6420785804816223, 0.6492078580481623, 0.655703422053232]],
-      [90, "Kevem", [1.0340937896070976, 1.0416666666666667, 1.0421736375158428]]
+      [90, "Ellis", [0.7130544993662864, 0.7198352344740178, 0.7270278833967047]],
+      [90, "Kevem", [1.0344740177439797, 1.0416666666666667, 1.0421736375158428]]
     ],
     "ovalDrawn": [[12, "Susham"]],
     "rainedIce": [[2, "Sudois"], [54, "Vishax"], [76, "Tashaa"]],
@@ -70,13 +73,15 @@
     "eyed": [[47, "Sushax"]],
     "airlessLit": [[2, "Zenoa"], [3, "Armix"], [3, "Riram"]],
     "nitrogenSea": [[2, "Talith"], [3, "Elrax"]],
-    "ringGathered": [[329, "Vilia", [0.36337135614702154, 0.8633713561470215]]],
+    "ringGathered": [[329, "Talis", [0.36337135614702154, 0.8633713561470215]]],
+    "ringRegathered": [[3, "Hadoon", [0.05]], [13, "Ridoon", [0.05]]],
     "chasingAtRim": [[149, "Elvem"], [198, "Nomion"]],
     "sharedPlanet": [[18, "Zedon"]],
     "beyondModule": [[113, "Halir"], [218, "Rishal"], [239, "Ketus"]],
     "innerLit": [[1, "Artuon"], [3, "Harax"], [5, "Ollix"]],
     "thinlyStruck": [[9, "Elmith"], [18, "Tadoon"], [344, "Riveth"]],
     "shakenLoose": [[11, "Rishaon", [0.2]]],
+    "swungLoose": [[16, "Zetum"]],
     "freedMoon": [[246, "Tadox"], [514, "Nodol"], [619, "Elmim"], [625, "Arl"]],
     "mooned": [[1, "Havex"]],
     "moonedBeside": [[1, "Havex"]],

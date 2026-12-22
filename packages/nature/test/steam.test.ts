@@ -625,8 +625,10 @@ const COLUMN_TAKES = 0.15;
 const BOILED_LATE: Record<string, string> = {
   "seed 43, Rilir":
     "Rilir of seed 43 round a star of 2.5 Suns is steam from 0.642079 to 0.649208 billion years in its past read at 12, while read at 0.641437 it is steam at 704 K already and read at 0.649208 a desert world at 302 K where its past keeps steam at 714 K: its past dates its boiling after its reads and keeps its steam past them; the test also asks an ice world before and after, which this body, a desert near 300 K with a trace of ice, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
+  "seed 90, Ellis":
+    "Ellis of seed 90, a moon of a planet whose sun has a companion of 2.5 Suns, is steam from 0.713054 to 0.719835 billion years in its past read at 12, while read at 0.712341 it is steam at 780 K already and read at 0.719835, where that companion ends, a desert world at 159 K where its past keeps steam at 1070 K; the test also asks an ice world before and after, which this body, a desert with ice over a hundredth of it, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
   "seed 90, Kevem":
-    "Kevem of seed 90 round a star of 2.5 Suns is steam from 1.034094 to 1.041667 billion years in its past read at 12, while read at 1.034094 it is a desert world at 376 K, steam by 1.0343, and read at 1.041667, where its star ends, a snowball at 78 K where its past keeps steam at 304 K: its past dates its boiling up to 0.2 million years before its reads and keeps its steam over the end of its star: issue #458, steam.md",
+    "Kevem of seed 90 round a star of 2.5 Suns is steam from 1.034474 to 1.041667 billion years in its past read at 12, while read at 1.033440 it is a sea world at 342 K, which its past ends at 1.034157, and read at 1.041667, where its star ends, a snowball at 88 K where its past keeps steam at 309 K: its past keeps its steam over the end of its star: issue #458, steam.md",
 };
 
 test("an icy world its giant star boils keeps its deep water cold", async (t) => {
