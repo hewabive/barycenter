@@ -2467,7 +2467,11 @@ function laid(world: number, plan: Plan): Laid {
             }),
           ];
           if (links.length === 0) {
-            drafts.push(sprigOf(whole, null));
+            const none = sprigOf(whole, null);
+            none.aged = () => {
+              none.absent = true;
+            };
+            drafts.push(none);
           }
           for (const [at, link] of links.entries()) {
             const vigor = chain.next();
