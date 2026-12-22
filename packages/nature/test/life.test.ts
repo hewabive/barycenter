@@ -894,25 +894,30 @@ test("the redox of oxygen, iron and hydrogen stays in the books of the lone Eart
   }
 });
 
-test("the gas the crust of the free Venus of 3.36 oceans gives off over a life does not hang on the detail of its past, beyond what its walks heat apart at the most a kilogram gives", {
-  todo: "its walks at detail 1 and 8 heat 1.19750 and 1.19622·10^24 kg on solid ground, but at other times, a kilogram giving 0.0216, 0.0197, 0.0187, 0.0185 and 0.0177 mol of hydrogen over 0 to 20, 20 to 40, 40 to 135, 135 to 1000 and 1000 to 5000 million years at 1, 0.0217, 0.0217, 0.0194, 0.0187 and 0.0178 at 8: 1.9·10^20 mol apart over a life where 4.1·10^19 is allowed, as a still lid's steps change its melt: issue #61",
+const freeVenusMiddle = breathed({ ...FREE_VENUS, detail: 2 });
+
+test("the gas the crust of the free Venus of 3.36 oceans gives off over a life does not hang on the detail of its past: from that at 8 it stands to the side of the walk that heats more rock, by no more than the most that rock gives", {
+  todo: "a kilogram of the crust it heats gives another amount of hydrogen at each detail, as a still lid's steps change its melt and with it the time at which the rock is heated: 0.0200, 0.0213 and 0.0216 mol over 20 to 40 million years at details 1, 2 and 8, and 0.0187, 0.0192 and 0.0193 over 40 to 135. So over a life the gas at 2 stands 9.9·10^19 mol under that at 8 where 6.7·10^19 is allowed, and at 1 1.4·10^20 under it though its walk heats 4.9·10^21 kg more: issue #61",
 }, () => {
   const lifeOf = (breaths: Breath[]) => {
     const books = heatingOf(breaths);
     return {
       gas: books.reduce((sum, { gas }) => sum + gas, 0),
       heated: books.reduce((sum, { heated }) => sum + heated, 0),
+      least: Math.min(...breaths.map(({ fresh }) => fresh)),
     };
   };
-  const [one, eight] = [freeVenus, freeVenusSettled].map(({ breaths }) => lifeOf(breaths));
-  const least = Math.min(
-    ...[freeVenus, freeVenusSettled].flatMap(({ breaths }) => breaths.map(({ fresh }) => fresh)),
-  );
-  const apart = Math.abs(one.heated - eight.heated) * metamorphicOf(1, least);
-  assert.ok(
-    Math.abs(one.gas - eight.gas) <= apart,
-    `${one.gas} at detail 1, ${eight.gas} at 8, ${apart} apart in the walks`,
-  );
+  const eight = lifeOf(freeVenusSettled.breaths);
+  const off = [freeVenus, freeVenusMiddle].flatMap(({ breaths }, at) => {
+    const coarse = lifeOf(breaths);
+    const more = coarse.heated - eight.heated;
+    const given = (coarse.gas - eight.gas) * Math.sign(more);
+    const most = Math.abs(more) * metamorphicOf(1, Math.min(coarse.least, eight.least));
+    return given >= 0 && given <= most
+      ? []
+      : [`${coarse.gas} at detail ${at + 1}, ${eight.gas} at 8, ${given} of ${most} allowed`];
+  });
+  assert.deepEqual(off, []);
 });
 
 test("an Earth whose life turns oxygenic opens within the Sturtian of each freeze, with more carbon dioxide, and is open at its age, at the settled detail", () => {

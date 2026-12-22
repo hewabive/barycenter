@@ -1,8 +1,8 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` d277996d5c08d0c2 and `packages/nature/gate/rows.ts` ec8696b816cbdcf6, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 0e25f2c916d88bec and `packages/nature/gate/rows.ts` 8a48517c4b15296e, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
-Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the mass, star, age and light its papers give, held to its star, with the seed of the gate and the share of its mass in water after its name, read at that age. Its water is not known, so a planet measured bare is bare from at least one of these waters: each row that meets the bound carries it, and the others are guards held at the air they give.
+Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the mass, star, age and light its papers give, held to its star, with the seed of the gate and the share of its mass in water after its name, read at that age. Its water is not known, so a planet measured bare is bare from at least one of these waters: each row that meets the bound carries it, and the others are guards held at the air they give. Nor is the luck of its star, that of its first day: the rows `LTT 1445Ab fast` lay the same planet round a star of luck 0.25, where the others have the middle star.
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -15,6 +15,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 357 b 0.0001 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.0001 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
 | LTT 1445 A b 0.0001 | barren world | 252 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
+| LTT 1445Ab fast 0.0001 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
 | LHS 1140 c 0.0001 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.0001 | barren world | 234 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.0001 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
@@ -28,6 +29,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 357 b 0.001 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.001 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
 | LTT 1445 A b 0.001 | barren world | 251.9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
+| LTT 1445Ab fast 0.001 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
 | LHS 1140 c 0.001 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.001 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.001 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
@@ -41,6 +43,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 357 b 0.003 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.003 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
 | LTT 1445 A b 0.003 | barren world | 251.9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
+| LTT 1445Ab fast 0.003 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
 | LHS 1140 c 0.003 | barren world | 246.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.003 | barren world | 234 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.003 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
@@ -53,37 +56,40 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 3929 b 0.005 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
 | GJ 357 b 0.005 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.005 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
-| LTT 1445 A b 0.005 | barren world | 251.9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
+| LTT 1445 A b 0.005 | desert world | 631.7 | 8.03 | 0.0432 | 7.98 | 0 | 0 | 0 | 0 | 0.000182 | air at most 8.03 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another; air at most 0.1 bar by Ih and others 2026, at 97.5 percent; dioxide at most 0.0006 bar by Ih and others 2026, at 97.5 percent; held up to 8.03 bar of air, what the model meets, #563) |
+| LTT 1445Ab fast 0.005 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
 | LHS 1140 c 0.005 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.005 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.005 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
-| TRAPPIST-1 f 0.005 | living world | 284.6 | 4.1 | 0.671 | 3.41 | 0 | 0.0256 | 0.616 | 0 | 0.000349 |  |
+| TRAPPIST-1 f 0.005 | living world | 284.2 | 4.07 | 0.676 | 3.37 | 0 | 0.025 | 0.616 | 0.32 | 0.000372 |  |
 | LHS 3844 b 0.01 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.01 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
-| TOI-1468 b 0.01 | barren world | 385.3 | 0.0000427 | 0.0000427 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
+| TOI-1468 b 0.01 | barren world | 392.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
 | LHS 1478 b 0.01 | barren world | 345.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 1132 b 0.01 | barren world | 337.9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Xue and others 2024, every air they test ruled out at 100 bar); dioxide at most 0.006 bar (Xue and others 2024, pure carbon dioxide ruled out over 0.006 bar) |
 | GJ 3929 b 0.01 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
 | GJ 357 b 0.01 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.01 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
-| LTT 1445 A b 0.01 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
+| LTT 1445 A b 0.01 | desert world | 574.1 | 3.94 | 0.0345 | 3.9 | 0 | 0 | 0 | 0 | 0.0000539 | air at most 3.94 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another; air at most 0.1 bar by Ih and others 2026, at 97.5 percent; dioxide at most 0.0006 bar by Ih and others 2026, at 97.5 percent; held up to 3.94 bar of air, what the model meets, #563) |
+| LTT 1445Ab fast 0.01 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
 | LHS 1140 c 0.01 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.01 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.01 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
 | TRAPPIST-1 f 0.01 | living world | 293.3 | 5.87 | 3.15 | 2.69 | 0 | 0.0347 | 1 | 0 | 0.000499 |  |
 | LHS 3844 b 0.02 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.02 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
-| TOI-1468 b 0.02 | barren world | 385.4 | 0.000259 | 0.000259 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
+| TOI-1468 b 0.02 | barren world | 392.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
 | LHS 1478 b 0.02 | barren world | 345.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 1132 b 0.02 | barren world | 337.9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Xue and others 2024, every air they test ruled out at 100 bar); dioxide at most 0.006 bar (Xue and others 2024, pure carbon dioxide ruled out over 0.006 bar) |
 | GJ 3929 b 0.02 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
 | GJ 357 b 0.02 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.02 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
-| LTT 1445 A b 0.02 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
+| LTT 1445 A b 0.02 | desert world | 547.9 | 4.38 | 0.0176 | 1.96 | 2.41 | 0 | 0 | 0 | 0 | air at most 4.38 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another; air at most 0.1 bar by Ih and others 2026, at 97.5 percent; dioxide at most 0.0006 bar by Ih and others 2026, at 97.5 percent; held up to 4.38 bar of air, what the model meets, #563) |
+| LTT 1445Ab fast 0.02 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
 | LHS 1140 c 0.02 | barren world | 246 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.02 | barren world | 234 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.02 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
-| TRAPPIST-1 f 0.02 | living world | 293.2 | 5.89 | 3.24 | 2.62 | 0 | 0.0341 | 1 | 0 | 0.000615 |  |
+| TRAPPIST-1 f 0.02 | living world | 292 | 5.82 | 3.24 | 2.55 | 0 | 0.032 | 1 | 0 | 0.00037 |  |
 
 ## solar
 
@@ -111,14 +117,14 @@ A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | free 0.97 oceans | carbon dioxide world | 556.2 | 34.6 | 0.33 | 34.3 | 0 | 0 | 0 | 0 | 0 | oxygen at most 0.0002 bar (Venus as measured, reached from at least one of the 0.07 to 3.3 oceans kept from the core that Krissansen-Totton and others 2021 reach it from, under the 10^15 kg of oxygen, about 0.2 mbar, of their Venus, 0.483 kept here) |
-| free 1.74 oceans | carbon dioxide world | 635 | 96.4 | 0.557 | 57.3 | 38.5 | 0 | 0 | 0 | 0 | oxygen at most 38.6 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.866 kept here) |
-| free 2 oceans | carbon dioxide world | 671.3 | 124 | 0.627 | 64.3 | 58.8 | 0 | 0 | 0 | 0 | oxygen at most 58.8 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.995 kept here) |
-| free 2.5 oceans | carbon dioxide world | 727.4 | 175 | 0.768 | 78.6 | 96 | 0 | 0 | 0 | 0 | oxygen at most 96.1 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.24 kept here) |
-| free 3 oceans | oxygen world | 748.4 | 226 | 0.914 | 93.3 | 131 | 0 | 0 | 0 | 0 | oxygen at most 131 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.49 kept here) |
-| free 3.36 oceans | oxygen world | 749.4 | 262 | 1.02 | 104 | 157 | 0 | 0 | 0 | 0 | heat 661.5 to 808.5 K (Lécuyer and others 2000, 735 K, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); dioxide 44.4 to 178 bar (Johnson and Goldblatt 2015, 96.5 percent of 92 bar, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); oxygen at most 157 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.67 kept here) |
-| free 3.48 oceans | oxygen world | 749.6 | 275 | 1.05 | 107 | 166 | 0 | 0 | 0 | 0 | oxygen at most 166 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.73 kept here) |
-| free 5 oceans | oxygen world | 750.5 | 415 | 1.51 | 153 | 260 | 0 | 0 | 0 | 0 | oxygen at most 260 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 2.49 kept here) |
-| free 6.95 oceans | oxygen world | 748 | 539 | 2.11 | 215 | 321 | 0 | 0 | 0 | 0 | oxygen at most 361 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 3.47 kept here) |
+| free 1.74 oceans | carbon dioxide world | 635 | 96.4 | 0.557 | 57.3 | 38.5 | 0 | 0 | 0 | 0 | oxygen at most 38.9 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.866 kept here) |
+| free 2 oceans | carbon dioxide world | 671.3 | 124 | 0.627 | 64.3 | 58.8 | 0 | 0 | 0 | 0 | oxygen at most 59.2 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.995 kept here) |
+| free 2.5 oceans | carbon dioxide world | 727.4 | 175 | 0.768 | 78.6 | 96 | 0 | 0 | 0 | 0 | oxygen at most 96.5 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.24 kept here) |
+| free 3 oceans | oxygen world | 748.4 | 226 | 0.914 | 93.3 | 131 | 0 | 0 | 0 | 0 | oxygen at most 132 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.49 kept here) |
+| free 3.36 oceans | oxygen world | 749.4 | 262 | 1.02 | 104 | 157 | 0 | 0 | 0 | 0 | heat 661.5 to 808.5 K (Lécuyer and others 2000, 735 K, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); dioxide 44.4 to 178 bar (Johnson and Goldblatt 2015, 96.5 percent of 92 bar, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); oxygen at most 158 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.67 kept here) |
+| free 3.48 oceans | oxygen world | 749.6 | 275 | 1.05 | 107 | 166 | 0 | 0 | 0 | 0 | oxygen at most 167 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.73 kept here) |
+| free 5 oceans | oxygen world | 750.5 | 415 | 1.51 | 153 | 260 | 0 | 0 | 0 | 0 | oxygen at most 261 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 2.49 kept here) |
+| free 6.95 oceans | oxygen world | 748 | 539 | 2.11 | 215 | 321 | 0 | 0 | 0 | 0 | oxygen at most 362 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 3.47 kept here) |
 | free 12.2 oceans | oxygen world | 746.4 | 718 | 2.96 | 299 | 416 | 0 | 0 | 0 | 0 | oxygen at most 416 bar (docs/nature, a guard with no target, past the water published runs reach Venus from, 6.14 kept here) |
 
 ## twins
@@ -150,15 +156,15 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Hal 0.01 | steam world | 3158 | 19600 | 0.424 | 0.000611 | 0 | 19600 | 0 | 0 | 0 |  |
 | Hal 0.1 | steam world | 2674 | 18900 | 0.401 | 0.00058 | 0.0002 | 18900 | 0 | 0 | 0 |  |
 | Moliis | steam world | 1939 | 16500 | 1.03 | 0.011 | 4510 | 12000 | 0 | 0 | 0 |  |
-| Nomion | steam world | 1991 | 53200 | 1.45 | 0.00426 | 8440 | 44800 | 0 | 0 | 0 |  |
-| Vivem | steam world | 1784 | 13200 | 0.262 | 0.00465 | 3470 | 9770 | 0 | 0 | 0 |  |
-| Elves | living world | 352.2 | 6.68 | 3.49 | 2.67 | 0 | 0.523 | 1 | 0 | 0.0016 |  |
-| Hashal | oxygen world | 2069 | 137000 | 24.1 | 1610 | 101000 | 34100 | 0 | 0 | 0 |  |
-| Rimith | living world | 259.6 | 2.01 | 1.08 | 0.919 | 0 | 0.00461 | 0.253 | 0.747 | 0.000301 |  |
-| Nomir | snowball world | 146.8 | 2.29 | 2.29 | 0.000342 | 0 | 0 | 0 | 1 | 0.00171 |  |
+| Nomion | steam world | 1991 | 53200 | 0.941 | 0.00425 | 8440 | 44800 | 0 | 0 | 0 |  |
+| Vivem | steam world | 1748 | 12300 | 0.243 | 0.00435 | 3770 | 8510 | 0 | 0 | 0 |  |
+| Elves | ocean world | 354.7 | 6.88 | 2.83 | 3.27 | 0.192 | 0.597 | 1 | 0 | 0 |  |
+| Hashal | oxygen world | 2261 | 163000 | 16.5 | 1500 | 105000 | 57200 | 0 | 0 | 0 |  |
+| Rimith | eyeball world | 266.7 | 2.23 | 0.998 | 1.22 | 0.000117 | 0.00763 | 0.326 | 0.674 | 0 |  |
+| Nomir | snowball world | 145.2 | 2.17 | 2.17 | 0.000217 | 0 | 0 | 0 | 1 | 0.000404 |  |
 | Hadoon | snowball world | 218.3 | 0.0000556 | 0 | 0 | 0 | 0.0000556 | 0 | 1 | 0 |  |
-| Suis | snowball world | 207.5 | 0.109 | 0.0062 | 0.103 | 0 | 0.0000418 | 0 | 1 | 0.00000625 |  |
-| Arras | snowball world | 240.1 | 0.00228 | 0.0000607 | 0.00137 | 0 | 0.000842 | 0 | 1 | 0 |  |
+| Suis | living world | 332.9 | 5.76 | 0.00119 | 5.25 | 0.217 | 0.294 | 1 | 0 | 0.00000406 |  |
+| Arras | eyeball world | 243.5 | 0.122 | 0.000662 | 0.119 | 0 | 0.00222 | 0.327 | 0.673 | 0 |  |
 
 ## made
 
@@ -180,7 +186,7 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | R0 Titan | ice world | 75.97 | 0.00982 | 0.00911 | 0 | 0 | 0 | 0 | 1 | 0.000713 |  |
 | R0 Enceladus | ice lump | 73.82 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Uranus | ice giant | 58.38 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| R0 Neptune | ice giant | 70.23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| R0 Neptune | ice giant | 60.69 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Triton | ice world | 41.69 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Pluto | ice world | 36.44 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | R0 Charon | ice body | 36.36 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
@@ -198,7 +204,7 @@ The Solar System remade in the runs R0 and `tuned` (`docs/nature/solar-system.md
 | tuned Titan | ice world | 75.97 | 0.00982 | 0.00911 | 0 | 0 | 0 | 0 | 1 | 0.000713 |  |
 | tuned Enceladus | ice lump | 73.82 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Uranus | ice giant | 58.38 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| tuned Neptune | ice giant | 70.23 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
+| tuned Neptune | ice giant | 60.69 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Triton | ice world | 41.69 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Pluto | ice world | 36.44 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | tuned Charon | ice body | 36.36 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
@@ -209,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | f2207d241d80f200b71ea20162fe700a7d49f7a2ab91db579e8c65fdfa7d164a |
-| with ages and stars | 0b15f243f227d28efa4dbdaca2005ba5bf53b1dd463556f03acff560c23037d5 |
+| sketches | cbe5911ce2eda281fe408ac4fb77fbb1936aef0d1ebcc0cd788a5c72d4a78710 |
+| with ages and stars | 79d6cb802e932fd9b9089ed7de91b03f1ca2c5578ceea1dc0fddb60e1407be53 |
 | solar runs | fd1be48463381dd3abbde211d35ac254f07111318dd8b1bfad37d15baef64758 |

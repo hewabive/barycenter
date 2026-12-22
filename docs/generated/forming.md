@@ -1,4 +1,4 @@
-Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 1440 declarations of 56 files it reaches, 72a9d5835b99b195: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
+Made by `pnpm forming` from `packages/nature/bin/forming.ts` and the 1472 declarations of 58 files it reaches, 93c9273d005a2949: 4000 Sun disks with their clouds' metals, formed in their gas and carried by the encounters after it to 5 billion years.
 
 ## Score
 
@@ -6,8 +6,8 @@ Each row is held to the published data: their value within a factor of two, or t
 
 | Score | Value | σ | What is counted |
 | --- | ---: | ---: | --- |
-| `within` | 24 | 1.13 | counted rows of 56 within their bounds |
-| `miss` | 1.11 | 0.0564 | mean over the 56 counted rows of the absolute ln of ours over theirs, a factor of 3.04 |
+| `within` | 24 | 1.12 | counted rows of 56 within their bounds |
+| `miss` | 1.11 | 0.0562 | mean over the 56 counted rows of the absolute ln of ours over theirs, a factor of 3.04 |
 | `near` | 9 |  | counted rows beyond their bounds by less than twice their σ |
 | `out` | 23 |  | counted rows beyond their bounds by more than twice their σ |
 | `input` | 0 |  | rows this layout drew from, shown and not counted |
@@ -67,7 +67,7 @@ Each row is held to the published data: their value within a factor of two, or t
 | `valley-1.59` | 0.452 | 0.00554 | 0.0334 | ×0.725 to ×1.28, Fulton and others 2017, table 3 | 0.0167 to 0.0668 | out | beside | #170 | planets of 1.59 to 1.77 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
 | `valley-2.19` | 0.142 | 0.00252 | 0.098 | ×0.837 to ×1.16, Fulton and others 2017, table 3 | 0.049 to 0.196 | within | beside |  | planets of 2.19 to 2.43 Earth radii a star on orbits under 100 days, each radius smeared by 12 % as theirs are measured (Fulton and others 2017, table 3) |
 | `valley` | 3.19 | 0.0689 | 0.341 | ×0.68 to ×1.32, Fulton and others 2017, table 3, in quadrature | 0.17 to 0.682 | out | beside | #170 | the floor of the valley over the peak beyond it: valley-1.59 over valley-2.19 (Fulton and others 2017, table 3) |
-| `valley-fall` | -0.05 | 0.0837 | 0.09 | ×0.778 to ×1.44, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | out | beside | #170 | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |
+| `valley-fall` | -0.05 | 0.0834 | 0.09 | ×0.778 to ×1.44, Zhu and Dong 2021, equation 12 | 0.045 to 0.18 | out | beside | #170 | how the valley falls with the period: the power of the period, with its sign turned, of the line in radius and period from 3 to 30 days along which planets of 1 to 4 Earth radii are fewest against those beside it (Zhu and Dong 2021, eq. 12: R ∝ P^−0.09) |
 | `desert` | 0.294 | 0.00674 | 0.0061 | ×0.885 to ×1.11, Zhu and Dong 2021, section 2.1.2 | 0.00305 to 0.0122 | out | beside | #170 | planets of 2 to 8 Earth radii a star under 4 days, the hot Neptune desert, each radius smeared by 7.000000000000001 % as theirs are measured (Zhu and Dong 2021: 0.61 ± 0.07 %) |
 | `scatter-terran` | 0.00404 | 0.000129 | 0.0403 | ×0.841 to ×1.23, Chen and Kipping 2017, table 1 | 0.0202 to 0.0806 | out | beside | #198 | planets under 2.04 Earths on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 4.03 %) |
 | `scatter-neptunian` | 0.0509 | 0.00123 | 0.146 | ×0.911 to ×1.12, Chen and Kipping 2017, table 1 | 0.073 to 0.292 | out | beside | #198 | planets of 2.04 Earths to 0.414 Jupiters on orbits under 100 days: the spread of the decimal logarithm of their radii about a power of their masses fit to them (Chen and Kipping 2017, their σ_R, written as 14.6 %) |
