@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { leftOf, spreadOf } from "../src/disks.ts";
+import { radiusThen } from "../src/drafts.ts";
 import { bulgingOf } from "../src/interior.ts";
 import { stageAt } from "../src/momentum.ts";
 import {
@@ -551,6 +552,44 @@ test("a planet in gas yields and bulges as it turns then, and once its star has 
   const bulges = [0, 1.5 * GIGAYEAR, tied].map((time) => bulgeAt(bearer, alone, time));
   assert.ok(Math.abs(bulges[0] / saturn.radius ** 2 / 0.0163 - 1) < 0.35, `${bulges[0]}`);
   assert.ok(bulges[1] < 0.2 * bulges[0] && bulges[2] < 1e-4 * bulges[0]);
+});
+
+test("the bulge of a planet is that of the radius it has at the time", () => {
+  const saturn: Turner = {
+    mass: 5.683e26,
+    radius: 6.0268e7,
+    day: 10.7 * HOUR,
+    ice: 0,
+    tide: 1.6e-4,
+    turning: 0.25,
+  };
+  const bearer: Bearer = {
+    ...bearerOf(saturn, NEVER, 6e10),
+    bulge: bulgingOf({ ...saturn, gas: 0.8, iron: 0.06, rock: 0.14, glow: 0, age: 0 }),
+  };
+  const widths = [1.2, 1.1, 1].map((share, at) => ({
+    from: 10 ** at * 1e7 * YEAR,
+    radius: share * saturn.radius,
+  }));
+  const wide = (time: number) => radiusThen(widths, time);
+  const alone = aloneOf(bearer);
+  const over = (time: number) =>
+    bulgeAt({ ...bearer, wide }, alone, time) / bulgeAt(bearer, alone, time);
+  const middle = Math.sqrt(1.2 * 1.1);
+  for (const [time, share] of [
+    [1e6 * YEAR, 1.2],
+    [1e7 * YEAR, 1.2],
+    [10 ** 7.5 * YEAR, middle],
+    [1e8 * YEAR, 1.1],
+    [2 * GIGAYEAR, 1],
+  ]) {
+    assert.ok(Math.abs(wide(time) / saturn.radius / share - 1) < 1e-9, `${time / YEAR}`);
+    const grown = Math.log(over(time)) / Math.log(share);
+    assert.ok(
+      share === 1 ? over(time) === 1 : grown > 5 && grown < 5.5,
+      `${time / YEAR}: ${grown}`,
+    );
+  }
 });
 
 test("Mimas and Tethys meeting on oval paths are caught by their slant, round ones and Io by their stretch", () => {

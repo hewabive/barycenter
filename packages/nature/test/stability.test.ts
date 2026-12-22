@@ -52,6 +52,40 @@ test("made systems keep their bodies for three hundred turns when all pull on al
   }
 });
 
+test("a moon of a planet in gas lies in the plane of its side of the Laplace radius the planet has then: moon-tides.md", () => {
+  let [inside, beyond] = [0, 0];
+  for (const [seed, age] of [
+    [9, 0.02],
+    [33, 0.02],
+    [37, 0.02],
+    [57, 0.7],
+  ]) {
+    const system = surveyed(seed, { star: null, age: age * GIGAYEAR });
+    const standings = standingsOf(system, jacobiOf(system));
+    for (const { id, name, parent, gathered, shared } of system.bodies) {
+      const host = parent === null ? null : system.bodies[parent];
+      if (host === null || gathered !== null || shared !== null) {
+        continue;
+      }
+      const tilt = host.tilt ?? 0;
+      const leaning = Math.min(tilt, Math.PI - tilt) > 0.02;
+      if (host.physics.mass > 13 * JUPITER_MASS || !(host.physics.gas > 0) || !leaning) {
+        continue;
+      }
+      const { lean, laplace } = standings[id];
+      const label = `seed ${seed} at ${age}, ${name}: ${lean} at ${laplace}`;
+      if (laplace > 1.05) {
+        beyond += 1;
+        assert.ok(Math.abs(lean - tilt) > 1e-3, label);
+      } else if (laplace < 0.95) {
+        inside += 1;
+        assert.ok(lean > 1e-3, label);
+      }
+    }
+  }
+  assert.ok(inside > 4 && beyond > 4, `${inside} inside, ${beyond} beyond`);
+});
+
 test("a made system keeps a body stretched across its neighbours for three hundred turns", async (t) => {
   const system = surveyed(14, { star: null });
   const [motux, elras] = ["Motux", "Elras"].map((name) =>

@@ -27,6 +27,7 @@ import {
   type Post,
   paced,
   type Row,
+  radiusThen,
   type Setting,
   type Sinking,
   type Span,
@@ -2154,6 +2155,7 @@ function laid(world: number, plan: Plan): Laid {
         rest: MOON_REST,
         edge: MOON_HOLD,
         bulge: bulgingOf(natal),
+        ...(widths.length === 0 ? {} : { wide: (time: number) => radiusThen(widths, time) }),
       };
       const swayOf = (moons: Kin[]) =>
         swayed(bearer, moons.filter(fits), true, lying, since, done, alone);

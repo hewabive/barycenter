@@ -113,7 +113,8 @@ export interface Bearer {
   hold: number;
   rest: number;
   edge: number;
-  bulge?: (rate: number, stage: Stage) => number;
+  bulge?: (rate: number, stage: Pick<Stage, "mass" | "radius">) => number;
+  wide?: (time: number) => number;
 }
 
 export interface Rider {
@@ -303,8 +304,9 @@ function givingAt({ stages, tide }: Bearer, at: number): Giving {
   return { ...stages[at], tide: stages[at].tide ?? tide };
 }
 
-export function bulgeAt({ stages, bulge }: Bearer, spin: Spin, time: number): number {
-  return bulge?.(spin.rate(time), stages[stageAt({ stages }, time)]) ?? 0;
+export function bulgeAt({ stages, bulge, wide }: Bearer, spin: Spin, time: number): number {
+  const { mass, radius } = stages[stageAt({ stages }, time)];
+  return bulge?.(spin.rate(time), { mass, radius: wide?.(time) ?? radius }) ?? 0;
 }
 
 export function tidedStages(

@@ -7,6 +7,7 @@ import type { GasDisk, Mate } from "./nebula.ts";
 import type { Phase, Turn } from "./pairs.ts";
 import { yearOf } from "./physics.ts";
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 import type { Beacon, Chronicle, Shine } from "./record.ts";
 import type { Past } from "./sites.ts";
 import type { Braking } from "./spin.ts";
@@ -79,6 +80,16 @@ export interface Draft {
 export interface Width {
   from: number;
   radius: number;
+}
+
+export function radiusThen(widths: Width[], time: number): number {
+  const next = widths.findIndex(({ from }) => from > time);
+  if (next <= 0) {
+    return widths[next === 0 ? 0 : widths.length - 1].radius;
+  }
+  const [before, after] = [widths[next - 1], widths[next]];
+  const share = Real.log(time / before.from) / Real.log(after.from / before.from);
+  return before.radius * Real.pow(after.radius / before.radius, share);
 }
 
 export interface Path {
