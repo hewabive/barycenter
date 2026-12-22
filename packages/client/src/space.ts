@@ -74,7 +74,7 @@ import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
 import { DRAWN, exposedBy, type Gaze, sentShare } from "./gaze.ts";
 import type { Layer } from "./haze.ts";
-import { createHeaven } from "./heaven.ts";
+import { createGalaxy, createHeaven, polesOf } from "./heaven.ts";
 import { fogOf, holeOf, lumaOf, shiningOf } from "./looks.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { createCamera, unhidden } from "./optics.ts";
@@ -856,7 +856,8 @@ export function createSpace(
   const measurable = real && defines.PACKED === undefined;
   const shooting = measurable ? createCamera(renderer, coarse.matches, FIELD_OF_VIEW) : null;
   let gaze: Gaze = DRAWN;
-  let heaven: Points[] = [];
+  const poles = { value: polesOf(createRandom(system.bodies[0].seed)) };
+  let heaven: (Points | Mesh)[] = [];
   const measuring: ShaderMaterial[] = [];
   const see = (next: Gaze) => {
     const measured = next.measured && shooting !== null;
@@ -875,19 +876,18 @@ export function createSpace(
         const { MEASURED: _, ...rest } = material.defines;
         material.defines = measured ? { ...rest, MEASURED: "" } : rest;
         material.uniforms.exposure = exposure;
+        material.uniforms.poles = poles;
         material.needsUpdate = true;
       }
       for (const look of looks) {
         look.measure(measured);
       }
       if (measured && heaven.length === 0) {
-        heaven = createHeaven(
-          system.bodies[0].seed,
-          lenses,
-          holes.length,
-          exposure,
-          moteMaterial.uniforms.scale,
-        );
+        const { seed } = system.bodies[0];
+        heaven = [
+          createGalaxy(renderer, seed, poles.value, lenses, exposure),
+          ...createHeaven(seed, lenses, holes.length, exposure, moteMaterial.uniforms.scale),
+        ];
         scene.add(...heaven);
       }
       for (const part of undrawn.flatMap(([, parts]) => parts)) {

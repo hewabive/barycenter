@@ -1,4 +1,11 @@
-import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
+import {
+  LUMENS,
+  ORBIT_POWER,
+  PIT_SHAPE,
+  RELIEF_SHAPE,
+  SKY_LIGHT,
+  TIME_POWER,
+} from "@barycenter/nature";
 import { CLEAR_LEVEL, EYE_ROOM, HEAP_EDGE, HEAP_EVEN, RARE_LEVEL } from "./clouds.ts";
 import { SOIL, SURGE } from "./gaze.ts";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
@@ -48,10 +55,7 @@ float noise(vec3 at, uint salt) {
 }
 `;
 
-const FIELD = `
-uniform uint seed;
-uniform vec3 shape;
-${NOISE}
+const TURNED = `
 vec3 turned(vec3 at) {
   return 2.0 * vec3(
     -0.8 * at.y - 0.6 * at.z,
@@ -59,7 +63,13 @@ vec3 turned(vec3 at) {
     0.6 * at.x - 0.48 * at.y + 0.64 * at.z
   );
 }
+`;
 
+const FIELD = `
+uniform uint seed;
+uniform vec3 shape;
+${NOISE}
+${TURNED}
 float layered(vec3 at, uint salt, int octaves) {
   float total = 0.0;
   float weight = 1.0;
@@ -1294,6 +1304,22 @@ const SOLID_AIR = `
   vec3 struck = vec3(1.0);
 #endif`;
 
+const SKY_SIDE = [0.14, 0.3];
+
+const NIGHT = `
+uniform vec3 poles[2];
+
+float nightOf(vec3 round) {
+#ifdef MEASURED
+  float high = dot(round, poles[0]);
+  float leaning = ${real(SKY_SIDE[0])} * dot(round, poles[1]) - ${real(SKY_SIDE[1])} * (1.5 * high * high - 0.5);
+  return dusk + ${SKY_LIGHT / Math.PI} * leaning;
+#else
+  return dusk;
+#endif
+}
+`;
+
 const LAID = `
 vec3 laidOver(vec3 skied, vec3 below, vec3 gone, vec3 risen) {
 #ifdef MEASURED
@@ -1312,13 +1338,13 @@ const SOLID_LIMB = `
   vec3 risen = risenOf(fog, veil, slanted, albedo);
   vec3 risenOne = risenOf(vec3(1.0), oversOne, slanted, vec3(${real(FOG_LIGHT)}));
   vec3 risenTwo = risenOf(vec3(1.0), oversTwo, slanted, vec3(${real(FOG_LIGHT)}));
-  vec3 skied = (1.0 - murk) * (fog * ${real(FOG_DUSK)} * dusk + aired / max(1.0 - through, 1e-6));
+  vec3 skied = (1.0 - murk) * (fog * ${real(FOG_DUSK)} * dim + aired / max(1.0 - through, 1e-6));
 #else
   vec3 risen = through;
   vec3 risenOne = throughOne;
   vec3 risenTwo = throughTwo;
   vec3 wisped = veiled;
-  vec3 skied = fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + aired);
+  vec3 skied = fog * (1.0 - murk) * (${real(FOG_DUSK)} * dim + aired);
 #endif
   if (deck.x > ${real(DECK_SEEN)} && chart < 0.999) {
     vec3 east = normalize(vec3(at.z, 0.0, -at.x) + vec3(1e-6, 0.0, 0.0));
@@ -1330,9 +1356,9 @@ const SOLID_LIMB = `
     orbited *= 1.0 - ${real(HEAP_SHADE)} * deck.x * midday * sentBy(shading, level, peak).x;
     orbited = laidOver(skied, orbited, through, risen);
     float lit = clamp(1.0 - ${real(HEAP_RELIEF)} * tilt * low, 0.45, 1.35);
-    vec3 topped = ${real(FOG_DUSK)} * dusk + veiled * mix(1.0, lit, midday);
+    vec3 topped = ${real(FOG_DUSK)} * dim + veiled * mix(1.0, lit, midday);
     orbited = mix(orbited, laidOver(skied, topped, throughOne, risenOne), piled.x);
-    orbited = mix(orbited, laidOver(skied, ${real(FOG_DUSK)} * dusk + wisped, throughTwo, risenTwo), piled.y);
+    orbited = mix(orbited, laidOver(skied, ${real(FOG_DUSK)} * dim + wisped, throughTwo, risenTwo), piled.y);
   } else {
     orbited = laidOver(skied, orbited, through, risen);
   }
@@ -1345,9 +1371,9 @@ const FLUID_STANCE = `
 const FLUID_LIMB = `
   float slant = 1.0 / max(dot(round, eye), ${real(GRAZE)}) - 1.0;
 #ifdef MEASURED
-  vec3 misted = haze * dusk + hazed;
+  vec3 misted = haze * dim + hazed;
 #else
-  vec3 misted = haze * (${real(FOG_DUSK)} * dusk + veiled);
+  vec3 misted = haze * (${real(FOG_DUSK)} * dim + veiled);
 #endif
   orbited = mix(orbited, misted, 1.0 - exp(-air * slant));
 
@@ -1427,7 +1453,7 @@ uniform mat4 modelMatrix;
 ${PLACED}
 ${GRIT}
 ${WEDGE}
-${ALONG + SCATTERED}
+${ALONG + SCATTERED + NIGHT}
 ${fluid ? "" : LAID + SOIL_LAW}
 void main() {
   vec3 at = normalize(vAt);
@@ -1442,6 +1468,7 @@ void main() {
 #else
   vec3 round = normalize(pose * (lean * bulge));
 #endif
+  float dim = nightOf(round);
   vec3 eye = normalize(cameraPosition - vPlace);
   vec3 sun = suns[0];
   vec3 emit = vec3(0.0);
@@ -1482,9 +1509,9 @@ ${fluid ? FLUID_FALL : SOLID_FALL}
 ${fluid ? "" : SOLID_LENT}
   }
 #ifdef MEASURED
-  vec3 orbited = ${fluid ? "albedo * dusk + shone" : "albedo * (dusk + shone)"};
+  vec3 orbited = ${fluid ? "albedo * dim + shone" : "albedo * (dim + shone)"};
 #else
-  vec3 orbited = albedo * (dusk + shone);
+  vec3 orbited = albedo * (dim + shone);
 #endif
 ${fluid ? "" : SOLID_GLINT}
 #ifdef MEASURED
@@ -1650,6 +1677,7 @@ uniform vec3 eye;
 ${RIMMED}
 ${ALONG}
 ${SCATTERED}
+${NIGHT}
 vec3 summed(vec3 depth) {
   return log(1.0 + depth + ${real(EIN_BEND[0])} * depth * depth / (depth + ${real(EIN_BEND[1])}));
 }
@@ -1677,6 +1705,7 @@ void main() {
   float nearer = sqrt(max((1.0 + loft) * (1.0 + loft) - dot(foot, foot), 0.0));
   vec3 lofty = foot - ray * min(nearer, max(-dot(from, ray), 0.0));
   vec3 round = normalize(mat3(modelMatrix) * (normalize(lofty) * vec3(1.0, squash, 1.0)));
+  float dim = nightOf(round);
 #ifdef MEASURED
   bool past = rise < 0.0 && own < 1e-4;
   float foremost = past ? max(low - blur, 0.0) : max(low, 0.0);
@@ -1702,10 +1731,10 @@ void main() {
     thrown += shines[lamp] * (there * part / ${real(LIMB_STEPS)}) * left * shut
       * againOf(held, path, along, sideOf(dot(ray, suns[lamp])));
   }
-  thrown = fog * sent * ${real(FOG_DUSK)} * dusk + singleOf(fog) * thrown;
+  thrown = fog * sent * ${real(FOG_DUSK)} * dim + singleOf(fog) * thrown;
   gl_FragColor = vec4(mix(thrown, fog * sent * 0.45, chart), sent.g);
 #else
-  vec3 lit = vec3(${real(FOG_DUSK)} * dusk);
+  vec3 lit = vec3(${real(FOG_DUSK)} * dim);
   for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
     lit += shines[lamp] * (${real(FOG_LIGHT)} * there) * lentTo(seen, dot(round, suns[lamp]), thin, dip);
@@ -1755,12 +1784,14 @@ uniform vec3 fringe;
 ${RIMMED}
 ${ALONG}
 ${SCATTERED}
+${NIGHT}
 void main() {
   vec3 ray = normalize(vAt - eye);
   vec3 foot = eye - ray * dot(eye, ray);
   float lofty = (length(foot) * fringe.x - 1.0) / fringe.y;
   float veil = 1.0 - exp(-fringe.z * exp(-max(lofty, ${real(-FRINGE_SUNK)})));
   vec3 round = normalize(mat3(modelMatrix) * (normalize(foot) * vec3(1.0, squash, 1.0)));
+  float dim = nightOf(round);
   vec3 lit = vec3(0.0);
 #ifdef MEASURED
   float path = 2.0 * levelAlong(0.0, fringe.y);
@@ -1771,7 +1802,7 @@ void main() {
     float along = sunwardOf(dot(round, suns[lamp]), fringe.y).x;
     lit += shines[lamp] * there * leftOf(vec3(here * along)) * againOf(held, path, along, 1.0);
   }
-  gl_FragColor = vec4(haze * dusk + singleOf(haze) * lit, veil);
+  gl_FragColor = vec4(haze * dim + singleOf(haze) * lit, veil);
 #else
   for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
@@ -1779,7 +1810,7 @@ void main() {
     float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * there;
     lit += shines[lamp] * (${real(FOG_LIGHT)} * day * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0));
   }
-  gl_FragColor = vec4(haze * (${real(FOG_DUSK)} * dusk + lit), veil);
+  gl_FragColor = vec4(haze * (${real(FOG_DUSK)} * dim + lit), veil);
 #endif
 ${SENT}
 }
@@ -2161,6 +2192,124 @@ void main() {
   gl_Position = echo >= 0 && lenses[max(echo, 0)].w <= 0.0
     ? vec4(2.0, 2.0, 2.0, 1.0)
     : projectionMatrix * modelViewMatrix * vec4(ray, 1.0);
+}
+`;
+
+const SUN_STAND = [8.2, 0.025];
+const DISK_LIGHT = 0.045;
+const DISK_SIZE = [4.5, 0.218];
+const BULGE_SIZE = [0.39, 0.6];
+const BULGE_LIGHT = 5 / (8 * Math.PI * BULGE_SIZE[0] ** 3 * BULGE_SIZE[1]);
+const DUST_SIZE = [5, 0.14];
+const DUST_DIM = 1.8;
+const DUST_BENT = [0.89, 1, 1.23];
+const DUST_WHITE = 0.5;
+const CLOUD_SIZE = [0.2, 0.3];
+const CLOUD_ROUGH = 1.85;
+const CLOUD_KEEP = 0.75;
+const NOISE_WIDE = 0.27;
+const CLEAR_WITHIN = 0.1;
+const SEEN_WITHIN = 20;
+const GALAXY_LAYERS = 16;
+const GALAXY_OCTAVES = 7;
+const COLUMN_GLOW = 3940;
+const FIELD_GLOW = 80;
+const FAR_GLOW = 1.1;
+const LUMINOUS = [0.5, 2.2];
+const GLOW_LIGHT = 755e-9 / LUMENS;
+const MAGNITUDE_DEEP = 2.5 / Math.LN10;
+
+export const GALAXY_VERTEX = `
+varying vec3 vRay;
+
+void main() {
+  vRay = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+export const GALAXY_FRAGMENT = `
+uniform vec3 north;
+uniform vec3 center;
+uniform vec3 disk;
+uniform vec3 bulge;
+uniform float faintest;
+uniform float grain;
+uniform uint seed;
+varying vec3 vRay;
+${NOISE}
+${TURNED}
+float lumped(vec3 at, float size, float finest) {
+  float total = 0.0;
+  float weight = 1.0;
+  float held = 0.0;
+  at /= size;
+  for (int octave = 0; octave < ${GALAXY_OCTAVES}; octave++) {
+    total += weight * noise(at, seed + uint(octave));
+    held += weight * weight;
+    size *= 0.5;
+    if (size < finest) {
+      break;
+    }
+    at = turned(at);
+    weight *= ${real(CLOUD_KEEP)};
+  }
+  return total / (sqrt(held) * ${real(NOISE_WIDE)});
+}
+
+void main() {
+  vec3 ray = normalize(vRay);
+  vec3 way = vec3(dot(ray, center), dot(ray, cross(north, center)), dot(ray, north));
+  vec3 deep = vec3(0.0);
+  vec3 sum = vec3(${real(FAR_GLOW)});
+  float near = 0.0;
+  for (int layer = 0; layer <= ${GALAXY_LAYERS}; layer++) {
+    float far = ${real(CLEAR_WITHIN)} * pow(${real(SEEN_WITHIN / CLEAR_WITHIN)}, float(layer) / ${real(GALAXY_LAYERS)});
+    float along = 0.5 * (near + far);
+    vec3 at = way * along;
+    float round = length(vec2(${real(SUN_STAND[0])} - at.x, at.y));
+    float high = abs(${real(SUN_STAND[1])} + at.z);
+    float outward = round - ${real(SUN_STAND[0])};
+    float thinned = exp(-outward / ${real(DISK_SIZE[0])});
+    float size = min(${real(CLOUD_SIZE[0])}, ${real(CLOUD_SIZE[1])} * along);
+    float rough = ${real(CLOUD_ROUGH)} * min(1.0, sqrt(size / (far - near)));
+    float dust = layer == 0
+      ? 0.0
+      : ${real(DUST_DIM / MAGNITUDE_DEEP)} * exp(-outward / ${real(DUST_SIZE[0])} - high / ${real(DUST_SIZE[1])})
+        * exp(rough * lumped(at, size, grain * along) - 0.5 * rough * rough);
+    vec3 thick = dust * (far - near) * vec3(${DUST_BENT.map(real).join(", ")});
+    float drawn = faintest - 5.0 * log(100.0 * along) / ${real(Math.LN10)} - ${real(MAGNITUDE_DEEP)} * (deep.g + 0.5 * thick.g);
+    float left = 1.0 / (1.0 + exp(${real(-1.7 / LUMINOUS[1])} * (${real(LUMINOUS[0])} - drawn)));
+    vec3 stars = disk * (${real(DISK_LIGHT)} * thinned * exp(-high / ${real(DISK_SIZE[1])}))
+      + bulge * (${real(BULGE_LIGHT)} * exp(-length(vec2(round, high / ${real(BULGE_SIZE[1])})) / ${real(BULGE_SIZE[0])}));
+    vec3 sent = stars * (left * (far - near) * ${real(COLUMN_GLOW)}) + disk * thick * (${real(DUST_WHITE * FIELD_GLOW)} * thinned);
+    sum += sent * exp(-deep) * (1.0 - exp(-thick)) / max(thick, vec3(1e-6));
+    deep += thick;
+    near = far;
+  }
+  gl_FragColor = vec4(sum, 1.0);
+}
+`;
+
+export const GLOW_FRAGMENT = `
+uniform samplerCube glow;
+uniform float exposure;
+uniform vec4 lenses[${LENS_ROOM}];
+varying vec3 vRay;
+
+void main() {
+  vec3 ray = normalize(vRay);
+  for (int index = 0; index < ${LENS_ROOM}; index++) {
+    vec4 lens = lenses[index];
+    if (lens.w > 0.0) {
+      float along = clamp(dot(ray, lens.xyz), -1.0, 1.0);
+      float off = max(acos(along), 1e-4);
+      float straight = max(off - lens.w / off, ${real(-LENS_MOST)});
+      vec3 side = ray - lens.xyz * along;
+      ray = lens.xyz * cos(straight) + side / max(length(side), 1e-6) * sin(straight);
+    }
+  }
+  gl_FragColor = vec4(textureCube(glow, ray).rgb * (${GLOW_LIGHT} * exposure), 0.0);
 }
 `;
 

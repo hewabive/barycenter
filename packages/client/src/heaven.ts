@@ -1,21 +1,39 @@
 import { createRandom, LUMENS, type Random } from "@barycenter/nature";
 import {
   AdditiveBlending,
+  BackSide,
+  BoxGeometry,
   BufferGeometry,
+  CubeCamera,
   Float32BufferAttribute,
+  HalfFloatType,
+  LinearMipmapLinearFilter,
+  Mesh,
   Points,
+  Scene,
   ShaderMaterial,
   Vector3,
   type Vector4,
+  WebGLCubeRenderTarget,
+  type WebGLRenderer,
 } from "three";
 import { balanced, lightOf } from "./looks.ts";
-import { LONE_FRAGMENT, SKY_VERTEX, SPLAT_ROOM } from "./shaders.ts";
+import {
+  GALAXY_FRAGMENT,
+  GALAXY_VERTEX,
+  GLOW_FRAGMENT,
+  LONE_FRAGMENT,
+  SKY_VERTEX,
+  SPLAT_ROOM,
+} from "./shaders.ts";
 
 const ZERO_LUX = 2.54e-6;
 const COUNTED = [4, 8];
 const NEAR_PLANE = Math.sin((20 * Math.PI) / 180);
 const EVEN_RISE = 0.6;
 const FAINT_ROW = [15.75, 17.5];
+const GALAXY_SIDE = 512;
+const GALAXY_HEATS = [6000, 4900];
 
 export const luxOfMagnitude = (magnitude: number) => ZERO_LUX * 10 ** (-0.4 * magnitude);
 
@@ -70,6 +88,65 @@ function heading(random: Random): Vector3 {
   return new Vector3(level * Math.cos(around), height, level * Math.sin(around));
 }
 
+export function polesOf(random: Random): [Vector3, Vector3] {
+  const [north, center] = [heading(random), heading(random)];
+  return [north, center.addScaledVector(north, -center.dot(north)).normalize()];
+}
+
+export function createGalaxy(
+  renderer: WebGLRenderer,
+  seed: number,
+  poles: [Vector3, Vector3],
+  lenses: Vector4[],
+  exposure: { value: number },
+): Mesh {
+  const target = new WebGLCubeRenderTarget(GALAXY_SIDE, {
+    type: HalfFloatType,
+    generateMipmaps: true,
+    minFilter: LinearMipmapLinearFilter,
+  });
+  const box = new BoxGeometry(1, 1, 1);
+  const [disk, bulge] = GALAXY_HEATS.map((heat) => balanced(lightOf(heat)));
+  const made = new ShaderMaterial({
+    vertexShader: GALAXY_VERTEX,
+    fragmentShader: GALAXY_FRAGMENT,
+    uniforms: {
+      north: { value: poles[0] },
+      center: { value: poles[1] },
+      disk: { value: disk },
+      bulge: { value: bulge },
+      faintest: { value: COUNTED[1] },
+      grain: { value: Math.PI / 2 / GALAXY_SIDE },
+      seed: { value: seed >>> 0 },
+    },
+    side: BackSide,
+    depthTest: false,
+    depthWrite: false,
+  });
+  new CubeCamera(0.1, 4, target).update(renderer, new Scene().add(new Mesh(box, made)));
+  made.dispose();
+  const glow = new Mesh(
+    box,
+    new ShaderMaterial({
+      vertexShader: GALAXY_VERTEX,
+      fragmentShader: GLOW_FRAGMENT,
+      uniforms: {
+        glow: { value: target.texture },
+        lenses: { value: lenses },
+        exposure,
+      },
+      side: BackSide,
+      blending: AdditiveBlending,
+      premultipliedAlpha: true,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  glow.frustumCulled = false;
+  glow.renderOrder = -2;
+  return glow;
+}
+
 export function createHeaven(
   seed: number,
   lenses: Vector4[],
@@ -80,8 +157,7 @@ export function createHeaven(
   const random = createRandom(seed);
   const magnitudes = magnitudesOf();
   const count = magnitudes.length;
-  const [north, center] = [heading(random), heading(random)];
-  center.addScaledVector(north, -center.dot(north)).normalize();
+  const [north, center] = polesOf(random);
   const crowd = starsWithin(COUNTED[1], 0, 1);
   const seat = new Vector3();
   const positions = new Float32Array(3 * count);
