@@ -232,6 +232,8 @@ const CHURN_SPAN = 0.02;
 const STREAK_DEPTH = 0.05;
 const FRINGE_CORE = 0.99;
 const FRINGE_SUNK = 4;
+const LIGHT_MOST = 6e4;
+const BLUR_MOST = 1e4;
 const LIMB_LOSS = [0.7, 0.4];
 const LIMB_STEPS = 4;
 const LIMB_FAINT = 0.01;
@@ -344,6 +346,22 @@ export const LIMB = 0.28;
 export const LIMB_DEPTH = 0.4;
 export const EXPOSURE = 1.97;
 const HEIGHT_RANGE = 2.5;
+
+const RIMMED = `
+#ifdef MEASURED
+centroid varying vec3 vAt;
+#else
+varying vec3 vAt;
+#endif`;
+
+const SOUND = `
+float soundOf(float light) {
+  return light > 0.0 ? min(light, ${real(LIGHT_MOST)}) : 0.0;
+}
+
+vec4 soundOf(vec4 found) {
+  return vec4(soundOf(found.r), soundOf(found.g), soundOf(found.b), soundOf(found.a));
+}`;
 
 const PLACED = `
 #ifdef MEASURED
@@ -1555,7 +1573,7 @@ void main() {
 `;
 
 export const SHELL_VERTEX = `
-varying vec3 vAt;
+${RIMMED}
 
 void main() {
   vAt = position;
@@ -1578,7 +1596,7 @@ uniform float reach;
 uniform vec3 aloft;
 uniform vec3 veil;
 uniform vec3 eye;
-varying vec3 vAt;
+${RIMMED}
 ${ALONG}
 ${SCATTERED}
 vec3 summed(vec3 depth) {
@@ -1593,7 +1611,7 @@ void main() {
   float own = exp(-min((stand - 1.0) / thin, ${real(ALOFT_MOST)})) * levelAlong(rise, thin);
   vec3 foot = rise < 0.0 ? from - ray * dot(from, ray) : from;
   float low = (length(foot) - 1.0) / thin;
-  float blur = 0.5 * fwidth(low);
+  float blur = clamp(0.5 * fwidth(low), 0.0, ${real(BLUR_MOST)});
   vec3 through = 2.0 * levelAlong(0.0, thin) * aloft;
   vec3 crossed = rise < 0.0 ? through * exp(-max(low, 0.0)) - aloft * own : aloft * own;
   vec3 sent = 1.0 - exp(-max(crossed, 0.0));
@@ -1662,7 +1680,7 @@ bool filled(vec3 middle, float ball) {
 
 export const FRINGE_VERTEX = `
 uniform vec3 fringe;
-varying vec3 vAt;
+${RIMMED}
 ${FILLED}
 void main() {
   vAt = position;
@@ -1683,7 +1701,7 @@ uniform float dusk;
 uniform float squash;
 uniform vec3 eye;
 uniform vec3 fringe;
-varying vec3 vAt;
+${RIMMED}
 ${ALONG}
 ${SCATTERED}
 void main() {
@@ -3227,9 +3245,10 @@ uniform sampler2D from;
 uniform vec2 texel;
 uniform float first;
 varying vec2 vAt;
+${SOUND}
 
 vec3 taken(vec2 at) {
-  vec4 found = texture2D(from, at);
+  vec4 found = soundOf(texture2D(from, at));
   return found.rgb * mix(1.0, found.a, first);
 }
 
@@ -3325,6 +3344,7 @@ uniform float grain;
 uniform vec4 blazes[${BLAZE_ROOM}];
 uniform vec3 blazeTints[${BLAZE_ROOM}];
 varying vec2 vAt;
+${SOUND}
 
 const vec2 IRIS_SIDES[${BLADES / 2}] = vec2[](${IRIS_SIDES.join(", ")});
 
@@ -3333,8 +3353,8 @@ vec3 curved(vec3 light) {
 }
 
 void main() {
-  vec4 found = texture2D(scene, vAt);
-  vec3 light = max(found.rgb, 0.0) + scatter.x * texture2D(glow, vAt).rgb;
+  vec4 found = soundOf(texture2D(scene, vAt));
+  vec3 light = found.rgb + scatter.x * texture2D(glow, vAt).rgb;
   vec2 plate = (2.0 * vAt - 1.0) * lens;
   vec3 ray = normalize(vec3(plate, -1.0));
   light += flared * texture2D(ghosts, vAt).rgb;
