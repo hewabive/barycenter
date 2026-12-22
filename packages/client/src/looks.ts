@@ -89,6 +89,7 @@ export type Ember = [red: number, green: number, blue: number, bright: number];
 
 export interface Season {
   melt: [night: number, noon: number];
+  warm: [night: number, noon: number];
   ember: Ember;
   shown: Shown;
 }
@@ -146,13 +147,15 @@ const SMOG_DEPTH = 3;
 const ACID_DEPTH = 3;
 const DARK: Ember = [0, 0, 0, 0];
 const UNLIT: Shown = { lamps: [], sky: 0, glow: 0 };
-const EMBER_HUE = [500, 0.8, 1400];
+export const EMBER_HUE = [500, 0.8, 1400];
 const ALKALI_BLUE = 0.28;
 const LAVA_GAIN = 1.6;
 const ALKALI = [1200, 1600];
 const MELT_SPAN = [ROCK_MELT - 100, ROCK_MELT + 400];
 const NIGHT_SHARE = 0.35;
 const LAVA_MOST = 2600;
+const GLOW_LEAST = 900;
+export const GLOW_STEEP = WIEN / 0.6;
 const LUMP_DEPTH = 0.2;
 const ICE_EDGE = 0.045;
 export const ICE_JITTER = 0.05 / ICE_EDGE;
@@ -191,17 +194,20 @@ export function emberOf(kelvin: number, tinge = 0): [number, number, number] {
   return [1, green, blue + tinge * (ALKALI_BLUE - blue)];
 }
 
-function lavaHeat(physics: Physics, heat: number): number {
-  if (moltenOf({ ...physics, heat }) <= 0) {
-    return 0;
-  }
-  const even = smooth(4, 6, physics.air > 0 ? Math.log10(physics.air) : 0);
-  const noon = heat * (Math.SQRT2 + (1 - Math.SQRT2) * even);
-  return Math.max(ROCK_MELT, Math.min(LAVA_MOST, noon));
+function warmOf(physics: Physics, heat: number): [night: number, noon: number] {
+  const even = smooth(4, 6, skinShares(physics).pressure);
+  return [
+    heat * (NIGHT_SHARE + (1 - NIGHT_SHARE) * even),
+    heat * (Math.SQRT2 + (1 - Math.SQRT2) * even),
+  ];
+}
+
+function groundGlow(noon: number): number {
+  return noon < GLOW_LEAST ? 0 : Math.min(LAVA_MOST, noon);
 }
 
 export function shownOf(physics: Physics, seen: number[], heat = physics.heat, spare = 0): Shown {
-  const glowing = familyOf(physics) === "fluid" ? heat : lavaHeat(physics, heat);
+  const glowing = familyOf(physics) === "fluid" ? heat : groundGlow(warmOf(physics, heat)[1]);
   return shownLight(seen, glowing, spare);
 }
 
@@ -210,19 +216,19 @@ export function seasonOf(body: Body, seen: number[], heat: number, spare = 0): S
   const shown = shownOf(physics, seen, heat, spare);
   if (familyOf(physics) === "fluid") {
     const tinge = 0.8 * (1 - smooth(ALKALI[0], ALKALI[1], heat));
-    return { melt: [0, 0], ember: [...emberOf(heat, tinge), shown.glow], shown };
+    return { melt: [0, 0], warm: [0, 0], ember: [...emberOf(heat, tinge), shown.glow], shown };
   }
-  const lava = lavaHeat(physics, heat);
-  if (lava <= 0) {
-    return { melt: [0, 0], ember: DARK, shown };
+  const warm = warmOf(physics, heat);
+  const glowing = groundGlow(warm[1]);
+  if (glowing <= 0) {
+    return { melt: [0, 0], warm, ember: DARK, shown };
   }
-  const even = smooth(4, 6, skinShares(physics).pressure);
-  const noon = heat * (Math.SQRT2 + (1 - Math.SQRT2) * even);
-  const night = heat * (NIGHT_SHARE + (1 - NIGHT_SHARE) * even);
   const melted = (warmth: number) => (warmth - MELT_SPAN[0]) / (MELT_SPAN[1] - MELT_SPAN[0]);
+  const molten = moltenOf({ ...physics, heat }) > 0;
   return {
-    melt: [melted(night), melted(noon)],
-    ember: [...emberOf(lava), LAVA_GAIN * shown.glow],
+    melt: molten ? [melted(warm[0]), melted(warm[1])] : [0, 0],
+    warm,
+    ember: [...emberOf(glowing), LAVA_GAIN * shown.glow],
     shown,
   };
 }

@@ -988,6 +988,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const upright = new Quaternion();
     const embers = new Vector4();
     const melt = new Vector2();
+    const warm = new Vector2();
     const rime = rimeOf(body.physics);
     const layers = layersOf(body.physics, LAYER_ROOM);
     const clime = new Vector4(
@@ -1030,6 +1031,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       const [red, green, blue, strength] = season.ember;
       embers.set(red, green, blue, strength);
       melt.set(...season.melt);
+      warm.set(...season.warm);
       lamps.forEach((lamp, at) => {
         shines[at].copy(lamp.tint).multiplyScalar(season.shown.lamps[at]);
       });
@@ -1076,6 +1078,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         ? {}
         : {
             melt: { value: melt },
+            warm: { value: warm },
             ramp: {
               value: wet
                 ? new Vector2(0, Math.max(RISE_LEAST, body.relief.peak - (body.relief.sea ?? 0)))

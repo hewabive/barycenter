@@ -16,6 +16,7 @@ import {
   profileAt,
   SUN_MASS,
   scatter,
+  seenGlow,
   solarSketch,
   surveySystem,
   WEIGHTS,
@@ -33,6 +34,7 @@ import {
   flatnessOf,
   fogOf,
   fringeOf,
+  GLOW_STEEP,
   gatheredOf,
   holeOf,
   hoopOf,
@@ -44,6 +46,7 @@ import {
   recipeOf,
   rimeOf,
   rimOf,
+  seasonOf,
   skinOf,
   veilOf,
 } from "../src/looks.ts";
@@ -485,4 +488,25 @@ test("dry ground is red by its rust and not by its air, and a living land keeps 
   assert.ok(redness(thick, 4) < 2, `${redness(thick, 4)}`);
   const earth = named("Earth");
   assert.deepEqual(skinOf(earth, [0]).palette, skinOf(without(earth), [0]).palette);
+});
+
+test("the glow of ground falls with its heat as the light of a black body does", () => {
+  const top = 1700;
+  for (const heat of [1000, 1200, 1400, 2000, 2600]) {
+    const drawn = Math.exp(GLOW_STEEP * (1 / top - 1 / heat));
+    const seen = seenGlow(heat) / seenGlow(top);
+    assert.ok(Math.abs(drawn / seen - 1) < 0.2, `${heat} K: ${drawn} for ${seen}`);
+  }
+});
+
+test("ground glows from under its melting point on, and is lava only over it", () => {
+  const mercury = solarSketch("R0", {}).bodies.find((one) => one.name === "Mercury");
+  assert.ok(mercury !== undefined);
+  const at = (noon: number) => seasonOf(mercury, [0], noon / Math.SQRT2);
+  const [cool, warm, molten] = [at(800), at(1300), at(1600)];
+  assert.equal(cool.ember[3], 0);
+  assert.ok(warm.ember[3] > 0 && warm.ember[3] < molten.ember[3]);
+  assert.deepEqual(warm.melt, [0, 0]);
+  assert.ok(molten.melt[1] > 0 && molten.melt[0] < 0);
+  assert.ok(Math.abs(molten.warm[1] - 1600) < 1e-6 && molten.warm[0] < 600);
 });

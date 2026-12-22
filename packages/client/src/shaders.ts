@@ -1,6 +1,14 @@
 import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
-import { CLOUD_BELT, CLOUD_THICK, ICE_JITTER } from "./looks.ts";
+import {
+  CLOUD_BELT,
+  CLOUD_THICK,
+  EMBER_HUE,
+  GLOW_STEEP,
+  ICE_JITTER,
+  WAVES,
+  WIEN,
+} from "./looks.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
 const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
@@ -191,7 +199,9 @@ const STRATA_DEPTH = 0.03;
 const SEAM_SHADE = 0.5;
 const LAVA_FLOOR = -0.4;
 const LAVA_SPAN = 2;
-const CRUST_GLOW = 0.04;
+const MUSH_SPAN = 0.35;
+const MUSH_PATCH = 0.25;
+const LAVA_SHADE = 0.35;
 const DAY_EDGE = [-0.15, 0.25];
 const FOG_LIGHT = 0.95;
 const FOG_WRAP = 0.25;
@@ -203,7 +213,6 @@ const EIN_BEND = [0.781, 3.12];
 const DECK_SEEN = 0.02;
 const FRINGE_CORE = 0.99;
 const FRINGE_SUNK = 4;
-const SHORE_GLOW = 0.3;
 
 const GRAIN_MEAN = 0.446;
 const GRAIN_LANES = 5;
@@ -739,6 +748,7 @@ const WINTER_EDGE = 0.06;
 
 const SOLID_UNIFORMS = `
 uniform vec2 melt;
+uniform vec2 warm;
 uniform vec2 ramp;
 uniform vec4 clime;
 uniform float frosted;
@@ -762,6 +772,16 @@ float spanned(vec4 spans, vec4 softs, vec4 steeps, float line, float stray, floa
   vec4 wide = max(softs, fuzz * (steeps + 0.5 * fuzz));
   vec4 past = smoothstep(-wide, wide, inward);
   return clamp(past.x - past.y + past.z - past.w, 0.0, 1.0);
+}
+
+vec3 glowOf(float heat, float most) {
+  float hue = clamp(${real(EMBER_HUE[1])} * heat, ${real(EMBER_HUE[0])}, ${real(EMBER_HUE[2])});
+  vec2 tint = vec2(${WAVES.slice(1)
+    .map((wave) => real((WAVES[0] / wave) ** 5))
+    .join(", ")}) * exp(vec2(${WAVES.slice(1)
+    .map((wave) => real(WIEN / WAVES[0] - WIEN / wave))
+    .join(", ")}) / hue);
+  return vec3(1.0, tint) * exp(${real(GLOW_STEEP)} * (1.0 / most - 1.0 / heat));
 }
 `;
 
@@ -825,21 +845,11 @@ const SOLID = `
   bump = relish;
   if (melt.y > 0.0) {
     float noon = pow(clamp(dot(round, sun), 0.0, 1.0), 0.25);
-    float local = mix(melt.x, melt.y, noon);
-    float level = ${real(LAVA_FLOOR)} + ${real(LAVA_SPAN)} * local;
-    float sunk = 1.0 - smoothstep(-0.03, 0.03, rise - level);
-    float churn = survey(at.yzx).a + seaLevel;
-    vec2 plates = vec2(churn * 3.0 + 0.5, other * 3.0);
-    vec2 seams = abs(fract(plates) - 0.5) / (fwidth(plates) + 0.02);
-    float crack = 1.0 - smoothstep(0.4, 1.6, min(seams.x, seams.y));
-    float cooled = other - 0.6 * churn + 0.9 - 0.7 * min(local, 2.2) - 0.5 * min(level - rise, 1.0);
-    float raft = smoothstep(-0.1, 0.1, cooled);
-    float swell = 0.28 + 0.72 * smoothstep(-0.45, 0.5, 0.8 * churn - 0.6 * other);
-    float lit = mix(swell, ${real(CRUST_GLOW)} + 0.9 * crack, raft);
-    float shore = (1.0 - sunk) * exp(-max(rise - level, 0.0) / 0.07) * step(0.0, local);
-    emit = ember.rgb * ember.a * (sunk * lit + ${real(SHORE_GLOW)} * shore);
-    albedo = mix(albedo, palette[2] * 0.35, sunk);
-    bump *= 1.0 - 0.8 * sunk;
+    float level = ${real(LAVA_FLOOR)} + ${real(LAVA_SPAN)} * mix(melt.x, melt.y, noon);
+    float patched = ${real(MUSH_PATCH)} * (survey(at.yzx).a + seaLevel - other);
+    float sunk = smoothstep(${real(-MUSH_SPAN)}, ${real(MUSH_SPAN)}, level - rise + patched);
+    albedo = mix(albedo, palette[2] * ${real(LAVA_SHADE)}, sunk);
+    bump *= 1.0 - sunk;
   }
   if (chart < 0.999 && deck.x + deck.y > ${real(DECK_SEEN)}) {
     vec4 high = survey(spun(at, drift).yzx);
@@ -950,6 +960,12 @@ const SOLID_STANCE = `
 #else
   vec3 normal = normalize(pose * ((lean + tilted(at, slope, depth) - at) * bulge));
 #endif`;
+
+const SOLID_EMBER = `
+  if (ember.a > 0.0) {
+    float facing = pow(clamp(dot(normal, sun), 0.0, 1.0), 0.25);
+    emit = ember.a * glowOf(max(mix(warm.x, warm.y, facing), 1.0), warm.y);
+  }`;
 
 const SOLID_GLINT = `
   orbited += shines[0] * wet * (1.0 - cover) * midday * 0.3 * pow(max(dot(reflect(-sun, round), eye), 0.0), 40.0);`;
@@ -1063,7 +1079,7 @@ void main() {
     float veil = texture2D(grit, vec2(across, 0.5)).a * step(0.0, drop) * step(0.0, across) * step(across, 1.0);
     shaded = ${real(RING_SHADE)} * veil;
   }
-${fluid ? "  vec3 normal = round;" : SOLID_STANCE}
+${fluid ? "  vec3 normal = round;" : SOLID_STANCE + SOLID_EMBER}
   vec3 shone = vec3(0.0);
   vec3 veiled = vec3(0.0);
   float midday = 0.0;
