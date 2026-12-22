@@ -1,8 +1,18 @@
 import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
 import { CLEAR_LEVEL, EYE_ROOM, HEAP_EDGE, HEAP_EVEN, RARE_LEVEL } from "./clouds.ts";
+import { SOIL, SURGE } from "./gaze.ts";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
 import { BLADES, IRIS_FAN } from "./lens.ts";
-import { EMBER_HUE, GLOW_STEEP, ICE_JITTER, LAVA_HUE, WAVES, WIEN } from "./looks.ts";
+import {
+  EMBER_HUE,
+  GLOW_STEEP,
+  ICE_JITTER,
+  LAVA_HUE,
+  LUMA,
+  PALE_LEAST,
+  WAVES,
+  WIEN,
+} from "./looks.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
 const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
@@ -1199,17 +1209,57 @@ const SOLID_LIMB = `
   charted += fog * (1.0 - through) * (0.4 * pow(1.0 - steep, 3.0));
   gl_FragColor = vec4(mix(orbited, charted, chart), 1.0);`;
 
+const FLUID_TRUE = `
+  vec3 normal = round;
+#ifdef MEASURED
+  vec3 pale = mix(vec3(${real(PALE_LEAST)} * (1.0 - paling.w)), vec3(1.0), clamp(albedo, 0.0, 1.0));
+  albedo = min(paling.rgb * pow(pale, vec3(paling.w)), 1.0);
+#endif`;
+
 const FLUID_LIMB = `
   float slant = 1.0 / max(dot(round, eye), ${real(GRAZE)}) - 1.0;
-  orbited = mix(orbited, haze * (${real(FOG_DUSK)} * dusk + veiled), 1.0 - exp(-air * slant));
+#ifdef MEASURED
+  vec3 misted = mean * (dusk + shone);
+#else
+  vec3 misted = haze * (${real(FOG_DUSK)} * dusk + veiled);
+#endif
+  orbited = mix(orbited, misted, 1.0 - exp(-air * slant));
 
   gl_FragColor = vec4(orbited, 1.0);`;
+
+const SURGED = SURGE.reduce((sum, [height]) => sum + height, 0);
+
+const SOIL_LAW = `
+#ifdef MEASURED
+uniform float airless;
+
+float soiled(float fall, float rise, float phase) {
+  float up = max(rise, 0.02);
+  float side = min(atan(fall / up - cos(phase), max(sin(phase), 1e-3)), 1.55);
+  float level = min(up / cos(side), 1.0);
+  float left = 3.1415927 - phase;
+  float surge = ${SURGE.map(([height, fall]) => `${real(height / SURGED)} * exp(${real(-fall)} * phase)`).join(" + ")};
+  return surge * max(cos(0.5 * phase) * cos(3.1415927 / left * (side - 0.5 * phase))
+    * pow(level, phase / left) / cos(side), 0.0);
+}
+#endif
+`;
+
+const SOLID_FALL = `
+    if (airless > 0.0) {
+      float bright = dot(albedo, vec3(${LUMA.join(", ")}));
+      float dull = airless * (1.0 - clamp((bright - ${real(SOIL[0])}) / ${real(SOIL[1] - SOIL[0])}, 0.0, 1.0));
+      float phase = min(acos(clamp(dot(eye, suns[lamp]), -1.0, 1.0)), 3.1);
+      fall = mix(fall, soiled(fall, dot(normal, eye), phase), dull);
+    }`;
 
 export function bodyFragment(fluid: boolean): string {
   return `
 ${SURVEY}
 ${EXPOSED}
 uniform vec3 palette[${PALETTE_ROOM}];
+uniform vec4 paling;
+uniform vec3 mean;
 uniform vec3 haze;
 uniform vec3 fog;
 uniform vec3 veil;
@@ -1234,7 +1284,7 @@ varying vec3 vPlace;
 varying vec3 vLean;
 ${GRIT}
 ${WEDGE}
-${fluid ? "" : ALONG}
+${fluid ? "" : ALONG + SOIL_LAW}
 void main() {
   vec3 at = normalize(vAt);
   if (opened(at)) {
@@ -1267,7 +1317,7 @@ void main() {
     float veil = texture2D(grit, vec2(across, 0.5)).a * step(0.0, drop) * step(0.0, across) * step(across, 1.0);
     shaded = ${real(RING_SHADE)} * veil;
   }
-${fluid ? "  vec3 normal = round;" : SOLID_STANCE + SOLID_EMBER}
+${fluid ? FLUID_TRUE : SOLID_STANCE + SOLID_EMBER}
   vec3 shone = vec3(0.0);
   vec3 veiled = vec3(0.0);
   float midday = 0.0;
@@ -1278,7 +1328,9 @@ ${fluid ? "" : SOLID_AIR}
     float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * there;
     float open = lamp == 0 ? 1.0 - shaded : 1.0;
 #ifdef MEASURED
-    shone += shines[lamp] * (clamp(dot(normal, suns[lamp]), 0.0, 1.0) * open * there
+    float fall = clamp(dot(normal, suns[lamp]), 0.0, 1.0);
+${fluid ? "" : SOLID_FALL}
+    shone += shines[lamp] * (fall * open * there
       * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high));
 #else
     shone += shines[lamp] * (1.1 * clamp(dot(normal, suns[lamp]), 0.0, 1.0) * day * open);

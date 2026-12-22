@@ -63,7 +63,10 @@ import {
 } from "./clouds.ts";
 import { type Cutaway, createCutaway } from "./cutaway.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
+import { soilOf } from "./gaze.ts";
 import {
+  AS_IS,
+  airlessOf,
   balanced,
   brimOf,
   cloudsSeen,
@@ -83,6 +86,8 @@ import {
   type Layer,
   layersOf,
   lightOf,
+  lumaOf,
+  meanOf,
   measuredOf,
   mirrorOf,
   PROFILE_TEXELS,
@@ -149,6 +154,7 @@ export interface Look {
   poles: Vector4[];
   suns: number[];
   tone: Color;
+  soil: number;
   ember: Color;
   shines: Color[];
   shine: Color;
@@ -960,6 +966,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       poles,
       suns,
       tone: hue,
+      soil: 0,
       ember,
       shines: [],
       shine: new Color(0, 0, 0),
@@ -1036,6 +1043,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       poles: [],
       suns: [],
       tone: dark,
+      soil: 0,
       ember: dark,
       shines: [],
       shine: dark,
@@ -1090,6 +1098,11 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const over = (cloud: Cloud | undefined) =>
       new Vector3(...veilOf(body.physics, cloud?.above ?? 1));
     const haze = new Color(giant?.haze ?? 0);
+    const airless = giant === null ? airlessOf(body.physics) : 0;
+    const paling = giant?.paling ?? AS_IS;
+    const mean = new Color().fromArray(
+      giant === null ? [0, 0, 0] : meanOf([...giant.zones, ...giant.belts], paling),
+    );
     const lanes = giant === null ? [] : bandsOf(body, giant);
     const storms = giant === null ? [] : stormsOf(body, giant, lanes);
     const spots = Array.from({ length: STORM_ROOM }, () => new Vector4(1, 0, 0, 0));
@@ -1191,6 +1204,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       dusk,
       chart: { value: 0 },
       air: { value: giant?.air ?? 0 },
+      airless: { value: airless },
+      paling: { value: new Vector4(...paling) },
+      mean: { value: mean },
       veil: { value: veil },
       thin: { value: rim.thin },
       dip: { value: rim.dip },
@@ -1440,6 +1456,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       tone.b = fog.b + (tone.b - fog.b) * blue;
     }
 
+    const plainTone = tone.clone();
+
     return {
       body,
       frame,
@@ -1455,6 +1473,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       poles: [],
       suns: [],
       tone,
+      soil: airless * soilOf(lumaOf([tone.r, tone.g, tone.b])),
       ember,
       shines,
       shine: shines[0],
@@ -1478,6 +1497,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       },
       measure(on) {
         measured = on;
+        tone.copy(on && giant !== null ? mean : plainTone);
         relit();
       },
       light(rays, chart, tick) {

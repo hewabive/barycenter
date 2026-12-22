@@ -72,7 +72,7 @@ import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
-import { DRAWN, exposedBy, FULL_SHARE, type Gaze, phaseOf } from "./gaze.ts";
+import { DRAWN, exposedBy, type Gaze, sentShare } from "./gaze.ts";
 import type { Layer } from "./haze.ts";
 import { createHeaven } from "./heaven.ts";
 import { fogOf, holeOf, lumaOf, shiningOf } from "./looks.ts";
@@ -235,6 +235,9 @@ const HAZE_BUBBLE = 6;
 const HAZE_NEAR = [10, 30];
 const TRACK_ORDER = 0.5;
 const METERED = [0.005, 0.1];
+const METER_TURN = Math.PI / 3;
+const METER_USUAL = 0.3;
+const METER_DARK = 0.25;
 const HOOD = [Math.cos((75 * Math.PI) / 180), Math.cos((40 * Math.PI) / 180)];
 
 function eased(share: number): number {
@@ -1051,6 +1054,15 @@ export function createSpace(
   };
 
   const beside = new Vector3();
+  const sunAngle = (id: number) => {
+    const source = lit[id][0]?.source;
+    return source === undefined
+      ? 0
+      : seat
+          .copy(camera.position)
+          .sub(places[id])
+          .angleTo(beside.copy(places[source]).sub(places[id]));
+  };
   const meterOf = (id: number): number => {
     const look = lookOf(id);
     if (look === null) {
@@ -1060,7 +1072,11 @@ export function createSpace(
       const wide = Math.min(1, look.body.radius / places[id].distanceTo(camera.position));
       return luminous(look) * wide ** (2 * (1 - ramp(wide, METERED[0], METERED[1])));
     }
-    return Math.max(clears[id], luminous(look));
+    const turn = Math.min(METER_TURN, sunAngle(id));
+    const sent = lumaOf([look.tone.r, look.tone.g, look.tone.b]) * sentShare(turn, look.soil);
+    const usual = METER_USUAL * sentShare(turn, 0);
+    const dark = Math.max(METER_DARK, Math.min(1, sent / usual));
+    return Math.max(clears[id] * dark, luminous(look));
   };
   const luminous = ({ ember }: Look) => Math.PI * lumaOf([ember.r, ember.g, ember.b]);
   const poleSeen = ({ look }: { look: Look }) =>
@@ -1098,7 +1114,7 @@ export function createSpace(
         const source = lit[index][at]?.source;
         return source === undefined
           ? 0
-          : FULL_SHARE * phaseOf(facing.angleTo(beside.copy(places[source]).sub(place)));
+          : sentShare(facing.angleTo(beside.copy(places[source]).sub(place)), look.soil);
       });
       const of = (channel: "r" | "g" | "b") =>
         ember[channel] +

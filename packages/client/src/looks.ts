@@ -48,6 +48,7 @@ import {
 } from "@barycenter/nature";
 import { Color } from "three";
 import { type Cloud, cloudsOver } from "./clouds.ts";
+import { FULL_SHARE } from "./gaze.ts";
 
 export type Family = "star" | "fluid" | "solid";
 
@@ -96,6 +97,10 @@ export interface Season {
   shown: Shown;
 }
 
+export type Paling = [red: number, green: number, blue: number, power: number];
+
+export const AS_IS: Paling = [1, 1, 1, 1];
+
 export interface Giant {
   ember: Ember;
   shown: Shown;
@@ -118,6 +123,7 @@ export interface Giant {
   jets: number;
   haze: number;
   air: number;
+  paling: Paling;
   brews: Brew[];
 }
 
@@ -446,7 +452,34 @@ function brew(given: Partial<Brew> & Pick<Brew, "band" | "size" | "tint">): Brew
   return { side: -1, seat: 0, count: 1, stretch: 1.3, cover: 0.9, wake: 0, crest: 0, ...given };
 }
 
-const JOVIAN: Giant = {
+export const PALE_LEAST = 0.05;
+
+export function meanOf(shades: number[], [red, green, blue, power]: Paling): number[] {
+  const least = PALE_LEAST * (1 - power);
+  const colors = shades.map((shade) => new Color(shade).toArray());
+  return [red, green, blue].map(
+    (gain, channel) =>
+      (gain *
+        colors.reduce((sum, color) => sum + (least + (1 - least) * color[channel]) ** power, 0)) /
+      colors.length,
+  );
+}
+
+function measuredTo(sent: number[], giant: Omit<Giant, "paling">): Giant {
+  const shades = [...giant.zones, ...giant.belts];
+  const whole = sent.map((share) => share / FULL_SHARE);
+  let [low, high] = [0.05, 1];
+  for (let turn = 0; turn < 40; turn++) {
+    const power = (low + high) / 2;
+    const bright = lumaOf(meanOf(shades, [1, 1, 1, power]));
+    [low, high] = bright > lumaOf(whole) ? [power, high] : [low, power];
+  }
+  const means = meanOf(shades, [1, 1, 1, low]);
+  const [red, green, blue] = whole.map((share, channel) => share / means[channel]);
+  return { ...giant, paling: [red, green, blue, low] };
+}
+
+const JOVIAN: Giant = measuredTo([0.557, 0.543, 0.464], {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -483,9 +516,9 @@ const JOVIAN: Giant = {
       cover: 0.85,
     }),
   ],
-};
+});
 
-const SATURNIAN: Giant = {
+const SATURNIAN: Giant = measuredTo([0.631, 0.505, 0.365], {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -511,9 +544,9 @@ const SATURNIAN: Giant = {
     brew({ side: 1, band: 3, size: 0.3, stretch: 1.5, tint: 0xf4ecd6, cover: 0.7, wake: 0.6 }),
     brew({ band: 4, count: 2, size: 0.25, tint: 0xefe2bd, cover: 0.6 }),
   ],
-};
+});
 
-const NEPTUNIAN: Giant = {
+const NEPTUNIAN: Giant = measuredTo([0.265, 0.445, 0.563], {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -540,9 +573,9 @@ const NEPTUNIAN: Giant = {
     brew({ side: 1, band: 2, size: 0.16, stretch: 1.5, tint: 0x1f3a80, cover: 0.8, crest: 0.8 }),
     brew({ side: 0, band: 1, seat: -0.4, count: 3, size: 0.045, stretch: 6, tint: 0xe8f1ff }),
   ],
-};
+});
 
-const URANIAN: Giant = {
+const URANIAN: Giant = measuredTo([0.31, 0.491, 0.569], {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -565,9 +598,10 @@ const URANIAN: Giant = {
   haze: 0xb9ecec,
   air: 0.25,
   brews: [brew({ side: 1, band: 2, count: 2, size: 0.05, stretch: 4, tint: 0xf2ffff, cover: 0.6 })],
-};
+});
 
 const WATERY: Giant = {
+  paling: AS_IS,
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -596,6 +630,7 @@ const WATERY: Giant = {
 };
 
 const CLEAR: Giant = {
+  paling: AS_IS,
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -621,6 +656,7 @@ const CLEAR: Giant = {
 };
 
 const SCORCHED: Giant = {
+  paling: AS_IS,
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -646,6 +682,7 @@ const SCORCHED: Giant = {
 };
 
 const DUSTY: Giant = {
+  paling: AS_IS,
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -672,6 +709,11 @@ const DUSTY: Giant = {
     brew({ side: 1, band: 3, count: 2, size: 0.35, stretch: 1.5, tint: 0x6a4a3a, cover: 0.7 }),
   ],
 };
+
+const SOIL_AIR = [1, 2.5];
+
+export const airlessOf = ({ air }: Physics) =>
+  1 - smooth(SOIL_AIR[0], SOIL_AIR[1], Math.log10(Math.max(air, 1e-9)));
 
 const VEIL = 0xc9d6e2;
 
@@ -738,6 +780,7 @@ function blended(from: Giant, to: Giant, share: number): Giant {
     jets: mix(from.jets, to.jets),
     haze: tone(from.haze, to.haze, share),
     air: mix(from.air, to.air),
+    paling: from.paling.map((share, at) => mix(share, to.paling[at])) as Paling,
     brews: lead.brews.map((given) => ({
       ...given,
       cover: given.cover * fade,
@@ -779,13 +822,19 @@ export function giantOf(body: Body, seen: number[], spare = 0): Giant {
   const vivid = 0.8 + 0.4 * random.next();
   const shift = (shade: number) => varied(shade, turn, vivid, 1);
   const pace = Math.max(0.75, Math.min(1.35, Math.sqrt(physics.day / (12 * HOUR))));
+  const zones = giant.zones.map(shift);
+  const belts = giant.belts.map(shift);
+  const meant = meanOf([...giant.zones, ...giant.belts], giant.paling);
+  const turned = meanOf([...zones, ...belts], giant.paling);
+  const [red, green, blue] = meant.map((whole, at) => (giant.paling[at] * whole) / turned[at]);
   return {
     ...giant,
+    paling: [red, green, blue, giant.paling[3]],
     ember: season.ember,
     shown: season.shown,
     vents: 0.35 + 0.5 * shares.bare,
-    zones: giant.zones.map(shift),
-    belts: giant.belts.map(shift),
+    zones,
+    belts,
     pole: shift(giant.pole),
     width: giant.width * pace,
     stir: giant.stir * (0.6 + 0.8 * physics.vigor) * (1 - 0.6 * shares.bare),
