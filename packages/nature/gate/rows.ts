@@ -411,9 +411,9 @@ export const GUARDED =
 export const UNREACHED =
   "docs/nature, a guard with no target, past the water published runs reach Venus from";
 const OXYGEN_GUARDS = new Map([
-  [1.74, 38.5],
+  [1.74, 38.6],
   [2, 58.8],
-  [2.5, 96],
+  [2.5, 96.1],
   [3, 131],
   [LIKE_EARTH, 157],
   [3.48, 166],

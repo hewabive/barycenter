@@ -274,9 +274,8 @@ const CLIMATE_LEAP = 2;
 const XUV_END = 1e10 * YEAR;
 const XUV_STEPS = 8;
 export const XUV_SHARE = 0.1;
-const SHORE = 1;
+const SHORE = 0.0215;
 const SHORE_POWER = 4;
-const SHORE_STEEP = 4;
 const SHORE_COOLED = 5.5;
 const SHORE_COOLED_POWER = 0.6;
 const WORN_ESCAPE = 5.03e3;
@@ -1617,7 +1616,7 @@ export function shoreOf(mass: number, radius: number, cooled: number): number {
   const edge = speed < earth ? slow : fast;
   const part = Math.max(0, Real.log(speed / edge) / Real.log(earth / edge));
   const cooling = 1 + SHORE_COOLED * Real.pow(cooled, SHORE_COOLED_POWER);
-  return SHORE * Real.pow(speed / earth, SHORE_POWER) * Real.pow(cooling, part);
+  return SHORE * Real.pow(speed / WORN_ESCAPE, SHORE_POWER) * Real.pow(cooling, part);
 }
 
 export function liftable(mass: number, radius: number, dose: number): number {
@@ -1636,11 +1635,7 @@ export function fledBetween(
   }
   const shore = shoreOf(body.mass, body.radius, body.cooled);
   const face = 4 * Math.PI * Real.pow(distance, 2);
-  const driven = (time: number) => {
-    const flux = hard(time) / face;
-    const over = Real.pow(flux / shore, SHORE_STEEP);
-    return over > 0 ? (over / (1 + over)) * flux * time : 0;
-  };
+  const driven = (time: number) => Math.max(0, hard(time) / face - shore) * time;
   const middle = Math.sqrt(from * to);
   const dose = (Real.log(to / from) / 6) * (driven(from) + 4 * driven(middle) + driven(to));
   return liftable(body.mass, body.radius, dose);

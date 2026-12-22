@@ -25,13 +25,16 @@ test("a coat of dust that hides rock takes the oxygen of its iron, 17 to 20 perc
 const AIR_GONE =
   "the rock of this Mars gives off too little gas late to hold an air, so its ground counts as bare: issue #492, air-escape.md";
 
+const SLOW_SUN = ["R3", "R5"];
+
 test("Mars is rusted in every run and at every detail", async (t) => {
   for (const run of COUNTED) {
     for (const detail of [1, 2, 4]) {
       const label = `${run} at detail ${detail}`;
       const mars = remadeBody(RUNS[run], "Mars", SOLAR_NOW, detail);
-      assert.equal(mars.air, 0, label);
-      await t.test(label, { todo: AIR_GONE }, () => {
+      const kept = SLOW_SUN.includes(run);
+      assert.equal(mars.air > 0, kept, label);
+      await t.test(label, { todo: kept ? false : AIR_GONE }, () => {
         const rust = rustOf(mars);
         assert.ok(rust > 0.99, `${rust}`);
       });
