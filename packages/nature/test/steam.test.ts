@@ -43,6 +43,7 @@ import {
   litGround,
   owedBy,
   passedAt,
+  upperAirOf,
   warmedGround,
 } from "../src/steam.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
@@ -390,6 +391,30 @@ test("past the lights Selsis and others give steam lifts its ground as a column 
     const found = litGround(sent, bars * BAR, EARTH_PULL, hue);
     near(found, ground, 0.1, `${bars} bar under ${sent} W/m² around ${hue} K`);
   }
+});
+
+test("the upper air of a body stands on its own weight, higher over a hot ground", () => {
+  const under = (heat: number, radiant: number, bars: number, gas: Gas) =>
+    ({
+      mass: EARTH_MASS,
+      radius: EARTH_RADIUS,
+      heat,
+      radiant,
+      air: bars * 1e5,
+      gases: GASES.map((name) => (name === gas ? 1 : 0)),
+    }) as unknown as Physics;
+  const still = upperAirOf(under(288, 288, 1, "nitrogen"));
+  assert.deepEqual([still.pressure, still.lift], [1e5, 0]);
+  assert.ok(Math.abs(still.scale / 8700 - 1) < 0.01, `${still.scale}`);
+  const light = upperAirOf(under(288, 288, 1, "hydrogen"));
+  assert.ok(Math.abs(light.scale / still.scale - 14) < 0.2, `${light.scale / still.scale}`);
+  const hot = under(735, 230, 92, "nitrogen");
+  const { pressure, lift, scale } = upperAirOf(hot);
+  const fallen = lift / Real.log(hot.air / pressure);
+  assert.ok(fallen > scale && fallen < (scale * 735) / 230, `${lift} ${scale}`);
+  const steamy = { ...hot, limb: { radius: 1.1 * EARTH_RADIUS, heat: 300 } };
+  const above = upperAirOf(steamy);
+  assert.ok(above.radius === 1.1 * EARTH_RADIUS && above.pressure < 1e4, `${above.pressure}`);
 });
 
 test("a trace of steam warms no more than a trace, and more of it warms more, at any light", () => {

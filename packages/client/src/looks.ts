@@ -36,6 +36,7 @@ import {
   shownLight,
   starSize,
   turnover,
+  upperAirOf,
   type Vector,
   WEIGHTS,
   wrapped,
@@ -1154,6 +1155,31 @@ export function veilOf(physics: Physics): number[] {
   const smog =
     smooth(0.02, 0.1, shareOf(physics, "methane")) * smooth(4, 5, Math.log10(air)) * SMOG_DEPTH;
   return SCATTER_SEEN.map((share) => SENT_BACK * depth * share + smog);
+}
+
+export interface Rim {
+  thin: number;
+  aloft: number[];
+  top: number;
+  dip: number;
+}
+
+export function rimOf(physics: Physics, veil: number[]): Rim {
+  if (!(Math.max(...veil) > 0)) {
+    return { thin: 1, aloft: [0, 0, 0], top: 0, dip: 0 };
+  }
+  const { radius, pressure, lift, scale } = upperAirOf(physics);
+  const thin = scale / radius;
+  const kept = (pressure / physics.air) * Math.exp(lift / scale);
+  const aloft = veil.map((depth) => depth * kept);
+  const grazed = Math.max(...aloft) * Math.sqrt(Math.PI / (2 * thin));
+  const heightAt = (depth: number) => thin * Math.max(0, Math.log(grazed / depth));
+  return {
+    thin,
+    aloft,
+    top: heightAt(FRINGE_FAINT / 2),
+    dip: Math.sqrt(2 * heightAt(1)),
+  };
 }
 
 const hiddenUnder = (veil: number) => 1 - Math.exp(-veil);

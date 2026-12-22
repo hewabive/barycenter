@@ -197,7 +197,9 @@ const FOG_LIGHT = 0.95;
 const FOG_WRAP = 0.25;
 const FOG_DUSK = 1.2;
 const GRAZE = 1e-3;
-const VEIL_GRAZE = 0.1;
+const ALOFT_MOST = 40;
+const MURK_GRAZE = 0.3;
+const EIN_BEND = [0.781, 3.12];
 const DECK_SEEN = 0.02;
 const FRINGE_CORE = 0.99;
 const FRINGE_SUNK = 4;
@@ -954,10 +956,40 @@ const SOLID_FOG = `
   orbited = mix(orbited, fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + veiled), cover);
 `;
 
-const SOLID_LIMB = `
+const ALONG = `
+float levelAlong(float rise, float thin) {
+  return 2.0 / (abs(rise) + sqrt(rise * rise + ${real(8 / Math.PI)} * thin));
+}
+
+vec3 lentTo(vec3 seen, float high, float thin, float dip) {
+  float level = levelAlong(high, thin);
+  float along = high >= 0.0
+    ? level
+    : 2.0 * levelAlong(0.0, thin) * exp(min(high * high / (2.0 * thin), ${real(ALOFT_MOST)})) - level;
+  float day = smoothstep(-dip, ${real(DAY_EDGE[1])}, high) * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0);
+  return max(vec3(day), clamp(max(high, 0.0) + ${real(FOG_WRAP)}, 0.0, 1.0) * exp(-seen * along));
+}
+`;
+
+const SOLID_LENT = `
+    aired += shines[lamp] * (${real(FOG_LIGHT)} * there * open) * lentTo(seen, dot(lofty, suns[lamp]), thin, dip);`;
+
+const SOLID_AIR = `
   float steep = max(dot(round, eye), 0.0);
-  vec3 through = exp(-veil / max(steep, ${real(VEIL_GRAZE)}));
-  orbited = mix(fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + veiled), orbited, through);
+  float away = length(cameraPosition - vPlace) / girth;
+  float stand = sqrt(1.0 + 2.0 * steep * away + away * away);
+  float above = exp(-min((stand - 1.0) / thin, ${real(ALOFT_MOST)}));
+  float slant = max(levelAlong(steep, thin) - above * levelAlong((steep + away) / stand, thin), 0.0);
+  vec3 seen = veil / (1.0 + veil * slant);
+  float loft = thin * log(max(aloft.g / max(seen.g, 1e-9), 1.0));
+  float nearer = sqrt(steep * steep + loft * (2.0 + loft)) - steep;
+  vec3 lofty = normalize(round + eye * min(nearer, away));
+  murk *= smoothstep(0.0, ${real(MURK_GRAZE)}, steep);
+  vec3 aired = vec3(0.0);`;
+
+const SOLID_LIMB = `
+  vec3 through = exp(-veil * slant);
+  orbited = mix(fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + aired), orbited, through);
   charted += fog * (1.0 - through) * (0.4 * pow(1.0 - steep, 3.0));
 
   gl_FragColor = vec4(mix(orbited, charted, chart), 1.0);`;
@@ -975,6 +1007,10 @@ uniform vec3 palette[${PALETTE_ROOM}];
 uniform vec3 haze;
 uniform vec3 fog;
 uniform vec3 veil;
+uniform float thin;
+uniform float dip;
+uniform float girth;
+uniform vec3 aloft;
 uniform vec3 suns[${LAMP_ROOM}];
 uniform vec3 shines[${LAMP_ROOM}];
 uniform float dusk;
@@ -993,6 +1029,7 @@ varying vec3 vPlace;
 varying vec3 vLean;
 ${GRIT}
 ${WEDGE}
+${fluid ? "" : ALONG}
 void main() {
   vec3 at = normalize(vAt);
   if (opened(at)) {
@@ -1028,6 +1065,7 @@ ${fluid ? "  vec3 normal = round;" : SOLID_STANCE}
   vec3 shone = vec3(0.0);
   vec3 veiled = vec3(0.0);
   float midday = 0.0;
+${fluid ? "" : SOLID_AIR}
   for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
     float high = dot(round, suns[lamp]);
@@ -1036,6 +1074,7 @@ ${fluid ? "  vec3 normal = round;" : SOLID_STANCE}
     shone += shines[lamp] * (1.1 * clamp(dot(normal, suns[lamp]), 0.0, 1.0) * day * open);
     veiled += shines[lamp] * (${real(FOG_LIGHT)} * day * open * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0));
     midday = lamp == 0 ? day : midday;
+${fluid ? "" : SOLID_LENT}
   }
   vec3 orbited = albedo * (dusk + shone);
 ${fluid ? "" : SOLID_GLINT}
@@ -1167,37 +1206,62 @@ void main() {
 `;
 
 export const SHELL_VERTEX = `
-varying vec3 vNormal;
-varying vec3 vPlace;
+varying vec3 vAt;
 
 void main() {
-  vec4 placed = modelMatrix * vec4(position, 1.0);
-  vPlace = placed.xyz;
-  vNormal = normalize(mat3(modelMatrix) * position);
-  gl_Position = projectionMatrix * viewMatrix * placed;
+  vAt = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
 
 export const SHELL_FRAGMENT = `
+uniform mat4 modelMatrix;
 uniform vec3 fog;
-uniform vec3 veil;
-uniform vec3 sun;
-uniform vec3 shine;
+uniform vec3 suns[${LAMP_ROOM}];
+uniform vec3 shines[${LAMP_ROOM}];
+uniform float dusk;
+uniform float squash;
 uniform float chart;
-uniform float rim;
-varying vec3 vNormal;
-varying vec3 vPlace;
+uniform float thin;
+uniform float dip;
+uniform float reach;
+uniform vec3 aloft;
+uniform vec3 eye;
+varying vec3 vAt;
+${ALONG}
+vec3 summed(vec3 depth) {
+  return log(1.0 + depth + ${real(EIN_BEND[0])} * depth * depth / (depth + ${real(EIN_BEND[1])}));
+}
 
 void main() {
-  vec3 normal = normalize(vNormal);
-  vec3 eye = normalize(cameraPosition - vPlace);
-  float graze = dot(normal, eye);
-  float glow = pow(smoothstep(0.0, rim, -graze), 2.0);
-  vec3 outward = normalize(normal - eye * graze);
-  float high = dot(outward, sun);
-  float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0);
-  vec3 sent = glow * (1.0 - exp(-veil * (${real(1 / VEIL_GRAZE)} * glow)));
-  gl_FragColor = vec4(fog * sent * mix(shine * (${real(FOG_LIGHT)} * day), vec3(0.45), chart), 1.0);
+  vec3 ray = normalize(vAt - eye);
+  vec3 from = eye * reach;
+  float stand = length(from);
+  float rise = dot(from, ray) / stand;
+  float own = exp(-min((stand - 1.0) / thin, ${real(ALOFT_MOST)})) * levelAlong(rise, thin);
+  vec3 foot = rise < 0.0 ? from - ray * dot(from, ray) : from;
+  float low = (length(foot) - 1.0) / thin;
+  float blur = 0.5 * fwidth(low);
+  vec3 through = 2.0 * levelAlong(0.0, thin) * aloft;
+  vec3 crossed = rise < 0.0 ? through * exp(-max(low, 0.0)) - aloft * own : aloft * own;
+  vec3 sent = 1.0 - exp(-max(crossed, 0.0));
+  if (rise < 0.0 && own < 1e-4) {
+    float near = max(low - blur, 0.0);
+    float far = max(low + blur, near + 1e-2);
+    sent = (summed(through * exp(-near)) - summed(through * exp(-far))) / (far - near);
+  }
+  vec3 seen = aloft * exp(-max(low, 0.0));
+  seen /= 1.0 + seen * levelAlong(0.0, thin);
+  float loft = thin * log(max(aloft.g / max(seen.g, 1e-9), 1.0));
+  float nearer = sqrt(max((1.0 + loft) * (1.0 + loft) - dot(foot, foot), 0.0));
+  vec3 lofty = foot - ray * min(nearer, max(-dot(from, ray), 0.0));
+  vec3 round = normalize(mat3(modelMatrix) * (normalize(lofty) * vec3(1.0, squash, 1.0)));
+  vec3 lit = vec3(${real(FOG_DUSK)} * dusk);
+  for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
+    float there = step(0.5, dot(suns[lamp], suns[lamp]));
+    lit += shines[lamp] * (${real(FOG_LIGHT)} * there) * lentTo(seen, dot(round, suns[lamp]), thin, dip);
+  }
+  gl_FragColor = vec4(fog * sent * mix(lit, vec3(0.45), chart), sent.g);
   #include <colorspace_fragment>
 }
 `;

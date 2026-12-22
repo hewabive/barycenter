@@ -281,6 +281,7 @@ export {
   trial,
 } from "./stability.ts";
 export { type Stage, type Within, withinOf } from "./stars.ts";
+export { upperAirOf } from "./steam.ts";
 export { createSystem } from "./stub.ts";
 export {
   type Plan,

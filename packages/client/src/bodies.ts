@@ -71,6 +71,7 @@ import {
   PROFILE_TEXELS,
   profileOf,
   rimeOf,
+  rimOf,
   SHADOW,
   SUN_CELLS,
   seasonOf,
@@ -178,8 +179,6 @@ interface Storm {
   cover: number;
 }
 
-const SHELL_SCALE = 1.04;
-const VEIL_LEAST = 3e-5;
 const SPECK_SLANT = 2;
 const FRINGE_SLACK = 1.001;
 const RING_SLACK = 0.02;
@@ -960,6 +959,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       (_, index) => new Color(skin?.palette[index] ?? 0),
     );
     const veil = new Vector3(...(skin?.veil ?? [0, 0, 0]));
+    const rim = rimOf(body.physics, veil.toArray());
     const haze = new Color(giant?.haze ?? 0);
     const lanes = giant === null ? [] : bandsOf(body, giant);
     const storms = giant === null ? [] : stormsOf(body, giant, lanes);
@@ -1052,6 +1052,10 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       chart: { value: 0 },
       air: { value: giant?.air ?? 0 },
       veil: { value: veil },
+      thin: { value: rim.thin },
+      dip: { value: rim.dip },
+      girth: { value: body.radius },
+      aloft: { value: new Vector3(...rim.aloft) },
       fog: { value: new Color(skin?.fog ?? 0xffffff) },
       drift: { value: 0 },
       squash: { value: 1 / flat ** 2 },
@@ -1149,6 +1153,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       }),
     );
     globe.scale.set(girth, girth * flat, girth);
+    globe.onBeforeRender = () => {
+      uniforms.girth.value = globe.matrixWorld.getMaxScaleOnAxis();
+    };
     globe.frustumCulled = lump.x === 0;
     globe.visible = false;
     shown.push(globe);
@@ -1188,28 +1195,39 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       shown.push(fringe);
       frame.add(fringe);
       parts.push(fringe);
-    } else if (Math.max(...veil) > VEIL_LEAST) {
+    } else if (rim.top > 0) {
+      const reach = (1 + rim.top) * FRINGE_SLACK;
+      const eye = new Vector3();
       const shell = new Mesh(
         ball,
         new ShaderMaterial({
           vertexShader: SHELL_VERTEX,
           fragmentShader: SHELL_FRAGMENT,
           side: BackSide,
-          blending: AdditiveBlending,
           transparent: true,
+          premultipliedAlpha: true,
           depthWrite: false,
           uniforms: {
             fog: uniforms.fog,
-            veil: uniforms.veil,
-            sun: { value: suns[0] },
-            shine: { value: shines[0] },
+            suns: uniforms.suns,
+            shines: uniforms.shines,
+            dusk,
+            squash: uniforms.squash,
             chart: uniforms.chart,
-            rim: { value: Math.sqrt(1 - 1 / SHELL_SCALE ** 2) },
+            thin: uniforms.thin,
+            dip: uniforms.dip,
+            reach: { value: reach },
+            aloft: uniforms.aloft,
+            eye: { value: eye },
           },
         }),
       );
-      shell.scale.copy(globe.scale).multiplyScalar(SHELL_SCALE);
-      aired = SHELL_SCALE;
+      shell.scale.copy(globe.scale).multiplyScalar(reach);
+      shell.onBeforeRender = (_renderer, _scene, camera) => {
+        shell.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
+        uniforms.girth.value = shell.matrixWorld.getMaxScaleOnAxis() / reach;
+      };
+      aired = reach;
       shell.visible = false;
       shown.push(shell);
       frame.add(shell);

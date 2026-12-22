@@ -5,12 +5,15 @@ import {
   DALTON,
   EARTH_GRAVITY,
   GRAVITY,
+  gravityOf,
   type Load,
+  molarOf,
   RADIATION,
+  seenRadius,
   WEIGHT_LIST,
 } from "./physics.ts";
 import * as Real from "./real.ts";
-import { GASES, type Limb } from "./types.ts";
+import { GASES, type Limb, type Physics } from "./types.ts";
 import { WATER_CRITICAL } from "./vapor.ts";
 
 const HUES = [2600, 3000, 3400, 4400, 5800, 7000];
@@ -103,6 +106,7 @@ const REACH_TURNS = 8;
 const STRIDE = 0.2;
 const CLOSE = 1e-6;
 const LIMB = 1e4;
+const TWO_ATOMS = 3.5;
 const LIMB_LEVELS = 64;
 const LIMB_TURNS = 24;
 const WATER = GASES.indexOf("water");
@@ -542,6 +546,27 @@ function climbed(rungs: Rung[], from: number, step: number, below: number, radiu
     inverse = next;
   }
   return { mass, radius: 1 / inverse, heat: rungs[rungs.length - 1].heat };
+}
+
+export interface UpperAir {
+  radius: number;
+  pressure: number;
+  lift: number;
+  scale: number;
+}
+
+export function upperAirOf(physics: Physics): UpperAir {
+  const { mass, air, gases, heat, limb, radiant } = physics;
+  const warm = limb?.heat ?? heat;
+  const cool = Math.min(warm, radiant ?? warm);
+  const radius = seenRadius(physics);
+  const swell = BOLTZMANN / (molarOf(gases) * DALTON * gravityOf(mass, radius));
+  return {
+    radius,
+    pressure: (limb === undefined ? air : LIMB) * Real.pow(cool / warm, TWO_ATOMS),
+    lift: TWO_ATOMS * swell * (warm - cool),
+    scale: swell * cool,
+  };
 }
 
 export function limbOf(veil: Veil): Limb | null {

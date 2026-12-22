@@ -33,8 +33,10 @@ import {
   ICE_JITTER,
   layersOf,
   livelyOf,
+  type Rim,
   type Rime,
   rimeOf,
+  rimOf,
   skinOf,
   veilOf,
 } from "../src/looks.ts";
@@ -150,6 +152,49 @@ test("the air is drawn by the depth it scatters to, not by its pressure alone", 
   assert.ok(1 - Math.exp(-light) > 0.95, `${light}`);
   assert.ok(airOf(14.2, 1, { helium: 1 })[1] < light / 20);
   assert.deepEqual(airOf(0, 1, { nitrogen: 1 }), [0, 0, 0]);
+});
+
+const rimmed = (
+  bars: number,
+  pulls: number,
+  heats: number[],
+  shares: Partial<Record<Gas, number>>,
+) => {
+  const physics = {
+    air: bars * 1e5,
+    mass: pulls * EARTH_MASS,
+    radius: EARTH_RADIUS,
+    heat: heats[0],
+    radiant: heats[1],
+    gases: GASES.map((gas) => shares[gas] ?? 0),
+  } as unknown as Physics;
+  return rimOf(physics, veilOf(physics));
+};
+
+const grazing = ({ thin, aloft }: Rim, height: number) => {
+  let depth = 0;
+  for (let along = 0.5e-3; along < 2; along += 1e-3) {
+    depth += Math.exp(-(Math.hypot(1 + height, along) - 1) / thin) * (1e-3 / thin);
+  }
+  return Math.max(...aloft) * depth;
+};
+
+test("the air of a solid body is drawn as high as it can be seen, and lit as far past its night edge", () => {
+  const earth = rimmed(1.013, 1, [288, 255], { nitrogen: 0.768, oxygen: 0.232 });
+  const tall = rimmed(4, 0.4, [140, 60], { hydrogen: 0.75, helium: 0.25 });
+  const mars = rimmed(0.0061, 0.38, [210, 210], { "carbon dioxide": 1 });
+  const turned = (rim: Rim) => (rim.dip * 180) / Math.PI;
+  assert.ok(earth.top > 0.006 && earth.top < 0.012, `${earth.top}`);
+  assert.ok(turned(earth) > 2.5 && turned(earth) < 4, `${turned(earth)}`);
+  assert.ok(tall.top > 5 * earth.top && turned(tall) > 10, `${tall.top} ${turned(tall)}`);
+  assert.equal(mars.dip, 0);
+  for (const rim of [earth, tall]) {
+    const seen = 2 * grazing(rim, rim.top);
+    assert.ok(seen > 0.009 && seen < 0.011, `${seen}`);
+    const lit = grazing(rim, rim.dip ** 2 / 2);
+    assert.ok(lit > 0.9 && lit < 1.1, `${lit}`);
+  }
+  assert.deepEqual(rimmed(0, 1, [250, 250], {}).top, 0);
 });
 
 test("the smog of methane hides the ground under air too thin to do it", () => {
