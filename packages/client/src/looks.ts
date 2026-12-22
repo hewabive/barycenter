@@ -36,6 +36,7 @@ import {
   scaleHeight,
   scatter,
   scatterDepth,
+  seenGlow,
   shareOf,
   shownLight,
   starSize,
@@ -154,9 +155,10 @@ const ALKALI = [1200, 1600];
 const MELT_SPAN = [ROCK_MELT - 100, ROCK_MELT + 400];
 const NIGHT_SHARE = 0.35;
 const LAVA_MOST = 2600;
-const GLOW_LEAST = 900;
 export const GLOW_STEEP = WIEN / 0.6;
+const GLOW_WASHED = 0.7;
 const GLINT_SHARP = 40;
+const DISC_STEPS = 16;
 const LUMP_DEPTH = 0.2;
 const ICE_EDGE = 0.045;
 export const ICE_JITTER = 0.05 / ICE_EDGE;
@@ -204,7 +206,26 @@ function warmOf(physics: Physics, heat: number): [night: number, noon: number] {
 }
 
 function groundGlow(noon: number): number {
-  return noon < GLOW_LEAST ? 0 : Math.min(LAVA_MOST, noon);
+  return Math.min(LAVA_MOST, noon);
+}
+
+function washedOut(noon: number, seen: number[]): number {
+  const lamp = Math.max(0, ...seen);
+  if (noon >= ROCK_MELT || lamp <= 0) {
+    return 1;
+  }
+  const lit = lamp / (lamp + seenGlow(noon));
+  return Math.exp(GLOW_WASHED * lit * GLOW_STEEP * (1 / ROCK_MELT - 1 / noon));
+}
+
+export function glowShare([night, noon]: [night: number, noon: number]): number {
+  let sum = 0;
+  for (let step = 0; step < DISC_STEPS; step++) {
+    const facing = ((step + 0.5) / DISC_STEPS) ** 0.125;
+    const heat = Math.max(1, night + (noon - night) * facing);
+    sum += Math.exp(GLOW_STEEP * (1 / Math.max(1, noon) - 1 / heat)) / DISC_STEPS;
+  }
+  return sum;
 }
 
 export function shownOf(physics: Physics, seen: number[], heat = physics.heat, spare = 0): Shown {
@@ -221,7 +242,7 @@ export function seasonOf(body: Body, seen: number[], heat: number, spare = 0): S
   }
   const warm = warmOf(physics, heat);
   const glowing = groundGlow(warm[1]);
-  if (glowing <= 0) {
+  if (shown.glow <= 0) {
     return { melt: [0, 0], warm, ember: DARK, shown };
   }
   const melted = (warmth: number) => (warmth - MELT_SPAN[0]) / (MELT_SPAN[1] - MELT_SPAN[0]);
@@ -229,7 +250,7 @@ export function seasonOf(body: Body, seen: number[], heat: number, spare = 0): S
   return {
     melt: molten ? [melted(warm[0]), melted(warm[1])] : [0, 0],
     warm,
-    ember: [...emberOf(glowing), LAVA_GAIN * shown.glow],
+    ember: [...emberOf(glowing), LAVA_GAIN * shown.glow * washedOut(warm[1], seen)],
     shown,
   };
 }

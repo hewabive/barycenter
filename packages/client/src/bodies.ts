@@ -66,6 +66,7 @@ import {
   type Giant,
   gatheredOf,
   giantOf,
+  glowShare,
   type Hoop,
   holeOf,
   hoopOf,
@@ -1047,10 +1048,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         }
         gleam.setRGB(red, green, blue).multiplyScalar(hooped.lamps[seen.length]);
       }
-      const bared = giant === null ? 0.5 * season.melt[1] * (1 - (skin?.shroud ?? 0)) : 1;
-      ember
-        .setRGB(red, green, blue)
-        .multiplyScalar(SPECK_EMBER * strength * Math.max(0, Math.min(1, bared)));
+      const bared = giant === null ? glowShare(season.warm) * (1 - (skin?.shroud ?? 0)) : 1;
+      ember.setRGB(red, green, blue).multiplyScalar(SPECK_EMBER * strength * bared);
     };
     relit();
     const uniforms = {

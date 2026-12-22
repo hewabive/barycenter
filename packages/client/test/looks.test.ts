@@ -510,10 +510,14 @@ test("ground glows from under its melting point on, and is lava only over it", (
   const mercury = solarSketch("R0", {}).bodies.find((one) => one.name === "Mercury");
   assert.ok(mercury !== undefined);
   const at = (noon: number) => seasonOf(mercury, [0], noon / Math.SQRT2);
-  const [cool, warm, molten] = [at(800), at(1300), at(1600)];
+  const [cool, warm, molten] = [at(640), at(1300), at(1600)];
   assert.equal(cool.ember[3], 0);
   assert.ok(warm.ember[3] > 0 && warm.ember[3] < molten.ember[3]);
   assert.deepEqual(warm.melt, [0, 0]);
   assert.ok(molten.melt[1] > 0 && molten.melt[0] < 0);
+  for (let noon = 640; noon < 2700; noon += 10) {
+    const step = at(noon + 10).ember[3] - at(noon).ember[3];
+    assert.ok(step >= 0 && step < 0.12, `a jump of ${step} at ${noon} K`);
+  }
   assert.ok(Math.abs(molten.warm[1] - 1600) < 1e-6 && molten.warm[0] < 600);
 });
