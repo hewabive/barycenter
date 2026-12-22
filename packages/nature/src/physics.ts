@@ -1918,6 +1918,9 @@ function shoneGround(lit: number, held: number, passing: number): number {
   let heat = held;
   for (let turn = 0; turn < OPEN_TURNS; turn++) {
     const share = (1 - passing) * planckUnder(heat, short) + passing * planckUnder(heat, long);
+    if (!(share > 0)) {
+      return 0;
+    }
     const rise = (1 - passing) * shining(heat, short) + passing * shining(heat, long);
     const moved = Real.log((Real.pow(heat, 4) * share) / lit) / (4 + rise / share);
     if (turn === 0 && moved <= 0) {

@@ -337,6 +337,30 @@ test("light through steam warms no ground past its star, however cold the star",
   }
 });
 
+test("light of a colour no air lets through still gives the ground under steam a heat", () => {
+  for (const bars of [{ water: 0.02, nitrogen: 2.6 }, { water: 1 }, { water: 100 }]) {
+    const scant = under(2500, 150, bars);
+    for (const hue of [1e-8, 1, 30, 80]) {
+      const none = under(2500, hue, bars);
+      const told = `${hue} K: ${none.heat} and ${none.dark} for ${scant.heat} and ${scant.dark}`;
+      assert.ok(Math.abs(none.heat / scant.heat - 1) < 1e-6, told);
+      assert.ok(Math.abs(none.dark / scant.dark - 1) < 1e-6, told);
+    }
+  }
+});
+
+test("a world lit by its host alone, round a black hole, has a coldest and a warmest season", async (t) => {
+  for (const { label, body } of examplesOf("litByHostAlone")) {
+    await t.test(label, () => {
+      const { bands, vent } = body.physics;
+      assert.ok(bands !== undefined, "no bands");
+      for (const [at, { low, high }] of [bands, ...(vent?.past ?? [])].entries()) {
+        assert.ok(low > 0 && low <= high, `${at}: ${low} to ${high}`);
+      }
+    });
+  }
+});
+
 test("along its path a world under steam warms as its climate does, and no further than its star", () => {
   const over = (heat: number, light: number, sweep: number, star: number, ease: number) => {
     const season = 1e12;

@@ -25,10 +25,12 @@ import {
   GIGAYEAR,
   givenOff,
   gravityOf,
+  holeRadius,
   ICE_DENSE,
   MELTING,
   moltenOf,
   RADIATION,
+  STAR_LEAST,
   SUN_MASS,
   YEAR,
   yearOf,
@@ -94,6 +96,7 @@ const DWARF_EARTHS = 3;
 const THAWED_SINCE = 5 * GIGAYEAR;
 const GATHERED_LATER = 0.5 * GIGAYEAR;
 const STAR_LEFT = 0.5 * GIGAYEAR;
+const HOLED: Plan = { star: 20 * SUN_MASS, age: 0.03 * GIGAYEAR };
 const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
 const HEAVY_MOON = 5e-3;
 const LENT = 0.5;
@@ -1082,6 +1085,23 @@ export const PICKS = {
       );
     },
     momentsOf: () => [STAR_LEFT],
+  },
+  litByHostAlone: {
+    plan: HOLED,
+    most: 60,
+    count: 7,
+    where: (body, system) => {
+      const host = hostOf(body, system);
+      const star = host === undefined ? undefined : hostOf(host, system);
+      return (
+        solid(body) &&
+        (body.physics.air ?? 0) > 0 &&
+        host !== undefined &&
+        host.physics.mass < STAR_LEAST &&
+        star !== undefined &&
+        star.physics.radius < 1.5 * holeRadius(star.physics.mass)
+      );
+    },
   },
   freedMoon: {
     plan: { star: null },

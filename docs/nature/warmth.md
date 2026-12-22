@@ -36,7 +36,7 @@ Tests: `packages/nature/test/world.test.ts`, `sky.test.ts`, `steam.test.ts`; gat
 
 ### T5 Hot ground shines out (`shoneGround`, `OPEN_WAVES`)
 
-- The ground also sends out the light its air lets in, shorter than 1.5 µm. It is no warmer than where what it sends out there, the part of a black body at its temperature, balances what of its light comes there, the part of one at the temperature of the star, with the heat of its own (derived). So light alone never warms it past its star.
+- The ground also sends out the light its air lets in, shorter than 1.5 µm. It is no warmer than where what it sends out there, the part of a black body at its temperature, balances what of its light comes there, the part of one at the temperature of the star, with the heat of its own (derived). So light alone never warms it past its star, and light of a colour with no part there, as that of a black hole, leaves it the heat of its bare balance (`steam.test.ts`, test "light of a colour no air lets through still gives the ground under steam a heat").
 - The lesser of that and of the gains of `greenhouse.md` counts, as those are set by whole bodies, Venus among them, whose heat leaves by every way it has (chosen for play).
 - 1.5 µm is our fit to columns of dry carbon dioxide of 1000 and 3000 bar (E1).
 - What steam of a sea or hydrogen over it take between 0.7 and 1.5 µm does not count as open (`passingThrough`). 0.7 µm is the edge at which the grounds of Selsis and others (2023) under 270 bar of steam would balance so, 0.62 to 0.86 µm at 1000 W/m² or more, around stars of 4400 to 7000 K (computed here).
