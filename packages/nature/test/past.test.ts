@@ -417,44 +417,61 @@ test("the heat and the stretch of every held moon at a time are the same whateve
   const steps = held.reduce((sum, { eras }) => sum + eras.length, 0);
   assert.ok(moons > 30, `${moons} moons`);
   assert.ok(steps > 1000, `${steps} steps`);
-  assert.ok(
-    held.some(({ label }) => label.startsWith("62, ") && label.includes(": Vinoon read at")),
-    "Vinoon of seed 62 is a held moon read again",
-  );
+  await t.test("their pulls", () => {
+    for (const { label, body, again } of held) {
+      const { pulls = [] } = body.physics;
+      const kept = again.physics.pulls ?? [];
+      assert.deepEqual(
+        kept.slice(0, pulls.length).map(({ ground, ...pull }) => pull),
+        pulls.map(({ ground, ...pull }) => pull),
+        `${label}: its tidal past`,
+      );
+      pulls.forEach((pull, at) => {
+        const ground = kept[at]?.ground;
+        assert.ok(
+          pull.ground === ground || (pull.ground !== undefined && ground !== undefined),
+          `${label}: ground`,
+        );
+      });
+    }
+  });
+  const gapOf = (one: number, other: number, least: number) => {
+    const most = Math.max(Math.abs(one), Math.abs(other));
+    return most < least ? 0 : Math.abs(one - other) / most;
+  };
+  const gaps = held.map(({ label, body, eras, again, system }) => {
+    const then = warmthOf(again.physics, system.bodies[again.parent ?? 0].physics)?.past ?? [];
+    const apart = eras.map((era) => {
+      const same = then.find((other) => other.time === era.time);
+      if (same === undefined) {
+        return { gap: Number.POSITIVE_INFINITY, told: `${label}: ${era.time / GIGAYEAR} missing` };
+      }
+      const spent = Math.max(same.tide, era.tide) < WATT;
+      return {
+        gap: Math.max(
+          gapOf(same.tide, era.tide, WATT),
+          gapOf(same.stretch, era.stretch, spent ? ROUND : 0),
+        ),
+        told: `${label}: at ${era.time / GIGAYEAR} heat ${same.tide} ${era.tide}, stretch ${same.stretch} ${era.stretch}`,
+      };
+    });
+    return { followed: (body.physics.vent?.past.length ?? 0) > 0, apart };
+  });
+  const widestOf = (kept: boolean) =>
+    gaps
+      .filter(({ followed }) => followed === kept)
+      .flatMap(({ apart }) => apart)
+      .reduce((most, one) => (one.gap > most.gap ? one : most), { gap: 0, told: "" });
+  const bare = gaps.filter(({ followed, apart }) => !followed && apart.length > 0).length;
+  assert.ok(bare > 30, `${bare} reads of moons with no past of their own`);
   await t.test(
     "held moons that keep no past of their own",
     {
-      todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at: of the caught moons of seed 62 read at 5.09 and 10 billion years, Vinoon by 6.4e10 and 1.6e10 W at 10 million years: issue #184, heat.md",
+      todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at, of the moons of seed 62 one by 1.1e4 W at 4.2 billion years read at 5.09 and by 3.5e8 read at 10: issue #184, heat.md",
     },
     () => {
-      for (const { label, body, eras, again, system } of held) {
-        const { pulls = [] } = body.physics;
-        const kept = again.physics.pulls ?? [];
-        assert.deepEqual(
-          kept.slice(0, pulls.length).map(({ ground, ...pull }) => pull),
-          pulls.map(({ ground, ...pull }) => pull),
-          `${label}: its tidal past`,
-        );
-        pulls.forEach((pull, at) => {
-          const ground = kept[at]?.ground;
-          assert.ok(
-            pull.ground === ground || (pull.ground !== undefined && ground !== undefined),
-            `${label}: ground`,
-          );
-        });
-        const then = warmthOf(again.physics, system.bodies[again.parent ?? 0].physics)?.past ?? [];
-        for (const era of eras) {
-          const same = then.find((other) => other.time === era.time);
-          assert.ok(same !== undefined, `${label}: ${era.time / GIGAYEAR} missing`);
-          const spent = Math.max(same.tide, era.tide) < WATT;
-          const heated = spent || close(same.tide, era.tide);
-          const stretched =
-            (spent && Math.max(same.stretch, era.stretch) < ROUND) ||
-            close(same.stretch, era.stretch);
-          const told = `heat ${same.tide} ${era.tide}, stretch ${same.stretch} ${era.stretch}`;
-          assert.ok(heated && stretched, `${label}: ${told}`);
-        }
-      }
+      const { gap, told } = widestOf(false);
+      assert.ok(gap <= 1e-4, told);
     },
   );
 });
@@ -494,51 +511,6 @@ test("the tide of a held moon that keeps a past of its own is the same at a time
           `${era.time / GIGAYEAR}: ${same.tide} ${era.tide}, ${same.stretch} ${era.stretch}`,
         );
       }
-    },
-  );
-});
-
-test("a body that keeps no past of its own is warmed at a time as it was then", async (t) => {
-  const now = sketched(39, { star: null });
-  const later = sketched(39, { star: null, age: 10 * GIGAYEAR });
-  const time = now.bodies[0].physics.age;
-  const [vimia, again] = [now, later].map((system) =>
-    system.bodies.find((body) => body.name === "Vimia"),
-  );
-  assert.ok(vimia?.parent != null && again?.parent != null);
-  const hosts = [now.bodies[vimia.parent], later.bodies[again.parent]];
-  assert.ok(
-    hosts.every(({ name }) => name === "Rilim") &&
-      [vimia, again].every(
-        ({ physics }) => physics.pulls !== undefined && !physics.vent?.past.length,
-      ),
-    "Vimia of seed 39 is a moon of Rilim kneaded with no past of its own",
-  );
-  const past = warmthOf(vimia.physics, hosts[0].physics)?.past ?? [];
-  const then = warmthOf(again.physics, hosts[1].physics)?.past ?? [];
-  const eras = past.filter((era) => era.time < time * (1 - 1e-9));
-  assert.ok(eras.length > 0);
-  await t.test(
-    "seed 39, Vimia",
-    {
-      todo: "Vimia of seed 39, a moon of Rilim kneaded with no past of its own, is warmed by the age it is read at, by 2.2e-4 of it and its stretch by 1.0e-4 at 3.16 billion years between reads at 4.30 and 10: issue #184, heat.md",
-    },
-    () => {
-      const apart = eras
-        .filter((era) => {
-          const same = then.find((other) => other.time === era.time);
-          if (same === undefined) {
-            return true;
-          }
-          const spent = Math.max(same.tide, era.tide) < WATT;
-          const heated = spent || close(same.tide, era.tide);
-          const stretched =
-            (spent && Math.max(same.stretch, era.stretch) < ROUND) ||
-            close(same.stretch, era.stretch);
-          return !(heated && stretched);
-        })
-        .map((era) => era.time / GIGAYEAR);
-      assert.deepEqual(apart, []);
     },
   );
 });

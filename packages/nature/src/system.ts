@@ -352,6 +352,7 @@ interface Laid {
   records: Map<string, Chronicle>;
   spinning: Map<string, Spin>;
   steps: Stepped[];
+  riders: { name: string; born: number }[];
   zones: Zoned[];
 }
 
@@ -379,6 +380,7 @@ export interface Stepped {
 const traced = new WeakMap<Body[], Map<string, (time: number) => number | null>>();
 const recorded = new WeakMap<Body[], Map<string, Chronicle>>();
 const spun = new WeakMap<Body[], Map<string, Spin>>();
+const pathed = new WeakMap<Body[], { name: string; born: number }[]>();
 const locked = new WeakMap<Body[], Stepped[]>();
 const zonings = new WeakMap<Body[], Zoned[]>();
 
@@ -2098,11 +2100,15 @@ function laid(world: number, plan: Plan): Laid {
         lot,
       );
       const hold = hillOf(orbit * (1 - stretch), birth.mass, star.mass);
-      const fits = ({ shared, site, physics }: Kin) => {
+      const swollen = MOON_CLEAR * (widths[0]?.radius ?? planet.radius);
+      const fits = ({ shared, site, physics, apart }: Kin) => {
         if (!remains(physics)) {
           return false;
         }
         const { orbit: far, stretch: oval } = shared?.lead.site ?? site;
+        if (!(shared?.lead.apart ?? apart) && far * (1 - oval) < swollen) {
+          return false;
+        }
         const room = MOON_REST * hillOf(orbit * (1 - stretch), birth.mass, star.mass);
         return stretch === laid || far * (1 + oval) <= room;
       };
@@ -4248,7 +4254,19 @@ function laid(world: number, plan: Plan): Laid {
     free: layout.free,
     ledger: layout.ledger,
   }));
-  return { bodies: ranked(fed(finished)), anchor, traces, records, spinning, steps, zones };
+  const riders = drafts.flatMap(({ rider }, at) =>
+    rider === undefined ? [] : [{ name: names[at], born: rider.born }],
+  );
+  return {
+    bodies: ranked(fed(finished)),
+    anchor,
+    traces,
+    records,
+    spinning,
+    steps,
+    zones,
+    riders,
+  };
 }
 
 interface LaidOnce {
@@ -4280,23 +4298,33 @@ function laidFor(world: number, plan: Plan, survey: boolean): Laid {
 }
 
 export function sketchSystem(world: number, plan: Plan): Sketch {
-  const { bodies, anchor, traces, records, spinning, steps, zones } = laidFor(world, plan, false);
+  const { bodies, anchor, traces, records, spinning, steps, zones, riders } = laidFor(
+    world,
+    plan,
+    false,
+  );
   const sketch = { bodies: arranged(bodies, anchor) };
   traced.set(sketch.bodies, traces);
   recorded.set(sketch.bodies, records);
   spun.set(sketch.bodies, spinning);
   locked.set(sketch.bodies, steps);
+  pathed.set(sketch.bodies, riders);
   zonings.set(sketch.bodies, zones);
   return sketch;
 }
 
 export function surveySystem(world: number, plan: Plan): Survey {
-  const { bodies, anchor, traces, records, spinning, steps, zones } = laidFor(world, plan, true);
+  const { bodies, anchor, traces, records, spinning, steps, zones, riders } = laidFor(
+    world,
+    plan,
+    true,
+  );
   const survey = { bodies: measured(bodies, anchor.radius), unit: anchor.radius };
   traced.set(survey.bodies, traces);
   recorded.set(survey.bodies, records);
   spun.set(survey.bodies, spinning);
   locked.set(survey.bodies, steps);
+  pathed.set(survey.bodies, riders);
   zonings.set(survey.bodies, zones);
   return survey;
 }
@@ -4315,6 +4343,10 @@ export function spinFor(system: Sketch, name: string): Spin | null {
 
 export function zonesOf(system: Sketch): Zoned[] {
   return zonings.get(system.bodies) ?? [];
+}
+
+export function ridersOf(system: Sketch): { name: string; born: number }[] {
+  return pathed.get(system.bodies) ?? [];
 }
 
 export function stepsOf(system: Sketch): Stepped[] {

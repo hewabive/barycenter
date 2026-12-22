@@ -35,10 +35,12 @@ import { createRandom } from "../src/random.ts";
 import { type Beacon, recordOf, standing } from "../src/record.ts";
 import { heatsOf } from "../src/resonance.ts";
 import { formed } from "../src/shaped.ts";
+import { orbitThen, ridersOf } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
 import { BARE_ICE, bornAt, type Course } from "../src/water.ts";
 import { type Example, examplesOf } from "./examples.ts";
+import { sketched } from "./systems.ts";
 
 const MILLION = 1e6 * YEAR;
 const AGE = 4.57 * GIGAYEAR;
@@ -351,6 +353,19 @@ const yieldsOf = (mass: number, distance: number, hours: number, draws = 40) => 
 
 const JUPITER_YIELDS = yieldsOf(JUPITER_MASS, 5.2 * ASTRONOMICAL_UNIT, 9.925);
 const SATURN_YIELDS = yieldsOf(SATURN_MASS, 9.58 * ASTRONOMICAL_UNIT, 10.656);
+
+test("no moon that is never a body pulls on the others: moon-tides.md", () => {
+  let paths = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const system = sketched(seed, { star: null });
+    for (const { name, born } of ridersOf(system)) {
+      const first = orbitThen(system, name, born * (1 + 1e-9));
+      assert.ok(first !== null, `seed ${seed}, ${name} is on its way but never a body`);
+      paths += 1;
+    }
+  }
+  assert.ok(paths > 60, `${paths} moons on their way`);
+});
 
 test("a giant yields to the tides of its moons as inertial waves over its core, as the giants of the Sun do", () => {
   const { middle: jupiterYield } = JUPITER_YIELDS;
