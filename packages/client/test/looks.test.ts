@@ -17,12 +17,14 @@ import {
   SUN_MASS,
   seenGlow,
   solarSketch,
+  solarSurvey,
   surveySystem,
   WEIGHTS,
 } from "@barycenter/nature";
 import { Color } from "three";
 import { examplesOf } from "../../nature/test/examples.ts";
 import {
+  airlessOf,
   type Brim,
   brimOf,
   cellsOf,
@@ -32,11 +34,13 @@ import {
   fogOf,
   fringeOf,
   GLOW_STEEP,
+  giantOf,
   holeOf,
   hoopOf,
   ICE_JITTER,
   layersOf,
   livelyOf,
+  meanOf,
   mirrorOf,
   type Rim,
   type Rime,
@@ -484,4 +488,35 @@ test("only air that holds a deck of cloud has markings", () => {
   assert.equal(under("water", true), 0);
   assert.ok(under("water") > 0.9);
   assert.ok(under("carbon dioxide") > 0.9);
+});
+
+test("the giants of the Sun send in the realistic view what was measured of them", () => {
+  const measured: Record<string, number[]> = {
+    Jupiter: [0.557, 0.543, 0.464],
+    Saturn: [0.631, 0.505, 0.365],
+    Uranus: [0.31, 0.491, 0.569],
+    Neptune: [0.265, 0.445, 0.563],
+  };
+  const { bodies } = solarSurvey("R0", { detail: 1 });
+  const seen = Object.entries(measured).map(([name, sent]) => {
+    const body = bodies.find((one) => one.name === name);
+    assert.ok(body, name);
+    const { zones, belts, paling } = giantOf(body, [0, 0]);
+    const mean = meanOf([...zones, ...belts], paling);
+    sent.forEach((share, channel) => {
+      const ratio = mean[channel] / (1.5 * share);
+      assert.ok(Math.abs(ratio - 1) < 0.05, `${name} in channel ${channel}: ${ratio}`);
+    });
+    assert.ok(zones.every((shade) => meanOf([shade], paling).every((whole) => whole < 1.1)));
+    return name;
+  });
+  assert.equal(seen.length, 4);
+});
+
+test("ground sends light as soil where there is no air to speak of", () => {
+  const under = (air: number) => airlessOf({ air } as Physics);
+  assert.equal(under(0), 1);
+  assert.equal(under(5), 1);
+  assert.equal(under(600), 0);
+  assert.ok(under(60) > 0 && under(60) < 1);
 });

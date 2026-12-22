@@ -10,6 +10,9 @@ import {
   phaseOf,
   REALISTIC,
   STOPS_MOST,
+  sentShare,
+  soilOf,
+  soilShare,
 } from "../src/gaze.ts";
 
 test("an address with no word on the view draws as before", () => {
@@ -49,4 +52,22 @@ test("a round body sends all the light a white ball takes in", () => {
     sent += 2 * FULL_SHARE * phaseOf(angle) * Math.sin(angle) * (Math.PI / steps);
   }
   assert.ok(Math.abs(sent - 1) < 1e-5, String(sent));
+});
+
+test("bare soil dims with phase as the Moon and Mercury do", () => {
+  const moon = [0, 0.27, 0.53, 0.8, 1.07, 1.31, 1.57, 1.84, 2.14, 2.48, 2.87, 3.32, 3.84];
+  const mercury = [6.617e-2, -1.867e-3, 4.103e-5, -4.583e-7, 2.643e-9, -7.012e-12, 6.592e-15];
+  const turn = (degrees: number) => soilShare((degrees * Math.PI) / 180);
+  for (let step = 1; step <= 12; step++) {
+    const measured = 10 ** (-0.4 * (moon[step] - moon[2]));
+    const made = turn(10 * step) / turn(20);
+    assert.ok(Math.abs(made / measured - 1) < 0.125, `Moon at ${10 * step}: ${made / measured}`);
+    const dimmed = mercury.reduce((sum, factor, at) => sum + factor * (10 * step) ** (at + 1), 0);
+    const share = turn(10 * step) / 10 ** (-0.4 * dimmed);
+    assert.ok(share > 0.8 && share < 1.05, `Mercury at ${10 * step}: ${share}`);
+  }
+  assert.ok(Math.abs(turn(0) - 1) < 0.02);
+  assert.equal(sentShare(1, 0), FULL_SHARE * phaseOf(1));
+  assert.equal(sentShare(1, 1), soilShare(1));
+  assert.deepEqual([0.05, 0.16, 0.78, 1].map(soilOf), [1, 1, 0, 0]);
 });

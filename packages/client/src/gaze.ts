@@ -71,3 +71,29 @@ export function phaseOf(angle: number): number {
 }
 
 export const FULL_SHARE = 2 / 3;
+
+export const SURGE = [
+  [0.0244, 30.1],
+  [0.0384, 5.55],
+  [0.0842, 0.633],
+];
+const SURGED = SURGE.reduce((sum, [height]) => sum + height, 0);
+export const SOIL = [0.16, 0.78];
+
+export const soilOf = (bright: number): number =>
+  1 - Math.max(0, Math.min(1, (bright - SOIL[0]) / (SOIL[1] - SOIL[0])));
+
+export function soilShare(angle: number): number {
+  const turn = Math.min(angle, 0.99 * Math.PI);
+  const surge = SURGE.reduce((sum, [height, fall]) => sum + height * Math.exp(-fall * turn), 0);
+  const power = 2 + turn / (Math.PI - turn);
+  const disc =
+    ((2 * (Math.PI - turn)) / Math.PI ** 2) *
+    Math.cos(turn / 2) *
+    Math.sqrt((2 * Math.PI) / (power + 0.5));
+  return (surge / SURGED) * disc;
+}
+
+export function sentShare(angle: number, soil: number): number {
+  return (1 - soil) * FULL_SHARE * phaseOf(angle) + soil * soilShare(angle);
+}
