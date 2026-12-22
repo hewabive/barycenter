@@ -59,6 +59,9 @@ test("a moon of a planet in gas lies in the plane of its side of the Laplace rad
     [33, 0.02],
     [37, 0.02],
     [57, 0.7],
+    [8, 0.02],
+    [24, 0.02],
+    [26, 0.02],
   ]) {
     const system = surveyed(seed, { star: null, age: age * GIGAYEAR });
     const standings = standingsOf(system, jacobiOf(system));

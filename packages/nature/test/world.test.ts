@@ -186,10 +186,7 @@ test("the physics of every body holds together", () => {
   }
 });
 
-const YOUNG_WIDE = {
-  "seed 66, Halion":
-    "at 10 million years, 6.12 Earths with 0.101 of gas, it is 10.4 Earth radii wide and 30.0 kg/m³: issue #400, gas-bodies.md",
-};
+const YOUNG_WIDE: Record<string, string> = {};
 
 test("a young gas dwarf of more than 3 Earths is denser than 50 kg/m³", async (t) => {
   const dwarfs = examplesOf("youngGasDwarf");

@@ -44,7 +44,7 @@ Tests: `packages/nature/test/architecture.test.ts`, `layouts.test.ts`, `empirica
 
 - Each planet has an envelope of a tenth of its mass below 20 Earths and of its mass less its root, in Earths, above, joined as the radius is (`ENVELOPE_LAW`; He and Ford 2026, equations 19 to 22).
 - It keeps it with the chance αt/τ, at most 1: t is GM²/(πεR³F) times the Earth's light over its own, M the envelope, R the initial radius, ε 0.1, F 504 erg/cm²/s, the Earth's hard light at 0.1 Gyr, τ 5 Gyr, α e^2.27 (`LOSS`; equations 23 to 25 and table 1).
-- One that loses it takes the radius of pure silicate of Seager and others (2007, table 4), spread by 5 percent (`SILICATE_LAW`; equations 26 to 28), one that keeps it that of the initial law; a body made of it takes the envelope kept as its gas ([composition](composition.md)).
+- One that loses it takes the radius of pure silicate of Seager and others (2007, table 4), spread by 5 percent (`SILICATE_LAW`; equations 26 to 28), one that keeps it that of the initial law; a body made of it takes the envelope kept as its gas ([composition](composition.md)), in the process layout less what the clearing of its disk takes ([envelope-loss](envelope-loss.md)).
 
 ## Stretches and leans
 

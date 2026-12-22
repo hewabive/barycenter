@@ -14,6 +14,7 @@ import { wrapped } from "../src/interior.ts";
 import { litOf } from "../src/life.ts";
 import { SHARE_REST } from "../src/moons.ts";
 import {
+  ASTRONOMICAL_UNIT,
   BOLTZMANN,
   CRITICAL,
   classOf,
@@ -30,6 +31,7 @@ import {
   RADIATION,
   SUN_MASS,
   YEAR,
+  yearOf,
 } from "../src/physics.ts";
 import { clearingOf } from "../src/planets.ts";
 import { legAt, lentAt, skyAt } from "../src/record.ts";
@@ -66,6 +68,10 @@ const SUN_LATE: Plan = { star: SUN_MASS, age: 12.5 * GIGAYEAR };
 const WILD_LATE: Plan = { star: null, age: 12 * GIGAYEAR };
 const WILD_SETTLED: Plan = { ...WILD_LATE, detail: 8 };
 const WILD_YOUNG: Plan = { star: null, age: 0.01 * GIGAYEAR };
+const WILD_FINISHED: Plan = { star: null, age: 0.015 * GIGAYEAR };
+const FINISHED_WITHIN = 0.007 * GIGAYEAR;
+const FINISHED_AT = 0.8 * ASTRONOMICAL_UNIT;
+const FINISHED_LEAST = 0.1 * EARTH_MASS;
 const WILD_RINGED: Plan = { star: null, age: 0.3 * GIGAYEAR };
 const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
@@ -1172,6 +1178,24 @@ export const PICKS = {
     most: 200,
     count: 2,
     where: (body, _, seed) => solid(body) && pastOf(body).length > 1 && lostWater(body, seed),
+  },
+  justFinished: {
+    plan: WILD_FINISHED,
+    most: 60,
+    count: 2,
+    where: (body, system) => {
+      const { mass, orbit, year, age, impacts } = body.physics;
+      const since = impacts?.since ?? Number.POSITIVE_INFINITY;
+      return (
+        solid(body) &&
+        onRoot(body, system) &&
+        mass >= FINISHED_LEAST &&
+        orbit <= FINISHED_AT &&
+        year >= yearOf(FINISHED_AT, SUN_MASS) &&
+        since <= age &&
+        age - since <= FINISHED_WITHIN
+      );
+    },
   },
   youngGasDwarf: {
     plan: WILD_YOUNG,

@@ -230,7 +230,7 @@ test("the wind of a star presses as measured at the Earth and holds a field in",
 test("every body of a made system has a field that can be reckoned, and moons lie inside their planet's", () => {
   let inside = 0;
   let shielded = 0;
-  for (let seed = 1; seed <= 40; seed++) {
+  for (let seed = 1; seed <= 60; seed++) {
     const system = sketched(seed, { star: null });
     for (const body of system.bodies) {
       const { field, press, reach, inside: host } = shieldOf(system, body.id);

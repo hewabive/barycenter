@@ -1,10 +1,14 @@
 # Gas lost after the disk
 
 A small planet loses gas twice: as the gas of its disk goes, and then over its life under the hard light of its star. Both are one outflow on one store of heat, the envelope's and the core's, as Rogers and others (2024) solve it; counted as two losses they would spend that heat twice. Owen and Wu (2016) let the disk go at once and Ginzburg and others (2018) drive the later loss by the heat of the core; Rogers and others (2024, their sections 4.2 and 4.5) join the two.
-Code: `packages/nature/src/boiling.ts` (`boiledOf`, the fast form), `unbound.ts` (`outflowTrackOf`, the detailed form), `shedding.ts` (`clearingOf`, `clearedOf`, `agedOf`, `fadingOf`), `layout.ts` (`placeOf`).
+Code: `packages/nature/src/boiling.ts` (`boiledOf`, the fast form), `unbound.ts` (`outflowTrackOf`, the detailed form), `shedding.ts` (`clearingOf`, `clearedOf`, `strippedOf`, `agedOf`, `fadingOf`), `layout.ts` (`placeOf`).
 Tests: `packages/nature/test/boiling.test.ts`, `layouts.test.ts`.
 
 A body of the forming module ([forming](forming.md)) with less gas than solids passes it: for 10 million years from the end of its disk (`SETTLED`; chosen for play), then, after the encounters, to the age its system is laid at. A giant, with more gas than solids, passes as it is ([composition](composition.md)). What is lost leaves the mass of the body, booked as what leaves at once and what flows after; its solids stay.
+
+The small planets a zone of the layer takes from `innerAmongOf` ([layer-ladder](layer-ladder.md)) pass it to that age in one run in the process layout (`strippedOf`), their solids as wide as rock. The loss of He and Ford (2026), drawn before it ([architecture](architecture.md)), takes next to nothing round a centre under 0.1 Suns, as it weighs the whole drawn envelope against the light the centre has late: under 0.1 percent of that envelope in the first 10 million years (computed here).
+
+Their envelope is the one before hard light acts, fitted to F, G and K dwarfs, so what a disk's clearing took is in it there. The process layout draws it only round centres outside those, and works that loss out; the empirical layout draws the fit as published and takes nothing more.
 
 ## The outflow
 
@@ -44,5 +48,7 @@ in thousand years. At 0.1 AU it is 1.5 to 2.5 times slower. Rogers and others (2
 - The detailed form solves the whole envelope at each step, with its turn from rest to outflow, its adiabat, its light and the heat of the core. It keeps 0.64 to 1.12 times the gas that 13 planets of Rogers and others (2024, their figures 6 and 7, read off) keep, 2 to 8 Earths at 600 to 1500 K, at 0.72 and 3 Myr; the fast form 0.74 to 1.19 times (computed here). The tests hold 5 of them within a factor of two (chosen for play), the works parting by more than that.
 - The fast form keeps 0.81 to 1.39 times what the detailed one keeps on 12 bodies of made Sun disks, 0.87 to 3.6 Earths at 0.10 to 0.36 AU and 580 to 980 K, 10 million years after their disks end (computed here). It is held to the detailed one within a factor of two (chosen for play) wherever it runs: the detailed form is the reference.
 - Small planets at the light of the Earth lie outside the grid of Rogers and others (2024), which reaches down to 600 K and 2 Earths; there the detailed form alone holds the fast one.
+- The layer's planets carry the law to 0.1 Earths, a twentieth of that grid's least, and to centres under 0.1 Suns, below the table of the pace. On 30 cases of 0.1 to 2 Earths at 250, 500 and 1000 K the fast form keeps 1.1 to 1.6 times what the detailed one does in the 10 where gas stays. Of the 20 it leaves bare, the detailed one keeps 10^-6 of the core or less in 12 and 3·10^-5 or less in 2, and finds no solution in 6, at 500 and 1000 K and 0.6 Earths or less (computed here).
+- It never keeps more there than an envelope at rest by both marks at which Owen and Wu (2016, their sections 3.1 and 3.2) see the loss end: a photosphere at a twentieth of GM/c_s² and 50 million years of cooling (computed here for disks of 0.05 to 3 million years, 0.1 to 3 Earths, 250 to 1000 K).
 - A step a quarter as long moves the gas those 12 bodies keep by 1.4 percent at most (computed here); half the step moves it by under 5 percent in the tests.
 - The books close: gas before is gas after and gas lost, and the solids do not move (tested).

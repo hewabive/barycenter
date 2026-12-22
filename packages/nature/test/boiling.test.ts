@@ -13,7 +13,7 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { clearedOf, clearingOf, type Enveloped, fadingOf } from "../src/shedding.ts";
+import { clearedOf, clearingOf, type Enveloped, fadingOf, strippedOf } from "../src/shedding.ts";
 import { outflowTrackOf } from "../src/unbound.ts";
 
 const AU = ASTRONOMICAL_UNIT;
@@ -175,6 +175,42 @@ test("a giant and a bare core pass the clearing of the disk as they are", () => 
     { solids: 2 * EARTH_MASS, gas: 0, orbit: 0.2 * AU, gathered: [1] },
   ];
   assert.deepEqual(clearedOf(bodies, place), bodies);
+});
+
+test("a drawn planet loses as its disk clears what a made body of its solids and gas loses, goes on losing it to its age, and keeps its solids", () => {
+  const host = hostOf(1, 4);
+  const { metals, gas: disk } = sunOf(3, host);
+  const place = { star: host.mass, metals, disk, hardAt: () => 0 };
+  const planets = [
+    [0.4, 0.1, 0.3],
+    [2, 0.1, 0.5],
+    [4, 0.1, 0.5],
+    [3, 0, 0.2],
+  ].map(([mass, share, orbit]) => ({
+    mass: mass * EARTH_MASS,
+    envelope: share * mass * EARTH_MASS,
+    orbit: orbit * AU,
+    seed: mass,
+  }));
+  const settled = disk.end + 1e7 * YEAR;
+  const stripped = strippedOf(planets, place, settled);
+  const lit = { ...place, hardAt: () => 0.5 * 4 * Math.PI * AU ** 2 };
+  const [young, old] = [settled, 5e9 * YEAR].map((age) => strippedOf(planets, lit, age));
+  for (const [at, { mass, envelope, orbit }] of planets.entries()) {
+    const [made] = clearedOf(
+      [{ solids: mass - envelope, gas: envelope, orbit, gathered: [] }],
+      place,
+    );
+    const after = stripped[at];
+    assert.equal(after.envelope, made.gas);
+    assert.equal(after.mass, made.solids + made.gas);
+    assert.deepEqual([after.orbit, after.seed], [orbit, planets[at].seed]);
+    assert.ok(old[at].envelope <= young[at].envelope);
+    assert.ok(Math.abs((old[at].mass - old[at].envelope) / made.solids - 1) < 1e-12);
+  }
+  assert.ok(old[1].envelope < 0.9 * young[1].envelope);
+  assert.ok(stripped[0].envelope < 0.01 * planets[0].envelope);
+  assert.ok(stripped[2].envelope > 0.1 * planets[2].envelope);
 });
 
 test("an envelope starts no older than its planet, and the gas it cannot hold so young leaves at once", () => {

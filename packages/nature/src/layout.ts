@@ -53,7 +53,7 @@ import {
 } from "./planets.ts";
 import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
-import { agedOf, clearedOf, type Place } from "./shedding.ts";
+import { agedOf, clearedOf, type Place, strippedOf } from "./shedding.ts";
 import type { Site } from "./sites.ts";
 import { FREEZING, solidsOf } from "./solids.ts";
 import { amid, between } from "./spans.ts";
@@ -1009,7 +1009,9 @@ function* layerOf(
     empirical ? "au" : "light",
   ).giants.filter(({ mass }) => mass <= most);
   const conditioned = innerAmongOf(centre, [...others, ...giants], world, dice.zone, least);
-  const inner = conditioned.planets.filter(({ mass }) => mass <= most);
+  const window = windowOf(zone.gas, zone.inner, Number.POSITIVE_INFINITY, zone.airy);
+  const wrapped = conditioned.planets.filter(({ mass }) => mass <= most);
+  const inner = empirical ? wrapped : strippedOf(wrapped, placeOf(zone, window), prime);
   const temperate = (
     warm ? temperateOf(centre, [...others, ...giants, ...inner], world, dice.zone).planets : []
   ).filter(({ mass }) => mass <= most);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN } from "../forming/seen.ts";
-import { GIANT_ORBITS, innerEdgeOf, suppressionOf } from "../src/architecture.ts";
+import { envelopeOf, GIANT_ORBITS, innerEdgeOf, suppressionOf } from "../src/architecture.ts";
 import { metalsOf } from "../src/cloud.ts";
 import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
@@ -215,6 +215,25 @@ test("an empirical system lays every zone by the layer and none by the module", 
   const sun = sketchSystem(SEEDS[0], { star: SUN_MASS, layout: "empirical" });
   assert.ok(zonesOf(sun).every(({ by }) => by === "layer"));
   assert.ok(sun.bodies.some(({ physics }) => !starborn(physics)));
+});
+
+test("the small planets the layer draws round a faint centre lose gas as their disk clears in the process layout, and keep that of the fit in the empirical one", () => {
+  const zones = SEEDS.map((seed) => ({ seed, zone: zoneOf(seed, middleOf(0.08, seed)) }));
+  const smallIn = (from: LaidFrom) =>
+    zones.flatMap(({ seed, zone }) =>
+      placedIn(zone, seed, from).filter(
+        ({ kind, mass, lot }) => kind === "inner" && mass < 0.5 * EARTH_MASS && lot.gas > 0,
+      ),
+    );
+  const fitted = smallIn("empirical");
+  assert.ok(fitted.length > 0);
+  for (const { mass, lot } of fitted) {
+    const share = envelopeOf(mass) / mass;
+    assert.ok(Math.abs(lot.gas / share - 1) < 1e-9, `${mass / EARTH_MASS} Earths: ${lot.gas}`);
+  }
+  for (const { mass, lot } of smallIn("process")) {
+    assert.ok(lot.gas < 0.01, `${mass / EARTH_MASS} Earths: ${lot.gas}`);
+  }
 });
 
 test("a system is laid by processes unless told", () => {

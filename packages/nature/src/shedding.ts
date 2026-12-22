@@ -128,6 +128,19 @@ export function clearedOf<Body extends Enveloped>(
   return bodies.map((body) => shedOf(body, place, end, Math.min(age, end + SETTLED)));
 }
 
+export function strippedOf<Planet extends { mass: number; envelope: number; orbit: number }>(
+  planets: Planet[],
+  place: Place,
+  age: number,
+): Planet[] {
+  return planets.map((planet) => {
+    const { mass, envelope, orbit } = planet;
+    const drawn = { solids: mass - envelope, gas: envelope, orbit, gathered: [] };
+    const { solids, gas } = shedOf(drawn, place, place.disk.end, age);
+    return { ...planet, mass: solids + gas, envelope: gas };
+  });
+}
+
 export function agedOf(
   cleared: Enveloped[],
   after: Encounters,

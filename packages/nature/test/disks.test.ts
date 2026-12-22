@@ -288,19 +288,28 @@ test("a body too light to clear its orbit lies in a belt and grows slowly far ou
   }
 });
 
-test("a rocky planet is finished by an impact whose ring of rubble fades within a hundred million years", () => {
-  const ringAt = (age: number) => {
-    const bodies = sketchSystem(103, { star: null, age: age * MYR }).bodies;
-    const planet = bodies.find((body) => body.name === "Rishar");
-    assert.ok(planet !== undefined && planet.parent !== null);
-    const { orbit } = planet.physics;
-    return bodies[planet.parent].physics.disks.find(
-      (disk) => disk.inner > 0.85 * orbit && disk.outer < 1.15 * orbit && disk.gas === 0,
-    );
-  };
-  const fresh = ringAt(15);
-  assert.ok(fresh !== undefined && fresh.depth > 2e-5, `${fresh?.depth}`);
-  const later = ringAt(60);
-  assert.ok(later !== undefined && later.depth < fresh.depth);
-  assert.equal(ringAt(400), undefined);
+test("a rocky planet is finished by an impact whose ring of rubble fades within a hundred million years", async (t) => {
+  for (const { seed, name, label } of examplesOf("justFinished")) {
+    await t.test(label, () => {
+      const ringAt = (age: number) => {
+        const { bodies } = sketchSystem(seed, { star: null, age: age * MYR });
+        const planet = bodies.find((body) => body.name === name);
+        assert.ok(planet !== undefined && planet.parent !== null);
+        const { orbit } = planet.physics;
+        return bodies[planet.parent].physics.disks.find(
+          ({ inner, outer, gas }) =>
+            inner > 0.85 * orbit &&
+            inner < orbit &&
+            outer > orbit &&
+            outer < 1.15 * orbit &&
+            gas === 0,
+        );
+      };
+      const fresh = ringAt(15);
+      assert.ok(fresh !== undefined && fresh.depth > 2e-5, `${fresh?.depth}`);
+      const later = ringAt(60);
+      assert.ok(later !== undefined && later.depth < fresh.depth);
+      assert.equal(ringAt(400), undefined);
+    });
+  }
 });

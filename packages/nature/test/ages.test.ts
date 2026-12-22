@@ -11,6 +11,7 @@ import {
   SUN_GLOW,
   SUN_MASS,
   scaleHeight,
+  sketchSystem,
   starborn,
   surveySystem,
   wrapped,
@@ -244,6 +245,36 @@ test("a system is the same at every age, less what its star and its tides took",
     },
   );
   assert.deepEqual([...outward], OUTWARD, "moved out past the trim of their stretch");
+});
+
+test("a small planet that is whole holds the same gas at whatever age its system is read, round a Sun and round a faint centre", () => {
+  for (const [suns, seeds, least] of [
+    [1, [1, 2], 4],
+    [0.08, [1, 2, 3, 4], 3],
+  ] as [number, number[], number][]) {
+    let gassy = 0;
+    for (const seed of seeds) {
+      const reads = [0.03, 0.3, 3].map(
+        (age) => sketchSystem(seed, { star: suns * SUN_MASS, age: age * GIGAYEAR }).bodies,
+      );
+      const last = reads[reads.length - 1];
+      for (const { name, parent, physics } of last) {
+        if (parent !== 0 || physics.gas >= 0.5) {
+          continue;
+        }
+        const held = physics.gas * physics.mass;
+        gassy += held > 0 ? 1 : 0;
+        for (const [at, bodies] of reads.entries()) {
+          const once = bodies.find((body) => body.name === name)?.physics;
+          const whole = once !== undefined && once.mass > 0.999 * physics.mass;
+          const then = whole ? once.gas * once.mass : held;
+          const label = `${suns} Suns, seed ${seed}, ${name} at read ${at}: ${then} kg, ${held} in the end`;
+          assert.ok(Math.abs(then - held) <= 1e-6 * held, label);
+        }
+      }
+    }
+    assert.ok(gassy >= least, `${gassy} small planets in gas round ${suns} Suns`);
+  }
 });
 
 test("a planet lost from its zone changes the lean of no other", () => {
