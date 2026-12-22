@@ -485,7 +485,7 @@ export function adsorbingOf(heat: number, pull: number, dry: number): number {
 
 export function aloftOf(surface: number, partition: Partition): number {
   const { most, held, bound } = partition;
-  const wet = held > 0 ? (most * surface * surface) / (surface + held) : surface;
+  const wet = held > 0 ? (most * surface * surface) / (surface + held) : most * surface;
   if (!(bound > 0) || !(wet > 0)) {
     return wet;
   }
@@ -494,7 +494,7 @@ export function aloftOf(surface: number, partition: Partition): number {
   let aloft = high;
   for (let round = 0; round < ADSORBED_ROUNDS; round++) {
     const root = held > 0 ? Math.sqrt(aloft * aloft + 4 * most * aloft * held) : aloft;
-    const both = held > 0 ? (aloft + root) / (2 * most) : aloft;
+    const both = held > 0 ? (aloft + root) / (2 * most) : aloft / most;
     const sticking = bound * Real.pow(aloft, ADSORBED_POWER);
     const miss = both + sticking - surface;
     if (Math.abs(miss) <= ADSORBED_EXACT * surface) {
@@ -505,7 +505,7 @@ export function aloftOf(surface: number, partition: Partition): number {
     } else {
       low = aloft;
     }
-    const steep = held > 0 ? (1 + (aloft + 2 * most * held) / root) / (2 * most) : 1;
+    const steep = held > 0 ? (1 + (aloft + 2 * most * held) / root) / (2 * most) : 1 / most;
     const next = aloft - miss / (steep + (ADSORBED_POWER * sticking) / aloft);
     aloft = next > low && next < high ? next : low > 0 ? Math.sqrt(low * high) : high / 2;
   }

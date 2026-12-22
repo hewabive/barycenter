@@ -118,7 +118,7 @@ test("the ground of a Mars holds about fifty millibar under its air, gives it ba
   ]) {
     const partition = { most: 0.9, held, bound: adsorbingOf(212, pull, 1) };
     const air = aloftOf(surface, partition);
-    const sea = held > 0 ? (air + Math.sqrt(air * air + 4 * 0.9 * air * held)) / 1.8 - air : 0;
+    const sea = (air + Math.sqrt(air * air + 4 * 0.9 * air * held)) / 1.8 - air;
     const kept = air + sea + partition.bound * air ** ADSORBED_POWER;
     assert.ok(Math.abs(kept / surface - 1) < 1e-9, `${surface}: ${kept}`);
     assert.ok(air < aloftOf(surface, { ...partition, bound: 0 }), `${surface}`);
@@ -438,6 +438,21 @@ test("a sea too deep to trade with its rock holds carbon by the charge its crust
     "the sea keeps most of what it cannot charge",
   );
   assert.equal(closedPartitionOf(0, crust, FACE, PULL).held, 0);
+});
+
+test("a sea over no crust holds what dissolves in it, as over the last trace of crust, and no sea holds nothing", () => {
+  const ocean = 1.3e8 * FACE;
+  const sea = closedPartitionOf(ocean, 0, FACE, PULL);
+  assert.ok(sea.held === 0 && sea.most < 0.2, `${sea.most}`);
+  for (const surface of [1e18, 1e21, 1e24]) {
+    for (const bound of [0, adsorbingOf(212, PULL, 1)]) {
+      const bare = aloftOf(surface, { ...sea, bound });
+      const trace = aloftOf(surface, { ...sea, held: 1e-60, bound });
+      assert.ok(Math.abs(bare / trace - 1) < 1e-12, `${surface}, ${bound}: ${bare} and ${trace}`);
+      assert.ok(bare <= sea.most * surface, `${surface}, ${bound}: ${bare / surface}`);
+    }
+    assert.equal(aloftOf(surface, closedPartitionOf(0, 0, FACE, PULL)), surface);
+  }
 });
 
 function tradeOf(size: number): Record<string, number> {
