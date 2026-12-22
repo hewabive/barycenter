@@ -1,4 +1,4 @@
-Made by `pnpm census --layout empirical` from `packages/nature/src` e4ffaa78ddffdc5a, by the rows of `packages/nature/census` 5bc84da0e9d5061c: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
+Made by `pnpm census --layout empirical` from `packages/nature/src` d04970e010e35d76, by the rows of `packages/nature/census` 998f5cf0698aecbd: 1500 systems of the set first (seeds 1 and up) in the empirical layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -134,25 +134,25 @@ Made by `pnpm census --layout empirical` from `packages/nature/src` e4ffaa78ddff
 | `giants-sun-1.3` | 19 | 54 `giants-sun` | Those from 1.3 to 4.6 AU. |
 | `giants-sun-4.6` | 13 | 54 `giants-sun` | Those from 4.6 to 16 AU. |
 | `giants-sun-16` | 2 | 54 `giants-sun` | Those from 16 to 30 AU. |
-| `small-fgk` | 199 | 6 452 `planets` | Planets of 1 to 4 Earth radii on orbits of 0.5 to 128 days around a star in `fgk`. |
-| `small-fgk-1-0.5` | 16 | 199 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 0.5 to 8 days. |
-| `small-fgk-1-8` | 21 | 199 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 8 to 32 days. |
-| `small-fgk-1-32` | 29 | 199 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 32 to 128 days. |
-| `small-fgk-2-0.5` | 2 | 199 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 0.5 to 8 days. |
-| `small-fgk-2-8` | 34 | 199 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 8 to 32 days. |
-| `small-fgk-2-32` | 97 | 199 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 32 to 128 days. |
+| `small-fgk` | 204 | 6 452 `planets` | Planets of 1 to 4 Earth radii on orbits of 0.5 to 128 days around a star in `fgk`. |
+| `small-fgk-1-0.5` | 17 | 204 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 0.5 to 8 days. |
+| `small-fgk-1-8` | 22 | 204 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 8 to 32 days. |
+| `small-fgk-1-32` | 32 | 204 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 32 to 128 days. |
+| `small-fgk-2-0.5` | 2 | 204 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 0.5 to 8 days. |
+| `small-fgk-2-8` | 34 | 204 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 8 to 32 days. |
+| `small-fgk-2-32` | 97 | 204 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 32 to 128 days. |
 | `hab-zone` | 69 | 6 452 `planets` | Planets of 0.5 to 1.5 Earth radii around a star in `hab` whose light at their half-axis lies between the runaway greenhouse of an Earth and the maximum greenhouse of Kopparapu and others (2014). |
 | `hab-zone-alone` | 37 | 69 `hab-zone` | Those whose star has no other star. |
 | `lenses-cold` | 320 | 6 452 `planets` | Planets around a star in `lenses` of 5·10^-5 to 0.03 of its mass whose separation on the sky over 8.1 AU times its mass in Suns, the separation of Suzuki and others (2016), is from 0.3 to 5. |
-| `pairs` | 2 231 | 6 452 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet next inside them around their star: each pair counted by its outer planet. |
-| `pairs-hill-10` | 4 | 2 231 `pairs` | Those whose orbits lie under 10 mutual Hill radii apart. |
-| `pairs-hill-20` | 1 570 | 2 231 `pairs` | Those whose orbits lie 10 to 20 mutual Hill radii apart. |
-| `pairs-hill-wide` | 657 | 2 231 `pairs` | Those whose orbits lie 20 or more mutual Hill radii apart. |
-| `pairs-like` | 1 580 | 2 231 `pairs` | Those whose outer planet is under 1.14 times as wide as the inner one. |
-| `pairs-larger` | 1 036 | 2 231 `pairs` | Those whose outer planet is the larger. |
-| `inner-many` | 3 018 | 6 452 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet around their star. |
-| `inner-many-round` | 2 063 | 3 018 `inner-many` | Those with a stretch under 0.05. |
-| `inner-many-stretched` | 351 | 3 018 `inner-many` | Those with a stretch of 0.1 or more. |
+| `pairs` | 2 242 | 6 452 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet next inside them around their star: each pair counted by its outer planet. |
+| `pairs-hill-10` | 4 | 2 242 `pairs` | Those whose orbits lie under 10 mutual Hill radii apart. |
+| `pairs-hill-20` | 1 574 | 2 242 `pairs` | Those whose orbits lie 10 to 20 mutual Hill radii apart. |
+| `pairs-hill-wide` | 664 | 2 242 `pairs` | Those whose orbits lie 20 or more mutual Hill radii apart. |
+| `pairs-like` | 1 587 | 2 242 `pairs` | Those whose outer planet is under 1.14 times as wide as the inner one. |
+| `pairs-larger` | 1 040 | 2 242 `pairs` | Those whose outer planet is the larger. |
+| `inner-many` | 3 032 | 6 452 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet around their star. |
+| `inner-many-round` | 2 073 | 3 032 `inner-many` | Those with a stretch under 0.05. |
+| `inner-many-stretched` | 352 | 3 032 `inner-many` | Those with a stretch of 0.1 or more. |
 | `rocky` | 205 | 6 452 `planets` | Planets of 0.5 to 10 Earths under 2 Earth radii with no gas from the disk and under 0.05 of ice around a star in its prime of 4500 to 6500 K. |
 | `rocky-poor` | 1 | 205 `rocky` | Those whose iron is under 0.25 of their iron and rock. |
 | `rocky-rich` | 2 | 205 `rocky` | Those whose iron is of 0.40 or more of their iron and rock. |

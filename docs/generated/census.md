@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` e4ffaa78ddffdc5a, by the rows of `packages/nature/census` 5bc84da0e9d5061c: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` d04970e010e35d76, by the rows of `packages/nature/census` 998f5cf0698aecbd: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -134,31 +134,31 @@ Made by `pnpm census` from `packages/nature/src` e4ffaa78ddffdc5a, by the rows o
 | `giants-sun-1.3` | 20 | 94 `giants-sun` | Those from 1.3 to 4.6 AU. |
 | `giants-sun-4.6` | 13 | 94 `giants-sun` | Those from 4.6 to 16 AU. |
 | `giants-sun-16` | 3 | 94 `giants-sun` | Those from 16 to 30 AU. |
-| `small-fgk` | 769 | 14 155 `planets` | Planets of 1 to 4 Earth radii on orbits of 0.5 to 128 days around a star in `fgk`. |
-| `small-fgk-1-0.5` | 338 | 769 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 0.5 to 8 days. |
-| `small-fgk-1-8` | 171 | 769 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 8 to 32 days. |
-| `small-fgk-1-32` | 75 | 769 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 32 to 128 days. |
-| `small-fgk-2-0.5` | 73 | 769 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 0.5 to 8 days. |
-| `small-fgk-2-8` | 45 | 769 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 8 to 32 days. |
-| `small-fgk-2-32` | 67 | 769 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 32 to 128 days. |
+| `small-fgk` | 1 015 | 14 155 `planets` | Planets of 1 to 4 Earth radii on orbits of 0.5 to 128 days around a star in `fgk`. |
+| `small-fgk-1-0.5` | 195 | 1 015 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 0.5 to 8 days. |
+| `small-fgk-1-8` | 187 | 1 015 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 8 to 32 days. |
+| `small-fgk-1-32` | 177 | 1 015 `small-fgk` | Those of 1 to 2 Earth radii on orbits of 32 to 128 days. |
+| `small-fgk-2-0.5` | 274 | 1 015 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 0.5 to 8 days. |
+| `small-fgk-2-8` | 107 | 1 015 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 8 to 32 days. |
+| `small-fgk-2-32` | 75 | 1 015 `small-fgk` | Those of 2 to 4 Earth radii on orbits of 32 to 128 days. |
 | `hab-zone` | 27 | 14 155 `planets` | Planets of 0.5 to 1.5 Earth radii around a star in `hab` whose light at their half-axis lies between the runaway greenhouse of an Earth and the maximum greenhouse of Kopparapu and others (2014). |
 | `hab-zone-alone` | 13 | 27 `hab-zone` | Those whose star has no other star. |
 | `lenses-cold` | 85 | 14 155 `planets` | Planets around a star in `lenses` of 5·10^-5 to 0.03 of its mass whose separation on the sky over 8.1 AU times its mass in Suns, the separation of Suzuki and others (2016), is from 0.3 to 5. |
-| `pairs` | 2 052 | 14 155 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet next inside them around their star: each pair counted by its outer planet. |
-| `pairs-hill-10` | 9 | 2 052 `pairs` | Those whose orbits lie under 10 mutual Hill radii apart. |
-| `pairs-hill-20` | 869 | 2 052 `pairs` | Those whose orbits lie 10 to 20 mutual Hill radii apart. |
-| `pairs-hill-wide` | 1 174 | 2 052 `pairs` | Those whose orbits lie 20 or more mutual Hill radii apart. |
-| `pairs-like` | 1 391 | 2 052 `pairs` | Those whose outer planet is under 1.14 times as wide as the inner one. |
-| `pairs-larger` | 1 113 | 2 052 `pairs` | Those whose outer planet is the larger. |
-| `inner-many` | 2 928 | 14 155 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet around their star. |
-| `inner-many-round` | 2 413 | 2 928 `inner-many` | Those with a stretch under 0.05. |
-| `inner-many-stretched` | 149 | 2 928 `inner-many` | Those with a stretch of 0.1 or more. |
-| `rocky` | 230 | 14 155 `planets` | Planets of 0.5 to 10 Earths under 2 Earth radii with no gas from the disk and under 0.05 of ice around a star in its prime of 4500 to 6500 K. |
-| `rocky-poor` | 3 | 230 `rocky` | Those whose iron is under 0.25 of their iron and rock. |
-| `rocky-rich` | 0 | 230 `rocky` | Those whose iron is of 0.40 or more of their iron and rock. |
-| `rocky-below` | 0 | 230 `rocky` | Those whose iron share is under that of the solids of their cloud by more than 0.05 inside the sulfur line. |
-| `rocky-own` | 229 | 230 `rocky` | Those whose iron share is within 0.05 of that of the solids of their cloud inside the sulfur line. |
-| `rocky-above` | 1 | 230 `rocky` | Those whose iron share is over that of the solids of their cloud by 0.05 or more inside the sulfur line. |
+| `pairs` | 2 815 | 14 155 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet next inside them around their star: each pair counted by its outer planet. |
+| `pairs-hill-10` | 9 | 2 815 `pairs` | Those whose orbits lie under 10 mutual Hill radii apart. |
+| `pairs-hill-20` | 1 048 | 2 815 `pairs` | Those whose orbits lie 10 to 20 mutual Hill radii apart. |
+| `pairs-hill-wide` | 1 758 | 2 815 `pairs` | Those whose orbits lie 20 or more mutual Hill radii apart. |
+| `pairs-like` | 2 048 | 2 815 `pairs` | Those whose outer planet is under 1.14 times as wide as the inner one. |
+| `pairs-larger` | 1 479 | 2 815 `pairs` | Those whose outer planet is the larger. |
+| `inner-many` | 3 770 | 14 155 `planets` | Planets of 1 Earth radius or more on orbits shorter than 100 days with another such planet around their star. |
+| `inner-many-round` | 3 215 | 3 770 `inner-many` | Those with a stretch under 0.05. |
+| `inner-many-stretched` | 155 | 3 770 `inner-many` | Those with a stretch of 0.1 or more. |
+| `rocky` | 229 | 14 155 `planets` | Planets of 0.5 to 10 Earths under 2 Earth radii with no gas from the disk and under 0.05 of ice around a star in its prime of 4500 to 6500 K. |
+| `rocky-poor` | 3 | 229 `rocky` | Those whose iron is under 0.25 of their iron and rock. |
+| `rocky-rich` | 0 | 229 `rocky` | Those whose iron is of 0.40 or more of their iron and rock. |
+| `rocky-below` | 0 | 229 `rocky` | Those whose iron share is under that of the solids of their cloud by more than 0.05 inside the sulfur line. |
+| `rocky-own` | 228 | 229 `rocky` | Those whose iron share is within 0.05 of that of the solids of their cloud inside the sulfur line. |
+| `rocky-above` | 1 | 229 `rocky` | Those whose iron share is over that of the solids of their cloud by 0.05 or more inside the sulfur line. |
 | `young-3` | 36 | 1 985 `stars` | Stars of 0.13 Suns or more read at under 3 million years. |
 | `young-3-gas` | 16 | 36 `young-3` | Those with a disk that holds gas and dust and reaches in to where dust is 900 K or hotter, the square of 1500 K over 900 K times the edge where it is 1500 K. |
 | `young-10` | 29 | 1 985 `stars` | Stars of 0.85 Suns or more read at from 3 to 10 million years. |
