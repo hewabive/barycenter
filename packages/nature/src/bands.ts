@@ -56,10 +56,10 @@ import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey }
 import {
   bracketedRoot,
   fixedPoint,
+  type Misses,
   missesAgain,
   missesSince,
   missMark,
-  type Solver,
 } from "./solve.ts";
 import {
   coldestBands,
@@ -317,7 +317,7 @@ const ZONED_KEPT = 4096;
 const WATER = GASES.indexOf("water");
 const CARBON = GASES.indexOf("carbon dioxide");
 
-const shapes = new Map<string, { shape: Shape; log: Solver[] | null }>();
+const shapes = new Map<string, { shape: Shape; misses: Misses }>();
 const zonings = recallOf<Zoned>(ZONED_KEPT);
 const faces = Float64Array.from(CUTS, (x) => 1 - x * x);
 
@@ -344,24 +344,21 @@ function eccentricOf(mean: number, stretch: number): number {
   ).value.anomaly;
 }
 
-const skies = new Map<
-  number,
-  { facing: boolean; lean: number; shape: Shape; log: Solver[] | null }[]
->();
+const skies = new Map<number, { facing: boolean; lean: number; shape: Shape; misses: Misses }[]>();
 
 function shapeOf(sky: Sky): Shape {
   const kept = skies.get(sky.stretch);
   if (kept !== undefined) {
     for (const entry of kept) {
       if (entry.facing === sky.facing && entry.lean === sky.lean) {
-        missesAgain(entry.log);
+        missesAgain(entry.misses);
         return entry.shape;
       }
     }
   }
   missMark();
   const shape = shapeFor(sky);
-  const entry = { facing: sky.facing, lean: sky.lean, shape, log: missesSince() };
+  const entry = { facing: sky.facing, lean: sky.lean, shape, misses: missesSince() };
   if (kept !== undefined) {
     kept.push(entry);
   } else {
@@ -379,7 +376,7 @@ function shapeFor(sky: Sky): Shape {
   const key = `${sky.facing ? 1 : 0} ${lean} ${stretch}`;
   const known = shapes.get(key);
   if (known !== undefined) {
-    missesAgain(known.log);
+    missesAgain(known.misses);
     return known.shape;
   }
   missMark();
@@ -472,7 +469,7 @@ function shapeFor(sky: Sky): Shape {
   if (shapes.size >= SHAPES_KEPT) {
     shapes.clear();
   }
-  shapes.set(key, { shape, log: missesSince() });
+  shapes.set(key, { shape, misses: missesSince() });
   return shape;
 }
 

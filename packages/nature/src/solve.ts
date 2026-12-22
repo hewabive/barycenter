@@ -47,46 +47,49 @@ export interface Bracketing {
 
 const ROOT_MOST = 64;
 
-const missed: Solver[] = [];
-const marks: number[] = [];
-let keeping = false;
+export type Misses = number;
+
+export const MISSES_HELD = 31;
+
+const BITS = new Map<Solver, Misses>(SOLVERS.map((solver, at) => [solver, 1 << at]));
+
+let missed: Misses = 0;
+const marks: Misses[] = [];
 
 function missedAt(solver: Solver | null): void {
-  if (solver !== null && (keeping || marks.length > 0)) {
-    missed.push(solver);
+  if (solver !== null) {
+    missed |= BITS.get(solver) ?? 0;
   }
 }
 
-export function missesOf<T>(make: () => T): { made: T; misses: Solver[] } {
-  const was = keeping;
-  const from = missed.length;
-  keeping = true;
+export function solversOf(misses: Misses): ReadonlySet<Solver> {
+  return new Set(SOLVERS.filter((solver) => ((BITS.get(solver) ?? 0) & misses) !== 0));
+}
+
+export function missesOf<T>(make: () => T): { made: T; misses: ReadonlySet<Solver> } {
+  const outside = missed;
+  missed = 0;
   try {
     const made = make();
-    return { made, misses: missed.slice(from) };
+    return { made, misses: solversOf(missed) };
   } finally {
-    keeping = was;
-    missed.length = from;
+    missed = outside;
   }
 }
 
 export function missMark(): void {
-  marks.push(missed.length);
+  marks.push(missed);
+  missed = 0;
 }
 
-export function missesSince(): Solver[] | null {
-  const mark = marks.pop() ?? missed.length;
-  const log = mark >= missed.length ? null : missed.slice(mark);
-  if (!keeping && marks.length === 0) {
-    missed.length = 0;
-  }
-  return log;
+export function missesSince(): Misses {
+  const since = missed;
+  missed = (marks.pop() ?? 0) | since;
+  return since;
 }
 
-export function missesAgain(log: Solver[] | null): void {
-  if (log !== null && (keeping || marks.length > 0)) {
-    missed.push(...log);
-  }
+export function missesAgain(misses: Misses): void {
+  missed |= misses;
 }
 
 export function fixedPoint<T>(

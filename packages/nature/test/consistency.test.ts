@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flawsOf, GIGAYEAR, missesOf, sketchSystem } from "../src/index.ts";
+import { flawsOf, GIGAYEAR, missesOf, SOLVERS, sketchSystem } from "../src/index.ts";
+import { putKey, recallOf, sealKey, startKey } from "../src/recall.ts";
+import { fixedPoint, MISSES_HELD } from "../src/solve.ts";
 import { sketched } from "./systems.ts";
 
 test("the parts of every solid body agree with each other at every age", () => {
@@ -36,7 +38,7 @@ test("the record of solvers that did not converge changes no answer, and a store
   for (let seed = 1; seed <= 40; seed++) {
     const plain = physicsOf(seed);
     const first = missesOf(() => physicsOf(seed));
-    if (first.misses.length === 0) {
+    if (first.misses.size === 0) {
       continue;
     }
     const again = missesOf(() => physicsOf(seed));
@@ -46,4 +48,34 @@ test("the record of solvers that did not converge changes no answer, and a store
     return;
   }
   assert.fail("no system of seeds 1 to 40 has a solver that did not converge");
+});
+
+test("a chain of stored results, each read twice by the next, carries the one solver that missed at its root", () => {
+  assert.ok(SOLVERS.length <= MISSES_HELD, `${SOLVERS.length} solvers`);
+  const store = recallOf<number>(100);
+  const linked = (depth: number): number => {
+    startKey();
+    putKey(depth);
+    const key = sealKey();
+    const found = store.find(key);
+    if (found !== undefined) {
+      return found;
+    }
+    const value =
+      depth === 0
+        ? fixedPoint(
+            1,
+            (now) => now,
+            () => false,
+            0,
+            "settle",
+          ).value
+        : linked(depth - 1) + linked(depth - 1);
+    return store.keep(key, value);
+  };
+  const started = performance.now();
+  const { made, misses } = missesOf(() => linked(40));
+  assert.equal(made, 2 ** 40);
+  assert.deepEqual([...misses], ["settle"]);
+  assert.ok(performance.now() - started < 1000, `${performance.now() - started} ms`);
 });

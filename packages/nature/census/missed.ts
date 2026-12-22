@@ -18,7 +18,7 @@ export function missedEmpty(detailed: boolean): Tally {
   );
 }
 
-export function missedCount(misses: Solver[], read: Missed, tally: Tally): void {
+export function missedCount(misses: ReadonlySet<Solver>, read: Missed, tally: Tally): void {
   tally[missedKey(read, "systems")] += 1;
   for (const solver of misses) {
     tally[missedKey(read, solver)] += 1;
@@ -32,11 +32,11 @@ export function missedSheet(tally: Tally, detailed: boolean): string[] {
       ? `detail 1, ${countOf(missedKey(read, "systems"), tally)} systems`
       : `detail ${read.slice("detail-".length)}, first ${countOf(missedKey(read, "systems"), tally)}`;
   return [
-    "Unconverged: the results of each solver (`SOLVERS` in `src/solve.ts`) that ran out of rounds before their tolerance while the systems were laid, " +
+    "Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance in what they rest on while they were laid, " +
       (detailed
         ? `at detail 1 for every system and at details ${DETAILS.join(", ")} for the first ${DETAIL_SYSTEMS}. `
         : "at detail 1. ") +
-      "A result taken from a store counts again. The count is a record: no answer reads it.",
+      "A result taken from a store carries the solvers that missed in it, so a system counts once however often it reads one. The count is a record: no answer reads it.",
     "",
     `| Solver | ${reads.map(said).join(" | ")} |`,
     `| --- | ${reads.map(() => "---:").join(" | ")} |`,

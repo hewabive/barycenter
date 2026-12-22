@@ -1,4 +1,4 @@
-import { missesAgain, missesSince, missMark, type Solver } from "./solve.ts";
+import { type Misses, missesAgain, missesSince, missMark } from "./solve.ts";
 
 let scratch = new Float64Array(1024);
 let words = new Uint32Array(scratch.buffer);
@@ -70,7 +70,7 @@ function same(left: Float64Array, right: Float64Array): boolean {
 }
 
 export function recallOf<T>(most: number): Recall<T> {
-  const kept = new Map<number, { values: Float64Array; value: T; log: Solver[] | null }[]>();
+  const kept = new Map<number, { values: Float64Array; value: T; misses: Misses }[]>();
   let size = 0;
   return {
     find: (key) => {
@@ -78,7 +78,7 @@ export function recallOf<T>(most: number): Recall<T> {
       if (bucket !== undefined) {
         for (const entry of bucket) {
           if (same(entry.values, key.values)) {
-            missesAgain(entry.log);
+            missesAgain(entry.misses);
             return entry.value;
           }
         }
@@ -87,16 +87,16 @@ export function recallOf<T>(most: number): Recall<T> {
       return undefined;
     },
     keep: (key, value) => {
-      const log = missesSince();
+      const misses = missesSince();
       if (size >= most) {
         kept.clear();
         size = 0;
       }
       const bucket = kept.get(key.hash);
       if (bucket === undefined) {
-        kept.set(key.hash, [{ values: key.values, value, log }]);
+        kept.set(key.hash, [{ values: key.values, value, misses }]);
       } else {
-        bucket.push({ values: key.values, value, log });
+        bucket.push({ values: key.values, value, misses });
       }
       size += 1;
       return value;

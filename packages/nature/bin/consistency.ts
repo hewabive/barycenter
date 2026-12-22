@@ -73,7 +73,7 @@ function judge(seed: number): Verdict {
     }))
     .filter((each) => each.flaws.length > 0);
   const young = solids.filter((body) => body.physics.age < YOUNG).length;
-  return { seed, solids: solids.length, young, seen, missed: misses };
+  return { seed, solids: solids.length, young, seen, missed: [...misses] };
 }
 
 function report(verdicts: Verdict[]): void {
@@ -101,15 +101,11 @@ function report(verdicts: Verdict[]): void {
     }
   }
   print("");
-  print(`${"unconverged solver".padEnd(48)}${cell("results", 8)}${cell("systems", 9)}`);
+  print(`${"unconverged solver".padEnd(48)}${cell("systems", 9)}`);
   for (const solver of SOLVERS) {
     const hit = verdicts.filter((verdict) => verdict.missed.includes(solver));
-    const results = verdicts.reduce(
-      (sum, verdict) => sum + verdict.missed.filter((each) => each === solver).length,
-      0,
-    );
-    if (results > 0) {
-      print(`${solver.padEnd(48)}${cell(results, 8)}${cell(hit.length, 9)}`);
+    if (hit.length > 0) {
+      print(`${solver.padEnd(48)}${cell(hit.length, 9)}`);
     }
   }
   if (values.list) {
@@ -119,13 +115,8 @@ function report(verdicts: Verdict[]): void {
       }
     }
     for (const verdict of verdicts) {
-      const counts = SOLVERS.map(
-        (solver) => [solver, verdict.missed.filter((each) => each === solver).length] as const,
-      ).filter(([, count]) => count > 0);
-      if (counts.length > 0) {
-        print(
-          `seed ${verdict.seed} unconverged: ${counts.map(([solver, count]) => `${solver} ${count}`).join(", ")}`,
-        );
+      if (verdict.missed.length > 0) {
+        print(`seed ${verdict.seed} unconverged: ${verdict.missed.join(", ")}`);
       }
     }
   }
