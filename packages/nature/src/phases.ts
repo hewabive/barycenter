@@ -92,6 +92,7 @@ const LIQUID_DENSE: Partial<Record<Gas, number>> = {
   "carbon dioxide": 1178.5,
 };
 const CAP_TAPER = 0.85;
+const COATED = 1e-3;
 const HYDRATE_AT = 283;
 const HYDRATE_WATER = [15.2893, -39.1802, 112.127];
 const HYDRATE_ICE = [14.2291, -9.07014];
@@ -205,6 +206,10 @@ export function coatOf(gas: Gas): Coat | null {
 
 export function iceDense(gas: Gas): number {
   return MELTS[gas]?.dense ?? 1000;
+}
+
+export function coatedShare(gas: Gas, laid: number): number {
+  return Math.min(1, laid / (COATED * iceDense(gas)));
 }
 
 export function liquidDense(gas: Gas): number {

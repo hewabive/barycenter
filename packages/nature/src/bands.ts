@@ -13,7 +13,7 @@ import {
   WIDTHS,
 } from "./grid.ts";
 import { iceballHeats, peakOf, vaporSent } from "./iceball.ts";
-import { coatOf, condensingAt, iceDense, liquidDense, vaporOf } from "./phases.ts";
+import { coatedShare, coatOf, condensingAt, liquidDense, vaporOf } from "./phases.ts";
 import {
   BRIGHT_AIR,
   BRIGHT_ICE,
@@ -296,7 +296,6 @@ const VOLATILE = 1e-2;
 const STEADY = 1e-3;
 const RIME_ROUNDS = 4;
 const RIME_CLOSE = 0.02;
-const COATED = 1e-3;
 const WET_BRIGHT: Partial<Record<Gas, number>> = { methane: OPEN_SEA };
 const COLD_TURNS = 16;
 const COLD_CLOSE = 5e-5;
@@ -2479,7 +2478,7 @@ function rimeOf(
     return null;
   }
   const laid = Math.min(lying.column / cover, lying.most);
-  const coated = Math.min(1, laid / (COATED * iceDense(gas)));
+  const coated = coatedShare(gas, laid);
   return { gas, shares: shares.map((share) => share * coated), ...coat, wet: false };
 }
 

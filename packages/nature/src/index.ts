@@ -149,6 +149,7 @@ export {
   type Watch,
 } from "./nbody.ts";
 export { type Bond, limitOf, lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
+export { coatedShare } from "./phases.ts";
 export {
   ASTRONOMICAL_UNIT,
   aliveOf,
@@ -205,6 +206,7 @@ export {
   SUN_MASS,
   SUN_RADIUS,
   scaleHeight,
+  scatterDepth,
   seaCover,
   seenGlow,
   seenShare,

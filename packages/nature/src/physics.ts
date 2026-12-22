@@ -1760,6 +1760,14 @@ function throughSteam(steam: number): number {
   return 1 / (1 + Real.pow(steam / STEAM_VEIL[0], STEAM_VEIL[1]));
 }
 
+export function scatterDepth(partials: number[], pull: number): number {
+  let depth = 0;
+  for (let index = 0; index < GAS_COUNT; index++) {
+    depth += (partials[index] / pull) * SCATTERS[index];
+  }
+  return depth;
+}
+
 function brightOf(
   partials: number[],
   air: number,
@@ -1768,10 +1776,7 @@ function brightOf(
   heat: number,
   boiled: boolean,
 ): number {
-  let depth = 0;
-  for (let index = 0; index < GAS_COUNT; index++) {
-    depth += (partials[index] / pull) * SCATTERS[index];
-  }
+  const depth = scatterDepth(partials, pull);
   const water = (partials[WATER] / pull) * SCATTERS[WATER];
   const carbon = (partials[CARBON] / pull) * SCATTERS[CARBON];
   const warm = Real.pow(Math.min(heat, CARBON_SOAKED[2]) / CARBON_SOAKED[1], CARBON_SOAKED[3]);
