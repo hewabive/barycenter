@@ -197,6 +197,9 @@ export function litGround(
   hue: number,
   company = ALONE,
 ): number {
+  if (!(sent > 0)) {
+    return 0;
+  }
   const bare = Real.pow(sent / RADIATION, 0.25);
   const column = (steam * EARTH_GRAVITY) / pull;
   if (!(column > 0)) {
@@ -545,7 +548,7 @@ export function rungsOf(veil: Veil): Rung[] {
   const flow = passedAt(beneath, rockHeatAt(beneath.rock, air), heat);
   const litAt = (pressure: number) => {
     const beside = { weight: company.weight * pressure, moles: company.moles * pressure };
-    return sent > 0 ? litGround(sent, wet * pressure, pull, hue, beside) : 0;
+    return litGround(sent, wet * pressure, pull, hue, beside);
   };
   const steamAt = (pressure: number) => {
     const steam = wet * pressure;

@@ -464,6 +464,45 @@ test("a trace of steam warms no more than a trace, and more of it warms more, at
   }
 });
 
+test("steam under no light warms nothing, and its ground comes to that as the light fades", () => {
+  for (const hue of [2600, 3400, SUN, 7000]) {
+    for (const bars of [0, 0.01, 1, 100, 1e4]) {
+      const grounds = [1, 1e-30, 1e-90, 1e-270, 0].map((sent) =>
+        litGround(sent, bars * BAR, EARTH_PULL, hue),
+      );
+      const told = `${hue} K, ${bars} bar: ${grounds}`;
+      assert.ok(
+        grounds.every((ground, at) => at === 0 || ground < grounds[at - 1]),
+        told,
+      );
+      assert.ok(grounds[3] < 1e-20 && grounds[4] === 0, told);
+    }
+  }
+});
+
+test("steam over a body whose heat comes from inside but for a trace has a slope", () => {
+  for (const flow of [1e3, 1e4]) {
+    for (const share of [1e-3, 1e-2, 0.03, 0.1]) {
+      for (const hue of [3200, SUN]) {
+        const { heat, slope } = climateOf({
+          glow: 16 * Math.PI * flow * share,
+          distance: 1,
+          pull: EARTH_PULL,
+          hue,
+          stock: stocked({ water: 16500 * BAR }),
+          pool: 1,
+          frozen: false,
+          boil: 0,
+          flow,
+          beneath: { rock: 1e4, own: flow, still: 0, stir: 0, lid: 0 },
+        });
+        const told = `${flow} W/m² and ${share} of it as light: ${heat} K, ${slope}`;
+        assert.ok(slope !== undefined && slope > 0 && Number.isFinite(slope), told);
+      }
+    }
+  }
+});
+
 test("the heat of a body warms the ground under its steam, but not past its own rock", () => {
   const passing = (own: number): Beneath => ({ rock: 1e4, own, still: 0, stir: 0, lid: 0 });
   const warmed: [light: number, hue: number, bars: number, flow: number, ground: number][] = [
