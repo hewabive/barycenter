@@ -12,6 +12,7 @@ import {
   Points,
   Scene,
   ShaderMaterial,
+  type ShaderMaterialParameters,
   Vector3,
   type Vector4,
   WebGLCubeRenderTarget,
@@ -81,7 +82,34 @@ export function magnitudesOf(): number[] {
   });
 }
 
-function heading(random: Random): Vector3 {
+export function skyOf(
+  directions: number[],
+  shades: number[],
+  lenses: Vector4[],
+  echoes: number,
+  { uniforms, ...given }: ShaderMaterialParameters,
+): Points[] {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(directions, 3));
+  geometry.setAttribute("shade", new Float32BufferAttribute(shades, 3));
+  return Array.from({ length: 1 + echoes }, (_, pass) => {
+    const sky = new Points(
+      geometry,
+      new ShaderMaterial({
+        vertexShader: SKY_VERTEX,
+        uniforms: { lenses: { value: lenses }, echo: { value: pass - 1 }, ...uniforms },
+        depthTest: false,
+        depthWrite: false,
+        ...given,
+      }),
+    );
+    sky.frustumCulled = false;
+    sky.renderOrder = -1;
+    return sky;
+  });
+}
+
+export function heading(random: Random): Vector3 {
   const height = 2 * random.next() - 1;
   const around = 2 * Math.PI * random.next();
   const level = Math.sqrt(1 - height * height);
@@ -160,8 +188,8 @@ export function createHeaven(
   const [north, center] = polesOf(random);
   const crowd = starsWithin(COUNTED[1], 0, 1);
   const seat = new Vector3();
-  const positions = new Float32Array(3 * count);
-  const shades = new Float32Array(3 * count);
+  const directions: number[] = [];
+  const shades: number[] = [];
   for (let star = 0; star < count; star++) {
     let share = 0;
     do {
@@ -170,36 +198,16 @@ export function createHeaven(
       const inward = seat.dot(center) / Math.max(Math.sqrt(1 - high * high), 1e-6);
       share = starsWithin(COUNTED[1], high, inward) / crowd;
     } while (random.next() > share);
-    seat.toArray(positions, 3 * star);
+    directions.push(seat.x, seat.y, seat.z);
     const heat =
       random.next() < 0.6 ? 7500 + 6000 * random.next() ** 2 : 3800 + 2000 * random.next();
     const light = luxOfMagnitude(magnitudes[star]) / LUMENS;
-    shades.set(balanced(lightOf(heat)).multiplyScalar(light).toArray(), 3 * star);
+    shades.push(...balanced(lightOf(heat)).multiplyScalar(light).toArray());
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("shade", new Float32BufferAttribute(shades, 3));
-  return Array.from({ length: 1 + echoes }, (_, pass) => {
-    const sky = new Points(
-      geometry,
-      new ShaderMaterial({
-        vertexShader: SKY_VERTEX,
-        fragmentShader: LONE_FRAGMENT,
-        uniforms: {
-          size: { value: SPLAT_ROOM },
-          lenses: { value: lenses },
-          echo: { value: pass - 1 },
-          exposure,
-          scale,
-        },
-        blending: AdditiveBlending,
-        premultipliedAlpha: true,
-        depthTest: false,
-        depthWrite: false,
-      }),
-    );
-    sky.frustumCulled = false;
-    sky.renderOrder = -1;
-    return sky;
+  return skyOf(directions, shades, lenses, echoes, {
+    fragmentShader: LONE_FRAGMENT,
+    uniforms: { size: { value: SPLAT_ROOM }, exposure, scale },
+    blending: AdditiveBlending,
+    premultipliedAlpha: true,
   });
 }

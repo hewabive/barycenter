@@ -7,9 +7,7 @@ import {
   InstancedBufferGeometry,
   LinearFilter,
   Mesh,
-  OrthographicCamera,
   type PerspectiveCamera,
-  PlaneGeometry,
   Scene,
   ShaderMaterial,
   Vector2,
@@ -21,13 +19,13 @@ import {
 import type { Lent } from "./bodies.ts";
 import { createLens } from "./lens.ts";
 import { lumaOf } from "./looks.ts";
+import { createPress, passOf } from "./press.ts";
 import {
   BLAZE_ROOM,
   DEVELOP_FRAGMENT,
   GATHER_FRAGMENT,
   GHOST_FRAGMENT,
   GHOST_VERTEX,
-  SCREEN_VERTEX,
   SPREAD_FRAGMENT,
 } from "./shaders.ts";
 
@@ -45,7 +43,7 @@ export interface Camera {
   lights: Vector3[];
   covers: Vector4[];
   bared: number[];
-  fit(width: number, height: number): void;
+  fit(): void;
   develop(camera: PerspectiveCamera, glass: boolean): void;
   dispose(): void;
 }
@@ -58,27 +56,22 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
     resolveDepthBuffer: false,
   });
   const levels: WebGLRenderTarget[] = [];
-  const sheet = new PlaneGeometry(2, 2);
-  const pass = (fragmentShader: string, uniforms: Record<string, { value: unknown }>) =>
-    new ShaderMaterial({
-      vertexShader: SCREEN_VERTEX,
-      fragmentShader,
-      uniforms,
-      depthTest: false,
-      depthWrite: false,
-    });
-  const gather = pass(GATHER_FRAGMENT, {
+  const { sheet, eye, print } = createPress(renderer);
+  const gather = passOf(GATHER_FRAGMENT, {
     from: { value: null },
     texel: { value: new Vector2() },
     first: { value: 0 },
   });
-  const spread = pass(SPREAD_FRAGMENT, { from: { value: null }, texel: { value: new Vector2() } });
+  const spread = passOf(SPREAD_FRAGMENT, {
+    from: { value: null },
+    texel: { value: new Vector2() },
+  });
   spread.blending = AdditiveBlending;
   const blazes = Array.from({ length: BLAZE_ROOM }, () => new Vector4());
   const lights = blazes.map(() => new Vector3());
   const covers = blazes.map(() => new Vector4());
   const bared = blazes.map(() => 1);
-  const develop = pass(DEVELOP_FRAGMENT, {
+  const develop = passOf(DEVELOP_FRAGMENT, {
     scene: { value: target.texture },
     glow: { value: null },
     lens: { value: new Vector2(1, 1) },
@@ -143,25 +136,14 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
   haunted.frustumCulled = false;
   const attic = new Scene();
   attic.add(haunted);
-  const plate = new Mesh(sheet, develop);
-  plate.frustumCulled = false;
-  const bench = new Scene();
-  bench.add(plate);
-  const eye = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const print = (tool: ShaderMaterial, onto: WebGLRenderTarget | null) => {
-    plate.material = tool;
-    renderer.setRenderTarget(onto);
-    renderer.render(bench, eye);
-  };
   return {
     target,
     blazes,
     lights,
     covers,
     bared,
-    fit(width, height) {
-      const dense = renderer.getPixelRatio();
-      const size = new Vector2(Math.floor(width * dense), Math.floor(height * dense));
+    fit() {
+      const size = renderer.getDrawingBufferSize(new Vector2());
       if (target.width === size.x && target.height === size.y) {
         return;
       }

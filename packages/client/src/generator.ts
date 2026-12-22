@@ -1634,7 +1634,7 @@ const darkroom = el(
   lacking,
 );
 const noted = () => {
-  const missing = space.missing();
+  const { missing } = space;
   const notes = [
     space.buried() ? `Dust hides ${system.bodies[space.view().focus].name}` : null,
     missing.length > 0 ? `Not drawn yet: ${missing.join(", ")}` : null,

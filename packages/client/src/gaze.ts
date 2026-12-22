@@ -35,7 +35,7 @@ export const STOPS_MOST = 20;
 const METERED_MOST = 10;
 const DARKEST = EARTH_SEEN / 2 ** METERED_MOST;
 
-const FLAGS = ["lens", "fading", "counted", "tracks", "names"] as const;
+export const FLAGS = ["lens", "fading", "counted", "tracks", "names"] as const;
 
 export function gazeOf(search: string): Gaze {
   const query = new URLSearchParams(search);
@@ -80,7 +80,7 @@ export const SURGE = [
   [0.0384, 5.55],
   [0.0842, 0.633],
 ];
-const SURGED = SURGE.reduce((sum, [height]) => sum + height, 0);
+export const SURGED = SURGE.reduce((sum, [height]) => sum + height, 0);
 export const SOIL = [0.16, 0.78];
 
 export const soilOf = (bright: number): number =>

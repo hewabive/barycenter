@@ -4,6 +4,7 @@ import { EARTH_SEEN } from "@barycenter/nature";
 import {
   DRAWN,
   exposedBy,
+  FLAGS,
   FULL_SHARE,
   gazeOf,
   gazeQuery,
@@ -22,10 +23,9 @@ test("an address with no word on the view draws as before", () => {
 });
 
 test("every switch of the view goes to the address and back", () => {
-  const switches = ["lens", "fading", "counted", "tracks", "names"] as const;
   for (const preset of [DRAWN, REALISTIC]) {
     assert.deepEqual(gazeOf(`?${gazeQuery(preset)}`), preset);
-    for (const name of switches) {
+    for (const name of FLAGS) {
       const gaze = { ...preset, [name]: !preset[name] };
       assert.deepEqual(gazeOf(`?${gazeQuery(gaze)}`), gaze, name);
     }

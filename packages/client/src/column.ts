@@ -1,23 +1,23 @@
 import { type Gas, gravityOf, interiorOf, type Physics, tracesOf } from "@barycenter/nature";
-import { CURVES, vaporOver } from "./clouds.ts";
-import { type Layer, sentBy } from "./spectra.ts";
+import { COLD_TRAP, CURVES, vaporOver } from "./clouds.ts";
+import { GAS_WEIGHT, type Layer, MOLE, sentBy } from "./spectra.ts";
 
 const GAS_CONSTANT = 8.314;
 const BOLTZMANN = 1.380649e-23;
 const RADIATION = 5.670374e-8;
-const MOLE = 6.02214e23;
-const AIR_WEIGHT = 2.3e-3;
 const AIR_HEAT = 3.5 * GAS_CONSTANT;
 const BAR = 1e5;
 const LAPSE = 2 / 7;
-const COLD_TRAP = 0.84;
 
 const RAIN = 3;
 const SPREAD = 2;
 const MIXING_LEAST = 10;
 const REACH_LEAST = 0.1;
-const DENSE: Partial<Record<Gas, number>> = { methane: 520, ammonia: 840, water: 930 };
-const DECKS: Gas[] = ["methane", "ammonia", "water"];
+const DECKS: [gas: Gas, solid: number][] = [
+  ["methane", 520],
+  ["ammonia", 840],
+  ["water", 930],
+];
 const HYDROGEN_WIDE = 2.827e-10;
 const HYDROGEN_WELL = 59.7;
 
@@ -30,7 +30,7 @@ const VISCOUS_DRAG = 24;
 const rushOf = (drag: number) => 0.8 * drag - 0.01 * drag ** 2;
 
 function fallOf(radius: number, heat: number, pressure: number, gravity: number, dense: number) {
-  const air = (pressure * AIR_WEIGHT) / (GAS_CONSTANT * heat);
+  const air = (pressure * GAS_WEIGHT) / (GAS_CONSTANT * heat);
   const molecule = 2.016e-3 / MOLE;
   const sticky =
     ((5 / 16) * Math.sqrt(Math.PI * molecule * BOLTZMANN * heat) * (heat / HYDROGEN_WELL) ** 0.16) /
@@ -70,7 +70,6 @@ function dropOf(
 export interface Deck {
   gas: Gas;
   base: number;
-  depth: number;
   mass: number;
   drop: number;
   stalled: boolean;
@@ -115,7 +114,7 @@ export function columnOf(
   let methane = layers.map(() => shares.methane ?? 0);
   const decks: Deck[] = [];
   let lid = LEVELS;
-  for (const gas of DECKS) {
+  for (const [gas, solid] of DECKS) {
     const curve = CURVES[gas];
     const share = shares[gas] ?? 0;
     if (curve === undefined || !(share > 0)) {
@@ -126,31 +125,30 @@ export function columnOf(
     if (base < 0) {
       continue;
     }
-    const heavy = (1e-3 * curve.weight) / AIR_WEIGHT;
+    const heavy = (1e-3 * curve.weight) / GAS_WEIGHT;
     const latent = curve.ice * GAS_CONSTANT * curve.triple[0];
     const most = ((1 / (1 - 1 / heavy)) * GAS_CONSTANT * layers[base].heat) / latent;
     const byMass = (heavy * share) / (1 - share + heavy * share);
     const stalled = byMass > most;
     const parts: Deck["parts"] = [];
     const vapor = layers.map(() => share);
-    let [held, depth, mass, drop] = [share, 0, 0, 0];
+    let [held, mass, drop] = [share, 0, 0];
     for (let at = base; at < lid; at++) {
       const { pressure, heat, mass: air } = layers[at];
-      const scale = (GAS_CONSTANT * heat) / (AIR_WEIGHT * gravity);
+      const scale = (GAS_CONSTANT * heat) / (GAS_WEIGHT * gravity);
       const reach = scale * stable[at];
-      const dense = (pressure * AIR_WEIGHT) / (GAS_CONSTANT * heat);
+      const dense = (pressure * GAS_WEIGHT) / (GAS_CONSTANT * heat);
       const flow = RADIATION * physics.heat ** 4;
       const stirred = Math.max(
         MIXING_LEAST,
         (scale / 3) *
           stable[at] ** (4 / 3) *
-          ((GAS_CONSTANT * flow) / (AIR_WEIGHT * dense * (AIR_HEAT / AIR_WEIGHT))) ** (1 / 3),
+          ((GAS_CONSTANT * flow) / (GAS_WEIGHT * dense * (AIR_HEAT / GAS_WEIGHT))) ** (1 / 3),
       );
       const wet = Math.max(0, held - full[at]);
-      const size = dropOf(stirred / reach, heat, pressure, gravity, DENSE[gas] ?? 900, rain);
+      const size = dropOf(stirred / reach, heat, pressure, gravity, solid, rain);
       const load = heavy * wet * air;
-      const dimmed = (1.5 * load) / ((DENSE[gas] ?? 900) * size);
-      depth += dimmed;
+      const dimmed = (1.5 * load) / (solid * size);
       mass += load;
       drop = at === base ? size : drop;
       if (dimmed > 0) {
@@ -163,9 +161,22 @@ export function columnOf(
     if (gas === "methane") {
       methane = vapor;
     }
-    decks.push({ gas, base: layers[base].pressure, depth, mass, drop, stalled, parts });
+    decks.push({ gas, base: layers[base].pressure, mass, drop, stalled, parts });
   }
   return { masses: layers.map(({ mass }) => mass), methane, decks };
+}
+
+function merged(layers: Layer[]): Layer[] {
+  const kept: Layer[] = [];
+  for (const layer of layers) {
+    const last = kept.at(-1);
+    if (last?.clouds.length === 0 && layer.clouds.length === 0 && last.methane === layer.methane) {
+      last.mass += layer.mass;
+    } else {
+      kept.push(layer);
+    }
+  }
+  return kept;
 }
 
 export function sentOf({ masses, methane, decks }: Column, cover: number, burst = 0): number[] {
@@ -176,5 +187,5 @@ export function sentOf({ masses, methane, decks }: Column, cover: number, burst 
       layers[at].clouds.push({ dull: gas === "ammonia", depth: share * depth, drop });
     }
   }
-  return sentBy(layers);
+  return sentBy(merged(layers));
 }

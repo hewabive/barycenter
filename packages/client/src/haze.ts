@@ -200,7 +200,7 @@ export function profileOf(layers: Layer[], ridges: Ridge[] = []): Profile {
   return { inner, outer, dense, tall, far, ice, fine };
 }
 
-export function shadeOf(profile: Profile, lamp: number): Shade {
+export function shadeOf(profile: Profile, lamp: number, least = 0): Shade {
   const { inner, outer, dense, tall } = profile;
   const radii = Float64Array.from(
     { length: HAZE_COLUMNS },
@@ -209,7 +209,7 @@ export function shadeOf(profile: Profile, lamp: number): Shade {
   const depth = new Float32Array(SHADE_COLUMNS * SHADE_ROWS).fill(SHADE_FLOOR);
   const opening = Math.max(0, dense.findIndex((seen) => seen > SEEN_LEAST) - 1);
   let deepest = 0;
-  for (let row = 0; row < SHADE_ROWS; row++) {
+  for (let row = 0; row < SHADE_ROWS && (row === 0 || deepest > least); row++) {
     const height = (SHADE_REACH * row) / (SHADE_ROWS - 1);
     for (let column = 0; column < SHADE_COLUMNS; column++) {
       const share = column / (SHADE_COLUMNS - 1);
