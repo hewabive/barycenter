@@ -404,40 +404,38 @@ test("a body is shown with the day its record gives at its age, the day its clim
   assert.ok(moved > 40, `${moved} turn otherwise than at birth`);
 });
 
-const heldOf = (seed: number, name: string) => {
-  const system = sketched(seed, { star: null, age: 5e7 * YEAR });
-  const record = recordFor(system, name);
-  assert.ok(record !== null, `seed ${seed}, ${name}`);
-  const held = record.legs.find(({ what }) => what === "held")?.from;
-  assert.ok(held !== undefined, `seed ${seed}, ${name} is held by its star`);
-  return { record, held, mass: system.bodies.find((body) => body.name === name)?.physics.mass };
-};
-
-const heldDaysOf = ({ record, held }: ReturnType<typeof heldOf>) =>
-  [held * (1 - 1e-9), held].map((time) => skyAt(record, time, YEAR).day);
-
-test("the day of a planet runs into the day its star holds it at, but for a heavy moon", () => {
+test("the day of a planet runs into the day its star holds it at, but for a heavy moon or a planet swallowed at that moment", () => {
   let joined = 0;
+  let early = 0;
   let heavy = 0;
   for (let seed = 1; seed <= 60; seed++) {
     const system = sketched(seed, { star: null, age: 5e7 * YEAR });
     for (const body of planets(system.bodies)) {
       const record = recordFor(system, body.name);
       const held = record?.legs.find(({ what }) => what === "held")?.from ?? 0;
-      if (record === null || held < 6e7 * YEAR || held > 12.5 * GIGAYEAR) {
+      if (record === null || !(held > 0) || held > 12.5 * GIGAYEAR) {
         continue;
       }
-      const [eve, then] = [held * (1 - 1e-9), held].map((time) => skyAt(record, time, YEAR).day);
+      const [eve, then] = [held * (1 - 1e-12), held].map((time) => skyAt(record, time, YEAR).day);
       const moons = system.bodies.filter(({ parent }) => parent === body.id);
       if (moons.some((moon) => moon.physics.mass > 0.1 * body.physics.mass)) {
         heavy += 1;
         continue;
       }
-      assert.ok(close(eve, then, 0.1), `seed ${seed}, ${body.name}: ${eve / DAY} ${then / DAY}`);
+      if (!close(eve, then, 0.1)) {
+        const after = sketched(seed, { star: null, age: held * (1 + 1e-3) });
+        assert.ok(
+          after.bodies.every(({ name }) => name !== body.name),
+          `seed ${seed}, ${body.name}, not swallowed at its hold: ${eve / DAY} ${then / DAY}`,
+        );
+        continue;
+      }
       joined += 1;
+      early += held < 5e7 * YEAR ? 1 : 0;
     }
   }
-  assert.ok(joined > 25 && heavy < 0.2 * joined, `${joined} ${heavy}`);
+  assert.ok(joined > 250 && heavy < 0.2 * joined, `${joined} ${heavy}`);
+  assert.ok(early > 100, `${early} held before 50 million years`);
 });
 
 test("no record holds a planet after its star has swallowed it", () => {
@@ -465,35 +463,6 @@ test("no record holds a planet after its star has swallowed it", () => {
     swallowed += falls.size;
   }
   assert.ok(swallowed > 0);
-});
-
-test("the day of a planet still growing slows toward the day its star holds it at", async (t) => {
-  const held = heldOf(60, "Talir");
-  await t.test(
-    "seed 60, Talir",
-    {
-      todo: "Talir of seed 60, read at 50 million years, keeps a day of 0.363 days to its hold at 0.093 million years, then 7.14: issue #203, star-tides.md",
-    },
-    () => {
-      const [eve, then] = heldDaysOf(held);
-      assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
-    },
-  );
-});
-
-test("the day of a planet of more than an Earth still growing slows toward the day its star holds it at", async (t) => {
-  const held = heldOf(104, "Mor");
-  assert.ok((held.mass ?? 0) > EARTH_MASS, `seed 104, Mor of ${held.mass}`);
-  await t.test(
-    "seed 104, Mor",
-    {
-      todo: "Mor of seed 104, 1.79 Earths still growing when read at 50 million years, keeps a day of 0.138 days to its hold at 73.26 million years, then 25.2: issue #203, star-tides.md",
-    },
-    () => {
-      const [eve, then] = heldDaysOf(held);
-      assert.ok(close(eve, then, 0.1), `${eve / DAY} ${then / DAY}`);
-    },
-  );
 });
 
 test("each step of a climate reads the day of its time", () => {

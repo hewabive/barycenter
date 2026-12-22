@@ -277,6 +277,20 @@ export function tiedReach(centre: number, years: number): number {
   return TIED_REACH * Real.cbrt(centre / SUN_MASS) * Real.pow(years / (10 * GIGAYEAR), 1 / 6);
 }
 
+function boundOf<Laid extends { done: number }>(
+  { orbit, mass }: { orbit: number; mass: number },
+  star: number,
+  prime: number,
+  layAs: (tied: boolean) => Laid,
+): Laid & { tied: boolean } {
+  const within = (years: number) => orbit < tiedReach(star, years) * heavyOf(mass);
+  const tied = within(prime);
+  const first = layAs(tied);
+  return tied && !within(Math.max(0, prime - first.done))
+    ? { ...layAs(false), tied: false }
+    : { ...first, tied };
+}
+
 export function wedgeOf(apart: number, left: number, right: number, centre: number): number {
   return Math.min(WEDGE_MOST, (apart / 2) * Real.cbrt((left + right) / (3 * centre)));
 }
@@ -489,7 +503,6 @@ export function* ladderOf(
   }
   rungs.push(...orbits);
   rungs.sort((left, right) => left - right);
-  const tiedWithin = tiedReach(star.mass, prime);
   const lightest = (apart: number, gap: number, reach: number, beside: number) =>
     3 * star.mass * Real.pow(gap / ((apart / 2) * reach), 3) - beside;
   const loosest = (apart: number, before: Seat, orbit: number, mass: number) =>
@@ -605,7 +618,6 @@ export function* ladderOf(
     const { orbit, mass } = fit;
     spread = orbit / rung;
     spreads.push({ rung, spread });
-    const tied = orbit < tiedWithin * heavyOf(mass);
     const wide = lone
       ? flung
       : mass >= GIANT_LEAST && !dwarf
@@ -616,8 +628,13 @@ export function* ladderOf(
     const easedIn = ({ most, eased }: Room, wished: number) =>
       wished <= most ? wished : Math.max(0, Math.min(wished, eased));
     const wished = Math.max(0, Math.min(room, wide));
-    const laid = easedIn(fit, wished * (tied ? TIED_LAID : 1));
-    const site = siteOf(zone, orbit, laid, tied, detail);
+    const seed = mixedOf(bodies, slots[index]);
+    const { tied, laid, site, lot, done } = boundOf(fit, star.mass, prime, (tied) => {
+      const laid = easedIn(fit, wished * (tied ? TIED_LAID : 1));
+      const site = siteOf(zone, orbit, laid, tied, detail);
+      const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false));
+      return { laid, site, lot, done: doneOf(zone, lot, orbit, ownOf(seed, DRAWS.haste).next()) };
+    });
     const inner = seats.at(-1);
     if (behind !== null && inner !== undefined) {
       const held = HOLD_ROOM * holdOf(mass / (star.mass + mass), laid) * orbit;
@@ -632,9 +649,6 @@ export function* ladderOf(
     const stretch = tied
       ? Math.max(laid, easedIn(roomBeyond(far, rung, orbit, mass, dwarf, roomy), wished))
       : laid;
-    const seed = mixedOf(bodies, slots[index]);
-    const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false));
-    const done = doneOf(zone, lot, orbit, ownOf(seed, DRAWS.haste).next());
     const placed: Placed = {
       kind: "ladder",
       orbit,
@@ -826,10 +840,13 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
 
 function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed {
   const { kind, orbit, mass, stretch, seed, born, gas, made, dwarf, own } = body;
-  const tied = orbit < tiedReach(zone.centre.mass, prime) * heavyOf(mass);
-  const laid = tied ? TIED_LAID * stretch : stretch;
-  const site = siteOf(zone, orbit, laid, tied, detail);
-  const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false, false, born, gas, made));
+  const { tied, laid, site, lot, done } = boundOf(body, zone.centre.mass, prime, (tied) => {
+    const laid = tied ? TIED_LAID * stretch : stretch;
+    const site = siteOf(zone, orbit, laid, tied, detail);
+    const lot = leftBy(lotOf(mass, site, ownOf(seed, DRAWS.lot), false, false, born, gas, made));
+    const grown = kind === "module" ? (born ?? orbit) : orbit;
+    return { laid, site, lot, done: doneOf(zone, lot, grown, ownOf(seed, DRAWS.haste).next()) };
+  });
   return {
     kind,
     orbit,
@@ -843,12 +860,7 @@ function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed
     site,
     pitch: 0,
     lot,
-    done: doneOf(
-      zone,
-      lot,
-      kind === "module" ? (born ?? orbit) : orbit,
-      ownOf(seed, DRAWS.haste).next(),
-    ),
+    done,
     seed,
     born,
     own,

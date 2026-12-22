@@ -10,7 +10,8 @@ Tests: `packages/nature/test/spin.test.ts`, `spin.sweep.ts`, `record.test.ts`, `
 ## Held moons and braked planets
 
 - A moon turns one face to its planet once its tide can have slowed it by the age read: that takes its first spin times the sixth power of its distance and its moment of inertia, 0.4 of its mass times its radius squared for a mix and less for layers, over three times G, the square of the mass of the planet, the fifth power of its own radius and its yield (Gladman and others 1996). With a first spin of ten hours (unchecked), the Moon, Phobos, Callisto and Charon are held within fifty million years and Himalia, Phoebe, Sycorax and Nereid never, as seen, while Iapetus, which is held, would take 8.5 billion years and Hyperion, which tumbles, 3. A moon so held has its day equal to its month, and its past has it turning with its first day until that time.
-- A star brakes a planet the same way when the planet is nearer to it than half an AU (unchecked) times the cube root of the mass of the star in Suns and the sixth root of the age over ten billion years, and a body of ten Earths or more at three tenths of that (unchecked). Its axis then stands upright on its orbit, and its past has it turning until that time with the day its momentum gives (above) and the lean drawn for it. Nearly one planet in three is braked, among them every world of a brown dwarf.
+- A star brakes a planet the same way when the planet is nearer to it than half an AU (unchecked) times the cube root of the mass of the star in Suns and the sixth root of the time it has been whole over ten billion years, and a body of ten Earths or more at three tenths of that (unchecked). Its axis then stands upright on its orbit, and its past has it turning until that time with the day its momentum gives (above) and the lean drawn for it. Nearly one planet in three is braked, among them every world of a brown dwarf.
+- That braking counts from when a planet is whole, as its last blow sets its day (derived here), so that day runs into the one it is held at (`record.test.ts`).
 
 ## Resonances of spin and orbit
 
@@ -29,4 +30,5 @@ Tests: `packages/nature/test/spin.test.ts`, `spin.sweep.ts`, `record.test.ts`, `
 
 ## Known wrong
 
+- A planet near its star would be held between the blows of its growth: an Earth at 0.05 AU of a Sun is braked in 10^4 years and grows in some 3 million (computed here). Here it turns free until whole, on warmer ground and with the winds of a short day.
 - Planets the module lays are braked rounder and so are seldom caught above 1:1, but at the same stretch they are also caught less often: from 0.02 to 0.08 less often than the lighter and faster planets [architecture](architecture.md) draws inside 300 days. Whether that is the chance of Makarov (2012) reading their size and year is not checked. The share of planets in 3:2 has no source: `spin.sweep.ts` holds only that some are made and fewer in 2:1.

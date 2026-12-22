@@ -1490,7 +1490,7 @@ function laid(world: number, plan: Plan): Laid {
       const steep = tilted.next() < 0.1;
       const tilt = steep ? between(tilted, 0.5, 1.75) : MAX_TILT * tilted.next();
       const sunk: { by: Sinking | null } = { by: null };
-      const still = tiedFrom(orbit, star.mass, mass);
+      const still = done + tiedFrom(orbit, star.mass, mass);
       const shares = still > READ_MOST ? null : sharesOf(lot.gas, lot.damp, lot.metal);
       const bodied = shares === null ? null : { mass, radius: radiusOf(mass, shares), ...shares };
       const flowing = bodied !== null && wrapped(bodied);
@@ -1552,7 +1552,8 @@ function laid(world: number, plan: Plan): Laid {
         drawn * (zone.centre.mass / zone.shine(time).mass);
       const year = (time: number) =>
         yearOf(wideAt(time, driftAt(time).orbit), zone.shine(time).mass);
-      const boundAt = (time: number, drawn: number) => drawn < tiedReach(star.mass, time) * heavy;
+      const boundAt = (time: number, drawn: number) =>
+        drawn < tiedReach(star.mass, Math.max(0, time - done)) * heavy;
       const heldFrom = (sinker: Sinker | null) => {
         if (sinker === null || zone.sun === null || still <= zone.dawn) {
           return still;
