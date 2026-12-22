@@ -18,7 +18,8 @@ import { smooth } from "./spans.ts";
 import { withinOf } from "./stars.ts";
 
 const SUN_PACE = 2.67e-6;
-const STARTS = { swift: 0.82, middle: 4.76, slow: 13.4, deviate: 1.645, least: 1e-6 };
+const STARTS = { swift: 0.82, middle: 4.76, slow: 13.4, deviate: 1.645 };
+const LUCK_LEAST = 1e-6;
 const LET_GO = { time: 13.5, power: -0.5, most: 15 };
 export const WALKED = [0.35, 0.4, 1.25, 1.35];
 const GRIP = { scale: 11, reach: 1.3, fleeing: 0.0506, power: 0.2177 };
@@ -56,11 +57,20 @@ interface Stand {
   core: number;
 }
 
+export interface Spread {
+  swift: number;
+  middle: number;
+  slow: number;
+  deviate: number;
+}
+
+export function drawnFrom({ swift, middle, slow, deviate }: Spread, luck: number): number {
+  const off = deviateOf(Math.max(LUCK_LEAST, Math.min(1 - LUCK_LEAST, luck))) / deviate;
+  return middle * Real.pow(off > 0 ? slow / middle : middle / swift, off);
+}
+
 export function startOf(luck: number): number {
-  const { swift, middle, slow, deviate, least } = STARTS;
-  const off = deviateOf(Math.max(least, Math.min(1 - least, luck))) / deviate;
-  const days = middle * Real.pow(off > 0 ? slow / middle : middle / swift, off);
-  return (2 * Math.PI) / (DAY * days);
+  return (2 * Math.PI) / (DAY * drawnFrom(STARTS, luck));
 }
 
 export function letGoOf(luck: number): number {

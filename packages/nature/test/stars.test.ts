@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bulgeOf, flatOf } from "../src/interior.ts";
+import { dwarfTurn, starAt } from "../src/kindling.ts";
 import { lifeIn, settledIn, spanIn, wholeIn } from "../src/metals.ts";
 import {
   DAY,
@@ -9,6 +10,7 @@ import {
   type Gain,
   GIGAYEAR,
   GRAVITY,
+  JUPITER_MASS,
   lifeOf,
   SUN_MASS,
   SUN_RADIUS,
@@ -17,6 +19,7 @@ import {
   starHeat,
   starStages,
   starTurn,
+  YEAR,
 } from "../src/physics.ts";
 import { withinOf } from "../src/stars.ts";
 import { STAR_TRACKS } from "../src/tracks.ts";
@@ -286,6 +289,44 @@ test("a giant cooler than 5000 K turns at under 10 km/s, as all but one in fifty
         assert.ok(speed < 1e4, `${suns} at ${part}: ${speed}`);
       }
     }
+  }
+});
+
+test("no brown dwarf turns faster than holds it together, at any mass, age, luck or gain", () => {
+  for (const jupiters of [13, 20, 40, 60, 78]) {
+    for (let step = 0; step <= 40; step++) {
+      const age = 1e5 * YEAR * 10 ** (step / 8);
+      for (const luck of [0, 0.01, 0.1, 0.5, 0.9, 1]) {
+        const { mass, radius, day } = starAt(jupiters * JUPITER_MASS, age, 0.5, luck);
+        const gains = [{ at: 0.5 * age, spin: GREAT }];
+        const swift = dwarfTurn(mass, age, 0.5, luck, gains);
+        const limit = (2 * Math.PI) / fastestOf(mass, radius);
+        const label = `${jupiters} at ${age / YEAR}, ${luck}: ${day / DAY}`;
+        assert.ok(day >= limit * (1 - 1e-9) && near(swift, limit, 1e-9), label);
+      }
+    }
+  }
+});
+
+test("brown dwarfs turn as those of 4 and 8 million years and those of the field do", () => {
+  const measured: [million: number, days: [number, number, number], apart: number][] = [
+    [4, [0.24, 0.79, 2.8], 1.7],
+    [8, [0.37, 1.1, 1.8], 3],
+  ];
+  const dayAt = (jupiters: number, age: number, luck: number) =>
+    starAt(jupiters * JUPITER_MASS, age, 0.5, luck).day / DAY;
+  for (const [million, days, apart] of measured) {
+    const all = Array.from({ length: 560 }, (_, k) =>
+      dayAt(21 + 2 * (k % 28), million * 1e6 * YEAR, (Math.floor(k / 28) + 0.5) / 20),
+    ).sort((left, right) => left - right);
+    for (const [index, own] of [all[56], all[280], all[504]].entries()) {
+      const label = `${index} at ${million}: ${own} for ${days[index]}`;
+      assert.ok(between(own / days[index], 1 / apart, apart), label);
+    }
+  }
+  for (const jupiters of [13, 20, 40, 60]) {
+    assert.ok(between(dayAt(jupiters, GIGAYEAR, 0.5), 0.1, 0.16), `${jupiters}`);
+    assert.ok(dayAt(jupiters, GIGAYEAR, 0.9) < 0.42, `${jupiters}`);
   }
 });
 

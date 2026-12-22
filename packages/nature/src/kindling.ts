@@ -1,25 +1,30 @@
+import { drawnFrom } from "./braking.ts";
 import { crossingShare } from "./disks.ts";
 import { DARK, hardOf, ionizingOf, joined, shiningGlare, turnOf, windOf } from "./glare.ts";
 import { radiusOf } from "./interior.ts";
 import { lifeIn, stagesIn } from "./metals.ts";
 import {
+  DAY,
   envelopeOf,
+  fastestOf,
+  type Gain,
   glowOf,
-  HOUR,
   innerHeat,
   type Life,
   lifeOf,
   STAR_LEAST,
+  SUN_MASS,
   starDawn,
   starGlow,
   starHeat,
   starRadius,
   starTurn,
+  YEAR,
   youngRadius,
 } from "./physics.ts";
 import type { Random } from "./random.ts";
+import * as Real from "./real.ts";
 import type { Shine } from "./record.ts";
-import { amid } from "./spans.ts";
 import type { Physics, Ultraviolet } from "./types.ts";
 import { fallFarOf, farShareOf, lymanOf } from "./winds.ts";
 
@@ -34,17 +39,45 @@ export interface Star {
   luck: number;
 }
 
+const GAS_ALONE = { iron: 0, rock: 0, ice: 0, gas: 1, lost: 0 };
+const DWARF_SLOPE = 35;
+const DWARF_YOUNG = { swift: 0.55, middle: 1, slow: 2.36, deviate: 0.6745 };
+const DWARF_OLD = { swift: 0.1, middle: 0.125, slow: 0.194, deviate: 0.6745 };
+const DWARF_SEEN = 1e6 * YEAR;
+const DWARF_TURNING = 0.205;
+
+function dwarfRadius(mass: number, age: number, vigor: number): number {
+  const sized = radiusOf(mass, GAS_ALONE, innerHeat(mass, age, vigor));
+  return Math.max(sized, youngRadius(mass, age));
+}
+
+export function dwarfTurn(
+  mass: number,
+  age: number,
+  vigor: number,
+  luck: number,
+  gains: Gain[] = [],
+): number {
+  const radius = dwarfRadius(mass, age, vigor);
+  const narrowed = radius / dwarfRadius(mass, DWARF_SEEN, vigor);
+  const young = ((DWARF_SLOPE * mass) / SUN_MASS) * drawnFrom(DWARF_YOUNG, luck);
+  const kept = young * Real.pow(narrowed, 2);
+  const own = (2 * Math.PI) / (DAY * Math.max(kept, drawnFrom(DWARF_OLD, luck)));
+  const taken = gains.reduce((sum, { at, spin }) => sum + (at <= age ? spin : 0), 0);
+  const turning = own + taken / (DWARF_TURNING * mass * Real.pow(radius, 2));
+  return (2 * Math.PI) / Math.min(turning, fastestOf(mass, radius));
+}
+
 export function starAt(mass: number, age: number, vigor: number, luck: number): Physics {
-  const shares = { iron: 0, rock: 0, ice: 0, gas: 1, lost: 0 };
   const rest = { life: 0, vigor, age, orbit: 0, stretch: 0, year: 0, disks: [] };
   if (mass < STAR_LEAST) {
     const inner = innerHeat(mass, age, vigor);
-    const radius = Math.max(radiusOf(mass, shares, inner), youngRadius(mass, age));
+    const radius = dwarfRadius(mass, age, vigor);
     const climate = envelopeOf(mass, 0, 1, inner);
     return {
       mass,
       radius,
-      ...shares,
+      ...GAS_ALONE,
       heat: climate.heat,
       coldest: climate.heat,
       hottest: climate.heat,
@@ -53,7 +86,7 @@ export function starAt(mass: number, age: number, vigor: number, luck: number): 
       air: 0,
       gases: climate.gases,
       ...rest,
-      day: HOUR * amid(2, 10, luck),
+      day: dwarfTurn(mass, age, vigor, luck),
     };
   }
   const life = lifeOf(mass, age);

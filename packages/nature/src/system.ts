@@ -47,6 +47,7 @@ import {
 } from "./infall.ts";
 import { bulgeOf, bulgingOf, quickestOf, radiusOf, turningOf, wrapped } from "./interior.ts";
 import {
+  dwarfTurn,
   glowsOf,
   type Lit,
   marksOf,
@@ -2978,6 +2979,11 @@ function laid(world: number, plan: Plan): Laid {
         continue;
       }
       const born = star.physics.mass;
+      if (born < STAR_LEAST) {
+        const day = dwarfTurn(born, moment, star.vigor, star.luck, gains);
+        draft.physics = { ...physics, day };
+        continue;
+      }
       const phase = careers.get(star)?.phase(moment) ?? null;
       const end = freed.get(star);
       const day =
