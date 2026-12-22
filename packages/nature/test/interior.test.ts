@@ -326,7 +326,7 @@ test("brown dwarfs and giants are as wide as cooling models make them", async (t
     await t.test(
       `a Jupiter of ${row[1]} K`,
       {
-        todo: "a Jupiter of 1 to 4 million years comes out 5 to 7 percent wider than in Marley and others (2021): issue #YOUNG, gas-bodies.md",
+        todo: "a Jupiter of 1 to 4 million years comes out 5 to 7 percent wider than in Marley and others (2021): issue #566, gas-bodies.md",
       },
       () => held(row),
     );
