@@ -1,6 +1,6 @@
 # Evidence for `../air-escape.md`
 
-Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. Planets are lone, laid by `probeOf`, held to their star (tidally locked), with the seed of the gate ("kept": not run again here). What they hold now: `measured` in the [gate sheet](../../generated/gate.md).
+Read when judging or re-fitting a rule: what was compared, the result, values not taken and why. Planets are lone, laid by `probeOf`, held to their star, with the seed of the gate ("kept": not run again here). What they hold now: `measured` in the [gate sheet](../../generated/gate.md).
 
 ## E1 How fast the air of an Earth goes (A1, A2)
 
@@ -9,7 +9,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - By the rule an Earth of nitrogen loses none up to 110 times and 8.7·10⁸ g/s at 1000, and one of carbon dioxide none up to 715 (computed here).
 - A Mars of carbon dioxide loses under 0.9 mbar in a million years at 12.7 times, 11 at 13.3, 50 at 14.7, 113 at 20 and 273 at 33 (Tian and others 2009, read off Figure 4; their text rounds that at 20 to 86), and at 10 its air is bound; by the rule 11, 14, 21, 46 and 110. Their six runs from 14.7 times on lie within 3 percent of a line from 10.5 (computed here).
 - Heavier: without lines of atoms air of carbon dioxide on 5.9, 7.5 and 10 Earths loses 10⁹ atoms of carbon a second from a square centimeter at 156, 229 and 513 times (Tian 2009, read off Figure 6), yet too little up to 1000 to be gone in a billion years; by the rule it flows from 1800, 2040 and 2370. Seven runs of ten Earths from 700 times on lie within 5 percent of a line from 570, a nineteenth as steep as the rule's (computed here).
-- Lighter: a Titan loses 1.4·10²⁸ atoms of nitrogen a second at 100 times and 4.6·10²⁹ at 400 (Erkaev and others 2020, Table 1), by the rule 9.2·10²⁸ and 4.9·10²⁹: it flows from 31 times on, theirs by the line through both from 91 (computed here).
+- Lighter: a Titan loses 1.4·10²⁸ atoms of nitrogen a second at 100 times and 4.6·10²⁹ at 400 (Erkaev and others 2020, Table 1), by the rule 1.6·10²⁸ and 4.2·10²⁹: it flows from 88 times on, theirs by the line through both from 91. At its own density it would flow from 61, and Mercury from 1.17 times the light of A2 (computed here).
 
 ## E2 Planets of red dwarfs (A2, A4)
 
@@ -32,7 +32,7 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 ## E4 Earth, Venus and Mars (A1 to A3)
 
 - An Earth without life keeps its nitrogen, and Venuses of 0.97 to 12.2 oceans theirs beside much carbon dioxide, as their air holds more than a tenth of carbon dioxide once their magma oceans have frozen: rows "Earth lifeless" and "free 0.97 oceans" to "free 12.2 oceans" of the gate sheet.
-- A Mars with 0.07 oceans, which gathers 5 bar of carbon dioxide (derived here), holds 0.45, 4.4 and 6.6 mbar of it at detail 1, 2 and 4 and 7.2 at 16, all in its ground, row "Mars 0.07 oceans" of the gate sheet, where Mars holds 6 mbar in its air, as light takes its first air and what its rock gives off (computed here).
+- A Mars with 0.07 oceans, which gathers 5 bar of carbon dioxide (derived here), holds 0.45, 4.4 and 6.6 mbar of it at detail 1, 2 and 4 and 7.2 at 16, all in its ground, row "Mars 0.07 oceans" of the gate sheet, where Mars holds 6 mbar in its air, as light takes its first air and wind most of what its rock gives off (computed here).
 - Atoms knocked out by ions of the wind or made hot by light took 212 and 23 of the 238 mbar of nitrogen Mars held 3.8 billion years ago in one track of Hu and Thomas (2022); A5 and A6 take far less from bodies like Mars (E6, E7).
 
 ## E5 Steam that rains out (A4)
@@ -52,8 +52,8 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - Mars loses 4.4·10^25 oxygen atoms a second now by A6 and 8.8·10^23 of carbon, where Hu and others (2015, equation 2) take 7.9·10^23 for carbon now. Since 3.8 billion years A6 takes 4.9 mbar of carbon dioxide by its carbon under the Sun of middle luck, where Hu and others give 3.4, 8.2 and 24 for growth to the first, second and third power of the light (computed here).
 - Over 4 billion years A6 would take 107 mbar of oxygen (computed here; none, as the air of a Mars holds no free oxygen), where Lillis and others (2017, Table 4) give 114 growing straight and 2250 by their fit, and Jakosky and others (2018, Table 2) 68, 227 and 460 mbar as carbon dioxide at the rate of now and two scalings.
 - Gronoff and others (2020, Table 3) list 3.8·10^25 a second from Venus by light, its species not given; A6 takes none there, as Cravens and others (2017) find the recombination under the escape energy of oxygen.
-- The Mars of the solar card, run R0, gathers 3444 mbar of carbon dioxide: its magma ocean frees 98 percent and A1 takes it, both by 24 million years, none lies as carbonate, and its mantle keeps 60. From 3.8 billion years ago it gives off 14, and wind and hot atoms take most: its ground holds 0.28, 0.73 and 1.65 mbar at detail 1, 2 and 4 and 2.3 at 16, under no air to read (computed here).
+- The Mars of the solar card, run R0, gathers 3444 mbar of carbon dioxide: its magma ocean frees 98 percent and A1 takes it, both by 24 million years, none lies as carbonate, and its mantle keeps 60. From 3.8 billion years ago it gives off 14, and wind and hot atoms take most: its ground holds 0.28, 0.73 and 1.65 mbar at detail 1, 2 and 4 and 2.3 at 16 (computed here).
 - Under the slow Sun of R3 and R5 the light sinks under the start sooner, and 9.9 to 11.1 mbar stay, 0.014 to 0.024 of them as air at 210 K; the other six runs end with no air at 217 K at detail 1, 2 and 4 (computed here).
 - Air thinner than takes in the light (A3) still falls by e each 1500 years on Mars by A5 alone (computed here). It errs slow: light ionizes carbon dioxide within 6.5 to 19 days at the Earth, and what stops a hot atom is 40 times wider than what takes in the light (Cravens and others 2017, Table 1). Ten times σ either way moves the air of run R3 by under a fifth, but halves it at detail 2, and leaves R0 none (computed here).
 - Odert and others (2018) leave a rest of the first air of a Mars under a slow Sun, which the rates of Tian and others (2009) take by 400 million years (Scherf and Lammer 2021, sections 6 and 9).
-- Published since 3.8 billion years: 48 to 120 given off and 141 to 418 lost, 54 free now, 40 of it in the regolith (Hu and others 2015); 53.6 free now, about 48 in the regolith (Manning and others 2006). What the card's Mars gives off is short, by 35 to 107, so it keeps too little though its loss is short too.
+- Published since 3.8 billion years: 48 to 120 given off and 141 to 418 lost, 54 free now, 40 of it in the regolith (Hu and others 2015); 53.6 free now, about 48 in the regolith (Manning and others 2006). What the card's Mars gives off is short, by 35 to 107, so it keeps too little.

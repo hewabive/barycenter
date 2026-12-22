@@ -276,6 +276,7 @@ const XUV_STEPS = 8;
 export const XUV_SHARE = 0.1;
 const SHORE = 0.0215;
 const SHORE_POWER = 4;
+const SHORE_SLOW_POWER = 2.4;
 const SHORE_COOLED = 5.5;
 const SHORE_COOLED_POWER = 0.6;
 const WORN_ESCAPE = 5.03e3;
@@ -1616,7 +1617,8 @@ export function shoreOf(mass: number, radius: number, cooled: number): number {
   const edge = speed < earth ? slow : fast;
   const part = Math.max(0, Real.log(speed / edge) / Real.log(earth / edge));
   const cooling = 1 + SHORE_COOLED * Real.pow(cooled, SHORE_COOLED_POWER);
-  return SHORE * Real.pow(speed / WORN_ESCAPE, SHORE_POWER) * Real.pow(cooling, part);
+  const power = speed < WORN_ESCAPE ? SHORE_SLOW_POWER : SHORE_POWER;
+  return SHORE * Real.pow(speed / WORN_ESCAPE, power) * Real.pow(cooling, part);
 }
 
 export function liftable(mass: number, radius: number, dose: number): number {

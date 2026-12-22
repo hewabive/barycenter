@@ -13,6 +13,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
+  GRAVITY,
   hubOf,
   positionOf,
   STAR_LEAST,
@@ -623,12 +624,29 @@ function marsLost(times: number): number {
   return (1000 * lostAt(times, 1.524, mass, radius, 1) * columnOf(mass, radius)) / mass / EARTH_AIR;
 }
 
-test("a Mars loses carbon dioxide at twenty times the hard light of now and none at ten, and a Titan nitrogen at four hundred, as published", () => {
+test("a Mars loses carbon dioxide at twenty times the hard light of now and none at ten, and a Titan nitrogen at a hundred and four hundred, as published", () => {
   assert.ok(marsLost(20) > 86 / 2 && marsLost(20) < 86 * 2, `${marsLost(20)} mbar`);
   assert.equal(marsLost(10), 0);
-  const titan = lostAt(400, 9.58, 0.02253 * EARTH_MASS, 0.4041 * EARTH_RADIUS, 0);
-  const atoms = titan / (14 * DALTON) / LOST_SPAN;
-  assert.ok(atoms > 4.6e29 / 2 && atoms < 4.6e29 * 2, `Titan loses ${atoms} atoms a second`);
+  const published: [times: number, atoms: number][] = [
+    [100, 1.4e28],
+    [400, 4.6e29],
+  ];
+  for (const [times, atoms] of published) {
+    const titan = lostAt(times, 9.58, 0.02253 * EARTH_MASS, 0.4041 * EARTH_RADIUS, 0);
+    const ratio = titan / (14 * DALTON) / LOST_SPAN / atoms;
+    assert.ok(ratio > 0.5 && ratio < 2, `${ratio} of the nitrogen of a Titan at ${times} times`);
+  }
+});
+
+test("the light at which air starts to flow makes no jump at the escape speed of Mars, whatever the density", () => {
+  for (const density of [1900, 3930, 5430]) {
+    const startAt = (speed: number) => {
+      const radius = speed / Math.sqrt((8 / 3) * Math.PI * GRAVITY * density);
+      return shoreOf((4 / 3) * Math.PI * density * radius ** 3, radius, 1);
+    };
+    const jump = startAt(5030 * 1.0001) / startAt(5030 * 0.9999);
+    assert.ok(jump > 1 && jump < 1.001, `${jump} at ${density} kg/m³`);
+  }
 });
 
 test("a Mars loses within twice of the carbon dioxide drawn at six lights of 14.7 to 33 times that of now", {
