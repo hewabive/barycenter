@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { glareAt, glareOf, xrayShare } from "../src/glare.ts";
+import { activeRossby, glareAt, glareOf, xrayShare } from "../src/glare.ts";
 import { metalTrack } from "../src/metals.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -8,11 +8,13 @@ import {
   GIGAYEAR,
   lifeOf,
   SUN_GLOW,
+  SUN_HEAT,
   SUN_MASS,
   SUN_RADIUS,
   spunDown,
   starStages,
   starTurn,
+  turnover,
   YEAR,
 } from "../src/physics.ts";
 import { sketched } from "./systems.ts";
@@ -24,8 +26,10 @@ const sun = (age: number) => glareAt(SUN_MASS, age * GIGAYEAR, 0.5, null);
 
 test("the X-rays of a star are saturated up to a Rossby number and fall from there", () => {
   assert.equal(xrayShare(0.05), 10 ** -3.13);
-  assert.equal(xrayShare(0.16), 10 ** -3.13);
-  assert.ok(within(xrayShare(1.6), 10 ** -5.83, 1.01));
+  const last = (0.13 * 14.45 * DAY) / turnover(SUN_HEAT);
+  assert.ok(within(last, 0.146, 1.01), `${last} on the turnover of the day`);
+  assert.equal(xrayShare(last * (1 - 1e-9)), 10 ** -3.13);
+  assert.ok(within(xrayShare(10 * last), 10 ** -5.83, 1 + 1e-9));
   const now = sun(4.57);
   const ergs = now.xray * 1e7;
   assert.ok(ergs > 1e27 && ergs < 5e27, `the Sun sends ${ergs} erg/s of X-rays`);
@@ -54,13 +58,98 @@ test("a young star sends 10^-0.43 as many X-rays while its disk feeds it, as Pre
   }
 });
 
-test("the hard light of a Sun follows the suns in time of Ribas and others (2005)", () => {
-  for (const age of [0.1, 0.3, 0.65, 1, 1.6, 2.5, 4.57]) {
-    const flux = (sun(age).hard / AU) * 1e3;
-    const ribas = 29.7 * age ** -1.23;
-    assert.ok(within(flux, ribas, 1.5), `${flux} erg/cm²/s at ${age} billion years`);
+const SUNS_IN_TIME: [string, number, number, number, number][] = [
+  ["EK Draconis", 1.06, 2.68, 0.1, 0.9],
+  ["Pi1 Ursae Majoris", 1.03, 4.9, 0.3, 0.902],
+  ["Chi1 Orionis", 1.01, 5.24, 0.3, 0.902],
+  ["Kappa1 Ceti", 1.02, 9.21, 0.65, 0.91],
+  ["Beta Comae", 1.1, 12, 1.6, 0.925],
+  ["the Sun", 1, 25.4, 4.6, 1],
+  ["Beta Hydri", 1.1, 28, 6.7, 1.1],
+];
+const ribasAt = (age: number) => 29.7 * age ** -1.23;
+const sentTo = (hard: number) => (hard / AU) * 1e3;
+const middle = (values: number[]) =>
+  [...values].sort((left, right) => left - right)[values.length >> 1];
+
+test("each of the suns in time sends, turning in its own day, the hard light Ribas and others (2005) fit to them", () => {
+  const ratios = SUNS_IN_TIME.map(([name, suns, days, age, wide]) => {
+    const mass = suns * SUN_MASS;
+    const { hard } = glareAt(mass, age * GIGAYEAR, 0.5, days * DAY);
+    const scaled = ((wide * SUN_RADIUS) / lifeOf(mass, age * GIGAYEAR).radius) ** 2;
+    const ratio = (sentTo(hard) * scaled) / ribasAt(age);
+    assert.ok(within(ratio, 1, 2), `${name}: ${ratio}`);
+    return ratio;
+  });
+  const mean = Math.exp(ratios.reduce((sum, ratio) => sum + Math.log(ratio), 0) / ratios.length);
+  assert.ok(within(mean, 1, 1.5), `${mean} on the mean`);
+});
+
+test("the middle Sun sends the hard light of Ribas and others (2005) from 300 million years on", () => {
+  for (const age of [0.3, 0.65, 1, 1.6, 2.5, 4.57]) {
+    const flux = sentTo(sun(age).hard);
+    assert.ok(within(flux, ribasAt(age), 1.5), `${flux} erg/cm²/s at ${age} billion years`);
   }
   assert.ok(within(sun(0.02).xray / lifeOf(SUN_MASS, 0.02 * GIGAYEAR).glow, 10 ** -3.13, 1.001));
+});
+
+test("EK Draconis, turning in 2.68 days at 100 million years where Suns of the Pleiades take 4, sends more than the middle Sun and less than a fast one", () => {
+  const [slower, faster] = [0.5, 0.05].map((luck) =>
+    sentTo(glareAt(SUN_MASS, 0.1 * GIGAYEAR, luck, null).hard),
+  );
+  const [, suns, days] = SUNS_IN_TIME[0];
+  const own = sentTo(glareAt(suns * SUN_MASS, 0.1 * GIGAYEAR, 0.5, days * DAY).hard);
+  for (const flux of [own, ribasAt(0.1)]) {
+    assert.ok(slower < flux && flux < faster, `${flux} between ${slower} and ${faster}`);
+  }
+});
+
+const DONAHUE: [string, number, number, number, number][] = [
+  ["HD 201092", 0.64, 4073, 37.84, -5.58],
+  ["HD 131156 B", 0.67, 4158, 11.94, -4.54],
+  ["HD 201091", 0.72, 4298, 35.37, -5.39],
+  ["HD 190007", 0.8, 4642, 28.95, -5.11],
+  ["HD 16160", 0.84, 4785, 48, -5.76],
+  ["HD 115404", 0.86, 4852, 18.47, -5.08],
+  ["HD 155886", 0.86, 4856, 20.69, -5.02],
+  ["HD 160346", 0.86, 4862, 36.4, -5.59],
+  ["HD 4628", 0.88, 4954, 38.5, -6.11],
+  ["HD 22049", 0.88, 4937, 11.68, -4.8],
+  ["HD 166620", 0.89, 4958, 42.4, -6.18],
+  ["HD 17925", 0.91, 5037, 6.76, -4.12],
+  ["HD 10476", 0.92, 5098, 35.2, -6.44],
+  ["HD 149661", 0.93, 5116, 21.07, -5.08],
+  ["HD 131156 A", 0.96, 5248, 6.31, -4.41],
+  ["HD 152391", 0.97, 5266, 11.43, -4.4],
+  ["HD 101501", 0.99, 5347, 16.68, -5.15],
+  ["Sun", 1, 5780, 26.09, -6.24],
+  ["HD 26913", 1, 5397, 7.15, -4.63],
+  ["HD 155885", 1, 5391, 21.11, -5.04],
+  ["HD 82885", 1.04, 5497, 18.6, -5.01],
+  ["HD 1835", 1.1, 5687, 7.78, -4.43],
+  ["HD 39587", 1.12, 5739, 5.36, -4.53],
+  ["HD 206860", 1.13, 5775, 4.86, -4.39],
+  ["HD 78366", 1.14, 5827, 9.67, -4.72],
+  ["HD 190406", 1.14, 5825, 13.94, -5.68],
+  ["HD 114710", 1.17, 5905, 12.35, -5.66],
+  ["HD 106516", 1.18, 5945, 6.91, -5.82],
+  ["HD 35296", 1.22, 6060, 3.56, -4.39],
+  ["HD 141004", 1.24, 6131, 25.8, -6.2],
+];
+
+test("the middle star of each span of mass sends the X-rays its day gives, in the unbiased sample of Wright and others (2011)", () => {
+  const gaps = DONAHUE.map(([, suns, heat, days, share]) => {
+    const rossby = activeRossby(suns * SUN_MASS, heat, days * DAY);
+    return { suns, gap: Math.log10(xrayShare(rossby)) - share };
+  });
+  for (const [least, most] of [
+    [0.6, 0.9],
+    [0.9, 1.25],
+  ]) {
+    const own = gaps.filter(({ suns }) => suns >= least && suns < most).map(({ gap }) => gap);
+    assert.ok(own.length > 9, `${own.length} stars`);
+    assert.ok(Math.abs(middle(own)) < Math.log10(1.5), `${least} to ${most}: ${middle(own)}`);
+  }
 });
 
 test("a red dwarf stirred all through stays fast and saturated until it spins down as Pass and others (2024) find", () => {

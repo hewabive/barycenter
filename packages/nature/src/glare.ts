@@ -8,6 +8,7 @@ import {
   planckShare,
   STAR_LEAST,
   SUN_GLOW,
+  SUN_HEAT,
   SUN_MASS,
   SUN_RADIUS,
   sentAfter,
@@ -22,7 +23,8 @@ import type { Ultraviolet } from "./types.ts";
 
 export type { Ultraviolet };
 
-const XRAY = [Real.pow(10, -3.13), 0.16, 2.7];
+const SUN_TURNS = 14.45;
+const XRAY = [Real.pow(10, -3.13), (0.13 * SUN_TURNS * DAY) / turnover(SUN_HEAT), 2.7];
 const XRAY_SETTLING = 1e-7;
 const ACCRETING = Real.pow(10, -0.43);
 const STIRRED_TURNS = [2.33, 1.5, 0.31, 0.5];
