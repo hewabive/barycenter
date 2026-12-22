@@ -78,6 +78,7 @@ import {
   oxideOf,
   type Weathering,
 } from "./life.ts";
+import { settlingOf } from "./limestone.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
@@ -1374,10 +1375,12 @@ export function shaped(
     const lasting = (amount: number) => {
       const climate = climateFor(pressed(aloftOf(free(amount), partition)));
       const sinks = sinksAt(climate);
-      weathered =
+      const drawn =
         sinks === null
           ? { land: 0, sea: 0 }
           : weatheredOf(sinks, partialOf(climate, DIOXIDE), climate.heat);
+      const settling = settlingOf(free(amount), pooled);
+      weathered = { land: drawn.land * settling, sea: drawn.sea * settling };
       const inorganic = lastingOf(weathered, carried, lidded);
       return buryingAt === null ? inorganic : inorganic + layingOf(amount);
     };

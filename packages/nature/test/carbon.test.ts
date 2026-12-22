@@ -28,6 +28,7 @@ import {
 import { BANDS } from "../src/grid.ts";
 import { sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
+import { settlingOf } from "../src/limestone.ts";
 import {
   ADSORBED_POWER,
   EARTH_FACE,
@@ -90,6 +91,14 @@ test("weathering runs into the supply of fresh rock", () => {
   assert.ok(hot <= lid.supply && hot > 0.9 * lid.supply, `${hot / lid.supply}`);
   const plates = sinksOf(earthly(), EARTH_SEA, EARTH_MELT, FACE, false);
   assert.ok(between(plates.supply / TERA, 9000, 9300), `${plates.supply / TERA} Tmol a year`);
+});
+
+test("no rock takes the carbon a sea keeps at rest with limestone", () => {
+  const kept = 4.6e-5 * EARTH_OCEAN;
+  assert.equal(settlingOf(0.99 * kept, EARTH_OCEAN), 0);
+  assert.ok(between(settlingOf(1.5 * kept, EARTH_OCEAN), 0.45, 0.55));
+  assert.equal(settlingOf(2.5e18, EARTH_OCEAN), 1, "the Earth's sea");
+  assert.equal(settlingOf(1, 0), 1, "land without a sea");
 });
 
 test("the sea holds about fifty parts of the carbon at the Earth's air for each the air holds", () => {
