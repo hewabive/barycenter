@@ -3475,6 +3475,7 @@ void main() {
 `;
 
 export const BLAZE_ROOM = 4;
+const COVER_WAYS = 32;
 const IRIS_LEAN = 0.2;
 const IRIS_SOFT = 0.05;
 const FAN_WIDTH = IRIS_FAN / Math.sqrt(6);
@@ -3543,6 +3544,8 @@ uniform vec2 scatter;
 uniform float grain;
 uniform vec4 blazes[${BLAZE_ROOM}];
 uniform vec3 blazeTints[${BLAZE_ROOM}];
+uniform vec4 covers[${BLAZE_ROOM}];
+uniform float bared[${BLAZE_ROOM}];
 varying vec2 vAt;
 ${SOUND}
 
@@ -3550,6 +3553,31 @@ const vec2 IRIS_SIDES[${BLADES / 2}] = vec2[](${IRIS_SIDES.join(", ")});
 
 vec3 curved(vec3 light) {
   return 1.0 - exp(-light);
+}
+
+float openRound(vec3 from, vec3 cover, vec3 star, float ball, float hidden) {
+  float gap = length(from);
+  vec3 outward = gap > 1e-9 ? from / gap : normalize(cross(star, vec3(0.0, 1.0, 0.0)));
+  vec2 heart = vec2(dot(cover, outward) - gap, dot(cover, cross(star, outward)));
+  bool past = gap > ball;
+  float wide = past ? asin(ball / gap) : 3.1415927;
+  float sum = 0.0;
+  for (int at = 0; at < ${COVER_WAYS}; at++) {
+    float turn = 3.1415927 * ((float(at) + 0.5) / ${real(COVER_WAYS)} - 0.5);
+    float angle = past ? wide * sin(turn) : 2.0 * turn;
+    float weight = past ? 0.5 * wide * cos(turn) : 1.0;
+    vec2 way = vec2(-cos(angle), sin(angle));
+    float middle = -gap * way.x;
+    float chord = sqrt(max(ball * ball - gap * gap + middle * middle, 0.0));
+    float first = max(middle - chord, grain);
+    float last = max(middle + chord, first);
+    float nearest = dot(heart, way);
+    float shade = sqrt(max(hidden * hidden - dot(heart, heart) + nearest * nearest, 0.0));
+    float shut = clamp(nearest - shade, first, last);
+    float opened = clamp(nearest + shade, shut, last);
+    sum += weight * log(last * shut / (first * opened));
+  }
+  return sum * ${real(2 / COVER_WAYS)};
 }
 
 void main() {
@@ -3564,9 +3592,13 @@ void main() {
       vec3 apart = ray - blaze.xyz;
       float off = dot(apart, apart);
       float disc = blaze.w * blaze.w;
+      vec4 cover = covers[index];
       float past = max(off - disc, 2.0 * blaze.w * grain + grain * grain);
       float share = disc / past;
-      light += blazeTints[index] * (scatter.y / disc) * (share > 1e-3 ? log(1.0 + share) : share);
+      float near = cover.w > 0.0
+        ? openRound(apart, cover.xyz - blaze.xyz, blaze.xyz, blaze.w, cover.w) / bared[index]
+        : (share > 1e-3 ? log(1.0 + share) : share);
+      light += blazeTints[index] * (scatter.y / disc) * near;
       if (blaze.z < 0.0 && flared > 0.0) {
         vec2 from = plate + blaze.xy / blaze.z;
         float least = 0.5 * disc + 0.5 * grain * grain;
