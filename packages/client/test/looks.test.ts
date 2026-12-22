@@ -41,6 +41,7 @@ import {
   ICE_JITTER,
   layersOf,
   livelyOf,
+  mirrorOf,
   type Rim,
   type Rime,
   recipeOf,
@@ -488,6 +489,12 @@ test("dry ground is red by its rust and not by its air, and a living land keeps 
   assert.ok(redness(thick, 4) < 2, `${redness(thick, 4)}`);
   const earth = named("Earth");
   assert.deepEqual(skinOf(earth, [0]).palette, skinOf(without(earth), [0]).palette);
+});
+
+test("the glint of a star is as wide as its waves and its disc together", () => {
+  const half = (wide: number) => (Math.acos(0.5 ** (1 / mirrorOf(wide))) * 180) / Math.PI;
+  assert.ok(Math.abs(half(0.00465) - 10.6) < 0.1, `${half(0.00465)} from the Earth`);
+  assert.ok(Math.abs(half(0.35) - 22.5) < 1, `${half(0.35)} under a star 40 degrees wide`);
 });
 
 test("the glow of ground falls with its heat as the light of a black body does", () => {

@@ -202,6 +202,11 @@ const LAVA_SPAN = 2;
 const MUSH_SPAN = 0.35;
 const MUSH_PATCH = 0.25;
 const LAVA_SHADE = 0.35;
+const MOTLEY_FROM = [2300, 2500];
+const MOTLEY_DEPTH = 0.6;
+const MOTLEY_EDGE = [-0.45, 0.5];
+const SEA_GLINT = 0.3;
+const LAVA_GLINT = 0.55;
 const DAY_EDGE = [-0.15, 0.25];
 const FOG_LIGHT = 0.95;
 const FOG_WRAP = 0.25;
@@ -749,6 +754,7 @@ const WINTER_EDGE = 0.06;
 const SOLID_UNIFORMS = `
 uniform vec2 melt;
 uniform vec2 warm;
+uniform float mirror;
 uniform vec2 ramp;
 uniform vec4 clime;
 uniform float frosted;
@@ -843,13 +849,17 @@ const SOLID = `
     wet = mix(wet, tone.a, laid);
   }
   bump = relish;
+  float pool = 0.0;
+  float motley = 0.0;
   if (melt.y > 0.0) {
     float noon = pow(clamp(dot(round, sun), 0.0, 1.0), 0.25);
     float level = ${real(LAVA_FLOOR)} + ${real(LAVA_SPAN)} * mix(melt.x, melt.y, noon);
-    float patched = ${real(MUSH_PATCH)} * (survey(at.yzx).a + seaLevel - other);
-    float sunk = smoothstep(${real(-MUSH_SPAN)}, ${real(MUSH_SPAN)}, level - rise + patched);
-    albedo = mix(albedo, palette[2] * ${real(LAVA_SHADE)}, sunk);
-    bump *= 1.0 - sunk;
+    float churn = survey(at.yzx).a + seaLevel;
+    float patched = ${real(MUSH_PATCH)} * (churn - other);
+    pool = smoothstep(${real(-MUSH_SPAN)}, ${real(MUSH_SPAN)}, level - rise + patched);
+    motley = pool * smoothstep(${real(MOTLEY_EDGE[0])}, ${real(MOTLEY_EDGE[1])}, 0.6 * other - 0.8 * churn);
+    albedo = mix(albedo, palette[2] * ${real(LAVA_SHADE)}, pool);
+    bump *= 1.0 - pool;
   }
   if (chart < 0.999 && deck.x + deck.y > ${real(DECK_SEEN)}) {
     vec4 high = survey(spun(at, drift).yzx);
@@ -964,11 +974,14 @@ const SOLID_STANCE = `
 const SOLID_EMBER = `
   if (ember.a > 0.0) {
     float facing = pow(clamp(dot(normal, sun), 0.0, 1.0), 0.25);
-    emit = ember.a * glowOf(max(mix(warm.x, warm.y, facing), 1.0), warm.y);
+    float heat = max(mix(warm.x, warm.y, facing), 1.0);
+    motley *= ${real(MOTLEY_DEPTH)} * smoothstep(${real(MOTLEY_FROM[0])}, ${real(MOTLEY_FROM[1])}, heat);
+    emit = ember.a * (1.0 - motley) * glowOf(heat, warm.y);
   }`;
 
 const SOLID_GLINT = `
-  orbited += shines[0] * wet * (1.0 - cover) * midday * 0.3 * pow(max(dot(reflect(-sun, round), eye), 0.0), 40.0);`;
+  float glint = max(${real(SEA_GLINT)} * wet, ${real(LAVA_GLINT)} * pool) * (1.0 - cover) * midday;
+  orbited += shines[0] * glint * pow(max(dot(reflect(-sun, round), eye), 0.0), mirror);`;
 
 const SOLID_FOG = `
   orbited = mix(orbited, fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + veiled), cover);

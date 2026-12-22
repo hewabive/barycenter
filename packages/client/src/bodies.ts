@@ -71,6 +71,7 @@ import {
   hoopOf,
   type Layer,
   layersOf,
+  mirrorOf,
   PROFILE_TEXELS,
   profileOf,
   rimeOf,
@@ -153,6 +154,7 @@ export type Paint = Record<string, { value: unknown }>;
 
 export interface Glare {
   seen: number;
+  wide: number;
   tint: Color;
 }
 
@@ -472,8 +474,9 @@ export function createLooks(
   const looks = system.bodies.map((body, id) =>
     studio.shape(
       body,
-      lamps[id].map(({ source, seen }) => ({
+      lamps[id].map(({ source, seen, reach }) => ({
         seen,
+        wide: system.bodies[source].physics.radius / reach,
         tint: studio.shineOf(system.bodies[source]),
       })),
       every[id].slice(LAMP_ROOM).reduce((sum, lamp) => sum + lamp.seen, 0),
@@ -1079,6 +1082,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         : {
             melt: { value: melt },
             warm: { value: warm },
+            mirror: { value: mirrorOf(lamps[0]?.wide ?? 0) },
             ramp: {
               value: wet
                 ? new Vector2(0, Math.max(RISE_LEAST, body.relief.peak - (body.relief.sea ?? 0)))

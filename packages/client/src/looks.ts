@@ -156,6 +156,7 @@ const NIGHT_SHARE = 0.35;
 const LAVA_MOST = 2600;
 const GLOW_LEAST = 900;
 export const GLOW_STEEP = WIEN / 0.6;
+const GLINT_SHARP = 40;
 const LUMP_DEPTH = 0.2;
 const ICE_EDGE = 0.045;
 export const ICE_JITTER = 0.05 / ICE_EDGE;
@@ -231,6 +232,11 @@ export function seasonOf(body: Body, seen: number[], heat: number, spare = 0): S
     ember: [...emberOf(glowing), LAVA_GAIN * shown.glow],
     shown,
   };
+}
+
+export function mirrorOf(wide: number): number {
+  const waves = (2 * Math.LN2) / GLINT_SHARP;
+  return (2 * Math.LN2) / (waves + wide ** 2);
 }
 
 export function flatnessOf(physics: Physics): number {

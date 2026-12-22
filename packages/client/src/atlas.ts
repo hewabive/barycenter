@@ -176,7 +176,10 @@ const written = (value: number) =>
 const paint = (body: Body, column: number, row: number) => {
   const lit = body.physics.orbit > 0;
   const seen = lit ? seenGlow(star.heat) * (star.radius / body.physics.orbit) ** 2 : 0;
-  const look = studio.shape(body, lit ? [{ seen, tint }] : []);
+  const look = studio.shape(
+    body,
+    lit ? [{ seen, tint, wide: star.radius / body.physics.orbit }] : [],
+  );
   look.refine(detail);
   const scene = new Scene();
   look.frame.rotation.set(LEAN, turn, 0);
