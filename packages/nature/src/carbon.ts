@@ -32,6 +32,7 @@ export interface Moment {
   gathered: number;
   freed: number;
   flows: Flows;
+  redox: number;
   closed: boolean;
   baked: boolean;
   face: number;
@@ -125,6 +126,12 @@ const OXYGEN_NOW = 0.2095;
 const HEATING = 1.25e12 / YEAR;
 const HEATED_PACE = HEATING / (ORGANIC_EARTH * EARTH_MELT);
 const MELT_DIOXIDE = 4.57e-12;
+const STEAM_WEIGHT = 0.018015;
+const CARBONATED = [85e-6, 0.55];
+const METHANATED = [Real.pow(10, 2.83 - 6), 0.96, -0.25];
+const GRAPHITE_UNDER = 1.7;
+const OXIDE_WEIGHT = 0.061;
+const WETTEST = 0.024;
 const SEA_WEATHERING = 0.45e12 / YEAR;
 const CARBON_POWER = 0.33;
 const FOLDING = 58;
@@ -171,10 +178,39 @@ export function shiftedFlows(flows: Flows, from: Flows): Flows {
     buried: flows.buried - from.buried,
     sunk: flows.sunk - from.sunk,
     melted: flows.melted - from.melted,
+    drawn: flows.drawn - from.drawn,
     vented: flows.vented - from.vented,
     crust: flows.crust,
     metamorphosed: flows.metamorphosed - from.metamorphosed,
   };
+}
+
+export function meltCarbon(redox: number, water: number): number {
+  if (redox > GRAPHITE_UNDER) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const wet = Math.min(WETTEST, water);
+  const steam = wet / STEAM_WEIGHT;
+  const share = steam / (steam + (1 - wet) / OXIDE_WEIGHT);
+  const [carbonate, rising] = CARBONATED;
+  const [methane, moist, falling] = METHANATED;
+  return Math.max(
+    carbonate * Real.pow(10, rising * redox),
+    methane * Real.pow(share, moist) * Real.pow(10, falling * redox),
+  );
+}
+
+export function sweptCarbon(
+  mantle: number,
+  { swept, melted, drawn }: Pick<Flows, "swept" | "melted" | "drawn">,
+  redox: number,
+): number {
+  const rising = -mantle * Real.expm1(-Math.max(0, swept));
+  if (!(melted > 0)) {
+    return rising;
+  }
+  const water = Math.max(0, drawn) / melted;
+  return Math.min(rising, (meltCarbon(redox, water) * melted) / CARBON_WEIGHT);
 }
 
 export function carriedOf(hoard: Hoard, moment: Moment): Carried {
@@ -200,7 +236,7 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   const piling = (STORE_PACE * Math.max(0, step.melted)) / facesOf(moment.face);
   const stored = hoard.store * Real.exp(-piling);
   const unstored = moment.baked ? stored : 0;
-  const vented = -mantle * Real.expm1(-Math.max(0, step.swept));
+  const vented = sweptCarbon(mantle, step, moment.redox);
   const [renewed, buried, sunk] = [step.renewed, step.buried, step.sunk].map((share) =>
     Math.max(0, share),
   );

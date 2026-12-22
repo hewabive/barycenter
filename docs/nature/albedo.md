@@ -67,7 +67,7 @@ In `steam.test.ts`, by the start of its test's name:
 - "thick carbon dioxide over a sea": under 50 bar less than 0.5, growing from 1 to 10 to 50 bar. Kasting and Ackerman (1986) send back 0.37 there (E4).
 - "oxygen takes light": air and dry ground within 0.05 of a column under 3 to 30 bar around stars of 2500 to 5800 K; 0.2 bar takes none.
 
-In `rust.test.ts`: Mars over 0.99 rusted in runs R0 to R7 at detail 1, 2 and 4, a todo for R6 at detail 1, which ends with no air; the Moon, Mercury and Io not at all; the coat within the 17 to 20 percent of L9.
+In `rust.test.ts`: Mars over 0.99 rusted in runs R0 to R7 at detail 1, 2 and 4, todos for R6 at detail 1 and R1 at 2, which end with no air; the Moon, Mercury and Io not at all; the coat within the 17 to 20 percent of L9.
 
 Elsewhere:
 

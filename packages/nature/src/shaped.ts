@@ -46,6 +46,7 @@ import {
   shiftedFlows,
   sinksOf,
   storedOf,
+  sweptCarbon,
   type Wash,
   type Weathered,
   washedOf,
@@ -251,6 +252,7 @@ function flowsBetween(from: Flows, to: Flows, share: number): Flows {
     buried: between(from.buried, to.buried),
     sunk: between(from.sunk, to.sunk),
     melted: between(from.melted, to.melted),
+    drawn: between(from.drawn, to.drawn),
     vented: between(from.vented, to.vented),
     crust: between(from.crust, to.crust),
     metamorphosed: between(from.metamorphosed, to.metamorphosed),
@@ -631,6 +633,7 @@ export function shaped(
         buried: 0,
         sunk: 0,
         melted: 0,
+        drawn: 0,
         vented: 0,
         crust: 0,
         metamorphosed: 0,
@@ -922,10 +925,9 @@ export function shaped(
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
     const step = shiftedFlows(flows, books.ledger.flows);
     const span = time - books.ledger.time;
+    const redox = redoxIn(books.ledger, node.grown);
     const carbon =
-      span > 0
-        ? (-books.hoard.mantle * Real.expm1(-Math.max(0, step.swept)) * DIOXIDE_WEIGHT) / span
-        : 0;
+      span > 0 ? (sweptCarbon(books.hoard.mantle, step, redox) * DIOXIDE_WEIGHT) / span : 0;
     const water = span > 0 ? Math.max(0, step.vented) / span : 0;
     const face = 4 * Math.PI * Real.pow(radius, 2);
     const lying = open - (steam ?? 0);
@@ -944,6 +946,7 @@ export function shaped(
           gathered: books.hoard.gathered,
           freed: 0,
           flows,
+          redox,
           closed,
           baked: false,
           face,
@@ -962,7 +965,6 @@ export function shaped(
       carried === null
         ? 0
         : (carried.given + heated) / span + returningOf(laying, carried, lidded) + dissolving;
-    const redox = redoxIn(books.ledger, node.grown);
     return breathOf(books.ledger, {
       time,
       flows,
@@ -1325,6 +1327,7 @@ export function shaped(
       gathered: hoarded * at.part,
       freed: books.hoard.time < freezing && at.time >= freezing ? freedAt(at.part * share) : 0,
       flows,
+      redox: redoxIn(books.ledger, at.part * share),
       closed,
       baked: ground >= CRITICAL,
       face,

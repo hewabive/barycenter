@@ -87,6 +87,7 @@ export interface Flows {
   buried: number;
   sunk: number;
   melted: number;
+  drawn: number;
   vented: number;
   crust: number;
   metamorphosed: number;
@@ -1204,6 +1205,7 @@ function cooked(
     buried: 0,
     sunk: 0,
     melted: 0,
+    drawn: 0,
     vented: 0,
     crust: 0,
     metamorphosed: 0,
@@ -1381,6 +1383,7 @@ function cooked(
         flows.buried += burying * span;
         flows.sunk += sinking * span;
         flows.melted += magma * span;
+        flows.drawn += ((reached * drawn) / mantle) * damp * span;
         flows.vented += draining * damp * span;
         flows.metamorphosed += moving ? 0 : metamorphosing * span;
         if (walking && dampThen > 0) {
@@ -1805,6 +1808,7 @@ export function warmthOf(
       buried: 0,
       sunk: 0,
       melted: 0,
+      drawn: 0,
       vented: 0,
       crust: 0,
       metamorphosed: 0,

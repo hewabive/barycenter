@@ -40,7 +40,7 @@ Tests: `packages/nature/test/trap.test.ts`, `rust.test.ts`.
 - The ground so gains 1.8·10^-12 mol of O2 a second on a square metre (`GROUND_TAKES`; computed here from the 1.0·10^8 molecules of H2O2 and 3.9·10^7 of O3 a second on a square centimetre of their model A, Table 4). This is no measurement: the authors fitted the uptake of the ground to the O2, CO and H2 in the air of Mars. Their hydrogen leaves at 4.5·10^8 atoms a second there, as fast as it can diffuse up (their equation 1).
 - It counts in air of 1 to 50 mbar (`TAKEN_AIR`), read off their Figure 7: at 211 K the loss of hydrogen stays there within a third of that at 6 mbar, with nothing new at 10, and falls to 0.3 of it by 100.
 - It counts only under the pressure at which cold, dry air turns to carbon monoxide, read off their Figure 11 (`STEADY_DIOXIDE`): 1.7 mbar over ground of 186 K, 7.7 at 196, 48 at 211 and so on to 240 K, where the figure ends. They warn that this edge takes the uptake of the ground to be as now.
-- The cold edge can decide when a Mars reddens: run R2 at detail 4 does so 2.9 billion years after its birth, and 3.9 by the edge they draw for the harder light of 4 billion years ago, about half as high on cold ground (computed here).
+- The cold edge can decide when a Mars reddens: run R2 at detail 2 does so 1.5 billion years after its birth, and 2.4 by an edge half as high on cold ground, about what they draw for the harder light of 4 billion years ago (computed here).
 - That it holds for other worlds is chosen for play, where steam is in air over half carbon dioxide. It is untested there: their runs have the light of the Sun, and another star breaks steam, H2O2 and O3 at other rates.
 
 ## How close is close enough

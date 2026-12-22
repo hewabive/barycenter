@@ -122,6 +122,7 @@ const NO_FLOWS: Flows = {
   buried: 0,
   sunk: 0,
   melted: 0,
+  drawn: 0,
   vented: 0,
   crust: 0,
   metamorphosed: 0,

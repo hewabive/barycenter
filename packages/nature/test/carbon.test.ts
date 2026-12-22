@@ -19,6 +19,7 @@ import {
   freedOf,
   type Hoard,
   laidOf,
+  meltCarbon,
   OXIDATIVE,
   organicHeated,
   partitionOf,
@@ -49,12 +50,14 @@ const near = (value: number, wanted: number) =>
 const FACE = EARTH_FACE;
 const PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
 const TERA = 1e12 / YEAR;
+const EARTHLY = 3.5;
 const NO_FLOWS = {
   swept: 0,
   renewed: 0,
   buried: 0,
   sunk: 0,
   melted: 0,
+  drawn: 0,
   vented: 0,
   crust: 0,
   metamorphosed: 0,
@@ -207,6 +210,7 @@ test("carbon leaves the mantle as it melts and comes back down with the plates",
     gathered: 1e22,
     freed: 0,
     flows: { ...NO_FLOWS, swept: 0.2, renewed: 5 },
+    redox: EARTHLY,
     closed: false,
     baked: false,
     face: FACE,
@@ -222,6 +226,107 @@ test("carbon leaves the mantle as it melts and comes back down with the plates",
   const baked = carriedOf(hoard, { ...moment, flows: NO_FLOWS, baked: true });
   assert.equal(baked.crust, 0);
   assert.equal(baked.given, hoard.crust);
+});
+
+test("melt over graphite holds the carbon Li and others find, and no redox makes it jump", () => {
+  for (const [redox, water, parts] of [
+    [-1, 1e-3, 24],
+    [0, 1e-3, 85],
+    [1, 1e-3, 302],
+    [-2, 1e-3, 9.2],
+    [-2, 3e-3, 26],
+    [-6, 1e-4, 10],
+    [-6, 3e-3, 260],
+  ]) {
+    const found = 1e6 * meltCarbon(redox, water);
+    assert.ok(
+      between(found, 0.9 * parts, 1.1 * parts),
+      `${found} parts of ${parts} at IW${redox} with ${water} of water`,
+    );
+  }
+  assert.equal(meltCarbon(1.71, 1e-3), Number.POSITIVE_INFINITY);
+  assert.equal(meltCarbon(-2, 0.1), meltCarbon(-2, 0.024));
+  for (const water of [0, 1e-3, 1e-2, 0.1]) {
+    for (let redox = -5.3; redox < 1.69; redox += 0.01) {
+      const turned = meltCarbon(redox + 0.01, water) / meltCarbon(redox, water);
+      assert.ok(between(turned, 0.98, 1.02), `${turned} at IW${redox} with ${water} of water`);
+    }
+  }
+});
+
+test("rock whose melt graphite holds back keeps the rest of its carbon, in one step as in two", () => {
+  const melted = 1e22;
+  const hoard: Hoard = {
+    time: 0,
+    gathered: 1e21,
+    mantle: 1e21,
+    crust: 0,
+    store: 0,
+    surface: 0,
+    fled: 0,
+    organic: 0,
+    methane: 0,
+    flows: NO_FLOWS,
+  };
+  const givenBy = (redox: number, steps: number) => {
+    let held = hoard;
+    let given = 0;
+    for (let step = 1; step <= steps; step++) {
+      const part = step / steps;
+      const flows = { ...NO_FLOWS, swept: 0.2 * part, melted: melted * part };
+      const carried = carriedOf(held, {
+        time: part * GIGAYEAR,
+        gathered: 1e21,
+        freed: 0,
+        flows,
+        redox,
+        closed: false,
+        baked: false,
+        face: FACE,
+      });
+      given += carried.given;
+      held = { ...held, time: part * GIGAYEAR, mantle: carried.mantle, flows };
+    }
+    assert.ok(Math.abs(given + held.mantle - 1e21) < 1e10, `${given + held.mantle}`);
+    return given;
+  };
+  const free = givenBy(3.5, 1);
+  assert.ok(between(free, 1.81e20, 1.82e20), `${free} mol`);
+  for (const redox of [-1, 0]) {
+    const allowed = (meltCarbon(redox, 0) * melted) / 0.012011;
+    assert.ok(allowed < 0.5 * free, `${allowed} against ${free} mol`);
+    for (const steps of [1, 2, 8]) {
+      assert.ok(Math.abs(givenBy(redox, steps) / allowed - 1) < 1e-9);
+    }
+  }
+});
+
+test("carbon graphite held back in one step rises in the next, when more rock melts", () => {
+  const start: Hoard = {
+    time: 0,
+    gathered: 1e21,
+    mantle: 1e21,
+    crust: 0,
+    store: 0,
+    surface: 0,
+    fled: 0,
+    organic: 0,
+    methane: 0,
+    flows: NO_FLOWS,
+  };
+  const moment = { gathered: 1e21, freed: 0, redox: -1, closed: false, baked: false, face: FACE };
+  const little = { ...NO_FLOWS, swept: 0.2, melted: 1e21 };
+  const first = carriedOf(start, { ...moment, time: GIGAYEAR, flows: little });
+  const allowed = (meltCarbon(-1, 0) * 1e21) / 0.012011;
+  assert.ok(near(first.given, allowed) && allowed < 0.02 * 1.81e20, `${first.given} mol`);
+  const much = { ...NO_FLOWS, swept: 0.4, melted: 1e24 };
+  const second = carriedOf(
+    { ...start, time: GIGAYEAR, mantle: first.mantle, flows: little },
+    { ...moment, time: 2 * GIGAYEAR, flows: much },
+  );
+  const rising = (1e21 - allowed) * -Math.expm1(-0.2);
+  assert.ok(Math.abs(second.given / rising - 1) < 1e-9, `${second.given} of ${rising} mol`);
+  assert.ok(Math.abs(first.given + second.given + second.mantle - 1e21) < 1e10);
 });
 
 test("carbonate laid on land waits on continents and shelves and comes back at the pace of COPSE", () => {
@@ -243,6 +348,7 @@ test("carbonate laid on land waits on continents and shelves and comes back at t
     gathered: 1e22,
     freed: 0,
     flows: { ...NO_FLOWS, renewed: 0.01, melted: EARTH_MELT * span },
+    redox: EARTHLY,
     closed: false,
     baked: false,
     face: FACE,
@@ -306,6 +412,7 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
     gathered: 1e22,
     freed: share,
     flows: NO_FLOWS,
+    redox: EARTHLY,
     closed: true,
     baked: false,
     face: FACE,
@@ -360,6 +467,7 @@ function tradeOf(size: number): Record<string, number> {
       gathered: 0,
       freed: 0,
       flows: { ...NO_FLOWS, melted: melt * span },
+      redox: EARTHLY,
       closed: false,
       baked: false,
       face,

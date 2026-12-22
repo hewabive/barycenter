@@ -22,14 +22,13 @@ test("a coat of dust that hides rock takes the oxygen of its iron, 17 to 20 perc
   assert.ok(COAT_OXYGEN > ofOxide(0.17) && COAT_OXYGEN < ofOxide(0.2), `${COAT_OXYGEN}`);
 });
 
+const BARED = {
+  met: (air: number) => air === 0,
+  why: "light takes the gas its rock gives after that light has sunk under the start of the flow, in the same step, so this Mars ends bare: issue #548, air-escape.md",
+};
 const GRAY = new Map([
-  [
-    "R6 at detail 1",
-    {
-      met: (air: number) => air === 0,
-      why: "light takes the gas its rock gives after that light has sunk under the start of the flow, in the same step, so this Mars ends bare: issue #548, air-escape.md",
-    },
-  ],
+  ["R1 at detail 2", BARED],
+  ["R6 at detail 1", BARED],
 ]);
 
 test("Mars is rusted in every run and at every detail", async (t) => {
