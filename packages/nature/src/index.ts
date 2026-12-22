@@ -1,4 +1,5 @@
 export { ORBIT_POWER, TIME_POWER } from "./arranged.ts";
+export { deckShare } from "./bands.ts";
 export { FLAWS, type Flaw, type Found, flawsOf, flawsOfBody, groundedOf } from "./consistency.ts";
 export {
   anomalyOf,

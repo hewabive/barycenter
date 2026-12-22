@@ -1,6 +1,6 @@
 import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
-import { ICE_JITTER } from "./looks.ts";
+import { CLOUD_BELT, CLOUD_THICK, ICE_JITTER } from "./looks.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
 const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
@@ -749,6 +749,7 @@ uniform float coats[${LAYER_ROOM}];
 uniform float depths[${DEPTH_ROOM}];
 uniform vec4 marks;
 uniform vec2 deck;
+uniform vec2 gather;
 uniform float relish;
 uniform vec4 held[3];
 uniform vec4 snowed[3];
@@ -844,9 +845,10 @@ const SOLID = `
     vec4 high = survey(spun(at, drift).yzx);
     vec3 back = spun(at, -2.0 * drift);
     vec4 low = survey(vec3(-back.z, back.x, -back.y));
-    float belt = 0.2 * cos(at.y * 5.2) - 0.08;
+    float belt = ${real(CLOUD_BELT[0])} * cos(at.y * ${real(CLOUD_BELT[1])}) - ${real(CLOUD_BELT[2])};
+    float under = gather.x * max(dot(at, sunny), 0.0) - gather.y;
     float mass = high.a + 0.6 * low.a + 1.6 * seaLevel + 0.02 * (high.r + low.g) + belt;
-    float thick = smoothstep(0.2, 1.0, mass);
+    float thick = smoothstep(${real(CLOUD_THICK[0])}, ${real(CLOUD_THICK[1])}, mass + under);
     cover = 0.9 * deck.x * thick;
     murk = 0.2 * deck.y * (1.0 - smoothstep(-0.4, 0.8, mass));
   }
@@ -950,7 +952,7 @@ const SOLID_STANCE = `
 #endif`;
 
 const SOLID_GLINT = `
-  orbited += shines[0] * wet * midday * 0.3 * pow(max(dot(reflect(-sun, round), eye), 0.0), 40.0);`;
+  orbited += shines[0] * wet * (1.0 - cover) * midday * 0.3 * pow(max(dot(reflect(-sun, round), eye), 0.0), 40.0);`;
 
 const SOLID_FOG = `
   orbited = mix(orbited, fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + veiled), cover);

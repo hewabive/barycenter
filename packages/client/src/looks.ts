@@ -5,6 +5,7 @@ import {
   coveredShare,
   createRandom,
   cross,
+  deckShare,
   densityOf,
   EARTH_MASS,
   elevationAt,
@@ -953,6 +954,11 @@ const LAID_TONES: Record<Gas, [ice: number, liquid: number]> = {
 };
 
 const DEPTH_SAMPLES = 512;
+export const CLOUD_BELT = [0.2, 5.2, 0.08];
+export const CLOUD_THICK: [number, number] = [0.2, 1];
+const CLOUD_SAMPLES = 512;
+const CLOUD_LIFT = 20;
+const CLOUD_TURNS = 24;
 
 const LAID_ORDER: Gas[] = [
   "water",
@@ -992,6 +998,55 @@ export function layersOf(physics: Physics, room: number): Layer[] {
       cover: store.cover,
       coat: store.phase === "liquid" ? 1 : coatedShare(store.gas, store.column / store.cover),
     }));
+}
+
+function openLit({ bands }: Physics): number {
+  if (bands === undefined) {
+    return 0;
+  }
+  let lit = 0;
+  let open = 0;
+  WEIGHTS.forEach((weight, band) => {
+    const line = MIDDLES[band];
+    const light = weight * (bands.facing ? Math.max(0, line) : Math.sqrt(1 - line ** 2));
+    lit += light;
+    open += light * (1 - coveredShare(bands.edges, band));
+  });
+  return open / lit;
+}
+
+export function gatheredOf(body: Body): [lift: number, drop: number] {
+  const { physics, relief } = body;
+  if (physics.bands === undefined || !(openOf(physics) > 0)) {
+    return [0, 0];
+  }
+  const { year, day, stretch, radius, air } = physics;
+  const sky = { year, day, stretch, lean: body.tilt, facing: physics.bands.facing };
+  const share = deckShare({ sky, radius, air }) * openLit(physics);
+  if (share <= 0) {
+    return [0, 0];
+  }
+  const clouds = scatter(CLOUD_SAMPLES, createRandom(body.seed + 79)).map(({ x, y, z }) => ({
+    under: Math.max(0, x),
+    mass:
+      elevationAt(body.seed, relief, { x: y, y: z, z: x }) +
+      0.6 * elevationAt(body.seed, relief, { x: -z, y: x, z: -y }) +
+      CLOUD_BELT[0] * Math.cos(CLOUD_BELT[1] * y) -
+      CLOUD_BELT[2],
+  }));
+  const coverWith = (lift: number, drop: number) =>
+    clouds.reduce(
+      (sum, { under, mass }) => sum + smooth(...CLOUD_THICK, mass + lift * under - drop),
+      0,
+    );
+  const whole = coverWith(0, 0);
+  const drop = share * Math.max(0, Math.max(...clouds.map(({ mass }) => mass)) - CLOUD_THICK[0]);
+  let [least, most] = [0, CLOUD_LIFT];
+  for (let turn = 0; turn < CLOUD_TURNS; turn++) {
+    const lift = (least + most) / 2;
+    [least, most] = coverWith(lift, drop) < whole ? [lift, most] : [least, lift];
+  }
+  return [(least + most) / 2, drop];
 }
 
 export interface Rime {

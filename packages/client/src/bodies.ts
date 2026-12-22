@@ -62,6 +62,7 @@ import {
   flatnessOf,
   fringeOf,
   type Giant,
+  gatheredOf,
   giantOf,
   type Hoop,
   holeOf,
@@ -960,6 +961,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     );
     const veil = new Vector3(...(skin?.veil ?? [0, 0, 0]));
     const rim = rimOf(body.physics, veil.toArray());
+    const gather = new Vector2(...(skin === null ? [0, 0] : gatheredOf(body)));
     const haze = new Color(giant?.haze ?? 0);
     const lanes = giant === null ? [] : bandsOf(body, giant);
     const storms = giant === null ? [] : stormsOf(body, giant, lanes);
@@ -1107,6 +1109,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
               ),
             },
             deck: { value: new Vector2(skin.clouds, skin.shroud) },
+            gather: { value: gather },
             relish: { value: skin.bump },
           }),
       ...(giant === null
@@ -1328,7 +1331,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         });
         uniforms.chart.value = chart;
         uniforms.drift.value = (2 * Math.PI * (tick % CLOUD_TURN)) / CLOUD_TURN;
-        if (grit !== null || rime.facing) {
+        if (grit !== null || rime.facing || gather.x > 0) {
           sunny.copy(suns[0]).applyQuaternion(frame.getWorldQuaternion(upright).invert());
         }
         if (rime.facing && sunny.lengthSq() > 0.25) {

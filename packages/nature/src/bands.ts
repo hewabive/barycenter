@@ -622,10 +622,9 @@ export function deckOf(decking: Decking): number {
   return deckingOf(decking).deck;
 }
 
-export function deckingOf(decking: Decking): Deck {
-  const { sky, light, radius, air } = decking;
-  if (air <= DECK_AIR[0] || light <= 0) {
-    return NO_DECK;
+export function deckShare({ sky, radius, air }: Pick<Decking, "sky" | "radius" | "air">): number {
+  if (air <= DECK_AIR[0]) {
+    return 0;
   }
   const spin = sky.facing ? sky.year : sky.day;
   const turning = Real.log(spin / ((DECK_TURN * radius) / EARTH_RADIUS)) / Real.log(DECK_TURNS);
@@ -635,6 +634,13 @@ export function deckingOf(decking: Decking): Deck {
     smooth(0, 1, turning),
     smooth(Real.log(DECK_DAYS[0]), Real.log(DECK_DAYS[1]), sunned),
   );
+  const aired = smooth(Real.log(DECK_AIR[0]), Real.log(DECK_AIR[1]), Real.log(air));
+  return slow <= 0 ? 0 : slow * aired;
+}
+
+export function deckingOf(decking: Decking): Deck {
+  const { light } = decking;
+  const slow = light > 0 ? deckShare(decking) : 0;
   if (slow <= 0) {
     return NO_DECK;
   }
@@ -646,8 +652,7 @@ export function deckingOf(decking: Decking): Deck {
     DECK_MOST,
     DECK_LEVEL + (above >= 0 ? rise : Math.max(rise, DECK_FALL)) * above,
   );
-  const aired = smooth(Real.log(DECK_AIR[0]), Real.log(DECK_AIR[1]), Real.log(air));
-  return { deck: slow * aired * Math.max(0, full - BRIGHT_AIR), slow: slow * aired };
+  return { deck: slow * Math.max(0, full - BRIGHT_AIR), slow };
 }
 
 function openOf(
