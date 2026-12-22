@@ -12,10 +12,28 @@ import {
   TIME_POWER,
 } from "@barycenter/nature";
 import { Color, DataUtils, type ShaderMaterial, Vector3 } from "three";
-import { createBelt, createHaze, createJet, createSwarm, diskFrameOf } from "../src/belts.ts";
+import {
+  createBelt,
+  createHaze,
+  createJet,
+  createSwarm,
+  diskFrameOf,
+  type Lamp,
+} from "../src/belts.ts";
 import { HAZE_COLUMNS } from "../src/haze.ts";
+import { DUST_LOBES } from "../src/shaders.ts";
 
 const AU = ASTRONOMICAL_UNIT;
+const lampAt = (girth: number): Lamp => ({
+  girth,
+  shine: new Color(1, 1, 1),
+  level: () => 1,
+  ember: () => 0,
+  star: new Color(1, 1, 1),
+  sent: (far) => (AU / far) ** 2,
+  burning: new Color(1, 0, 0),
+  burn: () => 0,
+});
 const belt = (given: Partial<Disk>): Disk => ({
   inner: 2.1 * AU,
   outer: 3.3 * AU,
@@ -73,7 +91,7 @@ test("the streaks of a layer turn once in the year of their distance and are new
   const haze = createHaze(
     [{ lane: { inner: 30, outer: 70, year: 400 }, disk, thinned: 0 }],
     [],
-    { girth: 5, shine: new Color(1, 1, 1), level: () => 1, ember: () => 0 },
+    lampAt(5),
     false,
   );
   assert.ok(haze !== null);
@@ -147,12 +165,36 @@ test("a planet in a lane of a disk has a swarm, and a heavy one holds two camps 
   assert.ok(Math.abs(count - 0.5 * read(heavy).length) <= 1, `${count}`);
 });
 
+test("a belt too thin for the plain view has a layer in the realistic one, as faint as it is thin", () => {
+  const hazed = (depth: number, least?: number) =>
+    createHaze(
+      [{ lane: { inner: 30, outer: 47, year: 400 }, disk: belt({ depth }), thinned: 0 }],
+      [],
+      lampAt(1),
+      false,
+      least,
+    );
+  assert.equal(hazed(1e-7), null);
+  const thin = hazed(1e-7, 0);
+  const denser = hazed(1e-6, 0);
+  assert.ok(thin !== null && denser !== null);
+  assert.ok(Math.abs(denser.peak / thin.peak - 10) < 1e-3);
+  assert.ok(thin.peak < (1e-7 / 0.137) * 2.1 ** -2 * 3 && thin.deep < 1e-5);
+});
+
+test("dust sends all it scatters somewhere", () => {
+  for (const lobes of DUST_LOBES) {
+    assert.ok(Math.abs(lobes.reduce((sum, [share]) => sum + share, 0) - 1) < 1e-9);
+    assert.ok(lobes.every(([, lean]) => Math.abs(lean) < 1));
+  }
+});
+
 test("a jet shows its foot from near, grows whole outside its disk, and its knots come round", () => {
   const disk = belt({ inner: AU, outer: 9 * AU, depth: 50, gas: EARTH_MASS, height: 0.03 });
   const haze = createHaze(
     [{ lane: { inner: 30, outer: 70, year: 400 }, disk, thinned: 0 }],
     [],
-    { girth: 5, shine: new Color(1, 1, 1), level: () => 1, ember: () => 0 },
+    lampAt(5),
     false,
   );
   assert.ok(haze !== null);

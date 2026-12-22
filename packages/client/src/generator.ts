@@ -1433,6 +1433,7 @@ const watch = () => {
   });
   space.onPresent(() => {
     drew = true;
+    noted();
   });
   space.onFrame((elapsed) => {
     waited += elapsed;
@@ -1623,6 +1624,14 @@ const darkroom = el(
   ...switches.map(({ control }) => control),
   lacking,
 );
+const noted = () => {
+  const missing = space.missing();
+  const notes = [
+    space.buried() ? `Dust hides ${system.bodies[space.view().focus].name}` : null,
+    missing.length > 0 ? `Not drawn yet: ${missing.join(", ")}` : null,
+  ];
+  write(lacking, notes.filter((note) => note !== null).join(". "));
+};
 const gazed = () => {
   const measured = gaze.measured && choice.real && space.measurable;
   realistic.disabled = !space.measurable;
@@ -1638,8 +1647,7 @@ const gazed = () => {
   for (const { control, name } of switches) {
     control.classList.toggle("active", gaze[name]);
   }
-  const missing = space.missing();
-  write(lacking, missing.length > 0 ? `Not drawn yet: ${missing.join(", ")}` : "");
+  noted();
 };
 const linked = () => {
   const view = space.view();

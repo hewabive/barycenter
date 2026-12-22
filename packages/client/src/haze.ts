@@ -1,4 +1,13 @@
-import { type Disk, depthAt, type Lane, leftAt, type Ridge, settledBy } from "@barycenter/nature";
+import {
+  type Disk,
+  depthAt,
+  JUPITER_MASS,
+  type Lane,
+  leftAt,
+  type Ridge,
+  SUN_MASS,
+  settledBy,
+} from "@barycenter/nature";
 
 export const HAZE_COLUMNS = 384;
 export const SHADE_COLUMNS = 192;
@@ -19,6 +28,7 @@ const SEEN_LEAST = 1e-12;
 const SKIN = Math.log(0.02);
 const BRIM_SPARE = 0.3;
 const PASSING_STEPS = 16;
+const ARM = { peak: 0.96, high: 1.38, power: 0.23, most: 3 };
 
 export interface Layer {
   lane: Lane;
@@ -43,6 +53,11 @@ export interface Shade {
   top: number;
   steep: number;
   deepest: number;
+}
+
+export function armOf(share: number, high: number): number {
+  const giants = Math.min(ARM.most, (share * SUN_MASS) / JUPITER_MASS);
+  return Math.max(0, ARM.peak * (giants / high ** ARM.high) ** ARM.power - 1);
 }
 
 export function above(height: number): number {
