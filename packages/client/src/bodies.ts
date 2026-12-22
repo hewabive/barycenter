@@ -52,10 +52,20 @@ import {
   WebGLCubeRenderTarget,
   type WebGLRenderer,
 } from "three";
+import {
+  type Cloud,
+  EYE_ROOM,
+  overcastOf,
+  SKY_TEXELS,
+  type Weather,
+  weatherOf,
+  whiteOf,
+} from "./clouds.ts";
 import { type Cutaway, createCutaway } from "./cutaway.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
 import {
   brimOf,
+  cloudsSeen,
   depthsOf,
   emberOf,
   familyOf,
@@ -64,7 +74,6 @@ import {
   fogOf,
   fringeOf,
   type Giant,
-  gatheredOf,
   giantOf,
   glowShare,
   type Hoop,
@@ -82,6 +91,7 @@ import {
   seasonOf,
   shiningOf,
   skinOf,
+  veilOf,
   WAVES,
   WIEN,
 } from "./looks.ts";
@@ -101,6 +111,8 @@ import {
   GAS_STEPS,
   GRAIN_BAKE_FRAGMENT,
   GRAIN_CELLS,
+  HEAP_BAKE_FRAGMENT,
+  HEAP_FRAGMENT,
   LAMP_ROOM,
   LAYER_ROOM,
   LIMB,
@@ -191,9 +203,10 @@ const RING_SLACK = 0.02;
 const RING_ORDER = 0.2;
 const FLARE_REACH = 3;
 const LUMP_SWELL = 1.75;
-const CLOUD_TURN = 2400;
 const JET_TURN = 1800;
 const FLOW_LIFE = 300;
+const SKY_TURN = 43200;
+const SKY_LIFE = 3600;
 const BAND_STEPS = 1024;
 const BAND_LEAST = 0.05;
 const RISE_LEAST = 0.1;
@@ -434,6 +447,15 @@ function profileTextureOf(body: Body, layers: Layer[]): DataTexture {
   return profile;
 }
 
+function overcastTextureOf(clouds: Cloud[]): DataTexture {
+  const data = Uint16Array.from(overcastOf(clouds), (value) => DataUtils.toHalfFloat(value));
+  const overcast = new DataTexture(data, SKY_TEXELS, 1, RGBAFormat, HalfFloatType);
+  overcast.minFilter = LinearFilter;
+  overcast.magFilter = LinearFilter;
+  overcast.needsUpdate = true;
+  return overcast;
+}
+
 function stormsOf(body: Body, giant: Giant, bands: Band[]): Storm[] {
   const random = createRandom(body.seed + 43);
   const flow = flowOf(giant, bands);
@@ -549,6 +571,16 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     },
   });
   const stir = tools(GAS_STEP_FRAGMENT);
+  const brew = tools(HEAP_FRAGMENT);
+  const eyes = Array.from({ length: EYE_ROOM }, () => new Vector4(0, 1, 0, 1));
+  const spins = eyes.map(() => 0);
+  Object.assign(brew.uniforms, {
+    eyes: { value: eyes },
+    spins: { value: spins },
+    gales: { value: 0 },
+    habit: { value: new Vector4() },
+  });
+  const ladle = tools(HEAP_BAKE_FRAGMENT);
   const churn = tools(GAS_BAKE_FRAGMENT);
   const plate = new Mesh(sheet, press);
   const bench = new Scene();
@@ -641,19 +673,49 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     }
     renderer.setRenderTarget(before);
   };
-  const bake = (body: Body, size: number): WebGLCubeRenderTarget => {
-    const target = new WebGLCubeRenderTarget(size, {
-      type: packed || familyOf(body.physics) === "star" ? UnsignedByteType : HalfFloatType,
+  const heap = (target: WebGLCubeRenderTarget, body: Body, weather: Weather) => {
+    const before = renderer.getRenderTarget();
+    weather.eyes.forEach(({ at, size, spin }, index) => {
+      eyes[index].set(...at, size);
+      spins[index] = spin;
+    });
+    brew.uniforms.gales.value = weather.eyes.length;
+    brew.uniforms.habit.value.set(...weather.habit);
+    const draft = new WebGLCubeRenderTarget(target.width, {
+      type: packed ? UnsignedByteType : HalfFloatType,
+      generateMipmaps: false,
+      minFilter: LinearFilter,
+      magFilter: LinearFilter,
+      depthBuffer: false,
+    });
+    stamp(draft, brew, body);
+    ladle.uniforms.prior.value = draft.texture;
+    stamp(target, ladle, body);
+    ladle.uniforms.prior.value = null;
+    draft.dispose();
+    renderer.setRenderTarget(before);
+  };
+  const mapOf = (size: number, rough: boolean) =>
+    new WebGLCubeRenderTarget(size, {
+      type: rough ? UnsignedByteType : HalfFloatType,
       generateMipmaps: true,
       minFilter: LinearMipmapLinearFilter,
       magFilter: LinearFilter,
       depthBuffer: false,
     });
+  const bake = (body: Body, size: number): WebGLCubeRenderTarget => {
+    const target = mapOf(size, packed || familyOf(body.physics) === "star");
     fill(target, body);
     return target;
   };
-  const baked = (body: Body, slot: { value: CubeTexture | null }, shown: Mesh[]) => {
+  const baked = (
+    body: Body,
+    slot: { value: CubeTexture | null },
+    shown: Mesh[],
+    sky: { weather: Weather; slot: { value: CubeTexture | null } } | null = null,
+  ) => {
     let size = 0;
+    let above: WebGLCubeRenderTarget | null = null;
     let far = false;
     let stripped = false;
     let target: WebGLCubeRenderTarget | null = null;
@@ -678,6 +740,15 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         const old = target;
         size = wanted;
         target = wanted === 0 ? null : bake(body, wanted);
+        if (sky !== null) {
+          const past = above;
+          above = wanted === 0 ? null : mapOf(wanted, packed);
+          if (above !== null) {
+            heap(above, body, sky.weather);
+          }
+          sky.slot.value = above?.texture ?? null;
+          past?.dispose();
+        }
         settle();
         old?.dispose();
       },
@@ -697,10 +768,15 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         if (target !== null) {
           fill(target, body);
         }
+        if (above !== null && sky !== null) {
+          heap(above, body, sky.weather);
+        }
       },
       release() {
         target?.dispose();
+        above?.dispose();
         target = null;
+        above = null;
         size = 0;
       },
     };
@@ -969,7 +1045,12 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     );
     const veil = new Vector3(...(skin?.veil ?? [0, 0, 0]));
     const rim = rimOf(body.physics, veil.toArray());
-    const gather = new Vector2(...(skin === null ? [0, 0] : gatheredOf(body)));
+    const clouds = skin === null ? [] : cloudsSeen(body);
+    const led = new Vector2(clouds[0]?.led ?? 0, clouds[1]?.led ?? 0);
+    const weather = weatherOf(body, clouds.length === 0);
+    const overcast = clouds.length === 0 ? null : overcastTextureOf(clouds);
+    const over = (cloud: Cloud | undefined) =>
+      new Vector3(...veilOf(body.physics, cloud?.above ?? 1));
     const haze = new Color(giant?.haze ?? 0);
     const lanes = giant === null ? [] : bandsOf(body, giant);
     const storms = giant === null ? [] : stormsOf(body, giant, lanes);
@@ -1052,6 +1133,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       ember.setRGB(red, green, blue).multiplyScalar(SPECK_EMBER * strength * bared);
     };
     relit();
+    const heaps = { value: null as CubeTexture | null };
     const uniforms = {
       relief: { value: null as CubeTexture | null },
       palette: { value: palette },
@@ -1067,7 +1149,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       girth: { value: body.radius },
       aloft: { value: new Vector3(...rim.aloft) },
       fog: { value: new Color(skin?.fog ?? 0xffffff) },
-      drift: { value: 0 },
+      stream: { value: stream },
+      shift: { value: shift },
       squash: { value: 1 / flat ** 2 },
       grit: { value: grit },
       hoop: { value: reach },
@@ -1118,8 +1201,14 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 body.relief.craters > 0 ? 1 : 0,
               ),
             },
-            deck: { value: new Vector2(skin.clouds, skin.streaks) },
-            gather: { value: gather },
+            deck: { value: new Vector2(clouds.length > 0 ? 1 : 0, skin.streaks) },
+            heaps,
+            overcast: { value: overcast },
+            heavy: { value: new Vector2(clouds[0]?.depth ?? 0, clouds[1]?.depth ?? 0) },
+            oversOne: { value: over(clouds[0]) },
+            oversTwo: { value: over(clouds[1]) },
+            winds: { value: new Vector3(...weather.winds) },
+            led: { value: led },
             relish: { value: skin.bump },
           }),
       ...(giant === null
@@ -1127,8 +1216,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         : {
             vents: { value: giant.vents },
             bands: { value: bands },
-            stream: { value: stream },
-            shift: { value: shift },
             mood: { value: new Vector3(giant.stir, giant.streak, giant.puff) },
             gales: { value: storms.length },
             storms: { value: spots },
@@ -1153,7 +1240,12 @@ export function createStudio(renderer: WebGLRenderer): Studio {
           }),
     };
     const shown: Mesh[] = [];
-    const { release, ...surface } = baked(body, uniforms.relief, shown);
+    const { release, ...surface } = baked(
+      body,
+      uniforms.relief,
+      shown,
+      clouds.length > 0 || (skin?.streaks ?? 0) > 0 ? { weather, slot: heaps } : null,
+    );
 
     const frame = new Group();
     const globe = new Mesh(
@@ -1293,7 +1385,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         tone.lerp(new Color(layer.tone), layer.cover * layer.coat);
       }
       const fog = new Color(skin.fog);
-      tone.lerp(fog, 0.3 * skin.clouds);
+      tone.lerp(new Color(0xffffff), whiteOf(clouds));
       const [red, green, blue] = skin.veil.map((depth) => Math.exp(-SPECK_SLANT * depth));
       tone.r = fog.r + (tone.r - fog.r) * red;
       tone.g = fog.g + (tone.g - fog.g) * green;
@@ -1340,8 +1432,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
           sun.copy(rays[at] ?? NOWHERE);
         });
         uniforms.chart.value = chart;
-        uniforms.drift.value = (2 * Math.PI * (tick % CLOUD_TURN)) / CLOUD_TURN;
-        if (grit !== null || rime.facing || gather.x > 0) {
+        if (grit !== null || rime.facing || led.x + led.y > 0) {
           sunny.copy(suns[0]).applyQuaternion(frame.getWorldQuaternion(upright).invert());
         }
         if (rime.facing && sunny.lengthSq() > 0.25) {
@@ -1350,20 +1441,21 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             even();
           }
         }
-        if (giant === null) {
+        if (giant === null && heaps.value === null) {
           return;
         }
+        const [life, lap] = giant === null ? [SKY_LIFE, SKY_TURN] : [FLOW_LIFE, JET_TURN];
         const beat = (age: number, offset: number) => {
           const cycle = Math.floor(age);
           const share = age - cycle;
           return {
-            lag: (share - 0.5) * ((2 * Math.PI * FLOW_LIFE) / JET_TURN),
+            lag: (share - 0.5) * ((2 * Math.PI * life) / lap),
             weight: 1 - Math.abs(2 * share - 1),
             turn: ((cycle + offset) * GOLDEN_TURN) % (2 * Math.PI),
           };
         };
-        const one = beat(tick / FLOW_LIFE, 0);
-        const two = beat(tick / FLOW_LIFE + 0.5, 0.5);
+        const one = beat(tick / life, 0);
+        const two = beat(tick / life + 0.5, 0.5);
         const whole = Math.hypot(one.weight, two.weight);
         stream.set(one.lag, one.weight / whole, two.lag, two.weight / whole);
         shift.set(one.turn, two.turn);
@@ -1406,6 +1498,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         grit?.dispose();
         bands?.dispose();
         profile?.dispose();
+        overcast?.dispose();
         for (const part of parts) {
           part.material.dispose();
           if (part.geometry !== ball) {

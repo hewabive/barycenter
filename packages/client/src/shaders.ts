@@ -1,15 +1,7 @@
 import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
+import { CLEAR_LEVEL, EYE_ROOM, HEAP_EDGE, HEAP_EVEN, RARE_LEVEL } from "./clouds.ts";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
-import {
-  CLOUD_BELT,
-  CLOUD_THICK,
-  EMBER_HUE,
-  GLOW_STEEP,
-  ICE_JITTER,
-  LAVA_HUE,
-  WAVES,
-  WIEN,
-} from "./looks.ts";
+import { EMBER_HUE, GLOW_STEEP, ICE_JITTER, LAVA_HUE, WAVES, WIEN } from "./looks.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
 const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
@@ -221,8 +213,18 @@ const ALOFT_MOST = 40;
 const MURK_GRAZE = 0.3;
 const EIN_BEND = [0.781, 3.12];
 const DECK_SEEN = 0.02;
-const STREAK_WIND = 1.6;
-const STREAK_EYE = 0.02;
+const HEAP_GAIN = 0.68;
+const INLAND = [-0.1, 0.36];
+const INLAND_SPAN = [-0.25, 0.4];
+const HEAP_RELIEF = 0.001;
+const HEAP_SHADOW = 0.00125;
+const HEAP_DUSK = 0.12;
+const HEAP_SHADE = 0.55;
+const HEAP_PACK = [8, 96];
+const WIND_EYE = 0.02;
+const EYE_REACH = 3.2;
+const EYE_TWIST = 2.8;
+const CHURN_SPAN = 0.02;
 const STREAK_DEPTH = 0.05;
 const FRINGE_CORE = 0.99;
 const FRINGE_SUNK = 4;
@@ -351,6 +353,14 @@ vec3 heading() {
   if (face == 3) return vec3(spot.x, -1.0, -spot.y);
   if (face == 4) return vec3(spot.x, -spot.y, 1.0);
   return vec3(-spot.x, -spot.y, -1.0);
+}
+`;
+
+const SPIN = `
+vec3 spun(vec3 at, float angle) {
+  float along = cos(angle);
+  float across = sin(angle);
+  return vec3(along * at.x + across * at.z, at.y, along * at.z - across * at.x);
 }
 `;
 
@@ -493,11 +503,111 @@ void main() {
 }
 `;
 
-const SPIN = `
-vec3 spun(vec3 at, float angle) {
-  float along = cos(angle);
-  float across = sin(angle);
-  return vec3(along * at.x + across * at.z, at.y, along * at.z - across * at.x);
+export const HEAP_FRAGMENT = `
+${FIELD}
+${HEADING}
+${SPIN}
+uniform vec4 eyes[${EYE_ROOM}];
+uniform float spins[${EYE_ROOM}];
+uniform int gales;
+uniform vec4 habit;
+
+float roughened(vec3 at, uint salt, int octaves) {
+  float total = 0.0;
+  float weight = 1.0;
+  for (int octave = 0; octave < octaves; octave++) {
+    total += weight * noise(at, salt + uint(octave));
+    at = turned(at);
+    weight *= ${real(HEAP_GAIN)};
+  }
+  return total;
+}
+
+float billowed(vec3 at, uint salt, int octaves) {
+  float total = 0.0;
+  float weight = 1.0;
+  for (int octave = 0; octave < octaves; octave++) {
+    total += weight * (0.24 - abs(noise(at, salt + uint(octave))));
+    at = turned(at);
+    weight *= ${real(HEAP_GAIN)};
+  }
+  return total;
+}
+
+vec3 stirred(vec3 at, float scale, float reach, uint salt) {
+  vec3 helper = abs(at.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+  vec3 first = normalize(cross(helper, at));
+  vec3 second = cross(at, first);
+  float here = noise(at * scale, salt);
+  float ahead = noise((at + first * ${real(CHURN_SPAN)}) * scale, salt) - here;
+  float aside = noise((at + second * ${real(CHURN_SPAN)}) * scale, salt) - here;
+  return normalize(at - reach / (scale * ${real(CHURN_SPAN)}) * (ahead * second - aside * first));
+}
+
+void main() {
+  vec3 at = normalize(heading());
+  vec3 from = spun(at, habit.z * log(max(1.0 - at.y * at.y, ${real(WIND_EYE)})));
+  float front = 0.0;
+  for (int index = 0; index < ${EYE_ROOM}; index++) {
+    if (index >= gales) {
+      break;
+    }
+    vec3 eye = eyes[index].xyz;
+    float size = eyes[index].w;
+    float away = length(from - eye) / size;
+    if (away < ${real(EYE_REACH)}) {
+      float fade = 1.0 - smoothstep(0.6 * ${real(EYE_REACH)}, ${real(EYE_REACH)}, away);
+      float angle = -${real(EYE_TWIST)} * spins[index] * exp(-1.1 * away) * fade;
+      from = normalize(from * cos(angle) + cross(eye, from) * sin(angle) + eye * dot(eye, from) * (1.0 - cos(angle)));
+      vec3 east = normalize(vec3(eye.z, 0.0, -eye.x));
+      vec2 seat = vec2(dot(from - eye, east), dot(from - eye, cross(eye, east)) * sign(eye.y)) / size;
+      float strength = abs(spins[index]) * fade;
+      float tail = exp(-pow((seat.x + 0.15 * seat.y) / 0.3, 2.0)) * smoothstep(0.5, -0.2, seat.y) * exp(-pow(seat.y / 1.8, 2.0));
+      float shield = exp(-pow((seat.x - 0.5) / 0.7, 2.0) - pow((seat.y - 0.45) / 0.4, 2.0));
+      float dry = exp(-pow((seat.x + 0.75) / 0.42, 2.0) - pow((seat.y + 0.2) / 0.9, 2.0));
+      front += strength * (1.7 * tail + 1.3 * shield - 1.5 * dry);
+    }
+  }
+  vec3 calm = from;
+  from = stirred(from, 3.0, 0.035, seed + 3u);
+  from = stirred(from, 7.0, 0.016, seed + 5u);
+  vec3 eddied = stirred(from, 16.0, 0.006, seed + 7u);
+  float lift = abs(at.y);
+  float stormy = habit.y * smoothstep(habit.x - 0.12, habit.x + 0.12, lift);
+  float clumped = 1.0 - stormy;
+  float broad = layered(vec3(eddied.x, eddied.y * 1.7, eddied.z) * 2.3, seed + 11u, 4) / 0.32;
+  float wide = layered(vec3(from.x, from.y * 1.5, from.z) * 3.1, seed + 23u, 3) / 0.32;
+  float puffy = billowed(from * 9.0, seed + 31u, 5) / 0.23;
+  float loose = smoothstep(-0.25, 0.25, noise(calm * 3.7, seed + 47u));
+  float grainy = roughened(calm * 17.0, seed + 41u, 4) / 0.37 * mix(0.35, 1.3, loose);
+  float mass = stormy * (0.72 * broad + 0.75 * front + 0.5 * grainy) + clumped * (0.6 * wide + 0.65 * puffy + 0.3 * grainy);
+  mass = 1.1 * mass / sqrt(stormy * stormy + clumped * clumped) - 0.11;
+  float streak = layered(vec3(from.x, from.y * 4.5, from.z) * 2.1, seed + 53u, 6) / 0.33;
+  mass = mix(mass, streak, habit.w);
+  float wisp = 0.82 * layered(vec3(eddied.x, eddied.y * 3.2, eddied.z) * 3.4, seed + 61u, 6) / 0.33 + 0.55 * mass;
+  gl_FragColor = vec4(mass, 0.0, 0.0, wisp);
+#ifdef PACKED
+  gl_FragColor = gl_FragColor / ${real(HEAP_PACK[0])} + 0.5;
+#endif
+}
+`;
+
+export const HEAP_BAKE_FRAGMENT = `
+${HEADING}
+uniform samplerCube prior;
+
+void main() {
+  vec3 at = normalize(heading());
+  vec3 east = normalize(vec3(at.z, 0.0, -at.x) + vec3(1e-6, 0.0, 0.0));
+  float reach = 3.0 / size;
+  vec4 here = textureCube(prior, at);
+#ifdef PACKED
+  gl_FragColor = vec4(here.r, 0.5, 0.5, here.a);
+#else
+  float ahead = textureCube(prior, normalize(at + east * reach)).r;
+  float aside = textureCube(prior, normalize(at + cross(at, east) * reach)).r;
+  gl_FragColor = vec4(here.r, (ahead - here.r) / reach, (aside - here.r) / reach, here.a);
+#endif
 }
 `;
 
@@ -773,7 +883,29 @@ uniform float coats[${LAYER_ROOM}];
 uniform float depths[${DEPTH_ROOM}];
 uniform vec4 marks;
 uniform vec2 deck;
-uniform vec2 gather;
+uniform samplerCube heaps;
+uniform sampler2D overcast;
+uniform vec2 heavy;
+uniform vec3 oversOne;
+uniform vec3 oversTwo;
+uniform vec4 stream;
+uniform vec2 shift;
+uniform vec3 winds;
+uniform vec2 led;
+
+vec4 heaped(vec3 at) {
+  vec4 found = textureCube(heaps, at);
+#ifdef PACKED
+  found = (found - 0.5) * vec4(${real(HEAP_PACK[0])}, ${real(HEAP_PACK[1])}, ${real(HEAP_PACK[1])}, ${real(HEAP_PACK[0])});
+#endif
+  return found;
+}
+
+vec2 sentBy(vec2 field, vec2 level, vec2 peak) {
+  vec2 over = clamp((field - level) / ${real(HEAP_EDGE)}, 0.0, 1.0);
+  vec2 depth = peak * over * over;
+  return 0.13 * depth / (1.0 + 0.13 * depth);
+}
 uniform float relish;
 uniform vec4 held[3];
 uniform vec4 snowed[3];
@@ -871,20 +1003,23 @@ const SOLID = `
     albedo = mix(albedo, palette[2] * mix(${real(MUSH_SHADE)}, ${real(LAVA_SHADE)}, pool), mush);
     bump *= 1.0 - max(${real(MUSH_LEVEL)} * mush, pool);
   }
-  if (chart < 0.999 && deck.x > ${real(DECK_SEEN)}) {
-    vec4 high = survey(spun(at, drift).yzx);
-    vec3 back = spun(at, -2.0 * drift);
-    vec4 low = survey(vec3(-back.z, back.x, -back.y));
-    float belt = ${real(CLOUD_BELT[0])} * cos(at.y * ${real(CLOUD_BELT[1])}) - ${real(CLOUD_BELT[2])};
-    float under = gather.x * max(dot(at, sunny), 0.0) - gather.y;
-    float mass = high.a + 0.6 * low.a + 1.6 * seaLevel + 0.02 * (high.r + low.g) + belt;
-    float thick = smoothstep(${real(CLOUD_THICK[0])}, ${real(CLOUD_THICK[1])}, mass + under);
-    cover = 0.9 * deck.x * thick;
-  }
-  if (chart < 0.999 && deck.y > ${real(DECK_SEEN)}) {
-    vec3 blown = spun(at, drift + ${real(STREAK_WIND)} * log(max(1.0 - at.y * at.y, ${real(STREAK_EYE)})));
-    float streak = survey(blown.yzx).a + 0.5 * survey(vec3(-blown.z, blown.x, -blown.y)).a;
-    murk = ${real(STREAK_DEPTH)} * deck.y * smoothstep(-0.8, 0.8, streak);
+  vec4 heap = vec4(0.0);
+  vec2 level = vec2(${real(CLEAR_LEVEL)});
+  vec2 peak = vec2(0.0);
+  if (chart < 0.999 && deck.x + deck.y > ${real(DECK_SEEN)}) {
+    float jet = winds.x * (1.0 - winds.y * exp(-6.0 * at.y * at.y));
+    heap = heaped(spun(at, shift.x - jet * stream.x)) * stream.y
+      + heaped(spun(at, shift.y - jet * stream.z)) * stream.w;
+    murk = ${real(STREAK_DEPTH)} * deck.y * smoothstep(-1.5, 1.5, heap.x);
+    level = texture2D(overcast, vec2(northward, 0.5)).xy;
+    if (led.x + led.y > 0.0) {
+      float under = asin(clamp(dot(at, sunny), -1.0, 1.0)) * ${real(1 / Math.PI)} + 0.5;
+      level = mix(level, texture2D(overcast, vec2(under, 0.5)).zw, led);
+    }
+    level += winds.z * mix(${real(INLAND[0])}, ${real(INLAND[1])}, smoothstep(${real(INLAND_SPAN[0])}, ${real(INLAND_SPAN[1])}, rise));
+    peak = heavy * exp(${real(HEAP_EVEN[0])} + ${real(HEAP_EVEN[1])} * min(level, ${real(RARE_LEVEL)}));
+    piled = deck.x * sentBy(heap.xw, level, peak);
+    cover = piled.x;
   }
 `;
 
@@ -997,10 +1132,6 @@ const SOLID_GLINT = `
   float glint = max(${real(SEA_GLINT)} * wet, ${real(LAVA_GLINT)} * pool) * (1.0 - cover) * midday;
   orbited += shines[0] * glint * pow(max(dot(reflect(-sun, round), eye), 0.0), mirror);`;
 
-const SOLID_FOG = `
-  orbited = mix(orbited, fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + veiled), cover);
-`;
-
 const ALONG = `
 float levelAlong(float rise, float thin) {
   return 2.0 / (abs(rise) + sqrt(rise * rise + ${real(8 / Math.PI)} * thin));
@@ -1034,9 +1165,24 @@ const SOLID_AIR = `
 
 const SOLID_LIMB = `
   vec3 through = exp(-veil * slant);
-  orbited = mix(fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + aired), orbited, through);
+  vec3 skied = fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + aired);
+  if (deck.x > ${real(DECK_SEEN)} && chart < 0.999) {
+    vec3 east = normalize(vec3(at.z, 0.0, -at.x) + vec3(1e-6, 0.0, 0.0));
+    vec3 leaning = normalize(pose * east) * heap.y + normalize(pose * cross(at, east)) * heap.z;
+    float tilt = dot(leaning, sun);
+    float high = dot(round, sun);
+    float low = 1.0 / max(high, ${real(HEAP_DUSK)});
+    vec2 shading = heap.xw + vec2(tilt * ${real(HEAP_SHADOW)} * low, 0.0);
+    orbited *= 1.0 - ${real(HEAP_SHADE)} * deck.x * midday * sentBy(shading, level, peak).x;
+    orbited = mix(skied, orbited, through);
+    float lit = clamp(1.0 - ${real(HEAP_RELIEF)} * tilt * low, 0.45, 1.35);
+    vec3 topped = ${real(FOG_DUSK)} * dusk + veiled * mix(1.0, lit, midday);
+    orbited = mix(orbited, mix(skied, topped, exp(-oversOne * slant)), piled.x);
+    orbited = mix(orbited, mix(skied, ${real(FOG_DUSK)} * dusk + veiled, exp(-oversTwo * slant)), piled.y);
+  } else {
+    orbited = mix(skied, orbited, through);
+  }
   charted += fog * (1.0 - through) * (0.4 * pow(1.0 - steep, 3.0));
-
   gl_FragColor = vec4(mix(orbited, charted, chart), 1.0);`;
 
 const FLUID_LIMB = `
@@ -1061,7 +1207,6 @@ uniform vec3 shines[${LAMP_ROOM}];
 uniform float dusk;
 uniform float chart;
 uniform float air;
-uniform float drift;
 uniform float squash;
 uniform sampler2D grit;
 uniform vec2 hoop;
@@ -1096,6 +1241,7 @@ void main() {
   float wet = 0.0;
   float cover = 0.0;
   float murk = 0.0;
+  vec2 piled = vec2(0.0);
   float bump = 0.0;
   float shaded = 0.0;
   ${fluid ? GAS : SOLID}
@@ -1124,7 +1270,7 @@ ${fluid ? "" : SOLID_LENT}
   vec3 orbited = albedo * (dusk + shone);
 ${fluid ? "" : SOLID_GLINT}
   orbited += 1.0 - exp(-emit);
-${fluid ? FLUID_LIMB : SOLID_FOG + SOLID_LIMB}
+${fluid ? FLUID_LIMB : SOLID_LIMB}
   #include <colorspace_fragment>
 }
 `;

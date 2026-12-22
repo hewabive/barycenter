@@ -2,11 +2,11 @@ import {
   acidShare,
   aliveOf,
   type Body,
+  cloudsOf,
   coatedShare,
   coveredShare,
   createRandom,
   cross,
-  deckShare,
   densityOf,
   EARTH_MASS,
   elevationAt,
@@ -21,7 +21,6 @@ import {
   MIDDLES,
   moltenOf,
   normalize,
-  openOf,
   type Physics,
   profileAt,
   ROCK_MELT,
@@ -47,6 +46,7 @@ import {
   wrapped,
 } from "@barycenter/nature";
 import { Color } from "three";
+import { type Cloud, cloudsOver } from "./clouds.ts";
 
 export type Family = "star" | "fluid" | "solid";
 
@@ -131,7 +131,6 @@ export interface Skin {
   belted: number;
   cracks: number;
   bump: number;
-  clouds: number;
   shroud: number;
   streaks: number;
   fog: number;
@@ -803,7 +802,6 @@ const BARREN: Skin = {
   belted: 0,
   cracks: 0,
   bump: 0.1,
-  clouds: 0,
   shroud: 0,
   streaks: 0,
   fog: 0xffffff,
@@ -830,7 +828,6 @@ const DESERT: Skin = {
   belted: 0,
   cracks: 0,
   bump: 0.08,
-  clouds: 0,
   shroud: 0,
   streaks: 0,
   fog: 0xffffff,
@@ -852,7 +849,6 @@ const SEA: Skin = {
   belted: 1,
   cracks: 0,
   bump: 0.07,
-  clouds: 0.9,
   shroud: 0,
   streaks: 0,
   fog: 0xffffff,
@@ -890,7 +886,6 @@ const ICE: Skin = {
   belted: 0,
   cracks: 0.45,
   bump: 0.035,
-  clouds: 0,
   shroud: 0,
   streaks: 0,
   fog: 0xffffff,
@@ -926,7 +921,6 @@ function merged(from: Skin, to: Skin, share: number): Skin {
     belted: mix(from.belted, to.belted),
     cracks: mix(from.cracks, to.cracks),
     bump: mix(from.bump, to.bump),
-    clouds: mix(from.clouds, to.clouds),
     shroud: mix(from.shroud, to.shroud),
     streaks: mix(from.streaks, to.streaks),
     fog: tone(from.fog, to.fog, share),
@@ -975,11 +969,7 @@ const LAID_TONES: Record<Gas, [ice: number, liquid: number]> = {
 };
 
 const DEPTH_SAMPLES = 512;
-export const CLOUD_BELT = [0.2, 5.2, 0.08];
-export const CLOUD_THICK: [number, number] = [0.2, 1];
-const CLOUD_SAMPLES = 512;
-const CLOUD_LIFT = 20;
-const CLOUD_TURNS = 24;
+const CLOUD_HIDDEN = 3;
 
 const LAID_ORDER: Gas[] = [
   "water",
@@ -1034,40 +1024,6 @@ function openLit({ bands }: Physics): number {
     open += light * (1 - coveredShare(bands.edges, band));
   });
   return open / lit;
-}
-
-export function gatheredOf(body: Body): [lift: number, drop: number] {
-  const { physics, relief } = body;
-  if (physics.bands === undefined || !(openOf(physics) > 0)) {
-    return [0, 0];
-  }
-  const { year, day, stretch, radius, air } = physics;
-  const sky = { year, day, stretch, lean: body.tilt, facing: physics.bands.facing };
-  const share = deckShare({ sky, radius, air }) * openLit(physics);
-  if (share <= 0) {
-    return [0, 0];
-  }
-  const clouds = scatter(CLOUD_SAMPLES, createRandom(body.seed + 79)).map(({ x, y, z }) => ({
-    under: Math.max(0, x),
-    mass:
-      elevationAt(body.seed, relief, { x: y, y: z, z: x }) +
-      0.6 * elevationAt(body.seed, relief, { x: -z, y: x, z: -y }) +
-      CLOUD_BELT[0] * Math.cos(CLOUD_BELT[1] * y) -
-      CLOUD_BELT[2],
-  }));
-  const coverWith = (lift: number, drop: number) =>
-    clouds.reduce(
-      (sum, { under, mass }) => sum + smooth(...CLOUD_THICK, mass + lift * under - drop),
-      0,
-    );
-  const whole = coverWith(0, 0);
-  const drop = share * Math.max(0, Math.max(...clouds.map(({ mass }) => mass)) - CLOUD_THICK[0]);
-  let [least, most] = [0, CLOUD_LIFT];
-  for (let turn = 0; turn < CLOUD_TURNS; turn++) {
-    const lift = (least + most) / 2;
-    [least, most] = coverWith(lift, drop) < whole ? [lift, most] : [least, lift];
-  }
-  return [(least + most) / 2, drop];
 }
 
 export interface Rime {
@@ -1240,11 +1196,26 @@ function acidOf({ air, gases, heat }: Physics): number {
   return air > 0 ? acidShare(partials, air, heat) : 0;
 }
 
-export function veilOf(physics: Physics): number[] {
-  const depth = overheadOf(physics);
+export function veilOf(physics: Physics, share = 1): number[] {
+  const depth = overheadOf(physics) * share;
   const acid = -Math.log(1 - acidOf(physics) * (1 - Math.exp(-ACID_DEPTH)));
   const even = smogOf(physics) + acid;
   return SCATTER_SEEN.map((share) => depth * share + even);
+}
+
+const cloudsOn = (body: Body) => cloudsOver(body, openLit(body.physics));
+
+export const cloudsSeen = (body: Body): Cloud[] =>
+  cloudsOn(body)
+    .filter(({ above }) => Math.min(...veilOf(body.physics, above)) < CLOUD_HIDDEN)
+    .slice(0, 2);
+
+export function cloudsNamed(body: Body): string {
+  if (familyOf(body.physics) !== "solid") {
+    return cloudsOf(body.physics);
+  }
+  const gases = new Set(cloudsOn(body).map(({ gas }) => gas));
+  return gases.size > 0 ? [...gases].join(" · ") : "none";
 }
 
 const takenBy = (sent: number) => {
@@ -1376,7 +1347,6 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const { airy, hot, wet, icy } = skinShares(physics);
   const veil = veilOf(physics);
   const shroud = hiddenUnder(veil[1]);
-  const open = openOf(physics) > 0;
 
   const rock = ground(BARREN, (shade) => varied(shade, turn, 0.5 + 3 * vivid, bright));
   const red = ground(DESERT, (shade) => varied(shade, turn, 0.8 + 0.4 * vivid, bright));
@@ -1398,7 +1368,6 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
     streaks: shroud * deckedOf(physics),
     fog: new Color(skin.fog).lerp(fogOf(physics), shroud).getHex(),
     veil,
-    clouds: open ? skin.clouds : 0,
     ember: season.ember,
     shown: season.shown,
     melt: season.melt,

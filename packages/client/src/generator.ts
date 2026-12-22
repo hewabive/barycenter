@@ -8,7 +8,6 @@ import {
   CUTS,
   classOf,
   climateSharesOf,
-  cloudsOf,
   DAY,
   densityOf,
   EARTH_GRAVITY,
@@ -94,6 +93,7 @@ import {
 } from "./choice.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
 import {
+  cloudsNamed,
   DENSE_STAR,
   familyOf,
   flatnessOf,
@@ -1090,7 +1090,7 @@ function factsOf(body: Body): Fact[] {
               .map(([gas, part]) => `${gas} ${share(part)}`)
               .join(" · "),
       ],
-      ["Clouds of", cloudsOf(physics)],
+      ["Clouds of", cloudsNamed(body)],
       ...climateFacts(physics),
       ...lifeFacts(physics, given),
     );

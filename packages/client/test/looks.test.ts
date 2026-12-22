@@ -15,7 +15,6 @@ import {
   type Physics,
   profileAt,
   SUN_MASS,
-  scatter,
   seenGlow,
   solarSketch,
   surveySystem,
@@ -26,8 +25,6 @@ import { examplesOf, todosOn } from "../../nature/test/examples.ts";
 import {
   type Brim,
   brimOf,
-  CLOUD_BELT,
-  CLOUD_THICK,
   cellsOf,
   depthsOf,
   flameOf,
@@ -35,7 +32,6 @@ import {
   fogOf,
   fringeOf,
   GLOW_STEEP,
-  gatheredOf,
   holeOf,
   hoopOf,
   ICE_JITTER,
@@ -221,44 +217,6 @@ test("the air of a solid body is drawn as high as it can be seen, and lit as far
     assert.ok(lit > 0.9 && lit < 1.1, `${lit}`);
   }
   assert.deepEqual(rimmed(0, 1, [250, 250], {}).top, 0);
-});
-
-test("the cloud of a slow world gathers under its star and covers as much as it did", () => {
-  const found = examplesOf("eyed")[0].body;
-  const { bands } = found.physics;
-  assert.ok(bands);
-  const turning = (days: number) => {
-    const day = days * 86400;
-    const open = { ...bands, facing: true, open: 1, edges: [] };
-    const physics = { ...found.physics, radius: EARTH_RADIUS, air: 1e5, year: day, day };
-    return gatheredOf({ ...found, physics: { ...physics, bands: open } });
-  };
-  const slowest = turning(100);
-  assert.deepEqual(turning(200), slowest);
-  assert.deepEqual(turning(2), [0, 0]);
-  const passing = [7, 9, 12, 16, 22, 30].map((days) => turning(days));
-  for (const [at, [lift, drop]] of passing.entries()) {
-    const [before, sunk] = passing[at - 1] ?? [0, 0];
-    assert.ok(lift >= before && drop >= sunk, `${lift} ${drop}`);
-    assert.ok(lift - before < 0.5 * slowest[0], `${before} to ${lift}`);
-  }
-  const coverWith = ([lift, drop]: number[], side: (x: number) => boolean) => {
-    const places = scatter(4000, createRandom(3)).filter(({ x }) => side(x));
-    const cover = places.map(({ x, y, z }) => {
-      const first = elevationAt(found.seed, found.relief, { x: y, y: z, z: x });
-      const second = elevationAt(found.seed, found.relief, { x: -z, y: x, z: -y });
-      const belt = CLOUD_BELT[0] * Math.cos(CLOUD_BELT[1] * y) - CLOUD_BELT[2];
-      const mass = first + 0.6 * second + belt + lift * Math.max(0, x) - drop;
-      const [from, to] = CLOUD_THICK;
-      const share = Math.max(0, Math.min(1, (mass - from) / (to - from)));
-      return share * share * (3 - 2 * share);
-    });
-    return cover.reduce((sum, share) => sum + share, 0) / cover.length;
-  };
-  const [before, after] = [[0, 0], slowest].map((gather) => coverWith(gather, () => true));
-  assert.ok(Math.abs(after - before) < 0.02, `${before} ${after}`);
-  assert.ok(coverWith(slowest, (x) => x > 0.9) > 0.9);
-  assert.ok(coverWith(slowest, (x) => x < 0) < 0.01);
 });
 
 test("the smog of methane hides the ground under air too thin to do it", () => {
