@@ -28,6 +28,10 @@ Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `d
 - K5. With one face to its star it has the mean of the heat each part is held at by the light on it, the part x that other stars lend spread evenly: ½·(x^¼ + ((4 − 3x)^(5/4) − x^(5/4))/(5(1 − x))) of the heat even light would give, 0.4·√2 at no x and 0.845 at a tenth (computed here from the geometry). Icy bodies held so have a ground up to 16 percent warmer now (computed here).
 - K6. Read at two ages, before its star dies or long after, the rock of a body of K2, K4 or K5 gives off the same at one time to 10^-3 (`past.test.ts`).
 
+## Known wrong
+
+- The steam of K2 ends only at a row of the table of pulls, where a followed climate ends it inside its step, up to 0.12 billion years sooner. A body that then holds a sea keeps its lid that long, and its rock is 2 to 7 K hotter at its age (computed here).
+
 ## Left out
 
 - A lava world has no air of rock vapour: sodium and silicon monoxide are not among the gases of an air, as the air of rock vapour waits for the biosphere ([aims](../aims.md)). Issue #31.

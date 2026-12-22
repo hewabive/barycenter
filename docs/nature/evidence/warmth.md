@@ -29,19 +29,24 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 - Under thick hydrogen the heat of a body rules: bodies under hundreds of bar of air, most of it hydrogen, and almost no light hold open sea on the heat from within (computed here).
 - Far from a white dwarf a solid body is at one temperature in its mean and in its bands (`sky.test.ts`).
 
-## E6 The rock of bodies whose climate is not followed (`../rock.md` K1 to K5)
+## E6 The rock of bodies whose climate is not followed (`../rock.md` K1 to K6)
 
-- The rock each such body comes to at its age, set against the rock it comes to when its own climate is marched from its birth, over two runs of made systems (computed here). The march was given a still lid wherever ice covers the whole of its sea. Without that, plates move under that ice and its rock is up to some 300 K cooler.
+- The rock each such body comes to at its age, set against the rock it comes to when its own climate is marched from its birth, over two runs of made systems (computed here). The march was given a still lid wherever ice covers the whole of its sea.
 
 | Kind                                             | Half within, K | Nine in ten | Farthest |
 | ------------------------------------------------ | -------------: | ----------: | -------: |
 | under steam (K2)                                 |            0.0 |         0.0 |      5.5 |
-| no air, icy (K4)                                 |            0.0 |         0.6 |      8.0 |
-| no air, bare rock (K4)                           |            0.0 |         2.8 |     21.7 |
-| no air, bare rock with one face to its star (K5) |            1.7 |         6.5 |     51.6 |
-| other air (K3)                                   |            0.4 |         4.9 |      286 |
-| other air, no table of pulls                     |            0.1 |         1.3 |       66 |
+| no air, icy (K4)                                 |            0.0 |         1.8 |     12.1 |
+| no air, bare rock (K4)                           |            0.1 |         2.8 |     21.8 |
+| no air, bare rock with one face to its star (K5) |            0.2 |         1.1 |     14.9 |
+| no air, bare rock, its star dead (K4)            |            0.9 |        26.7 |     32.0 |
+| other air (K3)                                   |            0.4 |         3.5 |      286 |
+| other air, no table of pulls                     |            0.1 |         2.7 |       66 |
+| no air, icy, no table of pulls                   |            0.1 |         0.4 |      5.0 |
 
-- Under the share of its ground of now in place of 0.669, bare rock with one face to its star is within 0.3 K for half, 5.3 for nine in ten and 35.5 at the farthest, but its rock then gives off up to 2 percent more or less at one time by the age it is read at, and one body 15 (computed here). That body, of a hundredth of an Earth, is also the farthest under 0.669: a second star lit its night for most of its life, and K5 takes every night as dark.
-- The farthest of those with other air is a planet of half an Earth, two fifths water, with an open sea now and one under ice for all but the first tenth of a billion years. K3 gives it plates throughout, the march a lid.
-- A few planets with other air and a table lie 2 to 7 K from their march, where with the water of now at every time they lay within 2 (computed here).
+- The row of dead stars is of systems chosen for them and read at 10 billion years. Its bodies are small moons whose rock has cooled to under 350 K. At that age hot moons of a swollen star lie up to 58 K from their march (computed here).
+- Without that lid the two ways of following a body differ: in a march plates move under a sea frozen over, as [heat](../heat.md) has it, where K3 and K4 take a body frozen over to have no sea and a lid. Icy bodies and those with other air then have rock up to 340 K hotter than their march (computed here).
+- The two farthest of those with other air have an open sea now, and in the march it lies under ice for long. K3 gives them plates throughout, the march a lid under that ice; without the lid of the check both are within about 1 K of their march (computed here).
+- Planets with other air that hold an open sea now and began under steam are 2 to 7 K hotter than their march, as their steam ends at a row of their table and that of the march inside its step (computed here).
+- The farthest of bare rock with one face to its star is a body whose night a second star lit for most of its life.
+- Read half a billion years in or at the age of its system, and again at 10 billion years with its star dead, a body without air gives off the same heat at one time to 3·10^-5, and its tide is the same to 1.1·10^-4 (computed here).
