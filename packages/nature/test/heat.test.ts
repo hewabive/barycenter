@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { EARTH_OCEAN } from "../src/carbon.ts";
 import {
   aheadOf,
   crustHeldOf,
@@ -28,6 +29,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { coverOf } from "../src/pour.ts";
+import { probeOf } from "../src/probe.ts";
 import { heatsOf } from "../src/resonance.ts";
 import { EARTH_BED } from "../src/skeleton.ts";
 import { createSystem } from "../src/stub.ts";
@@ -355,6 +357,38 @@ test("rock gives off its gas as it melts, and a heavy lid stops it", () => {
   );
 });
 
+test("deep water ends the melt of a mantle within a few billion years, under a still lid sooner than under plates", () => {
+  const under = (oceans: number, heat: number) => {
+    const world = made(EARTH_MASS, 0.325, (oceans * EARTH_OCEAN) / EARTH_MASS, heat);
+    const warmth = warmthOf({ ...world, air: 1e5, gases: [0, 0, 0, 0, 0.01, 0.79, 0.2, 0] }, null);
+    assert.ok(warmth !== null, `${oceans} oceans`);
+    const last = warmth.past.findLast((era) => era.magma > 0)?.time ?? 0;
+    return { ...warmth, last: last / GIGAYEAR };
+  };
+  const [shallow, deep, deeper] = [1, 50, 100].map((oceans) => under(oceans, 288));
+  const lidded = under(50, 215);
+  assert.ok(shallow.plates && deep.plates && deeper.plates && !lidded.plates);
+  assert.ok(between(deep.magma / shallow.magma, 0.05, 0.5), `${deep.magma} of ${shallow.magma}`);
+  assert.ok(deeper.magma === 0 && between(deeper.last, 1, 4), `melts until ${deeper.last} Ga`);
+  assert.ok(lidded.magma === 0 && between(lidded.last, 0.01, 1), `a lid until ${lidded.last} Ga`);
+});
+
+test("a heavy old world of deep sea keeps its air as the last of the crust its plates take down is gone", () => {
+  const world = probeOf({
+    suns: 0.7,
+    age: 12 * GIGAYEAR,
+    light: 1,
+    earths: 8,
+    water: 0.4,
+    vigor: 0.7,
+  });
+  const late = (world.vent?.past ?? []).filter((era) => era.since > 5 * GIGAYEAR);
+  const airs = late.map((era) => era.air);
+  assert.ok(late.length > 10 && late.every((era) => era.sea), `${late.length}`);
+  assert.ok(Math.max(...airs) < 2 * Math.min(...airs), `${Math.max(...airs)} Pa at most`);
+  assert.ok(world.air < 1e7 && world.heat < 450, `${world.air} Pa, ${world.heat} K`);
+});
+
 test("melt and gas under a still lid hang little on the length of steps", () => {
   const venus = made(0.815 * EARTH_MASS, 0.325, 0, 737);
   const [coarse, fine] = [1, 4].map((detail) => warmthOf({ ...venus, detail }, null));
@@ -518,18 +552,19 @@ const platedOf = (detail: number) => {
   return books;
 };
 
-test("the crust an Earth holds under plates at each time its walks at detail 1 and 8 share differs by no more than it moves over the coarse step", () => {
+test("the crust an Earth holds under plates at each time its walks at detail 1 and 8 share differs by no more than it moves over the coarse step, or over the whole step before one the end of the walk cuts short", () => {
   const coarse = platedOf(1);
   const finer = platedOf(8);
   let shared = 0;
   for (let at = 1; at < coarse.length; at++) {
-    const { time, crust } = coarse[at];
+    const [before, { time, crust }] = [coarse[at - 1], coarse[at]];
     const twin = finer.find((book) => Math.abs(book.time / time - 1) < 1e-12);
     if (twin === undefined) {
       continue;
     }
     shared += 1;
-    const moved = Math.abs(crust - coarse[at - 1].crust);
+    const cut = at > 1 && time === AGE && time - before.time < before.time - coarse[at - 2].time;
+    const moved = Math.abs(cut ? before.crust - coarse[at - 2].crust : crust - before.crust);
     const off = Math.abs(twin.crust - crust);
     assert.ok(off <= moved, `${time / GIGAYEAR} Gyr: ${off / crust} over ${moved / crust}`);
   }

@@ -17,6 +17,7 @@ import {
   wrapped,
 } from "./interior.ts";
 import {
+  aloftOf,
   BAR,
   BRIGHT_ICE,
   BRIGHT_ROCK,
@@ -1052,6 +1053,12 @@ function thickAt(heat: number): number {
   return ROCK_VISCOUS * Real.exp(ROCK_BARRIER / (GAS_CONSTANT * heat));
 }
 
+function lyingOn(stone: Stone, { air, gases = [], water }: Surface): number {
+  const mass = stone.mass + water;
+  const aloft = mass * aloftOf({ mass, radius: stone.radius, ice: water / mass, air, gases });
+  return weightOf(water - aloft, stone.mass, stone.core / stone.mass);
+}
+
 function castOf(stone: Stone) {
   const { radius, heart, core, joint, centre, sulfur } = stone;
   const cored = heart > 0;
@@ -1199,6 +1206,8 @@ function cooked(
   let venting = 0;
   let bound = 0;
   let since = Number.NaN;
+  let bearing: Surface | null = null;
+  let lying = 0;
   let dampThen = 0;
   let waterThen = 0;
   let sweeping = 0;
@@ -1274,6 +1283,12 @@ function cooked(
       moving = plated;
       air = surface.air;
     }
+    if (surface !== bearing) {
+      bearing = surface;
+      lying = lyingOn(cast.stone, surface);
+    }
+    const floor = surface.flooded > 0 ? lying / surface.flooded : lying;
+    const borne = surface.air + (moving ? floor : lying);
     const ground = Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0);
     while (end + 1 < nodes.length && nodes[end] <= time) {
       end += 1;
@@ -1321,7 +1336,7 @@ function cooked(
         DEPLETED,
         (DEPLETED * crust) / (CRUST_DENSE * DEPLETING * silicate),
       );
-      const share = meltShareOf(rock - depleted, moving ? 0 : top * pull * lid);
+      const share = meltShareOf(rock - depleted, borne + (moving ? 0 : top * pull * lid));
       magma = upwelling * share;
       const carried = ROCK_HEAT * drop + MELT_LATENT;
       const piped = moving ? 0 : magma * carried;
@@ -1343,24 +1358,20 @@ function cooked(
         const melting = upwelling + (overflow > 0 ? overflow / share : 0);
         const rising = ERUPTED * Math.min(melting, magma / DRAINING);
         const flooded = wetsGround(surface) ? surface.flooded : 0;
-        const floor =
-          flooded > 0
-            ? weightOf(surface.water, cast.stone.mass, cast.stone.core / cast.stone.mass) / flooded
-            : 0;
         const drawn = share > 0 ? share / (WATER_PARTITION + share * (1 - WATER_PARTITION)) : 0;
-        const column = Math.max(0, onsetOf(rock - depleted) / (top * pull) - (moving ? 0 : lid));
+        const deepest = (onsetOf(rock - depleted) - borne) / (top * pull);
+        const column = Math.max(0, deepest - (moving ? 0 : lid));
         const reached = moving ? melting * (column / lid) : melting;
         const vented = moving
           ? Math.min(1, (RIDGE_VENTING * SEAFLOOR) / Math.max(floor, 1))
           : ERUPTED * (1 - keptInMelt(air));
         const draining = (reached * drawn * vented) / mantle;
-        const hydrated = HYDRATED_DEPTH[0];
-        const deepest = HYDRATED_DEPTH[1];
+        const [hydrated, hydratedMost] = HYDRATED_DEPTH;
         const soaking = moving
           ? ((face * flooded * UPWELLING * ROCK_SPREAD) / Real.pow(lid, 2)) *
             HYDRATED *
             subductedOf(rock) *
-            Math.min(deepest, (hydrated * floor) / SEAFLOOR)
+            Math.min(hydratedMost, (hydrated * floor) / SEAFLOOR)
           : flooded > 0 && bound < CRUST_SOAKED * face
             ? CRUST_SOAKING * face * flooded
             : 0;

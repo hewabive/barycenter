@@ -23,6 +23,8 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 ### G3 Share that melts (`meltOf`, `columnOf`, `meltShareOf`)
 
 - Rock melts as it rises, from where its adiabat crosses the dry peridotite solidus up to the ground under plates, as under a ridge, or to the foot of a still lid, cutting the column short (Kite and others 2009). At most from 10 GPa (`SOLIDUS_MOST`; chosen for play).
+- The column starts under all that lies on the rock: the air, and the water by its layer ([layers](layers.md)), over the share its sea covers under plates and spread over the whole ground under a still lid (derived here). So rock under water meets its solidus nearer the ground, that of Katz and others (2003) being 128 K higher at 1 GPa, and deep water ends melt, crust and the gas that comes with them (Kite and others 2009; Noack and others 2016, section 3.1.2; Kite and Ford 2018; Krissansen-Totton and others 2021, sections A.2 and 3.2).
+- Under 10 GPa of water or more nothing melts at any warmth. Rock of 1950 K and over stands over its solidus again near 30 GPa (computed here), but melt under 12 to 25 GPa is denser than the rock about it and sinks (Noack and others 2016, section 3.1.2).
 - At each pressure the share of Katz and others (2003) for 17 percent of clinopyroxene (`PYROXENE`), as in their Figure 2, from a solidus of 1359 K at no pressure (`SOLIDUS`), 35 K below that of Hirschmann (2000), less the heat melting takes: 300 J/kg/K times the temperature for all molten against 1000 J/kg/K of rock, 0.3 (`MELT_ENTROPY`; Katz and others 2003, equation 24).
 - The mantle makes melt at the rate it rises times the mean share molten over the column (Kite and others 2009, as they reckon crust).
 - As the crust holds mantle melt its solidus is higher, straight up to 150 K (`DEPLETED`) at a crust of 0.2 (`DEPLETING`) of the volume of its rock (Morschhauser and others 2011) and no further (chosen for play); the curves above it rise with it, so melt is reckoned as from rock that much cooler (chosen for play). The crust that counts is what it has, not all it made.
@@ -63,6 +65,11 @@ In `heat.test.ts`, by the start of its test's name:
 - "melt and the gas": an Earth melts 6 to 12·10^13 kg a year, over 3 times as much at 1 billion years; Mars and Mercury melt then and not now.
 - "melt leaves a crust": Mars 30 to 75 km with 0.3 to 0.8 of its heat sources, Mercury 17 to 53 km, the Earth under 12 km with under 0.05, the Moon under 10^9 kg a year at 3.5 billion years.
 - "Io is heated": 1 to 20 mm of melt a year over its face.
+- "deep water ends the melt", of an Earth held at one ground:
+  - with plates, under 100 oceans it stops making crust between 1 and 4 billion years; under 50 it still melts, under half of what it does under one;
+  - in Krissansen-Totton and others (2021, figure 6) the oxygen that gathers once crust ends is unlikely under about 50 oceans, likely over 100 and in every run over about 120, read off the drawing. They lay that spread to the stiffness of the mantle, which they draw over a hundredfold;
+  - their solidus, 1420 K and 104 K for each GPa (A.2), stops rock of 1621 K under 72 oceans, that of Katz and others (2003) under 81 (computed here);
+  - with a still lid 50 oceans, over 1 GPa, end the melt within 1 billion years (chosen for play), where Kite and Ford (2018, section 2.4) let none melt over 1 GPa.
 - "melt and gas under a still lid": Venus at detail 4 passes as much mantle and melts as much now as at 1, within 5 percent (chosen for play).
 - "the gas of a mantle splits": hydrogen over water 0.015 to 0.03 at 3.5 above, 0.7 to 1.5 at the buffer; monoxide over dioxide 0.7 to 1.5 a decade above; half the water kept (0.4 to 0.6) under 1 bar.
 
@@ -76,4 +83,5 @@ Elsewhere:
 
 ## Left out
 
+- Whether plates stop where the weight of water ends melt. Here they go on. Noack and others (2016, section 4.4) doubt plates under deep water, Ballmer and Noack (2021) hold that such a mantle needs more stress to break its lid, and in Krissansen-Totton and others (2021, figure 5) plates end with the melt; Nakayama and others (2019) keep them under up to 200 oceans of the Earth, though they too hold that more water works against them.
 - Methane of the mantle; how the gas at the vent depends on its source: sources four decades apart come within half a decade (Gaillard and Scaillet 2014).
