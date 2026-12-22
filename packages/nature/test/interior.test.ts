@@ -302,6 +302,45 @@ test("a young giant lit far beyond its own heat swells smoothly and never shrink
   assert.ok(old > 1.3 && old < 2.2, `an old giant at 3500 K ${old}`);
 });
 
+test("a planet in gas narrows smoothly as it cools wherever its gas is held", () => {
+  const wrap = (gas: number) => ({ iron: 0.3 * (1 - gas), rock: 0.7 * (1 - gas), ice: 0, gas });
+  const cooled = (mass: number, shares: ReturnType<typeof wrap>, lit: number, most: number) => {
+    let before: number | null = null;
+    let held = 0;
+    for (let inner = 400; inner > 20; inner *= 0.99) {
+      const now = bodyOf(mass * EARTH_MASS, shares, inner, lit);
+      const label = `${mass} Earths, ${shares.gas} of gas, lit ${lit} K at ${inner} K`;
+      if (before !== null) {
+        assert.ok(now.held, `${label}: held once and not when cooler`);
+        const fall = Math.log(before / now.radius);
+        assert.ok(fall > -1e-3 && fall < most, `${label}: narrows by ${fall}`);
+      }
+      before = now.held ? now.radius : null;
+      held += now.held ? 1 : 0;
+    }
+    return held;
+  };
+  assert.ok(cooled(4.31, { iron: 0.267, rock: 0.668, ice: 0.02, gas: 0.045 }, 538, 0.03) > 250);
+  assert.ok(cooled(4.2, { iron: 0.32, rock: 0.655, ice: 0, gas: 0.025 }, 538, 0.03) > 250);
+  assert.ok(cooled(1.512, { iron: 0.163, rock: 0.327, ice: 0.41, gas: 0.1 }, 141.65, 0.03) > 150);
+  let held = 0;
+  for (const mass of [2, 8, 16]) {
+    for (const gas of [0.03, 0.3]) {
+      for (const lit of [100, 900]) {
+        held += cooled(mass, wrap(gas), lit, 0.1);
+      }
+    }
+  }
+  assert.ok(held > 2000, `${held} readings with their gas held`);
+});
+
+test("gas no width holds is told apart", () => {
+  const shares = { iron: 0.21, rock: 0.49, ice: 0, gas: 0.3 };
+  assert.equal(bodyOf(EARTH_MASS, shares, 300, 900).held, false);
+  assert.equal(bodyOf(8 * EARTH_MASS, shares, 50, 300).held, true);
+  assert.equal(solidOf(EARTH_MASS, shares).held, true);
+});
+
 test("gas that lies deep makes a body one of gas, and thin air leaves it its ground", () => {
   const rock = { iron: 0.3, rock: 0.7, ice: 0 };
   const ground = solidOf(5 * EARTH_MASS, rock).radius;
@@ -335,6 +374,7 @@ test("the inside of a body in gas is read back from what the system keeps of it"
       assert.ok(within(width, physics.radius, 5e-3), `seed ${seed}, ${name}`);
       const inside = interiorOf(physics);
       assert.ok(inside !== null && inside.skin > 0 && inside.radius === physics.radius);
+      assert.ok(inside.held, `seed ${seed}, ${name} holds its gas`);
       assert.equal(inside.layers[inside.layers.length - 1].matter, "gas");
       assert.equal(turningOf(physics), 0.25);
       seen += 1;

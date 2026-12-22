@@ -259,6 +259,24 @@ test("a moon shaken loose from sixty degrees is lost at one time, whatever age i
   }
 });
 
+test("a ringed planet in gas goes with a star that leaves the system, which is laid at each age after", async (t) => {
+  const { star } = PICKS.leftWithStar.plan;
+  for (const { seed, body: planet, system, moments, label } of examplesOf("leftWithStar")) {
+    await t.test(label, () => {
+      const [left] = moments;
+      const gone = [planet.name, system.bodies[planet.parent ?? 0].name];
+      for (const age of [left, 6 * left, 24 * left]) {
+        const { bodies } = sketchSystem(seed, { star, age });
+        assert.ok(!bodies.some(({ name }) => gone.includes(name)), `${gone} at ${age / GIGAYEAR}`);
+        for (const { name, physics } of bodies) {
+          const read = [physics.orbit, physics.radius, physics.heat, physics.glow];
+          assert.ok(read.every(Number.isFinite), `${name} at ${age / GIGAYEAR}: ${read}`);
+        }
+      }
+    });
+  }
+});
+
 test("a moon the swing of a resonance shakes loose from sixty degrees is a body until then, whatever age it is read at", async (t) => {
   const { star } = PICKS.swungLoose.plan;
   for (const { seed, body: moon, label } of examplesOf("swungLoose")) {

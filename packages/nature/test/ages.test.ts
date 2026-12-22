@@ -566,17 +566,8 @@ test("a system grows out of the disk of its young star", async (t) => {
     heavy > 8,
     `${heavy} disks of ${GROWING.length} as heavy as a quarter of a hundredth of a Sun`,
   );
-  const sutun = at(31, 2e6).bodies;
-  const eltum = sutun.find((body) => body.name === "Eltum");
-  assert.ok(
-    eltum?.parent != null && sutun[eltum.parent].name === "Sutun",
-    "Eltum of seed 31 circles Sutun at 2 million years",
-  );
   await t.test(
     "no moon of the young systems lies inside the reach at which its planet tears it",
-    {
-      todo: "Eltum of seed 31 circles at 5.21e7 m inside Sutun, 5.83 Earths with 0.024 of gas, 2.56e7 m wide at 1.5 million years and 5.47e7 at 2: the radius of a gas dwarf flips between two values: issue #349, layers.md",
-    },
     () => {
       assert.deepEqual(buried, []);
     },

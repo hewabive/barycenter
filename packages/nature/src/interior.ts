@@ -60,6 +60,7 @@ export interface Interior {
   centre: number;
   turning: number;
   skin: number;
+  held: boolean;
   layers: Layer[];
   strata: Stratum[];
 }
@@ -163,10 +164,10 @@ const GREY_AT = [1e5, 160];
 const GREY_POWERS = [1, 0.5];
 const LAPSE = 2 / 7;
 const OWN_LEAST = 1;
-const JOINED = 0.05;
+const JOINED = 0.01;
 const RADIATIVE_MOST = 1e9;
-const LOOSE = 6;
-const LOOSE_UNDER = 1e8;
+const SONIC = 2;
+const LADEN = 2;
 const STIR = [0.18, 0.14, 1.095, 1e6];
 const STIR_MASS = [0.1, 0.5];
 const NEWTON = 12;
@@ -178,12 +179,16 @@ const EXACT = 1e-6;
 const LEAN_SOLID = 1.5;
 const LEAN_FLUID = 0.6;
 const CUTS = 6;
-const SETTLES = 6;
-const SETTLED = 3e-3;
+const FILLS = 40;
+const FILLED = 1e-5;
+const ROUGH = 1e-2;
+const WEIGHED = 1.3;
+const SETTLES = 45;
+const SETTLED = 1e-4;
 const HELD = 1e-3;
-const RUNG = 1.15;
-const RUNGS = 40;
-const HALVINGS = 16;
+const LEAST = 1e-3;
+const SHRINKS = 0.15;
+const NARROW = 1e-9;
 const KEPT = 4096;
 const ROUNDED = 1e-3;
 const THAWED = 273.16;
@@ -209,6 +214,7 @@ const EMPTY: Interior = {
   centre: 0,
   turning: TURNING_EVEN,
   skin: 0,
+  held: true,
   layers: [],
   strata: [],
 };
@@ -560,6 +566,7 @@ interface Shot {
   turning: number;
   layers: Layer[];
   strata: Stratum[];
+  loose: boolean;
 }
 
 const reached = new Float64Array(4);
@@ -615,7 +622,7 @@ function phaseAt(part: Part, pressure: number): number {
   return Math.max(0, index);
 }
 
-function shot(centre: number, parts: Part[], top: number): Shot {
+function shot(centre: number, parts: Part[], top: number, full = Number.POSITIVE_INFINITY): Shot {
   const reach = Math.sqrt(centre - top);
   let part = parts[0];
   let seat = 0;
@@ -631,6 +638,8 @@ function shot(centre: number, parts: Part[], top: number): Shot {
   const layers: Layer[] = [];
   const strata: Stratum[] = [];
   let bottom = centre;
+  let slack = false;
+  let loose = false;
   const pace = (reach - depth) / STEPS;
   while (depth < reach * (1 - 1e-12)) {
     const pressure = centre - depth * depth;
@@ -647,7 +656,9 @@ function shot(centre: number, parts: Part[], top: number): Shot {
     const reaching = depth + span;
     const high = centre - reaching * reaching;
     const held = (GRAVITY * reached[1] * reached[3]) / (high * reached[0]);
-    if (now.matter === "gas" && high < LOOSE_UNDER && !(held >= LOOSE)) {
+    slack = now.matter === "gas" && !(held >= SONIC);
+    if (slack && !(reached[1] <= full)) {
+      loose = true;
       break;
     }
     const crossed = reached[1] > part.bound;
@@ -709,7 +720,14 @@ function shot(centre: number, parts: Part[], top: number): Shot {
   }
   layers.push({ matter: now.matter, radius, mass: mass - below, pressure: floor });
   strata.push({ matter: now.matter, form: now.form, radius, pressure: bottom, heat: null });
-  return { mass, radius, turning: turning / (mass * Real.pow(radius, 2)), layers, strata };
+  return {
+    mass,
+    radius,
+    turning: turning / (mass * Real.pow(radius, 2)),
+    layers,
+    strata,
+    loose: loose || slack,
+  };
 }
 
 function solved(
@@ -733,6 +751,54 @@ function solved(
     far = Math.max(least, near + Math.max(-3, Math.min(3, step)));
   }
   return { ...found, centre: Real.exp(near) };
+}
+
+const footOf = ({ layers }: Shot) =>
+  layers.find(({ matter }) => matter === "metal" || matter === "gas")?.pressure ?? 0;
+
+function filled(
+  hard: number,
+  gas: number,
+  parts: Part[],
+  first: { centre: number; joint: number; share: number; near: number },
+): Shot & { centre: number; share: number; held: boolean } {
+  const full = hard + LADEN * gas;
+  let { centre, share } = first;
+  let [light, heavy] = [0, Number.POSITIVE_INFINITY];
+  let [last, lastMiss, lastCentre, lastFoot] = [Number.NaN, Number.NaN, Number.NaN, 0];
+  let most: Shot | undefined;
+  let mostAt = centre;
+  for (let turn = 0; turn < FILLS && heavy - light > NARROW * centre; turn++) {
+    const found = shot(centre, parts, SKY, full);
+    const foot = footOf(found);
+    if (foot === 0) {
+      light = centre;
+      centre =
+        heavy < Number.POSITIVE_INFINITY ? (light + heavy) / 2 : centre + share * first.joint;
+      continue;
+    }
+    const miss = found.loose ? Number.POSITIVE_INFINITY : Real.log((found.mass - hard) / gas);
+    if (Math.abs(miss) < first.near) {
+      return { ...found, centre, share, held: true };
+    }
+    if (miss < 0) {
+      [light, most, mostAt] = [centre, found, centre];
+    } else {
+      heavy = centre;
+    }
+    const at = Real.log(foot);
+    const slope = (miss - lastMiss) / (at - last);
+    const steep = slope > 0.1 && slope < 1e3 ? slope : 1;
+    const step = Number.isFinite(miss) ? Math.max(-1.5, Math.min(1.5, miss / steep)) : 1;
+    const weighed = (centre - lastCentre) / (foot - lastFoot);
+    share = weighed > 0.5 && weighed < 20 ? weighed : share;
+    [last, lastMiss, lastCentre, lastFoot] = [at, miss, centre, foot];
+    const wanted = centre + share * foot * (Real.exp(-step) - 1);
+    const inside = wanted > light && wanted < heavy;
+    const halved = light > 0 && heavy < Number.POSITIVE_INFINITY && turn % 4 === 3;
+    centre = inside && !halved ? wanted : (light + heavy) / 2;
+  }
+  return { ...(most ?? shot(mostAt, parts, SKY, full)), centre: mostAt, share, held: false };
 }
 
 const kept = new Map<string, Interior>();
@@ -798,6 +864,7 @@ export function solidOf(mass: number, shares: Solids): Interior {
       centre: found.centre / Real.pow(swell, 4),
       turning: found.turning,
       skin: 0,
+      held: true,
       layers: found.layers.map((layer) => ({
         ...layer,
         radius: layer.radius * swell,
@@ -814,7 +881,7 @@ export function solidOf(mass: number, shares: Solids): Interior {
 
 type Shares = Solids & Pick<Physics, "gas">;
 
-type Fluid = Interior & { joint: number; held: boolean };
+type Fluid = Interior & { joint: number; share: number };
 
 export function leastWrap(mass: number, solids: Solids): number {
   const under = solidOf(mass, solids).radius;
@@ -832,16 +899,21 @@ export function wrapped(physics: Pick<Physics, "mass"> & Shares): boolean {
   );
 }
 
+function globe(mass: number, parts: Part[], first: number) {
+  const found = solved(mass, parts, first, SKY, LEAN_FLUID);
+  return { ...found, share: 0, held: !found.loose && Math.abs(Real.log(found.mass / mass)) < HELD };
+}
+
 function fluidAt(
   mass: number,
   shares: Shares,
   own: number,
   lit: number,
   gravity: number,
-  joint: number,
-  first: number,
+  first: { centre: number; joint: number; share: number; near: number },
 ): Fluid {
   const hard = mass * (1 - shares.gas);
+  const { joint } = first;
   const whole = shares.iron + shares.rock + shares.ice;
   const air = gaseous(own, lit, gravity);
   const wet = shares.ice > 0 ? steamed(joint, air.heat(joint)) : null;
@@ -849,8 +921,10 @@ function fluidAt(
     part.phases[0].matter === "ice" && wet !== null ? { ...part, phases: wet.phases } : part,
   );
   const top = { bound: Number.POSITIVE_INFINITY, phases: air.phases };
-  const found = solved(mass, [...under, top], first, SKY, LEAN_FLUID);
-  const lowest = found.layers.find(({ matter }) => matter === "metal" || matter === "gas");
+  const parts = [...under, top];
+  const found =
+    under.length > 0 ? filled(hard, mass - hard, parts, first) : globe(mass, parts, first.centre);
+  const foot = footOf(found);
   return {
     radius: found.radius,
     centre: found.centre,
@@ -866,56 +940,96 @@ function fluidAt(
             ? wet.heat(stratum.pressure)
             : null,
     })),
-    joint: under.length > 0 && lowest ? lowest.pressure : joint,
-    held: Math.abs(Real.log(found.mass / mass)) < HELD,
+    joint: under.length > 0 && foot > 0 ? foot : joint,
+    held: found.held,
+    share: found.share,
   };
 }
 
-function balanced(
+function settled(
   mass: number,
   shares: Shares,
   own: number,
   lit: number,
-  joint: number,
-  from: number,
+  under: { radius: number; centre: number },
 ): Fluid {
-  const at = (radius: number) =>
-    fluidAt(
-      mass,
-      shares,
-      own,
-      lit,
-      (GRAVITY * mass) / Real.pow(radius, 2),
-      joint,
-      (GRAVITY * Real.pow(mass, 2)) / Real.pow(radius, 4),
-    );
-  const wider = (radius: number, found: Fluid) => found.held && found.radius > radius;
-  const halved = (inside: number, held: Fluid, outside: number, past: Fluid): Fluid => {
-    for (let cut = 0; cut < HALVINGS; cut++) {
-      const middle = Math.sqrt(inside * outside);
-      const found = at(middle);
-      if (wider(middle, found)) {
-        [inside, held] = [middle, found];
-      } else {
-        [outside, past] = [middle, found];
-      }
-    }
-    return held.held ? held : past;
+  const { gas } = shares;
+  const weight = (width: number) => (GRAVITY * Real.pow(mass, 2)) / Real.pow(width, 4);
+  const wide = Math.max(1.2 * under.radius, GAS_GUESS * Math.min(1, gas));
+  const joint =
+    under.radius > 0 ? Math.max((weight(under.radius) * gas) / (4 * Math.PI), 2 * SKY) : 2 * SKY;
+  let first = {
+    centre: under.radius > 0 ? under.centre + WEIGHED * joint : weight(wide),
+    joint,
+    share: WEIGHED,
+    near: ROUGH,
   };
-  let before = from;
-  let found = at(before);
-  const up = wider(before, found);
-  let next = before;
-  let reached = found;
-  for (let rung = 0; rung < RUNGS && wider(next, reached) === up; rung++) {
-    [before, found] = [next, reached];
-    next = up ? next * RUNG : next / RUNG;
-    reached = at(next);
+  let at = Real.log(wide);
+  let least: { at: number; gap: number; found: Fluid } | undefined;
+  let left = Number.NEGATIVE_INFINITY;
+  let closing = Number.POSITIVE_INFINITY;
+  let beyond = Number.POSITIVE_INFINITY;
+  let [outer, lost] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
+  let [last, lastGap] = [Number.NaN, Number.NaN];
+  for (let turn = 0; ; turn++) {
+    const { near } = first;
+    const found = fluidAt(mass, shares, own, lit, (GRAVITY * mass) / Real.exp(2 * at), first);
+    const gap = Real.log(found.radius) - at;
+    const joined = Math.abs(Real.log(found.joint / first.joint)) < JOINED;
+    if (found.held && Math.abs(gap) < SETTLED && joined && near === FILLED) {
+      return found;
+    }
+    if (found.held && gap > near) {
+      outer = Math.max(outer, at);
+    } else if (!found.held) {
+      lost = Math.min(lost, at);
+    }
+    if (!found.held) {
+      beyond = Math.min(beyond, at);
+    } else if (gap < -near) {
+      closing = Math.min(closing, at);
+    } else if (gap > near && (least === undefined || gap < least.gap)) {
+      if (least !== undefined && least.at < at) {
+        left = least.at;
+      } else if (least !== undefined) {
+        beyond = least.at;
+      }
+      least = { at, gap, found };
+    } else if (gap > near && least !== undefined && at < least.at) {
+      left = Math.max(left, at);
+    } else if (
+      least !== undefined &&
+      at > least.at &&
+      (gap >= least.gap + near || beyond < Number.POSITIVE_INFINITY)
+    ) {
+      beyond = Math.min(beyond, at);
+    }
+    const open = closing === Number.POSITIVE_INFINITY && beyond < Number.POSITIVE_INFINITY;
+    const lowest = open && beyond - left < LEAST;
+    const edged = lost - outer < LEAST;
+    if (turn >= SETTLES || Real.exp(at) < under.radius || (lowest && edged)) {
+      return { ...(least?.found ?? found), held: false };
+    }
+    const finer = Math.max(FILLED, Math.min(ROUGH, Math.abs(gap) / 30));
+    first = found.held ? { ...found, near: finer < 10 * FILLED || open ? FILLED : finer } : first;
+    const slope = (gap - lastGap) / (at - last);
+    const flat = gap > 0 ? 10 * LEAST : gap;
+    const sloped = slope < -0.05 && slope > -20 ? at - gap / slope : at + Math.max(gap, flat);
+    [last, lastGap] = [at, gap];
+    if (!found.held && least === undefined) {
+      at -= SHRINKS;
+    } else if (lowest) {
+      at = lost === Number.POSITIVE_INFINITY ? outer + SHRINKS : (outer + lost) / 2;
+    } else if (open && least !== undefined) {
+      const inward = least.at - left > beyond - least.at;
+      const middle = inward ? (left + least.at) / 2 : (least.at + beyond) / 2;
+      at = left === Number.NEGATIVE_INFINITY ? least.at - SHRINKS : middle;
+    } else {
+      const floor = least?.at ?? Number.NEGATIVE_INFINITY;
+      const inside = found.held && sloped > floor - SETTLED && sloped < closing;
+      at = inside || floor === Number.NEGATIVE_INFINITY ? sloped : (floor + closing) / 2;
+    }
   }
-  if (wider(next, reached) === up) {
-    return reached.held ? reached : found;
-  }
-  return up ? halved(before, found, next, reached) : halved(next, reached, before, found);
 }
 
 function stirredBy(lit: number, mass: number): number {
@@ -940,33 +1054,8 @@ export function bodyOf(mass: number, shares: Shares, inner = 0, lit = 0): Interi
   const { iron, rock, ice, gas } = shares;
   return remembered(`gas ${mass} ${iron} ${rock} ${ice} ${gas} ${inner} ${lit}`, () => {
     const own = ownOf(inner, lit, mass);
-    const under = solidOf(mass * (1 - gas), shares).radius;
-    const wide = Math.max(1.2 * under, GAS_GUESS * Math.min(1, gas));
-    const weight =
-      under > 0 ? (GRAVITY * Real.pow(mass, 2) * gas) / (4 * Math.PI * Real.pow(under, 4)) : 0;
-    let found = fluidAt(
-      mass,
-      shares,
-      own,
-      lit,
-      (GRAVITY * mass) / Real.pow(wide, 2),
-      Math.max(weight, 2 * SKY),
-      (GRAVITY * Real.pow(mass, 2)) / Real.pow(wide, 4),
-    );
-    let settled = false;
-    for (let turn = 0; turn < SETTLES && !settled; turn++) {
-      const pull = (GRAVITY * mass) / Real.pow(found.radius, 2);
-      const next = fluidAt(mass, shares, own, lit, pull, found.joint, found.centre);
-      settled =
-        next.held &&
-        Math.abs(next.radius / found.radius - 1) < SETTLED &&
-        Math.abs(Real.log(next.joint / found.joint)) < JOINED;
-      found = next;
-    }
-    if (!settled) {
-      found = balanced(mass, shares, own, lit, found.joint, wide);
-    }
-    const { joint: _, held: __, ...interior } = found;
+    const found = settled(mass, shares, own, lit, solidOf(mass * (1 - gas), shares));
+    const { joint: _, share: __, ...interior } = found;
     return interior;
   });
 }
@@ -1028,6 +1117,7 @@ export function interiorOf(physics: Made): Interior | null {
     centre: found.centre / Real.pow(scale, 4),
     turning: found.turning,
     skin: found.skin,
+    held: found.held,
     layers: found.layers.map((layer) => ({
       ...layer,
       radius: scaled(layer.radius),

@@ -77,6 +77,7 @@ const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
 const BIG_YOUNG: Plan = { star: BIG, age: 0.4 * GIGAYEAR };
+const HEAVY_YOUNG: Plan = { star: 10 * SUN_MASS, age: 0.01 * GIGAYEAR };
 const WILD_KEPT: Plan = { star: null, age: 2 * GIGAYEAR };
 const WILD_OWN: Plan = { star: null };
 const WILD_THIRD: Plan = { star: null, age: 3 * GIGAYEAR };
@@ -92,6 +93,7 @@ const VAPOR_REST = 1000;
 const DWARF_EARTHS = 3;
 const THAWED_SINCE = 5 * GIGAYEAR;
 const GATHERED_LATER = 0.5 * GIGAYEAR;
+const STAR_LEFT = 0.5 * GIGAYEAR;
 const KEPT_AGES = [0.05, 0.4].map((age) => age * GIGAYEAR);
 const HEAVY_MOON = 5e-3;
 const LENT = 0.5;
@@ -1063,6 +1065,24 @@ export const PICKS = {
     count: 1,
     where: swungLoose,
   },
+  leftWithStar: {
+    plan: HEAVY_YOUNG,
+    most: 120,
+    count: 3,
+    where: (body, system, seed) => {
+      const star = hostOf(body, system);
+      return (
+        star !== undefined &&
+        star.parent !== null &&
+        starborn(star.physics) &&
+        !starborn(body.physics) &&
+        wrapped(body.physics) &&
+        body.physics.disks.length > 0 &&
+        !laidAt(seed, HEAVY_YOUNG, STAR_LEFT).bodies.some(({ name }) => name === star.name)
+      );
+    },
+    momentsOf: () => [STAR_LEFT],
+  },
   freedMoon: {
     plan: { star: null },
     most: 1000,
@@ -1200,7 +1220,7 @@ export const PICKS = {
   youngGasDwarf: {
     plan: WILD_YOUNG,
     most: 300,
-    count: 10,
+    count: 11,
     where: ({ physics }) =>
       !starborn(physics) &&
       classOf(physics) === "gas dwarf" &&

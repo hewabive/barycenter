@@ -2158,6 +2158,11 @@ function laid(world: number, plan: Plan): Laid {
         bulge: bulgingOf(natal),
         ...(widths.length === 0 ? {} : { wide: (time: number) => radiusThen(widths, time) }),
       };
+      const lastWidth = (time: number) =>
+        widths.length === 0 ? planet.radius : radiusThen(widths, time);
+      const widthAt = (time: number) => (shining(time) ? frameAt(time) : lastWidth(time));
+      const clears = (time: number, far: number) =>
+        far >= MOON_CLEAR * (gaseous ? widthAt(time) : bearer.stages[stageAt(bearer, time)].radius);
       const swayOf = (moons: Kin[]) =>
         swayed(bearer, moons.filter(fits), true, lying, since, done, alone);
       const large = moons
@@ -2552,7 +2557,10 @@ function laid(world: number, plan: Plan): Laid {
             member.sprout = opening === null ? null : { ...link, orbit: opening, turn: 1 };
             member.setting = start;
             Object.assign(member, lieOf(opening ?? link.orbit, levelOf(link, prime)));
-            member.aboard = (time) => spotOf(at, time) !== null;
+            member.aboard = (time) => {
+              const spot = spotOf(at, time);
+              return spot !== null && clears(time, spot);
+            };
             member.trace = (time) => spotOf(at, time);
             const rider = trails[at]?.rider;
             if (rider !== undefined) {
@@ -2650,7 +2658,10 @@ function laid(world: number, plan: Plan): Laid {
             sprig.absent = first === null;
             sprig.berth = edge;
             sprig.sprout = first;
-            sprig.aboard = (time) => ringed(time) !== null;
+            sprig.aboard = (time) => {
+              const now = ringed(time);
+              return now !== null && clears(time, now.orbit);
+            };
             sprig.trace = (time) => ringed(time)?.orbit ?? null;
             if (moon !== null) {
               const { mass } = moon;
