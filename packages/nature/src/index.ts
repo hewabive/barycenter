@@ -230,6 +230,7 @@ export {
   stocked,
   strippedShare,
   swingOf,
+  tracesOf,
   type Volatiles,
   YEAR,
 } from "./physics.ts";
