@@ -77,7 +77,7 @@ import type { Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, polesOf } from "./heaven.ts";
 import { fogOf, holeOf, lumaOf, shiningOf } from "./looks.ts";
 import { createNotes, roomFor } from "./notes.ts";
-import { createCamera, unhidden } from "./optics.ts";
+import { createCamera, overcast, unhidden } from "./optics.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
   LENS_ROOM,
@@ -356,6 +356,7 @@ export function createSpace(
   const sources = lit.map((list) => list.map((lamp) => lamp.source));
   const glares = lit.map((list) => list.map((lamp) => lamp.seen));
   const clears = looks.map(() => 0);
+  const bares = lit.map((list) => list.map(() => 1));
   const homeId = "home" in system ? system.home : null;
   const home = homeId === null ? null : looks[homeId];
   home?.refine(fine);
@@ -1095,6 +1096,47 @@ export function createSpace(
       )
       .map(screenOf),
   );
+  const kindred = looks.map(({ body }) =>
+    looks
+      .filter(
+        (other) =>
+          other.body.id !== body.id &&
+          other.halo === 0 &&
+          (other.body.id === body.parent ||
+            other.body.parent === body.id ||
+            (other.body.parent === body.parent &&
+              body.parent !== null &&
+              looks[body.parent].halo === 0)),
+      )
+      .map(screenOf),
+  );
+  const overshadow = (look: Look) => {
+    const { id } = look.body;
+    const own = screenOf(look);
+    const lamps = lit[id].map(({ source }) => screenOf(looks[source]));
+    look.bulbs.forEach((bulb, at) => {
+      const lamp = lamps[at];
+      if (lamp === undefined) {
+        bulb.set(0, 0, 0, 0);
+        return;
+      }
+      seat.copy(lamp.place).sub(own.place);
+      bulb.set(seat.x, seat.y, seat.z, lamp.ball);
+    });
+    const near = kindred[id]
+      .filter((other) => lamps.some((lamp) => overcast(own, lamp, other)))
+      .map((other) => ({ ...other, wide: other.ball / other.place.distanceTo(own.place) }))
+      .sort((left, right) => right.wide - left.wide);
+    look.casters.forEach((caster, at) => {
+      const other = near[at];
+      if (other === undefined) {
+        caster.set(0, 0, 0, 0);
+        return;
+      }
+      seat.copy(other.place).sub(own.place);
+      caster.set(seat.x, seat.y, seat.z, other.ball);
+    });
+  };
 
   const expose = () => {
     if (shooting === null) {
@@ -1114,7 +1156,8 @@ export function createSpace(
         const source = lit[index][at]?.source;
         return source === undefined
           ? 0
-          : sentShare(facing.angleTo(beside.copy(places[source]).sub(place)), look.soil);
+          : bares[index][at] *
+              sentShare(facing.angleTo(beside.copy(places[source]).sub(place)), look.soil);
       });
       const of = (channel: "r" | "g" | "b") =>
         ember[channel] +
@@ -1315,10 +1358,14 @@ export function createSpace(
           ? unhidden(place, places[source], looks[source].body.radius, shades[index], poleSeen)
               .share
           : 1;
+        bares[index][at] = open;
         const free = (passed * seen * reach ** 2) / apart;
         clears[index] = (at === 0 ? 0 : clears[index]) + free;
-        glares[index][at] = open * free;
+        glares[index][at] = free;
       });
+      if (gaze.measured) {
+        overshadow(look);
+      }
       const heat = swung[index] ? heatAt(system, index, shown) : look.body.physics.heat;
       turned = look.warm(heat, glares[index]) || turned;
       const wide = (look.body.radius * pixels) / Math.max(gap, 1e-6);

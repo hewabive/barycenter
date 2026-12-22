@@ -339,6 +339,7 @@ const HAZE_EMBER = "vec3(1.0, 0.42, 0.14)";
 
 export const STORM_ROOM = 8;
 export const LAMP_ROOM = 2;
+export const CAST_ROOM = 4;
 export const PALETTE_ROOM = 9;
 export const LAYER_ROOM = 4;
 export const DEPTH_ROOM = 17;
@@ -1211,6 +1212,54 @@ vec3 lentTo(vec3 seen, float high, float thin, float dip) {
 }
 `;
 
+const EDGE_STRAIGHT = 16;
+
+const CAST = `
+#ifdef MEASURED
+uniform vec4 casters[${CAST_ROOM}];
+uniform vec4 bulbs[${LAMP_ROOM}];
+
+float shutBy(float ball, float off) {
+  if (off >= 1.0 + ball) {
+    return 0.0;
+  }
+  if (off <= abs(ball - 1.0)) {
+    return min(1.0, ball * ball);
+  }
+  if (ball > ${real(EDGE_STRAIGHT)}) {
+    float over = clamp(ball - off, -1.0, 1.0);
+    return (acos(-over) + over * sqrt(1.0 - over * over)) * ${real(1 / Math.PI)};
+  }
+  float near = (1.0 + (off - ball) * (off + ball)) / (2.0 * off);
+  float far = (off * off + (ball - 1.0) * (ball + 1.0)) / (2.0 * off * ball);
+  float kite = (1.0 + ball - off) * (off + ball - 1.0) * (off + 1.0 - ball) * (off + 1.0 + ball);
+  float shut = acos(clamp(near, -1.0, 1.0)) + ball * ball * acos(clamp(far, -1.0, 1.0));
+  return clamp((shut - 0.5 * sqrt(max(kite, 0.0))) * ${real(1 / Math.PI)}, 0.0, 1.0);
+}
+
+float openAt(vec3 spot, int lamp) {
+  vec4 bulb = bulbs[lamp];
+  vec3 up = bulb.xyz - spot;
+  float gap = length(up);
+  float wide = asin(clamp(bulb.w / max(gap, 1e-20), 1e-9, 1.0));
+  float open = 1.0;
+  for (int index = 0; index < ${CAST_ROOM}; index++) {
+    vec4 caster = casters[index];
+    if (caster.w <= 0.0 || bulb.w <= 0.0) {
+      break;
+    }
+    vec3 to = caster.xyz - spot;
+    float apart = length(to);
+    float along = dot(to, up);
+    if (apart < gap && along > 0.0) {
+      float off = atan(length(cross(to, up)), along);
+      open -= shutBy(asin(min(caster.w / apart, 1.0)) / wide, off / wide);
+    }
+  }
+  return max(open, 0.0);
+}
+#endif`;
+
 const SCATTERED = `
 #ifdef MEASURED
 vec3 heldIn(vec3 most, vec3 depth) {
@@ -1422,7 +1471,7 @@ const SOLID_FALL = `
     }
     vec2 downward = sunwardOf(high, thin);
     vec3 straight = straightOf(veil, downward);
-    struck = lamp == 0 ? straight : struck;
+    struck = lamp == 0 ? straight * open : struck;
     shone += shines[lamp] * (open * there)
       * (fall * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high) * straight + skyOf(fog, veil, downward));`;
 
@@ -1453,7 +1502,7 @@ uniform mat4 modelMatrix;
 ${PLACED}
 ${GRIT}
 ${WEDGE}
-${ALONG + SCATTERED + NIGHT}
+${ALONG + SCATTERED + NIGHT + CAST}
 ${fluid ? "" : LAID + SOIL_LAW}
 void main() {
   vec3 at = normalize(vAt);
@@ -1498,6 +1547,7 @@ ${fluid ? FLUID_AIR : SOLID_AIR}
     float high = dot(round, suns[lamp]);
     float open = lamp == 0 ? 1.0 - shaded : 1.0;
 #ifdef MEASURED
+    open *= openAt(vPlace - modelMatrix[3].xyz, lamp);
     float day = smoothstep(0.0, ${real(DAY_EDGE[1])}, high) * there;
 ${fluid ? FLUID_FALL : SOLID_FALL}
 #else
@@ -1671,6 +1721,7 @@ uniform float chart;
 uniform float thin;
 uniform float dip;
 uniform float reach;
+uniform float girth;
 uniform vec3 aloft;
 uniform vec3 veil;
 uniform vec3 eye;
@@ -1678,6 +1729,7 @@ ${RIMMED}
 ${ALONG}
 ${SCATTERED}
 ${NIGHT}
+${CAST}
 vec3 summed(vec3 depth) {
   return log(1.0 + depth + ${real(EIN_BEND[0])} * depth * depth / (depth + ${real(EIN_BEND[1])}));
 }
@@ -1728,7 +1780,7 @@ void main() {
     }
     vec3 under = max(high * high / (2.0 * thin) - max(low, 0.0) - log(veil / aloft), 0.0);
     vec3 shut = high < 0.0 ? mix(vec3(1.0), exp(-under), grazed) : vec3(1.0);
-    thrown += shines[lamp] * (there * part / ${real(LIMB_STEPS)}) * left * shut
+    thrown += shines[lamp] * (openAt(round * girth, lamp) * there * part / ${real(LIMB_STEPS)}) * left * shut
       * againOf(held, path, along, sideOf(dot(ray, suns[lamp])));
   }
   thrown = fog * sent * ${real(FOG_DUSK)} * dim + singleOf(fog) * thrown;
@@ -1779,12 +1831,14 @@ uniform vec3 suns[${LAMP_ROOM}];
 uniform vec3 shines[${LAMP_ROOM}];
 uniform float dusk;
 uniform float squash;
+uniform float girth;
 uniform vec3 eye;
 uniform vec3 fringe;
 ${RIMMED}
 ${ALONG}
 ${SCATTERED}
 ${NIGHT}
+${CAST}
 void main() {
   vec3 ray = normalize(vAt - eye);
   vec3 foot = eye - ray * dot(eye, ray);
@@ -1800,7 +1854,8 @@ void main() {
   for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
     float along = sunwardOf(dot(round, suns[lamp]), fringe.y).x;
-    lit += shines[lamp] * there * leftOf(vec3(here * along)) * againOf(held, path, along, 1.0);
+    lit += shines[lamp] * (openAt(round * girth, lamp) * there) * leftOf(vec3(here * along))
+      * againOf(held, path, along, 1.0);
   }
   gl_FragColor = vec4(haze * dim + singleOf(haze) * lit, veil);
 #else

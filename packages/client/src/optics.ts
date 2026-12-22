@@ -229,10 +229,24 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
   };
 }
 
-export interface Screen {
+export interface Screen extends Round {
+  look: { flat: number };
+}
+
+export interface Round {
   place: Vector3;
   ball: number;
-  look: { flat: number };
+}
+
+export function overcast(body: Round, star: Round, { place, ball }: Round): boolean {
+  const up = star.place.clone().sub(body.place);
+  const gap = up.length();
+  up.divideScalar(gap);
+  const to = place.clone().sub(body.place);
+  const along = to.dot(up);
+  const behind = Math.max(along + body.ball, 0);
+  const reach = body.ball + ball + (behind * (star.ball + ball)) / Math.max(gap - along, 1e-9);
+  return along > -body.ball && along < gap && to.addScaledVector(up, -along).length() < reach;
 }
 
 const RAYS = 256;
