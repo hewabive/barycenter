@@ -60,6 +60,7 @@ import {
   familyOf,
   flameOf,
   flatnessOf,
+  fogOf,
   fringeOf,
   type Giant,
   gatheredOf,
@@ -875,6 +876,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 seed: body.seed,
                 tone: tint,
                 star: true,
+                sky: tint,
               });
         flare.material.visible = opened === null;
         plumes.material.visible = opened === null;
@@ -1381,6 +1383,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 seed: body.seed,
                 tone,
                 star: false,
+                sky: fogOf(body.physics),
               });
         for (const part of hidden) {
           part.material.visible = opened === null;

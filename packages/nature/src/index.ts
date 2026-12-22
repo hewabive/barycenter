@@ -153,6 +153,7 @@ export { type Bond, limitOf, lobeOf, loneOf, type Pairing, type Phase, pairOf } 
 export { coatedShare } from "./phases.ts";
 export {
   ASTRONOMICAL_UNIT,
+  acidShare,
   aliveOf,
   BROWN_LEAST,
   BURST_LEAST,

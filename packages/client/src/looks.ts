@@ -1,4 +1,5 @@
 import {
+  acidShare,
   aliveOf,
   type Body,
   coatedShare,
@@ -141,6 +142,7 @@ export const WAVES = [0.61, 0.55, 0.465];
 const SCATTER_SEEN = [0.525, 1.02, 2.4];
 const SENT_BACK = 0.5;
 const SMOG_DEPTH = 3;
+const ACID_DEPTH = 3;
 const DARK: Ember = [0, 0, 0, 0];
 const UNLIT: Shown = { lamps: [], sky: 0, glow: 0 };
 const EMBER_HUE = [500, 0.8, 1400];
@@ -859,32 +861,15 @@ const ICE: Skin = {
   lump: [0, 1, 1, 1],
 };
 
-const FOGS: [gas: Gas, shade: number, weight: number][] = [
-  ["methane", 0xd9a55a, 8],
-  ["carbon dioxide", 0xe8d9a8, 1],
-  ["water", 0xf2f4f6, 1],
-  ["hydrogen", 0xc9d6e2, 1],
-  ["nitrogen", 0xdfe6ee, 0.3],
-  ["oxygen", 0x75b2d9, 1],
-];
+const DEEP_STEAM = [0.038, 0.107, 0.498];
+const DEEP_OXYGEN = [0.177, 0.443, 0.696];
+const SMOG_SHADE = [0.69, 0.38, 0.1];
+const ACID_SHADE = [0.9, 0.87, 0.81];
+const DECK_WHITE = 0.9;
 
 export function leadOf(gases: readonly number[]): Gas | null {
   const most = Math.max(0, ...gases);
   return most > 0 ? GASES[gases.indexOf(most)] : null;
-}
-
-export function fogOf(physics: Physics): number {
-  const shade = new Color(0);
-  let whole = 0;
-  for (const [gas, tint, weight] of FOGS) {
-    const part = weight * shareOf(physics, gas);
-    const color = new Color(tint);
-    shade.r += part * color.r;
-    shade.g += part * color.g;
-    shade.b += part * color.b;
-    whole += part;
-  }
-  return whole > 0 ? shade.multiplyScalar(1 / whole).getHex() : 0xffffff;
 }
 
 function merged(from: Skin, to: Skin, share: number): Skin {
@@ -1200,16 +1185,61 @@ export function profileOf(physics: Physics, layers: Layer[]): number[] {
   ];
 }
 
+function overheadOf({ air, mass, radius, gases }: Physics, only?: number): number {
+  const partials = gases.map((share, gas) =>
+    only === undefined || gas === only ? share * air : 0,
+  );
+  return air > 0 ? SENT_BACK * scatterDepth(partials, gravityOf(mass, radius)) : 0;
+}
+
+function smogOf(physics: Physics): number {
+  const { air } = physics;
+  return air > 0
+    ? smooth(0.02, 0.1, shareOf(physics, "methane")) * smooth(4, 5, Math.log10(air)) * SMOG_DEPTH
+    : 0;
+}
+
+function acidOf({ air, gases, heat }: Physics): number {
+  const partials = gases.map((share) => share * air);
+  return air > 0 ? acidShare(partials, air, heat) : 0;
+}
+
 export function veilOf(physics: Physics): number[] {
-  const { air, mass, radius } = physics;
-  if (!(air > 0)) {
-    return [0, 0, 0];
+  const depth = overheadOf(physics);
+  const acid = -Math.log(1 - acidOf(physics) * (1 - Math.exp(-ACID_DEPTH)));
+  const even = smogOf(physics) + acid;
+  return SCATTER_SEEN.map((share) => depth * share + even);
+}
+
+const takenBy = (sent: number) => {
+  const lost = ((1 - sent) / (1 + sent)) ** 2;
+  return lost / (1 - lost);
+};
+
+const sentBy = (scattered: number, taken: number) => {
+  const lost = Math.sqrt(taken / (scattered + taken));
+  return (1 - lost) / (1 + lost);
+};
+
+export function fogOf(physics: Physics): Color {
+  const { limb } = physics;
+  const smog = smogOf(physics);
+  const depths = physics.gases.map((_, gas) => overheadOf(physics, gas));
+  const whole = depths.reduce((sum, depth) => sum + depth, 0);
+  if (!(whole > 0)) {
+    return new Color(1, 1, 1);
   }
-  const partials = physics.gases.map((share) => share * air);
-  const depth = scatterDepth(partials, gravityOf(mass, radius));
-  const smog =
-    smooth(0.02, 0.1, shareOf(physics, "methane")) * smooth(4, 5, Math.log10(air)) * SMOG_DEPTH;
-  return SCATTER_SEEN.map((share) => SENT_BACK * depth * share + smog);
+  const steam = limb === undefined ? 0 : depths[GASES.indexOf("water")];
+  const oxygen = depths[GASES.indexOf("oxygen")] * shareOf(physics, "oxygen");
+  const acid = acidOf(physics);
+  const [red, green, blue] = SCATTER_SEEN.map((seen, at) => {
+    const taken =
+      seen * (steam * takenBy(DEEP_STEAM[at]) + oxygen * takenBy(DEEP_OXYGEN[at])) +
+      smog * takenBy(SMOG_SHADE[at]);
+    const sent = Math.min(DECK_WHITE, sentBy(seen * whole + smog, taken));
+    return sent + (ACID_SHADE[at] - sent) * acid;
+  });
+  return new Color(red, green, blue);
 }
 
 export interface Rim {
@@ -1316,7 +1346,7 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   return {
     ...skin,
     shroud,
-    fog: tone(skin.fog, fogOf(physics), shroud),
+    fog: new Color(skin.fog).lerp(fogOf(physics), shroud).getHex(),
     veil,
     clouds: open ? skin.clouds : 0,
     ember: season.ember,

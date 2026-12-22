@@ -138,11 +138,12 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
   assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.25);
 });
 
-const airOf = (bars: number, pulls: number, shares: Partial<Record<Gas, number>>) =>
+const airOf = (bars: number, pulls: number, shares: Partial<Record<Gas, number>>, heat = 288) =>
   veilOf({
     air: bars * 1e5,
     mass: pulls * EARTH_MASS,
     radius: EARTH_RADIUS,
+    heat,
     gases: GASES.map((gas) => shares[gas] ?? 0),
   } as unknown as Physics);
 
@@ -156,6 +157,19 @@ test("the air is drawn by the depth it scatters to, not by its pressure alone", 
   assert.ok(1 - Math.exp(-light) > 0.95, `${light}`);
   assert.ok(airOf(14.2, 1, { helium: 1 })[1] < light / 20);
   assert.deepEqual(airOf(0, 1, { nitrogen: 1 }), [0, 0, 0]);
+  const bare = { air: 0, mass: EARTH_MASS, radius: EARTH_RADIUS, heat: 288, gases: [] };
+  assert.deepEqual(veilOf(bare as unknown as Physics), [0, 0, 0]);
+});
+
+test("the acid over hot dry carbon dioxide hides the ground by the share of its deck", () => {
+  for (const share of [1, 0.5, 0.2]) {
+    const shares = { "carbon dioxide": share, nitrogen: 1 - share };
+    const cool = airOf(60, 1, shares, 400);
+    airOf(60, 1, shares, 800).forEach((depth, at) => {
+      const passed = Math.exp(cool[at] - depth);
+      assert.ok(Math.abs(passed - (1 - share * (1 - Math.exp(-3)))) < 1e-9, `${share}: ${passed}`);
+    });
+  }
 });
 
 const rimmed = (
@@ -260,19 +274,35 @@ test("a cap of thin frost is drawn by the part of a coat the core counts its lig
   assert.ok(film > 0 && film < 1e-3, `${film}`);
 });
 
-test("the fog of thick oxygen is blue, whatever little of other gas is in it", () => {
-  const shade = (shares: Partial<Record<Gas, number>>) => {
-    const fog = fogOf({ gases: GASES.map((gas) => shares[gas] ?? 0) } as unknown as Physics);
-    return [16, 8, 0].map((place) => (fog >> place) & 255);
-  };
+test("deep air takes its color from what its gases take in, and the acid over hot dry carbon dioxide", () => {
+  const shade = (shares: Partial<Record<Gas, number>>, more: Partial<Physics> = {}) =>
+    fogOf({
+      air: 1e7,
+      mass: EARTH_MASS,
+      radius: EARTH_RADIUS,
+      heat: 300,
+      gases: GASES.map((gas) => shares[gas] ?? 0),
+      ...more,
+    } as unknown as Physics).toArray();
+  const near = (one: number[], other: number[], most: number) =>
+    assert.ok(
+      one.every((part, at) => Math.abs(part - other[at]) < most),
+      `${one} against ${other}`,
+    );
+  const white = [0.9, 0.9, 0.9];
+  near(shade({ nitrogen: 1 }), white, 1e-9);
+  near(shade({ "carbon dioxide": 1 }), white, 1e-9);
+  near(shade({ hydrogen: 0.75, helium: 0.25 }), white, 1e-9);
   const pure = shade({ oxygen: 1 });
-  const mixed = shade({ oxygen: 0.95, "carbon dioxide": 0.038, water: 0.012 });
-  for (const [red, green, blue] of [pure, mixed]) {
-    assert.ok(blue > green && green > red && blue > 1.5 * red, `${red} ${green} ${blue}`);
-  }
-  assert.ok(pure.every((part, at) => Math.abs(part - mixed[at]) < 12));
-  const [red, , blue] = shade({ "carbon dioxide": 1 });
-  assert.ok(red > blue);
+  near(pure, [0.177, 0.443, 0.696], 1e-9);
+  near(shade({ oxygen: 0.95, "carbon dioxide": 0.038, water: 0.012 }), pure, 0.03);
+  near(shade({ water: 1 }), white, 1e-9);
+  const steam = { limb: { radius: 1.01 * EARTH_RADIUS, heat: 400 } };
+  near(shade({ water: 1 }, steam), [0.038, 0.107, 0.498], 1e-9);
+  const [red, green, blue] = shade({ nitrogen: 0.9, methane: 0.1 }, { air: 1.5e5 });
+  assert.ok(red > 1.4 * green && green > 1.4 * blue, `${red} ${green} ${blue}`);
+  near(shade({ "carbon dioxide": 1 }, { heat: 735 }), [0.9, 0.87, 0.81], 0.01);
+  near(shade({ "carbon dioxide": 0.965, nitrogen: 0.035 }, { heat: 400 }), white, 1e-9);
 });
 
 const seasonal = ({ winter }: Rime) => winter.flat().some((share) => share > 0 && share < 1);

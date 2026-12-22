@@ -1768,6 +1768,12 @@ export function scatterDepth(partials: number[], pull: number): number {
   return depth;
 }
 
+export function acidShare(partials: number[], air: number, heat: number): number {
+  const veiled = (smooth(DECK_HEAT[0], DECK_HEAT[1], heat) * partials[CARBON]) / Math.max(air, 1);
+  const shone = throughSteam((DECK_TOP * partials[WATER]) / Math.max(air, 1));
+  return smooth(DECK_AIR[0], DECK_AIR[1], Real.log10(Math.max(air, 1))) * veiled * shone;
+}
+
 function brightOf(
   partials: number[],
   air: number,
@@ -1785,10 +1791,7 @@ function brightOf(
   const under = BRIGHT_AIR * reached;
   const lifted = overOf(taken, hue.tint, under) - under - (hue.earth - BRIGHT_AIR) * reached;
   const clear = under + Math.max(0, lifted) * (1 - (carbon * hue.soaked) / depth);
-  const veiled = (smooth(DECK_HEAT[0], DECK_HEAT[1], heat) * partials[CARBON]) / Math.max(air, 1);
-  const shone = throughSteam((DECK_TOP * partials[WATER]) / Math.max(air, 1));
-  const deck = smooth(DECK_AIR[0], DECK_AIR[1], Real.log10(Math.max(air, 1))) * veiled * shone;
-  return clear + Math.max(0, BRIGHT_DECK - clear) * deck;
+  return clear + Math.max(0, BRIGHT_DECK - clear) * acidShare(partials, air, heat);
 }
 
 export function sumOf(parts: number[]): number {

@@ -71,7 +71,7 @@ import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
 import type { Layer } from "./haze.ts";
-import { holeOf, shiningOf } from "./looks.ts";
+import { fogOf, holeOf, shiningOf } from "./looks.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
@@ -852,6 +852,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
               look.tone,
               look.halo > 0,
               physics.gases,
+              fogOf(physics),
             ),
     };
     stale = true;

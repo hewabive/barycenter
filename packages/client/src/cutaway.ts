@@ -45,7 +45,6 @@ const TINTS: Record<string, number> = {
   "ice X": 0x83b1d8,
   sea: 0x2f72b3,
   water: 0x2e8e9c,
-  steam: 0xc9dde6,
   metal: 0x7f94b8,
   gas: 0xd9c49a,
   "gas still": 0xeadcbc,
@@ -97,7 +96,12 @@ const keyOf = (zone: Zone, stirredRock: boolean): string => {
   }
 };
 
-function tintsOf(section: Section, tone: Color, star: boolean): { deep: Color; high: Color }[] {
+function tintsOf(
+  section: Section,
+  tone: Color,
+  star: boolean,
+  sky: Color,
+): { deep: Color; high: Color }[] {
   const { zones, radius } = section;
   const stirredRock = zones.some(({ stuff, stirred }) => stuff === "rock" && stirred);
   const heats = zones.flatMap(({ heat, top }) => [heat, top]).filter((heat) => heat !== null);
@@ -119,7 +123,8 @@ function tintsOf(section: Section, tone: Color, star: boolean): { deep: Color; h
       .multiplyScalar(1 + GLOW_GAIN * glow);
   };
   return zones.map((zone) => {
-    const base = new Color(TINTS[keyOf(zone, stirredRock)] ?? 0x888888);
+    const base =
+      zone.stuff === "steam" ? sky.clone() : new Color(TINTS[keyOf(zone, stirredRock)] ?? 0x888888);
     if (zone.stuff === "gas") {
       base.lerp(tone, GAS_TONE);
     }
@@ -135,10 +140,10 @@ export function createCutaway(
   globe: Object3D,
   wedge: { value: Vector3 },
   section: Section,
-  options: { lump: Vector4; seed: number; tone: Color; star: boolean },
+  options: { lump: Vector4; seed: number; tone: Color; star: boolean; sky: Color },
 ): Cutaway {
   const { radius } = section;
-  const tints = tintsOf(section, options.tone, options.star);
+  const tints = tintsOf(section, options.tone, options.star, options.sky);
   const zones = Array.from({ length: ZONE_ROOM }, (_, index) => {
     const zone = section.zones[Math.min(index, section.zones.length - 1)];
     return new Vector4(
@@ -414,9 +419,10 @@ export function notesOf(
   tone: Color,
   star: boolean,
   gases: readonly number[],
+  sky: Color,
 ): Note[] {
   const { radius } = section;
-  const tints = tintsOf(section, tone, star);
+  const tints = tintsOf(section, tone, star, sky);
   const dwarf = section.zones.some(({ stuff }) => stuff === "carbon" || stuff === "neon");
   const merged: { zone: Zone; title: string; index: number }[] = [];
   section.zones.forEach((zone, index) => {

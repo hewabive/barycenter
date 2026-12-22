@@ -39,9 +39,11 @@ const wrappedSection = (rock: [form: Form, outer: number][]): Section => {
 };
 
 const rockNotes = (section: Section) =>
-  notesOf(section, true, new Color(0.6, 0.5, 0.4), false, []).filter(({ detail }) =>
+  notesOf(section, true, new Color(0.6, 0.5, 0.4), false, [], SKY).filter(({ detail }) =>
     detail[0].startsWith("rock"),
   );
+
+const SKY = new Color(0.2, 0.4, 0.7);
 
 test("under gas each form of rock is a band with a note of its own, and rock of one form is a rock core", () => {
   const three = wrappedSection([
@@ -49,7 +51,7 @@ test("under gas each form of rock is a band with a note of its own, and rock of 
     ["transition", 0.74],
     ["upper", 0.757],
   ]);
-  const notes = notesOf(three, true, new Color(0.6, 0.5, 0.4), false, []);
+  const notes = notesOf(three, true, new Color(0.6, 0.5, 0.4), false, [], SKY);
   assert.equal(notes.length, three.zones.length);
   const rock = rockNotes(three);
   assert.deepEqual(
@@ -63,7 +65,10 @@ test("under gas each form of rock is a band with a note of its own, and rock of 
   });
   assert.equal(new Set(rock.map(({ tint }) => tint)).size, 3);
   const one = wrappedSection([["lower", 0.757]]);
-  assert.equal(notesOf(one, true, new Color(0.6, 0.5, 0.4), false, []).length, one.zones.length);
+  assert.equal(
+    notesOf(one, true, new Color(0.6, 0.5, 0.4), false, [], SKY).length,
+    one.zones.length,
+  );
   assert.deepEqual(
     rockNotes(one).map(({ title }) => title),
     ["Rock core"],
@@ -90,7 +95,15 @@ test("the air of the cut is named by the gas that leads it, as steam only where 
   };
   const told = (shares: Partial<Record<Gas, number>>) => {
     const gases = GASES.map((gas) => shares[gas] ?? 0);
-    const [{ title, detail }] = notesOf(veiled, false, new Color(0.6, 0.5, 0.4), false, gases);
+    const [{ title, detail, tint }] = notesOf(
+      veiled,
+      false,
+      new Color(0.6, 0.5, 0.4),
+      false,
+      gases,
+      SKY,
+    );
+    assert.equal(tint, `#${SKY.getHexString()}`);
     return [title, detail[0]];
   };
   assert.deepEqual(told({ water: 1 }), ["Steam", "its water as air, up to 0.1 bar"]);
