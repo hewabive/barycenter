@@ -1,8 +1,8 @@
 # Decay and melting of rock
 
-The heat the decay in rock gives, and the heat at which rock melts at the ground. The walk that reads them is in [heat](heat.md).
-Code: `packages/nature/src/heat.ts` (`decayOf`, `radiantOf`, `DECAYS`), `cloud.ts` (`thoriumOf`), `physics.ts` (`meltingAt`, `loadOf`, `moltenOf`, `ROCK_MELT`), `interior.ts` (`solidusRise`, `solidusFall`, `WET_FALL`), `probe.ts` (`probeOf`).
-Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `drawn.test.ts`, `oxygen.test.ts`.
+The heat the decay in rock gives, the heat at which rock melts at the ground, and the ground rock cools under where the climate of a body is not followed. The walk that reads them is in [heat](heat.md).
+Code: `packages/nature/src/heat.ts` (`decayOf`, `radiantOf`, `DECAYS`, `calmOf`, `airlessHeat`, `strewnOver`), `shaped.ts` (`icedOver`), `cloud.ts` (`thoriumOf`), `physics.ts` (`meltingAt`, `loadOf`, `moltenOf`, `ROCK_MELT`), `interior.ts` (`solidusRise`, `solidusFall`, `WET_FALL`), `probe.ts` (`probeOf`).
+Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `drawn.test.ts`, `oxygen.test.ts`, `past.test.ts`.
 
 ## Decay
 
@@ -15,6 +15,18 @@ Tests: `packages/nature/test/heat.test.ts`, `probe.test.ts`, `cloud.test.ts`, `d
 - At one partial pressure of water rock melts hotter under more air: 1303 K under 1300 bar of water alone, 1354 under four times that air. A gas heavier than water beside one mass of steam raises its share of the moles, so under a few thousand bar of steam rock can melt cooler with it, 1359 K under 100 bar of steam and 300 of carbon dioxide against 1366 alone, and over that only hotter (`oxygen.test.ts`).
 - Krissansen-Totton and others (2021, supporting information A.2) count the water, carbon dioxide and oxygen over the rock only once its magma ocean has frozen, a simplification of theirs, and leave out the bar of nitrogen they hold fixed; here every gas weighs on the rock at every time.
 - A magma ocean holds its ground at that solidus under the air its climate bears (`heldOver`, `growth.md`).
+
+## The ground where no climate is followed
+
+- K1. A body whose climate is not followed ([grip](grip.md)) keeps no past. One held by what it circles has a table of pulls ([tide-heat](tide-heat.md)), which holds the light, the water and the ground of each of its times, and its rock is followed from the first of them, each row held to the next as each step of a followed climate is. Marching the climate of all such bodies would cost a fifth more (computed here), so K2 to K5 stand in for it (chosen for play), as near as `evidence/warmth.md` E6 tells. One with no table has its ground of now at every time.
+- K2. Where the light of a time is over that at which its water runs away ([runaway](runaway.md)), all the water outside its rock lies over it as steam, by the mass it had then and on the width of its rock. Its ground is the one under that steam, that light and the heat that comes up then ([steam-ground](steam-ground.md)).
+- K3. Where it has other air now, its ground and its air are those of now at every time, as nothing tells what air it had. So its rock hangs on the age it is read at.
+- K4. Where it has no air, its ground is as hot as the light of the time holds it, by what covers it and how it turns then, and by nothing of now (`airlessHeat`).
+  - Ice sends back 0.55 (`BRIGHT_ICE`) of the light and rock 0.12 (`BRIGHT_ROCK`; [albedo](albedo.md)). Ice covers it by the rule its climate goes by: over 0.1 (`ICY_SHARE`) of its mass is water, and even light would hold it under 208 K if it sent none back (unchecked).
+  - Turning under its star it has 0.989 (`TURNED_MEAN`) of the heat even light would give, the mean of (4/π·cos φ)^¼ over the globe, φ the latitude, each held by the light of its whole day (computed here).
+  - What rises from within adds to that light, and holds the ground alone once its star is dead.
+- K5. With one face to its star it has the mean of the heat each part is held at by the light on it, the part x that other stars lend spread evenly: ½·(x^¼ + ((4 − 3x)^(5/4) − x^(5/4))/(5(1 − x))) of the heat even light would give, 0.4·√2 at no x and 0.845 at a tenth (computed here from the geometry). Icy bodies held so have a ground up to 16 percent warmer now (computed here).
+- K6. Read at two ages, before its star dies or long after, the rock of a body of K2, K4 or K5 gives off the same at one time to 10^-3 (`past.test.ts`).
 
 ## Left out
 

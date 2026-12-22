@@ -974,7 +974,7 @@ type Made = Pick<Physics, "mass" | "radius" | "heat" | "glow"> &
   Partial<Pick<Physics, "air" | "gases" | "vent" | "bands">> &
   Shares;
 
-function groundedShares(physics: Made): { mass: number; shares: Shares } {
+export function groundedShares(physics: Made): { mass: number; shares: Shares } {
   const held = heldOf(physics);
   const open = physics.ice - held;
   const found = Math.min(open, aloftOf(physics));

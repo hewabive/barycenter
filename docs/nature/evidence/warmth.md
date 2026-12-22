@@ -28,3 +28,20 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 - Under thick hydrogen the heat of a body rules: bodies under hundreds of bar of air, most of it hydrogen, and almost no light hold open sea on the heat from within (computed here).
 - Far from a white dwarf a solid body is at one temperature in its mean and in its bands (`sky.test.ts`).
+
+## E6 The rock of bodies whose climate is not followed (`../rock.md` K1 to K5)
+
+- The rock each such body comes to at its age, set against the rock it comes to when its own climate is marched from its birth, over two runs of made systems (computed here). The march was given a still lid wherever ice covers the whole of its sea. Without that, plates move under that ice and its rock is up to some 300 K cooler.
+
+| Kind                                             | Half within, K | Nine in ten | Farthest |
+| ------------------------------------------------ | -------------: | ----------: | -------: |
+| under steam (K2)                                 |            0.0 |         0.0 |      5.5 |
+| no air, icy (K4)                                 |            0.0 |         0.6 |      8.0 |
+| no air, bare rock (K4)                           |            0.0 |         2.8 |     21.7 |
+| no air, bare rock with one face to its star (K5) |            1.7 |         6.5 |     51.6 |
+| other air (K3)                                   |            0.4 |         4.9 |      286 |
+| other air, no table of pulls                     |            0.1 |         1.3 |       66 |
+
+- Under the share of its ground of now in place of 0.669, bare rock with one face to its star is within 0.3 K for half, 5.3 for nine in ten and 35.5 at the farthest, but its rock then gives off up to 2 percent more or less at one time by the age it is read at, and one body 15 (computed here). That body, of a hundredth of an Earth, is also the farthest under 0.669: a second star lit its night for most of its life, and K5 takes every night as dark.
+- The farthest of those with other air is a planet of half an Earth, two fifths water, with an open sea now and one under ice for all but the first tenth of a billion years. K3 gives it plates throughout, the march a lid.
+- A few planets with other air and a table lie 2 to 7 K from their march, where with the water of now at every time they lay within 2 (computed here).

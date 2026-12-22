@@ -1,9 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { warmthOf } from "../src/heat.ts";
-import { GIGAYEAR, starborn } from "../src/physics.ts";
+import { airlessHeat, calmOf, warmthOf } from "../src/heat.ts";
+import {
+  BRIGHT_ICE,
+  BRIGHT_ROCK,
+  GIGAYEAR,
+  heldHeat,
+  ICY_SHARE,
+  starborn,
+} from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
-import type { Impacts, Surface } from "../src/types.ts";
+import { GASES, type Impacts, type Physics, type Surface } from "../src/types.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
@@ -23,6 +30,7 @@ const SLOWED_READS = [0.3, 2, 6];
 
 const WATT = 1;
 const ROUND = 1e-12;
+const DIGIT = 1e-5;
 
 const close = (one: number, other: number) =>
   Math.abs(one - other) <= 1e-4 * Math.max(Math.abs(one), Math.abs(other));
@@ -358,15 +366,28 @@ test("every moon stands where it stood at a time, whatever age its system is rea
   assert.ok(moons > 60, `${moons} moons`);
 });
 
-const PASTED = ["8 Rituth"];
-
 const HEATED: [seed: number, what: string][] = [
   [35, "moons caught around giants, most kneaded over seas under their ice"],
   [18, "a caught moon kneaded over a sea"],
   [62, "caught moons around a giant"],
   [7, "a moon its planet kneads, with no past of its own"],
   [8, "a moon its planet kneads, with no past of its own"],
+  [5, "a planet its star holds, its sea open at one read and frozen over at the other"],
 ];
+
+const HEATED_TODO: Record<string, string> = {
+  "with none and other air at a read":
+    "a held body that keeps no past and has other air than steam at one read is followed under the air and the ground of that read, so Kem of seed 5 is kneaded at 133 million years by 2.1994e13 W read at 0.5 billion years and by 2.2001e13 at 10: issue #184, rock.md",
+};
+
+const ROCK_TODO: Record<string, string> = {
+  "with none and other air at a read":
+    "a held body that keeps no past and has other air than steam at one read is followed under the air and the ground of that read, so the rock of Kem of seed 5 gives off 0.371 W/m2 at 133 million years read at 0.5 billion years and 0.159 at 10: issue #184, rock.md",
+};
+
+const tabled = ({ air, age, pulls = [], vent }: Physics) =>
+  !vent?.past.length &&
+  (air === 0 || pulls.findLast(({ since }) => since <= age)?.steamed !== undefined);
 
 test("the heat and the stretch of every held moon at a time are the same whatever age its system is read at", async (t) => {
   type Read = ReturnType<typeof sketched>;
@@ -387,11 +408,7 @@ test("the heat and the stretch of every held moon at a time are the same whateve
       const later = [2 * time, 10 * GIGAYEAR].filter((age) => age > time).map(read);
       for (const body of now.bodies) {
         const { pulls } = body.physics;
-        if (
-          pulls === undefined ||
-          body.parent === null ||
-          PASTED.includes(`${seed} ${body.name}`)
-        ) {
+        if (pulls === undefined || body.parent === null) {
           continue;
         }
         const label = `${seed}, ${what}: ${body.name} read at ${time / GIGAYEAR}`;
@@ -400,12 +417,7 @@ test("the heat and the stretch of every held moon at a time are the same whateve
         );
         for (const system of later) {
           const again = system.bodies.find((other) => other.name === body.name);
-          if (
-            again === undefined ||
-            again.parent === null ||
-            again.physics.mass !== body.physics.mass ||
-            again.physics.ice !== body.physics.ice
-          ) {
+          if (again === undefined || again.parent === null) {
             continue;
           }
           held.push({ label, body, eras, again, system });
@@ -422,8 +434,8 @@ test("the heat and the stretch of every held moon at a time are the same whateve
       const { pulls = [] } = body.physics;
       const kept = again.physics.pulls ?? [];
       assert.deepEqual(
-        kept.slice(0, pulls.length).map(({ ground, ...pull }) => pull),
-        pulls.map(({ ground, ...pull }) => pull),
+        kept.slice(0, pulls.length).map(({ ground, water, held, ...pull }) => pull),
+        pulls.map(({ ground, water, held, ...pull }) => pull),
         `${label}: its tidal past`,
       );
       pulls.forEach((pull, at) => {
@@ -441,39 +453,64 @@ test("the heat and the stretch of every held moon at a time are the same whateve
   };
   const gaps = held.map(({ label, body, eras, again, system }) => {
     const then = warmthOf(again.physics, system.bodies[again.parent ?? 0].physics)?.past ?? [];
+    const [now, later] = [body.physics, again.physics];
+    const bound = later.mass === now.mass && later.ice === now.ice ? 1e-4 : 2e-4;
+    const peak = Math.max(...eras.map(({ tide }) => tide));
     const apart = eras.map((era) => {
       const same = then.find((other) => other.time === era.time);
       if (same === undefined) {
         return { gap: Number.POSITIVE_INFINITY, told: `${label}: ${era.time / GIGAYEAR} missing` };
       }
-      const spent = Math.max(same.tide, era.tide) < WATT;
+      const tide = Math.max(same.tide, era.tide);
+      const spent = tide < WATT;
+      const folds = spent ? 0 : Math.max(0, Math.log(peak / tide));
       return {
-        gap: Math.max(
-          gapOf(same.tide, era.tide, WATT),
-          gapOf(same.stretch, era.stretch, spent ? ROUND : 0),
-        ),
+        gap:
+          Math.max(
+            gapOf(same.tide, era.tide, WATT),
+            gapOf(same.stretch, era.stretch, spent ? ROUND : 0),
+          ) /
+          (bound + DIGIT * folds),
         told: `${label}: at ${era.time / GIGAYEAR} heat ${same.tide} ${era.tide}, stretch ${same.stretch} ${era.stretch}`,
       };
     });
-    return { followed: (body.physics.vent?.past.length ?? 0) > 0, apart };
+    const kind = now.vent?.past.length
+      ? "with a past"
+      : [now, later].every(tabled)
+        ? "with none and no air but steam"
+        : "with none and other air at a read";
+    const flows = eras.map((era) => {
+      const same = then.find((other) => other.time === era.time);
+      return {
+        gap: same === undefined ? Number.POSITIVE_INFINITY : gapOf(same.flow, era.flow, 0),
+        told: `${label}: at ${era.time / GIGAYEAR} its rock gives ${same?.flow} ${era.flow}`,
+      };
+    });
+    return { kind, apart, flows };
   });
-  const widestOf = (kept: boolean) =>
-    gaps
-      .filter(({ followed }) => followed === kept)
-      .flatMap(({ apart }) => apart)
-      .reduce((most, one) => (one.gap > most.gap ? one : most), { gap: 0, told: "" });
-  const bare = gaps.filter(({ followed, apart }) => !followed && apart.length > 0).length;
-  assert.ok(bare > 30, `${bare} reads of moons with no past of their own`);
-  await t.test(
-    "held moons that keep no past of their own",
-    {
-      todo: "held moons that keep no past of their own are warmed at a time by the age their system is read at, of the moons of seed 62 one by 1.1e4 W at 4.2 billion years read at 5.09 and by 3.5e8 read at 10: issue #184, heat.md",
-    },
-    () => {
-      const { gap, told } = widestOf(false);
-      assert.ok(gap <= 1e-4, told);
-    },
-  );
+  const drained = held.filter(({ body, again }) => again.physics.ice < 0.9 * body.physics.ice);
+  assert.ok(drained.length > 0, "a moon that loses water between its reads");
+  const widest = (list: { gap: number; told: string }[]) =>
+    list.reduce((most, one) => (one.gap > most.gap ? one : most), { gap: 0, told: "" });
+  for (const [kind, least] of [
+    ["with a past", 5],
+    ["with none and no air but steam", 30],
+    ["with none and other air at a read", 5],
+  ] as const) {
+    const reads = gaps.filter((one) => one.kind === kind && one.apart.length > 0);
+    assert.ok(reads.length > least, `${reads.length} reads of held moons ${kind}`);
+    await t.test(`held moons ${kind}`, { todo: HEATED_TODO[kind] }, () => {
+      const { gap, told } = widest(reads.flatMap(({ apart }) => apart));
+      assert.ok(gap <= 1, `${gap} of the bound, ${told}`);
+    });
+    if (kind !== "with a past") {
+      const todo = ROCK_TODO[kind];
+      await t.test(`the heat out of the rock of held moons ${kind}`, { todo }, () => {
+        const { gap, told } = widest(reads.flatMap(({ flows }) => flows));
+        assert.ok(gap <= 1e-3, `${gap}, ${told}`);
+      });
+    }
+  }
 });
 
 test("the tide of a held moon that keeps a past of its own is the same at a time whatever age its system is read at", async (t) => {
@@ -493,26 +530,352 @@ test("the tide of a held moon that keeps a past of its own is the same at a time
   const then = warmthOf(again.physics, hosts[1].physics)?.past ?? [];
   const eras = past.filter((era) => era.time < 0.5 * GIGAYEAR * (1 - 1e-9));
   assert.ok(eras.length > 0);
-  await t.test(
-    "seed 15, Zelil",
-    {
-      todo: "Zelil of seed 15, a moon of Vishar that keeps a past of its own, is kneaded by 2.9e12 W at 0.0178 billion years read at 0.5 and by 2.5e12 read at 10, 0.14 apart: issue #460, heat.md",
-    },
-    () => {
-      for (const era of eras) {
-        const same = then.find((other) => other.time === era.time);
-        assert.ok(same !== undefined, `${era.time / GIGAYEAR} missing`);
-        const spent = Math.max(same.tide, era.tide) < WATT;
-        const stretched =
-          (spent && Math.max(same.stretch, era.stretch) < ROUND) ||
-          close(same.stretch, era.stretch);
-        assert.ok(
-          (spent || close(same.tide, era.tide)) && stretched,
-          `${era.time / GIGAYEAR}: ${same.tide} ${era.tide}, ${same.stretch} ${era.stretch}`,
-        );
+  await t.test("seed 15, Zelil", () => {
+    for (const era of eras) {
+      const same = then.find((other) => other.time === era.time);
+      assert.ok(same !== undefined, `${era.time / GIGAYEAR} missing`);
+      const spent = Math.max(same.tide, era.tide) < WATT;
+      const stretched =
+        (spent && Math.max(same.stretch, era.stretch) < ROUND) || close(same.stretch, era.stretch);
+      assert.ok(
+        (spent || close(same.tide, era.tide)) && stretched,
+        `${era.time / GIGAYEAR}: ${same.tide} ${era.tide}, ${same.stretch} ${era.stretch}`,
+      );
+    }
+  });
+});
+
+const surfaceOf = (physics: Physics): Surface => ({
+  open: 0,
+  wet: 0,
+  flooded: 0,
+  ice: 0,
+  cold: physics.heat,
+  warm: physics.heat,
+  low: physics.heat,
+  high: physics.heat,
+  edges: [],
+  snow: [],
+  salt: 0,
+  facing: false,
+  stores: [],
+  ...(physics.bands ?? {}),
+  since: 0,
+  heat: physics.heat,
+  sea: false,
+  air: physics.air,
+  water: physics.ice * physics.mass,
+  held: 0,
+  gases: physics.gases,
+});
+
+const LIGHT_GROWN = 0.05;
+const KIND_SEEDS = 60;
+
+test("the ground of a body that keeps no past runs into the one it has now", () => {
+  const seen = { "under air": 0, icy: 0, bare: 0, "bare with one face to its star": 0 };
+  const few = () => Object.values(seen).includes(0);
+  for (let seed = 1; seed <= KIND_SEEDS && few(); seed++) {
+    for (const { name, parent, physics } of sketched(seed, { star: null }).bodies) {
+      const last = physics.pulls?.at(-1);
+      if (parent === null || last?.airless === undefined || physics.vent?.past.length) {
+        continue;
       }
+      const steamed = last.steamed !== undefined && (last.water ?? 0) > (last.held ?? 0);
+      if (steamed || warmthOf(physics, null) === null) {
+        continue;
+      }
+      const now = surfaceOf(physics);
+      const then = calmOf(physics, now)(physics.age * (1 - 1e-9));
+      const share = then.heat / physics.heat;
+      const kind =
+        physics.air > 0
+          ? "under air"
+          : physics.ice > ICY_SHARE
+            ? "icy"
+            : now.facing
+              ? "bare with one face to its star"
+              : "bare";
+      const label = `${name} of seed ${seed}, ${kind}: ${then.heat} beside ${physics.heat} K`;
+      assert.equal(then.air, physics.air, label);
+      assert.ok(Math.abs(share - 1) <= LIGHT_GROWN, label);
+      seen[kind] += 1;
+    }
+  }
+  assert.ok(!few(), JSON.stringify(seen));
+});
+
+const FACES = 20_000;
+const MEANT = 1e-3;
+
+test("the ground of a body without air is in the mean as hot as the light on each part of it holds that part", () => {
+  const light = 1361;
+  const meanOver = (part: (line: number) => number) =>
+    Array.from({ length: FACES }, (_, step) => (2 * (step + 0.5)) / FACES - 1).reduce(
+      (sum, line) => sum + part(line) ** 0.25 / FACES,
+      0,
+    );
+  const cases = [
+    { facing: false, lent: 0, part: (line: number) => (4 / Math.PI) * Math.sqrt(1 - line ** 2) },
+    ...[0, 0.001, 0.1, 0.5, 0.9, 0.99999, 1].map((lent) => ({
+      facing: true,
+      lent,
+      part: (line: number) => 4 * (1 - lent) * Math.max(0, line) + lent,
+    })),
+  ];
+  for (const { facing, lent, part } of cases) {
+    for (const frozen of [false, true]) {
+      const even = heldHeat((light * (1 - (frozen ? BRIGHT_ICE : BRIGHT_ROCK))) / 4);
+      const share = airlessHeat({ light, lent, facing, frozen }) / even;
+      const label = `${facing ? "one face" : "turning"}, ${lent} lent: ${share} beside ${meanOver(part)}`;
+      assert.ok(Math.abs(share / meanOver(part) - 1) < MEANT, label);
+    }
+  }
+});
+
+const LIT_NIGHT = { seed: 24, name: "Motun", late: 10, from: 0.7 };
+const LIT_APART = 0.02;
+
+test("a body whose night a second star lights has at each row of its table near the ground it has when read then", () => {
+  const { seed, name, late, from } = LIT_NIGHT;
+  const readAt = (age: number) => {
+    const { bodies } = sketched(seed, { star: null, age: age * GIGAYEAR });
+    const found = bodies.find((body) => body.name === name)?.physics;
+    assert.ok(found, `${name} of seed ${seed} at ${age}`);
+    return found;
+  };
+  const body = readAt(late);
+  assert.ok(body.air === 0 && body.ice <= ICY_SHARE && !body.vent?.past.length);
+  const calm = calmOf(body, surfaceOf(body));
+  const ages = (body.pulls ?? [])
+    .map(({ since }) => since / GIGAYEAR)
+    .filter((age) => age > from && age < late * (1 - DIGIT));
+  assert.ok(ages.length > 3, `${ages}`);
+  for (const age of ages) {
+    const { heat, bands } = readAt(age);
+    assert.ok(bands?.facing && bands.cold > heat / 2, `${name} at ${age}: ${bands?.cold}`);
+    const then = calm(age * GIGAYEAR).heat;
+    assert.ok(Math.abs(then / heat - 1) < LIT_APART, `${age}: ${then} beside ${heat} K`);
+  }
+});
+
+const DEAD_STARS: [seed: number, before: number][] = [
+  [37, 0.79],
+  [41, 0.82],
+];
+const DEAD_READ = 10;
+const DIMMED = 0.01;
+const FLOWS_APART = 1e-3;
+
+test("the past of a body without air is the same read before its star dies and long after", () => {
+  for (const [seed, before] of DEAD_STARS) {
+    const [early, late] = [before, DEAD_READ].map(
+      (age) => sketched(seed, { star: null, age: age * GIGAYEAR }).bodies,
+    );
+    let compared = 0;
+    for (const { name, parent, physics } of early) {
+      const after = late.find((body) => body.name === name);
+      if (parent === null || after === undefined || after.parent === null) {
+        continue;
+      }
+      const both = [physics, after.physics];
+      if (
+        both.some(({ air, pulls, vent }) => air > 0 || pulls === undefined || vent?.past.length) ||
+        !(after.physics.light < DIMMED * physics.light)
+      ) {
+        continue;
+      }
+      const one = warmthOf(physics, early[parent].physics)?.past ?? [];
+      const two = warmthOf(after.physics, late[after.parent].physics)?.past ?? [];
+      for (const era of one) {
+        const same = two.find(({ time }) => time === era.time);
+        if (same === undefined || era.time >= before * GIGAYEAR * (1 - DIGIT)) {
+          continue;
+        }
+        compared += 1;
+        const label = `${name} of seed ${seed} at ${era.time / GIGAYEAR}`;
+        for (const [key, least] of [
+          ["flow", 0],
+          ["tide", WATT],
+        ] as const) {
+          const [left, right] = [era[key], same[key]];
+          const most = Math.max(left, right);
+          assert.ok(
+            most <= least || Math.abs(left - right) <= FLOWS_APART * most,
+            `${label}: ${key} ${left}, ${right}`,
+          );
+        }
+      }
+    }
+    assert.ok(compared > 0, `seed ${seed} holds no such body`);
+  }
+});
+
+interface Steamed {
+  what: string;
+  made: Pick<Physics, "mass" | "radius" | "iron" | "rock" | "ice" | "heat" | "air" | "light"> &
+    Partial<Physics>;
+  hue: number;
+  pulls: [since: number, ground: number, water: number, light: number][];
+  past: [since: number, heat: number, air: number, water: number][];
+}
+
+const STEAM_APART = 5;
+
+const UNDER_STEAM: Steamed[] = [
+  {
+    what: "a young world of half water whose rock still cools",
+    made: {
+      mass: 2.7802e24,
+      radius: 4241700,
+      iron: 0.14822,
+      rock: 0.37048,
+      ice: 0.4813,
+      heat: 2701.4,
+      air: 6.1035e10,
+      light: 12429,
+      age: 0.025906 * GIGAYEAR,
+      sulfur: 5.2714e-4,
+      thorium: 1.4118,
     },
-  );
+    hue: 3455,
+    pulls: [
+      [7.2101e-4, 691.36, 0, 115150],
+      [7.499e-4, 686.93, 0, 112220],
+      [0.001, 655.32, 0, 92947],
+      [0.0013335, 625.25, 0, 77029],
+      [0.0017783, 596.67, 0, 63881],
+      [0.0023714, 569.49, 0, 53013],
+      [0.0031623, 543.68, 0, 44035],
+      [0.004217, 518.99, 6.2007e22, 36566],
+      [0.0056233, 495.5, 6.2007e22, 30382],
+      [0.007499, 473.31, 2.5476e23, 25294],
+      [0.01, 452.43, 4.0173e23, 21117],
+      [0.013335, 433.64, 5.9788e23, 17822],
+      [0.017783, 416.64, 5.9788e23, 15188],
+      [0.023714, 400.87, 1.2089e24, 13015],
+      [0.031623, 386.37, 1.3381e24, 11232],
+    ],
+    past: [
+      [1.3335e-4, 1085.1, 0, 0],
+      [2.4438e-4, 972.41, 0, 0],
+      [4.217e-4, 883.48, 0, 0],
+      [7.2101e-4, 475.57, 0, 0],
+      [0.0013335, 432.19, 0, 0],
+      [0.0031623, 378.43, 0, 0],
+      [0.0031952, 1855.5, 7.9461e7, 1.9406e21],
+      [0.0056233, 1896.1, 7.1721e9, 1.446e23],
+      [0.013335, 2464.4, 2.9025e10, 5.9788e23],
+    ],
+  },
+  {
+    what: "a world of a third water its star holds only from 2.8 billion years",
+    made: {
+      mass: 3.2167e24,
+      radius: 4752100,
+      iron: 0.17289,
+      rock: 0.47762,
+      ice: 0.34949,
+      heat: 2704.2,
+      air: 3.7662e10,
+      light: 20224,
+      age: 3.2845 * GIGAYEAR,
+      sulfur: 3.4687e-5,
+      thorium: 1.1842,
+    },
+    hue: 6500,
+    pulls: [
+      [2.801, 437.57, 1.1267e24, 18477],
+      [3.1623, 445.05, 1.1267e24, 19772],
+      [4.217, 470.34, 1.1242e24, 24664],
+    ],
+    past: [
+      [1.3335e-4, 712.08, 0, 0],
+      [3.1623e-4, 610.91, 0, 0],
+      [7.499e-4, 530.84, 0, 0],
+      [0.0017783, 465.96, 0, 0],
+      [0.004217, 423.65, 0, 0],
+      [0.0043929, 1638.1, 2.9417e7, 6.738e20],
+      [0.007499, 1896.1, 2.5983e9, 5.7007e22],
+      [0.013335, 1891.1, 6.9782e9, 1.6276e23],
+      [0.030997, 2196.5, 1.8264e10, 4.83e23],
+      [0.056233, 2562.5, 3.2584e10, 9.4089e23],
+      [0.1, 2636.8, 3.8609e10, 1.1451e24],
+      [0.23714, 2710.7, 3.8503e10, 1.1427e24],
+      [0.56233, 2709.1, 3.8292e10, 1.1381e24],
+      [1.3335, 2706.6, 3.7978e10, 1.1312e24],
+      [2.6123, 2704.5, 3.7697e10, 1.125e24],
+      [3.1623, 2703.6, 3.758e10, 1.1224e24],
+    ],
+  },
+];
+
+test("the rock of a steam world that keeps no past is as hot as where its climate is marched", async (t) => {
+  const steamy = GASES.map((gas) => (gas === "water" ? 1 : 0));
+  for (const { what, made, hue, pulls, past } of UNDER_STEAM) {
+    await t.test(what, () => {
+      const physics: Physics = {
+        lost: 0,
+        gas: 0,
+        coldest: made.heat,
+        hottest: made.heat,
+        glow: 0,
+        gases: steamy,
+        life: 0,
+        vigor: 0.5,
+        age: GIGAYEAR,
+        orbit: 1.2e10,
+        stretch: 0,
+        year: 1e6,
+        day: 1e6,
+        disks: [],
+        ...made,
+      };
+      const read = warmthOf(
+        {
+          ...physics,
+          pulls: pulls.map(([since, ground, water, light]) => ({
+            since: since * GIGAYEAR,
+            orbit: physics.orbit,
+            around: 1e30,
+            heat: 0,
+            ground,
+            water,
+            held: 0,
+            steamed: { light, hue },
+          })),
+        },
+        null,
+      );
+      const now = surfaceOf(physics);
+      const marched = warmthOf(
+        {
+          ...physics,
+          vent: {
+            carbon: 0,
+            held: 0,
+            redox: 0,
+            redoxNow: 0,
+            ferric: 0,
+            past: past.map(([since, heat, air, water]) => ({
+              ...now,
+              since: since * GIGAYEAR,
+              heat,
+              air,
+              water,
+              gases: air > 0 ? steamy : [],
+            })),
+          },
+        },
+        null,
+      );
+      assert.ok(read?.mantle != null && marched?.mantle != null);
+      assert.ok(
+        Math.abs(read.mantle - marched.mantle) < STEAM_APART,
+        `${read.mantle} K beside ${marched.mantle} K marched`,
+      );
+    });
+  }
 });
 
 const ALTERNATING: Record<number, string> = {

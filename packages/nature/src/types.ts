@@ -115,6 +115,10 @@ export interface Pull {
   rest?: number;
   most?: number;
   ground?: number;
+  airless?: number;
+  water?: number;
+  held?: number;
+  steamed?: { light: number; hue: number };
   tide?: number;
 }
 

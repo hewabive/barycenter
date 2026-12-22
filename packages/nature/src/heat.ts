@@ -1,12 +1,14 @@
 import {
   curveAt,
   denseAt,
+  groundedShares,
   interiorOf,
   type Layer,
   loveOf,
   POROUS_UNDER,
   ROCK_DEEP_FROM,
   ROCK_GRIP,
+  radiusOf,
   rockHeatAt,
   SOLIDUS,
   SOLIDUS_MOST,
@@ -14,22 +16,29 @@ import {
 } from "./interior.ts";
 import {
   BAR,
+  BRIGHT_ICE,
+  BRIGHT_ROCK,
   EARTH_MASS,
   GIGAYEAR,
   GRAVITY,
+  gravityOf,
+  heldHeat,
   heldOf,
   ICE_CONDUCT,
   ICE_DENSE,
   RADIATION,
+  READ_MOST,
   seaCover,
   smooth,
   starborn,
+  steamedGround,
+  steamTipping,
   YEAR,
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { type Beneath, passedAt } from "./steam.ts";
-import { type Damping, ICE_STIFF, yieldOf } from "./tides.ts";
-import type { Physics, Pull, Surface, Vent } from "./types.ts";
+import { type Damping, ICE_STIFF, PULL_FIRST, PULL_NODES, yieldOf } from "./tides.ts";
+import { GASES, type Physics, type Pull, type Surface, type Vent } from "./types.ts";
 import { detailOf, nodesTo, ROCK_WATER_MOST } from "./water.ts";
 
 export interface Sea {
@@ -421,7 +430,7 @@ interface Kneaded {
 }
 
 interface Tidal {
-  step: (time: number, flow: number, ground: number) => number;
+  step: (time: number, flow: number, surface: Surface) => number;
   now: () => Kneaded;
 }
 
@@ -468,6 +477,15 @@ function pullingOf(pulls: Pull[]): (time: number) => Pull | null {
       ...(here.ground === undefined || next.ground === undefined
         ? {}
         : { ground: between(here.ground, next.ground) }),
+      ...(here.water === undefined ? {} : { water: here.water, held: here.held ?? 0 }),
+      ...(here.steamed === undefined
+        ? {}
+        : {
+            steamed: {
+              light: between(here.steamed.light, (next.steamed ?? here.steamed).light),
+              hue: here.steamed.hue,
+            },
+          }),
       ...(here.tide === undefined || next.tide === undefined
         ? {}
         : { tide: between(here.tide, next.tide) }),
@@ -475,10 +493,136 @@ function pullingOf(pulls: Pull[]): (time: number) => Pull | null {
   };
 }
 
+export function strewnOver(pulls: Pull[], age: number, trim: (value: number) => number): Pull[] {
+  const pullAt = pullingOf(pulls);
+  const kept = new Set(pulls.map(({ since }) => since));
+  const added: Pull[] = [];
+  for (let step = 0, end = 0; end < age && end < READ_MOST; step++) {
+    end = Math.min(READ_MOST, PULL_FIRST * Real.pow(10, step / PULL_NODES));
+    const since = trim(end);
+    const then = kept.has(since) ? null : pullAt(since);
+    if (then !== null) {
+      const { orbit, around, heat, tide } = then;
+      added.push({
+        since,
+        orbit: trim(orbit),
+        around: trim(around),
+        heat: trim(heat),
+        ...(tide === undefined ? {} : { tide: trim(tide) }),
+      });
+    }
+  }
+  return added.length === 0
+    ? pulls
+    : [...pulls, ...added].sort((left, right) => left.since - right.since);
+}
+
+const STEAM_ALONE = GASES.map((gas) => (gas === "water" ? 1 : 0));
+const UNOPENED = { sea: false, open: 0, wet: 0, flooded: 0 };
+const TURNED_MEAN = 0.989;
+const UNVENTED: Vent = { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0, past: [] };
+
+function bodyAt(physics: Physics, then: Surface, lying: boolean): Physics {
+  const water = then.water + then.held;
+  const mass = physics.mass * (1 - physics.ice) + water;
+  const rest = physics.mass / mass;
+  return {
+    ...physics,
+    mass,
+    iron: physics.iron * rest,
+    rock: physics.rock * rest,
+    ice: water / mass,
+    gas: physics.gas * rest,
+    heat: lying && !(then.air > 0) ? Math.min(then.heat, THAW[0][1]) : then.heat,
+    air: then.air,
+    gases: then.gases ?? [],
+    bands: then,
+    vent: { ...(physics.vent ?? UNVENTED), held: then.held },
+  };
+}
+
+type Grounded = ReturnType<typeof groundedShares>;
+
+function widenedBy(body: Physics, first: Grounded): Physics {
+  const once = { ...body, radius: radiusOf(first.mass, first.shares) };
+  const { mass, shares } = groundedShares(once);
+  return { ...body, radius: radiusOf(mass, shares) };
+}
+
+function alike(one: Grounded, other: Grounded): boolean {
+  return (
+    one.mass === other.mass &&
+    one.shares.iron === other.shares.iron &&
+    one.shares.rock === other.shares.rock &&
+    one.shares.ice === other.shares.ice &&
+    one.shares.gas === other.shares.gas
+  );
+}
+
+interface Mould {
+  mass: number;
+  radius: number;
+  cold: number;
+  reach: number;
+  face: number;
+  pull: number;
+  ice: Layer | null;
+  under: number;
+  loose: number;
+  fluid: number;
+  hard: number;
+}
+
+function mouldOf(physics: Physics, layers: Layer[]): Mould {
+  const { mass, radius } = physics;
+  const pull = (GRAVITY * mass) / Real.pow(radius, 2);
+  const at = layers.findIndex(({ matter }) => matter === "ice");
+  const under = at > 0 ? layers[at - 1].radius : 0;
+  const stone = layers
+    .filter(({ matter }) => matter === "iron" || matter === "rock")
+    .reduce((sum, layer) => sum + layer.mass, 0);
+  return {
+    mass,
+    radius,
+    cold: yieldOf({ ...physics, tide: null }),
+    reach: 8 * Math.PI * MELT_CARRIED * radius,
+    face: 4 * Math.PI * Real.pow(radius, 2),
+    pull,
+    ice: at < 0 ? null : layers[at],
+    under,
+    loose: coreOf(stone, under),
+    fluid: 1 + loveOf(physics),
+    hard: (2 * ICE_STIFF) / (pull * Real.pow(radius, 2) * ICE_DENSE),
+  };
+}
+
+function mouldsOf(
+  physics: Physics,
+  layers: Layer[],
+  now: Surface,
+  lying: boolean,
+): (then: Surface) => Mould {
+  const listed = mouldOf(physics, layers);
+  let last: { mass: number; grounded: Grounded; mould: Mould } | null = null;
+  return (then) => {
+    if (then === now) {
+      return listed;
+    }
+    const body = bodyAt(physics, then, lying);
+    const grounded = groundedShares(body);
+    if (last === null || last.mass !== body.mass || !alike(last.grounded, grounded)) {
+      const whole = widenedBy(body, grounded);
+      last = { mass: body.mass, grounded, mould: mouldOf(whole, interiorOf(whole)?.layers ?? []) };
+    }
+    return last.mould;
+  };
+}
+
 function tidalOf(
   physics: Physics,
   host: Physics | null,
   layers: Layer[],
+  now: Surface,
   steady: boolean,
 ): Tidal | null {
   const laid = physics.laid ?? physics.stretch;
@@ -491,35 +635,26 @@ function tidalOf(
     return null;
   }
   const pullAt = pullingOf(pulls);
-  const { mass, radius } = physics;
-  const cold = yieldOf({ ...physics, tide: null });
+  const mouldAt = mouldsOf(physics, layers, now, steady);
   const radiant = radiantOf(physics);
-  const reach = 8 * Math.PI * MELT_CARRIED * radius;
-  const face = 4 * Math.PI * Real.pow(radius, 2);
-  const pull = (GRAVITY * mass) / Real.pow(radius, 2);
-  const at = layers.findIndex(({ matter }) => matter === "ice");
-  const ice = at < 0 ? null : layers[at];
-  const under = at > 0 ? layers[at - 1].radius : 0;
-  const stone = layers
-    .filter(({ matter }) => matter === "iron" || matter === "rock")
-    .reduce((sum, layer) => sum + layer.mass, 0);
-  const loose = coreOf(stone, under);
-  const fluid = 1 + loveOf(physics);
-  const hard = (2 * ICE_STIFF) / (pull * Real.pow(radius, 2) * ICE_DENSE);
   const prior = new Float64Array([Real.pow(laid, 2), Number.NaN]);
   let state: Kneaded = { ...UNKNEADED, stretch: pulls[0]?.tide === undefined ? laid : 0 };
   return {
     now: () => state,
-    step: (time, flow, ground) => {
+    step: (time, flow, surface) => {
       const then = pullAt(time);
       if (then === null) {
         return 0;
       }
+      const { mass, radius, cold, reach, face, pull, ice, under, loose, fluid, hard } =
+        mouldAt(surface);
       const span = Math.max(0, time - (Number.isNaN(prior[1]) ? pulls[0].since : prior[1]));
       prior[1] = time;
       const squared = prior[0];
-      const lit = steady && time < physics.age ? then.ground : undefined;
-      const surfaceOver = (risen: number) => (lit === undefined ? ground : warmedBy(lit, risen));
+      const lit =
+        steady && time < physics.age && then.steamed === undefined ? then.ground : undefined;
+      const surfaceOver = (risen: number) =>
+        lit === undefined ? surface.heat : warmedBy(lit, risen);
       const turn = Math.sqrt((GRAVITY * (then.around + mass)) / Real.pow(then.orbit, 3));
       const work =
         (TIDE * GRAVITY * Real.pow(then.around, 2) * Real.pow(radius, 5) * turn) /
@@ -1109,7 +1244,7 @@ function cooked(
       passed = cored ? (gap > 0 ? Math.max(led, risen) : led) * seam : 0;
       const decay = mantle * stone.decay * decayOf(midway ? time : time + span / 2, stone.thorium);
       kindled = decay * enriched;
-      kneading = midway ? (tide?.step(time, lost + melt + kindled, surface.heat) ?? 0) : kneading;
+      kneading = midway ? (tide?.step(time, lost + melt + kindled, surface) ?? 0) : kneading;
       const gained = decay - kindled + kneading + passed;
       const balanced = Math.min(deep, (ROCK_CONDUCT * drop * face) / lost);
       const lid = moving ? balanced : Math.min(deep, shell);
@@ -1396,6 +1531,84 @@ export function aheadOf(stops: number[]): (time: number) => number {
   };
 }
 
+function bareOver({ mass, iron, rock, ice, gas }: Physics): (held: number) => number {
+  let last: { held: number; radius: number } | null = null;
+  return (held) => {
+    if (last?.held !== held) {
+      const left = mass * (1 - ice) + held;
+      const share = mass / left;
+      const shares = {
+        iron: iron * share,
+        rock: rock * share + held / left,
+        ice: 0,
+        gas: gas * share,
+      };
+      last = { held, radius: radiusOf(left, shares) };
+    }
+    return last.radius;
+  };
+}
+
+export interface Unaired {
+  light: number;
+  lent: number;
+  facing: boolean;
+  frozen: boolean;
+}
+
+export function airlessHeat({ light, lent, facing, frozen }: Unaired): number {
+  const even = heldHeat((light * (1 - (frozen ? BRIGHT_ICE : BRIGHT_ROCK))) / 4);
+  if (!facing) {
+    return TURNED_MEAN * even;
+  }
+  const night = Real.pow(lent, 0.25);
+  const day =
+    lent < 1 ? (Real.pow(4 - 3 * lent, 1.25) - Real.pow(lent, 1.25)) / (5 * (1 - lent)) : night;
+  return ((day + night) / 2) * even;
+}
+
+export function calmOf(
+  physics: Physics,
+  steady: Surface,
+): (time: number, beneath?: Beneath, power?: number) => Surface {
+  const { mass, age, pulls = [] } = physics;
+  const bareOf = bareOver(physics);
+  const face = 4 * Math.PI * Real.pow(physics.radius, 2);
+  const openIn = ({ water = steady.water + steady.held, held = 0 }: Pull) => water - held;
+  const last = pulls.findLast(({ since }) => since <= age);
+  const steaming = last?.steamed !== undefined && openIn(last) > 0;
+  const aired = steady.air > 0 && !steaming;
+  let at = 0;
+  return (time, beneath, power = 0) => {
+    while (at > 0 && pulls[at].since > time) {
+      at -= 1;
+    }
+    while (at + 1 < pulls.length && pulls[at + 1].since <= time) {
+      at += 1;
+    }
+    const pull = pulls.at(at);
+    if (time >= age || pull?.airless === undefined) {
+      return steady;
+    }
+    const { airless, held = 0, steamed } = pull;
+    const open = openIn(pull);
+    const then = { ...steady, water: open, held };
+    if (steamed !== undefined && open > 0) {
+      const radius = bareOf(held);
+      const whole = mass * (1 - physics.ice) + open + held;
+      const steam = (gravityOf(whole, radius) * open) / (4 * Math.PI * Real.pow(radius, 2));
+      const tipping = steamTipping(whole, radius, steamed.hue);
+      const heat = steamedGround(steamed.light, tipping, steam, beneath);
+      return { ...then, ...UNOPENED, heat, air: steam, gases: STEAM_ALONE };
+    }
+    if (aired) {
+      return then;
+    }
+    const heat = warmedBy(airless, power / face);
+    return { ...then, ...UNOPENED, heat, air: 0, gases: [] };
+  };
+}
+
 function readOf(past: Surface[]): Reckoning {
   let at = 0;
   return (time) => {
@@ -1420,7 +1633,7 @@ export function warmthOf(
   const face = 4 * Math.PI * Real.pow(physics.radius, 2);
   const { layers } = inside;
   const past = physics.vent?.past ?? [];
-  const tidal = tidalOf(physics, host, layers, reckon === undefined && past.length === 0);
+  const bare = reckon === undefined && past.length === 0;
   const bands = physics.bands ?? null;
   const held = heldOf(physics) * physics.mass;
   const cover = bands === null ? seaCover(physics) : 0;
@@ -1447,8 +1660,15 @@ export function warmthOf(
       stores: [],
     }),
   };
-  const iron = layers.find(({ matter }) => matter === "iron");
-  const rock = layers.find(({ matter }) => matter === "rock");
+  const tidal = tidalOf(physics, host, layers, steady, bare);
+  const calm = calmOf(physics, steady);
+  const calmed: Reckoning = (...[time, , , , , power, beneath]) => calm(time, beneath, power);
+  const laid = bare ? calm(0) : steady;
+  const early = laid === steady ? physics : bodyAt(physics, laid, true);
+  const first =
+    laid === steady ? inside : (interiorOf(widenedBy(early, groundedShares(early))) ?? inside);
+  const iron = first.layers.find(({ matter }) => matter === "iron");
+  const rock = first.layers.find(({ matter }) => matter === "rock");
   const at = layers.findIndex(({ matter }) => matter === "ice");
   const stone =
     rock === undefined
@@ -1461,19 +1681,19 @@ export function warmthOf(
             core: iron?.mass ?? 0,
             heart: iron?.radius ?? 0,
             joint: rock.pressure,
-            centre: inside.centre,
+            centre: first.centre,
             sulfur: physics.sulfur ?? SULFUR_EARTH,
             decay: physics.decay ?? 1,
             thorium: physics.thorium ?? 1,
           },
           physics.age,
           tidal,
-          reckon ?? (past.length === 0 ? () => steady : readOf(past)),
+          reckon ?? (bare ? calmed : readOf(past)),
           stops ?? aheadOf(past.map(({ since }) => since)),
           reckon !== undefined,
           detailOf(physics),
         );
-  const rocky = tidal?.step(physics.age, stone?.lost ?? decay, physics.heat) ?? 0;
+  const rocky = tidal?.step(physics.age, stone?.lost ?? decay, steady) ?? 0;
   const now = tidal?.now() ?? null;
   const lost = (stone?.lost ?? decay + rocky) / face;
   const { vent } = physics;

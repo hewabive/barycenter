@@ -52,7 +52,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
 - [heat](heat.md): the walk from birth, what each step keeps
-- [rock](rock.md): decay in rock, when rock melts
+- [rock](rock.md): decay, melt, ground of bodies not followed
 - [heat-checks](heat-checks.md): the walk against the Earth, planets and moons
 - [heat-left-out](heat-left-out.md): what the heat within, the insides of stars, fields and bodies in gas leave out
 - [tide-heat](tide-heat.md): kneading and its yield, ice shells, loose cores

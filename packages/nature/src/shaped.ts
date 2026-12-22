@@ -55,12 +55,14 @@ import { frameOf, WIDTH_LOST } from "./frames.ts";
 import { SUN_IONIZING } from "./glare.ts";
 import { BANDS } from "./grid.ts";
 import {
+  airlessHeat,
   type Flows,
   type Ground,
   platesOf,
   ROCK_MOLTEN,
   reducingVentedOf,
   riseOf,
+  strewnOver,
   type Warmth,
   warmthOf,
 } from "./heat.ts";
@@ -120,6 +122,7 @@ import {
   gravityOf,
   HEAVY,
   heavyOf,
+  heldHeat,
   holdsSteam,
   ICE_DENSE,
   ICY_SHARE,
@@ -142,7 +145,7 @@ import {
 import { type Bed, DRY, type Poured, pouredOf, pressOn, rockBedOf, seaLaid } from "./pour.ts";
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
-import { type Ends, gainOf, legAt, spunAs, starlightAt } from "./record.ts";
+import { type Ends, gainOf, legAt, lentAt, spunAs, starlightAt } from "./record.ts";
 import {
   type Breath,
   breathOf,
@@ -272,6 +275,8 @@ interface Lying {
   bare: number | null;
   by: WaterEvent;
 }
+
+const icedOver = (ice: number, bare: number): boolean => ice > ICY_SHARE && bare < 1.3 * ICE_HEAT;
 
 const UNLAID = { laid: false, through: false, bare: null };
 const LAID_SEA = { laid: true, through: false, bare: null };
@@ -1826,7 +1831,7 @@ export function shaped(
       hue: node.hue,
       boil: node.boil,
       steady: node.steady,
-      frozen: ice > ICY_SHARE && balanceHeat(glow, node.distance, 0) < 1.3 * ICE_HEAT,
+      frozen: icedOver(ice, balanceHeat(glow, node.distance, 0)),
       salt: node.water > 0 ? (node.salt * open) / node.water : 0,
       sky: skyThen(node.time),
       ends: swingThen(node.time)?.ends(node.time) ?? null,
@@ -2008,7 +2013,7 @@ export function shaped(
       makeup: { mass, iron, rock, ice, gas, held },
       open,
       steaming: holdsSteam(mass, wide, bare) ? open : 0,
-      frozen: ice > ICY_SHARE && bare < 1.3 * ICE_HEAT,
+      frozen: icedOver(ice, bare),
       over,
     };
   };
@@ -2561,14 +2566,41 @@ export function shaped(
     }
   };
   warmable(made, formed);
+  const facedAt = (time: number) => {
+    const node = past?.nodes.findLast((node) => node.time <= time) ?? past?.nodes[0];
+    const light = starlightAt(record, time);
+    const water = node?.water ?? formed.ice * formed.mass;
+    const ice = water / ((1 - formed.ice) * formed.mass + water);
+    const lit = {
+      ground: trim(frozenHeat(light)),
+      airless: trim(
+        airlessHeat({
+          light,
+          lent: light > 0 ? lentAt(record, time) / light : 0,
+          facing: skyThen(time).facing,
+          frozen: icedOver(ice, heldHeat(light / 4)),
+        }),
+      ),
+    };
+    if (node === undefined) {
+      return lit;
+    }
+    const steamed = { light: trim(light), hue: record.shine(time).hue };
+    return {
+      ...lit,
+      water: trim(node.water),
+      held: trim(node.held),
+      ...(node.light >= node.boil ? { steamed } : {}),
+    };
+  };
   const physics =
     site.pulls === undefined || marched !== null
       ? formed
       : {
           ...formed,
-          pulls: site.pulls.map((pull) => ({
+          pulls: strewnOver(site.pulls, site.star.age, trim).map((pull) => ({
             ...pull,
-            ground: trim(frozenHeat(starlightAt(record, pull.since))),
+            ...facedAt(pull.since),
           })),
         };
   return known(physics);
