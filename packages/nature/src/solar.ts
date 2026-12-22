@@ -122,7 +122,8 @@ const VIGOR = 0.7;
 const EARTH_WATER: Kilograms = 3.1 * OCEAN;
 const EARTH_CARBON: Kilograms = 1.73e20;
 const EARTH_NITROGEN: Kilograms = 5.37e18;
-const MARS_WATER = 137e-6;
+const MARS_IRON = 0.24;
+const MARS_ROCK = { water: 140, carbon: 32, nitrogen: 1.6 };
 const MERCURY_FIRST: Hours = 15;
 const BEYOND_AIR = {
   beyond: true,
@@ -130,6 +131,15 @@ const BEYOND_AIR = {
   vent: 0.562,
   keeps: 0.5,
 };
+
+function heldByMars(water: number): Pick<Given, "kept" | "hoard"> {
+  const kept = water * (1 - MARS_IRON);
+  const share = (kept * MARS) / MARS_ROCK.water;
+  return {
+    kept,
+    hoard: { carbon: share * MARS_ROCK.carbon, nitrogen: share * MARS_ROCK.nitrogen },
+  };
+}
 
 const ROCKY = { redox: REDOX, vigor: VIGOR, decay: 1 };
 const ICY = { ...ROCKY, ...BEYOND_AIR, iron: 0.2, lean: 0, day: "held" as const, born: WHOLE };
@@ -204,12 +214,9 @@ const R0_BODIES: Record<Named, Given> = {
   Mars: {
     ...ROCKY,
     earths: 0.10745,
-    iron: 0.24,
-    kept: MARS_WATER,
-    hoard: {
-      carbon: (MARS_WATER * MARS * EARTH_CARBON) / EARTH_WATER,
-      nitrogen: (MARS_WATER * MARS * EARTH_NITROGEN) / EARTH_WATER,
-    },
+    iron: MARS_IRON,
+    ...heldByMars(137e-6),
+    redox: 0.5,
     lean: 25.19,
     day: 24.623,
     born: SOLID,
@@ -416,7 +423,7 @@ export const RUNS: Record<RunName, Run> = {
         kept: (0.1 * OCEAN) / VENUS,
         hoard: { carbon: 40 * VENUS_BAR_CARBON, nitrogen: 0.815 * EARTH_NITROGEN },
       },
-      Mars: { ...Mars, kept: 83e-6 },
+      Mars: { ...Mars, ...heldByMars(83e-6) },
     },
   },
   R2: {
@@ -430,7 +437,7 @@ export const RUNS: Record<RunName, Run> = {
         kept: (8 * OCEAN) / EARTH,
         hoard: { carbon: 0.815 * 3.1e20, nitrogen: 0.815 * 8.2e18 },
       },
-      Mars: { ...Mars, kept: 320e-6 },
+      Mars: { ...Mars, ...heldByMars(320e-6) },
     },
   },
   R3: {

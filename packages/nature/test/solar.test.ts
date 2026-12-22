@@ -87,8 +87,25 @@ const REACH_KM: Partial<Record<Named, number>> = {
 };
 
 const CHANGED: Record<Exclude<RunName, "R0" | "tuned">, string[]> = {
-  R1: ["sun", "lockSeed", "Earth.kept", "Earth.hoard", "Venus.kept", "Venus.hoard", "Mars.kept"],
-  R2: ["lockSeed", "Earth.kept", "Earth.hoard", "Venus.kept", "Venus.hoard", "Mars.kept"],
+  R1: [
+    "sun",
+    "lockSeed",
+    "Earth.kept",
+    "Earth.hoard",
+    "Venus.kept",
+    "Venus.hoard",
+    "Mars.kept",
+    "Mars.hoard",
+  ],
+  R2: [
+    "lockSeed",
+    "Earth.kept",
+    "Earth.hoard",
+    "Venus.kept",
+    "Venus.hoard",
+    "Mars.kept",
+    "Mars.hoard",
+  ],
   R3: ["sun", "seed", "lockSeed", "Earth.born", "Moon.born", "Venus.born"],
   R4: [
     "sun",

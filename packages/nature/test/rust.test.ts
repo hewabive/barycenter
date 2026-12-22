@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED } from "../solar/card.ts";
-import { EARTH_OXYGEN } from "../src/physics.ts";
+import { EARTH_OXYGEN, THICK_AIR } from "../src/physics.ts";
 import { remadeBody, SOLAR_NOW } from "../src/remade.ts";
 import { COAT_OXYGEN, rustedUnder, rustOf } from "../src/rust.ts";
 import { type Named, RUNS } from "../src/solar.ts";
@@ -22,19 +22,31 @@ test("a coat of dust that hides rock takes the oxygen of its iron, 17 to 20 perc
   assert.ok(COAT_OXYGEN > ofOxide(0.17) && COAT_OXYGEN < ofOxide(0.2), `${COAT_OXYGEN}`);
 });
 
-const AIR_GONE =
-  "the rock of this Mars gives off too little gas late to hold an air, so its ground counts as bare: issue #492, air-escape.md";
-
-const SLOW_SUN = ["R3", "R5"];
+const GRAY = new Map([
+  [
+    "R6 at detail 1",
+    {
+      met: (air: number) => air === 0,
+      why: "light takes the gas its rock gives after that light has sunk under the start of the flow, in the same step, so this Mars ends bare: issue #548, air-escape.md",
+    },
+  ],
+  [
+    "R2 at detail 4",
+    {
+      met: (air: number) => air >= THICK_AIR,
+      why: "no hydrogen leaks from its air of over 10 mbar, so the dust of this Mars stays gray: issue #545, moist-leak.md",
+    },
+  ],
+]);
 
 test("Mars is rusted in every run and at every detail", async (t) => {
   for (const run of COUNTED) {
     for (const detail of [1, 2, 4]) {
       const label = `${run} at detail ${detail}`;
       const mars = remadeBody(RUNS[run], "Mars", SOLAR_NOW, detail);
-      const kept = SLOW_SUN.includes(run);
-      assert.equal(mars.air > 0, kept, label);
-      await t.test(label, { todo: kept ? false : AIR_GONE }, () => {
+      const gray = GRAY.get(label);
+      assert.ok(gray === undefined ? mars.air > 0 : gray.met(mars.air), `${label}: ${mars.air}`);
+      await t.test(label, { todo: gray?.why ?? false }, () => {
         const rust = rustOf(mars);
         assert.ok(rust > 0.99, `${rust}`);
       });

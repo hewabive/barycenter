@@ -1,4 +1,4 @@
-Made by `pnpm solar` from `packages/nature/src/solar.ts` db7f5a754b204f44 and `packages/nature/solar/card.ts` 71436b6f9ca89dbc: runs R0 to R7 scored, `tuned` beside them and never counted; the Moon is made with the Earth by tides, the moons of Jupiter and Saturn by theirs, the spin of Mercury by the Sun's, Triton and Charon ride given orbits.
+Made by `pnpm solar` from `packages/nature/src/solar.ts` fd1be48463381dd3 and `packages/nature/solar/card.ts` 71436b6f9ca89dbc: runs R0 to R7 scored, `tuned` beside them and never counted; the Moon is made with the Earth by tides, the moons of Jupiter and Saturn by theirs, the spin of Mercury by the Sun's, Triton and Charon ride given orbits.
 
 | Row | Observable | Status | Runs inside | Score | `tuned` |
 | --- | --- | --- | ---: | --- | --- |
@@ -44,8 +44,8 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` db7f5a754b204f44 and `p
 | V9 | crust of Venus | C | 8 of 8 | held | passes |
 | V10 | lava of Venus a year | C | 6 of 8 | held | passes |
 | V11 | Bond albedo of Venus in any run | C | 3 of 8 | held | fails |
-| A1 | air of Mars | CS | 0 of 8 | set | fails |
-| A2 | nitrogen of Mars | C | 0 of 8 | fails | fails |
+| A1 | air of Mars | CS | 3 of 8 | set | fails |
+| A2 | nitrogen of Mars | C | 3 of 8 | fragile | fails |
 | A3 | mean ground of Mars | CS | 8 of 8 | set | passes |
 | A7 | water of Mars held in its rock | CS | 8 of 8 | set | passes |
 | A9 | end of the field of Mars between 4.3 and 3.5 billion years ago | C | 0 of 8 | fails | fails |
@@ -145,9 +145,9 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` db7f5a754b204f44 and `p
 | V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 3.43 | 0 to 4.95 | 3.43 |
 | V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.38 | 0.38 to 0.758 | 0.38 |
-| A1 | Mars | air | 1 to 100 mbar | 0 | 0 to 0.0208 | 0 |
-| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 | 0 |
-| A3 | Mars | ground | 200 to 230 K | 217 | 210 to 217 | 217 |
+| A1 | Mars | air | 1 to 100 mbar | 0.141 | 0 to 11.3 | 0.141 |
+| A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 to 0.294 | 0 |
+| A3 | Mars | ground | 200 to 230 K | 210 | 210 to 217 | 210 |
 | A7 | Mars | in the rock | 10 to 99 percent | 16.4 | 16.4 to 17.4 | 16.4 |
 | A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
 | A9 | Mars, 3.5 Gyr ago | core stirred | no | 1 | 1 | 1 |
@@ -155,7 +155,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` db7f5a754b204f44 and `p
 | A11 | Mars | core | 1650 to 2010 km | 1670 | 1670 to 1670 | 1670 |
 | A11 | Mars | moment of inertia | 0.328 to 0.4 MR² | 0.354 | 0.354 to 0.354 | 0.354 |
 | A12 | Mars | erupts | yes | 0 | 0 | 0 |
-| A13 | Mars, 3.8 to 3.6 Gyr ago | warmest ground | 273 K or more | 202 | 202 to 202 | 202 |
+| A13 | Mars, 3.8 to 3.6 Gyr ago | warmest ground | 273 K or more | 202 | 195 to 202 | 202 |
 | H1 | Mercury | dipole | 2.80e+18 to 2.80e+20 A m² | 2.32e+20 | 2.32e+20 | 2.32e+20 |
 | H2 | Mercury | held spin | 1.5 to 1.5 turns a year | 2 | 1.5 to 2 | 2 |
 | H3 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
@@ -192,7 +192,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` db7f5a754b204f44 and `p
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
 | X2 | Venus over Titan | air | 1 times or more | 35200 | 3970 to 51000 | 35200 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00985 | 0.0064 to 0.0138 | 0.0114 |
-| X2 | Earth over Mars | air | 1 times or more | 9.97e+5 | 48000 to 1.53e+6 | 8.59e+5 |
+| X2 | Earth over Mars | air | 1 times or more | 7070 | 88.3 to 7.14e+5 | 6090 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |

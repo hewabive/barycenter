@@ -16,7 +16,7 @@ Tests: `packages/nature/test/solar.test.ts`, `remade.test.ts`, `card.test.ts`; g
 - Giants as [gas-bodies](gas-bodies.md) fits their widths, a check against them: Jupiter 0.96 of gas over iron, rock and ice as 1, 1.5 and 1.5; Saturn 0.82 over 3, 6 and 9; Uranus and Neptune a tenth of gas over 65 parts in a hundred of ice, with 0.09 of the rest as iron (unchecked). Their own heat is set by `vigor`: 0.6 for Jupiter and Saturn, where it scales their heat by one, so the 107 K Cassini measured holds (Li and others 2018); 0 for Uranus, which has almost none, and 1 for Neptune.
 - Water outside the core, as a share of the solid body: icy moons as measured (Ronnet and others 2017), none in Io, 0.08 in Europa, 0.45 in Ganymede and 0.5 in Callisto; Titan 0.45, Enceladus 0.42, Triton 0.35, Pluto and Charon 0.33 (all unchecked). The Moon 30 parts in a million of its silicate, inside the span of McCubbin and others (2015) as Canup and others (2023) recall it; Mercury 10^-5 (both unchecked).
 - Air of icy bodies is nitrogen with the middle, in decades, of what `lotOf` draws for a body beyond the frost line: 0.0447 of methane, 0.316 of carbon dioxide, 0.00316 of ammonia, a vent of 0.562 and a luck of 0.5 (chosen for play). None of it is set on Titan's air, so that air is a check and not a given.
-- Mantles stand 3.5 above iron–wüstite, the model's Earth; `vigor` of rocky and icy bodies 0.7, as the gate lays its bodies (chosen for play). Decay heat is the Earth's for every rocky body, times its `decay`: one in every run but R6.
+- Mantles stand 3.5 above iron–wüstite, the model's Earth, but Mars's 0.5, as the lava of its depleted mantle does; its shergottites span from slightly under iron–wüstite to 2 above, its nakhlites 3 to 4 (Wadhwa 2008). `vigor` of rocky and icy bodies 0.7, as the gate lays its bodies (chosen for play). Decay heat is the Earth's for every rocky body, times its `decay`: one in every run but R6.
 
 ## Start
 
@@ -24,7 +24,7 @@ Tests: `packages/nature/test/solar.test.ts`, `remade.test.ts`, `card.test.ts`; g
 - Water is what stands outside the core over the last magma ocean, carbon and nitrogen what cycles (`carbon.md` C1), the deep left out; none goes into the core.
 - The Earth holds 3.1 oceans of 1.4·10^21 kg (Korenaga and others 2017), from the hydrogen of the silicate Earth in table 1 of Krijt and others (2023), and 1.73·10^20 kg of carbon and 5.37·10^18 kg of nitrogen, those of its surface and of its mantle as the ridges sample it (Marty 2012, table 1).
 - Venus holds the Earth's water, carbon and nitrogen for its mass, 0.815 of the Earth's, under the 1.1·10^19 kg of nitrogen in its air (Johnson and Goldblatt 2015; issue #78).
-- Mars holds 137 parts in a million of water (McCubbin and Barnes 2019; unchecked) and the Earth's carbon and nitrogen for that water, its own being unknown.
+- Mars holds 137 parts in a million of its rock as water (`heldByMars`; unchecked, inside the 83 to 321 of McCubbin and Barnes 2019), and for that water the carbon and nitrogen of Yoshizaki and McDonough (2020, section 4.5): 32 and 1.6 parts in a million for 140 of water (`MARS_ROCK`), by the mean ratios of CI and CM chondrites. They call each uncertain by a factor of two or more; what that is worth stands in [solar-runs](solar-runs.md).
 - Carbon given as a mass is not cut by the cap of a drawn body.
 
 ## The Earth and the Moon

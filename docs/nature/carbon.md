@@ -3,7 +3,7 @@
 Owns: the carbon of a solid body formed inside the frost line, in its mantle, crust, continents, air and sea; weathering; the cycle of each step.
 Parts: weathering of land and sea floor and where none weathers (C5 to C7) in [weathering](weathering.md).
 Not here: nitrogen `nitrogen.md`; melt, its gas and plates `gases.md`, `heat.md`; caps `caps.md` and clathrate `frost.md`; rain and runoff `rain.md`; when ice opens and steam ends `steam.md`.
-Comparisons, E1 to E8: `evidence/carbon.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
+Comparisons: `evidence/carbon.md`, `evidence/carbon-melt.md`. Counts: `../generated/census.md`, `zone` and `dioxide-0.1`.
 Code: `packages/nature/src/carbon.ts` (`CARBON_PER_WATER`, `freedOf`, `carriedOf`, `laidOf`, `partitionOf`, `balancedOf`), `heat.ts` (`DECARBONATION`, `CARBON_PARTITION`), `frames.ts` (`hoarded`, `freedAt`), `shaped.ts` (`carbonAt`, `breathAt`, `zonedFor`), `settle.ts` (`settledOf`), `pour.ts` (`pressOn`).
 Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, `life.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
@@ -69,5 +69,6 @@ Gate `solar`: "Earth lifeless" 259.2 to 325 K, 0.82 to 0.95 bar of nitrogen (#78
 ## Known wrong
 
 - The deep is left out: the Earth holds 530 ± 210 parts in a million of carbon (Marty 2012), 20 to 52 of which cycle (E1).
-- An Earth's carbon dioxide 2.5 billion years ago is several times the 0.004 to 0.03 bar of Catling and Zahnle (2020), within their 0.05 to 0.15 from a soil of 2.46 (E4; [solar sheet](../generated/solar.md) E21).
-- The 10^20 mol of C8 follows the water, where at little carbon what a sea holds for each mole of the air should follow the depth as well. In its place the rule of the 0.78 moves the carbon dioxide of two Earths from 7.20 to 7.21 mbar, the ground of open bodies of half to eight Earths at the Earth's light by under 0.1 K (computed here).
+- An Earth's carbon dioxide 2.5 billion years ago is several times the 0.004 to 0.03 bar of Catling and Zahnle (2020), within their 0.05 to 0.15 from a soil of 2.46 (E4).
+- C2 lays down no graphite, where works disagree tenfold in how many bodies would; C3 sets melt no limit (`evidence/carbon-melt.md`).
+- The 10^20 mol of C8 follows the water, where at little carbon what a sea holds for each mole of the air should follow the depth too. The 0.78 in its place moves open bodies of half to eight Earths under 0.1 K (computed here).

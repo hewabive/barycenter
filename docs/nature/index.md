@@ -62,7 +62,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [grip](grip.md): which gas is held, by the wind of each gas inside the frost line and by grip; evidence with gases
 - [water](water.md): water outside and inside the rock, followed from birth; [evidence](evidence/water.md)
 - [water-loss](water-loss.md): water lost past the runaway, the heavy gas it drags, what the mass lost does; evidence with water
-- [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md)
+- [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md), [of melt](evidence/carbon-melt.md)
 - [weathering](weathering.md): land and sea floor, where none weathers; evidence with carbon
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
 - [air-escape](air-escape.md): loss under hard light, wind and atoms made hot by light; [evidence](evidence/air-escape.md)
