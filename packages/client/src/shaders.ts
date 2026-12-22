@@ -1180,7 +1180,11 @@ const SOLID_EMBER = `
 
 const SOLID_GLINT = `
   float glint = max(${real(SEA_GLINT)} * wet, ${real(LAVA_GLINT)} * pool) * (1.0 - cover) * midday;
-  orbited += shines[0] * glint * pow(max(dot(reflect(-sun, round), eye), 0.0), mirror);`;
+#ifdef MEASURED
+  orbited += shines[0] * struck * glint * pow(max(dot(reflect(-sun, round), eye), 0.0), mirror);
+#else
+  orbited += shines[0] * glint * pow(max(dot(reflect(-sun, round), eye), 0.0), mirror);
+#endif`;
 
 const ALONG = `
 float levelAlong(float rise, float thin) {
@@ -1231,6 +1235,27 @@ vec3 sentUp(vec3 white, vec3 held, vec3 depth, float slant, vec2 sunward, float 
     * (slant / whole * (1.0 - exp(-depth / sunward.y * whole)));
 }
 
+vec3 straightOf(vec3 depth, vec2 sunward) {
+  return exp(-depth / sunward.y * sunward.x);
+}
+
+vec3 reachedOf(vec3 depth, vec2 sunward) {
+  float up = 3.0 / sunward.x;
+  return (2.0 + up + (2.0 - up) * straightOf(depth, sunward)) / (4.0 + 3.0 * depth);
+}
+
+vec3 skyOf(vec3 white, vec3 depth, vec2 sunward) {
+  vec3 sky = max(reachedOf(depth, sunward) - straightOf(depth, sunward), 0.0) / sunward.x;
+  return sky * exp(${real(-Math.sqrt(3))} * (1.0 - white) / (1.0 + white) * depth);
+}
+
+vec3 risenOf(vec3 white, vec3 depth, float slant, vec3 ground) {
+  vec2 upward = vec2(slant, 1.0);
+  vec3 held = heldIn(white, depth);
+  return (straightOf(depth, upward) + slant * skyOf(white, depth, upward))
+    / (1.0 - min(ground, vec3(${real(WHITEST)})) * (1.0 - held) / (1.0 + held));
+}
+
 vec3 leftOf(vec3 crossed) {
   return 1.0 / (1.0 + crossed * (${real(LIMB_LOSS[0])} + ${real(LIMB_LOSS[1])} * sqrt(crossed)));
 }
@@ -1242,8 +1267,10 @@ const SOLID_LENT = `
     vec2 sunward = sunwardOf(dot(lofty, suns[lamp]), thin);
     aired += shines[lamp] * (there * open)
       * sentUp(fog, held, veil, slanted, sunward, sideOf(dot(eye, suns[lamp])));
-    veiled += shines[lamp] * (there * open)
-      * sentUp(vec3(1.0), vec3(${real(DECK_HELD)}), vec3(${real(DECK_DEEP)}), slanted, sunwardOf(high, thin), 1.0);
+    vec3 decked = shines[lamp] * (there * open)
+      * sentUp(vec3(1.0), vec3(${real(DECK_HELD)}), vec3(${real(DECK_DEEP)}), slanted, downward, 1.0);
+    veiled += decked * reachedOf(oversOne, downward);
+    wisped += decked * reachedOf(oversTwo, downward);
 #else
     aired += shines[lamp] * (${real(FOG_LIGHT)} * there * open) * lentTo(seen, dot(lofty, suns[lamp]), thin, dip);
 #endif`;
@@ -1263,13 +1290,34 @@ const SOLID_AIR = `
 #ifdef MEASURED
   vec3 held = heldIn(fog, veil);
   float slanted = max(slant, 1e-4);
+  vec3 wisped = vec3(0.0);
+  vec3 struck = vec3(1.0);
 #endif`;
+
+const LAID = `
+vec3 laidOver(vec3 skied, vec3 below, vec3 gone, vec3 risen) {
+#ifdef MEASURED
+  return skied * (1.0 - gone) + below * risen;
+#else
+  return mix(skied, below, gone);
+#endif
+}
+`;
 
 const SOLID_LIMB = `
   vec3 through = exp(-veil * slant);
+  vec3 throughOne = exp(-oversOne * slant);
+  vec3 throughTwo = exp(-oversTwo * slant);
 #ifdef MEASURED
+  vec3 risen = risenOf(fog, veil, slanted, albedo);
+  vec3 risenOne = risenOf(vec3(1.0), oversOne, slanted, vec3(${real(FOG_LIGHT)}));
+  vec3 risenTwo = risenOf(vec3(1.0), oversTwo, slanted, vec3(${real(FOG_LIGHT)}));
   vec3 skied = (1.0 - murk) * (fog * ${real(FOG_DUSK)} * dusk + aired / max(1.0 - through, 1e-6));
 #else
+  vec3 risen = through;
+  vec3 risenOne = throughOne;
+  vec3 risenTwo = throughTwo;
+  vec3 wisped = veiled;
   vec3 skied = fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + aired);
 #endif
   if (deck.x > ${real(DECK_SEEN)} && chart < 0.999) {
@@ -1280,13 +1328,13 @@ const SOLID_LIMB = `
     float low = 1.0 / max(high, ${real(HEAP_DUSK)});
     vec2 shading = heap.xw + vec2(tilt * ${real(HEAP_SHADOW)} * low, 0.0);
     orbited *= 1.0 - ${real(HEAP_SHADE)} * deck.x * midday * sentBy(shading, level, peak).x;
-    orbited = mix(skied, orbited, through);
+    orbited = laidOver(skied, orbited, through, risen);
     float lit = clamp(1.0 - ${real(HEAP_RELIEF)} * tilt * low, 0.45, 1.35);
     vec3 topped = ${real(FOG_DUSK)} * dusk + veiled * mix(1.0, lit, midday);
-    orbited = mix(orbited, mix(skied, topped, exp(-oversOne * slant)), piled.x);
-    orbited = mix(orbited, mix(skied, ${real(FOG_DUSK)} * dusk + veiled, exp(-oversTwo * slant)), piled.y);
+    orbited = mix(orbited, laidOver(skied, topped, throughOne, risenOne), piled.x);
+    orbited = mix(orbited, laidOver(skied, ${real(FOG_DUSK)} * dusk + wisped, throughTwo, risenTwo), piled.y);
   } else {
-    orbited = mix(skied, orbited, through);
+    orbited = laidOver(skied, orbited, through, risen);
   }
   charted += fog * (1.0 - through) * (0.4 * pow(1.0 - steep, 3.0));
   gl_FragColor = vec4(mix(orbited, charted, chart), 1.0);`;
@@ -1346,8 +1394,11 @@ const SOLID_FALL = `
       float phase = min(acos(clamp(dot(eye, suns[lamp]), -1.0, 1.0)), 3.1);
       fall = mix(fall, soiled(fall, dot(normal, eye), phase), dull);
     }
-    shone += shines[lamp] * (fall * open * there
-      * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high));`;
+    vec2 downward = sunwardOf(high, thin);
+    vec3 straight = straightOf(veil, downward);
+    struck = lamp == 0 ? straight : struck;
+    shone += shines[lamp] * (open * there)
+      * (fall * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high) * straight + skyOf(fog, veil, downward));`;
 
 export function bodyFragment(fluid: boolean): string {
   return `
@@ -1377,7 +1428,7 @@ ${PLACED}
 ${GRIT}
 ${WEDGE}
 ${ALONG + SCATTERED}
-${fluid ? "" : SOIL_LAW}
+${fluid ? "" : LAID + SOIL_LAW}
 void main() {
   vec3 at = normalize(vAt);
   if (opened(at)) {
