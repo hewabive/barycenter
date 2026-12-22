@@ -147,6 +147,30 @@ test("a frozen sea under more frozen carbon dioxide than its air holds leaves fo
   }
 });
 
+test("the sea of a given cold world leaves for its caps from under frozen carbon dioxide, which neither goes into the air nor opens it as it leaves", () => {
+  for (const detail of [1, 2, 4]) {
+    const physics = probeOf({
+      suns: 0.9,
+      age: 2 * GIGAYEAR,
+      light: 0.36,
+      earths: 0.25,
+      kept: 1.7e-4,
+      carbon: 4,
+      stretch: 0.158,
+      turn: 13542,
+      living: () => null,
+      detail,
+    });
+    const past = physics.vent?.past ?? [];
+    const left = leftUnderFrost(physics);
+    assert.ok(left > 0, `its sea does not leave from under its frost at detail ${detail}`);
+    const [before, after] = [past[left - 1], past[left]];
+    const kept = frozenDioxide(after) / frozenDioxide(before);
+    const said = `${before.heat} to ${after.heat} K, ${kept} of its frost left, at detail ${detail}`;
+    assert.ok(after.open === 0 && after.heat < before.heat + 20 && kept > 0.25, said);
+  }
+});
+
 test("a sea at the edge of freezing settles at a coarse step and keeps its carbon dioxide steady", async (t) => {
   for (const { seed, name, label } of examplesOf("freezingSea")) {
     await t.test(label, () => {

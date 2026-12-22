@@ -11,6 +11,7 @@ import {
   type Lantern,
   lentBands,
   SEA_SALT,
+  sharedBands,
   spannedShare,
   spreadBands,
   zonedClimate,
@@ -721,6 +722,24 @@ test("water all aloft leaves no film of brine, whatever rounding keeps of it", a
   }
 });
 
+test("ice on a sea held to its star lies in one span around its night, with no ring of it in the open water", () => {
+  let eyes = 0;
+  for (const [nitrogen, carbon] of [
+    [0.01, 0.01],
+    [0.03, 1e-4],
+  ]) {
+    for (let light = 700; light <= 1300; light += 50) {
+      const { bands } = eyed(nitrogen, carbon, light);
+      if (bands.open > 0 && bands.ice > 0) {
+        const told = `${nitrogen} and ${carbon} bar under ${light} W/m2: ${bands.edges}`;
+        assert.ok(bands.edges.length === 2 && bands.edges[0] === -1, told);
+        eyes += 1;
+      }
+    }
+  }
+  assert.ok(eyes > 20, `${eyes} eyes`);
+});
+
 test("thin wet air evens a sea held to its star as Ding and Pierrehumbert find", () => {
   const { climate, bands } = eyed(0.03, 0.01);
   assert.ok(Math.abs(climate.heat - 276) < 3, `${climate.heat}`);
@@ -806,8 +825,8 @@ const byArea = (even: number[]) =>
     return sum / (CUTS[band + 1] - CUTS[band]);
   });
 
-const spreadRead = (read: BandRead) => {
-  const curve = sentAround(read.heat, (heat) => {
+const curveOf = (read: Pick<BandRead, "heat" | "sent">) =>
+  sentAround(read.heat, (heat) => {
     const at = heat / read.heat;
     const low = Math.max(
       0,
@@ -817,6 +836,9 @@ const spreadRead = (read: BandRead) => {
     const part = high === low ? 0 : (at - SENT_NODES[low]) / (SENT_NODES[high] - SENT_NODES[low]);
     return read.sent[low] + part * (read.sent[high] - read.sent[low]);
   });
+
+const spreadRead = (read: BandRead) => {
+  const curve = curveOf(read);
   const taken = byArea([...read.taken, ...read.taken.toReversed()]);
   const absorbed = taken.reduce((sum, light, band) => sum + light * WEIGHTS[band], 0);
   const heats = spreadBands({
@@ -1098,6 +1120,80 @@ test("an airless body keeps no ice where a billion years would take a metre, nor
   assert.equal(far.bands.ice, 0);
   const between = dry({ layer: 100, air: false, distance: 5.2, day: 16.69, lean: 3 });
   assert.ok(between.bands.ice > 0 && between.bands.ice < 0.05, `${between.bands.ice}`);
+});
+
+interface HeldRead {
+  heat: number;
+  sent: number[];
+  absorbed: number;
+  water: number;
+  air: number;
+  plain: number;
+  reach: number;
+}
+
+const HELD_READS: HeldRead[] = [
+  {
+    heat: 207.67,
+    sent: [
+      5.508e-4, 8.922e-3, 0.14305, 1.3422, 5.5904, 11.586, 19.081, 29.632, 41.799, 53.389, 67.795,
+      81.589, 96.779, 116.59, 141.4, 174.95, 224.22,
+    ],
+    absorbed: 81.57,
+    water: 0.0025,
+    air: 708.2,
+    plain: 0.1968,
+    reach: 0.6422,
+  },
+  {
+    heat: 247.48,
+    sent: [
+      1.1171e-3, 0.018011, 0.28859, 2.7074, 11.271, 23.291, 38.093, 56.89, 78.466, 100.17, 124.27,
+      145.69, 167.89, 195, 226.56, 266.17, 320.77,
+    ],
+    absorbed: 145.67,
+    water: 0.0998,
+    air: 784.75,
+    plain: 0.202,
+    reach: 0.715,
+  },
+];
+
+test("the air of a sea held to its star gives the night no more than its day gives up and no less than the share its ground gets, and every band toward the star is warmer, near boiling as well", () => {
+  for (const read of HELD_READS) {
+    const { heat, absorbed, water, air, plain, reach } = read;
+    const curve = curveOf(read);
+    const forced = Array.from(
+      { length: BANDS },
+      (_, band) =>
+        (2 * absorbed * (Math.max(0, CUTS[band + 1]) ** 2 - Math.max(0, CUTS[band]) ** 2)) /
+        (CUTS[band + 1] - CUTS[band]),
+    );
+    const heats = sharedBands({
+      forced,
+      mean: heat,
+      slope: curve.slope(heat),
+      flow: 0,
+      sent: curve,
+      gases: stocked({ nitrogen: 1 - water, water }),
+      air,
+      plain,
+      reach,
+    });
+    let given = 0;
+    let got = 0;
+    heats.forEach((each, band) => {
+      const over = (forced[band] / absorbed) * curve.light(heat) - curve.light(each);
+      given += WEIGHTS[band] * Math.max(0, over);
+      got += WEIGHTS[band] * Math.max(0, -over);
+    });
+    const said = `${heat} K: ${got} of ${given} W/m², ${heats.map((each) => each.toFixed(1))}`;
+    assert.ok(got <= given && got >= reach * given, said);
+    for (let band = 1; band < BANDS; band++) {
+      const apart = heats[band] - heats[band - 1];
+      assert.ok(forced[band] > forced[band - 1] ? apart > 0 : Math.abs(apart) < 0.02, said);
+    }
+  }
 });
 
 interface Lone {

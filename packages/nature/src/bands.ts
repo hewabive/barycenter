@@ -1326,12 +1326,129 @@ function nightwardOf(
   };
 }
 
+interface Pooled {
+  pace: number;
+  grounded: number;
+  common: number;
+}
+
+function leverOf({ pace, grounded, common }: Pooled, energy: number): number {
+  return pace * (energy < common ? grounded : 1);
+}
+
+function pooledLack(given: Shared, pooled: Pooled, band: number, heat: number): number {
+  return (
+    shared[band] -
+    lightOf(given, band, heat) -
+    leverOf(pooled, energyAt) * (energyAt - pooled.common)
+  );
+}
+
+function pooledFall(given: Shared, pooled: Pooled, band: number, heat: number): number {
+  return tiltOf(given, band, heat) + leverOf(pooled, energyAt) * steepAt;
+}
+
+function pooledClosed(given: Shared, pooled: Pooled): boolean {
+  for (let band = 0; band < BANDS; band++) {
+    const heat = spreadHeats[band];
+    energize(given.damp, heat);
+    const lack = pooledLack(given, pooled, band, heat);
+    if (!(Math.abs(lack) <= SPREAD_CLOSE * pooledFall(given, pooled, band, heat))) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function poolBands(given: Shared, pace: number, grounded: number): number {
+  const { damp } = given;
+  const least = shared.reduce((low, light) => Math.min(low, light), Number.POSITIVE_INFINITY);
+  const most = highestOf(shared);
+  let low = Number.POSITIVE_INFINITY;
+  let high = Number.NEGATIVE_INFINITY;
+  for (let band = 0; band < BANDS; band++) {
+    low = Math.min(low, heatSending(given, band, least));
+    high = Math.max(high, heatSending(given, band, most));
+  }
+  const boiling = damp === null ? Number.POSITIVE_INFINITY : waterBoiling(damp.bound);
+  const aheadOf = (common: number): number => {
+    const pooled = { pace, grounded, common };
+    for (let band = 0; band < BANDS; band++) {
+      const lack = (heat: number) => {
+        energize(damp, heat);
+        return pooledLack(given, pooled, band, heat);
+      };
+      const fall = (heat: number) => {
+        energize(damp, heat);
+        return pooledFall(given, pooled, band, heat);
+      };
+      const start = Math.max(low, Math.min(high, spreadHeats[band]));
+      placeBand(given, band, rootWithin(lack, fall, low, high, start, boiling));
+    }
+    return meanOf(spreadEnergy) - common;
+  };
+  const step = (common: number, ahead: number): number => {
+    const pooled = { pace, grounded, common };
+    let followed = 0;
+    for (let band = 0; band < BANDS; band++) {
+      const heat = spreadHeats[band];
+      energize(damp, heat);
+      const drawn = leverOf(pooled, energyAt) * steepAt;
+      followed += (SIZES[band] * drawn) / pooledFall(given, pooled, band, heat) / BANDS;
+    }
+    return common + ahead / (1 - followed);
+  };
+  energize(damp, low);
+  const coldest = energyAt;
+  energize(damp, high);
+  return bracketedRoot(aheadOf, coldest, energyAt, INVERSE_CLOSE, "sharing", {
+    start: meanOf(spreadEnergy),
+    most: BRACKET_ROUNDS,
+    step,
+  }).tried;
+}
+
+export interface Sharing extends Omit<Spread, "transport"> {
+  plain: number;
+  reach: number;
+}
+
+export function sharedBands(given: Sharing): number[] {
+  const { mean, slope, flow, sent, gases, air, plain, reach } = given;
+  forced.set(given.forced);
+  shining.fill(1);
+  const damp = dampOf(gases, air, mean, STEAMED_NIGHT);
+  const absorbed = meanOf(forced);
+  shareHeat({ mean, slope, absorbed, flow, sent, damp, engine: false, plain, reach });
+  return listOf(spreadHeats);
+}
+
 function shareHeat(given: Shared): void {
-  const { slope, absorbed, damp, plain, reach } = given;
+  const { slope, absorbed, flow, damp, plain, reach } = given;
+  const whole = wholeOf(given);
+  for (let band = 0; band < BANDS; band++) {
+    shared[band] = forced[band] * whole + flow;
+  }
   spreadFrom(given);
   let common = spreadEnergy[0];
   let pace = plain * slope;
   let grounded = reach;
+  const paced = (): boolean => {
+    const apart = common - spreadEnergy[0];
+    const warmer = meanOf(spreadHeats) - spreadHeats[0];
+    const moist = damp === null || !(warmer > 0 && apart > warmer) ? 1 : apart / warmer;
+    grounded = 1 - (1 - reach) / moist;
+    const held = plain * slope;
+    const ratio = plain * moist;
+    const brought = Math.min(1, (pace * apart) / absorbed);
+    const turn = brought > 0 ? (ratio * (1 - brought)) / brought : 1;
+    const eased = pace * Real.pow(Math.max(0.2, Math.min(5, turn)), SHARE_PACE);
+    const next =
+      ratio > SHARE_EVEN ? held : Math.max(SHARE_LEAST * held, Math.min(SHARE_MOST * held, eased));
+    const settled = Math.abs(next - pace) <= SHARE_CLOSE * pace;
+    pace = next;
+    return settled;
+  };
   const round = () => {
     let own = 0;
     let tied = 0;
@@ -1346,30 +1463,26 @@ function shareHeat(given: Shared): void {
     }
     common = own / (BANDS - tied);
     let moved = 0;
-    let middle = 0;
     for (let band = 0; band < BANDS; band++) {
       const before = spreadHeats[band];
       const goal = (spreadPush[band] + spreadEased[band] * common) / spreadKept[band];
       settle(given, band, goal);
-      middle += (spreadHeats[band] * SIZES[band]) / BANDS;
       moved = Math.max(moved, Math.abs(spreadHeats[band] - before));
     }
-    const apart = common - spreadEnergy[0];
-    const warmer = middle - spreadHeats[0];
-    const moist = damp === null || !(warmer > 0 && apart > warmer) ? 1 : apart / warmer;
-    grounded = 1 - (1 - reach) / moist;
-    const held = plain * slope;
-    const ratio = plain * moist;
-    const brought = Math.min(1, (pace * apart) / absorbed);
-    const turn = brought > 0 ? (ratio * (1 - brought)) / brought : 1;
-    const eased = pace * Real.pow(Math.max(0.2, Math.min(5, turn)), SHARE_PACE);
-    const next =
-      ratio > SHARE_EVEN ? held : Math.max(SHARE_LEAST * held, Math.min(SHARE_MOST * held, eased));
-    const settled = Math.abs(next - pace) <= SHARE_CLOSE * pace;
-    pace = next;
+    const settled = paced();
     return moved <= SPREAD_CLOSE && settled;
   };
-  fixedPoint(false, round, (settled) => settled, SHARE_ROUNDS, "sharing");
+  const quick = fixedPoint(false, round, (settled) => settled, SHARE_ROUNDS, null);
+  if (!quick.converged || !pooledClosed(given, { pace, grounded, common })) {
+    spreadFrom(given);
+    pace = plain * slope;
+    grounded = reach;
+    const pooling = () => {
+      common = poolBands(given, pace, grounded);
+      return paced();
+    };
+    fixedPoint(false, pooling, (settled) => settled, SHARE_ROUNDS, "sharing");
+  }
   sharedLinks();
 }
 
@@ -2720,12 +2833,7 @@ function banded(
       if (nightward === null) {
         spreadHeat(spreading);
       } else {
-        const sharing = { ...spreading, ...nightward };
-        const whole = wholeOf(sharing);
-        for (let band = 0; band < BANDS; band++) {
-          shared[band] = forced[band] * whole + flow;
-        }
-        shareHeat(sharing);
+        shareHeat({ ...spreading, ...nightward });
       }
       let dark = Number.POSITIVE_INFINITY;
       for (let band = 0; band < BANDS; band++) {
