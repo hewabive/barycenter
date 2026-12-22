@@ -41,6 +41,12 @@ export interface Target {
   from: number;
 }
 
+export interface Turned {
+  at: number;
+  approach: number;
+  crowd: number;
+}
+
 export interface Step {
   since: number;
   water: number;
@@ -390,36 +396,78 @@ function gapOf(random: Random): number {
   return -Real.log(1 - random.next());
 }
 
+interface Leg {
+  from: number;
+  until: number;
+  speed: number;
+  share: number;
+  rate: number;
+  pit: number;
+  old: (time: number) => number;
+  near: (time: number) => number;
+}
+
+function legsOf(flux: Flux, target: Target, freed: Turned | null): Leg[] {
+  const legOf = (met: Target, from: number, until: number): Leg => {
+    const speed = speedOf(met);
+    const rate = EARTH_RATE * catchOf(met);
+    const start = oldCount(flux, from);
+    const within = (time: number) => Math.max(from, Math.min(time, until));
+    return {
+      from,
+      until,
+      speed,
+      share: thrownShare(speed, escapeOf(met.mass, met.radius)),
+      rate,
+      pit: craterOf(met),
+      old: (time) => rate * (oldCount(flux, within(time)) - start),
+      near: (time) => rate * flux.steady * (within(time) - from),
+    };
+  };
+  if (freed === null) {
+    return [legOf(target, target.from, Number.POSITIVE_INFINITY)];
+  }
+  const { at, approach, crowd } = freed;
+  const loose = { ...target, approach, crowd };
+  return at <= target.from
+    ? [legOf(loose, target.from, Number.POSITIVE_INFINITY)]
+    : [legOf(target, target.from, at), legOf(loose, at, Number.POSITIVE_INFINITY)];
+}
+
 export function struckOf(
   flux: Flux,
   target: Target,
   past: readonly Step[],
   age: number,
   random: Random,
+  freed: Turned | null = null,
 ): Struck {
   const thrown = past.map(() => 0);
   const struck = past.map(() => 0);
-  const speed = speedOf(target);
+  const legs = legsOf(flux, target, freed);
+  const [{ speed, rate }] = legs;
+  const now = legs.findLast(({ from }) => from < age) ?? legs[0];
   const impacts: Impacts = {
     since: target.from,
-    speed,
+    speed: now.speed,
+    ...(now === legs[0] ? {} : { before: { until: now.from, speed } }),
     boiled: null,
     scorched: null,
     sterile: null,
     craters: 0,
     thrown: 0,
   };
-  const rate = EARTH_RATE * catchOf(target);
-  const start = oldCount(flux, target.from);
-  const oldBy = (time: number) => rate * (oldCount(flux, time) - start);
-  const nearBy = (time: number) => rate * flux.steady * (time - target.from);
+  const oldBy = (time: number) => legs.reduce((sum, { old }) => sum + old(time), 0);
+  const nearBy = (time: number) => legs.reduce((sum, { near }) => sum + near(time), 0);
   const until = target.from + HORIZON;
-  const countAbove = (wide: number) =>
-    beyondOf(wide) * oldBy(until) + beyondOf(wide, true) * nearBy(until);
+  const [oldAll, nearAll] = [
+    rate * (oldCount(flux, until) - oldCount(flux, target.from)),
+    rate * flux.steady * HORIZON,
+  ];
+  const countAbove = (wide: number) => beyondOf(wide) * oldAll + beyondOf(wide, true) * nearAll;
   if (!(age > target.from) || !(countAbove(KILOMETER) > 0)) {
     return { impacts, thrown, struck };
   }
-  const share = thrownShare(speed, escapeOf(target.mass, target.radius));
   const scorch = scorchOf(target.radius, 0);
   const sterile = sterileOf(target.radius);
   const widthOf = (count: number) => {
@@ -439,10 +487,18 @@ export function struckOf(
   const drawn = Math.max(widthOf(DRAWN_MOST), Math.min(widthOf(DRAWN), reach));
   const oldAbove = beyondOf(drawn);
   const nearAbove = beyondOf(drawn, true);
-  const oldSmall = share * massBelow(drawn);
-  const nearSmall = share * massBelow(drawn, true);
+  const oldSmall = massBelow(drawn);
+  const nearSmall = massBelow(drawn, true);
   const smallIn = (from: number, to: number) =>
-    rate * (oldSmall * oldGain(flux, from, to) + nearSmall * flux.steady * (to - from));
+    legs.reduce((sum, leg) => {
+      const [low, high] = [Math.max(from, leg.from), Math.min(to, leg.until)];
+      return high > low
+        ? sum +
+            leg.share *
+              leg.rate *
+              (oldSmall * oldGain(flux, low, high) + nearSmall * flux.steady * (high - low))
+        : sum;
+    }, 0);
   let before = target.from;
   past.forEach(({ since }, at) => {
     const to = Math.min(since, age);
@@ -455,7 +511,9 @@ export function struckOf(
   });
   impacts.thrown += smallIn(before, age);
   const countBy = (time: number) => oldAbove * oldBy(time) + nearAbove * nearBy(time);
-  const pace = (time: number) => rate * (oldAbove * oldRate(flux, time) + nearAbove * flux.steady);
+  const legAt = (time: number) => legs.find((leg) => time < leg.until) ?? now;
+  const pace = (time: number) =>
+    legAt(time).rate * (oldAbove * oldRate(flux, time) + nearAbove * flux.steady);
   const end = countBy(age);
   let low = target.from;
   let at = 0;
@@ -482,16 +540,17 @@ export function struckOf(
       ? wideIn(NEAR, nearAbove * (1 - random.next()))
       : wideIn(OLD, oldAbove * (1 - random.next()));
     const mass = massOf(wide);
-    const energy = (mass * Real.pow(speed, 2)) / 2;
+    const leg = legAt(time);
+    const energy = (mass * Real.pow(leg.speed, 2)) / 2;
     while (at < past.length && past[at].since < time) {
       at++;
     }
     const water = at < past.length ? past[at].water : 0;
     if (at < past.length) {
-      thrown[at] += share * mass;
+      thrown[at] += leg.share * mass;
       struck[at] = Math.max(struck[at], energy);
     }
-    impacts.thrown += share * mass;
+    impacts.thrown += leg.share * mass;
     if (water > 0 && energy >= boilOf(water)) {
       impacts.boiled = time;
     }
@@ -502,12 +561,12 @@ export function struckOf(
       impacts.sterile = time;
     }
   }
-  const pits = craterOf(target);
+  const pits = legs.reduce(
+    (sum, { pit, old, near }) => sum + beyondOf(pit) * old(age) + beyondOf(pit, true) * near(age),
+    0,
+  );
   impacts.craters =
-    (CRATER_TRIM *
-      (beyondOf(pits) * oldBy(age) + beyondOf(pits, true) * nearBy(age)) *
-      SQUARE_KILOMETER) /
-    (4 * Math.PI * Real.pow(target.radius, 2));
+    (CRATER_TRIM * pits * SQUARE_KILOMETER) / (4 * Math.PI * Real.pow(target.radius, 2));
   return { impacts, thrown, struck };
 }
 

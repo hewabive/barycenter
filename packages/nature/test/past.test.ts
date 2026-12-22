@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { warmthOf } from "../src/heat.ts";
 import { GIGAYEAR, starborn } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
-import type { Surface } from "../src/types.ts";
+import type { Impacts, Surface } from "../src/types.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
@@ -33,7 +33,11 @@ const DRIFTING: string[] = [];
 
 type Sketched = ReturnType<typeof sketched>;
 
-const pastHeld = (named: string, body: Sketched["bodies"][number], later: Sketched[]) => {
+const pastHeld = (
+  named: string,
+  body: Sketched["bodies"][number],
+  later: Pick<Sketched, "bodies">[],
+) => {
   let held = 0;
   const past = (body.physics.vent?.past ?? []).filter(({ since }) => since < body.physics.age);
   for (const read of later) {
@@ -123,6 +127,8 @@ const pastHeld = (named: string, body: Sketched["bodies"][number], later: Sketch
   return held;
 };
 
+const firstSpeed = ({ speed, before }: Impacts) => before?.speed ?? speed;
+
 const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): number => {
   const [first, ...later] = ages.map((age) => sketched(seed, { star, age: age * GIGAYEAR }));
   let struckBodies = 0;
@@ -140,7 +146,7 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
           (struck.since === Number.POSITIVE_INFINITY && again.since > body.physics.age),
         `${label} since ${again.since} ${struck.since}`,
       );
-      assert.ok(close(again.speed, struck.speed), `${label} speed`);
+      assert.ok(close(firstSpeed(again), firstSpeed(struck)), `${label} speed`);
       for (const key of ["boiled", "scorched", "sterile"] as const) {
         const then = again[key];
         const now = struck[key];
@@ -245,6 +251,46 @@ test("a moon a ring gathered has no past from before it was gathered", () => {
       const born = body.physics.age - body.gathered.since;
       assert.ok(past[0].since > (1 - 1e-4) * born, `${label}: before it was gathered`);
     }
+  }
+});
+
+test("a moon torn from its planet keeps the impacts of its years there, whatever age it is read at", async (t) => {
+  for (const { seed, body: moon, label } of examplesOf("freedMoon")) {
+    await t.test(label, () => {
+      const { age } = moon.physics;
+      const since = moon.freed?.since ?? 0;
+      const freed = age - since;
+      const read = (then: number) => {
+        const { bodies } = sketched(seed, { star: null, age: then });
+        const body = bodies.find(({ name }) => name === moon.name);
+        const impacts = body?.physics.impacts;
+        assert.ok(body !== undefined && impacts !== undefined, `at ${then / GIGAYEAR}`);
+        return { body, impacts };
+      };
+      const held = read(freed * (1 - 1e-4));
+      assert.equal(held.body.freed, null);
+      assert.equal(held.impacts.before, undefined);
+      const later = [freed * (1 + 1e-4), freed + since / 2, age].map(read);
+      for (const { body, impacts } of later) {
+        assert.ok(body.freed !== null);
+        const { before } = impacts;
+        assert.ok(before !== undefined && close(before.until, freed), `${before?.until} ${freed}`);
+        assert.equal(before.speed, held.impacts.speed);
+        assert.ok(impacts.speed < before.speed, `${impacts.speed} ${before.speed}`);
+      }
+      const [{ impacts: first }] = later;
+      assert.ok(near(first.craters, held.impacts.craters), `${first.craters}`);
+      assert.ok(near(first.thrown, held.impacts.thrown), `${first.thrown}`);
+      for (const [one, other] of later.slice(1).map((next, at) => [later[at], next])) {
+        assert.ok(other.impacts.craters >= one.impacts.craters);
+        assert.ok(other.impacts.thrown >= one.impacts.thrown);
+      }
+      pastHeld(
+        label,
+        held.body,
+        later.map(({ body }) => ({ bodies: [body] })),
+      );
+    });
   }
 });
 

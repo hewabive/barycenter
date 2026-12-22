@@ -21,6 +21,7 @@ import {
   type Biota,
   type Ending,
   GASES,
+  type Impacts,
   type Lineage,
   type Living,
   type Planted,
@@ -92,8 +93,10 @@ export interface Blows {
   finished: number | null;
   frozen: number;
   radius: number | null;
-  speed: number | null;
+  speed: Speeds;
 }
+
+export type Speeds = Pick<Impacts, "speed" | "before"> | null;
 
 export const UNSTRUCK: Blows = { finished: null, frozen: 0, radius: null, speed: null };
 
@@ -134,9 +137,15 @@ export function reducedOf(step: Pick<Surface, "gases">): boolean {
   return shareIn(step, METHANE) > REDUCED_LEAST * shareIn(step, DIOXIDE);
 }
 
-export function fedOf(step: Pick<Surface, "struck">, speed: number | null): boolean {
+const speedAt = (speeds: Speeds, time: number): number =>
+  speeds?.before !== undefined && time <= speeds.before.until
+    ? speeds.before.speed
+    : (speeds?.speed ?? 0);
+
+export function fedOf(step: Pick<Surface, "struck" | "since">, speeds: Speeds): boolean {
   const struck = step.struck ?? 0;
-  return speed !== null && speed > 0 && (2 * struck) / Real.pow(speed, 2) >= FEEDING_LEAST;
+  const speed = speedAt(speeds, step.since);
+  return speed > 0 && (2 * struck) / Real.pow(speed, 2) >= FEEDING_LEAST;
 }
 
 export function surfaceNeed(step: Setting, fed = false): Need | null {
@@ -213,10 +222,10 @@ function reachOf(step: Setting & { since: number }, next: number, fed: number): 
   return { surface, vents: ventsNeed(step) === null ? next : since };
 }
 
-const feedingOf = (step: Surface, speed: number | null, fed: number) =>
+const feedingOf = (step: Surface, speed: Speeds, fed: number) =>
   fedOf(step, speed) ? Math.max(fed, step.since + FEEDING_YEARS) : fed;
 
-export function shutOf(past: readonly Surface[], speed: number | null = null): Shut | null {
+export function shutOf(past: readonly Surface[], speed: Speeds = null): Shut | null {
   const tallies = { surface: new Map<Need, number>(), vents: new Map<Need, number>() };
   let fed = Number.NEGATIVE_INFINITY;
   for (const step of past) {

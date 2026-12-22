@@ -3619,6 +3619,7 @@ function laid(world: number, plan: Plan): Laid {
     }
     let body = draft;
     let moon: Draft | null = null;
+    let freedAt: number | null = null;
     let place = places.get(body);
     while (place === undefined) {
       const aside = body.shared?.with ?? body.freed?.from ?? null;
@@ -3626,7 +3627,10 @@ function laid(world: number, plan: Plan): Laid {
       if (next === null || starborn(drafts[next].physics)) {
         break;
       }
-      if (aside === null) {
+      if (body.freed !== null) {
+        freedAt = body.freed.at;
+      }
+      if (aside === null || body.freed !== null) {
         moon = body;
       }
       body = drafts[next];
@@ -3656,7 +3660,8 @@ function laid(world: number, plan: Plan): Laid {
     const { vent } = physics;
     const past = vent?.past ?? [];
     const chance = createRandom(Math.floor(physics.vigor * 0x7fffffff) ^ STRIKE_SALT);
-    const { impacts, thrown, struck } = struckOf(place.flux, target, past, age, chance);
+    const freed = freedAt === null ? null : { at: freedAt, approach, crowd: 1 };
+    const { impacts, thrown, struck } = struckOf(place.flux, target, past, age, chance, freed);
     const kept = past.map((step, at) => ({
       ...step,
       thrown: trim(thrown[at]),
@@ -3666,7 +3671,7 @@ function laid(world: number, plan: Plan): Laid {
       finished: body === draft && steam > 0 ? place.row.whole : null,
       frozen: place.row.whole + steam,
       radius: target.radius,
-      speed: impacts.speed,
+      speed: impacts,
     };
     const { biota } = physics;
     const hurt =

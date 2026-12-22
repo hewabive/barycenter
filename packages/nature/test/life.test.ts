@@ -22,6 +22,7 @@ import {
   plantedOf,
   RATE_LEAST,
   RATE_MOST,
+  type Speeds,
   surfaceNeed,
   ventsNeed,
   windowOf,
@@ -502,9 +503,9 @@ test("a world with land, light and a neutral air opens by the surface only withi
   const blowOf = (mass: number) => (mass * speed ** 2) / 2;
   const plain = { ...wantingFeed, ...land, water: OCEAN };
   assert.equal(surfaceNeed(plain), "feed");
-  const lineageWith = (mass: number) => {
+  const lineageWith = (mass: number, speeds: Speeds = { speed }) => {
     const past = steps([plain, plain, { ...plain, struck: blowOf(mass) }, plain, plain]);
-    const blows = { finished: null, frozen: 0, radius: RADIUS, speed };
+    const blows = { finished: null, frozen: 0, radius: RADIUS, speed: speeds };
     return { past, lineage: originOf(past, lastOf(past), drawn(1e5), null, blows) };
   };
   const small = lineageWith(0.9 * FEEDING_LEAST).lineage;
@@ -514,6 +515,10 @@ test("a world with land, light and a neutral air opens by the surface only withi
   assert.deepEqual([lineage.surface, lineage.vents], [lineage.window, 0]);
   const since = lineage.since as number;
   assert.ok(since >= past[2].since && since < past[2].since + FEEDING_YEARS, `${since}`);
+  const torn = (until: number) =>
+    lineageWith(FEEDING_LEAST, { speed, before: { until, speed: 1.1 * speed } }).lineage;
+  assert.equal(torn(past[2].since).window, 0);
+  assert.equal(torn(past[1].since).window, lineage.window);
   const steady = originOf(steps([plain, plain]), 0.2 * GIGAYEAR, drawn(RATE_MOST));
   assert.equal(steady.window, 0);
 });

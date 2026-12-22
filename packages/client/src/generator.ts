@@ -709,7 +709,7 @@ const NEEDS: Record<Need, string> = {
 };
 
 function shutText(physics: Physics): string {
-  const shut = shutOf(physics.vent?.past ?? [], physics.impacts?.speed ?? null);
+  const shut = shutOf(physics.vent?.past ?? [], physics.impacts ?? null);
   return shut === null
     ? "no"
     : `no · shut on the surface by ${NEEDS[shut.surface]}, at vents by ${NEEDS[shut.vents]}`;

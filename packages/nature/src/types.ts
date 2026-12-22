@@ -120,6 +120,7 @@ export interface Pull {
 export interface Impacts {
   since: number;
   speed: number;
+  before?: { until: number; speed: number };
   boiled: number | null;
   scorched: number | null;
   sterile: number | null;

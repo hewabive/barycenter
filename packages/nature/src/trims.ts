@@ -122,6 +122,9 @@ function trimmedImpacts(impacts: Impacts): Impacts {
   return {
     since: trim(impacts.since),
     speed: trim(impacts.speed),
+    ...(impacts.before === undefined
+      ? {}
+      : { before: { until: impacts.before.until, speed: trim(impacts.before.speed) } }),
     boiled: kept(impacts.boiled),
     scorched: kept(impacts.scorched),
     sterile: kept(impacts.sterile),
