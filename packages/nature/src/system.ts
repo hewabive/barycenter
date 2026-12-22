@@ -199,6 +199,7 @@ import {
   GATHERED,
   type Link,
   MOONS_APART,
+  ovalOf,
   type Path,
   PLUNGE,
   pathOf,
@@ -997,6 +998,8 @@ function laid(world: number, plan: Plan): Laid {
         lock.inner === leader || lock.outer === leader ? Math.min(first, lock.stirs) : first,
       Number.POSITIVE_INFINITY,
     );
+    const ovalAt = (time: number) =>
+      way === undefined ? site.stretch : ovalOf(sway.bearer, way, sway.crowd, time);
     const pullAt = (time: number) => {
       const fate = way === undefined ? undefined : fateOf(sway.bearer, way, time);
       if (replaced || left(fate)) {
@@ -1070,7 +1073,7 @@ function laid(world: number, plan: Plan): Laid {
       (widths.findLast(({ from }) => from <= time) ?? widths[0]).radius;
     const inside = (time: number, width: number) => {
       const fate = way === undefined ? undefined : fateOf(sway.bearer, way, time);
-      return fate?.lost !== true && settledAt(fate) * (1 - site.stretch) < MOON_CLEAR * width;
+      return fate?.lost !== true && settledAt(fate) * (1 - ovalAt(time)) < MOON_CLEAR * width;
     };
     let buried: number | undefined;
     const buriedAt = (): number => {
@@ -1129,7 +1132,7 @@ function laid(world: number, plan: Plan): Laid {
           ...hosting.marks,
         ];
         const share = shares ? SHARE_REST : MOON_HOLD;
-        const far = (time: number) => orbitThen(time) * (1 + site.stretch);
+        const far = (time: number) => orbitThen(time) * (1 + ovalAt(time));
         strain = slippedAt({ from: origin, turns, share, far, carried }, age);
       }
       return strain;
@@ -1205,6 +1208,7 @@ function laid(world: number, plan: Plan): Laid {
       const fate = course(time);
       return replaced || left(fate) || time >= leftAt() ? null : settledAt(fate);
     };
+    draft.oval = ovalAt;
     if (shares) {
       draft.edge = SHARE_REST;
     }
@@ -1316,7 +1320,8 @@ function laid(world: number, plan: Plan): Laid {
     if (sun === null || moon.shared !== null) {
       return;
     }
-    const { orbit: born, stretch: oval } = moon.site;
+    const { orbit: born, stretch: laid } = moon.site;
+    const ovalAt = draft.oval ?? (() => laid);
     const { physics: held } = drafts[host];
     const share = Real.cbrt((held.mass + held.lost) / (3 * sun.physics.mass));
     const { mass, radius } = moon.physics;
@@ -1324,9 +1329,9 @@ function laid(world: number, plan: Plan): Laid {
     const farAt = (age: number) => {
       const fate = course(age);
       if (fate === undefined) {
-        return born * (1 + oval);
+        return born * (1 + ovalAt(age));
       }
-      return fate.fell || fate.lost ? 0 : fate.orbit * (1 + oval);
+      return fate.fell || fate.lost ? 0 : fate.orbit * (1 + ovalAt(age));
     };
     draft.loose = (age) => {
       if (draft.freed !== null || draft.gone) {
@@ -2508,6 +2513,8 @@ function laid(world: number, plan: Plan): Laid {
             const rider = trails[at]?.rider;
             if (rider !== undefined) {
               member.rider = rider;
+              member.oval = (time) =>
+                trail === null ? 0 : ovalOf(bearer, trail, sway.crowd, time);
             }
             if (pullsAt !== undefined) {
               member.pulls = pullsAt;
@@ -3484,8 +3491,9 @@ function laid(world: number, plan: Plan): Laid {
       if (trace === undefined || moon.gone) {
         return;
       }
-      const oval = moon.rider?.stretch ?? moon.physics.stretch;
-      const out = (time: number) => (trace(time) ?? 0) * (1 + oval) > edge * narrowest(time);
+      const ovalAt = moon.oval ?? (() => moon.physics.stretch);
+      const out = (time: number) =>
+        (trace(time) ?? 0) * (1 + ovalAt(time)) > edge * narrowest(time);
       const origin = Math.max(zone.airy, YEAR);
       let held = origin;
       let time = held;

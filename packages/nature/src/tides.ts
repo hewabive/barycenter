@@ -145,6 +145,7 @@ export interface Path {
   spin: Spin;
   held: (time: number) => boolean;
   forced: (time: number) => number;
+  oval: (time: number) => number;
   heat: (time: number) => number;
   rest: (time: number) => number;
 }
@@ -486,6 +487,7 @@ function ledFrom(bearer: Bearer, rider: Rider, start: number, store: number): Pa
     spin,
     held: (when) => when < end && spin.held(when),
     forced: () => 0,
+    oval: () => rider.stretch,
     heat: () => 0,
     rest: () => 0,
   };
@@ -614,6 +616,7 @@ export function pathOf(bearer: Bearer, rider: Rider, spin: Spin = aloneOf(bearer
     spin,
     held: () => false,
     forced: () => 0,
+    oval: () => rider.stretch,
     heat: () => 0,
     rest: () => 0,
   };
@@ -1010,7 +1013,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
   const births = new Map<string, number>();
   const meetings = new Map<Unit, Map<Unit, Meeting | null>>();
   const opened = new Map<Tie, Lock>();
-  const lefts = new Map<number, { since: number; stretch: number }>();
+  const lefts = new Map<number, { since: number; stretch: number }[]>();
   const locks: Lock[] = [];
   const pairOf = (one: number, other: number) => `${Math.min(one, other)}:${Math.max(one, other)}`;
   const lineOf = (unit: Unit, entry: number, time: number) => {
@@ -1027,14 +1030,14 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
   };
   const orbitOf = (value: number, time: number) =>
     Real.pow(value, 1 / POWER) / widthAt(bearer, stageAt(bearer, time));
-  const freeOf = (entry: number, time: number) => {
+  const easedAt = (entry: number, time: number, orbitThen: () => number) => {
     const rider = entries[entry];
-    const left = lefts.get(entry);
+    const left = lefts.get(entry)?.findLast(({ since }) => since <= time);
     if (rider.damping === null || !(rider.stretch > 0 || left !== undefined)) {
       return rider.stretch;
     }
     const host = bearer.stages[stageAt(bearer, time)].mass;
-    const orbit = orbitOf(levelOf(entry, time), time);
+    const orbit = orbitThen();
     const turn = Math.sqrt((GRAVITY * (host + rider.mass)) / Real.pow(orbit, 3));
     const rounding =
       (rider.mass * Real.pow(turn, 2) * Real.pow(orbit, 2)) / rider.damping(orbit, host, 0, time);
@@ -1043,6 +1046,8 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       left === undefined ? 0 : left.stretch * Real.exp(-Math.max(0, time - left.since) / rounding);
     return Math.max(born, kept);
   };
+  const freeOf = (entry: number, time: number) =>
+    easedAt(entry, time, () => orbitOf(levelOf(entry, time), time));
   const precessionOf = (entry: number, time: number): number | null => {
     const unit = units.get(entry);
     const tie = unit?.ties.find(
@@ -1631,7 +1636,8 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
           act = () => {
             const { forced } = standingOf(unit, tie.loose);
             for (const entry of [tie.inner, tie.outer]) {
-              lefts.set(entry, { since: tie.loose, stretch: forced[unit.members.indexOf(entry)] });
+              const stretch = forced[unit.members.indexOf(entry)];
+              lefts.set(entry, [...(lefts.get(entry) ?? []), { since: tie.loose, stretch }]);
             }
             replace(
               [unit],
@@ -1796,6 +1802,7 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
         span.unit.members.indexOf(entry),
       );
     };
+    const forced = (when: number) => read(when, (standing, member) => standing.forced[member], 0);
     return {
       rider,
       pieces,
@@ -1803,7 +1810,12 @@ export function trainOf(bearer: Bearer, riders: Rider[], fixed: Path[] = [], giv
       ending,
       spin,
       held: (when) => rider === leader && when < end && spin.held(when),
-      forced: (when) => read(when, (standing, member) => standing.forced[member], 0),
+      forced,
+      oval: (when) => {
+        const time = Math.max(when, rider.born);
+        const eased = easedAt(entry, time, () => orbitOf(levelAt(pieces, time), time));
+        return Math.max(eased, forced(time));
+      },
       heat: (when) => read(when, (standing, member) => standing.drives[member].heat, 0),
       rest: (when) => read(when, (standing, member) => standing.drives[member].rest, 0),
     };
@@ -1927,6 +1939,10 @@ export function spaceOf(bearer: Bearer, path: Path, others: Path[], time: number
     }
   }
   return Math.max(0, most);
+}
+
+export function ovalOf(bearer: Bearer, path: Path, others: Path[], time: number): number {
+  return Math.min(path.oval(time), spaceOf(bearer, path, others, time));
 }
 
 export function dayOf(spin: Spin, time: number): number {

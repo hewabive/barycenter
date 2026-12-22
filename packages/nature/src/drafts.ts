@@ -63,6 +63,7 @@ export interface Draft {
   berth?: number;
   edge?: number;
   left?: number;
+  oval?: (time: number) => number;
   trace?: (time: number) => number | null;
   narrowest?: (time: number) => number;
   widths?: Width[];

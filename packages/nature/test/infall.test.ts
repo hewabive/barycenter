@@ -20,7 +20,7 @@ import {
 import { orbitThen, recordFor, sketchSystem, slippedAt } from "../src/system.ts";
 import { type Bearer, fateOf, pathOf } from "../src/tides.ts";
 import type { Sketch } from "../src/types.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { fallOf, PICKS, SHAKEN_FROM, SWUNG_BY, shakenLooseOf, tornFallingOf } from "./picks.ts";
 import { girthRoomOf } from "./systems.ts";
 
@@ -425,19 +425,40 @@ const AFTER = 0.0034 * GIGAYEAR;
 const CHAINED = 0.04047 * GIGAYEAR;
 const LATE = 0.0234 * GIGAYEAR;
 
-const TORN_LATE: Record<string, string> = {
-  "seed 2, Elves":
-    "Ollis, the outer moon of Sudois of seed 2, reaches 0.44 of the hold of Sudois at the eve of its fall into its red giant at 11.1429 billion years, past the 0.40 beyond which a moon is torn away, and is freed only as Sudois falls: issue #466, star-tides.md",
-};
+test("a moon is torn from a planet its star draws in at the edge of the hold, by the stretch it has", async (t) => {
+  for (const { seed, body: star, moments, label } of examplesOf("tornFalling")) {
+    await t.test(label, () => {
+      const [eve] = moments;
+      const falling = tornFallingOf(star);
+      assert.ok(falling !== undefined);
+      const { planet, torn } = falling;
+      const read = (age: number) => sketchSystem(seed, { star: SUN_MASS, age });
+      const [first, later] = [eve, eve + AFTER].map(read);
+      for (const { name } of torn) {
+        const loss = lossIn(first, name, GIGAYEAR, eve);
+        assert.ok(loss < eve, `${name} is torn away before ${eve / GIGAYEAR}`);
+        assert.equal(
+          lossIn(later, name, GIGAYEAR, eve),
+          loss,
+          `${name} read at ${(eve + AFTER) / GIGAYEAR}`,
+        );
+        const before = read(loss * (1 - 1e-9)).bodies;
+        const moon = before.find((body) => body.name === name);
+        const host = before.find((body) => body.name === planet.name);
+        assert.ok(moon !== undefined && host !== undefined && moon.parent === host.id, name);
+        const { mass, lost, orbit, stretch } = host.physics;
+        const hold =
+          orbit * (1 - stretch) * Math.cbrt((mass + lost) / (3 * before[0].physics.mass));
+        const share = (moon.physics.orbit * (1 + moon.physics.stretch)) / hold;
+        assert.ok(share > 0.39 && share < 0.401, `${name} is torn at ${share} of the hold`);
+      }
+    });
+  }
+});
 
 test("the moons of a planet drawn into its star are torn away or go in with it", async (t) => {
-  const falling = examplesOf("tornFalling");
-  const tornLate = todosOn(
-    falling.map(({ label }) => label),
-    TORN_LATE,
-  );
-  for (const { seed, body: star, moments, label } of falling) {
-    await t.test(label, { todo: tornLate(label) }, () => {
+  for (const { seed, body: star, moments, label } of examplesOf("tornFalling")) {
+    await t.test(label, () => {
       const [eve] = moments;
       const falling = tornFallingOf(star);
       assert.ok(falling !== undefined);
