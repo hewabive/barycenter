@@ -63,6 +63,9 @@ export function gazeQuery(gaze: Gaze): string {
     .join("&");
 }
 
+export const shownBy = (asked: Gaze, measurable: boolean): Gaze =>
+  asked.measured && !measurable ? DRAWN : asked;
+
 export const exposedBy = (light: number, stops: number): number =>
   (Math.PI * 2 ** stops) / Math.max(light, DARKEST);
 
