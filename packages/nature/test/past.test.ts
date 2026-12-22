@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { airlessHeat, calmOf, warmthOf } from "../src/heat.ts";
+import { sketchSystem } from "../src/index.ts";
 import {
   BRIGHT_ICE,
   BRIGHT_ROCK,
@@ -10,7 +11,9 @@ import {
   starborn,
 } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
+import { trim } from "../src/trims.ts";
 import { GASES, type Impacts, type Physics, type Surface } from "../src/types.ts";
+import { nodesTo } from "../src/water.ts";
 import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
@@ -188,6 +191,107 @@ test("the past a body keeps, with its bands of climate, is the same at whatever 
     });
   }
   assert.ok(struckBodies > 40, `${struckBodies} bodies keep the impacts of their past`);
+});
+
+const ONE_PAST_SEEDS = 22;
+const ONE_PAST = 1e-9;
+const CUT_AFTER = 0.37;
+const CUT_APART = 1.001;
+const PICKED_AT = [1 / 3, 2 / 3];
+
+const apartOf = (one: unknown, other: unknown): number => {
+  if (typeof one === "number" && typeof other === "number") {
+    const most = Math.max(Math.abs(one), Math.abs(other));
+    return one === other || most === 0 ? 0 : Math.abs(one - other) / most;
+  }
+  if (typeof one !== "object" || typeof other !== "object" || one === null || other === null) {
+    return one === other ? 0 : Number.POSITIVE_INFINITY;
+  }
+  if (
+    Array.isArray(one) !== Array.isArray(other) ||
+    (Array.isArray(one) && Array.isArray(other) && one.length !== other.length)
+  ) {
+    return Number.POSITIVE_INFINITY;
+  }
+  const keys = new Set([...Object.keys(one), ...Object.keys(other)]);
+  return Math.max(
+    0,
+    ...[...keys].map((key) =>
+      apartOf((one as Record<string, unknown>)[key], (other as Record<string, unknown>)[key]),
+    ),
+  );
+};
+
+const readsBesideCuts = (system: Sketched): number[] => {
+  const { age } = system.bodies[0].physics;
+  const grid = new Set(nodesTo(age, 1).map(trim));
+  const cuts = system.bodies
+    .flatMap(({ physics }) => {
+      const past = physics.vent?.past ?? [];
+      return past
+        .slice(0, -2)
+        .map(({ since }, at) => ({ since, next: past[at + 1].since }))
+        .filter(({ since, next }) => !grid.has(since) && next > CUT_APART * since);
+    })
+    .sort((one, other) => one.since - other.since);
+  return cuts.length === 0
+    ? []
+    : PICKED_AT.map((share) => cuts[Math.floor(share * cuts.length)]).map(
+        ({ since, next }) => since + CUT_AFTER * (next - since),
+      );
+};
+
+const onePast = (early: Sketched["bodies"][number], later: Sketched["bodies"][number]) => {
+  const past = early.physics.vent?.past ?? [];
+  const again = later.physics.vent?.past ?? [];
+  const read = past[past.length - 1].since;
+  for (const surface of past.slice(0, -1)) {
+    const label = `${early.name} at ${surface.since / GIGAYEAR}`;
+    const same = again.find(({ since }) => since === surface.since);
+    assert.ok(same !== undefined, `${label} is missing read at ${later.physics.age / GIGAYEAR}`);
+    const apart = apartOf(surface, same);
+    assert.ok(
+      apart <= ONE_PAST,
+      `${label}: ${apart} apart read at ${later.physics.age / GIGAYEAR}`,
+    );
+  }
+  for (const { since } of again.filter((surface) => surface.since < read)) {
+    assert.ok(
+      past.some((surface) => surface.since === since),
+      `${early.name} at ${since / GIGAYEAR} is missing read at ${early.physics.age / GIGAYEAR}`,
+    );
+  }
+};
+
+test("a body read at three ages keeps one past", async (t) => {
+  let held = 0;
+  for (let seed = 1; seed <= ONE_PAST_SEEDS; seed++) {
+    await t.test(`seed ${seed}`, () => {
+      const own = sketched(seed, { star: null });
+      const reads = readsBesideCuts(own).map((age) => sketchSystem(seed, { star: null, age }));
+      const all = [own, ...reads].sort(
+        (one, other) => one.bodies[0].physics.age - other.bodies[0].physics.age,
+      );
+      all.forEach((early, at) => {
+        for (const later of all.slice(at + 1)) {
+          for (const body of early.bodies) {
+            const again = later.bodies.find(({ name }) => name === body.name);
+            if (
+              (body.physics.vent?.past.length ?? 0) < 2 ||
+              again === undefined ||
+              again.physics.mass !== body.physics.mass ||
+              again.physics.ice !== body.physics.ice
+            ) {
+              continue;
+            }
+            onePast(body, again);
+            held += 1;
+          }
+        }
+      });
+    });
+  }
+  assert.ok(held > 150, `${held} pasts read twice`);
 });
 
 const SHED_READ = 3.5;

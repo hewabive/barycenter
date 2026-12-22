@@ -2271,14 +2271,18 @@ export function shaped(
   const locate = (
     mark: WalkMark,
     start: number,
-    end: number,
+    until: number,
     floor: number,
     held: number,
     aimed: number,
     now: Driving,
   ): number | null => {
     const kept = { degassing: books.degassing, sinkAhead: books.sinkAhead };
+    const end = walk.endOf(until);
     const turned = (time: number) => {
+      if (time >= until) {
+        return true;
+      }
       walk.back(mark);
       walk.times.splice(walk.nodes.length, 0, time);
       return regimeOf(triedAt(time, held, driveAt(time, aimed, now))) !== regimeNow;
@@ -2290,7 +2294,7 @@ export function shaped(
     books.degassing = kept.degassing;
     books.sinkAhead = kept.sinkAhead;
     const dated = trim(high);
-    return high < end && dated !== trim(start) && dated !== trim(end) ? high : null;
+    return high < until && ![start, until, end].some((time) => trim(time) === dated) ? high : null;
   };
   const advance = (
     target: number,
@@ -2318,10 +2322,11 @@ export function shaped(
       let tried = { node, drive, ...stepOf(node, drive) };
       if (time !== located && start !== undefined && regimeNow !== null) {
         if (regimeOf(tried) !== regimeNow) {
-          const floor: number = kept?.end === time ? kept.floor : eventFloor(time - start, detail);
+          const end = walk.endOf(time);
+          const floor: number = kept?.end === end ? kept.floor : eventFloor(end - start, detail);
           const event = locate(mark, start, time, floor, held, aimed, now);
           if (event !== null) {
-            kept = { end: time, floor };
+            kept = { end, floor };
             located = event;
             walk.times.splice(walk.nodes.length, 0, event);
             continue;

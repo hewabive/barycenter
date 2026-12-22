@@ -98,6 +98,7 @@ export interface Past {
 
 export interface Walk extends Past {
   times: number[];
+  endOf: (time: number) => number;
   to: (time: number, held?: number, beneath?: Beneath) => void;
   wet: () => void;
   warming: () => void;
@@ -122,6 +123,7 @@ export interface WalkMark {
   nodes: number;
   times: number[];
   marked: number[];
+  reach: number;
 }
 
 const FIRST = 1e5 * YEAR;
@@ -353,6 +355,15 @@ export function nodesTo(age: number, detail: number, marks: number[] = []): numb
   return nodes.sort((left, right) => left - right);
 }
 
+function nodeAfter(age: number, detail: number): number {
+  const decade = NODES * detail;
+  let step = 1;
+  while (FIRST * Real.pow(10, step / decade) < age) {
+    step += 1;
+  }
+  return FIRST * Real.pow(10, step / decade);
+}
+
 function nodeAround(time: number, detail: number, marks: number[]): [from: number, to: number] {
   const decade = NODES * detail;
   const step = Math.floor(decade * Real.log10(time / FIRST) + NODE_SLACK);
@@ -444,6 +455,9 @@ export function walkOf(
   ];
   const times = nodesTo(body.age, detail, marks).filter((time) => time > before);
   const marked = marks.filter((mark) => mark > FIRST);
+  let reach = Math.min(nodeAfter(body.age, detail), ...marked.filter((mark) => mark >= body.age));
+  const endOf = (time: number) => (time === body.age ? Math.max(time, reach) : time);
+  const later = nodesTo(reach, detail, marks);
   const magma = (time: number) => time >= course.done && time <= freezing && freezing > course.done;
   const hard = (time: number) => record.shine(time).hard;
   const gatheredAt = (time: number) => {
@@ -477,13 +491,17 @@ export function walkOf(
       bared: heat > BARE_ICE && !steady,
     };
   };
-  for (const least of leastsOf(record.shine, body.age)) {
+  for (const least of leastsOf(record.shine, Real.pow(10, 1 / LEAST_GRID) * reach)) {
     if (
       least > before &&
-      least < body.age &&
-      !times.some((time) => Math.abs(time - least) < LEAST_SLACK * least)
+      least < reach &&
+      !later.some((time) => Math.abs(time - least) < LEAST_SLACK * least)
     ) {
-      times.push(least);
+      if (least < body.age) {
+        times.push(least);
+      } else {
+        reach = least;
+      }
     }
   }
   times.sort((left, right) => left - right);
@@ -567,14 +585,23 @@ export function walkOf(
       }
       return;
     }
-    const width = (time - before) / LACKED_PARTS;
+    const end = endOf(time);
+    const width = (end - before) / LACKED_PARTS;
     const most = SPENT_PART * (store?.heat ?? 0);
     let from = before;
-    let reach = width;
+    let stride = width;
     const moves = (span: number) => from + span > from;
+    const partial = end > time;
+    const frozenBy = (date: number) => {
+      if (!partial || date <= time) {
+        freezeAt(date);
+      } else {
+        stored *= 1 - (time - from) / (date - from);
+      }
+    };
     while (time > from) {
-      const part = Math.min(time - from, width, 2 * reach);
-      let span = moves(part) ? part : time - from;
+      const part = Math.min(end - from, width, 2 * stride);
+      let span = moves(part) ? part : end - from;
       let drain = drainsAt(from + span / 2);
       while (
         drain(0) < Number.POSITIVE_INFINITY &&
@@ -589,29 +616,39 @@ export function walkOf(
         freezeAt(from);
         return;
       }
-      reach = span;
+      stride = span;
       const top = drain(stored);
       const empty = drain(0);
       if (empty * span >= stored && empty > 0) {
-        freezeAt(from + stored / drain(stored / 2));
+        frozenBy(from + stored / drain(stored / 2));
         return;
       }
       const rate = drain(Math.max(0, stored - (top * span) / 2));
       if (rate * span >= stored && rate > 0) {
-        freezeAt(from + stored / rate);
+        frozenBy(from + stored / rate);
         return;
       }
+      let left = stored;
       if (rate >= top / 2) {
-        stored -= rate * span;
+        left -= rate * span;
       } else {
         let [low, high] = [0, stored];
         for (let halving = 0; halving < SPENT_HALVINGS; halving++) {
           const middle = (low + high) / 2;
           [low, high] = middle + span * drain(middle) > stored ? [low, middle] : [middle, high];
         }
-        stored = low;
+        left = low;
       }
+      stored =
+        partial && from + span > time ? stored + ((left - stored) * (time - from)) / span : left;
       from += span;
+    }
+  };
+  const insert = (fine: number, next: number) => {
+    if (fine < next) {
+      times.splice(nodes.length, 0, fine);
+    } else if (fine < endOf(next)) {
+      reach = fine;
     }
   };
   const walk: Walk = {
@@ -619,6 +656,7 @@ export function walkOf(
     frozen: freezing,
     nodes,
     times,
+    endOf,
     to: (until, held, beneath) => {
       if (frozen && held !== undefined) {
         rock = held;
@@ -789,8 +827,8 @@ export function walkOf(
       const width = (to - from) / parts;
       const part = Math.round((last - from) / width) + 1;
       const fine = from + width * part;
-      if (part < parts && fine < next) {
-        times.splice(nodes.length, 0, fine);
+      if (part < parts) {
+        insert(fine, next);
       }
     },
     warming: () => {
@@ -800,10 +838,7 @@ export function walkOf(
         return;
       }
       const least = time * (1 + WARMING_LEAST / detail);
-      const fine = Math.max(least, arose + (time - arose) * Real.pow(10, 1 / (NODES * detail)));
-      if (fine < next) {
-        times.splice(nodes.length, 0, fine);
-      }
+      insert(Math.max(least, arose + (time - arose) * Real.pow(10, 1 / (NODES * detail))), next);
     },
     mark: () => ({
       before,
@@ -821,9 +856,11 @@ export function walkOf(
       nodes: nodes.length,
       times: [...times],
       marked: [...marked],
+      reach,
     }),
     back: (mark) => {
       ({ before, rock, frozen, freed, freezing, stored, hottest, boiled, limit, arose } = mark);
+      reach = mark.reach;
       walk.lost = mark.lost;
       walk.frozen = mark.ended;
       nodes.length = mark.nodes;
@@ -833,18 +870,19 @@ export function walkOf(
     ahead: () => {
       const last = nodes[nodes.length - 1]?.time;
       const next = times[nodes.length];
-      if (last === undefined || next === undefined || !(boiled || next <= freezing)) {
+      if (last === undefined || next === undefined || !(boiled || endOf(next) <= freezing)) {
         return;
       }
+      const end = endOf(next);
       const condensing = (time: number) => {
         const { mass, radius, shine, light } = at(time);
         return light < condensesAt(mass, radius, shine.hue);
       };
-      let fine = next;
+      let fine = end;
       const was = condensing(last);
-      if (condensing(next) !== was) {
+      if (condensing(end) !== was) {
         let low = last;
-        let high = next;
+        let high = end;
         for (let halving = 0; halving < HALVINGS; halving++) {
           const middle = (low + high) / 2;
           if (condensing(middle) === was) {
@@ -853,16 +891,14 @@ export function walkOf(
             high = middle;
           }
         }
-        if (high > last * (1 + CROSSING_SLACK) && high < next * (1 - CROSSING_SLACK)) {
+        if (high > last * (1 + CROSSING_SLACK) && high < end * (1 - CROSSING_SLACK)) {
           fine = high;
         }
       }
       if (boiled && last >= freezing && condensing(last * (1 + JUST_AFTER))) {
         fine = Math.min(fine, last * (1 + COOLING_STEP));
       }
-      if (fine < next) {
-        times.splice(nodes.length, 0, fine);
-      }
+      insert(fine, next);
     },
   };
   return walk;
