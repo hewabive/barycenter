@@ -13,6 +13,7 @@ import {
   BackSide,
   BufferAttribute,
   BufferGeometry,
+  Camera,
   ClampToEdgeWrapping,
   Color,
   CylinderGeometry,
@@ -23,17 +24,21 @@ import {
   LinearFilter,
   Matrix4,
   Mesh,
+  type PerspectiveCamera,
   type PixelFormat,
+  PlaneGeometry,
   Points,
   Quaternion,
   RedFormat,
   RGBAFormat,
+  Scene,
   ShaderMaterial,
   SphereGeometry,
   type Texture,
   Vector2,
   Vector3,
   Vector4,
+  type WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
 import {
@@ -64,7 +69,9 @@ import {
   JET_VERTEX,
   MIST_FRAGMENT,
   MIST_VERTEX,
+  PRESSED_FRAGMENT,
   SCREEN_ROOM,
+  SCREEN_VERTEX,
   SPIRAL_ROOM,
   SWARM_VERTEX,
 } from "./shaders.ts";
@@ -143,6 +150,7 @@ export interface Haze {
 
 export interface Veil {
   target: WebGLRenderTarget;
+  smooth: WebGLRenderTarget;
   mesh: Mesh;
 }
 
@@ -154,7 +162,34 @@ export interface Mist {
   wraps: number[];
   lens: Vector2;
   grid: Vector2;
+  frame: Vector4;
   fit(width: number, height: number, sharp?: boolean): void;
+  press(renderer: WebGLRenderer, veil: Veil): void;
+}
+
+const spot = new Vector3();
+
+export function frameOver(meshes: Mesh[], wider: number[], camera: PerspectiveCamera): Vector4 {
+  const frame = new Vector4(1, 1, 0, 0);
+  for (const [at, mesh] of meshes.entries()) {
+    mesh.updateWorldMatrix(true, false);
+    const corners = mesh.geometry.getAttribute("position");
+    for (let index = 0; index < corners.count; index++) {
+      spot.fromBufferAttribute(corners, index);
+      spot.x *= wider[at];
+      spot.z *= wider[at];
+      spot.applyMatrix4(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      if (spot.z > -camera.near) {
+        return new Vector4(0, 0, 1, 1);
+      }
+      spot.applyMatrix4(camera.projectionMatrix);
+      frame.x = Math.min(frame.x, 0.5 + 0.5 * spot.x);
+      frame.y = Math.min(frame.y, 0.5 + 0.5 * spot.y);
+      frame.z = Math.max(frame.z, 0.5 + 0.5 * spot.x);
+      frame.w = Math.max(frame.w, 0.5 + 0.5 * spot.y);
+    }
+  }
+  return frame;
 }
 
 const ROCK = 0x8a8076;
@@ -556,30 +591,30 @@ export function createMist(measured: boolean): Mist {
   const wraps = Array.from({ length: SCREEN_ROOM }, () => 0);
   const lens = new Vector2(1, 1);
   const grid = new Vector2(1, 1);
-  const geometry = new BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3),
-  );
-  const veil = (behind: boolean): Veil => {
-    const target = new WebGLRenderTarget(1, 1, {
+  const frame = new Vector4(0, 0, 1, 1);
+  const geometry = new PlaneGeometry(2, 2);
+  const flat = () =>
+    new WebGLRenderTarget(1, 1, {
       depthBuffer: false,
       ...(measured ? { type: HalfFloatType } : {}),
     });
+  const veil = (behind: boolean): Veil => {
+    const target = flat();
+    const smooth = measured ? flat() : target;
     const mesh = new Mesh(
       geometry,
       new ShaderMaterial({
         vertexShader: MIST_VERTEX,
         fragmentShader: MIST_FRAGMENT,
-        defines: measured ? { MEASURED: "" } : {},
+        defines: { ...(measured ? { MEASURED: "" } : {}), ...(behind ? { BEHIND: "" } : {}) },
         uniforms: {
-          mist: { value: target.texture },
+          mist: { value: smooth.texture },
+          frame: { value: frame },
           grid: { value: grid },
           lens: { value: lens },
           screens: { value: screens },
           screenPoles: { value: screenPoles },
           wraps: { value: wraps },
-          behind: { value: behind ? 1 : 0 },
         },
         transparent: true,
         premultipliedAlpha: true,
@@ -588,10 +623,21 @@ export function createMist(measured: boolean): Mist {
       }),
     );
     mesh.frustumCulled = false;
-    return { target, mesh };
+    return { target, smooth, mesh };
   };
   const ahead = veil(false);
   const behind = veil(true);
+  const pressing = new ShaderMaterial({
+    vertexShader: SCREEN_VERTEX,
+    fragmentShader: PRESSED_FRAGMENT,
+    uniforms: { from: { value: null as Texture | null } },
+    depthTest: false,
+    depthWrite: false,
+  });
+  const plate = new Mesh(geometry, pressing);
+  plate.frustumCulled = false;
+  const bench = new Scene().add(plate);
+  const eye = new Camera();
   return {
     ahead,
     behind,
@@ -600,13 +646,23 @@ export function createMist(measured: boolean): Mist {
     wraps,
     lens,
     grid,
+    frame,
     fit(width, height, sharp = false) {
       const texel = sharp ? 1 : MIST_PIXELS;
       const wide = Math.max(1, Math.ceil(width / texel));
       const high = Math.max(1, Math.ceil(height / texel));
-      ahead.target.setSize(wide, high);
-      behind.target.setSize(wide, high);
+      for (const { target, smooth } of [ahead, behind]) {
+        target.setSize(wide, high);
+        smooth.setSize(wide, high);
+      }
       grid.set(wide, high);
+    },
+    press(renderer, { target, smooth }) {
+      if (smooth !== target) {
+        pressing.uniforms.from.value = target.texture;
+        renderer.setRenderTarget(smooth);
+        renderer.render(bench, eye);
+      }
     },
   };
 }
