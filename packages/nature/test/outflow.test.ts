@@ -320,9 +320,9 @@ const SETTLED = 8;
 
 const SEA_LOST: Record<string, string> = {
   "seed 2, Sudois":
-    "Sudois of seed 2, read at detail 8, round a red dwarf of 0.19 Suns, rains out a sea at 562 million years under 1.1 bar and loses it to ice by 626, its air down to 1.3e-4 bar: issue #331, steam.md",
+    "Sudois of seed 2, read at detail 8, round a red dwarf of 0.19 Suns, rains out a sea at 515 million years under 1.6 bar and loses it to ice by 569, its air down to 2.0e-3 bar: issue #331, steam.md",
   "seed 42, Zemis":
-    "Zemis of seed 42, round a red dwarf beside a star of 2.5 Suns, rains out a sea at 53.8 million years under 38.9 bar and loses it to ice by 75, its air down to 2.4e-5 bar: issue #331, steam.md",
+    "Zemis of seed 42, round a red dwarf beside a star of 2.5 Suns, rains out a sea at 53.4 million years under 44.3 bar and loses it to ice by 110, its air down to 1.6e-4 bar: issue #331, steam.md",
 };
 
 const ONCE_LOOPING: [seed: number, name: string, rained: "sea" | "ice" | null][] = [

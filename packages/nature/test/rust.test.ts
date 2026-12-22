@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED } from "../solar/card.ts";
-import { EARTH_OXYGEN, THICK_AIR } from "../src/physics.ts";
+import { EARTH_OXYGEN } from "../src/physics.ts";
 import { remadeBody, SOLAR_NOW } from "../src/remade.ts";
 import { COAT_OXYGEN, rustedUnder, rustOf } from "../src/rust.ts";
 import { type Named, RUNS } from "../src/solar.ts";
@@ -22,15 +22,14 @@ test("a coat of dust that hides rock takes the oxygen of its iron, 17 to 20 perc
   assert.ok(COAT_OXYGEN > ofOxide(0.17) && COAT_OXYGEN < ofOxide(0.2), `${COAT_OXYGEN}`);
 });
 
-const AIR_KEPT =
-  "a slow Sun leaves this Mars about 0.7 bar of carbon dioxide, which published work has flow away while the Sun is young, and air that thick lets no hydrogen go: issue #537, air-escape.md";
+const AIR_UNDER =
+  "the air of this Mars ends just under the pascal below which nothing leaves and is read as none, so its ground counts as bare: issue #483, air-escape.md";
 const UNRUSTED: Record<string, string> = {
-  "R3 at detail 1": AIR_KEPT,
-  "R3 at detail 2": AIR_KEPT,
-  "R3 at detail 4": AIR_KEPT,
-  "R5 at detail 1": AIR_KEPT,
-  "R5 at detail 2": AIR_KEPT,
-  "R5 at detail 4": AIR_KEPT,
+  "R3 at detail 2": AIR_UNDER,
+  "R3 at detail 4": AIR_UNDER,
+  "R5 at detail 2": AIR_UNDER,
+  "R5 at detail 4": AIR_UNDER,
+  "R6 at detail 2": AIR_UNDER,
 };
 
 test("Mars is rusted in every run and at every detail", async (t) => {
@@ -39,7 +38,7 @@ test("Mars is rusted in every run and at every detail", async (t) => {
       const label = `${run} at detail ${detail}`;
       const mars = remadeBody(RUNS[run], "Mars", SOLAR_NOW, detail);
       const unrusted = UNRUSTED[label];
-      assert.ok(unrusted === undefined || mars.air > THICK_AIR, `${label}: ${mars.air} Pa`);
+      assert.ok(unrusted === undefined || mars.air === 0, `${label}: ${mars.air} Pa`);
       await t.test(label, { todo: unrusted }, () => {
         const rust = rustOf(mars);
         assert.ok(rust > 0.99, `${rust}`);

@@ -276,9 +276,10 @@ export const XUV_SHARE = 0.1;
 const SHORE = 1;
 const SHORE_POWER = 4;
 const SHORE_STEEP = 4;
-const SHORE_COOLED = 6.5;
-const SHORE_COOLING = [1e-3, 1];
+const SHORE_COOLED = 5.5;
+const SHORE_COOLED_POWER = 0.6;
 const WORN_ESCAPE = 5.03e3;
+const SHORE_UNCOOLED: [slow: number, fast: number] = [WORN_ESCAPE, 24.1e3];
 const RECOMBINED = 4.3e25;
 const RECOMBINED_CARBON = 0.02;
 const RECOMBINING: [energy: number, share: number][] = [
@@ -1609,10 +1610,13 @@ export function gripOf(mass: number, radius: number, heat: number, gas: Gas): nu
 }
 
 export function shoreOf(mass: number, radius: number, cooled: number): number {
-  const [least, most] = SHORE_COOLING;
-  const reach = Math.min(1, Math.max(0, Real.log(cooled / least) / Real.log(most / least)));
-  const fast = escapeOf(mass, radius) / escapeOf(EARTH_MASS, EARTH_RADIUS);
-  return SHORE * Real.pow(fast, SHORE_POWER) * Real.pow(SHORE_COOLED, reach);
+  const speed = escapeOf(mass, radius);
+  const earth = escapeOf(EARTH_MASS, EARTH_RADIUS);
+  const [slow, fast] = SHORE_UNCOOLED;
+  const edge = speed < earth ? slow : fast;
+  const part = Math.max(0, Real.log(speed / edge) / Real.log(earth / edge));
+  const cooling = 1 + SHORE_COOLED * Real.pow(cooled, SHORE_COOLED_POWER);
+  return SHORE * Real.pow(speed / earth, SHORE_POWER) * Real.pow(cooling, part);
 }
 
 export function liftable(mass: number, radius: number, dose: number): number {

@@ -42,6 +42,7 @@ import {
   recombinedBetween,
   rocheOf,
   seenRadius,
+  shoreOf,
   starSpan,
   wornBetween,
   YEAR,
@@ -574,6 +575,47 @@ test("the hard light takes the heavy air of the rocky planets of red dwarfs and 
     rate(60) > 48 && rate(60) < 1.8e6,
     `${rate(60)} kg/s at 60 times the hard light of now`,
   );
+});
+
+test("carbon dioxide raises the hard light at which an Earth loses its air as published, and not that of a Mars or of more than ten Earths", () => {
+  const raised = (earths: number, radii: number, share: number) => {
+    const body: [mass: number, radius: number] = [earths * EARTH_MASS, radii * EARTH_RADIUS];
+    return shoreOf(...body, share) / shoreOf(...body, 0);
+  };
+  const read: [share: number, flux: number][] = [
+    [0.0014, 2.08],
+    [0.012, 2.78],
+    [0.09, 4.61],
+    [0.282, 7.26],
+    [0.787, 11.3],
+    [1, 13],
+  ];
+  for (const [share, flux] of read) {
+    const ratio = raised(1, 1, share) / (flux / 2);
+    assert.ok(Math.abs(ratio - 1) < 0.1, `${ratio} of the published at a share of ${share}`);
+  }
+  assert.equal(raised(0.107, 0.532, 1), 1);
+  assert.equal(raised(12, 12 ** (1 / 3), 1), 1);
+});
+
+test("a Mars loses carbon dioxide at twenty times the hard light of now and little at ten, and a Titan nitrogen at four hundred, as published", () => {
+  const now = 4.567 * GIGAYEAR;
+  const hard = hardOf(SUN_MASS, now, lifeOf(SUN_MASS, now).glow);
+  const span = 1e6 * YEAR;
+  const lost = (times: number, orbit: number, mass: number, radius: number, cooled: number) => {
+    const body = { mass, radius, cooled };
+    const at = orbit * ASTRONOMICAL_UNIT;
+    return fledBetween(() => times * hard, GIGAYEAR, GIGAYEAR + span, at, body);
+  };
+  const mars = (times: number) => {
+    const [mass, radius] = [0.107 * EARTH_MASS, 0.532 * EARTH_RADIUS];
+    return (1000 * lost(times, 1.524, mass, radius, 1) * columnOf(mass, radius)) / mass / EARTH_AIR;
+  };
+  assert.ok(mars(20) > 83 / 2 && mars(20) < 83 * 2, `${mars(20)} mbar in a million years`);
+  assert.ok(mars(10) < mars(20) / 10, `${mars(10)} mbar at ten times, ${mars(20)} at twenty`);
+  const titan = lost(400, 9.58, 0.02253 * EARTH_MASS, 0.4041 * EARTH_RADIUS, 0);
+  const atoms = titan / (14 * DALTON) / span;
+  assert.ok(atoms > 4.6e29 / 2 && atoms < 4.6e29 * 2, `Titan loses ${atoms} atoms a second`);
 });
 
 test("the wind of the Sun wears from Mars the air it meets and from Venus less", () => {
