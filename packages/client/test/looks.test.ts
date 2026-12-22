@@ -523,3 +523,19 @@ test("ground glows from under its melting point on, and is lava only over it", (
   assert.ok(paler(1400) < paler(1800) && paler(1800) < paler(2200) && paler(2200) < paler(2600));
   assert.ok(Math.abs(molten.warm[1] - 1600) < 1e-6 && molten.warm[0] < 600);
 });
+
+test("only air that holds a deck of cloud has markings", () => {
+  const venus = solarSketch("R0", {}).bodies.find(({ name }) => name === "Venus") as Body;
+  const under = (gas: Gas, boiled = false) => {
+    const { limb } = venus.physics;
+    const gases = GASES.map((each) => (each === gas ? 1 : 0));
+    assert.ok(limb);
+    const physics = { ...venus.physics, gases, limb: { ...limb, boiled } };
+    return skinOf({ ...venus, physics }, []).streaks;
+  };
+  assert.equal(under("nitrogen"), 0);
+  assert.equal(under("oxygen"), 0);
+  assert.equal(under("water", true), 0);
+  assert.ok(under("water") > 0.9);
+  assert.ok(under("carbon dioxide") > 0.9);
+});

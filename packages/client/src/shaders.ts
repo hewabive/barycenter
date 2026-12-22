@@ -221,6 +221,9 @@ const ALOFT_MOST = 40;
 const MURK_GRAZE = 0.3;
 const EIN_BEND = [0.781, 3.12];
 const DECK_SEEN = 0.02;
+const STREAK_WIND = 1.6;
+const STREAK_EYE = 0.02;
+const STREAK_DEPTH = 0.05;
 const FRINGE_CORE = 0.99;
 const FRINGE_SUNK = 4;
 
@@ -868,7 +871,7 @@ const SOLID = `
     albedo = mix(albedo, palette[2] * mix(${real(MUSH_SHADE)}, ${real(LAVA_SHADE)}, pool), mush);
     bump *= 1.0 - max(${real(MUSH_LEVEL)} * mush, pool);
   }
-  if (chart < 0.999 && deck.x + deck.y > ${real(DECK_SEEN)}) {
+  if (chart < 0.999 && deck.x > ${real(DECK_SEEN)}) {
     vec4 high = survey(spun(at, drift).yzx);
     vec3 back = spun(at, -2.0 * drift);
     vec4 low = survey(vec3(-back.z, back.x, -back.y));
@@ -877,7 +880,11 @@ const SOLID = `
     float mass = high.a + 0.6 * low.a + 1.6 * seaLevel + 0.02 * (high.r + low.g) + belt;
     float thick = smoothstep(${real(CLOUD_THICK[0])}, ${real(CLOUD_THICK[1])}, mass + under);
     cover = 0.9 * deck.x * thick;
-    murk = 0.2 * deck.y * (1.0 - smoothstep(-0.4, 0.8, mass));
+  }
+  if (chart < 0.999 && deck.y > ${real(DECK_SEEN)}) {
+    vec3 blown = spun(at, drift + ${real(STREAK_WIND)} * log(max(1.0 - at.y * at.y, ${real(STREAK_EYE)})));
+    float streak = survey(blown.yzx).a + 0.5 * survey(vec3(-blown.z, blown.x, -blown.y)).a;
+    murk = ${real(STREAK_DEPTH)} * deck.y * smoothstep(-0.8, 0.8, streak);
   }
 `;
 

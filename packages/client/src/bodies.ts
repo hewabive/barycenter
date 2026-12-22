@@ -1118,7 +1118,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                 body.relief.craters > 0 ? 1 : 0,
               ),
             },
-            deck: { value: new Vector2(skin.clouds, skin.shroud) },
+            deck: { value: new Vector2(skin.clouds, skin.streaks) },
             gather: { value: gather },
             relish: { value: skin.bump },
           }),

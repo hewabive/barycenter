@@ -133,6 +133,7 @@ export interface Skin {
   bump: number;
   clouds: number;
   shroud: number;
+  streaks: number;
   fog: number;
   veil: number[];
   ember: Ember;
@@ -804,6 +805,7 @@ const BARREN: Skin = {
   bump: 0.1,
   clouds: 0,
   shroud: 0,
+  streaks: 0,
   fog: 0xffffff,
   veil: [0, 0, 0],
   ember: DARK,
@@ -830,6 +832,7 @@ const DESERT: Skin = {
   bump: 0.08,
   clouds: 0,
   shroud: 0,
+  streaks: 0,
   fog: 0xffffff,
   veil: [0, 0, 0],
   ember: DARK,
@@ -851,6 +854,7 @@ const SEA: Skin = {
   bump: 0.07,
   clouds: 0.9,
   shroud: 0,
+  streaks: 0,
   fog: 0xffffff,
   veil: [0, 0, 0],
   ember: DARK,
@@ -888,6 +892,7 @@ const ICE: Skin = {
   bump: 0.035,
   clouds: 0,
   shroud: 0,
+  streaks: 0,
   fog: 0xffffff,
   veil: [0, 0, 0],
   ember: DARK,
@@ -923,6 +928,7 @@ function merged(from: Skin, to: Skin, share: number): Skin {
     bump: mix(from.bump, to.bump),
     clouds: mix(from.clouds, to.clouds),
     shroud: mix(from.shroud, to.shroud),
+    streaks: mix(from.streaks, to.streaks),
     fog: tone(from.fog, to.fog, share),
     veil: from.veil,
     ember: from.ember,
@@ -1354,6 +1360,11 @@ export function recipeOf(body: Body): [name: string, share: number][] {
   ];
 }
 
+function deckedOf(physics: Physics): number {
+  const steam = physics.limb?.boiled === true ? 0 : shareOf(physics, "water");
+  return Math.max(acidOf(physics), steam);
+}
+
 export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const { physics } = body;
   const season = seasonOf(body, seen, physics.heat, spare);
@@ -1384,6 +1395,7 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   return {
     ...skin,
     shroud,
+    streaks: shroud * deckedOf(physics),
     fog: new Color(skin.fog).lerp(fogOf(physics), shroud).getHex(),
     veil,
     clouds: open ? skin.clouds : 0,
