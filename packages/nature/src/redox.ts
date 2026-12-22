@@ -1,7 +1,8 @@
 import { EARTH_MELT, EARTH_SEA } from "./carbon.ts";
 import { ERUPTED, type Flows, reducingVentedOf, ventedAlong, type Warmth } from "./heat.ts";
+import { weightOf } from "./interior.ts";
 import { type Cover, laidFerric, type Melt, oxygenShared, type Sea } from "./oxygen.ts";
-import { EARTH_GRAVITY, gravityOf, YEAR } from "./physics.ts";
+import { EARTH_GRAVITY, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import type { Physics } from "./types.ts";
 
@@ -477,9 +478,9 @@ export function givingOf(physics: Physics, warmth: Warmth): Reductants | null {
     return null;
   }
   const sea = physics.bands?.flooded ?? 0;
-  const face = 4 * Math.PI * Real.pow(physics.radius, 2);
   const water = Math.max(0, physics.ice * physics.mass - vent.held);
-  const floor = sea > 0 ? (gravityOf(physics.mass, physics.radius) * water) / (sea * face) : 0;
+  const core = physics.iron > 0 ? physics.iron / (physics.iron + physics.rock) : 0;
+  const floor = sea > 0 ? weightOf(water, physics.mass - water, core) / sea : 0;
   return reductantsOf(
     reducingVentedOf(
       { carbon: vent.carbon, redox: vent.redoxNow },

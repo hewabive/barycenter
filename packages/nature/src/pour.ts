@@ -1,4 +1,5 @@
 import { EARTH_CONTINENTS, HEIGHT_SHARES, icyOf, lidOf, platedOf } from "./heights.ts";
+import { weightOf } from "./interior.ts";
 import {
   type Climate,
   CRITICAL,
@@ -208,11 +209,16 @@ export function coverOf(liquid: number, mass: number, radius: number, bed: Bed, 
   return pouredOf(liquid, mass, radius, bed, rise).flooded;
 }
 
-export function pressOn(water: number, mass: number, radius: number, bed: Bed, rise = 0): number {
+export function pressOn(
+  water: number,
+  mass: number,
+  radius: number,
+  core: number,
+  bed: Bed,
+  rise = 0,
+): number {
   const cover = coverOf(water, mass, radius, bed, rise);
-  return cover > 0
-    ? (gravityOf(mass, radius) * water) / (cover * 4 * Math.PI * Real.pow(radius, 2))
-    : 0;
+  return cover > 0 ? weightOf(water, mass - water, core) / cover : 0;
 }
 
 export function seaLaid(

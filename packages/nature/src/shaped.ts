@@ -524,6 +524,7 @@ export function shaped(
   const { rockAt, widthOf, widthHeld } = frame;
   const { light, glow, bare, worst, inner, fluid } = framing;
   const { skyThen, swingThen, swinging, sky, grownAs, clearing, hard, wind, litAt } = frame;
+  const core = framing.iron > 0 ? framing.iron / (framing.iron + framing.rock) : 0;
   const ionized = (time: number) => frame.ionizing(time) / SUN_IONIZING;
   const { opening, past, cooled, bornFrost, airy, holding, water, frozenHeld } = frame;
   const { parts, fromBlend, decay, hue, hoarded, partedAt, freedAt, freezing } = frame;
@@ -932,11 +933,11 @@ export function shaped(
     const face = 4 * Math.PI * Real.pow(radius, 2);
     const lying = open - (steam ?? 0);
     const sea = laidOver(trap, lying, mass, radius, bed, rise).flooded;
-    const floor =
-      sea > 0 ? (gravityOf(mass, radius) * lying) / (sea * 4 * Math.PI * Real.pow(radius, 2)) : 0;
+    const pressed = pressOn(lying, mass, radius, core, bed, rise);
+    const floor = sea > 0 ? pressed : 0;
     const before = books.surfaces[books.surfaces.length - 1];
     const air = before?.air ?? 0;
-    const closed = (steam === null ? pressOn(lying, mass, radius, bed, rise) : air) > CLOSED_FLOOR;
+    const closed = (steam === null ? pressed : air) > CLOSED_FLOOR;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
     const heated = span > 0 ? organicHeated(books.hoard.organic, step.melted, face) : 0;
     const carried = !(span > 0)
@@ -1315,7 +1316,7 @@ export function shaped(
     const boiling = at.light >= at.boil;
     const liquid = !boiling && open >= DAMP_LEAST * at.mass ? open : 0;
     const pull = gravityOf(at.mass, at.radius);
-    const floor = pressOn(liquid, at.mass, at.radius, bed, rise);
+    const floor = pressOn(liquid, at.mass, at.radius, core, bed, rise);
     const pooled = seaNow(trap) && !trap.through ? liquid : 0;
     const pressed = (amount: number) => (amount * DIOXIDE_WEIGHT * column) / at.mass;
     const free = (amount: number) => Math.max(0, amount - (buried * at.mass) / DIOXIDE_WEIGHT);

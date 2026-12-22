@@ -835,6 +835,18 @@ export function solidOf(mass: number, shares: Solids): Interior {
   });
 }
 
+export function weightOf(water: number, stony: number, core: number): number {
+  if (!(water > 0) || !(stony > 0)) {
+    return 0;
+  }
+  const { layers } = solidOf(stony + water, {
+    iron: core * stony,
+    rock: (1 - core) * stony,
+    ice: water,
+  });
+  return layers.find(({ matter }) => matter === "ice")?.pressure ?? 0;
+}
+
 type Shares = Solids & Pick<Physics, "gas">;
 
 type Fluid = Interior & { joint: number; share: number };

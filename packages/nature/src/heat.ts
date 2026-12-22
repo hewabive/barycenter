@@ -13,6 +13,7 @@ import {
   rockHeatAt,
   SOLIDUS,
   SOLIDUS_MOST,
+  weightOf,
   wrapped,
 } from "./interior.ts";
 import {
@@ -1342,7 +1343,10 @@ function cooked(
         const melting = upwelling + (overflow > 0 ? overflow / share : 0);
         const rising = ERUPTED * Math.min(melting, magma / DRAINING);
         const flooded = wetsGround(surface) ? surface.flooded : 0;
-        const floor = flooded > 0 ? (pull * Math.max(0, surface.water)) / (flooded * face) : 0;
+        const floor =
+          flooded > 0
+            ? weightOf(surface.water, cast.stone.mass, cast.stone.core / cast.stone.mass) / flooded
+            : 0;
         const drawn = share > 0 ? share / (WATER_PARTITION + share * (1 - WATER_PARTITION)) : 0;
         const column = Math.max(0, onsetOf(rock - depleted) / (top * pull) - (moving ? 0 : lid));
         const reached = moving ? melting * (column / lid) : melting;

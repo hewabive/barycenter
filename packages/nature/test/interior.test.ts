@@ -4,11 +4,13 @@ import { HYDROGEN_ADIABATS, WATER_ADIABATS } from "../src/adiabats.ts";
 import {
   bodyOf,
   bulgeOf,
+  denseAt,
   flatOf,
   interiorOf,
   radiusOf,
   solidOf,
   turningOf,
+  weightOf,
   wrapped,
 } from "../src/interior.ts";
 import {
@@ -23,6 +25,9 @@ import {
   starHeat,
   youngRadius,
 } from "../src/physics.ts";
+import { coverOf, pressOn, rockBedOf } from "../src/pour.ts";
+import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
+import { RUNS } from "../src/solar.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
@@ -31,6 +36,44 @@ const within = (value: number, wanted: number, share: number) =>
   Math.abs(value / wanted - 1) <= share;
 const rocky = (iron: number) => ({ iron, rock: 1 - iron, ice: 0 });
 const icy = (iron: number, ice: number) => ({ iron, rock: 1 - iron - ice, ice });
+
+test("the water on the rock weighs what its layer weighs, on the Earth, on moons of ice and under a deep ocean", () => {
+  const made = remadeOf(RUNS.R0, SOLAR_NOW, 1);
+  const worlds = (["Earth", "Europa", "Ganymede", "Titan"] as const).map((name) => {
+    const { mass, iron, rock, ice, vent } = made[name];
+    const water = ice * mass - (vent?.held ?? 0);
+    return { name, mass, water, core: iron / (iron + rock) };
+  });
+  for (const { name, mass, water, core } of [
+    ...worlds,
+    { name: "a deep ocean", mass: EARTH_MASS, water: 0.5 * EARTH_MASS, core: 0.3 },
+  ]) {
+    const { radius } = solidOf(mass, {
+      iron: core * (mass - water),
+      rock: (1 - core) * (mass - water),
+      ice: water,
+    });
+    const shells = 20000;
+    let left = mass;
+    let at = radius;
+    let walked = 0;
+    for (let shell = 0; shell < shells; shell++) {
+      const face = 4 * Math.PI * at ** 2;
+      walked += (GRAVITY * left * (water / shells)) / (at ** 2 * face);
+      at -= water / shells / (denseAt("ice", walked) * face);
+      left -= water / shells;
+    }
+    const weight = weightOf(water, mass - water, core);
+    assert.ok(
+      within(weight, walked, 0.01),
+      `${name}: ${weight} Pa where its shells add to ${walked}`,
+    );
+    const bed = rockBedOf(mass, radius, name === "Earth", 0);
+    const pressed = pressOn(water, mass, radius, core, bed);
+    const covered = coverOf(water, mass, radius, bed);
+    assert.ok(within(pressed * covered, weight, 1e-12), `${name}: ${pressed} Pa on its floor`);
+  }
+});
 
 test("the Earth comes out with its size, its core, its pressure and its moment of inertia", () => {
   const earth = solidOf(5.97217e24, rocky(0.325));
