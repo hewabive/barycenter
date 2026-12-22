@@ -37,7 +37,8 @@ test("a white card that faces the lamp of the body in focus reads one", () => {
     assert.ok(Math.abs((lamp / Math.PI) * exposedBy(lamp, 0) - 1) < 1e-12);
     assert.ok(Math.abs((lamp / Math.PI) * exposedBy(lamp, 3) - 8) < 1e-12);
   }
-  assert.ok(Number.isFinite(exposedBy(0, 0)));
+  assert.equal(exposedBy(0, 0), exposedBy(EARTH_SEEN / 2 ** 10, 0));
+  assert.ok(exposedBy(EARTH_SEEN / 2 ** 9, 0) < exposedBy(EARTH_SEEN / 2 ** 10, 0));
 });
 
 test("a round body sends all the light a white ball takes in", () => {

@@ -32,7 +32,8 @@ export const REALISTIC: Gaze = {
 
 export const STOPS_LEAST = -6;
 export const STOPS_MOST = 20;
-const DARKEST = EARTH_SEEN / 2 ** STOPS_MOST;
+const METERED_MOST = 10;
+const DARKEST = EARTH_SEEN / 2 ** METERED_MOST;
 
 const FLAGS = ["lens", "fading", "counted", "tracks", "names"] as const;
 
