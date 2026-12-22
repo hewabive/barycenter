@@ -6,6 +6,7 @@ import { missedSheet } from "./missed.ts";
 import { pairsSheet } from "./pairs.ts";
 import { countOf, ROWS, type Tally } from "./rows.ts";
 import { metalsSheet } from "./targets.ts";
+import { type Found, turnedSheet } from "./turned.ts";
 
 export const SHEETS: Record<LaidFrom, string> = {
   process: "docs/generated/census.md",
@@ -52,7 +53,7 @@ export function headOf(
   );
 }
 
-export function sheetOf(head: string, tally: Tally, layout: LaidFrom): string {
+export function sheetOf(head: string, tally: Tally, layout: LaidFrom, found: Found[]): string {
   const lines = ROWS.map(({ id, of, says }) => {
     const base = of === null ? "" : `${countOf(of, tally)} \`${of}\``;
     return `| \`${id}\` | ${countOf(id, tally)} | ${base} | ${says} |`;
@@ -66,7 +67,9 @@ export function sheetOf(head: string, tally: Tally, layout: LaidFrom): string {
     "",
     ...metalsSheet(tally),
     ...pairsSheet(tally),
-    ...(layout === "process" ? [...flawsSheet(tally), ...settledSheet(tally)] : []),
+    ...(layout === "process"
+      ? [...flawsSheet(tally), ...settledSheet(tally), ...turnedSheet(tally, found)]
+      : []),
     ...missedSheet(tally, layout === "process"),
   ].join("\n");
 }

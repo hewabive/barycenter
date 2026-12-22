@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { settledEmpty, settledSheet } from "../census/detailed.ts";
 import { digestOf } from "../census/digest.ts";
 import { flawedKey, flawsEmpty, flawsSheet, solidKey, systemsKey } from "../census/flaws.ts";
+import { acceptedOf, countsIn, HELD_ROWS, type Held, judgedOf } from "../census/held.ts";
 import { missedEmpty, missedKey, missedSheet } from "../census/missed.ts";
 import { pairsSheet } from "../census/pairs.ts";
 import {
@@ -23,7 +24,28 @@ import { airApart, keyedOf, movedOf, type Read, setsOf, unsettledOf } from "../c
 import { headOf, seedsOf, sheetOf } from "../census/sheet.ts";
 import { sightOf } from "../census/sight.ts";
 import { metalsCount, metalsSheet } from "../census/targets.ts";
-import { ASTRONOMICAL_UNIT, STAR_LEAST, SUN_MASS, starborn, withinOf } from "../src/index.ts";
+import {
+  spikedKey,
+  spikesOf,
+  stateOf,
+  turnedCount,
+  turnedEmpty,
+  turnedKey,
+  turnedOf,
+  turnedSheet,
+  turnsOf,
+  type Watch,
+} from "../census/turned.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  GIGAYEAR,
+  type Physics,
+  STAR_LEAST,
+  SUN_MASS,
+  type Surface,
+  starborn,
+  withinOf,
+} from "../src/index.ts";
 import { holdOf } from "../src/physics.ts";
 import { sketched } from "./systems.ts";
 
@@ -211,7 +233,7 @@ test("the sheet says what it was made from and each number with what it is of", 
     [missedKey("all", "systems")]: 1500,
     [missedKey("all", "settle")]: 3,
   };
-  const lines = sheetOf(head, tally, "empirical").split("\n");
+  const lines = sheetOf(head, tally, "empirical", []).split("\n");
   assert.equal(lines[0], head);
   assert.match(
     head,
@@ -234,16 +256,18 @@ test("the sheet says what it was made from and each number with what it is of", 
     ...flawsEmpty(),
     ...settledEmpty(),
     ...missedEmpty(true),
+    ...turnedEmpty(),
     [systemsKey("own")]: 1500,
     [solidKey("own")]: 20241,
     [systemsKey("young")]: 1000,
   };
-  const laid = sheetOf(head, flawed, "process").split("\n");
+  const laid = sheetOf(head, flawed, "process", []).split("\n");
   assert.equal(
     laid.length,
     lines.length +
       flawsSheet(flawed).length +
       settledSheet(flawed).length +
+      turnedSheet(flawed, []).length +
       missedSheet(flawed, true).length -
       missedSheet(tally, false).length,
   );
@@ -326,5 +350,147 @@ test("a body is unsettled when the next detail does not halve its gap in heat be
   assert.deepEqual(movedOf(new Set(["a", "b"]), new Set(["b", "c"])), {
     entered: ["c"],
     left: ["a"],
+  });
+});
+
+const MYR = GIGAYEAR / 1000;
+
+function stepOf(myr: number, heat: number, given: Partial<Surface> = {}): Surface {
+  return {
+    since: myr * MYR,
+    heat,
+    sea: false,
+    air: 1e5,
+    water: 0,
+    held: 0,
+    open: 0,
+    wet: 0,
+    flooded: 0,
+    ice: 0,
+    cold: heat,
+    warm: heat,
+    low: 0,
+    high: 0,
+    edges: [],
+    snow: [],
+    salt: 0,
+    facing: false,
+    stores: [],
+    light: 1000,
+    ...given,
+  };
+}
+
+test("a past turns where its state differs from both neighbours at two steps in a row, and spikes by its cause", () => {
+  const frozen = { flooded: 0.6 };
+  const open = { flooded: 0.6, sea: true };
+  const turning = [
+    stepOf(100, 200, frozen),
+    stepOf(150, 200, open),
+    stepOf(200, 200, frozen),
+    stepOf(250, 200, open),
+    stepOf(300, 200, frozen),
+  ];
+  assert.equal(stateOf(turning[0]), "flooded");
+  assert.equal(stateOf(turning[1]), "flooded+open");
+  assert.equal(stateOf(stepOf(1, 300, { laid: true, through: true })), "laid+through");
+  assert.equal(stateOf(stepOf(1, 300)), "bare");
+  assert.deepEqual(turnsOf(turning), [1, 2]);
+  const lone = [stepOf(100, 200, frozen), stepOf(150, 200, open), stepOf(200, 200, frozen)];
+  assert.deepEqual(turnsOf([...lone, stepOf(250, 200, frozen)]), []);
+  const from = 0.01 * GIGAYEAR;
+  const spiked = [
+    stepOf(5, 300),
+    stepOf(6, 400),
+    stepOf(20, 300),
+    stepOf(25, 300),
+    stepOf(30, 600, { light: 1200 }),
+    stepOf(35, 300),
+    stepOf(40, 300),
+    stepOf(50, 1400),
+    stepOf(55, 300),
+    stepOf(60, 300),
+    stepOf(70, 280),
+    stepOf(80, 295),
+    stepOf(90, 300),
+  ];
+  assert.deepEqual(spikesOf(spiked, from, 50 * MYR), [
+    { at: 4, cause: "star" },
+    { at: 7, cause: "impact" },
+    { at: 10, cause: "other" },
+  ]);
+  assert.deepEqual(
+    spikesOf(spiked, from, Number.POSITIVE_INFINITY).map(({ cause }) => cause),
+    ["star", "other", "other"],
+  );
+  const watch: Watch = {
+    classOf: () => "sea world",
+    starborn: () => false,
+    wrapped: () => false,
+    GIGAYEAR,
+  };
+  const bodyOf = (name: string, past: Surface[]) => ({
+    name,
+    physics: { vent: { past }, impacts: { since: 50 * MYR } } as unknown as Physics,
+  });
+  const found = turnedOf(
+    [bodyOf("Turner", turning), bodyOf("Spiker", spiked), bodyOf("Calm", lone)],
+    17,
+    2,
+    watch,
+  );
+  assert.deepEqual(
+    found.map(({ row, name }) => `${row} ${name}`),
+    [
+      `${turnedKey(2)} Turner`,
+      `${spikedKey("other", 2)} Spiker`,
+      `${spikedKey("star", 2)} Spiker`,
+      `${spikedKey("impact", 2)} Spiker`,
+    ],
+  );
+  assert.equal(
+    found[0].line,
+    "seed 17 Turner, sea world: 2 from 150 Myr, flooded / flooded+open / flooded / flooded+open",
+  );
+  assert.equal(found[1].line, "seed 17 Spiker, sea world: 1 from 70.0 Myr, 300 / 280 / 295 K");
+  const tally = turnedEmpty();
+  turnedCount(found, 2, tally);
+  assert.equal(tally[turnedKey(2)], 1);
+  assert.equal(tally[spikedKey("other", 2)], 1);
+  assert.equal(tally[turnedKey(1)], 0);
+  const sheet = turnedSheet(tally, [...found].reverse());
+  assert.ok(sheet.some((line) => line.startsWith(`| \`${turnedKey(2)}\` | 1 | Bodies whose`)));
+  assert.deepEqual(countsIn(sheet.join("\n"))[spikedKey("impact", 2)], 1);
+  assert.deepEqual(sheet.slice(-3), [
+    `- \`${turnedKey(2)}\`: ${found[0].line}`,
+    `- \`${spikedKey("other", 2)}\`: ${found[1].line}`,
+    "",
+  ]);
+});
+
+test("a count of the step dependence only falls: a rise needs its cause, which is kept beside it, and a fall waits for an acceptance", () => {
+  const counts = Object.fromEntries(HELD_ROWS.map((row) => [row, 5]));
+  const held: Held = Object.fromEntries(HELD_ROWS.map((row) => [row, { most: 5, cause: "first" }]));
+  assert.deepEqual(judgedOf(counts, held), { rose: [], slack: [] });
+  const [first, second] = HELD_ROWS;
+  const moved = { ...counts, [first]: 7, [second]: 3 };
+  assert.deepEqual(judgedOf(moved, held), {
+    rose: [`rose: ${first} 7 over 5 held`],
+    slack: [`slack: ${second} 3 under 5 held`],
+  });
+  const refused = acceptedOf(moved, held, null);
+  assert.deepEqual(refused.refused, [`${first} 7 over 5 held`]);
+  const fallen = acceptedOf({ ...counts, [second]: 3 }, held, null);
+  assert.deepEqual(fallen.refused, []);
+  assert.deepEqual(fallen.held[second], { most: 3, cause: "first" });
+  const risen = acceptedOf(moved, held, "#45: a rounding flip");
+  assert.deepEqual(risen.held[first], { most: 7, cause: "#45: a rounding flip" });
+  assert.deepEqual(risen.held[second], { most: 3, cause: "first" });
+  assert.deepEqual(judgedOf(moved, risen.held), { rose: [], slack: [] });
+  assert.deepEqual(judgedOf(counts, {}).rose.length, HELD_ROWS.length);
+  assert.throws(() => judgedOf({}, held), /hold no row/);
+  assert.deepEqual(countsIn("| `detail-heat` | 2 734 | x |\n| `solid` | 7 | 12 `bodies` |\n"), {
+    "detail-heat": 2734,
+    solid: 7,
   });
 });

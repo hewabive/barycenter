@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` 8948ba3b7b3bdb05, by the rows of `packages/nature/census` 15d3cf43df21e2fa: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` 8948ba3b7b3bdb05, by the rows of `packages/nature/census` 3d288a9bc78e135d: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -212,6 +212,319 @@ Detail: the solid bodies of the first 200 systems, each made again at details 2 
 | `detail-heat` | 153 | 2 734 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
 | `detail-class` | 8 | 2 734 `detail-bodies` | Those of another class at detail 2 than at 1. |
 | `detail-unsettled` | 52 | 2 734 `detail-bodies` | Those whose heat at detail 4 is more than 5 K from that at 2 and further from it than 0.5 of the gap between 1 and 2, or whose class at 4 is not that at 2, or that are not found at 4. |
+
+Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at each detail above, read step by step (issue #530). A body counts once in a row. Those of the turned rows and of the spikes for another cause are named below with the steps that put them there, the first shown with its neighbours. `docs/held.json` in `packages/nature` holds the counts of turns, of spikes for another cause and of issue #45 above; a count over the one held fails the census.
+
+| Row | Number | What is counted |
+| --- | ---: | --- |
+| `detail-turned-1` | 4 | Bodies whose state of a step, laid, frozen through, flooded or open, differs from both its neighbours at two steps in a row, at detail 1. |
+| `detail-spiked-other-1` | 83 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, for another cause, at detail 1. |
+| `detail-spiked-star-1` | 79 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, where the light of the step stands more than a tenth from a neighbour's, at detail 1. |
+| `detail-spiked-impact-1` | 24 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, on the step where its record of impacts begins, at detail 1. |
+| `detail-turned-2` | 7 | Bodies whose state of a step, laid, frozen through, flooded or open, differs from both its neighbours at two steps in a row, at detail 2. |
+| `detail-spiked-other-2` | 100 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, for another cause, at detail 2. |
+| `detail-spiked-star-2` | 34 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, where the light of the step stands more than a tenth from a neighbour's, at detail 2. |
+| `detail-spiked-impact-2` | 40 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, on the step where its record of impacts begins, at detail 2. |
+| `detail-turned-4` | 5 | Bodies whose state of a step, laid, frozen through, flooded or open, differs from both its neighbours at two steps in a row, at detail 4. |
+| `detail-spiked-other-4` | 96 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, for another cause, at detail 4. |
+| `detail-spiked-star-4` | 35 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, where the light of the step stands more than a tenth from a neighbour's, at detail 4. |
+| `detail-spiked-impact-4` | 39 | Bodies with a step after 10 million years more than 10 K from both its neighbours the same way, on the step where its record of impacts begins, at detail 4. |
+
+- `detail-turned-1`: seed 16 Hasham, barren world: 1 from 3.75 Myr, bare / laid+flooded+open / laid+flooded / bare
+- `detail-turned-1`: seed 65 Harar, barren world: 1 from 4.30 Myr, bare / laid+flooded+open / laid+flooded / bare
+- `detail-turned-1`: seed 151 Vinox, desert world: 1 from 2717 Myr, laid+flooded / laid+flooded+open / laid+flooded / bare
+- `detail-turned-1`: seed 191 Nomix, desert world: 11 from 2384 Myr, laid+flooded / laid+flooded+open / laid+flooded / laid+flooded+open
+- `detail-spiked-other-1`: seed 13 Armion, steam world: 1 from 60.4 Myr, 1673 / 2726 / 2178 K
+- `detail-spiked-other-1`: seed 13 Hamil, veiled world: 1 from 34.4 Myr, 1751 / 3832 / 1755 K
+- `detail-spiked-other-1`: seed 13 Rilim, barren world: 1 from 562 Myr, 353 / 341 / 355 K
+- `detail-spiked-other-1`: seed 13 Rimion, barren world: 1 from 562 Myr, 288 / 278 / 289 K
+- `detail-spiked-other-1`: seed 13 Sudom, barren world: 1 from 1334 Myr, 323 / 312 / 326 K
+- `detail-spiked-other-1`: seed 13 Vidon, steam world: 1 from 33.9 Myr, 2255 / 4003 / 3752 K
+- `detail-spiked-other-1`: seed 15 Zelil, veiled world: 1 from 5623 Myr, 1737 / 1504 / 1519 K
+- `detail-spiked-other-1`: seed 34 Noshas, steam world: 1 from 100 Myr, 2529 / 3146 / 2527 K
+- `detail-spiked-other-1`: seed 34 Olvea, steam world: 3 from 11.6 Myr, 903 / 941 / 928 K
+- `detail-spiked-other-1`: seed 34 Rinox, lava world: 1 from 100 Myr, 2426 / 5527 / 2574 K
+- `detail-spiked-other-1`: seed 34 Zedom, steam world: 1 from 100 Myr, 2132 / 4063 / 2157 K
+- `detail-spiked-other-1`: seed 37 Ardois, lava world: 2 from 100 Myr, 2198 / 5324 / 2213 K
+- `detail-spiked-other-1`: seed 37 Movea, lava world: 1 from 100 Myr, 2334 / 3628 / 2348 K
+- `detail-spiked-other-1`: seed 37 Sun, steam world: 1 from 100 Myr, 2222 / 5295 / 2653 K
+- `detail-spiked-other-1`: seed 37 Vishan, veiled world: 1 from 100 Myr, 2563 / 13940 / 2587 K
+- `detail-spiked-other-1`: seed 47 Artus, desert world: 2 from 1000 Myr, 2092 / 2029 / 2051 K
+- `detail-spiked-other-1`: seed 48 Keshath, barren world: 3 from 1000 Myr, 2002 / 1981 / 2004 K
+- `detail-spiked-other-1`: seed 62 Elvel, barren world: 1 from 316 Myr, 302 / 291 / 303 K
+- `detail-spiked-other-1`: seed 62 Kemion, veiled world: 2 from 178 Myr, 2095 / 1724 / 1735 K
+- `detail-spiked-other-1`: seed 72 Modox, steam world: 1 from 100 Myr, 2817 / 6468 / 2928 K
+- `detail-spiked-other-1`: seed 72 Oldol, lava world: 1 from 100 Myr, 2322 / 3668 / 2342 K
+- `detail-spiked-other-1`: seed 72 Tanol, steam world: 1 from 61.7 Myr, 1598 / 3581 / 1611 K
+- `detail-spiked-other-1`: seed 83 Elnox, barren world: 1 from 12.0 Myr, 698 / 654 / 678 K
+- `detail-spiked-other-1`: seed 83 Modos, lava world: 4 from 75.0 Myr, 1623 / 1610 / 10478 K
+- `detail-spiked-other-1`: seed 87 Hanon, barren world: 2 from 1000 Myr, 178 / 148 / 190 K
+- `detail-spiked-other-1`: seed 95 Sua, lava world: 1 from 100 Myr, 1197 / 53410 / 938 K
+- `detail-spiked-other-1`: seed 107 Arvem, steam world: 1 from 100 Myr, 2156 / 6984 / 2165 K
+- `detail-spiked-other-1`: seed 107 Has, steam world: 1 from 100 Myr, 3050 / 5357 / 3053 K
+- `detail-spiked-other-1`: seed 107 Kedom, steam world: 1 from 100 Myr, 2451 / 3640 / 2462 K
+- `detail-spiked-other-1`: seed 107 Keshais, steam world: 1 from 100 Myr, 2065 / 3980 / 2087 K
+- `detail-spiked-other-1`: seed 107 Tadol, steam world: 1 from 100 Myr, 2076 / 5773 / 2091 K
+- `detail-spiked-other-1`: seed 107 Tar, steam world: 1 from 100 Myr, 2817 / 3358 / 2846 K
+- `detail-spiked-other-1`: seed 107 Tatum, steam world: 1 from 100 Myr, 2388 / 8280 / 2406 K
+- `detail-spiked-other-1`: seed 121 Ardois, veiled world: 2 from 92.3 Myr, 2000 / 2627 / 2504 K
+- `detail-spiked-other-1`: seed 121 Armia, steam world: 1 from 77.7 Myr, 1980 / 5859 / 2198 K
+- `detail-spiked-other-1`: seed 121 Arrath, steam world: 1 from 100 Myr, 2882 / 7198 / 4932 K
+- `detail-spiked-other-1`: seed 121 Eldoth, steam world: 1 from 62.3 Myr, 2074 / 3602 / 2727 K
+- `detail-spiked-other-1`: seed 121 Ketul, steam world: 3 from 23.7 Myr, 2628 / 2643 / 2629 K
+- `detail-spiked-other-1`: seed 121 Molir, steam world: 3 from 23.7 Myr, 3036 / 3066 / 3051 K
+- `detail-spiked-other-1`: seed 121 Ritur, steam world: 1 from 100 Myr, 2419 / 2985 / 2443 K
+- `detail-spiked-other-1`: seed 121 Rix, steam world: 2 from 11.5 Myr, 1085 / 980 / 1001 K
+- `detail-spiked-other-1`: seed 121 Sumil, steam world: 1 from 100 Myr, 2176 / 4091 / 2193 K
+- `detail-spiked-other-1`: seed 121 Tamiis, steam world: 1 from 53.7 Myr, 1968 / 3359 / 3293 K
+- `detail-spiked-other-1`: seed 121 Vinoon, steam world: 2 from 75.0 Myr, 2778 / 2765 / 4104 K
+- `detail-spiked-other-1`: seed 125 Armia, barren world: 4 from 319 Myr, 778 / 796 / 775 K
+- `detail-spiked-other-1`: seed 125 Ridom, barren world: 4 from 319 Myr, 836 / 851 / 833 K
+- `detail-spiked-other-1`: seed 126 Armion, veiled world: 4 from 23.7 Myr, 2340 / 2126 / 2520 K
+- `detail-spiked-other-1`: seed 126 Sunox, steam world: 1 from 100 Myr, 2241 / 4499 / 2251 K
+- `detail-spiked-other-1`: seed 126 Tais, desert world: 3 from 100 Myr, 2309 / 8337 / 2339 K
+- `detail-spiked-other-1`: seed 126 Zenor, steam world: 5 from 11.2 Myr, 1071 / 1085 / 1054 K
+- `detail-spiked-other-1`: seed 127 Sulir, lava world: 7 from 185 Myr, 979 / 1005 / 962 K
+- `detail-spiked-other-1`: seed 130 Rishax, ice world: 1 from 166 Myr, 2524 / 2105 / 2172 K
+- `detail-spiked-other-1`: seed 143 Sulith, snowball world: 2 from 1083 Myr, 155 / 102 / 156 K
+- `detail-spiked-other-1`: seed 146 Zemix, barren world: 1 from 422 Myr, 747 / 1435 / 749 K
+- `detail-spiked-other-1`: seed 151 Vinox, desert world: 3 from 2384 Myr, 199 / 311 / 198 K
+- `detail-spiked-other-1`: seed 151 Virar, barren world: 1 from 422 Myr, 234 / 258 / 235 K
+- `detail-spiked-other-1`: seed 151 Vitux, veiled world: 1 from 1000 Myr, 2034 / 2060 / 1783 K
+- `detail-spiked-other-1`: seed 162 Halis, barren world: 1 from 750 Myr, 463 / 453 / 470 K
+- `detail-spiked-other-1`: seed 162 Hamiis, barren world: 11 from 42.2 Myr, 473 / 458 / 468 K
+- `detail-spiked-other-1`: seed 162 Viven, barren world: 9 from 56.2 Myr, 445 / 459 / 445 K
+- `detail-spiked-other-1`: seed 172 Tashax, ice world: 1 from 2767 Myr, 167 / 108 / 167 K
+- `detail-spiked-other-1`: seed 180 Halir, barren world: 1 from 1000 Myr, 1998 / 2016 / 300 K
+- `detail-spiked-other-1`: seed 181 Haver, steam world: 1 from 59.2 Myr, 2400 / 3287 / 2951 K
+- `detail-spiked-other-1`: seed 181 Motua, steam world: 1 from 100 Myr, 1997 / 3727 / 3324 K
+- `detail-spiked-other-1`: seed 181 Sutun, barren world: 1 from 31.0 Myr, 2196 / 3673 / 2437 K
+- `detail-spiked-other-1`: seed 181 Taran, steam world: 1 from 100 Myr, 3090 / 12921 / 3047 K
+- `detail-spiked-other-1`: seed 181 Viraa, steam world: 1 from 78.2 Myr, 2361 / 5833 / 5128 K
+- `detail-spiked-other-1`: seed 181 Zenos, steam world: 1 from 100 Myr, 1671 / 5497 / 2096 K
+- `detail-spiked-other-1`: seed 185 Elsham, desert world: 1 from 24.8 Myr, 157 / 2673 / 1361 K
+- `detail-spiked-other-1`: seed 185 Hatum, living world: 1 from 23.2 Myr, 307 / 2974 / 2638 K
+- `detail-spiked-other-1`: seed 185 Ketus, barren world: 2 from 47.4 Myr, 2327 / 2337 / 359 K
+- `detail-spiked-other-1`: seed 185 Norath, veiled world: 4 from 15.7 Myr, 1582 / 3252 / 2774 K
+- `detail-spiked-other-1`: seed 185 Suth, ice world: 1 from 37.0 Myr, 139 / 3323 / 1346 K
+- `detail-spiked-other-1`: seed 185 Vitus, veiled world: 3 from 47.4 Myr, 331 / 313 / 340 K
+- `detail-spiked-other-1`: seed 191 Keras, steam world: 1 from 44.4 Myr, 2788 / 7445 / 5380 K
+- `detail-spiked-other-1`: seed 191 Nomix, desert world: 12 from 2384 Myr, 199 / 308 / 196 K
+- `detail-spiked-other-1`: seed 191 Vitur, desert world: 1 from 316 Myr, 664 / 608 / 622 K
+- `detail-spiked-other-1`: seed 191 Vivex, barren world: 3 from 21.4 Myr, 2127 / 4260 / 1404 K
+- `detail-spiked-other-1`: seed 191 Zevex, veiled world: 1 from 26.9 Myr, 1867 / 5850 / 2735 K
+- `detail-spiked-other-1`: seed 193 Eldoa, barren world: 3 from 133 Myr, 476 / 459 / 471 K
+- `detail-spiked-other-1`: seed 193 Halis, desert world: 2 from 26.8 Myr, 479 / 468 / 478 K
+- `detail-spiked-other-1`: seed 193 Olx, lava world: 6 from 133 Myr, 1739 / 968 / 1640 K
+- `detail-spiked-other-1`: seed 194 Ellir, barren world: 1 from 14.7 Myr, 1068 / 5353 / 897 K
+- `detail-turned-2`: seed 16 Hasham, barren world: 1 from 3.75 Myr, bare / laid+flooded+open / laid+flooded / bare
+- `detail-turned-2`: seed 17 Hais, snowball world: 10 from 322 Myr, laid+flooded / laid+flooded+open / laid+flooded / laid+flooded+open
+- `detail-turned-2`: seed 54 Vishax, snowball world: 2 from 255 Myr, laid+flooded / laid+flooded+open / laid+flooded / laid+flooded+open
+- `detail-turned-2`: seed 87 Hanon, snowball world: 2 from 182 Myr, laid+flooded / laid+flooded+open / laid+flooded / laid+flooded+open
+- `detail-turned-2`: seed 143 Sulith, snowball world: 3 from 63.8 Myr, laid+flooded+open / laid+flooded / laid+flooded+open / laid+flooded
+- `detail-turned-2`: seed 151 Vinox, desert world: 1 from 2570 Myr, laid+flooded / laid+flooded+open / laid+flooded / bare
+- `detail-turned-2`: seed 191 Nomix, living world: 5 from 3164 Myr, laid+flooded / laid+flooded+open / laid+flooded / laid+flooded+open
+- `detail-spiked-other-2`: seed 6 Riral, barren world: 1 from 16.5 Myr, 1902 / 5758 / 2867 K
+- `detail-spiked-other-2`: seed 13 Armion, steam world: 1 from 60.4 Myr, 1674 / 2726 / 2403 K
+- `detail-spiked-other-2`: seed 13 Hamil, steam world: 1 from 34.4 Myr, 1751 / 3831 / 2172 K
+- `detail-spiked-other-2`: seed 13 Rilim, barren world: 1 from 866 Myr, 355 / 342 / 355 K
+- `detail-spiked-other-2`: seed 13 Rimion, barren world: 1 from 750 Myr, 289 / 279 / 290 K
+- `detail-spiked-other-2`: seed 13 Sudom, barren world: 1 from 1155 Myr, 323 / 311 / 324 K
+- `detail-spiked-other-2`: seed 13 Vidon, steam world: 1 from 33.9 Myr, 2255 / 4003 / 3887 K
+- `detail-spiked-other-2`: seed 14 Zem, steam world: 1 from 11.1 Myr, 1994 / 5281 / 4977 K
+- `detail-spiked-other-2`: seed 17 Hais, snowball world: 11 from 322 Myr, 207 / 172 / 207 K
+- `detail-spiked-other-2`: seed 34 Noshas, steam world: 1 from 100 Myr, 2524 / 3146 / 2527 K
+- `detail-spiked-other-2`: seed 34 Olvea, steam world: 2 from 11.6 Myr, 938 / 923 / 965 K
+- `detail-spiked-other-2`: seed 34 Rinox, lava world: 2 from 86.6 Myr, 2427 / 2411 / 5527 K
+- `detail-spiked-other-2`: seed 34 Zedom, steam world: 1 from 100 Myr, 2128 / 4063 / 2158 K
+- `detail-spiked-other-2`: seed 37 Ardois, lava world: 1 from 100 Myr, 2206 / 5324 / 2213 K
+- `detail-spiked-other-2`: seed 37 Movea, lava world: 1 from 100 Myr, 2340 / 3628 / 2347 K
+- `detail-spiked-other-2`: seed 37 Sun, steam world: 1 from 100 Myr, 2223 / 5295 / 2829 K
+- `detail-spiked-other-2`: seed 37 Vishan, veiled world: 1 from 100 Myr, 2564 / 13940 / 2587 K
+- `detail-spiked-other-2`: seed 47 Artus, desert world: 3 from 1000 Myr, 2049 / 2008 / 2023 K
+- `detail-spiked-other-2`: seed 48 Keshath, barren world: 3 from 1000 Myr, 1999 / 1977 / 1987 K
+- `detail-spiked-other-2`: seed 54 Vishax, snowball world: 3 from 255 Myr, 212 / 194 / 208 K
+- `detail-spiked-other-2`: seed 60 Rituth, barren world: 2 from 11.5 Myr, 1720 / 1683 / 3058 K
+- `detail-spiked-other-2`: seed 62 Kemion, veiled world: 2 from 28.5 Myr, 1994 / 5930 / 3080 K
+- `detail-spiked-other-2`: seed 62 Vidos, veiled world: 3 from 20.8 Myr, 1355 / 2980 / 2387 K
+- `detail-spiked-other-2`: seed 64 Arlis, barren world: 1 from 13.3 Myr, 625 / 609 / 1400 K
+- `detail-spiked-other-2`: seed 72 Arvem, desert world: 1 from 22.9 Myr, 208 / 3931 / 1392 K
+- `detail-spiked-other-2`: seed 72 Modox, steam world: 1 from 100 Myr, 2821 / 6468 / 2928 K
+- `detail-spiked-other-2`: seed 72 Oldol, lava world: 1 from 100 Myr, 2329 / 3668 / 2339 K
+- `detail-spiked-other-2`: seed 72 Tanol, steam world: 1 from 61.7 Myr, 1598 / 3581 / 1610 K
+- `detail-spiked-other-2`: seed 72 Tashaon, ocean world: 3 from 13.3 Myr, 1580 / 1605 / 298 K
+- `detail-spiked-other-2`: seed 83 Elnox, barren world: 1 from 12.0 Myr, 696 / 652 / 676 K
+- `detail-spiked-other-2`: seed 83 Modos, lava world: 2 from 237 Myr, 906 / 1587 / 908 K
+- `detail-spiked-other-2`: seed 87 Hanon, snowball world: 7 from 182 Myr, 214 / 238 / 213 K
+- `detail-spiked-other-2`: seed 95 Sua, lava world: 1 from 100 Myr, 1199 / 53410 / 938 K
+- `detail-spiked-other-2`: seed 104 Morax, barren world: 1 from 274 Myr, 487 / 1175 / 474 K
+- `detail-spiked-other-2`: seed 107 Arvem, steam world: 1 from 100 Myr, 2161 / 6984 / 2198 K
+- `detail-spiked-other-2`: seed 107 Has, steam world: 1 from 100 Myr, 3053 / 5357 / 3054 K
+- `detail-spiked-other-2`: seed 107 Kedom, steam world: 1 from 100 Myr, 2452 / 3640 / 2463 K
+- `detail-spiked-other-2`: seed 107 Keshais, steam world: 1 from 100 Myr, 2065 / 3980 / 2088 K
+- `detail-spiked-other-2`: seed 107 Tadol, steam world: 1 from 100 Myr, 2084 / 5773 / 2091 K
+- `detail-spiked-other-2`: seed 107 Tar, steam world: 1 from 100 Myr, 2818 / 3358 / 2847 K
+- `detail-spiked-other-2`: seed 107 Tatum, steam world: 1 from 100 Myr, 2394 / 8280 / 2403 K
+- `detail-spiked-other-2`: seed 116 Noran, desert world: 4 from 16.7 Myr, 269 / 280 / 233 K
+- `detail-spiked-other-2`: seed 121 Ardois, veiled world: 3 from 27.4 Myr, 1892 / 1800 / 1925 K
+- `detail-spiked-other-2`: seed 121 Armia, steam world: 1 from 77.7 Myr, 1981 / 5858 / 2378 K
+- `detail-spiked-other-2`: seed 121 Arrath, steam world: 1 from 100 Myr, 2883 / 7198 / 5000 K
+- `detail-spiked-other-2`: seed 121 Eldoth, steam world: 1 from 62.3 Myr, 2075 / 3602 / 3067 K
+- `detail-spiked-other-2`: seed 121 Ketul, steam world: 1 from 87.5 Myr, 2593 / 5326 / 2836 K
+- `detail-spiked-other-2`: seed 121 Molir, steam world: 2 from 13.1 Myr, 1987 / 3168 / 3144 K
+- `detail-spiked-other-2`: seed 121 Ritur, steam world: 1 from 100 Myr, 2419 / 2985 / 2443 K
+- `detail-spiked-other-2`: seed 121 Rix, steam world: 1 from 94.0 Myr, 2310 / 3051 / 2358 K
+- `detail-spiked-other-2`: seed 121 Sumil, steam world: 1 from 100 Myr, 2175 / 4091 / 2197 K
+- `detail-spiked-other-2`: seed 121 Tamiis, steam world: 1 from 53.7 Myr, 1971 / 3358 / 3293 K
+- `detail-spiked-other-2`: seed 121 Vinoon, steam world: 1 from 100 Myr, 2764 / 4104 / 2791 K
+- `detail-spiked-other-2`: seed 125 Armia, barren world: 6 from 20.5 Myr, 1973 / 1936 / 1955 K
+- `detail-spiked-other-2`: seed 125 Ridom, barren world: 4 from 319 Myr, 836 / 851 / 833 K
+- `detail-spiked-other-2`: seed 126 Armion, veiled world: 4 from 17.8 Myr, 2311 / 2353 / 2338 K
+- `detail-spiked-other-2`: seed 126 Sunox, steam world: 1 from 100 Myr, 2241 / 4499 / 2251 K
+- `detail-spiked-other-2`: seed 126 Tais, desert world: 3 from 100 Myr, 2328 / 8337 / 2344 K
+- `detail-spiked-other-2`: seed 126 Zenor, steam world: 3 from 13.3 Myr, 1080 / 1054 / 2183 K
+- `detail-spiked-other-2`: seed 127 Sulir, veiled world: 14 from 100 Myr, 1627 / 12294 / 953 K
+- `detail-spiked-other-2`: seed 130 Rishax, ice world: 1 from 166 Myr, 2597 / 2105 / 2174 K
+- `detail-spiked-other-2`: seed 143 Sulith, snowball world: 2 from 13.8 Myr, 235 / 2248 / 2036 K
+- `detail-spiked-other-2`: seed 146 Zemix, barren world: 1 from 316 Myr, 747 / 1436 / 748 K
+- `detail-spiked-other-2`: seed 151 Elsham, barren world: 1 from 36.5 Myr, 421 / 765 / 408 K
+- `detail-spiked-other-2`: seed 151 Kemir, veiled world: 1 from 16.4 Myr, 1938 / 5952 / 4322 K
+- `detail-spiked-other-2`: seed 151 Moras, barren world: 1 from 16.6 Myr, 164 / 3935 / 1391 K
+- `detail-spiked-other-2`: seed 151 Vinox, desert world: 5 from 36.5 Myr, 226 / 216 / 6534 K
+- `detail-spiked-other-2`: seed 151 Vitux, veiled world: 1 from 1000 Myr, 2050 / 2064 / 1920 K
+- `detail-spiked-other-2`: seed 157 Nover, barren world: 1 from 11.7 Myr, 1956 / 3371 / 3348 K
+- `detail-spiked-other-2`: seed 161 Suveth, veiled world: 2 from 24.7 Myr, 1994 / 8987 / 4542 K
+- `detail-spiked-other-2`: seed 162 Halis, barren world: 1 from 750 Myr, 465 / 453 / 468 K
+- `detail-spiked-other-2`: seed 162 Hamiis, barren world: 28 from 17.8 Myr, 471 / 457 / 471 K
+- `detail-spiked-other-2`: seed 162 Viven, barren world: 22 from 36.5 Myr, 454 / 444 / 458 K
+- `detail-spiked-other-2`: seed 172 Tashax, ice world: 3 from 2950 Myr, 167 / 108 / 167 K
+- `detail-spiked-other-2`: seed 180 Halir, barren world: 1 from 1155 Myr, 1999 / 2031 / 300 K
+- `detail-spiked-other-2`: seed 181 Haver, steam world: 1 from 59.2 Myr, 2400 / 3286 / 3115 K
+- `detail-spiked-other-2`: seed 181 Motua, steam world: 1 from 100 Myr, 1997 / 3727 / 3460 K
+- `detail-spiked-other-2`: seed 181 Sutun, barren world: 1 from 31.0 Myr, 2299 / 3673 / 2437 K
+- `detail-spiked-other-2`: seed 181 Tadois, lava world: 1 from 62.6 Myr, 1715 / 11256 / 1694 K
+- `detail-spiked-other-2`: seed 181 Taran, steam world: 1 from 100 Myr, 3085 / 12921 / 3054 K
+- `detail-spiked-other-2`: seed 181 Viraa, steam world: 1 from 78.2 Myr, 2361 / 5832 / 5359 K
+- `detail-spiked-other-2`: seed 181 Zenos, steam world: 1 from 100 Myr, 1690 / 5497 / 2235 K
+- `detail-spiked-other-2`: seed 185 Elsham, desert world: 1 from 24.8 Myr, 157 / 2673 / 1361 K
+- `detail-spiked-other-2`: seed 185 Hatum, living world: 1 from 23.2 Myr, 307 / 2974 / 2638 K
+- `detail-spiked-other-2`: seed 185 Norath, veiled world: 1 from 15.7 Myr, 1597 / 3253 / 2771 K
+- `detail-spiked-other-2`: seed 185 Suth, ice world: 1 from 37.0 Myr, 141 / 3323 / 1346 K
+- `detail-spiked-other-2`: seed 185 Vitus, veiled world: 2 from 24.3 Myr, 325 / 4066 / 2389 K
+- `detail-spiked-other-2`: seed 191 Hanol, barren world: 1 from 11.5 Myr, 375 / 396 / 378 K
+- `detail-spiked-other-2`: seed 191 Keras, steam world: 1 from 44.4 Myr, 2789 / 7447 / 5733 K
+- `detail-spiked-other-2`: seed 191 Nomix, living world: 7 from 3086 Myr, 202 / 318 / 201 K
+- `detail-spiked-other-2`: seed 191 Olmiis, barren world: 1 from 11.5 Myr, 356 / 372 / 359 K
+- `detail-spiked-other-2`: seed 191 Vilim, barren world: 1 from 11.5 Myr, 437 / 451 / 439 K
+- `detail-spiked-other-2`: seed 191 Vitur, desert world: 2 from 316 Myr, 662 / 609 / 639 K
+- `detail-spiked-other-2`: seed 191 Vivex, barren world: 1 from 21.4 Myr, 2147 / 4253 / 2204 K
+- `detail-spiked-other-2`: seed 191 Zevex, veiled world: 1 from 26.9 Myr, 1867 / 5851 / 3551 K
+- `detail-spiked-other-2`: seed 193 Eldoa, barren world: 5 from 115 Myr, 476 / 461 / 473 K
+- `detail-spiked-other-2`: seed 193 Halis, desert world: 15 from 11.5 Myr, 471 / 457 / 471 K
+- `detail-spiked-other-2`: seed 193 Olx, veiled world: 4 from 154 Myr, 968 / 1640 / 970 K
+- `detail-spiked-other-2`: seed 194 Ellir, barren world: 2 from 13.3 Myr, 1091 / 1065 / 5353 K
+- `detail-spiked-other-2`: seed 194 Zenoa, barren world: 1 from 42.2 Myr, 786 / 772 / 1400 K
+- `detail-turned-4`: seed 17 Hais, snowball world: 10 from 322 Myr, laid+flooded / laid+flooded+open / laid+flooded / laid+flooded+open
+- `detail-turned-4`: seed 87 Hanon, barren world: 5 from 167 Myr, laid+flooded / laid+flooded+open / laid+flooded / laid+flooded+open
+- `detail-turned-4`: seed 143 Sulith, snowball world: 17 from 63.5 Myr, laid+flooded+open / laid+flooded / laid+flooded+open / laid+flooded
+- `detail-turned-4`: seed 151 Vinox, desert world: 1 from 2432 Myr, laid+flooded / laid+flooded+open / laid+flooded / bare
+- `detail-turned-4`: seed 191 Nomix, desert world: 1 from 3085 Myr, laid+flooded / laid+flooded+open / laid+flooded / bare
+- `detail-spiked-other-4`: seed 6 Riral, barren world: 1 from 16.5 Myr, 1903 / 5758 / 4090 K
+- `detail-spiked-other-4`: seed 13 Hamil, steam world: 1 from 34.4 Myr, 1755 / 3831 / 2172 K
+- `detail-spiked-other-4`: seed 13 Rilim, barren world: 1 from 523 Myr, 354 / 341 / 354 K
+- `detail-spiked-other-4`: seed 13 Rimion, barren world: 1 from 487 Myr, 288 / 278 / 289 K
+- `detail-spiked-other-4`: seed 13 Sudom, barren world: 1 from 453 Myr, 321 / 310 / 321 K
+- `detail-spiked-other-4`: seed 14 Zem, steam world: 1 from 11.1 Myr, 1994 / 5281 / 4977 K
+- `detail-spiked-other-4`: seed 17 Hais, snowball world: 13 from 322 Myr, 207 / 172 / 207 K
+- `detail-spiked-other-4`: seed 34 Noshas, steam world: 1 from 100 Myr, 2524 / 3146 / 2526 K
+- `detail-spiked-other-4`: seed 34 Olvea, steam world: 2 from 11.6 Myr, 934 / 919 / 939 K
+- `detail-spiked-other-4`: seed 34 Rinox, lava world: 4 from 93.1 Myr, 2411 / 2401 / 5527 K
+- `detail-spiked-other-4`: seed 34 Zedom, steam world: 1 from 100 Myr, 2128 / 4063 / 2181 K
+- `detail-spiked-other-4`: seed 37 Ardois, lava world: 1 from 100 Myr, 2209 / 5324 / 2212 K
+- `detail-spiked-other-4`: seed 37 Movea, lava world: 1 from 100 Myr, 2343 / 3628 / 2347 K
+- `detail-spiked-other-4`: seed 37 Sun, steam world: 1 from 100 Myr, 2223 / 5295 / 2978 K
+- `detail-spiked-other-4`: seed 37 Vishan, veiled world: 1 from 100 Myr, 2565 / 13941 / 2587 K
+- `detail-spiked-other-4`: seed 47 Artus, desert world: 1 from 1155 Myr, 2008 / 2023 / 1823 K
+- `detail-spiked-other-4`: seed 54 Vishax, snowball world: 1 from 255 Myr, 212 / 187 / 205 K
+- `detail-spiked-other-4`: seed 60 Rituth, barren world: 2 from 12.4 Myr, 1685 / 1667 / 3058 K
+- `detail-spiked-other-4`: seed 61 Rimia, barren world: 1 from 294 Myr, 230 / 406 / 226 K
+- `detail-spiked-other-4`: seed 62 Kemion, veiled world: 1 from 28.5 Myr, 1995 / 5930 / 3537 K
+- `detail-spiked-other-4`: seed 62 Vidos, veiled world: 2 from 20.8 Myr, 1354 / 2980 / 2588 K
+- `detail-spiked-other-4`: seed 69 Zetum, barren world: 2 from 698 Myr, 323 / 311 / 325 K
+- `detail-spiked-other-4`: seed 72 Arvem, desert world: 1 from 22.9 Myr, 207 / 3931 / 1392 K
+- `detail-spiked-other-4`: seed 72 Modox, steam world: 1 from 100 Myr, 2823 / 6468 / 2928 K
+- `detail-spiked-other-4`: seed 72 Oldol, lava world: 1 from 100 Myr, 2332 / 3668 / 2338 K
+- `detail-spiked-other-4`: seed 72 Tanol, steam world: 1 from 61.7 Myr, 1607 / 3581 / 1610 K
+- `detail-spiked-other-4`: seed 72 Tashaon, ocean world: 3 from 13.3 Myr, 1589 / 1601 / 298 K
+- `detail-spiked-other-4`: seed 76 Tashaa, snowball world: 5 from 45.3 Myr, 1867 / 1658 / 1740 K
+- `detail-spiked-other-4`: seed 83 Modos, veiled world: 2 from 205 Myr, 906 / 1585 / 906 K
+- `detail-spiked-other-4`: seed 87 Hanon, barren world: 12 from 179 Myr, 214 / 239 / 214 K
+- `detail-spiked-other-4`: seed 95 Sua, lava world: 1 from 100 Myr, 1199 / 53410 / 937 K
+- `detail-spiked-other-4`: seed 104 Morax, barren world: 1 from 274 Myr, 483 / 1175 / 477 K
+- `detail-spiked-other-4`: seed 107 Arvem, steam world: 1 from 100 Myr, 2164 / 6984 / 2195 K
+- `detail-spiked-other-4`: seed 107 Has, steam world: 1 from 100 Myr, 3054 / 5357 / 3055 K
+- `detail-spiked-other-4`: seed 107 Kedom, steam world: 1 from 100 Myr, 2453 / 3640 / 2463 K
+- `detail-spiked-other-4`: seed 107 Keshais, steam world: 1 from 100 Myr, 2065 / 3980 / 2088 K
+- `detail-spiked-other-4`: seed 107 Tadol, steam world: 1 from 100 Myr, 2087 / 5773 / 2091 K
+- `detail-spiked-other-4`: seed 107 Tar, steam world: 1 from 100 Myr, 2818 / 3358 / 2847 K
+- `detail-spiked-other-4`: seed 107 Tatum, steam world: 1 from 100 Myr, 2397 / 8280 / 2402 K
+- `detail-spiked-other-4`: seed 116 Noran, desert world: 3 from 17.0 Myr, 265 / 290 / 272 K
+- `detail-spiked-other-4`: seed 116 Zeshal, snowball world: 1 from 1655 Myr, 168 / 182 / 171 K
+- `detail-spiked-other-4`: seed 121 Ardois, veiled world: 2 from 27.4 Myr, 1866 / 1747 / 1904 K
+- `detail-spiked-other-4`: seed 121 Armia, steam world: 1 from 77.7 Myr, 1982 / 5858 / 2658 K
+- `detail-spiked-other-4`: seed 121 Arrath, steam world: 1 from 100 Myr, 2883 / 7198 / 5049 K
+- `detail-spiked-other-4`: seed 121 Eldoth, steam world: 1 from 62.3 Myr, 2073 / 3602 / 3067 K
+- `detail-spiked-other-4`: seed 121 Ketul, steam world: 1 from 87.5 Myr, 2594 / 5326 / 3010 K
+- `detail-spiked-other-4`: seed 121 Molir, steam world: 2 from 15.4 Myr, 3034 / 2998 / 3013 K
+- `detail-spiked-other-4`: seed 121 Ritur, steam world: 2 from 15.4 Myr, 628 / 615 / 967 K
+- `detail-spiked-other-4`: seed 121 Rix, steam world: 1 from 94.0 Myr, 2310 / 3051 / 2358 K
+- `detail-spiked-other-4`: seed 121 Sumil, steam world: 1 from 100 Myr, 2175 / 4091 / 2225 K
+- `detail-spiked-other-4`: seed 121 Tamiis, steam world: 1 from 53.7 Myr, 1973 / 3359 / 3293 K
+- `detail-spiked-other-4`: seed 121 Vinoon, steam world: 2 from 15.4 Myr, 818 / 800 / 1210 K
+- `detail-spiked-other-4`: seed 125 Armia, barren world: 4 from 319 Myr, 778 / 796 / 775 K
+- `detail-spiked-other-4`: seed 125 Ridom, barren world: 4 from 319 Myr, 836 / 851 / 833 K
+- `detail-spiked-other-4`: seed 126 Armion, veiled world: 3 from 17.8 Myr, 2332 / 2352 / 2341 K
+- `detail-spiked-other-4`: seed 126 Nonol, desert world: 1 from 93.1 Myr, 559 / 546 / 1400 K
+- `detail-spiked-other-4`: seed 126 Sunox, steam world: 1 from 100 Myr, 2240 / 4499 / 2251 K
+- `detail-spiked-other-4`: seed 126 Tais, desert world: 3 from 100 Myr, 2338 / 8337 / 2345 K
+- `detail-spiked-other-4`: seed 126 Zenor, steam world: 3 from 15.8 Myr, 2107 / 2148 / 2025 K
+- `detail-spiked-other-4`: seed 127 Sulir, veiled world: 22 from 100 Myr, 1627 / 12294 / 951 K
+- `detail-spiked-other-4`: seed 130 Rishax, ice world: 2 from 165 Myr, 2597 / 2106 / 2180 K
+- `detail-spiked-other-4`: seed 139 Virath, snowball world: 2 from 562 Myr, 272 / 238 / 269 K
+- `detail-spiked-other-4`: seed 143 Sulith, snowball world: 18 from 13.8 Myr, 235 / 2248 / 2180 K
+- `detail-spiked-other-4`: seed 146 Zemix, barren world: 1 from 294 Myr, 747 / 1437 / 1338 K
+- `detail-spiked-other-4`: seed 151 Elsham, barren world: 1 from 36.5 Myr, 418 / 765 / 411 K
+- `detail-spiked-other-4`: seed 151 Kemir, veiled world: 1 from 16.4 Myr, 1937 / 5951 / 5302 K
+- `detail-spiked-other-4`: seed 151 Moras, barren world: 1 from 16.6 Myr, 162 / 3935 / 1391 K
+- `detail-spiked-other-4`: seed 151 Vinox, desert world: 3 from 40.3 Myr, 211 / 6534 / 1368 K
+- `detail-spiked-other-4`: seed 157 Nover, barren world: 1 from 11.7 Myr, 1955 / 3372 / 3361 K
+- `detail-spiked-other-4`: seed 161 Suveth, veiled world: 2 from 24.7 Myr, 1994 / 8987 / 5172 K
+- `detail-spiked-other-4`: seed 162 Halis, barren world: 1 from 750 Myr, 465 / 453 / 467 K
+- `detail-spiked-other-4`: seed 162 Hamiis, barren world: 49 from 14.3 Myr, 473 / 458 / 471 K
+- `detail-spiked-other-4`: seed 162 Viven, barren world: 35 from 34.0 Myr, 454 / 443 / 457 K
+- `detail-spiked-other-4`: seed 172 Tashax, ice world: 14 from 649 Myr, 169 / 111 / 168 K
+- `detail-spiked-other-4`: seed 180 Halir, barren world: 1 from 1241 Myr, 2024 / 2082 / 300 K
+- `detail-spiked-other-4`: seed 181 Haver, steam world: 1 from 59.2 Myr, 2401 / 3286 / 3237 K
+- `detail-spiked-other-4`: seed 181 Motua, steam world: 1 from 100 Myr, 1996 / 3727 / 3566 K
+- `detail-spiked-other-4`: seed 181 Sutun, desert world: 1 from 31.0 Myr, 2304 / 3673 / 2436 K
+- `detail-spiked-other-4`: seed 181 Tadois, lava world: 1 from 62.6 Myr, 1713 / 11256 / 1692 K
+- `detail-spiked-other-4`: seed 181 Taran, steam world: 2 from 93.1 Myr, 3081 / 3070 / 12921 K
+- `detail-spiked-other-4`: seed 181 Viraa, steam world: 1 from 78.2 Myr, 2361 / 5832 / 5610 K
+- `detail-spiked-other-4`: seed 181 Zenos, steam world: 1 from 100 Myr, 1700 / 5497 / 2470 K
+- `detail-spiked-other-4`: seed 185 Elsham, desert world: 1 from 24.8 Myr, 157 / 2673 / 2170 K
+- `detail-spiked-other-4`: seed 185 Hatum, living world: 1 from 23.2 Myr, 308 / 2974 / 2638 K
+- `detail-spiked-other-4`: seed 185 Norath, veiled world: 2 from 15.7 Myr, 1596 / 3253 / 2967 K
+- `detail-spiked-other-4`: seed 185 Suth, ice world: 1 from 37.0 Myr, 141 / 3323 / 1346 K
+- `detail-spiked-other-4`: seed 185 Vitus, veiled world: 3 from 24.3 Myr, 325 / 4067 / 2731 K
+- `detail-spiked-other-4`: seed 191 Keras, steam world: 1 from 44.4 Myr, 2789 / 7447 / 6419 K
+- `detail-spiked-other-4`: seed 191 Nomix, desert world: 1 from 3085 Myr, 202 / 316 / 202 K
+- `detail-spiked-other-4`: seed 191 Vitur, desert world: 1 from 340 Myr, 627 / 610 / 627 K
+- `detail-spiked-other-4`: seed 191 Vivex, barren world: 1 from 21.4 Myr, 2149 / 4252 / 2231 K
+- `detail-spiked-other-4`: seed 191 Zevex, veiled world: 1 from 26.9 Myr, 1876 / 5851 / 3551 K
+- `detail-spiked-other-4`: seed 193 Eldoa, barren world: 5 from 124 Myr, 474 / 460 / 473 K
+- `detail-spiked-other-4`: seed 193 Halis, desert world: 40 from 11.5 Myr, 471 / 457 / 471 K
+- `detail-spiked-other-4`: seed 193 Olx, veiled world: 5 from 154 Myr, 969 / 1641 / 970 K
+- `detail-spiked-other-4`: seed 194 Ellir, barren world: 1 from 14.7 Myr, 1060 / 5353 / 910 K
 
 Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance in what they rest on while they were laid, at detail 1 for every system and at details 1, 2, 4 for the first 200. A result taken from a store carries the solvers that missed in it, so a system counts once however often it reads one. The count is a record: no answer reads it.
 

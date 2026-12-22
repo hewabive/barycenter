@@ -63,6 +63,6 @@ Barycenter is developed solo by AI agents that work with high autonomy. These ru
 ## Verification
 
 - `pnpm check` does not open the client in a browser. After changing the client, run it in a real browser, headless if there is no display, and look at a screenshot before committing.
-- `pnpm gate` holds the generator to reference bodies. Run it before committing a change of the generator, and accept a move only when the change means it.
+- `pnpm gate` holds the generator to reference bodies, and the census holds its counts of step dependence. Run the gate before committing a change of the generator; accept a move, or a rise of those counts, only when the change means it, and name its cause.
 - `pnpm census` counts what the generator makes. Run it when a change moves the counts and they matter.
 - Stop only the processes you started. Other projects may be running on the same machine.

@@ -5,6 +5,8 @@ import { join, resolve } from "node:path";
 import { setTimeout as paused } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import type { Worker } from "node:worker_threads";
+import { detailKey } from "../census/detailed.ts";
+import { acceptedLines, acceptedOf, heldNow, heldWritten, judgedOf } from "../census/held.ts";
 import {
   APART_AIR,
   APART_HEAT,
@@ -23,6 +25,7 @@ import {
   setsOf,
   UNSETTLED_HEAT,
 } from "../census/settled.ts";
+import { CAUSES, type Found, spikedKey, turnedKey } from "../census/turned.ts";
 import type { LaidFrom } from "../src/index.ts";
 import type { Done, Task } from "./compared.ts";
 import { measured, momentNow, shareLine, shareOf } from "./machine.ts";
@@ -44,13 +47,20 @@ interface Layer {
 
 type Laid = Map<LaidFrom, Reads[]>;
 
+type Watched = Map<LaidFrom, Found[][]>;
+
+interface Made {
+  laid: Laid;
+  watched: Watched;
+}
+
 const EMPIRICAL_SEEDS: [number, number] = [1, 1500];
 const FREE_WINDOW = 1000;
 const BAR = 1e5;
 const SEEDS = /^(\d+)-(\d+)$/;
 const WORKER = new URL("./compared.ts", import.meta.url);
 const USE =
-  "Use pnpm compare <ref> [--empirical] [--seeds a-b] [--details 1,2,4] [--threads n] [--out <file>], each but the ref optional.";
+  "Use pnpm compare <ref> [--empirical] [--seeds a-b] [--details 1,2,4] [--threads n] [--out <file>] [--accept] [--rise <cause>], each but the ref optional; --accept and --rise only with the seeds and details of the census.";
 const SAID: Record<Split, string> = {
   heat: `more than ${APART_HEAT} K apart`,
   class: "of another class",
@@ -65,6 +75,8 @@ const { values, positionals } = parseArgs({
     details: { type: "string", default: DETAILS.join(",") },
     threads: { type: "string" },
     out: { type: "string" },
+    accept: { type: "boolean", default: false },
+    rise: { type: "string" },
   },
 });
 
@@ -73,7 +85,12 @@ const seeds: [number, number] =
   seedsSaid === null ? [0, 0] : [Number(seedsSaid[1]), Number(seedsSaid[2])];
 const details = [...new Set(values.details.split(",").map(Number))].sort((one, two) => one - two);
 const threadsAsked = values.threads === undefined ? null : Number(values.threads);
+const heldLaid =
+  seeds[0] === 1 && seeds[1] === DETAIL_SYSTEMS && details.join(",") === DETAILS.join(",");
+const accepting = values.accept || values.rise !== undefined;
 if (
+  (accepting && !heldLaid) ||
+  (values.rise !== undefined && values.rise.trim() === "") ||
   positionals.length !== 1 ||
   !(seeds[0] >= 1 && seeds[1] >= seeds[0]) ||
   details.length === 0 ||
@@ -124,7 +141,7 @@ async function threadsFree(): Promise<number> {
     : Math.max(1, Math.min(processors, Math.round(share.processors - share.busy)));
 }
 
-async function laidOn(root: string, threads: number): Promise<Laid> {
+async function laidOn(root: string, threads: number): Promise<Made> {
   const waiting = [...tasks];
   const done: Done[] = [];
   const workers: Worker[] = Array.from({ length: Math.min(threads, tasks.length) }, () =>
@@ -156,14 +173,103 @@ async function laidOn(root: string, threads: number): Promise<Laid> {
     await Promise.all(workers.map((worker) => worker.terminate()));
   }
   done.sort((one, two) => one.seed - two.seed);
-  return new Map(
-    layers.map(({ layout, details: asked }) => [
-      layout,
-      asked.map((_, at) =>
-        keyedOf(done.filter((one) => one.layout === layout).flatMap(({ reads }) => reads[at])),
-      ),
-    ]),
-  );
+  const of = (layout: LaidFrom) => done.filter((one) => one.layout === layout);
+  return {
+    laid: new Map(
+      layers.map(({ layout, details: asked }) => [
+        layout,
+        asked.map((_, at) => keyedOf(of(layout).flatMap(({ reads }) => reads[at]))),
+      ]),
+    ),
+    watched: new Map(
+      layers.map(({ layout, details: asked }) => [
+        layout,
+        asked.map((_, at) => of(layout).flatMap(({ found }) => found[at])),
+      ]),
+    ),
+  };
+}
+
+function foundKey({ row, seed, name }: Found): string {
+  return `${row} ${seed} ${name}`;
+}
+
+function turnLines(sides: Side[], watched: Watched[], layer: Layer): string[] {
+  const found = watched.map((each) => each.get(layer.layout) as Found[][]);
+  const rows = (detail: number) => [
+    turnedKey(detail),
+    ...CAUSES.map((cause) => spikedKey(cause, detail)),
+  ];
+  const width = 9;
+  const cell = (value: string | number) => String(value).padStart(width);
+  return [
+    `On each tree, ${layer.layout} layout, seeds ${layer.seeds.join(" to ")}: bodies whose past turns at two steps in a row, and spiked after 10 million years for each cause (census/turned.ts, issue #530)`,
+    `  ${"tree".padEnd(6)}${layer.details.flatMap((detail) => ["turned", ...CAUSES].map((word) => cell(`${word}-${detail}`))).join("")}`,
+    ...sides.map(
+      (side, at) =>
+        `  ${side.name.padEnd(6)}${layer.details
+          .flatMap((detail, index) =>
+            rows(detail).map((row) =>
+              cell(found[at][index].filter((one) => one.row === row).length),
+            ),
+          )
+          .join("")}`,
+    ),
+    ...layer.details.flatMap((_, index) => {
+      const [one, two] = found.map(
+        (each) => new Map(each[index].map((entry) => [foundKey(entry), entry])),
+      );
+      const { entered, left } = movedOf(new Set(one.keys()), new Set(two.keys()));
+      return [
+        ...entered.map((key) => {
+          const entry = two.get(key) as Found;
+          return `    entered: \`${entry.row}\` ${entry.line}`;
+        }),
+        ...left.map((key) => {
+          const entry = one.get(key) as Found;
+          return `    left: \`${entry.row}\` ${entry.line}`;
+        }),
+      ];
+    }),
+  ];
+}
+
+function heldLines(reads: Reads[], found: Found[][], layer: Layer): string[] {
+  if (layer.layout !== "process" || !heldLaid) {
+    return [];
+  }
+  const sets = setsOf(reads);
+  const counts = Object.fromEntries([
+    [detailKey("lone"), sets.lone.size],
+    ...SPLITS.map((split) => [detailKey(split), sets[split]?.size ?? 0]),
+    ...layer.details.flatMap((detail, index) =>
+      [turnedKey(detail), ...CAUSES.map((cause) => spikedKey(cause, detail))].map((row) => [
+        row,
+        found[index].filter((one) => one.row === row).length,
+      ]),
+    ),
+  ]);
+  const held = heldNow();
+  const { rose, slack } = judgedOf(counts, held);
+  if (!accepting) {
+    return [
+      "Held in packages/nature/docs/held.json, against B:",
+      ...[...rose, ...slack].map((line) => `  ${line}`),
+      ...(rose.length > 0 ? ["  --rise <cause> takes a rise with its cause, --accept a fall"] : []),
+      ...(rose.length === 0 && slack.length === 0 ? ["  every count as held"] : []),
+    ];
+  }
+  const accepted = acceptedOf(counts, held, values.rise ?? null);
+  const written = accepted.refused.length === 0;
+  if (written) {
+    heldWritten(accepted.held);
+  } else {
+    process.exitCode = 1;
+  }
+  return [
+    "Held in packages/nature/docs/held.json, against B:",
+    ...acceptedLines(accepted, written).map((line) => `  ${line}`),
+  ];
 }
 
 function bodyOf(read: Read): string {
@@ -304,9 +410,11 @@ async function compare(): Promise<void> {
       print(line);
     }
     const laid: Laid[] = [];
+    const watched: Watched[] = [];
     for (const side of sides) {
       const { value, seconds, share } = await measured(threads, () => laidOn(side.root, threads));
-      laid.push(value);
+      laid.push(value.laid);
+      watched.push(value.watched);
       const line = `${side.name}: laid in ${seconds.toFixed(1)} s; ${shareLine(share)}`;
       lines.push(line);
       print(line);
@@ -315,6 +423,12 @@ async function compare(): Promise<void> {
       "",
       ...betweenLines(sides, laid, layer),
       ...eachLines(sides, laid, layer),
+      ...turnLines(sides, watched, layer),
+      ...heldLines(
+        laid[1].get(layer.layout) as Reads[],
+        watched[1].get(layer.layout) as Found[][],
+        layer,
+      ),
     ]);
     for (const line of report) {
       print(line);

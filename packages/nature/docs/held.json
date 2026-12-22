@@ -1,0 +1,44 @@
+{
+  "held": {
+    "detail-lone": {
+      "most": 1,
+      "cause": "first held at C0"
+    },
+    "detail-heat": {
+      "most": 153,
+      "cause": "first held at C0"
+    },
+    "detail-class": {
+      "most": 8,
+      "cause": "first held at C0"
+    },
+    "detail-unsettled": {
+      "most": 52,
+      "cause": "first held at C0"
+    },
+    "detail-turned-1": {
+      "most": 4,
+      "cause": "first held at C0"
+    },
+    "detail-spiked-other-1": {
+      "most": 83,
+      "cause": "first held at C0"
+    },
+    "detail-turned-2": {
+      "most": 7,
+      "cause": "first held at C0"
+    },
+    "detail-spiked-other-2": {
+      "most": 100,
+      "cause": "first held at C0"
+    },
+    "detail-turned-4": {
+      "most": 5,
+      "cause": "first held at C0"
+    },
+    "detail-spiked-other-4": {
+      "most": 96,
+      "cause": "first held at C0"
+    }
+  }
+}

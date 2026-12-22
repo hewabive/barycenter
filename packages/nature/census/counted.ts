@@ -1,26 +1,37 @@
-import { classOf, type LaidFrom, missesOf, sketchSystem, starborn, wrapped } from "../src/index.ts";
+import {
+  classOf,
+  GIGAYEAR,
+  type LaidFrom,
+  missesOf,
+  sketchSystem,
+  starborn,
+  wrapped,
+} from "../src/index.ts";
 import { settledCount, settledEmpty } from "./detailed.ts";
 import { flawsCount, flawsEmpty, YOUNG_SYSTEMS, youngOf } from "./flaws.ts";
 import { missedCount, missedEmpty } from "./missed.ts";
 import { countedInto, emptyTally, summed, type Tally } from "./rows.ts";
 import { DETAIL_SYSTEMS, DETAILS, keyedOf, readsOf, setsOf } from "./settled.ts";
+import { type Found, turnedCount, turnedEmpty, turnedOf } from "./turned.ts";
 
 export interface Counted {
   tally: Tally;
   flaws: string[];
+  found: Found[];
 }
 
-const LENS = { classOf, starborn, wrapped };
+const WATCH = { classOf, starborn, wrapped, GIGAYEAR };
 
 export function countedOf(seed: number, at: number, layout: LaidFrom): Counted {
   const { made: system, misses } = missesOf(() => sketchSystem(seed, { star: null, layout }));
   const detailed = layout === "process" && at < DETAIL_SYSTEMS;
   const tally = { ...emptyTally(), ...missedEmpty(layout === "process") };
   const flaws: string[] = [];
+  const found: Found[] = [];
   countedInto(system, seed, tally);
   missedCount(misses, "all", tally);
   if (layout === "process") {
-    Object.assign(tally, flawsEmpty(), settledEmpty());
+    Object.assign(tally, flawsEmpty(), settledEmpty(), turnedEmpty());
     flawsCount(system, seed, "own", tally, flaws);
     if (at < YOUNG_SYSTEMS) {
       flawsCount(youngOf(seed), seed, "young", tally, flaws);
@@ -32,17 +43,21 @@ export function countedOf(seed: number, at: number, layout: LaidFrom): Counted {
             ? { made: system, misses }
             : missesOf(() => sketchSystem(seed, { star: null, detail }));
         missedCount(missed, `detail-${detail}`, tally);
-        return keyedOf(readsOf(made.bodies, seed, LENS));
+        const turned = turnedOf(made.bodies, seed, detail, WATCH);
+        turnedCount(turned, detail, tally);
+        found.push(...turned);
+        return keyedOf(readsOf(made.bodies, seed, WATCH));
       });
       settledCount(setsOf(reads), tally);
     }
   }
-  return { tally, flaws };
+  return { tally, flaws, found };
 }
 
 export function countedAll(parts: Counted[]): Counted {
   return {
     tally: summed(parts.map(({ tally }) => tally)),
     flaws: parts.flatMap(({ flaws }) => flaws),
+    found: parts.flatMap(({ found }) => found),
   };
 }
