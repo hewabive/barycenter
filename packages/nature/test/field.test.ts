@@ -8,6 +8,7 @@ import {
   balanceHeat,
   DAY,
   EARTH_MASS,
+  fastestOf,
   GIGAYEAR,
   GRAVITY,
   glowOf,
@@ -254,6 +255,8 @@ test("every body of a made system has a field that can be reckoned, and moons li
 interface Turning {
   suns: number;
   days: number;
+  edge: number;
+  share: number;
 }
 
 let turning: Turning[] | null = null;
@@ -263,9 +266,11 @@ function turningStars(): Turning[] {
     sketchSystem(seed + 1, { star: null, age: 2e-3 * GIGAYEAR }),
   ).flatMap(({ bodies }) =>
     bodies.flatMap((body) => {
+      const { mass, radius, day } = body.physics;
       const fed = starborn(body.physics) ? fallOf(body, bodies) : null;
-      return fed !== null && fed.edge > body.physics.radius
-        ? [{ suns: body.physics.mass / SUN_MASS, days: body.physics.day / DAY }]
+      const share = (2 * Math.PI) / day / fastestOf(mass, radius);
+      return fed !== null && fed.edge > radius
+        ? [{ suns: mass / SUN_MASS, days: day / DAY, edge: fed.edge / radius, share }]
         : [];
     }),
   );
@@ -307,6 +312,16 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   assert.ok(heavy.physics.day < 3 * DAY, "a star that cannot hold its disk off keeps its day");
   const { count, middle } = turningOf(0, 1);
   assert.ok(count > 30 && between(middle, 3, 10), `${count} stars, ${middle} days`);
+});
+
+test("a star whose disk comes nearer than 1.5 of its radii turns as fast as it holds together, and none faster", () => {
+  turning ??= turningStars();
+  const held = turning.filter(({ share }) => share > 1 - 1e-3);
+  assert.ok(held.length > 0, "a star held to its limit is among them");
+  for (const { suns, edge, share } of turning) {
+    assert.ok(share < 1 + 1e-3, `${suns} Suns: ${share}`);
+    assert.equal(share > 1 - 1e-3, edge < 1.5, `${suns} Suns: ${share} with its edge at ${edge}`);
+  }
 });
 
 test("few young stars over a Sun with disks turn in under 2.5 days, as Venuti and others find in NGC 2264", async (t) => {

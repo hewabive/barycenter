@@ -1,8 +1,9 @@
 import { wideOf } from "./companions.ts";
 import { fallOf } from "./field.ts";
 import { lobeOf } from "./pairs.ts";
-import { lightAt, seenRadius, starborn, yearOf } from "./physics.ts";
+import { fastestOf, lightAt, seenRadius, starborn, yearOf } from "./physics.ts";
 import * as Real from "./real.ts";
+import { bracketedRoot } from "./solve.ts";
 import { smooth } from "./spans.ts";
 import { trim, trimUp } from "./trims.ts";
 import type { Body, Disk, Lane } from "./types.ts";
@@ -14,7 +15,7 @@ export interface Anchor {
   day: number;
 }
 
-const FED_ROUNDS = 4;
+const FED_CLOSE = 1e-6;
 const CHASE_CLEAR = 1.5;
 const SNUG = [0.5, 0.9];
 const SIZE_POWER = 0.45;
@@ -271,14 +272,26 @@ export function fed(bodies: Body[]): Body[] {
     if (!starborn(physics) || physics.lock !== undefined) {
       return body;
     }
-    let day = physics.day;
-    for (let round = 0; round < FED_ROUNDS; round++) {
+    const fedDay = (day: number) => {
       const fall = fallOf({ ...body, physics: { ...physics, day } }, bodies);
-      if (fall === null || fall.edge <= physics.radius) {
-        return body;
-      }
-      day = yearOf(fall.edge, physics.mass);
+      return fall === null || fall.edge <= physics.radius ? null : yearOf(fall.edge, physics.mass);
+    };
+    const shortest = (2 * Math.PI) / fastestOf(physics.mass, physics.radius);
+    const longest = fedDay(shortest);
+    if (longest === null || fedDay(physics.day) === null) {
+      return body;
     }
+    const day =
+      longest <= shortest
+        ? shortest
+        : bracketedRoot(
+            (at) => (fedDay(at) ?? 0) - at,
+            shortest,
+            longest,
+            FED_CLOSE * shortest,
+            null,
+            { start: longest },
+          ).value;
     return { ...body, physics: { ...physics, day: trim(day) } };
   });
 }
