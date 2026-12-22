@@ -583,7 +583,12 @@ function vaporHeld(body: Body): boolean {
 export function thawOf(body: Body): number {
   const past = pastOf(body);
   return past.findIndex(
-    (step, at) => at > 0 && past[at - 1].ice === 1 && step.ice < 1 && step.since > THAWED_SINCE,
+    (step, at) =>
+      at > 0 &&
+      past[at - 1].ice === 1 &&
+      step.ice < 1 &&
+      step.since > THAWED_SINCE &&
+      (step.sea || steamy(step) || step.heat > MELTING),
   );
 }
 
@@ -742,7 +747,7 @@ export const PICKS = {
   bigBoiled: {
     plan: BIG_LATE,
     most: 200,
-    count: 1,
+    count: 2,
     where: (body) => solid(body) && boiledOf(body) !== null,
     momentsOf: (body) => boiledOf(body) ?? [],
   },
@@ -1104,7 +1109,7 @@ export const PICKS = {
   },
   thawedLate: {
     plan: WILD_OWN,
-    most: 900,
+    most: 2000,
     count: 1,
     where: (body) => solid(body) && thawOf(body) > 0,
   },

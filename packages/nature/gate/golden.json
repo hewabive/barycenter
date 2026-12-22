@@ -51,7 +51,7 @@
     "LHS 1140 c 0.005": ["barren world", 246.2, 0, 0, 0, 0, 0, 0, 0, 0],
     "TRAPPIST-1 b 0.005": ["barren world", 234.1, 0, 0, 0, 0, 0, 0, 0, 0],
     "TRAPPIST-1 c 0.005": ["barren world", 202.2, 0, 0, 0, 0, 0, 0, 0, 0],
-    "TRAPPIST-1 f 0.005": ["sea world", 291.6, 5.46, 0.914, 3.24, 1.27, 0.0347, 0.616, 0, 0],
+    "TRAPPIST-1 f 0.005": ["sea world", 286.1, 4.87, 0.906, 2.9, 1.04, 0.0255, 0.616, 0, 0],
     "LHS 3844 b 0.01": ["barren world", 475.8, 0, 0, 0, 0, 0, 0, 0, 0],
     "GJ 486 b 0.01": ["barren world", 400, 0, 0, 0, 0, 0, 0, 0, 0],
     "TOI-1468 b 0.01": ["barren world", 393.2, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -178,8 +178,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["0688817ffd351cdb4fca57301dcfce64d419351628897e625887723383b5f3bb"],
-    "with ages and stars": ["e56ea8e450cf86f16ea269c5629d5c9bab9ffa740548d0d6a7accd8715fd83aa"],
+    "sketches": ["a48483f3e065204ac2b2a6356bedec29fa820e7441adc51a9b517019fb392bb9"],
+    "with ages and stars": ["a61238ba8c040f2e8dce8d3271cc491ef19be7db7f00a88a991c5ff3e32e85a9"],
     "solar runs": ["0f6eeb9ae61be46ca24cb90195fa884575e7009d7160dcc50b7d0e03ba9f5596"]
   }
 }

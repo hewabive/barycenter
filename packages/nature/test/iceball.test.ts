@@ -28,7 +28,10 @@ import { sketched } from "./systems.ts";
 
 const BAR = 1e5;
 const OCEAN = 1.4e21;
+const wholly = (share: number | undefined) => share !== undefined && Math.abs(share - 1) < 1e-12;
 const STEAM = GASES.indexOf("water");
+const CARBON_DIOXIDE = GASES.indexOf("carbon dioxide");
+const SETTLED = 1e-9;
 
 const VAPOR = { light: vaporSent, slope: vaporSlope };
 const LIT = new Float64Array(BANDS).fill(1);
@@ -203,7 +206,7 @@ test("ice under its own vapor opens no sooner than its light holds bare ice at 2
   assert.ok(Math.abs(opens / vaporOpening(0, 0, SUN_HEAT) - 1) < 0.04, `${opens}`);
   assert.equal(vaporOpening(0, 5000, SUN_HEAT), 5000);
   const shut = icedOver(opens - 100, { nitrogen: 0, carbon: 0, laid: false });
-  assert.equal(shut.bands.ice, 1);
+  assert.ok(wholly(shut.bands.ice), `${shut.bands.ice}`);
   assert.ok(shut.climate.air < 611, `${shut.climate.air}`);
   assert.ok(shut.bands.warm < 273.15 && shut.bands.warm > 255, `${shut.bands.warm}`);
 });
@@ -214,7 +217,7 @@ test("cold ground holds what a sheet can of a little water, and more lies over t
   assert.ok(little.bands.ice > 0.03 && little.bands.ice < 0.6, `${little.bands.ice}`);
   assert.ok(little.bands.warm > 320, `${little.bands.warm}`);
   const much = icedOver(800, { ...bare, oceans: 5 });
-  assert.equal(much.bands.ice, 1);
+  assert.ok(wholly(much.bands.ice), `${much.bands.ice}`);
   assert.ok(much.bands.warm < 245, `${much.bands.warm}`);
   assert.ok(little.frozen && much.frozen);
 });
@@ -277,17 +280,18 @@ test("a body keeps the branch its past held and leaves it only where that branch
   const open = carbons.map((carbon) => marsAt(0.431, carbon, false));
   for (const [at, carbon] of carbons.entries()) {
     const { bands, climate } = frozen[at];
-    assert.equal(bands.ice, 1, `frozen over under ${carbon} bar`);
+    assert.ok(wholly(bands.ice), `frozen over under ${carbon} bar`);
     const capped = bands.stores.some(
       (store) => store.gas === "carbon dioxide" && store.phase === "ice",
     );
     const capAir = 1.02 * vaporOf("carbon dioxide", bands.cold);
+    const overCap = (climate.gases[CARBON_DIOXIDE] ?? 0) * climate.air;
     assert.ok(
-      !capped || climate.air <= capAir,
-      `${carbon} bar: ${climate.air} Pa over a cap, 2 percent chosen for play over ${capAir}`,
+      !capped || overCap <= capAir,
+      `${carbon} bar: ${overCap} Pa over a cap, 2 percent chosen for play over ${capAir}`,
     );
     assert.ok(
-      at === 0 || climate.air >= frozen[at - 1].climate.air,
+      at === 0 || climate.air >= (1 - SETTLED) * frozen[at - 1].climate.air,
       `${carbon} bar: ${climate.air} Pa`,
     );
     assert.ok(open[at].bands.ice < 1, `open under ${carbon} bar: ${open[at].bands.ice}`);
@@ -297,7 +301,7 @@ test("a body keeps the branch its past held and leaves it only where that branch
   const lights = [0.3, 0.5, 0.7, 0.9, 1.1, 1.3];
   const held = lights.map((light) => marsAt(light, 1, true));
   const warm = lights.map((light) => marsAt(light, 1, false));
-  const iced = held.map((read) => read.bands.ice === 1);
+  const iced = held.map((read) => wholly(read.bands.ice));
   assert.equal(turnsOf(iced), 1);
   const turn = iced.indexOf(false);
   assert.ok(turn > 1, `${turn}`);
@@ -464,7 +468,7 @@ test("a frozen world warms as its star brightens and stays frozen whole short of
         reads[at].heat > reads[at - 1].heat && reads[at].heat < 255,
         `${label}: ${reads[at].heat}`,
       );
-      assert.equal(reads[at].bands?.ice, 1, label);
+      assert.ok(wholly(reads[at].bands?.ice), label);
     }
   }
 });

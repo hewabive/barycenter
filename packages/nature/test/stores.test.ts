@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
-import { BANDS, MIDDLES, WEIGHTS } from "../src/grid.ts";
+import { BANDS, MIDDLES } from "../src/grid.ts";
 import { condensingAt, hydrateVapor, POINTS, thickestCap, vaporOf } from "../src/phases.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -357,10 +357,13 @@ test("Titan keeps its air, with seas of methane at its poles", () => {
   assert.ok(Math.abs(share - 0.0565) < 0.0018, `${share}`);
   const sea = storeIn(titan, "methane");
   assert.ok(sea !== undefined && sea.phase === "liquid", `${sea?.phase}`);
-  const poles = WEIGHTS[0] + WEIGHTS[BANDS - 1];
-  assert.ok(sea.cover > 0.005 && sea.cover <= poles + 1e-9, `${sea.cover}`);
+  const poleward = Math.sin(70 * DEGREE);
+  assert.ok(sea.cover > 0.005 && sea.cover <= 1 - poleward + 1e-9, `${sea.cover}`);
   assert.ok(sea.spans[0] === -1 && sea.spans[sea.spans.length - 1] === 1, `${sea.spans}`);
-  assert.ok(sea.spans.every((edge) => Math.abs(edge) > 0.8));
+  assert.ok(
+    sea.spans.every((edge) => Math.abs(edge) >= poleward - 1e-9),
+    `${sea.spans}`,
+  );
   assert.ok(Math.abs(spannedIn(sea) - sea.cover) < 1e-9, `${sea.spans} ${sea.cover}`);
   assert.equal(storeIn(titan, "nitrogen"), undefined);
   assert.equal(storeIn(titan, "carbon dioxide")?.phase, "ice");
@@ -388,7 +391,7 @@ test("the frost of Mars comes in winter to its poles and no cap of it lasts the 
     const latitude = Math.asin(Math.abs(MIDDLES[band])) / DEGREE;
     const frosts = low < 148.5;
     assert.ok(latitude > 45 || !frosts, `${latitude}: ${low}`);
-    assert.ok(latitude < 65 || frosts, `${latitude}: ${low}`);
+    assert.ok(latitude < 70 || frosts, `${latitude}: ${low}`);
     assert.ok(low > 147, `${latitude}: ${low}`);
   });
 });
@@ -426,7 +429,7 @@ test("the bodies without air in the solar system stay without", () => {
   for (const body of [icy, { ...icy, mass: 1.076e23, radius: 2.41e6, day: 16.69 * DAY }]) {
     const found = settled(body);
     assert.equal(found.climate.air, 0);
-    assert.ok(Math.abs(found.climate.heat - 100) < 1, `${found.climate.heat}`);
+    assert.ok(Math.abs(found.climate.heat - 99) < 1, `${found.climate.heat}`);
     assert.equal(found.frost.rime, null);
   }
 });

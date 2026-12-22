@@ -44,6 +44,7 @@ const CARBON = GASES.indexOf("carbon dioxide");
 const ICE_THAWS = 273.15;
 const LEAST = 1e-9;
 export const LEAST_COVER = 1e-3;
+export const CAPPED = 0.1;
 
 function cageLeft({ stock, sunk, pull }: Volatiles): number {
   return Math.max(0, HYDRATE_HELD * stock[WATER] - (sunk ?? 0)) / pull;
@@ -143,9 +144,10 @@ export function filledOf(
   { column, most, phase, sinks }: Pick<Lying, "column" | "most" | "phase" | "sinks">,
 ): Filled {
   const shares = new Array<number>(groups.length * groups[0].length).fill(0);
-  const room = groups.map(
-    (group) => most * (group.reduce((sum, band) => sum + SIZES[band], 0) / group.length),
+  const sizes = groups.map(
+    (group) => group.reduce((sum, band) => sum + SIZES[band], 0) / group.length,
   );
+  const room = sizes.map((size) => most * size);
   let left = column * groups.length;
   const inner =
     phase === "ice" && most > 0 ? Math.min(1, Math.max(LEAST_COVER, left / room[0])) : 1;
@@ -154,7 +156,13 @@ export function filledOf(
       shares[band] = share;
     }
   };
-  const stays = phase === "liquid" && sinks > 0 ? 0 : room[0];
+  let reach = CAPPED * groups.length;
+  let capped = 0;
+  for (let at = 0; at < groups.length && reach > 0; at++) {
+    capped += room[at] * Math.min(1, reach / sizes[at]);
+    reach -= sizes[at];
+  }
+  const stays = phase === "liquid" && sinks > 0 ? 0 : capped;
   const under = Math.min(sinks, Math.max(0, left - stays) / groups.length);
   left -= under * groups.length;
   lay(groups[0], stays === 0 && left <= 0 ? 0 : inner);

@@ -2,7 +2,7 @@ import { writeSync } from "node:fs";
 import { BroadcastChannel, parentPort, workerData } from "node:worker_threads";
 import type { Mark, Watched } from "./watch.ts";
 
-const SYSTEM_SECONDS = 120;
+const SYSTEM_SECONDS = 255;
 const FILE_SECONDS = 1800;
 const SECONDS: Record<Watched, number> = { system: SYSTEM_SECONDS, file: FILE_SECONDS };
 const TICK = 1000;

@@ -1,5 +1,5 @@
 {
-  "head": "cb6cd50e79c714a2",
+  "head": "0a7b985b19beb335",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -16,9 +16,12 @@
     "bigShedCompanion": [[1, "Rimix", [1.7945701287360143]]],
     "bigRounded": [[28, "Arshais"], [29, "Olran"]],
     "bigMelting": [[57, "Nonoa", [0.6668422053231939]]],
-    "bigBoiled": [[90, "Kevem", [1.0340937896070976, 1.0416666666666667, 1.0421736375158428]]],
+    "bigBoiled": [
+      [43, "Rilir", [0.6420785804816223, 0.6492078580481623, 0.655703422053232]],
+      [90, "Kevem", [1.0340937896070976, 1.0416666666666667, 1.0421736375158428]]
+    ],
     "ovalDrawn": [[12, "Susham"]],
-    "rainedIce": [[2, "Sudois"], [76, "Tashaa"], [87, "Hanon"]],
+    "rainedIce": [[2, "Sudois"], [54, "Vishax"], [76, "Tashaa"]],
     "rainedSea": [[42, "Zemis"]],
     "steamGone": [[18, "Keshais"], [34, "Nolia"]],
     "steamBound": [
@@ -207,7 +210,7 @@
       [29, "Olnox"],
       [31, "Keshax"]
     ],
-    "thawedLate": [[413, "Riveth"]],
+    "thawedLate": [[1213, "Visham"]],
     "heldSteamSea": [[234, "Vinon"], [234, "Visham"], [371, "Sum"]],
     "frozenAtLeast": [[16, "Hasham"]],
     "carbonBooked": [[2, "Zenois"], [5, "Rituis"]]

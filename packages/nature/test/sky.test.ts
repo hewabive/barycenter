@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Zoned, zonedClimate } from "../src/bands.ts";
+import { WEIGHTS } from "../src/grid.ts";
 import { warmthOf, wrapped } from "../src/index.ts";
 import {
   climateOf,
@@ -84,7 +85,8 @@ const bandsOf = (asked: Asked): Zoned =>
 const close = (found: number, wanted: number, share: number, label: string) =>
   assert.ok(Math.abs(found / wanted - 1) <= share, `${label}: ${found} for ${wanted}`);
 
-const evenly = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const evenly = (values: number[]) =>
+  values.reduce((sum, value, band) => sum + value * WEIGHTS[band], 0);
 
 test("a black ground in the dark is as warm as the sky and its own heat hold it", () => {
   assert.equal(SKY_HEAT, 2.72548);

@@ -23,6 +23,7 @@ import { rockHeatAt } from "../src/interior.ts";
 import { heldOf, moleShareOf, partialOf } from "../src/physics.ts";
 import { ironOf } from "../src/solids.ts";
 import { withinOf } from "../src/stars.ts";
+import { CAPPED } from "../src/stores.ts";
 import { GASES, type Gas, type Vector } from "../src/types.ts";
 import { pairsCount, pairsEmpty } from "./pairs.ts";
 import { sightOf } from "./sight.ts";
@@ -142,6 +143,16 @@ function outside({ physics }: Seen): number {
 function layerOf(seen: Seen): number {
   const { mass, radius } = seen.physics;
   return (outside(seen) * mass) / (ICE_DENSITY * 4 * Math.PI * radius ** 2);
+}
+
+function capped({ physics }: Seen): boolean {
+  const stores = physics.bands?.stores ?? [];
+  const cap = stores.find((store) => store.gas === "carbon dioxide" && store.phase === "ice");
+  return (
+    cap !== undefined &&
+    cap.cover >= CAPPED * (1 - 1e-9) &&
+    stores.some((store) => store.phase === "clathrate")
+  );
 }
 
 function walked({ physics }: Seen): boolean {
@@ -370,6 +381,12 @@ export const BODY_ROWS: BodyRow[] = [
     of: "solid",
     says: "Solid bodies under more than 0.1 bar of carbon dioxide.",
     holds: (seen) => partOf(seen, "carbon dioxide") > 0.1 * BAR,
+  },
+  {
+    id: "capped",
+    of: "solid",
+    says: "Solid bodies whose cap of carbon dioxide covers the coldest tenth of them (`CAPPED`) over a cage of clathrate, so what it cannot hold there sinks.",
+    holds: capped,
   },
   {
     id: "thin",

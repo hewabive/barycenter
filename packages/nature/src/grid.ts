@@ -1,26 +1,32 @@
 import * as Real from "./real.ts";
 import type { Physics } from "./types.ts";
 
-export const BANDS = 18;
-export const MEAN_WIDTH = 2 / BANDS;
-export const PLACES = Float64Array.from({ length: BANDS + 1 }, (_, cut) => cut);
-export const SIZES = Float64Array.from(
-  { length: BANDS },
-  (_, band) => PLACES[band + 1] - PLACES[band],
-);
-
-export function placeAt(band: number, part: number): number {
-  return PLACES[band] + part * SIZES[band];
+function cutsOf(degrees: number): Float64Array {
+  const half = 90 / degrees;
+  const north = Array.from({ length: half + 1 }, (_, cut) =>
+    cut === half ? 1 : Real.sin((cut * degrees * Math.PI) / 180),
+  );
+  return Float64Array.from({ length: 2 * half + 1 }, (_, cut) =>
+    cut < half ? -north[half - cut] : north[cut - half],
+  );
 }
+
+const BAND_DEGREES = 5;
+export const CUTS = cutsOf(BAND_DEGREES);
+export const BANDS = CUTS.length - 1;
+export const MEAN_WIDTH = 2 / BANDS;
+export const WIDTHS = Float64Array.from(
+  { length: BANDS },
+  (_, band) => CUTS[band + 1] - CUTS[band],
+);
+export const SIZES = Float64Array.from(WIDTHS, (width) => width / MEAN_WIDTH);
 
 export function sampleAt(band: number, part: number): number {
-  return -1 + placeAt(band, part) * MEAN_WIDTH;
+  return CUTS[band] + part * WIDTHS[band];
 }
 
-export const CUTS = Float64Array.from(PLACES, (place) => -1 + place * MEAN_WIDTH);
 export const MIDDLES = Float64Array.from({ length: BANDS }, (_, band) => sampleAt(band, 0.5));
-export const WIDTHS = Float64Array.from(SIZES, (size) => size * MEAN_WIDTH);
-export const WEIGHTS = Float64Array.from(SIZES, (size) => size / BANDS);
+export const WEIGHTS = Float64Array.from(WIDTHS, (width) => width / 2);
 export const STEPS = Float64Array.from(
   { length: BANDS + 1 },
   (_, face) => (WIDTHS[Math.max(0, face - 1)] + WIDTHS[Math.min(BANDS - 1, face)]) / 2,
@@ -32,13 +38,12 @@ export function faceAt(values: ArrayLike<number>, face: number): number {
 }
 
 export function lineAt(values: ArrayLike<number>, line: number): number {
-  const place = (line + 1) / MEAN_WIDTH;
   let band = 0;
-  while (band < BANDS - 2 && placeAt(band + 1, 0.5) <= place) {
+  while (band < BANDS - 2 && MIDDLES[band + 1] <= line) {
     band++;
   }
-  const from = placeAt(band, 0.5);
-  const part = (place - from) / (placeAt(band + 1, 0.5) - from);
+  const from = MIDDLES[band];
+  const part = (line - from) / (MIDDLES[band + 1] - from);
   return values[band] + part * (values[band + 1] - values[band]);
 }
 
@@ -79,13 +84,8 @@ export function profileAt(physics: Physics, line: number): Profile {
 }
 
 export const ROW_DEGREES = 0.5;
-export const ROWS = 180 / ROW_DEGREES;
-const NORTH_CUTS = Array.from({ length: ROWS / 2 + 1 }, (_, cut) =>
-  cut === ROWS / 2 ? 1 : Real.sin((cut * ROW_DEGREES * Math.PI) / 180),
-);
-export const ROW_CUTS = Float64Array.from({ length: ROWS + 1 }, (_, cut) =>
-  cut < ROWS / 2 ? -NORTH_CUTS[ROWS / 2 - cut] : NORTH_CUTS[cut - ROWS / 2],
-);
+export const ROW_CUTS = cutsOf(ROW_DEGREES);
+export const ROWS = ROW_CUTS.length - 1;
 export const ROW_WEIGHTS = Float64Array.from(
   { length: ROWS },
   (_, row) => (ROW_CUTS[row + 1] - ROW_CUTS[row]) / 2,
@@ -135,7 +135,10 @@ export const ROW_LINKS = linksOf(ROW_CUTS, CUTS);
 
 if (
   BANDS % 2 !== 0 ||
-  SIZES.some((size, band) => !(size > 0) || size !== SIZES[BANDS - 1 - band])
+  SIZES.some((size, band) => !(size > 0) || size !== SIZES[BANDS - 1 - band]) ||
+  ROW_LINKS.some((parts) => parts.length !== ROWS / BANDS)
 ) {
-  throw new RangeError("The bands must be even in count, ordered and mirrored about the equator.");
+  throw new RangeError(
+    "The bands must be even in count, ordered, mirrored about the equator and gather whole rows.",
+  );
 }

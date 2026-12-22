@@ -466,3 +466,33 @@ test("a body that keeps no past of its own is warmed at a time as it was then", 
     },
   );
 });
+
+const ALTERNATING: Record<number, string> = {
+  2: "Hais of seed 17, held under 518 W/m2 at the edge of freezing over, turns between frozen over and open at 11 steps of its past at detail 2, each the step after the turn before, from 322 to 379 million years: issue #530, air-escape.md",
+  4: "Hais of seed 17, held under 518 W/m2 at the edge of freezing over, turns between frozen over and open at 13 steps of its past at detail 4, each the step after the turn before, from 322 to 380 million years: issue #530, air-escape.md",
+};
+
+test("a held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {
+  for (const [detail, todo] of Object.entries(ALTERNATING)) {
+    const { bodies } = sketched(17, { star: null, detail: Number(detail) });
+    const past = bodies.find(({ name }) => name === "Hais")?.physics.vent?.past ?? [];
+    assert.ok(
+      past.at(-1)?.facing === true &&
+        past.some((state) => state.sea) &&
+        past.some((state) => !state.sea && state.ice === 1),
+      `seed 17, Hais at detail ${detail} is held, and both opens and freezes over in its past`,
+    );
+    await t.test(`seed 17, Hais at detail ${detail}`, { todo }, () => {
+      const turning = past
+        .filter(
+          (state, at) =>
+            at > 0 &&
+            at + 1 < past.length &&
+            state.sea !== past[at - 1].sea &&
+            state.sea !== past[at + 1].sea,
+        )
+        .map((state) => state.since / GIGAYEAR);
+      assert.deepEqual(turning, []);
+    });
+  }
+});
