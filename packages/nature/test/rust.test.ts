@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED } from "../solar/card.ts";
-import { EARTH_OXYGEN, THICK_AIR } from "../src/physics.ts";
+import { EARTH_OXYGEN, gravityOf } from "../src/physics.ts";
 import { remadeBody, SOLAR_NOW } from "../src/remade.ts";
-import { COAT_OXYGEN, rustedUnder, rustOf } from "../src/rust.ts";
+import { COAT_OXYGEN, leftOxygen, rustedUnder, rustOf } from "../src/rust.ts";
 import { type Named, RUNS } from "../src/solar.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 
@@ -30,13 +30,6 @@ const GRAY = new Map([
       why: "light takes the gas its rock gives after that light has sunk under the start of the flow, in the same step, so this Mars ends bare: issue #548, air-escape.md",
     },
   ],
-  [
-    "R2 at detail 4",
-    {
-      met: (air: number) => air >= THICK_AIR,
-      why: "no hydrogen leaks from its air of over 10 mbar, so the dust of this Mars stays gray: issue #545, moist-leak.md",
-    },
-  ],
 ]);
 
 test("Mars is rusted in every run and at every detail", async (t) => {
@@ -57,6 +50,38 @@ test("Mars is rusted in every run and at every detail", async (t) => {
 test("the Moon, Mercury and Io hold no air and no rust", () => {
   for (const name of ["Moon", "Mercury", "Io"] as const) {
     assert.equal(rustOf(bodyOf(name)), 0, name);
+  }
+});
+
+test("the air of Mars loses the hydrogen measured, and as much on both sides of 10 mbar", () => {
+  const mars = bodyOf("Mars");
+  const pull = gravityOf(mars.mass, mars.radius);
+  const face = 4 * Math.PI * mars.radius ** 2;
+  const last = mars.vent?.past.at(-1);
+  assert.ok(last !== undefined);
+  const measured = airOf({ "carbon dioxide": 0.95, nitrogen: 0.0497, water: 0.0003 });
+  const hydrogen = (change: Partial<Surface>) =>
+    4 *
+    6.02214e23 *
+    face *
+    leftOxygen({ ...last, air: 636, heat: 210, gases: measured, ...change }, pull);
+  const now = hydrogen({});
+  assert.ok(now > 1e26 && now < 11e26, `${now}`);
+  for (const air of [101, 999, 1001, 4999]) {
+    assert.equal(hydrogen({ air, heat: 212 }), now, `${air} Pa`);
+  }
+  const outside: Partial<Surface>[] = [
+    { air: 5001, heat: 212 },
+    { air: 99 },
+    { heat: 194 },
+    { air: 1300, heat: 196 },
+    { heat: 241 },
+    { gases: airOf({ "carbon dioxide": 0.4, nitrogen: 0.5997, water: 0.0003 }) },
+    { gases: airOf({ "carbon dioxide": 1 }) },
+  ];
+  for (const change of outside) {
+    const left = hydrogen(change);
+    assert.ok(left < 0.05 * now, `${JSON.stringify(change)}: ${left}`);
   }
 });
 

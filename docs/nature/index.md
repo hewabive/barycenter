@@ -34,7 +34,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [forming-checks](forming-checks.md): many cores in one disk against observed giants and NGPPS, the forming sheets
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each
 - [encounters-sun](encounters-sun.md): the encounters over the Sun disks of the sheet: chains kept whole, the stretch of giants, planets thrown out
-- [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and as many as its counts give by period and size; the tags of the layer on the forming sheets and the radii of small planets: the valley, the desert and the spread about the mass
+- [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and in number by period and size; the tags of the layer on the forming sheets and the radii of small planets: the valley, the desert and the spread about the mass
 - [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as its survey measured: M sin i along the census's line of sight, Kepler's finds, the halves of each work and Bayes from three parts
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
@@ -65,7 +65,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md), [of melt](evidence/carbon-melt.md)
 - [weathering](weathering.md): land and sea floor, where none weathers; evidence with carbon
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
-- [air-escape](air-escape.md): loss under hard light, wind and atoms made hot by light; [evidence](evidence/air-escape.md)
+- [air-escape](air-escape.md): loss by light, wind and hot atoms; [evidence](evidence/air-escape.md), [share of light](evidence/air-escape-share.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)
 - [serpentine](serpentine.md): the hydrogen of rock the sea serpentinizes; evidence with oxygen
 - [sulfur](sulfur.md): the sulfur of melt, pyrite and sulfate; evidence with oxygen
@@ -78,7 +78,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [steam-ground](steam-ground.md): ground under steam, its checks
 - [deep-water](deep-water.md): heat from below through steam, the heat of deep water
 - [steam-air](steam-air.md): thick air as drawn, how high it stands, its adiabat
-- [moist-leak](moist-leak.md): water lost past the cold trap
+- [moist-leak](moist-leak.md): water lost past the cold trap or as H2
 - [warmth](warmth.md): pressure, balance, heat of the body and the sky, hot ground that shines out; [evidence](evidence/warmth.md)
 - [albedo](albedo.md): light sent back, scattering, cloud of acid, light oxygen takes, rust; [evidence](evidence/albedo.md)
 - [greenhouse](greenhouse.md): what each gas holds, and its checks; [evidence](evidence/greenhouse.md)

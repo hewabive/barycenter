@@ -2,7 +2,7 @@
 
 Owns: the heavy air of a solid body formed inside the frost line, all of it but water, hydrogen and helium, lost as the hard light of its stars heats the top of it, their wind wears it and their ionizing light makes atoms hot; how that light is shared with the hydrogen.
 Not here: gas a wind of its own takes at once `grip.md` G9; hydrogen and what it drags `water-loss.md` W3, W4; the leak past the cold trap `moist-leak.md`; hard light and wind of a star `star-field.md`; oxygen taken by rock `oxygen.md`, `sinks.md`; nitrogen and carbon given off `nitrogen.md`, `carbon.md`; what lies on the ground `frost.md`; bodies from beyond the frost line `gases.md` G10.
-Comparisons, E1 to E7: `evidence/air-escape.md`. Counts: `../generated/census.md`, `dioxide-0.1`, `thin`, `barren`.
+Comparisons, E1 to E7: `evidence/air-escape.md`; of the share of light `evidence/air-escape-share.md`. Counts: `../generated/census.md`, `dioxide-0.1`, `thin`, `barren`.
 Code: `packages/nature/src/physics.ts` (`fledBetween`, `shoreOf`, `cooledOf`, `fledApart`, `wornBetween`, `recombinedBetween`), `glare.ts` (`windOf`, `ionizingOf`), `water.ts` (`spareOf`), `shaped.ts` (`fleeOf`).
 Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`; gate `measured`, `solar`, `venus` (`rows.ts`).
 
@@ -12,7 +12,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 - At each step of its past from when its disk is gone and its last magma ocean has frozen (`water.md` W6), before which its magma holds most of its gas (chosen for play), the hard light over the flux of A2 lifts 0.1πR³/(GM) kilograms for each joule on a square meter: the tenth (`XUV_SHARE`; origin `water.md` W3 and `composition.md`) of its energy set against the depth of the pull, the rate set by energy of Zahnle and Catling (2017, equation 28).
 - Light up to that flux lifts nothing: the rate set by energy holds for the heat left over what air radiates and carries down (Johnson and others 2013), as runs for a Mars and for ten Earths show (E1). That it sheds as much under any light is chosen for play.
-- So the loss is nine tenths of the rate set by energy at ten times the start and never passes it. Under the start wind and hot atoms (A5, A6) still take air.
+- So the loss is nine tenths of the rate set by energy at ten times the start. Under the start wind and hot atoms (A5, A6) still take air.
 
 ### A2 Flux at which air flows away (`shoreOf`)
 
