@@ -18,6 +18,20 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+#topbar .darkroom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#topbar .darkroom[hidden] {
+  display: none;
+}
+
+#topbar .lacking {
+  color: var(--muted);
+}
+
 #topbar .fps {
   margin-left: auto;
   min-width: 60px;
