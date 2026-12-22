@@ -365,6 +365,82 @@ test("a young star is wide and cool and settles on the main sequence", () => {
   assert.ok(starDawn(0.1 * SUN_MASS) > 0.9 * GIGAYEAR && starDawn(0.1 * SUN_MASS) < 1.1 * GIGAYEAR);
 });
 
+const FAINT = [
+  [0.07, 2.1834, -1.46, 0.737, 2903],
+  [0.07, 140.94, -2.998, 0.143, 2723],
+  [0.07, 2206.5, -4.207, 0.09, 1706],
+  [0.07, 6928, -4.297, 0.09, 1626],
+  [0.075, 13.847, -2.137, 0.324, 2966],
+  [0.075, 566.75, -3.479, 0.105, 2403],
+  [0.075, 2207.8, -3.846, 0.093, 2074],
+  [0.075, 6929.3, -3.889, 0.091, 2036],
+  [0.08, 2.2099, -1.356, 0.818, 2925],
+  [0.08, 14.092, -2.103, 0.332, 2986],
+  [0.08, 138.95, -2.88, 0.151, 2830],
+  [0.08, 558.46, -3.373, 0.109, 2512],
+  [0.08, 7092.6, -3.576, 0.099, 2344],
+  [0.09, 139.89, -2.789, 0.159, 2907],
+  [0.09, 555.13, -3.194, 0.117, 2685],
+  [0.09, 7078.8, -3.253, 0.113, 2645],
+  [0.1, 2.1836, -1.29, 0.853, 2976],
+  [0.1, 554.08, -3.04, 0.126, 2822],
+  [0.1, 6924.3, -3.061, 0.124, 2811],
+  [0.11, 13.925, -1.919, 0.385, 3084],
+  [0.11, 141.19, -2.645, 0.175, 3014],
+  [0.11, 2186.5, -2.925, 0.135, 2915],
+];
+const SETTLED_RED = [
+  [0.13, 575.48, -2.726, 0.156, 3045],
+  [0.13, 7071.5, -2.726, 0.156, 3047],
+  [0.15, 6928.7, -2.579, 0.175, 3132],
+  [0.2, 7078.6, -2.313, 0.219, 3263],
+];
+
+test("the faintest stars, the heaviest brown dwarfs and settled red dwarfs keep to the tracks of Baraffe and others (2015)", () => {
+  const still = { next: () => 0.5 };
+  for (const [rows, bright, wide, warm] of [
+    [FAINT, 1.02, 1.01, 1.01],
+    [SETTLED_RED, 1.3, 1.1, 1.07],
+  ] as const) {
+    for (const [suns, myr, light, radius, heat] of rows) {
+      const star = kindled(suns * SUN_MASS, myr * 1e6 * YEAR, still);
+      const near = (value: number, wanted: number, off: number) =>
+        assert.ok(
+          Math.abs(Math.log(value / wanted)) < Math.log(off),
+          `${suns} Suns at ${myr} million years: ${value}, ${wanted}`,
+        );
+      near(star.glow / SUN_GLOW, 10 ** light, bright);
+      near(star.radius / SUN_RADIUS, radius, wide);
+      near(star.heat, heat, warm);
+    }
+  }
+});
+
+test("TRAPPIST-1 shines as it is measured to", () => {
+  const star = lifeOf(0.0898 * SUN_MASS, 7.6 * GIGAYEAR);
+  const light = star.glow / SUN_GLOW;
+  assert.ok(
+    Math.abs(light - 5.24e-4) < 0.34e-4,
+    `${light}, as Lincowski and others (2018) give it`,
+  );
+  assert.ok(Math.abs(star.radius / SUN_RADIUS / 0.1192 - 1) < 0.1, `${star.radius / SUN_RADIUS}`);
+});
+
+test("light, width and heat have no step from brown dwarfs to stars and where the tracks end", () => {
+  const still = { next: () => 0.5 };
+  for (const suns of [0.06, 0.07, 0.075, 0.11, 0.13]) {
+    for (const myr of [0.05, 1, 3, 10, 100, 300, 1000, 5000, 12000]) {
+      const [under, over] = [1 - 1e-6, 1 + 1e-6].map((side) =>
+        kindled(suns * side * SUN_MASS, myr * 1e6 * YEAR, still),
+      );
+      for (const what of ["glow", "radius", "heat"] as const) {
+        const step = Math.abs(over[what] / under[what] - 1);
+        assert.ok(step < 1e-3, `${what} at ${suns} Suns and ${myr} million years: ${step}`);
+      }
+    }
+  }
+});
+
 const KUNITOMO = [
   [1.5, 0.1, 3.744, 6.725, 4812],
   [1.5, 1, 2.529, 3.16, 4844],

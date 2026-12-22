@@ -22,18 +22,18 @@ Days at a quarter of a Sun, against the 95, 50 and 5 percent of clusters (Johnst
 | 651           | 22.7, 1.6 and 0.30 | 8.8, 2.5, 0.21  |
 
 - At the age of Praesepe the middle star turns in 1.4 and 4.6 days at 0.2 and 0.3 Suns, where Pass and others (2022, read off their Figure 5) find about 0.7 and 2.
-- Full X-rays of the middle star end at 5.0, 3.0, 1.8, 1.2 and 0.9 billion years at 0.1, 0.15, 0.2, 0.25 and 0.3 Suns, where Pass and others (2024, their equation 2) give 4.4, 3.6, 2.8, 2.1 and 1.3. A full torque 0.65 times as strong would give 8.6, 5.1, 2.9, 2.1 and 1.5 and turn the middle star of a quarter of a Sun at 551 million years in a fifth of its day.
-- With ages spread evenly over eight billion years, 31 in a hundred of 0.1 to 0.25 Suns turn in under 10 days, 36 in 10 to 70 and 33 slower. Newton and others (2016, their table 5) find 74, 11 and 28 stars there, fewer of the slow ones being seen to turn.
+- Full X-rays of the middle star end at 5.6, 3.0, 1.8, 1.2 and 0.9 billion years at 0.1, 0.15, 0.2, 0.25 and 0.3 Suns, where Pass and others (2024, their equation 2) give 4.4, 3.6, 2.8, 2.1 and 1.3. A full torque 0.65 times as strong would give 9.1, 5.1, 2.9, 2.1 and 1.5 and turn the middle star of a quarter of a Sun at 551 million years in a fifth of its day.
+- With ages spread evenly over eight billion years, 34 in a hundred of 0.1 to 0.25 Suns turn in under 10 days, 35 in 10 to 70 and 32 slower. Newton and others (2016, their table 5) find 74, 11 and 28 stars there, fewer of the slow ones being seen to turn.
 - Medina and others (2022, read from the abstract and in part) find a mean age of 2.0 billion years for those of 0.1 to 0.3 Suns that turn in under 10 days, 5.6 for those of 10 to 90 and 12.9 for those slower.
 
 Three old stars, day and X-rays over all their light in powers of ten.
 
-| Star             | Suns  | Billion years | Measured               | Slow     | Middle   | Fast      |
-| ---------------- | ----- | ------------- | ---------------------- | -------- | -------- | --------- |
-| Proxima          | 0.123 | 4.8 ± 1       | 83 days, −3.8          | 61, −4.4 | 41, −3.9 | 5.7, −3.1 |
-| TRAPPIST-1       | 0.09  | 7.6 ± 2.2     | 3.3 days, −3.7 to −3.4 | 93, −4.8 | 75, −4.5 | 59, −4.2  |
-| the same, at 5.4 |       |               |                        | 67, −4.4 | 38, −3.7 | 9.2, −3.1 |
-| Teegarden's Star | 0.09  | about 10      | 100 days               | 112      | 98       | 87        |
+| Star             | Suns  | Billion years | Measured               | Slow     | Middle    | Fast      |
+| ---------------- | ----- | ------------- | ---------------------- | -------- | --------- | --------- |
+| Proxima          | 0.123 | 4.8 ± 1       | 83 days, −3.8          | 61, −4.4 | 41, −3.9  | 6.1, −3.1 |
+| TRAPPIST-1       | 0.09  | 7.6 ± 2.2     | 3.3 days, −3.7 to −3.4 | 73, −4.5 | 50, −4.0  | 32, −3.5  |
+| the same, at 5.4 |       |               |                        | 42, −3.9 | 8.1, −3.1 | 3.4, −3.1 |
+| Teegarden's Star | 0.09  | about 10      | 100 days               | 93       | 77        | 68        |
 
 - Proxima is as Ribas and others (2016) give it. The other two are as Pass and others (2025, their section 2.2) give them, with the X-rays of TRAPPIST-1 from Bolmont and others (2017). The mass of Teegarden's Star is taken as that of TRAPPIST-1 (unchecked), at 9.8 billion years.
 - Pass and others (2025) name a likely cause for TRAPPIST-1: the air of so cool a star is too neutral for the field to hold it well, so its wind brakes it less. It is not made here, as no work held gives its size.
@@ -51,9 +51,9 @@ Days of those of 21 to 75 Jupiters, each mass and each luck alike (computed here
 
 | Million years      | Fastest tenth | Middle | Slowest tenth |
 | ------------------ | ------------- | ------ | ------------- |
-| 4                  | 0.22          | 0.64   | 3.3           |
+| 4                  | 0.22          | 0.68   | 3.6           |
 | σ Orionis, 29      | 0.24          | 0.79   | 2.8           |
-| 8                  | 0.15          | 0.40   | 2.1           |
+| 8                  | 0.15          | 0.41   | 2.1           |
 | Upper Scorpius, 16 | 0.37          | 1.1    | 1.8           |
 
 - Those of Upper Scorpius turn slower than the younger ones of σ Orionis. The authors lay no weight on it, as the shortest days may be missing there, and take its age as 5 to 12 million years.

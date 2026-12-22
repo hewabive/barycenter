@@ -11,6 +11,45 @@ export function smooth(from: number, to: number, value: number): number {
   return share * share * (3 - 2 * share);
 }
 
+function slopeAt(nodes: number[], values: number[], at: number): number {
+  const step = (index: number) =>
+    (values[index + 1] - values[index]) / (nodes[index + 1] - nodes[index]);
+  if (at === 0 || at === nodes.length - 1) {
+    return step(Math.min(at, nodes.length - 2));
+  }
+  const [before, after] = [step(at - 1), step(at)];
+  if (before * after <= 0) {
+    return 0;
+  }
+  const [near, far] = [nodes[at] - nodes[at - 1], nodes[at + 1] - nodes[at]];
+  const [first, second] = [2 * far + near, far + 2 * near];
+  return (first + second) / (first / before + second / after);
+}
+
+export function curvedAlong(nodes: number[], values: number[], at: number): number {
+  const last = nodes.length - 1;
+  if (at <= nodes[0]) {
+    return values[0] + slopeAt(nodes, values, 0) * (at - nodes[0]);
+  }
+  if (at >= nodes[last]) {
+    return values[last] + slopeAt(nodes, values, last) * (at - nodes[last]);
+  }
+  const index = nodes.findLastIndex((node) => node <= at);
+  const wide = nodes[index + 1] - nodes[index];
+  const share = (at - nodes[index]) / wide;
+  const [from, to] = [
+    slopeAt(nodes, values, index) * wide,
+    slopeAt(nodes, values, index + 1) * wide,
+  ];
+  const [square, cube] = [Real.pow(share, 2), Real.pow(share, 3)];
+  return (
+    values[index] * (2 * cube - 3 * square + 1) +
+    from * (cube - 2 * square + share) +
+    values[index + 1] * (3 * square - 2 * cube) +
+    to * (cube - square)
+  );
+}
+
 export function firstOf(
   points: number[],
   holds: (at: number) => boolean,

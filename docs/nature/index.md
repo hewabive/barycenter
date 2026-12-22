@@ -5,7 +5,8 @@ A number "computed here" is written by hand from a run that no command repeats. 
 
 - [system](system.md): how a seed makes a system, the stub, laid once and read at an age
 - [star-life](star-life.md): mass, age, the main sequence and before it
-- [star-end](star-end.md): the stages after the main sequence, remnants, the spin of giants and white dwarfs, what the life of a star leaves out
+- [faint-stars](faint-stars.md): stars under 0.13 Suns
+- [star-end](star-end.md): the stages after the main sequence, remnants, the spin of giants and white dwarfs, what is left out
 - [star-shares](star-shares.md): names of stars, the shares of stages met
 - [star-inside](star-inside.md): tracks of cores, shells and inertia
 - [star-day](star-day.md): its day, by age, heat and planets taken; [evidence](evidence/star-day.md)
@@ -113,4 +114,4 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [solar-system](solar-system.md): the Solar System made again from 60 million years by lone bodies, what each is given and its scores; [evidence](evidence/solar-system.md)
 - [solar-runs](solar-runs.md): the runs that spread the Solar System over what is not known of it
 - [birth-cloud](birth-cloud.md): cloud, metals, cluster, solids; its solids and thorium make bodies, the rest not yet used
-- [star-metals](star-metals.md): a star shifted for the metals of its cloud by the tracks of stellar models
+- [star-metals](star-metals.md): a star shifted for the metals of its cloud

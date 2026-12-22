@@ -15,6 +15,7 @@ import {
 } from "./physics.ts";
 import * as Real from "./real.ts";
 import { METAL_SHIFTS } from "./shifts.ts";
+import { curvedAlong } from "./spans.ts";
 import { goneOf, mainKnots } from "./stars.ts";
 
 export interface MetalStar {
@@ -69,42 +70,6 @@ const CREST_TURNS = 60;
 const CREST_NUDGE = 1e-9;
 const GOLDEN = (Math.sqrt(5) - 1) / 2;
 
-function slopeAt(values: number[], at: number): number {
-  const step = (index: number) =>
-    (values[index + 1] - values[index]) / (METALS[index + 1] - METALS[index]);
-  if (at === 0 || at === METALS.length - 1) {
-    return step(Math.min(at, METALS.length - 2));
-  }
-  const [before, after] = [step(at - 1), step(at)];
-  if (before * after <= 0) {
-    return 0;
-  }
-  const [near, far] = [METALS[at] - METALS[at - 1], METALS[at + 1] - METALS[at]];
-  const [first, second] = [2 * far + near, far + 2 * near];
-  return (first + second) / (first / before + second / after);
-}
-
-function alongMetals(values: number[], metals: number): number {
-  const last = METALS.length - 1;
-  if (metals <= METALS[0]) {
-    return values[0] + slopeAt(values, 0) * (metals - METALS[0]);
-  }
-  if (metals >= METALS[last]) {
-    return values[last] + slopeAt(values, last) * (metals - METALS[last]);
-  }
-  const index = METALS.findLastIndex((node) => node <= metals);
-  const wide = METALS[index + 1] - METALS[index];
-  const share = (metals - METALS[index]) / wide;
-  const [from, to] = [slopeAt(values, index) * wide, slopeAt(values, index + 1) * wide];
-  const [square, cube] = [Real.pow(share, 2), Real.pow(share, 3)];
-  return (
-    values[index] * (2 * cube - 3 * square + 1) +
-    from * (cube - 2 * square + share) +
-    values[index + 1] * (3 * square - 2 * cube) +
-    to * (cube - square)
-  );
-}
-
 function shiftsOf(suns: number, metals: number): Shifts {
   const found = stars.findIndex((star) => star.suns >= suns);
   const above = found < 0 ? stars.length - 1 : Math.max(1, found);
@@ -117,7 +82,7 @@ function shiftsOf(suns: number, metals: number): Shifts {
     unit * (at(low) + (at(high) - at(low)) * part);
   const rows = (
     name: "spans" | "marks" | "light" | "width",
-    at: (row: number[]) => number = (row) => alongMetals(row, metals),
+    at: (row: number[]) => number = (row) => curvedAlong(METALS, row, metals),
   ) => light[name].map((row, index) => read(row, heavy[name][index], fine[name], at));
   const staged = (flat: number[]) => {
     let from = 0;

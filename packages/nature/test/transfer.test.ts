@@ -120,13 +120,13 @@ const rocketSpanOf = (cost: number) =>
   ((PARKED_MASS * drive.exhaust) / drive.force) * (1 - Math.exp(-cost / drive.exhaust));
 
 const KICKED_NEAR: Record<string, string> = {
-  "seed 1: Havex, its moon Artuon and Arshax":
-    "the same push given at once passes Artuon 974 km off the height asked, where the check asks over 1000 km: the 1e6 m was read off Haraon of seed 46 with no source, to be replaced by a law: issue #437, verify.md",
+  "seed 1: Artuon, its moon Eldois and Havex":
+    "the same push given at once passes Eldois 858 km off the height asked, where the check asks over 1000 km: the 1e6 m was read off Haraon of seed 46 with no source, to be replaced by a law: issue #437, verify.md",
 };
 
 const WAY_LOST: Record<string, string> = {
-  "seed 1: Havex, its moon Artuon and Arshax":
-    "the way from Havex of seed 1 to Arshax ends unsettled, 1.42e11 m off at 1520 m/s, with no trouble given: issue #469, architecture.md",
+  "seed 1: Artuon, its moon Eldois and Havex":
+    "the way from Artuon of seed 1 to Havex ends unsettled, 2.43e12 m off at 1.11e7 m/s, with no trouble given: issue #469, architecture.md",
 };
 
 test("a way to a moon is found, and the engine flies the ship past it at the height asked: architecture.md", async (t) => {

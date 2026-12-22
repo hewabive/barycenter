@@ -696,12 +696,12 @@ const COLUMN_TAKES = 0.15;
 const BOILED_LATE: Record<string, string> = {
   "seed 42, Arsham":
     "Arsham of seed 42 round a star of 2.5 Suns, boiled by a companion that swells, is steam from 6.119138 to 6.174905 billion years in its past read at 12, while read at 6.177123, where that past has it frozen at 261 K, it is steam at 295 K still; the test also asks an ice world before and after, which this body, with ice over a hundredth of it, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
-  "seed 43, Rilir":
-    "Rilir of seed 43 round a star of 2.5 Suns is steam from 0.642079 to 0.649208 billion years in its past read at 12, while read at 0.641437 it is steam at 704 K already and read at 0.649208 a desert world at 302 K where its past keeps steam at 714 K: its past dates its boiling after its reads and keeps its steam past them; the test also asks an ice world before and after, which this body, a desert near 300 K with a trace of ice, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
   "seed 90, Ellis":
     "Ellis of seed 90, a moon of a planet whose sun has a companion of 2.5 Suns, is steam from 0.713054 to 0.719835 billion years in its past read at 12, while read at 0.712341 it is steam at 780 K already and read at 0.719835, where that companion ends, a desert world at 159 K where its past keeps steam at 1070 K; the test also asks an ice world before and after, which this body, a desert with ice over a hundredth of it, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
   "seed 90, Kevem":
     "Kevem of seed 90 round a star of 2.5 Suns is steam from 1.034474 to 1.041667 billion years in its past read at 12, while read at 1.033440 it is a sea world at 342 K, which its past ends at 1.034157, and read at 1.041667, where its star ends, a snowball at 88 K where its past keeps steam at 309 K: its past keeps its steam over the end of its star: issue #458, steam.md",
+  "seed 126, Armion":
+    "Armion of seed 126 round a star of 2.5 Suns is steam from 0.658967 to 0.667617 billion years in its past read at 12, while read at 0.667617, where its star ends, it is a snowball at 76 K where its past keeps steam at 1186 K: its past keeps its steam over the end of its star; the test also asks an ice world before, which this body, a frozen sea at 294 K then, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
 };
 
 test("an icy world its giant star boils keeps its deep water cold", async (t) => {

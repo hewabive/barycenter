@@ -58,4 +58,4 @@ What is past it, as the walk's day over the measured one:
   - At a quarter of a Sun the slow, middle and fast star turn in 0.43, 0.49 and 0.31 of the day measured at 551 million years, and the slow one in 0.39 of it at 651.
   - The middle star leaves its full X-rays up to 1.7 times earlier than Pass and others (2024) find, at 1.8 and not 2.8 billion years at 0.2 Suns.
   - At two billion years it turns in 28 to 43 days from 0.2 to 0.3 Suns, about half of what Lu and others show.
-  - Proxima turns 1.4 times slower than the slow star of its mass and age, with its X-rays inside the span. TRAPPIST-1 turns 18 times faster than the fast one.
+  - Proxima turns 1.4 times slower than the slow star of its mass and age, with its X-rays inside the span. TRAPPIST-1 turns ten times faster than the fast one.

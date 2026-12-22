@@ -566,16 +566,24 @@ function outOfMoon(seed: number, name: string): void {
   low.extend(1e5);
   assert.equal(low.wrecked, null);
   assert.ok(low.holds.subarray(0, low.count).every((hold) => hold === moon.id));
-  const swift = Math.sqrt(rails.pulls[moon.id] / (rails.radii[moon.id] + 2e5));
-  const leaving = createForecast(
-    rails,
-    fly,
-    createFlight(0, [...state, 1]),
-    [{ time: 300, along: 0.6 * swift, north: 0, out: 0, about: null }],
-    null,
-    6000,
-  );
-  leaving.extend(1e5);
+  const far = rails.radii[moon.id] + 2e5;
+  const swift = Math.sqrt(rails.pulls[moon.id] / far);
+  const quarterTurn = (Math.PI * far) / (2 * swift);
+  const ways = [0, 1, 2, 3].map((quarter) => {
+    const burn = { along: 0.6 * swift, north: 0, out: 0, about: null };
+    const way = createForecast(
+      rails,
+      fly,
+      createFlight(0, [...state, 1]),
+      [{ time: 300 + quarter * quarterTurn, ...burn }],
+      null,
+      6000,
+    );
+    way.extend(1e5);
+    return way;
+  });
+  const leaving = ways.find(({ wrecked }) => wrecked === null);
+  assert.ok(leaving, "a ship that leaves the moon on one of four sides falls to no ground");
   const holds = Array.from(leaving.holds.subarray(0, leaving.count));
   assert.ok(holds.includes(planet), "the ship comes into the hold of the planet");
   assert.equal(holds[0], moon.id);

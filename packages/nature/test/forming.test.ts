@@ -425,7 +425,7 @@ test("a body the encounters merge takes the water its parts gathered and the bir
 });
 
 test("a crossing in which every body falls gives the star the energy and angular momentum they leave", () => {
-  const { encounters } = moduledOf(49, hostOf(0.1, 1200)).after;
+  const { encounters } = moduledOf(49, hostOf(0.09, 1200)).after;
   assert.ok(encounters.some(({ after, fallen }) => after.mass === 0 && fallen.length > 1));
   assert.deepEqual(unheldIn(encounters), []);
 });

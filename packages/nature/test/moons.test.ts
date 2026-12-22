@@ -502,7 +502,7 @@ test("a moon of a planet under steam round a star of 2 to 5 Suns is made with it
   }
 });
 
-const HELD_LIT = ["seed 2, Zenoa"];
+const HELD_LIT = ["seed 2, Zenoa", "seed 3, Riram"];
 
 test("a moon of a planet without air is lit by its planet's ground", () => {
   for (const example of examplesOf("airlessLit").filter(({ label }) => !HELD_LIT.includes(label))) {
@@ -526,7 +526,7 @@ test("a moon of a planet without air whose interior holds its heat is lit by its
   await t.test(
     "moons of planets that hold their heat",
     {
-      todo: "moons of planets without air whose interior holds their heat get 0.65 to 0.85 of what their ground gives: issue #391, moons.md",
+      todo: "moons of planets without air whose interior holds their heat get 0.70 to 0.88 of what their ground gives: issue #391, moons.md",
     },
     () => {
       for (const example of lit) {

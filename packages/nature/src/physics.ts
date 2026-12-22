@@ -1,4 +1,5 @@
 import { letGoOf, startOf, walkedDay, walkedShare } from "./braking.ts";
+import { brownShare, FAINT_UNTIL, faintAt, faintShare } from "./faint.ts";
 import { vaporHeat, vaporSent, vaporSlope } from "./iceball.ts";
 import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { lifeIn, mainIn, settledIn, stagesIn } from "./metals.ts";
@@ -167,6 +168,7 @@ const SPIN_OLDEST = 1e11 * YEAR;
 const SPIN_ROUNDS = 48;
 const STAR_TURNING = 0.07;
 const COOLING_HEAT = 107;
+const CONTRACTING_HEAT = 2618;
 export const COOLING_AGE = 4.5 * GIGAYEAR;
 const COOLING_PACE = 0.3;
 const RAINY_PACE = 0.267;
@@ -508,7 +510,42 @@ export function smooth(from: number, to: number, value: number): number {
   return share * share * (3 - 2 * share);
 }
 
+type Lit = Pick<Life, "radius" | "glow">;
+
+function handed(from: number, to: number, share: number): number {
+  return share === 1 ? to : from * Real.pow(to / from, share);
+}
+
+function trackedAt(mass: number, age: number): Lit {
+  const { radius, glow } = faintAt(mass / SUN_MASS, Math.max(age, DAWN_LEAST) / YEAR);
+  return { radius: SUN_RADIUS * Real.pow(10, radius), glow: SUN_GLOW * Real.pow(10, glow) };
+}
+
+function faintOr(mass: number, age: number, fitted: Lit): Lit {
+  const share = faintShare(mass / SUN_MASS);
+  if (share === 0) {
+    return fitted;
+  }
+  const { radius, glow } = trackedAt(mass, age);
+  return {
+    radius: handed(fitted.radius, radius, share),
+    glow: handed(fitted.glow, glow, share),
+  };
+}
+
+function starLit(mass: number): Lit {
+  return faintOr(mass, SUN_AGE, { radius: fittedRadius(mass), glow: fittedGlow(mass) });
+}
+
 export function starGlow(mass: number): number {
+  return starLit(mass).glow;
+}
+
+export function starRadius(mass: number): number {
+  return starLit(mass).radius;
+}
+
+function fittedGlow(mass: number): number {
   const suns = mass / SUN_MASS;
   const heavy = Math.min(suns, BRIGHT_MASS);
   const fit = ([slope, base]: number[]) => slope * Real.log10(heavy) + base;
@@ -516,7 +553,7 @@ export function starGlow(mass: number): number {
   return SUN_GLOW * Real.pow(10, power) * Real.pow(suns / heavy, BRIGHT_POWER);
 }
 
-export function starRadius(mass: number): number {
+function fittedRadius(mass: number): number {
   const suns = mass / SUN_MASS;
   const [square, plain, rest] = DWARF_RADIUS;
   const fitted = (square * Real.pow(suns, 2) + plain * suns + rest) / (square + plain + rest);
@@ -527,7 +564,7 @@ export function starRadius(mass: number): number {
   const [curve, slope, base] = DWARF_HEAT;
   const log = Real.log10(suns);
   const heat = Real.pow(10, curve * Real.pow(log, 2) + slope * log + base);
-  const hot = Math.sqrt(starGlow(mass) / SUN_GLOW) * Real.pow(SUN_HEAT / heat, 2);
+  const hot = Math.sqrt(fittedGlow(mass) / SUN_GLOW) * Real.pow(SUN_HEAT / heat, 2);
   return SUN_RADIUS * Math.min(fitted, hot);
 }
 
@@ -590,6 +627,7 @@ export interface Settled {
   radius: number;
   glow: number;
   heat: number;
+  fitted: Lit;
   shape: Shape;
 }
 
@@ -609,8 +647,8 @@ export function settledOf(born: number): Settled {
     sunShare = (SUN_AGE - sunDawn) / (starSpan(SUN_MASS) - sunDawn);
   }
   const share = Math.min(sunShare, (SUN_AGE - dawn) / span);
-  const radius = starRadius(born);
-  const glow = starGlow(born);
+  const fitted = { radius: fittedRadius(born), glow: fittedGlow(born) };
+  const { radius, glow } = faintOr(born, SUN_AGE, fitted);
   const settled = {
     dawn,
     span,
@@ -619,6 +657,7 @@ export function settledOf(born: number): Settled {
     radius,
     glow,
     heat: starHeat(glow, radius),
+    fitted,
     shape: mainShape(born, share),
   };
   if (settleds.size >= SETTLED_KEPT) {
@@ -628,17 +667,40 @@ export function settledOf(born: number): Settled {
   return settled;
 }
 
-export function mainOf(
-  born: number,
-  age: number,
-): Pick<Life, "radius" | "glow" | "swell" | "peak"> {
-  const { dawn, span, radius, glow, shape } = settledOf(born);
+type Grown = Pick<Life, "radius" | "glow" | "swell" | "peak">;
+
+function fittedMain(born: number, age: number): Grown {
+  const { dawn, span, fitted, shape } = settledOf(born);
+  const { radius, glow } = fitted;
   const now = mainShape(born, (age - dawn) / span);
   return {
     radius: radius * Real.pow(10, now.radius - shape.radius),
     glow: glow * Real.pow(10, now.glow - shape.glow),
     swell: radius * Real.pow(10, now.widest - shape.radius),
     peak: glow * Real.pow(10, now.brightest - shape.glow),
+  };
+}
+
+export function mainOf(born: number, age: number): Grown {
+  const fitted = fittedMain(born, age);
+  const share = faintShare(born / SUN_MASS);
+  if (share === 0) {
+    return fitted;
+  }
+  const { dawn, span } = settledOf(born);
+  const last = FAINT_UNTIL * YEAR;
+  const [ended, now] = [Math.min(age, last), age].map((time) =>
+    mainShape(born, (time - dawn) / span),
+  );
+  const first = faintOr(born, dawn, fittedMain(born, dawn));
+  const own = faintOr(born, Math.max(age, dawn), fitted);
+  const radius = own.radius * Real.pow(10, share * (now.radius - ended.radius));
+  const glow = own.glow * Real.pow(10, share * (now.glow - ended.glow));
+  return {
+    radius,
+    glow,
+    swell: Math.max(first.radius, (radius * fitted.swell) / fitted.radius),
+    peak: Math.max(first.glow, (glow * fitted.peak) / fitted.glow),
   };
 }
 
@@ -908,12 +970,7 @@ export function lateStagesOf(born: number): LateStages {
   return { first, spans: [turn, climb, core, last], stages };
 }
 
-function dawningOf(
-  born: number,
-  age: number,
-  dawn: number,
-  first: Pick<Life, "radius" | "glow">,
-): Pick<Life, "radius" | "glow"> {
+function dawningOf(born: number, age: number, dawn: number, first: Lit): Lit {
   const suns = born / SUN_MASS;
   if (suns > DAWN_TRACKED) {
     const { radius, glow } = dawnShape(born, Math.max(0, age) / dawn);
@@ -938,8 +995,14 @@ export function lifeOf(born: number, age: number): Life {
   const dawn = starDawn(born);
   if (age < dawn) {
     const first = mainOf(born, dawn);
-    const now = dawningOf(born, age, dawn, first);
-    return { mass: born, ...now, swell: first.radius, peak: first.glow, spent: 0 };
+    const now = dawningOf(born, age, dawn, fittedMain(born, dawn));
+    return {
+      mass: born,
+      ...faintOr(born, age, now),
+      swell: first.radius,
+      peak: first.glow,
+      spent: 0,
+    };
   }
   if (age <= main) {
     return { mass: born, ...mainOf(born, age), spent: 0 };
@@ -1500,30 +1563,39 @@ export function formedLight(mass: number): number {
 export function formedAge(mass: number, radius: number, vigor: number, whole: number): number {
   const { heat, pace } = coolingOf(mass, vigor);
   const shone = Real.pow(formedLight(mass) / (4 * Math.PI * Real.pow(radius, 2) * RADIATION), 0.25);
-  const formed = COOLING_AGE * Real.pow(heat / Math.min(shone, hayashiHeat()), 1 / pace);
+  const formed = COOLING_AGE * Real.pow(heat / Math.min(shone, CONTRACTING_HEAT), 1 / pace);
   const [from, to] = DEUTERIUM_MASS.map(Real.log10);
   const burning = smooth(from, to, Real.log10(mass / JUPITER_MASS));
   return Real.pow(formed, 1 - burning) * Real.pow(whole, burning);
 }
 
+function shiningAt(mass: number, age: number): Lit {
+  return mass < STAR_LEAST ? trackedAt(mass, age) : lifeOf(mass, age);
+}
+
 export function innerHeat(mass: number, age: number, vigor: number): number {
   const { heat, pace } = coolingOf(mass, vigor);
   const cooling = heat * Real.pow(COOLING_AGE / age, pace);
-  const limit = hayashiHeat();
-  const burning = limit * Real.pow(mass / STAR_LEAST, BURNING_POWER);
-  return Math.min(limit, Real.pow(Real.pow(cooling, 4) + Real.pow(burning, 4), 0.25));
-}
-
-let hayashi = 0;
-
-function hayashiHeat(): number {
-  hayashi ||= starHeat(starGlow(STAR_LEAST), starRadius(STAR_LEAST));
-  return hayashi;
+  const burning = CONTRACTING_HEAT * Real.pow(mass / STAR_LEAST, BURNING_POWER);
+  const law = Math.min(
+    CONTRACTING_HEAT,
+    Real.pow(Real.pow(cooling, 4) + Real.pow(burning, 4), 0.25),
+  );
+  const share = brownShare(mass / SUN_MASS);
+  if (share === 0) {
+    return law;
+  }
+  const { radius, glow } = shiningAt(mass, age);
+  const tracked = starHeat(glow, radius);
+  return Real.pow((1 - share) * Real.pow(law, 4) + share * Real.pow(tracked, 4), 0.25);
 }
 
 export function youngRadius(mass: number, age: number): number {
-  const shining = 12 * Math.PI * RADIATION * Real.pow(hayashiHeat(), 4) * Math.max(age, DAWN_LEAST);
-  return Real.cbrt((CONVECTIVE_BINDING * GRAVITY * Real.pow(mass, 2)) / shining);
+  const shining =
+    12 * Math.PI * RADIATION * Real.pow(CONTRACTING_HEAT, 4) * Math.max(age, DAWN_LEAST);
+  const law = Real.cbrt((CONVECTIVE_BINDING * GRAVITY * Real.pow(mass, 2)) / shining);
+  const share = brownShare(mass / SUN_MASS);
+  return share === 0 ? law : handed(law, shiningAt(mass, age).radius, share);
 }
 
 export function frostOf(glow: number): number {

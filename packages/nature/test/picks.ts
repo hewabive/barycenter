@@ -405,7 +405,12 @@ function meltOf(body: Body): number | null {
 function boiledOf(body: Body): number[] | null {
   const past = pastOf(body);
   const boiled = past.findIndex(
-    (step, at) => at > 0 && steamy(step) && past[at - 1].ice > 0 && !past[at - 1].sea,
+    (step, at) =>
+      at > 0 &&
+      steamy(step) &&
+      past[at - 1].ice > 0 &&
+      !past[at - 1].sea &&
+      step.water <= past[at - 1].water,
   );
   const ended = past.findIndex((step, at) => at > boiled && !steamy(step));
   const frozen = past[ended];
