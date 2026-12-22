@@ -467,7 +467,7 @@ function decidedBy(found: boolean, by: number, was: boolean | undefined): boolea
   return was !== undefined && Math.abs(by) < MARGIN ? was : found;
 }
 
-function swungBands(reading: Reading, { least, most }: Ends): Swung {
+function swungBands(reading: Reading, now: Bands, { least, most }: Ends): Swung {
   const high = atEnd(reading, most, reading.frost);
   const low = atEnd(reading, least, high.frost);
   const [strong, weak] = [high.bands, low.bands];
@@ -484,10 +484,10 @@ function swungBands(reading: Reading, { least, most }: Ends): Swung {
       wet: Math.max(weak.wet, strong.wet),
       flooded: melted ? strong.flooded : weak.flooded,
       ice: Math.min(weak.ice, strong.ice),
-      cold: Math.min(weak.cold, strong.cold),
-      warm: Math.max(weak.warm, strong.warm),
-      low: Math.min(weak.low, strong.low),
-      high: Math.max(weak.high, strong.high),
+      cold: Math.min(weak.cold, strong.cold, now.cold),
+      warm: Math.max(weak.warm, strong.warm, now.warm),
+      low: Math.min(weak.low, strong.low, now.low),
+      high: Math.max(weak.high, strong.high, now.high),
       edges: melted ? strong.edges : weak.edges,
       snow: melted ? strong.snow : weak.snow,
       salt: weak.salt,
@@ -1587,7 +1587,11 @@ export function shaped(
       const swung =
         ends === null
           ? found.zoned
-          : swungBands({ given: found.given, place, frost: found.zoned.frost }, ends);
+          : swungBands(
+              { given: found.given, place, frost: found.zoned.frost },
+              found.zoned.bands,
+              ends,
+            );
       return { ...found, swung, trap: from };
     };
     const thawed = ({ read }: Tried<Trap, Solved>) =>
