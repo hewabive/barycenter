@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` e01fa4a52520de85 and `packages/nature/gate/rows.ts` 8a48517c4b15296e, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` e1c7b64abd1c4472 and `packages/nature/gate/rows.ts` 8a48517c4b15296e, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -100,7 +100,7 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 | Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.0201 | 0.614 | 0.0404 | 0 | heat 259.2 to 316.8 K (Lécuyer and others 2000, 288 K, wide by the default of docs/aims.md for a young model); air 0.507 to 2.03 bar (Johnson and Goldblatt 2015, 1.014 bar, wide by the default of docs/aims.md for a young model) |
 | Earth lifeless | sea world | 289.3 | 0.85 | 0.828 | 0.000268 | 0 | 0.021 | 0.619 | 0.0251 | 0.0000139 | heat 259.2 to 325 K (the Earth with life up to Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
 | Mars 0.07 oceans | barren world | 217.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0868 | 0 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
-| Mars 0.3 oceans | snowball world | 214.8 | 1.3 | 0.0000666 | 1.3 | 0 | 0.0000991 | 0 | 1 | 0.0000537 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
+| Mars 0.3 oceans | snowball world | 213.2 | 1.26 | 0.000157 | 1.26 | 0 | 0.0000843 | 0 | 1 | 0.0000252 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
 | Moon 0.0001 | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
@@ -143,10 +143,10 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Oltua 2.369 | steam world | 2388 | 23300 | 3.17 | 1.02 | 0.00000214 | 23300 | 0 | 0 | 0 |  |
 | Oltua 2.38 | steam world | 2534 | 23300 | 3.17 | 1.02 | 0.00000444 | 23300 | 0 | 0 | 0 |  |
 | Kenox | ice world | 124.8 | 0.0828 | 0.0768 | 0.00000665 | 0 | 0 | 0 | 1 | 0.00597 |  |
-| Kenox 2.34 | ocean world | 275.8 | 0.00738 | 0 | 0 | 0 | 0.00738 | 0.454 | 0 | 0 |  |
-| Kenox 2.346 | ocean world | 283.5 | 0.00966 | 0 | 0 | 0 | 0.00966 | 0.678 | 0 | 0 |  |
-| Kenox 2.347 | ocean world | 281.5 | 0.00783 | 0 | 0 | 0 | 0.00783 | 0.638 | 0 | 0 |  |
-| Kenox 2.35 | ocean world | 279.2 | 0.00569 | 0 | 0 | 0 | 0.00569 | 0.578 | 0 | 0 |  |
+| Kenox 2.34 | ice world | 225.3 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| Kenox 2.346 | ice world | 230.4 | 0.0000123 | 0 | 0 | 0 | 0.0000123 | 0 | 1 | 0 |  |
+| Kenox 2.347 | ice world | 231.3 | 0.0000163 | 0 | 0 | 0 | 0.0000163 | 0 | 1 | 0 |  |
+| Kenox 2.35 | ice world | 234 | 0.0000327 | 0 | 0 | 0 | 0.0000327 | 0 | 1 | 0 |  |
 | Kenox 2.369 | steam world | 809.1 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Kenox 2.38 | steam world | 810 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Norath | sea world | 271.9 | 0.0903 | 0.0394 | 0.0411 | 0 | 0.00943 | 0.432 | 0.312 | 0.0000266 |  |
@@ -161,10 +161,10 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Elves | ocean world | 354.7 | 6.88 | 2.83 | 3.27 | 0.192 | 0.597 | 1 | 0 | 0 |  |
 | Hashal | oxygen world | 2261 | 163000 | 16.5 | 1500 | 105000 | 57200 | 0 | 0 | 0 |  |
 | Rimith | eyeball world | 266.7 | 2.23 | 0.998 | 1.22 | 0.000117 | 0.00763 | 0.326 | 0.674 | 0 |  |
-| Nomir | snowball world | 120.7 | 2.11 | 2.11 | 0.00000254 | 0 | 0 | 0 | 1 | 0.000428 |  |
-| Hadoon | snowball world | 218.3 | 0.0000556 | 0 | 0 | 0 | 0.0000556 | 0 | 1 | 0 |  |
-| Suis | living world | 332.9 | 5.76 | 0.00119 | 5.25 | 0.217 | 0.294 | 1 | 0 | 0.00000406 |  |
-| Arras | snowball world | 226 | 0.000125 | 0 | 0 | 0 | 0.000125 | 0 | 1 | 0 |  |
+| Nomir | snowball world | 122.5 | 2.11 | 2.11 | 0 | 0 | 0 | 0 | 1 | 0.00378 |  |
+| Hadoon | snowball world | 195.9 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |  |
+| Suis | living world | 333.8 | 5.6 | 0.00121 | 5.29 | 0 | 0.307 | 1 | 0 | 0.00219 |  |
+| Arras | snowball world | 184.2 | 0.0000158 | 0 | 0 | 0 | 0.0000158 | 0 | 1 | 0 |  |
 
 ## made
 
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | fd9beb975673be90851f34edb1c113c22b0d7ced2d8239340090c03b7cbeda9c |
-| with ages and stars | 69c3c2f3ac4249c4e0c9c9c7b142be880129103b0d9b294ab8bf7d97f9caaebd |
+| sketches | 69902c4e4c3fffae753314ad506a760e41b3a54db7a3651702d8b5164043051f |
+| with ages and stars | f211e389b7d439439498d1b94398eb5d578f8690f021876d7795ad13e8cfb612 |
 | solar runs | fd1be48463381dd3abbde211d35ac254f07111318dd8b1bfad37d15baef64758 |
