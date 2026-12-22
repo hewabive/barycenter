@@ -345,6 +345,17 @@ export const LIMB_DEPTH = 0.4;
 export const EXPOSURE = 1.97;
 const HEIGHT_RANGE = 2.5;
 
+const PLACED = `
+#ifdef MEASURED
+centroid varying vec3 vAt;
+centroid varying vec3 vPlace;
+centroid varying vec3 vLean;
+#else
+varying vec3 vAt;
+varying vec3 vPlace;
+varying vec3 vLean;
+#endif`;
+
 const EXPOSED = `
 #ifdef MEASURED
 uniform float exposure;
@@ -798,9 +809,7 @@ void main() {
 export const LUMP_VERTEX = `
 ${FIELD}
 ${OUTLINE}
-varying vec3 vAt;
-varying vec3 vPlace;
-varying vec3 vLean;
+${PLACED}
 
 void main() {
   vAt = position;
@@ -824,9 +833,7 @@ void main() {
 export const TILE_VERTEX = `
 attribute vec3 heading;
 attribute vec3 grit;
-varying vec3 vAt;
-varying vec3 vPlace;
-varying vec3 vLean;
+${PLACED}
 varying vec3 vGrit;
 
 void main() {
@@ -1348,9 +1355,7 @@ uniform vec3 sunny;
 uniform vec4 ember;
 ${fluid ? GAS_UNIFORMS : SOLID_UNIFORMS}
 uniform mat4 modelMatrix;
-varying vec3 vAt;
-varying vec3 vPlace;
-varying vec3 vLean;
+${PLACED}
 ${GRIT}
 ${WEDGE}
 ${ALONG + SCATTERED}
