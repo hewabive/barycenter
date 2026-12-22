@@ -155,8 +155,8 @@ test("a cool star has a field by how fast it turns, strongest when young", () =>
   const dwarf = found({ ...star(0.3, 5 * GIGAYEAR), day: 0.5 * DAY });
   assert.ok(near(1.38 * dwarf.surface, 257 * GAUSS, 1e-9), `saturated ${dwarf.surface}`);
   assert.ok(near(dwarf.mean, 2900 * GAUSS, 0.05), `mean ${dwarf.mean}`);
-  const giant = star(1, starStages(SUN_MASS)[2] * 0.999);
-  assert.ok(found(giant).surface < field.surface);
+  const giant = fieldOf(star(1, starStages(SUN_MASS)[2] * 0.999), null);
+  assert.ok((giant?.surface ?? 0) < field.surface);
 });
 
 test("a star not yet settled has a strong dipole while it is stirred all through", () => {

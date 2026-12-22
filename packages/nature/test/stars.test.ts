@@ -4,6 +4,7 @@ import { bulgeOf, flatOf } from "../src/interior.ts";
 import { dwarfTurn, starAt } from "../src/kindling.ts";
 import { lifeIn, settledIn, spanIn, wholeIn } from "../src/metals.ts";
 import {
+  ASTRONOMICAL_UNIT,
   DAY,
   endingOf,
   fastestOf,
@@ -399,6 +400,71 @@ test("stars of 2 to 3 Suns turn at the mean speeds measured along the main seque
       assert.ok(near(own, speed, 0.25), `${suns} at ${part}: ${own} for ${speed}`);
     }
   }
+});
+
+test("past its main sequence no star has more angular momentum than it ended it with and took", () => {
+  const spin = JUPITER_MASS * Math.sqrt(GRAVITY * SUN_MASS * 0.05 * ASTRONOMICAL_UNIT);
+  for (const suns of [0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 2, 3, 8]) {
+    for (const metals of [-0.3, 0, 0.2]) {
+      const { main } = settledIn(suns * SUN_MASS, metals);
+      const whole = wholeIn(suns * SUN_MASS, metals);
+      const ended = shareOf(suns, metals, main);
+      for (const luck of LUCKS) {
+        const born = spinAt(suns, metals, main, luck);
+        for (let step = 1; step < 60; step++) {
+          const age = main + (step / 60) * (whole - main);
+          const at = main + 0.5 * (age - main);
+          const share = Math.max(ended, shareOf(suns, metals, age));
+          for (const gains of [[], [{ at, spin }]]) {
+            const { life, day } = paceAt(suns, metals, age, luck, gains);
+            const now = (2 * Math.PI * share * life.mass * life.radius ** 2) / day;
+            const most = born + (gains.length > 0 ? spin : 0);
+            const label = `${suns} ${metals} at ${step}, ${luck}: ${now / most}`;
+            assert.ok(life.mass < suns * SUN_MASS || now <= most * (1 + 1e-6), label);
+          }
+        }
+      }
+    }
+  }
+});
+
+const ENVELOPES: [suns: number, radii: number, nanohertz: number][] = [
+  [1.21, 5.945, 86.4],
+  [1.15, 5.431, 27.6],
+  [1.37, 5.821, 50.2],
+  [1.34, 5.122, 48.6],
+  [1.71, 5.419, 74.3],
+  [1.37, 6.307, 89.8],
+  [1.15, 5.308, 117.8],
+  [1.2, 5.759, 38.0],
+  [1.44, 5.517, 103.8],
+  [1.16, 5.558, 76.6],
+  [1.2, 5.824, 17.3],
+  [1.11, 5.246, 77.6],
+  [1.33, 5.168, 61.5],
+];
+
+test("giants of 1.1 to 1.7 Suns turn slower than those measured, by less than four times in the middle", async (t) => {
+  const ratios = ENVELOPES.map(([suns, radii, nanohertz]) => {
+    const main = spanIn(suns * SUN_MASS, 0);
+    let [low, high] = [main, starStages(suns * SUN_MASS)[2]];
+    for (let halving = 0; halving < 50; halving++) {
+      const middle = (low + high) / 2;
+      const narrow = lifeOf(suns * SUN_MASS, middle).radius < radii * SUN_RADIUS;
+      [low, high] = narrow ? [middle, high] : [low, middle];
+    }
+    const { life, day } = paceAt(suns, 0, high, 0.5);
+    assert.ok(near(life.radius, radii * SUN_RADIUS, 1e-3), `${suns}: ${life.radius}`);
+    return (day * nanohertz) / 1e9;
+  });
+  const middle = [...ratios].sort((left, right) => left - right)[6];
+  assert.equal(ratios.length, 13);
+  assert.ok(between(middle, 1, 4), `${middle}`);
+  await t.test(
+    "their day in the middle is within 1.5 times the measured one",
+    { todo: "issue #550: stars of 1.1 to 1.4 Suns end their main sequence with too little spin" },
+    () => assert.ok(between(middle, 1 / 1.5, 1.5), `${middle}`),
+  );
 });
 
 test("the table of tracks is in order and every star of a made system can be read from it", () => {

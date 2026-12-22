@@ -1064,21 +1064,13 @@ function fittedDay(
 }
 
 function lateDay(turner: Turner, age: number, life: Outside, gains: Gain[]): number {
-  const { born, luck, metals, freed } = turner;
-  const { radius: dwarf, heat, main } = settledIn(born, metals);
+  const { born, luck, metals } = turner;
+  const { main } = settledIn(born, metals);
   const taken = gains.filter((gain) => gain.at <= age);
-  const share = walkedShare(born);
-  const fitted = share < 1 ? widened(brakedDay(born, heat, main, luck), life.radius, dwarf) : 0;
-  const walked =
-    share > 0
-      ? widened(
-          walkedDay(born, metals, luck, freed, [], main),
-          life.radius,
-          mainIn(born, metals, main).radius,
-        )
-      : 0;
-  const steady = blended(fitted, walked, share);
-  const braked = Math.max(SUN_ROSSBY * turnover(starHeat(life.glow, life.radius)), steady);
+  const last = { ...mainIn(born, metals, main), mass: born };
+  const now = inertiaOf(born, metals, age, { ...life, mass: born });
+  const held = (mainDay(turner, main, last, []) * now) / inertiaOf(born, metals, main, last);
+  const braked = Math.max(SUN_ROSSBY * turnover(starHeat(life.glow, life.radius)), held);
   const extra = extraOf(turner, life.mass, taken);
   const spun = extra > 0 ? spunUp(braked, extra, inertiaOf(born, metals, age, life)) : braked;
   const shortest = (2 * Math.PI) / fastestOf(life.mass, life.radius);

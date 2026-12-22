@@ -22,7 +22,7 @@ Tests: `packages/nature/test/braking.test.ts`, `glare.test.ts`, `field.test.ts`.
 - **Turnover.** Until a star of any mass settles, the time its shell takes to turn over follows the depth, the mass and the light of the shell, on the scale at which it meets the time its temperature tells ([star-day](star-day.md)) as it settles, that of 1.25 Suns for heavier ones, and is never shorter than that time (computed here). Slow starters so stay saturated as long as they are young. The X-rays and the field of a star and its Rossby number on the generator page read the same time.
 - **Planets and stars taken in** add their spin to the shell at their moment, and the walk goes on from there. What passes the limit of [star-day](star-day.md) is lost.
 - **Steps.** A star is walked once over moments that do not hang on the age read, so each moment is the same from every later age. The steps are within 0.5 percent of far finer ones in the mean and 3 at worst (computed here).
-- **Ends of the walk.** Spada and Lanzafame say their law does not hold for stars stirred all through, under 0.35 Suns, and it was fit up to 1.25. The day goes over to the fits of [star-day](star-day.md) from 0.4 down to 0.35 and from 1.25 up to 1.35 Suns, evenly in its logarithm (chosen for play). Past the main sequence a star widens from its last day.
+- **Ends of the walk.** Spada and Lanzafame say their law does not hold for stars stirred all through, under 0.35 Suns, and it was fit up to 1.25. The day goes over to the fits of [star-day](star-day.md) from 0.4 down to 0.35 and from 1.25 up to 1.35 Suns, evenly in its logarithm (chosen for play). Past the main sequence a star keeps the spin of its last day ([star-day](star-day.md)).
 
 ## How close
 
