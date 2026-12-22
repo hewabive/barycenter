@@ -3667,6 +3667,7 @@ const COVER_WAYS = 32;
 const IRIS_LEAN = 0.2;
 const IRIS_SOFT = 0.05;
 const FAN_WIDTH = IRIS_FAN / Math.sqrt(6);
+const RAY_REACH = 25;
 
 const IRIS_SIDES = Array.from({ length: BLADES / 2 }, (_, side) => {
   const angle = IRIS_LEAN + (2 * Math.PI * side) / BLADES;
@@ -3796,7 +3797,10 @@ void main() {
           float along = dot(from, way);
           float thick = least + ${real(FAN_WIDTH ** 2)} * along * along;
           float across = dot(from, vec2(-way.y, way.x));
-          rays += exp(-across * across / thick) / ((along * along + 2.0 * least) * sqrt(thick));
+          float off = across * across / thick;
+          if (off < ${real(RAY_REACH)}) {
+            rays += exp(-off) / ((along * along + 2.0 * least) * sqrt(thick));
+          }
         }
         light += blazeTints[index] * spikes * (rays * 0.5641896);
       }

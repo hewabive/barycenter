@@ -163,7 +163,7 @@ export interface Mist {
   lens: Vector2;
   grid: Vector2;
   frame: Vector4;
-  fit(width: number, height: number, sharp?: boolean): void;
+  fit(width: number, height: number, texel: number): void;
   press(renderer: WebGLRenderer, veil: Veil): void;
 }
 
@@ -208,7 +208,6 @@ const SKINNED = 0.3;
 const EMBER_LEAST = 0.004;
 const HULL_LEAST = 1e-12;
 const BURNT_LEAST = 1e-9;
-const MIST_PIXELS = 2;
 const STREAK_SEEDS = 64;
 const ARC_LEAST = 0.6;
 const ARC_MOST = 2;
@@ -647,8 +646,7 @@ export function createMist(measured: boolean): Mist {
     lens,
     grid,
     frame,
-    fit(width, height, sharp = false) {
-      const texel = sharp ? 1 : MIST_PIXELS;
+    fit(width, height, texel) {
       const wide = Math.max(1, Math.ceil(width / texel));
       const high = Math.max(1, Math.ceil(height / texel));
       for (const { target, smooth } of [ahead, behind]) {

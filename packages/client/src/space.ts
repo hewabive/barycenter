@@ -74,6 +74,7 @@ import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
+import { createGauge } from "./gauge.ts";
 import { DRAWN, exposedBy, type Gaze, sentShare } from "./gaze.ts";
 import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, polesOf } from "./heaven.ts";
@@ -814,6 +815,7 @@ export function createSpace(
     scene.add(made.ahead.mesh, made.behind.mesh);
     return made;
   };
+  const gauges = { drawn: createGauge(), measured: createGauge() };
   const mists = { drawn: hazes.length > 0 ? misty(false) : null, measured: null as Mist | null };
   const drifts = { drawn: hazes, measured: null as Drift[] | null };
   const marks = [...belts, ...hazes.flatMap(({ swarms }) => swarms)]
@@ -1801,11 +1803,27 @@ export function createSpace(
 
   let presented = performance.now();
   let settled = false;
+  let running = false;
+  let texel = 2;
+  const gaugeNow = () => (gaze.measured ? gauges.measured : gauges.drawn);
+  const restTexel = () => (gaze.measured && !coarse.matches ? 1 : 2);
+  const dustArea = () => {
+    const frame = mistNow()?.frame;
+    return frame === undefined
+      ? 0
+      : Math.max(0, frame.z - frame.x) *
+          Math.max(0, frame.w - frame.y) *
+          stage.clientWidth *
+          stage.clientHeight;
+  };
   const present = (now: number) => {
     stale = false;
     presented = now;
     const lead = pace > 0 ? Math.min(1, ((now - since) * pace) / 1000) : 0;
-    mists.measured?.fit(stage.clientWidth, stage.clientHeight, settled);
+    const [width, height] = [Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight)];
+    const mist = mistNow();
+    texel = settled ? restTexel() : gaugeNow().texel(dustArea());
+    mist?.fit(width, height, texel);
     arrange(tick + lead);
     for (const listener of presentListeners) {
       listener();
@@ -1821,7 +1839,6 @@ export function createSpace(
         { width: stage.clientWidth, height: stage.clientHeight },
       );
     }
-    const mist = mistNow();
     if (mist?.ahead.mesh.visible) {
       const backdrop = scene.background;
       const veil = renderer.getClearAlpha();
@@ -1897,7 +1914,6 @@ export function createSpace(
     const aspect = width / height;
     const half = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
     renderer.setSize(width, height);
-    mists.drawn?.fit(width, height);
     shooting?.fit(width, height);
     camera.aspect = aspect;
     camera.fov = (Math.atan(half / Math.min(1, aspect)) * 360) / Math.PI;
@@ -2011,18 +2027,20 @@ export function createSpace(
     }
     const moving = pace > 0 && (chart < 1 || busy());
     const due = moving && (!coarse.matches || now - presented >= HANDHELD_FRAME);
+    const dusty = mistNow()?.ahead.mesh.visible === true;
     if (stale || due) {
+      if (running && dusty && !coarse.matches) {
+        gaugeNow().note(1000 * elapsed, dustArea());
+      }
+      running = true;
       settled = false;
       present(now);
-    } else if (
-      !settled &&
-      !coarse.matches &&
-      mistNow() === mists.measured &&
-      mists.measured?.ahead.mesh.visible &&
-      now - presented >= SETTLED
-    ) {
-      settled = true;
-      present(now);
+    } else {
+      running = false;
+      if (!settled && dusty && texel !== restTexel() && now - presented >= SETTLED) {
+        settled = true;
+        present(now);
+      }
     }
   };
   requestAnimationFrame(animate);
