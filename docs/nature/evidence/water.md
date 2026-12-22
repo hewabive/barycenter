@@ -56,6 +56,13 @@ Read when judging or re-fitting a rule: what was compared, the result, values no
 
 ## E8 Red dwarfs (W3)
 
-- A lone Earth that keeps 30 oceans out of its core, held to its star (tidally locked), at 5 billion years, at 0.6, 0.35 and 0.22 times the light of the Earth, loses from when its water was most a few to some twenty oceans at 0.09 Suns, fewer at 0.13 and about one or less at 0.5: 2.5 to 7 times what Moore and others (2023) find at 0.09 and 0.13 Suns (issue #86; computed here).
-- Moore and others (2023), same tenth: 7.7, 2.2 and 0.8 at the inner edge, middle and outer edge of the zone at 0.09 Suns, 2.9, 0.7 and 0.2 at 0.13, 0.5, 0.07 and 0.003 at 0.5. Luger and Barnes (2015): several oceans throughout with 0.3. Bolmont and others (2017): up to about 15 oceans for the inner planets of TRAPPIST-1 and less than one for the third. Ribas and others (2016): less than an ocean of hydrogen for Proxima b.
-- While too small to hold steam a planet loses more, mostly by growing in place, which those works, of whole planets, do not have; 0.6, 0.35 and 0.22 were chosen here for their three edges and 30 oceans for the start; neither is theirs, and no other was run.
+- A lone Earth that keeps 30 oceans out of its core, held to its star, loses, from when its water was most to 5 billion years, 19 and 6.5 oceans at 0.037 and 0.05 AU from 0.09 Suns, 5.0 and 1.9 at 0.067 and 0.089 AU from 0.13, and 0.71 and 0.24 at 0.286 and 0.377 AU from 0.5 (computed here). Moore and others (2023, their table 2) find 2.2 and 0.83, 0.71 and 0.24, and 0.07 and 0.003 while it is too hot for a sea. At their three inner edges it stays steam here and loses some 25.
+- That is 7 to 10 times as much, and 80 at the last. Put in turn into their reckoning for the other five (computed here):
+  - the star: 0.7 to 1.6, the most at 0.09 Suns;
+  - its hard light: 1.4 to 1.6, thousandths of its light where they take one;
+  - the light under which steam rains out: 1.2 to 1.7. Here it is 0.78 to 0.80 of that of the Earth (`../steam.md`). They take 325 W/m² taken in with 0.3 sent back, 1.36 of it, where the 325 of Turbet and others (2021) is what falls, 0.95 of it;
+  - oxygen left behind: 2.2 to 3.4. What leaves by them is water, though the oxygen stays in the magma; the same energy lifts the hydrogen of up to nine times as much (E4);
+  - the rest: 0.95 to 1.2, and 2.4 at 0.5 Suns, where the heat of its last magma ocean keeps the steam 15 million years more.
+- Luger and Barnes (2015), whose drag W4 follows, find over an ocean lost throughout the zone and tens under 0.15 Suns, with a share of 0.3.
+- Bolmont and others (2017) find up to about 15 oceans for the inner planets of TRAPPIST-1 and less than one for the third, and Ribas and others (2016), by their way, less than one for Proxima b before its zone. Theirs drags oxygen from light ten times fainter than the diffusion of Luger and Barnes gives at their 3000 K (computed here).
+- The 30 oceans were chosen here.
