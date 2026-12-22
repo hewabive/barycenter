@@ -101,7 +101,6 @@ import {
   skinOf,
   veilOf,
   WAVES,
-  WIEN,
 } from "./looks.ts";
 import { createProminences } from "./prominences.ts";
 import {
@@ -142,6 +141,7 @@ import {
   STAR_VERTEX,
   STORM_ROOM,
 } from "./shaders.ts";
+import { WIEN } from "./spectra.ts";
 import { createActivity, createRoll, type Sight, sift } from "./spots.ts";
 
 export interface Look {
@@ -161,7 +161,6 @@ export interface Look {
   soil: number;
   ember: Color;
   shines: Color[];
-  shine: Color;
   dusk: number;
   paint: Paint | null;
   toward: number | null;
@@ -859,25 +858,22 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const tint = new Color(flame.tint);
     const hue = tint.clone();
     const steep = new Vector3(...WAVES.map((wave) => WIEN / (wave * flame.kelvin)));
+    const limb = (power: number, facing: number) =>
+      MathUtils.lerp(LIMB_DEPTH, 1, facing) ** (LIMB * power);
     const glow = (shade: number, power: number, facing: number) =>
-      1 - Math.exp(-EXPOSURE * shade * MathUtils.lerp(LIMB_DEPTH, 1, facing) ** (LIMB * power));
-    const disc = (shade: number, power: number) => {
+      1 - Math.exp(-EXPOSURE * shade * limb(power, facing));
+    const overDisc = (sent: (facing: number) => number) => {
       let mean = 0;
       for (let step = 0; step < DISC_STEPS; step++) {
         const facing = (step + 0.5) / DISC_STEPS;
-        mean += (2 * facing * glow(shade, power, facing)) / DISC_STEPS;
-      }
-      return -Math.log(1 - mean);
-    };
-    const surface = seenGlow(body.physics.heat) / Math.PI;
-    const dimmed = (power: number) => {
-      let mean = 0;
-      for (let step = 0; step < DISC_STEPS; step++) {
-        const facing = (step + 0.5) / DISC_STEPS;
-        mean += (2 * facing * MathUtils.lerp(LIMB_DEPTH, 1, facing) ** (LIMB * power)) / DISC_STEPS;
+        mean += (2 * facing * sent(facing)) / DISC_STEPS;
       }
       return mean;
     };
+    const disc = (shade: number, power: number) =>
+      -Math.log(1 - overDisc((facing) => glow(shade, power, facing)));
+    const surface = seenGlow(body.physics.heat) / Math.PI;
+    const dimmed = (power: number) => overDisc((facing) => limb(power, facing));
     const truly = balanced(lightOf(body.physics.heat)).multiplyScalar(surface);
     const middle = new Color(
       truly.r / dimmed(steep.x),
@@ -1006,7 +1002,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       soil: 0,
       ember,
       shines: [],
-      shine: new Color(0, 0, 0),
       dusk: 0,
       paint: null,
       toward: mold === null || mate === null ? null : mate.body.id,
@@ -1086,7 +1081,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       soil: 0,
       ember: dark,
       shines: [],
-      shine: dark,
       dusk: 0,
       paint: null,
       toward: null,
@@ -1204,6 +1198,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const fade = RING_GLEAM / Math.max(1, (reach.x + reach.y) / 2) ** 3;
     let warmth = body.physics.heat;
     let measured = false;
+    const hueOf = (lamp: Glare) => (measured ? balanced(lightOf(lamp.heat)) : lamp.tint);
     const relit = () => {
       const season = (measured ? measuredOf : seasonOf)(body, seen, warmth, spare);
       const [red, green, blue, strength] = season.ember;
@@ -1212,9 +1207,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       melt.set(...season.melt);
       warm.set(...season.warm);
       lamps.forEach((lamp, at) => {
-        shines[at]
-          .copy(measured ? balanced(lightOf(lamp.heat)) : lamp.tint)
-          .multiplyScalar(season.shown.lamps[at]);
+        shines[at].copy(hueOf(lamp)).multiplyScalar(season.shown.lamps[at]);
       });
       dusk.value = season.shown.sky;
       if (grit !== null) {
@@ -1223,9 +1216,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
           ? { lamps: [...seen, cast].map((light) => light / Math.PI) }
           : shownLight([...seen, cast], 0, spare);
         if (lamps.length > 0) {
-          beam
-            .copy(measured ? balanced(lightOf(lamps[0].heat)) : lamps[0].tint)
-            .multiplyScalar(hooped.lamps[0]);
+          beam.copy(hueOf(lamps[0])).multiplyScalar(hooped.lamps[0]);
         }
         gleam.setRGB(red, green, blue).multiplyScalar(hooped.lamps[seen.length]);
       }
@@ -1236,6 +1227,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     };
     relit();
     const heaps = { value: null as CubeTexture | null };
+    const edge = giant === null ? null : fringeOf(body.physics, giant.air);
     const uniforms = {
       relief: { value: null as CubeTexture | null },
       palette: { value: palette },
@@ -1250,7 +1242,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       air: { value: giant?.air ?? 0 },
       airless: { value: airless },
       veil: { value: veil },
-      thin: { value: giant === null ? rim.thin : fringeOf(body.physics, giant.air).thin },
+      thin: { value: edge?.thin ?? rim.thin },
       dip: { value: rim.dip },
       girth: { value: body.radius },
       aloft: { value: new Vector3(...rim.aloft) },
@@ -1367,8 +1359,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
 
     const parts: Mesh<IcosahedronGeometry | RingGeometry, ShaderMaterial>[] = [globe];
     let aired = 0;
-    if (giant !== null) {
-      const edge = fringeOf(body.physics, giant.air);
+    if (edge !== null) {
       const reach = (1 + edge.top) * FRINGE_SLACK;
       aired = reach;
       const eye = new Vector3();
@@ -1385,7 +1376,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             suns: uniforms.suns,
             shines: uniforms.shines,
             bulbs: uniforms.bulbs,
-            spans: uniforms.spans,
             casters: uniforms.casters,
             girth: uniforms.girth,
             dusk,
@@ -1420,7 +1410,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             suns: uniforms.suns,
             shines: uniforms.shines,
             bulbs: uniforms.bulbs,
-            spans: uniforms.spans,
             casters: uniforms.casters,
             girth: uniforms.girth,
             dusk,
@@ -1526,7 +1515,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       soil: airless * soilOf(lumaOf([tone.r, tone.g, tone.b])),
       ember,
       shines,
-      shine: shines[0],
       get dusk() {
         return dusk.value;
       },

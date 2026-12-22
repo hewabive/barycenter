@@ -7,10 +7,11 @@ import {
   TIME_POWER,
 } from "@barycenter/nature";
 import { CLEAR_LEVEL, EYE_ROOM, HEAP_EDGE, HEAP_EVEN, RARE_LEVEL } from "./clouds.ts";
-import { SOIL, SURGE } from "./gaze.ts";
+import { SOIL, SURGE, SURGED } from "./gaze.ts";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
 import { BLADES, IRIS_FAN } from "./lens.ts";
-import { EMBER_HUE, GLOW_STEEP, ICE_JITTER, LAVA_HUE, LUMA, WAVES, WIEN } from "./looks.ts";
+import { EMBER_HUE, GLOW_STEEP, ICE_JITTER, LAVA_HUE, LUMA, WAVES } from "./looks.ts";
+import { WIEN } from "./spectra.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
 const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
@@ -396,7 +397,7 @@ uniform float exposure;
 
 const SENT = `
 #ifdef MEASURED
-  gl_FragColor.rgb *= exposure;
+  gl_FragColor.rgb = min(exposure * gl_FragColor.rgb, vec3(${real(LIGHT_MOST)}));
 #endif
   #include <colorspace_fragment>`;
 
@@ -1222,7 +1223,6 @@ const CAST = `
 #ifdef MEASURED
 uniform vec4 casters[${CAST_ROOM}];
 uniform vec4 bulbs[LAMPS];
-uniform float spans[LAMPS];
 
 float shutBy(float ball, float off) {
   if (off >= 1.0 + ball) {
@@ -1242,25 +1242,18 @@ float shutBy(float ball, float off) {
   return clamp((shut - 0.5 * sqrt(max(kite, 0.0))) * ${real(1 / Math.PI)}, 0.0, 1.0);
 }
 
-float fallOf(float high, float span) {
-  if (abs(high) >= span) {
-    return max(high, 0.0);
-  }
-  float level = sqrt(1.0 - span * span);
-  float cut = span * sqrt(1.0 - high * high / (span * span));
-  float turned = acos(clamp(-high * level / (span * sqrt(1.0 - high * high)), -1.0, 1.0));
-  return max(high * turned + (atan(cut, level) - cut * level) / (span * span), 0.0) * ${real(1 / Math.PI)};
-}
-
 float openAt(vec3 spot, int lamp) {
   vec4 bulb = bulbs[lamp];
+  if (bulb.w <= 0.0) {
+    return 1.0;
+  }
   vec3 up = bulb.xyz - spot;
   float gap = length(up);
   float wide = asin(clamp(bulb.w / max(gap, 1e-20), 1e-9, 1.0));
   float open = 1.0;
   for (int index = 0; index < ${CAST_ROOM}; index++) {
     vec4 caster = casters[index];
-    if (caster.w <= 0.0 || bulb.w <= 0.0) {
+    if (caster.w <= 0.0) {
       break;
     }
     vec3 to = caster.xyz - spot;
@@ -1339,9 +1332,9 @@ vec3 leftOf(vec3 crossed) {
 const SOLID_LENT = `
 #ifdef MEASURED
     vec2 sunward = sunwardOf(dot(lofty, suns[lamp]), thin);
-    aired += shines[lamp] * (there * open)
+    aired += shines[lamp] * open
       * sentUp(fog, held, veil, slanted, sunward, sideOf(dot(eye, suns[lamp])));
-    vec3 decked = shines[lamp] * (there * open)
+    vec3 decked = shines[lamp] * open
       * sentUp(vec3(1.0), vec3(${real(DECK_HELD)}), vec3(${real(DECK_DEEP)}), slanted, downward, 1.0);
     veiled += decked * reachedOf(oversOne, downward);
     wisped += decked * reachedOf(oversTwo, downward);
@@ -1396,21 +1389,24 @@ vec3 laidOver(vec3 skied, vec3 below, vec3 gone, vec3 risen) {
 
 const SOLID_LIMB = `
   vec3 through = exp(-veil * slant);
-  vec3 throughOne = exp(-oversOne * slant);
-  vec3 throughTwo = exp(-oversTwo * slant);
 #ifdef MEASURED
   vec3 risen = risenOf(fog, veil, slanted, albedo);
-  vec3 risenOne = risenOf(vec3(1.0), oversOne, slanted, vec3(${real(FOG_LIGHT)}));
-  vec3 risenTwo = risenOf(vec3(1.0), oversTwo, slanted, vec3(${real(FOG_LIGHT)}));
   vec3 skied = (1.0 - murk) * (fog * ${real(FOG_DUSK)} * dim + aired / max(1.0 - through, 1e-6));
 #else
   vec3 risen = through;
-  vec3 risenOne = throughOne;
-  vec3 risenTwo = throughTwo;
   vec3 wisped = veiled;
   vec3 skied = fog * (1.0 - murk) * (${real(FOG_DUSK)} * dim + aired);
 #endif
   if (deck.x > ${real(DECK_SEEN)} && chart < 0.999) {
+    vec3 throughOne = exp(-oversOne * slant);
+    vec3 throughTwo = exp(-oversTwo * slant);
+#ifdef MEASURED
+    vec3 risenOne = risenOf(vec3(1.0), oversOne, slanted, vec3(${real(FOG_LIGHT)}));
+    vec3 risenTwo = risenOf(vec3(1.0), oversTwo, slanted, vec3(${real(FOG_LIGHT)}));
+#else
+    vec3 risenOne = throughOne;
+    vec3 risenTwo = throughTwo;
+#endif
     vec3 east = normalize(vec3(at.z, 0.0, -at.x) + vec3(1e-6, 0.0, 0.0));
     vec3 leaning = normalize(pose * east) * heap.y + normalize(pose * cross(at, east)) * heap.z;
     float tilt = dot(leaning, sun);
@@ -1443,11 +1439,20 @@ const FLUID_LIMB = `
 
   gl_FragColor = vec4(orbited, 1.0);`;
 
-const SURGED = SURGE.reduce((sum, [height]) => sum + height, 0);
-
 const SOIL_LAW = `
 #ifdef MEASURED
 uniform float airless;
+uniform float spans[LAMPS];
+
+float fallOf(float high, float span) {
+  if (abs(high) >= span) {
+    return max(high, 0.0);
+  }
+  float level = sqrt(1.0 - span * span);
+  float cut = span * sqrt(1.0 - high * high / (span * span));
+  float turned = acos(clamp(-high * level / (span * sqrt(1.0 - high * high)), -1.0, 1.0));
+  return max(high * turned + (atan(cut, level) - cut * level) / (span * span), 0.0) * ${real(1 / Math.PI)};
+}
 
 float soiled(float fall, float rise, float phase) {
   float up = max(rise, 0.02);
@@ -1463,7 +1468,7 @@ float soiled(float fall, float rise, float phase) {
 
 const FLUID_FALL = `
     vec2 sunward = sunwardOf(high, thin);
-    vec3 thrown = shines[lamp] * (there * open);
+    vec3 thrown = shines[lamp] * open;
     shone += thrown * sentUp(sheet, sheetHeld, vec3(${real(DECK_DEEP)}), slanted, sunward, 1.0);
     hazed += thrown * sentUp(haze, hazeHeld, vec3(${real(DECK_DEEP)}), slanted, sunward, 1.0);`;
 
@@ -1487,7 +1492,7 @@ const SOLID_FALL = `
     vec2 downward = sunwardOf(high, thin);
     vec3 straight = straightOf(veil, downward);
     struck = lamp == 0 ? straight * open : struck;
-    shone += shines[lamp] * (open * there)
+    shone += shines[lamp] * open
       * (fall * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high + spans[lamp]) * straight + skyOf(fog, veil, downward));`;
 
 export function bodyFragment(fluid: boolean): string {
@@ -1566,7 +1571,7 @@ ${fluid ? FLUID_AIR : SOLID_AIR}
       continue;
     }
     open *= openAt(vPlace - modelMatrix[3].xyz, lamp);
-    float day = smoothstep(0.0, ${real(DAY_EDGE[1])}, high) * there;
+    float day = smoothstep(0.0, ${real(DAY_EDGE[1])}, high);
 ${fluid ? FLUID_FALL : SOLID_FALL}
 #else
     float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * there;
@@ -1801,7 +1806,7 @@ void main() {
     }
     vec3 under = max(high * high / (2.0 * thin) - max(low, 0.0) - log(veil / aloft), 0.0);
     vec3 shut = high < 0.0 ? mix(vec3(1.0), exp(-under), grazed) : vec3(1.0);
-    thrown += shines[lamp] * (openAt(round * girth, lamp) * there * part / ${real(LIMB_STEPS)}) * left * shut
+    thrown += shines[lamp] * (openAt(round * girth, lamp) * part / ${real(LIMB_STEPS)}) * left * shut
       * againOf(held, path, along, sideOf(dot(ray, suns[lamp])));
   }
   thrown = fog * sent * ${real(FOG_DUSK)} * dim + singleOf(fog) * thrown;
@@ -1878,7 +1883,7 @@ void main() {
       continue;
     }
     float along = sunwardOf(dot(round, suns[lamp]), fringe.y).x;
-    lit += shines[lamp] * (openAt(round * girth, lamp) * there) * leftOf(vec3(here * along))
+    lit += shines[lamp] * openAt(round * girth, lamp) * leftOf(vec3(here * along))
       * againOf(held, path, along, 1.0);
   }
   gl_FragColor = vec4(haze * dim + singleOf(haze) * lit, veil);
@@ -2768,7 +2773,13 @@ void main() {
 }
 `;
 
+const GRAINED = `
+float grainHere() {
+  return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+}`;
+
 export const COCOON_FRAGMENT = `
+${GRAINED}
 uniform vec3 eye;
 uniform vec3 shape;
 uniform vec3 tint;
@@ -2791,7 +2802,7 @@ void main() {
     discard;
   }
   float pace = (to - from) / ${real(COCOON_STEPS)};
-  float shift = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float shift = grainHere();
   vec3 seen = vec3(0.0);
   float clear = 1.0;
   for (int step = 0; step < ${COCOON_STEPS}; step++) {
@@ -2889,8 +2900,11 @@ float lopsidedReach(vec2 spot) {
 
 float openPast(int index, vec3 toward) {
   vec4 pole = blockerPoles[index];
+  if (pole.w <= 0.0) {
+    return 1.0;
+  }
   float rise = abs(dot(toward, pole.xyz)) * inversesqrt(max(dot(toward, toward), 1e-24));
-  return pole.w > 0.0 ? smoothstep(${real(BLOCKER_SOFT[0])} * pole.w, ${real(BLOCKER_SOFT[1])} * pole.w, rise) : 1.0;
+  return smoothstep(${real(BLOCKER_SOFT[0])} * pole.w, ${real(BLOCKER_SOFT[1])} * pole.w, rise);
 }
 
 float blocked(vec3 at) {
@@ -3278,6 +3292,7 @@ void main() {
 `;
 
 export const MIST_FRAGMENT = `
+${GRAINED}
 uniform mat4 projectionMatrix;
 uniform sampler2D mist;
 uniform vec2 grid;
@@ -3388,7 +3403,7 @@ void main() {
 #ifdef MEASURED
   gl_FragColor = vec4(found.rgb / max(1.0 - found.rgb, 1e-4), found.a);
 #else
-  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+  float grain = grainHere() - 0.5;
   gl_FragColor = vec4(found.rgb * found.rgb, found.a);
   #include <colorspace_fragment>
   gl_FragColor.rgb = max(gl_FragColor.rgb + grain / 255.0 * step(1e-4, found.a + found.r + found.g + found.b), 0.0);
@@ -3668,6 +3683,7 @@ const IRIS_LEAN = 0.2;
 const IRIS_SOFT = 0.05;
 const FAN_WIDTH = IRIS_FAN / Math.sqrt(6);
 const RAY_REACH = 25;
+const GHOST_LEAST = 1.5e-5;
 
 const IRIS_SIDES = Array.from({ length: BLADES / 2 }, (_, side) => {
   const angle = IRIS_LEAN + (2 * Math.PI * side) / BLADES;
@@ -3684,6 +3700,7 @@ uniform float wide;
 uniform float grain;
 uniform float iris;
 uniform vec2 lens;
+uniform vec3 tint;
 varying vec2 vWaist;
 varying vec2 vExit;
 varying vec2 vEntry;
@@ -3696,15 +3713,16 @@ void main() {
   vWaist = position.xy * (iris + vSoft);
   vEntry = (vWaist - waist.y * star) / waist.x;
   vExit = exit.x * vEntry + exit.y * star;
-  vLight = light * (iris * iris / (iris * iris + spread * spread));
-  gl_Position = vec4((image.x * vEntry + image.y * star) / lens, 0.0, 1.0);
+  vLight = tint * light * (iris * iris / (iris * iris + spread * spread));
+  gl_Position = max(vLight.r, max(vLight.g, vLight.b)) < ${real(GHOST_LEAST)}
+    ? vec4(2.0, 2.0, 2.0, 1.0)
+    : vec4((image.x * vEntry + image.y * star) / lens, 0.0, 1.0);
 }
 `;
 
 export const GHOST_FRAGMENT = `
 uniform float iris;
 uniform vec2 rims;
-uniform vec3 tint;
 varying vec2 vWaist;
 varying vec2 vExit;
 varying vec2 vEntry;
@@ -3718,11 +3736,12 @@ ${IRIS_SIDES.map((side) => `  apart = max(apart, abs(dot(vWaist, ${side})));`).j
   float open = 1.0 - smoothstep(reach - vSoft, reach + vSoft, apart);
   open *= 1.0 - smoothstep(0.9, 1.0, length(vEntry) / rims.x);
   open *= 1.0 - smoothstep(0.9, 1.0, length(vExit) / rims.y);
-  gl_FragColor = vec4(tint * vLight * open, 1.0);
+  gl_FragColor = vec4(vLight * open, 1.0);
 }
 `;
 
 export const DEVELOP_FRAGMENT = `
+${GRAINED}
 uniform sampler2D scene;
 uniform sampler2D glow;
 uniform vec2 lens;
@@ -3808,7 +3827,7 @@ void main() {
   }
   gl_FragColor = vec4(curved(light), 1.0);
   #include <colorspace_fragment>
-  float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+  float noise = grainHere() - 0.5;
   gl_FragColor.rgb += noise / 255.0;
 }
 `;

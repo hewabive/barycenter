@@ -49,7 +49,7 @@ import {
 import { Color } from "three";
 import { type Cloud, cloudsOver } from "./clouds.ts";
 import { columnOf, sentOf } from "./column.ts";
-import { onScreen } from "./spectra.ts";
+import { onScreen, shone, WIEN } from "./spectra.ts";
 
 export type Family = "star" | "fluid" | "solid";
 
@@ -98,7 +98,7 @@ export interface Season {
   shown: Shown;
 }
 
-export interface Giant {
+interface Garb {
   ember: Ember;
   shown: Shown;
   vents: number;
@@ -120,8 +120,11 @@ export interface Giant {
   jets: number;
   haze: number;
   air: number;
-  marked: number;
   brews: Brew[];
+}
+
+export interface Giant extends Garb {
+  marked: number;
 }
 
 export interface Skin {
@@ -145,7 +148,6 @@ export interface Skin {
   lump: [depth: number, along: number, up: number, across: number];
 }
 
-export const WIEN = 14388;
 export const WAVES = [0.61, 0.55, 0.465];
 const SCATTER_SEEN = [0.525, 1.02, 2.4];
 const SMOG_DEPTH = 3;
@@ -194,7 +196,6 @@ export function shiningOf(physics: Physics): number {
 }
 
 export function emberOf(kelvin: number, tinge = 0, most = EMBER_HUE[2]): [number, number, number] {
-  const shone = (wave: number, heat: number) => wave ** -5 / (Math.exp(WIEN / (wave * heat)) - 1);
   const hue = Math.max(EMBER_HUE[0], Math.min(EMBER_HUE[1] * kelvin, most));
   const red = shone(WAVES[0], hue);
   const green = (shone(WAVES[1], hue) / red) * (1 - 0.5 * tinge);
@@ -269,7 +270,6 @@ const WHITE_HEAT = 6504;
 const WHITE_KEPT = 0.5;
 
 export function lightOf(kelvin: number): Color {
-  const shone = (wave: number, heat: number) => 1 / (Math.exp(WIEN / (wave * heat)) - 1);
   const [red, green, blue] = WAVES.map((wave) => shone(wave, kelvin) / shone(wave, WHITE_HEAT));
   return new Color(1, green / red, blue / red).lerp(new Color(1, 1, 1), 1 - WHITE_KEPT);
 }
@@ -449,8 +449,7 @@ function brew(given: Partial<Brew> & Pick<Brew, "band" | "size" | "tint">): Brew
   return { side: -1, seat: 0, count: 1, stretch: 1.3, cover: 0.9, wake: 0, crest: 0, ...given };
 }
 
-const JOVIAN: Giant = {
-  marked: 1,
+const JOVIAN: Garb = {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -489,8 +488,7 @@ const JOVIAN: Giant = {
   ],
 };
 
-const SATURNIAN: Giant = {
-  marked: 1,
+const SATURNIAN: Garb = {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -518,8 +516,7 @@ const SATURNIAN: Giant = {
   ],
 };
 
-const NEPTUNIAN: Giant = {
-  marked: 1,
+const NEPTUNIAN: Garb = {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -548,8 +545,7 @@ const NEPTUNIAN: Giant = {
   ],
 };
 
-const URANIAN: Giant = {
-  marked: 1,
+const URANIAN: Garb = {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -574,8 +570,7 @@ const URANIAN: Giant = {
   brews: [brew({ side: 1, band: 2, count: 2, size: 0.05, stretch: 4, tint: 0xf2ffff, cover: 0.6 })],
 };
 
-const WATERY: Giant = {
-  marked: 1,
+const WATERY: Garb = {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -603,8 +598,7 @@ const WATERY: Giant = {
   ],
 };
 
-const CLEAR: Giant = {
-  marked: 1,
+const CLEAR: Garb = {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -629,8 +623,7 @@ const CLEAR: Giant = {
   brews: [],
 };
 
-const SCORCHED: Giant = {
-  marked: 1,
+const SCORCHED: Garb = {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -655,8 +648,7 @@ const SCORCHED: Giant = {
   brews: [],
 };
 
-const DUSTY: Giant = {
-  marked: 1,
+const DUSTY: Garb = {
   ember: DARK,
   shown: UNLIT,
   vents: 0.4,
@@ -691,7 +683,7 @@ export const airlessOf = ({ air }: Physics) =>
 
 const VEIL = 0xc9d6e2;
 
-function veiled(giant: Giant, share: number): Giant {
+function veiled(giant: Garb, share: number): Garb {
   if (share <= 0) {
     return giant;
   }
@@ -718,7 +710,7 @@ function veiled(giant: Giant, share: number): Giant {
   };
 }
 
-function blended(from: Giant, to: Giant, share: number): Giant {
+function blended(from: Garb, to: Garb, share: number): Garb {
   if (share <= 0) {
     return from;
   }
@@ -754,7 +746,6 @@ function blended(from: Giant, to: Giant, share: number): Giant {
     jets: mix(from.jets, to.jets),
     haze: tone(from.haze, to.haze, share),
     air: mix(from.air, to.air),
-    marked: 1,
     brews: lead.brews.map((given) => ({
       ...given,
       cover: given.cover * fade,
@@ -796,19 +787,18 @@ export function giantOf(body: Body, seen: number[], spare = 0): Giant {
   const vivid = 0.8 + 0.4 * random.next();
   const shift = (shade: number) => varied(shade, turn, vivid, 1);
   const pace = Math.max(0.75, Math.min(1.35, Math.sqrt(physics.day / (12 * HOUR))));
-  const zones = giant.zones.map(shift);
-  const belts = giant.belts.map(shift);
   return {
     ...giant,
     ember: season.ember,
     shown: season.shown,
     vents: 0.35 + 0.5 * shares.bare,
-    zones,
-    belts,
+    zones: giant.zones.map(shift),
+    belts: giant.belts.map(shift),
     pole: shift(giant.pole),
     width: giant.width * pace,
     stir: giant.stir * (0.6 + 0.8 * physics.vigor) * (1 - 0.6 * shares.bare),
     streak: giant.streak * (0.7 + 0.6 * physics.vigor),
+    marked: 1,
   };
 }
 

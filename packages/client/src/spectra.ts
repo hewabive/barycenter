@@ -1,3 +1,5 @@
+import { SUN_HEAT } from "@barycenter/nature";
+
 const SHORTEST = 380;
 const STEP = 5;
 const METHANE = [
@@ -31,8 +33,10 @@ const SCREEN = [
   [-0.9689, 1.8758, 0.0415],
   [0.0557, -0.204, 1.057],
 ];
-const SUNLIT = 5772;
-const LIGHT_BEND = 14387769;
+export const WIEN = 14388;
+
+export const shone = (wave: number, heat: number) =>
+  wave ** -5 / (Math.exp(WIEN / (wave * heat)) - 1);
 
 const seenBy = (lobes: Lobe[], color: number) =>
   lobes.reduce((sum, [height, middle, short, long]) => {
@@ -41,7 +45,7 @@ const seenBy = (lobes: Lobe[], color: number) =>
   }, 0);
 
 const EYED = COLORS.map((color) => {
-  const sun = color ** -5 / (Math.exp(LIGHT_BEND / (color * SUNLIT)) - 1);
+  const sun = shone(1e-3 * color, SUN_HEAT);
   return EYE.map((lobes) => sun * seenBy(lobes, color));
 });
 
@@ -55,8 +59,8 @@ const WHITE = rawScreen(COLORS.map(() => 1));
 export const onScreen = (sent: number[]): number[] =>
   rawScreen(sent).map((value, channel) => value / WHITE[channel]);
 
-const MOLE = 6.02214e23;
-const GAS_WEIGHT = 2.3e-3;
+export const MOLE = 6.02214e23;
+export const GAS_WEIGHT = 2.3e-3;
 const HYDROGEN_SHARE = 0.85;
 const DENSE_AT = 2.6868e25;
 

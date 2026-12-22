@@ -38,12 +38,12 @@ import {
   Color,
   type CubeTexture,
   Euler,
-  Float32BufferAttribute,
   Group,
   LineBasicMaterial,
   LineLoop,
+  MathUtils,
   type Mesh,
-  type Object3D,
+  Object3D,
   PerspectiveCamera,
   Points,
   Quaternion,
@@ -74,10 +74,10 @@ import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
-import { createGauge } from "./gauge.ts";
+import { createGauge, type Gauge } from "./gauge.ts";
 import { DRAWN, exposedBy, type Gaze, sentShare, shownBy } from "./gaze.ts";
 import { armOf, type Layer } from "./haze.ts";
-import { createGalaxy, createHeaven, polesOf } from "./heaven.ts";
+import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts";
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { brightOf, createCamera, lentBy, overcast, unhidden } from "./optics.ts";
@@ -90,7 +90,6 @@ import {
   POINT_VERTEX,
   SCREEN_ROOM,
   SKY_FRAGMENT,
-  SKY_VERTEX,
   SPECK_FRAGMENT,
   SPECK_VERTEX,
 } from "./shaders.ts";
@@ -138,7 +137,7 @@ export interface Space {
   cut(on: boolean): void;
   see(gaze: Gaze): void;
   measurable: boolean;
-  missing(): string[];
+  missing: string[];
   buried(): boolean;
   plumb(up: Vector3 | null, share: number): void;
   view(): View;
@@ -252,6 +251,7 @@ const HAZE_HIDES = 1e-3;
 const BURIED = 0.01;
 const SETTLED = 200;
 const SCREEN_LEAST = 0.25;
+const GALAXY_SHOWN = 3;
 const HOOD = [Math.cos((75 * Math.PI) / 180), Math.cos((40 * Math.PI) / 180)];
 
 function eased(share: number): number {
@@ -265,35 +265,18 @@ function ramp(value: number, from: number, to: number): number {
 
 function createSky(seed: number, size: number, lenses: Vector4[], echoes: number): Points[] {
   const random = createRandom(seed);
-  const positions = new Float32Array(STARS * 3);
-  const colors = new Float32Array(STARS * 3);
+  const directions: number[] = [];
+  const shades: number[] = [];
   const shade = new Color();
   for (let star = 0; star < STARS; star++) {
-    const height = 2 * random.next() - 1;
-    const around = 2 * Math.PI * random.next();
-    const radius = Math.sqrt(1 - height * height);
-    positions.set([radius * Math.cos(around), height, radius * Math.sin(around)], star * 3);
+    directions.push(...heading(random).toArray());
     const glow = 0.15 + 0.85 * random.next() ** 4;
     shade.setHSL(0.55 + 0.6 * random.next(), 0.35 * random.next(), 0.5).multiplyScalar(2 * glow);
-    colors.set([shade.r, shade.g, shade.b], star * 3);
+    shades.push(...shade.toArray());
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("shade", new Float32BufferAttribute(colors, 3));
-  return Array.from({ length: 1 + echoes }, (_, pass) => {
-    const sky = new Points(
-      geometry,
-      new ShaderMaterial({
-        vertexShader: SKY_VERTEX,
-        fragmentShader: SKY_FRAGMENT,
-        uniforms: { size: { value: size }, lenses: { value: lenses }, echo: { value: pass - 1 } },
-        depthTest: false,
-        depthWrite: false,
-      }),
-    );
-    sky.frustumCulled = false;
-    sky.renderOrder = -1;
-    return sky;
+  return skyOf(directions, shades, lenses, echoes, {
+    fragmentShader: SKY_FRAGMENT,
+    uniforms: { size: { value: size } },
   });
 }
 
@@ -365,11 +348,11 @@ export function createSpace(
   const lenses = Array.from({ length: LENS_ROOM }, () => new Vector4(0, 0, 0, 0));
   const dot = SKY_STAR * renderer.getPixelRatio();
   const skies = createSky(system.bodies[0].seed, dot, lenses, holes.length);
-  scene.add(...skies);
+  const vault = new Object3D().add(...skies);
+  scene.add(vault);
 
   const sources = lit.map((list) => list.map((lamp) => lamp.source));
   const glares = lit.map((list) => list.map((lamp) => lamp.seen));
-  const clears = looks.map(() => 0);
   const bares = lit.map((list) => list.map(() => 1));
   const lends: Lent[][] = lit.map(() => []);
   const homeId = "home" in system ? system.home : null;
@@ -427,8 +410,8 @@ export function createSpace(
   const shines = new BufferAttribute(new Float32Array(4 * looks.length), 4);
   const embers = new BufferAttribute(new Float32Array(3 * looks.length), 3);
   const tinge = () => {
-    looks.forEach(({ shine, dusk, ember }, index) => {
-      shines.setXYZW(index, shine.r, shine.g, shine.b, dusk);
+    looks.forEach(({ shines: [{ r, g, b } = DARK], dusk, ember }, index) => {
+      shines.setXYZW(index, r, g, b, dusk);
       embers.setXYZ(index, ember.r, ember.g, ember.b);
     });
     shines.needsUpdate = true;
@@ -535,7 +518,10 @@ export function createSpace(
           ridges.push(...between.map((planet) => ridgeOf(planet.mass, planet.orbit, mass, glow)));
         }
       });
-      return { owner, about, layers, ridges, lanes };
+      const { radius } = owner.body.physics;
+      const seen = seenGlow(shiningOf(owner.body.physics));
+      const lit = (far: number) => seen * (radius / far) ** 2;
+      return { owner, about, layers, ridges, lanes, lit };
     });
   });
   type Sheet = (typeof sheets)[number];
@@ -544,11 +530,9 @@ export function createSpace(
     const shining = shiningOf(physics);
     return balanced(lightOf(shining)).multiplyScalar((seenGlow(shining) * radius ** 2) / Math.PI);
   };
-  const layered = ({ owner, about, layers, ridges }: Sheet, least?: number) => {
+  const layered = ({ owner, about, layers, ridges, lit }: Sheet, least?: number) => {
     const { radius } = owner.body.physics;
     const shining = shiningOf(owner.body.physics);
-    const seen = seenGlow(shining);
-    const lit = (far: number) => seen * (radius / far) ** 2;
     const warmed = (far: number) => shining * Math.sqrt(radius / (2 * far));
     const hottest = warmed(layers[0].disk.inner);
     const haze = createHaze(
@@ -576,17 +560,16 @@ export function createSpace(
     return [{ ...haze, about, owner, lamps }];
   };
   const hazes = sheets.flatMap((sheet) => {
-    const { owner, about, layers, lanes } = sheet;
-    const { radius, mass } = owner.body.physics;
-    const seen = seenGlow(shiningOf(owner.body.physics));
-    return layered(sheet).flatMap((haze) => {
+    const { owner, about, layers, lanes, lit } = sheet;
+    const { mass } = owner.body.physics;
+    return layered(sheet).map((haze) => {
       const swarms = lanes.map(({ planet, inner, outer }) => {
         const share = Math.log10(planet.physics.mass / mass);
         const held = Math.max(
           0,
           Math.min(1, (share - SWARM_HELD[0]) / (SWARM_HELD[1] - SWARM_HELD[0])),
         );
-        const light = shownLight([seen * (radius / planet.physics.orbit) ** 2], 0).lamps[0];
+        const light = shownLight([lit(planet.physics.orbit)], 0).lamps[0];
         const swarm = createSwarm(
           { inner: inner.lane.outer, outer: outer.lane.inner, year: planet.year },
           planet.orbit,
@@ -640,10 +623,16 @@ export function createSpace(
         funnels.group.scale.setScalar(owner.girth);
         owner.frame.add(funnels.group);
       }
-      return [{ ...haze, sheet, swarms, jet, funnels }];
+      return { ...haze, sheet, swarms, jet, funnels };
     });
   });
   type Drift = (typeof hazes)[number];
+  interface Dust {
+    drifts: Drift[];
+    mist: Mist | null;
+    gauge: Gauge;
+    rest: number;
+  }
   const enclosing = (look: Look) =>
     hazes.find(
       (haze) =>
@@ -809,15 +798,28 @@ export function createSpace(
     return { cocoon, own, reach: COCOON_REACH * inner };
   })();
   const misty = (measured: boolean): Mist => {
-    const made = createMist(measured);
+    const made = createMist(renderer, measured);
     made.ahead.mesh.renderOrder = HAZE_ORDER;
     made.behind.mesh.renderOrder = HAZE_BEHIND;
     scene.add(made.ahead.mesh, made.behind.mesh);
     return made;
   };
-  const gauges = { drawn: createGauge(), measured: createGauge() };
-  const mists = { drawn: hazes.length > 0 ? misty(false) : null, measured: null as Mist | null };
-  const drifts = { drawn: hazes, measured: null as Drift[] | null };
+  const plain: Dust = {
+    drifts: hazes,
+    mist: hazes.length > 0 ? misty(false) : null,
+    gauge: createGauge(),
+    rest: 2,
+  };
+  let filmed: Dust | null = null;
+  let spread = plain;
+  const showDust = ({ drifts, mist }: Dust, shown: boolean) => {
+    for (const mesh of [
+      ...drifts.map(({ mesh }) => mesh),
+      ...(mist === null ? [] : [mist.ahead.mesh, mist.behind.mesh]),
+    ]) {
+      mesh.visible = shown;
+    }
+  };
   const marks = [...belts, ...hazes.flatMap(({ swarms }) => swarms)]
     .map(({ points }) => points)
     .filter(({ visible }) => visible);
@@ -905,26 +907,15 @@ export function createSpace(
   const measurable = real && defines.PACKED === undefined;
   const shooting = measurable ? createCamera(renderer, coarse.matches, FIELD_OF_VIEW) : null;
   let gaze: Gaze = DRAWN;
-  const driftsNow = (): Drift[] => (gaze.measured ? drifts.measured : drifts.drawn) ?? [];
-  const mistNow = (): Mist | null => (gaze.measured ? mists.measured : mists.drawn);
   const poles = { value: polesOf(createRandom(system.bodies[0].seed)) };
-  let heaven: (Points | Mesh)[] = [];
+  let heaven: Points[] = [];
+  let galaxy: Mesh | null = null;
   const measuring: ShaderMaterial[] = [];
   const see = (asked: Gaze) => {
     const next = shownBy(asked, measurable);
     const { measured } = next;
     if (measured !== gaze.measured) {
-      if (measuring.length === 0) {
-        world.traverse((part) => {
-          const { material } = part as Mesh;
-          for (const one of [material].flat()) {
-            if (one instanceof ShaderMaterial && one.fragmentShader.includes("MEASURED")) {
-              measuring.push(one);
-            }
-          }
-        });
-      }
-      if (measured && drifts.measured === null) {
+      if (filmed === null) {
         const bare = sheets.filter((sheet) => hazes.every((haze) => haze.sheet !== sheet));
         const thin = bare.flatMap((sheet) =>
           layered(sheet, 0).map((haze) => ({
@@ -938,11 +929,27 @@ export function createSpace(
         for (const haze of thin) {
           world.add(haze.mesh);
           veiled = Math.max(veiled, span(haze.owner.body.id) + haze.reach);
-          measuring.push(haze.mesh.material as ShaderMaterial);
         }
         ringed.push(...ringedBy(thin));
-        drifts.measured = [...hazes, ...thin];
-        mists.measured = drifts.measured.length > 0 ? misty(true) : null;
+        const drifts = [...hazes, ...thin];
+        filmed = {
+          drifts,
+          mist: drifts.length > 0 ? misty(true) : null,
+          gauge: createGauge(),
+          rest: coarse.matches ? 2 : 1,
+        };
+        const { seed } = system.bodies[0];
+        const { scale } = moteMaterial.uniforms;
+        heaven = createHeaven(seed, lenses, holes.length, exposure, scale as { value: number });
+        vault.add(...heaven);
+        world.traverse((part) => {
+          const { material } = part as Mesh;
+          for (const one of [material].flat()) {
+            if (one instanceof ShaderMaterial && one.fragmentShader.includes("MEASURED")) {
+              measuring.push(one);
+            }
+          }
+        });
       }
       for (const material of measuring) {
         const { MEASURED: _, ...rest } = material.defines;
@@ -954,32 +961,12 @@ export function createSpace(
       for (const look of looks) {
         look.measure(measured);
       }
-      if (measured && heaven.length === 0) {
-        const { seed } = system.bodies[0];
-        heaven = [
-          createGalaxy(renderer, seed, poles.value, lenses, exposure),
-          ...createHeaven(seed, lenses, holes.length, exposure, moteMaterial.uniforms.scale),
-        ];
-        scene.add(...heaven);
-      }
       for (const part of [...marks, ...undrawn.flatMap(([, parts]) => parts)]) {
         part.visible = !measured;
       }
-      for (const [mist, shown] of [
-        [mists.drawn, !measured],
-        [mists.measured, measured],
-      ] as const) {
-        if (mist !== null) {
-          mist.ahead.mesh.visible = shown;
-          mist.behind.mesh.visible = shown;
-        }
-      }
-      for (const { mesh } of drifts.measured ?? []) {
-        mesh.visible = measured;
-      }
-      for (const { mesh } of measured ? [] : hazes) {
-        mesh.visible = true;
-      }
+      showDust(spread, false);
+      spread = measured ? filmed : plain;
+      showDust(spread, true);
       dust.visible = !measured;
       points.visible = measured;
       scene.background = new Color(measured ? 0x000000 : SKY);
@@ -996,6 +983,9 @@ export function createSpace(
     }
     for (const sky of heaven) {
       sky.visible = measured && gaze.counted;
+    }
+    if (galaxy !== null) {
+      galaxy.visible = false;
     }
     moteMaterial.uniforms.aid.value = gaze.fading ? 0 : 1;
     stale = true;
@@ -1165,25 +1155,13 @@ export function createSpace(
     const sent = lumaOf([look.tone.r, look.tone.g, look.tone.b]) * sentShare(turn, look.soil);
     const usual = METER_USUAL * sentShare(turn, 0);
     const dark = Math.max(METER_DARK, Math.min(1, sent / usual));
-    return Math.max(clears[id] * dark, luminous(look));
+    const clear = glares[id].reduce((sum, light) => sum + light, 0);
+    return Math.max(clear * dark, luminous(look));
   };
   const luminous = ({ ember }: Look) => Math.PI * lumaOf([ember.r, ember.g, ember.b]);
   const poleSeen = ({ look }: { look: Look }) =>
     axis.set(0, 1, 0).applyQuaternion(look.frame.getWorldQuaternion(stance));
   const screenOf = (look: Look) => ({ place: places[look.body.id], ball: look.ball, look });
-  const shades = looks.map(({ body }) =>
-    looks
-      .filter(
-        (other) =>
-          other.body.id !== body.id &&
-          other.halo === 0 &&
-          other.body.radius > body.radius &&
-          (other.body.id === body.parent || other.body.parent === body.parent) &&
-          body.parent !== null &&
-          looks[body.parent].halo === 0,
-      )
-      .map(screenOf),
-  );
   const kindred = looks.map(({ body, halo }) =>
     looks
       .filter(
@@ -1198,6 +1176,9 @@ export function createSpace(
               looks[body.parent].halo === 0)),
       )
       .map(screenOf),
+  );
+  const shades = kindred.map((kin, id) =>
+    kin.filter(({ look: { body } }) => body.parent !== id && body.radius > looks[id].body.radius),
   );
   const phaseOf = (look: Look, at: number, toward: Vector3): number => {
     const { id } = look.body;
@@ -1249,7 +1230,7 @@ export function createSpace(
   };
 
   const clearFrom = (place: Vector3): number =>
-    driftsNow().reduce(
+    spread.drifts.reduce(
       (left, haze) => left * haze.passing(haze.mesh.worldToLocal(seat.copy(place)), haze.eye),
       1,
     );
@@ -1263,6 +1244,13 @@ export function createSpace(
       Math.exp(metered(shift.from) * (1 - share) + metered(shift.to) * share),
       gaze.stops,
     );
+    if (gaze.counted && galaxy === null && exposure.value > GALAXY_SHOWN) {
+      galaxy = createGalaxy(renderer, system.bodies[0].seed, poles.value, lenses, exposure);
+      vault.add(galaxy);
+    }
+    if (galaxy !== null) {
+      galaxy.visible = gaze.counted && exposure.value > GALAXY_SHOWN;
+    }
     looks.forEach((look, index) => {
       const { tone, shines, ember, dusk } = look;
       const place = places[index];
@@ -1273,18 +1261,16 @@ export function createSpace(
           ? phaseOf(look, at, facing)
           : sentShare(facing.angleTo(other.ray), look.soil);
       });
-      const of = (channel: "r" | "g" | "b") =>
-        ember[channel] +
-        tone[channel] *
-          shines.reduce((sum, shine, at) => sum + (at > 0 ? shine[channel] * phase[at] : 0), dusk);
-      rests.setXYZ(index, of("r"), of("g"), of("b"));
-      const first = shines[0];
-      wholes.setXYZ(
-        index,
-        first === undefined ? 0 : tone.r * first.r,
-        first === undefined ? 0 : tone.g * first.g,
-        first === undefined ? 0 : tone.b * first.b,
-      );
+      const rest = shines
+        .reduce(
+          (sum, shine, at) => (at > 0 ? sum.add(shone.copy(shine).multiplyScalar(phase[at])) : sum),
+          new Color(dusk, dusk, dusk),
+        )
+        .multiply(tone)
+        .add(ember);
+      rests.setXYZ(index, rest.r, rest.g, rest.b);
+      const whole = shone.copy(shines[0] ?? DARK).multiply(tone);
+      wholes.setXYZ(index, whole.r, whole.g, whole.b);
       phases.setX(index, phase[0] ?? 0);
     });
     rests.needsUpdate = true;
@@ -1301,7 +1287,7 @@ export function createSpace(
         const open = unhidden(camera.position, place, look.body.radius, screens, poleSeen);
         const clear = clearFrom(place);
         const ahead = -beside.copy(open.toward).transformDirection(camera.matrixWorldInverse).z;
-        const hood = eased(Math.max(0, Math.min(1, (ahead - HOOD[0]) / (HOOD[1] - HOOD[0]))));
+        const hood = MathUtils.smoothstep(ahead, HOOD[0], HOOD[1]);
         const light = Math.PI * wide ** 2 * open.share * clear * hood * exposure.value;
         return { look, open, wide, light };
       })
@@ -1328,12 +1314,12 @@ export function createSpace(
       const { ember } = one.look;
       shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light);
     });
-    const mist = mists.measured;
+    const { drifts, mist } = spread;
     if (mist !== null) {
-      for (const { mesh, peak, deep } of driftsNow()) {
+      for (const { mesh, peak, deep } of drifts) {
         mesh.visible = peak * exposure.value > HAZE_SHOWN || deep > HAZE_HIDES;
       }
-      mist.ahead.mesh.visible = driftsNow().some(({ mesh }) => mesh.visible);
+      mist.ahead.mesh.visible = drifts.some(({ mesh }) => mesh.visible);
       mist.behind.mesh.visible &&= mist.ahead.mesh.visible;
     }
   };
@@ -1385,7 +1371,7 @@ export function createSpace(
         belt.points.position.set(middle.x, middle.y, middle.z);
       }
     }
-    for (const haze of driftsNow()) {
+    for (const haze of spread.drifts) {
       if (haze.about === null) {
         haze.mesh.position.copy(haze.owner.frame.position);
       } else {
@@ -1482,9 +1468,7 @@ export function createSpace(
               .share
           : 1;
         bares[index][at] = open;
-        const free = (passed * seen * reach ** 2) / apart;
-        clears[index] = (at === 0 ? 0 : clears[index]) + free;
-        glares[index][at] = free;
+        glares[index][at] = (passed * seen * reach ** 2) / apart;
       });
       if (gaze.measured) {
         overshadow(look);
@@ -1512,7 +1496,7 @@ export function createSpace(
       looks.forEach(lend);
     }
     camera.updateMatrixWorld();
-    const mist = mistNow();
+    const { mist } = spread;
     if (mist !== null) {
       const nearest = looks
         .map((look, index) => ({
@@ -1540,15 +1524,12 @@ export function createSpace(
           }
           seat.copy(place).applyMatrix4(camera.matrixWorldInverse);
           const girth = Math.max(look.ball, look.wrap) + 2 * texel * seat.length();
-          return [mist.lens.x, mist.lens.y].every(
-            (side, way) =>
-              Math.abs(way === 0 ? seat.x : seat.y) + side * seat.z < girth * Math.hypot(1, side),
-          );
+          const within = (off: number, side: number) =>
+            Math.abs(off) + side * seat.z < girth * Math.hypot(1, side);
+          return within(seat.x, mist.lens.x) && within(seat.y, mist.lens.y);
         })
         .sort((left, right) => right.wide - left.wide)
         .slice(0, SCREEN_ROOM);
-      const poleOf = ({ look }: (typeof cutting)[number]) =>
-        axis.set(0, 1, 0).applyQuaternion(look.frame.getWorldQuaternion(stance));
       mist.behind.mesh.visible = cutting.some(({ look }) => look.wrap > 0);
       mist.screens.forEach((screen, at) => {
         const found = cutting[at];
@@ -1557,12 +1538,12 @@ export function createSpace(
         } else {
           seat.copy(found.place).applyMatrix4(camera.matrixWorldInverse);
           screen.set(seat.x, seat.y, seat.z, found.look.ball);
-          poleOf(found).transformDirection(camera.matrixWorldInverse);
+          poleSeen(found).transformDirection(camera.matrixWorldInverse);
           mist.screenPoles[at].set(axis.x, axis.y, axis.z, 1 / found.look.flat - 1);
         }
         mist.wraps[at] = found?.look.wrap ?? 0;
       });
-      for (const haze of driftsNow()) {
+      for (const haze of spread.drifts) {
         haze.turn(shown, texel);
         haze.mesh.worldToLocal(haze.eye.copy(camera.position));
         haze.jet?.turn(shown, haze.eye.length());
@@ -1582,7 +1563,7 @@ export function createSpace(
           } else {
             haze.mesh.worldToLocal(seat.copy(found.place));
             screen.set(seat.x, seat.y, seat.z, found.look.ball);
-            poleOf(found).applyQuaternion(across);
+            poleSeen(found).applyQuaternion(across);
             haze.screenPoles[at].set(axis.x, axis.y, axis.z, 1 / found.look.flat - 1);
           }
           haze.wraps[at] = found?.look.wrap ?? 0;
@@ -1747,11 +1728,9 @@ export function createSpace(
     camera.near = Math.max(least, Math.min(20, (grounded ? ground : closest) * 0.25));
     camera.far = (camera.position.distanceTo(world.position) + Math.max(brim, veiled)) * 1.2 + 50;
     camera.updateProjectionMatrix();
-    for (const sky of [...skies, ...heaven]) {
-      sky.position.copy(camera.position);
-      sky.scale.setScalar(camera.far * 0.8);
-      sky.updateMatrixWorld(true);
-    }
+    vault.position.copy(camera.position);
+    vault.scale.setScalar(camera.far * 0.8);
+    vault.updateMatrixWorld(true);
     holes.forEach((hole, at) => {
       seat.copy(places[hole.body.id]).sub(camera.position);
       const apart = Math.max(seat.length(), 1e-9);
@@ -1811,10 +1790,8 @@ export function createSpace(
   let settled = false;
   let running = false;
   let texel = 2;
-  const gaugeNow = () => (gaze.measured ? gauges.measured : gauges.drawn);
-  const restTexel = () => (gaze.measured && !coarse.matches ? 1 : 2);
   const dustArea = () => {
-    const frame = mistNow()?.frame;
+    const frame = spread.mist?.frame;
     return frame === undefined
       ? 0
       : Math.max(0, frame.z - frame.x) *
@@ -1827,8 +1804,8 @@ export function createSpace(
     presented = now;
     const lead = pace > 0 ? Math.min(1, ((now - since) * pace) / 1000) : 0;
     const [width, height] = [Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight)];
-    const mist = mistNow();
-    texel = settled ? restTexel() : gaugeNow().texel(dustArea());
+    const { drifts, mist, gauge, rest } = spread;
+    texel = settled ? rest : gauge.texel(dustArea());
     mist?.fit(width, height, texel);
     arrange(tick + lead);
     for (const listener of presentListeners) {
@@ -1848,14 +1825,14 @@ export function createSpace(
     if (mist?.ahead.mesh.visible) {
       const backdrop = scene.background;
       const veil = renderer.getClearAlpha();
-      const spread = driftsNow().filter(({ mesh }) => mesh.visible);
-      if (cradle !== null && !gaze.measured) {
+      const seen = drifts.filter(({ mesh }) => mesh.visible);
+      if (cradle?.cocoon.mesh.visible) {
         mist.frame.set(0, 0, 1, 1);
       } else {
         mist.frame.copy(
           frameOver(
-            spread.map(({ mesh }) => mesh),
-            spread.map(({ lopsided }) => (gaze.measured ? 1 + lopsided.x : 1)),
+            seen.map(({ mesh }) => mesh),
+            seen.map(({ lopsided }) => (gaze.measured ? 1 + lopsided.x : 1)),
             camera,
           ),
         );
@@ -1871,20 +1848,20 @@ export function createSpace(
       renderer.setClearAlpha(0);
       camera.layers.set(MIST_LAYER);
       if (mist.behind.mesh.visible) {
-        for (const haze of driftsNow()) {
+        for (const haze of drifts) {
           haze.behind.value = 1;
         }
         renderer.setRenderTarget(mist.behind.target);
         renderer.render(scene, camera);
-        for (const haze of driftsNow()) {
+        for (const haze of drifts) {
           haze.behind.value = 0;
         }
-        mist.press(renderer, mist.behind);
+        mist.press(mist.behind);
       }
       camera.layers.enable(COCOON_LAYER);
       renderer.setRenderTarget(mist.ahead.target);
       renderer.render(scene, camera);
-      mist.press(renderer, mist.ahead);
+      mist.press(mist.ahead);
       camera.layers.set(0);
       renderer.setRenderTarget(null);
       renderer.setClearAlpha(veil);
@@ -1920,7 +1897,7 @@ export function createSpace(
     const aspect = width / height;
     const half = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
     renderer.setSize(width, height);
-    shooting?.fit(width, height);
+    shooting?.fit();
     camera.aspect = aspect;
     camera.fov = (Math.atan(half / Math.min(1, aspect)) * 360) / Math.PI;
     camera.updateProjectionMatrix();
@@ -2033,17 +2010,17 @@ export function createSpace(
     }
     const moving = pace > 0 && (chart < 1 || busy());
     const due = moving && (!coarse.matches || now - presented >= HANDHELD_FRAME);
-    const dusty = mistNow()?.ahead.mesh.visible === true;
+    const dusty = spread.mist?.ahead.mesh.visible === true;
     if (stale || due) {
       if (running && dusty && !coarse.matches) {
-        gaugeNow().note(1000 * elapsed, dustArea());
+        spread.gauge.note(1000 * elapsed, dustArea());
       }
       running = true;
       settled = false;
       present(now);
     } else {
       running = false;
-      if (!settled && dusty && texel !== restTexel() && now - presented >= SETTLED) {
+      if (!settled && dusty && texel !== spread.rest && now - presented >= SETTLED) {
         settled = true;
         present(now);
       }
@@ -2125,7 +2102,7 @@ export function createSpace(
       facing.copy(camera.position).sub(place).setLength(look.body.radius).add(place);
       return clearFrom(facing) < BURIED;
     },
-    missing: () => undrawn.filter(([, parts]) => parts.length > 0).map(([kind]) => kind),
+    missing: undrawn.filter(([, parts]) => parts.length > 0).map(([kind]) => kind),
     cut(on) {
       cutting = on;
       reopen();

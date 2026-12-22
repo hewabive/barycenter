@@ -201,6 +201,16 @@ test("a body deep in a thick disk gets no light of its star, and one above it or
   assert.ok(shadowAt(thin, shadeOf(thin, 0.4), 28, 0) < 0.01);
 });
 
+test("a layer too thin to shade itself is worked out in its middle plane alone", () => {
+  const thin = profileOf([layer(20, 30, { depth: 1e-7, height: 0.05, flare: 0, gas: 0 })]);
+  const [whole, short] = [shadeOf(thin, 0.4), shadeOf(thin, 0.4, 1e-4)];
+  assert.ok(whole.deepest > 0 && whole.deepest < 1e-4);
+  assert.equal(short.deepest, whole.deepest);
+  assert.deepEqual([short.top, short.hull], [whole.top, whole.hull]);
+  const cloud = profileOf([layer(2, 200, { depth: 300, height: 0.05, flare: 0.25 })]);
+  assert.deepEqual(shadeOf(cloud, 0.4, 1e-4), shadeOf(cloud, 0.4));
+});
+
 test("dust between the eye and a place hides it, and dust behind it does not", () => {
   const cloud = profileOf([layer(2, 200, { depth: 300, height: 0.05, flare: 0.25 })]);
   const shade = shadeOf(cloud, 0.4);
