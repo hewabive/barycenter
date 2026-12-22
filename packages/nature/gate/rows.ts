@@ -191,9 +191,7 @@ const ROCKS: Rock[] = [
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
-const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
-  ["LTT 1445 A b 0.02", { most: 14.2 }],
-]);
+const AIR_GUARDS = new Map<string, { most: number; issue?: string }>();
 
 function bareBounds({ name, air, dioxide }: Rock, water: number): Bound[] {
   const guard = AIR_GUARDS.get(`${name} ${water}`);

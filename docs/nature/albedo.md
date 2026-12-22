@@ -54,7 +54,7 @@ Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`, `rust.test.ts`; ga
 
 - The share of the dry ground that dust with ferric oxide colours, read from the past a body keeps (`Vent`) and kept nowhere. It moves no heat: under thin air rusted ground and gray send back the same (L1).
 - A coat of dust hides rock in red light by 1 − e^(−4τ√(1 − w)), τ its depth and w the 0.877 (`DUST_SCATTERS`) of that light a grain on Mars scatters (Kinch and others 2015, equations 3 to 5 and table 3). Each depth is as much solid rock as 4/3 of a grain's radius (their equation 11), 1.5 µm (`DUST_GRAIN`; theirs), of 2900 kg/m³ (`DUST_DENSE`; that of the crust, `gases.md`) and 0.185 (`DUST_OXIDE`) ferric oxide, amid the 17 to 20 percent of Martian fines (Valantinas and others 2025): 0.0034 mol of oxygen a square metre (computed here).
-- Thin air, for which the books leave out the leak of water, lets hydrogen go as fast as it diffuses up (`moist-leak.md`), each step at the air it ends with. The oxygen left over half the reducing gas (`oxygen.md` O1) rusts dust. The Mars of run R0 so loses 3 to 4·10^28 atoms of hydrogen a second now, by the detail, as its air is thin (computed here), where 1 to 11·10^26 are measured (Jakosky and others 2018), and has 3 to 4·10^8 times the oxygen of a coat.
+- Thin air, for which the books leave out the leak of water, lets hydrogen go as fast as it diffuses up (`moist-leak.md`), each step at the air it ends with. The oxygen left over half the reducing gas (`oxygen.md` O1) rusts dust. A Mars at 210 K under 6 mbar so loses 5·10^22 atoms of hydrogen a second, where 1 to 11·10^26 are measured (Jakosky and others 2018), and still has the oxygen of a coat within a million years, once its rock gives off no gas that reduces (computed here).
 - So Mars reddens here by the dry road, where Valantinas and others (2025) hold a wet one likelier, brief cold water some 3 billion years ago; the colour is the same.
 - Free oxygen rusts ground under any air: none up to 10^-6 (`RUST_FROM`) of the Earth's, the most before its first red beds, all from 3·10^-3 (`RUST_FULL`), the least that lasts (Catling and Zahnle 2020). Between them it goes straight with the logarithm, as no work read measures it there and oxygen does not stay there for long (chosen for play). The most of any step counts, as rust outlasts its oxygen.
 - Ground as hot as molten rock starts anew. A body with no air has none: impacts darken bare ground with fine metallic iron (Wadhwa 2008).
@@ -67,7 +67,7 @@ In `steam.test.ts`, by the start of its test's name:
 - "thick carbon dioxide over a sea": under 50 bar less than 0.5, growing from 1 to 10 to 50 bar. Kasting and Ackerman (1986) send back 0.37 there (E4).
 - "oxygen takes light": air and dry ground within 0.05 of a column under 3 to 30 bar around stars of 2500 to 5800 K; 0.2 bar takes none.
 
-In `rust.test.ts`: Mars over 0.99 rusted in runs R0 to R7 at detail 1, 2 and 4, but for R3 and R5 at 2 and 4 and R6 at 2, todos, as their air ends just under the pascal of `air-escape.md` A3 and is read as none; the Moon, Mercury and Io not at all; the coat within the 17 to 20 percent of L9.
+In `rust.test.ts`: Mars over 0.99 rusted in runs R0 to R7 at detail 1, 2 and 4, todos, as it ends with no air; the Moon, Mercury and Io not at all; the coat within the 17 to 20 percent of L9.
 
 Elsewhere:
 
@@ -77,6 +77,7 @@ Elsewhere:
 
 - The Solar System's Venus sends back 0.38 of its light in run R0 (row V11 of the [solar sheet](../generated/solar.md)), where its Bond albedo is 0.76 (Haus and others 2016): the run keeps 265 bar of oxygen beside 80 of carbon dioxide, and the deck of acid (L6) counts only in the share of carbon dioxide, 0.23. In the share measured, 0.965, the rule gives about 0.74 (derived here). A run that keeps no oxygen meets it.
 - A body formed beyond the frost line, and a moon whose climate is not walked, keep no past, so their ground is gray under any air, oxygen too (L9).
+- Ground that rusted under air turns gray in the step that takes the air (L9). Wadhwa (2008) tells of ground that never had air, gives no time for the darkening and does not speak of red ground, so the rule claims more than its source holds; how long such rust lasts was not found in published work.
 
 ## Left out
 

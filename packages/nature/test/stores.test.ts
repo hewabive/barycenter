@@ -516,6 +516,7 @@ test("hard light takes what is in the air and leaves what lies on the ground", (
     lostAt: () => 1e4,
     dragged: stock.map(() => 0),
     recombined: stock.map(() => 0),
+    pull: 3.71,
   });
   const vapor = (now: number[]) =>
     now.map((amount, index) => (index === carbon ? Math.min(amount, 1e3) : amount));
@@ -528,11 +529,43 @@ test("hard light takes what is in the air and leaves what lies on the ground", (
     fleeing((now) => now),
   );
   assert.ok(Math.abs(even[nitrogen] / even[carbon] - 1) < 1e-12);
-  const gone = fledApart(
-    stock,
-    fleeing(() => stocked({ nitrogen: 0.1 })),
-  );
-  assert.equal(Math.max(...gone), 0);
+});
+
+test("heavy air too thin to take in hard light loses less, and a trace of it is gone in a step", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const pull = 3.71;
+  const fleeing = (lost: number, aloftOf = (now: number[]) => now) => ({
+    aloftOf,
+    lostAt: () => lost,
+    dragged: stocked({}),
+    recombined: stocked({}),
+    pull,
+  });
+  const half = (Math.LN2 / 3e-21) * 44.01 * 1.661e-27 * pull;
+  assert.ok(half > 5e-5 && half < 8e-5, `${half}`);
+  const frosted = stocked({ "carbon dioxide": 1e5 });
+  for (const [vapor, share] of [
+    [half * 40, 1],
+    [half, 0.5],
+    [half * 1e-3, 1e-3 * Math.LN2],
+  ]) {
+    const shares = fledApart(
+      frosted,
+      fleeing(100, () => stocked({ "carbon dioxide": vapor })),
+    );
+    const lost = (shares[carbon] * 1e5) / 100;
+    assert.ok(Math.abs(lost / share - 1) < 1e-3, `${vapor} Pa: ${lost} for ${share}`);
+  }
+  const trace = stocked({ "carbon dioxide": 5e-7 });
+  assert.ok(fledApart(trace, fleeing(0.1))[carbon] > 1 - 1e-6);
+  assert.equal(fledApart(trace, fleeing(0))[carbon], 0);
+  const thin = stocked({ "carbon dioxide": 2e-4 });
+  const once = fledApart(thin, fleeing(4e-4))[carbon];
+  const first = fledApart(thin, fleeing(2e-4))[carbon];
+  const then = fledApart(stocked({ "carbon dioxide": 2e-4 * (1 - first) }), fleeing(2e-4))[carbon];
+  const twice = 1 - (1 - first) * (1 - then);
+  assert.ok(once > 0.5 && once < 0.99, `${once}`);
+  assert.ok(Math.abs(once - twice) < 0.02, `${once} at once, ${twice} in two halves`);
 });
 
 test("heavy air lost in one step is lost alike in two halves, with the sea giving back its carbon", () => {
@@ -547,6 +580,7 @@ test("heavy air lost in one step is lost alike in two halves, with the sea givin
         (amount) => share * amount,
       ),
       recombined: stocked({ oxygen: 4e4, "carbon dioxide": 2e3 }).map((amount) => share * amount),
+      pull: 9.8,
     };
     const shares = fledApart(stock, fleeing, { total, aloftOf });
     const gone = stock.map((amount, index) => shares[index] * amount);
@@ -634,20 +668,33 @@ test("a body under the light of a Sun at 1 AU keeps no store", () => {
   assert.equal(earth.frost.rime, null);
 });
 
-test("what a frozen world buried stays below", async (t) => {
-  const buriedIn = (stores: Store[]) =>
-    stores.find(({ phase }) => phase === "clathrate")?.column ?? 0;
+test("what a frozen world buried stays below while its sea lies, and lies as frost once its sea has left for its caps", async (t) => {
+  const columnIn = (stores: Store[], asked: Store["phase"]) =>
+    stores.find(({ gas, phase }) => gas === "carbon dioxide" && phase === asked)?.column ?? 0;
   for (const { body, label } of examplesOf("buriedFrozen")) {
     const { bands, vent } = body.physics;
     assert.ok(vent !== undefined && bands !== undefined, label);
     assert.equal(bands.open, 0, label);
     await t.test(label, () => {
-      const formed = vent.past.findIndex((step) => buriedIn(step.stores) > 0);
-      const buried = vent.past.slice(formed).map((step) => buriedIn(step.stores));
-      const lost = buried.indexOf(0);
+      const { past } = vent;
+      const formed = past.findIndex(({ stores }) => columnIn(stores, "clathrate") > 0);
+      const left = past.findIndex(({ flooded }, at) => at > formed && !((flooded ?? 0) > 0));
+      const sealed = past.slice(formed, left < 0 ? past.length : left);
+      const buried = sealed.map(({ stores }) => columnIn(stores, "clathrate"));
       assert.ok(
         formed > 0 && buried.length > 10 && Math.min(...buried) > 0,
-        `${label}: clathrate formed at step ${formed} of ${vent.past.length}, gone ${lost} steps after`,
+        `${label}: clathrate formed at step ${formed} of ${past.length}, gone ${buried.indexOf(0)} steps after, its sea left at step ${left}`,
+      );
+      if (left < 0) {
+        return;
+      }
+      const [before, after] = [past[left - 1], past[left]];
+      const held = columnIn(before.stores, "clathrate") + columnIn(before.stores, "ice");
+      const bared = columnIn(after.stores, "ice");
+      assert.equal(columnIn(after.stores, "clathrate"), 0, label);
+      assert.ok(
+        Math.abs(bared / held - 1) < 0.05,
+        `${label}: ${held} kg/m² before, ${bared} after`,
       );
     });
   }

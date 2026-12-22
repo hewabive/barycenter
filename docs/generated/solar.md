@@ -145,9 +145,9 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` db7f5a754b204f44 and `p
 | V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 3.43 | 0 to 3.93 | 3.43 |
 | V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.38 | 0.38 to 0.758 | 0.38 |
-| A1 | Mars | air | 1 to 100 mbar | 0.0123 | 0.0109 to 0.0125 | 0.0123 |
+| A1 | Mars | air | 1 to 100 mbar | 0 | 0 | 0 |
 | A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 | 0 |
-| A3 | Mars | ground | 200 to 230 K | 210 | 210 to 210 | 210 |
+| A3 | Mars | ground | 200 to 230 K | 217 | 217 to 217 | 217 |
 | A7 | Mars | in the rock | 10 to 99 percent | 16.4 | 16.4 to 17.4 | 16.4 |
 | A9 | Mars, 4.3 Gyr ago | core stirred | yes | 1 | 1 | 1 |
 | A9 | Mars, 3.5 Gyr ago | core stirred | no | 1 | 1 | 1 |
@@ -192,7 +192,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` db7f5a754b204f44 and `p
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
 | X2 | Venus over Titan | air | 1 times or more | 35200 | 1780 to 51000 | 35200 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00985 | 0.00641 to 0.0151 | 0.0114 |
-| X2 | Earth over Mars | air | 1 times or more | 80900 | 52100 to 1.25e+5 | 69700 |
+| X2 | Earth over Mars | air | 1 times or more | 9.97e+5 | 6.50e+5 to 1.53e+6 | 8.59e+5 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X2 | Moon | air | at most 1.00e-6 bar | 0 | 0 | 0 |
 | X3 | ten bodies | seas right | 9 bodies or more | 9 | 9 | 9 |

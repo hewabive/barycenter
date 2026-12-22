@@ -476,7 +476,15 @@ test("dry ground is red by its rust and not by its air, and a living land keeps 
     return r / b;
   };
   const rusted = (body: Body) => recipeOf(body).find(([name]) => name === "rusted")?.[1];
-  const mars = named("Mars");
+  const under = (body: Body, air: number): Body => {
+    const { vent } = body.physics;
+    assert.ok(vent !== undefined, body.name);
+    const shares: Partial<Record<Gas, number>> = { "carbon dioxide": 0.999, water: 0.001 };
+    const gases = GASES.map((gas) => shares[gas] ?? 0);
+    const past = vent.past.map((step) => ({ ...step, air, gases }));
+    return { ...body, physics: { ...body.physics, air, vent: { ...vent, past } } };
+  };
+  const mars = under(named("Mars"), 600);
   assert.ok(rusted(mars) === 1 && rusted(without(mars)) === 0, `${rusted(mars)}`);
   for (const shade of [3, 4]) {
     const [red, gray] = [redness(mars, shade), redness(without(mars), shade)];

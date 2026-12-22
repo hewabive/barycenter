@@ -1154,7 +1154,9 @@ export function shaped(
     };
     const aloftOf = (now: number[]) =>
       trap.cold === undefined ? now : aloftIn(now, trap.cold, trap.wet);
-    return fledApart(stock, { aloftOf, lostAt, dragged, recombined }, dissolved);
+    const { mass: whole, radius } = steps[steps.length - 1].escape;
+    const fleeing = { aloftOf, lostAt, dragged, recombined, pull: gravityOf(whole, radius) };
+    return fledApart(stock, fleeing, dissolved);
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;

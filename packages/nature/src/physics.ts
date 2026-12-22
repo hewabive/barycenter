@@ -198,6 +198,7 @@ export const THICK_AIR = 1000;
 export const TRACE_AIR = 1;
 export const ADSORBED_POWER = 0.275;
 const SEA_ROUNDING = 1e-4;
+const LIGHT_TAKEN = 3e-21;
 const FLED_AIR_PART = 0.1;
 const FLED_GAS_PART = 0.2;
 const FLED_GAS_LEAST = 1e-3;
@@ -2240,6 +2241,15 @@ export interface Fleeing {
   lostAt: (cooled: number) => number;
   dragged: number[];
   recombined: number[];
+  pull: number;
+}
+
+function takenIn(aloft: number[], pull: number): number {
+  let molecules = 0;
+  for (let index = 0; index < GAS_COUNT; index++) {
+    molecules += HEAVY[index] ? aloft[index] / (WEIGHT_LIST[index] * DALTON * pull) : 0;
+  }
+  return -Real.expm1(-LIGHT_TAKEN * molecules);
 }
 
 function partOf(now: number[], want: number[], carbon: number | null, body: number): number {
@@ -2255,7 +2265,7 @@ function partOf(now: number[], want: number[], carbon: number | null, body: numb
 
 export function fledApart(
   stock: number[],
-  { aloftOf, lostAt, dragged, recombined }: Fleeing,
+  { aloftOf, lostAt, dragged, recombined, pull }: Fleeing,
   dissolved: Dissolved | null = null,
 ): number[] {
   const now = [...stock];
@@ -2271,8 +2281,9 @@ export function fledApart(
     const aloft = aloftOf(now);
     const heavy = heavyOf(aloft);
     const cooled = cooledOf(aloft);
-    const lost = heavy >= TRACE_AIR ? (rest * lostAt(cooled)) / heavy : 0;
-    const lit = heavy >= TRACE_AIR ? rest * cooled : 0;
+    const taken = rest * takenIn(aloft, pull);
+    const lost = heavy > 0 ? (taken * lostAt(cooled)) / heavy : 0;
+    const lit = taken * cooled;
     const freed = (index: number, amount: number) =>
       index === CARBON ? lit * recombined[index] : Math.min(amount, lit * recombined[index]);
     const want = now.map((amount, index) =>
@@ -2284,7 +2295,8 @@ export function fledApart(
       break;
     }
     const held = carbon === null ? 0 : Math.max(0, carbon - now[CARBON]);
-    const part = body < FLED_TRACE * whole ? 1 : partOf(now, want, carbon, body + held);
+    const kept = body + held;
+    const part = kept < FLED_TRACE * whole ? 1 : partOf(now, want, carbon, kept);
     for (let index = 0; index < GAS_COUNT; index++) {
       if (!(want[index] > 0)) {
         continue;
