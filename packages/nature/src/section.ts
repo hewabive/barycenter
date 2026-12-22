@@ -1,10 +1,12 @@
-import { ironHeatAt, type Warmth, warmthOf } from "./heat.ts";
+import { ironHeatAt, SULFUR_EARTH, thawOf, type Warmth, warmthOf } from "./heat.ts";
 import {
   type Form,
   type Interior,
   interiorOf,
   type Matter,
   rockHeatAt,
+  SOLIDUS_REACH,
+  solidusAt,
   wrapped,
 } from "./interior.ts";
 import { waterFrozen } from "./oxygen.ts";
@@ -43,6 +45,7 @@ export interface Zone {
   inner: number;
   outer: number;
   solid: boolean;
+  uncharted: boolean;
   stirred: boolean;
   pressure: number | null;
   heat: number | null;
@@ -79,6 +82,8 @@ const WET_FORMS: [pressure: number, form: Form][] = [
   [632.4e6, "VI"],
 ];
 const MOLTEN = 0.5;
+const FUSION_HALVINGS = 40;
+const IRON_REACH = 364e9;
 const POLY_MOST = 4.5;
 const POLY_STEP = 0.004;
 const POLY_HALVINGS = 30;
@@ -227,6 +232,7 @@ const zone = (stuff: Stuff, inner: number, outer: number, rest: Partial<Zone> = 
   inner,
   outer,
   solid: false,
+  uncharted: false,
   stirred: false,
   pressure: null,
   heat: null,
@@ -310,6 +316,7 @@ function joined(zones: Zone[]): Zone[] {
       last.stuff === next.stuff &&
       last.form === next.form &&
       last.solid === next.solid &&
+      last.uncharted === next.uncharted &&
       last.stirred === next.stirred
     ) {
       kept[kept.length - 1] = { ...last, outer: next.outer, top: next.top };
@@ -425,23 +432,99 @@ function veiledSection(physics: Physics, limb: Limb, under: Section): Section {
   return { ...under, radius: limb.radius, zones: [...under.zones, over] };
 }
 
-function fluidSection(physics: Physics, inside: Interior): Section {
-  const { strata } = inside;
-  const heats = strata.map(({ heat }) => heat);
-  for (let index = heats.length - 2; index >= 0; index--) {
-    heats[index] ??= heats[index + 1];
+interface Fusion {
+  warm: (pressure: number) => number;
+  melts: (pressure: number) => number;
+  reach: number;
+}
+
+function fused(each: Zone, foot: number, top: number, { warm, melts, reach }: Fusion): Zone[] {
+  const molten = (pressure: number) => warm(pressure) > melts(pressure);
+  const charted = Math.min(foot, reach);
+  const marks = [foot];
+  if (foot > reach && reach > top && molten(reach)) {
+    marks.push(reach);
   }
-  const zones = strata.map((stratum, index) => {
+  if (charted > top && molten(charted) !== molten(top)) {
+    let [low, high] = [top, charted];
+    for (let cut = 0; cut < FUSION_HALVINGS; cut++) {
+      const middle = (low + high) / 2;
+      if (molten(middle) === molten(top)) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    marks.push((low + high) / 2);
+  }
+  marks.push(top);
+  const radiusOf = (pressure: number) =>
+    pressure === top
+      ? each.outer
+      : Math.sqrt(
+          each.inner * each.inner +
+            ((foot - pressure) / (foot - top)) *
+              (each.outer * each.outer - each.inner * each.inner),
+        );
+  return marks.slice(1).map((above, index) => {
+    const under = marks[index];
+    const uncharted = above >= reach && warm(above) > melts(reach);
+    const solid = above >= reach || !molten((Math.min(under, reach) + above) / 2);
+    return {
+      ...each,
+      form: solid ? each.form : null,
+      inner: radiusOf(under),
+      outer: radiusOf(above),
+      solid,
+      uncharted,
+      stirred: !solid,
+      pressure: under,
+      heat: warm(under),
+      top: warm(above),
+    };
+  });
+}
+
+function fluidSection(physics: Physics, inside: Interior): Section {
+  const { strata, centre } = inside;
+  const bed = strata.findIndex(({ heat }) => heat !== null);
+  const { pressure: joint, heat: foot } = strata[bed] ?? { pressure: 0, heat: null };
+  const footOf = (index: number) => (index === 0 ? centre : strata[index].pressure);
+  const warm = foot ?? 0;
+  const potential = warm / rockHeatAt(1, joint);
+  const seam = strata.find(({ matter }) => matter === "rock")?.pressure ?? joint;
+  const rocky = strata.some(({ matter }) => matter === "rock");
+  const ironTop = rocky ? rockHeatAt(potential, seam) : warm;
+  const sulfur = physics.sulfur ?? SULFUR_EARTH;
+  const rock: Fusion = {
+    warm: (pressure) => rockHeatAt(potential, pressure),
+    melts: solidusAt,
+    reach: SOLIDUS_REACH,
+  };
+  const iron: Fusion = {
+    warm: (pressure) => ironHeatAt(ironTop, seam, pressure),
+    melts: (pressure) => thawOf(sulfur, pressure),
+    reach: IRON_REACH,
+  };
+  const zones = strata.flatMap((stratum, index) => {
     const stuff: Stuff = stratum.matter === "ice" ? "water" : stratum.matter;
-    const fluid = stuff === "gas" || stuff === "metal" || stuff === "water";
-    return zone(stuff, strata[index - 1]?.radius ?? 0, stratum.radius, {
+    const under = footOf(index);
+    const laid = zone(stuff, strata[index - 1]?.radius ?? 0, stratum.radius, {
       form: stratum.form,
-      solid: !fluid,
-      stirred: fluid && stratum.form !== "still",
-      pressure: index === 0 ? inside.centre : stratum.pressure,
-      heat: heats[index],
-      top: index === strata.length - 1 ? inside.skin : heats[index + 1],
+      pressure: under,
     });
+    const above = index === strata.length - 1 ? 0 : strata[index + 1].pressure;
+    if (stuff === "rock" || stuff === "iron") {
+      return fused(laid, under, above, stuff === "rock" ? rock : iron);
+    }
+    return [
+      {
+        ...laid,
+        stirred: stratum.form !== "still",
+        heat: stratum.heat,
+        top: index === strata.length - 1 ? inside.skin : strata[index + 1].heat,
+      },
+    ];
   });
   return { radius: physics.radius, zones: joined(zones), fires: [] };
 }

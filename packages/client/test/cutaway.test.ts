@@ -33,6 +33,7 @@ const wrappedSection = (rock: [form: Form, outer: number][]): Section => {
       inner: inner * RADIUS,
       outer: outer * RADIUS,
       solid: !fluid,
+      uncharted: false,
       stirred: fluid && form !== "still",
       pressure: 5e11 * (1 - outer) ** 2,
       heat: 9000 - 8000 * inner,
@@ -44,7 +45,7 @@ const wrappedSection = (rock: [form: Form, outer: number][]): Section => {
 
 const rockNotes = (section: Section) =>
   notesOf(section, true, new Color(0.6, 0.5, 0.4), false, [], SKY).filter(({ detail }) =>
-    detail[0].startsWith("rock"),
+    / rock |^rock /.test(` ${detail[0]}`),
   );
 
 const SKY = new Color(0.2, 0.4, 0.7);
@@ -79,6 +80,27 @@ test("under gas each form of rock is a band with a note of its own, and rock of 
   );
 });
 
+test("molten rock and iron under gas are named so, and what lies past the known curves is told", () => {
+  const section = wrappedSection([
+    ["lower", 0.7],
+    ["upper", 0.757],
+  ]);
+  const { zones } = section;
+  zones[0] = { ...zones[0], uncharted: true };
+  zones[2] = { ...zones[2], form: null, solid: false, stirred: true };
+  const told = notesOf(section, true, new Color(0.6, 0.5, 0.4), false, [], SKY).map(
+    ({ title, detail, tint }) => ({ title, matter: detail[0], tint }),
+  );
+  const of = (title: string) => told.find((note) => note.title === title);
+  assert.equal(of("Molten rock")?.matter, "molten rock under the weight of the gas");
+  assert.equal(of("Lower mantle")?.matter, "solid rock under the weight of the gas");
+  assert.equal(of("Iron core")?.matter, "iron deeper than its melting is known");
+  assert.notEqual(of("Molten rock")?.tint, of("Lower mantle")?.tint);
+  zones[0] = { ...zones[0], uncharted: false, solid: false, stirred: true };
+  const [core] = notesOf(section, true, new Color(0.6, 0.5, 0.4), false, [], SKY).slice(-1);
+  assert.equal(core.title, "Molten iron core");
+});
+
 test("the air of the cut is named by the gas that leads it, as steam only where water does", () => {
   const veiled: Section = {
     radius: RADIUS,
@@ -90,6 +112,7 @@ test("the air of the cut is named by the gas that leads it, as steam only where 
         inner: 0.97 * RADIUS,
         outer: RADIUS,
         solid: false,
+        uncharted: false,
         stirred: true,
         pressure: 5.9e8,
         heat: 1100,
@@ -145,6 +168,7 @@ test("depth in the cut is counted from the ground, not from the top of its air",
     inner,
     outer,
     solid: stuff === "rock",
+    uncharted: false,
     stirred: stuff !== "rock",
     pressure: 1e5,
     heat: 300,

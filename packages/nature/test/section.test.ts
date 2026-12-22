@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { radiusOf } from "../src/interior.ts";
+import { denseAt, radiusOf, SOLIDUS_REACH, solidusAt, wrapped } from "../src/interior.ts";
 import { waterFrozen } from "../src/oxygen.ts";
-import { EARTH_MASS, GIGAYEAR, JUPITER_MASS, lifeOf, SUN_MASS, starHeat } from "../src/physics.ts";
+import {
+  EARTH_MASS,
+  GIGAYEAR,
+  JUPITER_MASS,
+  lifeOf,
+  RADIATION,
+  SUN_MASS,
+  starHeat,
+} from "../src/physics.ts";
 import { type Section, sectionOf } from "../src/section.ts";
 import { createSystem } from "../src/stub.ts";
 import type { Physics } from "../src/types.ts";
@@ -149,6 +157,60 @@ test("Jupiter has a metal of hydrogen under its gas and a core of heavier stuff"
   assert.ok(between(metal.outer / jupiter.radius, 0.75, 0.9), `metal to ${metal.outer}`);
   assert.equal(zones[zones.length - 1].stuff, "gas");
   assert.ok(zones.every(({ heat }) => heat !== null && heat > 0));
+});
+
+const inGas = (earths: number, gas: number, inner: number, lit: number) => {
+  const mass = earths * EARTH_MASS;
+  const body = made(mass, 0.3 * (1 - gas), 0, 0, gas);
+  const radius = radiusOf(mass, body, inner, lit);
+  const glow = 4 * Math.PI * radius ** 2 * RADIATION * inner ** 4;
+  const physics = { ...body, radius, glow, heat: (inner ** 4 + lit ** 4) ** 0.25 };
+  assert.ok(wrapped(physics));
+  return cut(physics).zones;
+};
+
+test("rock and iron under gas warm downward, and rock is molten where it is over its solidus", async (t) => {
+  const seen = { molten: 0, solid: 0, uncharted: 0 };
+  for (const [earths, gas, inner, lit] of [
+    [2, 0.004, 40, 150],
+    [2, 0.004, 60, 500],
+    [3.84, 0.0014, 60, 900],
+    [3.84, 0.01, 60, 900],
+    [6, 0.03, 60, 300],
+    [8, 0.05, 100, 700],
+  ]) {
+    await t.test(`${earths} Earths with ${gas} of gas lit to ${lit} K`, () => {
+      const zones = inGas(earths, gas, inner, lit);
+      const hard = zones.filter(({ stuff }) => stuff === "rock" || stuff === "iron");
+      hard.forEach((zone, index) => {
+        const { heat, top, pressure } = zone;
+        const above = zones[zones.indexOf(zone) + 1];
+        assert.ok(heat !== null && top !== null && pressure !== null && above.pressure !== null);
+        const thinning = denseAt("rock", 7.1e9) / denseAt("rock", 0);
+        assert.ok(heat >= top * thinning, `${heat} K under ${top}`);
+        assert.ok(Math.abs(top / (above.heat ?? 0) - 1) < 0.12, `${top} K under ${above.heat}`);
+        if (zone.stuff !== "rock") {
+          return;
+        }
+        assert.ok(index > 0);
+        const middle = (pressure + above.pressure) / 2;
+        if (zone.uncharted) {
+          seen.uncharted += 1;
+          assert.ok(above.pressure >= SOLIDUS_REACH * (1 - 1e-9) && zone.solid);
+          assert.ok(top > solidusAt(SOLIDUS_REACH));
+        } else if (zone.solid) {
+          seen.solid += 1;
+          assert.ok(top < solidusAt(Math.min(above.pressure, SOLIDUS_REACH)) + 1);
+        } else {
+          seen.molten += 1;
+          assert.ok(zone.stirred && zone.form === null);
+          assert.ok(pressure <= SOLIDUS_REACH * (1 + 1e-9));
+          assert.ok((heat + top) / 2 > solidusAt(middle) - 50);
+        }
+      });
+    });
+  }
+  assert.ok(seen.molten > 0 && seen.solid > 0 && seen.uncharted > 0, JSON.stringify(seen));
 });
 
 test("the Sun burns within the quarter of its radius that Model S gives", () => {

@@ -345,7 +345,7 @@ export function sulfurOf(formed: number): number {
   return SULFUR_MOST * Math.min(1, kept * Real.exp((earth - formed) / scale));
 }
 
-function thawOf(sulfur: number, pressure: number): number {
+export function thawOf(sulfur: number, pressure: number): number {
   const alloy = LIQUIDUS[0] * Real.pow(1 + pressure / LIQUIDUS[1], LIQUIDUS[2]);
   if (sulfur <= SULFUR_EARTH) {
     return alloy;

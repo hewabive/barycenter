@@ -103,7 +103,9 @@ function tintsOf(
   sky: Color,
 ): { deep: Color; high: Color }[] {
   const { zones, radius } = section;
-  const stirredRock = zones.some(({ stuff, stirred }) => stuff === "rock" && stirred);
+  const stirredRock = zones.some(
+    ({ stuff, solid, stirred }) => stuff === "rock" && solid && stirred,
+  );
   const heats = zones.flatMap(({ heat, top }) => [heat, top]).filter((heat) => heat !== null);
   const [cold, hot] = [Math.min(...heats), Math.max(...heats)];
   const span = Math.log(Math.max(hot / Math.max(cold, 1), 1.0001));
@@ -276,7 +278,7 @@ function nameOf(zone: Zone, section: Section, wrapped: boolean, gases: readonly 
   switch (zone.stuff) {
     case "iron":
       if (wrapped) {
-        return "Iron core";
+        return zone.solid ? "Iron core" : "Molten iron core";
       }
       if (zone.solid) {
         return has(({ stuff, solid }) => stuff === "iron" && !solid)
@@ -292,6 +294,9 @@ function nameOf(zone: Zone, section: Section, wrapped: boolean, gases: readonly 
             ? "Transition zone"
             : "Upper mantle";
       if (wrapped) {
+        if (!zone.solid) {
+          return "Molten rock";
+        }
         return has(({ stuff, form }) => stuff === "rock" && form !== zone.form)
           ? mantle
           : "Rock core";
@@ -354,12 +359,16 @@ function matterOf(zone: Zone, wrapped: boolean, dwarf: boolean, gases: readonly 
   switch (zone.stuff) {
     case "iron":
       if (wrapped) {
-        return "iron under the weight of the gas";
+        return zone.uncharted
+          ? "iron deeper than its melting is known"
+          : `${zone.solid ? "solid" : "molten"} iron under the weight of the gas`;
       }
       return zone.solid ? "solid iron" : `molten iron, ${zone.stirred ? "stirred" : "still"}`;
     case "rock":
       if (wrapped) {
-        return "rock under the weight of the gas";
+        return zone.uncharted
+          ? "rock deeper than its melting is known"
+          : `${zone.solid ? "solid" : "molten"} rock under the weight of the gas`;
       }
       if (!zone.solid) {
         return "molten rock, stirred";
