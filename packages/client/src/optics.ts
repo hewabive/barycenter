@@ -32,6 +32,7 @@ import {
 } from "./shaders.ts";
 
 const SAMPLES = 4;
+const FLARE_PIXELS = 4;
 const LEVEL_LEAST = 4;
 const LEVELS_MOST = 10;
 const SCATTERED = 0.045;
@@ -54,6 +55,7 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
   const target = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
     samples: coarse ? 0 : SAMPLES,
+    resolveDepthBuffer: false,
   });
   const levels: WebGLRenderTarget[] = [];
   const sheet = new PlaneGeometry(2, 2);
@@ -167,7 +169,7 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
       for (const level of levels.splice(0)) {
         level.dispose();
       }
-      flare.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));
+      flare.setSize(Math.ceil(size.x / FLARE_PIXELS), Math.ceil(size.y / FLARE_PIXELS));
       while (levels.length < LEVELS_MOST && Math.min(size.x, size.y) > 2 * LEVEL_LEAST) {
         size.set(Math.ceil(size.x / 2), Math.ceil(size.y / 2));
         levels.push(new WebGLRenderTarget(size.x, size.y, flat));
