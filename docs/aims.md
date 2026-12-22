@@ -10,6 +10,7 @@ What the project wants, and how an agent judges its own work. The rules of the g
 - Systems come from processes. The published statistics of planets are the yardstick that shows which process is missing or wrong. The generator's default layout is made by processes, and while a process is young it may stand far from the statistics.
 - An empirical layout draws systems from fits to those statistics, as a reference beside the processes. It has no history of forming: its bodies stand where it draws them from their birth on, and all that follows the layout keeps the same rules. The two are never mixed in one system.
 - Where a law and a measurement of the same quantity differ, the law takes the measurement.
+- The realistic view shows honestly the body the model made. Where it looks wrong, the model is mended and not the picture (`client.md`).
 - A biosphere comes next, then systems that form from their cloud (issue #33, in which planets may move), then a final calibration.
 
 ## How close is close enough

@@ -3,16 +3,7 @@ import { CLEAR_LEVEL, EYE_ROOM, HEAP_EDGE, HEAP_EVEN, RARE_LEVEL } from "./cloud
 import { SOIL, SURGE } from "./gaze.ts";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
 import { BLADES, IRIS_FAN } from "./lens.ts";
-import {
-  EMBER_HUE,
-  GLOW_STEEP,
-  ICE_JITTER,
-  LAVA_HUE,
-  LUMA,
-  PALE_LEAST,
-  WAVES,
-  WIEN,
-} from "./looks.ts";
+import { EMBER_HUE, GLOW_STEEP, ICE_JITTER, LAVA_HUE, LUMA, WAVES, WIEN } from "./looks.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
 const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
@@ -1128,7 +1119,11 @@ const GAS = `
   float crest = exp(-pow((rank - 1.25) / 0.2, 2.0)) * smoothstep(0.1, 0.9, seat.y * sign(chief.y) / max(rank, 1e-3));
   cloud = mix(cloud, vec3(1.0), habit.w * crest * smoothstep(-0.1, 0.25, mixed.b + 0.5 * mixed.g));
   float facing = pow(max(dot(round, eye), 0.0), 0.6);
+#ifdef MEASURED
+  albedo = min(cloud, 1.0);
+#else
   albedo = cloud * mix(0.72, 1.0, facing);
+#endif
   float vent = mix(vents, 1.0, tone.a) * (1.0 + 0.4 * mixed.g + 0.25 * mixed.b);
   emit = ember.rgb * ember.a * vent * (1.0 - 0.5 * inside * stain.a) * mix(0.45, 1.0, facing);
 `;
@@ -1209,17 +1204,13 @@ const SOLID_LIMB = `
   charted += fog * (1.0 - through) * (0.4 * pow(1.0 - steep, 3.0));
   gl_FragColor = vec4(mix(orbited, charted, chart), 1.0);`;
 
-const FLUID_TRUE = `
-  vec3 normal = round;
-#ifdef MEASURED
-  vec3 pale = mix(vec3(${real(PALE_LEAST)} * (1.0 - paling.w)), vec3(1.0), clamp(albedo, 0.0, 1.0));
-  albedo = min(paling.rgb * pow(pale, vec3(paling.w)), 1.0);
-#endif`;
+const FLUID_STANCE = `
+  vec3 normal = round;`;
 
 const FLUID_LIMB = `
   float slant = 1.0 / max(dot(round, eye), ${real(GRAZE)}) - 1.0;
 #ifdef MEASURED
-  vec3 misted = mean * (dusk + shone);
+  vec3 misted = haze * (dusk + shone);
 #else
   vec3 misted = haze * (${real(FOG_DUSK)} * dusk + veiled);
 #endif
@@ -1258,8 +1249,6 @@ export function bodyFragment(fluid: boolean): string {
 ${SURVEY}
 ${EXPOSED}
 uniform vec3 palette[${PALETTE_ROOM}];
-uniform vec4 paling;
-uniform vec3 mean;
 uniform vec3 haze;
 uniform vec3 fog;
 uniform vec3 veil;
@@ -1317,7 +1306,7 @@ void main() {
     float veil = texture2D(grit, vec2(across, 0.5)).a * step(0.0, drop) * step(0.0, across) * step(across, 1.0);
     shaded = ${real(RING_SHADE)} * veil;
   }
-${fluid ? FLUID_TRUE : SOLID_STANCE + SOLID_EMBER}
+${fluid ? FLUID_STANCE : SOLID_STANCE + SOLID_EMBER}
   vec3 shone = vec3(0.0);
   vec3 veiled = vec3(0.0);
   float midday = 0.0;

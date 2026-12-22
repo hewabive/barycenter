@@ -65,7 +65,6 @@ import { type Cutaway, createCutaway } from "./cutaway.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
 import { soilOf } from "./gaze.ts";
 import {
-  AS_IS,
   airlessOf,
   balanced,
   brimOf,
@@ -92,6 +91,7 @@ import {
   mirrorOf,
   PROFILE_TEXELS,
   profileOf,
+  reckonedOf,
   rimeOf,
   rimOf,
   SHADOW,
@@ -379,7 +379,7 @@ function chartOf(body: Body, giant: Giant, bands: Band[]): DataTexture {
         const middle = Math.sin((Math.PI * (level - band.from)) / (band.to - band.from));
         const wide = MathUtils.smoothstep(band.to - band.from, 0.06, 0.14);
         shade.lerp(own[0].tint, 0.3 * wide * middle ** 3);
-        shade.multiplyScalar(1 - 0.14 * (1 - middle));
+        shade.multiplyScalar(1 - 0.14 * giant.marked * (1 - middle));
       }
       const calm = MathUtils.clamp((band.to - band.from) / 0.12, 0.3, 1);
       stir += ((band.dark ? 1 : 0.3) * calm - stir) * within;
@@ -498,6 +498,29 @@ function stormsOf(body: Body, giant: Giant, bands: Band[]): Storm[] {
       }));
     })
     .slice(0, STORM_ROOM);
+}
+
+interface Dress {
+  bands: DataTexture;
+  mood: Vector3;
+  stains: Vector4[];
+  haze: Color;
+  tone: Color;
+}
+
+function dressOf(body: Body, giant: Giant, lanes: Band[], storms: Storm[], haze: number): Dress {
+  return {
+    bands: chartOf(body, giant, lanes),
+    mood: new Vector3(giant.stir, giant.streak, giant.puff),
+    stains: Array.from({ length: STORM_ROOM }, (_, index) => {
+      const storm = storms[index];
+      return storm === undefined
+        ? new Vector4(0, 0, 0, 0)
+        : new Vector4(storm.tint.r, storm.tint.g, storm.tint.b, storm.cover);
+    }),
+    haze: new Color(haze),
+    tone: meanOf(giant),
+  };
 }
 
 export function createLooks(
@@ -1098,11 +1121,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const over = (cloud: Cloud | undefined) =>
       new Vector3(...veilOf(body.physics, cloud?.above ?? 1));
     const haze = new Color(giant?.haze ?? 0);
+    let reckoned: Dress | null = null;
     const airless = giant === null ? airlessOf(body.physics) : 0;
-    const paling = giant?.paling ?? AS_IS;
-    const mean = new Color().fromArray(
-      giant === null ? [0, 0, 0] : meanOf([...giant.zones, ...giant.belts], paling),
-    );
     const lanes = giant === null ? [] : bandsOf(body, giant);
     const storms = giant === null ? [] : stormsOf(body, giant, lanes);
     const spots = Array.from({ length: STORM_ROOM }, () => new Vector4(1, 0, 0, 0));
@@ -1115,7 +1135,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const girth = body.radius / Math.cbrt(lump.y * lump.z * lump.w);
     const hoop = hoopOf(body);
     const grit = hoop === null ? null : gritOf(body, hoop);
-    const bands = giant === null ? null : chartOf(body, giant, lanes);
+    const drawn = giant === null ? null : dressOf(body, giant, lanes, storms, giant.haze);
     const reach =
       hoop === null
         ? new Vector2(0, 0)
@@ -1205,8 +1225,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       chart: { value: 0 },
       air: { value: giant?.air ?? 0 },
       airless: { value: airless },
-      paling: { value: new Vector4(...paling) },
-      mean: { value: mean },
       veil: { value: veil },
       thin: { value: rim.thin },
       dip: { value: rim.dip },
@@ -1279,8 +1297,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         ? {}
         : {
             vents: { value: giant.vents },
-            bands: { value: bands },
-            mood: { value: new Vector3(giant.stir, giant.streak, giant.puff) },
+            bands: { value: drawn?.bands },
+            mood: { value: drawn?.mood },
             gales: { value: storms.length },
             storms: { value: spots },
             sweeps: { value: sweeps },
@@ -1293,14 +1311,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
                   : new Vector4(storm.stretch, storm.spin, storm.wake * WAKE_SHIFT, storm.crest);
               }),
             },
-            stains: {
-              value: Array.from({ length: STORM_ROOM }, (_, index) => {
-                const storm = storms[index];
-                return storm === undefined
-                  ? new Vector4(0, 0, 0, 0)
-                  : new Vector4(storm.tint.r, storm.tint.g, storm.tint.b, storm.cover);
-              }),
-            },
+            stains: { value: drawn?.stains },
           }),
     };
     const shown: Mesh[] = [];
@@ -1436,11 +1447,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     }
 
     const tone = new Color(0, 0, 0);
-    if (giant !== null) {
-      const shades = [...giant.zones, ...giant.belts];
-      for (const shade of shades) {
-        tone.add(new Color(shade).multiplyScalar(1 / shades.length));
-      }
+    if (drawn !== null) {
+      tone.copy(drawn.tone);
     } else if (skin !== null) {
       tone.copy(palette[3]).lerp(palette[4], 0.5);
       tone.lerp(palette[1], 0.8 * floodedOf(body.physics));
@@ -1456,7 +1464,14 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       tone.b = fog.b + (tone.b - fog.b) * blue;
     }
 
-    const plainTone = tone.clone();
+    const wear = (dress: Dress) => {
+      haze.copy(dress.haze);
+      tone.copy(dress.tone);
+      const { bands, mood, stains } = uniforms as Paint;
+      bands.value = dress.bands;
+      mood.value = dress.mood;
+      stains.value = dress.stains;
+    };
 
     return {
       body,
@@ -1497,7 +1512,14 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       },
       measure(on) {
         measured = on;
-        tone.copy(on && giant !== null ? mean : plainTone);
+        if (giant !== null && drawn !== null) {
+          if (on && reckoned === null) {
+            const told = reckonedOf(giant, body.physics);
+            const lit = meanOf(told).getHex();
+            reckoned = dressOf(body, told, bandsOf(body, told), stormsOf(body, told, lanes), lit);
+          }
+          wear(on && reckoned !== null ? reckoned : drawn);
+        }
         relit();
       },
       light(rays, chart, tick) {
@@ -1569,7 +1591,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         opened?.dispose();
         release();
         grit?.dispose();
-        bands?.dispose();
+        drawn?.bands.dispose();
+        reckoned?.bands.dispose();
         profile?.dispose();
         overcast?.dispose();
         for (const part of parts) {
