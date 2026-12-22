@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bulgeOf, flatOf } from "../src/interior.ts";
+import { lifeIn, settledIn, spanIn, wholeIn } from "../src/metals.ts";
 import {
   DAY,
+  endingOf,
+  fastestOf,
+  type Gain,
   GIGAYEAR,
   GRAVITY,
   lifeOf,
@@ -10,7 +14,9 @@ import {
   SUN_RADIUS,
   starborn,
   starDawn,
+  starHeat,
   starStages,
+  starTurn,
 } from "../src/physics.ts";
 import { withinOf } from "../src/stars.ts";
 import { STAR_TRACKS } from "../src/tracks.ts";
@@ -136,6 +142,151 @@ test("what a star leaves is packed matter with its own moment of inertia", () =>
   assert.equal(pulsar.love, 2 * 0.0763);
   const hole = lifeOf(30 * SUN_MASS, starStages(30 * SUN_MASS)[4] + GIGAYEAR);
   assert.equal(withinOf({ ...hole, age: GIGAYEAR }), null);
+});
+
+const LUCKS = [0, 0.25, 0.5, 0.75, 1];
+const GREAT = 3.2e47;
+
+function paceAt(suns: number, metals: number, age: number, luck: number, gains: Gain[] = []) {
+  const born = suns * SUN_MASS;
+  const life = lifeIn(born, metals, age);
+  const day = starTurn(born, age, life, luck, gains, endingOf(born), metals);
+  return { life, day, share: (2 * Math.PI) / day / fastestOf(life.mass, life.radius) };
+}
+
+test("no star turns faster than holds it together, at any mass, metals, age, luck or gain", () => {
+  for (const suns of [0.1, 0.3, 0.7, 1, 1.3, 1.7, 2, 3, 5, 8, 12, 20, 40, 60]) {
+    for (const metals of [-2, -0.5, 0, 0.5]) {
+      const whole = wholeIn(suns * SUN_MASS, metals);
+      const main = spanIn(suns * SUN_MASS, metals);
+      for (let step = 0; step < 40; step++) {
+        const age =
+          step < 25 ? main * 1.5 ** (step - 24) : main + ((step - 24) / 16) * (whole - main);
+        for (const luck of LUCKS) {
+          for (const at of [null, 0.5 * age, 0.999 * age]) {
+            const gains = at === null ? [] : [{ at, spin: GREAT }];
+            const { share } = paceAt(suns, metals, age, luck, gains);
+            assert.ok(
+              share <= 1 + 1e-9,
+              `${suns} at ${age / GIGAYEAR}, ${metals}, ${luck}: ${share}`,
+            );
+          }
+        }
+      }
+    }
+  }
+});
+
+test("a merger leaves the same spin just before the end of the main sequence and just after it", () => {
+  for (const suns of [3, 10, 40]) {
+    const main = spanIn(suns * SUN_MASS, 0.21);
+    const whole = wholeIn(suns * SUN_MASS, 0.21);
+    for (const part of [0.01, 0.1, 0.3, 0.6, 0.9]) {
+      const age = main + part * (whole - main);
+      for (const luck of LUCKS) {
+        const [early, late] = [main * (1 - 1e-4), main * (1 + 1e-4)].map(
+          (at) => paceAt(suns, 0.21, age, luck, [{ at, spin: GREAT }]).day,
+        );
+        assert.ok(near(early, late, 0.03), `${suns} at ${part}: ${early / DAY} and ${late / DAY}`);
+      }
+    }
+  }
+});
+
+const spinAt = (suns: number, metals: number, age: number, luck: number, gains: Gain[] = []) => {
+  const { life, day } = paceAt(suns, metals, age, luck, gains);
+  const star = { ...life, mass: suns * SUN_MASS, age, metals };
+  const turning = withinOf(star)?.turning ?? 0;
+  return (turning * life.mass * life.radius ** 2 * 2 * Math.PI) / day;
+};
+
+function shareOf(suns: number, metals: number, age: number) {
+  const life = lifeIn(suns * SUN_MASS, metals, age);
+  return withinOf({ ...life, mass: suns * SUN_MASS, age, metals })?.turning ?? 0;
+}
+
+test("a star nothing brakes keeps its angular momentum under its limit, and never has more by itself", () => {
+  for (const suns of [3, 10, 20, 40]) {
+    const { main, dawn } = settledIn(suns * SUN_MASS, 0);
+    for (const luck of LUCKS) {
+      const born = spinAt(suns, 0, dawn, luck);
+      for (let step = 1; step <= 100; step++) {
+        const age = dawn + (step / 100) * (main - dawn);
+        const now = spinAt(suns, 0, age, luck);
+        assert.ok(now <= born * (1 + 1e-9), `${suns} at ${step}, ${luck}: ${now / born}`);
+        assert.ok(near(now, born, 1e-9) || paceAt(suns, 0, age, luck).share > 0.97);
+      }
+    }
+  }
+});
+
+test("what a star sheds at its limit is gone at every later age, however many ages are read", () => {
+  for (const suns of [5, 10, 20, 40]) {
+    for (const metals of [-0.3, 0, 0.2]) {
+      const { main, dawn } = settledIn(suns * SUN_MASS, metals);
+      const whole = wholeIn(suns * SUN_MASS, metals);
+      const ended = shareOf(suns, metals, main);
+      for (const gains of [[], [{ at: (dawn + main) / 2, spin: GREAT }]]) {
+        let least = Number.POSITIVE_INFINITY;
+        for (let step = 1; step < 600; step++) {
+          const part = step / 300;
+          const age = part <= 1 ? dawn + part * (main - dawn) : main + (part - 1) * (whole - main);
+          const { life, day } = paceAt(suns, metals, age, 0.25, gains);
+          if (life.mass < suns * SUN_MASS || age <= (gains[0]?.at ?? 0)) {
+            continue;
+          }
+          const own = shareOf(suns, metals, age);
+          const now = ((age <= main ? own : Math.max(own, ended)) * life.radius ** 2) / day;
+          assert.ok(now <= least * (1 + 1e-6), `${suns} ${metals} at ${part}: ${now / least}`);
+          least = Math.min(least, now);
+        }
+      }
+    }
+  }
+});
+
+test("the day of a star at one moment hangs on nothing that comes after it", () => {
+  for (const suns of [1, 2, 10, 40]) {
+    const { main } = settledIn(suns * SUN_MASS, 0);
+    const whole = wholeIn(suns * SUN_MASS, 0);
+    const ages = [0.3 * main, 0.9 * main, main, main + 0.5 * (whole - main)];
+    const gains = ages.map((at) => ({ at: at * (1 - 1e-6), spin: GREAT / 30 }));
+    for (const [order, age] of ages.entries()) {
+      const then = paceAt(suns, 0, age, 0.5, gains.slice(0, order + 1)).day;
+      for (const later of ages.slice(order)) {
+        paceAt(suns, 0, later, 0.5, gains);
+        assert.equal(paceAt(suns, 0, age, 0.5, gains).day, then, `${suns} at ${order}`);
+      }
+    }
+  }
+});
+
+test("the equator of a star of 3 to 9 Suns holds its speed or slows along the main sequence", () => {
+  for (const suns of [3, 5, 7, 9]) {
+    const { main, dawn } = settledIn(suns * SUN_MASS, 0);
+    const speedAt = (part: number) => {
+      const { life, day } = paceAt(suns, 0, dawn + part * (main - dawn), 0.75);
+      return life.radius / day;
+    };
+    for (let part = 0.05; part <= 1; part += 0.05) {
+      const share = speedAt(part) / speedAt(0);
+      assert.ok(between(share, 0.75, 1.02), `${suns} at ${part}: ${share}`);
+    }
+  }
+});
+
+test("a giant cooler than 5000 K turns at under 10 km/s, as all but one in fifty measured do", () => {
+  for (const suns of [1, 1.2, 1.5, 2, 2.5, 3]) {
+    const main = spanIn(suns * SUN_MASS, 0);
+    const whole = wholeIn(suns * SUN_MASS, 0);
+    for (let part = 0.02; part < 1; part += 0.02) {
+      const { life, day } = paceAt(suns, 0, main + part * (whole - main), 0.5);
+      if (life.radius > 5 * SUN_RADIUS && starHeat(life.glow, life.radius) < 5000) {
+        const speed = (2 * Math.PI * life.radius) / day;
+        assert.ok(speed < 1e4, `${suns} at ${part}: ${speed}`);
+      }
+    }
+  }
 });
 
 test("the table of tracks is in order and every star of a made system can be read from it", () => {
