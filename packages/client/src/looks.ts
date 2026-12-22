@@ -28,6 +28,7 @@ import {
   rustOf,
   SENT_BACK,
   type Shown,
+  SKY_LIGHT,
   STAR_LEAST,
   SUN_HEAT,
   SUN_MASS,
@@ -253,6 +254,43 @@ export function seasonOf(body: Body, seen: number[], heat: number, spare = 0): S
     warm,
     ember: [...emberOf(glowing, 0, LAVA_HUE), LAVA_GAIN * shown.glow * washedOut(warm[1], seen)],
     shown,
+  };
+}
+
+export const LUMA = [0.2126, 0.7152, 0.0722];
+
+export const lumaOf = ([red, green, blue]: number[]): number =>
+  LUMA[0] * red + LUMA[1] * green + LUMA[2] * blue;
+
+const WHITE_HEAT = 6504;
+const WHITE_KEPT = 0.5;
+
+export function lightOf(kelvin: number): Color {
+  const shone = (wave: number, heat: number) => 1 / (Math.exp(WIEN / (wave * heat)) - 1);
+  const [red, green, blue] = WAVES.map((wave) => shone(wave, kelvin) / shone(wave, WHITE_HEAT));
+  return new Color(1, green / red, blue / red).lerp(new Color(1, 1, 1), 1 - WHITE_KEPT);
+}
+
+export function balanced(shade: Color): Color {
+  return shade.clone().multiplyScalar(1 / lumaOf(shade.toArray()));
+}
+
+export function measuredOf(body: Body, seen: number[], heat: number, spare = 0): Season {
+  const { physics } = body;
+  const season = seasonOf(body, seen, heat, spare);
+  const fluid = familyOf(physics) === "fluid";
+  const glowing = fluid ? heat : season.warm[1];
+  const [red, green, blue] =
+    fluid || season.ember[3] > 0 ? season.ember : emberOf(glowing, 0, LAVA_HUE);
+  const glow = seenGlow(glowing) / Math.PI;
+  return {
+    ...season,
+    ember: [red, green, blue, glow / lumaOf([red, green, blue])],
+    shown: {
+      lamps: seen.map((light) => light / Math.PI),
+      sky: (SKY_LIGHT + spare) / Math.PI,
+      glow,
+    },
   };
 }
 

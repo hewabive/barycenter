@@ -42,6 +42,8 @@ import {
   Group,
   LineBasicMaterial,
   LineLoop,
+  type Mesh,
+  type Object3D,
   PerspectiveCamera,
   Points,
   Quaternion,
@@ -70,12 +72,17 @@ import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
+import { DRAWN, exposedBy, FULL_SHARE, type Gaze, phaseOf } from "./gaze.ts";
 import type { Layer } from "./haze.ts";
-import { fogOf, holeOf, shiningOf } from "./looks.ts";
+import { createHeaven } from "./heaven.ts";
+import { fogOf, holeOf, lumaOf, shiningOf } from "./looks.ts";
 import { createNotes, roomFor } from "./notes.ts";
+import { createCamera, unhidden } from "./optics.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
   LENS_ROOM,
+  POINT_FRAGMENT,
+  POINT_VERTEX,
   SCREEN_ROOM,
   SKY_FRAGMENT,
   SKY_VERTEX,
@@ -124,6 +131,9 @@ export interface Space {
   onClearance(listener: () => number): void;
   sharpen(id: number | null): void;
   cut(on: boolean): void;
+  see(gaze: Gaze): void;
+  measurable: boolean;
+  missing(): string[];
   plumb(up: Vector3 | null, share: number): void;
   view(): View;
   resume(view: View): void;
@@ -224,6 +234,8 @@ const CROSSING_SHINE = 0.25;
 const HAZE_BUBBLE = 6;
 const HAZE_NEAR = [10, 30];
 const TRACK_ORDER = 0.5;
+const METERED = [0.005, 0.1];
+const HOOD = [Math.cos((75 * Math.PI) / 180), Math.cos((40 * Math.PI) / 180)];
 
 function eased(share: number): number {
   return share * share * (3 - 2 * share);
@@ -268,7 +280,12 @@ function createSky(seed: number, size: number, lenses: Vector4[], echoes: number
   });
 }
 
-export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, real = false): Space {
+export function createSpace(
+  stage: HTMLElement,
+  system: Sketch | StarSystem,
+  real = false,
+  outset: Gaze = DRAWN,
+): Space {
   const renderer = new WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   stage.append(renderer.domElement);
@@ -335,6 +352,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
 
   const sources = lit.map((list) => list.map((lamp) => lamp.source));
   const glares = lit.map((list) => list.map((lamp) => lamp.seen));
+  const clears = looks.map(() => 0);
   const homeId = "home" in system ? system.home : null;
   const home = homeId === null ? null : looks[homeId];
   home?.refine(fine);
@@ -412,6 +430,29 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
   const dust = new Points(specks, speckMaterial);
   dust.frustumCulled = false;
   world.add(dust);
+  const exposure = { value: 1 };
+  const motes = new BufferGeometry();
+  const wholes = new BufferAttribute(new Float32Array(3 * looks.length), 3);
+  const rests = new BufferAttribute(new Float32Array(3 * looks.length), 3);
+  const phases = new BufferAttribute(new Float32Array(looks.length), 1);
+  motes.setAttribute("position", spots);
+  motes.setAttribute("girth", girths);
+  motes.setAttribute("lamp", lamps);
+  motes.setAttribute("full", wholes);
+  motes.setAttribute("rest", rests);
+  motes.setAttribute("phase", phases);
+  const moteMaterial = new ShaderMaterial({
+    vertexShader: POINT_VERTEX,
+    fragmentShader: POINT_FRAGMENT,
+    uniforms: { scale: speckMaterial.uniforms.scale, exposure, aid: { value: 0 } },
+    transparent: true,
+    premultipliedAlpha: true,
+    depthWrite: false,
+  });
+  const points = new Points(motes, moteMaterial);
+  points.frustumCulled = false;
+  points.visible = false;
+  world.add(points);
   const strewn = ({ body }: Look) =>
     body.physics.disks.flatMap((disk, index) =>
       disk.lasts === 0 ? [{ disk, index, lane: body.disks[index] }] : [],
@@ -722,6 +763,27 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
     mist.behind.mesh.renderOrder = HAZE_BEHIND;
     scene.add(mist.ahead.mesh, mist.behind.mesh);
   }
+  const undrawn: [kind: string, parts: Object3D[]][] = [
+    ["belts", belts.map(({ points }) => points)],
+    [
+      "dust disks",
+      [
+        ...hazes.flatMap(({ mesh, swarms }) => [mesh, ...swarms.map(({ points }) => points)]),
+        ...(cradle === null ? [] : [cradle.cocoon.mesh]),
+      ],
+    ],
+    [
+      "streams of gas",
+      [
+        ...gushes.flatMap(({ meshes }) => meshes),
+        ...[...hazes, ...strays].flatMap(({ funnels }) =>
+          funnels === null ? [] : [funnels.group],
+        ),
+      ],
+    ],
+    ["jets", strays.flatMap(({ jet }) => (jet === null ? [] : [jet.mesh]))],
+    ["shells of gas", husks.map(({ mesh }) => mesh)],
+  ];
   const veiled = Math.max(
     0,
     ...hazes.map((haze) => span(haze.owner.body.id) + haze.reach),
@@ -787,6 +849,66 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
     labels.append(name);
     return name;
   });
+
+  const measurable = real && defines.PACKED === undefined;
+  const shooting = measurable ? createCamera(renderer, coarse.matches, FIELD_OF_VIEW) : null;
+  let gaze: Gaze = DRAWN;
+  let heaven: Points[] = [];
+  const measuring: ShaderMaterial[] = [];
+  const see = (next: Gaze) => {
+    const measured = next.measured && shooting !== null;
+    if (measured !== gaze.measured) {
+      if (measuring.length === 0) {
+        world.traverse((part) => {
+          const { material } = part as Mesh;
+          for (const one of [material].flat()) {
+            if (one instanceof ShaderMaterial && one.fragmentShader.includes("MEASURED")) {
+              measuring.push(one);
+            }
+          }
+        });
+      }
+      for (const material of measuring) {
+        const { MEASURED: _, ...rest } = material.defines;
+        material.defines = measured ? { ...rest, MEASURED: "" } : rest;
+        material.uniforms.exposure = exposure;
+        material.needsUpdate = true;
+      }
+      for (const look of looks) {
+        look.measure(measured);
+      }
+      if (measured && heaven.length === 0) {
+        heaven = createHeaven(
+          system.bodies[0].seed,
+          lenses,
+          holes.length,
+          exposure,
+          moteMaterial.uniforms.scale,
+        );
+        scene.add(...heaven);
+      }
+      for (const part of undrawn.flatMap(([, parts]) => parts)) {
+        part.visible = !measured;
+      }
+      if (mist !== null) {
+        mist.ahead.mesh.visible = !measured;
+        mist.behind.mesh.visible = !measured;
+      }
+      dust.visible = !measured;
+      points.visible = measured;
+      scene.background = new Color(measured ? 0x000000 : SKY);
+      tinge();
+    }
+    gaze = { ...next, measured };
+    for (const sky of skies) {
+      sky.visible = !(measured && gaze.counted);
+    }
+    for (const sky of heaven) {
+      sky.visible = measured && gaze.counted;
+    }
+    moteMaterial.uniforms.aid.value = gaze.fading ? 0 : 1;
+    stale = true;
+  };
 
   let tick = 0;
   let pace = 0;
@@ -928,6 +1050,101 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
     return from + (girthOf(shift.to) - from) * eased(shift.share);
   };
 
+  const beside = new Vector3();
+  const meterOf = (id: number): number => {
+    const look = lookOf(id);
+    if (look === null) {
+      return 0;
+    }
+    if (look.halo > 0) {
+      const wide = Math.min(1, look.body.radius / places[id].distanceTo(camera.position));
+      return luminous(look) * wide ** (2 * (1 - ramp(wide, METERED[0], METERED[1])));
+    }
+    return Math.max(clears[id], luminous(look));
+  };
+  const luminous = ({ ember }: Look) => Math.PI * lumaOf([ember.r, ember.g, ember.b]);
+  const poleSeen = ({ look }: { look: Look }) =>
+    axis.set(0, 1, 0).applyQuaternion(look.frame.getWorldQuaternion(stance));
+  const screenOf = (look: Look) => ({ place: places[look.body.id], ball: look.ball, look });
+  const shades = looks.map(({ body }) =>
+    looks
+      .filter(
+        (other) =>
+          other.body.id !== body.id &&
+          other.halo === 0 &&
+          other.body.radius > body.radius &&
+          (other.body.id === body.parent || other.body.parent === body.parent) &&
+          body.parent !== null &&
+          looks[body.parent].halo === 0,
+      )
+      .map(screenOf),
+  );
+
+  const expose = () => {
+    if (shooting === null) {
+      return;
+    }
+    const share = eased(shift.share);
+    const metered = (id: number) => Math.log(Math.max(meterOf(id), 1e-12));
+    exposure.value = exposedBy(
+      Math.exp(metered(shift.from) * (1 - share) + metered(shift.to) * share),
+      gaze.stops,
+    );
+    looks.forEach((look, index) => {
+      const { tone, shines, ember, dusk } = look;
+      const place = places[index];
+      facing.copy(camera.position).sub(place).normalize();
+      const phase = shines.map((_, at) => {
+        const source = lit[index][at]?.source;
+        return source === undefined
+          ? 0
+          : FULL_SHARE * phaseOf(facing.angleTo(beside.copy(places[source]).sub(place)));
+      });
+      const of = (channel: "r" | "g" | "b") =>
+        ember[channel] +
+        tone[channel] *
+          shines.reduce((sum, shine, at) => sum + (at > 0 ? shine[channel] * phase[at] : 0), dusk);
+      rests.setXYZ(index, of("r"), of("g"), of("b"));
+      const first = shines[0];
+      wholes.setXYZ(
+        index,
+        first === undefined ? 0 : tone.r * first.r,
+        first === undefined ? 0 : tone.g * first.g,
+        first === undefined ? 0 : tone.b * first.b,
+      );
+      phases.setX(index, phase[0] ?? 0);
+    });
+    rests.needsUpdate = true;
+    wholes.needsUpdate = true;
+    phases.needsUpdate = true;
+    const found = glaring
+      .map((look) => {
+        const place = places[look.body.id];
+        const gap = Math.max(place.distanceTo(camera.position), look.body.radius);
+        const wide = look.body.radius / gap;
+        const screens = looks.flatMap((other) =>
+          other === look || other.halo > 0 ? [] : [screenOf(other)],
+        );
+        const open = unhidden(camera.position, place, look.body.radius, screens, poleSeen);
+        const ahead = -beside.copy(open.toward).transformDirection(camera.matrixWorldInverse).z;
+        const hood = eased(Math.max(0, Math.min(1, (ahead - HOOD[0]) / (HOOD[1] - HOOD[0]))));
+        const light = Math.PI * wide ** 2 * open.share * hood * exposure.value;
+        return { look, open, wide, light };
+      })
+      .sort((left, right) => right.light - left.light);
+    shooting.blazes.forEach((blaze, at) => {
+      const one = found[at];
+      if (one === undefined || !(one.light > 0)) {
+        blaze.set(0, 0, 0, 0);
+        return;
+      }
+      beside.copy(one.open.toward).transformDirection(camera.matrixWorldInverse);
+      blaze.set(beside.x, beside.y, beside.z, one.wide * Math.sqrt(one.open.share));
+      const { ember } = one.look;
+      shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light);
+    });
+  };
+
   const arrange = (shown: number) => {
     for (const listener of arrangeListeners) {
       listener(shown);
@@ -1067,7 +1284,13 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
             (left, haze) => left * haze.passed(haze.mesh.worldToLocal(shaded.copy(place))),
             1,
           );
-        glares[index][at] = (passed * seen * reach ** 2) / apart;
+        const open = gaze.measured
+          ? unhidden(place, places[source], looks[source].body.radius, shades[index], poleSeen)
+              .share
+          : 1;
+        const free = (passed * seen * reach ** 2) / apart;
+        clears[index] = (at === 0 ? 0 : clears[index]) + free;
+        glares[index][at] = open * free;
       });
       const heat = swung[index] ? heatAt(system, index, shown) : look.body.physics.heat;
       turned = look.warm(heat, glares[index]) || turned;
@@ -1103,7 +1326,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       mist.lens.set(slope * camera.aspect, slope);
       const poleOf = ({ look }: (typeof nearest)[number]) =>
         axis.set(0, 1, 0).applyQuaternion(look.frame.getWorldQuaternion(stance));
-      mist.behind.mesh.visible = nearest.some(({ look }) => look.wrap > 0);
+      mist.behind.mesh.visible = !gaze.measured && nearest.some(({ look }) => look.wrap > 0);
       mist.screens.forEach((screen, at) => {
         const found = nearest[at];
         if (found === undefined) {
@@ -1223,6 +1446,9 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
         glare.suns[at] = look.halo > 0 ? 1 : 0;
       });
     }
+    if (gaze.measured && shooting !== null) {
+      expose();
+    }
     looks.forEach((look, index) => {
       const at = look.frame.position;
       spots.setXYZ(index, at.x - spot.x, at.y - spot.y, at.z - spot.z);
@@ -1231,6 +1457,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       lamps.setXYZ(index, lamp.x - spot.x, lamp.y - spot.y, lamp.z - spot.z);
     });
     dust.position.copy(spot);
+    points.position.copy(spot);
     spots.needsUpdate = true;
     girths.needsUpdate = true;
     lamps.needsUpdate = true;
@@ -1268,7 +1495,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
         .distanceTo(camera.position);
       const size = (track.reach * pixels) / Math.max(gap, 1e-6);
       track.material.opacity = TRACK_SHADE * (1 - chart) * ramp(size, TRACK_GONE, TRACK_FULL);
-      track.line.visible = track.material.opacity > 0;
+      track.line.visible = gaze.tracks && track.material.opacity > 0;
       if (track.line.visible && track.drawn !== track.anomaly) {
         const sine = Math.sin(track.anomaly);
         const cosine = Math.cos(track.anomaly);
@@ -1296,7 +1523,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
     camera.near = Math.max(least, Math.min(20, (grounded ? ground : closest) * 0.25));
     camera.far = (camera.position.distanceTo(world.position) + Math.max(brim, veiled)) * 1.2 + 50;
     camera.updateProjectionMatrix();
-    for (const sky of skies) {
+    for (const sky of [...skies, ...heaven]) {
       sky.position.copy(camera.position);
       sky.scale.setScalar(camera.far * 0.8);
       sky.updateMatrixWorld(true);
@@ -1328,7 +1555,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
     const y = (0.5 - projected.y * 0.5) * height;
     const half = Math.tan((camera.fov * Math.PI) / 360);
     const disc = (look.body.radius / gap / half) * (height / 2);
-    let shown = chart < 0.5 && projected.z < 1 && gap > look.body.radius;
+    let shown = gaze.names && chart < 0.5 && projected.z < 1 && gap > look.body.radius;
     const parent = look.body.parent;
     if (shown && parent !== null && look.body.id !== shift.to) {
       const kin = looks[parent];
@@ -1376,7 +1603,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
         { width: stage.clientWidth, height: stage.clientHeight },
       );
     }
-    if (mist !== null) {
+    if (mist !== null && !gaze.measured) {
       const backdrop = scene.background;
       const veil = renderer.getClearAlpha();
       scene.background = null;
@@ -1400,7 +1627,13 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       renderer.setClearAlpha(veil);
       scene.background = backdrop;
     }
-    renderer.render(scene, camera);
+    if (gaze.measured && shooting !== null) {
+      renderer.setRenderTarget(shooting.target);
+      renderer.render(scene, camera);
+      shooting.develop(camera, gaze.lens);
+    } else {
+      renderer.render(scene, camera);
+    }
     drawn.position.copy(camera.position);
     drawn.quaternion.copy(camera.quaternion);
     if (fore.children.length > 0) {
@@ -1425,6 +1658,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
     const half = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
     renderer.setSize(width, height);
     mist?.fit(width, height);
+    shooting?.fit(width, height);
     camera.aspect = aspect;
     camera.fov = (Math.atan(half / Math.min(1, aspect)) * 360) / Math.PI;
     camera.updateProjectionMatrix();
@@ -1542,6 +1776,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
     }
   };
   requestAnimationFrame(animate);
+  see(outset);
 
   return {
     camera,
@@ -1605,6 +1840,9 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       sharp?.refine(fine);
       stale = true;
     },
+    see,
+    measurable,
+    missing: () => undrawn.filter(([, parts]) => parts.length > 0).map(([kind]) => kind),
     cut(on) {
       cutting = on;
       reopen();
@@ -1657,6 +1895,7 @@ export function createSpace(stage: HTMLElement, system: Sketch | StarSystem, rea
       alive = false;
       watch.disconnect();
       controls.dispose();
+      shooting?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();

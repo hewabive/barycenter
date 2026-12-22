@@ -64,6 +64,7 @@ import {
 import { type Cutaway, createCutaway } from "./cutaway.ts";
 import { type Mate, mateOf, molded } from "./flows.ts";
 import {
+  balanced,
   brimOf,
   cloudsSeen,
   depthsOf,
@@ -81,6 +82,8 @@ import {
   hoopOf,
   type Layer,
   layersOf,
+  lightOf,
+  measuredOf,
   mirrorOf,
   PROFILE_TEXELS,
   profileOf,
@@ -147,6 +150,7 @@ export interface Look {
   suns: number[];
   tone: Color;
   ember: Color;
+  shines: Color[];
   shine: Color;
   dusk: number;
   paint: Paint | null;
@@ -156,6 +160,7 @@ export interface Look {
   bare(next: boolean): void;
   light(rays: Vector3[], chart: number, tick: number): void;
   warm(heat: number, glare: number[]): boolean;
+  measure(on: boolean): void;
   refine(size: number): void;
   recede(far: boolean): void;
   restore(): void;
@@ -169,6 +174,7 @@ export interface Glare {
   seen: number;
   wide: number;
   tint: Color;
+  heat: number;
 }
 
 export interface Studio {
@@ -235,6 +241,7 @@ const RIBBON_ROWS = 3;
 const RIBBON_LANES = 3;
 const PROMINENCE_DRIFT = 0.00004;
 const STORM_LEAST = 1e-6;
+const VENT_FACED = 0.83;
 const NOWHERE = new Vector3();
 
 function sightOf(camera: Camera, globe: Mesh): Sight | null {
@@ -501,6 +508,7 @@ export function createLooks(
         seen,
         wide: system.bodies[source].physics.radius / reach,
         tint: studio.shineOf(system.bodies[source]),
+        heat: shiningOf(system.bodies[source].physics),
       })),
       every[id].slice(LAMP_ROOM).reduce((sum, lamp) => sum + lamp.seen, 0),
       mateOf(system, body),
@@ -808,6 +816,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const suns = Array.from({ length: SCREEN_ROOM }, () => 0);
     const flow = new Vector2();
     const tint = new Color(flame.tint);
+    const hue = tint.clone();
     const steep = new Vector3(...WAVES.map((wave) => WIEN / (wave * flame.kelvin)));
     const glow = (shade: number, power: number, facing: number) =>
       1 - Math.exp(-EXPOSURE * shade * MathUtils.lerp(LIMB_DEPTH, 1, facing) ** (LIMB * power));
@@ -819,12 +828,28 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       }
       return -Math.log(1 - mean);
     };
+    const surface = seenGlow(body.physics.heat) / Math.PI;
+    const dimmed = (power: number) => {
+      let mean = 0;
+      for (let step = 0; step < DISC_STEPS; step++) {
+        const facing = (step + 0.5) / DISC_STEPS;
+        mean += (2 * facing * MathUtils.lerp(LIMB_DEPTH, 1, facing) ** (LIMB * power)) / DISC_STEPS;
+      }
+      return mean;
+    };
+    const truly = balanced(lightOf(body.physics.heat)).multiplyScalar(surface);
+    const middle = new Color(
+      truly.r / dimmed(steep.x),
+      truly.g / dimmed(steep.y),
+      truly.b / dimmed(steep.z),
+    );
     const rim = new Color(
       glow(tint.r, steep.x, 0),
       glow(tint.g, steep.y, 0),
       glow(tint.b, steep.z, 0),
     );
-    const ember = new Color(disc(tint.r, steep.x), disc(tint.g, steep.y), disc(tint.b, steep.z));
+    const shown = new Color(disc(tint.r, steep.x), disc(tint.g, steep.y), disc(tint.b, steep.z));
+    const ember = shown.clone();
     const uniforms = {
       relief: { value: null as CubeTexture | null },
       granules: { value: grainOf() },
@@ -901,7 +926,12 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     );
     plumes.visible = false;
     plumes.frustumCulled = false;
-    const { release, ...surface } = baked(body, uniforms.relief, [globe, plumes]);
+    let measured = false;
+    const aura = () => {
+      flare.material.visible = opened === null && !measured;
+      plumes.material.visible = opened === null && !measured;
+    };
+    const { release, ...surfaced } = baked(body, uniforms.relief, [globe, plumes]);
     globe.scale.setScalar(girth);
     plumes.scale.setScalar(brim);
     frame.add(globe, flare, plumes);
@@ -929,14 +959,21 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       screens,
       poles,
       suns,
-      tone: tint,
+      tone: hue,
       ember,
+      shines: [],
       shine: new Color(0, 0, 0),
       dusk: 0,
       paint: null,
       toward: mold === null || mate === null ? null : mate.body.id,
-      ...surface,
+      ...surfaced,
       warm: () => false,
+      measure(on) {
+        measured = on;
+        tint.copy(on ? middle : hue);
+        ember.copy(on ? truly : shown);
+        aura();
+      },
       light(_rays, _chart, tick) {
         const one = beat(tick * pace);
         const two = beat(tick * pace + 0.5);
@@ -955,13 +992,12 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             : createCutaway(globe, uniforms.cut, section, {
                 lump: new Vector4(0, 1, 1, 1),
                 seed: body.seed,
-                tone: tint,
+                tone: hue,
                 star: true,
-                sky: tint,
+                sky: hue,
                 radius: section.radius,
               });
-        flare.material.visible = opened === null;
-        plumes.material.visible = opened === null;
+        aura();
         return opened;
       },
       dispose() {
@@ -1001,6 +1037,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       suns: [],
       tone: dark,
       ember: dark,
+      shines: [],
       shine: dark,
       dusk: 0,
       paint: null,
@@ -1010,6 +1047,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       bare() {},
       light() {},
       warm: () => false,
+      measure() {},
       refine(wanted) {
         shown.size = wanted;
         settle();
@@ -1111,26 +1149,36 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const ember = new Color(0, 0, 0);
     const fade = RING_GLEAM / Math.max(1, (reach.x + reach.y) / 2) ** 3;
     let warmth = body.physics.heat;
+    let measured = false;
     const relit = () => {
-      const season = seasonOf(body, seen, warmth, spare);
+      const season = (measured ? measuredOf : seasonOf)(body, seen, warmth, spare);
       const [red, green, blue, strength] = season.ember;
-      embers.set(red, green, blue, strength);
+      const vented = measured && giant !== null ? (VENT_FACED * (1 + giant.vents)) / 2 : 1;
+      embers.set(red, green, blue, strength / vented);
       melt.set(...season.melt);
       warm.set(...season.warm);
       lamps.forEach((lamp, at) => {
-        shines[at].copy(lamp.tint).multiplyScalar(season.shown.lamps[at]);
+        shines[at]
+          .copy(measured ? balanced(lightOf(lamp.heat)) : lamp.tint)
+          .multiplyScalar(season.shown.lamps[at]);
       });
       dusk.value = season.shown.sky;
       if (grit !== null) {
         const cast = giant === null ? 0 : seenGlow(warmth) * fade;
-        const hooped = shownLight([...seen, cast], 0, spare);
+        const hooped = measured
+          ? { lamps: [...seen, cast].map((light) => light / Math.PI) }
+          : shownLight([...seen, cast], 0, spare);
         if (lamps.length > 0) {
-          beam.copy(lamps[0].tint).multiplyScalar(hooped.lamps[0]);
+          beam
+            .copy(measured ? balanced(lightOf(lamps[0].heat)) : lamps[0].tint)
+            .multiplyScalar(hooped.lamps[0]);
         }
         gleam.setRGB(red, green, blue).multiplyScalar(hooped.lamps[seen.length]);
       }
       const bared = giant === null ? glowShare(season.warm) * (1 - (skin?.shroud ?? 0)) : 1;
-      ember.setRGB(red, green, blue).multiplyScalar(SPECK_EMBER * strength * bared);
+      ember
+        .setRGB(red, green, blue)
+        .multiplyScalar((measured ? 1 : SPECK_EMBER) * strength * bared);
     };
     relit();
     const heaps = { value: null as CubeTexture | null };
@@ -1408,6 +1456,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       suns: [],
       tone,
       ember,
+      shines,
       shine: shines[0],
       get dusk() {
         return dusk.value;
@@ -1426,6 +1475,10 @@ export function createStudio(renderer: WebGLRenderer): Studio {
         });
         relit();
         return true;
+      },
+      measure(on) {
+        measured = on;
+        relit();
       },
       light(rays, chart, tick) {
         suns.forEach((sun, at) => {

@@ -92,6 +92,7 @@ import {
   runOf,
 } from "./choice.ts";
 import { button, dismissible, el, required, write } from "./dom.ts";
+import { DRAWN, type Gaze, gazeOf, gazeQuery, REALISTIC, STOPS_LEAST, STOPS_MOST } from "./gaze.ts";
 import {
   cloudsNamed,
   DENSE_STAR,
@@ -192,7 +193,12 @@ const noticeOf = (next: Choice) =>
 
 let choice = choiceOf(location.search);
 const arrival = shotOf(location.search);
-history.replaceState(null, "", address(choice));
+let gaze = gazeOf(location.search);
+const addressed = (next: Choice) => {
+  const query = gazeQuery(gaze);
+  return query === "" ? address(next) : `${address(next)}&${query}`;
+};
+history.replaceState(null, "", addressed(choice));
 const stage = required<HTMLElement>("#stage");
 const working = el("div", { class: "working", role: "status" }, noticeOf(choice) ?? "");
 if (noticeOf(choice) !== null) {
@@ -1353,7 +1359,7 @@ function factsOf(body: Body): Fact[] {
   return facts;
 }
 
-let space = createSpace(stage, system, choice.real);
+let space = createSpace(stage, system, choice.real, gaze);
 let cutting = arrival.cut;
 space.cut(cutting);
 
@@ -1512,9 +1518,9 @@ const go = (next: number, scale = choice.real, detail = choice.detail, run = cho
     }),
   );
   if (pending === null) {
-    history.pushState(null, "", address(wanted));
+    history.pushState(null, "", addressed(wanted));
   } else {
-    history.replaceState(null, "", address(wanted));
+    history.replaceState(null, "", addressed(wanted));
   }
   open(wanted);
 };
@@ -1541,7 +1547,10 @@ ageSlide.addEventListener("change", () => {
   go(read());
 });
 layoutField.addEventListener("change", () => go(read()));
-addEventListener("popstate", () => open(choiceOf(location.search)));
+addEventListener("popstate", () => {
+  gaze = gazeOf(location.search);
+  open(choiceOf(location.search));
+});
 
 const topbar = required<HTMLElement>("#topbar");
 const marked = <Item extends HTMLElement>(item: Item, name: string): Item => {
@@ -1572,6 +1581,66 @@ runField.addEventListener("change", () =>
   go(read(), choice.real, choice.detail, runOf(runField.value)),
 );
 const told = el("span", { class: "told" }, "");
+const exposed = el("input", {
+  type: "range",
+  min: String(STOPS_LEAST),
+  max: String(STOPS_MOST),
+  step: "0.25",
+});
+const exposedRead = el("span", { class: "clock" });
+const lacking = el("span", { class: "lacking" });
+const look = (next: Gaze) => {
+  gaze = next;
+  space.see(gaze);
+  history.replaceState(null, "", addressed(choice));
+  gazed();
+};
+const switched = (label: string, title: string, name: "names" | "tracks") => {
+  const control = button(label, title, () => look({ ...gaze, [name]: !gaze[name] }));
+  return { control, name };
+};
+const switches = [
+  switched("Names", "Show the names of the bodies", "names"),
+  switched("Orbits", "Show the tracks of the orbits", "tracks"),
+];
+const realistic = button("Realistic", "", () =>
+  look(gaze.measured ? DRAWN : { ...REALISTIC, stops: gaze.stops }),
+);
+exposed.addEventListener("input", () => look({ ...gaze, stops: Number(exposed.value) }));
+const darkroom = el(
+  "span",
+  { class: "darkroom" },
+  el(
+    "label",
+    {
+      title:
+        "Stops of light beside the exposure the camera sets by the light on the body in focus; each doubles the light",
+    },
+    "Exposure",
+    exposed,
+    exposedRead,
+  ),
+  ...switches.map(({ control }) => control),
+  lacking,
+);
+const gazed = () => {
+  const measured = gaze.measured && choice.real && space.measurable;
+  realistic.disabled = !space.measurable;
+  realistic.title = !choice.real
+    ? "Only on the real scale: show the system as a camera would see it"
+    : space.measurable
+      ? "Show the system as a camera would see it, with the true light of its stars"
+      : "This graphics card cannot hold the range of light a true picture needs";
+  realistic.classList.toggle("active", measured);
+  darkroom.hidden = !measured;
+  exposed.value = String(gaze.stops);
+  write(exposedRead, `${gaze.stops > 0 ? "+" : ""}${gaze.stops} EV`);
+  for (const { control, name } of switches) {
+    control.classList.toggle("active", gaze[name]);
+  }
+  const missing = space.missing();
+  write(lacking, missing.length > 0 ? `Not drawn yet: ${missing.join(", ")}` : "");
+};
 const linked = () => {
   const view = space.view();
   const shot: Shot = {
@@ -1581,7 +1650,7 @@ const linked = () => {
     weather: choice.real ? weather : null,
     cut: cutting,
   };
-  return `${location.origin}${location.pathname}${address(choice)}&${shotQuery(shot)}`;
+  return `${location.origin}${location.pathname}${addressed(choice)}&${shotQuery(shot)}`;
 };
 const detailed = () => {
   const speed = pacesOf(choice.real).find(([rate]) => rate === pace)?.[1] ?? `${pace}`;
@@ -1672,6 +1741,8 @@ topbar.append(
     ageLabel,
     marked(el("label", { title: LAYOUT_TITLE }, "Layout", layoutField), "layout"),
     scale,
+    realistic,
+    darkroom,
     finer,
     cutter,
     el("a", { class: "away", href: "atlas.html" }, "Atlas"),
@@ -1787,6 +1858,7 @@ const settle = (kept: number | null) => {
     ? "Show the system on the scale of the game, squeezed to fit a screen"
     : "Show the system in its real sizes and distances, with a clock in seconds";
   finer.classList.toggle("active", choice.detail > 1);
+  gazed();
   fly.href = `flight.html${address({ ...choice, real: false, detail: 1 })}`;
 
   const suns = system.bodies.filter((body) => sunny(body));
@@ -1858,7 +1930,7 @@ const build = () => {
   choice = next;
   system = make(next);
   space.dispose();
-  space = createSpace(stage, system, next.real);
+  space = createSpace(stage, system, next.real, gaze);
   space.cut(cutting);
   working.remove();
   stage.classList.remove("making");

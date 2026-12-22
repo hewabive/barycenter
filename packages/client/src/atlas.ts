@@ -178,7 +178,7 @@ const paint = (body: Body, column: number, row: number) => {
   const seen = lit ? seenGlow(star.heat) * (star.radius / body.physics.orbit) ** 2 : 0;
   const look = studio.shape(
     body,
-    lit ? [{ seen, tint, wide: star.radius / body.physics.orbit }] : [],
+    lit ? [{ seen, tint, heat: star.heat, wide: star.radius / body.physics.orbit }] : [],
   );
   look.refine(detail);
   const scene = new Scene();

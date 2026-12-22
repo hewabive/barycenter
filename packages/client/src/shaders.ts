@@ -1,6 +1,7 @@
 import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
 import { CLEAR_LEVEL, EYE_ROOM, HEAP_EDGE, HEAP_EVEN, RARE_LEVEL } from "./clouds.ts";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
+import { BLADES } from "./lens.ts";
 import { EMBER_HUE, GLOW_STEEP, ICE_JITTER, LAVA_HUE, WAVES, WIEN } from "./looks.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
@@ -205,6 +206,8 @@ const MOTLEY_EDGE = [-0.45, 0.5];
 const SEA_GLINT = 0.3;
 const LAVA_GLINT = 0.55;
 const DAY_EDGE = [-0.15, 0.25];
+const TRUE_EDGE = 0.02;
+const STAR_MOST = 64;
 const FOG_LIGHT = 0.95;
 const FOG_WRAP = 0.25;
 const FOG_DUSK = 1.2;
@@ -334,6 +337,17 @@ export const LIMB = 0.28;
 export const LIMB_DEPTH = 0.4;
 export const EXPOSURE = 1.97;
 const HEIGHT_RANGE = 2.5;
+
+const EXPOSED = `
+#ifdef MEASURED
+uniform float exposure;
+#endif`;
+
+const SENT = `
+#ifdef MEASURED
+  gl_FragColor.rgb *= exposure;
+#endif
+  #include <colorspace_fragment>`;
 
 export const BAKE_VERTEX = `
 void main() {
@@ -1194,6 +1208,7 @@ const FLUID_LIMB = `
 export function bodyFragment(fluid: boolean): string {
   return `
 ${SURVEY}
+${EXPOSED}
 uniform vec3 palette[${PALETTE_ROOM}];
 uniform vec3 haze;
 uniform vec3 fog;
@@ -1262,21 +1277,31 @@ ${fluid ? "" : SOLID_AIR}
     float high = dot(round, suns[lamp]);
     float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * there;
     float open = lamp == 0 ? 1.0 - shaded : 1.0;
+#ifdef MEASURED
+    shone += shines[lamp] * (clamp(dot(normal, suns[lamp]), 0.0, 1.0) * open * there
+      * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high));
+#else
     shone += shines[lamp] * (1.1 * clamp(dot(normal, suns[lamp]), 0.0, 1.0) * day * open);
+#endif
     veiled += shines[lamp] * (${real(FOG_LIGHT)} * day * open * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0));
     midday = lamp == 0 ? day : midday;
 ${fluid ? "" : SOLID_LENT}
   }
   vec3 orbited = albedo * (dusk + shone);
 ${fluid ? "" : SOLID_GLINT}
+#ifdef MEASURED
+  orbited += emit;
+#else
   orbited += 1.0 - exp(-emit);
+#endif
 ${fluid ? FLUID_LIMB : SOLID_LIMB}
-  #include <colorspace_fragment>
+${SENT}
 }
 `;
 }
 
 export const STAR_FRAGMENT = `
+${EXPOSED}
 uniform samplerCube relief;
 uniform highp sampler3D granules;
 uniform vec2 pitch;
@@ -1391,7 +1416,11 @@ void main() {
   }
 
   vec3 glow = tint * pow(vec3(heat), steep);
+#ifdef MEASURED
+  gl_FragColor = vec4(min(glow * exposure, vec3(${real(STAR_MOST)})), 0.0);
+#else
   gl_FragColor = vec4(1.0 - exp(-${real(EXPOSURE)} * glow), 1.0);
+#endif
   #include <colorspace_fragment>
 }
 `;
@@ -1406,6 +1435,7 @@ void main() {
 `;
 
 export const SHELL_FRAGMENT = `
+${EXPOSED}
 uniform mat4 modelMatrix;
 uniform vec3 fog;
 uniform vec3 suns[${LAMP_ROOM}];
@@ -1453,7 +1483,7 @@ void main() {
     lit += shines[lamp] * (${real(FOG_LIGHT)} * there) * lentTo(seen, dot(round, suns[lamp]), thin, dip);
   }
   gl_FragColor = vec4(fog * sent * mix(lit, vec3(0.45), chart), sent.g);
-  #include <colorspace_fragment>
+${SENT}
 }
 `;
 
@@ -1484,6 +1514,7 @@ void main() {
 `;
 
 export const FRINGE_FRAGMENT = `
+${EXPOSED}
 uniform mat4 modelMatrix;
 uniform vec3 haze;
 uniform vec3 suns[${LAMP_ROOM}];
@@ -1508,7 +1539,7 @@ void main() {
     lit += shines[lamp] * (${real(FOG_LIGHT)} * day * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0));
   }
   gl_FragColor = vec4(haze * (${real(FOG_DUSK)} * dusk + lit), veil);
-  #include <colorspace_fragment>
+${SENT}
 }
 `;
 
@@ -1559,6 +1590,7 @@ void main() {
 `;
 
 export const RING_FRAGMENT = `
+${EXPOSED}
 uniform sampler2D grit;
 uniform vec2 hoop;
 uniform vec3 sunny;
@@ -1591,14 +1623,21 @@ void main() {
   float turned = dot(eye, sun);
   float phase = acos(clamp(turned, -1.0, 1.0));
   float back = 0.8488264 * (sin(phase) + (3.1415927 - phase) * turned);
-  float glow = ${real(RING_GAIN / 4)} * sent * mix(back, glint(${real(RING_DUST[1])}, -turned), ${real(RING_DUST[0])});
+#ifdef MEASURED
+  float gain = 0.25;
+  float spare = 0.0;
+#else
+  float gain = ${real(RING_GAIN / 4)};
+  float spare = 0.02;
+#endif
+  float glow = gain * sent * mix(back, glint(${real(RING_DUST[1])}, -turned), ${real(RING_DUST[0])});
   float near = length(vSpot.xz);
   float middle = 0.5 * (hoop.x + hoop.y);
   float veil = 1.0 - gone;
-  vec3 lamp = shine * (0.02 * veil + lit * glow)
+  vec3 lamp = shine * (spare * veil + lit * glow)
     + inner * pow(middle / near, 3.0) * (0.35 + 0.65 * dense) * veil;
   gl_FragColor = fade * vec4(dust.rgb * dust.rgb * lamp, veil);
-  #include <colorspace_fragment>
+${SENT}
 }
 `;
 
@@ -1889,6 +1928,78 @@ varying vec3 vShade;
 void main() {
   gl_FragColor = vec4(vShade, 1.0);
   #include <colorspace_fragment>
+}
+`;
+
+const SPLAT = 0.6;
+const POINTED = [1.5, 4];
+const POINT_CORE = 1.6;
+export const SPLAT_ROOM = 5;
+
+export const LONE_FRAGMENT = `
+uniform float exposure;
+uniform float scale;
+uniform float size;
+varying vec3 vShade;
+
+void main() {
+  vec2 off = (gl_PointCoord - 0.5) * size;
+  float spread = ${real(1 / (2 * Math.PI * SPLAT ** 2))} * exp(${real(-0.5 / SPLAT ** 2)} * dot(off, off));
+  gl_FragColor = vec4(vShade * (exposure * scale * scale * spread), 0.0);
+}
+`;
+
+export const POINT_VERTEX = `
+attribute vec3 full;
+attribute vec3 rest;
+attribute vec3 lamp;
+attribute float phase;
+attribute float girth;
+uniform float scale;
+varying vec3 vFull;
+varying vec3 vRest;
+varying vec3 vSun;
+varying float vPhase;
+varying float vRadius;
+varying float vSize;
+
+void main() {
+  vec4 placed = modelViewMatrix * vec4(position, 1.0);
+  vSun = normalize(mat3(modelViewMatrix) * (lamp - position) + vec3(0.0, 0.0, 1e-9));
+  vFull = full;
+  vRest = rest;
+  vPhase = phase;
+  vRadius = girth * scale / max(-placed.z, 1e-9);
+  vSize = 2.0 * vRadius + ${real(SPLAT_ROOM)};
+  gl_PointSize = vSize;
+  gl_Position = girth > 0.0 ? projectionMatrix * placed : vec4(2.0, 2.0, 2.0, 1.0);
+}
+`;
+
+export const POINT_FRAGMENT = `
+uniform float exposure;
+uniform float aid;
+varying vec3 vFull;
+varying vec3 vRest;
+varying vec3 vSun;
+varying float vPhase;
+varying float vRadius;
+varying float vSize;
+
+void main() {
+  vec2 off = vec2(gl_PointCoord.x - 0.5, 0.5 - gl_PointCoord.y) * vSize;
+  float far = length(off);
+  float seat = ${real(0.5 / SPLAT ** 2)} * vRadius * vRadius * exp(${real(-0.5 / SPLAT ** 2)} * far * far);
+  float ball = 1.0 / (1.0 + exp(${real(1.7 / SPLAT)} * (far - vRadius)));
+  float whole = smoothstep(${real(POINTED[0])}, ${real(POINTED[1])}, vRadius);
+  float cover = mix(min(seat, 1.0), ball, whole);
+  vec2 spot = off / max(max(vRadius, far), 1e-6);
+  float facing = clamp(dot(vec3(spot, sqrt(max(1.0 - dot(spot, spot), 0.0))), vSun), 0.0, 1.0);
+  vec3 sent = vRest + vFull * mix(vPhase, facing, whole);
+  vec3 lit = min(sent * (exposure * mix(seat, ball, whole)), vec3(${real(STAR_MOST)}));
+  float held = aid * (1.0 - whole) * (1.0 - smoothstep(${real(POINT_CORE - 0.6)}, ${real(POINT_CORE)}, far));
+  vec3 hue = sent / max(max(sent.r, max(sent.g, sent.b)), 1e-30);
+  gl_FragColor = vec4(max(lit, held * mix(vec3(1.0), hue, 0.5)), max(cover, step(1e-3, held)));
 }
 `;
 
@@ -2926,5 +3037,159 @@ void main() {
   vec3 hue = mix(keen, warm, smoothstep(0.15, 0.85, path));
   gl_FragColor = vec4(hue * might * pow(path, 1.8) * lit, 1.0);
   #include <colorspace_fragment>
+}
+`;
+
+export const SCREEN_VERTEX = `
+varying vec2 vAt;
+
+void main() {
+  vAt = 0.5 * position.xy + 0.5;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+export const GATHER_FRAGMENT = `
+uniform sampler2D from;
+uniform vec2 texel;
+uniform float first;
+varying vec2 vAt;
+
+vec3 taken(vec2 at) {
+  vec4 found = texture2D(from, at);
+  return found.rgb * mix(1.0, found.a, first);
+}
+
+void main() {
+  vec3 sum = taken(vAt + texel * vec2(-1.0, -1.0)) + taken(vAt + texel * vec2(1.0, -1.0))
+    + taken(vAt + texel * vec2(-1.0, 1.0)) + taken(vAt + texel * vec2(1.0, 1.0));
+  gl_FragColor = vec4(0.25 * sum, 1.0);
+}
+`;
+
+export const SPREAD_FRAGMENT = `
+uniform sampler2D from;
+uniform vec2 texel;
+varying vec2 vAt;
+
+void main() {
+  vec3 sum = 4.0 * texture2D(from, vAt).rgb;
+  sum += 2.0 * (texture2D(from, vAt + texel * vec2(1.0, 0.0)).rgb + texture2D(from, vAt - texel * vec2(1.0, 0.0)).rgb
+    + texture2D(from, vAt + texel * vec2(0.0, 1.0)).rgb + texture2D(from, vAt - texel * vec2(0.0, 1.0)).rgb);
+  sum += texture2D(from, vAt + texel).rgb + texture2D(from, vAt - texel).rgb
+    + texture2D(from, vAt + texel * vec2(1.0, -1.0)).rgb + texture2D(from, vAt + texel * vec2(-1.0, 1.0)).rgb;
+  gl_FragColor = vec4(sum / 16.0, 1.0);
+}
+`;
+
+export const BLAZE_ROOM = 4;
+const IRIS_LEAN = 0.2;
+const IRIS_SOFT = 0.05;
+
+const IRIS_SIDES = Array.from({ length: BLADES / 2 }, (_, side) => {
+  const angle = IRIS_LEAN + (2 * Math.PI * side) / BLADES;
+  return `vec2(${real(Math.cos(angle))}, ${real(Math.sin(angle))})`;
+});
+
+export const GHOST_VERTEX = `
+attribute vec2 image;
+attribute vec2 waist;
+attribute vec2 exit;
+attribute vec3 light;
+uniform vec2 star;
+uniform float wide;
+uniform float grain;
+uniform float iris;
+uniform vec2 lens;
+varying vec2 vWaist;
+varying vec2 vExit;
+varying vec2 vEntry;
+varying float vSoft;
+varying vec3 vLight;
+
+void main() {
+  float spread = abs(waist.y - waist.x * image.y / image.x) * wide + abs(waist.x / image.x) * grain;
+  vSoft = spread + ${real(IRIS_SOFT)} * iris;
+  vWaist = position.xy * (iris + vSoft);
+  vEntry = (vWaist - waist.y * star) / waist.x;
+  vExit = exit.x * vEntry + exit.y * star;
+  vLight = light * (iris * iris / (iris * iris + spread * spread));
+  gl_Position = vec4((image.x * vEntry + image.y * star) / lens, 0.0, 1.0);
+}
+`;
+
+export const GHOST_FRAGMENT = `
+uniform float iris;
+uniform vec2 rims;
+uniform vec3 tint;
+varying vec2 vWaist;
+varying vec2 vExit;
+varying vec2 vEntry;
+varying float vSoft;
+varying vec3 vLight;
+
+void main() {
+  float apart = 0.0;
+${IRIS_SIDES.map((side) => `  apart = max(apart, abs(dot(vWaist, ${side})));`).join("\n")}
+  float reach = ${real(Math.cos(Math.PI / BLADES))} * iris;
+  float open = 1.0 - smoothstep(reach - vSoft, reach + vSoft, apart);
+  open *= 1.0 - smoothstep(0.9, 1.0, length(vEntry) / rims.x);
+  open *= 1.0 - smoothstep(0.9, 1.0, length(vExit) / rims.y);
+  gl_FragColor = vec4(tint * vLight * open, 1.0);
+}
+`;
+
+export const DEVELOP_FRAGMENT = `
+uniform sampler2D scene;
+uniform sampler2D glow;
+uniform vec2 lens;
+uniform sampler2D ghosts;
+uniform float flared;
+uniform vec3 spikes;
+uniform vec2 scatter;
+uniform float grain;
+uniform vec4 blazes[${BLAZE_ROOM}];
+uniform vec3 blazeTints[${BLAZE_ROOM}];
+varying vec2 vAt;
+
+const vec2 IRIS_SIDES[${BLADES / 2}] = vec2[](${IRIS_SIDES.join(", ")});
+
+vec3 curved(vec3 light) {
+  return 1.0 - exp(-light);
+}
+
+void main() {
+  vec4 found = texture2D(scene, vAt);
+  vec3 light = max(found.rgb, 0.0) + scatter.x * texture2D(glow, vAt).rgb;
+  vec2 plate = (2.0 * vAt - 1.0) * lens;
+  vec3 ray = normalize(vec3(plate, -1.0));
+  light += flared * texture2D(ghosts, vAt).rgb;
+  for (int index = 0; index < ${BLAZE_ROOM}; index++) {
+    vec4 blaze = blazes[index];
+    if (blaze.w > 0.0) {
+      vec3 apart = ray - blaze.xyz;
+      float off = dot(apart, apart);
+      float disc = blaze.w * blaze.w;
+      float past = max(off - disc, 2.0 * blaze.w * grain + grain * grain);
+      float share = disc / past;
+      light += blazeTints[index] * (scatter.y / disc) * (share > 1e-3 ? log(1.0 + share) : share);
+      if (blaze.z < 0.0 && flared > 0.0) {
+        vec2 from = plate + blaze.xy / blaze.z;
+        float thick = sqrt(0.5 * disc + 0.5 * grain * grain);
+        float rays = 0.0;
+        for (int side = 0; side < ${BLADES / 2}; side++) {
+          vec2 way = IRIS_SIDES[side];
+          float along = dot(from, way);
+          float across = dot(from, vec2(-way.y, way.x)) / thick;
+          rays += exp(-across * across) / (along * along + 2.0 * thick * thick);
+        }
+        light += blazeTints[index] * spikes * (rays * 0.5641896 / thick);
+      }
+    }
+  }
+  gl_FragColor = vec4(curved(light), 1.0);
+  #include <colorspace_fragment>
+  float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+  gl_FragColor.rgb += noise / 255.0;
 }
 `;
