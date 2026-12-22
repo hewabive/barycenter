@@ -519,5 +519,7 @@ test("ground glows from under its melting point on, and is lava only over it", (
     const step = at(noon + 10).ember[3] - at(noon).ember[3];
     assert.ok(step >= 0 && step < 0.12, `a jump of ${step} at ${noon} K`);
   }
+  const paler = (noon: number) => at(noon).ember[2];
+  assert.ok(paler(1400) < paler(1800) && paler(1800) < paler(2200) && paler(2200) < paler(2600));
   assert.ok(Math.abs(molten.warm[1] - 1600) < 1e-6 && molten.warm[0] < 600);
 });

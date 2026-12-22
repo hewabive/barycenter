@@ -6,6 +6,7 @@ import {
   EMBER_HUE,
   GLOW_STEEP,
   ICE_JITTER,
+  LAVA_HUE,
   WAVES,
   WIEN,
 } from "./looks.ts";
@@ -785,7 +786,7 @@ float spanned(vec4 spans, vec4 softs, vec4 steeps, float line, float stray, floa
 }
 
 vec3 glowOf(float heat, float most) {
-  float hue = clamp(${real(EMBER_HUE[1])} * heat, ${real(EMBER_HUE[0])}, ${real(EMBER_HUE[2])});
+  float hue = clamp(${real(EMBER_HUE[1])} * heat, ${real(EMBER_HUE[0])}, ${real(LAVA_HUE)});
   vec2 tint = vec2(${WAVES.slice(1)
     .map((wave) => real((WAVES[0] / wave) ** 5))
     .join(", ")}) * exp(vec2(${WAVES.slice(1)

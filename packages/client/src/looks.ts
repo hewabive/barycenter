@@ -155,6 +155,7 @@ const ALKALI = [1200, 1600];
 const MELT_SPAN = [ROCK_MELT - 100, ROCK_MELT + 400];
 const NIGHT_SHARE = 0.35;
 const LAVA_MOST = 2600;
+export const LAVA_HUE = 2080;
 export const GLOW_STEEP = WIEN / 0.6;
 const GLOW_WASHED = 0.7;
 const GLINT_SHARP = 40;
@@ -188,9 +189,9 @@ export function shiningOf(physics: Physics): number {
   return physics.radiant ?? physics.heat;
 }
 
-export function emberOf(kelvin: number, tinge = 0): [number, number, number] {
+export function emberOf(kelvin: number, tinge = 0, most = EMBER_HUE[2]): [number, number, number] {
   const shone = (wave: number, heat: number) => wave ** -5 / (Math.exp(WIEN / (wave * heat)) - 1);
-  const hue = Math.max(EMBER_HUE[0], Math.min(EMBER_HUE[1] * kelvin, EMBER_HUE[2]));
+  const hue = Math.max(EMBER_HUE[0], Math.min(EMBER_HUE[1] * kelvin, most));
   const red = shone(WAVES[0], hue);
   const green = (shone(WAVES[1], hue) / red) * (1 - 0.5 * tinge);
   const blue = shone(WAVES[2], hue) / red;
@@ -250,7 +251,7 @@ export function seasonOf(body: Body, seen: number[], heat: number, spare = 0): S
   return {
     melt: molten ? [melted(warm[0]), melted(warm[1])] : [0, 0],
     warm,
-    ember: [...emberOf(glowing), LAVA_GAIN * shown.glow * washedOut(warm[1], seen)],
+    ember: [...emberOf(glowing, 0, LAVA_HUE), LAVA_GAIN * shown.glow * washedOut(warm[1], seen)],
     shown,
   };
 }
