@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sinkerOf, trackOf } from "../src/infall.ts";
+import { SHARE_REST } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -8,6 +9,7 @@ import {
   EARTH_RADIUS,
   GIGAYEAR,
   GRAVITY,
+  hillOf,
   JUPITER_MASS,
   lifeOf,
   SUN_MASS,
@@ -15,9 +17,11 @@ import {
   starTurn,
   YEAR,
 } from "../src/physics.ts";
-import { orbitThen, sketchSystem } from "../src/system.ts";
+import { orbitThen, recordFor, sketchSystem, slippedAt } from "../src/system.ts";
+import { type Bearer, fateOf, pathOf } from "../src/tides.ts";
+import type { Sketch } from "../src/types.ts";
 import { examplesOf, todosOn } from "./examples.ts";
-import { fallOf, PICKS, shakenLooseOf, tornFallingOf } from "./picks.ts";
+import { fallOf, PICKS, SHAKEN_FROM, SWUNG_BY, shakenLooseOf, tornFallingOf } from "./picks.ts";
 import { girthRoomOf } from "./systems.ts";
 
 const sun = trackOf(SUN_MASS);
@@ -215,6 +219,116 @@ test("a moon shaken loose from sixty degrees is traced while it is a body and no
   }
 });
 
+const SHED = 1.2;
+
+const lossIn = (read: Sketch, name: string, from: number, until: number) => {
+  let [held, lost] = [from, until];
+  for (let halving = 0; halving < 60; halving++) {
+    const middle = (held + lost) / 2;
+    if (orbitThen(read, name, middle) === null) {
+      lost = middle;
+    } else {
+      held = middle;
+    }
+  }
+  return lost;
+};
+
+test("a moon shaken loose from sixty degrees is lost at one time, whatever age it is read at", async (t) => {
+  const { star } = PICKS.shakenLoose.plan;
+  for (const { seed, body: planet, system, moments, label } of examplesOf("shakenLoose")) {
+    await t.test(label, () => {
+      const [before] = moments;
+      const { age } = planet.physics;
+      const ended = starLife(SUN_MASS) * SHED;
+      const later = [2 * age, ended].map((read) => sketchSystem(seed, { star, age: read }));
+      assert.ok(later[1].bodies[0].physics.mass < 0.6 * SUN_MASS, "its star has shed");
+      for (const name of shakenLooseOf(planet, system, seed)) {
+        const loss = lossIn(system, name, before, age);
+        const bodyAt = (moment: number) =>
+          sketchSystem(seed, { star, age: moment }).bodies.some((body) => body.name === name);
+        assert.ok(loss > before && loss < age, `${name} is lost at ${loss / GIGAYEAR}`);
+        for (const read of later) {
+          assert.equal(lossIn(read, name, before, age), loss, `${name} read later`);
+          assert.ok(!read.bodies.some((body) => body.name === name), `${name} comes back`);
+        }
+        assert.ok(bodyAt(loss * (1 - 1e-9)), `${name} just before its loss`);
+        assert.ok(!bodyAt(loss * (1 + 1e-9)), `${name} just after its loss`);
+      }
+    });
+  }
+});
+
+test("a moon the swing of a resonance shakes loose from sixty degrees is a body until then, whatever age it is read at", async (t) => {
+  const { star } = PICKS.swungLoose.plan;
+  for (const { seed, body: moon, label } of examplesOf("swungLoose")) {
+    await t.test(label, () => {
+      const { name } = moon;
+      const reads = [SWUNG_BY, 1.3 * SWUNG_BY].map((age) => sketchSystem(seed, { star, age }));
+      const [loss, again] = reads.map((read) => lossIn(read, name, SHAKEN_FROM, SWUNG_BY));
+      assert.ok(loss > 1.1 * SHAKEN_FROM && loss < SWUNG_BY, `lost at ${loss / GIGAYEAR}`);
+      assert.equal(again, loss, "read later");
+      const bodyAt = (age: number) =>
+        sketchSystem(seed, { star, age }).bodies.some((body) => body.name === name);
+      assert.ok(bodyAt(loss * (1 - 1e-9)), "just before its loss");
+      assert.ok(!bodyAt(loss * (1 + 1e-9)), "just after its loss");
+      assert.ok(!reads.some(({ bodies }) => bodies.some((body) => body.name === name)));
+    });
+  }
+});
+
+test("a moon that tides carry past a twentieth of its planet's hold stays lost once its star sheds and the hold widens", () => {
+  const { mass, radius, fluid } = earths(1);
+  const orbit = 3 * ASTRONOMICAL_UNIT;
+  const planet = sinkerOf(sun, { mass, radius, fluid }, orbit, 0);
+  const bearer: Bearer = {
+    stages: [{ from: 0, mass, radius, ice: 0 }],
+    born: 0,
+    day: 86164,
+    bid: Number.POSITIVE_INFINITY,
+    tide: null,
+    turning: 0.331,
+    tied: Number.POSITIVE_INFINITY,
+    hold: hillOf(orbit, mass, SUN_MASS),
+    rest: 0.4,
+    edge: 0.4,
+  };
+  const path = pathOf(bearer, {
+    mass: 5e21,
+    orbit: 1.2e8,
+    born: 0,
+    stretch: 0,
+    grain: 3300,
+    far: Number.POSITIVE_INFINITY,
+    led: false,
+    seed: 0,
+    regular: false,
+    damping: null,
+  });
+  const far = (time: number) => fateOf(bearer, path, time).orbit;
+  const carried = (time: number) => {
+    const drift = planet.at(time);
+    assert.equal(drift.fell, null);
+    const star = sun.life(time).mass;
+    return { time, near: ((drift.orbit * SUN_MASS) / star) * (1 - drift.stretch), mass, star };
+  };
+  const shareAt = (time: number) => {
+    const { near, star } = carried(time);
+    return far(time) / hillOf(near, mass, star);
+  };
+  const lossBy = (age: number) =>
+    slippedAt({ from: 0.01 * GIGAYEAR, turns: [], share: SHARE_REST, far, carried }, age);
+  const shed = starLife(SUN_MASS) * SHED;
+  assert.ok(shareAt(2 * GIGAYEAR) < SHARE_REST && shareAt(9 * GIGAYEAR) > SHARE_REST);
+  assert.ok(shareAt(shed) < 0.6 * SHARE_REST, `the hold widens: ${shareAt(shed)}`);
+  assert.ok(lossBy(2 * GIGAYEAR) > 2 * GIGAYEAR, "it is a body before");
+  const loss = lossBy(9 * GIGAYEAR);
+  assert.ok(Math.abs(shareAt(loss) / SHARE_REST - 1) < 1e-9, `${shareAt(loss)}`);
+  for (const age of [loss * (1 + 1e-9), 5 * GIGAYEAR, shed, 1.2 * shed]) {
+    assert.equal(lossBy(age), loss, `read at ${age / GIGAYEAR}`);
+  }
+});
+
 test("a mark is no later than the age asked, before the star stands and after", () => {
   const dwarf = trackOf(0.1 * SUN_MASS);
   const since = 0.1 * dwarf.dawn;
@@ -229,6 +343,61 @@ test("a mark is no later than the age asked, before the star stands and after", 
     assert.ok(Math.abs(mark.time / since - 1) < 1e-3, `${mark.time / since} at ${age}`);
     assert.deepEqual([mark.orbit, mark.stretch], [0.03 * ASTRONOMICAL_UNIT, 0.2]);
   }
+});
+
+test("a mark is at one time, whatever age it is asked at", () => {
+  const dwarf = trackOf(0.1 * SUN_MASS);
+  const far = sinkerOf(dwarf, earths(1), 30 * ASTRONOMICAL_UNIT, 0.2);
+  for (const since of [0.1 * dwarf.dawn, 7 * dwarf.dawn]) {
+    const marks = [1.001, 1.1, 2, 9, 60].map((late) =>
+      far.first(late * since, ({ time }) => time >= since),
+    );
+    assert.ok(marks[0] !== null && Math.abs(marks[0].time / since - 1) < 1e-6);
+    for (const mark of marks) {
+      assert.deepEqual(mark, marks[0]);
+    }
+  }
+  const sun = trackOf(SUN_MASS);
+  const swept = sinkerOf(sun, earths(1), 3 * ASTRONOMICAL_UNIT, 0);
+  const since = 3 * GIGAYEAR;
+  const [young, old] = [1.001 * since, sun.end].map((age) =>
+    swept.first(age, ({ time }) => time >= since),
+  );
+  assert.ok(young !== null && Math.abs(young.time / since - 1) < 1e-6);
+  assert.deepEqual(old, young);
+});
+
+test("a mark is found round a star that burns hydrogen from its birth", () => {
+  const giant = trackOf(20 * SUN_MASS);
+  assert.equal(giant.dawn, 0);
+  const far = sinkerOf(giant, earths(1), 30 * ASTRONOMICAL_UNIT, 0.2);
+  const since = 0.3 * giant.main;
+  const marks = [1.001, 2, 3].map((late) => far.first(late * since, ({ time }) => time >= since));
+  assert.ok(marks[0] !== null && Math.abs(marks[0].time / since - 1) < 1e-6);
+  for (const mark of marks) {
+    assert.deepEqual(mark, marks[0]);
+  }
+});
+
+test("the planets of a star that burns hydrogen from its birth are held at one time, and their moons are laid", () => {
+  const star = 8 * SUN_MASS;
+  assert.equal(trackOf(star).dawn, 0);
+  let held = 0;
+  let moons = 0;
+  for (const seed of [3, 5, 9]) {
+    const [young, old] = [0.3, 0.6].map((share) =>
+      sketchSystem(seed, { star, age: share * starLife(star) }),
+    );
+    for (const { name, parent } of young.bodies) {
+      const [since, again] = [young, old].map(
+        (system) => recordFor(system, name)?.legs.find(({ what }) => what === "held")?.from,
+      );
+      assert.equal(again, since, `seed ${seed}, ${name}`);
+      held += since === undefined ? 0 : 1;
+      moons += parent !== null && young.bodies[parent].parent === 0 ? 1 : 0;
+    }
+  }
+  assert.ok(held > 0 && moons > 0, `${held} held, ${moons} moons`);
 });
 
 test("a moon its planet's oval orbit leaves less room for rests within it and is not freed", async (t) => {

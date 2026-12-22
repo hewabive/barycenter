@@ -13,6 +13,7 @@ const FAR = 20;
 const SPREAD = [0.25, 0.5, 0.75];
 const HALVINGS = 24;
 const FALL_HALVINGS = 40;
+const STILL_PARTS = 1024;
 const TORN_BARE = 2.44;
 const TORN_WRAPPED = 1 / 0.49;
 
@@ -54,7 +55,7 @@ export interface Sinker {
   at(age: number): Drift;
   fall(age: number): number | null;
   given(age: number): Gain[];
-  first(age: number, test: (mark: Mark, star: () => Sun) => boolean): Mark | null;
+  first(age: number, test: (mark: Mark, star: () => Sun) => boolean, turns?: number[]): Mark | null;
 }
 
 export interface Sun {
@@ -349,6 +350,17 @@ export function sinkerOf(
     }
     return low;
   };
+  const freeAt = (time: number): Point => {
+    const now = own !== null && time >= own.from ? own.at(time) : { orbit, stretch };
+    return { ...trail[0], time, orbit: now.orbit, stretch: now.stretch };
+  };
+  const doublingTo = (age: number): number[] => {
+    const times = [(track.dawn > 0 ? track.dawn : track.main) / STILL_PARTS];
+    while (times[times.length - 1] < age) {
+      times.push(2 * times[times.length - 1]);
+    }
+    return times;
+  };
   const fellBy = (age: number) => (fell !== null && fell <= age ? fell : null);
   const pointAt = (age: number): Point => {
     walked(age);
@@ -383,8 +395,8 @@ export function sinkerOf(
   return {
     at(age) {
       if (age <= opened || quiet(age)) {
-        const now = own !== null && age >= own.from ? own.at(age) : { orbit, stretch };
-        return { orbit: now.orbit, stretch: now.stretch, fell: null };
+        const free = freeAt(age);
+        return { orbit: free.orbit, stretch: free.stretch, fell: null };
       }
       const last = pointAt(age);
       return { orbit: last.orbit, stretch: last.stretch, fell: fellBy(age) };
@@ -428,10 +440,24 @@ export function sinkerOf(
       gains.push({ at: last, spin: moved - laid });
       return gains;
     },
-    first(age, test) {
-      const open = age <= opened ? [] : quiet(age) ? trail.slice(0, 1) : spanTo(age);
-      const still = open.length > 1 ? [] : [{ ...trail[0], time: age }];
-      const seen = [{ ...trail[0], time: 0 }, ...open, ...still];
+    first(age, test, turns = []) {
+      const [start] = trail;
+      const steps = doublingTo(age);
+      const horizon = steps[steps.length - 1];
+      const times = [...new Set([...steps, ...turns])]
+        .filter((time) => time > 0 && time <= horizon)
+        .sort((left, right) => left - right);
+      const still = times.filter((time) => time <= opened || quiet(time));
+      const rest = still[still.length - 1] ?? 0;
+      const seen = [
+        freeAt(0),
+        ...still.filter((time) => time < opened).map(freeAt),
+        start,
+        ...still.filter((time) => time > opened).map(freeAt),
+        ...(still.length === times.length || age <= opened
+          ? []
+          : spanTo(age).filter(({ time }) => time > Math.max(rest, opened))),
+      ];
       const holds = (point: Mark, index: number) =>
         test(point, () => starAt(nodesTo(point.time), index, point.time));
       const found = seen.findIndex((point) => holds(point, point.index));

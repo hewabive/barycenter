@@ -170,7 +170,7 @@ import {
 } from "./record.ts";
 import { shaped } from "./shaped.ts";
 import { facingOf, groundOf, type Posted, ridden, type Site, stillOf, turningAs } from "./sites.ts";
-import { between, decades, smooth } from "./spans.ts";
+import { between, decades, firstOf, smooth } from "./spans.ts";
 import { type Braking, brakingOf, fluidLock, kneadsOf, LOCK_DRAWS } from "./spin.ts";
 import { bornOf, bornWidth, stagesOf, worn } from "./stages.ts";
 import {
@@ -391,6 +391,37 @@ function shownFrom(first: number): number[] {
   return Array.from({ length: steps + 1 }, (_, at) =>
     Math.min(READ_MOST, first * Real.pow(10, at / SHOWN_STEPS)),
   );
+}
+
+function sweepTo(from: number, until: number, events: number[]): number[] {
+  const grid = [from];
+  while (grid[grid.length - 1] < until) {
+    grid.push(grid[grid.length - 1] * SWEEP_WIDE);
+  }
+  const horizon = grid[grid.length - 1];
+  return [...new Set([...grid, ...events])]
+    .filter((time) => time >= from && time <= horizon)
+    .sort((left, right) => left - right);
+}
+
+export interface Grip {
+  from: number;
+  turns: number[];
+  share: number;
+  far: (time: number) => number;
+  carried: (asked: number) => { time: number; near: number; mass: number; star: number } | null;
+}
+
+export function slippedAt({ from, turns, share, far, carried }: Grip, age: number): number {
+  const slipped = (asked: number) => {
+    const planet = carried(asked);
+    if (planet === null) {
+      return false;
+    }
+    const { time, near, mass, star } = planet;
+    return far(time) > share * hillOf(near, mass, star);
+  };
+  return firstOf(sweepTo(from, age, turns), slipped, HOLD_HALVINGS) ?? Number.POSITIVE_INFINITY;
 }
 
 function heldOf(inner: Seat, outer: Seat, star: number): boolean {
@@ -1070,6 +1101,40 @@ function laid(world: number, plan: Plan): Laid {
       }
       return buried;
     };
+    const shares = moon.shared !== null && !chasing;
+    const fedAt = (time: number) => hosting.shine(time).mass > site.star.mass * (1 + DRIFT_LEAST);
+    const carried = (asked: number) => {
+      const drift = drafts[parent].path?.at(asked);
+      if (drift === undefined) {
+        return null;
+      }
+      const time = drift.fell ?? asked;
+      const star = hosting.shine(time).mass;
+      if (!(star > 0) || !(shares || fedAt(time))) {
+        return null;
+      }
+      const near = ((drift.orbit * site.star.mass) / star) * (1 - drift.stretch);
+      return { time, near, mass: sway.bearer.stages[stageAt(sway.bearer, time)].mass, star };
+    };
+    let strain: number | undefined;
+    const strainedAt = (): number => {
+      if (strain !== undefined) {
+        return strain;
+      }
+      strain = Number.POSITIVE_INFINITY;
+      if (shares || [...ends.filter((end) => end < age), age].some(fedAt)) {
+        const turns = [
+          ...(way?.pieces ?? []).map(({ from }) => from),
+          ...sway.bearer.stages.map(({ from }) => from),
+          ...hosting.marks,
+        ];
+        const share = shares ? SHARE_REST : MOON_HOLD;
+        const far = (time: number) => orbitThen(time) * (1 + site.stretch);
+        strain = slippedAt({ from: origin, turns, share, far, carried }, age);
+      }
+      return strain;
+    };
+    const leftAt = () => Math.min(buriedAt(), stirred, strainedAt());
     let melted: number | undefined;
     const meltedAt = () => {
       melted ??=
@@ -1079,11 +1144,6 @@ function laid(world: number, plan: Plan): Laid {
             Number.POSITIVE_INFINITY);
       return melted;
     };
-    const shaken = (orbit: number, host: Physics, sun: number) =>
-      moon.shared !== null &&
-      !chasing &&
-      orbit * (1 + site.stretch) >
-        SHARE_REST * hillOf(host.orbit * (1 - host.stretch), host.mass, sun);
     const sharedNow = (): Draft["shared"] => {
       if (moon.shared === null || lead === undefined) {
         return null;
@@ -1106,13 +1166,8 @@ function laid(world: number, plan: Plan): Laid {
       apart,
       sprung: false,
       stream: null,
-      gone: prime >= stirred,
-      absent:
-        replaced ||
-        left(first) ||
-        drafts[parent].absent ||
-        prime < sprung ||
-        shaken(stood, around, site.star.mass),
+      gone: false,
+      absent: replaced || left(first) || drafts[parent].absent || prime < sprung,
       share: 1,
       held: null,
       upright: 0,
@@ -1135,7 +1190,7 @@ function laid(world: number, plan: Plan): Laid {
         const freed = lead === undefined ? null : drafts[lead].freed;
         return (
           !replaced &&
-          time < buriedAt() &&
+          time < leftAt() &&
           time >= sprung &&
           (freed === null || freed.at > time) &&
           !left(course(time)) &&
@@ -1148,8 +1203,11 @@ function laid(world: number, plan: Plan): Laid {
     };
     draft.trace = (time) => {
       const fate = course(time);
-      return replaced || left(fate) || time >= buriedAt() ? null : settledAt(fate);
+      return replaced || left(fate) || time >= leftAt() ? null : settledAt(fate);
     };
+    if (shares) {
+      draft.edge = SHARE_REST;
+    }
     const rider = sway.seats.get(moon);
     if (rider !== undefined) {
       draft.rider = rider;
@@ -1167,21 +1225,12 @@ function laid(world: number, plan: Plan): Laid {
       const share = smooth(MOON_FROM, 1, host.share);
       const fate = course(age);
       const orbit = settledAt(fate);
-      if ((lead !== undefined && drafts[lead].freed !== null) || age >= stirred) {
+      const parted = lead === undefined ? null : drafts[lead].freed;
+      const lost = Math.min(parted?.at ?? open, stirred, strainedAt());
+      if (lost <= age) {
         draft.gone = true;
+        draft.left = lost;
         return;
-      }
-      const sun = host.parent === null ? null : drafts[host.parent].physics;
-      const fed = stand !== null && stand.star.mass > site.star.mass * (1 + DRIFT_LEAST);
-      if (stand !== null && sun !== null && starborn(sun) && fed) {
-        const { orbit: path, stretch: oval, mass } = host.physics;
-        if (
-          orbit * (1 + site.stretch) >
-          MOON_HOLD * hillOf(path * (1 - oval), mass, stand.star.mass)
-        ) {
-          draft.gone = true;
-          return;
-        }
       }
       const early =
         share < BORN_SHARE ||
@@ -1190,10 +1239,6 @@ function laid(world: number, plan: Plan): Laid {
         age < sprung;
       if (stand === null || early || left(fate) || age >= buriedAt()) {
         draft.absent = true;
-        return;
-      }
-      if (shaken(orbit, host.physics, stand.star.mass)) {
-        draft.gone = true;
         return;
       }
       const warmth = lightAt(glowFrom(host.physics), orbit);
@@ -1264,10 +1309,11 @@ function laid(world: number, plan: Plan): Laid {
     sinking: Sinking,
     course: (age: number) => Fate | undefined,
     freedAt: number | null,
+    turns: number[],
     riding: Chronicle,
   ) => {
     const sun = zone.sun;
-    if (sun === null || moon.shared?.lead.apart === true) {
+    if (sun === null || moon.shared !== null) {
       return;
     }
     const { orbit: born, stretch: oval } = moon.site;
@@ -1282,29 +1328,6 @@ function laid(world: number, plan: Plan): Laid {
       }
       return fate.fell || fate.lost ? 0 : fate.orbit * (1 + oval);
     };
-    if (moon.shared !== null) {
-      draft.loose = (age) => {
-        if (draft.gone) {
-          return;
-        }
-        const mark = sinking.sinker.first(
-          age,
-          ({ orbit, stretch, time }) => SHARE_REST * share * orbit * (1 - stretch) < farAt(time),
-        );
-        if (mark === null || mark.time >= endedAt(host)) {
-          return;
-        }
-        const { trace, aboard } = draft;
-        const lost = mark.time;
-        draft.gone = true;
-        draft.fell = null;
-        if (trace !== undefined) {
-          draft.trace = (then) => (then < lost ? trace(then) : null);
-        }
-        draft.aboard = aboard === null ? null : (then) => then < lost && aboard(then);
-      };
-      return;
-    }
     draft.loose = (age) => {
       if (draft.freed !== null || draft.gone) {
         return;
@@ -1312,7 +1335,11 @@ function laid(world: number, plan: Plan): Laid {
       const torn = ({ orbit, stretch, time }: Mark) =>
         MOON_HOLD * share * orbit * (1 - stretch) < farAt(time);
       const plunges = plunging(trackFor(sun).born, moon.physics, farAt);
-      const found = sinking.sinker.first(age, (point, star) => torn(point) || plunges(point, star));
+      const found = sinking.sinker.first(
+        age,
+        (point, star) => torn(point) || plunges(point, star),
+        turns,
+      );
       const ended = endedAt(host);
       const lifted =
         freedAt !== null &&
@@ -1748,32 +1775,10 @@ function laid(world: number, plan: Plan): Laid {
         if (engulfed !== undefined) {
           return engulfed;
         }
-        engulfed = null;
-        if (sinking !== null || age < listed) {
-          return engulfed;
-        }
-        const grid = [Math.max(listed, YEAR)];
-        while (grid[grid.length - 1] < age) {
-          grid.push(grid[grid.length - 1] * SWEEP_WIDE);
-        }
-        const horizon = grid[grid.length - 1];
-        const points = [...new Set([...grid, ...ends])]
-          .filter((time) => time >= listed && time <= horizon)
-          .sort((left, right) => left - right);
-        const found = points.findIndex(engulfs);
-        if (found < 0) {
-          return engulfed;
-        }
-        let [held, reached] = [points[found - 1] ?? points[found], points[found]];
-        for (let halving = 0; halving < HOLD_HALVINGS && held < reached; halving++) {
-          const middle = (held + reached) / 2;
-          if (engulfs(middle)) {
-            reached = middle;
-          } else {
-            held = middle;
-          }
-        }
-        engulfed = reached;
+        engulfed =
+          sinking !== null || age < listed
+            ? null
+            : firstOf(sweepTo(Math.max(listed, YEAR), age, ends), engulfs, HOLD_HALVINGS);
         return engulfed;
       };
       draft.path = {
@@ -2176,7 +2181,9 @@ function laid(world: number, plan: Plan): Laid {
           const led = moon.shared?.lead ?? moon;
           const course = (time: number) => sway.at(time).get(led);
           const riding = drafts[at].setting?.record ?? moon.site.record;
-          loosen(drafts[at], moon, id, zone, sinking, course, sway.freed(led), riding);
+          const way = sway.paths[sway.riders.indexOf(led)];
+          const turns = (way?.pieces ?? []).map(({ from }) => from);
+          loosen(drafts[at], moon, id, zone, sinking, course, sway.freed(led), turns, riding);
         }
       }
       const feeds = fedBy(sway);
@@ -3400,7 +3407,9 @@ function laid(world: number, plan: Plan): Laid {
       draft.physics = { ...draft.physics, disks: strewn(post, moment) };
     }
     for (const draft of drafts) {
-      if (!draft.gone && !draft.absent) {
+      if (draft.gone) {
+        draft.left ??= draft.fell ?? moment;
+      } else if (!draft.absent) {
         draft.strew?.(moment);
       }
     }
@@ -3471,12 +3480,12 @@ function laid(world: number, plan: Plan): Laid {
       return [...(born === undefined ? [] : [born]), ...later];
     };
     const strip = (moon: Draft, narrowest: (time: number) => number) => {
-      const { trace, aboard } = moon;
+      const { trace, aboard, edge = MOON_REST } = moon;
       if (trace === undefined || moon.gone) {
         return;
       }
       const oval = moon.rider?.stretch ?? moon.physics.stretch;
-      const out = (time: number) => (trace(time) ?? 0) * (1 + oval) > MOON_REST * narrowest(time);
+      const out = (time: number) => (trace(time) ?? 0) * (1 + oval) > edge * narrowest(time);
       const origin = Math.max(zone.airy, YEAR);
       let held = origin;
       let time = held;
@@ -4162,15 +4171,20 @@ function laid(world: number, plan: Plan): Laid {
   for (const body of bodies) {
     body.swallowed.sort((left, right) => left.since - right.since);
   }
+  const partedAt = (draft: Draft): number => {
+    const left = draft.gone ? (draft.fell ?? draft.left ?? open) : open;
+    const hosts = [draft.parent, draft.shared?.with ?? null].filter((id) => id !== null);
+    return Math.min(draft.freed?.at ?? open, left, ...hosts.map((id) => partedAt(drafts[id])));
+  };
   const traces = new Map(
     drafts.flatMap((draft, at) => {
       const { trace } = draft;
       if (trace === undefined) {
         return [];
       }
-      const freed = draft.freed;
-      const kept = (time: number) => (freed !== null && time >= freed.at ? null : trace(time));
-      return [[names[at], kept] as const];
+      const parted = partedAt(draft);
+      const traced = (time: number) => (time < parted ? trace(time) : null);
+      return [[names[at], traced] as const];
     }),
   );
   const records = new Map(

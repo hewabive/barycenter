@@ -2,6 +2,7 @@ import { iceAlbedo } from "../src/bands.ts";
 import { warmthOf } from "../src/heat.ts";
 import {
   type Body,
+  hillOf,
   type Plan,
   type Sketch,
   type Swallowed,
@@ -11,6 +12,7 @@ import {
 } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
 import { litOf } from "../src/life.ts";
+import { SHARE_REST } from "../src/moons.ts";
 import {
   BOLTZMANN,
   CRITICAL,
@@ -97,6 +99,8 @@ const ROUNDED_FIRST = GIGAYEAR;
 const ROUNDED = 0.5;
 const MELT_BEFORE = 0.0035 * GIGAYEAR;
 export const SHAKEN_FROM = 0.2 * GIGAYEAR;
+export const SWUNG_BY = 10 * GIGAYEAR;
+const WILD_SWUNG: Plan = { star: null, age: SHAKEN_FROM };
 const GROWN = 1e-3;
 const OWN_LIGHT = 0.9;
 const MELTED = 0.5;
@@ -204,6 +208,28 @@ function laidAt(seed: number, plan: Plan, age: number): Sketch {
   const system = laidNow.get(key) ?? sketchSystem(seed, { ...plan, age });
   laidNow.set(key, system);
   return system;
+}
+
+function swungLoose(body: Body, system: Sketch, seed: number): boolean {
+  const { shared, parent, name } = body;
+  if (shared === null || parent === null || starborn(system.bodies[parent].physics)) {
+    return false;
+  }
+  const { bodies } = laidAt(seed, WILD_SWUNG, SWUNG_BY);
+  const lead = bodies.find((other) => other.name === system.bodies[shared.with].name);
+  const host = lead === undefined || lead.parent === null ? undefined : bodies[lead.parent];
+  if (
+    lead === undefined ||
+    host?.name !== system.bodies[parent].name ||
+    host.parent === null ||
+    bodies.some((other) => other.name === name)
+  ) {
+    return false;
+  }
+  const { orbit, stretch, mass } = host.physics;
+  const [star, once] = [bodies, system.bodies].map((read) => read[host.parent ?? 0].physics.mass);
+  const hold = hillOf(orbit * (1 - stretch), mass, star);
+  return star > 0.99 * once && lead.physics.orbit * (1 + lead.physics.stretch) < SHARE_REST * hold;
 }
 
 export function shakenLooseOf(planet: Body, { bodies }: Sketch, seed: number): string[] {
@@ -969,6 +995,12 @@ export const PICKS = {
     where: (body, system, seed) =>
       onRoot(body, system) && shakenLooseOf(body, system, seed).length > 0,
     momentsOf: () => [SHAKEN_FROM],
+  },
+  swungLoose: {
+    plan: WILD_SWUNG,
+    most: 80,
+    count: 1,
+    where: swungLoose,
   },
   freedMoon: {
     plan: { star: null },
