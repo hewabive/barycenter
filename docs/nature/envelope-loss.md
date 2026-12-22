@@ -8,7 +8,9 @@ A body of the forming module ([forming](forming.md)) with less gas than solids p
 
 The small planets a zone of the layer takes from `innerAmongOf` ([layer-ladder](layer-ladder.md)) pass it to that age in one run in the process layout (`strippedOf`), their solids as wide as rock. The loss of He and Ford (2026), drawn before it ([architecture](architecture.md)), takes next to nothing round a centre under 0.1 Suns, as it weighs the whole drawn envelope against the light the centre has late: under 0.1 percent of that envelope in the first 10 million years (computed here).
 
-Their envelope is the one before hard light acts, fitted to F, G and K dwarfs, so what a disk's clearing took is in it there. The process layout draws it only round centres outside those, and works that loss out; the empirical layout draws the fit as published and takes nothing more.
+Their envelope is the one before hard light acts, fitted to F, G and K dwarfs, so what a disk's clearing took is in it there. The process layout draws it only round centres outside those, and works that loss out; the empirical layout draws the fit as published, takes nothing more and gives a planet the gas its radius needs ([architecture](architecture.md)).
+
+Up to some 5 Earths the tenth does not set what is left there: from a tenth down to 3/1000 of its mass in gas a planet ends bare or within a tenth of the same gas, unless it starts with less than that. Planets of 7 to 9 Earths round 0.08 to 0.1 Suns keep nearly all they start with, so there the tenth sets their gas (computed here).
 
 ## The outflow
 

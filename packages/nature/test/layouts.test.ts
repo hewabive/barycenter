@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { zoneOf } from "../forming/laid.ts";
 import { hostOf, SUN } from "../forming/seen.ts";
-import { envelopeOf, GIANT_ORBITS, innerEdgeOf, suppressionOf } from "../src/architecture.ts";
+import { GIANT_ORBITS, innerEdgeOf, suppressionOf } from "../src/architecture.ts";
 import { metalsOf } from "../src/cloud.ts";
 import { pivotOf } from "../src/cold.ts";
 import type { Zone } from "../src/drafts.ts";
@@ -217,7 +217,7 @@ test("an empirical system lays every zone by the layer and none by the module", 
   assert.ok(sun.bodies.some(({ physics }) => !starborn(physics)));
 });
 
-test("the small planets the layer draws round a faint centre lose gas as their disk clears in the process layout, and keep that of the fit in the empirical one", () => {
+test("the small planets the layer draws round a faint centre lose gas as their disk clears in the process layout, and take what the radius of the fit needs in the empirical one", () => {
   const zones = SEEDS.map((seed) => ({ seed, zone: zoneOf(seed, middleOf(0.08, seed)) }));
   const smallIn = (from: LaidFrom) =>
     zones.flatMap(({ seed, zone }) =>
@@ -225,13 +225,11 @@ test("the small planets the layer draws round a faint centre lose gas as their d
         ({ kind, mass, lot }) => kind === "inner" && mass < 0.5 * EARTH_MASS && lot.gas > 0,
       ),
     );
-  const fitted = smallIn("empirical");
+  const heldIn = (planets: Placed[]) => planets.reduce((sum, { lot }) => sum + lot.gas, 0);
+  const [fitted, left] = [smallIn("empirical"), smallIn("process")];
   assert.ok(fitted.length > 0);
-  for (const { mass, lot } of fitted) {
-    const share = envelopeOf(mass) / mass;
-    assert.ok(Math.abs(lot.gas / share - 1) < 1e-9, `${mass / EARTH_MASS} Earths: ${lot.gas}`);
-  }
-  for (const { mass, lot } of smallIn("process")) {
+  assert.ok(heldIn(left) < heldIn(fitted), `${heldIn(left)} against ${heldIn(fitted)}`);
+  for (const { mass, lot } of left) {
     assert.ok(lot.gas < 0.01, `${mass / EARTH_MASS} Earths: ${lot.gas}`);
   }
 });

@@ -44,7 +44,11 @@ Tests: `packages/nature/test/architecture.test.ts`, `layouts.test.ts`, `empirica
 
 - Each planet has an envelope of a tenth of its mass below 20 Earths and of its mass less its root, in Earths, above, joined as the radius is (`ENVELOPE_LAW`; He and Ford 2026, equations 19 to 22).
 - It keeps it with the chance αt/τ, at most 1: t is GM²/(πεR³F) times the Earth's light over its own, M the envelope, R the initial radius, ε 0.1, F 504 erg/cm²/s, the Earth's hard light at 0.1 Gyr, τ 5 Gyr, α e^2.27 (`LOSS`; equations 23 to 25 and table 1).
-- One that loses it takes the radius of pure silicate of Seager and others (2007, table 4), spread by 5 percent (`SILICATE_LAW`; equations 26 to 28), one that keeps it that of the initial law; a body made of it takes the envelope kept as its gas ([composition](composition.md)), in the process layout less what the clearing of its disk takes ([envelope-loss](envelope-loss.md)).
+- One that loses it takes the radius of pure silicate of Seager and others (2007, table 4), spread by 5 percent (`SILICATE_LAW`; equations 26 to 28), one that keeps it that of the initial law.
+- What the fit measures against Kepler is the radius, drawn from the mass alone; the tenth only sets how long an envelope lasts, and no radius is worked out from it (their sections 2.2.1 to 2.2.4). So in the empirical layout a body made of a planet that keeps its envelope takes the gas that makes it as wide as its radius (`filledTo`), at the 5 Gyr they give every star and in the light of its star as it is laid; its mass stays the one drawn.
+- That gas is never more than the envelope drawn. One whose solids alone are as wide holds none, and any other at least the gas that wraps it ([gas-bodies](gas-bodies.md)), with 1 percent to spare (chosen for play): with less it would be a solid body under air, not the planet in gas the fit means.
+- In the process layout such a body, round a centre the fit does not speak for, starts with the tenth and keeps what the clearing of its disk leaves ([envelope-loss](envelope-loss.md)).
+- The middle of that radius lies over a twentieth of GM/c_s², where Owen and Wu (2016) see a planet stop boiling off, under 0.5 Earths at 255 K, 1 at 500 and 2.2 at 1000 (computed here): the fit's own reach past the planets it saw, kept as drawn.
 
 ## Stretches and leans
 
@@ -66,3 +70,8 @@ Tests: `packages/nature/test/architecture.test.ts`, `layouts.test.ts`, `empirica
 - Iron moves planets under 10 days within the errors of Petigura and others (2018) from −0.3 to 0.3; at 0.4 hot sub-Neptunes are 2.8 times the fit's, the weight asking 3.3, 0.94 over the field, super-Earths 0.99. S_bin is met at 10 AU.
 - In `nbody.ts` over 100 000 turns of the innermost body the layer's systems lose a body across 300 days about as rarely as the ladder's.
 - Not held here: planets under 3 days and, round M dwarfs, their sizes; the sheets' rows: [transits](transits.md).
+
+## Known wrong
+
+- The fit draws some radii under the width of a planet's solids: at 1, 3 and 8 Earths 9, 18 and 28 percent of them without ice, 17, 31 and 47 at 0.475 of ice, the middle of what a planet beyond the frost line holds here ([composition](composition.md)) and of which the fit says nothing. Of planets that keep an envelope it is more, up to 53 to 90 percent where few do, as the chance falls with the cube of the radius (computed here). In the empirical layout such a planet stands bare, wider than the fit draws it, by 1.2 to 2.2 times in the median.
+- No planet here lies between the width of its solids and that of the least gas that wraps it, and one the fit draws there takes the second. Without ice, at 5 Gyr and lit to 150 to 900 K, that is 1.00 to 1.28 to 2.00 Earth radii at 1 Earth, 10 to 52 percent of the fit's radii, 1.35 to 1.50 to 1.77 at 3 Earths, 6 to 19 percent, and 1.74 to 1.82 to 1.96 at 8, 4 to 11 percent (computed here).

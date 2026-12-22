@@ -4,7 +4,7 @@ import { diskOf, ICE_GRAIN, ROCK_GRAIN } from "./disks.ts";
 import { breakOf, paceOf, rateOf, storeOf } from "./figure.ts";
 import { starSent } from "./glare.ts";
 import { sulfurOf } from "./heat.ts";
-import { radiusOf, turningOf, wrapped } from "./interior.ts";
+import { leastWrap, radiusOf, turningOf, wrapped } from "./interior.ts";
 import { type Birth, birthOf, moonMix, planetMix } from "./mix.ts";
 import { NITROGEN_PER_CARBON, NITROGEN_SPREAD } from "./nitrogen.ts";
 import {
@@ -39,6 +39,7 @@ import { createRandom, type Random } from "./random.ts";
 import * as Real from "./real.ts";
 import type { Site } from "./sites.ts";
 import { ironOf } from "./solids.ts";
+import { bracketedRoot } from "./solve.ts";
 import { amid, between, decades } from "./spans.ts";
 import { anyhow, drawStruck, INTACT_MOST, isolationOf, stirredSpin, unitOf } from "./strike.ts";
 import { tornAt } from "./tides.ts";
@@ -349,6 +350,47 @@ export interface Made {
   water?: number;
 }
 
+export interface Fitted {
+  radius: number;
+  age: number;
+  most: number;
+}
+
+const FILLING = { start: 0.01, fine: 3e-3, clear: 1.01 };
+
+export function filledTo(
+  radius: number,
+  widthOf: (gas: number) => number,
+  [least, most]: [least: number, most: number],
+): number {
+  if (widthOf(0) >= radius) {
+    return 0;
+  }
+  if (widthOf(least) >= radius) {
+    return least;
+  }
+  if (widthOf(most) <= radius) {
+    return most;
+  }
+  let before: [at: number, gap: number] | undefined;
+  const { value } = bracketedRoot(
+    (at) => Real.log(radius / widthOf(Real.exp(at))),
+    Real.log(least),
+    Real.log(most),
+    FILLING.fine,
+    "filling",
+    {
+      start: Real.log(FILLING.start),
+      step: (at, gap) => {
+        const [last, left] = before ?? [Number.NaN, Number.NaN];
+        before = [at, gap];
+        return at - (gap * (at - last)) / (gap - left);
+      },
+    },
+  );
+  return Real.exp(value);
+}
+
 export function lotOf(
   whole: number,
   site: Site,
@@ -356,7 +398,7 @@ export function lotOf(
   locked: boolean,
   caught = false,
   born?: number,
-  wrap?: number,
+  wrap?: number | Fitted,
   made?: Made,
 ): Lot {
   const then = site.past ?? { star: site.star, distance: site.distance, lent: site.lent };
@@ -397,7 +439,23 @@ export function lotOf(
           then.distance,
         ),
     );
-  const brought = wrap ?? made?.gas ?? gathered;
+  const filledBy = ({ radius, age, most }: Fitted) => {
+    const least = FILLING.clear * leastWrap(whole, sharesOf(0, damp, metal));
+    const glow =
+      4 *
+      Math.PI *
+      Real.pow(site.distance, 2) *
+      (lightAt(site.star.glow, site.distance) + site.lent);
+    const shone = balanceHeat(glow, site.distance, gasAlbedo(whole));
+    const settled = innerHeat(whole, age, vigor);
+    return filledTo(
+      radius,
+      (share) => radiusOf(whole, sharesOf(share, damp, metal), settled, shone),
+      [least, most],
+    );
+  };
+  const wrapping = typeof wrap === "object" ? filledBy(wrap) : wrap;
+  const brought = wrapping ?? made?.gas ?? gathered;
   const kept = wrap !== undefined || made?.shed === true ? brought : keptOf(brought);
   const gone = made === undefined ? 0 : brought - kept;
   const mass = whole * (1 - gone);

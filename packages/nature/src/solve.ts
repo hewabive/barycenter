@@ -22,6 +22,7 @@ export const SOLVERS = [
   "peak",
   "ice-sending",
   "shooting",
+  "filling",
 ] as const;
 
 export type Solver = (typeof SOLVERS)[number];

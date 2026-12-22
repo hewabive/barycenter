@@ -816,6 +816,11 @@ type Shares = Solids & Pick<Physics, "gas">;
 
 type Fluid = Interior & { joint: number; held: boolean };
 
+export function leastWrap(mass: number, solids: Solids): number {
+  const under = solidOf(mass, solids).radius;
+  return (4 * Math.PI * Real.pow(under, 4) * DEEP_AIR) / (GRAVITY * Real.pow(mass, 2));
+}
+
 export function wrapped(physics: Pick<Physics, "mass"> & Shares): boolean {
   if (physics.gas >= 1 || !(physics.gas > 0)) {
     return physics.gas >= 1;

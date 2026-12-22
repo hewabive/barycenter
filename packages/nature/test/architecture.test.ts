@@ -39,6 +39,7 @@ import {
   JOHNSON_COUNT,
   JOHNSON_POWERS,
   KEPLER_IRON,
+  LOSS,
   MASS_BINS,
   type Orbiting,
   overlapOf,
@@ -54,15 +55,19 @@ import {
   TRIES,
   WOLTHOFF_BELL,
 } from "../src/architecture.ts";
+import { radiusOf, wrapped } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
-import { grownGasOf, lotOf } from "../src/lots.ts";
+import { grownGasOf, lotOf, sharesOf } from "../src/lots.ts";
 import {
   ASTRONOMICAL_UNIT,
+  balanceHeat,
   DAY,
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
   GRAVITY,
+  gasAlbedo,
+  innerHeat,
   JUPITER_MASS,
   SUN_GLOW,
   SUN_MASS,
@@ -487,6 +492,48 @@ test("a body given its envelope keeps it: no loss at birth, none of it later", (
     const body = shaped(given, site);
     within((body.gas * body.mass) / (share * mass), [1 - 1e-12, 1 + 1e-12], "gas kept to the age");
   }
+});
+
+test("a body given the radius of the fit takes the gas that makes it as wide, none if its solids are, and at least a wrap", () => {
+  const sun = kindled(SUN_MASS, 4.6 * GIGAYEAR, createRandom(7));
+  const most = 0.1;
+  const filled = (earths: number, wide: number) => {
+    const orbit = 0.5 * ASTRONOMICAL_UNIT;
+    const site: Site = {
+      star: sun,
+      distance: orbit,
+      around: sun,
+      orbit,
+      lent: 0,
+      stretch: 0,
+      tied: false,
+      detail: 1,
+      past: null,
+    };
+    const mass = earths * EARTH_MASS;
+    const fitted = { radius: wide * EARTH_RADIUS, age: LOSS.span, most };
+    const lot = lotOf(mass, site, createRandom(3), false, false, orbit, fitted);
+    assert.equal(lot.mass, mass);
+    const shares = sharesOf(lot.gas, lot.damp, lot.metal);
+    const shone = balanceHeat(sun.glow, orbit, gasAlbedo(mass));
+    const width = radiusOf(mass, shares, innerHeat(mass, LOSS.span, lot.vigor), shone);
+    return { gas: lot.gas, width: width / EARTH_RADIUS, fluid: wrapped({ mass, ...shares }) };
+  };
+  for (const [earths, wide] of [
+    [1, 2.2],
+    [3, 2],
+    [3, 2.7],
+    [8, 2.9],
+  ]) {
+    const { gas, width } = filled(earths, wide);
+    assert.ok(gas > 0 && gas < most, `${earths} Earths: ${gas}`);
+    within(width / wide, [0.995, 1.005], `width of ${earths} Earths`);
+  }
+  assert.ok(filled(3, 2.7).gas > filled(3, 2).gas);
+  assert.equal(filled(8, 1.5).gas, 0);
+  const thin = filled(1, 1.1);
+  assert.ok(thin.fluid && thin.width > 1.1 && thin.gas < 2e-3, `${thin.gas}`);
+  assert.equal(filled(1, 9).gas, most);
 });
 
 test("gas a body formed with meets the loss to hard light as a drawn lot's own does; an envelope given keeps it", () => {

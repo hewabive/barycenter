@@ -7,6 +7,7 @@ import {
   innerAmongOf,
   innerEdgeOf,
   LAYER_SALT,
+  LOSS,
   mixedOf,
   nodeOf,
 } from "./architecture.ts";
@@ -23,7 +24,7 @@ import {
 } from "./encounters.ts";
 import { type Belt, type Forming, formingOf } from "./forming.ts";
 import { trackOf } from "./infall.ts";
-import { type Lot, leftBy, lotOf, type Made } from "./lots.ts";
+import { type Fitted, type Lot, leftBy, lotOf, type Made } from "./lots.ts";
 import { lifeIn } from "./metals.ts";
 import { type Braced, looseOf, type Room, type Seat } from "./moons.ts";
 import { type GasDisk, windowOf } from "./nebula.ts";
@@ -696,7 +697,7 @@ interface Body {
   own: Plane;
   seed: number;
   born: number;
-  gas?: number;
+  gas?: number | Fitted;
   made?: Made;
   dwarf: boolean;
 }
@@ -1029,7 +1030,14 @@ function* layerOf(
       own: { slant: planet.lean, node: planet.node },
       seed: planet.seed,
       born: planet.orbit,
-      gas: planet.envelope / planet.mass,
+      gas:
+        empirical && planet.envelope > 0
+          ? {
+              radius: planet.radius,
+              age: LOSS.span,
+              most: planet.envelope / planet.mass,
+            }
+          : planet.envelope / planet.mass,
       dwarf: false,
     })),
     ...giants.map((giant) => ({
