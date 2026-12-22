@@ -1,7 +1,7 @@
 import { ORBIT_POWER, PIT_SHAPE, RELIEF_SHAPE, TIME_POWER } from "@barycenter/nature";
 import { CLEAR_LEVEL, EYE_ROOM, HEAP_EDGE, HEAP_EVEN, RARE_LEVEL } from "./clouds.ts";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
-import { BLADES } from "./lens.ts";
+import { BLADES, IRIS_FAN } from "./lens.ts";
 import { EMBER_HUE, GLOW_STEEP, ICE_JITTER, LAVA_HUE, WAVES, WIEN } from "./looks.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
@@ -3085,6 +3085,7 @@ void main() {
 export const BLAZE_ROOM = 4;
 const IRIS_LEAN = 0.2;
 const IRIS_SOFT = 0.05;
+const FAN_WIDTH = IRIS_FAN / Math.sqrt(6);
 
 const IRIS_SIDES = Array.from({ length: BLADES / 2 }, (_, side) => {
   const angle = IRIS_LEAN + (2 * Math.PI * side) / BLADES;
@@ -3175,15 +3176,16 @@ void main() {
       light += blazeTints[index] * (scatter.y / disc) * (share > 1e-3 ? log(1.0 + share) : share);
       if (blaze.z < 0.0 && flared > 0.0) {
         vec2 from = plate + blaze.xy / blaze.z;
-        float thick = sqrt(0.5 * disc + 0.5 * grain * grain);
+        float least = 0.5 * disc + 0.5 * grain * grain;
         float rays = 0.0;
         for (int side = 0; side < ${BLADES / 2}; side++) {
           vec2 way = IRIS_SIDES[side];
           float along = dot(from, way);
-          float across = dot(from, vec2(-way.y, way.x)) / thick;
-          rays += exp(-across * across) / (along * along + 2.0 * thick * thick);
+          float thick = least + ${real(FAN_WIDTH ** 2)} * along * along;
+          float across = dot(from, vec2(-way.y, way.x));
+          rays += exp(-across * across / thick) / ((along * along + 2.0 * least) * sqrt(thick));
         }
-        light += blazeTints[index] * spikes * (rays * 0.5641896 / thick);
+        light += blazeTints[index] * spikes * (rays * 0.5641896);
       }
     }
   }

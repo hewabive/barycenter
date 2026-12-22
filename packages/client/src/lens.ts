@@ -25,6 +25,7 @@ const FILM_WAVES = [500, 560, 620];
 const WAVES = [610, 550, 465];
 const STOP = 11;
 export const BLADES = 6;
+const ROUND_STOP = 2.8;
 const FRAME_HALF = 12;
 
 interface Ray {
@@ -109,6 +110,8 @@ export interface Lens {
 }
 
 const irisCorners = (2 * Math.PI) / BLADES;
+
+export const IRIS_FAN = (2 * Math.sin(Math.PI / BLADES) * ROUND_STOP) / STOP;
 
 export function createLens(slope: number): Lens {
   const plain = traced([]);
