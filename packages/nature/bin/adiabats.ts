@@ -25,7 +25,7 @@ const FINE = 1e-4;
 const HYDROGEN: Plan = {
   at: 5,
   warmth: { from: 1.6, step: 0.1, count: 25 },
-  pressure: { from: 5, step: 0.1, count: 131 },
+  pressure: { from: 3, step: 0.1, count: 151 },
 };
 const WATER: Plan = {
   at: 9,
@@ -116,6 +116,18 @@ function traced(grid: Grid, { at, warmth, pressure }: Plan) {
     const low = Math.floor(place);
     return field[low] * (1 - (place - low)) + field[low + 1] * (place - low);
   };
+  const chilledAt = (entropy: number) => {
+    let [low, high] = [pressures[0], at];
+    while (high - low > 1e-9) {
+      const middle = (low + high) / 2;
+      if (across(grid.entropy, middle) > entropy) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    return high;
+  };
   const heatAt = (spot: number, entropy: number, from: number) => {
     let low = Math.max(0, Math.min(heats.length - 2, Math.floor((from - coldest) / pace)));
     while (low < heats.length - 2 && read(grid.entropy, low + 1, spot) < entropy) {
@@ -132,27 +144,28 @@ function traced(grid: Grid, { at, warmth, pressure }: Plan) {
   for (let row = 0; row < warmth.count; row++) {
     const asked = warmth.from + warmth.step * row;
     const slope = read(grid.slope, 0, column(at));
-    const entered = asked >= coldest ? at : at + (coldest - asked) / slope;
-    const entropy =
-      asked >= coldest ? along(grid.entropy, column(at), asked) : across(grid.entropy, entered);
+    const warm = asked >= coldest;
+    const born = warm ? along(grid.entropy, column(at), asked) : Number.NaN;
+    const entered = warm ? chilledAt(born) : at + (coldest - asked) / slope;
+    const entropy = warm ? born : across(grid.entropy, entered);
     entropies.push(entropy);
     const dense: number[] = [];
-    const warm: number[] = [];
+    const heated: number[] = [];
     let last = Math.max(asked, coldest);
     for (let step = 0; step < pressure.count; step++) {
       const pascals = pressure.from + pressure.step * step;
-      if (asked < coldest && pascals < entered) {
-        const cold = asked + slope * (pascals - at);
-        warm.push(cold);
+      if (pascals < entered) {
+        const cold = coldest + slope * (pascals - entered);
+        heated.push(cold);
         dense.push(across(grid.density, entered) + (pascals - entered) - (cold - coldest));
         continue;
       }
       last = heatAt(column(pascals), entropy, pascals <= at ? coldest : last);
-      warm.push(last);
+      heated.push(last);
       dense.push(along(grid.density, column(pascals), last));
     }
     density.push(dense);
-    heat.push(warm);
+    heat.push(heated);
   }
   return { density, heat, entropies };
 }

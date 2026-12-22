@@ -45,16 +45,17 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [planes](planes.md): planes, leans of planets and stars, Kozai and Lidov
 - [targets](targets.md): the targets of issue #33 for giants, cold and thrown-out planets, when a target holds
 - [small-targets](small-targets.md): the targets for small planets, disks, the habitable zone and companions
-- [architecture](architecture.md): a star's inner small planets drawn from the fit to Kepler's, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing ([giant-fits](giant-fits.md)), carried to M dwarfs, A stars, iron and companions, read by the layer and the sheets
+- [architecture](architecture.md): a star's inner small planets drawn from the fit to Kepler's, with their envelopes and loss, its giants from counts by radial velocity and its free planets from microlensing ([giant-fits](giant-fits.md)), carried to M dwarfs, A stars, iron and companions
 - [orbits](orbits.md): the rule of motion, shared orbits, survey, conventional scale
 - [light](light.md): light and heat received, lamps, the swing over an orbit
 - [composition](composition.md): the share of gas and its loss, iron and water gathered
 - [layers](layers.md): density, radius, inertia, figure of a spin, lump or round
 - [gas-bodies](gas-bodies.md): their heat, inside and upper air
+- [gas-cooling](gas-cooling.md): its still layer
 - [heat](heat.md): the walk from birth, what each step keeps
 - [rock](rock.md): decay, melt, ground of bodies not followed
 - [heat-checks](heat-checks.md): the walk against the Earth, planets and moons
-- [heat-left-out](heat-left-out.md): what the heat within, the insides of stars, fields and bodies in gas leave out
+- [heat-left-out](heat-left-out.md): what heat, stars, fields and bodies in gas leave out
 - [tide-heat](tide-heat.md): kneading and its yield, ice shells, loose cores
 - [core-field](core-field.md): iron cores, the field of a body
 - [section](section.md): what the cut through a body or a star shows

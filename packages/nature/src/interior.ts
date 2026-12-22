@@ -16,6 +16,7 @@ import {
   starborn,
   starHeat,
 } from "./physics.ts";
+import { type Adiabats, GAS_UNIT, quietOf, RATE, rowAt, warmAt } from "./quiet.ts";
 import * as Real from "./real.ts";
 import { withinOf } from "./stars.ts";
 import type { Physics } from "./types.ts";
@@ -151,24 +152,17 @@ const ICE: Squeeze[] = [
     slope: 6.57972,
   },
 ];
-const RATE = 24;
 const SOLID_UNIT = 1e7;
 const SOLID_MOST = 1e15;
-const GAS_UNIT = 1e4;
 const GAS_MOST = 1e18;
 const SKY = 1e5;
 const DEEP_AIR = 1e8;
 const METAL_FROM = 140 * GIGAPASCAL;
-const GREY_OPACITY = 2.98e-3;
-const GREY_AT = [1e5, 160];
-const GREY_POWERS = [1, 0.5];
-const LAPSE = 2 / 7;
 const OWN_LEAST = 1;
 const JOINED = 0.01;
-const RADIATIVE_MOST = 1e9;
 const SONIC = 2;
 const LADEN = 2;
-const STIR = [0.18, 0.14, 1.095, 1e6];
+const STIR = [0.19, 0.14, 1.095, 1e6];
 const STIR_MASS = [0.1, 0.5];
 const NEWTON = 12;
 const STEPS = 48;
@@ -343,32 +337,6 @@ function matters(): Record<Hard, Phase[]> {
   return stored;
 }
 
-type Adiabats = typeof HYDROGEN_ADIABATS;
-
-function warmAt(traced: Adiabats, place: number, pascals: number): number {
-  const { pressure, heat, fine } = traced;
-  const along = (Real.log10(pascals) - pressure.from) / pressure.step;
-  const index = Math.max(0, Math.min(heat[0].length - 2, Math.floor(along)));
-  const at = (row: number) =>
-    heat[row][index] + (heat[row][index + 1] - heat[row][index]) * (along - index);
-  const row = Math.min(heat.length - 2, Math.floor(place));
-  return Real.pow(10, fine * (at(row) + (at(row + 1) - at(row)) * (place - row)));
-}
-
-function rowAt(traced: Adiabats, pascals: number, kelvin: number): number {
-  const { pressure, heat, fine } = traced;
-  const along = (Real.log10(pascals) - pressure.from) / pressure.step;
-  const index = Math.max(0, Math.min(heat[0].length - 2, Math.floor(along)));
-  const at = (row: number) =>
-    heat[row][index] + (heat[row][index + 1] - heat[row][index]) * (along - index);
-  const wanted = Real.log10(kelvin) / fine;
-  let row = 0;
-  while (row < heat.length - 2 && at(row + 1) < wanted) {
-    row += 1;
-  }
-  return row + Math.max(0, Math.min(1, (wanted - at(row)) / (at(row + 1) - at(row))));
-}
-
 export function waterAdiabat(from: number, kelvin: number, to: number): number {
   return warmAt(WATER_ADIABATS, rowAt(WATER_ADIABATS, from, kelvin), to);
 }
@@ -471,41 +439,29 @@ interface Air {
 }
 
 function gaseous(own: number, lit: number, gravity: number): Air {
-  const inner = Math.max(own, OWN_LEAST);
-  const [at, warm] = GREY_AT;
-  const far = Real.pow(Real.pow(lit, 4) + Real.pow(inner, 4) / 2, 0.25);
-  const [rise, fall] = GREY_POWERS;
-  const span = 4 + fall;
-  const steep = (rise + 1) / span;
-  const turn = Real.pow(
-    (16 * steep * gravity * Real.pow(at, rise) * Real.pow(far, span)) /
-      (3 * GREY_OPACITY * Real.pow(warm, fall) * Real.pow(inner, 4)),
-    1 / (rise + 1),
-  );
-  const shine = (pascals: number) =>
-    far * Real.pow(1 + Real.pow(pascals / turn, rise + 1), 1 / span);
-  const foot = Math.min(turn * Real.pow(LAPSE / (steep - LAPSE), 1 / (rise + 1)), RADIATIVE_MOST);
-  const place = rowAt(HYDROGEN_ADIABATS, foot, shine(foot));
+  const quiet = quietOf(Math.max(own, OWN_LEAST), lit, gravity);
+  const { foot, footing, entries } = quiet;
+  const place = rowAt(HYDROGEN_ADIABATS, foot, footing);
   const deep = adiabat(HYDROGEN_ADIABATS, GAS_UNIT, GAS_MOST, place);
   const phases: Phase[] = [
     phaseOf("gas", "stirred", foot > SKY ? foot : 0, GAS_UNIT, deep),
     phaseOf("metal", "metal", METAL_FROM, GAS_UNIT, deep),
   ];
   const heat = (pascals: number) =>
-    pascals < foot ? shine(pascals) : warmAt(HYDROGEN_ADIABATS, place, pascals);
+    pascals < foot ? quiet.heat(pascals) : warmAt(HYDROGEN_ADIABATS, place, pascals);
   if (foot <= SKY) {
     return { phases, skin: heat(SKY), heat };
   }
-  const dense = read(phases[0], foot);
-  const footing = shine(foot);
-  const thin = lazily(
-    GAS_UNIT,
-    1.1 * foot,
-    (pascals) => (dense * (pascals / foot) * footing) / shine(Math.min(pascals, foot)),
-  );
+  const thin: Lazy = {
+    table: new Float64Array(Math.min(entries, countOf(GAS_UNIT, 1.1 * foot))).fill(Number.NaN),
+    fill: quiet.dense,
+    low: null,
+    high: null,
+    share: 0,
+  };
   return {
     phases: [phaseOf("gas", "still", 0, GAS_UNIT, thin), ...phases],
-    skin: shine(SKY),
+    skin: heat(SKY),
     heat,
   };
 }

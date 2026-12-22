@@ -87,7 +87,7 @@ The score card of the Solar System made again: a line a row, with its id, what i
 ## Giants
 
 - J1, the own heat of Jupiter: 7.49 ± 0.16 W/m² (Li and others 2018); a factor of 2 (chosen for play); CS, as its heat is set on it.
-- J2, Jupiter at 1 bar: 165 ± 5 K (Lindal 1992); 20 K either way (chosen for play); CS, as its opacity is set on it.
+- J2, Jupiter at 1 bar: 165 ± 5 K (Lindal 1992); 20 K either way (chosen for play); C.
 - J3, its radius: 69 911 km (unchecked); 64 300 to 75 500 km (chosen for play); C.
 - J4, its field: 4.18 G (Connerney and others 2022); a factor of 3 (chosen for play); C.
 - S1, the own heat of Saturn: 2.0 to 2.8 W/m² (unchecked); 1 to 5.6 (chosen for play); CS, as its heat is kept by its law.

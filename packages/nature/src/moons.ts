@@ -31,6 +31,7 @@ import {
   lightAt,
   rocheOf,
   starborn,
+  starHeat,
   yearOf,
   youngRadius,
 } from "./physics.ts";
@@ -189,12 +190,12 @@ export function glowingOf(
 ): (time: number) => number {
   const fluid = wrapped(host);
   const sunned = laid === null ? 1 : starlightAt(laid, host.age);
-  const aging = agingOf(host, done);
-  const agedAt = (time: number) => (fluid ? aging(time) : time);
-  const own = innerHeat(host.mass, agedAt(host.age), host.vigor);
   const lit = fluid
-    ? Math.max(0, Real.pow(host.heat, 4) - Real.pow(own, 4))
+    ? Math.max(0, Real.pow(host.heat, 4) - Real.pow(starHeat(host.glow, host.radius), 4))
     : Real.pow(host.radiant ?? host.heat, 4);
+  const shone = Real.pow(lit, 0.25);
+  const aging = agingOf(host, done, shone);
+  const agedAt = (time: number) => (fluid ? aging(time) : time);
   const known = new Map<number, number>();
   return (time) => {
     const found = known.get(time);
@@ -205,7 +206,7 @@ export function glowingOf(
     const width = Math.max(host.radius, youngRadius(host.mass, since));
     const kept = fluid ? glowOf(width, innerHeat(host.mass, since, host.vigor)) : 0;
     const sun = record === null ? 1 : starlightAt(record, time) / sunned;
-    const glow = sun * glowOf(host.radius, Real.pow(lit, 0.25)) + kept;
+    const glow = sun * glowOf(host.radius, shone) + kept;
     known.set(time, glow);
     return glow;
   };

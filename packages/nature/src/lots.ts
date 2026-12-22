@@ -178,14 +178,14 @@ type Aging = Pick<Physics, "mass" | "vigor" | "iron" | "rock" | "ice" | "gas">;
 const FORMED_KEPT = 4096;
 const formedAges = new Map<string, number>();
 
-function formedOf(body: Aging, whole: number): number {
+function formedOf(body: Aging, whole: number, lit: number): number {
   const { mass, vigor, iron, rock, ice, gas } = body;
-  const key = `${mass} ${vigor} ${whole} ${iron} ${rock} ${ice} ${gas}`;
+  const key = `${mass} ${vigor} ${whole} ${lit} ${iron} ${rock} ${ice} ${gas}`;
   const known = formedAges.get(key);
   if (known !== undefined) {
     return known;
   }
-  const width = radiusOf(mass, body, innerHeat(mass, COOLING_AGE, vigor));
+  const width = radiusOf(mass, body, innerHeat(mass, COOLING_AGE, vigor), lit);
   const formed = formedAge(mass, width, vigor, whole);
   if (formedAges.size >= FORMED_KEPT) {
     formedAges.clear();
@@ -194,13 +194,13 @@ function formedOf(body: Aging, whole: number): number {
   return formed;
 }
 
-export function agingOf(body: Aging, whole: number): (age: number) => number {
+export function agingOf(body: Aging, whole: number, lit = 0): (age: number) => number {
   let formed: number | undefined;
   return (age) => {
     if (age < whole) {
       return age;
     }
-    formed ??= formedOf(body, whole);
+    formed ??= formedOf(body, whole, lit);
     return age - whole + formed;
   };
 }
@@ -231,12 +231,12 @@ export function framed(
   const { iron, rock, ice } = soaked;
   const fluid = wrapped({ mass, iron, rock, ice, gas });
   const whole = site.course?.done;
+  const shone = balanceHeat(lit, site.distance, gasAlbedo(mass));
   const aged =
     fluid && whole !== undefined
-      ? agingOf({ mass, vigor: lot.vigor, ...soaked }, whole)(site.star.age)
+      ? agingOf({ mass, vigor: lot.vigor, ...soaked }, whole, shone)(site.star.age)
       : site.star.age;
   const inner = innerHeat(mass, aged, lot.vigor);
-  const shone = balanceHeat(lit, site.distance, gasAlbedo(mass));
   const sized = radiusOf(mass, { iron, rock, ice, gas }, inner, shone);
   const radius = fluid ? Math.max(sized, youngRadius(mass, aged)) : sized;
   return { light, glow, bare, worst, inner, iron, rock, ice, radius, fluid };

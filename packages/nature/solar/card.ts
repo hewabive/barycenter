@@ -1083,7 +1083,7 @@ export const CARD: Line[] = [
   {
     id: "J2",
     observable: "Jupiter at one bar",
-    status: "CS",
+    status: "C",
     runs: COUNTED,
     source: "Lindal 1992",
     parts: [skin("Jupiter", 145, 185)],
