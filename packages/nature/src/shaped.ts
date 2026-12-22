@@ -2158,27 +2158,18 @@ export function shaped(
     !holdsSteam(first.mass, first.radius, bare);
   const lostFirst = bared ? water - frozenHeld : Math.min(water, past?.lost ?? 0);
   const settledOnce = bared ? loneOf(lostFirst) : first;
-  const hardened = frozenAt(course);
-  const hardNode = past?.nodes.findLast(
-    (node) => node.time <= (site.star.age <= hardened ? course.done : hardened),
-  );
-  const lostHard = hardNode === undefined ? lostFirst : Math.min(lostFirst, water - hardNode.water);
-  const innerOf = (): Physics => {
-    const once = bodyOf(settledOnce, null);
-    if (bared) {
-      return once;
-    }
-    const mass = born - lostHard;
-    const after = (share: number) => (share * born) / mass;
-    const shares = {
-      iron: after(framing.iron),
-      rock: after(framing.rock),
-      ice: Math.max(0, water - lostHard) / mass,
-      gas: after(drawn),
-    };
-    const radius = lostHard > WIDTH_LOST * born ? radiusOf(mass, shares) : framing.radius;
-    return { ...once, mass, ...shares, radius, heat: LYING_HEAT, air: 0, gases: [] };
-  };
+  const innerOf = (): Physics => ({
+    ...bodyOf(settledOnce, null),
+    mass: born,
+    iron: framing.iron,
+    rock: framing.rock,
+    ice: water / born,
+    gas: drawn,
+    radius: framing.radius,
+    heat: LYING_HEAT,
+    air: 0,
+    gases: [],
+  });
   const mixedNow = (): Mixed => {
     const before = books.surfaces[books.surfaces.length - 1];
     const node = walk.nodes[walk.nodes.length - 1];

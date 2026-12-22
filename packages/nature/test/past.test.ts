@@ -11,7 +11,7 @@ import {
 } from "../src/physics.ts";
 import { orbitThen } from "../src/system.ts";
 import { GASES, type Impacts, type Physics, type Surface } from "../src/types.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
@@ -174,29 +174,11 @@ const readsAlike = ([seed, ages, what]: Reads, star: number | null = null): numb
   return struckBodies;
 };
 
-const READS_TODO: Record<number, [name: string, todo: string]> = {
-  186: [
-    "Eldoa",
-    "the past of Eldoa of seed 186 changes with the read: its flow at 133 thousand years is 0.0067891 read at 3 billion years and 0.0068212 at 8, 4.7e-3 apart where 1e-4 is held: issue #344, heat.md",
-  ],
-};
-
 test("the past a body keeps, with its bands of climate, is the same at whatever age its system is read", async (t) => {
   let struckBodies = 0;
-  const seeds = READS.map(([seed]) => seed);
-  for (const seed of Object.keys(READS_TODO).map(Number)) {
-    assert.ok(seeds.includes(seed), `seed ${seed} has a todo and is no entry: verify.md`);
-  }
   for (const reads of READS) {
-    const [seed, ages, what] = reads;
-    const owed = READS_TODO[seed];
-    for (const age of owed === undefined ? [] : ages) {
-      const { bodies } = sketched(seed, { star: null, age: age * GIGAYEAR });
-      const body = bodies.find(({ name }) => name === owed[0]);
-      const past = body?.physics.vent?.past ?? [];
-      assert.ok(past.length > 1, `seed ${seed}, ${owed[0]} keeps a past read at ${age}`);
-    }
-    await t.test(`seed ${seed}, ${what}`, { todo: owed?.[1] }, () => {
+    const [seed, , what] = reads;
+    await t.test(`seed ${seed}, ${what}`, () => {
       struckBodies += readsAlike(reads);
     });
   }
@@ -229,20 +211,11 @@ test("the past a body keeps is the same read around a companion that sheds early
   }
 });
 
-const WATER_LOST = {
-  "seed 15, Zelil":
-    "Zelil of seed 15, a moon of Vishar, holds 1.1990e22 kg of water read at 3 billion years and 2.5556e21 at 8, and its past changes with the read: its flow at 133 thousand years is 0.0057141 and 0.0057391, 4.4e-3 apart where 1e-4 is held: issue #344, heat.md",
-};
-
 test("the past of a body that loses water between two reads is the same at either", async (t) => {
   const losing = examplesOf("waterLost");
-  const todoOf = todosOn(
-    losing.map(({ label }) => label),
-    WATER_LOST,
-  );
   for (const { seed, label, body } of losing) {
     const later = sketched(seed, { star: null, age: 8 * GIGAYEAR });
-    await t.test(label, { todo: todoOf(label) }, () => {
+    await t.test(label, () => {
       assert.ok(pastHeld(label, body, [later]) > 0);
     });
   }

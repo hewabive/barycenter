@@ -2,6 +2,7 @@ import {
   curveAt,
   denseAt,
   groundedShares,
+  type Interior,
   interiorOf,
   type Layer,
   loveOf,
@@ -1041,23 +1042,18 @@ function beneathOf(rock: number, deep: number, stir: number, own: number): Benea
   };
 }
 
-function cooked(
-  stone: Stone,
-  age: number,
-  tide: Tidal | null,
-  reckon: Reckoning,
-  stops: (time: number) => number,
-  walking: boolean,
-  detail: number,
-): Cooked {
-  const { radius, heart, mantle, core, joint, centre, sulfur } = stone;
+function thickAt(heat: number): number {
+  return ROCK_VISCOUS * Real.exp(ROCK_BARRIER / (GAS_CONSTANT * heat));
+}
+
+function castOf(stone: Stone) {
+  const { radius, heart, core, joint, centre, sulfur } = stone;
   const cored = heart > 0;
   const deep = radius - heart;
   const pull = (GRAVITY * stone.mass) / Real.pow(radius, 2);
   const sunk = cored ? (GRAVITY * core) / Real.pow(heart, 2) : 0;
   const face = 4 * Math.PI * Real.pow(radius, 2);
   const seam = 4 * Math.PI * Real.pow(heart, 2);
-  const thick = (heat: number) => ROCK_VISCOUS * Real.exp(ROCK_BARRIER / (GAS_CONSTANT * heat));
   const lift = Real.pow(denseAt("rock", joint) / denseAt("rock", 0), ROCK_GRIP);
   const deepened = smooth(0, 1, joint / ROCK_DEEP_FROM - 1);
   const dense = cored ? denseAt("iron", joint) : 1;
@@ -1131,6 +1127,44 @@ function cooked(
     return volume / (radius * radius + radius * inner + inner * inner);
   };
   const sinks = CRUST_THICKEST / (CRUST_DENSE * pull);
+  const stirAt = (heat: number) =>
+    Real.pow((ROCK_SWELL * pull) / (ROCK_SPREAD * thickAt(heat)), 1 / 3);
+  return {
+    stone,
+    deep,
+    pull,
+    sunk,
+    face,
+    seam,
+    lift,
+    deepened,
+    dense,
+    warmest: shells[0].thaw,
+    snowing,
+    held,
+    coreAt,
+    steepness,
+    silicate,
+    shellOf,
+    depthOf,
+    sinks,
+    stirAt,
+  };
+}
+
+function cooked(
+  stone: Stone,
+  stoneAt: (then: Surface) => Stone,
+  age: number,
+  tide: Tidal | null,
+  reckon: Reckoning,
+  stops: (time: number) => number,
+  walking: boolean,
+  detail: number,
+): Cooked {
+  const { mantle, core, sulfur } = stone;
+  const cored = stone.heart > 0;
+  let cast = castOf(stone);
   let rock = Math.max(
     curveAt(SOLIDUS, ROCK_START_SOLID) / rockHeatAt(1, ROCK_START_SOLID),
     Math.min(ROCK_MOLTEN, ROCK_MOLTEN * Real.pow(stone.mass / EARTH_MASS, ROCK_START_GROWTH)),
@@ -1139,12 +1173,10 @@ function cooked(
     CORE_STEP_LEAST,
     CORE_STEP * Real.pow(Math.min(1, stone.mass / EARTH_MASS), CORE_STEP_GROWTH),
   );
-  let stored = held * Math.max(rock * lift + step, shells[0].thaw);
-  let state = coreAt(stored);
+  let stored = cast.held * Math.max(rock * cast.lift + step, cast.warmest);
+  let state = cast.coreAt(stored);
   let time = 0;
-  const stirAt = (heat: number) =>
-    Real.pow((ROCK_SWELL * pull) / (ROCK_SPREAD * thick(heat)), 1 / 3);
-  let lost = passedAt(beneathOf(rock, deep, stirAt(rock), 0), rock, 0) * face;
+  let lost = passedAt(beneathOf(rock, cast.deep, cast.stirAt(rock), 0), rock, 0) * cast.face;
   let melt = 0;
   let crust = 0;
   let enriched = 0;
@@ -1165,7 +1197,7 @@ function cooked(
   let waterThen = 0;
   let sweeping = 0;
   let metamorphosing = 0;
-  let shell = Math.min(deep, LID_FIRST);
+  let shell = Math.min(cast.deep, LID_FIRST);
   const flows: Flows = {
     swept: 0,
     renewed: 0,
@@ -1194,9 +1226,34 @@ function cooked(
       { ...flows, crust },
       riseOf(rock, moving),
       power,
-      beneathOf(rock, deep, stirAt(rock), (melt + kindled + kneadedOf(tide)) / face),
+      beneathOf(rock, cast.deep, cast.stirAt(rock), (melt + kindled + kneadedOf(tide)) / cast.face),
       { plates: moving, piped: power > 0 ? Math.min(1, Math.max(0, melt) / power) : 0 },
     );
+    const under = stoneAt(surface);
+    if (under !== cast.stone) {
+      const { joint } = cast.stone;
+      cast = castOf(under);
+      stored =
+        cast.held * ironHeatAt(state.top, joint, under.joint) -
+        IRON_FREEZING * Real.pow(state.frozen, 3);
+      state = cast.coreAt(stored);
+    }
+    const {
+      deep,
+      pull,
+      sunk,
+      face,
+      seam,
+      lift,
+      deepened,
+      held,
+      coreAt,
+      silicate,
+      shellOf,
+      depthOf,
+      sinks,
+      stirAt,
+    } = cast;
     if (!walking || surface.since !== since) {
       since = surface.since;
       damp = surface.held;
@@ -1210,7 +1267,7 @@ function cooked(
       moving = plated;
       air = surface.air;
     }
-    const under = Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0);
+    const ground = Math.max(surface.heat, surface.water > 0 ? UNDER_ICE : 0);
     while (end + 1 < nodes.length && nodes[end] <= time) {
       end += 1;
     }
@@ -1220,7 +1277,7 @@ function cooked(
     let kneading = 0;
     for (const midway of [true, false]) {
       const stir = stirAt(rock);
-      drop = Math.max(rockHeatAt(rock, surface.air) - under, 1e-3);
+      drop = Math.max(rockHeatAt(rock, surface.air) - ground, 1e-3);
       const still = (ROCK_CONDUCT * drop) / deep;
       const free = Math.max(
         still,
@@ -1234,7 +1291,7 @@ function cooked(
       const base = rock * lift;
       const gap = state.top - base;
       const foot =
-        Real.pow(thick((state.top + base) / 2), 1 - deepened) *
+        Real.pow(thickAt((state.top + base) / 2), 1 - deepened) *
         Real.pow(ROCK_VISCOUS_DEEP, deepened);
       const led = (ROCK_CONDUCT * gap) / deep;
       const risen =
@@ -1404,6 +1461,8 @@ function cooked(
       }
     }
   }
+  const { deep, sunk, face, seam, dense, snowing, steepness, depthOf, stirAt } = cast;
+  const { heart } = cast.stone;
   const flux = cored ? passed / seam : 0;
   const steep = conductOf(sulfur) * steepness * state.top;
   const growth = snowing ? 0 : (heart * state.growing * Math.max(0, passed)) / core;
@@ -1619,6 +1678,41 @@ function readOf(past: Surface[]): Reckoning {
   };
 }
 
+function stoneOf(physics: Physics, { layers, centre }: Interior): Stone | null {
+  const iron = layers.find(({ matter }) => matter === "iron");
+  const rock = layers.find(({ matter }) => matter === "rock");
+  return rock === undefined
+    ? null
+    : {
+        mass: (iron?.mass ?? 0) + rock.mass,
+        radius: rock.radius,
+        mantle: rock.mass,
+        core: iron?.mass ?? 0,
+        heart: iron?.radius ?? 0,
+        joint: rock.pressure,
+        centre,
+        sulfur: physics.sulfur ?? SULFUR_EARTH,
+        decay: physics.decay ?? 1,
+        thorium: physics.thorium ?? 1,
+      };
+}
+
+function stonesOf(physics: Physics, listed: Stone, now: Surface): (then: Surface) => Stone {
+  let last: { water: number; stone: Stone } | null = null;
+  return (then) => {
+    if (then === now) {
+      return listed;
+    }
+    const water = then.water + then.held;
+    if (last === null || last.water !== water) {
+      const body = bodyAt(physics, { ...then, water, held: 0, air: 0, gases: [] }, true);
+      const inside = interiorOf({ ...body, radius: radiusOf(body.mass, body) });
+      last = { water, stone: (inside === null ? null : stoneOf(physics, inside)) ?? listed };
+    }
+    return last.stone;
+  };
+}
+
 export function warmthOf(
   physics: Physics,
   host: Physics | null,
@@ -1663,29 +1757,16 @@ export function warmthOf(
   const tidal = tidalOf(physics, host, layers, steady, bare);
   const calm = calmOf(physics, steady);
   const calmed: Reckoning = (...[time, , , , , power, beneath]) => calm(time, beneath, power);
-  const laid = bare ? calm(0) : steady;
-  const early = laid === steady ? physics : bodyAt(physics, laid, true);
-  const first =
-    laid === steady ? inside : (interiorOf(widenedBy(early, groundedShares(early))) ?? inside);
-  const iron = first.layers.find(({ matter }) => matter === "iron");
-  const rock = first.layers.find(({ matter }) => matter === "rock");
+  const listed = stoneOf(physics, inside);
+  const stoneAt = listed === null ? null : stonesOf(physics, listed, steady);
+  const first = bare ? calm(0) : (past[0] ?? steady);
   const at = layers.findIndex(({ matter }) => matter === "ice");
   const stone =
-    rock === undefined
+    stoneAt === null
       ? null
       : cooked(
-          {
-            mass: (iron?.mass ?? 0) + rock.mass,
-            radius: rock.radius,
-            mantle: rock.mass,
-            core: iron?.mass ?? 0,
-            heart: iron?.radius ?? 0,
-            joint: rock.pressure,
-            centre: first.centre,
-            sulfur: physics.sulfur ?? SULFUR_EARTH,
-            decay: physics.decay ?? 1,
-            thorium: physics.thorium ?? 1,
-          },
+          stoneAt(reckon === undefined ? first : steady),
+          stoneAt,
           physics.age,
           tidal,
           reckon ?? (bare ? calmed : readOf(past)),
