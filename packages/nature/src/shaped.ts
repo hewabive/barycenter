@@ -132,6 +132,7 @@ import {
   loadOf,
   meltingAt,
   partialOf,
+  partialWith,
   READ_MOST,
   recombinedBetween,
   steamedGround,
@@ -1888,6 +1889,9 @@ export function shaped(
         cycling: read.cycling,
       }),
       ultraviolet: litAt(node.time, node.distance),
+      ...(laidNow && !throughKept && read.carbon !== null
+        ? { seaDioxide: trim(partialWith(climate, DIOXIDE, read.carbon.dioxide)) }
+        : {}),
       ...(laidNow ? { laid: true } : {}),
       ...(throughKept ? { through: true } : {}),
       ...trimmedBands(read.swung.bands),

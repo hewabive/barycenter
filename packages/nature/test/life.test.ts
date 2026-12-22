@@ -24,11 +24,14 @@ import {
   RATE_MOST,
   type Speeds,
   surfaceNeed,
+  VENT_ACIDITY,
   ventsNeed,
   windowOf,
 } from "../src/life.ts";
+import { acidityOf } from "../src/limestone.ts";
 import { redoxHeld } from "../src/oxygen.ts";
 import {
+  BAR,
   CRITICAL,
   EARTH_LIGHT,
   EARTH_MASS,
@@ -392,6 +395,7 @@ const airOf = (methane: number, dioxide: number, oxygen = 0) =>
   );
 const OXYGEN = GASES.indexOf("oxygen");
 const SERPENTINE = 3e5;
+const BEFORE_INDUSTRY = 278e-6;
 const land = {
   flooded: 0.7,
   low: COLD_PLACE - 30,
@@ -419,6 +423,45 @@ test("a flooded world opens only by vents, and only with plates", () => {
   assert.ok((lineage.since as number) < 0.01 * GIGAYEAR);
 });
 
+test("vents open only to a sea less alkaline than their own water, which its own carbon tells", () => {
+  const needOver = (seaDioxide: number, air = 0) =>
+    ventsNeed({
+      ...wantingFeed,
+      ...land,
+      flooded: 1,
+      serpentine: SERPENTINE,
+      gases: airOf(0, 1),
+      air,
+      seaDioxide,
+    });
+  assert.deepEqual(
+    [0, 0.1, 0.3, BEFORE_INDUSTRY * BAR].map((sea) => needOver(sea)),
+    ["alkaline", "alkaline", null, null],
+  );
+  assert.equal(needOver(0.1, BAR), "alkaline");
+  assert.ok(Math.abs(acidityOf(0.1) - VENT_ACIDITY) < 0.2);
+  assert.ok(
+    Math.abs(acidityOf(BEFORE_INDUSTRY * BAR) - 8.17) < 0.3,
+    `${acidityOf(BEFORE_INDUSTRY * BAR)}`,
+  );
+  const early = [acidityOf(0.1 * BAR), acidityOf(BAR)];
+  assert.ok(early[0] - 6 < 0.7 && early[1] - 5.5 < 0.7, `${early}`);
+  assert.ok(Math.abs(acidityOf(BAR) + 1 - acidityOf(0.01 * BAR)) < 1e-9);
+});
+
+test("the sea of an Earth under half its light stands for the carbon dioxide of its air, and for more while frost takes the air's", () => {
+  const past = pastOf(probeOf({ ...EARTH, light: 0.5 }));
+  const shares = past.flatMap((step) =>
+    step.seaDioxide === undefined ? [] : [partialOf(step, DIOXIDE) / step.seaDioxide],
+  );
+  assert.ok(Math.max(...shares) < 1.001, `${Math.max(...shares)}`);
+  assert.ok(Math.min(...shares) < 0.1, `${Math.min(...shares)}`);
+  assert.ok(shares[shares.length - 1] > 0.999, `${shares[shares.length - 1]}`);
+  for (const { since, laid, through, seaDioxide } of past) {
+    assert.equal(seaDioxide !== undefined, laid === true && through !== true, `${since / MYR} Myr`);
+  }
+});
+
 test("a world of a quiet red dwarf with land opens only by vents, its flares too few", () => {
   const mass = 0.3 * SUN_MASS;
   const age = 4.5 * GIGAYEAR;
@@ -441,11 +484,12 @@ test("a world of a quiet red dwarf with land opens only by vents, its flares too
   assert.ok(windowOf(vented) && surfaceNeed(vented) === "light");
 });
 
-test("a sea under ice with plates opens, by vents alone", () => {
+test("a sea under ice with plates opens, by vents alone, and none frozen through", () => {
   const under = { ...wantingFeed, ...land, ...frozen, serpentine: SERPENTINE };
   assert.equal(surfaceNeed(under), "open");
   assert.ok(windowOf(under));
   assert.equal(windowOf({ ...under, serpentine: 0 }), false);
+  assert.equal(ventsNeed({ ...under, through: true }), "sea");
   const lineage = originOf(steps([under, under]), 0.2 * GIGAYEAR, drawn(RATE_MOST));
   assert.equal(lineage.origins, 1);
   assert.deepEqual([lineage.surface, lineage.vents], [0, 0.2 * GIGAYEAR]);
@@ -957,7 +1001,6 @@ test("a freeze before life weathers no land under its ice and ends as carbon dio
 });
 
 const EARTH_WATER = (4.12 * OCEAN) / EARTH_MASS;
-const BEFORE_INDUSTRY = 278e-6;
 const PLANTS_LEAST = 10e-6;
 const HOLLAND_SPREAD = 10 / (10 - 3.3);
 const TURNOVER = (1.25e21 / 1.25e12) * YEAR;

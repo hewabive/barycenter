@@ -1877,6 +1877,15 @@ export function partialOf(
   return moleShareOf(gases, index) * air;
 }
 
+export function partialWith(
+  { gases = [], air }: { gases?: readonly number[] | undefined; air: number },
+  index: number,
+  weight: number,
+): number {
+  const weights = gases.map((share, at) => (at === index ? weight : share * air));
+  return partialOf({ gases: weights, air: sumOf(weights) }, index);
+}
+
 export function dryMolesOf(weights: readonly number[]): number {
   let moles = 0;
   for (let index = 0; index < weights.length; index++) {

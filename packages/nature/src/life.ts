@@ -1,5 +1,6 @@
 import { CARBONATE_WEATHERING, facesOf, LAND_WEATHERING, OXIDATIVE } from "./carbon.ts";
 import { boilOf, scorchOf, sterileOf } from "./impacts.ts";
+import { acidityOf } from "./limestone.ts";
 import type { Lot } from "./lots.ts";
 import { EARTH_MOLES, type Methane } from "./methane.ts";
 import {
@@ -42,6 +43,7 @@ export const COLD_PLACE = 293;
 export const REDUCED_LEAST = 0.1;
 export const FEEDING_LEAST = 4e20;
 export const FEEDING_YEARS = 1e6 * YEAR;
+export const VENT_ACIDITY = 9;
 export const OXYGEN_NOW = 0.2095;
 export const OXIC_LEAST = 1e-5 * OXYGEN_NOW;
 export const PHOSPHORUS_NOW = 42.5e9 / YEAR;
@@ -118,12 +120,22 @@ export type Need =
   | "cold"
   | "feed"
   | "plates"
-  | "dioxide"
+  | "alkaline"
   | "oxygen";
 
 export type Setting = Pick<
   Surface,
-  "open" | "wet" | "flooded" | "cold" | "low" | "gases" | "ultraviolet" | "serpentine"
+  | "open"
+  | "wet"
+  | "flooded"
+  | "cold"
+  | "low"
+  | "air"
+  | "gases"
+  | "ultraviolet"
+  | "serpentine"
+  | "seaDioxide"
+  | "through"
 >;
 
 export interface Shut {
@@ -171,14 +183,14 @@ export function ventsNeed(step: Setting): Need | null {
   if (step.cold >= HOTTEST_LIFE) {
     return "hot";
   }
-  if (!(step.open + step.wet > 0 || step.flooded > 0)) {
+  if (step.through === true || !(step.open + step.wet > 0 || step.flooded > 0)) {
     return "sea";
   }
   if (!((step.serpentine ?? 0) > 0)) {
     return "plates";
   }
-  if (!(shareIn(step, DIOXIDE) > 0)) {
-    return "dioxide";
+  if (!(acidityOf(step.seaDioxide ?? partialOf(step, DIOXIDE)) < VENT_ACIDITY)) {
+    return "alkaline";
   }
   return shareIn(step, OXYGEN) < OXIC_LEAST ? null : "oxygen";
 }

@@ -704,7 +704,7 @@ const NEEDS: Record<Need, string> = {
   cold: "no place cold enough",
   feed: "no cyanide from its air or a large impact",
   plates: "no plates turning its floor to serpentine",
-  dioxide: "no carbon dioxide",
+  alkaline: "a sea as alkaline as the water of its vents",
   oxygen: "oxygen in its air",
 };
 
