@@ -3,6 +3,8 @@ import { test } from "node:test";
 import {
   type Body,
   createRandom,
+  EARTH_MASS,
+  EARTH_RADIUS,
   elevationAt,
   GASES,
   type Gas,
@@ -34,6 +36,7 @@ import {
   type Rime,
   rimeOf,
   skinOf,
+  veilOf,
 } from "../src/looks.ts";
 
 const star = (suns: number, age: number) =>
@@ -127,6 +130,32 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
     assert.ok(faint > 0.005 && faint < 0.011, `ends at ${faint}`);
   }
   assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.25);
+});
+
+const airOf = (bars: number, pulls: number, shares: Partial<Record<Gas, number>>) =>
+  veilOf({
+    air: bars * 1e5,
+    mass: pulls * EARTH_MASS,
+    radius: EARTH_RADIUS,
+    gases: GASES.map((gas) => shares[gas] ?? 0),
+  } as unknown as Physics);
+
+test("the air is drawn by the depth it scatters to, not by its pressure alone", () => {
+  const [red, green, blue] = airOf(1.013, 1, { nitrogen: 0.768, oxygen: 0.232 });
+  assert.ok(Math.abs(2 * green - 0.097) < 0.004, `${2 * green}`);
+  assert.ok(blue > 2 * green && green > 1.5 * red, `${red} ${green} ${blue}`);
+  const thin = airOf(0.0143, 0.78, { nitrogen: 1 })[1];
+  assert.ok(thin < green / 30, `${thin}`);
+  const light = airOf(14.2, 0.43, { hydrogen: 1 })[1];
+  assert.ok(1 - Math.exp(-light) > 0.95, `${light}`);
+  assert.ok(airOf(14.2, 1, { helium: 1 })[1] < light / 20);
+  assert.deepEqual(airOf(0, 1, { nitrogen: 1 }), [0, 0, 0]);
+});
+
+test("the smog of methane hides the ground under air too thin to do it", () => {
+  const smoggy = airOf(1, 1, { nitrogen: 0.9, methane: 0.1 })[1];
+  const clear = airOf(1, 1, { nitrogen: 0.99, methane: 0.01 })[1];
+  assert.ok(Math.exp(-smoggy) < 0.05 && Math.exp(-clear) > 0.9, `${smoggy} ${clear}`);
 });
 
 test("a cap of thin frost is drawn by the part of a coat the core counts its light by", () => {

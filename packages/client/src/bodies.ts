@@ -179,6 +179,8 @@ interface Storm {
 }
 
 const SHELL_SCALE = 1.04;
+const VEIL_LEAST = 3e-5;
+const SPECK_SLANT = 2;
 const FRINGE_SLACK = 1.001;
 const RING_SLACK = 0.02;
 const RING_ORDER = 0.2;
@@ -951,14 +953,14 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const skin = giant === null ? skinOf(body, seen, spare) : null;
     const suns = Array.from({ length: LAMP_ROOM }, () => new Vector3());
     const shines = suns.map(() => new Color(0, 0, 0));
-    const might = { value: 0 };
     const dusk = { value: 0 };
     const wet = body.relief.sea !== null;
     const palette = Array.from(
       { length: PALETTE_ROOM },
       (_, index) => new Color(skin?.palette[index] ?? 0),
     );
-    const haze = new Color(giant?.haze ?? skin?.haze ?? 0);
+    const veil = new Vector3(...(skin?.veil ?? [0, 0, 0]));
+    const haze = new Color(giant?.haze ?? 0);
     const lanes = giant === null ? [] : bandsOf(body, giant);
     const storms = giant === null ? [] : stormsOf(body, giant, lanes);
     const spots = Array.from({ length: STORM_ROOM }, () => new Vector4(1, 0, 0, 0));
@@ -1025,7 +1027,6 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       lamps.forEach((lamp, at) => {
         shines[at].copy(lamp.tint).multiplyScalar(season.shown.lamps[at]);
       });
-      might.value = Math.max(shines[0].r, shines[0].g, shines[0].b);
       dusk.value = season.shown.sky;
       if (grit !== null) {
         const cast = giant === null ? 0 : seenGlow(warmth) * fade;
@@ -1049,7 +1050,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       shines: { value: shines },
       dusk,
       chart: { value: 0 },
-      air: { value: giant?.air ?? skin?.air ?? 0 },
+      air: { value: giant?.air ?? 0 },
+      veil: { value: veil },
       fog: { value: new Color(skin?.fog ?? 0xffffff) },
       drift: { value: 0 },
       squash: { value: 1 / flat ** 2 },
@@ -1186,7 +1188,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       shown.push(fringe);
       frame.add(fringe);
       parts.push(fringe);
-    } else if (uniforms.air.value > 0) {
+    } else if (Math.max(...veil) > VEIL_LEAST) {
       const shell = new Mesh(
         ball,
         new ShaderMaterial({
@@ -1197,11 +1199,11 @@ export function createStudio(renderer: WebGLRenderer): Studio {
           transparent: true,
           depthWrite: false,
           uniforms: {
-            haze: uniforms.haze,
+            fog: uniforms.fog,
+            veil: uniforms.veil,
             sun: { value: suns[0] },
+            shine: { value: shines[0] },
             chart: uniforms.chart,
-            air: uniforms.air,
-            might,
             rim: { value: Math.sqrt(1 - 1 / SHELL_SCALE ** 2) },
           },
         }),
@@ -1259,7 +1261,12 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       for (const layer of layers) {
         tone.lerp(new Color(layer.tone), layer.cover * layer.coat);
       }
-      tone.lerp(new Color(skin.fog), Math.max(skin.shroud, 0.3 * skin.clouds));
+      const fog = new Color(skin.fog);
+      tone.lerp(fog, 0.3 * skin.clouds);
+      const [red, green, blue] = skin.veil.map((depth) => Math.exp(-SPECK_SLANT * depth));
+      tone.r = fog.r + (tone.r - fog.r) * red;
+      tone.g = fog.g + (tone.g - fog.g) * green;
+      tone.b = fog.b + (tone.b - fog.b) * blue;
     }
 
     return {

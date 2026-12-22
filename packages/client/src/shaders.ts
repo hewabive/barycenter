@@ -197,6 +197,8 @@ const FOG_LIGHT = 0.95;
 const FOG_WRAP = 0.25;
 const FOG_DUSK = 1.2;
 const GRAZE = 1e-3;
+const VEIL_GRAZE = 0.1;
+const DECK_SEEN = 0.02;
 const FRINGE_CORE = 0.99;
 const FRINGE_SUNK = 4;
 const SHORE_GLOW = 0.3;
@@ -836,14 +838,14 @@ const SOLID = `
     albedo = mix(albedo, palette[2] * 0.35, sunk);
     bump *= 1.0 - 0.8 * sunk;
   }
-  if (chart < 0.999 && deck.x + deck.y > 0.0) {
+  if (chart < 0.999 && deck.x + deck.y > ${real(DECK_SEEN)}) {
     vec4 high = survey(spun(at, drift).yzx);
     vec3 back = spun(at, -2.0 * drift);
     vec4 low = survey(vec3(-back.z, back.x, -back.y));
     float belt = 0.2 * cos(at.y * 5.2) - 0.08;
     float mass = high.a + 0.6 * low.a + 1.6 * seaLevel + 0.02 * (high.r + low.g) + belt;
     float thick = smoothstep(0.2, 1.0, mass);
-    cover = max(0.9 * deck.x * thick, deck.y);
+    cover = 0.9 * deck.x * thick;
     murk = 0.2 * deck.y * (1.0 - smoothstep(-0.4, 0.8, mass));
   }
 `;
@@ -953,9 +955,10 @@ const SOLID_FOG = `
 `;
 
 const SOLID_LIMB = `
-  float limb = pow(1.0 - max(dot(round, eye), 0.0), 3.0);
-  orbited += haze * limb * air * rim;
-  charted += haze * limb * air * 0.4;
+  float steep = max(dot(round, eye), 0.0);
+  vec3 through = exp(-veil / max(steep, ${real(VEIL_GRAZE)}));
+  orbited = mix(fog * (1.0 - murk) * (${real(FOG_DUSK)} * dusk + veiled), orbited, through);
+  charted += fog * (1.0 - through) * (0.4 * pow(1.0 - steep, 3.0));
 
   gl_FragColor = vec4(mix(orbited, charted, chart), 1.0);`;
 
@@ -971,6 +974,7 @@ ${SURVEY}
 uniform vec3 palette[${PALETTE_ROOM}];
 uniform vec3 haze;
 uniform vec3 fog;
+uniform vec3 veil;
 uniform vec3 suns[${LAMP_ROOM}];
 uniform vec3 shines[${LAMP_ROOM}];
 uniform float dusk;
@@ -1023,7 +1027,6 @@ void main() {
 ${fluid ? "  vec3 normal = round;" : SOLID_STANCE}
   vec3 shone = vec3(0.0);
   vec3 veiled = vec3(0.0);
-  float rim = 0.0;
   float midday = 0.0;
   for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
@@ -1032,7 +1035,6 @@ ${fluid ? "  vec3 normal = round;" : SOLID_STANCE}
     float open = lamp == 0 ? 1.0 - shaded : 1.0;
     shone += shines[lamp] * (1.1 * clamp(dot(normal, suns[lamp]), 0.0, 1.0) * day * open);
     veiled += shines[lamp] * (${real(FOG_LIGHT)} * day * open * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0));
-    rim += max(shines[lamp].r, max(shines[lamp].g, shines[lamp].b)) * (0.1 + 0.9 * day) * there;
     midday = lamp == 0 ? day : midday;
   }
   vec3 orbited = albedo * (dusk + shone);
@@ -1177,12 +1179,12 @@ void main() {
 `;
 
 export const SHELL_FRAGMENT = `
-uniform vec3 haze;
+uniform vec3 fog;
+uniform vec3 veil;
 uniform vec3 sun;
+uniform vec3 shine;
 uniform float chart;
-uniform float air;
 uniform float rim;
-uniform float might;
 varying vec3 vNormal;
 varying vec3 vPlace;
 
@@ -1192,8 +1194,10 @@ void main() {
   float graze = dot(normal, eye);
   float glow = pow(smoothstep(0.0, rim, -graze), 2.0);
   vec3 outward = normalize(normal - eye * graze);
-  float day = smoothstep(-0.3, 0.4, dot(outward, sun));
-  gl_FragColor = vec4(haze * glow * air * mix(might * (0.05 + 0.95 * day), 0.45, chart), 1.0);
+  float high = dot(outward, sun);
+  float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0);
+  vec3 sent = glow * (1.0 - exp(-veil * (${real(1 / VEIL_GRAZE)} * glow)));
+  gl_FragColor = vec4(fog * sent * mix(shine * (${real(FOG_LIGHT)} * day), vec3(0.45), chart), 1.0);
   #include <colorspace_fragment>
 }
 `;

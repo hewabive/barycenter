@@ -12,6 +12,7 @@ import {
   floodedOf,
   GASES,
   type Gas,
+  gravityOf,
   groundFlat,
   HOUR,
   holeRadius,
@@ -30,6 +31,7 @@ import {
   SUN_RADIUS,
   scaleHeight,
   scatter,
+  scatterDepth,
   shareOf,
   shownLight,
   starSize,
@@ -125,8 +127,7 @@ export interface Skin {
   clouds: number;
   shroud: number;
   fog: number;
-  haze: number;
-  air: number;
+  veil: number[];
   ember: Ember;
   shown: Shown;
   melt: [night: number, noon: number];
@@ -135,6 +136,9 @@ export interface Skin {
 
 export const WIEN = 14388;
 export const WAVES = [0.61, 0.55, 0.465];
+const SCATTER_SEEN = [0.525, 1.02, 2.4];
+const SENT_BACK = 0.5;
+const SMOG_DEPTH = 3;
 const DARK: Ember = [0, 0, 0, 0];
 const UNLIT: Shown = { lamps: [], sky: 0, glow: 0 };
 const EMBER_HUE = [500, 0.8, 1400];
@@ -762,8 +766,7 @@ const BARREN: Skin = {
   clouds: 0,
   shroud: 0,
   fog: 0xffffff,
-  haze: 0x8a8a8a,
-  air: 0,
+  veil: [0, 0, 0],
   ember: DARK,
   shown: UNLIT,
   melt: [0, 0],
@@ -789,8 +792,7 @@ const DESERT: Skin = {
   clouds: 0,
   shroud: 0,
   fog: 0xffffff,
-  haze: 0xd89a70,
-  air: 0.4,
+  veil: [0, 0, 0],
   ember: DARK,
   shown: UNLIT,
   melt: [0, 0],
@@ -811,8 +813,7 @@ const SEA: Skin = {
   clouds: 0.9,
   shroud: 0,
   fog: 0xffffff,
-  haze: 0x6fa8ff,
-  air: 1,
+  veil: [0, 0, 0],
   ember: DARK,
   shown: UNLIT,
   melt: [0, 0],
@@ -849,8 +850,7 @@ const ICE: Skin = {
   clouds: 0,
   shroud: 0,
   fog: 0xffffff,
-  haze: 0xa8d8ff,
-  air: 0.6,
+  veil: [0, 0, 0],
   ember: DARK,
   shown: UNLIT,
   melt: [0, 0],
@@ -907,8 +907,7 @@ function merged(from: Skin, to: Skin, share: number): Skin {
     clouds: mix(from.clouds, to.clouds),
     shroud: mix(from.shroud, to.shroud),
     fog: tone(from.fog, to.fog, share),
-    haze: tone(from.haze, to.haze, share),
-    air: mix(from.air, to.air),
+    veil: from.veil,
     ember: from.ember,
     shown: from.shown,
     melt: from.melt,
@@ -1145,6 +1144,20 @@ export function profileOf(physics: Physics, layers: Layer[]): number[] {
   ];
 }
 
+export function veilOf(physics: Physics): number[] {
+  const { air, mass, radius } = physics;
+  if (!(air > 0)) {
+    return [0, 0, 0];
+  }
+  const partials = physics.gases.map((share) => share * air);
+  const depth = scatterDepth(partials, gravityOf(mass, radius));
+  const smog =
+    smooth(0.02, 0.1, shareOf(physics, "methane")) * smooth(4, 5, Math.log10(air)) * SMOG_DEPTH;
+  return SCATTER_SEEN.map((share) => SENT_BACK * depth * share + smog);
+}
+
+const hiddenUnder = (veil: number) => 1 - Math.exp(-veil);
+
 function skinShares(physics: Physics) {
   const pressure = physics.air > 0 ? Math.log10(physics.air) : 0;
   return {
@@ -1153,10 +1166,6 @@ function skinShares(physics: Physics) {
     hot: smooth(700, 1200, physics.heat),
     wet: floodedOf(physics) > 0,
     icy: smooth(0.03, 0.25, physics.ice) * (1 - smooth(265, 275, physics.heat)),
-    thick: Math.max(
-      smooth(5.7, 6.7, pressure),
-      smooth(0.02, 0.1, shareOf(physics, "methane")) * smooth(4, 5, pressure),
-    ),
   };
 }
 
@@ -1181,7 +1190,7 @@ export function recipeOf(body: Body): [name: string, share: number][] {
       ["behind a veil", thin],
     ];
   }
-  const { airy, hot, wet, icy, thick } = skinShares(physics);
+  const { airy, hot, wet, icy } = skinShares(physics);
   const dry = wet ? 0 : 1 - icy;
   const seas = wet ? 1 - icy : 0;
   const living = aliveOf(physics) ? 1 : 0;
@@ -1193,7 +1202,7 @@ export function recipeOf(body: Body): [name: string, share: number][] {
     ["living", seas * living],
     ["ice", icy],
     ["under ice and snow", (1 - icy) * rimeOf(physics).share],
-    ["under fog", thick],
+    ["under its air", hiddenUnder(veilOf(physics)[1])],
     ["lava", moltenOf(physics)],
     ["lumpy", roughOf(physics)],
   ];
@@ -1207,7 +1216,9 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const vivid = random.next();
   const bright = 0.8 + 0.4 * random.next();
   const soot = random.next();
-  const { pressure, airy, hot, wet, icy, thick } = skinShares(physics);
+  const { airy, hot, wet, icy } = skinShares(physics);
+  const veil = veilOf(physics);
+  const shroud = hiddenUnder(veil[1]);
   const open = openOf(physics) > 0;
 
   const rock = ground(BARREN, (shade) => varied(shade, turn, 0.5 + 3 * vivid, bright));
@@ -1223,11 +1234,10 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const up = across * (1 - 0.3 * rough * random.next());
   return {
     ...skin,
-    shroud: thick,
-    fog: thick > 0 ? fogOf(physics) : skin.fog,
-    haze: thick > 0 ? tone(skin.haze, fogOf(physics), thick) : skin.haze,
+    shroud,
+    fog: tone(skin.fog, fogOf(physics), shroud),
+    veil,
     clouds: open ? skin.clouds : 0,
-    air: open ? 1 : Math.max(0, Math.min(1.1, 0.35 * (pressure - 2) * Math.sign(physics.air))),
     ember: season.ember,
     shown: season.shown,
     melt: season.melt,
