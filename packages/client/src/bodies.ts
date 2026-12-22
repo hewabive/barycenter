@@ -108,6 +108,7 @@ import {
   BAKE_FRAGMENT,
   BAKE_VERTEX,
   bodyFragment,
+  CAST_ROOM,
   DEPTH_ROOM,
   EXPOSURE,
   FLARE_FRAGMENT,
@@ -152,6 +153,8 @@ export interface Look {
   halo: number;
   screens: Vector4[];
   poles: Vector4[];
+  casters: Vector4[];
+  bulbs: Vector4[];
   suns: number[];
   tone: Color;
   soil: number;
@@ -987,6 +990,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       halo: girth * FLARE_REACH,
       screens,
       poles,
+      casters: [],
+      bulbs: [],
       suns,
       tone: hue,
       soil: 0,
@@ -1064,6 +1069,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       halo: 0,
       screens: [],
       poles: [],
+      casters: [],
+      bulbs: [],
       suns: [],
       tone: dark,
       soil: 0,
@@ -1106,6 +1113,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const skin = giant === null ? skinOf(body, seen, spare) : null;
     const suns = Array.from({ length: LAMP_ROOM }, () => new Vector3());
     const shines = suns.map(() => new Color(0, 0, 0));
+    const bulbs = suns.map(() => new Vector4());
+    const casters = Array.from({ length: CAST_ROOM }, () => new Vector4());
     const dusk = { value: 0 };
     const wet = body.relief.sea !== null;
     const palette = Array.from(
@@ -1221,6 +1230,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       haze: { value: haze },
       suns: { value: suns },
       shines: { value: shines },
+      bulbs: { value: bulbs },
+      casters: { value: casters },
       dusk,
       chart: { value: 0 },
       air: { value: giant?.air ?? 0 },
@@ -1360,6 +1371,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             haze: uniforms.haze,
             suns: uniforms.suns,
             shines: uniforms.shines,
+            bulbs: uniforms.bulbs,
+            casters: uniforms.casters,
+            girth: uniforms.girth,
             dusk,
             squash: uniforms.squash,
             eye: { value: eye },
@@ -1391,6 +1405,9 @@ export function createStudio(renderer: WebGLRenderer): Studio {
             fog: uniforms.fog,
             suns: uniforms.suns,
             shines: uniforms.shines,
+            bulbs: uniforms.bulbs,
+            casters: uniforms.casters,
+            girth: uniforms.girth,
             dusk,
             squash: uniforms.squash,
             chart: uniforms.chart,
@@ -1487,6 +1504,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       halo: 0,
       screens: [],
       poles: [],
+      casters,
+      bulbs,
       suns: [],
       tone,
       soil: airless * soilOf(lumaOf([tone.r, tone.g, tone.b])),

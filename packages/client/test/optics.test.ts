@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Vector3 } from "three";
-import { unhidden } from "../src/optics.ts";
+import { overcast, unhidden } from "../src/optics.ts";
 
 const eye = new Vector3(0, 0, 0);
 const star = new Vector3(0, 0, -100);
@@ -34,4 +34,15 @@ test("a flattened body hides less above its poles", () => {
     unhidden(eye, star, 1, [{ place: new Vector3(0, 1, -10), ball: 1, look: { flat } }], upright)
       .share;
   assert.ok(over(1) > 0.4 && over(0.8) > over(1) + 0.2);
+});
+
+test("a body stands in a shadow only behind what casts it and within its half shadow", () => {
+  const round = (x: number, z: number, ball: number) => ({ place: new Vector3(x, 0, z), ball });
+  const earth = round(0, 0, 1);
+  const sun = round(0, -23500, 109);
+  const moon = (x: number, z: number) => overcast(earth, sun, round(x, z, 0.27));
+  assert.ok(moon(0, -60));
+  assert.ok(moon(1.5, -60) && !moon(1.7, -60));
+  assert.ok(!moon(0, 60));
+  assert.ok(!overcast(earth, sun, round(0, -30000, 1)));
 });
