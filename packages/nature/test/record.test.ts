@@ -635,26 +635,26 @@ test("a moon torn from its planet keeps its past there and is lit by its star al
   }
 });
 
-const TORN_LIGHT: Record<string, string> = {
-  "seed 625, Arl":
-    "Arl of seed 625, a moon torn from its planet, reads 0.99885 of the light of its body in its record at 5.949 billion years, outside 1e-3: issue #251, star-tides.md",
-};
-
 test("a moon torn from its planet has in its record the starlight of its body", async (t) => {
-  const torn = tornMoons();
-  const tornLight = todosOn(
-    torn.map(({ label }) => label),
-    TORN_LIGHT,
-  );
-  for (const { moon, record, label } of torn) {
-    await t.test(label, { todo: tornLight(label) }, () => {
+  for (const { moon, record, label } of tornMoons()) {
+    await t.test(label, () => {
       const read = starlightAt(record, moon.physics.age);
       assert.ok(
-        close(read, moon.physics.light, 1e-3),
+        close(read, moon.physics.light, 1e-4),
         `${label} reads ${read / moon.physics.light}`,
       );
     });
   }
+});
+
+test("a system is reckoned at the age it lists", () => {
+  for (const seed of [2, 36, 625]) {
+    const own = sketchSystem(seed, { star: null });
+    const { age } = own.bodies[0].physics;
+    assert.deepEqual(sketchSystem(seed, { star: null, age }).bodies, own.bodies, `seed ${seed}`);
+  }
+  const asked = GIGAYEAR / 3;
+  assert.equal(sketchSystem(2, { star: null, age: asked }).bodies[0].physics.age, asked);
 });
 
 const READS: [seed: number, ages: [number, number]][] = [

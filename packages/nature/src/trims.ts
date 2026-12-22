@@ -187,7 +187,7 @@ export function trimmed(physics: Physics): Physics {
     gases: physics.gases.map(trim),
     life: physics.life,
     vigor: trim(physics.vigor),
-    age: trim(physics.age),
+    age: physics.age,
     orbit: trim(physics.orbit),
     stretch: trim(physics.stretch),
     year: trim(physics.year),

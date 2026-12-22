@@ -521,15 +521,17 @@ function laid(world: number, plan: Plan): Laid {
   const age =
     plan.age !== undefined && plan.age !== null
       ? plan.age
-      : heavy
-        ? whole * (HEAVY_AGES[0] + (HEAVY_AGES[1] - HEAVY_AGES[0]) * lived)
-        : swollen
-          ? main + (whole - main) * lived
-          : spent
-            ? whole + Math.max(0, LATE_AGE * GIGAYEAR - whole) * lived
-            : fresh
-              ? YEAR * YOUNG_AGES[0] * Real.pow(YOUNG_AGES[1] / YOUNG_AGES[0], lived)
-              : prime;
+      : trim(
+          heavy
+            ? whole * (HEAVY_AGES[0] + (HEAVY_AGES[1] - HEAVY_AGES[0]) * lived)
+            : swollen
+              ? main + (whole - main) * lived
+              : spent
+                ? whole + Math.max(0, LATE_AGE * GIGAYEAR - whole) * lived
+                : fresh
+                  ? YEAR * YOUNG_AGES[0] * Real.pow(YOUNG_AGES[1] / YOUNG_AGES[0], lived)
+                  : prime,
+        );
   const root: Star = { ...starOf(mass, prime, random), tilt: 0 };
   const first = root.physics;
   const stellar = (one: Star) => one.physics.mass >= STAR_LEAST;
