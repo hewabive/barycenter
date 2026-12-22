@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 096eff2e452b7da2 and `packages/nature/gate/rows.ts` ec8696b816cbdcf6, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` b408f0469d4c0043 and `packages/nature/gate/rows.ts` ec8696b816cbdcf6, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -57,7 +57,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.005 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.005 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.005 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
-| TRAPPIST-1 f 0.005 | living world | 284.1 | 4.06 | 0.67 | 3.36 | 0 | 0.0248 | 0.616 | 0.321 | 0.000399 |  |
+| TRAPPIST-1 f 0.005 | living world | 284.6 | 4.1 | 0.671 | 3.41 | 0 | 0.0256 | 0.616 | 0 | 0.000349 |  |
 | LHS 3844 b 0.01 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.01 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
 | TOI-1468 b 0.01 | barren world | 385.3 | 0.0000427 | 0.0000427 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
@@ -73,7 +73,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | TRAPPIST-1 f 0.01 | living world | 293.3 | 5.87 | 3.15 | 2.69 | 0 | 0.0347 | 1 | 0 | 0.000499 |  |
 | LHS 3844 b 0.02 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.02 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
-| TOI-1468 b 0.02 | barren world | 385.7 | 0.000598 | 0.000598 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
+| TOI-1468 b 0.02 | barren world | 385.4 | 0.000259 | 0.000259 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
 | LHS 1478 b 0.02 | barren world | 345.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | GJ 1132 b 0.02 | barren world | 337.9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Xue and others 2024, every air they test ruled out at 100 bar); dioxide at most 0.006 bar (Xue and others 2024, pure carbon dioxide ruled out over 0.006 bar) |
 | GJ 3929 b 0.02 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
@@ -129,13 +129,13 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Oltua | steam world | 2605 | 23600 | 2.52 | 5.83 | 0 | 23600 | 0 | 0 | 0 |  |
 | Oltua 2.2 | steam world | 2400 | 23300 | 3.14 | 5.91 | 0.0000148 | 23300 | 0 | 0 | 0 |  |
-| Oltua 2.34 | steam world | 2390 | 23300 | 3.16 | 5.91 | 0.000014 | 23200 | 0 | 0 | 0 |  |
-| Oltua 2.346 | steam world | 2390 | 23300 | 3.16 | 5.91 | 0.0000139 | 23200 | 0 | 0 | 0 |  |
-| Oltua 2.347 | steam world | 2390 | 23300 | 3.17 | 5.91 | 0.0000139 | 23200 | 0 | 0 | 0 |  |
-| Oltua 2.35 | steam world | 2390 | 23300 | 3.17 | 5.91 | 0.0000138 | 23200 | 0 | 0 | 0 |  |
-| Oltua 2.366 | steam world | 2389 | 23300 | 3.17 | 5.91 | 0.0000146 | 23200 | 0 | 0 | 0 |  |
-| Oltua 2.369 | steam world | 2389 | 23300 | 3.17 | 5.91 | 0.0000145 | 23200 | 0 | 0 | 0 |  |
-| Oltua 2.38 | steam world | 2531 | 23300 | 3.17 | 5.91 | 0.00003 | 23200 | 0 | 0 | 0 |  |
+| Oltua 2.34 | steam world | 2390 | 23300 | 3.17 | 5.91 | 0.0000111 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.346 | steam world | 2390 | 23300 | 3.17 | 5.91 | 0.000011 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.347 | steam world | 2390 | 23300 | 3.17 | 5.91 | 0.000011 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.35 | steam world | 2389 | 23300 | 3.17 | 5.91 | 0.0000109 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.366 | steam world | 2389 | 23300 | 3.17 | 5.91 | 0.0000116 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.369 | steam world | 2388 | 23300 | 3.17 | 5.91 | 0.0000115 | 23300 | 0 | 0 | 0 |  |
+| Oltua 2.38 | steam world | 2531 | 23300 | 3.17 | 5.91 | 0.0000241 | 23300 | 0 | 0 | 0 |  |
 | Kenox | ice world | 124.8 | 0.0828 | 0.0768 | 0.00000665 | 0 | 0 | 0 | 1 | 0.00597 |  |
 | Kenox 2.34 | ocean world | 275.8 | 0.00738 | 0 | 0 | 0 | 0.00738 | 0.454 | 0 | 0 |  |
 | Kenox 2.346 | ocean world | 283.5 | 0.00966 | 0 | 0 | 0 | 0.00966 | 0.678 | 0 | 0 |  |
@@ -145,8 +145,8 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Kenox 2.38 | steam world | 810 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Norath | sea world | 279.1 | 0.141 | 0.0419 | 0.0835 | 0 | 0.0153 | 0.481 | 0.25 | 0.0000397 |  |
 | Norath 0.98 | steam world | 1223 | 85.4 | 0.0294 | 5.12 | 0 | 80.2 | 0 | 0 | 0.000758 |  |
-| Norath 1.1 | steam world | 1323 | 83.2 | 0.0306 | 5.67 | 0.256 | 77.2 | 0 | 0 | 0 |  |
-| Norath 1.15 | steam world | 1422 | 81.2 | 0.0311 | 5.91 | 0 | 75.3 | 0 | 0 | 0 |  |
+| Norath 1.1 | steam world | 1317 | 81.7 | 0.031 | 5.73 | 1.26 | 74.7 | 0 | 0 | 0 |  |
+| Norath 1.15 | steam world | 1412 | 79.9 | 0.0317 | 6.03 | 1.89 | 71.9 | 0 | 0 | 0 |  |
 | Hal 0.01 | steam world | 3153 | 19600 | 0.427 | 0.0155 | 0 | 19600 | 0 | 0 | 0 |  |
 | Hal 0.1 | steam world | 2658 | 18800 | 0.418 | 0.0152 | 0.000189 | 18800 | 0 | 0 | 0 |  |
 | Moliis | steam world | 1939 | 16500 | 1.03 | 0.011 | 4510 | 12000 | 0 | 0 | 0 |  |
@@ -158,7 +158,7 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Nomir | snowball world | 146.8 | 2.29 | 2.29 | 0.000342 | 0 | 0 | 0 | 1 | 0.00171 |  |
 | Hadoon | snowball world | 218.3 | 0.0000556 | 0 | 0 | 0 | 0.0000556 | 0 | 1 | 0 |  |
 | Suis | snowball world | 207.5 | 0.109 | 0.0062 | 0.103 | 0 | 0.0000418 | 0 | 1 | 0.00000625 |  |
-| Arras | snowball world | 240 | 0.00214 | 0 | 0.00131 | 0 | 0.000834 | 0 | 1 | 0 |  |
+| Arras | snowball world | 240.1 | 0.00228 | 0.0000607 | 0.00137 | 0 | 0.000842 | 0 | 1 | 0 |  |
 
 ## made
 
@@ -209,6 +209,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 84d808cbc7e44b3e3b825501cd4b8da6bb7a027babba0111488b5a33d41e0365 |
-| with ages and stars | f84246a4e1a79d7a952745b9db7687fb8818f6722a0b2ce42e9609f4efecbffe |
+| sketches | d6d0799319596091c8ca3d095cf041e3972cd9ed2676747383be488a80b96356 |
+| with ages and stars | a58a035ce6dcbef74325d6298be026102a2ed0983fd3a181c9cdb02e70504e17 |
 | solar runs | fd1be48463381dd3abbde211d35ac254f07111318dd8b1bfad37d15baef64758 |

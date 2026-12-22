@@ -90,10 +90,10 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` fd1be48463381dd3 and `p
 | E3 | Earth | carbon dioxide | 30 to 3000 ppm | 390 | 89.9 to 2330 | 416 |
 | E4 | Earth | outside | 0.3 to 3 oceans | 1.55 | 0.866 to 4.96 | 1.03 |
 | E5 | Earth | land | 0.1 to 0.5 share | 0.218 | 0 to 0.358 | 0.284 |
-| E6 | Earth | heat flow | 25 to 70 TW | 37.3 | 37.3 to 37.3 | 37.3 |
+| E6 | Earth | heat flow | 25 to 70 TW | 37.3 | 37.2 to 37.3 | 37.3 |
 | E7 | Earth | mantle | 1470 to 1770 K | 1620 | 1620 to 1620 | 1620 |
-| E8 | Earth | inner core | 0 to 1800 km | 1220 | 1200 to 1230 | 1220 |
-| E9 | Earth | dipole | 2.57e+22 to 2.31e+23 A m² | 9.03e+22 | 8.98e+22 to 9.06e+22 | 9.04e+22 |
+| E8 | Earth | inner core | 0 to 1800 km | 1230 | 1220 to 1230 | 1220 |
+| E9 | Earth | dipole | 2.57e+22 to 2.31e+23 A m² | 9.06e+22 | 9.04e+22 to 9.07e+22 | 9.06e+22 |
 | E10 | Earth | day | 16 to 30 h | 14.9 | 14.8 to 14.9 | 14.9 |
 | E11 | Moon | distance | 50 to 66 Earth radii | 53.4 | 53.3 to 53.5 | 53.4 |
 | E12 | Moon | moving out | 5 to 50 mm a year | 11.6 | 11.6 to 11.8 | 11.6 |
@@ -103,7 +103,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` fd1be48463381dd3 and `p
 | E20 | Earth, 3.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E20 | Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E20 | Earth, 2.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
-| E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.122 | 0.0779 to 0.178 | 0.14 |
+| E21 | Earth, 2.8 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.122 | 0.0778 to 0.178 | 0.14 |
 | E21 | Earth, 2.5 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0788 | 0.0456 to 0.137 | 0.0877 |
 | E22 | Earth, 4.2 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E23 | Earth | oxygen | at most 1.00e-6 bar | 0 | 0 | 0 |
@@ -140,10 +140,10 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` fd1be48463381dd3 and `p
 | V2 | Venus | ground | 650 to 850 K | 759 | 577 to 778 | 759 |
 | V3 | Venus | nitrogen | 1 to 8 bar | 1.02 | 0.728 to 1.62 | 1.02 |
 | V4 | Venus | oxygen | at most 1 bar | 265 | 0 to 353 | 265 |
-| V5 | Venus | water | at most 0.05 bar | 6.46e-10 | 8.56e-11 to 9.81e-10 | 6.46e-10 |
+| V5 | Venus | water | at most 0.05 bar | 6.46e-10 | 8.56e-11 to 9.85e-10 | 6.46e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
-| V9 | Venus | crust | 5 to 80 km | 66.8 | 66.6 to 66.8 | 66.8 |
-| V10 | Venus | lava | 0.01 to 100 km³ a year | 3.43 | 0 to 4.95 | 3.43 |
+| V9 | Venus | crust | 5 to 80 km | 66.6 | 66.6 to 66.6 | 66.6 |
+| V10 | Venus | lava | 0.01 to 100 km³ a year | 3.55 | 0 to 4.97 | 3.55 |
 | V11 | Venus | Bond albedo | 0.68 to 0.84  | 0.38 | 0.38 to 0.758 | 0.38 |
 | A1 | Mars | air | 1 to 100 mbar | 0.141 | 0 to 11.3 | 0.141 |
 | A2 | Mars | nitrogen | 0.005 to 5 mbar | 0 | 0 to 0.294 | 0 |
