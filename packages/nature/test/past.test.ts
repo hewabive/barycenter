@@ -956,8 +956,8 @@ test("the rock of a steam world that keeps no past is as hot as where its climat
 });
 
 const ALTERNATING: Record<number, string> = {
-  2: "Hais of seed 17, held under 518 W/m2 at the edge of freezing over, turns between frozen over and open at 11 steps of its past at detail 2, each the step after the turn before, from 322 to 379 million years: issue #530, air-escape.md",
-  4: "Hais of seed 17, held under 518 W/m2 at the edge of freezing over, turns between frozen over and open at 13 steps of its past at detail 4, each the step after the turn before, from 322 to 380 million years: issue #530, air-escape.md",
+  2: "Hais of seed 17, held under 518 W/m2 at the edge of freezing over, turns between frozen over and open at 23 steps of its past at detail 2, each the step after the turn before, from 282 to 400 million years: issue #530, air-escape.md",
+  4: "Hais of seed 17, held under 518 W/m2 at the edge of freezing over, turns between frozen over and open at 23 steps of its past at detail 4, from 301 to 408 million years: issue #530, air-escape.md",
 };
 
 test("a held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {
