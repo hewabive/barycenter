@@ -16,9 +16,11 @@ import {
   profileAt,
   SUN_MASS,
   scatter,
+  solarSketch,
   surveySystem,
   WEIGHTS,
 } from "@barycenter/nature";
+import { Color } from "three";
 import { examplesOf } from "../../nature/test/examples.ts";
 import {
   type Brim,
@@ -39,6 +41,7 @@ import {
   livelyOf,
   type Rim,
   type Rime,
+  recipeOf,
   rimeOf,
   rimOf,
   skinOf,
@@ -437,4 +440,35 @@ test("the sea of an eye is water, and ice that lies all the year is left to the 
       assert.ok(Math.abs(eye.share - ice) < 1e-4, `${label}: ${eye.share} against ${ice}`);
     }
   }
+});
+
+test("dry ground is red by its rust and not by its air, and a living land keeps its colors", () => {
+  const { bodies } = solarSketch("R0", {});
+  const named = (name: string) => {
+    const body = bodies.find((one) => one.name === name);
+    assert.ok(body !== undefined, name);
+    return body;
+  };
+  const without = (body: Body): Body => {
+    const { vent: _, ...physics } = body.physics;
+    return { ...body, physics };
+  };
+  const redness = (body: Body, shade: number) => {
+    const { r, b } = new Color(skinOf(body, [0]).palette[shade]);
+    return r / b;
+  };
+  const rusted = (body: Body) => recipeOf(body).find(([name]) => name === "rusted")?.[1];
+  const mars = named("Mars");
+  assert.ok(rusted(mars) === 1 && rusted(without(mars)) === 0, `${rusted(mars)}`);
+  for (const shade of [3, 4]) {
+    const [red, gray] = [redness(mars, shade), redness(without(mars), shade)];
+    assert.ok(red > 3 && gray < 2, `${shade}: ${red} and ${gray}`);
+  }
+  const shape = ({ palette: _, ...rest }: ReturnType<typeof skinOf>) => rest;
+  assert.deepEqual(shape(skinOf(mars, [0])), shape(skinOf(without(mars), [0])));
+  assert.equal(rusted(named("Moon")), 0);
+  const thick = without({ ...mars, physics: { ...mars.physics, air: 2e4 } });
+  assert.ok(redness(thick, 4) < 2, `${redness(thick, 4)}`);
+  const earth = named("Earth");
+  assert.deepEqual(skinOf(earth, [0]).palette, skinOf(without(earth), [0]).palette);
 });

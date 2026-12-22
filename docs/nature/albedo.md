@@ -1,10 +1,10 @@
 # Light sent back
 
-Owns: the share of the light of its stars a solid body sends back, from its ground, its air and its steam; the light its oxygen takes in.
+Owns: the share of the light of its stars a solid body sends back, from its ground, its air and its steam; the light its oxygen takes in; the rust that colours its ground.
 Not here: the balance `warmth.md`; ice and snow in the bands `ice.md`, `bands.md`; frost `frost.md`; the deck of cloud over a sea of a slow body `cloud-deck.md`; gas bodies `gas-bodies.md`; the light taken in aloft, what it does to the ground `greenhouse.md` H7.
 Comparisons, E1 to E5: `evidence/albedo.md`.
-Code: `packages/nature/src/physics.ts` (`brightOf`, `acidShare`, `scatterDepth`, `scatteredOf`, `overOf`, `tintOf`, `oxygenTaken`, `pairsTaking`, `throughSteam`, `reckonedClimate`).
-Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`; gate `solar`, `venus` (`rows.ts`).
+Code: `packages/nature/src/physics.ts` (`brightOf`, `acidShare`, `scatterDepth`, `scatteredOf`, `overOf`, `tintOf`, `oxygenTaken`, `pairsTaking`, `throughSteam`, `reckonedClimate`), `rust.ts` (`rustOf`, `COAT_OXYGEN`).
+Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`, `rust.test.ts`; gate `solar`, `venus` (`rows.ts`).
 
 ## Rules
 
@@ -50,6 +50,15 @@ Tests: `packages/nature/test/steam.test.ts`, `world.test.ts`; gate `solar`, `ven
 - Oxygen takes in light as its molecules collide, from 0.34 to 1.4 µm (HITRAN sets of 2024, Karman and others 2019): at most 0.456 of what a black body as hot as the star sends out there, 0.175 of all its light at 2500 K, 0.274 at 3400 and 0.364 for a Sun, times x^1.4/(1 + x^1.4), x being its pressure over 3.6 bar, its pressure counted times the root of the pull of the Earth over that of the body (fitted here to the light a column of oxygen over a ground of 0.3 takes in from 2500 to 7000 K and 0.2 to 100 bar, within 0.006 of the most and 0.019 along the pressure). Its lines are left out.
 - What it takes beyond the 0.21 bar of the Earth (chosen for play, as the 0.3 holds that) is not sent back. It warms the air and not the ground, but over open water (`greenhouse.md` H7). What dry ground sends back is times one less that share; a sea keeps the 0.3 of its cloud and ground, so there it is taken only from what the air scatters; under steam that has run away it is taken as far as what lies under is seen through the steam (L7; chosen for play). Thin air holds far too little oxygen to take any.
 
+### L9 Rust of the ground (`rustOf`)
+
+- The share of the dry ground that dust with ferric oxide colours, read from the past a body keeps (`Vent`) and kept nowhere. It moves no heat: under thin air rusted ground and gray send back the same (L1).
+- A coat of dust hides rock in red light by 1 − e^(−4τ√(1 − w)), τ its depth and w the 0.877 (`DUST_SCATTERS`) of that light a grain on Mars scatters (Kinch and others 2015, equations 3 to 5 and table 3). Each depth is as much solid rock as 4/3 of a grain's radius (their equation 11), 1.5 µm (`DUST_GRAIN`; theirs), of 2900 kg/m³ (`DUST_DENSE`; that of the crust, `gases.md`) and 0.185 (`DUST_OXIDE`) ferric oxide, amid the 17 to 20 percent of Martian fines (Valantinas and others 2025): 0.0034 mol of oxygen a square metre (computed here).
+- Thin air, for which the books leave out the leak of water, lets hydrogen go as fast as it diffuses up (`moist-leak.md`), each step at the air it ends with. The oxygen left over half the reducing gas (`oxygen.md` O1) rusts dust. The Mars of run R0 so loses 2 to 3·10^27 atoms of hydrogen a second now, by the detail (computed here), where 1 to 11·10^26 are measured (Jakosky and others 2018), and has 10^8 times the oxygen of a coat.
+- So Mars reddens here by the dry road, where Valantinas and others (2025) hold a wet one likelier, brief cold water some 3 billion years ago; the colour is the same.
+- Free oxygen rusts ground under any air: none up to 10^-6 (`RUST_FROM`) of the Earth's, the most before its first red beds, all from 3·10^-3 (`RUST_FULL`), the least that lasts (Catling and Zahnle 2020). Between them it goes straight with the logarithm, as no work read measures it there and oxygen does not stay there for long (chosen for play). The most of any step counts, as rust outlasts its oxygen.
+- Ground as hot as molten rock starts anew. A body with no air has none: impacts darken bare ground with fine metallic iron (Wadhwa 2008).
+
 ## How close is close enough
 
 In `steam.test.ts`, by the start of its test's name:
@@ -58,6 +67,8 @@ In `steam.test.ts`, by the start of its test's name:
 - "thick carbon dioxide over a sea": under 50 bar less than 0.5, growing from 1 to 10 to 50 bar. Kasting and Ackerman (1986) send back 0.37 there (E4).
 - "oxygen takes light": air and dry ground within 0.05 of a column under 3 to 30 bar around stars of 2500 to 5800 K; 0.2 bar takes none.
 
+In `rust.test.ts`: Mars over 0.99 rusted in runs R0 to R7 at detail 1, 2 and 4, but for R1 and R4 at 4, a todo, as their air stands at one step and is gone at the next, the last among them; the Moon, Mercury and Io not at all; the coat within the 17 to 20 percent of L9.
+
 Elsewhere:
 
 - `world.test.ts` "the air of a body": Venus 710 to 765 K. Gate `venus` "free 3.36 oceans": 661.5 to 808.5 K. The fits themselves (E1, E2) and the colour of hot stars: none.
@@ -65,10 +76,12 @@ Elsewhere:
 ## Known wrong
 
 - The Solar System's Venus sends back 0.38 of its light in run R0 (row V11 of the [solar sheet](../generated/solar.md)), where its Bond albedo is 0.76 (Haus and others 2016): the run keeps 248 bar of oxygen beside 80 of carbon dioxide, and the deck of acid (L6) counts only in the share of carbon dioxide, 0.24. In the share measured, 0.965, the rule gives about 0.74 (derived here). A run that keeps no oxygen meets it.
+- A body formed beyond the frost line, and a moon whose climate is not walked, keep no past, so their ground is gray under any air, oxygen too (L9).
 
 ## Left out
 
 - The 0.3 of ground and cloud does not change with the star: a bar of carbon dioxide over one of nitrogen sends back 0.302 and 0.300 around stars of 3400 and 2600 K, where a cloudless air of that sends back 0.14 to 0.2, against 0.32 around a Sun (Kopparapu and others 2013; E5).
 - Near the light at which steam condenses whole air sends back up to 0.26, as cloud comes back to its day side.
 - The lines of oxygen; the pairs its gases make with one another `greenhouse.md`.
+- Rust that later lava buries or reducing gas takes back; oxygen lava takes with none left aloft.
 - Clouds of frozen carbon dioxide, as Kopparapu and others (2014) leave them out.

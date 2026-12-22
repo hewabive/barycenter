@@ -258,6 +258,7 @@ export {
 export { solarSketch, solarSurvey, tidedIn } from "./remade.ts";
 export { innerPoint, type Lobe, lobeShape, streamOf } from "./roche.ts";
 export { createRover, drive, ROVER, type Rover, type Wheel } from "./rover.ts";
+export { rustOf } from "./rust.ts";
 export { type Fire, type Fuel, type Section, type Stuff, sectionOf, type Zone } from "./section.ts";
 export { formed } from "./shaped.ts";
 export type { Site } from "./sites.ts";

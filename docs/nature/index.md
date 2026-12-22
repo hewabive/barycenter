@@ -79,7 +79,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [steam-air](steam-air.md): thick air as drawn, how high it stands, its adiabat
 - [moist-leak](moist-leak.md): water lost past the cold trap
 - [warmth](warmth.md): pressure, balance, heat of the body and the sky, hot ground that shines out; [evidence](evidence/warmth.md)
-- [albedo](albedo.md): light sent back, scattering, cloud of acid, light oxygen takes; [evidence](evidence/albedo.md)
+- [albedo](albedo.md): light sent back, scattering, cloud of acid, light oxygen takes, rust; [evidence](evidence/albedo.md)
 - [greenhouse](greenhouse.md): what each gas holds, and its checks; [evidence](evidence/greenhouse.md)
 - [sea](sea.md): when there is sea, the land it leaves, salt; [evidence](evidence/sea.md)
 - [relief](relief.md): the heights of the surface by the kind of its top, against the Solar System

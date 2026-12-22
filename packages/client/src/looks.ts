@@ -26,6 +26,7 @@ import {
   profileAt,
   ROCK_MELT,
   roughOf,
+  rustOf,
   SENT_BACK,
   type Shown,
   STAR_LEAST,
@@ -1264,6 +1265,10 @@ export function rimOf(physics: Physics, veil: number[]): Rim {
 
 const hiddenUnder = (veil: number) => 1 - Math.exp(-veil);
 
+const PALE_LAND = 0.4;
+
+const colored = (skin: Skin, by: Skin) => ({ ...skin, palette: by.palette });
+
 function skinShares(physics: Physics) {
   const pressure = physics.air > 0 ? Math.log10(physics.air) : 0;
   return {
@@ -1303,6 +1308,7 @@ export function recipeOf(body: Body): [name: string, share: number][] {
   return [
     ["bare rock", dry * (1 - airy) * (1 - hot)],
     ["desert", dry * airy * (1 - hot)],
+    ["rusted", dry * (1 - hot) * rustOf(physics)],
     ["charred rock", dry * hot],
     ["sea", seas * (1 - living)],
     ["living", seas * living],
@@ -1328,9 +1334,12 @@ export function skinOf(body: Body, seen: number[], spare = 0): Skin {
   const open = openOf(physics) > 0;
 
   const rock = ground(BARREN, (shade) => varied(shade, turn, 0.5 + 3 * vivid, bright));
-  const sand = ground(DESERT, (shade) => varied(shade, turn, 0.8 + 0.4 * vivid, bright));
-  const dry = merged(merged(rock, sand, airy), CHARRED, hot);
-  const temperate = wet ? merged(SEA, LIVING, aliveOf(physics) ? 1 : 0) : dry;
+  const red = ground(DESERT, (shade) => varied(shade, turn, 0.8 + 0.4 * vivid, bright));
+  const rust = rustOf(physics);
+  const shape = merged(rock, colored(DESERT, rock), airy);
+  const dry = merged(merged(shape, colored(shape, red), rust), CHARRED, hot);
+  const shore = ground(SEA, (shade) => varied(shade, 0, PALE_LAND + (1 - PALE_LAND) * rust, 1));
+  const temperate = wet ? merged(shore, LIVING, aliveOf(physics) ? 1 : 0) : dry;
   const dirty = ground(ICE, (shade) => varied(shade, turn, 1, 1 - 0.45 * soot * soot));
   const tholin = { ...dirty, patch: 0.55 * (1 - smooth(55, 90, physics.heat)) };
   const skin = merged(temperate, tholin, icy);
