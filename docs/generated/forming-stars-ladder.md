@@ -1,4 +1,4 @@
-Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 1841 declarations of 94 files it reaches, c00ded78043bd8ef: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, and its leans, as laid, with no tide or later life.
+Made by `pnpm forming --layout ladder --stars` from `packages/nature/bin/forming.ts` and the 1863 declarations of 96 files it reaches, dc72e59851a6abc3: 1200 disks round each of 16 readings of stars, 0.1, 0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6 subgiant, 2 subgiant, 1.6 RGB, 1.6 HB, 2 HB, 2.5 HB, 3 HB, 4 HB Suns, with their clouds' metals, each laid by the ladder of `ladderOf` round its star at the age at which it has spent as much of its main sequence as a Sun of 5 billion years, at most 5 billion years, a star read past its main sequence to the middle of that stage on the track of its cloud's metals, and its leans, as laid, with no tide or later life.
 
 ## Score
 
@@ -56,7 +56,7 @@ Each row is held to published data by the mass of the star, as the rows of the s
 
 ## Stars
 
-- 0.1 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 0.0 %, of 30 Earths round 6.8 %; counted as Johnson and others 2010 2.8 %; bodies 6.11 a disk, of 1 to 4 Earth radii inside 200 days 1.43.
+- 0.1 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 0.0 %, of 30 Earths round 6.8 %; counted as Johnson and others 2010 2.8 %; bodies 6.06 a disk, of 1 to 4 Earth radii inside 200 days 1.47.
 - 0.2 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 0.0 %, of 30 Earths round 11.2 %; counted as Johnson and others 2010 4.1 %; bodies 6.24 a disk, of 1 to 4 Earth radii inside 200 days 1.22.
 - 0.4 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 4.5 %, of 30 Earths round 16.8 %; counted as Johnson and others 2010 8.4 %; bodies 6.14 a disk, of 1 to 4 Earth radii inside 200 days 0.96.
 - 0.6 Suns, 1200 disks at 5.00 billion years: a giant of 300 Earths round 7.3 %, of 30 Earths round 21.7 %; counted as Johnson and others 2010 8.9 %; bodies 6.55 a disk, of 1 to 4 Earth radii inside 200 days 0.85.
