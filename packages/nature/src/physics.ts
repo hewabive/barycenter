@@ -2772,7 +2772,7 @@ function reckonedClimate(given: Volatiles): Climate {
   };
 }
 
-function tracesOf(mass: number): Partial<Record<Gas, number>> {
+export function tracesOf(mass: number): Partial<Record<Gas, number>> {
   const rich = Math.min(RICH_MOST, RICH_JUPITER * Real.pow(mass / JUPITER_MASS, RICH_POWER));
   return Object.fromEntries(Object.entries(SUN_TRACES).map(([gas, share]) => [gas, share * rich]));
 }
