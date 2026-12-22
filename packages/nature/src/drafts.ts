@@ -12,7 +12,7 @@ import type { Past } from "./sites.ts";
 import type { Braking } from "./spin.ts";
 import type { Swept } from "./swings.ts";
 import type { Fate, Rider, Sprung } from "./tides.ts";
-import type { Bend, Disk, Physics, Plane, Pull } from "./types.ts";
+import type { Bend, Disk, Physics, Plane, Pull, Vector } from "./types.ts";
 import type { Course } from "./water.ts";
 
 export interface Beat {
@@ -65,6 +65,7 @@ export interface Draft {
   left?: number;
   oval?: (time: number) => number;
   trace?: (time: number) => number | null;
+  retold?: () => void;
   narrowest?: (time: number) => number;
   widths?: Width[];
   rider?: Rider;
@@ -91,8 +92,10 @@ export interface Lost {
 
 export interface Spell {
   from: number;
-  swept: Swept | null;
+  start: { j: Vector; e: Vector };
+  swept: Swept;
   unit: number;
+  relativity: number | null;
 }
 
 export interface Bent {

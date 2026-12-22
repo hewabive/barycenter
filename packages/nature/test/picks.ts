@@ -98,6 +98,8 @@ const PAST_STEPS = 40;
 const ROUNDED_FIRST = GIGAYEAR;
 const ROUNDED = 0.5;
 const MELT_BEFORE = 0.0035 * GIGAYEAR;
+const CYCLED_FROM = 0.3 * GIGAYEAR;
+const RELEASE_CLOSE = 2e-4 * GIGAYEAR;
 export const SHAKEN_FROM = 0.2 * GIGAYEAR;
 export const SWUNG_BY = 10 * GIGAYEAR;
 const WILD_SWUNG: Plan = { star: null, age: SHAKEN_FROM };
@@ -289,6 +291,19 @@ const inBeltOf = (body: Body, { bodies }: Sketch) => {
 };
 
 const cycled = (body: Body) => body.slanted?.by === "cycles";
+
+function releasedAt(body: Body, system: Sketch): number | undefined {
+  const star = hostOf(body, system);
+  const from = cycled(body)
+    ? recordFor(system, body.name)?.legs.find(({ what }) => what === "swings")?.from
+    : undefined;
+  const falls = star?.swallowed.filter((entry) => entry.of === null) ?? [];
+  return from !== undefined &&
+    star !== undefined &&
+    falls.some((entry) => Math.abs(fallOf(star, entry) - from) < RELEASE_CLOSE)
+    ? from
+    : undefined;
+}
 
 const tooLight = (body: Body, system: Sketch) =>
   body.physics.mass < clearingOf(body.physics.orbit, system.bodies[0].physics.mass);
@@ -701,6 +716,27 @@ export const PICKS = {
     count: 1,
     where: (body, system) =>
       cycled(body) && system.bodies.filter(({ parent }) => parent === body.id).length > 2,
+  },
+  releasedCycler: {
+    plan: WILD_LATE,
+    most: 200,
+    count: 1,
+    where: (body, system) => releasedAt(body, system) !== undefined,
+    momentsOf: (body, system) => [releasedAt(body, system) ?? 0],
+  },
+  cycledLostMoon: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 1,
+    where: (body, system, seed) =>
+      cycled(body) &&
+      laidAt(seed, BIG_LATE, CYCLED_FROM).bodies.some(
+        ({ parent, name }, _, then) =>
+          parent !== null &&
+          then[parent].name === body.name &&
+          !system.bodies.some((moon) => moon.name === name),
+      ),
+    momentsOf: () => [CYCLED_FROM],
   },
   bigCycledEarly: {
     plan: BIG_PRIME,

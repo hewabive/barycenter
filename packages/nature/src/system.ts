@@ -262,9 +262,10 @@ const CYCLE_SALT = 0xa54ff53a;
 const CYCLE_WINDOW = 0.6;
 const CYCLE_LEAST = 1e-3;
 const SWEEP_WIDE = Real.pow(10, 1 / 16);
-const HOLD_STEPS = 64;
+const HOLD_WIDE = Real.pow(10, 1 / 64);
 const HOLD_HALVINGS = 40;
 const RIGID_GAP = 1.5;
+const CLOSE_TURN = 1e-9;
 const KIN_SALT = 0x2545f491;
 const KIN_EDGE = 20000 * ASTRONOMICAL_UNIT;
 const KIN_HELD = 20;
@@ -394,10 +395,10 @@ function shownFrom(first: number): number[] {
   );
 }
 
-function sweepTo(from: number, until: number, events: number[]): number[] {
+function sweepTo(from: number, until: number, events: number[], wide = SWEEP_WIDE): number[] {
   const grid = [from];
   while (grid[grid.length - 1] < until) {
-    grid.push(grid[grid.length - 1] * SWEEP_WIDE);
+    grid.push(grid[grid.length - 1] * wide);
   }
   const horizon = grid[grid.length - 1];
   return [...new Set([...grid, ...events])]
@@ -1209,6 +1210,12 @@ function laid(world: number, plan: Plan): Laid {
       return replaced || left(fate) || time >= leftAt() ? null : settledAt(fate);
     };
     draft.oval = ovalAt;
+    draft.retold = () => {
+      const stand = drafts[parent].setting;
+      if (draft.setting !== null && stand !== null) {
+        draft.setting = { ...draft.setting, record: told(stand.record) };
+      }
+    };
     if (shares) {
       draft.edge = SHARE_REST;
     }
@@ -1978,47 +1985,50 @@ function laid(world: number, plan: Plan): Laid {
           return;
         }
         const calm = setting.record;
-        const since = (time: number, unit: number) => Math.max(0, time - zone.airy) / unit;
-        const around = (time: number, unit: number): [from: number, to: number] => [
-          since(time / SWEEP_WIDE, unit),
-          since(time * SWEEP_WIDE, unit),
+        const since = ({ from, unit }: Spell, time: number) => Math.max(0, time - from) / unit;
+        const around = (spell: Spell, time: number): [from: number, to: number] => [
+          since(spell, time / SWEEP_WIDE),
+          since(spell, time * SWEEP_WIDE),
         ];
         const distance = (time: number) => distanceAt(calm, time);
         const stretch = (time: number) => legAt(calm, time).stretch(time);
         let swung = calm;
         let most = 0;
-        for (const [at, { from, swept, unit }] of spells.entries()) {
-          if (swept === null) {
-            swung = changedAt(swung, from, "swings", { distance, stretch, swing: null });
-            continue;
-          }
+        for (const [at, spell] of spells.entries()) {
+          const { from, swept } = spell;
           const until = spells[at + 1]?.from ?? age;
           const ovalAt = (time: number) =>
-            Math.sqrt(1 - Real.pow(swept.mean(...around(time, unit)), -2));
+            Math.sqrt(1 - Real.pow(swept.mean(...around(spell, time)), -2));
           swung = changedAt(swung, from, "swings", {
             distance: (time) => distance(time) / Math.sqrt(gainOf(stretch(time), ovalAt(time))),
             stretch: ovalAt,
             swing: {
-              oval: (time) => swept.oval(since(time, unit)),
-              ends: (time) => swept.ends(...around(time, unit)),
+              oval: (time) => swept.oval(since(spell, time)),
+              ends: (time) => swept.ends(...around(spell, time)),
             },
           });
-          most = Math.max(most, swept.ends(since(from, unit), since(until, unit)).most);
+          most = Math.max(most, swept.ends(0, since(spell, until)).most);
         }
-        const holds = spells.flatMap(({ from, swept, unit }, at) => {
-          const centre = zone.shine(from).mass;
-          const until = spells[at + 1]?.from ?? Number.POSITIVE_INFINITY;
-          return swept === null ? [] : [{ from, until, swept, unit, centre }];
-        });
+        const holds = spells.map((spell, at) => ({
+          ...spell,
+          until: spells[at + 1]?.from ?? Number.POSITIVE_INFINITY,
+          centre: zone.shine(spell.from).mass,
+        }));
         draft.narrowest = (time) =>
-          holds.reduce((least, { from, until, swept, unit, centre }) => {
+          holds.reduce((least, spell) => {
+            const { from, until, swept, centre } = spell;
             if (from > time) {
               return least;
             }
-            const widest = swept.most(since(from, unit), since(Math.min(time, until), unit));
+            const widest = swept.most(0, since(spell, Math.min(time, until)));
             const near = ((orbit * star.mass) / centre) * (1 - widest);
             return Math.min(least, hillOf(near, birth.mass, centre));
           }, Number.POSITIVE_INFINITY);
+        if (draft.gone || draft.absent) {
+          here = { ...here, record: swung };
+          draft.setting = { ...setting, record: swung };
+          return;
+        }
         const near = mine.now * Real.pow(1 - Real.pow(most, 2), 0.25);
         const { past } = here;
         here = {
@@ -2520,6 +2530,14 @@ function laid(world: number, plan: Plan): Laid {
               member.pulls = pullsAt;
             }
             loosed(member, (time) => spotOf(at, time));
+            member.retold = () => {
+              const { physics, setting: stand } = drafts[id];
+              const orbit = member.sprout?.orbit ?? link.orbit;
+              if (member.setting !== null && stand !== null) {
+                const { record } = settingOf(stand, physics, orbit);
+                member.setting = { ...member.setting, record };
+              }
+            };
             member.aged = (age) => {
               const host = drafts[id];
               const stand = host.setting;
@@ -2602,6 +2620,15 @@ function laid(world: number, plan: Plan): Laid {
           sprig.aboard = (time) => ringed(time) !== null;
           sprig.trace = (time) => ringed(time)?.orbit ?? null;
           loosed(sprig, (time) => ringed(time)?.orbit ?? null);
+          const toldBy = (host: Chronicle, moon: Sprung) =>
+            perchedOn(host, moon.born, moon.mass, shimmer(host), () => moon.orbit);
+          sprig.retold = () => {
+            const { setting: stand } = drafts[id];
+            const { setting, sprout } = sprig;
+            if (setting !== null && stand !== null && sprout !== null && sprout !== undefined) {
+              sprig.setting = { ...setting, record: toldBy(stand.record, sprout) };
+            }
+          };
           sprig.aged = (age) => {
             const host = drafts[id];
             const stand = host.setting;
@@ -2614,15 +2641,13 @@ function laid(world: number, plan: Plan): Laid {
             }
             const warmth = lightAt(glowFrom(host.physics), moon.orbit);
             const past = stand.past === null ? null : { ...stand.past, lent: perch.lent };
-            const glow = shimmer(stand.record);
-            const told = perchedOn(stand.record, moon.born, moon.mass, glow, () => moon.orbit);
             const course =
               stand.course === undefined ? {} : { course: bornAt(stand.course, moon.born) };
             const setting = {
               ...stand,
               ...course,
               lent: stand.lent + warmth,
-              record: told,
+              record: toldBy(stand.record, moon),
               past,
             };
             sprig.physics = grown(moon, { ...perch, ...setting, around: host.physics });
@@ -2676,6 +2701,11 @@ function laid(world: number, plan: Plan): Laid {
           sinking: null,
           fell: null,
           setting: draft.setting === null ? null : { ...draft.setting, record: own.record },
+        };
+        sharer.retold = () => {
+          if (sharer.setting !== null) {
+            sharer.setting = { ...sharer.setting, record: faced(here).record };
+          }
         };
         sharer.aged = (age) => {
           sharer.absent = age < GROWN_MOST;
@@ -2910,6 +2940,12 @@ function laid(world: number, plan: Plan): Laid {
     draft.fell = fall !== null && draft.aboard?.(fall) === true ? fall : null;
   };
 
+  const partedAt = (draft: Draft): number => {
+    const left = draft.gone ? (draft.fell ?? draft.left ?? open) : open;
+    const hosts = [draft.parent, draft.shared?.with ?? null].filter((id) => id !== null);
+    return Math.min(draft.freed?.at ?? open, left, ...hosts.map((id) => partedAt(drafts[id])));
+  };
+
   const lost = new Set<Star>();
   const bound = new Map<Star, Star>();
   const sunk = new Map<number, number>();
@@ -3139,7 +3175,8 @@ function laid(world: number, plan: Plan): Laid {
           : tipped(orbitOf(id), draft.tilt, draws[id].swing),
     );
   }
-  const minorOf = ({ orbit, stretch }: Physics) => orbit * Math.sqrt(1 - Real.pow(stretch, 2));
+  const minorOf = ({ orbit, stretch }: Pick<Physics, "orbit" | "stretch">) =>
+    orbit * Math.sqrt(1 - Real.pow(stretch, 2));
   const pullerOf = (star: Star, at: number) => {
     const draft = drafts[at];
     const first = star.kin[0] === undefined ? undefined : posts.get(star.kin[0])?.id;
@@ -3168,20 +3205,32 @@ function laid(world: number, plan: Plan): Laid {
       (left, right) => right.mass / Real.pow(right.reach, 3) - left.mass / Real.pow(left.reach, 3),
     )[0];
   };
-  const bornPullerOf = (star: Star, at: number) => {
+  const massThen = (stars: Star[], time: number) =>
+    stars.reduce((sum, star) => sum + (litBy(star, time)?.mass ?? star.physics.mass), 0);
+  const bondThen = (host: Star, level: number, time: number) => {
+    const bond = level === 0 ? pairings.get(host)?.at(time) : undefined;
+    if (bond !== undefined) {
+      return bond;
+    }
+    const { orbit, stretch } = host.kin[level].physics;
+    const within = [host, ...host.kin.slice(0, level + 1).flatMap(starsOf)];
+    const born = within.reduce((sum, star) => sum + star.physics.mass, 0);
+    return { orbit: (orbit * born) / massThen(within, time), stretch };
+  };
+  const bornPullerOf = (star: Star, at: number, born: number) => {
     const first = star.kin[0];
     const companion = first === undefined ? undefined : posts.get(first)?.id;
     const host = hostOf.get(star);
     const parent = drafts[at].parent;
-    return [
+    const pullers = [
       ...(first === undefined || companion === undefined
         ? []
         : [
             {
               id: companion,
-              mass: first.weight,
-              reach: minorOf(first.physics),
               plane: orbitOf(companion),
+              mass: (time: number) => massThen(starsOf(first), time),
+              reach: (time: number) => minorOf(bondThen(star, 0, time)),
             },
           ]),
       ...(host === undefined || parent === null
@@ -3189,18 +3238,35 @@ function laid(world: number, plan: Plan): Laid {
         : [
             {
               id: parent,
-              mass: host.physics.mass,
-              reach: minorOf(star.physics),
               plane: orbitOf(at),
+              mass: (time: number) => massThen([host], time),
+              reach: (time: number) => minorOf(bondThen(host, host.kin.indexOf(star), time)),
             },
           ]),
-    ].sort(
-      (left, right) => right.mass / Real.pow(right.reach, 3) - left.mass / Real.pow(left.reach, 3),
-    )[0];
+    ];
+    const pullBy = ({ mass, reach }: (typeof pullers)[number]) =>
+      mass(born) / Real.pow(reach(born), 3);
+    return pullers.sort((left, right) => pullBy(right) - pullBy(left))[0];
   };
+  const thereAt = ({ path, lost, left }: Draft, time: number) => {
+    if (
+      path === undefined ||
+      time < path.from ||
+      Math.min(lost?.at ?? open, left ?? open) <= time
+    ) {
+      return null;
+    }
+    const drift = path.at(time);
+    return drift.fell === null ? drift : null;
+  };
+  const swayedAt = (axis: Vector, { from, start, unit, relativity }: Spell, time: number) =>
+    relativity === null
+      ? { ...start, widest: Math.sqrt(dot(start.e, start.e)), period: null }
+      : swung(start, axis, relativity, (time - from) / unit);
   const cyclerOf = (star: Star, post: Post) => {
     const zone = post.zones[0];
-    const puller = bornPullerOf(star, post.id);
+    const puller =
+      zone === undefined || age <= zone.airy ? undefined : bornPullerOf(star, post.id, zone.airy);
     if (zone === undefined || puller === undefined) {
       return null;
     }
@@ -3214,14 +3280,6 @@ function laid(world: number, plan: Plan): Laid {
     const host = star.physics;
     const line = normalize(cross(axis, disk));
     const across = cross(disk, line);
-    const unitOf = (orbit: number) =>
-      1 /
-      (((2 * Math.PI) / yearOf(orbit, host.mass)) *
-        (puller.mass / host.mass) *
-        Real.pow(orbit / puller.reach, 3));
-    const precessionOf = (orbit: number) =>
-      (3 * unitOf(orbit) * Real.pow(GRAVITY * host.mass, 1.5)) /
-      (Real.pow(LIGHT_SPEED, 2) * Real.pow(orbit, 2.5));
     const startOf = (planet: Draft, stretch: number) => {
       const { apse } = draws[index.get(planet) ?? -1];
       const least = Math.max(stretch, CYCLE_LEAST);
@@ -3230,106 +3288,99 @@ function laid(world: number, plan: Plan): Laid {
         e: mixed([line, least * Real.cos(apse)], [across, least * Real.sin(apse)]),
       };
     };
-    const rigid = (orbit: number, inside: number, mass: number) =>
-      puller.reach / orbit >=
-      RIGID_GAP * Real.cbrt(puller.mass / mass) * Real.pow(inside / orbit, -2 / 3);
-    const still = (orbit: number) =>
-      Real.pow(level, 2) >= CYCLE_WINDOW - (4 / 15) * precessionOf(orbit);
-    const spellOf = (planet: Draft, from: number, orbit: number, stretch: number): Spell => {
-      const unit = unitOf(orbit);
-      const span = (NODE_REACH * Math.max(age, prime) - zone.airy) / unit;
-      const start = startOf(planet, stretch);
-      return { from, swept: sweptOf(start, axis, precessionOf(orbit), span), unit };
-    };
-    const bornOf = (planet: Draft, orbit: number): Spell | null => {
-      const known = sweeps.get(planet);
-      if (known !== undefined || planet.setting === null) {
-        return known ?? null;
-      }
-      const stretch = legAt(planet.setting.record, zone.airy).stretch(zone.airy);
-      const spell = spellOf(planet, zone.airy, orbit, stretch);
-      sweeps.set(planet, spell);
-      return spell;
-    };
-    return {
-      zone,
-      puller,
-      axis,
-      host,
-      unitOf,
-      precessionOf,
-      startOf,
-      rigid,
-      still,
-      spellOf,
-      bornOf,
-    };
-  };
-  const sweeps = new Map<Draft, Spell>();
-  const thereAt = ({ path, lost }: Draft, time: number) => {
-    if (path === undefined || time < path.from || (lost !== undefined && lost.at <= time)) {
-      return null;
-    }
-    const drift = path.at(time);
-    return drift.fell === null ? drift : null;
-  };
-  for (const [star, post] of posts) {
-    const cycler = cyclerOf(star, post);
-    if (cycler === null || age <= cycler.zone.airy) {
-      continue;
-    }
-    const { zone, host, rigid, still, bornOf } = cycler;
-    const laid = (post.rows[0] ?? [])
+    const row = (post.rows[0] ?? [])
       .filter(({ draft }) => draft.shared === null && draft.pitch !== null)
       .sort((left, right) => right.orbit - left.orbit);
+    const tornBy = new Map(
+      row.map(({ draft }) => {
+        const { mass, radius } = draft.physics;
+        const dense = densityOf(host.mass, host.radius);
+        const reach = tornAt(host.radius, dense, densityOf(mass, radius), wrapped(draft.physics));
+        return [draft, Math.max(host.radius, reach)] as const;
+      }),
+    );
+    const spells = new Map<Draft, Spell[]>();
+    const turnedAt = (time: number) => {
+      const { mass } = zone.shine(time);
+      const pull = { mass: puller.mass(time), reach: puller.reach(time) };
+      const widened = zone.centre.mass / mass;
+      const unitOf = (orbit: number) =>
+        1 /
+        (((2 * Math.PI) / yearOf(orbit, mass)) *
+          (pull.mass / mass) *
+          Real.pow(orbit / pull.reach, 3));
+      const relativityOf = (orbit: number) =>
+        (3 * unitOf(orbit) * Real.pow(GRAVITY * mass, 1.5)) /
+        (Real.pow(LIGHT_SPEED, 2) * Real.pow(orbit, 2.5));
+      const rigid = (orbit: number, inside: Row) =>
+        pull.reach / orbit >=
+        RIGID_GAP *
+          Real.cbrt(pull.mass / inside.mass) *
+          Real.pow((inside.orbit * widened) / orbit, -2 / 3);
+      const standing = row.filter(
+        ({ draft: { path, lost, left } }) =>
+          Math.min(lost?.at ?? open, left ?? open) > time && path?.at(time).fell == null,
+      );
+      let bound = !(mass > 0 && pull.mass > 0);
+      for (const [place, { draft, orbit }] of standing.entries()) {
+        const reach = orbit * widened;
+        const inside = standing[place + 1];
+        bound ||= inside !== undefined && rigid(reach, inside);
+        const relativity = bound ? null : relativityOf(reach);
+        const still =
+          relativity === null || Real.pow(level, 2) >= CYCLE_WINDOW - (4 / 15) * relativity;
+        const known = spells.get(draft) ?? [];
+        const last = known.at(-1);
+        const unit = still ? 1 : unitOf(reach);
+        const same =
+          last !== undefined &&
+          still === (last.relativity === null) &&
+          Math.abs(unit / last.unit - 1) < CLOSE_TURN;
+        if (same || (still && last === undefined)) {
+          continue;
+        }
+        const record = draft.setting?.record;
+        const start =
+          last === undefined
+            ? startOf(draft, record === undefined ? 0 : legAt(record, time).stretch(time))
+            : swayedAt(axis, last, time);
+        const span = still ? 0 : (NODE_REACH * Math.max(age, prime) - time) / unit;
+        const swept = sweptOf(start, axis, relativity ?? 0, span);
+        const fresh = { from: time, start, unit, relativity: still ? null : relativity, swept };
+        spells.set(draft, [...known, fresh]);
+      }
+    };
     const origin = Math.max(zone.airy, YEAR);
-    const grid: number[] = [];
-    for (let time = origin; time < age; time *= SWEEP_WIDE) {
-      grid.push(time);
-    }
-    const crossings: { planet: Draft; first: () => Lost | null }[] = [];
-    for (const [place, { draft: planet, orbit }] of laid.entries()) {
-      const inner = laid[place + 1];
-      if (inner !== undefined && rigid(orbit, inner.orbit, inner.mass)) {
-        break;
+    const grid = sweepTo(origin, age, []);
+    const crossedBy = (place: number, from: number, to: number, falls: number[]): Lost | null => {
+      const { draft: planet } = row[place];
+      const { path } = planet;
+      const spell = spells.get(planet)?.at(-1);
+      if (spell === undefined || path === undefined || planet.lost !== undefined) {
+        return null;
       }
-      const spell = still(orbit) ? null : bornOf(planet, orbit);
-      const path = planet.path;
-      if (spell === null || spell.swept === null || path === undefined) {
-        continue;
-      }
-      const { swept, unit } = spell;
-      const insides = laid.slice(place + 1).map(({ draft }) => draft);
-      const outsides = laid
+      const insides = row.slice(place + 1).map(({ draft }) => draft);
+      const outsides = row
         .slice(0, place)
         .reverse()
         .map(({ draft }) => draft);
-      const { mass, radius } = planet.physics;
-      const torn = Math.max(
-        host.radius,
-        tornAt(
-          host.radius,
-          densityOf(host.mass, host.radius),
-          densityOf(mass, radius),
-          wrapped(planet.physics),
-        ),
-      );
+      const nearest = (side: Draft[], time: number) => {
+        for (const other of side) {
+          const drift = thereAt(other, time);
+          if (drift !== null) {
+            return drift;
+          }
+        }
+        return null;
+      };
+      const torn = tornBy.get(planet) ?? host.radius;
       const limitAt = (time: number) => {
         const own = thereAt(planet, time);
         if (own === null) {
           return null;
         }
-        const nearest = (side: Draft[]) => {
-          for (const other of side) {
-            const drift = thereAt(other, time);
-            if (drift !== null) {
-              return drift;
-            }
-          }
-          return null;
-        };
-        const inside = nearest(insides);
-        const outside = nearest(outsides);
+        const inside = nearest(insides, time);
+        const outside = nearest(outsides, time);
         const fall = 1 - torn / own.orbit;
         const crossing = Math.min(
           zone.outer / own.orbit - 1,
@@ -3338,54 +3389,66 @@ function laid(world: number, plan: Plan): Laid {
         );
         return { limit: Math.min(fall, crossing), fell: fall <= crossing };
       };
-      const end = Math.min(age, path.at(age).fell ?? age);
-      const start = Math.max(origin, path.from);
-      const first = (): Lost | null => {
-        const events = [...insides, ...outsides].flatMap((other) => [
-          other.path?.from ?? start,
-          other.path?.at(age).fell ?? start,
-          other.lost?.at ?? start,
-        ]);
-        const points = [...new Set([start, ...grid, ...events])]
-          .filter((time) => time >= start && time < end)
-          .sort((left, right) => left - right);
-        for (const [at, from] of points.entries()) {
-          const bound = limitAt(from);
-          const low = (from - zone.airy) / unit;
-          const high = ((points[at + 1] ?? end) - zone.airy) / unit;
-          if (bound === null || swept.most(low, high) < bound.limit) {
-            continue;
-          }
-          let [held, reached] = [low, high];
-          for (let halving = 0; halving < HOLD_HALVINGS; halving++) {
-            const middle = (held + reached) / 2;
-            if (swept.most(low, middle) >= bound.limit) {
-              reached = middle;
-            } else {
-              held = middle;
-            }
-          }
-          return { at: zone.airy + reached * unit, fell: bound.fell };
+      const start = Math.max(from, origin, path.from);
+      const listed = row.map(({ draft }) => draft.path?.from ?? start);
+      const points = [...new Set([start, ...grid, ...falls, ...listed])]
+        .filter((time) => time >= start)
+        .sort((left, right) => left - right);
+      const { swept, unit } = spell;
+      for (const [at, held] of points.entries()) {
+        const step = grid.find((time) => time > held);
+        if (step === undefined || held >= to) {
+          break;
         }
-        return null;
-      };
-      crossings.push({ planet, first });
-    }
-    for (;;) {
-      let earliest: { planet: Draft; lost: Lost } | null = null;
-      for (const { planet, first } of crossings) {
-        const lost = planet.lost === undefined ? first() : null;
-        if (lost !== null && (earliest === null || lost.at < earliest.lost.at)) {
-          earliest = { planet, lost };
+        const bound = limitAt(held);
+        const [low, high] = [held, step].map((time) => (time - spell.from) / unit);
+        if (bound === null || swept.most(low, high) < bound.limit) {
+          continue;
+        }
+        const parted = firstOf(
+          [low, high],
+          (time) => swept.most(low, time) >= bound.limit,
+          HOLD_HALVINGS,
+        );
+        const lostAt = spell.from + (parted ?? high) * unit;
+        if (lostAt < Math.min(to, points[at + 1] ?? to)) {
+          return { at: lostAt, fell: bound.fell };
         }
       }
-      if (earliest === null) {
-        break;
+      return null;
+    };
+    let marched = zone.airy;
+    const march = (until: number) => {
+      while (marched < until) {
+        turnedAt(marched);
+        const from = marched;
+        const falls = row
+          .map(({ draft }) => draft.path?.at(until).fell ?? until)
+          .filter((fall) => fall > from && fall < until);
+        const next = Math.min(until, ...falls);
+        let first: { planet: Draft; lost: Lost } | null = null;
+        for (const [place, { draft }] of row.entries()) {
+          const lost = crossedBy(place, from, next, falls);
+          if (lost !== null && (first === null || lost.at < first.lost.at)) {
+            first = { planet: draft, lost };
+          }
+        }
+        if (first !== null) {
+          first.planet.lost = first.lost;
+        }
+        marched = first?.lost.at ?? next;
       }
-      earliest.planet.lost = earliest.lost;
-    }
-  }
+    };
+    return { zone, puller, axis, row, spells, march };
+  };
+  const cyclers = [...posts].flatMap(([star, post]) => {
+    const cycler = cyclerOf(star, post);
+    return cycler === null ? [] : [cycler];
+  });
   for (const moment of [...ends.filter((end) => end < age), age]) {
+    for (const { march } of cyclers) {
+      march(moment);
+    }
     for (const draft of drafts) {
       draft.absent = false;
       draft.share = 1;
@@ -3438,137 +3501,79 @@ function laid(world: number, plan: Plan): Laid {
     shared?.with === host ||
     parent === host ||
     (parent !== null && parent > host && circles(drafts[parent], host));
-  for (const [star, post] of posts) {
-    const cycler = cyclerOf(star, post);
-    if (cycler === null || age <= cycler.zone.airy) {
-      continue;
-    }
-    const { zone, puller, axis, unitOf, precessionOf, startOf, rigid, still, spellOf, bornOf } =
-      cycler;
-    const since = age - zone.airy;
-    const row = (post.rows[0] ?? [])
-      .map(({ draft }) => draft)
-      .filter((planet) => kept(planet) && planet.shared === null && planet.pitch !== null)
-      .sort((left, right) => right.physics.orbit - left.physics.orbit);
-    const shedAt = ends.find(
-      (end) => end > zone.airy && end < age && zone.shine(end).mass < (1 - 1e-6) * zone.centre.mass,
-    );
-    const swaying = new Set<Draft>();
-    const bornSpells = new Map<Draft, Spell>();
-    const bornRow = (post.rows[0] ?? [])
-      .filter(
-        ({ draft }) =>
-          draft.shared === null &&
-          draft.pitch !== null &&
-          (draft.fell === null || (shedAt !== undefined && draft.fell >= shedAt)),
-      )
-      .sort((left, right) => right.orbit - left.orbit);
-    for (const [place, { draft, orbit }] of bornRow.entries()) {
-      const inside = bornRow[place + 1];
-      if (inside !== undefined && rigid(orbit, inside.orbit, inside.draft.physics.mass)) {
-        break;
-      }
-      const spell = kept(draft) && !still(orbit) ? bornOf(draft, orbit) : null;
-      if (spell !== null) {
-        bornSpells.set(draft, spell);
-      }
-    }
-    const spellsOf = (planet: Draft, cycling: boolean): Spell[] => {
-      const { orbit, stretch } = planet.physics;
-      const born = bornSpells.get(planet);
-      const later =
-        shedAt === undefined
-          ? []
-          : cycling
-            ? [spellOf(planet, shedAt, orbit, stretch)]
-            : born === undefined
-              ? []
-              : [{ from: shedAt, swept: null, unit: 1 }];
-      return [...(born === undefined ? [] : [born]), ...later];
-    };
-    const strip = (moon: Draft, narrowest: (time: number) => number) => {
+  for (const { zone, puller, axis, row, spells } of cyclers) {
+    const strip = (moon: Draft, narrowest: (time: number) => number, turns: number[]) => {
       const { trace, aboard, edge = MOON_REST } = moon;
-      if (trace === undefined || moon.gone) {
+      if (trace === undefined) {
         return;
       }
       const ovalAt = moon.oval ?? (() => moon.physics.stretch);
       const out = (time: number) =>
         (trace(time) ?? 0) * (1 + ovalAt(time)) > edge * narrowest(time);
-      const origin = Math.max(zone.airy, YEAR);
-      let held = origin;
-      let time = held;
-      for (let step = 1; !out(time); step++) {
-        if (time >= age) {
-          return;
-        }
-        held = time;
-        time = Math.min(age, origin * Real.pow(10, step / HOLD_STEPS));
+      const until = Math.min(age, partedAt(moon));
+      const lost = firstOf(
+        sweepTo(Math.max(zone.airy, YEAR), until, turns, HOLD_WIDE),
+        out,
+        HOLD_HALVINGS,
+      );
+      if (lost === null || lost > until) {
+        return;
       }
-      for (let halving = 0; halving < HOLD_HALVINGS && time > held; halving++) {
-        const middle = (held + time) / 2;
-        if (out(middle)) {
-          time = middle;
-        } else {
-          held = middle;
-        }
-      }
-      const lost = time;
-      moon.gone = true;
-      moon.fell = null;
       moon.trace = (then) => (then < lost ? trace(then) : null);
       moon.aboard = aboard === null ? null : (then) => then < lost && aboard(then);
+      const id = index.get(moon) ?? -1;
+      for (const draft of drafts) {
+        if (draft === moon || (draft.gone && circles(draft, id))) {
+          draft.gone = true;
+          draft.fell = null;
+          draft.left = Math.min(draft.left ?? lost, lost);
+        }
+      }
     };
     const sway = (planet: Draft, now: number, spells: Spell[]) => {
       planet.swings?.(age, now, spells);
       const id = index.get(planet) ?? -1;
       for (const draft of drafts) {
-        if (kept(draft) && circles(draft, id)) {
+        if (!circles(draft, id)) {
+          continue;
+        }
+        if (kept(draft)) {
           draft.aged?.(age);
+        } else {
+          draft.retold?.();
         }
       }
       const { narrowest } = planet;
       if (narrowest === undefined) {
         return;
       }
+      const turns = spells.map(({ from }) => from);
       for (const draft of drafts) {
         if (draft.parent === id) {
-          strip(draft, narrowest);
+          strip(draft, narrowest, turns);
         }
       }
     };
-    for (const [place, planet] of row.entries()) {
+    for (const { draft: planet } of row) {
+      const known = spells.get(planet);
+      const last = known?.at(-1);
+      if (known === undefined || last === undefined) {
+        continue;
+      }
       if (!kept(planet)) {
+        sway(planet, planet.physics.stretch, known);
         continue;
       }
-      const inside = row.slice(place + 1).find(kept);
-      const { orbit, stretch } = planet.physics;
-      if (inside !== undefined && rigid(orbit, inside.physics.orbit, inside.physics.mass)) {
-        break;
-      }
-      if (still(orbit)) {
-        continue;
-      }
-      const id = index.get(planet) ?? -1;
-      const unit = unitOf(orbit);
-      const spells = spellsOf(planet, true);
-      swaying.add(planet);
-      const start = startOf(planet, stretch);
-      const swing = swung(start, axis, precessionOf(orbit), since / unit);
+      const swing = swayedAt(axis, last, age);
       const node = swingNodes.get(planet) ?? 0;
-      cycles.set(id, {
+      cycles.set(index.get(planet) ?? -1, {
         j: spunAbout(swing.j, axis, node),
         e: spunAbout(swing.e, axis, node),
         by: puller.id,
-        period: swing.period === null ? null : swing.period * unit,
+        period: swing.period === null ? null : swing.period * last.unit,
         widest: swing.widest,
       });
-      sway(planet, Math.sqrt(dot(swing.e, swing.e)), spells);
-    }
-    for (const planet of row) {
-      const spells = spellsOf(planet, false);
-      if (shedAt !== undefined && kept(planet) && spells.length > 0 && !swaying.has(planet)) {
-        sway(planet, planet.physics.stretch, spells);
-      }
+      sway(planet, Math.sqrt(dot(swing.e, swing.e)), known);
     }
   }
   for (const draft of drafts) {
@@ -4179,11 +4184,6 @@ function laid(world: number, plan: Plan): Laid {
   for (const body of bodies) {
     body.swallowed.sort((left, right) => left.since - right.since);
   }
-  const partedAt = (draft: Draft): number => {
-    const left = draft.gone ? (draft.fell ?? draft.left ?? open) : open;
-    const hosts = [draft.parent, draft.shared?.with ?? null].filter((id) => id !== null);
-    return Math.min(draft.freed?.at ?? open, left, ...hosts.map((id) => partedAt(drafts[id])));
-  };
   const traces = new Map(
     drafts.flatMap((draft, at) => {
       const { trace } = draft;

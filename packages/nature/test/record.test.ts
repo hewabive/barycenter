@@ -41,7 +41,7 @@ import { trim } from "../src/trims.ts";
 import { type Body, GASES } from "../src/types.ts";
 import { frozenAt, walkOf } from "../src/water.ts";
 import { examplesOf, todosOn } from "./examples.ts";
-import { pairedOf } from "./picks.ts";
+import { PICKS, pairedOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
 const AGE = 4.5 * GIGAYEAR;
@@ -666,9 +666,9 @@ const READS: [seed: number, ages: [number, number]][] = [
   [552, [1, 3]],
 ];
 
-const readAlike = (seed: number, ages: [number, number]): number => {
+const readAlike = (seed: number, ages: [number, number], star: number | null = null): number => {
   let read = 0;
-  const [young, old] = ages.map((age) => sketchSystem(seed, { star: null, age: age * GIGAYEAR }));
+  const [young, old] = ages.map((age) => sketchSystem(seed, { star, age: age * GIGAYEAR }));
   for (const body of young.bodies) {
     const one = recordFor(young, body.name);
     const other = recordFor(old, body.name);
@@ -690,12 +690,33 @@ test("a record gives the same at a time whatever age its system is read at", () 
   assert.ok(read > 400, `${read}`);
 });
 
-test("a planet swings in its record alike whether read before or after its star sheds its envelope", () => {
-  assert.ok(readAlike(233, [3, 12]) > 0);
+const HELD_BEFORE = 0.999;
+
+test("a planet its neighbors held stiff cycles from their fall on, alike at every age read", async (t) => {
+  for (const { seed, body: planet, moments, label } of examplesOf("releasedCycler")) {
+    await t.test(label, () => {
+      const [fall] = moments;
+      const late = planet.physics.age / GIGAYEAR;
+      const young = (HELD_BEFORE * fall) / GIGAYEAR;
+      const held = sketchSystem(seed, { star: null, age: young * GIGAYEAR });
+      const legs = recordFor(held, planet.name)?.legs ?? [];
+      assert.ok(legs.length > 0 && !legs.some(({ what }) => what === "swings"));
+      const after = (fall / GIGAYEAR + late) / 2;
+      assert.ok(readAlike(seed, [young, late]) > 0);
+      assert.ok(readAlike(seed, [after, late]) > 0);
+    });
+  }
 });
 
-test("a record of cycles round a pair is alike whether read before or after the companion sheds", () => {
-  assert.ok(readAlike(134, [3, 12]) > 0);
+test("a moon lost from a planet that cycles keeps the cycles of its years, alike at every age read", async (t) => {
+  for (const { seed, body: planet, moments, label } of examplesOf("cycledLostMoon")) {
+    await t.test(label, () => {
+      const { star } = PICKS.cycledLostMoon.plan;
+      const [then, late] = [moments[0], planet.physics.age].map((time) => time / GIGAYEAR);
+      assert.ok(readAlike(seed, [then, late], star) > 0);
+      assert.ok(readAlike(seed, [then, (then + late) / 2], star) > 0);
+    });
+  }
 });
 
 test("a swinging orbit is swept over its cycle as it goes, and over as many as a step holds", () => {
