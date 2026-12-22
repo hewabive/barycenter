@@ -66,6 +66,7 @@ const SUN_LATE: Plan = { star: SUN_MASS, age: 12.5 * GIGAYEAR };
 const WILD_LATE: Plan = { star: null, age: 12 * GIGAYEAR };
 const WILD_SETTLED: Plan = { ...WILD_LATE, detail: 8 };
 const WILD_YOUNG: Plan = { star: null, age: 0.01 * GIGAYEAR };
+const WILD_RINGED: Plan = { star: null, age: 0.3 * GIGAYEAR };
 const BIG = 2.5 * SUN_MASS;
 const BIG_LATE: Plan = { star: BIG, age: 12 * GIGAYEAR };
 const BIG_PRIME: Plan = { star: BIG };
@@ -99,6 +100,7 @@ const ROUNDED_FIRST = GIGAYEAR;
 const ROUNDED = 0.5;
 const MELT_BEFORE = 0.0035 * GIGAYEAR;
 const CYCLED_FROM = 0.3 * GIGAYEAR;
+const REGATHERED_FROM = 0.05 * GIGAYEAR;
 const RELEASE_CLOSE = 2e-4 * GIGAYEAR;
 export const SHAKEN_FROM = 0.2 * GIGAYEAR;
 export const SWUNG_BY = 10 * GIGAYEAR;
@@ -977,6 +979,23 @@ export const PICKS = {
       return gatheredWithPast(body) && later !== undefined && gatheredWithPast(later);
     },
     momentsOf: (_, system) => [ownAgeOf(system), ownAgeOf(system) + GATHERED_LATER],
+  },
+  ringRegathered: {
+    plan: WILD_RINGED,
+    most: 100,
+    count: 2,
+    where: (body, system, seed) => {
+      const host = hostOf(body, system);
+      const early = laidAt(seed, WILD_RINGED, REGATHERED_FROM);
+      const then = early.bodies.find(({ name }) => name === host?.name);
+      const before = then === undefined ? [] : gatheredOf(then, early);
+      return (
+        body.gathered?.turn !== undefined &&
+        before.length === 1 &&
+        !system.bodies.some(({ name }) => name === before[0])
+      );
+    },
+    momentsOf: () => [REGATHERED_FROM],
   },
   chasingAtRim: {
     plan: { star: null },

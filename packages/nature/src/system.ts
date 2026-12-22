@@ -207,6 +207,7 @@ import {
   type Rider,
   type Sprung,
   type Stage,
+  shownOf,
   spaceOf,
   type Train,
   tidedBy,
@@ -963,7 +964,7 @@ function laid(world: number, plan: Plan): Laid {
     };
   };
   const plunging =
-    (born: number, body: Physics, far: (time: number) => number) =>
+    (born: number, body: Pick<Physics, "mass" | "radius">, far: (time: number) => number) =>
     (mark: Mark, star: () => Sun): boolean => {
       const { mass, radius } = star();
       const near = ((mark.orbit * born) / mass) * (1 - mark.stretch);
@@ -2310,7 +2311,11 @@ function laid(world: number, plan: Plan): Laid {
           aboard: null,
           pitch: null,
         });
-        const loosed = (sprig: Draft, spotAt: (time: number) => number | null) => {
+        const loosed = (
+          sprig: Draft,
+          spotAt: (time: number) => number | null,
+          body: Pick<Physics, "mass" | "radius">,
+        ) => {
           const sun = zone.sun;
           if (sinking === null || sun === null) {
             return;
@@ -2320,9 +2325,8 @@ function laid(world: number, plan: Plan): Laid {
             if (sprig.gone || (fell === null && !drifted(sinking.sinker.at(age), sinking))) {
               return;
             }
-            const reach = spotAt(Math.min(age, fell ?? age)) ?? 0;
-            const plunges = plunging(trackFor(sun).born, sprig.physics, () => reach);
-            const dive = reach > 0 ? sinking.sinker.first(age, plunges) : null;
+            const plunges = plunging(trackFor(sun).born, body, (time) => spotAt(time) ?? 0);
+            const dive = sinking.sinker.first(age, plunges);
             if (dive !== null && dive.time < endedAt(id) && sprig.aboard?.(dive.time)) {
               sprig.gone = true;
               sprig.fell = dive.time;
@@ -2529,7 +2533,10 @@ function laid(world: number, plan: Plan): Laid {
             if (pullsAt !== undefined) {
               member.pulls = pullsAt;
             }
-            loosed(member, (time) => spotOf(at, time));
+            loosed(member, (time) => spotOf(at, time), {
+              mass: link.mass,
+              radius: radiusOf(link.mass, whole),
+            });
             member.retold = () => {
               const { physics, setting: stand } = drafts[id];
               const orbit = member.sprout?.orbit ?? link.orbit;
@@ -2559,28 +2566,10 @@ function laid(world: number, plan: Plan): Laid {
           }
         } else {
           const gathering = { edge, grain: grainOf, turn, wear: lot.wear };
-          let last: { age: number; feeds: Feed[]; moon: Sprung | null } | null = null;
-          const cycles = (age: number) => {
-            if (last?.age !== age) {
-              const turns = feeds(age).map((first) =>
-                cycleOf(bearer, first, gathering, age, sway.spin),
-              );
-              const moon = turns.reduce<Sprung | null>(
-                (most, each) =>
-                  each.moon !== null && (most === null || each.moon.mass > most.mass)
-                    ? each.moon
-                    : most,
-                null,
-              );
-              last = { age, feeds: turns.flatMap((each) => each.feeds), moon };
-            }
-            return last;
-          };
-          turned.torn = (age) => cycles(age).feeds;
-          const grown = (moon: Sprung, at: Site) => ({
-            ...shaped(seedling, { ...at, orbit: moon.orbit }, moon.mass / seedling.mass),
-            disks: [],
-          });
+          const turns = feeds(open).map((first) => cycleOf(bearer, first, gathering, sway.spin));
+          const fed = turns.flatMap((each) => each.feeds);
+          const shown = shownOf(turns.flatMap((each) => each.moons));
+          turned.torn = (age) => fed.filter(({ at }) => at <= age);
           const parked = (moon: Sprung | null, time: number): Sprung | null => {
             if (moon === null) {
               return null;
@@ -2600,62 +2589,88 @@ function laid(world: number, plan: Plan): Laid {
             }
             return orbit < edge ? null : { ...moon, orbit };
           };
-          const ringed = (time: number) => parked(cycles(time).moon, time);
-          const first = ringed(prime);
-          const told = first === null ? perch.record : steadily(bared, first.mass, first.orbit);
-          const sprig = sprigOf(
-            first === null
-              ? whole
-              : grown(first, {
-                  ...perch,
-                  lent: zone.lent + lightAt(glowing, first.orbit),
-                  record: told,
-                }),
-            null,
-          );
-          sprig.setting = sprig.setting && { ...sprig.setting, record: told };
-          sprig.absent = first === null;
-          sprig.berth = edge;
-          sprig.sprout = first;
-          sprig.aboard = (time) => ringed(time) !== null;
-          sprig.trace = (time) => ringed(time)?.orbit ?? null;
-          loosed(sprig, (time) => ringed(time)?.orbit ?? null);
-          const toldBy = (host: Chronicle, moon: Sprung) =>
-            perchedOn(host, moon.born, moon.mass, shimmer(host), () => moon.orbit);
-          sprig.retold = () => {
-            const { setting: stand } = drafts[id];
-            const { setting, sprout } = sprig;
-            if (setting !== null && stand !== null && sprout !== null && sprout !== undefined) {
-              sprig.setting = { ...setting, record: toldBy(stand.record, sprout) };
-            }
-          };
-          sprig.aged = (age) => {
-            const host = drafts[id];
-            const stand = host.setting;
-            const moon = ringed(age);
-            const early = smooth(MOON_FROM, 1, host.share) < 1;
-            const deep = moon !== null && moon.orbit < MOON_CLEAR * host.physics.radius;
-            if (stand === null || early || moon === null || deep) {
-              sprig.absent = true;
-              return;
-            }
-            const warmth = lightAt(glowFrom(host.physics), moon.orbit);
-            const past = stand.past === null ? null : { ...stand.past, lent: perch.lent };
-            const course =
-              stand.course === undefined ? {} : { course: bornAt(stand.course, moon.born) };
-            const setting = {
-              ...stand,
-              ...course,
-              lent: stand.lent + warmth,
-              record: toldBy(stand.record, moon),
-              past,
+          for (const [slot, moon] of (shown.length > 0 ? shown : [null]).entries()) {
+            const stream = slot === 0 ? null : createRandom(mixedOf(seed, DRAWS.sprout, slot));
+            const kind = stream === null ? seedling : { ...seedling, vigor: stream.next() };
+            const grown = (now: Sprung, at: Site) => ({
+              ...shaped(kind, { ...at, orbit: now.orbit }, now.mass / kind.mass),
+              disks: [],
+            });
+            const ringed = (time: number): Sprung | null => {
+              if (moon === null || time < moon.born || time >= moon.end) {
+                return null;
+              }
+              const { mass, born, turn, path } = moon;
+              return parked({ mass, born, turn, orbit: fateOf(bearer, path, time).orbit }, time);
             };
-            sprig.physics = grown(moon, { ...perch, ...setting, around: host.physics });
-            sprig.sprout = moon;
-            sprig.beat = host.beat;
-            sprig.setting = setting;
-          };
-          drafts.push(sprig);
+            const first = ringed(prime);
+            const told = first === null ? perch.record : steadily(bared, first.mass, first.orbit);
+            const sprig = sprigOf(
+              first === null
+                ? whole
+                : grown(first, {
+                    ...perch,
+                    lent: zone.lent + lightAt(glowing, first.orbit),
+                    record: told,
+                  }),
+              stream,
+            );
+            sprig.later = slot > 0;
+            sprig.setting = sprig.setting && { ...sprig.setting, record: told };
+            sprig.absent = first === null;
+            sprig.berth = edge;
+            sprig.sprout = first;
+            sprig.aboard = (time) => ringed(time) !== null;
+            sprig.trace = (time) => ringed(time)?.orbit ?? null;
+            if (moon !== null) {
+              const { mass } = moon;
+              loosed(sprig, (time) => ringed(time)?.orbit ?? null, {
+                mass,
+                radius: radiusOf(mass, whole),
+              });
+            }
+            const toldBy = (host: Chronicle, { born, mass }: Sprung) =>
+              perchedOn(host, born, mass, shimmer(host), (time) => ringed(time)?.orbit ?? edge);
+            sprig.retold = () => {
+              const { setting: stand } = drafts[id];
+              const { setting, sprout } = sprig;
+              if (setting !== null && stand !== null && sprout !== null) {
+                sprig.setting = { ...setting, record: toldBy(stand.record, sprout) };
+              }
+            };
+            sprig.aged = (age) => {
+              if (moon !== null && age >= moon.end) {
+                sprig.gone = true;
+                sprig.left = moon.end;
+                return;
+              }
+              const host = drafts[id];
+              const stand = host.setting;
+              const now = ringed(age);
+              const early = smooth(MOON_FROM, 1, host.share) < 1;
+              const deep = now !== null && now.orbit < MOON_CLEAR * host.physics.radius;
+              if (stand === null || early || now === null || deep) {
+                sprig.absent = true;
+                return;
+              }
+              const warmth = lightAt(glowFrom(host.physics), now.orbit);
+              const past = stand.past === null ? null : { ...stand.past, lent: perch.lent };
+              const course =
+                stand.course === undefined ? {} : { course: bornAt(stand.course, now.born) };
+              const setting = {
+                ...stand,
+                ...course,
+                lent: stand.lent + warmth,
+                record: toldBy(stand.record, now),
+                past,
+              };
+              sprig.physics = grown(now, { ...perch, ...setting, around: host.physics });
+              sprig.sprout = now;
+              sprig.beat = host.beat;
+              sprig.setting = setting;
+            };
+            drafts.push(sprig);
+          }
         }
       }
       const { lead } = sway;
@@ -4042,7 +4057,8 @@ function laid(world: number, plan: Plan): Laid {
   const sprung = [...drafts.entries()].filter(([, draft]) => draft.sprung);
   for (const [at, draft] of [
     ...sprung.filter(([, draft]) => draft.stream === null),
-    ...sprung.filter(([, draft]) => draft.stream !== null),
+    ...sprung.filter(([, draft]) => draft.stream !== null && draft.later !== true),
+    ...sprung.filter(([, draft]) => draft.later === true),
   ]) {
     const called = name(draft.stream ?? sprout);
     names[at] = called;

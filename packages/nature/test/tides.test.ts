@@ -31,6 +31,7 @@ import {
   pathOf,
   pullOf,
   type Rider,
+  shownOf,
   spentOf,
   syncOf,
   type Turner,
@@ -384,34 +385,53 @@ test("a heavy ring gathers a moon that comes back as a lighter ring, time after 
   const rim = { edge, grain: () => 2000, turn: yearOf(edge, mars.mass), wear: 3e8 * YEAR };
   const red = bearerOf(mars, NEVER, 100 * mars.radius);
   const first = { at: 0, mass: 1e-5 * mars.mass, wreck: "tide" as const };
-  const early = cycleOf(red, first, rim, 1e4 * YEAR);
-  assert.deepEqual(early.feeds, [first]);
-  assert.equal(early.moon, null);
-  const soon = cycleOf(red, first, rim, 2 * MYR);
-  assert.ok(soon.moon !== null && soon.feeds.length === 1);
-  assert.ok(Math.abs(soon.moon.mass / first.mass - 0.2) < 1e-9);
-  assert.ok(soon.moon.orbit > edge && soon.moon.orbit < 1.59 * edge, `${soon.moon.orbit / edge}`);
-  assert.ok(soon.moon.turn === 1 && soon.moon.born > 0 && soon.moon.born < 2 * MYR);
-  const later = cycleOf(red, first, rim, 10 * MYR);
-  assert.ok(later.moon !== null && later.moon.orbit < soon.moon.orbit);
-  const late = cycleOf(red, first, rim, 4 * GIGAYEAR);
-  assert.ok(late.feeds.length >= 3 && late.feeds.length <= 6, `${late.feeds.length} rings`);
-  late.feeds.forEach((feed, at) => {
-    assert.ok(at === 0 || feed.at > late.feeds[at - 1].at);
+  const { feeds, moons } = cycleOf(red, first, rim);
+  assert.deepEqual(feeds[0], first);
+  assert.ok(feeds.length >= 3 && feeds.length <= 6, `${feeds.length} rings`);
+  feeds.forEach((feed, at) => {
+    assert.ok(at === 0 || (feed.at > feeds[at - 1].at && feed.at === moons[at - 1].end));
     assert.ok(Math.abs(feed.mass / first.mass - 0.2 ** at) < 1e-9);
     assert.equal(feed.wreck, at === 0 ? "tide" : "return");
   });
-  const second = cycleOf(red, first, rim, 30 * MYR);
-  assert.ok(second.moon !== null && second.moon.turn === 2 && second.feeds.length === 2);
-  assert.ok(second.moon.born > second.feeds[1].at && second.moon.born < 30 * MYR);
+  const [one, two] = moons;
+  assert.ok(one.born > 1e4 * YEAR && one.born < 2 * MYR && one.end > 10 * MYR);
+  assert.ok(one.turn === 1 && Math.abs(one.mass / first.mass - 0.2) < 1e-9);
+  const spotOf = (time: number) => fateOf(red, one.path, time).orbit;
+  assert.ok(spotOf(2 * MYR) > edge && spotOf(2 * MYR) < 1.59 * edge, `${spotOf(2 * MYR) / edge}`);
+  assert.ok(spotOf(10 * MYR) < spotOf(2 * MYR));
+  assert.ok(two.turn === 2 && two.born > one.end && two.born < 30 * MYR && two.end > 30 * MYR);
   const quick: Turner = { ...mars, day: 5 * HOUR };
   assert.ok(syncOf(quick.mass, quick.day) < edge);
-  const kept = cycleOf(bearerOf(quick, NEVER, 100 * mars.radius), first, rim, 4 * GIGAYEAR);
-  assert.ok(kept.feeds.length === 1 && kept.moon !== null && kept.moon.orbit >= edge);
-  const light = cycleOf(red, { ...first, mass: 1e-9 * mars.mass }, rim, 4 * GIGAYEAR);
-  assert.ok(light.feeds.length === 1 && light.moon === null);
-  const tight = cycleOf(bearerOf(mars, NEVER, 1.2 * edge), first, rim, 4 * GIGAYEAR);
-  assert.ok(tight.feeds.length === 1 && tight.moon === null);
+  const kept = cycleOf(bearerOf(quick, NEVER, 100 * mars.radius), first, rim);
+  assert.ok(kept.feeds.length === 1 && kept.moons.length === 1 && kept.moons[0].path.end >= NEVER);
+  const light = cycleOf(red, { ...first, mass: 1e-9 * mars.mass }, rim);
+  assert.ok(light.feeds.length === 1 && light.moons.length === 0);
+  const tight = cycleOf(bearerOf(mars, NEVER, 1.2 * edge), first, rim);
+  assert.ok(tight.feeds.length === 1 && tight.moons.length === 0);
+});
+
+test("of the moons of its rings a planet shows the heaviest, each once", () => {
+  const edge = 3.06 * mars.radius;
+  const rim = { edge, grain: () => 2000, turn: yearOf(edge, mars.mass), wear: 3e8 * YEAR };
+  const red = bearerOf(mars, NEVER, 100 * mars.radius);
+  const [{ path }] = cycleOf(red, { at: 0, mass: 1e-5 * mars.mass, wreck: "tide" }, rim).moons;
+  const moonOf = (mass: number, born: number, end: number) => ({ mass, born, end, turn: 1, path });
+  const shown = shownOf([
+    moonOf(3, 4, 8),
+    moonOf(1, 0, 6),
+    moonOf(2, 1, 9),
+    moonOf(1, 2, 20),
+    moonOf(1, 10, 12),
+  ]);
+  assert.deepEqual(
+    shown.map(({ mass, born, end }) => [mass, born, end]),
+    [
+      [1, 0, 1],
+      [2, 1, 4],
+      [3, 4, 8],
+      [1, 10, 12],
+    ],
+  );
 });
 
 test("a light ring around a quick planet gathers a chain of moons, the far and heavy ones first", () => {

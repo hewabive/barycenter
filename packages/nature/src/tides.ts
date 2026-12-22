@@ -171,6 +171,14 @@ export interface Sprung {
   turn: number;
 }
 
+export interface Cycled {
+  mass: number;
+  born: number;
+  end: number;
+  turn: number;
+  path: Path;
+}
+
 export interface Rim {
   edge: number;
   torn: (mass: number) => number;
@@ -1967,12 +1975,12 @@ export function cycleOf(
   bearer: Bearer,
   first: Feed,
   rim: Gathering,
-  age: number,
   spin: Spin = aloneOf(bearer),
-): { feeds: Feed[]; moon: Sprung | null } {
+): { feeds: Feed[]; moons: Cycled[] } {
   const feeds: Feed[] = [];
+  const moons: Cycled[] = [];
   let { at, mass } = first;
-  for (let turn = 0; turn < TURNS_MOST && at <= age; turn++) {
+  for (let turn = 0; turn < TURNS_MOST; turn++) {
     feeds.push({ at, mass, wreck: turn === 0 ? first.wreck : "return" });
     const fed = stageAt(bearer, at);
     const host = bearer.stages[fed];
@@ -1987,8 +1995,7 @@ export function cycleOf(
     const edge = Math.max(rim.edge, HELD_CLEAR * tearOf(bearer, birth, grain));
     const even = born >= bearer.tied ? NEVER : syncOf(bearer.stages[birth].mass, dayOf(spin, born));
     const orbit = Math.max(even > edge ? Math.min(IN_STEP * edge, SYNC_SHY * even) : edge, edge);
-    const far = reachOf(bearer, birth, { stretch: 0, far: NEVER }, bearer.rest);
-    if (born > age || orbit > far) {
+    if (orbit > reachOf(bearer, birth, { stretch: 0, far: NEVER }, bearer.rest)) {
       break;
     }
     const rider = {
@@ -2004,14 +2011,31 @@ export function cycleOf(
       damping: null,
     };
     const path = pathOf(bearer, rider, spin);
-    if (path.ending !== "fell" || path.end > age) {
-      const now = orbitAt(bearer, path, age);
-      return { feeds, moon: { mass: gathered, orbit: now, born, turn: turn + 1 } };
+    const end = path.ending === null ? NEVER : path.end;
+    moons.push({ mass: gathered, born, end, turn: turn + 1, path });
+    if (path.ending !== "fell") {
+      break;
     }
     at = path.end;
     mass = gathered;
   }
-  return { feeds, moon: null };
+  return { feeds, moons };
+}
+
+export function shownOf(moons: Cycled[]): Cycled[] {
+  const shown: Cycled[] = [];
+  for (const moon of [...moons].sort(
+    (left, right) => left.born - right.born || right.mass - left.mass,
+  )) {
+    const last = shown.at(-1);
+    if (last === undefined || last.end <= moon.born) {
+      shown.push(moon);
+    } else if (moon.mass > last.mass) {
+      shown[shown.length - 1] = { ...last, end: moon.born };
+      shown.push(moon);
+    }
+  }
+  return shown;
 }
 
 export function chains(

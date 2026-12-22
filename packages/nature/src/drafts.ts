@@ -62,6 +62,7 @@ export interface Draft {
   own?: Plane;
   berth?: number;
   edge?: number;
+  later?: boolean;
   left?: number;
   oval?: (time: number) => number;
   trace?: (time: number) => number | null;

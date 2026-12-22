@@ -240,6 +240,36 @@ test("the past of a body that loses water between two reads is the same at eithe
   }
 });
 
+const REGATHERED_READS = [0.07, 0.1, 0.14, 0.2].map((age) => age * GIGAYEAR);
+
+test("a moon a ring gathers is one body from its gathering on, and once lost is lost for good", async (t) => {
+  for (const { seed, body: last, system, moments, label } of examplesOf("ringRegathered")) {
+    await t.test(label, () => {
+      const [from] = moments;
+      const host = system.bodies[last.parent ?? 0].name;
+      const gathered = new Map<string, number>();
+      const lost = new Set<string>();
+      for (const age of [from, ...REGATHERED_READS, last.physics.age, 4 * last.physics.age]) {
+        const { bodies } = sketched(seed, { star: null, age });
+        const at = bodies.find(({ name }) => name === host)?.id;
+        const now = bodies.filter((body) => body.gathered !== null && body.parent === at);
+        for (const { name, gathered: told } of now) {
+          const born = age - (told?.since ?? 0);
+          assert.ok(!lost.has(name), `${name} is back at ${age / GIGAYEAR}`);
+          assert.ok(close(gathered.get(name) ?? born, born), `${name} gathered at ${born}`);
+          gathered.set(name, gathered.get(name) ?? born);
+        }
+        for (const name of gathered.keys()) {
+          if (!now.some((body) => body.name === name)) {
+            lost.add(name);
+          }
+        }
+      }
+      assert.ok(gathered.size > 1 && lost.size > 0, `${gathered.size} moons, ${lost.size} lost`);
+    });
+  }
+});
+
 test("a moon a ring gathered has no past from before it was gathered", () => {
   for (const { seed, name, moments } of examplesOf("ringGathered")) {
     for (const age of moments) {
