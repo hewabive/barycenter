@@ -39,7 +39,7 @@ import {
   shareOf,
   shownLight,
   starSize,
-  turnover,
+  stirringOf,
   upperAirOf,
   type Vector,
   WEIGHTS,
@@ -326,7 +326,7 @@ export function livelyOf(physics: Physics): number {
   if (denseOf(physics)) {
     return 0;
   }
-  const rossby = physics.day / turnover(physics.heat);
+  const rossby = physics.day / stirringOf(physics);
   const share = Math.log(ROSSBY_QUIET / rossby) / Math.log(ROSSBY_QUIET / ROSSBY_SATURATED);
   return Math.max(0, Math.min(1, share));
 }

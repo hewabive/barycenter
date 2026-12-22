@@ -40,7 +40,6 @@ import {
   stocked,
   swayOf,
   swingOf,
-  turnover,
   weightOf,
   wrapped,
 } from "../src/index.ts";
@@ -59,6 +58,7 @@ import {
   starLife,
   starRadius,
   starSpan,
+  turnover,
 } from "../src/physics.ts";
 import { SEEDS, sketched, spent } from "./systems.ts";
 

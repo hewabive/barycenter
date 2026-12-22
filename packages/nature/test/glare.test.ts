@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { activeRossby, glareAt, glareOf, xrayShare } from "../src/glare.ts";
-import { metalTrack } from "../src/metals.ts";
+import { metalTrack, settledIn } from "../src/metals.ts";
 import {
   ASTRONOMICAL_UNIT,
   DAY,
@@ -139,7 +139,7 @@ const DONAHUE: [string, number, number, number, number][] = [
 
 test("the middle star of each span of mass sends the X-rays its day gives, in the unbiased sample of Wright and others (2011)", () => {
   const gaps = DONAHUE.map(([, suns, heat, days, share]) => {
-    const rossby = activeRossby(suns * SUN_MASS, heat, days * DAY);
+    const rossby = activeRossby({ mass: suns * SUN_MASS, heat }, days * DAY);
     return { suns, gap: Math.log10(xrayShare(rossby)) - share };
   });
   for (const [least, most] of [
@@ -174,10 +174,12 @@ test("a red dwarf stirred all through stays fast and saturated until it spins do
 });
 
 test("a star of other metals turns by its own track and brakes as a giant once its own main sequence ends", () => {
-  const plain = sun(4.57).rossby;
+  const age = 4.57 * GIGAYEAR;
   for (const metals of [-0.5, -0.25, 0.25]) {
-    const rossby = glareAt(SUN_MASS, 4.57 * GIGAYEAR, 0.5, null, metals).rossby;
-    assert.ok(within(rossby, plain, 1.25), `a Sun of ${metals} at 4.57 billion years: ${rossby}`);
+    const { rossby } = glareAt(SUN_MASS, age, 0.5, null, metals);
+    const alike = (age * settledIn(SUN_MASS, 0).main) / settledIn(SUN_MASS, metals).main;
+    const plain = glareAt(SUN_MASS, alike, 0.5, null).rossby;
+    assert.ok(within(rossby, plain, 1.1), `a Sun of ${metals} at 4.57 billion years: ${rossby}`);
   }
   for (const [suns, metals] of [
     [1, -0.5],

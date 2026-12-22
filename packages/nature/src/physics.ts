@@ -1,3 +1,4 @@
+import { letGoOf, startOf, walkedDay, walkedShare } from "./braking.ts";
 import { vaporHeat, vaporSent, vaporSlope } from "./iceball.ts";
 import { solidusFall, solidusRise, wrapped } from "./interior.ts";
 import { lifeIn, mainIn, settledIn, stagesIn } from "./metals.ts";
@@ -133,6 +134,7 @@ const HOLE_SPIN = [0.1, 0.88];
 export const DENSE_STAR = [1e7, 1e13];
 const STAR_SIZES = [0.7, 1.3, 3];
 const SUN_AGE = 4.57 * GIGAYEAR;
+const HELD_SHELL = 0.02;
 const SUN_ROSSBY = 2;
 const SPIN_PACE = [0.5, 0.62];
 const SPIN_TURN = 0.67 * GIGAYEAR;
@@ -973,11 +975,13 @@ export function starTurn(
   gains: Gain[] = [],
   ending: Ending = endingOf(born),
   metals = 0,
+  freed = letGoOf(luck),
 ): number {
   if (life.spent <= 0) {
+    const turner = { born, luck, metals, freed };
     return age <= settledIn(born, metals).main
-      ? mainDay(born, age, life, luck, gains, metals)
-      : lateDay(born, age, life, luck, gains, metals);
+      ? mainDay(turner, age, life, gains)
+      : lateDay(turner, age, life, gains);
   }
   if (ending === "hole") {
     const spin = HOLE_SPIN[0] + HOLE_SPIN[1] * luck;
@@ -991,7 +995,34 @@ export function starTurn(
   return DAY * (EMBER_DAY[0] + EMBER_DAY[1] * luck);
 }
 
-function mainDay(
+interface Turner {
+  born: number;
+  luck: number;
+  metals: number;
+  freed: number;
+}
+
+function mainDay(turner: Turner, age: number, life: Outside, gains: Gain[]): number {
+  const { born, luck, metals, freed } = turner;
+  const shortest = (2 * Math.PI) / fastestOf(life.mass, life.radius);
+  const share = walkedShare(born);
+  if (age <= freed && (share > 0 || shellOf(turner, age, life) > HELD_SHELL)) {
+    return Math.max(shortest, (2 * Math.PI) / startOf(luck));
+  }
+  const walked = share > 0 ? walkedDay(born, metals, luck, freed, gains, age) : 0;
+  const fitted = share < 1 ? fittedDay(born, age, life, luck, gains, metals) : 0;
+  return Math.max(shortest, blended(fitted, walked, share));
+}
+
+function shellOf({ born, metals }: Turner, age: number, { radius, glow }: Outside): number {
+  return withinOf({ mass: born, radius, glow, age, metals })?.wrap ?? 1;
+}
+
+function blended(fitted: number, walked: number, share: number): number {
+  return share <= 0 ? fitted : share >= 1 ? walked : fitted * Real.pow(walked / fitted, share);
+}
+
+function fittedDay(
   born: number,
   age: number,
   life: Outside,
@@ -1002,50 +1033,54 @@ function mainDay(
   const { radius: dwarf, heat, dawn } = settledIn(born, metals);
   const taken = gains.filter((gain) => gain.at <= age);
   const aged = brakedFor(born, heat, luck, taken, age, metals);
-  const shortest = (2 * Math.PI) / fastestOf(life.mass, life.radius);
   if (age < dawn) {
     const steady = starDay(born, heat, aged, luck);
-    return Math.max(shortest, (steady * life.radius) / mainIn(born, metals, age).radius);
+    return (steady * life.radius) / mainIn(born, metals, age).radius;
   }
   const now = starHeat(life.glow, life.radius);
   const steady = widened(brakedDay(born, heat, aged, luck), life.radius, dwarf);
   const cooled = now < heat ? brakedDay(born, now, aged, luck) : 0;
-  return Math.max(shortest, freeDay(born, age, life, luck, taken, metals), steady, cooled);
+  return Math.max(freeDay(born, age, life, luck, taken, metals), steady, cooled);
 }
 
-function lateDay(
-  born: number,
-  age: number,
-  life: Outside,
-  luck: number,
-  gains: Gain[],
-  metals: number,
-): number {
+function lateDay(turner: Turner, age: number, life: Outside, gains: Gain[]): number {
+  const { born, luck, metals, freed } = turner;
   const { radius: dwarf, heat, main } = settledIn(born, metals);
   const taken = gains.filter((gain) => gain.at <= age);
-  const steady = widened(brakedDay(born, heat, main, luck), life.radius, dwarf);
+  const share = walkedShare(born);
+  const fitted = share < 1 ? widened(brakedDay(born, heat, main, luck), life.radius, dwarf) : 0;
+  const walked =
+    share > 0
+      ? widened(
+          walkedDay(born, metals, luck, freed, [], main),
+          life.radius,
+          mainIn(born, metals, main).radius,
+        )
+      : 0;
+  const steady = blended(fitted, walked, share);
   const braked = Math.max(SUN_ROSSBY * turnover(starHeat(life.glow, life.radius)), steady);
-  const extra = extraOf(born, life.mass, luck, taken, metals);
+  const extra = extraOf(turner, life.mass, taken);
   const spun = extra > 0 ? spunUp(braked, extra, inertiaOf(born, metals, age, life)) : braked;
   const shortest = (2 * Math.PI) / fastestOf(life.mass, life.radius);
   return Math.max(shortest, freeDay(born, age, life, luck, taken, metals), spun);
 }
 
-function extraOf(born: number, mass: number, luck: number, gains: Gain[], metals: number): number {
+function extraOf(turner: Turner, mass: number, gains: Gain[]): number {
   if (gains.length === 0) {
     return 0;
   }
+  const { born, metals } = turner;
   const { main } = settledIn(born, metals);
   const whole = Math.max(born, mass);
   const early = gains.filter((gain) => gain.at <= main);
   const late = gains.filter((gain) => gain.at > main).sort((left, right) => left.at - right.at);
   const last = { ...mainIn(born, metals, main), mass: whole };
-  const pace = (each: Gain[]) => (2 * Math.PI) / mainDay(born, main, last, luck, each, metals);
+  const pace = (each: Gain[]) => (2 * Math.PI) / mainDay(turner, main, last, each);
   const kept =
     early.length > 0 ? (pace(early) - pace([])) * inertiaOf(born, metals, main, last) : 0;
   return late.reduce((extra, { at, spin }) => {
     const then = { ...lifeIn(born, metals, at), mass: whole };
-    const own = (2 * Math.PI) / lateDay(born, at, then, luck, [], metals);
+    const own = (2 * Math.PI) / lateDay(turner, at, then, []);
     const room = fastestOf(whole, then.radius) - own;
     return Math.min(extra + spin, room * inertiaOf(born, metals, at, then));
   }, kept);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { COUNTED } from "../solar/card.ts";
-import { EARTH_OXYGEN } from "../src/physics.ts";
+import { EARTH_OXYGEN, THICK_AIR } from "../src/physics.ts";
 import { remadeBody, SOLAR_NOW } from "../src/remade.ts";
 import { COAT_OXYGEN, rustedUnder, rustOf } from "../src/rust.ts";
 import { type Named, RUNS } from "../src/solar.ts";
@@ -22,19 +22,26 @@ test("a coat of dust that hides rock takes the oxygen of its iron, 17 to 20 perc
   assert.ok(COAT_OXYGEN > ofOxide(0.17) && COAT_OXYGEN < ofOxide(0.2), `${COAT_OXYGEN}`);
 });
 
-const AIRLESS_TURN =
-  "its air of about 1.6 Pa stands at one step and is gone at the next, as a step takes the whole loss only after one that held air, and its last step holds none: issue #530, air-escape.md";
-const TURNING: Record<string, string> = {
-  "R1 at detail 4": AIRLESS_TURN,
-  "R4 at detail 4": AIRLESS_TURN,
+const AIR_KEPT =
+  "a slow Sun leaves this Mars about 0.7 bar of carbon dioxide, which published work has flow away while the Sun is young, and air that thick lets no hydrogen go: issue #537, air-escape.md";
+const UNRUSTED: Record<string, string> = {
+  "R3 at detail 1": AIR_KEPT,
+  "R3 at detail 2": AIR_KEPT,
+  "R3 at detail 4": AIR_KEPT,
+  "R5 at detail 1": AIR_KEPT,
+  "R5 at detail 2": AIR_KEPT,
+  "R5 at detail 4": AIR_KEPT,
 };
 
 test("Mars is rusted in every run and at every detail", async (t) => {
   for (const run of COUNTED) {
     for (const detail of [1, 2, 4]) {
       const label = `${run} at detail ${detail}`;
-      await t.test(label, { todo: TURNING[label] }, () => {
-        const rust = rustOf(remadeBody(RUNS[run], "Mars", SOLAR_NOW, detail));
+      const mars = remadeBody(RUNS[run], "Mars", SOLAR_NOW, detail);
+      const unrusted = UNRUSTED[label];
+      assert.ok(unrusted === undefined || mars.air > THICK_AIR, `${label}: ${mars.air} Pa`);
+      await t.test(label, { todo: unrusted }, () => {
+        const rust = rustOf(mars);
         assert.ok(rust > 0.99, `${rust}`);
       });
     }

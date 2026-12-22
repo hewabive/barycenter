@@ -291,7 +291,15 @@ test("a young star is wide and cool and settles on the main sequence", () => {
   assert.ok(Math.abs(dim.radius / SUN_RADIUS - 1.19) < 0.05);
   assert.ok(dim.glow > 0.4 * SUN_GLOW && dim.glow < 0.5 * SUN_GLOW);
   assert.equal(classOf(at(1, 2e7)), "orange star");
-  assert.ok(sun.day < at(1, 1e8).day && at(1, 1e8).day < at(1, 4.5e9).day);
+  const [spun, braking, old] = [1.3e7, 1e8, 4.5e9].map((years) => at(1, years).day);
+  assert.ok(
+    spun < sun.day,
+    "a Sun spins up as it shrinks, as Gallet and Bouvier (2015) read NGC 6530 and h Persei",
+  );
+  assert.ok(
+    spun < braking && braking < old,
+    "and its wind brakes it from there, as they read the Pleiades",
+  );
   assert.equal(classOf(at(3, 5e5)), "intermediate-mass T Tauri star");
   assert.equal(classOf(at(3, 1.2e6)), "Herbig star");
   const middle = at(1.9, 2e5);

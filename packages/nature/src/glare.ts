@@ -1,3 +1,4 @@
+import { type Stirred, stirringOf } from "./braking.ts";
 import { lifeIn, mainIn, spanIn } from "./metals.ts";
 import {
   DAY,
@@ -81,8 +82,8 @@ export function stirredTurn(mass: number): number {
   return suns > most ? 0 : DAY * Real.pow(10, base - slope * suns + bend * Real.pow(suns, 2));
 }
 
-export function activeRossby(mass: number, heat: number, day: number): number {
-  return day / Math.max(turnover(heat), stirredTurn(mass));
+export function activeRossby(star: Stirred, day: number): number {
+  return day / Math.max(stirringOf(star), stirredTurn(star.mass));
 }
 
 export function ionizingFrom(xray: number, radius: number): number {
@@ -123,7 +124,7 @@ function burning(life: Pick<Life, "mass" | "radius" | "glow">): boolean {
 }
 
 export function glareOf(
-  life: Pick<Life, "mass" | "radius" | "glow">,
+  life: Pick<Life, "mass" | "radius" | "glow"> & Pick<Stirred, "age" | "metals">,
   day: number,
   least = 0,
   fed = false,
@@ -132,7 +133,8 @@ export function glareOf(
     return QUIET;
   }
   const heat = starHeat(life.glow, life.radius);
-  const rossby = activeRossby(life.mass, heat, day);
+  const { mass, age, metals } = life;
+  const rossby = activeRossby({ mass, heat, age, metals }, day);
   const xray = Math.max(coronaShare(rossby, fed), least) * life.glow;
   const [full, from, fall] = MAGNESIUM;
   const magnesium = full * Math.min(1, Real.pow(rossby / from, -fall)) * life.glow;
@@ -155,9 +157,16 @@ export function glareOf(
   };
 }
 
-function turnOf(born: number, time: number, own: Life, luck: number, metals: number): number {
+export function turnOf(
+  born: number,
+  time: number,
+  own: Life,
+  luck: number,
+  metals: number,
+  freed?: number,
+): number {
   const star = Math.max(born, STAR_LEAST);
-  return starTurn(star, time, own, luck, [], endingOf(star), metals);
+  return starTurn(star, time, own, luck, [], endingOf(star), metals, freed);
 }
 
 export function glareAt(
@@ -173,7 +182,7 @@ export function glareAt(
     return QUIET;
   }
   const day = tied ?? turnOf(born, time, own, luck, metals);
-  return glareOf(own, day, settlingShare(born, time), fed);
+  return glareOf({ ...own, age: time, metals }, day, settlingShare(born, time), fed);
 }
 
 function litOf(born: number, time: number, glow: number, metals: number): number {
@@ -193,7 +202,8 @@ function xrayOf(
     return 0;
   }
   const day = tied ?? turnOf(born, time, own, luck, metals);
-  const rossby = activeRossby(own.mass, starHeat(own.glow, own.radius), day);
+  const heat = starHeat(own.glow, own.radius);
+  const rossby = activeRossby({ mass: own.mass, heat, age: time, metals }, day);
   return Math.max(coronaShare(rossby, fed), settlingShare(born, time)) * own.glow;
 }
 

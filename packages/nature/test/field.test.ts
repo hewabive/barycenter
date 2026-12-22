@@ -257,6 +257,7 @@ interface Turning {
   days: number;
   edge: number;
   share: number;
+  pace: number;
 }
 
 let turning: Turning[] | null = null;
@@ -269,8 +270,16 @@ function turningStars(): Turning[] {
       const { mass, radius, day } = body.physics;
       const fed = starborn(body.physics) ? fallOf(body, bodies) : null;
       const share = (2 * Math.PI) / day / fastestOf(mass, radius);
-      return fed !== null && fed.edge > radius
-        ? [{ suns: mass / SUN_MASS, days: day / DAY, edge: fed.edge / radius, share }]
+      return fed !== null
+        ? [
+            {
+              suns: mass / SUN_MASS,
+              days: day / DAY,
+              edge: fed.edge / radius,
+              share,
+              pace: yearOf(fed.edge, mass) / day,
+            },
+          ]
         : [];
     }),
   );
@@ -296,8 +305,10 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   const { mass, radius, day } = star.physics;
   assert.ok(near((fall.rate * YEAR) / SUN_MASS, 2.2e-7, 0.05), `rate ${fall.rate}`);
   assert.ok(between(fall.edge / radius, 3, 9), `edge ${fall.edge / radius}`);
-  assert.ok(near(day, yearOf(fall.edge, mass), 1e-3), `day ${day / DAY}`);
+  const pace = yearOf(fall.edge, mass) / day;
+  assert.ok(pace < 1 + 1e-4, `its edge goes round in ${pace} of its day`);
   assert.ok(between(day / DAY, 3, 10), `day ${day / DAY}`);
+  assert.equal(young(1, 5e-4, 288)[0].physics.day, day, "a disk holds the first day of its star");
   const landed = ((GRAVITY * mass * fall.rate) / radius) * (1 - radius / fall.edge);
   assert.ok(
     near(fall.light, landed, 1e-9),
@@ -314,35 +325,33 @@ test("the field of a young star stops its disk, and the gas falls in from there"
   assert.ok(count > 30 && between(middle, 3, 10), `${count} stars, ${middle} days`);
 });
 
-test("a star whose disk comes nearer than 1.5 of its radii turns as fast as it holds together, and none faster", () => {
+test("no star that takes in gas turns faster than it holds together, nor holds its disk off beyond the orbit of its day", () => {
   turning ??= turningStars();
-  const held = turning.filter(({ share }) => share > 1 - 1e-3);
-  assert.ok(held.length > 0, "a star held to its limit is among them");
-  for (const { suns, edge, share } of turning) {
-    assert.ok(share < 1 + 1e-3, `${suns} Suns: ${share}`);
-    assert.equal(share > 1 - 1e-3, edge < 1.5, `${suns} Suns: ${share} with its edge at ${edge}`);
+  assert.ok(
+    turning.some(({ pace }) => pace > 1 - 1e-4),
+    "the day of a star ends one disk",
+  );
+  assert.ok(
+    turning.some(({ pace }) => pace < 1 - 1e-3),
+    "the field of a star ends another",
+  );
+  for (const { suns, edge, share, pace } of turning) {
+    assert.ok(share < 1 + 1e-4, `${suns} Suns: ${share}`);
+    assert.ok(
+      pace < 1 + 1e-4,
+      `${suns} Suns: its edge at ${edge} goes round in ${pace} of its day`,
+    );
   }
 });
 
-test("few young stars over a Sun with disks turn in under 2.5 days, as Venuti and others find in NGC 2264", async (t) => {
-  const bins = [
+test("the middle young star over a Sun with a disk turns in over 2.5 days, as Venuti and others find in NGC 2264", () => {
+  for (const [least, most] of [
     [1, 1.4],
     [1.4, 4],
-  ].map(([least, most]) => ({ least, most, ...turningOf(least, most) }));
-  for (const { least, most, count } of bins) {
-    assert.ok(count > 10, `${least} to ${most} Suns: ${count}`);
+  ]) {
+    const { count, middle } = turningOf(least, most);
+    assert.ok(count > 10 && middle > 2.5, `${least} to ${most} Suns: ${count}, ${middle} days`);
   }
-  await t.test(
-    "young stars of 1 to 4 Suns",
-    {
-      todo: "issue #415: at two million years the middle one of 1 to 1.4 Suns turns in 1.8 days and of 1.4 to 2.5 Suns in 1.0, where Venuti and others (2017) find 5 and 3 days",
-    },
-    () => {
-      for (const { least, most, count, middle } of bins) {
-        assert.ok(count > 10 && middle > 2.5, `${least} to ${most} Suns: ${count}, ${middle} days`);
-      }
-    },
-  );
 });
 
 test("both stars of a pair take gas from the disk around them, the lighter more", () => {

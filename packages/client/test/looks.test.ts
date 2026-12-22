@@ -63,6 +63,7 @@ test("a star is as lively as its age and its kind make it", () => {
   assert.ok(sun > 0.1 && sun < 0.16, `the Sun at ${sun}`);
   assert.ok(livelyOf(star(1, 0.3)) > 0.4);
   assert.ok(livelyOf(star(0.2, 0.3)) > 0.95);
+  assert.equal(livelyOf(star(1, 0.005)), 1);
   assert.ok(livelyOf(star(1, 9)) <= sun);
   assert.equal(livelyOf(star(2, 1)), 0);
   const drawn = kindled(SUN_MASS, 4.57 * GIGAYEAR, createRandom(7));

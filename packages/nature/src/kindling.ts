@@ -1,5 +1,5 @@
 import { crossingShare } from "./disks.ts";
-import { DARK, hardOf, ionizingOf, joined, shiningGlare, windOf } from "./glare.ts";
+import { DARK, hardOf, ionizingOf, joined, shiningGlare, turnOf, windOf } from "./glare.ts";
 import { radiusOf } from "./interior.ts";
 import { lifeIn, stagesIn } from "./metals.ts";
 import {
@@ -64,11 +64,17 @@ const SHINES_KEPT = 1024;
 
 export type Lit = Pick<Life, "glow" | "mass" | "radius">;
 
+function turnedAt(star: Star, time: number, own: Life, metals: number, freed?: number): number {
+  const { mass, lock, year } = star.physics;
+  return lock === undefined ? turnOf(mass, time, own, star.luck, metals, freed) : year;
+}
+
 export function shineOf(
   stars: Star[],
   litOf: (star: Star, time: number) => Lit | null = () => null,
   metals = 0,
   fed: (time: number) => boolean = () => false,
+  freedOf: (star: Star) => number | undefined = () => undefined,
 ): (time: number) => Shine {
   const kept = new Map<number, Shine>();
   return (time) => {
@@ -105,8 +111,7 @@ export function shineOf(
       const own = lifeIn(born, metals, time);
       const life = litOf(star, time) ?? own;
       const heat = starHeat(life.glow, life.radius);
-      const { lock, year } = star.physics;
-      const tied = lock === undefined ? null : year;
+      const tied = turnedAt(star, time, own, metals, freedOf(star));
       sum.glow += life.glow;
       sum.mass += life.mass;
       sum.heat = Math.max(sum.heat, heat);
@@ -230,8 +235,7 @@ export function windingOf(
       }
       const own = lifeIn(born, metals, time);
       const { glow, radius } = litOf(star, time) ?? own;
-      const { lock, year } = star.physics;
-      const tied = lock === undefined ? null : year;
+      const tied = turnedAt(star, time, own, metals, Number.POSITIVE_INFINITY);
       const { xray } = shiningGlare(born, time, glow, star.luck, tied, metals, own, true);
       add(born, radius, blownBy(xray, glow, radius, starHeat(glow, radius)));
     }
@@ -244,7 +248,8 @@ export function loneWindingOf(mass: number, metals = 0): Winding {
   return windingFrom((time) => {
     const own = lifeIn(mass, metals, time);
     const { glow, radius } = own;
-    const { xray } = shiningGlare(mass, time, glow, 0.5, null, metals, own, true);
+    const day = turnOf(mass, time, own, 0.5, metals, Number.POSITIVE_INFINITY);
+    const { xray } = shiningGlare(mass, time, glow, 0.5, day, metals, own, true);
     return { ...blownBy(xray, glow, radius, starHeat(glow, radius)), depth: mass / radius };
   });
 }

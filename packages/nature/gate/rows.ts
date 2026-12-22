@@ -192,8 +192,8 @@ const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
 const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
-  ["TOI-1468 b 0.005", { most: 5.9, issue: "#517" }],
-  ["TOI-1468 b 0.02", { most: 18.5, issue: "#517" }],
+  ["TOI-1468 b 0.005", { most: 35.9, issue: "#517" }],
+  ["TOI-1468 b 0.02", { most: 38, issue: "#517" }],
   ["LTT 1445 A b 0.01", { most: 14.5 }],
   ["LTT 1445 A b 0.02", { most: 26.1 }],
   ["LHS 1140 c 0.02", { most: 11.1 }],
@@ -417,15 +417,15 @@ export const GUARDED =
 export const UNREACHED =
   "docs/nature, a guard with no target, past the water published runs reach Venus from";
 const OXYGEN_GUARDS = new Map([
-  [1.74, 22.2],
-  [2, 37.3],
-  [2.5, 65.9],
-  [3, 94.2],
-  [LIKE_EARTH, 115],
-  [3.48, 123],
-  [5, 212],
-  [6.95, 321],
-  [12.2, 375],
+  [1.74, 38.5],
+  [2, 58.8],
+  [2.5, 96],
+  [3, 131],
+  [LIKE_EARTH, 157],
+  [3.48, 166],
+  [5, 260],
+  [6.95, 361],
+  [12.2, 416],
 ]);
 
 function oceansOf(oceans: number, earths: number): number {

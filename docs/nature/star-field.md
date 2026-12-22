@@ -1,6 +1,6 @@
 # Field, wind and flares of a star
 
-The field and the wind of a star, its ultraviolet light and its flares, and what a body keeps of them at each step. The day of a star is in [star-day](star-day.md).
+The field and the wind of a star, its ultraviolet light and its flares, and what a body keeps of them at each step. Its day is in [star-braking](star-braking.md).
 Code: `packages/nature/src/field.ts` (`fieldOf`, `starField`, `dwarfField`, `windAt`, `reachOf`, `shieldOf`), `glare.ts` (`glareOf`, `flaresOf`, `lymanFrom`, `shiningGlare`, `windFrom`, `windOf`, `ionizingOf`, `SUN_IONIZING`, `MAGNESIUM`, `FLARES`).
 Tests: `packages/nature/test/field.test.ts`, `glare.test.ts`.
 

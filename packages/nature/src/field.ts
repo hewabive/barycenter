@@ -1,8 +1,10 @@
+import { stirringOf } from "./braking.ts";
 import { feedOf } from "./disks.ts";
 import { activeRossby, windFrom, xrayShare } from "./glare.ts";
 import { warmthOf } from "./heat.ts";
 import { denseAt, interiorOf, wrapped } from "./interior.ts";
 import { mainIn } from "./metals.ts";
+import { corotationOf } from "./nebula.ts";
 import {
   DENSE_STAR,
   densityOf,
@@ -18,7 +20,6 @@ import {
   SUN_RADIUS,
   starborn,
   starDawn,
-  turnover,
   YEAR,
 } from "./physics.ts";
 import { createRandom } from "./random.ts";
@@ -216,7 +217,7 @@ function starField(physics: Physics): Field | null {
   if (packed > DENSE_STAR[0]) {
     return dwarfField(physics, draws);
   }
-  const swirl = physics.day / turnover(physics.heat);
+  const swirl = physics.day / stirringOf(physics);
   const [full, from, fall] = SHELL;
   const stirred = (full * Math.min(1, Real.pow(swirl / from, -fall))) / DIPOLE_MEAN;
   const young =
@@ -256,7 +257,7 @@ export function windAt(star: Physics, distance: number): number {
   if (!burning(star) || densityOf(star.mass, star.radius) > DENSE_STAR[0]) {
     return 0;
   }
-  const xray = xrayShare(activeRossby(star.mass, star.heat, star.day)) * star.glow;
+  const xray = xrayShare(activeRossby(star, star.day)) * star.glow;
   return (windFrom(xray, star.radius) * WIND_SPEED) / (4 * Math.PI * Real.pow(distance, 2));
 }
 
@@ -321,7 +322,8 @@ export function fallOf(
     Real.pow(rate / fed, -2 / 7) *
     Real.pow(mass / heavy, -1 / 7) *
     Real.pow(radius / wide, 5 / 7);
-  const edge = Math.max(radius, Math.min(radius * stopped, room));
+  const paced = corotationOf(mass, physics.day);
+  const edge = Math.max(radius, Math.min(radius * stopped, room, paced));
   const fallen = 1 - radius / edge;
   const light = ((GRAVITY * mass * rate) / radius) * Math.max(LANDING, fallen);
   const spots = Math.min(

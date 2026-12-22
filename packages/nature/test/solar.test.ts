@@ -17,7 +17,8 @@ const GRAVITY_KM = 6.6743e-20;
 const AU_KM = 149597870.7;
 const PART = 1e-3;
 const CLASSES: SunClass[] = ["slow", "middle", "fast"];
-const AGES = [0.001, 0.01, 0.03, 0.1, 0.15, 0.62, 1, 4.567];
+const MET = 4.567;
+const AGES = [0.001, 0.01, 0.03, 0.1, 0.15, 0.62, 1, MET];
 const APART = [0.1, 0.15, 0.62, 1];
 
 const NAMES: Named[] = [
@@ -195,7 +196,7 @@ test("moons go around the planet they belong to", () => {
   });
 });
 
-test("the slow Sun sends the least hard light and wind at every age and the fast the most, as Tu and others (2015) order them", () => {
+test("the slow Sun sends the least hard light and wind while they are young and the fast the most, and the three meet by the age of the Sun, as those of Tu and others (2015) do", () => {
   for (const age of AGES) {
     const time = age * GIGAYEAR;
     const { glow } = lifeOf(SUN_MASS, time);
@@ -205,7 +206,12 @@ test("the slow Sun sends the least hard light and wind at every age and the fast
     }));
     for (const kind of ["hard", "wind"] as const) {
       const told = `${kind} at ${age} billion years: ${slow[kind]}, ${middle[kind]}, ${fast[kind]}`;
-      assert.ok(slow[kind] <= middle[kind] && middle[kind] <= fast[kind], told);
+      if (age === MET) {
+        const sent = [slow[kind], middle[kind], fast[kind]];
+        assert.ok(Math.max(...sent) < 1.1 * Math.min(...sent), told);
+      } else {
+        assert.ok(slow[kind] <= middle[kind] && middle[kind] <= fast[kind], told);
+      }
       if (APART.includes(age)) {
         assert.ok(slow[kind] < middle[kind] && middle[kind] < fast[kind], told);
       }

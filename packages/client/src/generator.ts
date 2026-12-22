@@ -66,12 +66,12 @@ import {
   solarSurvey,
   starborn,
   starHeat,
+  stirringOf,
   surveySystem,
   swayOf,
   syncOf,
   tidedIn,
   tornAt,
-  turnover,
   type Ultraviolet,
   type Warmth,
   WEIGHTS,
@@ -844,7 +844,7 @@ function factsOf(body: Body): Fact[] {
         ? figure(physics.vigor)
         : density > DENSE_STAR
           ? "none"
-          : `${figure(livelyOf(physics))} · Rossby number ${figure(physics.day / turnover(physics.heat))}`,
+          : `${figure(livelyOf(physics))} · Rossby number ${figure(physics.day / stirringOf(physics))}`,
     ],
   ];
   if (holeOf(physics)) {
