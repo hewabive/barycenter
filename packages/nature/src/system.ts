@@ -118,7 +118,7 @@ import {
   walledOf,
   weightOfKin,
 } from "./moons.ts";
-import { gasDiskOf, type Mate } from "./nebula.ts";
+import { type GasDisk, gasDiskOf, type Mate } from "./nebula.ts";
 import { lobeOf, loneOf, type Pairing, type Phase, pairOf } from "./pairs.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -242,6 +242,12 @@ import {
   sentOf,
   WHOLE,
 } from "./water.ts";
+
+interface Gathered {
+  within: Star[][];
+  laid: Span[];
+  gases: GasDisk[];
+}
 
 export interface Plan {
   star: number | null;
@@ -563,6 +569,10 @@ function laid(world: number, plan: Plan): Laid {
     const here = ASTRONOMICAL_UNIT * reachOf(span.centre.glow);
     return span.inner * ANCHOR_IN <= here && here * ANCHOR_OUT <= span.outer;
   };
+  const roomOf = (mass: number, next: Star) => {
+    const { stretch, orbit } = next.physics;
+    return HOLD_ROOM * holdOf(1 - next.weight / (mass + next.weight), stretch) * orbit;
+  };
   const open = Number.POSITIVE_INFINITY;
   const edge = KIN_EDGE * Math.sqrt(first.mass / SUN_MASS);
   accompany(root, edge, likely(first.mass), turns, kin, false);
@@ -598,6 +608,7 @@ function laid(world: number, plan: Plan): Laid {
     return found;
   };
   const posts = new Map<Star, Post>();
+  const gathered = new Map<Star, Gathered>();
   const grounds = new Map<Zone, Ground>();
   const zoneAt = new Map<Zone, number>();
   const owners = new Map<Zone, Star>();
@@ -2764,6 +2775,30 @@ function laid(world: number, plan: Plan): Laid {
     return { belts, row };
   };
 
+  const gather = (star: Star, hold: number, held: Mate | null): Gathered => {
+    const spin = youngSpins.next();
+    const within = [star, ...star.kin].map((_, level) => [
+      star,
+      ...star.kin.slice(0, level).flatMap(starsOf),
+    ]);
+    const laid = spans(star, hold, held);
+    const gases = laid.map((span, level) => {
+      const glow = glowsOf(within[level], litOf, metals);
+      const lit = { mass: span.centre.mass, glow, ...windingOf(within[level], litOf, metals) };
+      return gasDiskOf(lit, cloud, gassy, spin, span.mate);
+    });
+    for (const { centre, next } of laid) {
+      if (next !== null) {
+        const { orbit, stretch } = next.physics;
+        const mate = { mass: centre.mass, orbit, stretch };
+        gather(next, roomOf(centre.mass, next), mate);
+      }
+    }
+    const made = { within, laid, gases };
+    gathered.set(star, made);
+    return made;
+  };
+
   const emit = (
     star: Star,
     parent: number | null,
@@ -2775,7 +2810,6 @@ function laid(world: number, plan: Plan): Laid {
     apart: number,
   ): number => {
     const id = drafts.length;
-    const spin = youngSpins.next();
     const { tilt, slant } = star;
     const physics = { ...star.physics, light: lent };
     const alone = {
@@ -2815,22 +2849,7 @@ function laid(world: number, plan: Plan): Laid {
     posts.set(star, post);
     const beyond = (from: number) =>
       star.kin.slice(from).reduce((sum, far) => sum + lightAt(far.glow, wideOf(far.physics)), lent);
-    const within = [star, ...star.kin].map((_, level) => [
-      star,
-      ...star.kin.slice(0, level).flatMap(starsOf),
-    ]);
-    const glows = within.map((stars) => glowsOf(stars, litOf, metals));
-    const windings = within.map((stars) => windingOf(stars, litOf, metals));
-    const laid = spans(star, hold, held);
-    const gases = laid.map((span, level) =>
-      gasDiskOf(
-        { mass: span.centre.mass, glow: glows[level], ...windings[level] },
-        cloud,
-        gassy,
-        spin,
-        span.mate,
-      ),
-    );
+    const { within, laid, gases } = gathered.get(star) ?? gather(star, hold, held);
     const centres = within.map((stars, level) =>
       shineOf(stars, litOf, metals, (time) => time < gases[level].end),
     );
@@ -2900,9 +2919,8 @@ function laid(world: number, plan: Plan): Laid {
       post.belts.push(belts);
       post.rows.push(row);
       if (span.next !== null) {
-        const share = span.next.weight / (span.centre.mass + span.next.weight);
         const { stretch, orbit } = span.next.physics;
-        const room = HOLD_ROOM * holdOf(1 - share, stretch) * orbit;
+        const room = roomOf(span.centre.mass, span.next);
         const given = lightAt(span.centre.glow, wideOf(span.next.physics)) + beyond(level + 1);
         const centre = {
           glow: (time: number) => zone.shine(time).glow,
@@ -2926,6 +2944,7 @@ function laid(world: number, plan: Plan): Laid {
     drafts[id].physics = { ...drafts[id].physics, disks: belts };
     return id;
   };
+  gather(root, open, null);
   emit(root, null, open, 0, [], Number.POSITIVE_INFINITY, null, Number.POSITIVE_INFINITY);
   const gainsOf = (draft: Draft, moment: number): Gain[] =>
     draft.sinking === null || (draft.fell === null && (draft.gone || draft.absent))
