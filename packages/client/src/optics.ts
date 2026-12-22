@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  type Color,
   DoubleSide,
   HalfFloatType,
   InstancedBufferAttribute,
@@ -17,7 +18,9 @@ import {
   type WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
+import type { Lent } from "./bodies.ts";
 import { createLens } from "./lens.ts";
+import { lumaOf } from "./looks.ts";
 import {
   BLAZE_ROOM,
   DEVELOP_FRAGMENT,
@@ -237,6 +240,23 @@ export interface Round {
   place: Vector3;
   ball: number;
 }
+
+export function lentBy<Other extends Round>(
+  body: Round,
+  kin: Other[],
+  sent: (other: Other, toward: Vector3) => Color,
+): Lent[] {
+  return kin
+    .map((other) => {
+      const ray = other.place.clone().sub(body.place);
+      const span = Math.min(1, other.ball / ray.length());
+      ray.normalize();
+      return { ray, span, light: sent(other, ray.clone().negate()).multiplyScalar(span ** 2) };
+    })
+    .sort((left, right) => brightOf(right) - brightOf(left));
+}
+
+export const brightOf = ({ light }: Lent): number => lumaOf([light.r, light.g, light.b]);
 
 export function overcast(body: Round, star: Round, { place, ball }: Round): boolean {
   const up = star.place.clone().sub(body.place);

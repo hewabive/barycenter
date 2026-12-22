@@ -339,6 +339,7 @@ const HAZE_EMBER = "vec3(1.0, 0.42, 0.14)";
 
 export const STORM_ROOM = 8;
 export const LAMP_ROOM = 2;
+export const LENT_ROOM = 2;
 export const CAST_ROOM = 4;
 export const PALETTE_ROOM = 9;
 export const LAYER_ROOM = 4;
@@ -387,7 +388,10 @@ varying vec3 vLean;
 
 const EXPOSED = `
 #ifdef MEASURED
+#define LAMPS ${LAMP_ROOM + LENT_ROOM}
 uniform float exposure;
+#else
+#define LAMPS ${LAMP_ROOM}
 #endif`;
 
 const SENT = `
@@ -1217,7 +1221,8 @@ const EDGE_STRAIGHT = 16;
 const CAST = `
 #ifdef MEASURED
 uniform vec4 casters[${CAST_ROOM}];
-uniform vec4 bulbs[${LAMP_ROOM}];
+uniform vec4 bulbs[LAMPS];
+uniform float spans[LAMPS];
 
 float shutBy(float ball, float off) {
   if (off >= 1.0 + ball) {
@@ -1235,6 +1240,16 @@ float shutBy(float ball, float off) {
   float kite = (1.0 + ball - off) * (off + ball - 1.0) * (off + 1.0 - ball) * (off + 1.0 + ball);
   float shut = acos(clamp(near, -1.0, 1.0)) + ball * ball * acos(clamp(far, -1.0, 1.0));
   return clamp((shut - 0.5 * sqrt(max(kite, 0.0))) * ${real(1 / Math.PI)}, 0.0, 1.0);
+}
+
+float fallOf(float high, float span) {
+  if (abs(high) >= span) {
+    return max(high, 0.0);
+  }
+  float level = sqrt(1.0 - span * span);
+  float cut = span * sqrt(1.0 - high * high / (span * span));
+  float turned = acos(clamp(-high * level / (span * sqrt(1.0 - high * high)), -1.0, 1.0));
+  return max(high * turned + (atan(cut, level) - cut * level) / (span * span), 0.0) * ${real(1 / Math.PI)};
 }
 
 float openAt(vec3 spot, int lamp) {
@@ -1462,7 +1477,7 @@ const FLUID_AIR = `
 #endif`;
 
 const SOLID_FALL = `
-    float fall = clamp(dot(normal, suns[lamp]), 0.0, 1.0);
+    float fall = fallOf(dot(normal, suns[lamp]), spans[lamp]);
     if (airless > 0.0) {
       float bright = dot(albedo, vec3(${LUMA.join(", ")}));
       float dull = airless * (1.0 - clamp((bright - ${real(SOIL[0])}) / ${real(SOIL[1] - SOIL[0])}, 0.0, 1.0));
@@ -1473,7 +1488,7 @@ const SOLID_FALL = `
     vec3 straight = straightOf(veil, downward);
     struck = lamp == 0 ? straight * open : struck;
     shone += shines[lamp] * (open * there)
-      * (fall * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high) * straight + skyOf(fog, veil, downward));`;
+      * (fall * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high + spans[lamp]) * straight + skyOf(fog, veil, downward));`;
 
 export function bodyFragment(fluid: boolean): string {
   return `
@@ -1487,8 +1502,8 @@ uniform float thin;
 uniform float dip;
 uniform float girth;
 uniform vec3 aloft;
-uniform vec3 suns[${LAMP_ROOM}];
-uniform vec3 shines[${LAMP_ROOM}];
+uniform vec3 suns[LAMPS];
+uniform vec3 shines[LAMPS];
 uniform float dusk;
 uniform float chart;
 uniform float air;
@@ -1542,11 +1557,14 @@ ${fluid ? FLUID_STANCE : SOLID_STANCE + SOLID_EMBER}
   vec3 veiled = vec3(0.0);
   float midday = 0.0;
 ${fluid ? FLUID_AIR : SOLID_AIR}
-  for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
+  for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
     float high = dot(round, suns[lamp]);
     float open = lamp == 0 ? 1.0 - shaded : 1.0;
 #ifdef MEASURED
+    if (there < 0.5) {
+      continue;
+    }
     open *= openAt(vPlace - modelMatrix[3].xyz, lamp);
     float day = smoothstep(0.0, ${real(DAY_EDGE[1])}, high) * there;
 ${fluid ? FLUID_FALL : SOLID_FALL}
@@ -1713,8 +1731,8 @@ export const SHELL_FRAGMENT = `
 ${EXPOSED}
 uniform mat4 modelMatrix;
 uniform vec3 fog;
-uniform vec3 suns[${LAMP_ROOM}];
-uniform vec3 shines[${LAMP_ROOM}];
+uniform vec3 suns[LAMPS];
+uniform vec3 shines[LAMPS];
 uniform float dusk;
 uniform float squash;
 uniform float chart;
@@ -1769,8 +1787,11 @@ void main() {
   vec3 held = heldIn(fog, veil);
   vec3 grazed = exp(-2.0 * levelAlong(0.0, thin) * veil);
   vec3 thrown = vec3(0.0);
-  for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
+  for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
+    if (there < 0.5) {
+      continue;
+    }
     float high = dot(round, suns[lamp]);
     float along = sunwardOf(high, thin).x;
     vec3 left = vec3(0.0);
@@ -1787,7 +1808,7 @@ void main() {
   gl_FragColor = vec4(mix(thrown, fog * sent * 0.45, chart), sent.g);
 #else
   vec3 lit = vec3(${real(FOG_DUSK)} * dim);
-  for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
+  for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
     lit += shines[lamp] * (${real(FOG_LIGHT)} * there) * lentTo(seen, dot(round, suns[lamp]), thin, dip);
   }
@@ -1827,8 +1848,8 @@ export const FRINGE_FRAGMENT = `
 ${EXPOSED}
 uniform mat4 modelMatrix;
 uniform vec3 haze;
-uniform vec3 suns[${LAMP_ROOM}];
-uniform vec3 shines[${LAMP_ROOM}];
+uniform vec3 suns[LAMPS];
+uniform vec3 shines[LAMPS];
 uniform float dusk;
 uniform float squash;
 uniform float girth;
@@ -1851,15 +1872,18 @@ void main() {
   float path = 2.0 * levelAlong(0.0, fringe.y);
   float here = fringe.z * exp(-max(lofty, ${real(-FRINGE_SUNK)})) / path;
   vec3 held = heldIn(haze, vec3(${real(DECK_DEEP)}));
-  for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
+  for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
+    if (there < 0.5) {
+      continue;
+    }
     float along = sunwardOf(dot(round, suns[lamp]), fringe.y).x;
     lit += shines[lamp] * (openAt(round * girth, lamp) * there) * leftOf(vec3(here * along))
       * againOf(held, path, along, 1.0);
   }
   gl_FragColor = vec4(haze * dim + singleOf(haze) * lit, veil);
 #else
-  for (int lamp = 0; lamp < ${LAMP_ROOM}; lamp++) {
+  for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
     float high = dot(round, suns[lamp]);
     float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * there;
