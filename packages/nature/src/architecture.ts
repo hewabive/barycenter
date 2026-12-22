@@ -744,6 +744,7 @@ export function hillStable(one: Orbiting, two: Orbiting, star: number): boolean 
 
 function rejectionOf(
   draw: InnerDraw,
+  left: Inner[],
   others: Orbiting[],
   star: number,
   edge: number,
@@ -755,13 +756,13 @@ function rejectionOf(
   if (planets.length > 1 && !(deficitOf(planets) <= critical)) {
     return "own";
   }
-  const outermost = planets[planets.length - 1];
+  const outermost = left.at(-1);
   const nearest = others.find(({ orbit }) => orbit > edge);
-  if (nearest !== undefined && !hillStable(outermost, nearest, star)) {
+  if (outermost !== undefined && nearest !== undefined && !hillStable(outermost, nearest, star)) {
     return "nearest";
   }
   const inside = others.filter(({ orbit }) => orbit <= edge);
-  if (inside.some((other) => planets.some((planet) => !hillStable(planet, other, star)))) {
+  if (inside.some((other) => left.some((planet) => !hillStable(planet, other, star)))) {
     return "inside";
   }
   return null;
@@ -773,6 +774,7 @@ export function innerAmongOf(
   world: number,
   zone: number,
   under = Number.POSITIVE_INFINITY,
+  leftOf = (planets: Inner[]) => planets,
 ): Conditioned {
   const seed = innerSeedOf(world, zone);
   const edge = innerEdgeOf(star.mass);
@@ -785,9 +787,10 @@ export function innerAmongOf(
     if (candidate === 0) {
       first = draw.planets.length;
     }
-    const rejection = rejectionOf(draw, sorted, star.mass, edge);
+    const left = leftOf(draw.planets);
+    const rejection = rejectionOf(draw, left, sorted, star.mass, edge);
     if (rejection === null) {
-      return { ...draw, rejected, first, exhausted: false };
+      return { ...draw, planets: left, rejected, first, exhausted: false };
     }
     rejected[rejection]++;
   }

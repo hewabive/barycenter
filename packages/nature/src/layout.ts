@@ -1021,10 +1021,19 @@ function* layerOf(
     others,
     empirical ? "au" : "light",
   ).giants.filter(({ mass }) => mass <= most);
-  const conditioned = innerAmongOf(centre, [...others, ...giants], world, dice.zone, least);
   const window = windowOf(zone.gas, zone.inner, Number.POSITIVE_INFINITY, zone.airy);
-  const wrapped = conditioned.planets.filter(({ mass }) => mass <= most);
-  const inner = empirical ? wrapped : strippedOf(wrapped, placeOf(zone, window), prime);
+  const place = placeOf(zone, window);
+  const { planets: inner } = innerAmongOf(
+    centre,
+    [...others, ...giants],
+    world,
+    dice.zone,
+    least,
+    (drawn) => {
+      const made = drawn.filter(({ mass }) => mass <= most);
+      return empirical ? made : strippedOf(made, place, prime);
+    },
+  );
   const temperate = (
     warm ? temperateOf(centre, [...others, ...giants, ...inner], world, dice.zone).planets : []
   ).filter(({ mass }) => mass <= most);

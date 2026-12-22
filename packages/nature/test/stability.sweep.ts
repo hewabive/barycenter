@@ -12,7 +12,6 @@ import { GROWN_MOST } from "../src/disks.ts";
 import { BROWN_LEAST, jacobiOf, standingsOf, starborn, type Zoned, zonesOf } from "../src/index.ts";
 import { EARTH_MASS, SUN_MASS } from "../src/physics.ts";
 import type { Body } from "../src/types.ts";
-import { todosOn } from "./examples.ts";
 import { surveyed } from "./systems.ts";
 
 const LEAN = [0.96, 2.269];
@@ -31,7 +30,12 @@ const kindOf = (body: Body, host: Body, zones: Zoned[]) => {
   return small && inside ? "inner" : small ? "ladder" : "giant";
 };
 
-const orbitingOf = ({ physics }: Body) => ({ ...physics, lean: 0, node: 0 });
+const laidOf = ({ physics }: Body) => ({
+  ...physics,
+  mass: physics.mass + physics.lost,
+  lean: 0,
+  node: 0,
+});
 
 const outsideBand = (lean: number) => lean < LEAN[0] + 1e-3 || lean > LEAN[1] - 1e-3;
 
@@ -43,13 +47,7 @@ const SWEPT = [
   ...LAID_BY_THE_LAYER,
 ];
 
-const PAST_THE_LIMIT = {
-  "seed 351, Riraa beside Ars":
-    "the inner planets are drawn Hill stable beside their neighbour and lose their gas after it, and a lighter inner planet has a lower limit: issue #565, nature/architecture.md",
-};
-
-test("neighbors keep the room of the rule that laid them and moons stay well inside the hold of their host", async (t) => {
-  const unproven = new Map<string, () => boolean>();
+test("neighbors keep the room of the rule that laid them and moons stay well inside the hold of their host", () => {
   let planets = 0;
   let moons = 0;
   let level = 0;
@@ -96,13 +94,8 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
           const star = host.physics.mass;
           if (pair[0] !== pair[1] && pair.some(drawn)) {
             tested += 1;
-            const beside = `${label} beside ${inner.name}`;
-            const stable = () => hillStable(orbitingOf(inner), orbitingOf(body), star);
-            if (Object.hasOwn(PAST_THE_LIMIT, beside)) {
-              unproven.set(beside, stable);
-            } else {
-              assert.ok(stable(), beside);
-            }
+            const stable = hillStable(laidOf(inner), laidOf(body), star);
+            assert.ok(stable, `${label} beside ${inner.name}`);
           }
           if (pair[0] === "inner" && pair[1] === "inner") {
             spaced += 1;
@@ -139,12 +132,6 @@ test("neighbors keep the room of the rule that laid them and moons stay well ins
   assert.ok(planets > 600 && moons > 600, `${planets} planets, ${moons} moons`);
   assert.ok(tested > 50 && spaced > 50, `${tested} pairs held by Hill, ${spaced} by spacing`);
   assert.ok(level > 0.25 * moons, `${level} of ${moons}`);
-  const todoOn = todosOn([...unproven.keys()], PAST_THE_LIMIT);
-  for (const [beside, stable] of unproven) {
-    await t.test(`${beside} is Hill stable`, { todo: todoOn(beside) }, () => {
-      assert.ok(stable(), beside);
-    });
-  }
 });
 
 test("a moon whose planet shrinks under it keeps out of the band of the moons caught beyond its Laplace radius", () => {

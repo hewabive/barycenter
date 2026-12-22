@@ -353,6 +353,36 @@ test("inner systems beside other bodies are drawn again until one passes, and co
   assert.equal(none.rejected.inside + none.rejected.nearest + none.rejected.own, TRIES.candidates);
 });
 
+test("an inner system is held beside other bodies by what its star has left of it", () => {
+  const star = { mass: SUN_MASS, heat: G2V, glow: SUN_GLOW };
+  const near: Orbiting = {
+    mass: 300 * EARTH_MASS,
+    orbit: 1.2 * ASTRONOMICAL_UNIT,
+    stretch: 0.25,
+    lean: 0,
+    node: 0,
+  };
+  const leftOf = (planets: Inner[]) =>
+    planets.map((planet) => ({ ...planet, mass: 0.6 * planet.mass }));
+  const held = (planets: Inner[]) => {
+    const outermost = planets.at(-1);
+    return outermost === undefined || hillStable(outermost, near, SUN_MASS);
+  };
+  let again = 0;
+  for (let world = 0; world < 400; world++) {
+    const drawn = innerAmongOf(star, [near], world, 0);
+    const left = innerAmongOf(star, [near], world, 0, Number.POSITIVE_INFINITY, leftOf);
+    assert.ok(held(left.planets), `world ${world}`);
+    if (held(leftOf(drawn.planets))) {
+      assert.deepEqual(left.planets, leftOf(drawn.planets));
+    } else {
+      again += 1;
+      assert.ok(left.rejected.nearest > drawn.rejected.nearest, `world ${world}`);
+    }
+  }
+  assert.ok(again > 0);
+});
+
 test("clusters rise round M dwarfs by the fitted law and hold below its least star", () => {
   const [join, power] = DWARF_CLUSTERS;
   assert.equal(clustersOf(SUN_MASS), CLUSTERS);
