@@ -51,7 +51,7 @@ Day of a giant of the same mass and radius by the middle luck, turning as one bo
 | 1.71         | 1      | 0.73                       |                | 8 days                               |
 
 - Four of the 13 have an error near the rate itself; without them the middle of all goes from 2.8 to 3.9 (computed here).
-- By the law of [star-field](../star-field.md) a giant of a Sun turning so has a field of 0.02 G at 5 radii, 0.004 at 10 and none from 18, and one of 1.5 Suns none from 48 (computed here). It is held against no field measured on a giant.
+- By the law of [star-field](../star-field.md) a giant of a Sun turning so has a field of 0.02 G at 5 radii, 0.004 at 10 and none from 18, and one of 1.5 Suns none from 48 (computed here). The law is too weak for giants: 15 of types G and K with a known day have fields along the line of sight 12 times stronger in the middle than it gives at their day and 4900 K, 1.4 to 32 times (Konstantinova-Antova and others 2013, read off their Figure 7; computed here).
 - Their cores turn 5 to 10 times faster than their envelopes, so they hold more than one body at the rate of the envelope, and the gap is larger than it looks.
 - The gap is in the last day on the main sequence. Most clusters show the same: stars of 1.05 to 1.25 Suns turn slower here than there ([star-braking](../star-braking.md)).
 - Braking that ends at three quarters or half the Rossby number of the Sun brings the middle to 2.2 or 2.0, and the Sun to 21.2 or 15.0 days; a core tied to its shell in 30 million years brings it to 2.3 (computed here).
