@@ -240,7 +240,7 @@ test("the sheet says what it was made from and each number with what it is of", 
     ...missedEmpty(false),
     ...trackedEmpty(),
     [missedKey("all", "systems")]: 1500,
-    [missedKey("all", "settle")]: 3,
+    [missedKey("all", "relax")]: 3,
   };
   const lines = sheetOf(head, tally, "empirical", []).split("\n");
   assert.equal(lines[0], head);
@@ -260,7 +260,7 @@ test("the sheet says what it was made from and each number with what it is of", 
       trackedSheet(tally).length +
       missedSheet(tally, false).length,
   );
-  assert.ok(lines.includes("| `settle` | 3 |"));
+  assert.ok(lines.includes("| `relax` | 3 |"));
   const flawed = {
     ...tally,
     ...flawsEmpty(),

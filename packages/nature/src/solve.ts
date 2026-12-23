@@ -6,7 +6,6 @@ export const SOLVERS = [
   "walk-width",
   "crossing",
   "event",
-  "settle",
   "sending",
   "root",
   "relax",

@@ -69,7 +69,7 @@ test("a chain of stored results, each read twice by the next, carries the one so
             (now) => now,
             () => false,
             0,
-            "settle",
+            "relax",
           ).value
         : linked(depth - 1) + linked(depth - 1);
     return store.keep(key, value);
@@ -77,7 +77,7 @@ test("a chain of stored results, each read twice by the next, carries the one so
   const started = performance.now();
   const { made, misses } = missesOf(() => linked(40));
   assert.equal(made, 2 ** 40);
-  assert.deepEqual([...misses], ["settle"]);
+  assert.deepEqual([...misses], ["relax"]);
   assert.ok(performance.now() - started < 1000, `${performance.now() - started} ms`);
 });
 

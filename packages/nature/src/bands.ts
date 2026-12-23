@@ -976,7 +976,7 @@ function settle(given: Spreading, band: number, goal: number): void {
     0,
     Number.POSITIVE_INFINITY,
     INVERSE_CLOSE,
-    "settle",
+    null,
     {
       start: spreadHeats[band],
       known: goal - spreadEnergy[band],
