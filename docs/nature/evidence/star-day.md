@@ -1,7 +1,7 @@
 # Evidence for `../star-day.md`
 
-Read when judging or re-fitting a rule: what was compared and the result. Stars have the metals of the Sun and turn by themselves.
-Tests: `packages/nature/test/stars.test.ts`.
+Read when judging or re-fitting a rule: what was compared and the result. Stars have the metals of the Sun, where no others are told, and turn by themselves.
+Tests: `packages/nature/test/stars.test.ts`, `braking.test.ts`.
 
 ## The limit
 
@@ -73,18 +73,34 @@ Mean speed of the equator in km/s over every luck (computed here), against Zorec
 - Of young stars, with a gravity over 10^4.15 cm/s² at the pole, 49, 49 and 84 in a hundred turn at under half their critical speed at 2 to 4, 4 to 8 and 8 to 15 Suns (computed here, masses drawn as stars are born), where Huang and others (2010, their section 5) find 37, 53 and 84. The first is high as the stars Zorec and Royer measure near 2 Suns are slower than those of Huang and others.
 - Of the same stars, 2.9 in a hundred turn at over nine tenths of it and 0.7 at under a tenth (computed here), where Huang and others find 1.3 and 6.
 
+## Old field stars
+
+Day by the middle luck over the one measured, of the 21 stars of van Saders and others (2016, their Extended Data Table 1), at their metals and at the two masses and ages they give, by AMP and by BASTA (computed here). Five of the 41 readings lie past the end of the main sequence here and are read at that end.
+
+| Suns        | Share of the main sequence | Readings | Middle | Least and most | Within 1.5 |
+| ----------- | -------------------------- | -------- | ------ | -------------- | ---------- |
+| 0.84 to 1.1 | to 0.7                     | 9        | 1.21   | 0.78 and 1.35  | 9          |
+| 0.84 to 1.1 | past 0.7                   | 11       | 1.13   | 0.67 and 1.36  | 11         |
+| 1.1 to 1.27 | to 0.7                     | 9        | 0.78   | 0.42 and 1.50  | 7          |
+| 1.1 to 1.27 | past 0.7                   | 12       | 1.52   | 0.92 and 2.28  | 6          |
+
+- A star is braked while its Rossby number is under that of the Sun. One of 1.15 Suns comes to that number at 0.56 of its main sequence and stays within 0.4 percent of it for 0.28 more, as it cools and is braked again. Those of 1.2 and 1.25 Suns do not come to it before 0.89, as their convection takes 1.8 and 2.2 times longer to turn over at 0.85 of the main sequence than at half (computed here).
+
 ## Giants
 
-Day of a giant of the same mass and radius by the middle luck, turning as one body with what it had at the end of its main sequence (computed here), over the day of the envelope of 13 giants of 5.1 to 6.3 radii, read from their oscillations (Triana and others 2017, their Tables 1 and 2).
+Day of a giant of the same mass and radius by the middle luck, turning as one body with what it had at the end of its main sequence (computed here), over the day of the envelope of 13 giants of 5.1 to 6.3 radii, read from their oscillations (Triana and others 2017, their Tables 1 and 2). They are told here and hold no rule.
 
-| Suns         | Giants | Ours over measured, middle | Least and most | Ours at the end of the main sequence |
-| ------------ | ------ | -------------------------- | -------------- | ------------------------------------ |
-| 1.11 to 1.21 | 7      | 5.4                        | 1.3 and 8.0    | 28 to 34 days                        |
-| 1.33 to 1.44 | 5      | 2.1                        | 1.6 and 3.9    | 15 to 18 days                        |
-| 1.71         | 1      | 0.73                       |                | 8 days                               |
+| Masses       | Metals       | Middle of 13 | Of the 7 lightest | Least and most | Root mean gap |
+| ------------ | ------------ | ------------ | ----------------- | -------------- | ------------- |
+| their models | the Sun      | 2.8          | 5.3               | 0.73 and 7.9   | 3.4 times     |
+| their models | their models | 2.4          | 2.5               | 0.27 and 10.6  | 3.2 times     |
+| observed     | the Sun      | 2.1          | 2.1               | 0.52 and 7.9   | 2.6 times     |
+| observed     | their models | 1.3          | 1.4               | 0.24 and 10.6  | 2.6 times     |
 
-- Four of the 13 have an error near the rate itself; without them the middle of all goes from 2.8 to 3.9 (computed here).
+- They give each giant two masses, that of their best model and an observed one, known to 0.16 to 0.23 Suns. For the one where they part most these are 1.11 and 1.48. With the observed one the radius is scaled here to keep the mean density. The metals are those their models start with, as they measure none.
+- No choice brings the 13 within a factor of 2.6 of ours, so they cannot tell a rule that is within 1.5 from one that is not.
+- By the models' masses the seven lightest must end their main sequence turning in 4.0 to 22 days, 6.4 in the middle (computed here). Five field stars of 1.13 to 1.23 Suns near that end or past it turn in 16 to 51 (van Saders and others 2016, by AMP), so no one rule gives both.
+- Four of the 13 have an error near the rate itself; without them the middle goes from 2.8 to 3.9 (computed here, as all below, by the models' masses and the metals of the Sun).
 - By the law of [star-field](../star-field.md) a giant of a Sun turning so has a field of 0.02 G at 5 radii, 0.004 at 10 and none from 18, and one of 1.5 Suns none from 48 (computed here). The law is too weak for giants: 15 of types G and K with a known day have fields along the line of sight 12 times stronger in the middle than it gives at their day and 4900 K, 1.4 to 32 times (Konstantinova-Antova and others 2013, read off their Figure 7; computed here).
 - Their cores turn 5 to 10 times faster than their envelopes, so they hold more than one body at the rate of the envelope, and the gap is larger than it looks.
-- The gap is in the last day on the main sequence. Most clusters show the same: stars of 1.05 to 1.25 Suns turn slower here than there ([star-braking](../star-braking.md)).
 - Braking that ends at three quarters or half the Rossby number of the Sun brings the middle to 2.2 or 2.0, and the Sun to 21.2 or 15.0 days; a core tied to its shell in 30 million years brings it to 2.3 (computed here).

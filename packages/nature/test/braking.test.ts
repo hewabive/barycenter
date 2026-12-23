@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CORED, letGoOf, startOf, stirringOf, WALKED } from "../src/braking.ts";
+import { lifeIn, settledIn } from "../src/metals.ts";
 import {
   DAY,
   fastestOf,
   type Gain,
+  GIGAYEAR,
   lifeOf,
   SUN_MASS,
   starHeat,
@@ -317,6 +319,75 @@ test("slow, middle and fast stars turn as the clusters of each age do, but for t
         [],
       ),
   );
+});
+
+type Seismic = [suns: number, billions: number];
+
+const FIELD_STARS: [
+  name: string,
+  amp: Seismic,
+  basta: Seismic | null,
+  metals: number,
+  days: number,
+][] = [
+  ["16 Cyg A", [1.1, 7.07], [1.04, 6.95], 0.09, 23.8],
+  ["16 Cyg B", [1.06, 6.82], [0.998, 7.02], 0.05, 23.2],
+  ["KIC 3427720", [1.13, 2.23], [1.12, 2.22], -0.03, 13.9],
+  ["KIC 3656476", [1.17, 8.13], [1.07, 7.68], 0.25, 31.7],
+  ["KIC 5184732", [1.27, 4.17], [1.18, 4.05], 0.38, 19.8],
+  ["KIC 6116048", [1.01, 6.23], [1.06, 5.54], -0.24, 17.3],
+  ["KIC 6196457", [1.23, 5.51], [1.21, 5.52], 0.17, 16.4],
+  ["KIC 6521045", [1.04, 6.24], [1.11, 6.5], 0.02, 25.3],
+  ["KIC 7680114", [1.13, 7.19], null, 0.11, 26.3],
+  ["KIC 7871531", [0.84, 9.15], [0.84, 10.1], -0.24, 33.7],
+  ["KIC 8006161", [1.04, 5.04], [0.948, 5.08], 0.34, 29.8],
+  ["KIC 8349582", [1.19, 7.93], [1.07, 8.03], 0.3, 51],
+  ["KIC 9098294", [1, 7.28], [1.01, 6.93], -0.13, 19.8],
+  ["KIC 9139151", [1.14, 1.71], [1.16, 1.79], 0.11, 11],
+  ["KIC 9955598", [0.96, 6.43], [0.89, 6.98], 0.08, 34.7],
+  ["KIC 10454113", [1.19, 2.03], [1.15, 2.86], -0.06, 14.6],
+  ["KIC 10586004", [1.16, 6.35], [1.18, 6.43], 0.29, 29.8],
+  ["KIC 10644253", [1.13, 1.07], [1.16, 1.2], 0.12, 10.91],
+  ["KIC 10963065", [1.07, 4.36], [1.09, 4.18], -0.2, 12.4],
+  ["KIC 11244118", [1.1, 6.43], [1.13, 6.9], 0.35, 23.2],
+  ["KIC 11401755", [1.03, 5.85], [1.06, 7.1], -0.2, 17.2],
+];
+
+const FIELD_TODO: Record<string, string> = {
+  "KIC 5184732 by AMP": "it turns 1.52 times too slowly: issue #550",
+  "KIC 5184732 by BASTA": "it turns a hair over 1.5 times too slowly: issue #550",
+  "KIC 6196457 by AMP": "it turns 2.3 times too slowly: issue #550",
+  "KIC 6196457 by BASTA": "it turns 2.0 times too slowly: issue #550",
+  "KIC 7680114 by AMP": "it turns 1.53 times too slowly: issue #550",
+  "KIC 10454113 by AMP":
+    "it turns 2.4 times too fast at 2.0 billion years, and 1.4 by the mass and age of BASTA: issue #550",
+  "KIC 11244118 by AMP": "it turns 1.52 times too slowly: issue #550",
+  "KIC 11244118 by BASTA": "it turns 1.6 times too slowly: issue #550",
+};
+
+test("the 21 old field stars of van Saders and others (2016) turn as measured, but for the misses named", async (t) => {
+  const gaps = FIELD_STARS.flatMap(([name, amp, basta, metals, days]) =>
+    [amp, basta].flatMap((read, index) => {
+      if (read === null) {
+        return [];
+      }
+      const born = read[0] * SUN_MASS;
+      const age = Math.min(read[1] * GIGAYEAR, settledIn(born, metals).main);
+      const life = lifeIn(born, metals, age);
+      const own = starTurn(born, age, life, MIDDLE, [], undefined, metals) / DAY;
+      return [{ label: `${name} by ${["AMP", "BASTA"][index]}`, gap: Math.log(own / days) }];
+    }),
+  );
+  assert.equal(gaps.length, 41);
+  const wide = rootMean(gaps.map(({ gap }) => gap));
+  assert.ok(wide < Math.log(1.5), `${Math.exp(wide)} times`);
+  assert.deepEqual(missesOf(gaps, 1.5), Object.keys(FIELD_TODO));
+  for (const [label, todo] of Object.entries(FIELD_TODO)) {
+    await t.test(label, { todo }, () => {
+      const { gap } = gaps.find((one) => one.label === label) ?? { gap: Number.NaN };
+      assert.ok(Math.abs(gap) <= Math.log(1.5), `${Math.exp(gap)} of its day`);
+    });
+  }
 });
 
 test("a Sun of any start turns as the Sun does at its age", () => {
