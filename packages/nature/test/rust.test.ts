@@ -27,7 +27,7 @@ const BARED = {
   why: "light takes the gas its rock gives after that light has sunk under the start of the flow, in the same step, so this Mars ends bare: issue #548, air-escape.md",
 };
 const GRAY = new Map([
-  ["R1 at detail 2", BARED],
+  ["R1 at detail 1", BARED],
   ["R6 at detail 1", BARED],
 ]);
 

@@ -22,11 +22,12 @@ import {
   organicHeated,
   partitionOf,
   sinksOf,
+  surfaceWithin,
   type Weathered,
   weatheredOf,
 } from "../src/carbon.ts";
 import { BANDS } from "../src/grid.ts";
-import { sketchSystem } from "../src/index.ts";
+import { classOf, sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
 import { settlingOf } from "../src/limestone.ts";
 import {
@@ -530,6 +531,52 @@ test("a body of half and of twice the Earth's surface, as warm, as wet and with 
     for (const [flux, value] of Object.entries(tradeOf(size))) {
       assert.ok(near(value, size * earth[flux]), `${flux} at ${size}: ${value / earth[flux]}`);
     }
+  }
+});
+
+test("the carbon escape reads through a step is that of many short steps, whatever rock gives and weathering takes", () => {
+  const steps = 2000;
+  for (const [stood, given, pace, most] of [
+    [0.01, 1, 50, 1.25],
+    [0.01, 1, 5, 1.25],
+    [0.01, 1, 0.5, 1.25],
+    [0.01, 1, 0, 1.01],
+    [1, 0, 0.5, 1.25],
+    [1, 0, 50, 2],
+  ]) {
+    const end = balancedOf(stood, given, 1, (amount) => pace * amount);
+    let through = 0;
+    let surface = stood;
+    let mean = 0;
+    for (let step = 0; step < steps; step++) {
+      const passed = (step + 0.5) / steps;
+      through += surfaceWithin({ stood, end, pace }, passed) / steps;
+      surface = balancedOf(surface, given / steps, 1 / steps, (amount) => pace * amount);
+      mean += surface / steps;
+    }
+    const said = `${through} against ${mean} with ${given} on ${stood} at pace ${pace}`;
+    assert.ok(Math.max(through / mean, mean / through) <= most, said);
+  }
+});
+
+test("a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4: its class, its life and its oxygen", () => {
+  const told = [1, 2, 4].map((detail) => {
+    const body = probeOf({
+      suns: 0.0898,
+      age: 7.6 * GIGAYEAR,
+      light: 0.373,
+      earths: 1.039,
+      water: 5e-3,
+      tied: true,
+      seed: 11,
+      detail,
+    });
+    const oxygen = body.air * body.gases[GASES.indexOf("oxygen")];
+    return { kind: classOf(body), living: (body.biota?.since ?? null) !== null, oxygen };
+  });
+  const said = told.map(({ kind, oxygen }) => `${kind} ${oxygen} Pa`).join(", ");
+  for (const { kind, living, oxygen } of told) {
+    assert.ok(living && kind === told[0].kind && oxygen < 100, said);
   }
 });
 

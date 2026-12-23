@@ -638,6 +638,68 @@ test("carbon drawn down through a step meets the light alike in one step and in 
   }
 });
 
+test("carbon that comes through a step is met by the light as in many short steps, whether light takes it all or not", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const gift = 1e4;
+  const steps = 400;
+  const through = (power: number, share: number, stood: number, came: number) => {
+    const fleeing = {
+      aloftOf: (now: number[]) => now,
+      lostAt: (cooled: number) => share * power * (1 - 0.8 * cooled),
+      dragged: stocked({}),
+      recombined: stocked({}),
+      pull: 9.8,
+    };
+    const total = stood + came;
+    const air = stocked({ nitrogen: 2, "carbon dioxide": total });
+    const leftAt = (passed: number) => stood + came * passed;
+    const given = { total, aloftOf: (amount: number) => amount, leftAt };
+    return total * (1 - fledApart(air, fleeing, given)[carbon]);
+  };
+  for (const power of [1e2, 1e4, 1e6, 1e8]) {
+    const once = through(power, 1, 0, gift);
+    let left = 0;
+    for (let step = 0; step < steps; step++) {
+      left = through(power, 1 / steps, left, gift / steps);
+    }
+    assert.ok(Math.abs(once - left) < 0.02 * gift, `${power}: ${once} at once, ${left} in steps`);
+    assert.ok(power < 1e8 || once < 1e-4 * gift, `${once} left under light that takes all`);
+  }
+});
+
+test("a step in which light takes all the gas aloft early on loses what comes over the rest of it too, as many short steps do", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const gift = 1e4;
+  const steps = 400;
+  const comeBy = (passed: number) =>
+    2 * gift * (Math.min(passed, 0.25) + Math.max(0, passed - 0.75));
+  const through = (power: number, from: number, to: number, stood: number) => {
+    const fleeing = {
+      aloftOf: (now: number[]) => now,
+      lostAt: () => (to - from) * power,
+      dragged: stocked({}),
+      recombined: stocked({}),
+      pull: 9.8,
+    };
+    const leftAt = (passed: number) => stood + comeBy(from + (to - from) * passed) - comeBy(from);
+    const total = leftAt(1);
+    if (!(total > 0)) {
+      return 0;
+    }
+    const given = { total, aloftOf: (amount: number) => amount, leftAt };
+    return total * (1 - fledApart(stocked({ "carbon dioxide": total }), fleeing, given)[carbon]);
+  };
+  for (const power of [2e6, 1e8]) {
+    const once = through(power, 0, 1, 0);
+    let left = 0;
+    for (let step = 0; step < steps; step++) {
+      left = through(power, step / steps, (step + 1) / steps, left);
+    }
+    assert.ok(Math.abs(once - left) < 0.02 * gift, `${power}: ${once} at once, ${left} in steps`);
+    assert.ok(once < 0.1 * gift, `${power}: ${once} of ${gift} left`);
+  }
+});
+
 test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
   for (const { body, label: name } of examplesOf("nitrogenSea")) {
     const { bands } = body.physics;

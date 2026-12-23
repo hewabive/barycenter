@@ -44,8 +44,8 @@ import {
   type Sinks,
   shiftedFlows,
   sinksOf,
-  stillToGo,
   storedOf,
+  surfaceWithin,
   sweptCarbon,
   type Wash,
   type Weathered,
@@ -1386,6 +1386,7 @@ export function shaped(
       return buryingAt === null ? inorganic : inorganic + layingOf(amount);
     };
     const top = holding ? books.hoard.surface + given : 0;
+    const stood = holding ? books.hoard.surface + books.hoard.methane + carried.sudden : 0;
     const wetted = !closed && wettable;
     const drawing = carried.span > 0 && (wetted || buryingAt !== null);
     let leaving = STAYING;
@@ -1397,10 +1398,10 @@ export function shaped(
       leaving = fleeing(pressed(aloft), {
         total: pressed(free(top)),
         aloftOf: (total) => pressed(aloftOf(total / pressed(1), partition)),
-        ...(drawn > 0
+        ...(stood !== end
           ? {
               leftAt: (passed: number) =>
-                pressed(free(end + (top - end) * stillToGo(pace, passed))),
+                pressed(free(surfaceWithin({ stood, end, pace }, passed))),
             }
           : {}),
       });

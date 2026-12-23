@@ -3,7 +3,7 @@
 Owns: the heavy air of a solid body formed inside the frost line, all of it but water, hydrogen and helium, lost as the hard light of its stars heats the top of it, their wind wears it and their ionizing light makes atoms hot; how that light is shared with the hydrogen.
 Not here: gas a wind of its own takes at once `grip.md` G9; hydrogen and what it drags `water-loss.md` W3, W4; the leak past the cold trap `moist-leak.md`; hard light and wind of a star `star-field.md`; oxygen taken by rock `oxygen.md`, `sinks.md`; nitrogen and carbon given off `nitrogen.md`, `carbon.md`; what lies on the ground `frost.md`; bodies from beyond the frost line `gases.md` G10.
 Comparisons, E1 to E7: `evidence/air-escape.md`; of the share of light `evidence/air-escape-share.md`. Counts: `../generated/census.md`, `dioxide-0.1`, `thin`, `barren`.
-Code: `packages/nature/src/physics.ts` (`fledBetween`, `shoreOf`, `cooledOf`, `fledApart`, `wornBetween`, `recombinedBetween`), `glare.ts` (`windOf`, `ionizingOf`), `water.ts` (`spareOf`), `shaped.ts` (`fleeOf`).
+Code: `packages/nature/src/physics.ts` (`cooledOf` and what the rules name), `glare.ts` (`windOf`, `ionizingOf`), `water.ts`, `shaped.ts`.
 Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`; gate `measured`, `solar`, `venus` (`rows.ts`).
 
 ## Rules
@@ -28,8 +28,8 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 - The loss is taken from each heavy gas by its share of their mass in the air, as the coldest band of the step before holds them, the carbon dioxide from the carbon of the surface (`carbon.md` C9). What lies on the ground stays.
 - Of what A1, A5 and A6 take, thin air loses 1 − e^(−σN), the part of the hard light it takes in: N is its heavy molecules over a square metre and σ 3·10^-21 m² (`LIGHT_TAKEN`), that of carbon dioxide at 50 nm (Cravens and others 2017, equation 12, rough by their words), for other gases and the wind chosen for play. On Mars it is half under 6·10^-5 Pa (E7).
-- Within a step the heavy gases leave together, by A1 and dragged by steam (`water-loss.md` W4), in parts of at most a tenth (`FLED_AIR_PART`) of the heavy air, with the carbon dioxide that sea and ice hold, and a fifth (`FLED_GAS_PART`) of each gas over a thousandth of that (chosen: numerical settings).
-- Before each part the mix over the cold trap, its cooling (A2) and the carbon in sea and ice (`carbon.md` C8) are read again; carbon that weathers goes over the parts (C9), what rock gives (`gases.md` G5) is there from the start. The light and what the steam drags are spent once over all parts.
+- Within a step the heavy gases leave together, by A1 and dragged by steam (`water-loss.md` W4), in parts of at most a tenth (`FLED_AIR_PART`) of the heavy air, with the carbon dioxide that sea and ice hold, and a fifth (`FLED_GAS_PART`) of each gas over a thousandth of that (chosen: numerical settings), but for carbon more of which comes in a part than stands.
+- Before each part the mix over the cold trap, its cooling (A2) and the carbon in sea and ice (`carbon.md` C8) are read again; carbon comes and weathers over the parts (C9), read at a part's end where it rises, a tenth at most; other gas of rock (`gases.md` G5) is there at once. The light and what the steam drags are spent once over all parts.
 
 ### A4 The light of a step is spent once, on hydrogen first (`spareOf`)
 
@@ -38,7 +38,7 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 
 ### A5 The wind of a star wears the air (`wornBetween`)
 
-- Over the span of A1 a body loses as much as the wind of its stars it meets, πR²/(4πd²) of the mass they lose (Zahnle and Catling 2017, equation 42; the wind of `star-field.md`), times the escape speed of Mars over its own to the fourth power (`WORN_ESCAPE`, 5.03 km/s; `SHORE_POWER`), at most 1 (chosen for play: Zahnle and Catling take Mars at the bound, say the loss hangs on the escape speed and that their lines of A2 stand for wind as well).
+- Over the span of A1 a body loses as much as the wind of its stars it meets, πR²/(4πd²) of the mass they lose (Zahnle and Catling 2017, equation 42; the wind of `star-field.md`), times the escape speed of Mars over its own to the fourth power (`WORN_ESCAPE`, 5.03 km/s; `SHORE_POWER`), at most 1 (chosen for play: Zahnle and Catling take Mars at the bound, say the loss hangs on the escape speed and their lines of A2 stand for wind too).
 - It stands for ions picked up and atoms knocked out, and spends no light (A4).
 - Their own rates, 300 g/s met by Mars and 4000 by Venus, are 4 times their equation, which the rule keeps: Mars meets 72 g/s now and Venus 1020, of which Venus loses 0.056 of what Mars does, by their rates 0.07 (computed here; a check against Venus).
 - Fields play no part, and no planet holds the wind off its moon (chosen for play).
@@ -58,14 +58,14 @@ Tests: `packages/nature/test/world.test.ts`, `outflow.test.ts`, `stores.test.ts`
 - The same: Mars 1 to 600 mbar since 3.8 billion years, as published for ions and sputtering since about 4 (E6).
 - There "light makes atoms hot": Mars loses 1.9 to 9.6·10^25 oxygen atoms a second now, the span of Lillis and others (2017), and by its carbon 3.2 to 36 mbar of carbon dioxide since 3.8 billion years, that of Hu and others (2015) for growth to the first to third power of the light (E7). Venus and the Earth lose none.
 - `outflow.test.ts` "the hard light of a step": what leaves never exceeds what the light could lift. "steam rains out once": the three worlds of the pick `rainedIce`, whose light over their past comes at least 0.9 (`OWN_LIGHT`; chosen for play) from their own star, rain out once as ice and stay frozen at detail 1; the other bodies of its list are todos of issue #437.
-- `stores.test.ts` "hard light takes": what lies on the ground stays. "heavy air too thin": the part of A3 within a thousandth. "heavy air lost in one step": one step and its halves lose the same air to 2 percent, thin or over seas holding 0.8 to 52 times its carbon dioxide; "carbon drawn down": to 5 (chosen: numerical settings).
-- Gate `measured`: 13 planets at six waters, as their own is unknown, 10 under the air their work rules out but three rows of LTT 1445 A b (E2).
+- `stores.test.ts` "hard light takes": what lies on the ground stays. "heavy air too thin": the part of A3 within a thousandth. "heavy air lost in one step": one step and its halves lose the same air to 2 percent, thin or over seas holding 0.8 to 52 times its carbon dioxide; "carbon drawn down": to 5; "carbon that comes", "light takes all": to 2 (all chosen).
+- Gate `measured`: 13 planets at six waters, as their own is unknown, 10 under the air their work rules out, but for LTT 1445 A b at three (E2).
 - Gate `solar`: Mercury and the Moon airless (`grip.md`), measured at 0.0001 of their mass in water and chosen at 0.01, beyond any published; Mars 181.8 to 222.2 K (`greenhouse.md`). `venus` "free 3.36 oceans": 44.4 to 178 bar of carbon dioxide, a partial pressure (`evidence/carbon.md` E9).
 - TRAPPIST-1 f, LHS 1478 b, GJ 357 b, LHS 1140 b (E3), the air of bodies like Mars (E4): none.
 
 ## Known wrong
 
-- What rock gives in a step stands in the air from its start, though thin air may flee as it comes: 0.58 Earths of 1.0 billion years at 1226 W/m² keep 320 to 399 Pa at details 1 to 8, 180 at 64.
+- Carbon that weathers far faster than a step, none coming, is read up to twice as thick as it stands.
 - By light no air leaves under the start, in times the hard light of now (E1): an Earth of nitrogen keeps all at 60, where Nakayama and others (2022) take 0.3 bar in a billion years.
 - Past it a Mars loses 2.4 times less than Tian and others (2009) draw at 14.7 to 33, as one share (`XUV_SHARE`) lifts every air; theirs stops at 13, A1 at 10.
 - Ten Earths of carbon dioxide lose air from 2370 on and 5.9 from 1800, where Tian (2009) has 513 and 156.

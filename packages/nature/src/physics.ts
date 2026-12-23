@@ -2391,8 +2391,13 @@ function steadyPart(
 ): number {
   const here = leftAt(passed);
   const fallen = Math.max(FLED_GAS_PART * here, FLED_GAS_LEAST * body);
+  const risen = FLED_AIR_PART * leftAt(1);
+  const steadyOver = (part: number) => {
+    const change = leftAt(passed + part) - here;
+    return change > 0 ? change <= risen : -change <= fallen;
+  };
   let part = most;
-  while (part > FLED_REST_LEAST && here - leftAt(passed + part) > fallen) {
+  while (part > FLED_REST_LEAST && !steadyOver(part)) {
     part /= 2;
   }
   return part;
@@ -2407,18 +2412,26 @@ export function fledApart(
   const gone = stock.map(() => 0);
   const whole = heavyOf(stock);
   const leftAt = dissolved?.leftAt;
+  const rising = leftAt !== undefined && leftAt(1) > leftAt(0);
   let carbon = dissolved?.total ?? null;
   let rest = 1;
   let steady = 1;
+  let fresh = false;
   for (let turn = 0; turn < FLED_PARTS_MOST && rest > FLED_REST_LEAST; turn++) {
     if (dissolved !== null && leftAt !== undefined) {
       steady = steadyPart(leftAt, 1 - rest, Math.min(rest, 2 * steady), heavyOf(now));
-      carbon = Math.max(0, leftAt(1 - rest + steady / 2) - gone[CARBON]);
+      const read = 1 - rest + (rising ? steady : steady / 2);
+      carbon = Math.max(0, leftAt(read) - gone[CARBON]);
+      fresh = rising && carbon > 2 * (leftAt(1 - rest) - gone[CARBON]);
       now[CARBON] = dissolved.aloftOf(carbon);
     }
     const body = heavyOf(now);
     if (!(body > 0)) {
-      break;
+      if (leftAt === undefined) {
+        break;
+      }
+      rest -= steady;
+      continue;
     }
     const aloft = aloftOf(now);
     const heavy = heavyOf(aloft);
@@ -2442,7 +2455,8 @@ export function fledApart(
     }
     const held = carbon === null ? 0 : Math.max(0, carbon - now[CARBON]);
     const kept = body + held;
-    const small = kept < FLED_TRACE * whole ? 1 : partOf(now, want, carbon, kept);
+    const cutting = fresh ? want.map((amount, index) => (index === CARBON ? 0 : amount)) : want;
+    const small = kept < FLED_TRACE * whole ? 1 : partOf(now, cutting, carbon, kept);
     const part = leftAt === undefined ? small : Math.min(small, steady / rest);
     for (let index = 0; index < GAS_COUNT; index++) {
       if (!(want[index] > 0)) {

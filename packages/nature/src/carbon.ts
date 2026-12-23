@@ -45,6 +45,7 @@ export interface Carried {
   crust: number;
   store: number;
   given: number;
+  sudden: number;
   span: number;
   kept: number;
   back: number;
@@ -226,6 +227,7 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
       crust: hoard.crust,
       store: hoard.store,
       given: freed,
+      sudden: freed,
       span,
       kept: 1,
       back: 0,
@@ -253,6 +255,7 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
     crust: left - baked,
     store: stored - unstored,
     given: freed + vented + rising * gone * hoard.crust + baked + hoard.store - stored + unstored,
+    sudden: freed + baked + unstored,
     span,
     kept,
     back: rising * (1 - kept),
@@ -514,8 +517,15 @@ export function aloftOf(surface: number, partition: Partition): number {
   return aloft;
 }
 
-export function stillToGo(pace: number, passed: number): number {
-  return pace < PACE_STILL ? 1 - passed : 1 - Real.expm1(-pace * passed) / Real.expm1(-pace);
+export interface Course {
+  stood: number;
+  end: number;
+  pace: number;
+}
+
+export function surfaceWithin({ stood, end, pace }: Course, passed: number): number {
+  const gone = pace < PACE_STILL ? passed : Real.expm1(-pace * passed) / Real.expm1(-pace);
+  return end + (stood - end) * (1 - gone);
 }
 
 export function balancedOf(
