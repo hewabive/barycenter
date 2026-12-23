@@ -7,15 +7,19 @@ const codeOf = (light: number): number[] => {
   const code = light > 0 ? Math.round(METER_CODES * share) : 0;
   return [code >> 8, code & 255];
 };
+const FACE = [255, 255];
 const SPOTS = 10000;
-const seen = (count: number, light: number, lit = light) => ({ count, light, lit });
+const seen = (count: number, light: number, lit: number | null = light) => ({ count, light, lit });
 const read = (parts: ReturnType<typeof seen>[], exposure = 1) => {
   const used = parts.reduce((sum, { count }) => sum + count, 0);
   const all = [...parts, seen(SPOTS - used, 0)];
   return readingOf(
     Uint8Array.from(
       all.flatMap(({ count, light, lit }) =>
-        Array.from({ length: count }, () => [...codeOf(light), ...codeOf(lit)]).flat(),
+        Array.from({ length: count }, () => [
+          ...codeOf(light),
+          ...(lit === null ? FACE : codeOf(lit)),
+        ]).flat(),
       ),
     ),
     exposure,
@@ -38,6 +42,17 @@ test("the glare of a star is let to burn more where there is something lit besid
   near(aimOf(read([...star, seen(400, 1e-4)]), 1000), 1 / 2);
   const between = aimOf(read([...star, seen(9, 1e-4)]), 1000);
   assert.ok(between > 1.5 / 50 && between < 0.6 / 2, `${between}`);
+});
+
+test("the camera goes over to the face of a star bit by bit as it grows in the frame", () => {
+  const disk = seen(1000, 1);
+  const aims = Array.from({ length: 40 }, (_, step) => {
+    const count = Math.round(20 * 1.16 ** step);
+    return Math.log2(aimOf(read([seen(count, 1e4, null), disk]), 1000));
+  });
+  assert.ok(Math.abs(aims[0]) < 1e-3 && Math.abs(aims[39] + Math.log2(1e4)) < 1e-3);
+  const falls = aims.slice(1).map((aim, at) => aims[at] - aim);
+  assert.ok(Math.min(...falls) > -1e-3 && Math.max(...falls) < 1, `${Math.max(...falls)}`);
 });
 
 test("the camera opens no further than told, and a dark frame leaves it there", () => {
