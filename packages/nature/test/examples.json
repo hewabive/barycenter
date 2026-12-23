@@ -1,5 +1,5 @@
 {
-  "head": "5733735979237248",
+  "head": "ec56459607b9e73b",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -19,7 +19,7 @@
     "bigRounded": [[28, "Arshais"], [29, "Olran"]],
     "bigMelting": [[200, "Motul", [0.48518821292775666]]],
     "bigBoiled": [
-      [42, "Arsham", [6.1223067173637515, 6.17490494296578, 6.177122940430925]],
+      [42, "Arsham", [6.139100126742712, 6.17490494296578, 6.177122940430925]],
       [90, "Ellis", [0.7130544993662864, 0.7198352344740178, 0.7270278833967047]],
       [90, "Kevem", [1.0344740177439797, 1.0416666666666667, 1.0421736375158428]],
       [126, "Armion", [0.6589670468948036, 0.667617237008872, 0.667807351077313]]
@@ -65,7 +65,7 @@
       [181, "Olvem"],
       [181, "Vimis"]
     ],
-    "frozenFromLife": [[139, "Virath"], [234, "Vinon"], [340, "Elrais"]],
+    "frozenFromLife": [[234, "Vinon"], [234, "Nodoth"], [234, "Visham"]],
     "buriedFrozen": [[96, "Arral"]],
     "moonHeld": [[39, "Sututh"], [177, "Molim"]],
     "slowedWithPast": [[39, "Sututh"]],
@@ -253,7 +253,7 @@
       [24, "Ellion"],
       [24, "Zeshax"]
     ],
-    "thawedLate": [[670, "Zetum"]],
+    "thawedLate": [[586, "Talith"]],
     "heldSteamSea": [[234, "Vinon"], [234, "Visham"], [371, "Sum"]],
     "frozenToFloor": [[221, "Suvem"], [221, "Artur"]],
     "seaLeftUnderFrost": [[185, "Elsham"], [185, "Suth"]],
