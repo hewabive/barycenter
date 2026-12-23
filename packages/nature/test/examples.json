@@ -1,5 +1,5 @@
 {
-  "head": "d231f6772bb67468",
+  "head": "5733735979237248",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -65,7 +65,7 @@
       [181, "Olvem"],
       [181, "Vimis"]
     ],
-    "frozenFromLife": [[139, "Virath"], [185, "Vitus"], [234, "Vinon"]],
+    "frozenFromLife": [[139, "Virath"], [234, "Vinon"], [340, "Elrais"]],
     "buriedFrozen": [[96, "Arral"]],
     "moonHeld": [[39, "Sututh"], [177, "Molim"]],
     "slowedWithPast": [[39, "Sututh"]],

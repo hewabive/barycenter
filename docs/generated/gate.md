@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` e1c7b64abd1c4472 and `packages/nature/gate/rows.ts` 8a48517c4b15296e, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 0a942728c33106e0 and `packages/nature/gate/rows.ts` 8a48517c4b15296e, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -61,7 +61,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | LHS 1140 c 0.005 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.005 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
 | TRAPPIST-1 c 0.005 | barren world | 202.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 100 bar (Zieba and others 2023, every air they test ruled out from 100 bar); dioxide at most 0.1 bar (Zieba and others 2023, pure carbon dioxide ruled out from 0.1 bar) |
-| TRAPPIST-1 f 0.005 | living world | 284.1 | 4.09 | 0.876 | 3.19 | 0 | 0.0242 | 0.644 | 0.295 | 0.000401 |  |
+| TRAPPIST-1 f 0.005 | living world | 280.6 | 3.91 | 1.11 | 2.78 | 0 | 0.0191 | 0.644 | 0.32 | 0.000392 |  |
 | LHS 3844 b 0.01 | barren world | 475.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Kreidberg and others 2019, every air they test ruled out over 10 bar); dioxide at most 0.006 bar (Kreidberg and others 2019, air of carbon dioxide ruled out from 0.006 bar) |
 | GJ 486 b 0.01 | barren world | 400 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 10 bar (Weiner Mansfield and others 2024, every air they test a poor fit over 10 bar); dioxide at most 0.0001 bar (Weiner Mansfield and others 2024, pure carbon dioxide a poor fit from 10^-4 bar) |
 | TOI-1468 b 0.01 | barren world | 392.8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Meier Valdés and others 2025, pure carbon dioxide ruled out over 1 bar) |
@@ -100,7 +100,7 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 | Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.0201 | 0.614 | 0.0404 | 0 | heat 259.2 to 316.8 K (Lécuyer and others 2000, 288 K, wide by the default of docs/aims.md for a young model); air 0.507 to 2.03 bar (Johnson and Goldblatt 2015, 1.014 bar, wide by the default of docs/aims.md for a young model) |
 | Earth lifeless | sea world | 289.3 | 0.85 | 0.828 | 0.000268 | 0 | 0.021 | 0.619 | 0.0251 | 0.0000139 | heat 259.2 to 325 K (the Earth with life up to Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
 | Mars 0.07 oceans | barren world | 217.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0868 | 0 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
-| Mars 0.3 oceans | snowball world | 213.2 | 1.26 | 0.000157 | 1.26 | 0 | 0.0000843 | 0 | 1 | 0.0000252 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
+| Mars 0.3 oceans | snowball world | 198.1 | 0.435 | 0.000117 | 0.435 | 0 | 0.0000158 | 0 | 1 | 0 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
 | Moon 0.0001 | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 69902c4e4c3fffae753314ad506a760e41b3a54db7a3651702d8b5164043051f |
-| with ages and stars | f211e389b7d439439498d1b94398eb5d578f8690f021876d7795ad13e8cfb612 |
+| sketches | 041af26c382139fd9f9638661fe4c4aa7ea3e878013fed69d11cfd78cf0c0350 |
+| with ages and stars | 928d572afea3b99e4772b44c1ddbdc400644cbcc750205b582a09a2511a0262e |
 | solar runs | fd1be48463381dd3abbde211d35ac254f07111318dd8b1bfad37d15baef64758 |
