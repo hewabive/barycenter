@@ -25,14 +25,14 @@ Tests: `packages/nature/test/carbon.test.ts`, `life.test.ts`.
 ### What takes it
 
 - Space and frost take from the air. Space takes no more than the air holds and the opening passes in the step (`fleeableOf`). What the balance of a step (C9) leaves open is small beside the sea and may not be beside the air. So it falls on what stays and what is drawn, in their ratio (`drawnBeside`), and what space takes is read once more beside that draw.
-- Weathering, limestone (`weathering.md` C7) and what life buries take from the sea, and the vents read its pH from it (`seaDioxide`; [life](life.md) L1).
+- Weathering, limestone (`weathering.md` C7) and what life buries take from the sea, and the vents read its pH from it (`seaDioxide`; [life](life.md) L1). Floor and vents lie in the sea and not under the sky, so both read it under no air at all as under the thinnest.
 - Land that lies bare beside a frozen sea reads and takes the sea's carbon too (chosen for play). Snow covers nearly all of it: it takes under a twentieth of what the sea floor does (computed here).
 
 ## How close is close enough
 
 In `carbon.test.ts`, by the start of its test's name: "a sea frozen over and its air": every mole kept to 10^-9. "a sea frozen over shares": over a very wide opening as C8 to 10^-5. "the Earth's sea takes": 0.15 to 0.3 of its rock's gas, round the two published shares. "space takes from a sea": all it may take, to a hundredth. "light that takes all the air": under 10^-9 of the carbon is left aloft. "space meets the gas": one step and 200 lose alike to 6 percent (chosen for play).
 
-In `life.test.ts`, "an Earth without life that its star freezes over late": its star dimmed to 0.6 for two million years at 3.9 billion, it opens 3 to 58 million years after it froze, the shorter glaciation being dated at 3.0 to 15.2 million years and the longer at 57.0 to 59.0 (Hoffman and others 2017, table 1). It opens after 6.3 at twice the detail of the test, after 2.5 with a tenth of the open water and after 6.7 with 17 times it, 500,000 km² (computed here).
+In `life.test.ts`, "an Earth without life that its star freezes over late": its star dimmed to 0.6 for two million years at 3.9 billion, it opens 3 to 58 million years after it froze, the shorter glaciation being dated at 3.0 to 15.2 million years and the longer at 57.0 to 59.0 (Hoffman and others 2017, table 1). It opens after 6.3 at twice the detail of the test, after 2.5 with a tenth of the open water and after 6.7 with 17 times it, 500,000 km² (computed here). "a frozen sea under no air at all": wherever such a sea holds carbon it stands for more than 1 Pa.
 
 ## Known wrong
 

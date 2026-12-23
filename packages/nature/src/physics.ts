@@ -1882,7 +1882,7 @@ export function partialWith(
   index: number,
   weight: number,
 ): number {
-  const weights = gases.map((share, at) => (at === index ? weight : share * air));
+  const weights = WEIGHT_LIST.map((_, at) => (at === index ? weight : (gases[at] ?? 0) * air));
   return partialOf({ gases: weights, air: sumOf(weights) }, index);
 }
 

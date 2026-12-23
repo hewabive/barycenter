@@ -40,6 +40,7 @@ import {
   lifeOf,
   meltingAt,
   partialOf,
+  partialWith,
   SUN_MASS,
   WEIGHT_LIST,
   YEAR,
@@ -464,6 +465,41 @@ test("the sea of an Earth under half its light stands for the carbon dioxide of 
   assert.ok(Math.max(...shut) > 1.1, `${Math.max(...shut)}`);
   for (const { since, laid, through, seaDioxide } of past) {
     assert.equal(seaDioxide !== undefined, laid === true && through !== true, `${since / MYR} Myr`);
+  }
+});
+
+test("a frozen sea under no air at all stands for the gas of its own carbon, as under the thinnest air, so vents may open to it", () => {
+  const thin = { gases: GASES.map((gas) => (gas === "nitrogen" ? 1 : 0)), air: 1e-9 };
+  assert.equal(partialWith({ gases: [], air: 0 }, DIOXIDE, 300), 300);
+  assert.ok(Math.abs(partialWith(thin, DIOXIDE, 300) - 300) < 1e-6);
+  const books: Hoard[] = [];
+  const audit = (hoard: Hoard) => {
+    books.push(hoard);
+  };
+  audits.push(audit);
+  let past: Surface[] = [];
+  try {
+    past = pastOf(
+      probeOf({
+        suns: 0.5,
+        age: 2 * GIGAYEAR,
+        light: 0.2,
+        earths: 0.1,
+        water: (4 * OCEAN) / (0.1 * EARTH_MASS),
+        living: () => null,
+      }),
+    );
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  const airless = past.filter(({ air, laid, through }) => air === 0 && laid && through !== true);
+  assert.ok(airless.length >= 10, `${airless.length} steps with no air over a sea`);
+  for (const step of airless.slice(0, -1)) {
+    const book = books.find(({ time }) => Math.abs(time / step.since - 1) < 1e-4);
+    const said = `${step.since / MYR} Myr: ${book?.under} mol, ${step.seaDioxide} Pa`;
+    assert.ok((book?.under ?? 0) > 1e18, said);
+    assert.ok((step.seaDioxide ?? 0) > 1, said);
+    assert.notEqual(ventsNeed(step), "alkaline", said);
   }
 });
 
