@@ -28,6 +28,7 @@ export const SOLVERS = [
   "fled-nitrogen",
   "nights",
   "number",
+  "mantle-oxygen",
 ] as const;
 
 export type Solver = (typeof SOLVERS)[number];
@@ -52,6 +53,7 @@ export interface Bracketing {
 }
 
 const ROOT_MOST = 64;
+const SECANT_FLATTEST = -0.5;
 
 export type Misses = number;
 
@@ -131,6 +133,43 @@ export function ringOf<T>(seen: T[], alike: (one: T, other: T) => boolean): T[] 
     }
   }
   return null;
+}
+
+export function secantPoint<T>(
+  start: number,
+  lay: (at: number) => T,
+  leadsTo: (laid: T) => number,
+  tolerance: number,
+  most: number,
+  solver: Solver | null,
+): Found<T> {
+  let laid = lay(start);
+  let last = { at: start, miss: leadsTo(laid) - start };
+  if (Math.abs(last.miss) <= tolerance) {
+    return { value: laid, converged: true, rounds: 0 };
+  }
+  const { converged, rounds } = bracketedRoot(
+    (at) => {
+      laid = lay(at);
+      const miss = leadsTo(laid) - at;
+      return Math.abs(miss) <= tolerance ? 0 : miss;
+    },
+    Number.NEGATIVE_INFINITY,
+    Number.POSITIVE_INFINITY,
+    tolerance,
+    solver,
+    {
+      start,
+      known: last.miss,
+      most,
+      step: (at, miss) => {
+        const slope = at === last.at ? -1 : (miss - last.miss) / (at - last.at);
+        last = { at, miss };
+        return at - miss / Math.min(SECANT_FLATTEST, slope);
+      },
+    },
+  );
+  return { value: laid, converged, rounds };
 }
 
 export function bracketedRoot(

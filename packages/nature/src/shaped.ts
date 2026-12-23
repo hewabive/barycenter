@@ -192,7 +192,7 @@ import {
 import { crossingOf, settledOf, type Tried } from "./settle.ts";
 import { type Site, turningAs } from "./sites.ts";
 import { bedOf, poleOf, skeletonSeedOf } from "./skeleton.ts";
-import { bracketedRoot, fixedPoint, missedAt, ringOf, type Solver } from "./solve.ts";
+import { bracketedRoot, fixedPoint, missedAt, ringOf, type Solver, secantPoint } from "./solve.ts";
 import {
   hottest,
   ICE_LOST,
@@ -348,6 +348,8 @@ const UNWASHED: Wash = {
   taken: 0,
 };
 const COLD_AGREE = 1e-3;
+const REDOX_AGREE = 1e-3;
+const REDOX_ROUNDS = 40;
 const PARTED_AGREE = 1e-4;
 const LOST_AGREE = 1e-3;
 const NIGHT_APART = 2;
@@ -853,8 +855,8 @@ export function shaped(
   };
   const steamOver = (node: Then, open: number): number | null =>
     node.light >= node.boil ? open : null;
-  const redoxIn = ({ magma, rock }: Ledger, grown: number): number =>
-    redoxHeld(lot.redox, rockAt(grown), magma + rock);
+  const redoxIn = ({ magma, rock, mantle }: Ledger): number =>
+    redoxHeld(lot.redox, mantle, magma + rock);
   const heldSea = (trap: Trap, steaming: boolean): boolean | undefined => {
     const before = books.surfaces[books.surfaces.length - 1];
     if (before === undefined) {
@@ -1111,9 +1113,6 @@ export function shaped(
     const ocean = steam === null ? seaHeld(mass, radius, open) : null;
     const step = shiftedFlows(flows, books.ledger.flows);
     const span = time - books.ledger.time;
-    const redox = redoxIn(books.ledger, node.grown);
-    const carbon =
-      span > 0 ? (sweptCarbon(books.hoard.mantle, step, redox) * DIOXIDE_WEIGHT) / span : 0;
     const water = span > 0 ? Math.max(0, step.vented) / span : 0;
     const face = 4 * Math.PI * Real.pow(radius, 2);
     const lying = open - (steam ?? 0);
@@ -1125,82 +1124,98 @@ export function shaped(
     const closed = (steam === null ? pressed : air) > CLOSED_FLOOR;
     const sharing = books.hoard.organic > 0 && span > 0 ? sharingFor(mass, radius) : null;
     const heated = span > 0 ? organicHeated(books.hoard.organic, step.melted, face) : 0;
-    const carried = !(span > 0)
-      ? null
-      : carriedOf(books.hoard, {
-          time,
-          gathered: books.hoard.gathered,
-          freed: 0,
-          flows,
-          redox,
-          closed,
-          baked: false,
-          face,
-        });
     const start = { land: before?.weathered ?? 0, sea: before?.altered ?? 0 };
     const paced = alteredOf(start.sea, span > 0 ? step.melted / span : 0, before?.melt ?? 0);
     const laying = found === null ? start : halfwayWeathered({ ...start, sea: paced }, found);
     const altered = found === null ? paced : laying.sea;
     const lidded = !(step.renewed > 0);
     const ridge = span > 0 && !lidded ? ((step.melted / span) * sea) / (EARTH_MELT * EARTH_SEA) : 0;
-    const dissolving =
-      carried === null || closed || trap.washing === null
-        ? 0
-        : carbonateWeatheredOf(storedOf(books.hoard.store, laying, carried, lidded), trap.washing);
-    const coming =
-      carried === null
-        ? 0
-        : (carried.given + heated) / span + returningOf(laying, carried, lidded) + dissolving;
-    return breathOf(books.ledger, {
-      time,
-      flows,
-      freed: node.freed,
-      volcanic: reducingVentedOf({ carbon, redox }, water, sea, floor, air),
-      redox,
-      sea,
-      floor,
-      air,
-      mantle: rockAt(node.grown),
-      oxygen,
-      melt,
-      ocean,
-      cover: coverOver(mass, radius, steam),
-      burning,
-      dissolving,
-      silicate: laying.land,
-      altered,
-      ridge,
-      coming,
-      heated: span > 0 ? heated / span : 0,
-      weathering:
-        sharing === null
-          ? null
-          : (oxygen: number) =>
-              organicBack(
-                books.hoard.organic - heated,
-                span,
-                organicPaceOf(sharing(oxygen).share, 1 - sea),
-              ) / span,
-      oxygenic:
-        oxygenic === null
-          ? null
-          : (oxygen: number, reducing: number, organic: number, sulfur: number, oxide: number) =>
-              oxygenic(
-                oxygen,
-                reducing,
-                { land: laying.land, carbonate: dissolving, organic, altered, ridge, face },
-                sulfur,
-                oxide,
-              ),
-      oxide:
-        oxygenic === null
-          ? null
-          : (oxygen: number, organic: number) =>
-              oxideOf(
-                { land: laying.land, carbonate: dissolving, organic, altered, ridge, face },
-                sharingFor(mass, radius)(oxygen).share / OXYGEN_NOW,
-              ),
-    });
+    const breathing = (redox: number): Breath => {
+      const carbon =
+        span > 0 ? (sweptCarbon(books.hoard.mantle, step, redox) * DIOXIDE_WEIGHT) / span : 0;
+      const carried = !(span > 0)
+        ? null
+        : carriedOf(books.hoard, {
+            time,
+            gathered: books.hoard.gathered,
+            freed: 0,
+            flows,
+            redox,
+            closed,
+            baked: false,
+            face,
+          });
+      const dissolving =
+        carried === null || closed || trap.washing === null
+          ? 0
+          : carbonateWeatheredOf(
+              storedOf(books.hoard.store, laying, carried, lidded),
+              trap.washing,
+            );
+      const coming =
+        carried === null
+          ? 0
+          : (carried.given + heated) / span + returningOf(laying, carried, lidded) + dissolving;
+      return breathOf(books.ledger, {
+        time,
+        flows,
+        freed: node.freed,
+        volcanic: reducingVentedOf({ carbon, redox }, water, sea, floor, air),
+        redox,
+        sea,
+        floor,
+        air,
+        mantle: rockAt(node.grown),
+        oxygen,
+        melt,
+        ocean,
+        cover: coverOver(mass, radius, steam),
+        burning,
+        dissolving,
+        silicate: laying.land,
+        altered,
+        ridge,
+        coming,
+        heated: span > 0 ? heated / span : 0,
+        weathering:
+          sharing === null
+            ? null
+            : (oxygen: number) =>
+                organicBack(
+                  books.hoard.organic - heated,
+                  span,
+                  organicPaceOf(sharing(oxygen).share, 1 - sea),
+                ) / span,
+        oxygenic:
+          oxygenic === null
+            ? null
+            : (oxygen: number, reducing: number, organic: number, sulfur: number, oxide: number) =>
+                oxygenic(
+                  oxygen,
+                  reducing,
+                  { land: laying.land, carbonate: dissolving, organic, altered, ridge, face },
+                  sulfur,
+                  oxide,
+                ),
+        oxide:
+          oxygenic === null
+            ? null
+            : (oxygen: number, organic: number) =>
+                oxideOf(
+                  { land: laying.land, carbonate: dissolving, organic, altered, ridge, face },
+                  sharingFor(mass, radius)(oxygen).share / OXYGEN_NOW,
+                ),
+      });
+    };
+    const begun = redoxIn(books.ledger);
+    return secantPoint(
+      begun,
+      breathing,
+      ({ ledger }) => (begun + redoxIn(ledger)) / 2,
+      REDOX_AGREE,
+      REDOX_ROUNDS,
+      "mantle-oxygen",
+    ).value;
   };
   const sharingFor = (mass: number, radius: number) => {
     const before = books.surfaces[books.surfaces.length - 1];
@@ -1498,6 +1513,7 @@ export function shaped(
     buried: number,
     buryingAt: ((dioxide: number) => Burying) | null,
     back: number,
+    redox: number,
     edged: boolean,
   ): Hoarding => {
     const last = books.surfaces[books.surfaces.length - 1];
@@ -1518,7 +1534,7 @@ export function shaped(
       gathered: hoarded * at.part,
       freed: books.hoard.time < freezing && at.time >= freezing ? freedAt(at.part * share) : 0,
       flows,
-      redox: redoxIn(books.ledger, at.part * share),
+      redox,
       closed,
       baked: ground >= CRITICAL,
       face,
@@ -1779,6 +1795,7 @@ export function shaped(
     biotic = 1,
     buryingAt: ((dioxide: number) => Burying) | null = null,
     back = 0,
+    redox = lot.redox,
   ): {
     zoned: Zoned;
     given: Volatiles;
@@ -1829,6 +1846,7 @@ export function shaped(
               buried,
               buryingAt,
               back,
+              redox,
               nights !== null && nights.edge > 0,
             );
       const leaving = carbon?.fled ?? fleeing(null).within(null).gone;
@@ -2229,6 +2247,7 @@ export function shaped(
               biota?.weathering ?? 1,
               buryingFor(biota, volatilesOf),
               back,
+              breath?.redox,
             ),
           place,
           from,
@@ -3078,7 +3097,7 @@ export function shaped(
       carbon: trim(made.giving * DIOXIDE_WEIGHT),
       held,
       redox: trim(lot.redox),
-      redoxNow: trim(redoxIn(ledger, share)),
+      redoxNow: trim(redoxIn(ledger)),
       ferric: trim(ledger.ferric),
       past: made.surface === null ? [] : [...books.surfaces, made.surface],
     };

@@ -22,6 +22,7 @@ export interface Ledger {
   rock: number;
   pool: number;
   ferric: number;
+  mantle: number;
   flows: Flows;
 }
 
@@ -85,6 +86,7 @@ export interface Breath {
   sulfur: number;
   pyrite: number;
   sinking: number;
+  redox: number;
   fresh: number;
   lived: Lived | null;
 }
@@ -136,6 +138,7 @@ export const EMPTY_LEDGER: Ledger = {
   rock: 0,
   pool: 0,
   ferric: CRUST_FERRIC,
+  mantle: 0,
   flows: NO_FLOWS,
 };
 
@@ -411,6 +414,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
       rock: rock + (1 - staying) * bathed + kept + sunk - drawn,
       pool,
       ferric,
+      mantle: step.mantle,
       flows: now,
     },
     sea: step.sea,
@@ -436,6 +440,7 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
     sulfur,
     pyrite: lived === null ? (span > 0 ? laid / span : 0) : lived.pyrite,
     sinking: span > 0 ? gone / span : 0,
+    redox: step.redox,
     fresh,
     lived,
   };

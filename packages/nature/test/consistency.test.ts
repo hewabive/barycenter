@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { flawsOf, GIGAYEAR, missesOf, SOLVERS, sketchSystem } from "../src/index.ts";
 import { fledApart, stocked } from "../src/physics.ts";
 import { putKey, recallOf, sealKey, startKey } from "../src/recall.ts";
-import { fixedPoint, MISSES_HELD } from "../src/solve.ts";
+import { fixedPoint, MISSES_HELD, secantPoint } from "../src/solve.ts";
 import { sketched } from "./systems.ts";
 
 test("the parts of every solid body agree with each other at every age", () => {
@@ -49,6 +49,19 @@ test("the record of solvers that did not converge changes no answer, and a store
     return;
   }
   assert.fail("no system of seeds 1 to 40 has a solver that did not converge");
+});
+
+test("an answer that swings back past its end each round is met by the line through two tries, and one that falls off a cliff between two that part it", () => {
+  const swings = (at: number) => 1.14 - 0.6 * (at - 1.14);
+  const plain = fixedPoint(2.03, swings, (at) => Math.abs(swings(at) - at) <= 1e-3, 12, null);
+  assert.equal(plain.converged, false);
+  const met = secantPoint(2.03, (at) => at, swings, 1e-3, 12, null);
+  assert.ok(met.converged && met.rounds <= 3, `${met.rounds} rounds`);
+  assert.ok(Math.abs(met.value - 1.14) < 1e-3, `${met.value}`);
+  const falls = (at: number) => (at < -2 ? -0.3 : Math.max(-20, -0.3 - 30 * (at + 2)));
+  const fallen = secantPoint(-0.45, (at) => at, falls, 1e-3, 40, null);
+  assert.ok(fallen.converged, `${fallen.rounds} rounds`);
+  assert.ok(Math.abs(falls(fallen.value) - fallen.value) < 0.04, `${fallen.value}`);
 });
 
 test("a chain of stored results, each read twice by the next, carries the one solver that missed at its root", () => {

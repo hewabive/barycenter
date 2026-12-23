@@ -43,5 +43,6 @@ In `life.test.ts`, "an Earth without life that its star freezes over late": its 
 
 - The gas of its rock does not meet the 58 million years of the longer glaciation. Held under ice by a dimmer star, that Earth gathers in some 26 million years the 0.29 bar of carbon dioxide that ends a clean snowball (Le Hir and others 2008b), and in some 12 the 0.1 that ends one under dust at the latest (Abbot and Pierrehumbert 2010; computed here).
 - No work read says what keeps water open on bodies far colder than the Earth, or on small ones. By the rule their ice always lets some gas through.
+- Whether a sea that melts at its floor would freeze through again is asked with the gas that passes into it over the whole step. In a long step that gas thins the air enough to say yes, so the sea stays frozen and its plates still for up to 12 million years more in steps of 14 million than in steps of 2, on a dry world of 0.9 Earths. At 0.9 billion years its crust then holds 1 percent less carbon (computed here).
 - What lies as clathrate under the ice is in neither store. It may be up to 1.7 mol of carbon for each kilogram of water, over a sea that holds none, and vents read none of it (computed here).
 - The sea is one, mixed at once from its floor to the opening. Le Hir and others (2008b) mix theirs a hundred times slower than now.

@@ -432,17 +432,25 @@ export const UNREACHED =
   "docs/nature, a guard with no target, past the water published runs reach Venus from";
 const OXYGEN_GUARDS = new Map([
   [1.74, 38.9],
-  [2, 59.2],
-  [2.5, 97.1],
+  [2, 59.3],
+  [2.5, 97.4],
   [3, 133],
-  [LIKE_EARTH, 159],
-  [3.48, 168],
-  [5, 261],
+  [LIKE_EARTH, 160],
+  [3.48, 169],
+  [5, 262],
   [6.95, 363],
   [12.2, 417],
 ]);
 
-const OXYGEN_MET = new Map([[2.5, cutMet("98.6 bar")]]);
+const midMet = (fine: number) =>
+  `what the model meets at detail 1, where a step reads the oxygen of its mantle midway; ${fine} bar at detail 8`;
+const OXYGEN_MET = new Map([
+  [2, midMet(60.8)],
+  [2.5, midMet(98.7)],
+  [LIKE_EARTH, midMet(162)],
+  [3.48, midMet(171)],
+  [5, midMet(267)],
+]);
 
 function oceansOf(oceans: number, earths: number): number {
   return (oceans * EARTH_OCEAN) / (earths * EARTH_MASS);

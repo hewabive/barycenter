@@ -44,6 +44,7 @@ Tests: `packages/nature/test/heat.test.ts`; gate `solar` (`rows.ts`).
 ### G6 Oxygen of the mantle (`redoxOf`, `REDOX`)
 
 - Each body inside the frost line draws it from its own stream, evenly 2 decades below to 4 above the iron–wüstite buffer, the span Ortenzi and others (2020, Figure 1) follow (chosen for play). Its gas later reads, and the generator shows (`redoxNow`), the ferric iron its books add (`sinks.md` O8, `oxygen.md` O1; Wordsworth and others 2018; Krissansen-Totton and others 2021, equations 16 and 19).
+- Over a step the gas, the melt over graphite (`carbon.md` C2) and the iron that melt lays down read the oxygen midway between that of the step's start, over the mantle the body had then, and that of its end, met with what the step gives and takes to 10^-3 decades (`REDOX_AGREE`; chosen: a numerical setting). Read at the start alone, a mantle that gains oxygen gives the carbon of half a step before.
 - The Earth's mantle melts lie at the quartz–fayalite–magnetite buffer (Cottrell and Kelley 2011), 3.5 above the iron–wüstite one at 1473 K (Wogan and Catling 2020; Hirschmann 2021).
 
 ### G7 Gas split by that oxygen (`givenOf`)

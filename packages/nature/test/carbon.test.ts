@@ -44,6 +44,7 @@ import {
 import { classOf, sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
 import { settlingOf } from "../src/limestone.ts";
+import { redoxHeld } from "../src/oxygen.ts";
 import {
   ADSORBED_POWER,
   EARTH_FACE,
@@ -59,6 +60,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
+import type { Breath, Ledger } from "../src/redox.ts";
 import { missesOf, ringOf } from "../src/solve.ts";
 import { GASES, type Gas, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
@@ -583,6 +585,41 @@ test("carbon graphite held back in one step rises in the next, when more rock me
   const rising = (1e21 - allowed) * -Math.expm1(-0.2);
   assert.ok(Math.abs(second.given / rising - 1) < 1e-9, `${second.given} of ${rising} mol`);
   assert.ok(Math.abs(first.given + second.given + second.mantle - 1e21) < 1e10);
+});
+
+test("a step reads the oxygen its mantle has midway through it, and the first starts from what the body was born with", () => {
+  const redox = -1;
+  const steps: { start: Ledger; breath: Breath }[] = [];
+  const audit = (_: Hoard, breath: Breath | null, start: Ledger) => {
+    if (breath !== null) {
+      steps.push({ start, breath });
+    }
+  };
+  audits.push(audit);
+  try {
+    probeOf({
+      suns: 1,
+      age: GIGAYEAR,
+      light: 0.75,
+      earths: 0.9,
+      redox,
+      living: () => null,
+      detail: 1,
+    });
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  const oxygenOf = ({ mantle, magma, rock }: Ledger) => redoxHeld(redox, mantle, magma + rock);
+  assert.equal(steps[0].start.mantle, 0);
+  assert.equal(oxygenOf(steps[0].start), redox);
+  let widest = 0;
+  for (const { start, breath } of steps) {
+    const [begun, ended] = [oxygenOf(start), oxygenOf(breath.ledger)];
+    const told = `${breath.redox} between ${begun} and ${ended}`;
+    assert.ok(Math.abs(breath.redox - (begun + ended) / 2) <= 1e-3, told);
+    widest = Math.max(widest, meltCarbon(breath.redox, 0) / meltCarbon(begun, 0) - 1);
+  }
+  assert.ok(widest > 0.05, `the start alone would give ${widest} too little at most`);
 });
 
 test("carbonate laid on land waits on continents and shelves and comes back at the pace of COPSE", () => {
