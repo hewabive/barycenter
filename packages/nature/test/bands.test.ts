@@ -33,6 +33,7 @@ import {
   EARTH_MASS,
   EARTH_RADIUS,
   GIGAYEAR,
+  MELTING,
   meltingAt,
   runawayLight,
   SUN_GLOW,
@@ -683,7 +684,7 @@ test("a body read one unit of the last place of its time after a step of its pas
 
 const ALOFT_MOVES = [-2e-5, -1e-5, 0, 1e-5, 2e-5];
 
-const eyed = (nitrogen: number, carbon: number, light = 1200) =>
+const eyed = (nitrogen: number, carbon: number, light = 1200, helium = 0) =>
   zonedClimate(
     {
       glow: 4 * Math.PI * light * ASTRONOMICAL_UNIT ** 2,
@@ -693,6 +694,7 @@ const eyed = (nitrogen: number, carbon: number, light = 1200) =>
       stock: stocked({
         nitrogen: nitrogen * 1e5,
         "carbon dioxide": carbon * 1e5,
+        helium: helium * 1e5,
         water: 2.7e7,
       }),
       pool: 1e5,
@@ -754,6 +756,19 @@ test("ice on a sea held to its star lies in one span around its night, with no r
     }
   }
   assert.ok(eyes > 20, `${eyes} eyes`);
+});
+
+test("a sea held to its star under an air so thick that its bands stand within a few degrees opens all over or nowhere", () => {
+  const met = { open: 0, frozen: 0 };
+  for (const helium of [30, 100]) {
+    for (let light = 500; light <= 1300; light += 100) {
+      const { bands } = eyed(0, 0, light, helium);
+      const told = `${helium} bar of helium under ${light} W/m2, at ${bands.cold} to ${bands.warm} K, open`;
+      near(bands.open, bands.warm < MELTING ? 0 : 1, 1e-9, told);
+      met[bands.open > 0 ? "open" : "frozen"] += 1;
+    }
+  }
+  assert.ok(met.open > 0 && met.frozen > 0, JSON.stringify(met));
 });
 
 test("thin wet air evens a sea held to its star as Ding and Pierrehumbert find", () => {

@@ -1507,7 +1507,9 @@ function sharedLinks(): void {
   for (let face = BANDS - 1; face > 0; face--) {
     carried += (shared[face] - spreadSent[face]) * SIZES[face];
     const apart = spreadHeats[face] - spreadHeats[face - 1];
-    last = apart > SPREAD_CLOSE ? Math.max(0, carried / apart) : last;
+    if (apart > SPREAD_CLOSE || last === 0) {
+      last = Math.max(0, carried / Math.max(apart, SPREAD_CLOSE));
+    }
     links[face] = last;
   }
 }
