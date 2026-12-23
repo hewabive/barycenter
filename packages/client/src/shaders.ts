@@ -221,6 +221,7 @@ const LAVA_GLINT = 0.55;
 const DAY_EDGE = [-0.15, 0.25];
 const TRUE_EDGE = 0.02;
 const STAR_MOST = 64;
+const DAYLIGHT = 1.1;
 const FOG_LIGHT = 0.95;
 const FOG_WRAP = 0.25;
 const FOG_DUSK = 1.2;
@@ -394,9 +395,11 @@ varying vec3 vLean;
 export const EXPOSED = `
 #ifdef MEASURED
 #define LAMPS ${LAMP_ROOM + LENT_ROOM}
+#define DUSKED 1.0
 uniform float exposure;
 #else
 #define LAMPS ${LAMP_ROOM}
+#define DUSKED ${real(FOG_DUSK)}
 #endif`;
 
 const SENT = `
@@ -1171,11 +1174,7 @@ const GAS = `
   float crest = exp(-pow((rank - 1.25) / 0.2, 2.0)) * smoothstep(0.1, 0.9, seat.y * sign(chief.y) / max(rank, 1e-3));
   cloud = mix(cloud, vec3(1.0), habit.w * crest * smoothstep(-0.1, 0.25, mixed.b + 0.5 * mixed.g));
   float facing = pow(max(dot(round, eye), 0.0), 0.6);
-#ifdef MEASURED
   albedo = min(cloud, 1.0);
-#else
-  albedo = cloud * mix(0.72, 1.0, facing);
-#endif
   float vent = mix(vents, 1.0, tone.a) * (1.0 + 0.4 * mixed.g + 0.25 * mixed.b);
   emit = ember.rgb * ember.a * vent * (1.0 - 0.5 * inside * stain.a) * mix(0.45, 1.0, facing);
 `;
@@ -1274,7 +1273,6 @@ float openAt(vec3 spot, int lamp) {
 #endif`;
 
 const SCATTERED = `
-#ifdef MEASURED
 vec3 heldIn(vec3 most, vec3 depth) {
   vec3 white = min(most, vec3(${real(WHITEST)}));
   vec3 fade = exp(${real(-2 * Math.sqrt(3))} * (1.0 - white) / (1.0 + white) * depth);
@@ -1285,6 +1283,22 @@ vec3 heldIn(vec3 most, vec3 depth) {
 vec3 singleOf(vec3 white) {
   vec3 lost = (1.0 - white) / (1.0 + white);
   return 0.25 * (1.0 - lost * lost);
+}
+
+vec3 deckOf(vec3 white) {
+#ifdef MEASURED
+  return heldIn(white, vec3(${real(DECK_DEEP)}));
+#else
+  return vec3(0.0);
+#endif
+}
+
+vec3 paintOf(vec3 white) {
+#ifdef MEASURED
+  return singleOf(white);
+#else
+  return ${real((2 / 9) * DAYLIGHT)} * white;
+#endif
 }
 
 float sideOf(float turn) {
@@ -1355,7 +1369,6 @@ vec3 grazedOf(vec3 passed, vec3 here, float deep, vec3 foot, vec3 back, vec3 sun
   }
   return left;
 }
-#endif
 `;
 
 const SOLID_LENT = `
@@ -1372,6 +1385,8 @@ const SOLID_LENT = `
 #endif`;
 
 const SOLID_AIR = `
+  vec3 veiled = vec3(0.0);
+  float midday = 0.0;
   float steep = max(dot(round, eye), 0.0);
   float away = length(cameraPosition - vPlace) / girth;
   float stand = sqrt(1.0 + 2.0 * steep * away + away * away);
@@ -1460,11 +1475,7 @@ const FLUID_STANCE = `
 
 const FLUID_LIMB = `
   float slant = 1.0 / max(dot(round, eye), ${real(GRAZE)}) - 1.0;
-#ifdef MEASURED
-  vec3 misted = haze * dim + hazed;
-#else
-  vec3 misted = haze * (${real(FOG_DUSK)} * dim + veiled);
-#endif
+  vec3 misted = haze * (DUSKED * dim) + hazed;
   orbited = mix(orbited, misted, 1.0 - exp(-air * slant));
 
   gl_FragColor = vec4(orbited, 1.0);`;
@@ -1496,26 +1507,30 @@ float soiled(float fall, float rise, float phase) {
 #endif
 `;
 
-const FLUID_FALL = `
+const FLUID_DAY = `
+    if (there < 0.5) {
+      continue;
+    }
+#ifdef MEASURED
+    open *= openAt(vPlace - modelMatrix[3].xyz, lamp);
+#endif
     vec2 sunward = sunwardOf(dot(lofty, suns[lamp]), thin);
     vec3 thrown = shines[lamp] * open;
     thrown *= grazedOf(vec3(1.0 / skirt), vec3(base), deep, round - eye * steep, eye, suns[lamp], thin).g;
-    shone += thrown * singleOf(sheet) * againOf(sheetHeld, slanted, sunward.x, 1.0);
-    hazed += thrown * singleOf(haze) * againOf(hazeHeld, slanted, sunward.x, 1.0);`;
+    shone += thrown * paintOf(sheet) * againOf(sheetHeld, slanted, sunward.x, 1.0);
+    hazed += thrown * paintOf(haze) * againOf(hazeHeld, slanted, sunward.x, 1.0);`;
 
 const FLUID_AIR = `
-#ifdef MEASURED
   vec3 hazed = vec3(0.0);
   vec3 sheet = min(albedo, vec3(${real(WHITEST)}));
-  vec3 sheetHeld = heldIn(sheet, vec3(${real(DECK_DEEP)}));
-  vec3 hazeHeld = heldIn(haze, vec3(${real(DECK_DEEP)}));
+  vec3 sheetHeld = deckOf(sheet);
+  vec3 hazeHeld = deckOf(haze);
   float steep = max(dot(round, eye), 0.0);
   float slanted = levelAlong(steep, thin);
   float base = 1.0 / (2.0 * skirt * levelAlong(0.0, thin));
   float deep = steep / sqrt(2.0 * thin);
   float loft = thin * log(1.0 + base * slanted / ${real(SEEN_AT)});
-  vec3 lofty = normalize(round + eye * (sqrt(steep * steep + loft * (2.0 + loft)) - steep));
-#endif`;
+  vec3 lofty = normalize(round + eye * (sqrt(steep * steep + loft * (2.0 + loft)) - steep));`;
 
 const SOLID_FALL = `
     float fall = fallOf(dot(normal, suns[lamp]), spans[lamp]);
@@ -1530,6 +1545,22 @@ const SOLID_FALL = `
     struck = lamp == 0 ? straight * open : struck;
     shone += shines[lamp] * open
       * (fall * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high + spans[lamp]) * straight + skyOf(fog, veil, downward));`;
+
+const SOLID_DAY = `
+#ifdef MEASURED
+    if (there < 0.5) {
+      continue;
+    }
+    open *= openAt(vPlace - modelMatrix[3].xyz, lamp);
+    float day = smoothstep(0.0, ${real(DAY_EDGE[1])}, high);
+${SOLID_FALL}
+#else
+    float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * there;
+    shone += shines[lamp] * (${real(DAYLIGHT)} * clamp(dot(normal, suns[lamp]), 0.0, 1.0) * day * open);
+    veiled += shines[lamp] * (${real(FOG_LIGHT)} * day * open * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0));
+#endif
+    midday = lamp == 0 ? day : midday;
+${SOLID_LENT}`;
 
 export function bodyFragment(fluid: boolean): string {
   return `
@@ -1595,33 +1626,14 @@ void main() {
   }
 ${fluid ? FLUID_STANCE : SOLID_STANCE + SOLID_EMBER}
   vec3 shone = vec3(0.0);
-  vec3 veiled = vec3(0.0);
-  float midday = 0.0;
 ${fluid ? FLUID_AIR : SOLID_AIR}
   for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
     float high = dot(round, suns[lamp]);
     float open = lamp == 0 ? 1.0 - shaded : 1.0;
-#ifdef MEASURED
-    if (there < 0.5) {
-      continue;
-    }
-    open *= openAt(vPlace - modelMatrix[3].xyz, lamp);
-    float day = smoothstep(0.0, ${real(DAY_EDGE[1])}, high);
-${fluid ? FLUID_FALL : SOLID_FALL}
-#else
-    float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * there;
-    shone += shines[lamp] * (1.1 * clamp(dot(normal, suns[lamp]), 0.0, 1.0) * day * open);
-    veiled += shines[lamp] * (${real(FOG_LIGHT)} * day * open * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0));
-#endif
-    midday = lamp == 0 ? day : midday;
-${fluid ? "" : SOLID_LENT}
+${fluid ? FLUID_DAY : SOLID_DAY}
   }
-#ifdef MEASURED
   vec3 orbited = ${fluid ? "albedo * dim + shone" : "albedo * (dim + shone)"};
-#else
-  vec3 orbited = albedo * (dim + shone);
-#endif
 ${fluid ? "" : SOLID_GLINT}
 #ifdef MEASURED
   orbited += emit;
@@ -1912,7 +1924,6 @@ void main() {
   vec3 round = normalize(mat3(modelMatrix) * (normalize(foot) * vec3(1.0, squash, 1.0)));
   float dim = nightOf(round);
   vec3 lit = vec3(0.0);
-#ifdef MEASURED
   float level = levelAlong(0.0, fringe.y);
   float passed = fringe.z * exp(-max(lofty, ${real(-FRINGE_SUNK)}));
   float here = passed / (2.0 * level);
@@ -1922,7 +1933,7 @@ void main() {
   vec3 aloft = foot * fringe.x - ray * nearer;
   vec3 seat = normalize(mat3(modelMatrix) * (normalize(aloft) * vec3(1.0, squash, 1.0)));
   vec3 back = -normalize(mat3(modelMatrix) * ray);
-  vec3 held = heldIn(haze, vec3(${real(DECK_DEEP)}));
+  vec3 held = deckOf(haze);
   for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
     if (there < 0.5) {
@@ -1930,19 +1941,12 @@ void main() {
     }
     float along = sunwardOf(dot(seat, suns[lamp]), fringe.y).x;
     float grazed = grazedOf(vec3(passed), vec3(here), 0.0, round * low, back, suns[lamp], fringe.y).g;
-    lit += shines[lamp] * (openAt(round * girth, lamp) * grazed / max(veil, 1e-4))
-      * againOf(held, level, along, 1.0);
-  }
-  gl_FragColor = vec4(haze * dim + singleOf(haze) * lit, veil);
-#else
-  for (int lamp = 0; lamp < LAMPS; lamp++) {
-    float there = step(0.5, dot(suns[lamp], suns[lamp]));
-    float high = dot(round, suns[lamp]);
-    float day = smoothstep(${real(DAY_EDGE[0])}, ${real(DAY_EDGE[1])}, high) * there;
-    lit += shines[lamp] * (${real(FOG_LIGHT)} * day * clamp(high + ${real(FOG_WRAP)}, 0.0, 1.0));
-  }
-  gl_FragColor = vec4(haze * (${real(FOG_DUSK)} * dim + lit), veil);
+#ifdef MEASURED
+    grazed *= openAt(round * girth, lamp);
 #endif
+    lit += shines[lamp] * (grazed / max(veil, 1e-4)) * againOf(held, level, along, 1.0);
+  }
+  gl_FragColor = vec4(haze * (DUSKED * dim) + paintOf(haze) * lit, veil);
 ${SENT}
 }
 `;
