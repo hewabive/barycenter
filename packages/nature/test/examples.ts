@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { type Body, type Plan, type Sketch, sketchSystem } from "../src/index.ts";
+import { type Body, type Sketch, sketchSystem } from "../src/index.ts";
 import { GIGAYEAR } from "../src/physics.ts";
 import { PICKS, type Pick, type Picked } from "./picks.ts";
-import { sketched } from "./systems.ts";
+import { keyOf, sketched } from "./systems.ts";
 
 export const EXAMPLES = new URL("examples.json", import.meta.url);
 
@@ -36,10 +36,6 @@ export interface Taker {
 }
 
 export const PICKED = Object.keys(PICKS) as Picked[];
-
-export function keyOf(plan: Plan): string {
-  return `${plan.star} ${plan.age} ${plan.detail ?? 1} ${plan.layout ?? "process"}`;
-}
 
 function rungIn(pick: Pick, body: Body, system: Sketch, seed: number): number | null {
   if (!pick.where(body, system, seed)) {

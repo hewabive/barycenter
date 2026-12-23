@@ -1,7 +1,16 @@
 import { apartOf, HILL_APART, mixedOf, overlapOf, staysApart } from "./architecture.ts";
 import { type Anchor, arranged, measured, ranked } from "./arranged.ts";
 import { cloudOf, metalsOf } from "./cloud.ts";
-import { accompany, KIN_TIED, likely, NEST_ROOM, wideOf } from "./companions.ts";
+import {
+  accompany,
+  joinGiven,
+  KIN_TIED,
+  likely,
+  luckOf,
+  NEST_ROOM,
+  toldOf,
+  wideOf,
+} from "./companions.ts";
 import { centredOf } from "./courses.ts";
 import {
   diskOf,
@@ -34,6 +43,7 @@ import {
   type Spell,
   type Zone,
 } from "./drafts.ts";
+import { type GivenSystem, type GivenZone, givenOf, plainOf } from "./given.ts";
 import { dampingOf } from "./heat.ts";
 import { approachOf, aroundOf, type Flux, fluxOf, spikeOf, struckOf } from "./impacts.ts";
 import {
@@ -81,6 +91,7 @@ import {
   leaningOf,
   OUTER_EDGE,
   ownOf,
+  type Placed,
   reachOf,
   STAR_CLEARANCE,
   tiedFrom,
@@ -255,7 +266,7 @@ export interface Plan {
   star: number | null;
   age?: number | null;
   detail?: number;
-  layout?: LaidFrom;
+  layout?: LaidFrom | GivenSystem;
 }
 
 export const SYSTEM_SALT = 0x5bd1e995;
@@ -276,6 +287,7 @@ const HOLD_HALVINGS = 40;
 const RIGID_GAP = 1.5;
 const CLOSE_TURN = 1e-9;
 const KIN_SALT = 0x2545f491;
+const GIVEN_SALT = 0x428a2f98;
 export const KIN_EDGE = 20000 * ASTRONOMICAL_UNIT;
 const KIN_HELD = 20;
 const CLEAR_ROOM = 1.15;
@@ -368,6 +380,7 @@ interface Laid {
   steps: Stepped[];
   riders: { name: string; born: number }[];
   zones: Zoned[];
+  given: GivenSystem;
 }
 
 export interface Zoned {
@@ -397,6 +410,7 @@ const spun = new WeakMap<Body[], Map<string, Spin>>();
 const pathed = new WeakMap<Body[], { name: string; born: number }[]>();
 const locked = new WeakMap<Body[], Stepped[]>();
 const zonings = new WeakMap<Body[], Zoned[]>();
+const givens = new WeakMap<Body[], GivenSystem>();
 
 interface Seat {
   kind: LaidBy;
@@ -470,7 +484,8 @@ function crowdedOf(inner: Row, outer: Row, born: number, now: number): boolean {
 
 function laid(world: number, plan: Plan): Laid {
   const detail = detailOf(plan);
-  const laidFrom = plan.layout ?? "process";
+  const { layout: laidFrom = "process" } = plan;
+  const given = typeof laidFrom === "object" ? laidFrom : null;
   const random = createRandom(world ^ SYSTEM_SALT);
   const taken = new Set<string>();
   const marks = createRandom(world ^ MARK_SALT);
@@ -494,7 +509,8 @@ function laid(world: number, plan: Plan): Laid {
   const drawn = SUN_MASS * decades(random, Real.log10(least), Real.log10(most));
   const [young, old] = AGES;
   const fate = createRandom(world ^ FATE_SALT);
-  const lot = plan.star !== null || dim ? 1 : fate.next();
+  const told = given?.star.mass ?? plan.star;
+  const lot = told !== null || dim ? 1 : fate.next();
   const heavy = lot < HEAVY_SHARE;
   const swollen = !heavy && lot < HEAVY_SHARE + SWOLLEN_SHARE;
   const late = HEAVY_SHARE + SWOLLEN_SHARE + SPENT_SHARE;
@@ -519,7 +535,7 @@ function laid(world: number, plan: Plan): Laid {
     : swollen
       ? slight * Real.pow(middling / slight, chosen)
       : slight * Real.pow(weighty / slight, Real.pow(chosen, 1.5));
-  const mass = plan.star ?? (heavy || swollen || spent ? SUN_MASS * picked : drawn);
+  const mass = told ?? (heavy || swollen || spent ? SUN_MASS * picked : drawn);
   const main = stagesIn(mass, metals)[0];
   const oldest = Math.min(old * GIGAYEAR, 0.8 * main);
   const prime = between(random, Math.min(young * GIGAYEAR, 0.5 * oldest), oldest);
@@ -539,7 +555,8 @@ function laid(world: number, plan: Plan): Laid {
                   ? YEAR * YOUNG_AGES[0] * Real.pow(YOUNG_AGES[1] / YOUNG_AGES[0], lived)
                   : prime,
         );
-  const root: Star = { ...starOf(mass, prime, random), tilt: 0 };
+  const kindled = starOf(mass, prime, random);
+  const root: Star = { ...kindled, ...luckOf(given?.star ?? {}, kindled), tilt: 0 };
   const first = root.physics;
   const stellar = (one: Star) => one.physics.mass >= STAR_LEAST;
   const spans = (star: Star, hold: number, held: Mate | null): Span[] => {
@@ -584,7 +601,10 @@ function laid(world: number, plan: Plan): Laid {
   };
   const open = Number.POSITIVE_INFINITY;
   const edge = KIN_EDGE * Math.sqrt(first.mass / SUN_MASS);
-  accompany(root, edge, likely(first.mass), turns, kin, false);
+  const alone = { ...root, kin: [] };
+  accompany(given === null ? root : alone, edge, likely(first.mass), turns, kin, false);
+  joinGiven(root, given?.star.kin ?? [], createRandom(world ^ GIVEN_SALT));
+  const starred = toldOf(root);
   const anchorLevel = Math.max(0, spans(root, open, null).findIndex(anchors));
 
   const drafts: Draft[] = [];
@@ -1461,15 +1481,26 @@ function laid(world: number, plan: Plan): Laid {
   let trojans = rare.next() < TROJAN_PLANETS;
 
   const laidZones: Array<
-    Pick<Zoned, "pair" | "centre" | "stars" | "companion"> & { id: number; layout: Zoning }
+    Pick<Zoned, "pair" | "centre" | "stars" | "companion"> & {
+      id: number;
+      layout: Zoning;
+      told: GivenZone;
+    }
   > = [];
   const lay = (zone: Zone): { belts: Disk[]; row: Row[] } => {
     const star = zone.centre;
     const row: Row[] = [];
-    const laying = layoutOf(zone, diceOf(world, zoneAt.get(zone) ?? 0), prime, detail, laidFrom);
+    const at = zoneAt.get(zone) ?? 0;
+    const dice = diceOf(world, at);
+    const laying =
+      typeof laidFrom === "object"
+        ? givenOf(zone, dice, laidFrom.zones[at] ?? { planets: [] }, prime, detail)
+        : layoutOf(zone, dice, prime, detail, laidFrom);
+    const planets: Placed[] = [];
     let placing = laying.next();
     while (!placing.done) {
       const placed = placing.value;
+      planets.push(placed);
       const {
         kind,
         orbit,
@@ -2119,6 +2150,7 @@ function laid(world: number, plan: Plan): Laid {
         detail,
         zone.cloud,
         lot,
+        placed.moons,
       );
       const hold = hillOf(orbit * (1 - stretch), birth.mass, star.mass);
       const swollen = MOON_CLEAR * (widths[0]?.radius ?? planet.radius);
@@ -2786,7 +2818,8 @@ function laid(world: number, plan: Plan): Laid {
     const layout = placing.value;
     const centre = { mass: star.mass, orbit: star.orbit };
     const { pair, stars, companion } = zone;
-    laidZones.push({ id: zone.around, pair, centre, stars, companion, layout });
+    const told = { ...layout, planets: planets.map(plainOf) };
+    laidZones.push({ id: zone.around, pair, centre, stars, companion, layout, told });
     zone.scattered = layout.scattered;
     for (const at of layout.belted) {
       belted.add(row[at].draft);
@@ -4323,6 +4356,7 @@ function laid(world: number, plan: Plan): Laid {
     steps,
     zones,
     riders,
+    given: { star: starred, zones: laidZones.map(({ told }) => told) },
   };
 }
 
@@ -4355,7 +4389,7 @@ function laidFor(world: number, plan: Plan, survey: boolean): Laid {
 }
 
 export function sketchSystem(world: number, plan: Plan): Sketch {
-  const { bodies, anchor, traces, records, spinning, steps, zones, riders } = laidFor(
+  const { bodies, anchor, traces, records, spinning, steps, zones, riders, given } = laidFor(
     world,
     plan,
     false,
@@ -4367,6 +4401,7 @@ export function sketchSystem(world: number, plan: Plan): Sketch {
   locked.set(sketch.bodies, steps);
   pathed.set(sketch.bodies, riders);
   zonings.set(sketch.bodies, zones);
+  givens.set(sketch.bodies, given);
   return sketch;
 }
 
@@ -4400,6 +4435,10 @@ export function spinFor(system: Sketch, name: string): Spin | null {
 
 export function zonesOf(system: Sketch): Zoned[] {
   return zonings.get(system.bodies) ?? [];
+}
+
+export function describedOf(system: Sketch): GivenSystem | null {
+  return givens.get(system.bodies) ?? null;
 }
 
 export function ridersOf(system: Sketch): { name: string; born: number }[] {

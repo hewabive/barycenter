@@ -23,6 +23,12 @@ export interface Beat {
   season: number;
 }
 
+export interface GivenMoon {
+  mass: number;
+  orbit: number;
+  stretch?: number;
+}
+
 export interface Share {
   ahead: number;
   sway: number;

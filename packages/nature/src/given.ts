@@ -1,0 +1,67 @@
+import { mixedOf } from "./architecture.ts";
+import type { GivenStar } from "./companions.ts";
+import type { Zone } from "./drafts.ts";
+import {
+  type Dice,
+  type Layout,
+  type Placed,
+  placedOf,
+  siteOf,
+  ZONE_DRAWS,
+  type Zoning,
+  zonedOf,
+} from "./layout.ts";
+import type { Made } from "./lots.ts";
+
+export interface GivenPlanet extends Partial<Omit<Placed, "site">> {
+  orbit: number;
+  mass: number;
+  made?: Made;
+}
+
+export interface GivenZone extends Partial<Zoning> {
+  planets: GivenPlanet[];
+}
+
+export interface GivenSystem {
+  star: Omit<GivenStar, "orbit">;
+  zones: GivenZone[];
+}
+
+export function plainOf({ site: _, ...plain }: Placed): GivenPlanet {
+  return plain;
+}
+
+const BARE: Layout = {
+  scattered: false,
+  belts: [],
+  belted: [],
+  free: { thrown: [], drawn: [] },
+  ledger: null,
+};
+
+export function* givenOf(
+  zone: Zone,
+  dice: Pick<Dice, "world" | "zone">,
+  { planets, ...told }: GivenZone,
+  prime: number,
+  detail: number,
+): Generator<Placed, Zoning, number> {
+  const seeds = zonedOf(dice.world, dice.zone, ZONE_DRAWS.module);
+  const seeded = planets.map((planet, index) => ({ seed: mixedOf(seeds, index), ...planet }));
+  for (const planet of seeded.sort((one, two) => one.orbit - two.orbit)) {
+    const { made, ...own } = planet;
+    const body = {
+      kind: "module" as const,
+      stretch: 0,
+      born: planet.orbit,
+      dwarf: false,
+      ...own,
+      ...(made === undefined ? {} : { made }),
+    };
+    const placed = { ...placedOf(zone, body, prime, detail), ...own };
+    const site = siteOf(zone, placed.orbit, placed.laid, placed.tied, detail);
+    yield { ...placed, distance: site.distance, site };
+  }
+  return { ...BARE, by: "module", ...told };
+}

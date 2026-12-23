@@ -72,6 +72,7 @@ export {
   railsOf,
   STANDARD_GRAVITY,
 } from "./flight.ts";
+export type { GivenPlanet, GivenSystem, GivenZone } from "./given.ts";
 export { activeRossby, FLARE_ENERGIES, type Glare, glareOf, xrayShare } from "./glare.ts";
 export {
   CUTS,
@@ -291,6 +292,7 @@ export { type Stage, type Within, withinOf } from "./stars.ts";
 export { upperAirOf } from "./steam.ts";
 export { createSystem } from "./stub.ts";
 export {
+  describedOf,
   type Plan,
   type Stepped,
   sketchSystem,

@@ -5,6 +5,17 @@ import * as Real from "./real.ts";
 import { smooth } from "./spans.ts";
 import type { Physics } from "./types.ts";
 
+export interface GivenStar {
+  mass: number;
+  orbit: number;
+  stretch?: number;
+  slant?: number;
+  tilt?: number | null;
+  vigor?: number;
+  luck?: number;
+  kin?: GivenStar[];
+}
+
 const KIN_SHARE = [
   [0.1, 0.22],
   [0.3, 0.26],
@@ -72,6 +83,38 @@ function leaning(orbit: number, draw: number, triple: boolean): number {
 
 export function wideOf(physics: Pick<Physics, "orbit" | "stretch">): number {
   return physics.orbit * Real.pow(1 - Real.pow(physics.stretch, 2), 0.25);
+}
+
+function join(star: Star, companion: Star, orbit: number, stretch: number): void {
+  const { physics, weight, glow } = companion;
+  const year = yearOf(orbit, star.weight + weight);
+  const spin = year <= KIN_TIED ? { day: year, lock: 1 } : { day: physics.day };
+  companion.physics = { ...physics, orbit, stretch, year, ...spin };
+  star.kin.push(companion);
+  star.weight += weight;
+  star.glow += glow;
+}
+
+export function toldOf({ physics, vigor, luck, slant, tilt, kin }: Star): GivenStar {
+  const { mass, orbit, stretch } = physics;
+  return { mass, orbit, stretch, slant, tilt, vigor, luck, kin: kin.map(toldOf) };
+}
+
+export function luckOf(
+  { vigor, luck }: Partial<Pick<GivenStar, "vigor" | "luck">>,
+  drawn: Pick<Star, "vigor" | "luck">,
+): Pick<Star, "vigor" | "luck"> {
+  return { vigor: vigor ?? drawn.vigor, luck: luck ?? drawn.luck };
+}
+
+export function joinGiven(star: Star, given: GivenStar[], random: Random): void {
+  for (const told of given) {
+    const { mass, orbit, stretch = 0, slant = 0, tilt = null, kin = [] } = told;
+    const drawn = starOf(mass, star.physics.age, random);
+    const companion = { ...drawn, slant, tilt, ...luckOf(told, drawn) };
+    joinGiven(companion, kin, random);
+    join(star, companion, orbit, stretch);
+  }
 }
 
 export function accompany(
@@ -142,12 +185,7 @@ export function accompany(
       companion.glow -= gone?.glow ?? 0;
     }
     companion.slant = leaning(orbit, leaned, within > 0 || nested);
-    const year = yearOf(orbit, star.weight + companion.weight);
-    const spin = year <= KIN_TIED ? { day: year, lock: 1 } : { day: other.day };
-    companion.physics = { ...other, orbit, stretch, year, ...spin };
-    star.kin.push(companion);
-    star.weight += companion.weight;
-    star.glow += companion.glow;
+    join(star, companion, orbit, stretch);
     within = orbit * (1 + stretch);
     chance *= KIN_NEXT;
   }

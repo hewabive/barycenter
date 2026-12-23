@@ -1,5 +1,5 @@
 import type { Cloud } from "./cloud.ts";
-import type { Share } from "./drafts.ts";
+import type { GivenMoon, Share } from "./drafts.ts";
 import { fieldOf, VACUUM } from "./field.ts";
 import { bulgeOf, turningOf, wrapped } from "./interior.ts";
 import {
@@ -228,6 +228,7 @@ export function moonsOf(
   detail: number,
   cloud: Cloud | undefined,
   bearing: Lot | null = null,
+  given: GivenMoon[] | null = null,
 ): Kin[] {
   const { random, turns, rare } = dice;
   const fluid = wrapped(host);
@@ -284,8 +285,10 @@ export function moonsOf(
     caught: boolean,
     birth: Birth | null,
     by = dice,
+    told?: number,
   ): Kin => {
-    const stretch = (caught ? CAUGHT_STRETCH : MOON_STRETCH) * by.turns.next();
+    const drawnOut = (caught ? CAUGHT_STRETCH : MOON_STRETCH) * by.turns.next();
+    const stretch = told ?? drawnOut;
     const tip = caught ? Math.PI * by.turns.next() : null;
     const level = levelWithin(girth);
     const far = orbit > level(natal());
@@ -359,6 +362,14 @@ export function moonsOf(
     return [];
   }
   const moons: Kin[] = [];
+  if (given !== null) {
+    for (const { mass, orbit, stretch } of [...given].sort((one, two) => one.orbit - two.orbit)) {
+      const moon = kin(mass, orbit, false, null, dice, stretch);
+      settle(moon);
+      moons.push(moon);
+    }
+    return moons;
+  }
   const clearOf = (inner: Seat, outer: Pick<Seat, "mass" | "orbit">, stretch: number) =>
     outer.orbit * (1 - stretch) - inner.far >=
     wedgeOf(inner, outer.mass) * (inner.orbit + outer.orbit);

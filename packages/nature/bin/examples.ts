@@ -11,13 +11,13 @@ import {
   foundIn,
   type Kept,
   keptNow,
-  keyOf,
   type Listed,
   PICKED,
   type Taker,
   takerOf,
 } from "../test/examples.ts";
 import { PICKS, type Pick, type Picked } from "../test/picks.ts";
+import { keyOf } from "../test/systems.ts";
 import { type LaneSeen, type Spent, weighedOf, weighingLines } from "./picked.ts";
 import { reachOf } from "./reach.ts";
 import { bounded, watchedWorker } from "./watch.ts";

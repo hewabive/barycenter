@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sketchSystem } from "../src/index.ts";
+import { type Plan, sketchSystem } from "../src/index.ts";
 import { quickestOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
 import { lifeIn, stagesIn } from "../src/metals.ts";
@@ -44,6 +44,7 @@ import { frozenAt, walkOf } from "../src/water.ts";
 import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS, pairedOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
+import { HELD_STIFF, laidAs, planOf, releaseOf, tornMoons } from "./worlds.ts";
 
 const AGE = 4.5 * GIGAYEAR;
 const SWING_READ = 0.02;
@@ -605,16 +606,23 @@ test("the record of a body marks the time a star of its system sheds its envelop
   assert.ok(record.marks.includes(firstShedOf(system)));
 });
 
-const tornMoons = () =>
-  examplesOf("freedMoon").map(({ system, body: moon, label }) => {
+const tornRecords = () =>
+  tornMoons().map(({ system, moon, label }) => {
     const record = recordFor(system, moon.name);
     const freed = record?.legs.find(({ what }) => what === "freed");
     assert.ok(record !== null && freed !== undefined, label);
     return { moon, record, freed, label };
   });
 
+test("each given moon of a giant that falls into its star is torn free", () => {
+  assert.deepEqual(
+    tornMoons().map(({ system, moon }) => system.bodies[moon.parent ?? 0].swallowed.length),
+    [1, 1, 1, 1],
+  );
+});
+
 test("a moon torn from its planet keeps its past there and is lit by its star alone after", async (t) => {
-  for (const { moon, record, freed, label } of tornMoons()) {
+  for (const { moon, record, freed, label } of tornRecords()) {
     await t.test(label, () => {
       const since = moon.physics.age - (moon.freed?.since ?? 0);
       assert.ok(close(freed.from, since, 1e-3), `${freed.from} ${since}`);
@@ -627,7 +635,7 @@ test("a moon torn from its planet keeps its past there and is lit by its star al
 });
 
 test("a moon torn from its planet has in its record the starlight of its body", async (t) => {
-  for (const { moon, record, label } of tornMoons()) {
+  for (const { moon, record, label } of tornRecords()) {
     await t.test(label, () => {
       const read = starlightAt(record, moon.physics.age);
       assert.ok(
@@ -657,9 +665,13 @@ const READS: [seed: number, ages: [number, number]][] = [
   [552, [1, 3]],
 ];
 
-const readAlike = (seed: number, ages: [number, number], star: number | null = null): number => {
+const readAlike = (
+  seed: number,
+  ages: [number, number],
+  plan: Omit<Plan, "age"> = { star: null },
+): number => {
   let read = 0;
-  const [young, old] = ages.map((age) => sketchSystem(seed, { star, age: age * GIGAYEAR }));
+  const [young, old] = ages.map((age) => sketchSystem(seed, { ...plan, age: age * GIGAYEAR }));
   for (const body of young.bodies) {
     const one = recordFor(young, body.name);
     const other = recordFor(old, body.name);
@@ -683,29 +695,25 @@ test("a record gives the same at a time whatever age its system is read at", () 
 
 const HELD_BEFORE = 0.999;
 
-test("a planet its neighbors held stiff cycles from their fall on, alike at every age read", async (t) => {
-  for (const { seed, body: planet, moments, label } of examplesOf("releasedCycler")) {
-    await t.test(label, () => {
-      const [fall] = moments;
-      const late = planet.physics.age / GIGAYEAR;
-      const young = (HELD_BEFORE * fall) / GIGAYEAR;
-      const held = sketchSystem(seed, { star: null, age: young * GIGAYEAR });
-      const legs = recordFor(held, planet.name)?.legs ?? [];
-      assert.ok(legs.length > 0 && !legs.some(({ what }) => what === "swings"));
-      const after = (fall / GIGAYEAR + late) / 2;
-      assert.ok(readAlike(seed, [young, late]) > 0);
-      assert.ok(readAlike(seed, [after, late]) > 0);
-    });
-  }
+test("a planet its neighbor held stiff cycles from its fall on, alike at every age read", () => {
+  const { planet, fall, swings } = releaseOf(HELD_STIFF);
+  assert.ok(close(swings[0], fall, 1e-3), `${swings[0]} ${fall}`);
+  const late = HELD_STIFF.age / GIGAYEAR;
+  const young = (HELD_BEFORE * fall) / GIGAYEAR;
+  const legs = recordFor(laidAs(HELD_STIFF, young * GIGAYEAR), planet.name)?.legs ?? [];
+  assert.ok(legs.length > 0 && !legs.some(({ what }) => what === "swings"));
+  const after = (fall / GIGAYEAR + late) / 2;
+  assert.ok(readAlike(1, [young, late], planOf(HELD_STIFF)) > 0);
+  assert.ok(readAlike(1, [after, late], planOf(HELD_STIFF)) > 0);
 });
 
 test("a moon lost from a planet that cycles keeps the cycles of its years, alike at every age read", async (t) => {
   for (const { seed, body: planet, moments, label } of examplesOf("cycledLostMoon")) {
     await t.test(label, () => {
-      const { star } = PICKS.cycledLostMoon.plan;
+      const { plan } = PICKS.cycledLostMoon;
       const [then, late] = [moments[0], planet.physics.age].map((time) => time / GIGAYEAR);
-      assert.ok(readAlike(seed, [then, late], star) > 0);
-      assert.ok(readAlike(seed, [then, (then + late) / 2], star) > 0);
+      assert.ok(readAlike(seed, [then, late], plan) > 0);
+      assert.ok(readAlike(seed, [then, (then + late) / 2], plan) > 0);
     });
   }
 });

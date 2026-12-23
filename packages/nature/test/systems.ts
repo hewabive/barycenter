@@ -82,8 +82,12 @@ function frozen<T>(value: T): T {
   return value;
 }
 
+export function keyOf({ star, age, detail = 1, layout = "process" }: Plan): string {
+  return `${star} ${age} ${detail} ${typeof layout === "object" ? JSON.stringify(layout) : layout}`;
+}
+
 function madeOf(seed: number, plan: Plan): Made {
-  const key = `${seed} ${plan.star} ${plan.age} ${plan.detail ?? 1} ${plan.layout ?? "process"}`;
+  const key = `${seed} ${keyOf(plan)}`;
   const known = made.get(key);
   if (known !== undefined) {
     made.delete(key);

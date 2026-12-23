@@ -1,8 +1,8 @@
 # The layout of planets
 
 Parts: the layer and the ladder in [layer-ladder](layer-ladder.md); the window of Bryson and others and the giants of the empirical layout in [empirical](empirical.md), its cold planets in [cold-planets](cold-planets.md); planes, leans and the cycles of Kozai and Lidov in [planes](planes.md); the targets of issue #33 in [targets](targets.md) and [small-targets](small-targets.md).
-Code: `packages/nature/src/layout.ts` (`MODULE_STARS`, `zonedOf`, `JACOBI`, `Ledger`, `layoutOf`, `moduleOf`), `system.ts` (`Plan`, `Zoned`, `zonesOf`, `heldOf`, `crowdedOf`), `lots.ts` (`lotOf`).
-Tests: `packages/nature/test/layouts.test.ts`, `forming.test.ts`, `centres.test.ts`, `stability.test.ts`, `ages.test.ts`, `rows.test.ts`.
+Code: `packages/nature/src/layout.ts` (`MODULE_STARS`, `zonedOf`, `JACOBI`, `Ledger`, `layoutOf`, `moduleOf`), `given.ts` (`GivenSystem`, `givenOf`), `system.ts` (`Plan`, `Zoned`, `zonesOf`, `describedOf`, `heldOf`, `crowdedOf`), `lots.ts` (`lotOf`).
+Tests: `packages/nature/test/layouts.test.ts`, `given.test.ts`, `forming.test.ts`, `centres.test.ts`, `stability.test.ts`, `ages.test.ts`, `rows.test.ts`.
 
 ## Two layouts
 
@@ -11,6 +11,13 @@ Tests: `packages/nature/test/layouts.test.ts`, `forming.test.ts`, `centres.test.
 - The bounds of 0.1 Suns on the centre and 5 on its heaviest star are chosen for play, as far as the inputs of [forming](forming.md) are held to their sources: [the stars sheet](forming-checks.md) reads stars of 0.1 to 4 Suns, the lives of disks are held to those of Herbig stars of up to 5 Suns ([disk-end](disk-end.md)), and the tracks of MIST 2.5 reach past it ([star-inside](star-inside.md)). The lives of the disks of pairs rest on stars of 0.25 to 2.5 Suns (Kraus and others 2012); past them the disk of a group is unchecked ([pair-disks](pair-disks.md)).
 - In the empirical layout every zone is laid by the layer, whatever the mass of its centre, and its planets under 30 Earths beyond 300 days are drawn in place of the ladder's: from the mass-ratio function of Suzuki and others (2016), and round a centre of 3900 to 6300 K in the window of Bryson and others (2021) from their fit ([empirical](empirical.md)). Its bodies have no history of forming: each is born where it is drawn and stands there from its birth on, and all that follows keeps the rules of the process layout.
 - `pnpm census --layout empirical` counts it in [its own census](../generated/census-empirical.md), beside the [census](../generated/census.md) of the process layout.
+
+## Given systems
+
+- A plan may tell the system itself in place of the name of a layout (`GivenSystem`, `layout` of `Plan`): the mass of the star and of its companions with their orbits, and for each zone its planets and, where they are told, their moons. All that follows is reckoned by the rules of the process layout, from their birth on. The generator so has one engine, whether it draws a system or is told one.
+- Only the mass and the orbit of a body must be told, as they were at its birth. What is not told is drawn by the seed: the make of a planet, its turn, its leans, and its moons unless a list of them is given, which may be empty. Planets and belts beside those told are never drawn; rings and Trojans still are.
+- Zones are told in the order in which the stars make them: that of the star, that of its nearest companion, the one round both, and so on outward. A zone left out is empty.
+- `describedOf` writes any laid system down so. Given back with the same seed and age it is the same to the last digit (test "a made system written down as data and given back").
 
 ## Zones
 

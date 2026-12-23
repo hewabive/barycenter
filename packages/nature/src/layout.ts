@@ -14,7 +14,7 @@ import {
 import { metalsOf } from "./cloud.ts";
 import { coldOf } from "./cold.ts";
 import { GROWN_MOST, SOLID_YEARS } from "./disks.ts";
-import type { Zone } from "./drafts.ts";
+import type { GivenMoon, Zone } from "./drafts.ts";
 import {
   type EncounterSetup,
   type Encounters,
@@ -179,6 +179,7 @@ export interface Placed {
   seed: number;
   born?: number;
   own?: Plane;
+  moons?: GivenMoon[];
 }
 
 export interface Strip {
@@ -703,12 +704,12 @@ export function* ladderOf(
   return { scattered, belts: strips, belted, free: { thrown: [], drawn: [] }, ledger: null };
 }
 
-interface Body {
+export interface Body {
   kind: LaidBy;
   orbit: number;
   mass: number;
   stretch: number;
-  own: Plane;
+  own?: Plane;
   seed: number;
   born: number;
   gas?: number | Fitted;
@@ -838,7 +839,7 @@ function ranOf(zone: Zone, dice: Dice, prime: number): Run | null {
   return run;
 }
 
-function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed {
+export function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed {
   const { kind, orbit, mass, stretch, seed, born, gas, made, dwarf, own } = body;
   const { tied, laid, site, lot, done } = boundOf(body, zone.centre.mass, prime, (tied) => {
     const laid = tied ? TIED_LAID * stretch : stretch;
@@ -863,7 +864,7 @@ function placedOf(zone: Zone, body: Body, prime: number, detail: number): Placed
     done,
     seed,
     born,
-    own,
+    ...(own === undefined ? {} : { own }),
   };
 }
 
