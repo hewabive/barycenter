@@ -15,6 +15,7 @@ import {
 } from "./physics.ts";
 import { rainfallOf } from "./rain.ts";
 import * as Real from "./real.ts";
+import type { Solver } from "./solve.ts";
 
 export interface Hoard {
   time: number;
@@ -83,6 +84,7 @@ export interface Hoarding {
   fallen: number;
   fled: number[];
   weathered: Weathered;
+  unmet: Solver[];
 }
 
 export interface Weathered {

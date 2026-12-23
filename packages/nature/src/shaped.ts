@@ -192,7 +192,7 @@ import {
 import { crossingOf, settledOf, type Tried } from "./settle.ts";
 import { type Site, turningAs } from "./sites.ts";
 import { bedOf, poleOf, skeletonSeedOf } from "./skeleton.ts";
-import { bracketedRoot, fixedPoint, missedAt } from "./solve.ts";
+import { bracketedRoot, fixedPoint, missedAt, type Solver } from "./solve.ts";
 import {
   hottest,
   ICE_LOST,
@@ -1658,6 +1658,9 @@ export function shaped(
       return { drawn, told: gone, gone: flownOf(amount, drawn * carried.span) };
     };
     let losses = 0;
+    const unmet = new Set<Solver>();
+    const marking = (solver: Solver, met: boolean) =>
+      met ? unmet.delete(solver) : unmet.add(solver);
     const sharedWith = (amount: number) => {
       let shared = losingWith(amount, flown);
       if (shut === null) {
@@ -1672,13 +1675,13 @@ export function shaped(
         shared = losingWith(amount, told);
         return apart();
       };
-      bracketedRoot(answer, -close, top + close, PARTED_AGREE * close, "fled-share", {
+      bracketedRoot(answer, -close, top + close, PARTED_AGREE * close, null, {
         start: shared.told,
         known: apart(),
         step: (told, over) => told + over,
       });
+      marking("fled-share", apart() === 0);
       if (apart() !== 0) {
-        missedAt("fled-share");
         flown = shared.told;
       }
       return { ...shared, gone: flown };
@@ -1692,14 +1695,18 @@ export function shaped(
       if (!wetted) {
         return lossesAt(amount);
       }
+      const apart = () => {
+        const miss = leaving[NITROGEN] - lost;
+        return Math.abs(miss) <= LOST_AGREE ? 0 : miss;
+      };
       const missOf = (share: number) => {
         lost = share;
         lossesAt(amount);
-        const miss = leaving[NITROGEN] - share;
-        return Math.abs(miss) <= LOST_AGREE ? 0 : miss;
+        return apart();
       };
       const step = (share: number, miss: number) => share + miss;
-      bracketedRoot(missOf, 0, 1, LOST_AGREE, "rounds", { start: lost, step });
+      bracketedRoot(missOf, 0, 1, LOST_AGREE * LOST_AGREE, null, { start: lost, step });
+      marking("fled-nitrogen", apart() === 0);
       return losses;
     };
     const balanced =
@@ -1754,6 +1761,7 @@ export function shaped(
       fallen: thinned ? Math.min(fallenIn(walk), fallen) : fallenIn(walk),
       fled: leaving,
       weathered: ending,
+      unmet: [...unmet],
     };
   };
   const zonedFor = (
@@ -2364,6 +2372,7 @@ export function shaped(
     const { radius } = place;
     if (carbon !== null) {
       books.hoard = carbon.hoard;
+      carbon.unmet.forEach(missedAt);
       for (const audit of audits) {
         audit(books.hoard, breath, books.ledger);
       }

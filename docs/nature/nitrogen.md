@@ -41,6 +41,8 @@ Gate `solar` "Earth lifeless" ([sheet](../generated/gate.md)): 0.84 to 0.95 bar 
 
 - Every measure of the nitrogen that cycles, of air, sediment and crust and the mantle the ridges sample, gives 33 to 38 atoms of carbon a nitrogen (Marty 2012, table 1 and section 3.3), or 0.043 kg a kilogram of carbon, 27 atoms, with the crust of Johnson and Goldblatt (2015, table 13), where N1 takes the 49 of the silicate Earth.
 - The deep is left out: the silicate Earth holds 27 ± 16·10^18 kg (Johnson and Goldblatt 2015), where 5.4 to 7.4·10^18 kg cycle (Marty 2012; Johnson and Goldblatt 2015, their mantle at 0.28 parts in a million; computed here).
+- Over a warm sea that loses much of its nitrogen in one step, the share lost jumps by 0.6 to 1.1 percent where the climate at the step's end does by 0.005 K, the width within which the ice of its bands is met (`SETTLED`). A search may pass such a jump; a step whose answer ends on one is told by the row `fled-nitrogen`.
+
 ## Left out
 
 - Life burying nitrogen (E13).
