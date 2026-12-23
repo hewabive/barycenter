@@ -1,26 +1,72 @@
-const WHITE_SHARE = 0.02;
+const GLARE_SHARES = [0.001, 0.02];
+const LIT_ROOM = [0.0003, 0.003];
+const LIT_WHITE = 0.1;
+const LIT_LEAST = 0.1;
 const SHUT_TIME = 0.2;
 const OPEN_TIME = 0.6;
 const TURNED = Math.log(20);
 const STIRRED = 0.03;
 const STILL = 0.003;
+const FAINTEST = 1e-30;
 
-export const METER_GRID = [128, 80];
+export const METER_GRID = [256, 160];
 export const METER_SPAN = [-32, 32];
 export const METER_CODES = 65535;
 
-const lightOf = (code: number): number =>
-  code === 0 ? 0 : 2 ** (METER_SPAN[0] + ((METER_SPAN[1] - METER_SPAN[0]) * code) / METER_CODES);
+const LIGHTS = Float64Array.from({ length: METER_CODES + 1 }, (_, code) =>
+  code === 0 ? 0 : 2 ** (METER_SPAN[0] + ((METER_SPAN[1] - METER_SPAN[0]) * code) / METER_CODES),
+);
 
-export function whiteOf(taken: Uint8Array): number {
-  const codes = new Uint16Array(taken.length / 4);
-  for (let spot = 0; spot < codes.length; spot++) {
-    codes[spot] = 256 * taken[4 * spot] + taken[4 * spot + 1];
+export interface Reading {
+  whites: number[];
+  lit: number;
+  room: number;
+}
+
+export const UNREAD: Reading = { whites: [0, 0], lit: 0, room: 0 };
+
+function passedBy(counts: Uint32Array, most: number, weights: Float64Array | null): number {
+  let sum = 0;
+  let code = METER_CODES;
+  while (code > 0) {
+    sum += counts[code] * (weights?.[code] ?? 1);
+    if (sum > most) {
+      break;
+    }
+    code--;
   }
-  codes.sort();
-  const at = (codes.length - 1) * (1 - WHITE_SHARE);
-  const under = Math.floor(at);
-  return lightOf(codes[under] + (at - under) * (codes[Math.ceil(at)] - codes[under]));
+  return LIGHTS[code];
+}
+
+export function readingOf(taken: Uint8Array, exposure: number): Reading {
+  const spots = taken.length / 4;
+  const all = new Uint32Array(METER_CODES + 1);
+  const lit = new Uint32Array(METER_CODES + 1);
+  let sent = 0;
+  for (let at = 0; at < taken.length; at += 4) {
+    const code = 256 * taken[at + 2] + taken[at + 3];
+    all[256 * taken[at] + taken[at + 1]]++;
+    lit[code]++;
+    sent += LIGHTS[code];
+  }
+  const white = passedBy(lit, LIT_WHITE * sent, LIGHTS);
+  let room = 0;
+  for (let code = METER_CODES; code > 0 && LIGHTS[code] >= LIT_LEAST * white; code--) {
+    room += lit[code];
+  }
+  return {
+    whites: GLARE_SHARES.map((share) => passedBy(all, share * spots, null) / exposure),
+    lit: white / exposure,
+    room: room / spots,
+  };
+}
+
+export function aimOf({ whites, lit, room }: Reading, most: number): number {
+  const [strict, loose] = whites.map((white) => Math.log(Math.max(white, FAINTEST)));
+  const [few, enough] = LIT_ROOM.map(Math.log);
+  const share = (Math.log(Math.max(room, FAINTEST)) - few) / (enough - few);
+  const glare = strict + (loose - strict) * Math.max(0, Math.min(1, share));
+  return Math.min(most, 1 / Math.max(lit, FAINTEST), Math.exp(-glare));
 }
 
 export interface Iris {
