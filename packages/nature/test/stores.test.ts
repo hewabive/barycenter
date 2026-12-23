@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
 import { audits } from "../src/books.ts";
 import { DIOXIDE_WEIGHT, type Hoard } from "../src/carbon.ts";
-import { BANDS, MIDDLES } from "../src/grid.ts";
+import { BANDS, MIDDLES, SIZES } from "../src/grid.ts";
 import { sketchSystem } from "../src/index.ts";
 import { condensingAt, hydrateVapor, POINTS, thickestCap, vaporOf } from "../src/phases.ts";
 import {
@@ -27,7 +27,7 @@ import {
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { missesOf } from "../src/solve.ts";
-import { sealedUnder } from "../src/stores.ts";
+import { filledOf, groupedBands, sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Store, type Surface } from "../src/types.ts";
 import { examplesOf, todosOn } from "./examples.ts";
@@ -242,6 +242,32 @@ test("under a deep frozen sea what the caps cannot hold sinks and nothing thaws"
   const rest = { ...warmed, stock: { nitrogen: BAR, "carbon dioxide": 0.1 * BAR } };
   const held = worldOf({ ...rest, cold: 260, wet: null }, world.frost);
   assert.ok(Math.abs(cagedIn(held) - caged) < 1 && aloftIn(held, "carbon dioxide") < 0.11 * BAR);
+});
+
+test("a cap that just fills its bands reaches into no other, and what it may cover counts only over a sealed sea", () => {
+  const heats = MIDDLES.map((_, band) => 40 + band);
+  const most = 6.5e5;
+  for (const facing of [true, false]) {
+    const groups = groupedBands(heats, facing);
+    const sizes = groups.map(
+      (group) => group.reduce((sum, band) => sum + SIZES[band], 0) / group.length,
+    );
+    for (let count = 1; count <= groups.length; count++) {
+      const room = sizes.slice(0, count).reduce((sum, size) => sum + most * size, 0);
+      const lying = { column: room / groups.length, most, phase: "ice" as const, sinks: 0 };
+      const { full, part, under } = filledOf(groups, lying);
+      const said = `${count} bands: ${full} full and ${part}, ${under} under`;
+      assert.equal(part > 0 ? full + 1 : full, count, said);
+      assert.ok(Math.abs(full + part - count) < 1e-9 && under === 0, said);
+      assert.deepEqual(filledOf(groups, lying, 2), filledOf(groups, lying));
+      const sealed = { ...lying, sinks: most };
+      const kept = filledOf(groups, sealed, 2);
+      assert.ok((kept.part > 0 ? kept.full + 1 : kept.full) <= 2, `${kept.full}, ${kept.part}`);
+      const over = room - sizes.slice(0, 2).reduce((sum, size) => sum + most * size, 0);
+      const sunk = Math.max(0, over) / groups.length;
+      assert.ok(Math.abs(kept.under - sunk) <= 1e-9 * most, `${kept.under} for ${sunk}`);
+    }
+  }
 });
 
 test("a buried store is kept under ice as deep as Turbet and others ask", () => {

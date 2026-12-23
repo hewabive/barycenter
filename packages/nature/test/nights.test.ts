@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
+import { type Frost, SEA_SALT, type Zoned, zonedClimate } from "../src/bands.ts";
+import { audits } from "../src/books.ts";
+import type { Hoard } from "../src/carbon.ts";
 import { thickestCap } from "../src/phases.ts";
 import {
   columnOf,
@@ -8,10 +10,12 @@ import {
   DAY,
   EARTH_MASS,
   EARTH_RADIUS,
+  GIGAYEAR,
   gravityOf,
   stocked,
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
+import { probeOf } from "../src/probe.ts";
 import { GASES, type Gas } from "../src/types.ts";
 
 const BAR = 1e5;
@@ -27,6 +31,8 @@ interface Held {
   cold?: number;
   boil?: number;
   laid?: boolean;
+  wet?: number | null;
+  frost?: Frost;
   lent?: number;
   stock: Partial<Record<Gas, number>>;
 }
@@ -46,6 +52,7 @@ const held = (asked: Held): Zoned => {
       ...(asked.cold === undefined ? {} : { cold: asked.cold }),
       ...(asked.boil === undefined ? {} : { boil: asked.boil }),
       ...(asked.laid === undefined ? {} : { laid: asked.laid }),
+      ...(asked.wet === undefined ? {} : { wet: asked.wet }),
     },
     {
       sky: { lean: 0, stretch: 0, year: asked.day * DAY, day: asked.day * DAY, facing: true },
@@ -59,7 +66,7 @@ const held = (asked: Held): Zoned => {
       bed: rockBedOf(mass, radius, false, 0),
       flow: asked.flow ?? 0,
     },
-    null,
+    asked.frost ?? null,
   );
 };
 
@@ -213,4 +220,202 @@ test("a night that cannot hold its ice gives all of it back, and one that can ke
   assert.ok(
     aloft(under(0.5 * full, Number.POSITIVE_INFINITY), "carbon dioxide") > 0.49 * full * BAR,
   );
+});
+
+const shored = (metres: number, bars: number): Omit<Held, "light"> => {
+  const [mass, radius] = [0.18, 0.6];
+  const layer = 1000 * metres;
+  return {
+    mass,
+    radius,
+    day: 20,
+    hue: 5772,
+    flow: 0.15,
+    laid: true,
+    water: layer * 4 * Math.PI * (radius * EARTH_RADIUS) ** 2,
+    stock: {
+      "carbon dioxide": bars * BAR,
+      water: layer * gravityOf(mass * EARTH_MASS, radius * EARTH_RADIUS),
+    },
+  };
+};
+
+const FROZEN_NIGHT = { cold: 45, wet: null };
+
+const after = (asked: Held, { cold, wet, frost }: Zoned): Zoned =>
+  held({ ...asked, cold, wet, frost });
+
+test("a frozen held world keeps its air on its night as the light rises to one edge, and in its day as it falls to a lower one, in long steps as in short", () => {
+  const bars = 3;
+  const asked = shored(100, bars);
+  const lies = (world: Zoned) => aloft(world, "carbon dioxide") < 0.5 * bars * BAR;
+  const edgesBy = (step: number) => {
+    let light = 400;
+    let world = held({ ...asked, light, ...FROZEN_NIGHT });
+    assert.ok(lies(world), `${world.cold} K under ${light} W/m²`);
+    while (lies(world) && light < 1400) {
+      light += step;
+      world = after({ ...asked, light }, world);
+    }
+    const thaws = light;
+    while (!lies(world) && light > 100) {
+      light -= step;
+      world = after({ ...asked, light }, world);
+    }
+    return { thaws, freezes: light };
+  };
+  const long = edgesBy(40);
+  const short = edgesBy(10);
+  const said = JSON.stringify({ long, short });
+  assert.ok(Math.abs(long.thaws - short.thaws) <= 40, said);
+  assert.ok(Math.abs(long.freezes - short.freezes) <= 40, said);
+  assert.ok(short.thaws > 1.3 * short.freezes, said);
+});
+
+test("over a sealed sea a night holds the coldest tenth of the body or what of it is cold enough, and cages the rest, with no leap as that tenth warms", () => {
+  const bars = 6;
+  const asked = shored(2500, bars);
+  const pull = gravityOf(0.18 * EARTH_MASS, 0.6 * EARTH_RADIUS);
+  const lies = ({ bands }: Zoned, phase: string) =>
+    bands.stores.reduce((sum, store) => sum + (store.phase === phase ? store.column : 0), 0) *
+    (pull / BAR);
+  const first = { ...asked, light: 700 };
+  let world = after(first, held({ ...first, ...FROZEN_NIGHT }));
+  let before = lies(world, "ice");
+  const caps: number[] = [];
+  for (let light = 710; light <= 980; light += 10) {
+    world = after({ ...asked, light }, world);
+    const cap = lies(world, "ice");
+    const said = `${light} W/m²: ${cap} bar in the cap and ${lies(world, "clathrate")} caged`;
+    assert.ok(Math.abs(cap + lies(world, "clathrate") - bars) < 1e-6 * bars, said);
+    assert.ok(cap > 0 && cap < before + 0.05 && cap > before - 1, `${said}, ${before} before`);
+    caps.push(cap);
+    before = cap;
+  }
+  assert.ok(caps[0] > 3 && caps[caps.length - 1] < 0.7 * caps[0], `${caps}`);
+});
+
+test("where no sea is sealed a night gives all back once its frost reaches ten millibars", () => {
+  const light = 850;
+  const asked = (bars: number) => ({ ...shored(100, bars), light });
+  const start = held({ ...asked(0.1), ...FROZEN_NIGHT });
+  for (const [bars, lies] of [
+    [0.5, true],
+    [1, true],
+    [3, false],
+  ] as const) {
+    const world = after(asked(bars), start);
+    const over = aloft(world, "carbon dioxide");
+    assert.ok(lies ? over < 1 : over > 0.99 * bars * BAR, `${bars} bar: ${over} Pa`);
+    assert.ok(world.bands.stores.every(({ phase }) => phase !== "clathrate"));
+  }
+});
+
+test("what a sealed sea caged comes back as its star opens it, and no carbon is made or lost by it", () => {
+  const [from, to] = [0.8 * GIGAYEAR, GIGAYEAR];
+  const hoards: Hoard[] = [];
+  const audit = (hoard: Hoard) => hoards.push(hoard);
+  audits.push(audit);
+  try {
+    const { mass, radius, vent } = probeOf({
+      suns: 0.8,
+      age: 1.2 * GIGAYEAR,
+      earths: 0.5,
+      water: 3e-3,
+      tied: true,
+      light: 0.3,
+      dimmed: { from, to, share: 1 / 0.3 },
+    });
+    const past = vent?.past ?? [];
+    const opens = past.findIndex(({ since }) => since >= from);
+    const [shut, open] = [past[opens - 1], past[opens]];
+    const lain = (phase: string) =>
+      (shut.stores ?? []).reduce(
+        (sum, store) => sum + (store.phase === phase ? store.column : 0),
+        0,
+      ) * gravityOf(mass, radius);
+    const [cap, caged] = [lain("ice"), lain("clathrate")];
+    const back = open.air * (open.gases?.[GASES.indexOf("carbon dioxide")] ?? 0);
+    const said = `${cap} and ${caged} Pa lay, ${back} Pa came back`;
+    assert.ok(caged > 10 * cap && cap > 0, said);
+    assert.ok(open.open > 0.9 && (open.stores ?? []).length === 0, said);
+    assert.ok(Math.abs(back / (cap + caged) - 1) < 0.02, said);
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  for (const { time, gathered, mantle, crust, store, surface, fled, organic, methane } of hoards) {
+    const kept = mantle + crust + store + surface + fled + organic + methane;
+    assert.ok(Math.abs(kept - gathered) <= 1e-9 * gathered, `${time}: ${kept} of ${gathered}`);
+  }
+  assert.ok(hoards.length > 20);
+});
+
+test("a night holds as much given at once as given bit by bit, and a world with no night behind it starts with its gas in the air", () => {
+  const light = 540;
+  const given = (bars: number) => ({ ...shored(100, bars), light });
+  const lying = (world: Zoned) => aloft(world, "carbon dioxide") < 1;
+  let bitten = held({ ...given(1), ...FROZEN_NIGHT });
+  const start = bitten;
+  let most = 0;
+  for (let bars = 1; bars <= 20; bars++) {
+    bitten = after(given(bars), bitten);
+    const whole = after(given(bars), start);
+    assert.equal(lying(whole), lying(bitten), `${bars} bar: ${whole.cold} and ${bitten.cold} K`);
+    most = lying(whole) ? bars : most;
+  }
+  assert.ok(most > 8 && most < 20, `${most} bar`);
+  const fresh = aloft(held(given(8)), "carbon dioxide");
+  assert.ok(fresh > 0.99 * 8 * BAR, `${fresh} Pa with no night behind`);
+});
+
+test("a growing world whose gas lay on its night has it in its air once its ocean of magma has frozen, though its light would keep a frozen one so, at detail 1, 2 and 4", () => {
+  for (const detail of [1, 2, 4]) {
+    const { vent } = probeOf({
+      suns: 0.8,
+      age: 0.1 * GIGAYEAR,
+      earths: 0.5,
+      water: 3e-3,
+      tied: true,
+      light: 0.6,
+      detail,
+    });
+    const past = vent?.past ?? [];
+    const young = past[past.findIndex(({ heat }) => heat > 900) - 1];
+    assert.ok(young?.low < 40 && (young.stores ?? []).length > 0, `detail ${detail}`);
+    const hottest = Math.max(...past.map(({ heat }) => heat));
+    const blow = past.findIndex(({ heat }) => heat === hottest);
+    const cooled = past.slice(blow).find(({ heat }) => heat < 600);
+    assert.ok(hottest > 2000 && cooled !== undefined, `detail ${detail}: ${hottest} K`);
+    const { low, heat, open, stores } = cooled;
+    const said = `detail ${detail}: ${heat} and ${low} K, ${open} open`;
+    assert.ok(open > 0.9 && low > 0.9 * heat && (stores ?? []).length === 0, said);
+  }
+});
+
+test("a given world held to its star is as its past left it between the light that freezes it and the one that thaws it, at detail 1, 2 and 4", () => {
+  const [from, to] = [0.8 * GIGAYEAR, GIGAYEAR];
+  const opened = (before: number, light: number, detail: number) => {
+    const { vent } = probeOf({
+      suns: 0.8,
+      age: 1.2 * GIGAYEAR,
+      earths: 0.5,
+      water: 3e-3,
+      tied: true,
+      light: before,
+      dimmed: { from, to, share: light / before },
+      detail,
+    });
+    const step = (vent?.past ?? []).find(({ since }) => since >= from && since < to);
+    assert.ok(step !== undefined, `no step under ${light}`);
+    return step.open > 0;
+  };
+  for (const detail of [1, 2, 4]) {
+    const told = [
+      opened(0.3, 0.6, detail),
+      opened(0.3, 1, detail),
+      opened(0.9, 0.6, detail),
+      opened(0.9, 0.2, detail),
+    ];
+    assert.deepEqual(told, [false, true, true, false], `detail ${detail}`);
+  }
 });

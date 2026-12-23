@@ -16,7 +16,10 @@ import {
   floodedOf,
   gravityOf,
   ICE_DENSE,
+  MELTING,
+  runawayLight,
   SUN_HEAT,
+  steamTipping,
   stocked,
   YEAR,
 } from "../src/physics.ts";
@@ -26,7 +29,6 @@ import type { Gas, Physics, Surface } from "../src/types.ts";
 import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
 import { examplesOf } from "./examples.ts";
-import { thawOf } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
 const BAR = 1e5;
@@ -727,15 +729,28 @@ test("a body of much ice is flooded where its water opens in any part of the yea
   assert.equal(icy(0.05, 0, 0), 0.9);
 });
 
-test("a frozen world that thaws under its runaway light opens into a sea, not into steam", async (t) => {
-  const thawed = examplesOf("thawedLate");
-  for (const { label, body } of thawed) {
-    const past = body.physics.vent?.past ?? [];
-    const at = thawOf(body);
-    assert.ok(at > 0, `${label}: no thaw`);
-    const [frozen, opened] = [past[at - 1], past[at]];
-    await t.test(label, () => {
-      assert.ok(frozen.heat < 273.15 && !frozen.sea, `${frozen.heat}`);
+test("small frozen worlds that thaw as their Sun brightens, short of the light of the runaway, open into a sea, not into steam", async (t) => {
+  for (const light of [0.92, 0.94, 0.96]) {
+    await t.test(`light ${light} at 3.5 billion years`, () => {
+      const { mass, radius, vent } = probeOf({
+        suns: 1,
+        age: 3.5 * GIGAYEAR,
+        light,
+        earths: 0.3,
+        water: (0.1 * OCEAN) / (0.3 * EARTH_MASS),
+        carbon: 0.3,
+      });
+      const past = vent?.past ?? [];
+      const thawed = past.findLastIndex(({ ice }) => ice === 1) + 1;
+      const frozen = past[thawed - 1];
+      assert.ok(frozen.heat < MELTING && !frozen.sea, `${frozen.heat}`);
+      assert.ok(frozen.since > GIGAYEAR, `frozen last at ${frozen.since / GIGAYEAR}`);
+      const opened = past.slice(thawed).find(({ sea, heat }) => sea || heat > MELTING);
+      assert.ok(opened?.light !== undefined, "it does not open");
+      assert.ok(
+        opened.light < runawayLight({ ...steamTipping(mass, radius, SUN_HEAT), air: frozen.air }),
+        `${opened.light} W/m²`,
+      );
       assert.ok(
         opened.sea && opened.heat < 330,
         `${opened.since / GIGAYEAR}: ${opened.heat} K, ${opened.air} Pa`,

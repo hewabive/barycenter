@@ -93,7 +93,6 @@ const TAKEN_RISE = 1e-3;
 const VAPOR_HELD = 34.6;
 const VAPOR_REST = 1000;
 const DWARF_EARTHS = 3;
-const THAWED_SINCE = 5 * GIGAYEAR;
 const GATHERED_LATER = 0.5 * GIGAYEAR;
 const STAR_LEFT = 0.5 * GIGAYEAR;
 const HOLED: Plan = { star: 20 * SUN_MASS, age: 0.03 * GIGAYEAR };
@@ -645,18 +644,6 @@ function vaporHeld(body: Body): boolean {
   const layer = layerOf(body);
   const rest = layer - ((gases[WATER] ?? 0) * air) / gravityOf(mass, radius) / ICE_DENSE;
   return boundOf(body) > VAPOR_HELD && rest >= 1e-3 * layer && rest >= VAPOR_REST;
-}
-
-export function thawOf(body: Body): number {
-  const past = pastOf(body);
-  return past.findIndex(
-    (step, at) =>
-      at > 0 &&
-      past[at - 1].ice === 1 &&
-      step.ice < 1 &&
-      step.since > THAWED_SINCE &&
-      (step.sea || steamy(step) || step.heat > MELTING),
-  );
 }
 
 function heldSteamSea(body: Body): boolean {
@@ -1281,12 +1268,6 @@ export const PICKS = {
     most: 300,
     count: 101,
     where: vaporHeld,
-  },
-  thawedLate: {
-    plan: WILD_OWN,
-    most: 2000,
-    count: 1,
-    where: (body) => solid(body) && thawOf(body) > 0,
   },
   heldSteamSea: {
     plan: WILD_OWN,

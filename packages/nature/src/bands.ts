@@ -217,6 +217,7 @@ const DECK_TURNS = 4;
 const DECK_DAYS = [3 * DAY, 64 * DAY];
 const DECK_AIR = [1e3, 2.5e4];
 const BRIM_VAPOR = 1000;
+export const NIGHT_APART = 2;
 const SPLIT = 14388;
 const MASKING = [3e5, 1e6];
 export const CARRIED = 0.32;
@@ -2619,19 +2620,28 @@ function loftiest(lying: Lying[], before: Rime | null): Lying | null {
   return found;
 }
 
-function brimOf(lying: Lying[], upper: Lying | null, groups: number[][]): number {
+function heatIn(group: number[]): number {
+  return group.reduce((sum, band) => sum + steady[band], 0) / group.length;
+}
+
+function coolOf({ gas, sinks }: Lying, groups: number[][]): number {
+  const warm =
+    sinks > 0 ? groups.findIndex((group) => vaporOf(gas, heatIn(group)) >= BRIM_VAPOR) : -1;
+  return warm < 0 ? groups.length : warm;
+}
+
+function brimOf(lying: Lying[], upper: Lying | null, groups: number[][], cools: number[]): number {
   let warmest = 0;
-  for (const each of lying) {
+  for (const [index, each] of lying.entries()) {
     if (each === upper || each.phase !== "ice" || !Number.isFinite(each.most)) {
       continue;
     }
-    const { full, part } = filledOf(groups, each);
+    const { full, part } = filledOf(groups, each, cools[index]);
     const reached = Math.min(groups.length, part > 0 ? full + 1 : full);
     if (reached === 1) {
       continue;
     }
-    const edge = groups[reached - 1];
-    const heat = edge.reduce((sum, band) => sum + steady[band], 0) / edge.length;
+    const heat = heatIn(groups[reached - 1]);
     if (vaporOf(each.gas, heat) >= BRIM_VAPOR) {
       warmest = Math.max(warmest, heat);
     }
@@ -2675,18 +2685,19 @@ function wettedOf(gas: Gas, column: number, cover: number, radius: number, floor
 function storesOf(
   lying: Lying[],
   groups: number[][],
+  cools: number[],
   radius: number,
   floor: Bed,
   sunk: number,
 ): Store[] {
   const stores: Store[] = [];
   let caged = sunk;
-  for (const each of lying) {
+  for (const [index, each] of lying.entries()) {
     if (each.phase === "clathrate") {
       caged += each.column;
       continue;
     }
-    const { shares, under } = filledOf(groups, each);
+    const { shares, under } = filledOf(groups, each, cools[index]);
     const reached = shares.reduce((sum, share, band) => sum + share * SIZES[band], 0) / BANDS;
     caged += under;
     if (!(each.column - under > SCANT * each.column)) {
@@ -2949,6 +2960,7 @@ function banded(
   const upper = loftiest(lying, rime);
   const groups = lying.length > 0 ? groupedBands(steady, sky.facing) : [];
   const coldestGroup = groups[0] ?? coldestBands(steady, sky.facing);
+  const cools = lying.map((each) => (each === upper ? groups.length : coolOf(each, groups)));
   const filled = upper === null ? null : filledOf(groups, upper);
   const laid = filled?.shares ?? [];
   const small = filled === null ? LEAST_COVER : filled.inner;
@@ -2957,7 +2969,7 @@ function banded(
     const band = steady[coldestGroup[0]];
     const lone = heldHeat(gained[coldestGroup[0]]);
     const outer = band - Real.pow(Math.min(1, lone / band), 4) * Math.max(0, lone - cold);
-    cold = Math.max(outer, brimOf(lying, upper, groups));
+    cold = Math.max(outer, brimOf(lying, upper, groups, cools));
   } else if (filled !== null && small < 1) {
     for (const band of coldestGroup) {
       steady[band] += small * (cold - steady[band]);
@@ -2968,7 +2980,7 @@ function banded(
     cold = pinned(groups, filled.full, filled.part, banding, stirred);
   }
   if (!shut && sloped) {
-    cold = Math.max(cold, brimOf(lying, upper, groups));
+    cold = Math.max(cold, brimOf(lying, upper, groups, cools));
   }
   if (again(cold)) {
     return null;
@@ -3363,7 +3375,14 @@ function banded(
       snow: covered ? [-1, 1] : (capped?.spans ?? (snowy ? spansBelow(landMargins) : [])),
       salt,
       facing: sky.facing,
-      stores: storesOf(lying, groups, place.radius, overWater, (given.sunk ?? 0) / given.pull),
+      stores: storesOf(
+        lying,
+        groups,
+        cools,
+        place.radius,
+        overWater,
+        (given.sunk ?? 0) / given.pull,
+      ),
     },
     winter: {
       sea: sea > 0 ? listOf(seaWinter) : [],
@@ -3710,19 +3729,39 @@ function branchedOf(
   return over.frozen ? over : found;
 }
 
-function solvedOf(
+interface Sought extends Zoned, Pick<Read, "covering" | "stuck"> {
+  rise: number;
+}
+
+function solvedOf(given: Volatiles, place: Place, before: Frost | null, rained: boolean): Sought {
+  const found = soughtFrom(given, place, before, rained, null, false);
+  const from = given.cold ?? Number.POSITIVE_INFINITY;
+  const leapt = ({ cold, climate }: Sought) =>
+    Number.isFinite(from) &&
+    Math.max(cold, from) > NIGHT_APART * Math.min(cold, from) &&
+    holdsAny(given, climate, from, cold);
+  if (!place.sky.facing || !leapt(found)) {
+    return found;
+  }
+  const stood = soughtFrom(given, place, before, rained, null, true);
+  return soughtFrom(given, place, before, rained, stood, false);
+}
+
+function soughtFrom(
   given: Volatiles,
   place: Place,
   before: Frost | null,
   rained: boolean,
-): Zoned & Pick<Read, "covering" | "stuck"> {
+  start: Pick<Sought, "frost" | "rise"> | null,
+  held: boolean,
+): Sought {
   const shape = shapeOf(place.sky);
   const side = place.lent > 0 ? lentBands(place.sky) : UNLENT;
   const facing = place.sky.facing;
-  let frost = before !== null && !facing ? before : bare();
+  let frost = start?.frost ?? (before !== null && !facing ? before : bare());
   const exempt = given.frozen;
   const snowing = !exempt && given.laid !== true && given.iced !== undefined;
-  const rise = frostedOf(given, place, frost, shape);
+  const rise = start?.rise ?? frostedOf(given, place, frost, shape);
   let cold = given.cold ?? Number.POSITIVE_INFINITY;
   interface Reckoned {
     at: number;
@@ -3752,7 +3791,7 @@ function solvedOf(
         if (Number.isNaN(coldest)) {
           missedAt("number");
         }
-        found = coldest;
+        found = held ? cold : coldest;
         const apart =
           !boxed(between) &&
           Math.abs(found - cold) > COLD_CLOSE * found &&
@@ -3782,7 +3821,8 @@ function solvedOf(
       "cold-trap",
     ).value as Reckoned;
   };
-  const done = (found: Reckoned) => ({
+  const done = (found: Reckoned): Sought => ({
+    rise: found.at,
     climate: { ...found.climate, heat: found.read.heat },
     shift: found.read.heat - found.climate.heat,
     bands: found.read.bands,

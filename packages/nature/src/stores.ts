@@ -142,6 +142,7 @@ export function groupedBands(heats: ArrayLike<number>, facing: boolean): number[
 export function filledOf(
   groups: number[][],
   { column, most, phase, sinks }: Pick<Lying, "column" | "most" | "phase" | "sinks">,
+  cool = groups.length,
 ): Filled {
   const shares = new Array<number>(groups.length * groups[0].length).fill(0);
   const sizes = groups.map(
@@ -158,7 +159,7 @@ export function filledOf(
   };
   let reach = CAPPED * groups.length;
   let capped = 0;
-  for (let at = 0; at < groups.length && reach > 0; at++) {
+  for (let at = 0; at < Math.max(1, cool) && reach > 0; at++) {
     capped += room[at] * Math.min(1, reach / sizes[at]);
     reach -= sizes[at];
   }
@@ -169,7 +170,7 @@ export function filledOf(
   left -= room[0];
   let full = 1;
   let part = 0;
-  while (full < groups.length && left > 0 && part === 0) {
+  while (full < groups.length && left > LEAST * column * groups.length && part === 0) {
     const share = Math.min(1, left / room[full]);
     lay(groups[full], share);
     left -= room[full];

@@ -9,6 +9,7 @@ import {
   loneCold,
   MARGIN,
   type Margins,
+  NIGHT_APART,
   NO_DECK,
   type Place,
   rimeOnly,
@@ -352,7 +353,6 @@ const REDOX_AGREE = 1e-3;
 const REDOX_ROUNDS = 40;
 const PARTED_AGREE = 1e-4;
 const LOST_AGREE = 1e-3;
-const NIGHT_APART = 2;
 const NIGHT_EDGE = 1e-3;
 const NIGHT_ROUNDS = 12;
 const NIGHT_AGREE = 0.03;
