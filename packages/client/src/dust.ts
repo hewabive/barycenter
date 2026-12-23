@@ -1,0 +1,580 @@
+import {
+  BackSide,
+  type CylinderGeometry,
+  Group,
+  HalfFloatType,
+  LinearFilter,
+  Mesh,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  Vector4,
+  WebGL3DRenderTarget,
+  type WebGLRenderer,
+} from "three";
+import { HAZE_COLUMNS, type Profile, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
+import { createPress, passOf } from "./press.ts";
+import {
+  BLOCKER_ROOM,
+  DUST_KEPT,
+  EXPOSED,
+  GRAINED_LIGHT,
+  HAZE_VERTEX,
+  LIGHT_MOST,
+  LOPSIDED,
+  OPEN_PAST,
+  ROUNDED,
+  real,
+  SCREEN_ROOM,
+  SLAB,
+  SPIRAL_ROOM,
+  WOUND,
+} from "./shaders.ts";
+
+const PANES = { reaches: 640, slants: 32, turns: 22 };
+const TURN_GAP = 2 / (PANES.turns - 2);
+const FACE_HEIGHT = 3;
+const DEPTH_FALL = 1.5;
+const EDGE_LEFT = 0.5;
+const SLANT_SPARE = 1.02;
+const SLANT_MERGED = 1.25;
+const HOLE = 0.5;
+const WALK = { pace: 0.7, most: 320, clear: 1e-3 };
+const CUT = { pace: 0.5, most: 320, clear: 1e-4 };
+const DIMMED = 12;
+const PIXEL_SOFT = 0.4;
+const SHUT = 0.998;
+const TAPS = { most: 12, cells: 1.5 };
+
+export interface Lay {
+  face: Vector2;
+  bounds: Vector3;
+}
+
+export interface Film {
+  group: Group;
+  ahead: Mesh;
+  behind: Mesh;
+  pitch: { value: number };
+  cut(): void;
+  spoil(): void;
+  dispose(): void;
+}
+
+export function layOf(profile: Profile, steep: number, thick: boolean): Lay {
+  const { inner, outer, dense, tall } = profile;
+  const pace = Math.log(outer / inner) / (HAZE_COLUMNS - 1);
+  const even = Array.from(dense, (seen, column) => seen * Math.exp(DEPTH_FALL * pace * column));
+  const most = Math.max(...even);
+  const weights = even.map((seen) => Math.min(1, seen / (EDGE_LEFT * most)));
+  let [sum, along, high, leaned, wide] = [0, 0, 0, 0, 0];
+  weights.forEach((weight, column) => {
+    sum += weight;
+    along += weight * pace * column;
+    high += weight * Math.log(tall[column]);
+  });
+  weights.forEach((weight, column) => {
+    const off = pace * column - along / sum;
+    leaned += weight * off * (Math.log(tall[column]) - high / sum);
+    wide += weight * off ** 2;
+  });
+  const flare = wide > 0 ? Math.max(0, Math.min(0.3, leaned / wide)) : 0;
+  const rise = thick ? FACE_HEIGHT * Math.exp((high - flare * along) / sum) : 0;
+  const least = SLANT_SPARE * steep;
+  const height = rise * (outer / inner) ** flare;
+  return {
+    face: new Vector2(rise, flare),
+    bounds: new Vector3(
+      least / Math.hypot(1, least),
+      outer * SLANT_SPARE * (1 + (steep + height) / least),
+      least,
+    ),
+  };
+}
+
+const LAID = `
+uniform vec2 span;
+uniform vec3 hull;
+uniform vec2 face;
+uniform vec3 bounds;
+
+float faceAt(float reach) {
+  float near = min(reach, span.y);
+  return face.x * pow(near / span.x, face.y) * near;
+}
+
+vec2 skinAt(float place, bool outward) {
+  return place > span.y && !outward
+    ? vec2(span.y, faceAt(span.y) - (place - span.y) * bounds.z)
+    : place < span.x && outward
+    ? vec2(span.x, mix(-hull.z * span.x, faceAt(span.x), place / span.x))
+    : vec2(place, faceAt(place));
+}
+`;
+
+const WALKED = `
+uniform sampler2D strata;
+uniform sampler2D shade;
+${LOPSIDED}
+struct Spot {
+  float thick;
+  float stand;
+  float height;
+  float tail;
+  float shadow;
+  float lit;
+  float fine;
+  float burnt;
+  float over;
+};
+
+vec4 layerAt(float reach) {
+  float share = clamp(log(max(reach, 1e-9) / span.x) / log(span.y / span.x), 0.0, 1.0);
+  return textureLod(strata, vec2((0.5 + ${real(HAZE_COLUMNS - 1)} * share) / ${real(HAZE_COLUMNS)}, 0.5), 0.0);
+}
+
+float hullSlope() {
+  return hull.z * (1.0 + 2.0 * lopsided.x);
+}
+
+float overHull(float high, float reach, float brim) {
+  return high - exp(brim) + hullSlope() * (max(span.x - reach, 0.0) + max(reach - span.y, 0.0));
+}
+
+Spot spotAt(vec3 at, float blur) {
+  Spot found;
+  float reach = lopsidedReach(at.xz);
+  vec4 layer = layerAt(reach);
+  float high = abs(at.y);
+  found.over = overHull(high, reach, layer.b) - 3.0 * blur;
+  found.thick = layer.r;
+  found.stand = sqrt(exp(2.0 * layer.g) * reach * reach + blur * blur);
+  found.height = at.y / found.stand;
+  found.tail = above(abs(found.height));
+  float share = clamp(log(max(reach, 1e-9) / span.x) / log(span.y / span.x), 0.0, 1.0);
+  vec2 sunk = textureLod(shade, vec2(
+    (0.5 + ${real(SHADE_COLUMNS - 1)} * share) / ${real(SHADE_COLUMNS)},
+    (0.5 + ${real(SHADE_ROWS - 1)} * min(abs(found.height) / ${real(SHADE_REACH)}, 1.0)) / ${real(SHADE_ROWS)}
+  ), 0.0).rg;
+  found.shadow = exp(sunk.r);
+  found.lit = exp(-found.shadow);
+  found.fine = sunk.g;
+  found.burnt = layer.a;
+  return found;
+}
+
+float evenly(float before, float after) {
+  float grown = after - before;
+  return exp(before) * (abs(grown) < 0.02 ? 1.0 + 0.5 * grown : (exp(grown) - 1.0) / grown);
+}
+
+struct Walk {
+  vec3 sent;
+  float burnt;
+  float dark;
+  float seen;
+  vec3 mean;
+};
+
+Walk walked(vec3 eye, vec3 ray, float from, float met, float to, float veil, float soft, float pace) {
+  Walk sum;
+  sum.sent = vec3(0.0);
+  sum.burnt = 0.0;
+  sum.dark = 0.0;
+  sum.seen = 0.0;
+  sum.mean = vec3(0.0);
+  float level = length(ray.xz);
+  float climb = abs(ray.y);
+  float fall = climb + hullSlope() * level;
+  float grid = log(span.y / span.x) / ${real(HAZE_COLUMNS - 1)};
+  float clear = 1.0;
+  float weight = met <= from ? veil : 1.0;
+  float at = from;
+  float past = from;
+  bool begun = false;
+  Spot last;
+  for (int step = 0; step < WALK_MOST; step++) {
+    vec3 spot = eye + at * ray;
+    Spot here = spotAt(spot, soft * at);
+    if (begun) {
+      float through = (at - past) * evenly(last.thick, here.thick)
+        * spread(last.height, last.tail, here.height, here.tail) / (0.5 * (last.stand + here.stand));
+      float gone = exp(-through);
+      float fine = 0.5 * (last.fine + here.fine);
+      float kept = mix(${real(DUST_KEPT[0])}, ${real(DUST_KEPT[1])}, fine);
+      float sent = weight * clear * kept * strip(last.shadow, last.lit, here.shadow, here.lit, through, gone);
+      vec3 middle = eye + 0.5 * (past + at) * ray;
+      sum.sent += sent * bathed(middle, ray, fine);
+      sum.seen += sent;
+      sum.mean += sent * middle;
+      sum.burnt += weight * clear * (1.0 - gone) * (1.0 - kept) * 0.5 * (last.lit + here.lit)
+        * exp(0.5 * (last.burnt + here.burnt));
+      sum.dark += weight * clear * (1.0 - gone);
+      clear *= gone;
+    }
+    if (at >= met) {
+      weight = veil;
+    }
+    if (at >= to || clear * weight < WALK_CLEAR) {
+      break;
+    }
+    float hop = max(here.over / fall, 0.2 * here.stand);
+    begun = here.over <= 0.0;
+    if (begun) {
+      float reach = max(length(spot.xz), 1e-9);
+      float outward = max(abs(dot(spot.xz, ray.xz)) / reach, 0.5 * sqrt(here.stand / reach) * level);
+      hop = pace * float(WALK_MOST) / float(WALK_MOST - step) * (here.shadow > ${real(DIMMED)} ? 2.0 : 1.0)
+        / max(outward / max(here.stand, grid * reach), 0.7 * climb / here.stand);
+    }
+    past = at;
+    last = here;
+    at = min(at + hop, at < met ? min(met, to) : to);
+  }
+  return sum;
+}
+`;
+
+const walking = ({ pace, most, clear }: typeof WALK) => ({
+  WALK_PACE: real(pace),
+  WALK_MOST: `${most}`,
+  WALK_CLEAR: real(clear),
+});
+
+const CUT_FRAGMENT = `
+precision highp float;
+uniform float turn;
+uniform bool outward;
+uniform vec4 lopsided;
+uniform vec2 gain;
+varying vec2 vAt;
+${LAID}
+${SLAB}
+vec3 bathed(vec3 at, vec3 ray, float fine) {
+  return vec3(1.0);
+}
+${WALKED}
+void main() {
+  vec2 share = (gl_FragCoord.xy - 0.5) / vec2(${real(PANES.reaches - 1)}, ${real(PANES.slants - 1)});
+  float hole = ${real(HOLE)} * span.x;
+  float place = max(hole * (pow((bounds.y + hole) / hole, share.x) - 1.0), 0.0);
+  float climb = pow(bounds.x, 1.0 - share.y);
+  float level = sqrt(max(1.0 - climb * climb, 0.0));
+  vec3 ray = vec3(level * turn, -climb, level * sqrt(max(1.0 - turn * turn, 0.0)));
+  vec3 eye = vec3(skinAt(max(place, 1e-4 * span.x), outward), 0.0);
+  float from = (eye.y - hull.y) / climb;
+  float to = (eye.y + hull.y) / climb;
+  bool crossed = true;
+  if (level > 1e-6) {
+    float lean = eye.x * ray.x;
+    float found = lean * lean - level * level * (eye.x * eye.x - span.y * span.y);
+    crossed = found > 0.0;
+    float root = sqrt(max(found, 0.0));
+    from = max(from, (-lean - root) / (level * level));
+    to = min(to, (-lean + root) / (level * level));
+  } else {
+    crossed = eye.x < span.y;
+  }
+  if (!crossed || to <= from) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+  Walk found = walked(eye + from * ray, ray, 0.0, 1e30, to - from, 1.0, 0.0, WALK_PACE);
+  float height = found.seen > 0.0 ? found.mean.y / found.seen : 0.0;
+  gl_FragColor = vec4(gain.x * found.seen, gain.y * found.burnt, gain.x * found.dark, height / (hull.z * eye.x));
+}
+`;
+
+export const DUST_FRAGMENT = `
+precision highp sampler3D;
+${EXPOSED}
+uniform sampler3D panes;
+uniform vec2 gain;
+uniform vec3 eye;
+uniform float pitch;
+uniform float behind;
+uniform float faint;
+uniform vec4 screens[${SCREEN_ROOM}];
+uniform vec4 screenPoles[${SCREEN_ROOM}];
+uniform float wraps[${SCREEN_ROOM}];
+uniform vec4 blockers[${BLOCKER_ROOM}];
+uniform vec4 blockerPoles[${BLOCKER_ROOM}];
+uniform vec3 shines[${BLOCKER_ROOM}];
+uniform vec4 spirals[${SPIRAL_ROOM}];
+uniform vec4 lopsided;
+uniform vec3 burning;
+varying vec3 vRay;
+${LAID}
+${ROUNDED}
+${OPEN_PAST}
+${SLAB}
+${GRAINED_LIGHT}
+${WALKED}
+${WOUND}
+bool clearOf(vec3 at) {
+  float reach = length(at.xz);
+  return overHull(abs(at.y), reach, layerAt(reach).b) > 0.0;
+}
+
+vec4 paneAt(vec3 ray, float level, float climb, out vec3 middle) {
+  float side = ray.y > 0.0 ? -1.0 : 1.0;
+  float at = -eye.y / ray.y;
+  float reach = span.x;
+  vec2 spot = vec2(0.0);
+  for (int turn = 0; turn < 4; turn++) {
+    spot = eye.xz + at * ray.xz;
+    reach = max(length(spot), 1e-4 * span.x);
+    if (turn < 3) {
+      float high = faceAt(reach);
+      float slope = reach < span.y ? (1.0 + face.y) * high / reach * dot(spot, ray.xz) / reach : 0.0;
+      at += (side * (eye.y + at * ray.y) - high) / max(climb + slope, 0.2 * climb);
+    }
+  }
+  float place = reach;
+  float drawn = dot(spot, ray.xz) / max(length(spot) * climb, 1e-9);
+  float grown = sqrt(1.0 + drawn * drawn);
+  bool holed = reach < span.x;
+  float brim = holed ? span.x : span.y;
+  vec2 along = ray.xz / max(level, 1e-9);
+  float lean = dot(spot, along);
+  if (holed || reach > span.y && lean < 0.0) {
+    float found = lean * lean - dot(spot, spot) + brim * brim;
+    if (!holed && found <= 0.0) {
+      middle = eye;
+      return vec4(0.0, 0.0, 0.0, brim);
+    }
+    float gone = -lean + (holed ? 1.0 : -1.0) * sqrt(max(found, 0.0));
+    float met = at + gone / max(level, 1e-9);
+    float high = side * (eye.y + met * ray.y);
+    float top = faceAt(brim);
+    if (!holed || high > -hull.z * span.x || lean > 0.0) {
+      at = met;
+      spot = eye.xz + at * ray.xz;
+      reach = brim;
+      place = holed
+        ? max(span.x * (high + hull.z * span.x) / (top + hull.z * span.x), 0.0)
+        : span.y + (top - high) / bounds.z;
+      grown = level * (holed ? span.x / (top + hull.z * span.x) : 1.0 / bounds.z);
+    }
+  }
+  float hole = ${real(HOLE)} * span.x;
+  float wide = log((bounds.y + hole) / hole);
+  vec3 cell = vec3(
+    log((place + hole) / hole) / wide,
+    1.0 - log(climb) / log(bounds.x),
+    0.0
+  );
+  float turned = clamp(dot(spot, ray.xz) / max(length(spot) * level, 1e-9), -1.0, 1.0);
+  cell.z = (turned < 0.0 ? turned + 1.0 : turned + 1.0 + ${real(TURN_GAP)}) / ${real(2 + TURN_GAP)};
+  float breadth = pitch * at * grown / ((place + hole) * wide);
+  int taps = int(clamp(ceil(breadth * ${real((PANES.reaches - 1) / TAPS.cells)}), 1.0, ${real(TAPS.most)}));
+  vec3 grid = vec3(${real(PANES.reaches)}, ${real(PANES.slants)}, ${real(PANES.turns)});
+  vec4 sum = vec4(0.0);
+  for (int tap = 0; tap < taps; tap++) {
+    vec3 here = cell + vec3(breadth * ((float(tap) + 0.5) / float(taps) - 0.5), 0.0, 0.0);
+    sum += textureLod(panes, (0.5 + (grid - 1.0) * clamp(here, 0.0, 1.0)) / grid, 0.0);
+  }
+  sum /= float(taps);
+  float height = sum.a * hull.z * reach;
+  middle = eye + (at + (side * (eye.y + at * ray.y) - height) / climb) * ray;
+  return vec4(sum.xyz / gain.xyx, reach);
+}
+
+void main() {
+  vec3 ray = normalize(vRay);
+  float level = length(ray.xz);
+  float climb = abs(ray.y);
+  float first = -1e30;
+  float last = 1e30;
+  if (climb > 1e-9) {
+    float low = (-hull.y - eye.y) / ray.y;
+    float high = (hull.y - eye.y) / ray.y;
+    first = min(low, high);
+    last = max(low, high);
+  } else if (abs(eye.y) > hull.y) {
+    discard;
+  }
+  float brink = span.y * (1.0 + lopsided.x);
+  float lean = dot(eye.xz, ray.xz);
+  float aside = dot(eye.xz, eye.xz);
+  if (level > 1e-6) {
+    float found = lean * lean - level * level * (aside - brink * brink);
+    if (found <= 0.0) {
+      discard;
+    }
+    float root = sqrt(found);
+    first = max(first, (-lean - root) / (level * level));
+    last = min(last, (-lean + root) / (level * level));
+  } else if (aside > brink * brink) {
+    discard;
+  }
+  float from = max(first, 0.0);
+  float to = last;
+  float met = 1e30;
+  float veil = 1.0;
+  float part = 1e30;
+  for (int index = 0; index < ${SCREEN_ROOM}; index++) {
+    vec4 screen = screens[index];
+    if (screen.w <= 0.0) {
+      break;
+    }
+    vec4 pole = screenPoles[index];
+    vec3 toward = rounded(eye - screen.xyz, pole);
+    vec3 sight = rounded(ray, pole);
+    float steep = dot(sight, sight);
+    float nearest = -dot(toward, sight) / steep;
+    float apart = dot(toward, toward);
+    float miss = sqrt(max(apart - nearest * nearest * steep, 0.0));
+    if (apart < screen.w * screen.w) {
+      to = 0.0;
+    } else if (nearest > 0.0) {
+      float open = clamp(0.5 + (miss - screen.w) / (pitch * nearest), 0.0, 1.0);
+      float stop = nearest - sqrt(max(screen.w * screen.w - miss * miss, 0.0) / steep);
+      if (open <= 0.0) {
+        to = min(to, stop);
+      } else if (open < 1.0 && stop < met) {
+        met = stop;
+        veil = open;
+      }
+    }
+    if (miss < wraps[index]) {
+      part = min(part, max(nearest, 0.0));
+    }
+  }
+  if (behind > 0.5) {
+    if (part > 1e29) {
+      discard;
+    }
+    from = max(from, part);
+  } else {
+    to = min(to, part);
+  }
+  if (to <= from) {
+    discard;
+  }
+  float slope = climb / max(level, 1e-9);
+  float least = hullSlope() * ${real(SLANT_SPARE)};
+  float laid = lopsided.x > 0.0 ? 0.0 : smoothstep(least, ${real(SLANT_MERGED)} * least, slope);
+  float middlemost = climb > 1e-9 ? -eye.y / ray.y : 0.0;
+  if (laid > 0.0 && from > first) {
+    if (!clearOf(eye + from * ray)) {
+      laid = 0.0;
+    } else if (from > middlemost) {
+      discard;
+    }
+  }
+  if (laid > 0.0 && to < last) {
+    if (!clearOf(eye + to * ray)) {
+      laid = 0.0;
+    } else if (to < middlemost) {
+      discard;
+    }
+  }
+  if (laid > 0.0 && met < last && !clearOf(eye + met * ray)) {
+    laid = 0.0;
+  }
+  vec3 light = vec3(0.0);
+  float dark = 0.0;
+  vec2 middle = vec2(0.0);
+  if (laid > 0.0) {
+    vec3 mean;
+    vec4 found = paneAt(ray, level, climb, mean);
+    float share = clamp(log(found.w / span.x) / log(span.y / span.x), 0.0, 1.0);
+    float fine = textureLod(shade, vec2(share, 0.0), 0.0).g;
+    float weight = met < middlemost ? veil : 1.0;
+    light = weight * (found.x * bathed(mean, ray, fine) + found.y * burning);
+    dark = weight * found.z;
+    middle = mean.xz;
+  }
+  if (laid < 1.0) {
+    Walk found = walked(eye, ray, from, met, to, veil, ${real(PIXEL_SOFT)} * pitch, WALK_PACE);
+    light = mix(found.sent + found.burnt * burning, light, laid);
+    dark = mix(found.dark, dark, laid);
+    middle = mix(found.mean.xz / max(found.seen, 1e-30), middle, laid);
+  }
+  if (dark > ${real(SHUT)}) {
+    dark = 1.0;
+  }
+  if (spirals[0].y > 0.0) {
+    float reach = length(middle);
+    light *= 1.0 + wound(middle / max(reach, 1e-12), max(reach, span.x));
+  }
+  gl_FragColor = vec4(min(faint * exposure * light, vec3(${real(LIGHT_MOST)})), faint * dark);
+}
+`;
+
+export function createFilm(
+  renderer: WebGLRenderer,
+  geometry: CylinderGeometry,
+  { face, bounds }: Lay,
+  peaks: { dark: number; burnt: number },
+  uniforms: ShaderMaterial["uniforms"],
+): Film {
+  const { reaches, slants, turns } = PANES;
+  const panes = new WebGL3DRenderTarget(reaches, slants, turns, {
+    type: HalfFloatType,
+    depthBuffer: false,
+    minFilter: LinearFilter,
+    magFilter: LinearFilter,
+  });
+  const pitch = { value: 1e-3 };
+  const gain = {
+    value: new Vector2(1 / Math.min(1, peaks.dark), 1 / peaks.burnt),
+  };
+  const shared = { ...uniforms, face: { value: face }, bounds: { value: bounds }, gain };
+  const cutting = passOf(CUT_FRAGMENT, {
+    ...shared,
+    lopsided: { value: new Vector4(0, 1, 0, 1) },
+    turn: { value: 0 },
+    outward: { value: false },
+  });
+  cutting.defines = walking(CUT);
+  const meshOf = (behind: number) => {
+    const mesh = new Mesh(
+      geometry,
+      new ShaderMaterial({
+        vertexShader: HAZE_VERTEX,
+        fragmentShader: DUST_FRAGMENT,
+        defines: { ...walking(WALK), MEASURED: "" },
+        uniforms: { ...shared, panes: { value: panes.texture }, pitch, behind: { value: behind } },
+        transparent: true,
+        premultipliedAlpha: true,
+        depthTest: false,
+        depthWrite: false,
+        side: BackSide,
+      }),
+    );
+    mesh.frustumCulled = false;
+    return mesh;
+  };
+  const ahead = meshOf(0);
+  const behind = meshOf(1);
+  const group = new Group().add(ahead, behind);
+  const { print } = createPress(renderer);
+  let ready = false;
+  return {
+    group,
+    ahead,
+    behind,
+    pitch,
+    cut() {
+      if (ready) {
+        return;
+      }
+      ready = true;
+      for (let layer = 0; layer < turns; layer++) {
+        const outward = layer >= turns / 2;
+        cutting.uniforms.turn.value = (outward ? layer - 1 : layer) * TURN_GAP - 1;
+        cutting.uniforms.outward.value = outward;
+        print(cutting, panes, layer);
+      }
+      renderer.setRenderTarget(null);
+    },
+    spoil() {
+      ready = false;
+    },
+    dispose() {
+      panes.dispose();
+      cutting.dispose();
+    },
+  };
+}

@@ -71,9 +71,10 @@ import {
 import { createLooks, type Lent, type Look, type Paint } from "./bodies.ts";
 import { type Cutaway, type Note, notesOf } from "./cutaway.ts";
 import { el } from "./dom.ts";
+import type { Film } from "./dust.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
-import { createGauge, type Gauge } from "./gauge.ts";
+import { createGauge, FINEST, type Gauge } from "./gauge.ts";
 import {
   DARKEST,
   DRAWN,
@@ -641,8 +642,8 @@ export function createSpace(
   interface Dust {
     drifts: Drift[];
     mist: Mist | null;
+    films: Film[];
     gauge: Gauge;
-    rest: number;
   }
   const enclosing = (look: Look) =>
     hazes.find(
@@ -808,8 +809,8 @@ export function createSpace(
     world.add(cocoon.mesh);
     return { cocoon, own, reach: COCOON_REACH * inner };
   })();
-  const misty = (measured: boolean): Mist => {
-    const made = createMist(renderer, measured);
+  const misty = (): Mist => {
+    const made = createMist();
     made.ahead.mesh.renderOrder = HAZE_ORDER;
     made.behind.mesh.renderOrder = HAZE_BEHIND;
     scene.add(made.ahead.mesh, made.behind.mesh);
@@ -817,15 +818,16 @@ export function createSpace(
   };
   const plain: Dust = {
     drifts: hazes,
-    mist: hazes.length > 0 ? misty(false) : null,
+    mist: hazes.length > 0 ? misty() : null,
+    films: [],
     gauge: createGauge(),
-    rest: 2,
   };
   let filmed: Dust | null = null;
   let spread = plain;
-  const showDust = ({ drifts, mist }: Dust, shown: boolean) => {
+  const showDust = ({ drifts, mist, films }: Dust, shown: boolean) => {
     for (const mesh of [
       ...drifts.map(({ mesh }) => mesh),
+      ...films.map(({ group }) => group),
       ...(mist === null ? [] : [mist.ahead.mesh, mist.behind.mesh]),
     ]) {
       mesh.visible = shown;
@@ -857,6 +859,9 @@ export function createSpace(
   renderer.domElement.addEventListener("webglcontextrestored", () => {
     for (const look of looks) {
       look.restore();
+    }
+    for (const film of filmed?.films ?? []) {
+      film.spoil();
     }
     stale = true;
   });
@@ -953,12 +958,14 @@ export function createSpace(
         }
         ringed.push(...ringedBy(thin));
         const drifts = [...hazes, ...thin];
-        filmed = {
-          drifts,
-          mist: drifts.length > 0 ? misty(true) : null,
-          gauge: createGauge(),
-          rest: coarse.matches ? 2 : 1,
-        };
+        const films = drifts.map((haze) => {
+          const film = haze.film(renderer);
+          film.ahead.renderOrder = HAZE_ORDER;
+          film.behind.renderOrder = HAZE_BEHIND;
+          haze.mesh.add(film.group);
+          return film;
+        });
+        filmed = { drifts, mist: null, films, gauge: createGauge() };
         const { seed } = system.bodies[0];
         const { scale } = moteMaterial.uniforms;
         heaven = createHeaven(seed, lenses, holes.length, exposure, scale as { value: number });
@@ -1376,10 +1383,10 @@ export function createSpace(
       shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light);
     });
     const { drifts, mist } = spread;
+    for (const { mesh, peak, deep } of drifts) {
+      mesh.visible = peak * exposure.value > HAZE_SHOWN || deep > HAZE_HIDES;
+    }
     if (mist !== null) {
-      for (const { mesh, peak, deep } of drifts) {
-        mesh.visible = peak * exposure.value > HAZE_SHOWN || deep > HAZE_HIDES;
-      }
       mist.ahead.mesh.visible = drifts.some(({ mesh }) => mesh.visible);
       mist.behind.mesh.visible &&= mist.ahead.mesh.visible;
     }
@@ -1557,8 +1564,8 @@ export function createSpace(
       looks.forEach(lend);
     }
     camera.updateMatrixWorld();
-    const { mist } = spread;
-    if (mist !== null) {
+    const { mist, films, drifts } = spread;
+    if (drifts.length > 0) {
       const nearest = looks
         .map((look, index) => ({
           look,
@@ -1569,8 +1576,7 @@ export function createSpace(
         .slice(0, SCREEN_ROOM);
       const bared = nearest.filter(({ look }) => look.halo === 0);
       const slope = Math.tan((camera.fov * Math.PI) / 360);
-      mist.lens.set(slope * camera.aspect, slope);
-      const texel = (2 * slope) / mist.grid.y;
+      const texel = (2 * slope) / (mist?.grid.y ?? renderer.domElement.height);
       const cutting = looks
         .map((look, index) => ({
           look,
@@ -1587,12 +1593,20 @@ export function createSpace(
           const girth = Math.max(look.ball, look.wrap) + 2 * texel * seat.length();
           const within = (off: number, side: number) =>
             Math.abs(off) + side * seat.z < girth * Math.hypot(1, side);
-          return within(seat.x, mist.lens.x) && within(seat.y, mist.lens.y);
+          return within(seat.x, slope * camera.aspect) && within(seat.y, slope);
         })
         .sort((left, right) => right.wide - left.wide)
         .slice(0, SCREEN_ROOM);
-      mist.behind.mesh.visible = cutting.some(({ look }) => look.wrap > 0);
-      mist.screens.forEach((screen, at) => {
+      const parted = cutting.some(({ look }) => look.wrap > 0);
+      for (const film of films) {
+        film.behind.visible = parted;
+        film.pitch.value = texel;
+      }
+      if (mist !== null) {
+        mist.lens.set(slope * camera.aspect, slope);
+        mist.behind.mesh.visible = parted;
+      }
+      mist?.screens.forEach((screen, at) => {
         const found = cutting[at];
         if (found === undefined) {
           screen.set(0, 0, 0, 0);
@@ -1909,8 +1923,8 @@ export function createSpace(
     presented = now;
     const lead = pace > 0 ? Math.min(1, ((now - since) * pace) / 1000) : 0;
     const [width, height] = [Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight)];
-    const { drifts, mist, gauge, rest } = spread;
-    texel = settled ? rest : gauge.texel(dustArea());
+    const { drifts, mist, films, gauge } = spread;
+    texel = settled ? FINEST : gauge.texel(dustArea());
     mist?.fit(width, height, texel);
     arrange(tick + lead);
     for (const listener of presentListeners) {
@@ -1937,7 +1951,6 @@ export function createSpace(
         mist.frame.copy(
           frameOver(
             seen.map(({ mesh }) => mesh),
-            seen.map(({ lopsided }) => (gaze.measured ? 1 + lopsided.x : 1)),
             camera,
           ),
         );
@@ -1961,18 +1974,21 @@ export function createSpace(
         for (const haze of drifts) {
           haze.behind.value = 0;
         }
-        mist.press(mist.behind);
       }
       camera.layers.enable(COCOON_LAYER);
       renderer.setRenderTarget(mist.ahead.target);
       renderer.render(scene, camera);
-      mist.press(mist.ahead);
       camera.layers.set(0);
       renderer.setRenderTarget(null);
       renderer.setClearAlpha(veil);
       scene.background = backdrop;
     }
     if (gaze.measured && shooting !== null) {
+      for (const [at, film] of films.entries()) {
+        if (drifts[at].mesh.visible) {
+          film.cut();
+        }
+      }
       renderer.setRenderTarget(shooting.target);
       renderer.render(scene, camera);
       shooting.develop(camera, gaze.lens);
@@ -2133,7 +2149,7 @@ export function createSpace(
       present(now);
     } else {
       running = false;
-      if (!settled && dusty && texel !== spread.rest && now - presented >= SETTLED) {
+      if (!settled && dusty && texel !== FINEST && now - presented >= SETTLED) {
         settled = true;
         present(now);
       }

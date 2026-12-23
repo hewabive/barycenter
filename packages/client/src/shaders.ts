@@ -15,7 +15,7 @@ import { METER_CODES, METER_GRID, METER_SPAN } from "./meter.ts";
 import { WIEN } from "./spectra.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
-const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
+export const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
 const shape = RELIEF_SHAPE;
 const pit = PIT_SHAPE;
 
@@ -244,7 +244,7 @@ const CHURN_SPAN = 0.02;
 const STREAK_DEPTH = 0.05;
 const FRINGE_CORE = 0.99;
 const FRINGE_SUNK = 4;
-const LIGHT_MOST = 6e4;
+export const LIGHT_MOST = 6e4;
 const BLUR_MOST = 1e4;
 const LIMB_LOSS = [0.7, 0.4];
 const LIMB_STEPS = 4;
@@ -326,7 +326,7 @@ const STREAK_GAIN = 0.3;
 const STREAK_SHADE = 0.4;
 const STREAK_FINE = [0.3, 0.6];
 const MIST_RIM = 4;
-const ROUNDED = `
+export const ROUNDED = `
 vec3 rounded(vec3 at, vec4 pole) {
   return at + pole.w * dot(at, pole.xyz) * pole.xyz;
 }
@@ -388,7 +388,7 @@ varying vec3 vPlace;
 varying vec3 vLean;
 #endif`;
 
-const EXPOSED = `
+export const EXPOSED = `
 #ifdef MEASURED
 #define LAMPS ${LAMP_ROOM + LENT_ROOM}
 uniform float exposure;
@@ -2846,6 +2846,63 @@ export const DUST_KEPT = [0.08, 0.2];
 const lobes = (of: Lobe[]) =>
   of.map(([share, lean]) => `${real(share)} * glint(${real(lean)}, cosine)`).join(" + ");
 
+export const LOPSIDED = `
+float lopsidedReach(vec2 spot) {
+  float reach = length(spot);
+  if (lopsided.x <= 0.0) {
+    return reach;
+  }
+  float facing = dot(spot, lopsided.yz) / max(reach, 1e-12);
+  float stretch = lopsided.x * exp(-${real(LOPSIDED_FADE)} * max(reach / lopsided.w - 1.0, 0.0));
+  return reach * (1.0 + stretch * facing) / (1.0 - stretch * stretch);
+}
+`;
+
+export const OPEN_PAST = `
+float openPast(int index, vec3 toward) {
+  vec4 pole = blockerPoles[index];
+  if (pole.w <= 0.0) {
+    return 1.0;
+  }
+  float rise = abs(dot(toward, pole.xyz)) * inversesqrt(max(dot(toward, toward), 1e-24));
+  return smoothstep(${real(BLOCKER_SOFT[0])} * pole.w, ${real(BLOCKER_SOFT[1])} * pole.w, rise);
+}
+`;
+
+export const GRAINED_LIGHT = `
+float grained(float cosine, float fine) {
+  return mix(${lobes(DUST_LOBES[0])}, ${lobes(DUST_LOBES[1])}, fine);
+}
+
+vec3 bathed(vec3 at, vec3 ray, float fine) {
+  vec3 sum = vec3(0.0);
+  for (int index = 0; index < ${BLOCKER_ROOM}; index++) {
+    if (index > 0 && blockers[index].w <= 0.0) {
+      break;
+    }
+    vec3 toward = at - blockers[index].xyz;
+    float far = max(dot(toward, toward), 1e-24);
+    sum += shines[index] * openPast(index, toward) / far * grained(-dot(toward, ray) * inversesqrt(far), fine);
+  }
+  return 0.25 * sum;
+}
+`;
+
+export const WOUND = `
+float wound(vec2 aim, float reach) {
+  float lift = 0.0;
+  for (int index = 0; index < ${SPIRAL_ROOM}; index++) {
+    vec4 spiral = spirals[index];
+    float turned = ${real(SPIRAL_TWIST)} * log(reach / spiral.x);
+    vec2 arm = vec2(spiral.z * cos(turned) + spiral.w * sin(turned), spiral.w * cos(turned) - spiral.z * sin(turned));
+    float facing = dot(aim, arm);
+    lift += spiral.y * exp(-abs(turned) / ${real(SPIRAL_TWIST * SPIRAL_REACH)})
+      * (exp(${real(SPIRAL_WIDE)} * (facing - 1.0)) + ${real(SPIRAL_SECOND)} * exp(${real(SPIRAL_WIDE)} * (-facing - 1.0)));
+  }
+  return lift;
+}
+`;
+
 export const HAZE_VERTEX = `
 uniform vec4 lopsided;
 varying vec3 vRay;
@@ -2863,7 +2920,6 @@ void main() {
 `;
 
 export const HAZE_FRAGMENT = `
-${EXPOSED}
 uniform sampler2D lanes;
 uniform sampler2D tones;
 uniform sampler2D shade;
@@ -2889,28 +2945,9 @@ uniform float faint;
 uniform vec4 blockers[${BLOCKER_ROOM}];
 uniform vec4 blockerPoles[${BLOCKER_ROOM}];
 uniform vec4 lopsided;
-uniform vec3 shines[${BLOCKER_ROOM}];
-uniform vec3 burning;
 ${ROUNDED}
-float lopsidedReach(vec2 spot) {
-  float reach = length(spot);
-  if (lopsided.x <= 0.0) {
-    return reach;
-  }
-  float facing = dot(spot, lopsided.yz) / max(reach, 1e-12);
-  float stretch = lopsided.x * exp(-${real(LOPSIDED_FADE)} * max(reach / lopsided.w - 1.0, 0.0));
-  return reach * (1.0 + stretch * facing) / (1.0 - stretch * stretch);
-}
-
-float openPast(int index, vec3 toward) {
-  vec4 pole = blockerPoles[index];
-  if (pole.w <= 0.0) {
-    return 1.0;
-  }
-  float rise = abs(dot(toward, pole.xyz)) * inversesqrt(max(dot(toward, toward), 1e-24));
-  return smoothstep(${real(BLOCKER_SOFT[0])} * pole.w, ${real(BLOCKER_SOFT[1])} * pole.w, rise);
-}
-
+${LOPSIDED}
+${OPEN_PAST}
 float blocked(vec3 at) {
   float sum = 0.0;
   float kept = 0.0;
@@ -2927,25 +2964,6 @@ float blocked(vec3 at) {
 }
 varying vec3 vRay;
 ${SLAB}
-#ifdef MEASURED
-float grained(float cosine, float fine) {
-  return mix(${lobes(DUST_LOBES[0])}, ${lobes(DUST_LOBES[1])}, fine);
-}
-
-vec3 bathed(vec3 at, vec3 ray, float fine) {
-  vec3 sum = vec3(0.0);
-  for (int index = 0; index < ${BLOCKER_ROOM}; index++) {
-    if (index > 0 && blockers[index].w <= 0.0) {
-      break;
-    }
-    vec3 toward = at - blockers[index].xyz;
-    float far = max(dot(toward, toward), 1e-24);
-    sum += shines[index] * openPast(index, toward) / far * grained(-dot(toward, ray) * inversesqrt(far), fine);
-  }
-  return 0.25 * sum;
-}
-#endif
-
 float flake(vec2 cell, float seed) {
   return fract(sin(dot(cell + 19.19 * seed, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -3010,7 +3028,6 @@ Probe probe(vec3 ray, float anchor, float base, float offset) {
   found.lamp = lane.b;
   found.fine = lane.a;
   float lift = base + offset * ray.y;
-#ifndef MEASURED
   for (int index = 0; index < ${BUBBLE_ROOM}; index++) {
     vec4 bubble = bubbles[index];
     if (bubble.w > 0.0) {
@@ -3018,7 +3035,6 @@ Probe probe(vec3 ray, float anchor, float base, float offset) {
       found.thick *= smoothstep(bubble.w, 2.0 * bubble.w, apart);
     }
   }
-#endif
   found.height = lift / found.stand;
   float high = abs(found.height);
   found.tail = above(high);
@@ -3027,26 +3043,12 @@ Probe probe(vec3 ray, float anchor, float base, float offset) {
     (0.5 + ${real(SHADE_ROWS - 1)} * min(high / ${real(SHADE_REACH)}, 1.0)) / ${real(SHADE_ROWS)}
   );
   found.shadow = exp(textureLod(shade, at, 0.0).r);
-#ifndef MEASURED
   found.shadow -= log(blocked(vec3(found.spot.x, lift, found.spot.y)));
-#endif
   found.lit = exp(-found.shadow);
   return found;
 }
 
-float wound(vec2 aim, float reach) {
-  float lift = 0.0;
-  for (int index = 0; index < ${SPIRAL_ROOM}; index++) {
-    vec4 spiral = spirals[index];
-    float turned = ${real(SPIRAL_TWIST)} * log(reach / spiral.x);
-    vec2 arm = vec2(spiral.z * cos(turned) + spiral.w * sin(turned), spiral.w * cos(turned) - spiral.z * sin(turned));
-    float facing = dot(aim, arm);
-    lift += spiral.y * exp(-abs(turned) / ${real(SPIRAL_TWIST * SPIRAL_REACH)})
-      * (exp(${real(SPIRAL_WIDE)} * (facing - 1.0)) + ${real(SPIRAL_SECOND)} * exp(${real(SPIRAL_WIDE)} * (-facing - 1.0)));
-  }
-  return lift;
-}
-
+${WOUND}
 void main() {
   vec3 ray = normalize(vRay);
   float level = length(ray.xz);
@@ -3063,11 +3065,7 @@ void main() {
   }
   float lean = dot(eye.xz, ray.xz);
   float aside = dot(eye.xz, eye.xz);
-#ifdef MEASURED
-  vec2 brinks = vec2(span.x * (1.0 - lopsided.x), hull.x * (1.0 + lopsided.x));
-#else
   vec2 brinks = vec2(span.x, hull.x);
-#endif
   if (level > 1e-6) {
     float found = lean * lean - level * level * (aside - brinks.y * brinks.y);
     if (found <= 0.0) {
@@ -3172,7 +3170,6 @@ void main() {
     float glow = 0.0;
     float away = 0.0;
     vec2 mean = vec2(0.0);
-    vec3 light = vec3(0.0);
     for (int leg = 0; leg < 3; leg++) {
       float start = legs[leg].x;
       float end = legs[leg].y;
@@ -3201,15 +3198,6 @@ void main() {
           last.spot + here.spot,
           last.height * last.stand + here.height * here.stand
         ).xzy;
-#ifdef MEASURED
-        float fine = 0.5 * (last.fine + here.fine);
-        float sent = clear * strip(last.shadow, last.lit, here.shadow, here.lit, through, gone);
-        float kept = mix(${real(DUST_KEPT[0])}, ${real(DUST_KEPT[1])}, fine);
-        light += sent * kept * bathed(0.5 * middle, ray, fine)
-          + clear * (1.0 - gone) * 0.5 * (last.lit + here.lit) * exp(toneAt(0.5 * (last.share + here.share)).a) * (1.0 - kept) * burning;
-        seen += sent;
-        mean += sent * 0.5 * (last.spot + here.spot);
-#else
         float sent = clear
           * (strip(last.shadow, last.lit, here.shadow, here.lit, through, gone) + ${real(HAZE_DIM)} * (1.0 - gone))
           * glint(
@@ -3224,7 +3212,6 @@ void main() {
         if (here.share < hot) {
           glow += clear * (1.0 - gone) * toneAt(here.share).g;
         }
-#endif
         clear *= gone;
         if (clear < ${real(HAZE_CLEAR)}) {
           clear = 0.0;
@@ -3234,13 +3221,6 @@ void main() {
         past = next;
       }
     }
-#ifdef MEASURED
-    if (seen > 0.0) {
-      vec2 middle = mean / seen;
-      light *= 1.0 + wound(middle / max(length(middle), 1e-12), max(length(middle), span.x));
-    }
-    gl_FragColor = vec4(min(faint * exposure * light, vec3(${real(LIGHT_MOST)})), faint * (1.0 - clear));
-#else
     float ice = toneAt(seen > 0.0 ? where / seen : 0.0).r;
     float glare = sqrt(${real(HAZE_GAIN)} * seen);
     float shown = seen > 0.0 ? lent / seen * glare / (1.0 + glare / ${real(HAZE_MOST_LIGHT)}) : 0.0;
@@ -3270,7 +3250,6 @@ void main() {
     }
     vec3 lamp = shine * mix(dust, frost, ice) * shown + ${HAZE_EMBER} * glow;
     gl_FragColor = vec4(sqrt(faint * lamp), faint * (1.0 - clear));
-#endif
   }
 }
 `;
@@ -3282,16 +3261,6 @@ varying vec2 vAt;
 void main() {
   vAt = mix(frame.xy, frame.zw, 0.5 * position.xy + 0.5);
   gl_Position = vec4(2.0 * vAt - 1.0, 0.0, 1.0);
-}
-`;
-
-export const PRESSED_FRAGMENT = `
-uniform sampler2D from;
-varying vec2 vAt;
-
-void main() {
-  vec4 found = texture2D(from, vAt);
-  gl_FragColor = vec4(found.rgb / (1.0 + found.rgb), found.a);
 }
 `;
 
@@ -3404,14 +3373,10 @@ void main() {
   if (found.r + found.g + found.b + found.a <= 0.0) {
     discard;
   }
-#ifdef MEASURED
-  gl_FragColor = vec4(found.rgb / max(1.0 - found.rgb, 1e-4), found.a);
-#else
   float grain = grainHere() - 0.5;
   gl_FragColor = vec4(found.rgb * found.rgb, found.a);
   #include <colorspace_fragment>
   gl_FragColor.rgb = max(gl_FragColor.rgb + grain / 255.0 * step(1e-4, found.a + found.r + found.g + found.b), 0.0);
-#endif
 #ifdef BEHIND
   float part = partedAt(vAt).z;
   vec4 clip = projectionMatrix * vec4(normalize(vec3((2.0 * vAt - 1.0) * lens, -1.0)) * max(part, 1e-9), 1.0);

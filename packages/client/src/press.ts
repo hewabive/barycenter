@@ -12,7 +12,7 @@ import { SCREEN_VERTEX } from "./shaders.ts";
 export interface Press {
   sheet: PlaneGeometry;
   eye: Camera;
-  print(tool: ShaderMaterial, onto: WebGLRenderTarget | null): void;
+  print(tool: ShaderMaterial, onto: WebGLRenderTarget | null, layer?: number): void;
 }
 
 export const passOf = (fragmentShader: string, uniforms: ShaderMaterial["uniforms"]) =>
@@ -33,9 +33,9 @@ export function createPress(renderer: WebGLRenderer): Press {
   return {
     sheet,
     eye,
-    print(tool, onto) {
+    print(tool, onto, layer = 0) {
       plate.material = tool;
-      renderer.setRenderTarget(onto);
+      renderer.setRenderTarget(onto, layer);
       renderer.render(bench, eye);
     },
   };
