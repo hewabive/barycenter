@@ -295,7 +295,6 @@ const SEASONS_KEPT = 8;
 const SPAN_LEAST = 1e-5;
 const EXCHANGE = 0.8;
 const NEAR_POLE = [1, 0.995, 0.98];
-const ROUNDS = 8;
 const DARK = 0.75;
 const PINNED = 1e4;
 const LAID = 0.5;
@@ -309,6 +308,8 @@ const SENSED = 0.1;
 const VOLATILE = 1e-2;
 const STEADY = 1e-3;
 const RIME_ROUNDS = 4;
+const RISE_ROUNDS = 32;
+const RISE_CLOSED = 1e-5;
 const RIME_CLOSE = 0.02;
 const WET_BRIGHT: Partial<Record<Gas, number>> = { methane: OPEN_SEA };
 const COLD_TURNS = 16;
@@ -3840,7 +3841,7 @@ function solvedOf(
       return { last: next, other: null, ended: next.at === last.at };
     },
     ({ other, ended }) => ended || other !== null,
-    ROUNDS,
+    RISE_ROUNDS,
     "rise",
   ).value;
   if (marched.other === null) {
@@ -3857,12 +3858,12 @@ function solvedOf(
     },
     Math.min(near.at, far.at),
     Math.max(near.at, far.at),
-    SETTLED,
+    RISE_CLOSED,
     "rise",
     {
       start: near.at,
       known: near.miss,
-      most: ROUNDS,
+      most: RISE_ROUNDS,
       step: (at) => {
         if (at !== near.at) {
           if (Math.sign(latest.miss) === ahead) {
@@ -3876,5 +3877,9 @@ function solvedOf(
       },
     },
   );
-  return done(root.converged && Math.abs(latest.miss) <= Math.abs(near.miss) ? latest : near);
+  const best = root.converged && Math.abs(latest.miss) <= Math.abs(near.miss) ? latest : near;
+  if (root.converged && Math.abs(best.miss) > SETTLED) {
+    missedAt("rise-jump");
+  }
+  return done(best);
 }

@@ -14,6 +14,7 @@ export const SOLVERS = [
   "cold-trap",
   "rime",
   "rise",
+  "rise-jump",
   "reach",
   "loss-heat",
   "orbit",
@@ -57,7 +58,7 @@ const SECANT_FLATTEST = -0.5;
 
 export type Misses = number;
 
-export const MISSES_HELD = 31;
+export const MISSES_HELD = 32;
 
 const BITS = new Map<Solver, Misses>(SOLVERS.map((solver, at) => [solver, 1 << at]));
 

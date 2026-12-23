@@ -162,9 +162,7 @@ test("nitrogen holds back the collapse of carbon dioxide as Taniguchi and others
   assert.ok(at(0.5, 7.37, 1, 1e-3).bands.open > 0);
 });
 
-test("a still sea under a bar of nitrogen and 0.1 millibar of carbon dioxide is frozen over at 0.4 of the light, as Taniguchi and others find", {
-  todo: "it stays open under its star over 0.0017 of it here, 0.0135 on 144 bands and 0.0150 on 576 of equal area: issue #522, held-bands.md and band-heat.md",
-}, () => {
+test("a still sea under a bar of nitrogen and 0.1 millibar of carbon dioxide is frozen over on our bands at 0.4 of the light, as Taniguchi and others find", () => {
   const still = held({
     light: 0.4 * 1366,
     day: 8.71,

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flawsOf, GIGAYEAR, missesOf, SOLVERS, sketchSystem } from "../src/index.ts";
+import { flawsOf, GIGAYEAR, missesOf, SOLVERS, type Solver, sketchSystem } from "../src/index.ts";
 import { fledApart, stocked } from "../src/physics.ts";
 import { putKey, recallOf, sealKey, startKey } from "../src/recall.ts";
-import { fixedPoint, MISSES_HELD, secantPoint } from "../src/solve.ts";
+import { fixedPoint, MISSES_HELD, missedAt, secantPoint } from "../src/solve.ts";
 import { sketched } from "./systems.ts";
 
 test("the parts of every solid body agree with each other at every age", () => {
@@ -92,6 +92,29 @@ test("a chain of stored results, each read twice by the next, carries the one so
   assert.equal(made, 2 ** 40);
   assert.deepEqual([...misses], ["relax"]);
   assert.ok(performance.now() - started < 1000, `${performance.now() - started} ms`);
+});
+
+test("each solver that misses, to the last row, is counted by its own row alone and with all the others, and again from a stored result", () => {
+  const store = recallOf<string>(100);
+  const missing = (solver: Solver): string => {
+    startKey();
+    putKey(SOLVERS.indexOf(solver));
+    const key = sealKey();
+    const found = store.find(key);
+    if (found !== undefined) {
+      return found;
+    }
+    missedAt(solver);
+    missedAt(solver);
+    return store.keep(key, solver);
+  };
+  for (const solver of SOLVERS) {
+    for (const read of ["first", "stored"]) {
+      assert.deepEqual([...missesOf(() => missing(solver)).misses], [solver], read);
+    }
+  }
+  const all = missesOf(() => [...SOLVERS, ...SOLVERS].map(missing));
+  assert.deepEqual([...all.misses], [...SOLVERS]);
 });
 
 test("the record of solvers tells a reading that is not a number, where a stored result is looked up and where hard light meets the air", () => {
