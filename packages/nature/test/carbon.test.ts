@@ -59,7 +59,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
-import { missesOf } from "../src/solve.ts";
+import { missesOf, ringOf } from "../src/solve.ts";
 import { GASES, type Gas, type Surface } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 
@@ -1069,6 +1069,40 @@ test("a hot young sea that could stand open or frozen on the carbon it has left 
     const told = `${shuts / GIGAYEAR} billion years at detail ${detail}, ${fine / GIGAYEAR} at 8`;
     assert.ok(Math.abs(shuts / fine - 1) < 0.05, told);
     assert.ok(!missed, `rounds that do not agree at detail ${detail}`);
+  }
+});
+
+test("a planet whose rim of ice finds no balance keeps its rim and one heat within 2 K over five close waters at detail 1 and 2", () => {
+  const heats = [1, 2].flatMap((detail) =>
+    [0.99, 0.995, 1, 1.005, 1.01].map((share) => {
+      const { heat, bands } = probeOf({
+        suns: 0.0898,
+        age: 7.6 * GIGAYEAR,
+        light: 0.373,
+        earths: 1.039,
+        water: 0.005 * share,
+        tied: true,
+        detail,
+      });
+      assert.ok(
+        (bands?.ice ?? 0) > 0.2,
+        `no rim of ice at ${share} of the water, detail ${detail}`,
+      );
+      return heat;
+    }),
+  );
+  assert.ok(Math.max(...heats) - Math.min(...heats) < 2, `${heats}`);
+});
+
+test("rounds that come back to one they had after others apart from it are a ring, and those that creep or close in on one value are not", () => {
+  const alike = (one: number, other: number) => Math.abs(one - other) <= 1e-3;
+  assert.deepEqual(ringOf([5, 1, 2, 1.0005], alike), [1, 2, 1.0005]);
+  assert.deepEqual(ringOf([5, 1, 2, 3, 0.9995], alike), [1, 2, 3, 0.9995]);
+  const creeping = Array.from({ length: 12 }, (_, at) => 1 + 4e-4 * at);
+  const closing = Array.from({ length: 12 }, (_, at) => 1 + (-0.5) ** at);
+  for (let end = 1; end <= 12; end++) {
+    assert.equal(ringOf(creeping.slice(0, end), alike), null, `creeping, ${end} rounds`);
+    assert.equal(ringOf(closing.slice(0, end), alike), null, `closing, ${end} rounds`);
   }
 });
 

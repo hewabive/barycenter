@@ -192,7 +192,7 @@ import {
 import { crossingOf, settledOf, type Tried } from "./settle.ts";
 import { type Site, turningAs } from "./sites.ts";
 import { bedOf, poleOf, skeletonSeedOf } from "./skeleton.ts";
-import { bracketedRoot, fixedPoint, missedAt, type Solver } from "./solve.ts";
+import { bracketedRoot, fixedPoint, missedAt, ringOf, type Solver } from "./solve.ts";
 import {
   hottest,
   ICE_LOST,
@@ -1857,17 +1857,23 @@ export function shaped(
     const frost = trap.frost;
     const from = thawedOf(frost);
     const thawing = ({ zoned }: Round) => thawedOf(zoned.frost) > from + THAWING;
-    const moved = ({ zoned, wash }: Round, used: Used) => {
-      const heat = zoned.climate.heat;
-      const before = washedOf({ ...(used.wash ?? UNWASHED), land: wash.land }, heat);
-      const after = washedOf(wash, heat);
-      const cold = zoned.cold ?? 0;
-      const coldBefore = used.cold ?? 0;
+    const partedAt = (heat: number, one: Used, other: Used) => {
+      const before = washedOf(one.wash ?? UNWASHED, heat);
+      const after = washedOf(other.wash ?? UNWASHED, heat);
+      const cold = other.cold ?? 0;
+      const coldBefore = one.cold ?? 0;
       return (
         Math.abs(after - before) > WASH_AGREE * Math.max(after, before) ||
         Math.abs(cold - coldBefore) > COLD_AGREE * Math.max(cold, coldBefore, 1)
       );
     };
+    const madeOf = ({ zoned, wash }: Round): Used => ({ wash, cold: zoned.cold });
+    const moved = (round: Round, used: Used) =>
+      partedAt(
+        round.zoned.climate.heat,
+        { ...used, wash: { ...(used.wash ?? UNWASHED), land: round.wash.land } },
+        madeOf(round),
+      );
     const used: Used = { wash: trap.sinking, cold: trap.cold };
     const lone = roundOf(frost, used.wash, used.cold, trap.wet);
     if (lone.carbon === null) {
@@ -1961,9 +1967,18 @@ export function shaped(
       prior: number | null;
     }
     const openOf = ({ round }: Rounds) => round.zoned.bands.open > 0;
+    const settles = ({ round, used, out }: Rounds) => out || !moved(round, used);
+    const alike = (one: Rounds, other: Rounds) => {
+      const heat = other.round.zoned.climate.heat;
+      return (
+        openOf(one) === openOf(other) &&
+        !partedAt(heat, one.used, other.used) &&
+        !partedAt(heat, madeOf(one.round), madeOf(other.round))
+      );
+    };
     const roundsFrom = (from: Rounds, out: (round: Round) => boolean): Rounds => {
       const seen = [from];
-      const found = fixedPoint<Rounds>(
+      const { value } = fixedPoint<Rounds>(
         from,
         ({ round: { zoned, wash }, used, count, prior }) => {
           const washed = washedOf(wash, zoned.climate.heat);
@@ -1978,20 +1993,22 @@ export function shaped(
           seen.push(rounds);
           return rounds;
         },
-        ({ round, used, out }) => out || !moved(round, used),
+        (now) => settles(now) || ringOf(seen, alike) !== null,
         ROUNDS_MOST - from.count,
         "rounds",
       );
-      if (found.converged) {
-        return found.value;
+      if (settles(value)) {
+        return value;
       }
       if (last === undefined) {
         return from;
       }
-      return (
-        seen.findLast((_, index) => index > 0 && openOf(seen[index - 1]) === last.sea) ??
-        found.value
-      );
+      const branched = (_: Rounds, index: number, rounds: Rounds[]) =>
+        index > 0 && openOf(rounds[index - 1]) === last.sea;
+      const [coldest] = (ringOf(seen, alike) ?? [])
+        .filter(branched)
+        .sort((one, other) => one.round.zoned.climate.heat - other.round.zoned.climate.heat);
+      return coldest ?? seen.findLast(branched) ?? value;
     };
     const begun = { round: first, used, count: 0, out: leaves(first), prior: null };
     const kept = begun.out ? begun : roundsFrom(begun, leaves);

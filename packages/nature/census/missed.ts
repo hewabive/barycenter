@@ -32,7 +32,7 @@ export function missedSheet(tally: Tally, detailed: boolean): string[] {
       ? `detail 1, ${countOf(missedKey(read, "systems"), tally)} systems`
       : `detail ${read.slice("detail-".length)}, first ${countOf(missedKey(read, "systems"), tally)}`;
   return [
-    "Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance in what they rest on while they were laid, " +
+    "Unconverged: the systems in which each solver (`SOLVERS` in `src/solve.ts`) ran out of rounds before its tolerance, `rounds` without coming back to a round it had, in what they rest on while they were laid, " +
       (detailed
         ? `at detail 1 for every system and at details ${DETAILS.join(", ")} for the first ${DETAIL_SYSTEMS}. `
         : "at detail 1. ") +

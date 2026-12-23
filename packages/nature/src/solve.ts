@@ -120,6 +120,19 @@ export function fixedPoint<T>(
   return { value: now, converged: true, rounds };
 }
 
+export function ringOf<T>(seen: T[], alike: (one: T, other: T) => boolean): T[] | null {
+  const now = seen[seen.length - 1];
+  let parted = false;
+  for (let at = seen.length - 2; at >= 0; at--) {
+    if (!alike(seen[at], now)) {
+      parted = true;
+    } else if (parted) {
+      return seen.slice(at);
+    }
+  }
+  return null;
+}
+
 export function bracketedRoot(
   f: (at: number) => number,
   low: number,
