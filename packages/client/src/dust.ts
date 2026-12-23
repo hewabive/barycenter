@@ -61,7 +61,7 @@ export interface Film {
   behind: Mesh;
   pitch: { value: number };
   cut(): void;
-  look(camera: PerspectiveCamera): void;
+  look(camera: PerspectiveCamera, share: number): void;
   spoil(): void;
   dispose(): void;
 }
@@ -649,7 +649,7 @@ export function createFilm(
       }
       renderer.setRenderTarget(null);
     },
-    look(camera) {
+    look(camera, share) {
       const { eye, span, hull, lopsided } = uniforms;
       const dish = {
         inner: span.value.x,
@@ -660,7 +660,7 @@ export function createFilm(
       };
       if (dish.lopsided > 0) {
         rim.value.copy(deckOf(eye.value, dish));
-        const { x, y } = deckCells(eye.value, rim.value, pitch.value);
+        const { x, y } = deckCells(eye.value, rim.value, pitch.value, share);
         cells.value.z = x;
         cells.value.w = y;
         deck.scissor.set(0, 0, x, y);
@@ -671,7 +671,7 @@ export function createFilm(
       if (found === null) {
         return;
       }
-      const count = sightCells(found, pitch.value);
+      const count = sightCells(found, pitch.value, share);
       const pane = paneOf(found, count, camera, group.matrixWorld);
       if (pane === null) {
         return;
