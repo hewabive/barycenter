@@ -77,6 +77,7 @@ export interface Hoarding {
   hoard: Hoard;
   dioxide: number;
   over: number;
+  soaked: number;
   brine: Brine;
   giving: number;
   fled: number[];

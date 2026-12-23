@@ -1,6 +1,6 @@
 import { CARBONATE_WEATHERING, facesOf, LAND_WEATHERING, OXIDATIVE } from "./carbon.ts";
 import { boilOf, scorchOf, sterileOf } from "./impacts.ts";
-import { acidityOf } from "./limestone.ts";
+import { dissolvedOf } from "./limestone.ts";
 import type { Lot } from "./lots.ts";
 import { EARTH_MOLES, type Methane } from "./methane.ts";
 import {
@@ -134,7 +134,8 @@ export type Setting = Pick<
   | "gases"
   | "ultraviolet"
   | "serpentine"
-  | "seaDioxide"
+  | "acidity"
+  | "heat"
   | "through"
 >;
 
@@ -189,7 +190,8 @@ export function ventsNeed(step: Setting): Need | null {
   if (!((step.serpentine ?? 0) > 0)) {
     return "plates";
   }
-  if (!(acidityOf(step.seaDioxide ?? partialOf(step, DIOXIDE)) < VENT_ACIDITY)) {
+  const acidity = step.acidity ?? dissolvedOf(partialOf(step, DIOXIDE), 0, step.heat).read;
+  if (!(acidity < VENT_ACIDITY)) {
     return "alkaline";
   }
   return shareIn(step, OXYGEN) < OXIC_LEAST ? null : "oxygen";

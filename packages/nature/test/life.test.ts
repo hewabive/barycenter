@@ -28,7 +28,7 @@ import {
   ventsNeed,
   windowOf,
 } from "../src/life.ts";
-import { acidityOf } from "../src/limestone.ts";
+import { brewAt, dioxideHenry, dissolvedOf, readOf } from "../src/limestone.ts";
 import { redoxHeld } from "../src/oxygen.ts";
 import {
   BAR,
@@ -424,81 +424,156 @@ test("a flooded world opens only by vents, and only with plates", () => {
   assert.ok((lineage.since as number) < 0.01 * GIGAYEAR);
 });
 
-test("vents open only to a sea less alkaline than their own water, which its own carbon tells", () => {
-  const needOver = (seaDioxide: number, air = 0) =>
-    ventsNeed({
-      ...wantingFeed,
-      ...land,
-      flooded: 1,
-      serpentine: SERPENTINE,
-      gases: airOf(0, 1),
-      air,
-      seaDioxide,
-    });
-  assert.deepEqual(
-    [0, 0.1, 0.3, BEFORE_INDUSTRY * BAR].map((sea) => needOver(sea)),
-    ["alkaline", "alkaline", null, null],
-  );
-  assert.equal(needOver(0.1, BAR), "alkaline");
-  assert.ok(Math.abs(acidityOf(0.1) - VENT_ACIDITY) < 0.2);
-  assert.ok(
-    Math.abs(acidityOf(BEFORE_INDUSTRY * BAR) - 8.17) < 0.3,
-    `${acidityOf(BEFORE_INDUSTRY * BAR)}`,
-  );
-  const early = [acidityOf(0.1 * BAR), acidityOf(BAR)];
-  assert.ok(early[0] - 6 < 0.7 && early[1] - 5.5 < 0.7, `${early}`);
-  assert.ok(Math.abs(acidityOf(BAR) + 1 - acidityOf(0.01 * BAR)) < 1e-9);
-});
-
-test("the sea of an Earth under half its light stands for the carbon dioxide of its air while it is open, for more while frost takes the air's, and for its own once frozen over", () => {
-  const past = pastOf(probeOf({ ...EARTH, light: 0.5 }));
-  const sharesWhere = (shut: boolean) =>
-    past.flatMap((step, at) =>
-      step.seaDioxide === undefined || (at > 0 && frozenOver(past[at - 1])) !== shut
-        ? []
-        : [partialOf(step, DIOXIDE) / step.seaDioxide],
-    );
-  const open = sharesWhere(false);
-  assert.ok(Math.max(...open) < 1.001, `${Math.max(...open)}`);
-  assert.ok(Math.min(...open) < 0.1, `${Math.min(...open)}`);
-  const shut = sharesWhere(true);
-  assert.ok(Math.max(...shut) > 1.1, `${Math.max(...shut)}`);
-  for (const { since, laid, through, seaDioxide } of past) {
-    assert.equal(seaDioxide !== undefined, laid === true && through !== true, `${since / MYR} Myr`);
-  }
-});
-
-test("a frozen sea under no air at all stands for the gas of its own carbon, as under the thinnest air, so vents may open to it", () => {
-  const thin = { gases: GASES.map((gas) => (gas === "nitrogen" ? 1 : 0)), air: 1e-9 };
-  assert.equal(partialWith({ gases: [], air: 0 }, DIOXIDE, 300), 300);
-  assert.ok(Math.abs(partialWith(thin, DIOXIDE, 300) - 300) < 1e-6);
+const seaOf = (probe: Probe): { past: Surface[]; bookAt: (step: Surface) => Hoard | null } => {
   const books: Hoard[] = [];
   const audit = (hoard: Hoard) => {
     books.push(hoard);
   };
   audits.push(audit);
-  let past: Surface[] = [];
   try {
-    past = pastOf(
-      probeOf({
-        suns: 0.5,
-        age: 2 * GIGAYEAR,
-        light: 0.2,
-        earths: 0.1,
-        water: (4 * OCEAN) / (0.1 * EARTH_MASS),
-        living: () => null,
-      }),
-    );
+    const past = pastOf(probeOf(probe));
+    const bookAt = ({ since }: Surface) =>
+      books.findLast(({ time }) => Math.abs(time / since - 1) < 1e-4) ?? null;
+    return { past, bookAt };
   } finally {
     audits.splice(audits.indexOf(audit), 1);
   }
+};
+
+test("vents open only to a sea less alkaline than their own water, and the air tells where the carbon of the sea is not followed", () => {
+  const given = { flooded: 1, serpentine: SERPENTINE, air: 0 };
+  const needAt = (acidity: number, air = 0) =>
+    ventsNeed({ ...wantingFeed, ...land, ...given, gases: airOf(0, 1), air, acidity });
+  assert.deepEqual(
+    [15, VENT_ACIDITY, VENT_ACIDITY - 0.01, 6].map((acidity) => needAt(acidity)),
+    ["alkaline", "alkaline", null, null],
+  );
+  assert.equal(needAt(VENT_ACIDITY, BAR), "alkaline");
+  const { acidity: _, ...untold } = { ...wantingFeed, ...land, ...given, gases: airOf(0, 1) };
+  assert.equal(ventsNeed({ ...untold, air: 0 }), "alkaline");
+  assert.equal(ventsNeed({ ...untold, air: BAR }), null);
+});
+
+test("the constants of sea water stand at the values printed for checking them", () => {
+  const { gas, first, second, water } = brewAt(298.15);
+  const near = (found: number, printed: number, digits: number) =>
+    assert.ok(Math.abs(found - printed) < 0.5001 * 10 ** -digits, `${found} for ${printed}`);
+  near(Math.log(gas * 101325), -3.5617, 4);
+  near(Math.log10(first), -5.8472, 4);
+  near(Math.log10(second), -8.966, 4);
+  near(Math.log(water), -30.434, 3);
+  for (const [heat, printed] of [
+    [300, -1.7508],
+    [400, -0.545],
+    [500, -0.6524],
+    [600, -1.3489],
+  ]) {
+    near(Math.log(dioxideHenry(heat) / 1e9), printed, 4);
+  }
+  assert.ok(Math.abs(brewAt(308.16).gas / brewAt(308.14).gas - 1) < 1e-3);
+  const pressAt = (heat: number) => {
+    const brew = brewAt(heat);
+    const protons = 10 ** -readOf(2e-3, 2.3e-3, heat);
+    const ions = brew.first / protons;
+    return 2e-3 / (1 + ions + (ions * brew.second) / protons) / brew.gas;
+  };
+  const steep = Math.log(pressAt(293.15) / pressAt(283.15)) / 10;
+  assert.ok(Math.abs(steep - 0.0423) < 0.004, `${steep} a kelvin, 0.0423 measured`);
+});
+
+test("the carbon of a sea, its heat and the pressure over it fix its acidity and how far limestone stands over its rest", () => {
+  const soluble = 1.54e-10 * 55.5 ** 2;
+  for (const heat of [273.15, 298.15, 350]) {
+    const { gas: held, first, second, water } = brewAt(heat);
+    for (const dioxide of [0.1, 1, 28, 1e3, 1e5]) {
+      const gas = dioxide * held;
+      const rest = 10 ** -dissolvedOf(dioxide, 0, heat).acidity;
+      const atRest = ((first * gas) / rest) * (1 + second / rest);
+      let resting = 0;
+      for (const share of [0, 0.5, 0.9, 1.5, 3, 10]) {
+        const { acidity, read, saturation } = dissolvedOf(dioxide, gas + share * atRest, heat);
+        const said = `${heat} K, ${dioxide} Pa, ${share} of the ions at rest: pH ${acidity}`;
+        const free = 10 ** -acidity;
+        const bicarbonate = (first * gas) / free;
+        const carbonate = (second * bicarbonate) / free;
+        const alkali = bicarbonate + 2 * carbonate + water / free - free;
+        const calcium = (alkali + 0.0168) / 2;
+        assert.ok(Math.abs((calcium * carbonate) / soluble / saturation - 1) < 1e-6, said);
+        const wanted = Math.max(1, share) * atRest;
+        assert.ok(Math.abs((bicarbonate + carbonate) / wanted - 1) < 1e-6, said);
+        assert.ok(share > 1 ? saturation > 1 && acidity > resting : saturation === 1, said);
+        assert.ok(Math.abs(readOf(gas + wanted, alkali, heat) - acidity) < 1e-6, said);
+        assert.ok(Math.abs(readOf(gas + wanted, alkali) - read) < 1e-6, said);
+        resting = acidity;
+      }
+    }
+  }
+  assert.ok(dissolvedOf(0, 0.01, 288).read > VENT_ACIDITY);
+});
+
+test("a cold sea more alkaline than the bound at its own heat is under it at the heat the water of vents was read at", () => {
+  const { acidity, read } = dissolvedOf(1, 2e-3, 273.15);
+  assert.ok(acidity > VENT_ACIDITY + 0.2 && read < VENT_ACIDITY, `pH ${acidity}, read ${read}`);
+});
+
+test("the sea of an Earth has the acidity of ours now and of its early sea, with limestone two to nine times over its rest", () => {
+  const water = (4.12 * EARTH_OCEAN) / EARTH_MASS;
+  const age = 4.567 * GIGAYEAR;
+  const { past, bookAt } = seaOf({ ...EARTH, age, water, living: () => null });
+  for (const [ago, least, most] of [
+    [4, 6.2, 7.2],
+    [2.5, 6.5, 7.7],
+    [0.1, 8.17 - 0.3, 8.17 + 0.3],
+  ]) {
+    const step = stepAt(past, age - ago * GIGAYEAR);
+    const soaked = (bookAt(step)?.under ?? Number.NaN) / step.water;
+    const sea = dissolvedOf(partialOf(step, DIOXIDE), soaked, step.heat);
+    const { acidity, read, saturation } = sea;
+    const said = `${ago} billion years ago: pH ${acidity}, read ${read}, limestone ${saturation}`;
+    assert.ok(Math.abs((step.acidity ?? Number.NaN) - read) < 0.01, said);
+    assert.ok(acidity > least && acidity < most, said);
+    assert.ok(saturation > 2 && saturation < 9, said);
+    assert.notEqual(ventsNeed(step), "alkaline", said);
+  }
+});
+
+test("the sea of an Earth under half its light has the acidity its air gives it while it is open, a lower one while frost takes the air's gas, and its own once frozen over", () => {
+  const { past, bookAt } = seaOf({ ...EARTH, light: 0.5 });
+  const apart: Record<"open" | "shut", number[]> = { open: [], shut: [] };
+  for (const [at, step] of past.entries()) {
+    const lies = step.laid === true && step.through !== true;
+    assert.equal(step.acidity !== undefined, lies, `${step.since / MYR} Myr`);
+    const book = bookAt(step);
+    if (step.acidity !== undefined && book !== null) {
+      const byAir = dissolvedOf(partialOf(step, DIOXIDE), book.under / step.water, step.heat).read;
+      const state = at > 0 && frozenOver(past[at - 1]) ? "shut" : "open";
+      apart[state].push(byAir - step.acidity);
+    }
+  }
+  assert.ok(Math.min(...apart.open) > -0.01, `${Math.min(...apart.open)}`);
+  assert.ok(Math.max(...apart.open) > 0.5, `${Math.max(...apart.open)}`);
+  assert.ok(Math.min(...apart.shut) < -0.03, `${Math.min(...apart.shut)}`);
+});
+
+test("a frozen sea under no air at all has the acidity of its own carbon, as under the thinnest air, so vents may open to it", () => {
+  const thin = { gases: GASES.map((gas) => (gas === "nitrogen" ? 1 : 0)), air: 1e-9 };
+  assert.equal(partialWith({ gases: [], air: 0 }, DIOXIDE, 300), 300);
+  assert.ok(Math.abs(partialWith(thin, DIOXIDE, 300) - 300) < 1e-6);
+  const { past, bookAt } = seaOf({
+    suns: 0.5,
+    age: 2 * GIGAYEAR,
+    light: 0.2,
+    earths: 0.1,
+    water: (4 * OCEAN) / (0.1 * EARTH_MASS),
+    living: () => null,
+  });
   const airless = past.filter(({ air, laid, through }) => air === 0 && laid && through !== true);
   assert.ok(airless.length >= 10, `${airless.length} steps with no air over a sea`);
   for (const step of airless.slice(0, -1)) {
-    const book = books.find(({ time }) => Math.abs(time / step.since - 1) < 1e-4);
-    const said = `${step.since / MYR} Myr: ${book?.under} mol, ${step.seaDioxide} Pa`;
-    assert.ok((book?.under ?? 0) > 1e18, said);
-    assert.ok((step.seaDioxide ?? 0) > 1, said);
+    const under = bookAt(step)?.under ?? 0;
+    const said = `${step.since / MYR} Myr: ${under} mol, pH ${step.acidity}`;
+    assert.ok(under > 1e18, said);
+    assert.ok((step.acidity ?? Number.NaN) < VENT_ACIDITY, said);
     assert.notEqual(ventsNeed(step), "alkaline", said);
   }
 });

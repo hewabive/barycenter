@@ -90,7 +90,7 @@ import {
   oxideOf,
   type Weathering,
 } from "./life.ts";
-import { settlingOf } from "./limestone.ts";
+import { dissolvedOf, settlingOf } from "./limestone.ts";
 import { ICE_HEAT, type Lot, lotOf, RING_HEAT } from "./lots.ts";
 import { methaneEaten, methaneHeld } from "./methane.ts";
 import { nitrogenGiven } from "./nitrogen.ts";
@@ -1533,6 +1533,7 @@ export function shaped(
       },
       dioxide: pressed(aloft),
       over: pressed(over),
+      soaked: pooled > 0 ? under / pooled : 0,
       brine:
         shut === null
           ? {
@@ -2099,7 +2100,15 @@ export function shaped(
       }),
       ultraviolet: litAt(node.time, node.distance),
       ...(laidNow && !throughKept && read.carbon !== null
-        ? { seaDioxide: trim(partialWith(climate, DIOXIDE, read.carbon.over)) }
+        ? {
+            acidity: trim(
+              dissolvedOf(
+                partialWith(climate, DIOXIDE, read.carbon.over),
+                read.carbon.soaked,
+                climate.heat,
+              ).read,
+            ),
+          }
         : {}),
       ...(laidNow ? { laid: true } : {}),
       ...(throughKept ? { through: true } : {}),

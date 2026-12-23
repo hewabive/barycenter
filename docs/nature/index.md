@@ -60,14 +60,15 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [heat-left-out](heat-left-out.md): what heat, stars, fields and bodies in gas leave out
 - [tide-heat](tide-heat.md): kneading and its yield, ice shells, loose cores
 - [core-field](core-field.md): iron cores, the field of a body
-- [section](section.md): what the cut through a body or a star shows
+- [section](section.md): what the cut of a body or star shows
 - [gases](gases.md): melt, crust, the gas given off, the oxygen of the mantle; [evidence](evidence/gases.md)
 - [grip](grip.md): which gas is held, by the wind of each gas inside the frost line and by grip; evidence with gases
 - [water](water.md): water outside and inside the rock, followed from birth; [evidence](evidence/water.md)
 - [water-loss](water-loss.md): water lost past the runaway, the heavy gas it drags, what the mass lost does; evidence with water
 - [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md), [of melt](evidence/carbon-melt.md)
 - [weathering](weathering.md): land and sea floor, where none weathers; evidence with carbon
-- [frozen-sea](frozen-sea.md): the carbon of a sea under ice, apart from that of its air
+- [frozen-sea](frozen-sea.md): the carbon of a sea under ice
+- [seawater](seawater.md): its pH and limestone
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
 - [air-escape](air-escape.md): loss by light, wind and hot atoms; [evidence](evidence/air-escape.md), [share of light](evidence/air-escape-share.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)

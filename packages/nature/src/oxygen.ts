@@ -2,7 +2,7 @@ import { DEGASSING, oxygenOver, redoxUnder } from "./heat.ts";
 import { denseAt, type Layer, rockHeatAt } from "./interior.ts";
 import { GRAVITY, meltingAt } from "./physics.ts";
 import * as Real from "./real.ts";
-import { WATER_CRITICAL, WATER_TRIPLE, waterVapor } from "./vapor.ts";
+import { henryIn, WATER_TRIPLE, waterVapor } from "./vapor.ts";
 
 export interface Mantle {
   above: number[];
@@ -243,12 +243,7 @@ export function waterFrozen(heat: number): number {
 }
 
 export function henryOf(heat: number): number {
-  const [base, bend, rise] = HENRY;
-  const warm = heat / WATER_CRITICAL[0];
-  const cold = 1 - warm;
-  const log =
-    (base + bend * Real.pow(cold, 0.355)) / warm + rise * Real.pow(warm, -0.41) * Real.exp(cold);
-  return waterVapor(heat) * Real.exp(log);
+  return henryIn(heat, HENRY);
 }
 
 export function oxygenInSea({ heat, mass }: Sea, bars: number, pressure: number): number {

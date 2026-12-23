@@ -195,7 +195,7 @@ export interface Surface extends Bands {
   melt?: number;
   cycling?: boolean;
   serpentine?: number;
-  seaDioxide?: number;
+  acidity?: number;
   ultraviolet?: Ultraviolet;
   thrown?: number;
   struck?: number;

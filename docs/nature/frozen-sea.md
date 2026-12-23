@@ -25,7 +25,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `life.test.ts`.
 ### What takes it
 
 - Space and frost take from the air. Space takes no more than the air holds and the opening passes in the step (`fleeableOf`). What the balance of a step (C9) leaves open is small beside the sea and may not be beside the air. So it falls on what stays and what is drawn, in their ratio (`drawnBeside`), and what space takes is read once more beside that draw.
-- Weathering, limestone (`weathering.md` C7) and what life buries take from the sea, and the vents read its pH from it (`seaDioxide`; [life](life.md) L1). Floor and vents lie in the sea and not under the sky, so both read it under no air at all as under the thinnest.
+- Weathering, limestone (`weathering.md` C7) and what life buries take from the sea, and the vents read the pH of its own carbon ([seawater](seawater.md)). Floor and vents lie in the sea and not under the sky, so both read it under no air at all as under the thinnest.
 - Land that lies bare beside a frozen sea reads and takes the sea's carbon too (chosen for play). Snow covers nearly all of it: it takes under a twentieth of what the sea floor does (computed here).
 
 ## How close is close enough

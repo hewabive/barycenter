@@ -78,6 +78,14 @@ export function waterVapor(heat: number): number {
   return Real.exp(vaporLog(heat));
 }
 
+export function henryIn(heat: number, [base, bend, rise]: number[]): number {
+  const warm = heat / WATER_CRITICAL[0];
+  const cold = 1 - warm;
+  const log =
+    (base + bend * Real.pow(cold, 0.355)) / warm + rise * Real.pow(warm, -0.41) * Real.exp(cold);
+  return waterVapor(heat) * Real.exp(log);
+}
+
 export function waterBoiling(pressure: number): number {
   const [critical, most] = WATER_CRITICAL;
   if (pressure >= most) {
