@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cloudOf } from "../src/cloud.ts";
-import { loneWindingOf } from "../src/kindling.ts";
+import { accompany, likely } from "../src/companions.ts";
+import { glowsOf, loneWindingOf, type Star, starOf, windingOf } from "../src/kindling.ts";
 import { lifeIn } from "../src/metals.ts";
 import {
   BORN_REACH,
@@ -16,6 +17,7 @@ import {
   heatOf,
   heatsOf,
   heightOf,
+  type Mate,
   opacityOf,
   SELF_LIFE,
   SPREAD_LIT,
@@ -36,7 +38,8 @@ import {
   SUN_MASS,
   YEAR,
 } from "../src/physics.ts";
-import { createRandom, RANDOM_STEP } from "../src/random.ts";
+import { createRandom, RANDOM_STEP, type Random } from "../src/random.ts";
+import { KIN_EDGE, quickEndOf } from "../src/system.ts";
 import { viscousDiskOf } from "../src/viscous.ts";
 
 const MEGAYEAR = 1e6 * YEAR;
@@ -51,8 +54,8 @@ const near = (value: number, wanted: number, off: number, what: string) =>
   assert.ok(Math.abs(value - wanted) <= off, `${what}: ${value}, not ${wanted} within ${off}`);
 
 const random = createRandom(11);
-const born = () => {
-  const luck = 3.954 * random.next();
+const born = (dice: Random) => {
+  const luck = 3.954 * dice.next();
   return luck < 3.008
     ? (2.1335 - 0.3 * luck) ** (-1 / 0.3)
     : (2.4623 - 2.6 * (luck - 3.008)) ** (-1 / 1.3);
@@ -60,7 +63,7 @@ const born = () => {
 const disks: { suns: number; luck: number; disk: GasDisk }[] = Array.from(
   { length: 6000 },
   (_, seed) => {
-    const suns = Math.max(0.1, Math.min(3, born()));
+    const suns = Math.max(0.1, Math.min(3, born(random)));
     const star = {
       mass: suns * SUN_MASS,
       glow: (time: number) => lifeIn(suns * SUN_MASS, 0, Math.max(time, 1e4 * YEAR)).glow,
@@ -245,6 +248,134 @@ test("what falls onto the smallest stars is as Manara and others 2017 fit", asyn
       assert.ok(median > low - 0.35 && median < high + 0.35, `${median}`);
     },
   );
+});
+
+interface Counted {
+  suns: [number, number];
+  over: number;
+  share: number;
+  error: number;
+  todo?: string;
+}
+
+interface Region {
+  name: string;
+  light: number;
+  age: number;
+  counted: Counted[];
+}
+
+const SUNLIKE = { suns: [0.25, 2] satisfies [number, number], over: 1e-11 };
+const SMALLEST = { suns: [0.08, 0.15] satisfies [number, number], over: 1e-12 };
+const STAND_IN_LIGHT = 5;
+const REGIONS: Region[] = [
+  {
+    name: "Taurus",
+    light: STAND_IN_LIGHT,
+    age: 1.5,
+    counted: [
+      { ...SUNLIKE, share: 0.59, error: 0.09 },
+      { ...SMALLEST, share: 0.32, error: 0.1 },
+    ],
+  },
+  {
+    name: "Chamaeleon I",
+    light: STAND_IN_LIGHT,
+    age: 2,
+    counted: [
+      { ...SUNLIKE, share: 0.44, error: 0.08 },
+      {
+        ...SMALLEST,
+        share: 0.32,
+        error: 0.1,
+        todo: "issue #100: in the dim light of Chamaeleon I about 13 in 100 of the smallest stars feed at 2 million years, less than half the count",
+      },
+    ],
+  },
+  {
+    name: "Upper Scorpius",
+    light: 8.4,
+    age: 5,
+    counted: [
+      {
+        ...SUNLIKE,
+        share: 0.07,
+        error: 0.02,
+        todo: "issue #100: in the dim light of Upper Scorpius about 50 stars and pairs of 100 still feed at 5 million years, seven times the count",
+      },
+      { ...SMALLEST, share: 0.05, error: 0.05 },
+    ],
+  },
+];
+
+const bornIn = ([least, most]: [number, number], dice: Random): number => {
+  for (;;) {
+    const suns = born(dice);
+    if (suns >= least && suns < most) {
+      return suns;
+    }
+  }
+};
+
+const fedIn = (light: number, age: number, range: [number, number]) => {
+  const [dice, kin] = [createRandom(23), createRandom(24)];
+  const time = age * MEGAYEAR;
+  return Array.from({ length: 300 }, (_, seed) => {
+    const suns = bornIn(range, dice);
+    const star = starOf(suns * SUN_MASS, time, dice);
+    const { mass } = star.physics;
+    accompany(star, KIN_EDGE * Math.sqrt(suns), likely(mass), dice, kin, false);
+    const cloud = cloudOf(seed + 1);
+    const held = { ...cloud, crowd: { ...cloud.crowd, light } };
+    const [luck, spin, draw, span] = Array.from({ length: 4 }, () => dice.next());
+    const fedBy = (within: Star[], mate: Mate | null) => {
+      const weighed = within.reduce((sum, { physics }) => sum + physics.mass, 0);
+      const lit = { mass: weighed, glow: glowsOf(within), ...windingOf(within) };
+      return gasDiskOf(lit, held, luck, spin, mate).feedAt(time) / (SUN_MASS / YEAR);
+    };
+    const next = star.kin.at(0);
+    if (next === undefined) {
+      return { suns, fed: fedBy([star], null) };
+    }
+    const { mass: other, orbit, stretch } = next.physics;
+    if (time > quickEndOf(orbit, draw, span)) {
+      return { suns, fed: 0 };
+    }
+    const each =
+      orbit < AU
+        ? [fedBy([star, next], null)]
+        : [fedBy([star], { mass: other, orbit, stretch }), fedBy([next], { mass, orbit, stretch })];
+    return { suns, fed: Math.max(...each) };
+  });
+};
+
+for (const { name, light, age, counted } of REGIONS) {
+  test(`stars and pairs in the light of ${name} feed as often as Mohanty and others count them there`, async (t) => {
+    for (const { suns, over, share, error, todo } of counted) {
+      const stars = fedIn(light, age, suns);
+      await t.test(`from ${suns.join(" to ")} Suns`, { todo }, () => {
+        const found = stars.filter(({ fed }) => fed > over).length / stars.length;
+        const [least, most] = [
+          Math.min(share / 2, share - error),
+          Math.max(2 * share, share + error),
+        ];
+        assert.ok(found > least && found < most, `${found}, not ${share} within ${error}`);
+      });
+    }
+  });
+}
+
+test("stars and pairs in the light of Chamaeleon I take what Manara and others 2017 fit there, within their error of a rate", async (t) => {
+  const bins: [number, number][] = [SMALLEST.suns, [0.25, 0.6], [0.6, 2]];
+  for (const suns of bins) {
+    const stars = fedIn(STAND_IN_LIGHT, 2.5, suns).filter(({ fed }) => fed > SMALLEST.over);
+    assert.ok(stars.length > 0, `${suns.join(" to ")} Suns`);
+    await t.test(`from ${suns.join(" to ")} Suns`, () => {
+      const [low, high] = manaraOf(medianOf(stars.map((star) => star.suns)));
+      const median = medianOf(stars.map(({ fed }) => Math.log10(fed)));
+      assert.ok(median > low - 0.35 && median < high + 0.35, `${median}, not ${low} to ${high}`);
+    });
+  }
 });
 
 test("the gas a disk loses falls onto its star or is blown away, and its surface holds its mass", () => {

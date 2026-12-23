@@ -25,6 +25,22 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 - At 2 Suns alone that share hangs on when the far ultraviolet of the star rises, near 5 million years on its track: run a tenth slower or faster, 211 or 1 disks of 400 keep gas past 5 million years in closed form, where 66 do as it runs (computed here).
 - How long they live from 1.5 to 7 Suns against 0.6 to 1.5, where Kennedy and Kenyon (2009) find them falling as the mass to the −1/2 between the two, is unchecked: no test or script holds the draw of those bins. Round 10 and 20 Suns 2 and 0 disks of 100 keep gas at a million years (computed here).
 
+## Checks by region
+
+The checks above lay every disk in the light drawn for its cloud ([birth-cloud](birth-cloud.md)), 475 Habing at the middle (computed here), and all masses of stars together. The regions where the stars that still feed are counted are dim, so each is held in its own light too, light and heavier stars apart (`nebula.test.ts`).
+
+| Region, age in million years | Light, Habing | 0.25 to 2 Suns: ours, counted | 0.08 to 0.15 Suns: ours, counted |
+| ---------------------------- | ------------- | ----------------------------- | -------------------------------- |
+| Taurus, 1.5                  | 5             | 0.76, 0.59 ± 0.09             | 0.18, 0.32 ± 0.10                |
+| Chamaeleon I, 2              | 5             | 0.74, 0.44 ± 0.08             | 0.13, 0.32 ± 0.10 with IC 348    |
+| Upper Scorpius, 5            | 8.4           | 0.50, 0.07 ± 0.02             | 0.03, 0.05 ± 0.05                |
+
+- The shares and the ages are those Mohanty and others (2005, their section 5.4) give from the hydrogen line, ours are computed here. Their lighter bin is all of type M5 and later, brown dwarfs with it, and ours starts at 0.08 Suns. A star of ours feeds over 10^-12 Suns a year in the lighter bin, the least their line tells, and over 10^-11 in the heavier, the least Fedele and others (2010) tell, who find 60, 28, 5 and 2 in a hundred of stars from K0 to M5 feeding at 1.5 to 2, 3 to 4, 5 and 10 million years.
+- The light of Upper Scorpius is the middle of the ten disks Anania and others (2025b, their table 2) read it at, 2.5 to 12. That of the other two is a stand-in (chosen for play); from 1 to 12 Habing no share there moves by more than 0.05 (computed here).
+- 300 stars are drawn in each bin by the masses of Kroupa with their companions ([companions](companions.md)), whose tides and early ends count ([pair-disks](pair-disks.md)); a pair feeds while either star does.
+- Close enough is twice or half the count, or its error where that is wider (chosen for play). Two of the six fall outside and are todos of issue #100: in dim light the disks of the smallest stars end too soon and those of the others last too long.
+- What they feed at 2.5 million years in the light of Chamaeleon I lies between the two fits of Manara and others (2017) for that region, within their error of a rate, from 0.08 to 0.15, 0.25 to 0.6 and 0.6 to 2 Suns.
+
 ## Known wrong
 
 - At 3 Suns how many bodies at 4.5 to 18 AU the longer life of one dimension takes when the gas ends, and how many giants it adds after their encounters, is unchecked: no test or script holds that run.

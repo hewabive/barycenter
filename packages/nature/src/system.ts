@@ -276,7 +276,7 @@ const HOLD_HALVINGS = 40;
 const RIGID_GAP = 1.5;
 const CLOSE_TURN = 1e-9;
 const KIN_SALT = 0x2545f491;
-const KIN_EDGE = 20000 * ASTRONOMICAL_UNIT;
+export const KIN_EDGE = 20000 * ASTRONOMICAL_UNIT;
 const KIN_HELD = 20;
 const CLEAR_ROOM = 1.15;
 const ANCHOR_IN = 1.6;
@@ -334,6 +334,12 @@ const FLASH_FAINT = 1e-6;
 const PAIR_CLOSE = 40 * ASTRONOMICAL_UNIT;
 const PAIR_QUICK = 2 / 3;
 const PAIR_QUICK_YEARS = [3e5, 1e6];
+export function quickEndOf(orbit: number, draw: number, span: number): number {
+  const [least, most] = PAIR_QUICK_YEARS.map(Real.log10);
+  return orbit < PAIR_CLOSE && draw < PAIR_QUICK
+    ? YEAR * Real.pow(10, least + (most - least) * span)
+    : Number.POSITIVE_INFINITY;
+}
 const DISK_REACH = 1.5;
 const YOUNG_SHARE = 0.03;
 const YOUNG_AGES = [3e5, 1e8];
@@ -602,11 +608,7 @@ function laid(world: number, plan: Plan): Laid {
       return known;
     }
     const [draw, span] = [pairing.next(), pairing.next()];
-    const [least, most] = PAIR_QUICK_YEARS.map(Real.log10);
-    const found =
-      mate.physics.orbit < PAIR_CLOSE && draw < PAIR_QUICK
-        ? YEAR * Real.pow(10, least + (most - least) * span)
-        : Number.POSITIVE_INFINITY;
+    const found = quickEndOf(mate.physics.orbit, draw, span);
     quick.set(mate, found);
     return found;
   };
