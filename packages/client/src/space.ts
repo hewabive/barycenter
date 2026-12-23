@@ -57,6 +57,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { brightOf, hoodOf, lentBy, overcast, slitsOf, unhidden } from "./bared.ts";
 import {
   createBelt,
   createCocoon,
@@ -90,9 +91,9 @@ import { createGrader, GRADES, type Grader } from "./grade.ts";
 import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts";
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
-import { aimOf, createIris, UNREAD } from "./meter.ts";
+import { createIris } from "./meter.ts";
 import { createNotes, roomFor } from "./notes.ts";
-import { brightOf, createCamera, hoodOf, lentBy, overcast, slitsOf, unhidden } from "./optics.ts";
+import { createCamera } from "./optics.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
   LAMP_ROOM,
@@ -938,7 +939,7 @@ export function createSpace(
   const iris = createIris();
   const shutter = {
     most: 1,
-    reading: UNREAD,
+    aim: Number.POSITIVE_INFINITY,
     drawn: 1,
     snap: false,
     asked: false,
@@ -1903,7 +1904,7 @@ export function createSpace(
           stage.clientHeight;
   };
   const auto = () => gaze.measured && gaze.held === null && shooting !== null;
-  const aimed = () => aimOf(shutter.reading, shutter.most);
+  const aimed = () => Math.min(shutter.aim, shutter.most);
   const sight = () => {
     if (shutter.asked || shooting === null) {
       shutter.again = true;
@@ -1913,10 +1914,10 @@ export function createSpace(
     shutter.again = false;
     const { drawn, round } = shutter;
     shooting
-      .metering(drawn)
-      .then((reading) => {
+      .metering(drawn, shutter.most)
+      .then((aim) => {
         if (round === shutter.round) {
-          shutter.reading = reading;
+          shutter.aim = aim;
         }
       })
       .catch(() => {})
@@ -1943,7 +1944,7 @@ export function createSpace(
       shutter.round++;
     }
     for (let turn = 0; shutter.snap && turn < SNAPS; turn++) {
-      shutter.reading = shooting.metered(shutter.drawn);
+      shutter.aim = shooting.metered(shutter.drawn, shutter.most);
       shutter.snap = Math.abs(Math.log2(aimed() / iris.opened())) > SNAPPED;
       if (shutter.snap) {
         iris.snap(aimed());
