@@ -57,31 +57,42 @@ export interface Bracketing {
 const ROOT_MOST = 64;
 const SECANT_FLATTEST = -0.5;
 
-export type Misses = number;
+export type Misses = ReadonlySet<Solver>;
 
-export const MISSES_HELD = 32;
+const NONE: Misses = new Set();
+const ALONE = new Map<Solver, Misses>(SOLVERS.map((solver) => [solver, new Set([solver])]));
 
-const BITS = new Map<Solver, Misses>(SOLVERS.map((solver, at) => [solver, 1 << at]));
-
-let missed: Misses = 0;
+let missed: Misses = NONE;
 const marks: Misses[] = [];
+
+function holds(many: Misses, few: Misses): boolean {
+  for (const solver of few) {
+    if (!many.has(solver)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function joined(one: Misses, other: Misses): Misses {
+  if (other === NONE || holds(one, other)) {
+    return one;
+  }
+  return holds(other, one) ? other : new Set([...one, ...other]);
+}
 
 export function missedAt(solver: Solver | null): void {
   if (solver !== null) {
-    missed |= BITS.get(solver) ?? 0;
+    missed = joined(missed, ALONE.get(solver) ?? new Set([solver]));
   }
 }
 
-export function solversOf(misses: Misses): ReadonlySet<Solver> {
-  return new Set(SOLVERS.filter((solver) => ((BITS.get(solver) ?? 0) & misses) !== 0));
-}
-
-export function missesOf<T>(make: () => T): { made: T; misses: ReadonlySet<Solver> } {
+export function missesOf<T>(make: () => T): { made: T; misses: Misses } {
   const outside = missed;
-  missed = 0;
+  missed = NONE;
   try {
     const made = make();
-    return { made, misses: solversOf(missed) };
+    return { made, misses: new Set(SOLVERS.filter((solver) => missed.has(solver))) };
   } finally {
     missed = outside;
   }
@@ -89,17 +100,17 @@ export function missesOf<T>(make: () => T): { made: T; misses: ReadonlySet<Solve
 
 export function missMark(): void {
   marks.push(missed);
-  missed = 0;
+  missed = NONE;
 }
 
 export function missesSince(): Misses {
   const since = missed;
-  missed = (marks.pop() ?? 0) | since;
+  missed = joined(marks.pop() ?? NONE, since);
   return since;
 }
 
 export function missesAgain(misses: Misses): void {
-  missed |= misses;
+  missed = joined(missed, misses);
 }
 
 export function fixedPoint<T>(

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { flawsOf, GIGAYEAR, missesOf, SOLVERS, type Solver, sketchSystem } from "../src/index.ts";
 import { fledApart, stocked } from "../src/physics.ts";
 import { putKey, recallOf, sealKey, startKey } from "../src/recall.ts";
-import { fixedPoint, MISSES_HELD, missedAt, secantPoint } from "../src/solve.ts";
+import { fixedPoint, missedAt, secantPoint } from "../src/solve.ts";
 import { sketched } from "./systems.ts";
 
 test("the parts of every solid body agree with each other at every age", () => {
@@ -65,7 +65,6 @@ test("an answer that swings back past its end each round is met by the line thro
 });
 
 test("a chain of stored results, each read twice by the next, carries the one solver that missed at its root", () => {
-  assert.ok(SOLVERS.length <= MISSES_HELD, `${SOLVERS.length} solvers`);
   const store = recallOf<number>(100);
   const linked = (depth: number): number => {
     startKey();
