@@ -40,6 +40,7 @@ export interface Books {
   surfaces: Surface[];
   laidAt: number;
   laidHeat: number;
+  laidSteam: number;
   stood: Standing;
   reading: Lit | null;
   degassing: number;

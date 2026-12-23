@@ -731,6 +731,7 @@ export function shaped(
     surfaces: [],
     laidAt: 0,
     laidHeat: 0,
+    laidSteam: 0,
     stood: standingOn(born, framing.radius),
     reading: null,
     degassing: EARTH_DEGASSED,
@@ -785,11 +786,11 @@ export function shaped(
         ? { ground: footOf(steam, LYING_HEAT), span: time - arose, limit, mass }
         : undefined;
     }
-    const { air, gases, water } = before;
-    const { laidAt: since, laidHeat: heat } = books;
+    const { water } = before;
+    const { laidAt: since, laidHeat: heat, laidSteam } = books;
     const ground =
       arose <= since
-        ? footOf(steam, heat, (gases?.[STEAM] ?? 0) * air)
+        ? footOf(steam, heat, laidSteam)
         : water > 0
           ? footOf(steam, Math.max(heat, LYING_HEAT))
           : heat;
@@ -2790,6 +2791,7 @@ export function shaped(
     books.surfaces.push(surface);
     books.laidAt = node.time;
     books.laidHeat = read.zoned.climate.heat;
+    books.laidSteam = steamIn(read.zoned.climate);
     walk.ahead();
     drove = { time: node.time, degassed: drive.degassed, flows: drive.flows };
     regimeNow = regimeOf({ node, at, read });
