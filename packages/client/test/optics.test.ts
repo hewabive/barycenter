@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Color, Vector3 } from "three";
-import { brightOf, hoodOf, lentBy, overcast, raysOver, unhidden } from "../src/optics.ts";
+import { brightOf, hoodOf, lentBy, overcast, slitsOf, unhidden } from "../src/optics.ts";
 
 const eye = new Vector3(0, 0, 0);
 const star = new Vector3(0, 0, -100);
@@ -73,12 +73,17 @@ test("a hood keeps out a star ten degrees past the edge of the frame, and none i
   assert.equal(hoodOf(aside(180), 0, lens), 0);
 });
 
-test("the rays to a star cover its disc evenly", () => {
-  const toward = new Vector3(1, 2, -3).normalize();
-  const rays = raysOver(toward, 0.1, 400).map((ray) => ray.sub(toward));
-  assert.ok(rays.every((ray) => Math.abs(ray.dot(toward)) < 1e-9 && ray.length() < 0.1));
-  const inner = rays.filter((ray) => ray.length() < 0.05).length;
-  assert.ok(Math.abs(inner / 400 - 0.25) < 0.01, `${inner}`);
-  const middle = rays.reduce((sum, ray) => sum.add(ray), new Vector3()).divideScalar(400);
-  assert.ok(middle.length() < 0.002);
+test("a star behind dust is seen strip by strip, and the strips add up to its disc", () => {
+  const toward = new Vector3(0, 0, -1);
+  const up = new Vector3(0, 1, 0);
+  const wide = 0.05;
+  assert.equal(
+    slitsOf(toward, wide, up, () => 1),
+    null,
+  );
+  const upper = slitsOf(toward, wide, up, (ray) => (ray.y > 0 ? 1 : 0));
+  assert.ok(upper !== null && Math.abs(upper.share - 0.5) < 1e-9);
+  assert.deepEqual(upper.seen.slice(0, 2), [0, 0]);
+  const cap = slitsOf(toward, wide, up, (ray) => (ray.y > 0.5 * wide ? 1 : 0));
+  assert.ok(cap !== null && Math.abs(cap.share - 0.1955) < 0.003, `${cap?.share}`);
 });

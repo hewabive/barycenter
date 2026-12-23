@@ -27,7 +27,7 @@ const BRIM_LEAST = 4.5;
 const SEEN_LEAST = 1e-12;
 const SKIN = Math.log(0.02);
 const BRIM_SPARE = 0.3;
-const PASSING_STEPS = 16;
+const PASSING_STEPS = 96;
 const ARM = { peak: 0.96, high: 1.38, power: 0.23, most: 3 };
 
 export interface Layer {
@@ -316,13 +316,25 @@ export function passingOf(
           .sort((low, high) => low - high)
           .map((at) => Math.max(0, Math.min(whole, at)))
       : [0, whole];
-  if (most <= first) {
+  const level = (toward.x ** 2 + toward.z ** 2) / whole ** 2;
+  const lean = (from.x * toward.x + from.z * toward.z) / whole;
+  const beyond = from.x ** 2 + from.z ** 2 - outer ** 2;
+  const root = Math.sqrt(Math.max(lean ** 2 - level * beyond, 0));
+  const [enter, leave] =
+    level > 1e-18
+      ? [(-lean - root) / level, (root - lean) / level]
+      : beyond < 0
+        ? [first, most]
+        : [0, 0];
+  const start = Math.max(first, enter);
+  const end = Math.min(most, leave);
+  if (end <= start) {
     return 1;
   }
   let depth = 0;
-  let past = first;
+  let past = start;
   for (let pace = 1; pace <= PASSING_STEPS; pace++) {
-    const next = first + (most - first) * (pace / PASSING_STEPS) ** 2;
+    const next = start + ((end - start) * pace) / PASSING_STEPS;
     const share = (0.5 * (past + next)) / whole;
     const reach = Math.hypot(from.x + share * toward.x, from.z + share * toward.z);
     const cell =

@@ -242,6 +242,35 @@ test("a thin layer hides what lies far behind it, whatever the slant of the line
   }
 });
 
+test("a line that grazes rings with gaps between them gets through as a fine sum says", () => {
+  const rings = profileOf([
+    layer(4.3, 5.7, { depth: 9000, height: 0.011 }),
+    layer(8, 9.5, { depth: 800, height: 0.013 }),
+    layer(12, 13.3, { depth: 200, height: 0.014 }),
+  ]);
+  const { top } = shadeOf(rings, 0.4);
+  const eye = { x: 29, y: -0.1, z: 0 };
+  const steps = 20000;
+  for (const lift of [-1, -0.9, -0.8, 0.7, 0.8, 0.9, 1]) {
+    let depth = 0;
+    for (let step = 0; step < steps; step++) {
+      const share = (step + 0.5) / steps;
+      const reach = share * eye.x;
+      const height = lift + share * (eye.y - lift);
+      if (reach > rings.inner && reach < rings.outer) {
+        const column = columnAt(rings, reach);
+        const stand = rings.tall[column] * reach;
+        depth +=
+          ((rings.dense[column] * Math.hypot(eye.x, eye.y - lift)) / steps / stand) *
+          0.39894 *
+          Math.exp(-0.5 * (height / stand) ** 2);
+      }
+    }
+    const found = -Math.log(passingOf(rings, top, { x: 0, y: lift, z: 0 }, eye));
+    assert.ok(Math.abs(found - depth) < 0.05 + 0.1 * depth, `${lift}: ${found} for ${depth}`);
+  }
+});
+
 test("the arm of a planet is as bright as in the models of Dong and Fung, and a light planet has none", () => {
   const giant = 1.898e27 / 1.989e30;
   assert.ok(Math.abs(armOf(giant, 0.05) - 1.5) < 0.05, `${armOf(giant, 0.05)}`);
