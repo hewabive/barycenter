@@ -15,7 +15,6 @@ import {
   farShareOf,
   ionizingWindOf,
   lymanOf,
-  OWN_LEAST,
   outsideWindOf,
   ownShareOf,
   ownWindOf,
@@ -104,10 +103,14 @@ test("the wind of the light of its star is that Komaki and others 2021 fit, and 
   assert.equal(ownShareOf(SUN_MASS, 100 * bound), 1);
 });
 
-test("no wind of the light of its star is taken under the lightest star of Komaki and others", () => {
-  near(OWN_LEAST / SUN_MASS, 0.5, 0, "half a Sun");
-  assert.ok(ownWindOf(OWN_LEAST, 1e24) > 0);
-  assert.equal(ownWindOf(0.999 * OWN_LEAST, 1e24), 0);
+test("under the lightest star of Komaki and others the wind of the light of its star goes on as the square of the mass", () => {
+  const half = 0.5 * SUN_MASS;
+  for (const share of [0.999, 0.6, 0.2, 0.05]) {
+    near(ownWindOf(share * half, 1e24) / ownWindOf(half, 1e24), share ** 2, 1e-9, `${share} of it`);
+    for (const orbit of [1e11, 1e12, 1e13]) {
+      near(ownShareOf(share * half, share * orbit), ownShareOf(half, orbit), 1e-9, "its share");
+    }
+  }
   assert.equal(ownWindOf(SUN_MASS, 0), 0);
 });
 

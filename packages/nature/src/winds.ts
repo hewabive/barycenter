@@ -45,7 +45,6 @@ const OWN: [suns: number, light: number, thousandths: number[]][] = [
   [3, 32.9, [33, -786, 786, 557, -1580, -13100]],
   [7, 36.5, [594, -1000, 234, 513, -1850, -12100]],
 ];
-export const OWN_LEAST = 0.5 * SUN_MASS;
 const OWN_POWER = 0.518;
 const OWN_SPEED = 1e4;
 const OWN_REACH = [0.1, 20];
@@ -169,7 +168,7 @@ export function ownShareOf(mass: number, orbit: number): number {
 }
 
 export function ownWindOf(mass: number, far: number): number {
-  if (mass < OWN_LEAST || !(far > 0)) {
+  if (!(far > 0)) {
     return 0;
   }
   const read = ownOf(mass);
