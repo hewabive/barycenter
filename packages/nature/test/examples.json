@@ -1,5 +1,5 @@
 {
-  "head": "ef756e41617a1744",
+  "head": "48f34a177b4dfb12",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -18,7 +18,7 @@
     "bigShedCompanion": [[1, "Rimix", [1.7945701287360143]]],
     "bigRounded": [[28, "Arshais"], [29, "Olran"]],
     "bigMelting": [[200, "Motul", [0.48518821292775666]]],
-    "bigBoiled": [[42, "Arsham", [6.139100126742712, 6.17490494296578, 6.177122940430925]]],
+    "bigBoiled": [[42, "Arsham", [6.221799746514575, 6.32446134347275, 6.326679340937896]]],
     "thinBoiled": [
       [90, "Ellis", [0.7130544993662864, 0.7198352344740178, 0.7270278833967047]],
       [90, "Kevem", [0.7094740177439797, 0.7198352344740178, 0.720278833967047]],
@@ -40,7 +40,7 @@
       [11, "Tadom"],
       [13, "Nonom"]
     ],
-    "clouded": [[2, "Sudois"], [54, "Vishax"], [65, "Harar"]],
+    "clouded": [[2, "Sudois"], [16, "Hasham"], [54, "Vishax"]],
     "steamPast": [[13, "Vidon"], [13, "Nonom"], [13, "Armion"], [14, "Zem"]],
     "underSteam": [
       [34, "Oltun"],
@@ -66,7 +66,7 @@
       [181, "Vimis"]
     ],
     "frozenFromLife": [[109, "Momin"], [139, "Virath"], [172, "Tashax"]],
-    "buriedFrozen": [[96, "Arral"]],
+    "buriedFrozen": [[87, "Hanon"]],
     "moonHeld": [[39, "Sututh"], [177, "Molim"]],
     "slowedWithPast": [[39, "Sututh"]],
     "polarCapped": [[72, "Tashaon"]],
@@ -253,9 +253,8 @@
       [24, "Ellion"],
       [24, "Zeshax"]
     ],
-    "thawedLate": [[586, "Talith"]],
     "heldSteamSea": [[234, "Vinon"], [234, "Visham"], [371, "Sum"]],
-    "frozenToFloor": [[116, "Noran"], [185, "Elsham"]],
+    "frozenToFloor": [[87, "Hanon"], [116, "Noran"]],
     "frozenAtLeast": [[16, "Hasham"]],
     "carbonBooked": [[2, "Zenois"], [5, "Rituis"]]
   }

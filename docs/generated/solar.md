@@ -110,19 +110,19 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` fd1be48463381dd3 and `p
 | E25 | Earth, 3.4 Gyr ago | core stirred | yes | 1 | 1 | 1 |
 | E25 | Earth | core stirred | yes | 1 | 1 | 1 |
 | E26 | Earth | water lost | at most 0.5 oceans | 0.0761 | 0.0291 to 0.104 | 0.0557 |
-| E27 | Earth | methane | 1 to 10 ppm | 16.2 | 15.9 to 25.1 | 16.2 |
-| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 930 | 865 to 1290 | 932 |
-| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 770 | 735 to 1050 | 768 |
+| E27 | Earth | methane | 1 to 10 ppm | 16.2 | 15.9 to 25.1 | 16.1 |
+| E28 | living Earth, 3 Gyr ago | methane | 100 to 10000 ppm | 929 | 864 to 1290 | 930 |
+| E28 | living Earth, 2.7 Gyr ago | methane | 100 to 10000 ppm | 769 | 734 to 1050 | 767 |
 | E29 | living Earth, 2.7 Gyr ago | hydrogen | at most 0.01 bar | 0 | 0 | 0 |
 | E30 | living Earth, 2.69 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0851 | 0.051 to 0.14 | 0.0976 |
 | E30 | living Earth, 2.46 Gyr ago | carbon dioxide | 0.001 to 1 bar | 0.0613 | 0.0352 to 0.112 | 0.0685 |
-| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 7.64e-8 | 5.73e-8 to 9.15e-8 | 7.47e-8 |
-| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 9.43e-8 | 7.08e-8 to 1.13e-7 | 9.26e-8 |
-| E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.17e-7 | 8.57e-8 to 1.54e-7 | 1.13e-7 |
+| E31 | living Earth, 3 Gyr ago | oxygen | at most 1.00e-5 of today's | 7.65e-8 | 5.73e-8 to 9.16e-8 | 7.48e-8 |
+| E31 | living Earth, 2.6 Gyr ago | oxygen | at most 1.00e-5 of today's | 9.45e-8 | 7.10e-8 to 1.13e-7 | 9.28e-8 |
+| E32 | living Earth, 2 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.17e-7 | 8.59e-8 to 1.54e-7 | 1.13e-7 |
 | E32 | living Earth, 1 Gyr ago | oxygen | 1.00e-5 to 1 of today's | 1.73e-7 | 1.22e-7 to 2.57e-7 | 1.59e-7 |
 | E33 | living Earth | first oxygen over 10^-5 of today's | 1.8 to 2.7 Gyr ago | none | none | none |
 | E34 | living Earth, 3.5 Gyr ago | ground | 268 to 325 K | 301 | 295 to 310 | 301 |
-| E34 | living Earth, 3 Gyr ago | ground | 268 to 325 K | 297 | 291 to 308 | 297 |
+| E34 | living Earth, 3 Gyr ago | ground | 268 to 325 K | 297 | 292 to 308 | 297 |
 | E34 | living Earth, 2.5 Gyr ago | ground | 268 to 325 K | 294 | 288 to 306 | 293 |
 | E34 | living Earth, 3.5 Gyr ago | open sea | yes | 1 | 1 | 1 |
 | E34 | living Earth, 3 Gyr ago | open sea | yes | 1 | 1 | 1 |
@@ -136,11 +136,11 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` fd1be48463381dd3 and `p
 | M4 | Moon, 1 Gyr ago | erupts | no | 0 | 0 | 0 |
 | M5 | Moon | crust of melt | 2.00e+5 to 7.00e+7 km³ | 1.25e+9 | 1.25e+9 to 1.25e+9 | 1.25e+9 |
 | M6 | Moon | day over month | 0.99 to 1.01 months | 1 | 1 | 1 |
-| V1 | Venus | carbon dioxide | 30 to 300 bar | 79.9 | 37.6 to 147 | 79.9 |
-| V2 | Venus | ground | 650 to 850 K | 759 | 575 to 778 | 759 |
+| V1 | Venus | carbon dioxide | 30 to 300 bar | 79.9 | 37.7 to 147 | 79.9 |
+| V2 | Venus | ground | 650 to 850 K | 759 | 576 to 778 | 759 |
 | V3 | Venus | nitrogen | 1 to 8 bar | 1.02 | 0.727 to 1.62 | 1.02 |
 | V4 | Venus | oxygen | at most 1 bar | 265 | 0 to 354 | 265 |
-| V5 | Venus | water | at most 0.05 bar | 6.47e-10 | 8.33e-11 to 9.18e-10 | 6.47e-10 |
+| V5 | Venus | water | at most 0.05 bar | 6.45e-10 | 8.18e-11 to 9.16e-10 | 6.45e-10 |
 | V7 | Venus | core stirred | no | 0 | 0 | 0 |
 | V9 | Venus | crust | 5 to 80 km | 66.6 | 66.6 to 66.6 | 66.6 |
 | V10 | Venus | lava | 0.01 to 100 km³ a year | 2.76 | 0 to 4.69 | 2.76 |
@@ -190,7 +190,7 @@ Made by `pnpm solar` from `packages/nature/src/solar.ts` fd1be48463381dd3 and `p
 | U3 | Neptune | field | 0.0467 to 0.42 G | 0.625 | 0.625 | 0.625 |
 | T1 | Triton | air | 0.2 to 10 Pa | 0 | 0 | 0 |
 | P1 | Pluto | air | 0.05 to 20 Pa | 0 | 0 | 0 |
-| X2 | Venus over Titan | air | 1 times or more | 35200 | 3940 to 51100 | 35200 |
+| X2 | Venus over Titan | air | 1 times or more | 35200 | 3950 to 51100 | 35200 |
 | X2 | Titan over Earth | air | 1 times or more | 0.00985 | 0.00641 to 0.0138 | 0.0114 |
 | X2 | Earth over Mars | air | 1 times or more | 13500 | 73.7 to 9.60e+5 | 11600 |
 | X2 | Mercury | air | at most 1.00e-6 bar | 0 | 0 | 0 |

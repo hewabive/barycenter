@@ -89,7 +89,7 @@
     "Earth living": ["living world", 288, 1.02, 0.806, 0.000276, 0.19, 0.0201, 0.614, 0.0404, 0],
     "Earth lifeless": ["sea world", 289.3, 0.85, 0.828, 0.000268, 0, 0.021, 0.619, 0.0251, 0.0000139],
     "Mars 0.07 oceans": ["barren world", 217.3, 0, 0, 0, 0, 0, 0, 0.0868, 0],
-    "cold world of Mars's mass, 0.3 oceans": ["snowball world", 224.8, 2.71, 0.000154, 2.71, 0, 0.000269, 0, 1, 0.000504],
+    "cold world of Mars's mass, 0.3 oceans": ["snowball world", 237.6, 4.12, 0.000153, 4.12, 0, 0.000856, 0, 1, 0.000801],
     "Mercury 0.0001": ["barren world", 433.2, 0, 0, 0, 0, 0, 0, 0, 0],
     "Mercury 0.01": ["barren world", 433.2, 0, 0, 0, 0, 0, 0, 0, 0],
     "Moon 0.0001": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -141,7 +141,7 @@
     "Hashal": ["oxygen world", 2261, 163000, 16.5, 1500, 105000, 57200, 0, 0, 0],
     "Rimith": ["eyeball world", 266.7, 2.23, 0.998, 1.22, 0.000117, 0.00763, 0.326, 0.674, 0],
     "Nomir": ["snowball world", 122.5, 2.11, 2.11, 0, 0, 0, 0, 1, 0.00378],
-    "Hadoon": ["snowball world", 195.9, 0, 0, 0, 0, 0, 0, 1, 0],
+    "Hadoon": ["snowball world", 176.9, 0, 0, 0, 0, 0, 0, 1, 0],
     "Suis": ["living world", 333.9, 5.62, 0.0393, 5.27, 0, 0.308, 1, 0, 0.00221],
     "Arras": ["snowball world", 184.2, 0.0000158, 0, 0, 0, 0.0000158, 0, 1, 0]
   },
@@ -184,8 +184,8 @@
     "tuned Charon": ["ice body", 36.36, 0, 0, 0, 0, 0, 0, 0, 0]
   },
   "hash": {
-    "sketches": ["9eab288c06a326d0b704ce6656789beb8b035f63670321de9d69adefed4556cf"],
-    "with ages and stars": ["44738bf6cbaa5b130a9ed6d92017524d3d237243c57239709d379c39eafce393"],
+    "sketches": ["c2ae0dc3a80efc7f3efe6065e5cccb146ead3e5b76b5e2c393e9683cc8821548"],
+    "with ages and stars": ["a64cd1fee7aebaa8779462d1070eb98ce7524cbb2027d0a80f3277c7e8031276"],
     "solar runs": ["fd1be48463381dd3abbde211d35ac254f07111318dd8b1bfad37d15baef64758"]
   }
 }
