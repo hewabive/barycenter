@@ -71,20 +71,20 @@ export function deckOf(eye: Vector3, { inner, outer, top, steep, lopsided }: Dis
 const cellsOf = (most: number, pixels: number) =>
   Math.max(CELLS_LEAST, Math.min(most, Math.ceil(pixels)));
 
-export function sightCells({ field, bend }: Sight, pitch: number): Vector2 {
+export function sightCells({ field, bend }: Sight, pitch: number, share: number): Vector2 {
   const widest = bend.x * Math.cosh(Math.max(-field.x, field.y));
   return new Vector2(
-    cellsOf(SIGHT.turns, (2 * (field.w + field.z) * Math.log1p(field.z / field.w)) / pitch),
-    cellsOf(SIGHT.slopes, (widest * (field.y - field.x)) / pitch),
+    cellsOf(share * SIGHT.turns, (2 * (field.w + field.z) * Math.log1p(field.z / field.w)) / pitch),
+    cellsOf(share * SIGHT.slopes, (widest * (field.y - field.x)) / pitch),
   );
 }
 
-export function deckCells(eye: Vector3, rim: Vector2, pitch: number): Vector2 {
+export function deckCells(eye: Vector3, rim: Vector2, pitch: number, share: number): Vector2 {
   const apart = Math.max(Math.hypot(eye.x, eye.z) - rim.y, 0);
   const seen = Math.max(Math.hypot(apart, eye.y), 1e-9) * pitch;
   return new Vector2(
-    cellsOf(DECK.turns, (2 * Math.PI * rim.y) / seen),
-    cellsOf(DECK.reaches, (rim.y - rim.x) / seen),
+    cellsOf(share * DECK.turns, (2 * Math.PI * rim.y) / seen),
+    cellsOf(share * DECK.reaches, (rim.y - rim.x) / seen),
   );
 }
 

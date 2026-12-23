@@ -85,6 +85,7 @@ import {
   sentShare,
   shownBy,
 } from "./gaze.ts";
+import { createGrader, GRADES, type Grader } from "./grade.ts";
 import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts";
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
@@ -182,6 +183,7 @@ const FIELD_OF_VIEW = 40;
 const CLICK_SLACK = 5;
 const TAP_SLACK = 12;
 const HANDHELD_FRAME = 30;
+const HANDHELD_LATE = 45;
 const APPROACH = 1.3;
 const FARTHEST = 1400;
 const FAR_VIEW = 2.4;
@@ -261,6 +263,7 @@ const HAZE_SHOWN = 5e-5;
 const HAZE_HIDES = 1e-3;
 const BURIED = 0.01;
 const SETTLED = 200;
+const SHIFT_SEEN = 0.1;
 const SCREEN_LEAST = 0.25;
 const GALAXY_SHOWN = 3;
 const SNAPS = 6;
@@ -297,9 +300,11 @@ export function createSpace(
   system: Sketch | StarSystem,
   real = false,
   outset: Gaze = DRAWN,
+  grader: Grader = createGrader(),
 ): Space {
   const renderer = new WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const density = Math.min(window.devicePixelRatio, 2);
+  renderer.setPixelRatio(density);
   stage.append(renderer.domElement);
   const labels = el("div", { class: "labels" });
   stage.append(labels);
@@ -344,11 +349,16 @@ export function createSpace(
     stale = true;
   };
   const drawn = { position: new Vector3(), quaternion: new Quaternion() };
+  const shifted = () => {
+    const gap = Math.max(camera.position.length() - reachNow(), Number.EPSILON);
+    const turned = camera.quaternion.angleTo(drawn.quaternion);
+    const pixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, stage.clientHeight);
+    return (camera.position.distanceTo(drawn.position) / gap + turned) / pixel;
+  };
   controls.addEventListener("change", () => {
-    stale =
-      stale ||
-      !camera.position.equals(drawn.position) ||
-      !camera.quaternion.equals(drawn.quaternion);
+    stale ||= gaze.measured
+      ? shifted() > SHIFT_SEEN
+      : !camera.position.equals(drawn.position) || !camera.quaternion.equals(drawn.quaternion);
   });
 
   const world = new Group();
@@ -358,7 +368,7 @@ export function createSpace(
   const { looks, lamps: lit, tintOf } = createLooks(renderer, system);
   const holes = looks.filter((look) => holeOf(look.body.physics)).slice(0, LENS_ROOM);
   const lenses = Array.from({ length: LENS_ROOM }, () => new Vector4(0, 0, 0, 0));
-  const dot = SKY_STAR * renderer.getPixelRatio();
+  const dot = SKY_STAR * density;
   const skies = createSky(system.bodies[0].seed, dot, lenses, holes.length);
   const vault = new Object3D().add(...skies);
   scene.add(vault);
@@ -921,7 +931,7 @@ export function createSpace(
   });
 
   const measurable = real && defines.PACKED === undefined;
-  const shooting = measurable ? createCamera(renderer, coarse.matches, FIELD_OF_VIEW) : null;
+  const shooting = measurable ? createCamera(renderer, FIELD_OF_VIEW) : null;
   let gaze: Gaze = DRAWN;
   const iris = createIris();
   const shutter = {
@@ -1918,9 +1928,17 @@ export function createSpace(
     shutter.snap = false;
     sight();
   };
+  const graded = () => (gaze.measured ? grader.grade(settled) : GRADES[0]);
   const draw = (now: number) => {
     stale = false;
     presented = now;
+    const grade = graded();
+    if (renderer.getPixelRatio() !== density * grade.share) {
+      renderer.setPixelRatio(density * grade.share);
+    }
+    if (gaze.measured) {
+      shooting?.fit(coarse.matches ? 0 : grade.samples);
+    }
     const lead = pace > 0 ? Math.min(1, ((now - since) * pace) / 1000) : 0;
     const [width, height] = [Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight)];
     const { drifts, mist, films, gauge } = spread;
@@ -1987,7 +2005,7 @@ export function createSpace(
       for (const [at, film] of films.entries()) {
         if (drifts[at].mesh.visible) {
           film.cut();
-          film.look(camera);
+          film.look(camera, grade.maps);
         }
       }
       renderer.setRenderTarget(shooting.target);
@@ -2023,7 +2041,6 @@ export function createSpace(
     const aspect = width / height;
     const half = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
     renderer.setSize(width, height);
-    shooting?.fit();
     shutter.snap = true;
     camera.aspect = aspect;
     camera.fov = (Math.atan(half / Math.min(1, aspect)) * 360) / Math.PI;
@@ -2143,14 +2160,19 @@ export function createSpace(
       if (running && dusty && !coarse.matches) {
         spread.gauge.note(1000 * elapsed, dustArea());
       }
+      const lasting = running || moving;
+      if (gaze.measured && lasting) {
+        grader.note(now - presented, coarse.matches ? HANDHELD_LATE : undefined);
+      }
       running = true;
-      settled = false;
+      settled = settled && gaze.measured && !lasting;
       present(now);
     } else if (turning) {
       present(now);
     } else {
       running = false;
-      if (!settled && dusty && texel !== FINEST && now - presented >= SETTLED) {
+      const rough = gaze.measured ? grader.grade(true) !== graded() : dusty && texel !== FINEST;
+      if (!settled && rough && now - presented >= SETTLED) {
         settled = true;
         present(now);
       }

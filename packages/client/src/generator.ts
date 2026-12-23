@@ -104,6 +104,7 @@ import {
   STOPS_MOST,
   shownBy,
 } from "./gaze.ts";
+import { createGrader, QUALITIES, qualityNamed } from "./grade.ts";
 import {
   cloudsNamed,
   DENSE_STAR,
@@ -205,6 +206,17 @@ const noticeOf = (next: Choice) =>
 let choice = choiceOf(location.search);
 const arrival = shotOf(location.search);
 let gaze = gazeOf(location.search);
+const QUALITY_KEPT = "barycenter:graphics";
+const remembered = (): string | null => {
+  try {
+    return localStorage.getItem(QUALITY_KEPT);
+  } catch {
+    return null;
+  }
+};
+const grader = createGrader(
+  qualityNamed(new URLSearchParams(location.search).get("graphics") ?? remembered()),
+);
 const addressed = (next: Choice) => {
   const query = gazeQuery(gaze);
   return query === "" ? address(next) : `${address(next)}&${query}`;
@@ -1370,7 +1382,7 @@ function factsOf(body: Body): Fact[] {
   return facts;
 }
 
-let space = createSpace(stage, system, choice.real, gaze);
+let space = createSpace(stage, system, choice.real, gaze, grader);
 let cutting = arrival.cut;
 space.cut(cutting);
 
@@ -1626,6 +1638,22 @@ exposed.addEventListener("input", () => {
   const value = Number(exposed.value);
   look(gaze.held === null ? { ...gaze, stops: value } : { ...gaze, held: value });
 });
+const QUALITY_TOLD = { auto: "Auto", high: "High", medium: "Medium", low: "Low" };
+const graphics = el(
+  "select",
+  {},
+  ...QUALITIES.map((name) => el("option", { value: name }, QUALITY_TOLD[name])),
+);
+graphics.value = grader.quality;
+graphics.addEventListener("change", () => {
+  grader.quality = qualityNamed(graphics.value);
+  try {
+    localStorage.setItem(QUALITY_KEPT, grader.quality);
+  } catch {}
+  space.invalidate();
+});
+const GRAPHICS_TITLE =
+  "How sharp the picture is. Auto draws it less sharp while it moves too slowly, and sharp again at rest";
 const exposing = el("label", {}, "Exposure", exposed, exposedRead);
 const darkroom = el(
   "span",
@@ -1633,6 +1661,7 @@ const darkroom = el(
   exposing,
   automatic,
   ...switches.map(({ control }) => control),
+  el("label", { title: GRAPHICS_TITLE }, "Graphics", graphics),
   lacking,
 );
 const noted = () => {
@@ -1688,6 +1717,7 @@ const detailed = () => {
     `pixel ratio ${devicePixelRatio}`,
     handheld.matches ? "coarse pointer" : "fine pointer",
     fps.textContent,
+    `graphics ${grader.quality}, moving ${grader.grade(false).name}`,
     `build ${import.meta.env.VITE_BUILD}`,
     space.gpu(),
     navigator.userAgent,
@@ -1957,7 +1987,7 @@ const build = () => {
   choice = next;
   system = make(next);
   space.dispose();
-  space = createSpace(stage, system, next.real, gaze);
+  space = createSpace(stage, system, next.real, gaze, grader);
   space.cut(cutting);
   working.remove();
   stage.classList.remove("making");

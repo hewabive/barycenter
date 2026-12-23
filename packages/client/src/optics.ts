@@ -32,7 +32,6 @@ import {
   SPREAD_FRAGMENT,
 } from "./shaders.ts";
 
-const SAMPLES = 4;
 const FLARE_PIXELS = 4;
 const LEVEL_LEAST = 4;
 const LEVELS_MOST = 10;
@@ -48,7 +47,7 @@ export interface Camera {
   bared: number[];
   veils: Vector4[];
   slits: Vector4[];
-  fit(): void;
+  fit(samples: number): void;
   develop(camera: PerspectiveCamera, glass: boolean): void;
   meter(): void;
   metered(exposure: number): Reading;
@@ -56,11 +55,10 @@ export interface Camera {
   dispose(): void;
 }
 
-export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: number): Camera {
+export function createCamera(renderer: WebGLRenderer, field: number): Camera {
   const flat = { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter };
   const target = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
-    samples: coarse ? 0 : SAMPLES,
     resolveDepthBuffer: false,
   });
   const levels: WebGLRenderTarget[] = [];
@@ -161,8 +159,12 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
     bared,
     veils,
     slits,
-    fit() {
+    fit(samples) {
       const size = renderer.getDrawingBufferSize(new Vector2());
+      if (target.samples !== samples) {
+        target.samples = samples;
+        target.dispose();
+      }
       if (target.width === size.x && target.height === size.y) {
         return;
       }

@@ -27,7 +27,7 @@ test("the lit pane of the map holds every ray of the view", () => {
       camera.updateMatrixWorld();
       const sight = sightOf(eye, dish);
       assert.ok(sight !== null);
-      const cells = sightCells(sight, 1e-3);
+      const cells = sightCells(sight, 1e-3, 1);
       const pane = paneOf(sight, cells, camera, place);
       const into = place.clone().invert().multiply(camera.matrixWorld);
       for (let at = 0; at < 2000; at++) {
@@ -75,7 +75,7 @@ test("a far disk takes a smaller map", () => {
   const cells = (far: number) => {
     const sight = sightOf(new Vector3(far, 0.05 * far, 0), dish);
     assert.ok(sight !== null);
-    return sightCells(sight, 1e-3);
+    return sightCells(sight, 1e-3, 1);
   };
   assert.deepEqual(cells(150).toArray(), [SIGHT.turns, SIGHT.slopes]);
   assert.ok(cells(5000).x < 200 && cells(5000).y < 60, `${cells(5000).toArray()}`);
