@@ -79,6 +79,7 @@ export const TOOMRE = { least: 1, step: 1.02, settled: 1e-9 };
 const FRAGMENTS = { cooling: 3, opacity: 5e-5, adiabatic: 7 / 5 };
 export const SPREAD_LIT = MEGAYEAR;
 export const SELF_LIFE = 10 * MEGAYEAR;
+export const GONE_GAS = 1e-6 * SUN_MASS;
 const STALL = { peak: 1.5, flow: 2 * Real.exp(-1.5) };
 const EDGE_SURFACE = 1e-3;
 const SEARCH = { first: 1e3 * YEAR, steps: 80, rounds: 40 };
@@ -555,9 +556,12 @@ export function shedEndOf(star: Hearth, shed: Shed): number {
   const edged = edgedOf(star, shed);
   const reach = (time: number) =>
     Math.min(shed.radius * (1 + time / shed.spreading), edged.edge(time));
+  const whole = edged.passed(Number.POSITIVE_INFINITY);
   const holds = (time: number) => {
     const feed = edged.feed(time);
-    return feed > innerWindAt(star, time, reach(time), feed);
+    return (
+      whole - edged.passed(time) > GONE_GAS && feed > innerWindAt(star, time, reach(time), feed)
+    );
   };
   const born = shed.mass / (2 * shed.spreading);
   const blown = innerWindAt(star, 0, reach(0), born) + edged.outside(0);

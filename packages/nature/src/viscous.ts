@@ -1,14 +1,6 @@
 import type { Cloud, Mixture } from "./cloud.ts";
-import { bornDiskOf, opacityOf, VISCOSITY } from "./nebula.ts";
-import {
-  ASTRONOMICAL_UNIT,
-  BOLTZMANN,
-  DALTON,
-  GRAVITY,
-  RADIATION,
-  SUN_MASS,
-  YEAR,
-} from "./physics.ts";
+import { bornDiskOf, GONE_GAS, opacityOf, VISCOSITY } from "./nebula.ts";
+import { ASTRONOMICAL_UNIT, BOLTZMANN, DALTON, GRAVITY, RADIATION, YEAR } from "./physics.ts";
 import * as Real from "./real.ts";
 import {
   farHoleOf,
@@ -66,7 +58,7 @@ const HELD_SHARE = 1 - Real.exp(-1);
 const CLOUD_HEAT = 10;
 const FLARE = 9 / 7 - 1;
 const CUT = { at: 5.2 * ASTRONOMICAL_UNIT, power: 0.9 };
-const GONE = { mass: 1e-6 * SUN_MASS, surface: 1e-2 };
+const GONE_SURFACE = 1e-2;
 const GRID = { cells: 160, stepMost: 2000 * YEAR, stepShare: 0.02, stepLeast: 10 * YEAR };
 const HEAT_EVERY = 8;
 const HEAT_ROUNDS = 4;
@@ -231,7 +223,7 @@ export function viscousOf(star: Shining, setup: ViscousSetup): ViscousDisk {
     ages.push(time);
     masses.push(held);
     feeds.push(feed);
-    if (held < GONE.mass || most < GONE.surface) {
+    if (held < GONE_GAS || most < GONE_SURFACE) {
       ended = true;
       break;
     }

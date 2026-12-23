@@ -152,6 +152,23 @@ test("the closed form ends a disk within 1.64 times the level of one dimension, 
   assert.ok(spread < Math.log10(SWEPT_FIT), `${10 ** spread} times`);
 });
 
+test("the closed form ends a disk its own star blows nothing from as the level of one dimension does, when its gas is gone", () => {
+  const random = createRandom(29);
+  const dark = { xray: () => 0, ionizing: () => 0, far: () => 0 };
+  let sum = 0;
+  const count = 100;
+  for (let seed = 1; seed <= count; seed++) {
+    const star = { ...shining(0.1 + 0.2 * random.next()), ...dark };
+    const luck = random.next();
+    const [closed, level] = [gasDiskOf, viscousDiskOf].map(
+      (made) => made(star, cloudOf(seed), luck, 0.5).end,
+    );
+    sum += Math.log10(closed / Math.min(SELF_LIFE, level)) ** 2;
+  }
+  const spread = Math.sqrt(sum / count);
+  assert.ok(spread < Math.log10(SWEPT_FIT), `${10 ** spread} times`);
+});
+
 test("what the closed form feeds its star at a million years is within 1.7 times the level of one dimension on the median, as its winds starve it", () => {
   const ratios = pairedLogs((disk) => disk.feedAt(MEGAYEAR));
   assert.ok(ratios.length > 400, `${ratios.length}`);

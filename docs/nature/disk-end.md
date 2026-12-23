@@ -1,7 +1,7 @@
 # The end of a disk
 
 When the winds of [disk-winds](disk-winds.md) end the gas of a disk in the closed form of [disk-gas](disk-gas.md), beside the detailed level of [disk-1d](disk-1d.md) and the lives of measured disks.
-Code: `packages/nature/src/nebula.ts` (`edgedOf`, `innerWindAt`, `shedEndOf`, `thinningOf`, `SELF_LIFE`).
+Code: `packages/nature/src/nebula.ts` (`edgedOf`, `innerWindAt`, `shedEndOf`, `thinningOf`, `SELF_LIFE`, `GONE_GAS`).
 Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 
 ## In closed form
@@ -9,10 +9,10 @@ Tests: `packages/nature/test/nebula.test.ts`, `viscous.test.ts`.
 - For a viscosity growing as the distance, the similarity solution flows outward past half its spread radius, most at three halves of it, 2e^-1.5 of what it passes on (Clarke 2007, her equation 2). While that outflow beats the wind of the cluster there, the edge stalls where they meet (her section 3), until the spread grows by (4/3)e^-1.5 of what it passed on at birth over the wind at its radius at birth, to the 0.4 (derived here); then it moves in at its radius at birth per viscous time (her section 3).
 - A disk the wind outweighs at its radius loses its outside first, the gas outside its edge falling as the wind takes it (her equation 7), until the wind at its edge falls to what it passes on: an exponential integral over the similarity solution (derived here).
 - After the stall what it passes on falls with its edge, as accretion and wind drain it in nearly equal measure (her section 3). At 0.14 of the radius of 1000 K the edge stops and the disk drains on its viscous time there (derived here).
-- It ends at the first age at which what it would pass on unthinned falls to what the light of its stars takes inside its cut-off radius (`shedEndOf`; chosen for play), or sooner once they have taken all it holds ([disk-gas](disk-gas.md)); one they outweigh from birth ends when they and what it passed on at birth would together have taken its gas (chosen for play); and none lasts past ten million years (`SELF_LIFE`; [disk-gas](disk-gas.md)).
+- It ends at the first age at which what it would pass on unthinned falls to what the light of its stars takes inside its cut-off radius (`shedEndOf`; chosen for play), or sooner once what it has yet to pass on falls under the 10^-6 Suns (`GONE_GAS`) that end it in one dimension ([disk-1d](disk-1d.md)), or once they have taken all it holds ([disk-gas](disk-gas.md)); one they outweigh from birth ends when they and what it passed on at birth would together have taken its gas (chosen for play); and none lasts past ten million years (`SELF_LIFE`; [disk-gas](disk-gas.md)).
 - Its gap opens at the first age its winds starve what it passes on to nought, which may come sooner: it then passes on nothing, and its winds take what it holds until it ends ([disk-gas](disk-gas.md)).
 - That age is sought in 80 steps, each 1.12 times the last: a wind that wins for less than a step is passed over. At 2 Suns, where the X-rays fade before the far ultraviolet rises, 3 disks in a hundred end up to 1.18 times late, at half a Sun one, and from 2.5 Suns none (computed here against steps 32 times finer).
-- Over 1000 disks drawn as the model draws them, its lives lie within 1.49 times those of one dimension on the root mean square of the logarithm (`viscous.test.ts`), where close enough is 1.64 times (chosen for play). How they run short or long with the light of the cloud is unchecked: no test or script holds that count.
+- Over 1000 disks drawn as the model draws them, its lives lie within 1.48 times those of one dimension on the root mean square of the logarithm (`viscous.test.ts`), where close enough is 1.64 times (chosen for play). How they run short or long with the light of the cloud is unchecked: no test or script holds that count.
 - A disk cut by a companion is read as it spreads past the cut, as its closed form spreads ([pair-disks](pair-disks.md), issue #255).
 
 ## Checks
