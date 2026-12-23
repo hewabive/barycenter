@@ -468,6 +468,8 @@ export function createSpace(
   motes.setAttribute("full", wholes);
   motes.setAttribute("rest", rests);
   motes.setAttribute("phase", phases);
+  const clears = new BufferAttribute(new Float32Array(looks.length).fill(1), 1);
+  motes.setAttribute("clear", clears);
   const moteMaterial = new ShaderMaterial({
     vertexShader: POINT_VERTEX,
     fragmentShader: POINT_FRAGMENT,
@@ -1209,6 +1211,18 @@ export function createSpace(
   const luminous = ({ ember }: Look) => Math.PI * lumaOf([ember.r, ember.g, ember.b]);
   const poleSeen = ({ look }: { look: Look }) =>
     axis.set(0, 1, 0).applyQuaternion(look.frame.getWorldQuaternion(stance));
+  const aim = new Vector3();
+  const clearOf = (place: Vector3) => {
+    aim.copy(place).sub(camera.position);
+    const far = aim.length();
+    aim.normalize();
+    return looks.reduce((left, look, id) => {
+      const along = look.wrap > 0 ? beside.copy(places[id]).sub(camera.position).dot(aim) : 0;
+      return along > 0 && along < far && places[id] !== place
+        ? left * look.clear(beside.addScaledVector(aim, -along).length() / look.body.radius)
+        : left;
+    }, 1);
+  };
   const screenOf = (look: Look) => ({ place: places[look.body.id], ball: look.ball, look });
   const kindred = looks.map(({ body, halo }) =>
     looks
@@ -1758,6 +1772,9 @@ export function createSpace(
       expose();
     }
     looks.forEach((look, index) => {
+      if (gaze.measured && tiny[index]) {
+        clears.setX(index, clearOf(places[index]));
+      }
       const at = look.frame.position;
       spots.setXYZ(index, at.x - spot.x, at.y - spot.y, at.z - spot.z);
       girths.setX(index, look.detail() === 0 || tiny[index] ? look.body.radius : 0);
@@ -1768,6 +1785,7 @@ export function createSpace(
     points.position.copy(spot);
     spots.needsUpdate = true;
     girths.needsUpdate = true;
+    clears.needsUpdate = true;
     lamps.needsUpdate = true;
     if (turned) {
       tinge();

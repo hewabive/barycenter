@@ -314,7 +314,7 @@ export function flatnessOf(physics: Physics): number {
 
 const FRINGE_THIN = [1e-5, 0.1];
 const FRINGE_DEEP = 5;
-const FRINGE_FAINT = 0.01;
+const FRINGE_FAINT = 0.001;
 
 export interface Fringe {
   thin: number;

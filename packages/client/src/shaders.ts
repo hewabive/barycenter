@@ -246,12 +246,12 @@ const FRINGE_CORE = 0.99;
 const FRINGE_SUNK = 4;
 export const LIGHT_MOST = 6e4;
 const BLUR_MOST = 1e4;
-const LIMB_LOSS = [0.7, 0.4];
-const LIMB_NEAR = [0.1, 1.1];
+const SEEN_AT = 0.5;
+const GRAZED = { from: 2.6, to: 2.2, count: 10 };
 const RIM_BEND = 1.75;
-const SKIRT_FALL = 0.1;
 const LIMB_STEPS = 4;
-const LIMB_FAINT = 0.01;
+const LIMB_FAINT = 0.001;
+const LIMB_EVEN = 0.3;
 const DECK_DEEP = 1e3;
 const WHITEST = 0.999;
 const DECK_HELD = (1 - FOG_LIGHT) / (1 + FOG_LIGHT);
@@ -1332,9 +1332,28 @@ vec3 risenOf(vec3 white, vec3 depth, float slant, vec3 ground) {
     / (1.0 - min(ground, vec3(${real(WHITEST)})) * (1.0 - held) / (1.0 + held));
 }
 
-vec3 leftOf(vec3 crossed, vec3 passed) {
-  vec3 least = crossed / (1.0 + ${real(LIMB_NEAR[0])} * pow(passed, vec3(${real(LIMB_NEAR[1])})));
-  return 1.0 / (1.0 + least * (${real(LIMB_LOSS[0])} + ${real(LIMB_LOSS[1])} * sqrt(least)));
+float tailOf(float at, float deep) {
+  float high = 1.4142136 * abs(at);
+  float tail = 0.3989423 * exp(min(deep * deep - at * at, ${real(ALOFT_MOST)}))
+    / (0.6565 * high + 0.3435 * sqrt(high * high + 5.3954372));
+  return at < 0.0 ? exp(min(deep * deep, ${real(ALOFT_MOST)})) - tail : tail;
+}
+
+vec3 grazedOf(vec3 passed, vec3 here, float deep, vec3 foot, vec3 back, vec3 sun, float thin) {
+  float wide = sqrt(2.0 * thin);
+  float first = sqrt(deep * deep + ${real(GRAZED.from ** 2)});
+  float last = deep > 1e-3 ? deep - log(1.0 + ${real(2 * GRAZED.to)} * deep) / (2.0 * deep) : ${real(-GRAZED.to)};
+  float stride = (last - first) / ${real(GRAZED.count)};
+  vec3 left = vec3(0.0);
+  vec3 before = exp(-passed * tailOf(first, deep));
+  for (int at = 0; at < ${GRAZED.count}; at++) {
+    float place = first + stride * (float(at) + 0.5);
+    vec3 after = exp(-passed * tailOf(place + 0.5 * stride, deep));
+    float along = sunwardOf(dot(normalize(foot + back * (place * wide)), sun), thin).x;
+    left += (before - after) * exp(-min(here * (exp(min(deep * deep - place * place, ${real(ALOFT_MOST)})) * along), 60.0));
+    before = after;
+  }
+  return left;
 }
 #endif
 `;
@@ -1480,8 +1499,9 @@ float soiled(float fall, float rise, float phase) {
 const FLUID_FALL = `
     vec2 sunward = sunwardOf(dot(lofty, suns[lamp]), thin);
     vec3 thrown = shines[lamp] * open;
-    shone += thrown * sentUp(sheet, sheetHeld, vec3(${real(DECK_DEEP)}), slanted, curl, sunward, 1.0);
-    hazed += thrown * sentUp(haze, hazeHeld, vec3(${real(DECK_DEEP)}), slanted, curl, sunward, 1.0);`;
+    thrown *= grazedOf(vec3(1.0 / skirt), vec3(base), deep, round - eye * steep, eye, suns[lamp], thin).g;
+    shone += thrown * singleOf(sheet) * againOf(sheetHeld, slanted, sunward.x, 1.0);
+    hazed += thrown * singleOf(haze) * againOf(hazeHeld, slanted, sunward.x, 1.0);`;
 
 const FLUID_AIR = `
 #ifdef MEASURED
@@ -1491,8 +1511,9 @@ const FLUID_AIR = `
   vec3 hazeHeld = heldIn(haze, vec3(${real(DECK_DEEP)}));
   float steep = max(dot(round, eye), 0.0);
   float slanted = levelAlong(steep, thin);
-  float curl = bentOf(slanted, thin) * (1.0 - skirt * exp(${real(-SKIRT_FALL)} * steep * steep / thin));
-  float loft = thin * log(1.0 + slanted);
+  float base = 1.0 / (2.0 * skirt * levelAlong(0.0, thin));
+  float deep = steep / sqrt(2.0 * thin);
+  float loft = thin * log(1.0 + base * slanted / ${real(SEEN_AT)});
   vec3 lofty = normalize(round + eye * (sqrt(steep * steep + loft * (2.0 + loft)) - steep));
 #endif`;
 
@@ -1806,6 +1827,9 @@ void main() {
   float path = max(crossed.g, 0.0) / (aloft.g * exp(-max(low, 0.0)));
   vec3 held = heldIn(fog, veil);
   vec3 grazed = exp(-2.0 * levelAlong(0.0, thin) * veil);
+  int steps = farthest - foremost < ${real(LIMB_EVEN)} ? 1 : ${LIMB_STEPS};
+  vec3 lowest = normalize(mat3(modelMatrix) * (normalize(foot) * vec3(1.0, squash, 1.0))) * length(foot);
+  vec3 back = -normalize(mat3(modelMatrix) * ray);
   vec3 thrown = vec3(0.0);
   for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
@@ -1815,13 +1839,13 @@ void main() {
     float high = dot(round, suns[lamp]);
     float along = sunwardOf(high, thin).x;
     vec3 left = vec3(0.0);
-    for (int at = 0; at < ${LIMB_STEPS}; at++) {
-      vec3 here = aloft * exp(-mix(foremost, farthest, (float(at) + 0.5) / ${real(LIMB_STEPS)}));
-      left += (1.0 - exp(-here * path)) * leftOf(here * along, here * path);
+    for (int at = 0; at < steps; at++) {
+      vec3 here = aloft * exp(-mix(foremost, farthest, (float(at) + 0.5) / float(steps)));
+      left += grazedOf(here * path, here, 0.0, lowest, back, suns[lamp], thin);
     }
     vec3 under = max(high * high / (2.0 * thin) - max(low, 0.0) - log(veil / aloft), 0.0);
     vec3 shut = high < 0.0 ? mix(vec3(1.0), exp(-under), grazed) : vec3(1.0);
-    thrown += shines[lamp] * (openAt(round * girth, lamp) * part / ${real(LIMB_STEPS)}) * left * shut
+    thrown += shines[lamp] * (openAt(round * girth, lamp) * part / float(steps)) * left * shut
       * againOf(held, path, along, sideOf(dot(ray, suns[lamp])));
   }
   thrown = fog * sent * ${real(FOG_DUSK)} * dim + singleOf(fog) * thrown;
@@ -1893,10 +1917,11 @@ void main() {
   float passed = fringe.z * exp(-max(lofty, ${real(-FRINGE_SUNK)}));
   float here = passed / (2.0 * level);
   float low = length(foot) * fringe.x;
-  float high = 1.0 + fringe.y * (lofty + log(1.0 + here * level));
+  float high = 1.0 + fringe.y * (lofty + log(1.0 + here * level / ${real(SEEN_AT)}));
   float nearer = min(sqrt(max(high * high - low * low, 0.0)), max(-dot(eye, ray), 0.0) * fringe.x);
   vec3 aloft = foot * fringe.x - ray * nearer;
   vec3 seat = normalize(mat3(modelMatrix) * (normalize(aloft) * vec3(1.0, squash, 1.0)));
+  vec3 back = -normalize(mat3(modelMatrix) * ray);
   vec3 held = heldIn(haze, vec3(${real(DECK_DEEP)}));
   for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
@@ -1904,7 +1929,8 @@ void main() {
       continue;
     }
     float along = sunwardOf(dot(seat, suns[lamp]), fringe.y).x;
-    lit += shines[lamp] * openAt(round * girth, lamp) * leftOf(vec3(here * along), vec3(passed))
+    float grazed = grazedOf(vec3(passed), vec3(here), 0.0, round * low, back, suns[lamp], fringe.y).g;
+    lit += shines[lamp] * (openAt(round * girth, lamp) * grazed / max(veil, 1e-4))
       * againOf(held, level, along, 1.0);
   }
   gl_FragColor = vec4(haze * dim + singleOf(haze) * lit, veil);
@@ -2451,7 +2477,9 @@ attribute vec3 rest;
 attribute vec3 lamp;
 attribute float phase;
 attribute float girth;
+attribute float clear;
 uniform float scale;
+varying float vClear;
 varying vec3 vFull;
 varying vec3 vRest;
 varying vec3 vSun;
@@ -2465,6 +2493,7 @@ void main() {
   vFull = full;
   vRest = rest;
   vPhase = phase;
+  vClear = clear;
   vRadius = girth * scale / max(-placed.z, 1e-9);
   vSize = 2.0 * vRadius + ${real(SPLAT_ROOM)};
   gl_PointSize = vSize;
@@ -2475,6 +2504,7 @@ void main() {
 export const POINT_FRAGMENT = `
 uniform float exposure;
 uniform float aid;
+varying float vClear;
 varying vec3 vFull;
 varying vec3 vRest;
 varying vec3 vSun;
@@ -2498,7 +2528,7 @@ void main() {
   vec3 lit = sent * (exposure * mix(seat, ball, whole) * edge) * min(vec3(1.0), ${real(STAR_MOST)} / heart);
   float held = aid * (1.0 - whole) * (1.0 - smoothstep(${real(POINT_CORE - 0.6)}, ${real(POINT_CORE)}, far));
   vec3 hue = sent / max(max(sent.r, max(sent.g, sent.b)), 1e-30);
-  gl_FragColor = vec4(max(lit, held * mix(vec3(1.0), hue, 0.5)), max(cover, step(1e-3, held)));
+  gl_FragColor = vClear * vec4(max(lit, held * mix(vec3(1.0), hue, 0.5)), max(cover, step(1e-3, held)));
 }
 `;
 

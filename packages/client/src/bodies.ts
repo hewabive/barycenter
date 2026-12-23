@@ -151,6 +151,7 @@ export interface Look {
   ball: number;
   flat: number;
   wrap: number;
+  clear(reach: number): number;
   halo: number;
   screens: Vector4[];
   poles: Vector4[];
@@ -993,6 +994,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       ball: girth,
       flat: 1,
       wrap: 0,
+      clear: () => 1,
       halo: girth * FLARE_REACH,
       screens,
       poles,
@@ -1072,6 +1074,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       ball: girth,
       flat: 1,
       wrap: 0,
+      clear: () => 1,
       halo: 0,
       screens: [],
       poles: [],
@@ -1361,6 +1364,8 @@ export function createStudio(renderer: WebGLRenderer): Studio {
 
     const parts: Mesh<IcosahedronGeometry | RingGeometry, ShaderMaterial>[] = [globe];
     let aired = 0;
+    const thin = edge?.thin ?? rim.thin;
+    const grazed = edge?.depth ?? rim.aloft[1] * Math.sqrt((2 * Math.PI) / thin);
     if (edge !== null) {
       const reach = (1 + edge.top) * FRINGE_SLACK;
       aired = reach;
@@ -1506,6 +1511,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
           ? girth * Math.min(lump.y, lump.z, lump.w) * (1 - LUMP_SWELL * lump.x)
           : body.radius,
       flat: lump.x > 0 ? 1 : flat,
+      clear: (reach) => Math.exp(-grazed * Math.exp((1 - reach) / thin)),
       wrap: Math.max(aired * girth, grit === null ? 0 : reach.y * (1 + RING_SLACK) * body.radius),
       halo: 0,
       screens: [],
