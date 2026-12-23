@@ -442,6 +442,9 @@ function approached(
     const steady = Math.abs(bend) < CLOSE;
     const time = (taken / pace) * (steady ? 1 : Real.log1p(bend) / bend);
     if (time >= left) {
+      if (!(taken > 0)) {
+        return { ground, left: 0 };
+      }
       const run = (left * pace) / taken;
       const part = steady ? run : Real.expm1(run * bend) / bend;
       return { ground: heldAt(ground, next, part, held), left: 0 };

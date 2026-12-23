@@ -691,6 +691,17 @@ test("water under steam gains the heat that passes into it, however the time is 
   }
 });
 
+test("a ground too cold for the table of water under steam stays as warm as it is while no time passes", () => {
+  const beneath: Beneath = { rock: 1900, own: 0.05, still: 1e-6, stir: 2e-3, lid: 0.2 };
+  for (const steam of [1, 1e3, 1e5]) {
+    for (const from of [100, 160, 190]) {
+      assert.equal(waterHeld(steam, from), 0, `${steam} Pa over ${from} K`);
+      const lag = { ground: from, span: 0, mass: 1, limit: 0 };
+      assert.equal(warmedGround(427, beneath, steam, EARTH_PULL, lag, 1e9), from);
+    }
+  }
+});
+
 const COLUMN_TAKES = 0.15;
 
 const BOILED_LATE: Record<string, string> = {
