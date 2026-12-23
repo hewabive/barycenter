@@ -3683,6 +3683,7 @@ void main() {
 
 export const BLAZE_ROOM = 4;
 const COVER_WAYS = 32;
+export const SLITS = 24;
 const IRIS_LEAN = 0.2;
 const IRIS_SOFT = 0.05;
 const FAN_WIDTH = IRIS_FAN / Math.sqrt(6);
@@ -3763,6 +3764,8 @@ uniform vec4 blazes[${BLAZE_ROOM}];
 uniform vec3 blazeTints[${BLAZE_ROOM}];
 uniform vec4 covers[${BLAZE_ROOM}];
 uniform float bared[${BLAZE_ROOM}];
+uniform vec4 veils[${BLAZE_ROOM}];
+uniform vec4 slits[${(BLAZE_ROOM * SLITS) / 4}];
 varying vec2 vAt;
 ${SOUND}
 
@@ -3829,6 +3832,24 @@ float openRound(vec3 from, vec3 cover, vec3 star, float ball, float hidden) {
   return sum * ${real(2 / COVER_WAYS)};
 }
 
+float slitRound(vec3 from, int index) {
+  vec4 star = blazes[index];
+  vec4 veil = veils[index];
+  float lift = dot(from, veil.xyz) / star.w;
+  float aside = dot(from, cross(star.xyz, veil.xyz)) / star.w;
+  float sum = 0.0;
+  for (int slit = 0; slit < ${SLITS}; slit++) {
+    float seen = slits[index * ${SLITS / 4} + slit / 4][slit % 4];
+    if (seen > 0.0) {
+      float at = (2.0 * float(slit) + 1.0) / ${real(SLITS)} - 1.0;
+      float wing = sqrt(1.0 - at * at);
+      float apart = length(vec2(lift - at, max(${real(1 / SLITS)}, grain / star.w)));
+      sum += seen * (atan((aside + wing) / apart) - atan((aside - wing) / apart)) / apart;
+    }
+  }
+  return sum * ${real(2 / (Math.PI * SLITS))} / veil.w;
+}
+
 void main() {
   vec2 at = spotHere();
   vec4 found = soundOf(texture2D(scene, at));
@@ -3845,7 +3866,9 @@ void main() {
       vec4 cover = covers[index];
       float past = max(off - disc, 2.0 * blaze.w * grain + grain * grain);
       float share = disc / past;
-      float near = cover.w > 0.0
+      float near = veils[index].w > 0.0
+        ? slitRound(apart, index)
+        : cover.w > 0.0
         ? openRound(apart, cover.xyz - blaze.xyz, blaze.xyz, blaze.w, cover.w) / bared[index]
         : (share > 1e-3 ? log(1.0 + share) : share);
       light += blazeTints[index] * (scatter.y / disc) * near;

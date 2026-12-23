@@ -89,7 +89,7 @@ import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
 import { aimOf, createIris, UNREAD } from "./meter.ts";
 import { createNotes, roomFor } from "./notes.ts";
-import { brightOf, createCamera, hoodOf, lentBy, overcast, raysOver, unhidden } from "./optics.ts";
+import { brightOf, createCamera, hoodOf, lentBy, overcast, slitsOf, unhidden } from "./optics.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
   LAMP_ROOM,
@@ -99,6 +99,7 @@ import {
   POINT_VERTEX,
   SCREEN_ROOM,
   SKY_FRAGMENT,
+  SLITS,
   SPECK_FRAGMENT,
   SPECK_VERTEX,
 } from "./shaders.ts";
@@ -261,7 +262,6 @@ const BURIED = 0.01;
 const SETTLED = 200;
 const SCREEN_LEAST = 0.25;
 const GALAXY_SHOWN = 3;
-const CLEAR_RAYS = 32;
 const SNAPS = 6;
 const SNAPPED = 0.01;
 
@@ -1259,16 +1259,29 @@ export function createSpace(
       (left, haze) => left * haze.passing(haze.mesh.worldToLocal(seat.copy(place)), haze.eye),
       1,
     );
-  const clearOver = (place: Vector3, ball: number): number => {
-    if (spread.drifts.length === 0) {
-      return 1;
+  const veilOver = (place: Vector3, ball: number) => {
+    const [first] = spread.drifts
+      .map((haze) => ({
+        haze,
+        seen: haze.passing(haze.mesh.worldToLocal(seat.copy(place)), haze.eye),
+      }))
+      .sort((left, right) => left.seen - right.seen);
+    if (first === undefined) {
+      return null;
     }
-    const toward = beside.copy(place).sub(camera.position);
+    const toward = place.clone().sub(camera.position);
     const gap = Math.max(toward.length(), ball);
-    return raysOver(toward.normalize(), ball / gap, CLEAR_RAYS).reduce(
-      (sum, ray) => sum + clearFrom(ray.multiplyScalar(gap).add(camera.position)) / CLEAR_RAYS,
-      0,
+    toward.normalize();
+    const axis = new Vector3(0, 1, 0).applyQuaternion(first.haze.mesh.getWorldQuaternion(stance));
+    axis.addScaledVector(toward, -axis.dot(toward));
+    if (axis.lengthSq() < 1e-6) {
+      axis.set(1, 0, 0).addScaledVector(toward, -toward.x);
+    }
+    axis.normalize();
+    const slits = slitsOf(toward, ball / gap, axis, (ray) =>
+      clearFrom(ray.multiplyScalar(gap).add(camera.position)),
     );
+    return slits === null ? null : { ...slits, axis };
   };
   const expose = () => {
     if (shooting === null) {
@@ -1323,11 +1336,12 @@ export function createSpace(
           other === look || other.halo > 0 ? [] : [screenOf(other)],
         );
         const open = unhidden(camera.position, place, look.body.radius, screens, poleSeen);
-        const clear = open.share > 0 ? clearOver(place, look.body.radius) : 0;
+        const veil = open.share > 0 ? veilOver(place, look.body.radius) : null;
+        const clear = veil?.share ?? 1;
         beside.copy(open.toward).transformDirection(camera.matrixWorldInverse);
         const hood = hoodOf(beside, Math.asin(wide), lens);
         const light = Math.PI * wide ** 2 * open.share * clear * hood * exposure.value;
-        return { look, open, wide, light };
+        return { look, open, veil, wide, light };
       })
       .sort((left, right) => right.light - left.light);
     shooting.blazes.forEach((blaze, at) => {
@@ -1337,10 +1351,19 @@ export function createSpace(
         return;
       }
       const { cover, share: bare } = one.open;
+      const { veil } = one;
       beside.copy(places[one.look.body.id]).sub(camera.position);
       beside.transformDirection(camera.matrixWorldInverse);
       blaze.set(beside.x, beside.y, beside.z, one.wide);
       shooting.bared[at] = bare;
+      shooting.veils[at].set(0, 0, 0, 0);
+      if (veil !== null) {
+        beside.copy(veil.axis).transformDirection(camera.matrixWorldInverse);
+        shooting.veils[at].set(beside.x, beside.y, beside.z, veil.share);
+        veil.seen.forEach((seen, slit) => {
+          shooting.slits[(at * SLITS) / 4 + Math.floor(slit / 4)].setComponent(slit % 4, seen);
+        });
+      }
       if (cover === null) {
         shooting.covers[at].set(0, 0, 0, 0);
       } else {

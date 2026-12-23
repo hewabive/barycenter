@@ -28,6 +28,7 @@ import {
   GATHER_FRAGMENT,
   GHOST_FRAGMENT,
   GHOST_VERTEX,
+  SLITS,
   SPREAD_FRAGMENT,
 } from "./shaders.ts";
 
@@ -45,6 +46,8 @@ export interface Camera {
   lights: Vector3[];
   covers: Vector4[];
   bared: number[];
+  veils: Vector4[];
+  slits: Vector4[];
   fit(): void;
   develop(camera: PerspectiveCamera, glass: boolean): void;
   meter(): void;
@@ -76,6 +79,8 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
   const lights = blazes.map(() => new Vector3());
   const covers = blazes.map(() => new Vector4());
   const bared = blazes.map(() => 1);
+  const veils = blazes.map(() => new Vector4());
+  const slits = Array.from({ length: (BLAZE_ROOM * SLITS) / 4 }, () => new Vector4());
   const develop = passOf(DEVELOP_FRAGMENT, {
     scene: { value: target.texture },
     glow: { value: null },
@@ -89,6 +94,8 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
     blazeTints: { value: lights },
     covers: { value: covers },
     bared: { value: bared },
+    veils: { value: veils },
+    slits: { value: slits },
   });
   const metering = passOf(DEVELOP_FRAGMENT, develop.uniforms);
   metering.defines = { METERED: "" };
@@ -152,6 +159,8 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
     lights,
     covers,
     bared,
+    veils,
+    slits,
     fit() {
       const size = renderer.getDrawingBufferSize(new Vector2());
       if (target.width === size.x && target.height === size.y) {
@@ -293,20 +302,46 @@ export function hoodOf(toward: Vector3, wide: number, lens: { x: number; y: numb
 const RAYS = 256;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
-export function raysOver(toward: Vector3, wide: number, count: number): Vector3[] {
-  const side = new Vector3(1, 0, 0);
-  if (Math.abs(toward.x) > 0.9) {
-    side.set(0, 1, 0);
-  }
-  side.addScaledVector(toward, -side.dot(toward)).normalize();
-  const over = new Vector3().crossVectors(toward, side);
-  return Array.from({ length: count }, (_, at) => {
-    const out = wide * Math.sqrt((at + 0.5) / count);
-    return toward
-      .clone()
-      .addScaledVector(side, out * Math.cos(at * GOLDEN))
-      .addScaledVector(over, out * Math.sin(at * GOLDEN));
+const SLIT_RAYS = [-2 / 3, 0, 2 / 3];
+const VEILED = 0.999;
+
+export interface Slits {
+  share: number;
+  seen: number[];
+}
+
+export function slitsOf(
+  toward: Vector3,
+  wide: number,
+  axis: Vector3,
+  passing: (ray: Vector3) => number,
+): Slits | null {
+  const across = new Vector3().crossVectors(toward, axis);
+  const rows = Array.from({ length: SLITS }, (_, at) => {
+    const lift = (2 * at + 1) / SLITS - 1;
+    const half = Math.sqrt(1 - lift ** 2);
+    const seen = SLIT_RAYS.reduce(
+      (sum, aside) =>
+        sum +
+        passing(
+          toward
+            .clone()
+            .addScaledVector(axis, lift * wide)
+            .addScaledVector(across, aside * half * wide),
+        ) /
+          SLIT_RAYS.length,
+      0,
+    );
+    return { half, seen };
   });
+  if (rows.every(({ seen }) => seen > VEILED)) {
+    return null;
+  }
+  const whole = rows.reduce((sum, { half }) => sum + half, 0);
+  return {
+    share: rows.reduce((sum, { half, seen }) => sum + half * seen, 0) / whole,
+    seen: rows.map(({ seen }) => seen),
+  };
 }
 
 export function unhidden<Found extends Screen>(
@@ -338,9 +373,20 @@ export function unhidden<Found extends Screen>(
   if (near.length === 0) {
     return { share: 1, toward, cover: null };
   }
+  const side = new Vector3(1, 0, 0);
+  if (Math.abs(toward.x) > 0.9) {
+    side.set(0, 1, 0);
+  }
+  side.addScaledVector(toward, -side.dot(toward)).normalize();
+  const over = new Vector3().crossVectors(toward, side);
   const sum = new Vector3();
   let open = 0;
-  for (const ray of raysOver(toward, wide, RAYS)) {
+  for (let at = 0; at < RAYS; at++) {
+    const out = wide * Math.sqrt((at + 0.5) / RAYS);
+    const ray = toward
+      .clone()
+      .addScaledVector(side, out * Math.cos(at * GOLDEN))
+      .addScaledVector(over, out * Math.sin(at * GOLDEN));
     const before = near.filter(({ rounded, heart, ball: reach }) => {
       const sight = rounded(ray);
       const steep = sight.lengthSq();
