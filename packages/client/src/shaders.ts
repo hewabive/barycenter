@@ -3658,6 +3658,10 @@ void main() {
 export const BLAZE_ROOM = 4;
 const COVER_WAYS = 32;
 export const SLITS = 24;
+const SLITS_NEAR = 4;
+const SLIT_WINGS = Array.from({ length: SLITS }, (_, slit) =>
+  Math.sqrt(1 - ((2 * slit + 1) / SLITS - 1) ** 2),
+);
 const IRIS_LEAN = 0.2;
 const IRIS_SOFT = 0.05;
 const FAN_WIDTH = IRIS_FAN / Math.sqrt(6);
@@ -3743,6 +3747,13 @@ uniform vec4 slits[${(BLAZE_ROOM * SLITS) / 4}];
 varying vec2 vAt;
 ${SOUND}
 
+const vec4 SLIT_WINGS[${SLITS / 4}] = vec4[](${Array.from(
+  { length: SLITS / 4 },
+  (_, group) =>
+    `vec4(${SLIT_WINGS.slice(4 * group, 4 * group + 4)
+      .map(real)
+      .join(", ")})`,
+).join(", ")});
 const vec2 IRIS_SIDES[${BLADES / 2}] = vec2[](${IRIS_SIDES.join(", ")});
 
 vec2 spotHere() {
@@ -3812,6 +3823,19 @@ float slitRound(vec3 from, int index) {
   float lift = dot(from, veil.xyz) / star.w;
   float aside = dot(from, cross(star.xyz, veil.xyz)) / star.w;
   float sum = 0.0;
+  if (lift * lift + aside * aside > ${real(SLITS_NEAR ** 2)}) {
+    for (int group = 0; group < ${SLITS / 4}; group++) {
+      vec4 seen = slits[index * ${SLITS / 4} + group] * SLIT_WINGS[group];
+      float open = dot(seen, vec4(1.0));
+      if (open > 0.0) {
+        float at = (8.0 * float(group) + 4.0 + dot(seen, vec4(-3.0, -1.0, 1.0, 3.0)) / open) / ${real(SLITS)} - 1.0;
+        float off = (lift - at) * (lift - at);
+        float far = off + aside * aside;
+        sum += 2.0 * open / far * (1.0 + (1.0 - at * at) * (3.0 * aside * aside - off) / (3.0 * far * far));
+      }
+    }
+    return sum * ${real(2 / (Math.PI * SLITS))} / veil.w;
+  }
   for (int slit = 0; slit < ${SLITS}; slit++) {
     float seen = slits[index * ${SLITS / 4} + slit / 4][slit % 4];
     if (seen > 0.0) {
