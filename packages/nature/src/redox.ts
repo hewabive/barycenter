@@ -294,7 +294,9 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const bath = step.melt === null ? 0 : Math.min(step.mantle, pool + melted);
   const { magma, rock } = pooledOf(ledger, bath, step.mantle);
   const freeing = Math.max(0, step.freed - ledger.freed) / (2 * OXYGEN_WEIGHT);
-  const held = ledger.oxygen + ledger.dissolved + magma + freeing + step.oxygen * span;
+  const brought = ledger.oxygen + ledger.dissolved + magma + freeing + step.oxygen * span;
+  const held = Math.max(0, brought);
+  const owed = held - brought;
   const ferrous = (1 - fresh) * CRUST_IRON * (FERROUS_WEIGHT / IRON_WEIGHT);
   const drying =
     step.melt === null
@@ -396,8 +398,9 @@ export function breathOf(ledger: Ledger, step: Breathing): Breath {
   const taken = step.melt === null ? 0 : below;
   const staying = bath > 0 ? pool / bath : 1;
   const vented = 0.5 * given.volcanic * span;
-  const bathed = taken + (step.melt === null ? 0 : vented);
-  const kept = (step.melt === null ? vented : 0) + 0.5 * given.serpentine * span;
+  const paying = vented - owed;
+  const bathed = taken + (step.melt === null ? 0 : paying);
+  const kept = (step.melt === null ? paying : 0) + 0.5 * given.serpentine * span;
   return {
     ledger: {
       time: step.time,

@@ -550,6 +550,32 @@ test("the gas that reduces leaves its oxygen in its source, as much as the air p
   assert.ok(near(magma, (pool / (pool + MADE)) * vented), `${magma / vented}`);
 });
 
+test("a mantle that gave its crust more oxygen than it has taken owes it still as it melts and as it freezes again: the melt holds the debt, the air pays it and none is lost", () => {
+  const flows = { ...EMPTY_LEDGER.flows, melted: MADE, crust: MADE };
+  const solid = breathOf(EMPTY_LEDGER, { ...DRY, time: SPAN, flows }).ledger;
+  const debt = crustOxygen(MADE, FRESH);
+  assert.ok(Math.abs(solid.rock + debt) <= 1e-12 * debt, `${solid.rock}`);
+  const heldOf = ({ oxygen, dissolved, magma, rock, flows, ferric }: typeof solid) =>
+    oxygen + dissolved + magma + rock + crustOxygen(flows.crust, ferric);
+  for (const share of [0.1, 0.5, 1]) {
+    for (const paid of [0, 0.5, 2]) {
+      const freed = paid * debt * 0.032;
+      const melt = { heat: 2000, mass: share * DRY.mantle, ferric: FRESH };
+      const molten = breathOf(solid, { ...DRY, time: 2 * SPAN, flows, freed, melt });
+      const frozen = breathOf(molten.ledger, { ...DRY, time: 3 * SPAN, flows, freed });
+      const at = `${share} molten, ${paid} paid`;
+      for (const { ledger, taking } of [molten, frozen]) {
+        const off = heldOf(ledger) - heldOf(solid) - paid * debt;
+        assert.ok(Math.abs(off) <= 1e-9 * debt, `${at}: ${off / debt}`);
+        assert.ok(taking >= 0 && ledger.oxygen >= 0, `${at}: ${taking}, ${ledger.oxygen}`);
+      }
+      const owed = Math.max(0, share - paid) * debt;
+      assert.ok(Math.abs(Math.min(0, molten.ledger.magma) + owed) <= 1e-9 * debt, at);
+      assert.equal(frozen.ledger.magma, 0);
+    }
+  }
+});
+
 test("crust that leaves the crust takes its oxygen to the mantle, the crust made in its step among it, and oxygen, iron and crust stay in the books", () => {
   const ferricOf = (crust: number, ferric: number) => (crust * CRUST_IRON * ferric) / IRON_WEIGHT;
   const near = (value: number, wanted: number) =>
