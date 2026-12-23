@@ -808,6 +808,55 @@ test("a young world whose land draws its carbon down as hard light strips its ai
   }
 });
 
+test("a held world given gas at the edge of its night stays there at detail 1, 2 and 4, and loses to space what it is given and no more", () => {
+  const readAt = (detail: number) => {
+    const hoards: Hoard[] = [];
+    const audit = (hoard: Hoard) => hoards.push(hoard);
+    audits.push(audit);
+    try {
+      const { heat, air, vent } = probeOf({
+        suns: 0.4,
+        age: 0.6 * GIGAYEAR,
+        light: 0.55,
+        earths: 0.3,
+        water: 0.01,
+        tied: true,
+        living: () => null,
+        detail,
+      });
+      const nights = (vent?.past ?? [])
+        .filter(({ since }) => since > 0.15 * GIGAYEAR)
+        .map(({ low }) => low);
+      return { detail, heat, air, nights, hoards };
+    } finally {
+      audits.splice(audits.indexOf(audit), 1);
+    }
+  };
+  const reads = [1, 2, 4].map(readAt);
+  const fine = reads[2];
+  for (const { detail, heat, air, nights, hoards } of reads) {
+    const told = `detail ${detail}: ${heat} K, ${air} Pa against ${fine.heat} K, ${fine.air} Pa`;
+    assert.ok(Math.abs(heat - fine.heat) < 1 && Math.abs(air / fine.air - 1) < 0.05, told);
+    assert.ok(nights.length > 3 && Math.max(...nights) < 50, `detail ${detail}: ${nights}`);
+    const held = hoards.filter(({ time }) => time > 0.15 * GIGAYEAR);
+    for (const [at, now] of held.entries()) {
+      if (at === 0) {
+        continue;
+      }
+      const before = held[at - 1];
+      const rock = ({ mantle, crust, store, organic, methane }: Hoard) =>
+        mantle + crust + store + organic + methane;
+      const given = rock(before) - rock(now) + now.gathered - before.gathered;
+      const fled = now.fled - before.fled;
+      const change = now.surface - before.surface;
+      const step = `detail ${detail}, ${now.time / GIGAYEAR}: ${given} given, ${fled} fled, ${change}`;
+      assert.ok(given > 0 && Math.abs(given - fled - change) < 1e-6 * given, step);
+      const airs = [before, now].map(({ surface, under }) => surface - under);
+      assert.ok(Math.abs(airs[1] - airs[0]) < 0.03 * given, `${step}: ${airs} in the air`);
+    }
+  }
+});
+
 const lifelessAt = (detail: number) =>
   probeOf({
     suns: 1,

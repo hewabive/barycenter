@@ -22,6 +22,7 @@ import {
 import { audits, type Books, type Trap } from "./books.ts";
 import {
   adsorbingOf,
+  aloftOf,
   alteredOf,
   balancedOf,
   CLOSED_FLOOR,
@@ -113,6 +114,7 @@ import {
   ADSORBED_POWER,
   aloftIn,
   BRIGHT_AIR,
+  type Brine,
   balanceHeat,
   boilsAt,
   type Climate,
@@ -128,6 +130,7 @@ import {
   EARTH_SEA,
   easeOf,
   envelopeOf,
+  type Fleeing,
   fledApart,
   fledBetween,
   frozenHeat,
@@ -154,6 +157,7 @@ import {
   type Tipping,
   type Volatiles,
   WEIGHT_LIST,
+  wantedOf,
   wornBetween,
   yearOf,
 } from "./physics.ts";
@@ -320,6 +324,27 @@ const UNWASHED: Wash = {
 };
 const COLD_AGREE = 1e-3;
 const PARTED_AGREE = 1e-4;
+const NIGHT_APART = 2;
+const NIGHT_EDGE = 1e-3;
+const NIGHT_ROUNDS = 12;
+const NIGHT_AGREE = 0.03;
+const NIGHT_LEAST = 1e-9;
+
+interface Night {
+  cold?: number | undefined;
+  wet?: number | null | undefined;
+}
+
+interface Nights {
+  edge: number;
+  under: Night;
+  over: Night;
+}
+
+interface Escaping {
+  gone: (dissolved: Dissolved | null) => number[];
+  asked: number;
+}
 const BALANCE_CLIMATE = 1e-5;
 const DIOXIDE = GASES.indexOf("carbon dioxide");
 const STEAM = GASES.indexOf("water");
@@ -1140,11 +1165,11 @@ export function shaped(
     stock: number[],
     mass: number,
     column: number,
-    dissolved: Dissolved | null = null,
-  ) => {
+    nights: Nights | null = null,
+  ): Fleeing | null => {
     const steps = walk.nodes.slice(books.escaped);
     if (lot.beyond || steps.length === 0 || !(heavyOf(stock) > 0)) {
-      return STAYING;
+      return null;
     }
     const pressed = column / mass;
     const dragged = stock.map(() => 0);
@@ -1177,11 +1202,12 @@ export function shaped(
       }
       return last.lost;
     };
-    const aloftOf = (now: number[]) =>
-      trap.cold === undefined ? now : aloftIn(now, trap.cold, trap.wet);
+    const aloftOf = (now: number[], under = false) => {
+      const { cold, wet } = nights === null ? trap : under ? nights.under : nights.over;
+      return cold === undefined ? now : aloftIn(now, cold, wet);
+    };
     const { mass: whole, radius } = steps[steps.length - 1].escape;
-    const fleeing = { aloftOf, lostAt, dragged, recombined, pull: gravityOf(whole, radius) };
-    return fledApart(stock, fleeing, dissolved);
+    return { aloftOf, lostAt, dragged, recombined, pull: gravityOf(whole, radius) };
   };
   const ventedOf = (given: number, mass: number) =>
     (given * EARTH_AIR * mass * lot.vent) / EARTH_MASS;
@@ -1326,6 +1352,7 @@ export function shaped(
     buried: number,
     buryingAt: ((dioxide: number) => Burying) | null,
     back: number,
+    edged: boolean,
   ): Hoarding => {
     const last = books.surfaces[books.surfaces.length - 1];
     const face = 4 * Math.PI * Real.pow(at.radius, 2);
@@ -1428,9 +1455,10 @@ export function shaped(
     const flownOf = (amount: number, drawn: number) => {
       const end = Math.max(0, top - drawn);
       const pace = amount > 0 ? drawn / amount : 0;
-      const { aloft } = partedAt(free(top), 0);
+      const met = edged ? end : top;
+      const { aloft } = partedAt(free(met), 0);
       leaving = fleeing(pressed(aloft), {
-        total: pressed(free(top)),
+        total: pressed(free(met)),
         aloftOf: (total, gone, passed) =>
           pressed(partedAt(total / pressed(1), gone / pressed(1), passed).aloft),
         ...(shut === null
@@ -1440,8 +1468,10 @@ export function shaped(
                 pressed(
                   fleeableOf(total / pressed(1), gone / pressed(1), shutWithin(shut, passed)),
                 ),
+              airOf: (total: number, gone: number, passed: number) =>
+                total - pressed(partedAt(total / pressed(1), gone / pressed(1), passed).under),
             }),
-        ...(stood !== end || shut !== null
+        ...((stood !== end || shut !== null) && !edged
           ? {
               leftAt: (passed: number) =>
                 pressed(free(surfaceWithin({ stood, end, pace }, passed))),
@@ -1473,14 +1503,15 @@ export function shaped(
     const held = carried.span > 0 ? (laying.methane * moles) / carried.span : 0;
     const sinking = lastingOf(weathered, carried, lidded) + laying.buried + held;
     const drawn = sinking * carried.span;
-    if (shut !== null) {
+    const booked = shut !== null || edged;
+    if (booked) {
       flownOf(balanced, drawnBeside(top - flown, balanced, drawn));
     }
-    const kept = shut === null ? balanced : staying;
+    const kept = booked ? staying : balanced;
     const taken = top - kept;
     const asked = drawn + flown;
     const spread = asked > 0 ? (taken * flown) / asked : 0;
-    const fled = shut === null ? spread : flown;
+    const fled = booked ? flown : spread;
     const removed = taken - fled;
     const organic = sinking > 0 ? (removed * laying.buried) / sinking : 0;
     const methane = sinking > 0 ? (removed * held) / sinking : 0;
@@ -1524,7 +1555,7 @@ export function shaped(
     holding: boolean,
     volatilesOf: (dioxide: number | null, leaving?: number[]) => Volatiles,
     place: Place,
-    fleeing: (dioxide: number | null, dissolved?: Dissolved | null) => number[],
+    fleeing: (dioxide: number | null, nights?: Nights | null, leaving?: number[]) => Escaping,
     rained = false,
     biotic = 1,
     buryingAt: ((dioxide: number) => Burying) | null = null,
@@ -1540,6 +1571,7 @@ export function shaped(
     const column = columnOf(at.mass, at.radius);
     const pull = gravityOf(at.mass, at.radius);
     const layer = open / (ICE_DENSE * 4 * Math.PI * Real.pow(at.radius, 2));
+    let nights: Nights | null = null;
     const roundOf = (
       before: Frost | null,
       wash: Wash | null,
@@ -1566,15 +1598,19 @@ export function shaped(
               holding,
               climateFrom(volatilesOf, place, before, coldest, wettest, trap.shift),
               wash ?? UNWASHED,
-              fleeing,
+              (dioxide, dissolved) =>
+                fleeing(dioxide, nights).gone(
+                  nights === null ? dissolved : { ...dissolved, edge: nights.edge },
+                ),
               place.rise ?? 0,
               place.bed,
               biotic,
               buried,
               buryingAt,
               back,
+              nights !== null && nights.edge > 0,
             );
-      const leaving = carbon?.fled ?? fleeing(null);
+      const leaving = carbon?.fled ?? fleeing(null).gone(null);
       const volatiles = volatilesOf(carbon?.dioxide ?? null, leaving);
       const given = {
         ...volatiles,
@@ -1612,10 +1648,80 @@ export function shaped(
       );
     };
     const used: Used = { wash: trap.sinking, cold: trap.cold };
-    const first = roundOf(frost, used.wash, used.cold, trap.wet);
-    if (first.carbon === null) {
-      return { ...first, cycling: false };
+    const lone = roundOf(frost, used.wash, used.cold, trap.wet);
+    if (lone.carbon === null) {
+      return { ...lone, cycling: false };
     }
+    const apart = (one: number, other: number) =>
+      Math.max(one, other) > NIGHT_APART * Math.min(one, other);
+    const nightAt = (total: number, { given, fled }: Round, start: Night) => {
+      const { brine } = given;
+      if (brine === undefined) {
+        return start;
+      }
+      const lying = {
+        ...given,
+        stock: volatilesOf(aloftOf(total, brine), fled).stock,
+        brine: { ...brine, total },
+      };
+      return fixedPoint<Night>(
+        start,
+        ({ cold = 0, wet }) =>
+          zonedClimate({ ...lying, cold, wet }, place, frost, rained || weathering),
+        (next, night) =>
+          night !== null &&
+          Math.abs((next.cold ?? 0) - (night.cold ?? 0)) <=
+            COLD_AGREE * Math.max(night.cold ?? 0, 1),
+        NIGHT_ROUNDS,
+        "cold-trap",
+      ).value;
+    };
+    const nightsOf = (): Nights | null => {
+      const [before, after] = [used.cold, lone.zoned.cold];
+      if (before === undefined || after === undefined || !apart(before, after)) {
+        return null;
+      }
+      const own: Night = { cold: after, wet: lone.zoned.wet };
+      nights = { edge: 0, under: own, over: own };
+      const back = roundOf(frost, used.wash, own.cold, own.wet);
+      nights = null;
+      const returned = back.zoned.cold;
+      if (returned === undefined || !apart(returned, after)) {
+        return null;
+      }
+      const [thin, thick] = after > returned ? [back, lone] : [lone, back];
+      const between = Math.sqrt(after * returned);
+      const warm = ({ cold }: Night) => (cold ?? 0) > between;
+      const most = thick.given.brine?.total ?? 0;
+      const least = Math.max(thin.given.brine?.total ?? 0, NIGHT_LEAST * most);
+      let low = { total: least, night: nightAt(least, thick, thin.zoned) };
+      let high = { total: most, night: nightAt(most, thick, thick.zoned) };
+      if (!(most > least) || warm(low.night) || !warm(high.night)) {
+        return null;
+      }
+      while (high.total > (1 + NIGHT_EDGE) * low.total) {
+        const total = Math.sqrt(low.total * high.total);
+        const tried = { total, night: nightAt(total, thick, low.night) };
+        const wide = high.total > (1 + NIGHT_AGREE) * low.total;
+        if (wide && !warm(tried.night) && warm(nightAt(total, thick, high.night))) {
+          return null;
+        }
+        if (warm(tried.night)) {
+          high = tried;
+        } else {
+          low = tried;
+        }
+      }
+      const sides = { under: low.night, over: high.night };
+      const { asked } = fleeing(
+        aloftOf(high.total, thick.given.brine as Brine),
+        { ...sides, edge: high.total },
+        thin.fled,
+      );
+      return { ...sides, edge: most - low.total < asked / 2 ? low.total : high.total };
+    };
+    nights = nightsOf();
+    const first = nights === null ? lone : roundOf(frost, used.wash, used.cold, trap.wet);
     const last = books.surfaces[books.surfaces.length - 1];
     const frozenOver = last !== undefined && last.flooded > 0 && !last.sea;
     const opened = ({ zoned }: Round) => decidedBy(zoned.bands.open > 0, zoned.margins.open, false);
@@ -1802,8 +1908,20 @@ export function shaped(
           airing,
           biota,
         );
-      const fleeing = (dioxide: number | null, dissolved: Dissolved | null = null) =>
-        fleeOf(trap, stockAt(dioxide), mass, column, dissolved);
+      const fleeing = (
+        dioxide: number | null,
+        nights: Nights | null = null,
+        leaving: number[] = STAYING,
+      ): Escaping => {
+        const stock = stockAt(dioxide, leaving);
+        const pulling = fleeOf(trap, stock, mass, column, nights);
+        return pulling === null
+          ? { gone: () => STAYING, asked: 0 }
+          : {
+              gone: (dissolved) => fledApart(stock, pulling, dissolved),
+              asked: nights === null ? 0 : wantedOf(stock, pulling)[DIOXIDE],
+            };
+      };
       const boiling = at.boil !== undefined && at.light >= at.boil;
       const volatilesUnder =
         (deck: Deck) =>

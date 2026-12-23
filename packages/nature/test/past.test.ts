@@ -977,19 +977,14 @@ test("plates, the crust that binds water and the carbon read one state of the se
   assert.ok(met.frozen > 0 && met.liquid > 0, JSON.stringify(met));
 });
 
-const ALTERNATING: { seed: number; world: string; detail: number; todo?: string }[] = [
+const ALTERNATING = [
   { seed: 17, world: "Hais", detail: 2 },
   { seed: 17, world: "Hais", detail: 4 },
-  {
-    seed: 87,
-    world: "Hanon",
-    detail: 2,
-    todo: "Hanon of seed 87, held under 860 to 680 W/m2, turns between frozen over and open 51 times at detail 2 from 101 to 148 million years: issue #530, air-escape.md",
-  },
+  { seed: 87, world: "Hanon", detail: 2 },
 ];
 
 test("a held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {
-  for (const { seed, world, detail, todo } of ALTERNATING) {
+  for (const { seed, world, detail } of ALTERNATING) {
     const { bodies } = sketched(seed, { star: null, detail });
     const past = bodies.find(({ name }) => name === world)?.physics.vent?.past ?? [];
     assert.ok(
@@ -998,7 +993,7 @@ test("a held world at the edge of freezing over does not turn between frozen ove
         past.some((state) => !state.sea && state.ice === 1),
       `seed ${seed}, ${world} at detail ${detail} is held, and both opens and freezes over in its past`,
     );
-    await t.test(`seed ${seed}, ${world} at detail ${detail}`, { todo }, () => {
+    await t.test(`seed ${seed}, ${world} at detail ${detail}`, () => {
       const turning = past
         .filter(
           (state, at) =>

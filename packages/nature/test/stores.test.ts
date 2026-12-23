@@ -601,6 +601,36 @@ test("heavy air lost in one step is lost alike in two halves, with the sea givin
   }
 });
 
+test("hard light takes the carbon that stands over the edge of a night and no more", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const start = 1e5;
+  const edge = 3e4;
+  const goneBy = (light: number, stop: number | null) => {
+    const fleeing = {
+      aloftOf: (now: number[], under = false) =>
+        now.map((amount, index) => (under && index === carbon ? 0 : amount)),
+      lostAt: () => light,
+      dragged: stocked({}),
+      recombined: stocked({}),
+      pull: 9.8,
+    };
+    const dissolved = {
+      total: start,
+      aloftOf: (total: number) => 0.9 * total,
+      ...(stop === null ? {} : { edge: stop }),
+    };
+    const air = stocked({ "carbon dioxide": 0.9 * start });
+    return fledApart(air, fleeing, dissolved)[carbon] * air[carbon];
+  };
+  for (const light of [1e5, 1e6, 1e8]) {
+    const gone = goneBy(light, edge);
+    assert.ok(Math.abs(gone / (start - edge) - 1) < 1e-6, `light for ${light} Pa: ${gone}`);
+  }
+  for (const light of [1e2, 1e4, 5e4]) {
+    assert.equal(goneBy(light, edge), goneBy(light, null), `light for ${light} Pa`);
+  }
+});
+
 test("carbon drawn down through a step meets the light alike in one step and in two halves", () => {
   const carbon = GASES.indexOf("carbon dioxide");
   const nitrogen = GASES.indexOf("nitrogen");

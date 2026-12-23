@@ -226,6 +226,7 @@ const FLED_GAS_PART = 0.2;
 const FLED_GAS_LEAST = 1e-3;
 const FLED_TRACE = 1e-9;
 const FLED_REST_LEAST = 1e-9;
+const FLED_EDGE_NEAR = 1e-6;
 const FLED_PARTS_MOST = 400;
 export const DAMP_LEAST = 1e-5;
 export const ICY_SHARE = 0.1;
@@ -2355,10 +2356,12 @@ export interface Dissolved {
   aloftOf: (total: number, gone: number, passed: number) => number;
   fleeableOf?: (total: number, gone: number, passed: number) => number;
   leftAt?: (passed: number) => number;
+  edge?: number;
+  airOf?: (total: number, gone: number, passed: number) => number;
 }
 
 export interface Fleeing {
-  aloftOf: (stock: number[]) => number[];
+  aloftOf: (stock: number[], under?: boolean) => number[];
   lostAt: (cooled: number) => number;
   dragged: number[];
   recombined: number[];
@@ -2371,6 +2374,27 @@ function takenIn(aloft: number[], pull: number): number {
     molecules += HEAVY[index] ? aloft[index] / (WEIGHT_LIST[index] * DALTON * pull) : 0;
   }
   return -Real.expm1(-LIGHT_TAKEN * molecules);
+}
+
+export function wantedOf(
+  now: number[],
+  { aloftOf, lostAt, dragged, recombined, pull }: Fleeing,
+  rest = 1,
+  under = false,
+): number[] {
+  const aloft = aloftOf(now, under);
+  const heavy = heavyOf(aloft);
+  const cooled = cooledOf(aloft);
+  const taken = rest * takenIn(aloft, pull);
+  const lost = heavy > 0 ? (taken * lostAt(cooled)) / heavy : 0;
+  const lit = taken * cooled;
+  const freed = (index: number, amount: number) =>
+    index === CARBON ? lit * recombined[index] : Math.min(amount, lit * recombined[index]);
+  return now.map((amount, index) =>
+    HEAVY[index] && amount > 0
+      ? lost * aloft[index] + rest * dragged[index] + freed(index, amount)
+      : 0,
+  );
 }
 
 function partOf(now: number[], want: number[], carbon: number | null, body: number): number {
@@ -2410,7 +2434,7 @@ function fleeableIn({ fleeableOf }: Dissolved, total: number, gone: number, pass
 
 export function fledApart(
   stock: number[],
-  { aloftOf, lostAt, dragged, recombined, pull }: Fleeing,
+  fleeing: Fleeing,
   dissolved: Dissolved | null = null,
 ): number[] {
   const now = [...stock];
@@ -2422,6 +2446,7 @@ export function fledApart(
       ? undefined
       : (passed: number) => fleeableIn(dissolved, leftAt(passed), 0, passed);
   const rising = openAt !== undefined && openAt(1) > openAt(0);
+  const edge = dissolved?.edge ?? 0;
   let total = dissolved?.total ?? null;
   let read = 1;
   let rest = 1;
@@ -2452,19 +2477,10 @@ export function fledApart(
       rest -= steady;
       continue;
     }
-    const aloft = aloftOf(now);
-    const heavy = heavyOf(aloft);
-    const cooled = cooledOf(aloft);
-    const taken = rest * takenIn(aloft, pull);
-    const lost = heavy > 0 ? (taken * lostAt(cooled)) / heavy : 0;
-    const lit = taken * cooled;
-    const freed = (index: number, amount: number) =>
-      index === CARBON ? lit * recombined[index] : Math.min(amount, lit * recombined[index]);
-    const want = now.map((amount, index) =>
-      HEAVY[index] && amount > 0
-        ? lost * aloft[index] + rest * dragged[index] + freed(index, amount)
-        : 0,
-    );
+    const standing =
+      total === null || !(edge > 0) ? 0 : (dissolved?.airOf?.(total, gone[CARBON], read) ?? total);
+    const under = edge > 0 && standing <= edge * (1 + FLED_EDGE_NEAR);
+    const want = wantedOf(now, fleeing, rest, under);
     if (!(sumOf(want) > 0)) {
       if (leftAt === undefined) {
         break;
@@ -2476,7 +2492,11 @@ export function fledApart(
     const kept = body + held;
     const cutting = fresh ? want.map((amount, index) => (index === CARBON ? 0 : amount)) : want;
     const small = kept < FLED_TRACE * whole ? 1 : partOf(now, cutting, carbon, kept);
-    const part = leftAt === undefined ? small : Math.min(small, steady / rest);
+    const even = leftAt === undefined ? small : Math.min(small, steady / rest);
+    const part =
+      edge > 0 && !under && want[CARBON] > 0
+        ? Math.min(even, (standing - edge) / want[CARBON])
+        : even;
     for (let index = 0; index < GAS_COUNT; index++) {
       if (!(want[index] > 0)) {
         continue;
