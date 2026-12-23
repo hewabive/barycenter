@@ -1,5 +1,5 @@
 {
-  "head": "ec56459607b9e73b",
+  "head": "c22bc16986433067",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -113,14 +113,13 @@
     "justFinished": [[3, "Vituis"], [19, "Arven"]],
     "youngGasDwarf": [
       [7, "Rimion"],
-      [39, "Olveon"],
+      [39, "Hashax"],
       [44, "Ardoa"],
       [44, "Vimin"],
       [55, "Olvel"],
       [60, "Arnox"],
       [64, "Modoon"],
       [65, "Elrath"],
-      [66, "Moshar"],
       [69, "Elon"],
       [69, "Haras"],
       [73, "Rishaa"],
@@ -129,6 +128,7 @@
       [75, "Motuth"],
       [78, "Taveth"],
       [81, "Hanox"],
+      [86, "Elnor"],
       [93, "Tamir"],
       [95, "Zea"],
       [95, "Sudom"],
@@ -245,13 +245,13 @@
       [22, "Zenon"],
       [23, "Haliis"],
       [23, "Tanox"],
-      [23, "Nom"],
-      [23, "Rinol"],
-      [23, "Mom"],
+      [23, "Monol"],
+      [23, "Modoa"],
       [24, "Riveis"],
       [24, "Eltux"],
       [24, "Ellion"],
-      [24, "Zeshax"]
+      [24, "Zeshax"],
+      [27, "Zerar"]
     ],
     "thawedLate": [[586, "Talith"]],
     "heldSteamSea": [[234, "Vinon"], [234, "Visham"], [371, "Sum"]],

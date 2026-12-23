@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` abbab39d693f5565 and `packages/nature/gate/rows.ts` 8a48517c4b15296e, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 1af985403d1f0be7 and `packages/nature/gate/rows.ts` 573b9a37ef1a5792, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -93,14 +93,14 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 
 ## solar
 
-The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 billion years under the light of their own orbit: an Earth of 4.12 oceans and no life, Mars with the oceans after its name, Mercury and the Moon with the share of their mass in water after theirs, Ganymede under the light of the Earth and under its own, Europa and Titan.
+The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 billion years under the light of their own orbit: an Earth of 4.12 oceans and no life, Mars with the oceans after its name, a cold world of the mass and light of Mars with several times its water, whose heat no published work gives and no bound holds, Mercury and the Moon with the share of their mass in water after theirs, Ganymede under the light of the Earth and under its own, Europa and Titan.
 
 | Row | kind | heat | air | nitrogen | dioxide | oxygen | steam | open | ice | methane | Bounds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.0201 | 0.614 | 0.0404 | 0 | heat 259.2 to 316.8 K (Lécuyer and others 2000, 288 K, wide by the default of docs/aims.md for a young model); air 0.507 to 2.03 bar (Johnson and Goldblatt 2015, 1.014 bar, wide by the default of docs/aims.md for a young model) |
 | Earth lifeless | sea world | 289.3 | 0.85 | 0.828 | 0.000268 | 0 | 0.021 | 0.619 | 0.0251 | 0.0000139 | heat 259.2 to 325 K (the Earth with life up to Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
 | Mars 0.07 oceans | barren world | 217.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0868 | 0 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
-| Mars 0.3 oceans | snowball world | 212.4 | 1.15 | 0.000135 | 1.15 | 0 | 0.0000774 | 0 | 1 | 0.0000257 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
+| cold world of Mars's mass, 0.3 oceans | snowball world | 212.4 | 1.15 | 0.000135 | 1.15 | 0 | 0.0000774 | 0 | 1 | 0.0000257 |  |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
 | Moon 0.0001 | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | 62a679e81e5e60b7540f4dfa11bb2605a130e1f90038ff5a3b169440e2aa0398 |
-| with ages and stars | 46284c33878e695f4e2c1a5197df2d334271b4fda1d2027fd56a96e6dc821b82 |
+| sketches | d474bbed5cc07bb51205fa4b25e45ffec2582b574c939c95322c23f58ee25c41 |
+| with ages and stars | da90809723abd0581d742dc86303c3f5fe5b76b5fd3bbf412efaabf383d947a7 |
 | solar runs | fd1be48463381dd3abbde211d35ac254f07111318dd8b1bfad37d15baef64758 |
