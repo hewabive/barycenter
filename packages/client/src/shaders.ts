@@ -3744,6 +3744,11 @@ ${IRIS_SIDES.map((side) => `  apart = max(apart, abs(dot(vWaist, ${side})));`).j
 }
 `;
 
+const METER_STEPS = [1, METER_GRID[0]].map(
+  (row) =>
+    `vec2(${[0.7548776662466927, 0.5698402909980532].map((step) => (row * step) % 1).join(", ")})`,
+);
+
 export const DEVELOP_FRAGMENT = `
 ${GRAINED}
 uniform sampler2D scene;
@@ -3765,18 +3770,34 @@ const vec2 IRIS_SIDES[${BLADES / 2}] = vec2[](${IRIS_SIDES.join(", ")});
 
 vec2 spotHere() {
 #ifdef METERED
-  float spot = floor(gl_FragCoord.y) * ${real(METER_GRID[0])} + floor(gl_FragCoord.x);
-  return fract(0.5 + spot * vec2(0.7548776662, 0.5698402910));
+  return fract(floor(gl_FragCoord.x) * ${METER_STEPS[0]} + floor(gl_FragCoord.y) * ${METER_STEPS[1]} + 0.5);
 #else
   return vAt;
 #endif
 }
 
-vec4 toldOf(vec3 light) {
+vec2 toldOf(vec3 light) {
   float seen = max(dot(light, vec3(${LUMA.join(", ")})), 1e-12);
   float code = floor(0.5 + ${real(METER_CODES)} * clamp((log2(seen) - ${real(METER_SPAN[0])}) / ${real(METER_SPAN[1] - METER_SPAN[0])}, 0.0, 1.0));
   float high = floor(code / 256.0);
-  return vec4(high / 255.0, (code - 256.0 * high) / 255.0, 0.0, 1.0);
+  return vec2(high, code - 256.0 * high) / 255.0;
+}
+
+vec3 litHere() {
+  vec2 cell = 1.0 / vec2(${METER_GRID.map(real).join(", ")});
+  vec3 ray = normalize(vec3((2.0 * vAt - 1.0) * lens, -1.0));
+  float near = length(2.0 * cell * lens);
+  for (int index = 0; index < ${BLAZE_ROOM}; index++) {
+    if (blazes[index].w > 0.0 && length(ray - blazes[index].xyz) < blazes[index].w + near) {
+      return vec3(0.0);
+    }
+  }
+  vec3 sum = vec3(0.0);
+  for (int tap = 0; tap < 9; tap++) {
+    vec4 found = soundOf(texture2D(scene, vAt + cell * (vec2(float(tap % 3), float(tap / 3)) - 1.0) / 3.0));
+    sum += found.rgb * found.a;
+  }
+  return sum / 9.0;
 }
 
 vec3 curved(vec3 light) {
@@ -3847,7 +3868,7 @@ void main() {
     }
   }
 #ifdef METERED
-  gl_FragColor = toldOf(light);
+  gl_FragColor = vec4(toldOf(light), toldOf(litHere()));
 #else
   gl_FragColor = vec4(curved(light), 1.0);
   #include <colorspace_fragment>

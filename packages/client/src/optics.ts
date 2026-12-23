@@ -20,7 +20,7 @@ import {
 import type { Lent } from "./bodies.ts";
 import { createLens } from "./lens.ts";
 import { lumaOf } from "./looks.ts";
-import { METER_GRID, whiteOf } from "./meter.ts";
+import { METER_GRID, type Reading, readingOf } from "./meter.ts";
 import { createPress, passOf } from "./press.ts";
 import {
   BLAZE_ROOM,
@@ -48,8 +48,8 @@ export interface Camera {
   fit(): void;
   develop(camera: PerspectiveCamera, glass: boolean): void;
   meter(): void;
-  metered(): number;
-  metering(): Promise<number>;
+  metered(exposure: number): Reading;
+  metering(exposure: number): Promise<Reading>;
   dispose(): void;
 }
 
@@ -214,15 +214,15 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
       print(metering, spots);
       renderer.setRenderTarget(null);
     },
-    metered() {
+    metered(exposure) {
       const found = taken();
       renderer.readRenderTargetPixels(spots, 0, 0, across, down, found);
-      return whiteOf(found);
+      return readingOf(found, exposure);
     },
-    metering: () =>
+    metering: (exposure) =>
       renderer
         .readRenderTargetPixelsAsync(spots, 0, 0, across, down, taken())
-        .then((found) => whiteOf(found as Uint8Array)),
+        .then((found) => readingOf(found as Uint8Array, exposure)),
     dispose() {
       target.dispose();
       spots.dispose();

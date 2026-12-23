@@ -87,7 +87,7 @@ import {
 import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts";
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
-import { createIris } from "./meter.ts";
+import { aimOf, createIris, UNREAD } from "./meter.ts";
 import { createNotes, roomFor } from "./notes.ts";
 import { brightOf, createCamera, hoodOf, lentBy, overcast, raysOver, unhidden } from "./optics.ts";
 import { ORBIT, SKY } from "./palette.ts";
@@ -921,7 +921,7 @@ export function createSpace(
   const iris = createIris();
   const shutter = {
     most: 1,
-    white: 0,
+    reading: UNREAD,
     drawn: 1,
     snap: false,
     asked: false,
@@ -1838,7 +1838,7 @@ export function createSpace(
           stage.clientHeight;
   };
   const auto = () => gaze.measured && gaze.held === null && shooting !== null;
-  const aimed = () => Math.min(shutter.most, 1 / Math.max(shutter.white, 1e-30));
+  const aimed = () => aimOf(shutter.reading, shutter.most);
   const sight = () => {
     if (shutter.asked || shooting === null) {
       shutter.again = true;
@@ -1846,12 +1846,12 @@ export function createSpace(
     }
     shutter.asked = true;
     shutter.again = false;
-    const { drawn: by, round } = shutter;
+    const { drawn, round } = shutter;
     shooting
-      .metering()
-      .then((light) => {
+      .metering(drawn)
+      .then((reading) => {
         if (round === shutter.round) {
-          shutter.white = light / by;
+          shutter.reading = reading;
         }
       })
       .catch(() => {})
@@ -1871,7 +1871,7 @@ export function createSpace(
       shutter.round++;
     }
     for (let turn = 0; shutter.snap && turn < SNAPS; turn++) {
-      shutter.white = shooting.metered() / shutter.drawn;
+      shutter.reading = shooting.metered(shutter.drawn);
       shutter.snap = Math.abs(Math.log2(aimed() / iris.opened())) > SNAPPED;
       if (shutter.snap) {
         iris.snap(aimed());
