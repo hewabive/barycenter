@@ -125,7 +125,7 @@ export interface Lamp {
 
 export interface Haze {
   mesh: Mesh;
-  film(renderer: WebGLRenderer): Film;
+  film(renderer: WebGLRenderer, exposure: { value: number }): Film;
   eye: Vector3;
   blockers: Vector4[];
   blockerPoles: Vector4[];
@@ -547,7 +547,7 @@ export function createHaze(
     shade.depth[at],
     profile.fine[Math.round(((at % SHADE_COLUMNS) * (HAZE_COLUMNS - 1)) / (SHADE_COLUMNS - 1))],
   ];
-  const film = (renderer: WebGLRenderer) =>
+  const film = (renderer: WebGLRenderer, exposure: { value: number }) =>
     createFilm(
       renderer,
       mesh.geometry,
@@ -576,6 +576,7 @@ export function createHaze(
         spirals: { value: spirals },
         lopsided: { value: lopsided },
         burning: { value: lamp.burning },
+        exposure,
       },
     );
   return {
