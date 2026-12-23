@@ -34,6 +34,7 @@ import {
   STAGES,
 } from "./jobs.ts";
 import { GATE, keyedOf, treeNow } from "./keys.ts";
+import { namedIn } from "./named.ts";
 import { flaggedIn } from "./picked.ts";
 import { sweepsKeyNow } from "./reach.ts";
 import {
@@ -396,10 +397,7 @@ function namesOf(said: string | undefined, kinds: Kind[]): string[] {
     ...Object.keys(golden),
     ...Object.values(golden).flatMap((rows) => Object.keys(rows)),
   ]);
-  const names = said
-    .split(",")
-    .map((one) => one.trim())
-    .filter((one) => one !== "");
+  const names = namedIn(said, known);
   const unknown = names.filter((one) => !known.has(one));
   if (names.length === 0 || unknown.length > 0) {
     throw new Error(

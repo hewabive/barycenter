@@ -130,21 +130,6 @@ export const GROUPS: Group[] = [
   },
 ];
 
-export const SLOW: string[] = [
-  "ages",
-  "centres",
-  "consistency",
-  "drawn",
-  "field",
-  "iceball",
-  "mix",
-  "pairs",
-  "past",
-  "record",
-  "rings",
-  "world",
-];
-
 export const STAYING: string[] = [
   "births",
   "centres",
@@ -174,7 +159,7 @@ export function testsFound(): string[] {
 }
 
 export function groupsFound(): Group[] {
-  return groupsNamed(GROUPS, ENDING, SLOW);
+  return groupsNamed(GROUPS, ENDING, STAYING);
 }
 
 export function testsRan(group: Group, flags: string[] = []): Promise<Ran> {

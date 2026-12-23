@@ -10,6 +10,31 @@ function longestOf(seconds: number[]): number {
   return seconds.indexOf(Math.max(...seconds));
 }
 
+export function packedFiles(
+  files: string[],
+  spent: ReadonlyMap<string, number>,
+  parts: number,
+  most: number,
+): { groups: string[][]; left: string[] } {
+  const secondsOf = (file: string) => spent.get(file) ?? 0;
+  const rising = [...files].sort((one, two) => secondsOf(one) - secondsOf(two));
+  let sum = 0;
+  const taken = rising.filter((file) => {
+    sum += secondsOf(file);
+    return secondsOf(file) <= most && sum <= parts * most;
+  });
+  const groups = Array.from({ length: parts }, () => ({ seconds: 0, files: [] as string[] }));
+  for (const file of [...taken].reverse()) {
+    const group = groups.reduce((one, two) => (two.seconds < one.seconds ? two : one));
+    group.seconds += secondsOf(file);
+    group.files.push(file);
+  }
+  return {
+    groups: groups.map(({ files: held }) => held.sort()).filter((held) => held.length > 0),
+    left: files.filter((file) => !taken.includes(file)),
+  };
+}
+
 export function unevenLines(
   cuts: Cut[],
   staying: ReadonlySet<string>,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Cut, unevenLines } from "../bin/even.ts";
+import { type Cut, packedFiles, unevenLines } from "../bin/even.ts";
 import { spentIn } from "../bin/spent.ts";
 
 const CUTS: Cut[] = [
@@ -50,6 +50,21 @@ test("a file that stays with those that read its systems is never moved", () => 
     "uneven: one takes 1000 s, 2.0 times the mean of the groups, 500 s",
     "  no file free to move evens it",
   ]);
+});
+
+test("the cheapest files and those not measured fill the processes evenly, and the rest are left out", () => {
+  const files = [...SPENT.keys(), "new"];
+  assert.deepEqual(packedFiles(files, SPENT, 2, 300), {
+    groups: [
+      ["middle", "new"],
+      ["short", "small"],
+    ],
+    left: ["long", "tied"],
+  });
+  assert.deepEqual(packedFiles(files, SPENT, 3, 250), {
+    groups: [["small"], ["short"], ["new"]],
+    left: ["long", "tied", "middle"],
+  });
 });
 
 test("the seconds of each test file are read from the log of its group", () => {
