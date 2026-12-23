@@ -49,7 +49,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `heat.test.ts`, `detail.test.ts`, 
 ### C9 Balance of a step (`balancedOf`)
 
 - The surface takes what mantle and crust gave since the last step and loses what weathers in it, met to 10^-3 (`BALANCE_EXACT`) of both. Of several balances it takes the first on its way from what stood, by strides of two at most (`BALANCE_STRIDE`; both chosen: numerical settings).
-- Rock draws at its mean rate on the way there, a power of the carbon left between the rates at both ends (`drawnThrough`). A step whose carbon falls to a tenth (`FALL_FAR`) in its first three quarters (`FALL_SOON`) ends there (chosen: numerical settings).
+- Rock draws at its mean rate on that way (`drawnThrough`, `weathering.md` C5). A step whose carbon falls to a tenth (`FALL_FAR`) in its first three quarters (`FALL_SOON`) ends there (chosen: numerical settings).
 - A climate is found with the last step's ice, runoff and cold trap, then with those it gives, the runoff halfway, until weathering and cold trap agree to 10^-3 (`WASH_AGREE`, `COLD_AGREE`), at most 12 times (`ROUNDS_MOST`); a cycle takes the round reckoned on the runoff and cold trap of the last step's branch, the first with no past (both chosen for play). Its ice stays; a freeze or thaw cuts the step.
 - A step starting with its sea frozen over weathers no land under snow, so carbon dioxide builds up (Walker and others 1981).
 - A round leaves the ice of the step before where it opens a sea frozen over or thaws over a quarter (`THAWING`) more snow; an open sea freezes over where its rounds end frozen over. So a sea keeps its state until its rounds read the other (Hoffman and others 2017, figure 1).

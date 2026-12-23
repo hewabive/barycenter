@@ -1349,6 +1349,7 @@ export function shaped(
     flows: Flows,
     holding: boolean,
     climateFor: (dioxide: number) => Climate,
+    climateBefore: (dioxide: number) => Climate,
     wash: Wash,
     fleeing: (dioxide: number, dissolved: Dissolved) => number[],
     rise: number,
@@ -1440,7 +1441,7 @@ export function shaped(
       shut === null ? partialOf(climate, DIOXIDE) : partialWith(climate, DIOXIDE, pressed(over));
     const drawnAt = (amount: number, gone: number, passed = 1): Weathered => {
       const { aloft, over, under } = partedAt(free(amount), gone, passed);
-      const climate = climateFor(pressed(aloft));
+      const climate = (passed === 0 ? climateBefore : climateFor)(pressed(aloft));
       const sinks = sinksAt(climate);
       const drawn =
         sinks === null
@@ -1456,7 +1457,7 @@ export function shaped(
     const lasting = (amount: number, gone: number) => {
       const met = drawnAt(amount, gone);
       const last = rateOf(met);
-      begun ??= amount === stood ? met : drawnAt(stood, 0, 0);
+      begun ??= drawnAt(stood, 0, 0);
       walk = drawnThrough({
         stood,
         first: begun.land + begun.sea,
@@ -1626,6 +1627,7 @@ export function shaped(
               flows,
               holding,
               climateFrom(volatilesOf, place, before, coldest, wettest, trap.shift),
+              climateFrom(volatilesOf, place, before, trap.cold, trap.wet, trap.shift),
               wash ?? UNWASHED,
               (dioxide, dissolved) =>
                 fleeing(dioxide, nights).gone(

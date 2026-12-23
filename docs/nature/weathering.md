@@ -15,6 +15,7 @@ Tests: `packages/nature/test/carbon.test.ts`, `rain.test.ts`; gate `solar`, `ven
 - Within a step the runoff of each band grows as the rain of the whole body with its warmth, from the bands of the last step, then halfway to those found (`carbon.md` C9). A climate with no rain, or none yet, gives no runoff, and its land weathers nothing, carbonate (`carbon.md` C3) included.
 - About the Earth's warmth runoff grows by 1.2 percent a kelvin (derived here), so between half and twice its carbon dioxide land weathers e times more for each 35 K (E3).
 - No faster than it can be worn down, 10 mm a year (`EROSION`) of regolith of 2500 kg/m³ (`REGOLITH`) whose 0.08 of magnesium, calcium, sodium and potassium weigh 32 g/mol, the most Foley (2015, table 2) takes, and nears that as his equation 14 does.
+- The mean rate of a step (`carbon.md` C9) is a power of the carbon left between the rate of its start, read with the cold trap of the start, and that of its end (`drawnThrough`), both under the light of the end.
 
 ### C6 Sea floor (`weatheredOf`)
 
@@ -43,6 +44,7 @@ In `rain.test.ts`, "land weathers by its runoff": 6 to 6.3·10^12, e-folding 22 
 ## Known wrong
 
 - A step that starts with no carbon (C7) weathers more than many short ones: where rock draws by a power of 0.5 to 4 of the carbon left, up to 21 percent less is left at its end and up to a third less halfway (computed here).
+- A step reads the rate of its start under the light of its end, and the carbon the ground gives as steady (C5, `carbon.md` C3). A given world of half an Earth under a young star of 0.8 Suns ends 2.5 K colder at detail 1 than at 8 (computed here).
 - That the 0.47 of C6 holds on a body of another size is not checked: Krissansen-Totton and Catling (2017, equation 13) fit it to one Earth, between 0 and 1. Twice the surface with the melt of one Earth takes 1.44 times as much by it, where 0 would give 2 and 1 would give 1 (derived here).
 - The cations of rock are the Earth's: the 0.08 of regolith (C5), the 5.8 mol a kilogram of basalt (C7) and the sodium and lime of a crust under a deep sea (`carbon.md` C8). Spaargaren and others (2023, table 2) give mantles 0.61 to 1.66 times the Earth's share of calcium, aluminium and sodium among their cations at 2σ, and 0.73 to 2.2 times its sodium.
   - At those ends the lone Earth, R0 and R2 do not move, meeting none of these limits (computed here).
