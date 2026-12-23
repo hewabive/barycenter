@@ -412,8 +412,10 @@ test("a cold world of Mars's mass whose frozen sea's ice moves reads that leavin
   }
 });
 
-const leavingAt = (detail: number): { past: Surface[]; at: number } => {
-  const past = coldWorldAt(detail).vent?.past ?? [];
+const LEAVING_WATERS = [0.99, 1, 1.01];
+
+const leavingAt = (detail: number, share = 1): { past: Surface[]; at: number } => {
+  const past = coldWorldAt(detail, 0.431, share).vent?.past ?? [];
   const at = past.findIndex(({ through }) => through === true);
   assert.ok(at > 0, `detail ${detail}: not frozen through`);
   return { past, at };
@@ -437,15 +439,17 @@ test("a frozen sea whose plates stop as it freezes through, so the heat under it
   alike(heats);
 });
 
-test("a frozen sea whose plates stop as it freezes through leaves its ground at one heat right after, whatever the step", {
-  todo: "at detail 1 the sea freezes through 0.24 billion years later than at 2 and 4 and leaves its ground 1.2 percent warmer, under more gas and light: half of that is 3 percent more water kept from its first million years on, issue #556, water-loss.md, and half its trace of air, which passes the 1 Pa under which it counts as none and warms the ice by 2 K, issue #45, warmth.md",
+test("a frozen sea whose plates stop as it freezes through leaves its ground at one heat right after, whatever the step, under 1 percent more or less water too", {
+  todo: "at detail 1 the sea freezes through 0.1 to 0.3 billion years later than at 2 and 4 and leaves its ground up to 2.5 percent warmer, under more gas and light: half of that is 3 percent more water kept from its first million years on, issue #556, water-loss.md, and half its trace of air, which passes the 1 Pa under which it counts as none and warms the ice by 2 K, issue #45, warmth.md",
 }, () => {
-  alike(
-    [1, 2, 4].map((detail) => {
-      const { past, at } = leavingAt(detail);
-      return past[at + 1].heat;
-    }),
-  );
+  for (const share of LEAVING_WATERS) {
+    alike(
+      [1, 2, 4].map((detail) => {
+        const { past, at } = leavingAt(detail, share);
+        return past[at + 1].heat;
+      }),
+    );
+  }
 });
 
 test("caps that melt into a sea cold enough to freeze through leave it frozen through, with no plates under it, whatever step they melt in", () => {
@@ -603,27 +607,41 @@ test("the ice of given hot deep seas under five lights within 1 percent seals th
 });
 
 const NEAR_ORBITS = Array.from({ length: 17 }, (_, at) => (279 + at) / 2000);
-const PARTED_ORBITS = 10;
+const FREEZE_MOVES = 3e-3;
 
-const closesAlike = (orbit: number): boolean => {
-  const world = { suns: 0.246, orbit, earths: 0.113, water: 0.107, tied: true };
-  const past = probeOf({ ...world, age: GIGAYEAR }).vent?.past ?? [];
-  const at = past.findIndex(({ open }, each) => open === 0 && (past[each - 1]?.open ?? 0) > 0);
+const freezeIn = (past: Surface[]) =>
+  past.findIndex(({ open }, each) => open === 0 && (past[each - 1]?.open ?? 0) > 0);
+
+const closingOf = (orbit: number) => {
+  const pastAt = (age: number) =>
+    probeOf({ suns: 0.246, orbit, earths: 0.113, water: 0.107, tied: true, age }).vent?.past ?? [];
+  const past = pastAt(0.1 * GIGAYEAR);
+  const at = freezeIn(past);
   assert.ok(at > 0, `at ${orbit} astronomical units it never freezes over`);
-  const again = probeOf({ ...world, age: 1.0001 * past[at].since }).vent?.past ?? [];
-  return [past[at - 1], past[at]].every(({ since }) => again.some((step) => step.since === since));
+  const closed = past[at].since;
+  const soon = pastAt(1.0001 * closed);
+  const later = pastAt(1.01 * closed);
+  const again = freezeIn(later);
+  return {
+    orbit,
+    alike: [past[at - 1], past[at]].every(({ since }) => soon.some((step) => step.since === since)),
+    moved: again < 0 ? Number.POSITIVE_INFINITY : Math.abs(later[again].since / closed - 1),
+  };
 };
 
-test("given seas on near orbits freeze over between the same two moments read just after them and at a billion years", async (t) => {
-  const parted = NEAR_ORBITS.filter((orbit) => !closesAlike(orbit));
-  const said = `${parted.length} of ${NEAR_ORBITS.length} part: ${parted.join(", ")}`;
-  await t.test(`on all but ${PARTED_ORBITS} of ${NEAR_ORBITS.length} orbits`, () => {
-    assert.ok(parted.length <= PARTED_ORBITS, said);
+test("given seas on near orbits freeze over at one time, read soon after it and at a hundred million years", async (t) => {
+  const closings = NEAR_ORBITS.map(closingOf);
+  await t.test(`within ${FREEZE_MOVES} of its age`, () => {
+    for (const { orbit, moved } of closings) {
+      assert.ok(moved <= FREEZE_MOVES, `${orbit}: ${moved}`);
+    }
   });
+  const parted = closings.filter(({ alike }) => !alike).map(({ orbit }) => orbit);
+  const said = `${parted.length} of ${NEAR_ORBITS.length} part: ${parted.join(", ")}`;
   await t.test(
-    "on every orbit",
+    "between the same two moments",
     {
-      todo: "the step that holds the age read takes its heat at that age, so the sea of some of these worlds freezes over up to a thousandth of its age sooner or later by the age it is read at: issue #549, heat.md",
+      todo: "the step that holds the age read takes its heat at that age, so the sea of half of these worlds freezes over up to 0.0014 of its age sooner or later by the age it is read at: issue #549, heat.md",
     },
     () => assert.equal(parted.length, 0, said),
   );

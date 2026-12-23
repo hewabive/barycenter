@@ -2740,6 +2740,7 @@ export function shaped(
   let cutBehind: number | null = null;
   let cutLast: number | null = null;
   let cutOpen: number | null = null;
+  const cutTimes = new Set<number>();
   let closingStep: { from: number; by: number } | null = null;
   let floored: { end: number; floor: number } | null = null;
   const regimeOf = ({ node, at, read }: Pick<Taken, "node" | "at" | "read">): number => {
@@ -2882,6 +2883,7 @@ export function shaped(
           walk.back(mark);
           Object.assign(books, { degassing, sinkAhead });
           fell = soon;
+          cutTimes.add(soon);
           walk.times.splice(walk.nodes.length, 0, soon);
           continue;
         }
@@ -2899,6 +2901,9 @@ export function shaped(
             solved = first;
             floored = { end, floor };
             located = events[events.length - 1];
+            for (const event of events) {
+              cutTimes.add(event);
+            }
             walk.times.splice(walk.nodes.length, 0, ...events);
             continue;
           }
@@ -2934,7 +2939,10 @@ export function shaped(
     const { age } = site.star;
     const ends = time >= age ? "tried" : null;
     const lived = walk.times[Math.max(0, walk.times.length - 2)];
-    const near = Math.min(time * (1 + SWITCHING), cutOpen ?? Number.POSITIVE_INFINITY);
+    const reached = walk.times.findLast((each) => trim(each) <= time) ?? time;
+    const beside = time * (1 + SWITCHING);
+    const cut = walk.times.some((each) => each >= reached && each <= beside && cutTimes.has(each));
+    const near = Math.min(cut ? reached : beside, cutOpen ?? Number.POSITIVE_INFINITY);
     const target = Math.max(Math.min(near, lived), walk.times[0]);
     const aimed = ends === null ? (walk.times.findLast((each) => each <= target) ?? target) : age;
     const now = { degassed, flows, rise, power, beneath, ground, mantle: beneath.rock };

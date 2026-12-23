@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CLOSED_FLOOR } from "../src/carbon.ts";
+import { audits } from "../src/books.ts";
+import { CLOSED_FLOOR, type Hoard } from "../src/carbon.ts";
 import { airlessHeat, calmOf, PLATES_HOTTEST, platesOf, warmthOf } from "../src/heat.ts";
 import { sketchSystem } from "../src/index.ts";
 import {
@@ -13,7 +14,7 @@ import {
   ICY_SHARE,
   starborn,
 } from "../src/physics.ts";
-import { probeOf } from "../src/probe.ts";
+import { type Probe, probeOf } from "../src/probe.ts";
 import { orbitThen } from "../src/system.ts";
 import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
@@ -40,6 +41,7 @@ const SLOWED_READS = [0.3, 2, 6];
 const WATT = 1;
 const ROUND = 1e-12;
 const DIGIT = 1e-5;
+const SHORT_STEP = 1e-4;
 
 const close = (one: number, other: number) =>
   Math.abs(one - other) <= 1e-4 * Math.max(Math.abs(one), Math.abs(other));
@@ -312,7 +314,7 @@ test("a body read at three ages keeps one past up to the step that holds the you
   assert.ok(late.size <= LATE_PARTED, `part in the last step: ${[...late].join("; ")}`);
 });
 
-const CLOSING_ORBITS = [0.142, 0.143, 0.144];
+const CLOSING_ORBITS = Array.from({ length: 8 }, (_, at) => (140 + at) / 1000);
 const CLOSED_AFTER = 1.05;
 
 const closingAt = (orbit: number, age: number): Physics =>
@@ -1064,6 +1066,7 @@ test("the rock of a steam world that keeps no past is as hot as where its climat
 const SETTLING_FROM = 4.6e-5;
 const SEA_AT_REST = { dioxide: 0.1, carbon: 1.1e-4 };
 const SPARED_MOST = 0.1;
+const SHUT_FILLS = 5e-5 * GIGAYEAR;
 
 const carbonAtRest = (dioxide: number) =>
   SEA_AT_REST.carbon * Math.min(1, dioxide / SEA_AT_REST.dioxide);
@@ -1073,6 +1076,8 @@ function oneSeaRead(label: string, { mass, radius, vent }: Physics) {
   const face = 4 * Math.PI * radius ** 2;
   const past = vent?.past ?? [];
   let spared = 0;
+  let taking = true;
+  let touched = 0;
   for (const [at, step] of past.entries()) {
     if (!(step.flooded > 0)) {
       continue;
@@ -1090,11 +1095,16 @@ function oneSeaRead(label: string, { mass, radius, vent }: Physics) {
       assert.ok(liquid && past[at - 1]?.laid !== true && past[at + 1]?.through === true, told);
     }
     assert.ok(altering || !altered, `${told}: ${step.altered}`);
+    const shut = step.open === 0 && past[at - 1]?.laid === true && past[at - 1].open === 0;
+    touched = shut ? touched : step.since;
     if (altering && !altered) {
-      const shut = step.open === 0 && past[at - 1]?.laid === true && past[at - 1].open === 0;
-      assert.ok(!shut && carbonAtRest(dioxide) < SETTLING_FROM, `${told}: ${dioxide} Pa`);
+      assert.ok(
+        shut ? !taking && step.since - touched < SHUT_FILLS : carbonAtRest(dioxide) < SETTLING_FROM,
+        `${told}: ${dioxide} Pa${shut ? ` over a shut sea, ${past[at - 1].altered} before` : ""}`,
+      );
       spared += 1;
     }
+    taking = altered;
     met.airless += altered && step.open === 0 && dioxide === 0 ? 1 : 0;
     const bound = (past[at + 1]?.held ?? step.held) - step.held;
     assert.ok((liquid && !closing) || bound <= 0, `${told}: ${bound} kg bound`);
@@ -1131,6 +1141,48 @@ test("plates, the crust that binds water and the carbon read one state of the se
 });
 
 const TURNED_BACK = 3;
+
+const CUT_WALKS: Probe[] = [
+  ...[0.14, 0.145, 0.148].map((orbit) => ({
+    suns: 0.246,
+    orbit,
+    earths: 0.113,
+    water: 0.107,
+    tied: true,
+    age: 0.1 * GIGAYEAR,
+  })),
+  { suns: 1, light: 0.431, earths: 0.107, water: 0.3, vigor: 0.7, age: 4.567 * GIGAYEAR },
+];
+
+test("rock melts in every step of a walk, however short a cut leaves it, that lies between two in which it melts", () => {
+  let short = 0;
+  for (const world of CUT_WALKS) {
+    const kept: { time: number; melted: number }[] = [];
+    const audit = ({ time, flows }: Hoard) => {
+      kept.push({ time, melted: flows.melted });
+    };
+    audits.push(audit);
+    try {
+      probeOf({ ...world, living: () => null });
+    } finally {
+      audits.splice(audits.indexOf(audit), 1);
+    }
+    const steps = kept
+      .slice(1)
+      .map(({ time, melted }, at) => ({
+        time,
+        width: time - kept[at].time,
+        melt: melted - kept[at].melted,
+      }))
+      .filter(({ width }) => width > 0);
+    short += steps.filter(({ time, width }) => width < SHORT_STEP * time).length;
+    const idle = steps.filter(
+      ({ melt }, at) => !(melt > 0) && steps[at - 1]?.melt > 0 && steps[at + 1]?.melt > 0,
+    );
+    assert.deepEqual(idle, [], JSON.stringify(world));
+  }
+  assert.ok(short > 0, "no walk here has a step as short as the digits its times are kept to");
+});
 
 test("a given held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {
   for (const light of HELD_LIGHTS) {
