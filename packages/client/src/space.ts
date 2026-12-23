@@ -76,7 +76,7 @@ import { el } from "./dom.ts";
 import type { Film } from "./dust.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
-import { createGauge, FINEST, type Gauge } from "./gauge.ts";
+import { createGauge, FINEST } from "./gauge.ts";
 import {
   DARKEST,
   DRAWN,
@@ -93,7 +93,7 @@ import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
 import { createIris } from "./meter.ts";
 import { createNotes, roomFor } from "./notes.ts";
-import { createCamera } from "./optics.ts";
+import { createCamera, slopeOf } from "./optics.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
   LAMP_ROOM,
@@ -355,7 +355,7 @@ export function createSpace(
   const shifted = () => {
     const gap = Math.max(camera.position.length() - reachNow(), Number.EPSILON);
     const turned = camera.quaternion.angleTo(drawn.quaternion);
-    const pixel = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, stage.clientHeight);
+    const pixel = (2 * slopeOf(camera)) / Math.max(1, stage.clientHeight);
     return (camera.position.distanceTo(drawn.position) / gap + turned) / pixel;
   };
   controls.addEventListener("change", () => {
@@ -656,9 +656,7 @@ export function createSpace(
   type Drift = (typeof hazes)[number];
   interface Dust {
     drifts: Drift[];
-    mist: Mist | null;
     films: Film[];
-    gauge: Gauge;
   }
   const enclosing = (look: Look) =>
     hazes.find(
@@ -831,20 +829,13 @@ export function createSpace(
     scene.add(made.ahead.mesh, made.behind.mesh);
     return made;
   };
-  const plain: Dust = {
-    drifts: hazes,
-    mist: hazes.length > 0 ? misty() : null,
-    films: [],
-    gauge: createGauge(),
-  };
+  const plain: Dust = { drifts: hazes, films: [] };
+  const veils = hazes.length > 0 ? misty() : null;
+  const gauge = createGauge();
   let filmed: Dust | null = null;
   let spread = plain;
-  const showDust = ({ drifts, mist, films }: Dust, shown: boolean) => {
-    for (const mesh of [
-      ...drifts.map(({ mesh }) => mesh),
-      ...films.map(({ group }) => group),
-      ...(mist === null ? [] : [mist.ahead.mesh, mist.behind.mesh]),
-    ]) {
+  const showDust = ({ drifts, films }: Dust, shown: boolean) => {
+    for (const mesh of [...drifts.map(({ mesh }) => mesh), ...films.map(({ group }) => group)]) {
       mesh.visible = shown;
     }
   };
@@ -938,6 +929,7 @@ export function createSpace(
   const measurable = real && defines.PACKED === undefined;
   const shooting = measurable ? createCamera(renderer, FIELD_OF_VIEW) : null;
   let gaze: Gaze = DRAWN;
+  const mistNow = () => (gaze.measured ? null : veils);
   const iris = createIris();
   const shutter = {
     most: 1,
@@ -982,7 +974,7 @@ export function createSpace(
           haze.mesh.add(film.group);
           return film;
         });
-        filmed = { drifts, mist: null, films, gauge: createGauge() };
+        filmed = { drifts, films };
         const { seed } = system.bodies[0];
         const { scale } = moteMaterial.uniforms;
         heaven = createHeaven(seed, lenses, holes.length, exposure, scale as { value: number });
@@ -1012,6 +1004,10 @@ export function createSpace(
       showDust(spread, false);
       spread = measured ? filmed : plain;
       showDust(spread, true);
+      if (veils !== null) {
+        veils.ahead.mesh.visible = !measured;
+        veils.behind.mesh.visible = !measured;
+      }
       dust.visible = !measured;
       points.visible = measured;
       scene.background = new Color(measured ? 0x000000 : SKY);
@@ -1068,7 +1064,7 @@ export function createSpace(
   const notes = createNotes(labels);
   const framed = (id: number) => {
     const { clientWidth: width, clientHeight: height } = stage;
-    const half = Math.tan((camera.fov * Math.PI) / 360);
+    const half = slopeOf(camera);
     return (girthOf(id) * height) / (2 * roomFor(width, height) * half);
   };
   const reopen = () => {
@@ -1375,7 +1371,7 @@ export function createSpace(
     rests.needsUpdate = true;
     wholes.needsUpdate = true;
     phases.needsUpdate = true;
-    const slope = Math.tan((camera.fov * Math.PI) / 360);
+    const slope = slopeOf(camera);
     const lens = { x: slope * camera.aspect, y: slope };
     const found = glaring
       .map((look) => {
@@ -1425,13 +1421,8 @@ export function createSpace(
       const { ember } = one.look;
       shooting.lights[at].set(ember.r, ember.g, ember.b).multiplyScalar(one.light);
     });
-    const { drifts, mist } = spread;
-    for (const { mesh, peak, deep } of drifts) {
+    for (const { mesh, peak, deep } of spread.drifts) {
       mesh.visible = peak * exposure.value > HAZE_SHOWN || deep > HAZE_HIDES;
-    }
-    if (mist !== null) {
-      mist.ahead.mesh.visible = drifts.some(({ mesh }) => mesh.visible);
-      mist.behind.mesh.visible &&= mist.ahead.mesh.visible;
     }
   };
 
@@ -1543,7 +1534,7 @@ export function createSpace(
     }
 
     scene.updateMatrixWorld(true);
-    const pixels = stage.clientHeight / 2 / Math.tan((camera.fov * Math.PI) / 360);
+    const pixels = stage.clientHeight / 2 / slopeOf(camera);
     let closest = Number.POSITIVE_INFINITY;
     let waking: Look | null = null;
     let widest = WAKE_PIXELS;
@@ -1607,7 +1598,8 @@ export function createSpace(
       looks.forEach(lend);
     }
     camera.updateMatrixWorld();
-    const { mist, films, drifts } = spread;
+    const mist = mistNow();
+    const { films, drifts } = spread;
     if (drifts.length > 0) {
       const nearest = looks
         .map((look, index) => ({
@@ -1618,7 +1610,7 @@ export function createSpace(
         .sort((left, right) => right.wide - left.wide)
         .slice(0, SCREEN_ROOM);
       const bared = nearest.filter(({ look }) => look.halo === 0);
-      const slope = Math.tan((camera.fov * Math.PI) / 360);
+      const slope = slopeOf(camera);
       const texel = (2 * slope) / (mist?.grid.y ?? renderer.domElement.height);
       const cutting = looks
         .map((look, index) => ({
@@ -1661,8 +1653,10 @@ export function createSpace(
         }
         mist.wraps[at] = found?.look.wrap ?? 0;
       });
-      for (const haze of spread.drifts) {
-        haze.turn(shown, texel);
+      for (const haze of drifts) {
+        if (mist !== null) {
+          haze.turn(shown, texel);
+        }
         haze.mesh.worldToLocal(haze.eye.copy(camera.position));
         haze.jet?.turn(shown, haze.eye.length());
         haze.funnels?.turn(shown);
@@ -1878,7 +1872,7 @@ export function createSpace(
     const { clientWidth: width, clientHeight: height } = stage;
     const x = (projected.x * 0.5 + 0.5) * width;
     const y = (0.5 - projected.y * 0.5) * height;
-    const half = Math.tan((camera.fov * Math.PI) / 360);
+    const half = slopeOf(camera);
     const disc = (look.body.radius / gap / half) * (height / 2);
     let shown = gaze.names && chart < 0.5 && projected.z < 1 && gap > look.body.radius;
     const parent = look.body.parent;
@@ -1913,7 +1907,7 @@ export function createSpace(
   let running = false;
   let texel = 2;
   const dustArea = () => {
-    const frame = spread.mist?.frame;
+    const frame = mistNow()?.frame;
     return frame === undefined
       ? 0
       : Math.max(0, frame.z - frame.x) *
@@ -1985,9 +1979,12 @@ export function createSpace(
     }
     const lead = pace > 0 ? Math.min(1, ((now - since) * pace) / 1000) : 0;
     const [width, height] = [Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight)];
-    const { drifts, mist, films, gauge } = spread;
-    texel = settled ? FINEST : gauge.texel(dustArea());
-    mist?.fit(width, height, texel);
+    const { drifts, films } = spread;
+    const mist = mistNow();
+    if (mist !== null) {
+      texel = settled ? FINEST : gauge.texel(dustArea());
+      mist.fit(width, height, texel);
+    }
     arrange(tick + lead);
     for (const listener of presentListeners) {
       listener();
@@ -2188,8 +2185,7 @@ export function createSpace(
     }
     const reach = reachNow();
     controls.minDistance = APPROACH * reach;
-    const span =
-      ((camera.position.length() - reach) / reach) * Math.tan((camera.fov * Math.PI) / 360);
+    const span = ((camera.position.length() - reach) / reach) * slopeOf(camera);
     controls.rotateSpeed = Math.min(1, span / Math.PI);
     controls.update();
     for (const listener of frameListeners) {
@@ -2198,10 +2194,10 @@ export function createSpace(
     const turning = auto() && iris.turn(aimed(), elapsed);
     const moving = pace > 0 && (chart < 1 || busy());
     const due = moving && (!coarse.matches || now - presented >= HANDHELD_FRAME);
-    const dusty = spread.mist?.ahead.mesh.visible === true;
+    const dusty = mistNow()?.ahead.mesh.visible === true;
     if (stale || due) {
       if (running && dusty && !coarse.matches) {
-        spread.gauge.note(1000 * elapsed, dustArea());
+        gauge.note(1000 * elapsed, dustArea());
       }
       const lasting = running || moving;
       if (gaze.measured && lasting) {

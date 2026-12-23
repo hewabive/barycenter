@@ -314,7 +314,9 @@ export function flatnessOf(physics: Physics): number {
 
 const FRINGE_THIN = [1e-5, 0.1];
 const FRINGE_DEEP = 5;
-const FRINGE_FAINT = 0.001;
+export const FRINGE_FAINT = 0.001;
+
+export const levelOf = (thin: number) => Math.sqrt(Math.PI / (2 * thin));
 
 export interface Fringe {
   thin: number;
@@ -327,7 +329,7 @@ export function fringeOf(physics: Physics, air: number): Fringe {
     FRINGE_THIN[0],
     Math.min(FRINGE_THIN[1], upperAirOf(physics).scale / physics.radius),
   );
-  const depth = Math.max(FRINGE_DEEP, 2 * air * Math.sqrt(Math.PI / (2 * thin)));
+  const depth = Math.max(FRINGE_DEEP, 2 * air * levelOf(thin));
   return { thin, depth, top: thin * Math.log(depth / FRINGE_FAINT) };
 }
 
@@ -1361,7 +1363,7 @@ export function rimOf(physics: Physics, veil: number[]): Rim {
   const thin = scale / radius;
   const kept = (pressure / physics.air) * Math.exp(lift / scale);
   const aloft = veil.map((depth) => depth * kept);
-  const grazed = Math.max(...aloft) * Math.sqrt(Math.PI / (2 * thin));
+  const grazed = Math.max(...aloft) * levelOf(thin);
   const heightAt = (depth: number) => thin * Math.max(0, Math.log(grazed / depth));
   return {
     thin,

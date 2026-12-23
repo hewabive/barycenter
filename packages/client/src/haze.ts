@@ -16,8 +16,8 @@ export const SHADE_REACH = 7;
 export const SHADE_FLOOR = -30;
 export const LAMP_HEIGHT = 4 / (3 * Math.PI);
 
-const BELL = 1 / Math.sqrt(2 * Math.PI);
-const TAIL = { share: 0.3435, bend: 5.3954372 };
+export const BELL = 1 / Math.sqrt(2 * Math.PI);
+export const TAIL = { share: 0.3435, bend: 5.3954372 };
 const SOFT = 1.5;
 const MARGIN = 1;
 const INSET = 2.5;

@@ -19,9 +19,8 @@ import { createPress, passOf } from "./press.ts";
 import {
   BLOCKER_ROOM,
   DUST_KEPT,
-  EXPOSED,
+  DUST_VERTEX,
   GRAINED_LIGHT,
-  HAZE_VERTEX,
   LIGHT_MOST,
   LOPSIDED,
   OPEN_PAST,
@@ -63,7 +62,6 @@ export interface Film {
   cut(): void;
   look(camera: PerspectiveCamera, share: number): void;
   spoil(): void;
-  dispose(): void;
 }
 
 export function layOf(profile: Profile, steep: number, thick: boolean): Lay {
@@ -133,8 +131,11 @@ struct Spot {
   float over;
 };
 
-vec4 layerAt(float reach) {
-  float share = clamp(log(max(reach, 1e-9) / span.x) / log(span.y / span.x), 0.0, 1.0);
+float shareAt(float reach) {
+  return clamp(log(max(reach, 1e-9) / span.x) / log(span.y / span.x), 0.0, 1.0);
+}
+
+vec4 layerAt(float share) {
   return textureLod(strata, vec2((0.5 + ${real(HAZE_COLUMNS - 1)} * share) / ${real(HAZE_COLUMNS)}, 0.5), 0.0);
 }
 
@@ -149,14 +150,14 @@ float overHull(float high, float reach, float brim) {
 Spot spotAt(vec3 at, float blur) {
   Spot found;
   float reach = lopsidedReach(at.xz);
-  vec4 layer = layerAt(reach);
+  float share = shareAt(reach);
+  vec4 layer = layerAt(share);
   float high = abs(at.y);
   found.over = overHull(high, reach, layer.b) - 3.0 * blur;
   found.thick = layer.r;
   found.stand = sqrt(exp(2.0 * layer.g) * reach * reach + blur * blur);
   found.height = at.y / found.stand;
   found.tail = above(abs(found.height));
-  float share = clamp(log(max(reach, 1e-9) / span.x) / log(span.y / span.x), 0.0, 1.0);
   vec2 sunk = textureLod(shade, vec2(
     (0.5 + ${real(SHADE_COLUMNS - 1)} * share) / ${real(SHADE_COLUMNS)},
     (0.5 + ${real(SHADE_ROWS - 1)} * min(abs(found.height) / ${real(SHADE_REACH)}, 1.0)) / ${real(SHADE_ROWS)}
@@ -181,7 +182,7 @@ struct Walk {
   vec3 mean;
 };
 
-Walk walked(vec3 eye, vec3 ray, float from, float met, float to, float veil, float soft, float pace) {
+Walk walked(vec3 eye, vec3 ray, float from, float met, float to, float veil, float soft) {
   Walk sum;
   sum.sent = vec3(0.0);
   sum.burnt = 0.0;
@@ -234,7 +235,7 @@ Walk walked(vec3 eye, vec3 ray, float from, float met, float to, float veil, flo
     if (begun) {
       float reach = max(length(spot.xz), 1e-9);
       float outward = max(abs(dot(spot.xz, ray.xz)) / reach, 0.5 * sqrt(here.stand / reach) * level);
-      hop = pace * float(WALK_MOST) / float(WALK_MOST - step) * (here.shadow > ${real(DIMMED)} ? 2.0 : 1.0)
+      hop = WALK_PACE * float(WALK_MOST) / float(WALK_MOST - step) * (here.shadow > ${real(DIMMED)} ? 2.0 : 1.0)
         / max(outward / max(here.stand, grid * reach), 0.7 * climb / here.stand);
     }
     past = at;
@@ -289,14 +290,14 @@ void main() {
     gl_FragColor = vec4(0.0);
     return;
   }
-  Walk found = walked(eye + from * ray, ray, 0.0, 1e30, to - from, 1.0, 0.0, WALK_PACE);
+  Walk found = walked(eye + from * ray, ray, 0.0, 1e30, to - from, 1.0, 0.0);
   float height = found.seen > 0.0 ? found.mean.y / found.seen : 0.0;
   gl_FragColor = vec4(gain.x * found.seen, gain.y * found.burnt, gain.x * found.dark, height / (hull.z * eye.x));
 }
 `;
 
 const BATHED = `
-${EXPOSED}
+uniform float exposure;
 uniform vec3 eye;
 uniform float pitch;
 uniform vec4 blockers[${BLOCKER_ROOM}];
@@ -362,7 +363,7 @@ void main() {
   gl_FragColor = vec4(0.0);
   if (spanned(ray, length(ray.xz), abs(ray.y), first, last) && last > 0.0) {
     float soft = ${real(PIXEL_SOFT)} * max(pitch, breadth);
-    gl_FragColor = sentBy(walked(eye, ray, max(first, 0.0), 1e30, last, 1.0, soft, WALK_PACE));
+    gl_FragColor = sentBy(walked(eye, ray, max(first, 0.0), 1e30, last, 1.0, soft));
   }
 }
 `;
@@ -383,7 +384,7 @@ ${BATHED}
 ${ROUNDED}
 bool clearOf(vec3 at) {
   float reach = lopsidedReach(at.xz);
-  return overHull(abs(at.y), reach, layerAt(reach).b) > 0.0;
+  return overHull(abs(at.y), reach, layerAt(shareAt(reach)).b) > 0.0;
 }
 
 vec4 paneAt(vec3 ray, float level, float climb, out vec3 middle) {
@@ -531,8 +532,7 @@ void main() {
   } else if (laid > 0.0) {
     vec3 middle;
     vec4 found = paneAt(ray, level, climb, middle);
-    float share = clamp(log(found.w / span.x) / log(span.y / span.x), 0.0, 1.0);
-    float fine = textureLod(shade, vec2(share, 0.0), 0.0).g;
+    float fine = textureLod(shade, vec2(shareAt(found.w), 0.0), 0.0).g;
     sent = vec4(exposure * lifted(middle.xz) * (found.x * bathed(middle, ray, fine) + found.y * burning), found.z);
     sent *= met < middlemost ? veil : 1.0;
   }
@@ -540,7 +540,7 @@ void main() {
     bool whole = from <= max(first, 0.0) && to >= last && met > 1e29;
     vec4 found = whole
       ? textureLod(sight, cellOf(ray, level) / vec2(textureSize(sight, 0)), 0.0)
-      : sentBy(walked(eye, ray, from, met, to, veil, ${real(PIXEL_SOFT)} * pitch, WALK_PACE));
+      : sentBy(walked(eye, ray, from, met, to, veil, ${real(PIXEL_SOFT)} * pitch));
     sent = mix(found, sent, laid);
   }
   if (sent.a > ${real(SHUT)}) {
@@ -601,14 +601,14 @@ export function createFilm(
   });
   cutting.defines = walking(CUT);
   const looking = passOf(SIGHT_FRAGMENT, { ...shared, decked: { value: false } });
-  looking.defines = { ...walking(WALK), MEASURED: "" };
+  looking.defines = walking(WALK);
   const meshOf = (behind: number) => {
     const mesh = new Mesh(
       geometry,
       new ShaderMaterial({
-        vertexShader: HAZE_VERTEX,
+        vertexShader: DUST_VERTEX,
         fragmentShader: DUST_FRAGMENT,
-        defines: { ...walking(WALK), MEASURED: "" },
+        defines: walking(WALK),
         uniforms: {
           ...shared,
           panes: { value: panes.texture },
@@ -637,7 +637,7 @@ export function createFilm(
     behind,
     pitch,
     cut() {
-      if (ready) {
+      if (ready || uniforms.lopsided.value.x > 0) {
         return;
       }
       ready = true;
@@ -686,13 +686,6 @@ export function createFilm(
     },
     spoil() {
       ready = false;
-    },
-    dispose() {
-      panes.dispose();
-      sight.dispose();
-      deck.dispose();
-      cutting.dispose();
-      looking.dispose();
     },
   };
 }

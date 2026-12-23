@@ -8,14 +8,16 @@ import {
 } from "@barycenter/nature";
 import { CLEAR_LEVEL, EYE_ROOM, HEAP_EDGE, HEAP_EVEN, RARE_LEVEL } from "./clouds.ts";
 import { SOIL, SURGE, SURGED } from "./gaze.ts";
-import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
+import { BELL, HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS, TAIL } from "./haze.ts";
 import { BLADES, IRIS_FAN } from "./lens.ts";
-import { EMBER_HUE, GLOW_STEEP, ICE_JITTER, LAVA_HUE, LUMA, WAVES } from "./looks.ts";
+import { EMBER_HUE, FRINGE_FAINT, GLOW_STEEP, ICE_JITTER, LAVA_HUE, LUMA, WAVES } from "./looks.ts";
 import { METER_CODES, METER_GRID, METER_SPAN } from "./meter.ts";
 import { WIEN } from "./spectra.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
 export const real = (value: number) => (Number.isInteger(value) ? `${value}.0` : String(value));
+const tailed = (high: string) =>
+  `(${real(1 - TAIL.share)} * ${high} + ${real(TAIL.share)} * sqrt(${high} * ${high} + ${real(TAIL.bend)}))`;
 const shape = RELIEF_SHAPE;
 const pit = PIT_SHAPE;
 
@@ -248,10 +250,9 @@ const FRINGE_SUNK = 4;
 export const LIGHT_MOST = 6e4;
 const BLUR_MOST = 1e4;
 const SEEN_AT = 0.5;
-const GRAZED = { from: 2.6, to: 2.2, count: 10 };
+const GRAZED = { from: 2.6, to: 2.2, count: 10, dark: 60 };
 const RIM_BEND = 1.75;
 const LIMB_STEPS = 4;
-const LIMB_FAINT = 0.001;
 const LIMB_EVEN = 0.3;
 const DECK_DEEP = 1e3;
 const WHITEST = 0.999;
@@ -392,7 +393,7 @@ varying vec3 vPlace;
 varying vec3 vLean;
 #endif`;
 
-export const EXPOSED = `
+const EXPOSED = `
 #ifdef MEASURED
 #define LAMPS ${LAMP_ROOM + LENT_ROOM}
 #define DUSKED 1.0
@@ -1093,7 +1094,7 @@ const SOLID = `
 `;
 
 const GAS_UNIFORMS = `
-uniform float skirt;
+uniform float brimmed;
 uniform float vents;
 uniform sampler2D bands;
 uniform vec4 stream;
@@ -1348,8 +1349,7 @@ vec3 risenOf(vec3 white, vec3 depth, float slant, vec3 ground) {
 
 float tailOf(float at, float deep) {
   float high = 1.4142136 * abs(at);
-  float tail = 0.3989423 * exp(min(deep * deep - at * at, ${real(ALOFT_MOST)}))
-    / (0.6565 * high + 0.3435 * sqrt(high * high + 5.3954372));
+  float tail = ${real(BELL)} * exp(min(deep * deep - at * at, ${real(ALOFT_MOST)})) / ${tailed("high")};
   return at < 0.0 ? exp(min(deep * deep, ${real(ALOFT_MOST)})) - tail : tail;
 }
 
@@ -1358,13 +1358,18 @@ vec3 grazedOf(vec3 passed, vec3 here, float deep, vec3 foot, vec3 back, vec3 sun
   float first = sqrt(deep * deep + ${real(GRAZED.from ** 2)});
   float last = deep > 1e-3 ? deep - log(1.0 + ${real(2 * GRAZED.to)} * deep) / (2.0 * deep) : ${real(-GRAZED.to)};
   float stride = (last - first) / ${real(GRAZED.count)};
+  float highest = dot(normalize(foot + back * (0.5 * (first + last) * wide)), sun) + 0.5 * (first - last) * wide;
+  float thinnest = min(here.r, min(here.g, here.b)) * ${real(Math.exp(-(GRAZED.from ** 2)))};
+  if (highest < 0.0 && thinnest * sunwardOf(highest, thin).x > ${real(GRAZED.dark)}) {
+    return vec3(0.0);
+  }
   vec3 left = vec3(0.0);
   vec3 before = exp(-passed * tailOf(first, deep));
   for (int at = 0; at < ${GRAZED.count}; at++) {
     float place = first + stride * (float(at) + 0.5);
     vec3 after = exp(-passed * tailOf(place + 0.5 * stride, deep));
     float along = sunwardOf(dot(normalize(foot + back * (place * wide)), sun), thin).x;
-    left += (before - after) * exp(-min(here * (exp(min(deep * deep - place * place, ${real(ALOFT_MOST)})) * along), 60.0));
+    left += (before - after) * exp(-min(here * (exp(min(deep * deep - place * place, ${real(ALOFT_MOST)})) * along), ${real(GRAZED.dark)}));
     before = after;
   }
   return left;
@@ -1470,9 +1475,6 @@ const SOLID_LIMB = `
   charted += fog * (1.0 - through) * (0.4 * pow(1.0 - steep, 3.0));
   gl_FragColor = vec4(mix(orbited, charted, chart), 1.0);`;
 
-const FLUID_STANCE = `
-  vec3 normal = round;`;
-
 const FLUID_LIMB = `
   float slant = 1.0 / max(dot(round, eye), ${real(GRAZE)}) - 1.0;
   vec3 misted = haze * (DUSKED * dim) + hazed;
@@ -1516,7 +1518,7 @@ const FLUID_DAY = `
 #endif
     vec2 sunward = sunwardOf(dot(lofty, suns[lamp]), thin);
     vec3 thrown = shines[lamp] * open;
-    thrown *= grazedOf(vec3(1.0 / skirt), vec3(base), deep, round - eye * steep, eye, suns[lamp], thin).g;
+    thrown *= grazedOf(vec3(brimmed), vec3(base), deep, round - eye * steep, eye, suns[lamp], thin).g;
     shone += thrown * paintOf(sheet) * againOf(sheetHeld, slanted, sunward.x, 1.0);
     hazed += thrown * paintOf(haze) * againOf(hazeHeld, slanted, sunward.x, 1.0);`;
 
@@ -1527,7 +1529,7 @@ const FLUID_AIR = `
   vec3 hazeHeld = deckOf(haze);
   float steep = max(dot(round, eye), 0.0);
   float slanted = levelAlong(steep, thin);
-  float base = 1.0 / (2.0 * skirt * levelAlong(0.0, thin));
+  float base = brimmed / (2.0 * levelAlong(0.0, thin));
   float deep = steep / sqrt(2.0 * thin);
   float loft = thin * log(1.0 + base * slanted / ${real(SEEN_AT)});
   vec3 lofty = normalize(round + eye * (sqrt(steep * steep + loft * (2.0 + loft)) - steep));`;
@@ -1547,6 +1549,7 @@ const SOLID_FALL = `
       * (fall * smoothstep(${real(-TRUE_EDGE)}, ${real(TRUE_EDGE)}, high + spans[lamp]) * straight + skyOf(fog, veil, downward));`;
 
 const SOLID_DAY = `
+    float high = dot(round, suns[lamp]);
 #ifdef MEASURED
     if (there < 0.5) {
       continue;
@@ -1624,12 +1627,11 @@ void main() {
     float veil = texture2D(grit, vec2(across, 0.5)).a * step(0.0, drop) * step(0.0, across) * step(across, 1.0);
     shaded = ${real(RING_SHADE)} * veil;
   }
-${fluid ? FLUID_STANCE : SOLID_STANCE + SOLID_EMBER}
+${fluid ? "" : SOLID_STANCE + SOLID_EMBER}
   vec3 shone = vec3(0.0);
 ${fluid ? FLUID_AIR : SOLID_AIR}
   for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
-    float high = dot(round, suns[lamp]);
     float open = lamp == 0 ? 1.0 - shaded : 1.0;
 ${fluid ? FLUID_DAY : SOLID_DAY}
   }
@@ -1833,7 +1835,7 @@ void main() {
   bool past = rise < 0.0 && own < 1e-4;
   float foremost = past ? max(low - blur, 0.0) : max(low, 0.0);
   float hindmost = past ? max(low + blur, foremost + 1e-2) : foremost;
-  float faint = log(max(max(through.r, max(through.g, through.b)) / ${real(LIMB_FAINT)}, 1.0));
+  float faint = log(max(max(through.r, max(through.g, through.b)) / ${real(FRINGE_FAINT)}, 1.0));
   float farthest = clamp(faint, foremost, hindmost);
   float part = past ? (farthest - foremost) / (hindmost - foremost) : 1.0;
   float path = max(crossed.g, 0.0) / (aloft.g * exp(-max(low, 0.0)));
@@ -1920,12 +1922,12 @@ void main() {
   vec3 ray = normalize(vAt - eye);
   vec3 foot = eye - ray * dot(eye, ray);
   float lofty = (length(foot) * fringe.x - 1.0) / fringe.y;
-  float veil = 1.0 - exp(-fringe.z * exp(-max(lofty, ${real(-FRINGE_SUNK)})));
+  float passed = fringe.z * exp(-max(lofty, ${real(-FRINGE_SUNK)}));
+  float veil = 1.0 - exp(-passed);
   vec3 round = normalize(mat3(modelMatrix) * (normalize(foot) * vec3(1.0, squash, 1.0)));
   float dim = nightOf(round);
   vec3 lit = vec3(0.0);
   float level = levelAlong(0.0, fringe.y);
-  float passed = fringe.z * exp(-max(lofty, ${real(-FRINGE_SUNK)}));
   float here = passed / (2.0 * level);
   float low = length(foot) * fringe.x;
   float high = 1.0 + fringe.y * (lofty + log(1.0 + here * level / ${real(SEEN_AT)}));
@@ -1951,10 +1953,9 @@ ${SENT}
 }
 `;
 
-const BELL = `
+const BELLED = `
 float above(float height) {
-  return 0.3989423 * exp(-0.5 * height * height)
-    / (0.6565 * height + 0.3435 * sqrt(height * height + 5.3954372));
+  return ${real(BELL)} * exp(-0.5 * height * height) / ${tailed("height")};
 }
 
 float between(float low, float lowTail, float high, float highTail) {
@@ -1971,7 +1972,7 @@ float spread(float low, float lowTail, float high, float highTail) {
 `;
 
 export const SLAB = `
-${BELL}
+${BELLED}
 float strip(float before, float beforeLit, float after, float afterLit, float through, float gone) {
   float turn = after - before + through;
   return abs(turn) < 1e-3
@@ -2586,7 +2587,7 @@ void main() {
 export const SHROUD_STEPS = 10;
 
 const SHROUD = `
-${BELL}
+${BELLED}
 uniform sampler2D lanes;
 uniform vec2 span;
 uniform vec3 hull;
@@ -2642,7 +2643,7 @@ const OUTER_SHROUD = [
   ["passing", "passingOuter"],
 ].reduce(
   (chunk, [name, renamed]) => chunk.replace(new RegExp(`\\b${name}\\b`, "g"), renamed),
-  SHROUD.replace(BELL, ""),
+  SHROUD.replace(BELLED, ""),
 );
 
 const BELT_PLACED = `
@@ -2966,21 +2967,19 @@ float wound(vec2 aim, float reach) {
 }
 `;
 
-export const HAZE_VERTEX = `
+const hazeVertex = (at: string) => `
 uniform vec4 lopsided;
 varying vec3 vRay;
 
 void main() {
-#ifdef MEASURED
-  vec3 at = position * vec2(1.0 + lopsided.x, 1.0).xyx;
-#else
-  vec3 at = position;
-#endif
-  vec4 placed = modelViewMatrix * vec4(at, 1.0);
+  vec4 placed = modelViewMatrix * vec4(${at}, 1.0);
   vRay = placed.xyz * mat3(modelViewMatrix);
   gl_Position = projectionMatrix * placed;
 }
 `;
+
+export const HAZE_VERTEX = hazeVertex("position");
+export const DUST_VERTEX = hazeVertex("position * vec2(1.0 + lopsided.x, 1.0).xyx");
 
 export const HAZE_FRAGMENT = `
 uniform sampler2D lanes;
@@ -3128,16 +3127,15 @@ void main() {
   }
   float lean = dot(eye.xz, ray.xz);
   float aside = dot(eye.xz, eye.xz);
-  vec2 brinks = vec2(span.x, hull.x);
   if (level > 1e-6) {
-    float found = lean * lean - level * level * (aside - brinks.y * brinks.y);
+    float found = lean * lean - level * level * (aside - hull.x * hull.x);
     if (found <= 0.0) {
       discard;
     }
     float root = sqrt(found);
     from = max(from, (-lean - root) / (level * level));
     to = min(to, (-lean + root) / (level * level));
-  } else if (aside > brinks.y * brinks.y) {
+  } else if (aside > hull.x * hull.x) {
     discard;
   }
   float part = 1e30;
@@ -3169,7 +3167,7 @@ void main() {
   }
   vec2 entered = eye.xz + from * ray.xz;
   vec2 left = eye.xz + to * ray.xz;
-  if (to <= from || max(dot(entered, entered), dot(left, left)) <= brinks.x * brinks.x) {
+  if (to <= from || max(dot(entered, entered), dot(left, left)) <= span.x * span.x) {
     discard;
   } else {
     float anchor = from;
@@ -3714,9 +3712,8 @@ const COVER_WAYS = 32;
 export const SLITS = 24;
 const SLITS_NEAR = 4;
 const GLARE_NEAR = { pixels: 96, balls: 5, inner: 0.33 };
-const SLIT_WINGS = Array.from({ length: SLITS }, (_, slit) =>
-  Math.sqrt(1 - ((2 * slit + 1) / SLITS - 1) ** 2),
-);
+export const SLIT_LIFTS = Array.from({ length: SLITS }, (_, slit) => (2 * slit + 1) / SLITS - 1);
+export const SLIT_WINGS = SLIT_LIFTS.map((lift) => Math.sqrt(1 - lift ** 2));
 const IRIS_LEAN = 0.2;
 const IRIS_SOFT = 0.05;
 const FAN_WIDTH = IRIS_FAN / Math.sqrt(6);
@@ -3849,7 +3846,7 @@ float slitRound(vec3 from, int index) {
     float seen = slits[index * ${SLITS / 4} + slit / 4][slit % 4];
     if (seen > 0.0) {
       float at = (2.0 * float(slit) + 1.0) / ${real(SLITS)} - 1.0;
-      float wing = sqrt(1.0 - at * at);
+      float wing = SLIT_WINGS[slit / 4][slit % 4];
       float apart = length(vec2(lift - at, max(${real(1 / SLITS)}, grain / star.w)));
       sum += seen * (atan((aside + wing) / apart) - atan((aside - wing) / apart)) / apart;
     }
@@ -3902,7 +3899,6 @@ uniform sampler2D scene;
 uniform sampler2D glow;
 uniform vec2 lens;
 uniform sampler2D ghosts;
-uniform float flared;
 uniform vec3 spikes;
 varying vec2 vAt;
 ${SOUND}
@@ -3965,7 +3961,7 @@ void main() {
       if (scatter.y > 0.0 && far < 1.0) {
         light += (1.0 - far) * glareOf(index, apart, off);
       }
-      if (blaze.z < 0.0 && flared > 0.0) {
+      if (blaze.z < 0.0 && scatter.y > 0.0) {
         vec2 from = plate + blaze.xy / blaze.z;
         float least = 0.5 * disc + 0.5 * grain * grain;
         float rays = 0.0;

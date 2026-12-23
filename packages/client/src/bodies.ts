@@ -84,6 +84,7 @@ import {
   hoopOf,
   type Layer,
   layersOf,
+  levelOf,
   lightOf,
   lumaOf,
   meanOf,
@@ -222,7 +223,6 @@ interface Storm {
 
 const SPECK_SLANT = 2;
 const FRINGE_SLACK = 1.001;
-const FRINGE_SKIRT = 1;
 const RING_SLACK = 0.02;
 const RING_ORDER = 0.2;
 const FLARE_REACH = 3;
@@ -1247,7 +1247,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       airless: { value: airless },
       veil: { value: veil },
       thin: { value: edge?.thin ?? rim.thin },
-      skirt: { value: edge === null ? 0 : FRINGE_SKIRT / edge.depth },
+      brimmed: { value: edge?.depth ?? 0 },
       dip: { value: rim.dip },
       girth: { value: body.radius },
       aloft: { value: new Vector3(...rim.aloft) },
@@ -1365,7 +1365,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
     const parts: Mesh<IcosahedronGeometry | RingGeometry, ShaderMaterial>[] = [globe];
     let aired = 0;
     const thin = edge?.thin ?? rim.thin;
-    const grazed = edge?.depth ?? rim.aloft[1] * Math.sqrt((2 * Math.PI) / thin);
+    const grazed = edge?.depth ?? 2 * rim.aloft[1] * levelOf(thin);
     if (edge !== null) {
       const reach = (1 + edge.top) * FRINGE_SLACK;
       aired = reach;

@@ -28,7 +28,6 @@ import {
   PlaneGeometry,
   Points,
   Quaternion,
-  RedFormat,
   RGBAFormat,
   RGFormat,
   ShaderMaterial,
@@ -433,7 +432,6 @@ export function createHaze(
   const shade = shadeOf(profile, LAMP_HEIGHT * lamp.girth, least > 0 ? 0 : SHADE_LEAST);
   const lanes: number[] = [];
   const tones: number[] = [];
-  const strata: number[] = [];
   let hot = 0;
   let peak = 0;
   let deep = 0;
@@ -445,9 +443,7 @@ export function createHaze(
     lanes.push(profile.fine[column]);
     const burnt = lamp.burn(far, profile.fine[column]);
     tones.push(profile.ice[column], ember, Math.log(Math.max(shade.hull[column], HULL_LEAST)));
-    tones.push(0);
-    strata.push(Math.log(Math.max(seen, 1e-13)), Math.log(profile.tall[column]));
-    strata.push(tones[4 * column + 2], Math.log(Math.max(burnt, BURNT_LEAST)));
+    tones.push(Math.log(Math.max(burnt, BURNT_LEAST)));
     burning = Math.max(burning, burnt);
     const slant = Math.min(1, seen / profile.tall[column]);
     peak = Math.max(peak, slant * (lamp.sent(far) + burnt));
@@ -499,27 +495,39 @@ export function createHaze(
   const blockerPoles = Array.from({ length: BLOCKER_ROOM }, () => new Vector4(0, 1, 0, 0));
   const lopsided = new Vector4(0, 1, 0, 1);
   const shines = blockers.map((_, index) => (index === 0 ? lamp.star.clone() : new Color(0, 0, 0)));
+  const shaded = Array.from(shade.depth, (depth, at) => [
+    depth,
+    profile.fine[Math.round(((at % SHADE_COLUMNS) * (HAZE_COLUMNS - 1)) / (SHADE_COLUMNS - 1))],
+  ]);
+  const shared = {
+    shade: { value: chart(shaded.flat(), SHADE_COLUMNS, SHADE_ROWS, RGFormat) },
+    eye: { value: eye },
+    span: { value: span },
+    hull: { value: hull },
+    screens: { value: screens },
+    screenPoles: { value: screenPoles },
+    wraps: { value: wraps },
+    spirals: { value: spirals },
+    faint,
+    blockers: { value: blockers },
+    blockerPoles: { value: blockerPoles },
+    lopsided: { value: lopsided },
+  };
   const mesh = new Mesh(
     new CylinderGeometry(wide, wide, 2 * shade.top, HAZE_SIDES, 1),
     new ShaderMaterial({
       vertexShader: HAZE_VERTEX,
       fragmentShader: HAZE_FRAGMENT,
       uniforms: {
+        ...shared,
         lanes: { value: tables },
         tones: { value: chart(tones, HAZE_COLUMNS, 1, RGBAFormat) },
-        shade: { value: chart([...shade.depth], SHADE_COLUMNS, SHADE_ROWS, RedFormat) },
-        eye: { value: eye },
-        span: { value: span },
-        hull: { value: hull },
         hot: { value: hot },
         count: {
           value: Math.round(
             HAZE_STEPS[shade.deepest > SKINNED ? 0 : 1] * (sparse ? HAZE_COARSE : 1),
           ),
         },
-        screens: { value: screens },
-        screenPoles: { value: screenPoles },
-        wraps: { value: wraps },
         behind,
         bubbles: { value: bubbles },
         shine: { value: lamp.shine },
@@ -529,11 +537,6 @@ export function createHaze(
         pitch,
         arcs: { value: arcs },
         lifts: { value: lifts },
-        spirals: { value: spirals },
-        faint,
-        blockers: { value: blockers },
-        blockerPoles: { value: blockerPoles },
-        lopsided: { value: lopsided },
       },
       transparent: true,
       premultipliedAlpha: true,
@@ -543,42 +546,25 @@ export function createHaze(
     }),
   );
   mesh.frustumCulled = false;
-  const shaded = (at: number) => [
-    shade.depth[at],
-    profile.fine[Math.round(((at % SHADE_COLUMNS) * (HAZE_COLUMNS - 1)) / (SHADE_COLUMNS - 1))],
-  ];
-  const film = (renderer: WebGLRenderer, exposure: { value: number }) =>
-    createFilm(
+  const film = (renderer: WebGLRenderer, exposure: { value: number }) => {
+    const strata = Array.from(profile.dense, (_, column) => [
+      ...lanes.slice(4 * column, 4 * column + 2),
+      ...tones.slice(4 * column + 2, 4 * column + 4),
+    ]);
+    return createFilm(
       renderer,
       mesh.geometry,
       layOf(profile, shade.steep, shade.deepest > SKINNED),
       { dark: deep, burnt: burning },
       {
-        strata: { value: chart(strata, HAZE_COLUMNS, 1, RGBAFormat) },
-        shade: {
-          value: chart(
-            Array.from(shade.depth, (_, at) => shaded(at)).flat(),
-            SHADE_COLUMNS,
-            SHADE_ROWS,
-            RGFormat,
-          ),
-        },
-        span: { value: span },
-        hull: { value: hull },
-        eye: { value: eye },
-        faint,
-        screens: { value: screens },
-        screenPoles: { value: screenPoles },
-        wraps: { value: wraps },
-        blockers: { value: blockers },
-        blockerPoles: { value: blockerPoles },
+        ...shared,
+        strata: { value: chart(strata.flat(), HAZE_COLUMNS, 1, RGBAFormat) },
         shines: { value: shines },
-        spirals: { value: spirals },
-        lopsided: { value: lopsided },
         burning: { value: lamp.burning },
         exposure,
       },
     );
+  };
   return {
     mesh,
     film,
