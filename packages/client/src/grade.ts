@@ -15,8 +15,8 @@ export const GRADES: Grade[] = [
   { name: "low", share: 0.6, samples: 2, maps: 0.5 },
 ];
 
-const LATE_GAP = 22;
-const COUNTED = { least: 6, most: 12, span: 600 };
+const LATE_GAP = 20.5;
+const COUNTED = { least: 6, most: 24, span: 600 };
 const HITCHES = 2;
 const CALM = { least: 240, most: 3840 };
 const TRIAL = 36;

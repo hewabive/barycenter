@@ -39,6 +39,7 @@ import {
   type CubeTexture,
   Euler,
   Group,
+  Line3,
   LineBasicMaterial,
   LineLoop,
   type Mesh,
@@ -264,6 +265,7 @@ const HAZE_HIDES = 1e-3;
 const BURIED = 0.01;
 const SETTLED = 200;
 const SHIFT_SEEN = 0.1;
+const METER_GAP = 50;
 const SCREEN_LEAST = 0.25;
 const GALAXY_SHOWN = 3;
 const SNAPS = 6;
@@ -942,6 +944,8 @@ export function createSpace(
     asked: false,
     again: false,
     round: 0,
+    read: 0,
+    owed: false,
   };
   const poles = { value: polesOf(createRandom(system.bodies[0].seed)) };
   let heaven: Points[] = [];
@@ -1176,6 +1180,7 @@ export function createSpace(
   };
 
   const beside = new Vector3();
+  const sightline = new Line3();
   const sunAngle = (id: number) => {
     const source = lit[id][0]?.source;
     return source === undefined
@@ -1271,17 +1276,29 @@ export function createSpace(
     });
   };
 
+  const veilsTo = (place: Vector3, ball: number) => {
+    sightline.set(camera.position, place);
+    return spread.drifts.flatMap((haze) => {
+      seat.setFromMatrixPosition(haze.mesh.matrixWorld);
+      const off = sightline.closestPointToPoint(seat, true, beside).distanceTo(seat);
+      if (off > haze.reach + ball) {
+        return [];
+      }
+      const into = haze.mesh.matrixWorld.clone().invert();
+      return [
+        {
+          mesh: haze.mesh,
+          through: (at: Vector3) => haze.passing(seat.copy(at).applyMatrix4(into), haze.eye),
+        },
+      ];
+    });
+  };
   const clearFrom = (place: Vector3): number =>
-    spread.drifts.reduce(
-      (left, haze) => left * haze.passing(haze.mesh.worldToLocal(seat.copy(place)), haze.eye),
-      1,
-    );
+    veilsTo(place, 0).reduce((left, { through }) => left * through(place), 1);
   const veilOver = (place: Vector3, ball: number) => {
-    const [first] = spread.drifts
-      .map((haze) => ({
-        haze,
-        seen: haze.passing(haze.mesh.worldToLocal(seat.copy(place)), haze.eye),
-      }))
+    const veils = veilsTo(place, ball);
+    const [first] = veils
+      .map(({ mesh, through }) => ({ mesh, seen: through(place) }))
       .sort((left, right) => left.seen - right.seen);
     if (first === undefined) {
       return null;
@@ -1289,15 +1306,16 @@ export function createSpace(
     const toward = place.clone().sub(camera.position);
     const gap = Math.max(toward.length(), ball);
     toward.normalize();
-    const axis = new Vector3(0, 1, 0).applyQuaternion(first.haze.mesh.getWorldQuaternion(stance));
+    const axis = new Vector3(0, 1, 0).applyQuaternion(first.mesh.getWorldQuaternion(stance));
     axis.addScaledVector(toward, -axis.dot(toward));
     if (axis.lengthSq() < 1e-6) {
       axis.set(1, 0, 0).addScaledVector(toward, -toward.x);
     }
     axis.normalize();
-    const slits = slitsOf(toward, ball / gap, axis, (ray) =>
-      clearFrom(ray.multiplyScalar(gap).add(camera.position)),
-    );
+    const slits = slitsOf(toward, ball / gap, axis, (ray) => {
+      ray.multiplyScalar(gap).add(camera.position);
+      return veils.reduce((left, { through }) => left * through(ray), 1);
+    });
     return slits === null ? null : { ...slits, axis };
   };
   const expose = () => {
@@ -1909,9 +1927,16 @@ export function createSpace(
         }
       });
   };
+  const measure = (now: number) => {
+    shooting?.meter();
+    shutter.drawn = exposure.value;
+    shutter.read = now;
+    shutter.owed = false;
+  };
   const present = (now: number) => {
+    shutter.owed = !shutter.snap && now - shutter.read < METER_GAP;
     draw(now);
-    if (!auto() || shooting === null) {
+    if (!auto() || shooting === null || shutter.owed) {
       return;
     }
     if (shutter.snap) {
@@ -2011,9 +2036,8 @@ export function createSpace(
       renderer.setRenderTarget(shooting.target);
       renderer.render(scene, camera);
       shooting.develop(camera, gaze.lens);
-      if (auto()) {
-        shooting.meter();
-        shutter.drawn = exposure.value;
+      if (auto() && !shutter.owed) {
+        measure(now);
       }
     } else {
       renderer.render(scene, camera);
@@ -2162,7 +2186,7 @@ export function createSpace(
       }
       const lasting = running || moving;
       if (gaze.measured && lasting) {
-        grader.note(now - presented, coarse.matches ? HANDHELD_LATE : undefined);
+        grader.note(now - presented, coarse.matches && !stale ? HANDHELD_LATE : undefined);
       }
       running = true;
       settled = settled && gaze.measured && !lasting;
@@ -2171,6 +2195,10 @@ export function createSpace(
       present(now);
     } else {
       running = false;
+      if (shutter.owed && auto() && now - shutter.read >= METER_GAP) {
+        measure(now);
+        sight();
+      }
       const rough = gaze.measured ? grader.grade(true) !== graded() : dusty && texel !== FINEST;
       if (!settled && rough && now - presented >= SETTLED) {
         settled = true;
