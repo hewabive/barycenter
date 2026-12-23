@@ -1610,7 +1610,8 @@ const exposed = el("input", {
   step: "0.25",
 });
 const exposedRead = el("span", { class: "clock" });
-const lacking = el("span", { class: "lacking" });
+const lacking = el("div", { class: "lacking", role: "status" });
+stage.append(lacking);
 const look = (next: Gaze) => {
   gaze = next;
   space.see(gaze);
@@ -1662,7 +1663,6 @@ const darkroom = el(
   automatic,
   ...switches.map(({ control }) => control),
   el("label", { title: GRAPHICS_TITLE }, "Graphics", graphics),
-  lacking,
 );
 const noted = () => {
   const { missing } = space;
@@ -1682,6 +1682,7 @@ const gazed = () => {
       : "This graphics card cannot hold the range of light a true picture needs";
   realistic.classList.toggle("active", measured);
   darkroom.hidden = !measured;
+  lacking.hidden = !measured;
   const { stops, held } = gaze;
   exposed.min = String(held === null ? STOPS_LEAST : HELD_LEAST);
   exposed.max = String(held === null ? STOPS_MOST : HELD_MOST);
