@@ -21,6 +21,7 @@ export interface GivenStar {
   tilt?: number | null;
   vigor?: number;
   luck?: number;
+  freed?: number;
   kin?: GivenStar[];
 }
 
@@ -103,16 +104,18 @@ function join(star: Star, companion: Star, orbit: number, stretch: number): void
   star.glow += glow;
 }
 
-export function toldOf({ physics, vigor, luck, slant, tilt, kin }: Star): GivenStar {
+export function toldOf({ physics, vigor, luck, freed, slant, tilt, kin }: Star): GivenStar {
   const { mass, orbit, stretch } = physics;
-  return { mass, orbit, stretch, slant, tilt, vigor, luck, kin: kin.map(toldOf) };
+  const own = { mass, orbit, stretch, slant, tilt, vigor, luck, kin: kin.map(toldOf) };
+  return freed === undefined ? own : { ...own, freed };
 }
 
 export function luckOf(
-  { vigor, luck }: Partial<Pick<GivenStar, "vigor" | "luck">>,
+  { vigor, luck, freed }: Partial<Pick<GivenStar, "vigor" | "luck" | "freed">>,
   drawn: Pick<Star, "vigor" | "luck">,
-): Pick<Star, "vigor" | "luck"> {
-  return { vigor: vigor ?? drawn.vigor, luck: luck ?? drawn.luck };
+): Pick<Star, "vigor" | "luck" | "freed"> {
+  const own = { vigor: vigor ?? drawn.vigor, luck: luck ?? drawn.luck };
+  return freed === undefined ? own : { ...own, freed };
 }
 
 export function joinGiven(star: Star, given: GivenStar[], random: Random): void {

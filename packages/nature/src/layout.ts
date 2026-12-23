@@ -177,9 +177,12 @@ export interface Placed {
   pitch: number;
   lot: Lot;
   done: number;
+  begun?: number;
   seed: number;
   born?: number;
   own?: Plane;
+  tilt?: number;
+  lockSeed?: number;
   moons?: GivenMoon[];
 }
 

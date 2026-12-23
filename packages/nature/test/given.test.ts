@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { cloudOf } from "../src/cloud.ts";
 import { describedOf, type GivenSystem, LAID_FROM, sketchSystem } from "../src/index.ts";
-import { ASTRONOMICAL_UNIT, EARTH_MASS, GIGAYEAR, STAR_LEAST, SUN_MASS } from "../src/physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  DAY,
+  EARTH_MASS,
+  GIGAYEAR,
+  STAR_LEAST,
+  SUN_MASS,
+} from "../src/physics.ts";
+import { madeOf } from "../src/probe.ts";
 import { trim } from "../src/trims.ts";
 import { sketched } from "./systems.ts";
 
@@ -102,6 +111,120 @@ test("a given system holds the stars, planets and moons it was told, and no othe
   const [moon] = heldBy(near.id);
   assert.equal(heldBy(near.id).length, 1);
   assert.equal(moon.physics.mass, trim(0.012 * EARTH_MASS));
+});
+
+test("a planet, its moon and the cloud of their star keep the part of their make they are told, and the rest is drawn", () => {
+  const { cloud } = describedOf(sketched(2, { star: null })) ?? {};
+  assert.ok(cloud !== undefined);
+  const lean = 0.3;
+  const earth = madeOf(EARTH_MASS, { kept: 2e-4, iron: 0.3, vigor: 0.7 });
+  const companion = madeOf(0.012 * EARTH_MASS, { kept: 1e-3, iron: 0.05, vigor: 0.2 });
+  const orbit = 0.0025 * ASTRONOMICAL_UNIT;
+  const moons = [{ mass: 0.012 * EARTH_MASS, orbit, told: companion }];
+  const planet = { orbit: ASTRONOMICAL_UNIT, mass: EARTH_MASS, tilt: lean, told: earth, moons };
+  const layout: GivenSystem = {
+    star: { mass: SUN_MASS, vigor: 0.5, luck: 0.5 },
+    cloud,
+    zones: [{ planets: [planet] }],
+  };
+  const laid = [1, 2].map((seed) => sketchSystem(seed, { star: null, age: AGE, layout }));
+  const drawn = laid.map((system) => {
+    const [star, near, moon] = system.bodies;
+    const [written] = describedOf(system)?.zones[0].planets ?? [];
+    assert.deepEqual(describedOf(system)?.cloud, cloud);
+    assert.equal(star.physics.vigor, 0.5);
+    assert.equal(near.tilt, lean);
+    assert.equal(near.physics.vigor, 0.7);
+    assert.equal(moon.physics.vigor, 0.2);
+    assert.ok(close(near.physics.iron, 0.3) && close(moon.physics.iron, 0.05));
+    return written.lot?.vent;
+  });
+  assert.notEqual(drawn[0], drawn[1]);
+});
+
+test("a planet told that it began whole keeps the water it loses where it grows, and its moon keeps a backward orbit", () => {
+  const mass = 0.107 * EARTH_MASS;
+  const water = 1e-4;
+  const done = 0.01 * GIGAYEAR;
+  const told = madeOf(mass, { kept: water, iron: 0.24, redox: 0.5, vigor: 0.7 });
+  const moons = [{ mass: 1e-4 * mass, orbit: 40 * 3.4e6, tip: 2.7 }];
+  const planet = { orbit: 1.5 * ASTRONOMICAL_UNIT, mass, done, told, moons };
+  const laid = (begun: object) => {
+    const zones = [{ planets: [{ ...planet, ...begun }] }];
+    const layout = { star: { mass: SUN_MASS, vigor: 0.5, luck: 0.5 }, zones };
+    return sketchSystem(1, { star: null, age: AGE, layout }).bodies;
+  };
+  const [, whole, moon] = laid({ begun: done });
+  const [, grown] = laid({});
+  assert.ok(close(whole.physics.ice, water), `${whole.physics.ice}`);
+  assert.ok(grown.physics.ice < 0.95 * water, `${grown.physics.ice}`);
+  const { slant: planeOf, node } = whole;
+  const [at, turned] = [moon.slant, moon.node];
+  const across =
+    Math.cos(at) * Math.cos(planeOf) + Math.sin(at) * Math.sin(planeOf) * Math.cos(turned - node);
+  assert.ok(across < 0, `${across}`);
+});
+
+test("a dry planet lighter than its neighborhood grew alone is never struck, whatever make its seed draws", () => {
+  const mass = 0.107 * EARTH_MASS;
+  const orbit = 1.52 * ASTRONOMICAL_UNIT;
+  const struckOf = (seed: number, more: object) => {
+    const zones = [{ planets: [{ orbit, mass, moons: [], ...more }] }];
+    const layout = { star: { mass: SUN_MASS, vigor: 0.5, luck: 0.5 }, zones };
+    const system = sketchSystem(seed, { star: null, age: 0.02 * GIGAYEAR, layout });
+    return describedOf(system)?.zones[0].planets[0].lot?.struck;
+  };
+  const seeds = Array.from({ length: 12 }, (_, seed) => seed + 1);
+  const told = madeOf(mass, { kept: 1e-4, iron: 0.24, vigor: 0.7 });
+  const drawn = seeds.map((seed) => struckOf(seed, {}));
+  assert.ok(drawn.some((struck) => struck !== undefined));
+  assert.ok(seeds.every((seed) => struckOf(seed, { told }) === undefined));
+});
+
+test("a star told when its disk let it go turns faster the sooner that was, whatever the seed", () => {
+  const youth = 0.06 * GIGAYEAR;
+  const star = { mass: SUN_MASS, vigor: 0.5, luck: 0.5 };
+  const cloud = cloudOf(1);
+  const dayOf = (seed: number, more: object) => {
+    const layout = { star: { ...star, ...more }, cloud, zones: [] };
+    return sketchSystem(seed, { star: null, age: youth, layout }).bodies[0].physics.day;
+  };
+  const [soon, late] = [0.002, 0.008].map((freed) => dayOf(1, { freed: freed * GIGAYEAR }));
+  assert.ok(soon < 0.95 * late, `${soon} ${late}`);
+  assert.equal(dayOf(2, { freed: 0.002 * GIGAYEAR }), soon);
+  assert.notEqual(dayOf(2, {}), dayOf(1, {}));
+});
+
+test("a planet told the seed of its lock draws by that seed, and not by its own", () => {
+  const mass = 0.0553 * EARTH_MASS;
+  const told = madeOf(mass, { kept: 1e-5, iron: 0.7, vigor: 0.7 });
+  const planet = { orbit: 0.387 * ASTRONOMICAL_UNIT, mass, stretch: 0.2056, tilt: 0, moons: [] };
+  const lockOf = (seed: number, lockSeed: number) => {
+    const zones = [{ planets: [{ ...planet, told, lockSeed }] }];
+    const layout = { star: { mass: SUN_MASS, vigor: 0.5, luck: 0.5 }, zones };
+    return sketchSystem(seed, { star: null, age: AGE, layout }).bodies[1].physics.lock;
+  };
+  const locks = Array.from({ length: 8 }, (_, lockSeed) => lockOf(1, lockSeed + 1));
+  assert.ok(new Set(locks).size > 1, `${locks}`);
+  assert.deepEqual([lockOf(2, 1), lockOf(3, 1)], [locks[0], locks[0]]);
+});
+
+test("a system told the age it is laid for moves a moon alike with every seed", () => {
+  const mass = 318 * EARTH_MASS;
+  const make = { gas: 0.94, beyond: true, kept: 0.25, iron: 0.17, vigor: 0.7 };
+  const told = { ...madeOf(mass, make), free: 0.4 * DAY };
+  const own = madeOf(0.015 * EARTH_MASS, { kept: 0, iron: 0.2, vigor: 0.7 });
+  const moons = [{ mass: 0.015 * EARTH_MASS, orbit: 2.2e8, stretch: 0.004, told: own }];
+  const planet = { orbit: 5.2 * ASTRONOMICAL_UNIT, mass, tilt: 0.05, done: 0.004 * GIGAYEAR };
+  const star = { mass: SUN_MASS, vigor: 0.5, luck: 0.5, freed: 0.005 * GIGAYEAR };
+  const reachOf = (seed: number, more: object) => {
+    const zones = [{ planets: [{ ...planet, begun: planet.done, told, moons }] }];
+    const layout = { star, cloud: cloudOf(1), zones, ...more };
+    const { bodies } = sketchSystem(seed, { star: null, age: AGE, layout });
+    return bodies.find(({ parent }) => parent === 1)?.physics.orbit;
+  };
+  assert.equal(reachOf(1, { prime: AGE }), reachOf(5, { prime: AGE }));
+  assert.notEqual(reachOf(1, {}), reachOf(5, {}));
 });
 
 test("what a given system does not tell is drawn by the seed", () => {

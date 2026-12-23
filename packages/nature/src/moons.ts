@@ -285,15 +285,15 @@ export function moonsOf(
     caught: boolean,
     birth: Birth | null,
     by = dice,
-    told?: number,
+    own: Partial<GivenMoon> = {},
   ): Kin => {
     const drawnOut = (caught ? CAUGHT_STRETCH : MOON_STRETCH) * by.turns.next();
-    const stretch = told ?? drawnOut;
-    const tip = caught ? Math.PI * by.turns.next() : null;
+    const stretch = own.stretch ?? drawnOut;
+    const tip = caught ? Math.PI * by.turns.next() : (own.tip ?? null);
     const level = levelWithin(girth);
     const far = orbit > level(natal());
     const laid = siteAt(mass, orbit, stretch);
-    const drawn = lotOf(mass, laid, by.random, false, caught);
+    const drawn = { ...lotOf(mass, laid, by.random, false, caught), ...own.told };
     const lot = bearing === null || birth === null ? drawn : brokenOff(drawn, bearing, birth, laid);
     const site = { ...laid, record: spunAs(laid.record, turningAs(lot.free)) };
     const loose = shaped(lot, { ...site, course: moonCourse });
@@ -363,8 +363,8 @@ export function moonsOf(
   }
   const moons: Kin[] = [];
   if (given !== null) {
-    for (const { mass, orbit, stretch } of [...given].sort((one, two) => one.orbit - two.orbit)) {
-      const moon = kin(mass, orbit, false, null, dice, stretch);
+    for (const each of [...given].sort((one, two) => one.orbit - two.orbit)) {
+      const moon = kin(each.mass, each.orbit, false, null, dice, each);
       settle(moon);
       moons.push(moon);
     }

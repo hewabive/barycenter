@@ -37,6 +37,7 @@ export interface Star {
   glow: number;
   vigor: number;
   luck: number;
+  freed?: number;
 }
 
 const GAS_ALONE = { iron: 0, rock: 0, ice: 0, gas: 1, lost: 0 };

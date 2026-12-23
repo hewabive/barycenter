@@ -122,7 +122,7 @@ function shining(
   };
 }
 
-function heldOf(probe: Probe, water: number): Pick<Lot, "carbon" | "nitrogen" | "uncapped"> {
+function heldOf(probe: Make, water: number): Pick<Lot, "carbon" | "nitrogen" | "uncapped"> {
   const { hoard } = probe;
   if (hoard === undefined) {
     return {
@@ -141,7 +141,6 @@ function sitedOf(probe: Probe) {
   const mass = probe.suns * SUN_MASS;
   const heft = probe.earths * EARTH_MASS;
   const tied = probe.tied ?? false;
-  const beyond = probe.beyond ?? false;
   const gas = probe.gas ?? 0;
   const stretch = probe.stretch ?? STRETCH;
   const lean = probe.lean ?? LEAN;
@@ -203,35 +202,63 @@ function sitedOf(probe: Probe) {
         ? {}
         : { hard: starSent(star.mass, probe.luck) }),
   };
-  return { site, record, heft, tied, beyond, gas, turn };
+  return { site, record, heft, tied, turn };
 }
 
 export function probeGroundOf(probe: Probe): (time: number) => number {
   return groundOf(sitedOf(probe).record);
 }
 
-export function probeOf(probe: Probe): Physics {
-  const { site, heft, tied, beyond, gas, turn } = sitedOf(probe);
-  const drawn = lotOf(heft, site, createRandom(probe.seed ?? LOT_SEED), tied);
-  const delivered = probe.water ?? WATER;
-  const cored = beyond || probe.kept !== undefined ? 0 : coredOf(delivered, heft);
-  const damp = probe.kept ?? delivered - cored;
-  const lot: Lot = {
-    ...drawn,
+export type Make = Pick<
+  Probe,
+  | "water"
+  | "kept"
+  | "carbon"
+  | "nitrogen"
+  | "hoard"
+  | "redox"
+  | "iron"
+  | "vigor"
+  | "decay"
+  | "gas"
+  | "beyond"
+  | "blend"
+  | "vent"
+  | "keeps"
+  | "sulfur"
+  | "origin"
+  | "planted"
+>;
+
+export function madeOf(heft: number, make: Make): Partial<Lot> {
+  const { gas = 0, beyond = false, kept, vigor, decay, vent, keeps, origin, planted } = make;
+  const delivered = make.water ?? WATER;
+  const cored = beyond || kept !== undefined ? 0 : coredOf(delivered, heft);
+  const damp = kept ?? delivered - cored;
+  return {
     gas,
     damp,
-    metal: damp < 1 ? ((probe.iron ?? EARTH_IRON) + cored) / (1 - damp) : 0,
+    metal: damp < 1 ? ((make.iron ?? EARTH_IRON) + cored) / (1 - damp) : 0,
     beyond,
-    sulfur: probe.sulfur ?? SULFUR_EARTH,
-    vigor: probe.vigor ?? drawn.vigor,
-    origin: probe.origin ?? drawn.origin,
-    luck: probe.keeps ?? drawn.luck,
-    vent: probe.vent ?? drawn.vent,
-    blend: probe.blend ?? { "carbon dioxide": 1 },
-    ...heldOf(probe, (1 - gas) * damp * heft),
-    ...(probe.decay === undefined ? {} : { decay: probe.decay }),
-    redox: probe.redox ?? EARTH_REDOX,
-    ...(probe.planted === undefined ? {} : { planted: probe.planted }),
+    sulfur: make.sulfur ?? SULFUR_EARTH,
+    blend: make.blend ?? { "carbon dioxide": 1 },
+    ...heldOf(make, (1 - gas) * damp * heft),
+    redox: make.redox ?? EARTH_REDOX,
+    ...(vigor === undefined ? {} : { vigor }),
+    ...(origin === undefined ? {} : { origin }),
+    ...(keeps === undefined ? {} : { luck: keeps }),
+    ...(vent === undefined ? {} : { vent }),
+    ...(decay === undefined ? {} : { decay }),
+    ...(planted === undefined ? {} : { planted }),
+  };
+}
+
+export function probeOf(probe: Probe): Physics {
+  const { site, heft, tied, turn } = sitedOf(probe);
+  const drawn = lotOf(heft, site, createRandom(probe.seed ?? LOT_SEED), tied);
+  const lot: Lot = {
+    ...drawn,
+    ...madeOf(heft, probe),
     free: turn === null ? null : turn(probe.age),
     ring: [],
     rim: [],

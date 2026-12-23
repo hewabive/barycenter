@@ -2,6 +2,7 @@ import type { Cloud } from "./cloud.ts";
 import type { Drift, Sinker } from "./infall.ts";
 import type { Star } from "./kindling.ts";
 import type { LaidBy } from "./layout.ts";
+import type { Lot } from "./lots.ts";
 import type { Spin } from "./momentum.ts";
 import type { GasDisk, Mate } from "./nebula.ts";
 import type { Phase, Turn } from "./pairs.ts";
@@ -27,6 +28,8 @@ export interface GivenMoon {
   mass: number;
   orbit: number;
   stretch?: number;
+  tip?: number;
+  told?: Partial<Lot>;
 }
 
 export interface Share {

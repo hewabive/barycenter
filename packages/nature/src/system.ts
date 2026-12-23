@@ -517,7 +517,7 @@ function laid(world: number, plan: Plan): Laid {
   const late = HEAVY_SHARE + SWOLLEN_SHARE + SPENT_SHARE;
   const spent = !heavy && !swollen && lot < late;
   const fresh = lot >= late && lot < late + YOUNG_SHARE;
-  const cloud = cloudOf(world);
+  const cloud = given?.cloud ?? cloudOf(world);
   const metals = metalsOf(cloud);
   const [lightest, middling, weighty] = LATE_STARS;
   const ended = (suns: number) => wholeIn(SUN_MASS * suns, metals) <= LATE_AGE * GIGAYEAR;
@@ -539,7 +539,8 @@ function laid(world: number, plan: Plan): Laid {
   const mass = told ?? (heavy || swollen || spent ? SUN_MASS * picked : drawn);
   const main = stagesIn(mass, metals)[0];
   const oldest = Math.min(old * GIGAYEAR, 0.8 * main);
-  const prime = between(random, Math.min(young * GIGAYEAR, 0.5 * oldest), oldest);
+  const drawnPrime = between(random, Math.min(young * GIGAYEAR, 0.5 * oldest), oldest);
+  const prime = given?.prime ?? drawnPrime;
   const lived = fate.next();
   const whole = wholeIn(mass, metals);
   const age =
@@ -1521,7 +1522,8 @@ function laid(world: number, plan: Plan): Laid {
       const grewAt = kind === "module" ? placed.born : undefined;
       const tilted = ownOf(seed, DRAWS.tilt);
       const steep = tilted.next() < 0.1;
-      const tilt = steep ? between(tilted, 0.5, 1.75) : MAX_TILT * tilted.next();
+      const drawnTilt = steep ? between(tilted, 0.5, 1.75) : MAX_TILT * tilted.next();
+      const tilt = placed.tilt ?? drawnTilt;
       const sunk: { by: Sinking | null } = { by: null };
       const still = done + tiedFrom(orbit, star.mass, mass);
       const shares = still > READ_MOST ? null : sharesOf(lot.gas, lot.damp, lot.metal);
@@ -1537,7 +1539,8 @@ function laid(world: number, plan: Plan): Laid {
           return null;
         }
         const year = yearOf(orbit, star.mass + mass);
-        const chance = createRandom(Math.floor(lot.vigor * 0x7fffffff) ^ LOCK_SALT);
+        const lockSeed = placed.lockSeed ?? Math.floor(lot.vigor * 0x7fffffff);
+        const chance = createRandom(lockSeed ^ LOCK_SALT);
         return brakingOf({
           mass: bodied.mass,
           radius: bodied.radius,
@@ -1708,6 +1711,7 @@ function laid(world: number, plan: Plan): Laid {
       };
       const course: Course = {
         done,
+        ...(placed.begun === undefined ? {} : { born: placed.begun }),
         airborne,
         dawn: zone.dawn,
         ...(airborne || lot.mass < FLASH_LEAST * EARTH_MASS ? { steam: 0 } : { melts: true }),
@@ -2851,7 +2855,7 @@ function laid(world: number, plan: Plan): Laid {
       const closing = Math.min(bound, quickOf(before), quickOf(next));
       const end = Math.min(closing, gases[level].end);
       for (const one of within[level]) {
-        freed.set(one, Math.max(end, freed.get(one) ?? 0));
+        freed.set(one, one.freed ?? Math.max(end, freed.get(one) ?? 0));
       }
       if (next !== null) {
         const { orbit, stretch } = next.physics;
@@ -4357,7 +4361,7 @@ function laid(world: number, plan: Plan): Laid {
     steps,
     zones,
     riders,
-    given: { star: starred, zones: laidZones.map(({ told }) => told) },
+    given: { star: starred, cloud, prime, zones: laidZones.map(({ told }) => told) },
   };
 }
 
