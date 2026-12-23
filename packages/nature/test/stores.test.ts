@@ -631,6 +631,34 @@ test("hard light takes the carbon that stands over the edge of a night and no mo
   }
 });
 
+test("a thin gas over a sea full of carbon leaves by its share of the air as that falls, in one step as in many", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const nitrogen = GASES.indexOf("nitrogen");
+  const aloftOf = (total: number) => 0.04 * total;
+  const after = (steps: number) => {
+    let stock = stocked({ nitrogen: 1.3e4, "carbon dioxide": aloftOf(1.4e7) });
+    let total = 1.4e7;
+    for (let step = 0; step < steps; step++) {
+      const fleeing = {
+        aloftOf: (now: number[]) => now,
+        lostAt: () => 6e5 / steps,
+        dragged: stocked({}),
+        recombined: stocked({}),
+        pull: 6,
+      };
+      const shares = fledApart(stock, fleeing, { total, aloftOf });
+      total -= shares[carbon] * stock[carbon];
+      stock = stock.map((amount, index) =>
+        index === carbon ? aloftOf(total) : amount * (1 - shares[index]),
+      );
+    }
+    return stock[nitrogen];
+  };
+  const [once, many] = [after(1), after(64)];
+  assert.ok(many > 0.2 * 1.3e4 && many < 0.5 * 1.3e4, `${many}`);
+  assert.ok(Math.max(once / many, many / once) < 1.2, `${once} ${many}`);
+});
+
 test("carbon drawn down through a step meets the light alike in one step and in two halves", () => {
   const carbon = GASES.indexOf("carbon dioxide");
   const nitrogen = GASES.indexOf("nitrogen");

@@ -354,7 +354,7 @@ test("a Mars whose frozen sea's ice moves reads that leaving on its caps, so its
 });
 
 test("a frozen sea whose ice moves gives up its store only until its ice melts back, so a Mars of 0.3 oceans has one class at detail 1 and 2 and heats within 2 %", {
-  todo: "232 and 198 K: at detail 1 its sea opens at 4.19 billion years, as its climate has two answers there and the rounds stop at the warm one: issue #554",
+  todo: "212 and 198 K: near 4.2 billion years its caps melt into a sea that freezes over, and its climate has more than one answer from then on, so ages 2.5 million years apart end apart: issue #554",
 }, () => {
   const [coarse, fine] = [1, 2].map(wetMarsAt);
   const said = `${classOf(coarse)} ${coarse.heat} K ${coarse.air} Pa, ${classOf(fine)} ${fine.heat} K ${fine.air} Pa`;
@@ -371,7 +371,7 @@ test("a frozen sea whose ice moves gives up its store only until its ice melts b
 });
 
 test("a Mars of 0.3 oceans whose frozen sea leaves for its caps ends under one air at detail 1, 2 and 4, within a factor of 1.2", {
-  todo: "4.12, 0.45 and 0.57 bar: its sea leaves at one read, at 1.57, 1.34 and 1.38 billion years, and what it gives up of its store by then hangs on that read: issue #554, sea.md",
+  todo: "1.15, 0.45 and 1.79 bar: its sea leaves at one read, at 1.34, 1.25 and 1.24 billion years, and what it gives up of its store by then hangs on that read: issue #554, sea.md",
 }, () => {
   const airs = [1, 2, 4].map((detail) => wetMarsAt(detail).air);
   assert.ok(Math.max(...airs) <= 1.2 * Math.min(...airs), `${airs} Pa`);

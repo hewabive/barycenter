@@ -28,6 +28,7 @@ const BARED = {
 };
 const GRAY = new Map([
   ["R1 at detail 1", BARED],
+  ["R1 at detail 2", BARED],
   ["R6 at detail 1", BARED],
 ]);
 

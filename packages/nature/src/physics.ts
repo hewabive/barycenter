@@ -2397,11 +2397,17 @@ export function wantedOf(
   );
 }
 
-function partOf(now: number[], want: number[], carbon: number | null, body: number): number {
-  let part = Math.min(1, (FLED_AIR_PART * body) / sumOf(want));
+function partOf(
+  now: number[],
+  want: number[],
+  carbon: number | null,
+  kept: number,
+  air: number,
+): number {
+  let part = Math.min(1, (FLED_AIR_PART * kept) / sumOf(want));
   for (let index = 0; index < GAS_COUNT; index++) {
     const amount = index === CARBON && carbon !== null ? carbon : now[index];
-    if (want[index] > 0 && amount > FLED_GAS_LEAST * body) {
+    if (want[index] > 0 && amount > FLED_GAS_LEAST * air) {
       part = Math.min(part, (FLED_GAS_PART * amount) / want[index]);
     }
   }
@@ -2491,7 +2497,7 @@ export function fledApart(
     const held = carbon === null ? 0 : Math.max(0, carbon - now[CARBON]);
     const kept = body + held;
     const cutting = fresh ? want.map((amount, index) => (index === CARBON ? 0 : amount)) : want;
-    const small = kept < FLED_TRACE * whole ? 1 : partOf(now, cutting, carbon, kept);
+    const small = kept < FLED_TRACE * whole ? 1 : partOf(now, cutting, carbon, kept, body);
     const even = leftAt === undefined ? small : Math.min(small, steady / rest);
     const part =
       edge > 0 && !under && want[CARBON] > 0

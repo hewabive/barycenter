@@ -5,18 +5,14 @@
         "gaps": {
           "nitrogen": 1.34
         },
-        "cause": "not traced"
+        "cause": "#61: its air of today is the carbon its mantle holds when its first air ends, and that hangs on the steps of its growth and melt"
       },
       "TRAPPIST-1 f 0.005": {
         "gaps": {
-          "kind": "living world to sea world",
-          "air": 1.97,
-          "dioxide": 1.48,
-          "oxygen": 455000,
-          "ice": 16,
-          "methane": 392
+          "nitrogen": 1.27,
+          "methane": 1.99
         },
-        "cause": "#582: escape reads a path of the carbon that begins too high, so its upper air stays cool and the oxygen of lost water stays; from detail 2 on it has no life"
+        "cause": "#590: the step in which its ground freezes gives the melt of the whole step the oxygen of a frozen ground, and nitrogen leaves with what is left aloft"
       },
       "LTT 1445 A b 0.01": {
         "gaps": {
@@ -26,7 +22,7 @@
           "dioxide": 1.26,
           "methane": 1.24
         },
-        "cause": "not traced"
+        "cause": "#61: its air of today is the carbon its mantle holds when its first air ends, and that hangs on the steps of its growth and melt"
       },
       "LTT 1445 A b 0.02": {
         "gaps": {
@@ -37,10 +33,21 @@
           "oxygen": 241000,
           "methane": 2.84
         },
-        "cause": "not traced: its air comes back in one step between 1 and 1.8 billion years, nearly all oxygen, and that oxygen is gone by its age at details 2 and 4"
+        "cause": "#588: the step in which its air comes back takes the water of its melt as if there were no air, and light leaves that oxygen"
       }
     },
-    "solar": {},
+    "solar": {
+      "Mars 0.3 oceans": {
+        "gaps": {
+          "heat": 0.066,
+          "air": 2.56,
+          "dioxide": 2.56,
+          "steam": 4.75,
+          "methane": 25.7
+        },
+        "cause": "#554: near 4.2 billion years its caps melt into a sea that freezes over, and its climate has more than one answer from then on, so ages 2.5 million years apart end apart"
+      }
+    },
     "venus": {},
     "twins": {
       "Vivem": {
@@ -49,12 +56,6 @@
           "dioxide": 11600
         },
         "cause": "#45: its last magma ocean has not frozen by its age at detail 1 and has at 2 and finer, and gives off its carbon dioxide as it freezes"
-      },
-      "Suis": {
-        "gaps": {
-          "nitrogen": 28.8
-        },
-        "cause": "not traced: the step from 42 to 56 million years, in which its young loss ends, takes all its nitrogen at detail 1 and about two thirds of it at 2"
       }
     },
     "made": {
