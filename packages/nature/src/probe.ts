@@ -10,6 +10,7 @@ import {
   DAY,
   EARTH_MASS,
   lifeOf,
+  litReach,
   SUN_MASS,
   starDawn,
   starHeat,
@@ -153,8 +154,9 @@ function sitedOf(probe: Probe) {
   const star = { ...kindled(mass, probe.age, createRandom(probe.seed ?? STAR_SEED)), glow };
   const orbit =
     probe.orbit === undefined
-      ? Math.sqrt(glow / (4 * Math.PI * (probe.light ?? 1) * EARTH_LIGHT))
+      ? Math.sqrt(glow / (4 * Math.PI * (probe.light ?? 1) * EARTH_LIGHT)) / litReach(1, stretch)
       : probe.orbit * ASTRONOMICAL_UNIT;
+  const distance = litReach(orbit, stretch);
   const grown = WHOLE_AGE * probe.earths * Math.sqrt(yearOf(orbit, mass + heft) / YEAR);
   const year = yearOf(orbit, mass);
   const lent = probe.lent ?? 0;
@@ -171,7 +173,7 @@ function sitedOf(probe: Probe) {
     ...(dimmed === undefined ? [] : [dimmed.from, dimmed.to]),
   ];
   const record = recordOf(shine, marks, {
-    distance: () => orbit,
+    distance: () => distance,
     stretch: () => stretch,
     year: () => year,
     month: null,
@@ -184,7 +186,7 @@ function sitedOf(probe: Probe) {
   });
   const site: Site = {
     star,
-    distance: orbit,
+    distance,
     around: star,
     orbit,
     lent,

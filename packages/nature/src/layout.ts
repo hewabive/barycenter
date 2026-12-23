@@ -35,6 +35,7 @@ import {
   frostOf,
   GIGAYEAR,
   holdOf,
+  litReach,
   STAR_LEAST,
   SUN_GLOW,
   SUN_MASS,
@@ -247,7 +248,7 @@ export function siteOf(
 ): Site {
   return {
     star: zone.centre,
-    distance: orbit * Real.pow(1 - Real.pow(stretch, 2), 0.25),
+    distance: litReach(orbit, stretch),
     around: zone.centre,
     orbit,
     lent: zone.lent,

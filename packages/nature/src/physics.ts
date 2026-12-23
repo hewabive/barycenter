@@ -1494,6 +1494,10 @@ export function glowFrom({ radius, heat, radiant }: Physics): number {
   return glowOf(radius, radiant ?? heat);
 }
 
+export function litReach(orbit: number, stretch: number): number {
+  return orbit * Real.pow(1 - Real.pow(stretch, 2), 0.25);
+}
+
 export function lightAt(glow: number, distance: number): number {
   return glow / (4 * Math.PI * Real.pow(distance, 2));
 }
@@ -3145,7 +3149,7 @@ export function swingOf(
   const own = Math.min(1, Real.pow(dark / physics.heat, 4));
   const slack = heatStore(physics, season) / (4 * RADIATION * Real.pow(physics.heat, 3));
   const follow = 1 / Real.hypot(1, (2 * Math.PI * slack) / season);
-  const even = Real.pow(1 - Real.pow(sweep, 2), 0.25);
+  const even = litReach(1, sweep);
   const most = easeUnder(physics.heat * Real.pow(1 - own, 0.25), heldHeat(physics.light / 4), star);
   const at = (reach: number) => {
     const lit = 1 + part * (Real.pow(even / reach, 2) - 1);

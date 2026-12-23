@@ -12,6 +12,7 @@ import {
   GIGAYEAR,
   GRAVITY,
   holeRadius,
+  litReach,
   PULSAR_SLOWING,
   RADIATION,
   STAR_LEAST,
@@ -288,7 +289,7 @@ export function shieldOf(system: Sketch, id: number): Shield {
       [child, above] = [above, system.bodies[above.parent]];
     }
     const { orbit, stretch } = child.physics;
-    return windAt(above.physics, orbit * Real.pow(1 - Real.pow(stretch, 2), 0.25));
+    return windAt(above.physics, litReach(orbit, stretch));
   };
   const host = burning(parent.physics) ? null : shieldOf(system, parent.id);
   const around = host?.field ?? null;

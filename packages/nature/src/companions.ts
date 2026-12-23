@@ -1,5 +1,13 @@
 import { type Star, starOf } from "./kindling.ts";
-import { ASTRONOMICAL_UNIT, BROWN_LEAST, DAY, nestOf, SUN_MASS, yearOf } from "./physics.ts";
+import {
+  ASTRONOMICAL_UNIT,
+  BROWN_LEAST,
+  DAY,
+  litReach,
+  nestOf,
+  SUN_MASS,
+  yearOf,
+} from "./physics.ts";
 import type { Random } from "./random.ts";
 import * as Real from "./real.ts";
 import { smooth } from "./spans.ts";
@@ -82,7 +90,7 @@ function leaning(orbit: number, draw: number, triple: boolean): number {
 }
 
 export function wideOf(physics: Pick<Physics, "orbit" | "stretch">): number {
-  return physics.orbit * Real.pow(1 - Real.pow(physics.stretch, 2), 0.25);
+  return litReach(physics.orbit, physics.stretch);
 }
 
 function join(star: Star, companion: Star, orbit: number, stretch: number): void {

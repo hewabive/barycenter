@@ -13,6 +13,7 @@ import {
   GIGAYEAR,
   gravityOf,
   lightAt,
+  litReach,
   SUN_MASS,
   stocked,
   swingOf,
@@ -36,7 +37,7 @@ const VIGOR = 0.7;
 const SHAPE = { frequency: 1.2, warp: 0.5, ridge: 0.45 };
 
 function earthlike(sun: Physics): Physics {
-  const distance = ASTRONOMICAL_UNIT * Real.pow(1 - Real.pow(STRETCH, 2), 0.25);
+  const distance = litReach(ASTRONOMICAL_UNIT, STRETCH);
   const light = lightAt(sun.glow, distance);
   const year = yearOf(ASTRONOMICAL_UNIT, sun.mass + EARTH_MASS);
   const pull = gravityOf(EARTH_MASS, EARTH_RADIUS);

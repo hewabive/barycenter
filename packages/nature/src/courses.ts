@@ -1,4 +1,4 @@
-import { SKY_LIGHT, seenGlow, starborn } from "./physics.ts";
+import { litReach, SKY_LIGHT, seenGlow, starborn } from "./physics.ts";
 import * as Real from "./real.ts";
 import type { Step } from "./resonance.ts";
 import { poleAt } from "./swings.ts";
@@ -171,8 +171,7 @@ export function poseOf(system: Sketch, id: number, tick: number): Pose {
 
 export function lampsOf(system: Sketch, id: number): Lamp[] {
   const { candles } = treeOf(system);
-  const wide = ({ physics }: Body) =>
-    physics.orbit * Real.pow(1 - Real.pow(physics.stretch, 2), 0.25);
+  const wide = ({ physics }: Body) => litReach(physics.orbit, physics.stretch);
   const chain = (from: number) => {
     const line = [from];
     for (let up = system.bodies[from].parent; up !== null; up = system.bodies[up].parent) {
@@ -327,7 +326,7 @@ export function heatAt(system: Sketch, id: number, tick: number): number {
   if (path.parent === null || oval <= 0 || hottest - coldest <= 0) {
     return heat;
   }
-  const even = Real.pow(1 - Real.pow(oval, 2), 0.25);
+  const even = litReach(1, oval);
   const share = (reach: number) => Math.sqrt(even / reach);
   const { shift } = poseOf(system, path.id, tick);
   const now = share(1 - oval * Real.cos(anomalyOf(path, tick, shift)));

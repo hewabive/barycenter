@@ -152,6 +152,7 @@ import {
   laplaceOf,
   lifeOf,
   lightAt,
+  litReach,
   nestOf,
   READ_MOST,
   STAR_LEAST,
@@ -1424,7 +1425,7 @@ function laid(world: number, plan: Plan): Laid {
         own.at(time).orbit * (zone.centre.mass / zone.shine(time).mass);
       const year = (time: number) => yearOf(wide(time), zone.shine(time).mass);
       const record = changedAt(riding, mark.time, "freed", {
-        distance: (time) => wide(time) * Real.pow(1 - Real.pow(own.at(time).stretch, 2), 0.25),
+        distance: (time) => litReach(wide(time), own.at(time).stretch),
         stretch: (time) => own.at(time).stretch,
         year,
         month: year,
@@ -1445,7 +1446,7 @@ function laid(world: number, plan: Plan): Laid {
           draft.gone = true;
           return;
         }
-        const spread = Real.pow(1 - Real.pow(drift.stretch, 2), 0.25);
+        const spread = litReach(1, drift.stretch);
         const { peak, young } = ground;
         const past = {
           star: zone.centre,
@@ -1607,7 +1608,7 @@ function laid(world: number, plan: Plan): Laid {
           {
             ...site,
             star: { ...star, glow: zone.shine(time).glow, age: time },
-            distance: wideAt(time, drift.orbit) * Real.pow(1 - Real.pow(drift.stretch, 2), 0.25),
+            distance: litReach(wideAt(time, drift.orbit), drift.stretch),
             lent: zone.beacons.reduce(
               (sum, { glow, far }) => sum + lightAt(glow(time), far(time)),
               0,
@@ -1648,7 +1649,7 @@ function laid(world: number, plan: Plan): Laid {
         const free = recordOf(zone.shine, zone.marks, {
           distance: (time) => {
             const then = driftAt(time);
-            return wideAt(time, then.orbit) * Real.pow(1 - Real.pow(then.stretch, 2), 0.25);
+            return litReach(wideAt(time, then.orbit), then.stretch);
           },
           stretch: (time) => driftAt(time).stretch,
           year,
@@ -1695,7 +1696,7 @@ function laid(world: number, plan: Plan): Laid {
           ...site,
           orbit: drift.orbit,
           stretch: drift.stretch,
-          distance: drift.orbit * Real.pow(1 - Real.pow(drift.stretch, 2), 0.25),
+          distance: litReach(drift.orbit, drift.stretch),
           ...(tied ? { pulls: kneadsAt(prime) } : {}),
         };
       };
@@ -1778,7 +1779,7 @@ function laid(world: number, plan: Plan): Laid {
         return framed(lot, {
           ...site,
           star: { ...star, glow: zone.shine(time).glow, age: time },
-          distance: wideAt(time, drift.orbit) * Real.pow(1 - Real.pow(drift.stretch, 2), 0.25),
+          distance: litReach(wideAt(time, drift.orbit), drift.stretch),
           lent: zone.beacons.reduce(
             (sum, { glow, far }) => sum + lightAt(glow(time), far(time)),
             0,
@@ -1993,7 +1994,7 @@ function laid(world: number, plan: Plan): Laid {
           }
           inner.draft.gone = true;
         }
-        const spread = Real.pow(1 - Real.pow(round, 2), 0.25);
+        const spread = litReach(1, round);
         const reached = now * spread * ground.widened;
         const same =
           ground.widened === 1 && ground.centre.glow === star.glow && ground.lent === zone.lent;
@@ -2084,12 +2085,12 @@ function laid(world: number, plan: Plan): Laid {
           draft.setting = { ...setting, record: swung };
           return;
         }
-        const near = mine.now * Real.pow(1 - Real.pow(most, 2), 0.25);
+        const near = litReach(mine.now, most);
         const { past } = here;
         here = {
           ...here,
           stretch: now,
-          distance: here.orbit * Real.pow(1 - Real.pow(now, 2), 0.25),
+          distance: litReach(here.orbit, now),
           record: swung,
           past: {
             star,

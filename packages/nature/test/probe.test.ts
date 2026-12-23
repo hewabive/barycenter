@@ -74,6 +74,22 @@ test("a body of Jupiter's mass with 0.96 of gas is as wide as Jupiter", () => {
   assert.ok(Math.abs(body.radius / JUPITER_MEAN_RADIUS - 1) < 0.03, `${body.radius}`);
 });
 
+test("a body told its orbit gets the mean light over it, and one told its light keeps that as the mean and orbits by it", () => {
+  const steps = Array.from({ length: 720 }, (_, step) => (Math.PI * step) / 360);
+  const round = probeOf({ ...EARTH, orbit: 1, stretch: 0 });
+  for (const stretch of [0.0934, 0.2056, 0.6]) {
+    const mean =
+      steps.reduce((sum, anomaly) => sum + 1 / (1 - stretch * Math.cos(anomaly)), 0) / steps.length;
+    const oval = probeOf({ ...EARTH, orbit: 1, stretch });
+    assert.equal(oval.orbit, round.orbit);
+    assert.ok(Math.abs(oval.light / round.light / mean - 1) < 1e-9, `${oval.light} ${mean}`);
+    const lit = probeOf({ ...EARTH, stretch });
+    const even = probeOf({ ...EARTH, stretch: 0 });
+    assert.ok(Math.abs(lit.light / even.light - 1) < 1e-9, `${lit.light} ${even.light}`);
+    assert.ok(Math.abs((lit.orbit / even.orbit) ** 2 / mean - 1) < 1e-9, `${lit.orbit}`);
+  }
+});
+
 test("the oval, the lean and a day through time reach the climate", () => {
   const plain = probeOf(EARTH);
   assert.notEqual(probeOf({ ...EARTH, stretch: 0.2 }).heat, plain.heat);
