@@ -53,6 +53,8 @@ export interface Camera {
   dispose(): void;
 }
 
+export const slopeOf = (camera: PerspectiveCamera) => Math.tan((camera.fov * Math.PI) / 360);
+
 export function createCamera(renderer: WebGLRenderer, field: number): Camera {
   const flat = { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter };
   const target = new WebGLRenderTarget(1, 1, {
@@ -84,7 +86,6 @@ export function createCamera(renderer: WebGLRenderer, field: number): Camera {
     scatter: { value: new Vector2() },
     grain: { value: 1e-3 },
     ghosts: { value: null },
-    flared: { value: 0 },
     spikes: { value: new Vector3() },
     blazes: { value: blazes },
     blazeTints: { value: lights },
@@ -180,10 +181,9 @@ export function createCamera(renderer: WebGLRenderer, field: number): Camera {
     },
     develop(camera, lensed) {
       const clears = renderer.autoClear;
-      const slope = Math.tan((camera.fov * Math.PI) / 360);
+      const slope = slopeOf(camera);
       develop.uniforms.lens.value.set(slope * camera.aspect, slope);
       develop.uniforms.grain.value = (2 * slope) / target.height;
-      develop.uniforms.flared.value = 0;
       develop.uniforms.scatter.value.set(
         lensed ? 2 * Math.PI * Math.LN2 * PER_TURN : 0,
         lensed ? PER_TURN : 0,
@@ -211,7 +211,6 @@ export function createCamera(renderer: WebGLRenderer, field: number): Camera {
             haunt.uniforms.tint.value = lights[at];
             renderer.setRenderTarget(flare);
             renderer.render(attic, eye);
-            develop.uniforms.flared.value = 1;
           }
         });
         renderer.autoClear = clears;

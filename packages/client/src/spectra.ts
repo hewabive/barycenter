@@ -89,66 +89,65 @@ const perKilogram = (width: number) => width * WIDTH_UNIT * (MOLE / GAS_WEIGHT);
 const METHANE_KEPT = METHANE.map(perKilogram);
 const WATER_KEPT = WATER.map(perKilogram);
 
+export const BOLTZMANN = 1.380649e-23;
+const ERG = 1e7;
+const LIGHT = 2.99792458e10;
+const PER_KELVIN = 1.438777;
+const LINE_AREA = 8.8528e-13;
+const WING_FALL = 0.4;
+const SAMPLES = 8;
+const PLACES = COLORS.flatMap((color) =>
+  Array.from({ length: SAMPLES }, (_, at) => 1e7 / (color + STEP * ((at + 0.5) / SAMPLES - 0.5))),
+);
+
+function lineAt(wave: number, strength: number) {
+  const offs = Float64Array.from(PLACES, (place) => Math.abs(place - 1e7 / wave));
+  return { area: LINE_AREA * strength, offs, falls: offs.map((off) => off ** -1.5) };
+}
+
 interface Metal {
   weight: number;
   pull: number;
   turn: number;
-  lines: [wave: number, strength: number][];
+  lines: ReturnType<typeof lineAt>[];
 }
 const SODIUM: Metal = {
   weight: 22.99,
   pull: 2.05e-32,
   turn: 30,
-  lines: [
-    [588.995, 0.641],
-    [589.592, 0.32],
-  ],
+  lines: [lineAt(588.995, 0.641), lineAt(589.592, 0.32)],
 };
 const POTASSIUM: Metal = {
   weight: 39.098,
   pull: 1.16e-31,
   turn: 20,
   lines: [
-    [404.414, 5.67e-3],
-    [404.721, 2.63e-3],
-    [766.49, 0.6661],
-    [769.896, 0.332],
+    lineAt(404.414, 5.67e-3),
+    lineAt(404.721, 2.63e-3),
+    lineAt(766.49, 0.6661),
+    lineAt(769.896, 0.332),
   ],
 };
-const LINE_AREA = 8.8528e-13;
-const LIGHT = 2.99792458e10;
-const BOLTZMANN = 1.380649e-16;
-const DALTON = 1.66054e-24;
-const PER_KELVIN = 1.438777;
-const WING_FALL = 0.4;
-const SAMPLES = 8;
 
 function wingsOf({ weight, pull, turn, lines }: Metal, heat: number, pressure: number): number[] {
-  const speed = Math.sqrt(
-    (8 * BOLTZMANN * heat * (1 / weight + 1 / (1e3 * GAS_WEIGHT))) / (Math.PI * DALTON),
-  );
+  const stir = ERG * BOLTZMANN * heat;
+  const speed = Math.sqrt((8 * stir * MOLE * (1 / weight + 1 / (1e3 * GAS_WEIGHT))) / Math.PI);
   const reach = ((3 * Math.PI ** 2 * pull) / (4 * speed)) ** 0.2;
-  const met = ((10 * pressure) / (BOLTZMANN * heat)) * speed * Math.PI * reach ** 2;
+  const met = ((10 * pressure) / stir) * speed * Math.PI * reach ** 2;
   const wide = met / (2 * Math.PI * LIGHT);
   const bend = turn * (heat / 500) ** 0.6;
   const core = (off: number) => wide / (Math.PI * (off ** 2 + wide ** 2));
-  const shape = (off: number) =>
-    off < bend
-      ? core(off)
-      : core(bend) *
-        (bend / off) ** 1.5 *
-        Math.exp((-WING_FALL * PER_KELVIN * (off - bend)) / heat);
-  return COLORS.map((color) => {
+  const rate = (WING_FALL * PER_KELVIN) / heat;
+  const past = core(bend) * bend ** 1.5 * Math.exp(rate * bend);
+  return COLORS.map((_, color) => {
     let logs = 0;
-    for (let at = 0; at < SAMPLES; at++) {
-      const place = 1e7 / (color + STEP * ((at + 0.5) / SAMPLES - 0.5));
-      logs += Math.log(
-        lines.reduce(
-          (sum, [wave, strength]) =>
-            sum + LINE_AREA * strength * shape(Math.abs(place - 1e7 / wave)),
-          0,
-        ),
-      );
+    for (let at = SAMPLES * color; at < SAMPLES * (color + 1); at++) {
+      let sum = 0;
+      for (const { area, offs, falls } of lines) {
+        const off = offs[at];
+        sum += area * (off < bend ? core(off) : past * falls[at] * Math.exp(-rate * off));
+      }
+      logs += Math.log(sum);
     }
     return Math.exp(logs / SAMPLES) * 1e-4 * (MOLE / GAS_WEIGHT);
   });

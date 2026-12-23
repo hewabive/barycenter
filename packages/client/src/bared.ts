@@ -1,7 +1,7 @@
 import { type Color, MathUtils, Vector3 } from "three";
 import type { Lent } from "./bodies.ts";
 import { lumaOf } from "./looks.ts";
-import { SLITS } from "./shaders.ts";
+import { SLIT_LIFTS, SLIT_WINGS } from "./shaders.ts";
 
 export interface Screen extends Round {
   look: { flat: number };
@@ -70,9 +70,8 @@ export function slitsOf(
   passing: (ray: Vector3) => number,
 ): Slits | null {
   const across = new Vector3().crossVectors(toward, axis);
-  const rows = Array.from({ length: SLITS }, (_, at) => {
-    const lift = (2 * at + 1) / SLITS - 1;
-    const half = Math.sqrt(1 - lift ** 2);
+  const rows = SLIT_LIFTS.map((lift, at) => {
+    const half = SLIT_WINGS[at];
     const seen = SLIT_RAYS.reduce(
       (sum, aside) =>
         sum +

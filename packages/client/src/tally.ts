@@ -14,7 +14,17 @@ import {
   type WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
-import { LAW, METER_CODES, METER_GRID, METER_SPAN } from "./meter.ts";
+import {
+  FACE_ROOM,
+  FAINTEST,
+  GLARE_SHARES,
+  LIT_LEAST,
+  LIT_ROOM,
+  METER_CODES,
+  METER_GRID,
+  METER_SPAN,
+  WHITE_LIGHT,
+} from "./meter.ts";
 import { createPress, passOf } from "./press.ts";
 import { real } from "./shaders.ts";
 
@@ -23,7 +33,6 @@ const PER_BIN = (METER_CODES + 1) / BINS;
 const STOPS_A_BIN = ((METER_SPAN[1] - METER_SPAN[0]) * PER_BIN) / METER_CODES;
 const TOLD_BITS = 14;
 const TOLD_MOST = 2 ** TOLD_BITS - 1;
-const TOLD_SPAN = [-32, 32];
 const ANSWER_PACE = 4;
 const SHEAVES = 4;
 const SPOTS = METER_GRID[0] * METER_GRID[1];
@@ -71,7 +80,7 @@ float stopOf(int bin, vec2 found) {
 }
 
 float grown(float room, float few, float enough) {
-  return clamp(log(max(room, 1e-30) / few) / log(enough / few), 0.0, 1.0);
+  return clamp(log(max(room, ${real(FAINTEST)}) / few) / log(enough / few), 0.0, 1.0);
 }
 
 void main() {
@@ -85,9 +94,9 @@ void main() {
     blazed += face.x * exp2(stopOf(bin, face));
     faced += face.x;
   }
-  float none = ${real(Math.log2(LAW.faintest))} + opened;
+  float none = ${real(Math.log2(FAINTEST))} + opened;
   vec4 stops = vec4(none);
-  vec4 pasts = vec4(vec2(${LAW.glareShares.map((share) => real(share * SPOTS)).join(", ")}), ${real(LAW.whiteLight)} * vec2(sent, blazed));
+  vec4 pasts = vec4(vec2(${GLARE_SHARES.map((share) => real(share * SPOTS)).join(", ")}), ${real(WHITE_LIGHT)} * vec2(sent, blazed));
   vec4 sums = vec4(0.0);
   for (int bin = ${BINS - 1}; bin > 0; bin--) {
     vec2 glare = countAt(bin, 0);
@@ -101,13 +110,13 @@ void main() {
   float room = 0.0;
   for (int bin = 1; bin < ${BINS}; bin++) {
     vec2 lit = countAt(bin, 1);
-    float over = stopOf(bin, lit) - stops.z - ${real(Math.log2(LAW.litLeast))};
+    float over = stopOf(bin, lit) - stops.z - ${real(Math.log2(LIT_LEAST))};
     room += lit.x * clamp(over / ${real(STOPS_A_BIN)} + 0.5, 0.0, 1.0);
   }
-  float allowed = mix(-stops.x, -stops.y, grown(room / ${real(SPOTS)}, ${LAW.litRoom.map(real).join(", ")}));
+  float allowed = mix(-stops.x, -stops.y, grown(room / ${real(SPOTS)}, ${LIT_ROOM.map(real).join(", ")}));
   float open = min(most, min(-stops.z, allowed));
-  float aim = mix(open, min(open, -stops.w), grown(faced / ${real(SPOTS)}, ${LAW.faceRoom.map(real).join(", ")}));
-  float share = clamp((aim - ${real(TOLD_SPAN[0])}) / ${real(TOLD_SPAN[1] - TOLD_SPAN[0])}, 0.0, 1.0);
+  float aim = mix(open, min(open, -stops.w), grown(faced / ${real(SPOTS)}, ${FACE_ROOM.map(real).join(", ")}));
+  float share = clamp((aim - ${real(METER_SPAN[0])}) / ${real(METER_SPAN[1] - METER_SPAN[0])}, 0.0, 1.0);
   float code = floor(0.5 + ${real(TOLD_MOST)} * share);
   float high = floor(code / 256.0);
   gl_FragColor = vec4(high / 255.0, (code - 256.0 * high) / 255.0, 0.0, 1.0);
@@ -214,7 +223,7 @@ export function createTally(renderer: WebGLRenderer, spots: Texture): Tally | nu
         (sum, one, bit) => sum + (gl.getQueryParameter(one, gl.QUERY_RESULT) ? 2 ** bit : 0),
         0,
       );
-      const [least, last] = TOLD_SPAN;
+      const [least, last] = METER_SPAN;
       return exposure * 2 ** (least + ((last - least) * code) / TOLD_MOST);
     },
     dispose() {

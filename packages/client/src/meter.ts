@@ -1,31 +1,26 @@
-const GLARE_SHARES = [0.001, 0.02];
-const LIT_ROOM = [0.0003, 0.003];
-const FACE_ROOM = [0.008, 0.12];
-const WHITE_LIGHT = 0.1;
-const LIT_LEAST = 0.1;
+export const GLARE_SHARES = [0.001, 0.02];
+export const LIT_ROOM = [0.0003, 0.003];
+export const FACE_ROOM = [0.008, 0.12];
+export const WHITE_LIGHT = 0.1;
+export const LIT_LEAST = 0.1;
 const SHUT_TIME = 0.2;
 const OPEN_TIME = 0.6;
 const TURNED = Math.log(20);
 const STIRRED = 0.03;
 const STILL = 0.003;
-const FAINTEST = 1e-30;
-
-export const LAW = {
-  glareShares: GLARE_SHARES,
-  litRoom: LIT_ROOM,
-  faceRoom: FACE_ROOM,
-  whiteLight: WHITE_LIGHT,
-  litLeast: LIT_LEAST,
-  faintest: FAINTEST,
-};
+export const FAINTEST = 1e-30;
 
 export const METER_GRID = [256, 160];
 export const METER_SPAN = [-32, 32];
 export const METER_CODES = 65535;
 
-const LIGHTS = Float64Array.from({ length: METER_CODES + 1 }, (_, code) =>
-  code === 0 ? 0 : 2 ** (METER_SPAN[0] + ((METER_SPAN[1] - METER_SPAN[0]) * code) / METER_CODES),
-);
+let known: Float64Array | null = null;
+function lightsOf(): Float64Array {
+  known ??= Float64Array.from({ length: METER_CODES + 1 }, (_, code) =>
+    code === 0 ? 0 : 2 ** (METER_SPAN[0] + ((METER_SPAN[1] - METER_SPAN[0]) * code) / METER_CODES),
+  );
+  return known;
+}
 
 export interface Reading {
   whites: number[];
@@ -45,10 +40,11 @@ function passedBy(counts: Uint32Array, most: number, weights: Float64Array | nul
     }
     code--;
   }
-  return LIGHTS[code];
+  return lightsOf()[code];
 }
 
 export function readingOf(taken: Uint8Array, exposure: number): Reading {
+  const lights = lightsOf();
   const spots = taken.length / 4;
   const [glare, lit, face] = Array.from({ length: 3 }, () => new Uint32Array(METER_CODES + 1));
   let sent = 0;
@@ -59,24 +55,24 @@ export function readingOf(taken: Uint8Array, exposure: number): Reading {
     const code = 256 * taken[at + 2] + taken[at + 3];
     if (code === METER_CODES) {
       face[whole]++;
-      blazed += LIGHTS[whole];
+      blazed += lights[whole];
       faced++;
     } else {
       glare[whole]++;
       lit[code]++;
-      sent += LIGHTS[code];
+      sent += lights[code];
     }
   }
-  const white = passedBy(lit, WHITE_LIGHT * sent, LIGHTS);
+  const white = passedBy(lit, WHITE_LIGHT * sent, lights);
   let room = 0;
-  for (let code = METER_CODES; code > 0 && LIGHTS[code] >= LIT_LEAST * white; code--) {
+  for (let code = METER_CODES; code > 0 && lights[code] >= LIT_LEAST * white; code--) {
     room += lit[code];
   }
   return {
     whites: GLARE_SHARES.map((share) => passedBy(glare, share * spots, null) / exposure),
     lit: white / exposure,
     room: room / spots,
-    face: passedBy(face, WHITE_LIGHT * blazed, LIGHTS) / exposure,
+    face: passedBy(face, WHITE_LIGHT * blazed, lights) / exposure,
     faced: faced / spots,
   };
 }
