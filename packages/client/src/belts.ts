@@ -142,7 +142,6 @@ export interface Haze {
   shines: Color[];
   peak: number;
   deep: number;
-  measure(measured: boolean): void;
   passed(at: Vector3): number;
   passing(from: Vector3, eye: Vector3): number;
   turn(tick: number, pitch: number): void;
@@ -427,21 +426,14 @@ export function createHaze(
   sparse: boolean,
   least = HAZE_LEAST,
 ): Haze | null {
-  const castOf = (measured: boolean) => {
-    const profile = profileOf(layers, ridges, measured);
-    const shade = shadeOf(profile, LAMP_HEIGHT * lamp.girth, least > 0 ? 0 : SHADE_LEAST);
-    return { profile, shade };
-  };
-  const shown = castOf(least === 0);
-  let measured = least === 0 ? shown : null;
-  let cast = shown;
-  const { profile, shade } = shown;
+  const profile = profileOf(layers, ridges);
   if (profile.dense.every((seen) => seen < least)) {
     return null;
   }
+  const shade = shadeOf(profile, LAMP_HEIGHT * lamp.girth, least > 0 ? 0 : SHADE_LEAST);
   const lanes: number[] = [];
   const tones: number[] = [];
-  const burns: number[] = [];
+  const strata: number[] = [];
   let hot = 0;
   let peak = 0;
   let deep = 0;
@@ -454,7 +446,8 @@ export function createHaze(
     const burnt = lamp.burn(far, profile.fine[column]);
     tones.push(profile.ice[column], ember, Math.log(Math.max(shade.hull[column], HULL_LEAST)));
     tones.push(0);
-    burns.push(Math.log(Math.max(burnt, BURNT_LEAST)));
+    strata.push(Math.log(Math.max(seen, 1e-13)), Math.log(profile.tall[column]));
+    strata.push(tones[4 * column + 2], Math.log(Math.max(burnt, BURNT_LEAST)));
     burning = Math.max(burning, burnt);
     const slant = Math.min(1, seen / profile.tall[column]);
     peak = Math.max(peak, slant * (lamp.sent(far) + burnt));
@@ -550,28 +543,16 @@ export function createHaze(
     }),
   );
   mesh.frustumCulled = false;
-  const film = (renderer: WebGLRenderer, exposure: { value: number }) => {
-    measured ??= castOf(true);
-    const { profile, shade } = measured;
-    const strata = burns.flatMap((burnt, column) => [
-      Math.log(Math.max(profile.dense[column], 1e-13)),
-      Math.log(profile.tall[column]),
-      Math.log(Math.max(shade.hull[column], HULL_LEAST)),
-      burnt,
-    ]);
-    const shaded = (at: number) => [
-      shade.depth[at],
-      profile.fine[Math.round(((at % SHADE_COLUMNS) * (HAZE_COLUMNS - 1)) / (SHADE_COLUMNS - 1))],
-    ];
-    const dark = profile.dense.reduce(
-      (most, seen, column) => Math.max(most, Math.min(1, seen / profile.tall[column])),
-      0,
-    );
-    return createFilm(
+  const shaded = (at: number) => [
+    shade.depth[at],
+    profile.fine[Math.round(((at % SHADE_COLUMNS) * (HAZE_COLUMNS - 1)) / (SHADE_COLUMNS - 1))],
+  ];
+  const film = (renderer: WebGLRenderer, exposure: { value: number }) =>
+    createFilm(
       renderer,
-      new CylinderGeometry(wide, wide, 2 * shade.top, HAZE_SIDES, 1),
+      mesh.geometry,
       layOf(profile, shade.steep, shade.deepest > SKINNED),
-      { dark, burnt: burning },
+      { dark: deep, burnt: burning },
       {
         strata: { value: chart(strata, HAZE_COLUMNS, 1, RGBAFormat) },
         shade: {
@@ -583,7 +564,7 @@ export function createHaze(
           ),
         },
         span: { value: span },
-        hull: { value: new Vector3(profile.outer, shade.top, shade.steep) },
+        hull: { value: hull },
         eye: { value: eye },
         faint,
         screens: { value: screens },
@@ -598,7 +579,6 @@ export function createHaze(
         exposure,
       },
     );
-  };
   return {
     mesh,
     film,
@@ -618,12 +598,8 @@ export function createHaze(
     shines,
     peak,
     deep,
-    measure(by) {
-      measured ??= by ? castOf(true) : null;
-      cast = by && measured !== null ? measured : shown;
-    },
-    passed: (at) => Math.exp(-shadowAt(cast.profile, cast.shade, Math.hypot(at.x, at.z), at.y)),
-    passing: (from, at) => passingOf(cast.profile, cast.shade.top, from, at),
+    passed: (at) => Math.exp(-shadowAt(profile, shade, Math.hypot(at.x, at.z), at.y)),
+    passing: (from, at) => passingOf(profile, shade.top, from, at),
     turn(tick, texel) {
       years.forEach((year, column) => {
         const gone = tick / year;

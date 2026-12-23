@@ -129,7 +129,7 @@ test("dust in the lanes of light planets stands no higher than beside them", () 
     layer(13.3, 17, { depth: 300, height: 0.01179, flare: 0.25, fade: 11 }, 0.9999),
     layer(17.4, 22, { depth: 90, height: 0.01259, flare: 0.25, fade: 11 }),
   ];
-  const { tall, inner, outer } = profileOf(layers, [], true);
+  const { tall, inner, outer } = profileOf(layers);
   const pace = Math.log(outer / inner) / (HAZE_COLUMNS - 1);
   const [from, to] = [11, 20].map((reach) => Math.round(Math.log(reach / inner) / pace));
   for (let column = from; column < to; column++) {
