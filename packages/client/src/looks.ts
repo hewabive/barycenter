@@ -812,7 +812,7 @@ export function meanOf({ zones, belts }: Giant): Color {
 }
 
 export function reckonedOf(giant: Giant, physics: Physics): Giant {
-  const kept = giantShares(physics).warm;
+  const kept = giantShares(physics).bare;
   if (kept >= 1) {
     return giant;
   }

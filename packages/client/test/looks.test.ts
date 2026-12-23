@@ -519,7 +519,9 @@ test("a cold giant takes in the realistic view the color its gas and clouds send
   assert.ok(told.marked > 0 && told.marked <= 1);
   const [low, , high] = meanOf(told).toArray();
   assert.ok(Math.abs(low / high - 1) < 0.2, `${low / high}`);
-  assert.deepEqual(dress("Jupiter", { heat: 500 }).told, drawn);
+  const [ember, , violet] = meanOf(dress("Jupiter", { heat: 1000 }).told).toArray();
+  assert.ok(ember < 0.05 && violet > 3 * ember && violet < 0.4, `${ember} ${violet}`);
+  assert.deepEqual(dress("Jupiter", { heat: 2600 }).told, drawn);
 });
 
 test("ground sends light as soil where there is no air to speak of", () => {

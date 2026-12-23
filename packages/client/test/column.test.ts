@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { Gas, Physics } from "@barycenter/nature";
 import { vaporOver } from "../src/clouds.ts";
 import { columnOf, type Given, sentOf } from "../src/column.ts";
-import { onScreen } from "../src/spectra.ts";
+import { onScreen, shone } from "../src/spectra.ts";
 
 const BAR = 1e5;
 const JUPITER = { mass: 1.898e27, radius: 6.99e7 };
@@ -70,6 +70,65 @@ test("vapor too heavy to rise makes no deck but whitens where a storm lifts it",
   assert.deepEqual(sentOf(heavy, 1), sentOf(heavy, 0));
   const [red] = onScreen(sentOf(heavy, 1, 0.5));
   assert.ok(red > 0.9 && red > 2 * onScreen(sentOf(heavy, 1))[0], `${red}`);
+});
+
+const over = (sent: number[], from: number, to: number) => {
+  const seen = sent.filter((_, at) => 380 + 5 * at >= from && 380 + 5 * at < to);
+  return seen.reduce((sum, share) => sum + share, 0) / seen.length;
+};
+
+const sunny = (rich: number) => ({
+  methane: 5e-4 * rich,
+  ammonia: 1.4e-4 * rich,
+  water: 1e-3 * rich,
+});
+
+test("a hot giant is deep blue, as the one that was measured", () => {
+  const hot = bodyOf(1200, { mass: 1.14 * JUPITER.mass, radius: 1.14 * JUPITER.radius });
+  for (const rich of [1, 3]) {
+    const sent = sentOf(columnOf(hot, { shares: sunny(rich), heatAt: warmed(1200, 1500) }), 1);
+    const [violet, green, red] = [over(sent, 380, 450), over(sent, 450, 570), over(sent, 600, 725)];
+    assert.ok(violet > 0.12 && violet < 0.52, `${violet}`);
+    assert.ok(green < 0.12 && red < 0.03, `${green} ${red}`);
+  }
+});
+
+test("a clear giant is as dark as in the published models, and darker the hotter it is", () => {
+  const seen = [400, 600, 800, 1000].map((heat) => {
+    const given = { shares: sunny(1), heatAt: warmed(heat, 1.33 * heat) };
+    const sent = sentOf(columnOf(bodyOf(heat), given), 1);
+    const light = sent.map((_, at) => shone(1e-3 * (380 + 5 * at), 5772));
+    const whole = light.reduce((sum, share) => sum + share, 0);
+    return sent.reduce((sum, share, at) => sum + share * light[at], 0) / whole;
+  });
+  assert.ok(seen[1] > 0.08 && seen[1] < 0.25, `${seen}`);
+  assert.ok(
+    seen.every((share, at) => at === 0 || share < seen[at - 1] + 0.02),
+    `${seen}`,
+  );
+});
+
+test("sodium that has left as salt no longer darkens the gas above", () => {
+  const sent = (heat: number, skin: number) =>
+    sentOf(
+      columnOf(bodyOf(heat), {
+        shares: { water: 1e-3 },
+        heatAt: (pressure) => Math.max(heat, skin * (pressure / (30 * BAR)) ** (2 / 7)),
+      }),
+      1,
+    )[42];
+  assert.ok(sent(400, 700) > 5 * sent(1200, 1200), `${sent(400, 700)} ${sent(1200, 1200)}`);
+});
+
+test("clouds of salt whiten a warm body rich in metals and leave a giant like the Sun clear", () => {
+  const depthOf = (rich: number, gravity: number) => {
+    const small = bodyOf(600, { mass: (gravity * 4.9e7 ** 2) / 6.674e-11, radius: 4.9e7 });
+    const { decks } = columnOf(small, { shares: sunny(rich), heatAt: warmed(600, 900) });
+    const salts = decks.filter(({ gas }) => gas === "potassium" || gas === "sodium");
+    return salts.flatMap(({ parts }) => parts).reduce((sum, { depth }) => sum + depth, 0);
+  };
+  assert.ok(depthOf(100, 5) > 10, `${depthOf(100, 5)}`);
+  assert.ok(depthOf(1, 25) < 1, `${depthOf(1, 25)}`);
 });
 
 test("a card that sends all light of the Sun is white", () => {

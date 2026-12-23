@@ -9,7 +9,14 @@ const METHANE = [
   8776, 12792, 23660, 35200, 69500, 45020, 7736, 8042, 17720, 7580, 18522, 87340, 102640, 42780,
   71300, 433800,
 ];
-const METHANE_UNIT = 1e-34;
+const WATER = [
+  135, 30, 10, 215, 1110, 161, 54, 587, 293, 161, 165, 67, 807, 4700, 1130, 638, 149, 199, 1810,
+  1300, 324, 1690, 1930, 952, 3370, 24300, 13900, 2550, 521, 1680, 1790, 1600, 8220, 13500, 6460,
+  1900, 959, 1720, 18700, 16600, 14000, 20300, 209000, 111000, 72300, 15500, 2760, 501, 472, 4160,
+  8220, 13900, 18800, 55600, 88600, 67700, 36700, 15300, 3760, 1680, 3290, 7920, 19500, 176000,
+  166000, 184000, 189000, 399000, 1040000,
+];
+const WIDTH_UNIT = 1e-34;
 const COLORS = METHANE.map((_, at) => SHORTEST + STEP * at);
 
 type Lobe = [height: number, middle: number, short: number, long: number];
@@ -78,7 +85,74 @@ const SCATTERED = COLORS.map(
     (MOLE / GAS_WEIGHT),
 );
 
-const METHANE_KEPT = METHANE.map((width) => width * METHANE_UNIT * (MOLE / GAS_WEIGHT));
+const perKilogram = (width: number) => width * WIDTH_UNIT * (MOLE / GAS_WEIGHT);
+const METHANE_KEPT = METHANE.map(perKilogram);
+const WATER_KEPT = WATER.map(perKilogram);
+
+interface Metal {
+  weight: number;
+  pull: number;
+  turn: number;
+  lines: [wave: number, strength: number][];
+}
+const SODIUM: Metal = {
+  weight: 22.99,
+  pull: 2.05e-32,
+  turn: 30,
+  lines: [
+    [588.995, 0.641],
+    [589.592, 0.32],
+  ],
+};
+const POTASSIUM: Metal = {
+  weight: 39.098,
+  pull: 1.16e-31,
+  turn: 20,
+  lines: [
+    [404.414, 5.67e-3],
+    [404.721, 2.63e-3],
+    [766.49, 0.6661],
+    [769.896, 0.332],
+  ],
+};
+const LINE_AREA = 8.8528e-13;
+const LIGHT = 2.99792458e10;
+const BOLTZMANN = 1.380649e-16;
+const DALTON = 1.66054e-24;
+const PER_KELVIN = 1.438777;
+const WING_FALL = 0.4;
+const SAMPLES = 8;
+
+function wingsOf({ weight, pull, turn, lines }: Metal, heat: number, pressure: number): number[] {
+  const speed = Math.sqrt(
+    (8 * BOLTZMANN * heat * (1 / weight + 1 / (1e3 * GAS_WEIGHT))) / (Math.PI * DALTON),
+  );
+  const reach = ((3 * Math.PI ** 2 * pull) / (4 * speed)) ** 0.2;
+  const met = ((10 * pressure) / (BOLTZMANN * heat)) * speed * Math.PI * reach ** 2;
+  const wide = met / (2 * Math.PI * LIGHT);
+  const bend = turn * (heat / 500) ** 0.6;
+  const core = (off: number) => wide / (Math.PI * (off ** 2 + wide ** 2));
+  const shape = (off: number) =>
+    off < bend
+      ? core(off)
+      : core(bend) *
+        (bend / off) ** 1.5 *
+        Math.exp((-WING_FALL * PER_KELVIN * (off - bend)) / heat);
+  return COLORS.map((color) => {
+    let logs = 0;
+    for (let at = 0; at < SAMPLES; at++) {
+      const place = 1e7 / (color + STEP * ((at + 0.5) / SAMPLES - 0.5));
+      logs += Math.log(
+        lines.reduce(
+          (sum, [wave, strength]) =>
+            sum + LINE_AREA * strength * shape(Math.abs(place - 1e7 / wave)),
+          0,
+        ),
+      );
+    }
+    return Math.exp(logs / SAMPLES) * 1e-4 * (MOLE / GAS_WEIGHT);
+  });
+}
 
 const AMMONIA_DULL = [
   [320, 2.546e-6],
@@ -96,9 +170,34 @@ const DULL = COLORS.map((color) => {
   return (THROUGH * 2 * Math.PI * dull) / (color * 1e-9);
 });
 
+export interface Vapors {
+  methane: number;
+  water: number;
+  sodium: number;
+  potassium: number;
+}
+
+export function takenBy(
+  { methane, water, sodium, potassium }: Vapors,
+  mass: number,
+  heat: number,
+  pressure: number,
+): number[] {
+  const salty = sodium > 0 ? wingsOf(SODIUM, heat, pressure) : [];
+  const ashen = potassium > 0 ? wingsOf(POTASSIUM, heat, pressure) : [];
+  return COLORS.map(
+    (_, at) =>
+      mass *
+      (METHANE_KEPT[at] * methane +
+        WATER_KEPT[at] * water +
+        (salty[at] ?? 0) * sodium +
+        (ashen[at] ?? 0) * potassium),
+  );
+}
+
 export interface Layer {
   mass: number;
-  methane: number;
+  taken: number[];
   clouds: { dull: boolean; depth: number; drop: number }[];
 }
 
@@ -109,9 +208,9 @@ const SLANT = Math.sqrt(3);
 export function sentBy(layers: Layer[]): number[] {
   return COLORS.map((_, at) => {
     let below = 0;
-    for (const { mass, methane, clouds } of layers) {
+    for (const { mass, taken, clouds } of layers) {
       const scattered = SCATTERED[at] * mass;
-      let [cloudy, lost] = [0, METHANE_KEPT[at] * methane * mass];
+      let [cloudy, lost] = [0, taken[at]];
       for (const { dull, depth, drop } of clouds) {
         const kept = dull ? 0.5 * Math.exp(-2 * DULL[at] * drop) + 0.5 : 1;
         cloudy += depth * kept;

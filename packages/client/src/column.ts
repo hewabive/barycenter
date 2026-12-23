@@ -1,6 +1,6 @@
 import { type Gas, gravityOf, interiorOf, type Physics, tracesOf } from "@barycenter/nature";
 import { COLD_TRAP, CURVES, vaporOver } from "./clouds.ts";
-import { GAS_WEIGHT, type Layer, MOLE, sentBy } from "./spectra.ts";
+import { GAS_WEIGHT, type Layer, MOLE, sentBy, takenBy } from "./spectra.ts";
 
 const GAS_CONSTANT = 8.314;
 const BOLTZMANN = 1.380649e-23;
@@ -23,7 +23,15 @@ const HYDROGEN_WELL = 59.7;
 
 const TOP = 1e3;
 const LIT = 1e6;
-const SALTY = 900;
+const SUN_WATER = 1e-3;
+const LEAST_METAL = 1e-14;
+const MINERALS = {
+  sodium: { share: 3.97e-6, weight: 39.02, solid: 1856, held: [8.55, 13889, 0.5] },
+  potassium: { share: 2.55e-7, weight: 74.55, solid: 1984, held: [7.611, 11382, 0] },
+  zinc: { share: 8.45e-8, weight: 97.46, solid: 4090, held: [12.812, 15873, 1] },
+  silicate: { share: 7.1e-5, weight: 100.39, solid: 3200, held: [11.83, 27250, 1] },
+};
+type Mineral = keyof typeof MINERALS;
 const LEVELS = 240;
 
 const VISCOUS_DRAG = 24;
@@ -68,7 +76,7 @@ function dropOf(
 }
 
 export interface Deck {
-  gas: Gas;
+  gas: Gas | Mineral;
   base: number;
   mass: number;
   drop: number;
@@ -76,9 +84,51 @@ export interface Deck {
   parts: { at: number; depth: number; drop: number }[];
 }
 
+interface Level {
+  pressure: number;
+  heat: number;
+  mass: number;
+}
+
+interface Making {
+  gas: Deck["gas"];
+  solid: number;
+  weight: number;
+  share: number;
+  full: number[];
+  latent: number;
+}
+
+function makingsOf(layers: Level[], shares: Partial<Record<Gas, number>>, rich: number): Making[] {
+  const ices = DECKS.flatMap(([gas, solid]) => {
+    const curve = CURVES[gas];
+    return curve === undefined
+      ? []
+      : {
+          gas,
+          solid,
+          weight: curve.weight,
+          share: shares[gas] ?? 0,
+          full: layers.map(({ pressure, heat }) => vaporOver(gas, heat) / pressure),
+          latent: curve.ice * GAS_CONSTANT * curve.triple[0],
+        };
+  });
+  const minerals = (Object.keys(MINERALS) as Mineral[]).map((gas) => {
+    const { share, weight, solid, held } = MINERALS[gas];
+    const [high, steep, metals] = held;
+    const full = layers.map(
+      ({ pressure, heat }) =>
+        (BAR / pressure) * 10 ** (high - steep / heat - metals * Math.log10(rich)),
+    );
+    return { gas, solid, weight, share: share * rich, full, latent: 0 };
+  });
+  return [...ices, ...minerals];
+}
+
 export interface Column {
   masses: number[];
-  methane: number[];
+  taken: number[][];
+  alike: boolean[];
   decks: Deck[];
 }
 
@@ -96,8 +146,8 @@ export function columnOf(
   const ground = heatAt === undefined ? (interiorOf(physics)?.skin ?? physics.heat) : 0;
   const trap = COLD_TRAP * physics.heat;
   const warm = heatAt ?? ((pressure) => Math.max(trap, ground * (pressure / BAR) ** LAPSE));
-  const salty = ground > 0 ? BAR * (SALTY / ground) ** (1 / LAPSE) : Number.POSITIVE_INFINITY;
-  const deep = Math.max(2 * TOP, Math.min(LIT * gravity, salty));
+  const deep = LIT * gravity;
+  const rich = (shares.water ?? 0) / SUN_WATER;
   const pressures = Array.from(
     { length: LEVELS + 1 },
     (_, at) => deep * (TOP / deep) ** (at / LEVELS),
@@ -111,27 +161,27 @@ export function columnOf(
     const next = layers[Math.min(at + 1, LEVELS - 1)].heat;
     return Math.max(REACH_LEAST, Math.log(heat / next) / rise / LAPSE);
   });
-  let methane = layers.map(() => shares.methane ?? 0);
+  const makings = makingsOf(layers, shares, rich);
+  const vapors = Object.fromEntries(
+    makings.map(({ gas, share }) => [gas, layers.map(() => share)]),
+  );
   const decks: Deck[] = [];
   let lid = LEVELS;
-  for (const [gas, solid] of DECKS) {
-    const curve = CURVES[gas];
-    const share = shares[gas] ?? 0;
-    if (curve === undefined || !(share > 0)) {
-      continue;
-    }
-    const full = layers.map(({ pressure, heat }) => vaporOver(gas, heat) / pressure);
+  for (const { gas, solid, weight, share, full, latent } of makings) {
     const base = full.findIndex((most) => most < share);
-    if (base < 0) {
+    if (!(share > 0) || base < 0) {
       continue;
     }
-    const heavy = (1e-3 * curve.weight) / GAS_WEIGHT;
-    const latent = curve.ice * GAS_CONSTANT * curve.triple[0];
+    const heavy = (1e-3 * weight) / GAS_WEIGHT;
     const most = ((1 / (1 - 1 / heavy)) * GAS_CONSTANT * layers[base].heat) / latent;
     const byMass = (heavy * share) / (1 - share + heavy * share);
     const stalled = byMass > most;
     const parts: Deck["parts"] = [];
-    const vapor = layers.map(() => share);
+    let least = share;
+    const vapor = full.map((most) => {
+      least = Math.min(least, most);
+      return least;
+    });
     let [held, mass, drop] = [share, 0, 0];
     for (let at = base; at < lid; at++) {
       const { pressure, heat, mass: air } = layers[at];
@@ -158,34 +208,55 @@ export function columnOf(
       held = Math.max(vapor[at], held - rain * wet * rise * (scale / reach));
     }
     lid = stalled ? Math.min(lid, base) : lid;
-    if (gas === "methane") {
-      methane = vapor;
-    }
+    vapors[gas] = vapor;
     decks.push({ gas, base: layers[base].pressure, mass, drop, stalled, parts });
   }
-  return { masses: layers.map(({ mass }) => mass), methane, decks };
+  const metal = (gas: Mineral, at: number) => (vapors[gas][at] > LEAST_METAL ? vapors[gas][at] : 0);
+  const mixes = layers.map((_, at) => ({
+    methane: vapors.methane[at],
+    water: vapors.water[at],
+    sodium: metal("sodium", at),
+    potassium: metal("potassium", at),
+  }));
+  const taken = layers.map(({ mass, heat, pressure }, at) => {
+    const heavy = DECKS.reduce(
+      (sum, [gas]) =>
+        sum + vapors[gas][at] * ((1e-3 * (CURVES[gas]?.weight ?? 0)) / GAS_WEIGHT - 1),
+      1,
+    );
+    return takenBy(mixes[at], mass / heavy, heat, pressure);
+  });
+  const alike = mixes.map(
+    (mix, at) =>
+      at > 0 &&
+      mix.sodium + mix.potassium === 0 &&
+      mix.methane === mixes[at - 1].methane &&
+      mix.water === mixes[at - 1].water,
+  );
+  return { masses: layers.map(({ mass }) => mass), taken, alike, decks };
 }
 
-function merged(layers: Layer[]): Layer[] {
-  const kept: Layer[] = [];
-  for (const layer of layers) {
-    const last = kept.at(-1);
-    if (last?.clouds.length === 0 && layer.clouds.length === 0 && last.methane === layer.methane) {
-      last.mass += layer.mass;
-    } else {
-      kept.push(layer);
-    }
-  }
-  return kept;
-}
-
-export function sentOf({ masses, methane, decks }: Column, cover: number, burst = 0): number[] {
-  const layers: Layer[] = masses.map((mass, at) => ({ mass, methane: methane[at], clouds: [] }));
+export function sentOf(
+  { masses, taken, alike, decks }: Column,
+  cover: number,
+  burst = 0,
+): number[] {
+  const clouds: Layer["clouds"][] = masses.map(() => []);
   for (const { gas, stalled, parts } of decks) {
     const share = stalled ? burst : cover;
     for (const { at, depth, drop } of share > 0 ? parts : []) {
-      layers[at].clouds.push({ dull: gas === "ammonia", depth: share * depth, drop });
+      clouds[at].push({ dull: gas === "ammonia", depth: share * depth, drop });
     }
   }
-  return sentBy(merged(layers));
+  const layers: Layer[] = [];
+  masses.forEach((mass, at) => {
+    const last = layers.at(-1);
+    if (last !== undefined && alike[at] && clouds[at].length + last.clouds.length === 0) {
+      last.mass += mass;
+      last.taken = last.taken.map((taking, color) => taking + taken[at][color]);
+    } else {
+      layers.push({ mass, taken: taken[at], clouds: clouds[at] });
+    }
+  });
+  return sentBy(layers);
 }
