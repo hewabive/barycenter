@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Matrix4, PerspectiveCamera, Vector3 } from "three";
-import { deckOf, paneOf, SIGHT, sightOf, spotOf } from "../src/sight.ts";
+import { deckOf, paneOf, SIGHT, sightCells, sightOf, spotOf } from "../src/sight.ts";
 
 const dish = { inner: 10, outer: 100, top: 20, steep: 0.2, lopsided: 0 };
 const eyes = [
@@ -27,7 +27,8 @@ test("the lit pane of the map holds every ray of the view", () => {
       camera.updateMatrixWorld();
       const sight = sightOf(eye, dish);
       assert.ok(sight !== null);
-      const pane = paneOf(sight, camera, place);
+      const cells = sightCells(sight, 1e-3);
+      const pane = paneOf(sight, cells, camera, place);
       const into = place.clone().invert().multiply(camera.matrixWorld);
       for (let at = 0; at < 2000; at++) {
         const [across, up] = [(at * 0.618034) % 1, (at * 0.754878) % 1];
@@ -39,8 +40,8 @@ test("the lit pane of the map holds every ray of the view", () => {
           continue;
         }
         assert.ok(pane !== null);
-        assert.ok(within(turn, pane.left, pane.wide, SIGHT.turns), `${turn} ${pane.left}`);
-        assert.ok(within(slope, pane.low, pane.high, SIGHT.slopes), `${slope} ${pane.low}`);
+        assert.ok(within(turn, pane.left, pane.wide, cells.x), `${turn} ${pane.left}`);
+        assert.ok(within(slope, pane.low, pane.high, cells.y), `${slope} ${pane.low}`);
       }
     }
   }
@@ -68,4 +69,14 @@ test("the map laid along the disk holds every steep ray that meets the dust", ()
       assert.ok(crossed <= rim.y, `${crossed} ${rim.y}`);
     }
   }
+});
+
+test("a far disk takes a smaller map", () => {
+  const cells = (far: number) => {
+    const sight = sightOf(new Vector3(far, 0.05 * far, 0), dish);
+    assert.ok(sight !== null);
+    return sightCells(sight, 1e-3);
+  };
+  assert.deepEqual(cells(150).toArray(), [SIGHT.turns, SIGHT.slopes]);
+  assert.ok(cells(5000).x < 200 && cells(5000).y < 60, `${cells(5000).toArray()}`);
 });

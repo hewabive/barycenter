@@ -11,6 +11,7 @@ const BEND = 0.15;
 const KNEE = { near: 0.5, most: 1 };
 const LOOKS = 8;
 const MARGIN = 3;
+const CELLS_LEAST = 16;
 
 export interface Dish {
   inner: number;
@@ -67,6 +68,26 @@ export function deckOf(eye: Vector3, { inner, outer, top, steep, lopsided }: Dis
   return new Vector2(Math.max(DECK_LEAST * inner, inner - past), outer + past);
 }
 
+const cellsOf = (most: number, pixels: number) =>
+  Math.max(CELLS_LEAST, Math.min(most, Math.ceil(pixels)));
+
+export function sightCells({ field, bend }: Sight, pitch: number): Vector2 {
+  const widest = bend.x * Math.cosh(Math.max(-field.x, field.y));
+  return new Vector2(
+    cellsOf(SIGHT.turns, (2 * (field.w + field.z) * Math.log1p(field.z / field.w)) / pitch),
+    cellsOf(SIGHT.slopes, (widest * (field.y - field.x)) / pitch),
+  );
+}
+
+export function deckCells(eye: Vector3, rim: Vector2, pitch: number): Vector2 {
+  const apart = Math.max(Math.hypot(eye.x, eye.z) - rim.y, 0);
+  const seen = Math.max(Math.hypot(apart, eye.y), 1e-9) * pitch;
+  return new Vector2(
+    cellsOf(DECK.turns, (2 * Math.PI * rim.y) / seen),
+    cellsOf(DECK.reaches, (rim.y - rim.x) / seen),
+  );
+}
+
 export function spotOf({ field, bend }: Sight, ray: Vector3): [number, number] {
   const level = Math.max(Math.hypot(ray.x, ray.z), 1e-9);
   const turn = Math.atan2(ray.x * bend.w - ray.z * bend.z, ray.x * bend.z + ray.z * bend.w);
@@ -75,7 +96,12 @@ export function spotOf({ field, bend }: Sight, ray: Vector3): [number, number] {
   return [0.5 + 0.5 * Math.sign(turn) * share, (tilt - field.x) / (field.y - field.x)];
 }
 
-export function paneOf(sight: Sight, camera: PerspectiveCamera, place: Matrix4): Pane | null {
+export function paneOf(
+  sight: Sight,
+  cells: Vector2,
+  camera: PerspectiveCamera,
+  place: Matrix4,
+): Pane | null {
   const into = new Matrix4().copy(place).invert().multiply(camera.matrixWorld);
   const high = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom;
   const wide = high * camera.aspect;
@@ -93,14 +119,14 @@ export function paneOf(sight: Sight, camera: PerspectiveCamera, place: Matrix4):
   const pole = new Vector3(0, 1, 0).transformDirection(into.invert());
   const poled =
     Math.abs(pole.x) <= wide * Math.abs(pole.z) && Math.abs(pole.y) <= high * Math.abs(pole.z);
-  const reach = (at: 0 | 1, cells: number) => {
+  const reach = (at: 0 | 1, count: number) => {
     const all = spots.map((spot) => spot[at]);
-    const least = Math.floor(Math.min(...all) * (cells - 1)) - MARGIN;
-    const most = Math.ceil(Math.max(...all) * (cells - 1)) + MARGIN;
-    return [Math.max(0, least), Math.min(cells - 1, most)];
+    const least = Math.floor(Math.min(...all) * (count - 1)) - MARGIN;
+    const most = Math.ceil(Math.max(...all) * (count - 1)) + MARGIN;
+    return [Math.max(0, least), Math.min(count - 1, most)];
   };
-  const [left, right] = poled ? [0, SIGHT.turns - 1] : reach(0, SIGHT.turns);
-  const [low, roof] = poled ? [0, SIGHT.slopes - 1] : reach(1, SIGHT.slopes);
+  const [left, right] = poled ? [0, cells.x - 1] : reach(0, cells.x);
+  const [low, roof] = poled ? [0, cells.y - 1] : reach(1, cells.y);
   return left > right || low > roof
     ? null
     : { left, low, wide: right - left + 1, high: roof - low + 1 };
@@ -118,7 +144,7 @@ vec2 cellOf(vec3 ray, float level) {
   float off = (ray.y / max(level, 1e-9) - bend.y) / bend.x;
   float tilt = (off < 0.0 ? -1.0 : 1.0) * log(abs(off) + sqrt(off * off + 1.0));
   vec2 spot = vec2(0.5 + (turn < 0.0 ? -0.5 : 0.5) * share, (tilt - field.x) / (field.y - field.x));
-  return (0.5 + (cells.xy - 1.0) * clamp(spot, 0.0, 1.0)) / cells.xy;
+  return 0.5 + (cells.xy - 1.0) * clamp(spot, 0.0, 1.0);
 }
 
 vec3 rayAt(vec2 cell, out float breadth) {
@@ -139,14 +165,13 @@ vec3 plankOf(vec3 eye, vec3 ray) {
   float share = log(max(lopsidedReach(spot), 1e-9) / rim.x) / log(rim.y / rim.x);
   float turn = dot(spot, spot) > 0.0 ? atan(spot.y, spot.x) : 0.0;
   return vec3(
-    turn / 6.2831853,
-    (0.5 + (cells.w - 1.0) * clamp(share, 0.0, 1.0)) / cells.w,
+    0.5 + (cells.zw - 1.0) * clamp(vec2(0.5 + turn / 6.2831853, share), 0.0, 1.0),
     at > 0.0 && share > 0.0 && share < 1.0 ? 1.0 : 0.0
   );
 }
 
 vec3 rayOver(vec3 eye, vec2 cell) {
-  float turn = 6.2831853 * cell.x / cells.z;
+  float turn = 6.2831853 * ((cell.x - 0.5) / (cells.z - 1.0) - 0.5);
   vec2 way = vec2(cos(turn), sin(turn));
   float reach = roundReach(rim.x * pow(rim.y / rim.x, (cell.y - 0.5) / (cells.w - 1.0)), way);
   return normalize(vec3(reach * way.x - eye.x, -eye.y, reach * way.y - eye.z));

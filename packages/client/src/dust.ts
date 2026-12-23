@@ -6,7 +6,6 @@ import {
   LinearFilter,
   Mesh,
   type PerspectiveCamera,
-  RepeatWrapping,
   ShaderMaterial,
   Vector2,
   Vector3,
@@ -33,7 +32,7 @@ import {
   SPIRAL_ROOM,
   WOUND,
 } from "./shaders.ts";
-import { DECK, deckOf, paneOf, SIGHT, SIGHTED, sightOf } from "./sight.ts";
+import { DECK, deckCells, deckOf, paneOf, SIGHT, SIGHTED, sightCells, sightOf } from "./sight.ts";
 
 const PANES = { reaches: 640, slants: 32, turns: 22 };
 const TURN_GAP = 2 / (PANES.turns - 2);
@@ -45,7 +44,7 @@ const SLANT_MERGED = 1.25;
 const HOLE = 0.5;
 const WALK = { pace: 0.7, most: 320, clear: 1e-3 };
 const CUT = { pace: 0.5, most: 320, clear: 1e-4 };
-const RETAKEN = { deep: 0.1, swell: 0.7, fade: 0.2, least: 0.03, back: 0.25 };
+const RETAKEN = { deep: 0.1, lit: 0.01, swell: 0.7, fade: 0.2, least: 0.03, back: 0.25 };
 const DIMMED = 12;
 const PIXEL_SOFT = 0.4;
 const SHUT = 0.998;
@@ -206,7 +205,8 @@ Walk walked(vec3 eye, vec3 ray, float from, float met, float to, float veil, flo
       float through = (at - past) * evenly(last.thick, here.thick)
         * spread(last.height, last.tail, here.height, here.tail) / (0.5 * (last.stand + here.stand));
       bool leapt = abs(here.thick - last.thick) > ${real(RETAKEN.swell)} || abs(here.lit - last.lit) > ${real(RETAKEN.fade)};
-      if (leapt && through > ${real(RETAKEN.deep)} && at - past > ${real(RETAKEN.least)} * here.stand) {
+      bool seen = clear * max(here.lit, last.lit) > ${real(RETAKEN.lit)};
+      if (leapt && seen && through > ${real(RETAKEN.deep)} && at - past > ${real(RETAKEN.least)} * here.stand) {
         at = past + ${real(RETAKEN.back)} * (at - past);
         continue;
       }
@@ -527,7 +527,7 @@ void main() {
   vec4 sent = vec4(0.0);
   if (laid > 0.0 && lopsided.x > 0.0) {
     vec3 plank = plankOf(eye, ray);
-    sent = plank.z * (met < middlemost ? veil : 1.0) * textureLod(deck, plank.xy, 0.0);
+    sent = plank.z * (met < middlemost ? veil : 1.0) * textureLod(deck, plank.xy / vec2(textureSize(deck, 0)), 0.0);
   } else if (laid > 0.0) {
     vec3 middle;
     vec4 found = paneAt(ray, level, climb, middle);
@@ -539,7 +539,7 @@ void main() {
   if (laid < 1.0) {
     bool whole = from <= max(first, 0.0) && to >= last && met > 1e29;
     vec4 found = whole
-      ? textureLod(sight, cellOf(ray, level), 0.0)
+      ? textureLod(sight, cellOf(ray, level) / vec2(textureSize(sight, 0)), 0.0)
       : sentBy(walked(eye, ray, from, met, to, veil, ${real(PIXEL_SOFT)} * pitch, WALK_PACE));
     sent = mix(found, sent, laid);
   }
@@ -572,8 +572,8 @@ export function createFilm(
   const deck = new WebGLRenderTarget(DECK.turns, DECK.reaches, {
     type: HalfFloatType,
     depthBuffer: false,
-    wrapS: RepeatWrapping,
   });
+  deck.scissorTest = true;
   const pitch = { value: 1e-3 };
   const field = { value: new Vector4(0, 1, 1, 1) };
   const bend = { value: new Vector4(1, 0, 1, 0) };
@@ -660,16 +660,26 @@ export function createFilm(
       };
       if (dish.lopsided > 0) {
         rim.value.copy(deckOf(eye.value, dish));
+        const { x, y } = deckCells(eye.value, rim.value, pitch.value);
+        cells.value.z = x;
+        cells.value.w = y;
+        deck.scissor.set(0, 0, x, y);
         looking.uniforms.decked.value = true;
         print(looking, deck);
       }
       const found = sightOf(eye.value, dish);
-      const pane = found === null ? null : paneOf(found, camera, group.matrixWorld);
-      if (found === null || pane === null) {
+      if (found === null) {
+        return;
+      }
+      const count = sightCells(found, pitch.value);
+      const pane = paneOf(found, count, camera, group.matrixWorld);
+      if (pane === null) {
         return;
       }
       field.value.copy(found.field);
       bend.value.copy(found.bend);
+      cells.value.x = count.x;
+      cells.value.y = count.y;
       looking.uniforms.decked.value = false;
       sight.scissor.set(pane.left, pane.low, pane.wide, pane.high);
       print(looking, sight);
