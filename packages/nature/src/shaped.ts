@@ -44,6 +44,7 @@ import {
   type Sinks,
   shiftedFlows,
   sinksOf,
+  stillToGo,
   storedOf,
   sweptCarbon,
   type Wash,
@@ -1384,25 +1385,45 @@ export function shaped(
       const inorganic = lastingOf(weathered, carried, lidded);
       return buryingAt === null ? inorganic : inorganic + layingOf(amount);
     };
-    const kept = holding
-      ? closed || !wettable
-        ? buryingAt === null
-          ? books.hoard.surface + given
-          : balancedOf(books.hoard.surface, given, carried.span, layingOf)
-        : balancedOf(books.hoard.surface, given, carried.span, lasting)
-      : 0;
-    const removed = holding ? books.hoard.surface + given - kept : 0;
+    const top = holding ? books.hoard.surface + given : 0;
+    const wetted = !closed && wettable;
+    const drawing = carried.span > 0 && (wetted || buryingAt !== null);
+    let leaving = STAYING;
+    let flown = 0;
+    const flownOf = (amount: number, drawn: number) => {
+      const end = Math.max(0, top - drawn);
+      const pace = amount > 0 ? drawn / amount : 0;
+      const aloft = aloftOf(free(top), partition);
+      leaving = fleeing(pressed(aloft), {
+        total: pressed(free(top)),
+        aloftOf: (total) => pressed(aloftOf(total / pressed(1), partition)),
+        ...(drawn > 0
+          ? {
+              leftAt: (passed: number) =>
+                pressed(free(end + (top - end) * stillToGo(pace, passed))),
+            }
+          : {}),
+      });
+      flown = Math.min(end, leaving[DIOXIDE] * aloft);
+      return flown;
+    };
+    const losing = (amount: number) => {
+      const drawn = wetted ? lasting(amount) : layingOf(amount);
+      return drawn + flownOf(amount, drawn * carried.span) / carried.span;
+    };
+    const kept =
+      holding && drawing
+        ? balancedOf(books.hoard.surface, given, carried.span, losing)
+        : top - flownOf(top, 0);
+    const taken = top - kept;
     const held = carried.span > 0 ? (laying.methane * moles) / carried.span : 0;
     const sinking = lastingOf(weathered, carried, lidded) + laying.buried + held;
+    const asked = sinking * carried.span + flown;
+    const fled = asked > 0 ? (taken * flown) / asked : 0;
+    const removed = taken - fled;
     const organic = sinking > 0 ? (removed * laying.buried) / sinking : 0;
     const methane = sinking > 0 ? (removed * held) / sinking : 0;
     const laid = laidOf(removed - organic - methane, weathered, carried, lidded);
-    const aloft = aloftOf(free(kept), partition);
-    const leaving = fleeing(pressed(aloft), {
-      total: pressed(free(kept)),
-      aloftOf: (total) => pressed(aloftOf(total / pressed(1), partition)),
-    });
-    const left = Math.max(0, kept - leaving[DIOXIDE] * aloft);
     return {
       hoard: {
         time: at.time,
@@ -1410,15 +1431,15 @@ export function shaped(
         mantle: carried.mantle + laid.mantle,
         crust: carried.crust + laid.crust,
         store: carried.store + laid.store,
-        surface: left,
-        fled: books.hoard.fled + (holding ? kept - left : books.hoard.surface + given),
+        surface: kept,
+        fled: books.hoard.fled + (holding ? fled : books.hoard.surface + given),
         organic: books.hoard.organic - back + organic,
         methane,
         flows,
       },
-      dioxide: pressed(aloftOf(free(left), partition)),
+      dioxide: pressed(aloftOf(free(kept), partition)),
       brine: {
-        total: pressed(free(left)),
+        total: pressed(free(kept)),
         most: partition.most,
         held: pressed(partition.held),
         bound: adsorbing,

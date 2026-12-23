@@ -368,12 +368,11 @@ test("a frozen sea whose ice moves gives up its store only until its ice melts b
   assert.ok(Math.abs(fine.heat - coarse.heat) <= 0.02 * coarse.heat, said);
 });
 
-test("a Mars of 0.3 oceans whose frozen sea leaves for its caps ends under one air at detail 1 and 2, within a factor of 1.2", {
-  todo: "1.26 and 0.92 bar, 0.76 at detail 4: its sea leaves at one read, at 1.57, 1.34 and 1.39 billion years, and what it gives up of its store by then hangs on that read: issue #554, sea.md",
+test("a Mars of 0.3 oceans whose frozen sea leaves for its caps ends under one air at detail 1, 2 and 4, within a factor of 1.2", {
+  todo: "0.44, 0.45 and 0.73 bar: its sea leaves at one read, at 1.34, 1.25 and 1.39 billion years, and what it gives up of its store by then hangs on that read: issue #554, sea.md",
 }, () => {
-  const [coarse, fine] = [1, 2].map(wetMarsAt);
-  const said = `${coarse.air} Pa, ${fine.air} Pa`;
-  assert.ok(Math.max(fine.air / coarse.air, coarse.air / fine.air) <= 1.2, said);
+  const airs = [1, 2, 4].map((detail) => wetMarsAt(detail).air);
+  assert.ok(Math.max(...airs) <= 1.2 * Math.min(...airs), `${airs} Pa`);
 });
 
 const layerOf = ({ ice, mass, radius, vent }: Physics) =>

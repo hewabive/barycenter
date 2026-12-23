@@ -2353,6 +2353,7 @@ export function aloftIn(stock: number[], cold: number, wet?: number | null): num
 export interface Dissolved {
   total: number;
   aloftOf: (total: number) => number;
+  leftAt?: (passed: number) => number;
 }
 
 export interface Fleeing {
@@ -2382,6 +2383,21 @@ function partOf(now: number[], want: number[], carbon: number | null, body: numb
   return part;
 }
 
+function steadyPart(
+  leftAt: (passed: number) => number,
+  passed: number,
+  most: number,
+  body: number,
+): number {
+  const here = leftAt(passed);
+  const fallen = Math.max(FLED_GAS_PART * here, FLED_GAS_LEAST * body);
+  let part = most;
+  while (part > FLED_REST_LEAST && here - leftAt(passed + part) > fallen) {
+    part /= 2;
+  }
+  return part;
+}
+
 export function fledApart(
   stock: number[],
   { aloftOf, lostAt, dragged, recombined, pull }: Fleeing,
@@ -2390,9 +2406,16 @@ export function fledApart(
   const now = [...stock];
   const gone = stock.map(() => 0);
   const whole = heavyOf(stock);
+  const leftAt = dissolved?.leftAt;
   let carbon = dissolved?.total ?? null;
   let rest = 1;
+  let steady = 1;
   for (let turn = 0; turn < FLED_PARTS_MOST && rest > FLED_REST_LEAST; turn++) {
+    if (dissolved !== null && leftAt !== undefined) {
+      steady = steadyPart(leftAt, 1 - rest, Math.min(rest, 2 * steady), heavyOf(now));
+      carbon = Math.max(0, leftAt(1 - rest + steady / 2) - gone[CARBON]);
+      now[CARBON] = dissolved.aloftOf(carbon);
+    }
     const body = heavyOf(now);
     if (!(body > 0)) {
       break;
@@ -2411,11 +2434,16 @@ export function fledApart(
         : 0,
     );
     if (!(sumOf(want) > 0)) {
-      break;
+      if (leftAt === undefined) {
+        break;
+      }
+      rest -= steady;
+      continue;
     }
     const held = carbon === null ? 0 : Math.max(0, carbon - now[CARBON]);
     const kept = body + held;
-    const part = kept < FLED_TRACE * whole ? 1 : partOf(now, want, carbon, kept);
+    const small = kept < FLED_TRACE * whole ? 1 : partOf(now, want, carbon, kept);
+    const part = leftAt === undefined ? small : Math.min(small, steady / rest);
     for (let index = 0; index < GAS_COUNT; index++) {
       if (!(want[index] > 0)) {
         continue;

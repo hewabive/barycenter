@@ -601,6 +601,43 @@ test("heavy air lost in one step is lost alike in two halves, with the sea givin
   }
 });
 
+test("carbon drawn down through a step meets the light alike in one step and in two halves", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const nitrogen = GASES.indexOf("nitrogen");
+  const aloftOf = (total: number) => 0.9 * total;
+  const start = 4e4;
+  for (const pace of [0.5, 5, 50]) {
+    const course = (passed: number) => 2e4 + 5e5 * Math.exp(-pace * passed);
+    const run = (air: number[], total: number, share: number, leftAt: typeof course) => {
+      const fleeing = {
+        aloftOf: (now: number[]) => now,
+        lostAt: (cooled: number) => share * 4e4 * (1 - 0.8 * cooled),
+        dragged: stocked({}),
+        recombined: stocked({}),
+        pull: 9.8,
+      };
+      const shares = fledApart(air, fleeing, { total, aloftOf, leftAt });
+      return air.map((amount, index) => shares[index] * amount);
+    };
+    const airOf = (rest: number, total: number) =>
+      stocked({ nitrogen: rest, "carbon dioxide": aloftOf(total) });
+    const whole = run(airOf(start, course(0)), course(0), 1, course);
+    const first = run(airOf(start, course(0)), course(0), 0.5, (passed) => course(passed / 2));
+    const left = course(0.5) - first[carbon];
+    const second = run(
+      airOf(start - first[nitrogen], left),
+      left,
+      0.5,
+      (passed) => course((1 + passed) / 2) - first[carbon],
+    );
+    for (const index of [carbon, nitrogen]) {
+      const halves = first[index] + second[index];
+      const said = `${GASES[index]} at pace ${pace}: ${whole[index]} at once, ${halves} in halves`;
+      assert.ok(whole[index] > 100 && Math.abs(halves / whole[index] - 1) < 0.05, said);
+    }
+  }
+});
+
 test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
   for (const { body, label: name } of examplesOf("nitrogenSea")) {
     const { bands } = body.physics;

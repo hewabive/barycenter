@@ -166,6 +166,7 @@ const BALANCE_STEPS = 40;
 const BALANCE_EXACT = 1e-3;
 const BALANCE_DEEPEST = 1e-12;
 const BALANCE_SLOPE = 0.6;
+const PACE_STILL = 1e-6;
 
 export function facesOf(face: number): number {
   return face / EARTH_FACE;
@@ -511,6 +512,10 @@ export function aloftOf(surface: number, partition: Partition): number {
     aloft = next > low && next < high ? next : low > 0 ? Math.sqrt(low * high) : high / 2;
   }
   return aloft;
+}
+
+export function stillToGo(pace: number, passed: number): number {
+  return pace < PACE_STILL ? 1 - passed : 1 - Real.expm1(-pace * passed) / Real.expm1(-pace);
 }
 
 export function balancedOf(

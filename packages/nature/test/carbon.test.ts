@@ -533,6 +533,26 @@ test("a body of half and of twice the Earth's surface, as warm, as wet and with 
   }
 });
 
+test("a young world whose land draws its carbon down as hard light strips its air holds the same air at detail 1, 2 and 4 as at 8, within a fifth, and its heat within 1 %", () => {
+  const strippedAt = (detail: number) =>
+    probeOf({
+      suns: 0.8,
+      age: 0.05 * GIGAYEAR,
+      light: 0.8,
+      earths: 0.5,
+      water: 1e-3,
+      living: () => null,
+      detail,
+    });
+  const fine = strippedAt(8);
+  assert.ok(fine.air > 1e4, `${fine.air} Pa`);
+  for (const detail of [1, 2, 4]) {
+    const { air, heat } = strippedAt(detail);
+    const told = `${air} Pa and ${heat} K at detail ${detail}, ${fine.air} Pa and ${fine.heat} K at 8`;
+    assert.ok(Math.abs(air / fine.air - 1) < 0.2 && Math.abs(heat / fine.heat - 1) < 0.01, told);
+  }
+});
+
 const lifelessAt = (detail: number) =>
   probeOf({
     suns: 1,
