@@ -12,8 +12,8 @@ const run = (grader: ReturnType<typeof createGrader>, gap: number, frames: numbe
 test("late frames bring the grade down step by step, and no lower than the lowest", () => {
   const grader = createGrader();
   assert.equal(run(grader, 13, 600), "high");
-  assert.equal(run(grader, 40, 12), "medium");
-  assert.equal(run(grader, 40, 12), "low");
+  assert.equal(run(grader, 40, 16), "medium");
+  assert.equal(run(grader, 40, 16), "low");
   assert.equal(run(grader, 40, 120), "low");
 });
 
@@ -24,9 +24,9 @@ test("a card that takes long over each frame is helped within a few of them", ()
 
 test("a calm spell brings it back up", () => {
   const grader = createGrader();
-  run(grader, 40, 12);
-  assert.equal(run(grader, 13, 228), "medium");
-  assert.equal(run(grader, 13, 12), "high");
+  run(grader, 40, 16);
+  assert.equal(run(grader, 13, 216), "medium");
+  assert.equal(run(grader, 13, 24), "high");
   assert.equal(run(grader, 13, 600), "high");
 });
 
@@ -43,6 +43,16 @@ test("a grade the card cannot keep is tried ever more seldom", () => {
   assert.ok(tried >= 3 && tried <= 6, `${tried}`);
 });
 
+test("frames in time for a screen of 50 a second are not late, and 45 on a faster one are", () => {
+  const grader = createGrader();
+  assert.equal(run(grader, 20, 600), "high");
+  for (let turn = 0; turn < 8; turn++) {
+    run(grader, 40 / 3, 1);
+    run(grader, 80 / 3, 2);
+  }
+  assert.equal(grader.grade(false).name, "medium");
+});
+
 test("halts and hitches do not count as late frames", () => {
   const grader = createGrader();
   for (let turn = 0; turn < 40; turn++) {
@@ -56,7 +66,7 @@ test("halts and hitches do not count as late frames", () => {
 
 test("a still picture is drawn at the highest grade, and a chosen grade is kept", () => {
   const grader = createGrader();
-  run(grader, 40, 24);
+  run(grader, 40, 32);
   assert.equal(grader.grade(true).name, "high");
   for (const { name } of GRADES) {
     grader.quality = name;

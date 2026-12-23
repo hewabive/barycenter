@@ -17,7 +17,7 @@ export const SHADE_FLOOR = -30;
 export const LAMP_HEIGHT = 4 / (3 * Math.PI);
 
 const BELL = 1 / Math.sqrt(2 * Math.PI);
-const TAIL = [0.3435, 5.3954372];
+const TAIL = { share: 0.3435, bend: 5.3954372 };
 const SOFT = 1.5;
 const MARGIN = 1;
 const INSET = 2.5;
@@ -28,6 +28,8 @@ const SEEN_LEAST = 1e-12;
 const SKIN = Math.log(0.02);
 const BRIM_SPARE = 0.3;
 const PASSING_STEPS = 96;
+const UNLIT_DEPTH = 40;
+const EMPTY_HEIGHT = 9;
 const ARM = { peak: 0.96, high: 1.38, power: 0.23, most: 3 };
 
 export interface Layer {
@@ -62,10 +64,9 @@ export function armOf(share: number, high: number): number {
 
 export function above(height: number): number {
   const high = Math.abs(height);
-  const [share, bend] = TAIL;
   const tail =
     (BELL * Math.exp(-0.5 * high * high)) /
-    ((1 - share) * high + share * Math.sqrt(high * high + bend));
+    ((1 - TAIL.share) * high + TAIL.share * Math.sqrt(high * high + TAIL.bend));
   return height < 0 ? 1 - tail : tail;
 }
 
@@ -304,41 +305,42 @@ export function passingOf(
   eye: { x: number; y: number; z: number },
 ): number {
   const { inner, outer, dense, tall } = profile;
-  const toward = { x: eye.x - from.x, y: eye.y - from.y, z: eye.z - from.z };
-  const whole = Math.hypot(toward.x, toward.y, toward.z);
+  const x = eye.x - from.x;
+  const y = eye.y - from.y;
+  const z = eye.z - from.z;
+  const flat = x * x + z * z;
+  const whole = Math.sqrt(flat + y * y);
   if (whole <= 0) {
     return 1;
   }
-  const climb = toward.y / whole;
-  const [first, most] =
-    Math.abs(climb) > 1e-9
-      ? [(top - from.y) / climb, (-top - from.y) / climb]
-          .sort((low, high) => low - high)
-          .map((at) => Math.max(0, Math.min(whole, at)))
-      : [0, whole];
-  const level = (toward.x ** 2 + toward.z ** 2) / whole ** 2;
-  const lean = (from.x * toward.x + from.z * toward.z) / whole;
-  const beyond = from.x ** 2 + from.z ** 2 - outer ** 2;
-  const root = Math.sqrt(Math.max(lean ** 2 - level * beyond, 0));
-  const [enter, leave] =
-    level > 1e-18
-      ? [(-lean - root) / level, (root - lean) / level]
-      : beyond < 0
-        ? [first, most]
-        : [0, 0];
-  const start = Math.max(first, enter);
-  const end = Math.min(most, leave);
+  const climb = y / whole;
+  const steep = Math.abs(climb) > 1e-9;
+  const roof = steep ? (top - from.y) / climb : 0;
+  const floor = steep ? (-top - from.y) / climb : whole;
+  const level = flat / (whole * whole);
+  const lean = (from.x * x + from.z * z) / whole;
+  const beyond = from.x * from.x + from.z * from.z - outer * outer;
+  const root = Math.sqrt(Math.max(lean * lean - level * beyond, 0));
+  const upright = level <= 1e-18;
+  if (upright && beyond >= 0) {
+    return 1;
+  }
+  const start = Math.max(0, Math.min(roof, floor), upright ? 0 : (-lean - root) / level);
+  const end = Math.min(whole, Math.max(roof, floor), upright ? whole : (root - lean) / level);
   if (end <= start) {
     return 1;
   }
+  const span = Math.log(outer / inner);
   let depth = 0;
   let past = start;
-  for (let pace = 1; pace <= PASSING_STEPS; pace++) {
+  for (let pace = 1; pace <= PASSING_STEPS && depth < UNLIT_DEPTH; pace++) {
     const next = start + ((end - start) * pace) / PASSING_STEPS;
     const share = (0.5 * (past + next)) / whole;
-    const reach = Math.hypot(from.x + share * toward.x, from.z + share * toward.z);
+    const across = from.x + share * x;
+    const along = from.z + share * z;
+    const reach = Math.sqrt(across * across + along * along);
     const cell =
-      Math.max(0, Math.min(1, Math.log(Math.max(reach, 1e-12) / inner) / Math.log(outer / inner))) *
+      Math.max(0, Math.min(1, Math.log(Math.max(reach, 1e-12) / inner) / span)) *
       (HAZE_COLUMNS - 1);
     const column = Math.min(HAZE_COLUMNS - 2, Math.floor(cell));
     const part = cell - column;
@@ -346,10 +348,12 @@ export function passingOf(
       (tall[column] + (tall[column + 1] - tall[column]) * part) * reach,
       1e-12,
     );
-    const thick = dense[column] + (dense[column + 1] - dense[column]) * part;
-    const low = (from.y + (past / whole) * toward.y) / stand;
-    const high = (from.y + (next / whole) * toward.y) / stand;
-    depth += (thick * spreadOf(low, high) * (next - past)) / stand;
+    const low = (from.y + (past / whole) * y) / stand;
+    const high = (from.y + (next / whole) * y) / stand;
+    if (Math.max(low, high) > -EMPTY_HEIGHT && Math.min(low, high) < EMPTY_HEIGHT) {
+      const thick = dense[column] + (dense[column + 1] - dense[column]) * part;
+      depth += (thick * spreadOf(low, high) * (next - past)) / stand;
+    }
     past = next;
   }
   return Math.exp(-depth);
