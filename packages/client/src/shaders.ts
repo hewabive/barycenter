@@ -3868,7 +3868,7 @@ void main() {
     }
   }
 #ifdef METERED
-  gl_FragColor = vec4(toldOf(light), toldOf(litHere()));
+  gl_FragColor = vec4(toldOf(light), found.a < 0.5 ? vec2(1.0) : toldOf(litHere()));
 #else
   gl_FragColor = vec4(curved(light), 1.0);
   #include <colorspace_fragment>
