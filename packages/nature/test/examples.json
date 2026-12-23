@@ -1,5 +1,5 @@
 {
-  "head": "48f34a177b4dfb12",
+  "head": "c8a2fc082a7c9f6f",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
@@ -7,7 +7,6 @@
     "moonKept": [[1, "Artuon"], [2, "Kedoon"], [3, "Vishal"], [3, "Zedoon"]],
     "bigUnderSteam": [[13, "Surais"]],
     "bigPlanetLit": [[2, "Vinol"]],
-    "releasedCycler": [[69, "Tam", [1.9846802767437663]]],
     "bigCycledEarly": [[39, "Sunol"], [39, "Rishal"]],
     "bigInBelt": [[11, "Zeshaa"]],
     "bigLosing": [[1, "Noram"], [1, "Molith"]],
@@ -62,7 +61,6 @@
       [181, "Olvem"],
       [181, "Vimis"]
     ],
-    "frozenFromLife": [[109, "Momin"], [139, "Virath"], [172, "Tashax"]],
     "buriedFrozen": [[87, "Hanon"]],
     "moonHeld": [[39, "Sututh"], [177, "Molim"]],
     "slowedWithPast": [[39, "Sututh"]],
@@ -90,7 +88,6 @@
       [4, "Sunoon"],
       [4, "Tanon"]
     ],
-    "freedMoon": [[246, "Kesham"], [514, "Nodol"], [619, "Elmim"], [625, "Arl"]],
     "mooned": [[1, "Artuon"]],
     "moonedBeside": [[1, "Artuon"]],
     "pairLit": [[1, "Keras"]],
@@ -250,8 +247,6 @@
       [24, "Ellion"],
       [24, "Zeshax"]
     ],
-    "heldSteamSea": [[234, "Vinon"], [234, "Visham"], [371, "Sum"]],
-    "frozenToFloor": [[87, "Hanon"], [116, "Noran"]],
     "frozenAtLeast": [[16, "Hasham"]],
     "carbonBooked": [[2, "Zenois"], [5, "Rituis"]]
   }
