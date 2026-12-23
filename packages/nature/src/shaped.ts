@@ -1525,7 +1525,7 @@ export function shaped(
     };
     const balanced =
       holding && drawing
-        ? balancedOf(books.hoard.surface, given, carried.span, losing, () => losses + pacing)
+        ? balancedOf(books.hoard.surface, given, carried.span, losing, () => losses + pacing, stood)
         : top - flownOf(top, 0);
     const held = carried.span > 0 ? (laying.methane * moles) / carried.span : 0;
     const sinking = lastingOf(weathered, carried, lidded) + laying.buried + held;

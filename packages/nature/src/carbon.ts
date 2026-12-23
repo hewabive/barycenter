@@ -173,6 +173,7 @@ const BALANCE_STEPS = 40;
 const BALANCE_EXACT = 1e-3;
 const BALANCE_DEEPEST = 1e-12;
 const BALANCE_SLOPE = 0.6;
+const BALANCE_STRIDE = Math.LN2;
 const PACE_STILL = 1e-6;
 const WALK_PARTS = 16;
 const WALK_STILL = 1e-4;
@@ -647,6 +648,7 @@ export function balancedOf(
   span: number,
   weathering: (surface: number) => number,
   atEnd: (() => number) | null = null,
+  stood = before,
 ): number {
   const top = before + given;
   if (!(top > 0) || !(span > 0)) {
@@ -670,17 +672,19 @@ export function balancedOf(
     return Math.sign(over) * Real.log1p(Math.abs(over) / Math.min(top, flow));
   };
   const answerOf = (at: number) => (taken > 0 ? surfaceOf(at) : top);
-  let near = before > 0 && before < top ? Real.log(before) : ceiling;
+  let near = stood > 0 && stood < top ? Real.log(stood) : ceiling;
   let nearMiss = missOf(near);
   if (met) {
     return answerOf(near);
   }
   let far = near;
   let farMiss = nearMiss;
-  for (let step = 0; step < BALANCE_STEPS && Math.sign(farMiss) === Math.sign(nearMiss); step++) {
+  for (let step = 0; Math.sign(farMiss) === Math.sign(nearMiss); step++) {
     near = far;
     nearMiss = farMiss;
-    far = Math.max(floor, Math.min(ceiling, near - (nearMiss / BALANCE_SLOPE) * Real.pow(2, step)));
+    const wanted = (nearMiss / BALANCE_SLOPE) * Real.pow(2, step);
+    const stride = Math.max(-BALANCE_STRIDE, Math.min(BALANCE_STRIDE, wanted));
+    far = Math.max(floor, Math.min(ceiling, near - stride));
     if (far === near) {
       return answerOf(far);
     }
@@ -688,9 +692,6 @@ export function balancedOf(
     if (met) {
       return answerOf(far);
     }
-  }
-  if (Math.sign(farMiss) === Math.sign(nearMiss)) {
-    return answerOf(far);
   }
   let low = Math.min(near, far);
   let high = Math.max(near, far);

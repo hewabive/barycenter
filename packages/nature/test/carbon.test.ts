@@ -840,6 +840,23 @@ test("rock that draws by a steep law of the carbon left takes in one step what i
   }
 });
 
+test("of several balances the surface keeps the first it comes to on its way, down from much carbon and up from little", () => {
+  const balances = [5e-4, 5e-3, 5e-2];
+  const drawnTo = (surface: number) =>
+    Math.max(0, 1 - surface + balances.reduce((bend, one) => bend * Math.log(surface / one), 0.3));
+  for (const [stood, wanted] of [
+    [1, 5e-2],
+    [0.6, 5e-2],
+    [0.02, 5e-2],
+    [2e-3, 5e-4],
+    [1e-5, 5e-4],
+    [1e-9, 5e-4],
+  ]) {
+    const kept = balancedOf(stood, 1 - stood, 1, drawnTo);
+    assert.ok(between(kept, 0.95 * wanted, 1.05 * wanted), `${kept} from ${stood}`);
+  }
+});
+
 test("rock draws at the rate of its end from a step that starts with no carbon, and no way through a step holds what is not a number", () => {
   const amounts = [0, 1e-30, 1, 1e18];
   for (const stood of amounts) {
