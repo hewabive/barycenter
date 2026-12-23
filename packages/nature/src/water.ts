@@ -309,32 +309,38 @@ function leastBetween(glow: (time: number) => number, from: number, to: number):
   return (low + high) / 2;
 }
 
-function leastsOf(shine: (time: number) => Shine, until: number): number[] {
+function lightTurnsOf(shine: (time: number) => Shine, until: number): number[] {
   const kept = leasts.get(shine) ?? new Map<number, number[]>();
   leasts.set(shine, kept);
   const known = kept.get(until);
   if (known !== undefined) {
     return known;
   }
-  const glow = (time: number) => shine(time).glow;
   const grid = [FIRST];
   while (grid[grid.length - 1] < until) {
     grid.push(FIRST * Real.pow(10, grid.length / LEAST_GRID));
   }
-  const glows = grid.map(glow);
   const span = Real.pow(10, 1 / NODES);
-  const found = grid
-    .flatMap((_, index) =>
-      index > 0 &&
-      index + 1 < grid.length &&
-      glows[index] < glows[index - 1] &&
-      glows[index] <= glows[index + 1]
-        ? [leastBetween(glow, grid[index - 1], grid[index + 1])]
-        : [],
-    )
-    .filter(
-      (least) => glow(least) < (1 - LEAST_DEPTH) * Math.min(glow(least / span), glow(least * span)),
-    );
+  const lowsOf = (light: (time: number) => number) => {
+    const lights = grid.map(light);
+    return grid
+      .flatMap((_, index) =>
+        index > 0 &&
+        index + 1 < grid.length &&
+        lights[index] < lights[index - 1] &&
+        lights[index] <= lights[index + 1]
+          ? [leastBetween(light, grid[index - 1], grid[index + 1])]
+          : [],
+      )
+      .filter(
+        (least) =>
+          light(least) < (1 - LEAST_DEPTH) * Math.min(light(least / span), light(least * span)),
+      );
+  };
+  const found = [
+    ...lowsOf((time) => shine(time).glow),
+    ...lowsOf((time) => 1 / shine(time).hard),
+  ].sort((one, other) => one - other);
   kept.set(until, found);
   return found;
 }
@@ -491,7 +497,7 @@ export function walkOf(
       bared: heat > BARE_ICE && !steady,
     };
   };
-  for (const least of leastsOf(record.shine, Real.pow(10, 1 / LEAST_GRID) * reach)) {
+  for (const least of lightTurnsOf(record.shine, Real.pow(10, 1 / LEAST_GRID) * reach)) {
     if (
       least > before &&
       least < reach &&

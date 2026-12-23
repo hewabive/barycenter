@@ -30,6 +30,9 @@ import {
   carriedOf,
   closedPartitionOf,
   DIOXIDE_WEIGHT,
+  drawnBetween,
+  drawnThrough,
+  fallenIn,
   type Hoarding,
   halfwayWash,
   halfwayWeathered,
@@ -47,6 +50,7 @@ import {
   storedOf,
   surfaceWithin,
   sweptCarbon,
+  type Walk,
   type Wash,
   type Weathered,
   washedOf,
@@ -311,6 +315,7 @@ const LAGGING = 0.01;
 const THAWING = 0.25;
 const LAID_HOLDS = 1e-3;
 const LAYINGS_MOST = 4;
+const FALL_SOON = 0.75;
 const ROUNDS_MOST = 12;
 const WIDTH_READS = 1;
 const WASH_AGREE = 1e-3;
@@ -1400,6 +1405,7 @@ export function shaped(
       return biotic === 1 ? abiotic : { ...abiotic, land: abiotic.land * biotic };
     };
     let weathered: Weathered = { land: 0, sea: 0 };
+    let ending = weathered;
     const given = carried.given + back + books.hoard.methane;
     const sunken = sunkenOf(
       { ...carried, given: carried.given + back },
@@ -1432,8 +1438,8 @@ export function shaped(
     };
     const partialUnder = (climate: Climate, over: number) =>
       shut === null ? partialOf(climate, DIOXIDE) : partialWith(climate, DIOXIDE, pressed(over));
-    const lasting = (amount: number, gone: number) => {
-      const { aloft, over, under } = partedAt(free(amount), gone);
+    const drawnAt = (amount: number, gone: number, passed = 1): Weathered => {
+      const { aloft, over, under } = partedAt(free(amount), gone, passed);
       const climate = climateFor(pressed(aloft));
       const sinks = sinksAt(climate);
       const drawn =
@@ -1441,8 +1447,27 @@ export function shaped(
           ? { land: 0, sea: 0 }
           : weatheredOf(sinks, partialUnder(climate, over), climate.heat);
       const settling = settlingOf(shut === null ? free(amount) : under, pooled);
-      weathered = { land: drawn.land * settling, sea: drawn.sea * settling };
-      const inorganic = lastingOf(weathered, carried, lidded);
+      return { land: drawn.land * settling, sea: drawn.sea * settling };
+    };
+    const rateOf = (drawn: Weathered) => lastingOf(drawn, carried, lidded);
+    let begun: Weathered | null = null;
+    let walk: Walk | null = null;
+    let pacing = 0;
+    const lasting = (amount: number, gone: number) => {
+      const met = drawnAt(amount, gone);
+      const last = rateOf(met);
+      begun ??= amount === stood ? met : drawnAt(stood, 0, 0);
+      walk = drawnThrough({
+        stood,
+        first: begun.land + begun.sea,
+        end: amount,
+        last: met.land + met.sea,
+        span: carried.span,
+      });
+      weathered = walk === null ? met : drawnBetween(begun, met, walk.mean);
+      ending = met;
+      const inorganic = rateOf(weathered);
+      pacing = last - inorganic;
       return buryingAt === null ? inorganic : inorganic + layingOf(amount, gone);
     };
     const top = holding ? books.hoard.surface + given : 0;
@@ -1474,7 +1499,7 @@ export function shaped(
         ...((stood !== end || shut !== null) && !edged
           ? {
               leftAt: (passed: number) =>
-                pressed(free(surfaceWithin({ stood, end, pace }, passed))),
+                pressed(free(surfaceWithin({ stood, end, pace, walk }, passed))),
             }
           : {}),
       });
@@ -1486,6 +1511,7 @@ export function shaped(
       const drawn = wetted ? lasting(amount, gone) : layingOf(amount, gone);
       return { drawn, told: gone, gone: flownOf(amount, drawn * carried.span) };
     };
+    let losses = 0;
     const losing = (amount: number) => {
       const { drawn, gone } = fixedPoint(
         losingWith(amount, flown),
@@ -1494,11 +1520,12 @@ export function shaped(
         ROUNDS_MOST,
         "rounds",
       ).value;
-      return drawn + gone / carried.span;
+      losses = drawn + gone / carried.span;
+      return losses;
     };
     const balanced =
       holding && drawing
-        ? balancedOf(books.hoard.surface, given, carried.span, losing)
+        ? balancedOf(books.hoard.surface, given, carried.span, losing, () => losses + pacing)
         : top - flownOf(top, 0);
     const held = carried.span > 0 ? (laying.methane * moles) / carried.span : 0;
     const sinking = lastingOf(weathered, carried, lidded) + laying.buried + held;
@@ -1544,8 +1571,9 @@ export function shaped(
             }
           : { total: pressed(free(kept) - under), most: 1, held: 0, bound: adsorbing },
       giving: carried.span > 0 ? (carried.given + laid.back) / carried.span : 0,
+      fallen: fallenIn(walk),
       fled: leaving,
-      weathered,
+      weathered: ending,
     };
   };
   const zonedFor = (
@@ -2533,6 +2561,7 @@ export function shaped(
   ): Taken | null => {
     let kept: { end: number; floor: number } | null = null;
     let located: number | null = null;
+    let fell: number | null = null;
     const passed = new Set(walk.times.slice(walk.nodes.length).filter((time) => time < aimed));
     while (walk.nodes.length < walk.times.length && walk.times[walk.nodes.length] <= target) {
       const time = walk.times[walk.nodes.length];
@@ -2547,7 +2576,20 @@ export function shaped(
       ) {
         continue;
       }
+      const degassing = books.degassing;
+      const { sinkAhead } = books;
       let tried = { node, drive, ...stepOf(node, drive) };
+      const fallen = tried.read.carbon?.fallen ?? 1;
+      if (time !== fell && time !== located && start !== undefined && fallen < FALL_SOON) {
+        const soon: number = start + fallen * (walk.endOf(time) - start);
+        if (trim(soon) !== trim(start) && soon < time) {
+          walk.back(mark);
+          Object.assign(books, { degassing, sinkAhead });
+          fell = soon;
+          walk.times.splice(walk.nodes.length, 0, soon);
+          continue;
+        }
+      }
       if (time !== located && start !== undefined && regimeNow !== null) {
         if (regimeOf(tried) !== regimeNow) {
           const end = walk.endOf(time);

@@ -80,6 +80,7 @@ export interface Hoarding {
   soaked: number;
   brine: Brine;
   giving: number;
+  fallen: number;
   fled: number[];
   weathered: Weathered;
 }
@@ -173,6 +174,13 @@ const BALANCE_EXACT = 1e-3;
 const BALANCE_DEEPEST = 1e-12;
 const BALANCE_SLOPE = 0.6;
 const PACE_STILL = 1e-6;
+const WALK_PARTS = 16;
+const WALK_STILL = 1e-4;
+const WALK_LEAST = 1e-9;
+const WALK_DEEPEST = 30;
+const WALK_ROUNDS = 40;
+const WALK_EVEN = 1e-6;
+const FALL_FAR = 10;
 
 export function facesOf(face: number): number {
   return face / EARTH_FACE;
@@ -532,13 +540,103 @@ export function aloftOf(surface: number, partition: Partition): number {
   return aloft;
 }
 
+export interface Walk {
+  mean: number;
+  reached: number[];
+  held: number[];
+  speed: number[];
+}
+
 export interface Course {
   stood: number;
   end: number;
   pace: number;
+  walk?: Walk | null;
 }
 
-export function surfaceWithin({ stood, end, pace }: Course, passed: number): number {
+export interface Draw {
+  stood: number;
+  first: number;
+  end: number;
+  last: number;
+  span: number;
+}
+
+function slownessOf(one: number, other: number): number {
+  return Math.abs(one / other - 1) < WALK_EVEN ? 1 / other : Real.log(one / other) / (one - other);
+}
+
+export function drawnThrough({ stood, first, end, last, span }: Draw): Walk | null {
+  const most = Math.max(first, last);
+  const way = Math.abs(stood - end);
+  if (!(most > 0) || !(span > 0) || !(end > 0) || !(way > WALK_STILL * end)) {
+    return null;
+  }
+  const [begun, met] = [first, last].map((rate) => Math.max(rate, WALK_LEAST * most));
+  const nodes = Array.from({ length: WALK_PARTS + 1 }, (_, at) => at / WALK_PARTS);
+  const held = nodes.map((at) => stood * Real.pow(end / stood, at));
+  const falls = stood > end;
+  const edge = falls ? Math.min(begun, met) : Math.max(begun, met);
+  const beyond = nodes.map((at) => Math.abs(begun * Real.pow(met / begun, at) - edge));
+  const timesWith = (spare: number) => {
+    let passed = 0;
+    return nodes.map((_, at) => {
+      if (at > 0) {
+        const slow = slownessOf(beyond[at] + spare, beyond[at - 1] + spare);
+        passed += Math.abs(held[at] - held[at - 1]) * slow;
+      }
+      return passed;
+    });
+  };
+  const even = way / span;
+  let high = Real.log(even);
+  let low = high - WALK_DEEPEST;
+  for (let round = 0; round < WALK_ROUNDS; round++) {
+    const middle = (low + high) / 2;
+    if (timesWith(Real.exp(middle))[WALK_PARTS] > span) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  const spare = Real.exp(high);
+  return {
+    mean: Math.max(0, edge + (falls ? even - spare : spare - even)),
+    reached: timesWith(spare).map((time) => time / span),
+    held,
+    speed: beyond.map((rate) => rate + spare),
+  };
+}
+
+export function drawnBetween(begun: Weathered, met: Weathered, mean: number): Weathered {
+  const both = [begun, met].filter(({ land, sea }) => land + sea > 0);
+  const meanOf = (sink: keyof Weathered) =>
+    both.reduce((sum, drawn) => sum + (mean * drawn[sink]) / (drawn.land + drawn.sea), 0) /
+    Math.max(1, both.length);
+  return { land: meanOf("land"), sea: meanOf("sea") };
+}
+
+export function fallenIn(walk: Walk | null): number {
+  const at = walk?.held.findIndex((amount) => FALL_FAR * amount <= walk.held[0]) ?? -1;
+  return walk === null || at < 0 ? 1 : walk.reached[at];
+}
+
+function heldOn({ reached, held, speed }: Walk, passed: number): number {
+  const at = reached.findIndex((time) => time >= passed);
+  if (at <= 0) {
+    return held[at < 0 ? WALK_PARTS : 0];
+  }
+  const even = (passed - reached[at - 1]) / (reached[at] - reached[at - 1]);
+  const slowing = Real.log(speed[at] / speed[at - 1]);
+  const part =
+    Math.abs(slowing) < WALK_EVEN ? even : Real.expm1(even * slowing) / Real.expm1(slowing);
+  return held[at - 1] + part * (held[at] - held[at - 1]);
+}
+
+export function surfaceWithin({ stood, end, pace, walk = null }: Course, passed: number): number {
+  if (walk !== null) {
+    return heldOn(walk, passed) + (end - walk.held[WALK_PARTS]) * passed;
+  }
   const gone = pace < PACE_STILL ? passed : Real.expm1(-pace * passed) / Real.expm1(-pace);
   return end + (stood - end) * (1 - gone);
 }
@@ -548,6 +646,7 @@ export function balancedOf(
   given: number,
   span: number,
   weathering: (surface: number) => number,
+  atEnd: (() => number) | null = null,
 ): number {
   const top = before + given;
   if (!(top > 0) || !(span > 0)) {
@@ -561,9 +660,14 @@ export function balancedOf(
   const missOf = (at: number) => {
     const surface = surfaceOf(at);
     taken = weathering(surface) * span;
-    const miss = Real.log(surface + taken) - ceiling;
-    met = miss === 0 || Math.abs(surface + taken - top) <= BALANCE_EXACT * (given + taken);
-    return miss;
+    const over = surface + taken - top;
+    if (atEnd === null) {
+      met = over === 0 || Math.abs(over) <= BALANCE_EXACT * (given + taken);
+      return Real.log(surface + taken) - ceiling;
+    }
+    const flow = surface + atEnd() * span;
+    met = Math.abs(over) <= BALANCE_EXACT * Math.min(given + taken, flow);
+    return Math.sign(over) * Real.log1p(Math.abs(over) / Math.min(top, flow));
   };
   const answerOf = (at: number) => (taken > 0 ? surfaceOf(at) : top);
   let near = before > 0 && before < top ? Real.log(before) : ceiling;

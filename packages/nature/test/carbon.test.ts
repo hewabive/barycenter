@@ -8,6 +8,7 @@ import {
   carbonateWeatheredOf,
   carriedOf,
   closedPartitionOf,
+  drawnThrough,
   EARTH_DIOXIDE,
   EARTH_HEAT,
   EARTH_LAND,
@@ -806,6 +807,39 @@ test("the carbon escape reads through a step is that of many short steps, whatev
   }
 });
 
+test("rock that draws by a steep law of the carbon left takes in one step what it takes in many, and leaves it along the way as they do", () => {
+  const steps = 20000;
+  for (const steep of [0.5, 1, 2, 4]) {
+    for (const [first, given] of [
+      [0.3, 0],
+      [30, 0],
+      [1000, 0],
+      [30, 1],
+      [0.3, 3],
+    ]) {
+      const rateOf = (surface: number) => first * surface ** steep;
+      const walkTo = (end: number) =>
+        drawnThrough({ stood: 1, first, end, last: rateOf(end), span: 1 });
+      let last = 0;
+      const drawnTo = (surface: number) => {
+        last = rateOf(surface);
+        return walkTo(surface)?.mean ?? last;
+      };
+      const end = balancedOf(1, given, 1, drawnTo, () => last);
+      let surface = 1;
+      const halves = [0];
+      for (let step = 0; step < steps; step++) {
+        surface = balancedOf(surface, given / steps, 1 / steps, rateOf);
+        halves[0] = step === steps / 2 - 1 ? surface : halves[0];
+      }
+      const half = surfaceWithin({ stood: 1, end, pace: 0, walk: walkTo(end) }, 0.5);
+      const said = `${steep}, ${first}, ${given}: ${end} against ${surface}, half way ${half} against ${halves[0]}`;
+      assert.ok(Math.abs(end - surface) < 0.05 * surface + 1e-6, said);
+      assert.ok(Math.abs(half - halves[0]) < 0.1 * halves[0] + 1e-6, said);
+    }
+  }
+});
+
 test("a warm sea under the oxygen of its lost steam is alike at detail 1, 2 and 4: its class, its life and its oxygen", () => {
   const told = [1, 2, 4].map((detail) => {
     const body = probeOf({
@@ -846,6 +880,36 @@ test("a young world whose land draws its carbon down as hard light strips its ai
     assert.ok(Math.abs(air / fine.air - 1) < 0.2 && Math.abs(heat / fine.heat - 1) < 0.01, told);
   }
 });
+
+for (const [suns, light, earths, water] of [
+  [0.3, 0.4, 0.3, 3e-3],
+  [0.246, 0.367, 0.19, 5.7e-3],
+]) {
+  test(`a hot young sea of ${earths} Earths, whose land draws tens of bars down in a million years, freezes over at detail 1, 2 and 4 when it does at 8, within a twentieth of its age`, () => {
+    const frozenBy = (detail: number) => {
+      const { vent } = probeOf({
+        suns,
+        age: 0.2 * GIGAYEAR,
+        light,
+        earths,
+        water,
+        tied: true,
+        living: () => null,
+        detail,
+      });
+      const past = vent?.past ?? [];
+      const opens = past.findIndex(({ open }) => (open ?? 0) > 0);
+      assert.ok(opens >= 0 && past[opens].air > 3e6, `${past[opens]?.air} Pa at detail ${detail}`);
+      return past.slice(opens).find(({ open }) => !((open ?? 0) > 0))?.since ?? Number.NaN;
+    };
+    const fine = frozenBy(8);
+    for (const detail of [1, 2, 4]) {
+      const time = frozenBy(detail);
+      const told = `${time / GIGAYEAR} billion years at detail ${detail}, ${fine / GIGAYEAR} at 8`;
+      assert.ok(Math.abs(time / fine - 1) < 0.05, told);
+    }
+  });
+}
 
 test("a held world given gas at the edge of its night stays there at detail 1, 2 and 4, and loses to space what it is given and no more", () => {
   const readAt = (detail: number) => {
