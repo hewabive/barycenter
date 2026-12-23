@@ -1008,6 +1008,12 @@ export function createSpace(
         part.visible = !measured;
       }
       showDust(spread, false);
+      for (const haze of filmed.drifts) {
+        haze.measure(measured);
+      }
+      for (const member of ringed.flatMap(({ members }) => members)) {
+        member.angle = member.own === undefined ? 0 : shadowOf(member.own);
+      }
       spread = measured ? filmed : plain;
       showDust(spread, true);
       dust.visible = !measured;

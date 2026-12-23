@@ -101,7 +101,7 @@ function standOf({ inner, outer, height, flare }: Disk, at: number): number {
   return height * (reach / Math.sqrt(inner * outer)) ** flare;
 }
 
-export function profileOf(layers: Layer[], ridges: Ridge[] = []): Profile {
+export function profileOf(layers: Layer[], ridges: Ridge[] = [], measured = false): Profile {
   const first = layers[0];
   const last = layers[layers.length - 1];
   const rough = Math.log(last.lane.outer / first.lane.inner) / HAZE_COLUMNS;
@@ -164,28 +164,38 @@ export function profileOf(layers: Layer[], ridges: Ridge[] = []): Profile {
     }
     let sum = 0;
     let kept = 0;
+    let share = 0;
+    let held = 0;
+    const hold = (part: number, left: number) => {
+      kept = Math.max(kept, part * left);
+      share += part;
+      held += part * left;
+    };
     layers.forEach(({ disk, thinned }, index) => {
       const edge = edges[index];
       const risen = 1 - above((at - edge.from) / edge.rise);
       const fallen = 1 - above((edge.to - at) / edge.fall);
       sum += risen * fallen * depthAt(disk, real);
-      kept = Math.max(kept, Math.min(1, 2 * risen) * fallen * leftAt(disk, real));
+      hold(Math.min(1, 2 * risen) * fallen, leftAt(disk, real));
       const beyond = layers[index + 1];
       if (thinned > 0 && beyond !== undefined) {
         const after = edges[index + 1];
         const wide = after.from - edge.to;
-        const share = wide > 0 ? Math.max(0, Math.min(1, (at - edge.to) / wide)) : 0;
+        const along = wide > 0 ? Math.max(0, Math.min(1, (at - edge.to) / wide)) : 0;
+        const mixed = (low: number, high: number) => low ** (1 - along) * high ** along;
         const near = depthAt(disk, disk.outer);
         const away = depthAt(beyond.disk, beyond.disk.inner);
         const lane = above((edge.to - at) / edge.fall) * above((at - after.from) / after.rise);
         if (near > 0 && away > 0) {
-          sum += thinned * lane * near ** (1 - share) * away ** share;
-          kept = Math.max(kept, thinned * lane);
+          sum += thinned * lane * mixed(near, away);
+          const left = mixed(leftAt(disk, disk.outer), leftAt(beyond.disk, beyond.disk.inner));
+          hold(thinned * lane, measured ? left : 1);
         }
       }
     });
     dense[column] = column === 0 || column === HAZE_COLUMNS - 1 ? 0 : sum;
-    tall[column] = stand * Math.max(SETTLED_LEAST, settledBy(Math.min(1, kept)));
+    const stays = measured && share > 0 ? held / Math.max(1, share) : Math.min(1, kept);
+    tall[column] = stand * Math.max(SETTLED_LEAST, settledBy(stays));
   }
   const pace = Math.log(outer / inner) / (HAZE_COLUMNS - 1);
   for (const { at, rise } of ridges) {

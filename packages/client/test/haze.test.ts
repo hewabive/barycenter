@@ -123,6 +123,23 @@ test("a layer stands lower where an edge thins its dust, and keeps its height at
   assert.ok(faded.outer < 60 * Math.exp(0.02), `${faded.outer}`);
 });
 
+test("dust in the lanes of light planets stands no higher than beside them", () => {
+  const layers = [
+    layer(10, 13, { depth: 900, height: 0.011, flare: 0.25, fade: 11 }, 0.9999),
+    layer(13.3, 17, { depth: 300, height: 0.01179, flare: 0.25, fade: 11 }, 0.9999),
+    layer(17.4, 22, { depth: 90, height: 0.01259, flare: 0.25, fade: 11 }),
+  ];
+  const { tall, inner, outer } = profileOf(layers, [], true);
+  const pace = Math.log(outer / inner) / (HAZE_COLUMNS - 1);
+  const [from, to] = [11, 20].map((reach) => Math.round(Math.log(reach / inner) / pace));
+  for (let column = from; column < to; column++) {
+    assert.ok(
+      tall[column + 1] < 1.01 * tall[column],
+      `${column}: ${tall[column + 1] / tall[column]}`,
+    );
+  }
+});
+
 test("a drawn lane keeps the true distances of the disk it stands for", () => {
   const drawn = { lane: { inner: 10, outer: 20, year: 1 }, disk: disk(1e11, 16e11, {}) };
   const profile = profileOf([{ ...drawn, thinned: 0 }]);
