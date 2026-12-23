@@ -3,6 +3,7 @@ import { EARTH_SEEN } from "@barycenter/nature";
 export interface Gaze {
   measured: boolean;
   stops: number;
+  held: number | null;
   lens: boolean;
   fading: boolean;
   counted: boolean;
@@ -13,6 +14,7 @@ export interface Gaze {
 export const DRAWN: Gaze = {
   measured: false,
   stops: 0,
+  held: null,
   lens: false,
   fading: false,
   counted: false,
@@ -23,6 +25,7 @@ export const DRAWN: Gaze = {
 export const REALISTIC: Gaze = {
   measured: true,
   stops: 0,
+  held: null,
   lens: true,
   fading: true,
   counted: true,
@@ -32,8 +35,11 @@ export const REALISTIC: Gaze = {
 
 export const STOPS_LEAST = -6;
 export const STOPS_MOST = 20;
+export const HELD_LEAST = -25;
+export const HELD_MOST = 20;
+const DAYLIT = Math.PI / EARTH_SEEN;
 const METERED_MOST = 10;
-const DARKEST = EARTH_SEEN / 2 ** METERED_MOST;
+export const DARKEST = EARTH_SEEN / 2 ** METERED_MOST;
 
 export const FLAGS = ["lens", "fading", "counted", "tracks", "names"] as const;
 
@@ -42,11 +48,15 @@ export function gazeOf(search: string): Gaze {
   const preset = query.get("view") === "real" ? REALISTIC : DRAWN;
   const flag = (name: string, usual: boolean) =>
     query.get(name) === "1" || (query.get(name) !== "0" && usual);
-  const stops = Number.parseFloat(query.get("stops") ?? "");
+  const within = (name: string, least: number, most: number) => {
+    const given = Number.parseFloat(query.get(name) ?? "");
+    return Number.isFinite(given) ? Math.max(least, Math.min(most, given)) : null;
+  };
   return {
     ...preset,
     ...Object.fromEntries(FLAGS.map((name) => [name, flag(name, preset[name])])),
-    stops: Number.isFinite(stops) ? Math.max(STOPS_LEAST, Math.min(STOPS_MOST, stops)) : 0,
+    stops: within("stops", STOPS_LEAST, STOPS_MOST) ?? 0,
+    held: within("ev", HELD_LEAST, HELD_MOST),
   };
 }
 
@@ -58,6 +68,7 @@ export function gazeQuery(gaze: Gaze): string {
       gaze[name] === preset[name] ? null : `${name}=${gaze[name] ? "1" : "0"}`,
     ),
     gaze.stops === preset.stops ? null : `stops=${gaze.stops}`,
+    gaze.held === null ? null : `ev=${gaze.held}`,
   ]
     .filter((part) => part !== null)
     .join("&");
@@ -66,8 +77,12 @@ export function gazeQuery(gaze: Gaze): string {
 export const shownBy = (asked: Gaze, measurable: boolean): Gaze =>
   asked.measured && !measurable ? DRAWN : asked;
 
-export const exposedBy = (light: number, stops: number): number =>
-  (Math.PI * 2 ** stops) / Math.max(light, DARKEST);
+export const exposedBy = (light: number): number => Math.PI / Math.max(light, DARKEST);
+
+export const exposedAt = (held: number): number => DAYLIT * 2 ** held;
+
+export const heldOf = (exposure: number): number =>
+  Math.max(HELD_LEAST, Math.min(HELD_MOST, Number(Math.log2(exposure / DAYLIT).toFixed(2))));
 
 export function phaseOf(angle: number): number {
   return (Math.sin(angle) + (Math.PI - angle) * Math.cos(angle)) / Math.PI;

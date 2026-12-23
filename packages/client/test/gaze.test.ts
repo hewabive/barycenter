@@ -3,11 +3,14 @@ import { test } from "node:test";
 import { EARTH_SEEN } from "@barycenter/nature";
 import {
   DRAWN,
+  exposedAt,
   exposedBy,
   FLAGS,
   FULL_SHARE,
   gazeOf,
   gazeQuery,
+  HELD_LEAST,
+  heldOf,
   phaseOf,
   REALISTIC,
   STOPS_MOST,
@@ -34,6 +37,10 @@ test("every switch of the view goes to the address and back", () => {
   assert.deepEqual(gazeOf(`?${gazeQuery(slow)}`), slow);
   assert.equal(gazeOf("?view=real&stops=400").stops, STOPS_MOST);
   assert.equal(gazeOf("?view=real&stops=wide").stops, 0);
+  const still = { ...REALISTIC, stops: -1, held: -10.25 };
+  assert.deepEqual(gazeOf(`?${gazeQuery(still)}`), still);
+  assert.equal(gazeOf("?view=real").held, null);
+  assert.equal(gazeOf("?view=real&ev=-400").held, HELD_LEAST);
 });
 
 test("a realistic view that cannot be shown is the plain one whole, names and orbits too", () => {
@@ -46,11 +53,17 @@ test("a realistic view that cannot be shown is the plain one whole, names and or
 
 test("a white card that faces the lamp of the body in focus reads one", () => {
   for (const lamp of [EARTH_SEEN, 40 * EARTH_SEEN, EARTH_SEEN / 900]) {
-    assert.ok(Math.abs((lamp / Math.PI) * exposedBy(lamp, 0) - 1) < 1e-12);
-    assert.ok(Math.abs((lamp / Math.PI) * exposedBy(lamp, 3) - 8) < 1e-12);
+    assert.ok(Math.abs((lamp / Math.PI) * exposedBy(lamp) - 1) < 1e-12);
   }
-  assert.equal(exposedBy(0, 0), exposedBy(EARTH_SEEN / 2 ** 10, 0));
-  assert.ok(exposedBy(EARTH_SEEN / 2 ** 9, 0) < exposedBy(EARTH_SEEN / 2 ** 10, 0));
+  assert.equal(exposedBy(0), exposedBy(EARTH_SEEN / 2 ** 10));
+  assert.ok(exposedBy(EARTH_SEEN / 2 ** 9) < exposedBy(EARTH_SEEN / 2 ** 10));
+});
+
+test("an exposure held by hand counts from a white card in the Sun at the Earth", () => {
+  assert.ok(Math.abs((EARTH_SEEN / Math.PI) * exposedAt(0) - 1) < 1e-12);
+  assert.ok(Math.abs(exposedAt(3) / exposedAt(0) - 8) < 1e-12);
+  assert.equal(heldOf(exposedAt(-7.35)), -7.35);
+  assert.equal(heldOf(0), HELD_LEAST);
 });
 
 test("a round body sends all the light a white ball takes in", () => {
