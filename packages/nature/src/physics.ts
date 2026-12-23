@@ -2352,7 +2352,8 @@ export function aloftIn(stock: number[], cold: number, wet?: number | null): num
 
 export interface Dissolved {
   total: number;
-  aloftOf: (total: number) => number;
+  aloftOf: (total: number, gone: number, passed: number) => number;
+  fleeableOf?: (total: number, gone: number, passed: number) => number;
   leftAt?: (passed: number) => number;
 }
 
@@ -2403,6 +2404,10 @@ function steadyPart(
   return part;
 }
 
+function fleeableIn({ fleeableOf }: Dissolved, total: number, gone: number, passed: number) {
+  return fleeableOf?.(total, gone, passed) ?? total;
+}
+
 export function fledApart(
   stock: number[],
   { aloftOf, lostAt, dragged, recombined, pull }: Fleeing,
@@ -2412,19 +2417,33 @@ export function fledApart(
   const gone = stock.map(() => 0);
   const whole = heavyOf(stock);
   const leftAt = dissolved?.leftAt;
-  const rising = leftAt !== undefined && leftAt(1) > leftAt(0);
-  let carbon = dissolved?.total ?? null;
+  const openAt =
+    dissolved === null || leftAt === undefined
+      ? undefined
+      : (passed: number) => fleeableIn(dissolved, leftAt(passed), 0, passed);
+  const rising = openAt !== undefined && openAt(1) > openAt(0);
+  let total = dissolved?.total ?? null;
+  let read = 1;
   let rest = 1;
   let steady = 1;
   let fresh = false;
   for (let turn = 0; turn < FLED_PARTS_MOST && rest > FLED_REST_LEAST; turn++) {
-    if (dissolved !== null && leftAt !== undefined) {
-      steady = steadyPart(leftAt, 1 - rest, Math.min(rest, 2 * steady), heavyOf(now));
-      const read = 1 - rest + (rising ? steady : steady / 2);
-      carbon = Math.max(0, leftAt(read) - gone[CARBON]);
-      fresh = rising && carbon > 2 * (leftAt(1 - rest) - gone[CARBON]);
-      now[CARBON] = dissolved.aloftOf(carbon);
+    if (dissolved !== null && leftAt !== undefined && openAt !== undefined) {
+      const start = 1 - rest;
+      steady = steadyPart(openAt, start, Math.min(rest, 2 * steady), heavyOf(now));
+      read = start + (rising ? steady : steady / 2);
+      total = Math.max(0, leftAt(read) - gone[CARBON]);
+      const before = Math.max(0, leftAt(start) - gone[CARBON]);
+      fresh =
+        rising &&
+        fleeableIn(dissolved, total, gone[CARBON], read) >
+          2 * fleeableIn(dissolved, before, gone[CARBON], start);
+      now[CARBON] = dissolved.aloftOf(total, gone[CARBON], read);
     }
+    const carbon =
+      dissolved === null || total === null
+        ? null
+        : fleeableIn(dissolved, total, gone[CARBON], read);
     const body = heavyOf(now);
     if (!(body > 0)) {
       if (leftAt === undefined) {
@@ -2462,11 +2481,11 @@ export function fledApart(
       if (!(want[index] > 0)) {
         continue;
       }
-      if (index === CARBON && carbon !== null && dissolved !== null) {
+      if (index === CARBON && carbon !== null && total !== null && dissolved !== null) {
         const took = Math.min(carbon, part * want[index]);
-        carbon -= took;
+        total -= took;
         gone[index] += took;
-        now[index] = dissolved.aloftOf(carbon);
+        now[index] = dissolved.aloftOf(total, gone[index], read);
       } else {
         const took = Math.min(now[index], part * want[index]);
         gone[index] += took;

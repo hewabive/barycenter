@@ -22,7 +22,6 @@ import {
 import { audits, type Books, type Trap } from "./books.ts";
 import {
   adsorbingOf,
-  aloftOf,
   alteredOf,
   balancedOf,
   CLOSED_FLOOR,
@@ -67,6 +66,17 @@ import {
   type Warmth,
   warmthOf,
 } from "./heat.ts";
+import {
+  drawnBeside,
+  fleeableOf,
+  type Parted,
+  partedOf,
+  passingOf,
+  type Shut,
+  sharedOf,
+  shutWithin,
+  sunkenOf,
+} from "./iced.ts";
 import { quickestOf, radiusOf, solidOf } from "./interior.ts";
 import {
   blowsOf,
@@ -98,7 +108,7 @@ import {
   storedIn,
   waterFrozen,
 } from "./oxygen.ts";
-import { HYDRATE_HELD } from "./phases.ts";
+import { HYDRATE_HELD, vaporAt } from "./phases.ts";
 import {
   ADSORBED_POWER,
   aloftIn,
@@ -309,6 +319,7 @@ const UNWASHED: Wash = {
   taken: 0,
 };
 const COLD_AGREE = 1e-3;
+const PARTED_AGREE = 1e-4;
 const BALANCE_CLIMATE = 1e-5;
 const DIOXIDE = GASES.indexOf("carbon dioxide");
 const STEAM = GASES.indexOf("water");
@@ -630,6 +641,7 @@ export function shaped(
       crust: 0,
       store: 0,
       surface: 0,
+      under: 0,
       fled: 0,
       organic: 0,
       methane: 0,
@@ -1340,15 +1352,11 @@ export function shaped(
     });
     const wettable = !closed && liquid > 0;
     const adsorbing = last === undefined ? 0 : adsorbingOf(ground, pull, 1 - last.flooded);
+    const frozen = last !== undefined && last.flooded > 0 && last.open <= 0;
     const partition = {
       ...(closed
         ? closedPartitionOf(pooled, flows.crust, face, pull)
-        : partitionOf(
-            pooled,
-            last !== undefined && last.flooded > 0 && last.open <= 0,
-            face,
-            pull,
-          )),
+        : partitionOf(pooled, frozen, face, pull)),
       bound: adsorbing * Real.pow(pressed(1), ADSORBED_POWER - 1),
     };
     const step = shiftedFlows(flows, books.hoard.flows);
@@ -1366,24 +1374,49 @@ export function shaped(
     };
     let weathered: Weathered = { land: 0, sea: 0 };
     const given = carried.given + back + books.hoard.methane;
+    const sunken = sunkenOf(
+      { ...carried, given: carried.given + back },
+      last?.flooded ?? 0,
+      lidded,
+    );
+    const airborne = free(books.hoard.surface - books.hoard.under) + books.hoard.methane;
+    const gifts = carried.given + back;
+    const shut: Shut | null =
+      frozen && pooled > 0
+        ? {
+            stood: airborne + (gifts > 0 ? ((gifts - sunken) * carried.sudden) / gifts : 0),
+            brought: airborne + gifts - sunken,
+            passing: passingOf(face, carried.span, pressed(1)),
+            frost:
+              trap.cold === undefined
+                ? Number.POSITIVE_INFINITY
+                : vaporAt(DIOXIDE, trap.cold) / pressed(1),
+            sea: partition,
+          }
+        : null;
+    const partedAt = (whole: number, gone: number, passed = 1): Parted =>
+      shut === null ? sharedOf(whole, partition) : partedOf(whole, gone, shutWithin(shut, passed));
     const moles = (at.mass * WEIGHT_LIST[DIOXIDE]) / (column * DIOXIDE_WEIGHT);
     let laying = NOT_BURYING;
-    const layingOf = (amount: number) => {
+    const layingOf = (amount: number, gone: number) => {
       laying =
-        buryingAt === null ? NOT_BURYING : buryingAt(pressed(aloftOf(free(amount), partition)));
+        buryingAt === null ? NOT_BURYING : buryingAt(pressed(partedAt(free(amount), gone).aloft));
       return laying.buried + (laying.methane * moles) / carried.span;
     };
-    const lasting = (amount: number) => {
-      const climate = climateFor(pressed(aloftOf(free(amount), partition)));
+    const partialUnder = (climate: Climate, over: number) =>
+      shut === null ? partialOf(climate, DIOXIDE) : partialWith(climate, DIOXIDE, pressed(over));
+    const lasting = (amount: number, gone: number) => {
+      const { aloft, over, under } = partedAt(free(amount), gone);
+      const climate = climateFor(pressed(aloft));
       const sinks = sinksAt(climate);
       const drawn =
         sinks === null
           ? { land: 0, sea: 0 }
-          : weatheredOf(sinks, partialOf(climate, DIOXIDE), climate.heat);
-      const settling = settlingOf(free(amount), pooled);
+          : weatheredOf(sinks, partialUnder(climate, over), climate.heat);
+      const settling = settlingOf(shut === null ? free(amount) : under, pooled);
       weathered = { land: drawn.land * settling, sea: drawn.sea * settling };
       const inorganic = lastingOf(weathered, carried, lidded);
-      return buryingAt === null ? inorganic : inorganic + layingOf(amount);
+      return buryingAt === null ? inorganic : inorganic + layingOf(amount, gone);
     };
     const top = holding ? books.hoard.surface + given : 0;
     const stood = holding ? books.hoard.surface + books.hoard.methane + carried.sudden : 0;
@@ -1391,14 +1424,24 @@ export function shaped(
     const drawing = carried.span > 0 && (wetted || buryingAt !== null);
     let leaving = STAYING;
     let flown = 0;
+    let staying = top;
     const flownOf = (amount: number, drawn: number) => {
       const end = Math.max(0, top - drawn);
       const pace = amount > 0 ? drawn / amount : 0;
-      const aloft = aloftOf(free(top), partition);
+      const { aloft } = partedAt(free(top), 0);
       leaving = fleeing(pressed(aloft), {
         total: pressed(free(top)),
-        aloftOf: (total) => pressed(aloftOf(total / pressed(1), partition)),
-        ...(stood !== end
+        aloftOf: (total, gone, passed) =>
+          pressed(partedAt(total / pressed(1), gone / pressed(1), passed).aloft),
+        ...(shut === null
+          ? {}
+          : {
+              fleeableOf: (total: number, gone: number, passed: number) =>
+                pressed(
+                  fleeableOf(total / pressed(1), gone / pressed(1), shutWithin(shut, passed)),
+                ),
+            }),
+        ...(stood !== end || shut !== null
           ? {
               leftAt: (passed: number) =>
                 pressed(free(surfaceWithin({ stood, end, pace }, passed))),
@@ -1406,25 +1449,43 @@ export function shaped(
           : {}),
       });
       flown = Math.min(end, leaving[DIOXIDE] * aloft);
+      staying = end - flown;
       return flown;
     };
-    const losing = (amount: number) => {
-      const drawn = wetted ? lasting(amount) : layingOf(amount);
-      return drawn + flownOf(amount, drawn * carried.span) / carried.span;
+    const losingWith = (amount: number, gone: number) => {
+      const drawn = wetted ? lasting(amount, gone) : layingOf(amount, gone);
+      return { drawn, told: gone, gone: flownOf(amount, drawn * carried.span) };
     };
-    const kept =
+    const losing = (amount: number) => {
+      const { drawn, gone } = fixedPoint(
+        losingWith(amount, flown),
+        (lost) => losingWith(amount, lost.gone),
+        ({ told, gone }) => shut === null || Math.abs(gone - told) <= PARTED_AGREE * top,
+        ROUNDS_MOST,
+        "rounds",
+      ).value;
+      return drawn + gone / carried.span;
+    };
+    const balanced =
       holding && drawing
         ? balancedOf(books.hoard.surface, given, carried.span, losing)
         : top - flownOf(top, 0);
-    const taken = top - kept;
     const held = carried.span > 0 ? (laying.methane * moles) / carried.span : 0;
     const sinking = lastingOf(weathered, carried, lidded) + laying.buried + held;
-    const asked = sinking * carried.span + flown;
-    const fled = asked > 0 ? (taken * flown) / asked : 0;
+    const drawn = sinking * carried.span;
+    if (shut !== null) {
+      flownOf(balanced, drawnBeside(top - flown, balanced, drawn));
+    }
+    const kept = shut === null ? balanced : staying;
+    const taken = top - kept;
+    const asked = drawn + flown;
+    const spread = asked > 0 ? (taken * flown) / asked : 0;
+    const fled = shut === null ? spread : flown;
     const removed = taken - fled;
     const organic = sinking > 0 ? (removed * laying.buried) / sinking : 0;
     const methane = sinking > 0 ? (removed * held) / sinking : 0;
     const laid = laidOf(removed - organic - methane, weathered, carried, lidded);
+    const { aloft, over, under } = partedAt(free(kept), fled);
     return {
       hoard: {
         time: at.time,
@@ -1433,18 +1494,23 @@ export function shaped(
         crust: carried.crust + laid.crust,
         store: carried.store + laid.store,
         surface: kept,
+        under,
         fled: books.hoard.fled + (holding ? fled : books.hoard.surface + given),
         organic: books.hoard.organic - back + organic,
         methane,
         flows,
       },
-      dioxide: pressed(aloftOf(free(kept), partition)),
-      brine: {
-        total: pressed(free(kept)),
-        most: partition.most,
-        held: pressed(partition.held),
-        bound: adsorbing,
-      },
+      dioxide: pressed(aloft),
+      over: pressed(over),
+      brine:
+        shut === null
+          ? {
+              total: pressed(free(kept)),
+              most: partition.most,
+              held: pressed(partition.held),
+              bound: adsorbing,
+            }
+          : { total: pressed(free(kept) - under), most: 1, held: 0, bound: adsorbing },
       giving: carried.span > 0 ? (carried.given + laid.back) / carried.span : 0,
       fled: leaving,
       weathered,
@@ -1915,7 +1981,7 @@ export function shaped(
       }),
       ultraviolet: litAt(node.time, node.distance),
       ...(laidNow && !throughKept && read.carbon !== null
-        ? { seaDioxide: trim(partialWith(climate, DIOXIDE, read.carbon.dioxide)) }
+        ? { seaDioxide: trim(partialWith(climate, DIOXIDE, read.carbon.over)) }
         : {}),
       ...(laidNow ? { laid: true } : {}),
       ...(throughKept ? { through: true } : {}),

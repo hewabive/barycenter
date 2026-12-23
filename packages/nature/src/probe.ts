@@ -29,11 +29,18 @@ export interface Hoard {
   nitrogen: number;
 }
 
+export interface Dimmed {
+  from: number;
+  to: number;
+  share: number;
+}
+
 export interface Probe {
   suns: number;
   age: number;
   light?: number;
   lent?: number;
+  dimmed?: Dimmed;
   earths: number;
   water?: number;
   kept?: number;
@@ -81,14 +88,22 @@ const CLEAR_AGE = 4e6 * YEAR;
 const STAR_SEED = 7;
 const LOT_SEED = 11;
 
-function shining(mass: number, luck: number | undefined, clear: number): (time: number) => Shine {
+function shining(
+  mass: number,
+  luck: number | undefined,
+  clear: number,
+  dimmed: Dimmed | undefined,
+): (time: number) => Shine {
   const known = new Map<number, Shine>();
   return (time) => {
     const kept = known.get(time);
     if (kept !== undefined) {
       return kept;
     }
-    const life = lifeOf(mass, time);
+    const lived = lifeOf(mass, time);
+    const share =
+      dimmed !== undefined && time >= dimmed.from && time < dimmed.to ? dimmed.share : 1;
+    const life = { ...lived, glow: share * lived.glow };
     const heat = starHeat(life.glow, life.radius);
     const made: Shine = {
       glow: life.glow,
@@ -132,7 +147,8 @@ function sitedOf(probe: Probe) {
   const told = probe.turn ?? DAY;
   const turn = tied ? null : typeof told === "number" ? () => told : told;
   const clear = probe.clear ?? CLEAR_AGE * Real.pow(mass / SUN_MASS, -0.5);
-  const shine = shining(mass, probe.luck, clear);
+  const { dimmed } = probe;
+  const shine = shining(mass, probe.luck, clear, dimmed);
   const { glow } = shine(probe.age);
   const star = { ...kindled(mass, probe.age, createRandom(probe.seed ?? STAR_SEED)), glow };
   const orbit =
@@ -150,7 +166,11 @@ function sitedOf(probe: Probe) {
     melts: true,
     clear,
   };
-  const record = recordOf(shine, probe.marked === true ? bornMarks(mass) : [course.dawn], {
+  const marks = [
+    ...(probe.marked === true ? bornMarks(mass) : [course.dawn]),
+    ...(dimmed === undefined ? [] : [dimmed.from, dimmed.to]),
+  ];
+  const record = recordOf(shine, marks, {
     distance: () => orbit,
     stretch: () => stretch,
     year: () => year,

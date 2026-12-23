@@ -36,7 +36,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [encounters](encounters.md): after the gas, when neighbours cross, giants thrown out, merged or sent in, chains of small planets broken, embryos stirred, the record of each
 - [encounters-sun](encounters-sun.md): the encounters over the Sun disks of the sheet: chains kept whole, the stretch of giants, planets thrown out
 - [transits](transits.md): the planets after the encounters as Kepler finds and vets them, and in number by period and size; the tags of the layer on the forming sheets and the radii of small planets: the valley, the desert and the spread about the mass
-- [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as its survey measured: M sin i along the census's line of sight, Kepler's finds, the halves of each work and Bayes from three parts
+- [ties](ties.md): the tie of inner planets to cold giants on the forming sheets, each row counted as its survey measured it
 - [pairs](pairs.md): passing gas, envelopes, mergers, explosions
 - [companions](companions.md): brown dwarfs and stars beside the first, nested orbits that last
 - [layout](layout.md): the process and the empirical layout, the zones of a system, each laid by the forming module on its own disk or, round a star or a group whose heaviest star is over 5 Suns or a centre under 0.1, or empirically, by the layer; free planets and the ledger of each zone
@@ -66,6 +66,7 @@ A number "computed here" is written by hand from a run that no command repeats. 
 - [water-loss](water-loss.md): water lost past the runaway, the heavy gas it drags, what the mass lost does; evidence with water
 - [carbon](carbon.md): carbon gathered, weathering, the cycle; [evidence](evidence/carbon.md), [of melt](evidence/carbon-melt.md)
 - [weathering](weathering.md): land and sea floor, where none weathers; evidence with carbon
+- [frozen-sea](frozen-sea.md): the carbon of a sea under ice, apart from that of its air
 - [nitrogen](nitrogen.md): gathered, kept and given off; evidence with gases
 - [air-escape](air-escape.md): loss by light, wind and hot atoms; [evidence](evidence/air-escape.md), [share of light](evidence/air-escape-share.md)
 - [oxygen](oxygen.md): the balance of oxygen in air, melt and rock; [evidence](evidence/oxygen.md)

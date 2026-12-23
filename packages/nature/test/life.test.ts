@@ -449,14 +449,19 @@ test("vents open only to a sea less alkaline than their own water, which its own
   assert.ok(Math.abs(acidityOf(BAR) + 1 - acidityOf(0.01 * BAR)) < 1e-9);
 });
 
-test("the sea of an Earth under half its light stands for the carbon dioxide of its air, and for more while frost takes the air's", () => {
+test("the sea of an Earth under half its light stands for the carbon dioxide of its air while it is open, for more while frost takes the air's, and for its own once frozen over", () => {
   const past = pastOf(probeOf({ ...EARTH, light: 0.5 }));
-  const shares = past.flatMap((step) =>
-    step.seaDioxide === undefined ? [] : [partialOf(step, DIOXIDE) / step.seaDioxide],
-  );
-  assert.ok(Math.max(...shares) < 1.001, `${Math.max(...shares)}`);
-  assert.ok(Math.min(...shares) < 0.1, `${Math.min(...shares)}`);
-  assert.ok(shares[shares.length - 1] > 0.999, `${shares[shares.length - 1]}`);
+  const sharesWhere = (shut: boolean) =>
+    past.flatMap((step, at) =>
+      step.seaDioxide === undefined || (at > 0 && frozenOver(past[at - 1])) !== shut
+        ? []
+        : [partialOf(step, DIOXIDE) / step.seaDioxide],
+    );
+  const open = sharesWhere(false);
+  assert.ok(Math.max(...open) < 1.001, `${Math.max(...open)}`);
+  assert.ok(Math.min(...open) < 0.1, `${Math.min(...open)}`);
+  const shut = sharesWhere(true);
+  assert.ok(Math.max(...shut) > 1.1, `${Math.max(...shut)}`);
   for (const { since, laid, through, seaDioxide } of past) {
     assert.equal(seaDioxide !== undefined, laid === true && through !== true, `${since / MYR} Myr`);
   }
@@ -997,6 +1002,35 @@ test("a freeze before life weathers no land under its ice and ends as carbon dio
       dioxideOf(after) > dioxideOf(first),
       `${at}: ${dioxideOf(first)} to ${dioxideOf(after)} Pa`,
     );
+  }
+});
+
+const GLACIATIONS = [3 * MYR, 58 * MYR];
+
+test("an Earth without life that its star freezes over late, dimmed to 0.6 for two million years, opens within the shorter and the longer glaciation of the Earth, with its sea's carbon apart from its air's", () => {
+  const dimmed = { from: 3.9 * GIGAYEAR, to: 3.902 * GIGAYEAR, share: 0.6 };
+  const books: Hoard[] = [];
+  const audit = (hoard: Hoard) => {
+    books.push(hoard);
+  };
+  audits.push(audit);
+  let past: Surface[] = [];
+  try {
+    past = pastOf(
+      probeOf({ ...EARTH, water: EARTH_WATER, detail: 16 * SETTLED, living: () => null, dimmed }),
+    );
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  const late = freezesOf(past).filter(({ first }) => first.since > 3.8 * GIGAYEAR);
+  assert.equal(late.length, 1, `${late.length} freezes`);
+  const [{ first, after }] = late;
+  assert.ok(after !== undefined, "frozen to its age");
+  const lasted = after.since - first.since;
+  const [least, most] = GLACIATIONS;
+  assert.ok(lasted >= least && lasted <= most, `${lasted / MYR} Myr`);
+  for (const { time, surface, under } of books) {
+    assert.ok(under >= 0 && under <= surface, `${time / MYR} Myr: ${under} of ${surface}`);
   }
 });
 

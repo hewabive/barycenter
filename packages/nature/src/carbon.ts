@@ -23,6 +23,7 @@ export interface Hoard {
   crust: number;
   store: number;
   surface: number;
+  under: number;
   fled: number;
   organic: number;
   methane: number;
@@ -46,6 +47,8 @@ export interface Carried {
   store: number;
   given: number;
   sudden: number;
+  molten: number;
+  arced: number;
   span: number;
   kept: number;
   back: number;
@@ -73,6 +76,7 @@ export interface Sinks {
 export interface Hoarding {
   hoard: Hoard;
   dioxide: number;
+  over: number;
   brine: Brine;
   giving: number;
   fled: number[];
@@ -228,6 +232,8 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
       store: hoard.store,
       given: freed,
       sudden: freed,
+      molten: freed,
+      arced: 0,
       span,
       kept: 1,
       back: 0,
@@ -250,11 +256,15 @@ export function carriedOf(hoard: Hoard, moment: Moment): Carried {
   const kept = lost > 0 ? gone / lost : 1;
   const left = hoard.crust * (1 - gone);
   const baked = moment.baked ? left : 0;
+  const molten = freed + vented;
+  const arced = rising * gone * hoard.crust;
   return {
     mantle: mantle - vented + (1 - rising) * gone * hoard.crust,
     crust: left - baked,
     store: stored - unstored,
-    given: freed + vented + rising * gone * hoard.crust + baked + hoard.store - stored + unstored,
+    given: molten + arced + baked + hoard.store - stored + unstored,
+    molten,
+    arced,
     sudden: freed + baked + unstored,
     span,
     kept,
@@ -488,6 +498,10 @@ export function adsorbingOf(heat: number, pull: number, dry: number): number {
   );
 }
 
+export function stuckOf(aloft: number, { bound }: Partition): number {
+  return bound > 0 && aloft > 0 ? bound * Real.pow(aloft, ADSORBED_POWER) : 0;
+}
+
 export function aloftOf(surface: number, partition: Partition): number {
   const { most, held, bound } = partition;
   const wet = held > 0 ? (most * surface * surface) / (surface + held) : most * surface;
@@ -500,7 +514,7 @@ export function aloftOf(surface: number, partition: Partition): number {
   for (let round = 0; round < ADSORBED_ROUNDS; round++) {
     const root = held > 0 ? Math.sqrt(aloft * aloft + 4 * most * aloft * held) : aloft;
     const both = held > 0 ? (aloft + root) / (2 * most) : aloft / most;
-    const sticking = bound * Real.pow(aloft, ADSORBED_POWER);
+    const sticking = stuckOf(aloft, partition);
     const miss = both + sticking - surface;
     if (Math.abs(miss) <= ADSORBED_EXACT * surface) {
       break;

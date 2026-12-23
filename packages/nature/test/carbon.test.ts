@@ -20,13 +20,26 @@ import {
   meltCarbon,
   OXIDATIVE,
   organicHeated,
+  type Partition,
   partitionOf,
   sinksOf,
+  stuckOf,
   surfaceWithin,
   type Weathered,
   weatheredOf,
 } from "../src/carbon.ts";
 import { BANDS } from "../src/grid.ts";
+import {
+  drawnBeside,
+  fleeableOf,
+  OPENING,
+  partedOf,
+  passingOf,
+  type Shut,
+  sharedOf,
+  shutWithin,
+  sunkenOf,
+} from "../src/iced.ts";
 import { classOf, sketchSystem } from "../src/index.ts";
 import { ironInputOf, marineBuriedOf, oxideOf, phosphorusOf } from "../src/life.ts";
 import { settlingOf } from "../src/limestone.ts";
@@ -37,9 +50,11 @@ import {
   EARTH_MELT,
   EARTH_RADIUS,
   EARTH_SEA,
+  fledApart,
   GIGAYEAR,
   gravityOf,
   partialOf,
+  stocked,
   YEAR,
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
@@ -136,6 +151,193 @@ test("the ground of a Mars holds about fifty millibar under its air, gives it ba
   }
 });
 
+const HELD_SEA = partitionOf(EARTH_OCEAN, true, FACE, PULL);
+const WEIGHED = (0.04401 * PULL) / FACE;
+const shutOf = (brought: number, passing: number, sea: Partition = HELD_SEA): Shut => ({
+  stood: brought,
+  brought,
+  passing,
+  frost: Number.POSITIVE_INFINITY,
+  sea,
+});
+
+test("a sea frozen over and its air keep every mole, and the air gains what the opening passes over the step", () => {
+  for (const bound of [0, 1e14]) {
+    const sea = { ...HELD_SEA, bound };
+    for (const whole of [1e17, 6e18, 3e20, 1e22]) {
+      for (const share of [0, 0.3, 1]) {
+        for (const passing of [0, 1e-3, 1, 1e4]) {
+          const shut = shutOf(share * whole, passing, sea);
+          const { aloft, over, under } = partedOf(whole, 0, shut);
+          const at = `${whole} mol, ${share} aloft, ${passing} passing, ${bound} bound`;
+          const air = aloft + stuckOf(aloft, sea);
+          assert.ok(Math.abs(air + under - whole) <= 1e-9 * whole, `${at}: ${air} and ${under}`);
+          const passed = passing * (over - aloft);
+          const off = Math.abs(air - share * whole - passed);
+          assert.ok(
+            off <= 1e-8 * (whole + Math.abs(passed)),
+            `${at}: ${passed} passed, off ${off}`,
+          );
+          const back = aloftOf(under + over, HELD_SEA);
+          assert.ok(Math.abs(back - over) <= 1e-9 * (under + over), `${at}: ${over} for ${back}`);
+        }
+      }
+    }
+  }
+});
+
+test("a sea frozen over shares its carbon with the air as an open one does where the opening is very wide, and not at all where there is none", () => {
+  for (const bound of [0, 1e14]) {
+    const sea = { ...HELD_SEA, bound };
+    for (const whole of [1e17, 6e18, 3e20, 1e22]) {
+      const shared = sharedOf(whole, sea);
+      for (const share of [0, 1]) {
+        const wide = partedOf(whole, 0, shutOf(share * whole, 1e12, sea));
+        for (const part of ["aloft", "over", "under"] as const) {
+          const said = `${part} of ${whole} mol, ${share} aloft: ${wide[part]} for ${shared[part]}`;
+          assert.ok(Math.abs(wide[part] / shared[part] - 1) < 1e-5, said);
+        }
+      }
+      const none = partedOf(whole, 0, shutOf(0.3 * whole, 0, sea));
+      assert.ok(Math.abs(none.under / (0.7 * whole) - 1) < 1e-9, `${none.under} of ${whole}`);
+    }
+  }
+});
+
+test("the opening passes 16 mol a year through each square meter at the difference of the Earth's air before industry, over 30,000 km² of the Earth", () => {
+  const passed = passingOf(FACE, YEAR, WEIGHED) / WEIGHED;
+  assert.ok(near(passed * 28.4, 16 * OPENING * FACE), `${passed}`);
+  assert.ok(between((OPENING * FACE) / 1e6, 2.9e4, 3.2e4), `${(OPENING * FACE) / 1e6} km²`);
+});
+
+test("the frost of the coldest ground holds down the gas over the opening, so the sea sends up more", () => {
+  const whole = 3e20;
+  const free = partedOf(whole, 0, shutOf(0.1 * whole, 1));
+  const frosted = partedOf(whole, 0, { ...shutOf(0.1 * whole, 1), frost: 1e17 });
+  assert.ok(frosted.under < free.under, `${frosted.under} for ${free.under}`);
+});
+
+test("space takes from a sea frozen over no more than the air holds and the opening passes", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const whole = 6e18;
+  for (const passing of [0, 1e-3, 1]) {
+    const shut = shutOf(1e-3 * whole, passing);
+    const most = fleeableOf(whole, 0, shut);
+    const start = partedOf(whole, 0, shut).aloft;
+    const run = (lost: number) => {
+      const fleeing = {
+        aloftOf: (now: number[]) => now,
+        lostAt: () => lost * WEIGHED,
+        dragged: stocked({}),
+        recombined: stocked({}),
+        pull: PULL,
+      };
+      const [stock, total] = [stocked({ "carbon dioxide": start * WEIGHED }), whole * WEIGHED];
+      const shares = fledApart(stock, fleeing, {
+        total,
+        aloftOf: (left, gone) => partedOf(left / WEIGHED, gone / WEIGHED, shut).aloft * WEIGHED,
+        fleeableOf: (left, gone) => fleeableOf(left / WEIGHED, gone / WEIGHED, shut) * WEIGHED,
+      });
+      return shares[carbon] * start;
+    };
+    const all = run(100 * whole);
+    assert.ok(all <= (1 + 1e-9) * most && all > 0.99 * most, `${passing}: ${all} of ${most}`);
+    assert.ok(all < 0.5 * whole, `${passing}: ${all} of ${whole}`);
+    const some = run(0.1 * most);
+    assert.ok(Math.abs(some / (0.1 * most) - 1) < 1e-2, `${passing}: ${some} of ${0.1 * most}`);
+    const left = partedOf(whole - all, all, shut);
+    assert.ok(left.aloft <= 0.01 * most, `${passing}: ${left.aloft} aloft of ${most}`);
+  }
+});
+
+test("light that takes all the air over a frozen sea leaves none, however near the balance of the step was found", () => {
+  const whole = 6e18;
+  for (const passing of [0, 1e-3, 100]) {
+    const shut = shutOf(1e-2 * whole, passing);
+    for (const drawn of [0, 0.1 * whole, 0.9 * whole]) {
+      const flown = fleeableOf(whole - drawn, 0, shut);
+      const stays = whole - drawn - flown;
+      for (const off of [-1e-3, 0, 1e-3]) {
+        const balanced = stays + off * (flown + drawn);
+        const settled = drawnBeside(whole - flown, balanced, drawn);
+        const fled = fleeableOf(whole - settled, 0, shut);
+        const kept = whole - settled - fled;
+        const { aloft } = partedOf(kept, fled, shut);
+        const at = `${passing} passing, ${drawn} drawn, ${off} off`;
+        assert.ok(aloft <= 1e-9 * whole, `${at}: ${aloft} aloft of ${flown}`);
+        assert.ok(Math.abs(settled - drawn) <= 1e-2 * drawn, `${at}: ${settled} settled`);
+      }
+    }
+  }
+});
+
+test("space meets the gas that comes over a frozen sea through a step as in many short steps, whether rock gives it to the air or to the sea", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const steps = 200;
+  const flow = passingOf(FACE, 3e7 * YEAR, WEIGHED);
+  const run = (air: number, under: number, gifts: number[], power: number, share: number) => {
+    const [aired, sunk] = gifts.map((gift) => share * gift);
+    const whole = air + under + aired + sunk;
+    const shut = { ...shutOf(air + aired, share * flow), stood: air };
+    const start = partedOf(whole, 0, shut).aloft;
+    const within = (left: number, gone: number, passed: number) =>
+      [left / WEIGHED, gone / WEIGHED, shutWithin(shut, passed)] as const;
+    const fleeing = {
+      aloftOf: (now: number[]) => now,
+      lostAt: (cooled: number) => share * power * WEIGHED * (1 - 0.8 * cooled),
+      dragged: stocked({}),
+      recombined: stocked({}),
+      pull: PULL,
+    };
+    const shares = fledApart(stocked({ "carbon dioxide": start * WEIGHED }), fleeing, {
+      total: whole * WEIGHED,
+      aloftOf: (...told) => partedOf(...within(...told)).aloft * WEIGHED,
+      fleeableOf: (...told) => fleeableOf(...within(...told)) * WEIGHED,
+      leftAt: (passed) => (air + under + passed * (aired + sunk)) * WEIGHED,
+    });
+    const gone = shares[carbon] * start;
+    const { under: left } = partedOf(whole - gone, gone, shut);
+    return { air: whole - gone - left, under: left, gone };
+  };
+  for (const gifts of [
+    [3e19, 0],
+    [0, 3e19],
+    [1e19, 1e19],
+  ]) {
+    for (const power of [1e18, 1e20, 1e22]) {
+      const once = run(1e16, 6e18, gifts, power, 1).gone;
+      let [air, under, all] = [1e16, 6e18, 0];
+      for (let step = 0; step < steps; step++) {
+        const next = run(air, under, gifts, power, 1 / steps);
+        [air, under, all] = [next.air, next.under, all + next.gone];
+      }
+      assert.ok(Math.abs(once / all - 1) < 0.06, `${gifts} at ${power}: ${once} for ${all}`);
+    }
+  }
+});
+
+test("the Earth's sea takes the share of its rock's gas that ridges give, and a world without land all of it", () => {
+  const books: Hoard[] = [];
+  const audit = (hoard: Hoard) => {
+    books.push(hoard);
+  };
+  audits.push(audit);
+  try {
+    probeOf({ suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1, living: () => null });
+  } finally {
+    audits.splice(audits.indexOf(audit), 1);
+  }
+  const [before, { time, gathered, flows }] = books.slice(-2);
+  const face = FACE;
+  const moment = { time, gathered, freed: 0, flows, redox: EARTHLY, closed: false, baked: false };
+  const carried = carriedOf(before, { ...moment, face });
+  const share = sunkenOf(carried, EARTH_SEA, false) / carried.given;
+  assert.ok(between(share, 0.15, 0.3), `${share}`);
+  assert.ok(near(sunkenOf(carried, 1, false), carried.given));
+  assert.ok(near(sunkenOf(carried, 1, true), carried.given));
+  assert.equal(sunkenOf(carried, 0, false), 0);
+});
+
 test("the surface keeps what it is given when nothing weathers and settles where it does", () => {
   assert.equal(
     balancedOf(1e18, 1e18, 1e6 * YEAR, () => 0),
@@ -211,6 +413,7 @@ test("carbon leaves the mantle as it melts and comes back down with the plates",
     crust: 1e21,
     store: 0,
     surface: 0,
+    under: 0,
     fled: 0,
     organic: 0,
     methane: 0,
@@ -274,6 +477,7 @@ test("rock whose melt graphite holds back keeps the rest of its carbon, in one s
     crust: 0,
     store: 0,
     surface: 0,
+    under: 0,
     fled: 0,
     organic: 0,
     methane: 0,
@@ -320,6 +524,7 @@ test("carbon graphite held back in one step rises in the next, when more rock me
     crust: 0,
     store: 0,
     surface: 0,
+    under: 0,
     fled: 0,
     organic: 0,
     methane: 0,
@@ -348,6 +553,7 @@ test("carbonate laid on land waits on continents and shelves and comes back at t
     crust: 0,
     store: 5e21,
     surface: 0,
+    under: 0,
     fled: 0,
     organic: 0,
     methane: 0,
@@ -413,6 +619,7 @@ test("a freezing magma ocean gives most of its carbon to the air and keeps what 
     crust: 0,
     store: 0,
     surface: 0,
+    under: 0,
     fled: 0,
     organic: 0,
     methane: 0,
@@ -483,6 +690,7 @@ function tradeOf(size: number): Record<string, number> {
       crust: 0,
       store,
       surface: 0,
+      under: 0,
       fled: 0,
       organic,
       methane: 0,
