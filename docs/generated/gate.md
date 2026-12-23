@@ -1,4 +1,4 @@
-Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` e82f527dffa86975 and `packages/nature/gate/rows.ts` d6364c29b41420a2, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
+Made by `pnpm gate --sheet` from `packages/nature/gate/golden.json` 6e71d246f43872b5 and `packages/nature/gate/rows.ts` 79c99fe38c144dde, laying no body: each row as `pnpm gate --accept` last kept it, which a passing `pnpm gate` holds within 2 percent in heat and a factor of 1.2 in every other measure, and the bounds of `rows.ts` with their sources and issues. Heat in K; air in bar, and nitrogen, dioxide, oxygen, steam and methane as partial pressures in bar; open sea and ice as shares of the face.
 
 ## measured
 
@@ -56,7 +56,7 @@ Rocky planets measured around red dwarfs, each laid alone by `probeOf` at the ma
 | GJ 3929 b 0.005 | barren world | 328.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.05 bar (Xue and others 2025, pure carbon dioxide ruled out at 0.05 bar) |
 | GJ 357 b 0.005 | barren world | 312.4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
 | LTT 1445 A c 0.005 | barren world | 296.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 1 bar (Ih and others 2026, 1 bar or more with 1 percent of carbon dioxide ruled out) |
-| LTT 1445 A b 0.005 | desert world | 631.7 | 8.03 | 0.0432 | 7.98 | 0 | 0 | 0 | 0 | 0.000182 | air at most 8.05 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another; air at most 0.1 bar by Ih and others 2026, at 97.5 percent; dioxide at most 0.0006 bar by Ih and others 2026, at 97.5 percent; held up to 8.05 bar of air, what the model meets, #563) |
+| LTT 1445 A b 0.005 | desert world | 631.7 | 8.03 | 0.0432 | 7.98 | 0 | 0 | 0 | 0 | 0.000182 | air at most 8.07 bar (docs/nature, a guard with no target: measured bare at a water not known, met at another; air at most 0.1 bar by Ih and others 2026, at 97.5 percent; dioxide at most 0.0006 bar by Ih and others 2026, at 97.5 percent; held up to 8.07 bar of air, what the model meets at detail 1, where a step that is cut starts from its heat at the cut; 10 bar at detail 8, #563) |
 | LTT 1445Ab fast 0.005 | barren world | 251.7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.1 bar (Ih and others 2026, at 97.5 percent); dioxide at most 0.0006 bar (Ih and others 2026, at 97.5 percent) |
 | LHS 1140 c 0.005 | barren world | 246.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.01 bar (Fortune and others 2025, pure carbon dioxide ruled out from 0.01 bar) |
 | TRAPPIST-1 b 0.005 | barren world | 234.1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | dioxide at most 0.003 bar (Ih and others 2023, pure carbon dioxide ruled out over 0.003 bar) |
@@ -100,7 +100,7 @@ The Earth of the stub, and bodies laid alone by `probeOf` around a Sun at 4.567 
 | Earth living | living world | 288 | 1.02 | 0.806 | 0.000276 | 0.19 | 0.0201 | 0.614 | 0.0404 | 0 | heat 259.2 to 316.8 K (Lécuyer and others 2000, 288 K, wide by the default of docs/aims.md for a young model); air 0.507 to 2.03 bar (Johnson and Goldblatt 2015, 1.014 bar, wide by the default of docs/aims.md for a young model) |
 | Earth lifeless | sea world | 289.3 | 0.85 | 0.828 | 0.000268 | 0 | 0.021 | 0.619 | 0.0251 | 0.0000139 | heat 259.2 to 325 K (the Earth with life up to Lenton and von Bloh 2001); nitrogen 0.82 to 0.95 bar (Stüeken and others 2016, #78) |
 | Mars 0.07 oceans | barren world | 217.3 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0868 | 0 | heat 181.8 to 222.2 K (Haberle 2013 as Méndez and Rivera-Valentín 2017 give it, 202 K over its face, 214 K by the fourth power, wide by the default of docs/aims.md for a young model) |
-| cold world of Mars's mass, 0.3 oceans | snowball world | 212.4 | 1.15 | 0.000135 | 1.15 | 0 | 0.0000774 | 0 | 1 | 0.0000257 |  |
+| cold world of Mars's mass, 0.3 oceans | snowball world | 224.8 | 2.71 | 0.000154 | 2.71 | 0 | 0.000269 | 0 | 1 | 0.000504 |  |
 | Mercury 0.0001 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
 | Mercury 0.01 | barren world | 433.2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (chosen: airless as measured, on water beyond any published) |
 | Moon 0.0001 | barren world | 269.6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | air at most 0.000001 bar (Stern 1999 and Roth and others 2021, each under 10^-10 bar, under the least the gate reads) |
@@ -119,7 +119,7 @@ A Venus of 0.815 Earths under 1.91 times the light of the Earth at 4.567 billion
 | free 0.97 oceans | carbon dioxide world | 556.2 | 34.6 | 0.33 | 34.3 | 0 | 0 | 0 | 0 | 0 | oxygen at most 0.0002 bar (Venus as measured, reached from at least one of the 0.07 to 3.3 oceans kept from the core that Krissansen-Totton and others 2021 reach it from, under the 10^15 kg of oxygen, about 0.2 mbar, of their Venus, 0.483 kept here) |
 | free 1.74 oceans | carbon dioxide world | 635 | 96.4 | 0.557 | 57.3 | 38.5 | 0 | 0 | 0 | 0 | oxygen at most 38.9 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.866 kept here) |
 | free 2 oceans | carbon dioxide world | 671.3 | 124 | 0.627 | 64.3 | 58.8 | 0 | 0 | 0 | 0 | oxygen at most 59.2 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 0.995 kept here) |
-| free 2.5 oceans | carbon dioxide world | 727.4 | 175 | 0.768 | 78.6 | 96 | 0 | 0 | 0 | 0 | oxygen at most 97 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.24 kept here) |
+| free 2.5 oceans | carbon dioxide world | 727.4 | 175 | 0.768 | 78.6 | 96 | 0 | 0 | 0 | 0 | oxygen at most 97.1 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.24 kept here; what the model meets at detail 1, where a step that is cut starts from its heat at the cut; 98.6 bar at detail 8) |
 | free 3 oceans | oxygen world | 748.4 | 226 | 0.914 | 93.3 | 131 | 0 | 0 | 0 | 0 | oxygen at most 133 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.49 kept here) |
 | free 3.36 oceans | oxygen world | 749.4 | 262 | 1.02 | 104 | 157 | 0 | 0 | 0 | 0 | heat 661.5 to 808.5 K (Lécuyer and others 2000, 735 K, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); dioxide 44.4 to 178 bar (Johnson and Goldblatt 2015, 96.5 percent of 92 bar, wide by the default of docs/aims.md for a young model, on the Earth's water for its mass); oxygen at most 159 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.67 kept here) |
 | free 3.48 oceans | oxygen world | 749.6 | 275 | 1.05 | 107 | 166 | 0 | 0 | 0 | 0 | oxygen at most 168 bar (docs/nature, a guard with no target: published runs reach Venus from at least one water, not from each, 1.73 kept here) |
@@ -150,8 +150,8 @@ Bodies of made systems at a threshold, laid alone by `probeOf` with all their sy
 | Kenox 2.369 | steam world | 809.1 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Kenox 2.38 | steam world | 810 | 325000 | 0 | 0 | 0 | 325000 | 0 | 0 | 0 |  |
 | Norath | sea world | 268.2 | 0.0721 | 0.0379 | 0.0267 | 0 | 0.0072 | 0.404 | 0.342 | 0.0000217 |  |
-| Norath 0.98 | steam world | 1229 | 83.2 | 0.0291 | 4.04 | 0 | 79.1 | 0 | 0 | 0.0006 |  |
-| Norath 1.1 | steam world | 1321 | 79.7 | 0.0305 | 4.77 | 1.25 | 73.6 | 0 | 0 | 0 |  |
+| Norath 0.98 | steam world | 1235 | 81.7 | 0.0289 | 3.24 | 0 | 78.5 | 0 | 0 | 0.00039 |  |
+| Norath 1.1 | steam world | 1325 | 78.2 | 0.0303 | 3.92 | 1.22 | 73 | 0 | 0 | 0 |  |
 | Norath 1.15 | steam world | 1422 | 74.1 | 0.0306 | 4.64 | 0 | 69.4 | 0 | 0 | 0 |  |
 | Hal 0.01 | steam world | 3158 | 19600 | 0.424 | 0.000611 | 0 | 19600 | 0 | 0 | 0 |  |
 | Hal 0.1 | steam world | 2674 | 18900 | 0.401 | 0.00058 | 0.0002 | 18900 | 0 | 0 | 0 |  |
@@ -215,6 +215,6 @@ Digests: of the bodies of 400 systems sketched, of 60 systems surveyed at three 
 
 | Row | Digest |
 | --- | --- |
-| sketches | f0fed913b462fd1f0f749de149a2db8360f879b73eef2fee8a7b863f488ada1d |
-| with ages and stars | 9c125a9a83b4d7ef64bbb5e2f0aeaa793881066121fef24f098b5d96066a3fc1 |
+| sketches | f43ecfaa98dbab2e54f5bd5b70b9bced0032ebf687a6008b02b3dad11bf581ab |
+| with ages and stars | 622258f50381aff74f9ba0ad11db0f677cddcfb472d0943c6fb89f96edd364b5 |
 | solar runs | fd1be48463381dd3abbde211d35ac254f07111318dd8b1bfad37d15baef64758 |
