@@ -23,6 +23,7 @@ export const SOLVERS = [
   "ice-sending",
   "shooting",
   "filling",
+  "escape",
 ] as const;
 
 export type Solver = (typeof SOLVERS)[number];
@@ -57,7 +58,7 @@ const BITS = new Map<Solver, Misses>(SOLVERS.map((solver, at) => [solver, 1 << a
 let missed: Misses = 0;
 const marks: Misses[] = [];
 
-function missedAt(solver: Solver | null): void {
+export function missedAt(solver: Solver | null): void {
   if (solver !== null) {
     missed |= BITS.get(solver) ?? 0;
   }

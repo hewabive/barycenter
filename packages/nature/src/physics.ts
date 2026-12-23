@@ -7,6 +7,7 @@ import { HYDRATE_HELD, hydrateVapor, vaporAt, vaporOf } from "./phases.ts";
 import { coverOf, rockBedOf } from "./pour.ts";
 import * as Real from "./real.ts";
 import { putKey, putKeyFlag, putKeyMaybe, putKeys, recallOf, sealKey, startKey } from "./recall.ts";
+import { bracketedRoot, missedAt } from "./solve.ts";
 import { amid } from "./spans.ts";
 import { dawnShape, mainShape, type Shape, type Star, settlingOf, withinOf } from "./stars.ts";
 import {
@@ -2438,6 +2439,27 @@ function fleeableIn({ fleeableOf }: Dissolved, total: number, gone: number, pass
   return fleeableOf?.(total, gone, passed) ?? total;
 }
 
+function takenToEdge(
+  airAfter: (took: number) => number,
+  standing: number,
+  edge: number,
+  most: number,
+): number {
+  const overOf = (took: number) => airAfter(took) - edge;
+  if (overOf(most) > 0) {
+    return most;
+  }
+  let before = { took: 0, over: standing - edge };
+  return bracketedRoot(overOf, 0, most, FLED_EDGE_NEAR * edge, "root", {
+    start: standing - edge,
+    step: (took, over) => {
+      const next = took - (over * (took - before.took)) / (over - before.over);
+      before = { took, over };
+      return next;
+    },
+  }).value;
+}
+
 export function fledApart(
   stock: number[],
   fleeing: Fleeing,
@@ -2458,7 +2480,13 @@ export function fledApart(
   let rest = 1;
   let steady = 1;
   let fresh = false;
-  for (let turn = 0; turn < FLED_PARTS_MOST && rest > FLED_REST_LEAST; turn++) {
+  let parts = 0;
+  while (rest > FLED_REST_LEAST) {
+    if (parts >= FLED_PARTS_MOST) {
+      missedAt("escape");
+      break;
+    }
+    parts += 1;
     if (dissolved !== null && leftAt !== undefined && openAt !== undefined) {
       const start = 1 - rest;
       steady = steadyPart(openAt, start, Math.min(rest, 2 * steady), heavyOf(now));
@@ -2483,8 +2511,11 @@ export function fledApart(
       rest -= steady;
       continue;
     }
-    const standing =
-      total === null || !(edge > 0) ? 0 : (dissolved?.airOf?.(total, gone[CARBON], read) ?? total);
+    const airAfter = (took: number) => {
+      const left = Math.max(0, (total ?? 0) - took);
+      return dissolved?.airOf?.(left, gone[CARBON] + took, read) ?? left;
+    };
+    const standing = total === null || !(edge > 0) ? 0 : airAfter(0);
     const under = edge > 0 && standing <= edge * (1 + FLED_EDGE_NEAR);
     const want = wantedOf(now, fleeing, rest, under);
     if (!(sumOf(want) > 0)) {
@@ -2501,7 +2532,7 @@ export function fledApart(
     const even = leftAt === undefined ? small : Math.min(small, steady / rest);
     const part =
       edge > 0 && !under && want[CARBON] > 0
-        ? Math.min(even, (standing - edge) / want[CARBON])
+        ? takenToEdge(airAfter, standing, edge, even * want[CARBON]) / want[CARBON]
         : even;
     for (let index = 0; index < GAS_COUNT; index++) {
       if (!(want[index] > 0)) {

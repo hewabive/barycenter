@@ -58,6 +58,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
+import { missesOf } from "../src/solve.ts";
 import { GASES } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
 
@@ -247,6 +248,44 @@ test("space takes from a sea frozen over no more than the air holds and the open
     assert.ok(Math.abs(some / (0.1 * most) - 1) < 1e-2, `${passing}: ${some} of ${0.1 * most}`);
     const left = partedOf(whole - all, all, shut);
     assert.ok(left.aloft <= 0.01 * most, `${passing}: ${left.aloft} aloft of ${most}`);
+  }
+});
+
+test("space takes the air over a frozen sea down to the edge of its night, however much of it the opening gives back, and never runs out of parts", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  for (const whole of [6e18, 3e20, 1e22]) {
+    for (const passing of [0, 1, 30, 1000, 3e4]) {
+      const shut = shutOf(0.01 * whole, passing);
+      const start = partedOf(whole, 0, shut);
+      const airOf = (left: number, gone: number) =>
+        left - partedOf(left / WEIGHED, gone / WEIGHED, shut).under * WEIGHED;
+      const stock = stocked({ "carbon dioxide": start.aloft * WEIGHED });
+      const air = airOf(whole * WEIGHED, 0);
+      for (const share of [0.5, 0.05, 1e-3]) {
+        const edge = share * air;
+        const fleeing = {
+          aloftOf: (now: number[], under = false) => (under ? stocked({}) : now),
+          lostAt: () => 100 * whole * WEIGHED,
+          dragged: stocked({}),
+          recombined: stocked({}),
+          pull: PULL,
+        };
+        const { made, misses } = missesOf(() =>
+          fledApart(stock, fleeing, {
+            total: whole * WEIGHED,
+            aloftOf: (left, gone) => partedOf(left / WEIGHED, gone / WEIGHED, shut).aloft * WEIGHED,
+            fleeableOf: (left, gone) => fleeableOf(left / WEIGHED, gone / WEIGHED, shut) * WEIGHED,
+            airOf,
+            edge,
+          }),
+        );
+        const said = `${whole} mol, ${passing} passing, the edge at ${share} of the air`;
+        assert.deepEqual([...misses], [], said);
+        const gone = made[carbon] * start.aloft * WEIGHED;
+        const left = airOf(whole * WEIGHED - gone, gone);
+        assert.ok(Math.abs(left / edge - 1) < 1e-5, `${said}: ${left / edge} of it left`);
+      }
+    }
   }
 });
 
