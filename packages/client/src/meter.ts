@@ -10,6 +10,15 @@ const STIRRED = 0.03;
 const STILL = 0.003;
 const FAINTEST = 1e-30;
 
+export const LAW = {
+  glareShares: GLARE_SHARES,
+  litRoom: LIT_ROOM,
+  faceRoom: FACE_ROOM,
+  whiteLight: WHITE_LIGHT,
+  litLeast: LIT_LEAST,
+  faintest: FAINTEST,
+};
+
 export const METER_GRID = [256, 160];
 export const METER_SPAN = [-32, 32];
 export const METER_CODES = 65535;
@@ -25,8 +34,6 @@ export interface Reading {
   face: number;
   faced: number;
 }
-
-export const UNREAD: Reading = { whites: [0, 0], lit: 0, room: 0, face: 0, faced: 0 };
 
 function passedBy(counts: Uint32Array, most: number, weights: Float64Array | null): number {
   let sum = 0;

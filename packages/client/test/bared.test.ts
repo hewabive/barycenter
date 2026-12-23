@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Color, Vector3 } from "three";
-import { brightOf, hoodOf, lentBy, overcast, slitsOf, unhidden } from "../src/optics.ts";
+import { brightOf, hoodOf, lentBy, overcast, slitsOf, unhidden } from "../src/bared.ts";
 
 const eye = new Vector3(0, 0, 0);
 const star = new Vector3(0, 0, -100);
