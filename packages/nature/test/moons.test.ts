@@ -502,7 +502,7 @@ test("a moon of a planet under steam round a star of 2 to 5 Suns is made with it
   }
 });
 
-const HELD_LIT = ["seed 2, Zenoa", "seed 3, Riram"];
+const HELD_LIT = ["seed 3, Riram"];
 
 test("a moon of a planet without air is lit by its planet's ground", () => {
   for (const example of examplesOf("airlessLit").filter(({ label }) => !HELD_LIT.includes(label))) {

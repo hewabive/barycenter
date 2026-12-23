@@ -786,7 +786,7 @@ test("a sea of nitrogen stands where the vapor of its coldest band is its partia
   const seas = examplesOf("nitrogenSea");
   const todoOf = todosOn(
     seas.map(({ label }) => label),
-    { "seed 2, Talith": LIGHT_AIR, "seed 3, Elrax": LIGHT_AIR },
+    { "seed 2, Modoon": LIGHT_AIR, "seed 3, Elrax": LIGHT_AIR },
   );
   const points = POINTS.nitrogen;
   assert.ok(points !== null);

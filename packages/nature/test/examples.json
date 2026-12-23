@@ -1,10 +1,10 @@
 {
-  "head": "c22bc16986433067",
+  "head": "0c7b49ab210eb232",
   "picks": {
     "fallenPlanet": [[2, "Elves", [11.131791159695817]]],
     "tornFalling": [[2, "Elves", [11.142902408111533]]],
     "gatheredFalling": [[2, "Sudois", [11.142902408111533]]],
-    "moonKept": [[1, "Artuon"], [3, "Vishal"], [3, "Zedoon"], [3, "Elves"]],
+    "moonKept": [[1, "Artuon"], [2, "Kedoon"], [3, "Vishal"], [3, "Zedoon"]],
     "bigUnderSteam": [[13, "Surais"]],
     "bigPlanetLit": [[2, "Vinol"]],
     "bigCycledMoons": [[69, "Molith"]],
@@ -72,15 +72,15 @@
     "polarCapped": [[72, "Tashaon"]],
     "bare": [[1, "Keras"]],
     "eyed": [[47, "Sushax"]],
-    "airlessLit": [[2, "Zenoa"], [3, "Armix"], [3, "Riram"]],
-    "nitrogenSea": [[2, "Talith"], [3, "Elrax"]],
+    "airlessLit": [[2, "Via"], [3, "Armix"], [3, "Riram"]],
+    "nitrogenSea": [[2, "Modoon"], [3, "Elrax"]],
     "ringGathered": [[371, "Elrax", [0.6952471482889734, 1.1952471482889735]]],
     "ringRegathered": [[3, "Hadoon", [0.05]], [13, "Ridoon", [0.05]]],
     "chasingAtRim": [[198, "Nomion"], [496, "Ellim"]],
     "sharedPlanet": [[18, "Zedon"]],
     "beyondModule": [[113, "Halir"], [218, "Rishal"], [239, "Ketus"]],
-    "innerLit": [[1, "Eldois"], [3, "Harax"], [5, "Ollix"]],
-    "thinlyStruck": [[18, "Tadoon"], [111, "Olshal"], [344, "Riveth"]],
+    "innerLit": [[1, "Eldois"], [2, "Zenoa"], [3, "Harax"]],
+    "thinlyStruck": [[18, "Tadoon"], [111, "Olshal"], [561, "Noras"]],
     "shakenLoose": [[80, "Olvem", [0.2]]],
     "swungLoose": [[16, "Suves"]],
     "leftWithStar": [[8, "Olnor", [0.5]], [9, "Nolim", [0.5]], [60, "Vilith", [0.5]]],
@@ -102,7 +102,7 @@
     "aloft": [[6, "Oldom"]],
     "meltedGround": [[2, "Sudois"], [6, "Riral"], [9, "Elmir"]],
     "rainedFromSteam": [
-      [2, "Sudois", [0.5098859315589354, 0.5149873257287706, 0.5151457541191381]]
+      [2, "Sudois", [0.5005069708491762, 0.5055133079847909, 0.5096007604562738]]
     ],
     "rainFine": [[6, "Ritun"]],
     "steamLimb": [[2, "Sudois"]],
@@ -132,7 +132,6 @@
       [93, "Tamir"],
       [95, "Zea"],
       [95, "Sudom"],
-      [112, "Kelia"],
       [112, "Modoon"],
       [112, "Zetuth"],
       [122, "Vidoth"],
@@ -147,7 +146,8 @@
       [146, "Arves"],
       [146, "Modox"],
       [150, "Olras"],
-      [150, "Monoth"]
+      [150, "Monoth"],
+      [150, "Riveth"]
     ],
     "warmedByStar": [[11, "Noven"]],
     "vaporHeld": [
@@ -155,11 +155,12 @@
       [1, "Artuon"],
       [1, "Eldois"],
       [2, "Sudois"],
-      [2, "Noraon"],
+      [2, "Elvex"],
+      [2, "Hanoth"],
       [2, "Modoon"],
-      [2, "Talith"],
+      [2, "Kemir"],
       [2, "Sutur"],
-      [2, "Via"],
+      [2, "Kedoon"],
       [2, "Zever"],
       [3, "Zen"],
       [3, "Suran"],
@@ -250,8 +251,7 @@
       [24, "Riveis"],
       [24, "Eltux"],
       [24, "Ellion"],
-      [24, "Zeshax"],
-      [27, "Zerar"]
+      [24, "Zeshax"]
     ],
     "thawedLate": [[586, "Talith"]],
     "heldSteamSea": [[234, "Vinon"], [234, "Visham"], [371, "Sum"]],
