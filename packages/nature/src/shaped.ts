@@ -333,6 +333,9 @@ const THAWING = 0.25;
 const LAID_HOLDS = 1e-3;
 const LAYINGS_MOST = 4;
 const FALL_SOON = 0.75;
+const SEALING_LOSES = 0.1;
+const SEALING_ROUNDS = 3;
+const OPEN_HELD = 8;
 const ROUNDS_MOST = 12;
 const WIDTH_READS = 1;
 const WASH_AGREE = 1e-3;
@@ -2679,6 +2682,8 @@ export function shaped(
   let regimeNow: number | null = null;
   let cutBehind: number | null = null;
   let cutLast: number | null = null;
+  let cutOpen: number | null = null;
+  let closingStep: { from: number; by: number } | null = null;
   let floored: { end: number; floor: number } | null = null;
   const regimeOf = ({ node, at, read }: Pick<Taken, "node" | "at" | "read">): number => {
     const laid = read.trap.laid === true;
@@ -2687,7 +2692,7 @@ export function shaped(
       (laid ? 1 : 0) +
       (laid && read.trap.through ? 2 : 0) +
       (flooded > 0 ? 4 : 0) +
-      (openHeld(read.swung) ? 8 : 0) +
+      (openHeld(read.swung) ? OPEN_HELD : 0) +
       (at.open >= DAMP_LEAST * at.mass && node.light >= node.boil ? 16 : 0)
     );
   };
@@ -2738,25 +2743,46 @@ export function shaped(
     held: number,
     aimed: number,
     now: Driving,
-  ): number | null => {
+    met: Taken,
+    end: number,
+  ): number[] => {
     const kept = { degassing: books.degassing, sinkAhead: books.sinkAhead };
-    const end = walk.endOf(until);
-    const turned = (time: number) => {
-      if (time >= until) {
-        return true;
-      }
+    const leftOf = ({ read }: Taken) => read.carbon?.hoard.surface ?? 0;
+    const stood = books.hoard.surface;
+    const left = new Map([
+      [start, stood],
+      [until, leftOf(met)],
+    ]);
+    const sealing = ((regimeNow ?? 0) & OPEN_HELD) > 0 && (regimeOf(met) & OPEN_HELD) === 0;
+    const takenAt = (time: number) => {
       walk.back(mark);
       walk.times.splice(walk.nodes.length, 0, time);
-      return regimeOf(triedAt(time, held, driveAt(time, aimed, now))) !== regimeNow;
+      const taken = triedAt(time, held, driveAt(time, aimed, now));
+      left.set(time, leftOf(taken));
+      return taken;
     };
-    const high = bracketedRoot((time) => (turned(time) ? -1 : 1), start, end, floor, "event", {
-      most: EVENT_HALVINGS,
-    }).over;
+    const turned = (time: number) => time >= until || regimeOf(takenAt(time)) !== regimeNow;
+    const between = (low: number, high: number, width: number) =>
+      bracketedRoot((time) => (turned(time) ? -1 : 1), low, high, width, "event", {
+        most: EVENT_HALVINGS,
+      });
+    let { under, over: high } = between(start, end, floor);
+    for (let round = 0; sealing && round < SEALING_ROUNDS; round++) {
+      const lying = left.get(under) ?? 0;
+      const lost =
+        under > start ? stood - lying : lying - (left.get(high) ?? leftOf(takenAt(high)));
+      const span = under > start ? under - start : high - under;
+      const width = lost > 0 ? (SEALING_LOSES * lying * span) / lost : floor;
+      ({ under, over: high } = between(under, high, width));
+    }
     walk.back(mark);
     books.degassing = kept.degassing;
     books.sinkAhead = kept.sinkAhead;
-    const dated = trim(high);
-    return high < until && ![start, until, end].some((time) => trim(time) === dated) ? high : null;
+    const apart = (time: number, others: number[]) =>
+      others.every((other) => trim(other) !== trim(time));
+    const last = sealing && apart(under, [start, high]) ? [under] : [];
+    closingStep = last.length > 0 ? { from: under, by: high } : closingStep;
+    return high < until && apart(high, [start, until, end]) ? [...last, high] : last;
   };
   const advance = (
     target: number,
@@ -2765,7 +2791,7 @@ export function shaped(
     now: Driving,
     ends: "kept" | "tried" | null,
   ): Taken | null => {
-    let located: number | null = cutLast;
+    let located: number | null = cutOpen === null ? cutLast : null;
     let fell: number | null = null;
     const passed = new Set(walk.times.slice(walk.nodes.length).filter((time) => time < aimed));
     while (walk.nodes.length < walk.times.length && walk.times[walk.nodes.length] <= target) {
@@ -2775,6 +2801,7 @@ export function shaped(
       const mark = walk.mark();
       const node = walkOne(time, held, drive);
       const ending = ends !== null && time === aimed;
+      cutOpen = cutOpen !== null && time < cutOpen ? cutOpen : null;
       if (
         passed.has(time) ||
         (!ending && books.surfaces[books.surfaces.length - 1]?.since === trim(node.time))
@@ -2797,14 +2824,17 @@ export function shaped(
       }
       if (time !== located && start !== undefined && regimeNow !== null) {
         if (regimeOf(tried) !== regimeNow) {
-          const end = walk.endOf(time);
+          const end = Math.min(
+            walk.endOf(time),
+            closingStep?.from === start ? closingStep.by : Number.POSITIVE_INFINITY,
+          );
           const floor: number =
             floored?.end === end ? floored.floor : eventFloor(end - start, detail);
-          const event = locate(mark, start, time, floor, held, aimed, now);
-          if (event !== null) {
+          const events = locate(mark, start, time, floor, held, aimed, now, tried, end);
+          if (events.length > 0) {
             floored = { end, floor };
-            located = event;
-            walk.times.splice(walk.nodes.length, 0, event);
+            located = events[events.length - 1];
+            walk.times.splice(walk.nodes.length, 0, ...events);
             continue;
           }
           tried = { ...tried, node: walkOne(time, held, drive) };
@@ -2819,6 +2849,7 @@ export function shaped(
         Object.assign(books, { degassing, sinkAhead });
         cutBehind = cuts ? time : null;
         cutLast = cuts ? time : cutLast;
+        cutOpen = cuts && regimeOf(tried) === regimeNow ? time : null;
         return null;
       }
       committed(tried);
@@ -2838,7 +2869,8 @@ export function shaped(
     const { age } = site.star;
     const ends = time >= age ? "tried" : null;
     const lived = walk.times[Math.max(0, walk.times.length - 2)];
-    const target = Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]);
+    const near = Math.min(time * (1 + SWITCHING), cutOpen ?? Number.POSITIVE_INFINITY);
+    const target = Math.max(Math.min(near, lived), walk.times[0]);
     const aimed = ends === null ? (walk.times.findLast((each) => each <= target) ?? target) : age;
     const now = { degassed, flows, rise, power, beneath, ground, mantle: beneath.rock };
     cutBehind = null;
