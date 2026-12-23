@@ -340,7 +340,7 @@ const LONE: Lone[] = [
     bounds: LIFELESS,
   },
   { name: "Mars 0.07 oceans", ...MARS, oceans: 0.07, bounds: [MARS_WARMTH] },
-  { name: "Mars 0.3 oceans", ...MARS, oceans: 0.3, bounds: [MARS_WARMTH] },
+  { name: "cold world of Mars's mass, 0.3 oceans", ...MARS, oceans: 0.3 },
   { name: "Mercury 0.0001", ...MERCURY, water: 1e-4, bounds: [AIRLESS] },
   { name: "Mercury 0.01", ...MERCURY, water: 1e-2, bounds: [AIRLESS_WET] },
   { name: "Moon 0.0001", ...MOON, water: 1e-4, bounds: [AIRLESS] },

@@ -89,7 +89,7 @@
     "Earth living": ["living world", 288, 1.02, 0.806, 0.000276, 0.19, 0.0201, 0.614, 0.0404, 0],
     "Earth lifeless": ["sea world", 289.3, 0.85, 0.828, 0.000268, 0, 0.021, 0.619, 0.0251, 0.0000139],
     "Mars 0.07 oceans": ["barren world", 217.3, 0, 0, 0, 0, 0, 0, 0.0868, 0],
-    "Mars 0.3 oceans": ["snowball world", 212.4, 1.15, 0.000135, 1.15, 0, 0.0000774, 0, 1, 0.0000257],
+    "cold world of Mars's mass, 0.3 oceans": ["snowball world", 212.4, 1.15, 0.000135, 1.15, 0, 0.0000774, 0, 1, 0.0000257],
     "Mercury 0.0001": ["barren world", 433.2, 0, 0, 0, 0, 0, 0, 0, 0],
     "Mercury 0.01": ["barren world", 433.2, 0, 0, 0, 0, 0, 0, 0, 0],
     "Moon 0.0001": ["barren world", 269.6, 0, 0, 0, 0, 0, 0, 0, 0],
