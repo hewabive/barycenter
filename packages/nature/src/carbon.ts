@@ -173,7 +173,7 @@ const EARTH_PORE = DEEP_EARTH + PORE_WARMER;
 const EARTH_PULL = gravityOf(EARTH_MASS, EARTH_RADIUS);
 const BALANCE_STEPS = 40;
 const BALANCE_EXACT = 1e-3;
-const BALANCE_DEEPEST = 1e-12;
+const BALANCE_DEPTH = Real.log(1e-12);
 const BALANCE_SLOPE = 0.6;
 const BALANCE_STRIDE = Math.LN2;
 const PACE_STILL = 1e-6;
@@ -657,7 +657,7 @@ export function balancedOf(
     return Math.max(0, top);
   }
   const ceiling = Real.log(top);
-  const floor = Real.log(BALANCE_DEEPEST * top);
+  const floor = ceiling + BALANCE_DEPTH;
   const surfaceOf = (at: number) => (at === ceiling ? top : Real.exp(at));
   let met = false;
   let taken = 0;

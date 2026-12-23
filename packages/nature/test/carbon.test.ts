@@ -857,6 +857,20 @@ test("of several balances the surface keeps the first it comes to on its way, do
   }
 });
 
+test("a step given the last 10^-313 mol of a store and drawn on far faster ends its search in fewer than a hundred trials and keeps no more than it was given", () => {
+  const given = 2.5343377368e-313;
+  for (const atEnd of [null, () => 200]) {
+    let trials = 0;
+    const drawnTo = () => {
+      trials += 1;
+      assert.ok(trials < 100, `${trials} trials`);
+      return 200;
+    };
+    const kept = balancedOf(0, given, 3.86e15, drawnTo, atEnd);
+    assert.ok(kept >= 0 && kept <= given, `${kept} mol`);
+  }
+});
+
 test("rock draws at the rate of its end from a step that starts with no carbon, and no way through a step holds what is not a number", () => {
   const amounts = [0, 1e-30, 1, 1e18];
   for (const stood of amounts) {

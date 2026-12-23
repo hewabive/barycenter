@@ -27,6 +27,7 @@ export const SOLVERS = [
   "escape",
   "fled-share",
   "fled-nitrogen",
+  "nights",
 ] as const;
 
 export type Solver = (typeof SOLVERS)[number];

@@ -355,6 +355,7 @@ const NIGHT_EDGE = 1e-3;
 const NIGHT_ROUNDS = 12;
 const NIGHT_AGREE = 0.03;
 const NIGHT_LEAST = 1e-9;
+const NIGHT_HALVINGS = 20;
 
 interface Night {
   cold?: number | undefined;
@@ -1919,7 +1920,13 @@ export function shaped(
       if (!(most > least) || warm(low.night) || !warm(high.night)) {
         return null;
       }
+      let halvings = 0;
       while (high.total > (1 + NIGHT_EDGE) * low.total) {
+        if (halvings >= NIGHT_HALVINGS) {
+          missedAt("nights");
+          break;
+        }
+        halvings += 1;
         const total = Math.sqrt(low.total * high.total);
         const tried = { total, night: nightAt(total, thick, low.night) };
         const wide = high.total > (1 + NIGHT_AGREE) * low.total;
