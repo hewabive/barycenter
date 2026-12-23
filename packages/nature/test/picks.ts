@@ -419,6 +419,14 @@ function boiledOf(body: Body): number[] | null {
     : null;
 }
 
+const DEEP_WATER = 1e7;
+
+function boiledDeep(body: Body): boolean | null {
+  const [since] = boiledOf(body) ?? [];
+  const step = pastOf(body).find((each) => each.since === since);
+  return step === undefined ? null : step.air * (step.gases?.[WATER] ?? 0) >= DEEP_WATER;
+}
+
 const pastOf = ({ physics }: Body) => physics.vent?.past ?? [];
 
 const gatheredWithPast = (body: Body) => body.gathered !== null && pastOf(body).length > 1;
@@ -844,8 +852,15 @@ export const PICKS = {
   bigBoiled: {
     plan: BIG_LATE,
     most: 200,
-    count: 4,
-    where: (body) => solid(body) && boiledOf(body) !== null,
+    count: 1,
+    where: (body) => solid(body) && boiledDeep(body) === true,
+    momentsOf: (body) => boiledOf(body) ?? [],
+  },
+  thinBoiled: {
+    plan: BIG_LATE,
+    most: 200,
+    count: 3,
+    where: (body) => solid(body) && boiledDeep(body) === false,
     momentsOf: (body) => boiledOf(body) ?? [],
   },
   ovalDrawn: {

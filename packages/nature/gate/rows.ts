@@ -196,11 +196,13 @@ const ROCKS: Rock[] = [
 const WATERS = [1e-4, 1e-3, 3e-3, 5e-3, 1e-2, 2e-2];
 export const BARE_GUARD =
   "docs/nature, a guard with no target: measured bare at a water not known, met at another";
-const HALF_PERCENT_MET = 8.05;
+const HALF_PERCENT_MET = 8.07;
 const ONE_PERCENT_MET = 3.95;
 const TWO_PERCENT_MET = 4.38;
-const AIR_GUARDS = new Map<string, { most: number; issue?: string }>([
-  ["LTT 1445 A b 0.005", { most: HALF_PERCENT_MET, issue: "#563" }],
+const cutMet = (fine: string) =>
+  `what the model meets at detail 1, where a step that is cut starts from its heat at the cut; ${fine} at detail 8`;
+const AIR_GUARDS = new Map<string, { most: number; issue?: string; met?: string }>([
+  ["LTT 1445 A b 0.005", { most: HALF_PERCENT_MET, issue: "#563", met: cutMet("10 bar") }],
   ["LTT 1445 A b 0.01", { most: ONE_PERCENT_MET, issue: "#563" }],
   ["LTT 1445 A b 0.02", { most: TWO_PERCENT_MET, issue: "#563" }],
 ]);
@@ -215,8 +217,9 @@ function bareBounds({ name, air, dioxide }: Rock, water: number): Bound[] {
     const said = ruled.flatMap(([of, bound]) =>
       bound === undefined ? [] : [`${of} at most ${bound.most} bar by ${bound.source}`],
     );
-    const met = `held up to ${guard.most} bar of air, what the model meets`;
-    return [{ of: "air", source: [BARE_GUARD, ...said, met].join("; "), ...guard }];
+    const { met = "what the model meets", ...held } = guard;
+    const kept = `held up to ${held.most} bar of air, ${met}`;
+    return [{ of: "air", source: [BARE_GUARD, ...said, kept].join("; "), ...held }];
   }
   return ruled.flatMap(([of, bound]) => (bound === undefined ? [] : [{ of, ...bound }]));
 }
@@ -430,7 +433,7 @@ export const UNREACHED =
 const OXYGEN_GUARDS = new Map([
   [1.74, 38.9],
   [2, 59.2],
-  [2.5, 97],
+  [2.5, 97.1],
   [3, 133],
   [LIKE_EARTH, 159],
   [3.48, 168],
@@ -438,6 +441,8 @@ const OXYGEN_GUARDS = new Map([
   [6.95, 363],
   [12.2, 417],
 ]);
+
+const OXYGEN_MET = new Map([[2.5, cutMet("98.6 bar")]]);
 
 function oceansOf(oceans: number, earths: number): number {
   return (oceans * EARTH_OCEAN) / (earths * EARTH_MASS);
@@ -460,7 +465,9 @@ function oxygenBound(oceans: number): Bound {
     };
   }
   const reached = kept >= REACHED_KEPT.least && kept <= REACHED_KEPT.most;
-  return { of: "oxygen", most: guard, source: `${reached ? GUARDED : UNREACHED}, ${here}` };
+  const met = OXYGEN_MET.get(oceans);
+  const source = [`${reached ? GUARDED : UNREACHED}, ${here}`, ...(met === undefined ? [] : [met])];
+  return { of: "oxygen", most: guard, source: source.join("; ") };
 }
 
 function freeBounds(oceans: number): Bound[] {

@@ -16,6 +16,7 @@ import {
   givenOff,
   gravityOf,
   hiddenShare,
+  ICY_SHARE,
   lightAt,
   meltingAt,
   moltenOf,
@@ -32,6 +33,7 @@ import {
 } from "../src/physics.ts";
 import { probeOf } from "../src/probe.ts";
 import * as Real from "../src/real.ts";
+import { starlightAt } from "../src/record.ts";
 import { sectionOf } from "../src/section.ts";
 import {
   type Beneath,
@@ -50,6 +52,7 @@ import {
   upperAirOf,
   warmedGround,
 } from "../src/steam.ts";
+import { recordFor } from "../src/system.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
 import { examplesOf, todosOn } from "./examples.ts";
@@ -702,17 +705,51 @@ test("a ground too cold for the table of water under steam stays as warm as it i
   }
 });
 
+const ALL_STEAM = 0.99;
+const THIN_REST = 0.01;
+
+test("a world whose giant star boils all its water to thin steam keeps it aloft from the first step that has it so until that star ends, and has its ground at each within 1 percent of its heat at rest under its own air and light", async (t) => {
+  for (const { body, moments, label } of examplesOf("thinBoiled")) {
+    await t.test(label, () => {
+      const [boiled, steaming] = moments;
+      const { mass, radius, vent } = body.physics;
+      const pull = gravityOf(mass, radius);
+      const steps = (vent?.past ?? []).filter(
+        ({ since }) => since === boiled || (since > boiled && since < steaming),
+      );
+      const aloftOf = ({ air, gases = [], water }: Surface) =>
+        (air * (gases[GASES.indexOf("water")] ?? 0) * 4 * Math.PI * radius ** 2) / pull / water;
+      const risen = steps.findIndex((step) => aloftOf(step) > ALL_STEAM);
+      assert.ok(risen >= 0, `aloft ${steps.map(aloftOf)}`);
+      for (const step of steps.slice(risen)) {
+        const { since, heat, air, gases, light, hue } = step;
+        assert.ok(gases !== undefined && light !== undefined && hue !== undefined);
+        const stock = gases.map((share) => share * air);
+        const aloft = aloftOf(step);
+        const rest = climateOf({
+          glow: 4 * Math.PI * light,
+          distance: 1,
+          pull,
+          hue,
+          stock,
+          pool: 0,
+          frozen: false,
+          boil: 0,
+          well: pull * radius,
+        }).heat;
+        const read = `${since / GIGAYEAR}: ${heat} K, at rest ${rest} K, ${aloft} of the water aloft`;
+        assert.ok(aloft > ALL_STEAM, read);
+        assert.ok(Math.abs(heat / rest - 1) < THIN_REST, read);
+      }
+    });
+  }
+});
+
 const COLUMN_TAKES = 0.15;
 
 const BOILED_LATE: Record<string, string> = {
   "seed 42, Arsham":
-    "Arsham of seed 42 round a star of 2.5 Suns, boiled by a companion that swells, is steam from 6.119138 to 6.174905 billion years in its past read at 12, while read at 6.177123, where that past has it frozen at 261 K, it is steam at 295 K still; the test also asks an ice world before and after, which this body, with ice over a hundredth of it, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
-  "seed 90, Ellis":
-    "Ellis of seed 90, a moon of a planet whose sun has a companion of 2.5 Suns, is steam from 0.713054 to 0.719835 billion years in its past read at 12, while read at 0.712341 it is steam at 780 K already and read at 0.719835, where that companion ends, a desert world at 159 K where its past keeps steam at 1070 K; the test also asks an ice world before and after, which this body, a desert with ice over a hundredth of it, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
-  "seed 90, Kevem":
-    "Kevem of seed 90 round a star of 2.5 Suns is steam from 1.034474 to 1.041667 billion years in its past read at 12, while read at 1.033440 it is a sea world at 342 K, which its past ends at 1.034157, and read at 1.041667, where its star ends, a snowball at 88 K where its past keeps steam at 309 K: its past keeps its steam over the end of its star: issue #458, steam.md",
-  "seed 126, Armion":
-    "Armion of seed 126 round a star of 2.5 Suns is steam from 0.658967 to 0.667617 billion years in its past read at 12, while read at 0.667617, where its star ends, it is a snowball at 76 K where its past keeps steam at 1186 K: its past keeps its steam over the end of its star; the test also asks an ice world before, which this body, a frozen sea at 294 K then, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
+    "Arsham of seed 42 round a star of 2.5 Suns, boiled by a companion that swells, is steam from 6.139100 to 6.174905 billion years in its past read at 12, while read at 6.177123, where that past has it frozen at 234 K, it is steam at over 280 K still; the test also asks an ice world before and after, which this body, with ice over a hundredth of it, is not, so mending #458 alone leaves it failing: issue #458, steam.md",
 };
 
 test("an icy world its giant star boils keeps its deep water cold", async (t) => {
@@ -722,12 +759,11 @@ test("an icy world its giant star boils keeps its deep water cold", async (t) =>
     boiledLate.map(({ label }) => label),
     BOILED_LATE,
   );
-  for (const { seed, name, body, moments, label } of boiledLate) {
+  for (const { seed, name, body, system, moments, label } of boiledLate) {
     await t.test(label, { todo: boiledLateOf(label) }, () => {
       const [boiled, steaming, frozen] = moments;
       const oltulAt = (age: number) => {
-        const system = sketchSystem(seed, { star, age });
-        const one = system.bodies.find((each) => each.name === name);
+        const one = sketchSystem(seed, { star, age }).bodies.find((each) => each.name === name);
         assert.ok(one);
         return one.physics;
       };
@@ -736,9 +772,13 @@ test("an icy world its giant star boils keeps its deep water cold", async (t) =>
         assert.equal(classOf(oltulAt(age)), "steam world", `${age / GIGAYEAR}`);
       }
       for (const age of [boiled * (1 - 1e-3), frozen]) {
-        assert.equal(classOf(oltulAt(age)), "ice world", `${age / GIGAYEAR}`);
+        const kind = classOf(oltulAt(age));
+        const cold = body.physics.ice >= ICY_SHARE ? kind === "ice world" : kind !== "steam world";
+        assert.ok(cold, `${kind} at ${age / GIGAYEAR}`);
       }
       const { physics } = body;
+      const record = recordFor(system, name);
+      assert.ok(record !== null);
       const past = physics.vent?.past ?? [];
       const steamOf = ({ air, gases }: Surface) => (gases?.[GASES.indexOf("water")] ?? 0) * air;
       const dry = 1 - physics.ice;
@@ -755,9 +795,9 @@ test("an icy world its giant star boils keeps its deep water cold", async (t) =>
           at === first
             ? footOf(steam, Math.max(before.heat, LYING_HEAT))
             : footOf(steam, before.heat, steamOf(before));
-        assert.ok(now.light !== undefined && now.hue !== undefined);
+        assert.ok(now.hue !== undefined);
         const lit = steamedGround(
-          now.light,
+          starlightAt(record, now.since),
           steamTipping(physics.mass, physics.radius, now.hue),
           steam,
         );

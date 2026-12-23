@@ -443,6 +443,7 @@ interface Tidal {
   step: (time: number, flow: number, surface: Surface, span: number) => number;
   over: (time: number, span: number) => number;
   now: () => Kneaded;
+  mark: () => () => void;
 }
 
 const UNKNEADED: Kneaded = { rock: 0, core: 0, shell: 0, stretch: 0, roof: null, heat: THAW[0][1] };
@@ -713,6 +714,13 @@ function tidalOf(
     rounding === null || time >= physics.age ? physics.stretch : (pullAt(time) ?? pulls[0]).stretch;
   let oval = ovalAt(0);
   return {
+    mark: () => {
+      const kept = { squared: [...prior], kneadedMass, state, oval };
+      return () => {
+        prior.set(kept.squared);
+        ({ kneadedMass, state, oval } = kept);
+      };
+    },
     now: () => (rounding === null || oval === undefined ? state : { ...state, stretch: oval }),
     within: (time, span, surface, most) =>
       rounding === null ? span : rounding.within(time, span, most / mouldAt(surface).mass),
@@ -1254,6 +1262,7 @@ function cooked(
   stops: (time: number) => number,
   walking: boolean,
   detail: number,
+  cutAt: () => number | null,
 ): Cooked {
   const { mantle, core, sulfur } = stone;
   const cored = stone.heart > 0;
@@ -1266,7 +1275,9 @@ function cooked(
     CORE_STEP_LEAST,
     CORE_STEP * Real.pow(Math.min(1, stone.mass / EARTH_MASS), CORE_STEP_GROWTH),
   );
-  let stored = cast.held * Math.max(rock * cast.lift + step, cast.warmest);
+  const begunIn = ({ held, lift, warmest }: typeof cast) =>
+    held * Math.max(rock * lift + step, warmest);
+  let stored = begunIn(cast);
   let state = cast.coreAt(stored);
   let time = 0;
   let lost = passedAt(beneathOf(rock, cast.deep, cast.stirAt(rock), 0), rock, 0) * cast.face;
@@ -1316,7 +1327,50 @@ function cooked(
   const pace = PACE / detail;
   const stepsMost = STEPS_MOST * detail;
   const longest = age / (STEPS * detail);
-  for (let step = 0; step < stepsMost && time < age; step++) {
+  const marked = () => {
+    const kept = {
+      cast,
+      rock,
+      stored,
+      state,
+      time,
+      lost,
+      melt,
+      crust,
+      enriched,
+      kindled,
+      passed,
+      processed,
+      rate,
+      magma,
+      moving,
+      turned,
+      air,
+      damp,
+      venting,
+      kneaded,
+      bound,
+      since,
+      bearing,
+      lying,
+      dampThen,
+      waterThen,
+      shell,
+      end,
+    };
+    const [ran, lived, kneadedBack] = [{ ...flows }, past.length, tide?.mark()];
+    const back = () => {
+      ({ cast, rock, stored, state, time, lost, melt, crust, enriched, kindled, passed } = kept);
+      ({ processed, rate, magma, moving, turned, air, damp, venting, kneaded, bound } = kept);
+      ({ since, bearing, lying, dampThen, waterThen, shell, end } = kept);
+      Object.assign(flows, ran);
+      past.length = lived;
+      kneadedBack?.();
+    };
+    return { time, back };
+  };
+  let marks: ReturnType<typeof marked>[] = [];
+  for (let step = 0; step < stepsMost && (walking || time < age); step++) {
     const power = lost + melt + kindled + kneadedOf(tide);
     const surface = reckon(
       time,
@@ -1328,13 +1382,29 @@ function cooked(
       beneathOf(rock, cast.deep, cast.stirAt(rock), (melt + kindled + kneadedOf(tide)) / cast.face),
       { plates: moving, piped: power > 0 ? Math.min(1, Math.max(0, melt) / power) : 0 },
     );
+    const cut = cutAt();
+    const before = cut === null ? undefined : marks.findLast((mark) => mark.time <= cut);
+    if (before !== undefined) {
+      before.back();
+      marks = [];
+      continue;
+    }
+    if (time >= age) {
+      break;
+    }
+    if (walking) {
+      marks = surface === bearing ? marks : [];
+      marks.push(marked());
+    }
     const under = stoneAt(surface);
     if (under !== cast.stone) {
       const { joint } = cast.stone;
       cast = castOf(under);
       stored =
-        cast.held * ironHeatAt(state.top, joint, under.joint) -
-        IRON_FREEZING * Real.pow(state.frozen, 3);
+        time === 0
+          ? begunIn(cast)
+          : cast.held * ironHeatAt(state.top, joint, under.joint) -
+            IRON_FREEZING * Real.pow(state.frozen, 3);
       state = cast.coreAt(stored);
     }
     const {
@@ -1836,6 +1906,7 @@ export function warmthOf(
   host: Physics | null,
   reckon?: Reckoning,
   stops?: (time: number) => number,
+  cutAt: () => number | null = () => null,
 ): Warmth | null {
   const inside = starborn(physics) || wrapped(physics) ? null : interiorOf(physics);
   if (inside === null) {
@@ -1891,6 +1962,7 @@ export function warmthOf(
           stops ?? aheadOf(past.map(({ since }) => since)),
           reckon !== undefined,
           detailOf(physics),
+          cutAt,
         );
   const rocky = tidal?.step(physics.age, stone?.lost ?? decay, steady, 0) ?? 0;
   const now = tidal?.now() ?? null;

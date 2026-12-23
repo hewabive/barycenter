@@ -613,8 +613,8 @@ const platedOf = (detail: number) => {
     return sea;
   });
   assert.ok(warmth?.plates && warmth.turned === null);
-  const { crust, melted, metamorphosed } = warmth.flows;
-  books.push({ time: AGE, crust, melted, renewed: metamorphosed });
+  assert.equal(books[books.length - 1].time, AGE);
+  assert.equal(books[books.length - 1].crust, warmth.flows.crust);
   plated.set(detail, books);
   return books;
 };
@@ -693,6 +693,108 @@ test("the interior takes the ground and the sea of each time it has passed", () 
   }
   assert.ok(late.past.every((era, index) => era.degassed >= (late.past[index - 1]?.degassed ?? 0)));
   assert.equal(late.past[late.past.length - 1].time, AGE);
+});
+
+const stateOf = (since: number, liquid: boolean, water = 1.4e21): Surface => ({
+  since,
+  heat: liquid ? 288 : 250,
+  sea: liquid,
+  air: 1e5,
+  water,
+  held: 0,
+  ...even(liquid ? 288 : 250, liquid ? 0.7 : 0),
+});
+
+test("heat told late that its plates turned goes back to the turn and ends as heat that knew of it, wherever in its steps the turns fall", () => {
+  const wet: Physics = {
+    ...made(EARTH_MASS, 0.325, 2.3e-4, 288),
+    air: 1e5,
+    gases: [0, 0, 0, 0, 0.01, 0.79, 0.2, 0],
+  };
+  const marched = (turns: number[], told: number[]) => {
+    const states = [0, ...turns].map((since, at) => stateOf(since, at % 2 === 0));
+    const asked: number[] = [];
+    let known = 0;
+    let behind: number | null = null;
+    const reckon = (time: number) => {
+      asked.push(time);
+      while (known < turns.length && told[known] === 0) {
+        known += 1;
+      }
+      behind = known < turns.length && time >= told[known] ? turns[known] : null;
+      known += behind === null ? 0 : 1;
+      return states[turns.slice(0, known).filter((turn) => turn <= time).length];
+    };
+    const stops = (time: number) =>
+      turns.slice(0, known).find((turn) => turn > time) ?? Number.POSITIVE_INFINITY;
+    const warmth = warmthOf(wet, null, reckon, stops, () => behind);
+    assert.ok(warmth !== null);
+    return { warmth, asked };
+  };
+  const plain = marched([], []);
+  for (const from of [0.05 * GIGAYEAR, 2 * GIGAYEAR]) {
+    const first = plain.asked.findIndex((time) => time > from);
+    const [start, end, later] = [first, first + 1, first + 6].map((at) => plain.asked[at]);
+    const within = (part: number) => start + part * (end - start);
+    const cases: [name: string, turns: number[], told: number[]][] = [
+      ["within a step", [within(0.4)], [end]],
+      ["twice within a step", [within(0.3), within(0.7)], [end, end]],
+      ["at the very start of a step", [start], [end]],
+      ["at the very end of a step", [end], [end]],
+      ["at both ends of a step", [start, end], [end, end]],
+      ["some steps before it is told", [within(0.4)], [later]],
+    ];
+    for (const [name, turns, told] of cases) {
+      const label = `${name} at ${from / GIGAYEAR} billion years`;
+      const knew = marched(
+        turns,
+        turns.map(() => 0),
+      );
+      assert.notEqual(knew.warmth.mantle, plain.warmth.mantle, label);
+      assert.deepEqual(marched(turns, told).warmth, knew.warmth, label);
+    }
+  }
+});
+
+test("heat walked with the climate of a body that dried out and heat read along that past are one", () => {
+  const dry = made(0.063 * EARTH_MASS, 0.32, 0, 170);
+  const past = [stateOf(1e5 * YEAR, false, 0.0115 * dry.mass), stateOf(0.02 * GIGAYEAR, false, 0)];
+  const reckon = (time: number) => past.findLast(({ since }) => since <= time) ?? past[0];
+  const walked = warmthOf(dry, null, reckon, aheadOf(past.map(({ since }) => since)));
+  const vent = { carbon: 0, held: 0, redox: 0, redoxNow: 0, ferric: 0.1, past };
+  const read = warmthOf({ ...dry, vent }, null);
+  assert.ok(walked?.mantle && read?.mantle);
+  assert.ok(walked.degassed > 0.01, `${walked.degassed} of its gas`);
+  const apart = `${walked.degassed} and ${read.degassed} of its gas`;
+  assert.ok(Math.abs(read.degassed / walked.degassed - 1) < 1e-6, apart);
+  assert.ok(Math.abs(read.mantle - walked.mantle) < 1e-3, `${walked.mantle} and ${read.mantle} K`);
+});
+
+test("the heat each step of the past of a given cold world was reckoned with is the heat reckoned along the past it keeps", () => {
+  for (const detail of [1, 2]) {
+    const physics = probeOf({
+      suns: 1,
+      earths: 0.107,
+      light: 0.431,
+      age: AGE,
+      vigor: 0.7,
+      water: (0.3 * EARTH_OCEAN) / (0.107 * EARTH_MASS),
+      detail,
+    });
+    const { vent } = physics;
+    assert.ok(vent);
+    const old = vent.past
+      .map((step, at) => ({ step, at }))
+      .filter(({ step }) => step.since > GIGAYEAR);
+    const plated = new Set(old.map(({ step }) => platesOf(step)));
+    assert.equal(plated.size, 2, `detail ${detail}`);
+    for (const { step, at } of old) {
+      const lived = { ...vent, past: vent.past.slice(0, at + 1) };
+      const flow = warmthOf({ ...physics, age: step.since, vent: lived }, null)?.flow ?? 0;
+      const told = `detail ${detail} at ${step.since / GIGAYEAR} billion years: ${step.flow} and ${flow} W/m²`;
+      assert.ok(Math.abs((step.flow ?? 0) / flow - 1) < 0.1, told);
+    }
+  }
 });
 
 function cooledEarth() {

@@ -140,7 +140,6 @@ import {
   fledBetween,
   fledWithin,
   frozenHeat,
-  givenOff,
   glowOf,
   gravityOf,
   HEAVY,
@@ -224,7 +223,7 @@ import {
   type Winter,
 } from "./types.ts";
 import { FREEZING, saltinessOf, waterVapor } from "./vapor.ts";
-import { LYING_HEAT, WARM_CLOSE, warmedOf } from "./warmed.ts";
+import { LYING_HEAT, warmedOf } from "./warmed.ts";
 import {
   BARE_ICE,
   EVENT_HALVINGS,
@@ -2535,6 +2534,9 @@ export function shaped(
   };
   let drove: Drove | null = null;
   let regimeNow: number | null = null;
+  let cutBehind: number | null = null;
+  let cutLast: number | null = null;
+  let floored: { end: number; floor: number } | null = null;
   const regimeOf = ({ node, at, read }: Pick<Taken, "node" | "at" | "read">): number => {
     const laid = read.trap.laid === true;
     const { flooded } = read.swung.bands;
@@ -2618,10 +2620,9 @@ export function shaped(
     held: number,
     aimed: number,
     now: Driving,
-    last: boolean,
+    ends: "kept" | "tried" | null,
   ): Taken | null => {
-    let kept: { end: number; floor: number } | null = null;
-    let located: number | null = null;
+    let located: number | null = cutLast;
     let fell: number | null = null;
     const passed = new Set(walk.times.slice(walk.nodes.length).filter((time) => time < aimed));
     while (walk.nodes.length < walk.times.length && walk.times[walk.nodes.length] <= target) {
@@ -2630,7 +2631,7 @@ export function shaped(
       const drive = driveAt(time, aimed, now);
       const mark = walk.mark();
       const node = walkOne(time, held, drive);
-      const ending = last && time === aimed;
+      const ending = ends !== null && time === aimed;
       if (
         passed.has(time) ||
         (!ending && books.surfaces[books.surfaces.length - 1]?.since === trim(node.time))
@@ -2654,10 +2655,11 @@ export function shaped(
       if (time !== located && start !== undefined && regimeNow !== null) {
         if (regimeOf(tried) !== regimeNow) {
           const end = walk.endOf(time);
-          const floor: number = kept?.end === end ? kept.floor : eventFloor(end - start, detail);
+          const floor: number =
+            floored?.end === end ? floored.floor : eventFloor(end - start, detail);
           const event = locate(mark, start, time, floor, held, aimed, now);
           if (event !== null) {
-            kept = { end, floor };
+            floored = { end, floor };
             located = event;
             walk.times.splice(walk.nodes.length, 0, event);
             continue;
@@ -2665,8 +2667,16 @@ export function shaped(
           tried = { ...tried, node: walkOne(time, held, drive) };
         }
       }
-      if (ending) {
+      if (ending && ends === "kept") {
         return tried;
+      }
+      const cuts = ends !== "kept" && time < aimed && time !== cutLast;
+      if (ending || cuts) {
+        walk.back(mark);
+        Object.assign(books, { degassing, sinkAhead });
+        cutBehind = cuts ? time : null;
+        cutLast = cuts ? time : cutLast;
+        return null;
       }
       committed(tried);
     }
@@ -2682,11 +2692,14 @@ export function shaped(
     beneath: Beneath,
     ground: Ground,
   ): Surface => {
+    const { age } = site.star;
+    const ends = time >= age ? "tried" : null;
     const lived = walk.times[Math.max(0, walk.times.length - 2)];
     const target = Math.max(Math.min(time * (1 + SWITCHING), lived), walk.times[0]);
-    const aimed = walk.times.findLast((each) => each <= target) ?? target;
+    const aimed = ends === null ? (walk.times.findLast((each) => each <= target) ?? target) : age;
     const now = { degassed, flows, rise, power, beneath, ground, mantle: beneath.rock };
-    advance(target, held, aimed, now, false);
+    cutBehind = null;
+    advance(ends === null ? target : age, held, aimed, now, ends);
     return books.surfaces[books.surfaces.length - 1];
   };
   const mantleHere = (): Mantle | null => {
@@ -2796,6 +2809,7 @@ export function shaped(
           site.around,
           walk.times.length === 0 ? undefined : reckon,
           stopsOf(walk.times),
+          () => cutBehind,
         );
   const riseNow = marched?.mantle == null ? 0 : riseOf(marched.mantle, marched.plates);
   const under = marched?.beneath ?? null;
@@ -2828,7 +2842,7 @@ export function shaped(
             flows: marched.flows,
             mantle: marched.mantle ?? 0,
           },
-          true,
+          "kept",
         );
   const lostNow = marched === null ? lostFirst : Math.min(water, walk.lost);
   const heldNow = Math.min(water - lostNow, marched === null ? frozenHeld : marched.held);
@@ -2860,19 +2874,9 @@ export function shaped(
     settledOnce.climate.air === 0 &&
     !(settledOnce.steady && settledOnce.climate.heat > VAPOR_STILL) &&
     !(settledOnce.ice >= DAMP_LEAST && settledOnce.ice < ICY_SHARE);
-  let made = airless
+  const made = airless
     ? { ...settledOnce, held: heldNow }
     : settling(marched?.degassed ?? EARTH_DEGASSED, power, under);
-  const again = marched === null ? null : warmthOf(bodyOf(made, ventOf(made)), site.around);
-  const flowing = (power ?? 0) / (4 * Math.PI * Real.pow(made.radius, 2));
-  if (
-    again !== null &&
-    marched !== null &&
-    (again.degassed !== marched.degassed ||
-      Math.abs(again.flow - flowing) > 4 * WARM_CLOSE * givenOff(made.climate.heat))
-  ) {
-    made = settling(again.degassed, powerOf(again, made.radius), under);
-  }
   const formed = {
     ...bodyOf(made, ventOf(made)),
     ...(airless ? { bands: calmBands(made.climate.heat) } : {}),

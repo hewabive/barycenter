@@ -10,7 +10,7 @@ import type { Body, Physics, Pull } from "./types.ts";
 const ROUNDED_LEAST = 1e-12;
 export const LYING_HEAT = 273.16;
 const WARM_ROUNDS = 8;
-export const WARM_CLOSE = 1e-3;
+const WARM_CLOSE = 1e-3;
 
 export function rounded(
   bodies: Body[],

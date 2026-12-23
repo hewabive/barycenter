@@ -79,6 +79,9 @@ export function talliedOf(record: Tally): Partial<Surface> {
 export function stopsOf(times: number[]): (time: number) => number {
   let at = 0;
   return (time) => {
+    while (at > 0 && !(trim(times[at - 1]) <= time)) {
+      at -= 1;
+    }
     while (at < times.length && trim(times[at]) <= time) {
       at += 1;
     }
