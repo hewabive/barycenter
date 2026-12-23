@@ -97,6 +97,8 @@ import {
   type Gaze,
   gazeOf,
   gazeQuery,
+  HELD_LEAST,
+  HELD_MOST,
   REALISTIC,
   STOPS_LEAST,
   STOPS_MOST,
@@ -1589,8 +1591,6 @@ runField.addEventListener("change", () =>
 const told = el("span", { class: "told" }, "");
 const exposed = el("input", {
   type: "range",
-  min: String(STOPS_LEAST),
-  max: String(STOPS_MOST),
   step: "0.25",
 });
 const exposedRead = el("span", { class: "clock" });
@@ -1601,31 +1601,33 @@ const look = (next: Gaze) => {
   history.replaceState(null, "", addressed(choice));
   gazed();
 };
-const switched = (label: string, title: string, name: "names" | "tracks") => {
+const switched = (label: string, title: string, name: "lens" | "names" | "tracks") => {
   const control = button(label, title, () => look({ ...gaze, [name]: !gaze[name] }));
   return { control, name };
 };
 const switches = [
+  switched("Lens", "Show what a lens adds to the light: glare, rays and ghosts", "lens"),
   switched("Names", "Show the names of the bodies", "names"),
   switched("Orbits", "Show the tracks of the orbits", "tracks"),
 ];
 const realistic = button("Realistic", "", () =>
-  look(gaze.measured ? DRAWN : { ...REALISTIC, stops: gaze.stops }),
+  look(gaze.measured ? DRAWN : { ...REALISTIC, stops: gaze.stops, held: gaze.held }),
 );
-exposed.addEventListener("input", () => look({ ...gaze, stops: Number(exposed.value) }));
+const automatic = button(
+  "Auto",
+  "Let the camera set the exposure by the picture. Off, it stays as it is wherever you go",
+  () => look({ ...gaze, held: gaze.held === null ? space.held() : null }),
+);
+exposed.addEventListener("input", () => {
+  const value = Number(exposed.value);
+  look(gaze.held === null ? { ...gaze, stops: value } : { ...gaze, held: value });
+});
+const exposing = el("label", {}, "Exposure", exposed, exposedRead);
 const darkroom = el(
   "span",
   { class: "darkroom" },
-  el(
-    "label",
-    {
-      title:
-        "Stops of light beside the exposure the camera sets by the light on the body in focus; each doubles the light",
-    },
-    "Exposure",
-    exposed,
-    exposedRead,
-  ),
+  exposing,
+  automatic,
   ...switches.map(({ control }) => control),
   lacking,
 );
@@ -1647,8 +1649,16 @@ const gazed = () => {
       : "This graphics card cannot hold the range of light a true picture needs";
   realistic.classList.toggle("active", measured);
   darkroom.hidden = !measured;
-  exposed.value = String(gaze.stops);
-  write(exposedRead, `${gaze.stops > 0 ? "+" : ""}${gaze.stops} EV`);
+  const { stops, held } = gaze;
+  exposed.min = String(held === null ? STOPS_LEAST : HELD_LEAST);
+  exposed.max = String(held === null ? STOPS_MOST : HELD_MOST);
+  exposed.value = String(held ?? stops);
+  exposing.title =
+    held === null
+      ? "Stops of light beside the exposure the camera sets; each doubles the light"
+      : "Stops of light beside the exposure of a white card in the Sun at the Earth; each doubles the light";
+  write(exposedRead, `${(held ?? stops) > 0 ? "+" : ""}${held ?? stops} EV`);
+  automatic.classList.toggle("active", held === null);
   for (const { control, name } of switches) {
     control.classList.toggle("active", gaze[name]);
   }

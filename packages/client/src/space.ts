@@ -41,7 +41,6 @@ import {
   Group,
   LineBasicMaterial,
   LineLoop,
-  MathUtils,
   type Mesh,
   Object3D,
   PerspectiveCamera,
@@ -75,12 +74,22 @@ import { el } from "./dom.ts";
 import { createGush, createHusk, stanceOf } from "./flows.ts";
 import { createFunnels } from "./funnels.ts";
 import { createGauge, type Gauge } from "./gauge.ts";
-import { DRAWN, exposedBy, type Gaze, sentShare, shownBy } from "./gaze.ts";
+import {
+  DARKEST,
+  DRAWN,
+  exposedAt,
+  exposedBy,
+  type Gaze,
+  heldOf,
+  sentShare,
+  shownBy,
+} from "./gaze.ts";
 import { armOf, type Layer } from "./haze.ts";
 import { createGalaxy, createHeaven, heading, polesOf, skyOf } from "./heaven.ts";
 import { balanced, fogOf, holeOf, lightOf, lumaOf, shiningOf } from "./looks.ts";
+import { createIris } from "./meter.ts";
 import { createNotes, roomFor } from "./notes.ts";
-import { brightOf, createCamera, lentBy, overcast, unhidden } from "./optics.ts";
+import { brightOf, createCamera, hoodOf, lentBy, overcast, raysOver, unhidden } from "./optics.ts";
 import { ORBIT, SKY } from "./palette.ts";
 import {
   LAMP_ROOM,
@@ -136,6 +145,7 @@ export interface Space {
   sharpen(id: number | null): void;
   cut(on: boolean): void;
   see(gaze: Gaze): void;
+  held(): number;
   measurable: boolean;
   missing: string[];
   buried(): boolean;
@@ -239,7 +249,6 @@ const CROSSING_SHINE = 0.25;
 const HAZE_BUBBLE = 6;
 const HAZE_NEAR = [10, 30];
 const TRACK_ORDER = 0.5;
-const METERED = [0.005, 0.1];
 const METER_TURN = Math.PI / 3;
 const METER_USUAL = 0.3;
 const METER_DARK = 0.25;
@@ -252,7 +261,9 @@ const BURIED = 0.01;
 const SETTLED = 200;
 const SCREEN_LEAST = 0.25;
 const GALAXY_SHOWN = 3;
-const HOOD = [Math.cos((75 * Math.PI) / 180), Math.cos((40 * Math.PI) / 180)];
+const CLEAR_RAYS = 32;
+const SNAPS = 6;
+const SNAPPED = 0.01;
 
 function eased(share: number): number {
   return share * share * (3 - 2 * share);
@@ -907,6 +918,16 @@ export function createSpace(
   const measurable = real && defines.PACKED === undefined;
   const shooting = measurable ? createCamera(renderer, coarse.matches, FIELD_OF_VIEW) : null;
   let gaze: Gaze = DRAWN;
+  const iris = createIris();
+  const shutter = {
+    most: 1,
+    white: 0,
+    drawn: 1,
+    snap: false,
+    asked: false,
+    again: false,
+    round: 0,
+  };
   const poles = { value: polesOf(createRandom(system.bodies[0].seed)) };
   let heaven: Points[] = [];
   let galaxy: Mesh | null = null;
@@ -976,6 +997,11 @@ export function createSpace(
         opened = null;
         reopen();
       }
+    }
+    shutter.snap ||= measured && !gaze.measured;
+    if (gaze.held !== null && next.held === null) {
+      iris.snap(exposure.value / 2 ** next.stops);
+      shutter.snap = false;
     }
     gaze = next;
     for (const sky of skies) {
@@ -1148,14 +1174,13 @@ export function createSpace(
       return 0;
     }
     if (look.halo > 0) {
-      const wide = Math.min(1, look.body.radius / places[id].distanceTo(camera.position));
-      return luminous(look) * wide ** (2 * (1 - ramp(wide, METERED[0], METERED[1])));
+      return 0;
     }
     const turn = Math.min(METER_TURN, sunAngle(id));
     const sent = lumaOf([look.tone.r, look.tone.g, look.tone.b]) * sentShare(turn, look.soil);
     const usual = METER_USUAL * sentShare(turn, 0);
     const dark = Math.max(METER_DARK, Math.min(1, sent / usual));
-    const clear = glares[id].reduce((sum, light) => sum + light, 0);
+    const clear = glares[id].reduce((sum, light, at) => sum + light * bares[id][at], 0);
     return Math.max(clear * dark, luminous(look));
   };
   const luminous = ({ ember }: Look) => Math.PI * lumaOf([ember.r, ember.g, ember.b]);
@@ -1234,16 +1259,27 @@ export function createSpace(
       (left, haze) => left * haze.passing(haze.mesh.worldToLocal(seat.copy(place)), haze.eye),
       1,
     );
+  const clearOver = (place: Vector3, ball: number): number => {
+    if (spread.drifts.length === 0) {
+      return 1;
+    }
+    const toward = beside.copy(place).sub(camera.position);
+    const gap = Math.max(toward.length(), ball);
+    return raysOver(toward.normalize(), ball / gap, CLEAR_RAYS).reduce(
+      (sum, ray) => sum + clearFrom(ray.multiplyScalar(gap).add(camera.position)) / CLEAR_RAYS,
+      0,
+    );
+  };
   const expose = () => {
     if (shooting === null) {
       return;
     }
     const share = eased(shift.share);
-    const metered = (id: number) => Math.log(Math.max(meterOf(id), 1e-12));
-    exposure.value = exposedBy(
+    const metered = (id: number) => Math.log(Math.max(meterOf(id), DARKEST));
+    shutter.most = exposedBy(
       Math.exp(metered(shift.from) * (1 - share) + metered(shift.to) * share),
-      gaze.stops,
     );
+    exposure.value = gaze.held === null ? iris.opened() * 2 ** gaze.stops : exposedAt(gaze.held);
     if (gaze.counted && galaxy === null && exposure.value > GALAXY_SHOWN) {
       galaxy = createGalaxy(renderer, system.bodies[0].seed, poles.value, lenses, exposure);
       vault.add(galaxy);
@@ -1276,6 +1312,8 @@ export function createSpace(
     rests.needsUpdate = true;
     wholes.needsUpdate = true;
     phases.needsUpdate = true;
+    const slope = Math.tan((camera.fov * Math.PI) / 360);
+    const lens = { x: slope * camera.aspect, y: slope };
     const found = glaring
       .map((look) => {
         const place = places[look.body.id];
@@ -1285,9 +1323,9 @@ export function createSpace(
           other === look || other.halo > 0 ? [] : [screenOf(other)],
         );
         const open = unhidden(camera.position, place, look.body.radius, screens, poleSeen);
-        const clear = clearFrom(place);
-        const ahead = -beside.copy(open.toward).transformDirection(camera.matrixWorldInverse).z;
-        const hood = MathUtils.smoothstep(ahead, HOOD[0], HOOD[1]);
+        const clear = open.share > 0 ? clearOver(place, look.body.radius) : 0;
+        beside.copy(open.toward).transformDirection(camera.matrixWorldInverse);
+        const hood = hoodOf(beside, Math.asin(wide), lens);
         const light = Math.PI * wide ** 2 * open.share * clear * hood * exposure.value;
         return { look, open, wide, light };
       })
@@ -1799,7 +1837,51 @@ export function createSpace(
           stage.clientWidth *
           stage.clientHeight;
   };
+  const auto = () => gaze.measured && gaze.held === null && shooting !== null;
+  const aimed = () => Math.min(shutter.most, 1 / Math.max(shutter.white, 1e-30));
+  const sight = () => {
+    if (shutter.asked || shooting === null) {
+      shutter.again = true;
+      return;
+    }
+    shutter.asked = true;
+    shutter.again = false;
+    const { drawn: by, round } = shutter;
+    shooting
+      .metering()
+      .then((light) => {
+        if (round === shutter.round) {
+          shutter.white = light / by;
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        shutter.asked = false;
+        if (shutter.again && alive) {
+          sight();
+        }
+      });
+  };
   const present = (now: number) => {
+    draw(now);
+    if (!auto() || shooting === null) {
+      return;
+    }
+    if (shutter.snap) {
+      shutter.round++;
+    }
+    for (let turn = 0; shutter.snap && turn < SNAPS; turn++) {
+      shutter.white = shooting.metered() / shutter.drawn;
+      shutter.snap = Math.abs(Math.log2(aimed() / iris.opened())) > SNAPPED;
+      if (shutter.snap) {
+        iris.snap(aimed());
+        draw(now);
+      }
+    }
+    shutter.snap = false;
+    sight();
+  };
+  const draw = (now: number) => {
     stale = false;
     presented = now;
     const lead = pace > 0 ? Math.min(1, ((now - since) * pace) / 1000) : 0;
@@ -1871,6 +1953,10 @@ export function createSpace(
       renderer.setRenderTarget(shooting.target);
       renderer.render(scene, camera);
       shooting.develop(camera, gaze.lens);
+      if (auto()) {
+        shooting.meter();
+        shutter.drawn = exposure.value;
+      }
     } else {
       renderer.render(scene, camera);
     }
@@ -1898,6 +1984,7 @@ export function createSpace(
     const half = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
     renderer.setSize(width, height);
     shooting?.fit();
+    shutter.snap = true;
     camera.aspect = aspect;
     camera.fov = (Math.atan(half / Math.min(1, aspect)) * 360) / Math.PI;
     camera.updateProjectionMatrix();
@@ -2008,6 +2095,7 @@ export function createSpace(
     for (const listener of frameListeners) {
       listener(elapsed);
     }
+    const turning = auto() && iris.turn(aimed(), elapsed);
     const moving = pace > 0 && (chart < 1 || busy());
     const due = moving && (!coarse.matches || now - presented >= HANDHELD_FRAME);
     const dusty = spread.mist?.ahead.mesh.visible === true;
@@ -2017,6 +2105,8 @@ export function createSpace(
       }
       running = true;
       settled = false;
+      present(now);
+    } else if (turning) {
       present(now);
     } else {
       running = false;
@@ -2092,6 +2182,7 @@ export function createSpace(
       stale = true;
     },
     see,
+    held: () => heldOf(exposure.value),
     measurable,
     buried() {
       const look = lookOf(shift.to);
@@ -2144,6 +2235,7 @@ export function createSpace(
       shift.share = 1;
       glide = null;
       camera.position.copy(view.camera);
+      shutter.snap = true;
       stale = true;
     },
     gpu() {

@@ -6,6 +6,7 @@ import {
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   LinearFilter,
+  MathUtils,
   Mesh,
   type PerspectiveCamera,
   Scene,
@@ -19,6 +20,7 @@ import {
 import type { Lent } from "./bodies.ts";
 import { createLens } from "./lens.ts";
 import { lumaOf } from "./looks.ts";
+import { METER_GRID, whiteOf } from "./meter.ts";
 import { createPress, passOf } from "./press.ts";
 import {
   BLAZE_ROOM,
@@ -45,6 +47,9 @@ export interface Camera {
   bared: number[];
   fit(): void;
   develop(camera: PerspectiveCamera, glass: boolean): void;
+  meter(): void;
+  metered(): number;
+  metering(): Promise<number>;
   dispose(): void;
 }
 
@@ -85,6 +90,11 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
     covers: { value: covers },
     bared: { value: bared },
   });
+  const metering = passOf(DEVELOP_FRAGMENT, develop.uniforms);
+  metering.defines = { METERED: "" };
+  const [across, down] = METER_GRID;
+  const spots = new WebGLRenderTarget(across, down, { depthBuffer: false });
+  const taken = () => new Uint8Array(4 * across * down);
   const glass = createLens(Math.tan((field * Math.PI) / 360));
   develop.uniforms.spikes.value.fromArray(glass.spikes);
   const flare = new WebGLRenderTarget(1, 1, flat);
@@ -200,8 +210,23 @@ export function createCamera(renderer: WebGLRenderer, coarse: boolean, field: nu
       );
       print(develop, null);
     },
+    meter() {
+      print(metering, spots);
+      renderer.setRenderTarget(null);
+    },
+    metered() {
+      const found = taken();
+      renderer.readRenderTargetPixels(spots, 0, 0, across, down, found);
+      return whiteOf(found);
+    },
+    metering: () =>
+      renderer
+        .readRenderTargetPixelsAsync(spots, 0, 0, across, down, taken())
+        .then((found) => whiteOf(found as Uint8Array)),
     dispose() {
       target.dispose();
+      spots.dispose();
+      metering.dispose();
       for (const level of levels) {
         level.dispose();
       }
@@ -253,8 +278,36 @@ export function overcast(body: Round, star: Round, { place, ball }: Round): bool
   return along > -body.ball && along < gap && to.addScaledVector(up, -along).length() < reach;
 }
 
+const HOOD = Math.PI / 18;
+
+export function hoodOf(toward: Vector3, wide: number, lens: { x: number; y: number }): number {
+  const ahead = Math.max(-toward.z, 1e-6);
+  const edge = new Vector3(
+    MathUtils.clamp(toward.x / ahead, -lens.x, lens.x),
+    MathUtils.clamp(toward.y / ahead, -lens.y, lens.y),
+    -1,
+  );
+  return 1 - MathUtils.smoothstep(edge.angleTo(toward) - wide, 0, HOOD);
+}
+
 const RAYS = 256;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+export function raysOver(toward: Vector3, wide: number, count: number): Vector3[] {
+  const side = new Vector3(1, 0, 0);
+  if (Math.abs(toward.x) > 0.9) {
+    side.set(0, 1, 0);
+  }
+  side.addScaledVector(toward, -side.dot(toward)).normalize();
+  const over = new Vector3().crossVectors(toward, side);
+  return Array.from({ length: count }, (_, at) => {
+    const out = wide * Math.sqrt((at + 0.5) / count);
+    return toward
+      .clone()
+      .addScaledVector(side, out * Math.cos(at * GOLDEN))
+      .addScaledVector(over, out * Math.sin(at * GOLDEN));
+  });
+}
 
 export function unhidden<Found extends Screen>(
   eye: Vector3,
@@ -285,20 +338,9 @@ export function unhidden<Found extends Screen>(
   if (near.length === 0) {
     return { share: 1, toward, cover: null };
   }
-  const side = new Vector3(1, 0, 0);
-  if (Math.abs(toward.x) > 0.9) {
-    side.set(0, 1, 0);
-  }
-  side.addScaledVector(toward, -side.dot(toward)).normalize();
-  const over = new Vector3().crossVectors(toward, side);
   const sum = new Vector3();
   let open = 0;
-  for (let at = 0; at < RAYS; at++) {
-    const out = wide * Math.sqrt((at + 0.5) / RAYS);
-    const ray = toward
-      .clone()
-      .addScaledVector(side, out * Math.cos(at * GOLDEN))
-      .addScaledVector(over, out * Math.sin(at * GOLDEN));
+  for (const ray of raysOver(toward, wide, RAYS)) {
     const before = near.filter(({ rounded, heart, ball: reach }) => {
       const sight = rounded(ray);
       const steep = sight.lengthSq();

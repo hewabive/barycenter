@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Color, Vector3 } from "three";
-import { brightOf, lentBy, overcast, unhidden } from "../src/optics.ts";
+import { brightOf, hoodOf, lentBy, overcast, raysOver, unhidden } from "../src/optics.ts";
 
 const eye = new Vector3(0, 0, 0);
 const star = new Vector3(0, 0, -100);
@@ -56,4 +56,29 @@ test("a full planet lights its moon by the square of its width in the sky", () =
   assert.ok(Math.abs(brightOf(earth) / (0.4 * (6371 / 384400) ** 2) - 1) < 1e-6);
   assert.ok(earth.ray.x > 0.999 && Math.abs(earth.span - 6371 / 384400) < 1e-9);
   assert.ok(brightOf(other) < brightOf(earth));
+});
+
+test("a hood keeps out a star ten degrees past the edge of the frame, and none in it", () => {
+  const lens = { x: 0.6, y: 0.36 };
+  const aside = (degrees: number) => {
+    const turn = (degrees * Math.PI) / 180;
+    return new Vector3(Math.sin(turn), 0, -Math.cos(turn));
+  };
+  const edge = (Math.atan(lens.x) * 180) / Math.PI;
+  assert.equal(hoodOf(aside(0), 0, lens), 1);
+  assert.equal(hoodOf(aside(edge - 0.1), 0, lens), 1);
+  assert.ok(Math.abs(hoodOf(aside(edge + 5), 0, lens) - 0.5) < 1e-6);
+  assert.equal(hoodOf(aside(edge + 10.1), 0, lens), 0);
+  assert.equal(hoodOf(aside(edge + 10.1), (10.2 * Math.PI) / 180, lens), 1);
+  assert.equal(hoodOf(aside(180), 0, lens), 0);
+});
+
+test("the rays to a star cover its disc evenly", () => {
+  const toward = new Vector3(1, 2, -3).normalize();
+  const rays = raysOver(toward, 0.1, 400).map((ray) => ray.sub(toward));
+  assert.ok(rays.every((ray) => Math.abs(ray.dot(toward)) < 1e-9 && ray.length() < 0.1));
+  const inner = rays.filter((ray) => ray.length() < 0.05).length;
+  assert.ok(Math.abs(inner / 400 - 0.25) < 0.01, `${inner}`);
+  const middle = rays.reduce((sum, ray) => sum.add(ray), new Vector3()).divideScalar(400);
+  assert.ok(middle.length() < 0.002);
 });

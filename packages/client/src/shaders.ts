@@ -11,6 +11,7 @@ import { SOIL, SURGE, SURGED } from "./gaze.ts";
 import { HAZE_COLUMNS, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
 import { BLADES, IRIS_FAN } from "./lens.ts";
 import { EMBER_HUE, GLOW_STEEP, ICE_JITTER, LAVA_HUE, LUMA, WAVES } from "./looks.ts";
+import { METER_CODES, METER_GRID, METER_SPAN } from "./meter.ts";
 import { WIEN } from "./spectra.ts";
 import { GRIT_SPAN } from "./tile.ts";
 
@@ -3759,6 +3760,22 @@ ${SOUND}
 
 const vec2 IRIS_SIDES[${BLADES / 2}] = vec2[](${IRIS_SIDES.join(", ")});
 
+vec2 spotHere() {
+#ifdef METERED
+  float spot = floor(gl_FragCoord.y) * ${real(METER_GRID[0])} + floor(gl_FragCoord.x);
+  return fract(0.5 + spot * vec2(0.7548776662, 0.5698402910));
+#else
+  return vAt;
+#endif
+}
+
+vec4 toldOf(vec3 light) {
+  float seen = max(dot(light, vec3(${LUMA.join(", ")})), 1e-12);
+  float code = floor(0.5 + ${real(METER_CODES)} * clamp((log2(seen) - ${real(METER_SPAN[0])}) / ${real(METER_SPAN[1] - METER_SPAN[0])}, 0.0, 1.0));
+  float high = floor(code / 256.0);
+  return vec4(high / 255.0, (code - 256.0 * high) / 255.0, 0.0, 1.0);
+}
+
 vec3 curved(vec3 light) {
   return 1.0 - exp(-light);
 }
@@ -3789,11 +3806,12 @@ float openRound(vec3 from, vec3 cover, vec3 star, float ball, float hidden) {
 }
 
 void main() {
-  vec4 found = soundOf(texture2D(scene, vAt));
-  vec3 light = found.rgb + scatter.x * texture2D(glow, vAt).rgb;
-  vec2 plate = (2.0 * vAt - 1.0) * lens;
+  vec2 at = spotHere();
+  vec4 found = soundOf(texture2D(scene, at));
+  vec3 light = found.rgb + scatter.x * texture2D(glow, at).rgb;
+  vec2 plate = (2.0 * at - 1.0) * lens;
   vec3 ray = normalize(vec3(plate, -1.0));
-  light += flared * texture2D(ghosts, vAt).rgb;
+  light += flared * texture2D(ghosts, at).rgb;
   for (int index = 0; index < ${BLAZE_ROOM}; index++) {
     vec4 blaze = blazes[index];
     if (blaze.w > 0.0) {
@@ -3825,9 +3843,13 @@ void main() {
       }
     }
   }
+#ifdef METERED
+  gl_FragColor = toldOf(light);
+#else
   gl_FragColor = vec4(curved(light), 1.0);
   #include <colorspace_fragment>
   float noise = grainHere() - 0.5;
   gl_FragColor.rgb += noise / 255.0;
+#endif
 }
 `;
