@@ -959,7 +959,7 @@ export function createSpace(
         ringed.push(...ringedBy(thin));
         const drifts = [...hazes, ...thin];
         const films = drifts.map((haze) => {
-          const film = haze.film(renderer);
+          const film = haze.film(renderer, exposure);
           film.ahead.renderOrder = HAZE_ORDER;
           film.behind.renderOrder = HAZE_BEHIND;
           haze.mesh.add(film.group);
@@ -1987,6 +1987,7 @@ export function createSpace(
       for (const [at, film] of films.entries()) {
         if (drifts[at].mesh.visible) {
           film.cut();
+          film.look(camera);
         }
       }
       renderer.setRenderTarget(shooting.target);

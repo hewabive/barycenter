@@ -2856,6 +2856,15 @@ float lopsidedReach(vec2 spot) {
   float stretch = lopsided.x * exp(-${real(LOPSIDED_FADE)} * max(reach / lopsided.w - 1.0, 0.0));
   return reach * (1.0 + stretch * facing) / (1.0 - stretch * stretch);
 }
+
+float roundReach(float along, vec2 way) {
+  float reach = along;
+  for (int turn = 0; turn < 4; turn++) {
+    float stretch = lopsided.x * exp(-${real(LOPSIDED_FADE)} * max(reach / lopsided.w - 1.0, 0.0));
+    reach = along * (1.0 - stretch * stretch) / (1.0 + stretch * dot(way, lopsided.yz));
+  }
+  return reach;
+}
 `;
 
 export const OPEN_PAST = `

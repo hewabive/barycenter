@@ -5,12 +5,15 @@ import {
   HalfFloatType,
   LinearFilter,
   Mesh,
+  type PerspectiveCamera,
+  RepeatWrapping,
   ShaderMaterial,
   Vector2,
   Vector3,
   Vector4,
   WebGL3DRenderTarget,
   type WebGLRenderer,
+  WebGLRenderTarget,
 } from "three";
 import { HAZE_COLUMNS, type Profile, SHADE_COLUMNS, SHADE_REACH, SHADE_ROWS } from "./haze.ts";
 import { createPress, passOf } from "./press.ts";
@@ -30,6 +33,7 @@ import {
   SPIRAL_ROOM,
   WOUND,
 } from "./shaders.ts";
+import { DECK, deckOf, paneOf, SIGHT, SIGHTED, sightOf } from "./sight.ts";
 
 const PANES = { reaches: 640, slants: 32, turns: 22 };
 const TURN_GAP = 2 / (PANES.turns - 2);
@@ -41,6 +45,7 @@ const SLANT_MERGED = 1.25;
 const HOLE = 0.5;
 const WALK = { pace: 0.7, most: 320, clear: 1e-3 };
 const CUT = { pace: 0.5, most: 320, clear: 1e-4 };
+const RETAKEN = { deep: 0.1, swell: 0.7, fade: 0.2, least: 0.03, back: 0.25 };
 const DIMMED = 12;
 const PIXEL_SOFT = 0.4;
 const SHUT = 0.998;
@@ -57,6 +62,7 @@ export interface Film {
   behind: Mesh;
   pitch: { value: number };
   cut(): void;
+  look(camera: PerspectiveCamera): void;
   spoil(): void;
   dispose(): void;
 }
@@ -199,6 +205,11 @@ Walk walked(vec3 eye, vec3 ray, float from, float met, float to, float veil, flo
     if (begun) {
       float through = (at - past) * evenly(last.thick, here.thick)
         * spread(last.height, last.tail, here.height, here.tail) / (0.5 * (last.stand + here.stand));
+      bool leapt = abs(here.thick - last.thick) > ${real(RETAKEN.swell)} || abs(here.lit - last.lit) > ${real(RETAKEN.fade)};
+      if (leapt && through > ${real(RETAKEN.deep)} && at - past > ${real(RETAKEN.least)} * here.stand) {
+        at = past + ${real(RETAKEN.back)} * (at - past);
+        continue;
+      }
       float gone = exp(-through);
       float fine = 0.5 * (last.fine + here.fine);
       float kept = mix(${real(DUST_KEPT[0])}, ${real(DUST_KEPT[1])}, fine);
@@ -284,34 +295,94 @@ void main() {
 }
 `;
 
-export const DUST_FRAGMENT = `
-precision highp sampler3D;
+const BATHED = `
 ${EXPOSED}
-uniform sampler3D panes;
-uniform vec2 gain;
 uniform vec3 eye;
 uniform float pitch;
-uniform float behind;
-uniform float faint;
-uniform vec4 screens[${SCREEN_ROOM}];
-uniform vec4 screenPoles[${SCREEN_ROOM}];
-uniform float wraps[${SCREEN_ROOM}];
 uniform vec4 blockers[${BLOCKER_ROOM}];
 uniform vec4 blockerPoles[${BLOCKER_ROOM}];
 uniform vec3 shines[${BLOCKER_ROOM}];
 uniform vec4 spirals[${SPIRAL_ROOM}];
 uniform vec4 lopsided;
 uniform vec3 burning;
-varying vec3 vRay;
 ${LAID}
-${ROUNDED}
 ${OPEN_PAST}
 ${SLAB}
 ${GRAINED_LIGHT}
 ${WALKED}
 ${WOUND}
+${SIGHTED}
+bool spanned(vec3 ray, float level, float climb, out float first, out float last) {
+  first = -1e30;
+  last = 1e30;
+  if (climb > 1e-9) {
+    float low = (-hull.y - eye.y) / ray.y;
+    float high = (hull.y - eye.y) / ray.y;
+    first = min(low, high);
+    last = max(low, high);
+  } else if (abs(eye.y) > hull.y) {
+    return false;
+  }
+  float brink = span.y * (1.0 + lopsided.x);
+  float lean = dot(eye.xz, ray.xz);
+  float aside = dot(eye.xz, eye.xz);
+  if (level > 1e-6) {
+    float found = lean * lean - level * level * (aside - brink * brink);
+    if (found <= 0.0) {
+      return false;
+    }
+    float root = sqrt(found);
+    first = max(first, (-lean - root) / (level * level));
+    last = min(last, (-lean + root) / (level * level));
+  } else if (aside > brink * brink) {
+    return false;
+  }
+  return true;
+}
+
+float lifted(vec2 middle) {
+  float reach = length(middle);
+  return spirals[0].y > 0.0 ? 1.0 + wound(middle / max(reach, 1e-12), max(reach, span.x)) : 1.0;
+}
+
+vec4 sentBy(Walk found) {
+  vec3 light = exposure * lifted(found.mean.xz / max(found.seen, 1e-30)) * (found.sent + found.burnt * burning);
+  return vec4(min(light, vec3(${real(LIGHT_MOST)})), found.dark);
+}
+`;
+
+const SIGHT_FRAGMENT = `
+${BATHED}
+uniform bool decked;
+void main() {
+  float breadth = 0.0;
+  vec3 ray = decked ? rayOver(eye, gl_FragCoord.xy) : rayAt(gl_FragCoord.xy, breadth);
+  float first;
+  float last;
+  gl_FragColor = vec4(0.0);
+  if (spanned(ray, length(ray.xz), abs(ray.y), first, last) && last > 0.0) {
+    float soft = ${real(PIXEL_SOFT)} * max(pitch, breadth);
+    gl_FragColor = sentBy(walked(eye, ray, max(first, 0.0), 1e30, last, 1.0, soft, WALK_PACE));
+  }
+}
+`;
+
+export const DUST_FRAGMENT = `
+precision highp sampler3D;
+uniform sampler3D panes;
+uniform sampler2D sight;
+uniform sampler2D deck;
+uniform vec2 gain;
+uniform float behind;
+uniform float faint;
+uniform vec4 screens[${SCREEN_ROOM}];
+uniform vec4 screenPoles[${SCREEN_ROOM}];
+uniform float wraps[${SCREEN_ROOM}];
+varying vec3 vRay;
+${BATHED}
+${ROUNDED}
 bool clearOf(vec3 at) {
-  float reach = length(at.xz);
+  float reach = lopsidedReach(at.xz);
   return overHull(abs(at.y), reach, layerAt(reach).b) > 0.0;
 }
 
@@ -383,28 +454,9 @@ void main() {
   vec3 ray = normalize(vRay);
   float level = length(ray.xz);
   float climb = abs(ray.y);
-  float first = -1e30;
-  float last = 1e30;
-  if (climb > 1e-9) {
-    float low = (-hull.y - eye.y) / ray.y;
-    float high = (hull.y - eye.y) / ray.y;
-    first = min(low, high);
-    last = max(low, high);
-  } else if (abs(eye.y) > hull.y) {
-    discard;
-  }
-  float brink = span.y * (1.0 + lopsided.x);
-  float lean = dot(eye.xz, ray.xz);
-  float aside = dot(eye.xz, eye.xz);
-  if (level > 1e-6) {
-    float found = lean * lean - level * level * (aside - brink * brink);
-    if (found <= 0.0) {
-      discard;
-    }
-    float root = sqrt(found);
-    first = max(first, (-lean - root) / (level * level));
-    last = min(last, (-lean + root) / (level * level));
-  } else if (aside > brink * brink) {
+  float first;
+  float last;
+  if (!spanned(ray, level, climb, first, last)) {
     discard;
   }
   float from = max(first, 0.0);
@@ -453,7 +505,7 @@ void main() {
   }
   float slope = climb / max(level, 1e-9);
   float least = hullSlope() * ${real(SLANT_SPARE)};
-  float laid = lopsided.x > 0.0 ? 0.0 : smoothstep(least, ${real(SLANT_MERGED)} * least, slope);
+  float laid = smoothstep(least, ${real(SLANT_MERGED)} * least, slope);
   float middlemost = climb > 1e-9 ? -eye.y / ray.y : 0.0;
   if (laid > 0.0 && from > first) {
     if (!clearOf(eye + from * ray)) {
@@ -472,33 +524,29 @@ void main() {
   if (laid > 0.0 && met < last && !clearOf(eye + met * ray)) {
     laid = 0.0;
   }
-  vec3 light = vec3(0.0);
-  float dark = 0.0;
-  vec2 middle = vec2(0.0);
-  if (laid > 0.0) {
-    vec3 mean;
-    vec4 found = paneAt(ray, level, climb, mean);
+  vec4 sent = vec4(0.0);
+  if (laid > 0.0 && lopsided.x > 0.0) {
+    vec3 plank = plankOf(eye, ray);
+    sent = plank.z * (met < middlemost ? veil : 1.0) * textureLod(deck, plank.xy, 0.0);
+  } else if (laid > 0.0) {
+    vec3 middle;
+    vec4 found = paneAt(ray, level, climb, middle);
     float share = clamp(log(found.w / span.x) / log(span.y / span.x), 0.0, 1.0);
     float fine = textureLod(shade, vec2(share, 0.0), 0.0).g;
-    float weight = met < middlemost ? veil : 1.0;
-    light = weight * (found.x * bathed(mean, ray, fine) + found.y * burning);
-    dark = weight * found.z;
-    middle = mean.xz;
+    sent = vec4(exposure * lifted(middle.xz) * (found.x * bathed(middle, ray, fine) + found.y * burning), found.z);
+    sent *= met < middlemost ? veil : 1.0;
   }
   if (laid < 1.0) {
-    Walk found = walked(eye, ray, from, met, to, veil, ${real(PIXEL_SOFT)} * pitch, WALK_PACE);
-    light = mix(found.sent + found.burnt * burning, light, laid);
-    dark = mix(found.dark, dark, laid);
-    middle = mix(found.mean.xz / max(found.seen, 1e-30), middle, laid);
+    bool whole = from <= max(first, 0.0) && to >= last && met > 1e29;
+    vec4 found = whole
+      ? textureLod(sight, cellOf(ray, level), 0.0)
+      : sentBy(walked(eye, ray, from, met, to, veil, ${real(PIXEL_SOFT)} * pitch, WALK_PACE));
+    sent = mix(found, sent, laid);
   }
-  if (dark > ${real(SHUT)}) {
-    dark = 1.0;
+  if (sent.a > ${real(SHUT)}) {
+    sent.a = 1.0;
   }
-  if (spirals[0].y > 0.0) {
-    float reach = length(middle);
-    light *= 1.0 + wound(middle / max(reach, 1e-12), max(reach, span.x));
-  }
-  gl_FragColor = vec4(min(faint * exposure * light, vec3(${real(LIGHT_MOST)})), faint * dark);
+  gl_FragColor = faint * vec4(min(sent.rgb, vec3(${real(LIGHT_MOST)})), sent.a);
 }
 `;
 
@@ -516,11 +564,35 @@ export function createFilm(
     minFilter: LinearFilter,
     magFilter: LinearFilter,
   });
+  const sight = new WebGLRenderTarget(SIGHT.turns, SIGHT.slopes, {
+    type: HalfFloatType,
+    depthBuffer: false,
+  });
+  sight.scissorTest = true;
+  const deck = new WebGLRenderTarget(DECK.turns, DECK.reaches, {
+    type: HalfFloatType,
+    depthBuffer: false,
+    wrapS: RepeatWrapping,
+  });
   const pitch = { value: 1e-3 };
+  const field = { value: new Vector4(0, 1, 1, 1) };
+  const bend = { value: new Vector4(1, 0, 1, 0) };
+  const rim = { value: new Vector2(1, 2) };
+  const cells = { value: new Vector4(SIGHT.turns, SIGHT.slopes, DECK.turns, DECK.reaches) };
   const gain = {
     value: new Vector2(1 / Math.min(1, peaks.dark), 1 / peaks.burnt),
   };
-  const shared = { ...uniforms, face: { value: face }, bounds: { value: bounds }, gain };
+  const shared = {
+    ...uniforms,
+    face: { value: face },
+    bounds: { value: bounds },
+    gain,
+    pitch,
+    field,
+    bend,
+    rim,
+    cells,
+  };
   const cutting = passOf(CUT_FRAGMENT, {
     ...shared,
     lopsided: { value: new Vector4(0, 1, 0, 1) },
@@ -528,6 +600,8 @@ export function createFilm(
     outward: { value: false },
   });
   cutting.defines = walking(CUT);
+  const looking = passOf(SIGHT_FRAGMENT, { ...shared, decked: { value: false } });
+  looking.defines = { ...walking(WALK), MEASURED: "" };
   const meshOf = (behind: number) => {
     const mesh = new Mesh(
       geometry,
@@ -535,7 +609,13 @@ export function createFilm(
         vertexShader: HAZE_VERTEX,
         fragmentShader: DUST_FRAGMENT,
         defines: { ...walking(WALK), MEASURED: "" },
-        uniforms: { ...shared, panes: { value: panes.texture }, pitch, behind: { value: behind } },
+        uniforms: {
+          ...shared,
+          panes: { value: panes.texture },
+          sight: { value: sight.texture },
+          deck: { value: deck.texture },
+          behind: { value: behind },
+        },
         transparent: true,
         premultipliedAlpha: true,
         depthTest: false,
@@ -569,12 +649,40 @@ export function createFilm(
       }
       renderer.setRenderTarget(null);
     },
+    look(camera) {
+      const { eye, span, hull, lopsided } = uniforms;
+      const dish = {
+        inner: span.value.x,
+        outer: span.value.y,
+        top: hull.value.y,
+        steep: hull.value.z,
+        lopsided: lopsided.value.x,
+      };
+      if (dish.lopsided > 0) {
+        rim.value.copy(deckOf(eye.value, dish));
+        looking.uniforms.decked.value = true;
+        print(looking, deck);
+      }
+      const found = sightOf(eye.value, dish);
+      const pane = found === null ? null : paneOf(found, camera, group.matrixWorld);
+      if (found === null || pane === null) {
+        return;
+      }
+      field.value.copy(found.field);
+      bend.value.copy(found.bend);
+      looking.uniforms.decked.value = false;
+      sight.scissor.set(pane.left, pane.low, pane.wide, pane.high);
+      print(looking, sight);
+    },
     spoil() {
       ready = false;
     },
     dispose() {
       panes.dispose();
+      sight.dispose();
+      deck.dispose();
       cutting.dispose();
+      looking.dispose();
     },
   };
 }
