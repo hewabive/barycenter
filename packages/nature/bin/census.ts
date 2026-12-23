@@ -25,6 +25,7 @@ import {
 } from "../census/sheet.ts";
 import type { Found } from "../census/turned.ts";
 import { LAID_FROM, type LaidFrom } from "../src/index.ts";
+import { givenLonger } from "./longer.ts";
 import { bounded } from "./watch.ts";
 
 interface Share {
@@ -300,12 +301,13 @@ if (values.part !== undefined) {
   const placed = seedsOf(set, systems).flatMap((seed, at) =>
     at % parts === part ? [{ seed, at }] : [],
   );
-  const each = placed.map(({ seed, at }) =>
-    bounded(
-      `sketchSystem(${seed}, { star: null, layout: "${layout}" }) counted by pnpm census`,
-      () => countedOf(seed, at, layout),
-    ),
-  );
+  const each = placed.map(({ seed, at }) => {
+    const label = `sketchSystem(${seed}, { star: null, layout: "${layout}" }) counted by pnpm census`;
+    return bounded(label, () => {
+      givenLonger(label);
+      return countedOf(seed, at, layout);
+    });
+  });
   process.stdout.write(JSON.stringify(countedAll(each)));
 } else {
   const heads = layouts.map((layout) => headOf(sourceNow(), set, systems, layout));
