@@ -20,6 +20,7 @@ import {
   REACHED_KEPT,
   UNREACHED,
 } from "../gate/rows.ts";
+import { besideOf, heldAfter, type Parted, partsOf } from "../gate/steps.ts";
 
 const SEA: Cell[] = ["sea world", 288, 1, 0.8, 0.0004, 0.2, 0.01, 0.6, 0.05, 2e-6];
 const GOLDEN: Golden = { sea: SEA };
@@ -119,6 +120,52 @@ test("the golden rows are whole", () => {
   for (const rows of Object.values(golden)) {
     for (const [name, cells] of Object.entries(rows)) {
       assert.ok(cells.length === 1 || cells.length === 1 + MEASURES.length, name);
+    }
+  }
+});
+
+test("a gap between details 1 and 2 is held row by row and measure by measure, rises with a cause alone and is dropped once closed", () => {
+  const coarse = [rowOf({})];
+  assert.deepEqual(partsOf(coarse, [rowOf({ heat: 290, air: 1.1 })]), []);
+  const parts = partsOf(coarse, [rowOf({ heat: 300, oxygen: 0.4 }, "living world")]);
+  const gaps = { kind: "sea world to living world", heat: 0.042, oxygen: 2 };
+  assert.deepEqual(Object.fromEntries(parts.map(({ of, gap }) => [of, gap])), gaps);
+  assert.equal(besideOf("solar", parts, {}).beyond.length, 3);
+  assert.throws(() => heldAfter(parts, {}, null), /sea, kind, parts further/);
+  const held = heldAfter(parts, {}, "#45");
+  assert.deepEqual(held, { sea: { gaps, cause: "#45" } });
+  assert.deepEqual(besideOf("solar", parts, held), { beyond: [], slack: [] });
+
+  const drifted = partsOf(coarse, [rowOf({ heat: 303, oxygen: 0.42 }, "living world")]);
+  assert.deepEqual(besideOf("solar", drifted, held), { beyond: [], slack: [] });
+  assert.deepEqual(heldAfter(drifted, held, null), held);
+
+  const other = partsOf(coarse, [rowOf({ heat: 300, oxygen: 0.6, methane: 1e-5 })]);
+  const { beyond, slack } = besideOf("solar", other, held);
+  assert.deepEqual(beyond, [
+    "solar sea, oxygen: 0.2 at detail 1, 0.6 at 2, gap 3, held 2",
+    "solar sea, methane: 0.000002 at detail 1, 0.00001 at 2, gap 5, held none",
+  ]);
+  assert.deepEqual(slack, [
+    "solar sea, kind: alike at details 1 and 2, held sea world to living world",
+  ]);
+  assert.deepEqual(heldAfter(other, held, "#61"), {
+    sea: { gaps: { heat: 0.042, oxygen: 3, methane: 5 }, cause: "#61" },
+  });
+  assert.deepEqual(heldAfter([], held, null), {});
+});
+
+test("each gap held between details 1 and 2 is of a row the gate lays and says its cause", () => {
+  const read = (name: string) => readFileSync(new URL(name, import.meta.url), "utf8");
+  const golden = JSON.parse(read("../gate/golden.json")) as Record<string, Golden>;
+  const { parted } = JSON.parse(read("../gate/parted.json")) as { parted: Parted };
+  for (const [group, rows] of Object.entries(parted)) {
+    for (const [name, { gaps, cause }] of Object.entries(rows)) {
+      assert.ok(golden[group]?.[name], `${group} ${name}`);
+      assert.ok(cause.trim() !== "" && Object.keys(gaps).length > 0, `${group} ${name}`);
+      for (const of of Object.keys(gaps)) {
+        assert.ok(["kind", ...MEASURES].includes(of), `${group} ${name}, ${of}`);
+      }
     }
   }
 });

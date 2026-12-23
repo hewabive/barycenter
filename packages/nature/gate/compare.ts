@@ -62,14 +62,28 @@ const FLOORS: Record<Exclude<Measure, "heat">, number> = {
   methane: 1e-6,
 };
 
+function spanOf(of: Exclude<Measure, "heat">, old: number, now: number): number[] {
+  return [old, now].map((value) => Math.max(value, FLOORS[of])).sort((left, right) => left - right);
+}
+
 function within(of: Measure, old: number, now: number, tolerance: Tolerance): boolean {
   if (of === "heat") {
     return Math.abs(now - old) <= tolerance.heat * Math.abs(old);
   }
-  const [low, high] = [old, now]
-    .map((value) => Math.max(value, FLOORS[of]))
-    .sort((left, right) => left - right);
+  const [low, high] = spanOf(of, old, now);
   return high <= tolerance.factor * low;
+}
+
+export function gapOf({ of, old, now }: Move): Cell {
+  const measure = MEASURES.find((one) => one === of);
+  if (measure === undefined || typeof old !== "number" || typeof now !== "number") {
+    return `${old ?? "none"} to ${now ?? "none"}`;
+  }
+  if (measure === "heat") {
+    return Number(Math.abs(now / old - 1).toPrecision(2));
+  }
+  const [low, high] = spanOf(measure, old, now);
+  return Number((high / low).toPrecision(3));
 }
 
 function movesOf(row: Row, old: Cell[]): Move[] {

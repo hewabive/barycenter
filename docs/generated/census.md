@@ -1,4 +1,4 @@
-Made by `pnpm census` from `packages/nature/src` e0e72e06ee6d3abf, by the rows of `packages/nature/census` 52495c0aef6b2eff: 1500 systems of the set first (seeds 1 and up) in the process layout.
+Made by `pnpm census` from `packages/nature/src` e0e72e06ee6d3abf, by the rows of `packages/nature/census` ab2ba0ec32bd09e6: 1500 systems of the set first (seeds 1 and up) in the process layout.
 
 | Row | Number | Of | What is counted |
 | --- | ---: | ---: | --- |
@@ -219,6 +219,8 @@ Detail: the solid bodies of the first 200 systems, each made again at details 2 
 | `detail-lone` | 0 |  | Solid bodies found at detail 1 or at 2 but not at both. |
 | `detail-heat` | 150 | 2 733 `detail-bodies` | Those whose heat differs by more than 5 K between detail 1 and 2. |
 | `detail-class` | 6 | 2 733 `detail-bodies` | Those of another class at detail 2 than at 1. |
+| `detail-life` | 1 | 2 733 `detail-bodies` | Those that hold life at detail 1 or at 2 but not at both. |
+| `detail-oxygen` | 2 | 2 733 `detail-bodies` | Those whose oxygen differs by more than a factor of 2 between detail 1 and 2, less than 0.01 bar counting as that. |
 | `detail-unsettled` | 40 | 2 733 `detail-bodies` | Those whose heat at detail 4 is more than 5 K from that at 2 and further from it than 0.5 of the gap between 1 and 2, or whose class at 4 is not that at 2, or that are not found at 4. |
 
 Turns: the past each solid body of the first 200 systems keeps (`vent.past`), at each detail above, read step by step (issue #530). A body counts once in a row. Those of the turned rows and of the spikes for another cause are named below with the steps that put them there, the first shown with its neighbours. `docs/held.json` in `packages/nature` holds the counts of turns, of spikes for another cause and of issue #45 above; a count over the one held fails the census.

@@ -10,6 +10,7 @@ export interface Judged {
 export interface GateFound {
   groups: string[];
   judged: Judged[];
+  apart: number;
   printed: string[];
   seconds: number;
 }

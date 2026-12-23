@@ -1,7 +1,16 @@
 import { countOf, type Tally } from "./rows.ts";
-import { APART_HEAT, DETAILS, SETTLING, type Sets, UNSETTLED_HEAT } from "./settled.ts";
+import {
+  APART_AIR,
+  APART_HEAT,
+  DETAILS,
+  OXYGEN_LEAST,
+  SETTLING,
+  type Sets,
+  UNSETTLED_HEAT,
+} from "./settled.ts";
 
 const [FIRST, SECOND, THIRD] = DETAILS;
+const BAR = 1e5;
 
 const SAID = {
   bodies: [
@@ -14,6 +23,11 @@ const SAID = {
     `Those whose heat differs by more than ${APART_HEAT} K between detail ${FIRST} and ${SECOND}.`,
   ],
   class: ["bodies", `Those of another class at detail ${SECOND} than at ${FIRST}.`],
+  life: ["bodies", `Those that hold life at detail ${FIRST} or at ${SECOND} but not at both.`],
+  oxygen: [
+    "bodies",
+    `Those whose oxygen differs by more than a factor of ${APART_AIR} between detail ${FIRST} and ${SECOND}, less than ${OXYGEN_LEAST / BAR} bar counting as that.`,
+  ],
   unsettled: [
     "bodies",
     `Those whose heat at detail ${THIRD} is more than ${UNSETTLED_HEAT} K from that at ${SECOND} and further from it than ${SETTLING} of the gap between ${FIRST} and ${SECOND}, or whose class at ${THIRD} is not that at ${SECOND}, or that are not found at ${THIRD}.`,

@@ -45,6 +45,7 @@ const GROUP_PASSED = /passed in \d+ s: ([\w -]+)$/gm;
 const GROUP_FAILED = /failed in \d+ s: /;
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/;
 const GATE_TIMED = /^time: [\d.]+ s for \d+ systems$/m;
+const GATE_STEPPED = /^steps: \d+ rows at details 1 and \d+, \d+ apart, 0 gaps beyond those held$/m;
 const GATE_ACCEPTED = /^accepted: \d+ moves$/m;
 const ACTIONS = / of GitHub Actions$/;
 export const GOLDEN_PATH = "packages/nature/gate/golden.json";
@@ -181,6 +182,7 @@ export function gateHeld(log: string): boolean {
   return (
     groups.length > 0 &&
     GATE_TIMED.test(log) &&
+    GATE_STEPPED.test(log) &&
     groups.every(({ moves, out }) => out === 0 && (moves === 0 || accepted))
   );
 }

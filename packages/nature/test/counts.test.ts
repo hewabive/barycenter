@@ -330,13 +330,15 @@ test("the metals of the stars of a census have the mean, the median and the spre
   );
 });
 
-test("a body is unsettled when the next detail does not halve its gap in heat beyond 5 K, or moves its class or loses it", () => {
+test("two details part a body by its heat, class, life or oxygen, and it is unsettled when the next does not halve its gap in heat beyond 5 K, or moves its class or loses it", () => {
   const read = (name: string, kind: string, heat: number, air = 1e5): Read => ({
     seed: 7,
     name,
     kind,
     heat,
     air,
+    oxygen: 0,
+    living: false,
   });
   const first = keyedOf([
     read("Halved", "ice world", 200),
@@ -346,6 +348,9 @@ test("a body is unsettled when the next detail does not halve its gap in heat be
     read("Turning", "ice world", 100),
     read("Lost", "ice world", 100),
     read("Early", "ice world", 100),
+    { ...read("Living", "sea world", 280), living: true },
+    { ...read("Breathed", "sea world", 280), oxygen: 0.021e5 },
+    { ...read("Traced", "sea world", 280), oxygen: 0.019e5 },
   ]);
   const second = keyedOf([
     read("Halved", "ice world", 220),
@@ -355,6 +360,9 @@ test("a body is unsettled when the next detail does not halve its gap in heat be
     read("Turning", "ice world", 100),
     read("Lost", "ice world", 100),
     read("Late", "ice world", 100),
+    read("Living", "sea world", 280),
+    read("Breathed", "sea world", 280),
+    read("Traced", "sea world", 280),
   ]);
   const third = keyedOf([
     read("Halved", "ice world", 229),
@@ -362,13 +370,26 @@ test("a body is unsettled when the next detail does not halve its gap in heat be
     read("Faint", "desert world", 300.5),
     read("Turned", "snowball world", 100),
     read("Turning", "desert world", 100),
+    ...["Living", "Breathed", "Traced"].map((name) => read(name, "sea world", 280)),
   ]);
   const sets = setsOf([first, second, third]);
   const names = (keys: Set<string> | null) => [...(keys ?? [])].map((key) => key.split(" ")[1]);
-  assert.deepEqual(names(sets.bodies), ["Halved", "Kept", "Faint", "Turned", "Turning", "Lost"]);
+  assert.deepEqual(names(sets.bodies), [
+    "Halved",
+    "Kept",
+    "Faint",
+    "Turned",
+    "Turning",
+    "Lost",
+    "Living",
+    "Breathed",
+    "Traced",
+  ]);
   assert.deepEqual(names(sets.lone), ["Early", "Late"]);
   assert.deepEqual(names(sets.heat), ["Halved", "Kept"]);
   assert.deepEqual(names(sets.class), ["Turned"]);
+  assert.deepEqual(names(sets.life), ["Living"]);
+  assert.deepEqual(names(sets.oxygen), ["Breathed"]);
   assert.deepEqual(names(sets.unsettled), ["Kept", "Turning", "Lost"]);
   assert.equal(setsOf([first, second]).unsettled, null);
   const faint = first.get("7 Faint") as Read;

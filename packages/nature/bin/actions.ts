@@ -121,7 +121,7 @@ const WATCHED_EVERY = 30;
 const STEP = "Run";
 const UNSHOWN = ["plan", "paced"];
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/gm;
-const GATE_LINE = /^ {2}(moved|out of bounds): /;
+const GATE_LINE = /^ {2}(moved|out of bounds|apart|slack): /;
 const SHEET = "packages/nature/bin/gate.ts";
 const DATA = "-data";
 const TOLD = /^(?:flawed|rose|slack): .*$/gm;
@@ -359,7 +359,7 @@ function gateLines(jobs: string, found: GateFound | null): string[] {
     const moves = found.judged.reduce((sum, { moves }) => sum + moves.length, 0);
     const out = found.judged.reduce((sum, { out }) => sum + out, 0);
     return [
-      `gate: ${moves} moves, ${out} out of bounds in ${found.judged.length} groups`,
+      `gate: ${moves} moves, ${out} out of bounds in ${found.judged.length} groups, ${found.apart} gaps between its details beyond those held`,
       ...found.printed.filter((line) => GATE_LINE.test(line)),
     ];
   }
@@ -438,6 +438,11 @@ function acceptedOfRun(
   const out = found.judged.reduce((sum, { out }) => sum + out, 0);
   if (out > 0) {
     return refused(`${out} rows lie out of bounds`);
+  }
+  if (found.apart > 0) {
+    return refused(
+      `${found.apart} gaps between its details are beyond those held; pnpm gate --steps --rise <cause> takes them`,
+    );
   }
   const moved = found.judged.flatMap(({ group, moves }) =>
     [...new Set(moves.map(({ row }) => row))].map((row) => ({ group, row })),

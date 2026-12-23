@@ -98,7 +98,7 @@ const CHANGE =
   "{ git diff HEAD --binary -- . ':(exclude)docs/generated'; git ls-files --others --exclude-standard -z -- . ':(exclude)docs/generated' | xargs -0 -r sha1sum; } | sha1sum";
 const MOVES_SHOWN = 20;
 const GATE_GROUP = /^(\S+): \d+ rows, \d+ bounds, (\d+) moves, (\d+) out of bounds$/;
-const GATE_LINE = /^ {2}(moved|out of bounds): /;
+const GATE_LINE = /^ {2}(moved|out of bounds|apart|slack): /;
 const GATE_ACCEPTED = /^accepted: \d+ moves$/m;
 const GATE_SLOWER = /^ {2}\S+ .* over 5 %$/;
 

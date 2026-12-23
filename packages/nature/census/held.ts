@@ -10,6 +10,8 @@ export const HELD_ROWS = [
   detailKey("lone"),
   detailKey("heat"),
   detailKey("class"),
+  detailKey("life"),
+  detailKey("oxygen"),
   detailKey("unsettled"),
   ...HELD_TURNS,
 ];

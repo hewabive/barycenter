@@ -1,10 +1,13 @@
 import type { Body, Physics } from "../src/index.ts";
+import { partialOf } from "../src/physics.ts";
+import { GASES } from "../src/types.ts";
 
 export const DETAIL_SYSTEMS = 200;
 export const DETAILS = [1, 2, 4];
 export const APART_HEAT = 5;
 export const APART_AIR = 2;
 export const AIR_LEAST = 1;
+export const OXYGEN_LEAST = 1000;
 export const SETTLING = 0.5;
 export const UNSETTLED_HEAT = 5;
 
@@ -14,6 +17,8 @@ export interface Read {
   kind: string;
   heat: number;
   air: number;
+  oxygen: number;
+  living: boolean;
 }
 
 export type Reads = Map<string, Read>;
@@ -29,10 +34,12 @@ export interface Sets {
   lone: Set<string>;
   heat: Set<string>;
   class: Set<string>;
+  life: Set<string>;
+  oxygen: Set<string>;
   unsettled: Set<string> | null;
 }
 
-export const SPLITS = ["heat", "class", "unsettled"] as const;
+export const SPLITS = ["heat", "class", "life", "oxygen", "unsettled"] as const;
 
 export type Split = (typeof SPLITS)[number];
 
@@ -58,6 +65,8 @@ export function readsOf(
       kind: lens.classOf(physics),
       heat: physics.heat,
       air: physics.air,
+      oxygen: partialOf(physics, GASES.indexOf("oxygen")),
+      living: (physics.biota?.since ?? null) !== null,
     }));
 }
 
@@ -69,11 +78,19 @@ export function heatApart(one: Read, two: Read): boolean {
   return Math.abs(one.heat - two.heat) > APART_HEAT;
 }
 
-export function airApart(one: Read, two: Read): boolean {
-  const [low, high] = [one.air, two.air]
-    .map((air) => Math.max(air, AIR_LEAST))
+function timesApart(least: number, one: number, two: number): boolean {
+  const [low, high] = [one, two]
+    .map((pressure) => Math.max(pressure, least))
     .sort((left, right) => left - right);
   return high > APART_AIR * low;
+}
+
+export function airApart(one: Read, two: Read): boolean {
+  return timesApart(AIR_LEAST, one.air, two.air);
+}
+
+export function oxygenApart(one: Read, two: Read): boolean {
+  return timesApart(OXYGEN_LEAST, one.oxygen, two.oxygen);
 }
 
 export function unsettledOf(first: Read, second: Read, third: Read | undefined): boolean {
@@ -94,6 +111,8 @@ export function setsOf([first, second, third]: Reads[]): Sets {
     lone: new Set([...keys].filter((key) => !bodies.has(key))),
     heat: kept(heatApart),
     class: kept((one, two) => one.kind !== two.kind),
+    life: kept((one, two) => one.living !== two.living),
+    oxygen: kept(oxygenApart),
     unsettled:
       third === undefined
         ? null

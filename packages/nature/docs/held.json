@@ -12,6 +12,14 @@
       "most": 6,
       "cause": "#556: Halir, seed 180, begins to hold the water it gathers in another step at each detail, so it is born with a tenth less at detail 1 and is dry at its age. #574: Oltus, seed 145, a moon that grows as its ground sinks through 260 K, keeps or loses all the ice of the step in which it does so"
     },
+    "detail-life": {
+      "most": 1,
+      "cause": "the first count held. Not traced: Virath, seed 139, whose sea lies under ice and shares a trace of carbon with the air (#569), has open vents for 4.4 billion years at detail 1 and for 0.1 at 2 and 4"
+    },
+    "detail-oxygen": {
+      "most": 2,
+      "cause": "the first count held. #556: Halir, seed 180, and Tashath, seed 185, begin to hold the water they gather in another step at each detail, so they are born with less at detail 1 and are dry at their age, where at 2 and 4 they keep steam and the oxygen of what is lost"
+    },
     "detail-unsettled": {
       "most": 40,
       "cause": "#517: Modos, seed 83, and Sulir, seed 127, end with the gas their night has stored since its last pulse, and that pulse falls in another step at each detail. #548: a step takes its loss from all the gas given in it, so the late gas of Talith, seed 181, stays from the step in which light sinks under the start of the flow, another at each detail. #45: Nodom, seed 155, has a ground of 2987, 2931, 2902 and 2890 K at details 1, 2, 4 and 8, each step half the one before, and crosses the line of the count. #518: the sea of Hanon, seed 87, leaves for its caps at one read, at detail 4 in the last 40 million years before its age and not at details 1 and 2"

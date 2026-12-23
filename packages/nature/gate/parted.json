@@ -1,0 +1,77 @@
+{
+  "parted": {
+    "measured": {
+      "LTT 1445 A b 0.005": {
+        "gaps": {
+          "nitrogen": 1.34
+        },
+        "cause": "not traced"
+      },
+      "TRAPPIST-1 f 0.005": {
+        "gaps": {
+          "kind": "living world to sea world",
+          "air": 1.97,
+          "dioxide": 1.48,
+          "oxygen": 455000,
+          "ice": 16,
+          "methane": 392
+        },
+        "cause": "#582: escape reads a path of the carbon that begins too high, so its upper air stays cool and the oxygen of lost water stays; from detail 2 on it has no life"
+      },
+      "LTT 1445 A b 0.01": {
+        "gaps": {
+          "heat": 0.038,
+          "air": 1.26,
+          "nitrogen": 1.4,
+          "dioxide": 1.26,
+          "methane": 1.24
+        },
+        "cause": "not traced"
+      },
+      "LTT 1445 A b 0.02": {
+        "gaps": {
+          "heat": 0.031,
+          "air": 1.64,
+          "nitrogen": 1.68,
+          "dioxide": 1.35,
+          "oxygen": 241000,
+          "methane": 2.84
+        },
+        "cause": "not traced: its air comes back in one step between 1 and 1.8 billion years, nearly all oxygen, and that oxygen is gone by its age at details 2 and 4"
+      }
+    },
+    "solar": {},
+    "venus": {},
+    "twins": {
+      "Vivem": {
+        "gaps": {
+          "heat": 0.022,
+          "dioxide": 11600
+        },
+        "cause": "#45: its last magma ocean has not frozen by its age at detail 1 and has at 2 and finer, and gives off its carbon dioxide as it freezes"
+      },
+      "Suis": {
+        "gaps": {
+          "nitrogen": 28.8
+        },
+        "cause": "not traced: the step from 42 to 56 million years, in which its young loss ends, takes all its nitrogen at detail 1 and about two thirds of it at 2"
+      }
+    },
+    "made": {
+      "R0 Mars": {
+        "gaps": {
+          "air": 7.67,
+          "dioxide": 7.68
+        },
+        "cause": "#548: the step in which its light sinks under the start of the flow also takes the gas given off after that moment"
+      },
+      "tuned Mars": {
+        "gaps": {
+          "air": 7.67,
+          "dioxide": 7.68
+        },
+        "cause": "#548: the step in which its light sinks under the start of the flow also takes the gas given off after that moment"
+      }
+    }
+  }
+}

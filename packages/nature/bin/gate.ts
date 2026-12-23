@@ -26,6 +26,7 @@ import {
   textsOf,
 } from "../gate/rows.ts";
 import { checkedOf, headOf, sheetOf } from "../gate/sheet.ts";
+import { besideOf, FINER, heldAfter, type Parted, partsOf } from "../gate/steps.ts";
 import { type GateFound, goldenText, type Judged } from "./golden.ts";
 import { gateKeyNow, gateRestNow } from "./keys.ts";
 import {
@@ -45,13 +46,14 @@ type Group = Bodied | "hash" | "time";
 
 const GOLDEN = new URL("../gate/golden.json", import.meta.url);
 const ROWS = new URL("../gate/rows.ts", import.meta.url);
+const PARTED = new URL("../gate/parted.json", import.meta.url);
+const PARTED_SHOWN = "packages/nature/gate/parted.json";
 const SHEET = new URL("../../../docs/generated/gate.md", import.meta.url);
 const SHEET_SHOWN = "docs/generated/gate.md";
 const KEPT = 16;
 const SOLAR = new URL("../src/solar.ts", import.meta.url);
 const BODIED: Bodied[] = ["measured", "solar", "venus", "twins", "made"];
 const GROUPS: Group[] = [...BODIED, "hash", "time"];
-const CONVERGING: Bodied[] = ["venus", "solar", "twins"];
 const DETAILS = [2, 4, 8, 16];
 const JOBS_MOST = 8;
 const JOBS = 6;
@@ -74,29 +76,41 @@ const { values } = parseArgs({
     sheet: { type: "boolean", default: false },
     check: { type: "boolean", default: false },
     found: { type: "string" },
+    steps: { type: "boolean", default: false },
+    rise: { type: "string" },
   },
 });
 
-const others = [values.accept, values.list, values.group, values.part, values.detail, values.found];
+const asked = [values.list, values.group, values.part, values.detail, values.found];
+const others = [...asked, values.accept, values.steps, values.rise];
 if (values.check && !values.sheet) {
   throw new Error("Use --check with --sheet.");
 }
 if (values.sheet && others.some((value) => value !== undefined && value !== false)) {
   throw new Error("Use --sheet alone, or with --check.");
 }
+if (
+  values.steps &&
+  [...asked, values.sheet].some((value) => value !== undefined && value !== false)
+) {
+  throw new Error("Use --steps with none but --accept, --rise <cause> and --jobs.");
+}
+if (values.rise !== undefined && (!values.steps || values.rise.trim() === "")) {
+  throw new Error("Use --rise with --steps and a cause.");
+}
 
 const jobs = Number(values.jobs);
 const detail = Number(values.detail ?? 1);
 const finer = values.detail !== undefined && values.part === undefined;
-const groups = finer ? CONVERGING : GROUPS;
+const groups = finer ? BODIED : GROUPS;
 const chosen = groups.filter((group) => values.group === undefined || values.group === group);
 const askedWell = chosen.length > 0 && jobs >= 1 && jobs <= JOBS_MOST;
 const foundWell = values.found === undefined || (values.group === undefined && !finer);
 if (!askedWell || !foundWell || (finer && (values.accept || !DETAILS.includes(detail)))) {
   throw new Error(
     `Use --group ${GROUPS.join("|")} --jobs 1..${JOBS_MOST} [--list] [--accept], each optional, ` +
-      "or --found <file> with no --group, " +
-      `or --detail ${DETAILS.join("|")} with --group ${CONVERGING.join("|")} and --jobs.`,
+      "or --found <file> with no --group, or --steps [--accept] [--rise <cause>], " +
+      `or --detail ${DETAILS.join("|")} with --group ${BODIED.join("|")} and --jobs.`,
   );
 }
 
@@ -112,10 +126,13 @@ interface Post {
   detail: number;
 }
 
+const keyOf = ({ part, detail }: Post) => (detail === 1 ? part : `${part} at detail ${detail}`);
 const spentOn = new Map<string, number>();
 const tookOn = new Map<string, number>();
 
-function hire({ part, detail }: Post): Promise<Buffer> {
+function hire(post: Post): Promise<Buffer> {
+  const { part, detail } = post;
+  const key = keyOf(post);
   const start = performance.now();
   return new Promise((resolve, reject) => {
     const words = ["--part", part, "--detail", String(detail)];
@@ -127,30 +144,38 @@ function hire({ part, detail }: Post): Promise<Buffer> {
       chunks.push(chunk);
     });
     child.on("message", (spent) => {
-      spentOn.set(part, Number(spent));
+      spentOn.set(key, Number(spent));
     });
     child.on("error", reject);
     child.on("close", (code) => {
-      tookOn.set(part, (performance.now() - start) / 1000);
+      tookOn.set(key, (performance.now() - start) / 1000);
       if (code === 0) {
         resolve(Buffer.concat(chunks));
       } else {
-        reject(new Error(`The worker on ${part} stopped with code ${code}.`));
+        reject(new Error(`The worker on ${key} stopped with code ${code}.`));
       }
     });
   });
 }
 
-async function hireAll(parts: string[], detail = 1): Promise<Map<string, Buffer>> {
+async function hireAll(posts: Post[]): Promise<Map<string, Buffer>> {
   const told = new Map<string, Buffer>();
-  const waiting = [...parts];
+  const waiting = [...posts];
   const work = async () => {
-    for (let part = waiting.shift(); part !== undefined; part = waiting.shift()) {
-      told.set(part, await hire({ part, detail }));
+    for (let post = waiting.shift(); post !== undefined; post = waiting.shift()) {
+      told.set(keyOf(post), await hire(post));
     }
   };
-  await Promise.all(Array.from({ length: Math.min(jobs, parts.length) }, work));
+  await Promise.all(Array.from({ length: Math.min(jobs, posts.length) }, work));
   return told;
+}
+
+function postsOf(parts: string[], detail = 1): Post[] {
+  return parts.map((part) => ({ part, detail }));
+}
+
+function rowsIn(told: Map<string, Buffer>, group: Bodied, detail = 1): Row[] {
+  return JSON.parse(String(told.get(keyOf({ part: group, detail })))) as Row[];
 }
 
 function write(text: string): Promise<void> {
@@ -229,6 +254,12 @@ function readGolden(): Record<string, Golden> {
     : {};
 }
 
+function readParted(): Parted {
+  return existsSync(PARTED)
+    ? (JSON.parse(readFileSync(PARTED, "utf8")) as { parted: Parted }).parted
+    : {};
+}
+
 function writeGolden(golden: Record<string, Golden>): void {
   writeFileSync(GOLDEN, goldenText(golden, GROUPS));
 }
@@ -275,17 +306,17 @@ function kept(start: number, key: string, rest: string, accepted: boolean, timin
 }
 
 function groupSecondsOf(chosen: Group[], hashParts: Stretch[]): Record<string, number> {
-  const tookOf = (part: string) => tookOn.get(part) ?? 0;
-  return Object.fromEntries(
-    chosen.map((group) => [
-      group,
-      group === "hash"
-        ? hashParts.reduce((sum, { name }) => sum + tookOf(name), 0)
-        : group === "time"
-          ? (spentOn.get(TIMED_STRETCH.name) ?? 0)
-          : tookOf(group),
-    ]),
-  );
+  const tookOf = (part: string, detail = 1) => tookOn.get(keyOf({ part, detail })) ?? 0;
+  const groups = chosen.map((group): [string, number] => [
+    group,
+    group === "hash"
+      ? hashParts.reduce((sum, { name }) => sum + tookOf(name), 0)
+      : group === "time"
+        ? (spentOn.get(TIMED_STRETCH.name) ?? 0)
+        : tookOf(group),
+  ]);
+  const steps = chosen.reduce((sum, group) => sum + tookOf(group, FINER), 0);
+  return Object.fromEntries(steps > 0 ? [...groups, ["steps", steps]] : groups);
 }
 
 function timesTold(groups: Record<string, number>, share: Share | null, whole: boolean): void {
@@ -317,11 +348,62 @@ function timesTold(groups: Record<string, number>, share: Share | null, whole: b
     );
   }
   print(
-    "  hash: the seconds of its workers summed; time: those laying the stretch; each other: its worker's",
+    "  hash, steps: the seconds of their workers summed; time: those laying the stretch; each other: its worker's",
   );
   print(
     `machine: ${shareLine(share)}${lost ? `; its times are void, steal over ${percentOf(STEAL_VOID)}` : ""}`,
   );
+}
+
+function stepsTold(groups: Bodied[], told: Map<string, Buffer>, parted: Parted): number {
+  const judged = groups.map((group) => {
+    const parts = partsOf(rowsIn(told, group), rowsIn(told, group, FINER));
+    return {
+      rows: rowsIn(told, group).length,
+      parts,
+      ...besideOf(group, parts, parted[group] ?? {}),
+    };
+  });
+  const rows = judged.reduce((sum, one) => sum + one.rows, 0);
+  const apart = judged.reduce(
+    (sum, { parts }) => sum + new Set(parts.map(({ row }) => row)).size,
+    0,
+  );
+  const beyond = judged.flatMap((one) => one.beyond);
+  print(
+    `steps: ${rows} rows at details 1 and ${FINER}, ${apart} apart, ${beyond.length} gaps beyond those held`,
+  );
+  for (const line of beyond) {
+    print(`  apart: ${line}`);
+  }
+  for (const line of judged.flatMap(({ slack }) => slack)) {
+    print(`  slack: ${line}`);
+  }
+  return beyond.length;
+}
+
+async function judgeSteps(): Promise<void> {
+  const told = await hireAll([...postsOf(BODIED), ...postsOf(BODIED, FINER)]);
+  const parted = readParted();
+  const cause = values.rise ?? null;
+  const beyond = stepsTold(BODIED, told, parted);
+  if (beyond > 0 && cause === null) {
+    print(`${PARTED_SHOWN} left as it was; --rise <cause> takes the gaps beyond it`);
+    process.exitCode = 1;
+  } else if (values.accept || cause !== null) {
+    const after = Object.fromEntries(
+      BODIED.map((group) => [
+        group,
+        heldAfter(
+          partsOf(rowsIn(told, group), rowsIn(told, group, FINER)),
+          parted[group] ?? {},
+          cause,
+        ),
+      ]),
+    );
+    writeFileSync(PARTED, `${JSON.stringify({ parted: after }, null, 2)}\n`);
+    print(`${PARTED_SHOWN} written`);
+  }
 }
 
 async function judge(): Promise<void> {
@@ -342,15 +424,20 @@ async function judge(): Promise<void> {
       ? [TIMED_STRETCH]
       : [];
   const bodyParts = BODIED.filter((group) => chosen.includes(group));
-  const told = await hireAll([...hashParts.map(({ name }) => name), ...bodyParts]);
-  const share = shareOf(moment, momentNow(), Math.min(jobs, hashParts.length + bodyParts.length));
+  const posts = [
+    ...postsOf(hashParts.map(({ name }) => name)),
+    ...postsOf(bodyParts),
+    ...postsOf(bodyParts, FINER),
+  ];
+  const told = await hireAll(posts);
+  const share = shareOf(moment, momentNow(), Math.min(jobs, posts.length));
   const golden = readGolden();
   const accepted = { ...golden };
   const judged: Judged[] = [];
   let moved = 0;
   let broken = 0;
   for (const group of chosen.filter((each) => each !== "time")) {
-    const rows = group === "hash" ? hashed(told) : (JSON.parse(String(told.get(group))) as Row[]);
+    const rows = group === "hash" ? hashed(told) : rowsIn(told, group);
     const moves = compared(rows, golden[group] ?? {});
     const breaks = brokenBy(rows);
     const bounds = rows.reduce((sum, row) => sum + (row.bounds?.length ?? 0), 0);
@@ -374,6 +461,7 @@ async function judge(): Promise<void> {
     moved += moves.length;
     broken += breaks.length;
   }
+  const apart = bodyParts.length > 0 ? stepsTold(bodyParts, told, readParted()) : 0;
   if (chosen.includes("time")) {
     print(`time: ${(spentOn.get(TIMED_STRETCH.name) ?? 0).toFixed(1)} s for ${TIMED} systems`);
   }
@@ -381,7 +469,7 @@ async function judge(): Promise<void> {
   timesTold(groups, share, whole);
   if (values.found !== undefined) {
     const seconds = (performance.now() - start) / 1000;
-    const found: GateFound = { groups: GROUPS, judged, printed: [...printed], seconds };
+    const found: GateFound = { groups: GROUPS, judged, apart, printed: [...printed], seconds };
     writeFileSync(values.found, `${JSON.stringify(found)}\n`);
   }
   if (values.accept && moved > 0) {
@@ -391,7 +479,7 @@ async function judge(): Promise<void> {
   if (values.accept) {
     writeSheet();
   }
-  if (broken > 0 || (moved > 0 && !values.accept)) {
+  if (broken > 0 || apart > 0 || (moved > 0 && !values.accept)) {
     process.exitCode = 1;
   } else if (whole) {
     kept(start, key, rest, values.accept && moved > 0, {
@@ -419,15 +507,13 @@ function sideBySide(coarse: Row[], fine: Row[]): void {
 }
 
 async function converge(): Promise<void> {
-  const groups = CONVERGING.filter((group) => chosen.includes(group));
-  const coarse = await hireAll(groups);
+  const groups = BODIED.filter((group) => chosen.includes(group));
+  const coarse = await hireAll(postsOf(groups));
   const start = performance.now();
-  const fine = await hireAll(groups, detail);
+  const fine = await hireAll(postsOf(groups, detail));
   const seconds = (performance.now() - start) / 1000;
-  const read = (told: Map<string, Buffer>, group: string) =>
-    JSON.parse(String(told.get(group))) as Row[];
   const counts = groups.map((group) => {
-    const [was, now] = [read(coarse, group), read(fine, group)];
+    const [was, now] = [rowsIn(coarse, group), rowsIn(fine, group, detail)];
     const golden = Object.fromEntries(was.map(({ name, cells }) => [name, cells]));
     const moves = compared(now, golden);
     print(`${group}:`);
@@ -450,6 +536,8 @@ if (values.sheet) {
   await serve(values.part);
 } else if (finer) {
   await converge();
+} else if (values.steps) {
+  await judgeSteps();
 } else {
   await judge();
 }

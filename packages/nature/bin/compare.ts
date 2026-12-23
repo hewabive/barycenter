@@ -16,6 +16,7 @@ import {
   DETAILS,
   keyedOf,
   movedOf,
+  OXYGEN_LEAST,
   type Read,
   type Reads,
   SETTLING,
@@ -64,6 +65,8 @@ const USE =
 const SAID: Record<Split, string> = {
   heat: `more than ${APART_HEAT} K apart`,
   class: "of another class",
+  life: "holding life at one alone",
+  oxygen: `with oxygen more than ${APART_AIR} times apart, less than ${OXYGEN_LEAST / BAR} bar counting as that`,
   unsettled: "unsettled",
 };
 
@@ -280,8 +283,21 @@ function heatOf(read: Read): string {
   return `${read.heat.toFixed(1)} K`;
 }
 
+function barsOf(pressure: number): string {
+  return `${Number((pressure / BAR).toPrecision(3))} bar`;
+}
+
 function airOf(read: Read): string {
-  return `${Number((read.air / BAR).toPrecision(3))} bar`;
+  return barsOf(read.air);
+}
+
+function stateOf(read: Read, split: Split): string {
+  const said = `${read.kind} ${heatOf(read)}`;
+  return split === "life"
+    ? `${said} ${read.living ? "with" : "without"} life`
+    : split === "oxygen"
+      ? `${said}, ${barsOf(read.oxygen)} of oxygen`
+      : said;
 }
 
 function changeLines(changes: Change[], said: string, shown: (read: Read) => string): string[] {
@@ -312,12 +328,12 @@ function betweenLines(sides: Side[], laid: Laid[], layer: Layer): string[] {
   ];
 }
 
-function traceOf(reads: Reads[], key: string, layer: Layer, count: number): string {
+function traceOf(reads: Reads[], key: string, layer: Layer, count: number, split: Split): string {
   return layer.details
     .slice(0, count)
     .map((detail, at) => {
       const read = reads[at].get(key);
-      return `d${detail} ${read === undefined ? "none" : `${read.kind} ${heatOf(read)}`}`;
+      return `d${detail} ${read === undefined ? "none" : stateOf(read, split)}`;
     })
     .join(", ");
 }
@@ -352,7 +368,7 @@ function eachLines(sides: Side[], laid: Laid[], layer: Layer): string[] {
       );
       const count = split === "unsettled" ? 3 : 2;
       const shown = (word: string) => (key: string) =>
-        `    ${word}: ${named(key)}; A ${traceOf(reads[0], key, layer, count)}; B ${traceOf(reads[1], key, layer, count)}`;
+        `    ${word}: ${named(key)}; A ${traceOf(reads[0], key, layer, count, split)}; B ${traceOf(reads[1], key, layer, count, split)}`;
       return [
         `  ${SAID[split]}: ${entered.length} entered and ${left.length} left on B`,
         ...entered.map(shown("entered")),
