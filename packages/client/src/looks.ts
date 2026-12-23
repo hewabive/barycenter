@@ -33,7 +33,6 @@ import {
   SUN_HEAT,
   SUN_MASS,
   SUN_RADIUS,
-  scaleHeight,
   scatter,
   scatterDepth,
   seenGlow,
@@ -313,7 +312,7 @@ export function flatnessOf(physics: Physics): number {
   return groundFlat(physics);
 }
 
-const FRINGE_THIN = [1e-5, 0.03];
+const FRINGE_THIN = [1e-5, 0.1];
 const FRINGE_DEEP = 5;
 const FRINGE_FAINT = 0.01;
 
@@ -326,7 +325,7 @@ export interface Fringe {
 export function fringeOf(physics: Physics, air: number): Fringe {
   const thin = Math.max(
     FRINGE_THIN[0],
-    Math.min(FRINGE_THIN[1], scaleHeight(physics) / physics.radius),
+    Math.min(FRINGE_THIN[1], upperAirOf(physics).scale / physics.radius),
   );
   const depth = Math.max(FRINGE_DEEP, 2 * air * Math.sqrt(Math.PI / (2 * thin)));
   return { thin, depth, top: thin * Math.log(depth / FRINGE_FAINT) };

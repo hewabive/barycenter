@@ -247,6 +247,9 @@ const FRINGE_SUNK = 4;
 export const LIGHT_MOST = 6e4;
 const BLUR_MOST = 1e4;
 const LIMB_LOSS = [0.7, 0.4];
+const LIMB_NEAR = [0.1, 1.1];
+const RIM_BEND = 1.75;
+const SKIRT_FALL = 0.1;
 const LIMB_STEPS = 4;
 const LIMB_FAINT = 0.01;
 const DECK_DEEP = 1e3;
@@ -1087,6 +1090,7 @@ const SOLID = `
 `;
 
 const GAS_UNIFORMS = `
+uniform float skirt;
 uniform float vents;
 uniform sampler2D bands;
 uniform vec4 stream;
@@ -1297,8 +1301,12 @@ vec3 againOf(vec3 held, float slant, float along, float side) {
   return side - 1.0 + (slant + 2.0) / (slant + 2.0 * held) * (along + 2.0) / (along + 2.0 * held);
 }
 
-vec3 sentUp(vec3 white, vec3 held, vec3 depth, float slant, vec2 sunward, float side) {
-  float whole = slant + sunward.x;
+float bentOf(float slant, float thin) {
+  return 1.0 + ${real(RIM_BEND)} * pow(slant / levelAlong(0.0, thin), ${real(RIM_BEND)});
+}
+
+vec3 sentUp(vec3 white, vec3 held, vec3 depth, float slant, float curl, vec2 sunward, float side) {
+  float whole = slant + curl * sunward.x;
   return singleOf(white) * againOf(held, slant, sunward.x, side)
     * (slant / whole * (1.0 - exp(-depth / sunward.y * whole)));
 }
@@ -1324,8 +1332,9 @@ vec3 risenOf(vec3 white, vec3 depth, float slant, vec3 ground) {
     / (1.0 - min(ground, vec3(${real(WHITEST)})) * (1.0 - held) / (1.0 + held));
 }
 
-vec3 leftOf(vec3 crossed) {
-  return 1.0 / (1.0 + crossed * (${real(LIMB_LOSS[0])} + ${real(LIMB_LOSS[1])} * sqrt(crossed)));
+vec3 leftOf(vec3 crossed, vec3 passed) {
+  vec3 least = crossed / (1.0 + ${real(LIMB_NEAR[0])} * pow(passed, vec3(${real(LIMB_NEAR[1])})));
+  return 1.0 / (1.0 + least * (${real(LIMB_LOSS[0])} + ${real(LIMB_LOSS[1])} * sqrt(least)));
 }
 #endif
 `;
@@ -1334,9 +1343,9 @@ const SOLID_LENT = `
 #ifdef MEASURED
     vec2 sunward = sunwardOf(dot(lofty, suns[lamp]), thin);
     aired += shines[lamp] * open
-      * sentUp(fog, held, veil, slanted, sunward, sideOf(dot(eye, suns[lamp])));
+      * sentUp(fog, held, veil, slanted, curl, sunward, sideOf(dot(eye, suns[lamp])));
     vec3 decked = shines[lamp] * open
-      * sentUp(vec3(1.0), vec3(${real(DECK_HELD)}), vec3(${real(DECK_DEEP)}), slanted, downward, 1.0);
+      * sentUp(vec3(1.0), vec3(${real(DECK_HELD)}), vec3(${real(DECK_DEEP)}), slanted, 1.0, downward, 1.0);
     veiled += decked * reachedOf(oversOne, downward);
     wisped += decked * reachedOf(oversTwo, downward);
 #else
@@ -1358,6 +1367,7 @@ const SOLID_AIR = `
 #ifdef MEASURED
   vec3 held = heldIn(fog, veil);
   float slanted = max(slant, 1e-4);
+  float curl = bentOf(slanted, thin);
   vec3 wisped = vec3(0.0);
   vec3 struck = vec3(1.0);
 #endif`;
@@ -1468,10 +1478,10 @@ float soiled(float fall, float rise, float phase) {
 `;
 
 const FLUID_FALL = `
-    vec2 sunward = sunwardOf(high, thin);
+    vec2 sunward = sunwardOf(dot(lofty, suns[lamp]), thin);
     vec3 thrown = shines[lamp] * open;
-    shone += thrown * sentUp(sheet, sheetHeld, vec3(${real(DECK_DEEP)}), slanted, sunward, 1.0);
-    hazed += thrown * sentUp(haze, hazeHeld, vec3(${real(DECK_DEEP)}), slanted, sunward, 1.0);`;
+    shone += thrown * sentUp(sheet, sheetHeld, vec3(${real(DECK_DEEP)}), slanted, curl, sunward, 1.0);
+    hazed += thrown * sentUp(haze, hazeHeld, vec3(${real(DECK_DEEP)}), slanted, curl, sunward, 1.0);`;
 
 const FLUID_AIR = `
 #ifdef MEASURED
@@ -1479,7 +1489,11 @@ const FLUID_AIR = `
   vec3 sheet = min(albedo, vec3(${real(WHITEST)}));
   vec3 sheetHeld = heldIn(sheet, vec3(${real(DECK_DEEP)}));
   vec3 hazeHeld = heldIn(haze, vec3(${real(DECK_DEEP)}));
-  float slanted = levelAlong(max(dot(round, eye), 0.0), thin);
+  float steep = max(dot(round, eye), 0.0);
+  float slanted = levelAlong(steep, thin);
+  float curl = bentOf(slanted, thin) * (1.0 - skirt * exp(${real(-SKIRT_FALL)} * steep * steep / thin));
+  float loft = thin * log(1.0 + slanted);
+  vec3 lofty = normalize(round + eye * (sqrt(steep * steep + loft * (2.0 + loft)) - steep));
 #endif`;
 
 const SOLID_FALL = `
@@ -1803,7 +1817,7 @@ void main() {
     vec3 left = vec3(0.0);
     for (int at = 0; at < ${LIMB_STEPS}; at++) {
       vec3 here = aloft * exp(-mix(foremost, farthest, (float(at) + 0.5) / ${real(LIMB_STEPS)}));
-      left += (1.0 - exp(-here * path)) * leftOf(here * along);
+      left += (1.0 - exp(-here * path)) * leftOf(here * along, here * path);
     }
     vec3 under = max(high * high / (2.0 * thin) - max(low, 0.0) - log(veil / aloft), 0.0);
     vec3 shut = high < 0.0 ? mix(vec3(1.0), exp(-under), grazed) : vec3(1.0);
@@ -1875,17 +1889,23 @@ void main() {
   float dim = nightOf(round);
   vec3 lit = vec3(0.0);
 #ifdef MEASURED
-  float path = 2.0 * levelAlong(0.0, fringe.y);
-  float here = fringe.z * exp(-max(lofty, ${real(-FRINGE_SUNK)})) / path;
+  float level = levelAlong(0.0, fringe.y);
+  float passed = fringe.z * exp(-max(lofty, ${real(-FRINGE_SUNK)}));
+  float here = passed / (2.0 * level);
+  float low = length(foot) * fringe.x;
+  float high = 1.0 + fringe.y * (lofty + log(1.0 + here * level));
+  float nearer = min(sqrt(max(high * high - low * low, 0.0)), max(-dot(eye, ray), 0.0) * fringe.x);
+  vec3 aloft = foot * fringe.x - ray * nearer;
+  vec3 seat = normalize(mat3(modelMatrix) * (normalize(aloft) * vec3(1.0, squash, 1.0)));
   vec3 held = heldIn(haze, vec3(${real(DECK_DEEP)}));
   for (int lamp = 0; lamp < LAMPS; lamp++) {
     float there = step(0.5, dot(suns[lamp], suns[lamp]));
     if (there < 0.5) {
       continue;
     }
-    float along = sunwardOf(dot(round, suns[lamp]), fringe.y).x;
-    lit += shines[lamp] * openAt(round * girth, lamp) * leftOf(vec3(here * along))
-      * againOf(held, path, along, 1.0);
+    float along = sunwardOf(dot(seat, suns[lamp]), fringe.y).x;
+    lit += shines[lamp] * openAt(round * girth, lamp) * leftOf(vec3(here * along), vec3(passed))
+      * againOf(held, level, along, 1.0);
   }
   gl_FragColor = vec4(haze * dim + singleOf(haze) * lit, veil);
 #else

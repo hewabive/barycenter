@@ -221,6 +221,7 @@ interface Storm {
 
 const SPECK_SLANT = 2;
 const FRINGE_SLACK = 1.001;
+const FRINGE_SKIRT = 1;
 const RING_SLACK = 0.02;
 const RING_ORDER = 0.2;
 const FLARE_REACH = 3;
@@ -1243,6 +1244,7 @@ export function createStudio(renderer: WebGLRenderer): Studio {
       airless: { value: airless },
       veil: { value: veil },
       thin: { value: edge?.thin ?? rim.thin },
+      skirt: { value: edge === null ? 0 : FRINGE_SKIRT / edge.depth },
       dip: { value: rim.dip },
       girth: { value: body.radius },
       aloft: { value: new Vector3(...rim.aloft) },

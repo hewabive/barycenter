@@ -55,7 +55,6 @@ import {
   SUN_MASS,
   SUN_RADIUS,
   type Surface,
-  scaleHeight,
   seaCover,
   seenGlow,
   shieldOf,
@@ -72,6 +71,7 @@ import {
   tidedIn,
   tornAt,
   type Ultraviolet,
+  upperAirOf,
   type Warmth,
   WEIGHTS,
   WIDTHS,
@@ -853,7 +853,7 @@ function factsOf(body: Body): Fact[] {
       ? [
           [
             "Scale height",
-            `${figure(scaleHeight(physics) / 1000)} km · ${share(scaleHeight(physics) / physics.radius)} of the radius`,
+            `${figure(upperAirOf(physics).scale / 1000)} km · ${share(upperAirOf(physics).scale / physics.radius)} of the radius`,
           ] satisfies Fact,
         ]
       : []),

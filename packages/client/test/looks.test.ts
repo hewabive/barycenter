@@ -134,7 +134,13 @@ test("a ring breaks into narrower and fainter bands as it thins", () => {
 
 test("the fringe of a gas giant is as deep as its air is high, and hides its clouds at the limb", () => {
   const wrap = (mass: number, radius: number, heat: number) =>
-    ({ mass: mass * JUPITER_MASS, radius, heat }) as Physics;
+    ({
+      mass: mass * JUPITER_MASS,
+      radius,
+      heat,
+      air: 0,
+      gases: GASES.map((gas) => ({ hydrogen: 0.75, helium: 0.25 })[gas as string] ?? 0),
+    }) as unknown as Physics;
   const cold = fringeOf(wrap(1, 6.9911e7, 125), 0.07);
   const hot = fringeOf(wrap(0.3, 8.4e7, 1500), 0.1);
   assert.ok(cold.top > 0.001 && cold.top < 0.004, `a Jupiter at ${cold.top}`);
@@ -144,7 +150,9 @@ test("the fringe of a gas giant is as deep as its air is high, and hides its clo
     const faint = 1 - Math.exp(-fringe.depth * Math.exp(-fringe.top / fringe.thin));
     assert.ok(faint > 0.005 && faint < 0.011, `ends at ${faint}`);
   }
-  assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.25);
+  assert.ok(fringeOf(wrap(1e-6, 8.4e7, 1500), 0.1).top < 0.7);
+  const puffy = fringeOf(wrap(0.005, 1.74e7, 763), 0.2);
+  assert.ok(puffy.thin > 0.05 && puffy.thin < 0.08, `a light body in hot gas at ${puffy.thin}`);
 });
 
 const airOf = (bars: number, pulls: number, shares: Partial<Record<Gas, number>>, heat = 288) =>
