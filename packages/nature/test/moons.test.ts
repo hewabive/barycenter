@@ -4,7 +4,7 @@ import { treeOf } from "../src/courses.ts";
 import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
-import { agingOf, lotOf } from "../src/lots.ts";
+import { agingOf, coolingOf, lotOf } from "../src/lots.ts";
 import { glowingOf, moonsOf } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -40,7 +40,7 @@ import { missesOf } from "../src/solve.ts";
 import { orbitThen, ridersOf } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
-import { BARE_ICE, bornAt, type Course } from "../src/water.ts";
+import { BARE_ICE, bornAt, type Course, MOON_FROM } from "../src/water.ts";
 import { type Example, examplesOf } from "./examples.ts";
 import { sketched } from "./systems.ts";
 
@@ -210,6 +210,44 @@ test("a giant cools from when it is whole with the light published for a planet 
       assert.ok(Math.abs(Math.log10(found / published)) < 0.1, `Saturn +${after} ${found}`);
     }
     assert.equal(light(jupiter, done, -0.5), light(jupiter, done, 0));
+  }
+});
+
+const GROWING = { iron: 0.01, rock: 0.02, ice: 0.02, gas: 0.95 };
+const GROWING_LIT = 100;
+
+const growingWidth = (mass: number, done: number, time: number) => {
+  const body = { mass, vigor: 0.5, ...GROWING };
+  const inner = coolingOf(body, done, GROWING_LIT)(time, GROWING_LIT);
+  const aged = agingOf(body, done, GROWING_LIT)(time);
+  return Math.max(radiusOf(mass, GROWING, inner, GROWING_LIT), youngRadius(mass, aged));
+};
+
+test("a giant is as wide just before it is whole as on that day", () => {
+  for (const million of DONE) {
+    for (const jupiters of [0.3, 1, 3, 7, 9]) {
+      const [before, whole] = [1 - 1e-9, 1].map((part) =>
+        growingWidth(jupiters * JUPITER_MASS, million * MILLION, part * million * MILLION),
+      );
+      const label = `${jupiters} Jupiters whole at ${million} million years`;
+      assert.ok(Math.abs(before / whole - 1) < 1e-6, `${label}: ${before} to ${whole}`);
+    }
+  }
+});
+
+test("a growing giant never tears the moon that stands four of its radii away once it is whole", () => {
+  for (const million of DONE) {
+    for (const jupiters of [1, 3, 5, 7.6, 9]) {
+      const [mass, done] = [jupiters * JUPITER_MASS, million * MILLION];
+      const orbit = 4 * growingWidth(mass, done, done);
+      for (let time = done * Math.cbrt(MOON_FROM); time < 8 * MILLION; time += MILLION / 4) {
+        const grown = mass * Math.min(1, (time / done) ** 3);
+        const width = growingWidth(grown, done, time);
+        const torn = tornAt(width, densityOf(grown, width), 2000);
+        const label = `${jupiters} Jupiters whole at ${million}, read at ${time / MILLION}`;
+        assert.ok(orbit > 1.45 * Math.max(torn, width), `${label}: ${orbit / width} radii away`);
+      }
+    }
   }
 });
 

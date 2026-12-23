@@ -199,7 +199,7 @@ export function agingOf(body: Aging, whole: number, lit = 0): (age: number) => n
   let formed: number | undefined;
   return (age) => {
     if (age < whole) {
-      return age;
+      return formedOf(body, age, lit);
     }
     formed ??= formedOf(body, whole, lit);
     return age - whole + formed;
