@@ -11,7 +11,6 @@ import {
   zonesOf,
 } from "../src/index.ts";
 import { wrapped } from "../src/interior.ts";
-import { litOf } from "../src/life.ts";
 import { SHARE_REST } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -116,9 +115,6 @@ const WILD_SWUNG: Plan = { star: null, age: SHAKEN_FROM };
 const GROWN = 1e-3;
 const OWN_LIGHT = 0.9;
 const MELTED = 0.5;
-const STEAM_SEA_AIR = 1e6;
-const STEAM_SEA_SHARE = 0.15;
-const STEAM_SEA_HEAT = 373;
 export const FALL_EVE = 1e-3;
 const THIN_CRATERS = 0.4;
 const BARE_HEAT = 600;
@@ -569,11 +565,6 @@ export function pairedOf(body: Body, system: Sketch): Body | undefined {
   return stars.includes(host) ? stars.find((star) => star !== host) : undefined;
 }
 
-export function darkSince(past: Surface[], since: number): boolean {
-  const from = past.findLast((step) => step.since <= since) ?? past[0];
-  return past.slice(past.indexOf(from)).every((step) => !litOf(step));
-}
-
 export function steamStepOf(body: Body): Surface {
   const steps = pastOf(body).filter(steamy);
   return steps[Math.floor(steps.length / 2)];
@@ -628,20 +619,6 @@ function vaporHeld(body: Body): boolean {
   const layer = layerOf(body);
   const rest = layer - ((gases[WATER] ?? 0) * air) / gravityOf(mass, radius) / ICE_DENSE;
   return boundOf(body) > VAPOR_HELD && rest >= 1e-3 * layer && rest >= VAPOR_REST;
-}
-
-function heldSteamSea(body: Body): boolean {
-  return (
-    body.physics.bands?.facing === true &&
-    pastOf(body).some(
-      (step) =>
-        step.laid === true &&
-        step.sea &&
-        step.heat > STEAM_SEA_HEAT &&
-        step.air > STEAM_SEA_AIR &&
-        (step.gases?.[WATER] ?? 0) > STEAM_SEA_SHARE,
-    )
-  );
 }
 
 function frozenAtLeast(body: Body): boolean {
@@ -868,15 +845,6 @@ export const PICKS = {
         host.radiant !== undefined &&
         givenOff(host.heat) > HIDDEN * givenOff(host.radiant)
       );
-    },
-  },
-  frozenFromLife: {
-    plan: { star: null },
-    most: 1000,
-    count: 3,
-    where: (body) => {
-      const since = body.physics.biota?.since ?? null;
-      return since !== null && darkSince(pastOf(body), since);
     },
   },
   buriedFrozen: {
@@ -1205,12 +1173,6 @@ export const PICKS = {
     most: 300,
     count: 101,
     where: vaporHeld,
-  },
-  heldSteamSea: {
-    plan: WILD_OWN,
-    most: 900,
-    count: 3,
-    where: (body) => solid(body) && heldSteamSea(body),
   },
   frozenAtLeast: {
     plan: WILD_OWN,

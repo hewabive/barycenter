@@ -51,9 +51,11 @@ import {
   upperAirOf,
   warmedGround,
 } from "../src/steam.ts";
+import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Physics, type Surface } from "../src/types.ts";
+import { WATER_CRITICAL } from "../src/vapor.ts";
 import { LYING_HEAT } from "../src/warmed.ts";
-import { examplesOf } from "./examples.ts";
+import { examplesOf, todosOn } from "./examples.ts";
 import { PICKS, steamStepOf } from "./picks.ts";
 
 const BAR = 1e5;
@@ -744,6 +746,7 @@ test("a world whose giant star boils all its water to thin steam keeps it aloft 
 });
 
 const COLUMN_TAKES = 0.15;
+const halfDigit = (heat: number) => 0.5 * 10 ** (Math.floor(Math.log10(heat)) - (TRIM_DIGITS - 1));
 
 test("an icy world its giant star boils keeps its deep water cold", async (t) => {
   const { star } = PICKS.bigBoiled.plan;
@@ -787,8 +790,9 @@ test("an icy world its giant star boils keeps its deep water cold", async (t) =>
           steamTipping(physics.mass, physics.radius, now.hue),
           steam,
         );
+        const [least, most] = [now.heat - halfDigit(now.heat), from + halfDigit(from)];
         const gained =
-          ((waterHeld(steam, now.heat) - waterHeld(steam, from)) / steam) * (now.water / face);
+          ((waterHeld(steam, least) - waterHeld(steam, most)) / steam) * (now.water / face);
         const down = Math.max(0, -letThrough(lit, from, steam, pull));
         const given = ((now.flow ?? 0) + down) * (now.since - before.since);
         const read = `${label} at ${now.since / GIGAYEAR}: ${now.heat} K from ${from} K under ${lit} K`;
@@ -924,23 +928,53 @@ test("a small icy world its star boils late reads, as its steam begins and as it
   );
 });
 
-test("the water of a world that ran away after it froze warms by what its rock gives", {
-  todo: "Zeliis of seed 1022 round Hashan, 2.65 Suns, and Rives of seed 1726 round Norais, 2.42 Suns, steam worlds of 0.33 and 0.46 Earths, each ran away after its last sea and over more than 4 steps after gained heat in its water within 0.85 to 1.15 of what its rock gave, the first step under 700 K; after the bound of #100 at birth Zeliis is not made and Rives, 0.13 Earths, keeps no sea in its past: issue #437, verify.md",
-}, () => {
-  for (const [seed, name] of [
-    [1022, "Zeliis"],
-    [1726, "Rives"],
-  ] as const) {
-    const body = sketchSystem(seed, { star: null }).bodies.find((one) => one.name === name);
-    assert.ok(body);
-    const { physics } = body;
+const RAN_LATE = [0.2, 0.26, 0.33].flatMap((earths) =>
+  [0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08].map((water) => ({
+    earths,
+    water,
+    label: `${earths} Earths, ${water} of it water`,
+  })),
+);
+
+const SEA_TOO_HOT: Record<string, string> = {
+  "0.33 Earths, 0.05 of it water":
+    "its last sea stands at 709 K under 27 bar of its vapor, over the critical point of water, as the curve of its light is read there, so its steam begins at 1928 K where its neighbours begin at 681 to 690: issue #507, vapor.md",
+};
+
+test("the water of a world that ran away after it froze begins at the foot of the column over its last sea and warms by what its rock gives", async (t) => {
+  const todoOf = todosOn(
+    RAN_LATE.map(({ label }) => label),
+    SEA_TOO_HOT,
+  );
+  for (const { earths, water, label } of RAN_LATE) {
+    const physics = probeOf({
+      suns: 2.5,
+      age: 0.55 * GIGAYEAR,
+      orbit: 6.4,
+      earths,
+      water,
+      marked: true,
+      living: () => null,
+    });
     const past = physics.vent?.past ?? [];
     const since = past.findLastIndex(({ sea }) => sea);
-    const steps = past.slice(since + 1, -1);
-    assert.ok(steps.length > 4, `${name} ${steps.length}`);
-    const { gained, given } = columnOf(physics, steps);
-    assert.ok(gained > 0.85 * given && gained < 1.15 * given, `${name} ${gained} of ${given}`);
-    assert.ok(steps[0].heat < 700, `${name} ${steps[0].heat}`);
+    const [sea, ...steps] = past.slice(since, -1);
+    assert.ok(
+      past.slice(0, since).some(({ ice }) => ice === 1),
+      `${label}: never frozen`,
+    );
+    assert.ok(sea.since > 0.5 * GIGAYEAR && steps.length > 4, `${label}: ${steps.length} steps`);
+    assert.ok(steps.every((step) => steamOf(step) > 1e3 * BAR));
+    await t.test(label, { todo: todoOf(label) }, () => {
+      assert.ok(sea.heat < WATER_CRITICAL[0], `a sea at ${sea.heat} K`);
+      const [first] = steps;
+      const foot = footOf(steamOf(first), sea.heat, steamOf(sea));
+      const begun = columnOf(physics, [sea, first]);
+      assert.ok(first.heat >= foot - 0.01, `${first.heat} K under ${foot}`);
+      assert.ok(begun.gained < begun.given, `${begun.gained} of ${begun.given} at first`);
+      const { gained, given } = columnOf(physics, steps);
+      assert.ok(gained > 0.85 * given && gained < 1.15 * given, `${gained} of ${given}`);
+    });
   }
 });
 

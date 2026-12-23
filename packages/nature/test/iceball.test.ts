@@ -96,17 +96,44 @@ test("a band under steam that takes more than its curve sends at any heat stands
   assert.ok(Math.abs(sent / took - 1) < 1e-3, `${sent} of ${took}`);
 });
 
-test("a held sea under deep steam is laid with every step finite and its heat within its bands", () => {
-  for (const { label, body } of examplesOf("heldSteamSea")) {
-    const { physics } = body;
-    for (const step of physics.vent?.past ?? []) {
+const RAINED_HELD = [
+  { light: 0.35, earths: 0.06, water: 0.02 },
+  { light: 0.35, earths: 0.06, water: 0.03 },
+  { light: 0.48, earths: 0.06, water: 0.02 },
+  { light: 0.48, earths: 0.06, water: 0.03 },
+  { light: 0.48, earths: 0.08, water: 0.01 },
+  { light: 0.48, earths: 0.08, water: 0.02 },
+];
+
+const HELD_STEAM_SEAS = 4;
+
+test("a held world whose sea first lies under deep steam is laid with every step finite and its heat within its bands", () => {
+  let steamed = 0;
+  for (const world of RAINED_HELD) {
+    const physics = probeOf({
+      suns: 0.34,
+      age: 0.1 * GIGAYEAR,
+      ...world,
+      tied: true,
+      living: () => null,
+    });
+    const label = `${world.earths} Earths, ${world.water} of it water, at ${world.light}`;
+    const past = physics.vent?.past ?? [];
+    for (const step of past) {
       assert.ok(Number.isFinite(step.heat) && Number.isFinite(step.air), `${label}: ${step.since}`);
     }
+    const water = GASES.indexOf("water");
+    const deep = past.some(
+      ({ sea, laid, heat, air, gases }) =>
+        sea && laid === true && heat > 373 && air > 1e6 && (gases?.[water] ?? 0) > 0.15,
+    );
+    steamed += deep ? 1 : 0;
     assert.ok(physics.bands !== undefined, label);
     const { cold, warm } = physics.bands;
     assert.ok(Number.isFinite(cold) && Number.isFinite(warm) && cold <= physics.heat, label);
     assert.ok(physics.heat <= warm, label);
   }
+  assert.ok(steamed >= HELD_STEAM_SEAS, `${steamed} had a sea under deep steam`);
 });
 
 test("the heat vapor carries over ice is neither made nor lost", () => {

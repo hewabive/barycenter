@@ -110,6 +110,33 @@ export const HELD_STIFF: World = {
   },
 };
 
+export const CYCLED: World[] = [1.1, 1.2, 1.3].map((slant) => ({
+  label: `a gas dwarf with four moons under a companion that leans ${slant}`,
+  age: 1.2 * GIGAYEAR,
+  layout: {
+    star: {
+      mass: 1.2 * SUN_MASS,
+      kin: [{ mass: 0.6 * SUN_MASS, orbit: 1000 * ASTRONOMICAL_UNIT, stretch: 0.4, slant }],
+    },
+    zones: [
+      {
+        planets: [
+          {
+            orbit: 15 * ASTRONOMICAL_UNIT,
+            mass: 10 * EARTH_MASS,
+            made: { gas: 0.2 },
+            moons: [0.005, 0.01, 0.02, 0.03].map((orbit) => ({
+              mass: 0.002 * EARTH_MASS,
+              orbit: orbit * ASTRONOMICAL_UNIT,
+              stretch: 0,
+            })),
+          },
+        ],
+      },
+    ],
+  },
+}));
+
 export function releaseOf(world: World): { planet: Body; fall: number; swings: number[] } {
   const system = laidAs(world);
   const [star] = system.bodies;

@@ -26,6 +26,7 @@ import {
   youngRadius,
 } from "../src/physics.ts";
 import { coverOf, pressOn, rockBedOf } from "../src/pour.ts";
+import { probeOf } from "../src/probe.ts";
 import { remadeOf, SOLAR_NOW } from "../src/remade.ts";
 import { RUNS } from "../src/solar.ts";
 import { examplesOf, todosOn } from "./examples.ts";
@@ -102,20 +103,25 @@ test("rock, iron and water worlds are as wide as published models make them", ()
   }
 });
 
+function turningMass(shares: ReturnType<typeof icy>, turns: number): number {
+  let [low, high] = [1e20, 1e26];
+  for (let cut = 0; cut < 60; cut++) {
+    const middle = Math.sqrt(low * high);
+    [low, high] = solidOf(middle, shares).centre < turns ? [middle, high] : [low, middle];
+  }
+  return low;
+}
+
 test("a body widens with its mass as the ice or the rock at its centre turns denser", () => {
   for (const [shares, turns] of [
     [icy(0, 1), 0.213e9],
     [icy(0, 1), 0.6708e9],
     [rocky(0), 23.83e9],
   ] as const) {
-    let [low, high] = [1e20, 1e26];
-    for (let cut = 0; cut < 60; cut++) {
-      const middle = Math.sqrt(low * high);
-      [low, high] = solidOf(middle, shares).centre < turns ? [middle, high] : [low, middle];
-    }
+    const turning = turningMass(shares, turns);
     const radii = Array.from(
       { length: 201 },
-      (_, at) => solidOf(low * (1 + (at - 50) * 1e-5), shares).radius,
+      (_, at) => solidOf(turning * (1 + (at - 50) * 1e-5), shares).radius,
     );
     for (const [at, radius] of radii.slice(1).entries()) {
       assert.ok(radius > radii[at], `${turns} Pa, ${at}: ${radii[at]} to ${radius}`);
@@ -123,13 +129,31 @@ test("a body widens with its mass as the ice or the rock at its centre turns den
   }
 });
 
-test("a system is made whose ice moon is of the mass at which the ice at its centre turns denser", {
-  todo: "Vilin of seed 220 round a Sun, an ice moon whose centre lies within a thousandth above a change of form of its ice, is made at 0.01, 0.3 and 4.5 billion years with every body of its system; at this tree it is gone, and no ice moon whose centre lies within a thousandth above a change of form of its ice is made in seeds 1 to 1114 round a Sun at 4.5 billion years: issue #437, verify.md",
-}, () => {
-  for (const age of [0.01, 0.3, 4.5]) {
-    const { bodies } = sketched(220, { star: SUN_MASS, age: age * GIGAYEAR });
-    assert.ok(bodies.some(({ name }) => name === "Vilin"));
-    assert.ok(bodies.every(({ physics }) => physics.radius > 0 && Number.isFinite(physics.heat)));
+test("given balls of ice of the masses at which the ice at their centre turns denser are made at every age, each wider than the lighter one", () => {
+  for (const turns of [0.213e9, 0.6708e9, 2.216e9]) {
+    const turning = turningMass(icy(0, 1), turns);
+    for (const age of [0.01, 0.3, 4.5]) {
+      let last = 0;
+      let within = 0;
+      for (let step = -4; step <= 20; step++) {
+        const earths = (turning * (1 + step * 5e-5)) / EARTH_MASS;
+        const ball = probeOf({
+          suns: 1,
+          age: age * GIGAYEAR,
+          light: 0.01,
+          earths,
+          kept: 1,
+          beyond: true,
+        });
+        const label = `${turns} Pa at ${age}, ${step}: ${ball.radius} m after ${last}`;
+        const above = solidOf(ball.mass, ball).centre / turns - 1;
+        within += above > 0 && above < 1e-3 ? 1 : 0;
+        assert.equal(ball.ice, 1, label);
+        assert.ok(ball.radius > last && Number.isFinite(ball.heat), label);
+        last = ball.radius;
+      }
+      assert.ok(within > 4, `${within} centres within a thousandth above ${turns} Pa`);
+    }
   }
 });
 

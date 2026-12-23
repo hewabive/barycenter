@@ -60,7 +60,6 @@ import {
 } from "../src/redox.ts";
 import { trim, trimDown } from "../src/trims.ts";
 import { GASES, type Physics, type Surface } from "../src/types.ts";
-import { examplesOf } from "./examples.ts";
 
 const MYR = GIGAYEAR / 1000;
 const EARTH = { suns: 1, age: 4.5 * GIGAYEAR, light: 1, earths: 1 };
@@ -625,9 +624,22 @@ test("oxygenic life does not begin in a sea frozen over from the start of life t
     assert.ok(darkTo(end), `${laid} to ${end}`);
     assert.equal(lineage.oxygenic, null);
   }
-  for (const { body, label } of examplesOf("frozenFromLife")) {
-    const oxygenic = body.physics.biota?.oxygenic ?? null;
-    assert.equal(oxygenic, null, `${label}: ${oxygenic}`);
+  for (const light of [0.3, 0.36, 0.44]) {
+    for (const earths of light > 0.4 ? [0.5] : [0.5, 1, 2]) {
+      const body = probeOf({ ...EARTH, age: 3 * GIGAYEAR, light, earths, water: 3e-3 });
+      const label = `${earths} Earths at ${light} of the light of the Earth`;
+      const life = body.biota ?? null;
+      assert.ok(life !== null && life.since !== null, `${label}: no life`);
+      const since = life.since;
+      const begun = pastOf(body).findLastIndex((step) => step.since <= since);
+      const lived = pastOf(body).slice(Math.max(0, begun));
+      assert.ok(lived.length > 4, `${label}: ${lived.length} steps lived`);
+      assert.ok(
+        lived.every((step) => !litOf(step)),
+        `${label}: lit`,
+      );
+      assert.equal(life.oxygenic, null, `${label}: ${life.oxygenic}`);
+    }
   }
 });
 

@@ -8,6 +8,7 @@ import {
   GRAVITY,
   JUPITER_MASS,
   jacobiOf,
+  type Sketch,
   standingsOf,
   surveySystem,
   trial,
@@ -15,33 +16,42 @@ import {
 import { offsetOf } from "../src/resonance.ts";
 import { orbitThen } from "../src/system.ts";
 import { surveyed } from "./systems.ts";
+import { CYCLED, planOf } from "./worlds.ts";
 
-test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", {
-  todo: "Modor of seed 1317, a gas dwarf of 9.9 Earths at 14.8 AU round Ketur, slanted by cycles at 1.2 billion years, held each moon inside 0.361 of its hold at 14 reads from 0.002 to 1.2 billion years and lost Hadox for good and on its record; at this tree Ketur, born of 2.92 Suns, is laid by the module and Modor is gone, and no planet on its star slanted by cycles at 1.2 billion years that has lost a moon it had at 2 million years is made in seeds 1 to 200 round a star of 2.5 Suns: issue #437, verify.md",
-}, () => {
-  const ages = [0.002, 0.0025, 0.003, 0.006, 0.008, 0.01, 0.03, 0.1, 0.3, 0.5, 0.85, 0.913, 1, 1.2];
-  const late = surveyed(1317, { star: null, age: 1.2 * GIGAYEAR });
-  assert.equal(late.bodies.find(({ name }) => name === "Modor")?.slanted?.by, "cycles");
-  const seen = new Set<string>();
-  const lost = new Set<string>();
-  for (const age of ages.map((share) => share * GIGAYEAR)) {
-    const system = surveySystem(1317, { star: null, age });
-    const standings = standingsOf(system, jacobiOf(system));
-    const modor = system.bodies.find(({ name }) => name === "Modor");
-    const moons = system.bodies.filter(({ parent }) => parent === modor?.id);
-    for (const { id, name } of moons) {
-      assert.ok(standings[id].hold < 0.361, `${name} at ${age}: ${standings[id].hold}`);
-      assert.ok(!lost.has(name) && orbitThen(late, name, age) !== null, `${name} at ${age}`);
-      seen.add(name);
-    }
-    for (const name of seen) {
-      if (moons.every((moon) => moon.name !== name)) {
-        lost.add(name);
-        assert.equal(orbitThen(late, name, age), null, `${name} at ${age}`);
+test("a planet in its cycles loses for good, and on its record, the moons its narrowest hold leaves", async (t) => {
+  for (const world of CYCLED) {
+    await t.test(world.label, () => {
+      const late = surveySystem(1, planOf(world));
+      const planetOf = ({ bodies }: Sketch) =>
+        bodies.find(({ slanted, physics }) => slanted !== null && physics.gas > 0.1);
+      const cycled = planetOf(late);
+      assert.equal(cycled?.slanted?.by, "cycles");
+      const seen = new Set<string>();
+      const lost = new Set<string>();
+      let widest = 0;
+      for (const age of [0.01, 0.015, 0.02, 0.025, 0.03, 0.1, 0.3, 0.6, 1.2]) {
+        const system = surveySystem(1, planOf(world, age * GIGAYEAR));
+        const standings = standingsOf(system, jacobiOf(system));
+        const planet = planetOf(system);
+        widest = Math.max(widest, planet?.physics.stretch ?? 0);
+        const moons = system.bodies.filter(({ parent }) => parent === planet?.id);
+        for (const { id, name } of moons) {
+          assert.ok(standings[id].hold < 0.361, `${name} at ${age}: ${standings[id].hold}`);
+          assert.ok(!lost.has(name), `${name} is back at ${age}`);
+          assert.ok(orbitThen(late, name, age * GIGAYEAR) !== null, `${name} at ${age}`);
+          seen.add(name);
+        }
+        for (const name of seen) {
+          if (moons.every((moon) => moon.name !== name)) {
+            lost.add(name);
+            assert.equal(orbitThen(late, name, age * GIGAYEAR), null, `${name} at ${age}`);
+          }
+        }
       }
-    }
+      assert.ok(widest > 0.5, `stretched to ${widest}`);
+      assert.ok(lost.size > 0 && seen.size > lost.size, `${lost.size} of ${seen.size} lost`);
+    });
   }
-  assert.ok(lost.has("Hadox") && seen.size > lost.size, [...lost].join());
 });
 
 test("made systems keep their bodies for three hundred turns when all pull on all", () => {

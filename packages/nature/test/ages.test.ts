@@ -44,9 +44,8 @@ const AGED_SEEDS = [...SEEDS, 21, 59, 101, 136];
 
 const WET_UNDER_HEAT = 1;
 
-test("a system can be given the age of its star", async (t) => {
+test("a system can be given the age of its star", () => {
   let icy = 0;
-  let dried = 0;
   let lone = 0;
   const wet: string[] = [];
   for (const seed of AGED_SEEDS) {
@@ -63,7 +62,6 @@ test("a system can be given the age of its star", async (t) => {
       if (born && !starborn(body.physics) && body.physics.orbit < frostOf(centre.glow)) {
         const { ice, heat } = body.physics;
         icy += ice > 0.25 ? 1 : 0;
-        dried += ice < 1e-3 ? 1 : 0;
         const label = `seed ${seed}, ${body.name}`;
         assert.ok(ice > 0.25 || heat > 200, `${label}: ${ice} of ice at ${heat} K`);
         if (ice <= 0.25 && ice >= 1e-3) {
@@ -77,15 +75,22 @@ test("a system can be given the age of its star", async (t) => {
   assert.ok(icy > 3, `${icy} bodies kept the ice they formed of`);
   assert.ok(wet.length <= WET_UNDER_HEAT, `under a quarter of ice under heat: ${wet.join("; ")}`);
   assert.ok(lone >= 8, `${lone} of ${AGED_SEEDS.length} stars were left alone by their companions`);
-  await t.test(
-    "more than one body of the seeds looked at lost the ice it formed of",
-    {
-      todo: "Sudois and Ridoon of seed 136, 0.015 and 0.008 Earths at 35 and 39 AU, lost all the ice they formed of: after the bound of #100 at birth seed 136 makes neither, and Armia of seed 21 alone is dried; to be restored by a pick: issue #437, verify.md",
-    },
-    () => {
-      assert.ok(dried > 1, `${dried}`);
-    },
-  );
+});
+
+test("small given bodies lose under a red giant all the ice they formed of, and heavier ones keep theirs as steam", () => {
+  for (const orbit of [35, 39]) {
+    const bodyOf = (earths: number, gigayears: number) =>
+      probeOf({ suns: 1, age: gigayears * GIGAYEAR, orbit, earths, kept: 0.4, beyond: true });
+    for (const earths of [0.003, 0.008, 0.015, 0.03]) {
+      const [young, old] = [4.5, 11.39].map((age) => bodyOf(earths, age));
+      const label = `${earths} Earths at ${orbit} AU`;
+      assert.ok(young.ice > 0.39 && young.heat < 60, `${label}: ${young.ice} at ${young.heat} K`);
+      assert.equal(old.ice, 0, label);
+    }
+    const heavy = bodyOf(0.06, 11.39);
+    assert.ok(heavy.ice > 0.39, `${heavy.ice}`);
+    assert.equal(classOf(heavy), "steam world");
+  }
 });
 
 const UNDER_GIANT = { suns: 1, age: 11.39 * GIGAYEAR, orbit: 8.88, earths: 0.26 };

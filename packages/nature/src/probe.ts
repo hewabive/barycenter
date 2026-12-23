@@ -218,7 +218,7 @@ export function probeOf(probe: Probe): Physics {
     ...drawn,
     gas,
     damp,
-    metal: ((probe.iron ?? EARTH_IRON) + cored) / (1 - damp),
+    metal: damp < 1 ? ((probe.iron ?? EARTH_IRON) + cored) / (1 - damp) : 0,
     beyond,
     sulfur: probe.sulfur ?? SULFUR_EARTH,
     vigor: probe.vigor ?? drawn.vigor,
