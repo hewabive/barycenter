@@ -58,6 +58,7 @@ import {
   bracketedRoot,
   fixedPoint,
   type Misses,
+  missedAt,
   missesAgain,
   missesSince,
   missMark,
@@ -3745,6 +3746,9 @@ function solvedOf(
       let found = cold;
       let capped = false;
       const again = (coldest: number) => {
+        if (Number.isNaN(coldest)) {
+          missedAt("number");
+        }
         found = coldest;
         const apart =
           !boxed(between) &&

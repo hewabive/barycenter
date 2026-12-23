@@ -6,6 +6,7 @@ import { condensingAt, hydrateVapor, POINTS, thickestCap, vaporOf } from "../src
 import {
   ASTRONOMICAL_UNIT,
   type Brine,
+  aloftIn as borneIn,
   columnOf,
   DAMP_LEAST,
   DAY,
@@ -49,6 +50,7 @@ interface World {
   sunk?: number;
   brine?: Brine;
   laid?: boolean;
+  steady?: boolean;
 }
 
 const worldOf = (asked: World, before: Frost | null = null): Zoned => {
@@ -90,6 +92,7 @@ const worldOf = (asked: World, before: Frost | null = null): Zoned => {
       salt: SEA_SALT * water,
       bed: rockBedOf(mass, radius, true, 0),
       flow,
+      ...(asked.steady === undefined ? {} : { steady: asked.steady }),
     },
     before,
   );
@@ -484,6 +487,43 @@ test("no gas is made or lost as it settles and returns", () => {
         (storeIn(warmed, gas)?.column ?? 0) <= (storeIn(cooled, gas)?.column ?? 0),
         `${asked.light} ${gas}`,
       );
+    }
+  }
+});
+
+const ICY = { mass: 0.35 * EARTH_MASS, radius: 5.44e6, water: 0.105 * EARTH_MASS };
+
+test("a ball of ice under thick air holds every gas in the air its coldest band lets stay, on its ground or under its ice, come to from a brighter light or from a dimmer", () => {
+  const pull = gravityOf(ICY.mass, ICY.radius);
+  const airs: World["stock"][] = [
+    { hydrogen: 27 * BAR, nitrogen: 1.4 * BAR, "carbon dioxide": 0.54 * BAR },
+    { nitrogen: 14 * BAR, methane: 2 * BAR },
+    { hydrogen: 5 * BAR, nitrogen: 30 * BAR, "carbon dioxide": 20 * BAR },
+  ];
+  for (const stock of airs) {
+    for (const light of [2, 5]) {
+      const asked = { ...ICY, light, stock, frozen: true, steady: true };
+      for (const share of [8, 1 / 8]) {
+        const world = settled(asked, settled({ ...asked, light: share * light }));
+        const { cold = Number.NaN, climate, frozen } = world;
+        const label = `${JSON.stringify(stock)} at ${light} from ${share * light} W/m²`;
+        assert.ok(frozen && cold > 0 && cold < climate.heat + 0.01, `${label}: ${cold} K`);
+        const borne = borneIn(stocked(stock), cold);
+        for (const [gas, whole] of Object.entries(stock) as [Gas, number][]) {
+          const aloft = aloftIn(world, gas);
+          const lying = world.bands.stores
+            .filter((store) => store.gas === gas)
+            .reduce((sum, { column }) => sum + column * pull, 0);
+          assert.ok(
+            Math.abs(aloft + lying - whole) < 1e-9 * whole,
+            `${label}: ${gas} ${aloft} + ${lying} of ${whole} Pa`,
+          );
+          assert.ok(
+            Math.abs(aloft - borne[GASES.indexOf(gas)]) < 0.01 * whole,
+            `${label}: ${gas} ${aloft} of ${borne[GASES.indexOf(gas)]} Pa`,
+          );
+        }
+      }
     }
   }
 });

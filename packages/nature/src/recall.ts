@@ -1,4 +1,4 @@
-import { type Misses, missesAgain, missesSince, missMark } from "./solve.ts";
+import { type Misses, missedAt, missesAgain, missesSince, missMark } from "./solve.ts";
 
 let scratch = new Float64Array(1024);
 let words = new Uint32Array(scratch.buffer);
@@ -19,6 +19,9 @@ export function startKey(): void {
 }
 
 export function putKey(value: number): void {
+  if (Number.isNaN(value)) {
+    missedAt("number");
+  }
   if (filled === scratch.length) {
     const wider = new Float64Array(2 * scratch.length);
     wider.set(scratch);

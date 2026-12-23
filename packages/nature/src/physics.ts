@@ -21,7 +21,7 @@ import {
   warmedGround,
 } from "./steam.ts";
 import { GASES, type Gas, type Physics } from "./types.ts";
-import { activityOf, freezingOf, WATER_CRITICAL, waterVapor } from "./vapor.ts";
+import { activityOf, freezingOf, WATER_CRITICAL, WATER_TRIPLE, waterVapor } from "./vapor.ts";
 
 export const SUN_MASS = 1.989e30;
 export const SUN_RADIUS = 6.957e8;
@@ -412,6 +412,7 @@ export const WEIGHT_LIST = GASES.map((gas) => WEIGHTS[gas]);
 const CLIMATES_KEPT = 4096;
 const climates = recallOf<Climate>(CLIMATES_KEPT);
 const HUMIDITIES = GASES.map((gas) => HUMIDITY[gas] ?? 1);
+const THAWING_VAPOR = HUMIDITIES[WATER] * vaporAt(WATER, WATER_TRIPLE[0]);
 const LINED = GASES.map((gas) => LINES[gas] ?? null);
 const LINED_GAIN = LINED.map((lines) => (lines === null ? 0 : lines[0]));
 const LINED_POWER = LINED.map((lines) => (lines === null ? 0 : lines[1]));
@@ -2532,6 +2533,9 @@ export function fledWithin(
         ? null
         : fleeableIn(dissolved, total, gone[CARBON], read);
     const body = heavyOf(now);
+    if (Number.isNaN(body)) {
+      missedAt("number");
+    }
     if (!(body > 0)) {
       if (leftAt === undefined) {
         break;
@@ -2682,11 +2686,12 @@ function bareClimate(given: Volatiles): Climate {
 }
 
 function icedClimate(given: Volatiles, iced: number): Climate {
-  const { pull, flow = 0, rimed = 0 } = given;
+  const { pull, flow = 0, rimed = 0, cold = Number.POSITIVE_INFINITY } = given;
   const bright = Math.min(BRIGHT_MOST, iced + rimed);
   const lit = (lightAt(given.glow, given.distance) * (1 - bright)) / 4;
   const bare = vaporHeat(lit + flow);
-  const partials = mixedOf(given, Math.min(bare, given.cold ?? bare));
+  const partials = mixedOf(given, Number.isFinite(cold) ? cold : bare);
+  partials[WATER] = Math.min(partials[WATER], THAWING_VAPOR);
   let heat = bare;
   for (let round = 0; round < ICED_ROUNDS; round++) {
     heat = bare * warmed(partials, heat, pull, false);

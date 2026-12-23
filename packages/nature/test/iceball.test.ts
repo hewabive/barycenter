@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FROZEN_OVER, iceAlbedo, vaporOpening, zonedClimate } from "../src/bands.ts";
+import { FROZEN_OVER, iceAlbedo, vaporOpening, type Zoned, zonedClimate } from "../src/bands.ts";
 import { audits } from "../src/books.ts";
 import type { Hoard } from "../src/carbon.ts";
 import { trim } from "../src/digits.ts";
@@ -22,7 +22,7 @@ import {
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
 import { probeOf } from "../src/probe.ts";
-import type { Physics, Surface } from "../src/types.ts";
+import type { Gas, Physics, Surface } from "../src/types.ts";
 import { GASES } from "../src/types.ts";
 import { iceVaporOf } from "../src/vapor.ts";
 import { examplesOf } from "./examples.ts";
@@ -766,4 +766,58 @@ test("a frozen world warms as its star brightens and stays frozen whole short of
       assert.ok(wholly(reads[at].bands?.ice), label);
     }
   }
+});
+
+function bornIcyUnder(gases: Partial<Record<Gas, number>>, light: number, from: Zoned | null) {
+  const mass = 0.35 * EARTH_MASS;
+  const radius = 5.44e6;
+  const pull = gravityOf(mass, radius);
+  const water = 0.3 * mass;
+  return zonedClimate(
+    {
+      glow: 4 * Math.PI * light,
+      distance: 1,
+      pull,
+      hue: 2600,
+      stock: stocked({ ...gases, water: (water * pull) / (4 * Math.PI * radius ** 2) }),
+      pool: BAR / 100,
+      frozen: true,
+      boil: Number.POSITIVE_INFINITY,
+      well: pull * radius,
+      wet: from?.wet ?? null,
+      ...(from?.cold === undefined ? {} : { cold: from.cold }),
+    },
+    {
+      sky: { lean: 0.3, stretch: 0.01, year: 0.74 * YEAR, day: DAY, facing: false },
+      host: light,
+      lent: 0,
+      fall: 0,
+      mass,
+      radius,
+      steady: true,
+      water,
+      salt: 0,
+      bed: rockBedOf(mass, radius, false, 0),
+      flow: 0.05,
+    },
+    from?.frost ?? null,
+  );
+}
+
+test("a body born icy under thick hydrogen freezes over to one state from a brighter light and from a dimmer, and sends back the light of its ice", () => {
+  const gases = { hydrogen: 27 * BAR, nitrogen: 1.4 * BAR, "carbon dioxide": 0.54 * BAR };
+  const come = (start: number): Zoned => {
+    let last = bornIcyUnder(gases, 5 * start, null);
+    for (let step = 1; step <= 12; step++) {
+      last = bornIcyUnder(gases, 5 * start ** (1 - Math.min(step, 10) / 10), last);
+    }
+    return last;
+  };
+  assert.ok(bornIcyUnder(gases, 40, null).bands.open > 0.9);
+  const [cooled, warmed] = [come(8), come(1 / 8)];
+  for (const { climate, bands, frozen } of [cooled, warmed]) {
+    assert.ok(frozen && wholly(bands.ice), `${climate.heat} K, ice ${bands.ice}`);
+    assert.ok(Math.abs((climate.bright ?? 0) - 0.55) < 0.01, `${climate.bright}`);
+  }
+  assert.ok(Math.abs(cooled.climate.heat - warmed.climate.heat) < 0.5);
 });

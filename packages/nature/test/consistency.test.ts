@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { flawsOf, GIGAYEAR, missesOf, SOLVERS, sketchSystem } from "../src/index.ts";
+import { fledApart, stocked } from "../src/physics.ts";
 import { putKey, recallOf, sealKey, startKey } from "../src/recall.ts";
 import { fixedPoint, MISSES_HELD } from "../src/solve.ts";
 import { sketched } from "./systems.ts";
@@ -78,4 +79,30 @@ test("a chain of stored results, each read twice by the next, carries the one so
   assert.equal(made, 2 ** 40);
   assert.deepEqual([...misses], ["settle"]);
   assert.ok(performance.now() - started < 1000, `${performance.now() - started} ms`);
+});
+
+test("the record of solvers tells a reading that is not a number, where a stored result is looked up and where hard light meets the air", () => {
+  const told = (value: number) => {
+    const looked = missesOf(() => {
+      startKey();
+      putKey(value);
+      sealKey();
+    });
+    const met = missesOf(() =>
+      fledApart(
+        stocked({ nitrogen: 2e4, "carbon dioxide": 1e3 }),
+        {
+          aloftOf: (now) => now,
+          lostAt: () => 1,
+          dragged: stocked({}),
+          recombined: stocked({}),
+          pull: 3.71,
+        },
+        { total: 1e3, aloftOf: (total) => total, leftAt: () => value },
+      ),
+    );
+    return [looked, met].map(({ misses }) => misses.has("number"));
+  };
+  assert.deepEqual(told(1e3), [false, false]);
+  assert.deepEqual(told(Number.NaN), [true, true]);
 });
