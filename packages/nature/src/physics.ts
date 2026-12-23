@@ -2406,11 +2406,13 @@ function partOf(
   carbon: number | null,
   kept: number,
   air: number,
+  trace: number,
 ): number {
+  const least = Math.max(FLED_GAS_LEAST * air, trace);
   let part = Math.min(1, (FLED_AIR_PART * kept) / sumOf(want));
   for (let index = 0; index < GAS_COUNT; index++) {
     const amount = index === CARBON && carbon !== null ? carbon : now[index];
-    if (want[index] > 0 && amount > FLED_GAS_LEAST * air) {
+    if (want[index] > 0 && amount > least) {
       part = Math.min(part, (FLED_GAS_PART * amount) / want[index]);
     }
   }
@@ -2420,18 +2422,21 @@ function partOf(
 function steadyPart(
   leftAt: (passed: number) => number,
   passed: number,
-  most: number,
+  longest: number,
   body: number,
+  highestOf: () => number,
 ): number {
   const here = leftAt(passed);
   const fallen = Math.max(FLED_GAS_PART * here, FLED_GAS_LEAST * body);
-  const risen = FLED_AIR_PART * leftAt(1);
   const steadyOver = (part: number) => {
     const change = leftAt(passed + part) - here;
-    return change > 0 ? change <= risen : -change <= fallen;
+    return change > 0
+      ? change <= FLED_AIR_PART * highestOf()
+      : -change <= Math.max(fallen, FLED_TRACE * highestOf());
   };
-  let part = most;
-  while (part > FLED_REST_LEAST && !steadyOver(part)) {
+  const steadyWithin = (part: number) => steadyOver(part) && steadyOver(part / 2);
+  let part = longest;
+  while (part > FLED_REST_LEAST && !steadyWithin(part)) {
     part /= 2;
   }
   return part;
@@ -2484,13 +2489,19 @@ export function fledWithin(
   let fallen = 1;
   const now = [...stock];
   const gone = stock.map(() => 0);
-  const whole = heavyOf(stock);
+  const trace = FLED_TRACE * heavyOf(stock);
   const leftAt = dissolved?.leftAt;
+  let highest = 0;
+  const highestOf = () => Math.max(highest, gone[CARBON]);
   const openAt =
     dissolved === null || leftAt === undefined
       ? undefined
-      : (passed: number) => fleeableIn(dissolved, leftAt(passed), 0, passed);
-  const rising = openAt !== undefined && openAt(1) > openAt(0);
+      : (passed: number) => {
+          const left = Math.max(0, leftAt(passed) - gone[CARBON]);
+          const open = fleeableIn(dissolved, left, gone[CARBON], passed);
+          highest = Math.max(highest, open);
+          return open;
+        };
   const edge = dissolved?.edge ?? 0;
   let total = dissolved?.total ?? null;
   let read = 1;
@@ -2506,14 +2517,14 @@ export function fledWithin(
     parts += 1;
     if (dissolved !== null && leftAt !== undefined && openAt !== undefined) {
       const start = 1 - rest;
-      steady = steadyPart(openAt, start, Math.min(rest, 2 * steady), heavyOf(now));
+      steady = steadyPart(openAt, start, Math.min(rest, 2 * steady), heavyOf(now), highestOf);
+      const rising = openAt(start + steady) > openAt(start);
       read = start + (rising ? steady : steady / 2);
       total = Math.max(0, leftAt(read) - gone[CARBON]);
       const before = Math.max(0, leftAt(start) - gone[CARBON]);
       fresh =
-        rising &&
         fleeableIn(dissolved, total, gone[CARBON], read) >
-          2 * fleeableIn(dissolved, before, gone[CARBON], start);
+        2 * fleeableIn(dissolved, before, gone[CARBON], start);
       now[CARBON] = dissolved.aloftOf(total, gone[CARBON], read);
     }
     const carbon =
@@ -2545,7 +2556,7 @@ export function fledWithin(
     const held = carbon === null ? 0 : Math.max(0, carbon - now[CARBON]);
     const kept = body + held;
     const cutting = fresh ? want.map((amount, index) => (index === CARBON ? 0 : amount)) : want;
-    const small = kept < FLED_TRACE * whole ? 1 : partOf(now, cutting, carbon, kept, body);
+    const small = kept < trace ? 1 : partOf(now, cutting, carbon, kept, body, trace);
     const even = leftAt === undefined ? small : Math.min(small, steady / rest);
     const part =
       edge > 0 && !under && want[CARBON] > 0

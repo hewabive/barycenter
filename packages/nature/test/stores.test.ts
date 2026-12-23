@@ -22,6 +22,7 @@ import {
   YEAR,
 } from "../src/physics.ts";
 import { rockBedOf } from "../src/pour.ts";
+import { missesOf } from "../src/solve.ts";
 import { sealedUnder } from "../src/stores.ts";
 import { TRIM_DIGITS } from "../src/trims.ts";
 import { GASES, type Gas, type Store } from "../src/types.ts";
@@ -779,6 +780,79 @@ test("a step in which light takes all the gas aloft early on loses what comes ov
     assert.ok(Math.abs(once - left) < 0.02 * gift, `${power}: ${once} at once, ${left} in steps`);
     assert.ok(once < 0.1 * gift, `${power}: ${once} of ${gift} left`);
   }
+});
+
+test("gas that rock draws down at the start of a step and that comes back over the rest of it is met by the light as in many short steps, and the light never runs out of parts", () => {
+  const carbon = GASES.indexOf("carbon dioxide");
+  const gift = 1e4;
+  const steps = 400;
+  type Course = (passed: number) => number;
+  const sinking: Course = (passed) => gift * (5 * Math.exp(-60 * passed) + 0.2 + passed);
+  const dipping: Course = (passed) => gift * (5 + 2 * Math.abs(passed - 0.5));
+  const cresting: Course = (passed) => gift * (10 + 0.2 * Math.min(passed, 50 * (1 - passed)));
+  const peaking: Course = (passed) => 1e3 * gift * passed * Math.exp(-60 * passed);
+  const through = (
+    course: Course,
+    [power, aloft]: number[],
+    from: number,
+    to: number,
+    stood: number,
+  ) => {
+    const fleeing = {
+      aloftOf: (now: number[]) => now,
+      lostAt: () => (to - from) * power,
+      dragged: stocked({}),
+      recombined: stocked({}),
+      pull: 9.8,
+    };
+    const leftAt = (passed: number) => stood + course(from + (to - from) * passed) - course(from);
+    const total = leftAt(1);
+    if (!(total > 0)) {
+      return 0;
+    }
+    const given = { total, aloftOf: (amount: number) => aloft * amount, leftAt };
+    const { made, misses } = missesOf(() =>
+      fledApart(stocked({ "carbon dioxide": total }), fleeing, given),
+    );
+    const said = `${course.name} by ${power} with ${aloft} aloft from ${from} to ${to}`;
+    assert.deepEqual([...misses], [], said);
+    return Math.max(0, total * (1 - made[carbon]));
+  };
+  const courses: [Course, number][] = [
+    [sinking, 1],
+    [dipping, 1],
+    [peaking, 1],
+    [cresting, 1e-7],
+  ];
+  for (const [course, aloft] of courses) {
+    for (const power of [0.5 * gift, 2 * gift, 10 * gift, 100 * gift]) {
+      const light = [power, aloft];
+      const once = through(course, light, 0, 1, course(0));
+      let left = course(0);
+      for (let step = 0; step < steps; step++) {
+        left = through(course, light, step / steps, (step + 1) / steps, left);
+      }
+      const said = `${course.name} by ${light}: ${once} at once, ${left} in steps`;
+      assert.ok(Math.abs(once - left) < 0.02 * gift, said);
+    }
+  }
+});
+
+test("the light does not run out of parts on the last trace of nitrogen over a night that holds its carbon dioxide as frost", () => {
+  const nitrogen = GASES.indexOf("nitrogen");
+  const total = 1e4;
+  const aloftOf = (amount: number) => 1e-60 * amount;
+  const fleeing = {
+    aloftOf: (now: number[]) => now,
+    lostAt: () => 1e16,
+    dragged: stocked({}),
+    recombined: stocked({}),
+    pull: 9.8,
+  };
+  const stock = stocked({ nitrogen: 1e3, "carbon dioxide": aloftOf(total) });
+  const { made, misses } = missesOf(() => fledApart(stock, fleeing, { total, aloftOf }));
+  assert.deepEqual([...misses], []);
+  assert.ok(made[nitrogen] > 1 - 1e-8, `${1 - made[nitrogen]} of it left`);
 });
 
 test("seas of nitrogen lie on the worlds that were found to hold its vapor", () => {
