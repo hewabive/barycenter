@@ -2487,12 +2487,12 @@ export function shaped(
   const bodyAt = (gone: number, held: number) => {
     const lost = water - gone > WIDTH_LOST * 1e-9 * born ? gone : Math.max(gone, water);
     const mass = born - lost;
-    const after = (share: number) => (share * born) / mass;
+    const after = (share: number) => (mass > 0 ? (share * born) / mass : 0);
     const iron = after(framing.iron);
     const rock = after(framing.rock);
     const gas = after(drawn);
-    const ice = Math.max(0, water - lost) / mass;
-    const open = Math.max(0, ice - held / mass);
+    const ice = mass > 0 ? Math.max(0, water - lost) / mass : 0;
+    const open = mass > 0 ? Math.max(0, ice - held / mass) : 0;
     const wide =
       lost > WIDTH_LOST * born ? radiusOf(mass, { iron, rock, ice, gas }) : framing.radius;
     const over = (aloft: number) =>
@@ -2533,6 +2533,10 @@ export function shaped(
     const { makeup, steaming, frozen, over } = bodyAt(gone, frozenHeld);
     const { mass } = makeup;
     const steady = steaming > 0;
+    if (!(mass > 0)) {
+      const climate = { air: 0, gases: [...STAYING], heat: bare, dark: inner };
+      return plainly(makeup, 0, climate, steady);
+    }
     if (fluid) {
       return plainly(makeup, over(0), envelopeOf(mass, glow, site.distance, inner), steady);
     }

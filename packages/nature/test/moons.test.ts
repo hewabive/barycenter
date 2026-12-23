@@ -4,7 +4,7 @@ import { treeOf } from "../src/courses.ts";
 import { hardOf, ionizingOf, shiningGlare, windOf } from "../src/glare.ts";
 import { radiusOf, turningOf } from "../src/interior.ts";
 import { kindled } from "../src/kindling.ts";
-import { agingOf } from "../src/lots.ts";
+import { agingOf, lotOf } from "../src/lots.ts";
 import { glowingOf, moonsOf } from "../src/moons.ts";
 import {
   ASTRONOMICAL_UNIT,
@@ -35,7 +35,8 @@ import {
 import { createRandom } from "../src/random.ts";
 import { type Beacon, recordOf, standing } from "../src/record.ts";
 import { heatsOf } from "../src/resonance.ts";
-import { formed } from "../src/shaped.ts";
+import { formed, shaped } from "../src/shaped.ts";
+import { missesOf } from "../src/solve.ts";
 import { orbitThen, ridersOf } from "../src/system.ts";
 import { chainOf, type Link, pullOf, type Turner, tideOf, tornAt } from "../src/tides.ts";
 import type { Physics } from "../src/types.ts";
@@ -245,6 +246,18 @@ test("the moons of Saturn from Tethys out keep their ice, and Mimas and Enceladu
   }
   const titan = moonOf(saturn, 1.345e23, 1.2219e9, 3, 30).share;
   assert.ok(titan >= 0.45 && titan <= 0.51, `Titan ${titan}`);
+});
+
+test("a moon of ice alone that hard light takes whole is left with no mass, no width and no share of anything, and no climate is sought for it", () => {
+  const [mass, orbit] = IO;
+  const site = siteOf(jupiter, 5.2 * ASTRONOMICAL_UNIT, orbit, 3);
+  const lit = { ...site, lent: 1e4 };
+  const lot = { ...lotOf(1e-3 * mass, lit, createRandom(1), true), damp: 1 };
+  const { made, misses } = missesOf(() => shaped(lot, lit));
+  const { iron, rock, ice, gas, radius, air } = made;
+  assert.deepEqual([made.mass, radius, iron, rock, ice, gas, air], [0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(made.lost, lot.mass);
+  assert.deepEqual([...misses], []);
 });
 
 const SATURN_MOONS = [
