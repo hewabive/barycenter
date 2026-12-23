@@ -16,7 +16,7 @@ import {
   turnover,
   YEAR,
 } from "../src/physics.ts";
-import { sketched } from "./systems.ts";
+import { probeOf } from "../src/probe.ts";
 
 const AU = 4 * Math.PI * ASTRONOMICAL_UNIT ** 2;
 const within = (value: number, aim: number, factor: number) =>
@@ -296,16 +296,20 @@ test("flares come as often as measured on the Sun and on saturated red dwarfs", 
   assert.ok(within(medina, Math.exp(-1.32), 3), `${medina} flares a day above 1.5·10^32 erg`);
 });
 
-test("every body that keeps a past keeps the ultraviolet at the top of its air", () => {
-  const { bodies } = sketched(14, { star: null });
-  let kept = 0;
-  for (const body of bodies) {
-    for (const surface of body.physics.vent?.past ?? []) {
-      const light = surface.ultraviolet;
-      assert.ok(light !== undefined, body.name);
-      assert.ok(light.a > light.far && light.flares[0] >= light.flares[1], body.name);
-      kept += 1;
+const AIRY = [
+  { what: "an Earth of the Sun", suns: 1, earths: 1, age: 4.5 * GIGAYEAR },
+  { what: "a held world of a red dwarf", suns: 0.2, earths: 0.5, tied: true, light: 0.8 },
+  { what: "a small frozen world", suns: 0.7, earths: 0.1, light: 0.3 },
+];
+
+test("given worlds that keep a past keep the ultraviolet at the top of their air at every step of it", () => {
+  for (const { what, ...world } of AIRY) {
+    const past = probeOf({ age: 2 * GIGAYEAR, ...world }).vent?.past ?? [];
+    assert.ok(past.length > 20, `${what} keeps ${past.length} steps`);
+    for (const { since, ultraviolet: light } of past) {
+      const label = `${what} at ${since / GIGAYEAR}`;
+      assert.ok(light !== undefined, label);
+      assert.ok(light.a > light.far && light.flares[0] >= light.flares[1], label);
     }
   }
-  assert.ok(kept > 20, `${kept} steps`);
 });

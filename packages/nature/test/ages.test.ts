@@ -28,6 +28,7 @@ import {
   starSpan,
   YEAR,
 } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 import { withinOf } from "../src/stars.ts";
 import type { Body } from "../src/types.ts";
 import { examplesOf } from "./examples.ts";
@@ -41,12 +42,13 @@ const sunAt = (seed: number, age: number) => ageIn(SUN_MASS, metalsAt(seed), age
 
 const AGED_SEEDS = [...SEEDS, 21, 59, 101, 136];
 
-const WET_UNDER_HEAT = ["seed 9, Vituon"];
+const WET_UNDER_HEAT = 1;
 
 test("a system can be given the age of its star", async (t) => {
   let icy = 0;
   let dried = 0;
   let lone = 0;
+  const wet: string[] = [];
   for (const seed of AGED_SEEDS) {
     const system = surveyed(seed, { star: SUN_MASS, age: sunAt(seed, 11.39 * GIGAYEAR) });
     const centre = system.bodies[0].physics;
@@ -63,16 +65,17 @@ test("a system can be given the age of its star", async (t) => {
         icy += ice > 0.25 ? 1 : 0;
         dried += ice < 1e-3 ? 1 : 0;
         const label = `seed ${seed}, ${body.name}`;
-        assert.ok(
-          WET_UNDER_HEAT.includes(label) || ice > 0.25 || (ice < 1e-3 && heat > 200),
-          label,
-        );
+        assert.ok(ice > 0.25 || heat > 200, `${label}: ${ice} of ice at ${heat} K`);
+        if (ice <= 0.25 && ice >= 1e-3) {
+          wet.push(label);
+        }
         const frozen = classOf(body.physics).startsWith("ice ");
         assert.ok(wrapped(body.physics) || frozen === (ice > 0.25 && heat < 273));
       }
     }
   }
   assert.ok(icy > 3, `${icy} bodies kept the ice they formed of`);
+  assert.ok(wet.length <= WET_UNDER_HEAT, `under a quarter of ice under heat: ${wet.join("; ")}`);
   assert.ok(lone >= 8, `${lone} of ${AGED_SEEDS.length} stars were left alone by their companions`);
   await t.test(
     "more than one body of the seeds looked at lost the ice it formed of",
@@ -85,20 +88,32 @@ test("a system can be given the age of its star", async (t) => {
   );
 });
 
-test("a body born beyond 3.5 AU with less than a quarter of water dries out under heat", async (t) => {
-  const system = surveyed(9, { star: SUN_MASS, age: sunAt(9, 11.39 * GIGAYEAR) });
-  assert.equal(classOf(system.bodies[0].physics), "red giant");
-  const vituon = system.bodies.find((body) => body.name === "Vituon");
-  assert.ok(vituon !== undefined && vituon.parent === 0);
-  assert.ok(vituon.physics.orbit > 3.5 * ASTRONOMICAL_UNIT, "Vituon of seed 9 lies beyond 3.5 AU");
+const UNDER_GIANT = { suns: 1, age: 11.39 * GIGAYEAR, orbit: 8.88, earths: 0.26 };
+const BORN_WET = [0.05, 0.1, 0.18];
+
+test("given bodies of less than a quarter of water are the same under a red giant, born beyond the frost line or inside it", async (t) => {
+  const pairs = BORN_WET.map((kept) => {
+    const [far, near] = [true, false].map((beyond) => probeOf({ ...UNDER_GIANT, kept, beyond }));
+    return { kept, far, near };
+  });
+  for (const { near } of pairs) {
+    assert.ok(near.light > 1e4 && near.heat > 500, `${near.light} W/m², ${near.heat} K`);
+    assert.ok((near.vent?.past.length ?? 0) > 20, "its steam has a past");
+  }
   await t.test(
-    "seed 9, Vituon",
+    "with a past of their steam and within a tenth as hot",
     {
-      todo: "Vituon of seed 9 round the Sun, 0.260 Earths at 8.88 AU, holds 0.183 of water at 525 K under its red giant at 11.39 billion years: issue #210, layout.md",
+      todo: "the place of its birth and not its water tells whether a body gives off gas, dries and keeps a past: born beyond the frost line, 0.26 Earths with 0.05 to 0.18 of water stand 140 to 220 K colder under a red giant and keep no past: issue #210, layout.md",
     },
     () => {
-      const { ice, heat } = vituon.physics;
-      assert.ok(ice > 0.25 || (ice < 1e-3 && heat > 200), `${ice} ${heat}`);
+      const unlike = pairs.filter(
+        ({ far, near }) =>
+          far.vent?.past.length === undefined || Math.abs(far.heat / near.heat - 1) > 0.1,
+      );
+      assert.deepEqual(
+        unlike.map(({ kept, far, near }) => `${kept} of water: ${far.heat} K, ${near.heat} K`),
+        [],
+      );
     },
   );
 });

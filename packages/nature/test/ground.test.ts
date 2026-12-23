@@ -24,7 +24,11 @@ import {
   wrapped,
 } from "../src/index.ts";
 import { flatOf } from "../src/interior.ts";
+import { reliefOf } from "../src/landform.ts";
+import { GIGAYEAR } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 import { scatter } from "../src/sphere.ts";
+import { LONE } from "../src/stub.ts";
 import { surveyed } from "./systems.ts";
 
 const laidOf = () => {
@@ -210,15 +214,26 @@ test("a falling ship meets the ground where the relief stands", () => {
   assert.ok(apart > 1);
 });
 
-test("a rover keeps to the ground, climbs gentle slopes and is held by steep ones", async (t) => {
-  const { system, moon } = laidRead();
-  assert.equal(moon.name, "Kedoon", "the rover drives on Kedoon of seed 3");
-  await t.test("seed 3, Kedoon", () => {
-    const crust = crustOf(system);
-    const { radius, mass } = moon.physics;
-    const pull = 6.674e-11 * mass;
-    const start = scatter(9, createRandom(5))[4];
+const givenMoon = (): Body => {
+  const physics = probeOf({ suns: 1, age: 4.5 * GIGAYEAR, earths: 0.0123, water: 0 });
+  const relief = reliefOf(physics, 1);
+  return { ...LONE, id: 0, name: "moon", seed: 1, parent: null, day: physics.day, physics, relief };
+};
+
+const STARTS = 12;
+const GENTLE = 0.1;
+const STEEP = 0.35;
+
+test("a rover keeps to the ground of a given cratered moon, climbs its gentle slopes and is held by its steep ones", () => {
+  const moon = givenMoon();
+  assert.ok(landable(moon) && moon.relief.craters > 0.5, `${moon.relief.craters} of craters`);
+  const crust = crustOf({ bodies: [moon] });
+  const { radius, mass } = moon.physics;
+  const pull = 6.674e-11 * mass;
+  const [begun, stood]: number[][] = [[], []];
+  for (const start of scatter(STARTS, createRandom(5))) {
     const rover = createRover(crust, radius, moon.id, start, { x: 0, y: 1, z: 0 });
+    begun.push(rover.slope);
     const from = { ...rover.at };
     for (let second = 0; second < 30; second++) {
       drive(crust, radius, pull, rover, { throttle: 1, turn: 0, brake: false }, 1);
@@ -236,10 +251,16 @@ test("a rover keeps to the ground, climbs gentle slopes and is held by steep one
     }
     if (Math.abs(rover.slope) < ROVER.grip) {
       assert.equal(rover.speed, 0);
+      stood.push(rover.slope);
     }
     const turned = { ...rover.ahead };
     drive(crust, radius, pull, rover, { throttle: 0, turn: 1, brake: false }, 1);
     const cosine = turned.x * rover.ahead.x + turned.y * rover.ahead.y + turned.z * rover.ahead.z;
     assert.ok(Math.abs(Math.acos(cosine) - ROVER.pivot) < 0.02);
-  });
+  }
+  for (const slopes of [begun, stood]) {
+    const steepness = slopes.map(Math.abs);
+    assert.ok(Math.min(...steepness) < GENTLE, `no gentle slope among ${slopes}`);
+    assert.ok(Math.max(...steepness) > STEEP, `no steep slope among ${slopes}`);
+  }
 });

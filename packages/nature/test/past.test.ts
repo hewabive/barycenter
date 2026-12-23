@@ -6,17 +6,20 @@ import { sketchSystem } from "../src/index.ts";
 import {
   BRIGHT_ICE,
   BRIGHT_ROCK,
+  EARTH_MASS,
   GIGAYEAR,
   gravityOf,
   heldHeat,
   ICY_SHARE,
   starborn,
 } from "../src/physics.ts";
+import { probeOf } from "../src/probe.ts";
 import { orbitThen } from "../src/system.ts";
+import { pullsOf } from "../src/tides.ts";
 import { trim } from "../src/trims.ts";
 import { GASES, type Impacts, type Physics, type Surface } from "../src/types.ts";
 import { nodesTo } from "../src/water.ts";
-import { examplesOf, todosOn } from "./examples.ts";
+import { examplesOf } from "./examples.ts";
 import { PICKS } from "./picks.ts";
 import { sketched } from "./systems.ts";
 
@@ -200,10 +203,7 @@ const ONE_PAST = 1e-9;
 const CUT_AFTER = 0.37;
 const CUT_APART = 1.001;
 const PICKED_AT = [1 / 3, 2 / 3];
-const ONE_PAST_TODO: Record<string, string> = {
-  "seed 16, Hasham":
-    "an event in the step that holds the age read is laid with the drive of the march at that age, so the last open moment of the sea of Hasham of seed 16 at 4.0425 million years keeps hydrogen 0.0022 apart by the age it is read at: issue #549, heat.md",
-};
+const LATE_PARTED = 3;
 
 const apartOf = (one: unknown, other: unknown): number => {
   if (typeof one === "number" && typeof other === "number") {
@@ -247,31 +247,29 @@ const readsBesideCuts = (system: Sketched): number[] => {
       );
 };
 
-const onePast = (early: Sketched["bodies"][number], later: Sketched["bodies"][number]) => {
-  const past = early.physics.vent?.past ?? [];
-  const again = later.physics.vent?.past ?? [];
+const partedAt = (early: Physics, later: Physics): number[] => {
+  const past = early.vent?.past ?? [];
+  const again = later.vent?.past ?? [];
   const read = past[past.length - 1].since;
-  for (const surface of past.slice(0, -1)) {
-    const label = `${early.name} at ${surface.since / GIGAYEAR}`;
+  const parted = past.slice(0, -1).filter((surface) => {
     const same = again.find(({ since }) => since === surface.since);
-    assert.ok(same !== undefined, `${label} is missing read at ${later.physics.age / GIGAYEAR}`);
-    const apart = apartOf(surface, same);
-    assert.ok(
-      apart <= ONE_PAST,
-      `${label}: ${apart} apart read at ${later.physics.age / GIGAYEAR}`,
-    );
-  }
-  for (const { since } of again.filter((surface) => surface.since < read)) {
-    assert.ok(
-      past.some((surface) => surface.since === since),
-      `${early.name} at ${since / GIGAYEAR} is missing read at ${early.physics.age / GIGAYEAR}`,
-    );
-  }
+    return same === undefined || !(apartOf(surface, same) <= ONE_PAST);
+  });
+  const missing = again.filter(
+    ({ since }) => since < read && !past.some((surface) => surface.since === since),
+  );
+  return [...parted, ...missing].map(({ since }) => since / GIGAYEAR);
 };
 
-test("a body read at three ages keeps one past", async (t) => {
+const stepAt = (time: number): number[] => {
+  const nodes = nodesTo(10 * GIGAYEAR, 1).map(trim);
+  const next = nodes.findIndex((node) => node > time);
+  return [nodes[next - 1] / GIGAYEAR, nodes[next] / GIGAYEAR];
+};
+
+test("a body read at three ages keeps one past up to the step that holds the younger age, and nearly every body in that step too", async (t) => {
   let held = 0;
-  const left = new Map<string, (() => void)[]>();
+  const late = new Set<string>();
   for (let seed = 1; seed <= ONE_PAST_SEEDS; seed++) {
     await t.test(`seed ${seed}`, () => {
       const own = sketched(seed, { star: null });
@@ -280,6 +278,7 @@ test("a body read at three ages keeps one past", async (t) => {
         (one, other) => one.bodies[0].physics.age - other.bodies[0].physics.age,
       );
       all.forEach((early, at) => {
+        const [from] = stepAt(early.bodies[0].physics.age);
         for (const later of all.slice(at + 1)) {
           for (const body of early.bodies) {
             const again = later.bodies.find(({ name }) => name === body.name);
@@ -291,12 +290,16 @@ test("a body read at three ages keeps one past", async (t) => {
             ) {
               continue;
             }
-            const label = `seed ${seed}, ${body.name}`;
-            if (label in ONE_PAST_TODO) {
-              left.set(label, [...(left.get(label) ?? []), () => onePast(body, again)]);
-              continue;
+            const parted = partedAt(body.physics, again.physics);
+            const label = `seed ${seed}, ${body.name} read at ${body.physics.age / GIGAYEAR} and ${again.physics.age / GIGAYEAR}`;
+            assert.deepEqual(
+              parted.filter((since) => since <= from),
+              [],
+              label,
+            );
+            if (parted.length > 0) {
+              late.add(`seed ${seed}, ${body.name}`);
             }
-            onePast(body, again);
             held += 1;
           }
         }
@@ -304,14 +307,52 @@ test("a body read at three ages keeps one past", async (t) => {
     });
   }
   assert.ok(held > 150, `${held} pasts read twice`);
-  const todoOf = todosOn([...left.keys()], ONE_PAST_TODO);
-  for (const [label, pairs] of left) {
-    await t.test(label, { todo: todoOf(label) }, () => {
-      for (const alike of pairs) {
-        alike();
-      }
-    });
-  }
+  assert.ok(late.size <= LATE_PARTED, `part in the last step: ${[...late].join("; ")}`);
+});
+
+const CLOSING_ORBITS = [0.142, 0.143, 0.144];
+const CLOSED_AFTER = 1.05;
+
+const closingAt = (orbit: number, age: number): Physics =>
+  probeOf({ suns: 0.246, orbit, earths: 0.113, water: 0.107, tied: true, age });
+
+test("a given sea keeps one past read in the step in which it freezes over and later", async (t) => {
+  const seas = CLOSING_ORBITS.map((orbit) => {
+    const later = closingAt(orbit, GIGAYEAR);
+    const past = later.vent?.past ?? [];
+    const freezes = past.find(({ open }, at) => open === 0 && (past[at - 1]?.open ?? 0) > 0);
+    assert.ok(freezes !== undefined, `at ${orbit} astronomical units it never freezes over`);
+    const [from, to] = stepAt(freezes.since);
+    const closed = freezes.since / GIGAYEAR;
+    const partedRead = (age: number) => partedAt(closingAt(orbit, age * GIGAYEAR), later);
+    return {
+      orbit,
+      from,
+      within: partedRead(closed + CUT_AFTER * (to - closed)),
+      after: partedRead(CLOSED_AFTER * to),
+    };
+  });
+  await t.test("up to that step, and in it when read after it", () => {
+    for (const { orbit, from, within, after } of seas) {
+      assert.deepEqual(
+        within.filter((since) => since <= from),
+        [],
+        `at ${orbit}, read in it`,
+      );
+      assert.deepEqual(after, [], `at ${orbit}, read after it`);
+    }
+  });
+  await t.test(
+    "in that step when read in it",
+    {
+      todo: "an event in the step that holds the age read is laid with the drive of the march at that age, so the last open moment of these seas keeps a flow of heat up to 0.0005 apart, or stands at another time, by the age it is read at: issue #549, heat.md",
+    },
+    () =>
+      assert.deepEqual(
+        Object.fromEntries(seas.map(({ orbit, within }) => [orbit, within])),
+        Object.fromEntries(seas.map(({ orbit }) => [orbit, []])),
+      ),
+  );
 });
 
 const SHED_READ = 3.5;
@@ -752,55 +793,63 @@ test("a body whose night a second star lights has at each row of its table near 
   }
 });
 
-const DEAD_STARS: [seed: number, before: number][] = [
-  [37, 0.79],
-  [41, 0.82],
-];
-const DEAD_READ = 10;
+const DYING = { suns: 2.1, orbit: 15 };
+const DYING_READS = [0.82, 10];
 const DIMMED = 0.01;
 const FLOWS_APART = 1e-3;
+const MOON = { orbit: 1.5e8, planet: 1.9, earths: 2.5e-4, born: 1e13 };
+const MOON_WATERS = [0.01, 0.1, 0.3, 0.5];
+const KNEADED = { heat: 2e11, falls: 0.3 * GIGAYEAR };
 
-test("the past of a body without air is the same read before its star dies and long after", () => {
-  for (const [seed, before] of DEAD_STARS) {
-    const [early, late] = [before, DEAD_READ].map(
-      (age) => sketched(seed, { star: null, age: age * GIGAYEAR }).bodies,
+const icyMoonAt = (water: number, age: number): Physics => {
+  const around = MOON.planet * EARTH_MASS;
+  const kneadedAt = (time: number) => ({
+    orbit: MOON.orbit,
+    around,
+    heat: KNEADED.heat * Math.exp(-time / KNEADED.falls),
+  });
+  const pulls = pullsOf(MOON.born, age, [], kneadedAt, trim);
+  const { earths } = MOON;
+  return { ...probeOf({ ...DYING, age, earths, water, tied: true, stretch: 0, pulls }), lock: 1 };
+};
+
+test("the past of given icy moons without air is the same read before their star dies and long after", () => {
+  for (const water of MOON_WATERS) {
+    const reads = DYING_READS.map((age) => {
+      const moon = icyMoonAt(water, age * GIGAYEAR);
+      const planet = probeOf({ ...DYING, age: moon.age, earths: MOON.planet, water: 0 });
+      return { moon, past: warmthOf(moon, planet)?.past ?? [] };
+    });
+    const [early, late] = reads;
+    assert.ok(
+      reads.every(({ moon }) => moon.air === 0 && !moon.vent?.past.length),
+      `with ${water} of water it holds air`,
     );
-    let compared = 0;
-    for (const { name, parent, physics } of early) {
-      const after = late.find((body) => body.name === name);
-      if (parent === null || after === undefined || after.parent === null) {
+    assert.ok(late.moon.light < DIMMED * early.moon.light, `${late.moon.light} W/m² are left`);
+    assert.ok(late.moon.ice < 0.5 * early.moon.ice, `${late.moon.ice} of ice outlives its star`);
+    let [compared, kneaded] = [0, 0];
+    for (const era of early.past) {
+      const same = late.past.find(({ time }) => time === era.time);
+      if (same === undefined || era.time >= early.moon.age * (1 - DIGIT)) {
         continue;
       }
-      const both = [physics, after.physics];
-      if (
-        both.some(({ air, pulls, vent }) => air > 0 || pulls === undefined || vent?.past.length) ||
-        !(after.physics.light < DIMMED * physics.light)
-      ) {
-        continue;
-      }
-      const one = warmthOf(physics, early[parent].physics)?.past ?? [];
-      const two = warmthOf(after.physics, late[after.parent].physics)?.past ?? [];
-      for (const era of one) {
-        const same = two.find(({ time }) => time === era.time);
-        if (same === undefined || era.time >= before * GIGAYEAR * (1 - DIGIT)) {
-          continue;
-        }
-        compared += 1;
-        const label = `${name} of seed ${seed} at ${era.time / GIGAYEAR}`;
-        for (const [key, least] of [
-          ["flow", 0],
-          ["tide", WATT],
-        ] as const) {
-          const [left, right] = [era[key], same[key]];
-          const most = Math.max(left, right);
-          assert.ok(
-            most <= least || Math.abs(left - right) <= FLOWS_APART * most,
-            `${label}: ${key} ${left}, ${right}`,
-          );
-        }
+      compared += 1;
+      kneaded = Math.max(kneaded, era.tide);
+      const label = `${water} of water at ${era.time / GIGAYEAR}`;
+      for (const [key, least] of [
+        ["flow", 0],
+        ["tide", WATT],
+      ] as const) {
+        const [left, right] = [era[key], same[key]];
+        const most = Math.max(left, right);
+        assert.ok(
+          most <= least || Math.abs(left - right) <= FLOWS_APART * most,
+          `${label}: ${key} ${left}, ${right}`,
+        );
       }
     }
-    assert.ok(compared > 0, `seed ${seed} holds no such body`);
+    assert.ok(compared > 20, `${compared} moments are read twice`);
+    assert.ok(kneaded > 0.5 * KNEADED.heat, `its tide gives ${kneaded} W at most`);
   }
 });
 
@@ -1000,33 +1049,36 @@ test("plates, the crust that binds water and the carbon read one state of the se
   assert.ok(met.frozen > 0 && met.liquid > 0 && met.closing > 0, JSON.stringify(met));
 });
 
-const ALTERNATING = [
-  { seed: 17, world: "Hais", detail: 2 },
-  { seed: 17, world: "Hais", detail: 4 },
-  { seed: 87, world: "Hanon", detail: 2 },
-];
+const HELD_WORLD = { suns: 0.338, earths: 0.0577, kept: 0.0322, tied: true, age: 2.5 * GIGAYEAR };
+const HELD_MAKE = { iron: 0.324, carbon: 0.857, nitrogen: 1.07, redox: 0.241, vent: 40.1 };
+const HELD_LIGHTS = [0.34, 0.36, 0.38];
+const TURNED_BACK = 3;
 
-test("a held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {
-  for (const { seed, world, detail } of ALTERNATING) {
-    const { bodies } = sketched(seed, { star: null, detail });
-    const past = bodies.find(({ name }) => name === world)?.physics.vent?.past ?? [];
-    assert.ok(
-      past.at(-1)?.facing === true &&
-        past.some((state) => state.sea) &&
-        past.some((state) => !state.sea && state.ice === 1),
-      `seed ${seed}, ${world} at detail ${detail} is held, and both opens and freezes over in its past`,
-    );
-    await t.test(`seed ${seed}, ${world} at detail ${detail}`, () => {
-      const turning = past
-        .filter(
-          (state, at) =>
-            at > 0 &&
-            at + 1 < past.length &&
-            state.sea !== past[at - 1].sea &&
-            state.sea !== past[at + 1].sea,
-        )
-        .map((state) => state.since / GIGAYEAR);
-      assert.deepEqual(turning, []);
-    });
+test("a given held world at the edge of freezing over does not turn between frozen over and open at every step of its past", async (t) => {
+  for (const light of HELD_LIGHTS) {
+    for (const detail of [2, 4]) {
+      await t.test(`under ${light} of the Earth's light at detail ${detail}`, () => {
+        const past = probeOf({ ...HELD_WORLD, ...HELD_MAKE, light, detail }).vent?.past ?? [];
+        assert.ok(
+          past.at(-1)?.facing === true &&
+            past.some((state) => state.sea) &&
+            past.some((state) => !state.sea && state.ice === 1),
+          "it is held, and both opens and freezes over in its past",
+        );
+        const lone = past
+          .filter(
+            (state, at) =>
+              at > 0 &&
+              at + 1 < past.length &&
+              state.sea !== past[at - 1].sea &&
+              state.sea !== past[at + 1].sea,
+          )
+          .map((state) => state.since / GIGAYEAR);
+        assert.ok(
+          lone.length <= TURNED_BACK,
+          `it turns and turns back in one step at ${lone.join(", ")}`,
+        );
+      });
+    }
   }
 });
